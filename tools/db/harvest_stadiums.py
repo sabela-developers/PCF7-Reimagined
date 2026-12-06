@@ -231,6 +231,31 @@ def thumb_url(ii: dict, side: int) -> str | None:
     return f"{head}/{tw}px-{name}"
 
 
+def cdn_url(url: str) -> str | None:
+    """Normaliza cualquier URL de imagen a una MINIATURA en el host
+    thumb.wikimedia.org. Hallazgo 2026-12-07 (portado de harvest_coaches):
+    upload.wikimedia.org penaliza por tasa TODO lo que servimos (originales
+    siempre, miniaturas a ráfagas) con 429 y Retry-After: 600 — un solo
+    original en cabecera de cola quemaba la tanda entera (todas las tandas
+    de la noche 2026-12-06/07 murieron por timeout con 4-35 fotos cada una).
+    El host thumb.wikimedia.org sirve las mismas rutas de miniatura sin esa
+    penalización.
+      - miniatura (cualquier host)  -> mismo path en thumb.wm.o
+      - original upload.wm.o        -> path de miniatura 330px derivado
+    Devuelve None si la URL no es reconocible."""
+    u = (url or "").split("?")[0]
+    if "/wikipedia/commons/thumb/" in u:
+        path = u.split("://", 1)[-1].split("/", 1)[-1]  # path sin host ni '/'
+        return "https://thumb.wikimedia.org/" + path
+    if "/wikipedia/commons/" in u:
+        resto = u.split("/wikipedia/commons/", 1)[-1]
+        name = resto.rsplit("/", 1)[-1]
+        if not name.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+            return None
+        return f"https://thumb.wikimedia.org/wikipedia/commons/thumb/{resto}/330px-{name}"
+    return None
+
+
 def download(url: str) -> bytes | None:
     for attempt in range(4):
         throttle()
@@ -247,6 +272,11 @@ def download(url: str) -> bytes | None:
                     ra = int(r.headers.get("Retry-After", "0"))
                 except (ValueError, AttributeError):
                     ra = 0
+            # Retry-After de 10 minutos (castigo de upload.wm.o) quema la
+            # tanda entera: por encima de 120s se da el ítem por perdido en
+            # esta pasada — las tandas siguientes lo reintentan.
+            if ra > 120:
+                return None
             time.sleep(max(ra, 4 * (2 ** attempt)))
         else:
             break
@@ -267,6 +297,10 @@ def harvest_one(task: dict, lic_file) -> str:
         return "miss"
     ii = (hit.get("imageinfo") or [{}])[0]
     url = thumb_url(ii, SIDE)
+    # Todo se descarga como miniatura del host thumb.wm.o (sin penalización
+    # de tasa); los originales/thumb de upload.wm.o queman la tanda con
+    # Retry-After: 600 (hallazgo 2026-12-07, ver cdn_url).
+    url = cdn_url(url) if url else None
     if not url:
         return "miss"
     blob = download(url)
@@ -280,7 +314,13 @@ def harvest_one(task: dict, lic_file) -> str:
     if max(img.size) > SIDE:
         img.thumbnail((SIDE, SIDE), Image.LANCZOS)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    img.convert("RGB").save(dest, "WEBP", quality=82)
+    # Escritura atómica: el driver mata el python cada ~7 min y un corte a
+    # mitad del save dejaría una webp truncada que la reanudación daría por
+    # buena (existe y pesa >100). Se salva a tmp y se renombra.
+    import os
+    tmp = dest.with_suffix(".tmp")
+    img.convert("RGB").save(tmp, "WEBP", quality=82)
+    os.replace(tmp, dest)
     meta = ii.get("extmetadata") or {}
     lic = clean_html((meta.get("LicenseShortName") or {}).get("value", ""))
     author = clean_html((meta.get("Artist") or {}).get("value", ""))
