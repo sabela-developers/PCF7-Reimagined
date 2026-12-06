@@ -76,6 +76,7 @@ def inject_pack(path: Path, intake: dict) -> tuple[int, int]:
                 "age_in_season": age,
                 "debut_year": y.get("debut_year"),
                 "potential": y.get("potential"),
+                "potential_source": y.get("potential_source") or "heuristica",
             })
         candidates.sort(key=lambda p: -(p.get("potential") or 0))
         club["youth"] = candidates[:MAX_YOUTH]

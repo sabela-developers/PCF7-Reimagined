@@ -86,13 +86,19 @@ def season_key(label: str) -> int:
 
 
 def club_strength(squad: list) -> float:
-    """Media de los 14 mejores jugadores, escalada a 55-95."""
+    """Media de los 14 mejores jugadores, escalada a la fuerza del motor.
+
+    Calibrada para medias reales FIFA/FC (spec SoFIFA): una plantilla top
+    (media top14 ~88, un Madrid) sale ~92 y la colista de una liga mayor
+    (~74) ~64. Pendiente 2.0: con medias reales la dispersión ya existe y
+    solo hay que amplificarla con suavidad; con medias heurísticas planas
+    (época pre-FIFA) el reparto queda comprimido pero ordenado."""
     meds = sorted((p.get("pcf", {}).get("media", 0) for p in squad), reverse=True)
     if not meds:
         return 0.0
     top = meds[:14]
     avg = sum(top) / len(top)
-    return (avg - 77) * 6.0 + 55
+    return 2.0 * avg - 84.0
 
 
 def main() -> None:

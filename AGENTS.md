@@ -56,6 +56,8 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
 - `node tools/visual/verify-marco.mjs [url] [paso]` — marco del escenario:
   capturas launcher/teamsel/desk a 1920×1080 y 1440×900 en artifacts/visual/.
 - `node tools/visual/smoke-retro.mjs` — e2e: La Liga 2000/01 real + simulación.
+- `node tools/visual/smoke-sofifa.mjs` — e2e: La Liga 2018/19 con medias
+  reales FIFA en plantilla y mercado (evidencia del ladrillo SoFIFA).
 - `node tools/visual/smoke-filial.mjs` — e2e del filial: cantera en el arranque,
   ventana FILIAL, subir una perla, partido con ella en el once y persistencia.
   OJO: el selector de temporada de teamsel es un panel plegable: hay que pulsar
@@ -84,11 +86,24 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   por club, sin solapes con plantillas). Límite estructural: las temporadas
   cercanas al presente tienen filial escaso o vacío porque los debuts futuros
   aún no existen en los datos (2026/27 apenas tiene cantera visible; no es un
-  bug). El potencial es heurístico (ratio apps) y basto — el spec SoFIFA debe
-  sustituirlo por el potential real de FIFA/FC.
-- Medias de jugadores PLANAS (~68-78): OpenFootballBase no trae estadísticas,
-  la heurística solo modula por edad/posición. Pendiente calibración
-  (posiciones reales de clasificación histórica, fuerza de club, etc.).
+  bug). El techo del juvenil usa el potential real FIFA cuando hay join
+  (`potential_source: 'sofifa'`, ~31k juveniles); el resto sigue con el ratio
+  de apps heurístico, que infla jugadores mediocres — calibración pendiente.
+- Medias REALES FIFA/FC vía SoFIFA (ladrillo 2026-12-06): fuente y descarga
+  exacta en `tools/db/SOFIFA_FUENTE.md` (espejo HuggingFace del dataset de
+  Kaggle, FIFA 15-23, una descarga a `artifacts/sofifa/`, gitignored).
+  `sofifa_import.py` indexa mediciones y deriva la curva de carrera empírica
+  por deltas intra-jugador (declive post-29 corregido a -1/año: el empírico
+  crudo tiene sesgo de supervivencia). Join por dob+solape de tokens con
+  cascada a nombre exacto/subconjunto/apodo; informe en
+  `tools/db/sofifa_link_report.json`. Cobertura: directa 2014/15-2022/23
+  (~74% de jugadores), extrapolada al resto por la curva; sin cobertura
+  (retirados antes de 2014: Zidane, Raúl...) cae la heurística v6 marcada
+  `attributes_source: 'heuristica'` (vs 'sofifa'/'sofifa_curva').
+  Pendiente: FIFA 07-14 (2006/07-2013/14) y FC 24+ — ver SOFIFA_FUENTE.md.
+- Cadena de regeneración completa: `python tools/db/youth_intake.py` (solo si
+  cambia el modelo de cantera) → `generate_attributes.py` → `export_all.py`
+  → `export_game.py` (ver tools/db/regen_calib.cmd).
 - Colores de clubes: curación manual en tools/db/club_colors.py (ampliar allí)
   + hash determinista para el resto.
 - Estadios/entrenadores: no tenemos datos históricos — campos vacíos de momento.

@@ -18,6 +18,13 @@ describe('SeasonPack (datos históricos)', () => {
       expect(player.pcf.media).toBeGreaterThanOrEqual(60);
       expect(player.pcf.media).toBeLessThanOrEqual(99);
       expect(Object.keys(player.pcf.params)).toHaveLength(13);
+      // origen de la valoración (spec SoFIFA): real, extrapolada o heurística
+      expect(['sofifa', 'sofifa_curva', 'heuristica']).toContain(player.pcf.attributes_source);
+      // los params siempre van en escala 1-99 venga de donde vengan
+      for (const v of Object.values(player.pcf.params)) {
+        expect(v).toBeGreaterThanOrEqual(1);
+        expect(v).toBeLessThanOrEqual(99);
+      }
     }
   });
 

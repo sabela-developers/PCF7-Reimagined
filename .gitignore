@@ -20,6 +20,8 @@ tools/db/squads_openfootballbase.json
 tools/db/players_attributes.json
 tools/db/clubs_report.json
 tools/db/clubs_link_report.json
+tools/db/sofifa_link_report.json
+tools/db/regen_calib.log
 tools/db/catalog_report.json
 tools/db/temporadas_manifest.json
 tools/db/temporadas_manifest_pre2000.json

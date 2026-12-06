@@ -20,12 +20,19 @@ export interface PcfParams {
   CO: number;
 }
 
+/** Origen de la valoración (spec SoFIFA):
+ *  'sofifa' = medición directa FIFA/FC de esa temporada;
+ *  'sofifa_curva' = extrapolada con la curva de carrera desde otra versión;
+ *  'heuristica' = fallback del builder v6 para jugadores sin cobertura. */
+export type AttributesSource = 'sofifa' | 'sofifa_curva' | 'heuristica';
+
 export interface PlayerPcf {
   media: number;
   potencial_max: number;
   career_phase: CareerPhase;
   age_is_known: boolean;
   attributes_are_estimates: boolean;
+  attributes_source: AttributesSource;
   injury_resistance_1_10: number;
   clausula_millones: number;
   moral: number;
@@ -56,6 +63,8 @@ export interface SeasonYouth {
   debut_year: number;
   /** Techo oculto 62-95 derivado de su trayectoria real; nunca se muestra exacto. */
   potential: number;
+  /** 'sofifa' si el techo viene del potential real FIFA/FC; 'heuristica' si es el ratio de apps. */
+  potential_source?: 'sofifa' | 'heuristica';
 }
 
 export interface SeasonClub {

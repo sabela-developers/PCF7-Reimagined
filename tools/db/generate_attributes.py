@@ -5,18 +5,32 @@ Genera los atributos PC Fútbol (VE/RE/AG/CA/FE/PA/EN/PO + TI/CB/TA/SL/CO,
 resistencia a lesiones, media, potencial, fase de carrera y cláusula) para las
 plantillas importadas de OpenFootballBase.
 
-Reutiliza EXACTAMENTE la heurística del builder v6 (`compute_pcf_attributes`)
-para no duplicar criterios de valoración. Es determinista (sin azar).
+DOS FUENTES DE VALORACIÓN (spec ROADMAP "medias reales FIFA/FC via SoFIFA"):
 
-Calibración de medias (dos pasadas):
-1. En bruto: base v6 (plana) + bonus por titularidad real (partidos/año) y
-   goles. La escalera es amplia: un titularísimo (>=25 partidos/año) suma +12.
-2. Ponderación por nivel del club: la profundidad de plantilla es la señal
-   que separa al Madrid del Getafe — el suplente 14 de un grande también es
-   titularísimo (rotaciones, internacionales), el de un modesto no. La media
-   en bruto del top-14 de cada club se compara con la media de su liga y el
-   delta (x0.6) empuja a todos sus jugadores. Así ser titular en un grande
-   acaba ~85-90 y en un modesto ~72-78.
+1. **SoFIFA** (cuando hay join y el CSV espejo está en artifacts/sofifa/):
+   - Temporadas 2014/15-2022/23: medición directa de esa versión FIFA
+     (FIFA 15 = 2014/15 ... FIFA 23 = 2022/23).
+   - Resto de temporadas: extrapolación con la curva de carrera empírica
+     (ver sofifa_import.py) desde la medición más cercana del jugador.
+   - media PCF = overall FIFA en directo (la escala ya es la del motor:
+     mediocre 60-70, estrella 88-94); potencial_max = potential real.
+   - Los 13 params salen de los atributos FIFA con la matriz documentada
+     en `params_from_fifa`.
+   - NO reciben el delta por nivel de club: el overall FIFA ya refleja el
+     nivel real del jugador; aplicarlo sería contar dos veces al grande.
+
+2. **Heurística v6** (jugadores sin cobertura FIFA: retirados antes de 2014,
+   ligas menores no incluidas en el juego de EA):
+   - Reutiliza EXACTAMENTE la heurística del builder v6
+     (`compute_pcf_attributes`) + bonus por titularidad real (partidos/año)
+     y goles, y después el delta por nivel del club (la profundidad de
+     plantilla separa al Madrid del Getafe: la media en bruto del top-14
+     de cada club se compara con la de su liga y el delta x0.6 empuja solo
+     a los jugadores heurísticos). Es determinista (sin azar).
+
+Cada jugador lleva `attributes_source` en su pcf: 'sofifa' (medición
+directa), 'sofifa_curva' (extrapolada) o 'heuristica'. El informe de join
+se vuelca en tools/db/sofifa_link_report.json.
 
 Entrada : tools/db/squads_enriched.json
 Salida  : tools/db/players_attributes.json  (SeasonPack con atributos)
@@ -24,17 +38,29 @@ Salida  : tools/db/players_attributes.json  (SeasonPack con atributos)
 
 import importlib.util
 import json
+from collections import defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SQUADS = HERE / "squads_enriched.json"
 OUT = HERE / "players_attributes.json"
+REPORT = HERE / "sofifa_link_report.json"
 
 # Cargar el builder v6 como módulo para reutilizar su heurística.
 MODULE_PATH = HERE / "pcfutbol_retro_db_builder_v6.py"
 spec = importlib.util.spec_from_file_location("pcf_v6", MODULE_PATH)
 v6 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(v6)
+
+# El índice SoFIFA es opcional: sin el CSV todo cae en la heurística.
+try:
+    import sofifa_import
+    SOFIFA = sofifa_import.load_index() if sofifa_import.CSV_PATH.exists() else None
+except Exception as exc:  # pragma: no cover - defensivo: la heurística siempre vale
+    print(f"[atributos] AVISO: no se pudo cargar SoFIFA ({exc}); todo heurístico")
+    SOFIFA = None
+if SOFIFA is None:
+    print("[atributos] CSV SoFIFA no encontrado: medias 100% heurísticas")
 
 DEFAULT_SPECIFIC = {
     "POR": [{"code": "POR", "label_es": "portero", "label_it": "portiere", "label_en": "goalkeeper"}],
@@ -45,6 +71,8 @@ DEFAULT_SPECIFIC = {
 
 MEDIA_FLOOR = 56
 MEDIA_CAP = 94
+# Con medias FIFA la media ya no se aplana: el techo sube al propio de FIFA.
+MEDIA_CAP_SOFIFA = 97
 CLUB_WEIGHT = 0.6
 
 
@@ -65,6 +93,11 @@ def stats_bonus(stats: dict, position: str) -> int | None:
     """Bonus en bruto por rendimiento real. None si no hay datos."""
     apy = stats.get("apps_per_year")
     if apy is None:
+        return None
+    if apy > 55:
+        # Dato corrupto (nadie juega 55+ partidos de liga al año: suele ser
+        # el total de carrera con un tramo mal fechado). Sin la guarda, un
+        # suplente con stats rotas salía con media de estrella.
         return None
     if apy >= 25:
         bonus = 12
@@ -87,8 +120,65 @@ def stats_bonus(stats: dict, position: str) -> int | None:
     return bonus
 
 
+def params_from_fifa(m: dict, overall: int, position: str, fallback: dict) -> dict:
+    """Matriz FIFA -> params PCF (0-99). Los huecos usan el param heurístico.
+
+    Mapeo (documentado en el spec): las 6 categorías FIFA cubren lo nuclear
+    (pace->VE velocidad, shooting->FE remate, passing->PA pase, dribbling->AG
+    regate, defending->EN entrada) y los detalles afinan el resto
+    (stamina->RE resistencia, shot_power->TI, ball_control->CB,
+    positioning/vision->TA colocación táctica, jumping+heading->SL juego
+    aéreo, composure->CO temperamento). CA (calidad) sigue la convención del
+    motor: media - 1. PO solo para porteros: mezcla de las cinco facetas de
+    portero con peso en reflexiones/posicionamiento/estirada; al resto se le
+    deja el 25 plano de la heurística. Los porteros tienen en FIFA valores
+    bajos de campo (no regatean ni entran): es fiel a la realidad y de
+    momento los params no alimentan la simulación, solo la ficha.
+    """
+    def val(key: str) -> int | None:
+        v = m.get(key)
+        return int(v) if v is not None else None
+
+    def pick(*keys: str, weights: list[float] | None = None) -> int | None:
+        vals = [val(k) for k in keys]
+        if any(v is None for v in vals):
+            return None
+        if weights:
+            return round(sum(v * w for v, w in zip(vals, weights)))
+        return vals[0]
+
+    gk = None
+    if position == "POR":
+        parts = [(val("gkdiv"), .25), (val("gkref"), .25), (val("gkpos"), .25),
+                 (val("gkhan"), .15), (val("gkkic"), .10)]
+        if all(v is not None for v, _w in parts):
+            gk = round(sum(v * w for v, w in parts))
+
+    out = dict(fallback)  # copia: los huecos quedan con el valor heurístico
+    mapping = {
+        "VE": pick("pace"),
+        "RE": pick("stam"),
+        "AG": pick("drib"),
+        "FE": pick("shot"),
+        "PA": pick("pass_"),
+        "EN": pick("def"),
+        "TI": pick("shotp"),
+        "CB": pick("ctrl"),
+        "TA": pick("posi", "vis", weights=[0.6, 0.4]),
+        "SL": pick("jump", "head", weights=[0.5, 0.5]),
+        "CO": pick("comp"),
+    }
+    for key, v in mapping.items():
+        if v is not None:
+            out[key] = max(1, min(99, v))
+    out["CA"] = max(1, min(99, overall - 1))
+    if gk is not None:
+        out["PO"] = max(1, min(99, gk))
+    return out
+
+
 def compute_row(player: dict, idx: int, season_year: int) -> dict:
-    """Primera pasada: atributos v6 + media en bruto calibrada con stats."""
+    """Primera pasada: heurística v6 + join SoFIFA si existe."""
     position = player.get("position") or "MED"
     if position not in DEFAULT_SPECIFIC:
         position = "MED"
@@ -106,12 +196,26 @@ def compute_row(player: dict, idx: int, season_year: int) -> dict:
     stats = player.get("career_stats") or {}
     bonus = stats_bonus(stats, position)
     raw = pcf["media_pcf"] + bonus if bonus is not None else pcf["media_pcf"]
+
+    fifa = None
+    method = None
+    if SOFIFA is not None:
+        pm, method = SOFIFA.match(player.get("name", ""), player.get("birth_date"))
+        if pm is not None:
+            est = SOFIFA.estimate(pm, season_year, age)
+            if est is not None:
+                fifa = {"pm": pm, "est": est, "method": method}
+            else:
+                method = "sin_estimacion"
+
     return {
         "player": player,
         "position": position,
         "age": age,
         "pcf": pcf,
         "raw_media": raw,
+        "fifa": fifa,
+        "match_method": method,
     }
 
 
@@ -121,24 +225,43 @@ def main() -> None:
 
     out_seasons = {}
     total_players = 0
+    rep_methods = defaultdict(int)
+    rep_seasons = {}
     for key, season in seasons.items():
         season_year = int(season["season_label"][:4])
 
         # --- Pasada 1: filas en bruto y fuerza de plantilla por club ---
+        # La fuerza del club usa la MEJOR media disponible de cada jugador
+        # (FIFA si hay join; heurística en bruto si no): es la señal más
+        # fiel del nivel real de la plantilla.
         clubs_rows = []
         strength_by_club = {}
+        season_total = season_hit = 0
         for club in season["clubs"]:
             rows = [compute_row(p, idx, season_year) for idx, p in enumerate(club["squad"])]
+            for r in rows:
+                season_total += 1
+                rep_methods[r["match_method"] or "heuristica"] += 1
+                if r["fifa"]:
+                    season_hit += 1
+                    r["best_media"] = r["fifa"]["est"]["overall"]
+                else:
+                    r["best_media"] = r["raw_media"]
             clubs_rows.append((club, rows))
-            top14 = sorted((r["raw_media"] for r in rows), reverse=True)[:14]
+            top14 = sorted((r["best_media"] for r in rows), reverse=True)[:14]
             if top14:
                 strength_by_club[club["club_wikipedia_title"]] = sum(top14) / len(top14)
 
         league_mean = (
             sum(strength_by_club.values()) / len(strength_by_club) if strength_by_club else 70.0
         )
+        rep_seasons[key] = {
+            "jugadores": season_total,
+            "con_sofifa": season_hit,
+            "pct": round(100 * season_hit / season_total, 1) if season_total else 0,
+        }
 
-        # --- Pasada 2: ponderación por nivel del club y salida final ---
+        # --- Pasada 2: ponderación por nivel del club (SOLO heurísticos) ---
         out_clubs = []
         for club, rows in clubs_rows:
             club_strength = strength_by_club.get(club["club_wikipedia_title"], league_mean)
@@ -146,8 +269,19 @@ def main() -> None:
             squad = []
             for r in rows:
                 pcf = r["pcf"]
-                media = max(MEDIA_FLOOR, min(MEDIA_CAP, round(r["raw_media"] + delta)))
-                potencial = max(pcf["potencial_max"], media)
+                fifa = r["fifa"]
+                if fifa:
+                    est = fifa["est"]
+                    overall = est["overall"]
+                    media = max(60, min(MEDIA_CAP_SOFIFA, round(overall)))
+                    potencial = max(media, min(98, round(est["potential"])))
+                    params = params_from_fifa(est["meas"], overall, r["position"], pcf["params"])
+                    source = "sofifa" if est["kind"] == "directa" else "sofifa_curva"
+                else:
+                    media = max(MEDIA_FLOOR, min(MEDIA_CAP, round(r["raw_media"] + delta)))
+                    potencial = max(pcf["potencial_max"], media)
+                    params = pcf["params"]
+                    source = "heuristica"
                 player = r["player"]
                 squad.append({
                     "name": player["name"],
@@ -163,11 +297,12 @@ def main() -> None:
                         "career_phase": pcf["career_phase"],
                         "age_is_known": pcf["age_is_known"],
                         "attributes_are_estimates": True,
+                        "attributes_source": source,
                         "injury_resistance_1_10": pcf["injury_resistance_1_10"],
                         "clausula_millones": pcf["clausula_millones"],
                         "moral": 90,
                         "estado_forma": 96,
-                        "params": pcf["params"],
+                        "params": params,
                     },
                 })
                 total_players += 1
@@ -194,6 +329,19 @@ def main() -> None:
     OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[atributos] {len(out_seasons)} temporadas, {total_players} jugadores con atributos")
     print(f"[atributos] OK -> {OUT}")
+
+    # Informe de join (misma filosofía que clubs_link_report.json).
+    report = {
+        "sofifa_disponible": SOFIFA is not None,
+        "metodos_globales": dict(sorted(rep_methods.items(), key=lambda x: -x[1])),
+        "temporadas": rep_seasons,
+    }
+    REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    hit = sum(v for k, v in rep_methods.items()
+              if k not in ("sin_match", "dob_sin_solape", "ambiguo_dob", "ambiguo_nombre",
+                           "sin_estimacion", "heuristica", None))
+    print(f"[sofifa] join global: {hit}/{total_players} ({100*hit/max(1,total_players):.1f}%) "
+          f"-> informe en {REPORT.name}")
 
 
 if __name__ == "__main__":
