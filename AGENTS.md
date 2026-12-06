@@ -103,8 +103,18 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   cercanas al presente tienen filial escaso o vacío porque los debuts futuros
   aún no existen en los datos (2026/27 apenas tiene cantera visible; no es un
   bug). El techo del juvenil usa el potential real FIFA cuando hay join
-  (`potential_source: 'sofifa'`, ~41k juveniles); el resto sigue con el ratio
-  de apps heurístico, que infla jugadores mediocres — calibración pendiente.
+  (`potential_source: 'sofifa'`, ~46k juveniles). El resto usa la heurística
+  CALIBRADA (ladrillo 2026-12-06, análisis en artifacts/analysis/calib_*.py):
+  ya no manda el ratio de apps/año (no discriminaba nivel: mediana 86 vs 70
+  real, MAE 15.7) sino la evidencia de nivel real de carrera — caps absolutos
+  validados por carrera en liga top5, años en L1 top5/resto (club_season +
+  competition.level), caps sub-21, evidencia negativa de ventana FIFA sin
+  cobertura — con techos duros 74/80/86 según la fuerza de la señal (MAE 4.6,
+  sesgo +0.7 sobre los 45.8k con join). Distribución resultante de los
+  heurísticos: mediana 70, p95 74, max práctico 79 — sin cola de mediocres
+  inflados; el contrato de tests lo bloquea (heurística ≤ 80 en el pack).
+  Límite honesto: leyendas pre-2004 sin cobertura quedan como "muy buenos"
+  (78-79), indistinguibles de internacionales corrientes sin datos FIFA.
 - Medias REALES FIFA/FC (ladrillos SoFIFA + FIFA Index + FC 24+ 2026-12-06):
   fuentes y descarga exacta en `tools/db/SOFIFA_FUENTE.md` (espejo HuggingFace
   del dataset de Kaggle, FIFA 15-23, + scrape de fifaindex.com vía

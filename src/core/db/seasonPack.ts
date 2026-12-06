@@ -87,7 +87,8 @@ export interface SeasonYouth {
   debut_year: number;
   /** Techo oculto 62-95 derivado de su trayectoria real; nunca se muestra exacto. */
   potential: number;
-  /** 'sofifa' si el techo viene del potential real FIFA/FC; 'heuristica' si es el ratio de apps. */
+  /** 'sofifa' si el techo viene del potential real FIFA/FC; 'heuristica' si sale
+      de la evidencia de nivel de carrera calibrada (caps/ligas, ver youth_intake.py). */
   potential_source?: 'sofifa' | 'heuristica';
 }
 

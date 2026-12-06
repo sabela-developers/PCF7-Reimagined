@@ -19,12 +19,33 @@ Reglas de calidad:
   - edad en el año del debut senior <= MAX_DEBUT_AGE (sin traspasados).
   - fecha de nacimiento conocida (sin ella no hay edad que mostrar).
 
-El potencial se estima de la trayectoria real: apps máximos por año en sus
-mejores etapas -> techo oculto determinista. El destino queda abierto.
-Si el jugador tiene mediciones FIFA/FC (sofifa_import, CSV en artifacts/),
-el techo se toma de ahí: potential real si se midió de joven; si la primera
-medición es tardía, el pico extrapolado con la curva de carrera. Es mejor
-estimador que el ratio de apps para los jugadores con cobertura.
+El potencial se estima de la trayectoria real. Si el jugador tiene
+mediciones FIFA/FC (sofifa_import, CSV en artifacts/), el techo se toma de
+ahí: potential real si se midió de joven; si la primera medición es tardía,
+el pico extrapolado con la curva de carrera. Es el mejor estimador.
+
+Para los SIN cobertura (~25% de la cantera), el techo heurístico usa la
+evidencia de NIVEL REAL de la carrera (calibrado 2026-12-06, análisis en
+artifacts/analysis/calib_*.py sobre los 45.8k juveniles con join como
+ground truth):
+  - internacionalidades absolutas (tabla national), la señal más directa,
+    validadas cuando además jugó en una liga top5 (ENG/ESP/ITA/DEU/FRA):
+    las caps de selecciones débiles o de carreras locales valen menos
+    (mediana real de 50+ caps validados: 76; sin validar: 71);
+  - años jugados en primera división top5 / del resto de países (nivel de
+    la competición del club en cada año de la etapa, club_season +
+    competition.level);
+  - caps sub-21 como señal menor;
+  - el ratio de apps/año solo modula +-1 dentro del tramo: NO discrimina
+    el nivel real (un titular de Segunda suma lo mismo que uno del Madrid)
+    y era la causa de la inflación original (mediocres con techo 85-95:
+    mediana 86 la vieja fórmula vs mediana real 70; MAE 15.7 -> 4.6);
+  - evidencia negativa: carrera en ligas cubiertas por FIFA/FC durante la
+    ventana 2004+ sin aparecer en el juego (fringe incluso en liga grande)
+    castiga solo a los sin señal alguna;
+  - techos duros: sin señal fuerte nadie pasa de 74; internacional
+    validado en liga grande puede llegar a 86 (p90 real del mejor estrato).
+El destino queda abierto: el techo es oculto y determinista.
 
 Salida: tools/db/youth_intake.json
   { "<season_label>": { "<club_wikipedia_title>": [ {player...} ] } }
@@ -70,6 +91,64 @@ def fifa_ceiling(name: str, birth_date: str | None) -> int | None:
         return None
     return max(62, min(95, round(pot)))
 
+TOP5 = {"ENG", "ESP", "ITA", "DEU", "FRA"}  # ligas grandes (country.code FIFA-style)
+# Ligas que EA FIFA/FC ha cubierto históricamente: jugar ahí en la ventana
+# 2004+ sin aparecer en el juego es evidencia negativa de nivel.
+FIFA_COVERED = {"ENG", "ESP", "ITA", "DEU", "FRA", "PRT", "NLD", "BEL", "TUR",
+                "SCO", "CHE", "AUT", "RUS", "USA", "ARG", "BRA", "MEX", "POL",
+                "DNK", "NOR", "SWE"}
+
+
+def heuristic_ceiling(caps_sr: int, caps_u21: int, y_l1_top5: int,
+                      y_l1_other: int, peak: float, fifa_window: bool) -> int:
+    """Techo heurístico calibrado (ver docstring del módulo): la evidencia de
+    nivel real de la carrera manda; el ratio de apps solo modula +-1.
+
+    Los valores base salen de la mediana/p75 real de los juveniles CON join
+    FIFA en cada estrato (artifacts/analysis/calib_final.py: MAE 4.6, sesgo
+    +0.7). La fórmula es determinista y monótona en cada señal."""
+    base = 66.0
+    # internacional absoluto validado en liga top5: la evidencia más fuerte
+    if caps_sr >= 50 and y_l1_top5 >= 3:
+        base = max(base, 78)
+    elif caps_sr >= 20 and y_l1_top5 >= 1:
+        base = max(base, 75)
+    elif caps_sr >= 5 and y_l1_top5 >= 1:
+        base = max(base, 74)
+    # caps sin validación de liga (selecciones débiles o carrera local)
+    if caps_sr >= 50:
+        base = max(base, 73)
+    elif caps_sr >= 5:
+        base = max(base, 72)
+    elif caps_sr >= 1:
+        base = max(base, 71)
+    elif caps_u21 >= 3:
+        base = max(base, 69)
+    # nivel de liga alcanzado (independiente de las caps)
+    if y_l1_top5 >= 5:
+        base = max(base, 71)
+    elif y_l1_top5 >= 1:
+        base = max(base, 70)
+    elif y_l1_other >= 5:
+        base = max(base, 69)
+    elif y_l1_other >= 1:
+        base = max(base, 68)
+    # titularidad sostenida: modulación fina, nunca la señal principal
+    base += max(-1, min(1, round((peak - 15) / 10)))
+    # evidencia negativa: en liga cubierta por FIFA en la ventana y aun así
+    # sin medición; solo castiga a quien no tiene señal positiva alguna
+    if fifa_window and caps_sr == 0 and y_l1_top5 == 0 and y_l1_other == 0:
+        base -= 3
+    # techos duros según la fuerza de la señal
+    if (caps_sr >= 20 and y_l1_top5 >= 1) or (caps_sr >= 50 and y_l1_top5 >= 3):
+        base = min(base, 86)
+    elif caps_sr >= 1 or y_l1_top5 >= 1 or y_l1_other >= 5:
+        base = min(base, 80)
+    else:
+        base = min(base, 74)
+    return max(62, round(base))
+
+
 STRUCT = {"fc", "cf", "afc", "sc", "ac", "cd", "rcd", "ud", "us", "as", "ss",
           "sk", "fk", "bk", "if", "sv", "ssc", "ogc", "rc", "calcio", "club", "the"}
 RESERVE_RE = re.compile(
@@ -112,6 +191,33 @@ def main():
     for q, p, n in pos_rows:
         pos[q][p] = n
 
+    # Internacionalidades por jugador: caps absolutos y sub-21 (señal de nivel
+    # real para el techo heurístico). Caps "as published", sin verificar.
+    nat = defaultdict(lambda: {"senior": 0, "u21": 0})
+    for qid, team, caps in con.execute(f"""
+        SELECT player_qid, team_name, MAX(caps) FROM read_parquet('{g('national')}', union_by_name=true)
+        WHERE player_qid IS NOT NULL AND caps IS NOT NULL GROUP BY player_qid, team_name
+    """).fetchall():
+        t = (team or "").lower()
+        if "u21" in t or "under-21" in t or "under 21" in t:
+            nat[qid]["u21"] += caps
+        elif not any(x in t for x in ("u17", "u18", "u19", "u20", "u23", "under", "olympic", " b")):
+            nat[qid]["senior"] += caps
+
+    # Nivel de liga de cada club por año: club_season da la competición y
+    # competition.level si es primera división (1) o inferior.
+    club_year_level = defaultdict(dict)  # club_title -> año -> (level, country)
+    for club, season, level, country in con.execute(f"""
+        SELECT cs.club, cs.season, cp.level, cp.country_code
+        FROM read_parquet('{g('club_season')}', union_by_name=true) cs
+        JOIN read_parquet('{g('competition')}', union_by_name=true) cp ON cp.code = cs.competition
+    """).fetchall():
+        try:
+            y = int(str(season)[:4])
+        except (ValueError, TypeError):
+            continue
+        club_year_level[club][y] = (level, country)
+
     # Trayectorias ordenadas por jugador.
     career = defaultdict(list)
     info = {}
@@ -149,6 +255,36 @@ def main():
             return None
 
     POS_MAP = {"GK": "POR", "DF": "DEF", "MF": "MED", "FW": "DEL"}
+
+    def level_signals(entries):
+        """Años en L1 top5/resto y evidencia de ventana FIFA para una carrera.
+        La tolerancia ±2 años absorbe las fichas de temporada ausentes."""
+        y_l1_top5 = y_l1_other = 0
+        fifa_window = False
+        for s, e, c, _a in entries:
+            levels = club_year_level.get(c) or {}
+            if not levels:
+                continue
+            for y in range(s, min((e or s) + 1, s + 30)):
+                lv = levels.get(y)
+                if lv is None:
+                    for dy in (1, -1, 2, -2):
+                        lv = levels.get(y + dy)
+                        if lv:
+                            break
+                if not lv:
+                    continue
+                level, country = lv
+                if level == 1:
+                    if country in TOP5:
+                        y_l1_top5 += 1
+                    else:
+                        y_l1_other += 1
+                if y >= 2004 and ((country in TOP5 and level <= 2)
+                                  or (country in FIFA_COVERED and level == 1)):
+                    fifa_window = True
+        return y_l1_top5, y_l1_other, fifa_window
+
     # índice: club -> año -> juveniles
     by_club_year = defaultdict(list)
     techos_fifa = 0
@@ -156,7 +292,10 @@ def main():
         age = debut_age(qid, sy)
         if age is None or age > MAX_DEBUT_AGE or age < 14:
             continue  # sin fecha fiable o debut tardío: fuera de la cantera
-        potencial = min(95, 62 + round(peak[qid] / 30 * 33)) if peak[qid] else 68
+        t5, lo, fw = level_signals(career[qid])
+        nn = nat.get(qid) or {}
+        potencial = heuristic_ceiling(nn.get("senior", 0), nn.get("u21", 0),
+                                      t5, lo, peak[qid], fw)
         psrc = "heuristica"
         ceiling = fifa_ceiling(info[qid], births.get(qid))
         if ceiling is not None:
@@ -193,6 +332,16 @@ def main():
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"[cantera] {len(out)} temporadas x club, {n} juveniles-reales proyectados -> {OUT}")
     print(f"[cantera] techos con potential FIFA real: {techos_fifa}")
+
+    # resumen de la distribución heurística (vigilar inflaciones futuras)
+    heur_vals = sorted(p["potential"] for clubs in out.values()
+                       for ps in clubs.values() for p in ps
+                       if p["potential_source"] == "heuristica")
+    if heur_vals:
+        nh = len(heur_vals)
+        q = lambda f: heur_vals[min(nh - 1, int(f * nh))]
+        print(f"[cantera] techo heurístico calibrado: n={nh} "
+              f"p5={q(0.05)} p25={q(0.25)} med={q(0.5)} p75={q(0.75)} p95={q(0.95)} max={heur_vals[-1]}")
 
 
 if __name__ == "__main__":

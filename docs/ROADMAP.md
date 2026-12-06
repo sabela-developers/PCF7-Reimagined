@@ -340,10 +340,18 @@ en vivo en el puerto 5194, todo en verde):
 
 ## Siguiente item pendiente
 
-Descripciones de EQUIPOS (segunda mitad del spec de perfiles, ya implementada
-la de jugadores): fundación, estadio, apodo, época dorada hasta la fecha de
-la temporada — mismas reglas: hechos estructurados offline filtrados al
-pasado, plantillas i18n online en los 8 idiomas. Otros candidatos visibles:
-calibración del ratio de apps heurístico de la cantera (infla juveniles
-mediocres sin potential SoFIFA), copa/UEFA con rivales reales en vez de los
-genéricos del motor, estadios/entrenadores históricos.
+Spec de perfiles COMPLETO (las dos mitades: jugadores y equipos) y
+calibración del techo heurístico de la cantera IMPLEMENTADA (2026-12-06):
+ya no manda el ratio de apps/año (inflaba mediocres a 85-95) sino la
+evidencia de nivel real de carrera — caps absolutos validados por liga
+top5, años en L1, caps sub-21, penalización por ventana FIFA sin cobertura
+— con techos duros por fuerza de señal (MAE 15.7 -> 4.6 sobre los juveniles
+con join; mediana heurística 86 -> 70). Detalle en AGENTS.md y
+artifacts/analysis/calib_*.py.
+
+Candidatos visibles que quedan (en orden de la lista del usuario):
+copa/UEFA con rivales reales en vez de los genéricos del motor,
+estadios/entrenadores históricos (coach_career/coach_profile existen en
+OpenFootballBase — tercer slice natural de la base de datos tras jugadores
+y equipos), integración del harvester de imágenes cuando el modo
+anonimizado lo permita.

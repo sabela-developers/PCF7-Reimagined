@@ -53,6 +53,12 @@ describe('SeasonPack (datos históricos)', () => {
         expect(y.debut_year).toBeLessThanOrEqual(seasonYear + 3);
         // nunca solapa con una plantilla de primera de la misma liga
         expect(squadQids.has(y.qid)).toBe(false);
+        // calibración 2026-12-06: el techo heurístico se acota a la evidencia de
+        // nivel real de carrera — sin señal FIFA nadie supera el nivel "bueno de
+        // liga" (la heurística vieja de apps inflaba mediocres hasta 85-95)
+        if (y.potential_source === 'heuristica') {
+          expect(y.potential).toBeLessThanOrEqual(80);
+        }
       }
     }
     // La Liga 2000/01 es una liga rica en datos: la mayoría de clubes tienen filial
