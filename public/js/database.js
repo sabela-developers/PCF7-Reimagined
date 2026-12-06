@@ -511,6 +511,7 @@ PCF.database = (() => {
     root.querySelector('.db').innerHTML = `
       <header class="ps__head db-head" style="--i:0"><h1>${E(titleOf())}</h1>${tm ? `<span class="db-head__crest">${G.crest(tm)}</span>` : ''}</header>
       <div class="db-bar">
+        ${st.view === 'clubs' ? `<button class="db-exit" data-db="back" title="${E(t('Menú principal'))}">‹ ${E(t('Menú principal'))}</button>` : ''}
         <div class="db-crumbs">${crumbs()}</div>
         <button class="db-demo${demoOn ? ' is-on' : ''}" data-db="demo" aria-pressed="${demoOn}" title="${E(t('Datos de ejemplo inventados para probar la pantalla'))}">${E(t('Datos de ejemplo'))}: <b>${E(t(demoOn ? 'sí' : 'no'))}</b></button>
         <div class="db-season" role="group" aria-label="${E(t('Temporada'))}">

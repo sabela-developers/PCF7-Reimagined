@@ -2734,3 +2734,7 @@ html.show-bg .launcher {
   .db-main--club .dbp--bio { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(147, 197, 253, .35) transparent; }
   .db-main--club .dbp--stadium, .db-main--club .dbp--info { overflow: hidden; }
 }
+
+/* Salida al menu principal en la vista raiz de la base de datos */
+.db-exit { flex: 0 0 auto; align-self: center; padding: 6px 14px; border: 1px solid rgba(147, 197, 253, .4); border-radius: 6px; background: rgba(15, 23, 42, .55); color: #bfdbfe; font: 700 12.5px/1 var(--font-ui); letter-spacing: .03em; cursor: pointer; transition: background .15s, color .15s; }
+.db-exit:hover { background: rgba(59, 130, 246, .28); color: #eff6ff; }
