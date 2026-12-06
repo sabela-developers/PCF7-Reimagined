@@ -91,6 +91,25 @@ export interface SeasonYouth {
   potential_source?: 'sofifa' | 'heuristica';
 }
 
+/** Hechos de club idioma-neutros inyectados por export_club_facts.py, ya
+ *  filtrados al PASADO de la temporada del pack (invariante anti-spoilers:
+ *  solo títulos con season_start anterior al año de inicio). El motor
+ *  compone la descripción del club con las plantillas del i18n. */
+export interface ClubFacts {
+  /** Año de fundación. */
+  fy?: number;
+  /** Apodo real del club tal como lo recoge la fuente (sin traducir). */
+  nick?: string;
+  /** Palmarés previo: [año season_start, código competición, categoría].
+   *  Categorías: l1 liga 1ª, l2 liga 2ª, cp copa nacional, eu copa de
+   *  Europa, wc mundial/intercontinental. */
+  t?: [number, string, 'l1' | 'l2' | 'cp' | 'eu' | 'wc'][];
+  /** Época dorada [y1, y2]: ventana de 10 años con más títulos (mínimo 3). */
+  gd?: [number, number];
+  /** Nombre oficial de cada competición presente en t. */
+  cn?: Record<string, string>;
+}
+
 export interface SeasonClub {
   club_wikipedia_title: string;
   club_qid: string | null;
@@ -98,6 +117,8 @@ export interface SeasonClub {
   squad: SeasonPlayer[];
   /** Cantera del club en esta temporada (vacía si no hay datos). */
   youth: SeasonYouth[];
+  /** Hechos del club para la ficha de equipo (ausente si no hay datos). */
+  cf?: ClubFacts;
 }
 
 export interface SeasonPack {

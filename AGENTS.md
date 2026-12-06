@@ -73,6 +73,11 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
   ventana FILIAL, subir una perla, partido con ella en el once y persistencia.
   OJO: el selector de temporada de teamsel es un panel plegable: hay que pulsar
   [data-ts="ypanel"] antes de elegir año en cualquier harness.
+- `node tools/visual/smoke-club.mjs` — e2e de la ficha de EQUIPO: historia del
+  club por hechos en la Base de datos (Madrid 1902/27 ligas 2000/01, Barça
+  1899), palmarés real filtrado al pasado, época dorada, cambio de idioma.
+  OJO: la base de datos arranca en la última temporada; el harness navega a
+  2000/2001 pulsando [data-db="yprev"] en bucle (no hay salto directo).
 
 ## Marco del escenario (2026-12-06)
 
@@ -161,10 +166,11 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   posible de ~1 punto en la cola 94+ de FIFA05.
 - Cadena de regeneración completa: `python tools/db/youth_intake.py` (solo si
   cambia el modelo de cantera) → `generate_attributes.py` → `export_all.py`
-  → `export_game.py` (ver tools/db/regen_calib.cmd). La cantera y los hechos
-  de carrera se reinyectan solos al final (export_youth/export_facts se
-  invocan desde export_all y export_game; export_all reescribe los packs y
-  borra ambos, por eso van en cadena).
+  → `export_game.py` (ver tools/db/regen_calib.cmd). La cantera, los hechos
+  de carrera y los hechos de club se reinyectan solos al final
+  (export_youth/export_facts/export_club_facts se invocan desde export_all
+  y export_game; export_all reescribe los packs y los borra, por eso van en
+  cadena).
 - Perfiles de jugador (ladrillo 2026-12-06, spec ROADMAP): `export_facts.py`
   inyecta en los packs la clave `f` por jugador — hechos de carrera
   estructurados, idioma-neutros y YA FILTRADOS AL PASADO de la temporada
@@ -180,6 +186,20 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   procedencia se aliasean con packboot.alias (CLUB_OVERRIDES ampliado con
   variantes career: 'Barcelona'→'FC Barsalona'…). Contrato anti-spoilers en
   tests/seasonPack.test.ts.
+- Perfiles de EQUIPO (ladrillo 2026-12-06, segunda mitad del spec):
+  `export_club_facts.py` inyecta la clave `cf` por club — fy (fundación),
+  nick (apodo real, cobertura baja ~300 clubes), t (palmarés previo:
+  [año, comp, cat l1/l2/cp/eu/wc]), gd (época dorada: mejor ventana de 10
+  años con ≥3 títulos no-l2), cn (nombre oficial de cada competición).
+  Fuentes club/winner/competition de OpenFootballBase (winner cubre 118
+  competiciones desde 1871; NO hizo falta Wikidata). Solo títulos con
+  season_start < inicio (la liga en curso nunca aparece ganada). Online:
+  perfil.describeClub() compone con plantillas i18n; packboot.feedDB pasa
+  fy/nick a la raíz del club y cf.t/gd/cn al slot de temporada; la ficha
+  vive en la Base de datos (database.js: bloque "Historia del club" +
+  palmarés real en su vista). La bio NUNCA usa los datos inventados del
+  interruptor demo. Límites: la ciudad no se usa (fuente sucia: 'Barcelone',
+  'Ibaigane Palace'); el apodo solo se cita si la fuente lo trae.
 - Colores de clubes: curación manual en tools/db/club_colors.py (ampliar allí)
   + hash determinista para el resto.
 - Estadios/entrenadores: no tenemos datos históricos — campos vacíos de momento.

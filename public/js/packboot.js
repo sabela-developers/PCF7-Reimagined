@@ -422,11 +422,23 @@ PCF.packboot = (() => {
         }
         players[pid] = entry;
       });
-      clubs[cid] = {
+      const cf = c.cf || {};
+      const clubSeason = { squad: squadIds };
+      // Hechos de club filtrados al pasado (spec descripciones de equipos):
+      // palmarés y época dorada dependen de la temporada, así que viajan
+      // en el slot de temporada; fundación y apodo son inmutables y van
+      // en la raíz. El aforo pasa en crudo y se formatea al pintar (i18n).
+      if (cf.t || cf.gd) clubSeason.cf = { t: cf.t, gd: cf.gd, cn: cf.cn };
+      const clubEntry = {
         id: cid, name: aliasClub(c.club_name),
-        stadium: c.stadium || '', capacity: c.stadium_capacity ? Number(c.stadium_capacity).toLocaleString('es-ES') : '',
-        seasons: { [seasonKey]: { squad: squadIds } }
+        stadium: c.stadium || '', capacity: c.stadium_capacity ? Number(c.stadium_capacity) : '',
+        seasons: { [seasonKey]: clubSeason }
       };
+      // Solo con valor: un '' pisaría el dato bueno de otra temporada en el
+      // merge profundo de la base de datos.
+      if (cf.fy) clubEntry.founded = cf.fy;
+      if (cf.nick) clubEntry.nick = cf.nick;
+      clubs[cid] = clubEntry;
     });
     PCF.world.addDB({ clubs, players });
     return Object.keys(players).length;

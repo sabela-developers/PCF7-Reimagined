@@ -94,5 +94,76 @@ PCF.perfil = (() => {
     return out;
   }
 
-  return { describe, seasonYear };
+  /* Temporada corta: 1998 -> '1998/99' (los palmarés se guardan por año
+     de inicio; la edición 1998/99 es la que arrancó en 1998). */
+  const seasonFmt = y => `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
+
+  /* ---------------------------------------------------------------------
+     describeClub(info) -> array de frases (spec descripciones de EQUIPOS).
+
+     info: { founded, nick, stadium, capacity, cf } donde cf llega en el
+     SeasonPack filtrado al pasado: cf.t = [[año, comp, cat], …] con
+     cat l1/l2/cp/eu/wc, cf.gd = [y1, y2] época dorada y cf.cn los nombres
+     de las competiciones. La ciudad no se usa: la fuente la mezcla en
+     varios idiomas y a veces trae la sede social (límite del ROADMAP).
+  --------------------------------------------------------------------- */
+  function describeClub(info) {
+    const cf = (info && info.cf) || {};
+    const wins = Array.isArray(cf.t) ? cf.t : [];
+    const out = [];
+
+    // 1) Fundación y apodo.
+    if (info.founded) {
+      out.push(t('Se fundó en {year}.', { year: info.founded }));
+    }
+    if (info.nick) {
+      out.push(t('Se le conoce como «{nick}».', { nick: esc(info.nick) }));
+    }
+
+    // 2) Estadio (el aforo llega en crudo y se formatea con el locale
+    //    del idioma activo).
+    if (info.stadium) {
+      const capNum = Number(info.capacity) || 0;
+      out.push(capNum
+        ? t('Juega como local en el {stadium}, con capacidad para {n} espectadores.', { stadium: esc(info.stadium), n: PCF.i18n.number(capNum) })
+        : t('Juega como local en el {stadium}.', { stadium: esc(info.stadium) }));
+    }
+
+    // 3) Palmarés por categorías (los títulos de Segunda no alimentan la
+    //    prosa: van solo a la tabla de palmarés).
+    const count = cat => wins.filter(w => w[2] === cat).length;
+    const l1 = count('l1'), cp = count('cp'), eu = count('eu'), wc = count('wc');
+    if (l1 > 0) {
+      const last = Math.max(...wins.filter(w => w[2] === 'l1').map(w => w[0]));
+      out.push(l1 === 1
+        ? t('Ganó la liga en {season}.', { season: seasonFmt(last) })
+        : t('Ha ganado la liga {n} veces, la última en {season}.', { n: l1, season: seasonFmt(last) }));
+    }
+    if (cp > 0) {
+      out.push(cp === 1
+        ? t('Suma una copa nacional.')
+        : t('Suma {n} copas nacionales.', { n: cp }));
+    }
+    if (eu > 0) {
+      out.push(eu === 1
+        ? t('En Europa ha ganado un título.')
+        : t('En Europa ha ganado {n} títulos.', { n: eu }));
+    }
+    if (wc > 0) {
+      out.push(wc === 1
+        ? t('Ha ganado un título mundial.')
+        : t('Ha ganado {n} títulos mundiales.', { n: wc }));
+    }
+
+    // 4) Época dorada: la ventana ya viene calculada; el número de
+    //    títulos grandes dentro de ella se reconta aquí.
+    if (Array.isArray(cf.gd) && cf.gd.length === 2) {
+      const [y1, y2] = cf.gd;
+      const n = wins.filter(w => w[2] !== 'l2' && w[0] >= y1 && w[0] <= y2).length;
+      out.push(t('Su época dorada fueron los años {y1} a {y2}, con {n} títulos.', { y1, y2, n }));
+    }
+    return out;
+  }
+
+  return { describe, describeClub, seasonYear, seasonFmt };
 })();

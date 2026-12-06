@@ -2541,7 +2541,7 @@ html.show-bg .launcher {
 .dbf.c-slate .dbf__v { background: #3a5481; } .dbf.c-slate2 .dbf__v { background: #4a6ea5; } .dbf.c-plum .dbf__v { background: #5b2a6a; } .dbf.c-purple .dbf__v { background: #6a1f7a; }
 
 /* Ficha de club */
-.db-clubgrid { display: grid; grid-template-columns: minmax(0, 1fr) 190px; grid-template-areas: 'stad side' 'info side'; gap: 14px; }
+.db-clubgrid { display: grid; grid-template-columns: minmax(0, 1fr) 190px; grid-template-areas: 'stad side' 'info side' 'bio bio'; gap: 14px; }
 .dbp--stadium { grid-area: stad; display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 16px; align-items: center; background: #f1f5f9; border-color: #f1f5f9; }
 .dbp--stadium .dbf__l { background: #fff; border: 1px solid #0f172a; }
 .db-stadium { display: block; width: 100%; height: auto; border-radius: 3px; }
@@ -2549,6 +2549,10 @@ html.show-bg .launcher {
 .dbp--info { grid-area: info; display: flex; flex-direction: column; gap: 9px; background: rgba(226, 232, 240, .92); border-color: #e2e8f0; padding: 16px 18px; }
 .dbp--info .dbf__l { background: #fff; border: 1px solid #0f172a; }
 .db-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dbp--bio { grid-area: bio; padding: 14px 18px; }
+.db-bio__title { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: #93c5fd; }
+.dbp--bio p { margin: 0 0 6px; font-size: 14.5px; line-height: 1.55; color: #e2e8f0; }
+.dbp--bio p:last-child { margin-bottom: 0; }
 .db-side { grid-area: side; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; align-items: stretch; }
 .db-side__crest { align-self: center; width: 84px; height: 96px; margin-bottom: auto; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)); }
 .db-side__crest svg { display: block; width: 100%; height: 100%; }
@@ -2632,7 +2636,7 @@ html.show-bg .launcher {
 }
 @media (max-width: 1100px), (max-aspect-ratio: 5/4) {
   .db { padding: 10px 12px 18px; }
-  .db-clubgrid { grid-template-columns: 1fr; grid-template-areas: 'stad' 'info' 'side'; }
+  .db-clubgrid { grid-template-columns: 1fr; grid-template-areas: 'stad' 'info' 'side' 'bio'; }
   .dbp--stadium { grid-template-columns: 1fr; }
   .db-side { flex-direction: row; flex-wrap: wrap; justify-content: center; }
   .db-side__crest { display: none; }

@@ -28,6 +28,8 @@ def main() -> None:
     inject_youth()
     from export_facts import inject_all as inject_facts
     inject_facts()
+    from export_club_facts import inject_all as inject_club_facts
+    inject_club_facts()
 
 if __name__ == "__main__":
     main()

@@ -113,11 +113,58 @@ Evidencia (harness `node tools/visual/smoke-ficha.mjs`, 0 errores):
 - Deuda i18n saldada: las 3 etiquetas de grupo de la personalización y sus
   hints traducidas a los 8 idiomas.
 
-PENDIENTE del spec: descripciones de EQUIPOS (fundación, estadio, apodo,
-época dorada hasta la fecha de la temporada) — requiere extraer hechos de
-club (año de fundación y apodos no están en OpenFootballBase: evaluar
-Wikidata P571/P1449 u otra fuente) y decidir dónde vive la ficha de equipo
-(cabecera/estadio/ver-rival).
+### IMPLEMENTADO (2026-12-06): ficha de EQUIPO con descripción por hechos
+
+Segunda mitad del spec, mismo patrón que jugadores. La ficha vive en la
+pantalla Base de datos (database.js, montada en el commit paralelo 7239745):
+club → historia del club + palmarés real.
+
+Arquitectura:
+- OFFLINE `tools/db/export_club_facts.py` inyecta en cada pack, por club, la
+  clave `cf` con hechos estructurados YA FILTRADOS AL PASADO: fy (año de
+  fundación), nick (apodo real, cobertura baja: solo unos 300 clubes de la
+  fuente lo tienen — cuando no hay, no se dice nada), t (palmarés previo:
+  [año, competición, categoría] con cat l1/l2/cp/eu/wc), gd (época dorada:
+  ventana de 10 años con más títulos, mínimo 3; y1/y2 son el primer y último
+  título DENTRO de la ventana), cn (nombre oficial de cada competición para
+  rotular la tabla). Fuentes: tablas club/winner/competition de
+  OpenFootballBase — NO hizo falta Wikidata: founded y nickname ya venían
+  en la tabla club, y winner cubre 118 competiciones desde 1871.
+- Anti-spoilers por construcción: solo títulos con season_start < año de
+  inicio de la temporada (la liga 2000/01 no existe en el pack 2000/01).
+  Contrato en tests/seasonPack.test.ts con verificación histórica exacta:
+  Madrid 27 ligas y fundación 1902 en 2000/01, Barcelona 1899.
+- ONLINE `perfil.js` describeClub() compone 1-7 frases con plantillas i18n
+  (13 claves nuevas × 8 idiomas): fundación, apodo, estadio con aforo
+  formateado por locale, palmarés contado por categorías (los títulos de
+  Segunda NO alimentan la prosa, solo la tabla) y época dorada.
+- Puente: packboot.feedDB pasa fy/nick a la raíz del club (inmutables) y
+  cf.t/gd/cn al slot de temporada (cambian con ella); el aforo viaja en
+  crudo y se formatea con el locale del idioma activo al pintar.
+- database.js: bloque "Historia del club" a ancho completo en la ficha y
+  tabla de palmarés REAL en la vista Palmarés (reciente primero). La bio
+  nunca mezcla datos inventados del interruptor demo: solo hechos reales.
+
+Evidencia (harness `node tools/visual/smoke-club.mjs`, 0 errores):
+- Real Madrid 2000/01: "Se fundó en 1902. Se le conoce como «Los Blancos».
+  Juega como local en el Estadio Santiago Bernabéu, con capacidad para
+  83.186 espectadores. Ha ganado la liga 27 veces, la última en 1996/97.
+  Suma 17 copas nacionales. En Europa ha ganado 10 títulos. Su época dorada
+  fueron los años 1953 a 1962, con 13 títulos." — todo correcto a ESA fecha.
+- Palmarés: 54 filas reales, Champions 1999/00 presente (ganada antes de la
+  temporada), nada posterior a 1999/2000; Barcelona 1899/16 ligas correctas.
+- Cambio de idioma en caliente (es→de) verificado con gramática alemana.
+
+Límites conocidos del slice:
+- La CIUDAD no se usa en la prosa: la fuente la mezcla en francés/inglés
+  ('Barcelone', 'Valence') y a veces trae la sede social en vez de la ciudad
+  ('Ibaigane Palace' para el Athletic). Pendiente una fuente mejor.
+- El apodo tiene cobertura baja en la fuente (~300 clubes de 43k, aunque
+  son los grandes: en La Liga 2000/01, 6/20). Si no hay, no se inventa.
+- Supercopas nacionales cuentan como copas (categoría cp) por la
+  clasificación level≥5 de la fuente.
+- La época dorada en empate de densidad se resuelve a la ventana más
+  antigua; es factual, no editorial.
 
 ## Spec: medias reales FIFA/FC via SoFIFA (peticion del usuario 2026-12-06, PRIORIDAD ALTA)
 

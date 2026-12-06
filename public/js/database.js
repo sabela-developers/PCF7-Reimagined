@@ -109,10 +109,27 @@ PCF.database = (() => {
       president: rc.president || (demo ? `${pick(r, FIRST)} ${pick(r, LAST)}` : ''), founded: rc.founded || (demo ? 1900 + Math.floor(r() * 25) : ''),
       budget: rc.budget || (demo ? `${1500 + Math.floor(rs() * 4200)} m.` : ''), members: rc.members || (demo ? `${(8 + Math.floor(rs() * 40)) * 1000}`.replace(/(\d)(\d{3})$/, '$1.$2') : ''),
       sponsor: rc.sponsor || (demo ? 'PATROCINADOR DE EJEMPLO' : ''), supplier: rc.supplier || (demo ? 'PROVEEDOR DE EJEMPLO' : ''),
-      stadium: rc.stadium || tm.stadium || '', capacity: rc.capacity || (id === d.userTeam && season === d.season ? d.stadiumCapacity.toLocaleString('es-ES') : (demo ? (14000 + Math.floor(rs() * 60000)).toLocaleString('es-ES') : '')),
+      stadium: rc.stadium || tm.stadium || '', capacity: rc.capacity || (id === d.userTeam && season === d.season ? d.stadiumCapacity : (demo ? 14000 + Math.floor(rs() * 60000) : '')),
       stadiumFounded: rc.stadiumFounded || (demo ? 1920 + Math.floor(r() * 60) : ''), pitch: rc.pitch || (demo ? `${100 + Math.floor(rs() * 6)}x${66 + Math.floor(rs() * 4)}` : ''),
-      honours: (rc.honours || []).filter(h => yearOf(h.season) <= y + 1), rc, y
+      nick: rc.nick || '', cf: rc.cf || null,
+      honours: honoursOf(rc.cf), rc, y
     };
+  }
+
+  /* Palmarés real del club (hechos cf del pack, ya filtrados al pasado de
+     la temporada): temporada + nombre de la competición, reciente primero. */
+  function honoursOf(cf) {
+    if (!cf || !Array.isArray(cf.t)) return [];
+    const cn = cf.cn || {};
+    const fmt = PCF.perfil && PCF.perfil.seasonFmt ? PCF.perfil.seasonFmt : (yy => String(yy));
+    return cf.t.map(w => ({ season: fmt(w[0]), title: cn[w[1]] || w[1] })).reverse();
+  }
+
+  /* Aforo con el formato de miles del idioma activo (llega en crudo). */
+  function fmtCap(v) {
+    const n = Number(v);
+    if (!n) return '';
+    return PCF.i18n && PCF.i18n.number ? PCF.i18n.number(n) : String(n);
   }
 
   function squadOf(clubId, season) {
@@ -214,12 +231,18 @@ PCF.database = (() => {
   function viewClub() {
     const { t, G } = api;
     const c = clubInfo(st.club, st.season);
+    // La historia del club solo usa hechos REALES (nunca los datos de
+    // ejemplo del interruptor demo, que solo rellenan campos de la ficha).
+    const rcf = c.rc || {};
+    const bio = PCF.perfil && PCF.perfil.describeClub
+      ? PCF.perfil.describeClub({ founded: rcf.founded, nick: rcf.nick, stadium: rcf.stadium, capacity: rcf.capacity, cf: rcf.cf })
+      : [];
     return `
       <div class="db-clubgrid">
         <section class="dbp dbp--stadium">
           <div class="db-stadium-wrap">${stadiumArt(c.team)}</div>
           <div class="db-stadium-fields">
-            ${field('Estadio', val(c.stadium), 'c-green')}${field('Aforo', c.capacity ? val(c.capacity) + (c.capacity ? ' ' + E(t('espectadores')) : '') : '—', 'c-green')}
+            ${field('Estadio', val(c.stadium), 'c-green')}${field('Aforo', c.capacity ? fmtCap(c.capacity) + ' ' + E(t('espectadores')) : '—', 'c-green')}
             ${field('Fundación', val(c.stadiumFounded), 'c-green')}${field('Dimensiones', val(c.pitch), 'c-green')}
           </div>
         </section>
@@ -237,6 +260,7 @@ PCF.database = (() => {
           <button class="db-btn db-btn--flat" data-db="print">${E(t('Imprimir'))}</button>
           <button class="db-btn db-btn--back" data-db="back">${E(t('Volver'))}</button>
         </aside>
+        ${bio.length ? `<section class="dbp dbp--bio"><h3 class="db-bio__title">${E(t('Historia del club'))}</h3>${bio.map(sent => `<p>${sent}</p>`).join('')}</section>` : ''}
       </div>`;
   }
 

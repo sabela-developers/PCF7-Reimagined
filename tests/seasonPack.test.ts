@@ -95,6 +95,48 @@ describe('SeasonPack (datos históricos)', () => {
     expect(conHechos / total).toBeGreaterThan(0.75);
   });
 
+  it('lleva hechos de club filtrados al pasado (invariante anti-spoilers)', () => {
+    const pack = JSON.parse(readFileSync(SAMPLE, 'utf8')) as SeasonPack;
+    const y0 = Number(pack.season_label.slice(0, 4));
+    let conHechos = 0;
+    for (const club of pack.clubs) {
+      if (!club.cf) continue;
+      conHechos++;
+      const cf = club.cf;
+      // la fundación es anterior al inicio de la temporada
+      if (cf.fy != null) {
+        expect(Number.isInteger(cf.fy)).toBe(true);
+        expect(cf.fy).toBeLessThan(y0);
+      }
+      // los títulos son siempre de temporadas CERRADAS antes de la del pack:
+      // el season_start es estrictamente menor que el año de inicio
+      for (const [yy, comp, cat] of cf.t ?? []) {
+        expect(yy).toBeLessThan(y0);
+        expect(typeof comp).toBe('string');
+        expect(['l1', 'l2', 'cp', 'eu', 'wc']).toContain(cat);
+        // toda competición del palmarés tiene su nombre para la tabla
+        expect(cf.cn?.[comp]).toBeTruthy();
+      }
+      // la época dorada es coherente y está en el pasado
+      if (cf.gd) {
+        expect(cf.gd[0]).toBeLessThanOrEqual(cf.gd[1]);
+        expect(cf.gd[1]).toBeLessThan(y0);
+        const dentro = (cf.t ?? []).filter(([yy, , cat]) => cat !== 'l2' && yy >= cf.gd![0] && yy <= cf.gd![1]);
+        expect(dentro.length).toBeGreaterThanOrEqual(3);
+      }
+    }
+    // La Liga 2000/01: todos los clubes tienen fundación y la mayoría palmarés
+    expect(conHechos).toBeGreaterThanOrEqual(18);
+    const madrid = pack.clubs.find(c => c.club_qid === 'Q8682');
+    expect(madrid?.cf?.fy).toBe(1902);
+    // anti-spoilers histórico: en 2000/01 el Madrid tenía 27 ligas ganadas
+    // (la 2000/01 aún no se había ganado)
+    const ligas = (madrid?.cf?.t ?? []).filter(([, , cat]) => cat === 'l1');
+    expect(ligas).toHaveLength(27);
+    const barsa = pack.clubs.find(c => c.club_qid === 'Q7156');
+    expect(barsa?.cf?.fy).toBe(1899);
+  });
+
   it('loadSeasonPack parsea la respuesta del servidor', async () => {
     const pack: SeasonPack = {
       country: 'España', country_code: 'ESP', league_name: 'La Liga',
