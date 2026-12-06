@@ -2408,3 +2408,8 @@ html.show-bg .launcher {
     linear-gradient(180deg, rgba(2, 6, 18, .5), rgba(2, 6, 18, .8)),
     var(--stadium-photo) center 35% / cover no-repeat #020612;
 }
+
+/* Personalización: bloques con sentido (ayudas / responsabilidades / presentación) */
+.ps__group-label { margin: 2px 0 8px; font: 700 12px var(--font-tech, var(--font-ui)); letter-spacing: .12em; text-transform: uppercase; color: #7dd3fc; display: flex; flex-direction: column; gap: 2px; }
+.ps__group-label small { font: 400 10px var(--font-ui); letter-spacing: .04em; text-transform: none; color: #64748b; }
+.ps__group { padding: 8px 10px; border-radius: 10px; background: rgba(8, 14, 34, .45); border: 1px solid rgba(148, 163, 184, .12); }

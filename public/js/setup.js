@@ -137,7 +137,13 @@ PCF.setup = (() => {
     if (!root) return;
     const { t, esc } = api;
     const c = M.all();
-    const cols = [M.OPTIONS.slice(0, 5), M.OPTIONS.slice(5, 10), M.OPTIONS.slice(10)];
+    const GROUPS = [
+      { label: 'Ayudas automáticas', hint: 'Se apagan al subir la dificultad', ids: ['autoFinance', 'autoContracts', 'autoLineup', 'staffHired'] },
+      { label: 'Responsabilidades y profundidad', hint: 'Se encienden al subir la dificultad', ids: ['aging', 'betweenSeasons', 'reserves', 'callUps', 'stats'] },
+      { label: 'Presentación', hint: 'No afectan a la dificultad', ids: ['awards', 'champion', 'euros', 'staffAnim'] },
+    ];
+    const byId = Object.fromEntries(M.OPTIONS.map(o => [o.id, o]));
+    const cols = GROUPS.map(gr => ({ ...gr, opts: gr.ids.map(id => byId[id]).filter(Boolean) }));
     const descOf = o => t(o.desc) + (o.live ? '' : ' ' + t('Se guarda ya, pero aún no tiene efecto en esta temporada.'));
     root.innerHTML = `
       <div class="lp ps">
@@ -157,7 +163,9 @@ PCF.setup = (() => {
 
         <section class="ps__block" style="--i:2">
           <h2 class="ps__label">${esc(t('Opciones configurables'))}</h2>
-          <div class="ps__opts">${cols.map(col => `<div class="ps__col">${col.map(o => `
+          <div class="ps__opts">${cols.map(gr => `<div class="ps__col ps__group">
+            <h3 class="ps__group-label">${esc(t(gr.label))}<small>${esc(t(gr.hint))}</small></h3>
+            ${gr.opts.map(o => `
             <label class="ps-check" data-pdesc="${esc(descOf(o))}">
               <input type="checkbox" data-pset="${o.id}" ${c[o.id] ? 'checked' : ''}>
               <span class="ps-check__box" aria-hidden="true"></span>
