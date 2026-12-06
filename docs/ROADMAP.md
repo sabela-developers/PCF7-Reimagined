@@ -60,3 +60,21 @@ Wikipedia: los hechos no tienen copyright, el texto sí). Requisitos:
    están solo en español — traducir a los 9 idiomas.
 4. Imágenes (harvester webp ya especificado): fotos y escudos se guardan pero
    NO se usan en el juego mientras siga el modo anonimizado.
+
+## Spec: medias reales FIFA/FC via SoFIFA (peticion del usuario 2026-12-06, PRIORIDAD ALTA)
+
+Sustituir la calibracion heuristica de medias por ratings reales de EA Sports:
+
+1. Fuente preferente: datasets publicos de Kaggle ya scrapeados de SoFIFA
+   ("FIFA complete player dataset" por version: FIFA 15-23, FC 24+). Descarga,
+   no scraping. Si faltan versiones (FIFA 07-14), scraping directo de sofifa.com
+   paginado por version como plan B.
+2. Cada version FIFA/FC mapea a temporada (FIFA 07 = 2006/07 ... FC 26 = 2025/26).
+   Cobertura: 2006/07 en adelante. Para 2000/01-2005/06: extrapolar hacia atras
+   la primera medicion conocida del jugador (misma filosofia que el pico de
+   carrera) o mantener la calibracion heuristica actual como respaldo.
+3. Mapeo: overall -> media PCF; potential -> potencial oculto; pace/shooting/
+   passing/dribbling/defending/physic -> VE/RE/AG/CA/FE/PA/EN con matriz por
+   posicion. Join por nombre normalizado + fecha nacimiento (o club+temporada).
+4. La calibracion heuristica por stats queda como fallback para jugadores sin
+   cobertura FIFA (ligas menores) — combinar, no descartar.
