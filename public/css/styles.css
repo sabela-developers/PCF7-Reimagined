@@ -1302,18 +1302,21 @@ html.show-bg .stage__photo { display: block; }
    degradada y una zona transparente. Al desplazarla, la pantalla aparece
    (o desaparece) de izquierda a derecha, fundiéndose poco a poco. */
 :root { --t-dur: 700ms; }
-.modal.is-entering, .modal.is-leaving, .modal__body.is-swap {
+.modal.is-entering, .modal.is-leaving, .modal__body.is-swap,
+.dbscreen.is-entering, .dbscreen.is-leaving {
   -webkit-mask-size: 300% 100%;
   mask-size: 300% 100%;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
-.modal.is-entering, .modal__body.is-swap {
+.modal.is-entering, .modal__body.is-swap,
+.dbscreen.is-entering {
   -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 36%, transparent 64%, transparent 100%);
   mask-image: linear-gradient(90deg, #000 0%, #000 36%, transparent 64%, transparent 100%);
   animation: sweep var(--t-dur) cubic-bezier(.3, .1, .3, 1) both;
 }
-.modal.is-leaving {
+.modal.is-leaving,
+.dbscreen.is-leaving {
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 36%, #000 64%, #000 100%);
   mask-image: linear-gradient(90deg, transparent 0%, transparent 36%, #000 64%, #000 100%);
   animation: sweep calc(var(--t-dur) * .8) cubic-bezier(.3, .1, .3, 1) both;
@@ -2738,3 +2741,9 @@ html.show-bg .launcher {
 /* Salida al menu principal en la vista raiz de la base de datos */
 .db-exit { flex: 0 0 auto; align-self: center; padding: 6px 14px; border: 1px solid rgba(147, 197, 253, .4); border-radius: 6px; background: rgba(15, 23, 42, .55); color: #bfdbfe; font: 700 12.5px/1 var(--font-ui); letter-spacing: .03em; cursor: pointer; transition: background .15s, color .15s; }
 .db-exit:hover { background: rgba(59, 130, 246, .28); color: #eff6ff; }
+
+/* Intercambio animado de la navegacion interna de la base de datos:
+   sube y aparece al ritmo de --t-dur, hermano del ps-rise de las pantallas. */
+@keyframes db-swap-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.db-main.db-swap { animation: db-swap-in calc(var(--t-dur) * .55) cubic-bezier(.22, 1, .36, 1) both; }
+html.no-anim .db-main.db-swap { animation: none; }

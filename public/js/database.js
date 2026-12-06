@@ -632,7 +632,17 @@ PCF.database = (() => {
     else if (k === 'back') { if (st.view === 'clubs') { hide(); return; } st.view = PARENT[st.view] || 'clubs'; st.page = st.view === 'player' ? 'datos' : st.page; if (st.view === 'clubs') st.club = ''; }
     ensureFed();
     render();
-    const m = root.querySelector('#db-main'); if (m) m.scrollTop = 0;
+    const m = root.querySelector('#db-main');
+    if (m) {
+      m.scrollTop = 0;
+      // Intercambio animado al ritmo configurado: la navegacion interna
+      // (club -> plantilla -> jugador) no es instantanea, respeta el ajuste.
+      if (api.SET.get('transitions')) {
+        m.classList.remove('db-swap');
+        void m.offsetWidth;
+        m.classList.add('db-swap');
+      }
+    }
   }
 
   function animate(kind, done) {
@@ -650,7 +660,6 @@ PCF.database = (() => {
   function show() {
     visible = true;
     root.hidden = false;
-    if (api.transitionMs) root.style.setProperty('--t-dur', api.transitionMs() + 'ms');
     try { st.demo = localStorage.getItem(DEMO_KEY) !== '0'; } catch (e) { st.demo = true; }
     const seasons = W().seasons();
     const cur = W().current();
