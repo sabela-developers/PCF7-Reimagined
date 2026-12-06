@@ -254,9 +254,8 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   no aparece). Límites: `bd`/`bp` ausentes en buena parte de perfiles
   (coach_profile trae la fila pero sin fecha parseada — p.ej. Del Bosque;
   upstream no la extrajo); la ficha muestra nacionalidad como código de
-  bandera en crudo ('es'). Oportunidad futura: coach_profile trae
-  photo_url con licencia para 4386 entrenadores — harvester de fotos de
-  entrenador pendiente.
+  bandera en crudo ('es'). Fotos: RESUELTO como almacén patrimonial
+  (ladrillo harvester de entrenadores 2026-12-06, ver abajo).
 - Estadios: fotos reales en harvest (public/media/estadios/*.webp, ver
   ROADMAP); el nombre del estadio viene en el pack cuando la fuente lo trae.
 - Copa/UEFA: RESUELTO y verificado e2e (smoke-copa, 2026-12-06). El motor
@@ -357,5 +356,34 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   a 960 lo grande; lo pequeño se deriva al estándar inferior). Validación
   anti falsos positivos: todos los tokens significativos del nombre deben
   aparecer en el título del fichero; mejor hueco que foto equivocada.
+- Imágenes de entrenador (ladrillo harvester de entrenadores 2026-12-06):
+  `harvest_coaches.py` + `harvest_coaches_driver.ps1` (tandas con timeout de
+  7 min como estadios). Universo: ~2320 entrenadores únicos de los packs
+  (clave `ch.q`). Fuentes — SOLO vías exactas por qid, sin búsqueda:
+  (1) `coach_profile` de OpenFootballBase trae photo_url/página/licencia/
+  autor ya resueltos (~1555 de los 2320, descarga directa sin API);
+  (2) fallback Wikidata P18 por lotes de 50 + imageinfo para el resto
+  (rendimiento bajo, ~2%: la tabla ya está sincronizada con P18).
+  NO se usa búsqueda en Commons a diferencia de estadios — medido: las
+  personas comparten nombre ("Víctor Muñoz" entrenador 1957 vs jugador
+  selección 2026 pasan la regla de tokens) y una cara equivocada es mucho
+  peor que un estadio equivocado; mejor hueco que foto equivocada.
+  Salida: public/media/entrenadores/<qid>.webp (~330-400px q82, qid como
+  nombre de fichero) + licencias.jsonl (file/source/license/author/coach/
+  qid); caché negativa artifacts/media/coaches_miss.json. Escritura atómica
+  tmp+rename (el driver mata el python cada 7 min: un corte a mitad de save
+  dejaría webp truncada que la reanudación daría por buena). Atribución:
+  si la fuente trae autor/licencia vacíos (~2%) se enriquece con imageinfo
+  puntual en Commons; límite honesto — hay ficheros locales de enwiki con
+  autor vacío hasta en su propia metadata (p.ej. Peter Vermes), el registro
+  es entonces fiel a la fuente. ALMACÉN PATRIMONIAL: no se usan en el juego
+  mientras siga el modo anonimizado (decisión del usuario pendiente, ver
+  .devin/estado.md). Verificado: 9 entrenadores de La Liga 2000/01 (Del
+  Bosque, Serra Ferrer, Cúper, Juande Ramos, Lotina, Esnal, Peiró, Aragonés,
+  Txetxu Rojo) con inspección visual coherente — OJO alguna P18 no es foto
+  de acción sino mural/ilustración del personaje cuando no hay foto libre
+  (Esnal: mural de Mendizorroza; es la imagen que eligió Wikidata).
+  Ritmo real ~4-5/min compartiendo Wikimedia con los otros harvesters;
+  reanudable por diseño.
 - i18n: el motor lleva su propio sistema completo; los textos generados desde
   datos (notas de fichajes) se dejan vacíos hasta tener plantillas localizadas.
