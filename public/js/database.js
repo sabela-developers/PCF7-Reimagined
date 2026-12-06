@@ -250,6 +250,11 @@ PCF.database = (() => {
   const bullets = list => (list && list.length ? `<ul class="db-bullets">${list.map(x => `<li>${E(x)}</li>`).join('')}</ul>` : empty('Sin datos para esta temporada.'));
 
   /* ---------- vistas ---------- */
+  /* Mapa de la cartoteca: mismo atlas que el teamsel pero presentacion de
+     plano de archivo — retícula, rosa de los vientos, ámbar sobre verde.
+     Las lentes de continente van embebidas en la esquina, no en pestañas. */
+  const REGIONES_DB = { mundo: 'Mundo', europa: 'Europa', america_norte: 'América N.', america_sur: 'América S.', africa: 'África', asia: 'Asia', oceania: 'Oceanía' };
+
   function viewClubs() {
     const { t, G } = api;
     const countries = W().countries(st.season);
@@ -258,43 +263,59 @@ PCF.database = (() => {
     const lgs = countries[st.country] || [];
     if (!W().find(st.season, st.country, st.tier) && lgs.length) st.tier = lgs[0].tier;
     const lg = W().find(st.season, st.country, st.tier);
-    const mapC = (PCF.MAP && PCF.MAP.countries) || [];
-    const nm = c => (mapC.find(x => x.id === c) || {}).n || c;
+    const MAPD = (PCF.MAP && PCF.MAP.countries) || [];
+    const nm = c => (MAPD.find(x => x.id === c) || {}).n || c;
 
-    // Riel índice: países ordenados alfabéticamente con separadores de letra,
-    // estilo archivo de enciclopedia — nada que ver con el mapa del teamsel.
-    const sorted = codes.slice().sort((a, b) => nm(a).localeCompare(nm(b), 'es'));
-    let lastLetter = '';
-    const rail = sorted.map(c => {
-      const letter = (nm(c)[0] || '').toUpperCase();
-      const sep = letter !== lastLetter ? `<span class="db-idx__letter">${E(letter)}</span>` : '';
-      lastLetter = letter;
-      const n = (countries[c] || []).reduce((s, l) => s + l.teams.length, 0);
-      return `${sep}<button class="db-idx__row${c === st.country ? ' is-on' : ''}" data-db="country:${c}">
-        <span class="db-idx__name">${E(nm(c))}</span><small>${n}</small></button>`;
+    // atlas: los países con liga se pintan en ámbar; el seleccionado pulsa.
+    const atlas = MAPD.map(c => {
+      if (!c.id) return `<path class="dbm-land" d="${c.d}"/>`;
+      const has = !!countries[c.id];
+      const cls = 'dbm-c' + (has ? ' has' : '') + (c.id === st.country ? ' on' : '');
+      return `<path class="${cls}" data-db="${has ? 'country:' + c.id : ''}" d="${c.d}"><title>${E(c.n)}</title></path>`;
     }).join('');
+    const lens = Object.keys(REGIONES_DB).map(k =>
+      `<button class="dbm-lens${(st.region || 'europa') === k ? ' is-on' : ''}" data-db="region:${k}" title="${E(t(REGIONES_DB[k]))}">${E(t(REGIONES_DB[k]))}</button>`).join('');
 
-    // Orden por posición de la temporada anterior cuando el dato existe
-    // (pos_prev lo alimenta el pipeline; sin él, orden del registro).
+    // Registro de clubes: filas de archivo numeradas por la posición de la
+    // temporada anterior cuando el dato existe (pos_prev vía pipeline).
     const posPrev = tm => {
       const rc = realClub(tm.id, st.season);
       return rc && typeof rc.pos_prev === 'number' ? rc.pos_prev : 999;
     };
     const teams = lg ? lg.teams.slice().sort((a, b) => (posPrev(a) - posPrev(b)) || 0) : [];
-    const grid = teams.map(tm => {
+    const rows = teams.map((tm, i) => {
       const pp = posPrev(tm);
-      return `<button class="db-club" data-db="club:${E(tm.id)}">${pp < 900 ? `<i class="db-club__pos">${pp}</i>` : ''}<span class="db-club__crest">${G.crest(tm)}</span><span class="db-club__name">${E(tm.name)}</span></button>`;
+      return `<button class="db-reg" data-db="club:${E(tm.id)}">
+        <span class="db-reg__pos">${pp < 900 ? pp : '·'}</span>
+        <span class="db-reg__crest">${G.crest(tm)}</span>
+        <span class="db-reg__name">${E(tm.name)}</span>
+        <span class="db-reg__arrow">›</span></button>`;
     }).join('');
 
     return `
       ${band(t('Elige un club'))}
-      <div class="db-pick">
-        <aside class="db-idx" role="tablist" aria-label="${E(t('País'))}">${rail}</aside>
-        <div class="db-pick__main">
+      <div class="db-atlas">
+        <div class="db-atlas__map">
+          <svg class="dbm" viewBox="${(st.mapview || (PCF.MAP && PCF.MAP.regions[st.region || 'europa']) || [0, 0, 1000, 520]).join(' ')}" role="group" aria-label="${E(t('Mapa del mundo'))}">
+            <g class="dbm-grid">${graticule()}</g>
+            <g>${atlas}</g>
+          </svg>
+          <div class="dbm-compass" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".7"/><path d="M20 5 L23 20 L20 35 L17 20 Z" fill="currentColor" opacity=".8"/><path d="M5 20 L20 17 L35 20 L20 23 Z" fill="currentColor" opacity=".35"/><text x="20" y="11" text-anchor="middle" font-size="7" fill="currentColor" font-weight="700">N</text></svg></div>
+          <div class="dbm-lenses" role="tablist" aria-label="${E(t('Continente'))}">${lens}</div>
+        </div>
+        <div class="db-atlas__reg">
           <div class="db-chips db-chips--tier">${lgs.map(l => `<button class="ts-div db-div${l.tier === st.tier ? ' is-on' : ''}" data-db="tier:${l.tier}"><span class="ts-div__tier">${l.tier}</span><span class="ts-div__name">${E(l.name)}</span><small>${l.teams.length}</small></button>`).join('')}</div>
-          <div class="db-clubs">${lg ? grid : empty('No hay ligas para esta temporada.')}</div>
+          <div class="db-ledger">${lg ? rows : empty('No hay ligas para esta temporada.')}</div>
         </div>
       </div>`;
+  }
+
+  /* Retícula cartográfica de fondo (meridianos y paralelos cada 100/65 uds). */
+  function graticule() {
+    const out = [];
+    for (let x = 0; x <= 1000; x += 100) out.push(`<line x1="${x}" y1="0" x2="${x}" y2="520"/>`);
+    for (let y = 0; y <= 520; y += 65) out.push(`<line x1="0" y1="${y}" x2="1000" y2="${y}"/>`);
+    return out.join('');
   }
 
   function viewClub() {
@@ -469,12 +490,20 @@ PCF.database = (() => {
           ${st.ypanel ? seasonPanel() : ''}
         </div>
       </div>
-      <main class="db-main" id="db-main">${body}</main>`;
+      <main class="db-main db-main--${st.view}" id="db-main">${body}</main>`;
     // El riel de países se desplaza solo hasta la selección activa.
     if (st.view === 'clubs') {
       const on = root.querySelector('.db-idx__row.is-on');
       if (on) on.scrollIntoView({ block: 'nearest' });
     }
+  }
+
+  /* Zoom del atlas: interpolación suave al rectángulo de la región.
+     Mecánica hermana del teamsel — la geografía manda — pero el encuadre
+     es de cartoteca (encaje holgado, sin vuelo cinematográfico largo). */
+  function zoomAtlas(regionKey) {
+    const target = (PCF.MAP && PCF.MAP.regions[regionKey]) || [0, 0, 1000, 520];
+    st.mapview = target.slice();
   }
 
   /* Panel de salto directo: décadas como columna y años en rejilla —
@@ -539,8 +568,11 @@ PCF.database = (() => {
     if (k === 'yprev') return step(-1);
     if (k === 'ynext') return step(1);
     S.click();
-    if (k === 'country') { st.country = v; const l = W().countries(st.season)[v]; st.tier = l ? l[0].tier : 1; }
+    if (k === 'country') { st.country = v; const l = W().countries(st.season)[v]; st.tier = l ? l[0].tier : 1;
+      const cc = (PCF.MAP && PCF.MAP.countries.find(x => x.id === v));
+      if (cc && cc.r && cc.r !== st.region) { st.region = cc.r; zoomAtlas(cc.r); } }
     else if (k === 'tier') st.tier = Number(v);
+    else if (k === 'region') { st.region = v; zoomAtlas(v); render(); return; }
     else if (k === 'ydecade') { st.ypanelDecade = v; render(); return; }
     else if (k === 'yjump') { st.ypanel = false; setSeason(v); return; }
     else if (k === 'club') { st.club = v; st.view = 'club'; }
