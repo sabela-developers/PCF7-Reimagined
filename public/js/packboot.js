@@ -126,15 +126,94 @@ PCF.packboot = (() => {
   --------------------------------------------------------------------- */
   const POS_ORDER = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
 
-  /* Apellido o nombre corto: última palabra salvo partículas. */
+  /* ---------------------------------------------------------------------
+     NOMBRES DE JUGADOR
+
+     El título de Wikipedia ya ES el nombre común del jugador: no se recorta
+     a ciegas. Dos piezas por jugador:
+       · short   — crónicas, once y banquillo (hueco estrecho).
+       · display — plantilla/mercado/noticias, estilo "Zinedine ZIDANE"
+                   (apellido en mayúsculas) salvo monónimos y compuestos.
+
+     Reglas del short (validadas contra plantillas reales):
+       1. Monónimo ("Raúl", "Sávio"): se queda.
+       2. Compuesto con nombre de pila al final ("Roberto Carlos", "João
+          Paulo", "Sergi Roberto"): cortar dejaría un nombre de pila sin
+          identidad ("Carlos") — se usa el nombre común completo.
+       3. Apellido demasiado común para identificar en nombres de dos
+          palabras ("Guti Hernández", "Dani Alves", "Xabi Alonso"): en la
+          prensa estos jugadores van por nombre completo o apodo — se usa
+          el nombre común completo.
+       4. Resto: apellido con partículas ("van Persie", "dos Santos").
+       5. Colisión dentro de la plantilla: los implicados pasan al nombre
+          común completo (hermanos, homonimias de clan).
+     El fallo de las reglas 2-3 siempre cae hacia el nombre completo, que
+     nunca es incorrecto — solo más largo.
+  --------------------------------------------------------------------- */
+  const PARTICLES = new Set(['de', 'del', 'van', 'von', 'da', 'dos', 'di', 'la', 'le', 'el', 'der', 'den', 'ten']);
+
+  // Apellidos tan comunes que no identifican por sí solos (es + pt).
+  const COMMON_SURNAMES = new Set([
+    'garcía', 'fernández', 'gonzález', 'rodríguez', 'lópez', 'martínez', 'sánchez', 'pérez',
+    'gómez', 'jiménez', 'ruiz', 'hernández', 'díaz', 'moreno', 'muñoz', 'álvarez', 'romero',
+    'alonso', 'gutiérrez', 'navarro', 'torres', 'domínguez', 'vázquez', 'serrano', 'ramos', 'gil',
+    'silva', 'santos', 'oliveira', 'souza', 'rodrigues', 'ferreira', 'alves', 'pereira', 'lima',
+    'gomes', 'costa', 'ribeiro', 'martins', 'carvalho', 'lopes', 'soares', 'fernandes', 'nunes',
+    'mendes', 'barbosa', 'araújo', 'conceição', 'dias'
+  ]);
+
+  // Nombres de pila latinos frecuentes como ÚLTIMA palabra: señal de
+  // compuesto tipo "Roberto Carlos" (doble nombre brasileño/portugués).
+  const GIVEN_LAST = new Set([
+    'carlos', 'roberto', 'luís', 'luis', 'josé', 'jose', 'paulo', 'marcos', 'joão', 'joao',
+    'tiago', 'pedro', 'miguel', 'andré', 'andre', 'rafael', 'antonio', 'manuel', 'francisco',
+    'fernando', 'alberto', 'césar', 'cesar', 'daniel', 'david', 'ricardo', 'sergio', 'sérgio',
+    'rui', 'jorge', 'eduardo', 'gabriel', 'lucas', 'mateus', 'matheus', 'vinícius', 'vinicius',
+    'gustavo', 'felipe', 'filipe', 'igor', 'everton', 'leandro', 'renato', 'fábio', 'fabio',
+    'flávio', 'flavio', 'cláudio', 'claudio', 'rogério', 'henrique', 'diego', 'alexandre', 'bruno'
+  ]);
+
+  function analyzeName(full) {
+    const words = String(full || '').trim().split(/\s+/).filter(Boolean);
+    let ci = words.length - 1;
+    while (ci - 1 >= 0 && PARTICLES.has(words[ci - 1].toLowerCase())) ci--;
+    return { words, ci, last: (words[words.length - 1] || '').toLowerCase() };
+  }
+
+  const isCompound = a => a.words.length > 1 && GIVEN_LAST.has(a.last);
+  const isCommonSurname = a => a.words.length === 2 && a.ci === 1 && COMMON_SURNAMES.has(a.last);
+
+  /* Short base (sin contexto de plantilla). */
   function shortName(full) {
-    const parts = String(full || '').trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) return '?';
-    if (parts.length === 1) return parts[0];
-    const last = parts[parts.length - 1];
-    const prev = parts[parts.length - 2];
-    if (/^(de|del|van|von|da|dos|di|la|le|el)$/i.test(prev)) return prev + ' ' + last;
-    return last;
+    const a = analyzeName(full);
+    if (!a.words.length) return '?';
+    if (a.words.length === 1) return a.words[0];
+    if (isCompound(a) || isCommonSurname(a)) return a.words.join(' ');
+    return a.words.slice(a.ci).join(' ');
+  }
+
+  /* Display estilo PCF: apellido en mayúsculas ("Zinedine ZIDANE",
+     "Robin VAN PERSIE"). Monónimos, compuestos y apellidos comunes se
+     quedan tal cual: el título ya es el nombre común completo. */
+  function displayName(full) {
+    const a = analyzeName(full);
+    if (a.words.length < 2) return a.words.join(' ') || '?';
+    if (isCompound(a) || isCommonSurname(a)) return a.words.join(' ');
+    const head = a.words.slice(0, a.ci).join(' ');
+    const tail = a.words.slice(a.ci).join(' ').toUpperCase();
+    return head ? head + ' ' + tail : tail;
+  }
+
+  /* Deshace colisiones de short dentro de una plantilla: los implicados
+     pasan al nombre común completo (raw, sin el formato de mayúsculas). */
+  function resolveShortClashes(players) {
+    const count = {};
+    players.forEach(p => { const k = p.short.toLowerCase(); count[k] = (count[k] || 0) + 1; });
+    players.forEach(p => {
+      if (count[p.short.toLowerCase()] > 1 && p.short !== p.raw) p.short = p.raw;
+      delete p.raw;
+    });
+    return players;
   }
 
   function hashStr(s) {
@@ -163,16 +242,17 @@ PCF.packboot = (() => {
     // Plantilla del equipo elegido: jugadores reales con dorsal, posición y media.
     const club = clubs[sel.team];
     const squadRaw = (club && club.squad) || [];
-    const squad = squadRaw
+    const squad = resolveShortClashes(squadRaw
       .map((p, i) => ({
         id: p.qid || (sel.team + '-p' + i),
         num: p.shirt || (i + 1),
-        name: p.name,
+        name: displayName(p.name),
         short: shortName(p.name),
+        raw: p.name,
         pos: p.position,
         med: Math.max(40, Math.min(99, Math.round((p.pcf && p.pcf.media) || 65)))
       }))
-      .sort((a, b) => (POS_ORDER[a.pos] - POS_ORDER[b.pos]) || (b.med - a.med) || (a.num - b.num));
+      .sort((a, b) => (POS_ORDER[a.pos] - POS_ORDER[b.pos]) || (b.med - a.med) || (a.num - b.num)));
 
     // Mercado de fichajes: los mejores jugadores de los otros equipos.
     const userStrength = (entry.teams.find(t => t.id === sel.team) || {}).strength || 70;
@@ -195,7 +275,7 @@ PCF.packboot = (() => {
       const h = hashStr(m.p.qid || m.p.name) % 100;
       transfers.push({
         id: 't-' + (m.p.qid || transfers.length),
-        name: m.p.name,
+        name: displayName(m.p.name),
         short: shortName(m.p.name),
         pos: m.p.position,
         med,
@@ -209,7 +289,7 @@ PCF.packboot = (() => {
     // El potencial viaja oculto: la interfaz solo muestra una valoración difusa.
     const youth = ((club && club.youth) || []).map((y, i) => ({
       id: y.qid || (sel.team + '-y' + i),
-      name: y.name,
+      name: displayName(y.name),
       short: shortName(y.name),
       pos: y.position,
       age: y.age_in_season,

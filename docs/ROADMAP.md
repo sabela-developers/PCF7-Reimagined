@@ -132,7 +132,18 @@ El usuario encontro en vivo: Hierro 81 pero Corrales 82, dos porteros Sanchez,
   de 0-2 apariciones o sin etapa de primer equipo: el criterio "60-72" quedo
   vacuo — los supervivientes de rotacion baja como Munitis 74/Celades 72 ya
   salen saneados). e2e smoke-retro en verde, npm test 3/3.
-- Bug 4 (nombres) NO entro en esta tanda: queda como siguiente paso.
+- Bug 4 (nombres) IMPLEMENTADO en `packboot.js` (misma fecha, tanda aparte):
+  shortName() ya no corta a ciegas. El titulo de Wikipedia ES el nombre comun:
+  mononimos intactos; compuestos con nombre de pila al final ("Roberto Carlos",
+  "Joao Paulo", "Sergi Roberto") y apellidos demasiado comunes en 2 palabras
+  ("Guti Hernandez", "Dani Alves", "Xabi Alonso", es+pt top) usan el nombre
+  completo; el resto corta al apellido con particulas; colisiones dentro de la
+  plantilla vuelven al nombre completo. Display estilo PCF en plantilla/
+  mercado/noticias: "Zinedine ZIDANE" (apellido en mayusculas) salvo mononimos
+  y compuestos, que se quedan tal cual. Verificado en vivo: Madrid 00/01 con
+  gol de "Guti Hernandez" en cronica real, capturas plantilla/alineacion sin
+  desbordes, npm test 3/3, smoke-2010 en verde. Reglas validadas antes contra
+  375k jugadores de los packs (90% corte normal, 1.6% colisiones reales).
 
 ## Spec pendiente: escala FIFA 05/06 inflada en el extremo superior
 
