@@ -442,3 +442,32 @@ TAREA para cualquier sesion: lanzar los 4 shards EN PRIMER PLANO (shells
 visibles del IDE o tmux-like) y vigilar contadores. NO usar WMI detached.
 Cuando terminen jugadores: --solo escudos. Unificar licencias_sK.jsonl en
 licencias.jsonl al final. Estadios: pendiente fuente (no hay URLs en OFB).
+
+## FUNDACIONAL: SQLite como base de datos de verdad (decision usuario 2026-12-06)
+
+El usuario ha pedido expresamente una BBDD real. Decision: **SQLite** (un
+fichero, sin servidor, embebido en Python de serie). Los JSON de SeasonPacks
+siguen siendo el formato de ENTREGA al juego (eso no cambia: la web es
+estatica), pero SQLite pasa a ser la fuente de verdad de la que se genera
+todo.
+
+Pieza: tools/db/pcf7.db con tablas normalizadas, pobladas desde
+squads_enriched.json + parquet de OpenFootballBase + datasets SoFIFA:
+  player(qid, nombre, nombre_completo, nacimiento, altura, foto_url...)
+  club(qid, nombre, fundacion, estadio, aforo, colores...)
+  plantilla(temporada, competicion, club_qid, player_qid, dorsal, posicion,
+            pos_fina, backfilled...)
+  trayectoria(player_qid, club, y0, y1, apps, goals)
+  stats(player_qid, temporada, club, apps, goals)  -- stat_club de OFB
+  medias(player_qid, temporada, overall, potencial, atributos...)  -- SoFIFA
+  palmares(club_qid, ano, competicion, categoria)
+  entrenador(club_qid, temporada, coach_qid...)  + coach(nombre, foto...)
+Indices en (temporada, competicion), player_qid, club_qid.
+
+Motivacion (tal como se discutio): estadisticas agregadas y relatos piden
+consultas tipo "todos los delanteros de los 90 con X goles" sin recorrer
+73MB de JSON. Pipeline: build_sqlite.py construye/actualiza pcf7.db;
+export_game.py y cia pasan a leer de ahi en vez del JSON gigante.
+Verificacion: misma cuenta de clubes-temporada que squads_enriched (1356),
+conteo de jugadores coherente, y consulta de ejemplo resuelta (p.ej.
+delanteros Serie A 2000/01 ordenados por goles).
