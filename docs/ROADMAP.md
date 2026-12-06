@@ -78,3 +78,39 @@ Sustituir la calibracion heuristica de medias por ratings reales de EA Sports:
    posicion. Join por nombre normalizado + fecha nacimiento (o club+temporada).
 4. La calibracion heuristica por stats queda como fallback para jugadores sin
    cobertura FIFA (ligas menores) — combinar, no descartar.
+
+## DECISION del usuario 2026-12-06: filial OCULTO de la interfaz
+
+El boton Filial del despacho esta oculto (`hidden data-filial-off` en index.html),
+no borrado. Los datos de cantera siguen en los packs (invisibles). El usuario
+redisenara el enfoque del filial mas adelante. NO reactivarlo ni reimplementarlo
+hasta nueva orden. El codigo de app.js (vista filial) queda dormido.
+
+## PRIORIDAD MAXIMA: calidad de plantillas (feedback del usuario probando Real Madrid 2000/01)
+
+El usuario encontro en vivo: Hierro 81 pero Corrales 82, dos porteros Sanchez,
+34 jugadores en plantilla. Diagnostico ya hecho:
+
+1. **Plantillas infladas (34 vs ~24 reales)**: la reconstruccion traga a
+   cualquiera con una sola aparicion. Casos reales del Madrid 00/01: Carlos
+   Sanchez (portero juvenil, sobra), Zafra (qid NO), Tote, Minambres, Ruben,
+   Sergio Sestelo (1 partido), Alberto Rivera. Corregir: cap de plantilla
+   (~25-28) priorizando por apps/año reales; los de 1-2 apariciones fuera.
+2. **BUG stats join: apy=None en TODA la plantilla del Madrid 00/01** — ni
+   Casillas ni Raul tienen career_stats en una plantilla de template (no
+   reconstruida). Sintoma visible: Casillas 75 < Illgner 80 (en 00/01 Casillas
+   era el titular). Por eso la escalera de bonus no mordia y la calibracion
+   dependia solo de legends+club delta. Revisar stint_stats: el join por
+   club_title falla para plantillas base del template (nombres de club no
+   canonicos); usar club_qid como en los reconstruidos.
+3. **Club delta eleva a los don nadie**: Corrales 82 porque la media top-14 del
+   Madrid (cargada de leyendas v6) empuja a toda la plantilla. El delta debe
+   escalar con la señal propia del jugador (multiplicativo sobre el bonus, no
+   aditivo plano) o tope: nadie sin minutos reales supera al titular medio.
+4. **Nombres**: mostrar nombre completo con el nombre conocido en mayusculas
+   ("Zinedine ZIDANE"). Y el short de brasileños falla: sale "Carlos" en vez
+   de "Roberto Carlos" — shortName() de packboot coge la ultima palabra; los
+   titulos de Wikipedia YA son el nombre comun (usarlos, no recortarlos ciegos;
+   para compuestos tipo "Roberto Carlos" no cortar).
+5. Verificacion tras cada fix: Real Madrid 00/01 = ~24 jugadores, Casillas
+   sobre Illgner, Corrales/Sestelo en 60-72, sin porteros juveniles duplicados.
