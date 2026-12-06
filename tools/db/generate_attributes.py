@@ -104,12 +104,22 @@ CLUB_WEIGHT = 0.6
 # SoFIFA elegida para esa temporada — primero la posicion EN EL CLUB de esa
 # version (donde juega realmente, salvo SUB/RES de suplentes) y si no la
 # preferida de carrera; las variantes lateralizadas de centro (RCB/LCB...)
-# colapsan al centro y las de banda se conservan. Sin cobertura FIFA cae al
-# puesto base de su demarcacion gruesa ("dejar la gruesa" de la spec).
-# Posiciones ALTERNATIVAS pf2 (spec ROADMAP 2026-12-06): array de hasta 2
+# colapsan al centro y las de banda se conservan.
+# HONESTIDAD DE POSICIONES (spec ROADMAP 2026-12-07): pf SOLO se emite con
+# evidencia FIFA real — sin cobertura la clave NO viaja y la UI muestra la
+# demarcacion gruesa honesta (pfChips/pitchArt de database.js ya caen a la
+# gruesa con pf ausente). El fallback anterior (CB para todo DEF, CM para
+# todo MED...) era inferencia disfrazada de precision: el 53-62% de los
+# jugadores llevaba un puesto fino inventado indistinguible del medido.
+# Ademas el fallback es funcion pura de la gruesa, que ya esta en el pack:
+# no se pierde ningun dato. Medicion en La Liga 2000/01 pre-cambio: los
+# heuristicos eran 100% CM/CB/ST/GK de manual mientras los cubiertos
+# repartian CAM/LM/RM/CDM reales — el aplanamiento era visible en el propio
+# pack.
+# Posiciones ALTERNATIVAS pf2 (spec ROADMAP 2026-12-06): array de hasta 3
 # demarcaciones finas secundarias reales, extraidas de la lista de posiciones
 # preferidas de la misma medicion FIFA elegida (ver pos_secundarias). Solo la
-# llevan jugadores con cobertura sofifa/sofifa_curva y solo si la fuente trae
+# llevan jugadores con primaria evidenciada y solo si la fuente trae
 # mas de una posicion — nunca se inventan.
 PF_VALID = {"GK", "RB", "CB", "LB", "RWB", "LWB", "CDM", "CM", "RM", "LM",
             "CAM", "RW", "LW", "CF", "ST"}
@@ -130,16 +140,19 @@ PF_SIDE_COLLAPSE = {"RCB": "CB", "LCB": "CB", "RDM": "CDM", "LDM": "CDM",
                     "RCAM": "CAM", "LCAM": "CAM",
                     "RCDM": "CDM", "LCDM": "CDM",
                     "LF": "CF", "RF": "CF", "LWM": "LM", "RWM": "RM"}
-PF_FALLBACK = {"POR": "GK", "DEF": "CB", "MED": "CM", "DEL": "ST"}
-
 # Ruido de las fuentes que nunca es una posición jugable: SUB/RES son las
 # marcas de suplente/reserva de club_position y el resto son vacíos típicos.
 PF_RUIDO = {"", "SUB", "RES", "NONE", "N/A"}
 
 
-def pos_fina(fifa: dict | None, position_gruesa: str) -> str:
-    """Posicion fina del jugador en la temporada: evidencia FIFA si la hay,
-    puesto base de la demarcacion en caso contrario."""
+def pos_fina(fifa: dict | None, position_gruesa: str) -> str | None:
+    """Posicion fina del jugador en la temporada: SOLO evidencia FIFA real
+    (spec ROADMAP 'Honestidad de posiciones' 2026-12-07). None cuando no la
+    hay — sin cobertura, o con medicion cuyas posiciones son ruido/cae fuera
+    del vocabulario — y la clave pf no se emite: la UI pinta entonces la
+    demarcacion gruesa honesta en vez de una precision inventada. El parametro
+    position_gruesa queda por compatibilidad de firma pero ya no se usa para
+    rellenar."""
     if fifa:
         meas = (fifa.get("est") or {}).get("meas") or {}
         for key in ("pos", "fpos"):
@@ -147,7 +160,7 @@ def pos_fina(fifa: dict | None, position_gruesa: str) -> str:
             raw = PF_SIDE_COLLAPSE.get(raw, raw)
             if raw in PF_VALID:
                 return raw
-    return PF_FALLBACK.get(position_gruesa, "CM")
+    return None
 
 
 def pos_secundarias(fifa: dict | None, pf: str) -> list[str] | None:
@@ -541,13 +554,14 @@ def main() -> None:
                     source = "heuristica"
                 player = r["player"]
                 pf = pos_fina(fifa, r["position"])
-                pf2 = pos_secundarias(fifa, pf)
+                # Las alternativas solo tienen sentido con primaria evidenciada:
+                # sin pf no hay pf2 (spec honestidad 2026-12-07).
+                pf2 = pos_secundarias(fifa, pf) if pf else None
                 entry = {
                     "name": player["name"],
                     "qid": player.get("qid"),
                     "shirt": player.get("shirt"),
                     "position": r["position"],
-                    "pf": pf,
                     "nationality": player.get("nationality"),
                     "birth_date": player.get("birth_date"),
                     "age_in_season": r["age"],
@@ -565,6 +579,11 @@ def main() -> None:
                         "params": params,
                     },
                 }
+                # pf solo viaja con evidencia FIFA real (spec honestidad de
+                # posiciones 2026-12-07): sin cobertura la clave no se emite
+                # y la UI muestra la demarcación gruesa honesta.
+                if pf:
+                    entry["pf"] = pf
                 # pf2 solo viaja si hay secundarias reales en la medición
                 # (spec: "si la fuente solo trae una, pf2 no se emite").
                 if pf2:

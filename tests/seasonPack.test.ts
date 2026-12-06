@@ -21,31 +21,43 @@ describe('SeasonPack (datos históricos)', () => {
       expect(['POR', 'DEF', 'MED', 'DEL']).toContain(player.position);
       const cubierto = player.pcf.attributes_source !== 'heuristica';
       if (cubierto) cubiertos++;
-      // posición fina (spec ROADMAP 'Posiciones FINAS'): vocabulario FIFA
-      // normalizado, coherente con la demarcación gruesa
+      // posición fina (spec ROADMAP 'Posiciones FINAS' + 'Honestidad de
+      // posiciones' 2026-12-07): vocabulario FIFA normalizado, coherente con
+      // la demarcación gruesa, y SOLO con evidencia FIFA real — la clave ya
+      // no se rellena con el puesto base de la demarcación
       if (player.pf) {
         conPf++;
         expect(PF_VALID).toContain(player.pf);
+        // invariante duro de honestidad: pf implica medición FIFA real del
+        // jugador (sofifa directa o curva); sin evidencia la clave no existe
+        expect(cubierto).toBe(true);
         // invariante dura solo en la portería: un portero es GK y nadie de campo es GK
         if (player.position === 'POR') expect(player.pf).toBe('GK');
         else expect(player.pf).not.toBe('GK');
         // el resto de coherencia gruesa/fina es estadística (la gruesa viene de
         // Wikipedia y la fina de FIFA; roces reales permitidos) — se mide abajo
       }
-      // posiciones alternativas (spec ROADMAP pf2 2026-12-06): array de hasta
-      // 2 demarcaciones del mismo vocabulario, disjuntas de pf y únicas; solo
-      // en jugadores con cobertura FIFA — nunca se inventan
+      // la implicación es unidireccional: un cubierto puede quedarse sin pf si
+      // su medición trae posiciones de ruido (caso raro), pero un heurístico
+      // NUNCA lleva posición fina inventada — la cara dura de la honestidad
+      if (!cubierto) expect(player.pf).toBeUndefined();
+      // posiciones alternativas (spec ROADMAP pf2 2026-12-06, tope ampliado a
+      // 3 el 2026-12-07: máximo real de FC26, caso Diomande LM,RM,ST,LW):
+      // array de demarcaciones del mismo vocabulario, disjuntas de pf y
+      // únicas; solo en jugadores con primaria evidenciada — nunca se inventan
       if (player.pf2 !== undefined) {
         conPf2++;
         expect(Array.isArray(player.pf2)).toBe(true);
         expect(player.pf2.length).toBeGreaterThanOrEqual(1);
-        expect(player.pf2.length).toBeLessThanOrEqual(2);
+        expect(player.pf2.length).toBeLessThanOrEqual(3);
         expect(new Set(player.pf2).size).toBe(player.pf2.length);
         for (const sec of player.pf2) {
           expect(PF_VALID).toContain(sec);
           expect(sec).not.toBe(player.pf);
         }
         expect(cubierto).toBe(true);
+        // las alternativas no existen sin primaria: pf2 implica pf
+        expect(player.pf).toBeTruthy();
       }
       // suelo de la media según origen: las medias FIFA nunca bajan de 60;
       // la heurística recalibrada por liga-temporada (puente trans-liga
@@ -63,11 +75,22 @@ describe('SeasonPack (datos históricos)', () => {
         expect(v).toBeLessThanOrEqual(99);
       }
     }
-    // cobertura de la posición fina: la clave va en todos los jugadores del pack
-    expect(conPf).toBe(squad.length);
-    // coherencia gruesa/fina estadística: la gruesa viene de Wikipedia y la fina
-    // de la medición FIFA más próxima — se permiten roces reales pero la gran
-    // mayoría debe caer dentro de su demarcación (o en la banda para MED/DEL)
+    // cobertura de la posición fina tras la honestidad (spec 2026-12-07): la
+    // clave ya NO va en todos — solo en los evidenciados. Medido post-regen
+    // en La Liga 2000/01: 298/401 con pf (los 102 heurísticos se quedan sin
+    // ella) y el 99.7% de los cubiertos trae posición válida — solo 1
+    // medición con posiciones de ruido pierde la fina; el umbral queda muy
+    // por debajo del valor real como guarda
+    expect(conPf).toBeLessThan(squad.length);
+    expect(conPf).toBeGreaterThan(0);
+    expect(conPf / cubiertos).toBeGreaterThan(0.9);
+    // coherencia gruesa/fina estadística SOLO sobre los evidenciados: la gruesa
+    // viene de Wikipedia y la fina de la medición FIFA más próxima — se
+    // permiten roces reales pero la gran mayoría debe caer dentro de su
+    // demarcación (o en la banda para MED/DEL). Antes de la honestidad este
+    // ratio lo inflaban los fallback (todo fallback cae en su lista por
+    // construcción); ahora mide de verdad el roce Wikipedia/FIFA — medido
+    // 88.6% post-regen en este pack, umbral con margen como guarda
     const esperado: Record<string, string[]> = {
       POR: ['GK'],
       DEF: ['RB', 'CB', 'LB', 'RWB', 'LWB'],
@@ -75,7 +98,7 @@ describe('SeasonPack (datos históricos)', () => {
       DEL: ['RW', 'LW', 'CF', 'ST', 'CAM'],
     };
     const coherentes = squad.filter(p => p.pf && (esperado[p.position] ?? []).includes(p.pf)).length;
-    expect(coherentes / squad.length).toBeGreaterThan(0.85);
+    expect(coherentes / conPf).toBeGreaterThan(0.8);
     // cobertura pf2 en La Liga 2000/01: las fuentes retro (FIFA Index) traen
     // lista multi-posición en ~40% de las mediciones; medido 2026-12-06 tras
     // la regen — el umbral queda muy por debajo del valor real como guarda

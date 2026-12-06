@@ -511,15 +511,21 @@ pf2 = array con el resto (mismo vocabulario PF_VALID de 15, colapsando
 lateralizadas como ya hace pf). Verificacion: Bernardo Silva con pf2
 incluyendo RW; Robben con RM/LM/RW; jugadores de una sola sin pf2.
 
-## Honestidad de posiciones finas: distinguir evidencia de inferencia
+## Honestidad de posiciones finas: distinguir evidencia de inferencia — HECHO 2026-12-07
 
-Medicion 2026-12-07: el 53% de jugadores en temporadas modernas y el 59-62%
-en retro (2000-2003) llevan pf generico (el puesto base de su demarcacion,
-sin evidencia FIFA). La spec actual rellena siempre con el fallback — pero
-entonces la UI no puede distinguir un lateral REAL (RB por medicion FIFA) de
-uno INFERIDO (CB porque es DEF y no hay datos). TAREA: en generate_attributes
-emitir pf solo cuando hay evidencia (o anadir pf_src: 'fifa'|'fallback'), y
-la UI mostrara la demarcacion gruesa honesta cuando no haya evidencia en vez
-de disfrazar la suposicion de precision. Ligado a la descarga pendiente de
-FIFA 07-14 para cubrir el tramo retro 2000-2014 (donde hoy casi todo es
-inferencia) — y a pf2 para las alternativas.
+Resuelto en generate_attributes: pf SOLO se emite con evidencia FIFA real
+(medicion directa o curva del jugador); sin cobertura la clave no viaja y la
+UI muestra la demarcacion gruesa honesta (database.js ya caia a la gruesa
+con pf ausente en pfChips y pitchArt — cero trabajo de frontend, el dato
+nuevo era compatible con lo que ya pintaba). Se descarto pf_src porque el
+fallback era funcion pura de la gruesa (ya presente en el pack): no se
+perdia informacion y la opcion honesta no necesitaba tocar database.js.
+pf2 solo existe con primaria evidenciada. Medicion post-regen en La Liga
+2000/01: 298/401 con pf evidenciada (99.7% de los 299 cubiertos; 1 solo
+cubierto se queda sin fina por ruido de posiciones), coherencia gruesa/fina
+real 88.6% entre evidenciados (antes el ratio lo inflaban los fallback por
+construccion). Global tras la regen: 80.0% de jugadores con pf evidenciada
+— el 20% restante muestra su demarcacion gruesa en vez de un CM/CB de
+manual. Contrato endurecido en tests (heuristico NUNCA lleva pf, pf2
+implica pf) y smoke-pf2 con control visual de honestidad. Sigue ligado a
+la descarga pendiente de FIFA 07-14 para cubrir el tramo retro 2000-2014.

@@ -102,15 +102,19 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
   auto-arranque por localStorage. OJO: mediaflag.js se inyecta con
   addScriptTag porque NO está enlazado en index.html a propósito; los
   clubes van aliaseados ('Real Madridejos').
-- `node tools/visual/smoke-pf2.mjs` — e2e de POSICIONES ALTERNATIVAS pf2
-  (ladrillo 2026-12-06): auditoría en vivo del slot 2000/2001 (array ≤2,
-  vocabulario fino, disjunto de pf) y ficha con TODAS las demarcaciones
-  separadas por ' / ' (Manuel Pablo: LATERAL DERECHO / CARRILERO DERECHO /
-  PIVOTE DEFENSIVO), más control negativo de posición única sin separador.
-  OJO: la auditoría solo vale con el slot de temporada (la raíz del jugador
-  mezcla temporadas perezosas); la entrada a clubes/jugadores es por id
-  directo (data-db="club:<qid>" / "player:<id>") y hay que pasar por el
-  botón «Plantilla» de la ficha del club antes de pulsar un jugador.
+- `node tools/visual/smoke-pf2.mjs` — e2e de POSICIONES ALTERNATIVAS pf2 y
+  HONESTIDAD de pf (ladrillos 2026-12-06/07): auditoría en vivo del slot
+  2000/2001 (array ≤3 — el máximo real de FC26 —, vocabulario fino,
+  disjunto de pf, pf2 nunca sin primaria, y la cuota de jugadores SIN pf
+  por falta de evidencia), ficha con TODAS las demarcaciones separadas por
+  ' / ' (Manuel Pablo: LATERAL DERECHO / CARRILERO DERECHO / PIVOTE
+  DEFENSIVO), control negativo de posición única sin separador y control
+  de honestidad visual: un jugador sin pf muestra la gruesa en texto plano
+  (0 chips .dbpos en el figcaption). OJO: la auditoría solo vale con el
+  slot de temporada (la raíz del jugador mezcla temporadas perezosas); la
+  entrada a clubes/jugadores es por id directo (data-db="club:<qid>" /
+  "player:<id>") y hay que pasar por el botón «Plantilla» de la ficha del
+  club antes de pulsar un jugador.
 
 ## Marco del escenario (2026-12-06)
 
@@ -332,13 +336,15 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   2009/10, GRC algunos años) pueden desviarse en puestos medios — es
   cosmético, solo ordena la lista. Ligas sin cobertura (UKR/CZE/HRV/SRB y
   menores) simplemente no llevan pp.
-- Posiciones alternativas pf2 (ladrillo pf2 2026-12-06, verificado e2e con
-  smoke-pf2.mjs): `generate_attributes.pos_secundarias` extrae hasta 2
-  demarcaciones finas secundarias REALES de la lista de posiciones de la
-  misma medición FIFA elegida (sofifa_import conserva ahora `plist` completa
-  en las tres fuentes: comas en esquema SoFIFA/FC24/26, barras en FIFA Index).
-  Array de strings (nunca texto suelto), mismo colapso lateral que pf, sin
-  ruido SUB/RES, disjunto de pf, dedup tras colapso, máximo 2. SIN INVENTAR:
+- Posiciones alternativas pf2 (ladrillo pf2 2026-12-06, tope ampliado a 3
+  el 2026-12-07 — máximo real de FC26, caso Diomande LM,RM,ST,LW —,
+  verificado e2e con smoke-pf2.mjs): `generate_attributes.pos_secundarias`
+  extrae hasta 3 demarcaciones finas secundarias REALES de la lista de
+  posiciones de la misma medición FIFA elegida (sofifa_import conserva ahora
+  `plist` completa en las tres fuentes: comas en esquema SoFIFA/FC24/26,
+  barras en FIFA Index). Array de strings (nunca texto suelto), mismo
+  colapso lateral que pf, sin ruido SUB/RES, disjunto de pf, dedup tras
+  colapso, máximo 3. SIN INVENTAR:
   solo jugadores sofifa/sofifa_curva, y solo si la fuente trae más de una
   posición — la era 2024/25 queda casi vacía (5% de cubiertos) porque la
   fuente FC 25 publica UNA posición por jugador (correcto según spec); el
@@ -351,6 +357,21 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   .feedDB ya propagaba pf2 al slot de temporada. OJO: derive() NO lleva
   pf/pf2 al payload de arranque (PCF.DATA.squad) — si alguna pantalla de
   táctica los quiere es decisión de la sesión de frontend.
+- Honestidad de posiciones finas (ladrillo 2026-12-07, verificado e2e con
+  smoke-pf2.mjs): `generate_attributes.pos_fina` devuelve None sin evidencia
+  FIFA real y la clave pf NO se emite en el pack — antes el fallback
+  POR→GK/DEF→CB/MED→CM/DEL→ST rellenaba siempre y un CB inferido era
+  indistinguishable de un RB medido. Al ser el fallback función pura de la
+  gruesa (que ya está en el pack) no se pierde información, y database.js
+  ya caía a la demarcación gruesa honesta con pf ausente (pfChips/pitchArt),
+  así que no hizo falta tocar frontend. pf2 solo existe con primaria
+  evidenciada. Medición post-regen La Liga 2000/01: 298/401 con pf (99.7%
+  de los cubiertos; solo 1 medición con posiciones de ruido se queda sin
+  fina), coherencia gruesa/fina real 88.6% entre evidenciados; global 80%
+  con pf evidenciada. Contrato duro en tests: heurístico NUNCA lleva pf,
+  pf2 implica pf. OJO SQLite: build_sqlite lee pf de los packs con .get —
+  tolera la ausencia, pero pcf7.db hay que reconstruirla tras cada regen
+  (sesión SQLite).
 - Imágenes de estadio (ladrillo stadiums 2026-12-06): `harvest_stadiums.py`
   cosecha fotos libres de Wikimedia Commons para cada estadio de los packs
   (deduplicado nombre+ciudad, ~1560) a public/media/estadios/*.webp (~800px)
@@ -360,9 +381,17 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   estadios_miss.json). OJO Wikimedia 2025: thumbor solo genera anchos
   estándar (…250/330/500/960/1280…) y los ORIGINALES de upload.wm.o sufren
   429 persistente — el script deriva siempre miniaturas (la API ajusta sola
-  a 960 lo grande; lo pequeño se deriva al estándar inferior). Validación
-  anti falsos positivos: todos los tokens significativos del nombre deben
-  aparecer en el título del fichero; mejor hueco que foto equivocada.
+  a 960 lo grande; lo pequeño se deriva al estándar inferior). FIX CDN
+  portado de harvest_coaches 2026-12-07: todo se descarga del host
+  thumb.wikimedia.org vía cdn_url() (upload.wm.o penaliza también las
+  miniaturas a ráfagas con Retry-After: 600 — congelaba cada tanda tras
+  4-35 fotos; con el fix ~40+/tanda y err=0) y Retry-After >120s es fallo
+  de pasada, no espera. Validación anti falsos positivos: todos los tokens
+  significativos del nombre deben aparecer en el título del fichero; mejor
+  hueco que foto equivocada. Límite conocido medido 2026-12-07: el fallback
+  sin ciudad puede cruzar estadios homónimos de ciudades distintas
+  (caso: Orășenesc Rîbnița con foto de Mioveni) — mejora pendiente:
+  exigir ciudad cuando el pack la tiene.
 - Imágenes de entrenador (ladrillo harvester de entrenadores 2026-12-06):
   `harvest_coaches.py` + `harvest_coaches_driver.ps1` (tandas con timeout de
   7 min como estadios). Universo: ~2320 entrenadores únicos de los packs

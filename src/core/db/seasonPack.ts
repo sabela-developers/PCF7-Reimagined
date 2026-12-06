@@ -68,21 +68,23 @@ export interface SeasonPlayer {
   shirt: number | null;
   position: PcfPosition;
   /** Posición FINA del jugador en la temporada (spec ROADMAP 'Posiciones
-      FINAS' 2026-12-06), vocabulario FIFA normalizado de 15 valores:
+      FINAS' 2026-12-06 + 'Honestidad de posiciones' 2026-12-07), vocabulario
+      FIFA normalizado de 15 valores:
       GK | RB | CB | LB | RWB | LWB | CDM | CM | RM | LM | CAM | RW | LW | CF | ST.
       Fuente: posición en el club de la medición SoFIFA de esa versión (salvo
-      SUB/RES) o preferida de carrera; sin cobertura FIFA cae al puesto base
-      de su demarcación gruesa (POR→GK, DEF→CB, MED→CM, DEL→ST).
-      Inyectada por generate_attributes.py; opcional solo por compatibilidad
-      con packs antiguos en caché. */
+      SUB/RES) o preferida de carrera. SOLO viaja con evidencia FIFA real:
+      sin cobertura la clave está AUSENTE y la UI muestra la demarcación
+      gruesa honesta — el fallback antiguo (POR→GK, DEF→CB, MED→CM, DEL→ST)
+      era inferencia disfrazada de precisión y se eliminó. */
   pf?: string;
-  /** Posiciones finas ALTERNATIVAS reales (spec ROADMAP pf2 2026-12-06):
-      array de hasta 2 demarcaciones del mismo vocabulario de 15, extraídas
-      de la lista de posiciones preferidas de la misma medición FIFA elegida
-      para la temporada (en orden de preferencia, normalizadas con el mismo
-      colapso lateral, disjuntas de pf y sin duplicados). NUNCA se inventan:
-      solo aparece en jugadores con attributes_source sofifa/sofifa_curva
-      cuya fuente trae más de una posición (FC 25, de posición única, no la
+  /** Posiciones finas ALTERNATIVAS reales (spec ROADMAP pf2 2026-12-06, tope
+      ampliado a 3 el 2026-12-07: máximo real de FC26, caso Diomande
+      LM,RM,ST,LW): array de demarcaciones del mismo vocabulario de 15,
+      extraídas de la lista de posiciones preferidas de la misma medición
+      FIFA elegida para la temporada (en orden de preferencia, normalizadas
+      con el mismo colapso lateral, disjuntas de pf y sin duplicados).
+      NUNCA se inventan: solo aparece en jugadores con pf evidenciada cuya
+      fuente trae más de una posición (FC 25, de posición única, no la
       produce); los heurísticos no la llevan jamás. */
   pf2?: string[];
   nationality: string | null;
