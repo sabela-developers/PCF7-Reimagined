@@ -2353,3 +2353,37 @@ html.no-anim .setup .ts__mappanel, html.no-anim .setup .ts__side, html.no-anim .
   font-weight: 700;
   font-size: 22px;
 }
+
+/* Selector de temporada: botón principal + panel por décadas */
+.ts__years { position: relative; }
+.ts-yr-main {
+  flex: none; display: inline-flex; align-items: baseline; gap: 10px;
+  padding: 8px 18px; border-radius: 12px; cursor: pointer;
+  font: 800 22px/1 var(--font-sport, var(--font-ui)); color: #f8fafc;
+  background: linear-gradient(180deg, rgba(30, 45, 84, .92), rgba(10, 18, 44, .92));
+  border: 1px solid rgba(147, 197, 253, .45);
+  box-shadow: 0 6px 18px -8px rgba(2, 8, 28, .9), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+.ts-yr-main:hover, .ts-yr-main:focus-visible { outline: none; border-color: var(--gold); color: var(--gold); }
+.ts-yr-main.is-open { border-color: var(--gold); color: var(--gold); }
+.ts-yr-main__carat { font-size: 14px; opacity: .8; }
+.ts-yr-panel {
+  position: absolute; z-index: 30; left: 0; top: calc(100% + 2px);
+  min-width: 560px; max-width: 90%;
+  display: none; flex-direction: column; gap: 10px;
+  padding: 14px 16px; border-radius: 14px;
+  background: linear-gradient(180deg, rgba(13, 24, 54, .97), rgba(5, 10, 28, .97));
+  border: 1px solid rgba(147, 197, 253, .35);
+  box-shadow: 0 18px 44px -12px rgba(0, 0, 0, .8);
+}
+.ts-yr-panel.is-open { display: flex; animation: tsYrIn .16s ease-out; }
+@keyframes tsYrIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.ts-yr-dec { display: flex; align-items: flex-start; gap: 12px; }
+.ts-yr-dec__label { flex: none; width: 44px; padding-top: 8px; font: 700 12px/1 var(--font-mono, var(--font-ui)); letter-spacing: .12em; color: #8ea2c0; text-align: right; }
+.ts-yr-dec__grid { display: flex; flex-wrap: wrap; gap: 7px; }
+.ts-yr-dec__grid .ts-yr {
+  display: inline-flex; flex-direction: column; align-items: center; gap: 1px;
+  min-width: 62px; padding: 7px 8px 5px;
+}
+.ts-yr-dec__grid .ts-yr b { font-size: 15px; }
+.ts-yr-dec__grid .ts-yr small { font-size: 9px; opacity: .65; font-weight: 400; }

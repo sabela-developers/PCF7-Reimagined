@@ -879,6 +879,11 @@
       toast(t(ok ? 'Liga grabada en TEMPORADA_99.PCF' : 'No se pudo grabar: este navegador no permite guardar datos'), ok);
     },
     'save-close'() { ACTIONS.save(); closeModal(); },
+    'to-launcher'() {
+      closeModal();
+      if (PCF.launcher && PCF.launcher.show) { PCF.launcher.show(); }
+      applySettings();
+    },
     reset() { L.reset(); closeModal(); renderAll(); toast(t('Nueva temporada {season} lista', { season: D.season })); tip(); },
     sound() {
       SET.set('sfx', !SET.get('sfx'));
@@ -968,7 +973,7 @@
   /* Aplica las opciones que afectan a la pantalla, el idioma y el botón rápido de sonido. */
   function applySettings(changed) {
     const root = document.documentElement;
-    root.classList.toggle('show-bg', !!SET.get('background'));
+    root.classList.toggle('show-bg', !!SET.get('background') || !!(PCF.launcher && PCF.launcher.visible));
     root.classList.toggle('no-anim', !SET.get('transitions'));
     root.style.setProperty('--t-dur', `${transitionMs()}ms`);
     const btn = $('.sound-btn');

@@ -10,7 +10,7 @@ window.PCF = window.PCF || {};
 --------------------------------------------------------------------- */
 PCF.settings = (() => {
   const KEY = 'pcf7-opciones';
-  const DEFAULTS = { sfx: true, sfxVol: 60, music: true, musicVol: 35, transitions: true, transitionSpeed: 'normal', background: false, lang: 'es' };
+  const DEFAULTS = { sfx: true, sfxVol: 60, music: true, musicVol: 35, transitions: true, transitionSpeed: 'normal', background: true, lang: 'es' };
   let values = { ...DEFAULTS };
   try { values = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { /* sin almacenamiento */ }
   const listeners = [];

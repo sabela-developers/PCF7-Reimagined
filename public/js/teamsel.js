@@ -122,15 +122,31 @@ PCF.teamsel = (() => {
 
     // temporadas
     const i = seasons.indexOf(st.season);
+    const decades = {};
+    seasons.forEach(s => {
+      const yr = parseInt(s, 10);
+      const dec = Math.floor(yr / 10) * 10;
+      (decades[dec] = decades[dec] || []).push(s);
+    });
     root.querySelector('.ts__years').innerHTML = `
       <span class="ts__years-label">${esc(t('Temporada'))}</span>
       <button class="ts-yr-nav" data-ts="yprev" aria-label="${esc(t('Anterior'))}"${i <= 0 ? ' disabled' : ''}>‹</button>
-      <div class="ts__track" role="radiogroup" aria-label="${esc(t('Temporada'))}">${seasons.map(s =>
-        `<button class="ts-yr${s === st.season ? ' is-on' : ''}" data-ts="year:${s}" role="radio" aria-checked="${s === st.season}" title="${esc(s)}">${esc(shortSeason(s))}</button>`).join('')}</div>
+      <button class="ts-yr-main${st.panel ? ' is-open' : ''}" data-ts="ypanel" aria-expanded="${!!st.panel}" aria-haspopup="true">
+        <b>${esc(st.season)}</b><span class="ts-yr-main__carat">▾</span>
+      </button>
       <button class="ts-yr-nav" data-ts="ynext" aria-label="${esc(t('Siguiente'))}"${i >= seasons.length - 1 ? ' disabled' : ''}>›</button>
-      <b class="ts__year-big">${esc(st.season)}</b>`;
-    const cur = root.querySelector('.ts-yr.is-on');
-    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
+      <div class="ts-yr-panel${st.panel ? ' is-open' : ''}" role="radiogroup" aria-label="${esc(t('Temporada'))}">
+        ${Object.keys(decades).sort().map(dec => `
+          <div class="ts-yr-dec">
+            <span class="ts-yr-dec__label">${esc(String(dec))}s</span>
+            <div class="ts-yr-dec__grid">${decades[dec].map(s => {
+              const n = Object.keys(W().countries(s)).length;
+              return `<button class="ts-yr${s === st.season ? ' is-on' : ''}" data-ts="year:${s}" role="radio" aria-checked="${s === st.season}" title="${esc(s)} · ${n} ${esc(t('países'))}">
+                <b>${esc(shortSeason(s))}</b><small>${n}</small>
+              </button>`;
+            }).join('')}</div>
+          </div>`).join('')}
+      </div>`;
 
     // panel lateral
     const side = root.querySelector('.ts__side');
@@ -214,7 +230,8 @@ PCF.teamsel = (() => {
     const S = api.Sound;
     const seasons = W().seasons();
     if (k === 'region') { S.click(); setRegion(v); renderDyn(); return; }
-    if (k === 'year') { S.click(); setSeason(v); paintMap(); renderDyn(); return; }
+    if (k === 'year') { S.click(); st.panel = false; setSeason(v); paintMap(); renderDyn(); return; }
+    if (k === 'ypanel') { st.panel = !st.panel; render(); return; }
     if (k === 'yprev' || k === 'ynext') {
       const j = seasons.indexOf(st.season) + (k === 'ynext' ? 1 : -1);
       if (seasons[j]) { S.click(); setSeason(seasons[j]); paintMap(); renderDyn(); }
