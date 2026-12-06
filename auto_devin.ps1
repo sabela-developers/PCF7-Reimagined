@@ -50,7 +50,9 @@ Bloques pendientes en orden acordado con el usuario:
 2. Mundo vivo: filial con debutantes reales (tools/db/youth_intake.py ya genera la base),
    regla de oro (juvenil fichado no aparece en su club histórico), entre-temporadas con
    potencial y retiradas históricas.
-3. Calibración fina: ponderar stats por nivel del club/competición.
+3. PRIORIDAD ALTA: medias reales FIFA/FC via SoFIFA (spec completa en docs/ROADMAP.md,
+   seccion "Spec: medias reales FIFA/FC"). Sustituye la calibracion heuristica: datasets
+   de Kaggle ya scrapeados, overall/potencial/atributos reales por temporada.
 4. Harvester de imágenes webp (fotos jugadores, escudos) + perfiles redactados desde hechos.
 5. Deudas pequeñas: i18n de las etiquetas de grupo de personalización.
 Toma el siguiente item pendiente, impleméntalo y verifícalo end-to-end.
