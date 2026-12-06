@@ -69,6 +69,10 @@ PCF.mgr = (() => {
 
   let cfg = { ...DEFAULTS };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sin almacenamiento */ }
+  /* Consistencia escalera: las opciones acopladas siempre derivan del nivel
+     vigente, incluso si la config guardada es anterior a la escalera o quedo
+     inconsistente. Las de sabor y la dificultad misma no se tocan. */
+  Object.entries(LADDER).forEach(([id, rule]) => { cfg[id] = rule(cfg.difficulty || 5); });
   const listeners = [];
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { /* nada */ } };
 
