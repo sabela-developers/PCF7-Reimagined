@@ -2387,3 +2387,16 @@ html.no-anim .setup .ts__mappanel, html.no-anim .setup .ts__side, html.no-anim .
 }
 .ts-yr-dec__grid .ts-yr b { font-size: 15px; }
 .ts-yr-dec__grid .ts-yr small { font-size: 9px; opacity: .65; font-weight: 400; }
+
+/* Marco panorámico: con el fondo activado, el hueco fuera del escenario
+   muestra ambiente de estadio atenuado en vez de negro puro. */
+html.show-bg body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(180deg, rgba(2, 6, 18, .55), rgba(2, 6, 18, .78)),
+    var(--stadium-photo) center 35% / cover no-repeat;
+  pointer-events: none;
+}

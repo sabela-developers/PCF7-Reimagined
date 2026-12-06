@@ -231,7 +231,7 @@ PCF.teamsel = (() => {
     const seasons = W().seasons();
     if (k === 'region') { S.click(); setRegion(v); renderDyn(); return; }
     if (k === 'year') { S.click(); st.panel = false; setSeason(v); paintMap(); renderDyn(); return; }
-    if (k === 'ypanel') { st.panel = !st.panel; render(); return; }
+    if (k === 'ypanel') { st.panel = !st.panel; renderDyn(); return; }
     if (k === 'yprev' || k === 'ynext') {
       const j = seasons.indexOf(st.season) + (k === 'ynext' ? 1 : -1);
       if (seasons[j]) { S.click(); setSeason(seasons[j]); paintMap(); renderDyn(); }
