@@ -26,3 +26,4 @@ tools/db/temporadas_manifest_pre2000.json
 
 # Datos de temporadas servidos al runtime (generados por tools/db).
 public/data/
+tools/db/youth_intake.json
