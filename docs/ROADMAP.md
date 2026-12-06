@@ -471,3 +471,12 @@ export_game.py y cia pasan a leer de ahi en vez del JSON gigante.
 Verificacion: misma cuenta de clubes-temporada que squads_enriched (1356),
 conteo de jugadores coherente, y consulta de ejemplo resuelta (p.ej.
 delanteros Serie A 2000/01 ordenados por goles).
+
+## Decision usuario (2026-12-06): imagenes = referencias, no blobs; webp maxima calidad
+
+- La BBDD (SQLite) NO guarda mapas de bits: solo la RUTA/referencia al
+  fichero de imagen en disco (artifacts/media/...). Nada de blobs.
+- Las imagenes se almacenan en webp a MAXIMA CALIDAD practicamente sin
+  perdida (lossless o q95+ segun lo que mejor comprima por tipo: fotos
+  q95+, escudos con alfa lossless) — el harvester actual usa q82 lossy:
+  AJUSTAR harvest_media.py antes de la corrida completa definitiva.
