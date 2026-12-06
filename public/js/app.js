@@ -836,6 +836,10 @@
     if (m.hidden || leaving) return;
     current = null;
     selSlot = null;
+    /* La pestaña de opciones no persiste entre aperturas: entrar por OPCIONES
+       abre siempre en Pantalla; solo el acceso directo de idioma del launcher
+       abre en Idioma (la fija tras este reset). */
+    optTab = 'pantalla';
     renderAll();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
     if (SET.get('transitions')) {
