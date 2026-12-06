@@ -161,21 +161,54 @@ def chunks(seq: list, n: int):
         yield seq[i:i + n]
 
 
+P18_CACHE = ROOT / "artifacts" / "media" / "coaches_p18.json"
+
+
 def resolve_p18(qids: list[str]) -> dict[str, str]:
-    """qid -> nombre de fichero Commons de su P18 (lotes de 50, exacto)."""
+    """qid -> nombre de fichero Commons de su P18 (lotes de 50, exacto).
+    Cacheado en disco: las tandas del driver arrancan python de cero cada
+    ~7 min y sin caché repetían la resolución entera (~100 s de los 420 s
+    de presupuesto de la tanda). false = sin P18 (estable a efectos de la
+    cosecha; el reintento completo es borrar el fichero)."""
+    cache: dict = {}
+    if P18_CACHE.exists():
+        try:
+            cache = json.loads(P18_CACHE.read_text(encoding="utf-8"))
+        except Exception:
+            cache = {}
     out: dict[str, str] = {}
-    for batch in chunks(qids, 50):
+    por_resolver = []
+    for q in qids:
+        if q in cache:
+            if cache[q]:
+                out[q] = cache[q]
+        else:
+            por_resolver.append(q)
+    if not por_resolver:
+        return out
+    sucio = False
+    for batch in chunks(por_resolver, 50):
         data = api_get(WD_API, {
             "action": "wbgetentities", "format": "json",
             "ids": "|".join(batch), "props": "claims",
         })
-        for qid, ent in ((data or {}).get("entities") or {}).items():
+        if data is None:
+            continue  # red caída: no cachear, se reintenta en la próxima tanda
+        vistos = set()
+        for qid, ent in (data.get("entities") or {}).items():
+            vistos.add(qid)
             p18 = (ent.get("claims") or {}).get("P18") or []
             snak = p18[0].get("mainsnak") if p18 else {}
-            if "datavalue" in snak:
-                fn = snak["datavalue"].get("value")
-                if isinstance(fn, str) and not fn.lower().endswith(".svg"):
-                    out[qid] = fn
+            fn = snak.get("datavalue", {}).get("value") if "datavalue" in snak else None
+            if isinstance(fn, str) and not fn.lower().endswith(".svg"):
+                cache[qid] = fn
+                out[qid] = fn
+            else:
+                cache[qid] = False
+            sucio = True
+        if sucio:
+            P18_CACHE.parent.mkdir(parents=True, exist_ok=True)
+            P18_CACHE.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
     return out
 
 
@@ -221,6 +254,29 @@ def thumb_url(ii: dict) -> str | None:
     return f"{head}/{tw}px-{name}"
 
 
+def cdn_url(url: str) -> str | None:
+    """Normaliza cualquier URL de imagen a una MINIATURA en el host
+    thumb.wikimedia.org. Hallazgo 2026-12-07: upload.wikimedia.org penaliza
+    por tasa TODO lo que servimos (originales siempre, miniaturas a ráfagas)
+    con 429 y Retry-After: 600 — un solo original en cabecera de cola quemaba
+    la tanda entera (hasta 4×10 min de sleep). El host thumb.wikimedia.org
+    sirve las mismas rutas de miniatura sin esa penalización.
+      - miniatura (cualquier host)  -> mismo path en thumb.wm.o
+      - original upload.wm.o        -> path de miniatura 330px derivado
+    Devuelve None si la URL no es reconocible."""
+    u = (url or "").split("?")[0]
+    if "/wikipedia/commons/thumb/" in u:
+        path = u.split("://", 1)[-1].split("/", 1)[-1]  # path sin host ni '/'
+        return "https://thumb.wikimedia.org/" + path
+    if "/wikipedia/commons/" in u:
+        resto = u.split("/wikipedia/commons/", 1)[-1]
+        name = resto.rsplit("/", 1)[-1]
+        if not name.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+            return None
+        return f"https://thumb.wikimedia.org/wikipedia/commons/thumb/{resto}/330px-{name}"
+    return None
+
+
 def download(url: str) -> bytes | None:
     for attempt in range(4):
         throttle()
@@ -237,6 +293,11 @@ def download(url: str) -> bytes | None:
                     ra = int(r.headers.get("Retry-After", "0"))
                 except (ValueError, AttributeError):
                     ra = 0
+            # Retry-After de 10 minutos (castigo de upload.wm.o) quema la
+            # tanda entera: por encima de 120s se da el ítem por perdido en
+            # esta pasada — las tandas siguientes lo reintentan.
+            if ra > 120:
+                return None
             time.sleep(max(ra, 4 * (2 ** attempt)))
         else:
             break
@@ -325,6 +386,9 @@ def harvest_one(task: dict, lic_file) -> str:
         url = thumb_url(info["ii"]) if info.get("ii") else None
     if not url:
         return "miss"
+    # Siempre miniatura y por el host no penalizado (ver cdn_url): los
+    # originales de upload.wm.o devuelven 429 con Retry-After: 600.
+    url = cdn_url(url) or url
     blob = download(url)
     if not blob:
         return "err"
@@ -415,7 +479,11 @@ def main() -> None:
     t0 = time.time()
     with open(OUT / "licencias.jsonl", "a", encoding="utf-8") as lic_file:
         for i, task in enumerate(tasks):
+            t_item = time.time()
             res = harvest_one(task, lic_file)
+            if res != "ok":  # los ok ya se imprimen con su licencia; el resto
+                # interesa verlo ítem a ítem para diagnosticar atascos
+                print(f"  {res} {task['qid']} {task['name']} ({time.time()-t_item:.1f}s)", flush=True)
             if res == "miss":
                 miss[task["qid"]] = int(time.time())
                 if len(miss) % 10 == 0:
