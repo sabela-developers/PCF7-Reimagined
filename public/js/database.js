@@ -108,7 +108,7 @@ PCF.database = (() => {
       id, team: tm, name: rc.name || tm.name, demo,
       president: rc.president || (demo ? `${pick(r, FIRST)} ${pick(r, LAST)}` : ''), founded: rc.founded || (demo ? 1900 + Math.floor(r() * 25) : ''),
       budget: rc.budget || (demo ? `${1500 + Math.floor(rs() * 4200)} m.` : ''), members: rc.members || (demo ? `${(8 + Math.floor(rs() * 40)) * 1000}`.replace(/(\d)(\d{3})$/, '$1.$2') : ''),
-      sponsor: rc.sponsor || (demo ? 'PATROCINADOR DE EJEMPLO' : ''), supplier: rc.supplier || (demo ? 'PROVEEDOR DE EJEMPLO' : ''),
+      sponsor: rc.sponsor || (demo ? 'PATROCINADOR DE EJEMPLO' : ''),
       stadium: rc.stadium || tm.stadium || '', capacity: rc.capacity || (id === d.userTeam && season === d.season ? d.stadiumCapacity : (demo ? 14000 + Math.floor(rs() * 60000) : '')),
       stadiumFounded: rc.stadiumFounded || (demo ? 1920 + Math.floor(r() * 60) : ''), pitch: rc.pitch || (demo ? `${100 + Math.floor(rs() * 6)}x${66 + Math.floor(rs() * 4)}` : ''),
       nick: rc.nick || '', cf: rc.cf || null,
@@ -193,13 +193,54 @@ PCF.database = (() => {
       <g fill="#fff" opacity=".18"><rect x="20" y="22" width="280" height="4"/><rect x="20" y="186" width="280" height="4"/></g></svg>`;
   };
 
-  const pitchArt = (zone, pos) => {
-    const z = zone || { POR: [50, 92], DEF: [50, 74], MED: [50, 50], DEL: [50, 22] }[pos] || [50, 50];
+  /* Por donde juega: zona de influencia + flechas de desplazamiento segun
+     el arquetipo. El dorsal clasico aporta la lateralidad (2/3 laterales,
+     7/11 extremos, 10 mediapunta) — en la era retro el numero era el puesto. */
+  const archOf = (pos, num, id) => {
+    const n = Number(num) || 0;
+    const side = (hash(id || 'x') % 2) ? 1 : -1;  // zurdo/diestro determinista
+    if (pos === 'POR') return 'portero';
+    if (pos === 'DEF') return (n === 2 || n === 3) ? 'lateral' + (n === 2 ? 'R' : 'L') : 'central';
+    if (pos === 'MED') {
+      if (n === 7 || n === 11) return 'extremo' + (n === 7 ? 'R' : 'L');
+      if (n === 10) return 'mediapunta';
+      if (n === 4 || n === 5 || n === 6) return 'pivote';
+      return 'interior';
+    }
+    return 'delantero';
+  };
+  /* Flechas en coordenadas del viewBox 100x150 (ataque hacia arriba).
+     Cada entrada: [x1,y1,x2,y2] relativa al punto base del arquetipo. */
+  /* Cada flecha: [ox, oy, ex, ey] relativa al punto base — origenes
+     escalonados y angulos muy abiertos para que se lean en miniatura. */
+  const ARROWS = {
+    portero:    { base: [50, 133], z: [50, 92], arrows: [[-6, -6, -14, -40], [6, -6, 14, -40]], wide: false },
+    central:    { base: [50, 111], z: [50, 74], arrows: [[-5, 0, -20, -22], [5, 0, 20, -22], [0, -4, 0, -30]], wide: false },
+    lateralR:   { base: [78, 105], z: [74, 70], arrows: [[0, 0, -2, -52], [-2, 0, -20, -30], [0, 4, 0, 16]], wide: true },
+    lateralL:   { base: [22, 105], z: [26, 70], arrows: [[0, 0, 2, -52], [2, 0, 20, -30], [0, 4, 0, 16]], wide: true },
+    pivote:     { base: [50, 93], z: [50, 62], arrows: [[-5, 0, -24, -8], [5, 0, 24, -8], [0, -3, 0, -18]], wide: false },
+    interior:   { base: [50, 78], z: [50, 52], arrows: [[-5, 0, -26, -18], [5, 0, 26, -18], [0, -4, 0, -38], [0, 4, 0, 14]], wide: false },
+    mediapunta: { base: [50, 62], z: [50, 41], arrows: [[-5, 0, -18, -24], [5, 0, 18, -24], [0, -4, 0, -36]], wide: false },
+    extremoR:   { base: [79, 68], z: [76, 45], arrows: [[0, 0, -3, -48], [-2, 2, -24, -22], [-1, 4, -8, 10]], wide: true },
+    extremoL:   { base: [21, 68], z: [24, 45], arrows: [[0, 0, 3, -48], [2, 2, 24, -22], [1, 4, 8, 10]], wide: true },
+    delantero:  { base: [50, 40], z: [50, 27], arrows: [[-5, 0, -18, -14], [5, 0, 18, -14], [0, -4, 0, -26], [0, 4, 0, 16]], wide: false }
+  };
+    const pitchArt = (zone, pos, num, id) => {
+    const arch = ARROWS[archOf(pos, num, id)] || ARROWS.interior;
+    const z = zone || arch.z || [50, 50];
+    const zx = z[0], zy = z[1] * 1.5;
+    const [bx, by] = arch.base;
+    const arrows = arch.arrows.map(([ox, oy, ex, ey]) =>
+      `<line x1="${bx + ox}" y1="${by + oy}" x2="${bx + ex}" y2="${by + ey}" class="db-arrow${arch.wide ? ' db-arrow--wide' : ''}"/>`
+    ).join('');
     return `<svg viewBox="0 0 100 150" class="db-pitch" aria-hidden="true">
+      <defs><marker id="db-head" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="4.6" markerHeight="4.6" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="#fde047"/></marker></defs>
       <rect width="100" height="150" fill="#2f8f3a"/><g fill="#000" opacity=".07">${[0, 2, 4, 6, 8].map(i => `<rect y="${i * 16.6}" width="100" height="16.6"/>`).join('')}</g>
       <g stroke="#fff" stroke-width="1" fill="none" opacity=".9"><rect x="2" y="2" width="96" height="146"/><line x1="2" y1="75" x2="98" y2="75"/><circle cx="50" cy="75" r="11"/>
       <rect x="26" y="2" width="48" height="22"/><rect x="38" y="2" width="24" height="8"/><rect x="26" y="126" width="48" height="22"/><rect x="38" y="140" width="24" height="8"/></g>
-      <circle cx="${z[0]}" cy="${z[1] * 1.5}" r="14" fill="#fde047" opacity=".28"/><circle cx="${z[0]}" cy="${z[1] * 1.5}" r="5.5" fill="#fff" stroke="#111" stroke-width="1.2"/></svg>`;
+      <circle cx="${zx}" cy="${zy}" r="11" fill="#fde047" opacity=".16"/>
+      ${arrows}
+      <circle cx="${zx}" cy="${zy}" r="5.5" fill="#fff" stroke="#111" stroke-width="1.2"/></svg>`;
   };
 
   /* Cabecera azul con título y rayas, como en las fichas clásicas. */
@@ -219,13 +260,41 @@ PCF.database = (() => {
     const lg = W().find(st.season, st.country, st.tier);
     const mapC = (PCF.MAP && PCF.MAP.countries) || [];
     const nm = c => (mapC.find(x => x.id === c) || {}).n || c;
+
+    // Riel índice: países ordenados alfabéticamente con separadores de letra,
+    // estilo archivo de enciclopedia — nada que ver con el mapa del teamsel.
+    const sorted = codes.slice().sort((a, b) => nm(a).localeCompare(nm(b), 'es'));
+    let lastLetter = '';
+    const rail = sorted.map(c => {
+      const letter = (nm(c)[0] || '').toUpperCase();
+      const sep = letter !== lastLetter ? `<span class="db-idx__letter">${E(letter)}</span>` : '';
+      lastLetter = letter;
+      const n = (countries[c] || []).reduce((s, l) => s + l.teams.length, 0);
+      return `${sep}<button class="db-idx__row${c === st.country ? ' is-on' : ''}" data-db="country:${c}">
+        <span class="db-idx__name">${E(nm(c))}</span><small>${n}</small></button>`;
+    }).join('');
+
+    // Orden por posición de la temporada anterior cuando el dato existe
+    // (pos_prev lo alimenta el pipeline; sin él, orden del registro).
+    const posPrev = tm => {
+      const rc = realClub(tm.id, st.season);
+      return rc && typeof rc.pos_prev === 'number' ? rc.pos_prev : 999;
+    };
+    const teams = lg ? lg.teams.slice().sort((a, b) => (posPrev(a) - posPrev(b)) || 0) : [];
+    const grid = teams.map(tm => {
+      const pp = posPrev(tm);
+      return `<button class="db-club" data-db="club:${E(tm.id)}">${pp < 900 ? `<i class="db-club__pos">${pp}</i>` : ''}<span class="db-club__crest">${G.crest(tm)}</span><span class="db-club__name">${E(tm.name)}</span></button>`;
+    }).join('');
+
     return `
       ${band(t('Elige un club'))}
-      <div class="db-pickers">
-        <div class="db-chips" role="tablist">${codes.map(c => `<button class="ts-chip${c === st.country ? ' is-on' : ''}" data-db="country:${c}">${E(nm(c))}</button>`).join('')}</div>
-        <div class="db-chips">${lgs.map(l => `<button class="ts-div db-div${l.tier === st.tier ? ' is-on' : ''}" data-db="tier:${l.tier}"><span class="ts-div__tier">${l.tier}</span><span class="ts-div__name">${E(l.name)}</span><small>${l.teams.length}</small></button>`).join('')}</div>
-      </div>
-      <div class="db-clubs">${lg ? lg.teams.map(tm => `<button class="db-club" data-db="club:${E(tm.id)}"><span class="db-club__crest">${G.crest(tm)}</span><span class="db-club__name">${E(tm.name)}</span></button>`).join('') : empty('No hay ligas para esta temporada.')}</div>`;
+      <div class="db-pick">
+        <aside class="db-idx" role="tablist" aria-label="${E(t('País'))}">${rail}</aside>
+        <div class="db-pick__main">
+          <div class="db-chips db-chips--tier">${lgs.map(l => `<button class="ts-div db-div${l.tier === st.tier ? ' is-on' : ''}" data-db="tier:${l.tier}"><span class="ts-div__tier">${l.tier}</span><span class="ts-div__name">${E(l.name)}</span><small>${l.teams.length}</small></button>`).join('')}</div>
+          <div class="db-clubs">${lg ? grid : empty('No hay ligas para esta temporada.')}</div>
+        </div>
+      </div>`;
   }
 
   function viewClub() {
@@ -251,7 +320,6 @@ PCF.database = (() => {
           <div class="db-two">${field('Presidente', val(c.president), 'c-blue')}${field('Fundación', val(c.founded), 'c-blue2')}</div>
           <div class="db-two">${field('Presupuesto', val(c.budget), 'c-slate')}${field('Socios', val(c.members), 'c-slate2')}</div>
           ${field('Patrocinador', val(c.sponsor), 'c-plum wide')}
-          ${field('Proveedor', val(c.supplier), 'c-purple wide')}
         </section>
         <aside class="db-side">
           <div class="db-side__crest">${G.crest(c.team)}</div>
@@ -316,7 +384,7 @@ PCF.database = (() => {
           ${field('Altura', val(p.height), 'c-plum')}${field('Peso', val(p.weight), 'c-plum')}${field('Dorsal', val(p.num), 'c-plum')}
         </div></div>`;
     } else if (pg === 'tecnicas') {
-      body = `${band(t('Características técnicas'))}<div class="db-tec"><figure class="db-tec__pitch">${pitchArt(p.zone, p.pos)}<figcaption>${E(t('Por dónde juega'))}</figcaption></figure><div class="db-text">${p.tecnicas ? `<p>${E(p.tecnicas)}</p>` : empty('Sin datos para esta temporada.')}</div></div>`;
+      body = `${band(t('Características técnicas'))}<div class="db-tec"><figure class="db-tec__pitch">${pitchArt(p.zone, p.pos, p.num, p.id)}<figcaption>${E(t('Por dónde juega'))}</figcaption></figure><div class="db-text">${p.tecnicas ? `<p>${E(p.tecnicas)}</p>` : empty('Sin datos para esta temporada.')}</div></div>`;
     } else if (pg === 'palmares') {
       body = `${band(t('Palmarés'))}${honours.length ? table(['Año', 'Título', 'Club'], honours.map(h => [h.season, h.title, h.club])) : empty('Sin datos para esta temporada.')}`;
     } else if (pg === 'trayectoria') {
@@ -396,11 +464,33 @@ PCF.database = (() => {
         <button class="db-demo${demoOn ? ' is-on' : ''}" data-db="demo" aria-pressed="${demoOn}" title="${E(t('Datos de ejemplo inventados para probar la pantalla'))}">${E(t('Datos de ejemplo'))}: <b>${E(t(demoOn ? 'sí' : 'no'))}</b></button>
         <div class="db-season" role="group" aria-label="${E(t('Temporada'))}">
           <button class="ts-yr-nav" data-db="yprev"${i <= 0 ? ' disabled' : ''} aria-label="${E(t('Anterior'))}">‹</button>
-          <span class="db-season__label"><small>${E(t('Temporada'))}</small><b>${E(st.season)}</b></span>
+          <button class="db-season__label db-season__jump" data-db="ypanel" title="${E(t('Elegir temporada'))}"><small>${E(t('Temporada'))}</small><b>${E(st.season)}</b></button>
           <button class="ts-yr-nav" data-db="ynext"${i >= seasons.length - 1 ? ' disabled' : ''} aria-label="${E(t('Siguiente'))}">›</button>
+          ${st.ypanel ? seasonPanel() : ''}
         </div>
       </div>
       <main class="db-main" id="db-main">${body}</main>`;
+    // El riel de países se desplaza solo hasta la selección activa.
+    if (st.view === 'clubs') {
+      const on = root.querySelector('.db-idx__row.is-on');
+      if (on) on.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  /* Panel de salto directo: décadas como columna y años en rejilla —
+     emparentado con el teamsel pero con trazado propio de archivo. */
+  function seasonPanel() {
+    const { t } = api;
+    const seasons = W().seasons();
+    const decades = {};
+    seasons.forEach(s => { const d = s.slice(0, 3) + '0'; (decades[d] = decades[d] || []).push(s); });
+    const acts = Object.keys(decades).sort();
+    const dact = st.ypanelDecade && decades[st.ypanelDecade] ? st.ypanelDecade : acts[acts.length - 1];
+    st.ypanelDecade = dact;
+    return `<div class="db-ypanel" role="dialog" aria-label="${E(t('Elegir temporada'))}">
+      <div class="db-ypanel__decades">${acts.map(d => `<button class="db-ypd${d === dact ? ' is-on' : ''}" data-db="ydecade:${d}">${E(d)}s</button>`).join('')}</div>
+      <div class="db-ypanel__years">${decades[dact].map(s => `<button class="db-ypy${s === st.season ? ' is-on' : ''}" data-db="yjump:${E(s)}">${E(s)}</button>`).join('')}</div>
+    </div>`;
   }
 
   function crumbs() {
@@ -445,11 +535,14 @@ PCF.database = (() => {
   function act(cmd) {
     const i = cmd.indexOf(':'), k = i < 0 ? cmd : cmd.slice(0, i), v = i < 0 ? '' : cmd.slice(i + 1);
     const S = api.Sound;
+    if (k === 'ypanel') { st.ypanel = !st.ypanel; S.click(); render(); return; }
     if (k === 'yprev') return step(-1);
     if (k === 'ynext') return step(1);
     S.click();
     if (k === 'country') { st.country = v; const l = W().countries(st.season)[v]; st.tier = l ? l[0].tier : 1; }
     else if (k === 'tier') st.tier = Number(v);
+    else if (k === 'ydecade') { st.ypanelDecade = v; render(); return; }
+    else if (k === 'yjump') { st.ypanel = false; setSeason(v); return; }
     else if (k === 'club') { st.club = v; st.view = 'club'; }
     else if (k === 'squad') st.view = 'squad';
     else if (k === 'honours') st.view = 'honours';
@@ -485,6 +578,8 @@ PCF.database = (() => {
     const cur = W().current();
     st.season = seasons.includes(cur.season) ? cur.season : seasons[seasons.length - 1];
     st.country = cur.country || 'ES'; st.tier = Number(cur.tier) || 1;
+    // Peticion del usuario: la base de datos arranca siempre en España.
+    if ((W().countries(st.season) || {}).ES) { st.country = 'ES'; st.tier = 1; }
     st.view = 'clubs'; st.club = ''; st.page = 'datos';
     if (!seasons.length && PCF.packboot && PCF.packboot.loadWorld) {
       PCF.packboot.loadWorld().then(() => {
@@ -492,6 +587,7 @@ PCF.database = (() => {
         const ss = W().seasons(), c2 = W().current();
         st.season = ss.includes(c2.season) ? c2.season : ss[ss.length - 1];
         st.country = c2.country || 'ES'; st.tier = Number(c2.tier) || 1;
+        if ((W().countries(st.season) || {}).ES) { st.country = 'ES'; st.tier = 1; }
         ensureFed();
         render();
       });

@@ -26,6 +26,7 @@ from club_colors import kit_for
 from export_youth import inject_all as inject_youth
 from export_facts import inject_all as inject_facts
 from export_club_facts import inject_all as inject_club_facts
+from export_coaches import inject_all as inject_coaches
 
 HERE = Path(__file__).resolve().parent
 SEASONS_DIR = HERE.parent.parent / "public" / "data" / "seasons"
@@ -119,6 +120,9 @@ def main() -> None:
     packs_c, clubs_c = inject_club_facts()
     if packs_c:
         print(f"[clubfacts] hechos de club: {clubs_c} clubes ({packs_c} packs)")
+    packs_e, coaches_h, clubs_e = inject_coaches()
+    if packs_e:
+        print(f"[coaches] entrenadores: {coaches_h} clubes ({packs_e} packs)")
     ids_in_map = map_ids()
     leagues = []
     skipped_small = skipped_map = collisions = 0

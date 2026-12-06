@@ -236,6 +236,105 @@ PCF.packboot = (() => {
     return { y, m: d.getMonth(), d: d.getDate() };
   }
 
+  /* ---------------------------------------------------------------------
+     RIVALES DE COPA Y UEFA (ladrillo copas reales)
+
+     Copa: el pack trae la clave `segunda` con los clubes que jugaban de
+     verdad en la segunda división del país esa temporada (export_rivals,
+     club_season de OpenFootballBase; solo ESP/ENG/ITA/FRA/DEU tienen datos).
+     Sin datos, el fondo de la tabla de la propia liga — clubes reales del
+     país y momento, que es lo que importa en las primeras rondas.
+
+     UEFA: los mejores clubes reales de las otras ligas europeas de la
+     misma temporada, derivados del propio registro (world.json ya está
+     cargado en prepare; no cuesta un byte extra). El tier 0-4 se reparte
+     por cuantil de fuerza: las primeras rondas tocan campeones de ligas
+     menores y las rondas finales a los grandes — espíritu, no clasificación
+     exacta. La liga del usuario queda fuera: a esos ya se les ve cada
+     semana en liga y copa.
+  --------------------------------------------------------------------- */
+  const UEFA_ISO3 = new Set([
+    'ALB', 'ARM', 'AUT', 'AZE', 'BEL', 'BGR', 'BIH', 'BLR', 'CHE', 'CYP', 'CZE',
+    'DEU', 'DNK', 'ENG', 'SCO', 'WAL', 'NIR', 'ESP', 'EST', 'FIN', 'FRA', 'GEO',
+    'GRC', 'HRV', 'HUN', 'IRL', 'ISR', 'ITA', 'KAZ', 'LTU', 'LUX', 'LVA', 'MDA',
+    'MKD', 'NLD', 'NOR', 'POL', 'PRT', 'ROU', 'RUS', 'SRB', 'SVK', 'SVN', 'SWE',
+    'TUR', 'UKR'
+  ]);
+  // ISO-3 -> nombre del país en español (clave del i18n del motor).
+  const COUNTRY_ES = {
+    ALB: 'Albania', ARM: 'Armenia', AUT: 'Austria', AZE: 'Azerbaiyán',
+    BEL: 'Bélgica', BGR: 'Bulgaria', BIH: 'Bosnia', BLR: 'Bielorrusia',
+    CHE: 'Suiza', CYP: 'Chipre', CZE: 'Chequia', DEU: 'Alemania',
+    DNK: 'Dinamarca', ENG: 'Inglaterra', SCO: 'Escocia', WAL: 'Gales',
+    NIR: 'Irlanda del Norte', ESP: 'España', EST: 'Estonia', FIN: 'Finlandia',
+    FRA: 'Francia', GEO: 'Georgia', GRC: 'Grecia', HRV: 'Croacia',
+    HUN: 'Hungría', IRL: 'Irlanda', ISR: 'Israel', ITA: 'Italia',
+    KAZ: 'Kazajistán', LTU: 'Lituania', LUX: 'Luxemburgo', LVA: 'Letonia',
+    MDA: 'Moldavia', MKD: 'Macedonia', NLD: 'Países Bajos', NOR: 'Noruega',
+    POL: 'Polonia', PRT: 'Portugal', ROU: 'Rumanía', RUS: 'Rusia',
+    SRB: 'Serbia', SVK: 'Eslovaquia', SVN: 'Eslovenia', SWE: 'Suecia',
+    TUR: 'Turquía', UKR: 'Ucrania'
+  };
+
+  function deriveSegunda(pack, sel, entry) {
+    if (Array.isArray(pack.segunda) && pack.segunda.length) {
+      return pack.segunda.map(r => ({
+        id: r.id, name: aliasClub(r.name), short: r.short, strength: r.strength,
+        colors: r.colors, pattern: r.pattern, league: r.league || '', coach: '', stadium: ''
+      }));
+    }
+    // Sin datos de segunda: el fondo de la tabla de la propia liga (nunca
+    // el equipo del usuario, que no puede sortearse contra sí mismo).
+    return entry.teams
+      .filter(t => t.id !== sel.team)
+      .sort((a, b) => a.strength - b.strength)
+      .slice(0, 8)
+      .map(t => ({
+        id: t.id, name: aliasClub(t.name), short: t.short, strength: t.strength,
+        colors: t.colors, pattern: t.pattern, league: entry.name || '', coach: '', stadium: ''
+      }));
+  }
+
+  function deriveUefa(sel) {
+    if (!REG) return [];
+    const ownKey = sel.season + '|' + sel.country + '|' + Number(sel.tier);
+    const perLeague = [];
+    Object.keys(REG).forEach(k => {
+      if (k === ownKey) return;
+      const lg = REG[k];
+      if (!lg || lg.season !== sel.season) return;
+      const iso3 = String(lg.competition || '').split('-')[0];
+      if (!UEFA_ISO3.has(iso3)) return;
+      const top = (lg.teams || []).slice().sort((a, b) => b.strength - a.strength);
+      if (top.length) perLeague.push({ iso3, top });
+    });
+    // Con pocas ligas cabe el top 3 de cada una; con muchas basta el top 2
+    // (y así el payload no crece sin necesidad).
+    const take = perLeague.length <= 15 ? 3 : 2;
+    const seen = new Set();
+    const list = [];
+    perLeague.forEach(({ iso3, top }) => {
+      top.slice(0, take).forEach(tm => {
+        if (!tm.id || seen.has(tm.id)) return;
+        seen.add(tm.id);
+        list.push({
+          id: tm.id, name: aliasClub(tm.name), short: tm.short, strength: tm.strength,
+          colors: tm.colors, pattern: tm.pattern, stadium: '', coach: '',
+          country: COUNTRY_ES[iso3] || iso3
+        });
+      });
+    });
+    list.sort((a, b) => b.strength - a.strength || a.name.localeCompare(b.name));
+    // Tier por cuantil de fuerza dentro de la bolsa: 4 = favoritos (rondas
+    // finales), 0 = minnows (primera ronda). El motor filtra por tier exacto
+    // en cada ronda, así que el reparto por rango garantiza bolsa en todos.
+    list.forEach((tm, i) => {
+      const q = i / list.length;
+      tm.tier = q < 0.2 ? 4 : q < 0.4 ? 3 : q < 0.6 ? 2 : q < 0.8 ? 1 : 0;
+    });
+    return list;
+  }
+
   function derive(pack, sel, entry) {
     const clubs = {};
     (pack.clubs || []).forEach(c => { clubs[c.club_qid || c.club_wikipedia_title] = c; });
@@ -331,7 +430,9 @@ PCF.packboot = (() => {
       squad,
       transfers,
       economy,
-      youth
+      youth,
+      segundaTeams: deriveSegunda(pack, sel, entry),
+      uefaTeams: deriveUefa(sel)
     };
   }
 
@@ -424,6 +525,10 @@ PCF.packboot = (() => {
       });
       const cf = c.cf || {};
       const clubSeason = { squad: squadIds };
+      // Entrenador real de la temporada (export_coaches): el qid enlaza con
+      // la coleccion de entrenadores alimentada abajo.
+      if (c.ch && c.ch.q) clubSeason.coach = c.ch.q;
+      if (typeof c.pp === "number") clubSeason.pos_prev = c.pp;
       // Hechos de club filtrados al pasado (spec descripciones de equipos):
       // palmarés y época dorada dependen de la temporada, así que viajan
       // en el slot de temporada; fundación y apodo son inmutables y van
@@ -440,7 +545,18 @@ PCF.packboot = (() => {
       if (cf.nick) clubEntry.nick = cf.nick;
       clubs[cid] = clubEntry;
     });
-    PCF.world.addDB({ clubs, players });
+    // Entrenadores: la ficha usa born/nationality de la etapa inyectada.
+    const coaches = {};
+    (pack.clubs || []).forEach(c => {
+      if (!c.ch || !c.ch.q) return;
+      coaches[c.ch.q] = {
+        id: c.ch.q, name: c.ch.n,
+        born: c.ch.bd ? { date: c.ch.bd, place: c.ch.bp || '' } : undefined,
+        nationality: c.ch.fl || '',
+        career: { player: [], coach: [] }, honours: [], trivia: [], declaraciones: []
+      };
+    });
+    PCF.world.addDB({ clubs, players, coaches });
     return Object.keys(players).length;
   }
 

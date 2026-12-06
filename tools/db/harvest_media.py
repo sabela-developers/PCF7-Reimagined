@@ -49,6 +49,19 @@ SIZE = {"jugadores": 256, "escudos": 128}
 _lock = threading.Lock()
 _stats = {"ok": 0, "skip": 0, "err": 0}
 
+# Ritmo maximo global: Wikimedia estrangula (429) en cuanto se superan
+# ~1-2 req/s sostenidas. Token bucket compartido entre hilos.
+MIN_INTERVAL = 0.85  # segundos entre inicios de peticion (total, no por hilo)
+_last_start = [0.0]
+
+def throttle():
+    with _lock:
+        now = time.monotonic()
+        wait = _last_start[0] + MIN_INTERVAL - now
+        if wait > 0:
+            time.sleep(wait)
+        _last_start[0] = time.monotonic()
+
 
 def load_tasks(kind: str, only_qids: set | None) -> list[dict]:
     con = duckdb.connect()
@@ -94,8 +107,28 @@ def fetch_one(task: dict, kind: str, lic_file) -> str:
     if dest.exists() and dest.stat().st_size > 100:
         return "skip"
     try:
-        r = requests.get(task["url"], headers=UA, timeout=30)
-        if r.status_code != 200 or len(r.content) < 200:
+        r = None
+        for attempt in range(4):
+            throttle()
+            try:
+                r = requests.get(task["url"], headers=UA, timeout=30)
+            except Exception:
+                r = None
+            if r is not None and r.status_code == 200 and len(r.content) >= 200:
+                break
+            # 429/5xx o cuerpo corto: backoff exponencial respetando Retry-After
+            if r is not None and r.status_code in (429, 500, 502, 503) or r is None:
+                ra = 0
+                if r is not None:
+                    try:
+                        ra = int(r.headers.get("Retry-After", "0"))
+                    except ValueError:
+                        ra = 0
+                time.sleep(max(ra, 4 * (2 ** attempt)))
+            else:
+                # 404/403 permanentes: no reintentar
+                break
+        if r is None or r.status_code != 200 or len(r.content) < 200:
             return "err"
         img = Image.open(io.BytesIO(r.content))
         img.load()
@@ -123,7 +156,7 @@ def run(kind: str, tasks: list[dict]) -> None:
     lic_path.parent.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     with open(lic_path, "a", encoding="utf-8") as lic_file:
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        with ThreadPoolExecutor(max_workers=2) as pool:
             for i, res in enumerate(pool.map(lambda t: fetch_one(t, kind, lic_file), tasks)):
                 _stats[res] += 1
                 if (i + 1) % 500 == 0:

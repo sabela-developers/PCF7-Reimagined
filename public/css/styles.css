@@ -2646,3 +2646,41 @@ html.show-bg .launcher {
   .db-bar { flex-wrap: wrap; }
   .db-head__crest { display: none; }
 }
+
+/* Flechas de desplazamiento del "por donde juega" (base de datos) */
+.db-arrow { fill: none; stroke: #fde047; stroke-width: 2.4; stroke-linecap: round; opacity: .85; marker-end: url(#db-head); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .45)); }
+.db-arrow--wide { stroke-width: 3.1; opacity: .9; }
+
+/* Selector de la base de datos: archivo de enciclopedia (riel índice de
+   países + salto de temporada por décadas). Emparentado con el teamsel
+   pero sin calcarlo: aquí no hay mapa, hay fichero. */
+.db-pick { display: grid; grid-template-columns: 218px minmax(0, 1fr); gap: 16px; align-items: start; }
+.db-idx { max-height: 520px; overflow-y: auto; padding: 6px 8px 10px; background: rgba(8, 15, 30, .55); border: 1px solid rgba(148, 163, 184, .18); border-radius: 10px; scrollbar-width: thin; }
+.db-idx__letter { display: block; margin: 10px 6px 3px; font: 700 10px var(--font-ui); letter-spacing: .14em; color: #64748b; text-transform: uppercase; }
+.db-idx__row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; padding: 4.5px 10px; border: 0; border-radius: 7px; background: none; color: #b9c6dd; font: 500 13px var(--font-ui); cursor: pointer; text-align: left; }
+.db-idx__row small { color: #5b6b86; font-size: 10.5px; }
+.db-idx__row:hover { background: rgba(148, 163, 184, .12); color: #fff; }
+.db-idx__row.is-on { background: linear-gradient(90deg, rgba(59, 130, 246, .32), rgba(59, 130, 246, .12)); color: #fff; box-shadow: inset 2.5px 0 0 #3b82f6; }
+.db-idx__row.is-on small { color: #9fc2ff; }
+.db-pick__main { display: grid; gap: 12px; min-width: 0; }
+.db-chips--tier { flex-wrap: wrap; }
+.db-club { position: relative; }
+.db-club__pos { position: absolute; top: 6px; left: 6px; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 6px; display: grid; place-items: center; background: rgba(2, 6, 23, .75); border: 1px solid rgba(148, 163, 184, .35); color: #fde047; font: 700 10.5px var(--font-ui); font-style: normal; }
+
+/* salto directo de temporada */
+.db-season { position: relative; }
+.db-season__jump { background: none; border: 0; cursor: pointer; padding: 0; text-align: center; }
+.db-season__jump:hover b { color: #fff; }
+.db-ypanel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; display: grid; grid-template-columns: 74px 1fr; gap: 10px; width: 330px; padding: 12px; background: rgba(4, 10, 24, .97); border: 1px solid rgba(148, 163, 184, .30); border-radius: 12px; box-shadow: 0 18px 42px rgba(0, 0, 0, .65); }
+.db-ypanel__decades { display: grid; gap: 4px; align-content: start; max-height: 260px; overflow-y: auto; scrollbar-width: thin; }
+.db-ypd { padding: 5px 8px; border: 0; border-radius: 7px; background: none; color: #8ea2c0; font: 600 12px var(--font-ui); cursor: pointer; }
+.db-ypd:hover { background: rgba(148, 163, 184, .12); color: #fff; }
+.db-ypd.is-on { background: rgba(59, 130, 246, .30); color: #fff; }
+.db-ypanel__years { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; align-content: start; max-height: 260px; overflow-y: auto; scrollbar-width: thin; }
+.db-ypy { padding: 6px 4px; border: 1px solid rgba(148, 163, 184, .16); border-radius: 7px; background: rgba(148, 163, 184, .06); color: #c3cfe4; font: 600 12px var(--font-sport); cursor: pointer; }
+.db-ypy:hover { border-color: rgba(148, 163, 184, .45); color: #fff; }
+.db-ypy.is-on { background: linear-gradient(135deg, #f5c542, #d99f16); border-color: transparent; color: #221a05; }
+@media (max-width: 900px) {
+  .db-pick { grid-template-columns: 1fr; }
+  .db-idx { max-height: 200px; }
+}
