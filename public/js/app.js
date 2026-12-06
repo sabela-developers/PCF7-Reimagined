@@ -33,27 +33,9 @@
      ESCALADO: el escritorio se diseña a 1440×900 y se ajusta a la ventana
   --------------------------------------------------------------------- */
   const FLUID = window.matchMedia('(max-width: 1100px), (max-aspect-ratio: 5/4)');
-  const MAX_STAGE_W = 2100; // tope panorámico (~21:9); más allá no estira el contenido
   function fitStage() {
-    const root = document.documentElement.style;
-    if (FLUID.matches) {
-      root.setProperty('--scale', 1);
-      root.setProperty('--stage-w', STAGE_W + 'px');
-      return;
-    }
-    if (innerWidth / innerHeight >= STAGE_W / STAGE_H) {
-      // Ventana más panorámica que el diseño 16:10: se llena el alto y el
-      // escenario se ensancha hasta cubrir la ventana (las columnas flexibles
-      // del layout reparten el espacio extra).
-      const s = innerHeight / STAGE_H;
-      const w = Math.min(innerWidth / s, MAX_STAGE_W);
-      root.setProperty('--scale', s.toFixed(4));
-      root.setProperty('--stage-w', w.toFixed(1) + 'px');
-    } else {
-      const s = Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H);
-      root.setProperty('--scale', s.toFixed(4));
-      root.setProperty('--stage-w', STAGE_W + 'px');
-    }
+    const s = FLUID.matches ? 1 : Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H);
+    document.documentElement.style.setProperty('--scale', s.toFixed(4));
   }
 
   /* ---------------------------------------------------------------------
