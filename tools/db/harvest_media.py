@@ -109,7 +109,6 @@ def fetch_one(task: dict, kind: str, lic_file) -> str:
     try:
         r = None
         for attempt in range(4):
-            throttle()
             try:
                 r = requests.get(task["url"], headers=UA, timeout=30)
             except Exception:
@@ -151,17 +150,24 @@ def fetch_one(task: dict, kind: str, lic_file) -> str:
         return "err"
 
 
-def run(kind: str, tasks: list[dict]) -> None:
-    lic_path = OUT / "licencias.jsonl"
+def run(kind: str, tasks: list[dict], shard_tag: str = "") -> None:
+    lic_path = OUT / "licencias.jsonl" if not shard_tag else OUT / f"licencias{shard_tag}.jsonl"
     lic_path.parent.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     with open(lic_path, "a", encoding="utf-8") as lic_file:
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            for i, res in enumerate(pool.map(lambda t: fetch_one(t, kind, lic_file), tasks)):
-                _stats[res] += 1
-                if (i + 1) % 500 == 0:
-                    rate = (i + 1) / max(1, time.time() - t0)
-                    print(f"[{kind}] {i+1}/{len(tasks)} ({rate:.1f}/s) ok={_stats['ok']} skip={_stats['skip']} err={_stats['err']}", flush=True)
+        # Secuencial a conciencia: el pool de hilos se congelaba de forma
+        # reproducible incluso con 20 tareas; la red responde 200 perfectos
+        # en secuencial. Paralelismo = procesos independientes por shard.
+        done = 0
+        for task in tasks:
+            res = fetch_one(task, kind, lic_file)
+            _stats[res] += 1
+            done += 1
+            if res == "ok":
+                time.sleep(1.2)
+            if done % 100 == 0:
+                rate = done / max(1, time.time() - t0)
+                print(f"[{kind}] {done}/{len(tasks)} ({rate:.1f}/s) ok={_stats['ok']} skip={_stats['skip']} err={_stats['err']}", flush=True)
     print(f"[{kind}] FIN: ok={_stats['ok']} skip={_stats['skip']} err={_stats['err']} de {len(tasks)}", flush=True)
 
 
@@ -180,10 +186,18 @@ def main() -> None:
 
     for kind in (["jugadores", "escudos"] if not solo else [solo]):
         tasks = load_tasks(kind, qids if kind == "jugadores" else None)
+        shard = next((a for a in sys.argv[1:] if a.startswith("--shard")), None)
+        shard_tag = ""
+        if shard and "/" in shard:
+            ks, ns = shard.split("=", 1)[-1].split("/")
+            k, n = int(ks), int(ns)
+            tasks = [t for idx, t in enumerate(tasks) if idx % n == k]
+            shard_tag = f"_s{k}"
+            print(f"[{kind}] shard {k}/{n}: {len(tasks)} tareas", flush=True)
         if limite:
             tasks = tasks[:limite]
         print(f"[harvest] {kind}: {len(tasks)} candidatas", flush=True)
-        run(kind, tasks)
+        run(kind, tasks, shard_tag)
 
 
 if __name__ == "__main__":

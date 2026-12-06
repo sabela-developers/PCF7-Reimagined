@@ -421,3 +421,24 @@ interior/medio, ST/CF->delantero centro...) cruzando por nombre+nacimiento
 como ya hace la calibracion de medias. Donde no haya dato FIFA (pre-2014),
 inferir del dorsal y la epoca o dejar la demarcacion gruesa. La UI de la
 base de datos y las flechas de "por donde juega" consumiran pos_fina.
+
+## PRIORIDAD USUARIO (2026-12-06 noche): descarga COMPLETA de medios
+
+El usuario fija como prioridad descargar absolutamente todo (fotos jugadores,
+escudos, estadios) para tener la bbdd completa y construir estadisticas y
+relatos. Estado real diagnosticado a fondo:
+
+- El harvester funciona PERFECTO en primer plano/secuencial (200s de
+  Wikimedia, conversion webp correcta, probado repetidamente).
+- Cualquier proceso DETACHADO en este Windows se congela a los minutos
+  (da igual WMI, nohup, start, con o sin hilos). Causa ambiental no
+  resuelta — posiblemente manejo de handles/stdout en procesos sin consola.
+- harvest_media.py ahora es secuencial por proceso con --shard=K/N
+  (licencias_sK.jsonl por shard) y lanza4: tools/db/launch_shards.ps1.
+- TASA estimada en secuencial: ~0.5 fotos/s por proceso x4 shards = ~7K/h;
+  26K fotos jugadores + escudos = ~4h de corridas en primer plano.
+
+TAREA para cualquier sesion: lanzar los 4 shards EN PRIMER PLANO (shells
+visibles del IDE o tmux-like) y vigilar contadores. NO usar WMI detached.
+Cuando terminen jugadores: --solo escudos. Unificar licencias_sK.jsonl en
+licencias.jsonl al final. Estadios: pendiente fuente (no hay URLs en OFB).
