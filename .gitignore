@@ -28,6 +28,10 @@ tools/db/temporadas_manifest_pre2000.json
 
 # Datos de temporadas servidos al runtime (generados por tools/db).
 public/data/
+
+# Media cosechado de Wikimedia Commons (estadios, fotos, escudos): patrimonio
+# local reproducible con tools/db/harvest_*.py, no distribuible de momento.
+public/media/
 tools/db/youth_intake.json
 .devin/
 

@@ -59,6 +59,12 @@ VETERAN_STINT_APPS = 25  # apps en la etapa del club que acreditan veterano
 DROP_SEASON_APPS = 2     # 0-2 apariciones reales probadas -> fuera
 DROP_STINT_APY = 3.0     # media de la etapa solapada por debajo -> relleno
 
+# Parches de datos curados que se fusionan con la extraccion upstream.
+# squads_ita_gap.json: Serie A 2000/01 y 2001/02 (spec 'Gap datos' ROADMAP),
+# producido por import_ita_gap.py — scrape cacheado de las paginas de
+# temporada por club en enwiki + filas ITA-L1 upstream reetiquetadas.
+GAP_FILE = HERE / "squads_ita_gap.json"
+
 
 def norm_season(season: str) -> str:
     return season.replace("/", "-")
@@ -327,6 +333,43 @@ def main() -> None:
     part_by_season = defaultdict(list)
     for season, comp, club in participants:
         part_by_season[f"{comp}|{norm_season(season)}"].append(club)
+
+    # Fusion del parche curado (Serie A 2000/01-2001/02): squads scrapeadas
+    # de enwiki o reetiquetadas del upstream, y participantes reales para
+    # que la reconstruccion por career cubra los clubes sin pagina.
+    if GAP_FILE.exists():
+        try:
+            gap = json.loads(GAP_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            gap = None
+        if gap:
+            for label, sdata in (gap.get("seasons") or {}).items():
+                comp = "ITA-SA"
+                key = f"{comp}|{label}"
+                entry = seasons.setdefault(key, {"clubs": {}})
+                n_inj = 0
+                for club_title, squad in (sdata.get("squads") or {}).items():
+                    centry = entry["clubs"].setdefault(club_title, {"squad": []})
+                    if centry["squad"]:
+                        continue  # el upstream real manda si ya existe
+                    for p in squad:
+                        centry["squad"].append({
+                            "name": p.get("name"), "qid": p.get("qid") or None,
+                            "shirt": p.get("shirt"),
+                            "position": POS_MAP.get(p.get("position") or "", None),
+                            "nationality": p.get("nationality") or None,
+                            "birth_date": birth_by_qid.get(p.get("qid")),
+                            "career_stats": None,
+                        })
+                        n_inj += 1
+                for club_title in (sdata.get("participants") or []):
+                    if club_title not in part_by_season[key]:
+                        part_by_season[key].append(club_title)
+                print(f"[enrich] gap {key}: {len(sdata.get('squads') or {})} clubes, "
+                      f"{n_inj} jugadores inyectados, "
+                      f"{len(sdata.get('participants') or [])} participantes")
+    else:
+        print("[enrich] sin squads_ita_gap.json — Serie A 2000/01-2001/02 ausentes")
 
     print("[enrich] reconstruyendo clubes ausentes, recortando y anexando stats...")
     n_recon_clubs = 0
