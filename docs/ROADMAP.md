@@ -497,3 +497,12 @@ posiciones alternativas), se muestran todas, no solo la primera. Atado a la
 spec de posiciones finas: el campo pf debe poder ser lista o guardar las
 secundarias (pf2/pf_alt), y la ficha del jugador y las flechas del pitch
 las pintan todas.
+
+## Pipeline: posiciones alternativas (pf2) desde SoFIFA
+
+La UI ya muestra multiples demarcaciones si llegan (pfList en database.js,
+puente en packboot). Falta la extraccion: los datasets SoFIFA traen las
+posiciones alternativas del jugador (columna de posiciones secundarias /
+work_rate positions). TAREA: en generate_attributes.py extraer hasta 2
+secundarias reales y emitir pf2 (array o string). Sin inventar: si la
+fuente solo trae una, pf2 no se emite.
