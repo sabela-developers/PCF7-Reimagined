@@ -355,3 +355,22 @@ estadios/entrenadores históricos (coach_career/coach_profile existen en
 OpenFootballBase — tercer slice natural de la base de datos tras jugadores
 y equipos), integración del harvester de imágenes cuando el modo
 anonimizado lo permita.
+
+## Gap datos: Serie A 2000/01 y 2001/02 ausentes (peticion usuario 2026-12-06 noche)
+
+Italia es la UNICA liga grande sin esas dos temporadas (ESP/ENG/DEU/FRA
+cubren 2000/01-2026/27 completas). La extraccion upstream no tiene las
+plantillas. TAREA: recuperarlas de Wikipedia (paginas de temporada de la
+Serie A 2000-01 y 2001-02, tablas de plantillas por club en en/it wiki),
+inyectarlas a la altura de import_enriched.py y regenerar los packs.
+Verificacion: ITA-SA|2000-01 en squads_enriched.json con ~18 clubes y sus
+plantillas (Juve campeona 01/02, Roma 2000/01 con Batistuta/Totti).
+
+## Calidad del join de posiciones (mismo lote)
+
+El usuario vio la numeracion de Serie A 02/03 rota: clubes con posicion
+intercalados con huecos (faltaban numeros: la Roma 2a en 01/02 salia sin
+numero). export_positions debe cruzar por nombre con tolerancia a variantes
+(AS Roma/Roma/AS rroma tras aliasing — ojo: el alias se aplica DESPUES, el
+join es con el nombre real). Verificacion: posiciones contiguas 1..N en las
+cinco ligas grandes; los unicos sin numero deben ser recien ascendidos.
