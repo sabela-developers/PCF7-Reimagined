@@ -16,6 +16,21 @@
    categorías se derivan de los atributos detallados (media ponderada de los
    disponibles, ver fifaindex_measure) y el potential se estima en
    estimate() con el pico real de carrera del propio jugador.
+3. FC 24+ (artifacts/fc24plus/, ver SOFIFA_FUENTE.md fuente 3): cobertura
+   DIRECTA de las temporadas 2023/24-2025/26, sin extrapolación hacia
+   adelante desde FIFA 23. Tres ficheros:
+   - fc24_belkin.csv: esquema SoFIFA multi-versión (espejo del dataset de
+     Stefano Leone para FC 24); solo se cargan las filas de la versión 24,
+     update 2 = ratings de lanzamiento (2023-09-22).
+   - fc25_ea_launch.csv: ratings oficiales de lanzamiento de EA Sports FC 25
+     (ea.com, scrape ya hecho por inboxpraveen): sin potential ni dob (el
+     potential lo estima estimate() con el pico de carrera; la identidad la
+     completa la fusión por pid con las demás versiones), pero con las 6
+     categorías directas y los atributos detallados.
+   - fc26_rovnez.csv: esquema SoFIFA exacto, snapshot de lanzamiento de
+     FC 26 (update 4, 2025-09-19).
+   FC 24+ es escala moderna directa: NO se aplica remap (acotado a las
+   versiones 5-6 en REMAP_ESCALA).
 
 Uso como módulo:
     from sofifa_import import load_index
@@ -42,9 +57,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CSV_PATH = HERE.parent.parent / "artifacts" / "sofifa" / "male_players_legacy.csv"
 FIFAINDEX_PATH = HERE.parent.parent / "artifacts" / "fifaindex" / "player_stats.csv"
+FC24PLUS_DIR = HERE.parent.parent / "artifacts" / "fc24plus"
+FC24_PATH = FC24PLUS_DIR / "fc24_belkin.csv"
+FC25_PATH = FC24PLUS_DIR / "fc25_ea_launch.csv"
+FC26_PATH = FC24PLUS_DIR / "fc26_rovnez.csv"
 REPORT = HERE / "sofifa_link_report.json"
 
-# FIFA 05 = temporada 2004/05 ... FIFA 23 = 2022/23.
+# FIFA 05 = temporada 2004/05 ... FIFA 23 = 2022/23, FC 24 = 2023/24 ...
 def version_for_season(season_year: int) -> int:
     return season_year - 1999
 
@@ -52,7 +71,7 @@ def season_for_version(fifa_version: int) -> int:
     return fifa_version + 1999
 
 MIN_VERSION = 5
-MAX_VERSION = 23
+MAX_VERSION = 26
 
 # Letras que NFKD no descompone pero conviene plegar para el join de nombres.
 FOLD = str.maketrans({
@@ -515,16 +534,24 @@ class SofifaIndex:
         return {a: round(v, 2) for a, v in curve.items()}
 
 
-def _load_sofifa(idx: SofifaIndex, path: Path) -> tuple[int, int]:
-    """Volcado SoFIFA (FIFA 15-23): update más temprano por versión."""
+def _load_sofifa(idx: SofifaIndex, path: Path, min_version: int | None = None) -> tuple[int, int]:
+    """Volcado esquema SoFIFA: update más temprano por versión.
+
+    Sirve tanto para el espejo legacy (FIFA 15-23) como para los ficheros
+    FC 24/26 de la fuente 3 (mismo esquema; el de FC 24 trae además las
+    versiones 15-23 como float '15.0'-'24.0' — de ahí el parseo float-safe
+    y el filtro min_version para no duplicar lo que ya cubre el legacy).
+    """
     rows = meas = 0
     with open(path, newline="", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
             rows += 1
             try:
                 pid = int(row["player_id"])
-                version = int(row["fifa_version"])
-            except (KeyError, ValueError):
+                version = int(float(row["fifa_version"]))
+            except (KeyError, ValueError, TypeError):
+                continue
+            if min_version is not None and version < min_version:
                 continue
             pm = idx.players.get(pid)
             if pm is None:
@@ -532,6 +559,12 @@ def _load_sofifa(idx: SofifaIndex, path: Path) -> tuple[int, int]:
                                         row.get("short_name") or "",
                                         (row.get("dob") or "")[:10])
                 idx.players[pid] = pm
+            else:
+                # fusión: enriquece identidad sin pisar lo ya cargado
+                for nm in (row.get("long_name") or "", row.get("short_name") or ""):
+                    pm.tokens |= name_tokens(nm)
+                if not pm.dob:
+                    pm.dob = (row.get("dob") or "")[:10]
             before = len(pm.meas)
             pm.add(row, version)
             meas += len(pm.meas) - before
@@ -581,6 +614,78 @@ def _load_fifaindex(idx: SofifaIndex, path: Path) -> tuple[int, int]:
     return rows, meas
 
 
+def _fcnum(row: dict, key: str):
+    """Entero NA-seguro para el CSV de ratings EA FC 25 (vacíos -> None)."""
+    v = (row.get(key) or "").strip()
+    if not v:
+        return None
+    m = re.match(r"(\d+)", v)
+    return int(m.group(1)) if m else None
+
+
+def _load_fc25_ea(idx: SofifaIndex, path: Path) -> tuple[int, int]:
+    """Ratings oficiales de lanzamiento de EA Sports FC 25 (versión 25).
+
+    Scrape de ea.com/games/ea-sports-fc/ratings ya hecho por inboxpraveen
+    (ver SOFIFA_FUENTE.md fuente 3). Una fila por jugador. Esquema propio:
+    sin player_id en columna (va en la URL final, misma numeración de EA que
+    sofifa — verificado: Messi 158023, Mbappé 231747, Yamal 277643), sin dob
+    ni potential, pero con las 6 categorías DIRECTAS (PAC/SHO/PAS/DRI/DEF/
+    PHY son exactamente las categorías que muestra sofifa) y los atributos
+    detallados. La identidad (dob/nombre completo) la completa la fusión por
+    pid con las versiones 15-24 y 26 — los debutantes nuevos de 2024/25
+    aparecen también en FC 26, así que el hueco de dob residual es mínimo.
+    Se eligió frente al scan sofifa de jun-2025 (fin de temporada y con las
+    columnas de atributos vacías por un cambio de markup): ratings de
+    lanzamiento coherentes con las plantillas de inicio de temporada.
+    """
+    rows = meas = 0
+    with open(path, newline="", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            rows += 1
+            murl = re.search(r"/(\d+)/?$", (row.get("url") or "").strip())
+            if not murl:
+                continue
+            pid = int(murl.group(1))
+            ovr = _fcnum(row, "OVR")
+            if ovr is None:
+                continue
+            def g(k):
+                return _fcnum(row, k)
+            m = {
+                "upd": 0,
+                "pos": (row.get("Position") or "").strip() or None,
+                "club": (row.get("Team") or "").strip() or None,
+                "fpos": (row.get("Position") or "").strip() or None,
+                "age": g("Age"),
+                "ovr": ovr,
+                "pot": None,  # la web oficial no publica potential: lo estima estimate()
+                # las 6 categorías vienen directas (misma escala sofifa)
+                "pace": g("PAC"), "shot": g("SHO"), "pass_": g("PAS"),
+                "drib": g("DRI"), "def": g("DEF"), "phys": g("PHY"),
+                "stam": g("Stamina"), "shotp": g("Shot Power"),
+                "ctrl": g("Ball Control"), "posi": g("Positioning"),
+                "vis": g("Vision"), "jump": g("Jumping"),
+                "head": g("Heading Accuracy"), "comp": g("Composure"),
+                "gkdiv": g("GK Diving"), "gkhan": g("GK Handling"),
+                "gkkic": g("GK Kicking"), "gkpos": g("GK Positioning"),
+                "gkref": g("GK Reflexes"),
+            }
+            name = (row.get("Name") or "").strip()
+            pm = idx.players.get(pid)
+            if pm is None:
+                pm = PlayerMeasurements(pid, name, name, "")
+                idx.players[pid] = pm
+            else:
+                pm.tokens |= name_tokens(name)
+                if not pm.short_name or len(name) < len(pm.short_name):
+                    pm.short_name = name
+            if 25 not in pm.meas:
+                pm.meas[25] = m
+                meas += 1
+    return rows, meas
+
+
 def load_index(csv_path: Path | None = None, force: bool = False) -> SofifaIndex:
     """Carga las fuentes disponibles y construye el índice (cache de proceso)."""
     global _CACHE
@@ -600,6 +705,27 @@ def load_index(csv_path: Path | None = None, force: bool = False) -> SofifaIndex
         meas += mcount
         idx.stats["fifaindex_rows"] = r
         idx.stats["fifaindex_meas"] = mcount
+    # FC 24+: versiones nuevas (24-26), no solapan con nada anterior.
+    # FC 24 y FC 26 comparten el esquema SoFIFA; FC 25 es el scrape de los
+    # ratings oficiales de EA (ver _load_fc25_ea).
+    if FC24_PATH.exists():
+        r, mcount = _load_sofifa(idx, FC24_PATH, min_version=24)
+        rows += r
+        meas += mcount
+        idx.stats["fc24_rows"] = r
+        idx.stats["fc24_meas"] = mcount
+    if FC25_PATH.exists():
+        r, mcount = _load_fc25_ea(idx, FC25_PATH)
+        rows += r
+        meas += mcount
+        idx.stats["fc25_rows"] = r
+        idx.stats["fc25_meas"] = mcount
+    if FC26_PATH.exists():
+        r, mcount = _load_sofifa(idx, FC26_PATH, min_version=24)
+        rows += r
+        meas += mcount
+        idx.stats["fc26_rows"] = r
+        idx.stats["fc26_meas"] = mcount
     for pm in idx.players.values():
         if pm.dob:
             idx.by_dob[pm.dob].append(pm.pid)
@@ -637,8 +763,8 @@ def main():
     print("  " + " ".join(f"{a}:{d:+.1f}" for a, d in sorted(idx.curve.items())))
     print("[sofifa] curva de carrera porteros (delta vs pico):")
     print("  " + " ".join(f"{a}:{d:+.1f}" for a, d in sorted(idx.curve_gk.items())))
-    # sanity: top medias FIFA 19 (temporada 2018/19) y FIFA 11 (2010/11)
-    for v in (19, 11, 7):
+    # sanity: top medias de varias versiones (FC 25/26 incluidos si hay fuente 3)
+    for v in (25, 26, 24, 19, 11, 7):
         top = sorted(((pm.meas[v]["ovr"], pm.long_name) for pm in idx.players.values() if v in pm.meas),
                      reverse=True)[:10]
         print(f"[sofifa] top 10 FIFA {v} ({season_for_version(v)}/{str(season_for_version(v)+1)[2:]}):")

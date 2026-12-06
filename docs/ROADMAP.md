@@ -187,3 +187,57 @@ Verificacion (pack regenerado + harness en vivo, todo en verde):
   medicion directa: Messi 90, Cristiano 89, Xavi/Iniesta 87); npm test 3/3.
 - La curva de campo se recalculo con mediciones remapeadas: declive post-29
   en -1/año (ancla) y rampa joven sin deformar.
+
+## Spec IMPLEMENTADO (2026-12-06): cobertura directa FC 24-26 (fuente 3)
+
+Ultima extension de cobertura del ladrillo SoFIFA: las temporadas 2023/24 en
+adelante ya no se extrapolan hacia adelante desde FIFA 23 (la curva
+multi-medicion derivaba al alza: Mbappe 93 curva, Courtois 90 eterno,
+fichajes nuevos en heuristica pura). Fuentes y descarga exacta en
+`tools/db/SOFIFA_FUENTE.md` (fuente 3, con los descartes documentados):
+
+- FC 24: espejo HuggingFace del dataset de Stefano Leone (esquema sofifa,
+  update 2 = lanzamiento). FC 25: scrape ya hecho de los ratings oficiales
+  de lanzamiento de ea.com (categorias directas; sin potential ni dob — el
+  potential lo estima el pico de carrera y la identidad la completa la
+  fusion por pid). FC 26: dataset rovnez (CC-BY) espejado en GitHub,
+  esquema sofifa exacto, snapshot de lanzamiento. Los pid de EA continuan
+  estables en FC 24+ (verificado: Messi 158023, Mbappe 231747, Yamal 277643),
+  asi que la fusion sigue siendo exacta por pid y las mediciones nuevas se
+  integran solas en pm.meas sin tocar estimate().
+- Indice fusionado resultante: 78.288 jugadores, 324.447 mediciones,
+  cobertura DIRECTA continua FIFA 05 -> FC 26 (2004/05-2025/26).
+  Tops de lanzamiento reconocibles en las tres versiones (FC 25: Rodri/
+  Mbappe/Haaland 91; FC 26: Salah/Mbappe 91).
+- Limites conocidos: FC 25 no trae potential (estimado por pico de carrera:
+  Mbappe/Yamal salen conservadores ~89-91) ni dob en la propia fuente
+  (residuo minimo en jugadores que solo existen en FC 25). FC 27+
+  (2026/27 en adelante) sigue extrapolando desde FC 26 hasta que exista
+  dataset publico.
+
+Verificacion (pack regenerado + harness nuevo `tools/visual/smoke-2024.mjs`
+en vivo en el puerto 5194, todo en verde):
+- Madrid 2024/25 antes -> despues: Mbappe 93 curva -> 91 sofifa; Courtois
+  90 eterno -> 89 directo; Alexander-Arnold 89 sin medida real -> 86
+  directo; plantilla 22 curva + 4 heuristica -> 25 sofifa + 1 curva.
+  Nadie por encima de 91. Madrid 2023/24: 24 de 26 con medicion directa
+  (Vinicius 89, Bellingham 86 con pot 91). Madrid 2025/26: 25 sofifa +
+  1 heuristica; Huijsen 82 con medicion real FC 26.
+- Lamine Yamal 2024/25: 90 heuristica -> 81 sofifa (rating real de
+  lanzamiento FC 25; en el pack servido por el propio vite).
+- smoke-retro / smoke-2010 / smoke-sofifa siguen en verde (sus eras no se
+  tocan); npm test 3/3; npm run build sin errores nuevos.
+- Ojo al verificar en vivo: Yamal (81) NO sale en el mercado en juego aunque
+  sea correcto — el mercado se limita a los 12 mejores jugadores de otros
+  equipos con tope 4 por posicion y los delanteros de 84+ lo llenan
+  (Lewandowski 88, Griezmann 88, Nico Williams 85, Raphinha 84). Su sanidad
+  se comprueba en el pack servido (/data/seasons/ESP-LL-2024-25.json).
+
+## Siguiente item pendiente
+
+El spec de descripciones/perfiles de jugadores y equipos (ver arriba,
+"Spec: descripciones/perfiles"): vertical slice sugerido = ficha de jugador
+en la pantalla de plantilla con descripcion generada por plantillas en los
+9 idiomas, alimentada por hechos de la temporada en curso (sin spoilers
+futuros). Incluye la deuda i18n de las 3 etiquetas de grupo de la
+personalizacion.

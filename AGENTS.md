@@ -61,6 +61,11 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
 - `node tools/visual/smoke-2010.mjs` — e2e: La Liga 2010/11 con medias
   reales FIFA 07-14 (evidencia del ladrillo FIFA Index: Messi ~90,
   Xavi/Iniesta ~87, Cristiano ~89).
+- `node tools/visual/smoke-2024.mjs` — e2e: La Liga 2024/25 con medias
+  reales FC 24+ directas (evidencia del ladrillo FC 24+: Mbappé 91,
+  Bellingham/Vinícius 90, Yamal 81 en el pack; nadie >92). OJO: Yamal con
+  81 NO sale en el mercado en juego (tope 12 mejores/4 por posición); su
+  sanidad se verifica en el pack servido.
 - `node tools/visual/smoke-filial.mjs` — e2e del filial: cantera en el arranque,
   ventana FILIAL, subir una perla, partido con ella en el once y persistencia.
   OJO: el selector de temporada de teamsel es un panel plegable: hay que pulsar
@@ -92,31 +97,34 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   bug). El techo del juvenil usa el potential real FIFA cuando hay join
   (`potential_source: 'sofifa'`, ~41k juveniles); el resto sigue con el ratio
   de apps heurístico, que infla jugadores mediocres — calibración pendiente.
-- Medias REALES FIFA/FC (ladrillos SoFIFA + FIFA Index 2026-12-06): fuentes y
-  descarga exacta en `tools/db/SOFIFA_FUENTE.md` (espejo HuggingFace del
-  dataset de Kaggle, FIFA 15-23, + scrape de fifaindex.com vía
-  lbenz730/fifa_model, FIFA 05-20; una descarga cada una a `artifacts/`,
-  gitignored). `sofifa_import.py` fusiona ambas en un índice multi-fuente:
-  los player_id de FIFA Index son los de EA (mismo espacio que SoFIFA, fusión
-  exacta por pid), las 6 categorías se derivan de los atributos detallados en
-  versiones viejas y el potential ausente se estima con el pico real de
-  carrera para jóvenes. Cobertura DIRECTA continua 2004/05-2022/23 (68.5k
-  jugadores, 271k mediciones); join La Liga 96-98% con 79-91% directas en
-  2006/07-2013/14; 2000/01-2003/04 extrapola a lo sumo 4 temporadas.
-  La curva de carrera empírica es por deltas intra-jugador y va separada por
-  CAMPO y PORTEROS (estos con pico a los 32-33 y declive ~0.5/año — anclas
-  corregidas por sesgo de supervivencia: -1/año post-29 en campo, -0.5 post-33
-  en porteros). La extrapolación es MULTI-MEDICIÓN: promedio de lo que cada
-  medición implica en la edad objetivo ponderado por 1/(distancia+1)² — antes
-  solo usaba la más cercana y quedaba a merced de sobrevaloraciones
-  individuales de las versiones viejas. Límite conocido: maduradores
-  tempranos (Raúl, Owen) algo infravalorados en pre-pico. Join
-  por dob+solape de tokens con cascada nombre exacto/subconjunto/apodo/
-  dob_cercano (mismo año-mes: absorbe errores de días, p.ej. Ronaldo 18 vs 22
-  de septiembre); informe en `tools/db/sofifa_link_report.json`. Sin cobertura
-  cae la heurística v6 marcada `attributes_source: 'heuristica'` (vs
-  'sofifa'/'sofifa_curva'). Pendiente: FC 24+ (2023/24 en adelante) — ver
-  SOFIFA_FUENTE.md.
+- Medias REALES FIFA/FC (ladrillos SoFIFA + FIFA Index + FC 24+ 2026-12-06):
+  fuentes y descarga exacta en `tools/db/SOFIFA_FUENTE.md` (espejo HuggingFace
+  del dataset de Kaggle, FIFA 15-23, + scrape de fifaindex.com vía
+  lbenz730/fifa_model, FIFA 05-20, + fuente 3 FC 24-26 en tres ficheros a
+  `artifacts/fc24plus/`; todo gitignored). `sofifa_import.py` fusiona las
+  fuentes en un índice multi-fuente: los player_id son los de EA en TODAS
+  las fuentes (mismo espacio, fusión exacta por pid — continúa estable en
+  FC 24+: Messi 158023, Yamal 277643), las 6 categorías se derivan de los
+  atributos detallados en versiones viejas y el potential ausente (FIFA
+  Index y FC 25) se estima con el pico real de carrera para jóvenes.
+  Cobertura DIRECTA continua 2004/05-2025/26 (78.3k jugadores, 324k
+  mediciones); join La Liga 96-99% con 79-91% directas en 2006/07-2013/14;
+  2000/01-2003/04 extrapola a lo sumo 4 temporadas y 2026/27+ extrapola
+  desde FC 26. La curva de carrera empírica es por deltas intra-jugador y
+  va separada por CAMPO y PORTEROS (estos con pico a los 32-33 y declive
+  ~0.5/año — anclas corregidas por sesgo de supervivencia: -1/año post-29
+  en campo, -0.5 post-33 en porteros). La extrapolación es MULTI-MEDICIÓN:
+  promedio de lo que cada medición implica en la edad objetivo ponderado
+  por 1/(distancia+1)² — antes solo usaba la más cercana y quedaba a merced
+  de sobrevaloraciones individuales de las versiones viejas. Límite
+  conocido: maduradores tempranos (Raúl, Owen) algo infravalorados en
+  pre-pico. Join por dob+solape de tokens con cascada nombre exacto/
+  subconjunto/apodo/dob_cercano (mismo año-mes: absorbe errores de días,
+  p.ej. Ronaldo 18 vs 22 de septiembre); informe en
+  `tools/db/sofifa_link_report.json`. Sin cobertura cae la heurística v6
+  marcada `attributes_source: 'heuristica'` (vs 'sofifa'/'sofifa_curva').
+  Límites FC 24+: FC 25 no trae potential en la fuente (conservador ~pico
+  de carrera) ni dob (lo completa la fusión por pid; residuo mínimo).
 - Calidad de plantillas (ladrillo 2026-12-06, spec ROADMAP tras probar el
   usuario el Madrid 00/01): `import_enriched.py` v3 recorta las plantillas
   template de Wikipedia (tragaban a cualquiera con 1 aparición: Madrid 34 →

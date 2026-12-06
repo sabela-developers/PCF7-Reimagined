@@ -8,8 +8,9 @@ plantillas importadas de OpenFootballBase.
 DOS FUENTES DE VALORACIÓN (spec ROADMAP "medias reales FIFA/FC via SoFIFA"):
 
 1. **SoFIFA** (cuando hay join y el CSV espejo está en artifacts/sofifa/):
-   - Temporadas 2014/15-2022/23: medición directa de esa versión FIFA
-     (FIFA 15 = 2014/15 ... FIFA 23 = 2022/23).
+   - Temporadas 2004/05-2025/26: medición directa de esa versión FIFA/FC
+     (FIFA 05 = 2004/05 ... FIFA 23 = 2022/23, FC 24 = 2023/24 ...
+     FC 26 = 2025/26; cobertura y fuentes en tools/db/SOFIFA_FUENTE.md).
    - Resto de temporadas: extrapolación con la curva de carrera empírica
      (ver sofifa_import.py) desde la medición más cercana del jugador.
    - media PCF = overall FIFA en directo (la escala ya es la del motor:
