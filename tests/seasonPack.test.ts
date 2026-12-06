@@ -47,7 +47,12 @@ describe('SeasonPack (datos históricos)', () => {
         }
         expect(cubierto).toBe(true);
       }
-      expect(player.pcf.media).toBeGreaterThanOrEqual(60);
+      // suelo de la media según origen: las medias FIFA nunca bajan de 60;
+      // la heurística recalibrada por liga-temporada (puente trans-liga
+      // 2026-12-06) puede llegar al suelo 56 en ligas débiles — honesto:
+      // un suplente sin minutos de una liga menor no es un 65 encubierto
+      const suelo = player.pcf.attributes_source === 'heuristica' ? 56 : 60;
+      expect(player.pcf.media).toBeGreaterThanOrEqual(suelo);
       expect(player.pcf.media).toBeLessThanOrEqual(99);
       expect(Object.keys(player.pcf.params)).toHaveLength(13);
       // origen de la valoración (spec SoFIFA): real, extrapolada o heurística
@@ -193,6 +198,64 @@ describe('SeasonPack (datos históricos)', () => {
     expect(barsa?.cf?.fy).toBe(1899);
   });
 
+
+  it('recalibra la heurística por nivel de liga (puente trans-liga 2026-12-06)', () => {
+    // Diseño y mediciones en artifacts/analysis/puente_transliga_diseno.md:
+    // la heurística v6 inflaba +12-17 en ligas sin cobertura FIFA (titulares
+    // del CSKA 2000/01 a 94 por encima de la Juventus real). La corrección
+    // resta de la base heurística el shift medido con los anclas de la propia
+    // liga-temporada. Invariantes medibles en los packs:
+    const rus = JSON.parse(
+      readFileSync(resolve(__dirname, '../public/data/seasons/RUS-L1-2000-01.json'), 'utf8'),
+    ) as SeasonPack;
+    const ukr = JSON.parse(
+      readFileSync(resolve(__dirname, '../public/data/seasons/UKR-L1-2000-01.json'), 'utf8'),
+    ) as SeasonPack;
+    const esp = JSON.parse(readFileSync(SAMPLE, 'utf8')) as SeasonPack;
+
+    const mediana = (xs: number[]) => {
+      const s = [...xs].sort((a, b) => a - b);
+      return s.length ? s[Math.floor(s.length / 2)] : 0;
+    };
+    const split = (pack: SeasonPack) => {
+      const heur: number[] = [];
+      const anclas: number[] = [];
+      for (const p of pack.clubs.flatMap(c => c.squad)) {
+        if (p.pcf.attributes_source === 'heuristica') heur.push(p.pcf.media);
+        else anclas.push(p.pcf.media);
+      }
+      return { heur, anclas };
+    };
+
+    for (const [nombre, pack] of [['RUS-L1 2000/01', rus], ['ESP-LL 2000/01', esp],
+                                  ['UKR-L1 2000/01', ukr]] as const) {
+      const { heur, anclas } = split(pack);
+      expect(heur.length).toBeGreaterThan(10);
+      expect(anclas.length).toBeGreaterThan(10);
+      // 1. los heurísticos son la población SIN evidencia: su mediana no puede
+      //    superar a la de los jugadores con medición real (con margen pequeño)
+      expect(mediana(heur)).toBeLessThanOrEqual(mediana(anclas) + 4);
+      // 2. el mejor heurístico no puede superar al mejor jugador con
+      //    evidencia real de su propia liga (margen +3 por colas finas)
+      expect(Math.max(...heur)).toBeLessThanOrEqual(Math.max(...anclas) + 3);
+    }
+
+    // 3. criterio de aceptación de la spec: el top heurístico de RUS-L1
+    //    2000/01 baja de [94,94,94,92,92] al rango de ligas medias europeas
+    //    (≤83) y ningún heurístico sin evidencia alcanza el territorio estrella
+    const heurRus = split(rus).heur;
+    const top5 = [...heurRus].sort((a, b) => b - a).slice(0, 5);
+    expect(Math.max(...heurRus)).toBeLessThanOrEqual(83);
+    expect(top5.every(m => m < 88)).toBe(true);
+    // 4. la corrección no aplana la liga: sigue habiendo spread interno real
+    //    (titulares 70+ y suplentes/juveniles en el suelo)
+    expect(top5[0]).toBeGreaterThanOrEqual(72);
+    // 5. en La Liga los titulares heurísticos retro (retirados pre-FIFA como
+    //    Overmars) quedan por debajo de las estrellas reales medidas
+    const heurEsp = split(esp).heur;
+    const anclasEsp = split(esp).anclas;
+    expect(Math.max(...heurEsp)).toBeLessThanOrEqual(Math.max(...anclasEsp));
+  });
 
   it('lleva la posición final de la temporada anterior (pp) para ordenar clubes', () => {
     const pack = JSON.parse(readFileSync(SAMPLE, 'utf8')) as SeasonPack;

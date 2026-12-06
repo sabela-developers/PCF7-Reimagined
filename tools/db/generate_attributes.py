@@ -34,6 +34,22 @@ DOS FUENTES DE VALORACIÓN (spec ROADMAP "medias reales FIFA/FC via SoFIFA"):
        · con bonus nulo/negativo (no jugó): el club NO empuja nada;
        · sin datos de minutos: empuje tenue (delta × 0.3), así nadie sin
          minutos reales se acerca al titular medio de su club.
+   - RECALIBRADO DE NIVEL POR LIGA-TEMPORADA (spec "puente trans-liga"
+     2026-12-06, diseño y mediciones en
+     artifacts/analysis/puente_transliga_diseno.md): la base+bonus de la
+     heurística no discrimina la fuerza de la liga — inflaba +9-11 incluso
+     en big5 y +12-17 en ligas menores (titulares del CSKA 2000/01 a 94,
+     por encima de la Juventus real). Corrección: para cada jugador con
+     cobertura FIFA de la liga-temporada (un ANCLA) se mide el delta entre
+     lo que la heurística le habría dado y su media real; la mediana de
+     esos deltas, con shrinkage jerárquico hacia la ventana ±2 temporadas
+     de la misma liga (y luego hacia la media global de la temporada),
+     es el shift de nivel que se resta de la base heurística de esa
+     liga-temporada (clamp [-2, +18]). El shift es constante dentro de la
+     liga: el orden y el spread internos no se tocan; nunca se aplica a
+     sofifa/sofifa_curva (su media es real). Se evaluaron shift vs
+     regresión vs z-match sobre los anclas y ganó el shift por no comprimir
+     la cola (MAE resto 4.50 vs 13.29 sin corregir).
 
 Cada jugador lleva `attributes_source` en su pcf: 'sofifa' (medición
 directa), 'sofifa_curva' (extrapolada) o 'heuristica'. El informe de join
@@ -266,6 +282,146 @@ def params_from_fifa(m: dict, overall: int, position: str, fallback: dict) -> di
     return out
 
 
+def median(vals: list[float]) -> float | None:
+    s = sorted(vals)
+    n = len(s)
+    if not n:
+        return None
+    mid = n // 2
+    return float(s[mid]) if n % 2 else (s[mid - 1] + s[mid]) / 2.0
+
+
+def heuristic_media(row: dict, delta: float, shift: float = 0.0) -> int:
+    """Media final de la rama heurística (réplica exacta de la pasada 2).
+
+    El shift de nivel de liga-temporada se resta de la base: como toda la
+    amplificación de club se aplica sobre el bonus (no sobre la base),
+    restar en la base equivale exactamente a restar en la media final en
+    los tres sub-casos, y al ser constante por liga-temporada no altera el
+    orden interno de la liga.
+    """
+    bonus = row["bonus"]
+    base = row["base_media"] - shift
+    if bonus is None:
+        adj = base + delta * 0.3
+    elif bonus <= 0:
+        adj = base + bonus
+    else:
+        factor = 1 + max(-8.0, min(8.0, delta)) / 20.0
+        adj = base + bonus * factor
+    return max(MEDIA_FLOOR, min(MEDIA_CAP, round(adj)))
+
+
+def pass1_rows(season: dict, season_year: int):
+    """Pasada 1: filas en bruto por club y fuerza de plantilla por club.
+
+    La fuerza del club usa la MEJOR media disponible de cada jugador
+    (FIFA si hay join; heurística en bruto si no): es la señal más fiel
+    del nivel real de la plantilla.
+    """
+    clubs_rows = []
+    strength_by_club = {}
+    for club in season["clubs"]:
+        rows = [compute_row(p, idx, season_year) for idx, p in enumerate(club["squad"])]
+        for r in rows:
+            r["best_media"] = r["fifa"]["est"]["overall"] if r["fifa"] else r["raw_media"]
+        clubs_rows.append((club, rows))
+        top14 = sorted((r["best_media"] for r in rows), reverse=True)[:14]
+        if top14:
+            strength_by_club[club["club_wikipedia_title"]] = sum(top14) / len(top14)
+    league_mean = (
+        sum(strength_by_club.values()) / len(strength_by_club) if strength_by_club else 70.0
+    )
+    return clubs_rows, strength_by_club, league_mean
+
+
+# --- Pasada 1.5: recalibrado de nivel por liga-temporada (puente de anclas) ---
+# Diseño y validación empírica en artifacts/analysis/puente_transliga_diseno.md
+# (2026-12-06). Constantes medidas: shrinkage n/(n+12) — con 12 anclas la
+# mitad del peso es el prior jerárquico; clamp [-2, +18] cubre el rango real
+# medido (+6..+17) con margen negativo pequeño para ligas top modernas.
+SHIFT_SHRINK_K = 12.0
+SHIFT_MIN, SHIFT_MAX = -2.0, 18.0
+SHIFT_PRIOR_MIN_ANCLAS = 10
+SHIFT_FALLBACK_GLOBAL = 11.0
+
+
+def compute_league_shifts(seasons: dict) -> dict:
+    """Shift de nivel por liga-temporada estimado con los anclas FIFA.
+
+    Para cada ancla se mide delta = H - F (lo que la heurística le habría
+    dado con ajuste de club incluido, menos su media real FIFA). El shift
+    es la mediana de los deltas con shrinkage jerárquico: peso n/(n+12)
+    hacia la observación de la liga-temporada y el resto hacia el prior —
+    mediana pooled de la misma liga en la ventana ±2 temporadas (la era
+    importa: Rusia 2000 no es Rusia 2018); si ese pool no llega a 10
+    anclas, mediana global de todas las ligas de esa temporada, y en último
+    caso +11 (media global medida en la ventana 2000-2006).
+
+    Devuelve {(league_code, season_year): (shift, cap)}. cap es el techo
+    dinámico de evidencia para la media heurística de la liga-temporada
+    (ver abajo) o None si no hay anclas suficientes para estimarlo.
+    """
+    anchor_deltas = defaultdict(list)   # (league, year) -> [delta H-F]
+    anchor_max = {}                     # (league, year) -> mejor media real
+    anchor_n = defaultdict(int)
+    year_deltas = defaultdict(list)     # year -> [delta] (global por era)
+    for key, season in seasons.items():
+        season_year = int(season["season_label"][:4])
+        league = key.split("|")[0]
+        clubs_rows, strength_by_club, league_mean = pass1_rows(season, season_year)
+        for club, rows in clubs_rows:
+            st = strength_by_club.get(club["club_wikipedia_title"], league_mean)
+            delta = (st - league_mean) * CLUB_WEIGHT
+            for r in rows:
+                if r["fifa"]:
+                    h = heuristic_media(r, delta, shift=0.0)
+                    f = max(60, min(MEDIA_CAP_SOFIFA, round(r["fifa"]["est"]["overall"])))
+                    anchor_deltas[(league, season_year)].append(h - f)
+                    year_deltas[season_year].append(h - f)
+                    anchor_n[(league, season_year)] += 1
+                    prev = anchor_max.get((league, season_year), 0)
+                    if f > prev:
+                        anchor_max[(league, season_year)] = f
+
+    shifts = {}
+    caps = {}
+    for key, season in seasons.items():
+        season_year = int(season["season_label"][:4])
+        league = key.split("|")[0]
+        deltas = anchor_deltas.get((league, season_year), [])
+        # prior: misma liga, ventana ±2 temporadas excluyendo la propia.
+        pool = []
+        for dy in (-2, -1, 1, 2):
+            pool.extend(anchor_deltas.get((league, season_year + dy), []))
+        if len(pool) >= SHIFT_PRIOR_MIN_ANCLAS:
+            prior = median(pool)
+        else:
+            gpool = year_deltas.get(season_year, [])
+            prior = median(gpool) if gpool else SHIFT_FALLBACK_GLOBAL
+        if prior is None:
+            prior = SHIFT_FALLBACK_GLOBAL
+        obs = median(deltas)
+        if obs is None:
+            shift = prior
+        else:
+            w = len(deltas) / (len(deltas) + SHIFT_SHRINK_K)
+            shift = w * obs + (1 - w) * prior
+        shifts[(league, season_year)] = max(SHIFT_MIN, min(SHIFT_MAX, shift))
+        # Techo dinámico por evidencia (vía b de la spec, complemento medido
+        # post-regen 2026-12-06): el shift corrige el NIVEL de la liga pero no
+        # acota la amplificación del bonus en el club dominante de una liga
+        # débil — Demet'radze salía 85 en UKR-00 con el mejor ancla real en
+        # 76, y el gap >+3 se daba en 113/979 packs (micro-ligas sobre todo).
+        # Con ≥10 anclas, el mejor heurístico sin evidencia no puede superar
+        # al mejor jugador CON evidencia real de su liga en más de 3 puntos;
+        # sin anclas suficientes no se inventa techo (el shift ya baja el
+        # nivel) — errar hacia abajo es la dirección conservadora documentada.
+        if anchor_n.get((league, season_year), 0) >= SHIFT_PRIOR_MIN_ANCLAS:
+            caps[(league, season_year)] = anchor_max[(league, season_year)] + 3
+    return {k2: (shifts[k2], caps.get(k2)) for k2 in shifts}
+
+
 def compute_row(player: dict, idx: int, season_year: int) -> dict:
     """Primera pasada: heurística v6 + join SoFIFA si existe."""
     position = player.get("position") or "MED"
@@ -315,38 +471,39 @@ def main() -> None:
     squads = json.loads(SQUADS.read_text(encoding="utf-8"))
     seasons = squads["seasons"]
 
+    # --- Pasada 1.5: recalibrado de nivel por liga-temporada (puente de
+    # anclas, spec 2026-12-06). Recorre todas las temporadas midiendo el
+    # delta heurística-vs-realidad de los jugadores con cobertura FIFA y
+    # produce un shift por liga-temporada que la pasada 2 resta de la base
+    # heurística. Las medias sofifa/sofifa_curva nunca se tocan.
+    shifts = compute_league_shifts(seasons)
+    if shifts:
+        vals = sorted(s for s, _c in shifts.values())
+        n_caps = sum(1 for _s, c in shifts.values() if c is not None)
+        print(f"[puente] shifts de liga-temporada: n={len(vals)} "
+              f"min={vals[0]:.1f} mediana={vals[len(vals)//2]:.1f} max={vals[-1]:.1f} "
+              f"| techos dinámicos en {n_caps} liga-temporadas")
+
     out_seasons = {}
     total_players = 0
     rep_methods = defaultdict(int)
     rep_seasons = {}
+    rep_shifts = {}
     for key, season in seasons.items():
         season_year = int(season["season_label"][:4])
+        league = key.split("|")[0]
+        shift, cap = shifts.get((league, season_year), (0.0, None))
+        rep_shifts[key] = {"shift": round(shift, 2), "cap": cap}
 
         # --- Pasada 1: filas en bruto y fuerza de plantilla por club ---
-        # La fuerza del club usa la MEJOR media disponible de cada jugador
-        # (FIFA si hay join; heurística en bruto si no): es la señal más
-        # fiel del nivel real de la plantilla.
-        clubs_rows = []
-        strength_by_club = {}
+        clubs_rows, strength_by_club, league_mean = pass1_rows(season, season_year)
         season_total = season_hit = 0
-        for club in season["clubs"]:
-            rows = [compute_row(p, idx, season_year) for idx, p in enumerate(club["squad"])]
+        for club, rows in clubs_rows:
             for r in rows:
                 season_total += 1
                 rep_methods[r["match_method"] or "heuristica"] += 1
                 if r["fifa"]:
                     season_hit += 1
-                    r["best_media"] = r["fifa"]["est"]["overall"]
-                else:
-                    r["best_media"] = r["raw_media"]
-            clubs_rows.append((club, rows))
-            top14 = sorted((r["best_media"] for r in rows), reverse=True)[:14]
-            if top14:
-                strength_by_club[club["club_wikipedia_title"]] = sum(top14) / len(top14)
-
-        league_mean = (
-            sum(strength_by_club.values()) / len(strength_by_club) if strength_by_club else 70.0
-        )
         rep_seasons[key] = {
             "jugadores": season_total,
             "con_sofifa": season_hit,
@@ -370,19 +527,15 @@ def main() -> None:
                     params = params_from_fifa(est["meas"], overall, r["position"], pcf["params"])
                     source = "sofifa" if est["kind"] == "directa" else "sofifa_curva"
                 else:
-                    bonus = r["bonus"]
-                    if bonus is None:
-                        # Sin datos de minutos: empuje tenue del club.
-                        adj = r["base_media"] + delta * 0.3
-                    elif bonus <= 0:
-                        # No jugó: la fuerza del club no le empuja.
-                        adj = r["base_media"] + bonus
-                    else:
-                        # Minutos probados: el club amplifica la señal propia.
-                        factor = 1 + max(-8.0, min(8.0, delta)) / 20.0
-                        adj = r["base_media"] + bonus * factor
-                    media = max(MEDIA_FLOOR, min(MEDIA_CAP, round(adj)))
-                    potencial = max(pcf["potencial_max"], media)
+                    media = heuristic_media(r, delta, shift)
+                    if cap is not None:
+                        # Techo dinámico por evidencia de la liga-temporada:
+                        # sin evidencia nadie supera al mejor ancla real +3.
+                        media = min(media, cap)
+                    # El potencial hereda el nivel de la liga con el mismo
+                    # shift (la proyección de un juvenil parte del nivel real
+                    # de su entorno), nunca por debajo de la media corregida.
+                    potencial = max(round(pcf["potencial_max"] - shift), media)
                     params = pcf["params"]
                     source = "heuristica"
                 player = r["player"]
@@ -446,6 +599,7 @@ def main() -> None:
         "sofifa_disponible": SOFIFA is not None,
         "metodos_globales": dict(sorted(rep_methods.items(), key=lambda x: -x[1])),
         "temporadas": rep_seasons,
+        "shifts_puente_transliga": rep_shifts,
     }
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     hit = sum(v for k, v in rep_methods.items()

@@ -254,22 +254,46 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
 - Copa/UEFA: RESUELTO y verificado e2e (smoke-copa, 2026-12-06). El motor
   sortea contra los clubes REALES de segunda del pack (16 en La Liga 00/01,
   Atlético incluido) y contra los mejores de otras ligas europeas del
-  registro en UEFA (tiers por cuantil de fuerza). LÍMITE conocido — inflación
-  heurística trans-liga: en ligas sin cobertura FIFA (RUS/UKR/ROU/GRC pre-2004
-  sobre todo) la heurística v6 produce titulares de 85-94 porque base 75
-  (prime) + bonus titularidad +12/+18 NO discrimina la fuerza de la liga y
-  el delta de club está centrado dentro de cada liga (circular). Efecto
-  visible: CSKA 94 y Anzhi 91 como los más fuertes de la bolsa UEFA 2000/01
-  por encima de Juventus 83 — el ordenador de tiers no rompe (todos caen
-  en tier 4) pero las fuerzas relativas son injustas. Medición 2000/01:
-  RUS-L1 top5=[94,94,94,92,92] con 15 heurísticos ≥88 de 119 (65% de la
-  liga sin cobertura); ESP-LL solo 9 ≥88 de 102 heurísticos. Vías de arreglo
-  para un ciclo futuro: (a) puente trans-liga con jugadores que cruzaron de
-  una liga cubierta a otra no cubierta en temporadas adyacentes (su overall
-  FIFA real calibra el salto); (b) techo dinámico de la heurística por
-  evidencia de liga; (c) revisar apps_per_year imposibles (35.4 en liga de
-  30 jornadas: stat_club suma copas o traslapes de traspaso). Requiere
-  regen completa — no empezar sin cerrar diseño.
+  registro en UEFA (tiers por cuantil de fuerza).
+- Inflación heurística trans-liga: RESUELTO (ladrillo puente trans-liga
+  2026-12-06, diseño y mediciones en artifacts/analysis/puente_transliga_diseno.md
+  y _verificacion.md). El problema medido: base 75 (prime) + bonus
+  titularidad +12/+18 no discriminaba la fuerza de la liga — CSKA 94 y
+  Anzhi 91 por encima de Juventus 83 en la bolsa UEFA 2000/01. Hallazgo
+  central del análisis: la inflación es GLOBAL (+9-11 incluso en big5) y
+  graduada por liga (+12-17 en menores); los puentes literales trans-liga
+  son escasísimos (0-10/liga en 2000/01) pero los ANCLAS (jugadores con
+  cobertura FIFA presentes en la propia liga-temporada) son abundantes
+  (63 en RUS-00) — misma idea con evidencia suficiente. Implementación en
+  generate_attributes.py (pasada 1.5): para cada ancla se mide el delta
+  entre lo que la heurística le habría dado y su media real; la mediana
+  con shrinkage jerárquico (ventana ±2 de la liga → global de la temporada)
+  es el shift que se resta de la base heurística (clamp [-2,+18]), y un
+  TECHO DINÁMICO acota la media heurística a max_ancla+3 con ≥10 anclas
+  (el shift corrige el nivel pero no la cola: la amplificación del bonus
+  en el club dominante escapaba — Demet'radze 85 en UKR-00). El shift es
+  constante por liga-temporada: orden y spread internos intactos; sofifa/
+  sofifa_curva nunca se tocan; el potencial hereda el mismo shift.
+  Alternativas evaluadas con MAE sobre anclas: shift 4.50 vs regresión
+  3.79 vs zmatch 4.41 vs sin corregir 13.29 (resto de ligas) — ganó el
+  shift porque la regresión comprime la cola por artefacto de la curva
+  retro (el mejor titular de Rusia habría quedado en 74 cuando la
+  evidencia dice 78-82). Verificado: RUS-00 top5 heurísticos [94,94,94,
+  92,92] → [81,80,80,78,78]; bolsa UEFA 2000/01 Juventus 83/ManUtd 81/
+  Madrid 79 t4, CSKA 67 y Anzhi 65 en tier 2 (honesto: el CSKA 2000/01
+  fue 7º en Rusia; el "70-80" de la spec era estimación sin medir — la
+  medición dice que ningún jugador ruso de 2000/01 supera 80 real);
+  big5 intacto (Madrid 79, Juventus 83, Lazio 81 exactos); gaps
+  max_heur−max_ancla ≤+3 en las 979 liga-temporadas evaluadas (antes
+  113 superaban +3, hasta +12). Contrato en tests/seasonPack.test.ts.
+  Límites honestos documentados en el diseño: anclas retro son curva
+  comprimida (corrección conservadora), heurísticos big5 son los
+  retirados pre-FIFA (Overmars 93→83, correcto en promedio), y el join
+  por transliteración cirílica falla en estrellas (Ševčenko/Demet'radze
+  salen heurísticos — ladrillo pendiente de join por apodos transliterados,
+  no de este pipeline). Vía (c) apps imposibles MEDIDA y descartada como
+  causa: solo 0.3% ≥35 y 4.8% ≥25 en menores (vs 12.3% en big5); la
+  inflación era estructural de base+bonus, no de datos de minutos.
 - Tramo 1985/86-1999/2000: sondeo de alternativas CERRADO (2026-12-06):
   los parquets NO sirven — squad arranca en 2000/01 (0 filas pre-2000),
   club_season igual, y la reconstrucción por career es inviable: solo 2551
