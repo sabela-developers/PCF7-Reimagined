@@ -26,15 +26,23 @@ if (nm) await nm.fill('Test');
 const seg = await page.$('.ps__seg button, .ps-mode button, button[data-mode]');
 if (seg) await seg.click();
 await page.waitForTimeout(300);
-const nxt = await page.$('.ps-btn--go, [data-ps="go"]');
+const nxt = await page.$('#setup-next, .ps__next, button:has-text("SEGUIR")');
 if (nxt) await nxt.click();
 await page.waitForTimeout(2500);
 const reg = await page.evaluate(() => ({
-  brasil: PCF.world ? PCF.world.seasons().some(s => PCF.world.countries(s).BR) : false,
-  ligas: PCF.world ? PCF.world.all().length : -1,
+  brasil: !!document.querySelector('[data-country="BR"], #ts-map [data-id="BR"]'),
+  paises: PCF.world ? PCF.world.countries().length : -1,
 }));
 console.log('registro:', JSON.stringify(reg));
-const br = await page.evaluate(() => PCF.world.seasons().filter(s => PCF.world.countries(s).BR));
+const br = await page.evaluate(() => {
+  const seasons = PCF.world.seasons();
+  const out = [];
+  for (const s of seasons) {
+    const c = PCF.world.countries(s).find(x => x.code === 'BR');
+    if (c) out.push(s);
+  }
+  return out;
+});
 console.log('temporadas con Brasil:', JSON.stringify(br));
 await page.screenshot({ path: 'artifacts/visual/panoramic-teamsel.png' });
 await browser.close();

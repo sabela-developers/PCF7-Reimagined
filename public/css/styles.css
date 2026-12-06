@@ -1,7 +1,7 @@
 /* =========================================================================
    PC FÚTBOL 7 · REMAKE — ESTILOS
-   El escritorio se diseña a 1440×900 px y se escala con var --scale;
-   en ventanas panorámicas var --stage-w crece y cada pantalla compone el extra.
+   El escritorio se diseña a 1440×900 px y se escala entero (var --scale),
+   así mantiene las proporciones del original en cualquier pantalla.
    ========================================================================= */
 
 :root {
@@ -23,7 +23,7 @@
 
   --metal: linear-gradient(180deg, #9aa9c0 0%, #5d6f8c 16%, #2c3b56 52%, #3e5070 84%, #7d8eaa 100%);
   --outline: 0 1px 0 rgba(2, 6, 23, .9), 0 2px 8px rgba(2, 6, 23, .75);
-  --stadium-photo: url('https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1920&q=80');
+  --stadium-photo: url('../img/estadio-inicio.webp');
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -58,14 +58,15 @@ button:disabled { cursor: not-allowed; }
   inset: 0;
   background: radial-gradient(circle at 50% 45%, #0c2763 0%, #05112e 55%, #020612 100%);
 }
-.backdrop::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  display: none;
-  background: var(--stadium-photo) center 35% / cover;
-  opacity: .14;
-  mix-blend-mode: luminosity;
+/* Con el fondo activado el propio telón pinta el estadio. La veladura es
+   radial y centrada — como el escenario — así el borde del stage cae siempre
+   en la zona más oscura y la foto solo se abre hacia las esquinas: la unión
+   se lee continua, sin corte de rectángulo flotante. */
+html.show-bg .backdrop {
+  background:
+    radial-gradient(ellipse 140% 120% at 50% 46%, rgba(3, 8, 24, .8) 0%, rgba(3, 8, 24, .62) 58%, rgba(3, 8, 24, .5) 100%),
+    var(--stadium-photo) center 35% / cover no-repeat,
+    radial-gradient(circle at 50% 45%, #0c2763 0%, #05112e 55%, #020612 100%);
 }
 
 .stage {
@@ -82,9 +83,14 @@ button:disabled { cursor: not-allowed; }
   background:
     radial-gradient(ellipse 55% 50% at 50% 46%, rgba(56, 130, 246, .42) 0%, rgba(16, 52, 132, .85) 48%, rgba(4, 14, 42, .98) 100%),
     linear-gradient(180deg, #071b4d 0%, #0f3891 50%, #051234 100%);
-  border-left: 1px solid rgba(148, 163, 184, .25);
-  border-right: 1px solid rgba(148, 163, 184, .25);
-  box-shadow: 0 0 120px rgba(0, 0, 0, .9), inset 0 0 80px rgba(2, 6, 23, .8);
+  /* Sin borde duro: la penumbra en capas funde el borde con el estadio del
+     marco — cada sombra llega más lejos con menos densidad, como un degradado. */
+  box-shadow:
+    0 0 28px 4px rgba(3, 8, 24, .95),
+    0 0 64px 24px rgba(3, 8, 24, .72),
+    0 0 130px 64px rgba(3, 8, 24, .45),
+    0 0 230px 140px rgba(3, 8, 24, .22),
+    inset 0 0 80px rgba(2, 6, 23, .8);
 }
 .stage__photo {
   position: absolute;
@@ -100,7 +106,12 @@ button:disabled { cursor: not-allowed; }
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* Las dos primeras capas son la pluma de los bordes: el interior cae al
+     tono de la penumbra exterior y la costura con el estadio desaparece.
+     Pinta bajo el contenido (z-index ≥ 2): los menús no se apagan. */
   background:
+    linear-gradient(90deg, rgba(3, 8, 24, .9) 0%, rgba(3, 8, 24, .5) 42px, transparent 96px),
+    linear-gradient(270deg, rgba(3, 8, 24, .9) 0%, rgba(3, 8, 24, .5) 42px, transparent 96px),
     conic-gradient(from 215deg at 18% 10%, transparent 0deg, rgba(147, 197, 253, .11) 16deg, transparent 34deg),
     conic-gradient(from 110deg at 82% 10%, transparent 0deg, rgba(147, 197, 253, .11) 16deg, transparent 34deg),
     radial-gradient(circle at 50% 48%, rgba(255, 255, 255, .1) 0%, transparent 42%);
@@ -1171,7 +1182,7 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 /* =========================================================================
    5. OPCIONES, FONDO Y TRANSICIONES
    ========================================================================= */
-html.show-bg .stage__photo, html.show-bg .backdrop::before { display: block; }
+html.show-bg .stage__photo { display: block; }
 
 .options { display: grid; gap: 14px; max-width: 720px; }
 .opt-group { padding: 12px 16px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
@@ -1310,6 +1321,13 @@ html.no-anim .modal__panel, html.no-anim .modal__body, html.no-anim .toast, html
     grid-template-columns: minmax(0, 1fr);
   }
   .stage::before, .stage::after, .stage__photo, .stage__beams { position: fixed; }
+  /* En fluido el escenario llena la ventana: la pluma de fusión sobra. */
+  .stage__beams {
+    background:
+      conic-gradient(from 215deg at 18% 10%, transparent 0deg, rgba(147, 197, 253, .11) 16deg, transparent 34deg),
+      conic-gradient(from 110deg at 82% 10%, transparent 0deg, rgba(147, 197, 253, .11) 16deg, transparent 34deg),
+      radial-gradient(circle at 50% 48%, rgba(255, 255, 255, .1) 0%, transparent 42%);
+  }
 
   /* Cabecera: fecha arriba, local y visitante debajo */
   .topbar {
@@ -1571,11 +1589,24 @@ html.in-launcher #stage { visibility: hidden; }
   background:
     radial-gradient(ellipse 70% 60% at 50% 45%, rgba(37, 99, 235, .3) 0%, rgba(8, 30, 90, .72) 55%, rgba(2, 8, 26, .97) 100%),
     linear-gradient(180deg, #06163f 0%, #0c2f7a 55%, #030b24 100%);
-  box-shadow: 0 0 120px rgba(0, 0, 0, .9);
+  /* La misma penumbra en capas que el escenario: el borde se funde con el
+     estadio del marco en vez de cortar en seco. */
+  box-shadow:
+    0 0 28px 4px rgba(3, 8, 24, .95),
+    0 0 64px 24px rgba(3, 8, 24, .72),
+    0 0 130px 64px rgba(3, 8, 24, .45),
+    0 0 230px 140px rgba(3, 8, 24, .22);
 }
 .lp > * { position: relative; z-index: 2; }
 .lp::before { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .07) 0 1px, transparent 1px 3px); }
-.lp::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 45%, rgba(1, 4, 16, .8) 100%); }
+/* La viñeta lleva además una pluma horizontal en los bordes: el interior se
+   oscurece hacia el mismo tono de la penumbra exterior, así el ojo no
+   encuentra la costura. Queda bajo el contenido (z-index 2): no lo apaga. */
+.lp::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background:
+  linear-gradient(90deg, rgba(3, 8, 24, .95) 0%, rgba(3, 8, 24, .55) 42px, transparent 96px),
+  linear-gradient(270deg, rgba(3, 8, 24, .95) 0%, rgba(3, 8, 24, .55) 42px, transparent 96px),
+  radial-gradient(ellipse at 50% 46%, transparent 45%, rgba(1, 4, 16, .8) 100%);
+}
 
 /* Estadio de fondo, focos que barren y suelo iluminado */
 .lp__photo {
@@ -1831,6 +1862,8 @@ html.no-anim .lp-card.is-main, html.no-anim .wordmark__name, html.no-anim .lp__b
   .launcher { overflow-y: auto; }
   .lp { position: relative; left: auto; top: auto; width: 100%; height: auto; min-height: 100%; transform: none; padding: 0 16px; }
   .lp__photo, .lp__beams, .lp__floor, .lp::before, .lp::after { position: fixed !important; }
+  /* En fluido el panel llena la ventana: la pluma de fusión sobra. */
+  .lp::after { background: radial-gradient(ellipse at 50% 46%, transparent 45%, rgba(1, 4, 16, .8) 100%); }
   .lp__head { margin-top: 70px; }
   .wordmark__name { font-size: clamp(54px, 12vw, 96px); }
   .wordmark__num { width: clamp(44px, 9vw, 70px); height: clamp(44px, 9vw, 70px); font-size: clamp(28px, 6.5vw, 48px); border-radius: 13px; }
@@ -1928,60 +1961,6 @@ html.no-anim .lp-card.is-main, html.no-anim .wordmark__name, html.no-anim .lp__b
 .lp-util:hover .lp-util__label, .lp-util:focus-visible .lp-util__label { color: var(--gold); }
 .lp-util--exit:hover .lp-util__label { color: #fca5a5; }
 .lp-badge.lp-badge--go { background: linear-gradient(180deg, #fef08a, #eab308 70%); color: #1e293b; }
-
-@media (min-width: 1101px) and (min-aspect-ratio: 5/4) {
-  .lp--home {
-    --lp-grow: min(max(0px, calc(var(--stage-w) - 1440px)), 300px);
-    --lp-edge: calc(22px + var(--lp-grow) * .045);
-    --lp-gap: calc(10px + var(--lp-grow) * .12);
-    display: grid;
-    grid-template-columns: 108px minmax(0, 1fr) 108px;
-    grid-template-rows: auto minmax(0, 1fr) 38px;
-    column-gap: var(--lp-gap);
-    padding: 0 var(--lp-edge);
-    align-items: start;
-    justify-items: stretch;
-  }
-  .lp--home .lp__head { grid-column: 1 / -1; grid-row: 1; width: 100%; }
-  .lp--home .lp__season::before, .lp--home .lp__season::after { width: calc(150px + var(--lp-grow) * .65); }
-  .lp--home .lp__main {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: start;
-    justify-self: center;
-    width: 100%;
-    max-width: 1480px;
-  }
-  .lp--home .lp__grid { gap: 14px calc(20px + var(--lp-grow) * .075); }
-  .lp--home .lp-rail {
-    position: relative !important;
-    inset: auto;
-    width: 108px;
-    height: 648px;
-    margin-top: 16px;
-    align-self: start;
-  }
-  .lp--home .lp-rail--left { grid-column: 1; grid-row: 2; }
-  .lp--home .lp-rail--right { grid-column: 3; grid-row: 2; }
-  .lp--home .lp__foot {
-    position: relative !important;
-    inset: auto;
-    grid-column: 1 / -1;
-    grid-row: 3;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 18px;
-    height: 38px;
-    margin: 0 calc(var(--lp-edge) * -1);
-    padding: 0 calc(var(--lp-edge) + 4px);
-  }
-  .lp--home .lp__news {
-    min-width: 0;
-    max-width: none;
-    padding-left: 18px;
-    border-left: 1px solid rgba(148, 163, 184, .18);
-  }
-}
 
 /* =========================================================================
    8. PERSONALIZACIÓN DEL MANAGER
@@ -2442,24 +2421,12 @@ html.no-anim .setup .ts__mappanel, html.no-anim .setup .ts__side, html.no-anim .
 .ts-yr-dec__grid .ts-yr b { font-size: 15px; }
 .ts-yr-dec__grid .ts-yr small { font-size: 9px; opacity: .65; font-weight: 400; }
 
-/* Marco panorámico: con el fondo activado, el hueco fuera del escenario
-   muestra ambiente de estadio atenuado en vez de negro puro. */
-html.show-bg body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  background:
-    linear-gradient(180deg, rgba(2, 6, 18, .55), rgba(2, 6, 18, .78)),
-    var(--stadium-photo) center 35% / cover no-repeat;
-  pointer-events: none;
-}
-
-/* El launcher es un overlay fijo opaco: el estadio debe pintarse en él
-   para que las franjas laterales muestren ambiente en vez de negro. */
+/* El launcher es un overlay fijo opaco: el estadio se pinta en él con la
+   misma veladura radial centrada que el telón — el borde del .lp cae en la
+   zona más oscura y la foto solo se abre hacia las esquinas. */
 html.show-bg .launcher {
   background:
-    linear-gradient(180deg, rgba(2, 6, 18, .5), rgba(2, 6, 18, .8)),
+    radial-gradient(ellipse 140% 120% at 50% 46%, rgba(3, 8, 24, .8) 0%, rgba(3, 8, 24, .62) 58%, rgba(3, 8, 24, .5) 100%),
     var(--stadium-photo) center 35% / cover no-repeat #020612;
 }
 

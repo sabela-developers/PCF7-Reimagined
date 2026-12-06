@@ -50,9 +50,19 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
   el actual y usar el puerto correcto que imprima Vite.
 - `node tools/visual/smoke-engine.mjs <url> <paso>` — humo del flujo
   (launcher/setup/teamsel/equipo/desk) con playwright-core + Edge/Chrome.
-- `npm run test:panoramic` — composición del launcher a 1920×1080/1440×900,
-  resize dinámico y capturas en artifacts/visual/.
+- `node tools/visual/verify-marco.mjs [url] [paso]` — marco del escenario:
+  capturas launcher/teamsel/desk a 1920×1080 y 1440×900 en artifacts/visual/.
 - `node tools/visual/smoke-retro.mjs` — e2e: La Liga 2000/01 real + simulación.
+
+## Marco del escenario (2026-12-06)
+
+El escenario es fijo 1440×900 con escala uniforme (la panorámica fluida se
+revirtió: al usuario le deformaba la composición). El hueco lateral lo rellena
+el estadio (img/estadio-inicio.webp, foto única en todo) integrado SIN corte
+duro: penumbra en capas en .stage/.lp (box-shadow escalonado), veladura radial
+centrada en .backdrop y .launcher, y pluma interior de 96 px en .stage__beams
+y .lp::after (bajo el contenido). En fluido las plumas se desactivan. NO
+volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
 
 ## Datos: estado y límites conocidos
 
