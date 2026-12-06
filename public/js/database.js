@@ -650,19 +650,26 @@ PCF.database = (() => {
   function show() {
     visible = true;
     root.hidden = false;
+    if (api.transitionMs) root.style.setProperty('--t-dur', api.transitionMs() + 'ms');
     try { st.demo = localStorage.getItem(DEMO_KEY) !== '0'; } catch (e) { st.demo = true; }
     const seasons = W().seasons();
     const cur = W().current();
-    st.season = seasons.includes(cur.season) ? cur.season : seasons[seasons.length - 1];
+    // Peticion del usuario: la base de datos abre siempre en la ULTIMA
+    // temporada disponible, no en la del manager en curso.
+    st.season = seasons[seasons.length - 1];
     st.country = cur.country || 'ES'; st.tier = Number(cur.tier) || 1;
     // Peticion del usuario: la base de datos arranca siempre en España.
     if ((W().countries(st.season) || {}).ES) { st.country = 'ES'; st.tier = 1; }
-    st.view = 'clubs'; st.club = ''; st.page = 'datos';
+    // Peticion del usuario: la entrada es siempre identica, sin memoria de
+    // la visita anterior — ultima temporada, Espana, atlas en Europa, sin
+    // paneles ni zoom ni ficha abierta.
+    st.view = 'clubs'; st.club = ''; st.page = 'datos'; st.player = '';
+    st.ypanel = false; st.region = 'europa'; st.mapview = null;
     if (!seasons.length && PCF.packboot && PCF.packboot.loadWorld) {
       PCF.packboot.loadWorld().then(() => {
         if (!visible) return;
         const ss = W().seasons(), c2 = W().current();
-        st.season = ss.includes(c2.season) ? c2.season : ss[ss.length - 1];
+        st.season = ss[ss.length - 1];
         st.country = c2.country || 'ES'; st.tier = Number(c2.tier) || 1;
         if ((W().countries(st.season) || {}).ES) { st.country = 'ES'; st.tier = 1; }
         ensureFed();
