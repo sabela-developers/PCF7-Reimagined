@@ -1,0 +1,349 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Harvester de fotos de ESTADIOS (petición expresa del usuario): busca en
+Wikimedia Commons la mejor foto libre de cada estadio que aparece en los
+SeasonPacks y la guarda como patrimonio del proyecto. NO se usa en el juego
+mientras siga el modo anonimizado (regla del usuario).
+
+Salida:
+  public/media/estadios/<slug>.webp     (~800px, q82)
+  public/media/estadios/licencias.jsonl (atribución por fichero)
+  artifacts/media/estadios_miss.json    (caché negativa: sin foto válida)
+
+Mismas normas que harvest_media.py:
+  - Ritmo máximo ~1 petición/segundo GLOBAL (token bucket), reintentos con
+    backoff exponencial ante 429/5xx respetando Retry-After.
+  - Reanudable: omite estadios ya descargados y los de la caché negativa.
+  - User-Agent identificado.
+
+Anti falsos positivos (mejor hueco que foto equivocada):
+  - El título del fichero candidato debe contener TODOS los tokens
+    significativos del nombre del estadio (normalizados, sin acentos,
+    stopwords fuera: estadio/stadium/stadion/de/el/municipal...).
+  - Se descartan logos, planos, mapas, diagramas y renders.
+  - San Mamés, Santiago Bernabéu y Camp Nou se verifican a mano en el log.
+
+Uso: python tools/db/harvest_stadiums.py [--limite N] [--reintentar] [--solo texto]
+"""
+
+import io
+import json
+import sys
+import threading
+import time
+import unicodedata
+from pathlib import Path
+
+try:
+    import requests
+except ImportError:
+    sys.exit("falta requests: pip install requests")
+try:
+    from PIL import Image
+except ImportError:
+    sys.exit("falta Pillow: pip install Pillow")
+
+HERE = Path(__file__).resolve().parent
+SEASONS_DIR = HERE.parent.parent / "public" / "data" / "seasons"
+OUT = HERE.parent.parent / "public" / "media" / "estadios"
+MISS = HERE.parent.parent / "artifacts" / "media" / "estadios_miss.json"
+UA = {"User-Agent": "PCF7-Reimagined/1.0 (proyecto personal educativo; contacto: usuario local)"}
+API = "https://commons.wikimedia.org/w/api.php"
+
+MIN_INTERVAL = 0.9   # segundos entre inicios de petición (global)
+SIDE = 800           # lado largo de la webp
+MIN_WIDTH = 500      # descartamos minis
+
+_lock = threading.Lock()
+_last_start = [0.0]
+
+
+def throttle():
+    with _lock:
+        now = time.monotonic()
+        wait = _last_start[0] + MIN_INTERVAL - now
+        if wait > 0:
+            time.sleep(wait)
+        _last_start[0] = time.monotonic()
+
+
+def norm(s: str) -> str:
+    s = unicodedata.normalize("NFD", (s or "").lower())
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return "".join(c if c.isalnum() else " " for c in s)
+
+
+STOPWORDS = {
+    "estadio", "stadium", "stadion", "stade", "estádio", "de", "del", "el",
+    "la", "los", "las", "the", "municipal", "municipale", "nuevo", "nueva",
+    "new", "campo", "camp", "de", "of", "en", "arena", "parque", "park",
+}
+
+
+def sig_tokens(name: str) -> list[str]:
+    """Tokens significativos del nombre: lo que debe aparecer en el título
+    del fichero para aceptarlo. Con 'Camp Nou' sobra 'nou' (camp es stopword);
+    con 'Estadio de San Mamés' mandan 'san' + 'mames'."""
+    toks = [t for t in norm(name).split() if len(t) > 1]
+    sig = [t for t in toks if t not in STOPWORDS]
+    return sig or toks
+
+
+def slugify(name: str, city: str) -> str:
+    base = "-".join(norm(name).split()) or "estadio"
+    cc = "-".join(norm(city).split())
+    slug = f"{base}__{cc}" if cc else base
+    return slug[:110]
+
+
+def load_stadiums() -> dict[str, dict]:
+    """(nombre+ciudad) deduplicado de todos los packs, con cuántas veces
+    aparece (para procesar primero los más visibles)."""
+    acc: dict[tuple[str, str], int] = {}
+    for path in sorted(SEASONS_DIR.glob("*.json")):
+        try:
+            pack = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        for club in pack.get("clubs", []):
+            st = (club.get("stadium") or "").strip()
+            if len(st) < 4:
+                continue
+            key = (st, (club.get("city") or "").strip())
+            acc[key] = acc.get(key, 0) + 1
+    out = {}
+    slugs: dict[str, int] = {}
+    for (name, city), n in acc.items():
+        slug = slugify(name, city)
+        if slug in slugs:  # colisión improbable: sufijo determinista
+            slugs[slug] += 1
+            slug = f"{slug}-{slugs[slug]}"
+        else:
+            slugs[slug] = 1
+        out[f"{name}|{city}"] = {"name": name, "city": city, "slug": slug, "refs": n}
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]["refs"]))
+
+
+def api_get(params: dict):
+    """GET educado a la API de Commons con reintentos/backoff."""
+    for attempt in range(4):
+        throttle()
+        try:
+            r = requests.get(API, params=params, headers=UA, timeout=40)
+        except Exception:
+            r = None
+        if r is not None and r.status_code == 200:
+            try:
+                return r.json()
+            except ValueError:
+                return None
+        if r is not None and r.status_code in (429, 500, 502, 503) or r is None:
+            ra = 0
+            if r is not None:
+                try:
+                    ra = int(r.headers.get("Retry-After", "0"))
+                except (ValueError, AttributeError):
+                    ra = 0
+            time.sleep(max(ra, 4 * (2 ** attempt)))
+        else:
+            break
+    return None
+
+
+BAD_TITLE = ("logo", "mapa", "map ", "plano", "diagram", "seating", "svg",
+             "render", "esquema", "aerial view of construction", "ticket")
+
+
+def pick_candidate(pages: list[dict], tokens: list[str], city_tok: str) -> dict | None:
+    """Primer candidato (ranking de Commons) que supera la validación."""
+    best_fallback = None
+    for p in pages:
+        title = p.get("title") or ""
+        low = norm(title)
+        if any(bad in low for bad in BAD_TITLE):
+            continue
+        ii = (p.get("imageinfo") or [{}])[0]
+        mime = ii.get("mime") or ""
+        if not mime.startswith("image/") or mime.endswith("svg+xml"):
+            continue
+        if (ii.get("width") or 0) < MIN_WIDTH:
+            continue
+        if not all(t in low for t in tokens):
+            continue
+        # preferencia: el título menciona también la ciudad
+        if city_tok and city_tok in low:
+            return p
+        if best_fallback is None:
+            best_fallback = p
+    return best_fallback
+
+
+def search_photo(name: str, city: str) -> dict | None:
+    """Una llamada a la API de Commons: búsqueda full-text en namespace File
+    con imageinfo+licencias incrustadas. Devuelve la página elegida o None."""
+    tokens = sig_tokens(name)
+    city_tok = (norm(city).split() or [""])[0]
+    query = f'"{name}"' if len(name) < 40 else name
+    params = {
+        "action": "query", "format": "json", "generator": "search",
+        "gsrsearch": f"{query} stadium", "gsrnamespace": 6, "gsrlimit": 12,
+        "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
+        "iiurlwidth": SIDE,
+    }
+    data = api_get(params)
+    pages = (data or {}).get("query", {}).get("pages") or {}
+    ordered = sorted(pages.values(), key=lambda x: x.get("index", 99))
+    hit = pick_candidate(ordered, tokens, city_tok)
+    if hit:
+        return hit
+    # segunda pasada sin la palabra stadium en la query (nombres no ingleses)
+    params["gsrsearch"] = query
+    data = api_get(params)
+    pages = (data or {}).get("query", {}).get("pages") or {}
+    ordered = sorted(pages.values(), key=lambda x: x.get("index", 99))
+    return pick_candidate(ordered, tokens, city_tok)
+
+
+def thumb_url(ii: dict, side: int) -> str | None:
+    """URL de miniatura a ~side px. Si la API no trajo thumburl (original
+    más estrecho que side), se deriva a mano: los ORIGINALES de upload.wm.o
+    están penalizados por tasa (429 persistente) pero las miniaturas pasan
+    por la CDN. A ancho original-1 el thumb siempre se puede generar."""
+    tu = (ii.get("thumburl") or "").split("?")[0]
+    # OJO: cuando el original es más estrecho que side, la API pone en
+    # thumburl la URL DEL ORIGINAL (no escala). Solo vale si es miniatura real.
+    if tu and "/thumb/" in tu:
+        return tu
+    base = (ii.get("url") or "").split("?")[0]
+    if "/wikipedia/commons/" not in base:
+        return None
+    name = base.rsplit("/", 1)[-1]
+    if not name.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+        return None
+    # Original más estrecho que side: thumbor solo genera anchos ESTÁNDAR
+    # (política 2025: 20/40/60/120/250/330/500/960/1280/1920/3840) y nunca
+    # por encima del original. Se toma el mayor estándar por debajo del ancho.
+    w = int(ii.get("width") or 0)
+    tw = next((s for s in (960, 500, 330, 250, 120) if s < w), None)
+    if not tw:
+        return None
+    head = base.replace("/wikipedia/commons/", "/wikipedia/commons/thumb/", 1)
+    return f"{head}/{tw}px-{name}"
+
+
+def download(url: str) -> bytes | None:
+    for attempt in range(4):
+        throttle()
+        try:
+            r = requests.get(url, headers=UA, timeout=40)
+        except Exception:
+            r = None
+        if r is not None and r.status_code == 200 and len(r.content) > 200:
+            return r.content
+        if r is not None and r.status_code in (429, 500, 502, 503) or r is None:
+            ra = 0
+            if r is not None:
+                try:
+                    ra = int(r.headers.get("Retry-After", "0"))
+                except (ValueError, AttributeError):
+                    ra = 0
+            time.sleep(max(ra, 4 * (2 ** attempt)))
+        else:
+            break
+    return None
+
+
+def clean_html(s: str) -> str:
+    import re
+    return re.sub(r"<[^>]+>", "", s or "").strip()
+
+
+def harvest_one(task: dict, lic_file) -> str:
+    dest = OUT / f"{task['slug']}.webp"
+    if dest.exists() and dest.stat().st_size > 100:
+        return "skip"
+    hit = search_photo(task["name"], task["city"])
+    if not hit:
+        return "miss"
+    ii = (hit.get("imageinfo") or [{}])[0]
+    url = thumb_url(ii, SIDE)
+    if not url:
+        return "miss"
+    blob = download(url)
+    if not blob:
+        return "err"
+    try:
+        img = Image.open(io.BytesIO(blob))
+        img.load()
+    except Exception:
+        return "err"
+    if max(img.size) > SIDE:
+        img.thumbnail((SIDE, SIDE), Image.LANCZOS)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    img.convert("RGB").save(dest, "WEBP", quality=82)
+    meta = ii.get("extmetadata") or {}
+    lic = clean_html((meta.get("LicenseShortName") or {}).get("value", ""))
+    author = clean_html((meta.get("Artist") or {}).get("value", ""))
+    src = ii.get("descriptionurl") or ii.get("url") or ""
+    with _lock:
+        lic_file.write(json.dumps({
+            "file": f"estadios/{task['slug']}.webp", "source": src,
+            "license": lic, "author": author,
+            "stadium": task["name"], "city": task["city"],
+            "commons_title": hit.get("title"),
+        }, ensure_ascii=False) + "\n")
+        lic_file.flush()
+    print(f"  ok {task['slug']} <- {hit.get('title')} [{lic}]", flush=True)
+    return "ok"
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    limite = next((int(a.split("=", 1)[1]) for a in args if a.startswith("--limite")), 0)
+    reintentar = "--reintentar" in args
+    solo = next((a.split("=", 1)[1].lower() for a in args if a.startswith("--solo")), None)
+
+    stadiums = load_stadiums()
+    print(f"[estadios] {len(stadiums)} estadios únicos en los packs", flush=True)
+    miss = {}
+    if MISS.exists() and not reintentar:
+        try:
+            miss = json.loads(MISS.read_text(encoding="utf-8"))
+        except Exception:
+            miss = {}
+
+    tasks = []
+    for key, info in stadiums.items():
+        if solo and solo not in key.lower():
+            continue
+        if key in miss:
+            continue
+        dest = OUT / f"{info['slug']}.webp"
+        if dest.exists() and dest.stat().st_size > 100:
+            continue
+        tasks.append(info)
+    if limite:
+        tasks = tasks[:limite]
+    print(f"[estadios] pendientes: {len(tasks)} (cache negativa: {len(miss)})", flush=True)
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    MISS.parent.mkdir(parents=True, exist_ok=True)
+    stats = {"ok": 0, "skip": 0, "err": 0, "miss": 0}
+    t0 = time.time()
+    with open(OUT / "licencias.jsonl", "a", encoding="utf-8") as lic_file:
+        for i, task in enumerate(tasks):
+            res = harvest_one(task, lic_file)
+            if res == "miss":
+                miss[f"{task['name']}|{task['city']}"] = int(time.time())
+                if len(miss) % 10 == 0:
+                    MISS.write_text(json.dumps(miss, ensure_ascii=False), encoding="utf-8")
+            stats[res] = stats.get(res, 0) + 1
+            if (i + 1) % 25 == 0:
+                rate = (i + 1) / max(1, time.time() - t0)
+                print(f"[estadios] {i+1}/{len(tasks)} ({rate:.2f}/s) ok={stats.get('ok',0)} miss={stats.get('miss',0)} err={stats.get('err',0)}", flush=True)
+    MISS.write_text(json.dumps(miss, ensure_ascii=False), encoding="utf-8")
+    print(f"[estadios] FIN: {stats} de {len(tasks)}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

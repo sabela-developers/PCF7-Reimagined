@@ -27,6 +27,7 @@ from export_youth import inject_all as inject_youth
 from export_facts import inject_all as inject_facts
 from export_club_facts import inject_all as inject_club_facts
 from export_coaches import inject_all as inject_coaches
+from export_positions import inject_all as inject_positions
 
 HERE = Path(__file__).resolve().parent
 SEASONS_DIR = HERE.parent.parent / "public" / "data" / "seasons"
@@ -123,6 +124,12 @@ def main() -> None:
     packs_e, coaches_h, clubs_e = inject_coaches()
     if packs_e:
         print(f"[coaches] entrenadores: {coaches_h} clubes ({packs_e} packs)")
+    # Posición final de la temporada anterior (export_positions): el frontend
+    # ordena los clubes de la Base de datos con ella. Sin descarga en la cadena:
+    # usa la caché de artifacts/positions/fd_csv (se llena al correr el script).
+    packs_p, clubs_p = inject_positions(skip_download=True)
+    if packs_p:
+        print(f"[positions] posiciones de la temporada anterior: {clubs_p} clubes ({packs_p} packs)")
     ids_in_map = map_ids()
     leagues = []
     skipped_small = skipped_map = collisions = 0

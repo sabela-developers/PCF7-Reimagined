@@ -78,6 +78,12 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
   1899), palmarés real filtrado al pasado, época dorada, cambio de idioma.
   OJO: la base de datos arranca en la última temporada; el harness navega a
   2000/2001 pulsando [data-db="yprev"] en bucle (no hay salto directo).
+- `node tools/visual/smoke-posiciones.mjs` — e2e del ORDEN de clubes por
+  posición de la temporada anterior (ladrillo positions 2026-12-06): La Liga
+  2000/01 arranca con el Deportivo (insignia 1), secuencia 1..17 y los 3
+  ascendidos al final sin insignia. OJO: la rejilla actual son filas
+  `.db-reg` con `.db-reg__pos` (la sesión de frontend rediseñó la vista;
+  los ascendidos muestran '·' en vez de número).
 
 ## Marco del escenario (2026-12-06)
 
@@ -174,13 +180,15 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   Verificado en vivo: Makélélé 93→86, César 86→78, Casillas 86→79, Figo 88
   top clara del Madrid 00/01 (detalle en ROADMAP). Límite: error residual
   posible de ~1 punto en la cola 94+ de FIFA05.
-- Cadena de regeneración completa: `python tools/db/youth_intake.py` (solo si
+- Cadena de regeneración completa: `python tools/db/export_positions.py`
+  (llena la caché de CSVs la primera vez) → `youth_intake.py` (solo si
   cambia el modelo de cantera) → `generate_attributes.py` → `export_all.py`
   → `export_game.py` (ver tools/db/regen_calib.cmd). La cantera, los hechos
   de carrera y los hechos de club se reinyectan solos al final
-  (export_youth/export_facts/export_club_facts se invocan desde export_all
-  y export_game; export_all reescribe los packs y los borra, por eso van en
-  cadena).
+  (export_youth/export_facts/export_club_facts/export_coaches/export_rivals/
+  export_positions se invocan desde export_all y export_game —positions solo
+  lee caché en la cadena—; export_all reescribe los packs y los borra, por
+  eso van en cadena).
 - Perfiles de jugador (ladrillo 2026-12-06, spec ROADMAP): `export_facts.py`
   inyecta en los packs la clave `f` por jugador — hechos de carrera
   estructurados, idioma-neutros y YA FILTRADOS AL PASADO de la temporada
@@ -216,5 +224,32 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
 - Copa/UEFA usan los rivales genéricos del motor (data.js) — mejora pendiente.
 - Tramo 1985/86-1999/2000: a la espera de WDQS (429 en su momento); la
   extracción está preparada (tools/db/temporadas_manifest_pre2000.json).
+- Posiciones de liga históricas (ladrillo positions 2026-12-06):
+  `export_positions.py` inyecta la clave `pp` por club — posición final de
+  la temporada ANTERIOR en su liga (recién ascendidos sin pp: su puesto en
+  segunda no vale). Fuente: CSVs de football-data.co.uk (resultados completos
+  desde 1993/94 de ENG/ESP/ITA/DEU/FRA/NLD/BEL/PRT/TUR/GRC/SCO) cacheados en
+  artifacts/positions/fd_csv/; clasificación calculada con desempate por liga
+  (cara a cara en ESP/ITA/PRT/TUR/GRC, DG general en el resto). Join de
+  nombres por variantes de la tabla club + alias manual curado (FD_ALIAS);
+  cobertura 94-100% en las 11 ligas; los irresolubles son clubes descendidos
+  que nunca vuelven a un pack (no necesitan pp). El puente packboot.feedDB
+  pasa pp → pos_prev y database.js ordena con él. Límites: deducciones de
+  puntos administrativas no se reflejan; ligas con playoff final (BEL desde
+  2009/10, GRC algunos años) pueden desviarse en puestos medios — es
+  cosmético, solo ordena la lista. Ligas sin cobertura (UKR/CZE/HRV/SRB y
+  menores) simplemente no llevan pp.
+- Imágenes de estadio (ladrillo stadiums 2026-12-06): `harvest_stadiums.py`
+  cosecha fotos libres de Wikimedia Commons para cada estadio de los packs
+  (deduplicado nombre+ciudad, ~1560) a public/media/estadios/*.webp (~800px)
+  con licencias.jsonl. ALMACÉN PATRIMONIAL: no se usan en el juego mientras
+  siga el modo anonimizado. Mismas normas que harvest_media (1 req/s global,
+  backoff ante 429, reanudable, caché negativa en artifacts/media/
+  estadios_miss.json). OJO Wikimedia 2025: thumbor solo genera anchos
+  estándar (…250/330/500/960/1280…) y los ORIGINALES de upload.wm.o sufren
+  429 persistente — el script deriva siempre miniaturas (la API ajusta sola
+  a 960 lo grande; lo pequeño se deriva al estándar inferior). Validación
+  anti falsos positivos: todos los tokens significativos del nombre deben
+  aparecer en el título del fichero; mejor hueco que foto equivocada.
 - i18n: el motor lleva su propio sistema completo; los textos generados desde
   datos (notas de fichajes) se dejan vacíos hasta tener plantillas localizadas.

@@ -143,6 +143,34 @@ describe('SeasonPack (datos históricos)', () => {
     expect(barsa?.cf?.fy).toBe(1899);
   });
 
+
+  it('lleva la posición final de la temporada anterior (pp) para ordenar clubes', () => {
+    const pack = JSON.parse(readFileSync(SAMPLE, 'utf8')) as SeasonPack;
+    // La Liga 1999/2000 acabó: Deportivo campeón, Barcelona 2º, Valencia 3º.
+    // En el pack 2000/01 el orden histórico arranca así (spec del usuario).
+    const ppOf = (fragment: string) =>
+      pack.clubs.find(c => (c.club_name ?? '').includes(fragment))?.pp;
+    expect(ppOf('Coruña')).toBe(1);
+    expect(ppOf('Alavés')).toBe(6);
+    expect(ppOf('Barcelona')).toBe(2);
+    expect(ppOf('Valencia')).toBe(3);
+    // los recién ascendidos no la llevan: su puesto en segunda no vale
+    for (const ascenso of ['Osasuna', 'Las Palmas', 'Villarreal']) {
+      const club = pack.clubs.find(c => (c.club_name ?? '').includes(ascenso));
+      expect(club).toBeDefined();
+      expect(club?.pp).toBeUndefined();
+    }
+    // las que existen son enteros únicos dentro del rango de la liga
+    const pps = pack.clubs.map(c => c.pp).filter((p): p is number => typeof p === 'number');
+    expect(pps.length).toBeGreaterThanOrEqual(15);
+    expect(new Set(pps).size).toBe(pps.length);
+    for (const p of pps) {
+      expect(Number.isInteger(p)).toBe(true);
+      expect(p).toBeGreaterThanOrEqual(1);
+      expect(p).toBeLessThanOrEqual(20);
+    }
+  });
+
   it('loadSeasonPack parsea la respuesta del servidor', async () => {
     const pack: SeasonPack = {
       country: 'España', country_code: 'ESP', league_name: 'La Liga',

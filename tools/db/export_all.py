@@ -30,6 +30,10 @@ def main() -> None:
     inject_facts()
     from export_club_facts import inject_all as inject_club_facts
     inject_club_facts()
+    from export_rivals import inject_all as inject_rivals
+    inject_rivals()
+    from export_positions import inject_all as inject_positions
+    inject_positions(skip_download=True)
 
 if __name__ == "__main__":
     main()

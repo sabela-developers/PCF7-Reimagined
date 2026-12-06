@@ -120,6 +120,11 @@ export interface SeasonClub {
   youth: SeasonYouth[];
   /** Hechos del club para la ficha de equipo (ausente si no hay datos). */
   cf?: ClubFacts;
+  /** Posición final del club en la temporada ANTERIOR de esta liga
+   *  (export_positions.py; football-data.co.uk). Los recién ascendidos no
+   *  la llevan: su puesto en la división inferior no vale. El frontend la
+   *  usa para ordenar los clubes como quedaron el año pasado. */
+  pp?: number;
 }
 
 export interface SeasonPack {
