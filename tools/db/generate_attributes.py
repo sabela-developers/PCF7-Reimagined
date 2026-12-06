@@ -8,7 +8,17 @@ plantillas importadas de OpenFootballBase.
 Reutiliza EXACTAMENTE la heurística del builder v6 (`compute_pcf_attributes`)
 para no duplicar criterios de valoración. Es determinista (sin azar).
 
-Entrada : tools/db/squads_openfootballbase.json
+Calibración de medias (dos pasadas):
+1. En bruto: base v6 (plana) + bonus por titularidad real (partidos/año) y
+   goles. La escalera es amplia: un titularísimo (>=25 partidos/año) suma +12.
+2. Ponderación por nivel del club: la profundidad de plantilla es la señal
+   que separa al Madrid del Getafe — el suplente 14 de un grande también es
+   titularísimo (rotaciones, internacionales), el de un modesto no. La media
+   en bruto del top-14 de cada club se compara con la media de su liga y el
+   delta (x0.6) empuja a todos sus jugadores. Así ser titular en un grande
+   acaba ~85-90 y en un modesto ~72-78.
+
+Entrada : tools/db/squads_enriched.json
 Salida  : tools/db/players_attributes.json  (SeasonPack con atributos)
 """
 
@@ -33,6 +43,10 @@ DEFAULT_SPECIFIC = {
     "DEL": [{"code": "DC", "label_es": "delantero centro", "label_it": "attaccante centrale", "label_en": "centre-forward"}],
 }
 
+MEDIA_FLOOR = 56
+MEDIA_CAP = 94
+CLUB_WEIGHT = 0.6
+
 
 def age_in_season(birth: str | None, season_year: int) -> int | None:
     if not birth:
@@ -47,6 +61,60 @@ def age_in_season(birth: str | None, season_year: int) -> int | None:
     return age
 
 
+def stats_bonus(stats: dict, position: str) -> int | None:
+    """Bonus en bruto por rendimiento real. None si no hay datos."""
+    apy = stats.get("apps_per_year")
+    if apy is None:
+        return None
+    if apy >= 25:
+        bonus = 12
+    elif apy >= 18:
+        bonus = 9
+    elif apy >= 10:
+        bonus = 4
+    elif apy >= 4:
+        bonus = 1
+    else:
+        bonus = -4
+    gpy = stats.get("goals_per_year") or 0
+    if position in ("MED", "DEL"):
+        if gpy >= 15:
+            bonus += 6
+        elif gpy >= 8:
+            bonus += 3
+        elif gpy >= 3:
+            bonus += 1
+    return bonus
+
+
+def compute_row(player: dict, idx: int, season_year: int) -> dict:
+    """Primera pasada: atributos v6 + media en bruto calibrada con stats."""
+    position = player.get("position") or "MED"
+    if position not in DEFAULT_SPECIFIC:
+        position = "MED"
+    age = age_in_season(player.get("birth_date"), season_year)
+    pcf = v6.compute_pcf_attributes(
+        {},
+        {
+            "name": player.get("name", ""),
+            "position_pcf": position,
+            "positions_list": DEFAULT_SPECIFIC[position],
+            "age_in_season": age,
+        },
+        idx,
+    )
+    stats = player.get("career_stats") or {}
+    bonus = stats_bonus(stats, position)
+    raw = pcf["media_pcf"] + bonus if bonus is not None else pcf["media_pcf"]
+    return {
+        "player": player,
+        "position": position,
+        "age": age,
+        "pcf": pcf,
+        "raw_media": raw,
+    }
+
+
 def main() -> None:
     squads = json.loads(SQUADS.read_text(encoding="utf-8"))
     seasons = squads["seasons"]
@@ -55,59 +123,43 @@ def main() -> None:
     total_players = 0
     for key, season in seasons.items():
         season_year = int(season["season_label"][:4])
-        out_clubs = []
+
+        # --- Pasada 1: filas en bruto y fuerza de plantilla por club ---
+        clubs_rows = []
+        strength_by_club = {}
         for club in season["clubs"]:
+            rows = [compute_row(p, idx, season_year) for idx, p in enumerate(club["squad"])]
+            clubs_rows.append((club, rows))
+            top14 = sorted((r["raw_media"] for r in rows), reverse=True)[:14]
+            if top14:
+                strength_by_club[club["club_wikipedia_title"]] = sum(top14) / len(top14)
+
+        league_mean = (
+            sum(strength_by_club.values()) / len(strength_by_club) if strength_by_club else 70.0
+        )
+
+        # --- Pasada 2: ponderación por nivel del club y salida final ---
+        out_clubs = []
+        for club, rows in clubs_rows:
+            club_strength = strength_by_club.get(club["club_wikipedia_title"], league_mean)
+            delta = (club_strength - league_mean) * CLUB_WEIGHT
             squad = []
-            for idx, player in enumerate(club["squad"]):
-                position = player.get("position") or "MED"
-                if position not in DEFAULT_SPECIFIC:
-                    position = "MED"
-                age = age_in_season(player.get("birth_date"), season_year)
-                pcf = v6.compute_pcf_attributes(
-                    {},
-                    {
-                        "name": player.get("name", ""),
-                        "position_pcf": position,
-                        "positions_list": DEFAULT_SPECIFIC[position],
-                        "age_in_season": age,
-                    },
-                    idx,
-                )
-                stats = player.get("career_stats") or {}
-                media = pcf["media_pcf"]
-                apy = stats.get("apps_per_year")
-                if apy is not None:
-                    bonus = 0
-                    if apy >= 25:
-                        bonus = 8
-                    elif apy >= 18:
-                        bonus = 6
-                    elif apy >= 10:
-                        bonus = 3
-                    elif apy >= 4:
-                        bonus = 1
-                    else:
-                        bonus = -2
-                    gpy = stats.get("goals_per_year") or 0
-                    if position in ("MED", "DEL"):
-                        if gpy >= 15:
-                            bonus += 4
-                        elif gpy >= 8:
-                            bonus += 2
-                        elif gpy >= 3:
-                            bonus += 1
-                    media = max(58, min(92, media + bonus))
+            for r in rows:
+                pcf = r["pcf"]
+                media = max(MEDIA_FLOOR, min(MEDIA_CAP, round(r["raw_media"] + delta)))
+                potencial = max(pcf["potencial_max"], media)
+                player = r["player"]
                 squad.append({
                     "name": player["name"],
                     "qid": player.get("qid"),
                     "shirt": player.get("shirt"),
-                    "position": position,
+                    "position": r["position"],
                     "nationality": player.get("nationality"),
                     "birth_date": player.get("birth_date"),
-                    "age_in_season": age,
+                    "age_in_season": r["age"],
                     "pcf": {
                         "media": media,
-                        "potencial_max": pcf["potencial_max"],
+                        "potencial_max": potencial,
                         "career_phase": pcf["career_phase"],
                         "age_is_known": pcf["age_is_known"],
                         "attributes_are_estimates": True,

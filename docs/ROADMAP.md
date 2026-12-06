@@ -40,3 +40,23 @@ IA de traspasos, cantera, otras ligas en segundo plano, prensa.
 
 ## Fase 5 — Pulido y modding
 Temas, editor de datos, localización.
+
+## Spec: descripciones/perfiles (petición del usuario 2026-12-06)
+
+Perfiles de equipos y jugadores redactados desde HECHOS (nunca parafrasear
+Wikipedia: los hechos no tienen copyright, el texto sí). Requisitos:
+
+1. **Por temporada, no genéricos**: la descripción se genera en el contexto de
+   la temporada jugada. Ej. jugador en 2003/04: edad que tiene ESE año, club
+   de ese momento, rendimiento reciente (apps/goles de temporadas previas,
+   no futuras — sin spoilers). Ej. club: fundación, estadio, apodo, época
+   dorada hasta esa fecha.
+2. **Traducibles a los 9 idiomas del motor**: generación por plantillas con
+   huecos (nunca prosa libre), con las cadenas de plantilla en los 9 idiomas
+   del i18n del motor (public/js/i18n.js). Los hechos (números, fechas,
+   nombres) son idioma-neutros; la plantilla se traduce una vez.
+3. Deuda i18n pendiente: las 3 etiquetas de grupo de la personalización
+   ("Ayudas automáticas" / "Responsabilidades y profundidad" / "Presentación")
+   están solo en español — traducir a los 9 idiomas.
+4. Imágenes (harvester webp ya especificado): fotos y escudos se guardan pero
+   NO se usan en el juego mientras siga el modo anonimizado.
