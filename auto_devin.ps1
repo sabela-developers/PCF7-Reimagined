@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Continue'
+﻿$ErrorActionPreference = 'Continue'
 # =====================================================================
 # PCF7-REIMAGINED — BUCLE AUTÓNOMO DE SESIONES DEVIN
 # Adaptado de PCFutbol-preserve/auto_devin.ps1.
