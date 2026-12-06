@@ -121,12 +121,15 @@ def main() -> None:
             seen.add(cid)
             name = club.get("club_name") or club.get("club_wikipedia_title") or cid
             kit = kit_for(name, cid)
+            real = (club.get("colors_hex") or "").split("|")
+            real = [c.strip() for c in real if c.strip().startswith("#")]
+            colors = real[:2] if len(real) >= 2 else kit[:2]
             clubs.append({
                 "id": cid,
                 "name": name,
                 "short": short_name(name),
                 "raw": club_strength(squad),
-                "colors": kit[:2],
+                "colors": colors,
                 "pattern": kit[2],
             })
 

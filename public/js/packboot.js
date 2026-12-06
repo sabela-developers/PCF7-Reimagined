@@ -16,6 +16,40 @@ window.PCF = window.PCF || {};
 window.PCF_EXTERNAL_DATA = 1; // world.js: no registrar datos de muestra
 
 PCF.packboot = (() => {
+  /* Alias ficticios de clubes (solo presentación; el dato real se conserva).
+     Generador determinista consonántico + overrides curados. Marca editorial:
+     propuestas pendientes de revisión antes de una edición pública. */
+  const CLUB_OVERRIDES = {
+    'Real Madrid CF': 'Real Madridejos', 'FC Barcelona': 'FC Barsalona',
+    'Club Atlético de Madrid': 'Atlético Madrilejos', 'Sevilla FC': 'Zevilla FC',
+    'Valencia CF': 'Valencina CF', 'Athletic Club': 'Athletic Basain',
+    'Real Sociedad': 'Real Donosti', 'Villarreal CF': 'Villarrial CF',
+    'Real Betis': 'Real Bettis',
+  };
+  const STRUCT = new Set(['real', 'cf', 'fc', 'sc', 'ac', 'cd', 'rcd', 'ud', 'de', 'del', 'club', 'the', 'afc', 'fk', 'sk', 'bk', 'if', 'sv', 'vfl', 'ssc', 'as', 'ogc', 'rc', 'us', 'ss', 'calcio', 'deportivo', 'atletico', 'athletic', 'sporting', 'united', 'city', 'town', 'rovers', 'wanderers', 'fc.', 'ac.']);
+  const REPL = [['c', 'l'], ['k', 'g'], ['v', 'b'], ['b', 'v'], ['ll', 'y'], ['y', 'll'], ['rr', 'r'], ['r', 'rr'], ['s', 'z'], ['z', 's'], ['d', 't'], ['t', 'd'], ['m', 'n'], ['n', 'm'], ['f', 'v'], ['g', 'j']];
+  function morphWord(w) {
+    const lower = w.toLowerCase();
+    for (const [a, b] of REPL) {
+      const i = lower.indexOf(a);
+      if (i >= 0) return w.slice(0, i) + b + w.slice(i + a.length);
+    }
+    return w + (lower.endsWith('o') ? 'a' : 'o');
+  }
+  function aliasClub(name) {
+    if (!name) return name;
+    if (CLUB_OVERRIDES[name]) return CLUB_OVERRIDES[name];
+    const words = name.split(/\s+/);
+    let done = 0;
+    const out = words.map(w => {
+      if (done >= 2 || w.length < 4 || STRUCT.has(w.toLowerCase().replace(/\./g, ''))) return w;
+      done++;
+      return morphWord(w);
+    }).join(' ');
+    return out === name ? name + ' CF' : out;
+  }
+
+
   const BOOT_KEY = 'pcf7-boot';
   const D = PCF.DATA;
   let worldPromise = null;
@@ -74,7 +108,7 @@ PCF.packboot = (() => {
           PCF.world.add({
             season: lg.season, country: lg.country, tier: lg.tier, name: lg.name,
             teams: lg.teams.map(tm => ({
-              id: tm.id, name: tm.name, short: tm.short, strength: tm.strength,
+              id: tm.id, name: aliasClub(tm.name), short: tm.short, strength: tm.strength,
               colors: tm.colors, pattern: tm.pattern, stadium: tm.stadium || '', coach: ''
             }))
           });
@@ -121,7 +155,7 @@ PCF.packboot = (() => {
 
     // Equipos: el registro es la fuente autorizada (pares, ordenados, con kit).
     const teams = entry.teams.map(rt => ({
-      id: rt.id, name: rt.name, short: rt.short, coach: '', stadium: rt.stadium || '',
+      id: rt.id, name: aliasClub(rt.name), short: rt.short, coach: '', stadium: rt.stadium || '',
       strength: rt.strength, colors: rt.colors, pattern: rt.pattern
     }));
 

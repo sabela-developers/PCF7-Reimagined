@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SQUADS = HERE / "squads_openfootballbase.json"
+SQUADS = HERE / "squads_enriched.json"
 OUT = HERE / "players_attributes.json"
 
 # Cargar el builder v6 como módulo para reutilizar su heurística.
@@ -73,6 +73,30 @@ def main() -> None:
                     },
                     idx,
                 )
+                stats = player.get("career_stats") or {}
+                media = pcf["media_pcf"]
+                apy = stats.get("apps_per_year")
+                if apy is not None:
+                    bonus = 0
+                    if apy >= 25:
+                        bonus = 8
+                    elif apy >= 18:
+                        bonus = 6
+                    elif apy >= 10:
+                        bonus = 3
+                    elif apy >= 4:
+                        bonus = 1
+                    else:
+                        bonus = -2
+                    gpy = stats.get("goals_per_year") or 0
+                    if position in ("MED", "DEL"):
+                        if gpy >= 15:
+                            bonus += 4
+                        elif gpy >= 8:
+                            bonus += 2
+                        elif gpy >= 3:
+                            bonus += 1
+                    media = max(58, min(92, media + bonus))
                 squad.append({
                     "name": player["name"],
                     "qid": player.get("qid"),
@@ -82,7 +106,7 @@ def main() -> None:
                     "birth_date": player.get("birth_date"),
                     "age_in_season": age,
                     "pcf": {
-                        "media": pcf["media_pcf"],
+                        "media": media,
                         "potencial_max": pcf["potencial_max"],
                         "career_phase": pcf["career_phase"],
                         "age_is_known": pcf["age_is_known"],
@@ -99,6 +123,11 @@ def main() -> None:
                 "club_wikipedia_title": club["club_wikipedia_title"],
                 "club_qid": club.get("club_qid"),
                 "club_name": club.get("club_name"),
+                "stadium": club.get("stadium"),
+                "stadium_capacity": club.get("stadium_capacity"),
+                "colors_hex": club.get("colors_hex"),
+                "city": club.get("city"),
+                "reconstructed": bool(club.get("reconstructed")),
                 "squad": squad,
             })
         out_seasons[key] = {
