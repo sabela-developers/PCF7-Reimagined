@@ -510,9 +510,12 @@ PCF.packboot = (() => {
           num: pl.shirt || (i + 1), club: cid,
           med: Math.max(40, Math.min(99, Math.round((pl.pcf && pl.pcf.media) || 0))) || undefined
         };
+        if (pl.pf) seasonSlot.pf = pl.pf;
+        if (pl.pf2) seasonSlot.pf2 = pl.pf2;
         if (f.pcl) seasonSlot.from = f.pcl;
         const entry = {
           id: pid, name: displayName(pl.name), short: shortName(pl.name), pos: pl.position,
+          pf: pl.pf || undefined, pf2: pl.pf2 || undefined,
           nationality: pl.nationality, seasons: { [seasonKey]: seasonSlot }
         };
         if (pl.birth_date) entry.born = { date: pl.birth_date };

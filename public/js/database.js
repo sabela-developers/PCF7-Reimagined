@@ -18,6 +18,28 @@ PCF.database = (() => {
   const yearOf = s => parseInt(s, 10) || 0;
   const shortSeason = s => { const m = String(s).match(/^(\d{4})\D+(\d{2,4})$/); return m ? m[1].slice(2) + '/' + m[2].slice(-2) : s; };
   const POS_NAME = { POR: 'Portero', DEF: 'Defensa', MED: 'Centrocampista', DEL: 'Delantero' };
+  /* Posiciones finas FIFA (clave pf del pack): nombre localizable y arquetipo
+     de flechas. Si el jugador tiene varias (pf2) se muestran todas. */
+  const PF_NAME = {
+    GK: 'Portero', RB: 'Lateral derecho', CB: 'Defensa central', LB: 'Lateral izquierdo',
+    RWB: 'Carrilero derecho', LWB: 'Carrilero izquierdo', CDM: 'Pivote defensivo',
+    CM: 'Mediocentro', RM: 'Volante derecho', LM: 'Volante izquierdo', CAM: 'Mediapunta',
+    RW: 'Extremo derecho', LW: 'Extremo izquierdo', CF: 'Segundo delantero', ST: 'Delantero centro'
+  };
+  const PF_ARCH = {
+    GK: 'portero', RB: 'lateralR', LB: 'lateralL', RWB: 'lateralR', LWB: 'lateralL',
+    CB: 'central', CDM: 'pivote', CM: 'interior', RM: 'extremoR', LM: 'extremoL',
+    CAM: 'mediapunta', RW: 'extremoR', LW: 'extremoL', CF: 'delantero', ST: 'delantero'
+  };
+  /* Lista de posiciones finas del jugador: pf (+pf2 cuando el pipeline la
+     traiga). Acepta string o array por compatibilidad. */
+  const pfList = pl => {
+    const out = [];
+    [pl && pl.pf, pl && pl.pf2].flat().forEach(x => {
+      (Array.isArray(x) ? x : [x]).forEach(v => { if (v && !out.includes(v)) out.push(v); });
+    });
+    return out;
+  };
   const POS_COL = { POR: '#84cc16', DEF: '#f97316', MED: '#ef4444', DEL: '#b91c1c' };
 
   /* ---------- generador de datos de EJEMPLO (inventados, deterministas) ---------- */
@@ -232,8 +254,9 @@ PCF.database = (() => {
     extremoL:   { base: [21, 68], z: [24, 45], arrows: [[0, 0, 3, -48], [2, 2, 24, -22], [1, 4, 8, 10]], wide: true },
     delantero:  { base: [50, 40], z: [50, 27], arrows: [[-5, 0, -18, -14], [5, 0, 18, -14], [0, -4, 0, -26], [0, 4, 0, 16]], wide: false }
   };
-    const pitchArt = (zone, pos, num, id) => {
-    const arch = ARROWS[archOf(pos, num, id)] || ARROWS.interior;
+    const pitchArt = (zone, pos, num, id, pf) => {
+    const archKey = (pf && PF_ARCH[pf]) || archOf(pos, num, id);
+    const arch = ARROWS[archKey] || ARROWS.interior;
     const z = zone || arch.z || [50, 50];
     const zx = z[0], zy = z[1] * 1.5;
     const [bx, by] = arch.base;
@@ -404,7 +427,7 @@ PCF.database = (() => {
     let body = '';
     if (pg === 'datos') {
       body = `${band(t('Datos personales'))}<div class="db-pd">
-        <figure class="db-photo">${avatar(tm, p.pos, p.id, true)}<figcaption>${E(t(POS_NAME[p.pos] || '—')).toUpperCase()}</figcaption></figure>
+        <figure class="db-photo">${avatar(tm, p.pos, p.id, true)}<figcaption>${(pfList(p).length ? pfList(p).map(x => E(t(PF_NAME[x] || x))).join(' / ') : E(t(POS_NAME[p.pos] || '—'))).toUpperCase()}</figcaption></figure>
         <div class="db-pd__grid">
           ${field('Lugar de nacimiento', val(p.born && p.born.place), 'c-slate wide')}${field('Fecha', val(dateEs(p.born && p.born.date)), 'c-slate2')}
           ${field('Edad', age === '' ? '—' : `${age} ${E(t('años'))}`, 'c-slate')}${field('Nacionalidad', val(p.nationality), 'c-slate')}${field('Internacional', val(p.international), 'c-slate2')}
@@ -412,7 +435,7 @@ PCF.database = (() => {
           ${field('Altura', val(p.height), 'c-plum')}${field('Peso', val(p.weight), 'c-plum')}${field('Dorsal', val(p.num), 'c-plum')}
         </div></div>`;
     } else if (pg === 'tecnicas') {
-      body = `${band(t('Características técnicas'))}<div class="db-tec"><figure class="db-tec__pitch">${pitchArt(p.zone, p.pos, p.num, p.id)}<figcaption>${E(t('Por dónde juega'))}</figcaption></figure><div class="db-text">${p.tecnicas ? `<p>${E(p.tecnicas)}</p>` : empty('Sin datos para esta temporada.')}</div></div>`;
+      body = `${band(t('Características técnicas'))}<div class="db-tec"><figure class="db-tec__pitch">${pitchArt(p.zone, p.pos, p.num, p.id, pfList(p)[0])}<figcaption>${E(t('Por dónde juega'))}</figcaption></figure><div class="db-text">${p.tecnicas ? `<p>${E(p.tecnicas)}</p>` : empty('Sin datos para esta temporada.')}</div></div>`;
     } else if (pg === 'palmares') {
       body = `${band(t('Palmarés'))}${honours.length ? table(['Año', 'Título', 'Club'], honours.map(h => [h.season, h.title, h.club])) : empty('Sin datos para esta temporada.')}`;
     } else if (pg === 'trayectoria') {
