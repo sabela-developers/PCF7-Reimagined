@@ -371,7 +371,7 @@ PCF.database = (() => {
     const { t, G } = api;
     const tm = teamOf(st.club, st.season), squad = squadOf(st.club, st.season), coach = coachInfo(st.club, st.season);
     const col = (pos, label, cls) => `<section class="db-col ${cls}"><h3 style="--c:${POS_COL[pos]}">${E(t(label))}</h3>${squad.filter(p => p.pos === pos).map(p => `
-      <button class="db-pl" data-db="player:${E(p.id)}">${avatar(tm, p.pos, p.id)}<span class="db-pl__n">${E(p.short || p.name)}</span><i class="db-mark db-mark--${E(p.status || 'cont')}"></i></button>`).join('') || `<p class="db-empty db-empty--s">${E(t('Sin jugadores.'))}</p>`}</section>`;
+      <button class="db-pl" data-db="player:${E(p.id)}">${avatar(tm, p.pos, p.id)}<span class="db-pl__n">${E(p.name)}</span><i class="db-mark db-mark--${E(p.status || 'cont')}"></i></button>`).join('') || `<p class="db-empty db-empty--s">${E(t('Sin jugadores.'))}</p>`}</section>`;
     return `
       <div class="db-squadhead"><div class="db-coachbox"><span>${E(t('Entrenador'))}</span><button data-db="coach">${E(coach.name || '—')}</button></div></div>
       ${squad.length ? `<div class="dbq">${col('POR', 'Porteros', 'g-por')}${col('DEF', 'Defensas', 'g-def')}${col('MED', 'Medios', 'g-med')}${col('DEL', 'Delanteros', 'g-del')}</div>
@@ -543,16 +543,30 @@ PCF.database = (() => {
   /* ---------- navegación ---------- */
   const PARENT = { club: 'clubs', honours: 'club', squad: 'club', player: 'squad', coach: 'squad' };
 
+  /* Guarda de presencia (spec UX: navegar de año dentro de una ficha):
+     si al cambiar de temporada el club no está en la liga, se vuelve al
+     listado; si el jugador no estaba en el club esa temporada, se sale de
+     su ficha a la plantilla. Solo decide cuando el pack real está cargado
+     (slot de temporada presente): durante la carga perezosa no se expulsa
+     a nadie por falso negativo. */
+  const guardPresence = () => {
+    if (st.club) {
+      const lg = W().find(st.season, st.country, st.tier);
+      const cdb = W().db().clubs[st.club];
+      if (!lg || !lg.teams.some(t => t.id === st.club)) { st.club = ''; st.view = 'clubs'; return; }
+      if (st.view === 'player' && cdb && cdb.seasons && cdb.seasons[st.season]) {
+        const inSquad = (cdb.seasons[st.season].squad || []).includes(st.player);
+        if (!inSquad) { st.view = 'squad'; st.page = 'datos'; }
+      }
+    }
+  };
+
   function setSeason(s) {
     if (!s || s === st.season) return;
     api.Sound.click();
     st.season = s;
     ensureFed();
-    if (st.club) {
-      const lg = W().find(s, st.country, st.tier);
-      if (!lg || !lg.teams.some(t => t.id === st.club)) { st.club = ''; st.view = 'clubs'; }
-    }
-    if (st.view === 'player' && !playerInfo(st.player, s)) { st.view = 'squad'; st.page = 'datos'; }
+    guardPresence();
     render();
   }
   const step = d => { const ss = W().seasons(), j = ss.indexOf(st.season) + d; if (ss[j]) setSeason(ss[j]); };
@@ -564,7 +578,7 @@ PCF.database = (() => {
     if (!PCF.packboot || !PCF.packboot.ensureLeague) return;
     const ticket = ++fedReq;
     PCF.packboot.ensureLeague(st.season, st.country, st.tier).then(fed => {
-      if (fed && visible && ticket === fedReq) render();
+      if (fed && visible && ticket === fedReq) { guardPresence(); render(); }
     });
   };
 
