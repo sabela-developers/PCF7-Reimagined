@@ -50,7 +50,7 @@ MISS = HERE.parent.parent / "artifacts" / "media" / "estadios_miss.json"
 UA = {"User-Agent": "PCF7-Reimagined/1.0 (proyecto personal educativo; contacto: usuario local)"}
 API = "https://commons.wikimedia.org/w/api.php"
 
-MIN_INTERVAL = 0.9   # segundos entre inicios de petición (global)
+MIN_INTERVAL = 1.2   # segundos entre inicios de petición (global)
 SIDE = 800           # lado largo de la webp
 MIN_WIDTH = 500      # descartamos minis
 
