@@ -18,7 +18,8 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
 
 **La base de datos es nuestra** (pipeline ETL offline en `tools/db/`):
 - `public/data/world.json` — registro de ligas jugables (export_game.py).
-- `public/data/seasons/*.json` — SeasonPacks con plantillas reales.
+- `public/data/seasons/*.json` — SeasonPacks con plantillas reales y la cantera
+  de cada club (`youth`: debutantes reales pre-debut, mundo vivo).
 - Ambos regenerables; están en .gitignore (pesan ~110 MB).
 
 **El puente es `public/js/packboot.js`**:
@@ -41,7 +42,9 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
 
 ## Verificación
 
-- `npm test` — contrato de datos de los SeasonPacks (tests/seasonPack.test.ts).
+- `npm test` — contrato de datos de los SeasonPacks (tests/seasonPack.test.ts),
+  incluida la cantera (estructura, edades 14-23, debut T+1..T+3, sin solapes
+  con las plantillas de primera).
 - `npm run build` — build de producción (los warnings de "can't be bundled
   without type=module" son esperados: los scripts clásicos se sirven tal cual).
 - `npm run dev` — servidor Vite. OJO: suele haber vite zombis en puertos
@@ -53,6 +56,10 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
 - `node tools/visual/verify-marco.mjs [url] [paso]` — marco del escenario:
   capturas launcher/teamsel/desk a 1920×1080 y 1440×900 en artifacts/visual/.
 - `node tools/visual/smoke-retro.mjs` — e2e: La Liga 2000/01 real + simulación.
+- `node tools/visual/smoke-filial.mjs` — e2e del filial: cantera en el arranque,
+  ventana FILIAL, subir una perla, partido con ella en el once y persistencia.
+  OJO: el selector de temporada de teamsel es un panel plegable: hay que pulsar
+  [data-ts="ypanel"] antes de elegir año en cualquier harness.
 
 ## Marco del escenario (2026-12-06)
 
@@ -66,9 +73,19 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
 
 ## Datos: estado y límites conocidos
 
-- Ligas jugables: 249 (52 países, 27 temporadas 2000/01 → 2026/27). Criterio:
-  ≥12 clubes con plantilla; si son impares se descarta el más débil (el
-  round-robin necesita pares). Regenerar: `python tools/db/export_game.py`.
+- Ligas jugables: 1065 (66 países, 27 temporadas 2000/01 → 2026/27). Criterio:
+  ≥8 clubes con plantilla; si son impares se descarta el más débil (el
+  round-robin necesita pares). Regenerar: `python tools/db/export_game.py`
+  (inyecta también la cantera en los packs antes de rehacer world.json).
+- Cantera (mundo vivo, ladrillos 1-2): `youth_intake.py` proyecta debutantes
+  reales 1-3 años antes de su debut senior; el debut es la primera etapa
+  NO-filial de la carrera (Castilla/Barça B/Jong Ajax cuentan como cantera de
+  la matriz) con edad ≤22. `export_youth.py` los vuelca en los packs (máx. 12
+  por club, sin solapes con plantillas). Límite estructural: las temporadas
+  cercanas al presente tienen filial escaso o vacío porque los debuts futuros
+  aún no existen en los datos (2026/27 apenas tiene cantera visible; no es un
+  bug). El potencial es heurístico (ratio apps) y basto — el spec SoFIFA debe
+  sustituirlo por el potential real de FIFA/FC.
 - Medias de jugadores PLANAS (~68-78): OpenFootballBase no trae estadísticas,
   la heurística solo modula por edad/posición. Pendiente calibración
   (posiciones reales de clasificación histórica, fuerza de club, etc.).

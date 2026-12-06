@@ -25,7 +25,7 @@
   const PRESS = ['Muy baja', 'Baja', 'Media ', 'Alta', 'Asfixiante'];
   const MENT = ['Muy defensiva', 'Defensiva', 'Equilibrada', 'Ofensiva', 'Muy ofensiva'];
   const STYLES = ['Contraataque', 'Equilibrado', 'Toque'];
-  const LINK_LABEL = { fichar: 'Fichar', tacticas: 'Tácticas', plantilla: 'Plantilla', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio' };
+  const LINK_LABEL = { fichar: 'Fichar', tacticas: 'Tácticas', plantilla: 'Plantilla', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio', filial: 'Filial' };
   const SPEEDS = { 'muy-lenta': 1600, lenta: 1100, normal: 700, rapida: 400 };
   const defaultTip = () => (D.season === '1999/2000' ? t('Temporada 1999/2000. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.') : `Temporada ${D.season}. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.`);
 
@@ -207,6 +207,13 @@
     }
   }
 
+  /* Cantera del club: juveniles del payload de arranque que aún no han subido.
+     Vienen ordenados por potencial oculto (el mejor primero). */
+  const youthList = () => {
+    const s = S();
+    return (D.youth || []).filter(y => !s.squad.some(p => p.id === 'y' + y.id));
+  };
+
   function staffReport(e) {
     const s = S();
     const fx = L.fixtureAt(Math.min(s.ev, L.EVENTS.length - 1)) || L.fixtureAt(0);
@@ -247,6 +254,17 @@
           quote: t('Seguimos atentos al mercado por si surge una oportunidad de reforzar la plantilla.') };
       case 'instalaciones':
         return { short: t('{n} plazas', { n: fmt(s.capacity) }), quote: t('El {stadium} tiene {n} localidades y el césped está en perfecto estado.', { stadium: L.team(U).stadium, n: fmt(s.capacity) }) };
+      case 'cantera': {
+        const pearls = youthList();
+        if (!pearls.length) {
+          return { short: t('Filial sin perlas'), quote: t('Este año el filial no me quita el sueño. Seguimos peinando los campos de la ciudad por si aparece un talento.') };
+        }
+        const best = pearls[0];
+        return {
+          short: t(pearls.length > 1 ? '{n} perlas en el filial' : '1 perla en el filial', { n: pearls.length }),
+          quote: t('Tenemos {n} juveniles a las puertas. {name} es diferente: con {age} años ya pide minutos a gritos.', { n: pearls.length, name: best.name, age: best.age })
+        };
+      }
       default:
         return { short: t('Cantera activa'), quote: t('Dos juveniles del filial están listos por si necesitas completar la convocatoria.') };
     }
@@ -451,6 +469,27 @@
             <td class="num med">${p.med}</td><td>${meter(p.moral)}</td><td>${meter(p.form)}</td>
             <td>${p.injured ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>` : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`}</td>
           </tr>`).join('')}</tbody></table>`
+      };
+    },
+
+    filial() {
+      const youth = youthList();
+      /* El potencial oculto solo se insinúa: texto difuso + estrellas. */
+      const tierOf = pot => pot >= 88 ? ['Proyecto de crack', 5]
+        : pot >= 80 ? ['Mucho futuro', 4]
+        : pot >= 72 ? ['Buena promesa', 3] : ['Por pulir', 2];
+      const rows = youth.map(y => {
+        const [label, stars] = tierOf(y.potential);
+        return `<div class="item"><span class="tag pos-${y.pos}">${t(POS_SHORT[y.pos])}</span>
+          <div class="item__main"><div class="item__title">${esc(y.name)} <span class="item__media">${t('{n} años', { n: y.age })}</span></div>
+          <div class="item__sub">${t(label)}<span class="stars stars--inline">${'★'.repeat(stars)}<span>${'★'.repeat(5 - stars)}</span></span></div></div>
+          <button class="btn btn--go" data-action="promote" data-arg="${esc(y.id)}">${t('Subir al primer equipo')}</button></div>`;
+      }).join('');
+      return {
+        tag: t('Filial'), title: `${t('Filial')} · ${L.team(U).name} ${D.season}`,
+        html: youth.length
+          ? `<p class="note">${t('Las promesas del club antes de su salto. El coordinador de cantera solo se moja con impresiones: el futuro no se ficha en certezas.')}</p><div class="list">${rows}</div>`
+          : `<p class="note">${t('No hay juveniles destacados en el filial esta temporada. El coordinador sigue peinando los campos de la ciudad.')}</p>`
       };
     },
 
@@ -917,6 +956,11 @@
     'res-week'(d) { resultsView += Number(d); Sound.click(); refresh(); },
     'view-week'(j) { S().view = Number(j); closeModal(); announceView(); },
     sign(id) { if (L.sign(id)) { Sound.save(); toast(t('¡Fichaje cerrado!')); } refresh(); renderAll(); },
+    promote(id) {
+      const y = (D.youth || []).find(x => x.id === id);
+      if (L.promote(id)) { Sound.save(); toast(t('{name} ya es jugador del primer equipo', { name: y ? y.name : '' })); }
+      refresh(); renderAll();
+    },
     'upgrade-staff'(id) { if (L.upgradeStaff(id)) Sound.save(); refresh(); renderAll(); },
     build(id) { if (L.buyUpgrade(id)) { Sound.save(); toast(t('Obras adjudicadas')); } refresh(); renderAll(); },
     bonus(b) { S().bonus = Number(b); Sound.click(); refresh(); },

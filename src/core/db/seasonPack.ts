@@ -44,11 +44,27 @@ export interface SeasonPlayer {
   pcf: PlayerPcf;
 }
 
+/** Juvenil real de la cantera: aún no ha debutado en primera (mundo vivo). */
+export interface SeasonYouth {
+  name: string;
+  qid: string | null;
+  position: PcfPosition;
+  birth_date: string | null;
+  /** Edad que tiene en la temporada del pack (al 1 de julio del año de inicio). */
+  age_in_season: number | null;
+  /** Año de su debut histórico real (T+1..T+3); nunca se muestra en el juego. */
+  debut_year: number;
+  /** Techo oculto 62-95 derivado de su trayectoria real; nunca se muestra exacto. */
+  potential: number;
+}
+
 export interface SeasonClub {
   club_wikipedia_title: string;
   club_qid: string | null;
   club_name: string | null;
   squad: SeasonPlayer[];
+  /** Cantera del club en esta temporada (vacía si no hay datos). */
+  youth: SeasonYouth[];
 }
 
 export interface SeasonPack {

@@ -3,16 +3,30 @@
 """Cantera del mundo vivo: jugadores reales ANTES de su debut.
 
 Para cada temporada T y cada club, genera los juveniles: jugadores cuyo
-debut real (primer start_year de su career en ese club) cae en T+1..T+3.
-Asi un Beckham que debuto en 1995 es visible como promesa desde 1992.
+debut real EN PRIMERA cae en T+1..T+3 y que se formaron en ese club (su
+primera etapa senior es ahí). Así un Beckham que debutó en 1995 es visible
+como promesa del Manchester United desde 1992, pero Zidane NO sale como
+"juvenil" del Real Madrid en 2000 por mucho que fichara en 2001.
 
-El potencial se estima de la trayectoria real: apps/goals maximos por ano
-en sus mejores etapas -> techo oculto determinista. El destino queda abierto.
+Reglas de calidad:
+  - debut senior = primera etapa de la carrera que NO es un filial.
+    Los filiales (Real Madrid Castilla, Barcelona B, Jong Ajax...) son
+    parte de la cantera del club matriz: Portillo (Castilla 2001 ->
+    Real Madrid 2002) es perla del Madrid con debut senior en 2002.
+    Un filial se reconoce por patrones de nombre (Jong, B, II, Reserves,
+    Primavera, U23...) o porque su nombre arranca con la raíz de un club
+    posterior de la misma carrera.
+  - edad en el año del debut senior <= MAX_DEBUT_AGE (sin traspasados).
+  - fecha de nacimiento conocida (sin ella no hay edad que mostrar).
+
+El potencial se estima de la trayectoria real: apps máximos por año en sus
+mejores etapas -> techo oculto determinista. El destino queda abierto.
 
 Salida: tools/db/youth_intake.json
-  { "ESP-LL|2000-01": { "<club_wikipedia_title>": [ {player...} ] } }
+  { "<season_label>": { "<club_wikipedia_title>": [ {player...} ] } }
 """
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -22,6 +36,28 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE.parent.parent / "artifacts" / "openfootballbase"
 OUT = HERE / "youth_intake.json"
 WINDOW = (1, 3)  # debut en T+1..T+3 -> aparece como juvenil en T
+MAX_DEBUT_AGE = 22  # un debutante mayor no es producto de cantera
+
+STRUCT = {"fc", "cf", "afc", "sc", "ac", "cd", "rcd", "ud", "us", "as", "ss",
+          "sk", "fk", "bk", "if", "sv", "ssc", "ogc", "rc", "calcio", "club", "the"}
+RESERVE_RE = re.compile(
+    r"\bjong\b|\breserves?\b|\bprimavera\b|\bu-?(?:1[789]|2[013])\b|"
+    r"\byouth\b|\bacademy\b|\bjuvenil\b", re.I)
+RESERVE_SUFFIX = re.compile(r"\s(?:B|II|III)\.?$")
+
+
+def club_root(title: str) -> str:
+    """Raíz significativa del nombre: sin tokens estructurales (FC, CF...)."""
+    words = [w for w in re.split(r"\s+", (title or "").lower())
+             if w.strip(".") not in STRUCT and any(ch.isalpha() for ch in w)]
+    return " ".join(words)
+
+
+def is_reserve_name(title: str) -> bool:
+    t = (title or "").strip()
+    if not t:
+        return False
+    return bool(RESERVE_RE.search(t) or RESERVE_SUFFIX.search(t))
 
 
 def main():
@@ -44,23 +80,49 @@ def main():
     for q, p, n in pos_rows:
         pos[q][p] = n
 
-    # primera etapa por (jugador, club) = debut en ese club; techo = mejor ratio apps/ano
-    debut = {}
-    peak = defaultdict(float)
+    # Trayectorias ordenadas por jugador.
+    career = defaultdict(list)
     info = {}
     for qid, player, club, club_qid, sy, ey, apps, goals in rows:
-        span = max(1, (ey or sy + 1) - sy + 1)
-        ratio = (apps or 0) / span
-        key = (qid, club)
-        if key not in debut or sy < debut[key]:
-            debut[key] = sy
-        peak[qid] = max(peak[qid], ratio)
+        career[qid].append((sy or 9999, ey or (sy or 9999) + 1, club, apps or 0))
         info[qid] = player
+    for entries in career.values():
+        entries.sort()
+
+    # Debut senior por jugador: primera etapa no-filial. Pico = mejor ratio apps/año.
+    senior_debut = {}   # qid -> (club, year)
+    peak = defaultdict(float)
+    for qid, entries in career.items():
+        for sy, ey, club, apps in entries:
+            span = max(1, ey - sy + 1)
+            peak[qid] = max(peak[qid], apps / span)
+        for idx, (sy, ey, club, apps) in enumerate(entries):
+            if is_reserve_name(club):
+                continue
+            rest = [club_root(other) for _s, _e, other, _a in entries[idx + 1:]]
+            rest = [r for r in rest if r]
+            low = club_root(club)
+            if low and any(low.startswith(r) for r in rest):
+                continue  # filial de un club posterior de la misma familia
+            senior_debut[qid] = (club, sy)
+            break
+
+    def debut_age(qid, sy):
+        b = births.get(qid)
+        if not b or len(b) < 4:
+            return None
+        try:
+            return sy - int(b[:4])
+        except ValueError:
+            return None
 
     POS_MAP = {"GK": "POR", "DF": "DEF", "MF": "MED", "FW": "DEL"}
-    # indice: club -> ano -> juveniles
+    # índice: club -> año -> juveniles
     by_club_year = defaultdict(list)
-    for (qid, club), sy in debut.items():
+    for qid, (club, sy) in senior_debut.items():
+        age = debut_age(qid, sy)
+        if age is None or age > MAX_DEBUT_AGE or age < 14:
+            continue  # sin fecha fiable o debut tardío: fuera de la cantera
         potencial = min(95, 62 + round(peak[qid] / 30 * 33)) if peak[qid] else 68
         positions = pos.get(qid) or {}
         best_pos = POS_MAP.get(max(positions, key=positions.get), "MED") if positions else "MED"
@@ -70,14 +132,13 @@ def main():
             "potential": potencial,
         })
 
-    # proyectar a temporadas: juvenil visible WINDOW anos antes del debut
+    # proyectar a temporadas: juvenil visible WINDOW años antes del debut
     seasons = {}
     for (club, dy), players in by_club_year.items():
         for delta in range(WINDOW[0], WINDOW[1] + 1):
             y = dy - delta
             label = f"{y}-{str(y + 1)[2:]}"
-            key = label  # la competicion se resuelve en el merge posterior por club
-            seasons.setdefault((club, key), []).extend(
+            seasons.setdefault((club, label), []).extend(
                 {**p, "years_to_debut": delta} for p in players)
 
     out = {}

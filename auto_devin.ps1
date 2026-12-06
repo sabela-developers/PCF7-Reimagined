@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Continue'
+﻿﻿$ErrorActionPreference = 'Continue'
 # =====================================================================
 # PCF7-REIMAGINED — BUCLE AUTÓNOMO DE SESIONES DEVIN
 # Adaptado de PCFutbol-preserve/auto_devin.ps1.
@@ -47,8 +47,9 @@ es el frontend del juego, alimentado con datos reales vía packboot.js (ver docs
 Bloques pendientes en orden acordado con el usuario:
 1. Composición panorámica integrada (launcher primero como prueba de concepto: contenido
    fluido que usa el ancho real sin deformar; nada de estadio de relleno como parche).
-2. Mundo vivo: filial con debutantes reales (tools/db/youth_intake.py ya genera la base),
-   regla de oro (juvenil fichado no aparece en su club histórico), entre-temporadas con
+2. Mundo vivo: HECHO el filial con debutantes reales (ventana FILIAL en el desk,
+   juveniles reales pre-debut, subida al primer equipo jugable). Pendiente: regla de
+   oro (juvenil fichado no aparece en su club histórico), entre-temporadas con
    potencial y retiradas históricas.
 3. PRIORIDAD ALTA: medias reales FIFA/FC via SoFIFA (spec completa en docs/ROADMAP.md,
    seccion "Spec: medias reales FIFA/FC"). Sustituye la calibracion heuristica: datasets

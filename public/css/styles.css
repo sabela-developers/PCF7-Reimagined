@@ -593,6 +593,7 @@ html.show-bg .backdrop {
 .t-sign      { --accent: #fbbf24; }
 .t-staff     { --accent: #22d3ee; }
 .t-squad     { --accent: #f87171; }
+.t-youth     { --accent: #a3e635; }
 .t-lineup    { --accent: #4ade80; }
 .t-tactics   { --accent: #fbbf24; }
 .t-scout     { --accent: #a78bfa; }
@@ -1073,6 +1074,7 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 .rival__info .muted { margin: 4px 0 8px; }
 .stars { margin-bottom: 14px; font-size: 22px; color: var(--gold); letter-spacing: 3px; }
 .stars span { color: #334155; }
+.stars--inline { display: inline-block; margin: 0 0 0 6px; font-size: 13px; letter-spacing: 1px; vertical-align: -1px; }
 .scout { padding: 12px 14px; border-radius: 10px; background: rgba(124, 58, 237, .18); border: 1px solid rgba(167, 139, 250, .45); }
 
 /* Estadio */

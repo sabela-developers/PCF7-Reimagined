@@ -82,6 +82,7 @@ PCF.packboot = (() => {
       D.tvIncome = p.economy.tvIncome;
       D.stadiumCapacity = p.economy.stadiumCapacity;
     }
+    D.youth = Array.isArray(p.youth) ? p.youth : [];
     if (p.segundaTeams && p.segundaTeams.length) D.segundaTeams = p.segundaTeams;
     if (p.uefaTeams && p.uefaTeams.length) D.uefaTeams = p.uefaTeams;
     if (D.competitions && D.competitions.liga) {
@@ -204,6 +205,18 @@ PCF.packboot = (() => {
       });
     }
 
+    // Cantera del club: juveniles reales antes de su debut histórico (mundo vivo).
+    // El potencial viaja oculto: la interfaz solo muestra una valoración difusa.
+    const youth = ((club && club.youth) || []).map((y, i) => ({
+      id: y.qid || (sel.team + '-y' + i),
+      name: y.name,
+      short: shortName(y.name),
+      pos: y.position,
+      age: y.age_in_season,
+      potential: y.potential,
+      debut: y.debut_year
+    }));
+
     // Economía escalada por la fuerza del equipo (en millones, escala del motor).
     const economy = {
       startMoney: Math.round(400 + userStrength * 16),
@@ -224,7 +237,8 @@ PCF.packboot = (() => {
       teams,
       squad,
       transfers,
-      economy
+      economy,
+      youth
     };
   }
 

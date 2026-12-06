@@ -33,7 +33,9 @@ await page.waitForTimeout(900);
 await page.locator('.ps-btn--go, [data-ps="go"]').first().click();
 await page.waitForTimeout(2000);
 
-// teamsel → temporada 2000/2001
+// teamsel → temporada 2000/2001 (el selector vive en un panel plegable)
+const ypanel = page.locator('[data-ts="ypanel"]').first();
+if (await ypanel.count()) { await ypanel.click(); await page.waitForTimeout(600); }
 const yr = page.locator('[data-ts="year:2000/2001"]').first();
 if (await yr.count()) { await yr.click(); await page.waitForTimeout(900); }
 else errors.push('no existe el botón de temporada 2000/2001');

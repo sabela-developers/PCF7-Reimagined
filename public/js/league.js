@@ -488,6 +488,29 @@ PCF.league = (() => {
     return true;
   }
 
+  /* Cantera: subir un juvenil al primer equipo. La media de debutante es
+     baja y deriva del potencial oculto (rango junior 50-70, determinista por
+     jugador); el dorsal sale de la numeración alta, como en la realidad. */
+  function promote(id) {
+    const y = (D.youth || []).find(x => x.id === id);
+    if (!y || S.squad.some(p => p.id === 'y' + id)) return false;
+    const used = new Set(S.squad.map(p => p.num));
+    let num = 26;
+    while (used.has(num)) num++;
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 131 + id.charCodeAt(i)) & 0x7fffffff;
+    const med = clamp(Math.round(y.potential * 0.75) - 4 + (h % 3), 50, 70);
+    S.squad.push({
+      id: 'y' + id, num, name: y.name, short: y.short, pos: y.pos, med,
+      age: y.age, moral: randInt(86, 94), form: randInt(90, 97), injured: 0, youth: true
+    });
+    addNews(y.potential >= 88
+      ? '¡La perla {name} sube al primer equipo! En el filial llevan meses avisando de que es diferente.'
+      : '{name} sube al primer equipo desde el filial. La cantera sigue dando frutos.',
+      { name: y.name }, 'Cantera');
+    return true;
+  }
+
   const staffUpgradeCost = id => 30 * level(id);
 
   function upgradeStaff(id) {
@@ -547,7 +570,7 @@ PCF.league = (() => {
     standings, positionOf,
     player, level, autoPick, setSlot, setFormation, userStrength,
     playNext, gateEstimate, weeklyWages,
-    sign, upgradeStaff, staffUpgradeCost, buyUpgrade,
+    sign, promote, upgradeStaff, staffUpgradeCost, buyUpgrade,
     fmt, clamp
   };
 })();

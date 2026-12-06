@@ -28,3 +28,6 @@ tools/db/temporadas_manifest_pre2000.json
 public/data/
 tools/db/youth_intake.json
 .devin/
+
+# Python cache
+__pycache__/

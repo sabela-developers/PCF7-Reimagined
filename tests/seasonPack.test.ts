@@ -21,6 +21,38 @@ describe('SeasonPack (datos históricos)', () => {
     }
   });
 
+  it('lleva la cantera inyectada: juveniles reales pre-debut, coherentes y sin solapes', () => {
+    const pack = JSON.parse(readFileSync(SAMPLE, 'utf8')) as SeasonPack;
+    const seasonYear = Number(pack.season_label.slice(0, 4));
+    const squadQids = new Set(pack.clubs.flatMap(c => c.squad.map(p => p.qid).filter(Boolean)));
+    let total = 0;
+    let clubsConCantera = 0;
+    for (const club of pack.clubs) {
+      expect(Array.isArray(club.youth)).toBe(true);
+      expect(club.youth.length).toBeLessThanOrEqual(12);
+      if (club.youth.length) clubsConCantera++;
+      for (const y of club.youth) {
+        total++;
+        expect(typeof y.name).toBe('string');
+        expect(y.name.length).toBeGreaterThan(1);
+        expect(['POR', 'DEF', 'MED', 'DEL']).toContain(y.position);
+        expect(y.birth_date).toMatch(/^\d{4}-\d{2}-\d{2}/);
+        expect(y.age_in_season).toBeGreaterThanOrEqual(14);
+        expect(y.age_in_season!).toBeLessThanOrEqual(23);
+        expect(y.potential).toBeGreaterThanOrEqual(60);
+        expect(y.potential).toBeLessThanOrEqual(95);
+        // pre-debut: su debut histórico cae DESPUÉS de la temporada en curso
+        expect(y.debut_year).toBeGreaterThan(seasonYear);
+        expect(y.debut_year).toBeLessThanOrEqual(seasonYear + 3);
+        // nunca solapa con una plantilla de primera de la misma liga
+        expect(squadQids.has(y.qid)).toBe(false);
+      }
+    }
+    // La Liga 2000/01 es una liga rica en datos: la mayoría de clubes tienen filial
+    expect(clubsConCantera).toBeGreaterThanOrEqual(10);
+    expect(total).toBeGreaterThan(40);
+  });
+
   it('loadSeasonPack parsea la respuesta del servidor', async () => {
     const pack: SeasonPack = {
       country: 'España', country_code: 'ESP', league_name: 'La Liga',

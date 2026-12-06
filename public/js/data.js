@@ -170,7 +170,7 @@ PCF.DATA = {
       look: { scene: 'office', skin: '#e4ad87', hair: 'side', hairColor: '#b8bcc4', outfit: 'suit', color: '#111827', tie: '#dc2626', acc: [] } },
     { id: 'instalaciones', photo: 'https://images.unsplash.com/photo-1787672357491-d43acdf974cb?auto=format&fit=crop&crop=faces&w=420&h=320&q=80', role: 'Jefe de instalaciones', tag: 'Instalaciones', name: 'Fermín Zambrano', level: 4, salary: 28, link: 'estadio',
       look: { scene: 'stadium', skin: '#cf9570', hair: 'short', hairColor: '#4b3621', outfit: 'polo', color: '#ea580c', acc: ['helmet', 'mustache'] } },
-    { id: 'cantera', photo: 'https://images.unsplash.com/photo-1762746301772-dc80ac6beffe?auto=format&fit=crop&crop=faces&w=420&h=320&q=80', role: 'Coordinador de cantera', tag: 'Cantera', name: 'Jorge Morales', level: 3, salary: 30, link: 'plantilla',
+    { id: 'cantera', photo: 'https://images.unsplash.com/photo-1762746301772-dc80ac6beffe?auto=format&fit=crop&crop=faces&w=420&h=320&q=80', role: 'Coordinador de cantera', tag: 'Cantera', name: 'Jorge Morales', level: 3, salary: 30, link: 'filial',
       look: { scene: 'pitch', skin: '#b97a56', hair: 'short', hairColor: '#1c1410', outfit: 'tracksuit', color: '#dc2626', acc: ['headset'] } }
   ],
 

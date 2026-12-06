@@ -113,6 +113,18 @@ PCF.icons3d = (() => {
         ${bust(28, 26, 1.05, 'dark', false)}${bust(72, 26, 1.05, 'dark', false)}${bust(50, 22, 1.35, 'blue', true)}
         <rect x="10" y="48" width="80" height="5" rx="1.5" fill="url(#g3-wood)"/></g>`,
 
+    'i3-youth': `<g filter="url(#g3-sh)">
+        <rect x="10" y="45" width="80" height="8" rx="2.5" fill="url(#g3-pitch)"/>
+        <rect x="10" y="45" width="80" height="2.5" rx="1.2" fill="#fff" opacity=".18"/>
+        <g transform="translate(48,40) scale(.58) translate(-50,-28)">
+          <path d="M38 5 L45 2 C47 7 53 7 55 2 L62 5 L76 13 L70 25 L64 22 V53 H36 V22 L30 25 L24 13 Z" fill="url(#g3-green)"/>
+          <path d="M45 2 C47 7 53 7 55 2" stroke="#14532d" stroke-width="2.6" fill="none"/>
+          <path d="M38 5 L45 2 C47 7 53 7 55 2 L62 5 L76 13 L70 25 L64 22 V53 H36 V22 L30 25 L24 13 Z" fill="none" stroke="#052e16" stroke-width=".9"/>
+        </g>
+        <path d="M58 40 C64 32 68 26 70 19" stroke="#fde047" stroke-width="1.6" fill="none" stroke-dasharray="3 2.2" stroke-linecap="round"/>
+        <circle cx="71" cy="12" r="10" fill="url(#g3-glowY)"/>
+        <path d="M71 4.5 l2.4 5 5.5 .6 -4.1 3.6 1.1 5.4 -4.9 -2.9 -4.9 2.9 1.1 -5.4 -4.1 -3.6 5.5 -.6 z" fill="url(#g3-gold)" stroke="#713f12" stroke-width=".6"/></g>`,
+
     'i3-squad': `<g filter="url(#g3-sh)">
         <defs><clipPath id="g3-jersey"><path d="M38 5 L45 2 C47 7 53 7 55 2 L62 5 L76 13 L70 25 L64 22 V53 H36 V22 L30 25 L24 13 Z"/></clipPath></defs>
         <path d="M38 5 L45 2 C47 7 53 7 55 2 L62 5 L76 13 L70 25 L64 22 V53 H36 V22 L30 25 L24 13 Z" fill="#f8fafc"/>

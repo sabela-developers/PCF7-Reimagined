@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from club_colors import kit_for
+from export_youth import inject_all as inject_youth
 
 HERE = Path(__file__).resolve().parent
 SEASONS_DIR = HERE.parent.parent / "public" / "data" / "seasons"
@@ -95,6 +96,11 @@ def club_strength(squad: list) -> float:
 
 
 def main() -> None:
+    # Primero la cantera: los packs llevan el filial de cada club (ladrillo
+    # del mundo vivo). Idempotente; reescribe los season JSON in situ.
+    packs_y, clubs_y, players_y = inject_youth()
+    if packs_y:
+        print(f"[youth] cantera inyectada: {players_y} juveniles en {clubs_y} clubes ({packs_y} packs)")
     ids_in_map = map_ids()
     leagues = []
     skipped_small = skipped_map = collisions = 0
