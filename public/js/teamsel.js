@@ -26,7 +26,7 @@ PCF.teamsel = (() => {
     const seasons = W().seasons();
     const saved = W().saved() || W().current();
     st.name = (saved && saved.name) || W().defaultName();
-    st.season = seasons.includes(saved.season) ? saved.season : (seasons[seasons.length - 1] || '');
+    st.season = seasons[seasons.length - 1] || '';  // por defecto siempre la ultima temporada
     st.country = ''; st.tier = 1; st.team = ''; st.region = 'mundo';
     if (W().find(st.season, saved.country, saved.tier)) {
       st.country = saved.country; st.tier = Number(saved.tier);
