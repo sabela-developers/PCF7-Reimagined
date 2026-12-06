@@ -157,8 +157,25 @@ PCF.world = (() => {
     if (saved && !apply(saved)) { try { localStorage.removeItem(START_KEY); } catch (e) { /* nada */ } }
   }
 
+  /* ---------- BASE DE DATOS (clubes/jugadores/entrenadores por temporada) ----------
+     PCF.world.addDB({ clubs: {...}, players: {...}, coaches: {...} })
+     Los datos se fusionan por id y por temporada (merge profundo). Lo que
+     falte se muestra como "—" en la interfaz. packboot alimenta esto desde
+     los SeasonPacks con los hechos de carrera (export_facts). */
+  const DB = { clubs: {}, players: {}, coaches: {} };
+  const mergeDeep = (a, b) => {
+    Object.keys(b || {}).forEach(k => {
+      const v = b[k];
+      if (v && typeof v === 'object' && !Array.isArray(v)) a[k] = mergeDeep(a[k] && typeof a[k] === 'object' && !Array.isArray(a[k]) ? a[k] : {}, v);
+      else a[k] = v;
+    });
+    return a;
+  };
+  const addDB = d => { ['clubs', 'players', 'coaches'].forEach(k => mergeDeep(DB[k], (d || {})[k])); };
+
   return {
     add, addAll, seasons, leaguesOf, countries, find, current, start, apply, consumeAutoEnter, sameGame,
+    addDB, db: () => DB,
     all: () => LEAGUES.slice(), saved: readSaved, defaultName: () => DEFAULT_NAME
   };
 })();

@@ -397,6 +397,7 @@ PCF.launcher = (() => {
     const m = byId(id);
     if (!m) return;
     api.Sound.click();
+    if (m.id === 'basedatos' && PCF.database) { PCF.database.show(); return; }
     if (m.manager) { PCF.setup.show(); return; }
     if (m.soon) { api.open('modulo', m.id); return; }
     api.open(m.id);

@@ -361,6 +361,8 @@ PCF.packboot = (() => {
       const res = await fetch('data/seasons/' + entry.pack + '.json');
       if (!res.ok) throw new Error('pack ' + res.status);
       const pack = await res.json();
+      feedDB(pack, entry.season);
+      fedPacks[sel.season + '|' + sel.country + '|' + Number(sel.tier)] = true;
       const payload = derive(pack, sel, entry);
       try {
         localStorage.setItem(BOOT_KEY, JSON.stringify(payload));
@@ -375,8 +377,81 @@ PCF.packboot = (() => {
     }
   }
 
+  /* ---------------------------------------------------------------------
+     PUENTE BASE DE DATOS — SeasonPack → PCF.world.addDB
+
+     Alimenta las pantallas de Base de datos con lo que el pack ya trae:
+     clubes (estadio, aforo, ciudad, plantilla por temporada) y jugadores
+     (nombre completo/short, dorsal, posición, nacimiento, nacionalidad y
+     los hechos de carrera inyectados por export_facts). Los packs se
+     cargan perezosamente: cada liga/temporada se alimenta una sola vez.
+  --------------------------------------------------------------------- */
+  const fedPacks = {};
+
+  const prevSeasonKey = sk => {
+    const m = String(sk).match(/^(\d{4})\/(\d{4})$/);
+    return m ? `${+m[1] - 1}/${+m[2] - 1}` : null;
+  };
+
+  function feedDB(pack, seasonKey) {
+    if (!pack || !PCF.world.addDB) return 0;
+    const clubs = {}, players = {};
+    const prevKey = prevSeasonKey(seasonKey);
+    (pack.clubs || []).forEach(c => {
+      const cid = c.club_qid || c.club_wikipedia_title;
+      if (!cid) return;
+      const squadIds = [];
+      (c.squad || []).forEach((pl, i) => {
+        const pid = pl.qid || (cid + '-p' + i);
+        squadIds.push(pid);
+        const f = pl.f || {};
+        const seasonSlot = {
+          num: pl.shirt || (i + 1), club: cid,
+          med: Math.max(40, Math.min(99, Math.round((pl.pcf && pl.pcf.media) || 0))) || undefined
+        };
+        if (f.pcl) seasonSlot.from = f.pcl;
+        const entry = {
+          id: pid, name: displayName(pl.name), short: shortName(pl.name), pos: pl.position,
+          nationality: pl.nationality, seasons: { [seasonKey]: seasonSlot }
+        };
+        if (pl.birth_date) entry.born = { date: pl.birth_date };
+        // Los partidos/goles de la temporada anterior se cuelgan de la
+        // temporada a la que pertenecen (seccion "Temp. anterior").
+        if (prevKey && f.pa) {
+          entry.seasons[prevKey] = { stats: { pj: f.pa, gol: f.pg || 0 } };
+        }
+        players[pid] = entry;
+      });
+      clubs[cid] = {
+        id: cid, name: aliasClub(c.club_name),
+        stadium: c.stadium || '', capacity: c.stadium_capacity ? Number(c.stadium_capacity).toLocaleString('es-ES') : '',
+        seasons: { [seasonKey]: { squad: squadIds } }
+      };
+    });
+    PCF.world.addDB({ clubs, players });
+    return Object.keys(players).length;
+  }
+
+  /* Carga perezosa: garantiza que la liga season|country|tier esta
+     alimentada en la base de datos. Devuelve promesa con true si alimento. */
+  function ensureLeague(season, country, tier) {
+    const key = season + '|' + country + '|' + Number(tier);
+    if (fedPacks[key]) return Promise.resolve(false);
+    const go = (worldPromise ? Promise.resolve(worldPromise) : loadWorld()).then(() => {
+      const entry = REG && REG[key];
+      if (!entry) return false;
+      fedPacks[key] = true;  // marca antes del fetch: reintentos solo tras recargar
+      return fetch('data/seasons/' + entry.pack + '.json')
+        .then(r => { if (!r.ok) throw new Error('pack ' + r.status); return r.json(); })
+        .then(pack => feedDB(pack, entry.season) > 0)
+        .catch(err => { console.error('[packboot] dbfeed fallo para ' + key, err); delete fedPacks[key]; return false; });
+    });
+    return go;
+  }
+
   return {
-    loadWorld, prepare,
+    loadWorld, prepare, ensureLeague,
+    feedDB,
     alias: aliasClub,
     booted: () => booted,
     active: () => !!booted

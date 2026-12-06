@@ -1110,6 +1110,8 @@
       optionsTab(k) { optTab = k; open('opciones'); } });
     PCF.setup.mount({ t, esc, L, G, SET, Sound, transitionMs, renderAll, speak });
     PCF.teamsel.mount({ t, esc, G, SET, Sound, transitionMs });
+    if (PCF.database) PCF.database.mount({ t, esc, G, SET, Sound, transitionMs });
+    if (PCF.packboot && PCF.packboot.loadWorld) PCF.packboot.loadWorld();
     Object.assign(SECTIONS, LA.sections());
     Object.assign(ACTIONS, LA.actions());
     fitStage();

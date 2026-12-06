@@ -1,0 +1,514 @@
+/* =========================================================================
+   PC FÚTBOL 7 · REMAKE — BASE DE DATOS
+   Club → ficha del club → plantilla → ficha de jugador / entrenador.
+   Todo depende de la TEMPORADA elegida arriba a la derecha: plantilla, edad,
+   descripción técnica, trayectoria, palmarés y estadísticas cambian con ella.
+   Datos reales: PCF.world.addDB({...}) (formato en js/world.js).
+   Sin datos reales, se usan DATOS DE EJEMPLO inventados (interruptor en la barra).
+   ========================================================================= */
+window.PCF = window.PCF || {};
+
+PCF.database = (() => {
+  let api = null, root = null, visible = false;
+  const st = { season: '', country: 'ES', tier: 1, view: 'clubs', club: '', player: '', coach: '', page: 'datos', demo: true };
+  const DEMO_KEY = 'pcf7-db-ejemplo';
+  const NOTE_KEY = 'pcf7-db-notas-';
+  const W = () => PCF.world;
+  const D = () => PCF.DATA;
+  const yearOf = s => parseInt(s, 10) || 0;
+  const shortSeason = s => { const m = String(s).match(/^(\d{4})\D+(\d{2,4})$/); return m ? m[1].slice(2) + '/' + m[2].slice(-2) : s; };
+  const POS_NAME = { POR: 'Portero', DEF: 'Defensa', MED: 'Centrocampista', DEL: 'Delantero' };
+  const POS_COL = { POR: '#84cc16', DEF: '#f97316', MED: '#ef4444', DEL: '#b91c1c' };
+
+  /* ---------- generador de datos de EJEMPLO (inventados, deterministas) ---------- */
+  const hash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const rng = seed => { let a = hash(seed); return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const FIRST = ['Álvaro', 'Borja', 'Carlos', 'David', 'Emilio', 'Fabián', 'Gonzalo', 'Héctor', 'Íñigo', 'Jorge', 'Kike', 'Luis', 'Mario', 'Nacho', 'Óscar', 'Pablo', 'Raúl', 'Sergio', 'Tomás', 'Unai', 'Víctor', 'Xavi'];
+  const LAST = ['Alcaraz', 'Bermejo', 'Calvo', 'Duarte', 'Esteban', 'Fuentes', 'Gallardo', 'Herrero', 'Ibáñez', 'Jurado', 'Lozano', 'Marín', 'Nieto', 'Ochoa', 'Prieto', 'Quesada', 'Riaño', 'Soto', 'Tejero', 'Urrutia', 'Vidal', 'Zamora'];
+  const PLACES = ['Santander', 'Valencia', 'Sevilla', 'Bilbao', 'Zaragoza', 'Vigo', 'Málaga', 'Gijón', 'Murcia', 'Valladolid'];
+  const SLOTS = [['POR', 1], ['POR', 13], ['DEF', 2], ['DEF', 3], ['DEF', 4], ['DEF', 5], ['DEF', 12], ['DEF', 15], ['MED', 6], ['MED', 8], ['MED', 10], ['MED', 11], ['MED', 14], ['MED', 18], ['DEL', 7], ['DEL', 9], ['DEL', 19], ['DEL', 20]];
+  const FORMS = ['4-4-2 Rombo', '4-3-3', '5-3-2', '4-4-2', '3-4-3'];
+  const pick = (r, a) => a[Math.floor(r() * a.length)];
+  const ex = txt => `${txt}`; // marca de texto de ejemplo
+
+  const teamOf = (id, season) => {
+    const lg = W().find(season, st.country, st.tier);
+    return (lg && lg.teams.find(t => t.id === id)) || (D().teams || []).find(t => t.id === id) || { id, name: id, short: id, colors: ['#64748b', '#f8fafc'], pattern: 'solid' };
+  };
+
+  function demoPlayer(clubId, idx, season) {
+    const r = rng(clubId + ':p' + idx);
+    const [pos, num] = SLOTS[idx];
+    const realD = clubId === D().userTeam && season === D().season ? D().squad.find(p => p.pos === pos && p.num === num) : null;
+    const birthYear = 1962 + Math.floor(r() * 17), month = 1 + Math.floor(r() * 12), day = 1 + Math.floor(r() * 28);
+    const f = pick(r, FIRST), l1 = pick(r, LAST), l2 = pick(r, LAST);
+    const name = realD ? realD.name : `${f} ${l1.toUpperCase()} ${l2}`;
+    return { id: `${clubId}-d${idx}`, demo: true, name, short: realD ? realD.short : l1, pos, num, birthYear, month, day,
+      place: pick(r, PLACES), height: 168 + Math.floor(r() * 26), weight: 64 + Math.floor(r() * 24), debut: birthYear + 18 + Math.floor(r() * 3), r };
+  }
+
+  function demoSquadIds(clubId, season) {
+    const y = yearOf(season);
+    return SLOTS.map((_, i) => demoPlayer(clubId, i, season)).filter(p => y - p.birthYear >= 18 && y - p.birthYear <= 38).map(p => p.id);
+  }
+
+  function fromDemo(id, season) {
+    const m = /^(.+)-d(\d+)$/.exec(id);
+    if (!m) return null;
+    const clubId = m[1], i = Number(m[2]), y = yearOf(season);
+    const p = demoPlayer(clubId, i, season);
+    const rs = rng(id + season);
+    const career = [];
+    for (let yy = p.debut; yy <= y; yy++) {
+      const rr = rng(id + 'c' + yy);
+      career.push({ season: `${yy}/${yy + 1}`, team: yy < y - 2 && rr() < .5 ? pick(rr, ['Rayo Alcobendas', 'C.D. Norte', 'Real Unión B', 'Atlético Sur']) : teamOf(clubId, season).name, div: pick(rr, ['1', '1', '2', '2B']), pj: 6 + Math.floor(rr() * 30), gol: p.pos === 'POR' ? 0 : Math.floor(rr() * (p.pos === 'DEL' ? 18 : 6)) });
+    }
+    const pj = 8 + Math.floor(rs() * 30), tit = Math.min(pj, Math.floor(pj * (.5 + rs() * .5)));
+    const zone = { POR: [50, 92], DEF: [pick(rs, [22, 50, 78]), 74], MED: [pick(rs, [30, 50, 70]), 50], DEL: [pick(rs, [35, 50, 65]), 22] }[p.pos];
+    return {
+      id, demo: true, name: p.name, short: p.short, pos: p.pos, num: p.num, club: clubId,
+      born: { date: `${p.birthYear}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`, place: `${p.place} (España)` },
+      nationality: 'España', international: i % 5 === 0 ? 'Internacional absoluto' : 'No internacional', from: i % 3 === 0 ? 'Cantera' : `${pick(p.r, PLACES)} (${String(y - 1 - Math.floor(p.r() * 3)).slice(2)})`,
+      height: (p.height / 100).toFixed(2).replace('.', ',') + ' m.', weight: p.weight + ' kg.',
+      career, honours: p.r() < .5 ? [{ season: p.debut + 4, title: 'Título de ejemplo', club: teamOf(clubId, season).name }] : [],
+      caps: i % 5 === 0 ? [{ season: `${y}/${y + 1}`, team: 'Selección de ejemplo', pj: 3 + Math.floor(rs() * 8), gol: p.pos === 'DEL' ? 2 : 0 }] : [],
+      trivia: [{ from: p.debut + '/' + (p.debut + 1), text: ex('Anécdota de ejemplo de sus primeros años como profesional.') }, { from: `${y}/${y + 1}`, text: ex(`Anécdota de ejemplo de la temporada ${season}.`) }],
+      status: rs() < .12 ? 'new' : rs() < .06 ? 'up' : rs() < .05 ? 'down' : 'cont',
+      tecnicas: ex(`Texto de ejemplo (${season}). Aquí va la descripción técnica del jugador en esa temporada: sus cualidades, cómo se mueve por el campo y en qué debe mejorar.`),
+      zone, stats: { pj, tit, min: tit * 85 + (pj - tit) * 22, gol: p.pos === 'POR' ? 0 : Math.floor(rs() * (p.pos === 'DEL' ? 20 : 7)), asi: Math.floor(rs() * 9), ama: Math.floor(rs() * 11), roj: Math.floor(rs() * 3), media: (5.4 + rs() * 2.8).toFixed(1).replace('.', ',') }
+    };
+  }
+
+  function demoCoach(clubId, season) {
+    const r = rng(clubId + ':coach');
+    const y = yearOf(season), rs = rng(clubId + 'c' + season);
+    const name = `${pick(r, FIRST)} ${pick(r, LAST).toUpperCase()} ${pick(r, LAST)}`;
+    const w = 8 + Math.floor(rs() * 16), d = 6 + Math.floor(rs() * 10), l = 38 - w - d;
+    return {
+      id: `${clubId}-dc`, demo: true, name, club: clubId, born: { date: `${y - 40 - Math.floor(r() * 18)}-03-12`, place: `${pick(r, PLACES)} (España)` }, nationality: 'España',
+      sistemas: ex(`Texto de ejemplo (${season}). Suele utilizar un ${pick(rs, FORMS)}. Aquí se describe el estilo de juego del entrenador esa temporada: presión, contragolpe, juego por bandas…`),
+      declaraciones: [ex(`Declaración de ejemplo de la temporada ${season}.`), ex('Otra declaración de ejemplo.')],
+      trivia: [{ from: y - 10, text: ex('Anécdota de ejemplo de su etapa como jugador.') }, { from: y, text: ex(`Anécdota de ejemplo de la temporada ${season}.`) }],
+      honours: [{ season: y - 3, title: 'Ascenso de ejemplo', club: teamOf(clubId, season).name }],
+      last: { pj: 38, g: w, e: d, p: l, pos: 1 + Math.floor(rs() * 12) },
+      career: { player: [{ season: `${y - 24}/${y - 23}`, team: 'C.D. Norte', div: '2B', pj: 20, gol: 3 }, { season: `${y - 20}/${y - 19}`, team: 'Real Unión B', div: '2', pj: 31, gol: 1 }],
+        coach: [{ season: `${y - 4}/${y - 3}`, team: 'C.D. Norte', div: '2B', pos: 4, com: 'Ascenso de ejemplo.' }, { season: `${y - 1}/${y}`, team: teamOf(clubId, season).name, div: '1', pos: 9, com: '—' }] }
+    };
+  }
+
+  /* ---------- acceso a datos: reales primero, ejemplo después ---------- */
+  const realClub = (id, season) => { const c = W().db().clubs[id]; return c ? { ...c, ...(c.seasons && c.seasons[season]) } : null; };
+
+  function clubInfo(id, season) {
+    const tm = teamOf(id, season), rc = realClub(id, season) || {};
+    const r = rng(id), y = yearOf(season), rs = rng(id + season);
+    const demo = st.demo && !rc.president;
+    const d = D();
+    return {
+      id, team: tm, name: rc.name || tm.name, demo,
+      president: rc.president || (demo ? `${pick(r, FIRST)} ${pick(r, LAST)}` : ''), founded: rc.founded || (demo ? 1900 + Math.floor(r() * 25) : ''),
+      budget: rc.budget || (demo ? `${1500 + Math.floor(rs() * 4200)} m.` : ''), members: rc.members || (demo ? `${(8 + Math.floor(rs() * 40)) * 1000}`.replace(/(\d)(\d{3})$/, '$1.$2') : ''),
+      sponsor: rc.sponsor || (demo ? 'PATROCINADOR DE EJEMPLO' : ''), supplier: rc.supplier || (demo ? 'PROVEEDOR DE EJEMPLO' : ''),
+      stadium: rc.stadium || tm.stadium || '', capacity: rc.capacity || (id === d.userTeam && season === d.season ? d.stadiumCapacity.toLocaleString('es-ES') : (demo ? (14000 + Math.floor(rs() * 60000)).toLocaleString('es-ES') : '')),
+      stadiumFounded: rc.stadiumFounded || (demo ? 1920 + Math.floor(r() * 60) : ''), pitch: rc.pitch || (demo ? `${100 + Math.floor(rs() * 6)}x${66 + Math.floor(rs() * 4)}` : ''),
+      honours: (rc.honours || []).filter(h => yearOf(h.season) <= y + 1), rc, y
+    };
+  }
+
+  function squadOf(clubId, season) {
+    const rc = realClub(clubId, season);
+    if (rc && rc.squad && rc.squad.length) return rc.squad.map(id => playerInfo(id, season)).filter(Boolean);
+    if (!st.demo) return [];
+    return demoSquadIds(clubId, season).map(id => playerInfo(id, season));
+  }
+
+  function playerInfo(id, season) {
+    const real = W().db().players[id];
+    const dem = fromDemo(id, season);
+    if (!real && !dem) return null;
+    const base = dem || { id, name: id, short: id, pos: 'MED', club: st.club, career: [], honours: [], caps: [], trivia: [], stats: null };
+    const ps = (real && real.seasons && real.seasons[season]) || {};
+    const o = { ...base, ...(real || {}), ...ps, stats: ps.stats || (real ? null : base.stats), demo: !real && !!dem };
+    if (real && !real.born && dem) o.demo = true;
+    return o;
+  }
+
+  function coachInfo(clubId, season) {
+    const rc = realClub(clubId, season) || {};
+    const real = rc.coach && W().db().coaches[rc.coach];
+    if (real) { const cs = (real.seasons && real.seasons[season]) || {}; return { id: rc.coach, club: clubId, ...real, ...cs, demo: false }; }
+    if (st.demo) return demoCoach(clubId, season);
+    const tm = teamOf(clubId, season);
+    return { id: clubId + '-c', club: clubId, name: tm.coach || '—', demo: false, trivia: [], honours: [], career: { player: [], coach: [] }, declaraciones: [] };
+  }
+
+  /* ---------- utilidades de pintado ---------- */
+  const E = s => api.esc(s == null ? '' : String(s));
+  const val = v => (v === undefined || v === null || v === '' ? '—' : E(v));
+  const ageAt = (born, season) => {
+    if (!born || !born.date) return '';
+    const [by, bm, bd] = born.date.split('-').map(Number);
+    const y = yearOf(season), ref = new Date(y, 7, 22);
+    let a = ref.getFullYear() - by;
+    if (ref < new Date(ref.getFullYear(), bm - 1, bd)) a--;
+    return a;
+  };
+  const dateEs = d => { if (!d) return ''; const [y, m, dd] = d.split('-'); return `${Number(dd)}/${Number(m)}/${y}`; };
+  const field = (label, value, cls = '', style = '') => `<div class="dbf ${cls}"${style ? ` style="${style}"` : ''}><span class="dbf__l">${E(api.t(label))}</span><span class="dbf__v">${value}</span></div>`;
+
+  const avatar = (tm, pos, id, big) => {
+    const r = rng(id || 'x'), skin = pick(r, ['#f2c9a0', '#e0ac7f', '#c68a5f', '#8d5a3b']), hair = pick(r, ['#1f1a17', '#3b2a1e', '#6b4a2b', '#b8893b', '#111']);
+    const c1 = (tm.colors && tm.colors[0]) || '#64748b', c2 = (tm.colors && tm.colors[1]) || '#f8fafc';
+    const gk = pos === 'POR';
+    return `<svg viewBox="0 0 64 72" class="db-av${big ? ' db-av--big' : ''}" aria-hidden="true">
+      <path d="M6 72c0-16 12-24 26-24s26 8 26 24z" fill="${gk ? '#38bdf8' : c1}"/><path d="M26 49l6 8 6-8" fill="none" stroke="${gk ? '#0c4a6e' : c2}" stroke-width="3"/>
+      <rect x="27" y="38" width="10" height="12" rx="4" fill="${skin}"/><ellipse cx="32" cy="29" rx="12" ry="14" fill="${skin}"/>
+      <path d="M20 27c0-12 7-16 13-16 8 0 12 6 11 16-3-5-7-7-12-7-5 0-9 2-12 7z" fill="${hair}"/></svg>`;
+  };
+
+  const stadiumArt = tm => {
+    const c = (tm.colors && tm.colors[0]) || '#2563eb';
+    return `<svg viewBox="0 0 320 210" class="db-stadium" aria-hidden="true">
+      <rect width="320" height="210" fill="#0d1f3f"/>
+      <ellipse cx="160" cy="110" rx="146" ry="88" fill="#1b2d52"/><ellipse cx="160" cy="110" rx="130" ry="76" fill="${c}" opacity=".85"/>
+      <ellipse cx="160" cy="110" rx="108" ry="58" fill="#d7dde8"/><ellipse cx="160" cy="110" rx="96" ry="48" fill="#2f8f3a"/>
+      <g stroke="#ffffff" stroke-opacity=".7" stroke-width="1.2" fill="none"><rect x="92" y="82" width="136" height="56" rx="2"/><line x1="160" y1="82" x2="160" y2="138"/><circle cx="160" cy="110" r="10"/></g>
+      <g fill="#fff" opacity=".18"><rect x="20" y="22" width="280" height="4"/><rect x="20" y="186" width="280" height="4"/></g></svg>`;
+  };
+
+  const pitchArt = (zone, pos) => {
+    const z = zone || { POR: [50, 92], DEF: [50, 74], MED: [50, 50], DEL: [50, 22] }[pos] || [50, 50];
+    return `<svg viewBox="0 0 100 150" class="db-pitch" aria-hidden="true">
+      <rect width="100" height="150" fill="#2f8f3a"/><g fill="#000" opacity=".07">${[0, 2, 4, 6, 8].map(i => `<rect y="${i * 16.6}" width="100" height="16.6"/>`).join('')}</g>
+      <g stroke="#fff" stroke-width="1" fill="none" opacity=".9"><rect x="2" y="2" width="96" height="146"/><line x1="2" y1="75" x2="98" y2="75"/><circle cx="50" cy="75" r="11"/>
+      <rect x="26" y="2" width="48" height="22"/><rect x="38" y="2" width="24" height="8"/><rect x="26" y="126" width="48" height="22"/><rect x="38" y="140" width="24" height="8"/></g>
+      <circle cx="${z[0]}" cy="${z[1] * 1.5}" r="14" fill="#fde047" opacity=".28"/><circle cx="${z[0]}" cy="${z[1] * 1.5}" r="5.5" fill="#fff" stroke="#111" stroke-width="1.2"/></svg>`;
+  };
+
+  /* Cabecera azul con título y rayas, como en las fichas clásicas. */
+  const band = title => `<div class="db-band"><span>${E(title)}</span><i></i><i></i><i></i><i></i><i></i></div>`;
+  const empty = txt => `<p class="db-empty">${E(api.t(txt))}</p>`;
+  const table = (heads, rows, cls = '') => `<div class="db-tablewrap"><table class="db-table ${cls}"><thead><tr>${heads.map(h => `<th>${E(api.t(h))}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c === '' || c == null ? '—' : E(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const bullets = list => (list && list.length ? `<ul class="db-bullets">${list.map(x => `<li>${E(x)}</li>`).join('')}</ul>` : empty('Sin datos para esta temporada.'));
+
+  /* ---------- vistas ---------- */
+  function viewClubs() {
+    const { t, G } = api;
+    const countries = W().countries(st.season);
+    const codes = Object.keys(countries);
+    if (!countries[st.country] && codes.length) { st.country = codes[0]; st.tier = countries[codes[0]][0].tier; }
+    const lgs = countries[st.country] || [];
+    if (!W().find(st.season, st.country, st.tier) && lgs.length) st.tier = lgs[0].tier;
+    const lg = W().find(st.season, st.country, st.tier);
+    const mapC = (PCF.MAP && PCF.MAP.countries) || [];
+    const nm = c => (mapC.find(x => x.id === c) || {}).n || c;
+    return `
+      ${band(t('Elige un club'))}
+      <div class="db-pickers">
+        <div class="db-chips" role="tablist">${codes.map(c => `<button class="ts-chip${c === st.country ? ' is-on' : ''}" data-db="country:${c}">${E(nm(c))}</button>`).join('')}</div>
+        <div class="db-chips">${lgs.map(l => `<button class="ts-div db-div${l.tier === st.tier ? ' is-on' : ''}" data-db="tier:${l.tier}"><span class="ts-div__tier">${l.tier}</span><span class="ts-div__name">${E(l.name)}</span><small>${l.teams.length}</small></button>`).join('')}</div>
+      </div>
+      <div class="db-clubs">${lg ? lg.teams.map(tm => `<button class="db-club" data-db="club:${E(tm.id)}"><span class="db-club__crest">${G.crest(tm)}</span><span class="db-club__name">${E(tm.name)}</span></button>`).join('') : empty('No hay ligas para esta temporada.')}</div>`;
+  }
+
+  function viewClub() {
+    const { t, G } = api;
+    const c = clubInfo(st.club, st.season);
+    return `
+      <div class="db-clubgrid">
+        <section class="dbp dbp--stadium">
+          <div class="db-stadium-wrap">${stadiumArt(c.team)}</div>
+          <div class="db-stadium-fields">
+            ${field('Estadio', val(c.stadium), 'c-green')}${field('Aforo', c.capacity ? val(c.capacity) + (c.capacity ? ' ' + E(t('espectadores')) : '') : '—', 'c-green')}
+            ${field('Fundación', val(c.stadiumFounded), 'c-green')}${field('Dimensiones', val(c.pitch), 'c-green')}
+          </div>
+        </section>
+        <section class="dbp dbp--info">
+          ${field('Nombre', val(c.name), 'c-indigo wide')}
+          <div class="db-two">${field('Presidente', val(c.president), 'c-blue')}${field('Fundación', val(c.founded), 'c-blue2')}</div>
+          <div class="db-two">${field('Presupuesto', val(c.budget), 'c-slate')}${field('Socios', val(c.members), 'c-slate2')}</div>
+          ${field('Patrocinador', val(c.sponsor), 'c-plum wide')}
+          ${field('Proveedor', val(c.supplier), 'c-purple wide')}
+        </section>
+        <aside class="db-side">
+          <div class="db-side__crest">${G.crest(c.team)}</div>
+          <button class="db-btn" data-db="squad">${E(t('Plantilla'))}</button>
+          <button class="db-btn" data-db="honours">${E(t('Palmarés'))}</button>
+          <button class="db-btn db-btn--flat" data-db="print">${E(t('Imprimir'))}</button>
+          <button class="db-btn db-btn--back" data-db="back">${E(t('Volver'))}</button>
+        </aside>
+      </div>`;
+  }
+
+  function viewHonours() {
+    const c = clubInfo(st.club, st.season);
+    const rows = c.honours.map(h => [h.season, h.title]);
+    return `${band(api.t('Palmarés'))}<div class="dbp dbp--page">${rows.length ? table(['Año', 'Título'], rows) : empty('Sin datos para esta temporada.')}
+      ${c.demo ? '' : ''}<div class="db-actions"><button class="db-btn db-btn--back" data-db="back">${E(api.t('Volver'))}</button></div></div>`;
+  }
+
+  function viewSquad() {
+    const { t, G } = api;
+    const tm = teamOf(st.club, st.season), squad = squadOf(st.club, st.season), coach = coachInfo(st.club, st.season);
+    const col = (pos, label, cls) => `<section class="db-col ${cls}"><h3 style="--c:${POS_COL[pos]}">${E(t(label))}</h3>${squad.filter(p => p.pos === pos).map(p => `
+      <button class="db-pl" data-db="player:${E(p.id)}">${avatar(tm, p.pos, p.id)}<span class="db-pl__n">${E(p.short || p.name)}</span><i class="db-mark db-mark--${E(p.status || 'cont')}"></i></button>`).join('') || `<p class="db-empty db-empty--s">${E(t('Sin jugadores.'))}</p>`}</section>`;
+    return `
+      <div class="db-squadhead"><div class="db-coachbox"><span>${E(t('Entrenador'))}</span><button data-db="coach">${E(coach.name || '—')}</button></div></div>
+      ${squad.length ? `<div class="dbq">${col('POR', 'Porteros', 'g-por')}${col('DEF', 'Defensas', 'g-def')}${col('MED', 'Medios', 'g-med')}${col('DEL', 'Delanteros', 'g-del')}</div>
+      <div class="db-legend"><span><i class="db-mark db-mark--cont"></i>${E(t('Continúa'))}</span><span><i class="db-mark db-mark--new"></i>${E(t('Nuevo fichaje'))}</span><span><i class="db-mark db-mark--up"></i>${E(t('Ascendido del filial'))}</span><span><i class="db-mark db-mark--down"></i>${E(t('Baja en el equipo'))}</span></div>`
+        : `<div class="dbp dbp--page">${empty('No hay plantilla para esta temporada. Activa los datos de ejemplo o importa tus datos.')}</div>`}
+      <div class="db-actions"><button class="db-btn db-btn--flat" data-db="print">${E(t('Imprimir'))}</button><button class="db-btn db-btn--back" data-db="back">${E(t('Volver'))}</button></div>`;
+  }
+
+  const PLAYER_TABS = [['tecnicas', 'C.Técnicas'], ['palmares', 'Palmarés'], ['trayectoria', 'Trayectoria'], ['internac', 'Internac.'], ['anecdotario', 'Anecdotario'], ['anterior', 'Temp. anterior']];
+  const PLAYER_SUB = [['datos', 'Datos'], ['notas', 'Notas'], ['seguimiento', 'Seguimiento']];
+  const COACH_TABS = [['sistemas', 'Sistemas habituales'], ['palmares', 'Palmarés'], ['anecdotario', 'Anecdotario'], ['ultima', 'Última temporada'], ['trayectoria', 'Trayectoria']];
+  const COACH_SUB = [['otros', 'Otros'], ['notas', 'Notas'], ['declaraciones', 'Declaraciones']];
+
+  const tabs = (list, active, kind, p) => `<nav class="db-tabs db-tabs--${kind}" role="tablist">${list.map(([k, l]) => `<button role="tab" class="db-tab${k === active ? ' is-on' : ''}${p.has && p.has[k] === false ? ' is-empty' : ''}" data-db="page:${k}" aria-selected="${k === active}">${E(api.t(l))}</button>`).join('')}</nav>`;
+  const notesBox = id => { let v = ''; try { v = localStorage.getItem(NOTE_KEY + id) || ''; } catch (e) { /* sin almacenamiento */ } return `<textarea class="db-notes" id="db-notes" data-note="${E(id)}" placeholder="${E(api.t('Escribe aquí tus notas…'))}" spellcheck="false">${E(v)}</textarea>`; };
+  const datesUpTo = (list, season, key = 'season') => (list || []).filter(x => yearOf(x[key]) <= yearOf(season));
+
+  function viewPlayer() {
+    const { t } = api;
+    const p = playerInfo(st.player, st.season);
+    if (!p) return empty('Sin datos.');
+    const tm = teamOf(st.club, st.season);
+    const age = ageAt(p.born, st.season);
+    const seasons = W().seasons(), idx = seasons.indexOf(st.season), prev = seasons[idx - 1];
+    const prevP = prev ? playerInfo(st.player, prev) : null;
+    const career = datesUpTo(p.career, st.season), honours = datesUpTo(p.honours, st.season), caps = datesUpTo(p.caps, st.season);
+    const trivia = (p.trivia || []).filter(x => yearOf(x.from) <= yearOf(st.season)).map(x => x.text);
+    const has = { tecnicas: !!p.tecnicas, palmares: honours.length > 0, trayectoria: career.length > 0, internac: caps.length > 0, anecdotario: trivia.length > 0, anterior: !!(prevP && prevP.stats) };
+    const pg = st.page;
+    let body = '';
+    if (pg === 'datos') {
+      body = `${band(t('Datos personales'))}<div class="db-pd">
+        <figure class="db-photo">${avatar(tm, p.pos, p.id, true)}<figcaption>${E(t(POS_NAME[p.pos] || '—')).toUpperCase()}</figcaption></figure>
+        <div class="db-pd__grid">
+          ${field('Lugar de nacimiento', val(p.born && p.born.place), 'c-slate wide')}${field('Fecha', val(dateEs(p.born && p.born.date)), 'c-slate2')}
+          ${field('Edad', age === '' ? '—' : `${age} ${E(t('años'))}`, 'c-slate')}${field('Nacionalidad', val(p.nationality), 'c-slate')}${field('Internacional', val(p.international), 'c-slate2')}
+          ${field('Procedencia', val(p.from), 'c-green wide3')}
+          ${field('Altura', val(p.height), 'c-plum')}${field('Peso', val(p.weight), 'c-plum')}${field('Dorsal', val(p.num), 'c-plum')}
+        </div></div>`;
+    } else if (pg === 'tecnicas') {
+      body = `${band(t('Características técnicas'))}<div class="db-tec"><figure class="db-tec__pitch">${pitchArt(p.zone, p.pos)}<figcaption>${E(t('Por dónde juega'))}</figcaption></figure><div class="db-text">${p.tecnicas ? `<p>${E(p.tecnicas)}</p>` : empty('Sin datos para esta temporada.')}</div></div>`;
+    } else if (pg === 'palmares') {
+      body = `${band(t('Palmarés'))}${honours.length ? table(['Año', 'Título', 'Club'], honours.map(h => [h.season, h.title, h.club])) : empty('Sin datos para esta temporada.')}`;
+    } else if (pg === 'trayectoria') {
+      body = `${band(t('Trayectoria'))}${career.length ? table(['Temp.', 'Equipo', 'División', 'Part.', 'Gol.'], career.map(c => [c.season, c.team, c.div, c.pj, c.gol])) : empty('Sin datos para esta temporada.')}`;
+    } else if (pg === 'internac') {
+      body = `${band(t('Internacionalidades'))}${caps.length ? table(['Temp.', 'Selección', 'Part.', 'Gol.'], caps.map(c => [c.season, c.team, c.pj, c.gol])) : empty('Sin datos para esta temporada.')}`;
+    } else if (pg === 'anecdotario') {
+      body = `${band(t('Anecdotario'))}${bullets(trivia)}`;
+    } else if (pg === 'anterior') {
+      const s = prevP && prevP.stats;
+      body = `${band(`${t('Temporada anterior')} · ${prev || '—'}`)}${s ? statsTable(s) : empty('Sin datos de la temporada anterior.')}`;
+    } else if (pg === 'notas') {
+      body = `${band(t('Notas'))}${notesBox(p.id)}`;
+    } else if (pg === 'seguimiento') {
+      body = `${band(`${t('Seguimiento')} · ${st.season}`)}${p.stats ? statsTable(p.stats) : empty('Sin datos para esta temporada.')}`;
+    }
+    return `${tabs(PLAYER_TABS, PLAYER_TABS.some(x => x[0] === pg) ? pg : '', 'top', { has })}
+      <div class="dbp dbp--page">${body}</div>
+      ${tabs(PLAYER_SUB, PLAYER_SUB.some(x => x[0] === pg) ? pg : '', 'sub', {})}
+      <div class="db-actions"><button class="db-btn db-btn--flat" data-db="page:notas">${E(t('Notas'))}</button><button class="db-btn db-btn--flat" data-db="print">${E(t('Imprimir'))}</button><button class="db-btn db-btn--back" data-db="back">${E(t('Volver'))}</button></div>`;
+  }
+
+  function statsTable(s) {
+    return table(['Partidos', 'Titular', 'Minutos', 'Goles', 'Asist.', 'Amarillas', 'Rojas', 'Media'], [[s.pj, s.tit, s.min, s.gol, s.asi, s.ama, s.roj, s.media]], 'db-table--stats');
+  }
+
+  function viewCoach() {
+    const { t } = api;
+    const c = coachInfo(st.club, st.season);
+    const y = st.season;
+    const honours = datesUpTo(c.honours, y), trivia = (c.trivia || []).filter(x => yearOf(x.from) <= yearOf(y)).map(x => x.text);
+    const cp = (c.career && c.career.player) || [], cc = (c.career && c.career.coach) || [];
+    const seasons = W().seasons(), idx = seasons.indexOf(st.season);
+    const has = { sistemas: !!c.sistemas, palmares: honours.length > 0, anecdotario: trivia.length > 0, ultima: !!c.last, trayectoria: cp.length + cc.length > 0 };
+    const pg = st.page;
+    let body = '';
+    if (pg === 'sistemas') body = `${band(t('Sistemas habituales'))}<div class="db-text db-text--full">${c.sistemas ? `<p>${E(c.sistemas)}</p>` : empty('Sin datos para esta temporada.')}</div>`;
+    else if (pg === 'palmares') body = `${band(t('Palmarés'))}${honours.length ? table(['Año', 'Título', 'Club'], honours.map(h => [h.season, h.title, h.club])) : empty('Sin datos para esta temporada.')}`;
+    else if (pg === 'anecdotario') body = `${band(t('Anecdotario'))}${bullets(trivia)}`;
+    else if (pg === 'ultima') body = `${band(`${t('Temporada')} ${y}`)}${c.last ? table(['Partidos', 'Ganados', 'Empatados', 'Perdidos', 'Posición'], [[c.last.pj, c.last.g, c.last.e, c.last.p, c.last.pos ? c.last.pos + 'º' : '—']]) : empty('Sin datos para esta temporada.')}`;
+    else if (pg === 'trayectoria') body = `${band(t('Trayectoria'))}<h4 class="db-h4">${E(t('Trayectoria como jugador'))}</h4>${cp.length ? table(['Temp.', 'Equipo', 'División', 'Part.', 'Gol.'], datesUpTo(cp, y).map(r => [r.season, r.team, r.div, r.pj, r.gol])) : empty('Sin datos.')}<h4 class="db-h4">${E(t('Trayectoria como entrenador'))}</h4>${cc.length ? table(['Temp.', 'Equipo', 'Div.', 'Pos.', 'Comentario'], datesUpTo(cc, y).map(r => [r.season, r.team, r.div, r.pos, r.com])) : empty('Sin datos.')}`;
+    else if (pg === 'notas') body = `${band(t('Notas'))}${notesBox(c.id)}`;
+    else if (pg === 'declaraciones') body = `${band(`${t('Declaraciones')} · ${y}`)}${bullets(c.declaraciones)}`;
+    else body = `${band(t('Datos personales'))}<div class="db-pd db-pd--coach"><div class="db-pd__grid">
+        ${field('Lugar de nacimiento', val(c.born && c.born.place), 'c-slate wide')}${field('Fecha', val(dateEs(c.born && c.born.date)), 'c-slate2')}
+        ${field('Edad', ageAt(c.born, y) === '' ? '—' : `${ageAt(c.born, y)} ${E(t('años'))}`, 'c-slate')}${field('Nacionalidad', val(c.nationality), 'c-slate')}${field('Club', val(teamOf(st.club, y).name), 'c-green')}</div></div>`;
+    void idx;
+    return `${tabs(COACH_TABS, COACH_TABS.some(x => x[0] === pg) ? pg : '', 'top', { has })}
+      <div class="dbp dbp--page">${body}</div>
+      ${tabs(COACH_SUB, COACH_SUB.some(x => x[0] === pg) ? pg : 'otros', 'sub', {})}
+      <div class="db-actions"><button class="db-btn db-btn--flat" data-db="page:notas">${E(t('Notas'))}</button><button class="db-btn db-btn--flat" data-db="print">${E(t('Imprimir'))}</button><button class="db-btn db-btn--back" data-db="back">${E(t('Volver'))}</button></div>`;
+  }
+
+  /* ---------- pintado general ---------- */
+  function titleOf() {
+    const { t } = api;
+    if (st.view === 'clubs') return t('Base de datos');
+    const c = clubInfo(st.club, st.season);
+    if (st.view === 'club') return c.name;
+    if (st.view === 'honours') return `${c.team.name} · ${t('Palmarés')}`;
+    if (st.view === 'squad') return c.team.name;
+    if (st.view === 'player') { const p = playerInfo(st.player, st.season); return p ? p.name : c.team.name; }
+    if (st.view === 'coach') return coachInfo(st.club, st.season).name;
+    return t('Base de datos');
+  }
+
+  function render() {
+    const { t, G } = api;
+    const seasons = W().seasons(), i = seasons.indexOf(st.season);
+    const tm = st.club ? teamOf(st.club, st.season) : null;
+    const body = ({ clubs: viewClubs, club: viewClub, honours: viewHonours, squad: viewSquad, player: viewPlayer, coach: viewCoach })[st.view]();
+    const demoOn = st.demo;
+    root.querySelector('.db').innerHTML = `
+      <header class="ps__head db-head" style="--i:0"><h1>${E(titleOf())}</h1>${tm ? `<span class="db-head__crest">${G.crest(tm)}</span>` : ''}</header>
+      <div class="db-bar">
+        <div class="db-crumbs">${crumbs()}</div>
+        <button class="db-demo${demoOn ? ' is-on' : ''}" data-db="demo" aria-pressed="${demoOn}" title="${E(t('Datos de ejemplo inventados para probar la pantalla'))}">${E(t('Datos de ejemplo'))}: <b>${E(t(demoOn ? 'sí' : 'no'))}</b></button>
+        <div class="db-season" role="group" aria-label="${E(t('Temporada'))}">
+          <button class="ts-yr-nav" data-db="yprev"${i <= 0 ? ' disabled' : ''} aria-label="${E(t('Anterior'))}">‹</button>
+          <span class="db-season__label"><small>${E(t('Temporada'))}</small><b>${E(st.season)}</b></span>
+          <button class="ts-yr-nav" data-db="ynext"${i >= seasons.length - 1 ? ' disabled' : ''} aria-label="${E(t('Siguiente'))}">›</button>
+        </div>
+      </div>
+      <main class="db-main" id="db-main">${body}</main>`;
+  }
+
+  function crumbs() {
+    const { t } = api;
+    const parts = [[t('Base de datos'), 'clubs']];
+    if (st.club) parts.push([teamOf(st.club, st.season).name, 'club']);
+    if (['squad', 'player', 'coach'].includes(st.view)) parts.push([t('Plantilla'), 'squad']);
+    if (st.view === 'player') parts.push([(playerInfo(st.player, st.season) || {}).short || '', null]);
+    if (st.view === 'coach') parts.push([t('Entrenador'), null]);
+    if (st.view === 'honours') parts.push([t('Palmarés'), null]);
+    return parts.map(([l, v], k) => (v && k < parts.length - 1 ? `<button data-db="goto:${v}">${E(l)}</button>` : `<span>${E(l)}</span>`)).join('<i>›</i>');
+  }
+
+  /* ---------- navegación ---------- */
+  const PARENT = { club: 'clubs', honours: 'club', squad: 'club', player: 'squad', coach: 'squad' };
+
+  function setSeason(s) {
+    if (!s || s === st.season) return;
+    api.Sound.click();
+    st.season = s;
+    ensureFed();
+    if (st.club) {
+      const lg = W().find(s, st.country, st.tier);
+      if (!lg || !lg.teams.some(t => t.id === st.club)) { st.club = ''; st.view = 'clubs'; }
+    }
+    if (st.view === 'player' && !playerInfo(st.player, s)) { st.view = 'squad'; st.page = 'datos'; }
+    render();
+  }
+  const step = d => { const ss = W().seasons(), j = ss.indexOf(st.season) + d; if (ss[j]) setSeason(ss[j]); };
+
+  /* Carga perezosa de datos reales: al cambiar de liga/temporada se pide
+     el pack correspondiente y, si alimenta datos nuevos, se repinta. */
+  let fedReq = 0;
+  const ensureFed = () => {
+    if (!PCF.packboot || !PCF.packboot.ensureLeague) return;
+    const ticket = ++fedReq;
+    PCF.packboot.ensureLeague(st.season, st.country, st.tier).then(fed => {
+      if (fed && visible && ticket === fedReq) render();
+    });
+  };
+
+  function act(cmd) {
+    const i = cmd.indexOf(':'), k = i < 0 ? cmd : cmd.slice(0, i), v = i < 0 ? '' : cmd.slice(i + 1);
+    const S = api.Sound;
+    if (k === 'yprev') return step(-1);
+    if (k === 'ynext') return step(1);
+    S.click();
+    if (k === 'country') { st.country = v; const l = W().countries(st.season)[v]; st.tier = l ? l[0].tier : 1; }
+    else if (k === 'tier') st.tier = Number(v);
+    else if (k === 'club') { st.club = v; st.view = 'club'; }
+    else if (k === 'squad') st.view = 'squad';
+    else if (k === 'honours') st.view = 'honours';
+    else if (k === 'player') { st.player = v; st.view = 'player'; st.page = 'datos'; }
+    else if (k === 'coach') { st.view = 'coach'; st.page = 'otros'; }
+    else if (k === 'page') st.page = v;
+    else if (k === 'goto') { st.view = v; if (v === 'clubs') st.club = ''; st.page = 'datos'; }
+    else if (k === 'demo') { st.demo = !st.demo; try { localStorage.setItem(DEMO_KEY, st.demo ? '1' : '0'); } catch (e) { /* nada */ } if (!st.demo && st.view === 'player' && !playerInfo(st.player, st.season)) st.view = 'squad'; }
+    else if (k === 'print') { window.print(); return; }
+    else if (k === 'back') { if (st.view === 'clubs') { hide(); return; } st.view = PARENT[st.view] || 'clubs'; st.page = st.view === 'player' ? 'datos' : st.page; if (st.view === 'clubs') st.club = ''; }
+    ensureFed();
+    render();
+    const m = root.querySelector('#db-main'); if (m) m.scrollTop = 0;
+  }
+
+  function animate(kind, done) {
+    if (!api.SET.get('transitions')) { done && done(); return; }
+    root.classList.remove('is-entering', 'is-leaving');
+    void root.offsetWidth;
+    root.classList.add(kind);
+    api.Sound.swoosh();
+    let fin = false;
+    const finish = () => { if (fin) return; fin = true; root.classList.remove(kind); done && done(); };
+    root.addEventListener('animationend', function h(e) { if (e.target !== root) return; root.removeEventListener('animationend', h); finish(); });
+    setTimeout(finish, api.transitionMs() + 250);
+  }
+
+  function show() {
+    visible = true;
+    root.hidden = false;
+    try { st.demo = localStorage.getItem(DEMO_KEY) !== '0'; } catch (e) { st.demo = true; }
+    const seasons = W().seasons();
+    const cur = W().current();
+    st.season = seasons.includes(cur.season) ? cur.season : seasons[seasons.length - 1];
+    st.country = cur.country || 'ES'; st.tier = Number(cur.tier) || 1;
+    st.view = 'clubs'; st.club = ''; st.page = 'datos';
+    if (!seasons.length && PCF.packboot && PCF.packboot.loadWorld) {
+      PCF.packboot.loadWorld().then(() => {
+        if (!visible) return;
+        const ss = W().seasons(), c2 = W().current();
+        st.season = ss.includes(c2.season) ? c2.season : ss[ss.length - 1];
+        st.country = c2.country || 'ES'; st.tier = Number(c2.tier) || 1;
+        ensureFed();
+        render();
+      });
+    }
+    ensureFed();
+    render();
+    animate('is-entering');
+  }
+  function hide() { visible = false; animate('is-leaving', () => { root.hidden = true; }); }
+
+  function mount(a) {
+    api = a;
+    root = document.createElement('section');
+    root.className = 'launcher setup dbscreen';
+    root.id = 'dbscreen';
+    root.hidden = true;
+    root.innerHTML = '<div class="lp ps db"></div>';
+    document.body.insertBefore(root, document.getElementById('modal'));
+    root.addEventListener('click', e => {
+      const b = e.target.closest('[data-db]');
+      if (b && !b.disabled) act(b.dataset.db);
+    });
+    root.addEventListener('input', e => {
+      if (e.target.id !== 'db-notes') return;
+      try { localStorage.setItem(NOTE_KEY + e.target.dataset.note, e.target.value); } catch (er) { /* nada */ }
+    });
+    let wheelAt = 0;
+    root.addEventListener('wheel', e => {
+      if (!e.target.closest || !e.target.closest('.db-season')) return;
+      e.preventDefault();
+      const now = performance.now(); if (now - wheelAt < 140) return; wheelAt = now;
+      step(e.deltaY > 0 ? 1 : -1);
+    }, { passive: false });
+    document.addEventListener('keydown', e => {
+      if (!visible || !document.getElementById('modal').hidden) return;
+      if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+      if (e.key === 'Escape') { e.preventDefault(); act('back'); }
+      if (e.key === 'ArrowLeft') step(-1);
+      if (e.key === 'ArrowRight') step(1);
+    });
+  }
+
+  return { mount, show, hide, get visible() { return visible; } };
+})();
