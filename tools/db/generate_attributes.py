@@ -22,11 +22,17 @@ DOS FUENTES DE VALORACIÓN (spec ROADMAP "medias reales FIFA/FC via SoFIFA"):
 2. **Heurística v6** (jugadores sin cobertura FIFA: retirados antes de 2014,
    ligas menores no incluidas en el juego de EA):
    - Reutiliza EXACTAMENTE la heurística del builder v6
-     (`compute_pcf_attributes`) + bonus por titularidad real (partidos/año)
-     y goles, y después el delta por nivel del club (la profundidad de
-     plantilla separa al Madrid del Getafe: la media en bruto del top-14
-     de cada club se compara con la de su liga y el delta x0.6 empuja solo
-     a los jugadores heurísticos). Es determinista (sin azar).
+     (`compute_pcf_attributes`) + bonus por titularidad real (partidos de liga
+     de la temporada vía stat_club, o media de la etapa si no hay filas)
+     y goles, y después el ajuste por nivel del club. Es determinista.
+   - AJUSTE DE CLUB MULTIPLICATIVO (spec "calidad de plantillas" 2026-12-06:
+     el delta aditivo plano inflaba a los don nadies — Corrales salía 82 en
+     el Madrid porque la media top-14 empujaba a toda la plantilla):
+       · con bonus positivo (minutos reales probados): el delta amplifica la
+         señal propia del jugador — bonus × (1 + delta/20), clamp ±8;
+       · con bonus nulo/negativo (no jugó): el club NO empuja nada;
+       · sin datos de minutos: empuje tenue (delta × 0.3), así nadie sin
+         minutos reales se acerca al titular medio de su club.
 
 Cada jugador lleva `attributes_source` en su pcf: 'sofifa' (medición
 directa), 'sofifa_curva' (extrapolada) o 'heuristica'. El informe de join
@@ -196,6 +202,7 @@ def compute_row(player: dict, idx: int, season_year: int) -> dict:
     stats = player.get("career_stats") or {}
     bonus = stats_bonus(stats, position)
     raw = pcf["media_pcf"] + bonus if bonus is not None else pcf["media_pcf"]
+    base = pcf["media_pcf"]
 
     fifa = None
     method = None
@@ -214,6 +221,8 @@ def compute_row(player: dict, idx: int, season_year: int) -> dict:
         "age": age,
         "pcf": pcf,
         "raw_media": raw,
+        "base_media": base,
+        "bonus": bonus,
         "fifa": fifa,
         "match_method": method,
     }
@@ -278,7 +287,18 @@ def main() -> None:
                     params = params_from_fifa(est["meas"], overall, r["position"], pcf["params"])
                     source = "sofifa" if est["kind"] == "directa" else "sofifa_curva"
                 else:
-                    media = max(MEDIA_FLOOR, min(MEDIA_CAP, round(r["raw_media"] + delta)))
+                    bonus = r["bonus"]
+                    if bonus is None:
+                        # Sin datos de minutos: empuje tenue del club.
+                        adj = r["base_media"] + delta * 0.3
+                    elif bonus <= 0:
+                        # No jugó: la fuerza del club no le empuja.
+                        adj = r["base_media"] + bonus
+                    else:
+                        # Minutos probados: el club amplifica la señal propia.
+                        factor = 1 + max(-8.0, min(8.0, delta)) / 20.0
+                        adj = r["base_media"] + bonus * factor
+                    media = max(MEDIA_FLOOR, min(MEDIA_CAP, round(adj)))
                     potencial = max(pcf["potencial_max"], media)
                     params = pcf["params"]
                     source = "heuristica"

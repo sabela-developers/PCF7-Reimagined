@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Importador enriquecido v2 de OpenFootballBase.
+Importador enriquecido v3 de OpenFootballBase.
 
 Mejoras sobre import_openfootballbase.py:
   1. Reconstruye las plantillas de clubes SIN tabla de temporada en Wikipedia
@@ -13,10 +13,34 @@ Mejoras sobre import_openfootballbase.py:
   3. Adjunta a cada jugador las stats de su etapa (apps/goals por ano) para
      la calibracion de medias en generate_attributes.
 
+v3 (2026-12-06, spec "calidad de plantillas" del ROADMAP):
+  4. CAP DE PLANTILLA en las tablas template de Wikipedia: esas tablas tragan
+     a cualquiera con una sola aparicion (el Madrid 00/01 salia con 34 en vez
+     de ~24). Se recorta con la tabla `stat_club` (apps/goals POR TEMPORADA
+     y club, 950K filas) y la trayectoria `career`:
+       - fuera los de 0-2 apariciones reales probadas, salvo veteranos con
+         etapa larga en el club (Illgner 00/01: 0 minutos pero 91 partidos
+         de liga en el Madrid; se queda como tercer portero en retirada);
+       - fuera los juveniles sin etapa de primer equipo que solape la
+         temporada (los Tote/Sestelo/Corrales: su ficha era del filial);
+       - techo duro de TRIM_CAP jugadores por minutos reales estimados.
+     Nunca se recorta por debajo de TRIM_FLOOR y nunca se deja al club con
+     menos de 2 porteros si los tenia. Si NADIE en la plantilla tiene
+     evidencia (liga pobre en datos), no se recorta nada.
+  5. JOIN DE STATS ROBUSTO: la etapa se busca por player_qid (indice directo)
+     y el club solo desempata, en vez de depender del titulo de club canonico;
+     asi tambien se cubren traspasos de invierno y cesiones.
+  6. career_stats usa la MEJOR evidencia disponible: los partidos de liga de
+     ESA temporada (stat_club) cuando existen; si no, la media de la etapa
+     que solapa; si no, el pico de carrera. Misma unidad en los tres casos
+     (partidos por temporada), que es lo que espera stats_bonus aguas abajo.
+  7. Dedupe de la plantilla por qid (la tabla template a veces repite filas).
+
 Salida: tools/db/squads_enriched.json
 """
 
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -28,7 +52,12 @@ OUT = HERE / "squads_enriched.json"
 
 POS_MAP = {"GK": "POR", "DF": "DEF", "MF": "MED", "FW": "DEL"}
 MIN_RECON_PLAYERS = 11   # club reconstruido minimo viable
-MAX_SQUAD = 26
+MAX_SQUAD = 26           # techo de plantilla reconstruida
+TRIM_CAP = 26            # techo de plantilla template tras el recorte
+TRIM_FLOOR = 18          # nunca recortar por debajo de esto
+VETERAN_STINT_APPS = 25  # apps en la etapa del club que acreditan veterano
+DROP_SEASON_APPS = 2     # 0-2 apariciones reales probadas -> fuera
+DROP_STINT_APY = 3.0     # media de la etapa solapada por debajo -> relleno
 
 
 def norm_season(season: str) -> str:
@@ -42,6 +71,10 @@ def season_years(label: str):
     if len(parts) == 2:
         return y0, y0 + 1
     return y0, y0
+
+
+def norm_text(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
 
 
 def main() -> None:
@@ -88,6 +121,12 @@ def main() -> None:
         WHERE level = 1
     """).fetchall()
 
+    stat_rows = con.execute(f"""
+        SELECT player_qid, club, club_link, club_qid, season, competition_group, apps, goals
+        FROM read_parquet('{g('stat_club')}', union_by_name=true)
+        WHERE player_qid IS NOT NULL AND season IS NOT NULL
+    """).fetchall()
+
     print("[enrich] indexando...")
     pos_by_qid = defaultdict(Counter)
     for qid, pos, n in positions:
@@ -98,6 +137,9 @@ def main() -> None:
                      for t, n, st, cap, col, ci, q in clubs_meta}
     comp_info = {c: {"name": n, "country": cc} for c, n, cc in comp_rows}
 
+    # Trayectoria indexada por jugador (join robusto: el club solo desempata)
+    # y por club (para reconstruir plantillas ausentes sin barrer todo).
+    career_by_qid = defaultdict(list)
     career_by_clubqid = defaultdict(list)
     career_peak = {}
     for qid, player, club_name, club_qid, sy, ey, apps, goals, loan in careers:
@@ -109,14 +151,165 @@ def main() -> None:
             career_peak[qid] = {"_apy": apy,
                                 "apps_per_year": round(apy, 1) if apps else None,
                                 "goals_per_year": round(gpy, 1) if goals else None}
+        stint_row = {"qid": qid, "player": player, "club_name": club_name, "club_qid": club_qid,
+                     "sy": sy, "ey": ey or sy + 1, "apps": apps, "goals": goals,
+                     "loan": bool(loan)}
+        career_by_qid[qid].append(stint_row)
         if club_qid:
-            career_by_clubqid[club_qid].append(
-                {"qid": qid, "player": player, "sy": sy, "ey": ey or sy + 1,
-                 "apps": apps, "goals": goals, "loan": bool(loan)})
+            career_by_clubqid[club_qid].append(stint_row)
 
-    def stints_for(club_title):
-        meta = club_by_title.get(club_title) or {}
-        return career_by_clubqid.get(meta.get("qid") or "", [])
+    # Stats por temporada: (qid, ano de inicio) -> filas. El ano se extrae del
+    # inicio de la etiqueta ('2000–01' y '2000' -> 2000); dentro del mismo ano
+    # y grupo se conserva el MAXIMO por club para no duplicar ruido de formato.
+    stat_by_qid_year = defaultdict(dict)  # (qid,year)[(club_key,group)] = row
+    for qid, club, club_link, club_qid, season, cgroup, apps, goals in stat_rows:
+        m = re.match(r"(\d{4})", season or "")
+        if not m:
+            continue
+        year = int(m.group(1))
+        key = (qid, year)
+        ckey = (club_qid or norm_text(club_link or club), cgroup or "?")
+        slot = stat_by_qid_year[key]
+        row = {"club": club, "club_link": club_link, "club_qid": club_qid,
+               "group": cgroup or "", "apps": apps or 0, "goals": goals or 0}
+        if ckey not in slot or row["apps"] > slot[ckey]["apps"]:
+            slot[ckey] = row
+
+    def season_rows(qid, y0):
+        return list(stat_by_qid_year.get((qid, y0), {}).values())
+
+    def stints_of(qid):
+        return career_by_qid.get(qid, [])
+
+    def overlapping_stints(qid, y0, y1):
+        return [st for st in stints_of(qid) if st["sy"] <= y1 and st["ey"] >= y0]
+
+    def stint_calc(st):
+        span = max(1, st["ey"] - st["sy"] + 1)
+        return {
+            "apps_per_year": round((st["apps"] or 0) / span, 1) if st["apps"] else None,
+            "goals_per_year": round((st["goals"] or 0) / span, 1) if st["goals"] else None,
+        }
+
+    def evidence(qid, club_qid, club_title, y0, y1):
+        """Mejor evidencia de minutos del jugador en el club ESA temporada.
+
+        Devuelve filas de stat_club en el club, etapa solapada en el club,
+        etapas solapadas en cualquier club y el calculo de stats final."""
+        rows = season_rows(qid, y0) if qid else []
+        at_club = []
+        if rows:
+            if club_qid:
+                at_club = [r for r in rows if r["club_qid"] == club_qid]
+            if not at_club:
+                want = {norm_text(club_title)}
+                meta = club_by_title.get(club_title) or {}
+                if meta.get("name_en"):
+                    want.add(norm_text(meta["name_en"]))
+                at_club = [r for r in rows
+                           if norm_text(r["club_link"]) in want or norm_text(r["club"]) in want]
+        league = [r for r in at_club if r["group"] == "League"]
+        total = sum(r["apps"] for r in at_club) if at_club else None
+        league_apps = sum(r["apps"] for r in league) if league else None
+        league_goals = sum(r["goals"] for r in league) if league else None
+
+        overlaps = overlapping_stints(qid, y0, y1) if qid else []
+        at_club_stints = [st for st in overlaps if club_qid and st["club_qid"] == club_qid]
+        if not at_club_stints and overlaps:
+            want = norm_text(club_title)
+            at_club_stints = [st for st in overlaps if norm_text(st["club_name"]) and
+                              (norm_text(st["club_name"]) in want or want in norm_text(st["club_name"]))]
+        stint = at_club_stints[0] if at_club_stints else None
+        stint_apy = None
+        if stint:
+            calc = stint_calc(stint)
+            stint_apy = calc["apps_per_year"]
+
+        veteran = bool(stint and (stint.get("apps") or 0) >= VETERAN_STINT_APPS)
+        if not veteran and stint_apy is not None and stint_apy >= 4:
+            veteran = True
+
+        # Stats finales: liga real de la temporada > etapa en el club >
+        # cualquier etapa solapada (traspaso/cesion) > pico de carrera.
+        stats = None
+        if league_apps is not None:
+            stats = {"apps_per_year": float(league_apps),
+                     "goals_per_year": float(league_goals or 0) if league else None}
+        elif stint:
+            stats = stint_calc(stint)
+        elif overlaps:
+            stats = stint_calc(max(overlaps, key=lambda st: st.get("apps") or 0))
+        else:
+            peak = career_peak.get(qid)
+            if peak:
+                stats = {"apps_per_year": peak["apps_per_year"],
+                         "goals_per_year": peak["goals_per_year"]}
+
+        signal = float(total) if total is not None else (stint_apy or 0.0)
+        return {
+            "season_total": total,
+            "league_apps": league_apps,
+            "stint_overlap_club": stint is not None,
+            "stint_apy": stint_apy,
+            "veteran": veteran,
+            "stats": stats,
+            "signal": signal,
+        }
+
+    def trim_squad(squad, club_qid, club_title, y0, y1):
+        """Recorta la plantilla template a jugadores de rotacion real.
+
+        Devuelve (plantilla recortada, n_descartados). Reglas:
+          - evidencia de temporada en el club con 0-2 apps y sin galones -> fuera;
+          - sin filas en el club y sin etapa de primer equipo solapada -> fuera
+            (juveniles del filial, cedidos fuera, errores de la tabla);
+          - etapa solapada con media < DROP_STINT_APY y sin galones -> fuera;
+          - techo TRIM_CAP por senal de minutos.
+        Protecciones: suelo TRIM_FLOOR, al menos 2 porteros si los habia, y
+        si nadie tiene evidencia no se toca nada (liga pobre en datos)."""
+        evs = [evidence(p.get("qid"), club_qid, club_title, y0, y1) for p in squad]
+        if not any(ev["season_total"] is not None or ev["stint_overlap_club"] for ev in evs):
+            return squad, 0, evs
+
+        drops = []
+        for i, ev in enumerate(evs):
+            drop = False
+            if ev["season_total"] is not None:
+                if ev["season_total"] <= DROP_SEASON_APPS and not ev["veteran"]:
+                    drop = True
+            elif not ev["stint_overlap_club"]:
+                drop = True
+            elif ev["stint_apy"] is not None and ev["stint_apy"] < DROP_STINT_APY and not ev["veteran"]:
+                drop = True
+            if drop:
+                drops.append((ev["signal"], i))
+
+        keep = list(range(len(squad)))
+        for _s, i in sorted(drops):
+            if len(keep) - 1 < TRIM_FLOOR:
+                break
+            keep.remove(i)
+
+        # Techo duro por senal de minutos (empate: dorsal bajo primero).
+        if len(keep) > TRIM_CAP:
+            ranked = sorted(keep, key=lambda i: (-evs[i]["signal"], squad[i].get("shirt") or 99))
+            keep = sorted(ranked[:TRIM_CAP])
+
+        # Proteccion de porteros: nunca menos de 2 si los habia.
+        gks_kept = [i for i in keep if squad[i].get("position") == "POR"]
+        gks_all = [i for i in range(len(squad)) if squad[i].get("position") == "POR"]
+        if len(gks_kept) < 2 and len(gks_all) >= 2:
+            missing = [i for i in gks_all if i not in keep]
+            missing.sort(key=lambda i: -evs[i]["signal"])
+            for gi in missing[: 2 - len(gks_kept)]:
+                non_gk = [i for i in keep if squad[i].get("position") != "POR"]
+                if non_gk:
+                    worst = min(non_gk, key=lambda i: evs[i]["signal"])
+                    keep.remove(worst)
+                keep.append(gi)
+
+        order = sorted(keep)
+        return [squad[i] for i in order], len(squad) - len(keep), [evs[i] for i in order]
 
     seasons = {}
     for season, comp, club, player, qid, shirt, pos, nat in squads:
@@ -135,26 +328,10 @@ def main() -> None:
     for season, comp, club in participants:
         part_by_season[f"{comp}|{norm_season(season)}"].append(club)
 
-    def stint_stats(qid, club_title, y0, y1):
-        for st in stints_for(club_title):
-            if st["qid"] != qid:
-                continue
-            if st["sy"] <= y1 and st["ey"] >= y0:
-                span = max(1, st["ey"] - st["sy"] + 1)
-                return {
-                    "apps_per_year": round((st["apps"] or 0) / span, 1) if st["apps"] else None,
-                    "goals_per_year": round((st["goals"] or 0) / span, 1) if st["goals"] else None,
-                }
-        # Sin etapa que solape la temporada (p. ej. temporadas futuras al
-        # corte de la fuente): el talento no desaparece; vale el pico real.
-        peak = career_peak.get(qid)
-        if peak:
-            return {"apps_per_year": peak["apps_per_year"], "goals_per_year": peak["goals_per_year"]}
-        return None
-
-    print("[enrich] reconstruyendo clubes ausentes y anexando stats...")
+    print("[enrich] reconstruyendo clubes ausentes, recortando y anexando stats...")
     n_recon_clubs = 0
     n_stats = 0
+    n_trimmed = 0
     out_seasons = {}
     for key, entry in seasons.items():
         comp, label = key.split("|", 1)
@@ -164,15 +341,31 @@ def main() -> None:
         real_titles = set(entry["clubs"].keys())
 
         for club_title, centry in entry["clubs"].items():
-            for p in centry["squad"]:
-                if p["qid"]:
-                    st = stint_stats(p["qid"], club_title, y0, y1)
-                    if st:
-                        p["career_stats"] = st
-                        n_stats += 1
             meta = club_by_title.get(club_title, {})
+            club_qid = meta.get("qid")
+            # Dedupe por qid (o por nombre si no hay qid): la tabla template
+            # a veces repite al mismo jugador.
+            seen_dedupe = set()
+            deduped = []
+            for p in centry["squad"]:
+                dkey = p.get("qid") or ("name:" + (p.get("name") or ""))
+                if dkey in seen_dedupe:
+                    continue
+                seen_dedupe.add(dkey)
+                deduped.append(p)
+            centry["squad"] = deduped
+
+            trimmed, n_out, evs = trim_squad(deduped, club_qid, club_title, y0, y1)
+            n_trimmed += n_out
+            final_squad = []
+            for p, ev in zip(trimmed, evs):
+                if p["qid"] and ev["stats"]:
+                    p["career_stats"] = ev["stats"]
+                    n_stats += 1
+                final_squad.append(p)
+            centry["squad"] = final_squad
             centry["club_name"] = meta.get("name_en") or club_title
-            centry["club_qid"] = meta.get("qid")
+            centry["club_qid"] = club_qid
             centry["club_wikipedia_title"] = club_title
             centry["stadium"] = meta.get("stadium")
             centry["stadium_capacity"] = meta.get("capacity")
@@ -183,8 +376,10 @@ def main() -> None:
         for club_title in part_by_season.get(key, []):
             if club_title in real_titles:
                 continue
+            meta = club_by_title.get(club_title, {})
+            club_qid = meta.get("qid")
             cands = []
-            for st in stints_for(club_title):
+            for st in career_by_clubqid.get(club_qid or "", []):
                 if st["sy"] <= y1 and st["ey"] >= y0:
                     span = max(1, st["ey"] - st["sy"] + 1)
                     cands.append({
@@ -192,8 +387,6 @@ def main() -> None:
                         "apps": (st["apps"] or 0) / span,
                         "goals": (st["goals"] or 0) / span,
                         "loan": st["loan"],
-                        "stats": {"apps_per_year": round((st["apps"] or 0) / span, 1) if st["apps"] else None,
-                                  "goals_per_year": round((st["goals"] or 0) / span, 1) if st["goals"] else None},
                     })
             seen = {}
             for c in cands:
@@ -215,16 +408,18 @@ def main() -> None:
                 else:
                     position = comp_plan[min(di, len(comp_plan) - 1)]
                     di += 1
+                ev = evidence(c["qid"], club_qid, club_title, y0, y1)
                 squad.append({
                     "name": c["name"], "qid": c["qid"], "shirt": i + 1,
                     "position": position, "nationality": None,
                     "birth_date": birth_by_qid.get(c["qid"]),
-                    "career_stats": c["stats"],
+                    "career_stats": ev["stats"],
                 })
-            meta = club_by_title.get(club_title, {})
+                if ev["stats"]:
+                    n_stats += 1
             out_clubs[club_title] = {
                 "club_name": meta.get("name_en") or club_title,
-                "club_qid": meta.get("qid"),
+                "club_qid": club_qid,
                 "club_wikipedia_title": club_title,
                 "stadium": meta.get("stadium"),
                 "stadium_capacity": meta.get("capacity"),
@@ -250,7 +445,7 @@ def main() -> None:
     total_players = sum(len(c["squad"]) for s in out_seasons.values() for c in s["clubs"])
     print(f"[enrich] {len(out_seasons)} temporadas, {total_clubs} clubes "
           f"({n_recon_clubs} reconstruidos), {total_players} jugadores, "
-          f"{n_stats} con stats de carrera")
+          f"{n_stats} con stats de carrera, {n_trimmed} descartados en el recorte")
     print(f"[enrich] OK -> {OUT}")
 
 

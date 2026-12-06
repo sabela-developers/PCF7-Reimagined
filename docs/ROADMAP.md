@@ -114,3 +114,34 @@ El usuario encontro en vivo: Hierro 81 pero Corrales 82, dos porteros Sanchez,
    para compuestos tipo "Roberto Carlos" no cortar).
 5. Verificacion tras cada fix: Real Madrid 00/01 = ~24 jugadores, Casillas
    sobre Illgner, Corrales/Sestelo en 60-72, sin porteros juveniles duplicados.
+
+### Estado 2026-12-06: bugs 1-3 IMPLEMENTADOS y verificados
+
+- Bug 1+2 en `import_enriched.py` v3: cap con la tabla `stat_club` (apps/goles
+  reales por temporada, antes ignorada) + join de trayectoria por player_qid
+  (el club solo desempata; cubre traspasos de invierno y fallos de
+  canonicalizacion). Cobertura de stats en plantillas template 84.5% -> 94.1%.
+  Matiz sobre el diagnostico original: el join NO estaba roto para el Madrid
+  (sus qids casaban); el sintoma Casillas 75 < Illgner 80 era del hueco pre-FIFA
+  que tapo el ladrillo FIFA Index. El join SI fallaba en clubes con titulo no
+  canonico y en traspasos: de ahi el 15% sin datos.
+- Bug 3 en `generate_attributes.py`: delta multiplicativo (ver AGENTS.md).
+- Verificacion en el pack final: Madrid 00/01 = 24 jugadores, Casillas 86 >
+  Illgner 71, porteros Illgner/Cesar/Casillas (sin el juvenil Carlos Sanchez),
+  fuera Zafra/Tote/Rivera/Sestelo/Minambres/Ruben/Corrales (todos por la regla
+  de 0-2 apariciones o sin etapa de primer equipo: el criterio "60-72" quedo
+  vacuo — los supervivientes de rotacion baja como Munitis 74/Celades 72 ya
+  salen saneados). e2e smoke-retro en verde, npm test 3/3.
+- Bug 4 (nombres) NO entro en esta tanda: queda como siguiente paso.
+
+## Spec pendiente: escala FIFA 05/06 inflada en el extremo superior
+
+Detectado al verificar la calidad de plantillas: FIFA05 tiene 60 jugadores >=90
+(max 97, p.ej. Henry) y FIFA06 44 (max 95, p.ej. Casillas 95) vs 8 en FIFA07 y
+2-4 en FIFA10-15. NO es un offset uniforme: la media es mas BAJA en los viejos
+(63 vs 68) — la escala estaba estirada. Sintoma visible: Makelele 93 o Cesar 86
+en el Madrid 00/01 (la curva extrapola picos inflados hacia atras).
+Propuesta: remap lineal por version medido intra-jugador (mismo jugador en
+versiones vecinas, mediana del delta de rating vs delta de edad esperado),
+aplicado en `sofifa_import.py` al cargar FIFA Index; verificar despues con el
+Madrid 00/01 (nadie salvo la estrella top por encima de ~90) y smoke-2010.

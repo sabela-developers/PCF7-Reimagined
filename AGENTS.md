@@ -58,6 +58,9 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
 - `node tools/visual/smoke-retro.mjs` — e2e: La Liga 2000/01 real + simulación.
 - `node tools/visual/smoke-sofifa.mjs` — e2e: La Liga 2018/19 con medias
   reales FIFA en plantilla y mercado (evidencia del ladrillo SoFIFA).
+- `node tools/visual/smoke-2010.mjs` — e2e: La Liga 2010/11 con medias
+  reales FIFA 07-14 (evidencia del ladrillo FIFA Index: Messi ~90,
+  Xavi/Iniesta ~87, Cristiano ~89).
 - `node tools/visual/smoke-filial.mjs` — e2e del filial: cantera en el arranque,
   ventana FILIAL, subir una perla, partido con ella en el once y persistencia.
   OJO: el selector de temporada de teamsel es un panel plegable: hay que pulsar
@@ -87,20 +90,55 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   cercanas al presente tienen filial escaso o vacío porque los debuts futuros
   aún no existen en los datos (2026/27 apenas tiene cantera visible; no es un
   bug). El techo del juvenil usa el potential real FIFA cuando hay join
-  (`potential_source: 'sofifa'`, ~31k juveniles); el resto sigue con el ratio
+  (`potential_source: 'sofifa'`, ~41k juveniles); el resto sigue con el ratio
   de apps heurístico, que infla jugadores mediocres — calibración pendiente.
-- Medias REALES FIFA/FC vía SoFIFA (ladrillo 2026-12-06): fuente y descarga
-  exacta en `tools/db/SOFIFA_FUENTE.md` (espejo HuggingFace del dataset de
-  Kaggle, FIFA 15-23, una descarga a `artifacts/sofifa/`, gitignored).
-  `sofifa_import.py` indexa mediciones y deriva la curva de carrera empírica
-  por deltas intra-jugador (declive post-29 corregido a -1/año: el empírico
-  crudo tiene sesgo de supervivencia). Join por dob+solape de tokens con
-  cascada a nombre exacto/subconjunto/apodo; informe en
-  `tools/db/sofifa_link_report.json`. Cobertura: directa 2014/15-2022/23
-  (~74% de jugadores), extrapolada al resto por la curva; sin cobertura
-  (retirados antes de 2014: Zidane, Raúl...) cae la heurística v6 marcada
-  `attributes_source: 'heuristica'` (vs 'sofifa'/'sofifa_curva').
-  Pendiente: FIFA 07-14 (2006/07-2013/14) y FC 24+ — ver SOFIFA_FUENTE.md.
+- Medias REALES FIFA/FC (ladrillos SoFIFA + FIFA Index 2026-12-06): fuentes y
+  descarga exacta en `tools/db/SOFIFA_FUENTE.md` (espejo HuggingFace del
+  dataset de Kaggle, FIFA 15-23, + scrape de fifaindex.com vía
+  lbenz730/fifa_model, FIFA 05-20; una descarga cada una a `artifacts/`,
+  gitignored). `sofifa_import.py` fusiona ambas en un índice multi-fuente:
+  los player_id de FIFA Index son los de EA (mismo espacio que SoFIFA, fusión
+  exacta por pid), las 6 categorías se derivan de los atributos detallados en
+  versiones viejas y el potential ausente se estima con el pico real de
+  carrera para jóvenes. Cobertura DIRECTA continua 2004/05-2022/23 (68.5k
+  jugadores, 271k mediciones); join La Liga 96-98% con 79-91% directas en
+  2006/07-2013/14; 2000/01-2003/04 extrapola a lo sumo 4 temporadas.
+  La curva de carrera empírica es por deltas intra-jugador (declive post-29
+  corregido a -1/año: el empírico crudo tiene sesgo de supervivencia). Join
+  por dob+solape de tokens con cascada nombre exacto/subconjunto/apodo/
+  dob_cercano (mismo año-mes: absorbe errores de días, p.ej. Ronaldo 18 vs 22
+  de septiembre); informe en `tools/db/sofifa_link_report.json`. Sin cobertura
+  cae la heurística v6 marcada `attributes_source: 'heuristica'` (vs
+  'sofifa'/'sofifa_curva'). Pendiente: FC 24+ (2023/24 en adelante) — ver
+  SOFIFA_FUENTE.md.
+- Calidad de plantillas (ladrillo 2026-12-06, spec ROADMAP tras probar el
+  usuario el Madrid 00/01): `import_enriched.py` v3 recorta las plantillas
+  template de Wikipedia (tragaban a cualquiera con 1 aparición: Madrid 34 →
+  24 reales). Fuente clave: tabla `stat_club` de OpenFootballBase (apps/goles
+  POR TEMPORADA y club, 950k filas desde 1983, con huecos: una fila ausente
+  no es un 0, un 0 explícito sí). Reglas: fuera 0-2 apps reales probadas
+  salvo veterano con ≥25 apps en la etapa del club (Illgner 00/01: 0 minutos
+  pero se queda como tercer portero en retirada); fuera juveniles sin etapa
+  de primer equipo solapada (Tote/Sestelo/Corrales: su ficha era del filial);
+  techo 26 por minutos, suelo 18, mínimo 2 porteros; si nadie en la plantilla
+  tiene evidencia no se recorta (ligas pobres). El join de stats ya no
+  depende del título canónico del club: `career` se indexa por player_qid y
+  el club solo desempata (cubre traspasos de invierno); cobertura template
+  84.5% → 94.1%. `career_stats.apps_per_year` es la MEJOR evidencia en la
+  misma unidad (partidos de liga de la temporada > media de la etapa > pico
+  de carrera). El delta por nivel de club en `generate_attributes.py` ya no
+  es aditivo plano (inflaba don nadies: Corrales 82): con bonus positivo
+  amplifica la señal propia (×(1+delta/20), clamp ±8), con bonus ≤0 el club
+  no empuja, sin datos solo delta×0.3. Si cambia la composición de plantillas
+  hay que rehacer ANTES `squads_enriched.json`: `python tools/db/import_enriched.py`
+  (no está en regen_calib.cmd).
+- Escala FIFA 05/06 INFLADA en el extremo superior (pendiente de calibrar):
+  60 jugadores ≥90 en FIFA05 y 44 en FIFA06 vs 8 en FIFA07 y 2-4 en FIFA10-15
+  (max 97 vs 90-93). Es un estiramiento de escala de los juegos viejos, no
+  un offset uniforme (la media es más BAJA: 63 vs 68). Síntoma visible:
+  Makélélé 93 o César 86 en 00/01 — la curva extrapola picos inflados.
+  Corregir con remap lineal por versión medido intra-jugador, no con un
+  offset (ver ROADMAP).
 - Cadena de regeneración completa: `python tools/db/youth_intake.py` (solo si
   cambia el modelo de cantera) → `generate_attributes.py` → `export_all.py`
   → `export_game.py` (ver tools/db/regen_calib.cmd).
