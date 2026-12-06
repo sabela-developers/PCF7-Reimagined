@@ -480,3 +480,20 @@ delanteros Serie A 2000/01 ordenados por goles).
   perdida (lossless o q95+ segun lo que mejor comprima por tipo: fotos
   q95+, escudos con alfa lossless) — el harvester actual usa q82 lossy:
   AJUSTAR harvest_media.py antes de la corrida completa definitiva.
+
+## UX base de datos (peticion usuario): salir de la ficha si el jugador no existe esa temporada
+
+Navegando con las flechas de temporada DENTRO de la ficha de un jugador: si
+el jugador no esta en esa temporada/club, la vista debe SALIR de la ficha
+(volver a plantilla/club) en vez de quedarse con datos vacios o stale.
+Mismo criterio aplicar a ficha de club si el club no esta en la liga ese año.
+Junto con el formato de nombres (Lamine YAMAL), pendiente en la cola.
+
+## UX base de datos (peticion usuario): demarcaciones multiples
+
+En la base de datos las demarcaciones deben mostrarse bien y COMPLETAS: si
+un jugador tiene varias posiciones finas (p.ej. CM y RW — SoFIFA trae
+posiciones alternativas), se muestran todas, no solo la primera. Atado a la
+spec de posiciones finas: el campo pf debe poder ser lista o guardar las
+secundarias (pf2/pf_alt), y la ficha del jugador y las flechas del pitch
+las pintan todas.
