@@ -23,7 +23,7 @@ PCF.database = (() => {
   const PF_NAME = {
     GK: 'Portero', RB: 'Lateral derecho', CB: 'Defensa central', LB: 'Lateral izquierdo',
     RWB: 'Carrilero derecho', LWB: 'Carrilero izquierdo', CDM: 'Pivote defensivo',
-    CM: 'Mediocentro', RM: 'Volante derecho', LM: 'Volante izquierdo', CAM: 'Mediapunta',
+    CM: 'Mediocentro', RM: 'Interior derecho', LM: 'Interior izquierdo', CAM: 'Mediapunta',
     RW: 'Extremo derecho', LW: 'Extremo izquierdo', CF: 'Segundo delantero', ST: 'Delantero centro'
   };
   const PF_ARCH = {
@@ -41,6 +41,25 @@ PCF.database = (() => {
     return out;
   };
   const POS_COL = { POR: '#84cc16', DEF: '#f97316', MED: '#ef4444', DEL: '#b91c1c' };
+  /* Chips de demarcación estilo FIFA: color por grupo (portero amarillo,
+     defensa azul, medio verde, ataque rojo). La principal va maciza y las
+     secundarias translúcidas — se lee de un vistazo dónde es dueño y dónde
+     solo apaña. */
+  const PF_GROUP = {
+    GK: 'gk', RB: 'df', CB: 'df', LB: 'df', RWB: 'df', LWB: 'df',
+    CDM: 'md', CM: 'md', RM: 'md', LM: 'md', CAM: 'md',
+    RW: 'at', LW: 'at', CF: 'at', ST: 'at'
+  };
+  const pfChips = pl => {
+    const list = pfList(pl);
+    if (!list.length) return E(api.t(POS_NAME[pl.pos] || '—')).toUpperCase();
+    const chips = list.map((x, i) =>
+      `<span class="dbpos dbpos--${PF_GROUP[x] || 'md'}${i ? ' dbpos--alt' : ''}" title="${E(api.t(PF_NAME[x] || x))}">${E(api.t(PF_NAME[x] || x)).toUpperCase()}</span>`
+    ).join('');
+    if (list.length < 2) return chips;
+    const g = PF_GROUP[list[0]] || 'md';
+    return chips + `<span class="dbpos-legend"><span><i class="lg-p lg-${g}"></i>${E(api.t('Principal'))}</span><span><i class="lg-s"></i>${E(api.t('Secundaria'))}</span></span>`;
+  };
 
   /* ---------- generador de datos de EJEMPLO (inventados, deterministas) ---------- */
   const hash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -254,23 +273,42 @@ PCF.database = (() => {
     extremoL:   { base: [21, 68], z: [24, 45], arrows: [[0, 0, 3, -48], [2, 2, 24, -22], [1, 4, 8, 10]], wide: true },
     delantero:  { base: [50, 40], z: [50, 27], arrows: [[-5, 0, -18, -14], [5, 0, 18, -14], [0, -4, 0, -26], [0, 4, 0, 16]], wide: false }
   };
-    const pitchArt = (zone, pos, num, id, pf) => {
-    const archKey = (pf && PF_ARCH[pf]) || archOf(pos, num, id);
-    const arch = ARROWS[archKey] || ARROWS.interior;
-    const z = zone || arch.z || [50, 50];
-    const zx = z[0], zy = z[1] * 1.5;
-    const [bx, by] = arch.base;
-    const arrows = arch.arrows.map(([ox, oy, ex, ey]) =>
-      `<line x1="${bx + ox}" y1="${by + oy}" x2="${bx + ex}" y2="${by + ey}" class="db-arrow${arch.wide ? ' db-arrow--wide' : ''}"/>`
-    ).join('');
+    /* Campo multiposición: la principal (pfs[0]) se pinta viva — punto del
+       jugador, halo y flechas brillantes — y las secundarias por debajo, más
+       tenues y con marcador hueco. Arquetipos repetidos (RM/RW → extremoR)
+       se dibujan una sola vez. */
+    const pitchArt = (zone, pos, num, id, pfs) => {
+    const list = (Array.isArray(pfs) ? pfs : [pfs]).filter(Boolean);
+    const keys = [];
+    list.forEach(pf => { const k = PF_ARCH[pf]; if (k && !keys.includes(k)) keys.push(k); });
+    if (!keys.length) keys.push(archOf(pos, num, id));
+    const layer = (archKey, prim) => {
+      const arch = ARROWS[archKey] || ARROWS.interior;
+      const [bx, by] = arch.base;
+      const arrows = arch.arrows.map(([ox, oy, ex, ey]) =>
+        `<line x1="${bx + ox}" y1="${by + oy}" x2="${bx + ex}" y2="${by + ey}" class="db-arrow${arch.wide ? ' db-arrow--wide' : ''}${prim ? '' : ' db-arrow--alt'}"/>`
+      ).join('');
+      const dx = prim && zone ? zone[0] : bx;
+      const dy = prim && zone ? zone[1] * 1.5 : by;
+      const dot = prim
+        ? `<circle cx="${dx}" cy="${dy}" r="11" fill="#fde047" opacity=".16"/><circle cx="${dx}" cy="${dy}" r="5.5" fill="#fff" stroke="#111" stroke-width="1.2"/>`
+        : `<circle cx="${bx}" cy="${by}" r="3.6" fill="none" stroke="#fde047" stroke-width="1.6" opacity=".8"/>`;
+      return { arrows, dot, bx, by };
+    };
+    const secs = keys.slice(1).map(k => layer(k, false));
+    const prim = layer(keys[0], true);
     return `<svg viewBox="0 0 100 150" class="db-pitch" aria-hidden="true">
-      <defs><marker id="db-head" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="4.6" markerHeight="4.6" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="#fde047"/></marker></defs>
-      <rect width="100" height="150" fill="#2f8f3a"/><g fill="#000" opacity=".07">${[0, 2, 4, 6, 8].map(i => `<rect y="${i * 16.6}" width="100" height="16.6"/>`).join('')}</g>
+      <defs>
+        <marker id="db-head" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="4.6" markerHeight="4.6" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="#fde047"/></marker>
+        <marker id="db-head2" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="#b7a83a"/></marker>
+        <radialGradient id="db-light" cx="50%" cy="30%" r="80%"><stop offset="0%" stop-color="#fff" stop-opacity=".13"/><stop offset="55%" stop-color="#fff" stop-opacity=".02"/><stop offset="100%" stop-color="#000" stop-opacity=".16"/></radialGradient>
+      </defs>
+      <rect width="100" height="150" fill="#2f8f3a"/><g fill="#000" opacity=".08">${[0, 2, 4, 6, 8].map(i => `<rect y="${i * 16.6}" width="100" height="16.6"/>`).join('')}</g>
+      <rect width="100" height="150" fill="url(#db-light)"/>
       <g stroke="#fff" stroke-width="1" fill="none" opacity=".9"><rect x="2" y="2" width="96" height="146"/><line x1="2" y1="75" x2="98" y2="75"/><circle cx="50" cy="75" r="11"/>
       <rect x="26" y="2" width="48" height="22"/><rect x="38" y="2" width="24" height="8"/><rect x="26" y="126" width="48" height="22"/><rect x="38" y="140" width="24" height="8"/></g>
-      <circle cx="${zx}" cy="${zy}" r="11" fill="#fde047" opacity=".16"/>
-      ${arrows}
-      <circle cx="${zx}" cy="${zy}" r="5.5" fill="#fff" stroke="#111" stroke-width="1.2"/></svg>`;
+      ${secs.map(s => s.arrows + s.dot).join('')}
+      ${prim.arrows}${prim.dot}</svg>`;
   };
 
   /* Cabecera azul con título y rayas, como en las fichas clásicas. */
@@ -427,7 +465,7 @@ PCF.database = (() => {
     let body = '';
     if (pg === 'datos') {
       body = `${band(t('Datos personales'))}<div class="db-pd">
-        <figure class="db-photo">${avatar(tm, p.pos, p.id, true)}<figcaption>${(pfList(p).length ? pfList(p).map(x => E(t(PF_NAME[x] || x))).join(' / ') : E(t(POS_NAME[p.pos] || '—'))).toUpperCase()}</figcaption></figure>
+        <figure class="db-photo">${avatar(tm, p.pos, p.id, true)}<figcaption>${pfChips(p)}</figcaption></figure>
         <div class="db-pd__grid">
           ${field('Lugar de nacimiento', val(p.born && p.born.place), 'c-slate wide')}${field('Fecha', val(dateEs(p.born && p.born.date)), 'c-slate2')}
           ${field('Edad', age === '' ? '—' : `${age} ${E(t('años'))}`, 'c-slate')}${field('Nacionalidad', val(p.nationality), 'c-slate')}${field('Internacional', val(p.international), 'c-slate2')}
@@ -435,7 +473,7 @@ PCF.database = (() => {
           ${field('Altura', val(p.height), 'c-plum')}${field('Peso', val(p.weight), 'c-plum')}${field('Dorsal', val(p.num), 'c-plum')}
         </div></div>`;
     } else if (pg === 'tecnicas') {
-      body = `${band(t('Características técnicas'))}<div class="db-tec"><figure class="db-tec__pitch">${pitchArt(p.zone, p.pos, p.num, p.id, pfList(p)[0])}<figcaption>${E(t('Por dónde juega'))}</figcaption></figure><div class="db-text">${p.tecnicas ? `<p>${E(p.tecnicas)}</p>` : empty('Sin datos para esta temporada.')}</div></div>`;
+      body = `${band(t('Características técnicas'))}<div class="db-tec"><figure class="db-tec__pitch">${pitchArt(p.zone, p.pos, p.num, p.id, pfList(p))}<figcaption>${E(t('Por dónde juega'))}</figcaption></figure><div class="db-text">${p.tecnicas ? `<p>${E(p.tecnicas)}</p>` : empty('Sin datos para esta temporada.')}</div></div>`;
     } else if (pg === 'palmares') {
       body = `${band(t('Palmarés'))}${honours.length ? table(['Año', 'Título', 'Club'], honours.map(h => [h.season, h.title, h.club])) : empty('Sin datos para esta temporada.')}`;
     } else if (pg === 'trayectoria') {
