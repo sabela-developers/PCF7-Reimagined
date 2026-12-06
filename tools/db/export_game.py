@@ -91,7 +91,7 @@ def club_strength(squad: list) -> float:
         return 0.0
     top = meds[:14]
     avg = sum(top) / len(top)
-    return (avg - 64) * 3.2 + 52
+    return (avg - 77) * 6.0 + 55
 
 
 def main() -> None:
@@ -142,9 +142,10 @@ def main() -> None:
         clubs.sort(key=lambda c: -c["raw"])
         if len(clubs) % 2:
             clubs = clubs[:-1]  # número par para el round-robin
-        n = len(clubs)
-        for rank, club in enumerate(clubs):
-            club["strength"] = round(92 - (rank / max(1, n - 1)) * 30) if n > 1 else 77
+        # El nivel es la media real de sus 14 mejores jugadores (escalada),
+        # no un ranking repartido: un equipo grande siempre sale grande.
+        for club in clubs:
+            club["strength"] = max(52, min(95, round(club["raw"])))
             del club["raw"]
 
         label = norm_season(pack.get("season_label") or "")

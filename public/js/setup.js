@@ -49,16 +49,32 @@ PCF.mgr = (() => {
      acopladas (las automatizaciones caen y las responsabilidades entran).
      Las opciones de sabor —premios, campeón, euros, empleados animados y
      estadísticas— son preferencia del usuario y no las toca la escalera. */
+  /* Cada paso del nivel cambia exactamente una opcion:
+     L2 +envejecimiento · L3 +estadisticas · L4 +entre temporadas
+     L5 -alineacion auto · L6 +filial · L7 -contratos auto
+     L8 +convocatorias · L9 -finanzas auto · L10 -empleados iniciales */
   const LADDER = {
-    autoFinance: l => l <= 6,
-    autoContracts: l => l <= 5,
+    autoFinance: l => l <= 8,
+    autoContracts: l => l <= 6,
     autoLineup: l => l <= 4,
-    staffHired: l => l <= 8,
-    aging: l => l >= 5,
-    callUps: l => l >= 7,
-    betweenSeasons: l => l >= 5,
+    staffHired: l => l <= 9,
+    aging: l => l >= 2,
+    callUps: l => l >= 8,
+    betweenSeasons: l => l >= 4,
     reserves: l => l >= 6,
+    stats: l => l >= 3,
   };
+  /* Nivel que mejor representa un conjunto de opciones (sincronizacion
+     inversa: al tocar casillas a mano el nivel mostrado las sigue). */
+  function difficultyFor(conf) {
+    let best = 1, bestMiss = 99;
+    for (let l = 1; l <= 10; l++) {
+      let miss = 0;
+      Object.entries(LADDER).forEach(([id, rule]) => { if (!!conf[id] !== rule(l)) miss++; });
+      if (miss < bestMiss) { bestMiss = miss; best = l; }
+    }
+    return best;
+  }
 
   const presetState = p => {
     const o = { preset: p.id, difficulty: p.difficulty, info: p.info, speech: false };
@@ -82,7 +98,11 @@ PCF.mgr = (() => {
     all: () => ({ ...cfg }),
     set(k, v) {
       cfg[k] = v;
-      if (k === 'difficulty') Object.entries(LADDER).forEach(([id, rule]) => { cfg[id] = rule(v); });
+      if (k === 'difficulty') {
+        Object.entries(LADDER).forEach(([id, rule]) => { cfg[id] = rule(v); });
+      } else if (k in LADDER) {
+        cfg.difficulty = difficultyFor(cfg);
+      }
       if (k !== 'preset' && k !== 'speech') cfg.preset = null;
       store(); listeners.forEach(f => f(k));
     },

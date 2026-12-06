@@ -99,7 +99,16 @@ def main() -> None:
     comp_info = {c: {"name": n, "country": cc} for c, n, cc in comp_rows}
 
     career_by_clubqid = defaultdict(list)
+    career_peak = {}
     for qid, player, club_name, club_qid, sy, ey, apps, goals, loan in careers:
+        span = max(1, (ey or sy + 1) - sy + 1)
+        apy = (apps or 0) / span if apps else 0
+        gpy = (goals or 0) / span if goals else 0
+        cur = career_peak.get(qid)
+        if cur is None or apy > cur["_apy"]:
+            career_peak[qid] = {"_apy": apy,
+                                "apps_per_year": round(apy, 1) if apps else None,
+                                "goals_per_year": round(gpy, 1) if goals else None}
         if club_qid:
             career_by_clubqid[club_qid].append(
                 {"qid": qid, "player": player, "sy": sy, "ey": ey or sy + 1,
@@ -136,6 +145,11 @@ def main() -> None:
                     "apps_per_year": round((st["apps"] or 0) / span, 1) if st["apps"] else None,
                     "goals_per_year": round((st["goals"] or 0) / span, 1) if st["goals"] else None,
                 }
+        # Sin etapa que solape la temporada (p. ej. temporadas futuras al
+        # corte de la fuente): el talento no desaparece; vale el pico real.
+        peak = career_peak.get(qid)
+        if peak:
+            return {"apps_per_year": peak["apps_per_year"], "goals_per_year": peak["goals_per_year"]}
         return None
 
     print("[enrich] reconstruyendo clubes ausentes y anexando stats...")
