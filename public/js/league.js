@@ -483,7 +483,7 @@ PCF.league = (() => {
     const used = new Set(S.squad.map(p => p.num));
     let num = 22;
     while (used.has(num)) num++;
-    S.squad.push({ id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, moral: 96, form: 95, injured: 0, signed: true });
+    S.squad.push({ id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true });
     addNews('¡Bombazo! {name} ficha por el {u} procedente del {club} por {n} millones.', { name: t.name, u: TEAM[U].name, club: t.club, n: fmt(t.price) }, 'Fichajes');
     return true;
   }

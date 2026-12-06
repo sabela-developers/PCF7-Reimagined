@@ -20,7 +20,7 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
 - `public/data/world.json` — registro de ligas jugables (export_game.py).
 - `public/data/seasons/*.json` — SeasonPacks con plantillas reales y la cantera
   de cada club (`youth`: debutantes reales pre-debut, mundo vivo).
-- Ambos regenerables; están en .gitignore (pesan ~110 MB).
+- Ambos regenerables; están en .gitignore (pesan ~210 MB con cantera y hechos).
 
 **El puente es `public/js/packboot.js`**:
 1. Fase síncrona (antes de que league.js capture PCF.DATA): inyecta el payload
@@ -66,6 +66,9 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
   Bellingham/Vinícius 90, Yamal 81 en el pack; nadie >92). OJO: Yamal con
   81 NO sale en el mercado en juego (tope 12 mejores/4 por posición); su
   sanidad se verifica en el pack servido.
+- `node tools/visual/smoke-ficha.mjs` — e2e del spec de perfiles: ficha de
+  jugador con descripción por hechos (Raúl/Figo 2000/01), edad correcta de la
+  temporada, sin spoilers (años ≤ inicio), cambio de idioma en caliente.
 - `node tools/visual/smoke-filial.mjs` — e2e del filial: cantera en el arranque,
   ventana FILIAL, subir una perla, partido con ella en el once y persistencia.
   OJO: el selector de temporada de teamsel es un panel plegable: hay que pulsar
@@ -158,7 +161,25 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   posible de ~1 punto en la cola 94+ de FIFA05.
 - Cadena de regeneración completa: `python tools/db/youth_intake.py` (solo si
   cambia el modelo de cantera) → `generate_attributes.py` → `export_all.py`
-  → `export_game.py` (ver tools/db/regen_calib.cmd).
+  → `export_game.py` (ver tools/db/regen_calib.cmd). La cantera y los hechos
+  de carrera se reinyectan solos al final (export_youth/export_facts se
+  invocan desde export_all y export_game; export_all reescribe los packs y
+  borra ambos, por eso van en cadena).
+- Perfiles de jugador (ladrillo 2026-12-06, spec ROADMAP): `export_facts.py`
+  inyecta en los packs la clave `f` por jugador — hechos de carrera
+  estructurados, idioma-neutros y YA FILTRADOS AL PASADO de la temporada
+  (j=año llegada, hg0=canterano, ha/hg=liga en el club, ca/cg=liga en
+  carrera, pa/pg=temporada anterior, pcl=club de procedencia reciente).
+  Híbrido anti-huecos: totales = max(suma de filas stat_club, prorrateo de
+  etapas career) porque stat_club no cubre los 90 en Europa; pa/pg solo de
+  filas exactas. NUNCA viaja texto en el pack: `public/js/perfil.js` compone
+  la descripción online con plantillas del i18n (8 idiomas: es+it/fr/de/pl/
+  ru/ja/zh — no hay inglés). Las filas de Plantilla abren la ficha
+  (SECTIONS.ficha en app.js); packboot.derive() hace pasar f/age/nat al
+  payload y league.sign() los copia a los fichajes. Los clubes de
+  procedencia se aliasean con packboot.alias (CLUB_OVERRIDES ampliado con
+  variantes career: 'Barcelona'→'FC Barsalona'…). Contrato anti-spoilers en
+  tests/seasonPack.test.ts.
 - Colores de clubes: curación manual en tools/db/club_colors.py (ampliar allí)
   + hash determinista para el resto.
 - Estadios/entrenadores: no tenemos datos históricos — campos vacíos de momento.

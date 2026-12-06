@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from club_colors import kit_for
 from export_youth import inject_all as inject_youth
+from export_facts import inject_all as inject_facts
 
 HERE = Path(__file__).resolve().parent
 SEASONS_DIR = HERE.parent.parent / "public" / "data" / "seasons"
@@ -107,6 +108,11 @@ def main() -> None:
     packs_y, clubs_y, players_y = inject_youth()
     if packs_y:
         print(f"[youth] cantera inyectada: {players_y} juveniles en {clubs_y} clubes ({packs_y} packs)")
+    # Hechos de carrera para los perfiles de jugador (spec perfiles ROADMAP):
+    # estructurados, idioma-neutros y filtrados al pasado de cada temporada.
+    packs_f, clubs_f, players_f = inject_facts()
+    if packs_f:
+        print(f"[facts] hechos de carrera: {players_f} jugadores de {clubs_f} clubes ({packs_f} packs)")
     ids_in_map = map_ids()
     leagues = []
     skipped_small = skipped_map = collisions = 0

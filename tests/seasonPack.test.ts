@@ -60,6 +60,41 @@ describe('SeasonPack (datos históricos)', () => {
     expect(total).toBeGreaterThan(40);
   });
 
+  it('lleva hechos de carrera filtrados al pasado (invariante anti-spoilers)', () => {
+    const pack = JSON.parse(readFileSync(SAMPLE, 'utf8')) as SeasonPack;
+    const y0 = Number(pack.season_label.slice(0, 4));
+    let conHechos = 0;
+    let total = 0;
+    for (const club of pack.clubs) {
+      for (const p of club.squad) {
+        total++;
+        if (!p.f) continue;
+        conHechos++;
+        const f = p.f;
+        // la llegada nunca es posterior al inicio de la temporada
+        if (f.j != null) expect(f.j).toBeLessThanOrEqual(y0);
+        // los contadores son positivos y coherentes entre sí
+        for (const k of ['ha', 'hg', 'ca', 'cg', 'pa', 'pg'] as const) {
+          if (f[k] != null) {
+            expect(Number.isInteger(f[k])).toBe(true);
+            expect(f[k]!).toBeGreaterThan(0);
+          }
+        }
+        // con esta camiseta nunca más que en toda la carrera
+        if (f.ha != null && f.ca != null) expect(f.ca).toBeGreaterThanOrEqual(f.ha);
+        if (f.hg != null && f.cg != null) expect(f.cg).toBeGreaterThanOrEqual(f.hg);
+        // la procedencia solo acompaña a llegadas recientes
+        if (f.pcl != null) {
+          expect(typeof f.pcl).toBe('string');
+          expect(f.j).toBeDefined();
+          expect(y0 - f.j!).toBeLessThanOrEqual(2);
+        }
+      }
+    }
+    // La Liga 2000/01 es rica en datos: la gran mayoría tiene hechos
+    expect(conHechos / total).toBeGreaterThan(0.75);
+  });
+
   it('loadSeasonPack parsea la respuesta del servidor', async () => {
     const pack: SeasonPack = {
       country: 'España', country_code: 'ESP', league_name: 'La Liga',

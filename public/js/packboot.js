@@ -25,6 +25,13 @@ PCF.packboot = (() => {
     'Valencia CF': 'Valencina CF', 'Athletic Club': 'Athletic Basain',
     'Real Sociedad': 'Real Donosti', 'Villarreal CF': 'Villarrial CF',
     'Real Betis': 'Real Bettis',
+    /* Variantes de la tabla career (otras fuentes nombran distinto al pack):
+       el mismo club debe aliasear igual en las biografías que en la liga. */
+    'Real Madrid': 'Real Madridejos', 'Barcelona': 'FC Barsalona',
+    'Atlético Madrid': 'Atlético Madrilejos', 'Atlético de Madrid': 'Atlético Madrilejos',
+    'Sevilla': 'Zevilla FC', 'Valencia': 'Valencina CF',
+    'Athletic Bilbao': 'Athletic Basain', 'Villarreal': 'Villarrial CF',
+    'Betis': 'Real Bettis',
   };
   const STRUCT = new Set(['real', 'cf', 'fc', 'sc', 'ac', 'cd', 'rcd', 'ud', 'de', 'del', 'club', 'the', 'afc', 'fk', 'sk', 'bk', 'if', 'sv', 'vfl', 'ssc', 'as', 'ogc', 'rc', 'us', 'ss', 'calcio', 'deportivo', 'atletico', 'athletic', 'sporting', 'united', 'city', 'town', 'rovers', 'wanderers', 'fc.', 'ac.']);
   const REPL = [['c', 'l'], ['k', 'g'], ['v', 'b'], ['b', 'v'], ['ll', 'y'], ['y', 'll'], ['rr', 'r'], ['r', 'rr'], ['s', 'z'], ['z', 's'], ['d', 't'], ['t', 'd'], ['m', 'n'], ['n', 'm'], ['f', 'v'], ['g', 'j']];
@@ -250,7 +257,10 @@ PCF.packboot = (() => {
         short: shortName(p.name),
         raw: p.name,
         pos: p.position,
-        med: Math.max(40, Math.min(99, Math.round((p.pcf && p.pcf.media) || 65)))
+        med: Math.max(40, Math.min(99, Math.round((p.pcf && p.pcf.media) || 65))),
+        age: p.age_in_season,
+        nat: p.nationality,
+        f: p.f || null
       }))
       .sort((a, b) => (POS_ORDER[a.pos] - POS_ORDER[b.pos]) || (b.med - a.med) || (a.num - b.num)));
 
@@ -279,9 +289,12 @@ PCF.packboot = (() => {
         short: shortName(m.p.name),
         pos: m.p.position,
         med,
-        club: m.clubName,
+        club: aliasClub(m.clubName),
         price: Math.round(((med - 60) * 40 + (h / 100) * 120) / 5) * 5,
-        note: ''
+        note: '',
+        age: m.p.age_in_season,
+        nat: m.p.nationality,
+        f: m.p.f || null
       });
     }
 
@@ -364,6 +377,7 @@ PCF.packboot = (() => {
 
   return {
     loadWorld, prepare,
+    alias: aliasClub,
     booted: () => booted,
     active: () => !!booted
   };

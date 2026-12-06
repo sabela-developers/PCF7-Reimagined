@@ -40,6 +40,28 @@ export interface PlayerPcf {
   params: PcfParams;
 }
 
+/** Hechos de carrera idioma-neutros inyectados por export_facts.py, ya
+ *  filtrados al PASADO de la temporada del pack (invariante anti-spoilers:
+ *  ningún dato posterior al año de inicio). El motor compone la descripción
+ *  del jugador con las plantillas del i18n; el texto nunca viaja en el pack. */
+export interface PlayerFacts {
+  /** Año de llegada al club actual (nunca posterior al inicio de la temporada). */
+  j?: number;
+  /** 1 = canterano: su primera etapa senior fue en este club. */
+  hg0?: 1;
+  /** Partidos/goles de liga con ESTE club en temporadas anteriores. */
+  ha?: number;
+  hg?: number;
+  /** Partidos/goles de liga en TODA la carrera antes de esta temporada. */
+  ca?: number;
+  cg?: number;
+  /** Partidos/goles de liga la temporada inmediatamente anterior. */
+  pa?: number;
+  pg?: number;
+  /** Club de procedencia si llegó en los últimos 2 años (nombre real). */
+  pcl?: string;
+}
+
 export interface SeasonPlayer {
   name: string;
   qid: string | null;
@@ -49,6 +71,8 @@ export interface SeasonPlayer {
   birth_date: string | null;
   age_in_season: number | null;
   pcf: PlayerPcf;
+  /** Hechos de carrera para la ficha (ausente si no hay datos). */
+  f?: PlayerFacts;
 }
 
 /** Juvenil real de la cantera: aún no ha debutado en primera (mundo vivo). */

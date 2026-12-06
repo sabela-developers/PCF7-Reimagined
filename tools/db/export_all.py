@@ -22,9 +22,12 @@ def main() -> None:
         out.write_text(json.dumps(pack, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         n += 1
     print(f"[export-all] {n} temporadas -> {OUT_DIR}")
-    # La cantera se inyecta después de reescribir los packs (export_youth).
+    # La cantera y los hechos de carrera se inyectan después de reescribir
+    # los packs (la reescritura los borra; export_youth / export_facts).
     from export_youth import inject_all as inject_youth
     inject_youth()
+    from export_facts import inject_all as inject_facts
+    inject_facts()
 
 if __name__ == "__main__":
     main()

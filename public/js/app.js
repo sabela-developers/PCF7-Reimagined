@@ -461,14 +461,45 @@
       const rows = [...s.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
       return {
         tag: t('Plantilla'), title: `${t('Plantilla')} · ${L.team(U).name} ${D.season}`,
-        html: `<table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th>${t('Estado')}</th></tr></thead>
-          <tbody>${rows.map(p => `<tr>
+        html: `<p class="note">${t('Pulsa un jugador para ver su ficha.')}</p><table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th>${t('Estado')}</th></tr></thead>
+          <tbody>${rows.map(p => `<tr class="is-click" data-action="open-ficha" data-arg="${p.id}">
             <td class="num">${p.num}</td>
             <td><strong>${esc(p.name)}</strong>${p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}</td>
             <td><span class="tag pos-${p.pos}">${t(POS[p.pos])}</span></td>
             <td class="num med">${p.med}</td><td>${meter(p.moral)}</td><td>${meter(p.form)}</td>
             <td>${p.injured ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>` : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`}</td>
           </tr>`).join('')}</tbody></table>`
+      };
+    },
+
+    ficha(id) {
+      const p = L.player(id);
+      if (!p) return { tag: t('Ficha de jugador'), title: t('Ficha de jugador'), html: `<p class="note">${t('Jugador no encontrado.')}</p>` };
+      const xi = new Set(S().xi);
+      const bio = PCF.perfil.describe(p);
+      const status = p.injured
+        ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>`
+        : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`;
+      const chip = (k, v) => `<div class="ficha__chip"><span class="ficha__k">${k}</span><b>${v}</b></div>`;
+      return {
+        tag: t('Ficha de jugador'), title: `${p.num}. ${p.name}`,
+        html: `<div class="ficha">
+          <div class="ficha__head">
+            <span class="ficha__num">${p.num}</span>
+            <div class="ficha__chips">
+              ${chip(t('Demarcación'), `<span class="tag pos-${p.pos}">${t(POS[p.pos])}</span>`)}
+              ${chip(t('Edad'), p.age != null ? t('{n} años', { n: p.age }) : '—')}
+              ${chip(t('Nacionalidad'), esc(p.nat || '—'))}
+              ${chip(t('Media'), p.med)}
+              ${chip(t('Estado'), status)}
+            </div>
+          </div>
+          <div class="ficha__bio">${bio.map(sent => `<p>${sent}</p>`).join('')}</div>
+          <div class="ficha__meters">
+            <div class="ficha__meter"><span class="ficha__k">${t('Moral')}</span>${meter(p.moral)}</div>
+            <div class="ficha__meter"><span class="ficha__k">${t('Forma')}</span>${meter(p.form)}</div>
+          </div>
+        </div>`
       };
     },
 
@@ -988,7 +1019,8 @@
       selSlot = null;
       refresh(); renderInfo();
     },
-    'auto-xi'() { L.autoPick(); selSlot = null; Sound.click(); refresh(); renderInfo(); }
+    'auto-xi'() { L.autoPick(); selSlot = null; Sound.click(); refresh(); renderInfo(); },
+    'open-ficha'(id) { Sound.click(); open('ficha', id); }
   };
 
   function syncVolume(key) {

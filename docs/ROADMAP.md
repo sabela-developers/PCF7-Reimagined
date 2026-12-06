@@ -51,15 +51,73 @@ Wikipedia: los hechos no tienen copyright, el texto sí). Requisitos:
    de ese momento, rendimiento reciente (apps/goles de temporadas previas,
    no futuras — sin spoilers). Ej. club: fundación, estadio, apodo, época
    dorada hasta esa fecha.
-2. **Traducibles a los 9 idiomas del motor**: generación por plantillas con
-   huecos (nunca prosa libre), con las cadenas de plantilla en los 9 idiomas
-   del i18n del motor (public/js/i18n.js). Los hechos (números, fechas,
-   nombres) son idioma-neutros; la plantilla se traduce una vez.
+2. **Traducibles a los idiomas del motor**: generación por plantillas con
+   huecos (nunca prosa libre), con las cadenas de plantilla en el i18n del
+   motor (public/js/i18n.js). NOTA: el motor tiene 8 idiomas, no 9 (es + las
+   traducciones it/fr/de/pl/ru/ja/zh de cada entrada; no hay inglés). Los
+   hechos (números, fechas, nombres) son idioma-neutros; la plantilla se
+   traduce una vez.
 3. Deuda i18n pendiente: las 3 etiquetas de grupo de la personalización
    ("Ayudas automáticas" / "Responsabilidades y profundidad" / "Presentación")
-   están solo en español — traducir a los 9 idiomas.
+   están solo en español — traducir a los 8 idiomas.
 4. Imágenes (harvester webp ya especificado): fotos y escudos se guardan pero
    NO se usan en el juego mientras siga el modo anonimizado.
+
+### IMPLEMENTADO (2026-12-06): ficha de jugador con descripción por hechos
+
+Vertical slice completo: en Plantilla se pulsa un jugador y se abre su ficha
+(dorsal, demarcación, edad DE ESA temporada, nacionalidad, media, estado,
+moral/forma) con una descripción redactada por plantillas en el idioma activo.
+
+Arquitectura (la decidida tras explorar, ver regla del spec):
+- OFFLINE `tools/db/export_facts.py` inyecta en cada pack, por jugador, la
+  clave `f` con hechos estructurados e idioma-neutros YA FILTRADOS AL PASADO
+  de la temporada (invariante anti-spoilers por construcción): j (año de
+  llegada), hg0 (canterano), ha/hg (liga con el club), ca/cg (liga en
+  carrera), pa/pg (liga la temporada anterior), pcl (club de procedencia en
+  llegadas recientes). Nunca viaja TEXTO en el pack: solo hechos.
+- Híbrido stats+trayectoria: stat_club tiene huecos enormes en los 90
+  (Roberto Carlos no tiene filas en Europa, Guardiola ninguna) — los totales
+  ca/cg/ha/hg son el MÁXIMO de la suma de filas y el prorrateo de las etapas
+  de la trayectoria a los años cerrados antes de la temporada. Los números
+  recientes (pa/pg) solo salen de filas exactas.
+- Filiales excluidos del relato senior (B/II/III/Jong/U23/Castilla/equipos C
+  + raíces de familia), reutilizando la lógica de youth_intake.
+- ONLINE `public/js/perfil.js` compone 1-4 frases eligiendo plantillas del
+  i18n según los hechos (canterano / regreso del canterano / fichaje con
+  procedencia / veterano / temporada pasada / totales / cierre de estrella
+  / fallback por edad). Los clubes de procedencia se aliasean con la misma
+  función del arranque (modo anonimizado consistente; CLUB_OVERRIDES de
+  packboot ampliado con las variantes de nomenclatura de la tabla career:
+  'Barcelona' → 'FC Barsalona' igual que 'FC Barcelona').
+- packboot.derive() hace pasar f/age/nat al payload (plantilla y mercado);
+  league.sign() los copia al fichar. PCF.perfil.describe() se usa también
+  en el harness para medir cobertura.
+
+Evidencia (harness `node tools/visual/smoke-ficha.mjs`, 0 errores):
+- Raúl en 2000/01: "Se formó en la cantera del Real Madridejos y debutó con
+  el primer equipo en 1994. La temporada pasada jugó 34 partidos de liga y
+  marcó 17 goles. Con esta camiseta suma 216 partidos de liga y 101 goles."
+  (edad 23, todo correcto para ESA temporada, capturas en artifacts/visual/).
+- Figo 2000/01: "Llegó al Real Madridejos en 2000 procedente del FC
+  Barsalona. En liga suma 301 partidos y 46 goles en su carrera." — el
+  fichaje galáctico contado con hechos, sin nombrar el club real.
+- Sin spoilers: el harness extrae todos los años de la bio y exige ≤ año de
+  inicio; cambio de idioma en caliente (es→de) con gramática correcta
+  verificada ("In der Jugend des Real Madridejos ausgebildet, debütierte er
+  1994 in der ersten Mannschaft. Letzte Saison bestritt er 34 Ligaspiele
+  und erzielte 17 Tore.").
+- Cobertura: 23/24 jugadores del Madrid 00/01 con bio de hechos; contrato
+  en tests/seasonPack.test.ts (4/4: invariante anti-spoilers j ≤ año de
+  inicio, coherencia ha ≤ ca, pcl solo en llegadas recientes).
+- Deuda i18n saldada: las 3 etiquetas de grupo de la personalización y sus
+  hints traducidas a los 8 idiomas.
+
+PENDIENTE del spec: descripciones de EQUIPOS (fundación, estadio, apodo,
+época dorada hasta la fecha de la temporada) — requiere extraer hechos de
+club (año de fundación y apodos no están en OpenFootballBase: evaluar
+Wikidata P571/P1449 u otra fuente) y decidir dónde vive la ficha de equipo
+(cabecera/estadio/ver-rival).
 
 ## Spec: medias reales FIFA/FC via SoFIFA (peticion del usuario 2026-12-06, PRIORIDAD ALTA)
 
@@ -235,9 +293,10 @@ en vivo en el puerto 5194, todo en verde):
 
 ## Siguiente item pendiente
 
-El spec de descripciones/perfiles de jugadores y equipos (ver arriba,
-"Spec: descripciones/perfiles"): vertical slice sugerido = ficha de jugador
-en la pantalla de plantilla con descripcion generada por plantillas en los
-9 idiomas, alimentada por hechos de la temporada en curso (sin spoilers
-futuros). Incluye la deuda i18n de las 3 etiquetas de grupo de la
-personalizacion.
+Descripciones de EQUIPOS (segunda mitad del spec de perfiles, ya implementada
+la de jugadores): fundación, estadio, apodo, época dorada hasta la fecha de
+la temporada — mismas reglas: hechos estructurados offline filtrados al
+pasado, plantillas i18n online en los 8 idiomas. Otros candidatos visibles:
+calibración del ratio de apps heurístico de la cantera (infla juveniles
+mediocres sin potential SoFIFA), copa/UEFA con rivales reales en vez de los
+genéricos del motor, estadios/entrenadores históricos.
