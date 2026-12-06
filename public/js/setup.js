@@ -67,13 +67,12 @@ PCF.mgr = (() => {
   /* Nivel que mejor representa un conjunto de opciones (sincronizacion
      inversa: al tocar casillas a mano el nivel mostrado las sigue). */
   function difficultyFor(conf) {
-    let best = 1, bestMiss = 99;
-    for (let l = 1; l <= 10; l++) {
-      let miss = 0;
-      Object.entries(LADDER).forEach(([id, rule]) => { if (!!conf[id] !== rule(l)) miss++; });
-      if (miss < bestMiss) { bestMiss = miss; best = l; }
-    }
-    return best;
+    /* Aditiva y directa: 1 + responsabilidades activas + automatismos apagados.
+       Reproduce exactamente la escalera en cada nivel y cada casilla tocada
+       mueve el nivel +-1 en la direccion que el ojo espera (sin empates). */
+    const autos = ['autoFinance', 'autoContracts', 'autoLineup', 'staffHired'].filter(id => conf[id]).length;
+    const resp = ['aging', 'betweenSeasons', 'reserves', 'callUps', 'stats'].filter(id => conf[id]).length;
+    return Math.max(1, Math.min(10, 1 + resp + (4 - autos)));
   }
 
   const presetState = p => {
@@ -294,6 +293,12 @@ PCF.setup = (() => {
       M.set(k, e.target.checked);
       api.Sound.click();
       root.querySelectorAll('.ps-preset').forEach(b => b.classList.remove('is-on'));
+      /* Sincronizacion inversa visible: la casilla movio el nivel en el modelo;
+         repintar SOLO el medidor (no tocar el foco de la casilla). */
+      const d = M.get('difficulty');
+      root.querySelectorAll('.ps__seg').forEach((seg, i) => seg.classList.toggle('is-on', i < d));
+      const num = root.querySelector('.ps__diff-num');
+      if (num) num.textContent = d;
     });
     let last = null;
     const onPoint = e => {

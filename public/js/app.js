@@ -938,7 +938,6 @@
       SET.set('transitionSpeed', k);
       Sound.click();
       $$('.opt-speed .seg button').forEach(b => b.classList.toggle('is-on', b.dataset.arg === k));
-      ACTIONS['try-transition']();
     },
     'try-transition'() {
       if (!SET.get('transitions')) return;
