@@ -112,17 +112,24 @@ PCF.database = (() => {
       stadium: rc.stadium || tm.stadium || '', capacity: rc.capacity || (id === d.userTeam && season === d.season ? d.stadiumCapacity : (demo ? 14000 + Math.floor(rs() * 60000) : '')),
       stadiumFounded: rc.stadiumFounded || (demo ? 1920 + Math.floor(r() * 60) : ''), pitch: rc.pitch || (demo ? `${100 + Math.floor(rs() * 6)}x${66 + Math.floor(rs() * 4)}` : ''),
       nick: rc.nick || '', cf: rc.cf || null,
-      honours: honoursOf(rc.cf), rc, y
+      honours: honoursOf(rc.cf, season), rc, y
     };
   }
 
   /* Palmarés real del club (hechos cf del pack, ya filtrados al pasado de
      la temporada): temporada + nombre de la competición, reciente primero. */
-  function honoursOf(cf) {
+  function honoursOf(cf, season) {
     if (!cf || !Array.isArray(cf.t)) return [];
     const cn = cf.cn || {};
     const fmt = PCF.perfil && PCF.perfil.seasonFmt ? PCF.perfil.seasonFmt : (yy => String(yy));
-    return cf.t.map(w => ({ season: fmt(w[0]), title: cn[w[1]] || w[1] })).reverse();
+    // Sin spoilers: el palmares se corta en la temporada consultada — en la
+    // 2000/01 no puede salir la Champions de 2006. El año del titulo es el de
+    // su consecucion; cuenta si es <= el ano final de la temporada vista.
+    let cut = null;
+    const m = /^(\d{4})/.exec(season || '');
+    if (m) cut = parseInt(m[1], 10) + 1;
+    return cf.t.filter(w => cut == null || w[0] <= cut)
+      .map(w => ({ season: fmt(w[0]), title: cn[w[1]] || w[1] })).reverse();
   }
 
   /* Aforo con el formato de miles del idioma activo (llega en crudo). */
