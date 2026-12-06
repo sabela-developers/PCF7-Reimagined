@@ -90,11 +90,35 @@ CLUB_WEIGHT = 0.6
 # preferida de carrera; las variantes lateralizadas de centro (RCB/LCB...)
 # colapsan al centro y las de banda se conservan. Sin cobertura FIFA cae al
 # puesto base de su demarcacion gruesa ("dejar la gruesa" de la spec).
+# Posiciones ALTERNATIVAS pf2 (spec ROADMAP 2026-12-06): array de hasta 2
+# demarcaciones finas secundarias reales, extraidas de la lista de posiciones
+# preferidas de la misma medicion FIFA elegida (ver pos_secundarias). Solo la
+# llevan jugadores con cobertura sofifa/sofifa_curva y solo si la fuente trae
+# mas de una posicion — nunca se inventan.
 PF_VALID = {"GK", "RB", "CB", "LB", "RWB", "LWB", "CDM", "CM", "RM", "LM",
             "CAM", "RW", "LW", "CF", "ST"}
+# Variantes lateralizadas observadas en las fuentes que colapsan a su puesto
+# central/banda base. La familia se completó con el brick pf2 (2026-12-06)
+# tras verificar contra las transiciones reales mismo-jugador a las primarias
+# modernas (v15+): LWM/RWM -> LM/RM y L/RCDM -> CDM tienen modo empírico
+# claro; L/RCAM son familia de centro lateralizada (como RCM/LCM) y LF/RF son
+# delanteros (modo moderno ST, pero CF es el "forward" genérico del
+# vocabulario y el spread observado CAM/LM/RM/LW es enorme — contaminación de
+# carrera: los extremos se centralizan al envejecer). LAM/RAM NO se colapsan
+# a propósito: son posiciones de banda atacante sin equivalente limpio y
+# centrarlas empeora la fina (caso medido: Cristiano 2010/11 con pos=LAM
+# pasaba de RW correcto por la preferida a CAM incorrecto); caen fuera del
+# vocabulario y la fina usa entonces la preferida del jugador, más fiel.
 PF_SIDE_COLLAPSE = {"RCB": "CB", "LCB": "CB", "RDM": "CDM", "LDM": "CDM",
-                    "RCM": "CM", "LCM": "CM", "RS": "ST", "LS": "ST", "SW": "CB"}
+                    "RCM": "CM", "LCM": "CM", "RS": "ST", "LS": "ST", "SW": "CB",
+                    "RCAM": "CAM", "LCAM": "CAM",
+                    "RCDM": "CDM", "LCDM": "CDM",
+                    "LF": "CF", "RF": "CF", "LWM": "LM", "RWM": "RM"}
 PF_FALLBACK = {"POR": "GK", "DEF": "CB", "MED": "CM", "DEL": "ST"}
+
+# Ruido de las fuentes que nunca es una posición jugable: SUB/RES son las
+# marcas de suplente/reserva de club_position y el resto son vacíos típicos.
+PF_RUIDO = {"", "SUB", "RES", "NONE", "N/A"}
 
 
 def pos_fina(fifa: dict | None, position_gruesa: str) -> str:
@@ -108,6 +132,37 @@ def pos_fina(fifa: dict | None, position_gruesa: str) -> str:
             if raw in PF_VALID:
                 return raw
     return PF_FALLBACK.get(position_gruesa, "CM")
+
+
+def pos_secundarias(fifa: dict | None, pf: str) -> list[str] | None:
+    """Hasta 2 posiciones alternativas reales del jugador (spec ROADMAP pf2
+    2026-12-06): la lista de posiciones preferidas DE LA MISMA medición FIFA
+    elegida para la temporada (meas['plist'], en orden de preferencia),
+    normalizada con el mismo colapso lateral que la primaria, sin ruido
+    (SUB/RES/vacíos), sin la que colapse a la primaria pf y sin duplicados
+    tras el colapso ("RCM, CM" colapsa a una sola entrada CM).
+
+    Devuelve None si no queda ninguna: la clave pf2 NO se emite entonces
+    ("sin inventar" de la spec — una fuente de posición única como FC 25 no
+    produce secundarias). Los jugadores heurísticos sin cobertura FIFA no
+    llevan pf2 nunca.
+    """
+    if not fifa:
+        return None
+    meas = (fifa.get("est") or {}).get("meas") or {}
+    plist = meas.get("plist") or []
+    out: list[str] = []
+    for tok in plist:
+        raw = (tok or "").upper().strip()
+        if raw in PF_RUIDO:
+            continue
+        raw = PF_SIDE_COLLAPSE.get(raw, raw)
+        if raw not in PF_VALID or raw == pf or raw in out:
+            continue
+        out.append(raw)
+        if len(out) == 2:
+            break
+    return out or None
 
 
 def age_in_season(birth: str | None, season_year: int) -> int | None:
@@ -331,12 +386,14 @@ def main() -> None:
                     params = pcf["params"]
                     source = "heuristica"
                 player = r["player"]
-                squad.append({
+                pf = pos_fina(fifa, r["position"])
+                pf2 = pos_secundarias(fifa, pf)
+                entry = {
                     "name": player["name"],
                     "qid": player.get("qid"),
                     "shirt": player.get("shirt"),
                     "position": r["position"],
-                    "pf": pos_fina(fifa, r["position"]),
+                    "pf": pf,
                     "nationality": player.get("nationality"),
                     "birth_date": player.get("birth_date"),
                     "age_in_season": r["age"],
@@ -353,7 +410,12 @@ def main() -> None:
                         "estado_forma": 96,
                         "params": params,
                     },
-                })
+                }
+                # pf2 solo viaja si hay secundarias reales en la medición
+                # (spec: "si la fuente solo trae una, pf2 no se emite").
+                if pf2:
+                    entry["pf2"] = pf2
+                squad.append(entry)
                 total_players += 1
             out_clubs.append({
                 "club_wikipedia_title": club["club_wikipedia_title"],

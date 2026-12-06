@@ -95,6 +95,15 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
   Ferrer/Cúper en 2000/01) y ficha sin texto de ejemplo. OJO: la cabecera
   de la ficha pinta el nombre en mayúsculas (comparar insensible a caso) y
   los clubes de la rejilla van aliaseados ('Barsalona', 'Valencina').
+- `node tools/visual/smoke-pf2.mjs` — e2e de POSICIONES ALTERNATIVAS pf2
+  (ladrillo 2026-12-06): auditoría en vivo del slot 2000/2001 (array ≤2,
+  vocabulario fino, disjunto de pf) y ficha con TODAS las demarcaciones
+  separadas por ' / ' (Manuel Pablo: LATERAL DERECHO / CARRILERO DERECHO /
+  PIVOTE DEFENSIVO), más control negativo de posición única sin separador.
+  OJO: la auditoría solo vale con el slot de temporada (la raíz del jugador
+  mezcla temporadas perezosas); la entrada a clubes/jugadores es por id
+  directo (data-db="club:<qid>" / "player:<id>") y hay que pasar por el
+  botón «Plantilla» de la ficha del club antes de pulsar un jugador.
 
 ## Marco del escenario (2026-12-06)
 
@@ -285,6 +294,25 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   2009/10, GRC algunos años) pueden desviarse en puestos medios — es
   cosmético, solo ordena la lista. Ligas sin cobertura (UKR/CZE/HRV/SRB y
   menores) simplemente no llevan pp.
+- Posiciones alternativas pf2 (ladrillo pf2 2026-12-06, verificado e2e con
+  smoke-pf2.mjs): `generate_attributes.pos_secundarias` extrae hasta 2
+  demarcaciones finas secundarias REALES de la lista de posiciones de la
+  misma medición FIFA elegida (sofifa_import conserva ahora `plist` completa
+  en las tres fuentes: comas en esquema SoFIFA/FC24/26, barras en FIFA Index).
+  Array de strings (nunca texto suelto), mismo colapso lateral que pf, sin
+  ruido SUB/RES, disjunto de pf, dedup tras colapso, máximo 2. SIN INVENTAR:
+  solo jugadores sofifa/sofifa_curva, y solo si la fuente trae más de una
+  posición — la era 2024/25 queda casi vacía (5% de cubiertos) porque la
+  fuente FC 25 publica UNA posición por jugador (correcto según spec); el
+  resto de eras 56-84%. El colapso lateral se completó con evidencia de
+  transiciones mismo-jugador a primarias modernas: L/RCAM→CAM, L/RCDM→CDM,
+  LF/RF→CF, LWM→LM, RWM→RM; LAM/RAM NO se colapsan a propósito (son banda
+  atacante sin equivalente limpio: centrar a Cristiano 2010/11 de LAM→CAM
+  empeoraba la fina frente al RW correcto por la preferida). La UI consume
+  pfList en database.js (ficha de jugador, caption con ' / '); packboot
+  .feedDB ya propagaba pf2 al slot de temporada. OJO: derive() NO lleva
+  pf/pf2 al payload de arranque (PCF.DATA.squad) — si alguna pantalla de
+  táctica los quiere es decisión de la sesión de frontend.
 - Imágenes de estadio (ladrillo stadiums 2026-12-06): `harvest_stadiums.py`
   cosecha fotos libres de Wikimedia Commons para cada estadio de los packs
   (deduplicado nombre+ciudad, ~1560) a public/media/estadios/*.webp (~800px)

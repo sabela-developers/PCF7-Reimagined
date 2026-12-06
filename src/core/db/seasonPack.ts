@@ -76,6 +76,15 @@ export interface SeasonPlayer {
       Inyectada por generate_attributes.py; opcional solo por compatibilidad
       con packs antiguos en caché. */
   pf?: string;
+  /** Posiciones finas ALTERNATIVAS reales (spec ROADMAP pf2 2026-12-06):
+      array de hasta 2 demarcaciones del mismo vocabulario de 15, extraídas
+      de la lista de posiciones preferidas de la misma medición FIFA elegida
+      para la temporada (en orden de preferencia, normalizadas con el mismo
+      colapso lateral, disjuntas de pf y sin duplicados). NUNCA se inventan:
+      solo aparece en jugadores con attributes_source sofifa/sofifa_curva
+      cuya fuente trae más de una posición (FC 25, de posición única, no la
+      produce); los heurísticos no la llevan jamás. */
+  pf2?: string[];
   nationality: string | null;
   birth_date: string | null;
   age_in_season: number | null;

@@ -15,8 +15,12 @@ describe('SeasonPack (datos históricos)', () => {
     expect(squad.length).toBeGreaterThan(400);
     const PF_VALID = ['GK', 'RB', 'CB', 'LB', 'RWB', 'LWB', 'CDM', 'CM', 'RM', 'LM', 'CAM', 'RW', 'LW', 'CF', 'ST'];
     let conPf = 0;
+    let conPf2 = 0;
+    let cubiertos = 0;
     for (const player of squad) {
       expect(['POR', 'DEF', 'MED', 'DEL']).toContain(player.position);
+      const cubierto = player.pcf.attributes_source !== 'heuristica';
+      if (cubierto) cubiertos++;
       // posición fina (spec ROADMAP 'Posiciones FINAS'): vocabulario FIFA
       // normalizado, coherente con la demarcación gruesa
       if (player.pf) {
@@ -27,6 +31,21 @@ describe('SeasonPack (datos históricos)', () => {
         else expect(player.pf).not.toBe('GK');
         // el resto de coherencia gruesa/fina es estadística (la gruesa viene de
         // Wikipedia y la fina de FIFA; roces reales permitidos) — se mide abajo
+      }
+      // posiciones alternativas (spec ROADMAP pf2 2026-12-06): array de hasta
+      // 2 demarcaciones del mismo vocabulario, disjuntas de pf y únicas; solo
+      // en jugadores con cobertura FIFA — nunca se inventan
+      if (player.pf2 !== undefined) {
+        conPf2++;
+        expect(Array.isArray(player.pf2)).toBe(true);
+        expect(player.pf2.length).toBeGreaterThanOrEqual(1);
+        expect(player.pf2.length).toBeLessThanOrEqual(2);
+        expect(new Set(player.pf2).size).toBe(player.pf2.length);
+        for (const sec of player.pf2) {
+          expect(PF_VALID).toContain(sec);
+          expect(sec).not.toBe(player.pf);
+        }
+        expect(cubierto).toBe(true);
       }
       expect(player.pcf.media).toBeGreaterThanOrEqual(60);
       expect(player.pcf.media).toBeLessThanOrEqual(99);
@@ -52,6 +71,11 @@ describe('SeasonPack (datos históricos)', () => {
     };
     const coherentes = squad.filter(p => p.pf && (esperado[p.position] ?? []).includes(p.pf)).length;
     expect(coherentes / squad.length).toBeGreaterThan(0.85);
+    // cobertura pf2 en La Liga 2000/01: las fuentes retro (FIFA Index) traen
+    // lista multi-posición en ~40% de las mediciones; medido 2026-12-06 tras
+    // la regen — el umbral queda muy por debajo del valor real como guarda
+    expect(cubiertos).toBeGreaterThan(0);
+    expect(conPf2 / cubiertos).toBeGreaterThan(0.25);
   });
 
   it('lleva la cantera inyectada: juveniles reales pre-debut, coherentes y sin solapes', () => {

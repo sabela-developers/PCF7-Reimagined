@@ -202,11 +202,17 @@ def fifaindex_measure(row: dict) -> dict | None:
     ovr = g("rating")
     if ovr is None:
         return None
+    # preferred_positions viene separada por BARRAS ("CF/ST") y conserva el
+    # orden de preferencia: la lista completa alimenta las posiciones
+    # alternativas pf2 (spec pf2 2026-12-06); fpos sigue siendo la primera.
+    plist = [t.strip().upper() for t in (row.get("preferred_positions") or "").split("/")
+             if t.strip()]
     m = {
         "upd": 0,
         "pos": (row.get("club_position") or "").strip() or None,
         "club": (row.get("club") or "").strip() or None,
-        "fpos": (row.get("preferred_positions") or "").split("/")[0].strip() or None,
+        "fpos": plist[0] if plist else None,
+        "plist": plist,
         "age": g("age"),
         "ovr": ovr,
         "pot": None,
@@ -256,9 +262,15 @@ class PlayerMeasurements:
         upd = _num(row, "fifa_update") or 0
         if cur is not None and cur["upd"] <= upd:
             return
+        # player_positions viene separada por COMAS ("ST, CF, RW") en orden de
+        # preferencia: la lista completa alimenta las posiciones alternativas
+        # pf2 (spec pf2 2026-12-06); fpos sigue siendo la primera.
+        plist = [t.strip().upper() for t in (row.get("player_positions") or "").split(",")
+                 if t.strip()]
         m = {"upd": upd, "pos": (row.get("club_position") or "").strip() or None,
              "club": (row.get("club_name") or "").strip() or None,
-             "fpos": (row.get("player_positions") or "").split(",")[0].strip() or None,
+             "fpos": plist[0] if plist else None,
+             "plist": plist,
              "age": _num(row, "age")}
         for col, key in MEASURE_COLS.items():
             m[key] = _num(row, col)
@@ -652,11 +664,17 @@ def _load_fc25_ea(idx: SofifaIndex, path: Path) -> tuple[int, int]:
                 continue
             def g(k):
                 return _fcnum(row, k)
+            # La web oficial de EA solo publica UNA posición por jugador
+            # (verificado en la fuente: 12 valores únicos, ninguno múltiple):
+            # plist queda de un único token y no produce secundarias pf2 —
+            # correcto según la spec ("sin inventar").
+            pos1 = (row.get("Position") or "").strip().upper() or None
             m = {
                 "upd": 0,
-                "pos": (row.get("Position") or "").strip() or None,
+                "pos": pos1,
                 "club": (row.get("Team") or "").strip() or None,
-                "fpos": (row.get("Position") or "").strip() or None,
+                "fpos": pos1,
+                "plist": [pos1] if pos1 else [],
                 "age": g("Age"),
                 "ovr": ovr,
                 "pot": None,  # la web oficial no publica potential: lo estima estimate()
