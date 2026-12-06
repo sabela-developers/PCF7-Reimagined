@@ -398,3 +398,26 @@ Verificacion: Las Palmas 00/01 con portero (historicamente Raúl Lizoain no,
 el titular era Nacho Gonzalez — comprobar), Norwich 13/14 con Ruddy en POR,
 cero clubes de las cinco ligas grandes sin POR/DEF/MED/DEL equilibrados.
 Regenerar packs + reinyectar facts/coaches/positions al final.
+
+## Backfill de plantillas EJECUTADO (2026-12-06 noche) — falta regenerar packs
+
+tools/db/backfill_squads.py ya corrio sobre squads_enriched.json IN SITU:
+fusion career+wiki, voto interno de posiciones entre temporadas. Resultados:
+3349 jugadores traidos, 1653 clubes complementados, 138 ganaron portero
+(Norwich 13/14 ahora: Ruddy/Bunn/Declan Rudd; Las Palmas 00/01: Cicovic).
+PENDIENTE OBLIGATORIO en el ciclo que toque export: regenerar los packs de
+temporada para que el backfill llegue al juego, y reinyectar despues
+facts/coaches/positions/youth. La spec de posiciones finas (extremo,
+lateral, mediapunta — ver abajo) se apoya en esta misma regeneracion.
+
+## Posiciones FINAS por jugador (peticion usuario 2026-12-06 noche)
+
+El usuario exige matiz: un centrocampista que juega de extremo debe salir de
+extremo. Las 4 demarcaciones no bastan. Fuente: los datasets SoFIFA ya
+descargados (artifacts/sofifa) traen la posicion detallada de cada jugador
+por temporada (LW/RW/CAM/LB...). TAREA: enriquecer cada jugador del pack con
+pos_fina (mapeo LW/RW->extremo, LB/RB->lateral, CAM->mediapunta, CM/DM/CAM
+interior/medio, ST/CF->delantero centro...) cruzando por nombre+nacimiento
+como ya hace la calibracion de medias. Donde no haya dato FIFA (pre-2014),
+inferir del dorsal y la epoca o dejar la demarcacion gruesa. La UI de la
+base de datos y las flechas de "por donde juega" consumiran pos_fina.
