@@ -151,7 +151,8 @@ def pos_fina(fifa: dict | None, position_gruesa: str) -> str:
 
 
 def pos_secundarias(fifa: dict | None, pf: str) -> list[str] | None:
-    """Hasta 2 posiciones alternativas reales del jugador (spec ROADMAP pf2
+    """Hasta 3 posiciones alternativas reales del jugador (spec ROADMAP pf2, ampliado
+    2026-12-07 a 3: cubre el maximo observado en FC26, 1+3 — caso Diomande LM,RM,ST,LW
     2026-12-06): la lista de posiciones preferidas DE LA MISMA medición FIFA
     elegida para la temporada (meas['plist'], en orden de preferencia),
     normalizada con el mismo colapso lateral que la primaria, sin ruido
@@ -176,7 +177,7 @@ def pos_secundarias(fifa: dict | None, pf: str) -> list[str] | None:
         if raw not in PF_VALID or raw == pf or raw in out:
             continue
         out.append(raw)
-        if len(out) == 2:
+        if len(out) == 3:
             break
     return out or None
 
