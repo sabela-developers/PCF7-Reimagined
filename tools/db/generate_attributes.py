@@ -82,6 +82,33 @@ MEDIA_CAP = 94
 MEDIA_CAP_SOFIFA = 97
 CLUB_WEIGHT = 0.6
 
+# Posicion FINA por jugador (spec ROADMAP 'Posiciones FINAS' 2026-12-06:
+# "un centrocampista que juega de extremo debe salir de extremo"). Clave `pf`
+# en el pack, vocabulario FIFA normalizado de 15 valores. Fuente: la medicion
+# SoFIFA elegida para esa temporada — primero la posicion EN EL CLUB de esa
+# version (donde juega realmente, salvo SUB/RES de suplentes) y si no la
+# preferida de carrera; las variantes lateralizadas de centro (RCB/LCB...)
+# colapsan al centro y las de banda se conservan. Sin cobertura FIFA cae al
+# puesto base de su demarcacion gruesa ("dejar la gruesa" de la spec).
+PF_VALID = {"GK", "RB", "CB", "LB", "RWB", "LWB", "CDM", "CM", "RM", "LM",
+            "CAM", "RW", "LW", "CF", "ST"}
+PF_SIDE_COLLAPSE = {"RCB": "CB", "LCB": "CB", "RDM": "CDM", "LDM": "CDM",
+                    "RCM": "CM", "LCM": "CM", "RS": "ST", "LS": "ST", "SW": "CB"}
+PF_FALLBACK = {"POR": "GK", "DEF": "CB", "MED": "CM", "DEL": "ST"}
+
+
+def pos_fina(fifa: dict | None, position_gruesa: str) -> str:
+    """Posicion fina del jugador en la temporada: evidencia FIFA si la hay,
+    puesto base de la demarcacion en caso contrario."""
+    if fifa:
+        meas = (fifa.get("est") or {}).get("meas") or {}
+        for key in ("pos", "fpos"):
+            raw = (meas.get(key) or "").upper().strip()
+            raw = PF_SIDE_COLLAPSE.get(raw, raw)
+            if raw in PF_VALID:
+                return raw
+    return PF_FALLBACK.get(position_gruesa, "CM")
+
 
 def age_in_season(birth: str | None, season_year: int) -> int | None:
     if not birth:
@@ -309,6 +336,7 @@ def main() -> None:
                     "qid": player.get("qid"),
                     "shirt": player.get("shirt"),
                     "position": r["position"],
+                    "pf": pos_fina(fifa, r["position"]),
                     "nationality": player.get("nationality"),
                     "birth_date": player.get("birth_date"),
                     "age_in_season": r["age"],

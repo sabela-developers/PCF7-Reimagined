@@ -13,8 +13,21 @@ describe('SeasonPack (datos históricos)', () => {
     expect(pack.clubs.length).toBeGreaterThanOrEqual(18);
     const squad = pack.clubs.flatMap(c => c.squad);
     expect(squad.length).toBeGreaterThan(400);
+    const PF_VALID = ['GK', 'RB', 'CB', 'LB', 'RWB', 'LWB', 'CDM', 'CM', 'RM', 'LM', 'CAM', 'RW', 'LW', 'CF', 'ST'];
+    let conPf = 0;
     for (const player of squad) {
       expect(['POR', 'DEF', 'MED', 'DEL']).toContain(player.position);
+      // posición fina (spec ROADMAP 'Posiciones FINAS'): vocabulario FIFA
+      // normalizado, coherente con la demarcación gruesa
+      if (player.pf) {
+        conPf++;
+        expect(PF_VALID).toContain(player.pf);
+        // invariante dura solo en la portería: un portero es GK y nadie de campo es GK
+        if (player.position === 'POR') expect(player.pf).toBe('GK');
+        else expect(player.pf).not.toBe('GK');
+        // el resto de coherencia gruesa/fina es estadística (la gruesa viene de
+        // Wikipedia y la fina de FIFA; roces reales permitidos) — se mide abajo
+      }
       expect(player.pcf.media).toBeGreaterThanOrEqual(60);
       expect(player.pcf.media).toBeLessThanOrEqual(99);
       expect(Object.keys(player.pcf.params)).toHaveLength(13);
@@ -26,6 +39,19 @@ describe('SeasonPack (datos históricos)', () => {
         expect(v).toBeLessThanOrEqual(99);
       }
     }
+    // cobertura de la posición fina: la clave va en todos los jugadores del pack
+    expect(conPf).toBe(squad.length);
+    // coherencia gruesa/fina estadística: la gruesa viene de Wikipedia y la fina
+    // de la medición FIFA más próxima — se permiten roces reales pero la gran
+    // mayoría debe caer dentro de su demarcación (o en la banda para MED/DEL)
+    const esperado: Record<string, string[]> = {
+      POR: ['GK'],
+      DEF: ['RB', 'CB', 'LB', 'RWB', 'LWB'],
+      MED: ['CDM', 'CM', 'RM', 'LM', 'CAM', 'RW', 'LW'],
+      DEL: ['RW', 'LW', 'CF', 'ST', 'CAM'],
+    };
+    const coherentes = squad.filter(p => p.pf && (esperado[p.position] ?? []).includes(p.pf)).length;
+    expect(coherentes / squad.length).toBeGreaterThan(0.85);
   });
 
   it('lleva la cantera inyectada: juveniles reales pre-debut, coherentes y sin solapes', () => {

@@ -67,6 +67,15 @@ export interface SeasonPlayer {
   qid: string | null;
   shirt: number | null;
   position: PcfPosition;
+  /** Posición FINA del jugador en la temporada (spec ROADMAP 'Posiciones
+      FINAS' 2026-12-06), vocabulario FIFA normalizado de 15 valores:
+      GK | RB | CB | LB | RWB | LWB | CDM | CM | RM | LM | CAM | RW | LW | CF | ST.
+      Fuente: posición en el club de la medición SoFIFA de esa versión (salvo
+      SUB/RES) o preferida de carrera; sin cobertura FIFA cae al puesto base
+      de su demarcación gruesa (POR→GK, DEF→CB, MED→CM, DEL→ST).
+      Inyectada por generate_attributes.py; opcional solo por compatibilidad
+      con packs antiguos en caché. */
+  pf?: string;
   nationality: string | null;
   birth_date: string | null;
   age_in_season: number | null;
