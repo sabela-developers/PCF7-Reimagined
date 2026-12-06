@@ -374,3 +374,27 @@ numero). export_positions debe cruzar por nombre con tolerancia a variantes
 (AS Roma/Roma/AS rroma tras aliasing — ojo: el alias se aplica DESPUES, el
 join es con el nombre real). Verificacion: posiciones contiguas 1..N en las
 cinco ligas grandes; los unicos sin numero deben ser recien ascendidos.
+
+## CRITICO datos: plantillas sin porteros/medios en la extraccion upstream (2026-12-06 noche)
+
+Diagnostico hecho: el agujero esta en squads_enriched.json crudo, no en el
+frontend ni en los filtros de primera plantilla. 235 de 5200 clubes-temporada
+revisados carecen de POR o MED. Patrones:
+
+- Norwich 13/14: 25 MED y nada mas — sospecha: la tabla de Wikipedia usa
+  variantes de posicion no reconocidas (GK/DF/MF/FW vs Portero/Defensa...) y
+  el parser solo traga filas de un tipo -> faltan jugadores enteros.
+- Las Palmas 00/01 y 01/02, Sedan/Troyes 00/01: plantilla recortada sin POR.
+- Ligas menores (ALB etc.) muy afectadas; grandes: 12 clubes-temporada.
+
+TAREA: 1) arreglar el parser de plantillas para reconocer TODAS las variantes
+de posicion (GK/DF/MF/FW, nombres localizados por idioma de la wiki, tablas
+sin columna de posicion -> cruzar con posicion canonica del jugador en la BD
+OpenFootballBase player/player_position). 2) backfill: para jugadores YA
+extraidos sin posicion correcta, rellenar desde su posicion canonica. 3) si
+un club grande sigue sin portero tras re-extraer, la pagina wiki usa otro
+formato de tabla (p.ej. tabla por demarcacion) — cubrirlo.
+Verificacion: Las Palmas 00/01 con portero (historicamente Raúl Lizoain no,
+el titular era Nacho Gonzalez — comprobar), Norwich 13/14 con Ruddy en POR,
+cero clubes de las cinco ligas grandes sin POR/DEF/MED/DEL equilibrados.
+Regenerar packs + reinyectar facts/coaches/positions al final.
