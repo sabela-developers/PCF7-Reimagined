@@ -257,6 +257,33 @@ describe('SeasonPack (datos históricos)', () => {
     expect(Math.max(...heurEsp)).toBeLessThanOrEqual(Math.max(...anclasEsp));
   });
 
+  it('rescata estrellas transliteradas al join FIFA (dob+translit 2026-12-06)', () => {
+    // Las romanizaciones cirílicas/eslavas divergentes no comparten tokens
+    // exactos ('Andrij Ševčenko' vs 'Andriy Shevchenko') y caían en la
+    // heurística pese a tener mediciones FIFA reales. La capa dob+translit
+    // de la cascada (dob exacta + dos pares de tokens disjuntos con
+    // similitud alta, medición y control negativo en
+    // artifacts/analysis/translit_medir2_out.json) las rescata:
+    const ita = JSON.parse(
+      readFileSync(resolve(__dirname, '../public/data/seasons/ITA-SA-2000-01.json'), 'utf8'),
+    ) as SeasonPack;
+    const milan = ita.clubs.find(c => (c.club_name ?? '').includes('Milan'));
+    expect(milan).toBeDefined();
+    // localizar por fecha de nacimiento: el nombre viene en unicode eslavo
+    // y no conviene atarlo a una grafía concreta (es justo lo que varía)
+    const sheva = milan?.squad.find(p => p.birth_date?.startsWith('1976-09-29'));
+    expect(sheva).toBeDefined();
+    // contrato nuclear: ya NO es heurístico — tiene medición real FIFA
+    expect(['sofifa', 'sofifa_curva']).toContain(sheva?.pcf.attributes_source);
+    // estrella real de la época: rango de estrella, no de inflado heurístico
+    // ni de mediocre (estimación multi-medición por curva a los 24 años;
+    // medido 84 en la regen de la spec, margen ±4 por revisiones de curva)
+    expect(sheva?.pcf.media).toBeGreaterThanOrEqual(80);
+    expect(sheva?.pcf.media).toBeLessThanOrEqual(92);
+    // el potencial no baja de la media (convención global del pack)
+    expect(sheva?.pcf.potencial_max).toBeGreaterThanOrEqual(sheva?.pcf.media ?? 99);
+  });
+
   it('lleva la posición final de la temporada anterior (pp) para ordenar clubes', () => {
     const pack = JSON.parse(readFileSync(SAMPLE, 'utf8')) as SeasonPack;
     // La Liga 1999/2000 acabó: Deportivo campeón, Barcelona 2º, Valencia 3º.

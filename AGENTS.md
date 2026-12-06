@@ -164,7 +164,15 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   conocido: maduradores tempranos (Raúl, Owen) algo infravalorados en
   pre-pico. Join por dob+solape de tokens con cascada nombre exacto/
   subconjunto/apodo/dob_cercano (mismo año-mes: absorbe errores de días,
-  p.ej. Ronaldo 18 vs 22 de septiembre); informe en
+  p.ej. Ronaldo 18 vs 22 de septiembre)/dob+translit (ladrillo 2026-12-06:
+  dob EXACTA + dos pares de tokens disjuntos con similitud de transliteración
+  tras plegado cirílico/eslavo — `fold('shevchenko')='sevcenko'` —, mejor
+  ≥0.8 y segundo ≥0.7, candidato único en la fecha; rescata las
+  romanizaciones sin solape exacto tipo Ševčenko/Shevchenko: 850 joins
+  recuperados globalmente, +sheva/husin/berezutski reales en RUS/UKR/GRC;
+  diseño, control negativo anti-FP —ratio FP/verdadero ~0.05 con la regla
+  de dos pares vs ~1.7 con un par— y límites en
+  artifacts/analysis/translit_diseno.md); informe en
   `tools/db/sofifa_link_report.json`. Sin cobertura cae la heurística v6
   marcada `attributes_source: 'heuristica'` (vs 'sofifa'/'sofifa_curva').
   Límites FC 24+: FC 25 no trae potential en la fuente (conservador ~pico

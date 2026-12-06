@@ -52,6 +52,7 @@ import json
 import re
 import unicodedata
 from collections import defaultdict
+from difflib import SequenceMatcher
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -97,6 +98,77 @@ def norm_name(name: str) -> str:
 def name_tokens(name: str) -> set:
     """Tokens significativos (sin partículas ni iniciales sueltas)."""
     return {t for t in norm_name(name).split() if len(t) >= 2 and t not in PARTICLES}
+
+
+# ---------------------------------------------------------------------------
+# Plegado de transliteración para la capa dob+translit del join (ladrillo
+# 2026-12-06, mediciones en artifacts/analysis/translit_medir2_out.json).
+# Equivalencias de romanización cirílica/eslava aplicadas sobre tokens ya
+# normalizados (minúsculas ascii sin apóstrofos): dígrafos sh/zh/kh/ch/cz,
+# y/j/i y w/v intercambiables, letras dobles colapsadas (off/of, gg/g).
+# 'shevchenko' -> 'sevcenko', 'andriy' -> 'andrii' = fold('andrij').
+_DIGRAPH_RULES = [
+    ("shch", "s"), ("tsch", "c"), ("sch", "s"), ("sh", "s"), ("zh", "z"),
+    ("kh", "k"), ("ch", "c"), ("cz", "c"), ("cs", "c"), ("th", "t"),
+]
+_CHAR_RULES = [("y", "i"), ("j", "i"), ("w", "v"), ("x", "ks")]
+
+
+def fold_translit(tok: str) -> str:
+    """Plegado fonético ligero para comparar romanizaciones alternativas."""
+    t = tok
+    for a, b in _DIGRAPH_RULES:
+        t = t.replace(a, b)
+    for a, b in _CHAR_RULES:
+        t = t.replace(a, b)
+    out = []
+    for ch in t:
+        if not out or out[-1] != ch:
+            out.append(ch)
+    return "".join(out)
+
+
+def translit_pairs(our_tokens: set, pm_tokens: set, min_len: int = 3) -> list:
+    """Emparejamiento bipartito voraz de tokens por similitud de transliteración.
+
+    Devuelve los pares [(ratio, token_nuestro, token_fifa)] ordenados por
+    ratio descendente, sin reutilizar tokens. La evidencia de la medición
+    (translit_medir2) es tajante: los falsos positivos de una regla de UN
+    par eran casi todos matches de solo nombre de pila (andreas~andres,
+    marios~marius — diccionario cerrado, coincidencias frecuentes), mientras
+    las transliteraciones verdaderas casan DOS tokens a la vez porque la
+    romanización afecta a nombre y apellido consistentemente.
+    """
+    pairs = []
+    for t1 in our_tokens:
+        if len(t1) < min_len:
+            continue
+        f1 = fold_translit(t1)
+        for t2 in pm_tokens:
+            if len(t2) < min_len:
+                continue
+            r = SequenceMatcher(None, f1, fold_translit(t2)).ratio()
+            pairs.append((r, t1, t2))
+    pairs.sort(key=lambda x: -x[0])
+    used1, used2, out = set(), set(), []
+    for r, t1, t2 in pairs:
+        if t1 in used1 or t2 in used2:
+            continue
+        used1.add(t1)
+        used2.add(t2)
+        out.append((r, t1, t2))
+    return out
+
+
+# Umbrales medidos en translit_medir2 (2026-12-06): con dos pares disjuntos
+# (mejor >= 0.8, segundo >= 0.7) la tasa de falsos positivos del control
+# negativo (dob desplazada ±2 días) cae al 0.03% por consulta frente a un
+# 0.76% de recuperaciones — ratio FP/verdadero ~0.05, y los ejemplos de FP
+# restantes son artefactos del control (nombres idénticos que en producción
+# ya resuelve la etapa dob+nombre). Con UN solo par el ratio era ~1.7:
+# inaceptable.
+TRANSLIT_THR1 = 0.8
+TRANSLIT_THR2 = 0.7
 
 
 def _num(row: dict, key: str):
@@ -313,10 +385,12 @@ class SofifaIndex:
         Cascada: dob + solape de nombre -> nombre exacto normalizado ->
         subconjunto de tokens único -> dob cercano (mismo año-mes, solape
         único: absorbe errores pequeños de fecha en las fuentes, p.ej.
-        Ronaldo Nazário 18 vs 22 de septiembre). La vía dob puede fallar por
-        errores de fecha en nuestra BD (p.ej. un año mal en Wikidata); las
-        vías por nombre son entonces el respaldo. Los homónimos sin desempate
-        claro quedan registrados como ambiguos.
+        Ronaldo Nazário 18 vs 22 de septiembre) -> dob exacta + DOS pares
+        de tokens transliterados (romanizaciones cirílicas/eslavas que no
+        comparten ningún token exacto: 'Ševčenko' vs 'Shevchenko'). La vía
+        dob puede fallar por errores de fecha en nuestra BD (p.ej. un año
+        mal en Wikidata); las vías por nombre son entonces el respaldo. Los
+        homónimos sin desempate claro quedan registrados como ambiguos.
         """
         motivo_dob = None
         if birth_date:
@@ -380,6 +454,30 @@ class SofifaIndex:
                 best = [x for x in scored if x[0] >= 1]
                 if best and best[0][0] >= 1 and (len(best) == 1 or best[1][0] < best[0][0]):
                     return best[0][1], "dob_cercano"
+        # última capa (ladrillo transliteración 2026-12-06): dob EXACTA +
+        # dos pares de tokens disjuntos con similitud de transliteración
+        # alta (mejor >= 0.8, segundo >= 0.7) y UN ÚNICO candidato de la
+        # fecha que la cumple — nunca se abre la puerta a homónimos sin
+        # fecha ni a desempates ambiguos. Rescata las romanizaciones
+        # cirílicas/eslavas/árabes/griegas sin solape de tokens exactos
+        # (Andrij Ševčenko vs Andriy Shevchenko, ambos nacidos el mismo
+        # día). Medición y control negativo en
+        # artifacts/analysis/translit_medir2_out.json: ~88 recuperaciones
+        # globales con ratio FP/verdadero ~0.05 (cota superior: el control
+        # incluye artefactos de nombre idéntico que en producción ya
+        # resuelve la etapa dob+nombre).
+        if birth_date:
+            cands = [self.players[pid] for pid in self.by_dob.get(birth_date[:10], [])]
+            if cands:
+                q = name_tokens(name)
+                hits = []
+                for pm in cands:
+                    pairs = translit_pairs(q, pm.tokens)
+                    if (len(pairs) >= 2 and pairs[0][0] >= TRANSLIT_THR1
+                            and pairs[1][0] >= TRANSLIT_THR2):
+                        hits.append(pm)
+                if len(hits) == 1:
+                    return hits[0], "dob+translit"
         return None, motivo_dob or "sin_match"
 
     # ------------------------------------------------------------------
