@@ -83,8 +83,12 @@ join con `python tools/db/sofifa_import.py`).
   Maldini o Figo prime salen con valores muy próximos a los reales) +
   vía de join `dob_cercano` (mismo año-mes, errores de días en las
   fuentes: Ronaldo 18 vs 22 de septiembre). Join La Liga 2000/01: 73%.
-- **Escala por época**: FIFA 05/06 venía con medias más infladas (Henry
-  97, Buffon 97). Es la escala real del juego de cada año; se respeta.
+- **Escala por época**: FIFA 05/06 venían con la escala ESTIRADA en el
+  extremo superior (Henry 97, 60 jugadores ≥90 vs 8 en FIFA07). Desde
+  2026-12-06 se remapean a escala moderna al cargar
+  (`real = 0.82·(viejo−72)+72` para las versiones 5 y 6, coeficientes
+  medidos intra-jugador — evidencia en el docstring de REMAP_ESCALA de
+  sofifa_import.py). FIFA 07+ ya es escala moderna consistente y no se toca.
 - **FC 24-26** (2023/24+): existe material scrapeado pero con esquemas
   distintos y pobres para el join (sin dob/club, p.ej.
   huggingface `jmacd867/SoFifa-Dataset-2024`). La extrapolación hacia
