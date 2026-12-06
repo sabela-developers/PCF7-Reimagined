@@ -387,3 +387,28 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   reanudable por diseño.
 - i18n: el motor lleva su propio sistema completo; los textos generados desde
   datos (notas de fichajes) se dejan vacíos hasta tener plantillas localizadas.
+
+## SQLite: base de datos de verdad (ladrillo 2026-12-07)
+
+`tools/db/build_sqlite.py` construye **`tools/db/pcf7.db`** (gitignored,
+regenerable, ~27s sin medias / ~2min completas) — la fuente de verdad
+relacional de la que se generara todo; los SeasonPacks JSON siguen siendo el
+formato de ENTREGA al juego. Tablas:
+- `player` (qid, nombre, nacimiento, nacionalidad) — 52.6k
+- `club` (qid, nombre, ciudad, estadio, aforo, colores, fundacion, apodo) — 1.959
+- `plantilla` (temporada, competicion, club_qid, player_qid, dorsal, posicion,
+  pos_fina, pos_fina2 json, media, potencial, fuente_atributos) — 369k filas,
+  desde los packs (la salida enriquecida final del pipeline)
+- `trayectoria` (etapas career de OFB) — 511k; `stats` (apps/goles por
+  temporada, GUION NORMALIZADO '2000-01' — la fuente trae U+2013 — y etapas
+  multiples agregadas con SUM) — 950k
+- `palmares` UNIQUE(club_qid,ano,competicion) — el cf.t se repite en cada
+  pack de temporada: INSERT OR IGNORE o explotan los duplicados
+- `entrenador` (rangos de fechas OFB) — 8.7k
+- `medias` (pid EA, version FIFA, overall, potencial, posiciones) + `media_join`
+  (mapeo qid<->pid cuando existe el link report)
+
+Verificada: delanteros Serie A 2000/01 por goles responde correcto (Crespo 28,
+Di Vaio 20, Totti 16...) en <1ms. Reconstruir tras cada ciclo de pipeline:
+`python tools/db/build_sqlite.py` (`--sin-medias` para iterar rapido).
+Pendiente: que export_all/export_game lean de aqui en vez del JSON de 73MB.
