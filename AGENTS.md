@@ -50,6 +50,8 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
   el actual y usar el puerto correcto que imprima Vite.
 - `node tools/visual/smoke-engine.mjs <url> <paso>` — humo del flujo
   (launcher/setup/teamsel/equipo/desk) con playwright-core + Edge/Chrome.
+- `npm run test:panoramic` — composición del launcher a 1920×1080/1440×900,
+  resize dinámico y capturas en artifacts/visual/.
 - `node tools/visual/smoke-retro.mjs` — e2e: La Liga 2000/01 real + simulación.
 
 ## Datos: estado y límites conocidos

@@ -269,7 +269,7 @@ PCF.launcher = (() => {
     if (!root) return;
     const { t, esc, I } = api;
     root.innerHTML = `
-      <div class="lp">
+      <div class="lp lp--home">
         <div class="lp__photo" aria-hidden="true"></div>
         <div class="lp__beams" aria-hidden="true"><i></i><i></i></div>
 

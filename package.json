@@ -9,6 +9,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:visual": "node tools/visual/responsive-shots.mjs",
+    "test:panoramic": "node tools/visual/verify-launcher-panoramic.mjs",
     "test:smoke": "node tools/visual/smoke-engine.mjs"
   },
   "devDependencies": {

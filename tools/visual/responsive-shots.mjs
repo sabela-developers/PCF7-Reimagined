@@ -61,7 +61,7 @@ try {
         };
       };
       const intersects = (a, b) => !!a && !!b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-      const launcher = document.querySelector('.scene--launcher.launcher');
+      const launcher = document.querySelector('.launcher');
       const visibleRight = Math.max(
         0,
         ...[...document.querySelectorAll('.lp__corner,.lp__head,.lp__main,.lp-rail,.lp__foot')]

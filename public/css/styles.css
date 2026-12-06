@@ -1,7 +1,7 @@
 /* =========================================================================
    PC FÚTBOL 7 · REMAKE — ESTILOS
-   El escritorio se diseña a 1440×900 px y se escala entero (var --scale),
-   así mantiene las proporciones del original en cualquier pantalla.
+   El escritorio se diseña a 1440×900 px y se escala con var --scale;
+   en ventanas panorámicas var --stage-w crece y cada pantalla compone el extra.
    ========================================================================= */
 
 :root {
@@ -1928,6 +1928,60 @@ html.no-anim .lp-card.is-main, html.no-anim .wordmark__name, html.no-anim .lp__b
 .lp-util:hover .lp-util__label, .lp-util:focus-visible .lp-util__label { color: var(--gold); }
 .lp-util--exit:hover .lp-util__label { color: #fca5a5; }
 .lp-badge.lp-badge--go { background: linear-gradient(180deg, #fef08a, #eab308 70%); color: #1e293b; }
+
+@media (min-width: 1101px) and (min-aspect-ratio: 5/4) {
+  .lp--home {
+    --lp-grow: min(max(0px, calc(var(--stage-w) - 1440px)), 300px);
+    --lp-edge: calc(22px + var(--lp-grow) * .045);
+    --lp-gap: calc(10px + var(--lp-grow) * .12);
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr) 108px;
+    grid-template-rows: auto minmax(0, 1fr) 38px;
+    column-gap: var(--lp-gap);
+    padding: 0 var(--lp-edge);
+    align-items: start;
+    justify-items: stretch;
+  }
+  .lp--home .lp__head { grid-column: 1 / -1; grid-row: 1; width: 100%; }
+  .lp--home .lp__season::before, .lp--home .lp__season::after { width: calc(150px + var(--lp-grow) * .65); }
+  .lp--home .lp__main {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    justify-self: center;
+    width: 100%;
+    max-width: 1480px;
+  }
+  .lp--home .lp__grid { gap: 14px calc(20px + var(--lp-grow) * .075); }
+  .lp--home .lp-rail {
+    position: relative !important;
+    inset: auto;
+    width: 108px;
+    height: 648px;
+    margin-top: 16px;
+    align-self: start;
+  }
+  .lp--home .lp-rail--left { grid-column: 1; grid-row: 2; }
+  .lp--home .lp-rail--right { grid-column: 3; grid-row: 2; }
+  .lp--home .lp__foot {
+    position: relative !important;
+    inset: auto;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 18px;
+    height: 38px;
+    margin: 0 calc(var(--lp-edge) * -1);
+    padding: 0 calc(var(--lp-edge) + 4px);
+  }
+  .lp--home .lp__news {
+    min-width: 0;
+    max-width: none;
+    padding-left: 18px;
+    border-left: 1px solid rgba(148, 163, 184, .18);
+  }
+}
 
 /* =========================================================================
    8. PERSONALIZACIÓN DEL MANAGER
