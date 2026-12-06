@@ -95,6 +95,13 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
   Ferrer/Cúper en 2000/01) y ficha sin texto de ejemplo. OJO: la cabecera
   de la ficha pinta el nombre en mayúsculas (comparar insensible a caso) y
   los clubes de la rejilla van aliaseados ('Barsalona', 'Valencina').
+- `node tools/visual/smoke-mediaflag.mjs` — e2e del FLAG EXPERIMENTAL de
+  fotos reales de estadio (ladrillo mediaflag 2026-12-06, DESACTIVADO):
+  baseline sin enlazar, regla dura con flag ausente (resolver null, DOM
+  intacto), resolución Bernabéu con flag, fallback de inventado y
+  auto-arranque por localStorage. OJO: mediaflag.js se inyecta con
+  addScriptTag porque NO está enlazado en index.html a propósito; los
+  clubes van aliaseados ('Real Madridejos').
 - `node tools/visual/smoke-pf2.mjs` — e2e de POSICIONES ALTERNATIVAS pf2
   (ladrillo 2026-12-06): auditoría en vivo del slot 2000/2001 (array ≤2,
   vocabulario fino, disjunto de pf) y ficha con TODAS las demarcaciones
@@ -384,7 +391,35 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   de acción sino mural/ilustración del personaje cuando no hay foto libre
   (Esnal: mural de Mendizorroza; es la imagen que eligió Wikidata).
   Ritmo real ~4-5/min compartiendo Wikimedia con los otros harvesters;
-  reanudable por diseño.
+  reanudable por diseño. HALLAZGO CRÍTICO (2026-12-07): upload.wikimedia.org
+  penaliza por tasa con 429 y Retry-After: 600 — los 328 originales de la
+  tabla (13%) y a ráfagas hasta las miniaturas; UN solo original en cabecera
+  de cola quemaba la tanda entera (hasta 4×10 min de sleep por ítem). El
+  host thumb.wikimedia.org sirve las mismas rutas de miniatura SIN esa
+  penalización: `cdn_url()` normaliza todo a miniatura 330px en ese host y
+  Retry-After >120s se trata como fallo de la pasada (no se duerme la tanda).
+  Resolución P18 cacheada en artifacts/media/coaches_p18.json — sin ella
+  cada tanda repetía ~100s de resolución de sus 420s de presupuesto.
+- Integración de fotos de estadio (ladrillo mediaflag 2026-12-06, flag
+  EXPERIMENTAL DESACTIVADO pendiente de la decisión del usuario sobre el modo
+  anonimizado): `public/js/mediaflag.js` es un script clásico NUEVO que NO
+  está enlazado en index.html — la sesión de frontend decide si lo enlaza y
+  cómo integrarlo en su renderer. Regla dura verificada e2e (smoke-mediaflag):
+  con el flag ausente nada cambia (activo() false, resolver() null, DOM
+  intacto). Activación manual sin UI: window.PCF_MEDIA_REAL = true o
+  localStorage['pcf7-media-real'] = '1'. El índice
+  `public/media/estadios/indice.json` lo regenera
+  `python tools/db/export_stadium_index.py` (importa el slugify del propio
+  harvester: paridad por construcción, verificada 702/702 en norm): por_club
+  (club_qid→slug, vía exacta preferente) + exacto (nombre crudo→slug) +
+  por_nombre (norm→slug), todo podado a ficheros existentes y vetando
+  ambigüedades (mejor hueco que foto equivocada). OJO: el runtime NO tiene
+  la ciudad del estadio en el payload — de ahí el índice en vez de recomputar
+  slugs. mediaflag.js incluye un potenciador pasivo de demostración
+  (MutationObserver que cambia el SVG de la ficha de club por la foto leyendo
+  el nombre visible del estadio); la integración limpia por club_qid es del
+  renderer. Verificado: Bernabéu real en la ficha de Real Madridejos 2000/01,
+  fallback null para estadio inventado, auto-arranque por localStorage.
 - i18n: el motor lleva su propio sistema completo; los textos generados desde
   datos (notas de fichajes) se dejan vacíos hasta tener plantillas localizadas.
 
