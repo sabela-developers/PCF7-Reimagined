@@ -510,3 +510,16 @@ posiciones de la cadena (no solo la primera), emitir pf = primera y
 pf2 = array con el resto (mismo vocabulario PF_VALID de 15, colapsando
 lateralizadas como ya hace pf). Verificacion: Bernardo Silva con pf2
 incluyendo RW; Robben con RM/LM/RW; jugadores de una sola sin pf2.
+
+## Honestidad de posiciones finas: distinguir evidencia de inferencia
+
+Medicion 2026-12-07: el 53% de jugadores en temporadas modernas y el 59-62%
+en retro (2000-2003) llevan pf generico (el puesto base de su demarcacion,
+sin evidencia FIFA). La spec actual rellena siempre con el fallback — pero
+entonces la UI no puede distinguir un lateral REAL (RB por medicion FIFA) de
+uno INFERIDO (CB porque es DEF y no hay datos). TAREA: en generate_attributes
+emitir pf solo cuando hay evidencia (o anadir pf_src: 'fifa'|'fallback'), y
+la UI mostrara la demarcacion gruesa honesta cuando no haya evidencia en vez
+de disfrazar la suposicion de precision. Ligado a la descarga pendiente de
+FIFA 07-14 para cubrir el tramo retro 2000-2014 (donde hoy casi todo es
+inferencia) — y a pf2 para las alternativas.
