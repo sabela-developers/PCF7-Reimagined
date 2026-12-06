@@ -297,7 +297,7 @@
      VENTANAS
   --------------------------------------------------------------------- */
   let current = null, currentArg = null, lastFocus = null;
-  let resultsView = null, selSlot = null, matchTimer = null, optTab = 'sonido';
+  let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla';
 
   function matchList(list) {
     return `<div class="fixtures">${list.map(m => {
@@ -671,7 +671,7 @@
       };
     },
 
-    /* Opciones agrupadas en pestañas: Sonido · Pantalla · Idioma */
+    /* Opciones agrupadas en pestañas: Pantalla · Sonido · Idioma */
     opciones() {
       const v = SET.all();
       const sw = (key, label, desc) => `
@@ -688,7 +688,7 @@
           <button class="opt-step" data-action="vol" data-arg="${key}:5" aria-label="${esc(t('Subir'))}">+</button>
           <output class="opt-volume__value" id="out-${key}">${v[key]}</output>
         </div>`;
-      const tabs = [['sonido', 'Sonido'], ['pantalla', 'Pantalla'], ['idioma', 'Idioma']];
+      const tabs = [['pantalla', 'Pantalla'], ['sonido', 'Sonido'], ['idioma', 'Idioma']];
       const panels = {
         sonido: `
           <section class="opt-group"><h3>${t('Efectos')}</h3>
