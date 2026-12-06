@@ -2400,3 +2400,11 @@ html.show-bg body::after {
     var(--stadium-photo) center 35% / cover no-repeat;
   pointer-events: none;
 }
+
+/* El launcher es un overlay fijo opaco: el estadio debe pintarse en él
+   para que las franjas laterales muestren ambiente en vez de negro. */
+html.show-bg .launcher {
+  background:
+    linear-gradient(180deg, rgba(2, 6, 18, .5), rgba(2, 6, 18, .8)),
+    var(--stadium-photo) center 35% / cover no-repeat #020612;
+}
