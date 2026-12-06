@@ -28,7 +28,7 @@ HERE = Path(__file__).resolve().parent
 SEASONS_DIR = HERE.parent.parent / "public" / "data" / "seasons"
 OUT = HERE.parent.parent / "public" / "data" / "world.json"
 
-MIN_CLUBS = 12
+MIN_CLUBS = 8
 
 # ISO-3 (FIFA) -> ISO-2. Solo hacen falta los países presentes en el mapa del
 # motor (84 códigos ISO-2); el resto se excluye del registro.
