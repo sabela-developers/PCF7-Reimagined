@@ -44,6 +44,22 @@ PCF.mgr = (() => {
     { level: 4, label: 'Información mínima', desc: 'Pantallas limpias: sin ayudas ni bocadillos.' }
   ];
 
+
+  /* Escalera de dificultad: al mover el nivel se reconfiguran las opciones
+     acopladas (las automatizaciones caen y las responsabilidades entran).
+     Las opciones de sabor —premios, campeón, euros, empleados animados y
+     estadísticas— son preferencia del usuario y no las toca la escalera. */
+  const LADDER = {
+    autoFinance: l => l <= 6,
+    autoContracts: l => l <= 5,
+    autoLineup: l => l <= 4,
+    staffHired: l => l <= 8,
+    aging: l => l >= 5,
+    callUps: l => l >= 7,
+    betweenSeasons: l => l >= 5,
+    reserves: l => l >= 6,
+  };
+
   const presetState = p => {
     const o = { preset: p.id, difficulty: p.difficulty, info: p.info, speech: false };
     OPTIONS.forEach(x => { o[x.id] = p.on.includes(x.id); });
@@ -60,7 +76,12 @@ PCF.mgr = (() => {
     OPTIONS, PRESETS, INFO,
     get: k => cfg[k],
     all: () => ({ ...cfg }),
-    set(k, v) { cfg[k] = v; if (k !== 'preset' && k !== 'speech') cfg.preset = null; store(); listeners.forEach(f => f(k)); },
+    set(k, v) {
+      cfg[k] = v;
+      if (k === 'difficulty') Object.entries(LADDER).forEach(([id, rule]) => { cfg[id] = rule(v); });
+      if (k !== 'preset' && k !== 'speech') cfg.preset = null;
+      store(); listeners.forEach(f => f(k));
+    },
     apply(id) { const p = PRESETS.find(x => x.id === id); if (!p) return; cfg = { ...presetState(p), speech: cfg.speech }; store(); listeners.forEach(f => f('preset')); },
     onChange: f => listeners.push(f)
   };
@@ -119,7 +140,7 @@ PCF.setup = (() => {
               <span class="ps-check__text">${esc(t(o.label))}</span>
             </label>`).join('')}</div>`).join('')}
           </div>
-          <div class="ps__diff" data-pdesc="${esc(t('La dificultad cambia la fuerza de tu equipo en los partidos: a más dificultad, más cuesta ganar.'))}">
+          <div class="ps__diff" data-pdesc="${esc(t('La dificultad cambia la fuerza de tu equipo en los partidos y reconfigura las ayudas automáticas: a más dificultad, menos automatismos y más responsabilidades.'))}">
             <span class="ps__diff-label">${esc(t('Dificultad'))}</span>
             <button class="ps__step" data-ps="diff:-1" aria-label="${esc(t('Bajar'))}">−</button>
             <span class="ps__meter">${Array.from({ length: 10 }, (_, i) => `<button class="ps__seg${i < c.difficulty ? ' is-on' : ''}" style="--h:${120 - i * 13}" data-ps="diffset:${i + 1}" aria-label="${i + 1}"></button>`).join('')}</span>
