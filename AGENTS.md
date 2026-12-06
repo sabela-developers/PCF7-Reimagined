@@ -103,8 +103,14 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   carrera para jóvenes. Cobertura DIRECTA continua 2004/05-2022/23 (68.5k
   jugadores, 271k mediciones); join La Liga 96-98% con 79-91% directas en
   2006/07-2013/14; 2000/01-2003/04 extrapola a lo sumo 4 temporadas.
-  La curva de carrera empírica es por deltas intra-jugador (declive post-29
-  corregido a -1/año: el empírico crudo tiene sesgo de supervivencia). Join
+  La curva de carrera empírica es por deltas intra-jugador y va separada por
+  CAMPO y PORTEROS (estos con pico a los 32-33 y declive ~0.5/año — anclas
+  corregidas por sesgo de supervivencia: -1/año post-29 en campo, -0.5 post-33
+  en porteros). La extrapolación es MULTI-MEDICIÓN: promedio de lo que cada
+  medición implica en la edad objetivo ponderado por 1/(distancia+1)² — antes
+  solo usaba la más cercana y quedaba a merced de sobrevaloraciones
+  individuales de las versiones viejas. Límite conocido: maduradores
+  tempranos (Raúl, Owen) algo infravalorados en pre-pico. Join
   por dob+solape de tokens con cascada nombre exacto/subconjunto/apodo/
   dob_cercano (mismo año-mes: absorbe errores de días, p.ej. Ronaldo 18 vs 22
   de septiembre); informe en `tools/db/sofifa_link_report.json`. Sin cobertura
@@ -132,13 +138,16 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   no empuja, sin datos solo delta×0.3. Si cambia la composición de plantillas
   hay que rehacer ANTES `squads_enriched.json`: `python tools/db/import_enriched.py`
   (no está en regen_calib.cmd).
-- Escala FIFA 05/06 INFLADA en el extremo superior (pendiente de calibrar):
-  60 jugadores ≥90 en FIFA05 y 44 en FIFA06 vs 8 en FIFA07 y 2-4 en FIFA10-15
-  (max 97 vs 90-93). Es un estiramiento de escala de los juegos viejos, no
-  un offset uniforme (la media es más BAJA: 63 vs 68). Síntoma visible:
-  Makélélé 93 o César 86 en 00/01 — la curva extrapola picos inflados.
-  Corregir con remap lineal por versión medido intra-jugador, no con un
-  offset (ver ROADMAP).
+- Escala FIFA 05/06 INFLADA: CORREGIDO (2026-12-06). FIFA05/06 comparten un
+  estiramiento de escala exclusivo de esas versiones (FIFA 07-15 ya son
+  escala moderna consistente: fronteras QQ planas — no se tocan). Remap
+  lineal real = 0.82·(viejo−72)+72 aplicado en `sofifa_import.py` al cargar
+  FIFA Index, a overall Y atributos; coeficientes medidos por exceso de delta
+  intra-jugador en la frontera F06→F07 (~0 en 72-77, −4.5 en 91+); evidencia
+  completa en el docstring de REMAP_ESCALA y scripts en artifacts/analysis/.
+  Verificado en vivo: Makélélé 93→86, César 86→78, Casillas 86→79, Figo 88
+  top clara del Madrid 00/01 (detalle en ROADMAP). Límite: error residual
+  posible de ~1 punto en la cola 94+ de FIFA05.
 - Cadena de regeneración completa: `python tools/db/youth_intake.py` (solo si
   cambia el modelo de cantera) → `generate_attributes.py` → `export_all.py`
   → `export_game.py` (ver tools/db/regen_calib.cmd).

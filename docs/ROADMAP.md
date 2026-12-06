@@ -145,14 +145,45 @@ El usuario encontro en vivo: Hierro 81 pero Corrales 82, dos porteros Sanchez,
   desbordes, npm test 3/3, smoke-2010 en verde. Reglas validadas antes contra
   375k jugadores de los packs (90% corte normal, 1.6% colisiones reales).
 
-## Spec pendiente: escala FIFA 05/06 inflada en el extremo superior
+## Spec IMPLEMENTADO (2026-12-06): escala FIFA 05/06 inflada + curva GK + estimacion multi-medicion
 
-Detectado al verificar la calidad de plantillas: FIFA05 tiene 60 jugadores >=90
-(max 97, p.ej. Henry) y FIFA06 44 (max 95, p.ej. Casillas 95) vs 8 en FIFA07 y
-2-4 en FIFA10-15. NO es un offset uniforme: la media es mas BAJA en los viejos
-(63 vs 68) — la escala estaba estirada. Sintoma visible: Makelele 93 o Cesar 86
-en el Madrid 00/01 (la curva extrapola picos inflados hacia atras).
-Propuesta: remap lineal por version medido intra-jugador (mismo jugador en
-versiones vecinas, mediana del delta de rating vs delta de edad esperado),
-aplicado en `sofifa_import.py` al cargar FIFA Index; verificar despues con el
-Madrid 00/01 (nadie salvo la estrella top por encima de ~90) y smoke-2010.
+Implementado en `sofifa_import.py` con medicion empirica previa (scripts en
+artifacts/analysis/, evidencia completa en el docstring de REMAP_ESCALA):
+
+1. **Remap de escala FIFA 05/06**: la medicion QQ de cohortes emparejados
+   demostro que FIFA 07-15 comparten una unica escala (la moderna; las
+   fronteras 07->08...14->15 son planas en todos los cuantiles) y que el
+   estiramiento es exclusivo de FIFA05/06, que comparten el MISMO. Coeficientes
+   finales: real = 0.82*(viejo-72)+72 para las versiones 5 y 6, medidos por el
+   exceso de delta intra-jugador en la frontera F06->F07 sobre el baseline de
+   fronteras consistentes (~0 en 72-77, -1.4 en 78-81, -2.4 en 85-87, -4.5 en
+   91+). Se aplica al cargar FIFA Index a overall Y atributos detallados (la
+   escala estirada es de todo el juego viejo; asi overall y categorias quedan
+   consistentes). Las versiones 07-20 NO se tocan. Limite conocido: si FIFA05
+   estuviera algo mas estirada que FIFA06 en la cola 94+, el error residual
+   es ~1 punto.
+2. **Curva de carrera especifica de porteros** (no estaba en el spec original;
+   salio de la evidencia al verificar): los porteros tienen pico empirico a
+   los 32-33 (vs 29 en campo) y declinan a la mitad de ritmo (~0.5/año,
+   ancla post-33; Buffon 88 a los 39 en FIFA18). Sin ella las extrapolaciones
+   hacia atras inflaban el pico de porteros veteranos (Cesar: mediciones
+   planas 80 a los 33-35 -> con la curva GK ese 80 ES su pico).
+3. **Estimacion multi-medicion** (idem): la extrapolacion ya no usa solo la
+   medicion mas cercana sino el promedio de lo que implica CADA medicion en
+   la edad objetivo, ponderado por 1/(distancia+1)^2. Reduce la varianza y
+   amortigua las sobrevaloraciones individuales de las versiones viejas que
+   ningun remap global puede corregir (Makelele 91 en FIFA05 cuando su
+   consistencia moderna posterior era ~80). Limite conocido: los que maduran
+   muy pronto (Raul, Owen) quedan algo infravalorados en pre-pico, porque la
+   rampa media espera mejora que ellos ya habian consumado; la correccion
+   fina exigiria pendientes por jugador (modelo jerarquico).
+
+Verificacion (pack regenerado + harness en vivo, todo en verde):
+- Madrid 00/01 antes -> despues: Makelele 93->86, Cesar 86->78, Casillas
+  86->79 (siguiendo por encima de Illgner 71), Figo 90->88 (estrella top
+  clara), Roberto Carlos 89->85, Raul 87->82, Morientes 88->83, Salgado
+  84->78. Nadie por encima de 88 en toda la plantilla.
+- smoke-retro / smoke-2010 / smoke-sofifa en verde; 2010/11 intacto (era de
+  medicion directa: Messi 90, Cristiano 89, Xavi/Iniesta 87); npm test 3/3.
+- La curva de campo se recalculo con mediciones remapeadas: declive post-29
+  en -1/año (ancla) y rampa joven sin deformar.

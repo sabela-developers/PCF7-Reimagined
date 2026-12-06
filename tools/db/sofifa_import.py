@@ -114,6 +114,52 @@ def _fnum(row: dict, key: str):
     return int(m.group(1)) if m else None
 
 
+# ---------------------------------------------------------------------------
+# Remap de escala de las versiones viejas (FIFA 05/06) a la escala moderna.
+#
+# Evidencia empírica (medición en artifacts/analysis/, 2026-12-06):
+# - QQ emparejado de cohortes (mismo jugador en versiones vecinas, edad
+#   23-29): las fronteras F07->F08 ... F14->F15 son PLANAS en todos los
+#   cuantiles p50-p99.5 => FIFA 07-15 comparten una única escala (la moderna;
+#   SoFIFA la continúa en 15-23). FIFA 07/08 NO están infladas: no se tocan.
+# - En la frontera F06->F07 el exceso de delta sobre el baseline moderno
+#   (regresión a la media + envejecimiento, medido en fronteras 07-15) crece
+#   con el rating: ~0 en 72-77, -1.4 en 78-81, -2.4 en 85-87, -2.8 en 88-90,
+#   -4.5 en 91+ (deltas pooled por tramo, edad 23-28). Es la forma de un
+#   estiramiento lineal real = a*(viejo-c)+c con pivote c~72.
+# - Ajuste ponderado sobre los tramos altos: a=0.82, c=72. Coherente con las
+#   estrellas concretas (Buffon F05 97 -> F07 92; Henry F05 97 con F07 90 ya
+#   en declive; Casillas F06 95 -> F07 89).
+# - La frontera F05->F06 apenas muestra exceso (las estrellas jóvenes apenas
+#   caen entre ambas): FIFA 05 y 06 comparten el MISMO estiramiento, así que
+#   se aplica el mismo remap a las dos. Límite conocido: si FIFA05 estuviera
+#   algo más estirada en la cola 94+, el error residual es de ~1 punto.
+# - El remap se aplica también a los atributos detallados: la escala estirada
+#   es propia de TODAS las medias del juego viejo (los atributos 90+ abundan
+#   en FIFA05/06 igual que los overall), y así overall y categorías quedan
+#   consistentes entre sí.
+REMAP_ESCALA = {5: (0.82, 72.0), 6: (0.82, 72.0)}
+
+# Claves de la medición que son medias 1-99 y comparten la escala (no se
+# remapean upd/age ni las claves de texto pos/club/fpos; pot es None en FIFA
+# Index de todas formas).
+_REMAP_KEYS = tuple(MEASURE_COLS.values())
+
+
+def remap_escala(m: dict, version: int) -> dict:
+    """Aplica el remap lineal de escala a una medición de FIFA Index vieja."""
+    params = REMAP_ESCALA.get(version)
+    if params is None:
+        return m
+    a, c = params
+    out = dict(m)
+    for k in _REMAP_KEYS:
+        v = out.get(k)
+        if v is not None:
+            out[k] = max(40, min(99, round(a * (v - c) + c)))
+    return out
+
+
 def _mean_avail(vals) -> int | None:
     vals = [v for v in vals if v is not None]
     return round(sum(vals) / len(vals)) if vals else None
@@ -162,7 +208,7 @@ def fifaindex_measure(row: dict) -> dict | None:
 
 
 class PlayerMeasurements:
-    __slots__ = ("pid", "long_name", "short_name", "dob", "tokens", "meas")
+    __slots__ = ("pid", "long_name", "short_name", "dob", "tokens", "meas", "gk")
 
     def __init__(self, pid, long_name, short_name, dob):
         self.pid = pid
@@ -171,6 +217,19 @@ class PlayerMeasurements:
         self.dob = dob
         self.tokens = name_tokens(long_name) | name_tokens(short_name)
         self.meas = {}  # fifa_version -> dict compacto
+        self.gk = None  # tri-estado: None sin evaluar / True / False
+
+    def is_gk(self) -> bool:
+        """Portero si alguna medición lo marca como GK (posición de club o
+        preferida). club_position es 'Sub'/'Res' para muchos suplentes, así
+        que basta con una evidencia; los falsos positivos no existen en la
+        práctica (nadie se improvisa de portero en FIFA)."""
+        if self.gk is None:
+            self.gk = any(
+                (m.get("pos") or "").upper().startswith("GK")
+                or (m.get("fpos") or "").upper().startswith("GK")
+                for m in self.meas.values())
+        return self.gk
 
     def add(self, row: dict, version: int):
         """Conserva el update más temprano de cada versión (inicio de temporada)."""
@@ -196,7 +255,8 @@ class SofifaIndex:
         self.by_ym = defaultdict(list)     # (year, month) -> [player_id]
         self.by_norm = defaultdict(list)   # norm(long_name) -> [player_id]
         self.by_token = defaultdict(set)   # token -> {player_id} (indice invertido)
-        self.curve = {}            # edad -> delta vs pico (<= 0)
+        self.curve = {}            # edad -> delta vs pico (<= 0), campo
+        self.curve_gk = {}         # idem porteros (pico ~33, declive lento)
         self.stats = {}
         self._cache = {}           # (norm_name, dob) -> resultado de match()
 
@@ -316,20 +376,46 @@ class SofifaIndex:
                     "potential": max(pot, m["ovr"])}
         if not pm.meas or age_in_season is None:
             return None
-        # medición más cercana en el tiempo (empate: la anterior)
+        gk = pm.is_gk()
+        # Estimación multi-medición: cada medición implica un valor en la edad
+        # objetivo a través de la curva, y se promedian ponderados por
+        # 1/(distancia+1)^2 — la más cercana domina y las lejanas afinan.
+        # Usar solo la medición más cercana desperdicia el resto de evidencia
+        # y deja la estimación a merced del ruido de UNA versión (las medias
+        # viejas traen además sobrevaloraciones individuales que el remap de
+        # escala no puede corregir: Makélélé 91 en FIFA05 cuando su
+        # consistencia moderna posterior era ~80). Con trayectorias que siguen
+        # la curva media el promedio coincide con la estimación de antes; con
+        # desviaciones se reduce la varianza. Límite conocido: los que
+        # maduran muy pronto (Raúl, Owen) quedan algo infravalorados en sus
+        # temporadas pre-pico, porque la rampa media espera mejora que ellos
+        # ya habían consumado — la corrección fina exigiría pendientes por
+        # jugador (modelo jerárquico), pendiente si hace falta.
         vm = min(pm.meas, key=lambda v: (abs(v - vt), 0 if v < vt else 1))
         m = pm.meas[vm]
-        age_m = m.get("age")
-        if age_m is None:
-            # edad en la medición aproximada por dob y temporada de la versión
-            age_m = self._age_at(pm.dob, season_for_version(vm))
-        if age_m is None:
+        num_t = num_p = den = 0.0
+        n_usadas = 0
+        for v, mv in pm.meas.items():
+            age_m = mv.get("age")
+            if age_m is None:
+                age_m = self._age_at(pm.dob, season_for_version(v))
+            if age_m is None or not mv.get("ovr"):
+                continue
+            dist = abs(v - vt)
+            w = 1.0 / ((dist + 1) ** 2)
+            peak_i = mv["ovr"] - self.curve_value(age_m, gk)
+            tgt_i = peak_i + self.curve_value(age_in_season, gk)
+            num_t += w * tgt_i
+            num_p += w * peak_i
+            den += w
+            n_usadas += 1
+        if not n_usadas:
             return None
-        peak_est = m["ovr"] - self.curve_value(age_m)
-        ovr = peak_est + self.curve_value(age_in_season)
-        ovr = max(50, min(97, round(ovr)))
+        ovr = max(50, min(97, round(num_t / den)))
+        peak_est = num_p / den
         pot = max(ovr, round(peak_est))
-        if m.get("pot") and age_m <= 24:
+        age_m_near = m.get("age") or self._age_at(pm.dob, season_for_version(vm))
+        if m.get("pot") and age_m_near is not None and age_m_near <= 24:
             pot = max(pot, m["pot"])
         return {"kind": "curva", "meas": m, "overall": ovr,
                 "potential": min(98, pot), "distancia": abs(vm - vt)}
@@ -346,27 +432,40 @@ class SofifaIndex:
             age -= 1
         return age
 
-    def curve_value(self, age: int) -> float:
-        """Delta de overall respecto al pico (<= 0), interpolado y acotado."""
-        if not self.curve:
+    def curve_value(self, age: int, gk: bool = False) -> float:
+        """Delta de overall respecto al pico (<= 0), interpolado y acotado.
+        Fuera del rango medido se extiende con el valor del borde más cercano."""
+        curve = self.curve_gk if gk and self.curve_gk else self.curve
+        if not curve:
             return 0.0
         age = max(16, min(41, age))
-        if age in self.curve:
-            return self.curve[age]
-        lo = max((a for a in self.curve if a < age), default=None)
-        hi = min((a for a in self.curve if a > age), default=None)
+        if age in curve:
+            return curve[age]
+        lo = max((a for a in curve if a < age), default=None)
+        hi = min((a for a in curve if a > age), default=None)
         if lo is None:
-            return self.curve[hi]
+            return curve[hi]
         if hi is None:
-            return self.curve[lo]
+            return curve[lo]
         frac = (age - lo) / (hi - lo)
-        return self.curve[lo] + (self.curve[hi] - self.curve[lo]) * frac
+        return curve[lo] + (curve[hi] - curve[lo]) * frac
 
     # ------------------------------------------------------------------
     def compute_curve(self):
-        """Curva de carrera por deltas intra-jugador en versiones consecutivas."""
-        deltas = defaultdict(list)  # edad en v -> salto de overall a v+1
+        """Curvas de carrera por deltas intra-jugador en versiones consecutivas.
+
+        Dos curvas separadas: campo y PORTEROS. La evidencia empírica (2026-12-06,
+        ~8.5k transiciones GK) es rotunda: los porteros maduran más lento,
+        llegan al pico hacia los 32-33 (vs 29 en campo) y declinan mucho más
+        despacio después (~0.5 puntos/año vs 1 en campo — Buffon 88 a los 39
+        en FIFA18 con pico ~92). Ignorarlo inflaba el pico estimado de los
+        porteros veteranos al extrapolar hacia atrás (César 84+ cuando sus
+        mediciones 33-35 eran planas en 80: con la curva GK ese 80 ES el pico).
+        """
+        deltas = defaultdict(list)   # campo: edad en v -> salto de overall a v+1
+        deltas_gk = defaultdict(list)
         for pm in self.players.values():
+            target = deltas_gk if pm.is_gk() else deltas
             vs = sorted(pm.meas)
             for a, b in zip(vs, vs[1:]):
                 if b != a + 1:
@@ -374,11 +473,28 @@ class SofifaIndex:
                 ma, mb = pm.meas[a], pm.meas[b]
                 if ma.get("age") is None:
                     continue
-                deltas[ma["age"]].append(mb["ovr"] - ma["ovr"])
+                target[ma["age"]].append(mb["ovr"] - ma["ovr"])
+        self.curve = self._integrate_curve(deltas, anchor_age=29, anchor_slope=1.0)
+        self.curve_gk = self._integrate_curve(deltas_gk, anchor_age=33, anchor_slope=0.5)
+        self.stats["curve"] = self.curve
+        self.stats["curve_gk"] = self.curve_gk
+
+    @staticmethod
+    def _integrate_curve(deltas, anchor_age: int, anchor_slope: float):
+        """Integra los deltas medios por edad en una curva normalizada a pico 0.
+
+        Corrección del declive por sesgo de supervivencia: el empírico queda
+        casi plano pasado el pico porque solo siguen medidos los que NO se han
+        retirado, precisamente los que decaen menos. La evidencia real de las
+        propias mediciones (Totti 79 a los 38 con pico real ~88 en su época
+        FIFA 07-09, Buffon 82 a los 37 con pico ~91) implica un declive medio
+        de ~1 punto/año desde el pico en jugadores de campo (la mitad en
+        porteros). La rampa joven sí es fiable: casi todos mejoran y
+        permanecen medidos.
+        """
         mean_delta = {a: sum(ds) / len(ds) for a, ds in deltas.items() if len(ds) >= 30}
         if not mean_delta:
-            return
-        # integra los saltos desde la edad más joven observada
+            return {}
         ages = sorted(mean_delta)
         curve = {}
         acc = 0.0
@@ -391,22 +507,12 @@ class SofifaIndex:
             curve[a] = acc
         peak = max(curve.values())
         curve = {a: v - peak for a, v in curve.items()}
-        # Corrección del declive: el empírico queda casi plano a partir de los
-        # 30 por sesgo de supervivencia (solo siguen medidos los que NO se han
-        # retirado, precisamente los que decaen menos). La evidencia real de
-        # las propias mediciones (Totti 79 a los 38 con pico real ~88 en su
-        # época FIFA 07-09, Buffon 82 a los 37 con pico ~91) implica un
-        # declive medio de ~1 punto/año desde los 29. La rampa joven (< 29)
-        # sí es fiable: casi todos mejoran y permanecen medidos.
-        anchor_age = 29
         if anchor_age in curve:
             anchor = curve[anchor_age]
             for a in curve:
                 if a > anchor_age:
-                    curve[a] = min(curve[a], anchor - 1.0 * (a - anchor_age))
-        self.curve = {a: round(v, 2) for a, v in curve.items()}
-        self.stats["curve"] = self.curve
-        self.stats["curve_samples"] = {a: len(deltas[a]) for a in ages}
+                    curve[a] = min(curve[a], anchor - anchor_slope * (a - anchor_age))
+        return {a: round(v, 2) for a, v in curve.items()}
 
 
 def _load_sofifa(idx: SofifaIndex, path: Path) -> tuple[int, int]:
@@ -455,6 +561,7 @@ def _load_fifaindex(idx: SofifaIndex, path: Path) -> tuple[int, int]:
             m = fifaindex_measure(row)
             if m is None:
                 continue
+            m = remap_escala(m, version)
             pm = idx.players.get(pid)
             name = (row.get("name") or "").strip()
             if pm is None:
@@ -526,8 +633,10 @@ def main():
             versions[v] += 1
     print("[sofifa] jugadores por version:",
           " ".join(f"F{v}:{n}" for v, n in sorted(versions.items())))
-    print("[sofifa] curva de carrera (delta vs pico):")
+    print("[sofifa] curva de carrera campo (delta vs pico):")
     print("  " + " ".join(f"{a}:{d:+.1f}" for a, d in sorted(idx.curve.items())))
+    print("[sofifa] curva de carrera porteros (delta vs pico):")
+    print("  " + " ".join(f"{a}:{d:+.1f}" for a, d in sorted(idx.curve_gk.items())))
     # sanity: top medias FIFA 19 (temporada 2018/19) y FIFA 11 (2010/11)
     for v in (19, 11, 7):
         top = sorted(((pm.meas[v]["ovr"], pm.long_name) for pm in idx.players.values() if v in pm.meas),
