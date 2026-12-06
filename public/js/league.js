@@ -1,0 +1,553 @@
+/* =========================================================================
+   PC FÚTBOL 7 · REMAKE — MOTOR DE TEMPORADA, ESTADO Y GUARDADO
+   Liga a doble vuelta (domingos), Copa del Rey (miércoles) y Copa de la UEFA
+   (jueves) en un único calendario. Simulación, eliminatorias, economía y plantilla.
+   ========================================================================= */
+window.PCF = window.PCF || {};
+
+PCF.league = (() => {
+  const D = PCF.DATA;
+  const U = D.userTeam;
+  const C = D.competitions;
+  const KEY = D.saveKey || 'pcf7-temporada-99';
+  const VERSION = 3;
+  const TEAM = Object.fromEntries([...D.teams, ...D.segundaTeams, ...D.uefaTeams].map(t => [t.id, t]));
+  const SCHEDULE = buildSchedule(D.teams.map(t => t.id));
+  const ROUNDS = SCHEDULE.length;
+  const EVENTS = buildEvents();
+  let S = null;
+
+  /* ---------- utilidades ---------- */
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const randInt = (a, b) => Math.floor(rand(a, b + 1));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  function dateOfWeek(week, weekday = 0) { return new Date(D.seasonStart.y, D.seasonStart.m, D.seasonStart.d + 7 * week + weekday); }
+
+  /* Método del círculo: el primer equipo queda fijo y el resto rota. */
+  function buildSchedule(ids) {
+    const n = ids.length;
+    let arr = ids.slice();
+    const first = [];
+    for (let r = 0; r < n - 1; r++) {
+      const round = [];
+      for (let i = 0; i < n / 2; i++) {
+        const a = arr[i], b = arr[n - 1 - i];
+        const aHome = i === 0 ? r % 2 === 0 : (r + i) % 2 === 0;
+        round.push(aHome ? { h: a, a: b } : { h: b, a: a });
+      }
+      first.push(round);
+      arr = [arr[0], arr[n - 1], ...arr.slice(1, n - 1)];
+    }
+    return first.concat(first.map(rd => rd.map(m => ({ h: m.a, a: m.h }))));
+  }
+
+  /* Calendario único ordenado por fecha. */
+  function buildEvents() {
+    const ev = [];
+    for (let j = 0; j < ROUNDS; j++) ev.push({ comp: 'liga', round: j, week: j, date: dateOfWeek(j) });
+    ['copa', 'uefa'].forEach(comp => {
+      C[comp].rounds.forEach((r, ri) => r.weeks.forEach((w, leg) => {
+        ev.push({ comp, round: ri, leg, legs: r.weeks.length, week: w, date: dateOfWeek(w, C[comp].weekday), final: !!r.final });
+      }));
+    });
+    return ev.sort((a, b) => a.date - b.date).map((e, i) => ({ ...e, i }));
+  }
+
+  function poisson(lambda) {
+    const L = Math.exp(-lambda);
+    let k = 0, p = 1;
+    do { k++; p *= Math.random(); } while (p > L);
+    return k - 1;
+  }
+
+  /* ---------- estado ---------- */
+  function newState() {
+    const table = {};
+    D.teams.forEach(t => { table[t.id] = { pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, pts: 0, last: [] }; });
+    S = {
+      version: VERSION,
+      ev: 0,                // próximo evento por disputar
+      view: 0,              // evento mostrado en la cabecera
+      table,
+      results: [],          // resultados de Liga por jornada (todas las parejas)
+      played: {},           // resultado del usuario por índice de evento
+      cups: {
+        copa: { alive: true, champion: false, ties: {} },
+        uefa: { alive: true, champion: false, ties: {} }
+      },
+      money: D.startMoney,
+      budget: D.startBudget,
+      squad: D.squad.map(p => ({ ...p, moral: randInt(84, 95), form: randInt(93, 100), injured: 0 })),
+      staffLevels: Object.fromEntries(D.staff.map(e => [e.id, e.level])),
+      formation: '4-4-2 Rombo',
+      xi: [],
+      tactics: { pressure: 2, mentality: 0, style: 1 },
+      ticket: 3500,
+      bonus: 1,
+      upgrades: [],
+      capacity: D.stadiumCapacity,
+      signed: [],
+      ledger: [{ key: 'Saldo inicial aprobado por la directiva', amount: D.startMoney }],
+      news: [],
+      unread: 0,
+      lastMatch: null,
+      lastGate: null
+    };
+    autoPick();
+    const fx = fixtureAt(0);
+    const home = fx.h === U;
+    addNews(home ? 'Arranca la Liga {season}: el {u} recibe al {rv} en la primera jornada.' : 'Arranca la Liga {season}: el {u} visita al {rv} en la primera jornada.',
+      { season: D.season, u: TEAM[U].name, rv: TEAM[home ? fx.a : fx.h].name }, 'Liga');
+    addNews('El {u} disputará esta temporada la Copa de la UEFA y la Copa del Rey.', { u: TEAM[U].name }, 'Club');
+    addNews('La directiva aprueba un presupuesto de {n} millones de pesetas para fichajes.', { n: fmt(D.startBudget) }, 'Club');
+    return S;
+  }
+
+  /* Noticias y movimientos se guardan como plantilla + datos y se traducen al mostrarlos. */
+  function addNews(key, params = {}, cat = 'Liga') {
+    S.news.unshift({ played: S.results.length, key, params, cat });
+    S.news = S.news.slice(0, 40);
+    S.unread++;
+  }
+
+  function ledger(key, params, amount) {
+    S.ledger.unshift({ key, params, amount });
+    S.ledger = S.ledger.slice(0, 40);
+    S.money += amount;
+  }
+
+  const player = id => S.squad.find(p => p.id === id) || null;
+  const level = id => S.staffLevels[id] || 1;
+  const score = p => p.med + (p.form - 90) * 0.3 + (p.moral - 85) * 0.15;
+
+  /* ---------- alineación ---------- */
+  function autoPick() {
+    const slots = D.formations[S.formation];
+    const used = new Set();
+    const avail = S.squad.filter(p => !p.injured);
+    const best = list => list.filter(p => !used.has(p.id)).sort((a, b) => score(b) - score(a))[0];
+    S.xi = slots.map(sl => {
+      const p = best(avail.filter(p => p.pos === sl.pos))
+        || best(avail.filter(p => sl.pos === 'POR' || p.pos !== 'POR'))
+        || best(S.squad);
+      if (p) used.add(p.id);
+      return p ? p.id : null;
+    });
+  }
+
+  /* Antes de cada partido: el segundo entrenador sustituye a lesionados y a titulares
+     muy cansados por el mejor suplente fresco de su misma demarcación. */
+  function repairXI() {
+    const slots = D.formations[S.formation];
+    S.xi = S.xi.map((id, i) => {
+      const p = player(id);
+      const tired = p && p.form < 74;
+      if (p && !p.injured && !tired) return id;
+      const pool = S.squad.filter(q => !q.injured && !S.xi.includes(q.id));
+      const fresh = pool.filter(q => q.pos === slots[i].pos && q.form >= 82).sort((a, b) => score(b) - score(a))[0];
+      if (p && !p.injured && tired) return fresh && score(fresh) > score(p) ? fresh.id : id;
+      const same = pool.filter(q => q.pos === slots[i].pos).sort((a, b) => score(b) - score(a))[0];
+      const any = pool.filter(q => q.pos !== 'POR' || slots[i].pos === 'POR').sort((a, b) => score(b) - score(a))[0];
+      const sub = same || any;
+      return sub ? sub.id : id;
+    });
+  }
+
+  function setSlot(slotIdx, playerId) {
+    const cur = S.xi.indexOf(playerId);
+    if (cur >= 0) [S.xi[cur], S.xi[slotIdx]] = [S.xi[slotIdx], S.xi[cur]];
+    else S.xi[slotIdx] = playerId;
+  }
+
+  function setFormation(f) {
+    if (!D.formations[f]) return;
+    S.formation = f;
+    autoPick();
+  }
+
+  /* ---------- eliminatorias ---------- */
+  function drawOpponent(comp, round) {
+    const r = C[comp].rounds[round];
+    const used = new Set(Object.values(S.cups[comp].ties).map(t => t.opp));
+    let pool;
+    if (comp === 'uefa') pool = D.uefaTeams.filter(t => t.tier === r.tier);
+    else pool = r.pool === 'segunda' ? D.segundaTeams : D.teams.filter(t => t.id !== U);
+    pool = pool.filter(t => !used.has(t.id));
+    if (!pool.length) pool = comp === 'uefa' ? D.uefaTeams : D.teams.filter(t => t.id !== U);
+    return pick(pool).id;
+  }
+
+  /* Devuelve la eliminatoria (sorteándola si hace falta) o null si ya estás eliminado. */
+  function tieFor(comp, round) {
+    const cup = S.cups[comp];
+    if (cup.ties[round]) return cup.ties[round];
+    if (!cup.alive) return null;
+    const prev = cup.ties[round - 1];
+    if (round > 0 && (!prev || prev.winner !== U)) return null;
+    const opp = drawOpponent(comp, round);
+    const r = C[comp].rounds[round];
+    // A partido único ante un Segunda se juega en su campo; a doble partido se sortea quién empieza en casa.
+    const homeFirst = r.weeks.length === 1 ? !(r.pool === 'segunda') : Math.random() < 0.5;
+    cup.ties[round] = { opp, homeFirst, legs: [], winner: null, pens: null };
+    return cup.ties[round];
+  }
+
+  /* ---------- partidos de cada evento ---------- */
+  function fixtureAt(i) {
+    const e = EVENTS[clamp(i, 0, EVENTS.length - 1)];
+    if (e.comp === 'liga') {
+      const m = SCHEDULE[e.round].find(x => x.h === U || x.a === U);
+      return { ...m, comp: 'liga', label: `Jornada ${e.round + 1}`, round: e.round, venue: TEAM[m.h].stadium, neutral: false, event: e };
+    }
+    const tie = tieFor(e.comp, e.round);
+    if (!tie) return null;
+    const r = C[e.comp].rounds[e.round];
+    let h, a, neutral = false, venue;
+    if (r.final) { h = U; a = tie.opp; neutral = true; venue = C[e.comp].finalVenue; }
+    else {
+      const userHome = e.leg === 0 ? tie.homeFirst : !tie.homeFirst;
+      h = userHome ? U : tie.opp;
+      a = userHome ? tie.opp : U;
+      venue = TEAM[h].stadium;
+    }
+    const legTxt = e.legs > 1 ? (e.leg === 0 ? ' · ida' : ' · vuelta') : '';
+    return { h, a, comp: e.comp, label: `${r.name}${legTxt}`, roundName: r.name, leg: e.leg, legs: e.legs, venue, neutral, event: e };
+  }
+
+  /* Un evento de copa se puede jugar si sigues vivo y la eliminatoria anterior está resuelta. */
+  function playable(i) {
+    const e = EVENTS[i];
+    if (!e) return false;
+    if (e.comp === 'liga') return true;
+    const cup = S.cups[e.comp];
+    if (!cup.alive) return false;
+    if (e.round === 0) return true;
+    const prev = cup.ties[e.round - 1];
+    return !!prev && prev.winner === U;
+  }
+
+  const nextPlayable = from => { let i = from; while (i < EVENTS.length && !playable(i)) i++; return i; };
+
+  /* Eventos que tiene sentido mostrar (Liga siempre; copa mientras siga viva o si ya se jugó). */
+  const visible = i => !!EVENTS[i] && (EVENTS[i].comp === 'liga' || !!S.played[i] || playable(i) || (S.cups[EVENTS[i].comp].alive && i >= S.ev));
+
+  /* ---------- simulación ---------- */
+  /* Opciones de la pantalla de personalización (si no existe, valores por defecto). */
+  const mgr = (k, def) => { const v = window.PCF.mgr && PCF.mgr.get(k); return v == null ? def : v; };
+  const autoXI = () => { if (mgr('autoLineup', false)) autoPick(); else repairXI(); };
+  function bestTicket() {
+    let best = S.ticket, top = -1;
+    for (let p = 1500; p <= 9000; p += 250) { const g = gateEstimate(p); if (g.income > top) { top = g.income; best = p; } }
+    return best;
+  }
+
+  function userStrength() {
+    const xi = S.xi.map(player).filter(Boolean);
+    if (!xi.length) return 60;
+    const avg = k => xi.reduce((s, p) => s + p[k], 0) / xi.length;
+    const injuredInXI = xi.filter(p => p.injured).length;
+    return avg('med') - 4
+      + (avg('form') - 92) * 0.25
+      + (avg('moral') - 88) * 0.12
+      + (level('segundo') - 3) * 0.6
+      + S.tactics.pressure * 0.35
+      - (11 - xi.length + injuredInXI) * 3
+      + (5 - mgr('difficulty', 5)) * 0.7; // dificultad de PERSONALIZACIÓN DEL MANAGER
+  }
+
+  const strength = id => (id === U ? userStrength() : TEAM[id].strength) + rand(-2, 2);
+
+  function simMatch(h, a, neutral = false) {
+    const r = strength(h) / strength(a);
+    const homeAdv = neutral ? 1 : 1.1;
+    let lh = 1.3 * Math.pow(r, 3) * homeAdv;
+    let la = 1.2 * Math.pow(1 / r, 3) * (neutral ? 1 : 0.92);
+    const t = S.tactics;
+    const atk = 1 + 0.08 * t.mentality + (t.style === 2 ? 0.04 : 0);
+    const def = 1 + 0.06 * t.mentality - (t.style === 0 ? 0.06 : 0);
+    if (h === U) { lh *= atk; la *= def; }
+    if (a === U) { la *= atk; lh *= def; }
+    return { h, a, hg: poisson(clamp(lh, 0.15, 4)), ag: poisson(clamp(la, 0.15, 4)) };
+  }
+
+  const pushForm = (row, r) => { row.last.push(r); if (row.last.length > 5) row.last.shift(); };
+
+  function applyResult(m) {
+    const H = S.table[m.h], A = S.table[m.a];
+    H.pj++; A.pj++;
+    H.gf += m.hg; H.gc += m.ag; A.gf += m.ag; A.gc += m.hg;
+    if (m.hg > m.ag) { H.pg++; A.pp++; H.pts += 3; pushForm(H, 'V'); pushForm(A, 'D'); }
+    else if (m.hg < m.ag) { A.pg++; H.pp++; A.pts += 3; pushForm(A, 'V'); pushForm(H, 'D'); }
+    else { H.pe++; A.pe++; H.pts++; A.pts++; pushForm(H, 'E'); pushForm(A, 'E'); }
+  }
+
+  function standings() {
+    return D.teams
+      .map(t => ({ team: t, ...S.table[t.id] }))
+      .sort((x, y) => y.pts - x.pts
+        || (y.gf - y.gc) - (x.gf - x.gc)
+        || y.gf - x.gf
+        || x.team.name.localeCompare(y.team.name));
+  }
+
+  const positionOf = id => standings().findIndex(r => r.team.id === id) + 1;
+
+  function matchEvents(m) {
+    const userHome = m.h === U;
+    const ug = userHome ? m.hg : m.ag;
+    const rg = userHome ? m.ag : m.hg;
+    const rival = TEAM[userHome ? m.a : m.h];
+    const xi = S.xi.map(player).filter(Boolean);
+    const weight = { POR: 0, DEF: 1, MED: 3, DEL: 6 };
+    const pool = xi.flatMap(p => Array(weight[p.pos]).fill(p));
+    const scorer = () => pick(pool.length ? pool : xi);
+    const ev = [];
+    for (let i = 0; i < ug; i++) {
+      const p = scorer();
+      ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: p.short, key: '¡Gol de {p}!', params: { p: p.short } });
+    }
+    for (let i = 0; i < rg; i++) {
+      ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'a' : 'h', user: false, key: 'Gol del {team}', params: { team: rival.name } });
+    }
+    if (xi.length && Math.random() < 0.7) ev.push({ min: randInt(8, 88), type: 'card', key: 'Tarjeta amarilla para {p}', params: { p: pick(xi).short } });
+    ev.push({ min: 45, type: 'info', key: 'Descanso' });
+    return ev.sort((a, b) => a.min - b.min);
+  }
+
+  function weeklyWages() {
+    const staff = D.staff.reduce((s, e) => s + e.salary, 0) / 38;
+    return Math.round(D.baseWages + staff + S.signed.length * 4);
+  }
+
+  function gateEstimate(price = S.ticket, factor = 1) {
+    const appeal = S.upgrades.reduce((s, id) => s + (D.stadiumUpgrades.find(u => u.id === id)?.appeal || 0), 0);
+    const pos = S.results.length ? positionOf(U) : 8;
+    const demand = (0.8 + appeal + (pos <= 4 ? 0.06 : pos >= 15 ? -0.08 : 0)) * factor;
+    const priceFactor = Math.pow(3500 / price, 0.75);
+    const attendance = Math.round(Math.min(S.capacity, S.capacity * demand * priceFactor));
+    return { attendance, income: attendance * price / 1e6, fill: attendance / S.capacity };
+  }
+
+  /* Efectos comunes tras cualquier partido del usuario: forma, moral, lesiones y taquilla. */
+  function afterMatch(r) {
+    const xiSet = new Set(S.xi);
+    const recovery = 5 + level('preparador');
+    const moralDelta = r.outcome === 'V' ? 5 + S.bonus : r.outcome === 'E' ? 1 : -5;
+    S.squad.forEach(p => {
+      const starter = xiSet.has(p.id);
+      p.form = clamp(starter ? p.form - (2 + S.tactics.pressure * 0.75) : p.form + recovery, 55, 100);
+      p.moral = clamp(p.moral + (starter ? moralDelta : Math.round(moralDelta / 2) - 1), 40, 100);
+    });
+
+    const drainage = S.upgrades.includes('cesped') ? 0.03 : 0;
+    const chance = 0.2 - (level('medico') - 3) * 0.04 - drainage + S.tactics.pressure * 0.02;
+    if (Math.random() < chance) {
+      const p = player(pick(S.xi.filter(Boolean)));
+      if (p) {
+        p.injured = randInt(1, 4);
+        addNews(p.injured === 1 ? '{p} se retira lesionado: estará 1 semana de baja.' : '{p} se retira lesionado: estará {n} semanas de baja.', { p: p.name, n: p.injured }, 'Enfermería');
+      }
+    }
+
+    if (r.userHome && !r.neutral) {
+      if (mgr('autoFinance', false)) S.ticket = bestTicket();
+      const g = gateEstimate(S.ticket, r.comp === 'liga' ? 1 : 1.1);
+      S.lastGate = g;
+      ledger('Taquilla {tag} · {n} espectadores', { tag: r.tag, n: fmt(g.attendance) }, Math.round(g.income));
+    }
+    if (r.outcome === 'V' && S.bonus) ledger('Primas por victoria {tag}', { tag: r.tag }, -S.bonus * 11);
+  }
+
+  /* Crónica del partido como plantilla. Los valores con forma {key, params} o '@texto'
+     se traducen también al mostrarse. */
+  function chronicle(r) {
+    const u = TEAM[U].name, rv = r.rival.name;
+    const scorers = r.events.filter(e => e.user && e.type === 'goal').map(e => e.player);
+    const counts = scorers.reduce((m, n) => (m[n] = (m[n] || 0) + 1, m), {});
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    const detail = !top ? '' : { key: top[1] >= 3 ? ' con hat-trick de {p}' : top[1] === 2 ? ' con doblete de {p}' : ' con gol de {p}', params: { p: top[0] } };
+    const where = r.comp === 'liga' ? '' : { key: ' ({comp}, {round})', params: { comp: '@' + C[r.comp].name, round: r.roundLabel } };
+    const p = { u, rv, ug: r.ug, rg: r.rg, detail, where };
+    if (r.outcome === 'V') return { key: 'El {u} gana {ug}-{rg} al {rv}{detail}{where}.', params: p };
+    if (r.outcome === 'E') return { key: 'Empate a {ug} entre el {u} y el {rv}{detail}{where}.', params: p };
+    return { key: 'Tropiezo del {u} ante el {rv} ({ug}-{rg}){where}.', params: p };
+  }
+
+  function playLiga(e) {
+    S.squad.forEach(p => { if (p.injured) p.injured--; });
+    autoXI();
+    const round = SCHEDULE[e.round].map(m => simMatch(m.h, m.a));
+    round.forEach(applyResult);
+    S.results.push(round);
+    const um = round.find(m => m.h === U || m.a === U);
+    const tag = { key: 'J{n}', params: { n: e.round + 1 } };
+    ledger('Derechos de televisión {tag}', { tag }, D.tvIncome);
+    ledger('Nóminas {tag}', { tag }, -weeklyWages());
+    if (e.round >= 2) {
+      const lead = standings()[0];
+      addNews('El {team} lidera la clasificación con {n} puntos.', { team: lead.team.name, n: lead.pts }, 'Liga');
+    }
+    return { m: um, tag };
+  }
+
+  function playCup(e, fx) {
+    autoXI();
+    const m = simMatch(fx.h, fx.a, fx.neutral);
+    const tie = S.cups[e.comp].ties[e.round];
+    tie.legs[e.leg] = m;
+    return { m, tag: { key: '{c} {r}', params: { c: '@' + C[e.comp].short, r: '@' + C[e.comp].rounds[e.round].name } }, tie };
+  }
+
+  /* Resuelve la eliminatoria si era el último partido: global, penaltis, premio y noticias. */
+  function resolveTie(e, tie) {
+    if (e.leg !== e.legs - 1) return null;
+    let ug = 0, og = 0;
+    tie.legs.forEach(m => { if (m.h === U) { ug += m.hg; og += m.ag; } else { ug += m.ag; og += m.hg; } });
+    let pens = null;
+    if (ug === og) {
+      const pUser = clamp(0.5 + (userStrength() - TEAM[tie.opp].strength) / 100, 0.25, 0.75);
+      const userWins = Math.random() < pUser;
+      const a = randInt(3, 5), b = Math.max(0, a - randInt(1, 2));
+      pens = userWins ? [a, b] : [b, a];
+    }
+    const won = ug > og || (pens && pens[0] > pens[1]);
+    tie.winner = won ? U : tie.opp;
+    tie.pens = pens;
+    const comp = C[e.comp], round = comp.rounds[e.round], rival = TEAM[tie.opp];
+    const base = {
+      u: TEAM[U].name, rv: rival.name, comp: '@' + comp.name, round: '@' + round.name, venue: comp.finalVenue,
+      agg: e.legs > 1 ? { key: ' (global {a}-{b})', params: { a: ug, b: og } } : '',
+      pens: pens ? { key: ' en los penaltis ({a}-{b})', params: { a: pens[0], b: pens[1] } } : ''
+    };
+    if (won && round.final) {
+      S.cups[e.comp].champion = true;
+      S.cups[e.comp].alive = false;
+      ledger('Premio: campeón de la {comp}', { comp: '@' + comp.name }, comp.prize * 4);
+      addNews('¡El {u} es campeón de la {comp}! Vence al {rv}{pens} en {venue}.', base, comp.short);
+    } else if (won) {
+      ledger('Premio: {comp} {round} superada', { comp: '@' + comp.short, round: '@' + round.name }, comp.prize);
+      addNews('El {u} supera la ronda ({round}) de la {comp} ante el {rv}{agg}{pens}.', base, comp.short);
+    } else {
+      S.cups[e.comp].alive = false;
+      addNews(round.final ? 'El {u} pierde la final de la {comp} ante el {rv}{pens}.' : 'El {u} queda eliminado de la {comp} ({round}) ante el {rv}{agg}{pens}.', base, comp.short);
+    }
+    return { won, pens, agg: e.legs > 1 ? [ug, og] : null };
+  }
+
+  function playNext() {
+    S.ev = nextPlayable(S.ev);
+    if (S.ev >= EVENTS.length) return null;
+    const e = EVENTS[S.ev];
+    const fx = fixtureAt(S.ev);
+    const played = e.comp === 'liga' ? playLiga(e) : playCup(e, fx);
+    const m = played.m;
+    const userHome = m.h === U;
+    const ug = userHome ? m.hg : m.ag;
+    const rg = userHome ? m.ag : m.hg;
+    const outcome = ug > rg ? 'V' : ug < rg ? 'D' : 'E';
+    const rival = TEAM[userHome ? m.a : m.h];
+    const events = matchEvents(m);
+    const roundLabel = e.comp === 'liga' ? '' : { key: e.legs > 1 ? (e.leg === 0 ? '{r} · ida' : '{r} · vuelta') : '{r}', params: { r: '@' + C[e.comp].rounds[e.round].name } };
+    const info = { comp: e.comp, label: fx.label, roundLabel, tag: played.tag, outcome, ug, rg, userHome, neutral: fx.neutral, rival, events };
+    afterMatch(info);
+    const chr = chronicle(info);
+    addNews(chr.key, chr.params, e.comp === 'liga' ? 'Crónica' : C[e.comp].short);
+
+    let tieResult = null;
+    if (e.comp !== 'liga') {
+      tieResult = resolveTie(e, played.tie);
+      if (tieResult && tieResult.pens) {
+        const [a, b] = tieResult.pens;
+        events.push({ min: 90, type: 'info', key: tieResult.won ? 'Penaltis: {a}-{b}. ¡Pasamos!' : 'Penaltis: {a}-{b}. Eliminados.', params: { a, b } });
+      } else if (tieResult) {
+        events.push({ min: 90, type: 'info', key: tieResult.won ? 'Eliminatoria superada' : 'Eliminados de la competición' });
+      }
+    }
+
+    S.played[S.ev] = { h: m.h, a: m.a, hg: m.hg, ag: m.ag, pens: tieResult?.pens || null };
+    S.lastMatch = { i: S.ev, comp: e.comp, label: fx.label, h: m.h, a: m.a, hg: m.hg, ag: m.ag, events, outcome, tie: tieResult };
+    S.ev = nextPlayable(S.ev + 1);
+    S.view = Math.min(S.ev, EVENTS.length - 1);
+    return S.lastMatch;
+  }
+
+  /* ---------- gestión ---------- */
+  function sign(id) {
+    const t = D.transfers.find(x => x.id === id);
+    if (!t || S.signed.includes(id) || t.price > S.budget || t.price > S.money) return false;
+    S.budget -= t.price;
+    ledger('Fichaje de {name}', { name: t.name }, -t.price);
+    S.signed.push(id);
+    const used = new Set(S.squad.map(p => p.num));
+    let num = 22;
+    while (used.has(num)) num++;
+    S.squad.push({ id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, moral: 96, form: 95, injured: 0, signed: true });
+    addNews('¡Bombazo! {name} ficha por el {u} procedente del {club} por {n} millones.', { name: t.name, u: TEAM[U].name, club: t.club, n: fmt(t.price) }, 'Fichajes');
+    return true;
+  }
+
+  const staffUpgradeCost = id => 30 * level(id);
+
+  function upgradeStaff(id) {
+    const l = level(id), cost = staffUpgradeCost(id);
+    if (l >= 5 || cost > S.money) return false;
+    ledger('Mejora: {role}', { role: '@' + D.staff.find(e => e.id === id).role }, -cost);
+    S.staffLevels[id] = l + 1;
+    return true;
+  }
+
+  function buyUpgrade(id) {
+    const u = D.stadiumUpgrades.find(x => x.id === id);
+    if (!u || S.upgrades.includes(id) || u.cost > S.money) return false;
+    ledger('Obras: {name}', { name: '@' + u.name }, -u.cost);
+    S.upgrades.push(id);
+    if (u.capacity) S.capacity += u.capacity;
+    addNews('Obras en el {stadium}: {name}.', { stadium: TEAM[U].stadium, name: '@' + u.name }, 'Club');
+    return true;
+  }
+
+  /* ---------- guardado ---------- */
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
+  }
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      if (!s || s.version !== VERSION) return false;
+      S = s;
+      return true;
+    } catch (e) { return false; }
+  }
+  function hasSave() {
+    try { return !!localStorage.getItem(KEY); } catch (e) { return false; }
+  }
+  function reset() {
+    try { localStorage.removeItem(KEY); } catch (e) { /* sin almacenamiento */ }
+    newState();
+  }
+  function init() {
+    const loaded = load();
+    if (!loaded) newState();
+    return { loaded };
+  }
+
+  return {
+    U, ROUNDS, TEAM, EVENTS, COMPS: C,
+    get state() { return S; },
+    get over() { return S.ev >= EVENTS.length; },
+    init, save, load, hasSave, reset,
+    team: id => TEAM[id],
+    round: j => SCHEDULE[clamp(j, 0, ROUNDS - 1)],
+    eventAt: i => EVENTS[clamp(i, 0, EVENTS.length - 1)],
+    fixtureAt, playable, visible, nextPlayable, tieFor,
+    standings, positionOf,
+    player, level, autoPick, setSlot, setFormation, userStrength,
+    playNext, gateEstimate, weeklyWages,
+    sign, upgradeStaff, staffUpgradeCost, buyUpgrade,
+    fmt, clamp
+  };
+})();

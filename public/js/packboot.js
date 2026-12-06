@@ -1,0 +1,242 @@
+/* =========================================================================
+   PC FÚTBOL 7 · REMAKE — PUENTE DE DATOS DINÁMICOS (packboot)
+
+   Conecta el motor con la base de datos generada offline (SeasonPacks):
+   · Fase síncrona (al evaluarse este script, antes que league.js): inyecta
+     el payload de arranque guardado en localStorage dentro de PCF.DATA.
+   · Fase asíncrona: carga data/world.json (registro de ligas) para la
+     pantalla "Elige tu equipo" y, al confirmar la selección, descarga el
+     SeasonPack, deriva el payload y recarga la página — el mismo patrón
+     que el motor ya usa para cambiar de liga.
+
+   El payload contiene solo lo que el motor necesita para arrancar:
+   equipos de la liga, plantilla del usuario, mercado de fichajes y economía.
+   ========================================================================= */
+window.PCF = window.PCF || {};
+window.PCF_EXTERNAL_DATA = 1; // world.js: no registrar datos de muestra
+
+PCF.packboot = (() => {
+  const BOOT_KEY = 'pcf7-boot';
+  const D = PCF.DATA;
+  let worldPromise = null;
+  let REG = null; // ligas del registro indexadas por "season|country|tier"
+
+  /* ---------------------------------------------------------------------
+     FASE 1 — INYECCIÓN SÍNCRONA (se ejecuta al cargar el script)
+  --------------------------------------------------------------------- */
+  function readPayload() {
+    try { return JSON.parse(localStorage.getItem(BOOT_KEY) || 'null'); } catch (e) { return null; }
+  }
+
+  function inject() {
+    const p = readPayload();
+    if (!p || !Array.isArray(p.teams) || p.teams.length < 2) return null;
+    if (!p.teams.some(t => t.id === p.team)) return null;
+
+    D.season = p.season;
+    if (p.seasonStart) D.seasonStart = p.seasonStart;
+    D.teams = p.teams;
+    D.userTeam = p.team;
+    D.leagueName = p.leagueName || '';
+    if (p.manager) D.userManager = p.manager;
+    if (p.squad && p.squad.length) D.squad = p.squad;
+    if (p.transfers && p.transfers.length) D.transfers = p.transfers;
+    if (p.economy) {
+      D.startMoney = p.economy.startMoney;
+      D.startBudget = p.economy.startBudget;
+      D.baseWages = p.economy.baseWages;
+      D.tvIncome = p.economy.tvIncome;
+      D.stadiumCapacity = p.economy.stadiumCapacity;
+    }
+    if (p.segundaTeams && p.segundaTeams.length) D.segundaTeams = p.segundaTeams;
+    if (p.uefaTeams && p.uefaTeams.length) D.uefaTeams = p.uefaTeams;
+    if (D.competitions && D.competitions.liga) {
+      D.competitions.liga.name = D.leagueName || D.competitions.liga.name;
+      D.competitions.liga.short = D.competitions.liga.name;
+    }
+    // Cada partida guarda en su propia clave para no mezclar ligas.
+    D.saveKey = ['pcf7', String(p.season).replace(/\//g, '-'), p.country, p.tier, p.team].join('-');
+    return { season: p.season, country: p.country, tier: Number(p.tier), team: p.team };
+  }
+
+  const booted = inject();
+
+  /* ---------------------------------------------------------------------
+     FASE 2 — REGISTRO DE LIGAS (asíncrono, para "Elige tu equipo")
+  --------------------------------------------------------------------- */
+  function loadWorld() {
+    if (worldPromise) return worldPromise;
+    worldPromise = fetch('data/world.json')
+      .then(r => { if (!r.ok) throw new Error('world.json ' + r.status); return r.json(); })
+      .then(data => {
+        REG = {};
+        (data.leagues || []).forEach(lg => {
+          PCF.world.add({
+            season: lg.season, country: lg.country, tier: lg.tier, name: lg.name,
+            teams: lg.teams.map(tm => ({
+              id: tm.id, name: tm.name, short: tm.short, strength: tm.strength,
+              colors: tm.colors, pattern: tm.pattern, stadium: tm.stadium || '', coach: ''
+            }))
+          });
+          REG[lg.season + '|' + lg.country + '|' + lg.tier] = lg;
+        });
+        return data;
+      })
+      .catch(err => { console.error('[packboot] no se pudo cargar world.json', err); REG = {}; return null; });
+    return worldPromise;
+  }
+
+  /* ---------------------------------------------------------------------
+     DERIVACIÓN DEL PAYLOAD desde un SeasonPack
+  --------------------------------------------------------------------- */
+  const POS_ORDER = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
+
+  /* Apellido o nombre corto: última palabra salvo partículas. */
+  function shortName(full) {
+    const parts = String(full || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return parts[0];
+    const last = parts[parts.length - 1];
+    const prev = parts[parts.length - 2];
+    if (/^(de|del|van|von|da|dos|di|la|le|el)$/i.test(prev)) return prev + ' ' + last;
+    return last;
+  }
+
+  function hashStr(s) {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 131 + s.charCodeAt(i)) & 0x7fffffff;
+    return h;
+  }
+
+  function seasonStartOf(season) {
+    const y = parseInt(String(season), 10) || 2000;
+    const d = new Date(y, 7, 20); // primer domingo desde el 20 de agosto
+    d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+    return { y, m: d.getMonth(), d: d.getDate() };
+  }
+
+  function derive(pack, sel, entry) {
+    const clubs = {};
+    (pack.clubs || []).forEach(c => { clubs[c.club_qid || c.club_wikipedia_title] = c; });
+
+    // Equipos: el registro es la fuente autorizada (pares, ordenados, con kit).
+    const teams = entry.teams.map(rt => ({
+      id: rt.id, name: rt.name, short: rt.short, coach: '', stadium: rt.stadium || '',
+      strength: rt.strength, colors: rt.colors, pattern: rt.pattern
+    }));
+
+    // Plantilla del equipo elegido: jugadores reales con dorsal, posición y media.
+    const club = clubs[sel.team];
+    const squadRaw = (club && club.squad) || [];
+    const squad = squadRaw
+      .map((p, i) => ({
+        id: p.qid || (sel.team + '-p' + i),
+        num: p.shirt || (i + 1),
+        name: p.name,
+        short: shortName(p.name),
+        pos: p.position,
+        med: Math.max(40, Math.min(99, Math.round((p.pcf && p.pcf.media) || 65)))
+      }))
+      .sort((a, b) => (POS_ORDER[a.pos] - POS_ORDER[b.pos]) || (b.med - a.med) || (a.num - b.num));
+
+    // Mercado de fichajes: los mejores jugadores de los otros equipos.
+    const userStrength = (entry.teams.find(t => t.id === sel.team) || {}).strength || 70;
+    const market = [];
+    entry.teams.forEach(rt => {
+      if (rt.id === sel.team) return;
+      const c = clubs[rt.id];
+      if (!c) return;
+      c.squad.forEach(p => market.push({ p, clubName: rt.name }));
+    });
+    market.sort((a, b) => ((b.p.pcf && b.p.pcf.media) || 0) - ((a.p.pcf && a.p.pcf.media) || 0));
+    const seenPos = { POR: 0, DEF: 0, MED: 0, DEL: 0 };
+    const transfers = [];
+    for (const m of market) {
+      if (transfers.length >= 12) break;
+      const med = Math.round((m.p.pcf && m.p.pcf.media) || 60);
+      if (med < 68) continue;
+      if (seenPos[m.p.position] >= (m.p.position === 'POR' ? 2 : 4)) continue;
+      seenPos[m.p.position]++;
+      const h = hashStr(m.p.qid || m.p.name) % 100;
+      transfers.push({
+        id: 't-' + (m.p.qid || transfers.length),
+        name: m.p.name,
+        short: shortName(m.p.name),
+        pos: m.p.position,
+        med,
+        club: m.clubName,
+        price: Math.round(((med - 60) * 40 + (h / 100) * 120) / 5) * 5,
+        note: ''
+      });
+    }
+
+    // Economía escalada por la fuerza del equipo (en millones, escala del motor).
+    const economy = {
+      startMoney: Math.round(400 + userStrength * 16),
+      startBudget: Math.round(200 + userStrength * 8),
+      baseWages: Math.round(20 + userStrength * 0.6),
+      tvIncome: Math.round(8 + userStrength * 0.2),
+      stadiumCapacity: Math.round((15000 + userStrength * 450) / 100) * 100
+    };
+
+    return {
+      season: sel.season,
+      seasonStart: seasonStartOf(sel.season),
+      country: sel.country,
+      tier: Number(sel.tier),
+      team: sel.team,
+      manager: sel.name || '',
+      leagueName: entry.name,
+      teams,
+      squad,
+      transfers,
+      economy
+    };
+  }
+
+  /* ---------------------------------------------------------------------
+     PREPARE: descarga el pack, guarda el payload y recarga.
+  --------------------------------------------------------------------- */
+  let busyEl = null;
+  function busy(on) {
+    if (on) {
+      if (busyEl) return;
+      busyEl = document.createElement('div');
+      busyEl.className = 'pb-busy';
+      busyEl.innerHTML = '<div class="pb-busy__card"><span class="pb-busy__ball"></span><span>Cargando la liga…</span></div>';
+      document.body.appendChild(busyEl);
+    } else if (busyEl) {
+      busyEl.remove();
+      busyEl = null;
+    }
+  }
+
+  async function prepare(sel) {
+    busy(true);
+    try {
+      await loadWorld();
+      const entry = REG && REG[sel.season + '|' + sel.country + '|' + Number(sel.tier)];
+      if (!entry) throw new Error('liga no encontrada en el registro');
+      const res = await fetch('data/seasons/' + entry.pack + '.json');
+      if (!res.ok) throw new Error('pack ' + res.status);
+      const pack = await res.json();
+      const payload = derive(pack, sel, entry);
+      try {
+        localStorage.setItem(BOOT_KEY, JSON.stringify(payload));
+        sessionStorage.setItem('pcf7-entrar', '1');
+      } catch (e) { /* almacenamiento lleno o deshabilitado */ }
+      location.reload();
+      return true;
+    } catch (err) {
+      console.error('[packboot] no se pudo preparar la liga', err);
+      busy(false);
+      return false;
+    }
+  }
+
+  return {
+    loadWorld, prepare,
+    booted: () => booted,
+    active: () => !!booted
+  };
+})();

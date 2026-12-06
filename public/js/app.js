@@ -1,0 +1,1088 @@
+/* =========================================================================
+   PC FÚTBOL 7 · REMAKE — INTERFAZ
+   Escalado del escritorio, cabecera, tira de empleados, ventanas, partido
+   en directo, opciones y transiciones. Todos los textos pasan por t().
+   ========================================================================= */
+(() => {
+  'use strict';
+
+  const D = PCF.DATA, L = PCF.league, G = PCF.gfx, I = PCF.i18n;
+  const t = I.t;
+  const U = D.userTeam;
+  const STAGE_W = 1440, STAGE_H = 900;
+  const $ = (s, root = document) => root.querySelector(s);
+  const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+  const S = () => L.state;
+  const clamp = L.clamp;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = n => I.number(n);
+
+  const Sound = PCF.audio.fx;
+  const SET = PCF.settings;
+
+  const POS = { POR: 'Portero', DEF: 'Defensa', MED: 'Centrocampista', DEL: 'Delantero' };
+  const POS_SHORT = { POR: 'POR', DEF: 'DEF', MED: 'MED', DEL: 'DEL' };
+  const PRESS = ['Muy baja', 'Baja', 'Media ', 'Alta', 'Asfixiante'];
+  const MENT = ['Muy defensiva', 'Defensiva', 'Equilibrada', 'Ofensiva', 'Muy ofensiva'];
+  const STYLES = ['Contraataque', 'Equilibrado', 'Toque'];
+  const LINK_LABEL = { fichar: 'Fichar', tacticas: 'Tácticas', plantilla: 'Plantilla', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio' };
+  const SPEEDS = { 'muy-lenta': 1600, lenta: 1100, normal: 700, rapida: 400 };
+  const defaultTip = () => (D.season === '1999/2000' ? t('Temporada 1999/2000. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.') : `Temporada ${D.season}. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.`);
+
+  /* ---------------------------------------------------------------------
+     ESCALADO: el escritorio se diseña a 1440×900 y se ajusta a la ventana
+  --------------------------------------------------------------------- */
+  const FLUID = window.matchMedia('(max-width: 1100px), (max-aspect-ratio: 5/4)');
+  function fitStage() {
+    const s = FLUID.matches ? 1 : Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H);
+    document.documentElement.style.setProperty('--scale', s.toFixed(4));
+  }
+
+  /* ---------------------------------------------------------------------
+     AYUDANTES DE PRESENTACIÓN
+  --------------------------------------------------------------------- */
+  const dateHtml = i => I.dateLong(L.eventAt(i).date);
+  const coachOf = tm => (tm.id === U ? D.userManager : tm.coach || (tm.country ? t(tm.country) : '') || tm.league || '');
+  const roleOf = tm => t(tm.id === U ? 'Mánager' : tm.coach ? 'Entrenador' : tm.country ? 'País' : 'Categoría');
+  const compOf = i => L.COMPS[L.eventAt(i).comp];
+  const compName = c => t(c.name);
+  const compShort = c => t(c.short);
+  const levelBars = (n, max = 5) =>
+    `<span class="level" aria-label="${esc(t('Nivel {n} de {m}', { n, m: max }))}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+  const outcomeLetter = o => t({ V: 'V', E: 'E', D: 'D' }[o]);
+  const streak = last => last.length
+    ? `<span class="streak">${last.map(r => `<i class="st st--${r}">${outcomeLetter(r)}</i>`).join('')}</span>`
+    : '<span class="muted">—</span>';
+  const meter = v => `<span class="meter"><span class="bar"><i style="--v:${v}%"></i></span><b>${v}%</b></span>`;
+  const card = (k, v, sub = '') =>
+    `<div class="card"><div class="card__k">${k}</div><div class="card__v">${v}</div>${sub ? `<div class="card__s">${sub}</div>` : ''}</div>`;
+  const userResult = i => S().played[i] || null;
+  const prevVisible = i => { for (let k = i - 1; k >= 0; k--) if (L.visible(k)) return k; return -1; };
+  const nextVisible = i => { for (let k = i + 1; k < L.EVENTS.length; k++) if (L.visible(k)) return k; return -1; };
+  const scoreTxt = r => `${r.hg} - ${r.ag}${r.pens ? ` (${t('pen.')} ${r.pens[0]}-${r.pens[1]})` : ''}`;
+  const PENDING = { id: 'TBD', name: 'Por sortear', short: '?', colors: ['#334155', '#64748b'], pattern: 'solid' };
+
+  /* Etiqueta de un partido: "Jornada 5" o "Octavos · ida", traducida. */
+  function fxLabel(fx) {
+    if (!fx) return '';
+    if (fx.comp === 'liga') return t('Jornada {n}', { n: fx.round + 1 });
+    const r = t(fx.roundName);
+    return fx.legs > 1 ? `${r} · ${t(fx.leg === 0 ? 'ida' : 'vuelta')}` : r;
+  }
+  const roundLabelOf = i => { const e = L.eventAt(i); return t(L.COMPS[e.comp].rounds[e.round].name); };
+  const fName = f => f.replace('Rombo', t('Rombo'));
+  const textOf = item => (item.key ? t(item.key, item.params) : item.text || '');
+
+  function tip(text) {
+    if (PCF.mgr.get('info') >= 4) text = ''; // información mínima: sin ayudas
+    $('#ticker').textContent = text || defaultTip();
+  }
+
+  /* Mensajes hablados: lee un texto con la voz del navegador en el idioma del juego. */
+  function speak(text) {
+    if (!PCF.mgr.get('speech') || !window.speechSynthesis || !text) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = (I.LANGS.find(l => l.code === I.lang) || I.LANGS[0]).locale;
+      u.volume = SET.get('sfx') ? Math.max(.2, SET.get('sfxVol') / 100) : .6;
+      speechSynthesis.speak(u);
+    } catch (e) { /* sin voz en este navegador */ }
+  }
+
+  /* Opciones de presentación de la personalización: empleados animados e información. */
+  function applyMgr() {
+    const root = document.documentElement;
+    root.classList.toggle('staff-anim', !!PCF.mgr.get('staffAnim'));
+    root.dataset.info = PCF.mgr.get('info');
+  }
+
+  let toastTimer = null;
+  function toast(msg, ok = true) {
+    const el = $('#toast');
+    $('.toast__text', el).textContent = msg;
+    el.classList.toggle('toast--error', !ok);
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+  }
+
+  /* Textos fijos del HTML: data-i18n (contenido) y data-i18n-tip (ayuda). */
+  function translateStatic() {
+    document.documentElement.lang = I.lang;
+    document.title = t('PC Fútbol 7 · Menú principal (remake 1999/2000)');
+    $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    $$('[data-i18n-tip]').forEach(el => { el.dataset.tip = t(el.dataset.i18nTip); });
+    $$('[data-i18n-label]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
+  }
+
+  /* ---------------------------------------------------------------------
+     ESCRITORIO PRINCIPAL
+  --------------------------------------------------------------------- */
+  function fillTeam(side, tm) {
+    $(`#crest-${side}`).innerHTML = G.crest(tm);
+    $(`#${side}-name`).textContent = tm.id === 'TBD' ? t('Por sortear') : tm.name;
+    $(`#${side}-coach`).textContent = tm.id === 'TBD' ? t('Pendiente') : coachOf(tm);
+    $(`#${side}-role`).textContent = tm.id === 'TBD' ? t('Sorteo') : roleOf(tm);
+    $(`#${side}-team`).classList.toggle('is-user', tm.id === U);
+  }
+
+  let trophyComp = null;
+  function setTrophy(comp) {
+    if (comp === trophyComp) return;
+    trophyComp = comp;
+    const img = $('#trophy-img');
+    img.classList.add('is-changing');
+    setTimeout(() => {
+      img.src = L.COMPS[comp].trophy;
+      img.alt = t('Trofeo: {comp}', { comp: compName(L.COMPS[comp]) });
+      img.dataset.comp = comp;
+      img.classList.remove('is-changing');
+    }, img.getAttribute('src') ? 180 : 0);
+  }
+
+  function renderHeader() {
+    const s = S();
+    const i = s.view;
+    const e = L.eventAt(i);
+    const comp = L.COMPS[e.comp];
+    const fx = L.fixtureAt(i);
+    if (fx) { fillTeam('home', L.team(fx.h)); fillTeam('away', L.team(fx.a)); }
+    else { fillTeam('home', L.team(U)); fillTeam('away', PENDING); }
+    $('#date-display').innerHTML = dateHtml(i);
+
+    const compBtn = $('#comp-display');
+    compBtn.textContent = compName(comp);
+    compBtn.dataset.open = e.comp === 'liga' ? 'clasificacion' : 'competicion';
+    compBtn.dataset.arg = e.comp;
+    compBtn.dataset.tip = e.comp === 'liga' ? t('Clasificación de Primera División') : t('Tu camino en la {comp}', { comp: compName(comp) });
+    $('.capsules').dataset.comp = e.comp;
+    $('#week-display').textContent = e.comp === 'liga' ? t('Semana {n}', { n: e.week + 1 }) : (fx ? fxLabel(fx) : roundLabelOf(i));
+    setTrophy(e.comp);
+
+    const preview = !L.over && i !== s.ev;
+    $('.datebar').classList.toggle('is-preview', preview);
+    $('[data-action="prev-week"]').disabled = prevVisible(i) < 0;
+    $('[data-action="next-week"]').disabled = nextVisible(i) < 0;
+
+    const played = userResult(i);
+    const label = fx ? fxLabel(fx) : roundLabelOf(i);
+    let cap;
+    if (played) cap = `${label} · ${scoreTxt(played)}`;
+    else if (L.over) cap = t('Temporada finalizada');
+    else if (preview) cap = `${t('Vista previa')} · ${label}`;
+    else if (i === 0) cap = t('Primer partido');
+    else cap = `${label} · ${t(fx.neutral ? 'campo neutral' : fx.h === U ? 'en casa' : 'fuera')}`;
+    $('#caption-top').textContent = cap;
+  }
+
+  function renderInfo() {
+    const s = S();
+    $('#caption-tactic').textContent = fName(s.formation);
+    const ready = s.xi.length === 11 && s.xi.every(id => { const p = L.player(id); return p && !p.injured; });
+    const xiStatus = $('#xi-status');
+    xiStatus.textContent = t(ready ? 'Once listo' : 'Revisa el once');
+    xiStatus.classList.toggle('is-warn', !ready);
+    $('#money-head').textContent = t('{n} M pts', { n: fmt(s.money) });
+    $('#budget-head').textContent = t('{n} M para fichar', { n: fmt(s.budget) });
+    $('#position-head').textContent = s.results.length ? t('{n}º en Liga', { n: L.positionOf(U) }) : (D.leagueName || t('1ª División'));
+    $('#money-display').textContent = t('Caja: {n} M pts', { n: fmt(s.money) });
+    $('#caption-club').textContent = t('{stadium} · {n} plazas', { stadium: L.team(U).stadium, n: fmt(s.capacity) });
+
+    const badge = $('#news-badge');
+    badge.hidden = !s.unread;
+    badge.textContent = s.unread;
+
+    const play = $('#btn-play');
+    if (L.over) {
+      play.dataset.tip = t('Temporada terminada: consulta la clasificación final o empieza otra.');
+      $('#play-meta').textContent = t('Fin de temporada');
+    } else {
+      const fx = L.fixtureAt(s.ev);
+      const comp = compOf(s.ev);
+      const rival = L.team(fx.h === U ? fx.a : fx.h);
+      play.dataset.tip = `${t('¡Seguir!')} ${compName(comp)} · ${fxLabel(fx)}: ${L.team(fx.h).name} - ${L.team(fx.a).name}`;
+      $('#play-meta').textContent = `${compShort(comp)} · ${rival.short}`;
+      play.dataset.comp = fx.comp;
+    }
+  }
+
+  function staffReport(e) {
+    const s = S();
+    const fx = L.fixtureAt(Math.min(s.ev, L.EVENTS.length - 1)) || L.fixtureAt(0);
+    const rival = L.team(fx.h === U ? fx.a : fx.h);
+    const injured = s.squad.filter(p => p.injured);
+    const xi = s.xi.map(L.player).filter(Boolean);
+    const avg = k => Math.round(xi.reduce((a, p) => a + p[k], 0) / Math.max(1, xi.length));
+    const money = fmt(s.money), budget = fmt(s.budget);
+
+    switch (e.id) {
+      case 'secretario':
+        return s.results.length === 0
+          ? { short: t('Hola, me vo...'), quote: t('Hola, me voy a cerrar los últimos flecos del mercado. Tienes {n} millones para fichar.', { n: budget }) }
+          : { short: t('{n} M libres', { n: budget }), quote: t('Quedan {n} millones en el presupuesto de fichajes y {k} jugadores en la agenda.', { n: budget, k: D.transfers.length - s.signed.length }) };
+      case 'segundo':
+        return { short: t('{f} listo', { f: fName(s.formation) }), quote: t('El once tiene una media de {n}. Con el {f} estamos bien plantados.', { n: avg('med'), f: fName(s.formation) }) };
+      case 'medico':
+        return injured.length
+          ? { short: t(injured.length > 1 ? '{n} lesionados' : '1 lesionado', { n: injured.length }), alert: true,
+              quote: t('En la enfermería: {list}.', { list: injured.map(p => `${p.short} (${t('{n} sem.', { n: p.injured })})`).join(', ') }) }
+          : { short: t('0 lesionados'), quote: t('Toda la plantilla está disponible para el próximo partido.') };
+      case 'financiero':
+        return s.money < 300
+          ? { short: t('Caja {n} M', { n: money }), alert: true, quote: t('Atención: solo quedan {n} millones en caja. Hay que controlar el gasto.', { n: money }) }
+          : { short: t('Caja {n} M', { n: money }), quote: t('Tenemos {n} millones de pesetas en caja. Las nóminas cuestan {w} M por jornada.', { n: money, w: L.weeklyWages() }) };
+      case 'ojeador': {
+        const verdict = t(rival.strength >= 84 ? 'es de los fuertes, mucho cuidado' : rival.strength >= 77 ? 'equipo serio, partido igualado' : 'les podemos ganar si salimos concentrados');
+        return { short: t('Informe: {team}', { team: rival.short }), quote: t('He visto al {team} ({coach}): {verdict}.', { team: rival.name, coach: coachOf(rival), verdict }) };
+      }
+      case 'preparador': {
+        const f = avg('form');
+        return f < 85
+          ? { short: t('Forma {n}%', { n: f }), alert: true, quote: t('El equipo está cansado ({n}%). Baja la presión o rota jugadores.', { n: f }) }
+          : { short: t('Forma {n}%', { n: f }), quote: t('El tono físico del once está al {n}%. Sin riesgo de sobrecargas.', { n: f }) };
+      }
+      case 'director':
+        return { short: s.signed.length ? t(s.signed.length > 1 ? '{n} fichajes' : '1 fichaje', { n: s.signed.length }) : t('Mercado abierto'),
+          quote: t('Seguimos atentos al mercado por si surge una oportunidad de reforzar la plantilla.') };
+      case 'instalaciones':
+        return { short: t('{n} plazas', { n: fmt(s.capacity) }), quote: t('El {stadium} tiene {n} localidades y el césped está en perfecto estado.', { stadium: L.team(U).stadium, n: fmt(s.capacity) }) };
+      default:
+        return { short: t('Cantera activa'), quote: t('Dos juveniles del filial están listos por si necesitas completar la convocatoria.') };
+    }
+  }
+
+  function renderStaff() {
+    const s = S();
+    $('#staff-strip').innerHTML = D.staff.map(e => {
+      const r = staffReport(e);
+      return `<button class="staff-card${r.alert ? ' is-alert' : ''}" data-staff="${e.id}"
+          data-tip="${esc(`${t(e.role)} (${e.name}): ${r.quote}`)}" data-speech="${esc(r.short)}">
+        <span class="staff-card__portrait">${G.portrait(e, true)}
+          <span class="staff-card__role">${esc(t(e.tag))}</span>
+          ${r.alert ? `<span class="staff-card__alert" aria-label="${esc(t('Aviso'))}"></span>` : ''}
+          <span class="staff-card__bubble">${esc(r.short)}</span>
+        </span>
+        <span class="staff-card__bar"><span class="staff-card__name">${esc(e.name)}</span>${levelBars(s.staffLevels[e.id])}</span>
+      </button>`;
+    }).join('');
+    $('#caption-speech').textContent = staffReport(D.staff[0]).short;
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderInfo();
+    renderStaff();
+  }
+
+  /* ---------------------------------------------------------------------
+     VENTANAS
+  --------------------------------------------------------------------- */
+  let current = null, currentArg = null, lastFocus = null;
+  let resultsView = null, selSlot = null, matchTimer = null, optTab = 'sonido';
+
+  function matchList(list) {
+    return `<div class="fixtures">${list.map(m => {
+      const H = L.team(m.h), A = L.team(m.a);
+      const user = m.h === U || m.a === U;
+      return `<div class="fixture-row${user ? ' is-user' : ''}">
+        <span class="fixture-row__team">${esc(H.name)}${G.crest(H, 'mini-crest')}</span>
+        <span class="fixture-row__score">${m.hg != null ? `${m.hg} - ${m.ag}` : 'vs'}</span>
+        <span class="fixture-row__team fixture-row__team--away">${G.crest(A, 'mini-crest')}${esc(A.name)}</span>
+      </div>`;
+    }).join('')}</div>`;
+  }
+
+  function scoreboard(H, A, score, clock) {
+    const side = tm => `<div class="match__team">${G.crest(tm)}<span>${esc(tm.name)}</span><small>${esc(coachOf(tm))}</small></div>`;
+    return `<div class="match__board">${side(H)}
+      <div class="match__center"><div class="match__score" id="m-score">${score}</div><div class="match__clock" id="m-clock">${clock}</div></div>
+      ${side(A)}</div>`;
+  }
+
+  const formationButtons = () => Object.keys(D.formations)
+    .map(f => `<button class="${f === S().formation ? 'is-on' : ''}" data-action="formation" data-arg="${f}">${fName(f)}</button>`).join('');
+
+  const SECTIONS = {
+    resultados() {
+      const s = S();
+      if (!s.results.length) {
+        return {
+          tag: t('Resultados'), title: t('Jornada 1 · Próximos partidos'),
+          html: `<p class="note">${t('Aún no se ha disputado ninguna jornada. Estos son los partidos de la primera:')}</p>${matchList(L.round(0))}`
+        };
+      }
+      const j = clamp(resultsView ?? s.results.length - 1, 0, s.results.length - 1);
+      resultsView = j;
+      return {
+        tag: t('Resultados'), title: `${t('Resultados')} · ${t('Jornada {n}', { n: j + 1 })}`,
+        html: `<div class="toolbar">
+            <button class="btn btn--ghost" data-action="res-week" data-arg="-1" ${j <= 0 ? 'disabled' : ''}>‹ ${t('Anterior')}</button>
+            <span class="toolbar__label">${dateHtml(L.EVENTS.find(e => e.comp === 'liga' && e.round === j).i)}</span>
+            <button class="btn btn--ghost" data-action="res-week" data-arg="1" ${j >= s.results.length - 1 ? 'disabled' : ''}>${t('Siguiente')} ›</button>
+          </div>${matchList(s.results[j])}`
+      };
+    },
+
+    clasificacion() {
+      const rows = L.standings();
+      const h = k => t(k);
+      return {
+        tag: t('Clasificación'), title: `${t('Primera división')} · ${D.season}`,
+        html: `<table class="tbl"><thead><tr>
+            <th class="num">${h('Pos')}</th><th>${h('Club')}</th><th class="num">${h('PJ')}</th><th class="num">${h('G')}</th><th class="num">${h('E')}</th><th class="num">${h('P')}</th>
+            <th class="num">${h('GF')}</th><th class="num">${h('GC')}</th><th class="num">${h('Pts')}</th><th>${h('Racha')}</th></tr></thead>
+          <tbody>${rows.map((r, i) => {
+            const zone = i < 4 ? 'ucl' : i < 6 ? 'uefa' : i >= 17 ? 'down' : '';
+            return `<tr class="${r.team.id === U ? 'is-user' : ''}">
+              <td class="num"><span class="zone${zone ? ' zone--' + zone : ''}"></span>${i + 1}</td>
+              <td><span class="team-cell">${G.crest(r.team, 'mini-crest')}${esc(r.team.name)}</span></td>
+              <td class="num">${r.pj}</td><td class="num">${r.pg}</td><td class="num">${r.pe}</td><td class="num">${r.pp}</td>
+              <td class="num">${r.gf}</td><td class="num">${r.gc}</td><td class="num pts">${r.pts}</td><td>${streak(r.last)}</td></tr>`;
+          }).join('')}</tbody></table>
+          <p class="legend"><span><i class="zone zone--ucl"></i>${t('Liga de Campeones')}</span><span><i class="zone zone--uefa"></i>${t('Copa de la UEFA')}</span><span><i class="zone zone--down"></i>${t('Descenso')}</span></p>`
+      };
+    },
+
+    calendario() {
+      const s = S();
+      const rows = L.EVENTS.filter(e => L.visible(e.i)).map(e => {
+        const i = e.i;
+        const fx = L.fixtureAt(i);
+        const comp = L.COMPS[e.comp];
+        const res = userResult(i);
+        let rivalCell = `<span class="muted">${t('Por sortear')}</span>`, homeTag = '', venue = '—';
+        if (fx) {
+          const home = fx.h === U;
+          const rival = L.team(home ? fx.a : fx.h);
+          rivalCell = `<span class="team-cell">${G.crest(rival, 'mini-crest')}${esc(rival.name)}</span>`;
+          homeTag = fx.neutral ? `<span class="tag">${t('Neutral')}</span>` : `<span class="tag ${home ? 'tag--home' : 'tag--away'}">${t(home ? 'Casa' : 'Fuera')}</span>`;
+          venue = esc(fx.venue);
+        }
+        let resHtml = '<span class="muted">—</span>';
+        if (res) {
+          const home = res.h === U;
+          const ug = home ? res.hg : res.ag, rg = home ? res.ag : res.hg;
+          const o = ug > rg ? 'V' : ug < rg ? 'D' : 'E';
+          resHtml = `<i class="st st--${o}">${outcomeLetter(o)}</i> ${scoreTxt(res)}`;
+        }
+        const label = fx ? fxLabel(fx) : roundLabelOf(i);
+        return `<tr class="is-click${i === s.ev ? ' is-user' : ''}" data-action="view-week" data-arg="${i}">
+          <td><span class="comp-tag comp-tag--${e.comp}">${compShort(comp)}</span></td>
+          <td>${I.dateShort(e.date)}</td>
+          <td>${esc(label)}</td><td>${homeTag}</td><td>${rivalCell}</td><td>${venue}</td><td>${resHtml}</td></tr>`;
+      }).join('');
+      return {
+        tag: t('Calendario'), title: `${t('Calendario')} · ${L.team(U).name} ${D.season}`,
+        html: `<p class="note">${t('Liga los domingos, Copa del Rey los miércoles y Copa de la UEFA los jueves. Pulsa un partido para verlo en la cabecera.')}</p>
+          <table class="tbl"><thead><tr><th>${t('Comp.')}</th><th>${t('Fecha')}</th><th>${t('Ronda')}</th><th></th><th>${t('Rival')}</th><th>${t('Estadio')}</th><th>${t('Resultado')}</th></tr></thead><tbody>${rows}</tbody></table>`
+      };
+    },
+
+    competicion(compId) {
+      const s = S();
+      const comp = L.COMPS[compId] || L.COMPS.copa;
+      const cup = s.cups[comp.id];
+      const status = cup.champion ? `<span class="status status--ok">${t('¡Campeones!')}</span>`
+        : cup.alive ? `<span class="status status--ok">${t('En competición')}</span>` : `<span class="status status--bad">${t('Eliminados')}</span>`;
+      const rows = comp.rounds.map((r, ri) => {
+        const tie = cup.ties[ri];
+        if (!tie) return `<div class="item"><span class="item__main"><span class="item__title">${esc(t(r.name))}</span><span class="item__sub">${cup.alive ? t('Pendiente de sorteo') : '—'}</span></span></div>`;
+        const opp = L.team(tie.opp);
+        const legs = tie.legs.map(m => `${L.team(m.h).short} ${m.hg}-${m.ag} ${L.team(m.a).short}`).join(' · ') || t('Por jugar');
+        const verdict = tie.winner === U ? `<span class="status status--ok">${t('Superada')}</span>` : tie.winner ? `<span class="status status--bad">${t('Eliminados')}</span>` : `<span class="status">${t('En juego')}</span>`;
+        return `<div class="item">${G.crest(opp, 'mini-crest mini-crest--lg')}
+          <span class="item__main"><span class="item__title">${esc(t(r.name))} · ${esc(opp.name)}</span>
+          <span class="item__sub">${esc(opp.country ? t(opp.country) : opp.league || '')} · ${legs}${tie.pens ? ` · ${t('penaltis')} ${tie.pens[0]}-${tie.pens[1]}` : ''}</span></span>${verdict}</div>`;
+      }).join('');
+      return {
+        tag: compShort(comp), title: compName(comp),
+        html: `<div class="cup-hero"><img src="${comp.trophy}" alt="${esc(t('Trofeo: {comp}', { comp: compName(comp) }))}"><div>${card(t('Estado'), status, t('Final en {venue}', { venue: comp.finalVenue }))}</div></div>
+          <div class="list">${rows}</div>`
+      };
+    },
+
+    fichar() {
+      const s = S();
+      return {
+        tag: t('Fichar'), title: t('Mercado de fichajes · Verano 1999'),
+        html: `<div class="cards cards--3">
+            ${card(t('Presupuesto de fichajes'), `${fmt(s.budget)} M`, t('pesetas disponibles'))}
+            ${card(t('Caja del club'), `${fmt(s.money)} M`, t('saldo total'))}
+            ${card(t('Fichados'), s.signed.length, t('esta temporada'))}
+          </div>
+          <div class="list">${D.transfers.map(tr => {
+            const done = s.signed.includes(tr.id);
+            const can = !done && tr.price <= s.budget && tr.price <= s.money;
+            return `<div class="item"><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
+              <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: tr.med })}</span></div>
+              <div class="item__sub">${esc(tr.club)} · ${esc(t(tr.note))}</div></div>
+              <span class="item__price">${fmt(tr.price)} M</span>
+              <button class="btn${done ? '' : ' btn--go'}" data-action="sign" data-arg="${tr.id}" ${can ? '' : 'disabled'}>${t(done ? 'Fichado' : 'Fichar')}</button></div>`;
+          }).join('')}</div>`
+      };
+    },
+
+    empleados() {
+      const s = S();
+      return {
+        tag: t('Empleados'), title: t('Cuerpo técnico y empleados'),
+        html: `<div class="staff-list">${D.staff.map(e => {
+          const lvl = s.staffLevels[e.id], cost = L.staffUpgradeCost(e.id);
+          return `<div class="item item--staff"><span class="item__avatar">${G.portrait(e)}</span>
+            <div class="item__main"><div class="item__title">${esc(e.name)}</div><div class="item__sub">${esc(t(e.role))} · ${t('{n} M/año', { n: e.salary })}</div>${levelBars(lvl)}</div>
+            <button class="btn" data-action="upgrade-staff" data-arg="${e.id}" ${lvl >= 5 || cost > s.money ? 'disabled' : ''}>${lvl >= 5 ? t('Nivel máximo') : t('Mejorar · {n} M', { n: cost })}</button></div>`;
+        }).join('')}</div>`
+      };
+    },
+
+    plantilla() {
+      const s = S();
+      const xi = new Set(s.xi);
+      const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
+      const rows = [...s.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
+      return {
+        tag: t('Plantilla'), title: `${t('Plantilla')} · ${L.team(U).name} ${D.season}`,
+        html: `<table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th>${t('Estado')}</th></tr></thead>
+          <tbody>${rows.map(p => `<tr>
+            <td class="num">${p.num}</td>
+            <td><strong>${esc(p.name)}</strong>${p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}</td>
+            <td><span class="tag pos-${p.pos}">${t(POS[p.pos])}</span></td>
+            <td class="num med">${p.med}</td><td>${meter(p.moral)}</td><td>${meter(p.form)}</td>
+            <td>${p.injured ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>` : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`}</td>
+          </tr>`).join('')}</tbody></table>`
+      };
+    },
+
+    alineacion() {
+      const s = S();
+      const slots = D.formations[s.formation];
+      const xi = new Set(s.xi);
+      const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
+      const pitch = slots.map((sl, i) => {
+        const p = L.player(s.xi[i]);
+        return `<button class="slot${sl.pos === 'POR' ? ' slot--gk' : ''}${selSlot === i ? ' is-selected' : ''}${p && p.injured ? ' is-injured' : ''}"
+            style="left:${sl.x}%;top:${sl.y}%" data-action="pick-slot" data-arg="${i}">
+          <span class="slot__shirt">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
+      }).join('');
+      const bench = s.squad.filter(p => !xi.has(p.id)).sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
+      const selected = selSlot != null ? L.player(s.xi[selSlot]) : null;
+      return {
+        tag: t('Alineación'), title: `${t('Once titular')} · ${fName(s.formation)}`,
+        html: `<div class="lineup">
+          <div class="pitch">${G.pitchLines()}${pitch}</div>
+          <div class="lineup__side">
+            <div class="field"><span class="field__label">${t('Sistema')}</span><div class="seg">${formationButtons()}</div></div>
+            <p class="note">${selected
+              ? t('Cambiando a {p}: elige un suplente o pulsa otro titular para intercambiarlos.', { p: `<strong>${esc(selected.short)}</strong>` })
+              : t('Pulsa un jugador del campo y después un suplente (u otro titular) para cambiarlos.')}</p>
+            <div class="list bench">${bench.map(p => `<button class="item item--bench" data-action="pick-bench" data-arg="${p.id}" ${p.injured ? 'disabled' : ''}>
+                <span class="tag pos-${p.pos}">${t(POS_SHORT[p.pos])}</span><span class="item__main"><span class="item__title">${p.num}. ${esc(p.short)}</span></span>
+                ${p.injured ? `<span class="status status--bad">${t('Lesión')}</span>` : `<span class="item__media">${p.med}</span>`}</button>`).join('')}</div>
+            <button class="btn" data-action="auto-xi">${t('Alineación automática')}</button>
+          </div></div>`
+      };
+    },
+
+    tacticas() {
+      const tc = S().tactics;
+      return {
+        tag: t('Tácticas'), title: t('Pizarra táctica'),
+        html: `<div class="tactics">
+          <div class="field"><span class="field__label">${t('Sistema')}</span><div class="seg">${formationButtons()}</div></div>
+          <div class="field"><span class="field__label">${t('Estilo de juego')}</span><div class="seg">${STYLES.map((n, i) => `<button class="${tc.style === i ? 'is-on' : ''}" data-action="style" data-arg="${i}">${t(n)}</button>`).join('')}</div></div>
+          <div class="field"><label for="rng-pressure">${t('Presión')} <b id="out-pressure">${t(PRESS[tc.pressure])}</b></label>
+            <input id="rng-pressure" type="range" min="0" max="4" step="1" value="${tc.pressure}" data-bind="pressure"></div>
+          <div class="field"><label for="rng-mentality">${t('Mentalidad')} <b id="out-mentality">${t(MENT[tc.mentality + 2])}</b></label>
+            <input id="rng-mentality" type="range" min="-2" max="2" step="1" value="${tc.mentality}" data-bind="mentality"></div>
+          ${card(t('Fuerza estimada del once'), `<span id="out-strength">${L.userStrength().toFixed(1)}</span>`, t('Más presión sube la fuerza, pero cansa al equipo y aumenta el riesgo de lesión.'))}
+        </div>`
+      };
+    },
+
+    rival() {
+      const s = S();
+      const j = L.fixtureAt(s.view) ? s.view : s.ev;
+      const fx = L.fixtureAt(j);
+      if (!fx) return { tag: t('Ver rival'), title: t('Informe del rival'), html: `<p class="note">${t('El rival de esta eliminatoria aún no se ha sorteado.')}</p>` };
+      const r = L.team(fx.h === U ? fx.a : fx.h);
+      const row = s.table[r.id];
+      const stars = clamp(Math.round((r.strength - 64) / 5), 1, 5);
+      const diff = L.userStrength() - r.strength;
+      const verdict = t(diff > 4 ? 'Somos favoritos: hay que imponer nuestro ritmo desde el principio.'
+        : diff < -4 ? 'Rival superior. Conviene juntar líneas y salir a la contra.'
+        : 'Partido muy igualado: los detalles decidirán.');
+      const where = fx.neutral ? t('Final en {venue}', { venue: fx.venue }) : t(fx.h === U ? 'Juega en el Calderón' : 'Juega en casa');
+      return {
+        tag: t('Ver rival'), title: `${t('Informe del rival')} · ${compShort(compOf(j))} · ${fxLabel(fx)}`,
+        html: `<div class="rival">
+          <div class="rival__crest">${G.crest(r)}</div>
+          <div class="rival__info">
+            <h3>${esc(r.name)}</h3>
+            <p class="muted">${roleOf(r)}: <strong>${esc(coachOf(r))}</strong> · ${t('Estadio')}: <strong>${esc(r.stadium)}</strong> · ${where}</p>
+            <div class="stars" aria-label="${esc(t('Nivel {n} de {m}', { n: stars, m: 5 }))}">${'★'.repeat(stars)}<span>${'★'.repeat(5 - stars)}</span></div>
+            <div class="cards cards--3">
+              ${row ? card(t('Posición'), s.results.length ? `${L.positionOf(r.id)}º` : '—', t('{n} puntos', { n: row.pts })) : card(t('Competición'), compShort(compOf(j)), esc(fxLabel(fx)))}
+              ${row ? card(t('Goles'), `${row.gf} / ${row.gc}`, t('a favor / en contra')) : card(t('Nivel'), `${r.strength}`, t('valoración del ojeador'))}
+              ${row ? card(t('Racha'), streak(row.last), t('últimos 5 partidos')) : card(t('Procedencia'), esc(r.country ? t(r.country) : r.league || ''), esc(r.stadium))}
+            </div>
+            <p class="scout"><strong>${t('Ojeador')}:</strong> ${verdict}</p>
+          </div></div>`
+      };
+    },
+
+    caja() {
+      const s = S();
+      const g = s.lastGate;
+      return {
+        tag: t('Caja'), title: t('Balance económico (millones de pesetas)'),
+        html: `<div class="cards cards--4">
+            ${card(t('Saldo en caja'), `${fmt(s.money)} M`, t(s.money < 300 ? '¡Saldo bajo!' : 'pesetas disponibles'))}
+            ${card(t('Presupuesto fichajes'), `${fmt(s.budget)} M`, t('para incorporaciones'))}
+            ${card(t('Nóminas por jornada'), `${L.weeklyWages()} M`, t('plantilla y empleados'))}
+            ${card(t('Última taquilla'), g ? `${fmt(g.income)} M` : '—', g ? t('{n} espectadores', { n: fmt(g.attendance) }) : t('aún sin partidos en casa'))}
+          </div>
+          <h3 class="sub">${t('Últimos movimientos')}</h3>
+          <table class="tbl"><thead><tr><th>${t('Concepto')}</th><th class="num">${t('Importe')}</th></tr></thead>
+          <tbody>${s.ledger.slice(0, 14).map(l => `<tr><td>${esc(textOf(l))}</td><td class="num ${l.amount < 0 ? 'neg' : 'pos'}">${l.amount > 0 ? '+' : ''}${fmt(l.amount)} M</td></tr>`).join('')}</tbody></table>`
+      };
+    },
+
+    decisiones() {
+      const s = S();
+      const g = L.gateEstimate();
+      return {
+        tag: t('Decisiones'), title: t('Decisiones de la directiva'),
+        html: `<div class="field"><label for="rng-ticket">${t('Precio medio de la entrada')} <b id="out-ticket">${fmt(s.ticket)} pts</b></label>
+            <input id="rng-ticket" type="range" min="1500" max="9000" step="250" value="${s.ticket}" data-bind="ticket"></div>
+          <div class="cards cards--3">
+            ${card(t('Asistencia prevista'), `<span id="out-att">${fmt(g.attendance)}</span>`, `<span id="out-fill">${t('{n}% del aforo', { n: Math.round(g.fill * 100) })}</span>`)}
+            ${card(t('Taquilla prevista'), `<span id="out-income">${fmt(g.income)} M</span>`, t('por partido en casa'))}
+            ${card(t('Aforo'), fmt(s.capacity), esc(L.team(U).stadium))}
+          </div>
+          <div class="field"><span class="field__label">${t('Prima por victoria (por jugador)')}</span>
+            <div class="seg">${[0, 1, 2, 3].map(b => `<button class="${s.bonus === b ? 'is-on' : ''}" data-action="bonus" data-arg="${b}">${b ? b + ' M' : t('Sin prima')}</button>`).join('')}</div>
+            <p class="note">${t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: s.bonus * 11 })}</p></div>`
+      };
+    },
+
+    estadio() {
+      const s = S();
+      const tm = L.team(U);
+      return {
+        tag: t('Estadio'), title: `${t('Estadio')} ${tm.stadium}`,
+        html: `<div class="stadium-hero"><span class="stadium-hero__art t-stadium">${G.icon('i-stadium')}</span>
+            <div>${card(t('Aforo actual'), fmt(s.capacity), t('Obras realizadas: {n} de {m}', { n: s.upgrades.length, m: D.stadiumUpgrades.length }))}</div></div>
+          <div class="list">${D.stadiumUpgrades.map(u => {
+            const done = s.upgrades.includes(u.id);
+            return `<div class="item"><div class="item__main"><div class="item__title">${esc(t(u.name))}</div><div class="item__sub">${esc(t(u.desc))}</div></div>
+              <span class="item__price">${fmt(u.cost)} M</span>
+              <button class="btn${done ? '' : ' btn--go'}" data-action="build" data-arg="${u.id}" ${done || u.cost > s.money ? 'disabled' : ''}>${t(done ? 'Hecho' : 'Construir')}</button></div>`;
+          }).join('')}</div>`
+      };
+    },
+
+    goles() {
+      const m = S().lastMatch;
+      if (!m) return { tag: t('Goles'), title: t('Moviola'), html: `<p class="note">${t('Todavía no se ha disputado ningún partido. Pulsa SEGUIR para jugar la jornada.')}</p>` };
+      const goals = m.events.filter(e => e.type === 'goal');
+      return {
+        tag: t('Goles'), title: `${t('Moviola')} · ${compShort(L.COMPS[m.comp])} · ${fxLabel(L.fixtureAt(m.i))}`,
+        html: `<div class="match">${scoreboard(L.team(m.h), L.team(m.a), `${m.hg} - ${m.ag}`, t('Final'))}</div>
+          <div class="list">${goals.length
+            ? goals.map(g => `<div class="item item--goal${g.user ? ' is-user' : ''}"><span class="minute">${g.min}'</span><span class="item__main"><span class="item__title">${esc(textOf(g))}</span></span>${G.icon('i-ball', 'goal-ball')}</div>`).join('')
+            : `<p class="note">${t('Partido sin goles: los porteros fueron los protagonistas.')}</p>`}</div>`
+      };
+    },
+
+    noticias() {
+      const s = S();
+      s.unread = 0;
+      renderInfo();
+      return {
+        tag: t('Noticias'), title: t('Diario deportivo'),
+        html: `<div class="news">${s.news.map((n, i) => `<article class="news__item${i === 0 ? ' news__item--lead' : ''}">
+            <span class="news__cat">${esc(t(n.cat))}</span><p>${esc(textOf(n))}</p>
+            <span class="news__date">${n.played ? t('Tras la jornada {n}', { n: n.played }) : t('Pretemporada')}</span></article>`).join('')}</div>`
+      };
+    },
+
+    abandonar() {
+      return {
+        tag: t('Abandonar'), title: t('¿Abandonar la partida?'),
+        html: `<div class="confirm">
+          <p>${t(L.hasSave() ? 'Si empiezas una temporada nueva perderás la liga actual y la partida grabada.' : 'Si empiezas una temporada nueva perderás la liga actual.')}</p>
+          <p class="muted">${t('Consejo: usa GRABAR LIGA para continuar otro día exactamente donde lo dejaste.')}</p>
+          <div class="confirm__actions"><button class="btn" data-action="save-close">${t('Grabar y volver')}</button>
+          <button class="btn" data-action="to-launcher">${t('Pantalla de inicio')}</button>
+          <button class="btn btn--danger" data-action="reset">${t('Empezar temporada nueva')}</button></div></div>`
+      };
+    },
+
+    partido() {
+      const s = S();
+      if (L.over) {
+        return {
+          tag: t('Temporada'), title: t('Fin de la temporada {season}', { season: D.season }),
+          html: `<div class="match"><div class="match__venue">${t('Clasificación final')}</div>
+            <p class="final-pos">${t('{n}º puesto con {p} puntos', { n: L.positionOf(U), p: s.table[U].pts })}</p>
+            <p class="note">${['copa', 'uefa'].map(c => `${compName(L.COMPS[c])}: ${t(s.cups[c].champion ? '¡campeones!' : 'eliminados')}`).join(' · ')}</p>
+            <div class="match__actions"><button class="btn" data-open="clasificacion">${t('Ver clasificación')}</button>
+            <button class="btn btn--danger" data-action="reset">${t('Nueva temporada')}</button></div></div>`
+        };
+      }
+      s.ev = L.nextPlayable(s.ev);
+      s.view = s.ev;
+      renderHeader();
+      const fx = L.fixtureAt(s.ev);
+      const comp = compOf(s.ev);
+      const H = L.team(fx.h), A = L.team(fx.a);
+      const tie = fx.comp !== 'liga' && fx.event.leg === 1 ? s.cups[fx.comp].ties[fx.event.round] : null;
+      const first = tie && tie.legs[0] ? `<div class="match__agg">${t('Ida')}: ${L.team(tie.legs[0].h).short} ${tie.legs[0].hg}-${tie.legs[0].ag} ${L.team(tie.legs[0].a).short}</div>` : '';
+      return {
+        tag: compShort(comp), title: `${compName(comp)} · ${fxLabel(fx)}`,
+        html: `<div class="match">
+          <div class="match__venue">${esc(fx.venue)} · ${dateHtml(s.ev)}</div>${first}
+          ${scoreboard(H, A, '0 - 0', t('Previa'))}
+          <ol class="match__log" id="match-log"><li class="muted">${t('Los equipos saltan al terreno de juego…')}</li></ol>
+          <div class="match__actions" id="match-actions">
+            <button class="btn btn--go" data-action="kickoff">${t('Jugar partido')}</button>
+            <button class="btn" data-action="quick">${t('Resultado rápido')}</button>
+            <button class="btn btn--ghost" data-open="alineacion">${t('Revisar alineación')}</button>
+          </div></div>`
+      };
+    },
+
+    /* Opciones agrupadas en pestañas: Sonido · Pantalla · Idioma */
+    opciones() {
+      const v = SET.all();
+      const sw = (key, label, desc) => `
+        <label class="opt-switch">
+          <span class="opt-switch__text"><b>${t(label)}</b><small>${t(desc)}</small></span>
+          <input type="checkbox" role="switch" data-setting="${key}" ${v[key] ? 'checked' : ''}>
+          <span class="opt-switch__track" aria-hidden="true"><span class="opt-switch__knob"></span></span>
+        </label>`;
+      const vol = (key, label, on) => `
+        <div class="opt-volume${on ? '' : ' is-off'}" data-vol="${key}">
+          <span class="opt-volume__label">${t(label)}</span>
+          <button class="opt-step" data-action="vol" data-arg="${key}:-5" aria-label="${esc(t('Bajar'))}">−</button>
+          <input type="range" min="1" max="100" step="1" value="${v[key]}" data-setting="${key}" aria-label="${esc(t(label))}" style="--v:${v[key]}%">
+          <button class="opt-step" data-action="vol" data-arg="${key}:5" aria-label="${esc(t('Subir'))}">+</button>
+          <output class="opt-volume__value" id="out-${key}">${v[key]}</output>
+        </div>`;
+      const tabs = [['sonido', 'Sonido'], ['pantalla', 'Pantalla'], ['idioma', 'Idioma']];
+      const panels = {
+        sonido: `
+          <section class="opt-group"><h3>${t('Efectos')}</h3>
+            ${sw('sfx', 'Efectos de sonido', 'Pitidos, clics, goles y silbatos')}
+            ${vol('sfxVol', 'Volumen de efectos', v.sfx)}
+          </section>
+          <section class="opt-group"><h3>${t('Música')}</h3>
+            ${sw('music', 'Música del menú', 'Melodía en bucle mientras gestionas el club')}
+            ${vol('musicVol', 'Volumen de música', v.music)}
+          </section>`,
+        pantalla: `
+          <section class="opt-group"><h3>${t('Transiciones')}</h3>
+            ${sw('transitions', 'Transiciones entre pantallas', 'Barrido de izquierda a derecha que se desvanece poco a poco')}
+            <div class="opt-speed${v.transitions ? '' : ' is-off'}" data-vol="transitionsVol">
+              <span class="opt-volume__label">${t('Velocidad')}</span>
+              <div class="seg">${[['muy-lenta', 'Muy lenta'], ['lenta', 'Lenta'], ['normal', 'Normal'], ['rapida', 'Rápida']].map(([k, n]) =>
+                `<button class="${v.transitionSpeed === k ? 'is-on' : ''}" data-action="tspeed" data-arg="${k}">${t(n)}</button>`).join('')}</div>
+              <button class="btn btn--ghost opt-try" data-action="try-transition">${t('Probar')}</button>
+            </div>
+          </section>
+          <section class="opt-group"><h3>${t('Fondo')}</h3>
+            ${sw('background', 'Mostrar fondo', 'Estadio difuminado detrás del menú')}
+          </section>`,
+        idioma: `
+          <section class="opt-group"><h3>${t('Idioma del juego')}</h3>
+            <div class="lang-grid" role="radiogroup" aria-label="${esc(t('Idioma del juego'))}">
+              ${I.LANGS.map(l => `<button class="lang-card${l.code === I.lang ? ' is-on' : ''}" role="radio" aria-checked="${l.code === I.lang}" data-action="lang" data-arg="${l.code}" lang="${l.code}">
+                <span class="lang-card__flag">${I.flag(l.code)}</span><span class="lang-card__name">${l.name}</span></button>`).join('')}
+            </div>
+          </section>`
+      };
+      return {
+        tag: t('Opciones'), title: t('Opciones del juego'),
+        html: `<div class="options">
+          <div class="opt-tabs" role="tablist">${tabs.map(([k, n]) =>
+            `<button class="opt-tab${optTab === k ? ' is-on' : ''}" role="tab" aria-selected="${optTab === k}" data-action="opt-tab" data-arg="${k}">${t(n)}</button>`).join('')}</div>
+          <div class="opt-panel" role="tabpanel">${panels[optTab]}</div>
+          <p class="note">${t('Las opciones se guardan en este navegador.')}</p>
+        </div>`
+      };
+    },
+
+    staff(id) {
+      const e = D.staff.find(x => x.id === id);
+      const r = staffReport(e);
+      const lvl = S().staffLevels[id];
+      return {
+        tag: t('Empleado'), title: `${t(e.role)} · ${e.name}`,
+        html: `<div class="report"><div class="report__portrait">${G.portrait(e)}</div>
+          <div class="report__body"><blockquote>“${esc(r.quote)}”</blockquote>
+            ${levelBars(lvl)}<p class="muted">${t('Nivel {n}/5 · Sueldo {s} M pts/año', { n: lvl, s: e.salary })}</p>
+            <div class="report__actions"><button class="btn btn--go" data-open="${e.link}">${t('Ir a {s}', { s: t(LINK_LABEL[e.link]) })}</button>
+            <button class="btn btn--ghost" data-open="empleados">${t('Ver todos los empleados')}</button></div></div></div>`
+      };
+    }
+  };
+
+  function showModal({ tag, title, html }) {
+    $('#modal-tag').textContent = tag;
+    $('#modal-title').textContent = title;
+    $('#modal-body').innerHTML = html;
+    const m = $('#modal');
+    if (m.hidden) {
+      lastFocus = document.activeElement;
+      m.hidden = false;
+      $('#modal-body').scrollTop = 0;
+      $('#modal-close').focus({ preventScroll: true });
+      if (SET.get('transitions')) animateModal('enter');
+    }
+  }
+
+  function swapAnim() {
+    if (!SET.get('transitions')) return;
+    const body = $('#modal-body');
+    body.classList.remove('is-swap'); void body.offsetWidth; body.classList.add('is-swap');
+  }
+
+  function open(name, arg = null) {
+    if (!SECTIONS[name]) return;
+    if (leaving) finishClose();
+    stopMatch();
+    if (name === 'resultados') resultsView = null;
+    if (name !== 'alineacion') selSlot = null;
+    const wasOpen = !$('#modal').hidden;
+    current = name;
+    currentArg = arg;
+    showModal(SECTIONS[name](arg));
+    if (wasOpen) { $('#modal-body').scrollTop = 0; swapAnim(); }
+  }
+
+  function refresh() {
+    if (!current || $('#modal').hidden) return;
+    const body = $('#modal-body');
+    const st = body.scrollTop;
+    showModal(SECTIONS[current](currentArg));
+    body.scrollTop = st;
+  }
+
+  function stopMatch() {
+    if (matchTimer) { clearTimeout(matchTimer); matchTimer = null; }
+  }
+
+  /* Transición: barrido de izquierda a derecha con el borde difuminado. */
+  let leaving = null;
+  function animateModal(kind) {
+    const m = $('#modal');
+    m.classList.remove('is-entering', 'is-leaving');
+    void m.offsetWidth;
+    m.classList.add(kind === 'enter' ? 'is-entering' : 'is-leaving');
+    if (kind === 'enter') Sound.swoosh();
+  }
+
+  function finishClose() {
+    const m = $('#modal');
+    clearTimeout(leaving);
+    leaving = null;
+    m.classList.remove('is-leaving');
+    m.hidden = true;
+  }
+
+  function closeModal() {
+    stopMatch();
+    const m = $('#modal');
+    if (m.hidden || leaving) return;
+    current = null;
+    selSlot = null;
+    renderAll();
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+    if (SET.get('transitions')) {
+      animateModal('leave');
+      leaving = setTimeout(finishClose, transitionMs() + 200); // por si no llega animationend
+    } else {
+      m.hidden = true;
+    }
+  }
+
+  const transitionMs = () => SPEEDS[SET.get('transitionSpeed')] || SPEEDS.normal;
+
+  /* ---------------------------------------------------------------------
+     PARTIDO EN DIRECTO
+  --------------------------------------------------------------------- */
+  function runMatch(instant) {
+    const res = L.playNext();
+    if (!res) return;
+    const log = $('#match-log');
+    const scoreEl = $('#m-score'), clockEl = $('#m-clock');
+    $('#match-actions').innerHTML = `<span class="muted">${t('Partido en juego…')}</span>`;
+    log.innerHTML = '';
+    let hg = 0, ag = 0, min = 0, idx = 0;
+    Sound.whistle();
+
+    const finish = () => {
+      matchTimer = null;
+      clockEl.textContent = t('Final');
+      if (!instant) Sound.whistle();
+      log.insertAdjacentHTML('afterbegin', `<li class="ev ev--end"><b>90'</b> ${t('Final del partido')}</li>`);
+      $('#match-actions').innerHTML = `<button class="btn btn--go" data-action="close">${t('Continuar')}</button>
+        <button class="btn btn--ghost" data-open="goles">${t('Moviola')}</button>
+        ${res.comp === 'liga' ? `<button class="btn" data-open="resultados">${t('Resultados de la jornada')}</button>` : `<button class="btn" data-open="competicion" data-arg="${res.comp}">${compName(L.COMPS[res.comp])}</button>`}
+        <button class="btn btn--ghost" data-open="clasificacion">${t('Clasificación')}</button>`;
+      renderAll();
+      const lead = S().news[0];
+      if (lead) speak(textOf(lead));
+    };
+
+    const step = () => {
+      min++;
+      while (idx < res.events.length && res.events[idx].min <= min) {
+        const e = res.events[idx++];
+        if (e.type === 'goal') {
+          if (e.side === 'h') hg++; else ag++;
+          scoreEl.textContent = `${hg} - ${ag}`;
+          scoreEl.classList.remove('flash');
+          void scoreEl.offsetWidth;
+          scoreEl.classList.add('flash');
+          if (!instant) Sound.goal();
+        }
+        log.insertAdjacentHTML('afterbegin', `<li class="ev ev--${e.type}${e.user ? ' is-user' : ''}"><b>${e.min}'</b> ${esc(textOf(e))}</li>`);
+      }
+      clockEl.textContent = `${min}'`;
+      if (min >= 90) { finish(); return; }
+      if (!instant) matchTimer = setTimeout(step, 75);
+    };
+
+    if (instant) { while (min < 90) step(); } else step();
+  }
+
+  /* ---------------------------------------------------------------------
+     ACCIONES
+  --------------------------------------------------------------------- */
+  function announceView() {
+    const s = S();
+    const fx = L.fixtureAt(s.view);
+    const when = dateHtml(s.view).replace(/<\/?b>/g, '');
+    const comp = compName(compOf(s.view));
+    tip(fx ? `${comp} · ${fxLabel(fx)}: ${L.team(fx.h).name} - ${L.team(fx.a).name} (${when})` : t('{comp}: rival por sortear ({when})', { comp, when }));
+  }
+
+  const ACTIONS = {
+    close: closeModal,
+    'prev-week'() { const k = prevVisible(S().view); if (k < 0) return; Sound.click(); S().view = k; renderHeader(); announceView(); },
+    'next-week'() { const k = nextVisible(S().view); if (k < 0) return; Sound.click(); S().view = k; renderHeader(); announceView(); },
+    save() {
+      const ok = L.save();
+      Sound.save();
+      toast(t(ok ? 'Liga grabada en TEMPORADA_99.PCF' : 'No se pudo grabar: este navegador no permite guardar datos'), ok);
+    },
+    'save-close'() { ACTIONS.save(); closeModal(); },
+    reset() { L.reset(); closeModal(); renderAll(); toast(t('Nueva temporada {season} lista', { season: D.season })); tip(); },
+    sound() {
+      SET.set('sfx', !SET.get('sfx'));
+      if (SET.get('sfx')) Sound.click();
+      refresh();
+    },
+    'opt-tab'(k) { optTab = k; Sound.click(); refresh(); swapAnim(); },
+    lang(code) {
+      SET.set('lang', code);
+      Sound.click();
+    },
+    tspeed(k) {
+      SET.set('transitionSpeed', k);
+      Sound.click();
+      $$('.opt-speed .seg button').forEach(b => b.classList.toggle('is-on', b.dataset.arg === k));
+      ACTIONS['try-transition']();
+    },
+    'try-transition'() {
+      if (!SET.get('transitions')) return;
+      swapAnim();
+      Sound.swoosh();
+    },
+    vol(arg) {
+      const [key, d] = arg.split(':');
+      SET.set(key, clamp(SET.get(key) + Number(d), 1, 100));
+      Sound.click();
+      syncVolume(key);
+    },
+    kickoff() { runMatch(false); },
+    quick() { runMatch(true); },
+    'res-week'(d) { resultsView += Number(d); Sound.click(); refresh(); },
+    'view-week'(j) { S().view = Number(j); closeModal(); announceView(); },
+    sign(id) { if (L.sign(id)) { Sound.save(); toast(t('¡Fichaje cerrado!')); } refresh(); renderAll(); },
+    'upgrade-staff'(id) { if (L.upgradeStaff(id)) Sound.save(); refresh(); renderAll(); },
+    build(id) { if (L.buyUpgrade(id)) { Sound.save(); toast(t('Obras adjudicadas')); } refresh(); renderAll(); },
+    bonus(b) { S().bonus = Number(b); Sound.click(); refresh(); },
+    formation(f) { L.setFormation(f); selSlot = null; Sound.click(); refresh(); renderInfo(); },
+    style(i) { S().tactics.style = Number(i); Sound.click(); refresh(); },
+    'pick-slot'(i) {
+      i = Number(i);
+      Sound.click();
+      if (selSlot == null) selSlot = i;
+      else if (selSlot === i) selSlot = null;
+      else {
+        const xi = S().xi;
+        [xi[selSlot], xi[i]] = [xi[i], xi[selSlot]];
+        selSlot = null;
+      }
+      refresh(); renderInfo();
+    },
+    'pick-bench'(id) {
+      if (selSlot == null) { toast(t('Primero pulsa en el campo al jugador que quieres cambiar'), false); return; }
+      Sound.click();
+      L.setSlot(selSlot, id);
+      selSlot = null;
+      refresh(); renderInfo();
+    },
+    'auto-xi'() { L.autoPick(); selSlot = null; Sound.click(); refresh(); renderInfo(); }
+  };
+
+  function syncVolume(key) {
+    const input = $(`input[data-setting="${key}"]`);
+    if (input) { input.value = SET.get(key); input.style.setProperty('--v', `${SET.get(key)}%`); }
+    const out = $(`#out-${key}`);
+    if (out) out.textContent = SET.get(key);
+  }
+
+  function onSetting(e) {
+    const el = e.target;
+    const key = el.dataset.setting;
+    if (!key) return false;
+    if (el.type === 'checkbox') {
+      SET.set(key, el.checked);
+      const box = $(`[data-vol="${key}Vol"]`);
+      if (box) box.classList.toggle('is-off', !el.checked);
+      if (key === 'sfx' && el.checked) Sound.click();
+    } else {
+      SET.set(key, Number(el.value));
+      el.style.setProperty('--v', `${el.value}%`);
+      const out = $(`#out-${key}`);
+      if (out) out.textContent = el.value;
+      if (key === 'sfxVol' && e.type === 'change') Sound.click();
+    }
+    return true;
+  }
+
+  /* Aplica las opciones que afectan a la pantalla, el idioma y el botón rápido de sonido. */
+  function applySettings(changed) {
+    const root = document.documentElement;
+    root.classList.toggle('show-bg', !!SET.get('background'));
+    root.classList.toggle('no-anim', !SET.get('transitions'));
+    root.style.setProperty('--t-dur', `${transitionMs()}ms`);
+    const btn = $('.sound-btn');
+    btn.setAttribute('aria-pressed', String(!!SET.get('sfx')));
+    $('.sound-btn__label', btn).textContent = t(SET.get('sfx') ? 'FX on' : 'FX off');
+    if (changed === 'lang' || changed === undefined) {
+      I.setLang(SET.get('lang'));
+      translateStatic();
+      renderAll();
+      PCF.launcher.render();
+      if (PCF.setup.visible) PCF.setup.render();
+      if (changed === 'lang') { refresh(); swapAnim(); tip(); }
+    }
+  }
+
+  function onBind(e) {
+    if (onSetting(e)) return;
+    const k = e.target.dataset.bind;
+    if (!k) return;
+    const v = Number(e.target.value);
+    const s = S();
+    const set = (sel, txt) => { const el = $(sel); if (el) el.textContent = txt; };
+    if (k === 'ticket') {
+      s.ticket = v;
+      const g = L.gateEstimate();
+      set('#out-ticket', `${fmt(v)} pts`);
+      set('#out-att', fmt(g.attendance));
+      set('#out-fill', t('{n}% del aforo', { n: Math.round(g.fill * 100) }));
+      set('#out-income', `${fmt(g.income)} M`);
+    } else if (k === 'pressure') {
+      s.tactics.pressure = v;
+      set('#out-pressure', t(PRESS[v]));
+      set('#out-strength', L.userStrength().toFixed(1));
+    } else if (k === 'mentality') {
+      s.tactics.mentality = v;
+      set('#out-mentality', t(MENT[v + 2]));
+    }
+  }
+
+  /* ---------------------------------------------------------------------
+     ARRANQUE
+  --------------------------------------------------------------------- */
+  function init() {
+    G.injectSprite();
+    PCF.icons3d.inject();
+    const sw = G.swoosh();
+    $('.play-ball').insertAdjacentHTML('afterbegin', sw.back);
+    $('.play-ball').insertAdjacentHTML('beforeend', sw.front);
+    $$('[data-icon]').forEach(el => { el.innerHTML = G.icon(el.dataset.icon); });
+    $('#trophy').innerHTML = '<img id="trophy-img" class="trophy__img" alt="" decoding="async">';
+
+    const { loaded } = L.init();
+    const LA = PCF.launcher;
+    LA.mount({ t, esc, fmt, G, L, D, I, SET, Sound, card, open, closeModal, renderAll, tip, transitionMs, fxLabel, textOf,
+      optionsTab(k) { optTab = k; open('opciones'); } });
+    PCF.setup.mount({ t, esc, L, G, SET, Sound, transitionMs, renderAll, speak });
+    PCF.teamsel.mount({ t, esc, G, SET, Sound, transitionMs });
+    Object.assign(SECTIONS, LA.sections());
+    Object.assign(ACTIONS, LA.actions());
+    fitStage();
+    addEventListener('resize', fitStage);
+    applySettings();
+    if (D.leagueName) {
+      const short = D.season.replace(/^\d{2}(\d{2})\/\d{2}(\d{2})$/, '$1/$2');
+      const mh = $('.menu__head-title'); if (mh) { mh.removeAttribute('data-i18n'); mh.textContent = `${D.leagueName} ${short}`; }
+      const mf = $('.modal__foot span'); if (mf) { mf.removeAttribute('data-i18n'); mf.textContent = `${L.team(U).name} · Temporada ${D.season}${L.team(U).stadium ? ' · ' + L.team(U).stadium : ''}`; }
+    }
+    if (PCF.world.consumeAutoEnter()) LA.hide(true);
+    tip(loaded ? t('Partida cargada desde TEMPORADA_99.PCF. ¡Bienvenido de nuevo, míster!') : defaultTip());
+
+    document.addEventListener('click', e => {
+      const el = e.target.closest('[data-open],[data-action],[data-staff]');
+      if (!el || el.disabled) return;
+      if (el.dataset.staff) { Sound.click(); open('staff', el.dataset.staff); return; }
+      if (el.dataset.open) { Sound.click(); open(el.dataset.open, el.dataset.arg || null); return; }
+      const fn = ACTIONS[el.dataset.action];
+      if (fn) fn(el.dataset.arg, el);
+    });
+
+    $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+    $('#modal').addEventListener('animationend', e => {
+      const m = $('#modal');
+      if (e.target !== m) return;
+      if (m.classList.contains('is-leaving')) finishClose();
+      m.classList.remove('is-entering');
+    });
+    document.addEventListener('input', onBind);
+    document.addEventListener('change', e => { if (e.target.dataset.setting) onSetting(e); });
+    SET.onChange(applySettings);
+    applyMgr();
+    PCF.mgr.onChange(applyMgr);
+
+    let lastTipEl = null;
+    const onPoint = e => {
+      const el = e.target.closest && e.target.closest('[data-tip]');
+      if (!el || el === lastTipEl) return;
+      lastTipEl = el;
+      tip(el.dataset.tip);
+      if (el.dataset.speech) $('#caption-speech').textContent = el.dataset.speech;
+      Sound.hover();
+    };
+    document.addEventListener('mouseover', onPoint);
+    document.addEventListener('focusin', onPoint);
+
+    document.addEventListener('keydown', e => {
+      const modalOpen = !$('#modal').hidden;
+      if (e.key === 'Escape' && modalOpen) { e.preventDefault(); closeModal(); }
+      if (!modalOpen && !PCF.launcher.visible && e.target.tagName !== 'INPUT') {
+        if (e.key === 'ArrowLeft') ACTIONS['prev-week']();
+        if (e.key === 'ArrowRight') ACTIONS['next-week']();
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

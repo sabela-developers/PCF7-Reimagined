@@ -1,0 +1,7 @@
+{
+  "description": "Equivalencias manuales de nombres ficticios. El nombre original se conserva siempre. Revisar cada propuesta antes de usarla en una edición pública.",
+  "overrides": {
+    "Roberto Carlos": "Roberto Larcos",
+    "Fernando Hierro": "Fernando Ferro"
+  }
+}

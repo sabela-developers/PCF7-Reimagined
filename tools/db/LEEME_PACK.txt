@@ -1,0 +1,35 @@
+PC FUTBOL - PAQUETE COMPLETO DEL CONSTRUCTOR DE BASE DE DATOS
+
+VERSION RECOMENDADA
+-------------------
+pcfutbol_retro_db_builder_v6.py es la version mas reciente y el punto de entrada recomendado.
+Incluye el soporte de nombres originales y nombres ficticios similares.
+
+CONTENIDO
+---------
+- Extractor original aportado por el usuario.
+- Constructores v4, v5 y v6.
+- Pruebas unitarias de v5 y v6.
+- Manifiesto de ejemplo de temporada.
+- Diccionario de equivalencias manuales para nombres ficticios.
+- Documentacion de v5 y v6.
+
+PRUEBAS REALIZADAS AL PREPARAR ESTE ZIP
+---------------------------------------
+- Compilacion Python de v4, v5, v6 y ambos ficheros de pruebas: correcta.
+- Pruebas unitarias v5: 4/4 correctas.
+- Pruebas unitarias v6: 3/3 correctas.
+- No se ha ejecutado una extraccion historica completa contra Wikidata,
+  TheSportsDB o Wikipedia. La cobertura y exactitud de los datos historicos
+  externos siguen pendientes de validacion.
+
+EJECUTAR PRUEBAS
+----------------
+python -m unittest -v test_pcfutbol_retro_db_builder_v5.py
+python -m unittest -v test_pcfutbol_retro_db_builder_v6.py
+
+NOTA SOBRE NOMBRES
+------------------
+Conservar siempre los nombres originales y utilizar los nombres ficticios como
+un alias alternativo. Los nombres ficticios no garantizan por si solos que una
+persona real deje de ser identificable ni resuelven cuestiones de derechos.

@@ -1,0 +1,28 @@
+node_modules/
+dist/
+coverage/
+artifacts/
+*.local
+
+# Recursos de marca/arte aportados localmente; no se distribuyen en el repo.
+public/branding/*.png
+public/branding/*.webp
+public/branding/*.jpg
+
+# Arte derivado local del PCF7; uso personal, no distribuible.
+public/pcf7-art/
+
+# Datos ETL históricos generados por tools/db/*.py (grandes; se regeneran).
+tools/db/clubs.json
+tools/db/clubs_unified.json
+tools/db/clubs_wikipedia.json
+tools/db/squads_openfootballbase.json
+tools/db/players_attributes.json
+tools/db/clubs_report.json
+tools/db/clubs_link_report.json
+tools/db/catalog_report.json
+tools/db/temporadas_manifest.json
+tools/db/temporadas_manifest_pre2000.json
+
+# Datos de temporadas servidos al runtime (generados por tools/db).
+public/data/

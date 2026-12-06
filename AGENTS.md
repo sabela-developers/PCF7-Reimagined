@@ -5,6 +5,66 @@
   Cada feature termina en algo jugable. Ver ROADMAP.
 - No es un clon del PCF: fidelidad de espíritu, no de detalle. Prohibido
   medir diffs contra el original como criterio de aceptación.
-- La simulación es determinista por seed — tests reproducibles siempre.
 - El usuario trabaja en Windows; desarrollo desacoplado con WMI cuando haya
   procesos largos (patrón conocido del proyecto PCF5).
+
+## Arquitectura (desde 2026-12-06)
+
+**El motor de referencia del usuario ES el frontend** (`public/js`, `public/css`,
+`public/img`): vanilla JS sin dependencias, con su propio i18n de 9 idiomas
+(`js/i18n.js`). NO se reimplementan sus pantallas en TS — esa vía divergió y se
+abandonó (la capa TS de escenas se borró). Los cambios visuales se hacen en el
+propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
+
+**La base de datos es nuestra** (pipeline ETL offline en `tools/db/`):
+- `public/data/world.json` — registro de ligas jugables (export_game.py).
+- `public/data/seasons/*.json` — SeasonPacks con plantillas reales.
+- Ambos regenerables; están en .gitignore (pesan ~110 MB).
+
+**El puente es `public/js/packboot.js`**:
+1. Fase síncrona (antes de que league.js capture PCF.DATA): inyecta el payload
+   de arranque de localStorage['pcf7-boot'] (equipos, plantilla, mercado,
+   economía). Es la única vía síncrona posible: league.js captura D.teams /
+   D.userTeam / TEAM / SCHEDULE al EVALUARSE, no al init().
+2. Al pulsar SEGUIR en teamsel: world.js (parcheado) delega en
+   packboot.prepare(), que descarga el SeasonPack, deriva el payload, lo guarda
+   y recarga — el patrón nativo del motor.
+3. El registro (world.json) se carga asíncrono solo cuando teamsel se muestra.
+4. Sin payload válido arranca el data.js por defecto (Liga 1999/2000 inventada).
+
+**Parches al motor** (mínimos, en nuestro fork bajo public/js):
+- world.js: datos de muestra y auto-apply desactivados con PCF_EXTERNAL_DATA;
+  current() consulta packboot.booted(); start() delega en packboot.prepare().
+- teamsel.js: show() espera a packboot.loadWorld() antes de construir.
+- Al portar futuras mejoras del usuario desde Descargas, reaplicar estos
+  parches (diff corto, buscar PCF_EXTERNAL_DATA / packboot).
+
+## Verificación
+
+- `npm test` — contrato de datos de los SeasonPacks (tests/seasonPack.test.ts).
+- `npm run build` — build de producción (los warnings de "can't be bundled
+  without type=module" son esperados: los scripts clásicos se sirven tal cual).
+- `npm run dev` — servidor Vite. OJO: suele haber vite zombis en puertos
+  5187-5194 de sesiones viejas con caché de public/ obsoleto (síntoma: 404 en
+  ficheros nuevos de public/). Matar los node vite de este proyecto que no sean
+  el actual y usar el puerto correcto que imprima Vite.
+- `node tools/visual/smoke-engine.mjs <url> <paso>` — humo del flujo
+  (launcher/setup/teamsel/equipo/desk) con playwright-core + Edge/Chrome.
+- `node tools/visual/smoke-retro.mjs` — e2e: La Liga 2000/01 real + simulación.
+
+## Datos: estado y límites conocidos
+
+- Ligas jugables: 249 (52 países, 27 temporadas 2000/01 → 2026/27). Criterio:
+  ≥12 clubes con plantilla; si son impares se descarta el más débil (el
+  round-robin necesita pares). Regenerar: `python tools/db/export_game.py`.
+- Medias de jugadores PLANAS (~68-78): OpenFootballBase no trae estadísticas,
+  la heurística solo modula por edad/posición. Pendiente calibración
+  (posiciones reales de clasificación histórica, fuerza de club, etc.).
+- Colores de clubes: curación manual en tools/db/club_colors.py (ampliar allí)
+  + hash determinista para el resto.
+- Estadios/entrenadores: no tenemos datos históricos — campos vacíos de momento.
+- Copa/UEFA usan los rivales genéricos del motor (data.js) — mejora pendiente.
+- Tramo 1985/86-1999/2000: a la espera de WDQS (429 en su momento); la
+  extracción está preparada (tools/db/temporadas_manifest_pre2000.json).
+- i18n: el motor lleva su propio sistema completo; los textos generados desde
+  datos (notas de fichajes) se dejan vacíos hasta tener plantillas localizadas.

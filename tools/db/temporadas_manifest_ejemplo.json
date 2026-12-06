@@ -1,0 +1,18 @@
+{
+  "batch_report": "pcf_batch_report.json",
+  "seasons": [
+    {
+      "country": "Italia",
+      "league_name": "Serie A",
+      "season_label": "1984-85",
+      "season_start_year": 1984,
+      "points_for_win": 2,
+      "currency": "Liras (M)",
+      "wikidata_season_qid": "Q726213",
+      "wikipedia_lang": "en",
+      "wikipedia_page": "1984–85_Serie_A",
+      "output_json": "db_italia_1984_85_pcf.json",
+      "output_sqlite": "pcfutbol_historico.db"
+    }
+  ]
+}

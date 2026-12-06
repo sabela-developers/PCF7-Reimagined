@@ -1,0 +1,76 @@
+/* Tipos de los SeasonPacks generados por tools/db (OpenFootballBase + atributos). */
+
+export type PcfPosition = 'POR' | 'DEF' | 'MED' | 'DEL';
+
+export type CareerPhase = 'CRECIMIENTO' | 'PRIME' | 'DECLIVE' | 'EDAD_DESCONOCIDA';
+
+export interface PcfParams {
+  VE: number;
+  RE: number;
+  AG: number;
+  CA: number;
+  FE: number;
+  PA: number;
+  EN: number;
+  PO: number;
+  TI: number;
+  CB: number;
+  TA: number;
+  SL: number;
+  CO: number;
+}
+
+export interface PlayerPcf {
+  media: number;
+  potencial_max: number;
+  career_phase: CareerPhase;
+  age_is_known: boolean;
+  attributes_are_estimates: boolean;
+  injury_resistance_1_10: number;
+  clausula_millones: number;
+  moral: number;
+  estado_forma: number;
+  params: PcfParams;
+}
+
+export interface SeasonPlayer {
+  name: string;
+  qid: string | null;
+  shirt: number | null;
+  position: PcfPosition;
+  nationality: string | null;
+  birth_date: string | null;
+  age_in_season: number | null;
+  pcf: PlayerPcf;
+}
+
+export interface SeasonClub {
+  club_wikipedia_title: string;
+  club_qid: string | null;
+  club_name: string | null;
+  squad: SeasonPlayer[];
+}
+
+export interface SeasonPack {
+  country: string;
+  country_code: string | null;
+  league_name: string;
+  season_label: string;
+  competition: string;
+  clubs: SeasonClub[];
+}
+
+export interface SeasonPackBundle {
+  schema_version: number;
+  source: string;
+  seasons: Record<string, SeasonPack>;
+}
+
+/** Carga un SeasonPack (una temporada) desde una ruta servida por Vite. */
+export async function loadSeasonPack(url: string): Promise<SeasonPack> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`No se pudo cargar el SeasonPack: ${response.status}`);
+  }
+  return (await response.json()) as SeasonPack;
+}

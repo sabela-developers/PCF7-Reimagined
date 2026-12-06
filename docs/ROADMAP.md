@@ -3,6 +3,17 @@
 ## Fase 0 — Andamiaje (1 sesión)
 Repo, build TS, pantalla vacía con router de escenas, tema base.
 
+## Fase 0.5 — Base de datos histórica (1984/85 → presente)
+
+Antes de que "elegir equipo" sea real, la plantilla/equipos deben venir de
+datos históricos, no de literales. Ver `docs/DATABASE.md`.
+
+- Constructor canónico: `tools/db/pcfutbol_retro_db_builder_v6.py`.
+- Catálogo de temporadas: `tools/db/catalog_seasons.py` →
+  `temporadas_manifest.json` (84 temporadas España + Italia).
+- Bloqueante actual: corte de WDQS + cobertura desigual de `P1923`.
+- Tarea: importar `SeasonPack` al motor TS y sustituir `data.ts` hardcodeado.
+
 ## Fase 1 — Vertical slice jugable (objetivo: jugar ya)
 1. Menú principal con estética PCF7-reimaginada (base: mockups en
    pcf5-work/mockup del otro proyecto).

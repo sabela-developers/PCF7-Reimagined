@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PC Fútbol 7 · Menú principal (remake 1999/2000)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap">
+  <link rel="icon" type="image/webp" href="img/balon.webp">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/data.js" defer></script>
+  <script src="js/packboot.js" defer></script>
+  <script src="js/mapdata.js" defer></script>
+  <script src="js/world.js" defer></script>
+  <script src="js/graphics.js" defer></script>
+  <script src="js/icons3d.js" defer></script>
+  <script src="js/league.js" defer></script>
+  <script src="js/audio.js" defer></script>
+  <script src="js/i18n.js" defer></script>
+  <script src="js/setup.js" defer></script>
+  <script src="js/teamsel.js" defer></script>
+  <script src="js/launcher.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <div class="stage" id="stage">
+    <div class="stage__photo" aria-hidden="true"></div>
+    <div class="stage__beams" aria-hidden="true"></div>
+
+    <!-- 1. CABECERA: local · fecha · visitante ------------------------- -->
+    <header class="topbar">
+      <div class="team team--home" id="home-team">
+        <div class="crest-bay" id="crest-home"></div>
+        <div class="team__bars">
+          <div class="team__name"><span id="home-name">C. At. Madrid</span><span class="chip chip--home" data-i18n="Local">Local</span></div>
+          <div class="team__manager"><span id="home-coach">CEZ 2020</span><span class="team__role" id="home-role">Mánager</span></div>
+        </div>
+      </div>
+
+      <div class="fixture">
+        <div class="datebar">
+          <button class="arrow-btn" data-action="prev-week" aria-label="Jornada anterior" data-i18n-label="Jornada anterior" data-tip="Ver la jornada anterior (tecla ←)" data-i18n-tip="Ver la jornada anterior (tecla ←)"><span data-icon="i-chev-left"></span></button>
+          <div class="datebar__text" id="date-display" aria-live="polite"></div>
+          <button class="arrow-btn" data-action="next-week" aria-label="Jornada siguiente" data-i18n-label="Jornada siguiente" data-tip="Ver la jornada siguiente (tecla →)" data-i18n-tip="Ver la jornada siguiente (tecla →)"><span data-icon="i-chev-right"></span></button>
+        </div>
+        <div class="capsules">
+          <button class="capsule" id="comp-display" data-open="clasificacion" data-tip="Clasificación de Primera División" data-i18n-tip="Clasificación de Primera División">Primera división</button>
+          <button class="capsule" data-open="calendario" id="week-display" data-tip="Calendario: Liga, Copa del Rey y Copa de la UEFA" data-i18n-tip="Calendario: Liga, Copa del Rey y Copa de la UEFA">Semana 1</button>
+        </div>
+      </div>
+
+      <div class="team team--away" id="away-team">
+        <div class="crest-bay" id="crest-away"></div>
+        <div class="team__bars">
+          <div class="team__name"><span id="away-name">Rayo Vallecano</span><span class="chip chip--away" data-i18n="Visitante">Visitante</span></div>
+          <div class="team__manager"><span id="away-coach">Juande Ramos</span><span class="team__role" id="away-role">Entrenador</span></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. ESCRITORIO: utilidades · menús · trofeo ---------------------- -->
+    <main class="desk">
+      <nav class="tools" aria-label="Utilidades" data-i18n-label="Utilidades">
+        <button class="tool tool--exit" data-open="abandonar" data-tip="Abandonar la partida o empezar una temporada nueva" data-i18n-tip="Abandonar la partida o empezar una temporada nueva">
+          <span class="tool__card" data-icon="i3-exit"></span><span class="tool__label" data-i18n="Abandonar">Abandonar</span>
+        </button>
+        <button class="tool tool--save" data-action="save" data-tip="Grabar la liga actual (TEMPORADA_99.PCF)" data-i18n-tip="Grabar la liga actual (TEMPORADA_99.PCF)">
+          <span class="tool__card" data-icon="i3-save"></span><span class="tool__label" data-i18n="Grabar liga">Grabar liga</span>
+        </button>
+        <button class="tool tool--options" data-open="opciones" data-tip="Opciones: sonido, música, transiciones y fondo" data-i18n-tip="Opciones: sonido, música, transiciones y fondo">
+          <span class="tool__card" data-icon="i3-options"></span><span class="tool__label" data-i18n="Opciones">Opciones</span>
+        </button>
+        <button class="tool tool--news" data-open="noticias" data-tip="Diario deportivo: fichajes, lesiones y crónicas" data-i18n-tip="Diario deportivo: fichajes, lesiones y crónicas">
+          <span class="tool__card" data-icon="i3-news"></span><span class="badge" id="news-badge" hidden>0</span><span class="tool__label" data-i18n="Noticias">Noticias</span>
+        </button>
+        <button class="tool tool--play" data-open="partido" id="btn-play" data-tip="¡Seguir! Jugar el próximo partido" data-i18n-tip="¡Seguir! Jugar el próximo partido">
+          <span class="play-ball"><img src="img/balon.webp" alt="" decoding="async"></span>
+          <span class="tool__label" data-i18n="Seguir">Seguir</span>
+          <span class="play-meta" id="play-meta">Liga · RAY</span>
+        </button>
+      </nav>
+
+      <div class="trophy" id="trophy" aria-hidden="true"></div>
+
+      <section class="menu menu--left" aria-label="Competición y secretaría" data-i18n-label="Competición y secretaría">
+        <div class="menu__block">
+          <p class="menu__caption" id="caption-top">Primer partido</p>
+          <div class="menu__head"><span class="menu__head-title" data-i18n="Liga 99/00">Liga 99/00</span><span class="menu__head-info" id="position-head">1ª División</span></div>
+          <button class="row" data-open="resultados" data-tip="Resultados de todos los partidos de cada jornada" data-i18n-tip="Resultados de todos los partidos de cada jornada">
+            <span class="row__dot" data-icon="i-chev-right"></span><span class="row__thumb t-results" data-icon="i3-results"></span><span class="row__label" data-i18n="Resultados">Resultados</span>
+          </button>
+          <button class="row" data-open="clasificacion" data-tip="Tabla de Primera División: puestos europeos y descenso" data-i18n-tip="Tabla de Primera División: puestos europeos y descenso">
+            <span class="row__dot" data-icon="i-chev-right"></span><span class="row__thumb t-table" data-icon="i3-table"></span><span class="row__label" data-i18n="Clasificación">Clasificación</span>
+          </button>
+          <button class="row" data-open="calendario" data-tip="Calendario completo de las 38 jornadas de Liga" data-i18n-tip="Calendario completo de las 38 jornadas de Liga">
+            <span class="row__dot" data-icon="i-chev-right"></span><span class="row__thumb t-calendar" data-icon="i3-calendar"></span><span class="row__label" data-i18n="Calendario">Calendario</span>
+          </button>
+        </div>
+
+        <div class="menu__block">
+          <div class="menu__head"><span class="menu__head-title menu__head-title--gold" data-i18n="Secretaría">Secretaría</span><span class="menu__head-info" id="budget-head"></span></div>
+          <button class="row" data-open="fichar" data-tip="Mercado de fichajes: negocia con los mejores jugadores de la Liga" data-i18n-tip="Mercado de fichajes: negocia con los mejores jugadores de la Liga">
+            <span class="row__dot" data-icon="i-chev-right"></span><span class="row__thumb t-sign" data-icon="i3-sign"></span><span class="row__label" data-i18n="Fichar">Fichar</span>
+          </button>
+          <button class="row" data-open="empleados" data-tip="Cuerpo técnico: mejora a tus empleados" data-i18n-tip="Cuerpo técnico: mejora a tus empleados">
+            <span class="row__dot" data-icon="i-chev-right"></span><span class="row__thumb t-staff" data-icon="i3-staff"></span><span class="row__label" data-i18n="Empleados">Empleados</span>
+          </button>
+          <button class="row" data-open="plantilla" data-tip="Plantilla: medias, moral, forma y lesionados" data-i18n-tip="Plantilla: medias, moral, forma y lesionados">
+            <span class="row__dot" data-icon="i-chev-right"></span><span class="row__thumb t-squad" data-icon="i3-squad"></span><span class="row__label" data-i18n="Plantilla">Plantilla</span>
+          </button>
+          <p class="menu__caption menu__caption--speech" id="caption-speech">Hola, me vo...</p>
+        </div>
+      </section>
+
+      <section class="menu menu--right" aria-label="Preparación del partido y directiva" data-i18n-label="Preparación del partido y directiva">
+        <div class="menu__block">
+          <p class="menu__caption" id="caption-tactic">4-4-2 Rombo</p>
+          <div class="menu__head"><span class="menu__head-info" id="xi-status">Once listo</span><span class="menu__head-title" data-i18n="Pizarra">Pizarra</span></div>
+          <button class="row row--rev" data-open="alineacion" data-tip="Elige el once titular y haz cambios sobre el campo" data-i18n-tip="Elige el once titular y haz cambios sobre el campo">
+            <span class="row__dot" data-icon="i-chev-left"></span><span class="row__thumb t-lineup" data-icon="i3-lineup"></span><span class="row__label" data-i18n="Alineación">Alineación</span>
+          </button>
+          <button class="row row--rev" data-open="tacticas" data-tip="Sistema, estilo de juego, presión y mentalidad" data-i18n-tip="Sistema, estilo de juego, presión y mentalidad">
+            <span class="row__dot" data-icon="i-chev-left"></span><span class="row__thumb t-tactics" data-icon="i3-tactics"></span><span class="row__label" data-i18n="Tácticas">Tácticas</span>
+          </button>
+          <button class="row row--rev" data-open="rival" data-tip="Informe del ojeador sobre el próximo rival" data-i18n-tip="Informe del ojeador sobre el próximo rival">
+            <span class="row__dot" data-icon="i-chev-left"></span><span class="row__thumb t-scout" data-icon="i3-scout"></span><span class="row__label" data-i18n="Ver rival">Ver rival</span>
+          </button>
+        </div>
+
+        <div class="menu__block">
+          <div class="menu__head"><span class="menu__head-info menu__head-info--money" id="money-head"></span><span class="menu__head-title menu__head-title--gold" data-i18n="Directiva">Directiva</span></div>
+          <button class="row row--rev" data-open="caja" data-tip="Balance económico: ingresos, nóminas y movimientos" data-i18n-tip="Balance económico: ingresos, nóminas y movimientos">
+            <span class="row__dot" data-icon="i-chev-left"></span><span class="row__thumb t-cash" data-icon="i3-cash"></span><span class="row__label" data-i18n="Caja">Caja</span>
+          </button>
+          <button class="row row--rev" data-open="decisiones" data-tip="Precio de las entradas y primas por victoria" data-i18n-tip="Precio de las entradas y primas por victoria">
+            <span class="row__dot" data-icon="i-chev-left"></span><span class="row__thumb t-decisions" data-icon="i3-decisions"></span><span class="row__label" data-i18n="Decisiones">Decisiones</span>
+          </button>
+          <button class="row row--rev" data-open="estadio" data-tip="Obras y mejoras del estadio" data-i18n-tip="Obras y mejoras del estadio">
+            <span class="row__dot" data-icon="i-chev-left"></span><span class="row__thumb t-stadium" data-icon="i3-stadium"></span><span class="row__label" data-i18n="Estadio">Estadio</span>
+          </button>
+          <p class="menu__caption" id="caption-club">Vicente Calderón</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- 3. PIE: barra de estado y cuerpo técnico ----------------------- -->
+    <footer class="bottom">
+      <div class="ticker">
+        <span class="ticker__tag">PC Fútbol 7</span>
+        <span class="ticker__text" id="ticker" aria-live="polite"></span>
+        <span class="ticker__money" id="money-display"></span>
+        <button class="sound-btn" data-action="sound" aria-pressed="true" data-tip="Activar o silenciar los efectos (más ajustes en OPCIONES)" data-i18n-tip="Activar o silenciar los efectos (más ajustes en OPCIONES)">
+          <span data-icon="i-speaker"></span><span class="sound-btn__label">FX on</span>
+        </button>
+      </div>
+      <div class="staff" id="staff-strip"></div>
+    </footer>
+  </div>
+
+  <!-- VENTANA DE GESTIÓN ------------------------------------------------ -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal__head">
+        <span class="modal__tag" id="modal-tag">PCF7</span>
+        <h2 class="modal__title" id="modal-title">Módulo</h2>
+        <button class="modal__close" id="modal-close" data-action="close" aria-label="Cerrar" data-i18n-label="Cerrar">✕</button>
+      </div>
+      <div class="modal__body" id="modal-body"></div>
+      <div class="modal__foot">
+        <span data-i18n="C. At. Madrid · Temporada 1999/2000 · Vicente Calderón">C. At. Madrid · Temporada 1999/2000 · Vicente Calderón</span>
+        <button class="btn" data-action="close" data-i18n="Volver al menú principal">Volver al menú principal</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden><span class="toast__dot"></span><span class="toast__text"></span></div>
+</body>
+</html>
