@@ -84,6 +84,17 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
   ascendidos al final sin insignia. OJO: la rejilla actual son filas
   `.db-reg` con `.db-reg__pos` (la sesión de frontend rediseñó la vista;
   los ascendidos muestran '·' en vez de número).
+- `node tools/visual/smoke-copa.mjs` — e2e de COPAS REALES (verificado
+  2026-12-06): la bolsa de copa son los 16 clubes reales de Segunda 2000/01
+  (Atlético Madrilejos incluido) y la de UEFA los mejores reales de otras
+  ligas europeas del registro; juega ~18 eventos hasta la primera
+  eliminatoria de cada competición y valida tier/pool/sede. OJO: el
+  titular del partido vive fuera del contenedor principal (document.body).
+- `node tools/visual/smoke-entrenador.mjs` — e2e de ENTRENADORES REALES en
+  la Base de datos: cuadro de entrenador en Plantilla (Del Bosque/Serra
+  Ferrer/Cúper en 2000/01) y ficha sin texto de ejemplo. OJO: la cabecera
+  de la ficha pinta el nombre en mayúsculas (comparar insensible a caso) y
+  los clubes de la rejilla van aliaseados ('Barsalona', 'Valencina').
 
 ## Marco del escenario (2026-12-06)
 
@@ -220,10 +231,45 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   'Ibaigane Palace'); el apodo solo se cita si la fuente lo trae.
 - Colores de clubes: curación manual en tools/db/club_colors.py (ampliar allí)
   + hash determinista para el resto.
-- Estadios/entrenadores: no tenemos datos históricos — campos vacíos de momento.
-- Copa/UEFA usan los rivales genéricos del motor (data.js) — mejora pendiente.
-- Tramo 1985/86-1999/2000: a la espera de WDQS (429 en su momento); la
-  extracción está preparada (tools/db/temporadas_manifest_pre2000.json).
+- Entrenadores históricos: RESUELTO y verificado e2e (smoke-entrenador,
+  2026-12-06). export_coaches inyecta `ch` por club-temporada (cobertura
+  parcial: 12/20 en La Liga 00/01; cuando no hay etapa solapada el campo
+  no aparece). Límites: `bd`/`bp` ausentes en buena parte de perfiles
+  (coach_profile trae la fila pero sin fecha parseada — p.ej. Del Bosque;
+  upstream no la extrajo); la ficha muestra nacionalidad como código de
+  bandera en crudo ('es'). Oportunidad futura: coach_profile trae
+  photo_url con licencia para 4386 entrenadores — harvester de fotos de
+  entrenador pendiente.
+- Estadios: fotos reales en harvest (public/media/estadios/*.webp, ver
+  ROADMAP); el nombre del estadio viene en el pack cuando la fuente lo trae.
+- Copa/UEFA: RESUELTO y verificado e2e (smoke-copa, 2026-12-06). El motor
+  sortea contra los clubes REALES de segunda del pack (16 en La Liga 00/01,
+  Atlético incluido) y contra los mejores de otras ligas europeas del
+  registro en UEFA (tiers por cuantil de fuerza). LÍMITE conocido — inflación
+  heurística trans-liga: en ligas sin cobertura FIFA (RUS/UKR/ROU/GRC pre-2004
+  sobre todo) la heurística v6 produce titulares de 85-94 porque base 75
+  (prime) + bonus titularidad +12/+18 NO discrimina la fuerza de la liga y
+  el delta de club está centrado dentro de cada liga (circular). Efecto
+  visible: CSKA 94 y Anzhi 91 como los más fuertes de la bolsa UEFA 2000/01
+  por encima de Juventus 83 — el ordenador de tiers no rompe (todos caen
+  en tier 4) pero las fuerzas relativas son injustas. Medición 2000/01:
+  RUS-L1 top5=[94,94,94,92,92] con 15 heurísticos ≥88 de 119 (65% de la
+  liga sin cobertura); ESP-LL solo 9 ≥88 de 102 heurísticos. Vías de arreglo
+  para un ciclo futuro: (a) puente trans-liga con jugadores que cruzaron de
+  una liga cubierta a otra no cubierta en temporadas adyacentes (su overall
+  FIFA real calibra el salto); (b) techo dinámico de la heurística por
+  evidencia de liga; (c) revisar apps_per_year imposibles (35.4 en liga de
+  30 jornadas: stat_club suma copas o traslapes de traspaso). Requiere
+  regen completa — no empezar sin cerrar diseño.
+- Tramo 1985/86-1999/2000: sondeo de alternativas CERRADO (2026-12-06):
+  los parquets NO sirven — squad arranca en 2000/01 (0 filas pre-2000),
+  club_season igual, y la reconstrucción por career es inviable: solo 2551
+  jugadores con etapas pre-1992 y faltan las leyendas (Butragueño, Hugo
+  Sánchez y Míchel NO están ni en la tabla career; Madrid 90/91 rendiría
+  13 jugadores sin ellos). La única vía sigue siendo la extracción de
+  artículos de temporada de Wikipedia (igual que hace OpenFootballBase
+  post-2000): a la espera de WDQS (429 en su momento); la extracción está
+  preparada (tools/db/temporadas_manifest_pre2000.json).
 - Posiciones de liga históricas (ladrillo positions 2026-12-06):
   `export_positions.py` inyecta la clave `pp` por club — posición final de
   la temporada ANTERIOR en su liga (recién ascendidos sin pp: su puesto en
