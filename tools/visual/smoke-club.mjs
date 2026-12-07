@@ -56,9 +56,11 @@ else console.log('temporada navegada:', season);
 await page.waitForTimeout(2500); // el pack se carga perezoso al llegar
 await page.screenshot({ path: `${outDir}/club-clubs.png` });
 
-// Entrar en el Real Madrid (aliaseado: contiene "Real Madrid")
-let clubBtn = page.locator('.db-club', { hasText: 'Real Madrid' }).first();
-if (!(await clubBtn.count())) errors.push('no aparece el Real Madrid en la lista de clubes de 2000/2001');
+// Entrar en el Real Madrid: la rejilla actual son filas .db-reg con
+// data-db="club:<qid>" — se pincha por id directo, sin depender del
+// aliasing de nombres (el Madrid sale como 'Real Madridejos')
+let clubBtn = page.locator('[data-db="club:Q8682"]').first();
+if (!(await clubBtn.count())) errors.push('no aparece el Real Madrid (Q8682) en la lista de clubes de 2000/2001');
 else {
   await clubBtn.click();
   await page.waitForTimeout(1500);
@@ -116,7 +118,7 @@ await page.evaluate(() => PCF.i18n.setLang('de'));
 await page.locator('[data-db="back"]').first().click().catch(() => {});
 await page.waitForTimeout(400);
 // re-entrar al club para forzar el repintado en alemán
-let clubBtnDe = page.locator('.db-club', { hasText: 'Real Madrid' }).first();
+let clubBtnDe = page.locator('[data-db="club:Q8682"]').first();
 if (await clubBtnDe.count()) {
   await clubBtnDe.click();
   await page.waitForTimeout(900);
@@ -135,10 +137,9 @@ await page.screenshot({ path: `${outDir}/club-madrid-de.png` });
 await page.evaluate(() => PCF.i18n.setLang('es'));
 await page.locator('[data-db="back"]').first().click();
 await page.waitForTimeout(600);
-let barsaBtn = page.locator('.db-club', { hasText: 'Barcelona' }).first();
-// el Barcelona puede salir aliaseado ('FC Barsalona'): buscar por 'Barsalona' también
-if (!(await barsaBtn.count())) barsaBtn = page.locator('.db-club', { hasText: 'Barsalona' }).first();
-if (!(await barsaBtn.count())) errors.push('no aparece el Barcelona en la lista');
+// Barcelona por id directo (Q7156) — aliaseado como 'FC Barsalona' en la UI
+let barsaBtn = page.locator('[data-db="club:Q7156"]').first();
+if (!(await barsaBtn.count())) errors.push('no aparece el Barcelona (Q7156) en la lista');
 else {
   await barsaBtn.click();
   await page.waitForTimeout(1000);
