@@ -755,9 +755,15 @@ PCF.database = (() => {
     // Anti-rebote: el contexto se anota al instante pero la descarga espera
     // a que el usuario se asiente. Los pasos intermedios no cuestan nada.
     const season = st.season, country = st.country, tier = st.tier;
+    // Si la puerta ya estaba abierta al hacer clic (pack alimentado — cada vez
+    // mas comun con el prefetch vecino), la resolucion no aporta nada: el
+    // primer render ya pinto el contenido completo y un segundo render solo
+    // reinicia la transicion a mitad — el doble arranque que se percibia.
+    const yaListo = PCF.packboot.leagueReady ? PCF.packboot.leagueReady(season, country, tier) : false;
     clearTimeout(fedTimer);
     fedTimer = setTimeout(() => {
       PCF.packboot.ensureLeague(season, country, tier).then(fed => {
+        if (!fed && yaListo) return;
       // Sin chequeo de ticket: render() siempre lee el estado ACTUAL, asi que
       // un render de mas es inofensivo — pero uno de menos dejaba la cortina
       // echada para siempre cuando cualquier clic intermedio invalidaba el
