@@ -1094,12 +1094,13 @@
     const root = document.documentElement;
     const pick = SET.get('themeColor');
     if (!pick || typeof pick !== 'string' || !pick.startsWith('#')) {
-      Object.keys(TH_DEF).forEach(k => root.style.removeProperty('--' + k + '-rgb'));
+      Object.keys({ ...TH_DEF, ...(PCF.THEME_PAL || {}) }).forEach(k => root.style.removeProperty('--' + k + '-rgb'));
       return;
     }
     const r = parseInt(pick.slice(1, 3), 16), g = parseInt(pick.slice(3, 5), 16), b = parseInt(pick.slice(5, 7), 16);
     const delta = rgb2hsl(r, g, b)[0] - 222;
-    Object.entries(TH_DEF).forEach(([k, [dr, dg, db]]) => {
+    const PAL = { ...TH_DEF, ...(PCF.THEME_PAL || {}) };
+    Object.entries(PAL).forEach(([k, [dr, dg, db]]) => {
       const [h, s, l] = rgb2hsl(dr, dg, db);
       const [nr, ng, nb] = hsl2rgb(h + delta, s, l);
       root.style.setProperty('--' + k + '-rgb', `${nr} ${ng} ${nb}`);

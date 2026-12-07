@@ -567,3 +567,13 @@ Verificada: delanteros Serie A 2000/01 por goles responde correcto (Crespo 28,
 Di Vaio 20, Totti 16...) en <1ms. Reconstruir tras cada ciclo de pipeline:
 `python tools/db/build_sqlite.py` (`--sin-medias` para iterar rapido).
 Pendiente: que export_all/export_game lean de aqui en vez del JSON de 73MB.
+
+## Tema de color personalizable (2026-12-07)
+
+La familia azul del motor es reasignable: 164 canales `--thN-rgb`/`--tbN-rgb`
+en `:root` (bloque THEME-BLUES generado en styles.css, no editar a mano) y
+manifiesto `public/js/themepal.js` (PCF.THEME_PAL, regenerable parseando el
+bloque). `applyTheme()` en app.js rota el matiz de TODOS los canales la misma
+distancia del azul base 222° conservando saturación/luminosidad; dorados,
+rojos de estado y fotos no se tocan (hue 195-262, sat>.15 fue el criterio de
+familia). Ajuste `themeColor` en opciones de pantalla, cadena vacía = azul.

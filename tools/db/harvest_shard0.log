@@ -23,3 +23,4 @@
 [jugadores] 500/6568 (0.0/s) ok=78 skip=404 err=18
 [jugadores] 600/6568 (0.0/s) ok=85 skip=496 err=19
 [jugadores] 700/6568 (0.0/s) ok=89 skip=590 err=21
+[jugadores] 800/6568 (0.0/s) ok=117 skip=658 err=25
