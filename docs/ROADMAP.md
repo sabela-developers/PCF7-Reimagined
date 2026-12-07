@@ -916,3 +916,15 @@ TAREA en harvest_stadiums/recosecha: cascada de variantes de nombre —
 Verificacion: La Liga 00/01 con 20/20 mapeados; Riazor visible en la ficha
 del Deportivo. El indice se regenera con export_stadium_index.py y la ficha
 lo muestra sin tocar frontend (cableado 2026-12-07 en database.js).
+
+AMPLIACION con evidencia decisiva (2026-12-07): la cobertura real medida en
+big5 24-27 es 105/116 (90%), y los huecos NO son de patrocinio solamente —
+"Estadio Manuel Martinez Valero" (Elche) y "Ciudad de Valencia" (Levante)
+son nombres REALES historicos y aun asi fallaron. Verificado contra la API
+de Commons: los tres tienen ficheros (File:Imagen Estadio Martinez Valero
+(2018).jpg, File:Estadi Ciutat de Valencia - nocturna.jpg, File:Estadio de
+Riazor.A Corunha.Galiza.jpg) usando srsearch simple namespace 6. CONCLUSION:
+el buscador de la recosecha no encuentra fotos que existen — revisar la
+estrategia de busqueda misma (probablemente exige titulo exacto o busca en
+esquema equivocado) ademas de la cascada de variantes. El exito se mide en
+recall: big5 24-27 de 90% a 98%+.
