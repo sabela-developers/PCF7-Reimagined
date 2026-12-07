@@ -405,6 +405,13 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   sin ciudad puede cruzar estadios homónimos de ciudades distintas
   (caso: Orășenesc Rîbnița con foto de Mioveni) — mejora pendiente:
   exigir ciudad cuando el pack la tiene.
+  COSECHA DRENADA (2026-12-07): 1560 estadios únicos = 1071 fotos (68.7%)
+  + 489 miss confirmados en caché negativa, 0 pendientes — el driver de
+  tandas se paró porque ya no tenía trabajo (NO relanzarlo salvo que se
+  añadan estadios nuevos a los packs o se purgue la caché negativa con
+  --reintentar). Índice regenerado al final de la cosecha: por_club=1149,
+  exacto=1003, por_nombre=999. Inspección visual: Bernabéu y Bridge Meadow
+  correctos.
 - Imágenes de entrenador (ladrillo harvester de entrenadores 2026-12-06):
   `harvest_coaches.py` + `harvest_coaches_driver.ps1` (tandas con timeout de
   7 min como estadios). Universo: ~2320 entrenadores únicos de los packs

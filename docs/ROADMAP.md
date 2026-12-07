@@ -356,15 +356,25 @@ OpenFootballBase — tercer slice natural de la base de datos tras jugadores
 y equipos), integración del harvester de imágenes cuando el modo
 anonimizado lo permita.
 
-## Gap datos: Serie A 2000/01 y 2001/02 ausentes (peticion usuario 2026-12-06 noche)
+## Gap datos: Serie A 2000/01 y 2001/02 ausentes — CERRADO (commit d38aced, integrado en import_enriched v4)
 
-Italia es la UNICA liga grande sin esas dos temporadas (ESP/ENG/DEU/FRA
-cubren 2000/01-2026/27 completas). La extraccion upstream no tiene las
-plantillas. TAREA: recuperarlas de Wikipedia (paginas de temporada de la
-Serie A 2000-01 y 2001-02, tablas de plantillas por club en en/it wiki),
-inyectarlas a la altura de import_enriched.py y regenerar los packs.
-Verificacion: ITA-SA|2000-01 en squads_enriched.json con ~18 clubes y sus
-plantillas (Juve campeona 01/02, Roma 2000/01 con Batistuta/Totti).
+Italia era la UNICA liga grande sin esas dos temporadas. Se recuperaron de
+Wikipedia con `tools/db/import_ita_gap.py` (scrape cacheado en
+artifacts/ita_gap/wiki de las paginas de temporada por club en en/it wiki,
+parser de plantillas {{Fs player}}): `tools/db/squads_ita_gap.json` con
+2000/01 = 17/18 clubes con plantilla (555 jugadores; LR Vicenza sin pagina,
+lo reconstruye el career) y 2001/02 = 18/18 (618). import_enriched.py lo
+integra en la fuente (lineas 87-90: ya no se pierde al regenerar, igual que
+el backfill v4). Limite honesto: solo 283/733 jugadores del scrape llevan
+qid resuelto (el resolver itwiki dio 0/286 — los sin qid entran por nombre
+pero no cruzan stats/medias; es cobertura, no error).
+
+Verificado 2026-12-07 en la fuente y en el pack servido:
+squads_enriched.json tiene ITA-SA|2000-01 e ITA-SA|2001-02 con 18 clubes
+cada una; el pack 2000/01 trae 18 clubes/423 jugadores (83% medias reales
+sofifa) con la Roma de Batistuta+Totti y SIN Buffon en la Juve (correcto:
+ficho en 2001/02, donde si aparece — Del Piero presente en ambas). Todos
+los clubes con >=18 jugadores y 2+ porteros.
 
 ## Calidad del join de posiciones (mismo lote)
 
