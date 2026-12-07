@@ -62,9 +62,12 @@ console.log(JSON.stringify(boot, null, 1));
 check(boot.booted, 'packboot no arrancó');
 check(boot.youth.length > 0, 'la cantera del payload está vacía');
 
-/* --- abrir la ventana FILIAL desde el menú --- */
+/* --- abrir la ventana FILIAL desde PLANTILLA (ya no hay fila en el menú) --- */
+await page.locator('[data-open="plantilla"]').first().click();
+await page.waitForTimeout(900);
 const row = page.locator('[data-open="filial"]').first();
-check(await row.count() > 0, 'no existe la fila FILIAL en el menú del desk');
+check(await row.count() > 0, 'no existe el acceso FILIAL dentro de plantilla');
+check((await page.locator('.menu [data-open="filial"]').count()) === 0, 'la fila FILIAL sigue en el menú del desk y no debería');
 if (await row.count()) {
   await row.click();
   await page.waitForTimeout(1000);

@@ -461,7 +461,7 @@
       const rows = [...s.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
       return {
         tag: t('Plantilla'), title: `${t('Plantilla')} · ${L.team(U).name} ${D.season}`,
-        html: `<p class="note">${t('Pulsa un jugador para ver su ficha.')}</p><table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th>${t('Estado')}</th></tr></thead>
+        html: `<div class="plantilla__bar"><p class="note">${t('Pulsa un jugador para ver su ficha.')}</p><button class="btn btn--ghost" data-open="filial">${t('Ver filial')}</button></div><table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th>${t('Estado')}</th></tr></thead>
           <tbody>${rows.map(p => `<tr class="is-click" data-action="open-ficha" data-arg="${p.id}">
             <td class="num">${p.num}</td>
             <td><strong>${esc(p.name)}</strong>${p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}</td>
@@ -678,14 +678,19 @@
     },
 
     abandonar() {
+      // El boton de salida del manager significa "volver al menu principal".
+      // AVISO SIEMPRE: la grabacion real de la partida aun no esta
+      // implementada con los datos de liga reales (TEMPORAL — revisar cuando
+      // se implemente la grabacion de verdad: entonces bastara avisar solo
+      // si hay progreso sin grabar).
       return {
-        tag: t('Abandonar'), title: t('¿Abandonar la partida?'),
+        tag: t('Menú principal'), title: t('¿Volver al menú principal?'),
         html: `<div class="confirm">
-          <p>${t(L.hasSave() ? 'Si empiezas una temporada nueva perderás la liga actual y la partida grabada.' : 'Si empiezas una temporada nueva perderás la liga actual.')}</p>
-          <p class="muted">${t('Consejo: usa GRABAR LIGA para continuar otro día exactamente donde lo dejaste.')}</p>
-          <div class="confirm__actions"><button class="btn" data-action="save-close">${t('Grabar y volver')}</button>
-          <button class="btn" data-action="to-launcher">${t('Pantalla de inicio')}</button>
-          <button class="btn btn--danger" data-action="reset">${t('Empezar temporada nueva')}</button></div></div>`
+          <p>${t(L.hasSave() ? 'Tienes una partida grabada, pero la grabación aún es provisional: puede no cubrir todo el progreso de tu liga.' : 'No hay ninguna partida grabada: si sales sin grabar perderás el progreso de la liga actual.')}</p>
+          <div class="confirm__actions"><button class="btn" data-action="save-exit">${t('Grabar y salir')}</button>
+          <button class="btn" data-action="to-launcher">${t('Volver al menú principal de todas formas')}</button>
+          <button class="btn btn--ghost" data-action="close">${t('Cancelar')}</button></div>
+          <p class="confirm__danger"><button class="btn btn--danger btn--small" data-action="reset">${t('Empezar temporada nueva')}</button></p></div>`
       };
     },
 
@@ -953,6 +958,7 @@
       toast(t(ok ? 'Liga grabada en TEMPORADA_99.PCF' : 'No se pudo grabar: este navegador no permite guardar datos'), ok);
     },
     'save-close'() { ACTIONS.save(); closeModal(); },
+    'save-exit'() { ACTIONS.save(); closeModal(); if (PCF.launcher && PCF.launcher.show) PCF.launcher.show(); },
     'to-launcher'() {
       closeModal();
       if (PCF.launcher && PCF.launcher.show) { PCF.launcher.show(); }

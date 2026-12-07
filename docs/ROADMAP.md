@@ -1,5 +1,15 @@
 # ROADMAP
 
+## Grabación real de partida — PENDIENTE (2026-12-07, decisión del usuario)
+
+La grabación actual (L.save / TEMPORADA_99.PCF) es PROVISIONAL y no cubre el
+progreso real de las ligas de packs. Por eso el diálogo de salida del manager
+avisa SIEMPRE al volver al menú principal (grabar y salir / salir de todas
+formas / cancelar), aunque exista partida grabada. Cuando se implemente la
+grabación real, suavizar: avisar solo si hay progreso sin grabar. El botón
+de salida del manager significa «volver al menú principal» (decisión fijada);
+«Pantalla de inicio» como botón separado se eliminó.
+
 ## Fase 0 — Andamiaje (1 sesión)
 Repo, build TS, pantalla vacía con router de escenas, tema base.
 

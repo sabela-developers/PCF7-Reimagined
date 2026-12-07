@@ -2853,3 +2853,10 @@ html.no-anim .db-main.db-swap { animation: none; -webkit-mask-image: none; mask-
 /* Intercambio animado del panel lateral al elegir pais/division en el mapa. */
 .dbm__side.dbm-swap { animation: db-swap-in calc(var(--t-dur) * .45) cubic-bezier(.22, 1, .36, 1) both; }
 html.no-anim .dbm__side.dbm-swap { animation: none; }
+
+/* Barra superior de la plantilla con el acceso al filial. */
+.plantilla__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.plantilla__bar .note { margin: 0; }
+/* Zona de peligro del dialogo de salida: separada de las acciones principales. */
+.confirm__danger { margin-top: 14px; padding-top: 10px; border-top: 1px dashed rgba(148, 163, 184, .25); text-align: center; }
+.btn--small { padding: 5px 12px; font-size: 12px; }
