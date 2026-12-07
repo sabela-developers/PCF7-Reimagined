@@ -687,10 +687,9 @@
         tag: t('Menú principal'), title: t('¿Volver al menú principal?'),
         html: `<div class="confirm">
           <p>${t(L.hasSave() ? 'Tienes una partida grabada, pero la grabación aún es provisional: puede no cubrir todo el progreso de tu liga.' : 'No hay ninguna partida grabada: si sales sin grabar perderás el progreso de la liga actual.')}</p>
-          <div class="confirm__actions"><button class="btn" data-action="save-exit">${t('Grabar y salir')}</button>
-          <button class="btn" data-action="to-launcher">${t('Volver al menú principal de todas formas')}</button>
-          <button class="btn btn--ghost" data-action="close">${t('Cancelar')}</button></div>
-          <p class="confirm__danger"><button class="btn btn--danger btn--small" data-action="reset">${t('Empezar temporada nueva')}</button></p></div>`
+          <div class="confirm__actions"><button class="btn btn--ghost" data-action="close">${t('Cancelar')}</button>
+          <button class="btn" data-action="save-exit">${t('Grabar y salir')}</button>
+          <button class="btn" data-action="to-launcher">${t('Volver al menú principal de todas formas')}</button></div></div>`
       };
     },
 
