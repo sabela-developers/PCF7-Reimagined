@@ -572,6 +572,15 @@ PCF.database = (() => {
         </div>
       </div>
       <main class="db-main db-main--${st.view}" id="db-main">${body}</main>`;
+    // Toda llegada de contenido entra con la subida suave al ritmo elegido —
+    // incluida la recarga perezosa del pack, que antes pisaba la animacion
+    // en curso con un corte seco (por eso no se veian las transiciones).
+    const mm = root.querySelector('#db-main');
+    if (mm && api.SET.get('transitions')) {
+      mm.classList.remove('db-swap');
+      void mm.offsetWidth;
+      mm.classList.add('db-swap');
+    }
     // El mapa de selección es un componente vivo (worldmap): se monta tras
     // pintar la vista de clubes y se guarda en `map` para las rutas rápidas.
     if (st.view === 'clubs') mountMap();
@@ -707,16 +716,7 @@ PCF.database = (() => {
     ensureFed();
     render();
     const m = root.querySelector('#db-main');
-    if (m) {
-      m.scrollTop = 0;
-      // Intercambio animado al ritmo configurado: la navegacion interna
-      // (club -> plantilla -> jugador) no es instantanea, respeta el ajuste.
-      if (api.SET.get('transitions')) {
-        m.classList.remove('db-swap');
-        void m.offsetWidth;
-        m.classList.add('db-swap');
-      }
-    }
+    if (m) m.scrollTop = 0;
   }
 
   function animate(kind, done) {
