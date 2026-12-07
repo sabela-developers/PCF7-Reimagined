@@ -422,9 +422,17 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   delataba ciudad (Mandala krida). ABSUELTOS documentados que seguirán
   saliendo como sospechosos en el informe automático y NO se purgan:
   bg-stadium__thailande (la foto ES el True BG Stadium; 'Melbourne' era
-  el rival en pantalla) y parc-des-sports__thonon-les-bains (el Parc des
-  Sports de Annecy ES el recinto correcto: Evian TG jugó ahí 2010-2016,
-  metro-anidación legítima). Detalle y agujeros estructurales en ROADMAP.
+  el rival en pantalla), parc-des-sports__thonon-les-bains (el Parc des
+  Sports de Annecy ES el recinto correcto: Evian TG jugó ahí 2010-2016)
+  y los 22 supervivientes del piso 3 (groundshares de recinto único —
+  Lazio/Formello, Al-Fayha/Al-Faisaly, Al-Gharafa/Umm Salal, Zamalek,
+  IDV, Kifisia, Sevan, Hà Tĩnh — y correctos verificados: lista exacta
+  en ROADMAP). PISO 3 EJECUTADO (2026-12-07 noche): 21 FP purgados de
+  los 43 SOSPECHOSO_ALTO con evidencia de coords/categorías/USO GLOBAL
+  (prop=globalusage: qué artículos ilustra el fichero — la mejor prueba
+  de titularidad cuando el título es mudo). FRENTE DE AUDITORÍA DE
+  ESTADIOS CERRADO — no re-auditar salvo cosecha nueva. Detalle y
+  agujeros estructurales en ROADMAP.
   COSECHA DRENADA (2026-12-07): 1560 estadios únicos = 1071 fotos (68.7%)
   + 489 miss confirmados en caché negativa, 0 pendientes — el driver de
   tandas se paró porque ya no tenía trabajo (NO relanzarlo salvo que se

@@ -625,6 +625,91 @@ Batería 19/19, npm test 15/15, smoke-mediaflag VERDE. Auditoría tras la
 recosecha: FP_CONFIRMADO 17 (solo ruido conocido + absueltos),
 SOSPECHOSO_ALTO 43 (piso 3 pendiente), VERIFICADO 454.
 
+### Estadios: purga piso 3 — triaje de los 43 SOSPECHOSO_ALTO (2026-12-07, noche)
+
+Triaje conservador de los 43 SOSPECHOSO_ALTO con evidencia de la API de
+Commons en lote (prop=coordinates|categories|imageinfo) + USO GLOBAL de
+los ficheros en los artículos de Wikipedia (prop=globalusage — evidencia
+decisiva nueva: qué artículos ilustran de verdad) + contexto de packs
+(qué club/temporada hay detrás de cada entrada) + verificación visual.
+**21 purgados, 22 absueltos/correctos documentados — frente de auditoría
+de estadios CERRADO** (SOSPECHOSO_ALTO 43→22, todos ruido conocido).
+
+Purgados por clase:
+  - A) DUP CON FOTO DE TERCERA CIUDAD — FP para TODOS (14):
+    central×3 homiel/jytomyr/krasnoiarsk ← la famosa ILUSTRACIÓN de Yeda
+    (verificado a ojo: render arquitectónico, ni siquiera foto);
+    spartak×3 babrouisk/mahiliow/naltchik ← Spartak de RYAZAN (coords
+    54.63,39.74 = Ryazan);
+    yunost×2 mazyr/smarhon ← Petrozavodsk (celebración del 275 aniversario
+    de la ciudad en 1978 — ni vista del estadio);
+    orasenesc×2 balti/ribnita ← Mioveni (desc explícita);
+    3arena×2 johanneshov/stockholm ← 3Arena de DUBLÍN en un concierto de
+    Girls Aloud (verificado a ojo: cantantes en escena);
+    avanhard×2 loutsk/rivne ← el giro del ciclo: el uso global revela que
+    ilustra los artículos de ZHOVTI VODY (Жовті Води, Dnipropetrovsk —
+    exactamente las coords 48.34,33.51): NO era NI Lutsk NI Rivne, las
+    dos eran FP. Foto de gradas diminutas incoherente con recintos de
+    clubes de UKR-L1 — coords+visual+uso convergentes.
+  - B) SINGLETON CON FOTO AJENA CONCLUYENTE (4):
+    the-oval__caernarfon ← The Oval de CRICKET de Londres (test match
+    England v South Africa, coords Londres);
+    victoria-park__dingwall ← signage de obra de Brisbane (coords
+    Brisbane — cosechado antes de meter 'signage' en BAD_TITLE);
+    allianz-arena__hadera ← LA Allianz Arena de MÚNICH (featured picture
+    de Richard Bartz, coords y categorías Munich, desc Bayern/1860) —
+    Hapoel Hadera no juega en Baviera aunque su recinto lleve sponsor
+    homónimo;
+    estadio-victoria__aguascalientes ← Victoria Stadium de GIBRALTAR
+    (desc explícita 'Winston Churchill Avenue, Gibraltar') — el Estadio
+    Victoria de Necaxa es otro recinto.
+  - C) DUP CON DUEÑO ÚNICO — purgado solo el intruso (3):
+    franchi sienne ← la foto es 'Stadio Artemio Franchi, FIRENZE' (el
+    Artemio Franchi de Siena es otro recinto físico; queda florence);
+    cair skopje ← el uso global ata la foto a Radnički NIŠ (gradas rojas
+    con cirílico; queda nis);
+    banorte mexico ← el uso global ata la foto al Estadio Dorados de
+    CULIACÁN (que sí se llamó Banorte en 2015-16; las entradas 'Mexico'
+    son el AZTECA con el sponsor actual retroactivo — Club América, aforo
+    115000; queda culiacan).
+
+Absueltos documentados (NO PURGAR en futuras pasadas — seguirán saliendo
+en el informe automático porque la heurística no puede saberlo):
+  - RECINTO ÚNICO EN CIUDAD AJENA por groundshare o atribución upstream
+    floja (la foto ES el recinto que el dato nombra):
+    stadio-olimpico__formello = SS LAZIO 27 temporadas — upstream pone la
+    ciudad del centro de entrenamiento (Formello) pero la Lazio juega en
+    el Olímpico de Roma, que es lo que la foto muestra;
+    prince-salman al-majma'ah/harmah = Al-Fayha y Al-Faisaly COMPARTEN el
+    mismo recinto físico (Harmah está a 11 km de Majma'ah);
+    thani-bin-jassim doha/umm-salal = Al-Gharafa y Umm Salal COMPARTEN
+    recinto (la desc lo ata a Al Gharrafa, Al Rayyan);
+    apostolos athenes/kephissia = recinto único en Atenas (Kifisia en
+    Super League 2023-24; foto = mural Gate 13 sobre las puertas del
+    estadio — mediocre pero del sitio correcto, criterio geo no estético);
+    mika-stadium__sevan = Sevan FC jugaba en Yerevan, recinto único;
+    estadio-ruminahui__quito = Independiente del Valle en Sangolquí;
+    cairo-international__gizeh = Zamalek en el Cairo International;
+    hang-day ha-tinh/hanoi = recinto único en Hanoi (Hồng Lĩnh Hà Tĩnh
+    comparte o dato upstream flojo — la foto es el Hàng Đẫy real).
+  - CORRECTOS verificados (señales débiles pero sin evidencia contraria;
+    descripción/categorías afirman el recinto): streltsov moscou (visto a
+    ojo: estadio real en partido), braglia modene, dinamo bucarest,
+    ajinomoto chofu, dinamo-arena tbilissi, hernando-siles la-paz,
+    lokomotiv sofia, banorte culiacan, cair nis, franchi florence.
+
+Lecciones durables:
+  - prop=globalusage de la API de Commons es la mejor evidencia de
+    titularidad cuando el título es mudo: qué artículos de Wikipedia
+    ilustra el fichero (resolvió avanhard→Zhovti Vody, cair→Niš,
+    banorte→Culiacán sin ambigüedad).
+  - El patrón 'dup homónimo' tiene TRES desenlaces distintos: foto de
+    tercera ciudad (purgar todos), foto con dueño único (purgar intruso),
+    mismo recinto físico compartido (absolver todos — Al-Gharafa/Umm
+    Salal). El triaje exige evidencia por caso, no regla automática.
+  - licencias 1062→1041, índice por_club 1136→1118. npm test 15/15 +
+    batería 19/19 + smoke-mediaflag verdes tras la purga.
+
 ## FUNDACIONAL: SQLite como base de datos de verdad (decision usuario 2026-12-06)
 
 El usuario ha pedido expresamente una BBDD real. Decision: **SQLite** (un
