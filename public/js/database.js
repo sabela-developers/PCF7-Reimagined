@@ -375,6 +375,20 @@ PCF.database = (() => {
       <aside class="dbm__side">${clubsSide()}</aside></div>`;
   }
 
+  /* Repinta el panel lateral del mapa con la subida suave al ritmo
+     configurado — las rutas rapidas no pasan por render() completo. */
+  const swapSide = () => {
+    const side = root.querySelector('.dbm__side');
+    if (!side) return false;
+    side.innerHTML = clubsSide();
+    if (api.SET.get('transitions')) {
+      side.classList.remove('dbm-swap');
+      void side.offsetWidth;
+      side.classList.add('dbm-swap');
+    }
+    return true;
+  };
+
   function mountMap() {
     const host = root.querySelector('.dbm__canvas');
     if (!host || !PCF.worldmap) { map = null; return; }
@@ -667,8 +681,7 @@ PCF.database = (() => {
       if (map) {
         map.setSelected(v); map.setRegion(st.region);
         root.querySelectorAll('.dbm .ts-reg').forEach(b => b.classList.toggle('is-on', b.dataset.db === 'region:' + st.region));
-        const side = root.querySelector('.dbm__side');
-        if (side) side.innerHTML = clubsSide();
+        swapSide();
         ensureFed();
         return;
       }
@@ -676,8 +689,7 @@ PCF.database = (() => {
     else if (k === 'tier') {
       st.tier = Number(v);
       if (map && st.view === 'clubs') {
-        const side = root.querySelector('.dbm__side');
-        if (side) { side.innerHTML = clubsSide(); ensureFed(); return; }
+        if (swapSide()) { ensureFed(); return; }
       }
     }
     else if (k === 'ydecade') { st.ypanelDecade = v; render(); return; }

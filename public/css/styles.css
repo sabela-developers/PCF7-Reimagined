@@ -2218,12 +2218,12 @@ html.no-anim.staff-anim .staff-card__portrait { animation: none; }
 .ps-btn { min-width: 124px; padding: 9px 20px; font-size: 16px; }
 
 /* Transición propia: las secciones suben una a una y, al salir, la pantalla se desenfoca y se acerca */
-.setup.is-entering, .setup.is-leaving { -webkit-mask: none; mask: none; }
-.setup.is-entering { animation: ps-fade-in calc(var(--t-dur) + 200ms) ease-out both; }
+.setup:not(.dbscreen).is-entering, .setup:not(.dbscreen).is-leaving { -webkit-mask: none; mask: none; }
+.setup:not(.dbscreen).is-entering { animation: ps-fade-in calc(var(--t-dur) + 200ms) ease-out both; }
 .setup.is-entering .ps__head, .setup.is-entering .ps__block, .setup.is-entering .ps__foot {
   animation: ps-rise calc(var(--t-dur) * .8) cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i, 0) * 70ms);
 }
-.setup.is-leaving { animation: ps-zoom-out var(--t-dur) cubic-bezier(.4, 0, .2, 1) both; pointer-events: none; }
+.setup:not(.dbscreen).is-leaving { animation: ps-zoom-out var(--t-dur) cubic-bezier(.4, 0, .2, 1) both; pointer-events: none; }
 @keyframes ps-fade-in { from { opacity: 0; } 16% { opacity: 1; } to { opacity: 1; } }
 @keyframes ps-rise { from { opacity: 0; transform: translateY(26px) scale(.985); } to { opacity: 1; transform: none; } }
 @keyframes ps-zoom-out { to { opacity: 0; transform: scale(1.06); filter: blur(6px); } }
@@ -2843,3 +2843,7 @@ html.no-anim .db-main.db-swap { animation: none; }
 .db-avwrap { position: relative; display: inline-block; vertical-align: bottom; }
 .db-avfoto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; border-radius: 7px; background: #0d1f3f; }
 .db-photo .db-avfoto { border-radius: 10px; }
+
+/* Intercambio animado del panel lateral al elegir pais/division en el mapa. */
+.dbm__side.dbm-swap { animation: db-swap-in calc(var(--t-dur) * .45) cubic-bezier(.22, 1, .36, 1) both; }
+html.no-anim .dbm__side.dbm-swap { animation: none; }
