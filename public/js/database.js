@@ -556,7 +556,11 @@ PCF.database = (() => {
     const { t, G } = api;
     const seasons = W().seasons(), i = seasons.indexOf(st.season);
     const tm = st.club ? teamOf(st.club, st.season) : null;
-    const body = ({ clubs: viewClubs, club: viewClub, honours: viewHonours, squad: viewSquad, player: viewPlayer, coach: viewCoach })[st.view]();
+    // Puerta de carga honesta: si el pack del contexto (temporada+pais+division)
+    // sigue en vuelo, no se pinta NADA parcial — ni 'sin datos' prematuros ni
+    // inventados de relleno. Solo la pantalla de carga hasta que llegue.
+    const esperandoPack = PCF.packboot && PCF.packboot.leagueReady && !PCF.packboot.leagueReady(st.season, st.country, st.tier);
+    const body = esperandoPack ? '' : ({ clubs: viewClubs, club: viewClub, honours: viewHonours, squad: viewSquad, player: viewPlayer, coach: viewCoach })[st.view]();
     const demoOn = st.demo;
     root.querySelector('.db').innerHTML = `
       <header class="ps__head db-head" style="--i:0"><h1>${E(titleOf())}</h1>${tm ? `<span class="db-head__crest">${G.crest(tm)}</span>` : ''}</header>
@@ -572,7 +576,13 @@ PCF.database = (() => {
         </div>
       </div>
       <main class="db-main db-main--${st.view}" id="db-main">${body}</main>
-      <div class="db-loading" id="db-loading" role="status" aria-label="${E(t('Cargando'))}"><div class="db-loading__ball"></div><span>${E(t('Cargando…'))}</span></div>`;
+      <div class="db-loading" id="db-loading" role="status" aria-label="${E(t('Cargando'))}">
+        <div class="db-loading__frame">
+          <span class="db-loading__tag">${E(t('Base de datos'))}</span>
+          <div class="db-loading__main"><span class="db-loading__ball"></span><b>${E(t('Cargando datos'))}</b><i class="db-loading__num">7</i></div>
+          <div class="db-loading__bar"><span></span></div>
+        </div>
+      </div>`;
     // Toda llegada de contenido entra con la subida suave al ritmo elegido —
     // incluida la recarga perezosa del pack, que antes pisaba la animacion
     // en curso con un corte seco (por eso no se veian las transiciones).
@@ -615,10 +625,20 @@ PCF.database = (() => {
     // Precarga de todas las imagenes pintadas (escudos, fotos de jugadores):
     // las de memoria comparten cache con el DOM y aparecen instantaneas.
     if (mm0) mm0.querySelectorAll('img[src]').forEach(img => pendientes.push(precarga(img.src)));
+    // Solo se hace visible si la carga tarda de verdad: en los cambios
+    // instantaneos (pestanas, contenido en cache) ni parpadea — asi lo
+    // que se percibe es el barrido a la velocidad elegida, no un flash.
+    const mostrar = setTimeout(() => {
+      if (cortina && cortina.isConnected && render.gen === gen && !levantar.hecha) cortina.classList.add('is-in');
+    }, 200);
     const levantar = () => {
       if (!cortina || !cortina.isConnected || render.gen !== gen) return;
+      levantar.hecha = true;
+      clearTimeout(mostrar);
+      cortina.classList.remove('is-in');
       cortina.classList.add('is-out');
-      setTimeout(() => cortina.remove(), 320);
+      const tdur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--t-dur')) || 700;
+      setTimeout(() => cortina.remove(), tdur * 0.4 + 60);
     };
     // Red de seguridad: jamas bloquear la pantalla mas alla de 6s aunque la red se cuelgue.
     Promise.race([Promise.all(pendientes), new Promise(r => setTimeout(r, 6000))]).then(levantar);
@@ -699,7 +719,7 @@ PCF.database = (() => {
     if (!PCF.packboot || !PCF.packboot.ensureLeague) return;
     const ticket = ++fedReq;
     PCF.packboot.ensureLeague(st.season, st.country, st.tier).then(fed => {
-      if (fed && visible && ticket === fedReq) { guardPresence(); render(); }
+      if (visible && ticket === fedReq) { guardPresence(); render(); }
     });
   };
 

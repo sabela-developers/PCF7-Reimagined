@@ -3040,9 +3040,23 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 
 /* Cortina de carga de la base de datos: cubre el contenido hasta que todas
    las imagenes estan en memoria — nada de pintado por trozos (es un juego). */
-.db-loading { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(180deg, rgb(var(--th3-rgb) / .97), rgb(var(--th1-rgb) / .97)); opacity: 1; transition: opacity .3s ease; }
-.db-loading.is-out { opacity: 0; pointer-events: none; }
+.db-loading { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(180deg, rgb(var(--th3-rgb) / .97), rgb(var(--th1-rgb) / .97)); opacity: 0; visibility: hidden; transition: opacity calc(var(--t-dur, 700ms) * .35) ease, visibility 0s linear calc(var(--t-dur, 700ms) * .35); }
+.db-loading.is-in { opacity: 1; visibility: visible; transition: opacity calc(var(--t-dur, 700ms) * .3) ease; }
+.db-loading.is-out { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity calc(var(--t-dur, 700ms) * .35) ease, visibility 0s linear calc(var(--t-dur, 700ms) * .35); }
 .db-loading span { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: rgb(var(--th4-rgb) / .85); }
 .db-loading__ball { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgb(var(--th4-rgb) / .25); border-top-color: rgb(var(--th4-rgb) / .95); animation: db-spin .8s linear infinite; }
 @keyframes db-spin { to { transform: rotate(360deg); } }
 .db { position: relative; }
+
+/* Pantalla de carga estilo PCF7: panel enmarcado metalico con rotulo
+   grande, la marca 7 y barra de barrido indeterminada. Todo en variables
+   de tema (--tb/--th): recolorea con la eleccion del usuario. */
+.db-loading__frame { width: min(560px, 72%); padding: 26px 34px 22px; border: 3px solid rgb(var(--th5-rgb) / .9); outline: 1px solid rgb(var(--th3-rgb) / .8); outline-offset: 4px; border-radius: 4px; background: linear-gradient(180deg, rgb(var(--tb60-rgb, 12 47 122) / .88), rgb(var(--th1-rgb) / .94) 60%, rgb(var(--th3-rgb) / .96)); box-shadow: 0 18px 60px rgb(0 0 0 / .55), inset 0 1px 0 rgb(var(--th4-rgb) / .35); display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden; }
+.db-loading__tag { font-size: 11px; font-weight: 700; letter-spacing: .34em; text-transform: uppercase; color: rgb(var(--th4-rgb) / .9); }
+.db-loading__main { display: flex; align-items: center; gap: 16px; }
+.db-loading__main b { flex: 1; font-size: clamp(20px, 2.6vw, 30px); font-weight: 900; font-style: italic; letter-spacing: .06em; text-transform: uppercase; color: #f1f5f9; text-shadow: 0 2px 8px rgb(0 0 0 / .5); white-space: nowrap; }
+.db-loading__num { font-size: clamp(40px, 5vw, 64px); font-weight: 900; font-style: italic; line-height: .9; color: rgb(var(--th4-rgb) / .9); text-shadow: 0 3px 0 rgb(var(--th1-rgb)), 0 8px 22px rgb(0 0 0 / .55); transform: skewX(-6deg); }
+.db-loading__ball { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 3px solid rgb(var(--th4-rgb) / .25); border-top-color: rgb(var(--th4-rgb) / .95); animation: db-spin .8s linear infinite; }
+.db-loading__bar { height: 8px; border-radius: 4px; background: rgb(var(--th3-rgb) / .8); box-shadow: inset 0 1px 3px rgb(0 0 0 / .6); overflow: hidden; position: relative; }
+.db-loading__bar span { position: absolute; inset: 0 auto 0 0; width: 34%; border-radius: 4px; background: linear-gradient(90deg, rgb(var(--th4-rgb) / .25), rgb(var(--th4-rgb) / .95), rgb(var(--th4-rgb) / .25)); animation: db-loadbar 1.15s ease-in-out infinite; }
+@keyframes db-loadbar { 0% { transform: translateX(-110%); } 100% { transform: translateX(320%); } }

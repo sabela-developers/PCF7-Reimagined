@@ -565,6 +565,15 @@ PCF.packboot = (() => {
 
   /* Carga perezosa: garantiza que la liga season|country|tier esta
      alimentada en la base de datos. Devuelve promesa con true si alimento. */
+  /* readyPacks: el pack ya NO esta en vuelo (alimento o fallo) — la base de
+     datos lo usa para saber si mostrar la pantalla de carga en vez de
+     contenido parcial ('sin datos' prematuro). */
+  const readyPacks = {};
+  function leagueReady(season, country, tier) {
+    const key = season + '|' + country + '|' + Number(tier);
+    if (!REG || !REG[key]) return true;  // sin pack real para este contexto: nada que esperar
+    return !!readyPacks[key];
+  }
   function ensureLeague(season, country, tier) {
     const key = season + '|' + country + '|' + Number(tier);
     if (fedPacks[key]) return Promise.resolve(false);
@@ -574,14 +583,14 @@ PCF.packboot = (() => {
       fedPacks[key] = true;  // marca antes del fetch: reintentos solo tras recargar
       return fetch('data/seasons/' + entry.pack + '.json')
         .then(r => { if (!r.ok) throw new Error('pack ' + r.status); return r.json(); })
-        .then(pack => feedDB(pack, entry.season) > 0)
-        .catch(err => { console.error('[packboot] dbfeed fallo para ' + key, err); delete fedPacks[key]; return false; });
+        .then(pack => { const n = feedDB(pack, entry.season); readyPacks[key] = true; return n > 0; })
+        .catch(err => { console.error('[packboot] dbfeed fallo para ' + key, err); delete fedPacks[key]; readyPacks[key] = true; return false; });
     });
     return go;
   }
 
   return {
-    loadWorld, prepare, ensureLeague,
+    loadWorld, prepare, ensureLeague, leagueReady,
     feedDB,
     alias: aliasClub,
     booted: () => booted,
