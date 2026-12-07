@@ -445,8 +445,9 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   correctos.
   RECOSECHA MASIVA CERRADA (2026-12-07 madrugada): los 446 pendientes
   drenados (FIN limpio, 22 ok / 424 miss — el rabo pobre de Commons) y
-  los 25 ok auditados a ojo AL COMPLETO (12 KEEP, 13 FP purgados:
-  licencias 1066→1053, índice por_club=1131). Patrones sistemáticos
+  los 25 ok auditados a ojo AL COMPLETO (16 KEEP, 9 FP de la recosecha
+  + 4 interurbanos de la colección = 13 purgados: licencias 1066→1053,
+  índice por_club=1131). Patrones sistemáticos
   confirmados y documentados en ROADMAP: interurbano ex-soviético n=5/28
   (el dominante, ya tapado por la pieza 2), foto-evento n=2, proximidad
   geograph sin recinto n=2 (tapado con 'footpath'), ruinas/obras n=2 y

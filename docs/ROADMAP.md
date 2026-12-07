@@ -716,8 +716,9 @@ Recosecha de los 446 pendientes terminada (FIN limpio, 0 errores de red):
 **22 ok / 424 miss** en el run relanzado (+3 ok del primer run truncado =
 25 webp nuevos en total). Tasa de aciertos baja y honesta: los pendientes
 eran el rabo más pobre de Commons. Auditoría visual COMPLETA de los 25
-(artifacts/media/recosecha_auditoria.md): **12 KEEP, 13 FP purgados**
-(licencias 1066→1053, índice regenerado por_club=1131, exacto=1007).
+(artifacts/media/recosecha_auditoria.md): **16 KEEP, 9 FP de la recosecha
++ 4 FP interurbanos de la colección principal = 13 purgados** (licencias
+1066→1053, índice regenerado por_club=1131, exacto=1007).
 
 Patrones CONFIRMADOS SISTEMÁTICOS de la recosecha (ya no anecdóticos):
   - **interurbano ex-soviético n=5/28 (18%)** — el patrón dominante real:
