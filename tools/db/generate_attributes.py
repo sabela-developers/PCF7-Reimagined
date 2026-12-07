@@ -194,12 +194,21 @@ def pos_secundarias(fifa: dict | None, pf: str) -> list[str] | None:
         return None
     meas = (fifa.get("est") or {}).get("meas") or {}
     plist = meas.get("plist") or []
+    # Regla del extremo en alternativas (decision usuario 2026-12-07): si la
+    # medicion trae evidencia de extremo (LW/RW) en cualquier banda, el
+    # jugador es tipo extremo y las variantes LM/RM se muestran como LW/RW —
+    # un extremo que juega a la otra banda lo hace DE extremo, no de
+    # interior (caso Diomande 'LM, RM, ST, LW': extremo izquierdo principal,
+    # extremo derecho secundario). Beckham ('RM, CM', sin RW) sigue interior.
+    has_wing = any((PF_SIDE_COLLAPSE.get((t or "").upper().strip(), (t or "").upper().strip())) in ("LW", "RW") for t in plist)
     out: list[str] = []
     for tok in plist:
         raw = (tok or "").upper().strip()
         if raw in PF_RUIDO:
             continue
         raw = PF_SIDE_COLLAPSE.get(raw, raw)
+        if has_wing and raw in ("LM", "RM"):
+            raw = raw[0] + "W"
         if raw not in PF_VALID or raw == pf or raw in out:
             continue
         out.append(raw)
