@@ -539,6 +539,38 @@ revienta el parser. Índice regenerado: por_club 1144→1145; auditoría
 1067 entradas, FP_CONFIRMADO 26 (sin cambios — es el piso 2), VERIFICADO
 450→451. npm test 15/15 + smoke-mediaflag verdes tras el piloto.
 
+### Estadios: purga piso 2 (2026-12-07, tarde — mismo día del piloto)
+
+Revisión A OJO de los 26 FP_CONFIRMADO del informe (no a ciegas). Purgados
+9 FP reales sin lectura inocente posible (ciudad ajena lejana explícita en
+evidencia, homónimos cruzados o contenido ajeno):
+allianz-stadion__vienne←concierto en Sydney, tivoli__aix-la-chapelle←
+Innsbruck, trud-stadium__tomsk←Podolsk, stade-1er-novembre-1954__alger←
+Batna, stadion-mandala__jayapura←Mandala Krida de Yogyakarta,
+parc-des-sports__thonon-les-bains←BILLETE de un recinto de Shanghái,
+mladost-stadium__lucani←Čakovec, stadion-mladost__krusevac←Strumica,
+stadionul-tineretului__urziceni←Oradea. licencias 1067→1058, por_club
+1145→1136, FP_CONFIRMADO 26→17 en la re-auditoría.
+**bg-stadium__thailande ABSUELTO tras verificación manual en la ficha de
+Commons**: la descripción dice que la foto ES del True BG Stadium de
+Pathum Thani (Tailandia, estadio correcto) — 'Melbourne' era el equipo
+visitante mostrado en la pantalla del estadio, no el lugar. Seguirá
+apareciendo en FP_CONFIRMADO del informe automático (la heurística no
+puede saberlo): NO PURGAR en futuras pasadas. Es foto mediocre (pantalla
+nocturna) pero del sitio correcto — criterio geo, no estético.
+Los 17 FP_CONFIRMADO restantes son exactamente el ruido documentado en el
+informe (personas: moura/pennington/thomas/reyes/barry/papa; clubes y
+rivales: palace/union/colón/bastia/zilina/madrid; metro: zapopan/belem/
+birmingham; región: karnten) + bg-stadium absuelto. Conclusión del piso 2:
+la lista FP_CONFIRMADO queda DRENADA de FP reales evidentes; lo que queda
+en ella es ruido conocido. El siguiente frente sería SOSPECHOSO_ALTO (43,
+mucho homónimo cruzado real tipo avanhard/cair/spartak/yunost/franchi —
+dups evidentes entre ciudades) — piso 3, decisión aparte. Pendiente
+natural: recosecha deliberada de los 9+4 huecos quitando entradas del
+miss a mano, con el harvester ya endurecido + recall por ciudad (el piloto
+rellenó 1 de 5; los homónimos ex-soviéticos/serbios/rumanos probablemente
+den miss honesto, que es el resultado correcto).
+
 ## FUNDACIONAL: SQLite como base de datos de verdad (decision usuario 2026-12-06)
 
 El usuario ha pedido expresamente una BBDD real. Decision: **SQLite** (un
