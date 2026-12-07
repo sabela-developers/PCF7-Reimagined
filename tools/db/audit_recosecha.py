@@ -25,6 +25,14 @@ import json
 import sys
 from pathlib import Path
 
+# La consola Windows suele ser cp1252 y los títulos Commons traen de todo
+# (Łódź reventó la lista con UnicodeEncodeError en plena recosecha): utf-8
+# si se puede y replace de rescate — nunca tumbar la auditoría por un print.
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 OUT = ROOT / "public" / "media" / "estadios"
