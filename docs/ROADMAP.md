@@ -960,6 +960,27 @@ regenerado, faltan < 10% en big5 y < 25% global.
 
 - **Foto de Arda Güler**: el usuario pide una mejor — revisar la asignada, buscar en Wikimedia una más reciente/de frente y forzar sustitución en el almacén, republicar.
 - **Recosecha de estadios**: el buscador hay que rehacerlo (507 fallidos, la última pasada solo rescató 22/446 — busca con estrategia demasiado frágil; la especificación con evidencia está en el informe de huecos y commits de esa fecha).
+
+### Estado del buscador de estadios (2026-12-07, verificado con muestra)
+
+El buscador rehecho (variantes sin patrocinador, queries difusas, tolerancia
+a inflexiones) subio el recall de ~1/20 a 10/20 PERO con falsos positivos
+graves. Las validaciones compensatorias actuales NO bastan: con ellas el
+recall cae a 5/20 y los FP peores sobreviven:
+- America First Field → foto del telescopio Webb ("Webb's First Deep Field":
+  solapan los tokens 'first'+'field')
+- Stadiumi Laçi → estadio homonimo equivocado (Adem Jashari)
+- Beijing Fengtai → campo de softball (deporte equivocado)
+
+PROHIBIDO cosechar con el buscador actual. La pieza que falta es validacion
+por EVIDENCIA DEL ARCHIVO, no por tokens del nombre: las categorias de
+Commons del fichero candidato deben colgar del arbol stadium/football
+(o el club en cuestion), y la geo del fichero debe caer cerca de la ciudad.
+Sin eso, cualquier solape de tokens cuela objetos ajenos. Implementacion
+pendiente: consulta de categories del fileinfo (clcontinue para subir por
+el arbol) + descarte si la evidencia contradicce (depositos, telescopios,
+softball).
+
 - **Escudos**: apenas 17/~1.900 — arrancar la cosecha cuando la de jugadores lo permita.
 - **Presidentes, patrocinadores y presupuestos por temporada** (decision del usuario: HACERLO, sin evaluacion de viabilidad): pipeline de datos reales por club y ano en la Base de datos — presidentes (con fotos de Wikimedia como jugadores/estadios), patrocinadores y presupuesto del club en cada temporada. Datos por ano siempre, no solo la actual.
 - **Extrapolación de cracks**: caso Diomande (66 EA pre-explosión siendo titular Leipzig + Mundial) — la curva por edad proyecta poco para jugadores con evidencia de explosión reciente; posible mejora de diseño, no bug.
