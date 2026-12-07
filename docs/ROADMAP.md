@@ -928,3 +928,20 @@ el buscador de la recosecha no encuentra fotos que existen — revisar la
 estrategia de busqueda misma (probablemente exige titulo exacto o busca en
 esquema equivocado) ademas de la cascada de variantes. El exito se mide en
 recall: big5 24-27 de 90% a 98%+.
+
+## INFORME huecos de estadios (2026-12-07): artifacts/media/estadios_informe_huecos.json
+
+MEDICION COMPLETA sobre los 1.962 clubes del juego: mapeados 1.131 (58%),
+FALTAN 831 (42%) — mucho peor que el 90% de big5: las ligas grandes estan
+bien cubiertas pero cientos de clubes medianos/menores no. Categorias:
+- 518 NOMBRE-REAL: el nombre es correcto y aun asi fallo la recosecha ->
+  el buscador es el problema central (ver evidencia Commons srsearch arriba)
+- 308 SIN-NOMBRE: el club NO TIENE nombre de estadio en los datos ->
+  backfill previo desde Wikidata (propiedad estadio del club) u OFB,
+  luego la misma cascada
+- 5 PATROCINIO: cascada anti-patrocinio ya especificada
+ESTRATEGIA en 3 frentes: (1) rehacer el buscador con srsearch namespace 6
++ puntuacion por similitud y foto exterior, midiendo recall en muestra de
+20 antes de masiva; (2) backfill de nombres de estadio para los 308;
+(3) cascada de variantes para patrocinio/erratas. Verificacion: informe
+regenerado, faltan < 10% en big5 y < 25% global.
