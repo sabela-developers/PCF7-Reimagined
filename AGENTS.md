@@ -328,9 +328,22 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   desde 1993/94 de ENG/ESP/ITA/DEU/FRA/NLD/BEL/PRT/TUR/GRC/SCO) cacheados en
   artifacts/positions/fd_csv/; clasificación calculada con desempate por liga
   (cara a cara en ESP/ITA/PRT/TUR/GRC, DG general en el resto). Join de
-  nombres por variantes de la tabla club + alias manual curado (FD_ALIAS);
-  cobertura 94-100% en las 11 ligas; los irresolubles son clubes descendidos
-  que nunca vuelven a un pack (no necesitan pp). El puente packboot.feedDB
+  nombres por variantes de la tabla club + alias manual curado (FD_ALIAS).
+  Calidad del join (ladrillo 2026-12-07): el matcher se construye POR
+  TEMPORADA OBJETIVO (solo clubes del pack que recibe el pp) — la ambigüedad
+  entre entidades de épocas distintas desaparece por construcción —, los
+  alias admiten LISTA de candidatos para identidades que cambian de entidad
+  ('Belenenses' = CF Os Belenenses pre-2018 y B-SAD después; 'Mouscron' =
+  Excelsior pre-2010 y Excel después; 'Oftasspor'/'Hacettepespor' = Hacettepe;
+  'Waasland-Beveren' cae en SK Beveren por la ficción del pack — el club real
+  nunca aparece), y el parser acepta las columnas HT/AT de los CSV griegos
+  2000-2005 (antes leía 0 partidos: media década sin pp en GRC). Auditoría
+  bloqueada en tests: 0 supervivientes sin pp en las 11 ligas × 27 temporadas;
+  los huecos de numeración restantes en las grandes son descensos legítimos
+  comprobados contra las tablas (playoff Reggina/Atalanta/Bologna, Juve
+  Calciopoli, Elche administrativo). El informe unresolved es ruidoso a
+  propósito: los packs incompletos no contienen a todos los clubes reales y
+  esos nombres no resuelven — no necesitan pp. El puente packboot.feedDB
   pasa pp → pos_prev y database.js ordena con él. Límites: deducciones de
   puntos administrativas no se reflejan; ligas con playoff final (BEL desde
   2009/10, GRC algunos años) pueden desviarse en puestos medios — es

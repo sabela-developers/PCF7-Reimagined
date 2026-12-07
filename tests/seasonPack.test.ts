@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { loadSeasonPack, type SeasonPack } from '../src/core/db/seasonPack';
@@ -332,6 +332,103 @@ describe('SeasonPack (datos históricos)', () => {
       expect(p).toBeGreaterThanOrEqual(1);
       expect(p).toBeLessThanOrEqual(20);
     }
+  });
+
+  it('pp: ningún superviviente se queda sin posición en las ligas football-data (join 2026-12-07)', () => {
+    // Spec ROADMAP 'Calidad del join de posiciones': el cruce de nombres de
+    // football-data con los clubes del pack es por temporada objetivo (la
+    // ambigüedad entre entidades de épocas distintas desaparece por
+    // construcción) con alias multivalor para las identidades que cambian
+    // de entidad (Belenenses/B-SAD, Excelsior/Excel Mouscron, OFTAŞ/Hacettepe,
+    // formatos antiguos HT/AT de los CSV griegos 2000-2005 incluidos).
+    // Invariante duro medible sin depender del join: un club presente en dos
+    // packs consecutivos de la misma competición SOBREVIVIÓ en primera, así
+    // que la posición de la temporada anterior es un hecho que debe viajar.
+    // Medido 2026-12-07: 0 violaciones en las 11 ligas con cobertura.
+    const FD_COMPS = ['ESP-LL', 'ENG-PL', 'ITA-SA', 'DEU-BL', 'FRA-L1', 'NLD-ED',
+                      'BEL-PL', 'PRT-PL', 'TUR-SL', 'GRC-L1', 'SCO-L1'];
+    const dir = resolve(__dirname, '../public/data/seasons');
+    const prevLabel = (label: string) => {
+      const y0 = Number(label.slice(0, 4));
+      return `${y0 - 1}-${String(y0 % 100).padStart(2, '0')}`;
+    };
+    const violaciones: string[] = [];
+    for (const comp of FD_COMPS) {
+      const packs = new Map<string, SeasonPack>();
+      for (const label of readdirSync(dir).map(f => f.replace('.json', ''))) {
+        const stem = label.startsWith(`${comp}-`) ? label : null;
+        if (!stem) continue;
+        const season = stem.slice(comp.length + 1);
+        packs.set(season, JSON.parse(readFileSync(resolve(dir, `${stem}.json`), 'utf8')) as SeasonPack);
+      }
+      for (const [label, pack] of packs) {
+        const prev = packs.get(prevLabel(label));
+        if (!prev) continue;
+        const prevQids = new Set(prev.clubs.map(c => c.club_qid).filter(Boolean));
+        for (const club of pack.clubs) {
+          if (club.club_qid && prevQids.has(club.club_qid) && club.pp == null) {
+            violaciones.push(`${comp} ${label}: ${club.club_name}`);
+          }
+        }
+      }
+    }
+    expect(violaciones).toEqual([]);
+  });
+
+  it('pp: regresión del parser HT/AT — las temporadas griegas 2000-2005 llevan posiciones', () => {
+    // Los CSV de football-data de Grecia anteriores a 2005/06 usan columnas
+    // HT/AT en vez de HomeTeam/AwayTeam y el parser leía 0 partidos: media
+    // década de la liga griega sin posiciones (Olympiacos sin su pp=1 pese
+    // a su racha de campeonatos 1997-2003). La tabla calculada de 2000/01:
+    // Olympiacos campeón, Panathinaikos 2º y AEK 3º — así debe arrancar el
+    // pack 2001/02.
+    const grc = JSON.parse(
+      readFileSync(resolve(__dirname, '../public/data/seasons/GRC-L1-2001-02.json'), 'utf8'),
+    ) as SeasonPack;
+    const ppOf = (fragment: string) =>
+      grc.clubs.find(c => (c.club_name ?? '').includes(fragment))?.pp;
+    expect(ppOf('Olympiacos')).toBe(1);
+    expect(ppOf('Panathinaikos')).toBe(2);
+    expect(ppOf('AEK')).toBe(3);
+    // el resto de supervivientes del pack también la llevan (el pack solo
+    // cubre 8 de los 16 clubes reales: los huecos de numeración son ruido
+    // correcto de cobertura, no del join)
+    for (const club of grc.clubs) {
+      expect(typeof club.pp).toBe('number');
+    }
+  });
+
+  it('pp: regresión de alias multivalor por época (B-SAD, Hacettepe, Beveren)', () => {
+    // Identidades que cambian de entidad según la era: el nombre de
+    // football-data es el mismo pero el club real es otro. Los candidatos
+    // del alias se prueban en orden y gana el que existe en el pack —
+    // como las dos entidades nunca coexisten en una temporada, el join es
+    // correcto en ambas épocas (spec y diseño en export_positions.py).
+    const prt = JSON.parse(
+      readFileSync(resolve(__dirname, '../public/data/seasons/PRT-PL-2019-20.json'), 'utf8'),
+    ) as SeasonPack;
+    // 'Belenenses' de football-data en 2018/19 es la SAD escindida (B-SAD
+    // en el pack), no el C.F. Os Belenenses original: pp=9 en 2019/20
+    const bsad = prt.clubs.find(c => c.club_name === 'B-SAD');
+    expect(bsad).toBeDefined();
+    expect(typeof bsad?.pp).toBe('number');
+    // Gençlerbirliği OFTAŞ ('Oftasspor' en 2007/08) se renombró Hacettepe:
+    // mismo club, la posición viaja al pack 2008/09
+    const tur = JSON.parse(
+      readFileSync(resolve(__dirname, '../public/data/seasons/TUR-SL-2008-09.json'), 'utf8'),
+    ) as SeasonPack;
+    const hacettepe = tur.clubs.find(c => (c.club_name ?? '').includes('Hacettepe'));
+    expect(hacettepe).toBeDefined();
+    expect(hacettepe?.pp).toBe(11);
+    // Waasland-Beveren nunca existe en los packs (su hueco lo ocupa SK
+    // Beveren por ruido upstream): en la ficción del pack el slot es de
+    // Beveren y la posición es consistente con ella
+    const bel = JSON.parse(
+      readFileSync(resolve(__dirname, '../public/data/seasons/BEL-PL-2013-14.json'), 'utf8'),
+    ) as SeasonPack;
+    const beveren = bel.clubs.find(c => (c.club_name ?? '').includes('Beveren'));
+    expect(beveren).toBeDefined();
+    expect(beveren?.pp).toBe(13);
   });
 
   it('loadSeasonPack parsea la respuesta del servidor', async () => {

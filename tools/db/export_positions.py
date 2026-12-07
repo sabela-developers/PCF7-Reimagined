@@ -205,14 +205,24 @@ FD_ALIAS = {
     "Standard Liege": "Standard Liège", "Genk": "K.R.C. Genk",
     "Gent": "K.A.A. Gent", "Charleroi": "R. Charleroi S.C.",
     "Westerlo": "K.V.C. Westerlo", "Lokeren": "K.S.C. Lokeren Oost-Vlaanderen",
-    "Mouscron": "Royal Excel Mouscron", "Lierse": "Lierse S.K.",
+    "Mouscron": ["Royal Excelsior Mouscron", "Royal Excel Mouscron"], "Lierse": "Lierse S.K.",
+    "Germinal": ["Beerschot A.C.", "Beerschot"],
     "Antwerp": "Royal Antwerp F.C.", "La Louviere": "R.A.A. Louviéroise",
     "Mechelen": "KV Mechelen", "Sint-Truiden": "Sint-Truidense V.V.",
     "Beveren": "K.S.K. Beveren", "Molenbeek": "R.W.D. Molenbeek",
     "Oostende": "K.V. Oostende", "Zulte-Waregem": "S.V. Zulte Waregem",
     "Cercle Brugge": "Cercle Brugge K.S.V.", "Roeselare": "K.S.V. Roeselare",
     "Tubize": "A.F.C. Tubize", "Kortrijk": "K.V. Kortrijk",
-    "Eupen": "K.A.S. Eupen", "Waasland-Beveren": "Waasland-Beveren",
+    "Eupen": "K.A.S. Eupen",
+    # Waasland-Beveren (club real) no aparece nunca en los packs: su hueco lo
+    # ocupa SK Beveren por ruido upstream (el pipeline cree que Beveren siguió
+    # en primera). En el mundo del juego el slot es de SK Beveren, así que el
+    # fallback es consistente con la ficción del pack.
+    "Waasland-Beveren": ["Waasland-Beveren", "SK Beveren", "KSK Beveren"],
+    "Beerschot VA": ["K Beerschot VA", "Beerschot"],
+    "RWD Molenbeek": "R.W.D. Molenbeek",
+    "Waregem": "S.V. Zulte Waregem",
+    "Louvieroise": "R.A.A. Louviéroise",
     "Leuven": "Oud-Heverlee Leuven", "Lommel": "Lommel S.K.",
     "Union SG": "Royale Union Saint-Gilloise", "Seraing": "R.F.C. Seraing (1922)",
     "Beerschot": "K. Beerschot V.A.C.", "Dender": "F.C.V. Dender E.H.",
@@ -221,7 +231,7 @@ FD_ALIAS = {
     "Benfica": "S.L. Benfica", "Porto": "FC Porto", "Sp Lisbon": "Sporting CP",
     "Sp Braga": "S.C. Braga", "Guimaraes": "Vitória S.C.",
     "Boavista": "Boavista F.C.", "Maritimo": "C.S. Marítimo",
-    "Belenenses": "C.F. Os Belenenses", "Pacos Ferreira": "F.C. Paços de Ferreira",
+    "Belenenses": ["C.F. Os Belenenses", "B-SAD"], "Pacos Ferreira": "F.C. Paços de Ferreira",
     "Nacional": "C.D. Nacional", "Coimbra": "Associação Académica de Coimbra – O.A.F.",
     "Setubal": "Vitória F.C.", "Leiria": "U.D. Leiria",
     "Rio Ave": "Rio Ave F.C.", "Olhanense": "S.C. Olhanense",
@@ -264,6 +274,10 @@ FD_ALIAS = {
     "Pendikspor": "Pendikspor", "Kocaelispor": "Kocaelispor",
     "Ankaraspor": "Ankaraspor", "Manisaspor": "Manisaspor",
     "Elazigspor": "Elazığspor", "Kayseri Erciyesspor": "Kayseri Erciyesspor",
+    # Gençlerbirliği OFTAŞ se renombró Hacettepe SK en 2008: mismo club,
+    # football-data usa 'Oftasspor' en 2007-08 y 'Hacettepespor' en 2008-09.
+    "Oftasspor": ["Hacettepe S.K.", "Hacettepe"],
+    "Hacettepespor": ["Hacettepe S.K.", "Hacettepe"],
     "Sakaryaspor": "Sakaryaspor", "Caykur Rizespor": "Çaykur Rizespor",
     "A. Sebatspor": "Akçaabat Sebatspor", "Buyuksehyr": "İstanbul Başakşehir F.K.",
     # Grecia
@@ -288,7 +302,13 @@ FD_ALIAS = {
     "AEK": "AEK Athens F.C.", "Larisa": "Athlitiki Enosi Larissa F.C.",
     "OFI": "OFI Crete F.C.", "Olympiakos Volou": "Olympiacos Volos F.C.",
     "Doxa Dramas": "Doxa Drama F.C.", "Niki Volos": "Niki Volos F.C.",
-    "Kallithea": "Athens Kallithea F.C.", "Panserraikos ": "Panserraikos F.C.",
+    "Kallithea": "Athens Kallithea F.C.", "Kalithea": "Athens Kallithea F.C.",
+    "Panahaiki": "Panachaiki F.C.", "Yiannina": "PAS Giannina F.C.",
+    "Paniliakos": "Paniliakos F.C.", "Proodeytiki": "Proodeftiki F.C.",
+    "Trikala": "Trikala F.C.", "Athinaikos": "Athinaikos F.C.",
+    "Eth Asteras": "Ethnikos Asteras F.C.", "Ethnikos Asteras": "Ethnikos Asteras F.C.",
+    "Kalamata": "Kalamata F.C.", "Chalkidona": "Chalkidona F.C.",
+    "Panserraikos ": "Panserraikos F.C.",
     # Escocia
     "Celtic": "Celtic F.C.", "Rangers": "Rangers F.C.",
     "Aberdeen": "Aberdeen F.C.", "Hearts": "Heart of Midlothian F.C.",
@@ -315,6 +335,13 @@ def prev_label(label: str) -> str:
     """'2000-01' -> '1999-00'."""
     y0 = int(label[:4])
     return f"{y0 - 1}-{(str(y0 % 100).zfill(2))}"
+
+
+def next_label(label: str) -> str:
+    """'1999-00' -> '2000-01'. El formato es 'AAAA-nn' con nn=(AAAA+1)%100:
+    el segundo componente de la temporada siguiente es (y0+2)%100."""
+    y0 = int(label[:4])
+    return f"{y0 + 1}-{(str((y0 + 2) % 100).zfill(2))}"
 
 
 def fd_code(label: str) -> str:
@@ -364,8 +391,10 @@ def parse_matches(path: Path) -> list[tuple[str, str, int, int]]:
     out = []
     text = path.read_bytes().decode("latin-1")
     for row in csv.DictReader(io.StringIO(text)):
-        home = (row.get("HomeTeam") or "").strip()
-        away = (row.get("AwayTeam") or "").strip()
+        # Los CSV antiguos de football-data (Grecia 2000-2005) usan HT/AT en
+        # vez de HomeTeam/AwayTeam.
+        home = (row.get("HomeTeam") or row.get("HT") or "").strip()
+        away = (row.get("AwayTeam") or row.get("AT") or "").strip()
         try:
             hg, ag = int(row.get("FTHG") or ""), int(row.get("FTAG") or "")
         except ValueError:
@@ -447,28 +476,39 @@ def club_name_index() -> dict[str, list[tuple[str, str]]]:
     return out
 
 
-def pack_clubs(comp: str) -> dict[str, dict]:
-    """qid -> {title, names} de los clubes que aparecen en packs de la comp."""
+def pack_clubs(comp: str, label: str) -> dict[str, dict]:
+    """qid -> {title, names} de los clubes del pack de UNA temporada.
+
+    El matcher se construye por temporada objetivo (no con la unión de todas
+    las temporadas de la competición): así la ambigüedad entre entidades de
+    épocas distintas que nunca coinciden en una liga (Excelsior Mouscron vs
+    Excel Mouscron, Belenenses vs B-SAD, Germinal Beerschot vs Beerschot
+    moderno) desaparece por construcción, y la resolución de nombres de
+    football-data solo puede caer en clubes que de verdad jugaban esa
+    temporada. Los clubes ausentes del pack por huecos de datos simplemente
+    no se resuelven — no necesitan pp porque no están en el pack."""
     out: dict[str, dict] = {}
-    for path in sorted(SEASONS_DIR.glob(f"{comp}-*.json")):
-        pack = json.loads(path.read_text(encoding="utf-8"))
-        for club in pack.get("clubs", []):
-            qid = club.get("club_qid")
-            if not qid:
-                continue
-            entry = out.setdefault(qid, {"title": club.get("club_wikipedia_title") or "", "names": set()})
-            for n in (club.get("club_wikipedia_title"), club.get("club_name")):
-                if n:
-                    entry["names"].add(n)
+    path = SEASONS_DIR / f"{comp}-{label}.json"
+    if not path.exists():
+        return out
+    pack = json.loads(path.read_text(encoding="utf-8"))
+    for club in pack.get("clubs", []):
+        qid = club.get("club_qid")
+        if not qid:
+            continue
+        entry = out.setdefault(qid, {"title": club.get("club_wikipedia_title") or "", "names": set()})
+        for n in (club.get("club_wikipedia_title"), club.get("club_name")):
+            if n:
+                entry["names"].add(n)
     return out
 
 
-def build_matcher(comp: str) -> tuple[dict[str, str], dict[str, str]]:
-    """Índice nombre-normalizado -> qid para los clubes de la competición.
+def build_matcher(comp: str, label: str) -> tuple[dict[str, str], dict[str, str]]:
+    """Índice nombre-normalizado -> qid para los clubes del pack comp-label.
 
     Devuelve (norm_name -> qid, qid -> title). Las claves que normalizan igual
     para dos clubes distintos se descartan (ambigüedad)."""
-    clubs = pack_clubs(comp)
+    clubs = pack_clubs(comp, label)
     ofb = club_name_index()
     norm_map: dict[str, str] = {}
     ambiguous: set[str] = set()
@@ -514,14 +554,25 @@ def resolve_fd_names(comp: str, fd_names: list[str], norm_map: dict[str, str],
 
     for name in sorted(fd_names):
         key = norm(name)
-        # 1) alias manual: el valor se normaliza y se busca en el índice de
-        #    variantes (robusto a títulos de Wikipedia renombrados)
+        # 1) alias manual: el valor (o cada candidato de la lista) se
+        #    normaliza y se busca en el índice de variantes (robusto a
+        #    títulos de Wikipedia renombrados). Los valores multivalor
+        #    cubren identidades que cambian de entidad según la época
+        #    ('Belenenses' = C.F. Os Belenenses pre-2018 pero B-SAD después;
+        #    'Mouscron' = Excelsior pre-2010 pero Excel después): como el
+        #    matcher es de una sola temporada y las dos entidades nunca
+        #    coexisten en ella, gana el primer candidato presente.
         manual = FD_ALIAS.get(name)
         if manual:
-            mk = norm(manual)
-            qid = norm_map.get(mk) or unique_substring(mk)
-            if qid:
-                resolved[name] = qid
+            cands = manual if isinstance(manual, list) else [manual]
+            hit = None
+            for cand in cands:
+                mk = norm(cand)
+                hit = norm_map.get(mk) or unique_substring(mk)
+                if hit:
+                    break
+            if hit:
+                resolved[name] = hit
                 continue
         # 2) exacto normalizado
         if key in norm_map:
@@ -568,8 +619,11 @@ def build_standings_index(only_comp: str | None, skip_download: bool) -> dict:
         if only_comp and comp != only_comp:
             continue
         div = FD_DIV[comp]
-        norm_map, titles = build_matcher(comp)
         for label in sorted(labels):
+            # El matcher se construye contra el pack de la temporada objetivo
+            # (la que recibe el pp), no contra la unión histórica: ver
+            # pack_clubs.
+            norm_map, titles = build_matcher(comp, next_label(label))
             code = fd_code(label)
             path = download_csv(div, code) if not skip_download else (CSV_DIR / f"{div}-{code}.csv")
             if not path or not Path(path).exists():
