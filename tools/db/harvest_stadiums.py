@@ -23,6 +23,20 @@ Anti falsos positivos (mejor hueco que foto equivocada):
   - Se descartan logos, planos, mapas, diagramas y renders.
   - San Mamés, Santiago Bernabéu y Camp Nou se verifican a mano en el log.
 
+Endurecimiento 2026-12-07 (tras la auditoría de FP: cruce masivo de
+homónimos — Leipzig/Salzbourg, Sfântu Gheorghe/Botoșani, ilustración de
+Yeda en 3 'Central Stadium' ex-soviéticos):
+  - RECHAZO DURO de candidatos con ciudad ajena del universo en posición
+    de evidencia del título (paréntesis/coma/cola), fuera de contexto de
+    partido, salvo metro-anidación <50 km — la misma regla exacta con que
+    audit_estadios.py juzga lo ya cosechado (stadium_geo.py compartido).
+  - Si el nombre del estadio es homónimo empírico en los packs (mismo
+    conjunto de tokens significativos en varias ciudades), el título DEBE
+    mencionar la ciudad (o exónimo plegado): el fallback sin ciudad solo
+    vale para nombres únicos.
+  - BAD_TITLE += illustration/signage/maquette (colaron la ilustración
+    de Yeda y el cartel de obras de Brisbane).
+
 Uso: python tools/db/harvest_stadiums.py [--limite N] [--reintentar] [--solo texto]
 """
 
@@ -31,8 +45,11 @@ import json
 import sys
 import threading
 import time
-import unicodedata
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import stadium_geo
+from stadium_geo import norm, sig_tokens, STOPWORDS, city_in_title  # re-exportados para audit/index
 
 try:
     import requests
@@ -65,28 +82,6 @@ def throttle():
         if wait > 0:
             time.sleep(wait)
         _last_start[0] = time.monotonic()
-
-
-def norm(s: str) -> str:
-    s = unicodedata.normalize("NFD", (s or "").lower())
-    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
-    return "".join(c if c.isalnum() else " " for c in s)
-
-
-STOPWORDS = {
-    "estadio", "stadium", "stadion", "stade", "estádio", "de", "del", "el",
-    "la", "los", "las", "the", "municipal", "municipale", "nuevo", "nueva",
-    "new", "campo", "camp", "de", "of", "en", "arena", "parque", "park",
-}
-
-
-def sig_tokens(name: str) -> list[str]:
-    """Tokens significativos del nombre: lo que debe aparecer en el título
-    del fichero para aceptarlo. Con 'Camp Nou' sobra 'nou' (camp es stopword);
-    con 'Estadio de San Mamés' mandan 'san' + 'mames'."""
-    toks = [t for t in norm(name).split() if len(t) > 1]
-    sig = [t for t in toks if t not in STOPWORDS]
-    return sig or toks
 
 
 def slugify(name: str, city: str) -> str:
@@ -151,12 +146,33 @@ def api_get(params: dict):
 
 
 BAD_TITLE = ("logo", "mapa", "map ", "plano", "diagram", "seating", "svg",
-             "render", "esquema", "aerial view of construction", "ticket")
+             "render", "esquema", "aerial view of construction", "ticket",
+             # endurecimiento 2026-12-07: colaron la ILUSTRACIÓN de Yeda en 3
+             # 'Central Stadium' ex-soviéticos y el cartel de obras de
+             # Brisbane en Victoria Park — no son fotos del estadio
+             "illustration", "signage", "maquette")
 
 
-def pick_candidate(pages: list[dict], tokens: list[str], city_tok: str) -> dict | None:
-    """Primer candidato (ranking de Commons) que supera la validación."""
+def pick_candidate(pages: list[dict], tokens: list[str], name: str, city: str,
+                   uni: "stadium_geo.UniversoGeo") -> dict | None:
+    """Primer candidato (ranking de Commons) que supera la validación.
+
+    Endurecimiento 2026-12-07 (misma regla exacta que audit_estadios.py):
+      - si el título menciona la ciudad propia (token o exónimo plegado),
+        el candidato es bueno aunque arrastre ruido metro/rival (Zapopan⊂
+        Guadalajara, 'Bastia' como equipo visitante): la foto afirma ser
+        del sitio correcto — se acepta ANTES de mirar ciudades ajenas;
+      - si no, rechazo duro cuando lleva una ciudad AJENA del universo en
+        posición de evidencia (paréntesis/coma/cola) fuera de contexto de
+        partido, salvo metro-anidación <50 km (Leipzig para Salzbourg,
+        Rousse para Lubiméts);
+      - si el nombre es homónimo empírico en los packs, el título DEBE
+        mencionar la ciudad propia: el fallback sin ciudad es exactamente
+        como se cruzaron los homónimos;
+      - nombres únicos: fallback sin ciudad permitido (SIN_SEÑAL razonable).
+    """
     best_fallback = None
+    homonimo = uni.es_homonimo(name) if uni else False
     for p in pages:
         title = p.get("title") or ""
         low = norm(title)
@@ -170,19 +186,22 @@ def pick_candidate(pages: list[dict], tokens: list[str], city_tok: str) -> dict 
             continue
         if not all(t in low for t in tokens):
             continue
-        # preferencia: el título menciona también la ciudad
-        if city_tok and city_tok in low:
+        # preferencia: el título menciona también la ciudad (o su exónimo)
+        if city_in_title(title, city):
             return p
+        if uni and uni.foreign_en_evidencia(title, name, city):
+            continue
+        if homonimo:
+            continue
         if best_fallback is None:
             best_fallback = p
     return best_fallback
 
 
-def search_photo(name: str, city: str) -> dict | None:
+def search_photo(name: str, city: str, uni: "stadium_geo.UniversoGeo") -> dict | None:
     """Una llamada a la API de Commons: búsqueda full-text en namespace File
     con imageinfo+licencias incrustadas. Devuelve la página elegida o None."""
     tokens = sig_tokens(name)
-    city_tok = (norm(city).split() or [""])[0]
     query = f'"{name}"' if len(name) < 40 else name
     params = {
         "action": "query", "format": "json", "generator": "search",
@@ -193,7 +212,7 @@ def search_photo(name: str, city: str) -> dict | None:
     data = api_get(params)
     pages = (data or {}).get("query", {}).get("pages") or {}
     ordered = sorted(pages.values(), key=lambda x: x.get("index", 99))
-    hit = pick_candidate(ordered, tokens, city_tok)
+    hit = pick_candidate(ordered, tokens, name, city, uni)
     if hit:
         return hit
     # segunda pasada sin la palabra stadium en la query (nombres no ingleses)
@@ -201,7 +220,7 @@ def search_photo(name: str, city: str) -> dict | None:
     data = api_get(params)
     pages = (data or {}).get("query", {}).get("pages") or {}
     ordered = sorted(pages.values(), key=lambda x: x.get("index", 99))
-    return pick_candidate(ordered, tokens, city_tok)
+    return pick_candidate(ordered, tokens, name, city, uni)
 
 
 def thumb_url(ii: dict, side: int) -> str | None:
@@ -288,11 +307,11 @@ def clean_html(s: str) -> str:
     return re.sub(r"<[^>]+>", "", s or "").strip()
 
 
-def harvest_one(task: dict, lic_file) -> str:
+def harvest_one(task: dict, lic_file, uni) -> str:
     dest = OUT / f"{task['slug']}.webp"
     if dest.exists() and dest.stat().st_size > 100:
         return "skip"
-    hit = search_photo(task["name"], task["city"])
+    hit = search_photo(task["name"], task["city"], uni)
     if not hit:
         return "miss"
     ii = (hit.get("imageinfo") or [{}])[0]
@@ -345,6 +364,11 @@ def main() -> None:
 
     stadiums = load_stadiums()
     print(f"[estadios] {len(stadiums)} estadios únicos en los packs", flush=True)
+    # Universo geo compartido con audit_estadios.py: homonimia empírica,
+    # ciudades ajenas en evidencia y metro-anidación (endurecimiento 2026-12-07).
+    uni = stadium_geo.UniversoGeo(HERE.parent.parent, stadiums)
+    print(f"[estadios] universo geo: {len(uni.tokfreq)} tokens de ciudad, "
+          f"{len(uni.homonymous_sets)} nombres homónimos", flush=True)
     miss = {}
     if MISS.exists() and not reintentar:
         try:
@@ -372,7 +396,7 @@ def main() -> None:
     t0 = time.time()
     with open(OUT / "licencias.jsonl", "a", encoding="utf-8") as lic_file:
         for i, task in enumerate(tasks):
-            res = harvest_one(task, lic_file)
+            res = harvest_one(task, lic_file, uni)
             if res == "miss":
                 miss[f"{task['name']}|{task['city']}"] = int(time.time())
                 if len(miss) % 10 == 0:

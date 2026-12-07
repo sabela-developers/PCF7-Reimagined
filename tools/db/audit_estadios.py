@@ -42,6 +42,11 @@ Veredictos:
   SIN_SEÑAL        nombre único sin ciudad en título (fallback razonable).
   SIN_CIUDAD       el pack no trae ciudad: no auditable por esta vía.
 
+2026-12-07 (tarde): toda la lógica geo vive en stadium_geo.py, compartida
+con el harvester endurecido — lo que la auditoría marca FP es exactamente
+lo que el harvester ya no admite. Este script es solo composición de
+señales y redacción del informe.
+
 Ubicacion: tools/db/audit_estadios.py (herramienta durable versionada).
 Salida:
   artifacts/analysis/estadios_fp_detalle.json
@@ -49,7 +54,6 @@ Salida:
 """
 
 import json
-import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -63,243 +67,33 @@ spec = importlib.util.spec_from_file_location("hs", ROOT / "tools" / "db" / "har
 hs = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hs)
 
-norm = hs.norm
-
-VOCAB = set("""
-file jpg jpeg png webp panorama panoramic pano view vista interior exterior
-aerial air night day noche match game partido fans ultras crowd tribune tribuna
-entrance gate puerta main stand grada gradas pitch field cesped hierba
-lawn ground new neu neue nueva nuevo old alt viejo vella west east north
-south ost nord sud westen este oeste football futbol fussball calcio
-soccer club fc sc ac cf cd ud afc ssc as ss us bc fk sk nk ogc msk cska
-sport sports sporting sportpark sportcomplex sportanlage complex complexo
-centre center centrum centrale central nacional national nation olympic
-olympia olimpico olympique olympiastadion olimpiyskiy arena stadion stadium
-stadio stade estadio stadionul stadiwm stadyumu stadyum stadionu
-stadions giornata eroffnung inauguration final finale cup copa
-del rey champions league uefa euro wm wc world cup gegen versus vs x v
-during before after zwischen between hosting playing performing performs
-concert show tour women woman screen true bei bei der the and und avec
-pour for zur zum im in am an ao au aus al el il lo gli la le les von vom
-van ten ter op het den der dem das ein eine une los en de des di du anno
-year jahr mens frauen saison season abril avril january february march
-april may june july august september october november december enero
-febrero marzo mayo junio julio agosto septiembre octubre noviembre diciembre
-januar februar marz mai juni juli oktober dezember sept mai
-street road avenue lane drive boulevard under reconstruction construction
-entree entrance entre geograph google commons wikipedia photo photograph
-bild image img autor autorretrato sombra desde mural wall partido
-""".split())
-# las STOPWORDS del propio harvester (municipal/estadio/arena...) tampoco
-# pueden ser evidencia de ciudad: forman parte del nombre, no del lugar
-VOCAB |= hs.STOPWORDS
-
-# países y regiones frecuentes en sufijos de Commons: contexto, no ciudad
-COUNTRIES = set("""
-mexico argentina brazil brasil espana spain spanien france frankreich italy
-italia italien germany deutschland alemania england portugal chile peru
-colombia uruguay paraguay bolivia ecuador venezuela usa canada japan japon
-korea china russia russland ukraine poland polen romania rumanien hungary
-ungarn serbia serbien croatia kroatien greece griechenland turkey turkei
-sweden schweden norway norwegen denmark danemark finland finnland austria
-osterreich switzerland schweiz suisse belgium belgien belgique netherlands
-niederlande holland scotland schottland wales ireland irland czech tschechien
-slovakia slowakei slovenia slowenien bulgaria bulgarien albania albanien
-cyprus zypern malta iceland island estonia estland latvia lettland lithuania
-litauen belarus moldova moldawien georgia georgien armenia armenien
-azerbaijan kazakhstan israel egypt agypten morocco marokko algeria algerien
-tunisia tunesien nigeria ghana senegal cameroon kamerun mali guinea congo
-ethiopia kenya uganda tanzania zambia zimbabwe angola mozambique australia
-australien zealand indonesia malaysia thailand vietnam india indien pakistan
-iran iraq saudi arabia arabien qatar bahrain kuwait oman jordan jordanien
-lebanon libanon syria syrien uzbekistan kyrgyzstan tajikistan turkmenistan
-afghanistan bangladesh myanmar philippines singapore taiwan mongolia
-honduras guatemala salvador nicaragua costa panama jamaica haiti cuba
-dominican republica dominicana trinidad barbados bahamas guyana suriname
-belize luxembourg luxemburg liechtenstein monaco andorra marino gibraltar
-kosovo montenegro bosnia herzegovina macedonia mazedonien makedonien
-jalisco catalunya bavaria bayern saxony sachsen brittany bretagne sicily
-sizilien lombardy lombardia tuscany toscana andalusia andalucia galicia
-""".split())
-
-# marcadores de contexto de partido/evento: lo que sigue suele ser el equipo
-# visitante, la competición o el espectáculo — no evidencia geográfica
-MATCH_MARKERS = (" vs ", " v ", " x ", " gegen ", " contre ", " between ",
-                 " ultras ", " fans ", " playing ", " hosting ", " performing ",
-                 " during ", " match ", " partido ", " spiel ", " incontro ",
-                 " begegnung ")
-
-
-def sig_text_tokens(text: str) -> list[str]:
-    return [t for t in norm(text).split() if len(t) > 2 and t not in VOCAB and not t.isdigit()]
-
-
-def stem_of(title: str) -> str:
-    """'File:X Y.jpg' -> 'X Y' sin extensión ni prefijo File:."""
-    t = re.sub(r"^File:", "", title or "")
-    return re.sub(r"\.(jpe?g|png|webp|gif|tif{1,2})$", "", t, flags=re.I)
-
-
-def evidence_positions(stem: str) -> set[str]:
-    """Tokens en posición de evidencia geográfica del título original:
-    dentro de paréntesis, tras coma, o cola final del nombre de fichero.
-    La cola se calcula sobre los tokens YA filtrados (sin dígitos ni
-    vocabulario): en 'Red Bull Arena Leipzig (1 von 1)' la evidencia es
-    'leipzig', no la numeración."""
-    out = set()
-    for m in re.finditer(r"\(([^)]*)\)", stem):
-        out.update(sig_text_tokens(m.group(1)))
-    for m in re.finditer(r",([^,\(\)]+)", stem):
-        out.update(sig_text_tokens(m.group(1)))
-    tail = sig_text_tokens(stem)[-3:]
-    out.update(tail)
-    return out
-
-
-def match_context_tokens(stem: str) -> set[str]:
-    """Tokens de contexto de partido: todo lo posterior a un marcador y el
-    token inmediatamente anterior ('Borussia Dortmund vs Athletic Bilbao':
-    tanto dortmund como bilbao son equipos, no el lugar)."""
-    low = " " + norm(stem) + " "
-    out = set()
-    for mk in MATCH_MARKERS:
-        i = low.find(mk)
-        if i >= 0:
-            before = low[:i].split()
-            if before:
-                out.add(before[-1])
-            rest = low[i + len(mk):]
-            for t in rest.split():
-                if len(t) > 2 and t not in VOCAB and not t.isdigit():
-                    out.add(t)
-    return out
-
-
-def _cskeleton(t: str) -> str:
-    """Esqueleto consonántico: los exónimos conservan consonantes y varían
-    vocales/finales (valencia/valence→vlnc, cairo/caire→cr, petersburg/
-    petersbourg→ptrsbrg) mientras que ciudades distintas divergen
-    (santos→snts ≠ santa→snt)."""
-    return "".join(c for c in t if c not in "aeiou")
-
-
-def same_city_variant(tok: str, own_toks: set[str]) -> bool:
-    """¿'tok' es una variante exónima del nombre de la propia ciudad? Los
-    packs usan exónimos franceses (Valence, Saint-Pétersbourg, Le Caire) y
-    Commons los endónimos ingleses/locales (Valencia, Saint Petersburg,
-    Cairo). Sin esto la propia ciudad se marca ajena."""
-    for ct in own_toks:
-        st, sc = _cskeleton(tok), _cskeleton(ct)
-        if len(st) >= 3 and st == sc:
-            return True
-        # esqueletos de 2 consonantes solo pliegan palabras largas (cairo/
-        # caire sí; lyon/lens no — ciudades distintas de verdad)
-        if len(st) == 2 and st == sc and len(tok) >= 5 and len(ct) >= 5:
-            return True
-        if len(tok) >= 5 and len(ct) >= 5 and (tok in ct or ct in tok):
-            return True
-    return False
+import stadium_geo
+from stadium_geo import (
+    norm, sig_text_tokens, stem_of, evidence_positions, match_context_tokens,
+    same_city_variant, city_in_title, haversine_km, COUNTRIES,
+)
 
 
 def load_entries() -> dict[str, dict]:
     out = {}
-    for line in (ROOT / "public" / "media" / "estadios" / "licencias.jsonl").read_text(encoding="utf-8").splitlines():
+    lic = ROOT / "public" / "media" / "estadios" / "licencias.jsonl"
+    for line in lic.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line:
             continue
         d = json.loads(line)
-        out[d["file"]] = d
+        # solo entradas cuyo fichero existe de verdad: las purgas borran el
+        # webp y la línea de atribución, pero si quedara una línea huérfana
+        # (purga manual a medias) no debe auditar lo que ya no está
+        if (ROOT / "public" / "media" / d["file"]).exists():
+            out[d["file"]] = d
     return out
 
 
 def main() -> None:
     entries = load_entries()
     stadiums = hs.load_stadiums()  # {'name|city': {name, city, slug, refs}}
-
-    # universo de tokens de ciudad con frecuencia (cuántas ciudades lo usan).
-    # Base 1: ciudades de los packs. Base 2: ciudades de la tabla club de
-    # OpenFootballBase (miles de clubes de todo el mundo) — sin ella no se
-    # detectan Ryazan/Petrozavodsk/Sydney, ciudades sin club jugable en packs.
-    # Los tokens solo-upstream exigen len>=5 para no importar ruido de
-    # palabras comunes que coinciden con pueblos remotos.
-    tokfreq = defaultdict(set)
-    for info in stadiums.values():
-        cn = norm(info["city"])
-        for t in cn.split():
-            if len(t) > 3:
-                tokfreq[t].add(cn)
-    try:
-        import duckdb
-        con = duckdb.connect()
-        g = (ROOT / "artifacts" / "openfootballbase" / "club" / "*.parquet").as_posix()
-        for (cty,) in con.execute(
-                f"SELECT DISTINCT city FROM read_parquet('{g}', union_by_name=true) WHERE city IS NOT NULL").fetchall():
-            for t in norm(cty or "").split():
-                if len(t) >= 5:
-                    tokfreq[t].add(norm(cty))
-    except Exception as exc:
-        print(f"[aviso] sin universo upstream de ciudades: {exc}", flush=True)
-    generic_city_toks = {t for t, cs in tokfreq.items() if len(cs) >= 3}
-
-    # centroides por ciudad (media de lon/lat de sus clubes upstream): la
-    # geo-anidación (Zapopan⊂Guadalajara, Belém⊂Lisboa, Aston⊂Birmingham) es
-    # la clase de ruido dominante — una foto del estadio correcto en la misma
-    # área metropolitana NO es un falso positivo.
-    city_centroid: dict[str, tuple[float, float]] = {}
-    try:
-        rows = con.execute(f"""
-            SELECT city, AVG(lon), AVG(lat) FROM read_parquet('{g}', union_by_name=true)
-            WHERE city IS NOT NULL AND lon IS NOT NULL AND lat IS NOT NULL
-            GROUP BY city
-        """).fetchall()
-        for cty, lon, lat in rows:
-            if lon is not None and lat is not None:
-                city_centroid[norm(cty)] = (float(lon), float(lat))
-    except Exception as exc:
-        print(f"[aviso] sin centroides upstream: {exc}", flush=True)
-
-    def centroid_of(ncity: str):
-        """centroide de una ciudad normalizada, con plegado de exónimos."""
-        if ncity in city_centroid:
-            return city_centroid[ncity]
-        for c in city_centroid:
-            if c and ncity and (c in ncity or ncity in c) and len(c) >= 5:
-                return city_centroid[c]
-            tokens_c = c.split()
-            if any(same_city_variant(t, set(ncity.split())) for t in tokens_c if len(t) > 3):
-                return city_centroid[c]
-        return None
-
-    def haversine_km(a, b) -> float:
-        from math import radians, sin, cos, asin, sqrt
-        lon1, lat1 = radians(a[0]), radians(a[1])
-        lon2, lat2 = radians(b[0]), radians(b[1])
-        h = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
-        return 2 * 6371 * asin(sqrt(h))
-
-    def metro_nested(ncity: str, foreign_tok: str) -> bool:
-        """¿la ciudad ajena está a <50km de la propia? Entonces es la misma
-        área metropolitana y la foto muy probablemente es correcta."""
-        c1 = centroid_of(ncity)
-        if not c1:
-            return False
-        for cand in tokfreq.get(foreign_tok, ()):
-            if ncity == cand or ncity in cand or cand in ncity:
-                continue
-            c2 = centroid_of(cand)
-            if c2 and haversine_km(c1, c2) < 50:
-                return True
-        return False
-
-    def is_city_token(t: str) -> bool:
-        return t in tokfreq and t not in generic_city_toks and t not in COUNTRIES
-
-    # homonimia exacta: conjunto de sig tokens compartido entre ciudades
-    byset = defaultdict(set)
-    for info in stadiums.values():
-        key = frozenset(hs.sig_tokens(info["name"]))
-        byset[key].add(norm(info["city"]))
-    homonymous_sets = {k for k, cs in byset.items() if len(cs) > 1}
+    uni = stadium_geo.UniversoGeo(ROOT, stadiums)
 
     # duplicados de commons_title entre ciudades
     bytitle = defaultdict(list)
@@ -315,13 +109,8 @@ def main() -> None:
         own_city_toks = {t for t in ncity.split() if len(t) > 3}
         stem = stem_of(title)
         title_toks = sig_text_tokens(stem)
-        title_low = norm(stem)
 
-        ttoks = set(title_low.split())
-        city_hit = any((t in ttoks or t in title_low) for t in own_city_toks) if own_city_toks else False
-        if not city_hit and own_city_toks:
-            # variantes exónimas: 'valencia' en el título verifica a 'Valence'
-            city_hit = any(same_city_variant(t, own_city_toks) for t in ttoks if len(t) > 3)
+        city_hit = city_in_title(title, city)
 
         name_toks = set(hs.sig_tokens(name))
         pos_toks = evidence_positions(stem)
@@ -332,19 +121,14 @@ def main() -> None:
                        and t not in COUNTRIES
                        and not any(t in ct or ct in t for ct in own_city_toks)]
 
-        def foreign_ok(t: str) -> bool:
-            if not is_city_token(t):
-                return False
-            if same_city_variant(t, own_city_toks):
-                return False
-            return not any(ncity == c or ncity in c or c in ncity for c in tokfreq.get(t, ()))
-
         foreign_pos = sorted({t for t in pos_toks
-                              if foreign_ok(t) and t not in match_toks and t not in name_toks})
-        foreign_any = sorted({t for t in unexplained if foreign_ok(t)})
+                              if uni.foreign_ok(t, own_city_toks, ncity)
+                              and t not in match_toks and t not in name_toks})
+        foreign_any = sorted({t for t in unexplained
+                              if uni.foreign_ok(t, own_city_toks, ncity)})
         # geo-anidación: la ciudad ajena está en la misma área metropolitana
         # (<50km) — la foto es del estadio correcto con otra granularidad
-        metro = sorted({t for t in set(foreign_pos) | set(foreign_any) if metro_nested(ncity, t)})
+        metro = sorted({t for t in set(foreign_pos) | set(foreign_any) if uni.metro_nested(ncity, t)})
         foreign_pos = [t for t in foreign_pos if t not in metro]
         foreign_any = [t for t in foreign_any if t not in metro]
 
@@ -353,7 +137,7 @@ def main() -> None:
         # dup dentro de la misma área metropolitana: mismo estadio físico
         # compartido legítimamente (johanneshov/stockholm, umm salal/doha)
         def cities_near(ca: str, cb: str) -> bool:
-            x, y = centroid_of(ca), centroid_of(cb)
+            x, y = uni.centroid_of(ca), uni.centroid_of(cb)
             return bool(x and y and haversine_km(x, y) < 50)
 
         dup_cities = [dc for dc in dup_cities_all if not (dc and cities_near(ncity, dc))]
@@ -366,7 +150,7 @@ def main() -> None:
                     dup_owner = (x.get("city") or "")
                     break
 
-        homonimo = frozenset(hs.sig_tokens(name)) in homonymous_sets
+        homonimo = uni.es_homonimo(name)
 
         detalle[f] = {
             "stadium": name, "city": city, "commons_title": title,
@@ -466,38 +250,43 @@ def main() -> None:
 
     fp = sorted(f for f, d in detalle.items() if d["verdict"] == "FP_CONFIRMADO")
     alto = sorted(f for f, d in detalle.items() if d["verdict"] == "SOSPECHOSO_ALTO")
-    L.append("## Propuesta de purga (NO ejecutada)")
+    L.append("## Purga por pisos — piso 1 EJECUTADO 2026-12-07")
     L.append("")
-    L.append("Criterio exigido por el plan: falso positivo PROBADO, no sospecha. Propuesta")
-    L.append("en tres pisos, cada uno más conservador:")
+    L.append("Criterio exigido por el plan: falso positivo PROBADO, no sospecha.")
     L.append("")
-    L.append("1. **Purgar ya (FP probado por doble evidencia independiente)**: entradas con")
-    L.append("   ciudad ajena posicional Y dup entre ciudades u homónimo exacto a la vez —")
-    L.append("   en esta pasada: gradski/rousse (vía dup), red-bull-arena/leipzig, ambos")
-    L.append("   stadionul-municipal/sfantu-gheorghe, stade-20-aout/alger. La foto afirma")
-    L.append("   ser de otra ciudad concreta y el estadio tiene homónimos: no hay lectura")
-    L.append("   inocente. Ojo: gradski__lubimets quedó degradado por coords upstream")
-    L.append("   ruidosas pero es del mismo grupo (título 'Gradski Stadium Rousse').")
+    L.append("**Piso 1 ya ejecutado** con tools/db/purge_estadios.py: se borraron los 5 FP")
+    L.append("probados por doble evidencia (gradski__lubimets←rousse, red-bull-arena__")
+    L.append("salzbourg←leipzig, stadionul-municipal__botosani y __miercurea-ciuc←sfântu")
+    L.append("gheorghe, stade-20-aout-1955__meridja←alger), con su línea de licencias y")
+    L.append("anotación en la caché negativa. Ya no aparecen en este informe.")
+    L.append("")
+    L.append("Pisos pendientes, cada uno más conservador:")
+    L.append("")
     L.append("2. **Revisar a ojo antes de purgar**: el resto de FP_CONFIRMADO, descartando")
     L.append("   las clases de ruido documentadas arriba (personas/clubes/regiones).")
     L.append("3. **SOSPECHOSO_ALTO (" + str(len(alto)) + ")**: no purgar a ciegas — incluye tanto")
     L.append("   masacres evidentes (central-stadium ×3 con una ILUSTRACIÓN de Yeda,")
     L.append("   spartak-stadium ×3 con foto de Ryazan, yunost ×2 con Petrozavodsk) como")
     L.append("   comparticiones legítimas del mismo estadio físico. Cada uno exige mirar")
-    L.append("   la ficha de Commons. Alimenta el endurecimiento del harvester, abajo.")
+    L.append("   la ficha de Commons.")
     L.append("")
-    L.append(f"Total candidatos piso 1+2: {len(fp)} ficheros. La purga sería: borrar el")
-    L.append("webp de public/media/estadios y anotar 'nombre|ciudad' en estadios_miss.json")
-    L.append("para no re-cosechar la misma evidencia — NO re-cosechar en el mismo ciclo.")
+    L.append(f"Total candidatos piso 2 (FP_CONFIRMADO restantes): {len(fp)} ficheros. La purga")
+    L.append("se hace con `python tools/db/purge_estadios.py <slug...>`: borra el webp, quita")
+    L.append("la línea de licencias.jsonl y anota 'nombre|ciudad' en estadios_miss.json para")
+    L.append("no re-cosechar la misma evidencia. La RECOSECHA deliberada con el harvester")
+    L.append("endurecido es decisión aparte: quitar la entrada del miss a mano y relanzar")
+    L.append("tools/db/harvest_stadiums.py en primer plano (sin --reintentar).")
     L.append("")
-    L.append("**Endurecimiento del harvester propuesto** (harvest_stadiums.py):")
+    L.append("**Endurecimiento del harvester** (harvest_stadiums.py, EJECUTADO 2026-12-07):")
     L.append("- exigir ciudad en el título (o variante exónima) cuando el nombre del")
     L.append("  estadio es homónimo empírico en el universo (mismo conjunto de tokens en")
     L.append("  varias ciudades): el fallback sin ciudad solo vale para nombres únicos;")
     L.append("- rechazar títulos con ciudad ajena del universo en posición de evidencia")
     L.append("  (paréntesis/coma/cola) salvo metro-anidación <50 km;")
-    L.append("- BAD_TITLE += 'illustration' y 'signage' (colaron la maqueta de Yeda y el")
-    L.append("  cartel de obras de Brisbane).")
+    L.append("- BAD_TITLE += 'illustration', 'signage' y 'maquette' (colaron la ilustración")
+    L.append("  de Yeda y el cartel de obras de Brisbane).")
+    L.append("- la regla de rechazo es LA MISMA que usa esta auditoría, factorizada en")
+    L.append("  stadium_geo.py: lo que aquí sale FP es lo que el harvester ya no admite.")
     L.append("")
     L.append("Generado por tools/db/audit_estadios.py — solo lectura.")
     (ROOT / "artifacts" / "analysis" / "estadios_fp_informe.md").write_text("\n".join(L) + "\n", encoding="utf-8")

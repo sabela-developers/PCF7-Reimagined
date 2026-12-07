@@ -483,6 +483,28 @@ visibles del IDE o tmux-like) y vigilar contadores. NO usar WMI detached.
 Cuando terminen jugadores: --solo escudos. Unificar licencias_sK.jsonl en
 licencias.jsonl al final. Estadios: pendiente fuente (no hay URLs en OFB).
 
+### Estadios: purga piso 1 + harvester endurecido (2026-12-07)
+
+Tras la auditoría de FP (30 FP_CONFIRMADO/~13-15 reales, informe en
+artifacts/analysis/estadios_fp_informe.md) se ejecutó el piso 1 con
+`tools/db/purge_estadios.py`: borrados los 5 FP probados por doble evidencia
+(gradski__lubimets←Rousse, red-bull-arena__salzbourg←Leipzig,
+stadionul-municipal__botosani y __miercurea-ciuc←Sfântu Gheorghe,
+stade-20-aout-1955__meridja←Alger) con su línea de licencias y anotación en
+estadios_miss.json. Índice regenerado: por_club 1149→1144.
+`tools/db/harvest_stadiums.py` quedó endurecido con la MISMA regla de la
+auditoría factorizada en `tools/db/stadium_geo.py` (compartida): ciudad
+propia en el título acepta antes de mirar ajenas; rechazo duro de ciudad
+ajena del universo en posición de evidencia (paréntesis/coma/cola) salvo
+metro-anidación <50 km; los nombres homónimos empíricos en los packs EXIGEN
+ciudad en el título (el fallback sin ciudad solo vale para únicos);
+BAD_TITLE += illustration/signage/maquette. Verificado con batería
+sintética 15/15 (los 5 piso-1 + tivoli/trud piso-2 rechazados; metro
+Zapopan y rival Bastia con ciudad propia aceptados). Pendiente: pisos 2
+(revisión a ojo de FP_CONFIRMADO restantes) y 3 (SOSPECHOSO_ALTO), y la
+recosecha deliberada de los huecos purgados quitando entradas del miss a
+mano — decisión aparte, no automática.
+
 ## FUNDACIONAL: SQLite como base de datos de verdad (decision usuario 2026-12-06)
 
 El usuario ha pedido expresamente una BBDD real. Decision: **SQLite** (un
