@@ -2879,3 +2879,12 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 .opt-color input[type="color"] { width: 52px; height: 36px; padding: 2px; border-radius: 8px; border: 1px solid rgba(var(--th6-rgb) / .5); background: rgba(var(--th3-rgb) / .6); cursor: pointer; }
 .opt-color__txt { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .opt-color__txt .muted { font-size: 11.5px; }
+
+/* Cortina de carga de la base de datos: cubre el contenido hasta que todas
+   las imagenes estan en memoria — nada de pintado por trozos (es un juego). */
+.db-loading { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(180deg, rgb(var(--th3-rgb) / .97), rgb(var(--th1-rgb) / .97)); opacity: 1; transition: opacity .3s ease; }
+.db-loading.is-out { opacity: 0; pointer-events: none; }
+.db-loading span { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: rgb(var(--th4-rgb) / .85); }
+.db-loading__ball { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgb(var(--th4-rgb) / .25); border-top-color: rgb(var(--th4-rgb) / .95); animation: db-spin .8s linear infinite; }
+@keyframes db-spin { to { transform: rotate(360deg); } }
+.db { position: relative; }

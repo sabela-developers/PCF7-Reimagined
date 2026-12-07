@@ -571,7 +571,8 @@ PCF.database = (() => {
           ${st.ypanel ? seasonPanel() : ''}
         </div>
       </div>
-      <main class="db-main db-main--${st.view}" id="db-main">${body}</main>`;
+      <main class="db-main db-main--${st.view}" id="db-main">${body}</main>
+      <div class="db-loading" id="db-loading" role="status" aria-label="${E(t('Cargando'))}"><div class="db-loading__ball"></div><span>${E(t('Cargando…'))}</span></div>`;
     // Toda llegada de contenido entra con la subida suave al ritmo elegido —
     // incluida la recarga perezosa del pack, que antes pisaba la animacion
     // en curso con un corte seco (por eso no se veian las transiciones).
@@ -585,21 +586,52 @@ PCF.database = (() => {
     // pintar la vista de clubes y se guarda en `map` para las rutas rápidas.
     if (st.view === 'clubs') mountMap();
     else map = null;
-    // Foto real del estadio (mediaflag): si existe el fichero cosechado,
-    // sustituye el arte SVG. Vía limpia por club_qid con fallback al arte.
+    // Puerta de carga estilo juego: la cortina cubre el contenido hasta que
+    // todos los recursos visibles estan en memoria. Cada render arranca un
+    // ciclo con su generacion; si el usuario navega antes de tiempo, los
+    // cierres viejos no levantan la cortina de la vista nueva.
+    const mm0 = root.querySelector('#db-main');
+    const cortina = root.querySelector('#db-loading');
+    const gen = (render.gen = (render.gen || 0) + 1);
+    const pendientes = [];
+    // Foto real del estadio (mediaflag): resolver + precargar en memoria
+    // antes de inyectar — la sustitucion ya se hace con la imagen lista.
     if (st.view === 'club' && window.PCFMediaFlag && PCFMediaFlag.resolver) {
       const wrap = root.querySelector('.db-stadium-wrap');
       if (wrap && !wrap.dataset.foto) {
         const stadiumName = (clubInfo(st.club, st.season) || {}).stadium || '';
         const vista = st.club + '|' + st.season;
-        PCFMediaFlag.resolver({ cid: st.club, stadium: stadiumName }).then(url => {
-          if (url && wrap.isConnected && st.view === 'club' && (st.club + '|' + st.season) === vista) {
-            wrap.innerHTML = `<img class="db-stadium db-stadium--foto" src="${E(url)}" alt="" loading="lazy">`;
-            wrap.dataset.foto = '1';
-          }
-        }).catch(() => {});
+        pendientes.push(PCFMediaFlag.resolver({ cid: st.club, stadium: stadiumName }).then(url => {
+          if (!url) return;
+          return precarga(url).then(() => {
+            if (wrap.isConnected && st.view === 'club' && (st.club + '|' + st.season) === vista) {
+              wrap.innerHTML = `<img class="db-stadium db-stadium--foto" src="${E(url)}" alt="">`;
+              wrap.dataset.foto = '1';
+            }
+          });
+        }).catch(() => {}));
       }
     }
+    // Precarga de todas las imagenes pintadas (escudos, fotos de jugadores):
+    // las de memoria comparten cache con el DOM y aparecen instantaneas.
+    if (mm0) mm0.querySelectorAll('img[src]').forEach(img => pendientes.push(precarga(img.src)));
+    const levantar = () => {
+      if (!cortina || !cortina.isConnected || render.gen !== gen) return;
+      cortina.classList.add('is-out');
+      setTimeout(() => cortina.remove(), 320);
+    };
+    // Red de seguridad: jamas bloquear la pantalla mas alla de 6s aunque la red se cuelgue.
+    Promise.race([Promise.all(pendientes), new Promise(r => setTimeout(r, 6000))]).then(levantar);
+  }
+
+  /* Precarga una imagen en memoria; resuelve tambien en error para que un
+     fichero roto no deje la cortina echada para siempre. */
+  function precarga(src) {
+    return new Promise(res => {
+      const im = new Image();
+      im.onload = im.onerror = () => res();
+      im.src = src;
+    });
   }
 
   /* Panel de salto directo: décadas como columna y años en rejilla —

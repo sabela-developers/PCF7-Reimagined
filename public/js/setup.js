@@ -31,7 +31,7 @@ PCF.mgr = (() => {
     { id: 'entrenador', label: 'Entrenador', tag: 'Pizarra y tácticas', accent: '#22d3ee', desc: 'Tú decides alineaciones y tácticas; la directiva lleva el dinero y los contratos.',
       on: ['autoFinance', 'autoContracts', 'staffHired', 'awards', 'champion', 'staffAnim'], difficulty: 5, info: 2 },
     { id: 'manager', label: 'Manager', tag: 'Equipo y fichajes', accent: '#60a5fa', desc: 'Parte deportiva y fichajes en tus manos; las finanzas siguen siendo automáticas.',
-      on: ['autoFinance', 'aging', 'callUps', 'staffHired', 'betweenSeasons', 'reserves', 'awards', 'champion'], difficulty: 6, info: 2 },
+      on: ['autoFinance', 'autoContracts', 'aging', 'staffHired', 'betweenSeasons', 'awards', 'champion'], difficulty: 5, info: 2 },
     { id: 'presidente', label: 'Presidente', tag: 'Club y estadio', accent: '#c084fc', desc: 'Llevas la economía y el estadio; el equipo técnico se ocupa de las alineaciones.',
       on: ['autoLineup', 'aging', 'staffHired', 'betweenSeasons', 'awards', 'champion', 'euros'], difficulty: 6, info: 3 },
     { id: 'total', label: 'Total', tag: 'Control absoluto', accent: '#fb923c', desc: 'Control absoluto del club, sin ayudas automáticas y con la dificultad alta.',
@@ -51,17 +51,19 @@ PCF.mgr = (() => {
      estadísticas— son preferencia del usuario y no las toca la escalera. */
   /* Cada paso del nivel cambia exactamente una opcion:
      L2 +envejecimiento · L3 +estadisticas · L4 +entre temporadas
-     L5 -alineacion auto · L6 +filial · L7 -contratos auto
-     L8 +convocatorias · L9 -finanzas auto · L10 -empleados iniciales */
+     L5 -alineacion auto · L6 -finanzas auto · L7 -contratos auto
+     L8 +filial · L9 +convocatorias · L10 -empleados iniciales
+     (las finanzas automaticas son cosa de niveles bajos: manda la
+     economia del club en cuanto la dificultad es media-alta) */
   const LADDER = {
-    autoFinance: l => l <= 8,
+    autoFinance: l => l <= 5,
     autoContracts: l => l <= 6,
     autoLineup: l => l <= 4,
     staffHired: l => l <= 9,
     aging: l => l >= 2,
-    callUps: l => l >= 8,
+    callUps: l => l >= 9,
     betweenSeasons: l => l >= 4,
-    reserves: l => l >= 6,
+    reserves: l => l >= 8,
     stats: l => l >= 3,
   };
   /* Nivel que mejor representa un conjunto de opciones (sincronizacion
