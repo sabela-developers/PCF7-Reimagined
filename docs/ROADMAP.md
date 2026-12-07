@@ -961,7 +961,7 @@ regenerado, faltan < 10% en big5 y < 25% global.
 - **Foto de Arda Güler**: el usuario pide una mejor — revisar la asignada, buscar en Wikimedia una más reciente/de frente y forzar sustitución en el almacén, republicar.
 - **Recosecha de estadios**: el buscador hay que rehacerlo (507 fallidos, la última pasada solo rescató 22/446 — busca con estrategia demasiado frágil; la especificación con evidencia está en el informe de huecos y commits de esa fecha).
 - **Escudos**: apenas 17/~1.900 — arrancar la cosecha cuando la de jugadores lo permita.
-- **Presidentes**: NO hay pipeline de fotos — evaluar viabilidad (qids + cobertura Wikimedia) solo si el usuario lo pide.
+- **Presidentes, patrocinadores y presupuestos por temporada** (decision del usuario: HACERLO, sin evaluacion de viabilidad): pipeline de datos reales por club y ano en la Base de datos — presidentes (con fotos de Wikimedia como jugadores/estadios), patrocinadores y presupuesto del club en cada temporada. Datos por ano siempre, no solo la actual.
 - **Extrapolación de cracks**: caso Diomande (66 EA pre-explosión siendo titular Leipzig + Mundial) — la curva por edad proyecta poco para jugadores con evidencia de explosión reciente; posible mejora de diseño, no bug.
 - **Presupuestos en euros**: tanto en la Base de datos como en el resto del juego (la opcion euros existe en config del manager pero no cubre todo — revisar donde se muestran cantidades: fichas de jugador, clausulas, mercado, economia del club, y la propia base de datos).
 - **Republicar fotos de jugadores** periódicamente: [export_player_photos] 5063 fotos publicadas (23 nuevas) -> C:\Proyectos personales\PCF7-Reimagined\public\media\jugadores (la cosecha sigue viva en 4 shards, 5.041 publicadas de ~26K objetivo).
