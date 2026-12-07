@@ -193,3 +193,17 @@ PCF.DATA = {
     { id: 'parking',  name: 'Parking del estadio',   desc: 'Más comodidad para el aficionado',             cost: 140, appeal: 0.02 }
   ]
 };
+
+/* Escala de epoca del dinero: la simulacion corre internamente en la escala
+   comprimida heredada del motor original, plana en el tiempo. Este factor
+   reescala SOLO la presentacion a magnitudes verosimiles de cada temporada
+   (equilibrio interno intacto: todo el dinero del juego escala uniforme).
+   Ancla medida: 2000 -> K=8 (la caja del Madrid de 1.840M pts se muestra
+   ~88M€, su presupuesto real de la epoca); crecimiento 4.5%/ano — la
+   inflacion real del mercado de fichajes (Figo 60M€ en 2000 -> records
+   ~200M€ en los 2020). 2026 -> K~25: una estrella de 1.300M pts internos
+   se muestra ~196M€. */
+PCF.moneyEraK = (season) => {
+  const y = parseInt(season || (PCF.DATA && PCF.DATA.season) || '2000', 10) || 2000;
+  return 8 * Math.pow(1.045, y - 2000);
+};

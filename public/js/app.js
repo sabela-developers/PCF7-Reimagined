@@ -24,12 +24,13 @@
      moneda de origen cuando el motor las maneje. */
   const PTA_EURO = 166.386;
   const useEuros = () => !!(PCF.mgr && PCF.mgr.get('euros'));
-  const fmtMoney = n => useEuros() ? I.number(Math.round(n / PTA_EURO * 10) / 10) : fmt(n);
+  const eraK = () => (PCF.moneyEraK ? PCF.moneyEraK() : 1);
+  const fmtMoney = n => { const v = n * eraK(); return useEuros() ? I.number(Math.round(v / PTA_EURO * 10) / 10) : fmt(Math.round(v)); };
   const unitM = () => useEuros() ? 'M €' : 'M pts';
   const mMoney = n => `${fmtMoney(n)} ${unitM()}`;
   const unitW = () => useEuros() ? t('euros') : t('pesetas');
   /* precios de entrada, en unidades (no millones) */
-  const fmtTicket = n => useEuros() ? `${I.number(Math.round(n / PTA_EURO))} €` : `${fmt(n)} pts`;
+  const fmtTicket = n => { const v = n * eraK(); return useEuros() ? I.number(Math.round(v / PTA_EURO)) + ' €' : fmt(Math.round(v)) + ' pts'; };
 
   const Sound = PCF.audio.fx;
   const SET = PCF.settings;

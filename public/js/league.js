@@ -103,7 +103,7 @@ PCF.league = (() => {
     addNews('El {u} disputará esta temporada la Copa de la UEFA y la Copa del Rey.', { u: TEAM[U].name }, 'Club');
     {
       const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));
-      addNews('La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.', { n: eu ? Math.round(D.startBudget / 166.386 * 10) / 10 : fmt(D.startBudget), u: eu ? 'euros' : 'pesetas' }, 'Club');
+      addNews('La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.', { n: eu ? Math.round(D.startBudget * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(D.startBudget * PCF.moneyEraK())), u: eu ? 'euros' : 'pesetas' }, 'Club');
     }
     return S;
   }
@@ -487,7 +487,7 @@ PCF.league = (() => {
     let num = 22;
     while (used.has(num)) num++;
     S.squad.push({ id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true });
-    addNews('¡Bombazo! {name} ficha por el {u} procedente del {club} por {n} millones.', { name: t.name, u: TEAM[U].name, club: t.club, n: (window.PCF && PCF.mgr && PCF.mgr.get('euros')) ? Math.round(t.price / 166.386 * 10) / 10 : fmt(t.price) }, 'Fichajes');
+    addNews('¡Bombazo! {name} ficha por el {u} procedente del {club} por {n} millones.', { name: t.name, u: TEAM[U].name, club: t.club, n: (window.PCF && PCF.mgr && PCF.mgr.get('euros')) ? Math.round(t.price * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(t.price * PCF.moneyEraK())) }, 'Fichajes');
     return true;
   }
 
