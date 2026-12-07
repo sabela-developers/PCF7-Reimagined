@@ -565,6 +565,21 @@ PCF.database = (() => {
       const on = root.querySelector('.db-idx__row.is-on');
       if (on) on.scrollIntoView({ block: 'nearest' });
     }
+    // Foto real del estadio (mediaflag): si existe el fichero cosechado,
+    // sustituye el arte SVG. Vía limpia por club_qid con fallback al arte.
+    if (st.view === 'club' && window.PCFMediaFlag && PCFMediaFlag.resolver) {
+      const wrap = root.querySelector('.db-stadium-wrap');
+      if (wrap && !wrap.dataset.foto) {
+        const stadiumName = (clubInfo(st.club, st.season) || {}).stadium || '';
+        const vista = st.club + '|' + st.season;
+        PCFMediaFlag.resolver({ cid: st.club, stadium: stadiumName }).then(url => {
+          if (url && wrap.isConnected && st.view === 'club' && (st.club + '|' + st.season) === vista) {
+            wrap.innerHTML = `<img class="db-stadium db-stadium--foto" src="${E(url)}" alt="" loading="lazy">`;
+            wrap.dataset.foto = '1';
+          }
+        }).catch(() => {});
+      }
+    }
   }
 
   /* Zoom del atlas: interpolación suave al rectángulo de la región.

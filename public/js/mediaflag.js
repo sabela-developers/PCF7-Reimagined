@@ -1,5 +1,5 @@
 /* mediaflag.js — integración EXPERIMENTAL de fotos reales de estadio,
-   DESACTIVADA por defecto y pendiente de la decisión del usuario sobre el
+   ACTIVA por defecto (decisión del usuario 2026-12-07: sí a las fotos reales). Queda la
    modo anonimizado (fotos reales con nombres ficticios sí/no/solo-neutras —
    pregunta viva en .devin/estado.md).
 
@@ -42,8 +42,8 @@
   var observador = null;
 
   function activo() {
-    if (window.PCF_MEDIA_REAL === true) return true;
-    try { return window.localStorage.getItem('pcf7-media-real') === '1'; } catch (e) { return false; }
+    if (window.PCF_MEDIA_REAL === false) return false;
+    try { return window.localStorage.getItem('pcf7-media-real') !== '0'; } catch (e) { return true; }
   }
 
   /* Plegado carácter a carácter equivalente al norm() de harvest_stadiums.py
@@ -107,7 +107,7 @@
   /* --- potenciador pasivo: demo del mecanismo sobre la ficha de club --- */
 
   function pintarFoto(wrap) {
-    if (!activo() || wrap.dataset.mediaflag) return;
+    if (!activo() || wrap.dataset.mediaflag || wrap.dataset.foto) return;
     wrap.dataset.mediaflag = '1';
     // El nombre del estadio visible en la propia ficha (primer campo de la
     // columna de datos del estadio). Si el renderer cambia el markup esto
@@ -152,13 +152,8 @@
     _norm: norm
   };
 
-  // Auto-arranque solo si el flag viene puesto de antes (localStorage):
-  // con el flag ausente este script es inerte por completo.
-  if (activo()) {
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', iniciar);
-    } else {
-      iniciar();
-    }
-  }
+  // Sin auto-arranque del observador pasivo: era la demo del mecanismo y
+  // la integracion limpia del renderer (database.js, por club_qid) ya cubre
+  // la ficha de club — los dos a la vez duplicaban la foto. iniciar() queda
+  // disponible a mano para experimentos.
 })();

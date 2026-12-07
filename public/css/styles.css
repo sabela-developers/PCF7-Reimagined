@@ -2569,6 +2569,8 @@ html.show-bg .launcher {
 .dbp--stadium { grid-area: stad; display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 16px; align-items: center; background: #f1f5f9; border-color: #f1f5f9; }
 .dbp--stadium .dbf__l { background: #fff; border: 1px solid #0f172a; }
 .db-stadium { display: block; width: 100%; height: auto; border-radius: 3px; }
+.db-stadium--foto { aspect-ratio: 320/210; object-fit: cover; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .3), 0 2px 5px rgba(15, 23, 42, .3); }
+.db-stadium-wrap { position: relative; }
 .db-stadium-fields { display: flex; flex-direction: column; gap: 8px; }
 .dbp--info { grid-area: info; display: flex; flex-direction: column; gap: 9px; background: rgba(226, 232, 240, .92); border-color: #e2e8f0; padding: 16px 18px; }
 .dbp--info .dbf__l { background: #fff; border: 1px solid #0f172a; }
