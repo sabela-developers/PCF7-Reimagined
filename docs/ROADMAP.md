@@ -483,6 +483,19 @@ visibles del IDE o tmux-like) y vigilar contadores. NO usar WMI detached.
 Cuando terminen jugadores: --solo escudos. Unificar licencias_sK.jsonl en
 licencias.jsonl al final. Estadios: pendiente fuente (no hay URLs en OFB).
 
+PRECISION 2026-12-07 (medido offline): los shards vivos se lanzaron con
+`--shard=N/4` a secas (nohup en git-bash, patron probado que NO se congela
+a diferencia del WMI detached — los contadores avanzan), asi que cada
+proceso encadena escudos el solo al terminar sus jugadores (el bucle del
+harvester procesa jugadores y luego escudos salvo --solo): NO hace falta
+relanzar con --solo escudos despues, ya viene en cadena. Universo de
+escudos medido: 2144 clubes con logo_commons_url en la tabla club de OFB
+(el harvester NO filtra escudos por los qids del juego, cosecha la tabla
+entera: ~536 por shard). Solo 473 de los 1962 clubes del juego tienen
+logo en la tabla — los escudos de club casi todos tienen copyright y no
+estan en Commons como libres; el hueco es estructural, no un fallo de
+cosecha.
+
 ### Estadios: purga piso 1 + harvester endurecido (2026-12-07)
 
 Tras la auditoría de FP (30 FP_CONFIRMADO/~13-15 reales, informe en

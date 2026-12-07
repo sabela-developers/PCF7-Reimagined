@@ -496,6 +496,16 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   Retry-After >120s se trata como fallo de la pasada (no se duerme la tanda).
   Resolución P18 cacheada en artifacts/media/coaches_p18.json — sin ella
   cada tanda repetía ~100s de resolución de sus 420s de presupuesto.
+  RAMA CERRADA (2026-12-07): cosecha completa — universo 2323 entrenadores
+  únicos = 1593 webp + 730 miss (sin foto libre en Wikidata; la tabla ya
+  estaba sincronizada con P18, el fallback apenas rinde). Cola 0: NO
+  relanzar harvest_coaches salvo que aparezcan entrenadores nuevos en los
+  packs (el harvester es reanudable: una pasada sin flags solo ataca la
+  cola nueva). Auditoría visual de muestra 16/16 correctas sin FP de
+  identidad (artifacts/media/coaches_auditoria.md): la vía exacta por qid
+  sin búsqueda se confirma acertada; patrón anotado — entrenadores que
+  fueron futbolistas suelen tener como única foto libre la de su etapa de
+  jugador (Healy, Sabău), mismo límite honesto que el mural de Esnal.
 - Integración de fotos de estadio (ladrillo mediaflag 2026-12-06, flag
   EXPERIMENTAL DESACTIVADO pendiente de la decisión del usuario sobre el modo
   anonimizado): `public/js/mediaflag.js` es un script clásico NUEVO que NO
