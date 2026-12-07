@@ -368,8 +368,11 @@ PCF.database = (() => {
 
   function viewClubs() {
     const { t } = api;
-    const countries = W().countries(st.season), codes = Object.keys(countries);
-    if (!countries[st.country] && codes.length) { st.country = codes[0]; st.tier = countries[codes[0]][0].tier; }
+    // Sin secuestro de pais: si el pais elegido no tiene liga esta temporada
+    // se muestra el estado honesto de clubsSide ('elige un pais') y el mapa
+    // con los paises iluminados — antes se cambiaba st.country al primero
+    // disponible en pleno render, y la cadena de renders posterior dejaba la
+    // pantalla de carga echada para siempre esperando un pack que nadie pidio.
     return `<div class="dbm">
       <section class="dbm__map"><div class="ts__regions">${Object.keys(REGIONS).map(k => `<button class="ts-reg${st.region === k ? ' is-on' : ''}" data-db="region:${k}">${E(t(REGIONS[k]))}</button>`).join('')}</div><div class="dbm__canvas"></div></section>
       <aside class="dbm__side">${clubsSide()}</aside></div>`;
@@ -579,7 +582,7 @@ PCF.database = (() => {
       <div class="db-loading" id="db-loading" role="status" aria-label="${E(t('Cargando'))}">
         <div class="db-loading__frame">
           <span class="db-loading__tag">${E(t('Base de datos'))}</span>
-          <div class="db-loading__main"><span class="db-loading__ball"></span><b>${E(t('Cargando datos'))}</b><i class="db-loading__num">7</i></div>
+          <div class="db-loading__main"><span class="db-loading__ball"></span><b>${E(t('Cargando datos'))}</b></div>
           <div class="db-loading__bar"><span></span></div>
         </div>
       </div>`;
@@ -728,7 +731,11 @@ PCF.database = (() => {
     if (!PCF.packboot || !PCF.packboot.ensureLeague) return;
     const ticket = ++fedReq;
     PCF.packboot.ensureLeague(st.season, st.country, st.tier).then(fed => {
-      if (visible && ticket === fedReq) { guardPresence(); render(); }
+      // Sin chequeo de ticket: render() siempre lee el estado ACTUAL, asi que
+      // un render de mas es inofensivo — pero uno de menos dejaba la cortina
+      // echada para siempre cuando cualquier clic intermedio invalidaba el
+      // ticket de la cadena que traia el pack. Cada llegada repinta.
+      if (visible) { guardPresence(); render(); }
     });
   };
 

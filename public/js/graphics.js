@@ -9,6 +9,15 @@ PCF.gfx = (() => {
   let uid = 0;
   const nextId = p => `${p}${++uid}`;
 
+  /* Escudos reales cosechados de Wikimedia (tools/db/export_escudos.py):
+     indice de qids con foto publicada. Se carga una vez al arrancar; los
+     renders posteriores usan la foto, y sin foto queda el escudo
+     procedural de siempre. */
+  const ESCUDOS = new Set();
+  fetch('media/escudos/indice.json').then(r => (r.ok ? r.json() : null)).then(idx => {
+    if (idx && idx.qids) idx.qids.forEach(q => ESCUDOS.add(q));
+  }).catch(() => { /* sin escudos publicados: todo procedural */ });
+
   function shade(hex, pct) {
     const n = parseInt(hex.slice(1), 16);
     const f = pct / 100;
@@ -67,6 +76,11 @@ PCF.gfx = (() => {
      ESCUDOS GENÉRICOS (colores del club + siglas)
   --------------------------------------------------------------------- */
   function crest(t, cls = '') {
+    // Escudo real: va en <image> dentro del propio SVG para que TODOS los
+    // selectores y dimensionados existentes (svg) sigan aplicando igual.
+    if (t && t.id && ESCUDOS.has(t.id)) {
+      return `<svg viewBox="0 0 100 114" class="${cls}" aria-hidden="true" focusable="false"><image href="media/escudos/${t.id}.webp" x="4" y="4" width="92" height="106" preserveAspectRatio="xMidYMid meet"/></svg>`;
+    }
     const id = nextId('cr');
     const [c1, c2] = t.colors;
     const shield = 'M10 8 H90 V58 C90 86 50 106 50 106 C50 106 10 86 10 58 Z';
