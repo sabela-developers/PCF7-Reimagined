@@ -54,9 +54,9 @@ await page.screenshot({ path: `${outDir}/posiciones-laliga.png` });
 
 // Leer la rejilla: [{nombre visible, insignia o null}]
 const grid = await page.evaluate(() =>
-  [...document.querySelectorAll('.db-reg')].map((el) => ({
-    name: el.querySelector('.db-reg__name')?.textContent || '',
-    pos: (el.querySelector('.db-reg__pos')?.textContent || '').trim(),
+  [...document.querySelectorAll('.ts-club')].map((el) => ({
+    name: (el.querySelector('.ts-club__name')?.textContent || '').replace(/^\s*\d+\s*/, '').trim(),
+    pos: (el.querySelector('.ts-club__pos')?.textContent || '').trim(),
   })).map((g) => ({ ...g, pos: /^\d+$/.test(g.pos) ? g.pos : null })));
 console.log('clubes en la rejilla:', grid.length);
 grid.forEach((g, i) => console.log(`  ${String(i + 1).padStart(2)}. [${g.pos ?? '—'}] ${g.name}`));

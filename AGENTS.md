@@ -84,6 +84,11 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
   ascendidos al final sin insignia. OJO: la rejilla actual son filas
   `.db-reg` con `.db-reg__pos` (la sesión de frontend rediseñó la vista;
   los ascendidos muestran '·' en vez de número).
+  ACTUALIZADO 2026-12-07: la selección de clubes usa el worldmap compartido
+  (public/js/worldmap.js, portado del motor v6 de Descargas); la rejilla son
+  botones .ts-club con la insignia en .ts-club__pos (los ascendidos sin
+  insignia). El mapa es un componente vivo montado en .dbm__canvas con
+  lentes .ts-reg; el clic en país iluminado va por onPick -> act(country).
 - `node tools/visual/smoke-copa.mjs` — e2e de COPAS REALES (verificado
   2026-12-06): la bolsa de copa son los 16 clubes reales de Segunda 2000/01
   (Atlético Madrilejos incluido) y la de UEFA los mejores reales de otras
