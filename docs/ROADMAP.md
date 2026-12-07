@@ -894,3 +894,25 @@ construccion). Global tras la regen: 80.0% de jugadores con pf evidenciada
 manual. Contrato endurecido en tests (heuristico NUNCA lleva pf, pf2
 implica pf) y smoke-pf2 con control visual de honestidad. Sigue ligado a
 la descarga pendiente de FIFA 07-14 para cubrir el tramo retro 2000-2014.
+
+## Huecos de estadios: nombres con patrocinio/errores en la fuente (peticion usuario 2026-12-07)
+
+El usuario reporta estadios famosos sin foto. DIAGNOSTICO MEDIDO (La Liga
+00/01: 3 de 20 sin mapeo) — todos son nombres de patrocinador o erratas de
+la fuente OFB, no ausencia real de foto en Wikimedia:
+- Deportivo: "Estadio de Abanca Riazor" -> Wikimedia lo conoce como Riazor /
+  Estadio Municipal de Riazor (Abanca es patrocinador). Esta en
+  estadios_miss.json como 'Estadio de Abanca Riazor|La Corogne'
+- Mallorca: "Estado Mallorca Son Moix" -> ERRATA en la fuente ("Estado") +
+  nombre real corto "Son Moix" (Iberostar/Visit Mallorca son patrocinios)
+- Villarreal: "Estadio de la Ceramica" -> nombre historico El Madrigal
+
+TAREA en harvest_stadiums/recosecha: cascada de variantes de nombre —
+1) nombre crudo, 2) sin prefijo de patrocinio (patrones "Estadio de X" donde
+   X es marca: Abanca, Allianz, Etihad, Spotify, Civitas, Estadio de + Marca),
+3) nombre corto (ultimo token significativo: Riazor, Son Moix, Madrigal),
+4) alias historicos curados a mano para los grandes (tabla STADIUM_ALIAS
+   minima: Riazor, Son Moix, Madrigal/Ceramica, Mestalla...).
+Verificacion: La Liga 00/01 con 20/20 mapeados; Riazor visible en la ficha
+del Deportivo. El indice se regenera con export_stadium_index.py y la ficha
+lo muestra sin tocar frontend (cableado 2026-12-07 en database.js).
