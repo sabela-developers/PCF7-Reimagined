@@ -207,8 +207,70 @@ def es_titulo_de_partido(stem: str) -> bool:
     return not any(" " + w + " " in low for w in VENUE_WORDS)
 
 
+# Aliases curados de recintos cuyo nombre oficial en los datos no es el
+# nombre conocido en Commons (evidencia 2026-12-07: el Maracana se esconde
+# tras 'Estadio Jornalista Mario Filho', El Madrigal tras 'la Ceramica').
+ALIASES = {
+    'jornalista mario filho': ['maracana'],
+    'la ceramica': ['el madrigal', 'madrigal villarreal'],
+    'abanca riazor': ['riazor'],
+    'mallorca son moix': ['son moix'],
+    'olimpiyskiy national sports complex': ['olimpiyskiy kiev', 'nsc olimpiyskiy'],
+}
+
+
+def variantes_nombre(name: str, city: str = "") -> list[tuple[str, list[str]]]:
+    """Cascada de (texto de consulta, tokens de validacion) de mas especifica
+    a menos. El envenenamiento por patrocinador queda cubierto con
+    leave-one-out: 'abanca riazor' -> ['riazor'] pasa a ser una variante
+    valida, pero solo si el token superviviente es distintivo (len>=5) —
+    nunca se reduce a un token generico corto."""
+    toks = sig_tokens(name)
+    out: list[tuple[str, list[str]]] = [(name, toks)]
+    vistos = {tuple(toks)}
+    city_toks = set(norm(city).split()) if city else set()
+    for i in range(len(toks)):
+        resto = toks[:i] + toks[i + 1:]
+        if not resto or tuple(resto) in vistos:
+            continue
+        # una variante que se reduce al nombre de la ciudad no discrimina
+        # nada (todo lo de la ciudad lo pasa): fuera
+        if all(t in city_toks for t in resto):
+            continue
+        if any(len(t) >= 5 for t in resto):
+            vistos.add(tuple(resto))
+            out.append((" ".join(resto), resto))
+    low = norm(name)
+    for pat, als in ALIASES.items():
+        if pat in low:
+            for a in als:
+                toks_a = [t for t in norm(a).split() if len(t) > 2]
+                if toks_a and tuple(toks_a) not in vistos:
+                    vistos.add(tuple(toks_a))
+                    out.append((a, toks_a))
+    return out
+
+
+VENUE_WORDS = ("stadium", "stadio", "stadion", "stade", "estadio", "estadi",
+               "arena", "park", "ground", "campo", "campin", "field",
+               "coliseum", "pabellon", "olimpico", "municipal")
+
+
+def tokens_en_titulo(tokens: list[str], low: str) -> bool:
+    """Todos los tokens aparecen en el titulo normalizado, con tolerancia a
+    la inflexion: un token largo vale si el titulo contiene su forma sin la
+    ultima letra ('poljudu' casa 'Poljud', croata; 'campin' casa 'campin')."""
+    for t in tokens:
+        if t in low:
+            continue
+        if len(t) >= 5 and t[:-1] in low:
+            continue
+        return False
+    return True
+
+
 def pick_candidate(pages: list[dict], tokens: list[str], name: str, city: str,
-                   uni: "stadium_geo.UniversoGeo") -> dict | None:
+                   uni: "stadium_geo.UniversoGeo", reducida: bool = False) -> dict | None:
     """Primer candidato (ranking de Commons) que supera la validación.
 
     Endurecimiento 2026-12-07 (misma regla exacta que audit_estadios.py):
@@ -249,8 +311,10 @@ def pick_candidate(pages: list[dict], tokens: list[str], name: str, city: str,
             continue
         if (ii.get("width") or 0) < MIN_WIDTH:
             continue
-        if not all(t in low for t in tokens):
+        if not tokens_en_titulo(tokens, low):
             continue
+        if reducida and not any(vw in low for vw in VENUE_WORDS):
+            continue  # variante relajada: exige evidencia de recinto en el titulo
         # preferencia: el título menciona también la ciudad (o su exónimo)
         if city_in_title(title, city):
             return p
@@ -264,47 +328,39 @@ def pick_candidate(pages: list[dict], tokens: list[str], name: str, city: str,
 
 
 def search_photo(name: str, city: str, uni: "stadium_geo.UniversoGeo") -> dict | None:
-    """Una llamada a la API de Commons: búsqueda full-text en namespace File
-    con imageinfo+licencias incrustadas. Devuelve la página elegida o None."""
-    tokens = sig_tokens(name)
-    query = f'"{name}"' if len(name) < 40 else name
-    params = {
-        "action": "query", "format": "json", "generator": "search",
-        "gsrsearch": f"{query} stadium", "gsrnamespace": 6, "gsrlimit": 12,
-        "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
-        "iiurlwidth": SIDE,
-    }
-    data = api_get(params)
-    pages = (data or {}).get("query", {}).get("pages") or {}
-    ordered = sorted(pages.values(), key=lambda x: x.get("index", 99))
-    hit = pick_candidate(ordered, tokens, name, city, uni)
-    if hit:
-        return hit
-    # segunda pasada sin la palabra stadium en la query (nombres no ingleses)
-    params["gsrsearch"] = query
-    data = api_get(params)
-    pages = (data or {}).get("query", {}).get("pages") or {}
-    ordered = sorted(pages.values(), key=lambda x: x.get("index", 99))
-    hit = pick_candidate(ordered, tokens, name, city, uni)
-    if hit:
-        return hit
-    # tercera pasada (recall, 2026-12-07): nombre + CIUDAD en la query.
-    # Cuando el nombre es homónimo, el top-12 de las pasadas neutras lo
-    # acapara el homónimo dominante ('Red Bull Arena' -> Leipzig) y la foto
-    # VERDADERA del sitio correcto nunca entra en ventana aunque exista y
-    # pasaría la validación ('Red Bull Arena(Salzburg).jpg'). La ciudad en
-    # la query la sube en el ranking; Commons hace matching difuso incluso
-    # con los exónimos franceses de los packs ('Salzbourg' casa 'Salzburg').
-    # OJO: no afloja nada — la VALIDACIÓN es exactamente la misma (mismos
-    # tokens, misma exigencia de ciudad en homónimos, mismo rechazo duro
-    # de ciudades ajenas en evidencia). Solo amplía el recall.
+    """Cascada variantes x formas de consulta. Rehecho 2026-12-07 tras la
+    evidencia de la recosecha (22/446): las consultas entrecomilladas de
+    frase exacta devolvian CERO aun existiendo la foto ('Imagen Estadio
+    Martinez Valero (2018).jpg' no es la frase exacta) y la puerta de
+    tokens completos rechazaba las fotos buenas cuando el nombre lleva
+    patrocinador ('abanca' no esta en 'Riazor Stadium.jpg'). Ahora:
+      - consultas difusas SIN comillas (Commons rankea los exactos arriba
+        de todas formas; la precision la da la validacion, no la consulta);
+      - cascada de variantes del nombre (leave-one-out antipatrocinador y
+        aliases curados), cada una con sus propios tokens de validacion;
+      - las validaciones duras (titulo malo, partido, mime, ancho, ciudad
+        ajena en evidencia, homonimos) son EXACTAMENTE las mismas.
+    Una llamada a la API por forma; se para en el primer candidato valido."""
     ncity = " ".join(t for t in norm(city).split() if len(t) > 2)
-    if ncity:
-        params["gsrsearch"] = f"{query} {ncity}"
-        data = api_get(params)
-        pages = (data or {}).get("query", {}).get("pages") or {}
-        ordered = sorted(pages.values(), key=lambda x: x.get("index", 99))
-        return pick_candidate(ordered, tokens, name, city, uni)
+    variantes = variantes_nombre(name, city)
+    completa = variantes[0][1] if variantes else []
+    for query_text, tokens in variantes:
+        formas = [f"{query_text} stadium", query_text]
+        if ncity:
+            formas.append(f"{query_text} {ncity}")
+        for forma in formas:
+            params = {
+                "action": "query", "format": "json", "generator": "search",
+                "gsrsearch": forma, "gsrnamespace": 6, "gsrlimit": 12,
+                "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
+                "iiurlwidth": SIDE,
+            }
+            data = api_get(params)
+            pages = (data or {}).get("query", {}).get("pages") or {}
+            ordered = sorted(pages.values(), key=lambda x: x.get("index", 99))
+            hit = pick_candidate(ordered, tokens, name, city, uni, reducida=(tokens != completa))
+            if hit:
+                return hit
     return None
 
 
