@@ -173,7 +173,14 @@ BAD_TITLE = ("logo", "mapa", "map ", "plano", "diagram", "seating", "svg",
              # endurecimiento 2026-12-07: colaron la ILUSTRACIÓN de Yeda en 3
              # 'Central Stadium' ex-soviéticos y el cartel de obras de
              # Brisbane en Victoria Park — no son fotos del estadio
-             "illustration", "signage", "maquette")
+             "illustration", "signage", "maquette",
+             # endurecimiento 2026-12-07 (pieza 1 de recosecha): los DOS
+             # únicos títulos con 'footpath' de toda la colección (1059)
+             # eran fotos de PROXIMIDAD sin recinto (geograph.org.uk:
+             # senderos que pasan CERCA del estadio) — coste retroactivo
+             # demostrado 0 aciertos; la palabra nunca es sujeto de una
+             # foto de estadio
+             "footpath")
 
 # Palabras-recinto: evidencia de que el fichero trata el LUGAR. Cuando el
 # equipo se llama como su estadio (Red Bull Arena / club Red Bull), los
@@ -216,10 +223,16 @@ def pick_candidate(pages: list[dict], tokens: list[str], name: str, city: str,
       - si el nombre es homónimo empírico en los packs, el título DEBE
         mencionar la ciudad propia: el fallback sin ciudad es exactamente
         como se cruzaron los homónimos;
+      - endurecimiento 2026-12-07 (pieza 2 de recosecha): lo mismo cuando
+        el nombre no lleva autodesambiguación por ser todo él tokens
+        ex-soviéticos de serie (sin_autodesambiguacion) — n=5/28 FP
+        interurbanos demostrados en la clase, con la ciudad ajena en
+        cabecera del título donde la regla de evidencia no mira;
       - nombres únicos: fallback sin ciudad permitido (SIN_SEÑAL razonable).
     """
     best_fallback = None
     homonimo = uni.es_homonimo(name) if uni else False
+    exige_ciudad = homonimo or stadium_geo.sin_autodesambiguacion(name)
     vetados = set((fp_blacklist().get(f"{name}|{city}") or []))
     for p in pages:
         title = p.get("title") or ""
@@ -243,7 +256,7 @@ def pick_candidate(pages: list[dict], tokens: list[str], name: str, city: str,
             return p
         if uni and uni.foreign_en_evidencia(title, name, city):
             continue
-        if homonimo:
+        if exige_ciudad:
             continue
         if best_fallback is None:
             best_fallback = p

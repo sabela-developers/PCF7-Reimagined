@@ -168,8 +168,47 @@ def _cskeleton(t: str) -> str:
     """Esqueleto consonántico: los exónimos conservan consonantes y varían
     vocales/finales (valencia/valence→vlnc, cairo/caire→cr, petersburg/
     petersbourg→ptrsbrg) mientras que ciudades distintas divergen
-    (santos→snts ≠ santa→snt)."""
-    return "".join(c for c in t if c not in "aeiou")
+    (santos→snts ≠ santa→snt).
+
+    Endurecimiento 2026-12-07 (pieza 3 del ladrillo de recosecha): la 'y'
+    cuenta como vocal (yekaterinburg/iekaterinbourg→ktrnbrg, kyiv/kiev→kv)
+    y las consonantes geminadas colapsan (tbilisi/tbilissi→tbls): las
+    romanizaciones francesas doblan consonantes y usan 'y' semivocálica
+    donde el inglés no — sin esto el plegado no reconocía la PROPIA ciudad
+    en fotos correctas demostradas y la pieza 2 las habría rechazado.
+    Controles negativos verificados offline: lyon/lens y santos/santa
+    siguen sin plegar."""
+    t = "".join(c for c in t if c not in "aeiouy")
+    return re.sub(r"(.)\1+", r"\1", t)
+
+
+# Nombres de estadio fabricados en serie en el espacio ex-soviético: hay un
+# Trud/Dinamo/Torpedo/Shakhtyor en decenas de ciudades de la ex-URSS y la
+# foto de Commons puede ser de CUALQUIERA de ellos. Endurecimiento
+# 2026-12-07 (pieza 2 del ladrillo de recosecha): cuando TODOS los tokens
+# significativos del nombre son de esta clase, el nombre no lleva NADA de
+# autodesambiguación y el título debe mencionar la ciudad propia SIEMPRE —
+# la evidencia es sistemática: 5 FP interurbanos demostrados en la clase
+# (Serpukhov/Partizansk/Mytishchi/Poltava/Haisyn), n=5 de 28 fotos (18%),
+# con la ciudad ajena en cabecera donde la regla de evidencia no mira.
+# Coste aceptado: las fotos sin ciudad de estos nombres pasan a miss —
+# inverificables por construcción. Los autodesambiguados no entran por
+# construcción: 'Kostanay Central Stadium' lleva 'kostanay', 'Central
+# Coast Stadium' lleva 'coast' — no son ⊆ del conjunto.
+EXSOVIET_GENERIC = {
+    "trud", "central", "lokomotiv", "lokomotive", "dynamo", "dinamo",
+    "zvezda", "avanhard", "avangard", "spartak", "neftchi", "metallurg",
+    "metallurgist", "shakhtar", "shakhtyor", "zenit", "zenith", "torpedo",
+    "saturn", "druzhba", "start", "olimp", "olimpik",
+}
+
+
+def sin_autodesambiguacion(name: str) -> bool:
+    """¿el nombre no lleva NADA propio, solo tokens ex-soviéticos de serie?
+    ('Trud Stadium' -> ['trud'] ⊆ genéricos: sí; 'Central Coast Stadium'
+    -> ['central','coast'] con 'coast' fuera: no — autodesambiguado)."""
+    sig = sig_tokens(name)
+    return all(t in EXSOVIET_GENERIC for t in sig)
 
 
 def same_city_variant(tok: str, own_toks: set[str]) -> bool:

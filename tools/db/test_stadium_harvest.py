@@ -62,6 +62,26 @@ def main() -> int:
          "File:FC Red Bull Salzburg gegen Wolfsberger AC (2. März 2019) 11.jpg"),
         ("Red Bull Arena", "Salzbourg",
          "File:FC Red Bull Salzburg gegen SC Wiener Neustadt (5. Oktober 2014) 01.jpg"),
+        # los 5 interurbanos ex-soviéticos literales de la recosecha
+        # (2026-12-07, pieza 2: nombre todo-genérico exige ciudad propia —
+        # la ciudad ajena va en CABECERA o tras 'in', donde la regla de
+        # evidencia no mira, y esas ciudades no están en el universo)
+        ("Trud Stadium", "Tomsk", "File:Serpukhov Trud Stadium North-West Side.jpg"),
+        ("Shakhtyor Stadium", "Karaganda", "File:Shakhtyor Stadium in Partizansk.JPG"),
+        ("Torpedo Stadium", "Jodzina", "File:Torpedo stadium (Mytistchi).webp"),
+        ("Dynamo Stadium", "Makhatchkala", "File:Poltava Dynamo Stadium Volleyball court.webp"),
+        ("Druzhba Stadium", "Dobritch", "File:Haisyn Druzhba Stadium 3.jpg"),
+        # el literal de la lista negra que la pieza 2 caza por sí sola:
+        # las reglas geo crecieron y el agujero dejó de existir (éxito,
+        # no regresión — el caso vivía en la sección lista_negra esperando
+        # que las reglas NO lo cazaran; la pieza 2 lo gradúa a rechazo)
+        ("Trud Stadium", "Tomsk", "File:Trud stadium Serpukhov.jpg"),
+        # pieza 1 de recosecha: proximidad geograph sin recinto — los dos
+        # únicos 'footpath' de la colección (1059), ambos FP demostrados
+        ("Victoria Park", "Dingwall",
+         "File:Footpath by Victoria Park, Dingwall - geograph.org.uk - 5548268.jpg"),
+        ("MKM Stadium", "Kingston upon Hull",
+         "File:MKM Stadium Eastern Footpath Railbridge View, Kingston upon Hull Mar26.jpg"),
     ]
     aceptaciones = [
         # metro-anidación con ciudad propia en el título
@@ -78,6 +98,20 @@ def main() -> int:
         # del evento aunque el título cite el partido — se acepta
         ("Camp Nou", "Barcelone",
          "File:Camp nou before F.C. Barcelona - Real Madrid league match of 2012.JPG"),
+        # piezas 2+3 de recosecha (2026-12-07): 'dinamo' es nombre
+        # ex-soviético todo-genérico y exige ciudad — pero la foto VERDADERA
+        # la lleva y debe entrar: el plegado de exónimos colapsa geminadas
+        # (tbilisi/tbilissi) — sin la pieza 3 la pieza 2 habría rechazado
+        # esta foto correcta demostrada
+        ("Dinamo Arena", "Tbilissi", "File:Dinamo Stadium, Tbilisi.jpg"),
+        # control negativo de autodesambiguados: 'coast' no es genérico
+        # ex-soviético → la pieza 2 NO aplica y el fallback sin ciudad
+        # sigue valiendo aunque el nombre empiece por 'central'
+        ("Central Coast Stadium", "Gosford", "File:Centralcoast stadium (cropped).jpg"),
+        # idem con ciudad propia en el nombre: 'yekaterinburg' autodesambigüa
+        # y el plegado y/yekaterinburg reconoce además la ciudad en el título
+        ("Central Stadium Yekaterinburg", "Iekaterinbourg",
+         "File:Central Stadium, Yekaterinburg (August 2022) - 2.jpg"),
     ]
 
     # FP del piso 2 de recosecha que las reglas geo NO pueden cazar solas
@@ -93,7 +127,10 @@ def main() -> int:
     # Solo los caza la LISTA NEGRA de pares que escribe purge_estadios.py.
     lista_negra = [
         ("Stadion Mandala", "Jayapura", "File:Mandala krida stadium (Unsplash).jpg"),
-        ("Trud Stadium", "Tomsk", "File:Trud stadium Serpukhov.jpg"),
+        # 'Trud stadium Serpukhov' vivía aquí: la pieza 2 de recosecha
+        # (2026-12-07) lo graduó a rechazo por regla — el nombre es todo
+        # genérico ex-soviético y el título no menciona Tomsk; está en la
+        # sección de rechazos como éxito del endurecimiento
         ("Tivoli", "Aix-la-Chapelle",
          "File:The Stadium Garden, Hadrian's Villa, Tivoli (37427189094).jpg"),
     ]
