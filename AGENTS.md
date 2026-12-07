@@ -405,20 +405,26 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   sin ciudad puede cruzar estadios homónimos de ciudades distintas
   (caso: Orășenesc Rîbnița con foto de Mioveni) — mejora pendiente:
   exigir ciudad cuando el pack la tiene.
-  AUDITORÍA FP (ladrillo 2026-12-07, tools/db/audit_estadios.py
-  + estadios_fp_informe.md): barrido offline de las 1071 fotos con señales
-  de ciudad ajena en posición de evidencia (paréntesis/coma/cola del
-  fichero), contexto de partido filtrado, plegado de exónimos por esqueleto
-  consonántico (Valence/Valencia) y supresión metro <50 km por centroides
-  upstream. Resultado: 30 FP_CONFIRMADO (~13-15 reales a ojo: el clúster
-  ex-soviético es una masacre — central×3 con ilustración de Yeda,
-  spartak×3 con foto de Ryazan, yunost×2 con Petrozavodsk — más Red Bull
-  Salzburg←Leipzig, Tivoli Aachen←Innsbruck, Tineretului Urziceni←Oradea),
-  44 SOSPECHOSO_ALTO, 450 VERIFICADO. Informe con clases de ruido (personas/
-  clubes/geo-anidación/coords upstream) y propuesta de purga en 3 pisos
-  NO ejecutada (purgar exige FP probado + endurecer harvester: exigir
-  ciudad en homónimos, rechazar ciudad ajena posicional, BAD_TITLE +=
-  illustration/signage). NO purgar ni re-cosechar sin decisión del usuario.
+  AUDITORÍA FP + PURGAS (ladrillo 2026-12-07, tools/db/audit_estadios.py
+  + purge_estadios.py + estadios_fp_informe.md): barrido offline con
+  señales de ciudad ajena en posición de evidencia (paréntesis/coma/cola),
+  contexto de partido filtrado, plegado de exónimos por esqueleto
+  consonántico y supresión metro <50 km por centroides upstream. Purgas
+  ejecutadas: piso 1 (5 FP probados) + piso 2 (9 FP verificados a ojo);
+  harvester endurecido (exigir ciudad en homónimos, rechazo de ciudad
+  ajena posicional, BAD_TITLE += illustration/signage/maquette, rechazo
+  de títulos de partido sin palabra-recinto, recall con ciudad en la
+  query) — batería durable test_stadium_harvest.py (19 casos).
+  LISTA NEGRA anti-bucle (2026-12-07 noche): purge_estadios.py apunta
+  cada par (nombre|ciudad, commons_title) en
+  artifacts/media/estadios_fp_titles.json y el harvester veta esos pares
+  — sin ella la recosecha re-traía la MISMA foto FP cuando el título no
+  delataba ciudad (Mandala krida). ABSUELTOS documentados que seguirán
+  saliendo como sospechosos en el informe automático y NO se purgan:
+  bg-stadium__thailande (la foto ES el True BG Stadium; 'Melbourne' era
+  el rival en pantalla) y parc-des-sports__thonon-les-bains (el Parc des
+  Sports de Annecy ES el recinto correcto: Evian TG jugó ahí 2010-2016,
+  metro-anidación legítima). Detalle y agujeros estructurales en ROADMAP.
   COSECHA DRENADA (2026-12-07): 1560 estadios únicos = 1071 fotos (68.7%)
   + 489 miss confirmados en caché negativa, 0 pendientes — el driver de
   tandas se paró porque ya no tenía trabajo (NO relanzarlo salvo que se

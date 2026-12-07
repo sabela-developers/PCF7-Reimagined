@@ -80,6 +80,24 @@ def main() -> int:
          "File:Camp nou before F.C. Barcelona - Real Madrid league match of 2012.JPG"),
     ]
 
+    # FP del piso 2 de recosecha que las reglas geo NO pueden cazar solas
+    # (agujeros estructurales documentados en ROADMAP 2026-12-07):
+    #   - el título no menciona ninguna ciudad (Mandala krida: el recinto
+    #     verdadero es el Mandala Krida de Yogyakarta, no el Mandala de
+    #     Jayapura — y ya se purgó una vez y se recosechó intacto);
+    #   - la ciudad ajena no existe en el universo (Serpukhov no tiene club
+    #     en packs ni upstream: no hay token que reconocer);
+    #   - el nombre del estadio ES una ciudad ajena (Tivoli es un pueblo de
+    #     Italia con la Villa Adriana: el token forma parte del nombre y la
+    #     regla excluye los tokens del propio nombre de la evidencia).
+    # Solo los caza la LISTA NEGRA de pares que escribe purge_estadios.py.
+    lista_negra = [
+        ("Stadion Mandala", "Jayapura", "File:Mandala krida stadium (Unsplash).jpg"),
+        ("Trud Stadium", "Tomsk", "File:Trud stadium Serpukhov.jpg"),
+        ("Tivoli", "Aix-la-Chapelle",
+         "File:The Stadium Garden, Hadrian's Villa, Tivoli (37427189094).jpg"),
+    ]
+
     fallos = []
     for name, city, title in rechazos:
         tokens = hs.sig_tokens(name)
@@ -92,7 +110,28 @@ def main() -> int:
         if hit is None:
             fallos.append(f"ACEPTACIÓN PERDIDA: {name} ({city}) rechazó {title!r}")
 
-    total = len(rechazos) + len(aceptaciones)
+    # lista negra: primero se demuestra el agujero (sin lista negra el título
+    # PASA la validación — por eso hace falta la lista) y luego el tapón
+    for name, city, title in lista_negra:
+        tokens = hs.sig_tokens(name)
+        hs._FP_CACHE = {}
+        hit_sin = hs.pick_candidate([page(title)], tokens, name, city, uni)
+        if hit_sin is None:
+            fallos.append(f"AGUJERO NO DEMOSTRADO: {name} ({city}) ya rechaza {title!r} "
+                          "sin lista negra — las reglas geo crecieron, revisar si la "
+                          "lista sigue haciendo falta para este caso")
+        hs._FP_CACHE = {f"{name}|{city}": [title]}
+        hit_con = hs.pick_candidate([page(title)], tokens, name, city, uni)
+        if hit_con is not None:
+            fallos.append(f"LISTA NEGRA NO APLICADA: {name} ({city}) aceptó {title!r} vetado")
+        # el veto es POR PAR: con la misma lista negra cargada, el mismo
+        # título sigue siendo aceptable para otro estadio homónimo
+        hit_otro = hs.pick_candidate([page(title)], tokens, name, "Ciudad Ajena Inexistente", uni)
+        if hit_otro is None:
+            fallos.append(f"VETO DE PAR ROTO: {title!r} vetado también para otra ciudad")
+    hs._FP_CACHE = None  # recarga perezosa real en usos posteriores
+
+    total = len(rechazos) + len(aceptaciones) + len(lista_negra)
     if fallos:
         print(f"BATERÍA {total - len(fallos)}/{total} — FALLOS:")
         for f in fallos:

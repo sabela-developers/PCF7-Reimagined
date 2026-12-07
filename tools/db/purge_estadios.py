@@ -11,6 +11,14 @@ Por cada slug pasado como argumento:
      el harvester NO vuelva a cosechar la misma evidencia en pasadas
      futuras. La recosecha deliberada con el harvester endurecido exige
      quitar la entrada del miss a mano — es una decisión aparte.
+  4. LISTA NEGRA (ladrillo 2026-12-07, piso 2 de recosecha): apunta el par
+     (nombre|ciudad, commons_title) en artifacts/media/estadios_fp_titles.json.
+     Sin ella la recosecha deliberada volvía a traer LA MISMA foto equivocada
+     cuando el título no delataba ciudad ajena (Mandala krida/Yogyakarta se
+     purgó en el piso 2 y el harvester endurecido la recosechó intacta horas
+     después: el título no menciona ninguna ciudad). La lista es por par
+     porque el mismo título puede ser CORRECTO para otro estadio homónimo
+     ('Trud stadium Serpukhov' sería buena para un Trud de Serpukhov).
 
 ES destructivo pero acotado: solo toca los slugs pedidos, imprime cada
 acción y no continúa si un slug no tiene webp ni línea de licencia (eso
@@ -29,6 +37,7 @@ ROOT = HERE.parent.parent
 OUT = ROOT / "public" / "media" / "estadios"
 LIC = OUT / "licencias.jsonl"
 MISS = ROOT / "artifacts" / "media" / "estadios_miss.json"
+FP_TITLES = ROOT / "artifacts" / "media" / "estadios_fp_titles.json"
 
 
 def main() -> None:
@@ -72,6 +81,20 @@ def main() -> None:
             if clave.strip("|"):
                 miss[clave] = int(time.time())
                 acciones.append(f"miss += '{clave}'  (commons: {d.get('commons_title')})")
+                titulo = (d.get("commons_title") or "").strip()
+                if titulo:
+                    fp = {}
+                    if FP_TITLES.exists():
+                        try:
+                            fp = json.loads(FP_TITLES.read_text(encoding="utf-8"))
+                        except Exception:
+                            fp = {}
+                    titulos = fp.setdefault(clave, [])
+                    if titulo not in titulos:
+                        titulos.append(titulo)
+                        FP_TITLES.write_text(json.dumps(fp, ensure_ascii=False, indent=1),
+                                             encoding="utf-8")
+                        acciones.append(f"lista negra += {titulo!r} para '{clave}'")
         else:
             acciones.append(f"{rel} no tenía línea en licencias.jsonl")
 

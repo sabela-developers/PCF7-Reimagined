@@ -571,6 +571,60 @@ miss a mano, con el harvester ya endurecido + recall por ciudad (el piloto
 rellenó 1 de 5; los homónimos ex-soviéticos/serbios/rumanos probablemente
 den miss honesto, que es el resultado correcto).
 
+### Estadios: recosecha piso 2 de los 9 huecos + LISTA NEGRA anti-bucle (2026-12-07, noche)
+
+Recosecha deliberada de los 9 huecos del piso 2 con veredicto A OJO de
+cada webp. Resultado: **4 verdaderos, 3 FP purgados, 2 miss honestos**.
+  - VERDADEROS: allianz-stadion__vienne (aérea, se lee RAPID en la
+    fachada — recall por ciudad funcionó: 'Vienna allianz stadion.jpg'
+    solo entra en ventana con la ciudad en la query),
+    stadion-mladost__krusevac (se lee FK NAPREDAK en las gradas),
+    mladost-stadium__lucani (estadio pequeño serbio acorde al título),
+    parc-des-sports__thonon-les-bains (MATIZADO, ver abajo).
+  - FP PURGADOS (verificados a ojo, sin lectura inocente):
+    tivoli__aix-la-chapelle ← RUINAS ROMANAS de la Villa Adriana de Tivoli
+    (Italia) — el estadio de Aquisgrán se llama como el pueblo italiano;
+    trud-stadium__tomsk ← Trud de SERPUJOV (título explícito);
+    stadion-mandala__jayapura ← Mandala KRIDA de Yogyakarta, LA MISMA
+    foto purgada horas antes en el piso 2 — el harvester endurecido la
+    recosechó intacta porque su título no delata ninguna ciudad.
+  - MISS HONESTOS: stade-1er-novembre-1954 Alger, tineretului Urziceni
+    (no hay foto libre usable en Commons; resultado correcto).
+
+**thonon-les-bains ABSUELTO con matiz documentado**: la foto es el Parc
+des Sports de ANNECY, no un recinto de Thonon — pero es CORRECTA por
+fidelidad al dato: Evian Thonon Gaillard jugó en Annecy 2010-2016 porque
+el Joseph-Moynat no cumplía la norma LFP (sus 4 temporadas de Ligue 1 se
+jugaron ahí — Wikipedia lo confirma, y la propia foto lleva las vallas
+MANPOWER que la web del ETG citaba como tribuna del Parc des Sports).
+Por eso el metro-anidación la dejó pasar: el centroide upstream de la
+ciudad ES el estadio de Annecy (el club jugaba ahí — no es un bug de
+plegado, es el dato). Veredicto de auditoría: SOSPECHOSO con
+foreign_metro=['annecy'] — NO PURGAR en futuras pasadas (como bg-stadium).
+
+**Agujeros estructurales descubiertos (por eso hace falta la lista negra)**:
+  1. Títulos sin ninguna ciudad (Mandala krida): nada que rechazar por
+     geo; el fallback de nombre único los acepta.
+  2. Ciudades ajenas FUERA del universo (Serpukhov no tiene club en packs
+     ni upstream): no hay token que reconocer.
+  3. Estadios nombrados como una ciudad ajena (Tivoli es pueblo de
+     Italia): la regla excluye los tokens del propio nombre de la
+     evidencia — 'tivoli' no puede ser a la vez nombre y prueba de FP.
+  4. La validación NO puede cazar estos casos sola: la última línea de
+     defensa es el veredicto a ojo + lista negra para que no vuelvan.
+
+**LISTA NEGRA de pares (anti-bucle de recosecha)**: purge_estadios.py
+apunta ahora cada par (nombre|ciudad, commons_title) purgado en
+artifacts/media/estadios_fp_titles.json y harvest_stadiums.py lo consulta
+en pick_candidate — el mismo título nunca vuelve para ese estadio (pero
+sigue siendo elegible para homónimos de otras ciudades donde sería
+correcto: el veto es POR PAR). Batería test_stadium_harvest.py ampliada a
+19 casos: demuestra primero el agujero (sin lista negra los 3 títulos
+PASAN la validación geo) y luego el tapón, incluido el veto-por-par.
+Batería 19/19, npm test 15/15, smoke-mediaflag VERDE. Auditoría tras la
+recosecha: FP_CONFIRMADO 17 (solo ruido conocido + absueltos),
+SOSPECHOSO_ALTO 43 (piso 3 pendiente), VERIFICADO 454.
+
 ## FUNDACIONAL: SQLite como base de datos de verdad (decision usuario 2026-12-06)
 
 El usuario ha pedido expresamente una BBDD real. Decision: **SQLite** (un

@@ -64,6 +64,29 @@ HERE = Path(__file__).resolve().parent
 SEASONS_DIR = HERE.parent.parent / "public" / "data" / "seasons"
 OUT = HERE.parent.parent / "public" / "media" / "estadios"
 MISS = HERE.parent.parent / "artifacts" / "media" / "estadios_miss.json"
+FP_TITLES = HERE.parent.parent / "artifacts" / "media" / "estadios_fp_titles.json"
+
+# Lista negra de pares (nombre|ciudad -> títulos Commons probados como FP
+# para ese estadio). La escribe purge_estadios.py en cada purga. Sin ella
+# la recosecha deliberada re-traía la MISMA foto equivocada cuando el
+# título no delataba nada rechazable por las reglas geo (Mandala krida:
+# purgada en el piso 2 y recosechada intacta horas después — el título
+# no menciona ninguna ciudad y 'mandala' casa los tokens del nombre).
+# Se carga perezosa una vez por proceso; la batería la inyecta en
+# sintético pisando _FP_CACHE.
+_FP_CACHE: "dict | None" = None
+
+
+def fp_blacklist() -> dict:
+    global _FP_CACHE
+    if _FP_CACHE is None:
+        try:
+            _FP_CACHE = json.loads(FP_TITLES.read_text(encoding="utf-8")) if FP_TITLES.exists() else {}
+        except Exception:
+            _FP_CACHE = {}
+    return _FP_CACHE
+
+
 UA = {"User-Agent": "PCF7-Reimagined/1.0 (proyecto personal educativo; contacto: usuario local)"}
 API = "https://commons.wikimedia.org/w/api.php"
 
@@ -197,8 +220,11 @@ def pick_candidate(pages: list[dict], tokens: list[str], name: str, city: str,
     """
     best_fallback = None
     homonimo = uni.es_homonimo(name) if uni else False
+    vetados = set((fp_blacklist().get(f"{name}|{city}") or []))
     for p in pages:
         title = p.get("title") or ""
+        if title in vetados:
+            continue  # par probado como FP en una purga anterior: nunca vuelve
         low = norm(title)
         if any(bad in low for bad in BAD_TITLE):
             continue
