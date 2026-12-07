@@ -155,11 +155,24 @@ def pos_fina(fifa: dict | None, position_gruesa: str) -> str | None:
     rellenar."""
     if fifa:
         meas = (fifa.get("est") or {}).get("meas") or {}
+        base = None
         for key in ("pos", "fpos"):
             raw = (meas.get(key) or "").upper().strip()
             raw = PF_SIDE_COLLAPSE.get(raw, raw)
             if raw in PF_VALID:
-                return raw
+                base = raw
+                break
+        # Regla del extremo (decision usuario 2026-12-07): si la misma
+        # medicion trae AMBAS variantes de banda (LM+LW o RM+RW), la de
+        # extremo es la principal — es como la aficion entiende al jugador
+        # (caso Diomande 'LM, RM, ST, LW': extremo, no interior).
+        if base in ("LM", "RM"):
+            wing = base[0] + "W"
+            plist = [PF_SIDE_COLLAPSE.get((t or "").upper().strip(), (t or "").upper().strip())
+                     for t in (meas.get("plist") or [])]
+            if wing in plist:
+                return wing
+        return base
     return None
 
 
