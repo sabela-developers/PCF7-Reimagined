@@ -106,6 +106,7 @@ PCF.packboot = (() => {
   /* ---------------------------------------------------------------------
      FASE 2 — REGISTRO DE LIGAS (asíncrono, para "Elige tu equipo")
   --------------------------------------------------------------------- */
+  let worldReady = false;
   function loadWorld() {
     if (worldPromise) return worldPromise;
     worldPromise = fetch('data/world.json')
@@ -122,9 +123,10 @@ PCF.packboot = (() => {
           });
           REG[lg.season + '|' + lg.country + '|' + lg.tier] = lg;
         });
+        worldReady = true;
         return data;
       })
-      .catch(err => { console.error('[packboot] no se pudo cargar world.json', err); REG = {}; return null; });
+      .catch(err => { console.error('[packboot] no se pudo cargar world.json', err); REG = {}; worldReady = true; return null; });
     return worldPromise;
   }
 
@@ -570,6 +572,12 @@ PCF.packboot = (() => {
      contenido parcial ('sin datos' prematuro). */
   const readyPacks = {};
   function leagueReady(season, country, tier) {
+    // Mientras el propio registro esta en vuelo nada es "listo": sin esta
+    // puerta la primera pintada se hacia a registro vacio y el usuario veia
+    // el hueco de 'sin datos' hasta que llegaba el mundo. En cuanto la
+    // peticion termina (exito o fracaso) worldReady queda puesto y manda
+    // la regla normal: solo se espera a los packs que existen de verdad.
+    if (worldPromise && !worldReady) return false;
     const key = season + '|' + country + '|' + Number(tier);
     if (!REG || !REG[key]) return true;  // sin pack real para este contexto: nada que esperar
     return !!readyPacks[key];

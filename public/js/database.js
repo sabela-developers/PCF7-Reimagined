@@ -603,6 +603,15 @@ PCF.database = (() => {
     const mm0 = root.querySelector('#db-main');
     const cortina = root.querySelector('#db-loading');
     const gen = (render.gen = (render.gen || 0) + 1);
+    // Con la puerta cerrada (pack en vuelo) la pantalla de carga ES la
+    // pantalla: visible al instante y sin ciclo de imagenes — detras no hay
+    // nada que esperar, y el propio render de la llegada del pack la
+    // sustituira. Antes se levantaba sola en milisegundos porque la lista
+    // de precargas estaba vacia, y el hueco de 'sin datos' quedaba a la vista.
+    if (esperandoPack) {
+      if (cortina) cortina.classList.add('is-in');
+      return;
+    }
     const pendientes = [];
     // Foto real del estadio (mediaflag): resolver + precargar en memoria
     // antes de inyectar — la sustitucion ya se hace con la imagen lista.
