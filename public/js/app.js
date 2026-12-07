@@ -17,6 +17,20 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = n => I.number(n);
 
+  /* Moneda central: la simulacion corre en millones de pesetas (escala
+     historica del motor). La opcion 'euros' CONVIERTE con la tasa real
+     (166.386 pts por euro) — decision del usuario: conversion de verdad,
+     como cuando Espana cambio de moneda; lo mismo valdra para cualquier
+     moneda de origen cuando el motor las maneje. */
+  const PTA_EURO = 166.386;
+  const useEuros = () => !!(PCF.mgr && PCF.mgr.get('euros'));
+  const fmtMoney = n => useEuros() ? I.number(Math.round(n / PTA_EURO * 10) / 10) : fmt(n);
+  const unitM = () => useEuros() ? 'M €' : 'M pts';
+  const mMoney = n => `${fmtMoney(n)} ${unitM()}`;
+  const unitW = () => useEuros() ? t('euros') : t('pesetas');
+  /* precios de entrada, en unidades (no millones) */
+  const fmtTicket = n => useEuros() ? `${I.number(Math.round(n / PTA_EURO))} €` : `${fmt(n)} pts`;
+
   const Sound = PCF.audio.fx;
   const SET = PCF.settings;
 
@@ -183,10 +197,10 @@
     const xiStatus = $('#xi-status');
     xiStatus.textContent = t(ready ? 'Once listo' : 'Revisa el once');
     xiStatus.classList.toggle('is-warn', !ready);
-    $('#money-head').textContent = t('{n} M pts', { n: fmt(s.money) });
-    $('#budget-head').textContent = t('{n} M para fichar', { n: fmt(s.budget) });
+    $('#money-head').textContent = `${fmtMoney(s.money)} ${unitM()}`;
+    $('#budget-head').textContent = `${mMoney(s.budget)} ${t('para fichar')}`;
     $('#position-head').textContent = s.results.length ? t('{n}º en Liga', { n: L.positionOf(U) }) : (D.leagueName || t('1ª División'));
-    $('#money-display').textContent = t('Caja: {n} M pts', { n: fmt(s.money) });
+    $('#money-display').textContent = `${t('Caja')}: ${fmtMoney(s.money)} ${unitM()}`;
     $('#caption-club').textContent = t('{stadium} · {n} plazas', { stadium: L.team(U).stadium, n: fmt(s.capacity) });
 
     const badge = $('#news-badge');
@@ -221,13 +235,13 @@
     const injured = s.squad.filter(p => p.injured);
     const xi = s.xi.map(L.player).filter(Boolean);
     const avg = k => Math.round(xi.reduce((a, p) => a + p[k], 0) / Math.max(1, xi.length));
-    const money = fmt(s.money), budget = fmt(s.budget);
+    const money = mMoney(s.money), budget = mMoney(s.budget);
 
     switch (e.id) {
       case 'secretario':
         return s.results.length === 0
           ? { short: t('Hola, me vo...'), quote: t('Hola, me voy a cerrar los últimos flecos del mercado. Tienes {n} millones para fichar.', { n: budget }) }
-          : { short: t('{n} M libres', { n: budget }), quote: t('Quedan {n} millones en el presupuesto de fichajes y {k} jugadores en la agenda.', { n: budget, k: D.transfers.length - s.signed.length }) };
+          : { short: `${mMoney(s.budget)} ${t('libres')}`, quote: t('Quedan {n} millones en el presupuesto de fichajes y {k} jugadores en la agenda.', { n: fmtMoney(s.budget), k: D.transfers.length - s.signed.length }) };
       case 'segundo':
         return { short: t('{f} listo', { f: fName(s.formation) }), quote: t('El once tiene una media de {n}. Con el {f} estamos bien plantados.', { n: avg('med'), f: fName(s.formation) }) };
       case 'medico':
@@ -237,8 +251,8 @@
           : { short: t('0 lesionados'), quote: t('Toda la plantilla está disponible para el próximo partido.') };
       case 'financiero':
         return s.money < 300
-          ? { short: t('Caja {n} M', { n: money }), alert: true, quote: t('Atención: solo quedan {n} millones en caja. Hay que controlar el gasto.', { n: money }) }
-          : { short: t('Caja {n} M', { n: money }), quote: t('Tenemos {n} millones de pesetas en caja. Las nóminas cuestan {w} M por jornada.', { n: money, w: L.weeklyWages() }) };
+          ? { short: `${t('Caja')} ${money}`, alert: true, quote: t('Atención: solo quedan {n} millones en caja. Hay que controlar el gasto.', { n: fmtMoney(s.money) }) }
+          : { short: `${t('Caja')} ${money}`, quote: t('Tenemos {n} millones de {u} en caja. Las nóminas cuestan {w} por jornada.', { n: fmtMoney(s.money), w: mMoney(L.weeklyWages()), u: unitW() }) };
       case 'ojeador': {
         const verdict = t(rival.strength >= 84 ? 'es de los fuertes, mucho cuidado' : rival.strength >= 77 ? 'equipo serio, partido igualado' : 'les podemos ganar si salimos concentrados');
         return { short: t('Informe: {team}', { team: rival.short }), quote: t('He visto al {team} ({coach}): {verdict}.', { team: rival.name, coach: coachOf(rival), verdict }) };
@@ -425,8 +439,8 @@
       return {
         tag: t('Fichar'), title: t('Mercado de fichajes · Verano 1999'),
         html: `<div class="cards cards--3">
-            ${card(t('Presupuesto de fichajes'), `${fmt(s.budget)} M`, t('pesetas disponibles'))}
-            ${card(t('Caja del club'), `${fmt(s.money)} M`, t('saldo total'))}
+            ${card(t('Presupuesto de fichajes'), `${fmtMoney(s.budget)} ${unitM()}`, t('{u} disponibles', { u: unitW() }))}
+            ${card(t('Caja del club'), `${mMoney(s.money)}`, t('saldo total'))}
             ${card(t('Fichados'), s.signed.length, t('esta temporada'))}
           </div>
           <div class="list">${D.transfers.map(tr => {
@@ -435,7 +449,7 @@
             return `<div class="item"><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
               <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: tr.med })}</span></div>
               <div class="item__sub">${esc(tr.club)} · ${esc(t(tr.note))}</div></div>
-              <span class="item__price">${fmt(tr.price)} M</span>
+              <span class="item__price">${mMoney(tr.price)}</span>
               <button class="btn${done ? '' : ' btn--go'}" data-action="sign" data-arg="${tr.id}" ${can ? '' : 'disabled'}>${t(done ? 'Fichado' : 'Fichar')}</button></div>`;
           }).join('')}</div>`
       };
@@ -448,8 +462,8 @@
         html: `<div class="staff-list">${D.staff.map(e => {
           const lvl = s.staffLevels[e.id], cost = L.staffUpgradeCost(e.id);
           return `<div class="item item--staff"><span class="item__avatar">${G.portrait(e)}</span>
-            <div class="item__main"><div class="item__title">${esc(e.name)}</div><div class="item__sub">${esc(t(e.role))} · ${t('{n} M/año', { n: e.salary })}</div>${levelBars(lvl)}</div>
-            <button class="btn" data-action="upgrade-staff" data-arg="${e.id}" ${lvl >= 5 || cost > s.money ? 'disabled' : ''}>${lvl >= 5 ? t('Nivel máximo') : t('Mejorar · {n} M', { n: cost })}</button></div>`;
+            <div class="item__main"><div class="item__title">${esc(e.name)}</div><div class="item__sub">${esc(t(e.role))} · ${`${mMoney(e.salary)}/${t('año')}`}</div>${levelBars(lvl)}</div>
+            <button class="btn" data-action="upgrade-staff" data-arg="${e.id}" ${lvl >= 5 || cost > s.money ? 'disabled' : ''}>${lvl >= 5 ? t('Nivel máximo') : `${t('Mejorar')} · ${mMoney(cost)}`}</button></div>`;
         }).join('')}</div>`
       };
     },
@@ -605,16 +619,16 @@
       const s = S();
       const g = s.lastGate;
       return {
-        tag: t('Caja'), title: t('Balance económico (millones de pesetas)'),
+        tag: t('Caja'), title: t('Balance económico (millones de {u})', { u: unitW() }),
         html: `<div class="cards cards--4">
-            ${card(t('Saldo en caja'), `${fmt(s.money)} M`, t(s.money < 300 ? '¡Saldo bajo!' : 'pesetas disponibles'))}
-            ${card(t('Presupuesto fichajes'), `${fmt(s.budget)} M`, t('para incorporaciones'))}
-            ${card(t('Nóminas por jornada'), `${L.weeklyWages()} M`, t('plantilla y empleados'))}
-            ${card(t('Última taquilla'), g ? `${fmt(g.income)} M` : '—', g ? t('{n} espectadores', { n: fmt(g.attendance) }) : t('aún sin partidos en casa'))}
+            ${card(t('Saldo en caja'), `${fmtMoney(s.money)} ${unitM()}`, t(s.money < 300 ? '¡Saldo bajo!' : '{u} disponibles', { u: unitW() }))}
+            ${card(t('Presupuesto fichajes'), `${mMoney(s.budget)}`, t('para incorporaciones'))}
+            ${card(t('Nóminas por jornada'), `${mMoney(L.weeklyWages())}`, t('plantilla y empleados'))}
+            ${card(t('Última taquilla'), g ? `${mMoney(g.income)}` : '—', g ? t('{n} espectadores', { n: fmt(g.attendance) }) : t('aún sin partidos en casa'))}
           </div>
           <h3 class="sub">${t('Últimos movimientos')}</h3>
           <table class="tbl"><thead><tr><th>${t('Concepto')}</th><th class="num">${t('Importe')}</th></tr></thead>
-          <tbody>${s.ledger.slice(0, 14).map(l => `<tr><td>${esc(textOf(l))}</td><td class="num ${l.amount < 0 ? 'neg' : 'pos'}">${l.amount > 0 ? '+' : ''}${fmt(l.amount)} M</td></tr>`).join('')}</tbody></table>`
+          <tbody>${s.ledger.slice(0, 14).map(l => `<tr><td>${esc(textOf(l))}</td><td class="num ${l.amount < 0 ? 'neg' : 'pos'}">${(l.amount < 0 ? '' : '+') + mMoney(l.amount)}</td></tr>`).join('')}</tbody></table>`
       };
     },
 
@@ -623,11 +637,11 @@
       const g = L.gateEstimate();
       return {
         tag: t('Decisiones'), title: t('Decisiones de la directiva'),
-        html: `<div class="field"><label for="rng-ticket">${t('Precio medio de la entrada')} <b id="out-ticket">${fmt(s.ticket)} pts</b></label>
+        html: `<div class="field"><label for="rng-ticket">${t('Precio medio de la entrada')} <b id="out-ticket">${fmtTicket(s.ticket)}</b></label>
             <input id="rng-ticket" type="range" min="1500" max="9000" step="250" value="${s.ticket}" data-bind="ticket"></div>
           <div class="cards cards--3">
             ${card(t('Asistencia prevista'), `<span id="out-att">${fmt(g.attendance)}</span>`, `<span id="out-fill">${t('{n}% del aforo', { n: Math.round(g.fill * 100) })}</span>`)}
-            ${card(t('Taquilla prevista'), `<span id="out-income">${fmt(g.income)} M</span>`, t('por partido en casa'))}
+            ${card(t('Taquilla prevista'), `<span id="out-income">${mMoney(g.income)}</span>`, t('por partido en casa'))}
             ${card(t('Aforo'), fmt(s.capacity), esc(L.team(U).stadium))}
           </div>
           <div class="field"><span class="field__label">${t('Prima por victoria (por jugador)')}</span>
@@ -646,7 +660,7 @@
           <div class="list">${D.stadiumUpgrades.map(u => {
             const done = s.upgrades.includes(u.id);
             return `<div class="item"><div class="item__main"><div class="item__title">${esc(t(u.name))}</div><div class="item__sub">${esc(t(u.desc))}</div></div>
-              <span class="item__price">${fmt(u.cost)} M</span>
+              <span class="item__price">${mMoney(u.cost)}</span>
               <button class="btn${done ? '' : ' btn--go'}" data-action="build" data-arg="${u.id}" ${done || u.cost > s.money ? 'disabled' : ''}>${t(done ? 'Hecho' : 'Construir')}</button></div>`;
           }).join('')}</div>`
       };
@@ -802,7 +816,7 @@
         tag: t('Empleado'), title: `${t(e.role)} · ${e.name}`,
         html: `<div class="report"><div class="report__portrait">${G.portrait(e)}</div>
           <div class="report__body"><blockquote>“${esc(r.quote)}”</blockquote>
-            ${levelBars(lvl)}<p class="muted">${t('Nivel {n}/5 · Sueldo {s} M pts/año', { n: lvl, s: e.salary })}</p>
+            ${levelBars(lvl)}<p class="muted">${`${t('Nivel {n}/5', { n: lvl })} · ${t('Sueldo')} ${fmtMoney(e.salary)} ${unitM()}/${t('año')}`}</p>
             <div class="report__actions"><button class="btn btn--go" data-open="${e.link}">${t('Ir a {s}', { s: t(LINK_LABEL[e.link]) })}</button>
             <button class="btn btn--ghost" data-open="empleados">${t('Ver todos los empleados')}</button></div></div></div>`
       };
@@ -1137,10 +1151,10 @@
     if (k === 'ticket') {
       s.ticket = v;
       const g = L.gateEstimate();
-      set('#out-ticket', `${fmt(v)} pts`);
+      set('#out-ticket', fmtTicket(v));
       set('#out-att', fmt(g.attendance));
       set('#out-fill', t('{n}% del aforo', { n: Math.round(g.fill * 100) }));
-      set('#out-income', `${fmt(g.income)} M`);
+      set('#out-income', `${mMoney(g.income)}`);
     } else if (k === 'pressure') {
       s.tactics.pressure = v;
       set('#out-pressure', t(PRESS[v]));
