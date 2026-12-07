@@ -40,6 +40,15 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
 - Al portar futuras mejoras del usuario desde Descargas, reaplicar estos
   parches (diff corto, buscar PCF_EXTERNAL_DATA / packboot).
 
+## Medios: fotos de jugadores en la Base de datos (2026-12-07)
+
+La cosecha deja los webp en artifacts/media/jugadores/<qid>.webp; el juego NO
+los ve hasta publicarlos: `python tools/db/export_player_photos.py` copia lo
+nuevo a public/media/jugadores y regenera indice.json (lista de qids). Es
+incremental e idempotente — hay que rerunnablearlo tras cada tanda de cosecha.
+El frontend (database.js) carga el indice una vez y monta la foto sobre el
+avatar SVG con retirada onerror; sin indice queda el arte vectorial.
+
 ## Verificación
 
 - `npm test` — contrato de datos de los SeasonPacks (tests/seasonPack.test.ts),

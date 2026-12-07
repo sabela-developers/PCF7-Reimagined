@@ -11,6 +11,14 @@ window.PCF = window.PCF || {};
 PCF.database = (() => {
   let api = null, root = null, visible = false;
   const st = { season: '', country: 'ES', tier: 1, view: 'clubs', club: '', player: '', coach: '', page: 'datos', demo: true };
+
+  /* Fotos reales de jugadores: indice de qids publicado por
+     tools/db/export_player_photos.py. Se carga una vez; al llegar repinta
+     si la pantalla esta visible para que aparezcan sin recargar. */
+  let FOTOS = null;
+  fetch('media/jugadores/indice.json').then(r => (r.ok ? r.json() : null)).then(idx => {
+    if (idx && idx.qids) { FOTOS = new Set(idx.qids); if (typeof visible !== 'undefined' && visible) render(); }
+  }).catch(() => { /* sin fotos publicadas: se queda el avatar SVG */ });
   const DEMO_KEY = 'pcf7-db-ejemplo';
   const NOTE_KEY = 'pcf7-db-notas-';
   const W = () => PCF.world;
@@ -231,6 +239,14 @@ PCF.database = (() => {
       <path d="M20 27c0-12 7-16 13-16 8 0 12 6 11 16-3-5-7-7-12-7-5 0-9 2-12 7z" fill="${hair}"/></svg>`;
   };
 
+  /* Avatar con foto real cuando existe: la foto va montada sobre el SVG
+     y se retira si falla la carga, dejando el arte como fallback. */
+  const avatarFoto = (tm, pos, id, big) => {
+    const svg = avatar(tm, pos, id, big);
+    if (!FOTOS || !FOTOS.has(id)) return svg;
+    return `<span class="db-avwrap">${svg}<img class="db-avfoto" src="media/jugadores/${E(id)}.webp" alt="" loading="lazy" onerror="this.remove()"></span>`;
+  };
+
   const stadiumArt = tm => {
     const c = (tm.colors && tm.colors[0]) || '#2563eb';
     return `<svg viewBox="0 0 320 210" class="db-stadium" aria-hidden="true">
@@ -414,7 +430,7 @@ PCF.database = (() => {
     const { t, G } = api;
     const tm = teamOf(st.club, st.season), squad = squadOf(st.club, st.season), coach = coachInfo(st.club, st.season);
     const col = (pos, label, cls) => `<section class="db-col ${cls}"><h3 style="--c:${POS_COL[pos]}">${E(t(label))}</h3>${squad.filter(p => p.pos === pos).map(p => `
-      <button class="db-pl" data-db="player:${E(p.id)}">${avatar(tm, p.pos, p.id)}<span class="db-pl__n">${E(p.name)}</span><i class="db-mark db-mark--${E(p.status || 'cont')}"></i></button>`).join('') || `<p class="db-empty db-empty--s">${E(t('Sin jugadores.'))}</p>`}</section>`;
+      <button class="db-pl" data-db="player:${E(p.id)}">${avatarFoto(tm, p.pos, p.id)}<span class="db-pl__n">${E(p.name)}</span><i class="db-mark db-mark--${E(p.status || 'cont')}"></i></button>`).join('') || `<p class="db-empty db-empty--s">${E(t('Sin jugadores.'))}</p>`}</section>`;
     return `
       <div class="db-squadhead"><div class="db-coachbox"><span>${E(t('Entrenador'))}</span><button data-db="coach">${E(coach.name || '—')}</button></div></div>
       ${squad.length ? `<div class="dbq">${col('POR', 'Porteros', 'g-por')}${col('DEF', 'Defensas', 'g-def')}${col('MED', 'Medios', 'g-med')}${col('DEL', 'Delanteros', 'g-del')}</div>
@@ -447,7 +463,7 @@ PCF.database = (() => {
     let body = '';
     if (pg === 'datos') {
       body = `${band(t('Datos personales'))}<div class="db-pd">
-        <figure class="db-photo">${avatar(tm, p.pos, p.id, true)}<figcaption>${pfChips(p)}</figcaption></figure>
+        <figure class="db-photo">${avatarFoto(tm, p.pos, p.id, true)}<figcaption>${pfChips(p)}</figcaption></figure>
         <div class="db-pd__grid">
           ${field('Lugar de nacimiento', val(p.born && p.born.place), 'c-slate wide')}${field('Fecha', val(dateEs(p.born && p.born.date)), 'c-slate2')}
           ${field('Edad', age === '' ? '—' : `${age} ${E(t('años'))}`, 'c-slate')}${field('Nacionalidad', val(p.nationality), 'c-slate')}${field('Internacional', val(p.international), 'c-slate2')}

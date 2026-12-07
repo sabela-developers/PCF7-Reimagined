@@ -2838,3 +2838,8 @@ html.no-anim .db-main.db-swap { animation: none; }
 
 /* Numerito de posición de la temporada anterior en la rejilla de clubes. */
 .ts-club__pos { font: 700 10px/1 var(--font-sport); color: var(--gold); }
+
+/* Foto real de jugador montada sobre el avatar SVG (fallback si falla). */
+.db-avwrap { position: relative; display: inline-block; vertical-align: bottom; }
+.db-avfoto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; border-radius: 7px; background: #0d1f3f; }
+.db-photo .db-avfoto { border-radius: 10px; }
