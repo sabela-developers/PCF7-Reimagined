@@ -412,9 +412,12 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   consonántico y supresión metro <50 km por centroides upstream. Purgas
   ejecutadas: piso 1 (5 FP probados) + piso 2 (9 FP verificados a ojo);
   harvester endurecido (exigir ciudad en homónimos, rechazo de ciudad
-  ajena posicional, BAD_TITLE += illustration/signage/maquette, rechazo
-  de títulos de partido sin palabra-recinto, recall con ciudad en la
-  query) — batería durable test_stadium_harvest.py (19 casos).
+  ajena posicional, BAD_TITLE += illustration/signage/maquette/footpath,
+  rechazo de títulos de partido sin palabra-recinto, recall con ciudad
+  en la query, pieza 2 recosecha 2026-12-07: nombres TODO-genéricos
+  ex-soviéticos — EXSOVIET_GENERIC en stadium_geo.py — exigen ciudad
+  propia siempre; pieza 3: plegado de exónimos con 'y' vocal y geminadas
+  colapsadas) — batería durable test_stadium_harvest.py (29 casos).
   LISTA NEGRA anti-bucle (2026-12-07 noche): purge_estadios.py apunta
   cada par (nombre|ciudad, commons_title) en
   artifacts/media/estadios_fp_titles.json y el harvester veta esos pares
@@ -440,6 +443,21 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   --reintentar). Índice regenerado al final de la cosecha: por_club=1149,
   exacto=1003, por_nombre=999. Inspección visual: Bernabéu y Bridge Meadow
   correctos.
+  RECOSECHA MASIVA CERRADA (2026-12-07 madrugada): los 446 pendientes
+  drenados (FIN limpio, 22 ok / 424 miss — el rabo pobre de Commons) y
+  los 25 ok auditados a ojo AL COMPLETO (12 KEEP, 13 FP purgados:
+  licencias 1066→1053, índice por_club=1131). Patrones sistemáticos
+  confirmados y documentados en ROADMAP: interurbano ex-soviético n=5/28
+  (el dominante, ya tapado por la pieza 2), foto-evento n=2, proximidad
+  geograph sin recinto n=2 (tapado con 'footpath'), ruinas/obras n=2 y
+  el agujero residual SIN solución offline: la lista negra veta por
+  título-exacto pero Commons tiene varios ficheros del mismo homónimo
+  dominante equivocado (tivoli y mandala recosechados con OTRO fichero
+  del mismo sitio vetado) — REGLA DURA permanente: todo ok nuevo del
+  harvester de estadios se audita a ojo antes de darlo por bueno
+  (python tools/db/audit_recosecha.py da la cola de pendientes). La
+  caché negativa tiene ahora los 13 pares purgados: NO re-cosecharlos
+  con --reintentar sin auditoría.
 - Imágenes de entrenador (ladrillo harvester de entrenadores 2026-12-06):
   `harvest_coaches.py` + `harvest_coaches_driver.ps1` (tandas con timeout de
   7 min como estadios). Universo: ~2320 entrenadores únicos de los packs

@@ -710,6 +710,90 @@ Lecciones durables:
   - licencias 1062→1041, índice por_club 1136→1118. npm test 15/15 +
     batería 19/19 + smoke-mediaflag verdes tras la purga.
 
+### Estadios: RECOSECHA MASIVA cerrada — auditoría completa, purga final y endurecimiento de 3 piezas (2026-12-07, madrugada)
+
+Recosecha de los 446 pendientes terminada (FIN limpio, 0 errores de red):
+**22 ok / 424 miss** en el run relanzado (+3 ok del primer run truncado =
+25 webp nuevos en total). Tasa de aciertos baja y honesta: los pendientes
+eran el rabo más pobre de Commons. Auditoría visual COMPLETA de los 25
+(artifacts/media/recosecha_auditoria.md): **12 KEEP, 13 FP purgados**
+(licencias 1066→1053, índice regenerado por_club=1131, exacto=1007).
+
+Patrones CONFIRMADOS SISTEMÁTICOS de la recosecha (ya no anecdóticos):
+  - **interurbano ex-soviético n=5/28 (18%)** — el patrón dominante real:
+    los recintos de serie ex-soviéticos (Trud/Dynamo/Torpedo/Shakhtyor/
+    Druzhba) existen en decenas de ciudades y Commons sirve la foto de
+    cualquiera; la ciudad ajena va en CABECERA o tras 'in' del título
+    ('Serpukhov Trud Stadium…', 'Shakhtyor Stadium in Partizansk',
+    'Poltava Dynamo Stadium…'), donde la regla de evidencia
+    (paréntesis/coma/cola) no mira, y esas ciudades no existen en el
+    universo geo (no tienen club jugable) → invisibles. Purga: trud/tomsk,
+    shakhtyor/karaganda, torpedo/jodzina, dynamo/makhatchkala,
+    druzhba/dobritch.
+  - **foto-evento n=2** — el título afirma el recinto y pasa todos los
+    filtros pero el sujeto es el evento: El Campín (ceremonia nocturna
+    con fuegos artificiales, recinto no identificable) y LEAG Energie
+    (directivos posando por la renovación de contrato del patrocinador).
+    Inatrapable por filtros titulares — la auditoría visual es la defensa.
+    Contraste KEEP: planos generales de partido donde el bowl compone
+    (motor-lublin, np3-arena) y la inauguración histórica de Dellagiovanna.
+  - **proximidad geograph sin recinto n=2** — senderos junto al estadio
+    donde el recinto NO aparece en absoluto (victoria-park Dingwall,
+    mkm Hull); ambos con 'footpath' en el título, únicos 2 de la
+    colección (1059) → coste retroactivo 0, cazable por BAD_TITLE.
+  - **ruinas/obras sin recinto n=2** — hirnyk Kryvyi Rih (solar del
+    estadio demolido), widzewa Łódź (grúas y esqueleto en construcción).
+  - **AGUJERO NUEVO demostrado: la lista negra es por título-exacto y
+    Commons tiene VARIOS ficheros del mismo sitio equivocado** — n=2 EN
+    LA MISMA TANDA: tivoli__aix-la-chapelle se recosechó con OTRO id de
+    la Villa Adriana (38082160466 vs el vetado 37427189094) y
+    stadion-mandala__jayapura con 'New Mandala Krida Stadium' (vs el
+    vetado 'Mandala krida stadium (Unsplash)'). Cuando el homónimo
+    dominante acapara Commons, cada foto distinta del sitio equivocado
+    necesita su propia entrada en la lista — la defensa sigue siendo la
+    auditoría visual obligatoria de todo ok nuevo. Ambos pares tienen
+    ahora 2 títulos vetados cada uno.
+
+ENDURECIMIENTO aplicado en UN commit (evidencia completa en
+recosecha_auditoria.md sección «Diseño de endurecimiento candidato»):
+  - **pieza 1** BAD_TITLE += 'footpath' — coste retro demostrado 0/1059.
+  - **pieza 2** lista estática ex-soviética (EXSOVIET_GENERIC en
+    stadium_geo.py): cuando TODOS los sig-tokens del nombre son genéricos
+    de serie (⊆ trud/central/lokomotiv/dynamo/dinamo/zvezda/avanhard/
+    spartak/shakhtyor/torpedo/druzhba/olimp/…), el nombre no lleva nada
+    de autodesambiguación y el título DEBE mencionar la ciudad propia
+    siempre, homónimo empírico o no. Exime por construcción a los
+    autodesambiguados ('Kostanay Central', 'Central Coast' — 'coast' no
+    es genérico). Coste aceptado: fotos sin ciudad de estos nombres pasan
+    a miss — inverificables por construcción.
+  - **pieza 3** plegado de exónimos: 'y' semivocálica cuenta como vocal y
+    las geminadas colapsan en _cskeleton — sin ella la pieza 2 habría
+    rechazado fotos CORRECTAS demostradas ('Dinamo Stadium, Tbilisi' para
+    tbilissi, 'Central Stadium, Yekaterinburg' para iekaterinbourg).
+    Diff de auditoría antes/después: exactamente 4 verdicts cambian,
+    TODOS a VERIFICADO (borisov/borissov, yekaterinburg, dinamo-arena
+    tbilissi — era SOSPECHOSO_ALTO —, yaroslavl'), 0 regresiones.
+    Controles negativos intactos (lyon/lens, santos/santa).
+
+Batería durable 19→29 casos: +5 interurbanos literales + el literal
+'Trud stadium Serpukhov' GRADUADO de la sección lista_negra a rechazo
+por regla (éxito del endurecimiento: el agujero que documentaba dejó de
+existir — la lista negra sigue haciendo falta para mandala/tivoli) +2
+footpath +3 aceptaciones nuevas (tbilissi con plegado, control negativo
+de autodesambiguados Gosford, yekaterinburg). Verificación: batería
+29/29, npm test 15/15, smoke-mediaflag verde, audit_estadios sin
+regresiones (VERIFICADO 466→467 neto tras la purga).
+
+Límites residuales honestos documentados:
+  - 'stadionul' (rumano: 'el estadio') no es stopword ni genérico de la
+    lista → 'Stadionul Dinamo' escapa a la pieza 2; sus fotos sin ciudad
+    quedan como correcto-aparentes verificados visualmente (Bucarest).
+  - El agujero del homónimo dominante multi-fichero (arriba) no tiene
+    solución offline: solo lista negra que crece + auditoría.
+  - the-oval__caernarfon se REDIMIÓ en la recosecha: purgado en el piso
+    3 con cricket de Londres, vuelve con la foto correcta del recinto
+    galés ('Yr Oval, Caernarfon') — la recosecha también repara.
+
 ## FUNDACIONAL: SQLite como base de datos de verdad (decision usuario 2026-12-06)
 
 El usuario ha pedido expresamente una BBDD real. Decision: **SQLite** (un
