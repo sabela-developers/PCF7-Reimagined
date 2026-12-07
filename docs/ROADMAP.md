@@ -375,40 +375,62 @@ numero). export_positions debe cruzar por nombre con tolerancia a variantes
 join es con el nombre real). Verificacion: posiciones contiguas 1..N en las
 cinco ligas grandes; los unicos sin numero deben ser recien ascendidos.
 
-## CRITICO datos: plantillas sin porteros/medios en la extraccion upstream (2026-12-06 noche)
+## CRITICO datos: plantillas sin porteros/medios — CERRADO (2026-12-07, import_enriched v4)
 
-Diagnostico hecho: el agujero esta en squads_enriched.json crudo, no en el
-frontend ni en los filtros de primera plantilla. 235 de 5200 clubes-temporada
-revisados carecen de POR o MED. Patrones:
+Diagnostico original (2026-12-06 noche): el agujero estaba en
+squads_enriched.json crudo. 235 de 5200 clubes-temporada sin POR o MED.
+Norwich 13/14: 25 MED y nada mas; Las Palmas 00/01 sin portero.
 
-- Norwich 13/14: 25 MED y nada mas — sospecha: la tabla de Wikipedia usa
-  variantes de posicion no reconocidas (GK/DF/MF/FW vs Portero/Defensa...) y
-  el parser solo traga filas de un tipo -> faltan jugadores enteros.
-- Las Palmas 00/01 y 01/02, Sedan/Troyes 00/01: plantilla recortada sin POR.
-- Ligas menores (ALB etc.) muy afectadas; grandes: 12 clubes-temporada.
+CIERRE verificado end-to-end (2026-12-07): el backfill in situ de aquella
+noche se habia PERDIDO al regenerarse squads_enriched desde cero (pisado
+la misma noche; 0 jugadores `backfilled` sobrevivian, 88 clubes-temporada
+rotos en las cinco grandes). Se arreglo en la fuente, no en el pack:
 
-TAREA: 1) arreglar el parser de plantillas para reconocer TODAS las variantes
-de posicion (GK/DF/MF/FW, nombres localizados por idioma de la wiki, tablas
-sin columna de posicion -> cruzar con posicion canonica del jugador en la BD
-OpenFootballBase player/player_position). 2) backfill: para jugadores YA
-extraidos sin posicion correcta, rellenar desde su posicion canonica. 3) si
-un club grande sigue sin portero tras re-extraer, la pagina wiki usa otro
-formato de tabla (p.ej. tabla por demarcacion) — cubrirlo.
-Verificacion: Las Palmas 00/01 con portero (historicamente Raúl Lizoain no,
-el titular era Nacho Gonzalez — comprobar), Norwich 13/14 con Ruddy en POR,
-cero clubes de las cinco ligas grandes sin POR/DEF/MED/DEL equilibrados.
-Regenerar packs + reinyectar facts/coaches/positions al final.
+1. import_enriched v4 integra el completado por carrera (ya no puede
+   perderse): si la plantilla queda coja (POR<2, DEF<4, MED<3, DEL<2 o
+   <18) tras el recorte, trae jugadores cuya etapa cubre la temporada
+   completa (solape ESTRICTO sy<=y0 y ey>=y1 — end_year es el ano en que
+   termino la ultima temporada; el laxo admitia muertos del verano previo).
+   Nunca resucita descartados del recorte salvo porteros para TARGET_GK, y
+   nadie entra sin posicion conocida: mejor hueco honesto que inventado.
+2. Fallback de posicion por voto de carrera en TODAS las tablas (squad de
+   cualquier temporada, tournament_squad, selection_callup, work_loan_out —
+   mismo vocabulario GK/DF/MF/FW): el Norwich 13/14 salio upstream con las
+   27 filas sin posicion y el voto rescata a todos (Ruddy/Bunn POR).
+3. Regla de mayoria fuerte contra ruido de fila: delanteros puros venian
+   etiquetados MF en tablas de temporada concretas (Klasnic FW 12 vs MF 1
+   en el Nantes 08/09). Si el voto mayoritario tiene >=3 votos y al menos
+   dobla al de la fila, manda el voto.
+4. Proteccion de porteros en la RECONSTRUCCION: el cap de 26 por apps/ano
+   se comia a los suplentes (Osasuna 11/12 con un portero teniendo tres en
+   career). Los dos primeros entran siempre. Ademas los candidatos se
+   ordenan nucleo-estricto primero: los bordes laxos solo rellenan.
+   OJO: la reconstruccion sigue laxa A PROPOSITO — el estricto dejo 622
+   liga-temporadas bajo el minimo de clubes en ligas menores (el career
+   solo cubre unos pocos jugadores por epoca alli); la reconstruccion es
+   inherentemente aproximada y va marcada `reconstructed: true`.
+5. FIX end_year NULL = etapa EN CURSO (bug preexistente grave): se truncaba
+   a un ano y los jugadores en activo constaban retirados al siguiente —
+   Iago Aspas (Celta 2015-hoy) desaparecia de las plantillas desde 16/17
+   y el recorte lo eliminaba. Horizonte 2027 (fin de la ultima temporada).
 
-## Backfill de plantillas EJECUTADO (2026-12-06 noche) — falta regenerar packs
-
-tools/db/backfill_squads.py ya corrio sobre squads_enriched.json IN SITU:
-fusion career+wiki, voto interno de posiciones entre temporadas. Resultados:
-3349 jugadores traidos, 1653 clubes complementados, 138 ganaron portero
-(Norwich 13/14 ahora: Ruddy/Bunn/Declan Rudd; Las Palmas 00/01: Cicovic).
-PENDIENTE OBLIGATORIO en el ciclo que toque export: regenerar los packs de
-temporada para que el backfill llegue al juego, y reinyectar despues
-facts/coaches/positions/youth. La spec de posiciones finas (extremo,
-lateral, mediapunta — ver abajo) se apoya en esta misma regeneracion.
+RESULTADO medido en la fuente regenerada: big5 rotos 88 -> 22 de 2626
+(0.8%), y los 22 son huecos honestos de cobertura pre-2007 documentados:
+porteros suplentes que simplemente no existen en OpenFootballBase (el
+Regnault del Sedan no esta ni en career ni en ninguna tabla squad;
+Numancia/Racing/Tenerife 00-04 iguales). Posiciones null: 713 -> 104 de
+382k (las 104 sin evidencia en ninguna tabla — hueco honesto).
+Casos de la spec VERIFICADOS: Norwich 13/14 POR2(Ruddy,Bunn)/DEF8/MED9/DEL6;
+Las Palmas 00/01 con Željko Cicović en POR — verificado historicamente
+correcto (suplente real, 9 partidos esa temporada, en el club 1997-2004;
+fuentes: national-football-teams, transfermarkt, fbref). LIMITE HONESTO
+documentado: el titular real era Nacho Gonzalez (30 partidos, el 'portero
+goleador') pero NO EXISTE en OpenFootballBase — no se inventa.
+Contrato bloqueado en tests/seasonPack.test.ts (cero mono-demarcacion y
+cero lineas de campo vacias en big5, >=97% clubes con 2+ porteros, <=1
+sin portero, casos Norwich/Las Palmas/Aspas).
+backfill_squads.py queda obsoleto como paso (integrado en import_enriched);
+se conserva como herramienta de reparacion puntual in situ.
 
 ## Posiciones FINAS por jugador (peticion usuario 2026-12-06 noche)
 

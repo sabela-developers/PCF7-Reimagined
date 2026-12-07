@@ -36,6 +36,27 @@ v3 (2026-12-06, spec "calidad de plantillas" del ROADMAP):
      (partidos por temporada), que es lo que espera stats_bonus aguas abajo.
   7. Dedupe de la plantilla por qid (la tabla template a veces repite filas).
 
+v4 (2026-12-07, spec "CRITICO datos: plantillas sin porteros/medios"):
+  8. FALLBACK DE POSICION por jugador: hay tablas de Wikipedia enteras sin
+     columna de posicion reconocible (Norwich 13/14: las 27 filas upstream
+     con position NULL) y el jugador quedaba sin demarcacion -> el default
+     aguas abajo lo convertia en MED y el club salia sin porteros. La
+     posicion se resuelve ahora por voto mayoritario del propio jugador en
+     TODAS las tablas con posicion (squad de cualquier temporada,
+     tournament_squad, selection_callup, work_loan_out), exactamente la
+     posicion canonica que pedia la spec.
+  9. COMPLETADO POR CARRERA integrado (el antiguo backfill_squads.py in
+     situ, que se perdia cada vez que se regeneraba este fichero — el
+     backfill de 2026-12-06 no sobrevivio a la regen de esa misma noche):
+     tras el recorte, si la plantilla queda coja (POR<2, DEF<4, MED<3,
+     DEL<2 o menos de MIN_SQUAD jugadores) se traen los jugadores cuya
+     etapa en el club solapa la temporada (tabla career) y no estan ya,
+     con su posicion votada. Nunca se resucitan descartados del recorte
+     (salvo porteros mientras falten para TARGET_GK: el suplente real con
+     0 minutos sigue siendo portero real). Los traidos llevan la marca
+     `backfilled: true` para trazabilidad. Jugadores sin posicion conocida
+     no se traen: mejor un hueco honesto que un dato inventado.
+
 Salida: tools/db/squads_enriched.json
 """
 
@@ -58,6 +79,9 @@ TRIM_FLOOR = 18          # nunca recortar por debajo de esto
 VETERAN_STINT_APPS = 25  # apps en la etapa del club que acreditan veterano
 DROP_SEASON_APPS = 2     # 0-2 apariciones reales probadas -> fuera
 DROP_STINT_APY = 3.0     # media de la etapa solapada por debajo -> relleno
+MIN_SQUAD = 18           # suelo de plantilla para el completado por carrera
+TARGET_GK = 2            # porteros minimos que debe tener el club
+HORIZON_OPEN_STINT = 2027  # fin de la ultima temporada del juego: techo de las etapas en curso
 
 # Parches de datos curados que se fusionan con la extraccion upstream.
 # squads_ita_gap.json: Serie A 2000/01 y 2001/02 (spec 'Gap datos' ROADMAP),
@@ -96,9 +120,21 @@ def main() -> None:
         WHERE comp.level = 1
     """).fetchall()
 
+    # Indice de posiciones por jugador con voto en TODAS las tablas que la
+    # llevan (mismo vocabulario GK/DF/MF/FW en las cuatro): asi un jugador
+    # cuya unica temporada con tabla rota quedo en NULL se rescata por sus
+    # otras temporadas, convocatorias o cesiones.
     positions = con.execute(f"""
         SELECT player_qid, position, COUNT(*) AS n
-        FROM read_parquet('{g('squad')}', union_by_name=true)
+        FROM (
+            SELECT player_qid, position FROM read_parquet('{g('squad')}', union_by_name=true)
+            UNION ALL
+            SELECT player_qid, position FROM read_parquet('{g('tournament_squad')}', union_by_name=true)
+            UNION ALL
+            SELECT player_qid, position FROM read_parquet('{g('selection_callup')}', union_by_name=true)
+            UNION ALL
+            SELECT player_qid, position_code AS position FROM read_parquet('{g('work_loan_out')}', union_by_name=true)
+        )
         WHERE position IS NOT NULL AND player_qid IS NOT NULL
         GROUP BY player_qid, position
     """).fetchall()
@@ -138,6 +174,29 @@ def main() -> None:
     for qid, pos, n in positions:
         pos_by_qid[qid][pos] += n
 
+    def canon_pos(pos_raw, qid):
+        """Posicion gruesa del jugador: la de su fila si es reconocible; si
+        no, el voto mayoritario de su carrera en las tablas con posicion.
+
+        Hay tablas de temporada con ruido de extraccion: delanteros puros
+        etiquetados MF (Klasnic FW 12 vs MF 1 en el Nantes 08/09, Djordjevic
+        FW 14 vs MF 2). Cuando el voto mayoritario del propio jugador
+        contradice la fila con fuerza (>=3 votos y al menos el doble que la
+        posicion de la fila), manda el voto: es la evidencia consensuada de
+        toda su carrera frente a una fila aislada."""
+        p = POS_MAP.get(pos_raw or "", None)
+        hist = pos_by_qid.get(qid) if qid else None
+        if not hist:
+            return p
+        best = POS_MAP.get(hist.most_common(1)[0][0], None)
+        if p is None:
+            return best
+        best_n = hist.most_common(1)[0][1]
+        row_n = hist.get(pos_raw, 0)
+        if best and best != p and best_n >= 3 and best_n >= 2 * max(row_n, 1):
+            return best
+        return p
+
     birth_by_qid = {q: str(b)[:10] if b else None for q, b in births}
     club_by_title = {t: {"name_en": n, "stadium": st, "capacity": cap, "colors": col, "city": ci, "qid": q}
                      for t, n, st, cap, col, ci, q in clubs_meta}
@@ -149,7 +208,14 @@ def main() -> None:
     career_by_clubqid = defaultdict(list)
     career_peak = {}
     for qid, player, club_name, club_qid, sy, ey, apps, goals, loan in careers:
-        span = max(1, (ey or sy + 1) - sy + 1)
+        # end_year NULL = etapa EN CURSO (el infobox de Wikipedia lista
+        # '2015–' sin cierre). Antes se truncaba a un ano (ey = sy+1) y el
+        # jugador constaba como retirado al siguiente: Iago Aspas (Celta
+        # 2015–hoy) desaparecia de las plantillas desde la 16/17 porque ni
+        # el solape ni el recorte encontraban etapa viva. Se extiende al
+        # horizonte de datos (fin de la ultima temporada del juego).
+        end = ey if ey is not None else HORIZON_OPEN_STINT
+        span = max(1, end - sy + 1)
         apy = (apps or 0) / span if apps else 0
         gpy = (goals or 0) / span if goals else 0
         cur = career_peak.get(qid)
@@ -158,7 +224,7 @@ def main() -> None:
                                 "apps_per_year": round(apy, 1) if apps else None,
                                 "goals_per_year": round(gpy, 1) if goals else None}
         stint_row = {"qid": qid, "player": player, "club_name": club_name, "club_qid": club_qid,
-                     "sy": sy, "ey": ey or sy + 1, "apps": apps, "goals": goals,
+                     "sy": sy, "ey": end, "apps": apps, "goals": goals,
                      "loan": bool(loan)}
         career_by_qid[qid].append(stint_row)
         if club_qid:
@@ -324,7 +390,7 @@ def main() -> None:
         centry = entry["clubs"].setdefault(club, {"squad": []})
         centry["squad"].append({
             "name": player, "qid": qid or None, "shirt": shirt,
-            "position": POS_MAP.get(pos or "", None),
+            "position": canon_pos(pos, qid),
             "nationality": nat or None,
             "birth_date": birth_by_qid.get(qid),
             "career_stats": None,
@@ -356,7 +422,7 @@ def main() -> None:
                         centry["squad"].append({
                             "name": p.get("name"), "qid": p.get("qid") or None,
                             "shirt": p.get("shirt"),
-                            "position": POS_MAP.get(p.get("position") or "", None),
+                            "position": canon_pos(p.get("position"), p.get("qid")),
                             "nationality": p.get("nationality") or None,
                             "birth_date": birth_by_qid.get(p.get("qid")),
                             "career_stats": None,
@@ -375,6 +441,9 @@ def main() -> None:
     n_recon_clubs = 0
     n_stats = 0
     n_trimmed = 0
+    n_bf_clubs = 0
+    n_bf_added = 0
+    n_bf_gk = 0
     out_seasons = {}
     for key, entry in seasons.items():
         comp, label = key.split("|", 1)
@@ -406,6 +475,61 @@ def main() -> None:
                     p["career_stats"] = ev["stats"]
                     n_stats += 1
                 final_squad.append(p)
+
+            # Completado por carrera (v4): si la plantilla queda coja se
+            # traen los jugadores cuya etapa en el club cubre la temporada
+            # completa (sy <= y0 y ey >= y1; conservador: sin fichajes de
+            # invierno). Nunca se resucitan descartados del recorte salvo
+            # porteros mientras falten para TARGET_GK, y nadie sin posicion
+            # conocida entra: mejor hueco honesto que dato inventado.
+            dem = Counter(p.get("position") for p in final_squad)
+            need = (dem.get("POR", 0) < TARGET_GK or dem.get("DEF", 0) < 4
+                    or dem.get("MED", 0) < 3 or dem.get("DEL", 0) < 2
+                    or len(final_squad) < MIN_SQUAD)
+            if need and club_qid:
+                have = {p.get("qid") for p in final_squad}
+                dropped = {p.get("qid") for p in deduped if p.get("qid")} - have
+                cands = []
+                for st in career_by_clubqid.get(club_qid, []):
+                    q = st["qid"]
+                    if not q or q in have:
+                        continue
+                    if not (st["sy"] <= y0 and st["ey"] >= y1):
+                        continue
+                    pos = canon_pos(None, q)
+                    if not pos:
+                        continue
+                    cands.append({"qid": q, "name": st["player"], "position": pos,
+                                  "apps": st.get("apps") or 0, "dropped": q in dropped})
+                cands.sort(key=lambda c: (c["position"] != "POR", -c["apps"]))
+                count = len(final_squad)
+                gks = dem.get("POR", 0)
+                added_here = 0
+                for c in cands:
+                    if count >= MIN_SQUAD + 4 and gks >= TARGET_GK:
+                        break
+                    if c["position"] == "POR" and gks >= TARGET_GK and count >= MIN_SQUAD:
+                        continue
+                    if c["dropped"] and not (c["position"] == "POR" and gks < TARGET_GK):
+                        continue
+                    ev = evidence(c["qid"], club_qid, club_title, y0, y1)
+                    final_squad.append({
+                        "name": c["name"], "qid": c["qid"], "shirt": None,
+                        "position": c["position"], "nationality": None,
+                        "birth_date": birth_by_qid.get(c["qid"]),
+                        "career_stats": ev["stats"], "backfilled": True,
+                    })
+                    if ev["stats"]:
+                        n_stats += 1
+                    count += 1
+                    added_here += 1
+                    n_bf_added += 1
+                    if c["position"] == "POR":
+                        gks += 1
+                        if dem.get("POR", 0) == 0 and gks == 1:
+                            n_bf_gk += 1
+                if added_here:
+                    n_bf_clubs += 1
             centry["squad"] = final_squad
             centry["club_name"] = meta.get("name_en") or club_title
             centry["club_qid"] = club_qid
@@ -423,6 +547,17 @@ def main() -> None:
             club_qid = meta.get("qid")
             cands = []
             for st in career_by_clubqid.get(club_qid or "", []):
+                # Solape laxo deliberado en la RECONSTRUCCION: end_year es el
+                # ano en que termino la ultima temporada del jugador, asi que
+                # esto admite ±1 temporada en los bordes de etapa (ruido real:
+                # Juanfran aparece en el Osasuna 11/12 habiendose ido en 2011).
+                # Se acepta porque la alternativa es peor: en ligas menores el
+                # career solo cubre unos pocos jugadores por epoca y el solape
+                # estricto dejo 622 liga-temporadas bajo el minimo de clubes
+                # (medido 2026-12-07) — la reconstruccion es inherente aproximada
+                # y va marcada `reconstructed: true` para su consumo honesto.
+                # En cambio el COMPLETADO de plantillas reales (arriba) si usa
+                # solape estricto: sobre evidencia real no se acepta ruido.
                 if st["sy"] <= y1 and st["ey"] >= y0:
                     span = max(1, st["ey"] - st["sy"] + 1)
                     cands.append({
@@ -430,6 +565,10 @@ def main() -> None:
                         "apps": (st["apps"] or 0) / span,
                         "goals": (st["goals"] or 0) / span,
                         "loan": st["loan"],
+                        # nucleo de epoca: solape estricto — el jugador estaba
+                        # en el club durante la temporada entera. Entra primero;
+                        # los bordes laxos solo rellenan lo que falta.
+                        "core": bool(st["sy"] <= y0 and st["ey"] >= y1),
                     })
             seen = {}
             for c in cands:
@@ -437,7 +576,18 @@ def main() -> None:
                     seen[c["qid"]] = c
             if len(seen) < MIN_RECON_PLAYERS:
                 continue
-            cands = sorted(seen.values(), key=lambda c: (c["loan"], -c["apps"]))[:MAX_SQUAD]
+            ordered = sorted(seen.values(), key=lambda c: (not c["core"], c["loan"], -c["apps"]))
+            # Proteccion de porteros en el cap: los suplentes reales tienen
+            # pocos partidos por ano y el techo de MAX_SQUAD se los comia
+            # (Osasuna 11/12 salia con un solo portero teniendo tres en
+            # career). Los dos primeros entran siempre; el resto compite por
+            # apps como cualquier jugador de campo.
+            gks = [c for c in ordered if canon_pos(None, c["qid"]) == "POR"]
+            nongk = [c for c in ordered if canon_pos(None, c["qid"]) != "POR"]
+            base = gks[:TARGET_GK]
+            resto = gks[TARGET_GK:] + nongk
+            resto.sort(key=lambda c: (not c["core"], c["loan"], -c["apps"]))
+            cands = (base + resto)[:MAX_SQUAD]
             squad = []
             n = len(cands)
             order = sorted(cands, key=lambda c: -c["apps"])
@@ -445,10 +595,8 @@ def main() -> None:
                          + ["MED"] * round(n * .36) + ["DEL"] * round(n * .24))
             di = 0
             for i, c in enumerate(order):
-                pos_hist = pos_by_qid.get(c["qid"])
-                if pos_hist:
-                    position = POS_MAP.get(pos_hist.most_common(1)[0][0], "MED")
-                else:
+                position = canon_pos(None, c["qid"])
+                if not position:
                     position = comp_plan[min(di, len(comp_plan) - 1)]
                     di += 1
                 ev = evidence(c["qid"], club_qid, club_title, y0, y1)
@@ -489,6 +637,8 @@ def main() -> None:
     print(f"[enrich] {len(out_seasons)} temporadas, {total_clubs} clubes "
           f"({n_recon_clubs} reconstruidos), {total_players} jugadores, "
           f"{n_stats} con stats de carrera, {n_trimmed} descartados en el recorte")
+    print(f"[enrich] completado por carrera: {n_bf_clubs} clubes complementados, "
+          f"{n_bf_added} jugadores traidos, {n_bf_gk} clubes que ganaron portero")
     print(f"[enrich] OK -> {OUT}")
 
 

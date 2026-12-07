@@ -431,6 +431,104 @@ describe('SeasonPack (datos históricos)', () => {
     expect(beveren?.pp).toBe(13);
   });
 
+  it('equilibrio posicional big5: cero plantillas mono-demarcación y porteros cubiertos (spec CRITICO 2026-12-06)', () => {
+    // Cierre del CRITICO 'plantillas sin porteros/medios' (import_enriched v4,
+    // 2026-12-07): la posición se resuelve por voto de carrera cuando la fila
+    // falta o contradice con fuerza la evidencia, y el completado por carrera
+    // integrado trae los jugadores que la tabla wiki se dejó atrás.
+    // Invariantes duros (fallos de mecanismo, nunca honestos):
+    //   1. ninguna plantilla mono-demarcación en las cinco grandes (el patrón
+    //      Norwich 13/14: los 25 jugadores como MED).
+    //   2. ninguna demarcación de campo vacía en ningún club big5.
+    // Guardas estadísticas medidas post-regen end-to-end (los huecos de
+    // cobertura pre-2007 son estructurales y honestos — el portero suplente
+    // de Numancia 00/01 o el Regnault del Sedan no existen en OpenFootballBase;
+    // no se exige lo imposible pero tampoco se permite empeorar):
+    //   3. ≥97% de clubes big5 con al menos 2 porteros (medido ~99%).
+    //   4. a lo sumo 1 club big5 sin ningún portero (Sedan 00/01, documentado).
+    const BIG5 = ['ENG-PL', 'ESP-LL', 'ITA-SA', 'DEU-BL', 'FRA-L1'];
+    const dir = resolve(__dirname, '../public/data/seasons');
+    let total = 0;
+    let conDosPorteros = 0;
+    let sinPortero = 0;
+    const mono: string[] = [];
+    const lineaVacia: string[] = [];
+    for (const f of readdirSync(dir)) {
+      if (!f.endsWith('.json')) continue;
+      if (!BIG5.some(b => f.startsWith(`${b}-`))) continue;
+      const pack = JSON.parse(readFileSync(resolve(dir, f), 'utf8')) as SeasonPack;
+      for (const club of pack.clubs) {
+        const sq = club.squad ?? [];
+        if (!sq.length) continue;
+        total++;
+        const conteo: Record<string, number> = { POR: 0, DEF: 0, MED: 0, DEL: 0 };
+        for (const p of sq) conteo[p.position] = (conteo[p.position] ?? 0) + 1;
+        if (conteo.POR >= 2) conDosPorteros++;
+        if (conteo.POR === 0) sinPortero++;
+        const presentes = ['POR', 'DEF', 'MED', 'DEL'].filter(d => (conteo[d] ?? 0) > 0);
+        if (presentes.length <= 1) mono.push(`${f} ${club.club_name}`);
+        for (const d of ['DEF', 'MED', 'DEL']) {
+          if ((conteo[d] ?? 0) === 0) lineaVacia.push(`${f} ${club.club_name} ${d}=0`);
+        }
+      }
+    }
+    expect(total).toBeGreaterThan(2000);
+    expect(mono).toEqual([]);
+    expect(lineaVacia).toEqual([]);
+    expect(conDosPorteros / total).toBeGreaterThan(0.97);
+    expect(sinPortero).toBeLessThanOrEqual(1);
+  }, 30000);
+
+  it('equilibrio posicional: Norwich 13/14 con Ruddy y Bunn en POR (caso de la spec)', () => {
+    // La tabla wiki del Norwich 13/14 salió upstream sin columna de posición
+    // reconocible en las 27 filas: el voto de carrera rescata a todos.
+    const pack = JSON.parse(
+      readFileSync(resolve(__dirname, '../public/data/seasons/ENG-PL-2013-14.json'), 'utf8'),
+    ) as SeasonPack;
+    const norwich = pack.clubs.find(c => (c.club_name ?? '').includes('Norwich'));
+    expect(norwich).toBeDefined();
+    const sq = norwich!.squad;
+    const porteros = sq.filter(p => p.position === 'POR').map(p => p.name);
+    expect(porteros).toContain('John Ruddy');
+    expect(porteros).toContain('Mark Bunn');
+    const conteo: Record<string, number> = { POR: 0, DEF: 0, MED: 0, DEL: 0 };
+    for (const p of sq) conteo[p.position] = (conteo[p.position] ?? 0) + 1;
+    expect(conteo.POR).toBeGreaterThanOrEqual(2);
+    expect(conteo.DEF).toBeGreaterThanOrEqual(4);
+    expect(conteo.MED).toBeGreaterThanOrEqual(4);
+    expect(conteo.DEL).toBeGreaterThanOrEqual(2);
+  });
+
+  it('equilibrio posicional: Las Palmas 00/01 con portero real verificado (Cicović)', () => {
+    // El titular histórico era Nacho González, pero no existe en
+    // OpenFootballBase (límite documentado en ROADMAP: no se inventa).
+    // Željko Cicović sí está en los datos y es históricamente correcto:
+    // fue el suplente real esa temporada (9 partidos, en el club 1997-2004 —
+    // verificado contra national-football-teams/transfermarkt/fbref).
+    const pack = JSON.parse(
+      readFileSync(resolve(__dirname, '../public/data/seasons/ESP-LL-2000-01.json'), 'utf8'),
+    ) as SeasonPack;
+    const palmas = pack.clubs.find(c => (c.club_wikipedia_title ?? '').includes('Palmas'));
+    expect(palmas).toBeDefined();
+    const porteros = palmas!.squad.filter(p => p.position === 'POR');
+    expect(porteros.length).toBeGreaterThanOrEqual(1);
+    expect(porteros.map(p => p.name)).toContain('Željko Cicović');
+  });
+
+  it('etapas en curso: las estrellas que siguen en activo no desaparecen de su club (fix end_year 2026-12-07)', () => {
+    // end_year NULL en career significa etapa EN CURSO, no acabada: antes se
+    // truncaba a un año y Aspas constaba como retirado en 2016 — el recorte lo
+    // eliminaba del Celta aun jugando 27 partidos esa temporada.
+    const pack = JSON.parse(
+      readFileSync(resolve(__dirname, '../public/data/seasons/ESP-LL-2018-19.json'), 'utf8'),
+    ) as SeasonPack;
+    const celta = pack.clubs.find(c => (c.club_name ?? '').includes('Celta'));
+    expect(celta).toBeDefined();
+    const aspas = celta!.squad.find(p => p.name === 'Iago Aspas');
+    expect(aspas).toBeDefined();
+    expect(aspas?.position).toBe('DEL');
+  });
+
   it('loadSeasonPack parsea la respuesta del servidor', async () => {
     const pack: SeasonPack = {
       country: 'España', country_code: 'ESP', league_name: 'La Liga',

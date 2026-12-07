@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
+OBSOLETO COMO PASO SEPARADO (2026-12-07): su logica vive integrada en
+import_enriched.py v4 (completado por carrera + fallback de posicion) — se
+perdia cada vez que se regeneraba squads_enriched.json desde cero y dejo
+a las cinco grandes con 88 clubes-temporada rotos durante semanas. Se
+conserva como herramienta de reparacion puntual in situ; NO hace falta
+invocarlo en la cadena de regeneracion.
+
 Backfill de plantillas: fusiona los jugadores que la tabla de Wikipedia se
 dejo atras usando las trayectorias `career` (511K etapas jugador-club).
 
