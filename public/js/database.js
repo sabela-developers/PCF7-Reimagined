@@ -244,7 +244,7 @@ PCF.database = (() => {
   const avatarFoto = (tm, pos, id, big) => {
     const svg = avatar(tm, pos, id, big);
     if (!FOTOS || !FOTOS.has(id)) return svg;
-    return `<span class="db-avwrap">${svg}<img class="db-avfoto" src="media/jugadores/${E(id)}.webp" alt="" loading="lazy" onerror="this.remove()"></span>`;
+    return `<span class="db-avwrap">${svg}<img class="db-avfoto" src="media/jugadores/${E(id)}.webp" alt="" onerror="this.remove()"></span>`;
   };
 
   const stadiumArt = tm => {
@@ -636,7 +636,13 @@ PCF.database = (() => {
     }
     // Precarga de todas las imagenes pintadas (escudos, fotos de jugadores):
     // las de memoria comparten cache con el DOM y aparecen instantaneas.
-    if (mm0) mm0.querySelectorAll('img[src]').forEach(img => pendientes.push(precarga(img.src)));
+    if (mm0) mm0.querySelectorAll('img[src]').forEach(img => {
+      if (img.complete) return;  // ya resuelta (cache o rota): no hay nada que esperar
+      pendientes.push(new Promise(res => {
+        img.addEventListener('load', res, { once: true });
+        img.addEventListener('error', res, { once: true });
+      }));
+    });
     // Solo se hace visible si la carga tarda de verdad: en los cambios
     // instantaneos (pestanas, contenido en cache) ni parpadea — asi lo
     // que se percibe es el barrido a la velocidad elegida, no un flash.
@@ -654,6 +660,21 @@ PCF.database = (() => {
     };
     // Red de seguridad: jamas bloquear la pantalla mas alla de 6s aunque la red se cuelgue.
     Promise.race([Promise.all(pendientes), new Promise(r => setTimeout(r, 6000))]).then(levantar);
+    // Prefetch vecinos: con la vista asentada, las temporadas anterior y
+    // siguiente de la misma liga se traen en reposo. ensureLeague deduplica,
+    // asi que repetir no cuesta nada — y el paso de ano, que antes pagaba la
+    // descarga entera en el momento del clic, se vuelve instantaneo.
+    if (PCF.packboot && PCF.packboot.ensureLeague && st.country) {
+      clearTimeout(render._pf);
+      const tmp = st.season, pais = st.country, div = st.tier;
+      render._pf = setTimeout(() => {
+        if (st.season !== tmp || st.country !== pais) return;  // ya se movio: no gastar en contexto viejo
+        const ss = W().seasons(), ii = ss.indexOf(tmp);
+        [ii - 1, ii + 1].forEach(j => {
+          if (j >= 0 && j < ss.length) PCF.packboot.ensureLeague(ss[j], pais, div);
+        });
+      }, 900);
+    }
   }
 
   /* Precarga una imagen en memoria; resuelve tambien en error para que un
@@ -727,16 +748,23 @@ PCF.database = (() => {
   /* Carga perezosa de datos reales: al cambiar de liga/temporada se pide
      el pack correspondiente y, si alimenta datos nuevos, se repinta. */
   let fedReq = 0;
+  let fedTimer = 0;
   const ensureFed = () => {
     if (!PCF.packboot || !PCF.packboot.ensureLeague) return;
     const ticket = ++fedReq;
-    PCF.packboot.ensureLeague(st.season, st.country, st.tier).then(fed => {
+    // Anti-rebote: el contexto se anota al instante pero la descarga espera
+    // a que el usuario se asiente. Los pasos intermedios no cuestan nada.
+    const season = st.season, country = st.country, tier = st.tier;
+    clearTimeout(fedTimer);
+    fedTimer = setTimeout(() => {
+      PCF.packboot.ensureLeague(season, country, tier).then(fed => {
       // Sin chequeo de ticket: render() siempre lee el estado ACTUAL, asi que
       // un render de mas es inofensivo — pero uno de menos dejaba la cortina
       // echada para siempre cuando cualquier clic intermedio invalidaba el
       // ticket de la cadena que traia el pack. Cada llegada repinta.
-      if (visible) { guardPresence(); render(); }
-    });
+        if (visible) { guardPresence(); render(); }
+      });
+    }, 260);
   };
 
   function act(cmd) {

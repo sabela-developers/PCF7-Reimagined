@@ -571,6 +571,12 @@ PCF.packboot = (() => {
      datos lo usa para saber si mostrar la pantalla de carga en vez de
      contenido parcial ('sin datos' prematuro). */
   const readyPacks = {};
+  /* Promesas en vuelo por pack: la deduplicacion devuelve LA MISMA promesa,
+     no una vacia — antes un contexto pedido primero por el prefetch vecino
+     hacia que el clic del usuario recibiera Promise.resolve(false) inmediata,
+     repintara en seco y, cuando la descarga real completaba, nadie volvia a
+     repintar: la cortina se quedaba echada para siempre. */
+  const inflightPacks = {};
   function leagueReady(season, country, tier) {
     // Mientras el propio registro esta en vuelo nada es "listo": sin esta
     // puerta la primera pintada se hacia a registro vacio y el usuario veia
@@ -584,6 +590,7 @@ PCF.packboot = (() => {
   }
   function ensureLeague(season, country, tier) {
     const key = season + '|' + country + '|' + Number(tier);
+    if (inflightPacks[key]) return inflightPacks[key];
     if (fedPacks[key]) return Promise.resolve(false);
     const go = (worldPromise ? Promise.resolve(worldPromise) : loadWorld()).then(() => {
       const entry = REG && REG[key];
@@ -594,6 +601,8 @@ PCF.packboot = (() => {
         .then(pack => { const n = feedDB(pack, entry.season); readyPacks[key] = true; return n > 0; })
         .catch(err => { console.error('[packboot] dbfeed fallo para ' + key, err); delete fedPacks[key]; readyPacks[key] = true; return false; });
     });
+    inflightPacks[key] = go;
+    go.finally(() => { delete inflightPacks[key]; });
     return go;
   }
 

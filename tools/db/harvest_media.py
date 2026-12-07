@@ -178,7 +178,13 @@ def main() -> None:
     for a in args:
         if a.startswith("--limite"):
             limite = int(a.split("=")[-1]) if "=" in a else 0
-    solo = next((a.split("=")[-1] for a in args if a.startswith("--solo")), None)
+    solo = next((a.split("=")[-1] for a in args if a.startswith("--solo") and "=" in a), None)
+    if not solo and "--solo" in sys.argv:
+        i = sys.argv.index("--solo")
+        if i + 1 < len(sys.argv) and not sys.argv[i + 1].startswith("--"):
+            solo = sys.argv[i + 1]
+    if solo and solo not in ("jugadores", "escudos"):
+        sys.exit(f"[harvest] --solo desconocido: {solo!r} (usa jugadores|escudos)")
 
     qids = None if todo else game_qids()
     if qids is not None:
