@@ -501,9 +501,43 @@ ciudad en el título (el fallback sin ciudad solo vale para únicos);
 BAD_TITLE += illustration/signage/maquette. Verificado con batería
 sintética 15/15 (los 5 piso-1 + tivoli/trud piso-2 rechazados; metro
 Zapopan y rival Bastia con ciudad propia aceptados). Pendiente: pisos 2
-(revisión a ojo de FP_CONFIRMADO restantes) y 3 (SOSPECHOSO_ALTO), y la
-recosecha deliberada de los huecos purgados quitando entradas del miss a
-mano — decisión aparte, no automática.
+(revisión a ojo de FP_CONFIRMADO restantes) y 3 (SOSPECHOSO_ALTO).
+
+### Estadios: piloto de recosecha de los 5 huecos piso-1 (2026-12-07, tarde)
+
+Piloto ejecutado quitando las 5 entradas del miss una a una. Resultado:
+**1 hueco rellenado con foto VERDADERA** (stadionul-municipal__miercurea-ciuc
+← 'Stadionul Municipal (Miercurea Ciuc).jpg', verificada a ojo: vista
+exterior del estadio correcto) y **4 misses honestos** (salzbourg, lubiméts,
+botoșani, meridja — sin foto libre usable en Commons; las sondas manuales
+confirman que no rankea nada correcto). Cero FP: el endurecimiento aguantó.
+Dos mejoras del harvester salieron del piloto:
+- **Pasada de recall por ciudad** en search_photo: si las dos pasadas
+  neutras fallan, se reintenta con '"nombre" ciudad' en la query — cuando
+  el nombre es homónimo, el top-12 lo acapara el homónimo dominante
+  (Leipzig) y la foto verdadera nunca entra en ventana. NO afloja la
+  validación (mismos tokens, misma exigencia de ciudad, mismo rechazo de
+  ajenas); con ella Miercurea-Ciuc se rellenó. Límite conocido: para
+  Salzbourg la foto ideal 'Red Bull Arena(Salzburg).jpg' existe pero el
+  ranking de Commons la entierra tras las series de partidos cuando la
+  query lleva el exónimo francés ('salzbourg'); mejora futura posible —
+  endónimos en la query o gsrlimit mayor en la pasada 3.
+- **Rechazo de títulos de partido sin palabra-recinto**: coló una
+  coreografía de ultras como 'foto' de Salzbourg ('FC Red Bull Salzburg
+  gegen Wolfsberger AC' — el equipo se llama como el estadio y los tokens
+  casan). Nueva regla es_titulo_de_partido: marcador de partido (gegen/
+  vs/match...) sin NINGUNA palabra-recinto (stadium/arena/camp/park...) =
+  documentación del evento, fuera. Las vistas pre-partido se salvan
+  ('Camp nou before ... match of 2012' menciona el recinto). Verificado a
+  ojo: el webp del tifo se purgó y Salzbourg quedó en miss honesto.
+La batería sintética quedó durable en tools/db/test_stadium_harvest.py
+(16/16: los 5 piso-1 + tivoli/trud/sydney rechazados, metro zapopan y
+rival bastia aceptados, tifos de partido rechazados, vista pre-partido
+del Camp Nou aceptada, los 2 pilotos de recall aceptados). OJO: el filtro
+--solo del harvester exige la forma --solo=texto (con '='); con espacio
+revienta el parser. Índice regenerado: por_club 1144→1145; auditoría
+1067 entradas, FP_CONFIRMADO 26 (sin cambios — es el piso 2), VERIFICADO
+450→451. npm test 15/15 + smoke-mediaflag verdes tras el piloto.
 
 ## FUNDACIONAL: SQLite como base de datos de verdad (decision usuario 2026-12-06)
 

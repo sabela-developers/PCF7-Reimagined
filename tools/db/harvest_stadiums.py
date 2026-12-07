@@ -152,6 +152,30 @@ BAD_TITLE = ("logo", "mapa", "map ", "plano", "diagram", "seating", "svg",
              # Brisbane en Victoria Park — no son fotos del estadio
              "illustration", "signage", "maquette")
 
+# Palabras-recinto: evidencia de que el fichero trata el LUGAR. Cuando el
+# equipo se llama como su estadio (Red Bull Arena / club Red Bull), los
+# tokens del nombre casan en títulos de PARTIDO ('FC Red Bull Salzburg
+# gegen Wolfsberger AC') que son fotos de acción/tifos, no vistas del
+# estadio — coló una coreografía de ultras como 'foto del estadio' de
+# Salzbourg en el piloto de recosecha (2026-12-07). Regla: si el título
+# lleva marcador de partido y NINGUNA palabra-recinto, es documentación
+# del evento y se rechaza; las vistas pre-partido se salvan porque suelen
+# mencionar el recinto ('Camp nou before ... match of 2012' tiene 'camp').
+VENUE_WORDS = ("stadium", "stadion", "stadio", "stade", "estadio", "estádio",
+               "stadionul", "stadions", "arena", "camp", "campo", "park",
+               "parc", "parque", "olimpico", "olympic", "olympia")
+
+
+def es_titulo_de_partido(stem: str) -> bool:
+    """¿el stem es documentación de un partido sin mencionar el recinto?
+    ('FC X gegen Y (fecha)', 'X vs Y 2024') — foto de acción/tifo, no del
+    estadio. El marcador se busca con espacios sobre el stem normalizado,
+    reutilizando los MATCH_MARKERS de stadium_geo."""
+    low = " " + norm(stem) + " "
+    if not any(mk in low for mk in stadium_geo.MATCH_MARKERS):
+        return False
+    return not any(" " + w + " " in low for w in VENUE_WORDS)
+
 
 def pick_candidate(pages: list[dict], tokens: list[str], name: str, city: str,
                    uni: "stadium_geo.UniversoGeo") -> dict | None:
@@ -177,6 +201,8 @@ def pick_candidate(pages: list[dict], tokens: list[str], name: str, city: str,
         title = p.get("title") or ""
         low = norm(title)
         if any(bad in low for bad in BAD_TITLE):
+            continue
+        if es_titulo_de_partido(stadium_geo.stem_of(title)):
             continue
         ii = (p.get("imageinfo") or [{}])[0]
         mime = ii.get("mime") or ""
@@ -220,7 +246,27 @@ def search_photo(name: str, city: str, uni: "stadium_geo.UniversoGeo") -> dict |
     data = api_get(params)
     pages = (data or {}).get("query", {}).get("pages") or {}
     ordered = sorted(pages.values(), key=lambda x: x.get("index", 99))
-    return pick_candidate(ordered, tokens, name, city, uni)
+    hit = pick_candidate(ordered, tokens, name, city, uni)
+    if hit:
+        return hit
+    # tercera pasada (recall, 2026-12-07): nombre + CIUDAD en la query.
+    # Cuando el nombre es homónimo, el top-12 de las pasadas neutras lo
+    # acapara el homónimo dominante ('Red Bull Arena' -> Leipzig) y la foto
+    # VERDADERA del sitio correcto nunca entra en ventana aunque exista y
+    # pasaría la validación ('Red Bull Arena(Salzburg).jpg'). La ciudad en
+    # la query la sube en el ranking; Commons hace matching difuso incluso
+    # con los exónimos franceses de los packs ('Salzbourg' casa 'Salzburg').
+    # OJO: no afloja nada — la VALIDACIÓN es exactamente la misma (mismos
+    # tokens, misma exigencia de ciudad en homónimos, mismo rechazo duro
+    # de ciudades ajenas en evidencia). Solo amplía el recall.
+    ncity = " ".join(t for t in norm(city).split() if len(t) > 2)
+    if ncity:
+        params["gsrsearch"] = f"{query} {ncity}"
+        data = api_get(params)
+        pages = (data or {}).get("query", {}).get("pages") or {}
+        ordered = sorted(pages.values(), key=lambda x: x.get("index", 99))
+        return pick_candidate(ordered, tokens, name, city, uni)
+    return None
 
 
 def thumb_url(ii: dict, side: int) -> str | None:
