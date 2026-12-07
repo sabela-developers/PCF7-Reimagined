@@ -963,4 +963,5 @@ regenerado, faltan < 10% en big5 y < 25% global.
 - **Escudos**: apenas 17/~1.900 — arrancar la cosecha cuando la de jugadores lo permita.
 - **Presidentes**: NO hay pipeline de fotos — evaluar viabilidad (qids + cobertura Wikimedia) solo si el usuario lo pide.
 - **Extrapolación de cracks**: caso Diomande (66 EA pre-explosión siendo titular Leipzig + Mundial) — la curva por edad proyecta poco para jugadores con evidencia de explosión reciente; posible mejora de diseño, no bug.
+- **Presupuestos en euros**: tanto en la Base de datos como en el resto del juego (la opcion euros existe en config del manager pero no cubre todo — revisar donde se muestran cantidades: fichas de jugador, clausulas, mercado, economia del club, y la propia base de datos).
 - **Republicar fotos de jugadores** periódicamente: [export_player_photos] 5063 fotos publicadas (23 nuevas) -> C:\Proyectos personales\PCF7-Reimagined\public\media\jugadores (la cosecha sigue viva en 4 shards, 5.041 publicadas de ~26K objetivo).
