@@ -1,0 +1,26 @@
+[atributos] 1358 temporadas, 376320 jugadores con atributos
+[atributos] OK -> C:\Proyectos personales\PCF7-Reimagined\tools\db\players_attributes.json
+[sofifa] join global: 300307/376320 (79.8%) -> informe en sofifa_link_report.json
+[export-all] 1358 temporadas -> C:\Proyectos personales\PCF7-Reimagined\public\data\seasons
+[facts] cargando trayectorias y stats de liga...
+[facts] 65303 trayectorias, 28766 jugadores con stats de liga
+[clubfacts] cargando fundaciones, apodos y palmarés...
+[clubfacts] 43630 clubes, 1056 con títulos, 151 competiciones
+[rivals] rivales de copa inyectados: 2160 equipos en 135 packs
+[youth] cantera inyectada: 48831 juveniles en 10873 clubes (1358 packs)
+[facts] cargando trayectorias y stats de liga...
+[facts] 65303 trayectorias, 28766 jugadores con stats de liga
+[facts] hechos de carrera: 365219 jugadores de 16870 clubes (1358 packs)
+[clubfacts] cargando fundaciones, apodos y palmarés...
+[clubfacts] 43630 clubes, 1056 con títulos, 151 competiciones
+[clubfacts] hechos de club: 16192 clubes (1358 packs)
+[coaches] 8703 etapas de 1389 clubes, 4386 perfiles
+[coaches] entrenadores: 7406 clubes (1358 packs)
+[positions] posiciones de la temporada anterior: 4312 clubes (291 packs)
+[game] 1067 ligas jugables -> C:\Proyectos personales\PCF7-Reimagined\public\data\world.json
+  temporadas: 27 (2000/2001 … 2026/2027)
+  países: 66 -> AE AL AM AR AT AU AZ BA BE BG BO BR BY CH CL CN CO CY CZ DE DK DZ EC EE EG ES FI FR GB GE GR HR HU IE IL IT JP KR KZ LT LU LV MA MD MK MX NL NO PE PL PT PY QA RO RS RU SA SE SI SK TN TR UA US UY ZA
+  excluidas: 196 por pocos clubes, 66 fuera del mapa, 29 colisiones
+  competiciones top: [('BEL-PL', 27), ('DEU-BL', 27), ('ESP-LL', 27), ('FRA-L1', 27), ('ENG-PL', 27), ('GRC-L1', 27), ('ITA-SA', 27), ('NLD-ED', 27), ('NOR-L1', 27), ('PRT-PL', 27)]
+  strength min/med/max: 52/61/94
+FIN

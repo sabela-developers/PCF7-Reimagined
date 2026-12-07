@@ -1,0 +1,59 @@
+[ita-gap] extrayendo grandes del upstream (ITA-L1)...
+[ita-gap] 2000-01: 18 participantes
+  categoria: 16 paginas
+  casadas 12/18 clubes con pagina:
+    AC Milan <- 2000–01 AC Milan season
+    AC Perugia Calcio <- 2000–01 AC Perugia season
+    ACF Fiorentina <- 2000–01 AC Fiorentina season
+    AS Reggina 1914 <- 2000–01 Reggina Calcio season
+    AS Roma <- 2000–01 AS Roma season
+    Atalanta BC <- 2000–01 Atalanta BC season
+    Brescia Calcio <- 2000–01 Brescia Calcio season
+    Inter Milan <- 2000–01 Inter Milan season
+    Juventus FC <- 2000–01 Juventus FC season
+    Parma FC <- 2000–01 Parma AC season
+    SS Lazio <- 2000–01 SS Lazio season
+    SSC Napoli <- 2000–01 SSC Napoli season
+    [aviso] 2000–01 AC Perugia season: solo 0 jugadores parseados
+[ita-gap] 2001-02: 18 participantes
+  categoria: 17 paginas
+  casadas 15/18 clubes con pagina:
+    AC ChievoVerona <- 2001–02 AC ChievoVerona season
+    AC Milan <- 2001–02 AC Milan season
+    AC Perugia Calcio <- 2001–02 AC Perugia season
+    ACF Fiorentina <- 2001–02 AC Fiorentina season
+    AS Roma <- 2001–02 AS Roma season
+    Atalanta BC <- 2001–02 Atalanta BC season
+    Bologna FC 1909 <- 2001–02 Bologna FC 1909 season
+    Brescia Calcio <- 2001–02 Brescia Calcio season
+    Hellas Verona F.C. <- 2001–02 Hellas Verona FC season
+    Inter Milan <- 2001–02 Inter Milan season
+    Juventus FC <- 2001–02 Juventus FC season
+    Parma FC <- 2001–02 Parma AC season
+    S.S.D. Piacenza Calcio 1919 <- 2001–02 Piacenza Calcio season
+    SS Lazio <- 2001–02 SS Lazio season
+    Torino F.C. <- 2001–02 Torino Calcio season
+    [aviso] 2001–02 AC Perugia season: solo 0 jugadores parseados
+    [aviso] 2001–02 Hellas Verona FC season: solo 0 jugadores parseados
+  itwiki 2000-01: 6/7 clubes sin cobertura con pagina italiana
+    AC Perugia Calcio <- it:Associazione Calcio Perugia 2000-2001
+    AS Bari <- it:Associazione Sportiva Bari 2000-2001
+    Bologna FC 1909 <- it:Bologna Football Club 1909 2000-2001
+    Hellas Verona F.C. <- it:Hellas Verona Football Club 2000-2001
+    US Lecce <- it:Unione Sportiva Lecce 2000-2001
+    Udinese Calcio <- it:Udinese Calcio 2000-2001
+  itwiki 2001-02: 5/5 clubes sin cobertura con pagina italiana
+    AC Perugia Calcio <- it:Associazione Calcio Perugia 2001-2002
+    Hellas Verona F.C. <- it:Hellas Verona Football Club 2001-2002
+    US Lecce <- it:Unione Sportiva Lecce 2001-2002
+    Udinese Calcio <- it:Udinese Calcio 2001-2002
+    Venezia F.C. <- it:Associazione Calcio Venezia 2001-2002
+[ita-gap] resolviendo qids de 524 titulos enwiki...
+  resueltos 469/524
+[ita-gap] resolviendo qids de 286 titulos itwiki...
+  resueltos 0/286
+[ita-gap] OK -> C:\Proyectos personales\PCF7-Reimagined\tools\db\squads_ita_gap.json
+  2000-01: 17/18 clubes con plantilla (555 jugadores); sin plantilla (career los reconstruira): 1
+    - LR Vicenza
+  2001-02: 18/18 clubes con plantilla (618 jugadores); sin plantilla (career los reconstruira): 0
+  scrape: 22 clubes, 733 jugadores, 283 con qid

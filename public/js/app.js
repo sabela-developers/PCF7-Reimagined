@@ -768,6 +768,13 @@
           </section>
           <section class="opt-group"><h3>${t('Fondo')}</h3>
             ${sw('background', 'Mostrar fondo', 'Estadio difuminado detrás del menú')}
+          </section>
+          <section class="opt-group"><h3>${t('Color del juego')}</h3>
+            <div class="opt-color">
+              <input type="color" data-setting="themeColor" value="${typeof v.themeColor === 'string' && v.themeColor ? v.themeColor : '#2244aa'}" aria-label="${esc(t('Color principal'))}">
+              <div class="opt-color__txt"><b>${t('Color principal')}</b><span class="muted">${t('Recolorea la interfaz manteniendo el contraste. Las fotos y los dorados no cambian.')}</span></div>
+              <button class="btn btn--ghost" data-action="color-reset">${t('Azul por defecto')}</button>
+            </div>
           </section>`,
         idioma: `
           <section class="opt-group"><h3>${t('Idioma del juego')}</h3>
@@ -975,6 +982,12 @@
       SET.set('lang', code);
       Sound.click();
     },
+    'color-reset'() {
+      SET.set('themeColor', '');
+      Sound.click();
+      const inp = document.querySelector('input[type="color"][data-setting="themeColor"]');
+      if (inp) inp.value = '#2244aa';
+    },
     tspeed(k) {
       SET.set('transitionSpeed', k);
       Sound.click();
@@ -1045,6 +1058,8 @@
       const box = $(`[data-vol="${key}Vol"]`);
       if (box) box.classList.toggle('is-off', !el.checked);
       if (key === 'sfx' && el.checked) Sound.click();
+    } else if (el.type === 'color') {
+      SET.set(key, el.value);
     } else {
       SET.set(key, Number(el.value));
       el.style.setProperty('--v', `${el.value}%`);
@@ -1055,9 +1070,47 @@
     return true;
   }
 
+  /* Tema de color personalizable: la paleta azul por defecto vive en las
+     variables --thN-rgb de styles.css. Si el usuario elige un color, todos
+     los canales se desplazan en matiz la misma distancia (de 222deg, el azul
+     pizarra base) conservando saturacion y luminosidad — los dorados, rojos
+     y las fotos no se tocan. Cadena vacia = azul por defecto. */
+  const TH_DEF = { th1: [15, 23, 42], th2: [30, 41, 59], th3: [2, 6, 23], th4: [147, 197, 253], th5: [142, 162, 192], th6: [100, 116, 139], th7: [59, 130, 246], th8: [37, 99, 235], th9: [96, 165, 250], th10: [12, 31, 77], th11: [22, 49, 111] };
+  const rgb2hsl = (r, g, b) => {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+    if (mx === mn) return [0, 0, l];
+    const d = mx - mn, s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+    const h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, s, l];
+  };
+  const hsl2rgb = (h, s, l) => {
+    h = ((h % 360) + 360) % 360 / 360;
+    if (!s) { const v = Math.round(l * 255); return [v, v, v]; }
+    const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    const f = t => { t = ((t % 1) + 1) % 1; if (t < 1 / 6) return p + (q - p) * 6 * t; if (t < .5) return q; if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6; return p; };
+    return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(x => Math.round(x * 255));
+  };
+  function applyTheme() {
+    const root = document.documentElement;
+    const pick = SET.get('themeColor');
+    if (!pick || typeof pick !== 'string' || !pick.startsWith('#')) {
+      Object.keys(TH_DEF).forEach(k => root.style.removeProperty('--' + k + '-rgb'));
+      return;
+    }
+    const r = parseInt(pick.slice(1, 3), 16), g = parseInt(pick.slice(3, 5), 16), b = parseInt(pick.slice(5, 7), 16);
+    const delta = rgb2hsl(r, g, b)[0] - 222;
+    Object.entries(TH_DEF).forEach(([k, [dr, dg, db]]) => {
+      const [h, s, l] = rgb2hsl(dr, dg, db);
+      const [nr, ng, nb] = hsl2rgb(h + delta, s, l);
+      root.style.setProperty('--' + k + '-rgb', `${nr} ${ng} ${nb}`);
+    });
+  }
+
   /* Aplica las opciones que afectan a la pantalla, el idioma y el botón rápido de sonido. */
   function applySettings(changed) {
     const root = document.documentElement;
+    applyTheme();
     root.classList.toggle('show-bg', !!SET.get('background') || !!(PCF.launcher && PCF.launcher.visible));
     root.classList.toggle('no-anim', !SET.get('transitions'));
     root.style.setProperty('--t-dur', `${transitionMs()}ms`);

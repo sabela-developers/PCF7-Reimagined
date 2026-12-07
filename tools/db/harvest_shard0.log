@@ -1,0 +1,25 @@
+[harvest] filtro de plantillas del juego: 52663 qids
+[jugadores] shard 0/4: 6518 tareas
+[harvest] jugadores: 6518 candidatas
+[jugadores] 100/6518 (0.9/s) ok=40 skip=60 err=0
+[jugadores] 200/6518 (0.0/s) ok=118 skip=78 err=4
+[jugadores] 300/6518 (0.0/s) ok=212 skip=82 err=6
+[jugadores] 400/6518 (0.0/s) ok=281 skip=110 err=9
+[jugadores] 500/6518 (0.0/s) ok=368 skip=118 err=14
+[jugadores] 600/6518 (0.0/s) ok=453 skip=129 err=18
+[jugadores] 700/6518 (0.0/s) ok=545 skip=135 err=20
+[jugadores] 800/6518 (0.0/s) ok=551 skip=227 err=22
+[jugadores] 900/6518 (0.0/s) ok=572 skip=304 err=24
+[jugadores] 1000/6518 (0.0/s) ok=667 skip=304 err=29
+[jugadores] 1100/6518 (0.0/s) ok=764 skip=304 err=32
+[jugadores] 1200/6518 (0.0/s) ok=863 skip=304 err=33
+[harvest] filtro de plantillas del juego: 53437 qids
+[jugadores] shard 0/4: 6568 tareas
+[harvest] jugadores: 6568 candidatas
+[jugadores] 100/6568 (0.0/s) ok=2 skip=94 err=4
+[jugadores] 200/6568 (0.0/s) ok=34 skip=160 err=6
+[jugadores] 300/6568 (0.0/s) ok=60 skip=228 err=12
+[jugadores] 400/6568 (0.0/s) ok=77 skip=309 err=14
+[jugadores] 500/6568 (0.0/s) ok=78 skip=404 err=18
+[jugadores] 600/6568 (0.0/s) ok=85 skip=496 err=19
+[jugadores] 700/6568 (0.0/s) ok=89 skip=590 err=21

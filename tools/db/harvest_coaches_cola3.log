@@ -1,0 +1,10 @@
+[entrenadores] 2323 entrenadores únicos en los packs
+[entrenadores] con foto directa en coach_profile: 1556
+[entrenadores] pendientes: 3 (caché negativa: 728)
+[entrenadores] P18 resueltos: 0/2 sin tabla
+[entrenadores] resolución P18 en 1s: 0 con imageinfo válido
+[entrenadores] a procesar: 3
+  miss Q24006864 Heimir Guðjónsson (0.0s)
+  ok Q48450537 Srdjan Tufegdzic [CC BY-SA 4.0]
+  miss Q24941179 Pawło Matwijczenko (0.0s)
+[entrenadores] FIN: {'ok': 1, 'skip': 0, 'err': 0, 'miss': 2} de 3

@@ -1,0 +1,9 @@
+[enrich] cargando tablas...
+[enrich] indexando...
+[enrich] gap ITA-SA|2000-01: 18 clubes, 594 jugadores inyectados, 18 participantes
+[enrich] gap ITA-SA|2001-02: 18 clubes, 618 jugadores inyectados, 18 participantes
+[enrich] reconstruyendo clubes ausentes, recortando y anexando stats...
+[enrich] 1358 temporadas, 16938 clubes (8824 reconstruidos), 382328 jugadores, 376828 con stats de carrera, 56374 descartados en el recorte
+[enrich] completado por carrera: 498 clubes complementados, 1840 jugadores traidos, 37 clubes que ganaron portero
+[enrich] OK -> C:\Proyectos personales\PCF7-Reimagined\tools\db\squads_enriched.json
+EXIT:0

@@ -1,0 +1,4 @@
+[puente] shifts de liga-temporada: n=1358 min=-1.8 mediana=12.4 max=18.0
+[atributos] 1358 temporadas, 376320 jugadores con atributos
+[atributos] OK -> C:\Proyectos personales\PCF7-Reimagined\tools\db\players_attributes.json
+[sofifa] join global: 300307/376320 (79.8%) -> informe en sofifa_link_report.json
