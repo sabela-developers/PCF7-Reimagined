@@ -365,9 +365,17 @@ parser de plantillas {{Fs player}}): `tools/db/squads_ita_gap.json` con
 2000/01 = 17/18 clubes con plantilla (555 jugadores; LR Vicenza sin pagina,
 lo reconstruye el career) y 2001/02 = 18/18 (618). import_enriched.py lo
 integra en la fuente (lineas 87-90: ya no se pierde al regenerar, igual que
-el backfill v4). Limite honesto: solo 283/733 jugadores del scrape llevan
-qid resuelto (el resolver itwiki dio 0/286 — los sin qid entran por nombre
-pero no cruzan stats/medias; es cobertura, no error).
+el backfill v4). Limite honesto medido de nuevo 2026-12-07
+(artifacts/analysis/ita_gap_qids.md): el 0/286 del resolver lang='it' NO
+fue un bug — entity_wiki.it apenas tiene 2.5k filas, casi todas de clubes
+(limitacion upstream) — y la cascada it→en→fr por string identico rescato
+la mayoria: en el artefacto emitido itwiki_scrape lleva 313/443 filas con
+qid (71%) y enwiki_scrape 283/329 (86%). Residuo: ~83/320 titulos — red
+links sin articulo en ninguna wiki, desambiguaciones incompatibles
+('Phil Masinga' itwiki = 'Philemon Masinga' enwiki) y algun artefacto de
+parseo. Mejora posible documentada (pageprops/wikibase_item contra itwiki,
+~30-60 qids mas, mayoria secundarios): NO implementada — solo merece si la
+cadena se regenera por otras razones.
 
 Verificado 2026-12-07 en la fuente y en el pack servido:
 squads_enriched.json tiene ITA-SA|2000-01 e ITA-SA|2001-02 con 18 clubes
