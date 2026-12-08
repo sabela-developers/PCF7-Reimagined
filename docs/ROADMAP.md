@@ -1028,3 +1028,80 @@ datos REALES ya existen para derivarla sin descargar nada:
 Limite honesto: la primera temporada del juego (2000/01) no tiene T-1.
 Implementar en database.js en runtime (los datos estan en el pack) o en
 export_game precalculado. Verificado con el usuario: quiere esta leyenda viva.
+
+## SPEC EN CURSO (2026-12-08, usuario) — Clasificación/Resultados separados + Pichichi/Zamora
+
+Mockup actualizado: `C:/Users/jquin/Downloads/pc_f_tbol_2000_resultados_y_clasificaci_n.html`
+(render de referencia en artifacts/visual/mockup2-full.png)
+
+1. **Separar Clasificación de Resultados** — en el juego vienen juntos y el
+   mockup los plantea como pestañas independientes:
+   `Clasificación | Resultados/Partidos | Fases Finales/Trofeos` (fila de
+   pestañas bajo el hero, con países a la izquierda y selector de división
+   abajo: Liga 1ª, Liga 2ª, 2ªB I...). Sidebar derecho "COPAS Y TORNEOS".
+2. **En Clasificación añadir trofeo Pichichi y Zamora "en ese momento"** —
+   la carrera de goleadores y de porteros según la jornada actual.
+3. **REGLA ZAMORA IMPORTANTE (énfasis del usuario)**: un portero que no
+   juega no puede ser Zamora aunque tenga 0-1 goles en contra. Exigir
+   mínimo de partidos (el Zamora real: ≥28 en liga de 38; proporcional en
+   otras — usar ~60-70% de las jornadas disputadas como regla dinámica, o
+   mínimo absoluto tipo ≥15/20 mientras la temporada avanza).
+4. **Después: revisar las reglas CSS muertas** — las que usan
+   `rgba(var(--tbNN),α)` sin el sufijo `-rgb` no existen en producción
+   (el juego define `--tbN-rgb` espaciados vía app.js; las reglas con
+   comma-vars están silenciosamente muertas y se sostiene la cascada vieja).
+   Decidir: o definir los alias o migrar las reglas al formato correcto
+   `rgb(var(--tbN-rgb) / α)`. OJO: activarlas cambia el render — verificar
+   con capturas antes/después. tb255 nunca existió como canal: es texto
+   claro (~238,244,252).
+
+### Investigación previa (hecha, no repetir)
+
+- Mockup nuevo: 3 pestañas independientes bajo el hero:
+  `Clasificación | Resultados/Partidos | Fases Finales/Trofeos`.
+  Tabla con columnas POS/CLUB/PJ/PG/PE/PP/GF/GC/DG/PTS/RACHA, zonas
+  coloreadas con leyenda en chips arriba-derecha, chip TU CLUB, racha en
+  cuadritos V/E/D, selector de división abajo (`Liga 1ª, Liga 2ª, 2ªB I…`),
+  sidebar derecho COPAS Y TORNEOS con iconos de trofeo. El mockup NO trae
+  sección Pichichi/Zamora — es añadido pedido por el usuario de viva voz.
+- Motor actual (`public/js/league.js`): `simMatch` de partidos IA solo
+  genera marcador (hg/ag), sin goleadores. `matchEvents` inventa goleadores
+  del usuario por partido, sin persistencia. NO existe agregación de stats
+  de jugador en la temporada. `S.squad` es SOLO la plantilla del usuario;
+  `TEAM[]` no lleva jugadores de rivales en runtime.
+- Por tanto el Pichichi real exige nueva maquinaria:
+  1. cargar/generar plantillas de rivales (el SeasonPack las tiene — ver
+     cómo packboot deriva equipos y si las plantillas rivales están en el
+     payload; si no, persistir el índice de jugadores por club en el arranque)
+  2. en `simMatch`/`applyResult` generar atribución de goles por jugador
+     (pesos DEL>MED>DEF como matchEvents) para TODOS los partidos de liga
+     y acumular en `S.playerStats` = { nombre/id → { goles, pj } }
+  3. Zamora: portero titular de cada equipo acumula pj y gc del equipo;
+     ratio gc/pj. REGLA DEL USUARIO: exigir mínimo de partidos — dinámico
+     tipo `pj >= ceil(jornadasDisputadas * 0.6)` (y mínimo absoluto p.ej.
+     10 en ligas largas) para que un portero sin minutos nunca sea Zamora.
+  4. UI: sección en la vista de Clasificación con las dos carreras
+     (Pichichi: top goleadores con equipo; Zamora: ratio con pj/gc).
+- Modal actual de clasificación: `app.js` ~línea 360 `clasificacion()` —
+  ya tiene hero + zonas + racha (sesión anterior). La separación consiste
+  en dar a Resultados su propia vista/modal y dejar Clasificación solo
+  tabla + Pichichi/Zamora + zonas.
+- Export standalone de la Base de datos ya hecho en
+  `C:/Users/jquin/Downloads/base-de-datos.html` (capturas reales del
+  render del juego); el quirk CSS tb255 documentado abajo.
+
+### Arquitectura decidida para las plantillas rivales (Pichichi/Zamora)
+
+- El payload de arranque solo trae METADATOS de equipos rivales, no
+  jugadores. Pero el SeasonPack descargado sí tiene las plantillas
+  completas de toda la liga (`club.squad` por club, ver packboot l.352).
+- DISEÑO: en `prepare()` (packboot) derivar un índice ligero de jugadores
+  rivales — por equipo de liga: lista de { nombre corto, posición, peso
+  goleador, esPorteroTitular } — y guardarlo en el payload o en una clave
+  localStorage aparte (`pcf7-rivals`). Coste pequeño (~20 equipos × ~20
+  jugadores × campos mínimos). league.js lo consume en simMatch para
+  atribuir goles persistentes y en la agregación Zamora.
+- Fallback liga inventada (datos de ejemplo): generar nombres sintéticos
+  estables sembrados por id de equipo, o simplemente ocultar la sección
+  si no hay datos — decidir en implementación; prioridad a ligas reales.
+- No olvidar: tras esta feature, REVISAR CSS muerto tb255 (arriba).
