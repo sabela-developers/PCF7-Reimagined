@@ -3338,3 +3338,112 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 .db-mark--cont, .db-mark:not([class*="--"]) { background: rgba(var(--th4-rgb) / .3); }
 /* cabecera de columna con acento de demarcación en filete inferior */
 .db-col h3 { border-bottom: 2px solid var(--c); padding-bottom: 6px; }
+
+/* ============================================================
+   VISUAL DE CLASIFICACION PCF2000 (mockup del usuario) — modal
+   panoramico con hero de club, tabla mono y racha en cuadritos.
+   ============================================================ */
+.modal--comp .modal__panel {
+  width: min(1240px, 96vw);
+  max-height: 92vh;
+  background: linear-gradient(180deg, rgba(var(--tb142-rgb) / .97), rgba(var(--tb132-rgb) / .98));
+  border: 1px solid rgba(var(--th4-rgb) / .16);
+  box-shadow: 0 24px 70px -20px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.modal--comp .modal__body {
+  background-image:
+    linear-gradient(to right, rgba(var(--th4-rgb) / .025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--th4-rgb) / .025) 1px, transparent 1px);
+  background-size: 34px 34px;
+}
+
+/* --- hero: identidad del club con sus numeros de la temporada --- */
+.cls-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(var(--th4-rgb) / .1), rgba(var(--th4-rgb) / .04));
+  border: 1px solid rgba(var(--th4-rgb) / .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.cls-hero__crest { width: 62px; height: 72px; flex: none; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .5)); }
+.cls-hero__crest svg, .cls-hero__crest img { width: 100%; height: 100%; }
+.cls-hero__id { flex: 1; min-width: 0; }
+.cls-hero__comp { font: 600 10.5px/1.3 var(--font-mono, monospace); letter-spacing: .16em; text-transform: uppercase; color: rgb(var(--th5-rgb)); }
+.cls-hero__name { font: italic 800 27px/1.15 var(--font-sport); color: #fff; letter-spacing: .03em; text-shadow: 0 2px 8px rgba(0, 0, 0, .5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cls-hero__meta { font: 500 12.5px/1.5 var(--font-ui); color: rgb(var(--th5-rgb)); }
+.cls-hero__meta b { color: var(--gold); }
+.cls-hero__stats { display: flex; gap: 10px; flex: none; }
+.cls-chipstat {
+  min-width: 74px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  text-align: center;
+  background: rgba(var(--tb132-rgb) / .7);
+  border: 1px solid rgba(var(--th4-rgb) / .16);
+}
+.cls-chipstat span { display: block; font: 600 9px/1.3 var(--font-mono, monospace); letter-spacing: .12em; text-transform: uppercase; color: rgb(var(--th5-rgb)); }
+.cls-chipstat b { display: block; margin-top: 2px; font: 800 19px/1.1 var(--font-tech); color: rgb(var(--tb77-rgb)); }
+.cls-chipstat b.pos { color: #6ee7b7; } .cls-chipstat b.neg { color: #fca5a5; }
+.cls-chipstat--form b { font-size: 13px; padding-top: 4px; }
+
+/* --- tabla de clasificacion estilo mockup --- */
+.tbl--cls { border: 0; border-radius: 12px; overflow: hidden; background: rgba(var(--tb132-rgb) / .45); }
+.tbl--cls th {
+  background: rgba(var(--th4-rgb) / .07);
+  border-bottom: 1px solid rgba(var(--th4-rgb) / .2);
+  color: rgb(var(--th5-rgb));
+  font: 600 10px/1.2 var(--font-mono, monospace);
+  letter-spacing: .12em;
+  padding: 9px 10px;
+}
+.tbl--cls td {
+  background: transparent;
+  border-top: 0;
+  border-bottom: 1px solid rgba(var(--th4-rgb) / .07);
+  padding: 7px 10px;
+  color: rgb(var(--tb77-rgb));
+}
+.tbl--cls tbody tr:nth-child(odd) td { background: rgba(var(--th4-rgb) / .03); }
+.tbl--cls tbody tr:hover td { background: rgba(var(--th4-rgb) / .09); }
+.tbl--cls .num { font-family: var(--font-tech); font-size: 14px; }
+.tbl--cls .pos-cell b { font-size: 14.5px; color: rgb(var(--tb77-rgb)); }
+.tbl--cls .dg.pos { color: #6ee7b7; } .tbl--cls .dg.neg { color: #fca5a5; }
+.tbl--cls .pts { color: var(--gold); font-size: 15px; }
+.tbl--cls .team-cell { display: flex; align-items: center; gap: 9px; }
+.tbl--cls .team-cell__n { font: 700 14.5px/1.1 var(--font-ui); color: rgb(var(--tb77-rgb)); }
+.tbl--cls tr.is-user td {
+  background: linear-gradient(90deg, rgba(253, 224, 71, .13), rgba(var(--th4-rgb) / .08) 60%, rgba(253, 224, 71, .06)) !important;
+  border-bottom-color: rgba(253, 224, 71, .3);
+}
+.tbl--cls tr.is-user .team-cell__n { color: var(--gold); }
+.tu-club {
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(253, 224, 71, .16);
+  border: 1px solid rgba(253, 224, 71, .45);
+  color: var(--gold);
+  font: 700 9px/1.4 var(--font-mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+/* zonas: barras verticales redondas como el mockup */
+.tbl--cls .zone { width: 4px; height: 20px; border-radius: 3px; margin-right: 8px; vertical-align: middle; }
+/* racha: cuadritos tintados con filete, no letras sueltas */
+.streak { display: inline-flex; gap: 3px; }
+.st {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px; height: 19px;
+  border-radius: 4px;
+  font: 700 10px/1 var(--font-mono, monospace);
+  font-style: normal;
+}
+.st--v, .st--V, .st--w { background: rgba(16, 185, 129, .18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, .45); }
+.st--e, .st--E, .st--d { background: rgba(245, 158, 11, .16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, .42); }
+.st--p, .st--P, .st--l { background: rgba(244, 63, 94, .15); color: #fda4af; border: 1px solid rgba(244, 63, 94, .42); }

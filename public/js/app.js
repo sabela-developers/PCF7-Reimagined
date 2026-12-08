@@ -360,20 +360,43 @@
     clasificacion() {
       const rows = L.standings();
       const h = k => t(k);
+      // Visual mockup PCF2000 del usuario: hero con la identidad del club,
+      // tabla de numeros mono con zonas verticales, chip TU CLUB y racha en
+      // cuadritos V/E/D. Variante panoramica del modal (modal--comp).
+      const ui = rows.findIndex(r => r.team.id === U);
+      const me = rows[ui] || null;
+      const gd = r => r.gf - r.gc;
+      const sgn = v => (v > 0 ? '+' + v : '' + v);
+      const hero = me ? `<div class="cls-hero">
+          <div class="cls-hero__crest">${G.crest(me.team)}</div>
+          <div class="cls-hero__id">
+            <div class="cls-hero__comp">${h('Primera división')} · ${esc(D.season)}</div>
+            <div class="cls-hero__name">${esc(me.team.name)}</div>
+            <div class="cls-hero__meta">${h('Jornada')} ${me.pj || 1} · ${h('Posición')} <b>${ui + 1}º</b></div>
+          </div>
+          <div class="cls-hero__stats">
+            <div class="cls-chipstat"><span>${h('Puntos')}</span><b>${me.pts}</b></div>
+            <div class="cls-chipstat"><span>${h('Diferencia')}</span><b class="${gd(me) >= 0 ? 'pos' : 'neg'}">${sgn(gd(me))}</b></div>
+            <div class="cls-chipstat"><span>${h('Goles')}</span><b>${me.gf}:${me.gc}</b></div>
+            <div class="cls-chipstat cls-chipstat--form"><span>${h('Racha')}</span><b>${streak(me.last)}</b></div>
+          </div>
+        </div>` : '';
       return {
-        tag: t('Clasificación'), title: `${t('Primera división')} · ${D.season}`,
-        html: `<table class="tbl"><thead><tr>
+        tag: h('Clasificación'), title: `${h('Primera división')} · ${D.season}`, cls: 'modal--comp',
+        html: `${hero}<table class="tbl tbl--cls"><thead><tr>
             <th class="num">${h('Pos')}</th><th>${h('Club')}</th><th class="num">${h('PJ')}</th><th class="num">${h('G')}</th><th class="num">${h('E')}</th><th class="num">${h('P')}</th>
-            <th class="num">${h('GF')}</th><th class="num">${h('GC')}</th><th class="num">${h('Pts')}</th><th>${h('Racha')}</th></tr></thead>
+            <th class="num">${h('GF')}</th><th class="num">${h('GC')}</th><th class="num" title="${h('Diferencia de goles')}">${h('DG')}</th><th class="num">${h('Pts')}</th><th class="num">${h('Racha')}</th></tr></thead>
           <tbody>${rows.map((r, i) => {
-            const zone = i < 4 ? 'ucl' : i < 6 ? 'uefa' : i >= 17 ? 'down' : '';
-            return `<tr class="${r.team.id === U ? 'is-user' : ''}">
-              <td class="num"><span class="zone${zone ? ' zone--' + zone : ''}"></span>${i + 1}</td>
-              <td><span class="team-cell">${G.crest(r.team, 'mini-crest')}${esc(r.team.name)}</span></td>
+            const zone = i < 4 ? 'ucl' : i < 6 ? 'uefa' : i >= rows.length - 3 ? 'down' : '';
+            const isU = r.team.id === U;
+            const d = gd(r);
+            return `<tr class="${isU ? 'is-user' : ''}">
+              <td class="num pos-cell"><span class="zone${zone ? ' zone--' + zone : ''}"></span><b>${i + 1}</b></td>
+              <td><span class="team-cell">${G.crest(r.team, 'mini-crest')}<span class="team-cell__n">${esc(r.team.name)}</span>${isU ? `<span class="tu-club">${h('Tu club')}</span>` : ''}</span></td>
               <td class="num">${r.pj}</td><td class="num">${r.pg}</td><td class="num">${r.pe}</td><td class="num">${r.pp}</td>
-              <td class="num">${r.gf}</td><td class="num">${r.gc}</td><td class="num pts">${r.pts}</td><td>${streak(r.last)}</td></tr>`;
+              <td class="num">${r.gf}</td><td class="num">${r.gc}</td><td class="num dg ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${sgn(d)}</td><td class="num pts">${r.pts}</td><td class="num">${streak(r.last)}</td></tr>`;
           }).join('')}</tbody></table>
-          <p class="legend"><span><i class="zone zone--ucl"></i>${t('Liga de Campeones')}</span><span><i class="zone zone--uefa"></i>${t('Copa de la UEFA')}</span><span><i class="zone zone--down"></i>${t('Descenso')}</span></p>`
+          <p class="legend"><span><i class="zone zone--ucl"></i>${h('Liga de Campeones')}</span><span><i class="zone zone--uefa"></i>${h('Copa de la UEFA')}</span><span><i class="zone zone--down"></i>${h('Descenso')}</span></p>`
       };
     },
 
@@ -824,11 +847,12 @@
     }
   };
 
-  function showModal({ tag, title, html }) {
+  function showModal({ tag, title, html, cls }) {
     $('#modal-tag').textContent = tag;
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = html;
     const m = $('#modal');
+    m.classList.toggle('modal--comp', cls === 'modal--comp');
     if (m.hidden) {
       lastFocus = document.activeElement;
       m.hidden = false;
