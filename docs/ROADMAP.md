@@ -999,3 +999,32 @@ variables --th*/--tb* (debe respetar el color elegido por el usuario, igual que
 la pantalla de carga). Alcance: cabecera y barra de temporada/migas, rejilla de
 clubes, ficha de club, plantilla, ficha de jugador. Hacerlo junto con la visual
 de clasificación del mockup para que todo hable el mismo idioma.
+
+## Palmares: sala de trofeos inmersiva (prioridad alta, peticion usuario 2026-12-08)
+
+El usuario quiere el palmares como estar DENTRO de una sala/ala de trofeos:
+vitrina/museo con los trofeos expuestos fisicamente (estanterias o repisas
+con los trofeos repetidos uno por uno — 14 Champions = 14 orejonas en fila),
+el total de trofeos protagonista arriba, y DEBAJO el historial detallado.
+Base ya commiteada: vitrina de tarjetas con trophySvg() procedural en
+database.js (viewHonours) — evolucionarla hacia la sala: perspectiva de
+vitrina/madera/cristal, repeticion fisica de trofeos por titulo (no contador
+abstracto), brillo/iluminacion de museo, y debajo la tabla/timeline de años.
+Datos listos: cf.t = [anio, comp, kind] con cn nombres; honoursOf ya pasa
+comp+kind. Tipos: l1/cp/l2/eu/wc; comps UEFA-CL/EL/SC/CWC, FIFA-CWC.
+
+## Estado de plantilla real: continua/fichaje/ascendido/baja (peticion 2026-12-08)
+
+La leyenda de la vista plantilla hoy solo vive en datos de ejemplo, pero los
+datos REALES ya existen para derivarla sin descargar nada:
+- continua/nuevo fichaje: diff de plantillas — el jugador estaba en ESTE club
+  la temporada anterior? playerInfo tiene seasons[T-1] con el club por
+  temporada; si estaba -> continua, si no -> nuevo fichaje.
+- baja en el equipo: estaba en T-1 y ya no esta en T (para la vista de T-1
+  o como marca del que se fue al llegar T).
+- ascendido del filial: career con etapa filial (la maquinaria de youth_intake
+  ya distingue filial de primera: Castilla/Barca B/Jong Ajax cuentan cantera
+  de la matriz) + primera temporada en plantilla de primera -> ascendido.
+Limite honesto: la primera temporada del juego (2000/01) no tiene T-1.
+Implementar en database.js en runtime (los datos estan en el pack) o en
+export_game precalculado. Verificado con el usuario: quiere esta leyenda viva.
