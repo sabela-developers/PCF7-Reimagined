@@ -768,8 +768,8 @@ PCF.database = (() => {
         gallery.replaceChildren(...room.idxs.map(ix => cards.get(ix)));
         select(room.idxs[0]);
       if (dir) gallery.animate([
-        { opacity: 0, transform: 'translateX(' + (dir * 52) + 'px)' },
-        { opacity: 1, transform: 'translateX(0)' },
+        { opacity: 0, transform: TX_BASE + ' translateX(' + (dir * 52) + 'px)' },
+        { opacity: 1, transform: TX_BASE + ' translateX(0)' },
       ], { duration: 330, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
     }
@@ -808,17 +808,36 @@ PCF.database = (() => {
     document.addEventListener('keydown', alTeclear);
     q('[data-m="prev"]').addEventListener('click', () => { const ix = rooms[roomIndex].idxs; select(ix[(active - 1 + ix.length) % ix.length]); });
     const hall = museum.querySelector('.museum-hall');
+    const TX_BASE = 'perspective(900px) rotateX(1.5deg)';
     let arrastreX = null, arrastreY = null;
+    const sueltaGaleria = () => { gallery.style.transform = ''; gallery.style.opacity = ''; };
     hall.addEventListener('pointerdown', e => { arrastreX = e.clientX; arrastreY = e.clientY; try { hall.setPointerCapture(e.pointerId); } catch (err) {} });
+    hall.addEventListener('pointermove', e => {
+      if (arrastreX == null) return;
+      const dx = e.clientX - arrastreX;
+      gallery.style.transform = TX_BASE + ' translateX(' + dx + 'px)';
+      gallery.style.opacity = String(1 - Math.min(Math.abs(dx) / 480, .5));
+    });
     hall.addEventListener('pointerup', e => {
       if (arrastreX == null) return;
       const dx = e.clientX - arrastreX, dy = e.clientY - arrastreY;
       arrastreX = null;
       if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        renderRoom((roomIndex + (dx < 0 ? 1 : -1) + rooms.length) % rooms.length, dx < 0 ? 1 : -1);
+        const dir = dx < 0 ? 1 : -1;
+        const salida = gallery.animate([
+          { transform: TX_BASE + ' translateX(' + dx + 'px)', opacity: 1 - Math.min(Math.abs(dx) / 480, .5) },
+          { transform: TX_BASE + ' translateX(' + (dx + (dx < 0 ? -170 : 170)) + 'px)', opacity: 0 },
+        ], { duration: 170, easing: 'ease-in' });
+        salida.onfinish = () => { sueltaGaleria(); renderRoom((roomIndex + dir + rooms.length) % rooms.length, dir); };
+      } else {
+        const vuelta = gallery.animate([
+          { transform: TX_BASE + ' translateX(' + dx + 'px)', opacity: 1 - Math.min(Math.abs(dx) / 480, .5) },
+          { transform: TX_BASE + ' translateX(0)', opacity: 1 },
+        ], { duration: 280, easing: 'cubic-bezier(.2,.9,.3,1.25)' });
+        vuelta.onfinish = sueltaGaleria;
       }
     });
-    hall.addEventListener('pointercancel', () => { arrastreX = null; });
+    hall.addEventListener('pointercancel', () => { arrastreX = null; sueltaGaleria(); });
     q('[data-m="next"]').addEventListener('click', () => { const ix = rooms[roomIndex].idxs; select(ix[(active + 1) % ix.length]); });
     museum.tabIndex = -1;
     renderRoom(0);
