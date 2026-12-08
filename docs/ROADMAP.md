@@ -986,3 +986,16 @@ softball).
 - **Extrapolación de cracks**: caso Diomande (66 EA pre-explosión siendo titular Leipzig + Mundial) — la curva por edad proyecta poco para jugadores con evidencia de explosión reciente; posible mejora de diseño, no bug.
 - **Presupuestos en euros**: tanto en la Base de datos como en el resto del juego (la opcion euros existe en config del manager pero no cubre todo — revisar donde se muestran cantidades: fichas de jugador, clausulas, mercado, economia del club, y la propia base de datos).
 - **Republicar fotos de jugadores** periódicamente: [export_player_photos] 5063 fotos publicadas (23 nuevas) -> C:\Proyectos personales\PCF7-Reimagined\public\media\jugadores (la cosecha sigue viva en 4 shards, 5.041 publicadas de ~26K objetivo).
+
+## Rediseño integral de la Base de datos (PRIORIDAD — petición 2026-12-07)
+
+El usuario ve TODA la base de datos fea en comparación con el resto del juego
+("todo en general"). Rediseño completo EXCEPTO el mapa (ese se queda).
+Dirección de diseño decidida: el mockup de clasificación que aportó el usuario
+(Descargas/pc_f_tbol_2000_resultados_y_clasificaci_n.html) como lenguaje visual
+de referencia — navy oscuro, acentos turquesa/dorado, tablas con zonas
+coloreadas, chips, jerarquía tipográfica fuerte — adaptado a CSS propio con
+variables --th*/--tb* (debe respetar el color elegido por el usuario, igual que
+la pantalla de carga). Alcance: cabecera y barra de temporada/migas, rejilla de
+clubes, ficha de club, plantilla, ficha de jugador. Hacerlo junto con la visual
+de clasificación del mockup para que todo hable el mismo idioma.
