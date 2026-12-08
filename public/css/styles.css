@@ -4677,8 +4677,8 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 /* Pantallas propias del manager (clasificacion, resultados): cubren el
    escritorio entero dentro del stage — no son modales flotantes. Los
    modales de verdad (fichas, copas) siguen por encima (z-index 100). */
-.scr{position:absolute;inset:0;z-index:60;display:flex;padding:16px 22px 14px}
-.scr::before{content:'';position:absolute;inset:0;background:rgba(var(--th3-rgb)/.45)}
+.stage.has-screen .topbar,.stage.has-screen .desk,.stage.has-screen .bottom{display:none}
+.scr{position:absolute;inset:0;z-index:60;display:flex;padding:18px 24px 16px}
 .scr__frame{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;
  border-radius:14px;overflow:hidden;border:1px solid rgba(var(--th9-rgb)/.6);
  box-shadow:0 22px 60px -18px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.05);

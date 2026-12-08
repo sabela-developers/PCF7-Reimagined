@@ -970,6 +970,7 @@
     body.scrollTop = 0;
     const primera = sc.hidden;
     sc.hidden = false;
+    $('#stage').classList.add('has-screen');
     screenName = name; screenArg = arg;
     if (SET.get('transitions')) {
       if (primera) {
@@ -985,6 +986,7 @@
     const sc = $('#screen');
     if (sc.hidden) return;
     screenName = null; screenArg = null;
+    $('#stage').classList.remove('has-screen');
     renderAll();
     if (!instant && SET.get('transitions')) {
       sc.classList.remove('is-entering');
