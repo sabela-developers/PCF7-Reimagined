@@ -178,7 +178,7 @@ PCF.database = (() => {
     const m = /^(\d{4})/.exec(season || '');
     if (m) cut = parseInt(m[1], 10) + 1;
     return cf.t.filter(w => cut == null || w[0] <= cut)
-      .map(w => ({ season: fmt(w[0]), title: cn[w[1]] || w[1] })).reverse();
+      .map(w => ({ season: fmt(w[0]), title: cn[w[1]] || w[1], comp: w[1], kind: w[2] })).reverse();
   }
 
   /* Aforo con el formato de miles del idioma activo (llega en crudo). */
@@ -436,11 +436,81 @@ PCF.database = (() => {
       </div>`;
   }
 
+  /* Trofeo procedural por tipo de competicion (2026-12-08): siluetas
+     geometricas con metal dorado/plata/bronce segun prestigio — sin
+     assets externos, el mismo espiritu que los escudos procedurales. */
+  function trophySvg(kind, comp) {
+    const metal = comp === 'UEFA-CL' || kind === 'wc' ? 'gold'
+      : kind === 'l1' ? 'gold' : kind === 'cp' || comp === 'UEFA-EL' ? 'silver' : 'bronze';
+    const grad = {
+      gold: ['#fde68a', '#f59e0b', '#92400e'], silver: ['#f1f5f9', '#94a3b8', '#475569'],
+      bronze: ['#fdba74', '#b45309', '#78350f']
+    }[metal];
+    const gid = `tg-${kind}-${comp}`.replace(/[^a-z0-9-]/gi, '');
+    const defs = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${grad[0]}"/><stop offset=".5" stop-color="${grad[1]}"/><stop offset="1" stop-color="${grad[2]}"/>
+    </linearGradient></defs>`;
+    const fill = `url(#${gid})`;
+    let body = '';
+    if (comp === 'UEFA-CL') {
+      // la orejona: copa ancha con asas grandes altas
+      body = `<path d="M22 14 h36 v6 c0 14 -8 22 -18 22 s-18 -8 -18 -22 z" fill="${fill}"/>
+        <path d="M22 16 C10 16 8 8 12 4 C15 2 18 4 17 7 C16 10 15 12 22 12 Z" fill="${fill}"/>
+        <path d="M58 16 C70 16 72 8 68 4 C65 2 62 4 63 7 C64 10 65 12 58 12 Z" fill="${fill}"/>
+        <rect x="34" y="42" width="12" height="5" fill="${fill}"/><rect x="28" y="47" width="24" height="4" rx="1.5" fill="${fill}"/>`;
+    } else if (kind === 'wc') {
+      // globo sobre pedestal: el mundial de clubes
+      body = `<circle cx="40" cy="20" r="13" fill="${fill}"/>
+        <path d="M27 20 h26 M40 7 c-6 6 -6 20 0 26 M40 7 c6 6 6 20 0 26" stroke="rgba(0,0,0,.28)" stroke-width="1.6" fill="none"/>
+        <rect x="33" y="33" width="14" height="6" fill="${fill}"/><rect x="28" y="39" width="24" height="9" rx="1.5" fill="${fill}"/><rect x="24" y="48" width="32" height="4" rx="1.5" fill="${fill}"/>`;
+    } else if (kind === 'cp' || comp === 'UEFA-EL' || comp === 'UEFA-CWC') {
+      // copa clasica con asas y pie alto
+      body = `<path d="M24 8 h32 v5 c0 13 -7 21 -16 21 s-16 -8 -16 -21 z" fill="${fill}"/>
+        <path d="M24 11 C15 11 13 17 17 21 C19 23 22 22 24 20" fill="none" stroke="${fill}" stroke-width="2.6"/>
+        <path d="M56 11 C65 11 67 17 63 21 C61 23 58 22 56 20" fill="none" stroke="${fill}" stroke-width="2.6"/>
+        <rect x="37" y="34" width="6" height="8" fill="${fill}"/><rect x="30" y="42" width="20" height="4" rx="1.5" fill="${fill}"/><rect x="26" y="46" width="28" height="4" rx="1.5" fill="${fill}"/>`;
+    } else {
+      // liga / supercopa: trofeo alto de cuerpo cilindrico
+      body = `<path d="M28 6 h24 v22 c0 8 -5 14 -12 14 s-12 -6 -12 -14 z" fill="${fill}"/>
+        <ellipse cx="40" cy="6" rx="12" ry="3" fill="${grad[0]}"/>
+        <rect x="36" y="42" width="8" height="5" fill="${fill}"/><rect x="29" y="47" width="22" height="4" rx="1.5" fill="${fill}"/>`;
+    }
+    return `<svg viewBox="0 0 80 56" class="db-trophy db-trophy--${metal}" aria-hidden="true">${defs}${body}</svg>`;
+  }
+
   function viewHonours() {
     const c = clubInfo(st.club, st.season);
-    const rows = c.honours.map(h => [h.season, h.title]);
-    return `${band(api.t('Palmarés'))}<div class="dbp dbp--page">${rows.length ? table(['Año', 'Título'], rows) : empty('Sin datos para esta temporada.')}
-      ${c.demo ? '' : ''}<div class="db-actions"><button class="db-btn db-btn--back" data-db="back">${E(api.t('Volver'))}</button></div></div>`;
+    const hon = c.honours || [];
+    if (!hon.length) {
+      return `${band(api.t('Palmarés'))}<div class="dbp dbp--page">${empty('Sin datos para esta temporada.')}
+        <div class="db-actions"><button class="db-btn db-btn--back" data-db="back">${E(api.t('Volver'))}</button></div></div>`;
+    }
+    // agrupar por competicion conservando años descendentes dentro
+    const grupos = new Map();
+    for (const h of hon) {
+      const key = h.comp || h.title;
+      if (!grupos.has(key)) grupos.set(key, { title: h.title, comp: h.comp || '', kind: h.kind || 'cp', years: [] });
+      grupos.get(key).years.push(h.season);
+    }
+    // orden de prestigio: Champions, Mundial, Liga, Europa League, copas, resto
+    const peso = g => (g.comp === 'UEFA-CL' ? 0 : g.kind === 'wc' ? 1 : g.kind === 'l1' ? 2
+      : g.comp === 'UEFA-EL' ? 3 : g.kind === 'eu' ? 4 : g.kind === 'cp' ? 5 : 6);
+    const cards = [...grupos.values()].sort((a, b) => peso(a) - peso(b) || b.years.length - a.years.length)
+      .map(g => `<article class="db-tcard db-tcard--${g.kind}">
+        <div class="db-tcard__art">${trophySvg(g.kind, g.comp)}<span class="db-tcard__count">${g.years.length}</span></div>
+        <h4 class="db-tcard__name">${E(g.title)}</h4>
+        <div class="db-tcard__years">${g.years.map(y => `<span>${E(y)}</span>`).join('')}</div>
+      </article>`).join('');
+    const euTotal = hon.filter(h => h.kind === 'eu' || h.kind === 'wc').length;
+    return `${band(api.t('Palmarés'))}
+      <div class="db-vitrina">
+        <header class="db-vitrina__head">
+          <div class="db-vitrina__total"><b>${hon.length}</b><span>${E(api.t('títulos'))}</span></div>
+          <div class="db-vitrina__resumen">${grupos.size} ${E(api.t('competiciones'))}${euTotal ? ` · ${euTotal} ${E(api.t('internacionales'))}` : ''}</div>
+        </header>
+        <div class="db-vitrina__grid">${cards}</div>
+        <div class="db-actions"><button class="db-btn db-btn--back" data-db="back">${E(api.t('Volver'))}</button></div>
+      </div>`;
   }
 
   function viewSquad() {
