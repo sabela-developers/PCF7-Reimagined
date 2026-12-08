@@ -3447,3 +3447,100 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 .st--v, .st--V, .st--w { background: rgba(16, 185, 129, .18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, .45); }
 .st--e, .st--E, .st--d { background: rgba(245, 158, 11, .16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, .42); }
 .st--p, .st--P, .st--l { background: rgba(244, 63, 94, .15); color: #fda4af; border: 1px solid rgba(244, 63, 94, .42); }
+
+/* ═══ PLANTILLA RICA (2026-12-08, segunda pasada de la vista) ═══
+   Filas de jugador con dorsal/edad/media, entrenador integrado como
+   cartel ancho, columnas de cristal con contador y ritmo vertical. */
+
+/* — cartel del entrenador: ancho de columnas, cristal, clic a la ficha — */
+.db-coachcard{
+  display:flex;align-items:center;gap:16px;width:100%;box-sizing:border-box;
+  margin:0 0 14px;padding:12px 20px;cursor:pointer;text-align:left;
+  background:linear-gradient(135deg,rgba(var(--tb30),0.92),rgba(var(--tb20),0.88));
+  border:1px solid rgba(var(--tb152),0.28);border-radius:14px;
+  box-shadow:0 10px 28px -12px rgba(0,0,0,0.55);
+  transition:border-color .18s,transform .18s,box-shadow .18s;
+}
+.db-coachcard:hover{border-color:rgba(var(--tb152),0.55);transform:translateY(-1px);
+  box-shadow:0 14px 32px -12px rgba(0,0,0,0.6)}
+.db-coachcard__lab{
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.18em;
+  text-transform:uppercase;color:rgba(var(--tb152),0.9);
+  padding-right:16px;border-right:1px solid rgba(var(--tb152),0.25);
+}
+.db-coachcard__n{
+  font-family:'Chakra Petch',sans-serif;font-size:21px;font-weight:600;
+  font-style:italic;color:rgba(var(--tb255),0.97);letter-spacing:.01em;flex:1;
+}
+.db-coachcard__go{font-size:22px;color:rgba(var(--tb152),0.75);font-weight:300}
+
+/* — la rejilla de columnas llena la altura útil — */
+.dbq{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:stretch}
+.db-col{
+  display:flex;flex-direction:column;border-radius:14px;padding:10px 10px 12px;
+  background:linear-gradient(170deg,rgba(var(--tb30),0.85),rgba(var(--tb16),0.8));
+  border:1px solid rgba(var(--tb152),0.18);
+  box-shadow:0 10px 26px -14px rgba(0,0,0,0.5);
+}
+.db-col h3{
+  display:flex;align-items:baseline;justify-content:space-between;
+  margin:2px 4px 10px;padding:0 2px 8px;border-bottom:2px solid var(--c,rgba(var(--tb152),0.5));
+  font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--c,rgba(var(--tb152),0.95));
+}
+.db-col h3 b{
+  font-family:'Chakra Petch',sans-serif;font-size:14px;font-weight:700;
+  color:rgba(var(--tb255),0.55);letter-spacing:0;
+}
+.db-col__rows{display:flex;flex-direction:column;gap:6px;flex:1}
+
+/* — fila de jugador rica — */
+.db-pl{
+  display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;
+  padding:7px 10px 7px 8px;cursor:pointer;text-align:left;
+  background:rgba(var(--tb255),0.04);
+  border:1px solid rgba(var(--tb152),0.14);border-radius:10px;
+  transition:background .15s,border-color .15s,transform .15s;
+}
+.db-pl:hover{
+  background:rgba(var(--tb152),0.12);border-color:rgba(var(--tb152),0.45);
+  transform:translateX(3px);
+}
+.db-pl__ava{flex:none;width:40px;height:40px;border-radius:9px;overflow:hidden;
+  border:1px solid rgba(var(--tb152),0.35);box-shadow:0 3px 10px -3px rgba(0,0,0,0.5)}
+.db-pl__ava .db-ava,.db-pl__ava img,.db-pl__ava svg{width:100%;height:100%;object-fit:cover;display:block}
+.db-pl__tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.db-pl__n{
+  font-family:'Chakra Petch',sans-serif;font-size:14.5px;font-weight:600;
+  color:rgba(var(--tb255),0.95);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.db-pl__sub{
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.04em;
+  color:rgba(var(--tb255),0.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.db-pl__num{font-style:normal;color:rgba(var(--tb152),0.85)}
+.db-pl__med{
+  flex:none;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;
+  min-width:30px;text-align:center;padding:3px 5px;border-radius:7px;
+  border:1px solid transparent;
+}
+.db-pl__med--elite{color:#fbbf24;background:rgba(251,191,36,0.12);border-color:rgba(251,191,36,0.4)}
+.db-pl__med--alta{color:#34d399;background:rgba(52,211,153,0.10);border-color:rgba(52,211,153,0.35)}
+.db-pl__med--media{color:rgba(var(--tb152),1);background:rgba(var(--tb152),0.10);border-color:rgba(var(--tb152),0.35)}
+.db-pl__med--base{color:rgba(var(--tb255),0.55);background:rgba(var(--tb255),0.05);border-color:rgba(var(--tb255),0.15)}
+.db-pl .db-mark{flex:none;width:7px;height:7px;border-radius:50%}
+
+/* — leyenda: tira centrada de cristal — */
+.db-legend{
+  display:flex;justify-content:center;gap:22px;margin:14px auto 0;padding:8px 18px;
+  width:max-content;max-width:100%;border-radius:999px;
+  background:rgba(var(--tb30),0.7);border:1px solid rgba(var(--tb152),0.2);
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.08em;
+  text-transform:uppercase;color:rgba(var(--tb255),0.65);
+}
+.db-legend span{display:flex;align-items:center;gap:7px}
+.db-legend .db-mark{width:8px;height:8px;border-radius:50%}
+
+/* la cabecera vieja del entrenador ya no se usa */
+.db-squadhead{display:none}
+

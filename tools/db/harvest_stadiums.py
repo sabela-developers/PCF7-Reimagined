@@ -191,9 +191,11 @@ BAD_TITLE = ("logo", "mapa", "map ", "plano", "diagram", "seating", "svg",
 # lleva marcador de partido y NINGUNA palabra-recinto, es documentación
 # del evento y se rechaza; las vistas pre-partido se salvan porque suelen
 # mencionar el recinto ('Camp nou before ... match of 2012' tiene 'camp').
-VENUE_WORDS = ("stadium", "stadion", "stadio", "stade", "estadio", "estádio",
-               "stadionul", "stadions", "arena", "camp", "campo", "park",
-               "parc", "parque", "olimpico", "olympic", "olympia")
+VENUE_WORDS = ("stadium", "stadion", "stadio", "stade", "estadio", "estadi",
+               "estádio", "stadionul", "stadions", "arena", "camp", "campo",
+               "campin", "park", "parc", "parque", "ground", "field",
+               "coliseum", "pabellon", "olimpico", "olympic", "olympia",
+               "municipal")
 
 
 def es_titulo_de_partido(stem: str) -> bool:
@@ -219,6 +221,24 @@ ALIASES = {
 }
 
 
+
+# Tokens genéricos de recinto en cualquier idioma: no discriminan nada por
+# si solos. Evidencia 2026-12-08 (muestra post-validaciones): Stadiumi
+# "Laci" dejo caer 'laci' en el leave-one-out y la variante ['stadiumi']
+# caso con el estadio Adem Jashari de Mitrovica — un recinto DISTINTO.
+GENERIC_TOKENS = set("""
+stadium stadio stadion stade estadio estadi stadiumi stadyumu stadionul
+stadions stadiona municipal municipio city ciudad arena park parc parque
+ground field campo campin camp nou coliseum olimpico olympic olympia
+""".split())
+
+
+def es_variante_util(resto: list[str]) -> bool:
+    """¿la variante reducida conserva al menos un token DISTINTIVO?
+    Si todo lo que queda es vocabulario genérico de recinto, la consulta
+    casa cualquier estadio del idioma — peor que nada."""
+    return any(t not in GENERIC_TOKENS for t in resto)
+
 def variantes_nombre(name: str, city: str = "") -> list[tuple[str, list[str]]]:
     """Cascada de (texto de consulta, tokens de validacion) de mas especifica
     a menos. El envenenamiento por patrocinador queda cubierto con
@@ -237,7 +257,7 @@ def variantes_nombre(name: str, city: str = "") -> list[tuple[str, list[str]]]:
         # nada (todo lo de la ciudad lo pasa): fuera
         if all(t in city_toks for t in resto):
             continue
-        if any(len(t) >= 5 for t in resto):
+        if any(len(t) >= 5 for t in resto) and es_variante_util(resto):
             vistos.add(tuple(resto))
             out.append((" ".join(resto), resto))
     low = norm(name)
@@ -250,10 +270,6 @@ def variantes_nombre(name: str, city: str = "") -> list[tuple[str, list[str]]]:
                     out.append((a, toks_a))
     return out
 
-
-VENUE_WORDS = ("stadium", "stadio", "stadion", "stade", "estadio", "estadi",
-               "arena", "park", "ground", "campo", "campin", "field",
-               "coliseum", "pabellon", "olimpico", "municipal")
 
 
 def tokens_en_titulo(tokens: list[str], low: str) -> bool:
@@ -268,6 +284,34 @@ def tokens_en_titulo(tokens: list[str], low: str) -> bool:
         return False
     return True
 
+
+
+# Vocabulario de recinto para la evidencia de CATEGORÍAS del fichero
+# (especificacion de evidencia, ROADMAP: la validacion fuerte no la dan los
+# tokens del titulo sino la evidencia del archivo — sus categorias en
+# Commons). Un fichero de estadio de verdad esta casi siempre colgado de
+# una categoria con vocabulario de recinto o de club de futbol; el
+# telescopio Webb ('Webb's First Deep Field', FP demostrado en la muestra
+# 2026-12-08) esta colgado de categorias de astronomia: cero evidencia.
+CAT_VENUE = ("stadium", "stadion", "stadio", "stade", "estadio", "arena",
+             "football venue", "soccer venue", "sports venue", "venue",
+             "football club", "f.c.", "fc ", "ballpark")
+
+
+def evidencia_categorias(page: dict) -> tuple[bool, bool]:
+    """(hay_categorias, evidencia_recinto) del fichero: la primera dice si
+    Commons tiene categorias colgadas del archivo; la segunda si alguna
+    afirma vocabulario de recinto/deporte de equipo."""
+    cats = page.get("categories") or []
+    if not cats:
+        return False, False
+    hay = False
+    for c in cats:
+        lowc = norm(c.get("title") or "")
+        if any(v in lowc for v in CAT_VENUE):
+            hay = True
+            break
+    return True, hay
 
 def pick_candidate(pages: list[dict], tokens: list[str], name: str, city: str,
                    uni: "stadium_geo.UniversoGeo", reducida: bool = False) -> dict | None:
@@ -313,8 +357,25 @@ def pick_candidate(pages: list[dict], tokens: list[str], name: str, city: str,
             continue
         if not tokens_en_titulo(tokens, low):
             continue
+        # desajuste de deporte: el recinto del titulo es de OTRO deporte
+        # (evidencia 2026-12-08: colo 'Fengtai Softball Field' como estadio
+        # de futbol de Pekin — softball/baseball jamas comparten geometria
+        # con un campo de futbol; rugby/cricket se dejan porque los
+        # multiusos reales si los comparten)
+        if any(sp in low for sp in ("softball", "baseball")):
+            continue
         if reducida and not any(vw in low for vw in VENUE_WORDS):
             continue  # variante relajada: exige evidencia de recinto en el titulo
+        # evidencia del ARCHIVO para variantes relajadas: si el fichero
+        # tiene categorias colgadas y NINGUNA afirma recinto/deporte, la
+        # cascada de tokens del titulo no basta — asi cuelan telescopios
+        # ('first'+'field' en 'Webb's First Deep Field') y depositos de
+        # petroleo. Sin categorias no hay evidencia negativa: se sigue el
+        # criterio del titulo (no se castiga la categorizacion perezosa).
+        if reducida:
+            hay_cat, cat_venue = evidencia_categorias(p)
+            if hay_cat and not cat_venue:
+                continue
         # preferencia: el título menciona también la ciudad (o su exónimo)
         if city_in_title(title, city):
             return p
@@ -352,7 +413,8 @@ def search_photo(name: str, city: str, uni: "stadium_geo.UniversoGeo") -> dict |
             params = {
                 "action": "query", "format": "json", "generator": "search",
                 "gsrsearch": forma, "gsrnamespace": 6, "gsrlimit": 12,
-                "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
+                "prop": "imageinfo|categories", "cllimit": "max",
+                "iiprop": "url|size|mime|extmetadata",
                 "iiurlwidth": SIDE,
             }
             data = api_get(params)

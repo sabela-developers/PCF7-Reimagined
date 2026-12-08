@@ -446,10 +446,33 @@ PCF.database = (() => {
   function viewSquad() {
     const { t, G } = api;
     const tm = teamOf(st.club, st.season), squad = squadOf(st.club, st.season), coach = coachInfo(st.club, st.season);
-    const col = (pos, label, cls) => `<section class="db-col ${cls}"><h3 style="--c:${POS_COL[pos]}">${E(t(label))}</h3>${squad.filter(p => p.pos === pos).map(p => `
-      <button class="db-pl" data-db="player:${E(p.id)}">${avatarFoto(tm, p.pos, p.id)}<span class="db-pl__n">${E(p.name)}</span><i class="db-mark db-mark--${E(p.status || 'cont')}"></i></button>`).join('') || `<p class="db-empty db-empty--s">${E(t('Sin jugadores.'))}</p>`}</section>`;
+    // Rediseño 2026-12-08: filas ricas — dorsal, edad y chip de media con
+    // escala de color; el entrenador deja de flotar suelto y corona la
+    // vista como cartel ancho de cristal alineado con las columnas.
+    const medChip = p => {
+      const m = +p.med || 0;
+      if (!m) return '';
+      const tier = m >= 85 ? 'elite' : m >= 78 ? 'alta' : m >= 70 ? 'media' : 'base';
+      return `<span class="db-pl__med db-pl__med--${tier}" title="${E(t('Media'))}">${m}</span>`;
+    };
+    const subLine = p => {
+      const bits = [];
+      if (p.num) bits.push(`<em class="db-pl__num">#${E(String(p.num))}</em>`);
+      const age = ageAt(p.born, st.season);
+      if (age !== '' && age != null) bits.push(`${age} ${E(t('años'))}`);
+      return bits.length ? `<span class="db-pl__sub">${bits.join(' · ')}</span>` : '';
+    };
+    const row = p => `<button class="db-pl" data-db="player:${E(p.id)}">
+        <span class="db-pl__ava">${avatarFoto(tm, p.pos, p.id)}</span>
+        <span class="db-pl__tx"><span class="db-pl__n">${E(p.name)}</span>${subLine(p)}</span>
+        <i class="db-mark db-mark--${E(p.status || 'cont')}"></i>${medChip(p)}
+      </button>`;
+    const col = (pos, label, cls) => {
+      const jugadores = squad.filter(p => p.pos === pos);
+      return `<section class="db-col ${cls}"><h3 style="--c:${POS_COL[pos]}"><span>${E(t(label))}</span><b>${jugadores.length}</b></h3><div class="db-col__rows">${jugadores.map(row).join('') || `<p class="db-empty db-empty--s">${E(t('Sin jugadores.'))}</p>`}</div></section>`;
+    };
     return `
-      <div class="db-squadhead"><div class="db-coachbox"><span>${E(t('Entrenador'))}</span><button data-db="coach">${E(coach.name || '—')}</button></div></div>
+      <button class="db-coachcard" data-db="coach"><span class="db-coachcard__lab">${E(t('Entrenador'))}</span><span class="db-coachcard__n">${E(coach.name || '—')}</span><span class="db-coachcard__go">›</span></button>
       ${squad.length ? `<div class="dbq">${col('POR', 'Porteros', 'g-por')}${col('DEF', 'Defensas', 'g-def')}${col('MED', 'Medios', 'g-med')}${col('DEL', 'Delanteros', 'g-del')}</div>
       <div class="db-legend"><span><i class="db-mark db-mark--cont"></i>${E(t('Continúa'))}</span><span><i class="db-mark db-mark--new"></i>${E(t('Nuevo fichaje'))}</span><span><i class="db-mark db-mark--up"></i>${E(t('Ascendido del filial'))}</span><span><i class="db-mark db-mark--down"></i>${E(t('Baja en el equipo'))}</span></div>`
         : `<div class="dbp dbp--page">${empty('No hay plantilla para esta temporada. Activa los datos de ejemplo o importa tus datos.')}</div>`}
