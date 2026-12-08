@@ -577,3 +577,18 @@ bloque). `applyTheme()` en app.js rota el matiz de TODOS los canales la misma
 distancia del azul base 222° conservando saturación/luminosidad; dorados,
 rojos de estado y fotos no se tocan (hue 195-262, sat>.15 fue el criterio de
 familia). Ajuste `themeColor` en opciones de pantalla, cadena vacía = azul.
+
+## Sala de trofeos 3D + imágenes reales (2026-12-08)
+
+El palmarés de la Base de datos es una visita virtual (CSS 3D puro, preserve-3d):
+pasillo con vitrinas corridas, trofeos físicamente repetidos por título,
+cámara arrastrable/rueda/clic-en-grupo con panel de años. Implementación en
+database.js (bloque dbs3) + styles.css.
+- Fotos reales: `tools/db/harvest_trophies.py` cosecha de Commons a
+  artifacts/media/trofeos/<comp>.webp y exporta a public/media/trofeos;
+  hay que copiar manualmente los nuevos si la cosecha se relanza.
+- Transparencia OBLIGATORIA (requisito del usuario): `tools/db/trophies_alpha.py`
+  recorta fondos con rembg/u2net (offline). Ejecutarlo tras cada trofeo nuevo
+  y copiar el resultado a public/.
+- Cascada del frontend: foto de la competición -> GEN-<tipo> -> SVG procedural.
+  Wikimedia devuelve 429 si coincide con otras cosechas: reintentos lentos.
