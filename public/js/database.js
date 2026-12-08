@@ -770,7 +770,7 @@ PCF.database = (() => {
       if (dir) gallery.animate([
         { opacity: 0, transform: TX_BASE + ' translateX(' + (dir * 52) + 'px)' },
         { opacity: 1, transform: TX_BASE + ' translateX(0)' },
-      ], { duration: 330, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      ], { duration: 330, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
       }
     }
 
@@ -827,8 +827,8 @@ PCF.database = (() => {
         const salida = gallery.animate([
           { transform: TX_BASE + ' translateX(' + dx + 'px)', opacity: 1 - Math.min(Math.abs(dx) / 480, .5) },
           { transform: TX_BASE + ' translateX(' + (dx + (dx < 0 ? -170 : 170)) + 'px)', opacity: 0 },
-        ], { duration: 170, easing: 'ease-in' });
-        salida.onfinish = () => { sueltaGaleria(); renderRoom((roomIndex + dir + rooms.length) % rooms.length, dir); };
+        ], { duration: 170, easing: 'ease-in', fill: 'forwards' });
+        salida.onfinish = () => { salida.cancel(); sueltaGaleria(); renderRoom((roomIndex + dir + rooms.length) % rooms.length, dir); };
       } else {
         const vuelta = gallery.animate([
           { transform: TX_BASE + ' translateX(' + dx + 'px)', opacity: 1 - Math.min(Math.abs(dx) / 480, .5) },
