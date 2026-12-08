@@ -315,9 +315,9 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1 };
   let screenName = null, screenArg = null;
-  let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla';
+  let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
 
   function matchList(list) {
     return `<div class="fixtures">${list.map(m => {
@@ -687,17 +687,129 @@
     },
 
     tacticas() {
-      const tc = S().tactics;
+      const s = S();
+      const slots = D.formations[s.formation];
+      const xi = new Set(s.xi);
+      const tc = s.tactics;
+      // Atributos PCF del jugador: los reales del pack o estimacion desde la media
+      const attr = (p, k) => (p.params && p.params[k]) || clamp(Math.round((p.med || 70) * 0.92), 40, 99);
+      const demOf = id => {
+        const i = s.xi.indexOf(id);
+        return i >= 0 && slots[i] ? slots[i].pos : null;
+      };
+      const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
+      const plantilla = s.squad.slice().sort((a, b) => {
+        const ax = xi.has(a.id) ? 0 : 1, bx = xi.has(b.id) ? 0 : 1;
+        return ax - bx || order[a.pos] - order[b.pos] || b.med - a.med;
+      });
+      const filaJ = p => {
+        const enXi = xi.has(p.id);
+        const dem = demOf(p.id);
+        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${enXi ? ' is-xi' : ''}${p.injured ? ' is-injured' : ''}${selSlot === 'p' + p.id ? ' is-selected' : ''}" data-action="tac-player" data-arg="${p.id}">
+          <td class="num">${p.num}</td>
+          <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : ''}</td>
+          <td class="num">${attr(p, 'EN')}</td><td class="num">${attr(p, 'VE')}</td><td class="num">${attr(p, 'RE')}</td>
+          <td class="num">${attr(p, 'AG')}</td><td class="num">${attr(p, 'CA')}</td>
+          <td class="num tac-row__med">${p.med}</td>
+          <td class="num">${p.form}</td><td class="num">${p.moral}</td>
+          <td class="tac-row__rol">${t(POS_SHORT[p.pos])}</td>
+          <td class="tac-row__dem">${dem ? t(POS_SHORT[dem]) : '—'}</td>
+        </tr>`;
+      };
+      const pitch = slots.map((sl, i) => {
+        const p = L.player(s.xi[i]);
+        return `<button class="slot${sl.pos === 'POR' ? ' slot--gk' : ''}${selSlot === i ? ' is-selected' : ''}${p && p.injured ? ' is-injured' : ''}"
+            style="left:${sl.x}%;top:${sl.y}%" data-action="pick-slot" data-arg="${i}">
+          <span class="slot__shirt">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
+      }).join('');
       return {
-        tag: t('Tácticas'), title: t('Pizarra táctica'),
-        html: `<div class="tactics">
-          <div class="field"><span class="field__label">${t('Sistema')}</span><div class="seg">${formationButtons()}</div></div>
-          <div class="field"><span class="field__label">${t('Estilo de juego')}</span><div class="seg">${STYLES.map((n, i) => `<button class="${tc.style === i ? 'is-on' : ''}" data-action="style" data-arg="${i}">${t(n)}</button>`).join('')}</div></div>
-          <div class="field"><label for="rng-pressure">${t('Presión')} <b id="out-pressure">${t(PRESS[tc.pressure])}</b></label>
-            <input id="rng-pressure" type="range" min="0" max="4" step="1" value="${tc.pressure}" data-bind="pressure"></div>
-          <div class="field"><label for="rng-mentality">${t('Mentalidad')} <b id="out-mentality">${t(MENT[tc.mentality + 2])}</b></label>
-            <input id="rng-mentality" type="range" min="-2" max="2" step="1" value="${tc.mentality}" data-bind="mentality"></div>
-          ${card(t('Fuerza estimada del once'), `<span id="out-strength">${L.userStrength().toFixed(1)}</span>`, t('Más presión sube la fuerza, pero cansa al equipo y aumenta el riesgo de lesión.'))}
+        tag: t('Tácticas'), title: `${t('Pizarra')} · ${fName(s.formation)}`,
+        html: `<div class="tac">
+          <div class="tac__tablewrap">
+            <table class="tbl tac__table"><thead><tr>
+              <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th>
+              <th class="num" title="${t('Entradas')}">${t('EN')}</th><th class="num" title="${t('Velocidad')}">${t('VE')}</th>
+              <th class="num" title="${t('Remate')}">${t('RE')}</th><th class="num" title="${t('Agilidad')}">${t('AG')}</th>
+              <th class="num" title="${t('Calidad')}">${t('CA')}</th><th class="num" title="${t('Media')}">${t('ME')}</th>
+              <th class="num" title="${t('Estado de forma')}">${t('EF')}</th><th class="num" title="${t('Moral')}">${t('MO')}</th>
+              <th title="${t('Demarcación natural')}">${t('Rol')}</th><th title="${t('Demarcación en el sistema')}">${t('Dem')}</th>
+            </tr></thead><tbody>${plantilla.map(filaJ).join('')}</tbody></table>
+          </div>
+          <div class="tac__side">
+            <div class="pitch tac__pitch">${G.pitchLines()}${pitch}</div>
+            <div class="tac__controls">
+              <div class="field"><span class="field__label">${t('Sistema')}</span>
+                <div class="seg seg--wrap">${formationButtons()}</div></div>
+              <div class="field"><span class="field__label">${t('Estilo de juego')}</span>
+                <div class="seg">${STYLES.map((n, i) => `<button class="${tc.style === i ? 'is-on' : ''}" data-action="style" data-arg="${i}">${t(n)}</button>`).join('')}</div></div>
+              <div class="field"><label for="rng-pressure">${t('Presión')} <b id="out-pressure">${t(PRESS[tc.pressure])}</b></label>
+                <input id="rng-pressure" type="range" min="0" max="4" step="1" value="${tc.pressure}" data-bind="pressure"></div>
+              <div class="field"><label for="rng-mentality">${t('Mentalidad')} <b id="out-mentality">${t(MENT[tc.mentality + 2])}</b></label>
+                <input id="rng-mentality" type="range" min="-2" max="2" step="1" value="${tc.mentality}" data-bind="mentality"></div>
+              <div class="tac__actions">
+                <button class="btn" data-action="auto-xi">${t('Alineación automática')}</button>
+                <button class="btn btn--go" data-open="tiradores">${t('Tiradores')}</button>
+              </div>
+              <p class="note">${t('Pulsa un jugador de la tabla y después una posición del campo (u otro jugador) para colocarlo. La puntería de tus tiradores decide los penaltis.')}</p>
+            </div>
+          </div>
+        </div>`
+      };
+    },
+
+    tiradores() {
+      const s = S();
+      const KINDS = [
+        ['pen', 'Penaltis'], ['fki', 'Falta izquierda'], ['fkd', 'Falta derecha'],
+        ['cki', 'Córner izquierdo'], ['ckd', 'Córner derecho']
+      ];
+      const xi = new Set(s.xi);
+      const ti = p => L.shootingOf(p);
+      const stars = v => {
+        const n = clamp(Math.round((v - 40) / 12), 1, 5);
+        return '★'.repeat(n) + `<span class="tir__staroff">${'★'.repeat(5 - n)}</span>`;
+      };
+      const conf = ((s.tactics || {}).takers || {})[tkKind] || [];
+      const ordenReal = L.takersInXI(tkKind);
+      const plantilla = s.squad.slice().sort((a, b) => ti(b) - ti(a));
+      const lista = ordenReal.slice(0, 5).map((p, i) => {
+        const manual = conf.includes(p.id);
+        return `<div class="tir__taker${manual ? '' : ' tir__taker--auto'}">
+          <span class="tir__pos">${i + 1}</span>
+          <span class="tir__name">${esc(p.short)}${!xi.has(p.id) ? ` <small>(${t('suplente')})</small>` : ''}</span>
+          <span class="tir__ti">${stars(ti(p))} <b>${ti(p)}</b></span>
+          <span class="tir__ops">
+            <button data-action="tk-up" data-arg="${p.id}" ${i === 0 ? 'disabled' : ''} title="${t('Subir')}">▲</button>
+            <button data-action="tk-down" data-arg="${p.id}" ${i === 4 ? 'disabled' : ''} title="${t('Bajar')}">▼</button>
+            <button data-action="tk-del" data-arg="${p.id}" title="${t('Quitar de la lista')}">✕</button>
+          </span>
+        </div>`;
+      }).join('');
+      return {
+        tag: t('Tácticas'), title: t('Seleccionar tiradores'),
+        html: `<div class="tir">
+          <div class="tir__tablewrap">
+            <p class="note">${t('Pulsa + para añadir un lanzador a la lista activa. Los cinco primeros ejecutan las tandas en ese orden.')}</p>
+            <table class="tbl tir__table"><thead><tr>
+              <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th>
+              <th class="num" title="${t('Velocidad')}">${t('VE')}</th><th class="num" title="${t('Remate')}">${t('RE')}</th>
+              <th class="num" title="${t('Agilidad')}">${t('AG')}</th><th class="num" title="${t('Calidad')}">${t('CA')}</th>
+              <th>${t('Rol')}</th><th class="num" title="${t('Puntería')}">${t('Ti')}</th><th></th>
+            </tr></thead><tbody>${plantilla.map(p => `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${xi.has(p.id) ? ' is-xi' : ''}">
+              <td class="num">${p.num}</td><td class="tac-row__name">${esc(p.short)}</td>
+              <td class="num">${(p.params && p.params.VE) || '—'}</td><td class="num">${(p.params && p.params.RE) || '—'}</td>
+              <td class="num">${(p.params && p.params.AG) || '—'}</td><td class="num">${(p.params && p.params.CA) || '—'}</td>
+              <td class="tac-row__rol">${t(POS_SHORT[p.pos])}</td>
+              <td class="num tir__tistars">${stars(ti(p))} <b>${ti(p)}</b></td>
+              <td class="num"><button class="tir__add" data-action="tk-add" data-arg="${p.id}" title="${t('Añadir a la lista')}">+</button></td>
+            </tr>`).join('')}</tbody></table>
+          </div>
+          <div class="tir__side">
+            <div class="tir__kinds">${KINDS.map(([k, n]) => `<button class="${tkKind === k ? 'is-on' : ''}" data-action="tk-kind" data-arg="${k}">${t(n)}</button>`).join('')}</div>
+            <h4 class="tir__sidetitle">${t(KINDS.find(k => k[0] === tkKind)[1])}</h4>
+            <div class="tir__list">${lista || `<p class="note">${t('Lista vacía: se usará el orden automático por puntería.')}</p>`}</div>
+            <button class="btn" data-open="tacticas">‹ ${t('Volver a la pizarra')}</button>
+          </div>
         </div>`
       };
     },
@@ -1147,6 +1259,46 @@
   }
 
   const ACTIONS = {
+    'tac-player': (arg) => {
+      /* Clic en la tabla de la pizarra: si hay un slot del campo elegido, el
+         jugador ocupa esa posicion; si no, queda seleccionado para colocar. */
+      const id = arg;
+      if (selSlot != null && typeof selSlot === 'number') { L.setSlot(selSlot, id); selSlot = null; }
+      else selSlot = selSlot === 'p' + id ? null : 'p' + id;
+      Sound.click(); refresh();
+    },
+    'tk-kind': (arg) => { tkKind = arg; Sound.click(); refresh(); },
+    'tk-add': (arg) => {
+      const s = S();
+      const conf = ((s.tactics.takers || {})[tkKind] || []).slice();
+      if (!conf.includes(arg)) conf.push(arg);
+      L.setTakers(tkKind, conf);
+      Sound.click(); refresh();
+    },
+    'tk-del': (arg) => {
+      const s = S();
+      const conf = ((s.tactics.takers || {})[tkKind] || []).filter(id => id !== arg);
+      L.setTakers(tkKind, conf);
+      Sound.click(); refresh();
+    },
+    'tk-up': (arg) => {
+      const s = S();
+      const conf = ((s.tactics.takers || {})[tkKind] || []).slice();
+      const orden = L.takersInXI(tkKind).slice(0, 5).map(p => p.id);
+      const base = conf.length ? conf : orden;
+      const i = base.indexOf(arg);
+      if (i > 0) { const tmp = base[i - 1]; base[i - 1] = base[i]; base[i] = tmp; L.setTakers(tkKind, base); }
+      Sound.click(); refresh();
+    },
+    'tk-down': (arg) => {
+      const s = S();
+      const conf = ((s.tactics.takers || {})[tkKind] || []).slice();
+      const orden = L.takersInXI(tkKind).slice(0, 5).map(p => p.id);
+      const base = conf.length ? conf : orden;
+      const i = base.indexOf(arg);
+      if (i >= 0 && i < base.length - 1) { const tmp = base[i + 1]; base[i + 1] = base[i]; base[i] = tmp; L.setTakers(tkKind, base); }
+      Sound.click(); refresh();
+    },
     'close-screen': () => closeScreen(),
     close: closeModal,
     'prev-week'() { const k = prevVisible(S().view); if (k < 0) return; Sound.click(); S().view = k; renderHeader(); announceView(); },
@@ -1214,6 +1366,9 @@
     'pick-slot'(i) {
       i = Number(i);
       Sound.click();
+      /* selSlot puede ser un jugador elegido en la tabla de la pizarra
+         ('p'+id): el slot pulsado pasa a ser suyo. */
+      if (typeof selSlot === 'string' && selSlot[0] === 'p') { L.setSlot(i, selSlot.slice(1)); selSlot = null; refresh(); renderInfo(); return; }
       if (selSlot == null) selSlot = i;
       else if (selSlot === i) selSlot = null;
       else {

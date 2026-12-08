@@ -149,6 +149,43 @@ PCF.DATA = {
       { pos: 'DEF', x: 9, y: 62 }, { pos: 'DEF', x: 29, y: 73 }, { pos: 'DEF', x: 50, y: 76 }, { pos: 'DEF', x: 71, y: 73 }, { pos: 'DEF', x: 91, y: 62 },
       { pos: 'MED', x: 28, y: 47 }, { pos: 'MED', x: 50, y: 52 }, { pos: 'MED', x: 72, y: 47 },
       { pos: 'DEL', x: 36, y: 19 }, { pos: 'DEL', x: 64, y: 19 }
+    ],
+    '3-4-3': [
+      { pos: 'POR', x: 50, y: 90 },
+      { pos: 'DEF', x: 26, y: 73 }, { pos: 'DEF', x: 50, y: 76 }, { pos: 'DEF', x: 74, y: 73 },
+      { pos: 'MED', x: 12, y: 48 }, { pos: 'MED', x: 38, y: 52 }, { pos: 'MED', x: 62, y: 52 }, { pos: 'MED', x: 88, y: 48 },
+      { pos: 'DEL', x: 22, y: 20 }, { pos: 'DEL', x: 50, y: 15 }, { pos: 'DEL', x: 78, y: 20 }
+    ],
+    '5-4-1': [
+      { pos: 'POR', x: 50, y: 90 },
+      { pos: 'DEF', x: 9, y: 62 }, { pos: 'DEF', x: 29, y: 73 }, { pos: 'DEF', x: 50, y: 76 }, { pos: 'DEF', x: 71, y: 73 }, { pos: 'DEF', x: 91, y: 62 },
+      { pos: 'MED', x: 16, y: 46 }, { pos: 'MED', x: 40, y: 51 }, { pos: 'MED', x: 60, y: 51 }, { pos: 'MED', x: 84, y: 46 },
+      { pos: 'DEL', x: 50, y: 16 }
+    ],
+    '4-2-4': [
+      { pos: 'POR', x: 50, y: 90 },
+      { pos: 'DEF', x: 14, y: 70 }, { pos: 'DEF', x: 37, y: 75 }, { pos: 'DEF', x: 63, y: 75 }, { pos: 'DEF', x: 86, y: 70 },
+      { pos: 'MED', x: 38, y: 50 }, { pos: 'MED', x: 62, y: 50 },
+      { pos: 'DEL', x: 14, y: 20 }, { pos: 'DEL', x: 40, y: 15 }, { pos: 'DEL', x: 60, y: 15 }, { pos: 'DEL', x: 86, y: 20 }
+    ],
+    '5-2-3': [
+      { pos: 'POR', x: 50, y: 90 },
+      { pos: 'DEF', x: 9, y: 62 }, { pos: 'DEF', x: 29, y: 73 }, { pos: 'DEF', x: 50, y: 76 }, { pos: 'DEF', x: 71, y: 73 }, { pos: 'DEF', x: 91, y: 62 },
+      { pos: 'MED', x: 38, y: 50 }, { pos: 'MED', x: 62, y: 50 },
+      { pos: 'DEL', x: 20, y: 20 }, { pos: 'DEL', x: 50, y: 14 }, { pos: 'DEL', x: 80, y: 20 }
+    ],
+    '4-5-1': [
+      { pos: 'POR', x: 50, y: 90 },
+      { pos: 'DEF', x: 14, y: 70 }, { pos: 'DEF', x: 37, y: 75 }, { pos: 'DEF', x: 63, y: 75 }, { pos: 'DEF', x: 86, y: 70 },
+      { pos: 'MED', x: 10, y: 45 }, { pos: 'MED', x: 30, y: 52 }, { pos: 'MED', x: 50, y: 44 }, { pos: 'MED', x: 70, y: 52 }, { pos: 'MED', x: 90, y: 45 },
+      { pos: 'DEL', x: 50, y: 15 }
+    ],
+    '3-3-3-1': [
+      { pos: 'POR', x: 50, y: 90 },
+      { pos: 'DEF', x: 26, y: 73 }, { pos: 'DEF', x: 50, y: 76 }, { pos: 'DEF', x: 74, y: 73 },
+      { pos: 'MED', x: 24, y: 56 }, { pos: 'MED', x: 50, y: 59 }, { pos: 'MED', x: 76, y: 56 },
+      { pos: 'MED', x: 24, y: 36 }, { pos: 'MED', x: 50, y: 32 }, { pos: 'MED', x: 76, y: 36 },
+      { pos: 'DEL', x: 50, y: 13 }
     ]
   },
 

@@ -362,7 +362,8 @@ PCF.packboot = (() => {
         med: Math.max(40, Math.min(99, Math.round((p.pcf && p.pcf.media) || 65))),
         age: p.age_in_season,
         nat: p.nationality,
-        f: p.f || null
+        f: p.f || null,
+        params: (p.pcf && p.pcf.params) || null
       }))
       .sort((a, b) => (POS_ORDER[a.pos] - POS_ORDER[b.pos]) || (b.med - a.med) || (a.num - b.num)));
 

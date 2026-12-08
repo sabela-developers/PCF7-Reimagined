@@ -85,7 +85,10 @@ PCF.league = (() => {
       staffLevels: Object.fromEntries(D.staff.map(e => [e.id, e.level])),
       formation: '4-4-2 Rombo',
       xi: [],
-      tactics: { pressure: 2, mentality: 0, style: 1 },
+      tactics: { pressure: 2, mentality: 0, style: 1,
+        // Tiradores designados por tipo de balon parado (ids ordenados; la
+        // tanda de penaltis se decide con esta lista, asi que el orden manda).
+        takers: { pen: [], fki: [], fkd: [], cki: [], ckd: [] } },
       ticket: 3500,
       bonus: 1,
       upgrades: [],
@@ -373,6 +376,32 @@ PCF.league = (() => {
 
   const positionOf = id => standings().findIndex(r => r.team.id === id) + 1;
 
+  /* Punteria de un jugador: su atributo TI real si lo trae el pack, si no
+     una estimacion desde la media. Los penaltis los decide esto. */
+  const shootingOf = p => {
+    if (p.params && p.params.TI) return p.params.TI;
+    return clamp(Math.round((p.med || 70) * 0.92), 40, 99);
+  };
+
+  /* Lista ordenada de tiradores disponibles en el once para un tipo de balon
+     parado: primero los designados que esten en el campo, completada con los
+     mejores por punteria. Siempre devuelve al menos a todo el once ordenado. */
+  function takersInXI(kind) {
+    const xi = S.xi.map(player).filter(Boolean);
+    const conf = ((S.tactics || {}).takers || {})[kind] || [];
+    const byId = {};
+    xi.forEach(p => { byId[p.id] = p; });
+    const ordered = [];
+    conf.forEach(id => { if (byId[id] && !ordered.includes(byId[id])) ordered.push(byId[id]); });
+    xi.slice().sort((a, b) => shootingOf(b) - shootingOf(a)).forEach(p => { if (!ordered.includes(p)) ordered.push(p); });
+    return ordered;
+  }
+
+  function setTakers(kind, ids) {
+    if (!S.tactics.takers) S.tactics.takers = { pen: [], fki: [], fkd: [], cki: [], ckd: [] };
+    S.tactics.takers[kind] = ids.slice(0, 11);
+  }
+
   function matchEvents(m) {
     const userHome = m.h === U;
     const ug = userHome ? m.hg : m.ag;
@@ -383,9 +412,23 @@ PCF.league = (() => {
     const pool = xi.flatMap(p => Array(weight[p.pos]).fill(p));
     const scorer = () => pick(pool.length ? pool : xi);
     const ev = [];
+    // Si el tirador de penaltis designado esta en el campo, uno de los goles
+    // puede narrarse como penalti transformado por el — y si no marcamos,
+    // un penalti fallado cuenta parte de la historia. La punteria TI decide.
+    const penList = takersInXI('pen');
+    const penTaker = penList.find(p => p.pos !== 'POR') || penList[0];
+    let penIdx = -1;
+    if (penTaker && ug > 0 && Math.random() < 0.3) penIdx = randInt(0, ug - 1);
     for (let i = 0; i < ug; i++) {
+      if (i === penIdx) {
+        ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: penTaker.short, key: '¡Gol de penalti de {p}!', params: { p: penTaker.short } });
+        continue;
+      }
       const p = scorer();
       ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: p.short, key: '¡Gol de {p}!', params: { p: p.short } });
+    }
+    if (penTaker && ug === 0 && Math.random() < 0.12) {
+      ev.push({ min: randInt(10, 85), type: 'info', key: '¡{p} falla un penalti!', params: { p: penTaker.short } });
     }
     for (let i = 0; i < rg; i++) {
       ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'a' : 'h', user: false, key: 'Gol del {team}', params: { team: rival.name } });
@@ -490,10 +533,22 @@ PCF.league = (() => {
     tie.legs.forEach(m => { if (m.h === U) { ug += m.hg; og += m.ag; } else { ug += m.ag; og += m.hg; } });
     let pens = null;
     if (ug === og) {
-      const pUser = clamp(0.5 + (userStrength() - TEAM[tie.opp].strength) / 100, 0.25, 0.75);
-      const userWins = Math.random() < pUser;
-      const a = randInt(3, 5), b = Math.max(0, a - randInt(1, 2));
-      pens = userWins ? [a, b] : [b, a];
+      /* Tanda real: cinco lanzamientos por equipo, cada uno con la punteria
+         del tirador designado (el orden de la lista manda). La calidad de
+         tus penaltieros decide eliminatorias — esto ya no es un azar plano. */
+      const orden = takersInXI('pen');
+      const convU = orden.length ? orden.slice(0, 5).map(p => clamp(0.55 + shootingOf(p) * 0.0032, 0.5, 0.92)) : [0.75, 0.75, 0.75, 0.75, 0.75];
+      const convO = clamp(0.55 + (TEAM[tie.opp].strength / 100) * 0.28, 0.6, 0.85);
+      let a = 0, b = 0;
+      for (let r = 0; r < 5; r++) {
+        if (Math.random() < convU[r % convU.length]) a++;
+        if (Math.random() < convO) b++;
+      }
+      while (a === b) { // muerte subita simplificada
+        if (Math.random() < convU[randInt(0, convU.length - 1)]) a++;
+        if (Math.random() < convO) b++;
+      }
+      pens = [a, b]; // pens[0] = aciertos del usuario; won se deriva de pens[0] > pens[1]
     }
     const won = ug > og || (pens && pens[0] > pens[1]);
     tie.winner = won ? U : tie.opp;
@@ -652,6 +707,7 @@ PCF.league = (() => {
     fixtureAt, playable, visible, nextPlayable, tieFor,
     standings, positionOf, pichichi, zamora,
     player, level, autoPick, setSlot, setFormation, userStrength,
+    shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,
     sign, promote, upgradeStaff, staffUpgradeCost, buyUpgrade,
     fmt, clamp
