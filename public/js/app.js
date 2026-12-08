@@ -336,6 +336,53 @@
   const formationButtons = () => Object.keys(D.formations)
     .map(f => `<button class="${f === S().formation ? 'is-on' : ''}" data-action="formation" data-arg="${f}">${fName(f)}</button>`).join('');
 
+  /* Franja de liga estilo mockup: pais/division, nº de clubes, jornada y
+     chips de zona; y el lateral COPAS Y TORNEOS con el estado de cada copa. */
+  const ligaStrip = () => {
+    const s = S();
+    const total = D.teams.length;
+    const jugadas = s.results.length;
+    const rondas = L.ROUNDS || total * 2 - 2;
+    return `<div class="cls-strip">
+      <span class="cls-strip__id"><b>${esc(D.leagueName || t('Primera división'))}</b><span class="cls-strip__meta">${total} ${t('clubes')} · ${t('Jornada {n} de {m}', { n: Math.max(1, jugadas), m: rondas })}</span></span>
+      <span class="cls-strip__zones">
+        <span class="cls-zonechip cls-zonechip--ucl"><i></i>${t('Liga de Campeones')}</span>
+        <span class="cls-zonechip cls-zonechip--uefa"><i></i>${t('Copa de la UEFA')}</span>
+        <span class="cls-zonechip cls-zonechip--down"><i></i>${t('Descenso')}</span>
+      </span>
+    </div>`;
+  };
+
+  const copasSide = () => {
+    const s = S();
+    const card = compId => {
+      const comp = L.COMPS[compId];
+      if (!comp) return '';
+      const cup = s.cups[compId] || { alive: true, ties: {} };
+      let estado;
+      if (cup.champion) estado = `<span class="cls-cup__st cls-cup__st--ok">${t('¡Campeones!')}</span>`;
+      else if (!cup.alive) estado = `<span class="cls-cup__st cls-cup__st--bad">${t('Eliminados')}</span>`;
+      else {
+        // la primera eliminatoria sin ganador decidido, o la primera pendiente
+        let txt = t('Por empezar');
+        for (let ri = 0; ri < comp.rounds.length; ri++) {
+          const tie = cup.ties[ri];
+          if (tie && !tie.winner) { txt = t(comp.rounds[ri].name); break; }
+          if (!tie) { txt = ri === 0 ? t('Por empezar') : t(comp.rounds[ri].name); break; }
+        }
+        estado = `<span class="cls-cup__st">${txt}</span>`;
+      }
+      return `<button class="cls-cup" data-open="competicion" data-arg="${compId}">
+        <span class="cls-cup__tx"><b>${esc(compName(comp))}</b>${estado}</span>
+        <img class="cls-cup__img" src="${comp.trophy}" alt="" loading="lazy">
+      </button>`;
+    };
+    return `<aside class="cls-side">
+      <h4 class="cls-side__t">${t('Copas y torneos')}</h4>
+      ${card('copa')}${card('uefa')}
+    </aside>`;
+  };
+
   const SECTIONS = {
     resultados() {
       const s = S();
@@ -346,7 +393,7 @@
               <button class="btn btn--ghost" data-open="clasificacion">${t('Clasificación')}</button>
               <button class="btn" disabled>${t('Resultados / Partidos')}</button>
             </div>
-            <p class="note">${t('Aún no se ha disputado ninguna jornada. Estos son los partidos de la primera:')}</p>${matchList(L.round(0))}`
+            <p class="note">${t('Aún no se ha disputado ninguna jornada. Estos son los partidos de la primera:')}</p>${matchList(L.round(0))}</div>${copasSide()}</div>`
         };
       }
       const j = clamp(resultsView ?? s.results.length - 1, 0, s.results.length - 1);
@@ -357,11 +404,11 @@
         </div>`;
       return {
         tag: t('Resultados'), title: `${t('Resultados')} · ${t('Jornada {n}', { n: j + 1 })}`,
-        html: `${tabsRes}<div class="toolbar">
+        html: `${tabsRes}<div class="cls-layout"><div class="cls-main"><div class="toolbar">
             <button class="btn btn--ghost" data-action="res-week" data-arg="-1" ${j <= 0 ? 'disabled' : ''}>‹ ${t('Anterior')}</button>
             <span class="toolbar__label">${dateHtml(L.EVENTS.find(e => e.comp === 'liga' && e.round === j).i)}</span>
             <button class="btn btn--ghost" data-action="res-week" data-arg="1" ${j >= s.results.length - 1 ? 'disabled' : ''}>${t('Siguiente')} ›</button>
-          </div>${matchList(s.results[j])}`
+          </div>${matchList(s.results[j])}</div>${copasSide()}</div>`
       };
     },
 
@@ -395,8 +442,8 @@
         </div>`;
       return {
         tag: h('Clasificación'), title: `${h('Primera división')} · ${D.season}`, cls: 'modal--comp',
-        html: `${hero}${tabsCl}<table class="tbl tbl--cls"><thead><tr>
-            <th class="num">${h('Pos')}</th><th>${h('Club')}</th><th class="num">${h('PJ')}</th><th class="num">${h('G')}</th><th class="num">${h('E')}</th><th class="num">${h('P')}</th>
+        html: `${hero}${tabsCl}<div class="cls-layout"><div class="cls-main">${ligaStrip()}<table class="tbl tbl--cls"><thead><tr>
+            <th class="num">${h('Pos')}</th><th>${h('Club')}</th><th class="num">${h('PJ')}</th><th class="num">${h('PG')}</th><th class="num">${h('PE')}</th><th class="num">${h('PP')}</th>
             <th class="num">${h('GF')}</th><th class="num">${h('GC')}</th><th class="num" title="${h('Diferencia de goles')}">${h('DG')}</th><th class="num">${h('Pts')}</th><th class="num">${h('Racha')}</th></tr></thead>
           <tbody>${rows.map((r, i) => {
             const zone = i < 4 ? 'ucl' : i < 6 ? 'uefa' : i >= rows.length - 3 ? 'down' : '';
@@ -408,8 +455,7 @@
               <td class="num">${r.pj}</td><td class="num">${r.pg}</td><td class="num">${r.pe}</td><td class="num">${r.pp}</td>
               <td class="num">${r.gf}</td><td class="num">${r.gc}</td><td class="num dg ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${sgn(d)}</td><td class="num pts">${r.pts}</td><td class="num">${streak(r.last)}</td></tr>`;
           }).join('')}</tbody></table>
-          <p class="legend"><span><i class="zone zone--ucl"></i>${h('Liga de Campeones')}</span><span><i class="zone zone--uefa"></i>${h('Copa de la UEFA')}</span><span><i class="zone zone--down"></i>${h('Descenso')}</span></p>
-          ${SECTIONS.trofeosLiga()}`
+          ${SECTIONS.trofeosLiga()}</div>${copasSide()}</div>`
       };
     },
 
