@@ -811,6 +811,10 @@ PCF.database = (() => {
     const TX_BASE = 'perspective(900px) rotateX(1.5deg)';
     let arrastreX = null, arrastreY = null;
     const sueltaGaleria = () => { gallery.style.transform = ''; gallery.style.opacity = ''; };
+    // El arrastre nativo de imagenes del navegador cancelaba el gesto al
+    // empezar sobre la foto de un trofeo (pointercancel) — comportamiento
+    // erratico segun donde empezaras. Se corta de raiz.
+    hall.addEventListener('dragstart', e => e.preventDefault());
     hall.addEventListener('pointerdown', e => { arrastreX = e.clientX; arrastreY = e.clientY; try { hall.setPointerCapture(e.pointerId); } catch (err) {} });
     hall.addEventListener('pointermove', e => {
       if (arrastreX == null) return;
