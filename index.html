@@ -167,12 +167,14 @@
 
   <!-- VENTANA DE GESTIÓN ------------------------------------------------ -->
   <div class="scr" id="screen" hidden>
-    <div class="scr__head">
-      <button class="scr__back" data-action="close-screen" aria-label="Volver">‹ <span data-i18n="Volver">Volver</span></button>
-      <span class="scr__tag" id="scr-tag">PCF7</span>
-      <h2 class="scr__title" id="scr-title">Pantalla</h2>
+    <div class="scr__frame">
+      <div class="scr__head">
+        <button class="scr__back" data-action="close-screen" aria-label="Volver">‹ <span data-i18n="Volver">Volver</span></button>
+        <span class="scr__tag" id="scr-tag">PCF7</span>
+        <h2 class="scr__title" id="scr-title">Pantalla</h2>
+      </div>
+      <div class="scr__body" id="scr-body"></div>
     </div>
-    <div class="scr__body" id="scr-body"></div>
   </div>
 
   <div class="modal" id="modal" hidden>
