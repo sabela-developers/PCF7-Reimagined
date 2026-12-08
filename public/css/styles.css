@@ -4330,14 +4330,25 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 .museum-body{display:grid;grid-template-columns:minmax(0,1fr) 285px;min-height:0;gap:0}
 
 .museum-hall{position:relative;min-width:0;overflow:hidden;perspective:1000px;
- background:radial-gradient(ellipse at 50% 34%,rgb(var(--tb103-rgb)) 0,rgb(var(--tb83-rgb)) 45%,rgb(var(--tb63-rgb)) 100%)}
+ background:
+ linear-gradient(180deg,rgba(1,4,10,.82),rgba(1,4,10,.38) 7%,transparent 14%),
+ radial-gradient(ellipse at 50% 16%,rgba(255,222,150,.12),transparent 55%),
+ radial-gradient(ellipse at 50% 34%,rgb(var(--tb104-rgb)) 0,rgb(var(--tb143-rgb)) 52%,rgb(var(--tb63-rgb)) 100%)}
 
-.museum-hall:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
- background:linear-gradient(180deg,#f9df9c1c,transparent 35%),repeating-linear-gradient(90deg,transparent 0 17%,#d6b46a0c 17.1% 17.3%)}
+.museum-hall:before{content:"";position:absolute;inset:0 0 24% 0;pointer-events:none;
+ border-bottom:2px solid #8e7346;box-shadow:inset 0 -8px 12px -8px rgba(0,0,0,.65);
+ background:
+ linear-gradient(90deg,rgba(255,229,165,.06),transparent 4%,transparent 90%,rgba(0,0,0,.38)),
+ linear-gradient(180deg,transparent 82%,rgba(0,0,0,.30));
+ background-size:16.66% 100%,100% 100%}
 
-.museum-hall:after{content:"";position:absolute;left:0;right:0;bottom:0;height:30%;
- background:linear-gradient(180deg,rgb(var(--tb83-rgb)),rgb(var(--tb106-rgb)));border-top:2px solid #8e7346;
- transform:perspective(500px) rotateX(7deg);transform-origin:bottom}
+.museum-hall:after{content:"";position:absolute;left:0;right:0;top:76%;bottom:0;height:auto;pointer-events:none;
+ background:
+ radial-gradient(ellipse at 50% 0%,rgba(255,225,160,.16),transparent 62%),
+ repeating-linear-gradient(90deg,transparent 0 106px,rgba(0,0,0,.38) 106px 108px),
+ repeating-linear-gradient(180deg,rgba(255,235,200,.022) 0 3px,transparent 3px 8px),
+ linear-gradient(180deg,#3d2c17,#251808 52%,#150c04);
+ box-shadow:inset 0 12px 20px -8px rgba(0,0,0,.8);transform:none;border-top:0}
 
 .museum-gallery{position:absolute;z-index:1;inset:0;display:grid;grid-template-columns:repeat(3,minmax(130px,1fr));
  align-content:center;align-items:end;gap:clamp(26px,4.5vw,64px);padding:24px clamp(22px,4vw,58px) 36px}
@@ -4345,7 +4356,7 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 .museum-case{position:relative;min-width:0;height:clamp(190px,29vh,300px);cursor:pointer;outline:none;
  transform:translateY(var(--lift,0));transition:transform .22s,filter .22s}
 
-.museum-case:hover,.museum-case.selected{transform:translateY(-11px);filter:brightness(1.18)}
+.museum-case:hover,.museum-case.selected{filter:brightness(1.18)}
 
 .museum-glass{position:absolute;inset:0 4px 30px;border:2px solid #b7c8d6a8;border-bottom:5px solid #8e7040;
  border-radius:5px 5px 2px 2px;background:linear-gradient(105deg,#d9edff19,#ffffff04 40%,#d7eaff21);
@@ -4435,9 +4446,9 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 
 #db-museum .museum-case{transition:transform .35s,filter .35s,opacity .35s;transform:translateZ(0)}
 
-#db-museum .museum-case:hover{transform:translateY(-7px);filter:brightness(1.16)}
+#db-museum .museum-case:hover{filter:brightness(1.16)}
 
-#db-museum .museum-case.selected{transform:translateY(-10px);filter:brightness(1.2) drop-shadow(0 12px 18px #0009)}
+#db-museum .museum-case.selected{filter:brightness(1.2) drop-shadow(0 12px 18px #0009)}
 
 #db-museum .museum-case.selected .museum-glass{border-color:#ffe39a;box-shadow:inset 0 0 28px #ffe39a44,0 0 22px #e6bd5d77}
 
@@ -4488,17 +4499,18 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 
 .museum-room-tab.active{background:linear-gradient(#ffe17a,#d29a15);color:rgb(var(--tb115-rgb));border-color:#fff0b0;box-shadow:0 0 15px #f4c54b55}
 
-.museum-hall{background:radial-gradient(ellipse at 50% 30%,rgb(var(--tb104-rgb)) 0,rgb(var(--tb143-rgb)) 44%,rgb(var(--tb63-rgb)) 100%)!important}
 
-.museum-hall:before{opacity:.9!important;background:linear-gradient(180deg,#f8dfaa35,transparent 36%),repeating-linear-gradient(90deg,transparent 0 16.4%,#e8c98220 16.5% 16.7%)!important}
 
-.museum-architecture{position:absolute;inset:0 4%;pointer-events:none;z-index:0;border-left:3px solid #9a7b49;border-right:3px solid #9a7b49;
- background:linear-gradient(90deg,#d9bd7a17,transparent 8%,transparent 92%,#d9bd7a17)}
+.museum-architecture{position:absolute;inset:0 4%;pointer-events:none;z-index:0;
+ border-left:2px solid rgba(154,123,73,.55);border-right:2px solid rgba(154,123,73,.55);
+ box-shadow:inset 14px 0 26px -14px rgba(0,0,0,.6),inset -14px 0 26px -14px rgba(0,0,0,.6);
+ background:linear-gradient(90deg,rgba(217,189,122,.10),transparent 8%,transparent 92%,rgba(217,189,122,.10))}
 
-.museum-architecture:before,.museum-architecture:after{content:"";position:absolute;left:0;right:0;height:9px;background:linear-gradient(90deg,#634b2d,#e0c17c,#6c512e);box-shadow:0 4px 12px #0008}
+.museum-architecture:before{content:"";position:absolute;left:-2px;right:-2px;top:9%;height:8px;
+ background:linear-gradient(180deg,#f0d89a,#8a683c 60%,#4a3520);box-shadow:0 5px 14px rgba(0,0,0,.55)}
 
-.museum-architecture:before{top:12%}
-.museum-architecture:after{bottom:24%}
+.museum-architecture:after{content:"";position:absolute;left:0;right:0;top:0;height:9%;
+ background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
 
 .museum-room-sign{position:absolute;z-index:1;top:17px;left:50%;transform:translateX(-50%);max-width:85%;padding:7px 16px;
  background:#081d34d9;border:1px solid #c5a366;border-radius:3px;color:#f5dfac;text-align:center;
@@ -4585,3 +4597,47 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
   line-height: 1;
   filter: drop-shadow(0 9px 5px rgb(0 0 0 / .8));
 }
+
+
+/* Tipografia de espectaculo PCF en la base de datos: oro metalico con
+   caida de sombra para los titulares de exhibicion (nombres de club,
+   piezas de museo, titulos de vista). El gradiente alterna luz-sombra-luz
+   como el laton pulido; en textos pequeños se usa crema brillante porque
+   el metalizado se empasta. */
+.db-club-hero h1{
+ font-size:32px!important;font-weight:800!important;letter-spacing:.02em;
+ background:linear-gradient(180deg,#fff8e0 0%,#ffe9ad 20%,#f5cf67 42%,#c19036 58%,#8a6420 70%,#ecc66d 86%,#fff3c4 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 1px rgba(0,0,0,.65)) drop-shadow(0 0 14px rgba(240,200,90,.18))}
+
+.museum-title{
+ font-size:34px!important;letter-spacing:.03em;
+ background:linear-gradient(180deg,#fff8e0 0%,#ffe9ad 20%,#f5cf67 42%,#c19036 58%,#8a6420 70%,#ecc66d 86%,#fff3c4 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 2px rgba(0,0,0,.7)) drop-shadow(0 0 18px rgba(240,200,90,.22))}
+
+.museum-info h2{
+ background:linear-gradient(180deg,#fff8e0 0%,#ffe9ad 22%,#f5cf67 45%,#c19036 62%,#e6be63 85%,#fff0c0 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 1px rgba(0,0,0,.65))}
+
+.museum-info-count,.museum-total strong{
+ background:linear-gradient(180deg,#fff6d8 0%,#ffe28f 35%,#d9a83e 60%,#8a6420 75%,#f0cf7d 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 1px rgba(0,0,0,.6))}
+
+.museum-kicker,.db-club-hero small{
+ color:#f0cd84!important;letter-spacing:.22em!important;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+
+/* titulos de seccion con filete de laton */
+.db-bio__title,.db-vitrina__histt{
+ color:#f4d897!important;letter-spacing:.12em;text-transform:uppercase;
+ text-shadow:0 1px 2px rgba(0,0,0,.55);
+ border-bottom:1px solid rgba(202,168,88,.4);padding-bottom:6px}
+
+/* nombres de jugador: crema brillante nitido con micro-relieve */
+.db-pl__n{color:#ffedc2!important;font-weight:700!important;text-shadow:0 1px 1px rgba(0,0,0,.55)}
+.db-pl:hover .db-pl__n{color:#fff6dc!important;text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 10px rgba(240,200,90,.25)}
+
+/* el total del museo enmarcado como roseton de laton grabado */
+.museum-total{border-color:#d9b96a!important;box-shadow:inset 0 1px #ffffff30,0 0 18px rgba(230,190,90,.15),inset 0 0 22px rgba(0,0,0,.35)!important}
