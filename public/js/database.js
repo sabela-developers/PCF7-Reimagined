@@ -672,7 +672,7 @@ PCF.database = (() => {
     <nav class="museum-rooms" aria-label="${E(t('Salas del museo'))}"></nav>
     <div class="museum-body"><div class="museum-hall"><div class="museum-architecture"><span></span><span></span><span></span></div><div class="museum-room-sign"></div><div class="museum-gallery"></div></div>
     <aside class="museum-info"><h2 data-m="name">${E(t('Elige una vitrina'))}</h2><div class="museum-info-count"><span data-m="count">—</span> <small>${E(t('títulos'))}</small></div><p data-m="desc">${E(t('Selecciona una vitrina para descubrir sus temporadas y recorrer la historia del club.'))}</p><div class="museum-info-label">${E(t('Temporadas conquistadas'))}</div><div class="museum-years" data-m="years"></div><button type="button" class="museum-zoom" data-m="zoom">${E(t('Ficha del trofeo'))}</button><div class="museum-info-foot">${E(t('Archivo histórico · Exposición permanente'))}</div></aside></div>
-    <footer class="museum-controls"><div class="museum-hint">◈ ${E(t('Arrastra la sala con el ratón para cambiar de sala · ← → para recorrer las piezas · clic en la vitrina para su ficha'))}</div><div class="museum-actions"><button type="button" data-m="prev">‹ ${E(t('Anterior'))}</button><button type="button" data-m="next">${E(t('Siguiente'))} ›</button></div></footer>`;
+    <footer class="museum-controls"><div class="museum-hint">◈ ${E(t('Arrastra la sala o pulsa ← → para cambiar de sala · clic en la vitrina para su ficha'))}</div><div class="museum-actions"><button type="button" data-m="prev">‹ ${E(t('Anterior'))}</button><button type="button" data-m="next">${E(t('Siguiente'))} ›</button></div></footer>`;
     const detail = document.createElement('div');
     detail.className = 'museum-detail';
     detail.setAttribute('role', 'dialog');
@@ -807,8 +807,11 @@ PCF.database = (() => {
     const alTeclear = e => {
       if (!document.body.contains(museum)) { document.removeEventListener('keydown', alTeclear); return; }
       if (e.key === 'Escape') closeDetail();
-      if (e.key === 'ArrowRight') q('[data-m="next"]').click();
-      if (e.key === 'ArrowLeft') q('[data-m="prev"]').click();
+      // Es un juego, no una web: las flechas cambian de SALA como el arrastre,
+      // no de pieza. Con la ficha ampliada abierta no cambian nada de fondo.
+      if (detail.classList.contains('open')) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); renderRoom(roomIndex + 1, 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); renderRoom(roomIndex - 1, -1); }
     };
     document.addEventListener('keydown', alTeclear);
     q('[data-m="prev"]').addEventListener('click', () => { const ix = rooms[roomIndex].idxs; select(ix[(active - 1 + ix.length) % ix.length]); });
@@ -950,9 +953,7 @@ PCF.database = (() => {
     document.addEventListener('keydown', function teclas(e) {
       if (!document.body.contains(caja)) { document.removeEventListener('keydown', teclas); return; }
       if (e.target.closest('textarea, input')) return;
-      if (e.key === 'ArrowRight') salto(1);
-      else if (e.key === 'ArrowLeft') salto(-1);
-      else if (e.key === 'Escape') cierraPanel();
+      if (e.key === 'Escape') cierraPanel();
     });
   }
 
@@ -1442,8 +1443,6 @@ PCF.database = (() => {
       if (!visible || !document.getElementById('modal').hidden) return;
       if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
       if (e.key === 'Escape') { e.preventDefault(); act('back'); }
-      if (e.key === 'ArrowLeft') step(-1);
-      if (e.key === 'ArrowRight') step(1);
     });
   }
 

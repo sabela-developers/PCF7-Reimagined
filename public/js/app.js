@@ -1410,10 +1410,7 @@
       const modalOpen = !$('#modal').hidden;
       if (e.key === 'Escape' && modalOpen) { e.preventDefault(); closeModal(); return; }
       if (e.key === 'Escape' && screenOpen()) { e.preventDefault(); closeScreen(); return; }
-      if (!modalOpen && !screenOpen() && !PCF.launcher.visible && e.target.tagName !== 'INPUT') {
-        if (e.key === 'ArrowLeft') ACTIONS['prev-week']();
-        if (e.key === 'ArrowRight') ACTIONS['next-week']();
-      }
+
     });
   }
 
