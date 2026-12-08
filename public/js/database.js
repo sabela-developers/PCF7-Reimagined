@@ -412,6 +412,17 @@ PCF.database = (() => {
       : [];
     return `
       <div class="db-clubgrid">
+        <header class="db-club-hero">
+          <div>
+            <small>${E(t('Ficha del club'))} · ${E(st.club.toUpperCase())}</small>
+            <h1>${E(c.name)}</h1>
+            <p>${E(t('identidad · estadio · historia · competición'))}</p>
+          </div>
+          <div class="db-club-hero__actions">
+            <button data-db="squad">${E(t('Ver plantilla'))}</button>
+            <button data-db="honours">${E(t('Sala de trofeos'))}</button>
+          </div>
+        </header>
         <section class="dbp dbp--stadium">
           <div class="db-stadium-wrap">${stadiumArt(c.team)}</div>
           <div class="db-stadium-fields">
@@ -558,7 +569,7 @@ PCF.database = (() => {
       </div>`;
     };
 
-    const meta = ordenados.map(g => ({ title: g.title, n: g.years.length, years: g.years }));
+    const meta = ordenados.map(g => ({ title: g.title, n: g.years.length, years: g.years, kind: g.kind || '', comp: g.comp || '' }));
     const historial = ordenados.map(g => `<article class="db-tcard db-tcard--${g.kind}">
         <h4 class="db-tcard__name">${E(g.title)}<b class="db-tcard__n2">${g.years.length}</b></h4>
         <div class="db-tcard__years">${g.years.map(y => `<span>${E(y)}</span>`).join('')}</div>
@@ -602,6 +613,148 @@ PCF.database = (() => {
   /* Recorrido de la galeria: scroll horizontal con inercia (lerp en rAF),
      arrastre con puntero, rueda, botones salto-a-vitrina, paralaje de capas
      con el raton y apertura de la placa de años al centrar una vitrina. */
+  /* El museo de los campeones (port del mockup 2026-12-08): salas por
+     ambito de la competicion — continental / nacional / mundial — con
+     vitrinas de cristal, panel de pieza seleccionada, chips de temporadas
+     y ficha ampliada. Lee los datos del data-meta de la galeria original
+     y las imagenes de las vitrinas ya renderizadas. */
+  function mountMuseo() {
+    const caja = root.querySelector('#dbgal');
+    if (!caja) { mountGaleria(); return; }
+    const t = api.t;
+    let data = [];
+    try { data = JSON.parse(caja.dataset.meta || '[]'); } catch (e) { data = []; }
+    if (!data.length) { mountGaleria(); return; }
+    const vitrinasDom = [...caja.querySelectorAll('.dbgal__vitrina')];
+    const imgs = data.map((d, i) => {
+      const img = vitrinasDom[i] && vitrinasDom[i].querySelector('img');
+      return img ? img.getAttribute('src') : '';
+    });
+
+    const esCont = g => g.kind === 'eu' || /^UEFA/.test(g.comp || '');
+    const SALAS = [
+      { id: 'cont', nombre: t('Galería continental'), eyebrow: t('Sala I · Gloria continental'),
+        desc: t('Las noches internacionales que hicieron historia: la máxima competición, las supercopas y los grandes títulos del continente.'),
+        test: esCont },
+      { id: 'nac', nombre: t('Salón nacional'), eyebrow: t('Sala II · Dominio nacional'),
+        desc: t('La regularidad de una temporada completa y la emoción de las grandes finales del fútbol nacional.'),
+        test: g => g.kind !== 'wc' && !esCont(g) },
+      { id: 'world', nombre: t('Sala de los Campeones'), eyebrow: t('Sala III · Conquista mundial'),
+        desc: t('El club frente al mundo. Una exposición dedicada a los títulos que cruzaron fronteras.'),
+        test: g => g.kind === 'wc' },
+    ];
+    const descKind = {
+      wc: t('El escenario mundial: el club frente a los mejores equipos de cada continente.'),
+      eu: t('La cima del fútbol continental. Cada copa representa una generación, una final y una noche que permanece para siempre.'),
+      l1: t('La prueba de la regularidad. Una temporada entera convertida en un año para el recuerdo.'),
+      cp: t('La competición del KO: finales, sorpresas y tardes que forman parte de la identidad del club.'),
+    };
+    const descOf = d => descKind[d.kind] || (esCont(d) ? descKind.eu : descKind.cp);
+    const clubName = (clubInfo(st.club, st.season) || {}).name || '';
+    const total = data.reduce((a, d) => a + (Number(d.n) || 0), 0);
+
+    const museum = document.createElement('section');
+    museum.id = 'db-museum';
+    museum.innerHTML = `<header class="museum-top"><div><div class="museum-kicker">${E(t('Museo oficial · Archivo histórico'))}</div><h1 class="museum-title">${E(t('El museo de los campeones'))}</h1><div class="museum-sub">${E(t('Colección histórica de {club} · Títulos, temporadas y leyendas', { club: clubName }))}</div></div><div class="museum-total"><strong>${total}</strong><span>${E(t('trofeos'))}<br>${E(t('en la historia'))}</span></div></header>
+    <nav class="museum-rooms" aria-label="${E(t('Salas del museo'))}"></nav>
+    <div class="museum-body"><div class="museum-hall"><div class="museum-architecture"><span></span><span></span><span></span></div><div class="museum-room-sign"></div><div class="museum-gallery"></div></div>
+    <aside class="museum-info"><div class="museum-info-label">${E(t('Pieza seleccionada'))}</div><h2 data-m="name">${E(t('Elige una vitrina'))}</h2><div class="museum-info-count"><span data-m="count">—</span> <small>${E(t('títulos'))}</small></div><p data-m="desc">${E(t('Selecciona una vitrina para descubrir sus temporadas y recorrer la historia del club.'))}</p><div class="museum-info-label">${E(t('Temporadas conquistadas'))}</div><div class="museum-years" data-m="years"></div><button type="button" class="museum-zoom" data-m="zoom">⌕&nbsp; ${E(t('Acercarse a la pieza'))}</button><div class="museum-info-foot">${E(t('Archivo histórico · Exposición permanente'))}</div></aside></div>
+    <footer class="museum-controls"><div class="museum-hint">◈ ${E(t('Selecciona una vitrina · ← → para recorrer · cambia de sala para descubrir más'))}</div><div class="museum-actions"><button type="button" data-m="prev">‹ ${E(t('Anterior'))}</button><button type="button" data-m="next">${E(t('Siguiente'))} ›</button></div></footer>`;
+    const detail = document.createElement('div');
+    detail.className = 'museum-detail';
+    detail.setAttribute('role', 'dialog');
+    detail.setAttribute('aria-modal', 'true');
+    detail.innerHTML = `<div class="museum-detail-card"><button type="button" class="museum-detail-close" aria-label="${E(t('Cerrar'))}">×</button><div class="museum-detail-art"></div><div class="museum-detail-copy"><small>${E(t('Archivo histórico · Pieza de colección'))}</small><h2 data-m="dname"></h2><div class="museum-detail-stat" data-m="dstat"></div><p data-m="ddesc"></p><div class="museum-detail-years" data-m="dyears"></div></div></div>`;
+    museum.querySelector('.museum-body').append(detail);
+    caja.replaceWith(museum);
+
+    const q = s => museum.querySelector(s);
+    const nav = q('.museum-rooms'), gallery = q('.museum-gallery');
+    const rooms = SALAS.map(sala => ({ ...sala, idxs: data.map((d, i) => sala.test(d) ? i : -1).filter(i => i >= 0) }))
+      .filter(sala => sala.idxs.length);
+    if (!rooms.length) return;
+    let roomIndex = 0, active = 0;
+
+    const cards = new Map();
+    data.forEach((d, i) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'museum-case';
+      card.dataset.index = i;
+      card.innerHTML = `<span class="museum-light"></span><span class="museum-glass"></span><span class="museum-count">${d.n}×</span><span class="museum-trophy">${imgs[i] ? `<img alt="" src="${imgs[i]}">` : '🏆'}</span><span class="museum-plinth"></span><span class="museum-caption">${E(d.title)}</span>`;
+      const im = card.querySelector('img');
+      if (im) im.onerror = () => { im.remove(); card.querySelector('.museum-trophy').textContent = '🏆'; };
+      card.addEventListener('click', () => select(i));
+      card.addEventListener('dblclick', () => { select(i); openDetail(); });
+      cards.set(i, card);
+    });
+
+    function select(i) {
+      const idxs = rooms[roomIndex].idxs;
+      if (!idxs.length) return;
+      const pos = idxs.indexOf(i);
+      active = pos < 0 ? 0 : pos;
+      const real = idxs[active], d = data[real];
+      gallery.querySelectorAll('.museum-case').forEach(c => c.classList.toggle('selected', Number(c.dataset.index) === real));
+      q('[data-m="name"]').textContent = d.title;
+      q('[data-m="count"]').textContent = d.n;
+      q('[data-m="desc"]').textContent = descOf(d);
+      const years = q('[data-m="years"]');
+      years.replaceChildren(...(d.years || []).map(y => { const el = document.createElement('span'); el.textContent = y; return el; }));
+      q('[data-m="prev"]').disabled = idxs.length < 2;
+      q('[data-m="next"]').disabled = idxs.length < 2;
+    }
+
+    function renderRoom(i) {
+      roomIndex = (i + rooms.length) % rooms.length;
+      const room = rooms[roomIndex];
+      nav.replaceChildren();
+      rooms.forEach((r, j) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'museum-room-tab' + (j === roomIndex ? ' active' : '');
+        b.textContent = r.nombre;
+        b.addEventListener('click', () => renderRoom(j));
+        nav.append(b);
+      });
+      q('.museum-room-sign').textContent = room.eyebrow + '  /  ' + room.desc;
+      gallery.replaceChildren(...room.idxs.map(ix => cards.get(ix)));
+      select(room.idxs[0]);
+    }
+
+    function openDetail() {
+      const idxs = rooms[roomIndex].idxs;
+      if (!idxs.length) return;
+      const real = idxs[active], d = data[real];
+      const art = detail.querySelector('.museum-detail-art');
+      art.replaceChildren();
+      if (imgs[real]) {
+        const img = document.createElement('img');
+        img.src = imgs[real]; img.alt = d.title;
+        img.onerror = () => { img.remove(); art.innerHTML = '<span class="fallback-cup">🏆</span>'; };
+        art.append(img);
+      } else art.innerHTML = '<span class="fallback-cup">🏆</span>';
+      detail.querySelector('[data-m="dname"]').textContent = d.title;
+      detail.querySelector('[data-m="dstat"]').textContent = d.n + ' ' + t('títulos');
+      detail.querySelector('[data-m="ddesc"]').textContent = descOf(d);
+      detail.querySelector('[data-m="dyears"]').replaceChildren(...(d.years || []).map(y => { const el = document.createElement('span'); el.textContent = y; return el; }));
+      detail.classList.add('open');
+    }
+    const closeDetail = () => detail.classList.remove('open');
+    q('[data-m="zoom"]').addEventListener('click', openDetail);
+    detail.querySelector('.museum-detail-close').addEventListener('click', closeDetail);
+    detail.addEventListener('click', e => { if (e.target === detail) closeDetail(); });
+    museum.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeDetail();
+      if (e.key === 'ArrowRight') q('[data-m="next"]').click();
+      if (e.key === 'ArrowLeft') q('[data-m="prev"]').click();
+    });
+    q('[data-m="prev"]').addEventListener('click', () => { const ix = rooms[roomIndex].idxs; select(ix[(active - 1 + ix.length) % ix.length]); });
+    q('[data-m="next"]').addEventListener('click', () => { const ix = rooms[roomIndex].idxs; select(ix[(active + 1) % ix.length]); });
+    museum.tabIndex = -1;
+    renderRoom(0);
+  }
+
   function mountGaleria() {
     const caja = root.querySelector('#dbgal');
     const scene = root.querySelector('#dbgal-scene');
@@ -884,7 +1037,7 @@ PCF.database = (() => {
     // pintar la vista de clubes y se guarda en `map` para las rutas rápidas.
     if (st.view === 'clubs') mountMap();
     else map = null;
-    if (st.view === 'honours') mountGaleria();
+    if (st.view === 'honours') mountMuseo();
     // Puerta de carga estilo juego: la cortina cubre el contenido hasta que
     // todos los recursos visibles estan en memoria. Cada render arranca un
     // ciclo con su generacion; si el usuario navega antes de tiempo, los
