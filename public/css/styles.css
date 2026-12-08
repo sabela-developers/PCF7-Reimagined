@@ -4677,16 +4677,18 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 /* Pantallas propias del manager (clasificacion, resultados): cubren el
    escritorio entero dentro del stage — no son modales flotantes. Los
    modales de verdad (fichas, copas) siguen por encima (z-index 100). */
+/* .app es el contenedor de pagina: cabecera+contenido+pie viven dentro del
+   mismo rectangulo (el interior del stage). Es bloque puro para no alterar
+   la composicion existente del escritorio; las pantallas se montan dentro. */
+.app{position:absolute;inset:0}
 .stage.has-screen .topbar,.stage.has-screen .desk,.stage.has-screen .bottom{display:none}
-.scr{position:absolute;inset:0;z-index:60;display:flex;padding:18px 24px 16px}
-.scr__frame{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;
- border-radius:14px;overflow:hidden;border:1px solid rgba(var(--th9-rgb)/.6);
- box-shadow:0 22px 60px -18px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.05);
+.scr{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;
  background:
  linear-gradient(to right,rgba(var(--th4-rgb)/.025) 1px,transparent 1px),
  linear-gradient(to bottom,rgba(var(--th4-rgb)/.025) 1px,transparent 1px),
- linear-gradient(180deg,rgba(var(--tb142-rgb)/.98),rgba(var(--tb132-rgb)/.99));
+ linear-gradient(180deg,rgb(var(--tb142-rgb)),rgb(var(--tb132-rgb)));
  background-size:34px 34px,34px 34px,100% 100%}
+
 .scr[hidden]{display:none}
 
 .scr__head{flex:none;display:flex;align-items:stretch;gap:18px;padding:12px 20px 14px;

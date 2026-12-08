@@ -35,6 +35,7 @@
     <div class="stage__photo" aria-hidden="true"></div>
     <div class="stage__beams" aria-hidden="true"></div>
 
+    <div class="app" id="app-main">
     <!-- 1. CABECERA: local · fecha · visitante ------------------------- -->
     <header class="topbar">
       <div class="team team--home" id="home-team">
@@ -163,11 +164,11 @@
       </div>
       <div class="staff" id="staff-strip"></div>
     </footer>
-  </div>
 
-  <!-- VENTANA DE GESTIÓN ------------------------------------------------ -->
-  <div class="scr" id="screen" hidden>
-    <div class="scr__frame">
+    <!-- PANTALLAS DE GESTION: ocupan exactamente el rectangulo del .app,
+         con su propia cabecera, contenido y pie — cada pagina es una pagina
+         dentro del mismo contenedor. -->
+    <div class="scr" id="screen" hidden>
       <div class="scr__head">
         <div class="scr__plaque">
           <span class="scr__tag" id="scr-tag">PCF7</span>
@@ -182,6 +183,7 @@
       <div class="scr__foot">
         <button class="scr__back" data-action="close-screen" aria-label="Volver"><span data-i18n="Volver">Volver</span> ›</button>
       </div>
+    </div>
     </div>
   </div>
 
