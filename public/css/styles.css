@@ -4653,3 +4653,19 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 .museum-room-sign{top:64px!important;background:rgba(5,14,28,.97)!important;
  padding:8px 20px!important;box-shadow:0 4px 12px rgba(0,0,0,.55),inset 0 1px rgba(255,240,200,.15)!important}
 @media(max-height:700px){.museum-room-sign{top:52px!important}}
+
+/* Museo: hover vivo en pestañas de sala y arrastre horizontal entre salas */
+.museum-room-tab{transition:filter .18s,border-color .18s,box-shadow .18s}
+.museum-room-tab:not(.active):hover{filter:brightness(1.45);border-color:#e8c982;
+ box-shadow:0 0 12px rgba(230,190,90,.30),inset 0 1px rgba(255,240,200,.20);color:#ffe9bb}
+.museum-hall{cursor:grab;touch-action:pan-y}
+.museum-hall:active{cursor:grabbing}
+.museum-case{cursor:pointer}
+.museum-gallery{overflow-y:auto;scrollbar-width:thin}
+
+/* Salas con mas de 3 piezas: vitrinas compactas en dos filas visibles,
+   la parrilla arranca bajo el letrero en vez de centrarse */
+.museum-gallery--multi{align-content:start!important;padding-top:86px!important;gap:14px 20px!important;
+ grid-auto-rows:clamp(112px,15vh,142px)}
+.museum-gallery--multi .museum-case{height:100%!important}
+@media(max-height:700px){.museum-gallery--multi{padding-top:80px!important}}

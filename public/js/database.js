@@ -686,6 +686,10 @@ PCF.database = (() => {
     const rooms = SALAS.map(sala => ({ ...sala, idxs: data.map((d, i) => sala.test(d) ? i : -1).filter(i => i >= 0) }))
       .filter(sala => sala.idxs.length);
     if (!rooms.length) rooms.push({ ...SALAS[1], idxs: [] });
+    if (data.length) rooms.push({ id: 'todo', nombre: t('Museo completo'),
+      eyebrow: t('La colección entera'),
+      desc: t('Todas las piezas del club reunidas en una sola sala, de la primera a la última.'),
+      idxs: data.map((d, i) => i) });
     let roomIndex = 0, active = 0;
 
     const cards = new Map();
@@ -760,6 +764,7 @@ PCF.database = (() => {
         q('[data-m="desc"]').textContent = t('Esta sala todavía no tiene piezas catalogadas.');
         q('[data-m="years"]').replaceChildren();
       } else {
+        gallery.classList.toggle('museum-gallery--multi', room.idxs.length > 3);
         gallery.replaceChildren(...room.idxs.map(ix => cards.get(ix)));
         select(room.idxs[0]);
       }
@@ -796,6 +801,18 @@ PCF.database = (() => {
       if (e.key === 'ArrowLeft') q('[data-m="prev"]').click();
     });
     q('[data-m="prev"]').addEventListener('click', () => { const ix = rooms[roomIndex].idxs; select(ix[(active - 1 + ix.length) % ix.length]); });
+    const hall = museum.querySelector('.museum-hall');
+    let arrastreX = null, arrastreY = null;
+    hall.addEventListener('pointerdown', e => { arrastreX = e.clientX; arrastreY = e.clientY; });
+    hall.addEventListener('pointerup', e => {
+      if (arrastreX == null) return;
+      const dx = e.clientX - arrastreX, dy = e.clientY - arrastreY;
+      arrastreX = null;
+      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        renderRoom((roomIndex + (dx < 0 ? 1 : -1) + rooms.length) % rooms.length);
+      }
+    });
+    hall.addEventListener('pointercancel', () => { arrastreX = null; });
     q('[data-m="next"]').addEventListener('click', () => { const ix = rooms[roomIndex].idxs; select(ix[(active + 1) % ix.length]); });
     museum.tabIndex = -1;
     renderRoom(0);
