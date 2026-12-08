@@ -398,6 +398,7 @@
               <button class="btn btn--ghost" data-open="clasificacion">${t('Clasificación')}</button>
               <button class="btn" disabled>${t('Resultados / Partidos')}</button>
             </div>
+            <div class="cls-layout"><div class="cls-main">
             <p class="note">${t('Aún no se ha disputado ninguna jornada. Estos son los partidos de la primera:')}</p>${matchList(L.round(0))}</div>${copasSide()}</div>`
         };
       }
@@ -966,6 +967,8 @@
     const sc = $('#screen'), body = $('#scr-body');
     $('#scr-tag').textContent = cfg.tag;
     $('#scr-title').textContent = cfg.title;
+    $('#scr-cap-comp').textContent = D.leagueName || t('Primera división');
+    $('#scr-cap-season').textContent = D.season;
     body.innerHTML = cfg.html;
     body.scrollTop = 0;
     const primera = sc.hidden;

@@ -49,6 +49,16 @@ incremental e idempotente — hay que rerunnablearlo tras cada tanda de cosecha.
 El frontend (database.js) carga el indice una vez y monta la foto sobre el
 avatar SVG con retirada onerror; sin indice queda el arte vectorial.
 
+## Relevo entre sesiones (regla permanente)
+
+Al cerrar cada sesión de trabajo grande hay que actualizar el documento de
+relevo (docs/PENDIENTE-PANTALLAS.md o el que corresponda a la línea abierta)
+con: qué quedó commiteado y verificado, qué quedó a medias (estado exacto) y
+qué toca a continuación en orden. Al abrir una sesión nueva, lo primero es
+leer ese documento y los últimos commits antes de proponer trabajo. El
+usuario arranca las sesiones con "adelante" — eso significa: continuar el
+relevo.
+
 ## Trabajo pendiente (2026-12-09)
 
 La composición interior de las pantallas Clasificación/Resultados, sus
