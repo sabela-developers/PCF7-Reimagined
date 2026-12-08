@@ -4340,15 +4340,12 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
  transform:perspective(500px) rotateX(7deg);transform-origin:bottom}
 
 .museum-gallery{position:absolute;z-index:1;inset:0;display:grid;grid-template-columns:repeat(3,minmax(130px,1fr));
- align-content:center;align-items:end;gap:clamp(12px,2vw,28px);padding:24px clamp(15px,3vw,42px) 36px}
+ align-content:center;align-items:end;gap:clamp(26px,4.5vw,64px);padding:24px clamp(22px,4vw,58px) 36px}
 
 .museum-case{position:relative;min-width:0;height:clamp(190px,29vh,300px);cursor:pointer;outline:none;
  transform:translateY(var(--lift,0));transition:transform .22s,filter .22s}
 
-.museum-case:nth-child(3n+2){--lift:-12px}
-.museum-case:nth-child(3n){--lift:5px}
-
-.museum-case:hover,.museum-case.selected{transform:translateY(-13px) scale(1.025);filter:brightness(1.18)}
+.museum-case:hover,.museum-case.selected{transform:translateY(-11px);filter:brightness(1.18)}
 
 .museum-glass{position:absolute;inset:0 4px 30px;border:2px solid #b7c8d6a8;border-bottom:5px solid #8e7040;
  border-radius:5px 5px 2px 2px;background:linear-gradient(105deg,#d9edff19,#ffffff04 40%,#d7eaff21);
@@ -4373,8 +4370,9 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
  background:linear-gradient(180deg,#d9c18c,#78603b 30%,rgb(var(--tb4-rgb)) 32%,rgb(var(--tb106-rgb)));
  border:1px solid #d1b16e;box-shadow:0 12px 18px #0009}
 
-.museum-caption{position:absolute;z-index:4;bottom:4px;left:5px;right:5px;text-align:center;
- color:#fff1ce;font:800 12px 'Chakra Petch',sans-serif;text-shadow:0 2px 4px #000}
+.museum-caption{position:absolute;z-index:4;bottom:5px;left:7px;right:7px;text-align:center;
+ padding:2px 4px;border-radius:3px;background:rgba(4,11,24,.86);border:1px solid #caa85866;
+ color:#ffe9bb;font:800 11.5px/1.25 'Chakra Petch',sans-serif;text-shadow:0 1px 2px #000;letter-spacing:.02em}
 
 .museum-count{position:absolute;z-index:4;top:8px;right:10px;padding:3px 8px;border-radius:10px;
  background:#081a2dcc;border:1px solid #e1c47b;color:#ffdf8a;font:700 12px 'Chakra Petch',sans-serif}
@@ -4421,7 +4419,7 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
  .museum-case{height:170px}.museum-controls{flex-wrap:wrap}
 }
 
-@media(max-height:700px){.museum-gallery{padding-top:10px;padding-bottom:24px;gap:12px}
+@media(max-height:700px){.museum-gallery{padding-top:10px;padding-bottom:24px;gap:20px}
  .museum-case{height:clamp(155px,26vh,220px)}.museum-info{padding:10px 12px}
  .museum-info h2{font-size:21px}.museum-years{max-height:90px}}
 
@@ -4437,9 +4435,9 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 
 #db-museum .museum-case{transition:transform .35s,filter .35s,opacity .35s;transform:translateZ(0)}
 
-#db-museum .museum-case:hover{transform:translateY(-7px) translateZ(24px) scale(1.025);filter:brightness(1.16)}
+#db-museum .museum-case:hover{transform:translateY(-7px);filter:brightness(1.16)}
 
-#db-museum .museum-case.selected{transform:translateY(-9px) translateZ(38px) scale(1.055);filter:brightness(1.2) drop-shadow(0 12px 18px #0009)}
+#db-museum .museum-case.selected{transform:translateY(-10px);filter:brightness(1.2) drop-shadow(0 12px 18px #0009)}
 
 #db-museum .museum-case.selected .museum-glass{border-color:#ffe39a;box-shadow:inset 0 0 28px #ffe39a44,0 0 22px #e6bd5d77}
 
