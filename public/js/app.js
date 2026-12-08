@@ -312,6 +312,11 @@
      VENTANAS
   --------------------------------------------------------------------- */
   let current = null, currentArg = null, lastFocus = null;
+  /* Pantallas propias (no modales): clasificacion y resultados ocupan el
+     escritorio entero como en el PCF original — la capa #screen cubre el
+     desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1 };
+  let screenName = null, screenArg = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla';
 
   function matchList(list) {
@@ -956,10 +961,56 @@
     body.classList.remove('is-swap'); void body.offsetWidth; body.classList.add('is-swap');
   }
 
+  function showScreen(name, arg) {
+    const cfg = SECTIONS[name](arg);
+    const sc = $('#screen'), body = $('#scr-body');
+    $('#scr-tag').textContent = cfg.tag;
+    $('#scr-title').textContent = cfg.title;
+    body.innerHTML = cfg.html;
+    body.scrollTop = 0;
+    const primera = sc.hidden;
+    sc.hidden = false;
+    screenName = name; screenArg = arg;
+    if (SET.get('transitions')) {
+      if (primera) {
+        sc.classList.remove('is-entering'); void sc.offsetWidth; sc.classList.add('is-entering');
+        Sound.swoosh();
+      } else {
+        body.classList.remove('is-swap'); void body.offsetWidth; body.classList.add('is-swap');
+      }
+    }
+  }
+
+  function closeScreen(instant) {
+    const sc = $('#screen');
+    if (sc.hidden) return;
+    screenName = null; screenArg = null;
+    renderAll();
+    if (!instant && SET.get('transitions')) {
+      sc.classList.remove('is-entering');
+      sc.classList.add('is-leaving');
+      setTimeout(() => { sc.classList.remove('is-leaving'); sc.hidden = true; }, transitionMs() + 120);
+    } else {
+      sc.classList.remove('is-entering', 'is-leaving');
+      sc.hidden = true;
+    }
+  }
+
+  const screenOpen = () => !$('#screen').hidden;
+
   function open(name, arg = null) {
     if (!SECTIONS[name]) return;
     if (leaving) finishClose();
     stopMatch();
+    /* Las pantallas propias sustituyen al modal: si un modal estaba abierto
+       se cierra al instante y la vista se monta en la capa de pantalla. */
+    if (SCREEN_VIEWS[name]) {
+      const m = $('#modal');
+      if (!m.hidden) { clearTimeout(leaving); leaving = null; m.classList.remove('is-entering', 'is-leaving'); m.hidden = true; current = null; }
+      if (name === 'resultados' && screenName !== 'resultados') resultsView = null;
+      showScreen(name, arg);
+      return;
+    }
     if (name === 'resultados') resultsView = null;
     if (name !== 'alineacion') selSlot = null;
     const wasOpen = !$('#modal').hidden;
@@ -970,6 +1021,15 @@
   }
 
   function refresh() {
+    if (screenOpen() && screenName) {
+      const body = $('#scr-body');
+      const st = body.scrollTop;
+      const cfg = SECTIONS[screenName](screenArg);
+      $('#scr-tag').textContent = cfg.tag;
+      $('#scr-title').textContent = cfg.title;
+      body.innerHTML = cfg.html;
+      body.scrollTop = st;
+    }
     if (!current || $('#modal').hidden) return;
     const body = $('#modal-body');
     const st = body.scrollTop;
@@ -1082,6 +1142,7 @@
   }
 
   const ACTIONS = {
+    'close-screen': () => closeScreen(),
     close: closeModal,
     'prev-week'() { const k = prevVisible(S().view); if (k < 0) return; Sound.click(); S().view = k; renderHeader(); announceView(); },
     'next-week'() { const k = nextVisible(S().view); if (k < 0) return; Sound.click(); S().view = k; renderHeader(); announceView(); },
@@ -1347,8 +1408,9 @@
 
     document.addEventListener('keydown', e => {
       const modalOpen = !$('#modal').hidden;
-      if (e.key === 'Escape' && modalOpen) { e.preventDefault(); closeModal(); }
-      if (!modalOpen && !PCF.launcher.visible && e.target.tagName !== 'INPUT') {
+      if (e.key === 'Escape' && modalOpen) { e.preventDefault(); closeModal(); return; }
+      if (e.key === 'Escape' && screenOpen()) { e.preventDefault(); closeScreen(); return; }
+      if (!modalOpen && !screenOpen() && !PCF.launcher.visible && e.target.tagName !== 'INPUT') {
         if (e.key === 'ArrowLeft') ACTIONS['prev-week']();
         if (e.key === 'ArrowRight') ACTIONS['next-week']();
       }

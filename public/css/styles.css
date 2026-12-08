@@ -4673,3 +4673,37 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 /* sin seleccion de texto ni arrastre fantasma dentro de la sala del museo */
 .museum-hall{user-select:none;-webkit-user-select:none}
 .museum-hall img{-webkit-user-drag:none}
+
+/* Pantallas propias del manager (clasificacion, resultados): cubren el
+   escritorio entero dentro del stage — no son modales flotantes. Los
+   modales de verdad (fichas, copas) siguen por encima (z-index 100). */
+.scr{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;
+ background:
+ linear-gradient(to right,rgba(var(--th4-rgb)/.025) 1px,transparent 1px),
+ linear-gradient(to bottom,rgba(var(--th4-rgb)/.025) 1px,transparent 1px),
+ linear-gradient(180deg,rgba(var(--tb142-rgb)/.99),rgba(var(--tb132-rgb)/.995));
+ background-size:34px 34px,34px 34px,100% 100%}
+.scr[hidden]{display:none}
+
+.scr__head{flex:none;display:flex;align-items:center;gap:14px;padding:12px 20px;
+ background:var(--metal);border-bottom:1px solid rgba(var(--th9-rgb)/.55);
+ box-shadow:0 4px 18px rgba(0,0,0,.4)}
+
+.scr__back{padding:7px 14px;border:1px solid #b99553;border-radius:4px;
+ background:linear-gradient(rgba(19,48,111,.55),rgba(6,20,58,.75));color:#f3d28e;
+ font:800 13px 'Chakra Petch',sans-serif;cursor:pointer}
+.scr__back:hover{filter:brightness(1.25)}
+
+.scr__tag{padding:3px 9px;border-radius:4px;background:rgba(var(--th4-rgb)/.16);
+ color:rgb(var(--th4-rgb));font:700 10px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase}
+
+.scr__title{margin:0;font:800 19px 'Chakra Petch',sans-serif;color:#fff0cd;text-shadow:0 2px 3px rgba(0,0,0,.5)}
+
+.scr__body{flex:1;min-height:0;overflow-y:auto;padding:16px 22px 22px;scrollbar-width:thin}
+
+/* entrada y salida al ritmo configurado */
+.scr.is-entering{animation:scr-in var(--t-dur,.5s) cubic-bezier(.22,1,.36,1) both}
+.scr.is-leaving{animation:scr-out var(--t-dur,.5s) cubic-bezier(.5,0,.75,0) both}
+@keyframes scr-in{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scr-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(20px)}}
+html.no-anim .scr.is-entering,html.no-anim .scr.is-leaving{animation:none}
