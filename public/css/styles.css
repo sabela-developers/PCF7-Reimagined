@@ -4611,20 +4611,16 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
  filter:drop-shadow(0 2px 1px rgba(0,0,0,.65)) drop-shadow(0 0 14px rgba(240,200,90,.18))}
 
 .museum-title{
- font-size:34px!important;letter-spacing:.03em;
- background:linear-gradient(180deg,#fff8e0 0%,#ffe9ad 20%,#f5cf67 42%,#c19036 58%,#8a6420 70%,#ecc66d 86%,#fff3c4 100%);
- -webkit-background-clip:text;background-clip:text;color:transparent;
- filter:drop-shadow(0 2px 2px rgba(0,0,0,.7)) drop-shadow(0 0 18px rgba(240,200,90,.22))}
+ font-size:30px!important;font-weight:800!important;letter-spacing:.04em;
+ color:#fff4d8!important;text-shadow:0 2px 3px rgba(0,0,0,.55);
+ margin:4px 0 3px!important}
 
 .museum-info h2{
  background:linear-gradient(180deg,#fff8e0 0%,#ffe9ad 22%,#f5cf67 45%,#c19036 62%,#e6be63 85%,#fff0c0 100%);
  -webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 2px 1px rgba(0,0,0,.65))}
 
-.museum-info-count,.museum-total strong{
- background:linear-gradient(180deg,#fff6d8 0%,#ffe28f 35%,#d9a83e 60%,#8a6420 75%,#f0cf7d 100%);
- -webkit-background-clip:text;background-clip:text;color:transparent;
- filter:drop-shadow(0 2px 1px rgba(0,0,0,.6))}
+.museum-info-count,.museum-total strong{color:#ffd97a!important;text-shadow:0 2px 2px rgba(0,0,0,.5)}
 
 .museum-kicker,.db-club-hero small{
  color:#f0cd84!important;letter-spacing:.22em!important;text-shadow:0 1px 2px rgba(0,0,0,.6)}
@@ -4641,3 +4637,19 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 
 /* el total del museo enmarcado como roseton de laton grabado */
 .museum-total{border-color:#d9b96a!important;box-shadow:inset 0 1px #ffffff30,0 0 18px rgba(230,190,90,.15),inset 0 0 22px rgba(0,0,0,.35)!important}
+
+/* Recomposicion de la cabecera del museo: escudo como ancla, ritmo
+   vertical sereno y separacion clara de la tira de salas */
+.museum-top{display:flex!important;align-items:center;gap:20px;padding:16px 22px 14px!important}
+.museum-crest{flex:none;width:72px;filter:drop-shadow(0 4px 7px rgba(0,0,0,.6))}
+.museum-crest svg{width:100%;height:auto;display:block}
+.museum-headtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.museum-sub{opacity:.85}
+.museum-total{margin-left:auto;text-align:center;padding:10px 16px!important}
+.museum-total strong{display:block;font-size:34px;line-height:1}
+.museum-total span{display:block;margin-top:4px;font-size:10px!important;letter-spacing:.14em;line-height:1.35}
+
+/* el letrero de sala cuelga BAJO la cornisa, opaco — no montado sobre ella */
+.museum-room-sign{top:64px!important;background:rgba(5,14,28,.97)!important;
+ padding:8px 20px!important;box-shadow:0 4px 12px rgba(0,0,0,.55),inset 0 1px rgba(255,240,200,.15)!important}
+@media(max-height:700px){.museum-room-sign{top:52px!important}}
