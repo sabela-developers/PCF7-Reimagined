@@ -49,6 +49,12 @@ incremental e idempotente — hay que rerunnablearlo tras cada tanda de cosecha.
 El frontend (database.js) carga el indice una vez y monta la foto sobre el
 avatar SVG con retirada onerror; sin indice queda el arte vectorial.
 
+## Trabajo pendiente (2026-12-09)
+
+La composición interior de las pantallas Clasificación/Resultados, sus
+cabeceras, el botón Volver y la feature grande de TÁCTICA están especificados
+en  — leerlo antes de tocar el manager.
+
 ## Verificación
 
 - `npm test` — contrato de datos de los SeasonPacks (tests/seasonPack.test.ts),
