@@ -770,7 +770,12 @@ PCF.database = (() => {
       if (dir) gallery.animate([
         { opacity: 0, transform: TX_BASE + ' translateX(' + (dir * 52) + 'px)' },
         { opacity: 1, transform: TX_BASE + ' translateX(0)' },
-      ], { duration: 330, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+      ], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+      // cascada pausada: cada vitrina se alza y se enciende pieza a pieza
+      gallery.querySelectorAll('.museum-case').forEach((c, i) => c.animate([
+        { opacity: 0, transform: 'translateY(18px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ], { duration: 460, delay: 110 + i * 80, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
       }
     }
 
