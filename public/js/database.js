@@ -478,39 +478,270 @@ PCF.database = (() => {
     return `<svg viewBox="0 0 80 56" class="db-trophy db-trophy--${metal}" aria-hidden="true">${defs}${body}</svg>`;
   }
 
+  /* Sala de trofeos inmersiva (2026-12-08, peticion del usuario): el
+     palmares como el ala de un museo — nichos de vitrina iluminados con
+     foco calido, marco de madera y laton, y dentro los trofeos FISICAMENTE
+     repetidos por titulo (14 Champions = 14 orejonas en fila), con fotos
+     reales cosechadas de Commons y cadena de fallback al SVG procedural.
+     Debajo, el historial detallado por competicion. */
+  function trophyImg(g) {
+    const foto = `media/trofeos/${E(g.comp)}.webp`;
+    const gen = `media/trofeos/GEN-${E(g.kind)}.webp`;
+    // cadena: foto de la competicion -> generico del tipo -> nada (svg)
+    return `<img class="db-sala__timg" src="${foto}" alt="" loading="eager"
+      onerror="if(!this.dataset.g){this.dataset.g=1;this.src='${gen}'}else{this.outerHTML=''}" data-comp="${E(g.comp)}">`;
+  }
+
+  /* ═══ VISITA VIRTUAL A LA SALA DE TROFEOS (2026-12-08, v2 vitrinas) ═══
+     El palmares como el ala de un museo REAL: vitrinas corridas a lo largo
+     de ambas paredes — cristaleras con tres estantes iluminados donde los
+     trofeos se repiten fisicamente por titulo, agrupados por competicion
+     con su placa de laton. Pasillo 3D en CSS puro, moqueta, focos de techo,
+     el escudo del club presidiendo el fondo y el roseton con el total.
+     Arrastrar para mirar, rueda/flechas para caminar, clic en un grupo
+     para acercarse con su placa de años. Debajo, el historial clasico. */
+  function trophyImg(g) {
+    const foto = `media/trofeos/${E(g.comp)}.webp`;
+    const gen = `media/trofeos/GEN-${E(g.kind)}.webp`;
+    return `<img class="dbs3__timg" src="${foto}" alt="" loading="eager"
+      onload="this.closest('.dbs3__pieza').classList.add('foto-ok')"
+      onerror="if(!this.dataset.g){this.dataset.g=1;this.src='${gen}'}else{this.remove()}">`;
+  }
+
   function viewHonours() {
+    const { G } = api;
     const c = clubInfo(st.club, st.season);
+    const tm = teamOf(st.club, st.season);
     const hon = c.honours || [];
     if (!hon.length) {
       return `${band(api.t('Palmarés'))}<div class="dbp dbp--page">${empty('Sin datos para esta temporada.')}
         <div class="db-actions"><button class="db-btn db-btn--back" data-db="back">${E(api.t('Volver'))}</button></div></div>`;
     }
-    // agrupar por competicion conservando años descendentes dentro
     const grupos = new Map();
     for (const h of hon) {
       const key = h.comp || h.title;
       if (!grupos.has(key)) grupos.set(key, { title: h.title, comp: h.comp || '', kind: h.kind || 'cp', years: [] });
       grupos.get(key).years.push(h.season);
     }
-    // orden de prestigio: Champions, Mundial, Liga, Europa League, copas, resto
     const peso = g => (g.comp === 'UEFA-CL' ? 0 : g.kind === 'wc' ? 1 : g.kind === 'l1' ? 2
       : g.comp === 'UEFA-EL' ? 3 : g.kind === 'eu' ? 4 : g.kind === 'cp' ? 5 : 6);
-    const cards = [...grupos.values()].sort((a, b) => peso(a) - peso(b) || b.years.length - a.years.length)
-      .map(g => `<article class="db-tcard db-tcard--${g.kind}">
-        <div class="db-tcard__art">${trophySvg(g.kind, g.comp)}<span class="db-tcard__count">${g.years.length}</span></div>
-        <h4 class="db-tcard__name">${E(g.title)}</h4>
+    const ordenados = [...grupos.values()].sort((a, b) => peso(a) - peso(b) || b.years.length - a.years.length);
+    const euTotal = hon.filter(h => h.kind === 'eu' || h.kind === 'wc').length;
+
+    // — reparto de grupos en las vitrinas: alternancia de prestigio entre
+    //   paredes; dentro de cada pared se reparten en 3 estantes por ANCHO
+    //   estimado (la placa pesa 190 y cada pieza ~68) llenando de arriba
+    //   abajo como haria un comisario de museo —
+    const L = 2600, W = 1150, H = 660;
+    const ANCHO_UTIL = 2740, PIEZA = 68, PLACA = 190;
+    const paredes = { izq: [], der: [] };
+    ordenados.forEach((g, i) => {
+      g._idx = i;
+      paredes[i % 2 === 0 ? 'izq' : 'der'].push(g);
+    });
+
+    const layoutPared = lista => {
+      // devuelve 3 estantes con los grupos repartidos por ancho estimado
+      const estantes = [[], [], []];
+      let est = 0, uso = 0;
+      for (const g of lista) {
+        const ancho = PLACA + g.years.length * PIEZA + 40;
+        if (uso + ancho > ANCHO_UTIL && est < 2) { est += 1; uso = 0; }
+        estantes[est].push(g);
+        uso += ancho;
+      }
+      return estantes;
+    };
+
+    const grupoHtml = g => `<div class="dbs3__grupo" data-nicho="${g._idx}">
+        <span class="dbs3__placa">${E(g.title)}</span>
+        <span class="dbs3__piezas">${g.years.map(() =>
+          `<span class="dbs3__pieza">${trophyImg(g)}${trophySvg(g.kind, g.comp)}</span>`).join('')}</span>
+        <span class="dbs3__cifra">${g.years.length}</span>
+      </div>`;
+
+    const vitrinaHtml = lado => {
+      const estantes = layoutPared(paredes[lado]);
+      return `<div class="dbs3__vitrina">
+        <div class="dbs3__cornisa"><i></i><i></i><i></i><i></i><i></i></div>
+        ${estantes.map((est, ei) => `<div class="dbs3__estante" data-est="${ei}">
+          <div class="dbs3__led"></div>
+          <div class="dbs3__filapiezas">${est.map(grupoHtml).join('')}</div>
+          <div class="dbs3__tabla"></div>
+        </div>`).join('')}
+        <div class="dbs3__zocalorun"></div>
+        <div class="dbs3__cristal"></div>
+      </div>`;
+    };
+
+    // posiciones para la camara (se afinan en runtime con offsetLeft)
+    const meta = ordenados.map((g, i) => ({
+      lado: i % 2 === 0 ? 'izq' : 'der',
+      title: g.title, n: g.years.length, years: g.years
+    }));
+
+    const historial = ordenados.map(g => `<article class="db-tcard db-tcard--${g.kind}">
+        <h4 class="db-tcard__name">${E(g.title)}<b class="db-tcard__n2">${g.years.length}</b></h4>
         <div class="db-tcard__years">${g.years.map(y => `<span>${E(y)}</span>`).join('')}</div>
       </article>`).join('');
-    const euTotal = hon.filter(h => h.kind === 'eu' || h.kind === 'wc').length;
+
+    const escudoFondo = tm && G.crest ? `<div class="dbs3__escudo">${G.crest(tm)}</div>` : '';
+
     return `${band(api.t('Palmarés'))}
       <div class="db-vitrina">
         <header class="db-vitrina__head">
           <div class="db-vitrina__total"><b>${hon.length}</b><span>${E(api.t('títulos'))}</span></div>
           <div class="db-vitrina__resumen">${grupos.size} ${E(api.t('competiciones'))}${euTotal ? ` · ${euTotal} ${E(api.t('internacionales'))}` : ''}</div>
         </header>
-        <div class="db-vitrina__grid">${cards}</div>
+
+        <div class="dbs3" id="dbs3" data-len="${L}" data-meta='${JSON.stringify(meta).replace(/'/g, '&#39;')}'>
+          <div class="dbs3__stage" id="dbs3-stage">
+            <div class="dbs3__cam" id="dbs3-cam">
+              <div class="dbs3__cara dbs3__suelo" style="width:${W + 240}px;height:3300px"></div>
+              <div class="dbs3__cara dbs3__techo" style="width:${W + 240}px;height:3300px"></div>
+              <div class="dbs3__cara dbs3__pared dbs3__pared--izq" style="width:3000px;height:${H}px">${vitrinaHtml('izq')}</div>
+              <div class="dbs3__cara dbs3__pared dbs3__pared--der" style="width:3000px;height:${H}px">${vitrinaHtml('der')}</div>
+              <div class="dbs3__cara dbs3__fondo" style="width:${W}px;height:${H}px">
+                ${escudoFondo}
+                <div class="dbs3__roseton"><b>${hon.length}</b><span>${E(api.t('títulos'))}</span></div>
+              </div>
+            </div>
+            <div class="dbs3__vineta"></div>
+          </div>
+          <div class="dbs3__hud">
+            <span class="dbs3__hint">${E(api.t('Arrastra para mirar · rueda para avanzar · toca un grupo para acercarte'))}</span>
+            <span class="dbs3__controles">
+              <button class="dbs3__ctl" data-sala="retro">‹</button>
+              <button class="dbs3__ctl" data-sala="avance">›</button>
+              <button class="dbs3__ctl dbs3__ctl--reset" data-sala="reset">⟲ ${E(api.t('Entrada'))}</button>
+            </span>
+          </div>
+          <div class="dbs3__panel" id="dbs3-panel" hidden></div>
+        </div>
+
+        <h3 class="db-vitrina__histt">${E(api.t('Historial'))}</h3>
+        <div class="db-vitrina__grid">${historial}</div>
         <div class="db-actions"><button class="db-btn db-btn--back" data-db="back">${E(api.t('Volver'))}</button></div>
       </div>`;
+  }
+
+  /* Camara de la visita virtual: arrastre para mirar (yaw/pitch), rueda y
+     botones para avanzar por el pasillo, clic en grupo = acercamiento con
+     tween y panel de años. Estado efimero: se reconstruye con cada render. */
+  function mountSala() {
+    const caja = root.querySelector('#dbs3');
+    const stage = root.querySelector('#dbs3-stage');
+    const cam = root.querySelector('#dbs3-cam');
+    if (!caja || !stage || !cam) return;
+    const L = +caja.dataset.len || 2200;
+    let meta = [];
+    try { meta = JSON.parse(caja.dataset.meta || '[]'); } catch (e) { meta = []; }
+    const panel = root.querySelector('#dbs3-panel');
+
+    const ini = { x: 0, z: 240, yaw: 0, pitch: 0 };
+    const camState = { ...ini };
+    const apply = () => {
+      cam.style.transform = `rotateX(${(-camState.pitch).toFixed(2)}deg) rotateY(${(-camState.yaw).toFixed(2)}deg) translate3d(${(-camState.x).toFixed(1)}px, 0px, ${(-camState.z).toFixed(1)}px)`;
+    };
+    apply();
+
+    const clampCam = () => {
+      camState.x = Math.max(-420, Math.min(420, camState.x));
+      camState.z = Math.max(-L + 430, Math.min(260, camState.z));
+      camState.pitch = Math.max(-13, Math.min(13, camState.pitch));
+    };
+
+    let drag = null;
+    stage.addEventListener('pointerdown', e => {
+      if (e.target.closest('.dbs3__grupo')) return;
+      drag = { x: e.clientX, y: e.clientY };
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!drag) return;
+      camState.yaw += (e.clientX - drag.x) * 0.14;
+      camState.pitch += (e.clientY - drag.y) * 0.09;
+      drag = { x: e.clientX, y: e.clientY };
+      clampCam(); apply();
+    });
+    const suelta = () => { drag = null; };
+    stage.addEventListener('pointerup', suelta);
+    stage.addEventListener('pointercancel', suelta);
+
+    const paso = dir => {
+      const rad = camState.yaw * Math.PI / 180;
+      camState.x += Math.sin(rad) * 110 * dir;
+      camState.z -= Math.cos(rad) * 110 * dir;
+      clampCam(); apply();
+    };
+    stage.addEventListener('wheel', e => {
+      paso(e.deltaY > 0 ? 1 : -1);
+      e.preventDefault();
+    }, { passive: false });
+
+    caja.addEventListener('click', e => {
+      const cerrar = e.target.closest('[data-sala="cerrar"]');
+      if (cerrar) { cierraPanel(); return; }
+      const ctl = e.target.closest('[data-sala]');
+      if (ctl) {
+        const k = ctl.dataset.sala;
+        if (k === 'avance') paso(-1);
+        else if (k === 'retro') paso(1);
+        else if (k === 'reset') { Object.assign(camState, ini); apply(); cierraPanel(); }
+        return;
+      }
+      const grupo = e.target.closest('.dbs3__grupo');
+      if (grupo) acercarse(+grupo.dataset.nicho, grupo);
+    });
+
+    let raf = 0;
+    function acercarse(idx, el) {
+      const m = meta[idx];
+      if (!m) return;
+      // la posicion en el pasillo se lee en vivo del layout real: el eje x
+      // local de la pared corre de la entrada (z=+500) hacia el fondo
+      let zPieza = -700;
+      if (el) {
+        const fila = el.closest('.dbs3__filapiezas');
+        const xLocal = (fila ? fila.offsetLeft : 0) + el.offsetLeft + el.offsetWidth / 2;
+        zPieza = 500 - xLocal;
+      }
+      const ladoSigno = m.lado === 'izq' ? 1 : -1;
+      const obj = {
+        x: ladoSigno * 40,
+        z: zPieza + 230,
+        yaw: ladoSigno * -90,
+        pitch: 0
+      };
+      const desde = { ...camState }, t0 = performance.now(), dur = 850;
+      cancelAnimationFrame(raf);
+      const tick = now => {
+        const t = Math.min(1, (now - t0) / dur);
+        const ease = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        for (const k of ['x', 'z', 'yaw', 'pitch']) camState[k] = desde[k] + (obj[k] - desde[k]) * ease;
+        apply();
+        if (t < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+      abrePanel(m);
+    }
+
+    function abrePanel(m) {
+      if (!panel) return;
+      panel.innerHTML = `<button class="dbs3__pcerrar" data-sala="cerrar" aria-label="cerrar">✕</button>
+        <h4>${E(m.title)}</h4><b class="dbs3__pn">${m.n}</b>
+        <div class="dbs3__pyears">${m.years.map(y => `<span>${E(y)}</span>`).join('')}</div>`;
+      panel.hidden = false;
+    }
+    function cierraPanel() { if (panel) panel.hidden = true; }
+
+    document.addEventListener('keydown', function teclas(e) {
+      if (!document.body.contains(caja)) { document.removeEventListener('keydown', teclas); return; }
+      if (e.target.closest('textarea, input')) return;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') paso(-1);
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') paso(1);
+      else if (e.key === 'Escape') cierraPanel();
+    });
   }
 
   function viewSquad() {
@@ -692,6 +923,7 @@ PCF.database = (() => {
     // pintar la vista de clubes y se guarda en `map` para las rutas rápidas.
     if (st.view === 'clubs') mountMap();
     else map = null;
+    if (st.view === 'honours') mountSala();
     // Puerta de carga estilo juego: la cortina cubre el contenido hasta que
     // todos los recursos visibles estan en memoria. Cada render arranca un
     // ciclo con su generacion; si el usuario navega antes de tiempo, los

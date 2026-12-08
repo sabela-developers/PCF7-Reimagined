@@ -3592,3 +3592,219 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 }
 .db-tcard:hover .db-tcard__years span{border-color:rgba(var(--tb152),0.4)}
 
+
+/* ═══ VISITA VIRTUAL — SALA DE TROFEOS 3D (2026-12-08, v2 vitrinas) ═══
+   Vitrinas corridas de museo: cristaleras con tres estantes iluminados,
+   moqueta, focos de techo, escudo presidiendo el fondo. CSS 3D puro. */
+.dbs3{margin:0 0 16px}
+.dbs3__stage{
+  position:relative;height:540px;border-radius:16px;overflow:hidden;
+  perspective:780px;perspective-origin:50% 44%;
+  background:#0a0805;cursor:grab;
+  border:1px solid rgba(251,191,36,0.22);
+  box-shadow:0 18px 44px -14px rgba(0,0,0,0.7);
+  touch-action:none;user-select:none;
+}
+.dbs3__stage:active{cursor:grabbing}
+.dbs3__cam{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.dbs3__cara{position:absolute;left:50%;top:50%;transform-style:preserve-3d;backface-visibility:hidden}
+
+/* — suelo: madera oscura con MOQUETA central burdeos ribeteada en oro — */
+.dbs3__suelo{
+  transform:translate(-50%,-50%) translate3d(0,0,-1000px) rotateX(90deg) translateZ(-330px);
+  background:
+    /* moqueta central con ribetes dorados */
+    linear-gradient(90deg,transparent 24%,rgba(190,150,60,0.5) 24.4%,transparent 24.8%,rgba(190,150,60,0.5) 75.2%,transparent 75.6%,transparent 76%),
+    linear-gradient(90deg,transparent 25%,rgba(90,18,26,0.85) 25%,rgba(120,24,32,0.85) 50%,rgba(90,18,26,0.85) 75%,transparent 75%),
+    repeating-linear-gradient(90deg,rgba(255,205,120,0.05) 0 120px,transparent 120px 240px),
+    repeating-linear-gradient(90deg,rgba(0,0,0,0.25) 0 2px,transparent 2px 130px),
+    linear-gradient(180deg,#2e1f0e,#221607 45%,#170f05);
+  box-shadow:inset 0 0 180px rgba(0,0,0,0.8);
+}
+/* — techo con fila de focos calidos visibles — */
+.dbs3__techo{
+  transform:translate(-50%,-50%) translate3d(0,0,-1000px) rotateX(-90deg) translateZ(-330px);
+  background:
+    repeating-linear-gradient(90deg,rgba(255,215,140,0.16) 0 12px,transparent 12px 230px),
+    repeating-linear-gradient(0deg,rgba(0,0,0,0.42) 0 2px,transparent 2px 230px),
+    repeating-linear-gradient(90deg,rgba(0,0,0,0.42) 0 2px,transparent 2px 230px),
+    linear-gradient(180deg,#1c1208,#120c05);
+}
+
+/* — paredes: panelería de madera — */
+.dbs3__pared{
+  background:
+    repeating-linear-gradient(90deg,rgba(120,72,20,0.13) 0 2px,transparent 2px 170px),
+    repeating-linear-gradient(0deg,rgba(0,0,0,0.28) 0 2px,transparent 2px 330px),
+    linear-gradient(180deg,#342211 0%,#2a1b0a 55%,#201508 100%);
+  box-shadow:inset 0 0 220px rgba(0,0,0,0.65);
+}
+.dbs3__pared--izq{transform:translate(-50%,-50%) translate3d(0,0,-1000px) rotateY(90deg) translateZ(-575px)}
+.dbs3__pared--der{transform:translate(-50%,-50%) translate3d(0,0,-1000px) rotateY(-90deg) translateZ(-575px)}
+
+/* — pared del fondo: escudo del club + rosetón — */
+.dbs3__fondo{
+  transform:translate(-50%,-50%) translateZ(-2300px);
+  background:
+    radial-gradient(circle at 50% 40%,rgba(251,191,36,0.16),transparent 46%),
+    linear-gradient(180deg,#2b1c0c,#1a1105);
+  box-shadow:inset 0 0 160px rgba(0,0,0,0.7);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+}
+.dbs3__escudo{width:150px;height:150px;filter:drop-shadow(0 8px 22px rgba(0,0,0,0.7))}
+.dbs3__escudo svg{width:100%;height:100%}
+.dbs3__roseton{
+  text-align:center;padding:20px 44px;border:2px solid rgba(251,191,36,0.45);
+  border-radius:16px;background:rgba(0,0,0,0.35);
+  box-shadow:0 0 60px rgba(251,191,36,0.15), inset 0 0 40px rgba(0,0,0,0.5);
+}
+.dbs3__roseton b{
+  display:block;font-family:'Chakra Petch',sans-serif;font-size:78px;font-weight:700;
+  font-style:italic;line-height:1;
+  background:linear-gradient(160deg,#fde68a,#b45309);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.dbs3__roseton span{
+  font-family:'JetBrains Mono',monospace;font-size:14px;letter-spacing:.42em;
+  text-transform:uppercase;color:rgba(251,191,36,0.75);
+}
+
+/* ══ LA VITRINA CORRIDA — el corazón del museo ══ */
+.dbs3__vitrina{
+  position:absolute;left:60px;right:60px;top:96px;height:490px;
+  background:linear-gradient(180deg,#171006,#100a04 70%,#0c0703);
+  border:4px solid rgba(96,60,16,0.9);border-radius:5px;
+  box-shadow:0 10px 40px rgba(0,0,0,0.6), inset 0 0 90px rgba(0,0,0,0.55);
+}
+/* cornisa superior con focos que bajan la luz */
+.dbs3__cornisa{
+  height:42px;display:flex;justify-content:space-around;align-items:center;
+  background:linear-gradient(180deg,#4a2f10,#33200a);
+  border-bottom:2px solid rgba(200,150,60,0.5);
+}
+.dbs3__cornisa i{
+  width:34px;height:10px;border-radius:50%;
+  background:radial-gradient(ellipse at center,#ffe9b0 0%,#f5c96a 45%,rgba(245,200,110,0) 75%);
+  box-shadow:0 8px 26px 8px rgba(255,210,130,0.35);
+}
+/* estante: led superior, fila de piezas y tabla de cristal */
+.dbs3__estante{position:relative;height:118px;border-bottom:1px solid rgba(200,150,60,0.18)}
+.dbs3__led{
+  position:absolute;left:0;right:0;top:0;height:42px;pointer-events:none;
+  background:radial-gradient(ellipse 90% 100% at 50% 0%,rgba(255,214,140,0.30),rgba(255,200,110,0.06) 60%,transparent 85%);
+}
+.dbs3__filapiezas{
+  position:absolute;left:26px;right:26px;top:10px;bottom:16px;
+  display:flex;align-items:flex-end;gap:34px;
+}
+.dbs3__tabla{
+  position:absolute;left:0;right:0;bottom:0;height:16px;
+  background:linear-gradient(180deg,rgba(210,225,235,0.16),rgba(140,120,70,0.10) 40%,rgba(0,0,0,0.45));
+  border-top:1px solid rgba(255,240,200,0.28);
+  box-shadow:0 -4px 14px rgba(255,220,150,0.08);
+}
+.dbs3__zocalorun{
+  position:absolute;left:0;right:0;bottom:0;height:42px;
+  background:linear-gradient(180deg,#3a2410,#241505);
+  border-top:2px solid rgba(160,110,40,0.55);
+}
+/* cristal frontal: brillos diagonales y reflejo de borde */
+.dbs3__cristal{
+  position:absolute;inset:0;pointer-events:none;border-radius:2px;
+  background:
+    linear-gradient(115deg,transparent 12%,rgba(255,255,255,0.055) 13%,transparent 15%,transparent 38%,rgba(255,255,255,0.04) 39.5%,transparent 41.5%,transparent 70%,rgba(255,255,255,0.05) 71%,transparent 73%),
+    linear-gradient(180deg,rgba(255,255,255,0.05),transparent 8%);
+  box-shadow:inset 0 0 4px rgba(255,255,255,0.08);
+}
+
+/* — grupo de trofeos de una competición dentro del estante — */
+.dbs3__grupo{
+  display:flex;align-items:flex-end;gap:10px;cursor:pointer;
+  padding:0 8px;border-radius:6px;transition:background .15s;
+}
+.dbs3__grupo:hover{background:rgba(251,191,36,0.08)}
+.dbs3__placa{
+  align-self:center;flex:none;max-width:150px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;
+  text-transform:uppercase;color:#1a1006;text-align:center;line-height:1.35;
+  padding:6px 10px;border-radius:3px;
+  background:linear-gradient(160deg,#e8c56a,#a07a2c);
+  box-shadow:0 2px 6px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,240,200,0.6);
+}
+.dbs3__piezas{display:flex;align-items:flex-end;gap:7px}
+.dbs3__pieza{
+  position:relative;display:inline-flex;align-items:flex-end;justify-content:center;
+  width:64px;height:88px;
+}
+/* sombra de contacto sobre el cristal del estante */
+.dbs3__pieza::after{
+  content:'';position:absolute;bottom:-4px;left:12%;right:12%;height:8px;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,0.65),transparent 70%);
+}
+.dbs3__pieza .db-trophy{width:60px;height:46px}
+.dbs3__timg{
+  height:84px;width:auto;display:none;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,0.7)) brightness(1.08);
+}
+.dbs3__pieza.foto-ok .dbs3__timg{display:block}
+.dbs3__pieza.foto-ok .db-trophy{display:none}
+.dbs3__cifra{
+  align-self:center;flex:none;
+  font-family:'Chakra Petch',sans-serif;font-size:30px;font-weight:700;font-style:italic;
+  color:#fbbf24;text-shadow:0 2px 8px rgba(0,0,0,0.7);
+}
+
+/* — vineta cinematográfica — */
+.dbs3__vineta{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 118% 96% at 50% 46%,transparent 62%,rgba(0,0,0,0.42) 100%);
+}
+
+/* — HUD — */
+.dbs3__hud{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap}
+.dbs3__hint{
+  font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.06em;
+  color:rgba(var(--tb255),0.5);
+}
+.dbs3__controles{display:flex;gap:8px}
+.dbs3__ctl{
+  min-width:40px;height:34px;padding:0 12px;cursor:pointer;border-radius:9px;
+  font-family:'Chakra Petch',sans-serif;font-size:16px;font-weight:600;
+  color:rgba(var(--tb255),0.85);
+  background:linear-gradient(160deg,rgba(var(--tb30),0.95),rgba(var(--tb20),0.9));
+  border:1px solid rgba(var(--tb152),0.35);
+  transition:border-color .15s,transform .15s;
+}
+.dbs3__ctl:hover{border-color:rgba(251,191,36,0.6);transform:translateY(-1px)}
+.dbs3__ctl--reset{font-size:12.5px;font-family:'JetBrains Mono',monospace}
+
+/* — panel de detalle — */
+.dbs3__panel{
+  position:relative;margin-top:12px;padding:16px 20px;border-radius:13px;
+  background:linear-gradient(150deg,rgba(251,191,36,0.10),rgba(var(--tb30),0.92) 45%);
+  border:1px solid rgba(251,191,36,0.35);
+  box-shadow:0 12px 30px -10px rgba(0,0,0,0.55);
+}
+.dbs3__panel h4{
+  display:inline;margin:0 12px 0 0;font-family:'JetBrains Mono',monospace;
+  font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:rgba(var(--tb152),1);
+}
+.dbs3__pn{font-family:'Chakra Petch',sans-serif;font-size:24px;font-style:italic;color:#fbbf24}
+.dbs3__pyears{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.dbs3__pyears span{
+  font-family:'JetBrains Mono',monospace;font-size:11px;padding:3px 9px;border-radius:999px;
+  background:rgba(var(--tb152),0.10);border:1px solid rgba(var(--tb152),0.25);
+  color:rgba(var(--tb255),0.78);
+}
+.dbs3__pcerrar{
+  position:absolute;top:10px;right:12px;border:none;background:none;cursor:pointer;
+  color:rgba(var(--tb255),0.5);font-size:15px;
+}
+.dbs3__pcerrar:hover{color:rgba(var(--tb255),0.9)}
+
+/* contador dentro del historial */
+.db-tcard__n2{float:right;font-family:'Chakra Petch',sans-serif;font-size:16px;font-style:italic;color:#fbbf24}
+.db-vitrina__histt{
+  margin:20px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;
+  letter-spacing:.2em;text-transform:uppercase;color:rgba(var(--tb255),0.55);
+}
+
