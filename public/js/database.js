@@ -413,6 +413,7 @@ PCF.database = (() => {
     return `
       <div class="db-clubgrid">
         <header class="db-club-hero">
+          <span class="db-club-hero__crest">${G.crest(c.team)}</span>
           <div>
             <small>${E(t('Ficha del club'))} · ${E(st.club.toUpperCase())}</small>
             <h1>${E(c.name)}</h1>
@@ -625,11 +626,12 @@ PCF.database = (() => {
     let data = [];
     try { data = JSON.parse(caja.dataset.meta || '[]'); } catch (e) { data = []; }
     if (!data.length) { mountGaleria(); return; }
-    const vitrinasDom = [...caja.querySelectorAll('.dbgal__vitrina')];
-    const imgs = data.map((d, i) => {
-      const img = vitrinasDom[i] && vitrinasDom[i].querySelector('img');
-      return img ? img.getAttribute('src') : '';
-    });
+    // Las ligas de division inferior (l2, l3...) no cuelgan en el museo:
+    // ascensos y campeonatos de segunda quedan en el historial de abajo como
+    // dato, pero no inflan la vitrina ni el total de trofeos del club.
+    const entries = data.map((d, i) => ({ ...d, domIdx: i }))
+      .filter(d => !/^l[2-9]/.test(d.kind || ''));
+    data = entries;
 
     const esCont = g => g.kind === 'eu' || /^UEFA/.test(g.comp || '');
     const SALAS = [
@@ -672,7 +674,7 @@ PCF.database = (() => {
     const nav = q('.museum-rooms'), gallery = q('.museum-gallery');
     const rooms = SALAS.map(sala => ({ ...sala, idxs: data.map((d, i) => sala.test(d) ? i : -1).filter(i => i >= 0) }))
       .filter(sala => sala.idxs.length);
-    if (!rooms.length) return;
+    if (!rooms.length) rooms.push({ ...SALAS[1], idxs: [] });
     let roomIndex = 0, active = 0;
 
     const cards = new Map();
@@ -681,11 +683,29 @@ PCF.database = (() => {
       card.type = 'button';
       card.className = 'museum-case';
       card.dataset.index = i;
-      card.innerHTML = `<span class="museum-light"></span><span class="museum-glass"></span><span class="museum-count">${d.n}×</span><span class="museum-trophy">${imgs[i] ? `<img alt="" src="${imgs[i]}">` : '🏆'}</span><span class="museum-plinth"></span><span class="museum-caption">${E(d.title)}</span>`;
-      const im = card.querySelector('img');
-      if (im) im.onerror = () => { im.remove(); card.querySelector('.museum-trophy').textContent = '🏆'; };
-      card.addEventListener('click', () => select(i));
-      card.addEventListener('dblclick', () => { select(i); openDetail(); });
+      card.innerHTML = `<span class="museum-light"></span><span class="museum-glass"></span><span class="museum-count">${d.n}×</span><span class="museum-trophy"></span><span class="museum-plinth"></span><span class="museum-caption">${E(d.title)}</span>`;
+      // cadena de fallback igual que la galeria: foto de la competicion ->
+      // generico del tipo -> copa vectorial grande (nunca un emoji minusculo)
+      const zona = card.querySelector('.museum-trophy');
+      const copaFallback = () => { zona.innerHTML = '<span class="fallback-cup">🏆</span>'; };
+      if (d.comp || d.kind) {
+        const im = document.createElement('img');
+        im.alt = '';
+        im.src = `media/trofeos/${d.comp}.webp`;
+        im.onerror = () => {
+          if (!im.dataset.g) { im.dataset.g = '1'; im.src = `media/trofeos/GEN-${d.kind || 'cp'}.webp`; }
+          else copaFallback();
+        };
+        zona.append(im);
+      } else copaFallback();
+      // interaccion de juego, nada de doble clic: un clic selecciona la
+      // vitrina; clic en la vitrina ya seleccionada abre la ficha ampliada
+      card.addEventListener('click', () => {
+        const idxs = rooms[roomIndex].idxs;
+        const real = idxs[active];
+        if (Number(card.dataset.index) === real) openDetail();
+        else select(i);
+      });
       cards.set(i, card);
     });
 
@@ -718,8 +738,20 @@ PCF.database = (() => {
         nav.append(b);
       });
       q('.museum-room-sign').textContent = room.eyebrow + '  /  ' + room.desc;
-      gallery.replaceChildren(...room.idxs.map(ix => cards.get(ix)));
-      select(room.idxs[0]);
+      if (!room.idxs.length) {
+        gallery.replaceChildren();
+        const vacio = document.createElement('div');
+        vacio.className = 'museum-empty';
+        vacio.textContent = t('Sin trofeos de museo por ahora — los ascensos y ligas de división inferior figuran en el historial, y la vitrina espera a escribirse temporada a temporada.');
+        gallery.append(vacio);
+        q('[data-m="name"]').textContent = t('Sala en preparación');
+        q('[data-m="count"]').textContent = '—';
+        q('[data-m="desc"]').textContent = t('Esta sala todavía no tiene piezas catalogadas.');
+        q('[data-m="years"]').replaceChildren();
+      } else {
+        gallery.replaceChildren(...room.idxs.map(ix => cards.get(ix)));
+        select(room.idxs[0]);
+      }
     }
 
     function openDetail() {
@@ -728,10 +760,13 @@ PCF.database = (() => {
       const real = idxs[active], d = data[real];
       const art = detail.querySelector('.museum-detail-art');
       art.replaceChildren();
-      if (imgs[real]) {
+      if (d.comp || d.kind) {
         const img = document.createElement('img');
-        img.src = imgs[real]; img.alt = d.title;
-        img.onerror = () => { img.remove(); art.innerHTML = '<span class="fallback-cup">🏆</span>'; };
+        img.src = `media/trofeos/${d.comp}.webp`; img.alt = d.title;
+        img.onerror = () => {
+          if (!img.dataset.g) { img.dataset.g = '1'; img.src = `media/trofeos/GEN-${d.kind || 'cp'}.webp`; }
+          else { img.remove(); art.innerHTML = '<span class="fallback-cup">🏆</span>'; }
+        };
         art.append(img);
       } else art.innerHTML = '<span class="fallback-cup">🏆</span>';
       detail.querySelector('[data-m="dname"]').textContent = d.title;
@@ -1226,10 +1261,14 @@ PCF.database = (() => {
       render(); return;
     }
     if (k === 'country') {
+      const regionAntes = st.region;
       st.country = v; const l = W().countries(st.season)[v]; st.tier = l ? l[0].tier : 1;
       st.region = regionOf(v);
       if (map) {
-        map.setSelected(v); map.setRegion(st.region);
+        map.setSelected(v);
+        // el zoom del atlas solo cuando el pais salta de region — reencuadrar
+        // la misma vista producia una doble transicion solapada con el panel
+        if (st.region !== regionAntes) map.setRegion(st.region);
         root.querySelectorAll('.dbm .ts-reg').forEach(b => b.classList.toggle('is-on', b.dataset.db === 'region:' + st.region));
         swapSide();
         ensureFed();

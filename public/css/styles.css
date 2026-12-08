@@ -4539,3 +4539,51 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 .wm-c:hover { fill: #f4c84f !important; }
 .wm-c.on { fill: #ffc928 !important; stroke: #fff2b0 !important; }
 .wm-land { fill: #183c5e !important; }
+
+/* ── Botones de la base de datos menos dorados (peticion del usuario):
+     cristal navy con filete y texto oro en vez de planchas de oro solido.
+     El oro macizo queda para estados activos de pestañas y la tira de liga. ── */
+.db-club-hero__actions button,
+.db-side .db-btn,
+.db-actions .db-btn,
+.museum-actions button,
+.museum-zoom {
+  background: linear-gradient(180deg, rgb(var(--tb33-rgb) / .55), rgb(var(--tb113-rgb) / .75)) !important;
+  color: #f3d28e !important;
+  border: 1px solid rgb(233 196 119 / .55) !important;
+  text-shadow: 0 1px 4px rgb(0 0 0 / .6);
+  box-shadow: inset 0 1px rgb(255 255 255 / .08), 0 4px 12px rgb(0 0 0 / .35) !important;
+}
+.db-club-hero__actions button:hover,
+.db-side .db-btn:hover,
+.db-actions .db-btn:hover,
+.museum-actions button:hover,
+.museum-zoom:hover {
+  background: linear-gradient(180deg, rgb(var(--tb33-rgb) / .8), rgb(var(--tb113-rgb) / .9)) !important;
+  border-color: rgb(233 196 119 / .9) !important;
+  color: #ffe9bb !important;
+  filter: none !important;
+  transform: translateY(-1px);
+}
+.museum-actions button:disabled {
+  opacity: .35;
+}
+/* el escudo del hero de la ficha de club */
+.db-club-hero__crest {
+  flex: none;
+  width: 58px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / .55));
+}
+.db-club-hero__crest svg {
+  width: 100%;
+  height: 100%;
+}
+/* copa vectorial de fallback en las vitrinas del museo, tamaño hero */
+.museum-trophy .fallback-cup {
+  font-size: clamp(52px, 6vw, 92px);
+  line-height: 1;
+  filter: drop-shadow(0 9px 5px rgb(0 0 0 / .8));
+}
