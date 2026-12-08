@@ -520,6 +520,15 @@ PCF.database = (() => {
       onerror="if(!this.dataset.g){this.dataset.g=1;this.src='${gen}'}else{this.remove()}">`;
   }
 
+    const NOMBRE_COMP = {
+      'UEFA Champions League': 'Liga de Campeones', 'European Cup': 'Copa de Europa',
+      'UEFA Europa League': 'Liga Europa', 'UEFA Cup': 'Copa de la UEFA',
+      "UEFA Super Cup": "Supercopa de Europa", "UEFA Cup Winners' Cup": "Recopa de Europa",
+      'FIFA Club World Cup': 'Mundial de Clubes', 'Intercontinental Cup': 'Copa Intercontinental',
+      'La Liga': 'La Liga', 'Copa del Rey': 'Copa del Rey',
+    };
+  const nombreComp = x => NOMBRE_COMP[x] || x;
+
   function viewHonours() {
     const { G } = api;
     const c = clubInfo(st.club, st.season);
@@ -572,7 +581,7 @@ PCF.database = (() => {
 
     const meta = ordenados.map(g => ({ title: g.title, n: g.years.length, years: g.years, kind: g.kind || '', comp: g.comp || '' }));
     const historial = ordenados.map(g => `<article class="db-tcard db-tcard--${g.kind}">
-        <h4 class="db-tcard__name">${E(g.title)}<b class="db-tcard__n2">${g.years.length}</b></h4>
+        <h4 class="db-tcard__name">${E(nombreComp(g.title))}<b class="db-tcard__n2">${g.years.length}</b></h4>
         <div class="db-tcard__years">${g.years.map(y => `<span>${E(y)}</span>`).join('')}</div>
       </article>`).join('');
     const escudo = tm && G.crest ? G.crest(tm) : '';
@@ -580,7 +589,7 @@ PCF.database = (() => {
     return `${band(api.t('Palmarés'))}
       <div class="db-vitrina">
         <div class="dbgal" id="dbgal" data-meta='${JSON.stringify(meta).replace(/'/g, '&#39;')}'>
-          <div class="dbgal__scene" id="dbgal-scene">
+          <span class="museum-crest-src" hidden>${escudo}</span><div class="dbgal__scene" id="dbgal-scene">
             <div class="dbgal__pared" id="dbgal-pared"></div>
             <div class="dbgal__cinta" id="dbgal-cinta">
               <div class="dbgal__entrada">
@@ -631,6 +640,7 @@ PCF.database = (() => {
     // dato, pero no inflan la vitrina ni el total de trofeos del club.
     const entries = data.map((d, i) => ({ ...d, domIdx: i }))
       .filter(d => !/^l[2-9]/.test(d.kind || ''));
+    entries.forEach(d => { d.title = nombreComp(d.title); });
     data = entries;
 
     const esCont = g => g.kind === 'eu' || /^UEFA/.test(g.comp || '');
@@ -655,12 +665,13 @@ PCF.database = (() => {
     const clubName = (clubInfo(st.club, st.season) || {}).name || '';
     const total = data.reduce((a, d) => a + (Number(d.n) || 0), 0);
 
+    const escudoMuseo = ((caja.querySelector('.museum-crest-src') || document.querySelector('.museum-crest-src') || {}).innerHTML) || '';
     const museum = document.createElement('section');
     museum.id = 'db-museum';
-    museum.innerHTML = `<header class="museum-top"><div><div class="museum-kicker">${E(t('Museo oficial · Archivo histórico'))}</div><h1 class="museum-title">${E(t('El museo de los campeones'))}</h1><div class="museum-sub">${E(t('Colección histórica de {club} · Títulos, temporadas y leyendas', { club: clubName }))}</div></div><div class="museum-total"><strong>${total}</strong><span>${E(t('trofeos'))}<br>${E(t('en la historia'))}</span></div></header>
+    museum.innerHTML = `<header class="museum-top"><span class="museum-crest">${escudoMuseo}</span><div class="museum-headtxt"><div class="museum-kicker">${E(t('Museo oficial · Archivo histórico'))}</div><h1 class="museum-title">${E(t('El museo de los campeones'))}</h1><div class="museum-sub">${E(t('Colección histórica de {club} · Títulos, temporadas y leyendas', { club: clubName }))}</div></div><div class="museum-total"><strong>${total}</strong><span>${E(t('trofeos en la historia'))}</span></div></header>
     <nav class="museum-rooms" aria-label="${E(t('Salas del museo'))}"></nav>
     <div class="museum-body"><div class="museum-hall"><div class="museum-architecture"><span></span><span></span><span></span></div><div class="museum-room-sign"></div><div class="museum-gallery"></div></div>
-    <aside class="museum-info"><div class="museum-info-label">${E(t('Pieza seleccionada'))}</div><h2 data-m="name">${E(t('Elige una vitrina'))}</h2><div class="museum-info-count"><span data-m="count">—</span> <small>${E(t('títulos'))}</small></div><p data-m="desc">${E(t('Selecciona una vitrina para descubrir sus temporadas y recorrer la historia del club.'))}</p><div class="museum-info-label">${E(t('Temporadas conquistadas'))}</div><div class="museum-years" data-m="years"></div><button type="button" class="museum-zoom" data-m="zoom">⌕&nbsp; ${E(t('Acercarse a la pieza'))}</button><div class="museum-info-foot">${E(t('Archivo histórico · Exposición permanente'))}</div></aside></div>
+    <aside class="museum-info"><h2 data-m="name">${E(t('Elige una vitrina'))}</h2><div class="museum-info-count"><span data-m="count">—</span> <small>${E(t('títulos'))}</small></div><p data-m="desc">${E(t('Selecciona una vitrina para descubrir sus temporadas y recorrer la historia del club.'))}</p><div class="museum-info-label">${E(t('Temporadas conquistadas'))}</div><div class="museum-years" data-m="years"></div><button type="button" class="museum-zoom" data-m="zoom">${E(t('Ver la pieza'))}</button><div class="museum-info-foot">${E(t('Archivo histórico · Exposición permanente'))}</div></aside></div>
     <footer class="museum-controls"><div class="museum-hint">◈ ${E(t('Selecciona una vitrina · ← → para recorrer · cambia de sala para descubrir más'))}</div><div class="museum-actions"><button type="button" data-m="prev">‹ ${E(t('Anterior'))}</button><button type="button" data-m="next">${E(t('Siguiente'))} ›</button></div></footer>`;
     const detail = document.createElement('div');
     detail.className = 'museum-detail';
