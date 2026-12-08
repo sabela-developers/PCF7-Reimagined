@@ -380,11 +380,11 @@ PCF.database = (() => {
 
   /* Repinta el panel lateral del mapa con la subida suave al ritmo
      configurado — las rutas rapidas no pasan por render() completo. */
-  const swapSide = () => {
+  const swapSide = (sinAnim) => {
     const side = root.querySelector('.dbm__side');
     if (!side) return false;
     side.innerHTML = clubsSide();
-    if (api.SET.get('transitions')) {
+    if (!sinAnim && api.SET.get('transitions')) {
       side.classList.remove('dbm-swap');
       void side.offsetWidth;
       side.classList.add('dbm-swap');
@@ -1296,7 +1296,13 @@ PCF.database = (() => {
       // un render de mas es inofensivo — pero uno de menos dejaba la cortina
       // echada para siempre cuando cualquier clic intermedio invalidaba el
       // ticket de la cadena que traia el pack. Cada llegada repinta.
-        if (visible) { guardPresence(); render(); }
+        if (visible) {
+          guardPresence();
+          // En la vista de clubes el pack solo alimenta el lateral: refresco
+          // quirurgico en vez de render completo (que demolia el mapa y
+          // relanzaba la animacion de entrada — la doble transicion).
+          if (!(st.view === 'clubs' && map && root.querySelector('.dbm__side') && swapSide())) render();
+        }
       });
     }, 260);
   };
@@ -1324,7 +1330,8 @@ PCF.database = (() => {
         // la misma vista producia una doble transicion solapada con el panel
         if (st.region !== regionAntes) map.setRegion(st.region);
         root.querySelectorAll('.dbm .ts-reg').forEach(b => b.classList.toggle('is-on', b.dataset.db === 'region:' + st.region));
-        swapSide();
+        const packListo = PCF.packboot && PCF.packboot.leagueReady ? PCF.packboot.leagueReady(st.season, st.country, st.tier) : true;
+        swapSide(!packListo);
         ensureFed();
         return;
       }
