@@ -72,6 +72,8 @@ PCF.league = (() => {
       view: 0,              // evento mostrado en la cabecera
       table,
       results: [],          // resultados de Liga por jornada (todas las parejas)
+      pstats: {},           // carrera Pichichi: 'equipo|corto' -> {team,name,pos,g}
+      kstats: {},           // carrera Zamora: 'equipo|corto' -> {team,name,pj,gc}
       played: {},           // resultado del usuario por índice de evento
       cups: {
         copa: { alive: true, champion: false, ties: {} },
@@ -295,6 +297,80 @@ PCF.league = (() => {
         || x.team.name.localeCompare(y.team.name));
   }
 
+  /* ---------- carreras Pichichi y Zamora ----------
+     Atribución persistente de goles por jugador en TODOS los partidos de
+     liga. Los rivales se alimentan del índice ligero derivado del pack en
+     el arranque (D.leaguePlayers); el equipo del usuario usa su plantilla
+     viva, así los fichajes marcan desde que llegan. */
+  const rosterFor = id => {
+    if (id === U) return S.squad.map(p => ({ s: p.short, pos: p.pos, med: p.med }));
+    return (D.leaguePlayers && D.leaguePlayers[id]) || null;
+  };
+
+  function attributeGoals(teamId, n) {
+    if (!n) return;
+    const roster = rosterFor(teamId);
+    if (!roster || !roster.length) return;
+    const weight = { POR: 0.05, DEF: 1, MED: 3, DEL: 6 };
+    const pool = [];
+    roster.forEach(p => {
+      const w = Math.max(1, Math.round((weight[p.pos] || 1) * (0.6 + p.med / 100) * 4));
+      for (let i = 0; i < w; i++) pool.push(p);
+    });
+    for (let i = 0; i < n; i++) {
+      const p = pool[randInt(0, pool.length - 1)];
+      const k = teamId + '|' + p.s;
+      const st = S.pstats[k] || (S.pstats[k] = { team: teamId, name: p.s, pos: p.pos, g: 0 });
+      st.g++;
+    }
+  }
+
+  /* El Zamora es del portero que REALMENTE juega: en el equipo del usuario,
+     el del once (la rotación existe y un suplente con dos partidos no puede
+     ganar — de ahí el mínimo de la regla); en los rivales, el titular. */
+  function keeperOf(teamId) {
+    if (teamId === U) {
+      const xiPor = S.xi.map(player).filter(Boolean).find(p => p.pos === 'POR');
+      if (xiPor) return { s: xiPor.short, med: xiPor.med };
+    }
+    const roster = rosterFor(teamId);
+    if (!roster) return null;
+    let best = null;
+    roster.forEach(p => { if (p.pos === 'POR' && (!best || p.med > best.med)) best = p; });
+    return best;
+  }
+
+  function attributeKeeper(teamId, gc) {
+    const k = keeperOf(teamId);
+    if (!k) return;
+    const key = teamId + '|' + k.s;
+    const st = S.kstats[key] || (S.kstats[key] = { team: teamId, name: k.s, pj: 0, gc: 0 });
+    st.pj++;
+    st.gc += gc;
+  }
+
+  function pichichi() {
+    return Object.values(S.pstats || {})
+      .sort((a, b) => b.g - a.g || a.name.localeCompare(b.name))
+      .slice(0, 10);
+  }
+
+  /* Zamora: mejor ratio gc/pj con MÍNIMO de partidos — regla del usuario:
+     un portero que no juega no es Zamora aunque tenga 0-1 goles en contra.
+     El mínimo escala con la temporada (60% de las jornadas, suelo 3). */
+  function zamora() {
+    const jornadas = (S.results || []).length;
+    const minPj = Math.max(3, Math.ceil(jornadas * 0.6));
+    return {
+      minPj,
+      lista: Object.values(S.kstats || {})
+        .map(k => ({ ...k, ratio: k.gc / k.pj }))
+        .filter(k => k.pj >= minPj)
+        .sort((a, b) => a.ratio - b.ratio || b.pj - a.pj)
+        .slice(0, 10)
+    };
+  }
+
   const positionOf = id => standings().findIndex(r => r.team.id === id) + 1;
 
   function matchEvents(m) {
@@ -383,6 +459,10 @@ PCF.league = (() => {
     autoXI();
     const round = SCHEDULE[e.round].map(m => simMatch(m.h, m.a));
     round.forEach(applyResult);
+    round.forEach(m => {
+      attributeGoals(m.h, m.hg); attributeGoals(m.a, m.ag);
+      attributeKeeper(m.h, m.ag); attributeKeeper(m.a, m.hg);
+    });
     S.results.push(round);
     const um = round.find(m => m.h === U || m.a === U);
     const tag = { key: 'J{n}', params: { n: e.round + 1 } };
@@ -570,7 +650,7 @@ PCF.league = (() => {
     round: j => SCHEDULE[clamp(j, 0, ROUNDS - 1)],
     eventAt: i => EVENTS[clamp(i, 0, EVENTS.length - 1)],
     fixtureAt, playable, visible, nextPlayable, tieFor,
-    standings, positionOf,
+    standings, positionOf, pichichi, zamora,
     player, level, autoPick, setSlot, setFormation, userStrength,
     playNext, gateEstimate, weeklyWages,
     sign, promote, upgradeStaff, staffUpgradeCost, buyUpgrade,

@@ -342,14 +342,22 @@
       if (!s.results.length) {
         return {
           tag: t('Resultados'), title: t('Jornada 1 · Próximos partidos'),
-          html: `<p class="note">${t('Aún no se ha disputado ninguna jornada. Estos son los partidos de la primera:')}</p>${matchList(L.round(0))}`
+          html: `<div class="toolbar toolbar--comptabs">
+              <button class="btn btn--ghost" data-open="clasificacion">${t('Clasificación')}</button>
+              <button class="btn" disabled>${t('Resultados / Partidos')}</button>
+            </div>
+            <p class="note">${t('Aún no se ha disputado ninguna jornada. Estos son los partidos de la primera:')}</p>${matchList(L.round(0))}`
         };
       }
       const j = clamp(resultsView ?? s.results.length - 1, 0, s.results.length - 1);
       resultsView = j;
+      const tabsRes = `<div class="toolbar toolbar--comptabs">
+          <button class="btn btn--ghost" data-open="clasificacion">${t('Clasificación')}</button>
+          <button class="btn" disabled>${t('Resultados / Partidos')}</button>
+        </div>`;
       return {
         tag: t('Resultados'), title: `${t('Resultados')} · ${t('Jornada {n}', { n: j + 1 })}`,
-        html: `<div class="toolbar">
+        html: `${tabsRes}<div class="toolbar">
             <button class="btn btn--ghost" data-action="res-week" data-arg="-1" ${j <= 0 ? 'disabled' : ''}>‹ ${t('Anterior')}</button>
             <span class="toolbar__label">${dateHtml(L.EVENTS.find(e => e.comp === 'liga' && e.round === j).i)}</span>
             <button class="btn btn--ghost" data-action="res-week" data-arg="1" ${j >= s.results.length - 1 ? 'disabled' : ''}>${t('Siguiente')} ›</button>
@@ -381,9 +389,13 @@
             <div class="cls-chipstat cls-chipstat--form"><span>${h('Racha')}</span><b>${streak(me.last)}</b></div>
           </div>
         </div>` : '';
+      const tabsCl = `<div class="toolbar toolbar--comptabs">
+          <button class="btn" disabled>${h('Clasificación')}</button>
+          <button class="btn btn--ghost" data-open="resultados">${h('Resultados / Partidos')}</button>
+        </div>`;
       return {
         tag: h('Clasificación'), title: `${h('Primera división')} · ${D.season}`, cls: 'modal--comp',
-        html: `${hero}<table class="tbl tbl--cls"><thead><tr>
+        html: `${hero}${tabsCl}<table class="tbl tbl--cls"><thead><tr>
             <th class="num">${h('Pos')}</th><th>${h('Club')}</th><th class="num">${h('PJ')}</th><th class="num">${h('G')}</th><th class="num">${h('E')}</th><th class="num">${h('P')}</th>
             <th class="num">${h('GF')}</th><th class="num">${h('GC')}</th><th class="num" title="${h('Diferencia de goles')}">${h('DG')}</th><th class="num">${h('Pts')}</th><th class="num">${h('Racha')}</th></tr></thead>
           <tbody>${rows.map((r, i) => {
@@ -396,8 +408,38 @@
               <td class="num">${r.pj}</td><td class="num">${r.pg}</td><td class="num">${r.pe}</td><td class="num">${r.pp}</td>
               <td class="num">${r.gf}</td><td class="num">${r.gc}</td><td class="num dg ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${sgn(d)}</td><td class="num pts">${r.pts}</td><td class="num">${streak(r.last)}</td></tr>`;
           }).join('')}</tbody></table>
-          <p class="legend"><span><i class="zone zone--ucl"></i>${h('Liga de Campeones')}</span><span><i class="zone zone--uefa"></i>${h('Copa de la UEFA')}</span><span><i class="zone zone--down"></i>${h('Descenso')}</span></p>`
+          <p class="legend"><span><i class="zone zone--ucl"></i>${h('Liga de Campeones')}</span><span><i class="zone zone--uefa"></i>${h('Copa de la UEFA')}</span><span><i class="zone zone--down"></i>${h('Descenso')}</span></p>
+          ${SECTIONS.trofeosLiga()}`
       };
+    },
+
+    /* Carreras Pichichi y Zamora en el momento de la jornada — el Zamora
+       exige el mínimo de partidos de la regla (lo decide el motor). */
+    trofeosLiga() {
+      const pich = L.pichichi ? L.pichichi() : [];
+      const zam = L.zamora ? L.zamora() : { lista: [], minPj: 0 };
+      if (!pich.length && !zam.lista.length) return '';
+      const equipo = id => L.team(id);
+      const filaPich = (p, i) => `<tr class="${i === 0 ? 'is-leader' : ''}">
+          <td class="num">${i + 1}</td>
+          <td><span class="team-cell">${G.crest(equipo(p.team), 'mini-crest')}<span class="team-cell__n">${esc(p.name)}</span><span class="muted"> · ${esc(equipo(p.team).short || equipo(p.team).name)}</span></span></td>
+          <td class="num pts">${p.g}</td></tr>`;
+      const filaZam = (k, i) => `<tr class="${i === 0 ? 'is-leader' : ''}">
+          <td class="num">${i + 1}</td>
+          <td><span class="team-cell">${G.crest(equipo(k.team), 'mini-crest')}<span class="team-cell__n">${esc(k.name)}</span><span class="muted"> · ${esc(equipo(k.team).short || equipo(k.team).name)}</span></span></td>
+          <td class="num">${k.gc}:${k.pj}</td><td class="num pts">${k.ratio.toFixed(2)}</td></tr>`;
+      const bloquePich = pich.length ? `<section class="trofeo-cat trofeo-cat--pich">
+          <h4 class="trofeo-cat__t">${t('Trofeo Pichichi')}</h4>
+          <table class="tbl tbl--mini"><thead><tr><th class="num">#</th><th>${t('Jugador')}</th><th class="num">${t('Goles')}</th></tr></thead>
+          <tbody>${pich.slice(0, 5).map(filaPich).join('')}</tbody></table>
+        </section>` : '';
+      const bloqueZam = `<section class="trofeo-cat trofeo-cat--zam">
+          <h4 class="trofeo-cat__t">${t('Trofeo Zamora')}</h4>
+          ${zam.lista.length ? `<table class="tbl tbl--mini"><thead><tr><th class="num">#</th><th>${t('Portero')}</th><th class="num">${t('GC:PJ')}</th><th class="num">${t('Ratio')}</th></tr></thead>
+            <tbody>${zam.lista.slice(0, 5).map(filaZam).join('')}</tbody></table>`
+          : `<p class="note">${t('Aún no hay porteros con el mínimo de {n} partidos.', { n: zam.minPj })}</p>`}
+        </section>`;
+      return `<div class="trofeos-liga">${bloquePich}${bloqueZam}</div>`;
     },
 
     calendario() {

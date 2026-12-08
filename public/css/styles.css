@@ -3826,3 +3826,36 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
   letter-spacing:.2em;text-transform:uppercase;color:rgba(var(--tb255),0.55);
 }
 
+
+/* ═══ Carreras Pichichi/Zamora en la clasificación + pestañas de competición ═══ */
+.toolbar--comptabs{margin:0 0 14px;display:flex;gap:8px}
+.toolbar--comptabs .btn[disabled]{opacity:1;background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.55);color:#fbbf24}
+.trofeos-liga{
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px;
+}
+.trofeo-cat{
+  padding:14px 16px 12px;border-radius:12px;position:relative;overflow:hidden;
+  background:linear-gradient(160deg,rgb(var(--tb30-rgb) / .55),rgb(var(--tb19-rgb) / .6));
+  border:1px solid rgb(var(--tb152-rgb) / .25);
+}
+.trofeo-cat::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(220px 90px at 20% 0%,rgba(251,191,36,.09),transparent 70%);
+}
+.trofeo-cat__t{
+  margin:0 0 10px;font-family:'Chakra Petch',sans-serif;font-size:14px;font-style:italic;
+  color:#fbbf24;letter-spacing:.04em;
+}
+.trofeo-cat--zam .trofeo-cat__t{color:#7dd3fc}
+.tbl--mini{width:100%;border-collapse:collapse;font-size:13px}
+.tbl--mini th{
+  text-align:left;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;
+  text-transform:uppercase;color:rgb(var(--tb152-rgb) / .55);padding:0 6px 6px;font-weight:400;
+}
+.tbl--mini th.num,.tbl--mini td.num{text-align:right}
+.tbl--mini td{padding:4px 6px;border-top:1px solid rgb(var(--tb152-rgb) / .1)}
+.tbl--mini .is-leader td{background:rgba(251,191,36,.07)}
+.tbl--mini td.pts{font-family:'JetBrains Mono',monospace;font-weight:600;color:#fde68a}
+.trofeo-cat--zam .tbl--mini td.pts{color:#7dd3fc}
+.tbl--mini .muted{opacity:.55;font-size:11px}
+@media (max-width:900px){.trofeos-liga{grid-template-columns:1fr}}

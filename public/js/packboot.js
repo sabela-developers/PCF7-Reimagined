@@ -90,6 +90,7 @@ PCF.packboot = (() => {
       D.stadiumCapacity = p.economy.stadiumCapacity;
     }
     D.youth = Array.isArray(p.youth) ? p.youth : [];
+    if (p.leaguePlayers && Object.keys(p.leaguePlayers).length) D.leaguePlayers = p.leaguePlayers;
     if (p.segundaTeams && p.segundaTeams.length) D.segundaTeams = p.segundaTeams;
     if (p.uefaTeams && p.uefaTeams.length) D.uefaTeams = p.uefaTeams;
     if (D.competitions && D.competitions.liga) {
@@ -420,6 +421,21 @@ PCF.packboot = (() => {
       stadiumCapacity: Math.round((15000 + userStrength * 450) / 100) * 100
     };
 
+    // Índice ligero de jugadores de TODA la liga para las carreras
+    // Pichichi/Zamora: por equipo, dorsal-corto, posición y media (el peso
+    // goleador se deriva en el motor). Solo campos mínimos para no inflar
+    // el payload (~12 KB por liga de 20).
+    const leaguePlayers = {};
+    entry.teams.forEach(rt => {
+      const c = clubs[rt.id];
+      if (!c || !Array.isArray(c.squad) || !c.squad.length) return;
+      leaguePlayers[rt.id] = c.squad.map(pl => ({
+        s: shortName(pl.name),
+        pos: pl.position,
+        med: Math.max(40, Math.min(99, Math.round((pl.pcf && pl.pcf.media) || 60)))
+      }));
+    });
+
     return {
       season: sel.season,
       seasonStart: seasonStartOf(sel.season),
@@ -433,6 +449,7 @@ PCF.packboot = (() => {
       transfers,
       economy,
       youth,
+      leaguePlayers,
       segundaTeams: deriveSegunda(pack, sel, entry),
       uefaTeams: deriveUefa(sel)
     };
