@@ -21,6 +21,37 @@
   - league.js exporta shootingOf/takersInXI/setTakers. data.js tiene ya las
     10 formaciones clasicas con coordenadas.
 
+## CONTENEDOR DE PAGINA — RESUELTO (2026-12-08)
+
+El .app envuelve topbar+desk+footer dentro del stage; las pantallas viven en
+ese mismo rectangulo. La capa #screen era hija del body y se posicionaba
+contra la ventana — ese era el bug de los anchos. NUEVAS PANTALLAS: montar
+dentro de .app como hijas absolutas inset 0, nunca fuera del stage.
+
+## PANTALLAS DE PLANTILLA/ALINEACION pendientes (capturas del usuario)
+
+El usuario paso 5 capturas del PCF7 que hay que montar (todas pantallas
+propias en el contenedor, lenguaje del manager):
+1. ALINEACION propiamente: tabla con EN..MO+ROL+DEM, secciones JUGADORES
+   CONVOCADOS y NO CONVOCADOS (convocatoria de 18 para el partido — concepto
+   nuevo), panel derecho PARAMETROS/CALIFICACION/MEDIA EQUIPO, categorias
+   PORTERO/PASE/REGATE/REMATE/ENTRADAS/TIRO, ENTRENAMIENTO/LESIONADOS/
+   ESTADISTICAS/VOLVER y minicampo con flechas.
+2. ENTRENAMIENTO: tabla por lineas (POR/DEF/MED/DEL) con estrellas EF y ME,
+   asignacion de entrenamiento por atributo (GENERAL/VELOCIDAD/RESISTENCIA/
+   AGRESIVIDAD/CALIDAD/E.FORMA/PORTERO/PASE/REGATE/REMATE/ENTRADAS/TIRO),
+   entrenadores actuales por categoria con nivel, tope TOTAL 30 jugadores
+   entrenables, boton AUTO. Sistema nuevo de progresion semanal.
+3. LESIONADOS: tabla por lineas con tipo de lesion, semanas, precio del
+   fisio, seguro y coste; fisioterapeuta con estrellas; boton SEGUROS.
+   (hoy la lesion es solo un flag — hay que darle tipo/duracion/coste).
+4. ESTADISTICAS: tabla PJ/MJ/posesion/JP/goles/tiros/pases/entradas/paradas/
+   tarjetas/expulsiones por jugador con TOTAL EQUIPO — requiere contadores
+   por partido en el motor (hoy no existen).
+5. SEGUROS: tabla por lineas con atributos, edad, sueldo mensual, seguro y
+   coste; SUELDO MENSUAL/COSTE MENSUAL al pie; PARAM/CALIF. Economia de
+   salarios por jugador (hoy solo hay baseWages global).
+
 ## LO QUE FALTA de la tactica (proxima sesion, en orden)
 
 1. AVANZADAS — la pieza grande que queda: pestañas GENERAL/ATAQUE/DEFENSA/
