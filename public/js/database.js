@@ -671,8 +671,8 @@ PCF.database = (() => {
     museum.innerHTML = `<header class="museum-top"><span class="museum-crest">${escudoMuseo}</span><div class="museum-headtxt"><div class="museum-kicker">${E(t('Museo oficial · Archivo histórico'))}</div><h1 class="museum-title">${E(t('El museo de los campeones'))}</h1><div class="museum-sub">${E(t('Colección histórica de {club} · Títulos, temporadas y leyendas', { club: clubName }))}</div></div><div class="museum-total"><strong>${total}</strong><span>${E(t('trofeos en la historia'))}</span></div></header>
     <nav class="museum-rooms" aria-label="${E(t('Salas del museo'))}"></nav>
     <div class="museum-body"><div class="museum-hall"><div class="museum-architecture"><span></span><span></span><span></span></div><div class="museum-room-sign"></div><div class="museum-gallery"></div></div>
-    <aside class="museum-info"><h2 data-m="name">${E(t('Elige una vitrina'))}</h2><div class="museum-info-count"><span data-m="count">—</span> <small>${E(t('títulos'))}</small></div><p data-m="desc">${E(t('Selecciona una vitrina para descubrir sus temporadas y recorrer la historia del club.'))}</p><div class="museum-info-label">${E(t('Temporadas conquistadas'))}</div><div class="museum-years" data-m="years"></div><button type="button" class="museum-zoom" data-m="zoom">${E(t('Ver la pieza'))}</button><div class="museum-info-foot">${E(t('Archivo histórico · Exposición permanente'))}</div></aside></div>
-    <footer class="museum-controls"><div class="museum-hint">◈ ${E(t('Selecciona una vitrina · ← → para recorrer · cambia de sala para descubrir más'))}</div><div class="museum-actions"><button type="button" data-m="prev">‹ ${E(t('Anterior'))}</button><button type="button" data-m="next">${E(t('Siguiente'))} ›</button></div></footer>`;
+    <aside class="museum-info"><h2 data-m="name">${E(t('Elige una vitrina'))}</h2><div class="museum-info-count"><span data-m="count">—</span> <small>${E(t('títulos'))}</small></div><p data-m="desc">${E(t('Selecciona una vitrina para descubrir sus temporadas y recorrer la historia del club.'))}</p><div class="museum-info-label">${E(t('Temporadas conquistadas'))}</div><div class="museum-years" data-m="years"></div><button type="button" class="museum-zoom" data-m="zoom">${E(t('Ficha del trofeo'))}</button><div class="museum-info-foot">${E(t('Archivo histórico · Exposición permanente'))}</div></aside></div>
+    <footer class="museum-controls"><div class="museum-hint">◈ ${E(t('Arrastra la sala con el ratón para cambiar de sala · ← → para recorrer las piezas · clic en la vitrina para su ficha'))}</div><div class="museum-actions"><button type="button" data-m="prev">‹ ${E(t('Anterior'))}</button><button type="button" data-m="next">${E(t('Siguiente'))} ›</button></div></footer>`;
     const detail = document.createElement('div');
     detail.className = 'museum-detail';
     detail.setAttribute('role', 'dialog');
@@ -740,7 +740,7 @@ PCF.database = (() => {
       q('[data-m="next"]').disabled = idxs.length < 2;
     }
 
-    function renderRoom(i) {
+    function renderRoom(i, dir) {
       roomIndex = (i + rooms.length) % rooms.length;
       const room = rooms[roomIndex];
       nav.replaceChildren();
@@ -749,7 +749,7 @@ PCF.database = (() => {
         b.type = 'button';
         b.className = 'museum-room-tab' + (j === roomIndex ? ' active' : '');
         b.textContent = r.nombre;
-        b.addEventListener('click', () => renderRoom(j));
+        b.addEventListener('click', () => renderRoom(j, j > roomIndex ? 1 : -1));
         nav.append(b);
       });
       q('.museum-room-sign').textContent = room.eyebrow + '  /  ' + room.desc;
@@ -767,6 +767,10 @@ PCF.database = (() => {
         gallery.classList.toggle('museum-gallery--multi', room.idxs.length > 3);
         gallery.replaceChildren(...room.idxs.map(ix => cards.get(ix)));
         select(room.idxs[0]);
+      if (dir) gallery.animate([
+        { opacity: 0, transform: 'translateX(' + (dir * 52) + 'px)' },
+        { opacity: 1, transform: 'translateX(0)' },
+      ], { duration: 330, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
     }
 
@@ -795,27 +799,30 @@ PCF.database = (() => {
     q('[data-m="zoom"]').addEventListener('click', openDetail);
     detail.querySelector('.museum-detail-close').addEventListener('click', closeDetail);
     detail.addEventListener('click', e => { if (e.target === detail) closeDetail(); });
-    museum.addEventListener('keydown', e => {
+    const alTeclear = e => {
+      if (!document.body.contains(museum)) { document.removeEventListener('keydown', alTeclear); return; }
       if (e.key === 'Escape') closeDetail();
       if (e.key === 'ArrowRight') q('[data-m="next"]').click();
       if (e.key === 'ArrowLeft') q('[data-m="prev"]').click();
-    });
+    };
+    document.addEventListener('keydown', alTeclear);
     q('[data-m="prev"]').addEventListener('click', () => { const ix = rooms[roomIndex].idxs; select(ix[(active - 1 + ix.length) % ix.length]); });
     const hall = museum.querySelector('.museum-hall');
     let arrastreX = null, arrastreY = null;
-    hall.addEventListener('pointerdown', e => { arrastreX = e.clientX; arrastreY = e.clientY; });
+    hall.addEventListener('pointerdown', e => { arrastreX = e.clientX; arrastreY = e.clientY; try { hall.setPointerCapture(e.pointerId); } catch (err) {} });
     hall.addEventListener('pointerup', e => {
       if (arrastreX == null) return;
       const dx = e.clientX - arrastreX, dy = e.clientY - arrastreY;
       arrastreX = null;
       if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        renderRoom((roomIndex + (dx < 0 ? 1 : -1) + rooms.length) % rooms.length);
+        renderRoom((roomIndex + (dx < 0 ? 1 : -1) + rooms.length) % rooms.length, dx < 0 ? 1 : -1);
       }
     });
     hall.addEventListener('pointercancel', () => { arrastreX = null; });
     q('[data-m="next"]').addEventListener('click', () => { const ix = rooms[roomIndex].idxs; select(ix[(active + 1) % ix.length]); });
     museum.tabIndex = -1;
     renderRoom(0);
+    museum.focus({ preventScroll: true });
   }
 
   function mountGaleria() {
