@@ -155,7 +155,7 @@ PCF.league = (() => {
     addNews('El {u} disputará esta temporada la Copa de la UEFA y la Copa del Rey.', { u: TEAM[U].name }, 'Club');
     {
       const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));
-      addNews('La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.', { n: eu ? Math.round(D.startBudget * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(D.startBudget * PCF.moneyEraK())), u: eu ? 'euros' : 'pesetas' }, 'Club');
+      addNews('La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.', { n: eu ? Math.round(D.startBudget * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(D.startBudget * PCF.moneyEraK())), u: '@' + (eu ? 'euros' : 'pesetas') }, 'Club');
     }
     return S;
   }
