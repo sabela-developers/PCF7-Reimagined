@@ -665,8 +665,8 @@
       <button class="btn ${activa === 'alineacion' ? '' : 'btn--ghost'}" data-open="alineacion" ${activa === 'alineacion' ? 'disabled' : ''}>${t('Alineación')}</button>
       <button class="btn ${activa === 'entrenamiento' ? '' : 'btn--ghost'}" data-open="entrenamiento" ${activa === 'entrenamiento' ? 'disabled' : ''}>${t('Entrenamiento')}</button>
       <button class="btn ${activa === 'lesionados' ? '' : 'btn--ghost'}" data-open="lesionados" ${activa === 'lesionados' ? 'disabled' : ''}>${t('Lesionados')}</button>
-      <button class="btn ${activa === 'estadisticas' ? '' : 'btn--ghost'}" data-open="estadisticas" ${activa === 'estadisticas' ? 'disabled' : ''}>${t('Estadísticas')}</button>
       <button class="btn ${activa === 'seguros' ? '' : 'btn--ghost'}" data-open="seguros" ${activa === 'seguros' ? 'disabled' : ''}>${t('Seguros')}</button>
+      <button class="btn ${activa === 'estadisticas' ? '' : 'btn--ghost'}" data-open="estadisticas" ${activa === 'estadisticas' ? 'disabled' : ''}>${t('Estadísticas')}</button>
     </div>`;
 
   const SECTIONS = {
@@ -1224,6 +1224,8 @@
 
       const lesionados = rows.filter(p => p.injured);
       const costeSem = lesionados.reduce((sum, p) => sum + (L.injuryInfo(p) || { cost: 0 }).cost, 0);
+      const costeRest = lesionados.reduce((sum, p) => sum + (L.injuryInfo(p) || { restante: 0 }).restante, 0);
+      const semanasTot = lesionados.reduce((sum, p) => sum + p.injured, 0);
       const asegurados = rows.filter(p => L.isInsured(p.id));
       const primasSem = asegurados.reduce((sum, p) => sum + L.insurePremium(p), 0);
 
@@ -1241,7 +1243,14 @@
               <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th><th>${t('Estado')}</th>
               <th>${t('Semanas')}</th><th class="num" title="${t('Coste semanal del tratamiento')}">${t('Fisio/sem')}</th>
               <th class="num" title="${t('Coste total que queda de tratamiento')}">${t('Coste')}</th><th>${t('Seguro')}</th>
-            </tr></thead><tbody>${cuerpo}</tbody></table>
+            </tr></thead><tbody>${cuerpo}</tbody>
+            <tfoot><tr class="est__total">
+              <td></td><td>${t('TOTAL EQUIPO')}</td><td></td>
+              <td class="num">${semanasTot || '—'}</td>
+              <td class="num">${costeSem ? fmtCoste(costeSem) : '—'}</td>
+              <td class="num">${costeRest ? fmtCoste(costeRest) : '—'}</td>
+              <td class="num">${primasSem ? fmtCoste(primasSem) + '/' + t('sem') : '—'}</td>
+            </tr></tfoot></table>
             </div>
           </div>
           <div class="ent__side les__side">
@@ -1464,9 +1473,9 @@
                 <tfoot>
                   <tr class="est__total">
                     <td></td><td>${t('TOTAL EQUIPO')}</td>
-                    <td colspan="6" class="seg__totlabel">${t('SUELDO SEMANAL')} / ${t('COSTE SEMANAL')}</td>
+                    <td colspan="6" class="seg__totlabel">${primasSem > 0 ? `${t('con primas')}: ${fmtSueldo(r1(sueldosSem + primasSem))}/${t('sem')}` : ''}</td>
                     <td class="num seg__wage">${fmtSueldo(r1(sueldosSem))}</td>
-                    <td class="seg__totcost">${fmtSueldo(r1(sueldosSem + primasSem))}</td>
+                    <td></td>
                     <td class="num">${primasSem > 0 ? fmtSueldo(r1(primasSem)) : '—'}</td>
                   </tr>
                 </tfoot>
