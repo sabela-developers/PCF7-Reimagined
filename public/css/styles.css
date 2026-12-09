@@ -1324,6 +1324,9 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 .tac__controls .fgrid, .ali__systems .fgrid { gap: 6px; }
 .tac__controls .fmini, .ali__systems .fmini { width: 52px; padding: 4px 4px 5px; gap: 3px; }
 .ali__systems .fmini { width: 44px; }
+/* las explicaciones de sistema son del modal de predefinidas: en las
+   minitarjetas compactas de alineación/tácticas no caben y se solapaban */
+.tac__controls .fmini__desc, .ali__systems .fmini__desc { display: none; }
 .ali__systems .fmini__name { font-size: 8px; }
 .tac__controls .fmini__name, .ali__systems .fmini__name { font-size: 9px; letter-spacing: .01em; }
 .tactics { max-width: 620px; }
