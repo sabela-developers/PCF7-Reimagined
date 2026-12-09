@@ -1,4 +1,25 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, noche)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10)
+
+## Sesion 2026-12-10: ALINEACION con las TRES SECCIONES del PCF + intercambio por clic
+
+- La tabla de alineacion tiene las tres secciones del original: ALINEADOS (11,
+  separador oro), CONVOCADOS (banquillo de la convocatoria) y NO CONVOCADOS.
+- INTERCAMBIO POR CLIC estilo PCF (app.js, helper swapJugadores + tac-player):
+  seleccionas un jugador y pulsas otro — titular/convocado/no-convocado se
+  intercambian de seccion uno a uno (el numero de convocados no varia, no
+  hace falta cupo). Lesionados no pueden entrar en la convocatoria asi.
+  El intercambio es universal: tambien funciona en la tabla de la pizarra.
+- Aviso de "menos de once convocados sanos" corregido: contaba solo el
+  banquillo tras el split de secciones; ahora mira toda la convocatoria.
+- Verificado e2e (tools/_probe-swap.mjs): secciones con contadores correctos,
+  Hierro<->Cesar Sanchez intercambiados en vivo, 0 errores JS.
+- PENDIENTE de pulido que el usuario aun no ha visto/pedido: que al colocar
+  por posicion de campo un NO convocado se pueda elegir con quien intercambiar
+  (hoy se bloquea con aviso), y revisar si quiere quitar los botones +/-
+  ahora que el intercambio existe (se conservan porque cubren el caso de
+  convocatoria incompleta: los swaps son 1a1 y no pueden crecer el cupo).
+
+## Historico — relevo anterior: pantallas del manager y TACTICA (actualizado 2026-12-09, noche)
 
 ## Commiteado y verificado esta sesion (tanda 3: ALINEACION con CONVOCATORIA DE 18)
 

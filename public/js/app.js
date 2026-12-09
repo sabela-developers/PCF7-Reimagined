@@ -935,9 +935,13 @@
         return i >= 0 && slots[i] ? slots[i].pos : null;
       };
       const byPosMed = (a, b) => order[a.pos] - order[b.pos] || b.med - a.med;
-      const conv = s.squad.filter(p => L.isConvocado(p.id)).sort(byPosMed);
+      /* Las tres secciones del PCF: alineados (el once), convocados (la
+         convocatoria sin hueco en el once) y no convocados. */
+      const alineados = s.squad.filter(p => xi.has(p.id)).sort(byPosMed);
+      const conv = s.squad.filter(p => L.isConvocado(p.id) && !xi.has(p.id)).sort(byPosMed);
       const noConv = s.squad.filter(p => !L.isConvocado(p.id)).sort(byPosMed);
-      const nFit = conv.filter(p => !p.injured).length;
+      const totalConv = s.squad.filter(p => L.isConvocado(p.id)).length;
+      const nFit = s.squad.filter(p => L.isConvocado(p.id) && !p.injured).length;
 
       const filaJ = p => {
         const enXi = xi.has(p.id);
@@ -990,7 +994,7 @@
         html: `<div class="ali">
           <div class="ali__main">
             <div class="ali__bar">
-              <span class="ali__count${conv.length >= L.MAX_CONV ? ' is-full' : ''}" data-tip="${esc(t('Con + y − mueves jugadores dentro y fuera de la convocatoria: solo los convocados pueden jugar el partido'))}">${t('Convocatoria')} <b>${conv.length}/${L.MAX_CONV}</b></span>
+              <span class="ali__count${totalConv >= L.MAX_CONV ? ' is-full' : ''}" data-tip="${esc(t('Con + y − mueves jugadores dentro y fuera de la convocatoria: solo los convocados pueden jugar el partido'))}">${t('Convocatoria')} <b>${totalConv}/${L.MAX_CONV}</b></span>
               <button class="btn" data-action="conv-auto" data-tip="${esc(t('Los 20 mejores sanos con al menos dos porteros'))}">${t('Convocatoria automática')}</button>
               <button class="btn" data-action="auto-xi" data-tip="${esc(t('El segundo entrenador elige el once entre los convocados'))}">${t('Alineación automática')}</button>
             </div>
@@ -1004,7 +1008,9 @@
               <th title="${t('Demarcación natural')}">${t('Rol')}</th><th title="${t('Demarcación en el sistema')}">${t('Dem')}</th>
               <th class="num" title="${t('Convocatoria')}">${t('C')}</th>
             </tr></thead><tbody>
-              ${sepRow(t('Jugadores convocados · {n} de {m}', { n: conv.length, m: L.MAX_CONV }), 'ali__sep--in')}
+              ${sepRow(t('Alineados · {n}', { n: alineados.length }), 'ali__sep--xi')}
+              ${alineados.map(filaJ).join('')}
+              ${sepRow(t('Convocados · {n}', { n: conv.length }), 'ali__sep--in')}
               ${conv.map(filaJ).join('')}
               ${sepRow(t('Jugadores no convocados'), 'ali__sep--out')}
               ${noConv.map(filaJ).join('')}
@@ -1020,7 +1026,7 @@
             <div class="field ali__systems"><span class="field__label">${t('Sistema')}</span>${formationButtons()}</div>
             <p class="note ali__hint">${selPlayer
               ? t('Colocando a {p}: pulsa una posición del campo.', { p: `<strong>${esc(selPlayer.short)}</strong>` })
-              : t('Pulsa un convocado y después una posición del campo.')}</p>
+              : t('Pulsa un jugador y después otro para intercambiarlos, o una posición del campo.')}</p>
             ${nFit < 11 ? `<p class="note ali__warn">${t('¡Ojo! Hay menos de once convocados sanos: el segundo tendrá que improvisar.')}</p>` : ''}
           </div>
         </div>`
@@ -1731,6 +1737,36 @@
     tip(fx ? `${comp} · ${fxLabel(fx)}: ${L.team(fx.h).name} - ${L.team(fx.a).name} (${when})` : t('{comp}: rival por sortear ({when})', { comp, when }));
   }
 
+    /* Intercambio directo al estilo PCF: con un jugador seleccionado, pulsar
+       otro los intercambia de seccion — titular por convocado (le cede el
+       puesto del once), convocado por no convocado (intercambian la ficha de
+       convocatoria) y titular por no convocado (el nuevo lo hereda todo).
+       Los intercambios son uno a uno: el numero de convocados nunca varia.
+       Un lesionado no puede entrar en la convocatoria por este camino. */
+    const swapJugadores = (a, b) => {
+      const s = S();
+      const xiA = s.xi.indexOf(a), xiB = s.xi.indexOf(b);
+      const convA = L.isConvocado(a), convB = L.isConvocado(b);
+      const pB = L.player(b);
+      if (pB && pB.injured && !convB) {
+        toast(t('{p} está lesionado: no puede entrar en la convocatoria', { p: pB.short }), false);
+        return false;
+      }
+      if (xiA >= 0 && xiB >= 0) {
+        const tmp = s.xi[xiA]; s.xi[xiA] = s.xi[xiB]; s.xi[xiB] = tmp;
+      } else if (xiA >= 0) {
+        s.xi[xiA] = b;
+        if (!convB && Array.isArray(s.squad18)) s.squad18 = s.squad18.filter(x => x !== a).concat([b]);
+      } else if (xiB >= 0) {
+        s.xi[xiB] = a;
+        if (!convA && Array.isArray(s.squad18)) s.squad18 = s.squad18.filter(x => x !== b).concat([a]);
+      } else if (convA !== convB && Array.isArray(s.squad18)) {
+        const sale = convA ? a : b, entra = convA ? b : a;
+        s.squad18 = s.squad18.filter(x => x !== sale).concat([entra]);
+      } else return false;
+      return true;
+    };
+
   const ACTIONS = {
     'tac-mode': (arg) => {
       if (!['pizarra', 'avanzadas'].includes(arg)) return;
@@ -1773,19 +1809,25 @@
     },
     'adv-restart': () => { Sound.click(); refresh(); },
     'tac-player': (arg) => {
-      /* Clic en la tabla (pizarra o alineación): si hay un slot del campo
-         elegido, el jugador ocupa esa posición; si no, queda seleccionado
-         para colocar. Solo los convocados pueden entrar en el once. */
+      /* Clic en la tabla al estilo PCF: un jugador seleccionado y pulsas
+         OTRO jugador y se intercambian de seccion (titular/convocado/no
+         convocado). Con un slot del campo elegido, el jugador ocupa esa
+         posicion (solo convocados). El mismo jugador deselecciona. */
       const id = arg;
       const p = L.player(id);
       if (!p) return;
-      if (!L.isConvocado(id)) {
-        if (selSlot != null && typeof selSlot === 'number') selSlot = null;
-        toast(t('{p} no está en la convocatoria: convócalo primero en la pantalla de alineación', { p: p.short }), false);
-        Sound.click(); refresh();
+      if (typeof selSlot === 'string' && selSlot[0] === 'p' && selSlot.slice(1) !== id) {
+        if (swapJugadores(selSlot.slice(1), id)) Sound.click();
+        selSlot = null;
+        refresh(); renderInfo();
         return;
       }
       if (selSlot != null && typeof selSlot === 'number') {
+        if (!L.isConvocado(id)) {
+          toast(t('{p} no está en la convocatoria: intercámbialo por un convocado en la tabla', { p: p.short }), false);
+          Sound.click(); refresh();
+          return;
+        }
         if (!L.setSlot(selSlot, id)) toast(t('No se puede colocar ahí'), false);
         selSlot = null;
       }

@@ -4914,6 +4914,7 @@ tr.is-hot td{filter:brightness(1.45)}
 .ali__count.is-full{border-color:#d4af37;box-shadow:0 0 10px rgba(212,175,55,.25)}
 .ali__sep td{padding:6px 10px;font:800 11px 'Chakra Petch',sans-serif;letter-spacing:.09em;text-transform:uppercase;
  border-bottom:1px solid rgba(185,149,83,.4)}
+.ali__sep--xi td{background:linear-gradient(90deg,rgba(212,175,55,.42),rgba(212,175,55,.10));color:#ffe9b8;border-bottom:1px solid rgba(212,175,55,.6)}
 .ali__sep--in td{background:linear-gradient(90deg,rgba(185,149,83,.30),rgba(185,149,83,.08));color:#ffe5a3}
 .ali__sep--out td{background:linear-gradient(90deg,rgba(19,48,111,.65),rgba(6,20,58,.4));color:#9fb2d8}
 .ali__row--out td{opacity:.78}
