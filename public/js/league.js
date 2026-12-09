@@ -1511,8 +1511,8 @@ PCF.league = (() => {
     if (r.outcome === 'V' && S.bonus) ledger('Primas por victoria {tag}', { tag: r.tag }, -S.bonus * 11);
   }
 
-  /* Crónica del partido como plantilla. Los valores con forma {key, params} o '@texto'
-     se traducen también al mostrarse. */
+  /* Crónica del partido como plantilla. Los valores con forma {key, params} o texto
+     prefijado con @ se traducen también al mostrarse. */
   function chronicle(r) {
     const u = TEAM[U].name, rv = r.rival.name;
     const scorers = r.events.filter(e => e.user && e.type === 'goal').map(e => e.player);

@@ -43,7 +43,8 @@ for (const f of files) {
     while ((c = callRe2.exec(ln)) !== null) res.push(c[2].replace(/\\"/g, '"'));
     while ((c = atRe.exec(ln)) !== null) res.push(c[1]);
     for (const k of res) {
-      if (!k || inT.has(k)) continue;
+      /* las cadenas sin letras no son texto traducible (misma regla que raw()) */
+      if (!k || inT.has(k) || !/[\p{L}]/u.test(k)) continue;
       const sig = k + '|' + bucket(f, lineNo);
       if (seen.has(sig)) continue;
       seen.add(sig);

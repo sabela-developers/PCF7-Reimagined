@@ -1040,7 +1040,10 @@ PCF.i18n = (() => {
     if (!fallback.trim()) return fallback;
     const row = T[key] || T[fallback];
     if (row && row[IDX[lang]] != null) return row[IDX[lang]];
-    missing.add(key);
+    /* Las cadenas sin ninguna letra (simbolos como «—», separadores, cifras)
+       no son texto traducible en ningun idioma: se resuelven contra T si
+       tienen fila, pero no se anotan como deuda cuando faltan. */
+    if (/\p{L}/u.test(fallback)) missing.add(key);
     return fallback;
   }
 
