@@ -3,7 +3,7 @@
    Comprueba: la pantalla propia dentro del stage (no modal), 18 convocados
    por defecto con el once dentro, las secciones CONVOCADOS/NO CONVOCADOS,
    el panel de MEDIA EQUIPO con las 6 categorías, meter/sacar respetando el
-   tope de 18 y el mínimo de sanos, que un NO convocado no puede entrar en
+   tope dinámico (L.MAX_CONV, hoy 20) y el mínimo de sanos, que un NO convocado no puede entrar en
    el once, que desconvocar a un titular repara su slot con otro convocado,
    que un lesionado no se puede convocar pero sí ocupa sitio hasta sacarlo,
    la convocatoria/alineación automáticas, que los relevos de repairXI salen
@@ -34,7 +34,8 @@ page.on('pageerror', (err) => errors.push('PAGEERROR: ' + err.message));
 page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text().slice(0, 180)); });
 const check = (cond, msg) => { if (!cond) fails.push(msg); };
 
-await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
+await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+await page.waitForFunction(() => window.PCF && PCF.league, { timeout: 20000 });
 await page.waitForTimeout(1000);
 
 /* --- flujo hasta el despacho con Real Madrid 2000/01 --- */
@@ -61,11 +62,13 @@ const boot = await page.evaluate(() => ({
   squad: PCF.league.state.squad.length,
   conv: (PCF.league.state.squad18 || []).length,
   xi: PCF.league.state.xi.length,
+  maxConv: PCF.league.MAX_CONV,
 }));
 console.log('=== ARRANQUE ===');
 console.log(JSON.stringify(boot, null, 1));
 check(boot.booted, 'packboot no arrancó');
-check(boot.conv === 18, `convocatoria inicial ${boot.conv} != 18`);
+const MAXC = boot.maxConv || 18;
+check(boot.conv === MAXC, `convocatoria inicial ${boot.conv} != ${MAXC}`);
 
 /* --- abrir ALINEACIÓN: pantalla propia dentro del stage, no modal --- */
 await page.locator('[data-open="alineacion"]').first().click();
@@ -114,7 +117,7 @@ check(ini.botonesConv === ini.squadTotal, 'no todas las filas tienen botón de c
 check(ini.xiEnConv, 'el once inicial no está dentro de la convocatoria');
 check(ini.medRows === 6, `categorías de media equipo ${ini.medRows} != 6`);
 check(Number(ini.medHead) >= 60 && Number(ini.medHead) <= 99, `media equipo fuera de rango: ${ini.medHead}`);
-check(ini.countTxt === '18/18', `contador inicial ${ini.countTxt} != 18/18`);
+check(ini.countTxt === `${MAXC}/${MAXC}`, `contador inicial ${ini.countTxt} != ${MAXC}/${MAXC}`);
 check(ini.minis >= 10 && ini.slots === 11, 'el minicampo o los sistemas no se pintaron');
 await page.screenshot({ path: `${outDir}/alineacion-general.png` });
 
@@ -134,8 +137,8 @@ const trasSacar = await page.evaluate((id) => ({
 }), victima.id);
 console.log(`=== TRAS SACAR A ${victima.name} ===`);
 console.log(JSON.stringify(trasSacar, null, 1));
-check(trasSacar.n === 17 && !trasSacar.dentro, `sacar no funcionó (${trasSacar.n}, dentro=${trasSacar.dentro})`);
-check(trasSacar.countTxt === '17/18', `contador tras sacar ${trasSacar.countTxt} != 17/18`);
+check(trasSacar.n === MAXC - 1 && !trasSacar.dentro, `sacar no funcionó (${trasSacar.n}, dentro=${trasSacar.dentro})`);
+check(trasSacar.countTxt === `${MAXC - 1}/${MAXC}`, `contador tras sacar ${trasSacar.countTxt} != ${MAXC - 1}/${MAXC}`);
 
 /* --- con 17 hay hueco: cualquier no convocado sano sí puede entrar --- */
 await page.locator(`button[data-action="conv-toggle"][data-arg="${victima.id}"]`).first().click();
@@ -143,7 +146,7 @@ await page.waitForTimeout(600);
 const trasMeter = await page.evaluate((id) => ({
   n: PCF.league.state.squad18.length, dentro: PCF.league.state.squad18.includes(id),
 }), victima.id);
-check(trasMeter.n === 18 && trasMeter.dentro, `meter de nuevo no funcionó (${trasMeter.n})`);
+check(trasMeter.n === MAXC && trasMeter.dentro, `meter de nuevo no funcionó (${trasMeter.n})`);
 
 /* --- el tope de 18 manda: convocar a otro con la lista llena se rechaza --- */
 const fuera = await page.evaluate(() => {
@@ -161,7 +164,7 @@ const tope = await page.evaluate((id) => ({
 }), fuera.id);
 console.log(`=== TOPE CON ${fuera.name} ===`);
 console.log(JSON.stringify(tope, null, 1));
-check(tope.n === 18 && !tope.dentro, 'el tope de 18 no se respetó');
+check(tope.n === MAXC && !tope.dentro, `el tope de ${MAXC} no se respetó`);
 check(tope.toastVisible && /completa|saca/i.test(tope.toast), `no salió el aviso de convocatoria llena (${tope.toast})`);
 await page.screenshot({ path: `${outDir}/alineacion-tope.png` });
 
@@ -270,7 +273,7 @@ const auto = await page.evaluate(() => {
 });
 console.log('=== CONVOCATORIA AUTOMÁTICA ===');
 console.log(JSON.stringify(auto, null, 1));
-check(auto.n === 18, `convocatoria automática con ${auto.n} != 18`);
+check(auto.n === MAXC, `convocatoria automática con ${auto.n} != ${MAXC}`);
 check(auto.porters >= 2, `convocatoria automática con ${auto.porters} porteros < 2`);
 check(auto.xiOk, 'el once no quedó dentro de la convocatoria automática');
 check(auto.sanos >= 14, 'la automática dejó demasiados lesionados dentro');
@@ -293,7 +296,7 @@ const minimo = await page.evaluate(() => {
     if (sacados.length > 8) break;
   }
   const fitFinal = s.squad.filter((p) => s.squad18.includes(p.id) && !p.injured).length;
-  sacados.forEach((id) => { if (!s.squad18.includes(id) && s.squad18.length < 18) s.squad18.push(id); });
+  sacados.forEach((id) => { if (!s.squad18.includes(id) && s.squad18.length < L.MAX_CONV) s.squad18.push(id); });
   return { rechazo, fitFinal, restaurados: s.squad18.length };
 });
 console.log('=== MÍNIMO DE SANOS ===');
@@ -384,7 +387,8 @@ const antes = await page.evaluate(() => {
   PCF.league.save();
   return { conv: s.squad18.slice(), n: s.squad18.length };
 });
-await page.reload({ waitUntil: 'networkidle' });
+await page.reload({ waitUntil: 'domcontentloaded' });
+await page.waitForFunction(() => window.PCF && PCF.league && PCF.league.state, { timeout: 20000 });
 await page.waitForTimeout(1500);
 const pers = await page.evaluate(() => ({
   conv: (PCF.league.state.squad18 || []).slice(),
@@ -397,6 +401,6 @@ check(JSON.stringify(pers.conv) === JSON.stringify(antes.conv), 'la convocatoria
 console.log('\n=== RESULTADO ===');
 if (errors.length) { console.log('ERRORES JS:'); errors.forEach((e) => console.log('  ' + e)); }
 if (fails.length) { console.log('FALLOS:'); fails.forEach((f) => console.log('  ' + f)); }
-if (!errors.length && !fails.length) console.log('TODO EN VERDE — convocatoria de 18 correcta');
+if (!errors.length && !fails.length) console.log('TODO EN VERDE — convocatoria correcta (tope ' + MAXC + ')');
 await browser.close();
 process.exit(errors.length || fails.length ? 1 : 0);

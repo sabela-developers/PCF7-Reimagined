@@ -163,8 +163,10 @@ en  — leerlo antes de tocar el manager.
   OJO 2: la rejilla de alineación vive en `.ali__systems` (la pantalla nueva
   de la tanda convocatoria), ya no en `.lineup`.
 - `node tools/visual/smoke-alineacion.mjs` — e2e de ALINEACIÓN con
-  CONVOCATORIA DE 18 (ladrillo 2026-12-09): pantalla propia en el stage (la
-  modal vieja se borró), `state.squad18` con tope 18 y mínimo 14 sanos, los
+  CONVOCATORIA (ladrillo 2026-12-09, tope 20 desde el refinado posterior —
+  el harness lee L.MAX_CONV en vivo, no números fijos): pantalla propia en
+  el stage (la modal vieja se borró), `state.squad18` con tope MAX_CONV y
+  mínimo 14 sanos, los
   lesionados no se convocan pero ocupan sitio hasta sacarlos, solo los
   convocados entran en el once (setSlot/autoPick/repairXI filtrados; NO hay
   sustituciones en vivo en simMatch — los relevos son pre-partido en
@@ -174,6 +176,29 @@ en  — leerlo antes de tocar el manager.
   harness se pincha `#modal [data-open="alineacion"]`. Fichajes y perlas
   entran solos en la convocatoria si hay hueco. RE/AG en tablas son
   Resistencia/Regate (antes ponía Remate/Agilidad, deshonesto con el modelo).
+
+- `node tools/visual/smoke-entrenamiento.mjs` — e2e de ENTRENAMIENTO
+  (ladrillo 2026-12-09/10): pantalla propia en el stage con tabla por líneas
+  y estrellas EF/ME, `state.training[id]={cat,pts,mp}` con UNA categoría por
+  jugador y tope total 30 (MAX_TRAIN), progresión semanal real en playLiga
+  (trainWeek): pts a ritmo base 12/sem modulado por edad (<21 ×1.6 … 32+
+  ×0.4), nivel del preparador físico único ×(0.7+0.15·nvl) — NO hay 12
+  entrenadores por categoría —, dificultad del atributo (<80 ×1, 80-89 ×0.8,
+  90+ ×0.55) y azar ×0.8-1.2; a los 100 pts el atributo sube +1 (techo 97).
+  La MEDIA sube +1 por cada 3.0 de mérito ponderado por los pesos de la
+  demarcación (POSITION_WEIGHTS) y CA queda arrastrada a ≥med−1. E.FORMA no
+  sube atributos: +4/sem de recuperación y sin desgaste de titular (verificado
+  con experimento controlado 84 vs 80). GENERAL retrabaja el punto flojo
+  actual; AGRESIVIDAD quedó fuera (no existe el atributo en los datos).
+  AUTO: porteros→PO, 30+→EF, resto→su clave más floja, solo rellena huecos.
+  El harness asigna a mano, usa AUTO, juega la jornada 1 por la interfaz,
+  acelera 24 jornadas con L.playNext() en evaluate (mismo camino real),
+  ejerce el tope 30 con fichas sintéticas sin grabar y verifica persistencia
+  con recarga. OJO: tanto este como smoke-alineacion arrancan con
+  domcontentloaded + waitForFunction de PCF.league — networkidle se volvió
+  flakey en esta máquina; aplicar el mismo patrón si otro humo muere en el
+  goto/reload. Si el vite de 5194 cae, relanzarlo desacoplado con
+  Start-Process (el `(npx vite &)` de git-bash muere con el shell).
 
 ## Marco del escenario (2026-12-06)
 

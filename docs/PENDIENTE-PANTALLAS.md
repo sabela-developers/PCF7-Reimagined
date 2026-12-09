@@ -19,6 +19,81 @@
   ahora que el intercambio existe (se conservan porque cubren el caso de
   convocatoria incompleta: los swaps son 1a1 y no pueden crecer el cupo).
 
+## Sesion 2026-12-09/10 (linea paralela de pantallas): ENTRENAMIENTO jugable
+
+AVISO DE CONCURRENCIA REAL: mientras esta tanda se escribia, la otra sesion
+commiteo `99790e5` (convocatoria de 20 + kit real + un solo scroll) y su
+commit barrio los cambios de public/ de esta tanda que aun estaban sin
+commitear en el working tree compartido. Resultado: el modelo y la pantalla
+de entrenamiento quedaron DENTRO de `99790e5` mezclados con el refinado de
+alineacion; el commit propio de esta tanda solo lleva la fila de menu en
+index.html, los harnesses y la documentacion. Leccion operativa: commit
+temprano del slice propio en cuanto pinte, no esperar al final de la tanda.
+La convocatoria subio de 18 a 20 (decision del usuario): smoke-alineacion.mjs
+lee ahora L.MAX_CONV en vivo en vez de numeros fijos.
+
+- MODELO (league.js) — decisiones tomadas:
+  - `state.training` por id de jugador `{ cat, pts, mp }`: UNA sola categoria
+    por jugador (como en PCF7), tope TOTAL 30 entrenables (`MAX_TRAIN`).
+    Migracion sin subir VERSION: normalize en load() descarta fichas huerfanas,
+    categorias desconocidas y corrige tipos (patron squad18/tactics).
+  - 11 categorias: GENERAL/VELOCIDAD/RESISTENCIA/CALIDAD/E.FORMA/PORTERO/
+    PASE/REGATE/REMATE/ENTRADAS/TIRO. AGRESIVIDAD de la spec NO existe como
+    atributo real en los packs (AG es REGATE en este fork): se dejo fuera en
+    vez de inventar un parametro fantasma. CALIDAD (CA) si es entrenable
+    aunque nace como convencion media-1: representa pulir la tecnica global;
+    el modelo mantiene la invariante CA>=med-1 cuando la media sube.
+  - PROGRESION SEMANAL REAL: playLiga llama a trainWeek() una vez por jornada
+    de liga (no en copas). Ritmo base 12 pts/semana modulado por edad
+    (<21 x1.6, 21-24 x1.3, 25-28 x1.0, 29-31 x0.65, 32+ x0.4), nivel del
+    PREPARADOR FISICO x(0.7+0.15*nivel) — a nivel 5 inicial x1.45; NO se
+    inventaron los 12 entrenadores por categoria del PCF7, el preparador es
+    la cabeza unica mejorable con dinero como cualquier empleado —,
+    dificultad del atributo (x1.0 <80, x0.8 en 80-89, x0.55 en 90+) y azar
+    x0.8-1.2. A los 100 pts el atributo sube +1 (techo 97). Medido en el
+    harness: un joven con atributo flojo sube ~1 punto cada 4-5 semanas;
+    un veterano con atributo alto tarda 15+.
+  - MEDIA: cada +1 de atributo suma peso-en-la-demarcacion puntos de merito
+    (mp) segun POSITION_WEIGHTS del propio motor; a los 3.0 la media sube +1.
+    Entrenar el atributo clave del puesto (peso 1.0-1.2) mueve la media el
+    doble de rapido que uno marginal (0.4). CA queda arrastrada a >=med-1.
+  - E.FORMA no sube atributos ni acumula pts: +4/semana de recuperacion de
+    forma y el titular no se desgasta ese partido. Verificado con experimento
+    controlado: dos suplentes a forma 70, el de E.FORMA acabo en 84 y el
+    control en 80 tras una jornada real por la interfaz.
+  - GENERAL retrabaja cada semana el atributo entrenable mas flojo segun los
+    pesos de SU demarcacion. Los lesionados no entrenan durante la baja.
+  - AUTO: porteros a PORTERO, veteranos (30+) a E.FORMA, el resto a su
+    atributo clave mas flojo (peso>=0.5); solo rellena huecos, respeta lo
+    asignado a mano. Cambiar de categoria reinicia los pts de esa ficha.
+  - API: TRAIN_CATS, MAX_TRAIN, trainingCount, trainTargetOf(p),
+    setTraining(id, cat|null) — rechazos 'tope'/'categoria' —, autoTraining().
+- UI: pantalla propia `entrenamiento` dentro del stage, cuarta fila del
+  bloque Pizarra con icono i3-youth reutilizado. Tabla por lineas con
+  separadores PORTEROS/DEFENSAS/CENTROCAMPISTAS/DELANTEROS, columnas
+  Nº/Jugador/Edad/EF/ME/Entrenando/Progreso/Trabajo: estrellas EF y ME
+  sobre 5, objetivo real en curso («FE 83»), barra porcentual hacia el
+  siguiente punto (+FORMA en los de E.FORMA) y desplegable compacto por
+  jugador. La fila con trabajo se filetea en oro. Contador «Entrenando n/30»,
+  boton AUTO y panel lateral con el preparador (retrato, barras de nivel,
+  multiplicador real, boton de mejora enlazado al sistema de empleados),
+  reparto por categorias y notas honestas de la mecanica.
+- Verificado e2e con `node tools/visual/smoke-entrenamiento.mjs` — 0 errores
+  JS, 0 fallos, dos veces: arranque Real Madrid 2000/01, 4 lineas, 24
+  selects, contador 0/30, preparador x1.45; asignacion manual a Pavon;
+  AUTO 24/24 con porteros PO y veteranos EF; experimento E.FORMA +4 exactos;
+  24 jornadas por el camino real de playNext: 56-60 puntos de atributo
+  ganados, 2-3 medias subidas (Casillas 79-80), invariante CA>=med-1 intacta;
+  tope 30 ejercido con fichas sinteticas sin grabar (admite 6, rechaza el
+  31); persistencia tras recarga con pts intactos. En verde ademas:
+  smoke-alineacion (MAX_CONV dinamico), smoke-tactica, smoke-engine,
+  npm test 15/15 y build ok. Capturas en artifacts/visual/entrenamiento-*.png.
+- Endurecimiento de harnesses: networkidle se volvio flakey (cuelgue
+  intermitente); smoke-alineacion y smoke-entrenamiento arrancan con
+  domcontentloaded + waitForFunction de PCF.league. El vite de 5194 se cayo
+  a mitad de sesion y hubo que relanzarlo desacoplado con Start-Process —
+  el (npx vite &) de git-bash muere con el shell.
+
 ## Historico — relevo anterior: pantallas del manager y TACTICA (actualizado 2026-12-09, noche)
 
 ## Commiteado y verificado esta sesion (tanda 3: ALINEACION con CONVOCATORIA DE 18)
@@ -175,11 +250,9 @@ propias en el contenedor, lenguaje del manager):
    menor anotado: el minicampo no pinta las flechas de avanzadas (se editan
    en la pizarra; meterlas aqui seria duplicar la pizarra — si al usuario lo
    echa en falta se valoran en solo lectura).
-2. ENTRENAMIENTO: tabla por lineas (POR/DEF/MED/DEL) con estrellas EF y ME,
-   asignacion de entrenamiento por atributo (GENERAL/VELOCIDAD/RESISTENCIA/
-   AGRESIVIDAD/CALIDAD/E.FORMA/PORTERO/PASE/REGATE/REMATE/ENTRADAS/TIRO),
-   entrenadores actuales por categoria con nivel, tope TOTAL 30 jugadores
-   entrenables, boton AUTO. Sistema nuevo de progresion semanal.
+2. ~~ENTRENAMIENTO~~ — HECHO (sesion 2026-12-09/10, ver arriba). Decisiones:
+   AGRESIVIDAD fuera (no existe el atributo), preparador fisico unico como
+   cabeza en vez de 12 entrenadores, media por pesos de demarcacion.
 3. LESIONADOS: tabla por lineas con tipo de lesion, semanas, precio del
    fisio, seguro y coste; fisioterapeuta con estrellas; boton SEGUROS.
    (hoy la lesion es solo un flag — hay que darle tipo/duracion/coste).
@@ -196,7 +269,7 @@ propias en el contenedor, lenguaje del manager):
 2. ~~PARAM/CALIF/DORSALES del panel derecho original~~ — EVALUADO (ver
    seccion propia: MEDIA EQUIPO entro, el resto descartado con criterio).
 3. ~~ALINEACION con convocatoria de 18~~ — HECHO (tanda 3).
-4. ENTRENAMIENTO (siguiente pantalla, spec en la seccion de capturas).
+4. ~~ENTRENAMIENTO~~ — HECHO.
 5. LESIONADOS, luego ESTADISTICAS, luego SEGUROS (en ese orden, una por
    sesion, cada una jugable; ESTADISTICAS arrastra la dependencia de
    contadores por partido que tambien alimentaria CALIFICACION).
