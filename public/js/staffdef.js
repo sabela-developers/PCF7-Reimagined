@@ -1,0 +1,266 @@
+/* =========================================================================
+   STAFFDEF — definiciones del sistema de empleados (mega-prompt 2026-12-10)
+   Datos externos al motor: el motor (staff.js) consulta, nunca hardcodea.
+   Profesiones, atributos específicos, especialidades con efecto real,
+   edades orientativas de jubilación y cursos por profesión.
+
+   Formato de cada profesión:
+     dept: departamento A..H
+     attrs: características específicas (con potencial individual por empleado)
+     specs: especialidades — cada una con su efecto medible documentado
+     retire: edad orientativa de jubilación (el individuo varía ±2)
+     courses: catálogo de formación compatible
+   ========================================================================= */
+(function () {
+  const DEPTS = {
+    A: 'Dirección del club', B: 'Cuerpo técnico', C: 'Scouting y fichajes', D: 'Cantera',
+    E: 'Servicios médicos', F: 'Administración y economía', G: 'Comunicación y marketing', H: 'Instalaciones y operaciones'
+  };
+
+  /* Efectos medibles — la moneda del principio 3. Cada especialidad referencia
+     una mecánica real del juego; staff.js los traduce a números cada semana. */
+  const ROLES = {
+    /* ---------- las 8 profesiones activas en F1 ---------- */
+    secretario: {
+      dept: 'A', name: 'Secretario técnico', retire: 68,
+      attrs: ['investigacion', 'analisis', 'negociacion', 'descubrimiento'],
+      specs: {
+        investigador: { name: 'Investigador', fx: 'informes_rapidos', desc: 'Reduce el tiempo de obtención de información de jugadores.' },
+        negociador: { name: 'Negociador', fx: 'mejores_condiciones', desc: 'Mejores condiciones en fichajes y renovaciones.' },
+        analista: { name: 'Analista', fx: 'informes_precisos', desc: 'Informes de jugadores más precisos (menos horquilla).' },
+        descubridor: { name: 'Descubridor', fx: 'hallazgos', desc: 'Más posibilidades de encontrar jugadores desconocidos.' }
+      },
+      courses: ['investigacion_basica', 'investigacion_avanzada', 'negociacion_profesional', 'analisis_avanzado', 'inteligencia_mercado']
+    },
+    segundo: {
+      dept: 'B', name: 'Segundo entrenador', retire: 65,
+      attrs: ['asistencia_tactica', 'observacion', 'entrenamiento', 'motivacion'],
+      specs: {
+        analista_tactico: { name: 'Analista táctico', fx: 'info_rival', desc: 'Mejora el conocimiento del rival antes del partido.' },
+        ayudante: { name: 'Ayudante de entrenamiento', fx: 'entreno_plus', desc: 'Las sesiones de entrenamiento rinden más.' },
+        motivador: { name: 'Motivador', fx: 'moral_plus', desc: 'La moral del vestuario se sostiene mejor.' },
+        estratega: { name: 'Estratega', fx: 'variantes', desc: 'Ayuda a preparar variantes tácticas.' }
+      },
+      courses: ['analisis_tactico', 'metodologia_entrenamiento', 'direccion_grupos', 'observacion_rivales']
+    },
+    medico: {
+      dept: 'E', name: 'Médico', retire: 70,
+      attrs: ['diagnostico', 'prevencion', 'evaluacion', 'seguimiento'],
+      specs: {
+        diagnostico: { name: 'Diagnóstico', fx: 'lesiones_precisas', desc: 'Identifica con exactitud el alcance de cada lesión.' },
+        deportiva: { name: 'Medicina deportiva', fx: 'gestion_medica', desc: 'Mejora la gestión médica general de la plantilla.' },
+        prevencion: { name: 'Prevención', fx: 'menos_lesiones', desc: 'Reduce la probabilidad de lesión en entrenamiento y partido.' },
+        muscular: { name: 'Lesiones musculares', fx: 'musculares_cortas', desc: 'Las lesiones musculares duran menos.' }
+      },
+      courses: ['medicina_deportiva', 'diagnostico_lesiones', 'prevencion_deportiva', 'medicina_muscular']
+    },
+    financiero: {
+      dept: 'F', name: 'Director financiero', retire: 68,
+      attrs: ['planificacion', 'control_gastos', 'financiacion', 'inversiones'],
+      specs: {
+        ahorro: { name: 'Ahorro', fx: 'gastos_menores', desc: 'Optimiza los gastos semanales del club.' },
+        inversiones: { name: 'Inversiones', fx: 'inversiones_rentables', desc: 'Mejora la rentabilidad de las inversiones.' },
+        financiacion: { name: 'Financiación', fx: 'credito_mejor', desc: 'Mejores condiciones de financiación.' },
+        planificador: { name: 'Planificación', fx: 'prevision', desc: 'Anticipa necesidades económicas y evita imprevistos.' }
+      },
+      courses: ['direccion_financiera', 'economia_deportiva', 'gestion_inversiones', 'control_presupuestario']
+    },
+    ojeador: {
+      dept: 'C', name: 'Jefe de ojeadores', retire: 68,
+      attrs: ['organizacion', 'deteccion', 'evaluacion', 'planificacion'],
+      specs: {
+        coordinador: { name: 'Coordinador', fx: 'red_eficiente', desc: 'La red de ojeadores cubre más mercado.' },
+        descubridor: { name: 'Descubridor', fx: 'mercado_raro', desc: 'Aparecen jugadores desconocidos en el mercado.' },
+        juvenil: { name: 'Especialista juvenil', fx: 'jovenes_mercado', desc: 'Más y mejores promesas en el mercado.' },
+        analista: { name: 'Analista', fx: 'medias_precisas', desc: 'Las medias estimadas del mercado son más fiables.' }
+      },
+      courses: ['direccion_scouting', 'deteccion_talento', 'evaluacion_futbolistas', 'organizacion_ojeadores']
+    },
+    preparador: {
+      dept: 'B', name: 'Preparador físico', retire: 65,
+      attrs: ['resistencia', 'fuerza', 'velocidad', 'recuperacion'],
+      specs: {
+        resistencia: { name: 'Resistencia', fx: 'resistencia_plus', desc: 'El equipo mantiene mejor el esfuerzo en los partidos.' },
+        fuerza: { name: 'Fuerza', fx: 'fuerza_plus', desc: 'Mejora el desarrollo de la fuerza en entrenamiento.' },
+        velocidad: { name: 'Velocidad', fx: 'velocidad_plus', desc: 'El trabajo de velocidad rinde más.' },
+        recuperacion: { name: 'Recuperación', fx: 'forma_recupera', desc: 'El estado de forma se recupera más rápido entre partidos.' },
+        integral: { name: 'Preparación integral', fx: 'fisico_equilibrado', desc: 'Trabajo físico equilibrado en todas las capacidades.' }
+      },
+      courses: ['preparacion_fisica', 'entrenamiento_resistencia', 'desarrollo_fuerza', 'velocidad_explosividad', 'recuperacion_deportiva', 'planificacion_cargas']
+    },
+    director: {
+      dept: 'A', name: 'Director deportivo', retire: 68,
+      attrs: ['planificacion', 'negociacion', 'evaluacion', 'gestion'],
+      specs: {
+        negociador: { name: 'Negociador', fx: 'fichajes_mas_baratos', desc: 'Mejores precios y condiciones en fichajes.' },
+        planificador: { name: 'Planificador', fx: 'alertas_plantilla', desc: 'Anticipa posiciones deficitarias de la plantilla.' },
+        constructor: { name: 'Constructor de equipos', fx: 'coherencia', desc: 'La plantilla encaja mejor: menos redundancias y carencias.' }
+      },
+      courses: ['direccion_deportiva', 'negociacion_contratos', 'planificacion_plantillas', 'analisis_mercado']
+    },
+    instalaciones: {
+      dept: 'H', name: 'Responsable de instalaciones', retire: 67,
+      attrs: ['organizacion', 'mantenimiento', 'planificacion', 'recursos'],
+      specs: {
+        deportivas: { name: 'Instalaciones deportivas', fx: 'estadio_mejor', desc: 'Las instalaciones rinden mejor su nivel.' },
+        recursos: { name: 'Optimización de recursos', fx: 'mantenimiento_barato', desc: 'El mantenimiento cuesta menos.' },
+        mejoras: { name: 'Planificación de mejoras', fx: 'obras_eficientes', desc: 'Las mejoras del estadio salen más a cuenta.' }
+      },
+      courses: ['gestion_instalaciones', 'mantenimiento_deportivo', 'administracion_infraestructuras']
+    },
+
+    /* ---------- catálogo F3 (definido ya, contratable en fases siguientes) ---------- */entrenador: rol('B', 'Entrenador', 65, 'tactica,entrenamiento,motivacion,vestuario', [
+        ['tactico', 'Táctico', 'adaptacion_sistema', 'El equipo se adapta mejor al sistema de juego.'],
+        ['ofensivo', 'Ofensivo', 'ataque_plus', 'Potencia el comportamiento ofensivo.'],
+        ['defensivo', 'Defensivo', 'defensa_plus', 'Mejora la organización defensiva.'],
+        ['motivador', 'Motivador', 'moral_alta', 'La moral se mantiene alta.'],
+        ['formador', 'Formador', 'jovenes_evolucion', 'Los jóvenes evolucionan más rápido.']
+      ]),
+    porteros: rol('B', 'Entrenador de porteros', 66, 'reflejos,colocacion,juego_aereo,tecnica', [
+        ['reflejos', 'Reflejos', 'por_reflejos', 'Los porteros mejoran sus intervenciones.'],
+        ['aereo', 'Juego aéreo', 'por_aereo', 'Los porteros dominan las salidas.'],
+        ['colocacion', 'Colocación', 'por_colocacion', 'Mejora posición y anticipación.'],
+        ['pies', 'Juego con los pies', 'por_pies', 'Mejora control y distribución.']
+      ]),
+    analista: rol('B', 'Analista táctico', 68, 'analisis_partidos,debilidades,interpretacion,informes', [
+        ['rivales', 'Analista de rivales', 'debilidades_rival', 'Descubre debilidades del adversario.'],
+        ['propio', 'Analista propio', 'defectos_propios', 'Identifica defectos del equipo.'],
+        ['estrategico', 'Especialista estratégico', 'ajustes', 'Propone sistemas y ajustes.']
+      ]),
+    oj_nacional: rol('C', 'Ojeador nacional', 68, 'conocimiento,deteccion,evaluacion_tecnica,evaluacion_potencial', [
+        ['primera', 'Primera división', 'sc_primera', 'Mejor cobertura de Primera.'],
+        ['inferiores', 'Categorías inferiores', 'sc_inferiores', 'Mejor cobertura de categorías inferiores.'],
+        ['promesas', 'Jóvenes promesas', 'sc_promesas', 'Detecta más promesas nacionales.'],
+        ['veteranos', 'Veteranos', 'sc_veteranos', 'Encuentra oportunidades veteranas.']
+      ]),
+    oj_internacional: rol('C', 'Ojeador internacional', 68, 'conocimiento_int,investigacion,oportunidades,evaluacion', [
+        ['europa', 'Europa', 'sc_europa', 'Cobertura de mercados europeos.'],
+        ['sudamerica', 'Sudamérica', 'sc_sudamerica', 'Cobertura sudamericana.'],
+        ['africa', 'África', 'sc_africa', 'Cobertura africana.'],
+        ['asia', 'Asia y otros', 'sc_asia', 'Cobertura de Asia y otros mercados.']
+      ]),
+    oj_juvenil: rol('C', 'Ojeador juvenil', 68, 'deteccion,potencial_eval,habilidades,proyeccion', [
+        ['precoz', 'Detección precoz', 'cantera_desconocidos', 'Encuentra jóvenes desconocidos.'],
+        ['potencial', 'Potencial', 'potencial_preciso', 'Estima mejor el futuro nivel.'],
+        ['tecnica', 'Técnica', 'joyas_tecnicas', 'Detecta talento técnico.'],
+        ['fisico', 'Físico', 'joyas_fisicas', 'Detecta grandes condiciones físicas.']
+      ]),
+    analista_mercado: rol('C', 'Analista de mercado', 68, 'investigacion_mercado,evaluacion_economica,oportunidades,contratos', [
+        ['oportunidades', 'Oportunidades económicas', 'gangas', 'Detecta gangas del mercado.'],
+        ['libres', 'Jugadores libres', 'libres', 'Encuentra jugadores libres de calidad.'],
+        ['internacional', 'Mercados internacionales', 'mercados_int', 'Mejor lectura de mercados extranjeros.'],
+        ['valor', 'Análisis de valor', 'valor_preciso', 'Estima mejor el valor real de mercado.']
+      ]),
+    dir_cantera: rol('D', 'Director de cantera', 67, 'organizacion_cantera,formacion,deteccion,planificacion_juvenil', [
+        ['formador', 'Formador', 'filial_evolucion', 'Los juveniles del filial evolucionan más rápido.'],
+        ['descubridor', 'Descubridor', 'filial_calidad', 'Las incorporaciones al filial son mejores.'],
+        ['organizador', 'Organizador', 'filial_eficiencia', 'Las categorías inferiores rinden más.'],
+        ['tecnico', 'Técnico', 'filial_tecnica', 'El desarrollo técnico de los jóvenes mejora.']
+      ]),
+    coord_inferiores: rol('D', 'Coordinador de inferiores', 67, 'organizacion,seguimiento,planificacion,evaluacion_juvenil', [
+        ['tecnica', 'Coordinación técnica', 'coord_tecnica', 'Coordinación técnica de los equipos base.'],
+        ['equipos', 'Organización de equipos', 'coord_equipos', 'Los equipos juveniles funcionan mejor.'],
+        ['seguimiento', 'Seguimiento', 'coord_seguimiento', 'La progresión de los jóvenes se aprovecha mejor.']
+      ]),
+    entrenador_juvenil: rol('D', 'Entrenador juvenil', 65, 'tecnica,tactica,motivacion,desarrollo', [
+        ['tecnica', 'Técnica', 'juv_tecnica', 'Las habilidades técnicas de los jóvenes mejoran.'],
+        ['tactica', 'Táctica', 'juv_tactica', 'La comprensión del juego mejora.'],
+        ['fisica', 'Física', 'juv_fisica', 'La evolución física mejora.'],
+        ['formativa', 'Formativa', 'juv_equilibrada', 'Desarrollo equilibrado del juvenil.']
+      ]),
+fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,tratamiento,prevencion', [
+        ['rapida', 'Recuperación rápida', 'fisio_rapida', 'Las recuperaciones se acortan.'],
+        ['muscular', 'Lesiones musculares', 'fisio_muscular', 'Especialista en musculares.'],
+        ['articular', 'Lesiones articulares', 'fisio_articular', 'Especialista en articulares.'],
+        ['avanzada', 'Rehabilitación avanzada', 'fisio_avanzada', 'Rehabilitación de alto nivel.']
+      ]),
+    rehabilitador: rol('E', 'Especialista en rehabilitación', 67, 'rehabilitacion,seguimiento,recuperacion_funcional,readaptacion', [
+        ['graves', 'Lesiones graves', 'graves_menores', 'Las lesiones graves recuperan antes.'],
+        ['readaptacion', 'Readaptación', 'sin_recaidas', 'Menos recaídas tras la vuelta.'],
+        ['articular', 'Recuperación articular', 'articular_plus', 'Las articulaciones recuperan mejor.']
+      ]),
+    contable: rol('F', 'Contable', 67, 'precision,control,gestion_contable,organizacion', [
+        ['gastos', 'Control de gastos', 'contable_gastos', 'Menos desviaciones de gasto.'],
+        ['auditoria', 'Auditoría', 'contable_auditoria', 'Detecta ineficiencias económicas.'],
+        ['presupuestos', 'Presupuestos', 'contable_presupuesto', 'Los presupuestos se ajustan mejor.']
+      ]),
+    estadio: rol('H', 'Responsable del estadio', 67, 'organizacion,seguridad,operaciones,eventos', [
+        ['partidos', 'Organización de partidos', 'matchday', 'Los partidos en casa rinden más ingresos.'],
+        ['aforo', 'Gestión de aforo', 'aforo', 'Se aprovecha mejor el aforo.'],
+        ['operativa', 'Optimización operativa', 'operativa', 'Operaciones más eficientes.']
+      ]),
+    mantenimiento: rol('H', 'Jefe de mantenimiento', 67, 'mantenimiento,planificacion,reparaciones,recursos', [
+        ['preventivo', 'Mantenimiento preventivo', 'mant_preventivo', 'Menos averías y sorpresas.'],
+        ['reparaciones', 'Reparaciones', 'mant_reparaciones', 'Reparaciones más rápidas y baratas.'],
+        ['instalaciones', 'Gestión de instalaciones', 'mant_instalaciones', 'Las instalaciones se conservan mejor.']
+      ]),
+    cesped: rol('H', 'Encargado del césped', 67, 'calidad,mantenimiento,recuperacion,preparacion', [
+        ['terreno', 'Calidad del terreno', 'cesped_top', 'El césped está en mejor estado y el equipo lo nota.'],
+        ['drenaje', 'Drenaje', 'cesped_drenaje', 'El campo resiste mejor la lluvia.'],
+        ['recuperacion', 'Recuperación del césped', 'cesped_recupera', 'El terreno se recupera antes.'],
+        ['superficies', 'Preparación de superficies', 'cesped_superficie', 'El campo se prepara a medida del equipo.']
+      ]),
+    seguridad: rol('H', 'Responsable de seguridad', 67, 'organizacion,prevencion,incidentes,coordinacion', [
+        ['prevencion', 'Prevención', 'seg_prevencion', 'Menos incidentes en el estadio.'],
+        ['eventos', 'Gestión de eventos', 'seg_eventos', 'Los eventos se gestionan mejor.'],
+        ['operativa', 'Coordinación operativa', 'seg_operativa', 'Coordinación de seguridad eficiente.']
+      ]),
+    director_general: rol('A', 'Director general', 68, 'organizacion,gestion_recursos,liderazgo,planificacion', [
+        ['gestor', 'Gestor', 'dg_costes', 'Reduce costes administrativos.'],
+        ['organizador', 'Organizador', 'dg_coordinacion', 'Los departamentos se coordinan mejor.'],
+        ['estratega', 'Estratega', 'dg_estrategia', 'Los proyectos del club avanzan mejor.']
+      ]),
+    administracion: rol('A', 'Responsable de administración', 67, 'documental,organizacion,precision,contractual', [
+        ['contractual', 'Contractual', 'adm_contratos', 'Menos problemas en la gestión de contratos.'],
+        ['administrativo', 'Administrativo', 'adm_tramites', 'Los trámites son más eficientes.'],
+        ['organizador', 'Organizador', 'adm_organizacion', 'Las tareas administrativas se agilizan.']
+      ]),
+    comunicacion: rol('G', 'Director de comunicación', 67, 'comunicacion,relaciones,imagen,crisis', [
+        ['publicas', 'Relaciones públicas', 'com_publicas', 'Mejora la imagen del club.'],
+        ['institucional', 'Comunicación institucional', 'com_institucional', 'La comunicación institucional es sólida.'],
+        ['crisis', 'Gestión de crisis', 'com_crisis', 'Las crisis se gestionan mejor.']
+      ]),
+    prensa: rol('G', 'Jefe de prensa', 67, 'comunicacion,periodistas,eventos,informativa', [
+        ['medios', 'Relaciones con medios', 'pre_medios', 'Mejor relación con la prensa.'],
+        ['vestuario', 'Comunicación de vestuario', 'pre_vestuario', 'El vestuario se protege mejor.'],
+        ['institucional', 'Comunicación institucional', 'pre_institucional', 'Comunicación institucional cuidada.']
+      ]),
+    marketing: rol('G', 'Responsable de marketing', 67, 'marketing,publicidad,patrocinadores,comercializacion', [
+        ['patrocinios', 'Patrocinios', 'mkt_patrocinio', 'Mejores acuerdos de patrocinio.'],
+        ['publicidad', 'Publicidad', 'mkt_publicidad', 'Ingresos publicitarios mejores.'],
+        ['merchandising', 'Merchandising', 'mkt_merchan', 'La tienda del club vende más.'],
+        ['marca', 'Marca del club', 'mkt_marca', 'La marca del club crece.']
+      ]),
+    comercial: rol('G', 'Responsable comercial', 67, 'negociacion,ventas,captacion,gestion', [
+        ['patrocinadores', 'Patrocinadores', 'com_patrocinadores', 'Captación de patrocinadores.'],
+        ['abonos', 'Abonos y entradas', 'com_abonos', 'Más abonados y venta de entradas.'],
+        ['acuerdos', 'Acuerdos comerciales', 'com_acuerdos', 'Mejores acuerdos comerciales.'],
+        ['merchandising', 'Merchandising', 'com_merchan', 'Más ventas de merchandising.']
+      ])
+  };
+
+
+  /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
+  function rol(dept, name, retire, attrsCsv, specTuples) {
+    return {
+      dept, name, retire, fase: 3,
+      attrs: attrsCsv.split(','),
+      specs: Object.fromEntries(specTuples.map(s => [s[0], { name: s[1], fx: s[2], desc: s[3] }])),
+      courses: []
+    };
+  }
+
+  /* Los cursos: definición externa, precios base escalables por categoría del
+     club (el motor los multiplica por el coeficiente económico). Coste en M pts. */
+  const COURSES = {
+    investigacion_basica: { name: 'Investigación básica', attrs: ['investigacion'], weeks: 2, cost: 5, tier: 'basica' },
+    investigacion_avanzada: { name: 'Investigación avanzada', attrs: ['investigacion', 'descubrimiento'], weeks: 8, cost: 25, tier: 'especializada' },
+    negociacion_profesional: { name: 'Negociación profesional', attrs: ['negociacion'], weeks: 4, cost: 15, tier: 'especializada' },
+    analisis_avanzado: { name: 'Análisis avanzado', attrs: ['analisis'], weeks: 8, cost: 30, tier: 'avanzada' },
+    inteligencia_mercado: { name: 'Inteligencia de mercado', attrs: ['descubrimiento', 'analisis'], weeks: 6, cost: 20, tier: 'especializada' },
+    direccion_deportiva: { name: 'Dirección deportiva', attrs: ['planificacion', 'gestion'], weeks: 12, cost: 35, tier: 'avanzada' },
+    formacion_elite: { name: 'Formación de élite', attrs: ['*'], weeks: 24, cost: 75, tier: 'elite', minLevel: 7 }
+  };
+
+  window.STAFFDEF = { DEPTS, ROLES, COURSES };
+})();
