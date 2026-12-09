@@ -4981,6 +4981,8 @@ tr.is-hot td{filter:brightness(1.45)}
 .ent__stars{margin:0;font-size:12px;letter-spacing:1px}
 .ent__stcell{white-space:nowrap;padding:4px 6px !important}
 .ent__workcell{white-space:nowrap}
+.ent__work em{font:800 9.5px 'Chakra Petch',sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.05em;color:#9fc3ff;margin-right:6px}
+.ent__work--ef em{color:#86efac}
 .ent__work{font:700 12px 'JetBrains Mono',monospace;color:#e8eefc}
 .ent__work b{color:#f3d28e;font-weight:800}
 .ent__work--ef{color:#86efac}

@@ -1083,8 +1083,8 @@
         const target = tr ? L.trainTargetOf(p) : null;
         const val = target && p.params && p.params[target] != null ? p.params[target] : null;
         const trab = !tr ? `<span class="muted">—</span>`
-          : tr.cat === 'EF' ? `<span class="ent__work ent__work--ef">${t('Recuperación')}</span>`
-          : target ? `<span class="ent__work" title="${esc(t(ATTR_LABEL[target] || target))}"><b>${target}</b> ${val != null ? val : '?'}</span>`
+          : tr.cat === 'EF' ? `<span class="ent__work ent__work--ef"><em>${t('E. forma')}</em>${t('Recuperación')}</span>`
+          : target ? `<span class="ent__work" title="${esc(t(CAT_LABEL[tr.cat]))}${tr.cat === 'GEN' ? ` ${esc(t('reparte en el punto más flojo'))}` : ''}: ${esc(t(ATTR_LABEL[target] || target))}"><em>${t(CAT_LABEL[tr.cat])}${tr.cat === 'GEN' ? ' →' : ''}</em><b>${target}</b> ${val != null ? val : '?'}</span>`
           : `<span class="muted">—</span>`;
         const pct = tr && tr.cat !== 'EF' ? Math.min(100, Math.round(tr.pts || 0)) : null;
         const prog = !tr ? `<span class="muted">—</span>`
