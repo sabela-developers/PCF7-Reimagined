@@ -528,6 +528,11 @@ PCF.database = (() => {
       'La Liga': 'La Liga', 'Copa del Rey': 'Copa del Rey',
     };
   const nombreComp = x => NOMBRE_COMP[x] || x;
+  /* Nombres de competicion del palmares: son DATOS del pack (nombres propios).
+     Pasan por tData — flexionan con fila generica en T («Copa del Rey») pero
+     no se anotan como deuda cuando no la tienen («La Liga», «Premier League»),
+     la misma decision que compName del manager. */
+  const compT = x => (PCF.i18n && PCF.i18n.tData ? PCF.i18n.tData(nombreComp(x)) : nombreComp(x));
 
   function viewHonours() {
     const { G } = api;
@@ -575,13 +580,13 @@ PCF.database = (() => {
           <div class="dbgal__estantes">${estantesHtml}</div>
           <div class="dbgal__cristal-v"></div>
         </div>
-        <div class="dbgal__placa-v"><span class="dbgal__placa-n">${E(api.t(g.title))}</span><b class="dbgal__placa-c">${n}</b></div>
+        <div class="dbgal__placa-v"><span class="dbgal__placa-n">${E(compT(g.title))}</span><b class="dbgal__placa-c">${n}</b></div>
       </div>`;
     };
 
     const meta = ordenados.map(g => ({ title: g.title, n: g.years.length, years: g.years, kind: g.kind || '', comp: g.comp || '' }));
     const historial = ordenados.map(g => `<article class="db-tcard db-tcard--${g.kind}">
-        <h4 class="db-tcard__name">${E(api.t(nombreComp(g.title)))}<b class="db-tcard__n2">${g.years.length}</b></h4>
+        <h4 class="db-tcard__name">${E(compT(g.title))}<b class="db-tcard__n2">${g.years.length}</b></h4>
         <div class="db-tcard__years">${g.years.map(y => `<span>${E(y)}</span>`).join('')}</div>
       </article>`).join('');
     const escudo = tm && G.crest ? G.crest(tm) : '';
@@ -640,7 +645,7 @@ PCF.database = (() => {
     // dato, pero no inflan la vitrina ni el total de trofeos del club.
     const entries = data.map((d, i) => ({ ...d, domIdx: i }))
       .filter(d => !/^l[2-9]/.test(d.kind || ''));
-    entries.forEach(d => { d.title = t(nombreComp(d.title)); });
+    entries.forEach(d => { d.title = compT(d.title); });
     data = entries;
 
     const esCont = g => g.kind === 'eu' || /^UEFA/.test(g.comp || '');
@@ -947,7 +952,7 @@ PCF.database = (() => {
       const m = meta[idx];
       if (!m || !panel) return;
       panel.innerHTML = `<button class="dbgal__pcerrar" data-gal="cerrar" aria-label="cerrar">✕</button>
-        <h4>${E(m.title)}</h4><b class="dbgal__pn">${m.n}</b>
+        <h4>${E(compT(m.title))}</h4><b class="dbgal__pn">${m.n}</b>
         <div class="dbgal__pyears">${m.years.map(y => `<span>${E(y)}</span>`).join('')}</div>`;
       panel.hidden = false;
     }
@@ -1044,11 +1049,11 @@ PCF.database = (() => {
     } else if (pg === 'tecnicas') {
       body = `${band(t('Características técnicas'))}<div class="db-tec"><figure class="db-tec__pitch">${pitchArt(p.zone, p.pos, p.num, p.id, pfList(p))}<figcaption>${E(t('Por dónde juega'))}</figcaption></figure><div class="db-text">${p.tecnicas ? `<p>${E(p.tecnicas)}</p>` : empty('Sin datos para esta temporada.')}</div></div>`;
     } else if (pg === 'palmares') {
-      body = `${band(t('Palmarés'))}${honours.length ? table(['Año', 'Título', 'Club'], honours.map(h => [h.season, h.title, h.club])) : empty('Sin datos para esta temporada.')}`;
+      body = `${band(t('Palmarés'))}${honours.length ? table(['Año', 'Título', 'Club'], honours.map(h => [h.season, compT(h.title), h.club])) : empty('Sin datos para esta temporada.')}`;
     } else if (pg === 'trayectoria') {
       body = `${band(t('Trayectoria'))}${career.length ? table(['Temp.', 'Equipo', 'División', 'Part.', 'Gol.'], career.map(c => [c.season, c.team, c.div, c.pj, c.gol])) : empty('Sin datos para esta temporada.')}`;
     } else if (pg === 'internac') {
-      body = `${band(t('Internacionalidades'))}${caps.length ? table(['Temp.', 'Selección', 'Part.', 'Gol.'], caps.map(c => [c.season, c.team, c.pj, c.gol])) : empty('Sin datos para esta temporada.')}`;
+      body = `${band(t('Internacionalidades'))}${caps.length ? table(['Temp.', 'Selección::nacional', 'Part.', 'Gol.'], caps.map(c => [c.season, c.team, c.pj, c.gol])) : empty('Sin datos para esta temporada.')}`;
     } else if (pg === 'anecdotario') {
       body = `${band(t('Anecdotario'))}${bullets(trivia)}`;
     } else if (pg === 'anterior') {
@@ -1080,7 +1085,7 @@ PCF.database = (() => {
     const pg = st.page;
     let body = '';
     if (pg === 'sistemas') body = `${band(t('Sistemas habituales'))}<div class="db-text db-text--full">${c.sistemas ? `<p>${E(c.sistemas)}</p>` : empty('Sin datos para esta temporada.')}</div>`;
-    else if (pg === 'palmares') body = `${band(t('Palmarés'))}${honours.length ? table(['Año', 'Título', 'Club'], honours.map(h => [h.season, h.title, h.club])) : empty('Sin datos para esta temporada.')}`;
+    else if (pg === 'palmares') body = `${band(t('Palmarés'))}${honours.length ? table(['Año', 'Título', 'Club'], honours.map(h => [h.season, compT(h.title), h.club])) : empty('Sin datos para esta temporada.')}`;
     else if (pg === 'anecdotario') body = `${band(t('Anecdotario'))}${bullets(trivia)}`;
     else if (pg === 'ultima') body = `${band(`${t('Temporada')} ${y}`)}${c.last ? table(['Partidos', 'Ganados', 'Empatados', 'Perdidos', 'Posición'], [[c.last.pj, c.last.g, c.last.e, c.last.p, c.last.pos ? c.last.pos + 'º' : '—']]) : empty('Sin datos para esta temporada.')}`;
     else if (pg === 'trayectoria') body = `${band(t('Trayectoria'))}<h4 class="db-h4">${E(t('Trayectoria como jugador'))}</h4>${cp.length ? table(['Temp.', 'Equipo', 'División', 'Part.', 'Gol.'], datesUpTo(cp, y).map(r => [r.season, r.team, r.div, r.pj, r.gol])) : empty('Sin datos.')}<h4 class="db-h4">${E(t('Trayectoria como entrenador'))}</h4>${cc.length ? table(['Temp.', 'Equipo', 'Div.', 'Pos.', 'Comentario'], datesUpTo(cc, y).map(r => [r.season, r.team, r.div, r.pos, r.com])) : empty('Sin datos.')}`;

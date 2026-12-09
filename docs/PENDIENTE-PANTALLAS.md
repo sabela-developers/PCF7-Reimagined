@@ -1,4 +1,52 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, noche — panorámica del launcher)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — i18n base de datos + museo CERRADO)
+
+## Sesion 2026-12-10 (linea i18n): BASE DE DATOS + MUSEO en 7 idiomas — CERRADO
+
+- TANDA: el i18n completo de database.js (atlas, club, plantilla, entrenador,
+  jugador, museo). Sin veredicto del usuario sobre la panoramica del launcher,
+  se tomo el candidato sin colision visual del orden acordado. Estimado en ~20
+  frases, resultaron ser **138 claves** nuevas en T (952→1090 filas, 0 mal
+  formadas): regiones del atlas, ficha del club, salas/vitrinas/hints del
+  museo, plantilla, pestañas y cabeceras de entrenador/jugador, posiciones
+  finas FIFA (14: Lateral derecho, Defensa central, Mediapunta…),
+  «Internacional absoluto»/«No internacional», etc.
+- DECISIONES de diseno registradas en AGENTS.md (entrada smoke-i18n-museo):
+  · Los nombres de competicion del palmares/museo son DATOS de pack: pasan
+    por `compT()` (nombreComp + tData) — «UEFA Champions League» se exhibe
+    como «Liga de Campeones» en español y flexiona en los 7 idiomas; «La
+    Liga» queda intacta sin anotar deuda.
+  · Homonimo `Seleccion::nacional` (sufijo de contexto invisible) para la
+    seleccion nacional de jugadores, sin fusionar con la «Seleccion» del
+    launcher.
+  · league.js: el nombre de competicion de la noticia de inicio de temporada
+    viaja con marcador `'@@'` (era deuda fantasma pre-interpolacion).
+  · HALLAZGO de diseno del motor: las bandas azules `.db-band` de las fichas
+    son display:none en TODOS los idiomas (vestigio estructural del rediseno
+    de fichas). Se resuelven al pintar (fallback=0 las cubre) pero no son
+    positivos visibles — los harnesses usan las etiquetas de campo.
+- VERIFICACION: harness nuevo `node tools/visual/smoke-i18n-museo.mjs` EN
+  VERDE — inventario 138/138 en los 7 idiomas, regla tData, homonimo, y
+  recorrido it/fr/de por atlas/club/plantilla/entrenador/jugador/museo con
+  fallback=0 y overflowX=0 en todas las pantallas. Sonda empirica
+  `tools/_probe-i18n-museo.mjs` a CERO en todas las secciones. Regresiones:
+  smoke-club VERDE (tras actualizarlo al museo 3D, ver abajo), smoke-ficha
+  VERDE, smoke-i18n-competiciones VERDE, npm test 15/15, npm run build.
+- REPARACION colateral (no era de esta tanda): smoke-club.mjs llevaba ROJO
+  desde el rediseno del museo 3D de la sesion paralela (commits
+  f74b387..593f6c1) — la tabla `.db-table` de palmares ya no existe. Se
+  actualizo al contrato nuevo: vitrinas `.museum-case` sala a sala
+  (caption=competicion, count=titulos) y temporadas pinchando la vitrina de
+  la Champions. Hoy verifica 54 titulos en 4 competiciones para el Madrid
+  2000/01 con la Champions 1999/00 y sin spoilers.
+- HERRAMIENTAS commiteadas: la sonda `_probe-i18n-museo.mjs` y el insertador
+  `_insert-i18n-museo.py` (mismo criterio que las sondas anteriores).
+- PENDIENTE conocido (sin cambios): la limpieza de las 31 claves muertas de T
+  (`node tools/_dead-i18n.mjs`, informe solamente) sigue aplazada — hacerla en
+  tanda propia con cuidado de los alias locales.
+- NOTA de operacion: aparecieron en el arbol `docs/EMPLEADOS-PLAN.md` y
+  `public/js/staffdef.js` — NO son de esta tanda, son de la sesion paralela
+  en vivo (linea de staff/empleados): NO commitearlos ni tocarlos. Los logs
+  de cosecha y fasttrack_escudos.py siguen sin commitear a proposito.
 
 ## Sesion 2026-12-09 (linea de composicion, noche): PANORAMICA FLUIDA DEL LAUNCHER — prueba de concepto TERMINADA
 

@@ -164,7 +164,7 @@ PCF.league = (() => {
     const home = fx.h === U;
     addNews(home ? 'Arranca la Liga {season}: el {u} recibe al {rv} en la primera jornada.' : 'Arranca la Liga {season}: el {u} visita al {rv} en la primera jornada.',
       { season: D.season, u: TEAM[U].name, rv: TEAM[home ? fx.a : fx.h].name }, 'Liga');
-    if (euroComp) addNews('El {u} disputará esta temporada la {ec} y la Copa del Rey.', { u: TEAM[U].name, ec: C[euroComp].name }, 'Club');
+    if (euroComp) addNews('El {u} disputará esta temporada la {ec} y la Copa del Rey.', { u: TEAM[U].name, ec: '@@' + C[euroComp].name }, 'Club');
     else addNews('El {u} disputará esta temporada la Copa del Rey. No hay fútbol europeo esta temporada en el club.', { u: TEAM[U].name }, 'Club');
     {
       const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));

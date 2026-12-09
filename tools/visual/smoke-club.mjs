@@ -93,23 +93,51 @@ if (joined.includes('2000/01') || joined.includes('2000/2001')) errors.push('SPO
 // 7) sin huecos sin rellenar
 if (/\{[a-z]+\}/.test(joined)) errors.push('la bio contiene huecos de plantilla sin rellenar');
 
-// Palmarés: tabla real con las competiciones
+// Palmarés: el museo 3D sustituyó a la vieja tabla .db-table (rediseño de
+// la sesión paralela, commits f74b387..593f6c1). Las vitrinas se leen sala
+// a sala: caption = competición, count = n títulos; las temporadas de la
+// Champions se comprueban pinchando su vitrina.
 await page.locator('[data-db="honours"]').first().click();
-await page.waitForTimeout(800);
+await page.waitForTimeout(1500);
+const vitrinas = [];
+const nSalas = await page.locator('.museum-rooms button').count();
+for (let s = 0; s < nSalas; s++) {
+  await page.locator('.museum-rooms button').nth(s).click();
+  await page.waitForTimeout(900);
+  const sala = await page.evaluate(() => [...document.querySelectorAll('.museum-case')].map((c) => ({
+    comp: (c.querySelector('.museum-caption') || {}).textContent || '',
+    n: parseInt(((c.querySelector('.museum-count') || {}).textContent || '0').replace(/\D/g, ''), 10) || 0,
+  })));
+  vitrinas.push(...sala);
+}
+// deduplicar: la sala «Museo completo» repite las piezas de las otras salas
+const porComp = new Map();
+for (const v of vitrinas) if (!porComp.has(v.comp)) porComp.set(v.comp, v.n);
+const comps = [...porComp.keys()];
+const totalTitulos = [...porComp.values()].reduce((a, b) => a + b, 0);
+console.log(`\n-- palmarés del museo (${comps.length} competiciones, ${totalTitulos} títulos) --`);
+comps.slice(0, 10).forEach((c) => console.log('  ', c, '·', porComp.get(c)));
 await page.screenshot({ path: `${outDir}/club-madrid-palmares.png` });
-const palmares = await page.evaluate(() => {
-  const rows = [...document.querySelectorAll('.db-table tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent));
-  return rows;
-});
-console.log(`\n-- palmarés (${palmares.length} filas, primeras 6) --`);
-palmares.slice(0, 6).forEach((r) => console.log('  ', r.join(' · ')));
-if (palmares.length < 40) errors.push('palmarés escaso para el Madrid en 2000/01: ' + palmares.length + ' filas');
-if (!palmares.some((r) => /Champions League/.test(r[1] || ''))) errors.push('el palmarés no lista la Copa de Europa/Champions');
-if (!palmares.some((r) => /La Liga/.test(r[1] || ''))) errors.push('el palmarés no lista La Liga');
-if (!palmares.some((r) => /Copa del Rey/.test(r[1] || ''))) errors.push('el palmarés no lista la Copa del Rey');
-const yearsP = palmares.map((r) => parseInt(r[0], 10)).filter((n) => Number.isFinite(n));
-if (yearsP.some((y) => y > 1999)) errors.push('SPOILER en palmarés: temporada posterior a 1999/2000');
-if (!palmares.some((r) => r[0] === '1999/00' && /Champions League/.test(r[1] || ''))) errors.push('el palmarés no trae la Champions 1999/00 (ganada antes de esta temporada)');
+if (totalTitulos < 40) errors.push('palmarés escaso para el Madrid en 2000/01: ' + totalTitulos + ' títulos en vitrinas');
+if (!comps.some((c) => /Liga de Campeones/.test(c))) errors.push('el palmarés no lista la Copa de Europa/Champions');
+if (!comps.some((c) => /La Liga/.test(c))) errors.push('el palmarés no lista La Liga');
+if (!comps.some((c) => /Copa del Rey/.test(c))) errors.push('el palmarés no lista la Copa del Rey');
+// temporadas de la Champions: pinchar su vitrina y leer los chips de años
+const nCases = await page.locator('.museum-case').count();
+let idxChamp = -1;
+for (let i = 0; i < nCases; i++) {
+  const cap = await page.locator('.museum-case .museum-caption').nth(i).textContent().catch(() => '');
+  if (/Liga de Campeones/.test(cap || '')) { idxChamp = i; break; }
+}
+if (idxChamp >= 0) {
+  await page.locator('.museum-case').nth(idxChamp).click();
+  await page.waitForTimeout(700);
+  const yearsC = await page.evaluate(() => [...document.querySelectorAll('.museum-years span, [data-m="years"] span')].map((s) => s.textContent));
+  console.log('   temporadas de la vitrina Champions:', yearsC.join(' '));
+  const yy = yearsC.map((y) => parseInt(y, 10)).filter((n) => Number.isFinite(n));
+  if (yy.some((y) => y > 1999)) errors.push('SPOILER en palmarés: temporada posterior a 1999/2000');
+  if (!yearsC.some((y) => y === '1999/00')) errors.push('el palmarés no trae la Champions 1999/00 (ganada antes de esta temporada)');
+} else errors.push('no se encontró la vitrina de la Champions en la sala actual');
 
 // Volver y cambiar de idioma: la bio se regenera en alemán
 await page.locator('[data-db="back"]').first().click();

@@ -172,6 +172,29 @@ en  — leerlo antes de tocar el manager.
   del Rey» pero nunca anotan missing); los harnesses ya NO filtran «La Liga»
   y cualquier reaparición es regresión que falla. Detector de claves muertas
   de T: `node tools/_dead-i18n.mjs` (informe solamente, ver PENDIENTE-PANTALLAS).
+- `node tools/visual/smoke-i18n-museo.mjs` — e2e del i18n de la BASE DE
+  DATOS + MUSEO (ladrillo 2026-12-10): inventario de 138 claves en los 7
+  idiomas y recorrido en it/fr/de por atlas/club/plantilla/entrenador/
+  jugador/museo con fallback=0, overflowX=0 y positivos visibles. OJO:
+  · las bandas azules `.db-band` de las fichas son display:none en TODOS
+    los idiomas (vestigio estructural del rediseño) — las claves se
+    resuelven al pintar y fallback=0 las cubre, pero NO sirven de positivo
+    visible: usar las etiquetas de campo («Luogo di nascita»…).
+  · la ficha del entrenador abre en «otros» (Datos personales) y la del
+    jugador en «datos»: medir los positivos de cada pestaña en SU render,
+    no al final del recorrido.
+  · los nombres de competición del palmarés/museo pasan por `compT()`
+    (database.js): nombreComp los flexiona al nombre de exhibición
+    («UEFA Champions League»→«Liga de Campeones») y tData los traduce si
+    hay fila genérica sin anotar deuda. El nombre visible en español de la
+    máxima competición es «Liga de Campeones».
+  · smoke-club.mjs se actualizó al museo 3D: ya no existe la tabla
+    `.db-table` de palmarés — se leen las vitrinas sala a sala
+    (`.museum-case` / `.museum-caption` / `.museum-count`) y las temporadas
+    pinchando la vitrina (`.museum-years span`).
+  · homónimo `Selección::nacional` para la selección nacional de jugadores
+    (no fusionar con la «Selección» del launcher); en league.js el nombre
+    de competición de la noticia de inicio viaja con marcador `'@@'`.
 - `node tools/visual/smoke-i18n-economia.mjs` — e2e del i18n de
   ECONOMÍA/MERCADO/CABECERA (ladrillo 2026-12-09): inventario de 7 claves
   en los 7 idiomas y recorrido en it/fr/de por caja/fichar/escritorio en
