@@ -1,4 +1,111 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, tarde II — i18n economía)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, tarde IV — cierre i18n de interfaz)
+
+## Sesion 2026-12-09 (linea i18n, tarde IV): compName saldado + detector de claves muertas — cierre pequeño TERMINADO
+
+- TANDA commiteada en cuatro piezas: `07e7351` (tData + '@@' + compName),
+  `138dbc7` (harnesses sin filtro), `ede9def` (detector de claves muertas
+  + sonda tData) y `385e07c` (cosmetico del separador en mercado + su sonda).
+- DECISION compName TOMADA E IMPLEMENTADA (era la deuda pendiente documentada):
+  los nombres de competicion son DATOS (del SeasonPack o del data.js
+  generico), no cadenas de interfaz. Mecanismo nuevo en i18n.js:
+  1) `tData(key, params)`: resuelve contra T exactamente como t() — los
+     genericos con fila siguen flexionando por idioma («Copa del Rey» →
+     «Coppa del Re», «Primera división», «UEFA»…) — pero NO anota missing
+     cuando falta la fila: «La Liga» o «Premier League» son nombres propios
+     y nunca son deuda. `raw(key, quiet)` lleva el flag interno.
+  2) Marcador `'@@'` en parametros de plantillas persistidas (noticias y
+     ledger): mismo tratamiento que tData al mostrarse. Los nombres/siglas
+     de copa se siembran con '@@' en league.js; las RONDAS se quedan en '@'
+     a proposito — son estructurales del data.js con fila en T, y si algun
+     dia falta la fila es deuda genuina que queremos ver.
+  3) `compName`/`compShort` de app.js pasan a tData. En espanol nada cambia
+     (raw devuelve el fallback sin consultar T igual que antes).
+  Verificado con sonda en vivo `node tools/_probe-tdata.mjs` (genéricos
+  traducen, propios no registran, el control t() sigue anotando, espanol
+  intacto) y por los harnesses: smoke-i18n-competiciones/economia/opciones
+  ya NO filtran «La Liga» — la lista DEUDA_AJENA se elimino de los tres y
+  cualquier reaparicion falla como regresion. Los tres en VERDE sin filtro.
+- DETECTOR DE CLAVES MUERTAS nuevo: `node tools/_dead-i18n.mjs` — INFORME
+  SOLAMENTE, no borra nada. Cruza las 952 filas de T contra el uso real:
+  tokenizador propio de JS (respeta comentarios, escapes, regex literales —
+  ojo `/[&<>"']/g` de esc() — y las expresiones ${...} dentro de plantillas
+  backtick, que es donde viven la mitad de los t('...')) mas extraccion de
+  los atributos data-i18n/-tip/-label del fuente crudo (icons3d los mete en
+  SVG dentro de backticks, invisibles al tokenizador). Heuristica: una clave
+  esta viva si su texto exacto aparece como literal en cualquier js salvo
+  i18n.js o en index.html. Cubre de golpe t(), los alias h(), los ternarios
+  dentro de t(), las plantillas de addNews/ledger y los { key: '...' }.
+  Falsos negativos documentados en la cabecera de la herramienta (claves
+  compuestas en runtime o pasadas por variable cuyos valores no son
+  literales — no se encontro ninguno real en esta pasada).
+- INFORME de la primera pasada: 31 candidatas, TODAS verificadas a mano una
+  a una como vestigios reales (ningun falso negativo). Grupos:
+  1) huerfanas pre-composicion de economia ya detectadas en su dia:
+     `Caja {n} M`, `Caja: {n} M pts`, `{n} M pts` (el escritorio compone
+     t('Caja') + fmtMoney), `{n} M/año` y `Mejorar · {n} M` (empleados
+     compone t('Mejorar') + mMoney).
+  2) la directiva pre-{u}: `La directiva aprueba un presupuesto de {n}
+     millones de pesetas para fichajes.` — la version viva con {u} se agrego
+     como fila nueva en la tanda de opciones y la vieja quedo huerfana
+     (misma familia que las 5 de economia; aqui no se sustituyo porque la
+     clave cambia de forma, no solo de idioma).
+  3) vestigios del modal abandonar anterior al rediseno: `¿Abandonar la
+     partida?`, las dos `Si empiezas una temporada nueva…`, `Consejo: usa
+     GRABAR LIGA…`, `Grabar y volver`, `Empezar temporada nueva` y `Si no
+     has grabado la liga…` — el modal actual usa las 12 claves de la tanda
+     de opciones.
+  4) vestigios de la alineacion anterior a la convocatoria: `Elige el once
+     titular…`, `Cambiando a {p}…`, `Pulsa un jugador del campo y después…`,
+     `Primero pulsa en el campo…`, `Once titular`, `Pizarra táctica` (el
+     titulo actual compone t('Pizarra')), `Fuerza estimada del once` y `Más
+     presión sube la fuerza…` (la tactica avanzada reescribio esos textos).
+  5) vestigios del launcher: `Más juegos`, `Desafíos`, `Pantalla de inicio`,
+     `Partida grabada en este navegador`, `Temporada nueva · 1999/2000`,
+     `Módulos en preparación` — el launcher actual usa las label/desc de su
+     tabla MODULES (esas si estan vivas: `t(m.label)` por variable, pero los
+     literales estan en launcher.js y el detector los ve).
+  6) vestigios varios: `Filial: las promesas…` y `Elige el once titular…`
+     (tips de menu reescritos en index.html), `La dificultad cambia…cuesta
+     ganar.` (setup.js usa una version mas larga), `G` y `P` sueltas
+     (outcomeLetter usa V/E/D — las filas PG/PP ya copiaron sus valores en
+     la tanda de competiciones; la `E` suelta SI esta viva via outcomeLetter).
+- DECISION DE LIMPIEZA documentada (NO ejecutada, como se ordeno): borrar
+  filas de T es irreversible para las traducciones ya hechas. Antes de
+  borrar cualquiera de las 31 hay que considerar que las partidas grabadas
+  persisten plantillas de noticias/ledger con sus claves — una partida vieja
+  con la directiva pre-{u} en el diario la mostraria en espanol si la fila
+  se borra. Como la grabacion es provisional por decision documentada, el
+  riesgo es aceptable, pero la limpieza queda APLAZADA a una tanda propia
+  que lo decida expresamente (sugerencia: hacerla junto al proximo cambio de
+  VERSION de save o cuando el museo cierre su linea i18n, verificando que
+  database.js no usa ninguna — el detector ya lo cruza, pero conviene
+  repasarlo entonces). NO borrar nada mientras tanto.
+- COSMETICO aparcado cerrado: el separador colgado «club · » del mercado con
+  nota de traspaso vacia ya no se compone (app.js linea del item__sub; era
+  trivial). Sonda `node tools/_probe-mercado-nota.mjs` en verde: 12 fichas
+  del mercado 2000/01, 0 separadores colgados, 0 errores JS.
+- REGRESIONES de la sesion, todas en verde: smoke-i18n-competiciones,
+  smoke-i18n-economia (un reintento por flake de navegacion de vite, no del
+  cambio), smoke-i18n-opciones, smoke-i18n-tactica, smoke-i18n-familia
+  (`diario: fallback=0 []`), smoke-copa (0 errores/0 fallos — control fino:
+  la interpolacion '{r}' de eliminatorias sigue resolviendo con la ronda en
+  '@' y los nombres de copa en '@@' traducen igual), npm test 15/15 y npm
+  run build.
+- LO QUE QUEDA tras esta tanda: la linea i18n de la INTERFAZ DEL MANAGER esta
+  CERRADA — extractor estatico a cero, harnesses sin ningun filtro de deuda
+  ajena, nombres propios decididos y claves muertas inventariadas (limpieza
+  aplazada, no olvidarla). Restan fuera de esta linea:
+  1) el MUSEO (~20 frases) — pertenece a la linea del museo (Museo/
+     database.js son de la paralela), NO mezclar con la interfaz.
+  2) la limpieza de las 31 filas muertas, cuando se decida (ver arriba).
+  3) la alternativa documentada del balance de mercado caro (precio minimo
+     1.015 vs presupuesto 832 del Madrid 2000/01): no investigada en esta
+     tanda porque i18n estaba libre de concurrencia — sigue disponible como
+     tanda pequeña; investigar si es intencionado del motor original o
+     artefacto de los precios reales antes de tocar nada.
+  4) lineas grandes abiertas (leer ROADMAP antes): mercado real con
+     Transfermarkt APARCADO por decision documentada; prensa/mundo vivo es
+     Fase 4.
 
 ## Sesion 2026-12-09 (linea i18n): SALIR/OPCIONES/STAFF + DIRECTIVA saldados — «otras» a CERO
 

@@ -165,8 +165,13 @@ en  — leerlo antes de tocar el manager.
   overflowX=0; Pichichi tras 2 jornadas reales y columnas GC:PJ/Ratio tras
   5. OJO: la tabla/hero de clasificación pasan por el alias local `h()` de
   clasificacion() (app.js:705), invisible al extractor estático — antes de
-  cerrar una zona i18n buscar alias locales de t(). «La Liga» es nombre
-  propio del pack vía compName (ruido filtrado, no clave de interfaz).
+  cerrar una zona i18n buscar alias locales de t(). ACTUALIZADO 2026-12-09
+  (tarde IV): los nombres propios de competición del pack ya no se registran
+  como deuda — compName/compShort pasan por `tData()` y las plantillas
+  persistidas usan el marcador `'@@'` (resuelven filas genéricas como «Copa
+  del Rey» pero nunca anotan missing); los harnesses ya NO filtran «La Liga»
+  y cualquier reaparición es regresión que falla. Detector de claves muertas
+  de T: `node tools/_dead-i18n.mjs` (informe solamente, ver PENDIENTE-PANTALLAS).
 - `node tools/visual/smoke-i18n-economia.mjs` — e2e del i18n de
   ECONOMÍA/MERCADO/CABECERA (ladrillo 2026-12-09): inventario de 7 claves
   en los 7 idiomas y recorrido en it/fr/de por caja/fichar/escritorio en
