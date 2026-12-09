@@ -134,6 +134,7 @@ PCF.league = (() => {
       insurance: {},
       stats: {},            // contadores de temporada por id de jugador (equipo del usuario)
       matchStats: {},       // índice de evento -> líneas por jugador; materia prima de CALIFICACIÓN
+      ratings: {},          // notas de prensa agregadas por id: {n,sum,last,best,worst}
       ticket: 3500,
       bonus: 1,
       upgrades: [],
@@ -859,6 +860,39 @@ PCF.league = (() => {
     const best = [...rows.entries()].sort((a, b) => b[1].perf - a[1].perf)[0];
     if (best) best[1].jp = 1;
 
+    /* NOTA DE PRENSA (calificación): la lectura pública del rendimiento. La
+       redacción no ve los atributos internos ni las estimaciones exactas del
+       modelo: juzga el relato del partido, así que la nota nace del perfil
+       real ya calculado más el ruido propio de un juicio humano y se publica
+       en entero, como en los paneles de la época. Se sortea UNA vez aquí y
+       queda persistida — nunca se recalcula al repintar pantallas. El agregado
+       de temporada vive en state.ratings[id]; el detalle sigue en el log. */
+    rows.forEach((r) => {
+      r.press = clamp(Math.round(r.perf + rand(-0.9, 0.9)), 1, 10);
+    });
+    rows.forEach((r, id) => {
+      const rg = ratingFor(id);
+      rg.n += 1;
+      rg.sum += r.press;
+      rg.last = [{ e: eventIndex, n: r.press }, ...(rg.last || [])].slice(0, 5);
+      if (!rg.best || r.press >= rg.best.n) rg.best = { e: eventIndex, n: r.press };
+      if (!rg.worst || r.press <= rg.worst.n) rg.worst = { e: eventIndex, n: r.press };
+    });
+    /* La crónica de la redacción solo sale en los extremos: elogios de 9 en
+       adelante o suspenso de 3 o menos, una sola noticia por partido. */
+    {
+      const porNota = [...rows.entries()].map(([id, r]) => ({ id, press: r.press }));
+      const elogio = porNota.sort((a, b) => b.press - a.press)[0];
+      const suspenso = porNota.sort((a, b) => a.press - b.press)[0];
+      if (elogio && elogio.press >= 9) {
+        const pl = player(elogio.id);
+        if (pl) addNews('{p} acapara los elogios de la prensa: le cae un {n} en las notas del partido.', { p: pl.name, n: elogio.press }, 'Prensa');
+      } else if (suspenso && suspenso.press <= 3) {
+        const pl = player(suspenso.id);
+        if (pl) addNews('La prensa señala a {p}: un {n} que escuece en el vestuario.', { p: pl.name, n: suspenso.press }, 'Prensa');
+      }
+    }
+
     /* Las expulsiones tienen efecto real: un partido de sanción en el próximo
        partido oficial. El envejecimiento de la sanción ocurre en afterMatch;
        `suspendedAt` evita que la roja recién sacada se descuente en el mismo
@@ -878,11 +912,49 @@ PCF.league = (() => {
         const clean = {};
         STAT_KEYS.forEach(k => { clean[k] = r[k] || 0; });
         clean.perf = r.perf;
+        clean.press = r.press;
         clean.pasesMal = r.pasesMal;
         clean.entradasMal = r.entradasMal;
         return [id, clean];
       }))
     };
+  }
+
+  /* Agregado de temporada de la calificación de prensa. `last` es un anillo
+     de las cinco notas más recientes (la primera es la última en el tiempo)
+     y best/worst guardan el índice de evento para poder contar contra quién
+     fue sin duplicar datos — el rival se deriva de state.played. */
+  function ratingFor(id) {
+    if (!S.ratings || typeof S.ratings !== 'object') S.ratings = {};
+    if (!S.ratings[id] || typeof S.ratings[id] !== 'object') S.ratings[id] = { n: 0, sum: 0, last: [], best: null, worst: null };
+    return S.ratings[id];
+  }
+  const ratingsOf = id => {
+    const r = (S.ratings || {})[id] || {};
+    const n = Math.max(0, Math.round(Number(r.n) || 0));
+    return {
+      n, sum: Number(r.sum) || 0, avg: n ? (Number(r.sum) || 0) / n : 0,
+      last: Array.isArray(r.last) ? r.last : [], best: r.best || null, worst: r.worst || null
+    };
+  };
+
+  /* Migración sin subir VERSION: los guardados anteriores no tienen notas —
+     la prensa empieza a cubrir los partidos desde ya (honesto: no se puede
+     reconstruir el juicio de partidos ya jugados sin el sorteo de su día) —
+     y las fichas huérfanas se podan. */
+  function normalizeRatings() {
+    if (!S.ratings || typeof S.ratings !== 'object') { S.ratings = {}; return; }
+    Object.keys(S.ratings).forEach(id => {
+      const cur = S.ratings[id];
+      if (!player(id) || !cur || typeof cur !== 'object') { delete S.ratings[id]; return; }
+      S.ratings[id] = {
+        n: Math.max(0, Math.round(Number(cur.n) || 0)),
+        sum: Math.max(0, Number(cur.sum) || 0),
+        last: (Array.isArray(cur.last) ? cur.last : []).filter(x => x && Number.isFinite(+x.n)).slice(0, 5),
+        best: cur.best && Number.isFinite(+cur.best.n) ? cur.best : null,
+        worst: cur.worst && Number.isFinite(+cur.worst.n) ? cur.worst : null
+      };
+    });
   }
 
   /* Migración sin subir VERSION: los guardados anteriores arrancan con los
@@ -1396,7 +1468,15 @@ PCF.league = (() => {
          extra va en trainWeek, una vez por jornada de liga). */
       const ef = !!(S.training && S.training[p.id] && S.training[p.id].cat === 'EF');
       p.form = clamp(starter ? p.form - (2 + S.tactics.pressure * 0.75 + advWear * 0.85) * (ef ? 0.55 : 1) : p.form + recovery, 55, 100);
-      p.moral = clamp(p.moral + (starter ? moralDelta : Math.round(moralDelta / 2) - 1), 40, 100);
+      /* Efecto real de la CALIFICACIÓN de prensa: la nota mueve la moral del
+         titular de forma individual, al margen del resultado colectivo — un
+         crack puede salir en hombros de una derrota y un desastre personal
+         escuece aunque el equipo gane. Entero para no romper el formato de
+         las tablas: nota 10 → +4, 7 → +1, 5-6 → 0, 4 → −1, 1 → −4. */
+      const msr = S.matchStats && S.matchStats[S.ev];
+      const row = starter && msr && msr.rows ? msr.rows[p.id] : null;
+      const pressDelta = row && row.press ? Math.round((row.press - 5.5) * 0.9) : 0;
+      p.moral = clamp(p.moral + (starter ? moralDelta : Math.round(moralDelta / 2) - 1) + pressDelta, 40, 100);
     });
 
     S.squad.forEach(p => {
@@ -1642,6 +1722,7 @@ PCF.league = (() => {
       normalizeInjuries();
       normalizeStats();
       normalizeWages();
+      normalizeRatings();
       return true;
     } catch (e) { return false; }
   }
@@ -1673,7 +1754,7 @@ PCF.league = (() => {
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
     INJURY_TYPES, injuryInfo, insurePremium, isInsured, toggleInsurance,
     wageOf, marketWage,
-    statsOf,
+    statsOf, ratingsOf,
     advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, resetAdvanced, tacticalReport,
     shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,

@@ -5088,6 +5088,35 @@ tr.is-hot td{filter:brightness(1.45)}
 .est__honesty{padding:12px;border-radius:8px;border:1px solid rgba(185,149,83,.3);background:linear-gradient(160deg,rgba(19,48,111,.42),rgba(6,20,58,.66))}
 .est__honesty h3{margin:0 0 8px;font:800 12px 'Chakra Petch',sans-serif;color:#ffe5a3;text-transform:uppercase;letter-spacing:.06em}
 .est__honesty p{margin:0 0 8px;font-size:11.5px;line-height:1.42;color:#c9d5ea}
+
+/* ---------- CALIFICACIÓN (notas de prensa) ---------- */
+.cal__table{min-width:760px}
+.cal__n{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 3px;border-radius:5px;
+ font:800 11px 'JetBrains Mono',monospace;border:1px solid transparent}
+.cal__n.cal__n--top{background:rgba(185,149,83,.32);border-color:rgba(243,210,142,.75);color:#ffe5a3}
+.cal__n.cal__n--ok{background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.4);color:#bbf7d0}
+.cal__n.cal__n--mid{background:rgba(100,116,139,.2);border-color:rgba(148,163,184,.3);color:#cbd5e1}
+.cal__n.cal__n--bad{background:rgba(248,113,113,.18);border-color:rgba(248,113,113,.5);color:#fca5a5}
+.cal__notes{display:inline-flex;gap:4px;flex-wrap:nowrap}
+.cal__last{white-space:nowrap}
+.cal__avg{font-weight:800;font-size:12.5px !important}
+.cal__n--top.cal__avg,.cal__n-inline.cal__n--top{color:#ffe5a3}
+.cal__n--ok.cal__avg,.cal__n-inline.cal__n--ok{color:#bbf7d0}
+.cal__n--mid.cal__avg,.cal__n-inline.cal__n--mid{color:#cbd5e1}
+.cal__n--bad.cal__avg,.cal__n-inline.cal__n--bad{color:#fca5a5}
+.cal__n-inline{font-family:'JetBrains Mono',monospace;font-weight:800;margin-right:2px}
+.cal__vs{font-size:10.5px;color:#9fb2d8;white-space:nowrap}
+.cal__bw{white-space:nowrap}
+.cal__totlabel{font-size:11px;font-weight:600;color:#e8eefc}
+.cal__totlabel b{margin:0 2px}
+.cal__row--star td:first-child{box-shadow:inset 3px 0 0 rgba(243,210,142,.8)}
+.cal__row--cold td:first-child{box-shadow:inset 3px 0 0 rgba(248,113,113,.55)}
+.cal__parte{padding:12px;border-radius:8px;border:1px solid rgba(var(--th4-rgb)/.2);background:rgba(var(--tb132-rgb)/.5)}
+.cal__parte h3{margin:0 0 9px;font:800 12px 'Chakra Petch',sans-serif;color:#ffe5a3;text-transform:uppercase;letter-spacing:.05em}
+.cal__parte-rows{display:flex;flex-wrap:wrap;gap:5px 10px}
+.cal__parte-row{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#e8eefc;white-space:nowrap}
+.cal__parte-avg{margin-top:9px;padding-top:8px;border-top:1px solid rgba(var(--th4-rgb)/.14);font-size:11px;color:#9fb2d8}
+.cal__parte-avg b{color:#f3d28e;font-family:'JetBrains Mono',monospace;margin-left:4px}
 .est__honesty p:last-child{margin-bottom:0}
 
 /* ---------------- SEGUROS ----------------

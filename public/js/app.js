@@ -322,7 +322,7 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1 };
   let screenName = null, screenArg = null, screenReturn = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
   let tacMode = 'pizarra', advTab = 'general', advSlot = 1, advBall = { x: 32, y: 46 };
@@ -667,6 +667,7 @@
       <button class="btn ${activa === 'lesionados' ? '' : 'btn--ghost'}" data-open="lesionados" ${activa === 'lesionados' ? 'disabled' : ''}>${t('Lesionados')}</button>
       <button class="btn ${activa === 'seguros' ? '' : 'btn--ghost'}" data-open="seguros" ${activa === 'seguros' ? 'disabled' : ''}>${t('Seguros')}</button>
       <button class="btn ${activa === 'estadisticas' ? '' : 'btn--ghost'}" data-open="estadisticas" ${activa === 'estadisticas' ? 'disabled' : ''}>${t('Estadísticas')}</button>
+      <button class="btn ${activa === 'calificacion' ? '' : 'btn--ghost'}" data-open="calificacion" ${activa === 'calificacion' ? 'disabled' : ''}>${t('Calificación')}</button>
     </div>`;
 
   const SECTIONS = {
@@ -1317,7 +1318,7 @@
       }).join('');
       const leader = (r, key) => r && r.st[key] ? `${esc(r.p.short)} <b>${num(r.st[key])}</b>` : `<span class="est__none">${t('—')}</span>`;
       return {
-        title: t('Estadísticas'),
+        tag: t('Estadísticas'), title: `${t('Estadísticas')} · ${L.team(U).name} ${D.season}`,
         html: `${alifamTabs('estadisticas')}
         <div class="est">
           <div class="est__main">
@@ -1494,6 +1495,159 @@
               <h3>${t('Qué cubre la póliza')}</h3>
               <p>${t('La prima es el 15% del sueldo y se paga cada semana, se lesione o no. Mientras dure la baja, la aseguradora paga ÍNTEGRO el tratamiento del fisio e ÍNTEGRO el sueldo del lesionado. No se puede asegurar a quien ya está lesionado.')}</p>
               <p>${t('Las lesiones nacen en los partidos: son los titulares quienes se exponen. Asegurar al banquillo entero sale caro para lo que arriesga.')}</p>
+            </div>
+          </div>
+        </div>`
+      };
+    },
+
+    /* ---------- CALIFICACIÓN ----------
+       Las notas de prensa tras cada partido: tabla por líneas con la media
+       de la temporada, las últimas cinco notas en fichas de color y el mejor
+       y peor partido de cada jugador con su rival. La prensa solo cubre a
+       los titulares — los relevos son pre-partido y no hay sustituciones en
+       vivo — y su juicio mueve la moral (efecto real, declarado en el panel
+       de honestidad). El pie TOTAL EQUIPO suma literalmente las filas. */
+    calificacion() {
+      const s = S();
+      const posOrd = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
+      const lineas = [['POR', 'PORTEROS'], ['DEF', 'DEFENSAS'], ['MED', 'MEDIOCENTROS'], ['DEL', 'DELANTEROS']];
+      const orden = [...s.squad].sort((a, b) => posOrd[a.pos] - posOrd[b.pos] || b.med - a.med || a.name.localeCompare(b.name));
+      const rows = orden.map(p => ({ p, rg: L.ratingsOf(p.id) }));
+
+      const rivalDe = e => {
+        const pl = s.played && s.played[e];
+        if (!pl) return null;
+        const tm = L.team(pl.h === U ? pl.a : pl.h);
+        return tm ? (tm.short || tm.name) : null;
+      };
+      const resDe = e => {
+        const pl = s.played && s.played[e];
+        if (!pl) return '';
+        const ug = pl.h === U ? pl.hg : pl.ag, rg = pl.h === U ? pl.ag : pl.hg;
+        return `${ug}-${rg}`;
+      };
+      const tone = n => n >= 8 ? 'top' : n >= 6 ? 'ok' : n === 5 ? 'mid' : 'bad';
+      const chip = (n, tip) => `<span class="cal__n cal__n--${tone(n)}"${tip ? ` title="${esc(tip)}"` : ''}>${n}</span>`;
+      const dec1 = n => String(Math.round(n * 10) / 10).replace('.', ',');
+      const ficha = (ent) => {
+        if (!ent) return `<span class="est__none">${t('—')}</span>`;
+        const rv = rivalDe(ent.e);
+        return `<b class="cal__n-inline cal__n--${tone(ent.n)}">${ent.n}</b> <span class="cal__vs">${rv ? esc(rv) : ''}</span>`;
+      };
+
+      /* Barrido único del log para las fichas de cabecera y el último parte. */
+      let cubiertos = 0, elogios = 0, suspensos = 0, ultimoE = -1;
+      Object.entries(s.matchStats || {}).forEach(([k, m]) => {
+        const vals = Object.values(m.rows || {}).map(r => r.press).filter(v => v != null);
+        if (!vals.length) return;
+        cubiertos++;
+        elogios += vals.filter(v => v >= 9).length;
+        suspensos += vals.filter(v => v <= 3).length;
+        ultimoE = Math.max(ultimoE, Number(k));
+      });
+
+      const bodyRows = lineas.map(([pos, label]) => {
+        const grp = rows.filter(r => r.p.pos === pos);
+        if (!grp.length) return '';
+        return `<tr class="ent__sep"><td colspan="7">${t(label)}</td></tr>` + grp.map(({ p, rg }) => {
+          const ultimas = rg.last.slice().reverse();
+          const celdaU = rg.n
+            ? `<span class="cal__notes">${ultimas.map(x => chip(x.n, `${esc(rivalDe(x.e) || '')} ${resDe(x.e)}`)).join('')}</span>`
+            : `<span class="est__none" title="${esc(t('La prensa aún no le ha visto jugar esta temporada'))}">${t('sin notas')}</span>`;
+          return `<tr class="est__row cal__row${rg.n && rg.avg >= 7 ? ' cal__row--star' : ''}${rg.n && rg.avg < 5 ? ' cal__row--cold' : ''}" title="${esc(p.name)}">
+            <td class="num est__dorsal">${p.num || ''}</td>
+            <td class="est__name"><b>${esc(p.short)}</b></td>
+            <td class="num">${rg.n}</td>
+            <td class="num cal__avg${rg.n ? ` cal__n--${tone(Math.round(rg.avg))}` : ''}">${rg.n ? dec1(rg.avg) : '—'}</td>
+            <td class="cal__last">${celdaU}</td>
+            <td class="num cal__bw">${ficha(rg.best)}</td>
+            <td class="num cal__bw">${ficha(rg.worst)}</td>
+          </tr>`;
+        }).join('');
+      }).join('');
+
+      const totPJ = rows.reduce((a, r) => a + r.rg.n, 0);
+      const totSum = rows.reduce((a, r) => a + r.rg.sum, 0);
+      const totAvg = totPJ ? totSum / totPJ : 0;
+      const flat = [];
+      rows.forEach(r => { if (r.rg.best) flat.push({ p: r.p, ...r.rg.best, kind: 'best' }); if (r.rg.worst) flat.push({ p: r.p, ...r.rg.worst, kind: 'worst' }); });
+      const teamBest = flat.filter(x => x.kind === 'best').sort((a, b) => b.n - a.n)[0];
+      const teamWorst = flat.filter(x => x.kind === 'worst').sort((a, b) => a.n - b.n)[0];
+
+      /* Líderes del panel: exigen un mínimo de partidos para que una sola
+         tarde buena o mala no corone a nadie. */
+      const conBase = rows.filter(r => r.rg.n >= 3);
+      const mejorMedia = [...conBase].sort((a, b) => b.rg.avg - a.rg.avg)[0];
+      const racha = r => r.rg.last.length >= 2 ? r.rg.last.reduce((a, x) => a + x.n, 0) / r.rg.last.length : 0;
+      const enRacha = [...conBase].sort((a, b) => racha(b) - racha(a))[0];
+      const senalado = [...conBase].sort((a, b) => racha(a) - racha(b))[0];
+      const lider = (r, fn) => r && r.rg.n ? `${esc(r.p.short)} <b>${dec1(fn(r))}</b>` : `<span class="est__none">${t('—')}</span>`;
+
+      /* Último parte de la redacción: las notas del partido más reciente. */
+      let parte = '';
+      if (ultimoE >= 0 && s.matchStats[ultimoE]) {
+        const m = s.matchStats[ultimoE];
+        const filas = Object.entries(m.rows || {})
+          .map(([id, r]) => ({ pl: L.player(id), r }))
+          .filter(x => x.pl && x.r.press != null)
+          .sort((a, b) => b.r.press - a.r.press);
+        const mediaEq = filas.length ? filas.reduce((a, x) => a + x.r.press, 0) / filas.length : 0;
+        const rv = rivalDe(ultimoE);
+        parte = `<div class="cal__parte">
+          <h3>${t('Último parte')} · ${rv ? esc(rv) : ''} ${resDe(ultimoE)}</h3>
+          <div class="cal__parte-rows">${filas.map(x => `<span class="cal__parte-row">${chip(x.r.press)} ${esc(x.pl.short)}</span>`).join('')}</div>
+          <div class="cal__parte-avg">${t('Media del equipo en el partido')} <b>${dec1(mediaEq)}</b></div>
+        </div>`;
+      }
+
+      return {
+        tag: t('Calificación'), title: `${t('Calificación')} · ${L.team(U).name} ${D.season}`,
+        html: `${alifamTabs('calificacion')}
+        <div class="est cal">
+          <div class="est__main">
+            <div class="ent__bar est__bar">
+              <span class="les__chip">${t('Partidos cubiertos')} <b>${cubiertos}</b></span>
+              <span class="les__chip les__chip--gold">${t('Nota media del equipo')} <b>${totPJ ? dec1(totAvg) : '—'}</b></span>
+              <span class="les__chip">${t('Elogios (9+)')} <b>${elogios}</b></span>
+              <span class="les__chip${suspensos ? ' les__chip--bad' : ''}">${t('Suspensos (3-)')} <b>${suspensos}</b></span>
+              <span class="est__barspace"></span>
+              <span class="est__note">${t('Solo puntúan los titulares: la prensa no valora a quien no sale del banquillo')}</span>
+            </div>
+            <div class="est__tablewrap">
+              <table class="tac__table est__table cal__table">
+                <thead><tr>
+                  <th class="num">Nº</th><th>${t('Jugador')}</th>
+                  <th class="num" title="${t('Partidos calificados por la prensa')}">PJ</th>
+                  <th class="num" title="${t('Nota media de la temporada')}">${t('Media')}</th>
+                  <th title="${t('Las últimas cinco notas, de más antigua a más reciente')}">${t('Últimas notas')}</th>
+                  <th class="num" title="${t('Mejor partido del curso')}">${t('Mejor')}</th>
+                  <th class="num" title="${t('Peor partido del curso')}">${t('Peor')}</th>
+                </tr></thead>
+                <tbody>${bodyRows}</tbody>
+                <tfoot>
+                  <tr class="est__total">
+                    <td></td><td>${t('TOTAL EQUIPO')}</td>
+                    <td class="num">${totPJ}</td>
+                    <td class="num cal__avg${totPJ ? ` cal__n--${tone(Math.round(totAvg))}` : ''}">${totPJ ? dec1(totAvg) : '—'}</td>
+                    <td class="cal__totlabel">${teamBest ? `${t('el mejor')}: ${esc(teamBest.p.short)} <b class="cal__n-inline cal__n--top">${teamBest.n}</b> · ${t('el peor')}: ${teamWorst ? `${esc(teamWorst.p.short)} <b class="cal__n-inline cal__n--bad">${teamWorst.n}</b>` : '—'}` : ''}</td>
+                    <td colspan="2"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+          <div class="est__side">
+            ${parte}
+            <div class="est__fact"><span>${t('Mejor media')}</span><strong>${lider(mejorMedia, r => r.rg.avg)}</strong></div>
+            <div class="est__fact"><span>${t('En racha')}</span><strong>${lider(enRacha, racha)}</strong></div>
+            <div class="est__fact"><span>${t('Señalado')}</span><strong>${senalado && senalado.rg.n && racha(senalado) < 5.5 ? lider(senalado, racha) : `<span class="est__none">${t('—')}</span>`}</strong></div>
+            <div class="est__honesty">
+              <h3>${t('Cómo puntúa la prensa')}</h3>
+              <p>${t('Tras cada partido oficial la redacción reparte notas del 1 al 10 entre los once titulares. El juicio nace de lo que se ve en el campo — el resultado, los goles, las tarjetas y el rendimiento de cada uno — pero es un juicio humano: no es telemetría exacta ni dos cronistas pondrían la misma cifra.')}</p>
+              <h3>${t('Qué efecto tiene')}</h3>
+              <p>${t('La nota mueve la moral de cada titular al margen del resultado colectivo: un sobresaliente levanta incluso en derrota (hasta +4) y un suspenso escuece aunque el equipo gane (hasta −4). La moral pesa en el rendimiento, así que la racha de un crack se alimenta… y la del señalado también.')}</p>
+              <p>${t('Las medias de temporada piden tres partidos calificados para coronar líderes; el banquillo no recibe notas porque la prensa no valora a quien no juega.')}</p>
             </div>
           </div>
         </div>`
