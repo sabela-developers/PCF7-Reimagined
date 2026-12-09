@@ -1,5 +1,76 @@
 # Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10)
 
+## Sesion 2026-12-10 (linea de pantallas): ESTADISTICAS jugable (contadores por jugador)
+
+- INVESTIGACION del PCF7 original (sin repetir): `source.pcfsite` no expone la
+  pantalla y las imagenes directas devuelven 403; se extrajo `MANAGER.EXE` de
+  la imagen original a `artifacts/reference/pcf7-original/` (ruta ignorada).
+  Sus cadenas confirman las columnas PARTIDOS/MINUTOS JUGADOS, POSESION como
+  "Minutos de posesion del balon", JP como "Veces jugador del partido",
+  GOLES/TIROS/PASES/ENTRADAS/PARADAS, TARJETAS AMARILLAS/ROJAS/EXPULSIONES,
+  SEMANAS LESIONADO y el pie literal `TOTAL EQUIPO`. Tambien existian filtros
+  TODO/COPAS/LIGA y TEMPORADA/CARRERA: no era una pantalla exclusivamente
+  liguera. Por eso este primer corte cuenta TODOS los partidos oficiales y
+  guarda la competicion en el log para poder anadir despues el filtro sin
+  migracion.
+- MODELO (league.js) — decisiones tomadas:
+  - `state.stats[id]` agrega la temporada del jugador del usuario con claves
+    `pj,mj,poses,jp,g,tiros,pases,entradas,paradas,ta,exp`. `state.matchStats`
+    guarda cada partido por indice de evento (`comp`, marcador y linea por
+    jugador, incluidos `perf` y pases/entradas fallados). Ese log es la materia
+    prima pensada para la futura CALIFICACION: no hace falta reconstruir nada.
+    Migracion `normalizeStats()` sin subir VERSION: los guardados viejos
+    empiezan en cero honesto y se podan fichas huerfanas.
+  - Fuentes exactas del guion: PJ del once (los relevos son pre-partido y no
+    hay sustituciones en vivo), MJ=90 salvo expulsion (descuenta el minuto de
+    la roja), goles y tarjetas/expulsiones narrados con `pid` en matchEvents.
+    matchEvents ahora sortea amarillas ponderadas por demarcacion/EN/presion
+    (no una unica tarjeta uniforme) y rojas raras directas o por segunda
+    amarilla. Cada roja pone `p.suspended=1` con `suspendedAt` y el jugador
+    no es convocable ni colocable en el siguiente partido oficial; la sancion
+    se consume tras ese partido. Se cerraron las vias de colarlo por swap,
+    setSlot, autoPick/repairXI y convocatoria.
+  - Derivadas honestas, sorteadas UNA vez al cerrar el partido y persistidas:
+    posesion en minutos (primero posesion de equipo por fuerza/estilo, luego
+    reparto por demarcacion y tecnica; la suma de filas es exactamente la del
+    equipo), tiros desde marcador/empuje con goleador >= goles, pases buenos
+    desde posesion y PA/CA/forma, entradas buenas desde posesion rival y EN,
+    paradas solo del portero segun fuerza rival/goles encajados/PO. JP es el
+    maximo `perf` interno (resultado + atributos + acciones - disciplina);
+    siempre hay uno por partido. Nada de esto se presenta como telemetria
+    exacta: la propia pantalla lo declara en "Como se cuenta".
+  - Sanciones por acumulacion de amarillas NO entran en este corte (el original
+    las tenia, pero son otro subsistema de memoria disciplinaria); las rojas
+    directas/segunda amarilla si sancionan 1 partido. El efecto en vivo de
+    jugar con diez no se retrocede sobre el marcador porque la simulacion es
+    de un solo paso: el efecto real implementado y verificado es la sancion.
+- UI: pantalla propia `estadisticas` dentro del stage, en Secretaria tras
+  Plantilla (donde se busca la ficha de rendimiento) reutilizando el icono
+  existente `i3-results` — no se crea icono nuevo porque la tabla de marcador
+  ya comunica esta pantalla y no habia uno especifico en icons3d. Tabla por
+  lineas con toda la plantilla, columnas Nº/Jugador/PJ/MJ/POS/JP/GOL/TI/PAS/
+  ENT/PAR/TA/EXP y pie TOTAL EQUIPO calculado como suma literal. Filas del
+  once fileteadas, JP/oro, disciplina ambar/rojo, estados Lesion/Sancion en
+  el nombre. Panel lateral con lideres y notas de honestidad. Util desde la
+  jornada 1 con ceros honestos.
+- Verificado e2e con `node tools/visual/smoke-estadisticas.mjs` — 0 errores
+  JS, 0 fallos: arranque Real Madrid 2000/01, pantalla en el stage, 4 lineas,
+  24 filas y total a cero; jornada 1 jugada POR LA INTERFAZ con 11 PJ, goles
+  cuadrando contra marcador y goles narrados, amarillas/expulsiones cuadrando
+  contra eventos, JP unico y derivadas con sentido; aceleracion por el camino
+  real de playNext con presion asfixiante cambiada en estado (misma accion de
+  tactica): salio una roja real, quedo `suspended=1`, no entro en el siguiente
+  partido y la sancion se consumo; agregados exactamente iguales a la suma del
+  log, JP total == partidos, TOTAL EQUIPO igual a la suma de filas pintadas y
+  persistencia tras recarga con reentrada real por «Cargar liga». En verde
+  ademas en esta misma pasada: smoke-lesionados, smoke-alineacion,
+  smoke-entrenamiento, npm test 15/15 y npm run build. Capturas en
+  artifacts/visual/estadisticas-*.png.
+- OJO operativo: durante las regresiones el vite de 5194 se quedo mudo una vez
+  (listener vivo sin respuesta). Se mato SOLO ese node vite del proyecto y se
+  relanzo desacoplado con Start-Process usando artifacts/start-vite5194.ps1;
+  la salida volvio en 1.5s. No tocar el vite de 5196 (otra sesion).
+
 ## Sesion 2026-12-10 (linea de pantallas): LESIONADOS jugable (enfermeria completa)
 
 - MODELO (league.js) — decisiones tomadas:

@@ -225,6 +225,16 @@ en  — leerlo antes de tocar el manager.
   conservan las claves i18n viejas (no se pierden traducciones); el alta
   es clave nueva — deuda i18n como el resto de la tanda.
 
+- `node tools/visual/smoke-estadisticas.mjs` — e2e de ESTADÍSTICAS
+  (ladrillo 2026-12-10): contadores por jugador en `state.stats[id]` y log por
+  partido en `state.matchStats` (base futura de CALIFICACIÓN). Verifica ceros
+  honestos, pantalla en el stage, PJ del once, goles/tarjetas/expulsiones
+  contra el guion narrado, JP único, agregados==log, TOTAL EQUIPO==suma de
+  filas, roja real con sanción de un partido consumida y persistencia tras
+  recarga. OJO: las columnas posesión/tiros/pases/entradas/paradas son
+  estimaciones persistidas del modelo ligero — la pantalla lo declara, no son
+  telemetría exacta.
+
 ## Marco del escenario (2026-12-06)
 
 El escenario es fijo 1440×900 con escala uniforme (la panorámica fluida se

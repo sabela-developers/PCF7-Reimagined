@@ -1961,13 +1961,17 @@
       const s = S();
       const xiA = s.xi.indexOf(a), xiB = s.xi.indexOf(b);
       const convA = L.isConvocado(a), convB = L.isConvocado(b);
-      const pB = L.player(b);
-      if (pB && pB.injured && !convB) {
-        toast(t('{p} está lesionado: no puede entrar en la convocatoria', { p: pB.short }), false);
+      const pA = L.player(a), pB = L.player(b);
+      if (pA && pA.suspended && (!convA || xiB >= 0)) {
+        toast(t('{p} cumple un partido de sanción: no puede entrar en la convocatoria', { p: pA.short }), false);
         return false;
       }
-      if (pB && pB.suspended && !convB) {
+      if (pB && pB.suspended && (!convB || xiA >= 0)) {
         toast(t('{p} cumple un partido de sanción: no puede entrar en la convocatoria', { p: pB.short }), false);
+        return false;
+      }
+      if (pB && pB.injured && !convB) {
+        toast(t('{p} está lesionado: no puede entrar en la convocatoria', { p: pB.short }), false);
         return false;
       }
       if (xiA >= 0 && xiB >= 0) {
