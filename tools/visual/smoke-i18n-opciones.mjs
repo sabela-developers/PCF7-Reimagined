@@ -7,7 +7,7 @@
    directiva (cadena completa reconstruida con t() sobre la plantilla viva
    del estado — la unidad {u} viaja con '@' y se traduce al mostrarse).
    En cada render se exige delta cero de PCF.i18n.missing (salvo símbolos
-   sin lengua y deuda ajena documentada) y rebosado lateral cero. Además
+   sin lengua — sin filtros ajenos desde el ladrillo tData) y rebosado lateral cero. Además
    resuelve directamente el inventario del lote en los 7 idiomas.
    OJO: en el modal abandonar se cancela SIEMPRE con el botón Cancelar
    (data-action="close"): pulsar «Grabar y salir» o «Volver al menú
@@ -69,12 +69,11 @@ page.on('pageerror', (err) => errors.push('PAGEERROR: ' + err.message));
 page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text().slice(0, 180)); });
 const check = (cond, msg) => { if (!cond) fails.push(msg); };
 const WHITELIST = new Set(['—']);
-/* Deuda ajena documentada: «La Liga» es nombre propio del SeasonPack pasado
-   por compName (ruido de datos investigado en la tanda de competiciones, no
-   una cadena de interfaz). Cualquier otra clave es fallo de ESTE lote. */
-const DEUDA_AJENA = new Set(['La Liga']);
-const missSinWhite = (arr) => arr.filter((k) => !WHITELIST.has(k) && !DEUDA_AJENA.has(k));
-const contarAjeno = (arr) => arr.filter((k) => DEUDA_AJENA.has(k)).length;
+/* «La Liga» y los nombres propios del pack ya no se registran como deuda
+   (ladrillo tData 2026-12-09: compName/compShort por tData, '@@' en las
+   plantillas persistidas). Sin filtros ajenos: cualquier clave en missing
+   es fallo de ESTE lote. */
+const missSinWhite = (arr) => arr.filter((k) => !WHITELIST.has(k));
 
 await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => window.PCF && PCF.league, { timeout: 20000 });
@@ -209,7 +208,7 @@ async function revisarAbandonar(lang, conSave) {
     salir: PCF.i18n.t('Volver al menú principal de todas formas'),
   }), conSave);
   const fase = conSave ? 'con-save' : 'sin-save';
-  console.log(`  ${lang}/abandonar[${fase}]: fallback=${miss.length} (ajena=${contarAjeno(missAll)}) overflowX=${ox}`);
+  console.log(`  ${lang}/abandonar[${fase}]: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/abandonar[${fase}]: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(piezas.tag.trim() === exp.tag.trim(), `${lang}/abandonar[${fase}]: tag «${piezas.tag}» ≠ «${exp.tag}»`);
   check(piezas.title.trim() === exp.title.trim(), `${lang}/abandonar[${fase}]: título «${piezas.title}» ≠ «${exp.title}»`);
@@ -242,7 +241,7 @@ async function revisarOpciones(lang) {
     recolorea: PCF.i18n.t('Recolorea la interfaz manteniendo el contraste. Las fotos y los dorados no cambian.'),
     reset: PCF.i18n.t('Azul por defecto'),
   }));
-  console.log(`  ${lang}/opciones: fallback=${miss.length} (ajena=${contarAjeno(missAll)}) overflowX=${ox}`);
+  console.log(`  ${lang}/opciones: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/opciones: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(piezas.h3s.some((h) => h === exp.colorJuego.trim()), `${lang}/opciones: no está el grupo «${exp.colorJuego}» (se leen ${piezas.h3s.join(' / ')})`);
   check(piezas.principal.trim() === exp.principal.trim(), `${lang}/opciones: «${piezas.principal}» ≠ «${exp.principal}»`);
@@ -278,7 +277,7 @@ async function revisarStaff(lang) {
     const lvl = PCF.league.state.staffLevels.secretario;
     return { nivel: PCF.i18n.t('Nivel {n}/5', { n: lvl }) };
   });
-  console.log(`  ${lang}/staff: fallback=${miss.length} (ajena=${contarAjeno(missAll)}) overflowX=${ox}`);
+  console.log(`  ${lang}/staff: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/staff: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(pie.includes(exp.nivel), `${lang}/staff: el pie «${pie.slice(0, 60)}» no contiene «${exp.nivel}»`);
   check(!/\{[nuw]\}/.test(pie), `${lang}/staff: huecos sin rellenar en el pie`);
@@ -304,7 +303,7 @@ async function revisarDiario(lang) {
     const visibles = [...document.querySelectorAll('#modal-body .news__item p')].map((p) => p.textContent.trim());
     return { item: true, esperado, visible: visibles.some((v) => v === esperado.trim()), unidad: PCF.i18n.t('pesetas') };
   });
-  console.log(`  ${lang}/diario: fallback=${miss.length} (ajena=${contarAjeno(missAll)}) overflowX=${ox}`);
+  console.log(`  ${lang}/diario: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/diario: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(res.item, `${lang}/diario: no se encontró la noticia de la directiva en el estado`);
   if (res.item) {

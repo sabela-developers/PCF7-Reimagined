@@ -3,8 +3,9 @@
    del cuerpo técnico), el modal de fichar y el modal de caja en it/fr/de,
    en modo pesetas Y en modo euros (la unidad {u} se interpola con la moneda
    de época elegida: hay que ejercer las dos). En cada render se exige delta
-   cero de PCF.i18n.missing (salvo símbolos sin lengua y deuda ajena
-   documentada), se comprueba positivamente que las traducciones aparecen
+   cero de PCF.i18n.missing (salvo símbolos sin lengua — sin filtros ajenos
+   desde el ladrillo tData: los nombres propios del pack ya no se registran),
+   se comprueba positivamente que las traducciones aparecen
    (comparación de cadena completa contra t() cuando la interpolación es
    reproducible) y se mide el rebosado lateral. «libres» solo aparece en el
    globo del secretario tras la primera jornada: se acelera UNA jornada real
@@ -143,12 +144,11 @@ const medirXModal = () => page.evaluate(() => {
   const el = document.querySelector('#modal-body');
   return el ? el.scrollWidth - el.clientWidth : -999;
 });
-/* Deuda ajena documentada: «La Liga» es nombre propio del SeasonPack pasado
-   por compName (ruido de datos investigado en la tanda de competiciones, no
-   una cadena de interfaz). Cualquier otra clave es fallo de ESTE lote. */
-const DEUDA_AJENA = new Set(['La Liga']);
-const missSinWhite = (arr) => arr.filter((k) => !WHITELIST.has(k) && !DEUDA_AJENA.has(k));
-const contarAjeno = (arr) => arr.filter((k) => DEUDA_AJENA.has(k)).length;
+/* «La Liga» y los nombres propios del pack ya no se registran como deuda
+   (ladrillo tData 2026-12-09: compName/compShort por tData, '@@' en las
+   plantillas persistidas). Sin filtros ajenos: cualquier clave en missing
+   es fallo de ESTE lote. */
+const missSinWhite = (arr) => arr.filter((k) => !WHITELIST.has(k));
 const visibleIncludes = (txt, needle) => txt.toLowerCase().includes(needle.toLowerCase());
 
 /* 1) Resolución directa del inventario completo en los siete idiomas. */
@@ -202,7 +202,7 @@ async function revisarEscritorio(lang, exp, fase) {
      para la siguiente ventana. */
   const missAll = await missingNow();
   const miss = missSinWhite(missAll);
-  console.log(`  ${lang}/escritorio[${fase}]: fallback=${miss.length} (ajena=${contarAjeno(missAll)})`);
+  console.log(`  ${lang}/escritorio[${fase}]: fallback=${miss.length}`);
   check(miss.length === 0, `${lang}/escritorio[${fase}]: fallback español al repintar: ${miss.slice(0, 4).join(' | ')}`);
   await clearMissing();
   const desk = await page.evaluate(() => {
@@ -232,7 +232,7 @@ async function revisarFichar(lang, exp, fase) {
   const txt = await textoModal();
   const ox = await medirXModal();
   const pie = await page.evaluate(() => document.querySelector('#modal-body .card .card__s')?.textContent || '');
-  console.log(`  ${lang}/fichar[${fase}]: fallback=${miss.length} (ajena=${contarAjeno(missAll)}) overflowX=${ox}`);
+  console.log(`  ${lang}/fichar[${fase}]: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/fichar[${fase}]: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(pie.trim() === exp.disponibles.trim(), `${lang}/fichar[${fase}]: pie de presupuesto «${pie}» ≠ «${exp.disponibles}»`);
   check(visibleIncludes(txt, exp.disponibles), `${lang}/fichar[${fase}]: no se ve «${exp.disponibles}» en el mercado`);
@@ -249,7 +249,7 @@ async function revisarCaja(lang, exp, fase) {
   const ox = await medirXModal();
   const titulo = await page.evaluate(() => document.querySelector('#modal-title')?.textContent || '');
   const pie = await page.evaluate(() => document.querySelector('#modal-body .card .card__s')?.textContent || '');
-  console.log(`  ${lang}/caja[${fase}]: fallback=${miss.length} (ajena=${contarAjeno(missAll)}) overflowX=${ox}`);
+  console.log(`  ${lang}/caja[${fase}]: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/caja[${fase}]: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(titulo.trim() === exp.balance.trim(), `${lang}/caja[${fase}]: título «${titulo}» ≠ «${exp.balance}»`);
   check(pie.trim() === exp.disponibles.trim(), `${lang}/caja[${fase}]: pie de saldo «${pie}» ≠ «${exp.disponibles}»`);

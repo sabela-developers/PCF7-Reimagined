@@ -146,17 +146,15 @@ const medirXModal = () => page.evaluate(() => {
   const el = document.querySelector('#modal-body');
   return el ? el.scrollWidth - el.clientWidth : -999;
 });
-/* Deuda ajena documentada: «La Liga» es nombre propio del SeasonPack pasado
-   por compName — ruido de datos investigado, no una cadena de interfaz
-   (decisión pendiente documentada en PENDIENTE-PANTALLAS). Se reporta en
-   consola para transparencia pero no es fallo de ESTE lote; cualquier otra
-   clave sí lo es. Hasta la tanda de economía (verificada en
-   smoke-i18n-economia.mjs) aquí se filtraban también las 7 claves de
-   cabecera/caja/mercado que repintan el escritorio al abrir y cerrar:
-   ya saldadas, si vuelven a aparecer es regresión y debe fallar. */
-const DEUDA_AJENA = new Set(['La Liga']);
-const missSinWhite = (arr) => arr.filter((k) => !WHITELIST.has(k) && !DEUDA_AJENA.has(k));
-const contarAjeno = (arr) => arr.filter((k) => DEUDA_AJENA.has(k)).length;
+/* «La Liga» y los nombres propios de competición del pack ya no se registran
+   como deuda: compName/compShort pasan por tData y las plantillas persistidas
+   usan el marcador '@@' (ladrillo tData 2026-12-09 — los genéricos con fila
+   en T, como «Copa del Rey», siguen flexionando por idioma; lo verifica este
+   harness con «Coppa del Re»/«Coupe du Roi» visibles). Sin filtros ajenos:
+   cualquier clave en missing es fallo. Hasta la tanda de economía aquí se
+   filtraban también las 7 claves de cabecera/caja/mercado: ya saldadas, si
+   vuelven a aparecer es regresión y debe fallar. */
+const missSinWhite = (arr) => arr.filter((k) => !WHITELIST.has(k));
 const visibleIncludes = (txt, needle) => txt.toLowerCase().includes(needle.toLowerCase());
 
 /* 1) Resolución directa del inventario completo en los siete idiomas. */
@@ -232,7 +230,7 @@ async function revisarClasificacion(lang, exp, fase) {
   const txt = await textoPantalla();
   const ox = await medirX();
   const strip = await stripEsperado();
-  console.log(`  ${lang}/clasificacion[${fase}]: fallback=${miss.length} (ajena=${contarAjeno(missAll)}) overflowX=${ox}`);
+  console.log(`  ${lang}/clasificacion[${fase}]: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/clasificacion[${fase}]: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(visibleIncludes(txt, exp.copas), `${lang}/clasificacion[${fase}]: no se ve «${exp.copas}»`);
   check(visibleIncludes(txt, exp.respart), `${lang}/clasificacion[${fase}]: no se ve la pestaña «${exp.respart}»`);
@@ -264,7 +262,7 @@ for (const lang of ['it', 'fr', 'de']) {
   let miss = missSinWhite(missAll);
   let txt = await textoPantalla();
   let ox = await medirX();
-  console.log(`  resultados: fallback=${miss.length} (ajena=${contarAjeno(missAll)}) overflowX=${ox}`);
+  console.log(`  resultados: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/resultados: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(visibleIncludes(txt, exp.respart), `${lang}/resultados: no se ve «${exp.respart}»`);
   check(visibleIncludes(txt, exp.copas), `${lang}/resultados: no se ve «${exp.copas}»`);
@@ -280,7 +278,7 @@ for (const lang of ['it', 'fr', 'de']) {
   miss = missSinWhite(missAll);
   txt = await textoModal();
   ox = await medirXModal();
-  console.log(`  competicion/copa: fallback=${miss.length} (ajena=${contarAjeno(missAll)}) overflowX=${ox}`);
+  console.log(`  competicion/copa: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/competicion: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(txt.trim().length > 30, `${lang}/competicion: el modal de copa no pintó contenido`);
   check(!/\{[a-z]\}/.test(txt), `${lang}/competicion: huecos sin rellenar visibles`);
@@ -294,7 +292,7 @@ for (const lang of ['it', 'fr', 'de']) {
   miss = missSinWhite(missAll);
   txt = await textoModal();
   ox = await medirXModal();
-  console.log(`  plantilla: fallback=${miss.length} (ajena=${contarAjeno(missAll)}) overflowX=${ox}`);
+  console.log(`  plantilla: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/plantilla: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(visibleIncludes(txt, exp.verFilial), `${lang}/plantilla: no se ve «${exp.verFilial}»`);
   check(visibleIncludes(txt, exp.sancionado), `${lang}/plantilla: no se ve el chip «${exp.sancionado}»`);
@@ -308,7 +306,7 @@ for (const lang of ['it', 'fr', 'de']) {
   miss = missSinWhite(missAll);
   txt = await textoModal();
   ox = await medirXModal();
-  console.log(`  empleados: fallback=${miss.length} (ajena=${contarAjeno(missAll)}) overflowX=${ox}`);
+  console.log(`  empleados: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/empleados: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(txt.includes(exp.ano), `${lang}/empleados: no se ve la unidad «${exp.ano}» en los sueldos`);
   check(!/\{[a-z]\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
