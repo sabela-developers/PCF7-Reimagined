@@ -1023,6 +1023,10 @@ PCF.i18n = (() => {
   function raw(key) {
     const fallback = visibleKey(key);
     if (lang === 'es') return fallback;
+    /* Las cadenas vacías o de solo espacios no son claves de interfaz: los
+       packs de datos traen campos sin texto (notas de traspaso vacías, etc.)
+       y pasarlas por t() no debe ensuciar el registro de deuda. */
+    if (!fallback.trim()) return fallback;
     const row = T[key] || T[fallback];
     if (row && row[IDX[lang]] != null) return row[IDX[lang]];
     missing.add(key);
