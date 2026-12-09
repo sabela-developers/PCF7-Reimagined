@@ -1646,3 +1646,25 @@ Pistas para la investigación (próxima sesión, hacer bisect):
    colisiona (precedente: bug .seg tácticas/seguros, 10-dic).
 4. La captura de referencia correcta: artifacts/visual/marco-launcher-1920.png
    (así debe verse); la rota: artifacts/visual/fluido-launcher.png.
+
+
+## RESUELTO (2026-12-10, sesión siguiente) — regresión launcher/base de datos
+
+Causa raíz: `8c632ea` "Launcher panorámico fluido" (9-dic tarde) — prueba de
+concepto commiteada PENDIENTE DE VALIDACIÓN que hacía crecer el ancho del
+launcher con la proporción de la ventana (--lp-w). El usuario la rechazó:
+"estirado, no respeta los anchos, antes no pasaba". Revertida quirúrgicamente
+en el commit de hoy (marco fijo 1440×900, bandas de estadio). Verificado en
+vivo a 1920×1080 y 1024×482, launcher y base de datos correctos.
+
+OJO pendientes:
+- `tools/visual/smoke-panoramica.mjs` verificaba la feature revertida: ya no
+  aplica (borrarlo o archivarlo cuando alguien lo toque).
+- En el working tree quedan cambios SIN COMMITEAR de la lateral de alineación
+  (compresión + `overflow-y:auto` en `.ali__side`) — no son de esta sesión,
+  probablemente de auto_devin. CUIDADO: ese overflow-y:auto reintroduce
+  scroll en la lateral, contra la regla del usuario de scroll único. Antes
+  de commitearlos quien sea debería verificar que no violan esa regla.
+- La corrección del umbral fluido (1100→760px, commit e997d04) se CONSERVA:
+  era correcta independientemente (el modo móvil no debe secuestrar
+  escritorios medianos).
