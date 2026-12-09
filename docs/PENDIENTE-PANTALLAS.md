@@ -1,4 +1,91 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10, noche)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, tarde — i18n competiciones)
+
+## Sesion 2026-12-09 (linea i18n): COMPETICIONES/CLASIFICACION/RESULTADOS saldados
+
+- TANDA commiteada en `4e30e2c` (lote inicial de 13) y `1c80b5a` (ampliacion
+  documentada + harness): las 21 claves de la zona de competiciones,
+  clasificacion, resultados y plantilla de liga ya estan traducidas a los 7
+  idiomas (it/fr/de/pl/ru/ja/zh). i18n.js queda con 939 filas bien formadas
+  (`node tools/_audit-i18n.mjs`: 0 mal formadas). El lote: franja de liga
+  (`clubes`, `Jornada {n} de {m}`), lateral de copas (`Copas y torneos`,
+  `Por empezar`), pestaña `Resultados / Partidos`, trofeos (`Trofeo Pichichi`,
+  `Trofeo Zamora`, `GC:PJ`, `Ratio`, la nota del minimo de porteros) y
+  plantilla/empleados (`año`, `Ver filial`, `Sancionado`).
+- AMPLIACION DOCUMENTADA (13 → 21): el recorrido vivo destapo deuda que el
+  extractor estatico NO ve — el hero y la tabla de clasificacion pasan por el
+  alias local `h()` de clasificacion() (app.js:705), invisible para el extractor
+  de t() literal. Las 8 claves nuevas son el corazon de la misma zona: `Jornada`,
+  `Puntos`, `Diferencia`, `PG`/`PE`/`PP`, `DG` y `Diferencia de goles`.
+  LECCION PERMANENTE: antes de dar por cerrada una zona i18n, buscar alias
+  locales de t() en el codigo (`const h = k => t(k)` y similares) — el extractor
+  estatico solo ve `t('...')` literal. Queda la duda razonable de si otras
+  pantallas tienen alias parecidos (no se vio ninguno mas en app.js, pero el
+  harness vivo es la unica prueba de verdad).
+- DECISIONES de traduccion documentadas:
+  - `GC:PJ` se COMPONE desde las siglas ya traducidas de la tabla de
+    clasificacion (`GC`/`PJ` existian): it GS:G, fr BC:J, de T−:Sp, pl BS:M,
+    ru ПМ:И, ja 失:試, zh 失:赛. Invariante habria sido deshonesto: las siglas
+    sueltas ya cambian por idioma en la misma pantalla.
+  - `PG`/`PE`/`PP` reutilizan exactamente los valores de las filas `G`/`E`/`P`
+    ya traducidas (it V/N/P, fr G/N/P, de S/U/N, pl Z/R/P, ru В/Н/П, ja 勝/分/敗,
+    zh 胜/平/负): la tabla queda coherente con las rachas.
+  - `Ratio` va al termino natural de media por partido de cada lengua:
+    it Media, fr Moyenne, de Schnitt, pl Średnia, ru Среднее, ja 平均, zh 场均.
+  - Nombres propios con «Trofeo» traducido cuando es natural: it/fr conservan
+    Pichichi/Zamora tras Trofeo/Trophée, de compone (Pichichi-Trophäe), pl/ru
+    declinan (Trofeum Pichichiego, Трофей Саморы), ja/zh usan la forma de copa
+    (ピチーチ杯, 萨莫拉奖).
+- HARNESS nuevo `node tools/visual/smoke-i18n-competiciones.mjs` en VERDE:
+  resolucion directa del inventario (21 claves) con missing=0 en los 7 idiomas;
+  recorrido real en it/fr/de por clasificacion (hero, franja de liga dinamica
+  contra t(), lateral de copas), resultados, ficha de copa (modal competicion),
+  plantilla (Ver filial + chip de Sancionado sembrado por evaluate, permitido)
+  y empleados (/anno·/an·/Jahr en sueldos); tras 2 jornadas reales aceleradas
+  por L.playNext() el Pichichi nace y la nota del minimo de porteros se ve
+  traducida; tras 5 jornadas las columnas GC:PJ/Ratio aparecen traducidas.
+  fallback=0 y overflowX=0 en todos los renders (tambien aleman). Capturas en
+  artifacts/visual/i18n-competiciones-{it,fr,de}.png.
+- OJO harness (trampas resueltas, no rehacer): 1) los th de tabla llevan
+  text-transform uppercase e innerText los devuelve transformados — comparar
+  insensible a caso; 2) abrir/cerrar pantallas repinta la cabecera del
+  escritorio, que tiene deuda AJENA documentada (economia: `para fichar`,
+  `pesetas`, `libres`, la frase de caja con `{u}`) — el harness la filtra con
+  lista explicita DEUDA_AJENA y la REPORTA en consola (ajena=N) sin fallar,
+  como hizo familia con la directiva; 3) el overlay `.pb-busy` de packboot
+  puede sobrevivir unos instantes al arranque e interceptar clics — hay que
+  esperar a que desaparezca tras el boot; 4) competicion/plantilla/empleados
+  son MODALES (#modal/#modal-body), no pantallas de stage.
+- RUIDO DE DATOS investigado y documentado: `La Liga` aparece en missing
+  porque compName = c => t(c.name) y los packs reales ponen el nombre propio
+  de la competicion («La Liga», vendra «Premier League», «Serie A»...). No es
+  una cadena de interfaz traducible — es un nombre propio del pack. DECISION
+  PENDIENTE para otra tanda: si se quiere pulir, la via no es traducir cada
+  nombre sino decidir si compName debe saltarse el registro de missing para
+  nombres del pack (o mapear solo los genericos tipo «Primera división»).
+  De momento se filtra en el harness como ruido conocido.
+- Regresiones en la misma pasada, todas en verde: smoke-i18n-tactica,
+  smoke-i18n-familia (sigue verde; el unico fallback del diario es la
+  directiva, deuda restante), smoke-copa (0 errores/0 fallos), npm test 15/15
+  y npm run build.
+- LO QUE QUEDA de i18n tras esta tanda: el extractor estatico baja a 16 en
+  «otras» (mas los simbolos sin lengua y el ruido `texto`/`—` ya conocidos).
+  Grupos para la siguiente sesion, EN ESTE ORDEN sugerido:
+  1) economia/mercado/cabecera: `euros`, `pesetas`, `para fichar`, `libres`,
+     `Tenemos {n} millones de {u} en caja. Las nóminas cuestan {w} por jornada.`,
+     `{u} disponibles`, `Balance económico (millones de {u})` — CONFIRMADAS en
+     vivo: las repinta la cabecera al abrir/cerrar pantallas (ajena=4 en este
+     harness). OJO: `{u}`/`{w}` son UNIDADES monetarias de epoca (millones de
+     pesetas/euros) — pensar bien la traduccion, no es literal.
+  2) salir/opciones/staff: `Menú principal`, `¿Volver al menú principal?`,
+     `Grabar y salir`, `Volver al menú principal de todas formas`,
+     `Color del juego`, `Color principal`, la frase de recoloreo,
+     `Azul por defecto`, `Nivel {n}/5`.
+  3) diario vivo: `La directiva aprueba un presupuesto de {n} millones de {u}
+     para fichajes.` confirmada en el harness de familia; `texto` en
+     league/noticias probablemente es ruido o clave dinamica — investigar
+     antes de traducir.
+  Antes de tocar i18n.js mirar git status por concurrencia. Y recordar la
+  leccion del alias: el extractor no ve `h()` — cruzar con el harness vivo.
 
 ## Sesion 2026-12-10 (linea i18n): TACTICA/PIZARRA/TIRADORES saldados
 
