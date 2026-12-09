@@ -386,6 +386,18 @@ PCF.packboot = (() => {
       if (seenPos[m.p.position] >= (m.p.position === 'POR' ? 2 : 4)) continue;
       seenPos[m.p.position]++;
       const h = hashStr(m.p.qid || m.p.name) % 100;
+      /* Precio en la escala interna plana del motor (la inflación de época
+         es solo presentación vía moneyEraK). Ancla de fábrica: el data.js
+         inventado afina a mano med 82 -> ~500 y med 88 -> ~780 con la
+         misma pendiente de 40/punto pero intercepto -380 — sin ese
+         intercepto la curva quedaba ~1,5-2x por encima del presupuesto
+         (200+strength*8, que nunca crece) y el mercado nacía muerto en
+         todas las ligas. La prima de galáctico a partir de 90 deja a las
+         grandes estrellas en el borde o fuera del alcance — el patrón
+         Mendieta del catálogo de fábrica (1.200 vs presupuesto 920). El
+         suelo 280 solo muerde en ligas menores: fichas modestas baratas,
+         nunca gratis. */
+      const base = (med - 60) * 40 - 380 + (med >= 90 ? (med - 89) * 60 : 0);
       transfers.push({
         id: 't-' + (m.p.qid || transfers.length),
         name: displayName(m.p.name),
@@ -393,7 +405,7 @@ PCF.packboot = (() => {
         pos: m.p.position,
         med,
         club: aliasClub(m.clubName),
-        price: Math.round(((med - 60) * 40 + (h / 100) * 120) / 5) * 5,
+        price: Math.max(280, Math.round((base + (h / 100) * 120) / 5) * 5),
         note: '',
         age: m.p.age_in_season,
         nat: m.p.nationality,
