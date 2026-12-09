@@ -125,7 +125,7 @@ PCF.league = (() => {
       },
       money: D.startMoney,
       budget: D.startBudget,
-      squad: D.squad.map(p => ({ ...p, moral: randInt(84, 95), form: randInt(93, 100), injured: 0 })),
+      squad: D.squad.map(p => ({ ...p, moral: randInt(84, 95), form: randInt(93, 100), injured: 0, wage: marketWage(p.med, p.age) })),
       staffLevels: Object.fromEntries(D.staff.map(e => [e.id, e.level])),
       formation: '4-4-2 Rombo',
       xi: [],
@@ -528,6 +528,50 @@ PCF.league = (() => {
     });
   }
 
+  /* ---------- contratos: salario por jugador ----------
+     Hasta la tanda de SEGUROS la nómina era un bulto plano: D.baseWages por
+     jornada más 4 por cada fichaje, sin relación con quién vestía la
+     camiseta. Ahora cada jugador tiene CONTRATO propio en `p.wage`
+     (millones/semana internos, un decimal), fijado en el momento de firmar
+     y congelado mientras dure — entrenar y subir la media NO renegocia:
+     los contratos no se revisan solos, como en la vida real.
+     MERCADO UNIVERSAL: el sueldo lo fijan la calidad y la edad con la misma
+     curva en todo el mercado — no se reparte el baseWages del club entre la
+     plantilla, porque ese reparto inflaba los sueldos de las plantillas
+     cortas hasta el absurdo (un mediocentro de media 74 en un equipo con 11
+     fichas llegaba a costar más que Figo; verificado calibrando con los
+     packs reales). La curva es exponencial suave en la media con factor de
+     edad (el juvenil cobra su primer contrato; el veterano baja):
+       wage = max(0.3, 0.58 · e^((med−60)/12) · fedad)   [redondeo a 0.1]
+     Calibración con La Liga 2000/01: la plantilla del Real Madrid suma
+     64,6/sem frente a los 67 del baseWages viejo (deriva <4%: la economía
+     de arranque apenas cambia); Figo 6,0 · Raúl 3,3 · Casillas 2,1 · Pavón
+     1,1 · Illgner 0,5. Equipos humildes pagan menos en absoluto porque sus
+     plantillas son peor pagadas de verdad — el baseWages viejo los
+     sobrecargaba con un plano que no miraba a nadie.
+     La factura semanal (weeklyWages) pasa a ser la SUMA REAL de contratos
+     más el cuerpo técnico; el +4 plano por fichaje desaparece porque cada
+     fichaje ya trae su contrato. Migración sin subir VERSION: los guardados
+     viejos reciben contratos derivados de su media/edad actual en
+     normalizeWages (su media pudo crecer entrenando — deriva documentada
+     y acotada). */
+  const wageAgeFactor = age => age == null ? 1 : age < 21 ? 0.75 : age < 24 ? 0.9 : age < 31 ? 1 : age < 33 ? 0.95 : 0.85;
+  function marketWage(med, age) {
+    const w = 0.58 * Math.exp((clamp(med || 65, 40, 99) - 60) / 12) * wageAgeFactor(age);
+    return Math.max(0.3, Math.round(w * 10) / 10);
+  }
+  /* El contrato persistido manda; el mercado solo se consulta si la ficha
+     viene sin él (fichaje viejo migrado a medias). */
+  const wageOf = p => (p && typeof p.wage === 'number' && isFinite(p.wage) && p.wage > 0) ? p.wage : marketWage(p ? p.med : 65, p ? p.age : null);
+
+  /* Migración sin subir VERSION: todo jugador sin contrato válido firma el
+     suyo con la curva de mercado sobre su media/edad actuales. */
+  function normalizeWages() {
+    S.squad.forEach(p => {
+      if (!(typeof p.wage === 'number' && isFinite(p.wage) && p.wage > 0)) p.wage = marketWage(p.med, p.age);
+    });
+  }
+
   /* ---------- enfermería: lesiones, fisio y seguros ----------
      La lesión deja de ser un flag numérico huérfano: cada baja nace con un
      TIPO con personalidad PCF (nombre, rango de semanas y coste semanal de
@@ -542,15 +586,18 @@ PCF.league = (() => {
      lesión en afterMatch; además ahora acelera la recuperación: cada semana
      tiene nivel×10% de probabilidad de restar una semana extra (a nivel 5,
      la mitad de las semanas rinden el doble — visible pero conservador).
-     SEGURO (versión ligera): `state.insurance[id]` es un flag por jugador
-     contratable desde la pantalla de lesionados con prima semanal según la
-     media (estrellas cuestan más de asegurar). La aseguradora cubre ÍNTEGRO
-     el coste del tratamiento de los asegurados; no se puede asegurar a un
-     jugador ya lesionado (las aseguradoras no cubren daños preexistentes).
-     FRONTERA documentada con la futura pantalla de SEGUROS: aquí el seguro
-     solo cubre el fisio; la economía de salarios por jugador y la cobertura
-     de nóminas durante la baja serán de aquella tanda, que reutilizará
-     `state.insurance` como registro de pólizas — este modelo ya es el suyo.
+     SEGURO: `state.insurance[id]` es un flag por jugador contratable desde
+     la pantalla de lesionados y desde la de SEGUROS (misma póliza, mismo
+     registro — las dos pantallas son dos ventanas al mismo contrato). La
+     póliza cubre DOS cosas mientras dure la baja: ÍNTEGRO el coste del
+     tratamiento del fisio e ÍNTEGRO el sueldo semanal del contrato (la
+     aseguradora paga la nómina del lesionado asegurado). La prima es el 15%
+     del sueldo con mínimo 0,3 — las estrellas cuestan más de asegurar porque
+     lo que se cubre es su contrato — y se cobra cada semana, se lesione o
+     no. No se puede asegurar a un jugador ya lesionado (las aseguradoras no
+     cubren daños preexistentes). Las primas son actuarialmente caras a
+     propósito (margen de aseguradora real): asegurar es cobertura contra el
+     golpe económico de la baja larga, no un negocio.
      Recaídas por jugar lesionado: NO aplican — verificado que repairXI y
      autoPick retiran al lesionado antes de cada partido aunque el míster lo
      coloque a mano, salvo crisis sin relevos (imposible en la práctica). */
@@ -590,10 +637,12 @@ PCF.league = (() => {
     };
   }
 
-  /* Prima semanal del seguro según la media: asegurar estrellas cuesta más.
-     Son millones con decimales — el cargo semanal agrega a toda la plantilla
-     asegurada en un solo asiento, así que el redondeo no se come el importe. */
-  const insurePremium = p => (p.med >= 88 ? 1.5 : p.med >= 80 ? 1 : 0.5);
+  /* Prima semanal del seguro: el 15% del sueldo del contrato con mínimo 0,3
+     — lo que la aseguradora arriesga es el propio contrato, así que la prima
+     escala con él. Son millones con decimales: el cargo semanal agrega a
+     toda la plantilla asegurada en un solo asiento, así que el redondeo no
+     se come el importe. */
+  const insurePremium = p => Math.max(0.3, Math.round(wageOf(p) * 0.15 * 10) / 10);
 
   const isInsured = id => !!(S.insurance && S.insurance[id]);
 
@@ -619,13 +668,16 @@ PCF.league = (() => {
   function injuriesWeek(tag) {
     if (!S.insurance) S.insurance = {};
     const extra = level('medico') * 0.10;
-    let tratamiento = 0, cubierto = 0, primas = 0;
+    let tratamiento = 0, cubierto = 0, primas = 0, nominasCubiertas = 0;
     S.squad.forEach(p => {
       if (S.insurance[p.id]) primas += insurePremium(p);
       if (!p.injured) return;
       const info = injuryInfo(p);
       tratamiento += info.cost;
-      if (S.insurance[p.id]) cubierto += info.cost;
+      if (S.insurance[p.id]) {
+        cubierto += info.cost;
+        nominasCubiertas += wageOf(p);
+      }
       p.injured -= 1;
       if (p.injured > 0 && Math.random() < extra) p.injured -= 1;
       if (p.injured <= 0) {
@@ -637,6 +689,7 @@ PCF.league = (() => {
     if (primas > 0) ledger('Primas de seguros {tag}', { tag }, -Math.round(primas * 10) / 10);
     if (tratamiento > 0) ledger('Tratamiento de lesionados {tag}', { tag }, -tratamiento);
     if (cubierto > 0) ledger('La aseguradora cubre tratamientos {tag}', { tag }, cubierto);
+    if (nominasCubiertas > 0) ledger('La aseguradora cubre nóminas de lesionados {tag}', { tag }, Math.round(nominasCubiertas * 10) / 10);
   }
 
   /* Migración sin subir VERSION: un injured numérico de guardado viejo pasa
@@ -1311,9 +1364,14 @@ PCF.league = (() => {
     return ev.sort((a, b) => a.min - b.min);
   }
 
+  /* La factura semanal de personal es la SUMA REAL de los contratos de la
+     plantilla más la parte semanal del cuerpo técnico. Ya no hay bulto plano
+     de baseWages ni +4 por fichaje: cada jugador pesa lo que firmó. Se
+     redondea a un decimal porque los contratos lo tienen. */
   function weeklyWages() {
     const staff = D.staff.reduce((s, e) => s + e.salary, 0) / 38;
-    return Math.round(D.baseWages + staff + S.signed.length * 4);
+    const plantilla = S.squad.reduce((s, p) => s + wageOf(p), 0);
+    return Math.round((plantilla + staff) * 10) / 10;
   }
 
   function gateEstimate(price = S.ticket, factor = 1) {
@@ -1514,7 +1572,7 @@ PCF.league = (() => {
     const used = new Set(S.squad.map(p => p.num));
     let num = 22;
     while (used.has(num)) num++;
-    S.squad.push({ id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true });
+    S.squad.push({ id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true, wage: marketWage(t.med, t.age) });
     /* El fichaje entra solo en la convocatoria si hay hueco; si está llena,
        el míster decide a quién deja fuera. */
     if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push('f' + id);
@@ -1537,7 +1595,7 @@ PCF.league = (() => {
     S.squad.push({
       id: 'y' + id, num, name: y.name, short: y.short, pos: y.pos, med,
       age: y.age, moral: randInt(86, 94), form: randInt(90, 97), injured: 0, youth: true,
-      potential: y.potential
+      potential: y.potential, wage: marketWage(med, y.age)
     });
     if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push('y' + id);
     addNews(y.potential >= 88
@@ -1583,6 +1641,7 @@ PCF.league = (() => {
       normalizeTraining();
       normalizeInjuries();
       normalizeStats();
+      normalizeWages();
       return true;
     } catch (e) { return false; }
   }
@@ -1613,6 +1672,7 @@ PCF.league = (() => {
     isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
     INJURY_TYPES, injuryInfo, insurePremium, isInsured, toggleInsurance,
+    wageOf, marketWage,
     statsOf,
     advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, resetAdvanced, tacticalReport,
     shootingOf, takersInXI, setTakers,

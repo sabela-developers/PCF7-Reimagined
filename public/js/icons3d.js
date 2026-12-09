@@ -258,7 +258,15 @@ PCF.icons3d = (() => {
         <rect x="24" y="15" width="52" height="33" rx="5" fill="none" stroke="#fff" stroke-width=".7" opacity=".55"/>
         <rect x="24" y="29" width="52" height="2" fill="#94a3b8" opacity=".45"/>
         <path d="M46 21 h8 v6 h6 v8 h-6 v6 h-8 v-6 h-6 v-8 h6 z" fill="url(#g3-red)" stroke="#7f1d1d" stroke-width=".9"/>
-        <rect x="26" y="17" width="48" height="11" rx="5" fill="url(#g3-gloss)" opacity=".5"/></g>`
+        <rect x="26" y="17" width="48" height="11" rx="5" fill="url(#g3-gloss)" opacity=".5"/></g>`,
+
+    'i3-shield': `<g filter="url(#g3-sh)">
+        <path d="M50 2 L82 11 V29 C82 43 68 51 50 55 C32 51 18 43 18 29 V11 Z" fill="url(#g3-blue)" stroke="url(#g3-goldH)" stroke-width="2.6"/>
+        <path d="M50 6.5 L77 14 V28.5 C77 40 66 47 50 50.5 C34 47 23 40 23 28.5 V14 Z" fill="none" stroke="#fff" stroke-width=".8" opacity=".28"/>
+        <path d="M50 2 L82 11 V17 L50 8 L18 17 V11 Z" fill="#fff" opacity=".18"/>
+        <path d="M37 27 l9.5 9.5 L64 19" fill="none" stroke="url(#g3-goldH)" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M37 27 l9.5 9.5 L64 19" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
+        <ellipse cx="50" cy="55" rx="20" ry="2.6" fill="#000" opacity=".3"/></g>`
   };
 
   const SPRITE = `<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false"><defs>${DEFS}</defs>

@@ -31,6 +31,13 @@
   const unitW = () => useEuros() ? t('euros') : t('pesetas');
   /* precios de entrada, en unidades (no millones) */
   const fmtTicket = n => { const v = n * eraK(); return useEuros() ? I.number(Math.round(v / PTA_EURO)) + ' €' : fmt(Math.round(v)) + ' pts'; };
+  /* Número con hasta un decimal (seca el ,0 cuando es entero): los sueldos y
+     las primas viven en décimas de millón e I.number redondea a entero. */
+  const numDec1 = n => {
+    const loc = ((I.LANGS.find(l => l.code === I.lang)) || I.LANGS[0]).locale;
+    try { return new Intl.NumberFormat(loc, { minimumFractionDigits: 0, maximumFractionDigits: 1, useGrouping: 'always' }).format(n); }
+    catch (e) { return String(Math.round(n * 10) / 10); }
+  };
 
   const Sound = PCF.audio.fx;
   const SET = PCF.settings;
@@ -1165,7 +1172,7 @@
          unidades (3.005 €), porque en millones de euros se redondearían a 0. */
       const fmtCoste = n => {
         if (Math.abs(n) >= 1) return mMoney(n);
-        if (!useEuros()) return `${I.number(Math.round(n * eraK() * 10) / 10)} ${unitM()}`;
+        if (!useEuros()) return `${numDec1(Math.round(n * eraK() * 10) / 10)} ${unitM()}`;
         return `${I.number(Math.round(n * 1e6 * eraK() / PTA_EURO))} €`;
       };
 
@@ -1377,7 +1384,7 @@
          decimal (3,9 M pts) y en euros en unidades (23.448 €), porque en
          millones de euros se redondearían a cero. */
       const fmtSueldo = n => {
-        if (!useEuros()) return `${I.number(Math.round(n * eraK() * 10) / 10)} ${unitM()}`;
+        if (!useEuros()) return `${numDec1(Math.round(n * eraK() * 10) / 10)} ${unitM()}`;
         return `${I.number(Math.round(n * 1e6 * eraK() / PTA_EURO))} €`;
       };
       const attr = (p, k) => (p.params && p.params[k]) || clamp(Math.round((p.med || 70) * 0.92), 40, 99);
