@@ -315,7 +315,7 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1, entrenamiento: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1, entrenamiento: 1, lesionados: 1 };
   let screenName = null, screenArg = null, screenReturn = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
   let tacMode = 'pizarra', advTab = 'general', advSlot = 1, advBall = { x: 32, y: 46 };
@@ -1136,6 +1136,114 @@
       };
     },
 
+    /* LESIONADOS: la enfermería del PCF7. Tabla por líneas con la plantilla
+       entera y el estado de cada uno (sano o tipo de lesión), semanas de
+       baja con el progreso de la recuperación, coste semanal del fisio y
+       coste restante; el seguro se contrata y se cancela desde la propia
+       fila. Panel lateral con el médico — que aquí gobierna tanto la
+       prevención como la recuperación —, el resumen económico de la
+       enfermería y notas honestas de la mecánica. El modelo vive en
+       league.js: injuriesWeek() corre una vez por jornada de liga. */
+    lesionados() {
+      const s = S();
+      const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
+      const LINEA = { POR: 'Porteros', DEF: 'Defensas', MED: 'Centrocampistas', DEL: 'Delanteros' };
+      const rows = [...s.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
+
+      /* Importes pequeños: las primas son fracciones de millón. En pesetas
+         se muestran con un decimal de millón (0,5 M pts) y en euros en
+         unidades (3.005 €), porque en millones de euros se redondearían a 0. */
+      const fmtCoste = n => {
+        if (Math.abs(n) >= 1) return mMoney(n);
+        if (!useEuros()) return `${I.number(Math.round(n * eraK() * 10) / 10)} ${unitM()}`;
+        return `${I.number(Math.round(n * 1e6 * eraK() / PTA_EURO))} €`;
+      };
+
+      const insCell = p => {
+        const prima = L.insurePremium(p);
+        if (L.isInsured(p.id)) {
+          return `<button class="les__ins les__ins--on" data-action="ins-toggle" data-arg="${p.id}" data-tip="${esc(t('Cancelar la póliza de {p}', { p: p.short }))}" title="${esc(t('Cancelar la póliza'))}">✓ ${fmtCoste(prima)}/${t('sem')}</button>`;
+        }
+        if (p.injured) {
+          return `<span class="les__ins les__ins--off" title="${esc(t('Las aseguradoras no cubren lesiones ya diagnosticadas'))}">—</span>`;
+        }
+        return `<button class="les__ins" data-action="ins-toggle" data-arg="${p.id}" data-tip="${esc(t('Asegurar a {p}: la aseguradora pagará íntegro su tratamiento si se lesiona', { p: p.short }))}" title="${esc(t('Contratar póliza'))}">${fmtCoste(prima)}/${t('sem')}</button>`;
+      };
+
+      const filaJ = p => {
+        const inj = L.injuryInfo(p);
+        const sev = inj ? (inj.cost >= 3 ? 'grave' : inj.cost === 2 ? 'media' : 'leve') : '';
+        const estado = inj
+          ? `<span class="les__inj les__inj--${sev}">${esc(t(inj.name))}</span>`
+          : `<span class="status status--ok">${t('Sano')}</span>`;
+        const pct = inj ? clamp(Math.round((1 - inj.weeks / inj.total) * 100), 0, 100) : 0;
+        const semanas = inj
+          ? `<span class="ent__progwrap" title="${esc(t('Recuperación') + ': ' + pct + '%')}"><b class="les__weeks">${inj.weeks}/${inj.total}</b><span class="ent__prog les__prog"><i style="--v:${pct}%"></i></span></span>`
+          : '<span class="muted">—</span>';
+        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${inj ? ' les__row--inj' : ''}${!inj && L.isInsured(p.id) ? ' les__row--ins' : ''}">
+          <td class="num">${p.num}</td>
+          <td class="tac-row__name">${esc(p.short)}</td>
+          <td class="les__statecell">${estado}</td>
+          <td class="les__weekcell">${semanas}</td>
+          <td class="num les__cost">${inj ? mMoney(inj.cost) : '<span class="muted">—</span>'}</td>
+          <td class="num les__cost">${inj ? mMoney(inj.restante) : '<span class="muted">—</span>'}</td>
+          <td class="les__inscell">${insCell(p)}</td>
+        </tr>`;
+      };
+      const sepRow = pos => `<tr class="ali__sep ent__sep"><td colspan="7">${t(LINEA[pos])}</td></tr>`;
+      const cuerpo = ['POR', 'DEF', 'MED', 'DEL']
+        .map(pos => sepRow(pos) + rows.filter(p => p.pos === pos).map(filaJ).join('')).join('');
+
+      /* El médico gobierna la enfermería entera en este modelo: previene en
+         el partido y acelera la recuperación semanal. No hay fisioterapeuta
+         separado como en el PCF7 original — decisión documentada. */
+      const med = D.staff.find(e => e.id === 'medico');
+      const lvl = s.staffLevels.medico || 1;
+      const riesgo = Math.round((0.2 - (lvl - 3) * 0.04) * 100);
+      const recup = lvl * 10;
+      const cost = L.staffUpgradeCost('medico');
+
+      const lesionados = rows.filter(p => p.injured);
+      const costeSem = lesionados.reduce((sum, p) => sum + (L.injuryInfo(p) || { cost: 0 }).cost, 0);
+      const asegurados = rows.filter(p => L.isInsured(p.id));
+      const primasSem = asegurados.reduce((sum, p) => sum + L.insurePremium(p), 0);
+
+      return {
+        tag: t('Lesionados'), title: `${t('Lesionados')} · ${L.team(U).name} ${D.season}`,
+        html: `<div class="les">
+          <div class="les__main">
+            <div class="ent__bar les__bar">
+              <span class="les__chip${lesionados.length ? ' les__chip--bad' : ''}">${lesionados.length ? t(lesionados.length > 1 ? '{n} lesionados' : '1 lesionado', { n: lesionados.length }) : t('Plantilla sana')}</span>
+              ${costeSem ? `<span class="les__chip">${t('Fisio')} <b>${mMoney(costeSem)}/${t('sem')}</b></span>` : ''}
+              <span class="les__chip${asegurados.length ? ' les__chip--gold' : ''}">${t('Asegurados')} <b>${asegurados.length}</b>${asegurados.length ? ` · ${fmtCoste(primasSem)}/${t('sem')}` : ''}</span>
+            </div>
+            <div class="ent__tablewrap les__tablewrap">
+            <table class="tbl tac__table ent__table les__table"><thead><tr>
+              <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th><th>${t('Estado')}</th>
+              <th>${t('Semanas')}</th><th class="num" title="${t('Coste semanal del tratamiento')}">${t('Fisio/sem')}</th>
+              <th class="num" title="${t('Coste total que queda de tratamiento')}">${t('Coste')}</th><th>${t('Seguro')}</th>
+            </tr></thead><tbody>${cuerpo}</tbody></table>
+            </div>
+          </div>
+          <div class="ent__side les__side">
+            <div class="ent__coach">
+              <span class="ent__coachface">${G.portrait(med)}</span>
+              <div class="ent__coachinfo">
+                <div class="ent__coachname">${esc(med.name)}</div>
+                <div class="ent__coachrole">${esc(t(med.role))}</div>
+                ${levelBars(lvl)}
+                <div class="ent__coacheff">${t('Riesgo de lesión')} <b>~${riesgo}%</b></div>
+                <div class="ent__coacheff">${t('Recuperación acelerada')} <b>${recup}%/${t('sem')}</b></div>
+              </div>
+              <button class="btn" data-action="upgrade-staff" data-arg="medico" ${lvl >= 5 || cost > s.money ? 'disabled' : ''}>${lvl >= 5 ? t('Nivel máximo') : `${t('Mejorar')} · ${mMoney(cost)}`}</button>
+            </div>
+            <p class="note">${t('Las lesiones nacen en los partidos y cada tipo tiene su duración y su coste de tratamiento, que se descuenta de la caja al pasar la jornada. El médico baja el riesgo en partido y cada semana puede acortar las bajas una semana extra.')}</p>
+            <p class="note">${t('El seguro se contrata por jugador y cubre ÍNTEGRO el coste del tratamiento mientras dure la baja; la prima se paga cada semana, se lesionen o no. No se puede asegurar a quien ya está lesionado. Los lesionados no entrenan ni entran en la convocatoria hasta el alta.')}</p>
+          </div>
+        </div>`
+      };
+    },
+
     tacticas() {
       const s = S();
       const slots = D.formations[s.formation];
@@ -1864,6 +1972,15 @@
       toast(n > antes
         ? t('El preparador reparte el trabajo: {n} jugadores entrenando', { n })
         : t('Todos los jugadores ya tienen trabajo asignado'));
+      refresh();
+    },
+    'ins-toggle': (arg) => {
+      const p = L.player(arg);
+      const r = L.toggleInsurance(arg);
+      if (r === true) { Sound.save(); toast(t('{p} ya tiene póliza: la aseguradora cubrirá su tratamiento', { p: p ? p.short : '' })); }
+      else if (r === 'baja') { Sound.click(); toast(t('Póliza de {p} cancelada', { p: p ? p.short : '' })); }
+      else if (r === 'lesionado') toast(t('No se puede asegurar a un jugador ya lesionado'), false);
+      else toast(t('No se pudo contratar la póliza'), false);
       refresh();
     },
     'tk-kind': (arg) => { tkKind = arg; Sound.click(); refresh(); },

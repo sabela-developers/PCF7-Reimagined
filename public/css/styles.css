@@ -764,6 +764,7 @@ html.show-bg .backdrop {
 .t-sign      { --accent: #fbbf24; }
 .t-staff     { --accent: #22d3ee; }
 .t-squad     { --accent: #f87171; }
+.t-medic     { --accent: #f1f5f9; }
 .t-youth     { --accent: #a3e635; }
 .t-lineup    { --accent: #4ade80; }
 .t-tactics   { --accent: #fbbf24; }
@@ -5005,6 +5006,41 @@ tr.is-hot td{filter:brightness(1.45)}
 .ent__cat{padding:3px 9px;border-radius:12px;border:1px solid rgba(185,149,83,.4);
  background:rgba(19,48,111,.5);color:#e8eefc;font:700 11px 'Chakra Petch',sans-serif}
 .ent__cat b{color:#f3d28e;margin-left:3px}
+
+/* ---------------- LESIONADOS (enfermeria) ----------------
+   Misma reticula que entrenamiento: tabla por lineas con la plantilla y el
+   estado de cada jugador, panel lateral con el medico. Las filas lesionadas
+   se filetean en rojo y las aseguradas sanas en oro suave. */
+.les{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;flex:1;min-height:0}
+.les__main{display:flex;flex-direction:column;min-height:0;gap:10px}
+.les__tablewrap{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.les__bar{flex-wrap:wrap}
+.les__chip{padding:4px 11px;border-radius:12px;border:1px solid rgba(var(--th4-rgb)/.25);
+ background:rgba(var(--tb132-rgb)/.55);color:#c9d5ea;font:700 11.5px 'Chakra Petch',sans-serif;letter-spacing:.03em}
+.les__chip b{color:#f3d28e;margin:0 2px}
+.les__chip--bad{border-color:rgba(248,113,113,.55);color:#fecaca;background:rgba(127,29,29,.3)}
+.les__chip--gold{border-color:rgba(185,149,83,.55);color:#ffe5a3}
+.les__row--inj td:first-child{border-left:3px solid #ef4444;box-shadow:inset 3px 0 0 #ef4444}
+.les__row--inj td{background:rgba(127,29,29,.13)}
+.les__row--ins td:first-child{border-left:3px solid rgba(212,175,55,.75);box-shadow:inset 3px 0 0 rgba(212,175,55,.75)}
+.les__statecell{white-space:nowrap}
+.les__inj{font:800 11px 'Chakra Petch',sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.les__inj--leve{color:#fbbf24}
+.les__inj--media{color:#fb923c}
+.les__inj--grave{color:#f87171}
+.les__weekcell{min-width:120px}
+.les__weeks{flex:none;width:34px;text-align:right;font:800 11px 'JetBrains Mono',monospace;color:#f3d28e}
+.les__prog{max-width:64px}
+.les__prog i{background:linear-gradient(90deg,#16a34a,#4ade80)}
+.les__cost{white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.les__inscell{white-space:nowrap;padding:3px 6px !important}
+.les__ins{padding:4px 9px;border-radius:9px;border:1px solid rgba(var(--th4-rgb)/.3);cursor:pointer;
+ background:rgba(var(--tb132-rgb)/.6);color:#c9d5ea;font:700 11px 'Chakra Petch',sans-serif;white-space:nowrap}
+.les__ins:hover{border-color:#d4af37;color:#fff0cd}
+.les__ins--on{border-color:rgba(212,175,55,.7);background:linear-gradient(90deg,rgba(185,149,83,.4),rgba(185,149,83,.14));color:#ffe5a3}
+.les__ins--off{border:none;background:none;cursor:default;color:#64748b}
+.les__ins--off:hover{border:none;color:#64748b}
+.les__side{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto;scrollbar-width:thin}
 
 /* ---------------- TACTICA AVANZADA ----------------
    Editor por fases dentro de la pantalla de tactica: campo grande a la

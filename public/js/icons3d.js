@@ -250,7 +250,15 @@ PCF.icons3d = (() => {
         <text x="21.5" y="16" text-anchor="middle" font-family="Rajdhani, sans-serif" font-weight="700" font-size="5.5" letter-spacing="1" fill="#fff" data-i18n="DIARIO">DIARIO</text>
         <rect x="8" y="20" width="13" height="11" fill="url(#g3-red)"/>
         <g fill="#64748b"><rect x="23" y="20" width="12" height="1.7"/><rect x="23" y="23.5" width="12" height="1.7"/><rect x="23" y="27" width="9" height="1.7"/><rect x="8" y="34" width="27" height="1.7"/><rect x="8" y="37.5" width="20" height="1.7"/></g>
-        <path d="M38 8 L38 42 L35 42 Z" fill="#94a3b8" opacity=".5"/></g>`
+        <path d="M38 8 L38 42 L35 42 Z" fill="#94a3b8" opacity=".5"/></g>`,
+
+    'i3-medic': `<g filter="url(#g3-sh)">
+        <rect x="34" y="8" width="32" height="8" rx="3.5" fill="none" stroke="url(#g3-metal)" stroke-width="3.6"/>
+        <rect x="24" y="15" width="52" height="33" rx="5" fill="url(#g3-paper)" stroke="#7c8aa0" stroke-width="1.2"/>
+        <rect x="24" y="15" width="52" height="33" rx="5" fill="none" stroke="#fff" stroke-width=".7" opacity=".55"/>
+        <rect x="24" y="29" width="52" height="2" fill="#94a3b8" opacity=".45"/>
+        <path d="M46 21 h8 v6 h6 v8 h-6 v6 h-8 v-6 h-6 v-8 h6 z" fill="url(#g3-red)" stroke="#7f1d1d" stroke-width=".9"/>
+        <rect x="26" y="17" width="48" height="11" rx="5" fill="url(#g3-gloss)" opacity=".5"/></g>`
   };
 
   const SPRITE = `<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false"><defs>${DEFS}</defs>

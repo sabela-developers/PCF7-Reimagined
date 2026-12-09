@@ -131,6 +131,7 @@ PCF.league = (() => {
       xi: [],
       tactics: defaultTactics(),
       training: {},
+      insurance: {},
       ticket: 3500,
       bonus: 1,
       upgrades: [],
@@ -518,6 +519,132 @@ PCF.league = (() => {
     Object.keys(S.training).forEach(id => {
       const tr = S.training[id];
       if (!player(id) || !tr || !TRAIN_CATS.includes(tr.cat)) delete S.training[id];
+    });
+  }
+
+  /* ---------- enfermería: lesiones, fisio y seguros ----------
+     La lesión deja de ser un flag numérico huérfano: cada baja nace con un
+     TIPO con personalidad PCF (nombre, rango de semanas y coste semanal de
+     tratamiento). `p.injured` sigue siendo la cuenta atrás de semanas — es
+     la única fuente de disponibilidad y no hace falta tocar a quien lo lee
+     (convocatoria, entrenamiento, repairXI) — y `p.injury = { type, total }`
+     guarda el diagnóstico. Los guardados viejos con injured numérico se
+     migran en normalizeInjuries a un tipo coherente sin subir VERSION.
+     Economía de la baja: el fisio cobra `cost` millones por semana de
+     tratamiento al pasar la jornada de liga (el ciclo semanal real), por el
+     mismo camino de las nóminas. El MÉDICO ya bajaba la probabilidad de
+     lesión en afterMatch; además ahora acelera la recuperación: cada semana
+     tiene nivel×10% de probabilidad de restar una semana extra (a nivel 5,
+     la mitad de las semanas rinden el doble — visible pero conservador).
+     SEGURO (versión ligera): `state.insurance[id]` es un flag por jugador
+     contratable desde la pantalla de lesionados con prima semanal según la
+     media (estrellas cuestan más de asegurar). La aseguradora cubre ÍNTEGRO
+     el coste del tratamiento de los asegurados; no se puede asegurar a un
+     jugador ya lesionado (las aseguradoras no cubren daños preexistentes).
+     FRONTERA documentada con la futura pantalla de SEGUROS: aquí el seguro
+     solo cubre el fisio; la economía de salarios por jugador y la cobertura
+     de nóminas durante la baja serán de aquella tanda, que reutilizará
+     `state.insurance` como registro de pólizas — este modelo ya es el suyo.
+     Recaídas por jugar lesionado: NO aplican — verificado que repairXI y
+     autoPick retiran al lesionado antes de cada partido aunque el míster lo
+     coloque a mano, salvo crisis sin relevos (imposible en la práctica). */
+  const INJURY_TYPES = {
+    sobrecarga: { name: 'Sobrecarga muscular', weeks: [1, 2], cost: 1, w: 34 },
+    esguince: { name: 'Esguince de tobillo', weeks: [2, 4], cost: 2, w: 24 },
+    fibrilar: { name: 'Rotura fibrilar', weeks: [3, 5], cost: 2, w: 22 },
+    menisco: { name: 'Lesión de menisco', weeks: [5, 8], cost: 3, w: 13 },
+    ligamentos: { name: 'Rotura de ligamentos', weeks: [8, 14], cost: 4, w: 7 }
+  };
+
+  /* Sorteo de una lesión nueva con la distribución de arriba: lo leve es
+     cotidiano, la rotura de ligamentos es el cisne negro que duele de verdad. */
+  function rollInjury() {
+    const keys = Object.keys(INJURY_TYPES);
+    const total = keys.reduce((s, k) => s + INJURY_TYPES[k].w, 0);
+    let r = Math.random() * total;
+    let type = keys[0];
+    for (const k of keys) { r -= INJURY_TYPES[k].w; if (r <= 0) { type = k; break; } }
+    const [a, b] = INJURY_TYPES[type].weeks;
+    return { type, weeks: randInt(a, b) };
+  }
+
+  /* Ficha de la lesión en curso de un jugador, o null si está sano. Tolera
+     guardados migrados: si el tipo falta se presenta como lesión genérica. */
+  function injuryInfo(p) {
+    if (!p || !p.injured) return null;
+    const inj = p.injury && INJURY_TYPES[p.injury.type] ? INJURY_TYPES[p.injury.type] : null;
+    const cost = inj ? inj.cost : 1;
+    return {
+      type: inj ? p.injury.type : 'sobrecarga',
+      name: inj ? inj.name : 'Lesión',
+      weeks: p.injured,
+      total: (p.injury && p.injury.total) || p.injured,
+      cost,
+      restante: p.injured * cost
+    };
+  }
+
+  /* Prima semanal del seguro según la media: asegurar estrellas cuesta más.
+     Son millones con decimales — el cargo semanal agrega a toda la plantilla
+     asegurada en un solo asiento, así que el redondeo no se come el importe. */
+  const insurePremium = p => (p.med >= 88 ? 1.5 : p.med >= 80 ? 1 : 0.5);
+
+  const isInsured = id => !!(S.insurance && S.insurance[id]);
+
+  /* Contratar o cancelar la póliza de un jugador. No se puede asegurar a un
+     lesionado (la aseguradora no cubre daños preexistentes) y cancelar es
+     libre. Devuelve true, 'baja' o un motivo: 'no-esta', 'lesionado'. */
+  function toggleInsurance(id) {
+    const p = player(id);
+    if (!p) return 'no-esta';
+    if (!S.insurance) S.insurance = {};
+    if (S.insurance[id]) { delete S.insurance[id]; return 'baja'; }
+    if (p.injured) return 'lesionado';
+    S.insurance[id] = true;
+    return true;
+  }
+
+  /* Ciclo semanal de enfermería: corre una vez por jornada de liga, antes de
+     la alineación — un jugador que completa la cuenta atrás esta semana llega
+     al partido (semántica histórica del motor, conservada). Por cada jugador
+     que arranca la semana lesionado se cobra el tratamiento del fisio (la
+     aseguradora paga íntegro el de los asegurados), se cargan las primas de
+     todas las pólizas y el médico puede acortar la baja una semana extra. */
+  function injuriesWeek(tag) {
+    if (!S.insurance) S.insurance = {};
+    const extra = level('medico') * 0.10;
+    let tratamiento = 0, cubierto = 0, primas = 0;
+    S.squad.forEach(p => {
+      if (S.insurance[p.id]) primas += insurePremium(p);
+      if (!p.injured) return;
+      const info = injuryInfo(p);
+      tratamiento += info.cost;
+      if (S.insurance[p.id]) cubierto += info.cost;
+      p.injured -= 1;
+      if (p.injured > 0 && Math.random() < extra) p.injured -= 1;
+      if (p.injured <= 0) {
+        p.injured = 0;
+        p.injury = null;
+        addNews('{p} recibe el alta médica y vuelve a estar disponible.', { p: p.name }, 'Enfermería');
+      }
+    });
+    if (primas > 0) ledger('Primas de seguros {tag}', { tag }, -Math.round(primas * 10) / 10);
+    if (tratamiento > 0) ledger('Tratamiento de lesionados {tag}', { tag }, -tratamiento);
+    if (cubierto > 0) ledger('La aseguradora cubre tratamientos {tag}', { tag }, cubierto);
+  }
+
+  /* Migración sin subir VERSION: un injured numérico de guardado viejo pasa
+     a una lesión genérica coherente con sus semanas; los altas limpian el
+     diagnóstico; las pólizas huérfanas se podan. */
+  function normalizeInjuries() {
+    if (!S.insurance || typeof S.insurance !== 'object') S.insurance = {};
+    Object.keys(S.insurance).forEach(id => { if (!S.squad.some(p => p.id === id)) delete S.insurance[id]; });
+    S.squad.forEach(p => {
+      if (!p.injured) { if (p.injury) p.injury = null; return; }
+      if (!p.injury || !INJURY_TYPES[p.injury.type]) {
+        const type = p.injured <= 2 ? 'sobrecarga' : p.injured <= 4 ? 'fibrilar' : 'menisco';
+        p.injury = { type, total: Math.max(p.injured, INJURY_TYPES[type].weeks[0]) };
+      }
     });
   }
 
@@ -991,7 +1118,9 @@ PCF.league = (() => {
     if (Math.random() < chance) {
       const p = player(pick(S.xi.filter(Boolean)));
       if (p) {
-        p.injured = randInt(1, 4);
+        const inj = rollInjury();
+        p.injured = inj.weeks;
+        p.injury = { type: inj.type, total: inj.weeks };
         addNews(p.injured === 1 ? '{p} se retira lesionado: estará 1 semana de baja.' : '{p} se retira lesionado: estará {n} semanas de baja.', { p: p.name, n: p.injured }, 'Enfermería');
       }
     }
@@ -1022,7 +1151,8 @@ PCF.league = (() => {
 
   function playLiga(e) {
     trainWeek();
-    S.squad.forEach(p => { if (p.injured) p.injured--; });
+    const tag = { key: 'J{n}', params: { n: e.round + 1 } };
+    injuriesWeek(tag);
     autoXI();
     const round = SCHEDULE[e.round].map(m => simMatch(m.h, m.a));
     round.forEach(applyResult);
@@ -1032,7 +1162,6 @@ PCF.league = (() => {
     });
     S.results.push(round);
     const um = round.find(m => m.h === U || m.a === U);
-    const tag = { key: 'J{n}', params: { n: e.round + 1 } };
     ledger('Derechos de televisión {tag}', { tag }, D.tvIncome);
     ledger('Nóminas {tag}', { tag }, -weeklyWages());
     if (e.round >= 2) {
@@ -1212,6 +1341,7 @@ PCF.league = (() => {
       normalizeTactics();
       normalizeSquad18();
       normalizeTraining();
+      normalizeInjuries();
       return true;
     } catch (e) { return false; }
   }
@@ -1241,6 +1371,7 @@ PCF.league = (() => {
     player, level, autoPick, setSlot, setFormation, userStrength,
     isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
+    INJURY_TYPES, injuryInfo, insurePremium, isInsured, toggleInsurance,
     advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, resetAdvanced, tacticalReport,
     shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,
