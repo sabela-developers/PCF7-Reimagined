@@ -251,6 +251,23 @@ en  — leerlo antes de tocar el manager.
   helper abrirFamilia() (abrir Alineación y pulsar la pestaña). El filtro
   de cobertura de lesionados mira 'cubre tratamientos' porque el asiento
   nuevo de nóminas también casa con la regex vieja.
+- `node tools/visual/smoke-calificacion.mjs` — e2e de CALIFICACIÓN de prensa
+  (ladrillo 2026-12-10): notas enteras 1-10 a los once titulares tras cada
+  partido oficial, derivadas del perf persistido con ruido de juicio humano
+  (sorteadas una vez; `press` en matchStats), agregadas en `state.ratings[id]`
+  (n/sum/anillo de 5/mejor/peor — el rival se deriva de state.played, no se
+  duplica) y con efecto real en la moral individual del titular (±4 máx.,
+  entero, al margen del resultado colectivo). Pantalla en la barra de familia
+  tras Estadísticas: tabla por líneas, últimas cinco notas en chips de color,
+  mejor/peor con rival, pie TOTAL EQUIPO literal, último parte con las 11
+  notas y líderes con mínimo 3 partidos. Verifica arranque vacío honesto,
+  J1 por interfaz con moral exacta jugador a jugador, agregados==suma del log
+  tras acelerar, correlación press/perf (ruido medio ~0), persistencia byte a
+  byte y reentrada por [data-ps="load"]. OJO: navega con abrirFamilia() como
+  el resto de la familia y el invariante de SCROLL ÚNICO se verifica en las
+  SEIS pantallas con la sonda tools/_probe-scrolls-cal.mjs (lateral 0; si se
+  añade contenido al lateral hay que recomprimir). El pie serio de seguros
+  ya no lleva la etiqueta «SUELDO SEMANAL»: las sumas van bajo su columna.
 
 ## Marco del escenario (2026-12-06)
 

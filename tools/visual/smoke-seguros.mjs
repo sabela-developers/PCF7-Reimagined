@@ -126,7 +126,11 @@ check(/PORTEROS/i.test(frame.sepTxt[0] || ''), 'la primera línea no es PORTEROS
 check(frame.filas === boot.squad, `filas ${frame.filas} != plantilla ${boot.squad}`);
 check(frame.chips.some((c) => /Masa salarial/.test(c)), `no se ve la chip de masa salarial (${frame.chips})`);
 check(frame.chips.some((c) => /Asegurados/.test(c) && /0\/24/.test(c)), `la chip de asegurados no arranca en 0 (${frame.chips})`);
-check(/TOTAL EQUIPO/.test(frame.totalPie) && /SUELDO SEMANAL/.test(frame.totalPie), 'el pie no trae TOTAL EQUIPO / SUELDO SEMANAL');
+/* El pie serio de la familia (265a8ee) ya no mezcla conceptos en una
+   etiqueta híbrida: las sumas van bajo su columna — sueldo bajo Sueldo,
+   primas bajo Seguro — y el coste con primas se lee aparte. */
+check(/TOTAL EQUIPO/.test(frame.totalPie), 'el pie no trae TOTAL EQUIPO');
+check((frame.totalW || '').trim().length > 1, `el pie no trae la suma de sueldos bajo su columna (${frame.totalW})`);
 check(/curva|contrato/i.test(frame.honestidad), 'el panel de honestidad no explica los sueldos');
 await page.screenshot({ path: `${outDir}/seguros-inicial.png` });
 
@@ -150,6 +154,7 @@ await page.waitForTimeout(700);
 const trasContratar = await page.evaluate((ids) => {
   const L = PCF.league, s = L.state;
   return {
+    pieTxt: (document.querySelector('.seg__table tfoot') || { textContent: '' }).textContent,
     insE: !!s.insurance[ids[0]], insC: !!s.insurance[ids[1]],
     chipOn: document.querySelectorAll('.seg__table .les__ins--on').length,
     chips: [...document.querySelectorAll('.seg__bar .les__chip')].map((c) => c.textContent.trim()),
@@ -160,6 +165,7 @@ const trasContratar = await page.evaluate((ids) => {
 console.log('=== TRAS CONTRATAR DOS PÓLIZAS POR LA INTERFAZ ===');
 console.log(JSON.stringify(trasContratar, null, 1));
 check(trasContratar.insE && trasContratar.insC, 'las pólizas no se contrataron por la interfaz');
+check(/con primas/.test(trasContratar.pieTxt), 'el pie no lee el coste con primas una vez asegurados');
 check(trasContratar.chipOn === 2, `botones de póliza activa ${trasContratar.chipOn} != 2`);
 check(trasContratar.chips.some((c) => /Asegurados/.test(c) && /2\/24/.test(c)), `la chip de asegurados no marca 2 (${trasContratar.chips})`);
 /* La prima es el 15% del sueldo con mínimo 0,3 — verificación de la regla. */

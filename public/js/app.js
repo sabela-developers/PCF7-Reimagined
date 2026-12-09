@@ -1646,8 +1646,7 @@
               <h3>${t('Cómo puntúa la prensa')}</h3>
               <p>${t('Tras cada partido oficial la redacción reparte notas del 1 al 10 entre los once titulares. El juicio nace de lo que se ve en el campo — el resultado, los goles, las tarjetas y el rendimiento de cada uno — pero es un juicio humano: no es telemetría exacta ni dos cronistas pondrían la misma cifra.')}</p>
               <h3>${t('Qué efecto tiene')}</h3>
-              <p>${t('La nota mueve la moral de cada titular al margen del resultado colectivo: un sobresaliente levanta incluso en derrota (hasta +4) y un suspenso escuece aunque el equipo gane (hasta −4). La moral pesa en el rendimiento, así que la racha de un crack se alimenta… y la del señalado también.')}</p>
-              <p>${t('Las medias de temporada piden tres partidos calificados para coronar líderes; el banquillo no recibe notas porque la prensa no valora a quien no juega.')}</p>
+              <p>${t('La nota mueve la moral de cada titular al margen del resultado colectivo: un sobresaliente levanta incluso en derrota (hasta +4) y un suspenso escuece aunque el equipo gane (hasta −4). La moral pesa en el rendimiento, así que la racha de un crack se alimenta… y la del señalado también. Los líderes piden tres partidos calificados.')}</p>
             </div>
           </div>
         </div>`

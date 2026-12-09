@@ -1,5 +1,89 @@
 # Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10, tarde)
 
+## Sesion 2026-12-10 (linea de pantallas): CALIFICACION de prensa jugable
+
+- INVESTIGACION del PCF7 original (sin repetir): MANAGER.EXE confirma la
+  entrada CALIFICACION en el menu de plantilla tras ESTADISTICAS y expone
+  MORAL y E. DE FORMA como atributos de ficha, pero NO guarda cadenas de la
+  escala de prensa (la pantalla era numerica/grafica; los textos vivirian en
+  recursos no extraidos). Decision documentada: notas enteras 1-10 como los
+  paneles de la epoca, derivadas del rendimiento real — el perf interno ya
+  era 1-10 decimal y su fila de matchStats se persistia desde estadisticas
+  pensando exactamente en esta pantalla.
+- MODELO (league.js) — decisiones tomadas:
+  - La nota de prensa nace en recordMatchStats (mismo pase que el resto del
+    cierre, UNA vez por partido, Liga y copas): round(perf + ruido ±0,9)
+    acotado 1-10. Honestidad declarada en la propia pantalla: es la lectura
+    publica del rendimiento, no telemetria — la redaccion no ve los
+    atributos internos; el relato visible (goles, resultado, tarjetas) ya
+    esta dentro del perf. Verificado en el harness: desviacion maxima 1,5
+    por construccion, ruido medio ~0 en 165 muestras y covarianza positiva
+    con el perf.
+  - Persistencia doble coherente con la casa: press en la fila del log
+    (como perf) y agregado de temporada en `state.ratings[id]` =
+    {n, sum, last(anillo de 5 con indice de evento), best, worst}. El rival
+    NO se duplica: se deriva de state.played[e]. Migracion normalizeRatings
+    sin subir VERSION: los guardados viejos arrancan sin notas (honesto: no
+    se puede reconstruir el juicio de partidos ya jugados) y se podan
+    huerfanos.
+  - EFECTO REAL elegido (uno pequeño, como pedia la frontera): la MORAL
+    individual. En afterMatch cada titular suma round((nota-5,5)*0,9) — de
+    +4 (sobresaliente) a -4 (desastre), con zona neutra en 5-6 — al margen
+    del delta colectivo del resultado: un crack sale en hombros de una
+    derrota y un desastre personal escuece en victoria. Entero a proposito
+    para no romper el formato de las tablas que pintan moral cruda. La
+    moral ya ponderaba en score(): la racha del crack se alimenta y la del
+    señalado tambien — bucle de juego, no decoracion.
+  - Solo puntuan los TITULARES: los relevos son pre-partido y no hay
+    sustituciones en vivo (la prensa no valora a quien no sale del
+    banquillo — la pantalla lo declara en la barra de chips).
+  - Noticias solo en extremos: elogio 9+ o suspenso 3-, maximo una por
+    partido y con prioridad del elogio, categoria Prensa nueva. Deuda i18n
+    como el resto de la tanda.
+- UI: pantalla propia `calificacion` dentro del stage, sexta pestaña de la
+  barra de familia tras Estadisticas (orden del PCF7: la calificacion iba
+  detras). Tabla por lineas con Nº/Jugador/PJ/Media/Ultimas cinco notas en
+  chips de color (oro 8+, verde 6-7, gris 5, rojo 4-)/Mejor/Peor con rival;
+  filas fileteadas oro (media >=7) o rojo (<5); pie TOTAL EQUIPO con PJ y
+  media literales mas el mejor y el peor del curso; panel lateral con el
+  ULTIMO PARTE de la redaccion (las 11 notas del partido mas reciente con
+  rival y marcador), lideres (mejor media/en racha/señalado — exigen 3
+  partidos calificados para no coronar una sola tarde) y honestidad. Sin
+  notas al arranque: cero honesto y pantalla util.
+- INVARIANTE DE LA FAMILIA CUMPLIDO: scroll unico verificado con la sonda
+  hermana tools/_probe-scrolls-cal.mjs en las SEIS pantallas
+  (scrollPantalla=0, scrollLateral=0, solo scrollea la tabla). La primera
+  composicion rebosaba 19px el lateral con el parte puesto; se compacto el
+  parte y se fundio el tercer parrafo de honestidad (lo del banquillo ya lo
+  declara la barra). Si se añade contenido al lateral hay que recomprimir.
+- Fix aditivo de la familia: a estadisticas le faltaba el tag de placa y el
+  visor pintaba 'undefined'; ahora lleva tag y titulo como las demas.
+- Harness nuevo `node tools/visual/smoke-calificacion.mjs` en VERDE (0
+  errores JS, 0 fallos): arranque vacio honesto (24 filas «sin notas», sin
+  parte ni lideres), JORNADA 1 POR LA INTERFAZ con 11 notas enteras 1-10,
+  moral exacta por nota verificada jugador a jugador (delta real - delta
+  colectivo == delta de prensa), agregados tras el primer partido y banquillo
+  sin calificar; aceleracion de 12 jornadas por playNext real: agregados ==
+  suma literal del log en todos los jugadores, anillo de ultimas 5 indice a
+  indice, mejor/peor contra el log, correlacion press/perf honesta, noticia
+  del ultimo partido cuando hay extremo, pie == suma de filas pintadas y
+  lideres coronados (Raul 7,8); persistencia tras recarga con reentrada real
+  por «Cargar liga» (ratings y morales byte a byte). Capturas en
+  artifacts/visual/calificacion-*.png.
+- CONCURRENCIA EN LA TANDA: la paralela commiteo 4 veces durante la sesion
+  (relevo, scroll unico, familia completa, lectura de entrenamiento). El pie
+  serio de seguros de 265a8ee jubilo la etiqueta hibrida «SUELDO SEMANAL»
+  (las sumas van bajo su columna y el coste con primas se lee aparte) y
+  smoke-seguros quedo rojo por el check viejo — NO era regression del slice:
+  se adapto el harness de forma aditiva (TOTAL EQUIPO + suma bajo la columna
+  + 'con primas' tras asegurar) y vuelve a estar en verde. Commit temprano
+  del slice (d8c96ef) antes de escribir el harness: leccion de la tanda de
+  seguros aplicada.
+- Regresiones en verde en la misma pasada: smoke-seguros (tras la
+  adaptacion), smoke-estadisticas, smoke-lesionados, smoke-alineacion,
+  smoke-entrenamiento, npm test 15/15 y npm run build.
+
+
 ## Sesion 2026-12-10 tarde: FAMILIA DE PLANTILLA + arranque sin flash + GITHUB
 
 - La familia de alineacion tiene CINCO pestañas en este orden: Alineacion,
