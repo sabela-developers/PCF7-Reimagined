@@ -222,6 +222,23 @@ en  — leerlo antes de tocar el manager.
   antes quedaba congelada en español al sembrarse. La fila huérfana
   «Nivel {n}/5 · Sueldo {s} M pts/año» fue sustituida por la viva
   «Nivel {n}/5» y el harness falla si resucita.
+- `node tools/visual/smoke-i18n-prepartida.mjs` — e2e del i18n de
+  PRE-PARTIDA (launcher/setup/teamsel, ladrillo 2026-12-09 noche III):
+  inventario de 27 claves en los 7 idiomas y recorrido en it/fr/de con el
+  idioma sembrado en localStorage ANTES de la carga (contexto nuevo por
+  idioma, arranque íntegro traducido — setLang no re-renderiza teamsel),
+  fallback=0 y overflowX=0 en las tres pantallas. OJO: teamsel entra con
+  país PRESELECCIONADO (init() toma saved/current del mundo) — el estado
+  vacío se alcanza pulsando [data-ts="clear"], no al aterrizar; las 5
+  etiquetas de modo de setup («Solo partidos»…) eran ceguera por variable
+  del detector de huérfanas (t(p.tag)) y las descubrió el recorrido vivo
+  — ante deuda nueva sin rastro en _orphan-i18n, sospechar de t() sobre
+  campos de config; las 9 claves del manager del lote (seguros/penaltis/
+  noticia sin Europa/ayuda pizarra/tip convocatoria) no las ejercita
+  ningún harness en vivo: su verificación es la resolución directa por
+  inventario; el tip de convocatoria de index.html se reescribió a
+  «hasta 20» (L.MAX_CONV) — si el tope cambia hay que retocar el tip y
+  la fila («Convocatoria de 18…» vieja: el harness falla si resucita).
 - `node tools/visual/smoke-predefinidas.mjs` — e2e de las PREDEFINIDAS
   VISUALES de sistema (ladrillo 2026-12-09): la rejilla `.fgrid` de
   minicampos clicables sustituyó a la seg de texto en pizarra y alineación.

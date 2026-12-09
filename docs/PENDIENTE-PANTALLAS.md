@@ -1,4 +1,58 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — detector de huérfanas + diseño entre-temporadas)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — deuda huérfana i18n CERRADA a cero)
+
+## Sesion 2026-12-10 (linea i18n, noche III): CIERRE TOTAL DE LA DEUDA HUERFANA — _orphan-i18n a CERO y zona pre-partida cerrada
+
+- TANDA: sigue SIN haber veredicto del usuario sobre la panoramica del
+  launcher NI respuestas a las 4 preguntas de docs/ENTRE-TEMPORADAS.md
+  (comprobado al abrir: HEAD era 098042a, sin notas ni ediciones en el
+  working tree — quinta tanda esperando lo del launcher). Segun el orden
+  de candidatos se tomo el a) COMPLETO: las dos sub-piezas (manager
+  pequeña + pre-partida grande) en una sola tanda.
+- PIEZA, 27 filas nuevas en T (1060→1087, scripts con recuento de
+  seguridad tools/_insert-i18n-prepartida.py y _insert-i18n-setup-modos.py):
+  · las 12 de teamsel y la larga de setup catalogadas por el detector.
+  · index.html:128 REESCRITO a «Convocatoria de hasta 20 para el partido
+    y once titular sobre el campo» (el tope es 20 desde la convocatoria,
+    no 18 — la frase vieja no se registro tal cual; control negativo en
+    el harness: falla si la vieja resucita). OJO: el numero es estatico
+    en el HTML — si L.MAX_CONV cambia hay que retocar tip y fila.
+  · las 8 restantes del manager: noticia de temporada sin Europa, las 4
+    del ledger de seguros/tratamientos, las 2 cronicas de penalti y la
+    ayuda de la pizarra. NO las ejercita ningun harness en vivo (ninguno
+    compra seguros ni espera un penalti a favor): su verificacion es la
+    resolucion directa por inventario del harness nuevo, documentado en
+    su cabecera.
+  · HALLAZGO VIVO: las 5 etiquetas de modo de setup («Solo partidos»,
+    «Pizarra y tácticas», «Equipo y fichajes», «Club y estadio», «Control
+    absoluto») NO las veia el detector — ceguera por variable (t(p.tag)
+    sobre la config PRESETS). Las descubrio el primer recorrido del
+    harness (fallback=5 en setup). Auditoria completa de la config de
+    setup.js: 55 cadenas label/tag/desc, las otras 50 ya tenian fila.
+    LECCION: ante deuda nueva sin rastro en _orphan-i18n, sospechar de
+    t() sobre campos de config (gr.label, o.desc, p.tag…).
+- HARNESS NUEVO tools/visual/smoke-i18n-prepartida.mjs VERDE: inventario
+  de 27 claves × 7 idiomas a cero y recorrido it/fr/de con contexto nuevo
+  por idioma y la lengua sembrada en localStorage ANTES de la carga (el
+  arranque entero ya va traducido — setLang no re-renderiza teamsel).
+  fallback=0 y overflowX=0 en launcher/setup/teamsel en los tres idiomas.
+  Flujo real de teamsel documentado en el harness: entra con pais
+  PRESELECCIONADO (init() toma saved/current del mundo) y el estado vacio
+  se alcanza pulsando [data-ts="clear"], no al aterrizar.
+- VERIFICACION: npm test 15/15, npm run build, _orphan-i18n 0 (era 22),
+  _dead-i18n 0 (las 27 filas nuevas las referencia codigo vivo), harness
+  nuevo VERDE y smoke-i18n-opciones VERDE en 5194 como salud del arbol.
+- NOTA de infraestructura: el vite de 5194 MURIO a media tanda (los
+  websockets de HMR dieron ERR_CONNECTION_REFUSED y el primer intento de
+  opciones salio ROJO solo por eso — 0 fallos funcionales, 26 errores de
+  consola todos ws). Relanzado con npx vite --port 5194 --strictPort y
+  verde a la primera. Causa de la muerte desconocida; sintoma futuro:
+  ROJO con puros errores ws = mirar primero si el server sigue vivo.
+- NOTA de operacion: la paralela commiteo 5af9afe a media tanda (solo 3
+  lineas de public/css/styles.css — explicaciones de sistema en el modal
+  de predefinidas): sin colision con esta pieza. Su vite sigue en 5196.
+  Aviso reutilizable: las filas nuevas incluyen las genericas «Cambiar»,
+  «Equipos» y «Región».
+
 
 ## Sesion 2026-12-10 (linea herramientas/diseño, noche II): DETECTOR DE HUERFANAS i18n + DISEÑO ENTRE-TEMPORADAS propuesto
 
