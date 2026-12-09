@@ -169,6 +169,13 @@ PCF.DATA = {
       { pos: 'MED', x: 12, y: 48 }, { pos: 'MED', x: 38, y: 52 }, { pos: 'MED', x: 62, y: 52 }, { pos: 'MED', x: 88, y: 48 },
       { pos: 'DEL', x: 22, y: 20 }, { pos: 'DEL', x: 50, y: 15 }, { pos: 'DEL', x: 78, y: 20 }
     ],
+    '3-2-4-1': [
+      { pos: 'POR', x: 50, y: 90 },
+      { pos: 'DEF', x: 26, y: 73 }, { pos: 'DEF', x: 50, y: 76 }, { pos: 'DEF', x: 74, y: 73 },
+      { pos: 'MED', x: 38, y: 57 }, { pos: 'MED', x: 62, y: 57 },
+      { pos: 'MED', x: 12, y: 38 }, { pos: 'MED', x: 38, y: 41 }, { pos: 'MED', x: 62, y: 41 }, { pos: 'MED', x: 88, y: 38 },
+      { pos: 'DEL', x: 50, y: 15 }
+    ],
     '5-4-1': [
       { pos: 'POR', x: 50, y: 90 },
       { pos: 'DEF', x: 9, y: 62 }, { pos: 'DEF', x: 29, y: 73 }, { pos: 'DEF', x: 50, y: 76 }, { pos: 'DEF', x: 71, y: 73 }, { pos: 'DEF', x: 91, y: 62 },

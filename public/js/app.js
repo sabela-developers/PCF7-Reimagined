@@ -390,11 +390,29 @@
     return `--kit-bg:${bg};--kit-ink:${ink};--kit-glow:${glow}`;
   };
 
+  /* Qué es cada sistema, en una línea honesta: describe la forma real de las
+     coordenadas y su lectura táctica, sin texto de relleno — si cambia una
+     formación, su explicación debe seguir siendo verdad o cambiar con ella. */
+  const FORMATION_INFO = {
+    '4-4-2 Rombo': 'Mediocentro en rombo con media punta tras los delanteros. Muy fuerte por dentro; la amplitud depende de los laterales.',
+    '4-4-2': 'El sistema más equilibrado: dos líneas de cuatro y dos puntas. Amplitud natural por las bandas.',
+    '4-3-3': 'Tres centrocampistas de apoyo y extremos abiertos junto al nueve. Estira el campo y domina por dentro.',
+    '3-5-2': 'Tres centrales y carrileros largos como única amplitud. Mediocampo poblado detrás de dos delanteros.',
+    '3-2-4-1': 'Tres centrales, doble pivote y cuatro mediapuntas tras el nueve. Dominio total entre líneas; las bandas en defensa son cosa de los centrales.',
+    '5-3-2': 'Cinco defensas con carrileros. Bloque bajo y sólido para salir a la contra con dos puntas.',
+    '3-4-3': 'Tres centrales, cuatro medios en línea y tres atacantes. Mucho peso ofensivo en tres cuartos.',
+    '5-4-1': 'El sistema más cerrado: cinco defensas, cuatro medios y un solo delantero para aguantar el resultado.',
+    '4-2-4': 'Cuatro delanteros con solo dos medios de enlace. Muchísimo poder de fuego a costa del centro del campo.',
+    '5-2-3': 'Cinco defensas y tres atacantes con extremos. Bloque bajo que sale con velocidad por las bandas.',
+    '4-5-1': 'Cinco centrocampistas alrededor de un único delantero. Control del centro y paciencia para llegar.',
+    '3-3-3-1': 'Tres centrales y dos líneas de tres en el centro con un media punta tras el nueve.',
+  };
   const formationButtons = () => `<div class="fgrid">${Object.keys(D.formations)
     .map(f => {
       const on = f === S().formation;
       return `<button type="button" class="fmini${on ? ' is-on' : ''}" data-action="formation" data-arg="${esc(f)}" aria-pressed="${on}" title="${esc(fName(f))}">
         ${G.miniPitch(D.formations[f])}<span class="fmini__name">${esc(fName(f))}</span>
+        ${FORMATION_INFO[f] ? `<span class="fmini__desc">${t(FORMATION_INFO[f])}</span>` : ''}
       </button>`;
     }).join('')}</div>`;
 
@@ -2357,8 +2375,8 @@
     };
 
   const ACTIONS = {
-    'tac-presets'() {
-      Sound.click();
+    'tac-presets'(silent) {
+      if (!silent) Sound.click();
       showModal({
         tag: t('Tácticas'), title: t('Tácticas predefinidas'),
         html: `<p class="note" style="margin:0 0 12px">${t('Elige el sistema de juego. Los once puntos del minicampo muestran la posición de cada jugador en el campo.')}</p>${formationButtons()}`,
@@ -2567,7 +2585,13 @@
     'upgrade-staff'(id) { if (L.upgradeStaff(id)) Sound.save(); refresh(); renderAll(); },
     build(id) { if (L.buyUpgrade(id)) { Sound.save(); toast(t('Obras adjudicadas')); } refresh(); renderAll(); },
     bonus(b) { S().bonus = Number(b); Sound.click(); refresh(); },
-    formation(f) { L.setFormation(f); selSlot = null; Sound.click(); closeModal(); refresh(); renderInfo(); },
+    formation(f) {
+      L.setFormation(f); selSlot = null; Sound.click(); refresh(); renderInfo();
+      /* Si el cambio vino del modal de predefinidas, el modal NO se cierra:
+         se recompone con la nueva selección marcada en oro para que el usuario
+         vea lo que acaba de elegir y pueda comparar con las demás. */
+      if (!$('#modal').hidden && $('#modal-body').querySelector('.fgrid')) ACTIONS['tac-presets'](true);
+    },
     style(i) { S().tactics.style = Number(i); Sound.click(); refresh(); },
     'pick-slot'(i) {
       i = Number(i);

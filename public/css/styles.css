@@ -5317,3 +5317,13 @@ tr.is-hot td{filter:brightness(1.45)}
 .tac__controls .field label{font-size:12px;display:flex;justify-content:space-between;align-items:baseline}
 .tac__controls .note{font-size:11px;line-height:1.35;margin:2px 0 0}
 .tac__sysbar{padding:0}
+
+/* tácticas: barra de sistema y modal de predefinidas con explicaciones */
+.tac__sysbar{display:flex;align-items:center;gap:10px;padding:2px 0}
+.tac__sysname{flex:1;font:800 15px var(--font-sport);color:#f3d28e;letter-spacing:.05em;
+ text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.tac__predefbtn{flex:none;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.modal--presets .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.modal--presets .fmini{padding:6px;height:auto}
+.fmini__desc{display:block;margin-top:4px;font:600 10px/1.35 'Chakra Petch',sans-serif;
+ color:#b9c8ee;letter-spacing:.01em;text-transform:none}

@@ -1363,3 +1363,16 @@ PENDIENTE de este ladrillo:
 - i18n de las cadenas nuevas (auto_devin las recogerá en su ronda).
 - La Champions real tenía fase de grupos; el knockout simple se mantiene por
   ahora (mismo formato que la UEFA del juego, espíritu PCF).
+
+## Modal de predefinidas persistente + 3-2-4-1 (sesión 2026-12-10)
+
+- El modal de tácticas predefinidas YA NO se cierra al elegir: la carta se marca
+  en oro al instante (tac-presets(true) recompone sin sonido) y el usuario cierra
+  cuando ha comparado. Antes se cerraba sin feedback y parecía no aplicar nada.
+- Cada sistema lleva una explicación honesta de su forma y lectura táctica
+  (FORMATION_INFO en app.js, vía t() para i18n). Regla del proyecto: si cambian
+  las coordenadas de una formación, su explicación debe seguir siendo verdad.
+- Nueva formación 3-2-4-1 en data.js: tres centrales, doble pivote, línea de
+  cuatro mediapuntas y un nueve. 12 sistemas en total.
+- Verificado en vivo: forma 3-2-4-1 con 11 slots, modal persistente, carta
+  marcada, 12 descripciones renderizadas.
