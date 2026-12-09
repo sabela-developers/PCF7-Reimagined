@@ -318,6 +318,7 @@
   const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1 };
   let screenName = null, screenArg = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
+  let tacMode = 'pizarra', advTab = 'general', advSlot = 1, advBall = { x: 32, y: 46 };
 
   function matchList(list) {
     return `<div class="fixtures">${list.map(m => {
@@ -340,6 +341,230 @@
 
   const formationButtons = () => Object.keys(D.formations)
     .map(f => `<button class="${f === S().formation ? 'is-on' : ''}" data-action="formation" data-arg="${f}">${fName(f)}</button>`).join('');
+
+  /* ---------------------------------------------------------------------
+     TÁCTICA AVANZADA
+     Editor visual por fases: las flechas verdes son desplazamientos del slot
+     base. El modelo vive en league.js y sus multiplicadores entran en la
+     simulación; aquí solo se presenta y se edita.
+  --------------------------------------------------------------------- */
+  const ADV_TABS = [
+    ['general', 'General'],
+    ['attack', 'Ataque'],
+    ['defense', 'Defensa'],
+    ['ball', 'Seguimiento del balón'],
+    ['position', 'Seguimiento por posición'],
+    ['simulation', 'Simulación de jugada']
+  ];
+  const ADV_MARKS = ['Zonal', 'Apoyo', 'Individual'];
+  const ADV_FOCUS = ['Por dentro', 'Mixto', 'Bandas'];
+  const advAutoMark = pos => (pos === 'DEL' ? 0 : 1);
+  const advRunOf = (av, phase, i) => {
+    const bag = (av.runs || {})[phase] || {};
+    return bag[i] || bag[String(i)] || null;
+  };
+  const advTargetOf = (sl, run) => ({
+    x: clamp(sl.x + ((run && run.dx) || 0), 4, 96),
+    y: clamp(sl.y + ((run && run.dy) || 0), 5, 95)
+  });
+  const advSelectedInfo = slots => {
+    if (!slots.length) return { i: 0, sl: null, p: null };
+    if (advSlot == null || advSlot < 0 || advSlot >= slots.length) {
+      advSlot = Math.max(0, slots.findIndex(sl => sl.pos !== 'POR'));
+    }
+    const sl = slots[advSlot];
+    return { i: advSlot, sl, p: sl ? L.player(S().xi[advSlot]) : null };
+  };
+
+  function advArrowSvg(slots, mode, av) {
+    const rows = slots.map((sl, i) => {
+      let run = null;
+      if (mode === 'attack' || mode === 'defense') run = advRunOf(av, mode, i);
+      else if (mode === 'ball' && sl.pos !== 'POR') {
+        const intensity = clamp(Number(av.ball[sl.pos] ?? 1), 0, 3) / 3;
+        run = {
+          dx: (advBall.x - sl.x) * 0.20 * intensity,
+          dy: (advBall.y - sl.y) * 0.11 * intensity
+        };
+      } else if (mode === 'simulation') {
+        run = advRunOf(av, 'attack', i);
+      }
+      if (!run || (Math.abs(run.dx) < 1 && Math.abs(run.dy) < 1)) return '';
+      const to = advTargetOf(sl, run);
+      const sel = i === advSlot;
+      return `<line class="adv-arrow${sel ? ' is-selected' : ''}" x1="${sl.x}" y1="${sl.y}" x2="${to.x}" y2="${to.y}" marker-end="url(#${sel ? 'adv-head-sel' : 'adv-head'})"/>`;
+    }).join('');
+    return `<svg class="adv-arrows" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs><marker id="adv-head" markerWidth="5.5" markerHeight="5.5" refX="4.7" refY="2.75" orient="auto" markerUnits="strokeWidth">
+        <path class="adv-head-path" d="M0,0 L5.5,2.75 L0,5.5 Z"></path>
+      </marker><marker id="adv-head-sel" markerWidth="5.5" markerHeight="5.5" refX="4.7" refY="2.75" orient="auto" markerUnits="strokeWidth">
+        <path class="adv-head-sel-path" d="M0,0 L5.5,2.75 L0,5.5 Z"></path>
+      </marker></defs>${rows}
+    </svg>`;
+  }
+
+  function advGhostSlots(slots, av) {
+    return slots.map(sl => {
+      const x = clamp(50 + (sl.x - 50) * (1 + av.width * 0.07), 5, 95);
+      const y = clamp(sl.y - av.line * 2.2 + (sl.y - 50) * av.compact * 0.018, 6, 94);
+      return `<span class="adv-ghost adv-ghost--${sl.pos.toLowerCase()}" style="left:${x}%;top:${y}%"></span>`;
+    }).join('');
+  }
+
+  function advFallbackRun(sl, phase, av) {
+    let dy;
+    if (phase === 'attack') dy = sl.pos === 'DEF' ? -3 : sl.pos === 'MED' ? -7 : -4;
+    else dy = sl.pos === 'DEF' ? 5 : sl.pos === 'MED' ? 7 : 3;
+    const dx = (sl.x - 50) * av.width * 0.035;
+    return { dx, dy: dy - av.line * 1.3 };
+  }
+
+  function advSimulationKeyframes(slots, av) {
+    const frames = slots.map((sl, i) => {
+      if (sl.pos === 'POR') return '';
+      const ar = advRunOf(av, 'attack', i) || advFallbackRun(sl, 'attack', av);
+      const dr = advRunOf(av, 'defense', i) || advFallbackRun(sl, 'defense', av);
+      const a = advTargetOf(sl, ar), d = advTargetOf(sl, dr);
+      return `@keyframes advsim-${i}{
+        0%,12%{left:${sl.x}%;top:${sl.y}%}
+        32%,45%{left:${a.x}%;top:${a.y}%}
+        60%{left:${sl.x}%;top:${sl.y}%}
+        80%,88%{left:${d.x}%;top:${d.y}%}
+        100%{left:${sl.x}%;top:${sl.y}%}
+      }`;
+    }).join('');
+    return frames ? `<style>${frames}</style>` : '';
+  }
+
+  function advSlotsHtml(s, slots, mode, av) {
+    return slots.map((sl, i) => {
+      const p = L.player(s.xi[i]);
+      const mk = av.marking[i] != null ? Number(av.marking[i]) : advAutoMark(sl.pos);
+      const sim = mode === 'simulation' && sl.pos !== 'POR';
+      const fixed = sl.pos === 'POR';
+      return `<button type="button" class="slot adv-slot${fixed ? ' slot--gk adv-slot--fixed' : ''}${i === advSlot ? ' is-selected' : ''}${mode === 'position' ? ` adv-slot--m${mk}` : ''}${sim ? ' adv-slot--sim' : ''}"
+          style="left:${sl.x}%;top:${sl.y}%${sim ? `;animation-name:advsim-${i}` : ''}" ${fixed ? `aria-disabled="true" title="${esc(t('El portero mantiene su posición en este modelo'))}"` : `data-action="adv-slot" data-arg="${i}"`}>
+        <span class="slot__shirt">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
+    }).join('');
+  }
+
+  const advRange = (key, label, min, max, val, left, right) => `<div class="field adv-field">
+    <label>${t(label)} <b id="out-adv-${key}">${val}</b></label>
+    <input type="range" min="${min}" max="${max}" step="1" value="${val}" data-bind="adv-${key}">
+    <div class="adv-scale"><span>${t(left)}</span><span>${t(right)}</span></div>
+  </div>`;
+
+  function advReportHtml(rep, av) {
+    const pct = x => `${x >= 1 ? '+' : ''}${Math.round((x - 1) * 100)}%`;
+    const wearPct = Math.round(rep.wear / 1.3 * 100);
+    let advice;
+    if (rep.chaos > 0.10) advice = t('Hay flechas demasiado largas o contradictorias: el equipo se estira y pierde cohesion.');
+    else if (rep.wear > 0.72) advice = t('El plan es exigente físicamente. Conviene rotar o bajar una marcha el seguimiento.');
+    else if (!rep.configured.attack && !rep.configured.defense) advice = t('Sin flechas personalizadas el equipo mantiene su dibujo base. Toca un jugador y después el campo para trazar una salida.');
+    else advice = t('Plan coherente: las flechas acompañan la idea sin romper la estructura.');
+    return `<div class="adv-report">
+      <h4>${t('Informe del segundo')}</h4>
+      <div class="adv-report__grid">
+        <div><span>${t('Ataque')}</span><b class="${rep.atkMul >= 1 ? 'pos' : 'neg'}">${pct(rep.atkMul)}</b></div>
+        <div><span>${t('Goles encajados')}</span><b class="${rep.concedeMul <= 1 ? 'pos' : 'neg'}">${pct(rep.concedeMul)}</b></div>
+        <div><span>${t('Cohesión')}</span><b>${rep.cohesion}%</b></div>
+        <div><span>${t('Desgaste')}</span><b class="${rep.wear > 0.72 ? 'neg' : rep.wear > 0.3 ? 'warn' : 'pos'}">${wearPct}%</b></div>
+      </div>
+      <div class="adv-meter"><i style="width:${wearPct}%"></i></div>
+      <p>${advice}</p>
+      <small>${t('Flechas de ataque')}: ${rep.configured.attack} · ${t('flechas de defensa')}: ${rep.configured.defense}</small>
+    </div>`;
+  }
+
+  function advPanelHtml(s, slots) {
+    const av = L.advanced();
+    const rep = L.tacticalReport();
+    const sel = advSelectedInfo(slots);
+    const playerName = sel.p ? `${sel.p.num}. ${esc(sel.p.short)}` : t('Vacío');
+    let body = '';
+    if (advTab === 'general') {
+      body = `<h4>${t('General')}</h4>
+        <p class="note">${t('La silueta transparente muestra cómo se deforma el dibujo antes de las carreras individuales.')}</p>
+        ${advRange('width', 'Amplitud', -2, 2, av.width, 'Cerrado', 'Abierto')}
+        ${advRange('line', 'Altura de la línea', -2, 2, av.line, 'Atrasada', 'Adelantada')}
+        ${advRange('compact', 'Distancia entre líneas', -2, 2, av.compact, 'Juntas', 'Abiertas')}
+        <div class="field"><span class="field__label">${t('Orientación del ataque')}</span>
+          <div class="seg">${ADV_FOCUS.map((n, i) => `<button class="${av.focus === i ? 'is-on' : ''}" data-action="adv-focus" data-arg="${i}">${t(n)}</button>`).join('')}</div>
+        </div>`;
+    } else if (advTab === 'attack' || advTab === 'defense') {
+      const phase = advTab;
+      const run = advRunOf(av, phase, sel.i);
+      const forwardTxt = phase === 'attack'
+        ? t('Arriba es la portería rival: una flecha hacia arriba es un desmarque; hacia abajo, venir a recibir.')
+        : t('Abajo es la portería propia: una flecha hacia abajo es replegar; hacia arriba, adelantar la cobertura.');
+      body = `<h4>${t(phase === 'attack' ? 'Ataque' : 'Defensa')}</h4>
+        <div class="adv-selected"><small>${t('Editando')}</small><b>${playerName}</b><span>${t(POS_SHORT[sel.sl.pos])}</span></div>
+        <p class="note">${t('Pulsa un jugador del campo y luego el punto al que debe moverse. La flecha verde queda guardada para esa fase.')} ${forwardTxt}</p>
+        <div class="adv-vector"><span>${t('Vector actual')}</span><b>${run ? `${run.dx >= 0 ? '+' : ''}${run.dx} / ${run.dy >= 0 ? '+' : ''}${run.dy}` : '—'}</b></div>
+        <div class="adv-btnrow">
+          <button class="btn" data-action="adv-preset" data-arg="${phase}:equilibrada">${t('Pauta del segundo')}</button>
+          <button class="btn" data-action="adv-preset" data-arg="${phase}:${phase === 'attack' ? 'ofensiva' : 'contencion'}">${t(phase === 'attack' ? 'Salida agresiva' : 'Contención')}</button>
+        </div>
+        <div class="adv-btnrow">
+          <button class="btn btn--ghost" data-action="adv-clear-run" data-arg="${phase}">${t('Borrar del jugador')}</button>
+          <button class="btn btn--ghost" data-action="adv-clear-runs" data-arg="${phase}">${t('Borrar fase')}</button>
+        </div>`;
+    } else if (advTab === 'ball') {
+      const brange = pos => `<div class="field adv-field">
+        <label>${t(POS[pos])} <b id="out-adv-ball-${pos}">${av.ball[pos]}</b></label>
+        <input type="range" min="0" max="3" step="1" value="${av.ball[pos]}" data-bind="adv-ball-${pos}">
+        <div class="adv-scale"><span>${t('Mantiene zona')}</span><span>${t('Persigue el balón')}</span></div>
+      </div>`;
+      body = `<h4>${t('Seguimiento del balón')}</h4>
+        <p class="note">${t('Pulsa cualquier zona del campo para mover el balón de prueba. Las flechas muestran cuánto se desplaza cada línea hacia ese lado.')}</p>
+        ${brange('DEF')}${brange('MED')}${brange('DEL')}`;
+    } else if (advTab === 'position') {
+      const mk = av.marking[sel.i] != null ? Number(av.marking[sel.i]) : advAutoMark(sel.sl.pos);
+      body = `<h4>${t('Seguimiento por posición')}</h4>
+        <div class="adv-selected"><small>${t('Editando')}</small><b>${playerName}</b><span>${t(POS_SHORT[sel.sl.pos])}</span></div>
+        <p class="note">${t('Define cómo sale cada jugador de su zona cuando el rival combina por su carril. El marcaje individual tapona más, pero cuesta piernas y descoloca el ataque.')}</p>
+        <div class="seg seg--wrap">${ADV_MARKS.map((n, i) => `<button class="${mk === i ? 'is-on' : ''}" data-action="adv-mark" data-arg="${i}">${t(n)}</button>`).join('')}</div>
+        <div class="adv-marklegend">
+          <span><i class="adv-markdot adv-markdot--m0"></i>${t('Zonal')}</span>
+          <span><i class="adv-markdot adv-markdot--m1"></i>${t('Apoyo')}</span>
+          <span><i class="adv-markdot adv-markdot--m2"></i>${t('Individual')}</span>
+        </div>`;
+    } else {
+      body = `<h4>${t('Simulación de jugada')}</h4>
+        <p class="note">${t('El segundo mueve la jugada completa: salida en ataque, recomposición y repliegue. Las carreras personalizadas de las pestañas anteriores son las que se ven aquí.')}</p>
+        <div class="adv-timeline"><span>${t('Base')}</span><i></i><span>${t('Ataque')}</span><i></i><span>${t('Recomposición')}</span><i></i><span>${t('Defensa')}</span></div>
+        <button class="btn" data-action="adv-restart">${t('Reiniciar la jugada')}</button>
+        <div class="adv-btnrow"><button class="btn btn--ghost" data-action="adv-reset">${t('Restablecer táctica avanzada')}</button></div>`;
+    }
+    return `<aside class="adv__panel">${body}${advReportHtml(rep, av)}</aside>`;
+  }
+
+  function advancedTacticsHtml(s, slots) {
+    const av = L.advanced();
+    advSelectedInfo(slots);
+    const mode = advTab;
+    const ball = mode === 'ball'
+      ? `<span class="adv-ball" style="left:${advBall.x}%;top:${advBall.y}%"><i></i></span>`
+      : '';
+    const ghosts = mode === 'general' ? advGhostSlots(slots, av) : '';
+    const simCss = mode === 'simulation' ? advSimulationKeyframes(slots, av) : '';
+    return `<div class="adv">
+      <div class="adv__tabs">${ADV_TABS.map(([k, n]) => `<button class="${advTab === k ? 'is-on' : ''}" data-action="adv-tab" data-arg="${k}">${t(n)}</button>`).join('')}</div>
+      <div class="adv__main">
+        <div class="adv__pitchwrap">
+          <div class="pitch adv__pitch adv__pitch--${mode}" data-adv-pitch="${mode}">
+            ${G.pitchLines()}${simCss}${advArrowSvg(slots, mode, av)}${ghosts}${advSlotsHtml(s, slots, mode, av)}${ball}
+          </div>
+          <div class="adv__legend">
+            <span><i class="adv-leg adv-leg--arrow"></i>${t('movimiento ordenado')}</span>
+            <span><i class="adv-leg adv-leg--ghost"></i>${t('silueta general')}</span>
+            <span><i class="adv-leg adv-leg--ball"></i>${t('balón de prueba')}</span>
+          </div>
+        </div>
+        ${advPanelHtml(s, slots)}
+      </div>
+    </div>`;
+  }
 
   /* Franja de liga estilo mockup: pais/division, nº de clubes, jornada y
      chips de zona; y el lateral COPAS Y TORNEOS con el estado de cada copa. */
@@ -722,9 +947,11 @@
             style="left:${sl.x}%;top:${sl.y}%" data-action="pick-slot" data-arg="${i}">
           <span class="slot__shirt">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
       }).join('');
-      return {
-        tag: t('Tácticas'), title: `${t('Pizarra')} · ${fName(s.formation)}`,
-        html: `<div class="tac">
+      const modeTabs = `<div class="tac-tabs">
+        <button class="${tacMode === 'pizarra' ? 'is-on' : ''}" data-action="tac-mode" data-arg="pizarra">${t('Pizarra')}</button>
+        <button class="${tacMode === 'avanzadas' ? 'is-on' : ''}" data-action="tac-mode" data-arg="avanzadas">${t('Avanzadas')}</button>
+      </div>`;
+      const pizarraHtml = `<div class="tac">
           <div class="tac__tablewrap">
             <table class="tbl tac__table"><thead><tr>
               <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th>
@@ -753,7 +980,10 @@
               <p class="note">${t('Pulsa un jugador de la tabla y después una posición del campo (u otro jugador) para colocarlo. La puntería de tus tiradores decide los penaltis.')}</p>
             </div>
           </div>
-        </div>`
+        </div>`;
+      return {
+        tag: t('Tácticas'), title: `${t(tacMode === 'avanzadas' ? 'Avanzadas' : 'Pizarra')} · ${fName(s.formation)}`,
+        html: `<div class="tac-shell">${modeTabs}${tacMode === 'avanzadas' ? advancedTacticsHtml(s, slots) : pizarraHtml}</div>`
       };
     },
 
@@ -1121,6 +1351,7 @@
     stopMatch();
     /* Las pantallas propias sustituyen al modal: si un modal estaba abierto
        se cierra al instante y la vista se monta en la capa de pantalla. */
+    if (name === 'tacticas' && screenName === 'tiradores') tacMode = 'pizarra';
     if (SCREEN_VIEWS[name]) {
       const m = $('#modal');
       if (!m.hidden) { clearTimeout(leaving); leaving = null; m.classList.remove('is-entering', 'is-leaving'); m.hidden = true; current = null; }
@@ -1259,6 +1490,46 @@
   }
 
   const ACTIONS = {
+    'tac-mode': (arg) => {
+      if (!['pizarra', 'avanzadas'].includes(arg)) return;
+      tacMode = arg;
+      Sound.click(); refresh();
+    },
+    'adv-tab': (arg) => {
+      if (!ADV_TABS.some(([k]) => k === arg)) return;
+      advTab = arg;
+      Sound.click(); refresh();
+    },
+    'adv-slot': (arg) => {
+      advSlot = Number(arg);
+      Sound.click(); refresh();
+    },
+    'adv-focus': (arg) => {
+      L.advanced().focus = clamp(Number(arg), 0, 2);
+      Sound.click(); refresh();
+    },
+    'adv-mark': (arg) => {
+      L.setAdvMark(advSlot, Number(arg));
+      Sound.click(); refresh();
+    },
+    'adv-preset': (arg) => {
+      const [phase, kind] = String(arg).split(':');
+      L.presetAdvRuns(phase, kind || 'equilibrada');
+      Sound.click(); refresh();
+    },
+    'adv-clear-run': (phase) => {
+      L.clearAdvRun(phase, advSlot);
+      Sound.click(); refresh();
+    },
+    'adv-clear-runs': (phase) => {
+      L.clearAdvRun(phase);
+      Sound.click(); refresh();
+    },
+    'adv-reset': () => {
+      L.resetAdvanced();
+      Sound.click(); refresh();
+    },
+    'adv-restart': () => { Sound.click(); refresh(); },
     'tac-player': (arg) => {
       /* Clic en la tabla de la pizarra: si hay un slot del campo elegido, el
          jugador ocupa esa posicion; si no, queda seleccionado para colocar. */
@@ -1482,6 +1753,18 @@
     const v = Number(e.target.value);
     const s = S();
     const set = (sel, txt) => { const el = $(sel); if (el) el.textContent = txt; };
+    if (k.startsWith('adv-')) {
+      const av = L.advanced();
+      if (k === 'adv-width') av.width = clamp(v, -2, 2);
+      else if (k === 'adv-line') av.line = clamp(v, -2, 2);
+      else if (k === 'adv-compact') av.compact = clamp(v, -2, 2);
+      else if (k.startsWith('adv-ball-')) {
+        const pos = k.slice('adv-ball-'.length);
+        if (['DEF', 'MED', 'DEL'].includes(pos)) av.ball[pos] = clamp(v, 0, 3);
+      }
+      set(`#out-${k}`, e.target.value);
+      return;
+    }
     if (k === 'ticket') {
       s.ticket = v;
       const g = L.gateEstimate();
@@ -1533,6 +1816,28 @@
     tip(loaded ? t('Partida cargada desde TEMPORADA_99.PCF. ¡Bienvenido de nuevo, míster!') : defaultTip());
 
     document.addEventListener('click', e => {
+      /* El lienzo de la táctica avanzada necesita las coordenadas del clic:
+         jugador seleccionado + punto del campo = vector de movimiento. Los
+         botones de slot se procesan por la vía normal de acciones. */
+      const advPitch = e.target.closest('[data-adv-pitch]');
+      if (advPitch && !e.target.closest('button')) {
+        const mode = advPitch.dataset.advPitch;
+        const rect = advPitch.getBoundingClientRect();
+        const x = clamp((e.clientX - rect.left) / rect.width * 100, 0, 100);
+        const y = clamp((e.clientY - rect.top) / rect.height * 100, 0, 100);
+        if ((mode === 'attack' || mode === 'defense') && advSlot != null) {
+          L.setAdvRun(mode, advSlot, x, y);
+          Sound.click(); refresh();
+          e.preventDefault();
+          return;
+        }
+        if (mode === 'ball') {
+          advBall = { x, y };
+          Sound.click(); refresh();
+          e.preventDefault();
+          return;
+        }
+      }
       const el = e.target.closest('[data-open],[data-action],[data-staff]');
       if (!el || el.disabled) return;
       if (el.dataset.staff) { Sound.click(); open('staff', el.dataset.staff); return; }
@@ -1549,7 +1854,10 @@
       m.classList.remove('is-entering');
     });
     document.addEventListener('input', onBind);
-    document.addEventListener('change', e => { if (e.target.dataset.setting) onSetting(e); });
+    document.addEventListener('change', e => {
+      if (e.target.dataset.setting) onSetting(e);
+      else if ((e.target.dataset.bind || '').startsWith('adv-')) refresh();
+    });
     SET.onChange(applySettings);
     applyMgr();
     PCF.mgr.onChange(applyMgr);

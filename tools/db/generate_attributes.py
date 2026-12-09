@@ -273,8 +273,9 @@ def params_from_fifa(m: dict, overall: int, position: str, fallback: dict) -> di
     motor: media - 1. PO solo para porteros: mezcla de las cinco facetas de
     portero con peso en reflexiones/posicionamiento/estirada; al resto se le
     deja el 25 plano de la heurística. Los porteros tienen en FIFA valores
-    bajos de campo (no regatean ni entran): es fiel a la realidad y de
-    momento los params no alimentan la simulación, solo la ficha.
+    bajos de campo (no regatean ni entran): es fiel a la realidad. Desde la
+    táctica avanzada (2026-12-09), VE/RE/CA/EN/AG sí modulan en el frontend
+    cuánto rinde cada vector de movimiento; el resto sigue siendo ficha.
     """
     def val(key: str) -> int | None:
         v = m.get(key)

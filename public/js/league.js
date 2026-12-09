@@ -62,6 +62,50 @@ PCF.league = (() => {
     return k - 1;
   }
 
+  /* Táctica base. El modelo avanzado guarda instrucciones por FASE y por
+     slot del sistema (no por dorsal): si cambias de jugador en una posición,
+     la posición conserva su comportamiento. Las magnitudes de los vectores
+     están en puntos porcentuales del campo vertical (x/y de las formaciones). */
+  function defaultTactics() {
+    return {
+      pressure: 2, mentality: 0, style: 1,
+      // Tiradores designados por tipo de balon parado (ids ordenados; la
+      // tanda de penaltis se decide con esta lista, asi que el orden manda).
+      takers: { pen: [], fki: [], fkd: [], cki: [], ckd: [] },
+      advanced: {
+        width: 0,       // -2 cerrado .. +2 muy abierto
+        line: 0,        // -2 línea atrasada .. +2 línea adelantada
+        compact: 0,     // -2 líneas juntas .. +2 líneas abiertas
+        focus: 1,       // 0 por dentro, 1 mixto, 2 bandas
+        ball: { POR: 0, DEF: 1, MED: 1, DEL: 1 }, // seguimiento del balón 0..3
+        runs: { attack: {}, defense: {} },        // slot -> {dx,dy}
+        marking: {}                                // slot -> 0 zonal / 1 apoyo / 2 individual
+      }
+    };
+  }
+
+  /* Los guardados anteriores no conocen el bloque avanzado: se completa sin
+     invalidar la partida (el VERSION del save no cambia por esto). */
+  function normalizeTactics() {
+    const base = defaultTactics();
+    if (!S.tactics) S.tactics = base;
+    else {
+      S.tactics = { ...base, ...S.tactics };
+      S.tactics.takers = { ...base.takers, ...(S.tactics.takers || {}) };
+      const av = { ...base.advanced, ...(S.tactics.advanced || {}) };
+      av.ball = { ...base.advanced.ball, ...(av.ball || {}) };
+      av.runs = {
+        attack: { ...((av.runs || {}).attack || {}) },
+        defense: { ...((av.runs || {}).defense || {}) }
+      };
+      av.marking = { ...(av.marking || {}) };
+      S.tactics.advanced = av;
+    }
+    return S.tactics;
+  }
+
+  const advanced = () => normalizeTactics().advanced;
+
   /* ---------- estado ---------- */
   function newState() {
     const table = {};
@@ -85,10 +129,7 @@ PCF.league = (() => {
       staffLevels: Object.fromEntries(D.staff.map(e => [e.id, e.level])),
       formation: '4-4-2 Rombo',
       xi: [],
-      tactics: { pressure: 2, mentality: 0, style: 1,
-        // Tiradores designados por tipo de balon parado (ids ordenados; la
-        // tanda de penaltis se decide con esta lista, asi que el orden manda).
-        takers: { pen: [], fki: [], fkd: [], cki: [], ckd: [] } },
+      tactics: defaultTactics(),
       ticket: 3500,
       bonus: 1,
       upgrades: [],
@@ -173,6 +214,175 @@ PCF.league = (() => {
     if (!D.formations[f]) return;
     S.formation = f;
     autoPick();
+  }
+
+  /* ---------- táctica avanzada ----------
+     Las flechas se guardan como desplazamiento respecto al slot base. Un dy
+     negativo en ataque significa desmarque hacia la portería rival (arriba
+     del campo); un dy positivo en defensa significa replegar hacia la propia. */
+  function setAdvRun(phase, slotIdx, x, y) {
+    if (!['attack', 'defense'].includes(phase)) return null;
+    const slots = D.formations[S.formation] || [];
+    const sl = slots[slotIdx];
+    if (!sl) return null;
+    const av = advanced();
+    const dx = clamp(Math.round(x - sl.x), -30, 30);
+    const dy = clamp(Math.round(y - sl.y), -30, 30);
+    const key = String(slotIdx);
+    if (Math.abs(dx) < 3 && Math.abs(dy) < 3) delete av.runs[phase][key];
+    else av.runs[phase][key] = { dx, dy };
+    return av.runs[phase][key] || null;
+  }
+
+  function clearAdvRun(phase, slotIdx = null) {
+    const av = advanced();
+    if (!av.runs[phase]) return;
+    if (slotIdx == null) av.runs[phase] = {};
+    else delete av.runs[phase][String(slotIdx)];
+  }
+
+  /* Pautas rápidas del segundo entrenador: no son formaciones nuevas, solo
+     vectores iniciales razonables que el míster puede retocar jugador a jugador. */
+  function presetAdvRuns(phase, kind = 'equilibrada') {
+    const av = advanced();
+    const slots = D.formations[S.formation] || [];
+    av.runs[phase] = {};
+    slots.forEach((sl, i) => {
+      if (sl.pos === 'POR') return;
+      let dx = 0, dy = 0;
+      if (phase === 'attack') {
+        const fuerte = kind === 'ofensiva';
+        dy = sl.pos === 'DEF' ? (fuerte ? -6 : -3) : sl.pos === 'MED' ? (fuerte ? -12 : -7) : (fuerte ? -7 : -4);
+        dx = sl.x < 38 ? (fuerte ? -4 : -2) : sl.x > 62 ? (fuerte ? 4 : 2) : 0;
+      } else {
+        const fuerte = kind === 'contencion';
+        dy = sl.pos === 'DEF' ? (fuerte ? 8 : 6) : sl.pos === 'MED' ? (fuerte ? 10 : 8) : (fuerte ? 6 : 4);
+        dx = sl.x < 38 ? 3 : sl.x > 62 ? -3 : 0;
+      }
+      if (dx || dy) av.runs[phase][String(i)] = { dx, dy };
+    });
+  }
+
+  function setAdvMark(slotIdx, mode) {
+    const av = advanced();
+    mode = Number(mode);
+    if (![0, 1, 2].includes(mode)) delete av.marking[String(slotIdx)];
+    else av.marking[String(slotIdx)] = mode;
+  }
+
+  function resetAdvanced() {
+    S.tactics.advanced = defaultTactics().advanced;
+  }
+
+  /* Informe táctico cuantificado. Es la pieza que evita que la pizarra sea
+     decorativa: devuelve los multiplicadores que luego entran en el Poisson
+     del partido y el desgaste que entra en forma/lesiones. El estado por
+     defecto está calibrado como neutro; solo las decisiones del usuario
+     mueven la aguja. */
+  function tacticalReport() {
+    const av = advanced();
+    const slots = D.formations[S.formation] || [];
+    const rows = slots.map((sl, i) => ({ sl, p: player(S.xi[i]), i }))
+      .filter(r => r.p && r.sl.pos !== 'POR');
+    const neutral = {
+      atkMul: 1, concedeMul: 1, wear: 0, cohesion: 100,
+      attackRuns: 0, defenseRuns: 0, pressing: 0, marking: 0, chaos: 0, runLoad: 0,
+      configured: { attack: 0, defense: 0 }
+    };
+    if (!rows.length) return neutral;
+
+    let sumW = 0, attackRuns = 0, defenseRuns = 0, chaos = 0, runLoad = 0;
+    let pressing = 0, pressLoad = 0, marking = 0, markLoad = 0;
+    rows.forEach(({ sl, p, i }) => {
+      const w = sl.pos === 'DEL' ? 1.05 : sl.pos === 'MED' ? 1 : 0.85;
+      sumW += w;
+      const prm = p.params || {};
+      const med = p.med || 70;
+      const attackAttr = (prm.CA || med) * 0.55 + (prm.RE || med) * 0.30 + (prm.VE || med) * 0.15;
+      const defenseAttr = (prm.EN || med) * 0.55 + (prm.VE || med) * 0.30 + (prm.AG || med) * 0.15;
+      const qa = clamp(attackAttr / 78, 0.78, 1.18);
+      const qd = clamp(defenseAttr / 78, 0.78, 1.18);
+      const readRun = phase => {
+        const bag = av.runs[phase] || {};
+        return bag[i] || bag[String(i)] || null;
+      };
+      const loadRun = (r, acc) => {
+        if (!r) return acc;
+        acc.mag = Math.hypot(r.dx, r.dy) / 34;
+        acc.chaos += Math.max(0, acc.mag - 0.34) * w;
+        acc.load += acc.mag * w;
+        return acc;
+      };
+      const ar = readRun('attack'), dr = readRun('defense');
+      const acc = { mag: 0, chaos: 0, load: 0 };
+      if (ar) {
+        loadRun(ar, acc);
+        attackRuns += clamp(-ar.dy, -24, 24) / 24 * w * qa;
+      }
+      if (dr) {
+        loadRun(dr, acc);
+        defenseRuns += clamp(dr.dy, -24, 24) / 24 * w * qd;
+      }
+      chaos += acc.chaos;
+      runLoad += acc.load;
+
+      const bf = clamp(Number(av.ball[sl.pos] ?? 1), 0, 3);
+      const pressDelta = (bf - 1) / 2; // la referencia 1 es neutra
+      pressing += pressDelta * w * qd;
+      pressLoad += Math.max(0, pressDelta) * w;
+
+      const autoMk = sl.pos === 'DEL' ? 0 : 1;
+      const mk = av.marking[i] != null ? Number(av.marking[i]) : autoMk;
+      const markValue = [0, 0.5, 1][mk] ?? 0.5;
+      const markNeutral = autoMk === 0 ? 0 : 0.5;
+      const markDelta = markValue - markNeutral;
+      marking += markDelta * w * qd;
+      markLoad += Math.max(0, markDelta) * w;
+    });
+
+    attackRuns /= sumW;
+    defenseRuns /= sumW;
+    pressing /= sumW;
+    marking /= sumW;
+    chaos /= sumW;
+    runLoad /= sumW;
+    pressLoad /= sumW;
+    markLoad /= sumW;
+
+    // Amplitud y foco se potencian o se contradicen: abrir el campo pide
+    // bandas; cerrarlo da juego interior pero cede amplitud al rival.
+    const widthFocus = av.focus === 2 ? av.width * 0.018 : av.focus === 1 ? av.width * 0.008 : -av.width * 0.008;
+    let atkMul = 1
+      + av.line * 0.017
+      + av.compact * 0.010
+      + widthFocus
+      + attackRuns * 0.085
+      + pressing * 0.018
+      - defenseRuns * 0.018
+      - marking * 0.025
+      - chaos * 0.050;
+    let concedeMul = 1
+      + av.line * 0.018
+      + av.compact * 0.015
+      + av.width * 0.006
+      + attackRuns * 0.032
+      - defenseRuns * 0.070
+      - pressing * 0.065
+      - marking * 0.060
+      + chaos * 0.045;
+
+    atkMul = clamp(atkMul, 0.86, 1.15);
+    concedeMul = clamp(concedeMul, 0.84, 1.18);
+    const wear = clamp(runLoad * 0.75 + pressLoad * 0.75 + markLoad * 0.45 + Math.max(0, av.line) * 0.12, 0, 1.3);
+    const cohesion = clamp(Math.round(100 - chaos * 85 - runLoad * 12), 55, 100);
+    return {
+      atkMul, concedeMul, wear, cohesion,
+      attackRuns, defenseRuns, pressing, marking, chaos, runLoad,
+      configured: {
+        attack: Object.keys(av.runs.attack || {}).length,
+        defense: Object.keys(av.runs.defense || {}).length
+      }
+    };
   }
 
   /* ---------- eliminatorias ---------- */
@@ -272,11 +482,14 @@ PCF.league = (() => {
     const homeAdv = neutral ? 1 : 1.1;
     let lh = 1.3 * Math.pow(r, 3) * homeAdv;
     let la = 1.2 * Math.pow(1 / r, 3) * (neutral ? 1 : 0.92);
-    const t = S.tactics;
+    const t = normalizeTactics();
     const atk = 1 + 0.08 * t.mentality + (t.style === 2 ? 0.04 : 0);
     const def = 1 + 0.06 * t.mentality - (t.style === 0 ? 0.06 : 0);
-    if (h === U) { lh *= atk; la *= def; }
-    if (a === U) { la *= atk; lh *= def; }
+    /* La táctica avanzada multiplica de verdad la esperanza de goles:
+       atkMul sobre los nuestros y concedeMul sobre los del rival. */
+    const tr = (h === U || a === U) ? tacticalReport() : null;
+    if (h === U) { lh *= atk * tr.atkMul; la *= def * tr.concedeMul; }
+    if (a === U) { la *= atk * tr.atkMul; lh *= def * tr.concedeMul; }
     return { h, a, hg: poisson(clamp(lh, 0.15, 4)), ag: poisson(clamp(la, 0.15, 4)) };
   }
 
@@ -454,17 +667,18 @@ PCF.league = (() => {
 
   /* Efectos comunes tras cualquier partido del usuario: forma, moral, lesiones y taquilla. */
   function afterMatch(r) {
+    const advWear = tacticalReport().wear;
     const xiSet = new Set(S.xi);
     const recovery = 5 + level('preparador');
     const moralDelta = r.outcome === 'V' ? 5 + S.bonus : r.outcome === 'E' ? 1 : -5;
     S.squad.forEach(p => {
       const starter = xiSet.has(p.id);
-      p.form = clamp(starter ? p.form - (2 + S.tactics.pressure * 0.75) : p.form + recovery, 55, 100);
+      p.form = clamp(starter ? p.form - (2 + S.tactics.pressure * 0.75 + advWear * 0.85) : p.form + recovery, 55, 100);
       p.moral = clamp(p.moral + (starter ? moralDelta : Math.round(moralDelta / 2) - 1), 40, 100);
     });
 
     const drainage = S.upgrades.includes('cesped') ? 0.03 : 0;
-    const chance = 0.2 - (level('medico') - 3) * 0.04 - drainage + S.tactics.pressure * 0.02;
+    const chance = 0.2 - (level('medico') - 3) * 0.04 - drainage + S.tactics.pressure * 0.02 + advWear * 0.012;
     if (Math.random() < chance) {
       const p = player(pick(S.xi.filter(Boolean)));
       if (p) {
@@ -680,6 +894,7 @@ PCF.league = (() => {
       const s = JSON.parse(raw);
       if (!s || s.version !== VERSION) return false;
       S = s;
+      normalizeTactics();
       return true;
     } catch (e) { return false; }
   }
@@ -707,6 +922,7 @@ PCF.league = (() => {
     fixtureAt, playable, visible, nextPlayable, tieFor,
     standings, positionOf, pichichi, zamora,
     player, level, autoPick, setSlot, setFormation, userStrength,
+    advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, resetAdvanced, tacticalReport,
     shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,
     sign, promote, upgradeStaff, staffUpgradeCost, buyUpgrade,

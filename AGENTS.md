@@ -145,6 +145,13 @@ en  — leerlo antes de tocar el manager.
   entrada a clubes/jugadores es por id directo (data-db="club:<qid>" /
   "player:<id>") y hay que pasar por el botón «Plantilla» de la ficha del
   club antes de pulsar un jugador.
+- `node tools/visual/smoke-tactica.mjs` — e2e de TÁCTICA AVANZADA
+  (ladrillo 2026-12-09): pestañas General/Ataque/Defensa/Seguimiento del
+  balón/Seguimiento por posición/Simulación de jugada, estado neutro,
+  vectores verdes editados con clic, pautas del segundo, informe con
+  multiplicadores reales, partido y persistencia. OJO: el portero no es
+  editable en este modelo (sí aparece en el dibujo); las flechas se guardan
+  por SLOT del sistema en tactics.advanced.runs, no por dorsal.
 
 ## Marco del escenario (2026-12-06)
 

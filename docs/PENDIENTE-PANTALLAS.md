@@ -1,25 +1,52 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-08)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09)
 
 ## Commiteado y verificado esta sesion
 
-- Pantallas Clasificacion/Resultados COMPUESTAS para el formato grande:
-  partidos en dos columnas centradas, copas en lateral fijo, cabecera chula
-  estilo topbar (placa navy filete oro + capsulas liga/temporada), Volver
-  ovalado oscuro abajo a la derecha. (commit pendiente de hash, ver log)
-- TACTICA como pantalla propia y funcional (7504dcb):
-  - Pizarra: tabla plantilla EN/VE/RE/AG/CA/ME/EF/MO con atributos REALES del
-    pack (packboot ya pasa pcf.params al runtime), filas tintadas por linea,
-    once en oro, campo con slots, 10 sistemas, presion/mentalidad/estilo.
-  - Interaccion: clic jugador tabla -> clic slot del campo lo coloca (pick-slot
-    entiende la seleccion 'p'+id); slot<->slot intercambia como en alineacion.
-  - Tiradores: 5 tipos de balon parado (pen/fki/fkd/cki/ckd), lista ordenada
-    con estrellas por TI real, alta/baja/reordenar, orden automatico por
-    punteria si no hay configuracion.
-  - FUNCIONAL en el motor: tandas de penaltis de copa lanzamiento a
-    lanzamiento con conversion por TI de cada tirador (0.55 + TI*0.0032),
-    narrativa de penaltis en partidos con el nombre del especialista.
-  - league.js exporta shootingOf/takersInXI/setTakers. data.js tiene ya las
-    10 formaciones clasicas con coordenadas.
+- TACTICA AVANZADA completa, jugable y conectada a la simulacion (hash en
+  `git log`; harness `tools/visual/smoke-tactica.mjs` en verde, npm test y
+  build tambien):
+  - Seis pestañas en la pizarra: GENERAL, ATAQUE, DEFENSA, SEGUIMIENTO DEL
+    BALON, SEGUIMIENTO POR POSICION y SIMULACION DE JUGADA. La vista normal
+    de la pizarra conserva Pizarra/Tiradores; la avanzada es una tercera
+    solapa.
+  - GENERAL: tres niveles PCF (linea de presion, amplitud, compactacion,
+    -2..+2) con etiqueta explicativa instantanea.
+  - ATAQUE/DEFENSA: clic en slot + clic en el campo dibuja la flecha verde
+    de esa fase. El portero queda anclado a proposito (su repliegue lo
+    gobierna la linea general). Los vectores se guardan por SLOT del sistema
+    en `tactics.advanced.runs`; al cambiar de sistema la intencion sigue al
+    homologo de linea. La pestaña GENERAL muestra ademas la silueta base
+    deformada por amplitud/altura/compactacion.
+  - Pautas del segundo: botones reales de plan equilibrado, salida agresiva
+    y contencion (inspirados en asistente, sin perder lo manual). Sirven como
+    punto de partida editable; luego cada flecha se corrige jugador a jugador.
+  - SEGUIMIENTO DEL BALON: balon de prueba movible directamente sobre el
+    campo; al elegir la zona donde esta se pintan los movimientos coordinados
+    del bloque y cada linea (POR excluida) tiene intensidad 0..3. El valor 1
+    es neutro en el informe: 0 mantiene zona y 3 persigue con desgaste real.
+  - SEGUIMIENTO POR POSICION: asignacion de marcaje zonal/apoyo/individual
+    por slot/jugador, con color en la camiseta y leyenda; el individual tapona
+    mas pero desgasta y descoloca el ataque.
+  - SIMULACION DE JUGADA: animacion canonica base → ataque → recomposicion
+    → repliegue con los vectores aplicados. Sirve de comprobacion visual, no
+    de motor separado.
+  - Informe lateral con numeros de verdad: multiplicadores de ataque/encaje,
+    desgaste, cohesion, incursiones, repliegue, presion, marcaje y caos. El
+    texto dice la lectura (p.ej. «presion agotadora pero eficaz»).
+  - Motor: `league.js` exporta `tacticalReport` y `simMatch` aplica atkMul /
+    concedeMul a los goles esperados (los coeficientes son neutros cuando la
+    tactica no esta configurada). `afterMatch` suma fatiga y riesgo de lesion
+    segun el desgaste, asi que presionar mucho tambien cuesta piernas.
+  - Verificado end-to-end en La Liga 2000/01 Real Madrid: vector manual,
+    pautas, amplitud, seguimiento del balon, marcaje, animacion, partido
+    jugado con efectos y persistencia tras recarga. 0 errores JS.
+
+## Trabajo anterior sigue vigente
+
+- Pantallas Clasificacion/Resultados compuestas para el formato grande
+  (cabecera placa navy/oro, dos columnas, Volver ovalado).
+- TACTICA base funcional: tabla con atributos reales, tiradores y tandas de
+  penaltis reales. Detalle completo en commits previos.
 
 ## CONTENEDOR DE PAGINA — RESUELTO (2026-12-08)
 
@@ -54,21 +81,20 @@ propias en el contenedor, lenguaje del manager):
 
 ## LO QUE FALTA de la tactica (proxima sesion, en orden)
 
-1. AVANZADAS — la pieza grande que queda: pestañas GENERAL/ATAQUE/DEFENSA/
-   SEGUIMIENTO DEL BALON/SEGUIMIENTO POR POSICION/SIMULACION DE JUGADA con las
-   flechas verdes de movimiento por jugador segun fase (capturas del usuario
-   en el hilo anterior). Modelo nuevo en tactics: por slot, vectores de
-   movimiento por fase; debe pesar en la simulacion (no decorativo).
-2. PREDEFINIDAS VISUALES — el selector de sistema actual es una seg de botones
+1. PREDEFINIDAS VISUALES — el selector de sistema actual es una seg de botones
    de texto; el PCF7 lo muestra como 10 minicampos clicables. Los datos ya
    estan (D.formations), es pintar minipitches SVG.
-3. PARAM/CALIF/DORSALES del panel derecho original — secundario, evaluar.
+2. PARAM/CALIF/DORSALES del panel derecho original — secundario, evaluar.
+3. Refinamientos de AVANZADAS si al usuario le chirrria al probarlas:
+   portero editable en repliegue, mas zonas de balon (el original llegaba a
+   una matriz mucho mas fina) y i18n de las nuevas cadenas (hoy caen al
+   fallback español en otros idiomas).
 4. Afinar tabla de la pizarra si al usuario le chirrria algo (probar primero).
 5. i18n del museo sigue pendiente (~20 frases x 8 idiomas, mecanico).
 
 ## Reglas operativas vigentes
 
-- Servidor: http://127.0.0.1:5196/ — si algo "esta igual", Ctrl+Shift+R.
+- Servidor: http://127.0.0.1:5194/ — si algo "esta igual", Ctrl+Shift+R.
 - git status antes de commitear: harvest_shard*.log fuera.
 - Es un JUEGO: transiciones limpias unicas, nada de dobles clics, flechas solo
   en el museo.
