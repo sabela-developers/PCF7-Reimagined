@@ -1,5 +1,28 @@
 # Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10, tarde)
 
+## Sesion 2026-12-10 tarde: FAMILIA DE PLANTILLA + arranque sin flash + GITHUB
+
+- La familia de alineacion tiene CINCO pestañas en este orden: Alineacion,
+  Entrenamiento, Lesionados, Seguros, Estadisticas (alifamTabs en app.js).
+  Ninguna esta en el escritorio del manager: solo se entra por Alineacion.
+- SCROLL UNICO en las cinco, verificado con tools/_probe-scrolls.mjs:
+  scrollPantalla=0 y scrollLateral=0 — solo scrollea la tabla. Si se añade
+  contenido al lateral de alineacion hay que recomprimir (va muy justo).
+- Arranque sin flash: html.js-boot (cerrojo de una via que pone launcher.js
+  en mount()) oculta .app hasta que la interfaz monta. NO quitar esa clase.
+- Pies sticky TOTAL EQUIPO en lesionados y seguros (clase est__total).
+- GITHUB: el proyecto vive en github.com/sabela-developers/PCF7-Reimagined
+  (PRIVADO, SHA-1, rama main). La autenticacion la resuelve el gestor de
+  credenciales de Windows con la cuenta sabela-developers (OJO: el gh CLI
+  esta logueado con OTRA cuenta — no usar gh para este repo). El historial
+  se reescribio para sacar los ETL gigantes (backup en backup-pre-filter,
+  borrable cuando se confie). squads_enriched.json y youth_intake.json son
+  regenerables y NO se versionan, pero deben existir en disco.
+- Pendiente de siempre: avanzadas de tactica con flechas ya estan; queda
+  por pulir lo que el usuario vaya pidiendo en vivo.
+
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10, tarde)
+
 ## Sesion 2026-12-10 (linea de pantallas): SEGUROS jugable (contratos por jugador)
 
 - CONCURRENCIA REAL EN ESTA TANDA: la sesion paralela commiteo `5517482`
