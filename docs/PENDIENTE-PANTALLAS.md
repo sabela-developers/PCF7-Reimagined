@@ -1,3 +1,46 @@
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10, noche)
+
+## Sesion 2026-12-10 (linea i18n): deuda de la FAMILIA DE PLANTILLA saldada
+
+- TANDA: las seis pantallas de la familia (Alineacion/Entrenamiento/
+  Lesionados/Seguros/Estadisticas/Calificacion) escribian decenas de cadenas
+  en fallback español. Se extrajeron todas las claves t() de la familia (175
+  iniciales: pestañas, tablas, toasts de convocatoria y noticias de alta
+  medica/prensa/sancion/entrenamiento) y se tradujeron a los 7 idiomas del
+  motor (it/fr/de/pl/ru/ja/zh) en dos lotes commiteados (6a3c4ee y 25628c2).
+  i18n.js queda con 846 filas bien formadas, validado con tools/_resto-i18n.mjs
+  (RESTO=0 para la familia) y tools/_audit-i18n.mjs (0 filas mal formadas).
+- BUG REAL encontrado y corregido en la verificacion (9e37553): carrera de
+  reapertura de pantallas — el setTimeout diferido de closeScreen ocultaba
+  #screen aunque la pantalla se hubiera reabierto antes de dispararse (Escape
+  seguido de clic rapido): el escritorio quedaba colapsado con has-screen
+  activo y NADA visible. Ahora el temporizador se guarda, se cancela al
+  reabrir y el cierre diferido solo actua si is-leaving sigue presente.
+  Reproducible por un usuario real con dedo rapido, no solo por el harness.
+- VERIFICACION end-to-end (e10db14): harness nuevo
+  node tools/visual/smoke-i18n-familia.mjs en VERDE — siembra lesiones
+  tipadas/polizas/sancion tras 4 jornadas reales y recorre las SEIS pantallas
+  en italiano, frances y ALEMAN (el que estira): delta de PCF.i18n.missing
+  por pantalla = 0 en los tres idiomas, traducciones visibles positivamente
+  (pestañas, pie TOTAL EQUIPO, parte, honestidad, tipos de lesion), sin
+  huecos {p}/{n} visibles, noticias de la familia resueltas en cada idioma y
+  scroll unico intacto en todos (scrollPantalla=0, scrollLateral=0 — el
+  aleman NO rebosa los laterales). OJO harness: los h3 de parte/honestidad
+  llevan text-transform uppercase y innerText los devuelve transformados
+  (comparar insensible a caso); «menisco» en italiano se dice igual (la
+  comprobacion de tipos de lesion es POSITIVA contra t(), no regex negativa);
+  el diario se abre por data-open="noticias". El unico fallback reportado
+  en el diario es la noticia de presupuesto de la directiva, fuera de esta
+  tanda (deuda del bucket «otras»).
+- Regresiones en la misma pasada, todas en verde: smoke-calificacion (0/0),
+  smoke-seguros (0/0), npm test 15/15, npm run build y sonda
+  tools/_probe-scrolls-cal.mjs (scroll unico en las seis).
+- LO QUE QUEDA de i18n: el bucket «otras» (~125 claves) — tactica avanzada,
+  pizarra, tiradores, clasificacion/resultados y lineas del diario ajenas a
+  la familia (crónicas, fichajes, directiva). Mismo metodo ya herramientado:
+  extract/union/resto + traduccion por lotes + ampliar el harness. Item 6/8
+  de la lista de abajo.
+
 # Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10, tarde)
 
 ## Sesion 2026-12-10 (linea de pantallas): CALIFICACION de prensa jugable
