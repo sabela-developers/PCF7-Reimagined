@@ -177,6 +177,23 @@ en  — leerlo antes de tocar el manager.
   las cadenas vacías ya no se registran como deuda (notas de traspaso
   vacías de los packs). Las 5 filas huérfanas pre-interpolación fueron
   sustituidas y el harness falla si resucitan.
+- `node tools/visual/smoke-i18n-opciones.mjs` — e2e del i18n de
+  SALIR/OPCIONES/STAFF + DIRECTIVA (ladrillo 2026-12-09, tarde III):
+  inventario de 12 claves en los 7 idiomas y recorrido en it/fr/de por el
+  modal abandonar (AMBAS ramas del aviso: la grabación se siembra con
+  L.save() y se retira entre idiomas — si no, la rama sin-save de los
+  idiomas siguientes lee la frase equivocada), opciones (color del juego),
+  ficha de empleado desde la staff-card del secretario y diario con la
+  noticia de la directiva reconstruida íntegra contra t(). OJO: abandonar/
+  opciones/noticias son botones .tool del escritorio, no filas .row; en el
+  modal abandonar se cancela SIEMPRE con data-action="close" (los otros
+  botones sacrifican la partida del harness); las dos frases del aviso van
+  en un ternario dentro de t() y el extractor estático NO las ve (misma
+  familia de ceguera que el alias h()); la unidad de la directiva viaja
+  con el mecanismo '@' ('@pesetas'/'@euros') y se traduce al mostrarse —
+  antes quedaba congelada en español al sembrarse. La fila huérfana
+  «Nivel {n}/5 · Sueldo {s} M pts/año» fue sustituida por la viva
+  «Nivel {n}/5» y el harness falla si resucita.
 - `node tools/visual/smoke-predefinidas.mjs` — e2e de las PREDEFINIDAS
   VISUALES de sistema (ladrillo 2026-12-09): la rejilla `.fgrid` de
   minicampos clicables sustituyó a la seg de texto en pizarra y alineación.

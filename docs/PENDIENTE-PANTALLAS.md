@@ -1,5 +1,122 @@
 # Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, tarde II — i18n economía)
 
+## Sesion 2026-12-09 (linea i18n): SALIR/OPCIONES/STAFF + DIRECTIVA saldados — «otras» a CERO
+
+- TANDA commiteada en `edc8c27` (lote de 12 claves) y `092dd7f` (harness).
+  El bucket «otras» del extractor estatico queda VACIO: ya no queda deuda
+  i18n estatica en app.js/league.js (solo el ruido conocido: los simbolos
+  «—» sin lengua, filtrados por whitelist, y `texto` — investigar de verdad
+  antes de decidir, ver abajo). i18n.js queda con 952 filas bien formadas
+  (`node tools/_audit-i18n.mjs`: 0 mal formadas).
+- El lote: modal abandonar (`Menú principal`, `¿Volver al menú principal?`,
+  las DOS frases del aviso — con y sin partida grabada —, `Grabar y salir`,
+  `Volver al menú principal de todas formas`), color del juego en opciones
+  (`Color del juego`, `Color principal`, la frase de recoloreo,
+  `Azul por defecto`), ficha de empleado (`Nivel {n}/5`) y la noticia
+  `La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.`
+- LECCION PERMANENTE NUEVA (misma familia que el alias h()): las dos frases
+  del aviso de abandonar van en un TERNARIO dentro de t()
+  (`t(L.hasSave() ? '...' : '...')`) y el extractor estatico no las ve —
+  su regex exige la comilla inmediatamente tras `t(`. Antes de dar por
+  cerrada la deuda estatica de una zona hay que cruzar con el harness vivo;
+  de hecho el extractor decia 9 claves y el lote real fueron 12 (11 + la
+  directiva, que tampoco ve porque se siembra con addNews en league.js —
+  las plantillas de noticias solo se registran como missing al MOSTRARSE
+  via textOf -> t(item.key)).
+- SUSTITUCION DE HUERFANA (patron ya conocido): `Nivel {n}/5 · Sueldo {s}
+  M pts/año` era fila muerta pre-composicion (la ficha compone las partes:
+  t('Nivel {n}/5') + t('Sueldo') + fmtMoney + unitM + t('año')). Se
+  reemplazo por la viva `Nivel {n}/5` reutilizando las decisiones de la
+  parte de nivel de la compuesta. El harness FALLA si resucita.
+- WIRING HONESTO de la directiva (league.js): la unidad se sembraba como
+  palabra española congelada (`u: eu ? 'euros' : 'pesetas'`) dentro de la
+  plantilla persistida — en otro idioma la unidad seguia en español. El
+  motor YA tenia el mecanismo para esto: un parametro prefijado con '@'
+  se traduce al mostrarse (lo usan las cronicas para los nombres de
+  competicion). Ahora se siembra `u: '@' + (eu ? 'euros' : 'pesetas')` y
+  la unidad se flexiona por idioma en cada render (de «Peseten», control
+  positivo fino del harness). Las partidas viejas con la palabra congelada
+  se quedan como estan — la grabacion es provisional por decision.
+- DECISIONES de traduccion: se reutilizaron las de economia para la
+  directiva (elision francesa con «en {u}» — «un budget de {n} millions
+  en {u} pour recruter» —, pl/ru con «mln»/«млн» y genitivo de cantidad,
+  ja/zh con el contador 百万 tras la cifra). `Volver al menú principal de
+  todas formas` reutiliza la fila ya traducida de `Volver al menú
+  principal` con el matiz de «aun asi» de cada lengua.
+- HARNESS nuevo `node tools/visual/smoke-i18n-opciones.mjs` en VERDE:
+  resolucion directa del inventario (12 claves) con missing=0 en los 7
+  idiomas; recorrido real en it/fr/de por el modal abandonar en AMBAS
+  ramas (la grabacion se siembra con L.save() real y se retira entre
+  idiomas — si no, la rama sin-save de fr/de lee la frase con-save por
+  el save persistente de la iteracion anterior, trampa resuelta y
+  documentada en el propio harness), opciones (grupo color: h3, bold,
+  frase de recoloreo y boton de reset comparados cadena completa contra
+  t()), ficha de empleado (clic real en la staff-card del secretario,
+  pie con t('Nivel {n}/5') interpolado con el nivel real del estado) y
+  diario (la noticia de la directiva reconstruida INTEGRA con t() sobre
+  la plantilla viva del estado y exigida en el DOM, unidad incluida).
+  fallback=0 y overflowX=0 en todos los renders. Capturas en
+  artifacts/visual/i18n-opciones-{it,fr,de}.png.
+- OJO harness (trampas resueltas, no rehacer): 1) abandonar/opciones/
+  noticias son botones .tool del escritorio, no filas .row del menu —
+  el selector generico [data-open] cubre ambos; 2) en el modal abandonar
+  se cancela SIEMPRE con el boton Cancelar (data-action="close"): los
+  otros dos botones sacrifican la partida del harness; 3) la pestaña de
+  opciones no persiste entre aperturas (arranca en pantalla, donde esta
+  el color) — no hay que pulsar pestañas para esta zona.
+- CONFIRMACION cruzada: smoke-i18n-familia reporta ahora `diario:
+  fallback=0 []` — la directiva era su unico fallback restante y quedo
+  saldado de paso.
+- SEGUNDO SLICE en la misma sesion (`4ecd4a7`): se saldaron las dos
+  deudas pequeñas que quedaban documentadas.
+  1) El ruido `texto` del extractor era una CLAVE FANTASMA: el comentario
+     de la cronica en league.js escribia el ejemplo del mecanismo con
+     comillas ('@texto') y la regex `'@...'` del extractor lo capturaba.
+     Se reescribio el comentario sin comillas (misma informacion).
+  2) DECISION tomada sobre los «—» sin lengua: no se dejan como whitelist
+     perpetua de los harnesses — raw() aprende que las cadenas SIN NINGUNA
+     LETRA (simbolos, separadores, cifras) no son texto traducible y no
+     las anota como deuda. La guarda va DESPUES de la resolucion contra T:
+     las claves sin letras que si tienen fila (como '{r}', usada en las
+     eliminatorias) se siguen resolviendo igual — verificado con
+     smoke-copa en verde. El extractor estatico aprende la misma regla y
+     queda en AUSENTES TOTALES: 0 — no queda deuda i18n estatica en
+     app.js/league.js.
+- LECCION DE INFRAESTRUCTURA (permanente, no redescubrir): vite en esta
+  maquina se cuelga si se le lanzan TRES harnesses de humo en paralelo
+  (los boots de packboot descargan los SeasonPacks a la vez y el servidor
+  deja de responder a mitad — sintoma: overlay .pb-busy eterno, o PCF no
+  definido tras navigation, o curl 000 con el proceso vivo). Maximo DOS
+  harnesses en paralelo, mejor en serie. Y tras relanzar vite, los
+  primeros golpes pueden colgar ~30s mientras calienta (curl 000
+  transitorio con LISTENING activo): esperar, no matar por impaciencia.
+- Regresiones en la misma pasada (dos rondas: tras el lote y tras la
+  guarda de cadenas sin letras), todas en verde: smoke-i18n-opciones,
+  smoke-i18n-economia, smoke-i18n-competiciones, smoke-i18n-tactica,
+  smoke-i18n-familia, smoke-copa (0 errores/0 fallos — control fino de la
+  interpolacion '{r}' de eliminatorias), npm test 15/15 y npm run build.
+- INCIDENCIA de infraestructura resuelta en la sesion: el vite de 5194
+  quedo colgado a mitad (proceso vivo, puerto sin responder). Se mato el
+  proceso vite de ESTE proyecto y se relanzo desacoplado con Start-Process
+  (patron documentado); tardo unos segundos extra en responder al primer
+  curl (000 transitorio, no matar de nuevo por impaciencia). OJO: hay un
+  vite en 5196 con conexiones ESTABLISHED de otros procesos — probablemente
+  de la sesion paralela, NO tocar.
+- LO QUE QUEDA de i18n tras esta tanda (la linea «otras» esta CERRADA —
+  extractor estatico a cero):
+  1) pendiente de decision (documentado, no es clave): «La Liga» y los
+     nombres propios de competicion del pack pasados por compName — la
+     via seria decidir si compName se salta el registro de missing para
+     nombres del pack (hoy se filtra como DEUDA_AJENA en los harnesses).
+  2) ideas de limpieza aparcadas: detector de claves muertas en T
+     (candidatas observadas: `Caja {n} M`, `Caja: {n} M pts`); separador
+     colgado «club · » en el mercado cuando la nota de traspaso viene
+     vacia (cosmetico, preexistente en español).
+  3) la linea i18n grande restante es el museo (~20 frases) — pertenece
+     a la linea del museo, NO mezclar.
+  Antes de tocar i18n.js mirar git status por concurrencia.
+
+
 ## Sesion 2026-12-09 (linea i18n): ECONOMIA/MERCADO/CABECERA saldados
 
 - TANDA commiteada en `53927d1` (lote de 7 claves), `983395a` (guard de
