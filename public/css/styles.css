@@ -4509,22 +4509,6 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 
 #db-museum .museum-zoom:hover{filter:brightness(1.12)}
 
-/* cristal navy para la ficha del trofeo (peticion del usuario: menos oro) */
-#db-museum .museum-zoom {
-  background: linear-gradient(180deg, rgb(var(--tb33-rgb) / .55), rgb(var(--tb113-rgb) / .75)) !important;
-  color: #f3d28e !important;
-  border: 1px solid rgb(233 196 119 / .55) !important;
-  text-shadow: 0 1px 4px rgb(0 0 0 / .6);
-  box-shadow: inset 0 1px rgb(255 255 255 / .08), 0 4px 12px rgb(0 0 0 / .35) !important;
-}
-#db-museum .museum-zoom:hover {
-  background: linear-gradient(180deg, rgb(var(--tb33-rgb) / .8), rgb(var(--tb113-rgb) / .9)) !important;
-  border-color: rgb(233 196 119 / .9) !important;
-  color: #ffe9bb !important;
-  filter: none !important;
-  transform: translateY(-1px);
-}
-
 #db-museum .museum-detail{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:clamp(12px,3vw,34px);background:radial-gradient(ellipse at 50% 35%,#244d70ee,#030b16f5 75%);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .28s}
 
 #db-museum .museum-detail.open{opacity:1;pointer-events:auto}
@@ -4623,9 +4607,23 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 .db-club-hero__actions button,
 .db-side .db-btn,
 .db-actions .db-btn,
+.museum-zoom {
+  background: linear-gradient(180deg, rgb(var(--tb33-rgb) / .55), rgb(var(--tb113-rgb) / .75)) !important;
+  color: #f3d28e !important;
+  border: 1px solid rgb(233 196 119 / .55) !important;
+  text-shadow: 0 1px 4px rgb(0 0 0 / .6);
+  box-shadow: inset 0 1px rgb(255 255 255 / .08), 0 4px 12px rgb(0 0 0 / .35) !important;
+}
 .db-club-hero__actions button:hover,
 .db-side .db-btn:hover,
 .db-actions .db-btn:hover,
+.museum-zoom:hover {
+  background: linear-gradient(180deg, rgb(var(--tb33-rgb) / .8), rgb(var(--tb113-rgb) / .9)) !important;
+  border-color: rgb(233 196 119 / .9) !important;
+  color: #ffe9bb !important;
+  filter: none !important;
+  transform: translateY(-1px);
+}
 /* el escudo del hero de la ficha de club */
 .db-club-hero__crest {
   flex: none;
