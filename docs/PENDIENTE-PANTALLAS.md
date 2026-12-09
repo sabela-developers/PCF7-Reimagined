@@ -1,4 +1,109 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, tarde — i18n competiciones)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, tarde II — i18n economía)
+
+## Sesion 2026-12-09 (linea i18n): ECONOMIA/MERCADO/CABECERA saldados
+
+- TANDA commiteada en `53927d1` (lote de 7 claves), `983395a` (guard de
+  cadenas vacias) y `e2d38b3` (harness + reduccion de DEUDA_AJENA en
+  competiciones). Las 7 claves de economia/cabecera/mercado ya estan
+  traducidas a los 7 idiomas: `euros`, `pesetas`, `para fichar`, `libres`,
+  `Tenemos {n} millones de {u} en caja. Las nóminas cuestan {w} por jornada.`,
+  `{u} disponibles`, `Balance económico (millones de {u})`. i18n.js queda
+  con 941 filas bien formadas. El extractor estatico baja de 16 a 9 en
+  «otras» (quedan salir/opciones/staff).
+- SUSTITUCION DE HUERFANAS (importante, patron repetible): cinco filas de
+  i18n.js eran resto pre-interpolacion sin uso en el codigo — `{n} M libres`,
+  `{n} M para fichar`, `pesetas disponibles`,
+  `Balance económico (millones de pesetas)` y la version con pesetas fijas
+  de la frase de caja. El motor compone ahora las cantidades fuera de la
+  clave e interpola la unidad con {u}. Las filas viejas se REEMPLAZARON por
+  las claves vivas reutilizando las decisiones de traduccion ya tomadas en
+  su dia (no se tradujo de cero: se adapto lo decidido). El harness nuevo
+  FALLA si una huerfana resucita. OBSERVADO fuera de scope: `Caja {n} M` y
+  `Caja: {n} M pts` tambien parecen muertas (el escritorio compone
+  t('Caja') + mMoney) — candidatas a limpieza futura; convendria un
+  detector de claves muertas (presentes en T sin uso en el codigo), no se
+  hizo en esta tanda.
+- DECISIONES de traduccion documentadas:
+  - UNIDADES monetarias: la simulacion corre en millones de pesetas y la
+    opcion euros CONVIERTE de verdad (166,386 pts/euro); `{u}` es el NOMBRE
+    de la unidad en palabras interpolado en tres contextos (frase de caja,
+    pie `{u} disponibles`, titulo del Balance). it/fr conservan «pesetas»
+    como prestamo invariante (uso periodistico de la epoca); de flexiona
+    «Peseten» con mayuscula de sustantivo; pl/ru van en GENITIVO de cantidad
+    («peset»/«песет») porque los tres contextos son de cantidad (tras
+    millones/mln) y los pies se tradujeron coherentes en genitivo
+    («{u} dostępnych», «{u} доступно»); ja/zh sin plural (ペセタ/比塞塔).
+    euros: invariante en it/pl/ru (euro/евро), plural normal en fr (euros),
+    Euro invariante en de.
+  - ELISION FRANCESA (decision de fondo): «millions de {u}» es correcto con
+    pesetas pero exigiria «d'euros» con euros — imposible en una plantilla
+    estatica con unidad variable. Solucion documentada: reestructurar con
+    «en», correcto para ambas unidades y natural en frances — la frase de
+    caja queda «Nous avons {n} millions en caisse, en {u}.» y el titulo
+    «Bilan financier (millions en {u})». Si algun dia se reescriben las
+    plantillas con unidades distintas, hay que revisar estas dos.
+  - pl/ru abrevian millones como «mln»/«млн» junto al numero, coherente con
+    las traducciones ya existentes de las frases de dinero del cuerpo
+    tecnico. ja/zh usan el contador 百万 tras la cifra (patron ya
+    establecido: «{n}百万»), sin reescalar — el motor no rescala por locale.
+  - `libres` (globo corto del secretario: el resto del presupuesto de
+    fichajes): se conservaron las decisiones del registro coloquial ya
+    elegido (it liberi, fr dispo, de frei, pl wolne, ru свободно, ja 残り,
+    zh 可用) — distinto de `{u} disponibles` a proposito.
+- BUG DE RUIDO corregido en la verificacion (`983395a`): las notas de
+  traspaso del pack 2000/01 vienen vacias y el mercado pasaba t('') — la
+  cadena vacia se registraba como missing en todos los idiomas y ensuciaba
+  la medicion de fallback de cualquier harness que abra el mercado. raw()
+  devuelve las cadenas vacias/solo-espacios tal cual sin anotarlas: no son
+  claves de interfaz en ningun idioma. OJO cosmético pendiente (anotado, no
+  tocado): con nota vacia el mercado pinta «club · » con separador colgado
+  — preexistente en español, no es deuda i18n.
+- HARNESS nuevo `node tools/visual/smoke-i18n-economia.mjs` en VERDE:
+  resolucion directa del inventario (7 claves) con missing=0 en los 7
+  idiomas; recorrido real en it/fr/de por caja (titulo comparado cadena
+  completa contra t()), fichar (pie de presupuesto idem) y escritorio
+  (cabecera para fichar, globo del secretario — `libres` SOLO aparece tras
+  la primera jornada: se acelera UNA real por L.playNext() — y data-tip del
+  financiero con fragmentos distintivos por idioma, la unidad interpolada
+  visible y sin huecos). Cada fase se ejerce en pesetas Y en euros: el modo
+  se conmuta en vivo con PCF.mgr.set('euros', true) — el preset manager
+  arranca en pesetas — y se verifica que el globo ya no habla de pesetas.
+  fallback=0 y overflowX=0 en todos los renders; capturas en
+  artifacts/visual/i18n-economia-{it,fr,de}.png.
+- OJO harness (trampas resueltas, no rehacer): 1) el repintado del
+  escritorio al cerrar ventanas registra las claves de cabecera/globos
+  DESPUES de la medicion del modal que lo provoco — hay que medir el
+  escritorio al entrar en su revision ANTES de limpiar, si no es un agujero
+  de atribucion; 2) setLang directo por evaluate no dispara renderAll: el
+  primer abrir/cerrar del modal es el que repinta el escritorio en el
+  idioma nuevo; 3) los positivos fuertes se hacen reconstruyendo la cadena
+  esperada con el propio t() cuando la interpolacion es reproducible
+  (titulo del Balance, pie de tarjeta) y con fragmentos distintivos cuando
+  lleva cifras del estado (frase del financiero).
+- DEUDA_AJENA de smoke-i18n-competiciones reducida a solo «La Liga»: las 7
+  claves saldadas se quitaron de la lista — si reaparecen alli es regresion
+  y falla. El harness de familia no filtraba ninguna de estas (solo reporta
+  el diario) y sigue verde sin tocarlo.
+- Regresiones en la misma pasada, todas en verde: smoke-i18n-competiciones,
+  smoke-i18n-tactica, smoke-i18n-familia (el unico fallback del diario es
+  la directiva, deuda restante), npm test 15/15 y npm run build.
+- LO QUE QUEDA de i18n tras esta tanda: el extractor estatico baja a 9 en
+  «otras» (mas los simbolos «—» sin lengua y el ruido `texto` ya conocido).
+  Grupos para la siguiente sesion, EN ESTE ORDEN sugerido:
+  1) salir/opciones/staff: `Menú principal`, `¿Volver al menú principal?`,
+     `Grabar y salir`, `Volver al menú principal de todas formas`,
+     `Color del juego`, `Color principal`, la frase de recoloreo,
+     `Azul por defecto`, `Nivel {n}/5` — la pantalla de opciones y el modal
+     de abandonar son el recorrido natural del harness; `Nivel {n}/5` vive
+     en la ficha de empleado (clic en una staff-card del escritorio).
+  2) diario vivo: `La directiva aprueba un presupuesto de {n} millones de
+     {u} para fichajes.` confirmada como fallback real en el harness de
+     familia — usa las mismas unidades {u} ya traducidas aqui: reutilizar
+     las decisiones documentadas (elision fr incluida). `texto` en
+     league/noticias probablemente es ruido o clave dinamica — investigar
+     antes de traducir.
+  Antes de tocar i18n.js mirar git status por concurrencia. Y recordar la
+  leccion del alias: el extractor no ve `h()` — cruzar con el harness vivo.
 
 ## Sesion 2026-12-09 (linea i18n): COMPETICIONES/CLASIFICACION/RESULTADOS saldados
 

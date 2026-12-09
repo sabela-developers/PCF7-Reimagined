@@ -159,6 +159,24 @@ en  — leerlo antes de tocar el manager.
   OJO: el homónimo táctico usa el contexto invisible `Defensa::fase` — en
   español y fallback se muestra «Defensa», pero no se fusiona con la posición
   de jugador `Defensa`; no duplicar esa clave ni quitar el sufijo en app.js.
+- `node tools/visual/smoke-i18n-competiciones.mjs` — e2e del i18n de
+  COMPETICIONES/CLASIFICACIÓN/RESULTADOS (ladrillo 2026-12-09): inventario
+  de 21 claves en los 7 idiomas y recorrido en it/fr/de con fallback=0 y
+  overflowX=0; Pichichi tras 2 jornadas reales y columnas GC:PJ/Ratio tras
+  5. OJO: la tabla/hero de clasificación pasan por el alias local `h()` de
+  clasificacion() (app.js:705), invisible al extractor estático — antes de
+  cerrar una zona i18n buscar alias locales de t(). «La Liga» es nombre
+  propio del pack vía compName (ruido filtrado, no clave de interfaz).
+- `node tools/visual/smoke-i18n-economia.mjs` — e2e del i18n de
+  ECONOMÍA/MERCADO/CABECERA (ladrillo 2026-12-09): inventario de 7 claves
+  en los 7 idiomas y recorrido en it/fr/de por caja/fichar/escritorio en
+  pesetas Y euros (la unidad {u} se conmuta en vivo con PCF.mgr.set). OJO:
+  `libres` solo aparece en el globo del secretario tras la primera jornada;
+  el repintado del escritorio al cerrar ventanas registra sus claves después
+  de medir el modal — medirlo antes de limpiar o es agujero de atribución;
+  las cadenas vacías ya no se registran como deuda (notas de traspaso
+  vacías de los packs). Las 5 filas huérfanas pre-interpolación fueron
+  sustituidas y el harness falla si resucitan.
 - `node tools/visual/smoke-predefinidas.mjs` — e2e de las PREDEFINIDAS
   VISUALES de sistema (ladrillo 2026-12-09): la rejilla `.fgrid` de
   minicampos clicables sustituyó a la seg de texto en pizarra y alineación.
