@@ -146,16 +146,15 @@ const medirXModal = () => page.evaluate(() => {
   const el = document.querySelector('#modal-body');
   return el ? el.scrollWidth - el.clientWidth : -999;
 });
-/* Deuda ajena documentada que repintan la cabecera y el escritorio al
-   abrir/cerrar pantallas (lote de economía/cabecera, tanda posterior) más
-   «La Liga»: nombre propio del SeasonPack pasado por compName — ruido de
-   datos investigado, no una cadena de interfaz. Se reportan en consola para
-   transparencia pero no son fallo de ESTE lote; cualquier otra clave sí lo es. */
-const DEUDA_AJENA = new Set([
-  'La Liga', 'para fichar', 'pesetas', 'euros', 'libres',
-  'Tenemos {n} millones de {u} en caja. Las nóminas cuestan {w} por jornada.',
-  '{u} disponibles', 'Balance económico (millones de {u})',
-]);
+/* Deuda ajena documentada: «La Liga» es nombre propio del SeasonPack pasado
+   por compName — ruido de datos investigado, no una cadena de interfaz
+   (decisión pendiente documentada en PENDIENTE-PANTALLAS). Se reporta en
+   consola para transparencia pero no es fallo de ESTE lote; cualquier otra
+   clave sí lo es. Hasta la tanda de economía (verificada en
+   smoke-i18n-economia.mjs) aquí se filtraban también las 7 claves de
+   cabecera/caja/mercado que repintan el escritorio al abrir y cerrar:
+   ya saldadas, si vuelven a aparecer es regresión y debe fallar. */
+const DEUDA_AJENA = new Set(['La Liga']);
 const missSinWhite = (arr) => arr.filter((k) => !WHITELIST.has(k) && !DEUDA_AJENA.has(k));
 const contarAjeno = (arr) => arr.filter((k) => DEUDA_AJENA.has(k)).length;
 const visibleIncludes = (txt, needle) => txt.toLowerCase().includes(needle.toLowerCase());
