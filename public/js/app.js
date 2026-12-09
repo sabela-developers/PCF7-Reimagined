@@ -1710,8 +1710,10 @@
           <div class="tac__side">
             <div class="pitch tac__pitch">${G.pitchLines()}${pitch}</div>
             <div class="tac__controls">
-              <div class="field"><span class="field__label">${t('Sistema')}</span>
-                ${formationButtons()}</div>
+              <div class="tac__sysbar">
+                <span class="tac__sysname">${esc(fName(s.formation))}</span>
+                <button class="btn btn--go tac__predefbtn" data-action="tac-presets">${t('Tácticas predef.')}</button>
+              </div>
               <div class="field"><span class="field__label">${t('Estilo de juego')}</span>
                 <div class="seg">${STYLES.map((n, i) => `<button class="${tc.style === i ? 'is-on' : ''}" data-action="style" data-arg="${i}">${t(n)}</button>`).join('')}</div></div>
               <div class="field"><label for="rng-pressure">${t('Presión')} <b id="out-pressure">${t(PRESS[tc.pressure])}</b></label>
@@ -2058,6 +2060,15 @@
     $('#scr-tag').textContent = cfg.tag;
     const scrCrest = $('#scr-crest');
     if (scrCrest) scrCrest.innerHTML = G.crest(L.team(U));
+    /* cabecera vistosa estilo PCF7: fecha del evento y próximo enfrentamiento */
+    const sd = $('#scr-date');
+    if (sd) sd.innerHTML = dateHtml(S().ev);
+    const fxh = $('#scr-fx-home'), fxa = $('#scr-fx-away');
+    if (fxh && fxa) {
+      const fx = L.fixtureAt(S().ev);
+      fxh.textContent = fx ? L.team(fx.h).name : '';
+      fxa.textContent = fx ? L.team(fx.a).name : '';
+    }
     $('#scr-title').textContent = cfg.title;
     $('#scr-cap-comp').textContent = D.leagueName || t('Primera división');
     $('#scr-cap-season').textContent = D.season;
@@ -2161,6 +2172,15 @@
       $('#scr-tag').textContent = cfg.tag;
     const scrCrest = $('#scr-crest');
     if (scrCrest) scrCrest.innerHTML = G.crest(L.team(U));
+    /* cabecera vistosa estilo PCF7: fecha del evento y próximo enfrentamiento */
+    const sd = $('#scr-date');
+    if (sd) sd.innerHTML = dateHtml(S().ev);
+    const fxh = $('#scr-fx-home'), fxa = $('#scr-fx-away');
+    if (fxh && fxa) {
+      const fx = L.fixtureAt(S().ev);
+      fxh.textContent = fx ? L.team(fx.h).name : '';
+      fxa.textContent = fx ? L.team(fx.a).name : '';
+    }
       $('#scr-title').textContent = cfg.title;
       body.innerHTML = cfg.html;
       body.scrollTop = st;
@@ -2315,6 +2335,14 @@
     };
 
   const ACTIONS = {
+    'tac-presets'() {
+      Sound.click();
+      showModal({
+        tag: t('Tácticas'), title: t('Tácticas predefinidas'),
+        html: `<p class="note" style="margin:0 0 12px">${t('Elige el sistema de juego. Los once puntos del minicampo muestran la posición de cada jugador en el campo.')}</p>${formationButtons()}`,
+        cls: 'modal--presets'
+      });
+    },
     'tac-mode': (arg) => {
       if (!['pizarra', 'avanzadas'].includes(arg)) return;
       tacMode = arg;

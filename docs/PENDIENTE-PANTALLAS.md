@@ -1214,3 +1214,42 @@ propias en el contenedor, lenguaje del manager):
 - Es un JUEGO: transiciones limpias unicas, nada de dobles clics, flechas solo
   en el museo.
 - Al terminar cada sesion: actualizar ESTE documento.
+
+## PRIORIDAD ALTA (sesión 2026-12-10, feedback directo del usuario): rediseño de cabeceras de pantalla y panel de tácticas
+
+### Cabeceras de pantalla — especificación acordada
+- **Referencia de calidad: la topbar del escritorio** (la que hicimos con medallones,
+  barras navy insertadas, fecha centrada y cápsulas La Liga/Semana) — "este header sí
+  que es bonito y ya lo hiciste en su momento. Sería algo parecido PERO SIN REPETIRSE":
+  mismo lenguaje visual (metal, navy, oro, medallón con escudo), composición distinta.
+- También vistosas como referencia las del PCF7 original (capturas en la conversación:
+  banda metálica perforada con título centrado en oro + fecha, placas navy colgantes
+  con el enfrentamiento a la izquierda y competición/semana a la derecha).
+- **Restricciones duras del usuario**: la cabecera NO debe ser alta (la banda de 106px
+  implementada y rechazada es demasiado; apuntar a ~80px máximo) y NO debe romper el
+  scroll único de las pantallas — tras tocar alturas, verificar con
+  `node tools/_probe-scrolls.mjs` que scrollPantalla=0 y scrollLateral=0 en las cinco
+  pantallas de la familia y en tácticas.
+- ESTADO ACTUAL: hay una versión intermedia ROTA en master (band 70px perforada,
+  placas colgantes desencajadas, título descentralizado por colisión con las placas).
+  NO iterar sobre ella a ciegas: rehacer la composición desde cero con la referencia
+  del escritorio. El medallón+escudo y el relleno de fecha/enfrentamiento en
+  showScreen (dateHtml, L.fixtureAt) sí son recuperables.
+- La bandera ondeante del original NO se implementó (sin assets); valorar si aporta.
+
+### Panel de tácticas — "parece un formulario web"
+- Los sliders de presión/mentalidad son nativos y planos: necesitan acabado de juego
+  (track navy inset, thumb metálico). Los seg-buttons de estilo son amarillos planos
+  horribles: pasar al lenguaje navy/oro del resto del juego.
+- El campo verde chillón desentona con la paleta — revisar tonalidad.
+- Predefinidas: YA están en modal (botón "Tácticas predef." abre modal con la rejilla
+  de minicampos, acción tac-presets en app.js) — verificar que la rejilla se ve bien
+  en el modal y que al elegir sistema el modal se cierra.
+- Restricción dura del usuario: en tácticas todo menos la tabla de jugadores debe ser
+  FIJO y visible de golpe — un solo scroll (el de la tabla). Comprimir pitch/controles
+  hasta conseguirlo y verificarlo midiendo.
+
+### Notas de operación
+- auto_devin sigue en i18n en paralelo — este rediseño es iterativo/visual, mejor en
+  sesión en vivo con el usuario y sus capturas, no delegarlo entero.
+- Vite se cuelga a menudo bajo la cosecha; reiniciar con npx vite --port 5196 --strictPort.
