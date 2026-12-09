@@ -1945,11 +1945,63 @@
     partido() {
       const s = S();
       if (L.over) {
+        /* Cierre de temporada rico (slice 0 de entre-temporadas): campeón
+           real de la simulación, la trayectoria del club, los Pichichi y
+           Zamora del año y el arco en las copas — todo verdad del motor. */
+        const rows = L.standings();
+        const champ = rows[0];
+        const esUser = champ.team.id === U;
+        const me = rows.find(r => r.team.id === U) || { pts: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0 };
+        const pos = L.positionOf(U);
+        const gd = me.gf - me.gc;
+        const sgn = v => (v > 0 ? '+' + v : '' + v);
+        const chip = (k, v, cls = '') => `<div class="cls-chipstat"><span>${k}</span><b${cls ? ` class="${cls}"` : ''}>${v}</b></div>`;
+        const hero = `<div class="fin__hero${esUser ? ' fin__hero--user' : ''}">
+          <img class="fin__copa" src="${L.COMPS.liga.trophy}" alt="">
+          <span class="fin__hero__id">
+            <span class="fin__hero__k">${t(esUser ? '¡Campeones de Liga!' : 'Campeón de Liga')}</span>
+            <span class="fin__hero__name">${G.crest(champ.team, 'mini-crest mini-crest--lg')}${esc(champ.team.name)}</span>
+            <span class="fin__hero__meta">${t('{n} puntos', { n: champ.pts })} · ${esc(D.season)}</span>
+          </span>
+        </div>`;
+        const ficha = `<section class="fin__sec">
+          <h4 class="fin__sect">${t('Tu temporada')}</h4>
+          <div class="fin__chips">
+            ${chip(t('Posición'), `${pos}º`)}
+            ${chip(t('Puntos'), me.pts)}
+            ${chip(t('Diferencia'), sgn(gd), gd >= 0 ? 'pos' : 'neg')}
+            ${chip(t('Goles'), `${me.gf}:${me.gc}`)}
+          </div>
+          <p class="fin__balance">${me.pg} ${t('PG')} · ${me.pe} ${t('PE')} · ${me.pp} ${t('PP')}</p>
+        </section>`;
+        const copaRows = Object.keys(s.cups).filter(k => {
+          const c = s.cups[k];
+          return c && (c.champion || Object.keys(c.ties || {}).length);
+        }).map(k => {
+          const comp = L.COMPS[k];
+          const cup = s.cups[k];
+          let st;
+          if (cup.champion) st = `<span class="status status--ok">${t('¡Campeones!')}</span>`;
+          else {
+            let idx = -1;
+            comp.rounds.forEach((r, ri) => { const tie = cup.ties[ri]; if (tie && tie.winner && tie.winner !== U) idx = ri; });
+            if (idx >= 0) {
+              const opp = L.team(cup.ties[idx].opp);
+              st = `<span class="status status--bad">${t('Eliminados en {round}', { round: t(comp.rounds[idx].name) })}</span>
+                <span class="fin__vs">${G.crest(opp, 'mini-crest')}${esc(opp.name)}</span>`;
+            } else st = `<span class="status status--bad">${t('Eliminados')}</span>`;
+          }
+          return `<div class="fin__coparow"><img class="fin__copaic" src="${comp.trophy}" alt="" loading="lazy">
+            <span class="fin__copaname">${esc(compName(comp))}</span>${st}</div>`;
+        }).join('');
+        const copas = copaRows ? `<section class="fin__sec"><h4 class="fin__sect">${t('Copas y torneos')}</h4>${copaRows}</section>` : '';
         return {
-          tag: t('Temporada'), title: t('Fin de la temporada {season}', { season: D.season }),
-          html: `<div class="match"><div class="match__venue">${t('Clasificación final')}</div>
-            <p class="final-pos">${t('{n}º puesto con {p} puntos', { n: L.positionOf(U), p: s.table[U].pts })}</p>
-            <p class="note">${['copa', 'uefa'].map(c => `${compName(L.COMPS[c])}: ${t(s.cups[c].champion ? '¡campeones!' : 'eliminados')}`).join(' · ')}</p>
+          tag: t('Temporada'), title: t('Fin de la temporada {season}', { season: D.season }), cls: 'modal--comp',
+          html: `<div class="fin">${hero}
+            <div class="fin__layout">
+              ${ficha}${copas}
+            </div>
+            ${SECTIONS.trofeosLiga()}
             <div class="match__actions"><button class="btn" data-open="clasificacion">${t('Ver clasificación')}</button>
             <button class="btn btn--danger" data-action="reset">${t('Nueva temporada')}</button></div></div>`
         };
