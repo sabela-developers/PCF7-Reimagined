@@ -1176,16 +1176,58 @@ html.show-bg .backdrop {
 .field label, .field__label { display: flex; justify-content: space-between; font: 700 15px var(--font-sport); text-transform: uppercase; letter-spacing: .05em; color: rgb(var(--tb23-rgb)); }
 .field label b { color: var(--gold); }
 input[type="range"] { width: 100%; accent-color: var(--gold-d); }
+
+/* sliders con acabado de juego: pista navy hundida con relleno oro y
+   thumb de metal radial — el lenguaje del control de volumen de opciones */
+.tac__controls input[type="range"] {
+  height: 10px;
+  margin: 6px 0 2px;
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d9b45c 0 var(--v, 50%), rgba(10, 26, 68, .95) var(--v, 50%) 100%);
+  border: 1px solid rgb(var(--tb1-rgb) / 0.55);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .65);
+  cursor: pointer;
+}
+.tac__controls input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, rgb(var(--tb32-rgb)) 60%, rgb(var(--th6-rgb)));
+  border: 2px solid rgb(var(--th1-rgb));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .7);
+}
+.tac__controls input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, rgb(var(--tb32-rgb)) 60%, rgb(var(--th6-rgb)));
+  border: 2px solid rgb(var(--th1-rgb));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .7);
+}
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .seg button {
   padding: 6px 12px;
   border-radius: 8px;
-  background: var(--panel);
+  background: linear-gradient(180deg, rgba(31, 62, 128, .85), rgba(10, 26, 68, .9));
   border: 1px solid rgba(var(--th9-rgb) / .45);
+  border-bottom-color: rgba(0, 0, 0, .7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -2px 4px rgba(0, 0, 0, .45), 0 2px 4px rgba(0, 0, 0, .35);
+  color: #dbe6ff;
   font: 700 15px var(--font-sport);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .7);
 }
-.seg button:hover { border-color: var(--gold); }
-.seg button.is-on { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.seg button:hover { border-color: var(--gold); color: #fff; }
+.seg button.is-on {
+  background: linear-gradient(180deg, #f6e3ac, #d9b45c 55%, #b99553);
+  border-color: #fff3c4;
+  border-bottom-color: #7a5c22;
+  color: rgb(var(--th2-rgb));
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), inset 0 -2px 4px rgba(122, 92, 34, .5), 0 0 10px rgba(240, 200, 90, .35);
+}
 
 /* Alineación: la pantalla propia vive en .ali (ver más abajo) */
 .pitch {
@@ -1193,8 +1235,9 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
   aspect-ratio: 68 / 80;
   overflow: hidden;
   border-radius: 12px;
-  border: 2px solid #bbf7d0;
-  background: repeating-linear-gradient(0deg, #15803d 0 10%, #16a34a 10% 20%);
+  border: 2px solid rgba(134, 196, 120, .55);
+  background: repeating-linear-gradient(0deg, #14532d 0 10%, #166534 10% 20%);
+  box-shadow: inset 0 0 34px rgba(0, 0, 0, .5), inset 0 2px 8px rgba(0, 0, 0, .55);
 }
 .pitch__lines { position: absolute; inset: 0; width: 100%; height: 100%; }
 .slot {
@@ -4756,62 +4799,52 @@ html.js-boot .app{visibility:visible}
 
 .scr[hidden]{display:none}
 
-.scr__head{flex:none;position:relative;height:106px;z-index:2}
-
-/* banda metálica perforada como la del PCF7 original: chapa oscura con
-   trama troquelada, brillo superior y filete oro en el borde inferior */
-.scr__band{position:absolute;inset:0 0 auto 0;height:70px;
- display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+.scr__head{flex:none;position:relative;height:78px;z-index:2;display:flex;align-items:center;gap:12px;
+ padding:8px 18px;
  background:
- repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 2px,transparent 2px 7px),
- repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 2px,transparent 2px 7px),
- linear-gradient(180deg,rgba(255,255,255,.16),transparent 42%),
- linear-gradient(90deg,rgba(185,149,83,.2),transparent 26%,transparent 74%,rgba(185,149,83,.2)),
+ repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 2px,transparent 2px 8px),
+ linear-gradient(180deg,rgba(255,255,255,.14),transparent 46%),
+ linear-gradient(90deg,rgba(185,149,83,.18),transparent 30%,transparent 70%,rgba(185,149,83,.18)),
  var(--metal);
  border-bottom:2px solid rgb(var(--tb15-rgb));
- box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(185,149,83,.5)}
-.scr__title{margin:0;font:800 30px/1.05 var(--font-sport);letter-spacing:.06em;text-transform:uppercase;text-align:center;
+ box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(185,149,83,.45)}
+
+/* medallón circular hermano del crest-bay, cabalgando el borde de las barras */
+.scr__medal{flex:none;width:58px;height:58px;padding:5px 7px;border-radius:50%;
+ display:grid;place-items:center;margin-right:-4px;z-index:2;
+ background:radial-gradient(circle at 35% 30%,rgb(var(--tb16-rgb)),rgb(var(--tb17-rgb)) 45%,rgb(var(--th2-rgb)) 85%);
+ border:3px solid rgb(var(--tb18-rgb));
+ box-shadow:0 5px 14px rgba(0,0,0,.7),inset 0 2px 4px rgba(255,255,255,.7),inset 0 -3px 7px rgba(0,0,0,.6)}
+.scr__crest{display:block;width:100%;height:100%}
+.scr__crest svg{width:100%;height:100%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+
+/* las dos barras navy insertadas — el lenguaje del escritorio en composición
+   de identidad única: una sola columna asimétrica, no la simetría de dos equipos */
+.scr__idbars{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.scr__bar-main{display:flex;align-items:center;gap:12px;
+ padding:2px 14px 2px 22px;border-radius:4px 20px 4px 4px;
+ background:linear-gradient(90deg,rgb(var(--tb19-rgb)),rgb(var(--th1-rgb)) 60%,rgb(var(--th2-rgb)));
+ border:2px solid rgb(var(--tb32-rgb)/.7);border-bottom-color:rgba(185,149,83,.75);
+ box-shadow:inset 0 2px 6px rgba(0,0,0,.9),inset 0 -1px 0 rgba(240,200,90,.22),0 3px 10px rgba(0,0,0,.4)}
+.scr__title{margin:0;flex:1;min-width:0;font:800 23px/1.3 var(--font-sport);letter-spacing:.05em;text-transform:uppercase;
  background:linear-gradient(180deg,#fffdf2 0%,#f6e3ac 34%,#d9b45c 58%,#f2d98f 82%,#fff6d6 100%);
  -webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 2px 2px rgba(0,0,0,.75)) drop-shadow(0 0 10px rgba(240,200,90,.14));
- white-space:nowrap}
-.scr__date{font:italic 700 13px Georgia,serif;color:#f3d28e;letter-spacing:.04em;
- text-shadow:0 1px 2px rgba(0,0,0,.8)}
-
-/* placas navy colgantes que cabalgan el borde inferior de la banda — la
-   profundidad característica de las cabeceras del PCF7 */
-.scr__hang{position:absolute;display:flex;align-items:flex-start;z-index:3}
-.scr__hang--left{left:16px;top:9px}
-.scr__hang--right{right:16px;top:34px}
-.scr__medal{flex:none;width:66px;height:66px;padding:6px 8px;border-radius:50%;
- display:grid;place-items:center;
- background:radial-gradient(circle at 35% 30%,rgb(var(--tb16-rgb)),rgb(var(--tb17-rgb)) 45%,rgb(var(--th2-rgb)) 85%);
- border:3px solid rgb(var(--tb18-rgb));
- box-shadow:0 6px 16px rgba(0,0,0,.7),inset 0 2px 5px rgba(255,255,255,.7),inset 0 -4px 8px rgba(0,0,0,.6)}
-.scr__crest{display:block;width:100%;height:100%}
-.scr__crest svg{width:100%;height:100%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.7))}
-.scr__plaque2{margin:25px 0 0 -12px;padding:5px 14px 5px 20px;min-width:150px;
- display:flex;flex-direction:column;gap:1px;
- background:linear-gradient(90deg,rgb(var(--tb19-rgb)),rgb(var(--th1-rgb)) 70%,rgb(var(--th2-rgb)));
- border:1px solid rgb(var(--tb32-rgb)/.7);border-bottom:2px solid rgba(185,149,83,.7);
- border-radius:3px 3px 14px 3px;
- box-shadow:inset 0 2px 5px rgba(0,0,0,.85),0 4px 10px rgba(0,0,0,.5)}
-.scr__fxteam{font:800 12px var(--font-tech);letter-spacing:.05em;color:#e8ecff;
- text-transform:uppercase;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.8)}
-.scr__fxteam:first-child{color:#f3d28e}
-.scr__plaque2--right{margin:0;align-items:flex-end;padding:6px 16px;border-radius:3px 3px 3px 14px;
- background:linear-gradient(270deg,rgb(var(--tb19-rgb)),rgb(var(--th1-rgb)) 70%,rgb(var(--th2-rgb)))}
-.scr__cap{color:#dbe6ff;font:800 12px var(--font-tech);letter-spacing:.07em;white-space:nowrap;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr__season{flex:none;font:700 12px 'JetBrains Mono',monospace;color:#f3d28e;letter-spacing:.08em;
+ padding:2px 9px;border-radius:3px;background:rgba(185,149,83,.14);border:1px solid rgba(185,149,83,.45);
  text-shadow:0 1px 2px rgba(0,0,0,.7)}
-.scr__cap--gold{color:#f3d28e}
-
-/* tácticas: barra de sistema con botón de predefinidas */
-.tac__sysbar{display:flex;align-items:center;gap:10px;padding:2px 0}
-.tac__sysname{flex:1;font:800 15px var(--font-sport);color:#f3d28e;letter-spacing:.05em;
- text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.7)}
-.tac__predefbtn{flex:none;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
-.modal--presets .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
-.modal--presets .fmini{padding:6px}
+.scr__bar-sub{display:flex;align-items:center;justify-content:space-between;gap:14px;
+ padding:1px 16px 1px 22px;border-radius:4px 4px 20px 4px;
+ background:linear-gradient(90deg,rgb(var(--tb20-rgb)),rgb(var(--tb21-rgb)) 60%,rgb(var(--tb22-rgb)));
+ border:1px solid rgb(var(--tb0-rgb)/.6);
+ box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+.scr__date{font:italic 700 12px Georgia,serif;color:#f3d28e;letter-spacing:.03em;white-space:nowrap;
+ text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.scr__ctx{font:800 11px var(--font-tech);letter-spacing:.07em;color:#dbe6ff;text-transform:uppercase;
+ white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.scr__ctx #scr-week{color:#f3d28e}
+.scr__dot{font-style:normal;margin:0 7px;color:rgba(185,149,83,.8)}
 
 .scr__body{flex:1;min-height:0;overflow-y:auto;padding:16px 22px 22px;scrollbar-width:thin;display:flex;flex-direction:column}
 .scr__body>.cls-layout{flex:1;min-height:0;align-items:stretch}
@@ -4840,7 +4873,7 @@ html.no-anim .scr.is-entering,html.no-anim .scr.is-leaving{animation:none}
 /* ---------------- PIZARRA DE TACTICA (pantalla propia) ----------------
    Tabla de plantilla con atributos coloreada por linea como el PCF7, campo
    con el once a la derecha y controles de sistema bajo el. */
-.tac{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;flex:1;min-height:0}
+.tac{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;flex:1;min-height:0;padding:2px 4px 6px}
 .tac__tablewrap{overflow-y:auto;scrollbar-width:thin;border:1px solid rgba(var(--th4-rgb)/.12);border-radius:8px;background:rgba(var(--tb132-rgb)/.5)}
 .tac__table{width:100%;border-collapse:collapse;font-size:13px}
 .tac__table thead th{position:sticky;top:0;z-index:2;padding:8px 6px;background:linear-gradient(rgba(19,48,111,.95),rgba(6,20,58,.95));
@@ -4874,9 +4907,9 @@ tr.is-hot td{filter:brightness(1.45)}
 .tac-row__med{color:#f3d28e;font-weight:800}
 .tac-row__rol,.tac-row__dem{font-size:10px;letter-spacing:.04em;text-transform:uppercase;opacity:.85}
 
-.tac__side{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.tac__side{display:flex;flex-direction:column;gap:7px;min-height:0;overflow:visible}
 .tac__pitch{flex:none;aspect-ratio:4/3;border-radius:10px;overflow:hidden}
-.tac__controls{display:flex;flex-direction:column;gap:10px}
+.tac__controls{display:flex;flex-direction:column;gap:5px}
 .tac__actions{display:flex;gap:10px}
 .tac__actions .btn{flex:1}
 .seg--wrap{flex-wrap:wrap}
@@ -5132,10 +5165,10 @@ tr.is-hot td{filter:brightness(1.45)}
    Contratos y polizas: misma reticula que lesionados/estadisticas. La tabla
    lleva atributos compactos, sueldo del contrato en mono y el pie TOTAL
    EQUIPO con la masa salarial y el coste semanal (sueldos + primas). */
-.seg{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;flex:1;min-height:0}
-.seg__main{display:flex;flex-direction:column;min-height:0;gap:10px}
-.seg__bar{gap:8px;flex-wrap:wrap}
-.seg__tablewrap{flex:1;min-height:0}
+.segr{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;flex:1;min-height:0}
+.segr .seg__main{display:flex;flex-direction:column;min-height:0;gap:10px}
+.segr .seg__bar{gap:8px;flex-wrap:wrap}
+.segr .seg__tablewrap{flex:1;min-height:0}
 .seg__table{min-width:880px}
 .seg__name{min-width:130px;white-space:nowrap}
 .seg__attr{color:#9fb2d8}
@@ -5252,3 +5285,26 @@ tr.is-hot td{filter:brightness(1.45)}
 .adv-slot--fixed{cursor:default;opacity:.9}
 
 .ali__hint{margin:2px 0 0 !important}
+
+/* pie de pantalla y botón Volver: cápsula navy insertada con filete oro,
+   el mismo lenguaje de las barras — nada de pastilla plana */
+.scr__foot{flex:none;display:flex;justify-content:flex-end;align-items:center;
+ padding:10px 20px 14px}
+.scr__back{display:inline-flex;align-items:center;gap:9px;
+ padding:9px 26px 10px 22px;border-radius:22px 6px 22px 6px;
+ background:linear-gradient(180deg,rgba(31,62,128,.92),rgba(8,22,60,.95));
+ border:1px solid rgba(185,149,83,.55);border-bottom:2px solid rgba(185,149,83,.85);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -3px 6px rgba(0,0,0,.5),0 4px 12px rgba(0,0,0,.5);
+ color:#f3d28e;font:800 15px var(--font-sport);letter-spacing:.09em;text-transform:uppercase;
+ text-shadow:0 1px 2px rgba(0,0,0,.8);cursor:pointer;transition:transform .12s,box-shadow .12s}
+.scr__back:hover{transform:translateY(-1px);color:#ffe9b0;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -3px 6px rgba(0,0,0,.5),0 6px 16px rgba(0,0,0,.55),0 0 14px rgba(240,200,90,.3)}
+.scr__back:active{transform:translateY(1px)}
+
+/* tácticas: el selector de estilo cabe en una fila dentro del lateral */
+.tac__controls .seg{display:flex;flex-wrap:wrap;gap:5px}
+.tac__controls .seg button{flex:1;min-width:0;padding:5px 7px;font-size:12px;white-space:nowrap}
+.tac__controls .field{display:flex;flex-direction:column;gap:2px}
+.tac__controls .field label{font-size:12px;display:flex;justify-content:space-between;align-items:baseline}
+.tac__controls .note{font-size:11px;line-height:1.35;margin:2px 0 0}
+.tac__sysbar{padding:0}

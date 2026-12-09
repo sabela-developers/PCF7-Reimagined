@@ -1451,7 +1451,7 @@
 
       return {
         tag: t('Seguros'), title: `${t('Seguros')} · ${L.team(U).name} ${D.season}`,
-        html: `${alifamTabs('seguros')}<div class="seg">
+        html: `${alifamTabs('seguros')}<div class="segr">
           <div class="seg__main">
             <div class="ent__bar seg__bar">
               <span class="les__chip les__chip--gold">${t('Masa salarial')} <b>${fmtSueldo(r1(sueldosSem))}</b>/${t('sem')}</span>
@@ -2051,6 +2051,14 @@
     body.classList.remove('is-swap'); void body.offsetWidth; body.classList.add('is-swap');
   }
 
+  /* relleno oro de los sliders: --v es el % recorrido, lo usa la pista css */
+  const paintRanges = root => {
+    root.querySelectorAll('input[type="range"]').forEach(r => {
+      const min = Number(r.min || 0), max = Number(r.max || 100);
+      r.style.setProperty('--v', `${((Number(r.value) - min) / (max - min)) * 100}%`);
+    });
+  };
+
   function showScreen(name, arg) {
     /* La selección de jugador/slot no viaja entre pantallas: cada una empieza
        limpia; dentro de la misma se conserva al refrescar. */
@@ -2060,19 +2068,19 @@
     $('#scr-tag').textContent = cfg.tag;
     const scrCrest = $('#scr-crest');
     if (scrCrest) scrCrest.innerHTML = G.crest(L.team(U));
-    /* cabecera vistosa estilo PCF7: fecha del evento y próximo enfrentamiento */
+    /* cabecera de pantalla: fecha del evento y semana en la barra secundaria */
     const sd = $('#scr-date');
     if (sd) sd.innerHTML = dateHtml(S().ev);
-    const fxh = $('#scr-fx-home'), fxa = $('#scr-fx-away');
-    if (fxh && fxa) {
-      const fx = L.fixtureAt(S().ev);
-      fxh.textContent = fx ? L.team(fx.h).name : '';
-      fxa.textContent = fx ? L.team(fx.a).name : '';
+    const sw = $('#scr-week');
+    if (sw) {
+      const ev = L.eventAt(S().ev);
+      sw.textContent = ev && ev.comp === 'liga' ? t('Semana {n}', { n: ev.week + 1 }) : '';
     }
     $('#scr-title').textContent = cfg.title;
     $('#scr-cap-comp').textContent = D.leagueName || t('Primera división');
     $('#scr-cap-season').textContent = D.season;
     body.innerHTML = cfg.html;
+    paintRanges(body);
     body.scrollTop = 0;
     const primera = sc.hidden;
     /* Un cierre animado en vuelo deja un temporizador que ocultaría esta
@@ -2172,14 +2180,13 @@
       $('#scr-tag').textContent = cfg.tag;
     const scrCrest = $('#scr-crest');
     if (scrCrest) scrCrest.innerHTML = G.crest(L.team(U));
-    /* cabecera vistosa estilo PCF7: fecha del evento y próximo enfrentamiento */
+    /* cabecera de pantalla: fecha del evento y semana en la barra secundaria */
     const sd = $('#scr-date');
     if (sd) sd.innerHTML = dateHtml(S().ev);
-    const fxh = $('#scr-fx-home'), fxa = $('#scr-fx-away');
-    if (fxh && fxa) {
-      const fx = L.fixtureAt(S().ev);
-      fxh.textContent = fx ? L.team(fx.h).name : '';
-      fxa.textContent = fx ? L.team(fx.a).name : '';
+    const sw = $('#scr-week');
+    if (sw) {
+      const ev = L.eventAt(S().ev);
+      sw.textContent = ev && ev.comp === 'liga' ? t('Semana {n}', { n: ev.week + 1 }) : '';
     }
       $('#scr-title').textContent = cfg.title;
       body.innerHTML = cfg.html;
@@ -2545,7 +2552,7 @@
     'upgrade-staff'(id) { if (L.upgradeStaff(id)) Sound.save(); refresh(); renderAll(); },
     build(id) { if (L.buyUpgrade(id)) { Sound.save(); toast(t('Obras adjudicadas')); } refresh(); renderAll(); },
     bonus(b) { S().bonus = Number(b); Sound.click(); refresh(); },
-    formation(f) { L.setFormation(f); selSlot = null; Sound.click(); refresh(); renderInfo(); },
+    formation(f) { L.setFormation(f); selSlot = null; Sound.click(); closeModal(); refresh(); renderInfo(); },
     style(i) { S().tactics.style = Number(i); Sound.click(); refresh(); },
     'pick-slot'(i) {
       i = Number(i);
@@ -2658,6 +2665,10 @@
   function onBind(e) {
     if (onSetting(e)) return;
     const k = e.target.dataset.bind;
+    if (e.target.type === 'range') {
+      const min = Number(e.target.min || 0), max = Number(e.target.max || 100);
+      e.target.style.setProperty('--v', `${((Number(e.target.value) - min) / (max - min)) * 100}%`);
+    }
     if (!k) return;
     const v = Number(e.target.value);
     const s = S();

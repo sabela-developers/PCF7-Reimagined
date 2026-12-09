@@ -1253,3 +1253,26 @@ propias en el contenedor, lenguaje del manager):
 - auto_devin sigue en i18n en paralelo — este rediseño es iterativo/visual, mejor en
   sesión en vivo con el usuario y sus capturas, no delegarlo entero.
 - Vite se cuelga a menudo bajo la cosecha; reiniciar con npx vite --port 5196 --strictPort.
+
+
+## CERRADO (sesión 2026-12-10): cabeceras de pantalla + panel de tácticas + botón Volver
+
+Verificación: las cinco pantallas de la familia y tácticas miden scrollPantalla=0 y
+scrollLateral=0 (probe _probe-scrolls.mjs / _probe-visual.mjs). Hecho:
+- Cabecera compacta de 78px con el lenguaje del escritorio en composición propia:
+  medallón con escudo cabalgando, barra navy principal con título oro + chip de
+  temporada, barra secundaria con fecha en itálica y competición · semana. Markup en
+  index.html (.scr__medal/.scr__idbars/.scr__bar-main/.scr__bar-sub), relleno en
+  showScreen (dateHtml + semana vía L.eventAt).
+- BUG RAÍZ cazado: la clase .seg colisionaba entre el control segmentado y la raíz
+  de la pantalla de seguros (grid 1fr 320px se aplicaba a los botones de estilo y los
+  desbordaba — era la causa del scroll lateral de tácticas). Seguros renombrado a .segr.
+- Tácticas: lateral fijo sin scroll (campo oscuro con sombra interior, sliders con
+  pista navy hundida + relleno oro --v cableado por JS y thumb de metal radial,
+  seg navy/oro en una fila, notas compactas). Todo visible de golpe salvo la tabla.
+- Predefinidas en modal (tac-presets) que se cierra al elegir sistema; el pie de
+  modal ya no dice 'Volver al menú principal' en todos los modales sino 'Cerrar'.
+- Botón Volver: cápsula navy con filete oro y esquinas asimétricas (.scr__back).
+- Ideas de pulido futuro si el usuario pide más: botones de acción de tácticas
+  (btn/btn--go) al lenguaje navy metálico del escritorio; valorar oscurecer un
+  punto más la hierba; minicampos con la misma hierba nueva.
