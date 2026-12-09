@@ -52,12 +52,20 @@
   const defaultTip = () => (D.season === '1999/2000' ? t('Temporada 1999/2000. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.') : `Temporada ${D.season}. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.`);
 
   /* ---------------------------------------------------------------------
-     ESCALADO: el escritorio se diseña a 1440×900 y se ajusta a la ventana
+     ESCALADO: el escritorio se diseña a 1440×900 y se ajusta a la ventana.
+     El launcher, en cambio, compone panorámico (prueba de concepto de la
+     composición fluida): en ventanas más anchas que el marco 16:10 su ancho
+     de diseño crece con la proporción real (--lp-w = 900·aspect, suelo 1440)
+     y el interior se reparte en vez de escalar con bandas de relleno. El
+     alto de diseño no cambia nunca (900), así que nada se deforma; el valor
+     de --scale tampoco, porque las dos razones coinciden al adaptar el ancho.
   --------------------------------------------------------------------- */
   const FLUID = window.matchMedia('(max-width: 1100px), (max-aspect-ratio: 5/4)');
   function fitStage() {
+    const lpw = Math.max(STAGE_W, STAGE_H * innerWidth / innerHeight);
     const s = FLUID.matches ? 1 : Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H);
     document.documentElement.style.setProperty('--scale', s.toFixed(4));
+    document.documentElement.style.setProperty('--lp-w', lpw.toFixed(1) + 'px');
   }
 
   /* ---------------------------------------------------------------------

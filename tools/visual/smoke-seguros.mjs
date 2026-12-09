@@ -253,11 +253,12 @@ await page.waitForTimeout(700);
 
 /* --- altas nuevas por el modelo: el contrato llega con el jugador y la
        factura sube exactamente SU sueldo. Camino real de la cantera con
-       promote (gratuito): el mercado del Madrid 2000/01 es inasequible al
-       arranque (mínimo 1.015 vs presupuesto 832 — balance preexistente del
-       motor, documentado), así que el fichaje se prueba sembrando solo el
-       presupuesto (preparación estructural permitida) y firmando por el
-       camino real de sign. --- */
+       promote (gratuito); si el club no tuviera filial, el fichaje se
+       firma por el camino real de sign SIN semillar nada — el mercado es
+       asequible al arranque desde el ladrillo del balance (2026-12-09
+       tarde V; antes era permanentemente inasequible y había que sembrar
+       presupuesto). La prueba de verdad del fichaje por la interfaz vive
+       en smoke-mercado.mjs. --- */
 const fichaje = await page.evaluate(() => {
   const L = PCF.league, s = L.state;
   const antesW = L.weeklyWages();

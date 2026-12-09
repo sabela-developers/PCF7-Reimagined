@@ -1,4 +1,58 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, tarde V — balance del mercado)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, noche — panorámica del launcher)
+
+## Sesion 2026-12-09 (linea de composicion, noche): PANORAMICA FLUIDA DEL LAUNCHER — prueba de concepto TERMINADA
+
+- CONTEXTO de la sesion (importante para futuras lecturas): al arrancar, una
+  sesion en vivo paralela estaba cerrando el rediseno de cabeceras/tacticas
+  en los mismos archivos (index.html/styles.css/app.js); commiteo `1d7a381`
+  a las 18:25 con todo verificado (ver entrada CERRADO al final del doc).
+  Esta tanda NO toco nada de eso: se tomo el item 1 del orden acordado del
+  bucle (composicion panoramica integrada, launcher primero) por no colisionar.
+- TANDA implementada y verificada: el launcher compone panoramico fluido.
+  La idea clave que lo hace SIN DEFORMAR (la leccion del intento revertido
+  de 2026-12-06): el alto de diseño es siempre 900 y la escala uniforme no
+  cambia de valor — lo unico que crece es el ANCHO de diseño del marco del
+  launcher con la proporcion real de la ventana:
+  `--lp-w = max(1440px, 900 · aspect)` la calcula fitStage (app.js) en el
+  arranque y en cada resize. Como 900·aspect hace que la razon de ancho
+  coincida exactamente con la de alto, el launcher cubre el viewport EXACTO
+  en cualquier panoramica (1920×1080, 2560×1440, 1366×768, ultrawide): se
+  acabaron las bandas de estadio de relleno. En ventanas mas estrechas que
+  el marco 16:10 el suelo 1440 deja todo exactamente como estaba.
+- Reparto interior (todo en CSS, .lp/.lp__main de styles.css): los railes de
+  utilidades quedan anclados a los bordes reales (ya eran absolutos dentro de
+  .lp: al crecer el marco se separan solos), la zona central ensancha con
+  `clamp(1160px, calc(100% - 300px), 1560px)` — 1160 como siempre en el marco
+  base, ~1300 en 16:9, tope 1560 en ultrawide para que las tarjetas no se
+  disparen — y las tarjetas absorben el ancho extra con fotos mas cinematicas
+  (mismo texto, mismas alturas: cero deformacion). El modo fluido de movil
+  no se toca (sus reglas siguen ganando por orden en la cascada).
+- El MANAGER y el setup/teamsel NO se tocan: es la prueba de concepto
+  acotada que pidio el bucle. Hallazgo util: el setup ya componia fluido
+  por su cuenta (no tiene marco fijo), asi que la direccion es consistente.
+- VERIFICACION end-to-end con harness nuevo `node tools/visual/smoke-panoramica.mjs`
+  (EN VERDE): siete resoluciones — en las tres 16:9 el .lp cubre el viewport
+  exacto (x=0, ancho=viewport, alto=viewport) y la zona central supera los
+  1200px de diseño; en 1440×900 y 1680×1050 (16:10 exacto) la composicion es
+  identica a la de siempre (main 1160); en 1400×1000 (mas estrecha) se
+  mantiene el comportamiento anterior sin desbordes; en 900×800 el modo
+  movil sigue intacto (sin transform, 2 columnas); teclado vivo (flecha
+  mueve la seleccion) y Enter abre el setup desde Liga Manager. Cero errores
+  de consola en todas. Regresion del manager con verify-marco (stage intacto
+  1728+bandas a 1920, sin errores), npm test 15/15 y npm run build.
+  Capturas: artifacts/visual/panoramica-1920.png, lpv1-*.png.
+- DECISION PENDIENTE DEL USUARIO (probar en http://127.0.0.1:5194/ a varios
+  anchos de ventana): si la panoramica del launcher convence, la misma idea
+  se extiende en tandas posteriores — primero teamsel (el mundo ya es ancho
+  de por si) y despues, la pieza grande, el escritorio del manager, donde el
+  reto sera repartir topbar/desk/pie sin deformar (mismo principio: alto de
+  diseño fijo, ancho fluido, contenido que se reparte y no se estira). Si no
+  convence, se revierten solo las tres piezas de esta tanda (fitStage, .lp,
+  .lp__main) sin tocar nada mas.
+- NOTA de operacion: quedan en el arbol sin commitear los artefactos de la
+  linea de medios paralela (fasttrack_escudos.py, logs de cosecha) — no son
+  de esta tanda, no tocarlos. Los harvest_media siguen corriendo en segundo
+  plano (4 shards + escudos ya FIN ok=964).
 
 ## Sesion 2026-12-09 (linea de economia, tarde V): BALANCE DEL MERCADO — diagnostico completo y decision
 

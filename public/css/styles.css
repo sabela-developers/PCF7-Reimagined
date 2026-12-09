@@ -1875,7 +1875,11 @@ html.in-launcher #stage { visibility: hidden; }
   position: absolute;
   left: 50%;
   top: 50%;
-  width: var(--stage-w);
+  /* panorámica fluida: en ventanas más anchas que el marco 16:10 el ancho de
+     diseño crece con la proporción real (--lp-w la calcula fitStage) y la
+     composición interior se reparte — sin bandas de estadio de relleno y sin
+     deformar, porque el alto de diseño sigue siendo siempre 900 */
+  width: var(--lp-w, var(--stage-w));
   height: var(--stage-h);
   transform: translate(-50%, -50%) scale(var(--scale));
   display: flex;
@@ -1990,7 +1994,11 @@ html:lang(ja) .wordmark__name, html:lang(zh) .wordmark__name, html:lang(ru) .wor
 html:lang(ja) .lp__season, html:lang(zh) .lp__season { letter-spacing: .2em; }
 
 /* ---------- Zona central ---------- */
-.lp__main { width: 1160px; margin-top: 14px; }
+/* la zona central ensancha con el marco panorámico dejando aire para los
+   raíles (108px + 22px de inset por lado) y tapa en 1560 para que las
+   tarjetas no se disparen en ultrawide; en el marco base 1440 queda en los
+   1160 de siempre */
+.lp__main { width: clamp(1160px, calc(100% - 300px), 1560px); margin-top: 14px; }
 .lp__section {
   display: flex; align-items: center; gap: 14px; margin: 0 0 10px;
   font: 700 12px var(--font-tech); letter-spacing: .32em; text-transform: uppercase; color: #fcd34d;

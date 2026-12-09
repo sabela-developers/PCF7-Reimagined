@@ -316,15 +316,27 @@ en  — leerlo antes de tocar el manager.
   añade contenido al lateral hay que recomprimir). El pie serio de seguros
   ya no lleva la etiqueta «SUELDO SEMANAL»: las sumas van bajo su columna.
 
-## Marco del escenario (2026-12-06)
+## Marco del escenario (2026-12-06, corregido 2026-12-09)
 
-El escenario es fijo 1440×900 con escala uniforme (la panorámica fluida se
-revirtió: al usuario le deformaba la composición). El hueco lateral lo rellena
-el estadio (img/estadio-inicio.webp, foto única en todo) integrado SIN corte
-duro: penumbra en capas en .stage/.lp (box-shadow escalonado), veladura radial
-centrada en .backdrop y .launcher, y pluma interior de 96 px en .stage__beams
-y .lp::after (bajo el contenido). En fluido las plumas se desactivan. NO
-volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
+El escenario del MANAGER es fijo 1440×900 con escala uniforme (la panorámica
+fluida se revirtió en su día: al usuario le deformaba la composición). El
+hueco lateral lo rellena el estadio (img/estadio-inicio.webp, foto única en
+todo) integrado SIN corte duro: penumbra en capas en .stage/.lp (box-shadow
+escalonado), veladura radial centrada en .backdrop y .launcher, y pluma
+interior de 96 px en .stage__beams y .lp::after (bajo el contenido). En
+fluido las plumas se desactivan. NO volver a ensanchar --stage-w ni
+recomponer layouts del manager al ancho de ventana.
+
+EXCEPCIÓN sancionada por el usuario (bucle 2026-12-09, prueba de concepto):
+el LAUNCHER sí compone panorámico fluido — ver la entrada de la sesión en
+docs/PENDIENTE-PANTALLAS.md y el harness tools/visual/smoke-panoramica.mjs.
+Arquitectura: el ancho de diseño del launcher crece con la proporción real
+de la ventana (--lp-w = max(1440, 900·aspect), lo calcula fitStage en
+app.js) y el interior se reparte (raíles a los bordes reales, zona central
+con clamp(1160, 100%-300, 1560)); el alto de diseño es siempre 900 y el
+valor de --scale no cambia (las razones coinciden), así que nada se deforma.
+Si el usuario la valida en vivo, la misma idea se extenderá a teamsel y al
+manager en tandas posteriores; si la rechaza, se revierte solo el launcher.
 
 ## Datos: estado y límites conocidos
 
