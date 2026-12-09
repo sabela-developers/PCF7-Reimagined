@@ -672,13 +672,17 @@ PCF.database = (() => {
     <nav class="museum-rooms" aria-label="${E(t('Salas del museo'))}"></nav>
     <div class="museum-body"><div class="museum-hall"><div class="museum-architecture"><span></span><span></span><span></span></div><div class="museum-room-sign"></div><div class="museum-gallery"></div><button type="button" class="museum-nav museum-nav--prev" data-m="prev" aria-label="${E(t('Vitrina anterior'))}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.8 4.5 7.3 12l7.5 7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="museum-nav museum-nav--next" data-m="next" aria-label="${E(t('Vitrina siguiente'))}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9.2 4.5 7.5 7.5-7.5 7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <aside class="museum-info"><h2 data-m="name">${E(t('Elige una vitrina'))}</h2><div class="museum-info-count"><span data-m="count">—</span> <small>${E(t('títulos'))}</small></div><p data-m="desc">${E(t('Selecciona una vitrina para descubrir sus temporadas y recorrer la historia del club.'))}</p><div class="museum-info-label">${E(t('Temporadas conquistadas'))}</div><div class="museum-years" data-m="years"></div><button type="button" class="museum-zoom" data-m="zoom">${E(t('Ficha del trofeo'))}</button><div class="museum-info-foot">${E(t('Archivo histórico · Exposición permanente'))}</div></aside></div>
-    <footer class="museum-controls"><div class="museum-hint">◈ ${E(t('Arrastra la sala o pulsa ← → para cambiar de sala · las flechas de la sala recorren las vitrinas · clic en la vitrina para su ficha'))}</div></footer>`;
+    <footer class="museum-controls"><div class="museum-hint">◈ ${E(t('Arrastra la sala o pulsa ← → para cambiar de sala · las flechas de la sala recorren las vitrinas · clic en la vitrina para su ficha'))}</div><button type="button" class="db-btn db-btn--back museum-back" data-db="back">${E(t('Volver'))}</button></footer>`;
     const detail = document.createElement('div');
     detail.className = 'museum-detail';
     detail.setAttribute('role', 'dialog');
     detail.setAttribute('aria-modal', 'true');
     detail.innerHTML = `<div class="museum-detail-card"><button type="button" class="museum-detail-close" aria-label="${E(t('Cerrar'))}">×</button><div class="museum-detail-art"></div><div class="museum-detail-copy"><small>${E(t('Archivo histórico · Pieza de colección'))}</small><h2 data-m="dname"></h2><div class="museum-detail-stat" data-m="dstat"></div><p data-m="ddesc"></p><div class="museum-detail-years" data-m="dyears"></div></div></div>`;
     museum.querySelector('.museum-body').append(detail);
+    // el museo lleva su propio Volver en el pie: la fila de acciones de
+    // fuera sobra (quedaba bajo el pliegue y parecia que no habia boton)
+    const acciones = root.querySelector('.db-actions');
+    if (acciones) acciones.remove();
     caja.replaceWith(museum);
 
     const q = s => museum.querySelector(s);
@@ -824,7 +828,19 @@ PCF.database = (() => {
     // empezar sobre la foto de un trofeo (pointercancel) — comportamiento
     // erratico segun donde empezaras. Se corta de raiz.
     hall.addEventListener('dragstart', e => e.preventDefault());
-    hall.addEventListener('pointerdown', e => { arrastreX = e.clientX; arrastreY = e.clientY; try { hall.setPointerCapture(e.pointerId); } catch (err) {} });
+    hall.addEventListener('pointerdown', e => { arrastreX = e.clientX; arrastreY = e.clientY; });
+    // la captura del puntero espera a que el gesto sea arrastre de verdad:
+    // capturar en el pointerdown secuestraba el click y las vitrinas no se
+    // podian seleccionar pinchando en ellas.
+    const capturaSiArrastre = e => {
+      if (arrastreX == null) return;
+      if (Math.abs(e.clientX - arrastreX) > 8) {
+        try { hall.setPointerCapture(e.pointerId); } catch (err) {}
+        hall.removeEventListener('pointermove', capturaSiArrastre);
+      }
+    };
+    hall.addEventListener('pointerdown', () => hall.addEventListener('pointermove', capturaSiArrastre));
+    hall.addEventListener('pointerup', () => hall.removeEventListener('pointermove', capturaSiArrastre));
     hall.addEventListener('pointermove', e => {
       if (arrastreX == null) return;
       const dx = e.clientX - arrastreX;
