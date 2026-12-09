@@ -198,7 +198,7 @@ await page.waitForTimeout(900);
 await page.locator('[data-open="alineacion"]').first().click();
 await page.waitForTimeout(900);
 const ali = await page.evaluate(() => {
-  const cards = [...document.querySelectorAll('.lineup .fgrid .fmini')];
+  const cards = [...document.querySelectorAll('.ali__systems .fgrid .fmini')];
   const rows = new Set(cards.map(c => Math.round(c.getBoundingClientRect().top)));
   const active = cards.find(c => c.classList.contains('is-on'));
   return {
@@ -207,7 +207,7 @@ const ali = await page.evaluate(() => {
     formation: PCF.league.state.formation,
     dotsOk: cards.every(c => c.querySelectorAll('circle.fmini__dot').length === 11),
     overflow: (() => {
-      const g = document.querySelector('.lineup .fgrid');
+      const g = document.querySelector('.ali__systems .fgrid');
       return g ? g.scrollWidth - g.clientWidth : 99;
     })(),
   };

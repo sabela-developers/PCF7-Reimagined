@@ -142,6 +142,7 @@ PCF.league = (() => {
       lastGate: null
     };
     autoPick();
+    deriveSquad18();
     const fx = fixtureAt(0);
     const home = fx.h === U;
     addNews(home ? 'Arranca la Liga {season}: el {u} recibe al {rv} en la primera jornada.' : 'Arranca la Liga {season}: el {u} visita al {rv} en la primera jornada.',
@@ -171,11 +172,114 @@ PCF.league = (() => {
   const level = id => S.staffLevels[id] || 1;
   const score = p => p.med + (p.form - 90) * 0.3 + (p.moral - 85) * 0.15;
 
+  /* ---------- convocatoria de 18 ----------
+     La convocatoria es la lista de jugadores disponibles para el partido:
+     solo ellos pueden entrar en el once ni ser relevos del segundo entrenador.
+     Reglas: tope 18, los lesionados no se pueden convocar (pero un convocado
+     que se lesiona OCUPA sitio hasta que el míster lo saque — como en la realidad,
+     hay que rehacer la convocatoria a mano), y no se puede sacar a un jugador
+     sano si eso deja menos de 14 sanos convocados. Los fichajes y las perlas
+     que suben entran solos si hay hueco; si está llena, el míster decide. */
+  const MAX_CONV = 18, MIN_FIT_CONV = 14;
+  const isConvocado = id => Array.isArray(S.squad18) && S.squad18.includes(id);
+  const convocadosFit = () => S.squad.filter(p => isConvocado(p.id) && !p.injured);
+
+  /* La convocatoria inicial: el once más los mejores suplentes sanos hasta 18. */
+  function deriveSquad18() {
+    const xiIds = S.xi.filter(Boolean);
+    const inXi = new Set(xiIds);
+    const rest = S.squad.filter(p => !p.injured && !inXi.has(p.id))
+      .sort((a, b) => score(b) - score(a))
+      .slice(0, Math.max(0, MAX_CONV - xiIds.length));
+    S.squad18 = xiIds.concat(rest.map(p => p.id));
+  }
+
+  /* Los guardados anteriores no conocen la convocatoria: se deriva sin
+     invalidar la partida (igual que el bloque avanzado de la táctica). */
+  function normalizeSquad18() {
+    if (!Array.isArray(S.squad18)) { deriveSquad18(); return; }
+    const seen = new Set();
+    S.squad18 = S.squad18.filter(id => {
+      if (seen.has(id) || !S.squad.some(p => p.id === id)) return false;
+      seen.add(id);
+      return true;
+    });
+    if (!S.squad18.length) deriveSquad18();
+  }
+
+  /* Mejor relevo convocado para un slot: mismo puesto primero, luego cualquiera
+     (los de campo pueden caer a la portería en crisis, nunca al revés por gusto).
+     `exclude` lleva los relevos ya asignados en esta pasada para no duplicar. */
+  function bestReplacement(slotIdx, exclude = new Set()) {
+    const slots = D.formations[S.formation];
+    const pos = slots[slotIdx] ? slots[slotIdx].pos : null;
+    const inXi = new Set(S.xi.filter(Boolean));
+    const pool = convocadosFit().filter(q => !inXi.has(q.id) && !exclude.has(q.id));
+    const rank = list => list.slice().sort((a, b) => score(b) - score(a));
+    const same = rank(pool.filter(q => q.pos === pos))[0];
+    if (same) return same;
+    return rank(pool.filter(q => pos === 'POR' || q.pos !== 'POR'))[0] || null;
+  }
+
+  /* Meter/sacar de la convocatoria. Devuelve true si cambió o un código de
+     motivo para el aviso: 'lesionado', 'llena', 'minimo', 'sin-relevo'. */
+  function toggleConvocado(id) {
+    const p = player(id);
+    if (!p) return 'no-esta';
+    if (!isConvocado(id)) {
+      if (p.injured) return 'lesionado';
+      if (S.squad18.length >= MAX_CONV) return 'llena';
+      S.squad18.push(id);
+      return true;
+    }
+    if (!p.injured && convocadosFit().length <= MIN_FIT_CONV) return 'minimo';
+    const xiIdx = S.xi.indexOf(id);
+    if (xiIdx >= 0) {
+      /* Sacar a un titular exige reparar su puesto con otro convocado sano:
+         el once nunca puede quedarse con alguien fuera de la convocatoria. */
+      const rep = bestReplacement(xiIdx, new Set([id]));
+      if (!rep) return 'sin-relevo';
+      S.xi[xiIdx] = rep.id;
+    }
+    S.squad18 = S.squad18.filter(x => x !== id);
+    return true;
+  }
+
+  /* Convocatoria automática: los 18 mejores sanos con al menos dos porteros.
+     El once solo se repara en los slots que quedan inválidos (fuera de la
+     convocatoria o lesionados); los que siguen sanos y convocados no se tocan. */
+  function autoConvocatoria() {
+    const fit = S.squad.filter(p => !p.injured).sort((a, b) => score(b) - score(a));
+    const picked = fit.slice(0, MAX_CONV);
+    while (picked.filter(p => p.pos === 'POR').length < 2) {
+      const gk = fit.find(p => p.pos === 'POR' && !picked.includes(p));
+      if (!gk) break;
+      const worstOut = [...picked].reverse().find(p => p.pos !== 'POR');
+      if (worstOut) picked.splice(picked.indexOf(worstOut), 1);
+      else picked.pop();
+      picked.push(gk);
+    }
+    S.squad18 = picked.map(p => p.id);
+    const used = new Set();
+    S.xi = S.xi.map((id, i) => {
+      const p = player(id);
+      if (p && isConvocado(id) && !p.injured) return id;
+      const rep = bestReplacement(i, used);
+      if (rep) { used.add(rep.id); return rep.id; }
+      return id;
+    });
+  }
+
   /* ---------- alineación ---------- */
   function autoPick() {
     const slots = D.formations[S.formation];
     const used = new Set();
-    const avail = S.squad.filter(p => !p.injured);
+    /* La alineación automática se sirve de la convocatoria. Solo cae a la
+       plantilla entera en el arranque (aún no existe) o si una crisis de
+       lesiones deja menos de once sanos convocados — emergencia documentada:
+       el segundo completa el equipo como puede. */
+    const convFit = Array.isArray(S.squad18) ? convocadosFit() : [];
+    const avail = convFit.length >= 11 ? convFit : S.squad.filter(p => !p.injured);
     const best = list => list.filter(p => !used.has(p.id)).sort((a, b) => score(b) - score(a))[0];
     S.xi = slots.map(sl => {
       const p = best(avail.filter(p => p.pos === sl.pos))
@@ -187,27 +291,52 @@ PCF.league = (() => {
   }
 
   /* Antes de cada partido: el segundo entrenador sustituye a lesionados y a titulares
-     muy cansados por el mejor suplente fresco de su misma demarcación. */
+     muy cansados por el mejor suplente fresco de su misma demarcación. Los relevos
+     salen SOLO de la convocatoria; la plantilla entera es la salida de emergencia
+     cuando ningún convocado sirve para el puesto (crisis de lesiones documentada). */
   function repairXI() {
     const slots = D.formations[S.formation];
+    const inXi = new Set(S.xi.filter(Boolean));
+    const used = new Set(); // relevos asignados en esta pasada: nunca duplicados
+    const rank = list => list.slice().sort((a, b) => score(b) - score(a));
+    const pool = pos => {
+      const ok = q => !q.injured && !inXi.has(q.id) && !used.has(q.id) && (pos === 'POR' || q.pos !== 'POR');
+      const conv = convocadosFit().filter(ok);
+      const rest = S.squad.filter(q => ok(q) && !isConvocado(q.id));
+      return {
+        same: rank(conv.filter(q => q.pos === pos))[0] || rank(rest.filter(q => q.pos === pos))[0] || null,
+        fresh: rank(conv.filter(q => q.pos === pos && q.form >= 82))[0] || rank(rest.filter(q => q.pos === pos && q.form >= 82))[0] || null,
+        any: rank(conv)[0] || rank(rest)[0] || null
+      };
+    };
     S.xi = S.xi.map((id, i) => {
       const p = player(id);
       const tired = p && p.form < 74;
       if (p && !p.injured && !tired) return id;
-      const pool = S.squad.filter(q => !q.injured && !S.xi.includes(q.id));
-      const fresh = pool.filter(q => q.pos === slots[i].pos && q.form >= 82).sort((a, b) => score(b) - score(a))[0];
-      if (p && !p.injured && tired) return fresh && score(fresh) > score(p) ? fresh.id : id;
-      const same = pool.filter(q => q.pos === slots[i].pos).sort((a, b) => score(b) - score(a))[0];
-      const any = pool.filter(q => q.pos !== 'POR' || slots[i].pos === 'POR').sort((a, b) => score(b) - score(a))[0];
-      const sub = same || any;
-      return sub ? sub.id : id;
+      const pos = slots[i] ? slots[i].pos : null;
+      const c = pool(pos);
+      let sub = null;
+      if (p && !p.injured && tired) {
+        /* cansado: solo sale si un relevo fresco de su puesto mejora su nivel */
+        if (!(c.fresh && score(c.fresh) > score(p))) return id;
+        sub = c.fresh;
+      } else {
+        sub = c.same || c.any;
+        if (!sub) return id;
+      }
+      used.add(sub.id);
+      return sub.id;
     });
   }
 
+  /* Colocar a un jugador en un slot del once. Regla de la convocatoria: solo
+     los convocados pueden entrar — devuelve false si no lo está y no toca nada. */
   function setSlot(slotIdx, playerId) {
+    if (!isConvocado(playerId)) return false;
     const cur = S.xi.indexOf(playerId);
     if (cur >= 0) [S.xi[cur], S.xi[slotIdx]] = [S.xi[slotIdx], S.xi[cur]];
     else S.xi[slotIdx] = playerId;
+    return true;
   }
 
   function setFormation(f) {
@@ -836,6 +965,9 @@ PCF.league = (() => {
     let num = 22;
     while (used.has(num)) num++;
     S.squad.push({ id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true });
+    /* El fichaje entra solo en la convocatoria si hay hueco; si está llena,
+       el míster decide a quién deja fuera. */
+    if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push('f' + id);
     addNews('¡Bombazo! {name} ficha por el {u} procedente del {club} por {n} millones.', { name: t.name, u: TEAM[U].name, club: t.club, n: (window.PCF && PCF.mgr && PCF.mgr.get('euros')) ? Math.round(t.price * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(t.price * PCF.moneyEraK())) }, 'Fichajes');
     return true;
   }
@@ -856,6 +988,7 @@ PCF.league = (() => {
       id: 'y' + id, num, name: y.name, short: y.short, pos: y.pos, med,
       age: y.age, moral: randInt(86, 94), form: randInt(90, 97), injured: 0, youth: true
     });
+    if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push('y' + id);
     addNews(y.potential >= 88
       ? '¡La perla {name} sube al primer equipo! En el filial llevan meses avisando de que es diferente.'
       : '{name} sube al primer equipo desde el filial. La cantera sigue dando frutos.',
@@ -895,6 +1028,7 @@ PCF.league = (() => {
       if (!s || s.version !== VERSION) return false;
       S = s;
       normalizeTactics();
+      normalizeSquad18();
       return true;
     } catch (e) { return false; }
   }
@@ -922,6 +1056,7 @@ PCF.league = (() => {
     fixtureAt, playable, visible, nextPlayable, tieFor,
     standings, positionOf, pichichi, zamora,
     player, level, autoPick, setSlot, setFormation, userStrength,
+    isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
     advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, resetAdvanced, tacticalReport,
     shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,

@@ -160,6 +160,20 @@ en  — leerlo antes de tocar el manager.
   11 puntos + 1 portero en oro por tarjeta, patrón 6+5 en dos filas, oro en
   la activa, cambio real de coordenadas en el campo grande, reseteo de la
   selección pick-slot y flechas de avanzadas reinterpretadas tras el cambio.
+  OJO 2: la rejilla de alineación vive en `.ali__systems` (la pantalla nueva
+  de la tanda convocatoria), ya no en `.lineup`.
+- `node tools/visual/smoke-alineacion.mjs` — e2e de ALINEACIÓN con
+  CONVOCATORIA DE 18 (ladrillo 2026-12-09): pantalla propia en el stage (la
+  modal vieja se borró), `state.squad18` con tope 18 y mínimo 14 sanos, los
+  lesionados no se convocan pero ocupan sitio hasta sacarlos, solo los
+  convocados entran en el once (setSlot/autoPick/repairXI filtrados; NO hay
+  sustituciones en vivo en simMatch — los relevos son pre-partido en
+  repairXI), desconvocar titular repara el slot, retorno a la previa del
+  partido al cerrar la pantalla (screenReturn) y persistencia. OJO: el botón
+  «Revisar alineación» de la previa convive con la fila del menú — en el
+  harness se pincha `#modal [data-open="alineacion"]`. Fichajes y perlas
+  entran solos en la convocatoria si hay hueco. RE/AG en tablas son
+  Resistencia/Regate (antes ponía Remate/Agilidad, deshonesto con el modelo).
 
 ## Marco del escenario (2026-12-06)
 

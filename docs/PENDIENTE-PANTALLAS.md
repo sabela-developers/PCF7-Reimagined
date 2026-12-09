@@ -1,4 +1,67 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, tarde)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, noche)
+
+## Commiteado y verificado esta sesion (tanda 3: ALINEACION con CONVOCATORIA DE 18)
+
+- ALINEACION reescrita como PANTALLA propia dentro del stage (nunca modal),
+  verificada e2e con `node tools/visual/smoke-alineacion.mjs` (0 errores JS,
+  0 fallos), smoke-predefinidas y smoke-tactica en verde, npm test 15/15 y
+  build ok:
+  - MODELO (league.js): `state.squad18` son los convocados. Deriva por
+    defecto del once + los mejores suplentes sanos hasta 18; migracion de
+    guardados viejos en load() sin cambiar VERSION (como el bloque avanzado).
+    Reglas: tope 18; los lesionados NO se pueden convocar, pero un convocado
+    que se lesiona OCUPA sitio hasta que el mister lo saca (hay que rehacer
+    la convocatoria a mano, como en la realidad); no se puede sacar a un sano
+    si deja menos de 14 sanos; los fichajes y las perlas que suben entran
+    solos si hay hueco, si esta llena el mister decide.
+  - REGLA DE JUEGO real: solo los convocados pueden entrar en el once.
+    setSlot devuelve false fuera de la convocatoria (la UI avisa con toast);
+    autoPick se sirve solo de convocados (cae a la plantilla entera solo en
+    arranque o crisis de menos de 11 sanos — emergencia documentada);
+    repairXI (los relevos pre-partido del segundo — NO hay sustituciones
+    durante el partido en el motor, constatado leyendolo: el partido se simula
+    de una pieza en simMatch sin cambios en vivo) tira SOLO de convocados con
+    la plantilla como salida de emergencia, y ya no puede asignar dos veces
+    al mismo relevo en una pasada (bug latente corregido con el set `used`).
+    Desconvocar a un titular repara su slot al momento con el mejor convocado
+    sano del puesto; si no hay relevo posible la salida se rechaza.
+  - UI: tabla con secciones JUGADORES CONVOCADOS / NO CONVOCADOS (separadores
+    oro/navy), columnas Nº..DEM como la pizarra + boton circular +/− por
+    fila para mover dentro/fuera de la convocatoria; contador n/18 con borde
+    oro al completo; panel derecho con minicampo (330px), MEDIA EQUIPO con
+    las 6 categorias PCF (Portero/Pase/Regate/Remate/Entradas/Tiro — el
+    portero no arrastra sus numeros de campo a las demas) y la media general,
+    y el selector de sistemas de minicampos reutilizado (no duplicado).
+    Botones CONVOCATORIA AUTOMATICA (18 mejores sanos, minimo 2 porteros,
+    repara solo los slots invalidos) y ALINEACION AUTOMATICA.
+  - EDITOR UNICO: la modal vieja de alineacion (campo + banquillo) se borro —
+    esta pantalla ES el editor del once. La pizarra de tacticas conserva su
+    colocacion porque comparte el mismo estado y las mismas acciones (no es
+    otro editor, es la misma operacion sobre el mismo xi) y hereda la regla:
+    clic en un no convocado avisa y no coloca.
+  - RETORNO A LA PREVIA: «Revisar alineacion» en la previa del partido abre
+    la pantalla y al cerrarla se vuelve al modal del partido tal y como estaba
+    (screenReturn en open()/closeScreen(); generico para cualquier pantalla
+    abierta desde un modal).
+  - Titulos honestos en las tablas: RE es RESISTENCIA y AG es REGATE segun el
+    modelo de datos (generate_attributes.py); antes ponian Remate/Agilidad.
+    Corregido en tactica y tiradores tambien.
+  - Capturas: artifacts/visual/alineacion-general.png, alineacion-tope.png,
+    alineacion-tras-partido.png.
+
+## Evaluacion PARAM/CALIF/DORSALES (decision documentada, no feature)
+
+- PARAMETROS: en el PCF7 era el conmutador de que parametros mostraba la
+  tabla. DESCARTADO por redundante: nuestra tabla ya muestra EN/VE/RE/AG/CA/
+  ME/EF/MO/ROL/DEM de una pieza y las medias por categoria estan en el panel.
+- MEDIA EQUIPO: ENTRA — ya implementado en el panel derecho de esta tanda
+  (6 categorias + media general del once).
+- CALIFICACION: las notas de prensa por jugador tras el partido. DESCARTADO
+  de momento: exige rendimiento por jugador en la simulacion, que no existe —
+  es exactamente la misma dependencia que la pantalla de ESTADISTICAS
+  (contadores por partido). Entrara con esa linea si acaso.
+- DORSALES: edicion de numeros de camiseta. DESCARTADO: cosmetico, y los
+  dorsales ya se asignan sin colisiones al fichar/subir perlas.
 
 ## Commiteado y verificado esta sesion (tanda 2: PREDEFINIDAS VISUALES)
 
@@ -87,11 +150,10 @@ dentro de .app como hijas absolutas inset 0, nunca fuera del stage.
 
 El usuario paso 5 capturas del PCF7 que hay que montar (todas pantallas
 propias en el contenedor, lenguaje del manager):
-1. ALINEACION propiamente: tabla con EN..MO+ROL+DEM, secciones JUGADORES
-   CONVOCADOS y NO CONVOCADOS (convocatoria de 18 para el partido — concepto
-   nuevo), panel derecho PARAMETROS/CALIFICACION/MEDIA EQUIPO, categorias
-   PORTERO/PASE/REGATE/REMATE/ENTRADAS/TIRO, ENTRENAMIENTO/LESIONADOS/
-   ESTADISTICAS/VOLVER y minicampo con flechas.
+1. ~~ALINEACION propiamente~~ — HECHO (tanda 3, ver arriba). Unico resto
+   menor anotado: el minicampo no pinta las flechas de avanzadas (se editan
+   en la pizarra; meterlas aqui seria duplicar la pizarra — si al usuario lo
+   echa en falta se valoran en solo lectura).
 2. ENTRENAMIENTO: tabla por lineas (POR/DEF/MED/DEL) con estrellas EF y ME,
    asignacion de entrenamiento por atributo (GENERAL/VELOCIDAD/RESISTENCIA/
    AGRESIVIDAD/CALIDAD/E.FORMA/PORTERO/PASE/REGATE/REMATE/ENTRADAS/TIRO),
@@ -107,16 +169,22 @@ propias en el contenedor, lenguaje del manager):
    coste; SUELDO MENSUAL/COSTE MENSUAL al pie; PARAM/CALIF. Economia de
    salarios por jugador (hoy solo hay baseWages global).
 
-## LO QUE FALTA de la tactica (proxima sesion, en orden)
+## LO QUE FALTA (proximas sesiones, en orden orientativo del usuario)
 
-1. ~~PREDEFINIDAS VISUALES~~ — HECHO (tanda 2, ver arriba).
-2. PARAM/CALIF/DORSALES del panel derecho original — secundario, evaluar.
-3. Refinamientos de AVANZADAS si al usuario le chirrria al probarlas:
+1. ~~PREDEFINIDAS VISUALES~~ — HECHO (tanda 2).
+2. ~~PARAM/CALIF/DORSALES del panel derecho original~~ — EVALUADO (ver
+   seccion propia: MEDIA EQUIPO entro, el resto descartado con criterio).
+3. ~~ALINEACION con convocatoria de 18~~ — HECHO (tanda 3).
+4. ENTRENAMIENTO (siguiente pantalla, spec en la seccion de capturas).
+5. LESIONADOS, luego ESTADISTICAS, luego SEGUROS (en ese orden, una por
+   sesion, cada una jugable; ESTADISTICAS arrastra la dependencia de
+   contadores por partido que tambien alimentaria CALIFICACION).
+6. Refinamientos de AVANZADAS si al usuario le chirrria al probarlas:
    portero editable en repliegue, mas zonas de balon (el original llegaba a
    una matriz mucho mas fina) y i18n de las nuevas cadenas (hoy caen al
-   fallback español en otros idiomas).
-4. Afinar tabla de la pizarra si al usuario le chirrria algo (probar primero).
-5. i18n del museo sigue pendiente (~20 frases x 8 idiomas, mecanico).
+   fallback español en otros idiomas — lo mismo valen las de alineacion).
+7. Afinar tabla de la pizarra si al usuario le chirrria algo (probar primero).
+8. i18n del museo sigue pendiente (~20 frases x 8 idiomas, mecanico).
 
 ## Reglas operativas vigentes
 

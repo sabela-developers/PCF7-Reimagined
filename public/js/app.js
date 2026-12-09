@@ -315,8 +315,8 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1 };
-  let screenName = null, screenArg = null;
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1 };
+  let screenName = null, screenArg = null, screenReturn = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
   let tacMode = 'pizarra', advTab = 'general', advSlot = 1, advBall = { x: 32, y: 46 };
 
@@ -891,33 +891,111 @@
       };
     },
 
+    /* ALINEACIÓN como pantalla propia: convocatoria de 18 + once + media de
+       equipo. La tabla separa convocados y no convocados; los botones +/− de
+       cada fila mueven al jugador, y el clic en la fila de un convocado lo
+       selecciona para colocarlo en el campo (el mismo camino que la pizarra).
+       No convive con el editor modal antiguo: este ES el editor del once. */
     alineacion() {
       const s = S();
       const slots = D.formations[s.formation];
       const xi = new Set(s.xi);
       const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
+      const attr = (p, k) => (p.params && p.params[k]) || clamp(Math.round((p.med || 70) * 0.92), 40, 99);
+      const demOf = id => {
+        const i = s.xi.indexOf(id);
+        return i >= 0 && slots[i] ? slots[i].pos : null;
+      };
+      const byPosMed = (a, b) => order[a.pos] - order[b.pos] || b.med - a.med;
+      const conv = s.squad.filter(p => L.isConvocado(p.id)).sort(byPosMed);
+      const noConv = s.squad.filter(p => !L.isConvocado(p.id)).sort(byPosMed);
+      const nFit = conv.filter(p => !p.injured).length;
+
+      const filaJ = p => {
+        const enXi = xi.has(p.id);
+        const enConv = L.isConvocado(p.id);
+        const dem = demOf(p.id);
+        const btn = enConv
+          ? `<button class="ali__convbtn ali__convbtn--out" data-action="conv-toggle" data-arg="${p.id}" title="${esc(t('Sacar de la convocatoria'))}" aria-label="${esc(t('Sacar a {p} de la convocatoria', { p: p.short }))}">−</button>`
+          : `<button class="ali__convbtn" data-action="conv-toggle" data-arg="${p.id}" title="${esc(t('Convocar para el partido'))}" aria-label="${esc(t('Convocar a {p}', { p: p.short }))}" ${p.injured ? 'disabled' : ''}>+</button>`;
+        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${enXi ? ' is-xi' : ''}${p.injured ? ' is-injured' : ''}${enConv ? '' : ' ali__row--out'}${selSlot === 'p' + p.id ? ' is-selected' : ''}" data-action="tac-player" data-arg="${p.id}">
+          <td class="num">${p.num}</td>
+          <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : ''}</td>
+          <td class="num">${attr(p, 'EN')}</td><td class="num">${attr(p, 'VE')}</td><td class="num">${attr(p, 'RE')}</td>
+          <td class="num">${attr(p, 'AG')}</td><td class="num">${attr(p, 'CA')}</td>
+          <td class="num tac-row__med">${p.med}</td>
+          <td class="num">${p.form}</td><td class="num">${p.moral}</td>
+          <td class="tac-row__rol">${t(POS_SHORT[p.pos])}</td>
+          <td class="tac-row__dem">${dem ? t(POS_SHORT[dem]) : '—'}</td>
+          <td class="num ali__convcell">${btn}</td>
+        </tr>`;
+      };
+      const sepRow = (txt, cls) => `<tr class="ali__sep ${cls}"><td colspan="13">${txt}</td></tr>`;
+
       const pitch = slots.map((sl, i) => {
         const p = L.player(s.xi[i]);
         return `<button class="slot${sl.pos === 'POR' ? ' slot--gk' : ''}${selSlot === i ? ' is-selected' : ''}${p && p.injured ? ' is-injured' : ''}"
             style="left:${sl.x}%;top:${sl.y}%" data-action="pick-slot" data-arg="${i}">
           <span class="slot__shirt">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
       }).join('');
-      const bench = s.squad.filter(p => !xi.has(p.id)).sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
-      const selected = selSlot != null ? L.player(s.xi[selSlot]) : null;
+
+      /* MEDIA EQUIPO: promedios del once por categoría PCF. El portero no
+         arrastra sus números de campo a las medias de los demás — la
+         categoría PORTERO es solo suya. */
+      const xiP = s.xi.map(L.player).filter(Boolean);
+      const campo = xiP.filter(p => p.pos !== 'POR');
+      const portero = xiP.find(p => p.pos === 'POR');
+      const avgOf = (list, k) => list.length ? Math.round(list.reduce((a, p) => a + attr(p, k), 0) / list.length) : 0;
+      const medias = [
+        ['Portero', portero ? attr(portero, 'PO') : 0],
+        ['Pase', avgOf(campo, 'PA')],
+        ['Regate', avgOf(campo, 'AG')],
+        ['Remate', avgOf(campo, 'FE')],
+        ['Entradas', avgOf(campo, 'EN')],
+        ['Tiro', avgOf(campo, 'TI')]
+      ];
+      const mediaEq = xiP.length ? Math.round(xiP.reduce((a, p) => a + p.med, 0) / xiP.length) : 0;
+
+      const selPlayer = typeof selSlot === 'string' && selSlot[0] === 'p' ? L.player(selSlot.slice(1)) : null;
       return {
-        tag: t('Alineación'), title: `${t('Once titular')} · ${fName(s.formation)}`,
-        html: `<div class="lineup">
-          <div class="pitch">${G.pitchLines()}${pitch}</div>
-          <div class="lineup__side">
-            <div class="field"><span class="field__label">${t('Sistema')}</span>${formationButtons()}</div>
-            <p class="note">${selected
-              ? t('Cambiando a {p}: elige un suplente o pulsa otro titular para intercambiarlos.', { p: `<strong>${esc(selected.short)}</strong>` })
-              : t('Pulsa un jugador del campo y después un suplente (u otro titular) para cambiarlos.')}</p>
-            <div class="list bench">${bench.map(p => `<button class="item item--bench" data-action="pick-bench" data-arg="${p.id}" ${p.injured ? 'disabled' : ''}>
-                <span class="tag pos-${p.pos}">${t(POS_SHORT[p.pos])}</span><span class="item__main"><span class="item__title">${p.num}. ${esc(p.short)}</span></span>
-                ${p.injured ? `<span class="status status--bad">${t('Lesión')}</span>` : `<span class="item__media">${p.med}</span>`}</button>`).join('')}</div>
-            <button class="btn" data-action="auto-xi">${t('Alineación automática')}</button>
-          </div></div>`
+        tag: t('Alineación'), title: `${t('Alineación y convocatoria')} · ${fName(s.formation)}`,
+        html: `<div class="ali">
+          <div class="ali__main">
+            <div class="ali__bar">
+              <span class="ali__count${conv.length >= L.MAX_CONV ? ' is-full' : ''}">${t('Convocatoria')} <b>${conv.length}/${L.MAX_CONV}</b></span>
+              <button class="btn" data-action="conv-auto" data-tip="${esc(t('Los 18 mejores sanos con al menos dos porteros'))}">${t('Convocatoria automática')}</button>
+              <button class="btn" data-action="auto-xi" data-tip="${esc(t('El segundo entrenador elige el once entre los convocados'))}">${t('Alineación automática')}</button>
+            </div>
+            <div class="ali__tablewrap">
+            <table class="tbl tac__table ali__table"><thead><tr>
+              <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th>
+              <th class="num" title="${t('Entradas')}">${t('EN')}</th><th class="num" title="${t('Velocidad')}">${t('VE')}</th>
+              <th class="num" title="${t('Resistencia')}">${t('RE')}</th><th class="num" title="${t('Regate')}">${t('AG')}</th>
+              <th class="num" title="${t('Calidad')}">${t('CA')}</th><th class="num" title="${t('Media')}">${t('ME')}</th>
+              <th class="num" title="${t('Estado de forma')}">${t('EF')}</th><th class="num" title="${t('Moral')}">${t('MO')}</th>
+              <th title="${t('Demarcación natural')}">${t('Rol')}</th><th title="${t('Demarcación en el sistema')}">${t('Dem')}</th>
+              <th class="num" title="${t('Convocatoria')}">${t('C')}</th>
+            </tr></thead><tbody>
+              ${sepRow(t('Jugadores convocados · {n} de {m}', { n: conv.length, m: L.MAX_CONV }), 'ali__sep--in')}
+              ${conv.map(filaJ).join('')}
+              ${sepRow(t('Jugadores no convocados'), 'ali__sep--out')}
+              ${noConv.map(filaJ).join('')}
+            </tbody></table>
+            </div>
+          </div>
+          <div class="ali__side">
+            <div class="pitch ali__pitch">${G.pitchLines()}${pitch}</div>
+            <div class="ali__media">
+              <div class="ali__mediahead"><span>${t('Media equipo')}</span><b>${mediaEq}</b></div>
+              ${medias.map(([k, v]) => `<div class="ali__medrow"><span class="ali__medk">${t(k)}</span><span class="ali__medbar"><i style="--v:${v}%"></i></span><b>${v}</b></div>`).join('')}
+            </div>
+            <div class="field ali__systems"><span class="field__label">${t('Sistema')}</span>${formationButtons()}</div>
+            <p class="note">${selPlayer
+              ? t('Colocando a {p}: pulsa una posición del campo.', { p: `<strong>${esc(selPlayer.short)}</strong>` })
+              : t('Pulsa un convocado de la tabla y después una posición del campo para colocarlo. Con + y − mueves jugadores dentro y fuera de la convocatoria: solo los convocados pueden jugar el partido.')}</p>
+            ${nFit < 11 ? `<p class="note ali__warn">${t('¡Ojo! Hay menos de once convocados sanos: el segundo tendrá que improvisar.')}</p>` : ''}
+          </div>
+        </div>`
       };
     },
 
@@ -966,7 +1044,7 @@
             <table class="tbl tac__table"><thead><tr>
               <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th>
               <th class="num" title="${t('Entradas')}">${t('EN')}</th><th class="num" title="${t('Velocidad')}">${t('VE')}</th>
-              <th class="num" title="${t('Remate')}">${t('RE')}</th><th class="num" title="${t('Agilidad')}">${t('AG')}</th>
+              <th class="num" title="${t('Resistencia')}">${t('RE')}</th><th class="num" title="${t('Regate')}">${t('AG')}</th>
               <th class="num" title="${t('Calidad')}">${t('CA')}</th><th class="num" title="${t('Media')}">${t('ME')}</th>
               <th class="num" title="${t('Estado de forma')}">${t('EF')}</th><th class="num" title="${t('Moral')}">${t('MO')}</th>
               <th title="${t('Demarcación natural')}">${t('Rol')}</th><th title="${t('Demarcación en el sistema')}">${t('Dem')}</th>
@@ -1032,8 +1110,8 @@
             <p class="note">${t('Pulsa + para añadir un lanzador a la lista activa. Los cinco primeros ejecutan las tandas en ese orden.')}</p>
             <table class="tbl tir__table"><thead><tr>
               <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th>
-              <th class="num" title="${t('Velocidad')}">${t('VE')}</th><th class="num" title="${t('Remate')}">${t('RE')}</th>
-              <th class="num" title="${t('Agilidad')}">${t('AG')}</th><th class="num" title="${t('Calidad')}">${t('CA')}</th>
+              <th class="num" title="${t('Velocidad')}">${t('VE')}</th><th class="num" title="${t('Resistencia')}">${t('RE')}</th>
+              <th class="num" title="${t('Regate')}">${t('AG')}</th><th class="num" title="${t('Calidad')}">${t('CA')}</th>
               <th>${t('Rol')}</th><th class="num" title="${t('Puntería')}">${t('Ti')}</th><th></th>
             </tr></thead><tbody>${plantilla.map(p => `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${xi.has(p.id) ? ' is-xi' : ''}">
               <td class="num">${p.num}</td><td class="tac-row__name">${esc(p.short)}</td>
@@ -1315,6 +1393,9 @@
   }
 
   function showScreen(name, arg) {
+    /* La selección de jugador/slot no viaja entre pantallas: cada una empieza
+       limpia; dentro de la misma se conserva al refrescar. */
+    if (name !== screenName) selSlot = null;
     const cfg = SECTIONS[name](arg);
     const sc = $('#screen'), body = $('#scr-body');
     $('#scr-tag').textContent = cfg.tag;
@@ -1341,6 +1422,7 @@
     const sc = $('#screen');
     if (sc.hidden) return;
     screenName = null; screenArg = null;
+    selSlot = null;
     $('#stage').classList.remove('has-screen');
     renderAll();
     if (!instant && SET.get('transitions')) {
@@ -1350,6 +1432,17 @@
     } else {
       sc.classList.remove('is-entering', 'is-leaving');
       sc.hidden = true;
+    }
+    /* Si la pantalla se abrió desde un modal (la previa del partido, p.ej.),
+       se vuelve a él tal y como estaba: el partido sigue sin jugarse. */
+    if (screenReturn) {
+      const back = screenReturn;
+      screenReturn = null;
+      if (back.name && SECTIONS[back.name] && !SCREEN_VIEWS[back.name]) {
+        current = back.name;
+        currentArg = back.arg;
+        showModal(SECTIONS[back.name](back.arg));
+      }
     }
   }
 
@@ -1364,13 +1457,21 @@
     if (name === 'tacticas' && screenName === 'tiradores') tacMode = 'pizarra';
     if (SCREEN_VIEWS[name]) {
       const m = $('#modal');
-      if (!m.hidden) { clearTimeout(leaving); leaving = null; m.classList.remove('is-entering', 'is-leaving'); m.hidden = true; current = null; }
+      /* Si la pantalla se abre desde un modal (p.ej. «Revisar alineación» en la
+         previa del partido), se recuerda para volver a él al cerrar: el míster
+         no pierde el sitio donde estaba. */
+      if (!m.hidden) {
+        if (!screenOpen()) screenReturn = { name: current, arg: currentArg };
+        clearTimeout(leaving); leaving = null;
+        m.classList.remove('is-entering', 'is-leaving');
+        m.hidden = true; current = null;
+      }
       if (name === 'resultados' && screenName !== 'resultados') resultsView = null;
       showScreen(name, arg);
       return;
     }
     if (name === 'resultados') resultsView = null;
-    if (name !== 'alineacion') selSlot = null;
+    selSlot = null;
     const wasOpen = !$('#modal').hidden;
     current = name;
     currentArg = arg;
@@ -1541,12 +1642,47 @@
     },
     'adv-restart': () => { Sound.click(); refresh(); },
     'tac-player': (arg) => {
-      /* Clic en la tabla de la pizarra: si hay un slot del campo elegido, el
-         jugador ocupa esa posicion; si no, queda seleccionado para colocar. */
+      /* Clic en la tabla (pizarra o alineación): si hay un slot del campo
+         elegido, el jugador ocupa esa posición; si no, queda seleccionado
+         para colocar. Solo los convocados pueden entrar en el once. */
       const id = arg;
-      if (selSlot != null && typeof selSlot === 'number') { L.setSlot(selSlot, id); selSlot = null; }
+      const p = L.player(id);
+      if (!p) return;
+      if (!L.isConvocado(id)) {
+        if (selSlot != null && typeof selSlot === 'number') selSlot = null;
+        toast(t('{p} no está en la convocatoria: convócalo primero en la pantalla de alineación', { p: p.short }), false);
+        Sound.click(); refresh();
+        return;
+      }
+      if (selSlot != null && typeof selSlot === 'number') {
+        if (!L.setSlot(selSlot, id)) toast(t('No se puede colocar ahí'), false);
+        selSlot = null;
+      }
       else selSlot = selSlot === 'p' + id ? null : 'p' + id;
       Sound.click(); refresh();
+    },
+    'conv-toggle': (arg) => {
+      const r = L.toggleConvocado(arg);
+      const p = L.player(arg);
+      if (r === true) Sound.click();
+      else {
+        const why = {
+          lesionado: t('{p} está lesionado: no puede ser convocado', { p: p ? p.short : '' }),
+          llena: t('La convocatoria está completa ({n}): saca a alguien primero', { n: L.MAX_CONV }),
+          minimo: t('No puedes dejar la convocatoria con menos de {n} sanos', { n: L.MIN_FIT_CONV }),
+          'sin-relevo': t('Es titular y no hay otro convocado sano para su puesto'),
+          'no-esta': t('Jugador no encontrado')
+        }[r] || t('No se pudo cambiar la convocatoria');
+        toast(why, false);
+      }
+      refresh(); renderInfo();
+    },
+    'conv-auto': () => {
+      L.autoConvocatoria();
+      selSlot = null;
+      Sound.click();
+      toast(t('El segundo entrenador propone los {n} mejores sanos', { n: L.MAX_CONV }));
+      refresh(); renderInfo();
     },
     'tk-kind': (arg) => { tkKind = arg; Sound.click(); refresh(); },
     'tk-add': (arg) => {
@@ -1649,7 +1785,10 @@
       Sound.click();
       /* selSlot puede ser un jugador elegido en la tabla de la pizarra
          ('p'+id): el slot pulsado pasa a ser suyo. */
-      if (typeof selSlot === 'string' && selSlot[0] === 'p') { L.setSlot(i, selSlot.slice(1)); selSlot = null; refresh(); renderInfo(); return; }
+      if (typeof selSlot === 'string' && selSlot[0] === 'p') {
+        if (!L.setSlot(i, selSlot.slice(1))) toast(t('Ese jugador no está en la convocatoria'), false);
+        selSlot = null; refresh(); renderInfo(); return;
+      }
       if (selSlot == null) selSlot = i;
       else if (selSlot === i) selSlot = null;
       else {
@@ -1657,13 +1796,6 @@
         [xi[selSlot], xi[i]] = [xi[i], xi[selSlot]];
         selSlot = null;
       }
-      refresh(); renderInfo();
-    },
-    'pick-bench'(id) {
-      if (selSlot == null) { toast(t('Primero pulsa en el campo al jugador que quieres cambiar'), false); return; }
-      Sound.click();
-      L.setSlot(selSlot, id);
-      selSlot = null;
       refresh(); renderInfo();
     },
     'auto-xi'() { L.autoPick(); selSlot = null; Sound.click(); refresh(); renderInfo(); },

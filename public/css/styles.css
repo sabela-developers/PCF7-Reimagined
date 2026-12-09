@@ -1185,8 +1185,7 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 .seg button:hover { border-color: var(--gold); }
 .seg button.is-on { background: var(--gold); border-color: var(--gold); color: var(--ink); }
 
-/* Alineación */
-.lineup { display: grid; grid-template-columns: minmax(0, 430px) 1fr; gap: 18px; align-items: start; }
+/* Alineación: la pantalla propia vive en .ali (ver más abajo) */
 .pitch {
   position: relative;
   aspect-ratio: 68 / 80;
@@ -1230,8 +1229,6 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 .slot:hover .slot__shirt { transform: scale(1.1); }
 .slot.is-selected .slot__shirt { box-shadow: 0 0 0 3px var(--gold), 0 0 14px var(--gold); }
 .slot.is-injured .slot__name { background: #991b1b; }
-.lineup__side { display: flex; flex-direction: column; gap: 4px; }
-
 /* Selector de sistemas: minicampos clicables estilo PCF7. Cada tarjeta es
    un botón con el dibujo del sistema (11 puntos, portero en oro) y su nombre;
    la activa se resalta en oro. Sin imágenes: todo SVG inline. */
@@ -1277,14 +1274,9 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 
 /* Contextos: la columna de alineación (~490 px en el modal) y la pizarra
    (400 px) componen el mismo patrón 6+5; la pizarra usa tarjetas compactas. */
-.tac__controls .fgrid { gap: 6px; }
-.tac__controls .fmini { width: 57px; padding: 4px 4px 5px; gap: 3px; }
-.tac__controls .fmini__name { font-size: 9px; letter-spacing: .01em; }
-.bench { max-height: 300px; overflow-y: auto; margin-bottom: 12px; padding-right: 4px; }
-.item--bench { padding: 6px 10px; }
-.item--bench:hover:not(:disabled) { border-color: var(--gold); }
-.item--bench .item__title { font-size: 16px; }
-
+.tac__controls .fgrid, .ali__systems .fgrid { gap: 6px; }
+.tac__controls .fmini, .ali__systems .fmini { width: 57px; padding: 4px 4px 5px; gap: 3px; }
+.tac__controls .fmini__name, .ali__systems .fmini__name { font-size: 9px; letter-spacing: .01em; }
 .tactics { max-width: 620px; }
 
 /* Rival */
@@ -1658,8 +1650,7 @@ html.no-anim .modal__panel, html.no-anim .modal__body, html.no-anim .toast, html
   .modal__foot .btn { width: 100%; }
   .tbl { display: block; overflow-x: auto; white-space: nowrap; }
   .cards--3, .cards--4 { grid-template-columns: repeat(2, 1fr); }
-  .lineup, .rival, .report, .stadium-hero, .cup-hero { grid-template-columns: 1fr; }
-  .lineup .pitch { max-width: 440px; width: 100%; margin: 0 auto; }
+  .rival, .report, .stadium-hero, .cup-hero { grid-template-columns: 1fr; }
   .rival__crest svg { width: 100px; height: 114px; }
   .staff-list, .news { grid-template-columns: 1fr; }
   .item { flex-wrap: wrap; }
@@ -4882,6 +4873,50 @@ html.no-anim .scr.is-entering,html.no-anim .scr.is-leaving{animation:none}
  background:rgba(6,20,58,.6);color:#cfd8f0;font-size:10px;cursor:pointer}
 .tir__ops button:hover:not(:disabled){border-color:#b99553;color:#f3d28e}
 .tir__ops button:disabled{opacity:.3;cursor:default}
+
+/* ---------------- ALINEACION (pantalla propia) ----------------
+   Convocatoria de 18 + once + media equipo. Misma grama que la pizarra:
+   tabla a la izquierda con secciones separadas, panel derecho con campo,
+   medias por categoria y sistemas. Lenguaje navy/oro del manager. */
+.ali{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;flex:1;min-height:0}
+.ali__main{display:flex;flex-direction:column;min-height:0;gap:10px}
+.ali__tablewrap{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;border:1px solid rgba(var(--th4-rgb)/.12);border-radius:8px;background:rgba(var(--tb132-rgb)/.5)}
+.ali__bar{flex:none;display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid rgba(var(--th4-rgb)/.14);border-radius:8px;
+ background:linear-gradient(90deg,rgba(19,48,111,.75),rgba(6,20,58,.6))}
+.ali__bar .btn{padding:6px 12px;font-size:12px}
+.ali__count{margin-right:auto;padding:5px 14px;border-radius:16px;border:1px solid rgba(185,149,83,.5);
+ color:#e8eefc;font:800 12px 'Chakra Petch',sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.ali__count b{color:#f3d28e;font-size:14px}
+.ali__count.is-full{border-color:#d4af37;box-shadow:0 0 10px rgba(212,175,55,.25)}
+.ali__sep td{padding:6px 10px;font:800 11px 'Chakra Petch',sans-serif;letter-spacing:.09em;text-transform:uppercase;
+ border-bottom:1px solid rgba(185,149,83,.4)}
+.ali__sep--in td{background:linear-gradient(90deg,rgba(185,149,83,.30),rgba(185,149,83,.08));color:#ffe5a3}
+.ali__sep--out td{background:linear-gradient(90deg,rgba(19,48,111,.65),rgba(6,20,58,.4));color:#9fb2d8}
+.ali__row--out td{opacity:.78}
+.ali__row--out:hover td{opacity:1}
+.ali__convcell{padding:2px 4px !important;text-align:center}
+.ali__convbtn{width:24px;height:24px;border-radius:50%;border:1px solid #b99553;background:rgba(19,48,111,.65);
+ color:#f3d28e;font:800 15px/1 'JetBrains Mono',monospace;cursor:pointer;display:inline-grid;place-items:center}
+.ali__convbtn:hover:not(:disabled){background:#b99553;color:#142030}
+.ali__convbtn:disabled{opacity:.28;cursor:default}
+.ali__convbtn--out{border-color:rgba(220,90,90,.65);color:#fca5a5}
+.ali__convbtn--out:hover:not(:disabled){background:rgba(153,27,27,.85);color:#fff}
+.ali__side{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.ali__pitch{flex:none;width:min(100%,330px);margin:0 auto;aspect-ratio:68/80;border-radius:10px;overflow:hidden}
+.ali__media{flex:none;border:1px solid rgba(185,149,83,.35);border-radius:8px;padding:10px 12px;
+ background:linear-gradient(160deg,rgba(19,48,111,.6),rgba(6,20,58,.75))}
+.ali__mediahead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;
+ padding-bottom:6px;border-bottom:1px solid rgba(185,149,83,.35);
+ font:800 13px 'Chakra Petch',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff0cd}
+.ali__mediahead b{font:800 22px 'JetBrains Mono',monospace;color:#f3d28e;text-shadow:0 0 12px rgba(212,175,55,.4)}
+.ali__medrow{display:flex;align-items:center;gap:8px;padding:2px 0;font-size:12px}
+.ali__medk{flex:none;width:70px;font:700 10px 'Chakra Petch',sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#c9d5ea}
+.ali__medbar{flex:1;height:7px;border-radius:4px;background:rgba(2,6,23,.55);overflow:hidden}
+.ali__medbar i{display:block;height:100%;width:var(--v,0%);border-radius:4px;
+ background:linear-gradient(90deg,#8a6d2f,#d4af37 70%,#ffe5a3)}
+.ali__medrow b{flex:none;width:24px;text-align:right;font:800 12px 'JetBrains Mono',monospace;color:#f3d28e}
+.ali__systems{flex:none}
+.ali__warn{color:#fca5a5 !important;border-left:3px solid rgba(220,90,90,.7);padding-left:8px}
 
 /* ---------------- TACTICA AVANZADA ----------------
    Editor por fases dentro de la pantalla de tactica: campo grande a la
