@@ -1031,7 +1031,7 @@ PCF.i18n = (() => {
      táctica sin romper la posición de jugador homónima. */
   const visibleKey = key => String(key).replace(/::[a-z0-9-]+$/i, '');
 
-  function raw(key) {
+  function raw(key, quiet) {
     const fallback = visibleKey(key);
     if (lang === 'es') return fallback;
     /* Las cadenas vacías o de solo espacios no son claves de interfaz: los
@@ -1043,25 +1043,39 @@ PCF.i18n = (() => {
     /* Las cadenas sin ninguna letra (simbolos como «—», separadores, cifras)
        no son texto traducible en ningun idioma: se resuelven contra T si
        tienen fila, pero no se anotan como deuda cuando faltan. */
-    if (/\p{L}/u.test(fallback)) missing.add(key);
+    if (!quiet && /\p{L}/u.test(fallback)) missing.add(key);
     return fallback;
   }
+
+  const interp = (s, params) => {
+    if (!params) return s;
+    return s.replace(/\{(\w+)\}/g, (_, k) => {
+      const v = params[k];
+      if (v == null || v === '') return '';
+      if (typeof v === 'object' && v.key) return t(v.key, v.params);
+      /* '@x' traduce la clave de interfaz x al mostrarse; '@@x' es un dato
+         del pack (nombre propio): se resuelve contra T si tiene fila pero
+         no se anota como deuda cuando falta — la misma regla de tData. */
+      if (typeof v === 'string' && v[0] === '@') return v[1] === '@' ? raw(v.slice(2), true) : raw(v.slice(1));
+      return String(v);
+    });
+  };
 
   /* t('Jornada {n}', { n: 5 }). Un parámetro puede ser otra plantilla
      ({ key, params }) o un texto a traducir prefijado con '@'. */
   function t(key, params) {
     if (key == null) return '';
-    let s = raw(key);
-    if (params) {
-      s = s.replace(/\{(\w+)\}/g, (_, k) => {
-        const v = params[k];
-        if (v == null || v === '') return '';
-        if (typeof v === 'object' && v.key) return t(v.key, v.params);
-        if (typeof v === 'string' && v[0] === '@') return raw(v.slice(1));
-        return String(v);
-      });
-    }
-    return s;
+    return interp(raw(key), params);
+  }
+
+  /* Cadenas que vienen de los packs de datos (nombres propios de competición
+     como «La Liga» o «Premier League»): no son texto de interfaz traducible.
+     Se resuelven contra T por si el nombre es genérico y tiene fila («Copa
+     del Rey», «Primera división» — esos siguen flexionando por idioma), pero
+     no se anotan como deuda cuando no la tienen. */
+  function tData(key, params) {
+    if (key == null) return '';
+    return interp(raw(key, true), params);
   }
 
   const localeOf = () => (LANGS.find(l => l.code === lang) || LANGS[0]).locale;
@@ -1104,7 +1118,7 @@ PCF.i18n = (() => {
   const flag = code => `<svg viewBox="0 0 30 20" class="flag" aria-hidden="true" focusable="false">${FLAGS[code] || ''}<rect width="30" height="20" fill="none" stroke="rgba(0,0,0,.25)"/></svg>`;
 
   return {
-    LANGS, t, number, dateLong, dateShort, flag, missing,
+    LANGS, t, tData, number, dateLong, dateShort, flag, missing,
     get lang() { return lang; },
     setLang(code) { lang = LANGS.some(l => l.code === code) ? code : 'es'; }
   };

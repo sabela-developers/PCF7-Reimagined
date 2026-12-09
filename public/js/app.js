@@ -7,7 +7,7 @@
   'use strict';
 
   const D = PCF.DATA, L = PCF.league, G = PCF.gfx, I = PCF.i18n;
-  const t = I.t;
+  const t = I.t, tData = I.tData;
   const U = D.userTeam;
   const STAGE_W = 1440, STAGE_H = 900;
   const $ = (s, root = document) => root.querySelector(s);
@@ -67,8 +67,11 @@
   const coachOf = tm => (tm.id === U ? D.userManager : tm.coach || (tm.country ? t(tm.country) : '') || tm.league || '');
   const roleOf = tm => t(tm.id === U ? 'Mánager' : tm.coach ? 'Entrenador' : tm.country ? 'País' : 'Categoría');
   const compOf = i => L.COMPS[L.eventAt(i).comp];
-  const compName = c => t(c.name);
-  const compShort = c => t(c.short);
+  /* Los nombres y siglas de competición vienen del pack de datos («La Liga»)
+     o del data.js genérico («Copa del Rey»): son datos, no interfaz — tData
+     traduce los genéricos con fila en T y no anota deuda con los propios. */
+  const compName = c => tData(c.name);
+  const compShort = c => tData(c.short);
   const levelBars = (n, max = 5) =>
     `<span class="level" aria-label="${esc(t('Nivel {n} de {m}', { n, m: max }))}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   const outcomeLetter = o => t({ V: 'V', E: 'E', D: 'D' }[o]);

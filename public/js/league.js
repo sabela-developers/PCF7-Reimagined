@@ -1519,7 +1519,7 @@ PCF.league = (() => {
     const counts = scorers.reduce((m, n) => (m[n] = (m[n] || 0) + 1, m), {});
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
     const detail = !top ? '' : { key: top[1] >= 3 ? ' con hat-trick de {p}' : top[1] === 2 ? ' con doblete de {p}' : ' con gol de {p}', params: { p: top[0] } };
-    const where = r.comp === 'liga' ? '' : { key: ' ({comp}, {round})', params: { comp: '@' + C[r.comp].name, round: r.roundLabel } };
+    const where = r.comp === 'liga' ? '' : { key: ' ({comp}, {round})', params: { comp: '@@' + C[r.comp].name, round: r.roundLabel } };
     const p = { u, rv, ug: r.ug, rg: r.rg, detail, where };
     if (r.outcome === 'V') return { key: 'El {u} gana {ug}-{rg} al {rv}{detail}{where}.', params: p };
     if (r.outcome === 'E') return { key: 'Empate a {ug} entre el {u} y el {rv}{detail}{where}.', params: p };
@@ -1553,7 +1553,7 @@ PCF.league = (() => {
     const m = simMatch(fx.h, fx.a, fx.neutral);
     const tie = S.cups[e.comp].ties[e.round];
     tie.legs[e.leg] = m;
-    return { m, tag: { key: '{c} {r}', params: { c: '@' + C[e.comp].short, r: '@' + C[e.comp].rounds[e.round].name } }, tie };
+    return { m, tag: { key: '{c} {r}', params: { c: '@@' + C[e.comp].short, r: '@' + C[e.comp].rounds[e.round].name } }, tie };
   }
 
   /* Resuelve la eliminatoria si era el último partido: global, penaltis, premio y noticias. */
@@ -1585,17 +1585,17 @@ PCF.league = (() => {
     tie.pens = pens;
     const comp = C[e.comp], round = comp.rounds[e.round], rival = TEAM[tie.opp];
     const base = {
-      u: TEAM[U].name, rv: rival.name, comp: '@' + comp.name, round: '@' + round.name, venue: comp.finalVenue,
+      u: TEAM[U].name, rv: rival.name, comp: '@@' + comp.name, round: '@' + round.name, venue: comp.finalVenue,
       agg: e.legs > 1 ? { key: ' (global {a}-{b})', params: { a: ug, b: og } } : '',
       pens: pens ? { key: ' en los penaltis ({a}-{b})', params: { a: pens[0], b: pens[1] } } : ''
     };
     if (won && round.final) {
       S.cups[e.comp].champion = true;
       S.cups[e.comp].alive = false;
-      ledger('Premio: campeón de la {comp}', { comp: '@' + comp.name }, comp.prize * 4);
+      ledger('Premio: campeón de la {comp}', { comp: '@@' + comp.name }, comp.prize * 4);
       addNews('¡El {u} es campeón de la {comp}! Vence al {rv}{pens} en {venue}.', base, comp.short);
     } else if (won) {
-      ledger('Premio: {comp} {round} superada', { comp: '@' + comp.short, round: '@' + round.name }, comp.prize);
+      ledger('Premio: {comp} {round} superada', { comp: '@@' + comp.short, round: '@' + round.name }, comp.prize);
       addNews('El {u} supera la ronda ({round}) de la {comp} ante el {rv}{agg}{pens}.', base, comp.short);
     } else {
       S.cups[e.comp].alive = false;
