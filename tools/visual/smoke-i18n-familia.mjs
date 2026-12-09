@@ -215,8 +215,12 @@ for (const lang of ['it', 'fr', 'de']) {
   /* comprobación positiva: las traducciones se ven de verdad */
   const exp = EXPECT[lang];
   const todoTexto = Object.values(textoVisible).join('\n');
-  for (const tab of exp.tabs) check(todoTexto.includes(tab), `${lang}: no se ve la pestaña traducida «${tab}» en ninguna pantalla`);
-  check(todoTexto.includes(exp.pie), `${lang}: no se ve el pie «${exp.pie}» traducido`);
+  /* las pestañas de la familia y el pie llevan text-transform: uppercase en
+     el lenguaje de cabeceras del escritorio (1d7a381) e innerText devuelve
+     el texto ya transformado: comparar insensible a caso, igual que los h3 */
+  const todoLow = todoTexto.toLowerCase();
+  for (const tab of exp.tabs) check(todoLow.includes(tab.toLowerCase()), `${lang}: no se ve la pestaña traducida «${tab}» en ninguna pantalla`);
+  check(todoLow.includes(exp.pie.toLowerCase()), `${lang}: no se ve el pie «${exp.pie}» traducido`);
   /* los h3 de parte/honestidad llevan text-transform: uppercase en CSS y
      innerText devuelve el texto ya transformado: comparar insensible a caso */
   const calLow = textoVisible.calificacion.toLowerCase();

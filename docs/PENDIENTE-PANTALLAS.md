@@ -1,4 +1,79 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — i18n base de datos + museo CERRADO)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — claves muertas de T podadas, deuda a CERO)
+
+## Sesion 2026-12-10 (linea i18n, noche): PODA DE LAS 32 CLAVES MUERTAS — detector a CERO, CERRADO
+
+- TANDA: la limpieza aplazada de las claves muertas de T (candidato 2a del
+  orden acordado — sigue SIN haber veredicto del usuario sobre la panoramica
+  del launcher: ni commits ni notas al respecto). Verificacion una a una
+  antes de borrar (herramienta `tools/_verify-dead2.mjs`): composicion por
+  concatenacion/template, uso como `'@clave'` en parametros, fallback de
+  homonimo `::`, menciones exactas en harnesses y la clave de una letra «P»
+  a mano. Resultado: las 32 eran muertas de verdad — casi todas vestigios de
+  redisenos (modal abandonar viejo, alineacion pre-convocatoria, pizarra
+  vieja, launcher viejo) y dos plantillas de noticia SUSTITUIDAS por vivas:
+  la de directiva con «pesetas» fija vive hoy como `...{u}...` (league.js:171)
+  y la europea con «Copa de la UEFA» fija vive como `...la {ec} y la Copa...`
+  (league.js:167, desde Europa en dos pisos). Falsas alarmas resueltas:
+  «Volver al menu principal» solo vive en un comentario del harness de
+  opciones; «Pulsa un jugador...» y «La dificultad cambia...» comparten
+  prefijo con claves VIVAS distintas pero no son ellas.
+- PODA: `tools/_prune-dead-i18n.mjs` (conteo exacto, aborta si algo no
+  cuadra): T 1090→1058 filas y `node tools/_dead-i18n.mjs` queda en **0
+  candidatas** (era 32). Por construccion no puede cambiar ningun render:
+  en español t() nunca consulta T y las claves no las referenciaba nadie.
+- REPARACION colateral dentro de la misma higiene i18n (el hueco inverso:
+  clave VIVA sin fila): el boton `tac__predefbtn` del modal de predefinidas
+  (49e426a, sesion paralela) llama a `t('Tácticas predef.')` y no tenia fila
+  — smoke-i18n-tactica llevaba ROJO desde entonces con 21 fallos, todos ese
+  unico literal. Se añaden las filas «Tácticas predef.» y «Tácticas
+  predefinidas» (esta ultima vive en el tooltip del escritorio) y el harness
+  vuelve a VERDE. Nota para la paralela: al añadir interfaz con texto nuevo
+  hay que registrar la fila en T o los 7 idiomas caen al fallback español.
+- VERIFICACION, todos los smoke-i18n repasados en serie contra
+  http://127.0.0.1:5194/: opciones VERDE, competiciones VERDE (el primer
+  intento murio con `PCF is not defined` en la recarga de packboot — raza
+  transitoria conocida, reintentar antes de sospechar), museo VERDE,
+  economia VERDE, tactica VERDE (tras las dos filas), familia: ver abajo.
+  npm test 15/15, npm run build.
+- smoke-i18n-familia QUEDA ROJO por causa AJENA a la poda, documentada con
+  sonda (`tools/_probe-familia.mjs`, commiteada):
+  · 15 fallos originales eran DOS cosas distintas. La primera era contrato
+    del harness: las pestañas de familia llevan `text-transform:uppercase`
+    desde el rediseno de cabeceras (1d7a381) e innerText las devuelve en
+    mayusculas; los positivos que las buscaban en minusculas fallaban salvo
+    que la palabra apareciera por casualidad en otro sitio (por eso en de
+    solo fallaba «Statistiken»). Se corrige el harness a comparacion
+    insensible a caso (el mismo patron que ya usaba para los h3 de
+    calificacion): los 9 positivos de pestañas/pie pasan en it/fr/de.
+  · La segunda es REAL y sigue abierta: **la pantalla de alineacion desborda
+    el invariante de scroll unico** — `.scr__body` 1117px de contenido en
+    757px de hueco (scrollPantalla=360) y `.ali__side` 1052 en 670
+    (scrollLateral=382), IDENTICO en los tres idiomas (estructural, no de
+    texto). No es roto sino degradado: `.scr__body` es overflow-y:auto y el
+    usuario puede scrollear. Ventana de la regresion: el harness paso en
+    verde en 09489ee (14:46) y la paralela afirma en 1d7a381 (18:25)
+    «verificado en vivo: scroll unico en las cinco pantallas de la familia»;
+    hoy falla. Sospechosos: 8c632ea (descartado — fitStage no toca el
+    manager, verificado en la sonda: stage 1440×900 exacto a 1600×900),
+    33c425a/49e426a (improbables por contenido) o la verificacion manual de
+    18:25 en estado distinto (p. ej. menos convocados). La composicion real
+    medida: la parrilla `.ali` (1fr + lateral 356px) apila en el lateral el
+    minicampo (~250px de alto) mas los paneles hasta 1052px — diseño que no
+    cabe en el alto util 670px. Es territorio de la linea de pantallas
+    (convivir con la paralela): NO se toca en esta tanda. PROPUESTA para
+    quien lo recoja: o el lateral acepta scroll interno como ya hace
+    `.ali__tablewrap` (y el harness cambia su contrato a «scroll interno
+    permitido») o el contenido se compacta de verdad (minicampo menor,
+    paneles plegables).
+- HERRAMIENTAS commiteadas: `_verify-dead2.mjs` (verificacion exacta),
+  `_prune-dead-i18n.mjs` (poda con recuento de seguridad) y
+  `_probe-familia.mjs` (sonda del scroll de alineacion). `_verify-dead.mjs`
+  (primera version difusa) se descarto sin commitear.
+- NOTA de operacion: la paralela commiteo fccbbc2 (cimentacion de empleados:
+  staff.js/staffdef.js/EMPLEADOS-PLAN.md ya EN el arbol, inerte sin enlazar
+  en index.html — la integracion F1 es su siguiente paso, tocara index.html
+  y probablemente league.js/app.js). Nada sin commitear suyo al cerrar esta
+  tanda. Logs de cosecha y fasttrack_escudos.py siguen fuera a proposito.
 
 ## Sesion 2026-12-10 (linea i18n): BASE DE DATOS + MUSEO en 7 idiomas — CERRADO
 
