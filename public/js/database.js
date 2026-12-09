@@ -575,13 +575,13 @@ PCF.database = (() => {
           <div class="dbgal__estantes">${estantesHtml}</div>
           <div class="dbgal__cristal-v"></div>
         </div>
-        <div class="dbgal__placa-v"><span class="dbgal__placa-n">${E(g.title)}</span><b class="dbgal__placa-c">${n}</b></div>
+        <div class="dbgal__placa-v"><span class="dbgal__placa-n">${E(api.t(g.title))}</span><b class="dbgal__placa-c">${n}</b></div>
       </div>`;
     };
 
     const meta = ordenados.map(g => ({ title: g.title, n: g.years.length, years: g.years, kind: g.kind || '', comp: g.comp || '' }));
     const historial = ordenados.map(g => `<article class="db-tcard db-tcard--${g.kind}">
-        <h4 class="db-tcard__name">${E(nombreComp(g.title))}<b class="db-tcard__n2">${g.years.length}</b></h4>
+        <h4 class="db-tcard__name">${E(api.t(nombreComp(g.title)))}<b class="db-tcard__n2">${g.years.length}</b></h4>
         <div class="db-tcard__years">${g.years.map(y => `<span>${E(y)}</span>`).join('')}</div>
       </article>`).join('');
     const escudo = tm && G.crest ? G.crest(tm) : '';
@@ -640,7 +640,7 @@ PCF.database = (() => {
     // dato, pero no inflan la vitrina ni el total de trofeos del club.
     const entries = data.map((d, i) => ({ ...d, domIdx: i }))
       .filter(d => !/^l[2-9]/.test(d.kind || ''));
-    entries.forEach(d => { d.title = nombreComp(d.title); });
+    entries.forEach(d => { d.title = t(nombreComp(d.title)); });
     data = entries;
 
     const esCont = g => g.kind === 'eu' || /^UEFA/.test(g.comp || '');
@@ -670,9 +670,9 @@ PCF.database = (() => {
     museum.id = 'db-museum';
     museum.innerHTML = `<header class="museum-top"><span class="museum-crest">${escudoMuseo}</span><div class="museum-headtxt"><div class="museum-kicker">${E(t('Museo oficial · Archivo histórico'))}</div><h1 class="museum-title">${E(t('El museo de los campeones'))}</h1><div class="museum-sub">${E(t('Colección histórica de {club} · Títulos, temporadas y leyendas', { club: clubName }))}</div></div><div class="museum-total"><strong>${total}</strong><span>${E(t('trofeos en la historia'))}</span></div></header>
     <nav class="museum-rooms" aria-label="${E(t('Salas del museo'))}"></nav>
-    <div class="museum-body"><div class="museum-hall"><div class="museum-architecture"><span></span><span></span><span></span></div><div class="museum-room-sign"></div><div class="museum-gallery"></div></div>
+    <div class="museum-body"><div class="museum-hall"><div class="museum-architecture"><span></span><span></span><span></span></div><div class="museum-room-sign"></div><div class="museum-gallery"></div><button type="button" class="museum-nav museum-nav--prev" data-m="prev" aria-label="${E(t('Vitrina anterior'))}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.8 4.5 7.3 12l7.5 7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="museum-nav museum-nav--next" data-m="next" aria-label="${E(t('Vitrina siguiente'))}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9.2 4.5 7.5 7.5-7.5 7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <aside class="museum-info"><h2 data-m="name">${E(t('Elige una vitrina'))}</h2><div class="museum-info-count"><span data-m="count">—</span> <small>${E(t('títulos'))}</small></div><p data-m="desc">${E(t('Selecciona una vitrina para descubrir sus temporadas y recorrer la historia del club.'))}</p><div class="museum-info-label">${E(t('Temporadas conquistadas'))}</div><div class="museum-years" data-m="years"></div><button type="button" class="museum-zoom" data-m="zoom">${E(t('Ficha del trofeo'))}</button><div class="museum-info-foot">${E(t('Archivo histórico · Exposición permanente'))}</div></aside></div>
-    <footer class="museum-controls"><div class="museum-hint">◈ ${E(t('Arrastra la sala o pulsa ← → para cambiar de sala · clic en la vitrina para su ficha'))}</div><div class="museum-actions"><button type="button" data-m="prev">‹ ${E(t('Anterior'))}</button><button type="button" data-m="next">${E(t('Siguiente'))} ›</button></div></footer>`;
+    <footer class="museum-controls"><div class="museum-hint">◈ ${E(t('Arrastra la sala o pulsa ← → para cambiar de sala · las flechas de la sala recorren las vitrinas · clic en la vitrina para su ficha'))}</div></footer>`;
     const detail = document.createElement('div');
     detail.className = 'museum-detail';
     detail.setAttribute('role', 'dialog');
@@ -801,6 +801,7 @@ PCF.database = (() => {
       detail.classList.add('open');
     }
     const closeDetail = () => detail.classList.remove('open');
+    museum.querySelectorAll('.museum-nav').forEach(b => b.addEventListener('pointerdown', e => e.stopPropagation()));
     q('[data-m="zoom"]').addEventListener('click', openDetail);
     detail.querySelector('.museum-detail-close').addEventListener('click', closeDetail);
     detail.addEventListener('click', e => { if (e.target === detail) closeDetail(); });

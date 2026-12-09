@@ -339,8 +339,18 @@
       ${side(A)}</div>`;
   }
 
-  const formationButtons = () => Object.keys(D.formations)
-    .map(f => `<button class="${f === S().formation ? 'is-on' : ''}" data-action="formation" data-arg="${f}">${fName(f)}</button>`).join('');
+  /* Selector de sistemas al estilo PCF7: rejilla de minicampos clicables,
+     uno por formación registrada en D.formations, con los once puntos por
+     coordenada y el portero diferenciado en oro. El sistema activo se
+     resalta en oro. Mismo camino de siempre: data-action="formation" →
+     L.setFormation, sin estado duplicado. */
+  const formationButtons = () => `<div class="fgrid">${Object.keys(D.formations)
+    .map(f => {
+      const on = f === S().formation;
+      return `<button type="button" class="fmini${on ? ' is-on' : ''}" data-action="formation" data-arg="${esc(f)}" aria-pressed="${on}" title="${esc(fName(f))}">
+        ${G.miniPitch(D.formations[f])}<span class="fmini__name">${esc(fName(f))}</span>
+      </button>`;
+    }).join('')}</div>`;
 
   /* ---------------------------------------------------------------------
      TÁCTICA AVANZADA
@@ -899,7 +909,7 @@
         html: `<div class="lineup">
           <div class="pitch">${G.pitchLines()}${pitch}</div>
           <div class="lineup__side">
-            <div class="field"><span class="field__label">${t('Sistema')}</span><div class="seg">${formationButtons()}</div></div>
+            <div class="field"><span class="field__label">${t('Sistema')}</span>${formationButtons()}</div>
             <p class="note">${selected
               ? t('Cambiando a {p}: elige un suplente o pulsa otro titular para intercambiarlos.', { p: `<strong>${esc(selected.short)}</strong>` })
               : t('Pulsa un jugador del campo y después un suplente (u otro titular) para cambiarlos.')}</p>
@@ -966,7 +976,7 @@
             <div class="pitch tac__pitch">${G.pitchLines()}${pitch}</div>
             <div class="tac__controls">
               <div class="field"><span class="field__label">${t('Sistema')}</span>
-                <div class="seg seg--wrap">${formationButtons()}</div></div>
+                ${formationButtons()}</div>
               <div class="field"><span class="field__label">${t('Estilo de juego')}</span>
                 <div class="seg">${STYLES.map((n, i) => `<button class="${tc.style === i ? 'is-on' : ''}" data-action="style" data-arg="${i}">${t(n)}</button>`).join('')}</div></div>
               <div class="field"><label for="rng-pressure">${t('Presión')} <b id="out-pressure">${t(PRESS[tc.pressure])}</b></label>

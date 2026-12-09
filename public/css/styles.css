@@ -1231,6 +1231,55 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 .slot.is-selected .slot__shirt { box-shadow: 0 0 0 3px var(--gold), 0 0 14px var(--gold); }
 .slot.is-injured .slot__name { background: #991b1b; }
 .lineup__side { display: flex; flex-direction: column; gap: 4px; }
+
+/* Selector de sistemas: minicampos clicables estilo PCF7. Cada tarjeta es
+   un botón con el dibujo del sistema (11 puntos, portero en oro) y su nombre;
+   la activa se resalta en oro. Sin imágenes: todo SVG inline. */
+.fgrid { display: flex; flex-wrap: wrap; gap: 8px; }
+.fmini {
+  width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 5px 6px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid rgba(var(--th9-rgb) / .45);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.fmini:hover { border-color: var(--gold); transform: translateY(-1px); }
+.fmini.is-on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold), 0 0 12px rgba(253, 224, 71, .35);
+}
+.fmini__pitch {
+  display: block;
+  width: 100%;
+  aspect-ratio: 68 / 80;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #14532d, #15803d);
+  border: 1px solid rgba(2, 6, 23, .6);
+}
+.fmini.is-on .fmini__pitch { background: linear-gradient(180deg, #166534, #16a34a); }
+.fmini__lines { stroke: #ecfdf5; stroke-opacity: .5; }
+.fmini__linespot { fill: #ecfdf5; fill-opacity: .5; }
+.fmini__dot { fill: #f8fafc; stroke: rgba(2, 6, 23, .7); stroke-width: .5; }
+.fmini__dot--gk { fill: var(--gold); stroke-width: .6; }
+.fmini__name {
+  font: 700 12px/1.1 var(--font-sport);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: rgb(var(--tb23-rgb));
+  text-align: center;
+}
+.fmini.is-on .fmini__name { color: var(--gold); }
+
+/* Contextos: la columna de alineación (~490 px en el modal) y la pizarra
+   (400 px) componen el mismo patrón 6+5; la pizarra usa tarjetas compactas. */
+.tac__controls .fgrid { gap: 6px; }
+.tac__controls .fmini { width: 57px; padding: 4px 4px 5px; gap: 3px; }
+.tac__controls .fmini__name { font-size: 9px; letter-spacing: .01em; }
 .bench { max-height: 300px; overflow-y: auto; margin-bottom: 12px; padding-right: 4px; }
 .item--bench { padding: 6px 10px; }
 .item--bench:hover:not(:disabled) { border-color: var(--gold); }
@@ -4406,17 +4455,28 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 .museum-years span{padding:5px 8px;background:rgb(var(--tb73-rgb));border:1px solid rgb(var(--tb101-rgb));border-radius:3px;
  font:700 11px 'Chakra Petch',sans-serif;color:#f4e3bd}
 
-.museum-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 15px;
+.museum-controls{display:flex;align-items:center;justify-content:center;gap:10px;padding:9px 15px;
  background:linear-gradient(rgb(var(--tb120-rgb)),rgb(var(--tb50-rgb)));border-top:1px solid #7d6846}
 
 .museum-hint{font:11px 'Chakra Petch',sans-serif;color:rgb(var(--tb74-rgb))}
 
-.museum-actions{display:flex;gap:7px}
+/* medallones de vitrina: viven DENTRO de la sala, a sus lados — fuera
+   parecian navegacion a otra pantalla. Metal navy con filete oro. */
+.museum-nav{position:absolute;top:50%;margin-top:-27px;z-index:6;width:54px;height:54px;border-radius:50%;
+ display:grid;place-items:center;cursor:pointer;color:#e8c876;padding:0;
+ border:1px solid rgba(185,149,83,.9);
+ background:radial-gradient(circle at 34% 26%,#2b3654,#0f1626 72%);
+ box-shadow:0 10px 24px -8px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.15),inset 0 -7px 13px -8px rgba(0,0,0,.9);
+ opacity:.94;transition:transform .16s ease,box-shadow .16s ease,opacity .16s ease}
+.museum-nav:hover{opacity:1;transform:scale(1.08);
+ box-shadow:0 12px 28px -8px rgba(0,0,0,.85),0 0 20px -3px rgba(232,200,118,.5),inset 0 1px 0 rgba(255,255,255,.2)}
+.museum-nav:active{transform:scale(.95)}
+.museum-nav:disabled{opacity:.22;pointer-events:none}
+.museum-nav svg{width:26px;height:26px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.65))}
+.museum-nav--prev{left:14px}
+.museum-nav--next{right:14px}
 
-.museum-actions button{padding:7px 13px;border:1px solid #b99553;border-radius:4px;
- background:linear-gradient(#ffdf70,#c98c0b);color:rgb(var(--tb115-rgb));font:800 12px 'Chakra Petch',sans-serif;cursor:pointer}
 
-.museum-actions button:disabled{opacity:.35;cursor:default}
 
 .museum-empty{padding:25px;text-align:center;color:#e6d6b5}
 
@@ -4457,6 +4517,22 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 #db-museum .museum-zoom{margin-top:auto;padding:10px 12px;border:1px solid #e1c47b;border-radius:4px;background:linear-gradient(#f9df91,#b77c19);color:rgb(var(--tb95-rgb));font:900 12px 'Chakra Petch',sans-serif;letter-spacing:.08em;cursor:pointer}
 
 #db-museum .museum-zoom:hover{filter:brightness(1.12)}
+
+/* cristal navy para la ficha del trofeo (peticion del usuario: menos oro) */
+#db-museum .museum-zoom {
+  background: linear-gradient(180deg, rgb(var(--tb33-rgb) / .55), rgb(var(--tb113-rgb) / .75)) !important;
+  color: #f3d28e !important;
+  border: 1px solid rgb(233 196 119 / .55) !important;
+  text-shadow: 0 1px 4px rgb(0 0 0 / .6);
+  box-shadow: inset 0 1px rgb(255 255 255 / .08), 0 4px 12px rgb(0 0 0 / .35) !important;
+}
+#db-museum .museum-zoom:hover {
+  background: linear-gradient(180deg, rgb(var(--tb33-rgb) / .8), rgb(var(--tb113-rgb) / .9)) !important;
+  border-color: rgb(233 196 119 / .9) !important;
+  color: #ffe9bb !important;
+  filter: none !important;
+  transform: translateY(-1px);
+}
 
 #db-museum .museum-detail{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:clamp(12px,3vw,34px);background:radial-gradient(ellipse at 50% 35%,#244d70ee,#030b16f5 75%);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .28s}
 
@@ -4556,28 +4632,9 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 .db-club-hero__actions button,
 .db-side .db-btn,
 .db-actions .db-btn,
-.museum-actions button,
-.museum-zoom {
-  background: linear-gradient(180deg, rgb(var(--tb33-rgb) / .55), rgb(var(--tb113-rgb) / .75)) !important;
-  color: #f3d28e !important;
-  border: 1px solid rgb(233 196 119 / .55) !important;
-  text-shadow: 0 1px 4px rgb(0 0 0 / .6);
-  box-shadow: inset 0 1px rgb(255 255 255 / .08), 0 4px 12px rgb(0 0 0 / .35) !important;
-}
 .db-club-hero__actions button:hover,
 .db-side .db-btn:hover,
 .db-actions .db-btn:hover,
-.museum-actions button:hover,
-.museum-zoom:hover {
-  background: linear-gradient(180deg, rgb(var(--tb33-rgb) / .8), rgb(var(--tb113-rgb) / .9)) !important;
-  border-color: rgb(233 196 119 / .9) !important;
-  color: #ffe9bb !important;
-  filter: none !important;
-  transform: translateY(-1px);
-}
-.museum-actions button:disabled {
-  opacity: .35;
-}
 /* el escudo del hero de la ficha de club */
 .db-club-hero__crest {
   flex: none;

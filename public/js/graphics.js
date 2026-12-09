@@ -274,6 +274,22 @@ PCF.gfx = (() => {
     </g><circle cx="34" cy="40" r=".7" fill="#ecfdf5"/>
   </svg>`;
 
+  /* Minicampo del selector de sistemas: las mismas proporciones del pitch
+     grande (viewBox 68×80) con líneas simplificadas y los once puntos por
+     coordenada x/y. El portero va en oro para leerse de un vistazo. */
+  const miniPitch = slots => {
+    const dots = slots.map(sl => {
+      const gk = sl.pos === 'POR';
+      return `<circle cx="${(sl.x * 0.68).toFixed(2)}" cy="${(sl.y * 0.8).toFixed(2)}" r="${gk ? 2.7 : 2.2}" class="fmini__dot${gk ? ' fmini__dot--gk' : ''}"/>`;
+    }).join('');
+    return `<svg class="fmini__pitch" viewBox="0 0 68 80" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+      <g class="fmini__lines" fill="none" stroke-width=".7">
+        <rect x="3" y="3" width="62" height="74"/><line x1="3" y1="40" x2="65" y2="40"/><circle cx="34" cy="40" r="6"/>
+        <rect x="17" y="3" width="34" height="11"/><rect x="17" y="66" width="34" height="11"/>
+      </g><circle cx="34" cy="40" r=".8" class="fmini__linespot"/>${dots}
+    </svg>`;
+  };
+
   /* Retrato fotográfico; si la foto no carga queda la ilustración debajo. */
   function portrait(e, tight = false) {
     const img = e.photo
@@ -352,5 +368,5 @@ PCF.gfx = (() => {
     return { back: backSvg, front: frontSvg };
   }
 
-  return { injectSprite, icon, crest, avatar, portrait, pitchLines, swoosh };
+  return { injectSprite, icon, crest, avatar, portrait, pitchLines, miniPitch, swoosh };
 })();
