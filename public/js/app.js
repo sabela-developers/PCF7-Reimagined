@@ -1966,6 +1966,10 @@
         toast(t('{p} está lesionado: no puede entrar en la convocatoria', { p: pB.short }), false);
         return false;
       }
+      if (pB && pB.suspended && !convB) {
+        toast(t('{p} cumple un partido de sanción: no puede entrar en la convocatoria', { p: pB.short }), false);
+        return false;
+      }
       if (xiA >= 0 && xiB >= 0) {
         const tmp = s.xi[xiA]; s.xi[xiA] = s.xi[xiB]; s.xi[xiB] = tmp;
       } else if (xiA >= 0) {

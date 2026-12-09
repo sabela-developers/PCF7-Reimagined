@@ -339,6 +339,8 @@ PCF.league = (() => {
      los convocados pueden entrar — devuelve false si no lo está y no toca nada. */
   function setSlot(slotIdx, playerId) {
     if (!isConvocado(playerId)) return false;
+    const target = player(playerId);
+    if (target && target.suspended) return false;
     const cur = S.xi.indexOf(playerId);
     if (cur >= 0) [S.xi[cur], S.xi[slotIdx]] = [S.xi[slotIdx], S.xi[cur]];
     else S.xi[slotIdx] = playerId;
