@@ -1,4 +1,88 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, tarde IV — cierre i18n de interfaz)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-09, tarde V — balance del mercado)
+
+## Sesion 2026-12-09 (linea de economia, tarde V): BALANCE DEL MERCADO — diagnostico completo y decision
+
+- ENCARGO de la tanda: investigar si el mercado inasequible del Madrid
+  2000/01 (precio minimo 1.015 vs presupuesto 832) era intencionado del
+  motor original o artefacto, documentar el diagnostico ANTES de tocar el
+  modelo y decidir la via. El diagnostico esta cerrado y es CONCLUYENTE:
+  es artefacto nuestro, no intencionado.
+
+### DIAGNOSTICO (verificado pieza a pieza)
+
+1. DE DONDE SALEN LOS PRECIOS: NO vienen de datos reales de epoca ni de
+   Transfermarkt. Los genera packboot.js (derive) con una curva por media
+   inventada en casa: `price = round(((med-60)*40 + (h/100)*120)/5)*5`,
+   donde `h = hashStr(qid||name) % 100` es ruido determinista de 0 a 119.
+   Para las medias tipicas del mercado (83-94) produce 960-1.405 M pts
+   internos.
+2. DE DONDE SALE EL PRESUPUESTO: la economia del payload escala por la
+   fuerza del equipo (packboot.js): `startBudget = round(200+strength*8)`,
+   `startMoney = round(400+strength*16)`. Con strength 52-95 los
+   presupuestos van de 616 a 936 — SIEMPRE por debajo del precio minimo
+   del mercado.
+3. EL PRESUPUESTO NUNCA CRECE (league.js): `S.budget` se siembra una vez
+   con D.startBudget y solo decrece al fichar. Los ingresos (TV, taquilla,
+   premios) van a `S.money`, no al presupuesto. Como sign() exige
+   `price <= budget && price <= money`, el mercado no es caro "al
+   arranque": es PERMANENTEMENTE muerto en cualquier partida de pack —
+   ningun ahorro lo abre nunca.
+4. ES SISTEMATICO, no de la 2000/01: sonda `tools/_probe-mercado-balance.py`
+   (replica exacta de la logica de derive) — 0/12 fichas asequibles en
+   TODOS los casos medidos: Madrid/Barca/Numancia 2000/01, Madrid/Barca/
+   Hercules 2010/11, Madrid/Huesca 2018/19, Madrid/Barca/Leganes 2024/25.
+   Informe en artifacts/probe-mercado-balance.txt.
+5. EL MOTOR ORIGINAL DE DESCARGAS SI CUADRA: comprobado en
+   Descargas/pcf7-remake — el mecanismo de presupuesto fijo es HEREDADO
+   (mismo codigo), pero su data.js inventado esta afinado a mano en la
+   misma escala: presupuesto 920 con precios 480-1.200 — 7 de las 8
+   fichas asequibles al arranque y la estrella (Mendieta, 1.200) como
+   fichaje soñado inalcanzable. Ajuste de la curva de fabrica: pendiente
+   ~40-46 por punto de media, la MISMA pendiente que la nuestra, pero con
+   un intercepto ~380 M mas bajo (med 82 -> ~500, med 88 -> ~780). Las
+   curvas convergen recien en med 89-90. Es decir: nuestro error no es la
+   pendiente sino el INTERCEPTO — cada ficha cuesta ~1,5-2x lo que el
+   diseno del motor espera.
+6. LA COMPOSICION DEL MERCADO (los 12 mejores jugadores rivales, tope 2
+   POR y 4 por posicion) NO es el problema central: el mercado de fabrica
+   tambien era un catalogo de nombres grandes (med 82-89) — es el
+   espiritu PCF. Observado como limitacion legitima para otra tanda: no
+   hay escalon medio, asi que los clubes pobres solo acceden a las
+   gargantillas baratas del catalogo de estrellas (1-4 fichas), que es
+   ademas verosimil. No se toca en esta tanda.
+7. moneyEraK Y LA CONVERSION A EUROS son SOLO presentacion (app.js
+   fmtMoney): la simulacion corre en una escala interna plana en el
+   tiempo por diseño — la inflacion de epoca se pinta, no se simula. Por
+   tanto el arreglo NO debe tocar ningun factor de epoca ni el 166,386:
+    vive entero dentro de la escala interna, en la curva de packboot.
+
+### DECISION (implementada en esta misma sesion)
+
+Rescalar la curva de precios de packboot.js a la escala interna del motor
+anclada en la fabrica, sin tocar composicion, presupuestos ni epoca:
+
+    base = (med - 60) * 40 - 380          (misma pendiente, intercepto de fabrica)
+    si med >= 90: base += (med - 89) * 60 (prima de galactico)
+    price = max(280, round((base + (h/100)*120)/5)*5)   (ruido determinista intacto)
+
+- med 82 -> 500-615 (fabrica 480-520) · med 85 -> 620-735 (fabrica 700)
+  med 88 -> 740-855 (fabrica 780) — calca la escala del motor.
+- med 90 -> 940-1.055: en el borde del presupuesto mas rico — el fichaje
+  soñado de verdad. med 91+ -> 1.040-1.400: inalcanzable (el patron
+  Mendieta: la estrella intocable que da forma al catalogo).
+- Suelo 280: solo muerde en ligas menores (medias 68-72), donde las
+  fichas modestas quedan baratas pero nunca gratis ni negativas.
+- Numeros post-fix simulados con `tools/_probe-curva-nueva.py`:
+  Madrid 2000/01 pasa de 0/12 a 12/12 asequibles con presupuesto 832
+  (catalogo abierto pero solo alcanza para 1-2 fichajes — la forma de
+  fabrica); Numancia 1/12 (Morientes 580, la unica gargantilla a su
+  alcance); Madrid 2010/11 11/12 con Messi 925 FUERA del presupuesto 880
+  (el soñado inalcanzable, como Mendieta); Hercules 4/12; Leganes 1/12.
+- NO se toca: la composicion del mercado, la generacion de presupuesto,
+  moneyEraK, la conversion a euros, ni el mecanismo de presupuesto fijo
+  (heredado y coherente: la directiva asigna la bolsa de fichajes al
+  inicio de la temporada).
+
 
 ## Sesion 2026-12-09 (linea i18n, tarde IV): compName saldado + detector de claves muertas — cierre pequeño TERMINADO
 
