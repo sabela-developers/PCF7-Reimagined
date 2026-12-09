@@ -1,5 +1,80 @@
 # Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10)
 
+## Sesion 2026-12-10 (linea de pantallas): LESIONADOS jugable (enfermeria completa)
+
+- MODELO (league.js) — decisiones tomadas:
+  - La lesion deja de ser un flag numerico huerfano: cada baja nace con TIPO
+    en `p.injury = { type, total }` y `p.injured` sigue siendo la cuenta
+    atras de semanas (unica fuente de disponibilidad: convocatoria,
+    entrenamiento y repairXI no se tocan). 5 tipos con personalidad PCF y
+    distribucion ponderada: sobrecarga muscular (1-2 sem, 1M/sem, 34%),
+    esguince de tobillo (2-4, 2M, 24%), rotura fibrilar (3-5, 2M, 22%),
+    lesion de menisco (5-8, 3M, 13%) y rotura de ligamentos (8-14, 4M, 7%).
+    Migracion sin subir VERSION: normalizeInjuries() convierte el injured
+    numerico viejo en tipo coherente por semanas y poda polizas huerfanas.
+  - ECONOMIA real de la baja: injuriesWeek() corre una vez por jornada de
+    liga (el ciclo semanal, mismo sitio que trainWeek) y cobra el fisio por
+    cada jugador que arranca la semana lesionado: asientos separados y
+    honestos en el ledger ('Tratamiento de lesionados', 'Primas de seguros',
+    'La aseguradora cubre tratamientos'). Verificado en el harness: la caja
+    cuadra al centimo con la suma de asientos tras la jornada real.
+  - El MEDICO hace las dos cosas (documentado): previene en el partido (ya
+    lo hacia: −4 ptos de riesgo base por nivel sobre 3) y acelera la
+    recuperacion — cada semana, nivel×10% de probabilidad de restar una
+    semana extra (a nivel 5: la mitad de las semanas rinden doble).
+    NO hay fisioterapeuta separado del PCF7: el medico gobierna la
+    enfermeria entera y se mejora con upgradeStaff como siempre.
+  - SEGURO ligero: `state.insurance[id]` flag por jugador con prima semanal
+    segun media (0.5/1/1.5 M internos para med <80/80-87/88+). La aseguradora
+    cubre INTEGRO el tratamiento del asegurado; NO se puede asegurar a un
+    lesionado (no cubre danos preexistentes) y cancelar es libre. FRONTERA
+    con la futura pantalla de SEGUROS: aqui solo se cubre el fisio; la
+    economia de salarios por jugador y la cobertura de nominas seran de
+    aquella tanda, que reutilizara state.insurance como registro de polizas
+    — este modelo ya es el suyo. No se monto boton SEGUROS porque la gestion
+    ya esta integrada en la tabla (contratar/cancelar por fila).
+  - Recaidas por jugar lesionado: NO aplican — verificado leyendo repairXI/
+    autoPick: el segundo retira al lesionado antes de cada partido aunque el
+    mister lo coloque a mano (salvo crisis sin relevos, imposible en la
+    practica). Documentado en el propio comentario del modelo.
+  - Las noticias de lesion conservan las claves i18n existentes (no se
+    pierden las 7 traducciones); el alta tiene clave nueva
+    ('{p} recibe el alta medica...') — deuda i18n como el resto de la tanda.
+- UI: pantalla propia `lesionados` dentro del stage, fila del bloque
+  Secretaria tras Plantilla (donde el usuario la busca: el tip de Plantilla
+  ya decia "lesionados") con icono nuevo i3-medic (botiquin blanco con cruz
+  roja — ninguno de los 18 existentes era medico). Tabla por lineas con la
+  PLANTILLA ENTERA (como el PCF7) marcando sanos/lesionados: tipo de lesion
+  coloreado por gravedad, semanas restantes/total con barra verde de
+  progreso de recuperacion, fisio/sem, coste restante y celda de seguro
+  (boton de prima en sanos, chip oro ✓ en asegurados, — en lesionados sin
+  poliza). Filas lesionadas fileteadas en rojo, aseguradas en oro. Panel
+  lateral con el medico (retrato, nivel, riesgo ~12% y recuperacion 50%/sem
+  reales, boton de mejora enlazado a upgradeStaff) y chips resumen:
+  bajas, coste semanal del fisio y asegurados con prima total. Con plantilla
+  sana la pantalla sigue siendo util (gestion de polizas y medico).
+  Importes pequenos: las primas se muestran con decimal en pts (0,5 M) o en
+  unidades en euros (3.005 €) porque en millones se redondearian a 0.
+- Verificado e2e con `node tools/visual/smoke-lesionados.mjs` — 0 errores
+  JS, 0 fallos: arranque Real Madrid 2000/01, pantalla en el stage, 4
+  lineas, 24 filas, medico Villalon nivel 5; contratacion de dos polizas
+  POR LA INTERFAZ con filas oro; lesiones sembradas (permitido) pintadas
+  con tipo/semanas/coste; rechazo 'lesionado' al asegurar lesionado y al
+  readmitirlo en la convocatoria durante la baja; JORNADA 1 JUGADA POR LA
+  INTERFAZ: fisio −7 (3+4), aseguradora +3 integro del asegurado, primas
+  −1.5, caja cuadrada con asientos al centimo, lesionados fuera del once
+  por repairXI; aceleracion por playNext real hasta el alta con noticia,
+  diagnostico limpiado y readmision en la convocatoria; persistencia tras
+  recarga con reentrada real por «Cargar liga» (lesiones con tipo y
+  polizas intactas). En verde ademas: smoke-alineacion, smoke-entrenamiento,
+  smoke-tactica, npm test 15/15 y build ok. Capturas en
+  artifacts/visual/lesionados-*.png. Dato curioso de la verificacion: el
+  propio motor genero lesiones reales tipadas (fibrilar, menisco) durante
+  las jornadas aceleradas — el sorteo de afterMatch funciona sin sembrar.
+  OJO al harness: la reentrada tras recarga usa [data-ps="load"] (el launcher
+  tapa el menu; los humos viejos no reabrian UI tras recargar y por eso no
+  lo notaban).
+
 ## Sesion 2026-12-10: ALINEACION con las TRES SECCIONES del PCF + intercambio por clic
 
 - La tabla de alineacion tiene las tres secciones del original: ALINEADOS (11,
@@ -253,9 +328,11 @@ propias en el contenedor, lenguaje del manager):
 2. ~~ENTRENAMIENTO~~ — HECHO (sesion 2026-12-09/10, ver arriba). Decisiones:
    AGRESIVIDAD fuera (no existe el atributo), preparador fisico unico como
    cabeza en vez de 12 entrenadores, media por pesos de demarcacion.
-3. LESIONADOS: tabla por lineas con tipo de lesion, semanas, precio del
-   fisio, seguro y coste; fisioterapeuta con estrellas; boton SEGUROS.
-   (hoy la lesion es solo un flag — hay que darle tipo/duracion/coste).
+3. ~~LESIONADOS~~ — HECHO (sesion 2026-12-10, ver arriba). Decisiones:
+   medico unico gobernando prevencion y recuperacion (no fisioterapeuta
+   separado), seguro ligero integrado en la tabla en vez de boton SEGUROS
+   (la pantalla entera de SEGUROS sigue pendiente como tanda propia y
+   reutilizara state.insurance).
 4. ESTADISTICAS: tabla PJ/MJ/posesion/JP/goles/tiros/pases/entradas/paradas/
    tarjetas/expulsiones por jugador con TOTAL EQUIPO — requiere contadores
    por partido en el motor (hoy no existen).
@@ -270,9 +347,11 @@ propias en el contenedor, lenguaje del manager):
    seccion propia: MEDIA EQUIPO entro, el resto descartado con criterio).
 3. ~~ALINEACION con convocatoria de 18~~ — HECHO (tanda 3).
 4. ~~ENTRENAMIENTO~~ — HECHO.
-5. LESIONADOS, luego ESTADISTICAS, luego SEGUROS (en ese orden, una por
-   sesion, cada una jugable; ESTADISTICAS arrastra la dependencia de
-   contadores por partido que tambien alimentaria CALIFICACION).
+5. ~~LESIONADOS~~ — HECHO. Luego ESTADISTICAS, luego SEGUROS (en ese
+   orden, una por sesion, cada una jugable; ESTADISTICAS arrastra la
+   dependencia de contadores por partido que tambien alimentaria
+   CALIFICACION; SEGUROS reutilizara state.insurance y su frontera ya
+   esta documentada en la seccion de lesionados).
 6. Refinamientos de AVANZADAS si al usuario le chirrria al probarlas:
    portero editable en repliegue, mas zonas de balon (el original llegaba a
    una matriz mucho mas fina) y i18n de las nuevas cadenas (hoy caen al

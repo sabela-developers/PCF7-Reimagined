@@ -199,6 +199,31 @@ en  — leerlo antes de tocar el manager.
   flakey en esta máquina; aplicar el mismo patrón si otro humo muere en el
   goto/reload. Si el vite de 5194 cae, relanzarlo desacoplado con
   Start-Process (el `(npx vite &)` de git-bash muere con el shell).
+- `node tools/visual/smoke-lesionados.mjs` — e2e de LESIONADOS
+  (ladrillo 2026-12-10): la lesión nace tipada (`p.injury={type,total}`;
+  `p.injured` sigue siendo la cuenta atrás de semanas y la única fuente
+  de disponibilidad). 5 tipos ponderados: sobrecarga 1-2sem/1M, esguince
+  2-4/2M, fibrilar 3-5/2M, menisco 5-8/3M, ligamentos 8-14/4M. injuriesWeek()
+  corre una vez por jornada de liga (tras trainWeek): cobra el fisio por
+  jugador lesionado al arrancar la semana, carga las primas de todas las
+  pólizas y paga la aseguradora el tratamiento ÍNTEGRO de los asegurados
+  (asientos separados en el ledger; la caja cuadra al céntimo). El médico
+  previene en partido (como siempre) y acelera: nivel×10% de prob. de -1
+  semana extra por semana. Migración normalizeInjuries sin subir VERSION.
+  Seguro ligero `state.insurance[id]` con prima semanal por media
+  (0.5/1/1.5 internos para <80/80-87/88+); NO se asegura a lesionados
+  (daños preexistentes); FRONTERA con la futura pantalla de SEGUROS
+  documentada (aquí solo fisio; allí salarios — reutilizará el mismo
+  state.insurance). Recaídas no aplican: repairXI/autoPick retiran al
+  lesionado antes del partido aunque el míster lo coloque. El harness
+  siembra lesiones por evaluate (permitido) pero verifica TODO el efecto
+  por el camino real: J1 jugada por la interfaz con asientos exactos
+  (fisio −7, aseguradora +3, primas −1.5), alta con noticia y readmisión
+  en convocatoria, persistencia tras recarga con reentrada real por
+  [data-ps="load"] («Cargar liga»: el launcher tapa el menú tras recargar
+  — los humos viejos no reabren UI y no lo notaban). Noticias de lesión
+  conservan las claves i18n viejas (no se pierden traducciones); el alta
+  es clave nueva — deuda i18n como el resto de la tanda.
 
 ## Marco del escenario (2026-12-06)
 
