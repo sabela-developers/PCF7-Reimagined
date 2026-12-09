@@ -21,6 +21,8 @@ tools/db/players_attributes.json
 tools/db/clubs_report.json
 tools/db/clubs_link_report.json
 tools/db/sofifa_link_report.json
+tools/db/squads_enriched.json
+tools/db/youth_intake.json
 tools/db/regen_calib.log
 tools/db/catalog_report.json
 tools/db/temporadas_manifest.json
