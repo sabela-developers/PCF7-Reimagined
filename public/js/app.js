@@ -396,7 +396,7 @@
   const ADV_TABS = [
     ['general', 'General'],
     ['attack', 'Ataque'],
-    ['defense', 'Defensa'],
+    ['defense', 'Defensa::fase'],
     ['ball', 'Seguimiento del balón'],
     ['position', 'Seguimiento por posición'],
     ['simulation', 'Simulación de jugada']
@@ -503,7 +503,7 @@
     const pct = x => `${x >= 1 ? '+' : ''}${Math.round((x - 1) * 100)}%`;
     const wearPct = Math.round(rep.wear / 1.3 * 100);
     let advice;
-    if (rep.chaos > 0.10) advice = t('Hay flechas demasiado largas o contradictorias: el equipo se estira y pierde cohesion.');
+    if (rep.chaos > 0.10) advice = t('Hay flechas demasiado largas o contradictorias: el equipo se estira y pierde cohesión.');
     else if (rep.wear > 0.72) advice = t('El plan es exigente físicamente. Conviene rotar o bajar una marcha el seguimiento.');
     else if (!rep.configured.attack && !rep.configured.defense) advice = t('Sin flechas personalizadas el equipo mantiene su dibujo base. Toca un jugador y después el campo para trazar una salida.');
     else advice = t('Plan coherente: las flechas acompañan la idea sin romper la estructura.');
@@ -541,8 +541,8 @@
       const run = advRunOf(av, phase, sel.i);
       const forwardTxt = phase === 'attack'
         ? t('Arriba es la portería rival: una flecha hacia arriba es un desmarque; hacia abajo, venir a recibir.')
-        : t('Abajo es la portería propia: una flecha hacia abajo es replegar; hacia arriba, adelantar la cobertura.');
-      body = `<h4>${t(phase === 'attack' ? 'Ataque' : 'Defensa')}</h4>
+        : t('Abajo es la portería propia: una flecha hacia abajo es replegarse; hacia arriba, adelantar la cobertura.');
+      body = `<h4>${t(phase === 'attack' ? 'Ataque' : 'Defensa::fase')}</h4>
         <div class="adv-selected"><small>${t('Editando')}</small><b>${playerName}</b><span>${t(POS_SHORT[sel.sl.pos])}</span></div>
         <p class="note">${t('Pulsa un jugador del campo y luego el punto al que debe moverse. La flecha verde queda guardada para esa fase.')} ${forwardTxt}</p>
         <div class="adv-vector"><span>${t('Vector actual')}</span><b>${run ? `${run.dx >= 0 ? '+' : ''}${run.dx} / ${run.dy >= 0 ? '+' : ''}${run.dy}` : '—'}</b></div>
@@ -577,7 +577,7 @@
     } else {
       body = `<h4>${t('Simulación de jugada')}</h4>
         <p class="note">${t('El segundo mueve la jugada completa: salida en ataque, recomposición y repliegue. Las carreras personalizadas de las pestañas anteriores son las que se ven aquí.')}</p>
-        <div class="adv-timeline"><span>${t('Base')}</span><i></i><span>${t('Ataque')}</span><i></i><span>${t('Recomposición')}</span><i></i><span>${t('Defensa')}</span></div>
+        <div class="adv-timeline"><span>${t('Base')}</span><i></i><span>${t('Ataque')}</span><i></i><span>${t('Recomposición')}</span><i></i><span>${t('Defensa::fase')}</span></div>
         <button class="btn" data-action="adv-restart">${t('Reiniciar la jugada')}</button>
         <div class="adv-btnrow"><button class="btn btn--ghost" data-action="adv-reset">${t('Restablecer táctica avanzada')}</button></div>`;
     }
