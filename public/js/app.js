@@ -194,7 +194,7 @@
   function renderInfo() {
     const s = S();
     $('#caption-tactic').textContent = fName(s.formation);
-    const ready = s.xi.length === 11 && s.xi.every(id => { const p = L.player(id); return p && !p.injured; });
+    const ready = s.xi.length === 11 && s.xi.every(id => { const p = L.player(id); return p && !p.injured && !p.suspended; });
     const xiStatus = $('#xi-status');
     xiStatus.textContent = t(ready ? 'Once listo' : 'Revisa el once');
     xiStatus.classList.toggle('is-warn', !ready);
@@ -315,7 +315,7 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1, entrenamiento: 1, lesionados: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1 };
   let screenName = null, screenArg = null, screenReturn = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
   let tacMode = 'pizarra', advTab = 'general', advSlot = 1, advBall = { x: 32, y: 46 };
@@ -862,7 +862,7 @@
             <td><strong>${esc(p.name)}</strong>${p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}</td>
             <td><span class="tag pos-${p.pos}">${t(POS[p.pos])}</span></td>
             <td class="num med">${p.med}</td><td>${meter(p.moral)}</td><td>${meter(p.form)}</td>
-            <td>${p.injured ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>` : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`}</td>
+            <td>${p.injured ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>` : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>` : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`}</td>
           </tr>`).join('')}</tbody></table>`
       };
     },
@@ -874,6 +874,7 @@
       const bio = PCF.perfil.describe(p);
       const status = p.injured
         ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>`
+        : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>`
         : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`;
       const chip = (k, v) => `<div class="ficha__chip"><span class="ficha__k">${k}</span><b>${v}</b></div>`;
       return {
@@ -952,7 +953,7 @@
           : `<button class="ali__convbtn" data-action="conv-toggle" data-arg="${p.id}" title="${esc(t('Convocar para el partido'))}" aria-label="${esc(t('Convocar a {p}', { p: p.short }))}" ${p.injured ? 'disabled' : ''}>+</button>`;
         return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${enXi ? ' is-xi' : ''}${enXi && dem ? ' is-xi--' + dem.toLowerCase() : ''}${p.injured ? ' is-injured' : ''}${enConv ? '' : ' ali__row--out'}${selSlot === 'p' + p.id ? ' is-selected' : ''}" data-action="tac-player" data-arg="${p.id}" data-pid="${p.id}">
           <td class="num">${p.num}</td>
-          <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : ''}</td>
+          <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : p.suspended ? ` <span class="status status--bad">${t('Sanción')}</span>` : ''}</td>
           <td class="num">${attr(p, 'EN')}</td><td class="num">${attr(p, 'VE')}</td><td class="num">${attr(p, 'RE')}</td>
           <td class="num">${attr(p, 'AG')}</td><td class="num">${attr(p, 'CA')}</td>
           <td class="num tac-row__med">${p.med}</td>
@@ -1075,7 +1076,7 @@
           .concat(L.TRAIN_CATS.map(c => `<option value="${c}"${tr && tr.cat === c ? ' selected' : ''}>${t(CAT_LABEL[c])}</option>`)).join('');
         return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${p.injured ? ' is-injured' : ''}${tr ? ' ent__row--on' : ''}">
           <td class="num">${p.num}</td>
-          <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : ''}</td>
+          <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : p.suspended ? ` <span class="status status--bad">${t('Sanción')}</span>` : ''}</td>
           <td class="num">${p.age != null ? p.age : '—'}</td>
           <td class="ent__stcell" title="${esc(t('Estado de forma'))}: ${Math.round(p.form)}">${stars5(p.form)}</td>
           <td class="ent__stcell" title="${esc(t('Media'))}: ${p.med}">${stars5(p.med)}</td>
@@ -1244,6 +1245,111 @@
       };
     },
 
+    /* ---------- ESTADÍSTICAS ----------
+       Registro de la plantilla del usuario. La tabla va por líneas y el pie
+       TOTAL EQUIPO es siempre la suma literal de las filas. Las columnas sin
+       fuente exacta del guion se declaran como estimaciones del modelo ligero
+       en el panel lateral: no se disfrazan de telemetría real. */
+    estadisticas() {
+      const s = S();
+      const posOrd = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
+      const lineas = [['POR', 'PORTEROS'], ['DEF', 'DEFENSAS'], ['MED', 'MEDIOCENTROS'], ['DEL', 'DELANTEROS']];
+      const orden = [...s.squad].sort((a, b) => posOrd[a.pos] - posOrd[b.pos] || b.med - a.med || a.name.localeCompare(b.name));
+      const rows = orden.map(p => ({ p, st: L.statsOf(p.id) }));
+      const total = rows.reduce((a, r) => {
+        Object.keys(r.st).forEach(k => { a[k] = (a[k] || 0) + (r.st[k] || 0); });
+        return a;
+      }, {});
+      const played = Object.keys(s.matchStats || {}).length;
+      const xi = new Set(s.xi.filter(Boolean));
+      const topG = [...rows].sort((a, b) => b.st.g - a.st.g || b.st.tiros - a.st.tiros)[0];
+      const topM = [...rows].sort((a, b) => b.st.mj - a.st.mj)[0];
+      const topJ = [...rows].sort((a, b) => b.st.jp - a.st.jp || b.st.g - a.st.g)[0];
+      const num = n => String(Math.round(n || 0));
+      const estado = p => p.injured ? `<span class="est__flag est__flag--inj">${t('Lesión')}</span>`
+        : p.suspended ? `<span class="est__flag">${t('Sanción')}</span>` : '';
+      const bodyRows = lineas.map(([pos, label]) => {
+        const grp = rows.filter(r => r.p.pos === pos);
+        if (!grp.length) return '';
+        return `<tr class="ent__sep"><td colspan="13">${t(label)}</td></tr>` + grp.map(({ p, st }) => `
+          <tr class="est__row ${xi.has(p.id) ? 'est__row--xi' : ''} ${st.jp ? 'est__row--jp' : ''}" title="${esc(p.name)}${st.jp ? ` · ${t('Jugador del partido {n} veces', { n: st.jp })}` : ''}">
+            <td class="num est__dorsal">${p.num || ''}</td>
+            <td class="est__name"><b>${esc(p.short)}</b>${estado(p)}</td>
+            <td class="num">${num(st.pj)}</td>
+            <td class="num">${num(st.mj)}</td>
+            <td class="num">${num(st.poses)}</td>
+            <td class="num est__jp">${num(st.jp)}</td>
+            <td class="num est__gol">${num(st.g)}</td>
+            <td class="num">${num(st.tiros)}</td>
+            <td class="num">${num(st.pases)}</td>
+            <td class="num">${num(st.entradas)}</td>
+            <td class="num">${num(st.paradas)}</td>
+            <td class="num est__ta">${num(st.ta)}</td>
+            <td class="num est__exp">${num(st.exp)}</td>
+          </tr>`).join('');
+      }).join('');
+      const leader = (r, key) => r && r.st[key] ? `${esc(r.p.short)} <b>${num(r.st[key])}</b>` : `<span class="est__none">${t('—')}</span>`;
+      return {
+        title: t('Estadísticas'),
+        html: `
+        <div class="est">
+          <div class="est__main">
+            <div class="ent__bar est__bar">
+              <span class="les__chip">${t('Partidos oficiales')} <b>${played}</b></span>
+              <span class="les__chip les__chip--gold">${t('Todas las competiciones')}</span>
+              <span class="les__chip">${t('Titulares')} <b>${xi.size}/11</b></span>
+              <span class="est__barspace"></span>
+              <span class="est__note">${t('PJ/MJ exactos salvo expulsión; no hay sustituciones en vivo')}</span>
+            </div>
+            <div class="est__tablewrap">
+              <table class="tac__table est__table">
+                <thead><tr>
+                  <th class="num">Nº</th><th>${t('Jugador')}</th>
+                  <th class="num" title="${t('Partidos jugados')}">PJ</th>
+                  <th class="num" title="${t('Minutos jugados')}">MJ</th>
+                  <th class="num" title="${t('Minutos de posesión del balón')}">POS</th>
+                  <th class="num" title="${t('Veces jugador del partido')}">JP</th>
+                  <th class="num" title="${t('Goles')}">GOL</th>
+                  <th class="num" title="${t('Tiros estimados')}">TI</th>
+                  <th class="num" title="${t('Pases buenos estimados')}">PAS</th>
+                  <th class="num" title="${t('Entradas buenas estimadas')}">ENT</th>
+                  <th class="num" title="${t('Paradas estimadas (porteros)')}">PAR</th>
+                  <th class="num" title="${t('Tarjetas amarillas')}">TA</th>
+                  <th class="num" title="${t('Expulsiones')}">EXP</th>
+                </tr></thead>
+                <tbody>${bodyRows}</tbody>
+                <tfoot>
+                  <tr class="est__total">
+                    <td></td><td>${t('TOTAL EQUIPO')}</td>
+                    <td class="num">${num(total.pj)}</td><td class="num">${num(total.mj)}</td>
+                    <td class="num">${num(total.poses)}</td><td class="num">${num(total.jp)}</td>
+                    <td class="num">${num(total.g)}</td><td class="num">${num(total.tiros)}</td>
+                    <td class="num">${num(total.pases)}</td><td class="num">${num(total.entradas)}</td>
+                    <td class="num">${num(total.paradas)}</td><td class="num">${num(total.ta)}</td>
+                    <td class="num">${num(total.exp)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+          <div class="est__side">
+            <div class="est__fact"><span>${t('Máximo goleador')}</span><strong>${leader(topG, 'g')}</strong></div>
+            <div class="est__fact"><span>${t('Más minutos')}</span><strong>${leader(topM, 'mj')}</strong></div>
+            <div class="est__fact"><span>${t('Más veces JP')}</span><strong>${leader(topJ, 'jp')}</strong></div>
+            <div class="est__fact"><span>${t('Goles del equipo')}</span><strong><b>${num(total.g)}</b></strong></div>
+            <div class="est__fact"><span>${t('Expulsiones')}</span><strong><b>${num(total.exp)}</b></strong></div>
+            <div class="est__honesty">
+              <h3>${t('Cómo se cuenta')}</h3>
+              <p>${t('PJ, goles, amarillas y expulsiones salen del guion narrado del partido. Los minutos son 90 por titular — no hay cambios en vivo — y descuentan la roja si llega.')}</p>
+              <p>${t('Posesión son minutos con balón, no porcentaje. Tiros, pases, entradas, paradas y posesión son estimaciones consistentes del modelo ligero a partir del marcador, la fuerza rival y los atributos; se sortean una vez y quedan guardadas.')}</p>
+              <p>${t('JP es el jugador del partido elegido por el rendimiento interno. El detalle por partido queda registrado para alimentar la futura Calificación.')}</p>
+              <p>${t('Las rojas sancionan un partido oficial. Cuentan Liga y copas; el log conserva la competición para un futuro filtro Liga/Copas como el del PCF7 original.')}</p>
+            </div>
+          </div>
+        </div>`
+      };
+    },
+
     tacticas() {
       const s = S();
       const slots = D.formations[s.formation];
@@ -1265,7 +1371,7 @@
         const dem = demOf(p.id);
         return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${enXi ? ' is-xi' : ''}${enXi && dem ? ' is-xi--' + dem.toLowerCase() : ''}${p.injured ? ' is-injured' : ''}${selSlot === 'p' + p.id ? ' is-selected' : ''}" data-action="tac-player" data-arg="${p.id}" data-pid="${p.id}">
           <td class="num">${p.num}</td>
-          <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : ''}</td>
+          <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : p.suspended ? ` <span class="status status--bad">${t('Sanción')}</span>` : ''}</td>
           <td class="num">${attr(p, 'EN')}</td><td class="num">${attr(p, 'VE')}</td><td class="num">${attr(p, 'RE')}</td>
           <td class="num">${attr(p, 'AG')}</td><td class="num">${attr(p, 'CA')}</td>
           <td class="num tac-row__med">${p.med}</td>
@@ -1949,6 +2055,7 @@
       else {
         const why = {
           lesionado: t('{p} está lesionado: no puede ser convocado', { p: p ? p.short : '' }),
+          sancionado: t('{p} cumple un partido de sanción: no puede ser convocado', { p: p ? p.short : '' }),
           llena: t('La convocatoria está completa ({n}): saca a alguien primero', { n: L.MAX_CONV }),
           minimo: t('No puedes dejar la convocatoria con menos de {n} sanos', { n: L.MIN_FIT_CONV }),
           'sin-relevo': t('Es titular y no hay otro convocado sano para su puesto'),

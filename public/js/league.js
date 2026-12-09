@@ -132,6 +132,8 @@ PCF.league = (() => {
       tactics: defaultTactics(),
       training: {},
       insurance: {},
+      stats: {},            // contadores de temporada por id de jugador (equipo del usuario)
+      matchStats: {},       // índice de evento -> líneas por jugador; materia prima de CALIFICACIÓN
       ticket: 3500,
       bonus: 1,
       upgrades: [],
@@ -184,7 +186,8 @@ PCF.league = (() => {
      que suben entran solos si hay hueco; si está llena, el míster decide. */
   const MAX_CONV = 20, MIN_FIT_CONV = 14;
   const isConvocado = id => Array.isArray(S.squad18) && S.squad18.includes(id);
-  const convocadosFit = () => S.squad.filter(p => isConvocado(p.id) && !p.injured);
+  const matchFit = p => p && !p.injured && !p.suspended;
+  const convocadosFit = () => S.squad.filter(p => isConvocado(p.id) && matchFit(p));
 
   /* La convocatoria inicial: el once más los mejores suplentes sanos hasta 20. */
   function deriveSquad18() {
@@ -230,11 +233,12 @@ PCF.league = (() => {
     if (!p) return 'no-esta';
     if (!isConvocado(id)) {
       if (p.injured) return 'lesionado';
+      if (p.suspended) return 'sancionado';
       if (S.squad18.length >= MAX_CONV) return 'llena';
       S.squad18.push(id);
       return true;
     }
-    if (!p.injured && convocadosFit().length <= MIN_FIT_CONV) return 'minimo';
+    if (matchFit(p) && convocadosFit().length <= MIN_FIT_CONV) return 'minimo';
     const xiIdx = S.xi.indexOf(id);
     if (xiIdx >= 0) {
       /* Sacar a un titular exige reparar su puesto con otro convocado sano:
@@ -251,7 +255,7 @@ PCF.league = (() => {
      El once solo se repara en los slots que quedan inválidos (fuera de la
      convocatoria o lesionados); los que siguen sanos y convocados no se tocan. */
   function autoConvocatoria() {
-    const fit = S.squad.filter(p => !p.injured).sort((a, b) => score(b) - score(a));
+    const fit = S.squad.filter(matchFit).sort((a, b) => score(b) - score(a));
     const picked = fit.slice(0, MAX_CONV);
     while (picked.filter(p => p.pos === 'POR').length < 2) {
       const gk = fit.find(p => p.pos === 'POR' && !picked.includes(p));
@@ -281,7 +285,7 @@ PCF.league = (() => {
        lesiones deja menos de once sanos convocados — emergencia documentada:
        el segundo completa el equipo como puede. */
     const convFit = Array.isArray(S.squad18) ? convocadosFit() : [];
-    const avail = convFit.length >= 11 ? convFit : S.squad.filter(p => !p.injured);
+    const avail = convFit.length >= 11 ? convFit : S.squad.filter(matchFit);
     const best = list => list.filter(p => !used.has(p.id)).sort((a, b) => score(b) - score(a))[0];
     S.xi = slots.map(sl => {
       const p = best(avail.filter(p => p.pos === sl.pos))
@@ -302,7 +306,7 @@ PCF.league = (() => {
     const used = new Set(); // relevos asignados en esta pasada: nunca duplicados
     const rank = list => list.slice().sort((a, b) => score(b) - score(a));
     const pool = pos => {
-      const ok = q => !q.injured && !inXi.has(q.id) && !used.has(q.id) && (pos === 'POR' || q.pos !== 'POR');
+      const ok = q => matchFit(q) && !inXi.has(q.id) && !used.has(q.id) && (pos === 'POR' || q.pos !== 'POR');
       const conv = convocadosFit().filter(ok);
       const rest = S.squad.filter(q => ok(q) && !isConvocado(q.id));
       return {
@@ -314,7 +318,7 @@ PCF.league = (() => {
     S.xi = S.xi.map((id, i) => {
       const p = player(id);
       const tired = p && p.form < 74;
-      if (p && !p.injured && !tired) return id;
+      if (p && matchFit(p) && !tired) return id;
       const pos = slots[i] ? slots[i].pos : null;
       const c = pool(pos);
       let sub = null;
@@ -645,6 +649,203 @@ PCF.league = (() => {
         const type = p.injured <= 2 ? 'sobrecarga' : p.injured <= 4 ? 'fibrilar' : 'menisco';
         p.injury = { type, total: Math.max(p.injured, INJURY_TYPES[type].weeks[0]) };
       }
+    });
+  }
+
+  /* ---------- estadísticas de jugador por partido ----------
+     Registro completo SOLO de la plantilla del usuario: los rivales conservan
+     el Pichichi/Zamora ligero. El PCF7 original no era exclusivamente liguero
+     —las cadenas del MANAGER.EXE muestran los filtros TODO/COPAS/LIGA y
+     TEMPORADA/CARRERA—, así que este primer corte acumula TODOS los partidos
+     oficiales del calendario unificado. El log por partido guarda la
+     competición, así una futura pestaña Liga/Copas puede recomponerse sin
+     migrar nada. POSESIÓN son minutos con el balón (como en el original:
+     "Minutos de posesión", no porcentaje) y JP son las veces que el jugador
+     es elegido jugador del partido ("Veces jugador del partido").
+     Honestidad del modelo ligero: PJ/MJ/goles/tarjetas/expulsiones salen del
+     guion real del partido (los titulares juegan el partido entero salvo
+     expulsión, porque no hay sustituciones en vivo); posesión, tiros, pases,
+     entradas y paradas son estimaciones consistentes —se sortean una vez al
+     finalizar cada partido a partir del marcador, la fuerza rival y los
+     atributos reales— y se documentan como tales en la pantalla. El rendimiento
+     `perf` queda en matchStats como base de la futura CALIFICACIÓN. */
+  const STAT_KEYS = ['pj', 'mj', 'poses', 'jp', 'g', 'tiros', 'pases', 'entradas', 'paradas', 'ta', 'exp'];
+  const emptyStats = () => Object.fromEntries(STAT_KEYS.map(k => [k, 0]));
+  function statFor(id) {
+    if (!S.stats || typeof S.stats !== 'object') S.stats = {};
+    if (!S.stats[id] || typeof S.stats[id] !== 'object') S.stats[id] = emptyStats();
+    return S.stats[id];
+  }
+  const statsOf = id => ({ ...emptyStats(), ...((S.stats || {})[id] || {}) });
+  const statAttr = (p, k) => (p && p.params && p.params[k] != null) ? p.params[k] : clamp(Math.round(((p && p.med) || 70) * 0.92), 40, 99);
+
+  /* Sorteo ponderado compacto: entradas [valor, peso]. */
+  function weightedPick(entries) {
+    const total = entries.reduce((a, x) => a + Math.max(0, x[1]), 0);
+    if (!entries.length || total <= 0) return null;
+    let r = Math.random() * total;
+    for (const x of entries) { r -= Math.max(0, x[1]); if (r <= 0) return x[0]; }
+    return entries[entries.length - 1][0];
+  }
+  function allocateWeighted(total, entries, add) {
+    for (let i = 0; i < total; i++) {
+      const id = weightedPick(entries);
+      if (id == null) break;
+      add(id);
+    }
+  }
+
+  /* Riesgo disciplinario: los jugadores de más contacto y con peor EN se
+     acercan más a la tarjeta. La presión del equipo sube el ritmo de las
+     faltas; las rojas son raras pero existen y sancionan un partido. */
+  function cardWeight(p) {
+    const posW = { POR: 0.25, DEF: 1.3, MED: 1, DEL: 0.62 }[p.pos] || 1;
+    return posW * clamp(80 / statAttr(p, 'EN'), 0.72, 1.42);
+  }
+
+  /* Cierre estadístico de un partido del usuario. Se ejecuta una sola vez por
+     partido (Liga y copas) y todo lo derivado queda persistido: no se recalcula
+     al repintar pantallas ni depende del azar posterior. */
+  function recordMatchStats(info, events, eventIndex) {
+    if (!S.matchStats || typeof S.matchStats !== 'object') S.matchStats = {};
+    const xi = S.xi.map(player).filter(Boolean);
+    if (!xi.length) return;
+    const rows = new Map(xi.map(p => [p.id, { ...emptyStats(), pj: 1, mj: 90, perf: 0, pasesMal: 0, entradasMal: 0, paAtt: 0, enAtt: 0 }]));
+    const line = id => rows.get(id) || null;
+
+    /* Conteo real del guion: goles y disciplina narrados con jugador. */
+    events.forEach(e => {
+      if (!e.pid) return;
+      const r = line(e.pid);
+      if (!r) return;
+      if (e.type === 'goal' && e.user) r.g++;
+      else if (e.type === 'card') r.ta++;
+      else if (e.type === 'red') {
+        r.exp++;
+        r.mj = clamp(Number(e.min) || 70, 1, 90);
+      }
+    });
+
+    /* Posesión estimada en minutos: primero se deriva la posesión del equipo
+       de la fuerza relativa y del estilo; luego se reparte entre los once por
+       demarcación y técnica. La suma de las filas es exactamente la posesión
+       total del equipo — de ahí el TOTAL EQUIPO honesto del pie. */
+    const diff = clamp(userStrength() - ((info.rival && info.rival.strength) || 75), -14, 14);
+    const estilo = S.tactics.style === 2 ? 4 : S.tactics.style === 0 ? -2 : 0;
+    const share = clamp(50 + diff * 1.15 + estilo + rand(-4, 4), 32, 68);
+    const ballMin = randInt(54, 64);
+    const teamPos = Math.round(ballMin * share / 100);
+    const posW = p => ({ POR: 0.42, DEF: 0.82, MED: 1.42, DEL: 1 }[p.pos] || 1)
+      * clamp(((statAttr(p, 'CA') + statAttr(p, 'PA') + statAttr(p, 'AG')) / 3) / 78, 0.72, 1.25)
+      * rand(0.86, 1.14);
+    allocateWeighted(teamPos, xi.map(p => [p.id, posW(p)]), id => { line(id).poses++; });
+
+    /* Pases buenos: los intentos nacen de los minutos de posesión; el acierto
+       sale de PA/CA/forma. Solo los buenos engordan la columna, igual que la
+       lectura resumida del original (el desglose buenos/malos queda en el log). */
+    const passTotal = Math.round(teamPos * rand(11.5, 14.5));
+    allocateWeighted(passTotal, xi.map(p => [p.id, posW(p) * (p.pos === 'POR' ? 0.55 : 1)]), id => { line(id).paAtt++; });
+    rows.forEach((r, id) => {
+      const p = player(id);
+      const hit = clamp(0.66 + (statAttr(p, 'PA') - 70) / 110 + (statAttr(p, 'CA') - 70) / 190 + (p.form - 90) / 260, 0.55, 0.94);
+      r.pases = Math.round(r.paAtt * hit);
+      r.pasesMal = Math.max(0, r.paAtt - r.pases);
+    });
+
+    /* Entradas buenas: cuanto más tiene el rival el balón, más ocasiones
+       defensivas hay; las reparte EN entre defensas y medios. */
+    const oppPos = Math.max(0, ballMin - teamPos);
+    const tackTotal = Math.round(oppPos * rand(0.42, 0.62));
+    const tackW = p => ({ POR: 0.05, DEF: 1.35, MED: 1, DEL: 0.38 }[p.pos] || 1)
+      * clamp(statAttr(p, 'EN') / 78, 0.65, 1.3) * rand(0.86, 1.14);
+    allocateWeighted(tackTotal, xi.map(p => [p.id, tackW(p)]), id => { line(id).enAtt++; });
+    rows.forEach((r, id) => {
+      const p = player(id);
+      const hit = clamp(0.48 + (statAttr(p, 'EN') - 70) / 125 + (p.form - 90) / 280, 0.35, 0.86);
+      r.entradas = Math.round(r.enAtt * hit);
+      r.entradasMal = Math.max(0, r.enAtt - r.entradas);
+    });
+
+    /* Tiros: el volumen sale del resultado y del empuje esperado; cada goleador
+       tiene siempre al menos tantos tiros como goles. */
+    const golesHechos = [...rows.values()].reduce((a, r) => a + r.g, 0);
+    rows.forEach(r => { r.tiros = r.g; });
+    let shotTotal = clamp(Math.round(7 + info.ug * 1.7 + diff * 0.18 + rand(0, 4)), Math.max(4, golesHechos), 20);
+    shotTotal = Math.max(shotTotal, golesHechos);
+    const shotW = p => ({ POR: 0, DEF: 0.48, MED: 1.22, DEL: 2.35 }[p.pos] || 0)
+      * clamp(statAttr(p, 'TI') / 78, 0.65, 1.32) * clamp(statAttr(p, 'FE') / 78, 0.7, 1.25) * rand(0.86, 1.14);
+    allocateWeighted(shotTotal - golesHechos, xi.map(p => [p.id, shotW(p)]), id => { line(id).tiros++; });
+
+    /* Paradas: solo porteros. Más fuerza rival y más goles encajados implican
+       más trabajo; un buen PO reduce ligeramente el volumen que acaba en parada. */
+    const keeper = xi.find(p => p.pos === 'POR');
+    if (keeper) {
+      const po = statAttr(keeper, 'PO');
+      const lambda = clamp(1.5 + (((info.rival && info.rival.strength) || 75) - 76) / 9 + info.rg * 0.45 - (po - 76) / 18 + rand(-0.3, 0.3), 0.2, 5.5);
+      line(keeper.id).paradas = poisson(lambda);
+    }
+
+    /* Rendimiento sintético del partido: sirve para elegir al jugador del
+       partido y queda guardado para la futura calificación de prensa. */
+    rows.forEach((r, id) => {
+      const p = player(id);
+      const core = p.pos === 'POR' ? statAttr(p, 'PO')
+        : p.pos === 'DEF' ? statAttr(p, 'EN') * 0.62 + statAttr(p, 'VE') * 0.38
+        : p.pos === 'MED' ? statAttr(p, 'PA') * 0.48 + statAttr(p, 'AG') * 0.28 + statAttr(p, 'CA') * 0.24
+        : statAttr(p, 'FE') * 0.45 + statAttr(p, 'TI') * 0.3 + statAttr(p, 'VE') * 0.25;
+      let perf = 5.7 + (core - 74) / 28
+        + (info.outcome === 'V' ? 0.45 : info.outcome === 'E' ? 0.1 : -0.25)
+        + r.g * 1.25 + r.tiros * 0.045 + r.pases * 0.006 + r.entradas * 0.07
+        - r.ta * 0.28 - r.exp * 1.4 + rand(-0.3, 0.3);
+      if (p.pos === 'POR') perf += r.paradas * 0.18 - info.rg * 0.28;
+      else if (p.pos === 'DEF' || p.pos === 'MED') perf -= Math.max(0, info.rg - 1) * 0.08;
+      r.perf = Math.round(clamp(perf, 1, 10) * 10) / 10;
+    });
+    const best = [...rows.entries()].sort((a, b) => b[1].perf - a[1].perf)[0];
+    if (best) best[1].jp = 1;
+
+    /* Las expulsiones tienen efecto real: un partido de sanción en el próximo
+       partido oficial. El envejecimiento de la sanción ocurre en afterMatch;
+       `suspendedAt` evita que la roja recién sacada se descuente en el mismo
+       partido en el que se produce. */
+    events.filter(e => e.type === 'red' && e.pid).forEach(e => {
+      const p = player(e.pid);
+      if (p) { p.suspended = 1; p.suspendedAt = eventIndex; }
+    });
+
+    rows.forEach((r, id) => {
+      const st = statFor(id);
+      STAT_KEYS.forEach(k => { st[k] += r[k] || 0; });
+    });
+    S.matchStats[eventIndex] = {
+      comp: info.comp, ug: info.ug, rg: info.rg,
+      rows: Object.fromEntries([...rows.entries()].map(([id, r]) => {
+        const clean = {};
+        STAT_KEYS.forEach(k => { clean[k] = r[k] || 0; });
+        clean.perf = r.perf;
+        clean.pasesMal = r.pasesMal;
+        clean.entradasMal = r.entradasMal;
+        return [id, clean];
+      }))
+    };
+  }
+
+  /* Migración sin subir VERSION: los guardados anteriores arrancan con los
+     contadores a cero (honesto: no hay partidos que reconstruir), las fichas
+     huérfanas se podan y las sanciones viejas se normalizan. */
+  function normalizeStats() {
+    if (!S.stats || typeof S.stats !== 'object') S.stats = {};
+    Object.keys(S.stats).forEach(id => {
+      const cur = S.stats[id];
+      if (!player(id) || !cur || typeof cur !== 'object') { delete S.stats[id]; return; }
+      const clean = emptyStats();
+      STAT_KEYS.forEach(k => { clean[k] = Math.max(0, Math.round(Number(cur[k]) || 0)); });
+      S.stats[id] = clean;
+    });
+    if (!S.matchStats || typeof S.matchStats !== 'object') S.matchStats = {};
+    S.squad.forEach(p => {
+      p.suspended = clamp(Math.round(Number(p.suspended) || 0), 0, 9);
+      if (!p.suspended) p.suspendedAt = null;
     });
   }
 
@@ -1066,19 +1267,44 @@ PCF.league = (() => {
     if (penTaker && ug > 0 && Math.random() < 0.3) penIdx = randInt(0, ug - 1);
     for (let i = 0; i < ug; i++) {
       if (i === penIdx) {
-        ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: penTaker.short, key: '¡Gol de penalti de {p}!', params: { p: penTaker.short } });
+        ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: penTaker.short, pid: penTaker.id, key: '¡Gol de penalti de {p}!', params: { p: penTaker.short } });
         continue;
       }
       const p = scorer();
-      ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: p.short, key: '¡Gol de {p}!', params: { p: p.short } });
+      ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: p.short, pid: p.id, key: '¡Gol de {p}!', params: { p: p.short } });
     }
     if (penTaker && ug === 0 && Math.random() < 0.12) {
-      ev.push({ min: randInt(10, 85), type: 'info', key: '¡{p} falla un penalti!', params: { p: penTaker.short } });
+      ev.push({ min: randInt(10, 85), type: 'info', pid: penTaker.id, key: '¡{p} falla un penalti!', params: { p: penTaker.short } });
     }
     for (let i = 0; i < rg; i++) {
       ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'a' : 'h', user: false, key: 'Gol del {team}', params: { team: rival.name } });
     }
-    if (xi.length && Math.random() < 0.7) ev.push({ min: randInt(8, 88), type: 'card', key: 'Tarjeta amarilla para {p}', params: { p: pick(xi).short } });
+    if (xi.length) {
+      /* Disciplina del equipo del usuario: las amarillas se sortean por jugador
+         según contacto/EN y presión, y la roja directa o por segunda amarilla
+         es el cisne negro. Los contadores de la pantalla de estadísticas son
+         exactamente estos eventos narrados. */
+      const bag = xi.map(p => [p, cardWeight(p)]);
+      const yellowCount = Math.min(3, poisson(0.5 + S.tactics.pressure * 0.16));
+      const booked = new Set();
+      for (let i = 0; i < yellowCount; i++) {
+        const rest = bag.filter(([p]) => !booked.has(p.id));
+        const p = weightedPick(rest.length ? rest : bag);
+        if (!p) break;
+        booked.add(p.id);
+        ev.push({ min: randInt(8, 88), type: 'card', pid: p.id, key: 'Tarjeta amarilla para {p}', params: { p: p.short } });
+      }
+      const redChance = 0.035 + S.tactics.pressure * 0.02;
+      if (Math.random() < redChance) {
+        const p = weightedPick(bag);
+        if (p) {
+          const segunda = booked.has(p.id);
+          ev.push({ min: randInt(52, 88), type: 'red', pid: p.id,
+            key: segunda ? 'Segunda amarilla para {p}: ¡expulsado!' : '¡Tarjeta roja para {p}!',
+            params: { p: p.short } });
+        }
+      }
+    }
     ev.push({ min: 45, type: 'info', key: 'Descanso' });
     return ev.sort((a, b) => a.min - b.min);
   }
@@ -1111,6 +1337,17 @@ PCF.league = (() => {
       const ef = !!(S.training && S.training[p.id] && S.training[p.id].cat === 'EF');
       p.form = clamp(starter ? p.form - (2 + S.tactics.pressure * 0.75 + advWear * 0.85) * (ef ? 0.55 : 1) : p.form + recovery, 55, 100);
       p.moral = clamp(p.moral + (starter ? moralDelta : Math.round(moralDelta / 2) - 1), 40, 100);
+    });
+
+    S.squad.forEach(p => {
+      if (p.suspended && p.suspendedAt !== S.ev) {
+        p.suspended -= 1;
+        if (p.suspended <= 0) {
+          p.suspended = 0;
+          p.suspendedAt = null;
+          addNews('{p} cumple su partido de sanción y vuelve a estar disponible.', { p: p.name }, 'Secretaría');
+        }
+      }
     });
 
     const drainage = S.upgrades.includes('cesped') ? 0.03 : 0;
@@ -1242,6 +1479,7 @@ PCF.league = (() => {
     const events = matchEvents(m);
     const roundLabel = e.comp === 'liga' ? '' : { key: e.legs > 1 ? (e.leg === 0 ? '{r} · ida' : '{r} · vuelta') : '{r}', params: { r: '@' + C[e.comp].rounds[e.round].name } };
     const info = { comp: e.comp, label: fx.label, roundLabel, tag: played.tag, outcome, ug, rg, userHome, neutral: fx.neutral, rival, events };
+    recordMatchStats(info, events, S.ev);
     afterMatch(info);
     const chr = chronicle(info);
     addNews(chr.key, chr.params, e.comp === 'liga' ? 'Crónica' : C[e.comp].short);
@@ -1342,6 +1580,7 @@ PCF.league = (() => {
       normalizeSquad18();
       normalizeTraining();
       normalizeInjuries();
+      normalizeStats();
       return true;
     } catch (e) { return false; }
   }
@@ -1372,6 +1611,7 @@ PCF.league = (() => {
     isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
     INJURY_TYPES, injuryInfo, insurePremium, isInsured, toggleInsurance,
+    statsOf,
     advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, resetAdvanced, tacticalReport,
     shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,

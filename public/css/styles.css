@@ -1341,6 +1341,7 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 .ev--goal { border-left-color: #ef4444; }
 .ev--goal.is-user { border-left-color: var(--gold); color: var(--gold); }
 .ev--card { border-left-color: #facc15; }
+.ev--red { border-left-color: #ef4444; color: #fecaca; }
 .ev--end, .ev--info { border-left-color: #6ee7b7; color: #6ee7b7; }
 .match__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .final-pos { font: 700 34px var(--font-sport); color: var(--gold); margin: 10px 0; }
@@ -5041,6 +5042,43 @@ tr.is-hot td{filter:brightness(1.45)}
 .les__ins--off{border:none;background:none;cursor:default;color:#64748b}
 .les__ins--off:hover{border:none;color:#64748b}
 .les__side{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+
+/* ---------------- ESTADISTICAS ----------------
+   Tabla compacta de contadores por jugador dentro del stage. El pie total se
+   calcula sumando las filas; JP y goles se filetean en oro, disciplina en
+   ámbar/rojo. */
+.est{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;flex:1;min-height:0}
+.est__main{display:flex;flex-direction:column;min-height:0;gap:10px}
+.est__tablewrap{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;border:1px solid rgba(var(--th4-rgb)/.12);border-radius:8px;background:rgba(var(--tb132-rgb)/.5)}
+.est__bar{gap:8px}
+.est__barspace{flex:1}
+.est__note{font-size:11px;color:#9fb2d8;white-space:nowrap}
+.est__table{font-size:12px;min-width:850px}
+.est__table th{padding:7px 4px !important;white-space:nowrap}
+.est__table td{padding:5px 4px;border-bottom:1px solid rgba(var(--th4-rgb)/.06)}
+.est__table .num{text-align:center;font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.est__dorsal{width:34px;color:#9fb2d8}
+.est__name{min-width:150px;white-space:nowrap}
+.est__name b{font-weight:700;color:#e8eefc}
+.est__flag{margin-left:6px;padding:1px 5px;border-radius:8px;background:rgba(248,113,113,.16);color:#fca5a5;font:800 9px 'Chakra Petch',sans-serif;text-transform:uppercase}
+.est__flag--inj{background:rgba(251,191,36,.14);color:#fde68a}
+.est__row--xi td:first-child{box-shadow:inset 3px 0 0 rgba(185,149,83,.75)}
+.est__row--jp .est__jp{color:#f3d28e;font-weight:800}
+.est__gol{color:#fde68a;font-weight:800}
+.est__ta{color:#facc15}.est__exp{color:#f87171;font-weight:800}
+.est__total td{position:sticky;bottom:0;padding:8px 4px;border-top:2px solid rgba(185,149,83,.6);border-bottom:none;
+ background:linear-gradient(90deg,rgba(19,48,111,.98),rgba(6,20,58,.98));color:#ffe5a3;font-weight:800}
+.est__side{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.est__fact{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border-radius:8px;
+ border:1px solid rgba(var(--th4-rgb)/.13);background:rgba(var(--tb132-rgb)/.48)}
+.est__fact span{font:700 11px 'Chakra Petch',sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#9fb2d8}
+.est__fact strong{font-size:12.5px;color:#e8eefc;text-align:right}
+.est__fact strong b{color:#f3d28e;font-family:'JetBrains Mono',monospace;margin-left:4px}
+.est__none{color:#64748b}
+.est__honesty{padding:12px;border-radius:8px;border:1px solid rgba(185,149,83,.3);background:linear-gradient(160deg,rgba(19,48,111,.42),rgba(6,20,58,.66))}
+.est__honesty h3{margin:0 0 8px;font:800 12px 'Chakra Petch',sans-serif;color:#ffe5a3;text-transform:uppercase;letter-spacing:.06em}
+.est__honesty p{margin:0 0 8px;font-size:11.5px;line-height:1.42;color:#c9d5ea}
+.est__honesty p:last-child{margin-bottom:0}
 
 /* ---------------- TACTICA AVANZADA ----------------
    Editor por fases dentro de la pantalla de tactica: campo grande a la
