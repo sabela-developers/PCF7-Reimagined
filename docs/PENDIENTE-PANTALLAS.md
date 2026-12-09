@@ -1,4 +1,75 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — claves muertas de T podadas, deuda a CERO)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — detector de huérfanas + diseño entre-temporadas)
+
+## Sesion 2026-12-10 (linea herramientas/diseño, noche II): DETECTOR DE HUERFANAS i18n + DISEÑO ENTRE-TEMPORADAS propuesto
+
+- TANDA: sigue SIN haber veredicto del usuario sobre la panoramica del
+  launcher (cuarta tanda: ni commits nuevos, ni notas, ni cambios en el
+  working tree — comprobado en git log y git status). Segun el orden de
+  candidatos del relevo anterior se tomaron las piezas a) y c), ambas sin
+  colision con la paralela (que sigue en empleados: ningun commit nuevo
+  desde fccbbc2 en toda la sesion).
+- PIEZA 1 — `tools/_orphan-i18n.mjs` (herramienta de INFORME, no falla ni
+  va a CI): el inverso del detector de muertas. Extrae los literales que el
+  codigo pasa a la maquinaria de traduccion y reporta los que NO tienen fila
+  en T — en español t() nunca consulta T, asi que una clave sin fila es
+  invisible hasta que alguien juega en otro idioma (el incidente de
+  «Tácticas predef.»). Cubre: t()/h()/api.t()/addNews()/ledger() con la
+  expresion de clave completa (ternarios incluidos — solo los literales en
+  posicion de rama, tras ? o :, para no tragarse los de la condicion:
+  'attack'/'sfx'/'avanzadas' eran falsos positivos de la primera version y
+  ya no salen), key: '...' de cronicas/eventos, el mecanismo '@' (literal
+  autocontenido y concatenacion, excluidos los '@@' de datos) y los
+  data-i18n de index.html/plantillas. Cegueras documentadas en la cabecera
+  del propio script (claves por variable tipo t(fx.roundName) o api.t(label)
+  de database.js, y la config de data.js).
+- HALLAZGOS del primer informe (22 candidatas, verificadas una a una contra
+  i18n.js con match exacto — TODAS reales, ninguna falsa): deuda que los
+  harnesses no podian ver porque ninguno mide esas zonas en vivo.
+  · EL FLUJO PRE-PARTIDA NUNCA SE CERRO en i18n: teamsel.js tiene 12 claves
+    sin fila («Elige tu equipo» — ahi desde el commit de integracion
+    original ee78e46 —, «Región», «países», «Cambiar», «Equipos», «Elige un
+    equipo»…) y setup.js 1 (la frase larga de la dificultad — la fila viva
+    con prefijo comun es otra cadena distinta). La linea i18n cerrada en su
+    dia era la INTERFAZ DEL MANAGER; launcher quedo cubierto pero
+    teamsel/setup no. Es tanda propia de cierre de zona: registrar filas y
+    harness nuevo de pre-partida (o ampliar uno existente) — OJO: teamsel
+    lo toca la paralela a menudo, pero las filas van en i18n.js y chocan
+    poco.
+  · league.js, 7 claves de noticias/ledger/eventos: las 4 de seguros y
+    tratamientos (vinieron con be87028), «¡Gol de penalti de {p}!» y «¡{p}
+    falla un penalti!» (9d51bc7) y la noticia de temporada sin Europa
+    (rama else del arranque). Invisibles para los harnesses porque ninguno
+    compra seguros ni espera un penalti a favor. Pieza pequeña: 7 filas.
+  · app.js 2382: la frase de ayuda de la pizarra «Elige el sistema de
+    juego. Los once puntos…» sin fila.
+  · index.html 128: el data-i18n-tip de la fila Alineacion «Convocatoria de
+    18 para el partido…» — huerfano Y ADEMAS desactualizado: el tope es 20
+    desde la convocatoria (L.MAX_CONV). Cuando se cierre la zona hay que
+    reescribir la frase, no registrarla tal cual.
+  NADA de esto se ha reparado en esta tanda: el detector era la pieza; el
+  cierre es trabajo nuevo documentado aqui (candidato fuerte de tanda
+  pequeña, ver el siguiente paso).
+- PIEZA 2 — `docs/ENTRE-TEMPORADAS.md`: diseño completo de mundo vivo /
+  entre-temporadas, propuesto y PENDIENTE DE DECISION del usuario. Lo
+  esencial: el motor es mono-temporada por captura de modulo (TEAM/
+  SCHEDULE/EVENTS const en league.js) pero el patron nativo de re-arranque
+  de packboot (payload + reload) es el vehiculo de la transicion sin
+  refactor; el inventario de datos ya esta servido (potencial_max y
+  career_phase FIFA en todos los jugadores del pack — hoy no cruzan al
+  runtime —, retiradas reales en trayectoria con cobertura medida 24/24,
+  debuts de cantera T+1..T+3); analisis de las tres opciones (encadenado
+  historico descartado como base: el mundo ignoraria al jugador) y
+  recomendacion de divergencia anclada en la realidad, con camino de 5
+  slices jugables — el slice 0 (cierre de temporada rico: campeon,
+  Pichichi/Zamora, copas) es independiente de la decision grande y
+  necesario en todas las opciones. Las 4 preguntas que necesitan al
+  usuario estan en la seccion 7 del documento.
+- VERIFICACION: npm test 15/15, npm run build, _dead-i18n sigue a cero,
+  smoke-i18n-opciones VERDE en 5194 (salud del arbol; la herramienta no
+  toca runtime). La propia herramienta quedo validada verificando sus 22
+  candidatas una a una.
+- NOTA de operacion: la paralela no commiteo nada durante toda la tanda.
+  Logs de cosecha y fasttrack_escudos.py siguen fuera a proposito.
 
 ## Sesion 2026-12-10 (linea i18n, noche): PODA DE LAS 32 CLAVES MUERTAS — detector a CERO, CERRADO
 
