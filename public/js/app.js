@@ -851,7 +851,7 @@
             const can = !done && tr.price <= s.budget && tr.price <= s.money;
             return `<div class="item"><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
               <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: tr.med })}</span></div>
-              <div class="item__sub">${esc(tr.club)} · ${esc(t(tr.note))}</div></div>
+              <div class="item__sub">${esc(tr.club)}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}</div></div>
               <span class="item__price">${mMoney(tr.price)}</span>
               <button class="btn${done ? '' : ' btn--go'}" data-action="sign" data-arg="${tr.id}" ${can ? '' : 'disabled'}>${t(done ? 'Fichado' : 'Fichar')}</button></div>`;
           }).join('')}</div>`
