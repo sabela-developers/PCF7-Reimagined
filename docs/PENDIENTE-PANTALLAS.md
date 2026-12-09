@@ -21,6 +21,18 @@
 - Pendiente de siempre: avanzadas de tactica con flechas ya estan; queda
   por pulir lo que el usuario vaya pidiendo en vivo.
 
+## Ideas aparcadas (decididas con el usuario)
+
+- TRANSFERMARKT (dcaribou/transfermarkt-scraper + dataset en Kaggle): fuente
+  para traspasos reales con precios, valores de mercado por temporada e
+  historial de lesiones. Valoracion: util para mercado real (la mayor mejora
+  de sabor pendiente) y calibrar lesiones, pero cobertura pobre pre-2004 en
+  valores y raspado directo protegido por Cloudflare (mejor el dataset
+  publicado). NO raspar en directo. Join por la cascada existente (sofifa).
+  DECISION 2026-12-10: aparcado de momento, retomar cuando se quiera dar
+  realismo al mercado. Piezas propuestas: 1) traspasos reales de verano por
+  temporada en el mercado, 2) valores 2010+ con fallback sintetico 2000-09.
+
 # Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10, tarde)
 
 ## Sesion 2026-12-10 (linea de pantallas): SEGUROS jugable (contratos por jugador)
