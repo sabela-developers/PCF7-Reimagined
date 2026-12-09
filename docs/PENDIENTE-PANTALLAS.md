@@ -1624,3 +1624,25 @@ PENDIENTE de este ladrillo:
   cuatro mediapuntas y un nueve. 12 sistemas en total.
 - Verificado en vivo: forma 3-2-4-1 con 11 slots, modal persistente, carta
   marcada, 12 descripciones renderizadas.
+
+## REGRESIÓN URGENTE — menú principal y base de datos estirados (2026-12-10 noche)
+
+Síntoma del usuario (confirmado con capturas): el launcher (menú principal) y
+la base de datos salen estirados, sin respetar anchos, contenido cortado por
+abajo. **Liga Manager NO lo sufre** — dentro del juego todo correcto. El
+usuario confirma que es RECIENTE ("antes no pasaba"): es una regresión de
+los últimos commits, NO un problema de su ventana. Descartada la teoría del
+modo fluido como causa raíz (aunque el umbral de 1100→760px se corrigió en
+e997d04 y conviene conservarlo, no era esto).
+
+Pistas para la investigación (próxima sesión, hacer bisect):
+1. Reproducir con `node tools/_probe-fluido.mjs` (creado esta sesión) o
+   verify-marco a la ventana del usuario y comparar commits.
+2. Sospechosos: los dos commits de auto_devin de i18n (a873c15, 098042a,
+   9-dic noche) que tocaron i18n.js/index.html — el usuario lo notó después.
+   También hay cambios SIN COMMITEAR de auto_devin en index.html e i18n.js
+   en el working tree (ojo: no son míos, no pisarlos).
+3. Revisar si alguna regla CSS de launcher/db se perdió o alguna clase
+   colisiona (precedente: bug .seg tácticas/seguros, 10-dic).
+4. La captura de referencia correcta: artifacts/visual/marco-launcher-1920.png
+   (así debe verse); la rota: artifacts/visual/fluido-launcher.png.
