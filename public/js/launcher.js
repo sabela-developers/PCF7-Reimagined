@@ -413,6 +413,7 @@ PCF.launcher = (() => {
     root.id = 'launcher';
     document.body.insertBefore(root, document.getElementById('modal'));
     document.documentElement.classList.add('in-launcher');
+    document.documentElement.classList.add('js-boot');
     render();
 
     root.addEventListener('click', e => {

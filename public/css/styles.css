@@ -4739,6 +4739,12 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 /* .app es el contenedor de pagina: cabecera+contenido+pie viven dentro del
    mismo rectangulo (el interior del stage). Es bloque puro para no alterar
    la composicion existente del escritorio; las pantallas se montan dentro. */
+/* Arranque sin destello: el escritorio es HTML estatico y el navegador lo
+   pintaria antes de cargar los scripts; queda oculto hasta que launcher.js
+   monta la interfaz y marca html.js-boot. La clase es un cerrojo de una via:
+   no se quita en toda la sesion. */
+.app{visibility:hidden}
+html.js-boot .app{visibility:visible}
 .app{position:absolute;inset:0}
 .stage.has-screen .topbar,.stage.has-screen .desk,.stage.has-screen .bottom{display:none}
 .scr{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;

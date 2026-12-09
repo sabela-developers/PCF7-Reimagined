@@ -663,8 +663,10 @@
      en el escritorio solo se entra por Alineacion. */
   const alifamTabs = activa => `<div class="toolbar toolbar--comptabs toolbar--alifam">
       <button class="btn ${activa === 'alineacion' ? '' : 'btn--ghost'}" data-open="alineacion" ${activa === 'alineacion' ? 'disabled' : ''}>${t('Alineación')}</button>
+      <button class="btn ${activa === 'entrenamiento' ? '' : 'btn--ghost'}" data-open="entrenamiento" ${activa === 'entrenamiento' ? 'disabled' : ''}>${t('Entrenamiento')}</button>
       <button class="btn ${activa === 'lesionados' ? '' : 'btn--ghost'}" data-open="lesionados" ${activa === 'lesionados' ? 'disabled' : ''}>${t('Lesionados')}</button>
       <button class="btn ${activa === 'estadisticas' ? '' : 'btn--ghost'}" data-open="estadisticas" ${activa === 'estadisticas' ? 'disabled' : ''}>${t('Estadísticas')}</button>
+      <button class="btn ${activa === 'seguros' ? '' : 'btn--ghost'}" data-open="seguros" ${activa === 'seguros' ? 'disabled' : ''}>${t('Seguros')}</button>
     </div>`;
 
   const SECTIONS = {
@@ -1120,7 +1122,7 @@
 
       return {
         tag: t('Entrenamiento'), title: `${t('Entrenamiento')} · ${L.team(U).name} ${D.season}`,
-        html: `<div class="ent">
+        html: `${alifamTabs('entrenamiento')}<div class="ent">
           <div class="ent__main">
             <div class="ent__bar">
               <span class="ali__count${nEntrenando >= L.MAX_TRAIN ? ' is-full' : ''}">${t('Entrenando')} <b>${nEntrenando}/${L.MAX_TRAIN}</b></span>
@@ -1436,7 +1438,7 @@
 
       return {
         tag: t('Seguros'), title: `${t('Seguros')} · ${L.team(U).name} ${D.season}`,
-        html: `<div class="seg">
+        html: `${alifamTabs('seguros')}<div class="seg">
           <div class="seg__main">
             <div class="ent__bar seg__bar">
               <span class="les__chip les__chip--gold">${t('Masa salarial')} <b>${fmtSueldo(r1(sueldosSem))}</b>/${t('sem')}</span>

@@ -46,6 +46,18 @@ console.log('estadisticas carga dentro de la familia:', enEst.tabla && enEst.tab
 await page.locator('.toolbar--alifam [data-open="alineacion"]').first().click();
 await page.waitForTimeout(1000);
 const vuelta = await page.evaluate(() => !!document.querySelector('.ali__table'));
+// 6. seguros por la barra
+await page.locator('.toolbar--alifam [data-open="seguros"]').first().click();
+await page.waitForTimeout(1000);
+const enSeg = await page.evaluate(() => ({ seg: !!document.querySelector('.seg__table, .seg'), tabs: document.querySelectorAll('.toolbar--alifam button').length }));
+console.log('seguros carga dentro de la familia:', enSeg.seg ? 'SI' : 'NO', '| botones en barra:', enSeg.tabs);
+console.log('seguros fuera del menu:', !menu.includes('seguros') ? 'SI' : 'NO');
+console.log('entrenamiento fuera del menu:', !menu.includes('entrenamiento') ? 'SI' : 'NO');
+// 7. entrenamiento por la barra
+await page.locator('.toolbar--alifam [data-open="entrenamiento"]').first().click();
+await page.waitForTimeout(1000);
+const enEnt = await page.evaluate(() => !!document.querySelector('.ent__table, .ent'));
+console.log('entrenamiento carga dentro de la familia:', enEnt ? 'SI' : 'NO');
 console.log('vuelta a alineacion:', vuelta ? 'SI' : 'NO');
 await page.screenshot({ path: 'artifacts/visual/ali-familia.png' });
 console.log('errores:', errors.length ? errors.join(' | ') : 'ninguno');
