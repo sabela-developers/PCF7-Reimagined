@@ -1210,15 +1210,14 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: repeating-linear-gradient(90deg, #d4142a 0 6px, rgb(var(--tb8-rgb)) 6px 12px);
+  background: var(--kit-bg, repeating-linear-gradient(90deg, #d4142a 0 6px, rgb(var(--tb8-rgb)) 6px 12px));
   border: 2px solid rgb(var(--th1-rgb));
   box-shadow: 0 3px 6px rgba(0, 0, 0, .5);
   font: 800 12px var(--font-tech);
-  color: rgb(var(--th1-rgb));
-  text-shadow: 0 0 3px #fff, 0 0 3px #fff;
+  color: var(--kit-ink, rgb(var(--th1-rgb)));
+  text-shadow: var(--kit-glow, 0 1px 2px rgba(0, 0, 0, .6));
   transition: box-shadow .15s, transform .15s;
 }
-.slot--gk .slot__shirt { background: #facc15; }
 .slot__name {
   padding: 0 6px;
   border-radius: 4px;
@@ -1227,6 +1226,8 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
   white-space: nowrap;
 }
 .slot:hover .slot__shirt { transform: scale(1.1); }
+.slot.is-hot .slot__shirt { transform: scale(1.14); box-shadow: 0 0 0 3px rgba(212, 175, 55, .85), 0 0 16px rgba(212, 175, 55, .75); }
+.slot.is-hot .slot__name { background: rgba(185, 149, 83, .92); color: #142030; }
 .slot.is-selected .slot__shirt { box-shadow: 0 0 0 3px var(--gold), 0 0 14px var(--gold); }
 .slot.is-injured .slot__name { background: #991b1b; }
 /* Selector de sistemas: minicampos clicables estilo PCF7. Cada tarjeta es
@@ -1275,7 +1276,9 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 /* Contextos: la columna de alineación (~490 px en el modal) y la pizarra
    (400 px) componen el mismo patrón 6+5; la pizarra usa tarjetas compactas. */
 .tac__controls .fgrid, .ali__systems .fgrid { gap: 6px; }
-.tac__controls .fmini, .ali__systems .fmini { width: 57px; padding: 4px 4px 5px; gap: 3px; }
+.tac__controls .fmini, .ali__systems .fmini { width: 52px; padding: 4px 4px 5px; gap: 3px; }
+.ali__systems .fmini { width: 44px; }
+.ali__systems .fmini__name { font-size: 8px; }
 .tac__controls .fmini__name, .ali__systems .fmini__name { font-size: 9px; letter-spacing: .01em; }
 .tactics { max-width: 620px; }
 
@@ -4738,8 +4741,12 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 .scr[hidden]{display:none}
 
 .scr__head{flex:none;display:flex;align-items:stretch;gap:18px;padding:12px 20px 14px;
- background:var(--metal);border-bottom:2px solid rgb(var(--tb15-rgb));
- box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.55)}
+ background:
+ linear-gradient(180deg,rgba(255,255,255,.13),transparent 46%),
+ linear-gradient(90deg,rgba(185,149,83,.16),transparent 30%,transparent 70%,rgba(185,149,83,.16)),
+ var(--metal);
+ border-bottom:2px solid rgb(var(--tb15-rgb));
+ box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(185,149,83,.45)}
 
 /* placa de titulo: la misma familia que las barras de equipo de la topbar —
    degradado navy, filete oro y fuente deportiva con contorno — pero en
@@ -4747,15 +4754,18 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 .scr__plaque{flex:1;min-width:0;display:flex;align-items:center;gap:16px;
  padding:9px 22px;border-radius:4px 22px 4px 4px;
  background:linear-gradient(90deg,rgb(var(--tb19-rgb)),rgb(var(--th1-rgb)) 60%,rgb(var(--th2-rgb)));
- border:2px solid rgb(var(--tb32-rgb)/.7);
- box-shadow:inset 0 2px 6px rgba(0,0,0,.9),0 3px 10px rgba(0,0,0,.4)}
+ border:2px solid rgb(var(--tb32-rgb)/.7);border-bottom-color:rgba(185,149,83,.75);
+ box-shadow:inset 0 2px 6px rgba(0,0,0,.9),inset 0 -1px 0 rgba(240,200,90,.22),0 3px 10px rgba(0,0,0,.4)}
 
 .scr__tag{flex:none;padding:4px 10px;border-radius:3px;
  background:rgba(var(--th4-rgb)/.14);border:1px solid rgba(var(--th4-rgb)/.4);
  color:rgb(var(--th4-rgb));font:700 11px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase}
 
-.scr__title{margin:0;font:700 30px/1.1 var(--font-sport);color:#fff;
- text-shadow:var(--outline);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr__title{margin:0;font:800 30px/1.1 var(--font-sport);letter-spacing:.015em;
+ background:linear-gradient(180deg,#fffdf2 0%,#f6e3ac 34%,#d9b45c 58%,#f2d98f 82%,#fff6d6 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 2px rgba(0,0,0,.75)) drop-shadow(0 0 10px rgba(240,200,90,.14));
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* capsulas de contexto: la misma capsula de la topbar */
 .scr__caps{display:flex;align-items:center;gap:10px}
@@ -4824,6 +4834,16 @@ html.no-anim .scr.is-entering,html.no-anim .scr.is-leaving{animation:none}
 /* el once se marca con borde oro a la izquierda y fila mas viva */
 .tac-row.is-xi td:first-child{border-left:3px solid #d4af37;box-shadow:inset 3px 0 0 #d4af37}
 .tac-row.is-xi .tac-row__name{color:#fff;font-weight:700}
+/* el once en el sistema: fila mas clara, al estilo blanquita del PCF
+   original, y tinte suave de la demarcacion que ocupa cada jugador en la
+   pizarra (ambar portero, azul defensa, verde medio, naranja delantero —
+   tonos pastel, nada brutos). Los suplentes no convocados quedan oscuros. */
+.tac-row.is-xi td{background-color:rgba(216,226,248,.12)}
+.tac-row.is-xi--por td{background-color:rgba(224,188,92,.34)}
+.tac-row.is-xi--def td{background-color:rgba(99,152,227,.33)}
+.tac-row.is-xi--med td{background-color:rgba(106,197,136,.31)}
+.tac-row.is-xi--del td{background-color:rgba(230,140,74,.33)}
+tr.is-hot td{filter:brightness(1.45)}
 .tac-row.is-injured{opacity:.55}
 .tac-row__name{white-space:nowrap}
 .tac-row__med{color:#f3d28e;font-weight:800}
@@ -4876,7 +4896,7 @@ html.no-anim .scr.is-entering,html.no-anim .scr.is-leaving{animation:none}
    Convocatoria de 18 + once + media equipo. Misma grama que la pizarra:
    tabla a la izquierda con secciones separadas, panel derecho con campo,
    medias por categoria y sistemas. Lenguaje navy/oro del manager. */
-.ali{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;flex:1;min-height:0}
+.ali{display:grid;grid-template-columns:minmax(0,1fr) 356px;gap:22px;flex:1;min-height:0}
 .ali__main{display:flex;flex-direction:column;min-height:0;gap:10px}
 .ali__tablewrap{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;border:1px solid rgba(var(--th4-rgb)/.12);border-radius:8px;background:rgba(var(--tb132-rgb)/.5)}
 .ali__bar{flex:none;display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid rgba(var(--th4-rgb)/.14);border-radius:8px;
@@ -4899,9 +4919,14 @@ html.no-anim .scr.is-entering,html.no-anim .scr.is-leaving{animation:none}
 .ali__convbtn:disabled{opacity:.28;cursor:default}
 .ali__convbtn--out{border-color:rgba(220,90,90,.65);color:#fca5a5}
 .ali__convbtn--out:hover:not(:disabled){background:rgba(153,27,27,.85);color:#fff}
-.ali__side{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto;scrollbar-width:thin}
-.ali__pitch{flex:none;width:min(100%,330px);margin:0 auto;aspect-ratio:68/80;border-radius:10px;overflow:hidden}
-.ali__media{flex:none;border:1px solid rgba(185,149,83,.35);border-radius:8px;padding:10px 12px;
+.ali__side{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:visible}
+.ali__pitch{flex:none;width:min(100%,228px);margin:0 auto;aspect-ratio:68/80;border-radius:10px;overflow:hidden}
+/* en el campo compacto las chapas son mas estrechas para que los nombres
+   de los extremos no se salgan por los bordes */
+.ali__pitch .slot{width:64px}
+.ali__pitch .slot__name{font-size:10px;padding:0 4px}
+.ali__pitch .slot__shirt{width:28px;height:28px;font-size:10px}
+.ali__media{flex:none;border:1px solid rgba(185,149,83,.35);border-radius:8px;padding:8px 12px;
  background:linear-gradient(160deg,rgba(19,48,111,.6),rgba(6,20,58,.75))}
 .ali__mediahead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;
  padding-bottom:6px;border-bottom:1px solid rgba(185,149,83,.35);
@@ -4915,6 +4940,57 @@ html.no-anim .scr.is-entering,html.no-anim .scr.is-leaving{animation:none}
 .ali__medrow b{flex:none;width:24px;text-align:right;font:800 12px 'JetBrains Mono',monospace;color:#f3d28e}
 .ali__systems{flex:none}
 .ali__warn{color:#fca5a5 !important;border-left:3px solid rgba(220,90,90,.7);padding-left:8px}
+
+/* ---------------- ENTRENAMIENTO ----------------
+   Pantalla propia en el mismo lenguaje que alineacion: tabla por lineas a
+   la izquierda con estrellas EF/ME y desplegable de trabajo por jugador,
+   panel del preparador a la derecha. El progreso es un dato real del
+   modelo (trainWeek en league.js), no decoracion. */
+.ent{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;flex:1;min-height:0}
+.ent__main{display:flex;flex-direction:column;min-height:0;gap:10px}
+.ent__tablewrap{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;border:1px solid rgba(var(--th4-rgb)/.12);border-radius:8px;background:rgba(var(--tb132-rgb)/.5)}
+.ent__bar{flex:none;display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid rgba(var(--th4-rgb)/.14);border-radius:8px;
+ background:linear-gradient(90deg,rgba(19,48,111,.75),rgba(6,20,58,.6))}
+.ent__bar .btn{padding:6px 12px;font-size:12px}
+.ent__sep td{background:linear-gradient(90deg,rgba(19,48,111,.65),rgba(6,20,58,.4));color:#ffe5a3}
+.ent__row--on td:first-child{border-left:3px solid #d4af37;box-shadow:inset 3px 0 0 #d4af37}
+.ent__stars{margin:0;font-size:12px;letter-spacing:1px}
+.ent__stcell{white-space:nowrap;padding:4px 6px !important}
+.ent__workcell{white-space:nowrap}
+.ent__work{font:700 12px 'JetBrains Mono',monospace;color:#e8eefc}
+.ent__work b{color:#f3d28e;font-weight:800}
+.ent__work--ef{color:#86efac}
+.ent__efnote{font:700 11px 'Chakra Petch',sans-serif;color:#86efac;text-transform:uppercase;letter-spacing:.05em}
+.ent__progwrap{display:flex;align-items:center;gap:7px}
+.ent__prog{flex:1;min-width:60px;height:7px;border-radius:4px;background:rgba(2,6,23,.55);overflow:hidden}
+.ent__prog i{display:block;height:100%;width:var(--v,0%);border-radius:4px;
+ background:linear-gradient(90deg,#8a6d2f,#d4af37 70%,#ffe5a3)}
+.ent__progwrap b{flex:none;width:30px;text-align:right;font:800 11px 'JetBrains Mono',monospace;color:#f3d28e}
+.ent__progcell{min-width:110px}
+.ent__selcell{padding:3px 6px !important}
+.ent__sel{width:100%;max-width:132px;padding:4px 6px;border-radius:6px;cursor:pointer;
+ border:1px solid rgba(185,149,83,.45);background:rgba(19,48,111,.75);color:#e8eefc;
+ font:700 11px 'Chakra Petch',sans-serif;letter-spacing:.03em}
+.ent__sel:hover{border-color:#d4af37}
+.ent__sel:focus{outline:none;border-color:#d4af37;box-shadow:0 0 8px rgba(212,175,55,.3)}
+.ent__sel option{background:#0a1a3f;color:#e8eefc}
+.ent__side{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.ent__coach{flex:none;display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;
+ border:1px solid rgba(185,149,83,.35);background:linear-gradient(160deg,rgba(19,48,111,.6),rgba(6,20,58,.75))}
+.ent__coachface{flex:none;width:74px;height:56px;border-radius:8px;overflow:hidden;border:1px solid rgba(185,149,83,.4)}
+.ent__coachface svg,.ent__coachface img{width:100%;height:100%;display:block;object-fit:cover}
+.ent__coachinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ent__coachname{font:800 14px 'Chakra Petch',sans-serif;color:#fff0cd}
+.ent__coachrole{font:700 10px 'Chakra Petch',sans-serif;color:#c9d5ea;letter-spacing:.06em;text-transform:uppercase}
+.ent__coacheff{font-size:12px;color:#c9d5ea;margin-top:2px}
+.ent__coacheff b{color:#f3d28e;font-family:'JetBrains Mono',monospace}
+.ent__coach .btn{flex:none;padding:6px 10px;font-size:11px}
+.ent__cats{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-radius:8px;
+ border:1px solid rgba(var(--th4-rgb)/.14);background:rgba(var(--tb132-rgb)/.5)}
+.ent__catsk{flex:none;width:100%;font:800 10px 'Chakra Petch',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#9fb2d8;margin-bottom:2px}
+.ent__cat{padding:3px 9px;border-radius:12px;border:1px solid rgba(185,149,83,.4);
+ background:rgba(19,48,111,.5);color:#e8eefc;font:700 11px 'Chakra Petch',sans-serif}
+.ent__cat b{color:#f3d28e;margin-left:3px}
 
 /* ---------------- TACTICA AVANZADA ----------------
    Editor por fases dentro de la pantalla de tactica: campo grande a la

@@ -315,7 +315,7 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1, entrenamiento: 1 };
   let screenName = null, screenArg = null, screenReturn = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
   let tacMode = 'pizarra', advTab = 'general', advSlot = 1, advBall = { x: 32, y: 46 };
@@ -344,6 +344,34 @@
      coordenada y el portero diferenciado en oro. El sistema activo se
      resalta en oro. Mismo camino de siempre: data-action="formation" →
      L.setFormation, sin estado duplicado. */
+  /* Kit del club usuario pintado en las chapas del campo: colores y patron
+     reales del equipo (solid/stripes/half/band), no un rojiblanco fijo para
+     todos. El portero va de amarillo como en el PCF. La tinta del numero se
+     elige por luminancia para que se lea siempre. Devuelve vars CSS inline. */
+  const kitVars = (gk) => {
+    if (gk) return '--kit-bg:linear-gradient(180deg,#fde047,#eab308);--kit-ink:#142030;--kit-glow:0 1px 2px rgba(255,255,255,.45)';
+    const tm = (L.team && L.team(U)) || {};
+    const c = tm.colors || ['#1e3a8a', '#f8fafc'];
+    const c1 = c[0] || '#1e3a8a', c2 = c[1] || c1;
+    const pat = tm.pattern || 'solid';
+    const bg = pat === 'stripes'
+      ? `repeating-linear-gradient(90deg,${c1} 0 6px,${c2} 6px 12px)`
+      : pat === 'half'
+        ? `linear-gradient(90deg,${c1} 0 50%,${c2} 50% 100%)`
+        : pat === 'band'
+          ? `linear-gradient(180deg,${c1} 0 32%,${c2} 32% 68%,${c1} 68% 100%)`
+          : `linear-gradient(180deg,${c1},${c1})`;
+    const lum = hex => {
+      const n = parseInt(String(hex).replace('#', '').slice(0, 6), 16) || 0;
+      return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    };
+    const media = pat === 'solid' ? lum(c1) : (lum(c1) + lum(c2)) / 2;
+    const claro = media > 0.52;
+    const ink = claro ? '#101828' : '#f8fafc';
+    const glow = claro ? '0 1px 2px rgba(255,255,255,.45)' : '0 1px 2px rgba(0,0,0,.65)';
+    return `--kit-bg:${bg};--kit-ink:${ink};--kit-glow:${glow}`;
+  };
+
   const formationButtons = () => `<div class="fgrid">${Object.keys(D.formations)
     .map(f => {
       const on = f === S().formation;
@@ -454,7 +482,7 @@
       const fixed = sl.pos === 'POR';
       return `<button type="button" class="slot adv-slot${fixed ? ' slot--gk adv-slot--fixed' : ''}${i === advSlot ? ' is-selected' : ''}${mode === 'position' ? ` adv-slot--m${mk}` : ''}${sim ? ' adv-slot--sim' : ''}"
           style="left:${sl.x}%;top:${sl.y}%${sim ? `;animation-name:advsim-${i}` : ''}" ${fixed ? `aria-disabled="true" title="${esc(t('El portero mantiene su posición en este modelo'))}"` : `data-action="adv-slot" data-arg="${i}"`}>
-        <span class="slot__shirt">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
+        <span class="slot__shirt" style="${kitVars(p && p.pos === 'POR')}">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
     }).join('');
   }
 
@@ -918,7 +946,7 @@
         const btn = enConv
           ? `<button class="ali__convbtn ali__convbtn--out" data-action="conv-toggle" data-arg="${p.id}" title="${esc(t('Sacar de la convocatoria'))}" aria-label="${esc(t('Sacar a {p} de la convocatoria', { p: p.short }))}">−</button>`
           : `<button class="ali__convbtn" data-action="conv-toggle" data-arg="${p.id}" title="${esc(t('Convocar para el partido'))}" aria-label="${esc(t('Convocar a {p}', { p: p.short }))}" ${p.injured ? 'disabled' : ''}>+</button>`;
-        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${enXi ? ' is-xi' : ''}${p.injured ? ' is-injured' : ''}${enConv ? '' : ' ali__row--out'}${selSlot === 'p' + p.id ? ' is-selected' : ''}" data-action="tac-player" data-arg="${p.id}">
+        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${enXi ? ' is-xi' : ''}${enXi && dem ? ' is-xi--' + dem.toLowerCase() : ''}${p.injured ? ' is-injured' : ''}${enConv ? '' : ' ali__row--out'}${selSlot === 'p' + p.id ? ' is-selected' : ''}" data-action="tac-player" data-arg="${p.id}" data-pid="${p.id}">
           <td class="num">${p.num}</td>
           <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : ''}</td>
           <td class="num">${attr(p, 'EN')}</td><td class="num">${attr(p, 'VE')}</td><td class="num">${attr(p, 'RE')}</td>
@@ -935,8 +963,8 @@
       const pitch = slots.map((sl, i) => {
         const p = L.player(s.xi[i]);
         return `<button class="slot${sl.pos === 'POR' ? ' slot--gk' : ''}${selSlot === i ? ' is-selected' : ''}${p && p.injured ? ' is-injured' : ''}"
-            style="left:${sl.x}%;top:${sl.y}%" data-action="pick-slot" data-arg="${i}">
-          <span class="slot__shirt">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
+            style="left:${sl.x}%;top:${sl.y}%" data-action="pick-slot" data-arg="${i}" data-pid="${p ? p.id : ''}">
+          <span class="slot__shirt" style="${kitVars(p && p.pos === 'POR')}">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
       }).join('');
 
       /* MEDIA EQUIPO: promedios del once por categoría PCF. El portero no
@@ -962,8 +990,8 @@
         html: `<div class="ali">
           <div class="ali__main">
             <div class="ali__bar">
-              <span class="ali__count${conv.length >= L.MAX_CONV ? ' is-full' : ''}">${t('Convocatoria')} <b>${conv.length}/${L.MAX_CONV}</b></span>
-              <button class="btn" data-action="conv-auto" data-tip="${esc(t('Los 18 mejores sanos con al menos dos porteros'))}">${t('Convocatoria automática')}</button>
+              <span class="ali__count${conv.length >= L.MAX_CONV ? ' is-full' : ''}" data-tip="${esc(t('Con + y − mueves jugadores dentro y fuera de la convocatoria: solo los convocados pueden jugar el partido'))}">${t('Convocatoria')} <b>${conv.length}/${L.MAX_CONV}</b></span>
+              <button class="btn" data-action="conv-auto" data-tip="${esc(t('Los 20 mejores sanos con al menos dos porteros'))}">${t('Convocatoria automática')}</button>
               <button class="btn" data-action="auto-xi" data-tip="${esc(t('El segundo entrenador elige el once entre los convocados'))}">${t('Alineación automática')}</button>
             </div>
             <div class="ali__tablewrap">
@@ -990,10 +1018,113 @@
               ${medias.map(([k, v]) => `<div class="ali__medrow"><span class="ali__medk">${t(k)}</span><span class="ali__medbar"><i style="--v:${v}%"></i></span><b>${v}</b></div>`).join('')}
             </div>
             <div class="field ali__systems"><span class="field__label">${t('Sistema')}</span>${formationButtons()}</div>
-            <p class="note">${selPlayer
+            <p class="note ali__hint">${selPlayer
               ? t('Colocando a {p}: pulsa una posición del campo.', { p: `<strong>${esc(selPlayer.short)}</strong>` })
-              : t('Pulsa un convocado de la tabla y después una posición del campo para colocarlo. Con + y − mueves jugadores dentro y fuera de la convocatoria: solo los convocados pueden jugar el partido.')}</p>
+              : t('Pulsa un convocado y después una posición del campo.')}</p>
             ${nFit < 11 ? `<p class="note ali__warn">${t('¡Ojo! Hay menos de once convocados sanos: el segundo tendrá que improvisar.')}</p>` : ''}
+          </div>
+        </div>`
+      };
+    },
+
+    /* ENTRENAMIENTO semanal: tabla por líneas con estrellas EF/ME al estilo
+       del PCF7, una categoría de trabajo por jugador (tope 30) y el progreso
+       hacia el próximo +1 visible en vivo. El modelo vive en league.js:
+       trainWeek() rinde una vez por jornada de liga; aquí solo se asigna y
+       se presenta. Las estrellas EF son el estado de forma y las ME la
+       media, ambas sobre 5 (lectura del PCF7 adaptada a nuestros datos). */
+    entrenamiento() {
+      const s = S();
+      const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
+      const LINEA = { POR: 'Porteros', DEF: 'Defensas', MED: 'Centrocampistas', DEL: 'Delanteros' };
+      const CAT_LABEL = {
+        GEN: 'General', VE: 'Velocidad', RE: 'Resistencia', CA: 'Calidad', EF: 'E. forma',
+        PO: 'Portero', PA: 'Pase', AG: 'Regate', FE: 'Remate', EN: 'Entradas', TI: 'Tiro'
+      };
+      const ATTR_LABEL = {
+        VE: 'Velocidad', RE: 'Resistencia', CA: 'Calidad', PO: 'Portero', PA: 'Pase',
+        AG: 'Regate', FE: 'Remate', EN: 'Entradas', TI: 'Tiro'
+      };
+      const rows = [...s.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
+      const nEntrenando = L.trainingCount();
+
+      const stars5 = v => {
+        const n = clamp(Math.round(v / 20), 1, 5);
+        return `<span class="stars stars--inline ent__stars">${'★'.repeat(n)}<span>${'★'.repeat(5 - n)}</span></span>`;
+      };
+
+      const filaJ = p => {
+        const tr = (s.training || {})[p.id];
+        const target = tr ? L.trainTargetOf(p) : null;
+        const val = target && p.params && p.params[target] != null ? p.params[target] : null;
+        const trab = !tr ? `<span class="muted">—</span>`
+          : tr.cat === 'EF' ? `<span class="ent__work ent__work--ef">${t('Recuperación')}</span>`
+          : target ? `<span class="ent__work" title="${esc(t(ATTR_LABEL[target] || target))}"><b>${target}</b> ${val != null ? val : '?'}</span>`
+          : `<span class="muted">—</span>`;
+        const pct = tr && tr.cat !== 'EF' ? Math.min(100, Math.round(tr.pts || 0)) : null;
+        const prog = !tr ? `<span class="muted">—</span>`
+          : tr.cat === 'EF' ? `<span class="ent__efnote" title="${esc(t('Gana forma cada semana y se desgasta menos en los partidos'))}">+${t('forma')}</span>`
+          : `<span class="ent__progwrap" title="${esc(t('Progreso hacia el próximo punto'))}: ${pct}%"><span class="ent__prog"><i style="--v:${pct}%"></i></span><b>${pct}%</b></span>`;
+        const opciones = [`<option value="">${t('Sin trabajo')}</option>`]
+          .concat(L.TRAIN_CATS.map(c => `<option value="${c}"${tr && tr.cat === c ? ' selected' : ''}>${t(CAT_LABEL[c])}</option>`)).join('');
+        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${p.injured ? ' is-injured' : ''}${tr ? ' ent__row--on' : ''}">
+          <td class="num">${p.num}</td>
+          <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : ''}</td>
+          <td class="num">${p.age != null ? p.age : '—'}</td>
+          <td class="ent__stcell" title="${esc(t('Estado de forma'))}: ${Math.round(p.form)}">${stars5(p.form)}</td>
+          <td class="ent__stcell" title="${esc(t('Media'))}: ${p.med}">${stars5(p.med)}</td>
+          <td class="ent__workcell">${trab}</td>
+          <td class="ent__progcell">${prog}</td>
+          <td class="ent__selcell"><select class="ent__sel" data-train="${p.id}" aria-label="${esc(t('Entrenamiento de {p}', { p: p.short }))}">${opciones}</select></td>
+        </tr>`;
+      };
+      const sepRow = pos => `<tr class="ali__sep ent__sep"><td colspan="8">${t(LINEA[pos])}</td></tr>`;
+      const cuerpo = ['POR', 'DEF', 'MED', 'DEL']
+        .map(pos => sepRow(pos) + rows.filter(p => p.pos === pos).map(filaJ).join('')).join('');
+
+      /* El preparador físico dirige todas las categorías en este modelo (no
+         hay un técnico por categoría como en el PCF7 original): su nivel
+         multiplica el ritmo de progreso de todo el mundo. */
+      const prep = D.staff.find(e => e.id === 'preparador');
+      const lvl = s.staffLevels.preparador || 1;
+      const mul = (0.7 + 0.15 * lvl).toFixed(2);
+      const cost = L.staffUpgradeCost('preparador');
+
+      const conteo = {};
+      Object.values(s.training || {}).forEach(tr => { conteo[tr.cat] = (conteo[tr.cat] || 0) + 1; });
+      const resumen = L.TRAIN_CATS.filter(c => conteo[c])
+        .map(c => `<span class="ent__cat">${t(CAT_LABEL[c])} <b>${conteo[c]}</b></span>`).join('');
+
+      return {
+        tag: t('Entrenamiento'), title: `${t('Entrenamiento')} · ${L.team(U).name} ${D.season}`,
+        html: `<div class="ent">
+          <div class="ent__main">
+            <div class="ent__bar">
+              <span class="ali__count${nEntrenando >= L.MAX_TRAIN ? ' is-full' : ''}">${t('Entrenando')} <b>${nEntrenando}/${L.MAX_TRAIN}</b></span>
+              <button class="btn" data-action="train-auto" data-tip="${esc(t('El preparador asigna un plan sensato a los jugadores sin trabajo: porteros a portero, veteranos al estado de forma y el resto a su punto más flojo'))}">${t('Auto')}</button>
+            </div>
+            <div class="ent__tablewrap">
+            <table class="tbl tac__table ent__table"><thead><tr>
+              <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th><th class="num">${t('Edad')}</th>
+              <th title="${t('Estado de forma')}">${t('EF')}</th><th title="${t('Media')}">${t('ME')}</th>
+              <th>${t('Entrenando')}</th><th>${t('Progreso')}</th><th>${t('Trabajo')}</th>
+            </tr></thead><tbody>${cuerpo}</tbody></table>
+            </div>
+          </div>
+          <div class="ent__side">
+            <div class="ent__coach">
+              <span class="ent__coachface">${G.portrait(prep)}</span>
+              <div class="ent__coachinfo">
+                <div class="ent__coachname">${esc(prep.name)}</div>
+                <div class="ent__coachrole">${esc(t(prep.role))}</div>
+                ${levelBars(lvl)}
+                <div class="ent__coacheff">${t('Ritmo de progreso')} <b>×${mul}</b></div>
+              </div>
+              <button class="btn" data-action="upgrade-staff" data-arg="preparador" ${lvl >= 5 || cost > s.money ? 'disabled' : ''}>${lvl >= 5 ? t('Nivel máximo') : `${t('Mejorar')} · ${mMoney(cost)}`}</button>
+            </div>
+            ${resumen ? `<div class="ent__cats"><span class="ent__catsk">${t('Reparto del trabajo')}</span>${resumen}</div>` : ''}
+            <p class="note">${t('Cada jugador trabaja una sola categoría y el esfuerzo rinde una vez por jornada de liga. Los jóvenes progresan mucho más rápido que los veteranos, y pulir un atributo ya excelso cuesta más: la media sube un punto por cada tres de mejora en lo relevante de su demarcación. Los lesionados no entrenan mientras dure la baja.')}</p>
+            <p class="note">${t('GENERAL reparte el trabajo en el punto más flojo de cada momento; E. FORMA no sube atributos pero acelera la recuperación semanal y reduce el desgaste de los titulares.')}</p>
           </div>
         </div>`
       };
@@ -1018,7 +1149,7 @@
       const filaJ = p => {
         const enXi = xi.has(p.id);
         const dem = demOf(p.id);
-        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${enXi ? ' is-xi' : ''}${p.injured ? ' is-injured' : ''}${selSlot === 'p' + p.id ? ' is-selected' : ''}" data-action="tac-player" data-arg="${p.id}">
+        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${enXi ? ' is-xi' : ''}${enXi && dem ? ' is-xi--' + dem.toLowerCase() : ''}${p.injured ? ' is-injured' : ''}${selSlot === 'p' + p.id ? ' is-selected' : ''}" data-action="tac-player" data-arg="${p.id}" data-pid="${p.id}">
           <td class="num">${p.num}</td>
           <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : ''}</td>
           <td class="num">${attr(p, 'EN')}</td><td class="num">${attr(p, 'VE')}</td><td class="num">${attr(p, 'RE')}</td>
@@ -1032,8 +1163,8 @@
       const pitch = slots.map((sl, i) => {
         const p = L.player(s.xi[i]);
         return `<button class="slot${sl.pos === 'POR' ? ' slot--gk' : ''}${selSlot === i ? ' is-selected' : ''}${p && p.injured ? ' is-injured' : ''}"
-            style="left:${sl.x}%;top:${sl.y}%" data-action="pick-slot" data-arg="${i}">
-          <span class="slot__shirt">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
+            style="left:${sl.x}%;top:${sl.y}%" data-action="pick-slot" data-arg="${i}" data-pid="${p ? p.id : ''}">
+          <span class="slot__shirt" style="${kitVars(p && p.pos === 'POR')}">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
       }).join('');
       const modeTabs = `<div class="tac-tabs">
         <button class="${tacMode === 'pizarra' ? 'is-on' : ''}" data-action="tac-mode" data-arg="pizarra">${t('Pizarra')}</button>
@@ -1684,6 +1815,15 @@
       toast(t('El segundo entrenador propone los {n} mejores sanos', { n: L.MAX_CONV }));
       refresh(); renderInfo();
     },
+    'train-auto': () => {
+      const antes = L.trainingCount();
+      const n = L.autoTraining();
+      Sound.click();
+      toast(n > antes
+        ? t('El preparador reparte el trabajo: {n} jugadores entrenando', { n })
+        : t('Todos los jugadores ya tienen trabajo asignado'));
+      refresh();
+    },
     'tk-kind': (arg) => { tkKind = arg; Sound.click(); refresh(); },
     'tk-add': (arg) => {
       const s = S();
@@ -1999,6 +2139,17 @@
     document.addEventListener('change', e => {
       if (e.target.dataset.setting) onSetting(e);
       else if ((e.target.dataset.bind || '').startsWith('adv-')) refresh();
+      else if (e.target.dataset.train) {
+        /* Asignación de entrenamiento: el desplegable de cada fila pone al
+           jugador a trabajar una categoría (o lo retira con «Sin trabajo»). */
+        const r = L.setTraining(e.target.dataset.train, e.target.value || null);
+        if (r === 'tope') {
+          toast(t('Ya entrenan {n} jugadores: retira a alguien primero', { n: L.MAX_TRAIN }), false);
+        } else if (r !== true) {
+          toast(t('No se pudo asignar el entrenamiento'), false);
+        } else Sound.click();
+        refresh();
+      }
     });
     SET.onChange(applySettings);
     applyMgr();
@@ -2014,6 +2165,17 @@
       Sound.hover();
     };
     document.addEventListener('mouseover', onPoint);
+
+    /* Enlace visual tabla <-> campo: al pasar por la fila de un jugador se
+       ilumina su chapa en la pizarra, y al reves. Va por data-pid. */
+    document.addEventListener('mouseover', e => {
+      const el = e.target.closest && e.target.closest('[data-pid]');
+      document.querySelectorAll('.is-hot').forEach(x => x.classList.remove('is-hot'));
+      if (!el || !el.dataset.pid) return;
+      document.querySelectorAll('[data-pid="' + el.dataset.pid + '"]').forEach(x => {
+        if (x !== el) x.classList.add('is-hot');
+      });
+    });
     document.addEventListener('focusin', onPoint);
 
     document.addEventListener('keydown', e => {

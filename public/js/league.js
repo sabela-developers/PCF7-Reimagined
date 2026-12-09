@@ -130,6 +130,7 @@ PCF.league = (() => {
       formation: '4-4-2 Rombo',
       xi: [],
       tactics: defaultTactics(),
+      training: {},
       ticket: 3500,
       bonus: 1,
       upgrades: [],
@@ -172,19 +173,19 @@ PCF.league = (() => {
   const level = id => S.staffLevels[id] || 1;
   const score = p => p.med + (p.form - 90) * 0.3 + (p.moral - 85) * 0.15;
 
-  /* ---------- convocatoria de 18 ----------
+  /* ---------- convocatoria de 20 ----------
      La convocatoria es la lista de jugadores disponibles para el partido:
      solo ellos pueden entrar en el once ni ser relevos del segundo entrenador.
-     Reglas: tope 18, los lesionados no se pueden convocar (pero un convocado
+     Reglas: tope 20, los lesionados no se pueden convocar (pero un convocado
      que se lesiona OCUPA sitio hasta que el míster lo saque — como en la realidad,
      hay que rehacer la convocatoria a mano), y no se puede sacar a un jugador
      sano si eso deja menos de 14 sanos convocados. Los fichajes y las perlas
      que suben entran solos si hay hueco; si está llena, el míster decide. */
-  const MAX_CONV = 18, MIN_FIT_CONV = 14;
+  const MAX_CONV = 20, MIN_FIT_CONV = 14;
   const isConvocado = id => Array.isArray(S.squad18) && S.squad18.includes(id);
   const convocadosFit = () => S.squad.filter(p => isConvocado(p.id) && !p.injured);
 
-  /* La convocatoria inicial: el once más los mejores suplentes sanos hasta 18. */
+  /* La convocatoria inicial: el once más los mejores suplentes sanos hasta 20. */
   function deriveSquad18() {
     const xiIds = S.xi.filter(Boolean);
     const inXi = new Set(xiIds);
@@ -343,6 +344,181 @@ PCF.league = (() => {
     if (!D.formations[f]) return;
     S.formation = f;
     autoPick();
+  }
+
+  /* ---------- entrenamiento semanal ----------
+     Sistema de progresión heredero del PCF7: cada jugador puede tener UNA
+     categoría de entrenamiento asignada y como mucho 30 jugadores de la
+     plantilla entrenan a la vez (las plantillas reales rondan 24-26, así
+     que el tope casi nunca muerde, pero se respeta).
+     El trabajo rinde UNA vez por jornada de liga — el ciclo semanal real
+     del calendario — en trainWeek(): el esfuerzo se acumula en `pts` hasta
+     el siguiente +1 del atributo trabajado, modulado por:
+       · edad: los jóvenes aprenden rápido y los veteranos apenas (un juvenil
+         progresa ~6 veces más rápido que un treintañero);
+       · nivel del preparador físico: es el único empleado que gobierna el
+         entrenamiento en este modelo (no hay un técnico por categoría como
+         en el PCF7 original — decisión documentada en el relevo);
+       · valor actual del atributo: pulir lo que ya es excelso cuesta mucho
+         más (×0.8 desde 80, ×0.6 desde 85, ×0.4 desde 90; techo 97).
+     La media NO es un param más: sube +1 por cada 3 puntos de mejora
+     ponderada en los atributos relevantes de la demarcación (entrenar el
+     remate de un delantero mueve su media; entrenar sus entradas, apenas).
+     CA guarda la convención del pack (media − 1) como suelo móvil cuando
+     la media avanza. AGRESIVIDAD no existe como categoría: en este modelo
+     de datos no hay tal atributo (AG es el regate) y entrenarla sería
+     decorado — decisión documentada.
+     EFORMA no sube atributos: acelera la recuperación de forma semanal y
+     reduce el desgaste de los titulares en afterMatch.
+     Los lesionados no progresan mientras dure la baja. */
+  const MAX_TRAIN = 30;
+  const TRAIN_ATTR_CATS = ['VE', 'RE', 'CA', 'PO', 'PA', 'AG', 'FE', 'EN', 'TI'];
+  const TRAIN_CATS = ['GEN', 'VE', 'RE', 'CA', 'EF', 'PO', 'PA', 'AG', 'FE', 'EN', 'TI'];
+  /* Peso de cada atributo entrenable en la media de la demarcación: es la
+     inversa honesta de cómo el pack deriva los params de la media. */
+  const TRAIN_W = {
+    POR: { PO: 1.2, RE: 0.4, CA: 0.3, PA: 0.2, VE: 0.1, TI: 0.1, EN: 0.05, AG: 0.05, FE: 0 },
+    DEF: { EN: 1.0, VE: 0.6, RE: 0.5, CA: 0.6, PA: 0.4, AG: 0.3, FE: 0.2, TI: 0.2, PO: 0 },
+    MED: { PA: 1.0, AG: 0.7, RE: 0.6, EN: 0.6, CA: 0.6, VE: 0.5, FE: 0.5, TI: 0.4, PO: 0 },
+    DEL: { FE: 1.0, VE: 0.7, AG: 0.6, TI: 0.6, CA: 0.6, PA: 0.4, RE: 0.4, EN: 0.2, PO: 0 }
+  };
+
+  /* Fichajes y perlas subidas llegan sin params (el mercado solo trae la
+     media). Cuando el míster los pone a entrenar se derivan una vez con las
+     mismas fórmulas posicionales de la heurística v6 del pipeline — la
+     inversa documentada de cómo nacen los params en los packs — y a partir
+     de ahí son los suyos y se guardan con la partida. */
+  function ensureParams(p) {
+    if (p.params) return p.params;
+    const med = clamp(Math.round(p.med || 70), 40, 98);
+    const pos = p.pos;
+    const at = v => clamp(Math.round(v), 1, 98);
+    const ve = med + (pos === 'DEL' || pos === 'MED' ? 3 : -2);
+    const re = med + 2;
+    const ag = med + (pos === 'DEL' || pos === 'MED' ? 4 : -5);
+    const fe = med + (pos === 'DEL' ? 5 : -6);
+    const pa = med + (pos === 'MED' ? 4 : -2);
+    const en = med + (pos === 'DEF' ? 5 : -6);
+    p.params = {
+      VE: at(ve), RE: at(re), AG: at(ag), CA: at(med - 1), FE: at(fe),
+      PA: at(pa), EN: at(en), PO: pos === 'POR' ? at(med + 6) : 25,
+      TI: at(fe * 0.65 + ve * 0.35), CB: at(ag * 0.55 + pa * 0.45),
+      TA: at(med + (pos === 'DEF' || pos === 'MED' ? 3 : 0)),
+      SL: at(med + (pos === 'DEF' ? 5 : pos === 'DEL' ? 3 : -3)),
+      CO: at(med)
+    };
+    return p.params;
+  }
+
+  /* El atributo que rinde más mejorar de un jugador: el más bajo entre los
+     relevantes de su demarcación (peso ≥ 0.5). GENERAL y la AUTO apuntan
+     aquí; si ninguno está por debajo de 97 cae al de mayor peso. */
+  function weakestTrainable(p, w) {
+    const prm = ensureParams(p);
+    const rel = TRAIN_ATTR_CATS.filter(a => (w[a] || 0) >= 0.5 && prm[a] != null && prm[a] < 97);
+    const pool = rel.length ? rel : TRAIN_ATTR_CATS.filter(a => prm[a] != null);
+    if (!pool.length) return null;
+    return pool.sort((x, y) => (prm[x] - prm[y]) || ((w[y] || 0) - (w[x] || 0)))[0];
+  }
+
+  /* Atributo que está mejorando un jugador con su asignación actual
+     (GENERAL se resuelve en vivo: el más flojo relevante de cada momento).
+     Devuelve null para EFORMA, que no trabaja atributo. */
+  function trainTargetOf(p) {
+    const tr = (S.training || {})[p.id];
+    if (!tr || tr.cat === 'EF') return null;
+    const w = TRAIN_W[p.pos] || TRAIN_W.MED;
+    return tr.cat === 'GEN' ? weakestTrainable(p, w) : tr.cat;
+  }
+
+  const trainingCount = () => Object.keys(S.training || {}).length;
+
+  /* Asignar/cambiar/quitar la categoría de un jugador. Cambiar de estímulo
+     reinicia el progreso acumulado del atributo (el cuerpo se adapta a un
+     trabajo concreto) pero conserva el avance de media, que es desarrollo
+     general. Devuelve true o un motivo: 'no-esta', 'categoria', 'tope'. */
+  function setTraining(id, cat) {
+    const p = player(id);
+    if (!p) return 'no-esta';
+    if (!S.training) S.training = {};
+    if (!cat) { delete S.training[id]; return true; }
+    if (!TRAIN_CATS.includes(cat)) return 'categoria';
+    const cur = S.training[id];
+    if (cur && cur.cat === cat) return true;
+    if (!cur && trainingCount() >= MAX_TRAIN) return 'tope';
+    S.training[id] = { cat, pts: 0, mp: cur ? (cur.mp || 0) : 0 };
+    return true;
+  }
+
+  /* Plan semanal sensato del preparador: porteros a portero, veteranos de
+     30+ al estado de forma y el resto a su atributo clave más flojo. Solo
+     rellena huecos: las decisiones del míster no se tocan. */
+  function autoTraining() {
+    if (!S.training) S.training = {};
+    let n = trainingCount();
+    for (const p of S.squad) {
+      if (n >= MAX_TRAIN) break;
+      if (S.training[p.id]) continue;
+      const w = TRAIN_W[p.pos] || TRAIN_W.MED;
+      let cat;
+      if (p.pos === 'POR') cat = 'PO';
+      else if (p.age != null && p.age >= 30) cat = 'EF';
+      else cat = weakestTrainable(p, w) || 'GEN';
+      S.training[p.id] = { cat, pts: 0, mp: 0 };
+      n++;
+    }
+    return n;
+  }
+
+  /* Ciclo semanal de trabajo: se ejecuta una vez por jornada de liga. El
+     ritmo base son 12 puntos por semana (100 puntos = +1 de atributo),
+     modulado por edad, preparador y lo alto que ya esté el atributo. */
+  function trainWeek() {
+    if (!S.training) return;
+    const prep = 0.7 + 0.15 * level('preparador');
+    Object.keys(S.training).forEach(id => {
+      const tr = S.training[id];
+      const p = player(id);
+      if (!p || !tr) return;
+      if (p.injured) return; // la baja no entrena
+      if (tr.cat === 'EF') {
+        p.form = clamp(p.form + 4, 55, 100);
+        return;
+      }
+      const w = TRAIN_W[p.pos] || TRAIN_W.MED;
+      const attr = tr.cat === 'GEN' ? weakestTrainable(p, w) : tr.cat;
+      if (!attr) return;
+      const prm = ensureParams(p);
+      const cur = prm[attr];
+      if (cur == null || cur >= 97) return;
+      const dim = cur >= 90 ? 0.4 : cur >= 85 ? 0.6 : cur >= 80 ? 0.8 : 1;
+      const age = p.age == null ? 24 : p.age;
+      const ageMul = age <= 18 ? 1.6 : age <= 21 ? 1.3 : age <= 24 ? 1 : age <= 27 ? 0.7 : age <= 30 ? 0.45 : 0.25;
+      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * rand(0.8, 1.2);
+      if (tr.pts < 100) return;
+      tr.pts -= 100;
+      prm[attr] = clamp(cur + 1, 1, 97);
+      tr.mp = (tr.mp || 0) + (w[attr] || 0);
+      if (tr.mp < 3) return;
+      tr.mp -= 3;
+      /* El techo de la media es el potencial cuando se conoce (perlas del
+         filial); sin dato, el propio ritmo lento es el freno. */
+      const techo = p.potential ? Math.max(p.med, Math.min(99, p.potential)) : 99;
+      if (p.med >= techo) return;
+      p.med += 1;
+      prm.CA = Math.max(prm.CA || 0, clamp(p.med - 1, 1, 99));
+      addNews('{p} da un paso adelante: el trabajo específico de los entrenamientos empieza a notarse en su nivel.', { p: p.name }, 'Entrenamiento');
+    });
+  }
+
+  /* Los guardados anteriores no conocen el entrenamiento: se crea vacío sin
+     invalidar la partida (patrón normalize como squad18/tactics). */
+  function normalizeTraining() {
+    if (!S.training || typeof S.training !== 'object') { S.training = {}; return; }
+    Object.keys(S.training).forEach(id => {
+      const tr = S.training[id];
+      if (!player(id) || !tr || !TRAIN_CATS.includes(tr.cat)) delete S.training[id];
+    });
   }
 
   /* ---------- táctica avanzada ----------
@@ -802,7 +978,11 @@ PCF.league = (() => {
     const moralDelta = r.outcome === 'V' ? 5 + S.bonus : r.outcome === 'E' ? 1 : -5;
     S.squad.forEach(p => {
       const starter = xiSet.has(p.id);
-      p.form = clamp(starter ? p.form - (2 + S.tactics.pressure * 0.75 + advWear * 0.85) : p.form + recovery, 55, 100);
+      /* EFORMA como asignación de entrenamiento: el titular que la trabaja
+         pierde bastante menos forma por partido (la recuperación semanal
+         extra va en trainWeek, una vez por jornada de liga). */
+      const ef = !!(S.training && S.training[p.id] && S.training[p.id].cat === 'EF');
+      p.form = clamp(starter ? p.form - (2 + S.tactics.pressure * 0.75 + advWear * 0.85) * (ef ? 0.55 : 1) : p.form + recovery, 55, 100);
       p.moral = clamp(p.moral + (starter ? moralDelta : Math.round(moralDelta / 2) - 1), 40, 100);
     });
 
@@ -841,6 +1021,7 @@ PCF.league = (() => {
   }
 
   function playLiga(e) {
+    trainWeek();
     S.squad.forEach(p => { if (p.injured) p.injured--; });
     autoXI();
     const round = SCHEDULE[e.round].map(m => simMatch(m.h, m.a));
@@ -986,7 +1167,8 @@ PCF.league = (() => {
     const med = clamp(Math.round(y.potential * 0.75) - 4 + (h % 3), 50, 70);
     S.squad.push({
       id: 'y' + id, num, name: y.name, short: y.short, pos: y.pos, med,
-      age: y.age, moral: randInt(86, 94), form: randInt(90, 97), injured: 0, youth: true
+      age: y.age, moral: randInt(86, 94), form: randInt(90, 97), injured: 0, youth: true,
+      potential: y.potential
     });
     if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push('y' + id);
     addNews(y.potential >= 88
@@ -1029,6 +1211,7 @@ PCF.league = (() => {
       S = s;
       normalizeTactics();
       normalizeSquad18();
+      normalizeTraining();
       return true;
     } catch (e) { return false; }
   }
@@ -1057,6 +1240,7 @@ PCF.league = (() => {
     standings, positionOf, pichichi, zamora,
     player, level, autoPick, setSlot, setFormation, userStrength,
     isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
+    setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
     advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, resetAdvanced, tacticalReport,
     shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,
