@@ -1,4 +1,68 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — deuda huérfana i18n CERRADA a cero)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — slice 0 de entre-temporadas TERMINADO: cierre de temporada rico)
+
+
+## Sesion 2026-12-10 (linea mundo vivo, madrugada): SLICE 0 DE ENTRE-TEMPORADAS — cierre de temporada rico TERMINADO
+
+- TANDA: la regresion del launcher/base de datos quedo RESUELTA por la
+  sesion paralela (94c426c + d774885: la panoramica fluida de 8c632ea
+  hacia crecer --lp-w y contaminaba setup/teamsel/db; revertida a marco
+  fijo). Sigue SIN haber veredicto del usuario sobre la panoramica NI
+  respuestas a las 4 preguntas de docs/ENTRE-TEMPORADAS.md — pero la
+  propia spec dice que el slice 0 es independiente de la decision grande
+  y necesario en todas las opciones, asi que se tomo ese.
+- PIEZA (commit 8d3eb02): el modal de fin de temporada deja de ser tres
+  lineas raquiticas con las copas hardcodeadas (['copa','uefa'] — ni
+  siquiera contemplaba ucl tras «Europa en dos pisos»). Ahora:
+  · Hero del campeon de Liga REAL de la simulacion (trofeo, escudo,
+    puntos, curso); si es el club del usuario la composicion se vuelve
+    celebratoria en oro («¡Campeones de Liga!»).
+  · «Tu temporada»: posicion/puntos/diferencia/goles + balance PG/PE/PP
+    en chips cls-chipstat reutilizados de clasificacion.
+  · Copas y torneos DINAMICOS: se iteran las competiciones de s.cups
+    filtrando las disputadas — campeon celebrado o «Eliminados en
+    {round}» con la ronda traducida y el rival con escudo.
+  · Pichichi y Zamora reales reutilizando SECTIONS.trofeosLiga().
+  · Acciones conservadas: Ver clasificacion / Nueva temporada.
+- i18n: 4 filas nuevas en T en 7 idiomas («Campeon de Liga»,
+  «¡Campeones de Liga!», «Tu temporada», «Eliminados en {round}» —
+  cada lengua con su preposicion adaptada: de «im», ja «{round}で敗退»…).
+  PODA obligada: al sustituir el cierre viejo quedaron muertas 4 claves
+  («{n}º puesto con {p} puntos», «¡campeones!», «eliminados» minusculas
+  y «Clasificacion final») — eliminadas de T. Detectores orphan/dead
+  a CERO los dos.
+- HARNESS NUEVO tools/visual/smoke-fin-temporada.mjs VERDE: arranque
+  Real Madrid 2000/01, aceleracion de la temporada completa por el
+  camino real de playNext (56 partidos en ~30ms), apertura del cierre
+  desde el balon y CONTRASTE del DOM contra standings()/pichichi()/
+  zamora()/positionOf/s.cups — campeon, puntos, tono del hero, chips,
+  filas de copas y lideres de trofeos. Clasificacion navegable desde
+  el cierre y persistencia tras recarga. Captura ademas una sonda de la
+  rama NO-campeon (club modesto, usuario 20º): hero neutro correcto,
+  artifacts/visual/fin-temporada-nochamp.png.
+- VERIFICACION: npm test 15/15, npm run build, smoke-copa VERDE (0
+  errores/fallos — ejercita playNext a fondo), verify-marco limpio a
+  1920 y 1440, detectores i18n a cero.
+- CUIDADO al commitear: en el working tree quedan cambios AJENOS sin
+  commitear en public/css/styles.css (compactacion de alineacion de la
+  paralela/auto_devin: .ali__side overflow-y:auto, paddings de
+  mediahead/systems/warn/hint). NO son de esta pieza — esta sesion los
+  dejo fuera del commit a proposito con un parche filtrado por hunks
+  (git apply --cached). OJO como ya aviso la paralela: ese overflow-y
+  reintroduce scroll lateral — verificar contra la regla de scroll
+  unico antes de que nadie los commitee.
+- SONDAS SUELTAS sin commitear en tools/ (_probe-*.mjs): de la
+  investigacion de la regresion de esta tanda. Son desechables cuando
+  alguien las revise (la regresion esta cerrada).
+- SIGUIENTE (orden de candidatos, el usuario no ha respondido las 4
+  preguntas de ENTRE-TEMPORADAS — NO implementar transicion):
+  a) el desborde de alineacion (smoke-i18n-familia ROJO estructural:
+     .scr__body y .ali__side superan el alto util) — pendiente de la
+     linea de pantallas, los cambios CSS sin commitear apuntan ahi;
+  b) harvester de imagenes webp (bloque 4 del plan: fotos jugadores,
+     escudos — hay shards de cosecha activos: tools/db/harvest_shard*.log
+     y fasttrack_escudos.py sin commitear);
+  c) si el usuario responde ENTRE-TEMPORADAS: slice 1 (transicion de
+     temporada con potencial/retiradas/envejecimiento).
 
 ## Sesion 2026-12-10 (linea i18n, noche III): CIERRE TOTAL DE LA DEUDA HUERFANA — _orphan-i18n a CERO y zona pre-partida cerrada
 
