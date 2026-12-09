@@ -152,6 +152,14 @@ en  — leerlo antes de tocar el manager.
   multiplicadores reales, partido y persistencia. OJO: el portero no es
   editable en este modelo (sí aparece en el dibujo); las flechas se guardan
   por SLOT del sistema en tactics.advanced.runs, no por dorsal.
+- `node tools/visual/smoke-predefinidas.mjs` — e2e de las PREDEFINIDAS
+  VISUALES de sistema (ladrillo 2026-12-09): la rejilla `.fgrid` de
+  minicampos clicables sustituyó a la seg de texto en pizarra y alineación.
+  OJO: `D.formations` registra 11 sistemas (no 10 — el motor original de
+  Descargas solo traía 5); el harness cuenta contra el registro real y exige
+  11 puntos + 1 portero en oro por tarjeta, patrón 6+5 en dos filas, oro en
+  la activa, cambio real de coordenadas en el campo grande, reseteo de la
+  selección pick-slot y flechas de avanzadas reinterpretadas tras el cambio.
 
 ## Marco del escenario (2026-12-06)
 
