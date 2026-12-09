@@ -234,6 +234,23 @@ en  — leerlo antes de tocar el manager.
   recarga. OJO: las columnas posesión/tiros/pases/entradas/paradas son
   estimaciones persistidas del modelo ligero — la pantalla lo declara, no son
   telemetría exacta.
+- `node tools/visual/smoke-seguros.mjs` — e2e de SEGUROS con contratos por
+  jugador (ladrillo 2026-12-10): salario persistido en `p.wage` por curva de
+  mercado universal media/edad (max 0.3; 0.58·e^((med−60)/12)·fedad),
+  weeklyWages() como suma real de contratos, primas del 15% del sueldo y
+  cobertura ampliada de la aseguradora (tratamiento íntegro + SUELDO íntegro
+  del lesionado asegurado, asientos separados). Verifica arranque con 24
+  contratos, pantalla en el stage, contratación por interfaz, jornada 1 real
+  con caja cuadrada al céntimo (nóminas −74.5, fisio −7, aseguradora +3/+3.9,
+  primas −1), alta de cantera con contrato propio (promote — el mercado del
+  Madrid 2000/01 es inasequible al arranque: balance preexistente), cancelación
+  y persistencia. OJO FAMILIA: los cuatro humos de plantilla (alineacion,
+  entrenamiento, lesionados, estadisticas + seguros) ya no tienen fila de
+  menú propia — la línea paralela los integró en la barra interna y en el
+  escritorio solo se entra por Alineación; los harnesses navegan con el
+  helper abrirFamilia() (abrir Alineación y pulsar la pestaña). El filtro
+  de cobertura de lesionados mira 'cubre tratamientos' porque el asiento
+  nuevo de nóminas también casa con la regex vieja.
 
 ## Marco del escenario (2026-12-06)
 

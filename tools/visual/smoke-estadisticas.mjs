@@ -30,6 +30,16 @@ page.on('pageerror', (err) => errors.push('PAGEERROR: ' + err.message));
 page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text().slice(0, 180)); });
 const check = (cond, msg) => { if (!cond) fails.push(msg); };
 
+/* La familia de pantallas de plantilla (cambio de navegación de la
+   línea paralela, 5517482) entra solo por Alineación: en el escritorio
+   ya no hay fila propia — se abre Alineación y se pulsa la pestaña. */
+async function abrirFamilia() {
+  await page.locator('[data-open="alineacion"]').first().click();
+  await page.waitForTimeout(900);
+  await page.locator('[data-open="estadisticas"]').first().click();
+  await page.waitForTimeout(1000);
+}
+
 await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => window.PCF && PCF.league, { timeout: 20000 });
 await page.waitForTimeout(1000);
@@ -56,19 +66,18 @@ await page.waitForTimeout(1200);
 const boot = await page.evaluate(() => ({
   booted: PCF.packboot.booted(), season: PCF.DATA.season,
   squad: PCF.league.state.squad.length,
-  menuRow: !!document.querySelector('[data-open="estadisticas"]'),
+  menuRow: !!document.querySelector('[data-open="alineacion"]'),
   stats: typeof PCF.league.state.stats === 'object' && PCF.league.state.stats !== null,
   matchStats: typeof PCF.league.state.matchStats === 'object' && PCF.league.state.matchStats !== null,
 }));
 console.log('=== ARRANQUE ===');
 console.log(JSON.stringify(boot, null, 1));
 check(boot.booted, 'packboot no arrancó');
-check(boot.menuRow, 'no existe la fila de menú de Estadísticas');
+check(boot.menuRow, 'no existe la fila de menú de Alineación (entrada de la familia de plantilla)');
 check(boot.stats && boot.matchStats, 'state.stats/state.matchStats no existen en el arranque');
 
 /* --- pantalla inicial: tabla completa con ceros honestos y total a cero --- */
-await page.locator('[data-open="estadisticas"]').first().click();
-await page.waitForTimeout(1100);
+await abrirFamilia();
 const inicial = await page.evaluate(() => {
   const txt = (sel) => [...document.querySelectorAll(sel)].map((x) => x.textContent.trim());
   const nums = [...document.querySelectorAll('.est__total td.num')].map((x) => Number(x.textContent.trim()) || 0);
@@ -194,8 +203,7 @@ if (acel.roja) {
 } else console.log('AVISO: no salió roja en la ventana acelerada; el efecto de sanción queda no observado en esta ejecución');
 
 /* --- abrir pantalla: filas, total literal y captura tras partidos --- */
-await page.locator('[data-open="estadisticas"]').first().click();
-await page.waitForTimeout(1100);
+await abrirFamilia();
 const pintado = await page.evaluate(() => {
   const rows = [...document.querySelectorAll('.est__row')];
   const sumCols = rows.reduce((a, tr) => {
@@ -234,8 +242,7 @@ if (await loadBtn.count()) {
   await loadBtn.click();
   await page.waitForTimeout(1800);
 } else errors.push('no apareció el botón «Cargar liga» tras recargar con partida');
-await page.locator('[data-open="estadisticas"]').first().click();
-await page.waitForTimeout(1000);
+await abrirFamilia();
 const pers = await page.evaluate(() => ({
   stats: PCF.league.state.stats,
   partidos: Object.keys(PCF.league.state.matchStats || {}).length,

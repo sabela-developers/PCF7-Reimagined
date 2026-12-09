@@ -5,7 +5,9 @@
    lesiones con tipo/semanas/coste sembradas por evaluate (permitido para
    la prueba estructural) y todo lo demás por el CAMINO REAL: el coste del
    fisio descontado de la caja al pasar la jornada con playNext, las primas
-   de los seguros, la cobertura íntegra de la aseguradora para el asegurado,
+   de los seguros, la cobertura íntegra del tratamiento para el asegurado
+   (la cobertura de nóminas llegó con la tanda de seguros y se verifica en
+   smoke-seguros; aquí el filtro mira solo la de tratamientos),
    el descuento semanal de las bajas hasta el alta (con la posible
    aceleración del médico), el alta devolviendo al jugador a la
    disponibilidad (convocable otra vez), la imposibilidad de asegurar a un
@@ -35,6 +37,16 @@ page.on('pageerror', (err) => errors.push('PAGEERROR: ' + err.message));
 page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text().slice(0, 180)); });
 const check = (cond, msg) => { if (!cond) fails.push(msg); };
 
+/* La familia de pantallas de plantilla (cambio de navegación de la
+   línea paralela, 5517482) entra solo por Alineación: en el escritorio
+   ya no hay fila propia — se abre Alineación y se pulsa la pestaña. */
+async function abrirFamilia() {
+  await page.locator('[data-open="alineacion"]').first().click();
+  await page.waitForTimeout(900);
+  await page.locator('[data-open="lesionados"]').first().click();
+  await page.waitForTimeout(1000);
+}
+
 await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => window.PCF && PCF.league, { timeout: 20000 });
 await page.waitForTimeout(1000);
@@ -61,18 +73,17 @@ await page.waitForTimeout(1200);
 const boot = await page.evaluate(() => ({
   booted: PCF.packboot.booted(), season: PCF.DATA.season,
   squad: PCF.league.state.squad.length,
-  menuRow: !!document.querySelector('[data-open="lesionados"]'),
+  menuRow: !!document.querySelector('[data-open="alineacion"]'),
   insurance: typeof PCF.league.state.insurance === 'object' && PCF.league.state.insurance !== null,
 }));
 console.log('=== ARRANQUE ===');
 console.log(JSON.stringify(boot, null, 1));
 check(boot.booted, 'packboot no arrancó');
-check(boot.menuRow, 'no existe la fila de menú de Lesionados');
+check(boot.menuRow, 'no existe la fila de menú de Alineación (entrada de la familia de plantilla)');
 check(boot.insurance, 'state.insurance no existe en el arranque');
 
 /* --- abrir LESIONADOS: pantalla propia dentro del stage, plantilla sana --- */
-await page.locator('[data-open="lesionados"]').first().click();
-await page.waitForTimeout(1100);
+await abrirFamilia();
 const frame = await page.evaluate(() => {
   const scr = document.querySelector('#screen');
   const les = document.querySelector('.les');
@@ -162,8 +173,7 @@ await page.evaluate((ids) => {
 /* refrescar reabriendo la pantalla */
 await page.keyboard.press('Escape');
 await page.waitForTimeout(700);
-await page.locator('[data-open="lesionados"]').first().click();
-await page.waitForTimeout(1000);
+await abrirFamilia();
 const conBajas = await page.evaluate((ids) => {
   const celdaLesionado = document.querySelector(`[data-action="ins-toggle"][data-arg="${ids[1]}"]`);
   return {
@@ -234,7 +244,7 @@ const j1 = await page.evaluate((ctx) => {
     moneyDelta: Math.round((s.money - ctx.money) * 100) / 100,
     sumaAsientos: Math.round(suma * 100) / 100,
     tratamiento: nuevos.filter((l) => /Tratamiento de lesionados/.test(l.key)).map((l) => l.amount),
-    aseguradora: nuevos.filter((l) => /aseguradora cubre/.test(l.key)).map((l) => l.amount),
+    aseguradora: nuevos.filter((l) => /aseguradora cubre tratamientos/.test(l.key)).map((l) => l.amount),
     primas: nuevos.filter((l) => /Primas de seguros/.test(l.key)).map((l) => l.amount),
     semanasE: p1.injured, semanasV: p2.injured,
     estrellaEnXi: enXi.has(ctx.e), victimaEnXi: enXi.has(ctx.v),
@@ -334,8 +344,7 @@ if (await loadBtn.count()) {
   await loadBtn.click();
   await page.waitForTimeout(1800);
 } else errors.push('no apareció el botón «Cargar liga» tras recargar con partida');
-await page.locator('[data-open="lesionados"]').first().click();
-await page.waitForTimeout(1000);
+await abrirFamilia();
 const trasRecarga = await page.evaluate(() => ({
   injRows: document.querySelectorAll('.les__row--inj').length,
   insRows: document.querySelectorAll('.les__row--ins').length,

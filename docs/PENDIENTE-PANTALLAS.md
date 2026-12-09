@@ -1,4 +1,79 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10, tarde)
+
+## Sesion 2026-12-10 (linea de pantallas): SEGUROS jugable (contratos por jugador)
+
+- CONCURRENCIA REAL EN ESTA TANDA: la sesion paralela commiteo `5517482`
+  (alineacion como familia de plantilla: lesionados y estadisticas cuelgan
+  de una barra interna y el menu solo entra por Alineacion) y `be61f0c`
+  mientras este slice estaba sin commitear en el working tree compartido, y
+  BARRE la pantalla de seguros, la fila de menu, el icono y el CSS en sus
+  commits — pero sin el modelo de league.js, asi que HEAD quedo roto unos
+  minutos hasta el commit propio `d7ffd41` que completo el modelo. Misma
+  leccion de siempre: commit temprano. Consecuencia operativa: los humos de
+  lesionados/estadisticas ya no encuentran la fila de menu (ya no existe);
+  ambos harnesses se adaptaron de forma aditiva con el helper abrirFamilia()
+  (entrar por Alineacion y pulsar la pestana) y el filtro de la aseguradora
+  de lesionados se preciso a 'cubre tratamientos' porque la cobertura nueva
+  de nominas tambien casa con la regex vieja.
+- MODELO (league.js) — decisiones tomadas:
+  - CONTRATO por jugador en `p.wage` (millones/semana internos, un decimal),
+    fijado al llegar y congelado mientras dure: entrenar y subir la media NO
+    renegocia. Curva de MERCADO UNIVERSAL por media/edad — se descarto el
+    reparto proporcional del baseWages del club porque calibrando con los
+    packs reales inflaba plantillas cortas hasta el absurdo (un med 74 de un
+    equipo de 11 fichas costaba mas que Figo; el cruce entre clubs es
+    invisible en juego pero el artefacto interno no). Curva:
+    max(0.3, 0.58·e^((med−60)/12)·fedad) con fedad 0.75/0.9/1/0.95/0.85 por
+    tramos <21/21-23/24-30/31-32/33+. Calibracion Madrid 2000/01: plantilla
+    64,6/sem frente a los 67 del baseWages viejo (deriva <4%); Figo 6,0,
+    Raul 3,3, Casillas 2,1, Pavon 1,1, Illgner 0,5.
+  - weeklyWages() es ahora la SUMA REAL de contratos + cuerpo tecnico; el
+    +4 plano por fichaje desaparece porque cada alta trae su contrato (sign
+    y promote lo firman al llegar). Migracion normalizeWages() sin subir
+    VERSION: los guardados viejos firman con su media/edad actual.
+  - La POLIZA amplia cobertura reutilizando `state.insurance` sin tocar su
+    formato (flag por id): ademas del tratamiento integro, la aseguradora
+    paga el SUELDO integro del lesionado asegurado cada semana (asiento
+    propio 'La aseguradora cubre nóminas de lesionados'). Prima = 15% del
+    sueldo con minimo 0,3 — escala con lo asegurado. Las lesiones solo nacen
+    en partido y de titulares: la pantalla lo declara para que asegurar al
+    banquillo sea decision informada.
+  - Hallazgo de balance preexistente (no de esta tanda): el mercado del
+    Madrid 2000/01 es inasequible al arranque (precio minimo 1.015 vs
+    presupuesto 832) — el fichaje del harness se prueba por la cantera con
+    promote (gratuito, mismo camino de contrato).
+- UI: pantalla propia `seguros` dentro del stage. La fila de Secretaria que
+  esta tanda monto quedo REINTEGRADA por la sesion paralela en la barra de
+  familia de plantilla — la barra final es Alineación/Entrenamiento/
+  Lesionados/Estadísticas/Seguros y en el escritorio solo se entra por
+  Alineacion (decision de aquella linea, coherente con el PCF: las cinco son
+  pantallas de plantilla). Icono nuevo i3-shield (escudo navy/oro con check
+  — no habia ninguno de proteccion en icons3d). Tabla por lineas con
+  Nº/Jugador/Edad/VE/RE/AG/CA/ME/Sueldo-sem/Estado/Seguro; pie TOTAL EQUIPO
+  con SUELDO SEMANAL y COSTE SEMANAL (sueldos+primas) cuadrados como suma
+  literal; chips de masa salarial, primas, asegurados n/N y cobertura en
+  curso; panel lateral de honestidad (como se fijan los sueldos, que cubre
+  la poliza, quien se expone). Importes con decimal real: numDec1 nuevo
+  porque I.number redondea a entero (tambien corregido fmtCoste de
+  lesionados). OJO harnesses: los cuatro humos de la familia (lesionados,
+  estadisticas, entrenamiento, seguros) navegan con el helper abrirFamilia()
+  — entrar por [data-open="alineacion"] y pulsar la pestaña — porque las
+  filas de menu dejaron de existir.
+- Verificado e2e con `node tools/visual/smoke-seguros.mjs` — 0 errores JS,
+  0 fallos: arranque Real Madrid 2000/01 con 24 contratos coherentes en
+  escala, pantalla en el stage, 4 lineas y pie cuadrado; dos polizas por la
+  interfaz con prima exacta 15%; lesiones sembradas (permitido) con chip de
+  cobertura; JORNADA 1 POR LA INTERFAZ: nominas −74,5 (suma de contratos,
+  no el plano viejo), fisio −7, aseguradora +3 tratamiento y +3,9 sueldo
+  integro de Morientes, primas −1, caja cuadrada al centimo; alta de cantera
+  (Raul Bravo, 0,5/sem) subiendo la factura exactamente su sueldo; cancelacion
+  por interfaz; persistencia tras recarga con reentrada real por «Cargar
+  liga». Regresiones en verde en la misma pasada: smoke-lesionados,
+  smoke-estadisticas, smoke-alineacion, smoke-entrenamiento, npm test 15/15
+  y npm run build. Capturas en artifacts/visual/seguros-*.png.
+- Deuda i18n como el resto de la tanda (cadenas nuevas caen al fallback
+  espanol). PARAM/CALIF del pie original ya evaluado y descartado en su
+  seccion; los atributos compactos si entran en la tabla como pedia la spec.
 
 ## Sesion 2026-12-10 (linea de pantallas): ESTADISTICAS jugable (contadores por jugador)
 

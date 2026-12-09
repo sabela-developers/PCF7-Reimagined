@@ -34,6 +34,17 @@ page.on('pageerror', (err) => errors.push('PAGEERROR: ' + err.message));
 page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text().slice(0, 180)); });
 const check = (cond, msg) => { if (!cond) fails.push(msg); };
 
+/* La familia de pantallas de plantilla entra solo por Alineación (la
+   línea paralela integró también entrenamiento y seguros en la barra):
+   en el escritorio ya no hay fila propia — se abre Alineación y se
+   pulsa la pestaña. */
+async function abrirFamilia() {
+  await page.locator('[data-open="alineacion"]').first().click();
+  await page.waitForTimeout(900);
+  await page.locator('[data-open="entrenamiento"]').first().click();
+  await page.waitForTimeout(1000);
+}
+
 await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => window.PCF && PCF.league, { timeout: 20000 });
 await page.waitForTimeout(1000);
@@ -61,17 +72,16 @@ const boot = await page.evaluate(() => ({
   booted: PCF.packboot.booted(), season: PCF.DATA.season,
   squad: PCF.league.state.squad.length,
   training: PCF.league.trainingCount(),
-  menuRow: !!document.querySelector('[data-open="entrenamiento"]'),
+  menuRow: !!document.querySelector('[data-open="alineacion"]'),
 }));
 console.log('=== ARRANQUE ===');
 console.log(JSON.stringify(boot, null, 1));
 check(boot.booted, 'packboot no arrancó');
-check(boot.menuRow, 'no existe la fila de menú de Entrenamiento');
+check(boot.menuRow, 'no existe la fila de menú de Alineación (entrada de la familia de plantilla)');
 check(boot.training === 0, `el entrenamiento no arranca vacío (${boot.training})`);
 
 /* --- abrir ENTRENAMIENTO: pantalla propia dentro del stage --- */
-await page.locator('[data-open="entrenamiento"]').first().click();
-await page.waitForTimeout(1100);
+await abrirFamilia();
 const frame = await page.evaluate(() => {
   const scr = document.querySelector('#screen');
   const ent = document.querySelector('.ent');
@@ -265,8 +275,7 @@ check(prog.conPts >= 5, `pocos jugadores acumulan progreso semanal (${prog.conPt
 check(prog.caRoto.length === 0, `CA por debajo de med−1 tras subir media: ${prog.caRoto}`);
 
 /* --- volver a la pantalla y comprobar que el progreso se pinta --- */
-await page.locator('[data-open="entrenamiento"]').first().click();
-await page.waitForTimeout(1000);
+await abrirFamilia();
 const pintado = await page.evaluate(() => {
   const barras = [...document.querySelectorAll('.ent__progwrap b')].map((b) => parseInt(b.textContent, 10) || 0);
   const works = [...document.querySelectorAll('.ent__work b')].map((b) => b.textContent);
