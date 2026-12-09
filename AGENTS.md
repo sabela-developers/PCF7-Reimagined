@@ -152,6 +152,13 @@ en  — leerlo antes de tocar el manager.
   multiplicadores reales, partido y persistencia. OJO: el portero no es
   editable en este modelo (sí aparece en el dibujo); las flechas se guardan
   por SLOT del sistema en tactics.advanced.runs, no por dorsal.
+- `node tools/visual/smoke-i18n-tactica.mjs` — e2e del i18n de TÁCTICA,
+  pizarra y tiradores (ladrillo 2026-12-10): resuelve el inventario del bloque
+  (72 claves) en los 7 idiomas y recorre pizarra/tiradores/las seis pestañas
+  avanzadas en it/fr/de con fallback=0, overflowX=0 y traducciones visibles.
+  OJO: el homónimo táctico usa el contexto invisible `Defensa::fase` — en
+  español y fallback se muestra «Defensa», pero no se fusiona con la posición
+  de jugador `Defensa`; no duplicar esa clave ni quitar el sufijo en app.js.
 - `node tools/visual/smoke-predefinidas.mjs` — e2e de las PREDEFINIDAS
   VISUALES de sistema (ladrillo 2026-12-09): la rejilla `.fgrid` de
   minicampos clicables sustituyó a la seg de texto en pizarra y alineación.
@@ -681,6 +688,9 @@ volver a ensanchar --stage-w ni recomponer layouts al ancho de ventana.
   fallback null para estadio inventado, auto-arranque por localStorage.
 - i18n: el motor lleva su propio sistema completo; los textos generados desde
   datos (notas de fichajes) se dejan vacíos hasta tener plantillas localizadas.
+  Las claves admiten sufijo de contexto invisible `::contexto` para homónimos
+  reales (caso canónico `Defensa::fase` vs la posición `Defensa`): el sufijo
+  nunca se pinta en español ni en fallback.
 
 ## SQLite: base de datos de verdad (ladrillo 2026-12-07)
 

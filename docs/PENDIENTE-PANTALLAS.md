@@ -1,5 +1,45 @@
 # Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10, noche)
 
+## Sesion 2026-12-10 (linea i18n): TACTICA/PIZARRA/TIRADORES saldados
+
+- TANDA commiteada en `c89cdcf`: las 72 claves visibles de tactica avanzada,
+  pizarra y tiradores ya estan traducidas a los 7 idiomas del motor
+  (it/fr/de/pl/ru/ja/zh). i18n.js queda con 918 filas bien formadas
+  (`node tools/_audit-i18n.mjs`: 0 mal formadas). El lote incluye pestañas,
+  orientacion de flechas, informe del segundo, seguimiento del balon y por
+  posicion, simulacion, pautas, leyenda, tabla base y selector de tiradores.
+- CONTEXTO HOMONIMO nuevo en i18n.js: una clave puede terminar en
+  `::contexto`; el sufijo nunca se muestra en español ni en el fallback, pero
+  permite traducir acepciones distintas. Caso real resuelto: `Defensa::fase`
+  (fase tactica, it Difesa/de Abwehr) convive con `Defensa` (posicion de
+  jugador, it Difensore/de Verteidiger). No abusar: solo para homonimos
+  reales; la clave visible sigue siendo el español sin el sufijo.
+- Correcciones fuente en la misma pasada: «cohesion» -> «cohesión» y
+  «replegar» -> «replegarse» en los textos tácticos.
+- VERIFICACION end-to-end (`09489ee`): harness nuevo
+  `node tools/visual/smoke-i18n-tactica.mjs` en VERDE — resolucion directa
+  del inventario tactico (72 claves) con missing=0 en los 7 idiomas; recorrido
+  real por pizarra, tiradores y las seis pestañas avanzadas en it/fr/de con
+  fallback=0 en cada render, traducciones visibles positivamente, sin huecos
+  {p}/{n}, overflowX=0 tambien en aleman y control semantico del homonimo.
+  Capturas en artifacts/visual/i18n-tactica-*.png e i18n-tiradores-de.png.
+- Regresiones en la misma pasada, todas en verde: smoke-tactica (0 errores,
+  0 fallos), smoke-predefinidas, smoke-i18n-familia (la familia sigue en
+  verde y el diario solo reporta la directiva, deuda ajena), npm test 15/15
+  y npm run build.
+- LO QUE QUEDA de i18n tras esta tanda: el extractor estatico baja a 29 en
+  «otras» (mas los simbolos sin lengua y ruidos ya conocidos). Grupos para la
+  siguiente sesion: clasificacion/resultados/copas (`clubes`,
+  `Jornada {n} de {m}`, `Por empezar`, `Copas y torneos`,
+  `Resultados / Partidos`, `Trofeo Pichichi`, `Trofeo Zamora`, `GC:PJ`,
+  `Ratio`, minimo de porteros); cabecera/staff/economia (`euros`, `pesetas`,
+  `para fichar`, `libres`, la frase de caja con `{u}`, `{u} disponibles`,
+  `año`, `Ver filial`, `Sancionado`); salir/opciones (`Menú principal`,
+  `Grabar y salir`, color del juego, `Nivel {n}/5`); y las lineas del diario
+  ajenas a la familia — la de directiva esta confirmada en vivo:
+  «La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.»
+  Antes de tocar i18n.js mirar git status por concurrencia.
+
 ## Sesion 2026-12-10 (linea i18n): deuda de la FAMILIA DE PLANTILLA saldada
 
 - TANDA: las seis pantallas de la familia (Alineacion/Entrenamiento/
