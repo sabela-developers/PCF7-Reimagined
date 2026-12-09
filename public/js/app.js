@@ -2056,6 +2056,8 @@
     const cfg = SECTIONS[name](arg);
     const sc = $('#screen'), body = $('#scr-body');
     $('#scr-tag').textContent = cfg.tag;
+    const scrCrest = $('#scr-crest');
+    if (scrCrest) scrCrest.innerHTML = G.crest(L.team(U));
     $('#scr-title').textContent = cfg.title;
     $('#scr-cap-comp').textContent = D.leagueName || t('Primera división');
     $('#scr-cap-season').textContent = D.season;
@@ -2157,6 +2159,8 @@
       const st = body.scrollTop;
       const cfg = SECTIONS[screenName](screenArg);
       $('#scr-tag').textContent = cfg.tag;
+    const scrCrest = $('#scr-crest');
+    if (scrCrest) scrCrest.innerHTML = G.crest(L.team(U));
       $('#scr-title').textContent = cfg.title;
       body.innerHTML = cfg.html;
       body.scrollTop = st;
