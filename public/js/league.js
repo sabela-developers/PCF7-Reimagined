@@ -47,7 +47,7 @@ PCF.league = (() => {
   function buildEvents() {
     const ev = [];
     for (let j = 0; j < ROUNDS; j++) ev.push({ comp: 'liga', round: j, week: j, date: dateOfWeek(j) });
-    ['copa', 'uefa'].forEach(comp => {
+    Object.keys(C).filter(k => k !== 'liga').forEach(comp => {
       C[comp].rounds.forEach((r, ri) => r.weeks.forEach((w, leg) => {
         ev.push({ comp, round: ri, leg, legs: r.weeks.length, week: w, date: dateOfWeek(w, C[comp].weekday), final: !!r.final });
       }));
@@ -107,7 +107,20 @@ PCF.league = (() => {
   const advanced = () => normalizeTactics().advanced;
 
   /* ---------- estado ---------- */
+  /* En qué Europa juega el club del usuario: los cuatro primeros por fuerza
+     (ranking derivado de medias reales) van a la Champions, el quinto y el
+     sexto a la Copa de la UEFA y el resto se queda en casa — como manda la
+     zona de la clasificación que ya pinta la UI (1-4 ucl, 5-6 uefa). */
+  function userEuroComp() {
+    if (!C.uefa) return null;
+    const myStr = (TEAM[U] && TEAM[U].strength) || 70;
+    const rank = 1 + D.teams.filter(t => (t.strength || 0) > myStr).length;
+    if (!C.ucl) return rank <= 6 ? 'uefa' : null;
+    return rank <= 4 ? 'ucl' : rank <= 6 ? 'uefa' : null;
+  }
+
   function newState() {
+    const euroComp = userEuroComp();
     const table = {};
     D.teams.forEach(t => { table[t.id] = { pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, pts: 0, last: [] }; });
     S = {
@@ -119,10 +132,9 @@ PCF.league = (() => {
       pstats: {},           // carrera Pichichi: 'equipo|corto' -> {team,name,pos,g}
       kstats: {},           // carrera Zamora: 'equipo|corto' -> {team,name,pj,gc}
       played: {},           // resultado del usuario por índice de evento
-      cups: {
-        copa: { alive: true, champion: false, ties: {} },
-        uefa: { alive: true, champion: false, ties: {} }
-      },
+      cups: Object.fromEntries(Object.keys(C).filter(k => k !== 'liga').map(k => [k,
+        { alive: k === 'copa' ? true : k === euroComp, champion: false, ties: {} }])),
+      euroComp,
       money: D.startMoney,
       budget: D.startBudget,
       squad: D.squad.map(p => ({ ...p, moral: randInt(84, 95), form: randInt(93, 100), injured: 0, wage: marketWage(p.med, p.age) })),
@@ -152,7 +164,8 @@ PCF.league = (() => {
     const home = fx.h === U;
     addNews(home ? 'Arranca la Liga {season}: el {u} recibe al {rv} en la primera jornada.' : 'Arranca la Liga {season}: el {u} visita al {rv} en la primera jornada.',
       { season: D.season, u: TEAM[U].name, rv: TEAM[home ? fx.a : fx.h].name }, 'Liga');
-    addNews('El {u} disputará esta temporada la Copa de la UEFA y la Copa del Rey.', { u: TEAM[U].name }, 'Club');
+    if (euroComp) addNews('El {u} disputará esta temporada la {ec} y la Copa del Rey.', { u: TEAM[U].name, ec: C[euroComp].name }, 'Club');
+    else addNews('El {u} disputará esta temporada la Copa del Rey. No hay fútbol europeo esta temporada en el club.', { u: TEAM[U].name }, 'Club');
     {
       const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));
       addNews('La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.', { n: eu ? Math.round(D.startBudget * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(D.startBudget * PCF.moneyEraK())), u: '@' + (eu ? 'euros' : 'pesetas') }, 'Club');
@@ -1150,16 +1163,18 @@ PCF.league = (() => {
     const r = C[comp].rounds[round];
     const used = new Set(Object.values(S.cups[comp].ties).map(t => t.opp));
     let pool;
-    if (comp === 'uefa') pool = D.uefaTeams.filter(t => t.tier === r.tier);
+    if (comp === 'uefa' || comp === 'ucl') pool = D.uefaTeams.filter(t => (t.euro || 'uefa') === comp && t.tier === r.tier);
     else pool = r.pool === 'segunda' ? D.segundaTeams : D.teams.filter(t => t.id !== U);
     pool = pool.filter(t => !used.has(t.id));
-    if (!pool.length) pool = comp === 'uefa' ? D.uefaTeams : D.teams.filter(t => t.id !== U);
+    if (!pool.length) pool = (comp === 'uefa' || comp === 'ucl') ? D.uefaTeams.filter(t => (t.euro || 'uefa') === comp) : D.teams.filter(t => t.id !== U);
+    if (!pool.length && (comp === 'uefa' || comp === 'ucl')) pool = D.uefaTeams;
     return pick(pool).id;
   }
 
   /* Devuelve la eliminatoria (sorteándola si hace falta) o null si ya estás eliminado. */
   function tieFor(comp, round) {
     const cup = S.cups[comp];
+    if (!cup) return null;
     if (cup.ties[round]) return cup.ties[round];
     if (!cup.alive) return null;
     const prev = cup.ties[round - 1];
@@ -1200,7 +1215,7 @@ PCF.league = (() => {
     if (!e) return false;
     if (e.comp === 'liga') return true;
     const cup = S.cups[e.comp];
-    if (!cup.alive) return false;
+    if (!cup || !cup.alive) return false;
     if (e.round === 0) return true;
     const prev = cup.ties[e.round - 1];
     return !!prev && prev.winner === U;

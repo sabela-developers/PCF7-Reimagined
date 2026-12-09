@@ -68,6 +68,19 @@ PCF.DATA = {
         { name: 'Semifinal', weeks: [32, 33], tier: 4 },
         { name: 'Final',     weeks: [35],     tier: 4, final: true }
       ]
+    },
+    ucl: {
+      id: 'ucl', name: 'Champions League', short: 'Champions', trophy: 'img/trofeo-uefa.webp', weekday: 4, prize: 450,
+      finalVenue: 'Estadio olímpico',
+      rounds: [
+        { name: '1ª ronda',  weeks: [3, 5],   tier: 0 },
+        { name: '2ª ronda',  weeks: [9, 11],  tier: 1 },
+        { name: '3ª ronda',  weeks: [13, 15], tier: 2 },
+        { name: 'Octavos',   weeks: [25, 26], tier: 3 },
+        { name: 'Cuartos',   weeks: [29, 30], tier: 3 },
+        { name: 'Semifinal', weeks: [32, 33], tier: 4 },
+        { name: 'Final',     weeks: [35],     tier: 4, final: true }
+      ]
     }
   },
 
@@ -85,17 +98,17 @@ PCF.DATA = {
 
   /* Rivales europeos (orientativo). tier: 0 = más flojo, 4 = favoritos. */
   uefaTeams: [
-    { id: 'ANK', name: 'MKE Ankaragücü',     short: 'ANK', country: 'Turquía',    stadium: '19 Mayıs',        strength: 66, tier: 0, colors: ['#facc15', '#1e3a8a'], pattern: 'half' },
-    { id: 'AMI', name: 'Amica Wronki',       short: 'AMI', country: 'Polonia',    stadium: 'Stadion Amiki',   strength: 64, tier: 0, colors: ['#16a34a', '#f8fafc'], pattern: 'solid' },
-    { id: 'WOB', name: 'VfL Wolfsburg',      short: 'WOB', country: 'Alemania',   stadium: 'VfL-Stadion',     strength: 74, tier: 1, colors: ['#16a34a', '#f8fafc'], pattern: 'band' },
-    { id: 'GCZ', name: 'Grasshopper Zúrich', short: 'GCZ', country: 'Suiza',      stadium: 'Hardturm',        strength: 72, tier: 1, colors: ['#1d4ed8', '#f8fafc'], pattern: 'half' },
-    { id: 'RCL', name: 'RC Lens',            short: 'RCL', country: 'Francia',    stadium: 'Félix-Bollaert',  strength: 78, tier: 2, colors: ['#dc2626', '#facc15'], pattern: 'half' },
-    { id: 'CEL2', name: 'Celtic FC',         short: 'CEL', country: 'Escocia',    stadium: 'Celtic Park',     strength: 77, tier: 2, colors: ['#16a34a', '#f8fafc'], pattern: 'hoops' },
-    { id: 'LEE', name: 'Leeds United',       short: 'LEE', country: 'Inglaterra', stadium: 'Elland Road',     strength: 83, tier: 3, colors: ['#f8fafc', '#1d4ed8'], pattern: 'solid' },
-    { id: 'GAL', name: 'Galatasaray',        short: 'GAL', country: 'Turquía',    stadium: 'Ali Sami Yen',    strength: 84, tier: 3, colors: ['#dc2626', '#facc15'], pattern: 'half' },
-    { id: 'ROM', name: 'AS Roma',            short: 'ROM', country: 'Italia',     stadium: 'Olímpico de Roma', strength: 84, tier: 3, colors: ['#9f1239', '#f59e0b'], pattern: 'band' },
-    { id: 'PAR', name: 'Parma AC',           short: 'PAR', country: 'Italia',     stadium: 'Ennio Tardini',   strength: 86, tier: 4, colors: ['#facc15', '#1e3a8a'], pattern: 'band' },
-    { id: 'ARS', name: 'Arsenal FC',         short: 'ARS', country: 'Inglaterra', stadium: 'Highbury',        strength: 87, tier: 4, colors: ['#dc2626', '#f8fafc'], pattern: 'solid' }
+    { euro: 'uefa', id: 'ANK', name: 'MKE Ankaragücü',     short: 'ANK', country: 'Turquía',    stadium: '19 Mayıs',        strength: 66, tier: 0, colors: ['#facc15', '#1e3a8a'], pattern: 'half' },
+    { euro: 'uefa', id: 'AMI', name: 'Amica Wronki',       short: 'AMI', country: 'Polonia',    stadium: 'Stadion Amiki',   strength: 64, tier: 0, colors: ['#16a34a', '#f8fafc'], pattern: 'solid' },
+    { euro: 'uefa', id: 'WOB', name: 'VfL Wolfsburg',      short: 'WOB', country: 'Alemania',   stadium: 'VfL-Stadion',     strength: 74, tier: 1, colors: ['#16a34a', '#f8fafc'], pattern: 'band' },
+    { euro: 'uefa', id: 'GCZ', name: 'Grasshopper Zúrich', short: 'GCZ', country: 'Suiza',      stadium: 'Hardturm',        strength: 72, tier: 1, colors: ['#1d4ed8', '#f8fafc'], pattern: 'half' },
+    { euro: 'uefa', id: 'RCL', name: 'RC Lens',            short: 'RCL', country: 'Francia',    stadium: 'Félix-Bollaert',  strength: 78, tier: 2, colors: ['#dc2626', '#facc15'], pattern: 'half' },
+    { euro: 'ucl', id: 'CEL2', name: 'Celtic FC',         short: 'CEL', country: 'Escocia',    stadium: 'Celtic Park',     strength: 77, tier: 2, colors: ['#16a34a', '#f8fafc'], pattern: 'hoops' },
+    { euro: 'ucl', id: 'LEE', name: 'Leeds United',       short: 'LEE', country: 'Inglaterra', stadium: 'Elland Road',     strength: 83, tier: 3, colors: ['#f8fafc', '#1d4ed8'], pattern: 'solid' },
+    { euro: 'ucl', id: 'GAL', name: 'Galatasaray',        short: 'GAL', country: 'Turquía',    stadium: 'Ali Sami Yen',    strength: 84, tier: 3, colors: ['#dc2626', '#facc15'], pattern: 'half' },
+    { euro: 'ucl', id: 'ROM', name: 'AS Roma',            short: 'ROM', country: 'Italia',     stadium: 'Olímpico de Roma', strength: 84, tier: 3, colors: ['#9f1239', '#f59e0b'], pattern: 'band' },
+    { euro: 'ucl', id: 'PAR', name: 'Parma AC',           short: 'PAR', country: 'Italia',     stadium: 'Ennio Tardini',   strength: 86, tier: 4, colors: ['#facc15', '#1e3a8a'], pattern: 'band' },
+    { euro: 'ucl', id: 'ARS', name: 'Arsenal FC',         short: 'ARS', country: 'Inglaterra', stadium: 'Highbury',        strength: 87, tier: 4, colors: ['#dc2626', '#f8fafc'], pattern: 'solid' }
   ],
 
   squad: [

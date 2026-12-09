@@ -96,6 +96,20 @@ PCF.packboot = (() => {
     if (D.competitions && D.competitions.liga) {
       D.competitions.liga.name = D.leagueName || D.competitions.liga.name;
       D.competitions.liga.short = D.competitions.liga.name;
+      /* Europa en dos pisos: la Champions hereda el andamiaje de la UEFA
+         (rondas, semanas) con su nombre y premio propios. La Copa de la UEFA
+         pasó a llamarse Europa League en 2009/10 — el nombre sigue la época. */
+      const uefaCfg = D.competitions.uefa;
+      if (uefaCfg && !D.competitions.ucl) {
+        const y0 = parseInt(D.season, 10) || 2000;
+        if (y0 >= 2009) { uefaCfg.name = 'Europa League'; uefaCfg.short = 'Europa League'; }
+        D.competitions.ucl = JSON.parse(JSON.stringify(uefaCfg));
+        Object.assign(D.competitions.ucl, {
+          id: 'ucl', name: 'Champions League', short: 'Champions',
+          prize: Math.round((uefaCfg.prize || 250) * 1.8),
+          finalVenue: 'Estadio olímpico'
+        });
+      }
     }
     // Cada partida guarda en su propia clave para no mezclar ligas.
     D.saveKey = ['pcf7', String(p.season).replace(/\//g, '-'), p.country, p.tier, p.team].join('-');
@@ -328,12 +342,19 @@ PCF.packboot = (() => {
       });
     });
     list.sort((a, b) => b.strength - a.strength || a.name.localeCompare(b.name));
-    // Tier por cuantil de fuerza dentro de la bolsa: 4 = favoritos (rondas
-    // finales), 0 = minnows (primera ronda). El motor filtra por tier exacto
-    // en cada ronda, así que el reparto por rango garantiza bolsa en todos.
-    list.forEach((tm, i) => {
-      const q = i / list.length;
-      tm.tier = q < 0.2 ? 4 : q < 0.4 ? 3 : q < 0.6 ? 2 : q < 0.8 ? 1 : 0;
+    /* Dos pisos europeos reales: la mitad fuerte de la bolsa es Champions
+       League y la otra mitad la Copa de la UEFA. Los tiers se reparten por
+       cuantil DENTRO de cada piso (4 = favoritos de rondas finales,
+       0 = minnows de primera ronda) porque el motor filtra por tier exacto
+       en cada ronda y necesita bolsa en todos. */
+    const corte = Math.ceil(list.length / 2);
+    ['ucl', 'uefa'].forEach((euro, gi) => {
+      const grupo = list.slice(gi === 0 ? 0 : corte, gi === 0 ? corte : undefined);
+      grupo.forEach((tm, i) => {
+        const q = i / Math.max(1, grupo.length);
+        tm.euro = euro;
+        tm.tier = q < 0.2 ? 4 : q < 0.4 ? 3 : q < 0.6 ? 2 : q < 0.8 ? 1 : 0;
+      });
     });
     return list;
   }

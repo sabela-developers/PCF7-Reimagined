@@ -60,11 +60,11 @@ const boot = await page.evaluate(() => ({
   booted: PCF.packboot.booted(),
   season: PCF.DATA.season,
   segunda: (PCF.DATA.segundaTeams || []).map((t) => `${t.name} (${t.strength})`),
-  uefa: (PCF.DATA.uefaTeams || []).map((t) => `${t.name} [${t.country || '?'}] t${t.tier} (${t.strength})`),
+    uefa: (PCF.DATA.uefaTeams || []).map((t) => `${t.name} [${t.country || '?'}] ${t.euro || '?'} t${t.tier} (${t.strength})`),
 }));
 console.log('=== BOLSA DE COPA (segunda real 2000/01) ===');
 boot.segunda.forEach((s) => console.log('  ', s));
-console.log('=== BOLSA DE UEFA (mejores de otras ligas 2000/01) ===');
+console.log('=== BOLSAS EUROPEAS (dos pisos: ucl fuerte / uefa resto) ===');
 boot.uefa.forEach((s) => console.log('  ', s));
 
 check(boot.booted, 'packboot arrancó con payload real');
@@ -75,11 +75,15 @@ check(boot.segunda.some((s) => s.includes('Zevilla')), 'la bolsa de copa trae al
 check(!boot.segunda.some((s) => s.includes('Salamanca')), 'la bolsa de copa no trae genéricos de data.js (Salamanca)');
 check(boot.uefa.length > 11, `uefaTeams trae ${boot.uefa.length} reales (genéricos serían 11)`);
 check(!boot.uefa.some((s) => s.includes('Ankaragücü') || s.includes('Amica')), 'la bolsa de UEFA no trae genéricos de data.js (Ankaragücü/Amica)');
-check(boot.uefa.some((s) => s.includes('t0')) && boot.uefa.some((s) => s.includes('t4')), 'la bolsa de UEFA cubre los tiers 0 y 4');
+check(boot.uefa.some((s) => s.includes(' ucl ')) && boot.uefa.some((s) => s.includes(' uefa ')), 'la bolsa europea se reparte en dos pisos (ucl y uefa)');
+check(boot.uefa.some((s) => s.includes('t0')) && boot.uefa.some((s) => s.includes('t4')), 'la bolsa europea cubre los tiers 0 y 4');
 
 /* --- jugar evento a evento hasta la primera eliminatoria de cada copa --- */
 const vistos = [];   // cronología de eventos jugados
-let capUEFA = null;  // primera eliminatoria UEFA
+let capUEFA = null;  // primera eliminatoria europea (la del piso del usuario)
+const euroComp = await page.evaluate(() => PCF.league.state.euroComp || 'uefa');
+console.log('=== el club del usuario disputa:', euroComp, '===');
+check(euroComp === 'ucl', 'el Madrid (top de fuerza) disputa la Champions League');
 let capCOPA = null;  // primera eliminatoria Copa
 const tiro = await page.evaluate(() => { try { PCF.league.state; return true; } catch (e) { return false; } });
 check(tiro, 'hay estado de liga en marcha');
@@ -105,7 +109,7 @@ for (let paso = 0; paso < 40 && (!capUEFA || !capCOPA); paso++) {
   // jugar el partido por la interfaz: previa → resultado rápido → continuar
   await page.locator('#btn-play').first().click();
   await page.waitForTimeout(1100);
-  if ((ev.comp === 'copa' && !capCOPA) || (ev.comp === 'uefa' && !capUEFA)) {
+  if ((ev.comp === 'copa' && !capCOPA) || (ev.comp === euroComp && !capUEFA)) {
     await page.screenshot({ path: `${outDir}/copa-previa-${ev.comp}.png` });
     // la previa debe nombrar al rival real
     const txt = await page.evaluate(() => document.getElementById('modal-body')?.textContent || '');
@@ -135,7 +139,7 @@ for (let paso = 0; paso < 40 && (!capUEFA || !capCOPA); paso++) {
   }, ev);
   console.log(`    marcador ${post.marcador}`);
 
-  if (ev.comp === 'uefa' && !capUEFA && post.tie) capUEFA = { ...post.tie, label: ev.label };
+  if (ev.comp === euroComp && !capUEFA && post.tie) capUEFA = { ...post.tie, label: ev.label };
   if (ev.comp === 'copa' && !capCOPA && post.tie) capCOPA = { ...post.tie, label: ev.label };
 
   // continuar al despacho
@@ -152,12 +156,12 @@ console.log('=== PRIMERA ELIMINATORIA COPA ===');
 console.log(JSON.stringify(capCOPA, null, 1));
 
 /* --- verificación de las eliminatorias --- */
-check(capUEFA, 'se llegó a la 1ª ronda de UEFA');
+check(capUEFA, 'se llegó a la 1ª ronda europea');
 if (capUEFA) {
   const enBolsa = await page.evaluate((id) => (PCF.DATA.uefaTeams || []).some((t) => t.id === id), capUEFA.oppId);
-  check(enBolsa, `el rival de UEFA ${capUEFA.opp} está en la bolsa uefaTeams`);
-  check(capUEFA.tier === 0, `la 1ª ronda de UEFA es contra tier 0 (salió tier ${capUEFA.tier})`);
-  check(capUEFA.country && capUEFA.country !== 'España', `el rival de UEFA es extranjero (${capUEFA.country})`);
+  check(enBolsa, `el rival europeo ${capUEFA.opp} está en la bolsa uefaTeams`);
+  check(capUEFA.tier === 0, `la 1ª ronda europea es contra tier 0 (salió tier ${capUEFA.tier})`);
+  check(capUEFA.country && capUEFA.country !== 'España', `el rival europeo es extranjero (${capUEFA.country})`);
 }
 check(capCOPA, 'se llegó a dieciseisavos de Copa');
 if (capCOPA) {

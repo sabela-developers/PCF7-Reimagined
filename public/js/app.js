@@ -632,8 +632,8 @@
     return `<div class="cls-strip">
       <span class="cls-strip__id"><b>${esc(D.leagueName || t('Primera división'))}</b><span class="cls-strip__meta">${total} ${t('clubes')} · ${t('Jornada {n} de {m}', { n: Math.max(1, jugadas), m: rondas })}</span></span>
       <span class="cls-strip__zones">
-        <span class="cls-zonechip cls-zonechip--ucl"><i></i>${t('Liga de Campeones')}</span>
-        <span class="cls-zonechip cls-zonechip--uefa"><i></i>${t('Copa de la UEFA')}</span>
+        <span class="cls-zonechip cls-zonechip--ucl"><i></i>${esc(L.COMPS.ucl ? compName(L.COMPS.ucl) : t('Liga de Campeones'))}</span>
+        <span class="cls-zonechip cls-zonechip--uefa"><i></i>${esc(L.COMPS.uefa ? compName(L.COMPS.uefa) : t('Copa de la UEFA'))}</span>
         <span class="cls-zonechip cls-zonechip--down"><i></i>${t('Descenso')}</span>
       </span>
     </div>`;
@@ -663,9 +663,16 @@
         <img class="cls-cup__img" src="${comp.trophy}" alt="" loading="lazy">
       </button>`;
     };
+    /* Solo las copas que el club disputa de verdad: la del piso europeo que
+       le toca por mérito (o ninguna) y nunca la otra. Una copa sin el usuario
+       tiene alive:false y eliminatorias vacías — ese es el filtro exacto. */
+    const cards = Object.keys(s.cups).filter(k => {
+      const c = s.cups[k];
+      return c && (c.alive || c.champion || Object.keys(c.ties || {}).length);
+    }).map(card).join('');
     return `<aside class="cls-side">
       <h4 class="cls-side__t">${t('Copas y torneos')}</h4>
-      ${card('copa')}${card('uefa')}
+      ${cards}
     </aside>`;
   };
 

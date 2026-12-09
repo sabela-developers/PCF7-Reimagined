@@ -618,6 +618,7 @@ html.show-bg .backdrop {
 .comp-tag--liga { background: rgb(var(--tb35-rgb)); color: rgb(var(--tb36-rgb)); }
 .comp-tag--copa { background: #991b1b; color: #fee2e2; }
 .comp-tag--uefa { background: rgb(var(--tb37-rgb)); color: rgb(var(--tb38-rgb)); border: 1px solid rgb(var(--tb39-rgb)); }
+.comp-tag--ucl { background: linear-gradient(180deg, #b99553, #8a6a2e); color: #fff8e0; border: 1px solid #f3d28e; }
 .mini-crest--lg { width: 34px; height: 39px; }
 .cup-hero { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: center; margin-bottom: 14px; }
 .cup-hero img { width: 120px; height: 150px; object-fit: contain; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .6)); }

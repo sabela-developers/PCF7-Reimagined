@@ -1330,3 +1330,36 @@ scrollLateral=0 (probe _probe-scrolls.mjs / _probe-visual.mjs). Hecho:
 - Ideas de pulido futuro si el usuario pide más: botones de acción de tácticas
   (btn/btn--go) al lenguaje navy metálico del escritorio; valorar oscurecer un
   punto más la hierba; minicampos con la misma hierba nueva.
+
+## Europa en dos pisos (sesión 2026-12-10): Champions League + Copa de la UEFA
+
+Implementado y verificado en vivo con el Madrid 2000/01 (rank 1 de fuerza → ucl,
+cups: copa+ucl vivas y uefa apagada, 13 eventos por competición):
+
+- **Regla de mérito** (league.js userEuroComp): ranking por fuerza dentro de la
+  liga (derivada de medias reales) — top 4 Champions, 5-6 UEFA, resto sin Europa.
+  Casa con las zonas que la clasificación ya pintaba (1-4 ucl / 5-6 uefa).
+  Si falta competitions.ucl (datos viejos) cae a 1-6 UEFA.
+- **Bolsa europea partida** (packboot deriveUefa): mitad fuerte Champions, mitad
+  floja UEFA; tiers 0-4 re-repartidos por cuantil DENTRO de cada piso porque el
+  motor filtra por tier exacto por ronda. Campo `euro` en cada uefaTeam.
+- **Config**: ucl clona el andamiaje de uefa (mismas semanas — el usuario solo
+  juega una) con premio ×1.8. Naming por época: Copa de la UEFA pasa a Europa
+  League en 2009/10+ (packboot al aplicar payload).
+- **Motor parametrizado**: cups del estado y buildEvents iteran las comps de
+  D.competitions dinámicamente; sorteos filtran por piso; guardas para saves
+  viejos sin la copa nueva. data.js de emergencia coherente (ucl + euro marks).
+- **UI**: tarjetas de copas en clasificación solo muestran las que el club
+  disputa (filtro alive/champion/ties); chips de zona con nombre de época;
+  comp-tag--ucl dorado. Noticias de inicio parametrizadas por competición.
+- Harness smoke-copa.mjs actualizado: valida el reparto de pisos y juega la
+  copa europea que corresponda al club (euroComp dinámico).
+
+PENDIENTE de este ladrillo:
+- La clasificación europea de la TEMPORADA SIGUIENTE no depende aún de tu
+  posición final: al pasar de temporada habría que reevaluar el mérito por
+  puesto real (ahora se evalúa por fuerza al crear el estado).
+- Trofeo de Champions reutiliza el asset de UEFA — merece asset propio.
+- i18n de las cadenas nuevas (auto_devin las recogerá en su ronda).
+- La Champions real tenía fase de grupos; el knockout simple se mantiene por
+  ahora (mismo formato que la UEFA del juego, espíritu PCF).
