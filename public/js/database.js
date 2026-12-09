@@ -522,7 +522,7 @@ PCF.database = (() => {
 
     const NOMBRE_COMP = {
       'UEFA Champions League': 'Liga de Campeones', 'European Cup': 'Copa de Europa',
-      'UEFA Europa League': 'Liga Europa', 'UEFA Cup': 'Copa de la UEFA',
+      'UEFA Europa League': 'Europa League', 'UEFA Cup': 'Copa de la UEFA',
       "UEFA Super Cup": "Supercopa de Europa", "UEFA Cup Winners' Cup": "Recopa de Europa",
       'FIFA Club World Cup': 'Mundial de Clubes', 'Intercontinental Cup': 'Copa Intercontinental',
       'La Liga': 'La Liga', 'Copa del Rey': 'Copa del Rey',
