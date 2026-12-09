@@ -315,7 +315,7 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1 };
   let screenName = null, screenArg = null, screenReturn = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
   let tacMode = 'pizarra', advTab = 'general', advSlot = 1, advBall = { x: 32, y: 46 };
@@ -650,6 +650,15 @@
       ${card('copa')}${card('uefa')}
     </aside>`;
   };
+
+  /* La familia de pantallas de plantilla al estilo PCF: alineacion,
+     lesionados y estadisticas son una sola seccion con navegacion interna;
+     en el escritorio solo se entra por Alineacion. */
+  const alifamTabs = activa => `<div class="toolbar toolbar--comptabs toolbar--alifam">
+      <button class="btn ${activa === 'alineacion' ? '' : 'btn--ghost'}" data-open="alineacion" ${activa === 'alineacion' ? 'disabled' : ''}>${t('Alineación')}</button>
+      <button class="btn ${activa === 'lesionados' ? '' : 'btn--ghost'}" data-open="lesionados" ${activa === 'lesionados' ? 'disabled' : ''}>${t('Lesionados')}</button>
+      <button class="btn ${activa === 'estadisticas' ? '' : 'btn--ghost'}" data-open="estadisticas" ${activa === 'estadisticas' ? 'disabled' : ''}>${t('Estadísticas')}</button>
+    </div>`;
 
   const SECTIONS = {
     resultados() {
@@ -992,7 +1001,7 @@
       const selPlayer = typeof selSlot === 'string' && selSlot[0] === 'p' ? L.player(selSlot.slice(1)) : null;
       return {
         tag: t('Alineación'), title: `${t('Alineación y convocatoria')} · ${fName(s.formation)}`,
-        html: `<div class="ali">
+        html: `${alifamTabs('alineacion')}<div class="ali">
           <div class="ali__main">
             <div class="ali__bar">
               <span class="ali__count${totalConv >= L.MAX_CONV ? ' is-full' : ''}" data-tip="${esc(t('Con + y − mueves jugadores dentro y fuera de la convocatoria: solo los convocados pueden jugar el partido'))}">${t('Convocatoria')} <b>${totalConv}/${L.MAX_CONV}</b></span>
@@ -1211,7 +1220,7 @@
 
       return {
         tag: t('Lesionados'), title: `${t('Lesionados')} · ${L.team(U).name} ${D.season}`,
-        html: `<div class="les">
+        html: `${alifamTabs('lesionados')}<div class="les">
           <div class="les__main">
             <div class="ent__bar les__bar">
               <span class="les__chip${lesionados.length ? ' les__chip--bad' : ''}">${lesionados.length ? t(lesionados.length > 1 ? '{n} lesionados' : '1 lesionado', { n: lesionados.length }) : t('Plantilla sana')}</span>
@@ -1291,7 +1300,7 @@
       const leader = (r, key) => r && r.st[key] ? `${esc(r.p.short)} <b>${num(r.st[key])}</b>` : `<span class="est__none">${t('—')}</span>`;
       return {
         title: t('Estadísticas'),
-        html: `
+        html: `${alifamTabs('estadisticas')}
         <div class="est">
           <div class="est__main">
             <div class="ent__bar est__bar">
@@ -1344,6 +1353,129 @@
               <p>${t('Posesión son minutos con balón, no porcentaje. Tiros, pases, entradas, paradas y posesión son estimaciones consistentes del modelo ligero a partir del marcador, la fuerza rival y los atributos; se sortean una vez y quedan guardadas.')}</p>
               <p>${t('JP es el jugador del partido elegido por el rendimiento interno. El detalle por partido queda registrado para alimentar la futura Calificación.')}</p>
               <p>${t('Las rojas sancionan un partido oficial. Cuentan Liga y copas; el log conserva la competición para un futuro filtro Liga/Copas como el del PCF7 original.')}</p>
+            </div>
+          </div>
+        </div>`
+      };
+    },
+
+    /* ---------- SEGUROS ----------
+       Contratos y pólizas de la plantilla: tabla por líneas con atributos,
+       edad, sueldo semanal del contrato y la celda de seguro (la misma
+       póliza que en lesionados — las dos pantallas son dos ventanas al
+       mismo contrato). El pie TOTAL EQUIPO suma literalmente las filas:
+       SUELDO SEMANAL es la masa salarial y COSTE SEMANAL la suma de
+       sueldos y primas. El panel lateral declara cómo se fijan los
+       sueldos y qué cubre la póliza, sin disfrazar nada. */
+    seguros() {
+      const s = S();
+      const posOrd = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
+      const lineas = [['POR', 'PORTEROS'], ['DEF', 'DEFENSAS'], ['MED', 'MEDIOCENTROS'], ['DEL', 'DELANTEROS']];
+      const orden = [...s.squad].sort((a, b) => posOrd[a.pos] - posOrd[b.pos] || b.med - a.med || a.name.localeCompare(b.name));
+
+      /* Los sueldos tienen un decimal de millón: en pesetas se muestran con
+         decimal (3,9 M pts) y en euros en unidades (23.448 €), porque en
+         millones de euros se redondearían a cero. */
+      const fmtSueldo = n => {
+        if (!useEuros()) return `${I.number(Math.round(n * eraK() * 10) / 10)} ${unitM()}`;
+        return `${I.number(Math.round(n * 1e6 * eraK() / PTA_EURO))} €`;
+      };
+      const attr = (p, k) => (p.params && p.params[k]) || clamp(Math.round((p.med || 70) * 0.92), 40, 99);
+      const aseg = p => L.isInsured(p.id);
+      const prima = p => L.insurePremium(p);
+
+      const segCell = p => {
+        const pr = prima(p);
+        if (aseg(p)) {
+          return `<button class="les__ins les__ins--on" data-action="ins-toggle" data-arg="${p.id}" data-tip="${esc(t('Cancelar la póliza de {p}', { p: p.short }))}" title="${esc(t('Cancelar la póliza'))}">✓ ${fmtSueldo(pr)}/${t('sem')}</button>`;
+        }
+        if (p.injured) {
+          return `<span class="les__ins les__ins--off" title="${esc(t('Las aseguradoras no cubren lesiones ya diagnosticadas'))}">—</span>`;
+        }
+        return `<button class="les__ins" data-action="ins-toggle" data-arg="${p.id}" data-tip="${esc(t('Asegurar a {p}: la aseguradora pagará su tratamiento y su sueldo durante la baja', { p: p.short }))}" title="${esc(t('Contratar póliza'))}">${fmtSueldo(pr)}/${t('sem')}</button>`;
+      };
+
+      const filaJ = p => {
+        const inj = L.injuryInfo(p);
+        const estado = inj
+          ? `<span class="les__inj les__inj--${inj.cost >= 3 ? 'grave' : inj.cost === 2 ? 'media' : 'leve'}" title="${esc(t(inj.name))}: ${inj.weeks} ${t('sem. restantes')}">${t('Lesión')} ${inj.weeks}</span>`
+          : p.suspended ? `<span class="status status--bad">${t('Sanción')}</span>`
+          : `<span class="status status--ok">${t('Sano')}</span>`;
+        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${inj ? ' les__row--inj' : ''}${!inj && aseg(p) ? ' les__row--ins' : ''}" title="${esc(p.name)}">
+          <td class="num est__dorsal">${p.num}</td>
+          <td class="tac-row__name seg__name">${esc(p.short)}</td>
+          <td class="num">${p.age != null ? p.age : '—'}</td>
+          <td class="num seg__attr">${attr(p, 'VE')}</td><td class="num seg__attr">${attr(p, 'RE')}</td>
+          <td class="num seg__attr">${attr(p, 'AG')}</td><td class="num seg__attr">${attr(p, 'CA')}</td>
+          <td class="num tac-row__med">${p.med}</td>
+          <td class="num seg__wage">${fmtSueldo(L.wageOf(p))}</td>
+          <td class="seg__statecell">${estado}</td>
+          <td class="les__inscell">${segCell(p)}</td>
+        </tr>`;
+      };
+      const sepRow = pos => `<tr class="ent__sep"><td colspan="11">${t(lineas.find(l => l[0] === pos)[1])}</td></tr>`;
+      const bodyRows = lineas.map(([pos]) => {
+        const grp = orden.filter(p => p.pos === pos);
+        if (!grp.length) return '';
+        return sepRow(pos) + grp.map(filaJ).join('');
+      }).join('');
+
+      const sueldosSem = orden.reduce((sum, p) => sum + L.wageOf(p), 0);
+      const asegurados = orden.filter(p => aseg(p));
+      const primasSem = asegurados.reduce((sum, p) => sum + prima(p), 0);
+      const coberturaSem = asegurados.filter(p => p.injured)
+        .reduce((sum, p) => sum + L.wageOf(p) + (L.injuryInfo(p) || { cost: 0 }).cost, 0);
+      const r1 = n => Math.round(n * 10) / 10;
+
+      return {
+        tag: t('Seguros'), title: `${t('Seguros')} · ${L.team(U).name} ${D.season}`,
+        html: `<div class="seg">
+          <div class="seg__main">
+            <div class="ent__bar seg__bar">
+              <span class="les__chip les__chip--gold">${t('Masa salarial')} <b>${fmtSueldo(r1(sueldosSem))}</b>/${t('sem')}</span>
+              <span class="les__chip">${t('Primas')} <b>${fmtSueldo(r1(primasSem))}</b>/${t('sem')}</span>
+              <span class="les__chip${asegurados.length ? ' les__chip--gold' : ''}">${t('Asegurados')} <b>${asegurados.length}/${orden.length}</b></span>
+              ${coberturaSem > 0 ? `<span class="les__chip les__chip--bad">${t('La aseguradora paga')} <b>${fmtSueldo(r1(coberturaSem))}</b>/${t('sem')}</span>` : ''}
+            </div>
+            <div class="est__tablewrap seg__tablewrap">
+              <table class="tac__table est__table seg__table">
+                <thead><tr>
+                  <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th>
+                  <th class="num" title="${t('Edad')}">${t('Edad')}</th>
+                  <th class="num" title="${t('Velocidad')}">${t('VE')}</th>
+                  <th class="num" title="${t('Resistencia')}">${t('RE')}</th>
+                  <th class="num" title="${t('Regate')}">${t('AG')}</th>
+                  <th class="num" title="${t('Calidad')}">${t('CA')}</th>
+                  <th class="num" title="${t('Media')}">${t('ME')}</th>
+                  <th class="num" title="${t('Sueldo semanal del contrato')}">${t('Sueldo')}/${t('sem')}</th>
+                  <th title="${t('Estado')}">${t('Estado')}</th>
+                  <th title="${t('Prima semanal de la póliza')}">${t('Seguro')}</th>
+                </tr></thead>
+                <tbody>${bodyRows}</tbody>
+                <tfoot>
+                  <tr class="est__total">
+                    <td></td><td>${t('TOTAL EQUIPO')}</td>
+                    <td colspan="6" class="seg__totlabel">${t('SUELDO SEMANAL')} / ${t('COSTE SEMANAL')}</td>
+                    <td class="num seg__wage">${fmtSueldo(r1(sueldosSem))}</td>
+                    <td class="seg__totcost">${fmtSueldo(r1(sueldosSem + primasSem))}</td>
+                    <td class="num">${primasSem > 0 ? fmtSueldo(r1(primasSem)) : '—'}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+          <div class="est__side seg__side">
+            <div class="est__fact"><span>${t('Masa salarial')}</span><strong><b>${fmtSueldo(r1(sueldosSem))}</b>/${t('sem')}</strong></div>
+            <div class="est__fact"><span>${t('Coste con primas')}</span><strong><b>${fmtSueldo(r1(sueldosSem + primasSem))}</b>/${t('sem')}</strong></div>
+            <div class="est__fact"><span>${t('Asegurados')}</span><strong><b>${asegurados.length}</b>/${orden.length}</strong></div>
+            <div class="est__fact"><span>${t('Cobertura en curso')}</span><strong>${coberturaSem > 0 ? `<b>${fmtSueldo(r1(coberturaSem))}/${t('sem')}</b>` : `<span class="est__none">${t('—')}</span>`}</strong></div>
+            <div class="est__honesty">
+              <h3>${t('Cómo se fijan los sueldos')}</h3>
+              <p>${t('Cada jugador firma un contrato al llegar según su calidad y su edad — la misma curva en todo el mercado — y el contrato queda congelado mientras dure: entrenar y mejorar la media no lo renegocia. Las estrellas cuestan mucho más que un juvenil del filial.')}</p>
+              <p>${t('La factura de nóminas de cada jornada es la suma real de los contratos de la plantilla más el cuerpo técnico: fichar a una estrella infla la factura con su sueldo de verdad.')}</p>
+              <h3>${t('Qué cubre la póliza')}</h3>
+              <p>${t('La prima es el 15% del sueldo y se paga cada semana, se lesione o no. Mientras dure la baja, la aseguradora paga ÍNTEGRO el tratamiento del fisio e ÍNTEGRO el sueldo del lesionado. No se puede asegurar a quien ya está lesionado.')}</p>
+              <p>${t('Las lesiones nacen en los partidos: son los titulares quienes se exponen. Asegurar al banquillo entero sale caro para lo que arriesga.')}</p>
             </div>
           </div>
         </div>`
@@ -2092,7 +2224,7 @@
     'ins-toggle': (arg) => {
       const p = L.player(arg);
       const r = L.toggleInsurance(arg);
-      if (r === true) { Sound.save(); toast(t('{p} ya tiene póliza: la aseguradora cubrirá su tratamiento', { p: p ? p.short : '' })); }
+      if (r === true) { Sound.save(); toast(t('{p} ya tiene póliza: la aseguradora cubrirá su tratamiento y su sueldo', { p: p ? p.short : '' })); }
       else if (r === 'baja') { Sound.click(); toast(t('Póliza de {p} cancelada', { p: p ? p.short : '' })); }
       else if (r === 'lesionado') toast(t('No se puede asegurar a un jugador ya lesionado'), false);
       else toast(t('No se pudo contratar la póliza'), false);
