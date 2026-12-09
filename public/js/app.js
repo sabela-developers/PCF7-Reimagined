@@ -323,7 +323,7 @@
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
   const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1 };
-  let screenName = null, screenArg = null, screenReturn = null;
+  let screenName = null, screenArg = null, screenReturn = null, screenLeaving = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
   let tacMode = 'pizarra', advTab = 'general', advSlot = 1, advBall = { x: 32, y: 46 };
 
@@ -2059,6 +2059,12 @@
     body.innerHTML = cfg.html;
     body.scrollTop = 0;
     const primera = sc.hidden;
+    /* Un cierre animado en vuelo deja un temporizador que ocultaría esta
+       reapertura: se cancela y se limpia la clase de salida antes de
+       mostrar (carrera real: Escape y clic rápido en otra fila). */
+    clearTimeout(screenLeaving);
+    screenLeaving = null;
+    sc.classList.remove('is-leaving');
     sc.hidden = false;
     $('#stage').classList.add('has-screen');
     screenName = name; screenArg = arg;
@@ -2082,7 +2088,16 @@
     if (!instant && SET.get('transitions')) {
       sc.classList.remove('is-entering');
       sc.classList.add('is-leaving');
-      setTimeout(() => { sc.classList.remove('is-leaving'); sc.hidden = true; }, transitionMs() + 120);
+      clearTimeout(screenLeaving);
+      screenLeaving = setTimeout(() => {
+        screenLeaving = null;
+        /* Si la pantalla se reabrió antes de que llegara este cierre
+           diferido, no se toca: ocultarla ahora dejaría el escritorio
+           colapsado (has-screen) sin pantalla visible. */
+        if (!sc.classList.contains('is-leaving')) return;
+        sc.classList.remove('is-leaving');
+        sc.hidden = true;
+      }, transitionMs() + 120);
     } else {
       sc.classList.remove('is-entering', 'is-leaving');
       sc.hidden = true;
