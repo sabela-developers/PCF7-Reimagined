@@ -772,6 +772,7 @@ html.show-bg .backdrop {
 .t-cash      { --accent: #34d399; }
 .t-decisions { --accent: #fb7185; }
 .t-stadium   { --accent: rgb(var(--th4-rgb)); }
+.t-shield    { --accent: #93c5fd; }
 
 /* =========================================================================
    3. PIE: BARRA DE ESTADO Y CUERPO TÉCNICO
@@ -3874,6 +3875,7 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 
 /* ═══ Carreras Pichichi/Zamora en la clasificación + pestañas de competición ═══ */
 .toolbar--comptabs{margin:0 0 14px;display:flex;gap:8px}
+.toolbar--alifam{justify-content:flex-start;gap:10px}
 .toolbar--comptabs .btn[disabled]{opacity:1;background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.55);color:#fbbf24}
 .trofeos-liga{
   display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px;
@@ -5079,6 +5081,23 @@ tr.is-hot td{filter:brightness(1.45)}
 .est__honesty h3{margin:0 0 8px;font:800 12px 'Chakra Petch',sans-serif;color:#ffe5a3;text-transform:uppercase;letter-spacing:.06em}
 .est__honesty p{margin:0 0 8px;font-size:11.5px;line-height:1.42;color:#c9d5ea}
 .est__honesty p:last-child{margin-bottom:0}
+
+/* ---------------- SEGUROS ----------------
+   Contratos y polizas: misma reticula que lesionados/estadisticas. La tabla
+   lleva atributos compactos, sueldo del contrato en mono y el pie TOTAL
+   EQUIPO con la masa salarial y el coste semanal (sueldos + primas). */
+.seg{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;flex:1;min-height:0}
+.seg__main{display:flex;flex-direction:column;min-height:0;gap:10px}
+.seg__bar{gap:8px;flex-wrap:wrap}
+.seg__tablewrap{flex:1;min-height:0}
+.seg__table{min-width:880px}
+.seg__name{min-width:130px;white-space:nowrap}
+.seg__attr{color:#9fb2d8}
+.seg__wage{white-space:nowrap;color:#f3d28e;font-weight:700}
+.seg__statecell{white-space:nowrap}
+.seg__totlabel{text-align:right;padding-right:14px !important;font:800 10px 'Chakra Petch',sans-serif;letter-spacing:.08em;color:#c9d5ea !important;text-transform:uppercase}
+.seg__totcost{white-space:nowrap;color:#ffe5a3;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:800}
+.seg__side{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;scrollbar-width:thin}
 
 /* ---------------- TACTICA AVANZADA ----------------
    Editor por fases dentro de la pantalla de tactica: campo grande a la
