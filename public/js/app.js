@@ -60,7 +60,7 @@
      alto de diseño no cambia nunca (900), así que nada se deforma; el valor
      de --scale tampoco, porque las dos razones coinciden al adaptar el ancho.
   --------------------------------------------------------------------- */
-  const FLUID = window.matchMedia('(max-width: 1100px), (max-aspect-ratio: 5/4)');
+  const FLUID = window.matchMedia('(max-width: 760px), (max-aspect-ratio: 3/4)');
   function fitStage() {
     const lpw = Math.max(STAGE_W, STAGE_H * innerWidth / innerHeight);
     const s = FLUID.matches ? 1 : Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H);

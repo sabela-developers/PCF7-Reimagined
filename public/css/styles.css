@@ -1608,7 +1608,7 @@ html.no-anim .modal__panel, html.no-anim .modal__body, html.no-anim .toast, html
    En pantallas grandes el escritorio se escala entero (como el original).
    En tablets, móviles o ventanas estrechas pasa a un diseño fluido.
    ========================================================================= */
-@media (max-width: 1100px), (max-aspect-ratio: 5/4) {
+@media (max-width: 760px), (max-aspect-ratio: 3/4) {
   html, body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }
 
   .stage {
@@ -1719,7 +1719,7 @@ html.no-anim .modal__panel, html.no-anim .modal__body, html.no-anim .toast, html
 }
 
 /* Tablet apaisada o mediana: dos columnas de menú */
-@media (min-width: 700px) and (max-width: 1100px), (min-width: 700px) and (max-aspect-ratio: 5/4) {
+@media (min-width: 700px) and (max-width: 1100px), (min-width: 700px) and (max-aspect-ratio: 3/4) {
   .desk {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -2167,7 +2167,7 @@ html:lang(ja) .lp__season, html:lang(zh) .lp__season { letter-spacing: .2em; }
 html.no-anim .lp-card.is-main, html.no-anim .wordmark__name, html.no-anim .lp__beams i, html.no-anim .lp__photo { animation: none; }
 
 /* ---------- Tableta y móvil ---------- */
-@media (max-width: 1100px), (max-aspect-ratio: 5/4) {
+@media (max-width: 760px), (max-aspect-ratio: 3/4) {
   .launcher { overflow-y: auto; }
   .lp { position: relative; left: auto; top: auto; width: 100%; height: auto; min-height: 100%; transform: none; padding: 0 16px; }
   .lp__photo, .lp__beams, .lp__floor, .lp::before, .lp::after { position: fixed !important; }
@@ -2202,14 +2202,14 @@ html.no-anim .lp-card.is-main, html.no-anim .wordmark__name, html.no-anim .lp__b
 }
 .lp-rail { padding-top: 150px; }
 .lp-rail__text { top: 34px; height: 104px; overflow: hidden; letter-spacing: .25em; }
-@media (max-width: 1100px), (max-aspect-ratio: 5/4) { .lp-rail { padding-top: 14px; } }
-@media (max-width: 1100px), (max-aspect-ratio: 5/4) {
+@media (max-width: 760px), (max-aspect-ratio: 3/4) { .lp-rail { padding-top: 14px; } }
+@media (max-width: 760px), (max-aspect-ratio: 3/4) {
   .lp__head { order: 1; }
   .lp__main { order: 2; }
   .lp-rail--left { order: 3; margin-bottom: 0; border-radius: 16px 16px 0 0; }
   .lp-rail--right { order: 4; margin-top: 0; border-top: 0; border-radius: 0 0 16px 16px; }
 }
-@media (max-width: 1100px), (max-aspect-ratio: 5/4) { .lp-panel { display: none; } }
+@media (max-width: 760px), (max-aspect-ratio: 3/4) { .lp-panel { display: none; } }
 
 /* ---------- Versión más sobria ---------- */
 .lp::before { display: none; }                                   /* sin rayas de televisión */
@@ -2400,7 +2400,7 @@ html[data-info="4"] .menu__caption--speech { visibility: hidden; }
 html.no-anim.staff-anim .staff-card__portrait { animation: none; }
 
 /* Tableta y móvil */
-@media (max-width: 1100px), (max-aspect-ratio: 5/4) {
+@media (max-width: 760px), (max-aspect-ratio: 3/4) {
   .ps { padding: 0 14px 20px; }
   .ps__head { padding: 10px 40px; }
   .ps__head h1 { font-size: 24px; }
@@ -2501,7 +2501,7 @@ html.no-anim.staff-anim .staff-card__portrait { animation: none; }
 @keyframes ps-zoom-out { to { opacity: 0; transform: scale(1.06); filter: blur(6px); } }
 html.no-anim .setup.is-entering, html.no-anim .setup.is-leaving, html.no-anim .setup .ps__head, html.no-anim .setup .ps__block, html.no-anim .setup .ps__foot { animation: none; }
 
-@media (max-width: 1100px), (max-aspect-ratio: 5/4) {
+@media (max-width: 760px), (max-aspect-ratio: 3/4) {
   .ps { justify-content: flex-start; padding: 0 14px 20px; }
   .ps__presets { grid-template-columns: repeat(2, 1fr); }
   .ps__info { grid-template-columns: repeat(2, 1fr); }
@@ -2639,7 +2639,7 @@ html.no-anim .setup.is-entering, html.no-anim .setup.is-leaving, html.no-anim .s
 }
 html.no-anim .setup .ts__mappanel, html.no-anim .setup .ts__side, html.no-anim .setup .ts__foot { animation: none; }
 
-@media (max-width: 1100px), (max-aspect-ratio: 5/4) {
+@media (max-width: 760px), (max-aspect-ratio: 3/4) {
   .ts { padding: 0 14px 20px; }
   .ts__main { grid-template-columns: 1fr; height: auto; }
   .ts__map { min-height: 300px; flex: none; height: 300px; }
@@ -2932,7 +2932,7 @@ html.show-bg .launcher {
   #dbscreen { position: static !important; background: #fff !important; }
   #dbscreen .db-bar, #dbscreen .db-actions, #dbscreen .db-tabs { display: none !important; }
 }
-@media (max-width: 1100px), (max-aspect-ratio: 5/4) {
+@media (max-width: 760px), (max-aspect-ratio: 3/4) {
   .db { padding: 10px 12px 18px; }
   .db-clubgrid { grid-template-columns: 1fr; grid-template-areas: 'stad' 'info' 'side' 'bio'; }
   .dbp--stadium { grid-template-columns: 1fr; }
@@ -3105,7 +3105,7 @@ html.no-anim .db-main.db-swap { animation: none; -webkit-mask-image: none; mask-
 
 @keyframes wm-pulse { 0% { transform: scale(.5); opacity: .9; } 100% { transform: scale(3.4); opacity: 0; } }
 
-@media (max-width: 1100px), (max-aspect-ratio: 5/4) {
+@media (max-width: 760px), (max-aspect-ratio: 3/4) {
   .dbm { grid-template-columns: 1fr; height: auto; }
   .dbm__canvas { min-height: 300px; flex: none; height: 300px; }
   .stiles { grid-template-columns: repeat(2, 1fr); }
@@ -4078,7 +4078,7 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
   flex: none;
   filter: drop-shadow(0 4px 8px rgb(0 0 0 / .5));
 }
-@media (max-width: 1100px) {
+@media (max-width: 760px) {
   .cls-layout { grid-template-columns: 1fr; }
   .cls-side { flex-direction: row; flex-wrap: wrap; position: static; }
   .cls-cup { width: auto; flex: 1 1 200px; }
