@@ -32,7 +32,13 @@
     fisico_equilibrado: 'resistencia',
     fichajes_mas_baratos: 'negociacion', alertas_plantilla: 'planificacion',
     coherencia: 'evaluacion',
-    estadio_mejor: 'organizacion', mantenimiento_barato: 'recursos', obras_eficientes: 'planificacion'
+    estadio_mejor: 'organizacion', mantenimiento_barato: 'recursos', obras_eficientes: 'planificacion',
+    /* hornada F3.1: porteros, analista de rivales, coordinador de inferiores
+       y entrenador juvenil */
+    por_reflejos: 'reflejos', por_aereo: 'juego_aereo', por_colocacion: 'colocacion',
+    por_pies: 'tecnica', debilidades_rival: 'debilidades',
+    coord_tecnica: 'organizacion', coord_equipos: 'organizacion', coord_seguimiento: 'seguimiento_juvenil',
+    juv_tecnica: 'tecnica', juv_tactica: 'tactica', juv_fisica: 'desarrollo', juv_equilibrada: 'desarrollo'
   };
   function attrOfFx(fx, def) {
     return FX_ATTR[fx] || def.attrs[0];
@@ -101,7 +107,8 @@
      históricos de data.js: 28-60M). Joven de nivel 1 ≈ 12% del ancla (barato,
      apuesta de futuro); élite de nivel 10 ≈ 4× el ancla (casi nadie puede
      mantenerlo mucho tiempo — decisión real, como pide el prompt). */
-  const SALARY4 = { secretario: 48, segundo: 42, medico: 45, financiero: 52, ojeador: 35, preparador: 38, director: 60, instalaciones: 28, cantera: 30 };
+  const SALARY4 = { secretario: 48, segundo: 42, medico: 45, financiero: 52, ojeador: 35, preparador: 38, director: 60, instalaciones: 28, cantera: 30,
+    porteros: 32, analista: 34, coord_inferiores: 26, entrenador_juvenil: 28 };
   function salaryOf(emp) {
     const anchor = SALARY4[emp.role] || 40;
     return Math.round(anchor * Math.pow(emp.level / 4, 1.5) * 10) / 10;
@@ -269,7 +276,9 @@
     medico: { scene: 'clinic', outfit: 'coat' }, financiero: { scene: 'office', outfit: 'suit' },
     ojeador: { scene: 'stadium', outfit: 'sweater' }, preparador: { scene: 'gym', outfit: 'tracksuit' },
     director: { scene: 'office', outfit: 'suit' }, instalaciones: { scene: 'stadium', outfit: 'polo' },
-    cantera: { scene: 'pitch', outfit: 'tracksuit' }
+    cantera: { scene: 'pitch', outfit: 'tracksuit' },
+    porteros: { scene: 'pitch', outfit: 'tracksuit' }, analista: { scene: 'office', outfit: 'sweater' },
+    coord_inferiores: { scene: 'pitch', outfit: 'tracksuit' }, entrenador_juvenil: { scene: 'pitch', outfit: 'tracksuit' }
   };
   const SKINS = ['#e8b48f', '#d39b76', '#f1c6a6', '#c98d68', '#b97a56', '#e0a882'];
   const HAIRS = ['short', 'side', 'buzz', 'bald'];

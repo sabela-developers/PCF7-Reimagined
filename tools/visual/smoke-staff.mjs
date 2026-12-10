@@ -105,8 +105,10 @@ const despues = await page.evaluate(() => {
   return {
     money: s.money, fxPrep: STAFF.fxOf(s.staff2).form || 0,
     prepVivo: !!s.staff2.preparador,
-    cands: document.querySelectorAll('.empcand').length,
-    ficharBtns: document.querySelectorAll('[data-action="hire-staff"]').length,
+    /* empleados F3.1: los 4 puestos sin crear de la bolsa muestran siempre
+       su mercado — la vacante del preparador se mide acotada por rol */
+    cands: document.querySelectorAll('[data-action="hire-staff"][data-arg^="preparador:"]').length,
+    ficharBtns: document.querySelectorAll('[data-action="hire-staff"][data-arg^="preparador:"]').length,
   };
 });
 check(!despues.prepVivo, 'preparador despedido ya no está en la plantilla');
@@ -117,7 +119,7 @@ check(despues.ficharBtns === 3, `botones fichar: ${despues.ficharBtns}`);
 await page.screenshot({ path: outDir + '/staff-mercado.png' });
 
 /* 4) fichar al primer candidato devuelve al preparador vivo */
-const btnHire = page.locator('[data-action="hire-staff"]').first();
+const btnHire = page.locator('[data-action="hire-staff"][data-arg="preparador:0"]').first();
 if (await btnHire.count()) {
   await btnHire.click();
   await page.waitForTimeout(800);
@@ -336,7 +338,7 @@ const sinOjeador = await medirMercado();
 check(sinOjeador.domScouted === 0, `ojeador despedido: la cobertura muere (scouted=${sinOjeador.domScouted})`);
 check(sinOjeador.domItems === mercadoInfo.base, `ojeador despedido: la agenda vuelve a la base (${sinOjeador.domItems})`);
 await abrirEmpleados();
-const btnHireOj = page.locator('.empcand [data-action="hire-staff"]').first();
+const btnHireOj = page.locator('[data-action="hire-staff"][data-arg="ojeador:0"]').first();
 if (await btnHireOj.count()) { await btnHireOj.click(); await page.waitForTimeout(800); }
 else errors.push('botón fichar ojeador no encontrado');
 await page.evaluate(() => {

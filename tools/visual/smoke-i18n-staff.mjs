@@ -1,11 +1,15 @@
 /* Verificación end-to-end del i18n de EMPLEADOS (ladrillo 2026-12-10, cierre
-   de la deuda de F1): inventario del lote (~105 claves: roles staffdef,
+   de la deuda de F1): inventario del lote (~190 claves: roles staffdef,
    departamentos, características, especialidades con su descripción de efecto,
    literales de la pantalla y las plantillas de noticias/ledger) resuelto en
    los 7 idiomas, y recorrido real en it/fr/de por la pantalla de empleados
    (departamentos, fichas, aviso de jubilación forzado, vacante con mercado de
    candidatos), el diario con las noticias de empleados y el modal de empleado
    de la tira — con fallback=0, overflowX=0 y traducciones visibles.
+   EXTENDIDO F3.1 (2026-12-10 noche): el lote suma las 37 claves de la primera
+   hornada de profesiones nuevas y el recorrido contrata al entrenador de
+   porteros con spec determinista — positivos visibles de rol, característica,
+   efecto de especialidad, curso nuevo y literal de la bolsa de empleo.
    Reglas finas verificadas:
    · «Seguimiento::medico» es homónimo con contexto invisible: NO se fusiona
      con el «Seguimiento» de la temporada (Andamento/Suivi/Verlauf…) — en la
@@ -128,6 +132,33 @@ const LOTE = [
   'Formación: {course}',
   '{name} se inscribe en el curso «{course}». El club paga {n} millones por su formación.',
   '{name} ha completado el curso «{course}». Lo aprendido ya rinde en su trabajo diario.',
+  // ----- Empleados F3.1: primera hornada de profesiones -----
+  // roles («Analista táctico» ya está arriba como especialidad del segundo:
+  // el rol reutiliza la misma fila — no se duplica)
+  'Entrenador de porteros', 'Coordinador de inferiores', 'Entrenador juvenil',
+  // características
+  'Reflejos', 'Colocación', 'Juego aéreo', 'Técnica', 'Análisis de partidos',
+  'Debilidades', 'Interpretación', 'Informes', 'Táctica', 'Desarrollo', 'Evaluación juvenil',
+  // especialidades (nombres)
+  'Juego con los pies', 'Analista de rivales', 'Coordinación técnica',
+  'Organización de equipos', 'Seguimiento juvenil', 'Física', 'Formativa',
+  // especialidades (descripción del efecto medible)
+  'Los porteros del club entrenan más rápido con su método.',
+  'Los porteros del club entrenan más rápido el juego aéreo.',
+  'Los porteros del club entrenan más rápido colocación y anticipación.',
+  'Los porteros del club entrenan más rápido el juego con los pies.',
+  'Descubre debilidades del adversario: el informe del próximo rival es más fiable.',
+  'Los menores de 21 entrenan más rápido con la estructura bien coordinada.',
+  'Los equipos juveniles funcionan mejor y la progresión sub-21 rinde más.',
+  'La progresión de los jóvenes se aprovecha mejor al entrenar.',
+  'Las perlas suben al primer equipo más formadas técnicamente.',
+  'Las perlas suben al primer equipo con mejor comprensión del juego.',
+  'Las perlas suben al primer equipo con mejor evolución física.',
+  'Las perlas suben al primer equipo más formadas en conjunto.',
+  // pantalla: la bolsa de empleo
+  'Puesto sin crear — el club no da cobertura a esta función',
+  // cursos de la hornada
+  'Escuela de porteros', 'Análisis de vídeo', 'Formación base',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -204,6 +235,16 @@ await forzarEstado();
    progreso traducido (semanas restantes) y el catálogo inscribible en cada
    idioma. No se juegan jornadas en este harness: el curso no termina. */
 await page.evaluate(() => PCF.league.enrollCourse('secretario', 'investigacion_basica'));
+
+/* F3.1: el entrenador de porteros contratado una vez con especialidad
+   determinista — su ficha ejercita en pantalla los positivos de la hornada
+   (rol, características, especialidad con descripción y curso nuevo), y los
+   otros tres puestos quedan sin crear con el literal de la bolsa visible. */
+await page.evaluate(() => {
+  PCF.league.hireStaff('porteros', 0);
+  const emp = PCF.league.state.staff2.porteros;
+  if (emp) emp.spec = 'reflejos';
+});
 
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
 const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
@@ -306,6 +347,8 @@ const FRAG = {
     medAttr: 'Monitoraggio',
     cursoElite: "Formazione d'élite", inscribir: 'Iscrivi', semanas: 'settimane',
     cursoActivo: 'Ricerca di base', restantes: 'settimane restanti',
+    sinCrear: 'Posizione non creata', porteros: 'Allenatore dei portieri',
+    porAttr: 'Riflessi', porSpec: 'si allenano più in fretta', cursoPorteros: 'Scuola portieri',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -313,6 +356,8 @@ const FRAG = {
     medAttr: 'Suivi médical',
     cursoElite: "Formation d'élite", inscribir: 'Inscrire', semanas: 'semaines',
     cursoActivo: 'Recherche de base', restantes: 'semaines restantes',
+    sinCrear: 'Poste non créé', porteros: 'Entraîneur des gardiens',
+    porAttr: 'Réflexes', porSpec: "s'entraînent plus vite", cursoPorteros: 'École des gardiens',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -320,6 +365,8 @@ const FRAG = {
     medAttr: 'Nachsorge',
     cursoElite: 'Elite-Ausbildung', inscribir: 'Einschreiben', semanas: 'Wochen',
     cursoActivo: 'Grundlegende Recherche', restantes: 'Wochen verbleibend',
+    sinCrear: 'Position nicht geschaffen', porteros: 'Torwarttrainer',
+    porAttr: 'Reflexe', porSpec: 'trainieren mit seiner Methode schneller', cursoPorteros: 'Torwartschule',
   },
 };
 
@@ -351,6 +398,14 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, frag.semanas), `${lang}/empleados: no se ven las duraciones en «${frag.semanas}»`);
   check(visibleIncludes(txt, frag.cursoActivo), `${lang}/empleados: no se ve el curso en curso «${frag.cursoActivo}»`);
   check(visibleIncludes(txt, frag.restantes), `${lang}/empleados: no se ven las «${frag.restantes}» del curso en curso`);
+  /* F3.1: la bolsa de empleo — literal de puesto sin crear, ficha del
+     entrenador de porteros contratado (rol, característica, descripción del
+     efecto de su especialidad) y su curso nuevo en el catálogo */
+  check(visibleIncludes(txt, frag.sinCrear), `${lang}/empleados: no se ve el puesto sin crear «${frag.sinCrear}»`);
+  check(visibleIncludes(txt, frag.porteros), `${lang}/empleados: no se ve el rol «${frag.porteros}»`);
+  check(visibleIncludes(txt, frag.porAttr), `${lang}/empleados: no se ve la característica «${frag.porAttr}»`);
+  check(visibleIncludes(txt, frag.porSpec), `${lang}/empleados: no se ve el efecto de la especialidad «${frag.porSpec}»`);
+  check(visibleIncludes(txt, frag.cursoPorteros), `${lang}/empleados: no se ve el curso nuevo «${frag.cursoPorteros}»`);
   check(!/\{(name|role|n|y|course)\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
   await page.screenshot({ path: `${outDir}/i18n-staff-${lang}.png` });
 
@@ -361,7 +416,10 @@ for (const lang of ['it', 'fr', 'de']) {
   miss = await missingNow();
   txt = await textoModal();
   ox = await medirXModal();
-  const nCands = await page.evaluate(() => document.querySelectorAll('.empcand').length);
+  /* los 4 puestos sin crear de la hornada muestran siempre su mercado (12
+     tarjetas): la cuenta de la vacante del preparador se mide por rol */
+  const nCands = await page.evaluate(() =>
+    document.querySelectorAll('[data-action="hire-staff"][data-arg^="preparador:"]').length);
   console.log(`  ${lang}/vacante: fallback=${miss.length} overflowX=${ox} candidatos=${nCands}`);
   check(miss.length === 0, `${lang}/vacante: fallback español: ${miss.slice(0, 5).join(' | ')}`);
   check(ox <= 0, `${lang}/vacante: rebosado lateral de ${ox}px`);
@@ -370,8 +428,10 @@ for (const lang of ['it', 'fr', 'de']) {
   check(!/\{(name|role|n|y)\}/.test(txt), `${lang}/vacante: huecos sin rellenar visibles`);
   await page.screenshot({ path: `${outDir}/i18n-staff-vacante-${lang}.png` });
 
-  /* fichar de vuelta al primer candidato para dejar la plantilla entera */
-  await page.locator('[data-action="hire-staff"]').first().click();
+  /* fichar de vuelta al primer candidato del preparador para dejar la
+     plantilla entera (selector explícito: la bolsa de la hornada también
+     muestra botones de fichar de otros puestos sin crear) */
+  await page.locator('[data-action="hire-staff"][data-arg="preparador:0"]').first().click();
   await page.waitForTimeout(800);
 
   /* el diario: la noticia de arranque y las del despido/fichaje, traducidas */

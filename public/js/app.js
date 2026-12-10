@@ -916,7 +916,12 @@
         planificacion: 'Planificación', control_gastos: 'Control de gastos', financiacion: 'Financiación', inversiones: 'Inversiones',
         organizacion: 'Organización', deteccion: 'Detección', resistencia: 'Resistencia', fuerza: 'Fuerza', velocidad: 'Velocidad',
         recuperacion: 'Recuperación', gestion: 'Gestión', mantenimiento: 'Mantenimiento', recursos: 'Recursos',
-        organizacion_cantera: 'Org. cantera', formacion: 'Formación', planificacion_juvenil: 'Planif. juvenil' };
+        organizacion_cantera: 'Org. cantera', formacion: 'Formación', planificacion_juvenil: 'Planif. juvenil',
+        /* hornada F3.1: porteros, analista, coordinador de inferiores y entrenador juvenil */
+        reflejos: 'Reflejos', colocacion: 'Colocación', juego_aereo: 'Juego aéreo', tecnica: 'Técnica',
+        analisis_partidos: 'Análisis de partidos', debilidades: 'Debilidades', interpretacion: 'Interpretación', informes: 'Informes',
+        tactica: 'Táctica', desarrollo: 'Desarrollo', evaluacion_juvenil: 'Evaluación juvenil',
+        seguimiento_juvenil: 'Seguimiento juvenil' };
       const attrName = k => t(ATTR_ES[k] || k);
       const deptOrder = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
       const byDept = {};
@@ -924,6 +929,14 @@
         const def = ROLES[e.id];
         if (!def) return;
         (byDept[def.dept] = byDept[def.dept] || []).push(e);
+      });
+      /* Bolsa de empleo (empleados F3.1): los puestos de la hornada marcados
+         open en staffdef aparecen en su departamento aunque el club nunca los
+         haya tenido — sin empleado son «puesto sin crear» y ofrecen el mercado
+         de tres candidatos como cualquier vacante. */
+      if (useStaff) Object.entries(ROLES).forEach(([id, def]) => {
+        if (!def.open) return;
+        (byDept[def.dept] = byDept[def.dept] || []).push({ id, role: def.name, tag: def.name, open: true });
       });
       const empCost = useStaff ? Object.values(s.staff2).reduce((a, x) => a + (x ? x.salary : 0), 0) : 0;
       const jubilaciones = useStaff ? Object.values(s.staff2).filter(x => x && x.retireAt - x.age <= 5).length : 0;
@@ -1011,7 +1024,7 @@
         return `<div class="emp emp--vacant">
           <div class="emp__head"><span class="emp__avatar emp__avatar--vacant"></span>
             <div class="emp__id"><div class="emp__name">${esc(t(e.role))}</div>
-              <div class="emp__role emp__vacantxt">${t('Puesto vacante — el club no disfruta de sus ventajas')}</div>
+              <div class="emp__role emp__vacantxt">${t(e.open ? 'Puesto sin crear — el club no da cobertura a esta función' : 'Puesto vacante — el club no disfruta de sus ventajas')}</div>
             </div>
           </div>
           <div class="emp__cands">${cands.map((c, i) => {
@@ -1974,8 +1987,13 @@
       if (!fx) return { tag: t('Ver rival'), title: t('Informe del rival'), html: `<p class="note">${t('El rival de esta eliminatoria aún no se ha sorteado.')}</p>` };
       const r = L.team(fx.h === U ? fx.a : fx.h);
       const row = s.table[r.id];
-      const stars = clamp(Math.round((r.strength - 64) / 5), 1, 5);
-      const diff = L.userStrength() - r.strength;
+      /* La valoración de la fuerza del rival es la estimación del cuerpo
+         técnico (empleados F3.1): la cierran el analista de rivales y el
+         segundo analista; sin ellos puede mentir. La tabla y los resultados
+         son hechos y van exactos siempre. */
+      const rs = L.rivalScout(r);
+      const stars = clamp(Math.round((rs.est - 64) / 5), 1, 5);
+      const diff = L.userStrength() - rs.est;
       const verdict = t(diff > 4 ? 'Somos favoritos: hay que imponer nuestro ritmo desde el principio.'
         : diff < -4 ? 'Rival superior. Conviene juntar líneas y salir a la contra.'
         : 'Partido muy igualado: los detalles decidirán.');
@@ -1987,10 +2005,10 @@
           <div class="rival__info">
             <h3>${esc(r.name)}</h3>
             <p class="muted">${roleOf(r)}: <strong>${esc(coachOf(r))}</strong> · ${t('Estadio')}: <strong>${esc(r.stadium)}</strong> · ${where}</p>
-            <div class="stars" aria-label="${esc(t('Nivel {n} de {m}', { n: stars, m: 5 }))}">${'★'.repeat(stars)}<span>${'★'.repeat(5 - stars)}</span></div>
+            <div class="stars" aria-label="${esc(t('Nivel {n} de {m}', { n: stars, m: 5 }))}">${'★'.repeat(stars)}<span>${'★'.repeat(5 - stars)}</span> <span class="rival__est">${rs.exact ? rs.est : '≈' + rs.est}</span></div>
             <div class="cards cards--3">
               ${row ? card(t('Posición'), s.results.length ? `${L.positionOf(r.id)}º` : '—', t('{n} puntos', { n: row.pts })) : card(t('Competición'), compShort(compOf(j)), esc(fxLabel(fx)))}
-              ${row ? card(t('Goles'), `${row.gf} / ${row.gc}`, t('a favor / en contra')) : card(t('Nivel'), `${r.strength}`, t('valoración del ojeador'))}
+              ${row ? card(t('Goles'), `${row.gf} / ${row.gc}`, t('a favor / en contra')) : card(t('Nivel'), `${rs.exact ? rs.est : '≈' + rs.est}`, t('valoración del ojeador'))}
               ${row ? card(t('Racha'), streak(row.last), t('últimos 5 partidos')) : card(t('Procedencia'), esc(r.country ? t(r.country) : r.league || ''), esc(r.stadium))}
             </div>
             <p class="scout"><strong>${t('Ojeador')}:</strong> ${verdict}</p>

@@ -1,4 +1,72 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche III — EMPLEADOS F2 CERRADO; sigue F3 o lo que decida el usuario)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche IV — EMPLEADOS F3.1 CERRADO; sigue F3 segunda hornada u otra línea)
+
+## Sesion 2026-12-10 (linea empleados, noche IV): EMPLEADOS F3 — primera hornada de profesiones nuevas, CERRADA end-to-end
+
+- TANDA: la pedida por el usuario — primera hornada de EMPLEADOS F3
+  (cantera y cuerpo técnico según el orden de impacto del plan). No
+  depende de ENTRE-TEMPORADAS, que sigue prohibido. RESULTADO: cuatro
+  profesiones nuevas contratables con efecto medible real, bolsa de empleo
+  por departamento, i18n completo y harness propio en verde. Commit propio.
+  Diseño completo en docs/EMPLEADOS-PLAN.md apartado «F3 — primera
+  hornada» — leerlo antes de tocar esta línea.
+- DECISIÓN DE DISEÑO (documentada en el plan ANTES de implementar): bolsa
+  de empleo por departamento. Los puestos nuevos aparecen como «puesto sin
+  crear» en su departamento con mercado de 3 candidatos (joven/hecho/élite,
+  genMarket ya valía para cualquier rol). Crear = fichar: coste de firma
+  (salario×0.5) + nómina perpetua; SIN topes artificiales de plantel — la
+  economía es el limitante honesto. Nadie arranca con ellos cubiertos.
+- ROLES INCORPORADOS (los 4 marcados open en staffdef) y su efecto medible:
+  · porteros (dept B): los porteros entrenan más rápido — multiplicador
+    (1+0.35×fx) en trainWeek, verificado ratio ×1.333 exacto con azar
+    clavado y control de campo ×1.000;
+  · coord_inferiores (dept D): los menores de 21 entrenan más rápido —
+    término aditivo (+0.25×fx) junto al filial_evolucion del director de
+    cantera, verificado ratio ×1.240 exacto;
+  · entrenador_juvenil (dept D): las perlas debutan más formadas — la
+    merma de promote se reduce hasta +3 de media con él élite, verificado
+    exacto (54→57, determinista por id);
+  · analista (dept B): la valoración del rival en «Ver rival» es ahora una
+    ESTIMACIÓN con niebla determinista por equipo (±4 máx) que cierran
+    debilidades_rival (analista) e info_rival (segundo analista táctico —
+    su spec cobra efecto real por primera vez) en combinación
+    complementaria. Tabla y resultados siguen exactos (son hechos).
+- COLISIONES RESUELTAS: dir_cantera retirado del catálogo F3 (duplicaba al
+  rol activo cantera); specs del analista podadas a «rivales» — las otras
+  dos no tenían mecánica honesta cableable y quedan documentadas para la
+  siguiente hornada; attr seguimiento del coordinador renombrado a
+  seguimiento_juvenil por la colisión de homónimo con «Seguimiento::medico»
+  (en alemán leía «Nachsorge» — clínico).
+- CURSOS: 3 nuevos siguiendo la gramática de tiers (escuela_porteros,
+  analisis_video, formacion_base — avanzados 8sem 26M); entrenador juvenil
+  hereda direccion_grupos; coordinador se queda con solo la élite esta
+  hornada (documentado, curso candidato para la siguiente).
+- i18n: 37 claves nuevas en los 7 idiomas (insertador
+  tools/_insert-i18n-staff-f3.py). «Analista táctico» reutiliza la fila de
+  la especialidad del segundo. T pasa de 1249 a 1286. orphan=0, dead=0.
+- VERIFICACIÓN end-to-end, todo en verde:
+  · smoke-staff-f3.mjs (NUEVO): bolsa completa, coste exacto, los cuatro
+    efectos medidos con/sin, niebla del rival en DOM («≈n» vs exacto),
+    despido apaga, persistencia tras save+recarga.
+  · smoke-i18n-staff.mjs extendido: lote 192 claves en 7 idiomas y
+    recorrido it/fr/de con el porteros contratado — fallback=0 overflowX=0.
+  · Regresión: smoke-staff VERDE (OJO: hubo que acotar los conteos del
+    mercado por rol — la bolsa infla los globales), smoke-cursos VERDE,
+    smoke-retro VERDE, npm test 18/18, npm run build ok.
+- DEUDA CONOCIDA de la hornada (anotada en el plan): la tira del
+  escritorio sigue mostrando los 9 clásicos (decisión consciente);
+  coordinador sin curso propio; las hornadas que quedan, en orden:
+  médico completo, scouting completo (tanda propia), analista propio/
+  estratégico, entrenador (decisión de ficción), economía/comunicación/
+  operaciones/dirección.
+- SIGUIENTE (orden de candidatos):
+  a) EMPLEADOS F3 — segunda hornada: cuerpo médico completo
+     (fisioterapeuta/rehabilitador — lesiones por tipo ya existen, es lo
+     más cableable) y/o scouting según apetito; el plan §F3 tiene el
+     detalle de lo que queda y por qué.
+  b) ENTRE-TEMPORADAS sigue PROHIBIDO: el usuario no ha respondido las 4
+     preguntas de docs/ENTRE-TEMPORADAS.md. La deuda del disparador de
+     staffSeasonEnd depende de ella — no cerrarla de mentira.
+  c) El resto de candidatos del relevo anterior sigue igual.
 
 ## Sesion 2026-12-10 (linea empleados, noche III): EMPLEADOS F2 — cursos de formación, CERRADO end-to-end
 

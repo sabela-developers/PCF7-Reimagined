@@ -128,15 +128,16 @@
         ['formador', 'Formador', 'jovenes_evolucion', 'Los jóvenes evolucionan más rápido.']
       ]),
     porteros: rol('B', 'Entrenador de porteros', 66, 'reflejos,colocacion,juego_aereo,tecnica', [
-        ['reflejos', 'Reflejos', 'por_reflejos', 'Los porteros mejoran sus intervenciones.'],
-        ['aereo', 'Juego aéreo', 'por_aereo', 'Los porteros dominan las salidas.'],
-        ['colocacion', 'Colocación', 'por_colocacion', 'Mejora posición y anticipación.'],
-        ['pies', 'Juego con los pies', 'por_pies', 'Mejora control y distribución.']
+        ['reflejos', 'Reflejos', 'por_reflejos', 'Los porteros del club entrenan más rápido con su método.'],
+        ['aereo', 'Juego aéreo', 'por_aereo', 'Los porteros del club entrenan más rápido el juego aéreo.'],
+        ['colocacion', 'Colocación', 'por_colocacion', 'Los porteros del club entrenan más rápido colocación y anticipación.'],
+        ['pies', 'Juego con los pies', 'por_pies', 'Los porteros del club entrenan más rápido el juego con los pies.']
       ]),
     analista: rol('B', 'Analista táctico', 68, 'analisis_partidos,debilidades,interpretacion,informes', [
-        ['rivales', 'Analista de rivales', 'debilidades_rival', 'Descubre debilidades del adversario.'],
-        ['propio', 'Analista propio', 'defectos_propios', 'Identifica defectos del equipo.'],
-        ['estrategico', 'Especialista estratégico', 'ajustes', 'Propone sistemas y ajustes.']
+        ['rivales', 'Analista de rivales', 'debilidades_rival', 'Descubre debilidades del adversario: el informe del próximo rival es más fiable.']
+        /* propio/estrategico fuera esta hornada (documentado en EMPLEADOS-PLAN §F3):
+           sin mecánica honesta cableable hoy — el equipo propio ya es
+           transparente y «proponer ajustes» sin efecto sería decorativo. */
       ]),
     oj_nacional: rol('C', 'Ojeador nacional', 68, 'conocimiento,deteccion,evaluacion_tecnica,evaluacion_potencial', [
         ['primera', 'Primera división', 'sc_primera', 'Mejor cobertura de Primera.'],
@@ -162,22 +163,18 @@
         ['internacional', 'Mercados internacionales', 'mercados_int', 'Mejor lectura de mercados extranjeros.'],
         ['valor', 'Análisis de valor', 'valor_preciso', 'Estima mejor el valor real de mercado.']
       ]),
-    dir_cantera: rol('D', 'Director de cantera', 67, 'organizacion_cantera,formacion,deteccion,planificacion_juvenil', [
-        ['formador', 'Formador', 'filial_evolucion', 'Los juveniles del filial evolucionan más rápido.'],
-        ['descubridor', 'Descubridor', 'filial_calidad', 'Las incorporaciones al filial son mejores.'],
-        ['organizador', 'Organizador', 'filial_eficiencia', 'Las categorías inferiores rinden más.'],
-        ['tecnico', 'Técnico', 'filial_tecnica', 'El desarrollo técnico de los jóvenes mejora.']
-      ]),
-    coord_inferiores: rol('D', 'Coordinador de inferiores', 67, 'organizacion,seguimiento,planificacion,evaluacion_juvenil', [
-        ['tecnica', 'Coordinación técnica', 'coord_tecnica', 'Coordinación técnica de los equipos base.'],
-        ['equipos', 'Organización de equipos', 'coord_equipos', 'Los equipos juveniles funcionan mejor.'],
-        ['seguimiento', 'Seguimiento', 'coord_seguimiento', 'La progresión de los jóvenes se aprovecha mejor.']
+    /* dir_cantera RETIRADO del catálogo F3 (2026-12-10): duplicaba exactamente
+       al rol activo 'cantera' de F1 (mismo nombre, attrs y specs). Redundante. */
+    coord_inferiores: rol('D', 'Coordinador de inferiores', 67, 'organizacion,seguimiento_juvenil,planificacion,evaluacion_juvenil', [
+        ['tecnica', 'Coordinación técnica', 'coord_tecnica', 'Los menores de 21 entrenan más rápido con la estructura bien coordinada.'],
+        ['equipos', 'Organización de equipos', 'coord_equipos', 'Los equipos juveniles funcionan mejor y la progresión sub-21 rinde más.'],
+        ['seguimiento', 'Seguimiento juvenil', 'coord_seguimiento', 'La progresión de los jóvenes se aprovecha mejor al entrenar.']
       ]),
     entrenador_juvenil: rol('D', 'Entrenador juvenil', 65, 'tecnica,tactica,motivacion,desarrollo', [
-        ['tecnica', 'Técnica', 'juv_tecnica', 'Las habilidades técnicas de los jóvenes mejoran.'],
-        ['tactica', 'Táctica', 'juv_tactica', 'La comprensión del juego mejora.'],
-        ['fisica', 'Física', 'juv_fisica', 'La evolución física mejora.'],
-        ['formativa', 'Formativa', 'juv_equilibrada', 'Desarrollo equilibrado del juvenil.']
+        ['tecnica', 'Técnica', 'juv_tecnica', 'Las perlas suben al primer equipo más formadas técnicamente.'],
+        ['tactica', 'Táctica', 'juv_tactica', 'Las perlas suben al primer equipo con mejor comprensión del juego.'],
+        ['fisica', 'Física', 'juv_fisica', 'Las perlas suben al primer equipo con mejor evolución física.'],
+        ['formativa', 'Formativa', 'juv_equilibrada', 'Las perlas suben al primer equipo más formadas en conjunto.']
       ]),
 fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,tratamiento,prevencion', [
         ['rapida', 'Recuperación rápida', 'fisio_rapida', 'Las recuperaciones se acortan.'],
@@ -251,6 +248,22 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
   };
 
 
+  /* Hornada F3.1 (2026-12-10): los cuatro primeros roles del catálogo F3 que
+     pasan a ser CONTRATABLES. `open` marca que el puesto se puede crear en la
+     bolsa de empleo de la pantalla de empleados (ver EMPLEADOS-PLAN §F3); el
+     resto del catálogo fase:3 sigue definido pero inerte hasta su hornada.
+     Cursos: ninguno del catálogo F2 trabajaba sus características salvo
+     direccion_grupos (motivacion, del entrenador juvenil) — tres cursos nuevos
+     abajo siguiendo la gramática de tiers; coord_inferiores queda documentado
+     en el plan con solo la formación de élite esta hornada. */
+  ROLES.porteros.open = 1;
+  ROLES.porteros.courses = ['escuela_porteros'];
+  ROLES.analista.open = 1;
+  ROLES.analista.courses = ['analisis_video'];
+  ROLES.coord_inferiores.open = 1;
+  ROLES.entrenador_juvenil.open = 1;
+  ROLES.entrenador_juvenil.courses = ['direccion_grupos', 'formacion_base'];
+
   /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
   function rol(dept, name, retire, attrsCsv, specTuples) {
     return {
@@ -320,6 +333,10 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     gestion_instalaciones: { name: 'Gestión de instalaciones', attrs: ['organizacion'], weeks: 3, cost: 8, tier: 'basica' },
     mantenimiento_deportivo: { name: 'Mantenimiento deportivo', attrs: ['mantenimiento'], weeks: 4, cost: 13, tier: 'especializada' },
     administracion_infraestructuras: { name: 'Administración de infraestructuras', attrs: ['planificacion', 'recursos'], weeks: 8, cost: 25, tier: 'avanzada' },
+    /* — hornada F3.1: entrenador de porteros, analista táctico y entrenador juvenil — */
+    escuela_porteros: { name: 'Escuela de porteros', attrs: ['reflejos', 'colocacion'], weeks: 8, cost: 26, tier: 'avanzada' },
+    analisis_video: { name: 'Análisis de vídeo', attrs: ['debilidades', 'analisis_partidos'], weeks: 8, cost: 26, tier: 'avanzada' },
+    formacion_base: { name: 'Formación base', attrs: ['tecnica', 'desarrollo'], weeks: 8, cost: 26, tier: 'avanzada' },
     /* — élite: abierto a todas las profesiones, exige nivel consolidado — */
     formacion_elite: { name: 'Formación de élite', attrs: ['*'], weeks: 24, cost: 75, tier: 'elite', minLevel: 7 }
   };

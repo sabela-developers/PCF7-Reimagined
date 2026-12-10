@@ -334,3 +334,178 @@ de 1204 a 1249. _orphan-i18n=0, _dead-i18n=0.
   positivos visibles (catálogo, inscribir, duraciones, semanas restantes).
 - Regresión: smoke-staff VERDE, smoke-retro VERDE, npm test 18/18,
   npm run build ok.
+
+## F3 — primera hornada de profesiones nuevas (2026-12-10 noche, CERRADO end-to-end)
+
+**Decisión de diseño documentada ANTES de implementar (lo pedía la tanda):
+cómo se incorporan roles nuevos a un club que ya tiene sus 9 puestos.**
+
+### El modelo: bolsa de empleo por departamento (opción a), sin topes artificiales
+
+Se eligió la **bolsa de empleo** sobre las vacantes orgánicas, en su variante
+mínima verificable fiel al mega-prompt:
+
+- El organigrama del club NO es fijo: cada departamento muestra sus puestos
+  ocupados/vacantes (los 9 de siempre) y los **puestos sin crear** de la
+  hornada. Un puesto sin crear es una vacante estructural: el club no da
+  cobertura a esa función y puede cubrirla contratando.
+- Crear el puesto = fichar a uno de los 3 candidatos del mercado laboral
+  (joven/hecho/élite — `genMarket` ya vale para cualquier rol desde F1).
+  Coste de incorporación: la media año de traspaso de contrato que ya se
+  cobra al fichar en vacante + el salario anual que entra en las nóminas
+  semanales para siempre. NO hay coste extra de «creación»: la decisión
+  económica real es el salario perpetuo, no el pellizco inicial.
+- **Sin tope de plantel ni por departamento**: el mega-prompt no los
+  menciona y la economía es el limitante honesto (cada profesional cuesta
+  su nómina semana tras semana; los buenos cuestan mucho). Un club modesto
+  no puede permitirse el organigrama de un grande — esa es la diferencia
+  real, no un número mágico de casillas.
+- Un puesto por rol (estructural: `staff2` se indexa por roleId y los fx
+  no se apilan en el mismo efecto — dos entrenadores de porteros no
+  multiplicarían nada).
+- Nadie arranca con estos puestos cubiertos: ni el Madrid. Ampliar el
+  organigrama es una decisión del míster con su coste — el vertical slice
+  empieza con el club como estaba en F1 y crece si el usuario invierte.
+
+### Colisiones resueltas
+
+1. **`dir_cantera` duplicado**: el catálogo F3 traía `dir_cantera` con el
+   mismo nombre («Director de cantera»), attrs y specs que el rol activo
+   `cantera` de F1. RETIRADO del catálogo por redundante — nunca se llegó
+   a instanciar, no hay saves afectados.
+2. **analista vs `info_rival` del segundo**: el fx `info_rival` del spec
+   analista_tactico del segundo entrenador existía en staffdef pero NUNCA
+   se cableó (grep: ninguna lectura en league.js/app.js — era decorativo).
+   Esta hornada cablea la mecánica UNA VEZ para los dos: la precisión del
+   informe del rival se alimenta de `debilidades_rival` (analista de
+   rivales) y `info_rival` (segundo analista táctico) en combinación
+   complementaria — la misma gramática que medias_precisas/
+   informes_precisos del mercado en F1.5. No se pisa: se comparte, y el
+   spec del segundo cobra efecto real por primera vez.
+
+### Roles de la hornada y su efecto medible (principio 3)
+
+Cuatro roles, todos con mecánica reutilizada de la existente:
+
+1. **porteros** — Entrenador de porteros (dept B). Sus cuatro specs
+   (reflejos/aéreo/colocación/pies) son sabores del mismo oficio: los
+   porteros del club (pos POR) entrenan más rápido en trainWeek —
+   multiplicador `(1 + 0.35 × fx)` sobre los puntos semanales. Medible:
+   ratio de puntos de entrenamiento de un portero con/sin entrenador.
+2. **entrenador_juvenil** — Entrenador juvenil (dept D). Sus specs juv_*
+   son sabores de formación de la cantera: los juveniles llegan más
+   formados — al subir una perla (promote) la merma de debut respecto al
+   potencial se reduce hasta +3 de media con un formador de élite.
+   Medible y determinista: la media de debut es función cerrada del id.
+3. **coord_inferiores** — Coordinador de inferiores (dept D). Sus specs
+   coord_* organizan la progresión: los menores de 21 entrenan más rápido
+   — mismo cajón que `filial_evolucion` del director de cantera (ya
+   cableado) en término aditivo acotado `(+0.25 × fx)`: director y
+   coordinador suman porque son personas distintas haciendo trabajo
+   distinto, y cada bonificación muere con su empleado (principio 4).
+   Medible: ratio de puntos de entrenamiento de un sub-21 con/sin.
+4. **analista** — Analista táctico (dept B). Spec podada a **rivales**
+   únicamente esta hornada: `defectos_propios` y `ajustes` se quedan
+   fuera DOCUMENTADAS para la siguiente — no tienen mecánica honesta
+   cableable hoy (el equipo propio ya es transparente para el míster y
+   «proponer ajustes» sin efecto sería decorativo). El spec rivales
+   cablea la **precisión del informe del rival**: la valoración del
+   rival en la pantalla «Ver rival» es una estimación con ruido
+   determinista por equipo (±4 máx, misma gramática que las medias del
+   mercado en F1.5) que cierran `debilidades_rival` e `info_rival` en
+   combinación complementaria. Con análisis pobre las estrellas y el
+   veredicto pueden mentir; con élite son exactos. Medible: estimación
+   mostrada vs fuerza real del equipo.
+
+### Cursos de la hornada
+
+Regla F2: un curso solo trabaja características que el rol posee. Ningún
+curso del catálogo trabaja las attrs de porteros/analista/coord, y del
+entrenador juvenil solo `direccion_grupos` (motivacion). Tres cursos
+nuevos siguiendo la gramática de tiers:
+
+- `escuela_porteros` (avanzada: reflejos+colocacion, 8 sem, 26M) — porteros.
+- `analisis_video` (avanzada: debilidades+analisis_partidos, 8 sem, 26M) —
+  analista; cubre la attr que alimenta su fx.
+- `formacion_base` (avanzada: tecnica+desarrollo, 8 sem, 26M) —
+  entrenador_juvenil, que además hereda `direccion_grupos` del catálogo.
+
+`coord_inferiores` se queda esta hornada con la formación de élite como
+única vía (abierta a todos con nivel 7) — documentado: ningún curso
+existente trabaja sus características y el cupo de cursos nuevos lo
+ocupaban los tres roles sin ninguna alternativa; `coordinacion_cantera`
+(organizacion+evaluacion_juvenil) es candidato de la siguiente hornada.
+
+### Lo que NO entra en esta hornada (queda para las siguientes, en orden)
+
+- scouting completo (oj_nacional/oj_internacional/oj_juvenil/analista_mercado):
+  cablear cobertura por regiones y especies de la bolsa — grande, merece
+  tanda propia;
+- cuerpo médico completo (fisioterapeuta/rehabilitador): lesiones por tipo
+  ya existen — cableable, siguiente hornada natural;
+- entrenador (primer entrenador): delicado — es el rol del propio míster
+  en la ficción del juego, hay que pensar qué significa;
+- economía/comunicación/operaciones/dirección: sin mecánica cableable aún
+  (ingresos comerciales, eventos, matchday…) — necesitan mecánica nueva;
+- defectos_propios y ajustes del analista (ver arriba);
+- curso coordinacion_cantera para coord_inferiores.
+
+### Resultado de la verificación end-to-end (cierre de la hornada)
+
+Todo en verde en la misma sesión:
+
+- **smoke-staff-f3.mjs** (harness nuevo, tools/visual/): arranque con los 9
+  roles base y ninguno de la hornada; la pantalla muestra 13 tarjetas (9 + 4
+  puestos sin crear en sus departamentos: cuerpo técnico con 4, cantera con
+  3) con mercado de 3 candidatos por puesto; contratar cobra la firma exacta
+  (salario×0.5 con asiento en ledger y noticia); medición mecánica exacta
+  con azar clavado:
+  · porteros (reflejos 95): ratio de entrenamiento del portero ×1.333
+    (esperado 1+0.95×0.35=1.3325) y control de campo ×1.000 — no contamina;
+  · coord_inferiores (seguimiento juvenil 96): ratio sub-21 ×1.240
+    (esperado 1+0.96×0.25) con el término del director aislado;
+  · entrenador_juvenil de élite: la perla debuta +3 de media exactos
+    (54→57 con pot 75), determinista por id;
+  · analista: niebla ±4 con 20/20 equipos desviados en control; con
+    debilidades 95 la horquilla cierra a 0.2 y el informe es exacto en los
+    20 equipos — y la vía compartida del segundo (info_rival) también,
+    verificada por separado;
+  · la pantalla «Ver rival» muestra «≈n» bajo niebla y la cifra exacta con
+    analista de élite, coherente con el estado en ambos casos;
+  · despedir al entrenador de porteros apaga su fx y devuelve el puesto a
+    «sin crear» con mercado; persistencia tras save + recarga.
+- **smoke-i18n-staff.mjs** extendido: lote 192 claves (37 nuevas de la
+  hornada: roles, attrs, specs con efecto, literal de la bolsa y los 3
+  cursos) en los 7 idiomas; recorrido it/fr/de con el entrenador de
+  porteros contratado — positivos visibles de rol/attr/efecto/curso y del
+  puesto sin crear, fallback=0, overflowX=0. T pasa de 1249 a 1286;
+  _orphan-i18n=0, _dead-i18n=0.
+- Regresión: smoke-staff VERDE (selectores de mercado acotados por rol —
+  la bolsa inflaba los conteos globales), smoke-cursos VERDE, smoke-retro
+  VERDE, npm test 18/18, npm run build ok.
+
+### Hallazgo de homónimo resuelto en la hornada
+
+El atributo `seguimiento` del coordinador de inferiores heredaba la acepción
+clínica «Seguimiento::medico» del médico (en alemán, «Nachsorge» — semántica
+equivocada para un seguimiento de juveniles). El attr se renombró a
+`seguimiento_juvenil` y comparte fila con la especialidad del mismo nombre —
+mismo criterio de contexto invisible que el homónimo del médico. El médico y
+el rehabilitador (futura hornada) siguen con el attr `seguimiento` clínico.
+
+### Deuda que queda abierta (siguientes hornadas, en orden sugerido)
+
+1. cuerpo médico completo (fisioterapeuta/rehabilitador) — cableable ya;
+2. scouting completo (4 roles del dept C) — cobertura por regiones/especies
+   de la bolsa, merece tanda propia por tamaño;
+3. defectos_propios/ajustes del analista — requieren mecánica honesta nueva
+   (el equipo propio hoy es transparente);
+4. entrenador (primer entrenador) — decisión de ficción pendiente;
+5. economía/comunicación/operaciones/dirección — necesitan mecánica nueva
+   de club (comercial, eventos, matchday);
+6. curso coordinacion_cantera (organizacion+evaluacion_juvenil) para el
+   coordinador de inferiores, que esta hornada solo tiene la élite;
+7. la tira superior del escritorio sigue mostrando los 9 roles clásicos —
+   decisión consciente: es el organigrama «de toda la vida» del club; los
+   roles nuevos viven en la pantalla de empleados. Si el usuario quiere
+   verlos en el escritorio, es una mini-tanda de diseño propia.

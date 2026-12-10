@@ -259,6 +259,34 @@ PCF.league = (() => {
     const timeScale = 1 / (1 + 0.35 * rapido * weeks);
     return 4 * (1 - prec) * timeScale;
   }
+
+  /* ---------- análisis del rival (empleados F3.1) ----------
+     La valoración del próximo rival es una ESTIMACIÓN del cuerpo técnico,
+     no una certeza: ruido determinista por equipo (hash del id, ±4 máx,
+     simétrico — unas veces se les valora de más y otras de menos). La
+     horquilla la cierran el analista de rivales (debilidades_rival, rol
+     analista táctico) y el segundo entrenador analista (info_rival) en
+     combinación complementaria — la misma gramática que las medias del
+     mercado: con analistas de élite el informe es exacto; sin ellos las
+     estrellas y el veredicto pueden mentir. La tabla y los resultados son
+     hechos y se muestran siempre exactos; la niebla solo cubre la
+     valoración abstracta de la fuerza. */
+  function rivalNoiseOf(id) {
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 131 + id.charCodeAt(i)) & 0x7fffffff;
+    return ((h % 1901) - 950) / 950; // coeficiente fijo en [-1, 1] por equipo
+  }
+  function rivalSpread() {
+    const fx = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const prec = 1 - (1 - (fx.debilidades_rival || 0)) * (1 - (fx.info_rival || 0));
+    return 4 * (1 - prec);
+  }
+  function rivalScout(team) {
+    const amp = rivalSpread();
+    if (!team || amp < 1) return { est: team ? team.strength : 0, exact: true };
+    const noise = Math.round(rivalNoiseOf(team.id) * amp);
+    return { est: clamp(team.strength + noise, 40, 99), exact: false };
+  }
   /* El nivel efectivo de cada puesto lo da la PERSONA que lo ocupa: su
      nivel profesional (1-10) pasado a la escala histórica 1-5. Puesto
      vacante = 0 — peor que el peor empleado, la vacante duele (principio 4). */
@@ -584,7 +612,16 @@ PCF.league = (() => {
     });
     if (!S.training) return;
     const prep = 0.7 + 0.15 * level('preparador');
-    const filialBoost = 1 + staffFx('filial_evolucion') * 0.3;
+    /* Empleados F3.1: el entrenador de porteros acelera el entrenamiento de
+       los porteros (sus cuatro specs son sabores del mismo oficio — manda la
+       más fuerte) y el coordinador de inferiores suma en la progresión de
+       los menores de 21 junto al director de cantera (trabajo distinto,
+       efecto aditivo acotado; cada bonificación muere con su empleado). */
+    const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const fxMax = keys => keys.reduce((m, k) => Math.max(m, fxm[k] || 0), 0);
+    const porteroBoost = 1 + fxMax(['por_reflejos', 'por_aereo', 'por_colocacion', 'por_pies']) * 0.35;
+    const coordFx = fxMax(['coord_tecnica', 'coord_equipos', 'coord_seguimiento']);
+    const filialBoost = 1 + staffFx('filial_evolucion') * 0.3 + coordFx * 0.25;
     Object.keys(S.training).forEach(id => {
       const tr = S.training[id];
       const p = player(id);
@@ -603,7 +640,7 @@ PCF.league = (() => {
       const dim = cur >= 90 ? 0.4 : cur >= 85 ? 0.6 : cur >= 80 ? 0.8 : 1;
       const age = p.age == null ? 24 : p.age;
       const ageMul = age <= 18 ? 1.6 : age <= 21 ? 1.3 : age <= 24 ? 1 : age <= 27 ? 0.7 : age <= 30 ? 0.45 : 0.25;
-      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoost : 1) * rand(0.8, 1.2);
+      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoost : 1) * (p.pos === 'POR' ? porteroBoost : 1) * rand(0.8, 1.2);
       if (tr.pts < 100) return;
       tr.pts -= 100;
       prm[attr] = clamp(cur + 1, 1, 97);
@@ -1777,7 +1814,10 @@ PCF.league = (() => {
 
   /* Cantera: subir un juvenil al primer equipo. La media de debutante es
      baja y deriva del potencial oculto (rango junior 50-70, determinista por
-     jugador); el dorsal sale de la numeración alta, como en la realidad. */
+     jugador); el dorsal sale de la numeración alta, como en la realidad.
+     Empleados F3.1: el entrenador juvenil forma a las perlas antes del salto —
+     la merma de debut respecto al potencial se reduce hasta +3 de media con
+     un formador de élite (sus cuatro specs son sabores de la misma labor). */
   function promote(id) {
     const y = (D.youth || []).find(x => x.id === id);
     if (!y || S.squad.some(p => p.id === 'y' + id)) return false;
@@ -1786,7 +1826,9 @@ PCF.league = (() => {
     while (used.has(num)) num++;
     let h = 0;
     for (let i = 0; i < id.length; i++) h = (h * 131 + id.charCodeAt(i)) & 0x7fffffff;
-    const med = clamp(Math.round(y.potential * 0.75) - 4 + (h % 3), 50, 70);
+    const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const juvFx = Math.max(fxm.juv_tecnica || 0, fxm.juv_tactica || 0, fxm.juv_fisica || 0, fxm.juv_equilibrada || 0);
+    const med = clamp(Math.round(y.potential * 0.75) - (4 - Math.round(juvFx * 3)) + (h % 3), 50, 70);
     S.squad.push({
       id: 'y' + id, num, name: y.name, short: y.short, pos: y.pos, med,
       age: y.age, moral: randInt(86, 94), form: randInt(90, 97), injured: 0, youth: true,
@@ -1968,7 +2010,7 @@ PCF.league = (() => {
     playNext, gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
     courseCost, canEnrollCourse, enrollCourse, econCoef,
-    visibleTransfers, scoutMed, scoutSpread, transferPrice,
+    visibleTransfers, scoutMed, scoutSpread, transferPrice, rivalScout, rivalSpread,
     fmt, clamp
   };
 })();
