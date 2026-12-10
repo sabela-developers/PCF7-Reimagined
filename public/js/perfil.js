@@ -31,17 +31,21 @@ PCF.perfil = (() => {
   }
 
   /* ---------------------------------------------------------------------
-     describe(p) -> array de frases traducidas y seguras para HTML.
+     describe(p, ctx) -> array de frases traducidas y seguras para HTML.
 
      p: objeto de jugador del estado { pos, age, med, f } donde f puede
      traer: j (año de llegada), hg0 (canterano), ha/hg (liga con el club),
      ca/cg (liga en carrera), pa/pg (liga la temporada pasada), pcl
      (club de procedencia, nombre real).
+     ctx: contexto de la descripción { year, club } — año de inicio de la
+     temporada y nombre visible del club. Sin ctx se usa la temporada y el
+     club del usuario (ficha del manager); la Base de datos pasa el suyo
+     porque consulta cualquier temporada y cualquier club.
   --------------------------------------------------------------------- */
-  function describe(p) {
+  function describe(p, ctx) {
     const f = p.f || {};
-    const y0 = seasonYear();
-    const club = esc(clubName());
+    const y0 = (ctx && Number.isFinite(ctx.year)) ? ctx.year : seasonYear();
+    const club = esc((ctx && ctx.club) || clubName());
     const prev = f.pcl ? esc(alias(f.pcl)) : null;
     const out = [];
 

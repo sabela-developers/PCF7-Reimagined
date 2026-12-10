@@ -179,6 +179,57 @@ describe('SeasonPack (datos históricos)', () => {
     expect(conHechos / total).toBeGreaterThan(0.75);
   });
 
+  it('lleva trayectoria real filtrada al pasado (invariante anti-spoilers)', () => {
+    const pack = JSON.parse(readFileSync(SAMPLE, 'utf8')) as SeasonPack;
+    const y0 = Number(pack.season_label.slice(0, 4));
+    let conTr = 0;
+    let total = 0;
+    for (const club of pack.clubs) {
+      for (const p of club.squad) {
+        total++;
+        if (!p.tr) continue;
+        conTr++;
+        const { c, d, r } = p.tr;
+        expect(Array.isArray(c)).toBe(true);
+        expect(Array.isArray(r)).toBe(true);
+        expect(r.length).toBeGreaterThan(0);
+        let prevY = -1;
+        for (const [yy, ci, di, apps, gol] of r) {
+          // anti-spoilers por construcción: la fila es de una temporada
+          // estrictamente anterior a la del pack
+          expect(yy).toBeLessThan(y0);
+          // orden cronológico ascendente
+          expect(yy).toBeGreaterThanOrEqual(prevY);
+          prevY = yy;
+          // índices dentro de los diccionarios
+          expect(c[ci]).toBeTruthy();
+          if (di >= 0) expect(d[di]).toBeTruthy();
+          // partidos/goles: reales y no negativos, o -1 (desconocido honesto)
+          expect(apps).toBeGreaterThanOrEqual(-1);
+          expect(gol).toBeGreaterThanOrEqual(-1);
+          // los desconocidos viajan en pareja: nunca medio dato inventado
+          expect(apps >= 0).toBe(gol >= 0);
+        }
+      }
+    }
+    // La Liga 2000/01: casi toda la plantilla tiene trayectoria que contar
+    expect(conTr / total).toBeGreaterThan(0.85);
+    // verificación histórica exacta: Raúl en 2000/01 — 1999/00 Real Madrid
+    // 34 partidos y 17 goles de liga, y nada posterior a 1999/00
+    const madrid = pack.clubs.find(c => c.club_qid === 'Q8682');
+    const raul = madrid?.squad.find(p => p.qid === 'Q11576');
+    expect(raul?.tr).toBeDefined();
+    const filas = (raul!.tr!.r).map(([yy, ci, di, apps, gol]) => ({
+      yy, club: raul!.tr!.c[ci], div: di >= 0 ? raul!.tr!.d[di] : '', apps, gol
+    }));
+    const ultima = filas[filas.length - 1];
+    expect(ultima.yy).toBe(1999);
+    expect(ultima.club).toBe('Real Madrid');
+    expect(ultima.apps).toBe(34);
+    expect(ultima.gol).toBe(17);
+    expect(filas.every(f => f.yy <= 1999)).toBe(true);
+  });
+
   it('lleva hechos de club filtrados al pasado (invariante anti-spoilers)', () => {
     const pack = JSON.parse(readFileSync(SAMPLE, 'utf8')) as SeasonPack;
     const y0 = Number(pack.season_label.slice(0, 4));

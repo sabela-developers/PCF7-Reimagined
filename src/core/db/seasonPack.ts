@@ -93,6 +93,24 @@ export interface SeasonPlayer {
   pcf: PlayerPcf;
   /** Hechos de carrera para la ficha (ausente si no hay datos). */
   f?: PlayerFacts;
+  /** Trayectoria senior temporada a temporada (export_facts.py), YA filtrada
+      al PASADO de la temporada del pack (invariante anti-spoilers: año de
+      inicio de la fila estrictamente menor que el de la temporada). Filas
+      exactas de stat_club cuando existen (partidos/goles reales y división)
+      y filas de presencia para los años de etapa senior sin estadística
+      detallada (partidos/goles = -1, sin división: el dato desconocido no
+      se inventa). Compacta: las filas referencian los diccionarios por
+      jugador c (clubes) y d (divisiones) por índice. */
+  tr?: {
+    /** Diccionario de nombres de club (reales, sin aliasear). */
+    c: string[];
+    /** Diccionario de nombres de división/competición. */
+    d: string[];
+    /** Filas [año, idxClub, idxDiv, partidos, goles, cal?]; -1 = desconocido.
+        El 6º elemento solo aparece en competiciones de AÑO NATURAL (=1):
+        la UI pinta '1991' en vez del rango europeo '1991/92'. */
+    r: [number, number, number, number, number, ...number[]][];
+  };
 }
 
 /** Juvenil real de la cantera: aún no ha debutado en primera (mundo vivo). */

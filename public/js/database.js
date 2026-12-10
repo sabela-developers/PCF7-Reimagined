@@ -165,6 +165,27 @@ PCF.database = (() => {
     };
   }
 
+  /* Nombre de club real aliaseado al modo anonimizado del juego: la
+     trayectoria y la procedencia llegan con el nombre REAL en el pack
+     (son hechos) y se aliasean al pintar, igual que la bio del perfil. */
+  const aliasClubName = n => (PCF.packboot && PCF.packboot.alias ? PCF.packboot.alias(n) : n);
+  const fmtSeason = yy => (PCF.perfil && PCF.perfil.seasonFmt ? PCF.perfil.seasonFmt(yy) : String(yy));
+
+  /* Trayectoria real del jugador (hechos tr inyectados por export_facts,
+     ya filtrados al pasado de la temporada del pack): resuelve las filas
+     compactas [año, idxClub, idxDiv, partidos, goles] contra los
+     diccionarios del propio jugador. -1 = dato desconocido: se muestra
+     '—' y nunca se inventa. Reciente primero, como el palmarés. */
+  function trRowsOf(p) {
+    const tr = p.tr;
+    if (!tr || !Array.isArray(tr.r) || !Array.isArray(tr.c)) return [];
+    return tr.r.map(([y, ci, di, a, g, cal]) => ({
+      y, cal: !!cal, team: aliasClubName(tr.c[ci] || ''),
+      div: di >= 0 && Array.isArray(tr.d) ? (tr.d[di] || '') : '',
+      pj: a >= 0 ? a : '—', gol: g >= 0 ? g : '—'
+    })).sort((a, b) => b.y - a.y);
+  }
+
   /* Palmarés real del club (hechos cf del pack, ya filtrados al pasado de
      la temporada): temporada + nombre de la competición, reciente primero. */
   function honoursOf(cf, season) {
@@ -1034,7 +1055,14 @@ PCF.database = (() => {
     const prevP = prev ? playerInfo(st.player, prev) : null;
     const career = datesUpTo(p.career, st.season), honours = datesUpTo(p.honours, st.season), caps = datesUpTo(p.caps, st.season);
     const trivia = (p.trivia || []).filter(x => yearOf(x.from) <= yearOf(st.season)).map(x => x.text);
-    const has = { tecnicas: !!p.tecnicas, palmares: honours.length > 0, trayectoria: career.length > 0, internac: caps.length > 0, anecdotario: trivia.length > 0, anterior: !!(prevP && prevP.stats) };
+    const trRows = trRowsOf(p);
+    const has = { tecnicas: !!p.tecnicas, palmares: honours.length > 0, trayectoria: career.length > 0 || trRows.length > 0, internac: caps.length > 0, anecdotario: trivia.length > 0, anterior: !!(prevP && prevP.stats) };
+    // Bio redactada por hechos reales (spec perfiles): las plantillas i18n
+    // se componen en el contexto de la temporada y el club CONSULTADOS —
+    // la base de datos no es la temporada ni el equipo del usuario.
+    const bio = (!p.demo && p.f && PCF.perfil && PCF.perfil.describe)
+      ? PCF.perfil.describe({ ...p, age: age === '' ? null : age }, { year: yearOf(st.season), club: tm.name })
+      : [];
     const pg = st.page;
     let body = '';
     if (pg === 'datos') {
@@ -1043,15 +1071,20 @@ PCF.database = (() => {
         <div class="db-pd__grid">
           ${field('Lugar de nacimiento', val(p.born && p.born.place), 'c-slate wide')}${field('Fecha', val(dateEs(p.born && p.born.date)), 'c-slate2')}
           ${field('Edad', age === '' ? '—' : `${age} ${E(t('años'))}`, 'c-slate')}${field('Nacionalidad', val(p.nationality), 'c-slate')}${field('Internacional', val(p.international), 'c-slate2')}
-          ${field('Procedencia', val(p.from), 'c-green wide3')}
+          ${field('Procedencia', val(!p.demo && p.from ? aliasClubName(p.from) : p.from), 'c-green wide3')}
           ${field('Altura', val(p.height), 'c-plum')}${field('Peso', val(p.weight), 'c-plum')}${field('Dorsal', val(p.num), 'c-plum')}
-        </div></div>`;
+        </div></div>${bio.length ? `<section class="dbp dbp--bio dbp--pbio"><h3 class="db-bio__title">${E(t('Su historia'))}</h3>${bio.map(sent => `<p>${sent}</p>`).join('')}</section>` : ''}`;
     } else if (pg === 'tecnicas') {
       body = `${band(t('Características técnicas'))}<div class="db-tec"><figure class="db-tec__pitch">${pitchArt(p.zone, p.pos, p.num, p.id, pfList(p))}<figcaption>${E(t('Por dónde juega'))}</figcaption></figure><div class="db-text">${p.tecnicas ? `<p>${E(p.tecnicas)}</p>` : empty('Sin datos para esta temporada.')}</div></div>`;
     } else if (pg === 'palmares') {
       body = `${band(t('Palmarés'))}${honours.length ? table(['Año', 'Título', 'Club'], honours.map(h => [h.season, compT(h.title), h.club])) : empty('Sin datos para esta temporada.')}`;
     } else if (pg === 'trayectoria') {
-      body = `${band(t('Trayectoria'))}${career.length ? table(['Temp.', 'Equipo', 'División', 'Part.', 'Gol.'], career.map(c => [c.season, c.team, c.div, c.pj, c.gol])) : empty('Sin datos para esta temporada.')}`;
+      // Prioridad a la trayectoria REAL (hechos tr del pack); la inventada
+      // del interruptor demo solo se usa cuando no hay datos reales.
+      const rows = trRows.length
+        ? trRows.map(r => [r.cal ? String(r.y) : fmtSeason(r.y), r.team, r.div ? compT(r.div) : '—', r.pj, r.gol])
+        : career.map(c => [c.season, c.team, c.div, c.pj, c.gol]);
+      body = `${band(t('Trayectoria'))}${rows.length ? table(['Temp.', 'Equipo', 'División', 'Part.', 'Gol.'], rows) : empty('Sin datos para esta temporada.')}`;
     } else if (pg === 'internac') {
       body = `${band(t('Internacionalidades'))}${caps.length ? table(['Temp.', 'Selección::nacional', 'Part.', 'Gol.'], caps.map(c => [c.season, c.team, c.pj, c.gol])) : empty('Sin datos para esta temporada.')}`;
     } else if (pg === 'anecdotario') {

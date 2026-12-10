@@ -566,6 +566,11 @@ PCF.packboot = (() => {
         if (pl.pf) seasonSlot.pf = pl.pf;
         if (pl.pf2) seasonSlot.pf2 = pl.pf2;
         if (f.pcl) seasonSlot.from = f.pcl;
+        // Hechos de carrera completos y trayectoria temporada a temporada
+        // (export_facts), ya filtrados al pasado de ESTA temporada: la bio
+        // redactada y la tabla de trayectoria de la ficha se componen online.
+        if (pl.f) seasonSlot.f = pl.f;
+        if (pl.tr) seasonSlot.tr = pl.tr;
         const entry = {
           id: pid, name: displayName(pl.name), short: shortName(pl.name), pos: pl.position,
           pf: pl.pf || undefined, pf2: pl.pf2 || undefined,

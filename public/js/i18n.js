@@ -770,6 +770,7 @@ PCF.i18n = (() => {
     "Ha ganado un título mundial.": ["Ha vinto un titolo mondiale.", "A remporté un titre mondial.", "Hat einen Weltpokal gewonnen.", "Zdobył jeden tytuł światowy.", "Выиграл один мировой трофей.", "世界タイトル1回。", "1次问鼎世界冠军。"],
     "Su época dorada fueron los años {y1} a {y2}, con {n} títulos.": ["La sua epoca d'oro furono gli anni dal {y1} al {y2}, con {n} titoli.", "Son âge d'or court de {y1} à {y2}, avec {n} titres.", "Seine goldene Ära waren die Jahre {y1} bis {y2} mit {n} Titeln.", "Złota era przypadła na lata {y1}–{y2}, z {n} tytułami.", "Золотая эпоха — годы с {y1} по {y2}, {n} трофеев.", "黄金期は{y1}年から{y2}年にかけてで、{n}個のタイトルを獲得。", "黄金时代是{y1}至{y2}年，期间夺得{n}座冠军。"],
     "Historia del club": ["Storia del club", "Histoire du club", "Vereinsgeschichte", "Historia klubu", "История клуба", "クラブの歴史", "俱乐部历史"],
+    "Su historia": ["La sua storia", "Son histoire", "Seine Geschichte", "Jego historia", "Его история", "彼の歩み", "他的历程"],
     "Ayudas automáticas": ["Aiuti automatici", "Aides automatiques", "Automatische Hilfen", "Automatyczna pomoc", "Автопомощь", "自動アシスト", "自动辅助"],
     "Responsabilidades y profundidad": ["Responsabilità e profondità", "Responsabilités et profondeur", "Verantwortung und Tiefe", "Odpowiedzialność i głębia", "Ответственность и глубина", "責任と深み", "职责与深度"],
     "Presentación": ["Presentazione", "Présentation", "Präsentation", "Prezentacja", "Оформление", "演出", "画面表现"],

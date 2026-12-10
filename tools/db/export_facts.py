@@ -19,6 +19,17 @@ Hechos por jugador (clave "f", solo los que aplican — ausente = sin datos):
        últimos 2 años veniendo de otro club senior de otra familia
   hg0  1 si es canterano: primera etapa senior de la carrera en este club
 
+Trayectoria por jugador (clave "tr", solo si hay algo que contar):
+  {"c": [clubes], "d": [divisiones], "r": [[año, idxClub, idxDiv, part, gol], …]}
+  filas temporada a temporada YA filtradas al pasado (año < inicio de la
+  temporada del pack): filas exactas de stat_club cuando existen y filas de
+  presencia (part/gol = -1, sin división) para los años de etapa senior sin
+  estadística detallada. Las filas de competiciones de AÑO NATURAL (Brasil,
+  escandinavas…) llevan un 6º elemento = 1 para que la UI pinte '1991' en
+  vez del rango europeo '1991/92' — la etiqueta es un hecho de la fuente,
+  no una convención impuesta. El motor las expande en la pestaña
+  Trayectoria de la ficha de jugador de la Base de datos.
+
 Criterios:
   - Solo competición de liga (competition_group = 'League').
   - Filiales excluidos del relato senior (misma lógica que youth_intake:
@@ -70,7 +81,7 @@ def load_indexes():
         WHERE player_qid IS NOT NULL AND start_year IS NOT NULL
     """).fetchall()
     stat_rows = con.execute(f"""
-        SELECT player_qid, club, club_qid, season, apps, goals
+        SELECT player_qid, club, club_qid, season, apps, goals, division
         FROM read_parquet('{g('stat_club')}', union_by_name=true)
         WHERE player_qid IS NOT NULL AND season IS NOT NULL
           AND competition_group = 'League'
@@ -84,12 +95,23 @@ def load_indexes():
         entries.sort()
 
     stats = defaultdict(list)
-    for qid, club, cqid, season, apps, goals in stat_rows:
-        yr = norm_label_year(str(season))
+    # Tendencia de calendario por club: las ligas de año natural (Brasil,
+    # escandinavas, MLS…) etiquetan la temporada con un solo año ('1991')
+    # y las europeas con rango ('1994-95'). Se acumula por raíz de club
+    # para las filas de presencia, que no traen etiqueta propia.
+    cal_tendency = defaultdict(lambda: [0, 0])   # raíz -> [filas_natural, filas_rango]
+    for qid, club, cqid, season, apps, goals, division in stat_rows:
+        label = str(season or "").strip()
+        yr = norm_label_year(label)
         if not yr:
             continue
-        stats[qid].append((yr, club or "", cqid or "", int(apps or 0), int(goals or 0)))
-    return career, stats
+        cal = 0 if re.search(r"[-–/]", label[4:]) else 1
+        root = club_root(club or "") or (club or "").strip().lower()
+        if root:
+            cal_tendency[root][0 if cal else 1] += 1
+        stats[qid].append((yr, club or "", cqid or "", int(apps or 0), int(goals or 0),
+                           str(division) if division else "", cal))
+    return career, stats, cal_tendency
 
 
 def same_club(cname: str, cqid: str, club_qid: str, root: str) -> bool:
@@ -105,6 +127,90 @@ def family(cname: str, root: str) -> bool:
     if not r or not root:
         return False
     return r.startswith(root) or root.startswith(r)
+
+
+def trajectory_for(qid: str, y0: int, career: dict, stats: dict, cal_tendency: dict) -> dict | None:
+    """Trayectoria senior temporada a temporada, filtrada al PASADO (y < y0).
+
+    Compone dos fuentes reales con criterio anti-spoilers por construcción:
+      - filas exactas de stat_club (año, club, división, partidos, goles) —
+        autoridad por temporada cuando existen;
+      - presencia por etapas de la trayectoria del infobox (career): cada
+        año cerrado de una etapa senior aporta una fila de presencia sin
+        números (partidos/goles desconocidos -> -1, división desconocida).
+        La etapa "1994-2010" cubre las temporadas que arrancan en 1994..2009
+        (convención europea ya usada en facts_for; las ligas de año natural
+        completan su último año gracias a las filas exactas, cuando existen).
+
+    Devuelve {"c": [club...], "d": [división...], "r": [[y, ci, di, a, g], …]}
+    con índices en los diccionarios por jugador, o None si no hay nada que
+    contar. Los clubes filiales no entran (misma lógica que el relato).
+    """
+    stints = career.get(qid) or []
+    srows = stats.get(qid) or []
+    if not stints and not srows:
+        return None
+
+    rows = {}   # (year, raíz) -> [y, cname, div, apps, goals, cal]  (apps/goals -1 = desconocido)
+
+    def emit(y: int, cname: str, div: str, apps: int, goals: int, cal: int) -> None:
+        if not cname or y >= y0 or y <= 0:
+            return
+        root = club_root(cname) or cname.strip().lower()
+        k = (y, root)
+        if k in rows:
+            # Dos filas del mismo club en la misma temporada (duplicado de la
+            # fuente): se suman los números si ambos los traen.
+            old = rows[k]
+            if apps >= 0 and old[3] >= 0:
+                old[3] += apps
+                old[4] += goals
+            return
+        rows[k] = [y, cname, div, apps, goals, cal]
+
+    # 1) Filas exactas de liga (autoridad por temporada). Su propia etiqueta
+    #    dice si la competición es de año natural ('1991') o de rango.
+    for yr, cname, cqid, apps, goals, div, cal in srows:
+        if is_reserve(cname):
+            continue
+        emit(yr, cname, div or "", apps, goals, cal)
+
+    # 2) Presencia por etapas senior: rellena los años sin fila exacta. La
+    #    tendencia de calendario del club (acumulada de todas las filas de
+    #    la fuente) decide si el año se pinta suelto o como rango.
+    for sy, ey, cname, cqid, apps, goals in stints:
+        if is_reserve(cname):
+            continue
+        root = club_root(cname) or cname.strip().lower()
+        tend = cal_tendency.get(root) or [0, 0]
+        cal = 1 if tend[0] > tend[1] else 0
+        last = max(ey - 1, sy)          # temporada de inicio ey NO jugada (convención europea)
+        for y in range(sy, min(last, y0 - 1) + 1):
+            if (y, root) in rows:
+                continue
+            emit(y, cname, "", -1, -1, cal)
+
+    if not rows:
+        return None
+    ordered = sorted(rows.values(), key=lambda r: (r[0], r[1]))
+    clubs, divs = [], []
+    cidx, didx = {}, {}
+    out = []
+    for y, cname, div, apps, goals, cal in ordered:
+        if cname not in cidx:
+            cidx[cname] = len(clubs)
+            clubs.append(cname)
+        di = -1
+        if div:
+            if div not in didx:
+                didx[div] = len(divs)
+                divs.append(div)
+            di = didx[div]
+        row = [y, cidx[cname], di, apps, goals]
+        if cal:
+            row.append(1)   # temporada de año natural: se pinta '1991', no '1991/92'
+        out.append(row)
+    return {"c": clubs, "d": divs, "r": out}
 
 
 def facts_for(qid: str, club_qid: str, club_title: str, y0: int,
@@ -227,7 +333,7 @@ def facts_for(qid: str, club_qid: str, club_title: str, y0: int,
     return out
 
 
-def inject_pack(path: Path, career: dict, stats: dict) -> tuple[int, int]:
+def inject_pack(path: Path, career: dict, stats: dict, cal_tendency: dict) -> tuple[int, int]:
     pack = json.loads(path.read_text(encoding="utf-8"))
     y0 = norm_label_year(pack.get("season_label") or "")
     hit = total = 0
@@ -239,6 +345,7 @@ def inject_pack(path: Path, career: dict, stats: dict) -> tuple[int, int]:
             qid = p.get("qid")
             if not qid:
                 p.pop("f", None)
+                p.pop("tr", None)
                 continue
             f = facts_for(qid, cqid, title, y0, career, stats)
             if f:
@@ -246,6 +353,11 @@ def inject_pack(path: Path, career: dict, stats: dict) -> tuple[int, int]:
                 club_hit += 1
             else:
                 p.pop("f", None)
+            tr = trajectory_for(qid, y0, career, stats, cal_tendency)
+            if tr:
+                p["tr"] = tr
+            else:
+                p.pop("tr", None)
         if club_hit:
             hit += 1
             total += club_hit
@@ -258,14 +370,14 @@ def inject_all(only: Path | None = None) -> tuple[int, int, int]:
         print(f"[facts] AVISO: no existe {DATA}; packs sin hechos de carrera")
         return 0, 0, 0
     print("[facts] cargando trayectorias y stats de liga...")
-    career, stats = load_indexes()
+    career, stats, cal_tendency = load_indexes()
     print(f"[facts] {len(career)} trayectorias, {len(stats)} jugadores con stats de liga")
     paths = [only] if only else sorted(SEASONS_DIR.glob("*.json"))
     packs = clubs = players = 0
     for path in paths:
         if not path.exists():
             continue
-        hc, n = inject_pack(path, career, stats)
+        hc, n = inject_pack(path, career, stats, cal_tendency)
         packs += 1
         clubs += hc
         players += n
