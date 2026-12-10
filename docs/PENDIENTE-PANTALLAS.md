@@ -1,5 +1,94 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — trayectoria real + bio en la ficha de jugador de la Base de datos)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — palmarés de jugador por membresía en plantillas campeonas)
 
+
+## Sesion 2026-12-10 (linea datos, madrugada IV): PALMARÉS DE JUGADOR real en la ficha de la Base de datos — TERMINADO
+
+- TANDA: candidato c) del orden del relevo. El a) — verificación final de
+  medios — descartado como ruido: la cosecha seguía viva a mitad de la
+  pasada 1 (~50-70% por shard) al abrir. El b) — desborde de alineación —
+  sigue en manos de la paralela (styles.css sin commitear de la misma
+  noche, vite 5196 vivo al abrir — no se ha tocado). SIN veredicto del
+  usuario sobre la panorámica NI respuestas a ENTRE-TEMPORADAS: prohibida
+  la transición de temporada, como siempre.
+- DECISIÓN DE DISEÑO medida (la que el relevo dejaba pendiente): SIN
+  umbral de partidos. stat_club tiene huecos sistemáticos — Roberto
+  Carlos no tiene fila de LIGA en 1999/00 (sí 23 partidos copa+Champions),
+  Guti/Campo/Ognjenović no tienen filas en absoluto: cualquier umbral
+  excluye campeones reales. Regla de membresía: FUERTE = fila exacta de
+  stat_club en el campeón esa temporada (cualquier competición) o cesión
+  explícita AL campeón; DÉBIL = etapa de propiedad del infobox cubre la
+  temporada, con dos vetos — (1) tiene filas exactas esa temporada y
+  ninguna es del campeón (estaba en otro sitio; el traspasado a mitad de
+  curso se salva porque también tiene fila en el campeón: caso Eto'o 1999
+  verificado — CDR con Espanyol + CL con Madrid, cuenta la Champions);
+  (2) una cesión a otro club cubre ese año. El infobox NO corta la etapa
+  del propietario durante cesiones — de ahí el veto.
+- PIEZA (commits 9c709f3 + 1ff3d6b):
+  · OFFLINE export_facts.py inyecta "pal" por jugador:
+    {"c":[clubes],"cn":{comp:nombre},"t":[[año,comp,idxClub,cat],…]} con
+    cat l1/l2/cp/eu/wc (misma taxonomía que el palmarés de club) y 5º
+    elemento=1 en competiciones de año natural (convención de tr).
+    Filtrado al pasado por construcción (año < inicio del pack).
+    La tabla winner (5642 títulos) se indexa por qid Y por raíz de nombre
+    con prefijo "r:" — el winner_name oficial largo ('Clube de Regatas do
+    Flamengo') no casa con el qid corto de las stats (bug cazado con
+    Djalminha). load_indexes devuelve 7-tupla; las cesiones siguen EN
+    career (son carrera real) y además se indexan en loans. --reanudar
+    salta packs ya inyectados (escritura atómica por pack) para reanudar
+    pasadas cortadas — no vale para regenerar con lógica nueva.
+  · Coste medido: medio 181 B/jugador, +~35 KB/pack (335485→370922 B en
+    ESP-LL-2000-01) — aceptado, carga perezosa.
+  · feedDB (packboot.js): una línea, pl.pal al slot de temporada.
+  · database.js: pestaña Palmarés monta la tabla real (clubes aliaseados
+    con la mutación packboot.alias, nombre de competición vía
+    compT/nombreComp — «Liga de Campeones» en español —, reciente primero);
+    fallback a la inventada demo. Sin claves i18n nuevas (reusa las del
+    palmarés de club).
+- VERIFICACION: npm test 17/17 (test nuevo con invariantes + verificación
+  histórica exacta: Raúl 4 títulos — ligas 1994/1996, Champions 1997/1999;
+  Figo 7 incl. Barcelona; los fichajes del 2000 NO la tienen). Harness
+  NUEVO tools/visual/smoke-palmares.mjs VERDE (captura impecable).
+  Regresiones TODAS en verde: smoke-trayectoria (394/411 con tr),
+  smoke-ficha, smoke-club, smoke-i18n-database/museo en it/fr/de con
+  fallback=0, detectores i18n dead/orphan a cero, build ok. Cobertura
+  medida: 208/412 jugadores con palmarés en La Liga 2000/01, spoilers=0.
+  Messi 2010/11 correcto incl. FIFA-CWC 2009 categoría wc. Packs
+  REGENERADOS completos: 1358 packs, 1350 con pal (los 8 sin pal son
+  ligas menores/antiguas sin datos — legítimo).
+  · OJO lección: el primer intento de regeneración pareció morir a los
+    1011 packs pero NO había muerto — el vigilante powershell con backtick
+    escapado en bash falló silenciosamente y el proceso seguía vivo.
+    Antes de relanzar un proceso largo comprobar con Win32_Process de
+    verdad; nunca lanzar un duplicado (colisión de escritura en packs).
+- LÍMITES conocidos del slice: la pestaña Internac. sigue mostrando «Sin
+  datos» para jugadores reales (las internacionalidades NO están en
+  OpenFootballBase — requeriría fuente nueva). Los títulos cuentan por
+  membresía de plantilla sin minutos jugados (decisión honesta ante los
+  huecos de la fuente — ver arriba). El bloque de perfiles redactados
+  queda completo salvo internacionalidades.
+- COSECHA DE MEDIOS al cerrar: viva, pasada 1 ~70% por shard, err subiendo
+  (los muerde la pasada 2 — diseño multipasada). Escudos FIN (ok=964/964).
+  Vigilante republica_media.py vivo (PID 10668).
+- SIGUIENTE (orden de candidatos):
+  a) VERIFICACIÓN FINAL de medios cuando la cosecha termine o casi:
+     tail de tools/db/harvest_shard*.log — si los procesos murieron solos
+     con «FIN: sin trabajo aprovechable» está COMPLETA. Rerunnear
+     node tools/visual/smoke-media-db.mjs y medir cobertura por temporada
+     con probe duckdb (índice de public/media/jugadores/indice.json vs
+     qids de plantillas de un par de packs, 2000/01 y 2026/27 — techo
+     Commons conocido ~50%/~59%). Si el vigilante republica_media.py no
+     vive, ejecutar a mano export_player_photos.py y export_escudos.py
+     ANTES del harness. Pieza pequeña: dejar constancia.
+  b) el desborde de alineación (smoke-i18n-familia ROJO estructural) —
+     solo si la paralela NO lo está trabajando (git log/status, styles.css
+     sin tocar en horas, vite 5196 muerto). Regla de oro del usuario:
+     scroll ÚNICO por pantalla; compactar el panel lateral para que quepa
+     sin overflow-y:auto. Verificación: smoke-i18n-familia verde + capturas;
+  c) internacionalidades de jugador: NO están en OpenFootballBase —
+     requeriría fuente nueva (Wikidata/national-football-teams). Solo si
+     el usuario lo pide o sobra mucho tiempo;
+  d) cuando el usuario responda ENTRE-TEMPORADAS: slice 1 (transición con
+     potencial/retiradas/envejecimiento) — prioritario sobre todo lo demás.
 
 ## Sesion 2026-12-10 (linea datos, madrugada III): TRAYECTORIA REAL + BIO en la ficha de jugador de la Base de datos — TERMINADO
 
