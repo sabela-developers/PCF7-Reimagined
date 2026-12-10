@@ -185,10 +185,23 @@ def fetch_one(task: dict, kind: str, lic_file) -> str:
                 return "err"
         if r.status_code in (403, 404):
             return "perma"
-        if r.status_code != 200 or len(r.content) < 200:
+        if r.status_code != 200:
             return "err"
-        img = Image.open(io.BytesIO(r.content))
-        img.load()
+        if len(r.content) < 200:
+            # 200 completo pero diminuto: no es una imagen real (página de
+            # error del CDN o fichero vacío). Si el corte hubiera sido de
+            # red, requests habría lanzado al leer el cuerpo y caería en el
+            # except de err — así que esto jamás mejorará reintentando.
+            return "perma"
+        try:
+            img = Image.open(io.BytesIO(r.content))
+            img.load()
+        except Exception:
+            # 200 completo que PIL no decodifica (original corrupto o formato
+            # no soportado): reintentarlo no cambia nada. Evidencia 2026-12-10:
+            # shard0 estuvo 118 pasadas reintentando el mismo err=1 y escudos
+            # llegó a la pasada 1666 — bucle estéril sin terminación natural.
+            return "perma"
         side = SIZE[kind]
         if max(img.size) > side:
             img.thumbnail((side, side), Image.LANCZOS)
@@ -225,6 +238,7 @@ def run(kind: str, tasks: list[dict], shard_tag: str = "", una_pasada: bool = Fa
         # termina solo cuando una pasada entera no baja nada nuevo ni deja
         # err: ahí ya no queda trabajo aprovechable.
         perma = set()
+        errseguidos = {}
         pasada = 0
         while True:
             pasada += 1
@@ -235,7 +249,17 @@ def run(kind: str, tasks: list[dict], shard_tag: str = "", una_pasada: bool = Fa
                 if task["qid"] in perma:
                     continue
                 res = fetch_one(task, kind, lic_file)
-                if res == "perma":
+                if res == "err":
+                    errseguidos[task["qid"]] = errseguidos.get(task["qid"], 0) + 1
+                    if errseguidos[task["qid"]] >= 8:
+                        # Red de seguridad de terminación: un err que sobrevive
+                        # 8 pasadas no es transitorio (p. ej. thumbor 500 de un
+                        # original roto, que el diseño no deja caer al wiki).
+                        # Solo es perma en memoria de este proceso: un relance
+                        # futuro lo reintentaría, así que no se pierde nada.
+                        perma.add(task["qid"])
+                        res = "perma"
+                elif res == "perma":
                     perma.add(task["qid"])
                 stats[res] += 1
                 done += 1

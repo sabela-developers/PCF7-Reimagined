@@ -40,7 +40,26 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
 - Al portar futuras mejoras del usuario desde Descargas, reaplicar estos
   parches (diff corto, buscar PCF_EXTERNAL_DATA / packboot).
 
-## Medios: fotos de jugadores en la Base de datos (2026-12-07, pipeline reparado 2026-12-10)
+## Medios: fotos de jugadores en la Base de datos (2026-12-07, pipeline reparado 2026-12-10, COSECHA TERMINADA 2026-12-10)
+
+**La cosecha inicial está TERMINADA y verificada**: los 4 shards llegaron a
+«FIN: sin trabajo aprovechable». Cobertura final medida con
+`python tools/db/medir_cobertura_media.py` (mide publicados vs techo Commons
+por pack y global): 26233 fotos publicadas, **99.8% del techo de Commons
+aprovechado** en jugadores (26205/26270 en packs; 49.0% del total de
+jugadores) y 99.6% en escudos (471/473; el resto es Fair use, inalcanzable).
+Por pack: La Liga 2000/01 49.6% de jugadores con foto, 2010/11 81.6%,
+2024/25 66.7%, PL 2026/27 92.3%. Solo hace falta recosechar si entran
+jugadores nuevos en los packs (mismo lanzador; el skip hace barato el
+reescaneo) y republicar después.
+
+OJO al arreglo de terminación del multipasada (2026-12-10 tarde): un fallo
+permanente que no era 404/403 (200 diminuto, imagen indecodificable por PIL,
+thumbor 500 de un original roto) se clasificaba "err" y se reintentaba
+INFINITO — shard0 llegó a 500+ pasadas estériles y escudos a 1666. Ahora esos
+casos son "perma" directos y hay red de seguridad: un ítem que acumula 8
+pasadas erróneas pasa a perma en memoria (un relance futuro lo reintentaría;
+no se pierde nada). Verificado en producción: cada shard cerró en 8 pasadas.
 
 La cosecha deja los webp en artifacts/media/jugadores/<qid>.webp; el juego NO
 los ve hasta publicarlos: `python tools/db/export_player_photos.py` copia lo
