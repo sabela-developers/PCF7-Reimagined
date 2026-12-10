@@ -1,5 +1,93 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — pipeline de MEDIOS reparado: cosecha CDN multipasada + republicacion automatica)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — trayectoria real + bio en la ficha de jugador de la Base de datos)
 
+
+## Sesion 2026-12-10 (linea datos, madrugada III): TRAYECTORIA REAL + BIO en la ficha de jugador de la Base de datos — TERMINADO
+
+- TANDA: candidato c) del orden del relevo (perfiles redactados desde
+  hechos, segunda parte del bloque 4). El a) — desborde de alineación —
+  sigue en manos de la paralela: su styles.css sin commitear data de esta
+  misma noche (0:44) y su vite 5196 escuchaba al abrir — no se ha tocado.
+  SIN veredicto del usuario sobre la panorámica NI respuestas a las 4
+  preguntas de ENTRE-TEMPORADAS: prohibida la transición de temporada.
+  La cosecha de medios seguía viva al abrir (pasada 1 al ~40%), así que
+  la verificación final de medios (candidato a original) queda para la
+  próxima sesión — ver abajo.
+- DIAGNÓSTICO PREVIO (el hueco): la ficha de jugador de la BASE DE DATOS
+  era la asignatura pendiente del spec de perfiles — la bio por hechos
+  solo existía en la ficha del manager (app.js) y las pestañas
+  Trayectoria/Palmarés/Internac. estaban vacías para jugadores reales;
+  además la Procedencia escapaba el nombre REAL del club de origen
+  ('FC Barcelona' sin aliasear en pleno modo anonimizado).
+- PIEZA (commit 40e7f28): trayectoria real temporada a temporada + bio
+  redactada en la ficha de jugador de la base de datos.
+  · OFFLINE export_facts.py inyecta la clave "tr" por jugador:
+    {"c":[clubes],"d":[divisiones],"r":[[año,idxClub,idxDiv,part,gol,cal?],…]}
+    ya filtrada al pasado (año < inicio de la temporada del pack —
+    invariante anti-spoilers por construcción). Compone DOS fuentes
+    reales: filas exactas de stat_club (autoridad por temporada) y filas
+    de PRESENCIA de las etapas del infobox para los años sin estadística
+    detallada (part/gol = -1 → '—' honesto, nunca se inventa; stat_club
+    tiene huecos enormes en los 90 — Roberto Carlos no tiene filas en
+    toda su etapa europea y sin la presencia parecería que nunca jugó
+    en el Madrid). Filiales fuera (misma lógica que el relato).
+    Etiqueta de temporada VERDADERA: las competiciones de año natural
+    (Brasil, escandinavas) llevan un 6º elemento=1 y la UI pinta '1991'
+    en vez del rango europeo impuesto — detectado de la propia etiqueta
+    de la fuente, con tendencia por club para las filas de presencia.
+    Compacta con diccionarios por jugador: +~77 KB/pack (314 MB total
+    el directorio seasons, antes ~210 MB — coste aceptado, carga perezosa).
+  · perfil.describe(p, ctx) generalizado con contexto explícito
+    {year, club}: la base de datos no es la temporada ni el equipo del
+    usuario. Sin ctx conserva el comportamiento del manager (regresión
+    smoke-ficha en verde).
+  · database.js: bloque «Su historia» en Datos (mismas plantillas i18n,
+    clave nueva en los 8 idiomas), pestaña Trayectoria con las filas
+    reales (clubes ALIASEADOS al pintar, división real vía compT,
+    reciente primero, inventada demo solo de fallback) y Procedencia
+    aliaseada para jugadores reales.
+  · feedDB pasa f completa + tr al slot de temporada.
+- VERIFICACION: npm test 16/16 (test nuevo del contrato: invariantes de
+  tr + verificación histórica exacta — 1999/00 de Raúl = 34 partidos y
+  17 goles, nada posterior a 1999), build ok, detectores dead/orphan
+  i18n a cero. Harness NUEVO tools/visual/smoke-trayectoria.mjs VERDE:
+  auditoría en vivo (394/411 jugadores con tr en el slot 2000/2001),
+  bio de Raúl (cantera/1994/216 partidos), tabla exacta reciente primero,
+  Roberto Carlos honesto ('—' en Madrid, números reales en Brasil con
+  año natural), Figo con Barsalona aliaseado, alemán sin huecos.
+  Regresiones smoke-ficha y smoke-club en verde. Messi 2010/11 verificado
+  offline: filas exactas completas (35/34 en 2009/10).
+- LÍMITES conocidos del slice: palmarés e internacionalidades de jugador
+  SIGUEN vacíos (el palmarés de jugador requiere inferir membresía en
+  plantillas campeonas — pieza futura ruidosa; internacionalidades no
+  están en la fuente). La convención europea ey-1 pierde el último año
+  natural de etapas sin filas exactas (lo cubre stat_club cuando existe).
+  Filas duplicadas mismo año distinto club = verdad de traspaso/solape
+  de calendarios. Aliasing de clubes de trayectoria con la mutación
+  estándar ('Palmeirras', 'Interr nilan') — consistente con el resto.
+- COSECHA DE MEDIOS al cerrar: viva y sana, pasada 1 al ~47-50% por shard
+  (ritmo ya throttle-real 1.4-2.5/s conforme se agotan los skip).
+- SIGUIENTE (orden de candidatos):
+  a) VERIFICACIÓN FINAL de medios cuando la cosecha termine o casi:
+     tail de tools/db/harvest_shard*.log — si los procesos murieron solos
+     con «FIN: sin trabajo aprovechable» está COMPLETA. Rerunnear
+     node tools/visual/smoke-media-db.mjs y medir cobertura por temporada
+     con probe duckdb (índice de public/media/jugadores/indice.json vs
+     qids de plantillas de un par de packs). Si el vigilante
+     republica_media.py no vive, ejecutar a mano export_player_photos.py
+     y export_escudos.py ANTES del harness. Pieza pequeña: dejar constancia.
+  b) el desborde de alineación (smoke-i18n-familia ROJO estructural) —
+     sigue siendo de la paralela mientras no se cierre; misma regla:
+     si su trabajo sin commitear en styles.css lleva horas muerto al
+     abrir la sesión, valorar tomarlo;
+  c) palmarés de jugador por membresía en plantillas campeonas (winner de
+     OpenFootballBase + presencia en la plantilla esa temporada — ruidoso:
+     decidir umbral de partidos para contar el título, o listarlo sin
+     umbral con honestidad de «en la plantilla»);
+  d) internacionalidades de jugador: NO están en OpenFootballBase —
+     requeriría fuente nueva (Wikidata P1129?/National-Football-Teams);
+     valorar si merece la cosecha;
+  e) cuando el usuario responda ENTRE-TEMPORADAS: slice 1 (transición con
+     potencial/retiradas/envejecimiento).
 
 ## Sesion 2026-12-10 (linea datos, madrugada II): HARVESTER DE IMÁGENES WEBP — pipeline reparado de raíz, publicado y verificado e2e
 

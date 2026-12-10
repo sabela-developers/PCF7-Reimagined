@@ -176,6 +176,35 @@ Límites conocidos del slice:
 - La época dorada en empate de densidad se resuelve a la ventana más
   antigua; es factual, no editorial.
 
+### IMPLEMENTADO (2026-12-10): trayectoria real y bio en la ficha de jugador de la Base de datos
+
+Tercera pieza del spec de perfiles: la ficha de jugador de la BASE DE DATOS
+(la bio por hechos solo existía en la ficha del manager y la trayectoria
+estaba vacía para jugadores reales).
+
+- OFFLINE `export_facts.py` inyecta la clave `tr` por jugador: trayectoria
+  senior temporada a temporada ya filtrada al pasado (anti-spoilers por
+  construcción), compacta con diccionarios por jugador. Compone filas
+  exactas de `stat_club` (autoridad por temporada) con filas de PRESENCIA
+  de las etapas del infobox para los años sin estadística detallada — el
+  dato desconocido es -1 y se muestra '—', nunca se inventa (sin ella,
+  Roberto Carlos parecería no haber jugado jamás en el Madrid: stat_club
+  no trae su etapa europea). Las competiciones de año natural llevan marca
+  propia (6º elemento) y la UI pinta '1991' en vez del rango europeo:
+  la etiqueta es un hecho de la fuente.
+- ONLINE `perfil.describe(p, ctx)` acepta contexto explícito de temporada
+  y club (la base de datos no es la temporada ni el equipo del usuario);
+  database.js monta el bloque «Su historia» en Datos y la tabla real en
+  Trayectoria (clubes aliaseados, división real, reciente primero).
+  La procedencia ya no escapa el nombre real en modo anonimizado.
+- Evidencia: harness `smoke-trayectoria.mjs` verde (Raúl 1999/00 = 34/17
+  exactos; 394/411 jugadores con tr en el slot). Contrato en
+  tests/seasonPack.test.ts con verificación histórica exacta.
+- Límites: palmarés e internacionalidades de jugador siguen vacíos (el
+  palmarés requiere inferir membresía en plantillas campeonas; las
+  internacionalidades no están en la fuente). La convención europea
+  ey-1 pierde el último año natural de etapas sin filas exactas.
+
 ## Spec: medias reales FIFA/FC via SoFIFA (peticion del usuario 2026-12-06, PRIORIDAD ALTA)
 
 Sustituir la calibracion heuristica de medias por ratings reales de EA Sports:

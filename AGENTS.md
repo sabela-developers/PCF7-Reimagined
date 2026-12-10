@@ -392,6 +392,19 @@ en  — leerlo antes de tocar el manager.
   y los crests Fair use (Madrid, Atlético…) nunca entrarán — si algún día
   falla el «imposible» del negativo de escudos, revisar antes de creerse
   el avance.
+- `node tools/visual/smoke-trayectoria.mjs` — e2e de la TRAYECTORIA REAL y
+  la bio redactada en la ficha de jugador de la Base de datos (ladrillo
+  perfiles-3, 2026-12-10): auditoría en vivo del slot 2000/2001 (jugadores
+  con tr), «Su historia» de Raúl por hechos (cantera/1994/216 partidos,
+  aliaseada, sin spoilers ni huecos), tabla de trayectoria con la 1999/00
+  exacta (Real Madridejos · La Liga · 34 · 17, reciente primero), Roberto
+  Carlos con presencia honesta '—' en sus años del Madrid y números reales
+  en Brasil pintados en AÑO NATURAL ('1993', no '1993/94' — la marca cal
+  del 6º elemento de la fila), Figo con procedencia aliaseada (Barsalona,
+  nunca el nombre real) y cambio de idioma en caliente sin huecos. OJO:
+  los clubes de la trayectoria salen ALIASEADOS con la mutación de
+  packboot.alias ('Palmeirras', 'Interr nilan') — las comprobaciones de
+  texto usan regex parciales, nunca el nombre real ni el alias completo.
 
 ## Marco del escenario (2026-12-06, corregido 2026-12-09)
 
