@@ -1106,6 +1106,14 @@ Limite honesto: la primera temporada del juego (2000/01) no tiene T-1.
 Implementar en database.js en runtime (los datos estan en el pack) o en
 export_game precalculado. Verificado con el usuario: quiere esta leyenda viva.
 
+HECHO (2026-12-10, noche XIV): leyenda viva en database.js — diff de
+plantillas T-1→T de la misma liga (continua/fichaje/ascendido del filial
+con hg0+j==anio+sin pcl) y bajas del verano colgadas al final de su columna
+con la marca roja; fallback por año de llegada f.j cuando no hay pack T-1
+en el registro (sin bajas, limite honesto). Harness: smoke-estados.mjs.
+Limite conocido: la ficha de una baja que se fue a otra liga sale pobre
+en la temporada vista.
+
 ## SPEC EN CURSO (2026-12-08, usuario) — Clasificación/Resultados separados + Pichichi/Zamora
 
 Mockup actualizado: `C:/Users/jquin/Downloads/pc_f_tbol_2000_resultados_y_clasificaci_n.html`

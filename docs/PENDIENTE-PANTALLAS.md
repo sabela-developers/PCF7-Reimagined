@@ -1,3 +1,101 @@
+## Sesion 2026-12-10 (linea base de datos, noche XIV): ESTADO REAL DE PLANTILLA vivo — leyenda continua/fichaje/ascendido/baja con datos reales, CERRADO end-to-end
+
+- CONTEXTO al abrir: la reescritura paralela seguia sin commitear (bloqueados
+  app/tacsim/styles). Sin reportes. Tanda del candidato e en territorio
+  propio: la leyenda del estado de plantilla de la Base de datos (spec
+  ROADMAP 2026-12-08 — «verificado con el usuario: quiere esta leyenda
+  viva»). Solo database.js y harness nuevo — ni una linea de CSS: las cuatro
+  marcas db-mark ya existian para el modo ejemplo.
+- A MITAD DE SESION la reescritura paralela SE COMMITEO (d613c29 la pizarra
+  horizontal 2D + 4b37257 su relevo): la contaminacion del working tree
+  desaparecio. Mi tanda no la rozaba (database.js/tools). Bateria de
+  regresion sobre HEAD integrado corrida al cierre por el candidato d:
+  smoke-tactica VERDE (0 fallos — ya mide el modelo horizontal nuevo:
+  chapa arrastrada, flecha de desmarque dibujada, linea de presion,
+  marcaje al hombre, simulacion 2D en vivo — la deuda que anunciaba su
+  relevo parece saldada en el propio commit), smoke-i18n-tactica VERDE
+  (inventario 94+17), smoke-alineacion VERDE, smoke-retro 0 errores,
+  npm test 18/18, npm run build.
+- INVENTARIO HONESTO PRIMERO: la leyenda se pintaba pero toda fila real
+  salia «continua» (p.status solo lo genera el demo). Datos medidos antes
+  de escribir ni una linea: La Liga 2010/11 — 500/500 qids, 495 con
+  hechos, 473 con j; el diff del Madrid del verano 2010 es exacto (altas
+  Özil/Khedira/Di Maria/Carvalho/Canales/Pedro Leon, bajas Raul/Guti/Van
+  Nistelrooy/Van der Vaart/Dudek/Drenthe); ascendidos reales (hg0+j==anio+
+  sin pcl): Morata, Adan, Sergi Roberto, Bartra, Illarramendi, Juanmi — 18
+  en la liga. España tiene TODAS las temporadas consecutivas 2000/01 a
+  2026/27, asi que el diff casi siempre es posible.
+- DISEÑO (documentado en el codigo):
+  · diff T-1→T de la misma liga: estaba → continua; no estaba → fichaje,
+    o ascendido del filial si hg0 && j==anio && sin pcl (canterano cuya
+    etapa senior empieza esta temporada y no viene de otro club).
+  · las bajas del verano se cuelgan al FINAL de su columna con la marca
+    roja — nunca fueron de esa plantilla, pero completan el mercado; el
+    contador de cabecera solo cuenta la vigente.
+  · fallback por f.j cuando no hay pack T-1 en el registro (la 2000/01 y
+    los huecos de ligas menores): fichajes por año de llegada y SIN bajas
+    — limite honesto: no se puede saber quien se fue sin la plantilla
+    anterior.
+  · sin spoilers por construccion: solo pasado de la temporada consultada
+    — las bajas son del verano previo, mismo grano epistemico que los
+    fichajes. Se DESCARTO marcar bajas en la vista de T-1 (usa datos del
+    futuro de la temporada consultada — rompe el invariante).
+  · cruce por qid estable; los ids sinteticos club-pN (jugadores sin qid)
+    cruzan por nombre.
+  · la carga perezosa de T-1 comparte la promesa deduplicada de
+    ensureLeague con el prefetch vecino y repinta solo cuando el pack
+    llega de verdad — sin bucles.
+  · las bajas se pintan con su slot de T-1 (media/dorsal de su ultima
+    temporada en el club). LIMITE conocido: al pinchar una baja la ficha
+    abre en la temporada vista — si se fue a otra liga o se retiro sale
+    pobre (raiz sin hechos de slot). Mejorable en otra tanda si el usuario
+    lo echa en falta.
+- VERIFICACION end-to-end: smoke-estados.mjs NUEVO verde — Madrid
+  2010/11: Casillas cont, Özil/Khedira/Di Maria new, Morata/Adan up, 6
+  bajas con Raul de down; contadores de columna cuadran con la vigente
+  (2+8+11+5=26). Fallback 2000/01: Figo/Makelele new por j=2000,
+  Casillas/Raul cont, 0 bajas. Regresion: smoke-club 0 errores, smoke-pf2
+  verde, smoke-i18n-museo VERDE (la plantilla it/fr/de con las marcas no
+  rompe nada — la leyenda ya estaba traducida), npm test 18/18, build.
+  OJO del harness: «Raul» exige match EXACTO de nombre — Raul Albiol era
+  compañero en 2010/11 y el substring choca (documentado en la cabecera
+  del harness).
+- COMMIT NORMAL (ya no quirurgico — la pizarra se commiteo a media
+  sesion): database.js + el harness. El ruido del working tree sigue
+  fuera.
+
+## Siguiente (orden de candidatos, tras noche XIV)
+
+  a) PRIORIDAD ABSOLUTA: cualquier reporte del usuario sobre la pizarra
+     horizontal nueva o el estado de plantilla de la Base de datos.
+  b) La reescritura paralela YA ESTA COMMITEADA — no queda territorio
+     bloqueado: app.js/tacsim.js/styles.css vuelven a ser editables y los
+     commits son todos NORMALES. La deuda que su relevo anunciaba
+     (reescribir smoke-tactica al nuevo modelo) resulto estar ya saldada:
+     la bateria paso verde entera sobre HEAD integrado en esta sesion.
+  c) NO hacer joyas_fisicas (podada en F3.5). analista_mercado BLOQUEADO
+     (exige mercado de libres). ENTRE-TEMPORADAS PROHIBIDO hasta que el
+     usuario responda las 4 preguntas de docs/ENTRE-TEMPORADAS.md.
+  d) i18n agotada en todo el escritorio — no buscar trabajo salvo
+     regresion roja en la bateria.
+  e) CAMINO PRINCIPAL: FEATURES. Pendientes con spec y territorio libre:
+     · Pichichi/Zamora en Clasificacion (SPEC EN CURSO del ROADMAP, con
+       regla dinamica de minimos del Zamora): exige contadores por jugador
+       en league.js + indice de plantillas rivales en packboot + la UI en
+       app.js (ya desbloqueado). Vertical slice grande — conviene medir
+       primero que hay y partirlo con harness propio desde el primer dia.
+     · ESTADISTICAS de plantilla (misma dependencia de contadores por
+       partido — hacer despues de Pichichi/Zamora) y luego SEGUROS.
+     · Cabeceras de pantalla y composicion interior de
+       Clasificacion/Resultados (spec en este documento) — el mockup del
+       usuario separa Clasificacion/Resultados/Fases en pestañas.
+     · Limite conocido de las bajas: la ficha del que se fue a otra liga
+       sale pobre en la temporada vista — si al usuario le chirrria, abrir
+       la ficha en su ultima temporada en el club.
+     Siempre vertical slice (cada feature termina jugable), con harness
+     end-to-end propio e inventario honesto antes de escribir ni una
+     linea.
+
 
 ## Pizarra horizontal 2D — COMPLETADA (2026-12-10 noche, commit d613c29)
 
@@ -13,7 +111,7 @@ flecha con ratón persistido, simulación al 48' con gol, cero errores JS.
 mide la interacción de la versión vertical anterior — hay que reescribir
 sus aserciones de la pestaña simulación contra el nuevo modelo (pendiente).
 
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche XIII — FIN DE TEMPORADA cerrado en i18n con harness propio + dos deudas reales reparadas (homónimo «Final::ronda» y los 38 países de la bolsa europea); la línea i18n de zonas queda AGOTADA en todo el escritorio; la reescritura paralela sigue SIN COMMITEAR)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche XIV — ESTADO REAL DE PLANTILLA vivo en la Base de datos con harness propio; la reescritura paralela de la pizarra YA ESTA COMMITEADA y la bateria de regresion paso verde entera sobre HEAD integrado; el camino principal vuelve a ser FEATURES)
 
 ## Sesion 2026-12-10 (linea i18n, noche XIII): FIN DE TEMPORADA cerrado — harness nuevo + DOS deudas reales reparadas, end-to-end
 
