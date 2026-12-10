@@ -2209,7 +2209,12 @@
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = html;
     const m = $('#modal');
-    m.classList.toggle('modal--comp', cls === 'modal--comp');
+    /* la clase extra del modal es genérica: se retira la anterior y se aplica
+       la nueva (modal--comp, modal--presets...). Antes solo se honraba
+       modal--comp y el resto se descartaban en silencio. */
+    if (m.dataset.xcls) m.classList.remove(m.dataset.xcls);
+    if (cls) { m.classList.add(cls); m.dataset.xcls = cls; }
+    else delete m.dataset.xcls;
     if (m.hidden) {
       lastFocus = document.activeElement;
       m.hidden = false;
