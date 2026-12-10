@@ -96,10 +96,15 @@
     return clamp(Math.round(score / 10), 1, 10);
   }
 
-  /* Salario en M pts/año: base por nivel con curva suave. */
+  /* Salario en M pts/año anclado a la economía del juego: el sueldo de
+     referencia de cada rol es el de un profesional de nivel 4 (los valores
+     históricos de data.js: 28-60M). Joven de nivel 1 ≈ 12% del ancla (barato,
+     apuesta de futuro); élite de nivel 10 ≈ 4× el ancla (casi nadie puede
+     mantenerlo mucho tiempo — decisión real, como pide el prompt). */
+  const SALARY4 = { secretario: 48, segundo: 42, medico: 45, financiero: 52, ojeador: 35, preparador: 38, director: 60, instalaciones: 28, cantera: 30 };
   function salaryOf(emp) {
-    const base = 1.2 * Math.pow(emp.level, 1.6);
-    return Math.round(base * 10) / 10;
+    const anchor = SALARY4[emp.role] || 40;
+    return Math.round(anchor * Math.pow(emp.level / 4, 1.5) * 10) / 10;
   }
 
   /* ---------- progresión semanal ----------
@@ -173,10 +178,82 @@
     return Math.round(Math.max(0.5, emp.contractYears * 0.5) * emp.salary * 10) / 10;
   }
 
+  /* ---------- integración con el juego ---------- */
+
+  /* Calidad de plantel del club a partir de la media de la plantilla:
+     un grande (media ~82) genera profesionales de quality ~0.73; un modesto
+     (media ~68) de ~0.27. Los clubes grandes parten con mejor estructura. */
+  function qualityOf(teamAvg) {
+    return clamp((teamAvg - 60) / 30, 0.1, 0.95);
+  }
+
+  /* Los 9 roles que el juego usa hoy (data.js). F1 = uno por rol. */
+  const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
+
+  /* migrateOrInit: si el save no tiene staff2, genera la plantilla inicial
+     de empleados con calidad según el club. Vale para partidas nuevas y para
+     saves antiguos del sistema plano (staffLevels queda obsoleto). */
+  function migrateOrInit(S, teamAvg) {
+    if (S.staff2) return false;
+    const q = qualityOf(teamAvg);
+    S.staff2 = {};
+    for (const roleId of GAME_ROLES) {
+      const emp = genEmployee(roleId, clamp(q + rnd(-0.12, 0.12), 0.05, 0.98));
+      emp.look = genLook(roleId);
+      S.staff2[roleId] = emp;
+    }
+    return true;
+  }
+
+  /* Avatar procedural por empleado: la escena y el oficio son del rol (se
+     reconoce al profesional), piel/pelo/ropa varían por persona. */
+  const ROLE_LOOK = {
+    secretario: { scene: 'office', outfit: 'suit' }, segundo: { scene: 'pitch', outfit: 'tracksuit' },
+    medico: { scene: 'clinic', outfit: 'coat' }, financiero: { scene: 'office', outfit: 'suit' },
+    ojeador: { scene: 'stadium', outfit: 'sweater' }, preparador: { scene: 'gym', outfit: 'tracksuit' },
+    director: { scene: 'office', outfit: 'suit' }, instalaciones: { scene: 'stadium', outfit: 'polo' },
+    cantera: { scene: 'pitch', outfit: 'tracksuit' }
+  };
+  const SKINS = ['#e8b48f', '#d39b76', '#f1c6a6', '#c98d68', '#b97a56', '#e0a882'];
+  const HAIRS = ['short', 'side', 'buzz', 'bald'];
+  const HAIRCOLORS = ['#4a2f1d', '#1f1a17', '#5a3420', '#2b2118', '#3b2a1e', '#9ca3af', '#b8bcc4'];
+  const OUTFITCOLORS = ['#1e2f5c', '#1d4e35', '#111827', '#4b5563', '#78350f', '#7f1d1d'];
+  function genLook(roleId) {
+    const base = ROLE_LOOK[roleId] || { scene: 'office', outfit: 'suit' };
+    return {
+      scene: base.scene, outfit: base.outfit,
+      skin: pick(SKINS), hair: pick(HAIRS), hairColor: pick(HAIRCOLORS),
+      color: pick(OUTFITCOLORS)
+    };
+  }
+
+  /* lvl5: la escala 1-5 equivalente para los puntos de efecto que ya existían
+     (calibrados en el sistema viejo). 0 sin empleado — peor que el peor
+     profesional, porque el puesto vacante duele. */
+  function lvl5(emp) {
+    return emp ? emp.level / 2 : 0;
+  }
+
+  /* Envejecimiento al pasar de temporada: +1 año, contrato -1, y las
+     noticias de jubilación que toca emitir (avisos 5/3/2/1 y retirada). */
+  function ageSeason(empleados) {
+    const news = [];
+    for (const [roleId, emp] of Object.entries(empleados || {})) {
+      if (!emp) continue;
+      emp.age += 1;
+      if (emp.contractYears > 0) emp.contractYears -= 1;
+      const r = retirementNews(emp);
+      if (r.retires) news.push({ type: 'retire', role: roleId, emp });
+      else if (r.warn) news.push({ type: 'warn', years: r.yearsLeft, role: roleId, emp });
+    }
+    return news;
+  }
+
   window.STAFF = {
     genEmployee: genEmployee, genMarket: genMarket, trainWeek: trainWeek,
     levelOf: levelOf, salaryOf: salaryOf, fxOf: fxOf,
     retirementNews: retirementNews, severance: severance, attrOfFx: attrOfFx,
-    ageEase: ageEase
+    ageEase: ageEase, qualityOf: qualityOf, migrateOrInit: migrateOrInit,
+    genLook: genLook, lvl5: lvl5, ageSeason: ageSeason, GAME_ROLES: GAME_ROLES
   };
 })();

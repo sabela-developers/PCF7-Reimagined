@@ -5364,3 +5364,61 @@ tr.is-hot td{filter:brightness(1.45)}
 .modal--presets .fmini{padding:6px;height:auto}
 .fmini__desc{display:block;margin-top:4px;font:600 10px/1.35 'Chakra Petch',sans-serif;
  color:#b9c8ee;letter-spacing:.01em;text-transform:none}
+
+/* ---------------- EMPLEADOS (sistema de personas 2026-12-10) ----------------
+   Departamentos, tarjetas de empleado con atributos valor/potencial, avisos
+   de jubilación y mercado de candidatos — mismo lenguaje navy/oro. */
+.empbar{display:flex;gap:18px;align-items:center;padding:8px 14px;margin-bottom:8px;
+ border:1px solid rgba(212,175,55,.5);border-radius:9px;
+ background:linear-gradient(160deg,rgba(32,72,152,.75),rgba(10,30,80,.85));
+ font:700 12px 'Chakra Petch',sans-serif;letter-spacing:.04em;color:#e8f0ff}
+.empbar b{font:800 14px 'JetBrains Mono',monospace;color:#ffe9b8}
+.empbar__warn{color:#fca5a5;font-weight:700}
+.empdept{margin-bottom:14px}
+.empdept__name{font:800 12px 'Chakra Petch',sans-serif;letter-spacing:.12em;text-transform:uppercase;
+ color:#ffd76a;margin:10px 0 6px;padding-bottom:4px;border-bottom:1px solid rgba(212,175,55,.4);
+ text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.emp{border:1px solid rgba(120,150,220,.35);border-radius:10px;padding:10px 12px;margin-bottom:8px;
+ background:linear-gradient(160deg,rgba(15,35,85,.85),rgba(6,18,50,.9));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 10px rgba(0,0,0,.4)}
+.emp--vacant{border-style:dashed;border-color:rgba(212,175,55,.55)}
+.emp__head{display:flex;gap:10px;align-items:center}
+.emp__avatar{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;
+ border:2px solid rgba(212,175,55,.65);box-shadow:0 0 10px rgba(212,175,55,.25)}
+.emp__avatar .portrait{width:100%;height:100%;display:block}
+.emp__avatar--vacant{background:repeating-linear-gradient(45deg,rgba(120,150,220,.15) 0 6px,rgba(120,150,220,.05) 6px 12px)}
+.emp__id{flex:1;min-width:0}
+.emp__name{font:800 15px 'Chakra Petch',sans-serif;color:#fff;letter-spacing:.02em}
+.emp__role{font:600 11px 'Chakra Petch',sans-serif;color:#b9c8ee;letter-spacing:.06em;text-transform:uppercase}
+.emp__role b{color:#ffe9b8}
+.emp__meta{font:600 11px 'JetBrains Mono',monospace;color:#8fa3d8;margin-top:2px}
+.emp__vacantxt{color:#fca5a5 !important}
+.emp__retire{flex:none;font:700 10px 'Chakra Petch',sans-serif;color:#ffd76a;border:1px solid rgba(255,215,106,.5);
+ border-radius:99px;padding:3px 9px;background:rgba(120,80,0,.25)}
+.emp__retire--soon{color:#fca5a5;border-color:rgba(252,165,165,.6);background:rgba(120,20,20,.3)}
+.emp__spec{margin:8px 0 4px;font:600 12px/1.45 'Chakra Petch',sans-serif;color:#cfe0ff}
+.emp__spec b{color:#ffd76a}
+.emp__attrs{display:flex;flex-direction:column;gap:3px;margin:6px 0;position:relative}
+.emp__attr{display:flex;align-items:center;gap:8px;font-size:11px}
+.emp__attrk{flex:none;width:110px;font:700 10px 'Chakra Petch',sans-serif;color:#b9c8ee;letter-spacing:.04em;text-transform:uppercase}
+.emp__attrbar{flex:1;position:relative;height:8px;border-radius:4px;background:rgba(2,6,23,.75);overflow:hidden}
+.emp__attrbar i{position:absolute;inset:0 auto 0 0;border-radius:4px;
+ background:linear-gradient(90deg,#b8860b,#ffd76a);box-shadow:0 0 6px rgba(255,215,120,.4)}
+.emp__attrbar u{position:absolute;top:0;bottom:0;left:0;border-radius:4px;border-right:2px solid rgba(255,255,255,.75);
+ background:transparent;pointer-events:none}
+.emp__attr b{flex:none;width:22px;text-align:right;font:800 11px 'JetBrains Mono',monospace;color:#ffe9b8}
+.emp__attr small{flex:none;width:20px;text-align:right;font:700 10px 'JetBrains Mono',monospace;color:#7d90c4}
+.emp__attrsnote{align-self:flex-end;font:600 9px 'Chakra Petch',sans-serif;color:#7d90c4;letter-spacing:.05em}
+.emp__foot{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.btn--danger{border-color:rgba(220,90,90,.6);color:#fca5a5}
+.btn--danger:hover:not(:disabled){background:rgba(153,27,27,.85);color:#fff}
+.emp__cands{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:8px}
+.empcand{border:1px solid rgba(120,150,220,.35);border-radius:8px;padding:8px 10px;
+ background:rgba(6,18,50,.7);display:flex;flex-direction:column;gap:3px}
+.empcand--elite{border-color:rgba(212,175,55,.7);box-shadow:0 0 10px rgba(212,175,55,.2)}
+.empcand__top{display:flex;justify-content:space-between;font:700 12px 'Chakra Petch',sans-serif;color:#fff}
+.empcand__top span{color:#8fa3d8;font:600 11px 'JetBrains Mono',monospace}
+.empcand__row{font:600 11px 'Chakra Petch',sans-serif;color:#b9c8ee}
+.empcand__row b{color:#ffe9b8}
+.empcand .btn{margin-top:5px;align-self:stretch}
+.staff-card.is-vacant{opacity:.55;filter:grayscale(.6)}

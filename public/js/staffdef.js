@@ -98,6 +98,17 @@
       },
       courses: ['direccion_deportiva', 'negociacion_contratos', 'planificacion_plantillas', 'analisis_mercado']
     },
+    cantera: {
+      dept: 'D', name: 'Director de cantera', retire: 67,
+      attrs: ['organizacion_cantera', 'formacion', 'deteccion', 'planificacion_juvenil'],
+      specs: {
+        formador: { name: 'Formador', fx: 'filial_evolucion', desc: 'Los juveniles del filial evolucionan más rápido.' },
+        descubridor: { name: 'Descubridor', fx: 'filial_calidad', desc: 'Las incorporaciones al filial llegan con mejor nivel.' },
+        organizador: { name: 'Organizador', fx: 'filial_eficiencia', desc: 'Las categorías inferiores rinden más.' },
+        tecnico: { name: 'Técnico', fx: 'filial_tecnica', desc: 'El desarrollo técnico de los jóvenes mejora.' }
+      },
+      courses: ['direccion_cantera', 'formacion_juvenil', 'desarrollo_tecnico']
+    },
     instalaciones: {
       dept: 'H', name: 'Responsable de instalaciones', retire: 67,
       attrs: ['organizacion', 'mantenimiento', 'planificacion', 'recursos'],

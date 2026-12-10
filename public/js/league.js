@@ -166,6 +166,12 @@ PCF.league = (() => {
       { season: D.season, u: TEAM[U].name, rv: TEAM[home ? fx.a : fx.h].name }, 'Liga');
     if (euroComp) addNews('El {u} disputará esta temporada la {ec} y la Copa del Rey.', { u: TEAM[U].name, ec: '@@' + C[euroComp].name }, 'Club');
     else addNews('El {u} disputará esta temporada la Copa del Rey. No hay fútbol europeo esta temporada en el club.', { u: TEAM[U].name }, 'Club');
+    if (window.STAFF) {
+      const avg = S.squad.reduce((a, p) => a + p.med, 0) / Math.max(1, S.squad.length);
+      if (STAFF.migrateOrInit(S, Math.round(avg))) {
+        addNews('El club presenta a su estructura deportiva para la temporada. Revisa el cuerpo técnico en Empleados.', {}, 'Club');
+      }
+    }
     {
       const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));
       addNews('La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.', { n: eu ? Math.round(D.startBudget * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(D.startBudget * PCF.moneyEraK())), u: '@' + (eu ? 'euros' : 'pesetas') }, 'Club');
@@ -187,7 +193,21 @@ PCF.league = (() => {
   }
 
   const player = id => S.squad.find(p => p.id === id) || null;
-  const level = id => S.staffLevels[id] || 1;
+  /* fx vivo de los empleados (fuerza 0..1 por efecto, de la plantilla viva). */
+  const staffFx = key => (window.STAFF && S.staff2 ? (STAFF.fxOf(S.staff2)[key] || 0) : 0);
+  /* Precio de fichaje con el descuento del director deportivo negociador
+     (hasta -10% según su fuerza) y del secretario negociador (hasta -4%). */
+  const transferPrice = t => {
+    const dto = 1 - staffFx('fichajes_mas_baratos') * 0.10 - staffFx('mejores_condiciones') * 0.04;
+    return Math.round(t.price * dto * 10) / 10;
+  };
+  /* El nivel efectivo de cada puesto lo da la PERSONA que lo ocupa: su
+     nivel profesional (1-10) pasado a la escala histórica 1-5. Puesto
+     vacante = 0 — peor que el peor empleado, la vacante duele (principio 4). */
+  const level = id => {
+    if (!window.STAFF || !S.staff2) return (S.staffLevels && S.staffLevels[id]) || 1;
+    return STAFF.lvl5(S.staff2[id]);
+  };
   const score = p => p.med + (p.form - 90) * 0.3 + (p.moral - 85) * 0.15;
 
   /* ---------- convocatoria de 20 ----------
@@ -495,8 +515,10 @@ PCF.league = (() => {
      ritmo base son 12 puntos por semana (100 puntos = +1 de atributo),
      modulado por edad, preparador y lo alto que ya esté el atributo. */
   function trainWeek() {
+    if (window.STAFF && S.staff2) Object.values(S.staff2).forEach(e => e && STAFF.trainWeek(e));
     if (!S.training) return;
     const prep = 0.7 + 0.15 * level('preparador');
+    const filialBoost = 1 + staffFx('filial_evolucion') * 0.3;
     Object.keys(S.training).forEach(id => {
       const tr = S.training[id];
       const p = player(id);
@@ -515,7 +537,7 @@ PCF.league = (() => {
       const dim = cur >= 90 ? 0.4 : cur >= 85 ? 0.6 : cur >= 80 ? 0.8 : 1;
       const age = p.age == null ? 24 : p.age;
       const ageMul = age <= 18 ? 1.6 : age <= 21 ? 1.3 : age <= 24 ? 1 : age <= 27 ? 0.7 : age <= 30 ? 0.45 : 0.25;
-      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * rand(0.8, 1.2);
+      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoost : 1) * rand(0.8, 1.2);
       if (tr.pts < 100) return;
       tr.pts -= 100;
       prm[attr] = clamp(cur + 1, 1, 97);
@@ -1456,7 +1478,18 @@ PCF.league = (() => {
      de baseWages ni +4 por fichaje: cada jugador pesa lo que firmó. Se
      redondea a un decimal porque los contratos lo tienen. */
   function weeklyWages() {
-    const staff = D.staff.reduce((s, e) => s + e.salary, 0) / 38;
+    /* Las nóminas del staff son las de las PERSONAS contratadas (principio 4:
+       quien se va deja de cobrar). El director financiero con espec. en ahorro
+       recorta los costes operativos del club hasta un ~6% según su fuerza. */
+    let staff;
+    if (window.STAFF && S.staff2) {
+      const suma = Object.values(S.staff2).reduce((s, e) => s + (e ? e.salary : 0), 0);
+      const fx = STAFF.fxOf(S.staff2);
+      const dto = 1 - (fx.gastos_menores || 0) * 0.06;
+      staff = (suma / 38) * dto;
+    } else {
+      staff = D.staff.reduce((s, e) => s + e.salary, 0) / 38;
+    }
     const plantilla = S.squad.reduce((s, p) => s + wageOf(p), 0);
     return Math.round((plantilla + staff) * 10) / 10;
   }
@@ -1660,9 +1693,10 @@ PCF.league = (() => {
   /* ---------- gestión ---------- */
   function sign(id) {
     const t = D.transfers.find(x => x.id === id);
-    if (!t || S.signed.includes(id) || t.price > S.budget || t.price > S.money) return false;
-    S.budget -= t.price;
-    ledger('Fichaje de {name}', { name: t.name }, -t.price);
+    const price = transferPrice(t);
+    if (!t || S.signed.includes(id) || price > S.budget || price > S.money) return false;
+    S.budget -= price;
+    ledger('Fichaje de {name}', { name: t.name }, -price);
     S.signed.push(id);
     const used = new Set(S.squad.map(p => p.num));
     let num = 22;
@@ -1671,7 +1705,7 @@ PCF.league = (() => {
     /* El fichaje entra solo en la convocatoria si hay hueco; si está llena,
        el míster decide a quién deja fuera. */
     if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push('f' + id);
-    addNews('¡Bombazo! {name} ficha por el {u} procedente del {club} por {n} millones.', { name: t.name, u: TEAM[U].name, club: t.club, n: (window.PCF && PCF.mgr && PCF.mgr.get('euros')) ? Math.round(t.price * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(t.price * PCF.moneyEraK())) }, 'Fichajes');
+    addNews('¡Bombazo! {name} ficha por el {u} procedente del {club} por {n} millones.', { name: t.name, u: TEAM[U].name, club: t.club, n: (window.PCF && PCF.mgr && PCF.mgr.get('euros')) ? Math.round(price * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(price * PCF.moneyEraK())) }, 'Fichajes');
     return true;
   }
 
@@ -1702,6 +1736,70 @@ PCF.league = (() => {
 
   const staffUpgradeCost = id => 30 * level(id);
 
+  /* ---------- gestión de empleados (mega-prompt 2026-12-10) ----------
+     Despedir cuesta la indemnización y apaga sus efectos al instante (los
+     fx se recalculan de la plantilla viva). El mercado ofrece tres
+     candidatos por vacante, generados fresco cada vez que se consulta sin
+     guardar — el candidato concreto se materializa al ficharlo. */
+  function staffMarket(roleId) {
+    if (!window.STAFF) return [];
+    if (!S.staffMarket) S.staffMarket = {};
+    if (!S.staffMarket[roleId]) S.staffMarket[roleId] = STAFF.genMarket(roleId);
+    return S.staffMarket[roleId];
+  }
+
+  function fireStaff(roleId) {
+    if (!window.STAFF || !S.staff2 || !S.staff2[roleId]) return false;
+    const emp = S.staff2[roleId];
+    const coste = STAFF.severance(emp);
+    if (coste > S.money) return false;
+    ledger('Indemnización: {role}', { role: '@' + (window.STAFFDEF ? STAFFDEF.ROLES[roleId].name : roleId) }, -coste);
+    addNews('{name} deja de ser el {role} del club tras su despido. La indemnización asciende a {n} millones.',
+      { name: emp.name, role: '@' + (window.STAFFDEF ? STAFFDEF.ROLES[roleId].name : roleId), n: coste }, 'Club');
+    delete S.staff2[roleId];
+    if (S.staffMarket) delete S.staffMarket[roleId];
+    return true;
+  }
+
+  function hireStaff(roleId, idx) {
+    if (!window.STAFF || !S.staff2) return false;
+    if (S.staff2[roleId]) return false;
+    const cands = staffMarket(roleId);
+    const emp = cands[idx];
+    if (!emp || emp.salary * 0.5 > S.money) return false; // firmar cuesta media año de traspaso de contrato
+    const costeFirma = Math.round(emp.salary * 0.5 * 10) / 10;
+    emp.look = STAFF.genLook(roleId);
+    emp.contractYears = 3;
+    S.staff2[roleId] = emp;
+    ledger('Fichaje de empleado: {role}', { role: '@' + (window.STAFFDEF ? STAFFDEF.ROLES[roleId].name : roleId) }, -costeFirma);
+    addNews('{name} es el nuevo {role} del club. Firma por {y} temporadas.',
+      { name: emp.name, role: '@' + (window.STAFFDEF ? STAFFDEF.ROLES[roleId].name : roleId), y: emp.contractYears }, 'Club');
+    delete S.staffMarket[roleId];
+    return true;
+  }
+
+  /* Paso de temporada para los empleados: envejecer, avisos de jubilación
+     5/3/2/1 y retiradas. Hoy lo invoca el harness y lo cableará la
+     entre-temporadas cuando llegue; los avisos ya se ven en la ficha. */
+  function staffSeasonEnd() {
+    if (!window.STAFF || !S.staff2) return [];
+    const news = STAFF.ageSeason(S.staff2);
+    news.forEach(n => {
+      const roleName = window.STAFFDEF ? STAFFDEF.ROLES[n.role].name : n.role;
+      if (n.type === 'retire') {
+        addNews('{name} se retira del fútbol y deja vacante el puesto de {role}. Toca buscar sustituto.',
+          { name: n.emp.name, role: '@' + roleName }, 'Club');
+        delete S.staff2[n.role];
+      } else {
+        addNews(n.years === 1
+          ? '{name} ({role}) se jubila al final de la próxima temporada. Hay que planificar la sucesión ya.'
+          : '{name} ({role}) tiene previsto jubilarse en {y} temporadas.',
+          { name: n.emp.name, role: '@' + roleName, y: n.years }, 'Club');
+      }
+    });
+    return news;
+  }
+
   function upgradeStaff(id) {
     const l = level(id), cost = staffUpgradeCost(id);
     if (l >= 5 || cost > S.money) return false;
@@ -1712,8 +1810,9 @@ PCF.league = (() => {
 
   function buyUpgrade(id) {
     const u = D.stadiumUpgrades.find(x => x.id === id);
-    if (!u || S.upgrades.includes(id) || u.cost > S.money) return false;
-    ledger('Obras: {name}', { name: '@' + u.name }, -u.cost);
+    const costeObra = Math.round(u.cost * (1 - staffFx('obras_eficientes') * 0.15) * 10) / 10;
+    if (!u || S.upgrades.includes(id) || costeObra > S.money) return false;
+    ledger('Obras: {name}', { name: '@' + u.name }, -costeObra);
     S.upgrades.push(id);
     if (u.capacity) S.capacity += u.capacity;
     addNews('Obras en el {stadium}: {name}.', { stadium: TEAM[U].stadium, name: '@' + u.name }, 'Club');
@@ -1731,6 +1830,10 @@ PCF.league = (() => {
       const s = JSON.parse(raw);
       if (!s || s.version !== VERSION) return false;
       S = s;
+      if (window.STAFF) {
+        const avg = S.squad.reduce((a, p) => a + p.med, 0) / Math.max(1, S.squad.length);
+        STAFF.migrateOrInit(S, Math.round(avg));
+      }
       normalizeTactics();
       normalizeSquad18();
       normalizeTraining();
@@ -1773,7 +1876,7 @@ PCF.league = (() => {
     advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, resetAdvanced, tacticalReport,
     shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,
-    sign, promote, upgradeStaff, staffUpgradeCost, buyUpgrade,
+    sign, promote, upgradeStaff, staffUpgradeCost, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
     fmt, clamp
   };
 })();

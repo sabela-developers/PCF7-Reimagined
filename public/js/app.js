@@ -298,18 +298,31 @@
     }
   }
 
+  /* La persona real que ocupa cada puesto del club (sistema de empleados):
+     fusiona al empleado generado con lo presentacional del rol de data.js
+     para retratos y etiquetas. null si el puesto está vacante. */
+  function staffPerson(roleId) {
+    const base = D.staff.find(e => e.id === roleId);
+    if (!base) return null;
+    const emp = window.STAFF && S().staff2 ? S().staff2[roleId] : null;
+    if (!emp) return { ...base, vacant: true, name: t('Vacante') };
+    return { ...base, ...{}, name: emp.name, look: emp.look || base.look, photo: null, emp };
+  }
+
   function renderStaff() {
     const s = S();
     $('#staff-strip').innerHTML = D.staff.map(e => {
       const r = staffReport(e);
-      return `<button class="staff-card${r.alert ? ' is-alert' : ''}" data-staff="${e.id}"
-          data-tip="${esc(`${t(e.role)} (${e.name}): ${r.quote}`)}" data-speech="${esc(r.short)}">
-        <span class="staff-card__portrait">${G.portrait(e, true)}
+      const person = staffPerson(e.id);
+      const lvl5 = person.emp ? Math.round(person.emp.level / 2) : 0;
+      return `<button class="staff-card${r.alert ? ' is-alert' : ''}${person.vacant ? ' is-vacant' : ''}" data-staff="${e.id}"
+          data-tip="${esc(`${t(e.role)} (${person.name}): ${r.quote}`)}" data-speech="${esc(r.short)}">
+        <span class="staff-card__portrait">${G.portrait(person, true)}
           <span class="staff-card__role">${esc(t(e.tag))}</span>
           ${r.alert ? `<span class="staff-card__alert" aria-label="${esc(t('Aviso'))}"></span>` : ''}
           <span class="staff-card__bubble">${esc(r.short)}</span>
         </span>
-        <span class="staff-card__bar"><span class="staff-card__name">${esc(e.name)}</span>${levelBars(s.staffLevels[e.id])}</span>
+        <span class="staff-card__bar"><span class="staff-card__name">${esc(person.name)}</span>${levelBars(lvl5)}</span>
       </button>`;
     }).join('');
     $('#caption-speech').textContent = staffReport(D.staff[0]).short;
@@ -888,14 +901,95 @@
 
     empleados() {
       const s = S();
+      const ROLES = window.STAFFDEF ? STAFFDEF.ROLES : {};
+      const DEPTS = window.STAFFDEF ? STAFFDEF.DEPTS : {};
+      const useStaff = window.STAFF && s.staff2;
+      const ATTR_ES = { investigacion: 'Investigación', analisis: 'Análisis', negociacion: 'Negociación', descubrimiento: 'Descubrimiento',
+        asistencia_tactica: 'Asistencia táctica', observacion: 'Observación', entrenamiento: 'Entrenamiento', motivacion: 'Motivación',
+        diagnostico: 'Diagnóstico', prevencion: 'Prevención', evaluacion: 'Evaluación', seguimiento: 'Seguimiento',
+        planificacion: 'Planificación', control_gastos: 'Control de gastos', financiacion: 'Financiación', inversiones: 'Inversiones',
+        organizacion: 'Organización', deteccion: 'Detección', resistencia: 'Resistencia', fuerza: 'Fuerza', velocidad: 'Velocidad',
+        recuperacion: 'Recuperación', gestion: 'Gestión', mantenimiento: 'Mantenimiento', recursos: 'Recursos',
+        organizacion_cantera: 'Org. cantera', formacion: 'Formación', planificacion_juvenil: 'Planif. juvenil' };
+      const attrName = k => t(ATTR_ES[k] || k);
+      const deptOrder = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+      const byDept = {};
+      D.staff.forEach(e => {
+        const def = ROLES[e.id];
+        if (!def) return;
+        (byDept[def.dept] = byDept[def.dept] || []).push(e);
+      });
+      const empCost = useStaff ? Object.values(s.staff2).reduce((a, x) => a + (x ? x.salary : 0), 0) : 0;
+      const jubilaciones = useStaff ? Object.values(s.staff2).filter(x => x && x.retireAt - x.age <= 5).length : 0;
+
+      const attrBars = emp => {
+        const top = Object.entries(emp.attrs).sort((a, b) => b[1].v - a[1].v).slice(0, 3);
+        return top.map(([k, a]) => `<div class="emp__attr"><span class="emp__attrk">${esc(attrName(k))}</span>
+          <span class="emp__attrbar"><i style="width:${Math.round(a.v)}%"></i><u style="width:${Math.round(a.pot)}%"></u></span>
+          <b>${Math.round(a.v)}</b><small>${a.pot}</small></div>`).join('');
+      };
+
+      const cardEmp = (e, emp) => {
+        const def = ROLES[e.id];
+        const spec = def && def.specs[emp.spec];
+        const yearsLeft = emp.retireAt - emp.age;
+        const sev = window.STAFF ? STAFF.severance(emp) : 0;
+        return `<div class="emp">
+          <div class="emp__head"><span class="emp__avatar">${G.portrait({ look: emp.look, photo: null })}</span>
+            <div class="emp__id"><div class="emp__name">${esc(emp.name)}</div>
+              <div class="emp__role">${esc(t(e.role))} · ${t('Nivel')} <b>${emp.level}</b>/10</div>
+              <div class="emp__meta">${emp.age} ${t('años')} · ${mMoney(emp.salary)}/${t('año')} · ${t('contrato')} ${emp.contractYears} ${t('años')}</div>
+            </div>
+            ${yearsLeft <= 5 ? `<span class="emp__retire${yearsLeft <= 2 ? ' emp__retire--soon' : ''}">${t(yearsLeft <= 1 ? 'se jubila al final de la próxima temporada' : 'se jubila en {n} temporadas', { n: yearsLeft })}</span>` : ''}
+          </div>
+          ${spec ? `<div class="emp__spec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
+          <div class="emp__attrs">${attrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>
+          <div class="emp__foot">
+            <button class="btn btn--danger" data-action="fire-staff" data-arg="${e.id}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')} · ${mMoney(sev)}</button>
+          </div>
+        </div>`;
+      };
+
+      const cardVacant = e => {
+        const cands = L.staffMarket(e.id);
+        return `<div class="emp emp--vacant">
+          <div class="emp__head"><span class="emp__avatar emp__avatar--vacant"></span>
+            <div class="emp__id"><div class="emp__name">${esc(t(e.role))}</div>
+              <div class="emp__role emp__vacantxt">${t('Puesto vacante — el club no disfruta de sus ventajas')}</div>
+            </div>
+          </div>
+          <div class="emp__cands">${cands.map((c, i) => {
+            const def = ROLES[e.id];
+            const spec = def && def.specs[c.spec];
+            const costeFirma = Math.round(c.salary * 0.5 * 10) / 10;
+            const best = Object.entries(c.attrs).sort((a, b) => b[1].v - a[1].v)[0];
+            return `<div class="empcand${c.tag === 'elite' ? ' empcand--elite' : ''}">
+              <div class="empcand__top"><b>${esc(c.name)}</b><span>${c.age} ${t('años')}</span></div>
+              <div class="empcand__row">${t('Nivel')} <b>${c.level}</b>/10 · ${spec ? esc(t(spec.name)) : ''}${c.tag === 'elite' ? ' · ' + t('Élite') : ''}</div>
+              <div class="empcand__row">${esc(attrName(best[0]))} ${Math.round(best[1].v)}/${best[1].pot}</div>
+              <div class="empcand__row">${mMoney(c.salary)}/${t('año')}</div>
+              <button class="btn" data-action="hire-staff" data-arg="${e.id}:${i}" ${costeFirma > s.money ? 'disabled' : ''}>${t('Fichar')} · ${mMoney(costeFirma)}</button>
+            </div>`;
+          }).join('')}</div>
+        </div>`;
+      };
+
+      const sections = deptOrder.filter(d => byDept[d]).map(d => `
+        <div class="empdept"><div class="empdept__name">${esc(t(DEPTS[d] || d))}</div>
+          ${byDept[d].map(e => {
+            const emp = useStaff ? s.staff2[e.id] : null;
+            return emp ? cardEmp(e, emp) : cardVacant(e);
+          }).join('')}
+        </div>`).join('');
+
       return {
         tag: t('Empleados'), title: t('Cuerpo técnico y empleados'),
-        html: `<div class="staff-list">${D.staff.map(e => {
-          const lvl = s.staffLevels[e.id], cost = L.staffUpgradeCost(e.id);
-          return `<div class="item item--staff"><span class="item__avatar">${G.portrait(e)}</span>
-            <div class="item__main"><div class="item__title">${esc(e.name)}</div><div class="item__sub">${esc(t(e.role))} · ${`${mMoney(e.salary)}/${t('año')}`}</div>${levelBars(lvl)}</div>
-            <button class="btn" data-action="upgrade-staff" data-arg="${e.id}" ${lvl >= 5 || cost > s.money ? 'disabled' : ''}>${lvl >= 5 ? t('Nivel máximo') : `${t('Mejorar')} · ${mMoney(cost)}`}</button></div>`;
-        }).join('')}</div>`
+        html: `<div class="empbar"><span>${useStaff ? Object.values(s.staff2).filter(Boolean).length : 0} ${t('empleados')}</span>
+            <span>${t('coste anual')} <b>${mMoney(Math.round(empCost))}</b></span>
+            ${jubilaciones ? `<span class="empbar__warn">${t('{n} cerca de jubilarse', { n: jubilaciones })}</span>` : ''}
+          </div>
+          <p class="note">${t('Los profesionales del club aprenden trabajando: sus características crecen con las semanas hacia su potencial, y sus ventajas desaparecen si se marchan.')}</p>
+          ${sections}`
       };
     },
 
@@ -1177,7 +1271,7 @@
                 ${levelBars(lvl)}
                 <div class="ent__coacheff">${t('Ritmo de progreso')} <b>×${mul}</b></div>
               </div>
-              <button class="btn" data-action="upgrade-staff" data-arg="preparador" ${lvl >= 5 || cost > s.money ? 'disabled' : ''}>${lvl >= 5 ? t('Nivel máximo') : `${t('Mejorar')} · ${mMoney(cost)}`}</button>
+              
             </div>
             ${resumen ? `<div class="ent__cats"><span class="ent__catsk">${t('Reparto del trabajo')}</span>${resumen}</div>` : ''}
             <p class="note">${t('Cada jugador trabaja una sola categoría y el esfuerzo rinde una vez por jornada de liga. Los jóvenes progresan mucho más rápido que los veteranos, y pulir un atributo ya excelso cuesta más: la media sube un punto por cada tres de mejora en lo relevante de su demarcación. Los lesionados no entrenan mientras dure la baja.')}</p>
@@ -1295,7 +1389,7 @@
                 <div class="ent__coacheff">${t('Riesgo de lesión')} <b>~${riesgo}%</b></div>
                 <div class="ent__coacheff">${t('Recuperación acelerada')} <b>${recup}%/${t('sem')}</b></div>
               </div>
-              <button class="btn" data-action="upgrade-staff" data-arg="medico" ${lvl >= 5 || cost > s.money ? 'disabled' : ''}>${lvl >= 5 ? t('Nivel máximo') : `${t('Mejorar')} · ${mMoney(cost)}`}</button>
+              
             </div>
             <p class="note">${t('Las lesiones nacen en los partidos y cada tipo tiene su duración y su coste de tratamiento, que se descuenta de la caja al pasar la jornada. El médico baja el riesgo en partido y cada semana puede acortar las bajas una semana extra.')}</p>
             <p class="note">${t('El seguro se contrata por jugador y cubre ÍNTEGRO el coste del tratamiento mientras dure la baja; la prima se paga cada semana, se lesionen o no. No se puede asegurar a quien ya está lesionado. Los lesionados no entrenan ni entran en la convocatoria hasta el alta.')}</p>
@@ -2630,6 +2724,11 @@
       refresh(); renderAll();
     },
     'upgrade-staff'(id) { if (L.upgradeStaff(id)) Sound.save(); refresh(); renderAll(); },
+    'fire-staff'(id) { if (L.fireStaff(id)) Sound.save(); refresh(); renderAll(); },
+    'hire-staff'(arg) {
+      const [role, idx] = arg.split(':');
+      if (L.hireStaff(role, +idx)) Sound.save(); refresh(); renderAll();
+    },
     build(id) { if (L.buyUpgrade(id)) { Sound.save(); toast(t('Obras adjudicadas')); } refresh(); renderAll(); },
     bonus(b) { S().bonus = Number(b); Sound.click(); refresh(); },
     formation(f) {
