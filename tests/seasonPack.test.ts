@@ -285,6 +285,72 @@ describe('SeasonPack (datos históricos)', () => {
     expect(figoComps).not.toContain('1999:UEFA-CL');
   });
 
+  it('lleva internacionalidades reales filtradas al pasado (invariante anti-spoilers)', () => {
+    const pack = JSON.parse(readFileSync(SAMPLE, 'utf8')) as SeasonPack;
+    const y0 = Number(pack.season_label.slice(0, 4));
+    let conNt = 0;
+    let total = 0;
+    for (const club of pack.clubs) {
+      for (const p of club.squad) {
+        total++;
+        if (!p.nt) continue;
+        conNt++;
+        const { t, y, s } = p.nt;
+        expect(Array.isArray(t)).toBe(true);
+        let prevY = -1;
+        for (const [yy, ti] of y) {
+          // anti-spoilers por construcción: año natural estrictamente
+          // anterior al inicio de la temporada del pack
+          expect(yy).toBeLessThan(y0);
+          expect(yy).toBeGreaterThanOrEqual(prevY);
+          prevY = yy;
+          expect(t[ti]).toBeTruthy();
+        }
+        for (const [sy, ey, ti, caps] of s) {
+          // la etapa ya había empezado; si estaba en curso llega censurada
+          // (fin=0 y números desconocidos) para no filtrar el futuro
+          expect(sy).toBeLessThan(y0);
+          if (ey === 0) expect(caps).toBe(-1);
+          else expect(ey).toBeLessThan(y0);
+          expect(t[ti]).toBeTruthy();
+        }
+        // tokens compactos: ISO alpha-2 o especial de 3 letras, nivel -NN
+        for (const tok of t) expect(tok).toMatch(/^[A-Z]{2,3}(-\d{1,2})?$/);
+        // las filas por año y las etapas no duplican selección: un equipo
+        // con desglose por año no trae etapa del infobox
+        const tokY = new Set(y.map(([, ti]) => t[ti]));
+        for (const [, , ti] of s) expect(tokY.has(t[ti])).toBe(false);
+      }
+    }
+    // La Liga 2000/01: la mayoría de los jugadores pasó por alguna selección
+    expect(conNt / total).toBeGreaterThan(0.5);
+    // verificación histórica exacta: Raúl en 2000/01 — España 1996-1999
+    // (29 partidos, 15 goles) y nada posterior; la absoluta no repite etapa
+    const madrid = pack.clubs.find(c => c.club_qid === 'Q8682');
+    const raul = madrid?.squad.find(p => p.qid === 'Q11576');
+    expect(raul?.nt).toBeDefined();
+    const anos = raul!.nt!.y.map(([yy]) => yy);
+    expect(anos).toEqual([1996, 1997, 1998, 1999]);
+    const caps = raul!.nt!.y.reduce((a, [, , pj]) => a + pj, 0);
+    const goles = raul!.nt!.y.reduce((a, [, , , g]) => a + g, 0);
+    expect(caps).toBe(29);
+    expect(goles).toBe(15);
+    // Figo: sin desglose por año en la fuente — las juveniles cerradas
+    // enseñan sus totales y la absoluta en curso llega censurada: ni el
+    // año de retirada ni los 127 partidos finales se filtran en 2000/01
+    const figo = madrid?.squad.find(p => p.qid === 'Q483145');
+    expect(figo?.nt).toBeDefined();
+    const senior = figo!.nt!.s.filter(([, , ti]) => figo!.nt!.t[ti] === 'PT');
+    expect(senior).toHaveLength(1);
+    const [sy, ey, , capsS] = senior[0];
+    expect(sy).toBe(1991);
+    expect(ey).toBe(0);
+    expect(capsS).toBe(-1);
+    // anti-spoilers global: ninguna fila por año del pack alcanza el 2000
+    const maxY = Math.max(...figo!.nt!.y.map(([yy]) => yy), 0);
+    expect(maxY).toBeLessThan(2000);
+  });
+
   it('lleva hechos de club filtrados al pasado (invariante anti-spoilers)', () => {
     const pack = JSON.parse(readFileSync(SAMPLE, 'utf8')) as SeasonPack;
     const y0 = Number(pack.season_label.slice(0, 4));

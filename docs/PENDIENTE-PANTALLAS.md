@@ -1,5 +1,105 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — palmarés de jugador por membresía en plantillas campeonas)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — internacionalidades reales de jugador en la ficha)
 
+## Sesion 2026-12-10 (linea datos, madrugada V): INTERNACIONALIDADES reales en la ficha de la Base de datos — TERMINADO
+
+- TANDA: candidato c) del orden del relevo. El a) — verificación final de
+  medios — sigue siendo ruido: la cosecha continuaba viva en la pasada 1
+  (~72-78% por shard) al abrir. El b) — desborde de alineación — NO se
+  tocó: vite 5196 VIVO al abrir y styles.css compactado sin commitear de
+  la paralela (último toque 0:44; probes de la paralela hasta 0:20 — se
+  considera en curso aunque lleve horas en pausa: la regla pedía vite
+  5196 muerto). SIN veredicto del usuario sobre la panorámica NI
+  respuestas a ENTRE-TEMPORADAS: prohibida la transición de temporada.
+- HALLAZGO que tumbó el relevo anterior: las internacionalidades SÍ están
+  en OpenFootballBase — la entrada anterior decía que no. En schema v39
+  existen y están pobladas: stat_national (51238 filas: desglose POR AÑO
+  NATURAL — player_qid/team/year/apps/goals, 8682 jugadores) y national
+  (97052 filas: etapas del infobox con years_raw/caps/goals agregados,
+  40330 jugadores). Medición con casos vitrina exacta: Raúl suma 102p/44g
+  reales, Hierro 89/29 exactos, Figo 127/32 en su etapa, Messi U20 18/14
+  exactos. Cobertura cruzada con packs: 83% de LaLiga 2000/01 con alguna
+  fila, 15.6% de todos los qids de packs con desglose por año.
+- DECISIONES de diseño medidas:
+  · DOS GRANOS combinados: filas por año natural cuando existen
+    (competition_group 'Total' con autoridad; el desglose
+    Friendly+Competitive es disjunto y aditivo — medido: cero solapes;
+    los grupos exóticos 'Goals'/'Apps'/'Bulgaria'/'Competition'… son
+    ruido de parseo — solo 3 jugadores existen exclusivamente ahí) y
+    etapas agregadas del infobox SOLO para selecciones sin desglose.
+  · CENSURA anti-spoilers de la etapa en curso: los totales del infobox
+    son una foto del FINAL de la carrera — mostrarlos en 2000/01 filtraría
+    los 127 partidos de Figo y su retirada en 2006. La etapa que estaba
+    en curso en la temporada del pack viaja con fin=0 y caps/goles=-1:
+    la UI pinta «1991–» abierta y '—'. La etapa terminada antes de la
+    temporada enseña sus totales finales. Filtrado año < inicio por
+    construcción, mismo invariante que tr/pal.
+  · países como TOKENS: ISO alpha-2 + sufijo de nivel ('ES', 'ES-21') y
+    especiales de 3 letras con traducción manual (home nations
+    ENG/SCO/WAL/NIR + históricos YUG/SCG/URS/CIS/TCH/DDR/FRG/ANT) — en el
+    motor PCF.i18n.region() los resuelve con Intl.DisplayNames en el
+    idioma activo (datos, no interfaz: no pasan por T ni anotan deuda).
+    OJO medido: Intl recicla mal los códigos históricos (YU->Serbia,
+    SU->Rusia, AN->Curazao, DD->Alemania unificada) — de ahí la tabla
+    manual; y 'Portugal 16' del infobox significa sub-16 (parser).
+  · OMISIÓN honesta: selecciones B/militares/XI-ligueros/olímpicas-no-
+    U23-sueltas y concatenaciones corruptas del infobox ('FR Yugoslavia-
+    Serbia and MontenegroSerbia') quedan fuera del mapa (32 nombres) —
+    hueco documentado, nunca inventado. Las filas 0/0 (convocado sin
+    jugar, ~7% de las de stat_national) se conservan: son verdad.
+  · 'Olympic' en el nombre se trata como sub-23.
+- PIEZA (commit 3a1370d):
+  · OFFLINE export_facts.py: carga stat_national+national en la misma
+    pasada duckdb (load_indexes devuelve 10-tupla) e internac_for inyecta
+    "nt" por jugador: {"t":[tokens],"y":[[año,idx,pj,gol]…],"s":[[ini,fin,
+    idx,caps,goles]…]} — mismo patrón de diccionarios compactos que tr/pal.
+    Las regeneraciones futuras lo llevan integrado (cadena export_game).
+    tools/db/medir_nt.py queda como probe de medición de la fuente.
+  · i18n.js: PCF.i18n.region(code) + REGION_MANUAL de 12 entidades en los
+    8 idiomas + 2 claves nuevas en T («Internacional absoluto»,
+    «Internacional en categorías inferiores»).
+  · packboot.js: una línea, pl.nt al slot de temporada.
+  · database.js: ntRowsOf/ntTeam expanden y mezclan los dos granos
+    (reciente primero, etapa en curso arriba), la pestaña Internac pinta
+    la tabla real con fallback demo, el campo Internacional de Datos se
+    deriva de la evidencia (absoluto/inferiores; sin evidencia queda '—'
+    honesto — ausencia de datos NO prueba no-internacionalidad).
+- VERIFICACION: npm test 18/18 (test nuevo con invariantes + histórico
+  exacto: Raúl 1996-1999/29p/15g, Figo censurado). Harness NUEVO
+  tools/visual/smoke-internac.mjs VERDE (286/411 con nt en vivo, tablas
+  exactas, alemán «Spanien U21»). Regresiones en verde: smoke-trayectoria,
+  smoke-ficha, smoke-palmares, smoke-i18n-museo (it/fr/de fallback=0),
+  detectores dead/orphan a cero, build ok. Packs REGENERADOS completos:
+  1358/1358 con nt — cobertura global medida 62% de 382k jugadores
+  (LaLiga 2000/01: 70%, 2010/11: 64%, 2024/25: 71%). Coste ~+26 KB/pack.
+- LÍMITES conocidos: sin cobertura de fuente el jugador muestra el empty
+  honesto (antes «Sin datos» siempre). El desglose por año solo cubre
+  8.7k jugadores — el resto va por etapas; las etapas de equipos con
+  desglose parcial se suprimen enteras aunque el desglose no cubra todos
+  los años (hueco honesto). El bloque de perfiles redactados queda
+  COMPLETO con esta pieza (ya no queda ninguna pestaña vacía sistemática
+  de la ficha de jugador).
+- COSECHA DE MEDIOS al cerrar: viva, pasada 1 ~73-78% por shard.
+  Vigilante republica_media.py vivo (PID 10668).
+- SIGUIENTE (orden de candidatos):
+  a) VERIFICACIÓN FINAL de medios cuando la cosecha termine o casi:
+     tail de tools/db/harvest_shard*.log — si murieron solos con «FIN:
+     sin trabajo aprovechable» está COMPLETA. Rerunnear
+     node tools/visual/smoke-media-db.mjs y medir cobertura por temporada
+     con probe duckdb (índice publicado vs qids de plantillas de un par
+     de packs — techo Commons ~50%/~59%). Si el vigilante no vive,
+     ejecutar a mano export_player_photos.py y export_escudos.py ANTES.
+  b) el desborde de alineación (smoke-i18n-familia ROJO estructural) —
+     solo si la paralela NO lo está trabajando (git log/status, styles.css
+     sin tocar en horas, vite 5196 muerto). Regla de oro del usuario:
+     scroll ÚNICO por pantalla; compactar el panel lateral para que quepa
+     sin overflow-y:auto. Verificación: smoke-i18n-familia verde +
+     capturas;
+  c) enriquecimiento del desglose por año de internacionalidades con
+     fuente nueva (national-football-teams.com vía player_external_id /
+     Wikidata P2574): ampliaría el grano fino del 15.6% actual. Pieza
+     grande de pipeline — solo si el usuario la pide;
+  d) cuando el usuario responda ENTRE-TEMPORADAS: slice 1 (transición con
+     hechos, segunda parte del bloque 4) — prioritario sobre todo.
 
 ## Sesion 2026-12-10 (linea datos, madrugada IV): PALMARÉS DE JUGADOR real en la ficha de la Base de datos — TERMINADO
 

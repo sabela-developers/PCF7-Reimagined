@@ -128,6 +128,23 @@ export interface SeasonPlayer {
         El 5º elemento solo en competiciones de AÑO NATURAL (=1). */
     t: [number, string, number, string, ...number[]][];
   };
+  /** Internacionalidades reales (export_facts.py), YA filtradas al PASADO
+      de la temporada del pack (mismo invariante anti-spoilers). Dos granos:
+      filas por AÑO NATURAL de stat_national y etapas del infobox para las
+      selecciones sin desglose. La etapa en curso en la temporada del pack
+      llega censurada (fin=0, caps/goles=-1): sus totales reales son una
+      foto del final de la carrera y filtrarían el futuro. Los equipos son
+      tokens compactos: ISO alpha-2 ('ES') o especial de 3 letras ('ENG',
+      'YUG'…) con sufijo '-NN' en categorías juveniles ('ES-21'). */
+  nt?: {
+    /** Diccionario de tokens de selección. */
+    t: string[];
+    /** Filas por año natural [año, idxEquipo, partidos, goles], orden asc. */
+    y: [number, number, number, number][];
+    /** Etapas [inicio, fin, idxEquipo, caps, goles]; fin=0 y caps/goles=-1
+        en la etapa en curso censurada ('—' honesto en la UI). */
+    s: [number, number, number, number, number][];
+  };
 }
 
 /** Juvenil real de la cantera: aún no ha debutado en primera (mundo vivo). */

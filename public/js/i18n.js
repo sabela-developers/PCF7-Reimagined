@@ -1080,6 +1080,8 @@ PCF.i18n = (() => {
     "Características técnicas": ["Caratteristiche tecniche", "Caractéristiques techniques", "Technische Merkmale", "Cechy techniczne", "Технические характеристики", "技術的特徴", "技术特点"],
     "Por dónde juega": ["Dove gioca", "Où il joue", "Wo er spielt", "Gdzie gra", "Где играет", "プレーエリア", "活动区域"],
     "Internacionalidades": ["Presenze in nazionale", "Capes internationales", "Länderspiele", "Występy w reprezentacji", "Матчи за сборную", "代表戦", "国家队出场"],
+    "Internacional absoluto": ["Nazionale maggiore", "International A", "A-Nationalspieler", "Reprezentant kraju", "Игрок сборной", "A代表", "成年国脚"],
+    "Internacional en categorías inferiores": ["Nazionale giovanile", "International jeunes", "Jugendnationalspieler", "Młodzieżowy reprezentant", "Игрок молодёжной сборной", "ユース代表", "青年国脚"],
     "Temporada anterior": ["Stagione precedente", "Saison précédente", "Vorige Saison", "Poprzedni sezon", "Прошлый сезон", "前のシーズン", "上赛季"],
     "Sin datos para esta temporada.": ["Nessun dato per questa stagione.", "Pas de données pour cette saison.", "Keine Daten für diese Saison.", "Brak danych dla tego sezonu.", "Нет данных для этого сезона.", "このシーズンのデータはありません。", "暂无该赛季数据。"],
     "Sin datos de la temporada anterior.": ["Nessun dato della stagione precedente.", "Pas de données de la saison précédente.", "Keine Daten der vorigen Saison.", "Brak danych z poprzedniego sezonu.", "Нет данных прошлого сезона.", "前のシーズンのデータはありません。", "暂无上赛季数据。"],
@@ -1259,8 +1261,41 @@ PCF.i18n = (() => {
   };
   const flag = code => `<svg viewBox="0 0 30 20" class="flag" aria-hidden="true" focusable="false">${FLAGS[code] || ''}<rect width="30" height="20" fill="none" stroke="rgba(0,0,0,.25)"/></svg>`;
 
+  /* Nombres de región para DATOS (selecciones nacionales de la ficha de
+     jugador — no son interfaz, no pasan por T ni anotan deuda): el ISO
+     alpha-2 se resuelve con Intl.DisplayNames en el idioma activo. Los
+     tokens especiales de tres letras llevan traducción manual porque ISO
+     los recicla mal (YU->Serbia, SU->Rusia, AN->Curazao, CS->Serbia) o no
+     existen (home nations, entidades históricas). */
+  const REGION_MANUAL = {
+    ENG: { es: 'Inglaterra', it: 'Inghilterra', fr: 'Angleterre', de: 'England', pl: 'Anglia', ru: 'Англия', ja: 'イングランド', zh: '英格兰' },
+    SCO: { es: 'Escocia', it: 'Scozia', fr: 'Écosse', de: 'Schottland', pl: 'Szkocja', ru: 'Шотландия', ja: 'スコットランド', zh: '苏格兰' },
+    WAL: { es: 'Gales', it: 'Galles', fr: 'Pays de Galles', de: 'Wales', pl: 'Walia', ru: 'Уэльс', ja: 'ウェールズ', zh: '威尔士' },
+    NIR: { es: 'Irlanda del Norte', it: 'Irlanda del Nord', fr: 'Irlande du Nord', de: 'Nordirland', pl: 'Irlandia Północna', ru: 'Северная Ирландия', ja: '北アイルランド', zh: '北爱尔兰' },
+    YUG: { es: 'Yugoslavia', it: 'Jugoslavia', fr: 'Yougoslavie', de: 'Jugoslawien', pl: 'Jugosławia', ru: 'Югославия', ja: 'ユーゴスラビア', zh: '南斯拉夫' },
+    SCG: { es: 'Serbia y Montenegro', it: 'Serbia e Montenegro', fr: 'Serbie-et-Monténégro', de: 'Serbien und Montenegro', pl: 'Serbia i Czarnogóra', ru: 'Сербия и Черногория', ja: 'セルビア・モンテネグロ', zh: '塞尔维亚和黑山' },
+    URS: { es: 'Unión Soviética', it: 'Unione Sovietica', fr: 'Union soviétique', de: 'Sowjetunion', pl: 'Związek Radziecki', ru: 'Советский Союз', ja: 'ソビエト連邦', zh: '苏联' },
+    CIS: { es: 'CEI', it: 'CSI', fr: 'CEI', de: 'GUS', pl: 'WNP', ru: 'СНГ', ja: 'CIS', zh: '独联体' },
+    TCH: { es: 'Checoslovaquia', it: 'Cecoslovacchia', fr: 'Tchécoslovaquie', de: 'Tschechoslowakei', pl: 'Czechosłowacja', ru: 'Чехословакия', ja: 'チェコスロバキア', zh: '捷克斯洛伐克' },
+    DDR: { es: 'Alemania Oriental', it: 'Germania Est', fr: "Allemagne de l'Est", de: 'DDR', pl: 'NRD', ru: 'ГДР', ja: '東ドイツ', zh: '东德' },
+    FRG: { es: 'Alemania Occidental', it: 'Germania Ovest', fr: "Allemagne de l'Ouest", de: 'Westdeutschland', pl: 'RFN', ru: 'ФРГ', ja: '西ドイツ', zh: '西德' },
+    ANT: { es: 'Antillas Neerlandesas', it: 'Antille Olandesi', fr: 'Antilles néerlandaises', de: 'Niederländische Antillen', pl: 'Antyle Holenderskie', ru: 'Нидерландские Антильские острова', ja: 'オランダ領アンティル', zh: '荷属安的列斯' }
+  };
+  const regionFmt = {};
+  function region(code) {
+    if (!code) return '';
+    const m = REGION_MANUAL[code];
+    if (m) return m[lang] || m.es;
+    try {
+      const loc = localeOf();
+      const fmt = regionFmt[loc] || (regionFmt[loc] = new Intl.DisplayNames([loc], { type: 'region' }));
+      const v = fmt.of(code);
+      return v || code;
+    } catch (e) { return code; }
+  }
+
   return {
-    LANGS, t, tData, number, dateLong, dateShort, flag, missing,
+    LANGS, t, tData, number, dateLong, dateShort, flag, missing, region,
     get lang() { return lang; },
     setLang(code) { lang = LANGS.some(l => l.code === code) ? code : 'es'; }
   };

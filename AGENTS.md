@@ -419,6 +419,32 @@ en  — leerlo antes de tocar el manager.
   huecos («Champions League»). OJO: la navegación al caso alemán vuelve
   a la lista de clubes con bucle de back — el back encadenado simple es
   frágil porque depende de la vista de partida.
+- `node tools/visual/smoke-internac.mjs` — e2e de las INTERNACIONALIDADES
+  reales de jugador (ladrillo perfiles-5, 2026-12-10): auditoría en vivo
+  del slot (286/411 con nt), Raúl con exactamente sus años 1996-1999 de
+  España (9p/10g en 1999 — suma real 29/15) y las juveniles con totales
+  (sub-21 1995–1996: 9p/8g), Figo con la absoluta CENSURADA («1991–»
+  abierta y '—' en números: ni los 127 partidos finales ni el 2006 de
+  retirada se filtran — stat_national no le da desglose y los totales del
+  infobox son una foto del final de carrera) y las juveniles cerradas con
+  totales (sub-16 1988–1989: 15p/8g), el campo Internacional derivado
+  («Internacional absoluto») en Datos y alemán vivo («Spanien U21»). OJO:
+  · los países NO pasan por T ni anotan deuda: el token ISO alpha-2 se
+    traduce con Intl.DisplayNames vía PCF.i18n.region() y los tokens de 3
+    letras (ENG/SCO/WAL/NIR + YUG/SCG/URS/CIS/TCH/DDR/FRG/ANT históricos)
+    llevan traducción manual en i18n.js — Intl recicla mal YU/SU/AN/CS/DD;
+  · la fuente mezcla dos granos: filas por AÑO NATURAL (stat_national,
+    competition_group 'Total' con autoridad y desglose disjunto
+    Friendly+Competitive — los grupos exóticos son ruido medido) y etapas
+    agregadas del infobox (national) solo para selecciones sin desglose;
+    las filas 0/0 (convocado sin jugar, ~7%) se conservan porque son
+    verdad de la fuente;
+  · las selecciones B/militares/XI-ligueros y las concatenaciones
+    corruptas del infobox se omiten (32 nombres fuera del mapa) — hueco
+    honesto documentado, nunca inventado;
+  · anti-spoilers idéntico a tr/pal: año < inicio del pack por
+    construcción en export_facts.py (la etapa terminada antes de la
+    temporada enseña sus totales finales, la en curso se censura).
 
 ## Marco del escenario (2026-12-06, corregido 2026-12-09)
 

@@ -111,6 +111,142 @@ def category(country_code: str, level: int) -> str:
     return "cp"
 
 
+
+# ---------------------------------------------------------------------------
+# Internacionalidades (tablas stat_national y national de OpenFootballBase)
+# ---------------------------------------------------------------------------
+# stat_national trae filas POR AÑO NATURAL (competition_group='Total' o el
+# desglose disjunto Friendly+Competitive — medido 2026-12-10: no hay solapes
+# entre Total y el desglose para el mismo equipo-año; los grupos exóticos
+# 'Goals'/'Apps'/'Bulgaria'… son ruido de parseo y se ignoran: solo 3
+# jugadores existen exclusivamente ahí). national trae las ETAPAS del
+# infobox (years_raw, caps, goals agregados) — mucha más cobertura pero
+# grano grueso: sus totales son una foto del FINAL de la carrera, así que
+# la etapa en curso en la temporada del pack se CENSURA (año de fin y
+# números fuera) para no filtrar el futuro.
+
+# ISO alpha-2 para Intl.DisplayNames en el motor; los tokens de 3 letras
+# son especiales (home nations y entidades históricas) y llevan traducción
+# manual en i18n.js. Los nombres no mapeados (selecciones B/militares/XI,
+# concatenaciones corruptas del infobox, equipos no soberanos marginales)
+# se omiten: la fuente no los cubre con limpieza y antes vale un hueco
+# honesto que un dato inventado.
+NT_ISO = {
+    "Afghanistan": "AF", "Albania": "AL", "Algeria": "DZ", "Andorra": "AD",
+    "Angola": "AO", "Antigua and Barbuda": "AG", "Argentina": "AR",
+    "Armenia": "AM", "Aruba": "AW", "Australia": "AU", "Austria": "AT",
+    "Azerbaijan": "AZ", "Bahrain": "BH", "Barbados": "BB", "Belarus": "BY",
+    "Belgium": "BE", "Belize": "BZ", "Benin": "BJ", "Bermuda": "BM",
+    "Bolivia": "BO", "Bosnia and Herzegovina": "BA", "Brazil": "BR",
+    "Brunei": "BN", "Bulgaria": "BG", "Burkina Faso": "BF", "Burundi": "BI",
+    "Cameroon": "CM", "Canada": "CA", "Cape Verde": "CV",
+    "Central African Republic": "CF", "Chad": "TD", "Chile": "CL",
+    "China": "CN", "Chinese Taipei": "TW", "Colombia": "CO", "Comoros": "KM",
+    "Congo": "CG", "Congo DR": "CD", "DR Congo": "CD", "Costa Rica": "CR",
+    "Croatia": "HR", "Cuba": "CU", "Curaçao": "CW", "Cyprus": "CY",
+    "Czech Republic": "CZ", "Czech": "CZ", "Denmark": "DK",
+    "Dominican Republic": "DO", "Ecuador": "EC", "Egypt": "EG",
+    "El Salvador": "SV", "Equatorial Guinea": "GQ", "Eritrea": "ER",
+    "Estonia": "EE", "Eswatini": "SZ", "Ethiopia": "ET",
+    "Faroe Islands": "FO", "Finland": "FI", "France": "FR",
+    "French Guiana": "GF", "Gabon": "GA", "Gambia": "GM", "The Gambia": "GM",
+    "Georgia": "GE", "Germany": "DE", "Ghana": "GH", "Gibraltar": "GI",
+    "Greece": "GR", "Grenada": "GD", "Guadeloupe": "GP", "Guam": "GU",
+    "Guatemala": "GT", "Guinea": "GN", "Guinea-Bissau": "GW", "Guyana": "GY",
+    "Haiti": "HT", "Honduras": "HN", "Hong Kong": "HK", "Hungary": "HU",
+    "Iceland": "IS", "India": "IN", "Indonesia": "ID", "Iran": "IR",
+    "Iraq": "IQ", "Israel": "IL", "Italy": "IT", "Ivory Coast": "CI",
+    "Jamaica": "JM", "Japan": "JP", "Jordan": "JO", "Kazakhstan": "KZ",
+    "Kenya": "KE", "Kuwait": "KW", "Kyrgyzstan": "KG", "Laos": "LA",
+    "Latvia": "LV", "Lebanon": "LB", "Liberia": "LR", "Libya": "LY",
+    "Liechtenstein": "LI", "Lithuania": "LT", "Luxembourg": "LU",
+    "Macedonia": "MK", "North Macedonia": "MK", "NorthMacedonia": "MK",
+    "Madagascar": "MG", "Malawi": "MW", "Malaysia": "MY", "Mali": "ML",
+    "Malta": "MT", "Martinique": "MQ", "Mauritania": "MR", "Mauritius": "MU",
+    "Mexico": "MX", "Moldova": "MD", "Mongolia": "MN", "Montenegro": "ME",
+    "Montserrat": "MS", "Morocco": "MA", "Mozambique": "MZ", "Namibia": "NA",
+    "Netherlands": "NL", "Netherland": "NL", "New Caledonia": "NC",
+    "New Zealand": "NZ", "Nicaragua": "NI", "Niger": "NE", "Nigeria": "NG",
+    "North Korea": "KP", "Norway": "NO", "Oman": "OM", "Pakistan": "PK",
+    "Palestine": "PS", "Panama": "PA", "Papua New Guinea": "PG",
+    "Paraguay": "PY", "Peru": "PE", "Philippines": "PH", "Poland": "PL",
+    "Portugal": "PT", "Puerto Rico": "PR", "Qatar": "QA", "Romania": "RO",
+    "Russia": "RU", "Rwanda": "RW", "Saint Kitts and Nevis": "KN",
+    "Saint Lucia": "LC", "Saint Martin": "MF", "São Tomé and Príncipe": "ST",
+    "Saudi Arabia": "SA", "Senegal": "SN", "Serbia": "RS", "Seychelles": "SC",
+    "Sierra Leone": "SL", "Singapore": "SG", "Slovakia": "SK",
+    "Slovenia": "SI", "Somalia": "SO", "South Africa": "ZA",
+    "South Korea": "KR", "Korea Republic": "KR", "South Sudan": "SS",
+    "Spain": "ES", "Sri Lanka": "LK", "Sudan": "SD", "Suriname": "SR",
+    "Sweden": "SE", "Switzerland": "CH", "Syria": "SY", "Tajikistan": "TJ",
+    "Tanzania": "TZ", "Thailand": "TH", "Togo": "TG",
+    "Trinidad and Tobago": "TT", "Tunisia": "TN", "Turkey": "TR",
+    "Turkmenistan": "TM", "UAE": "AE", "United Arab Emirates": "AE",
+    "Uganda": "UG", "Ukraine": "UA", "United States": "US", "Uruguay": "UY",
+    "Uzbekistan": "UZ", "Venezuela": "VE", "Vietnam": "VN", "Zambia": "ZM",
+    "Zimbabwe": "ZW", "Republic of Ireland": "IE", "Ireland": "IE",
+    # Home nations y entidades históricas: token de 3 letras con traducción
+    # manual en i18n.js (Intl.DisplayNames no las resuelve o las recicla
+    # mal — YU/SU/DD/CS/AN apuntan a los herederos modernos).
+    "England": "ENG", "Scotland": "SCO", "Wales": "WAL",
+    "Northern Ireland": "NIR",
+    "Yugoslavia": "YUG", "FR Yugoslavia": "YUG", "SFR Yugoslavia": "YUG",
+    "Serbia and Montenegro": "SCG", "Soviet Union": "URS", "USSR": "URS",
+    "CIS": "CIS", "Czechoslovakia": "TCH", "East Germany": "DDR",
+    "West Germany": "FRG", "Netherlands Antilles": "ANT",
+}
+
+NT_GOOD_GROUPS = ("Total", "Friendly", "Competitive")
+
+
+def parse_nt_team(name):
+    """'Spain U21' / 'Portugal 16' / 'Argentina Olympic' -> (token, nivel).
+
+    Nivel 0 = absoluta; 15-23 = categoría juvenil (Olympic = sub-23).
+    Devuelve (None, 0) si el país no está en el mapa (selecciones B,
+    militares, XI ligueros, concatenaciones corruptas…): la fila se omite.
+    """
+    n = re.sub(r"\s+", " ", (name or "").strip())
+    lv = 0
+    m = re.search(r"[\s-]+U-?(\d{1,2})$", n, re.I)
+    if m:
+        lv = int(m.group(1))
+        n = n[: m.start()].strip()
+    else:
+        m = re.search(r"[\s-]+(\d{1,2})$", n)
+        if m and 15 <= int(m.group(1)) <= 23:
+            lv = int(m.group(1))
+            n = n[: m.start()].strip()
+        elif re.search(r"\s+Olympic( Team)?$", n, re.I):
+            lv = 23
+            n = re.sub(r"\s+Olympic( Team)?$", "", n, flags=re.I).strip()
+    n = re.sub(r"[-\s]+$", "", n).strip()
+    n = re.sub(r"\s+national team$", "", n, flags=re.I).strip()
+    return NT_ISO.get(n), lv
+
+
+def parse_years_raw(raw):
+    """'1991–2006' -> (1991, 2006); '1989' -> (1989, 1989); '2024–' abierto.
+
+    La fuente mezcla guiones ASCII, en-dash, minus sign U+2212 y entidades
+    HTML sin decodificar ('2012&ndash;'). Abierto = 9999 (sigue en activo
+    en la foto de la fuente). Devuelve None si no se puede parsear.
+    """
+    t = (raw or "").strip().replace("&ndash;", "–")
+    t = t.replace("−", "–").replace("-", "–")
+    m = re.match(r"^(\d{4})\s*–\s*(\d{4})$", t)
+    if m:
+        return int(m.group(1)), int(m.group(2))
+    m = re.match(r"^(\d{4})\s*–\s*$", t)
+    if m:
+        return int(m.group(1)), 9999
+    m = re.match(r"^(\d{4})$", t)
+    if m:
+        y = int(m.group(1))
+        return y, y
+    return None
+
+
 def load_indexes():
     """Una pasada duckdb: trayectorias, stats de liga, membresías de
     plantilla, cesiones y palmarés de club (winner/competition).
@@ -152,6 +288,20 @@ def load_indexes():
         SELECT code, name_en, country_code, level
         FROM read_parquet('{g('competition')}', union_by_name=true)
     """).fetchall()
+    nt_year_rows = []
+    nt_stint_rows = []
+    if (DATA / "stat_national").exists():
+        nt_year_rows = con.execute(f"""
+            SELECT player_qid, team, year, competition_group, apps, goals
+            FROM read_parquet('{g('stat_national')}', union_by_name=true)
+            WHERE player_qid IS NOT NULL
+        """).fetchall()
+    if (DATA / "national").exists():
+        nt_stint_rows = con.execute(f"""
+            SELECT player_qid, team_name, years_raw, caps, goals
+            FROM read_parquet('{g('national')}', union_by_name=true)
+            WHERE player_qid IS NOT NULL
+        """).fetchall()
 
     career = defaultdict(list)
     loans = defaultdict(list)
@@ -215,7 +365,49 @@ def load_indexes():
         wroot = club_root(wname or "") or (wname or "").strip().lower()
         if wroot:
             titles["r:" + wroot].append(row)
-    return career, stats, cal_tendency, membership, loans, titles, comps, cal_qid
+    # Internacionalidades. nt_year[qid][(token, nivel)][año] = [apps, goals];
+    # una fila 'Total' del equipo-año es autoridad y sustituye cualquier suma
+    # del desglose (medido: nunca coexisten). nt_stints[qid] = etapas del
+    # infobox [(sy, ey, token, nivel, caps, goals)] con ey=9999 si abierta.
+    nt_year = defaultdict(lambda: defaultdict(dict))
+    skipped_team = set()
+    for qid, team, year, grp, apps, goals in nt_year_rows:
+        if grp not in NT_GOOD_GROUPS:
+            continue
+        ys = str(year or "")
+        if not re.match(r"^\d{4}$", ys):
+            continue
+        token, lv = parse_nt_team(team)
+        if not token:
+            if team:
+                skipped_team.add(team)
+            continue
+        slot = nt_year[qid][(token, lv)]
+        y = int(ys)
+        a, gl = int(apps or 0), int(goals or 0)
+        if grp == "Total":
+            slot[y] = [a, gl]
+        elif y not in slot:
+            slot[y] = [a, gl]
+        else:
+            slot[y][0] += a
+            slot[y][1] += gl
+    nt_stints = defaultdict(list)
+    for qid, team, raw, caps, goals in nt_stint_rows:
+        token, lv = parse_nt_team(team)
+        if not token:
+            continue
+        span = parse_years_raw(raw)
+        if not span:
+            continue
+        nt_stints[qid].append((span[0], span[1], token, lv,
+                               int(caps) if caps is not None else -1,
+                               int(goals) if goals is not None else -1))
+    for entries in nt_stints.values():
+        entries.sort()
+    if skipped_team:
+        print(f"[facts] nt: {len(skipped_team)} nombres de selección fuera del mapa (omitidos)")
+    return career, stats, cal_tendency, membership, loans, titles, comps, cal_qid, nt_year, nt_stints
 
 
 def same_club(cname: str, cqid: str, club_qid: str, root: str) -> bool:
@@ -461,6 +653,66 @@ def palmares_for(qid: str, y0: int, career: dict, stats: dict, cal_tendency: dic
     return {"c": clubs, "cn": used_comps, "t": out}
 
 
+
+def internac_for(qid: str, y0: int, nt_year: dict, nt_stints: dict) -> dict | None:
+    """Internacionalidades reales, filtradas al PASADO (año < y0).
+
+    Dos granos combinados con honestidad anti-spoilers:
+      - filas por año natural de stat_national (y): [año, idxEquipo, part,
+        gol] — solo años cerrados antes de la temporada del pack;
+      - etapas del infobox de national (s) para los equipos SIN filas por
+        año: [inicio, fin, idxEquipo, caps, goles]. La etapa terminada
+        antes de la temporada enseña sus totales finales; la que estaba
+        EN CURSO se censura (fin=0, caps/goles=-1 -> '—'): sus números
+        reales son una foto del final de la carrera y filtrarían el
+        futuro. Etapas que empiezan en y0 o después ni siquiera existen.
+
+    Equipos con token compacto: ISO alpha-2 ('ES') o token especial de 3
+    letras ('ENG', 'YUG'…), con sufijo '-NN' para categorías juveniles
+    ('ES-21', 'PT-16'). El motor traduce con Intl.DisplayNames + la tabla
+    manual de i18n.js. Devuelve {"t": [...], "y": [...], "s": [...]} o
+    None si no hay nada que contar.
+    """
+    years = nt_year.get(qid) or {}
+    stints = nt_stints.get(qid) or []
+    teams, tidx = [], {}
+
+    def slot(token: str, lv: int) -> int:
+        key = token if not lv else f"{token}-{lv}"
+        if key not in tidx:
+            tidx[key] = len(teams)
+            teams.append(key)
+        return tidx[key]
+
+    out_y = []
+    con_year_rows = set()
+    for (token, lv), slotrows in sorted(years.items()):
+        for y in sorted(slotrows):
+            if y >= y0:
+                continue
+            apps, goals = slotrows[y]
+            out_y.append([y, slot(token, lv), apps, goals])
+        if slotrows and any(y < y0 for y in slotrows):
+            con_year_rows.add((token, lv))
+
+    out_s = []
+    for sy, ey, token, lv, caps, goals in stints:
+        if (token, lv) in con_year_rows:
+            continue  # el desglose por año ya cuenta esta selección
+        if sy >= y0:
+            continue  # etapa futura: ni existe en la temporada del pack
+        if ey < y0:
+            out_s.append([sy, ey, slot(token, lv), caps, goals])
+        else:
+            out_s.append([sy, 0, slot(token, lv), -1, -1])  # censurada: en curso
+
+    if not out_y and not out_s:
+        return None
+    out_y.sort()
+    out_s.sort()
+    return {"t": teams, "y": out_y, "s": out_s}
+
+
 def facts_for(qid: str, club_qid: str, club_title: str, y0: int,
               career: dict, stats: dict) -> dict:
     stints = career.get(qid) or []
@@ -582,7 +834,8 @@ def facts_for(qid: str, club_qid: str, club_title: str, y0: int,
 
 
 def inject_pack(path: Path, idx: tuple) -> tuple[int, int]:
-    career, stats, cal_tendency, membership, loans, titles, comps, cal_qid = idx
+    (career, stats, cal_tendency, membership, loans, titles, comps, cal_qid,
+     nt_year, nt_stints) = idx
     pack = json.loads(path.read_text(encoding="utf-8"))
     y0 = norm_label_year(pack.get("season_label") or "")
     hit = total = 0
@@ -593,9 +846,8 @@ def inject_pack(path: Path, idx: tuple) -> tuple[int, int]:
         for p in club.get("squad") or []:
             qid = p.get("qid")
             if not qid:
-                p.pop("f", None)
-                p.pop("tr", None)
-                p.pop("pal", None)
+                for k in ("f", "tr", "pal", "nt"):
+                    p.pop(k, None)
                 continue
             f = facts_for(qid, cqid, title, y0, career, stats)
             if f:
@@ -613,6 +865,11 @@ def inject_pack(path: Path, idx: tuple) -> tuple[int, int]:
                 p["pal"] = pal
             else:
                 p.pop("pal", None)
+            nt = internac_for(qid, y0, nt_year, nt_stints)
+            if nt:
+                p["nt"] = nt
+            else:
+                p.pop("nt", None)
         if club_hit:
             hit += 1
             total += club_hit
@@ -626,7 +883,8 @@ def inject_all(only: Path | None = None, resume: bool = False) -> tuple[int, int
         return 0, 0, 0
     print("[facts] cargando trayectorias, stats, membresías y palmarés de club...")
     idx = load_indexes()
-    career, stats, cal_tendency, membership, loans, titles, comps, cal_qid = idx
+    (career, stats, cal_tendency, membership, loans, titles, comps, cal_qid,
+     nt_year, nt_stints) = idx
     print(f"[facts] {len(career)} trayectorias, {len(stats)} jugadores con stats de liga, "
           f"{len(titles)} clubes/raíces con títulos")
     paths = [only] if only else sorted(SEASONS_DIR.glob("*.json"))
