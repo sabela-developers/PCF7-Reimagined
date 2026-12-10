@@ -2686,3 +2686,18 @@ se quiere.
 **Sin tocar**: `nul` y los tools/_probe-*.mjs sueltos son del flujo de
 depuración — borrables cuando alguien limpie. smoke-panoramica.mjs sigue
 verificando la feature revertida (borrar al tocarlo).
+
+## Relevo 2026-12-10 (tarde) — PENDIENTE INMEDIATO: PIZARRA TÁCTICA 2D
+
+**El usuario ha descargado `C:/Users/jquin/Downloads/pizarra_t_ctica_simulador_2d.html`
+(98 KB, HTML autocontenido, bajado el 10-12 a las 15:21) y pide INCORPORARLO
+A TÁCTICAS.** Es la primera tarea de la próxima sesión: leer el archivo,
+entender qué simulador/pizarra 2D trae y fusionarlo con la pestaña Pizarra
+del manager (public/js/app.js — la táctica ya tiene pizarra/avanzadas con
+vectores, ver smoke-tactica.mjs). Decidir con criterio: si es una simulación
+de jugada animada puede vivir en la pestaña «Simulación de jugada» de
+tácticas avanzadas. Verificar en vivo tras integrar.
+
+Ya hecho hoy: Empleados F1 completo (18387da), fix modal predefinidas +
+palmarés (6093ffe). Cosecha de fotos: shards vivos, vigilante republicando
+solo; cuando mueran, última pasada de export_player_photos.py.
