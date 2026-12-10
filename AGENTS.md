@@ -40,7 +40,7 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
 - Al portar futuras mejoras del usuario desde Descargas, reaplicar estos
   parches (diff corto, buscar PCF_EXTERNAL_DATA / packboot).
 
-## Medios: fotos de jugadores en la Base de datos (2026-12-07)
+## Medios: fotos de jugadores en la Base de datos (2026-12-07, pipeline reparado 2026-12-10)
 
 La cosecha deja los webp en artifacts/media/jugadores/<qid>.webp; el juego NO
 los ve hasta publicarlos: `python tools/db/export_player_photos.py` copia lo
@@ -48,6 +48,28 @@ nuevo a public/media/jugadores y regenera indice.json (lista de qids). Es
 incremental e idempotente — hay que rerunnablearlo tras cada tanda de cosecha.
 El frontend (database.js) carga el indice una vez y monta la foto sobre el
 avatar SVG con retirada onerror; sin indice queda el arte vectorial.
+
+Pipeline completo (2026-12-10, sesión de la línea de datos):
+- `cmd /c tools/db/lanza_cosecha.cmd` — relanzador desacoplado: 4 shards de
+  jugadores + 1 proceso de escudos + el vigilante de republicación. Reanudable
+  (skip por fichero existente), se puede ejecutar tras cortes. OJO: comprobar
+  antes que no haya shards vivos (duplicar cosecha = estrangulamiento).
+- harvest_media.py multipasada: la petición va directa a thumb.wikimedia.org
+  derivada localmente por md5 del nombre (url_cdn — cero saltos de wiki; el
+  wiki y upload.wm.o son los hosts que penalizan con 429/Retry-After 600).
+  UN intento por ítem y pasada, sin dormir penalizaciones; los err se
+  reintentan en la pasada siguiente del mismo proceso y los 404/403 quedan
+  en memoria "perma" sin repedir. El proceso termina solo cuando una pasada
+  no baja nada ni deja err. throttle() 2.5s/proceso — OJO: fue código muerto
+  hasta 2026-12-10 (nunca se llamaba) y por eso el ritmo real se disparó.
+- `tools/db/republica_media.py` — vigilante en marcha junto a la cosecha:
+  republica a public/media cada 30 min (jugadores y escudos).
+- escudos: mismo pipeline con `export_escudos.py`; frontend graphics.js
+  monta el webp como `<image>` dentro del SVG del crest (procedural si falta).
+  Límite duro: los escudos "Fair use" (Real Madrid, Atlético, Sevilla,
+  Valencia…) NO están en Commons — nunca tendrán escudo real; el negativo
+  del harness los usa de control permanente. Techo medido 2026-12-10: ~50%
+  de jugadores 2000/01 y ~59% de 2026/27 tienen photo_url en Commons.
 
 ## Relevo entre sesiones (regla permanente)
 
@@ -355,6 +377,21 @@ en  — leerlo antes de tocar el manager.
   SEIS pantallas con la sonda tools/_probe-scrolls-cal.mjs (lateral 0; si se
   añade contenido al lateral hay que recomprimir). El pie serio de seguros
   ya no lleva la etiqueta «SUELDO SEMANAL»: las sumas van bajo su columna.
+- `node tools/visual/smoke-media-db.mjs` — e2e de MEDIOS REALES en la Base
+  de datos (ladrillo harvester webp 2026-12-10): fotos de jugadores y
+  escudos cosechados llegan publicados a la UI. DIRIGIDO POR DATOS (robusto
+  ante el avance de la cosecha): lee los índices publicados y el pack
+  2000/01 antes de arrancar y elige controles en vivo — jugador con foto
+  (img.db-avfoto montada y CARGADA: naturalWidth>0 en fila de plantilla y
+  en ficha), jugador sin foto (0 imgs, avatar SVG de fallback), club con
+  escudo (`<image>` en el crest de la rejilla + el webp sirve 200), club
+  sin escudo (procedural). Además audita la consistencia índice↔ficheros:
+  todo qid publicado tiene webp real no vacío en public/media. OJO: los
+  negativos son dinámicos por construcción (primer ítem FUERA del índice),
+  siempre correctos aunque la cobertura crezca; el techo Commons es ~50-59%
+  y los crests Fair use (Madrid, Atlético…) nunca entrarán — si algún día
+  falla el «imposible» del negativo de escudos, revisar antes de creerse
+  el avance.
 
 ## Marco del escenario (2026-12-06, corregido 2026-12-09)
 

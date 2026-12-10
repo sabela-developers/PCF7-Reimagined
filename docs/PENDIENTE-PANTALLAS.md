@@ -1,4 +1,83 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — slice 0 de entre-temporadas TERMINADO: cierre de temporada rico)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — pipeline de MEDIOS reparado: cosecha CDN multipasada + republicacion automatica)
+
+
+## Sesion 2026-12-10 (linea datos, madrugada II): HARVESTER DE IMÁGENES WEBP — pipeline reparado de raíz, publicado y verificado e2e
+
+- TANDA: candidato b) del orden del relevo. El a) (desborde de alineación)
+  sigue en manos de la paralela: sus cambios CSS sin commitear en
+  public/css/styles.css datan de esta misma noche (0:44) y apuntan a esa
+  línea — no se ha tocado. SIN veredicto del usuario sobre la panorámica NI
+  respuestas a las 4 preguntas de ENTRE-TEMPORADAS: prohibida la transición
+  de temporada, como siempre.
+- DIAGNÓSTICO (por qué la cosecha llevaba 2 días a 0.0/s sin terminar):
+  · Los 5 procesos de cosecha seguían "vivos" desde el 08/12 pero a ritmo
+    glacial — NO zombis congelados, sino en purgatorio de estrangulamiento.
+  · Causa raíz triple: (1) throttle() era CÓDIGO MUERTO — definido y nunca
+    llamado: el ritmo real era fetch+1.2s por proceso, ~2 req/s agregadas
+    sostenidas durante días; (2) cada ítem costaba 3 peticiones porque la
+    URL del parquet es Special:FilePath y la cadena de redirects pasa por
+    el wiki (capa de aplicación, la que estrangula) antes de llegar al CDN;
+    (3) al recibir 429 con Retry-After: 600 el harvester DORMÍA la
+    penalización dentro de la pasada — hasta 40 minutos por ítem erróneo —
+    y al reanudar reintentaba siempre los mismos err envenenados.
+  · El proyecto ya conocía la mitad del problema (canon harvest_coaches/
+    stadiums 2026-12-07: cdn_url + RA>120=fallo de pasada) pero nunca se
+    portó a harvest_media.
+- PIEZA (tools/db/harvest_media.py, reescritura mínima medida):
+  · url_cdn(): deriva la miniatura DIRECTA en thumb.wikimedia.org por md5
+    del nombre canónico — verificado en vivo que la cadena FilePath acaba
+    en ese host y que md5(nombre) cuadra la ruta real (/1/1c/Fred_da_Silva).
+    1 petición por ítem al CDN de borde, cero saltos de wiki. 404 de la
+    derivación (fichero local de otro proyecto) cae al FilePath clásico;
+    429/5xx NO cae al wiki (no machacar otro host cuando estrangulan).
+    Anchos redondeados a estándar thumbor (330 jugadores, 250 escudos);
+    svg deriva a .png. Validada con diacríticos/paréntesis 8/8 ok.
+  · UN solo intento por ítem y pasada: nada de dormir backoffs ni
+    Retry-After — el reintento lo hace la multipasada.
+  · run() MULTIPASADA: al terminar la lista vuelve a empezar en el mismo
+    proceso; los err se reintentan con la sanción ya decaída, los 404/403
+    quedan en memoria "perma" sin repedir, y el proceso termina solo cuando
+    una pasada no baja nada ni deja err. --limite sigue siendo una pasada.
+  · throttle() 2.5s/proceso POR FIN llamado de verdad.
+  · MEDIDA: de 0.0/s a 17-18/s por shard en el replay y err≈0; en la primera
+    media hora tras el relanzamiento la cobertura de La Liga 2000/01 pasó de
+    31/412 a crecer sostenidamente (ritmo real en fresco ~1 ítem/3s/proceso
+    — la primera pasada completa debería cerrarse en horas, no en semanas).
+- PIEZA 2: `tools/db/lanza_cosecha.cmd` (relanzador desacoplado commiteado:
+  4 shards + escudos + vigilante; sustituye al run_harvest.cmd monolítico
+  viejo y documenta el aviso de no duplicar) y `tools/db/republica_media.py`
+  (vigilante que republica a public/media cada 30 min — el paso manual que
+  AGENTS.md mandaba "rerunnear tras cada tanda" ya no depende de nadie).
+- PUBLICADO: 9142 fotos de jugadores (1379 nuevas) y 1688 escudos (208
+  nuevos) a public/media + índices regenerados; el vigilante sigue
+  republicando lo que la cosecha vaya completando.
+- HARNESS NUEVO tools/visual/smoke-media-db.mjs VERDE: dirigido por datos
+  (lee índices + pack antes de arrancar, controles dinámicos robustos ante
+  el crecimiento de cobertura) — foto cargada de verdad (naturalWidth>0) en
+  fila y ficha, escudo <image> en rejilla con recurso 200, fallback SVG/
+  procedural intacto en los negativos, consistencia índice↔ficheros auditada.
+  Capturas artifacts/visual/media-*.png (Alkorta 2000/01 con foto real).
+- VERIFICACION: npm test 15/15, npm run build, harness verde. AGENTS.md
+  actualizado (sección Medios reescrita con el pipeline + entrada del harness).
+- ESTADO AL CERRAR: cosecha corriendo con el código nuevo (4 shards +
+  escudos + republica, lanzada 1:46). Techo Commons medido: 50% de
+  jugadores 2000/01, 59% de 2026/27 — el resto NO existe en licencia libre;
+  escudos Fair use (Madrid, Atlético, Sevilla, Valencia…) jamás entrarán.
+  fasttrack_escudos.py sigue sin commitear (línea ajena) pero su misión
+  queda absorbida por la cosecha general reparada.
+- SIGUIENTE (orden de candidatos):
+  a) el desborde de alineación (smoke-i18n-familia ROJO estructural) — sigue
+     siendo de la paralela mientras no se cierre; si su trabajo sin commitear
+     en styles.css lleva horas muerto al abrir la sesión, valorar tomarlo;
+  b) cuando el usuario responda ENTRE-TEMPORADAS: slice 1 (transición con
+     potencial/retiradas/envejecimiento);
+  c) perfiles redactados desde hechos (segunda parte del bloque 4);
+  d) al abrir la sesión: mirar tail de tools/db/harvest_shard*.log — si la
+     primera pasada terminó, los procesos muerden los err transitorios en
+     pasadas sucesivas; si han muerto solos (FIN: sin trabajo aprovechable)
+     la cosecha está COMPLETA y solo queda disfrutarla. La republicación es
+     automática mientras el vigilante viva; si no vive, ejecutar a mano
+     export_player_photos.py + export_escudos.py.
 
 
 ## Sesion 2026-12-10 (linea mundo vivo, madrugada): SLICE 0 DE ENTRE-TEMPORADAS — cierre de temporada rico TERMINADO
