@@ -173,6 +173,16 @@ PCF.league = (() => {
         addNews('El club presenta a su estructura deportiva para la temporada. Revisa el cuerpo técnico en Empleados.', {}, 'Club');
       }
     }
+    /* Verano del entre-temporadas (slice 1): las retiradas de tus veteranos
+       y el balance del mundo se lloran en el arranque de la temporada nueva. */
+    if (D.offseason && Array.isArray(D.offseason.retired) && D.offseason.retired.length) {
+      D.offseason.retired.forEach(r => {
+        addNews('{name} cuelga las botas a los {age} años. El club le agradece una carrera entera de servicio.', { name: r.name, age: r.age }, 'Club');
+      });
+    }
+    if (D.offseason && D.offseason.retiredAll > 0) {
+      addNews('El verano ha cambiado el fútbol: {n} jugadores de la Liga han puesto fin a su carrera.', { n: D.offseason.retiredAll }, 'Liga');
+    }
     {
       const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));
       addNews('La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.', { n: eu ? Math.round(D.startBudget * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(D.startBudget * PCF.moneyEraK())), u: '@' + (eu ? 'euros' : 'pesetas') }, 'Club');

@@ -2281,6 +2281,7 @@
 
     partido() {
       const s = S();
+      const nextSeasonLabel = () => (window.PCF && PCF.evolution ? PCF.evolution.pack.nextSeasonLabel(D.season) : D.season);
       if (L.over) {
         /* Cierre de temporada rico (slice 0 de entre-temporadas): campeón
            real de la simulación, la trayectoria del club, los Pichichi y
@@ -2340,7 +2341,9 @@
             </div>
             ${SECTIONS.trofeosLiga()}
             <div class="match__actions"><button class="btn" data-open="clasificacion">${t('Ver clasificación')}</button>
-            <button class="btn btn--danger" data-action="reset">${t('Nueva temporada')}</button></div></div>`
+            <button class="btn" data-action="next-season">${t('Jugar la {season}', { season: nextSeasonLabel() })}</button>
+            <button class="btn btn--ghost" data-action="reset">${t('Repetir la temporada')}</button></div>
+            <p class="fin__next">${t('El mundo seguirá girando: tu plantilla envejece un año, los veteranos cuelgan las botas y el mercado se regenera.')}</p></div>`
         };
       }
       s.ev = L.nextPlayable(s.ev);
@@ -2956,6 +2959,22 @@
       applySettings();
     },
     reset() { L.reset(); closeModal(); renderAll(); toast(t('Nueva temporada {season} lista', { season: D.season })); tip(); },
+    /* Entre-temporadas (slice 1): el botón principal del cierre de temporada.
+       La evolución corre en packboot.continueSeason — si falla, el overlay
+       se retira solo y el toast explica el callejón. */
+    'next-season'() {
+      if (!window.PCF || !PCF.packboot || !PCF.packboot.continueSeason || !PCF.evolution) {
+        toast(t('La transición de temporada no está disponible en esta partida.'));
+        return;
+      }
+      if (!PCF.packboot.active()) {
+        toast(t('La transición de temporada solo existe en las ligas reales por ahora.'));
+        return;
+      }
+      PCF.packboot.continueSeason(L.state.squad).then(ok => {
+        if (!ok) toast(t('No se pudo cerrar la temporada — inténtalo de nuevo.'));
+      });
+    },
     sound() {
       SET.set('sfx', !SET.get('sfx'));
       if (SET.get('sfx')) Sound.click();

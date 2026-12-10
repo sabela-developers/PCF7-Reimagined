@@ -91,6 +91,7 @@ PCF.packboot = (() => {
       D.stadiumCapacity = p.economy.stadiumCapacity;
     }
     D.youth = Array.isArray(p.youth) ? p.youth : [];
+    if (p.offseason) D.offseason = p.offseason;
     if (p.leaguePlayers && Object.keys(p.leaguePlayers).length) D.leaguePlayers = p.leaguePlayers;
     if (p.segundaTeams && p.segundaTeams.length) D.segundaTeams = p.segundaTeams;
     if (p.uefaTeams && p.uefaTeams.length) D.uefaTeams = p.uefaTeams;
@@ -846,8 +847,68 @@ PCF.packboot = (() => {
     return go;
   }
 
+  /* ---------------------------------------------------------------------
+     CONTINUESEASON — transición entre temporadas (slice 1 de
+     entre-temporadas): el pack original se evoluciona un año con la
+     plantilla real del jugador al mando y se re-deriva el payload con la
+     maquinaria de siempre. El mundo diverge solo en lo que el jugador
+     toca; la base de datos histórica NO se realimenta con el pack
+     sintético (es ficción divergente, no archivo — feedDB queda fuera).
+     runtimeSquad: L.state.squad al cerrar la temporada.
+     --------------------------------------------------------------------- */
+  async function continueSeason(runtimeSquad) {
+    busy(true);
+    try {
+      if (!booted) throw new Error('sin partida de pack activa');
+      await loadWorld();
+      const entry = REG && REG[booted.season + '|' + booted.country + '|' + Number(booted.tier)];
+      if (!entry) throw new Error('liga no encontrada en el registro');
+      const res = await fetch('data/seasons/' + entry.pack + '.json');
+      if (!res.ok) throw new Error('pack ' + res.status);
+      const pack = await res.json();
+      const sk = String(booted.season).slice(0, 4) + '-' + String(booted.season).slice(-2);
+      let intl = null;
+      try {
+        const ri = await fetch('data/intl/' + sk + '.json');
+        if (ri.ok) intl = await ri.json();
+      } catch (e) { /* sin digest: mercado solo doméstico */ }
+
+      const evolved = PCF.evolution.pack.evolvePack(pack, runtimeSquad, booted.team);
+      const nextSeason = PCF.evolution.pack.nextSeasonLabel(booted.season);
+      /* sel lleva la etiqueta NUEVA de temporada: derive la usa solo para
+         rotular (season, seasonStart, saveKey) — la composición de la liga
+         sigue saliendo del entry original, misma liga sin ascensos aún. */
+      const sel = {
+        season: nextSeason,
+        country: booted.country,
+        tier: booted.tier,
+        team: booted.team,
+        name: (PCF.DATA && (PCF.DATA.userManager || PCF.DATA.manager)) || ''
+      };
+      const payload = derive(evolved.pack, sel, entry, intl);
+      /* Las retiradas del verano viajan en el payload: league.js las
+         convierte en noticias del arranque — el mundo llora a sus veteranos. */
+      payload.offseason = {
+        from: booted.season,
+        retired: evolved.retired.filter(r => r.mine).map(r => ({ name: r.name, age: r.age, pos: r.pos })),
+        retiredAll: evolved.summary.retiredAll
+      };
+      try {
+        localStorage.setItem(BOOT_KEY, JSON.stringify(payload));
+        sessionStorage.setItem('pcf7-entrar', '1');
+      } catch (e) { /* almacenamiento lleno o deshabilitado */ }
+      location.reload();
+      return true;
+    } catch (err) {
+      console.error('[packboot] no se pudo cerrar la temporada', err);
+      busy(false);
+      return false;
+    }
+  }
+
   return {
     loadWorld, prepare, ensureLeague, leagueReady,
+    continueSeason,
     feedDB,
     alias: aliasClub,
     booted: () => booted,
