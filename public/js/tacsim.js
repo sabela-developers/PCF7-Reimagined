@@ -1,21 +1,22 @@
 /* =========================================================================
-   PC FÚTBOL 7 · REMAKE — SIMULADOR 2D DE JUGADA (chapas en canvas)
-   Adaptado con criterio del «Mánager Táctico 98 — Pizarra y Simulador 2D»
-   que el usuario aportó en Descargas (pizarra_t_ctica_simulador_2d.html):
-   se conserva el alma del simulador en tiempo real (chapas que interpolan
-   posiciones, balón con pases, robos, remates y registro de sucesos) y se
-   rehace todo lo que no casa con el juego:
+   PC FÚTBOL 7 · REMAKE — PIZARRA Y SIMULADOR 2D DE JUGADA
+   Port fiel del «Mánager Táctico 98 — Pizarra y Simulador 2D» que el usuario
+   aportó en Descargas (pizarra_t_ctica_simulador_2d.html), integrado con los
+   datos del juego:
 
-   · El once es el TUYO de verdad (s.xi) y el rival es tu próximo oponente
-     real del calendario, con sus jugadores cuando el pack los conoce.
-   · Lo que se ve es lo que dibujaste: las flechas de ataque/defensa, la
-     amplitud, la altura de línea, la compacidad, el foco, el seguimiento
-     del balón y los marcajes individuales gobiernan el movimiento.
-   · Sin Tailwind ni dependencias: canvas 2D vanilla y la paleta del juego.
-   · Campo vertical como el resto de la táctica (se ataca hacia arriba).
+   · Campo HORIZONTAL como el original: se ataca de izquierda a derecha,
+     césped a franjas con viñeta, redes en las porterías y banquillos.
+   · PIZARRA interactiva: arrastras tus chapas en cada fase (con balón /
+     sin balón), dibujas flechas de desmarque, diagonal, repliegue y
+     marcaje al hombre tirando desde la chapa, y mueves la línea de presión.
+   · SIMULACIÓN en tiempo real que ejecuta lo dibujado: las flechas mandan
+     en el movimiento, el marcaje pega al rival, la presión gobierna el
+     robo y el desgaste. Chapas 3D con dorsal, nombre y barra de energía.
+   · El once es el TUYO de verdad y el rival tu próximo oponente real.
+   · Lo dibujado SE GUARDA en la táctica avanzada (runs/marking/positions):
+     es el mismo dibujo que gobierna el partido y las otras pestañas.
 
-   No es el motor del partido ni una predicción: es la pizarra en movimiento,
-   el laboratorio donde el míster ve su dibujo ejecutarse.
+   No es el motor del partido ni una predicción: es la pizarra en movimiento.
    ========================================================================= */
 window.PCF = window.PCF || {};
 
@@ -24,26 +25,38 @@ PCF.tacsim = (() => {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const t = (k, p) => (PCF.i18n ? PCF.i18n.t(k, p) : k);
 
-  /* ---------- estado ---------- */
-  let st = null;          // estado vivo de la simulación (persiste entre remontajes)
-  let cfg = null;         // configuración vigente (participantes, kits, acceso al modelo)
-  let dom = null;         // referencias de la vista montada
-  let raf = null;         // id del requestAnimationFrame en curso
-  let lastTs = 0;         // sello del frame anterior
-  let orphanSince = 0;    // desde cuándo no hay canvas en el DOM (para morir)
+  let cfg = null;          // configuración vigente (participantes, kits, live)
+  let dom = null;          // referencias de la vista montada
+  let st = null;           // estado de la simulación
+  let board = null;        // estado de la pizarra (modo, fase, herramienta)
+  let raf = null;
+  let lastTs = 0;
+  let orphanSince = 0;
 
   const SPEED_STEPS = [1, 2, 4];
 
+  /* ---------- coordenadas ----------
+     Dentro del simulador todo es horizontal normalizado 0-1:
+       x = dirección de ataque del usuario (0 portería propia, 1 la rival)
+       y = anchura (0 banda superior, 1 banda inferior)
+     El juego guarda las posiciones en vertical 0-100 (x anchura,
+     y pequeño = ataque del usuario). La conversión es una rotación:
+       hx = 1 - vy/100      hy = vx/100
+     y sirve igual para los rivales porque su espejo ya viene invertido. */
+  const v2h = (vx, vy) => ({ x: 1 - vy / 100, y: vx / 100 });
+  const hRun2v = (dxh, dyh) => ({ dx: Math.round(dyh * 100), dy: Math.round(-dxh * 100) });
+
   /* ---------- construcción del estado ---------- */
-  function freshState(c) {
-    const users = c.users.map((u, i) => ({
-      ...u, idx: i, x: u.baseX, y: u.baseY, pulse: 0
+  function freshSim(c) {
+    const pos = positions();
+    const users = c.users.map((u, i) => u && ({
+      ...u, idx: i, x: pos.attack[i].x, y: pos.attack[i].y, pulse: 0, energy: 100
     }));
-    const opps = c.opp.players.map((o, i) => ({
-      ...o, idx: i, x: o.baseX, y: o.baseY, pulse: 0
-    }));
+    const opps = c.opp.players.map((o, i) => {
+      const h = v2h(o.baseX, o.baseY);
+      return { ...o, idx: i, x: h.x, y: h.y, baseHx: h.x, baseHy: h.y, pulse: 0 };
+    });
     const s = {
-      sig: c.sig,
       minute: 0, scoreH: 0, scoreA: 0,
       possTicksH: 50, possTicksA: 50,
       shotsH: 0, shotsA: 0,
@@ -52,11 +65,10 @@ PCF.tacsim = (() => {
       celebrate: 0, celebrateSide: null,
       halfNoted: false,
       users, opps,
-      ball: { x: 50, y: 50, vx: 0, vy: 0, owner: null, target: null, timer: 0.6, trail: [] },
+      ball: { x: 0.5, y: 0.5, vx: 0, vy: 0, owner: null, target: null, timer: 0.6, trail: [] },
       log: [], logVer: 0,
       lastStealLog: -8,
     };
-    // saque inicial: un mediocentro tuyo mueve el balón
     let opener = users.findIndex(u => u && u.pos === 'MED');
     if (opener < 0) opener = users.findIndex(Boolean);
     s.ball.owner = { side: 'h', idx: Math.max(0, opener) };
@@ -72,14 +84,94 @@ PCF.tacsim = (() => {
     st.logVer++;
   }
 
-  /* ---------- configuración y montaje ----------
-     app.js llama a configure() cada vez que monta la pestaña: si la firma
-     (formación + once + rival) cambió, la jugada empieza de nuevo; si solo
-     retocaste flechas, el dibujo nuevo se lee en vivo sin reiniciar. */
+  /* ---------- el dibujo: posiciones por fase y flechas ----------
+     Vive en tactics.advanced para que el mismo dibujo gobierne el partido:
+       simpos = { attack: {slot:{x,y}}, defense: {...} }  (horizontal 0-1,
+                 solo lo que el míster arrastró fuera de su sitio base)
+       runs.attack/defense[slot] = {dx,dy} en unidades de campo vertical
+                 (lo que el motor del partido ya consume) — las flechas de
+                 desmarque/diagonal/repliegue se vuelcan aquí al dibujarlas
+       marking[slot] 0/1/2 — la flecha de marcaje es el individual (2)
+       simarrows = { attack: {slot:{type,toX,toY}}, defense: {...} } — la
+                 flecha tal cual se dibujó (tipo y punta), para repintarla
+                 igual al volver y conservar la diagonal frente al desmarque
+       simmark[slot] = índice del rival marcado */
+  function adv() { return cfg && cfg.live ? cfg.live() : {}; }
+
+  function positions() {
+    const a = adv();
+    const sp = a.simpos || {};
+    const out = { attack: {}, defense: {} };
+    cfg.users.forEach((u, i) => {
+      if (!u) return;
+      const base = v2h(u.baseX, u.baseY);
+      const defBase = u.pos === 'POR'
+        ? { x: base.x, y: base.y }
+        : { x: clamp(base.x - 0.20, 0.05, 0.9), y: clamp(0.5 + (base.y - 0.5) * 0.82, 0.06, 0.94) };
+      out.attack[i] = (sp.attack && sp.attack[i]) || base;
+      out.defense[i] = (sp.defense && sp.defense[i]) || defBase;
+    });
+    return out;
+  }
+
+  /* flechas efectivas: las dibujadas en la pizarra (simarrows) o derivadas
+     de los runs guardados en otras pestañas */
+  function arrowsOf() {
+    const a = adv();
+    const out = { attack: {}, defense: {} };
+    const pos = positions();
+    ['attack', 'defense'].forEach(phase => {
+      const bag = (a.simarrows && a.simarrows[phase]) || {};
+      Object.keys(bag).forEach(k => { out[phase][k] = bag[k]; });
+      const runs = (a.runs && a.runs[phase]) || {};
+      Object.keys(runs).forEach(k => {
+        if (out[phase][k] || !runs[k]) return;
+        const p = pos[phase][k];
+        if (!p) return;
+        // del vector vertical al desplazamiento horizontal de la pizarra
+        const dxh = -runs[k].dy / 100, dyh = runs[k].dx / 100;
+        out[phase][k] = {
+          type: phase === 'attack' ? 'run' : 'back',
+          toX: clamp(p.x + dxh, 0.04, 0.96), toY: clamp(p.y + dyh, 0.06, 0.94)
+        };
+      });
+    });
+    return out;
+  }
+
+  function persist() {
+    // vuelca el dibujo de la pizarra al modelo de táctica avanzada
+    if (!cfg || !cfg.live) return;
+    const a = cfg.live();
+    if (!a.simarrows) a.simarrows = { attack: {}, defense: {} };
+    if (!a.simpos) a.simpos = { attack: {}, defense: {} };
+    if (PCF.league && PCF.league.saveTactics) PCF.league.saveTactics();
+    else if (window.L && L.saveTactics) L.saveTactics();
+  }
+
+  function pressureX() {
+    // la línea de presión se deriva del slider «línea» de la táctica (0-3):
+    // cuanto más alta la línea, más lejos de tu portería sale el equipo
+    const line = clamp(Number(adv().line || 0), 0, 3);
+    return 0.26 + line * 0.13;
+  }
+
+  /* ---------- configuración y montaje ---------- */
   function configure(c) {
     cfg = c;
-    if (!st || st.sig !== c.sig) {
-      st = freshState(c);
+    if (!board || board.sig !== c.sig) {
+      board = {
+        sig: c.sig,
+        mode: 'board',          // 'board' edición | 'sim' simulación
+        phase: 'attack',        // fase que se edita/contempla
+        tool: 'move',           // move | run | cut | back | mark
+        drag: null,             // arrastre vivo
+        hover: -1,
+      };
+      st = null;
+    }
+    if (!st) {
+      st = freshSim(c);
       pushLog(t('Saque inicial: tus chapas ejecutan el dibujo activo contra {team}.', { team: c.opp.name }));
     }
     return st;
@@ -100,76 +192,142 @@ PCF.tacsim = (() => {
       play: root.querySelector('[data-tsim-play]'),
       speeds: [...root.querySelectorAll('[data-tsim-speed]')],
       badge: root.querySelector('[data-tsim-badge]'),
+      tools: [...root.querySelectorAll('[data-tsim-tool]')],
+      phases: [...root.querySelectorAll('[data-tsim-phase]')],
+      modeBtns: [...root.querySelectorAll('[data-tsim-mode]')],
+      boardBar: root.querySelector('[data-tsim-boardbar]'),
+      simBar: root.querySelector('[data-tsim-simbar]'),
       logVer: -1,
     };
     orphanSince = 0;
+    if (dom.canvas && !dom.canvas._tsimBound) {
+      dom.canvas._tsimBound = true;
+      dom.canvas.addEventListener('mousedown', e => pointerDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', e => pointerMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', pointerUp);
+      dom.canvas.addEventListener('touchstart', e => {
+        if (e.touches.length) { e.preventDefault(); pointerDown(e.touches[0].clientX, e.touches[0].clientY); }
+      }, { passive: false });
+      window.addEventListener('touchmove', e => {
+        if (board && board.drag && e.touches.length) { e.preventDefault(); pointerMove(e.touches[0].clientX, e.touches[0].clientY); }
+      }, { passive: false });
+      window.addEventListener('touchend', pointerUp);
+    }
     syncControls();
     renderLog();
     tick0();
     ensureLoop();
   }
 
-  /* ---------- bucle ---------- */
-  function ensureLoop() {
-    if (raf == null) {
-      lastTs = 0;
-      raf = requestAnimationFrame(frame);
-    }
-  }
-
-  function frame(ts) {
-    raf = null;
-    // ¿sigue el canvas en el documento? los refrescos del juego rehacen el
-    // innerHTML; si hay uno nuevo nos recolgamos, y si no hay ninguno en un
-    // tiempo prudencial el bucle muere solo (nada de zombis de animación).
-    const inDom = dom && dom.canvas && document.contains(dom.canvas);
-    if (!inDom) {
-      const nuevo = document.querySelector('[data-tsim-canvas]');
-      if (nuevo && nuevo.closest('[data-tsim]')) {
-        mount(nuevo.closest('[data-tsim]'));
-      } else {
-        if (!orphanSince) orphanSince = ts;
-        if (ts - orphanSince > 2500) { dom = null; return; }
-      }
-    }
-    const dt = lastTs ? clamp((ts - lastTs) / 1000, 0, 0.05) : 0.016;
-    lastTs = ts;
-    if (dom && dom.canvas) {
-      step(dt);
-      draw();
-      syncHud();
-    }
-    raf = requestAnimationFrame(frame);
-  }
-
-  /* ---------- lectura del dibujo táctico ---------- */
-  const av = () => (cfg && cfg.live ? cfg.live() : {
-    width: 0, line: 0, compact: 0, focus: 1,
-    ball: { POR: 0, DEF: 1, MED: 1, DEL: 1 }, runs: { attack: {}, defense: {} }, marking: {}
-  });
-
-  function shapeOf(baseX, baseY) {
-    const a = av();
+  /* ---------- interacción de pizarra (modo board) ---------- */
+  function canvasNorm(clientX, clientY) {
+    const rect = dom.canvas.getBoundingClientRect();
     return {
-      x: clamp(50 + (baseX - 50) * (1 + a.width * 0.07), 4, 96),
-      y: clamp(baseY - a.line * 2.2 + (baseY - 50) * a.compact * 0.018, 5, 95),
+      x: clamp((clientX - rect.left) / rect.width, 0.02, 0.98),
+      y: clamp((clientY - rect.top) / rect.height, 0.03, 0.97),
     };
   }
 
-  function runOf(phase, i) {
-    const bag = (av().runs || {})[phase] || {};
-    return bag[i] || bag[String(i)] || null;
+  function hitUser(nx, ny, radius = 0.042) {
+    const pos = positions()[board.phase];
+    for (let i = 10; i >= 0; i--) {
+      const p = pos[i];
+      if (!p || !cfg.users[i]) continue;
+      // el campo es más ancho que alto: el golpeo se mide con la proporción
+      if (Math.hypot((p.x - nx) * 1.5, p.y - ny) <= radius) return i;
+    }
+    return -1;
   }
 
-  /* ---------- paso de simulación ---------- */
-  function step(dt) {
-    if (!st || st.paused || st.speed === 0 || st.finished) return;
-    const sdt = dt * st.speed;
+  function hitOpp(nx, ny, radius = 0.055) {
+    if (!st) return null;
+    for (let i = st.opps.length - 1; i >= 0; i--) {
+      const o = st.opps[i];
+      if (Math.hypot((o.baseHx - nx) * 1.5, o.baseHy - ny) <= radius) return o;
+    }
+    return null;
+  }
 
-    if (st.celebrate > 0) {
-      st.celebrate -= dt; // la pausa de gol corre en tiempo real
+  function pointerDown(cx, cy) {
+    if (!board || board.mode !== 'board' || !dom || !dom.canvas) return;
+    const { x, y } = canvasNorm(cx, cy);
+    // 1. la línea de presión se arrastra en la fase sin balón
+    if (board.phase === 'defense' && Math.abs(x - pressureX()) < 0.022) {
+      board.drag = { type: 'pressure' };
       return;
     }
+    const idx = hitUser(x, y);
+    if (idx >= 0) {
+      board.drag = { type: board.tool === 'move' ? 'player' : 'arrow', idx, sx: x, sy: y, cx: x, cy: y };
+    }
+  }
+
+  function pointerMove(cx, cy) {
+    if (!board || !dom || !dom.canvas) return;
+    if (board.mode !== 'board') return;
+    const { x, y } = canvasNorm(cx, cy);
+    if (!board.drag) { board.hover = hitUser(x, y); return; }
+    const d = board.drag;
+    d.cx = x; d.cy = y;
+    if (d.type === 'player') {
+      const a = adv();
+      if (!a.simpos) a.simpos = { attack: {}, defense: {} };
+      if (!a.simpos[board.phase]) a.simpos[board.phase] = {};
+      a.simpos[board.phase][d.idx] = { x: clamp(x, 0.04, 0.96), y: clamp(y, 0.06, 0.94) };
+    } else if (d.type === 'pressure') {
+      const line = clamp(Math.round((x - 0.26) / 0.13), 0, 3);
+      if (line !== adv().line) adv().line = line;
+    }
+  }
+
+  function pointerUp() {
+    if (!board || !board.drag) return;
+    const d = board.drag;
+    board.drag = null;
+    if (d.type !== 'arrow') return;
+    const pos = positions()[board.phase][d.idx];
+    if (!pos) return;
+    const dist = Math.hypot((d.cx - pos.x) * 1.5, d.cy - pos.y);
+    if (dist < 0.05) return; // tirón demasiado corto: no es flecha
+    const a = adv();
+    if (!a.simarrows) a.simarrows = { attack: {}, defense: {} };
+    if (!a.simarrows[board.phase]) a.simarrows[board.phase] = {};
+    if (!a.runs) a.runs = { attack: {}, defense: {} };
+    if (!a.runs[board.phase]) a.runs[board.phase] = {};
+    const bag = a.simarrows[board.phase];
+
+    if (board.tool === 'mark') {
+      const oppT = hitOpp(d.cx, d.cy, 0.075);
+      if (!oppT) return; // el marcaje nace sobre un rival fantasma o no es nada
+      bag[d.idx] = { type: 'mark', oppIdx: oppT.idx };
+      if (!a.marking) a.marking = {};
+      a.marking[d.idx] = 2; // marcaje individual: lo que el partido entiende
+      pushLog(t('{p} fijado en marcaje al hombre sobre {o}.', { p: cfg.users[d.idx].name, o: oppT.name || ('#' + oppT.num) }));
+    } else {
+      const arr = { type: board.tool, toX: clamp(d.cx, 0.04, 0.96), toY: clamp(d.cy, 0.06, 0.94) };
+      bag[d.idx] = arr;
+      // el partido lee el vector en unidades de campo vertical
+      const v = hRun2v(arr.toX - pos.x, arr.toY - pos.y);
+      a.runs[board.phase][d.idx] = v;
+      const names = { run: 'Desmarque', cut: 'Diagonal', back: 'Repliegue' };
+      pushLog(t('{kind} de {p} dibujado en la pizarra.', { kind: t(names[board.tool] || 'Desmarque'), p: cfg.users[d.idx].name }));
+    }
+    if (st) st.logVer++;
+  }
+
+  /* borrar la flecha de una chapa: clic corto con herramienta de flecha */
+  function clearArrow(phase, idx) {
+    const a = adv();
+    if (a.simarrows && a.simarrows[phase]) delete a.simarrows[phase][idx];
+    if (a.runs && a.runs[phase]) delete a.runs[phase][idx];
+    if (phase === 'defense' && a.marking && a.marking[idx] === 2) delete a.marking[idx];
+  }
+
+  /* ---------- paso de simulación (horizontal: se ataca a la derecha) ---------- */
+  function step(dt) {
+    if (!st || board.mode !== 'sim' || st.paused || st.speed === 0 || st.finished) return;
+    const sdt = dt * st.speed;
+    if (st.celebrate > 0) { st.celebrate -= dt; return; }
 
     st.minute += sdt * 1.45;
     if (!st.halfNoted && st.minute >= 45) {
@@ -190,122 +348,120 @@ PCF.tacsim = (() => {
 
     const ball = st.ball;
     const mine = st.possession === 'h';
+    const pos = positions();
+    const arrows = arrowsOf();
     if (mine) st.possTicksH += sdt * 10; else st.possTicksA += sdt * 10;
 
-    /* --- chapas del usuario: el dibujo manda --- */
-    st.users.forEach((u) => {
+    /* desgaste: la presión alta cuesta piernas (como en el original) */
+    const pressFactor = 0.65 + pressureX() * 0.95;
+    st.users.forEach(u => {
+      if (!u) return;
+      const drain = (u.pos === 'DEL' ? 1.15 : u.pos === 'MED' ? 1.0 : u.pos === 'DEF' ? 0.85 : 0.4) * pressFactor * 0.34 * sdt;
+      u.energy = Math.max(12, u.energy - drain);
+    });
+
+    /* tus chapas: el dibujo manda */
+    st.users.forEach(u => {
       if (!u) return;
       if (u.pulse > 0) u.pulse = Math.max(0, u.pulse - dt * 3.5);
-      const shape = shapeOf(u.baseX, u.baseY);
-      let tx, ty;
-      if (mine) {
-        const run = runOf('attack', u.idx);
-        const wave = run ? 0.55 + 0.45 * Math.sin(st.minute * 0.85 + u.idx * 1.7) : 0;
-        tx = shape.x + (run ? run.dx * wave : 0) + (ball.x - 50) * 0.09;
-        ty = shape.y + (run ? run.dy * wave : 0) + (ball.y - u.y) * 0.05;
-        if (ball.owner && ball.owner.side === 'h' && ball.owner.idx === u.idx) {
-          // el portador conduce hacia la portería rival (arriba)
-          const focus = av().focus;
-          tx = clamp(u.x + (focus === 0 ? (50 - u.x) * 0.14 : focus === 2 ? (u.x < 50 ? -7 : 7) : 0), 5, 95);
-          ty = clamp(u.y - 9, 8, 95);
-        }
-      } else {
-        const run = runOf('defense', u.idx);
-        tx = shape.x + (run ? run.dx : 0) + (ball.x - 50) * 0.07;
-        ty = shape.y + (run ? run.dy : 0);
-        // marcaje individual/apoyo: sombrear al rival más cercano en zona
-        const mk = av().marking[u.idx] != null ? Number(av().marking[u.idx]) : (u.pos === 'DEL' ? 0 : 1);
-        if (mk > 0 && u.pos !== 'POR') {
-          let best = null, bd = 99;
-          st.opps.forEach((o) => {
-            if (o.pos === 'POR') return;
-            const d = Math.hypot(o.x - tx, o.y - ty);
-            if (d < bd) { bd = d; best = o; }
-          });
-          if (best && bd < (mk === 2 ? 26 : 16)) {
-            const gx = best.x, gy = best.y + 2.6; // lado de gol propio (abajo)
-            const f = mk === 2 ? 0.85 : 0.45;
-            tx = tx * (1 - f) + gx * f;
-            ty = ty * (1 - f) + gy * f;
-          }
-        }
-        // presión: los de la línea del balón salen a por él según su intensidad
-        const inten = clamp(Number((av().ball || {})[u.pos] ?? 1), 0, 3) / 3;
-        if (inten > 0 && u.pos !== 'POR') {
-          const dBall = Math.hypot(u.x - ball.x, u.y - ball.y);
-          if (dBall < 21) {
-            const f = inten * 0.66;
-            tx = tx * (1 - f) + ball.x * f;
-            ty = ty * (1 - f) + ball.y * f;
+      const phase = mine ? 'attack' : 'defense';
+      const base = pos[phase][u.idx] || pos.attack[u.idx];
+      let tx = base.x + (ball.x - 0.5) * 0.14;
+      let ty = base.y + (ball.y - 0.5) * 0.12;
+      const arr = arrows[phase][u.idx];
+      if (arr) {
+        if (mine && (arr.type === 'run' || arr.type === 'cut')) {
+          const wave = 0.58 + 0.42 * Math.sin(st.minute * 0.85 + u.idx);
+          tx = tx * (1 - wave) + arr.toX * wave;
+          ty = ty * (1 - wave) + arr.toY * wave;
+        } else if (!mine && arr.type === 'back') {
+          tx = tx * 0.32 + arr.toX * 0.68;
+          ty = ty * 0.32 + arr.toY * 0.68;
+        } else if (!mine && arr.type === 'mark') {
+          const target = st.opps[arr.oppIdx];
+          if (target) {
+            tx = target.x + 0.024; // lado de gol propio (a su derecha)
+            ty = target.y + (u.y > target.y ? 0.014 : -0.014);
           }
         }
       }
-      tx = clamp(tx, 4, 96); ty = clamp(ty, 5, 95);
-      const rate = Math.min(1, sdt * (2.0 + (u.ve || 70) / 70));
+
+      if (mine && ball.owner && ball.owner.side === 'h' && ball.owner.idx === u.idx) {
+        // el portador conduce hacia la portería rival (a la derecha)
+        tx = Math.min(0.9, u.x + 0.042);
+      }
+      if (!mine && u.pos !== 'POR') {
+        // presión sobre el portador según la intensidad del seguimiento
+        const inten = clamp(Number((adv().ball || {})[u.pos] ?? 1), 0, 3) / 3;
+        const dBall = Math.hypot((u.x - ball.x) * 1.5, u.y - ball.y);
+        if (inten > 0 && dBall < 0.17 && ball.x < pressureX() + 0.12) {
+          tx = ball.x + 0.015;
+          ty = ball.y;
+        }
+      }
+      tx = clamp(tx, 0.04, 0.95); ty = clamp(ty, 0.06, 0.94);
+      const speedStat = ((u.ve || 70) / 84) * (0.65 + 0.35 * (u.energy / 100));
+      const rate = Math.min(1, sdt * 2.4 * speedStat);
       u.x += (tx - u.x) * rate;
       u.y += (ty - u.y) * rate;
     });
 
-    /* --- chapas rivales: bloque espejo más simple --- */
-    st.opps.forEach((o) => {
+    /* rivales: bloque espejo — atacan hacia la izquierda */
+    st.opps.forEach(o => {
       if (o.pulse > 0) o.pulse = Math.max(0, o.pulse - dt * 3.5);
-      let tx = o.baseX + (ball.x - 50) * 0.08;
-      let ty = o.baseY;
+      let tx, ty;
       if (!mine) {
-        // atacan hacia abajo: se adelantan un paso y los de arriba oscilan
-        ty = o.baseY + 7 + (ball.y - o.y) * 0.06;
-        if (o.pos === 'DEL' || o.pos === 'MED') ty += 3.2 * Math.sin(st.minute * 0.7 + o.idx * 2.1);
+        tx = o.baseHx - 0.19 + (ball.x - 0.5) * 0.15;
+        ty = o.baseHy + (ball.y - 0.5) * 0.18;
         if (ball.owner && ball.owner.side === 'a' && ball.owner.idx === o.idx) {
-          tx = clamp(o.x + (50 - o.x) * 0.1, 5, 95);
-          ty = clamp(o.y + 8, 8, 95);
+          tx = Math.max(0.1, o.x - 0.045);
         }
       } else {
-        ty = o.baseY - 4 + (ball.y - o.y) * 0.05;
-        // uno o dos rivales presionan al portador
-        const dBall = Math.hypot(o.x - ball.x, o.y - ball.y);
-        if (dBall < 15 && o.pos !== 'POR') {
-          tx = tx * 0.35 + ball.x * 0.65;
+        tx = o.baseHx + 0.05 + (ball.x - 0.5) * 0.12;
+        ty = o.baseHy + (ball.y - 0.5) * 0.14;
+        const dBall = Math.hypot((o.x - ball.x) * 1.5, o.y - ball.y);
+        if (dBall < 0.14 && o.pos !== 'POR') {
+          tx = tx * 0.35 + (ball.x + 0.012) * 0.65;
           ty = ty * 0.35 + ball.y * 0.65;
         }
       }
-      tx = clamp(tx, 4, 96); ty = clamp(ty, 5, 95);
-      const rate = Math.min(1, sdt * 2.1);
+      tx = clamp(tx, 0.05, 0.96); ty = clamp(ty, 0.06, 0.94);
+      const rate = Math.min(1, sdt * 2.0);
       o.x += (tx - o.x) * rate;
       o.y += (ty - o.y) * rate;
     });
 
-    /* --- balón --- */
+    /* balón */
     ball.trail.push({ x: ball.x, y: ball.y });
-    if (ball.trail.length > 12) ball.trail.shift();
-
+    if (ball.trail.length > 14) ball.trail.shift();
     const ownerChip = ball.owner
       ? (ball.owner.side === 'h' ? st.users[ball.owner.idx] : st.opps[ball.owner.idx])
       : null;
 
     if (ownerChip) {
-      ball.x = ownerChip.x;
-      ball.y = ownerChip.y + (ball.owner.side === 'h' ? -1.6 : 1.6);
+      ball.x = ownerChip.x + (ball.owner.side === 'h' ? 0.015 : -0.015);
+      ball.y = ownerChip.y;
       ball.timer -= sdt;
 
       // robo en presión
       const rivals = ball.owner.side === 'h' ? st.opps : st.users;
       let presser = null, pd = 99;
-      rivals.forEach((r) => {
+      rivals.forEach(r => {
         if (!r || r.pos === 'POR') return;
-        const d = Math.hypot(r.x - ball.x, r.y - ball.y);
+        const d = Math.hypot((r.x - ball.x) * 1.5, r.y - ball.y);
         if (d < pd) { pd = d; presser = r; }
       });
-      if (presser && pd < 3.6) {
+      if (presser && pd < 0.034) {
         let steal;
         if (ball.owner.side === 'a') {
-          // le robas tú: manda tu línea adelantada y la intensidad del seguimiento
-          const inten = clamp(Number((av().ball || {})[presser.pos] ?? 1), 0, 3);
-          const mk = av().marking[presser.idx] != null ? Number(av().marking[presser.idx]) : (presser.pos === 'DEL' ? 0 : 1);
-          steal = 0.085 + av().line * 0.022 + inten * 0.028 + (mk === 2 ? 0.05 : 0);
+          const arr = (arrowsOf().defense || {})[presser.idx];
+          const marked = arr && arr.type === 'mark';
+          const inten = clamp(Number((adv().ball || {})[presser.pos] ?? 1), 0, 3);
+          steal = (marked ? 0.16 : 0.075) + inten * 0.02 + pressureX() * 0.04;
         } else {
           steal = 0.075;
         }
-        if (Math.random() < steal * sdt * 8) {
+        if (Math.random() < steal * sdt * 11) {
           st.possession = ball.owner.side === 'h' ? 'a' : 'h';
           ball.owner = { side: st.possession, idx: presser.idx };
           presser.pulse = 1;
@@ -324,25 +480,23 @@ PCF.tacsim = (() => {
         return;
       }
     } else {
-      // balón en vuelo
-      ball.x += ball.vx * sdt * 52;
-      ball.y += ball.vy * sdt * 52;
+      ball.x += ball.vx * sdt * 0.52;
+      ball.y += ball.vy * sdt * 0.52;
       if (ball.target) {
         const rec = ball.target.side === 'h' ? st.users[ball.target.idx] : st.opps[ball.target.idx];
-        if (rec && Math.hypot(ball.x - rec.x, ball.y - rec.y) < 3.4) {
+        if (rec && Math.hypot((ball.x - rec.x) * 1.5, ball.y - rec.y) < 0.034) {
           ball.owner = { ...ball.target };
           ball.target = null;
           ball.timer = rnd(0.4, 0.9);
           rec.pulse = 0.6;
         }
       }
-      // fuera de banda o pérdida: cambio de posesión desde atrás
-      if (ball.x < 2 || ball.x > 98 || ball.y < 2 || ball.y > 98) {
+      if (ball.x < 0.02 || ball.x > 0.98 || ball.y < 0.02 || ball.y > 0.98) {
         const side = st.possession === 'h' ? 'a' : 'h';
         st.possession = side;
         const bag = side === 'h' ? st.users : st.opps;
-        const def = bag.findIndex(p => p && p.pos === 'DEF') >= 0 ? bag.findIndex(p => p && p.pos === 'DEF') : 1;
-        ball.owner = { side, idx: def };
+        const def = bag.findIndex(p => p && p.pos === 'DEF');
+        ball.owner = { side, idx: def >= 0 ? def : 1 };
         ball.target = null;
         ball.timer = 0.7;
       }
@@ -352,28 +506,28 @@ PCF.tacsim = (() => {
   function launchPass(tx, ty, target) {
     const ball = st.ball;
     const dx = tx - ball.x, dy = ty - ball.y;
-    const dist = Math.max(4, Math.hypot(dx, dy));
+    const dist = Math.max(0.04, Math.hypot(dx, dy));
     ball.vx = dx / dist;
     ball.vy = dy / dist;
     ball.owner = null;
     ball.target = target;
   }
 
-  /* Pase del usuario: progresar hacia arriba, premiar el foco del ataque
-     (por dentro/bandas) y a quien tiene flecha de desmarque dibujada. */
+  /* pase tuyo: progresar hacia la derecha, premiar el foco del ataque y a
+     quien tiene flecha de desmarque dibujada (como los carriles del original) */
   function decideUser(holder) {
-    const ball = st.ball;
-    if (holder.y < 27 && Math.abs(holder.x - 50) < 30) { shootUser(holder); return; }
-    const focus = av().focus;
+    if (holder.x > 0.77 && Math.abs(holder.y - 0.5) < 0.27) { shootUser(holder); return; }
+    const focus = Number(adv().focus ?? 1);
+    const arrows = arrowsOf().attack;
     let best = null, bestScore = -99;
-    st.users.forEach((c) => {
+    st.users.forEach(c => {
       if (!c || c.idx === holder.idx || c.pos === 'POR') return;
-      const progress = (holder.y - c.y) / 24;                 // adelantar manda
-      const width = Math.abs(c.x - 50) / 50;                   // 0 centro .. 1 banda
-      const focusBonus = focus === 2 ? width * 0.6 : focus === 0 ? (1 - width) * 0.5 : 0.12;
-      const runBonus = runOf('attack', c.idx) ? 0.55 : 0;
-      const dist = Math.hypot(c.x - holder.x, c.y - holder.y) / 90;
-      const score = progress + focusBonus + runBonus + Math.random() * 0.55 - dist * 0.35;
+      const progress = (c.x - holder.x) * 0.95;
+      const width = Math.abs(c.y - 0.5) * 2; // 0 centro .. 1 banda
+      const focusBonus = focus === 2 ? width * 0.3 : focus === 0 ? (1 - width) * 0.26 : 0.12;
+      const arr = arrows[c.idx];
+      const arrowBonus = arr && (arr.type === 'run' || arr.type === 'cut') ? 0.28 : 0;
+      const score = progress + focusBonus + arrowBonus + Math.random() * 0.32;
       if (score > bestScore) { bestScore = score; best = c; }
     });
     if (!best) return;
@@ -382,12 +536,11 @@ PCF.tacsim = (() => {
   }
 
   function decideOpp(holder) {
-    const ball = st.ball;
-    if (holder.y > 73 && Math.abs(holder.x - 50) < 30) { shootOpp(holder); return; }
+    if (holder.x < 0.23 && Math.abs(holder.y - 0.5) < 0.27) { shootOpp(holder); return; }
     let best = null, bestScore = -99;
-    st.opps.forEach((c) => {
+    st.opps.forEach(c => {
       if (c.idx === holder.idx || c.pos === 'POR') return;
-      const progress = (c.y - holder.y) / 26;
+      const progress = (holder.x - c.x) / 0.26; // progresan hacia la izquierda
       const score = progress + Math.random() * 0.7;
       if (score > bestScore) { bestScore = score; best = c; }
     });
@@ -407,8 +560,9 @@ PCF.tacsim = (() => {
     shooter.pulse = 1.2;
     const gk = keeperOf('a');
     const ti = shooter.ti || shooter.med;
-    const chance = clamp(0.24 + (ti - (gk.med + 4)) * 0.009 + (runOf('attack', shooter.idx) ? 0.05 : 0), 0.06, 0.52);
-    ball.x = 50 + rnd(-4, 4); ball.y = 2.5;
+    const arr = (arrowsOf().attack || {})[shooter.idx];
+    const chance = clamp(0.24 + (ti - (gk.med + 4)) * 0.009 + (arr ? 0.05 : 0), 0.06, 0.52);
+    ball.x = 0.985; ball.y = 0.5 + rnd(-0.04, 0.04);
     ball.owner = null; ball.target = null;
     if (Math.random() < chance) {
       st.scoreH++;
@@ -431,13 +585,13 @@ PCF.tacsim = (() => {
     const gk = keeperOf('h');
     const po = (gk && gk.med ? gk.med : 70) + 5;
     let marked = false;
-    st.users.forEach((u) => {
+    st.users.forEach(u => {
       if (!u) return;
-      const mk = av().marking[u.idx] != null ? Number(av().marking[u.idx]) : (u.pos === 'DEL' ? 0 : 1);
-      if (mk === 2 && Math.hypot(u.x - shooter.x, u.y - shooter.y) < 12) marked = true;
+      const arr = (arrowsOf().defense || {})[u.idx];
+      if (arr && arr.type === 'mark' && Math.hypot((u.x - shooter.x) * 1.5, u.y - shooter.y) < 0.12) marked = true;
     });
-    const chance = clamp(0.21 + (shooter.med - po) * 0.009 - (marked ? 0.09 : 0) - av().line * 0.012, 0.04, 0.48);
-    ball.x = 50 + rnd(-4, 4); ball.y = 97.5;
+    const chance = clamp(0.21 + (shooter.med - po) * 0.009 - (marked ? 0.09 : 0) - pressureX() * 0.15, 0.04, 0.48);
+    ball.x = 0.015; ball.y = 0.5 + rnd(-0.04, 0.04);
     ball.owner = null; ball.target = null;
     if (Math.random() < chance) {
       st.scoreA++;
@@ -454,23 +608,21 @@ PCF.tacsim = (() => {
 
   function giveToKeeper(side) {
     const bag = side === 'h' ? st.users : st.opps;
-    const gi = bag.findIndex(p => p.pos === 'POR');
-    const idx = gi >= 0 ? gi : 0;
+    const gi = bag.findIndex(p => p && p.pos === 'POR');
     st.possession = side;
-    st.ball.owner = { side, idx };
+    st.ball.owner = { side, idx: gi >= 0 ? gi : 0 };
     st.ball.target = null;
     st.ball.timer = 0.75;
   }
 
   function kickoff(side) {
     const bag = side === 'h' ? st.users : st.opps;
-    const mi = bag.findIndex(p => p.pos === 'MED');
-    const idx = mi >= 0 ? mi : 5;
+    const mi = bag.findIndex(p => p && p.pos === 'MED');
     st.possession = side;
-    st.ball.owner = { side, idx };
+    st.ball.owner = { side, idx: mi >= 0 ? mi : 5 };
     st.ball.target = null;
     st.ball.timer = 0.9;
-    st.ball.x = 50; st.ball.y = 50;
+    st.ball.x = 0.5; st.ball.y = 0.5;
   }
 
   /* ---------- dibujo ---------- */
@@ -488,15 +640,14 @@ PCF.tacsim = (() => {
     return { ctx, w, h };
   }
 
-  /* El campo usa coordenadas 0-100 con un margen para las líneas y las
-     etiquetas: x horizontal, y vertical (se ataca hacia arriba). */
+  /* el campo horizontal se proyecta con margen para líneas y redes */
   function project(w, h) {
-    const padX = w * 0.055, padY = h * 0.045;
+    const padX = w * 0.036, padY = h * 0.055;
     return {
-      x: vx => padX + (vx / 100) * (w - padX * 2),
-      y: vy => padY + (vy / 100) * (h - padY * 2),
-      u: (w - padX * 2) / 100, // unidad de campo en px horizontal
-      padX, padY,
+      x: nx => padX + nx * (w - padX * 2),
+      y: ny => padY + ny * (h - padY * 2),
+      w, h, padX, padY,
+      fw: w - padX * 2, fh: h - padY * 2,
     };
   }
 
@@ -507,212 +658,401 @@ PCF.tacsim = (() => {
     return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 };
   }
 
-  function drawChip(ctx, P, cx, cy, r, kit, num, opts = {}) {
-    const c1 = hexRgb(kit.c1), c2 = hexRgb(kit.c2 || kit.c1);
+  function drawNet(ctx, x, y, w, h, flash) {
     ctx.save();
+    ctx.fillStyle = 'rgba(8, 15, 24, 0.45)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 0.8;
+    const step = 4.5;
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    for (let gx = x; gx <= x + w; gx += step) { ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); }
+    for (let gy = y; gy <= y + h; gy += step) { ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); }
+    ctx.stroke();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 2.4;
+    ctx.strokeRect(x, y, w, h);
+    if (flash) {
+      ctx.fillStyle = flash === 'h' ? 'rgba(245, 158, 11, 0.55)' : 'rgba(239, 68, 68, 0.55)';
+      ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
+    }
+    ctx.restore();
+  }
+
+  function drawDugouts(ctx, w, padY) {
+    const benchW = w * 0.11, benchH = Math.max(7, padY * 0.48);
+    const yTop = padY - benchH - 3;
+    ctx.save();
+    ctx.font = '700 8px Rajdhani, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#1e3a8a'; ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(w * 0.28, yTop, benchW, benchH, 3); else ctx.rect(w * 0.28, yTop, benchW, benchH);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(219, 234, 254, 0.85)';
+    ctx.fillText((cfg.userShort || 'LOCAL').toUpperCase().slice(0, 12), w * 0.28 + benchW / 2, yTop + benchH * 0.72);
+    ctx.fillStyle = '#881337'; ctx.strokeStyle = '#fb7185';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(w * 0.61, yTop, benchW, benchH, 3); else ctx.rect(w * 0.61, yTop, benchW, benchH);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 228, 230, 0.85)';
+    ctx.fillText((cfg.opp.short || 'RIVAL').toUpperCase().slice(0, 12), w * 0.61 + benchW / 2, yTop + benchH * 0.72);
+    ctx.restore();
+  }
+
+  function drawPitch(ctx, w, h, P) {
+    // césped a franjas verticales de corte bicolor + microtextura
+    const stripes = 14, stripeW = w / stripes;
+    for (let i = 0; i < stripes; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#155729' : '#1a6832';
+      ctx.fillRect(i * stripeW, 0, stripeW + 1, h);
+    }
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.018)';
+    for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+
+    drawDugouts(ctx, w, P.padY);
+
+    // líneas con sombra suave
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 1.5;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.lineWidth = 2;
+    const x0 = P.x(0), x1 = P.x(1), y0 = P.y(0), y1 = P.y(1);
+    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.beginPath();
+    ctx.moveTo(w / 2, y0); ctx.lineTo(w / 2, y1);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, P.fh * 0.165, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, 3, 0, Math.PI * 2);
+    ctx.fill();
+    // áreas: grande y pequeña a cada lado, punto de penalti
+    const penW = P.fw * 0.155, penH = P.fh * 0.56;
+    const smallW = P.fw * 0.055, smallH = P.fh * 0.26;
+    ctx.strokeRect(x0, (h - penH) / 2, penW, penH);
+    ctx.strokeRect(x0, (h - smallH) / 2, smallW, smallH);
+    ctx.beginPath(); ctx.arc(x0 + P.fw * 0.108, h / 2, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeRect(x1 - penW, (h - penH) / 2, penW, penH);
+    ctx.strokeRect(x1 - smallW, (h - smallH) / 2, smallW, smallH);
+    ctx.beginPath(); ctx.arc(x1 - P.fw * 0.108, h / 2, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // redes de portería con destello de gol
+    const goalDepth = Math.max(10, P.padX * 0.55);
+    const gh = P.fh * 0.18, gy = (h - gh) / 2;
+    const flashL = st && st.celebrate > 0 && st.celebrateSide === 'a' ? 'a' : null;
+    const flashR = st && st.celebrate > 0 && st.celebrateSide === 'h' ? 'h' : null;
+    drawNet(ctx, x0 - goalDepth, gy, goalDepth, gh, flashL);
+    drawNet(ctx, x1, gy, goalDepth, gh, flashR);
+
+    // viñeta de estadio
+    const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.max(w, h) * 0.72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,.30)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  /* chapa 3D con los colores reales del kit: brillo especular, sombra
+     proyectada, dorsal grande, nombre y barra de energía */
+  function drawToken(ctx, x, y, r, num, label, kit, opts = {}) {
+    ctx.save();
+    const c1 = hexRgb(kit.c1), c2 = hexRgb(kit.c2 || kit.c1);
+
+    if (opts.pulse > 0) {
+      ctx.strokeStyle = `rgba(250, 204, 21, ${opts.pulse * 0.85})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, r + (1 - opts.pulse) * 16 + 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // sombra proyectada
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.beginPath();
+    ctx.ellipse(x + 2, y + 5, r * 0.96, r * 0.85, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (opts.highlight) {
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, r + 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // cuerpo con brillo especular — rayas si el kit las tiene
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.clip();
     if (opts.gk) {
-      const g = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
-      g.addColorStop(0, '#fde047'); g.addColorStop(1, '#ca8a04');
+      const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, 1.5, x, y, r);
+      g.addColorStop(0, '#fde047'); g.addColorStop(0.55, '#eab308'); g.addColorStop(1, '#a16207');
       ctx.fillStyle = g;
-      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
     } else if (kit.pattern === 'stripes') {
-      const bands = 4;
-      for (let i = 0; i < bands * 2; i++) {
-        ctx.fillStyle = i % 2 ? `rgb(${c2.r},${c2.g},${c2.b})` : `rgb(${c1.r},${c1.g},${c1.b})`;
-        ctx.fillRect(cx - r + (i * r) / bands, cy - r, r / bands + 1, r * 2);
+      for (let i = 0; i < 8; i++) {
+        const cc = i % 2 ? c2 : c1;
+        ctx.fillStyle = `rgb(${cc.r},${cc.g},${cc.b})`;
+        ctx.fillRect(x - r + (i * r) / 4, y - r, r / 4 + 1, r * 2);
       }
     } else if (kit.pattern === 'half') {
       ctx.fillStyle = `rgb(${c1.r},${c1.g},${c1.b})`;
-      ctx.fillRect(cx - r, cy - r, r, r * 2);
+      ctx.fillRect(x - r, y - r, r, r * 2);
       ctx.fillStyle = `rgb(${c2.r},${c2.g},${c2.b})`;
-      ctx.fillRect(cx, cy - r, r, r * 2);
+      ctx.fillRect(x, y - r, r, r * 2);
     } else if (kit.pattern === 'band') {
       ctx.fillStyle = `rgb(${c1.r},${c1.g},${c1.b})`;
-      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
       ctx.fillStyle = `rgb(${c2.r},${c2.g},${c2.b})`;
-      ctx.fillRect(cx - r, cy - r * 0.42, r * 2, r * 0.84);
+      ctx.fillRect(x - r, y - r * 0.42, r * 2, r * 0.84);
     } else {
-      const g = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
-      g.addColorStop(0, `rgb(${Math.min(255, c1.r + 28)},${Math.min(255, c1.g + 28)},${Math.min(255, c1.b + 28)})`);
-      g.addColorStop(1, `rgb(${c1.r},${c1.g},${c1.b})`);
+      const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, 1.5, x, y, r);
+      g.addColorStop(0, `rgb(${Math.min(255, c1.r + 70)},${Math.min(255, c1.g + 70)},${Math.min(255, c1.b + 70)})`);
+      g.addColorStop(0.55, `rgb(${c1.r},${c1.g},${c1.b})`);
+      g.addColorStop(1, `rgb(${Math.max(0, c1.r - 60)},${Math.max(0, c1.g - 60)},${Math.max(0, c1.b - 60)})`);
       ctx.fillStyle = g;
-      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
     ctx.restore();
-
-    // aro exterior: oro si tiene el balón, blanco roto en el resto
+    ctx.save();
+    // anillos estilo ficha de club
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.lineWidth = opts.owner ? 2.4 : 1.4;
-    ctx.strokeStyle = opts.owner ? '#f3d28e' : 'rgba(255,255,255,.82)';
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.stroke();
-    if (opts.owner) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(243,210,142,.5)';
-      ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(x, y, r - 3, 0, Math.PI * 2);
+    ctx.stroke();
+    if (opts.ghost) {
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.45;
     }
-    // pulso de pase/remate
-    if (opts.pulse > 0) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, r + 2 + (1 - opts.pulse) * 8, 0, Math.PI * 2);
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = `rgba(93,240,165,${opts.pulse * 0.8})`;
-      ctx.stroke();
-    }
-
+    // dorsal
     ctx.fillStyle = kit.ink || '#f8fafc';
-    ctx.font = `800 ${Math.round(r * 1.02)}px Rajdhani, Inter, sans-serif`;
+    ctx.font = `700 ${Math.round(r * 0.86)}px Rajdhani, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0,0,0,.55)';
+    ctx.shadowColor = 'rgba(0,0,0,.45)';
     ctx.shadowBlur = 2;
-    ctx.fillText(String(num), cx, cy + 0.5);
+    ctx.fillText(String(num), x, y + 1);
     ctx.shadowBlur = 0;
 
-    if (opts.label && opts.label.length) {
-      ctx.font = `700 ${Math.max(8, Math.round(r * 0.72))}px Rajdhani, Inter, sans-serif`;
-      const tw = ctx.measureText(opts.label).width;
-      ctx.fillStyle = 'rgba(6,12,28,.72)';
-      const ly = cy + r + 4;
-      if (ctx.roundRect) {
-        ctx.beginPath();
-        ctx.roundRect(cx - tw / 2 - 3, ly, tw + 6, Math.max(9, r * 0.86), 2.5);
-        ctx.fill();
-      } else {
-        ctx.fillRect(cx - tw / 2 - 3, ly, tw + 6, Math.max(9, r * 0.86));
+    // nombre + barra de energía
+    if (label) {
+      ctx.font = '700 10px Rajdhani, Inter, sans-serif';
+      const tw = Math.max(38, ctx.measureText(label).width + 10);
+      const boxY = y + r + 3;
+      const boxH = opts.energy !== undefined ? 17 : 14;
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.86)';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x - tw / 2, boxY, tw, boxH, 4); else ctx.rect(x - tw / 2, boxY, tw, boxH);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(label, x, boxY + 7.5);
+      if (opts.energy !== undefined) {
+        const bw = tw - 8, bx = x - bw / 2, by = boxY + 12.5;
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(bx, by, bw, 2.5);
+        ctx.fillStyle = opts.energy > 65 ? '#10b981' : opts.energy > 35 ? '#f59e0b' : '#ef4444';
+        ctx.fillRect(bx, by, bw * Math.max(0.08, opts.energy / 100), 2.5);
       }
-      ctx.fillStyle = opts.labelColor || '#e8eef9';
-      ctx.fillText(opts.label, cx, ly + Math.max(9, r * 0.86) / 2 + 0.5);
     }
+    ctx.restore();
+  }
+
+  /* flecha de pizarra: color por tipo, curva la diagonal, discontinua el
+     marcaje — el lenguaje visual del original */
+  function drawArrowShape(ctx, x1, y1, x2, y2, type) {
+    ctx.save();
+    let color = '#10b981', curved = false, dashed = false;
+    if (type === 'cut') { color = '#a3e635'; curved = true; }
+    else if (type === 'back') { color = '#38bdf8'; }
+    else if (type === 'mark') { color = '#ef4444'; dashed = true; }
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    ctx.shadowBlur = 4;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 3.2;
+    if (dashed) ctx.setLineDash([7, 5]);
+    const midX = (x1 + x2) / 2, midY = (y1 + y2) / 2;
+    const ctrlX = curved ? midX + (y2 - y1) * 0.26 : midX;
+    const ctrlY = curved ? midY - (x2 - x1) * 0.26 : midY;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    if (curved) ctx.quadraticCurveTo(ctrlX, ctrlY, x2, y2);
+    else ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const angle = curved ? Math.atan2(y2 - ctrlY, x2 - ctrlX) : Math.atan2(y2 - y1, x2 - x1);
+    const headLen = 11;
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   function draw() {
-    if (!dom || !dom.canvas || !st) return;
+    if (!dom || !dom.canvas || !st || !board) return;
     const sized = sizeCanvas();
     if (!sized) return;
     const { ctx, w, h } = sized;
     const P = project(w, h);
-
-    // césped a franjas horizontales (como la .pitch del juego)
     ctx.clearRect(0, 0, w, h);
-    const stripes = 10;
-    for (let i = 0; i < stripes; i++) {
-      ctx.fillStyle = i % 2 ? '#166534' : '#14532d';
-      ctx.fillRect(0, (i * h) / stripes, w, h / stripes + 1);
-    }
-    // viñeta
-    const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.max(w, h) * 0.72);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,.34)');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, w, h);
+    drawPitch(ctx, w, h, P);
 
-    // líneas del campo
-    const x0 = P.x(0), x1 = P.x(100), y0 = P.y(0), y1 = P.y(100);
-    ctx.strokeStyle = 'rgba(226,246,228,.78)';
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
-    // línea de medio campo y círculo
-    ctx.beginPath();
-    ctx.moveTo(x0, P.y(50)); ctx.lineTo(x1, P.y(50));
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(P.x(50), P.y(50), P.u * 9.15, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(P.x(50), P.y(50), 1.8, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(226,246,228,.85)';
-    ctx.fill();
-    // áreas reales: arriba (rival, y=0) y abajo (propia, y=100)
-    const uy = (y1 - y0) / 100;
-    const area = (top, flip) => {
-      const bw = P.u * 40, sw = P.u * 18;
-      const bh = uy * 16.5, sh = uy * 6.5;
-      const bx = P.x(50) - bw / 2, sx = P.x(50) - sw / 2;
-      if (flip) {
-        ctx.strokeRect(bx, y1 - bh, bw, bh);
-        ctx.strokeRect(sx, y1 - sh, sw, sh);
-        ctx.beginPath();
-        ctx.arc(P.x(50), y1 - uy * 11, 1.6, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.strokeRect(bx, y0, bw, bh);
-        ctx.strokeRect(sx, y0, sw, sh);
-        ctx.beginPath();
-        ctx.arc(P.x(50), y0 + uy * 11, 1.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    };
-    area(0, false);
-    area(100, true);
+    const rChip = Math.min(P.fw, P.fh * 1.4) * 0.026;
+    const inBoard = board.mode === 'board';
 
-    const rChip = P.u * 2.55;
-
-    // estela del balón
-    st.ball.trail.forEach((tp, i) => {
-      const a = (i / st.ball.trail.length) * 0.34;
+    /* línea de presión discontinua en la fase sin balón (arrastrable) */
+    if (inBoard && board.phase === 'defense') {
+      const lx = P.x(pressureX());
+      ctx.save();
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.8)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
       ctx.beginPath();
-      ctx.arc(P.x(tp.x), P.y(tp.y), rChip * 0.24, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(248,250,252,${a})`;
-      ctx.fill();
-    });
-
-    // chapas rivales
-    st.opps.forEach((o) => {
-      drawChip(ctx, P, P.x(o.x), P.y(o.y), rChip, cfg.kits.opp, o.num, {
-        label: o.name, gk: o.pos === 'POR',
-        owner: !!(st.ball.owner && st.ball.owner.side === 'a' && st.ball.owner.idx === o.idx),
-        pulse: o.pulse, labelColor: '#fecaca',
-      });
-    });
-    // tus chapas (encima: son las protagonistas)
-    st.users.forEach((u) => {
-      if (!u) return;
-      drawChip(ctx, P, P.x(u.x), P.y(u.y), rChip, cfg.kits.user, u.num, {
-        label: u.name, gk: u.pos === 'POR',
-        owner: !!(st.ball.owner && st.ball.owner.side === 'h' && st.ball.owner.idx === u.idx),
-        pulse: u.pulse, labelColor: '#fff0cd',
-      });
-    });
-
-    // balón
-    const bx = P.x(st.ball.x), by = P.y(st.ball.y);
-    const br = rChip * 0.34;
-    const bg = ctx.createRadialGradient(bx - br * 0.4, by - br * 0.4, br * 0.2, bx, by, br);
-    bg.addColorStop(0, '#ffffff');
-    bg.addColorStop(0.65, '#e2e8f0');
-    bg.addColorStop(1, '#64748b');
-    ctx.beginPath();
-    ctx.arc(bx, by, br, 0, Math.PI * 2);
-    ctx.fillStyle = bg;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(15,23,42,.5)';
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
-
-    // destello de gol
-    if (st.celebrate > 0) {
-      const home = st.celebrateSide === 'h';
-      const a = clamp(st.celebrate / 1.7, 0, 1) * 0.30;
-      const g = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
-      g.addColorStop(0, home ? `rgba(243,210,142,${a})` : `rgba(251,113,133,${a})`);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-      ctx.font = `800 ${Math.round(w * 0.075)}px Rajdhani, Inter, sans-serif`;
+      ctx.moveTo(lx, P.y(0));
+      ctx.lineTo(lx, P.y(1));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(254, 202, 202, 0.9)';
+      ctx.font = '700 10px Rajdhani, sans-serif';
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = home ? `rgba(255,240,205,${clamp(st.celebrate, 0, 1)})` : `rgba(254,202,202,${clamp(st.celebrate, 0, 1)})`;
-      ctx.shadowColor = 'rgba(0,0,0,.65)';
-      ctx.shadowBlur = 8;
-      ctx.fillText(home ? t('¡GOL!') : t('Gol del rival'), w / 2, h * 0.30);
-      ctx.shadowBlur = 0;
+      ctx.fillText(t('LÍNEA DE PRESIÓN'), lx, P.y(0) - 5);
+      ctx.restore();
     }
+
+    if (inBoard) {
+      /* pizarra: rivales fantasma quietos en su dibujo base */
+      st.opps.forEach(o => {
+        drawToken(ctx, P.x(o.baseHx), P.y(o.baseHy), rChip, o.num, o.name || ('#' + o.num), cfg.kits.opp, { gk: o.pos === 'POR', ghost: true });
+      });
+      /* tus chapas en la posición de la fase editada */
+      const pos = positions()[board.phase];
+      st.users.forEach(u => {
+        if (!u) return;
+        const p = pos[u.idx] || pos[u.idx === undefined ? 0 : u.idx];
+        if (!p) return;
+        drawToken(ctx, P.x(p.x), P.y(p.y), rChip, u.num, u.name, cfg.kits.user, {
+          gk: u.pos === 'POR', highlight: board.hover === u.idx,
+        });
+      });
+      /* flechas de la fase */
+      const arrows = arrowsOf()[board.phase] || {};
+      Object.keys(arrows).forEach(k => {
+        const arr = arrows[k];
+        const p = pos[k];
+        if (!p) return;
+        let tx = arr.toX, ty = arr.toY;
+        if (arr.type === 'mark') {
+          const target = st.opps[arr.oppIdx];
+          if (!target) return;
+          tx = target.baseHx; ty = target.baseHy;
+        }
+        drawArrowShape(ctx, P.x(p.x), P.y(p.y), P.x(tx), P.y(ty), arr.type);
+      });
+      /* el arrastre vivo: flecha en construcción */
+      if (board.drag && board.drag.type === 'arrow') {
+        const p = pos[board.drag.idx];
+        if (p) drawArrowShape(ctx, P.x(p.x), P.y(p.y), P.x(board.drag.cx), P.y(board.drag.cy), board.tool);
+      }
+    } else {
+      /* simulación: estela, chapas en movimiento y balón */
+      st.ball.trail.forEach((tp, i) => {
+        const a = (i / st.ball.trail.length) * 0.34;
+        ctx.beginPath();
+        ctx.arc(P.x(tp.x), P.y(tp.y), rChip * 0.24, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(248,250,252,${a})`;
+        ctx.fill();
+      });
+      st.opps.forEach(o => {
+        drawToken(ctx, P.x(o.x), P.y(o.y), rChip, o.num, o.name || ('#' + o.num), cfg.kits.opp, {
+          gk: o.pos === 'POR', pulse: o.pulse,
+        });
+      });
+      st.users.forEach(u => {
+        if (!u) return;
+        drawToken(ctx, P.x(u.x), P.y(u.y), rChip, u.num, u.name, cfg.kits.user, {
+          gk: u.pos === 'POR', pulse: u.pulse, energy: u.energy,
+        });
+      });
+      // balón con brillo
+      const bx = P.x(st.ball.x), by = P.y(st.ball.y);
+      const br = rChip * 0.34;
+      const bg = ctx.createRadialGradient(bx - br * 0.4, by - br * 0.4, br * 0.2, bx, by, br);
+      bg.addColorStop(0, '#ffffff');
+      bg.addColorStop(0.65, '#e2e8f0');
+      bg.addColorStop(1, '#64748b');
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(15,23,42,.5)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      // destello y cartel de gol
+      if (st.celebrate > 0) {
+        const home = st.celebrateSide === 'h';
+        const a = clamp(st.celebrate / 1.7, 0, 1) * 0.30;
+        const g = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
+        g.addColorStop(0, home ? `rgba(243,210,142,${a})` : `rgba(251,113,133,${a})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        ctx.font = `800 ${Math.round(w * 0.075)}px Rajdhani, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = home ? `rgba(255,240,205,${clamp(st.celebrate, 0, 1)})` : `rgba(254,202,202,${clamp(st.celebrate, 0, 1)})`;
+        ctx.shadowColor = 'rgba(0,0,0,.65)';
+        ctx.shadowBlur = 8;
+        ctx.fillText(home ? t('¡GOL!') : t('Gol del rival'), w / 2, h * 0.30);
+        ctx.shadowBlur = 0;
+      }
+    }
+  }
+
+  /* ---------- bucle ---------- */
+  function ensureLoop() {
+    if (raf == null) {
+      lastTs = 0;
+      raf = requestAnimationFrame(frame);
+    }
+  }
+
+  function frame(ts) {
+    raf = null;
+    // los refrescos del juego rehacen el innerHTML: si hay un canvas nuevo
+    // nos recolgamos; si no queda ninguno en un tiempo prudencial el bucle
+    // muere solo — nada de zombis de animación
+    const inDom = dom && dom.canvas && document.contains(dom.canvas);
+    if (!inDom) {
+      const nuevo = document.querySelector('[data-tsim-canvas]');
+      if (nuevo && nuevo.closest('[data-tsim]')) {
+        mount(nuevo.closest('[data-tsim]'));
+      } else {
+        if (!orphanSince) orphanSince = ts;
+        if (ts - orphanSince > 2500) { dom = null; return; }
+      }
+    }
+    const dt = lastTs ? clamp((ts - lastTs) / 1000, 0, 0.05) : 0.016;
+    lastTs = ts;
+    if (dom && dom.canvas) {
+      step(dt);
+      draw();
+      syncHud();
+    }
+    raf = requestAnimationFrame(frame);
   }
 
   /* ---------- HUD y registro ---------- */
@@ -729,10 +1069,12 @@ PCF.tacsim = (() => {
     if (dom.shotsA) dom.shotsA.textContent = st.shotsA;
     if (dom.badge) {
       const mine = st.possession === 'h';
-      dom.badge.textContent = st.finished
-        ? t('Simulación terminada')
-        : mine ? t('Con balón: despliegue y flechas') : t('Sin balón: repliegue y presión');
-      dom.badge.classList.toggle('tsim__badge--off', !mine);
+      dom.badge.textContent = board.mode === 'board'
+        ? (board.phase === 'attack' ? t('Pizarra: con balón') : t('Pizarra: sin balón'))
+        : st.finished
+          ? t('Simulación terminada')
+          : mine ? t('Con balón: despliegue y flechas') : t('Sin balón: repliegue y presión');
+      dom.badge.classList.toggle('tsim__badge--off', board.mode === 'sim' && !mine);
     }
     if (dom.logVer !== st.logVer) renderLog();
   }
@@ -746,27 +1088,40 @@ PCF.tacsim = (() => {
   }
 
   function syncControls() {
-    if (!dom || !st) return;
+    if (!dom || !st || !board) return;
+    const inSim = board.mode === 'sim';
     if (dom.play) {
       dom.play.textContent = st.paused || st.speed === 0 ? t('Reanudar') : t('Pausa');
       dom.play.classList.toggle('is-on', st.paused || st.speed === 0);
       dom.play.disabled = !!st.finished;
     }
-    dom.speeds.forEach((b) => {
+    dom.speeds.forEach(b => {
       b.classList.toggle('is-on', !st.paused && st.speed === Number(b.getAttribute('data-tsim-speed')));
     });
+    dom.tools.forEach(b => {
+      b.classList.toggle('is-on', board.tool === b.getAttribute('data-tsim-tool'));
+    });
+    dom.phases.forEach(b => {
+      b.classList.toggle('is-on', board.phase === b.getAttribute('data-tsim-phase'));
+    });
+    dom.modeBtns.forEach(b => {
+      b.style.display = b.getAttribute('data-tsim-mode') === board.mode ? 'none' : '';
+    });
+    if (dom.boardBar) dom.boardBar.style.display = inSim ? 'none' : '';
+    if (dom.simBar) dom.simBar.style.display = inSim ? '' : 'none';
+    if (dom.log) dom.log.style.display = inSim ? '' : 'none';
   }
 
-  /* ---------- API ---------- */
   function tick0() {
-    // primer pintado inmediato al montar, sin esperar al próximo frame
     if (dom && dom.canvas) { draw(); syncHud(); }
   }
 
+  /* ---------- API ---------- */
   return {
     configure,
     mount,
     get state() { return st; },
+    get board() { return board; },
     setSpeed(n) {
       if (!st || st.finished) return;
       if (!SPEED_STEPS.includes(Number(n))) return;
@@ -787,10 +1142,32 @@ PCF.tacsim = (() => {
     restart() {
       if (!cfg) return;
       const speed = st ? st.speed || 1 : 1;
-      st = freshState(cfg);
+      st = freshSim(cfg);
       st.speed = speed;
       pushLog(t('Saque inicial: tus chapas ejecutan el dibujo activo contra {team}.', { team: cfg.opp.name }));
       if (dom) { dom.logVer = -1; renderLog(); syncControls(); tick0(); }
     },
+    setMode(mode) {
+      if (!board || (mode !== 'board' && mode !== 'sim')) return;
+      board.mode = mode;
+      if (mode === 'sim' && st && st.finished) {
+        st = freshSim(cfg);
+        st.speed = 1;
+      }
+      if (mode === 'sim' && st && st.speed === 0 && !st.finished) st.speed = 1;
+      syncControls();
+      tick0();
+    },
+    setPhase(phase) {
+      if (!board || (phase !== 'attack' && phase !== 'defense')) return;
+      board.phase = phase;
+      syncControls();
+    },
+    setTool(tool) {
+      if (!board) return;
+      board.tool = tool;
+      syncControls();
+    },
+    clearArrowOf(phase, idx) { clearArrow(phase, idx); },
   };
 })();

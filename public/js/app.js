@@ -595,18 +595,24 @@
             <span class="tsim__side tsim__side--away">${esc((meta.opp.short || '').toUpperCase())}</span>
             <span class="tsim__clock" data-tsim-clock>00'</span>
           </div>
-          <div class="tsim__stats">
-            <span class="tsim__stat">${t('Posesión')} <b data-tsim-poss-h>50%</b>·<b data-tsim-poss-a>50%</b></span>
-            <span class="tsim__possbar"><i data-tsim-poss-bar style="width:50%"></i></span>
-            <span class="tsim__stat">${t('Tiros')} <b data-tsim-shots-h>0</b>·<b data-tsim-shots-a>0</b></span>
+          <div data-tsim-simbar>
+            <div class="tsim__stats">
+              <span class="tsim__stat">${t('Posesión')} <b data-tsim-poss-h>50%</b>·<b data-tsim-poss-a>50%</b></span>
+              <span class="tsim__possbar"><i data-tsim-poss-bar style="width:50%"></i></span>
+              <span class="tsim__stat">${t('Tiros')} <b data-tsim-shots-h>0</b>·<b data-tsim-shots-a>0</b></span>
+            </div>
+            <div class="tsim__controls">
+              <button class="btn tsim__playbtn" data-action="tsim-play" data-tsim-play>${t('Pausa')}</button>
+              <div class="seg tsim__speeds">${[1, 2, 4].map(n => `<button class="${n === 1 ? 'is-on' : ''}" data-action="tsim-speed" data-arg="${n}" data-tsim-speed="${n}">×${n}</button>`).join('')}</div>
+              <button class="btn" data-action="tsim-restart">${t('Reiniciar la jugada')}</button>
+            </div>
           </div>
-          <div class="tsim__controls">
-            <button class="btn tsim__playbtn" data-action="tsim-play" data-tsim-play>${t('Pausa')}</button>
-            <div class="seg tsim__speeds">${[1, 2, 4].map(n => `<button class="${n === 1 ? 'is-on' : ''}" data-action="tsim-speed" data-arg="${n}" data-tsim-speed="${n}">×${n}</button>`).join('')}</div>
-            <button class="btn" data-action="tsim-restart">${t('Reiniciar la jugada')}</button>
+          <div class="tsim__modebtn">
+            <button class="btn btn--gold" data-action="tsim-mode" data-arg="sim" data-tsim-mode="sim">${t('Simular la jugada')}</button>
+            <button class="btn btn--ghost" data-action="tsim-mode" data-arg="board" data-tsim-mode="board">${t('Volver a la pizarra')}</button>
           </div>
         </div>
-        <p class="note">${t('Laboratorio de pizarra: tus once ejecutan el dibujo (flechas, presión y marcajes) contra tu próximo rival real. No es una predicción del partido: es tu táctica en movimiento.')}</p>
+        <p class="note">${t('Laboratorio de pizarra: arrastra las chapas, dibuja las flechas de cada uno tirando desde su chapa y mueve la línea de presión. Luego dale a simular y mira a tus once ejecutarlo contra tu próximo rival real. No es una predicción del partido: es tu táctica en movimiento.')}</p>
         <div class="tsim__log" data-tsim-log></div>
         <div class="adv-btnrow"><button class="btn btn--ghost" data-action="adv-reset">${t('Restablecer táctica avanzada')}</button></div>`;
     }
@@ -628,7 +634,20 @@
       ? '<canvas class="tsim__canvas" data-tsim-canvas></canvas>'
       : `${G.pitchLines()}${advArrowSvg(slots, mode, av)}${ghosts}${advSlotsHtml(s, slots, mode, av)}${ball}`;
     const legend = isSim
-      ? `<div class="adv__legend"><span class="tsim__badge" data-tsim-badge>${t('Con balón: despliegue y flechas')}</span></div>`
+      ? `<div class="adv__legend"><span class="tsim__badge" data-tsim-badge>${t('Con balón: despliegue y flechas')}</span></div>
+         <div class="tsim__boardbar" data-tsim-boardbar>
+           <div class="seg tsim__phases">
+             <button class="is-on" data-action="tsim-phase" data-arg="attack" data-tsim-phase="attack">${t('Con balón')}</button>
+             <button data-action="tsim-phase" data-arg="defense" data-tsim-phase="defense">${t('Sin balón')}</button>
+           </div>
+           <div class="seg tsim__tools">
+             <button class="is-on" data-action="tsim-tool" data-arg="move" data-tsim-tool="move" title="${t('Mover chapas libremente')}">✥ ${t('Mover')}</button>
+             <button data-action="tsim-tool" data-arg="run" data-tsim-tool="run" title="${t('Arrastra desde una chapa: desmarque recto al espacio')}">↗ ${t('Desmarque')}</button>
+             <button data-action="tsim-tool" data-arg="cut" data-tsim-tool="cut" title="${t('Arrastra desde una chapa: diagonal curva hacia dentro')}">↪ ${t('Diagonal')}</button>
+             <button data-action="tsim-tool" data-arg="back" data-tsim-tool="back" title="${t('Arrastra desde una chapa: repliegue y cobertura')}">↙ ${t('Repliegue')}</button>
+             <button data-action="tsim-tool" data-arg="mark" data-tsim-tool="mark" title="${t('Arrastra desde tu chapa hasta un rival: marcaje al hombre')}">◎ ${t('Marcaje')}</button>
+           </div>
+         </div>`
       : `<div class="adv__legend">
             <span><i class="adv-leg adv-leg--arrow"></i>${t('movimiento ordenado')}</span>
             <span><i class="adv-leg adv-leg--ghost"></i>${t('silueta general')}</span>
@@ -2798,6 +2817,18 @@
     'tsim-restart': () => {
       Sound.click();
       if (PCF.tacsim) PCF.tacsim.restart();
+    },
+    'tsim-mode': (arg) => {
+      Sound.click();
+      if (PCF.tacsim) PCF.tacsim.setMode(String(arg));
+    },
+    'tsim-phase': (arg) => {
+      Sound.click();
+      if (PCF.tacsim) PCF.tacsim.setPhase(String(arg));
+    },
+    'tsim-tool': (arg) => {
+      Sound.click();
+      if (PCF.tacsim) PCF.tacsim.setTool(String(arg));
     },
     'tac-player': (arg) => {
       /* Clic en la tabla al estilo PCF: un jugador seleccionado y pulsas

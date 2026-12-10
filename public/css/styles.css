@@ -5254,6 +5254,8 @@ tr.is-hot td{filter:brightness(1.45)}
 .adv__pitch{width:min(100%,510px);flex:none;aspect-ratio:68/80;cursor:crosshair;border-color:rgba(187,247,208,.85);
  box-shadow:0 12px 28px rgba(0,0,0,.34),inset 0 0 34px rgba(0,0,0,.2)}
 .adv__pitch--general,.adv__pitch--position,.adv__pitch--simulation{cursor:default}
+.adv__pitch--simulation{width:min(100%,660px);aspect-ratio:105/68;border-radius:6px}
+.adv__pitchwrap:has(.adv__pitch--simulation){min-width:0}
 .adv__legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;margin-top:8px;
  color:#c9d5ea;font:700 10px 'Chakra Petch',sans-serif;letter-spacing:.05em;text-transform:uppercase}
 .adv__legend span{display:flex;align-items:center;gap:6px}
@@ -5376,6 +5378,21 @@ tr.is-hot td{filter:brightness(1.45)}
 .tsim__playbtn.is-on{background:linear-gradient(90deg,rgba(185,149,83,.42),rgba(185,149,83,.16));
  border-color:#d4af37;color:#ffe5a3}
 
+.tsim__boardbar{display:flex;flex-direction:column;gap:7px;margin-top:9px;padding:8px 10px;border-radius:8px;
+ background:linear-gradient(180deg,rgba(9,16,36,.82),rgba(6,11,28,.88));border:1px solid rgba(147,197,253,.22)}
+.tsim__boardbar .seg{display:flex;flex-wrap:wrap;gap:4px}
+.tsim__boardbar .seg button{flex:1;min-width:0;padding:6px 4px;border-radius:5px;border:1px solid rgba(147,197,253,.25);
+ background:rgba(15,28,58,.7);color:#c9d5ea;font:700 10.5px 'Chakra Petch',sans-serif;letter-spacing:.04em;
+ text-transform:uppercase;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tsim__boardbar .seg button:hover{border-color:rgba(253,224,71,.5);color:#fff}
+.tsim__boardbar .seg button.is-on{background:linear-gradient(180deg,rgba(253,224,71,.22),rgba(234,179,8,.14));
+ border-color:var(--gold);color:#fef3c7;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.tsim__phases button[data-tsim-phase="attack"].is-on{border-color:#5df0a5;color:#d1fae5;
+ background:linear-gradient(180deg,rgba(16,185,129,.24),rgba(16,185,129,.12))}
+.tsim__phases button[data-tsim-phase="defense"].is-on{border-color:#7dd3fc;color:#e0f2fe;
+ background:linear-gradient(180deg,rgba(56,189,248,.22),rgba(56,189,248,.1))}
+.tsim__modebtn{display:flex;gap:6px;margin-top:9px}
+.tsim__modebtn button{flex:1;font-size:12px}
 .tsim__log{max-height:172px;overflow-y:auto;scrollbar-width:thin;margin:4px 0 8px;padding:7px 9px;
  border-radius:7px;background:rgba(2,6,23,.42);border:1px solid rgba(var(--th4-rgb)/.16);
  display:flex;flex-direction:column;gap:4px}
