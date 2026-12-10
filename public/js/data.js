@@ -53,7 +53,7 @@ PCF.DATA = {
         { name: 'Octavos',       weeks: [17, 19], pool: 'segunda' },
         { name: 'Cuartos',       weeks: [21, 23], pool: 'primera' },
         { name: 'Semifinal',     weeks: [27, 28], pool: 'primera' },
-        { name: 'Final',         weeks: [36], pool: 'primera', final: true }
+        { name: 'Final::ronda',         weeks: [36], pool: 'primera', final: true }
       ]
     },
     uefa: {
@@ -66,7 +66,7 @@ PCF.DATA = {
         { name: 'Octavos',   weeks: [25, 26], tier: 3 },
         { name: 'Cuartos',   weeks: [29, 30], tier: 3 },
         { name: 'Semifinal', weeks: [32, 33], tier: 4 },
-        { name: 'Final',     weeks: [35],     tier: 4, final: true }
+        { name: 'Final::ronda',     weeks: [35],     tier: 4, final: true }
       ]
     },
     ucl: {
@@ -79,7 +79,7 @@ PCF.DATA = {
         { name: 'Octavos',   weeks: [25, 26], tier: 3 },
         { name: 'Cuartos',   weeks: [29, 30], tier: 3 },
         { name: 'Semifinal', weeks: [32, 33], tier: 4 },
-        { name: 'Final',     weeks: [35],     tier: 4, final: true }
+        { name: 'Final::ronda',     weeks: [35],     tier: 4, final: true }
       ]
     }
   },

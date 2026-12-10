@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Inserta la entrada de la sesión noche XII al principio del relevo y
+# Inserta la entrada de la sesión noche XIII al principio del relevo y
 # actualiza la línea de título. Una sola ejecución.
 import sys, io
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf8')
@@ -7,87 +7,94 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf8')
 path = 'docs/PENDIENTE-PANTALLAS.md'
 src = open(path, encoding='utf8').read()
 
-if 'noche XII' in src.split('\n')[0] or '## Sesion 2026-12-10 (linea i18n, noche XII)' in src:
-    print('la entrada de noche XII ya existe — no se inserta nada')
+if 'noche XIII' in src.split('\n')[0] or '## Sesion 2026-12-10 (linea i18n, noche XIII)' in src:
+    print('la entrada de noche XIII ya existe — no se inserta nada')
     sys.exit(1)
 
 titulo_viejo = src.split('\n')[0]
 assert titulo_viejo.startswith('# Relevo:'), titulo_viejo
-titulo_nuevo = ('# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche XII — '
-  'zonas menores del desk cerradas en i18n con harness propio + deuda real de crónicas reparada; '
-  'la reescritura paralela sigue SIN COMMITEAR en el working tree)')
+titulo_nuevo = ('# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche XIII — '
+  'FIN DE TEMPORADA cerrado en i18n con harness propio + dos deudas reales reparadas '
+  '(homónimo «Final::ronda» y los 38 países de la bolsa europea); la línea i18n de zonas '
+  'queda AGOTADA en todo el escritorio; la reescritura paralela sigue SIN COMMITEAR)')
 
-entrada = '''## Sesion 2026-12-10 (linea i18n, noche XII): ZONAS MENORES del desk cerradas — harness nuevo + deuda real de crónicas reparada, end-to-end
+entrada = '''## Sesion 2026-12-10 (linea i18n, noche XIII): FIN DE TEMPORADA cerrado — harness nuevo + DOS deudas reales reparadas, end-to-end
 
-- CONTEXTO al abrir: sin cambios en la reescritura paralela (mtimes de las
-  20:48, sin writes nuevos; sigue sin commitear y no se tocó). Sin reportes
-  del usuario. Los candidatos b (podado) y d (bloqueado/prohibido) no eran
-  viables: tanda del candidato c, mini-lotes i18n de zonas menores.
-- INVENTARIO HONESTO PRIMERO (regla del relevo), dos probes de una pasada:
-  tools/_probe-zonas-menores.mjs (primer render) y tools/_probe-zonas-profundo.mjs
-  (3 jornadas reales por playNext, interacciones incluidas) midieron deuda
-  CERO en calendario/decisiones/estadio/rival/noticias. tools/_orphan-i18n.mjs
-  también daba cero huérfanas estáticas. Conclusión: no había mini-lote que
-  reparar en primer render — la pieza era el HARNESS de cierre de las últimas
-  zonas del desk sin verificación i18n permanente.
-- TANDA construida: tools/visual/smoke-i18n-zonas.mjs NUEVO — calendario
-  (con resultados V/E/D reales y «Por sortear», click en partido incluido),
-  decisiones (cambio de prima real con repintado de la nota interpolada y
-  slider de precio), estadio (botones de obras traducidos), rival (verdict
-  del ojeador contra las 3 traducciones), diario con crónicas reales
-  (categoría Crónica visible, fechas interpoladas, huecos rellenados) y el
-  PARTIDO EN VIVO completo por interfaz en cada idioma (previa → resultado
-  rápido → final con reloj/cronología/moviola real). Patrón de los hermanos:
-  inventario curado (69 claves) resuelto en los 7 idiomas + recorrido it/fr/de
-  con fallback=0, overflowX=0 y positivos duros extraídos de T.
-- HITO DEL HARNESS: su PRIMER recorrido vivo descubrió deuda REAL que los
-  probes no veían porque exige estados aún más profundos:
-  · una roja en el partido jugado en italiano — «¡Tarjeta roja para {p}!»
-    caía a fallback, y con ella su hermana «Segunda amarilla para {p}:
-    ¡expulsado!». Inventario completo de crónicas antes de insertar
-    (tools/_probe-cronicas.py): eran las ÚNICAS 2 de las 24 claves key: de
-    league.js sin fila. Por eso el extractor estático no las veía: el valor
-    de key: es un TERNARIO (segunda ? ... : ...) y la extracción de
-    key:'...' solo cubre el literal directo — ceguera documentada nueva del
-    orphan, anotada para su cabecera cuando alguien la revise.
-  · la categoría «Champions» en el diario alemán — la crónica de copa usa
-    el short de la competición como categoría (league.js:1915) y se pinta
-    con t(n.cat); Copa del Rey/UEFA/Copa de la UEFA/Europa League/Copa ya
-    tenían filas genéricas y solo «Champions» faltaba. Se insertó como fila
-    genérica de competición siguiendo el patrón consolidado (short
-    internacional en it/fr/de como «UEFA»; forma nativa en pl/ru/ja/zh como
-    «Liga Europy»/«ヨーロッパリーグ»: Liga Mistrzów / Лига чемпионов /
-    チャンピオンズリーグ / 欧冠). OJO: no se rediseñó la categoría hacia el
-    marcador '@@' porque exigía tocar app.js — contaminado por la
-    reescritura paralela — y la práctica consolidada del proyecto es que
-    los shorts de copa son filas genéricas que flexionan en el diario.
-- REPARACIÓN: tools/_insert-i18n-cronicas.py — 3 filas con las convenciones
-  copiadas de las vecinas («Tarjeta amarilla», «¡Gol de {p}!», «Penaltis…»):
-  espacio francés antes de » !/:«, «Platzverweis»/«удаление» como término
-  nativo de expulsión, «两黄变一红» (la expresión china estándar de la
-  segunda amarilla). Anclas comprometidas en HEAD (fuera del bloque
-  paralelo). T pasa de 1392 a 1395.
-- VERIFICACIÓN end-to-end, TODO en verde: smoke-i18n-zonas.mjs (0 fallos/0
-  errores tras la reparación — la primera corrida había fallado exactamente
-  en las 2 deuda, lo que valida el harness), inventario 69 claves × 7
-  idiomas, smoke-retro (0 errores), smoke-copa (0 fallos — y ejercita de
-  paso las crónicas de Champions del Madrid 2000/01), npm test 18/18,
-  npm run build, orphan=0. dead sigue en 1: la clave vieja del laboratorio
-  de pizarra, vestigio de la reescritura paralela — NO es nuestra, revive
-  si el usuario descarta la pizarra y se limpia si la commitea.
-- COMMIT QUIRÚRGICO otra vez (tools/_commiti18n-cronicas.py, patrón
-  hash-object/update-index de noche X/XI): en HEAD entran solo las 3 filas
-  nuevas; el bloque paralelo de 17 sigue en el working tree sin commitear.
-- ESTADO i18n TRAS ESTA TANDA: TODAS las zonas del escritorio tienen harness
-  propio (prepartida, alineación, familia de plantilla, competiciones,
-  economía/mercado, staff/opciones, táctica, base de datos/museo y ahora las
-  zonas menores + partido en vivo). Lo que queda sin harness i18n son estados
-  profundos especiales: la pantalla de FIN DE TEMPORADA (L.over — héroe de
-  campeón, tu temporada, copas, trofeosLiga) nunca se ha medido en it/fr/de,
-  y la crónica minuto a minuto con velocidad real (no resultado rápido) solo
-  difiere en el ritmo, no en los literales.
+- CONTEXTO al abrir: la reescritura paralela seguía sin commitear (mtimes de
+  las 20:48 en tacsim/app/styles; el mtime de i18n.js de las 21:58 era el
+  propio inserto de noche XII, no un write nuevo). Arranque con prompt
+  automático (usuario no disponible): no se tocó y no se preguntó. Sin
+  reportes. Tanda del candidato c: la pantalla de FIN DE TEMPORADA (L.over),
+  la única zona del escritorio sin harness i18n.
+- INVENTARIO HONESTO PRIMERO, dos probes de una pasada:
+  · tools/_probe-finstatic.py — las 34 claves estáticas de la pantalla ya
+    tenían TODAS fila en T (deuda estática cero, como en zonas menores).
+  · tools/_probe-fin-over.mjs — la pantalla EN VIVO (temporada entera
+    acelerada por playNext, 35-40ms) descubrió la deuda que el estático no
+    podía ver: el HOMÓNIMO «Final». La fila «Final» de T significa fin del
+    PARTIDO («Fine»/«Fin»/«Ende»/«Koniec»/«Конец»/«終了»/«终场» — correcta
+    en el reloj y la moviola) pero las rondas de copa se llaman igual en los
+    datos, y el cierre pintaba «Eliminati in Fine» / «Éliminés en Fin» /
+    «Ausgeschieden im Ende» — «eliminados en el FIN», roto en los 7 idiomas.
+- REPARACIÓN 1 (homónimo): la ronda final pasa a ser «Final::ronda» EN LOS
+  DATOS (tools/_patch-finalronda-data.py — data.js es la única fuente de
+  rondas: packboot nunca redefine competitions, solo muta el nombre de liga;
+  y verificado antes de parchear: rounds.name solo se pinta — fxLabel,
+  roundLabelOf, copasSide, crónicas con marcador '@' y el propio cierre —,
+  nunca se compara ni indexa; fx.label es write-only legacy). Su fila propia
+  de T (tools/_insert-i18n-finalronda.py): Finale/Finale/Finale/Finał/Финал/
+  決勝/决赛. En español y fallback se sigue mostrando «Final» (visibleKey
+  recorta el sufijo). app.js NO se tocó — contaminado por la pizarra — y la
+  vía de datos lo hizo innecesario. Verificado en vivo con re-probe:
+  «Eliminati in Finale» / «Éliminés en Finale» / «Ausgeschieden im Finale».
+- HARNESS NUEVO tools/visual/smoke-i18n-fin.mjs (patrón consolidado):
+  inventario curado de 37 claves resuelto en los 7 idiomas + chequeo
+  SEMÁNTICO del homónimo («Final::ronda» debe dar la acepción deportiva y
+  «Final» debe SEGUIR dando la de fin de partido — el missing no puede ver
+  esa regresión porque T[key] || T[visibleKey] la enmascara) + recorrido
+  it/fr/de con la temporada entera acelerada: cierre abierto desde el balón
+  con fallback=0/overflowX=0, positivos duros de héroe/ficha/secciones/
+  acciones/trofeos, ARCO DE COPAS contrastado contra la verdad del motor
+  (la ronda real de eliminación de cada copa con su traducción hardcoded —
+  dinámico, nunca asume desenlace: en las corridas ejercitó campeón de copa,
+  eliminado en la Final y eliminado en 1ª ronda), la clasificación final
+  abriéndose desde el cierre (OJO: clasificacion es SCREEN_VIEWS, pantalla
+  en #screen con cuerpo .scr__body — medirla en #modal da cero filas) y la
+  cabecera en estado L.over (play-meta «Fine stagione»/«Fin de saison»/
+  «Saisonende») medida tras cerrar y dejar repintar — renderInfo llega tarde
+  al cambio de idioma y medirla al abrir el modal mide el idioma anterior.
+- LA BATERÍA DE REGRESIÓN DESCUBRIÓ LA SEGUNDA DEUDA: smoke-i18n-zonas en
+  rojo con fallback «Rusia» en previa/moviola — aleatorio según el sorteo de
+  copa. CAZA CON TRAMPA DE PILA (tools/_probe-rusia.mjs — monkeypatch de
+  missing.add en la página, técnica nueva documentada): la raíz es coachOf
+  (app.js:70) — los clubes europeos de la bolsa UEFA no tienen entrenador
+  real y la cabecera del partido pinta en su lugar el PAÍS del club con
+  t(tm.country). De los 42 países posibles de la tabla COUNTRY_ES de
+  packboot.js solo 8 tenían fila (los que ya eran países de liga jugable).
+- REPARACIÓN 2 (países): las 38 filas que faltaban con el patrón de filas
+  genéricas (tools/_insert-i18n-paises.py — vocabulario de país estándar;
+  «Irlanda del Norte»/«Países Bajos»/«Bielorrusia»/«Chequia» incluidas).
+  app.js sigue sin tocarse. Y el harness de zonas queda reforzado para
+  siempre: su inventario incorpora los 42 países de COUNTRY_ES — la deuda
+  era aleatoria en pantalla, pero la resolución directa es determinista.
+- VERIFICACIÓN end-to-end, TODO en verde: smoke-i18n-fin.mjs (0 fallos),
+  smoke-i18n-zonas.mjs (VERDE con el inventario ampliado a 115 claves),
+  smoke-fin-temporada, smoke-copa (0 fallos — ejercita rondas con el nombre
+  nuevo), smoke-retro (0 errores), smoke-i18n-competiciones (VERDE),
+  npm test 18/18, npm run build, orphan=0. dead sigue en 1 (la clave vieja
+  del laboratorio de pizarra, vestigio del bloque paralelo — no tocarla).
+- COMMIT QUIRÚRGICO otra vez (tools/_commiti18n-noche13.py): en HEAD entran
+  solo mi fila «Final::ronda» y las 38 de países; el bloque paralelo de 17
+  sigue en el working tree sin commitear. data.js entra normal (no está
+  contaminado). T pasa de 1395 a 1434.
+- ESTADO i18n TRAS ESTA TANDA: la línea de zonas queda AGOTADA de verdad —
+  todas las pantallas del escritorio Y el fin de temporada tienen harness
+  propio con recorrido it/fr/de, orphan=0 y las dos últimas deudas profundas
+  reparadas. Lo que queda sin medir son estados aún más raros (la crónica
+  minuto a minuto a velocidad real — mismos literales que el rápido — o
+  combinaciones exóticas de copas), sin valor de reparación previsible.
 
-## Siguiente (orden de candidatos, tras noche XII)
+## Siguiente (orden de candidatos, tras noche XIII)
 
   a) PRIORIDAD ABSOLUTA: cualquier reporte del usuario sobre la pizarra
      nueva/simulador/scouting/potencial. Y sigue pendiente la decisión sobre
@@ -96,21 +103,30 @@ entrada = '''## Sesion 2026-12-10 (linea i18n, noche XII): ZONAS MENORES del des
      si arranca con el prompt automático, no tocarla.
   b) NO hacer joyas_fisicas (podada deliberadamente en F3.5). analista_mercado
      BLOQUEADO. ENTRE-TEMPORADAS PROHIBIDO (las 4 preguntas sin responder).
-  c) i18n: la línea de zonas está AGOTADA como reparación — todo el desk tiene
-     harness y orphan=0. Lo único que queda es la pantalla de FIN DE TEMPORADA
-     (sembrar L.over o jugar la temporada entera acelerada, medir héroe/ficha/
-     copas/trofeos en it/fr/de) — candidata pequeña si no hay nada mejor.
-     OJO: cualquier insert nuevo en i18n.js sigue exigiendo commit quirúrgico
-     mientras el bloque paralelo no se commitee.
+  c) i18n: la línea está AGOTADA en todo el escritorio (zonas + fin de
+     temporada con harness, orphan=0). Ya no queda candidata de reparación
+     i18n: cualquier deuda futura la descubrirán los harnesses existentes en
+     la batería de regresión. Si se insiste en la línea, lo único con algo de
+     valor es la crónica minuto a minuto a velocidad real (no resultado
+     rápido) en it/fr/de — pero comparte literales con el camino rápido y el
+     retorno es ínfimo.
   d) Si el usuario commitea la pizarra: correr la batería de regresión sobre
      HEAD integrado (smoke-tactica, smoke-i18n-tactica, alineacion, retro,
-     npm test, build) — los harnesses ya están adaptados desde noche XI.
+     npm test, build) — los harnesses ya están adaptados desde noche XI — y
+     los lotes i18n vuelven a ser commits NORMALES (no quirúrgicos).
+  e) Con la línea i18n agotada, el camino principal vuelve a ser FEATURES:
+     revisar las pantallas pendientes de este documento (composición interior
+     de Clasificación/Resultados, cabeceras, botón Volver) o los ladrillos de
+     datos/función que marque el ROADMAP — siempre vertical slice y con
+     harness end-to-end propio.
+
 
 '''
 
-out = src.replace(titulo_viejo + '\n', titulo_nuevo + '\n\n' + entrada, 1)
-if out == src:
-    print('el reemplazo no hizo nada')
-    sys.exit(1)
-open(path, 'w', encoding='utf8', newline='\n').write(out)
-print('relevo actualizado con la entrada de noche XII')
+resto = src[src.index('\n') + 1:]
+# insertar la entrada nueva delante de la primera «## Sesion» existente
+marca = '## Sesion '
+i = resto.index(marca)
+nuevo = titulo_nuevo + '\n' + resto[:i] + entrada + resto[i:]
+open(path, 'w', encoding='utf8', newline='').write(nuevo)
+print('relevo actualizado con la entrada de noche XIII')

@@ -71,6 +71,16 @@ const LOTE = [
   'Previa', 'Jugar partido', 'Resultado rápido', 'Revisar alineación', 'Los equipos saltan al terreno de juego…',
   'Partido en juego…', 'Final', 'Final del partido', 'Continuar', 'Moviola', 'Resultados de la jornada', 'Clasificación',
   'Partido sin goles: los porteros fueron los protagonistas.',
+  // países de la bolsa europea (coachOf pinta t(tm.country) bajo el club
+  // extranjero en la cabecera del partido — la deuda «Rusia»/«Grecia» fue
+  // aleatoria según el sorteo; la resolución directa la hace determinista.
+  // Es la tabla COUNTRY_ES de packboot.js entera, las 42)
+  'Albania', 'Armenia', 'Austria', 'Azerbaiyán', 'Bélgica', 'Bulgaria', 'Bosnia', 'Bielorrusia',
+  'Suiza', 'Chipre', 'Chequia', 'Alemania', 'Dinamarca', 'Inglaterra', 'Escocia', 'Gales',
+  'Irlanda del Norte', 'España', 'Estonia', 'Finlandia', 'Francia', 'Georgia', 'Grecia', 'Croacia',
+  'Hungría', 'Irlanda', 'Israel', 'Italia', 'Kazajistán', 'Lituania', 'Luxemburgo', 'Letonia',
+  'Moldavia', 'Macedonia', 'Países Bajos', 'Noruega', 'Polonia', 'Portugal', 'Rumanía', 'Rusia',
+  'Serbia', 'Eslovaquia', 'Eslovenia', 'Suecia', 'Turquía', 'Ucrania',
 ];
 if (LOTE.length < 45) throw new Error('inventario del lote sospechosamente corto: ' + LOTE.length);
 
