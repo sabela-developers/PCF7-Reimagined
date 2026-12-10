@@ -917,8 +917,17 @@
     },
 
     /* Carreras Pichichi y Zamora en el momento de la jornada — el Zamora
-       exige el mínimo de partidos de la regla (lo decide el motor). */
+       exige el mínimo de partidos de la regla (lo decide el motor).
+       FALLBACK liga inventada (data.js de emergencia): sin plantillas
+       rivales no hay carrera que contar — el Pichichi es de la liga
+       entera y sin D.leaguePlayers solo se acumularían los goles del
+       usuario, una media verdad rota. La sección no se pinta, misma
+       regla de honestidad que la cantera: si el dato no existe, la
+       especie no existe. (Descartado generar goleadores sintéticos: la
+       liga inventada es solo el arranque de emergencia — el juego real
+       siempre arranca de un pack.) */
     trofeosLiga() {
+      if (!D.leaguePlayers || !Object.keys(D.leaguePlayers).length) return '';
       const pich = L.pichichi ? L.pichichi() : [];
       const zam = L.zamora ? L.zamora() : { lista: [], minPj: 0 };
       if (!pich.length && !zam.lista.length) return '';

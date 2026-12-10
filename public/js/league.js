@@ -1562,6 +1562,13 @@ PCF.league = (() => {
     return (D.leaguePlayers && D.leaguePlayers[id]) || null;
   };
 
+  /* Anotación única de un gol en la carrera Pichichi (clave equipo|corto). */
+  function noteGoal(teamId, p) {
+    const k = teamId + '|' + p.s;
+    const st = S.pstats[k] || (S.pstats[k] = { team: teamId, name: p.s, pos: p.pos, g: 0 });
+    st.g++;
+  }
+
   function attributeGoals(teamId, n) {
     if (!n) return;
     const roster = rosterFor(teamId);
@@ -1572,12 +1579,7 @@ PCF.league = (() => {
       const w = Math.max(1, Math.round((weight[p.pos] || 1) * (0.6 + p.med / 100) * 4));
       for (let i = 0; i < w; i++) pool.push(p);
     });
-    for (let i = 0; i < n; i++) {
-      const p = pool[randInt(0, pool.length - 1)];
-      const k = teamId + '|' + p.s;
-      const st = S.pstats[k] || (S.pstats[k] = { team: teamId, name: p.s, pos: p.pos, g: 0 });
-      st.g++;
-    }
+    for (let i = 0; i < n; i++) noteGoal(teamId, pool[randInt(0, pool.length - 1)]);
   }
 
   /* El Zamora es del portero que REALMENTE juega: en el equipo del usuario,
@@ -1824,7 +1826,12 @@ PCF.league = (() => {
     const round = SCHEDULE[e.round].map(m => simMatch(m.h, m.a));
     round.forEach(applyResult);
     round.forEach(m => {
-      attributeGoals(m.h, m.hg); attributeGoals(m.a, m.ag);
+      /* Los goles del equipo del usuario NO se sortean aquí: se anotan en
+         playNext con los goleadores que la crónica narra de verdad — sin
+         esto el Pichichi podía contradecir la crónica y la pantalla de
+         Estadísticas delante del usuario en el primer partido. */
+      if (m.h !== U) attributeGoals(m.h, m.hg);
+      if (m.a !== U) attributeGoals(m.a, m.ag);
       attributeKeeper(m.h, m.ag); attributeKeeper(m.a, m.hg);
     });
     S.results.push(round);
@@ -1907,6 +1914,16 @@ PCF.league = (() => {
     const outcome = ug > rg ? 'V' : ug < rg ? 'D' : 'E';
     const rival = TEAM[userHome ? m.a : m.h];
     const events = matchEvents(m);
+    /* Pichichi honesto: los goles del usuario en liga los marcan los
+       goleadores que la crónica acaba de narrar (los mismos eventos que
+       alimentan Estadísticas), nunca un sorteo paralelo. */
+    if (e.comp === 'liga') {
+      events.forEach(ev => {
+        if (ev.type !== 'goal' || !ev.user || !ev.pid) return;
+        const pl = player(ev.pid);
+        if (pl) noteGoal(U, { s: pl.short, pos: pl.pos });
+      });
+    }
     const roundLabel = e.comp === 'liga' ? '' : { key: e.legs > 1 ? (e.leg === 0 ? '{r} · ida' : '{r} · vuelta') : '{r}', params: { r: '@' + C[e.comp].rounds[e.round].name } };
     const info = { comp: e.comp, label: fx.label, roundLabel, tag: played.tag, outcome, ug, rg, userHome, neutral: fx.neutral, rival, events };
     recordMatchStats(info, events, S.ev);
