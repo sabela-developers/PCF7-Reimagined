@@ -47,7 +47,7 @@
     hueco documentado, nunca inventado. Las filas 0/0 (convocado sin
     jugar, ~7% de las de stat_national) se conservan: son verdad.
   · 'Olympic' en el nombre se trata como sub-23.
-- PIEZA (commit 3a1370d):
+- PIEZA (commit aad6955):
   · OFFLINE export_facts.py: carga stat_national+national en la misma
     pasada duckdb (load_indexes devuelve 10-tupla) e internac_for inyecta
     "nt" por jugador: {"t":[tokens],"y":[[año,idx,pj,gol]…],"s":[[ini,fin,
