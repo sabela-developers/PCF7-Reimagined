@@ -228,6 +228,21 @@ const LOTE = [
   'Descubre el talento de Asia y otros mercados lejanos y afina sus informes.',
   // cursos de la hornada
   'Scouting internacional', 'Redes internacionales',
+  // ----- Empleados F3.5: scouting juvenil -----
+  // rol
+  'Ojeador juvenil',
+  // características («Detección»/«Evaluación de potencial» ya inventariadas)
+  'Habilidades', 'Proyección',
+  // especialidades (nombres)
+  'Detección precoz', 'Potencial', 'Proyección técnica',
+  // especialidades (descripción del efecto medible)
+  'Descubre jóvenes y perlas de cantera antes que nadie, por orden de techo real.',
+  'Estima con precisión el techo de las perlas del filial.',
+  'Estima con precisión el techo de los jóvenes del mercado nacional.',
+  // curso de la hornada
+  'Scouting juvenil',
+  // la lectura de potencial visible (mercado y filial, misma acepción)
+  'Potencial {n}',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -254,6 +269,7 @@ const PLANTILLAS = {
   '{name} se inscribe en el curso «{course}». El club paga {n} millones por su formación.': { name: 'X', course: '@Investigación básica', n: 6 },
   '{name} ha completado el curso «{course}». Lo aprendido ya rinde en su trabajo diario.': { name: 'X', course: '@Dirección deportiva' },
   '{name} ficha para la cantera del {u} procedente del {club} por {n} millones.': { name: 'X', u: 'Y', club: 'Z', n: 1.5 },
+  'Potencial {n}': { n: '≈82' },
 };
 
 const browser = await chromium.launch({ executablePath, headless: true });
@@ -352,6 +368,19 @@ await page.evaluate(() => {
   if (emp) {
     emp.spec = 'europa';
     emp.attrs.conocimiento_int.v = 99;
+  }
+});
+
+/* F3.5: el ojeador juvenil contratado con especialidad tecnica y attr
+   deterministas — su ficha ejercita los positivos del scouting juvenil
+   (rol, característica nueva, nombre y descripción de la especialidad de
+   proyección de mercado y su curso nuevo en la ficha). */
+await page.evaluate(() => {
+  PCF.league.hireStaff('oj_juvenil', 0);
+  const emp = PCF.league.state.staff2.oj_juvenil;
+  if (emp) {
+    emp.spec = 'tecnica';
+    emp.attrs.proyeccion.v = 99;
   }
 });
 
@@ -472,6 +501,8 @@ const FRAG = {
     ojDesc: 'giovanili altrui', cursoOj: 'Scouting nazionale',
     ojInt: 'Osservatore internazionale', ojIntAttr: 'Conoscenza internazionale', ojIntSpec: 'Europa',
     ojIntDesc: 'campionati europei', cursoOjInt: 'Scouting internazionale',
+    ojJuv: 'Osservatore giovanile', ojJuvAttr: 'Proiezione', ojJuvSpec: 'Proiezione tecnica',
+    ojJuvDesc: 'mercato nazionale', cursoOjJuv: 'Scouting giovanile',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -488,6 +519,8 @@ const FRAG = {
     ojDesc: 'centres de formation adverses', cursoOj: 'Scouting national',
     ojInt: 'Recruteur international', ojIntAttr: 'Connaissance internationale', ojIntSpec: 'Europe',
     ojIntDesc: 'championnats européens', cursoOjInt: 'Scouting international',
+    ojJuv: 'Recruteur junior', ojJuvAttr: 'Projection', ojJuvSpec: 'Projection technique',
+    ojJuvDesc: 'marché national', cursoOjJuv: 'Scouting junior',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -504,6 +537,8 @@ const FRAG = {
     ojDesc: 'fremden Akademien', cursoOj: 'Nationales Scouting',
     ojInt: 'Internationaler Scout', ojIntAttr: 'Internationale Kenntnis', ojIntSpec: 'Europa',
     ojIntDesc: 'europäischen Ligen', cursoOjInt: 'Internationales Scouting',
+    ojJuv: 'Jugendscout', ojJuvAttr: 'Projektion', ojJuvSpec: 'Technische Projektion',
+    ojJuvDesc: 'nationalen Markt', cursoOjJuv: 'Jugend-Scouting',
   },
 };
 
@@ -564,6 +599,13 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, frag.ojIntSpec), `${lang}/empleados: no se ve la especialidad «${frag.ojIntSpec}»`);
   check(visibleIncludes(txt, frag.ojIntDesc), `${lang}/empleados: no se ve el efecto «${frag.ojIntDesc}»`);
   check(visibleIncludes(txt, frag.cursoOjInt), `${lang}/empleados: no se ve el curso «${frag.cursoOjInt}»`);
+  /* F3.5: el scouting juvenil — rol, característica nueva, nombre y efecto
+     de la especialidad de proyección de mercado y su curso nuevo */
+  check(visibleIncludes(txt, frag.ojJuv), `${lang}/empleados: no se ve el rol «${frag.ojJuv}»`);
+  check(visibleIncludes(txt, frag.ojJuvAttr), `${lang}/empleados: no se ve la característica «${frag.ojJuvAttr}»`);
+  check(visibleIncludes(txt, frag.ojJuvSpec), `${lang}/empleados: no se ve la especialidad «${frag.ojJuvSpec}»`);
+  check(visibleIncludes(txt, frag.ojJuvDesc), `${lang}/empleados: no se ve el efecto «${frag.ojJuvDesc}»`);
+  check(visibleIncludes(txt, frag.cursoOjJuv), `${lang}/empleados: no se ve el curso «${frag.cursoOjJuv}»`);
   check(!/\{(name|role|n|y|course)\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
   await page.screenshot({ path: `${outDir}/i18n-staff-${lang}.png` });
 

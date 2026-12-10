@@ -54,7 +54,12 @@
        conocimiento directo, Sudamérica la tierra de las oportunidades,
        África la red de investigación profunda y Asia la evaluación fina */
     sc_europa: 'conocimiento_int', sc_sudamerica: 'oportunidades',
-    sc_africa: 'investigacion', sc_asia: 'evaluacion'
+    sc_africa: 'investigacion', sc_asia: 'evaluacion',
+    /* hornada F3.5: scouting juvenil — cobertura por deteccion, lectura del
+       filial por evaluacion_potencial (compartida con el nacional) y lectura
+       de mercado por proyeccion; habilidades alimenta solo el nivel */
+    cantera_desconocidos: 'deteccion', potencial_preciso: 'evaluacion_potencial',
+    potencial_mercado: 'proyeccion'
   };
   function attrOfFx(fx, def) {
     return FX_ATTR[fx] || def.attrs[0];
@@ -125,7 +130,7 @@
      mantenerlo mucho tiempo — decisión real, como pide el prompt). */
   const SALARY4 = { secretario: 48, segundo: 42, medico: 45, financiero: 52, ojeador: 35, preparador: 38, director: 60, instalaciones: 28, cantera: 30,
     porteros: 32, analista: 34, coord_inferiores: 26, entrenador_juvenil: 28,
-    fisioterapeuta: 30, rehabilitador: 28, oj_nacional: 30, oj_internacional: 34 };
+    fisioterapeuta: 30, rehabilitador: 28, oj_nacional: 30, oj_internacional: 34, oj_juvenil: 28 };
   function salaryOf(emp) {
     const anchor = SALARY4[emp.role] || 40;
     return Math.round(anchor * Math.pow(emp.level / 4, 1.5) * 10) / 10;
@@ -297,7 +302,8 @@
     porteros: { scene: 'pitch', outfit: 'tracksuit' }, analista: { scene: 'office', outfit: 'sweater' },
     coord_inferiores: { scene: 'pitch', outfit: 'tracksuit' }, entrenador_juvenil: { scene: 'pitch', outfit: 'tracksuit' },
     fisioterapeuta: { scene: 'clinic', outfit: 'coat' }, rehabilitador: { scene: 'gym', outfit: 'tracksuit' },
-    oj_nacional: { scene: 'stadium', outfit: 'sweater' }
+    oj_nacional: { scene: 'stadium', outfit: 'sweater' }, oj_internacional: { scene: 'stadium', outfit: 'sweater' },
+    oj_juvenil: { scene: 'stadium', outfit: 'sweater' }
   };
   const SKINS = ['#e8b48f', '#d39b76', '#f1c6a6', '#c98d68', '#b97a56', '#e0a882'];
   const HAIRS = ['short', 'side', 'buzz', 'bald'];

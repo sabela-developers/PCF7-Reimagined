@@ -1448,6 +1448,19 @@ PCF.i18n = (() => {
     "Scouting internacional": ["Scouting internazionale", "Scouting international", "Internationales Scouting", "Skouting międzynarodowy", "Международный скаутинг", "国際スカウティング", "国际球探工作"],
     "Redes internacionales": ["Reti internazionali", "Réseaux internationaux", "Internationale Netzwerke", "Sieci międzynarodowe", "Международные сети", "国際ネットワーク", "国际网络"],
 
+    // ----- Empleados F3.5: scouting juvenil (rol, attrs, specs, curso, lectura de potencial) -----
+    "Ojeador juvenil": ["Osservatore giovanile", "Recruteur junior", "Jugendscout", "Skaut młodzieżowy", "Скаут молодёжи", "ユーススカウト", "青年球探"],
+    "Habilidades": ["Abilità", "Capacités", "Fähigkeiten", "Zdolności", "Навыки", "能力", "能力"],
+    "Proyección": ["Proiezione", "Projection", "Projektion", "Projekcja", "Прогноз", "プロジェクション", "预测"],
+    "Detección precoz": ["Rilevamento precoce", "Détection précoce", "Früherkennung", "Wczesne wykrywanie", "Раннее обнаружение", "早期発見", "早期发现"],
+    "Potencial": ["Potenziale", "Potentiel", "Potenzial", "Potencjał", "Потенциал", "ポテンシャル", "潜力"],
+    "Proyección técnica": ["Proiezione tecnica", "Projection technique", "Technische Projektion", "Projekcja techniczna", "Технический прогноз", "技術予測", "技术预测"],
+    "Descubre jóvenes y perlas de cantera antes que nadie, por orden de techo real.": ["Scopre giovani e perle del vivaio prima di chiunque altro, in ordine di vero potenziale.", "Découvre les jeunes et les pépites des centres de formation avant tout le monde, par ordre de potentiel réel.", "Entdeckt Jungspieler und Nachwuchsjuwelen vor allen anderen, geordnet nach ihrem wahren Potenzial.", "Odkrywa młodych i perły akademii przed innymi, w kolejności realnego potencjału.", "Обнаруживает молодых и жемчужины академий раньше всех, в порядке реального потенциала.", "若手と育成の逸材を誰よりも早く、真の上限順に発掘する。", "比任何人都更早发现青年球员和青训瑰宝，按真实上限排序。"],
+    "Estima con precisión el techo de las perlas del filial.": ["Stima con precisione il potenziale delle perle della Primavera.", "Estime avec précision le potentiel des pépites de la réserve.", "Schätzt das Potenzial der Reservejuwelen präzise ein.", "Szacuje z precyzją potencjał perełek rezerw.", "Точно оценивает потенциал жемчужин дубля.", "ユースの逸材の上限を正確に見積もる。", "精确评估梯队明珠的潜力上限。"],
+    "Estima con precisión el techo de los jóvenes del mercado nacional.": ["Stima con precisione il potenziale dei giovani del mercato nazionale.", "Estime avec précision le potentiel des jeunes du marché national.", "Schätzt das Potenzial der Jungspieler auf dem nationalen Markt präzise ein.", "Szacuje z precyzją potencjał młodych na rynku krajowym.", "Точно оценивает потенциал молодых игроков национального рынка.", "国内市場の若手の上限を正確に見積もる。", "精确评估国内市场青年球员的潜力上限。"],
+    "Scouting juvenil": ["Scouting giovanile", "Scouting junior", "Jugend-Scouting", "Skouting młodzieżowy", "Скаутинг молодёжи", "ユーススカウティング", "青年球探工作"],
+    "Potencial {n}": ["Potenziale {n}", "Potentiel {n}", "Potenzial {n}", "Potencjał {n}", "Потенциал {n}", "ポテンシャル{n}", "潜力{n}"],
+
   };
   /* eslint-enable max-len */
 

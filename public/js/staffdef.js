@@ -154,11 +154,19 @@
         ['africa', 'África', 'sc_africa', 'Descubre el talento de las ligas africanas y afina sus informes de esos mercados.'],
         ['asia', 'Asia y otros', 'sc_asia', 'Descubre el talento de Asia y otros mercados lejanos y afina sus informes.']
       ]),
-    oj_juvenil: rol('C', 'Ojeador juvenil', 68, 'deteccion,potencial_eval,habilidades,proyeccion', [
-        ['precoz', 'Detección precoz', 'cantera_desconocidos', 'Encuentra jóvenes desconocidos.'],
-        ['potencial', 'Potencial', 'potencial_preciso', 'Estima mejor el futuro nivel.'],
-        ['tecnica', 'Técnica', 'joyas_tecnicas', 'Detecta talento técnico.'],
-        ['fisico', 'Físico', 'joyas_fisicas', 'Detecta grandes condiciones físicas.']
+    /* oj_juvenil (abierto en F3.5): la lectura del potencial es su producto
+       propio — la dimensión FUTURO que nadie más lee (ver EMPLEADOS-PLAN
+       §F3.5). evaluacion_potencial se reutiliza del nacional por misma
+       acepción exacta (la declaración traía potencial_eval duplicada). */
+    oj_juvenil: rol('C', 'Ojeador juvenil', 68, 'deteccion,evaluacion_potencial,habilidades,proyeccion', [
+        ['precoz', 'Detección precoz', 'cantera_desconocidos', 'Descubre jóvenes y perlas de cantera antes que nadie, por orden de techo real.'],
+        ['potencial', 'Potencial', 'potencial_preciso', 'Estima con precisión el techo de las perlas del filial.'],
+        ['tecnica', 'Proyección técnica', 'potencial_mercado', 'Estima con precisión el techo de los jóvenes del mercado nacional.']
+        /* fisico (joyas_fisicas) PODADA en F3.5: el potencial es UN número
+           por jugador — no hay dimensión física proyectable separada que
+           leer, y subdividir el mercado en subterritorios añade complejidad
+           sin cambiar decisiones (patrón readaptacion de F3.2). El attr
+           habilidades queda alimentando solo el nivel del empleado. */
       ]),
     analista_mercado: rol('C', 'Analista de mercado', 68, 'investigacion_mercado,evaluacion_economica,oportunidades,contratos', [
         ['oportunidades', 'Oportunidades económicas', 'gangas', 'Detecta gangas del mercado.'],
@@ -298,6 +306,16 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
   ROLES.oj_internacional.open = 1;
   ROLES.oj_internacional.courses = ['evaluacion_futbolistas', 'scouting_internacional', 'redes_internacionales'];
 
+  /* Hornada F3.5 (2026-12-10): scouting juvenil — el ojeador juvenil pasa a
+     ser CONTRATABLE con la lectura fina del potencial (filial y mercado
+     nacional joven). Cursos: la formación del catálogo ya le cubre dos
+     características (deteccion_talento y evaluacion_promesas trabajan
+     deteccion y evaluacion_potencial — el mercado de formación le sirve
+     parcialmente, como al nacional) y estrena el avanzado que cubre los
+     dos attrs que ningún curso trabajaba: proyeccion y habilidades. */
+  ROLES.oj_juvenil.open = 1;
+  ROLES.oj_juvenil.courses = ['deteccion_talento', 'evaluacion_promesas', 'scouting_juvenil'];
+
   /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
   function rol(dept, name, retire, attrsCsv, specTuples) {
     return {
@@ -380,6 +398,7 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     /* — hornada F3.4: scouting internacional — */
     scouting_internacional: { name: 'Scouting internacional', attrs: ['conocimiento_int', 'investigacion'], weeks: 8, cost: 26, tier: 'avanzada' },
     redes_internacionales: { name: 'Redes internacionales', attrs: ['oportunidades'], weeks: 4, cost: 15, tier: 'especializada' },
+    scouting_juvenil: { name: 'Scouting juvenil', attrs: ['proyeccion', 'habilidades'], weeks: 8, cost: 26, tier: 'avanzada' },
     /* — élite: abierto a todas las profesiones, exige nivel consolidado — */
     formacion_elite: { name: 'Formación de élite', attrs: ['*'], weeks: 24, cost: 75, tier: 'elite', minLevel: 7 }
   };

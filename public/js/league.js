@@ -240,7 +240,13 @@ PCF.league = (() => {
     ['sc_europa', ['intl_europa'], (a, b) => b.med - a.med],
     ['sc_sudamerica', ['intl_sudamerica'], (a, b) => b.med - a.med],
     ['sc_africa', ['intl_africa'], (a, b) => b.med - a.med],
-    ['sc_asia', ['intl_asia'], (a, b) => b.med - a.med]
+    ['sc_asia', ['intl_asia'], (a, b) => b.med - a.med],
+    /* Beat de cobertura del ojeador juvenil (F3.5): su red peina los campos
+       de categorías inferiores y revela inferior+joven por cuota propia,
+       ordenados por potencial real — encuentra al crack antes que al mediano.
+       Solape intencionado con sc_promesas/sc_inferiores del nacional (compras
+       distintas: él cubre la competición, este la cantera profunda). */
+    ['cantera_desconocidos', ['inferior', 'joven'], byPotencialScout]
   ];
   function visibleTransfers() {
     const list = D.transfers || [];
@@ -324,6 +330,45 @@ PCF.league = (() => {
     const weeks = S.results ? S.results.length : 0;
     const timeScale = 1 / (1 + 0.35 * rapido * weeks);
     return 4 * (1 - prec) * timeScale;
+  }
+
+  /* ---------- lectura fina del potencial (empleados F3.5) ----------
+     La dimensión FUTURO que nadie más lee: el ojeador juvenil estima el
+     techo de los jugadores jóvenes — no cuánto rinden hoy (eso es la media
+     estimada de siempre) sino cuánto pueden llegar a rendir. Gramática de
+     niebla compartida con las medias, pero más incierta: horquilla base 6
+     (el futuro engaña más que el presente), ruido determinista por jugador
+     (mismo hash que scoutNoiseOf — un ojeador concreto no cambia de
+     impresión al recargar), exacta cuando la horquilla baja de 1. Dos
+     territorios disjuntos, cada uno con su especialidad:
+       · potencial_mercado ('Proyección técnica'): entradas del mercado
+         doméstico de ≤21 años (cualquier especie — la lectura es cuestión
+         de EDAD) y la especie inferior entera. La estimación nunca baja de
+         la media real: nadie proyecta por debajo de lo que ya es.
+       · potencial_preciso ('Potencial'): las perlas del filial propio
+         (propias y fichadas — las ve entrenar cada semana).
+     Internacionales sin lectura en esta pieza (el digest no transporta el
+     dato y la red juvenil es doméstica, decisión F3.4); entradas sin
+     potencial transportado tampoco (honestidad de datos). */
+  function potEstimate(id, real, floor, amp) {
+    if (amp < 1) return { pot: clamp(Math.round(real), floor, 99), exact: true };
+    const noise = Math.round(scoutNoiseOf(String(id)) * amp);
+    return { pot: clamp(Math.round(real) + noise, floor, 99), exact: false };
+  }
+  function potReadEntry(t) {
+    if (!t || t.potential == null) return null;
+    if (!isDomesticEntry(t)) return null;
+    const esJoven = (t.age != null && t.age <= 21) || t.scout === 'inferior';
+    if (!esJoven) return null;
+    const fx = staffFx('potencial_mercado');
+    if (!fx) return null;
+    return potEstimate(t.id, t.potential, t.med || 45, 6 * (1 - fx));
+  }
+  function potReadYouth(y) {
+    if (!y || y.potential == null) return null;
+    const fx = staffFx('potencial_preciso');
+    if (!fx) return null;
+    return potEstimate(y.id, y.potential, 45, 6 * (1 - fx));
   }
 
   /* ---------- análisis del rival (empleados F3.1) ----------
@@ -2133,6 +2178,7 @@ PCF.league = (() => {
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
     courseCost, canEnrollCourse, enrollCourse, econCoef,
     visibleTransfers, scoutMed, scoutSpread, transferPrice, rivalScout, rivalSpread,
+    potReadEntry, potReadYouth,
     youthPool,
     fmt, clamp
   };
