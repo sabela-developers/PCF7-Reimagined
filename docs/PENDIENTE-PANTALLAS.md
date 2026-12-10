@@ -1,4 +1,89 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche IV — EMPLEADOS F3.1 CERRADO; sigue F3 segunda hornada u otra línea)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche V — EMPLEADOS F3.2 CERRADO; sigue scouting u otra hornada de F3)
+
+## Sesion 2026-12-10 (linea empleados, noche V): EMPLEADOS F3.2 — cuerpo médico completo, CERRADO end-to-end
+
+- CONTEXTO DE APERTURA: F3.1 estaba en el working tree SIN commitear — la
+  sesión anterior se cerró sin el commit. Se verificó en verde (smoke-
+  staff-f3, npm test, orphan/dead=0) y se commiteó primero por separado
+  antes de construir encima. Commits locales SIN PUSH al cerrar esta
+  sesión: c23c266 (F2) + el de F3.1 + el de esta sesión — la rama queda
+  ahead 3 de origin/main; el usuario no ha pedido push.
+- TANDA: la pedida — segunda hornada de EMPLEADOS F3 empezando por el
+  cuerpo médico completo (fisioterapeuta y rehabilitador, dept E).
+  RESULTADO: ambos roles contratables con efecto medible real, combinación
+  con el médico documentada y acotada, i18n completo, harness propio en
+  verde. Diseño y resultado completos en docs/EMPLEADOS-PLAN.md apartado
+  «F3.2 — cuerpo médico completo» — leerlo antes de tocar esta línea.
+- GRAMÁTICA DE LA MECÁNICA (documentada ANTES de implementar): aceleración
+  de recuperación por FAMILIA de lesión, aditiva acotada con el médico.
+  Cada rol acorta su familia según especie × attr: musculares (sobrecarga/
+  fibrilar), articulares (esguince) o graves (menisco/ligamentos). La
+  especie «rapida» del fisio cubre todas con coeficiente reducido (0.20 vs
+  0.40). En injuriesWeek la probabilidad de semana extra de recuperación
+  suma médico (hasta 0.30 por preventiva) + cuerpo médico (hasta 0.40 por
+  familia) con TOPE COMBINADO 0.5 — ni multiplicación ni pisado: una
+  lesión grave sigue siendo un contratiempo serio siempre.
+- COLISIÓN CON EL MÉDICO RESUELTA: el médico NO se toca — sigue su
+  gramática exacta (preventiva baja riesgo en partido, musculares_cortas
+  acorta hasta 0.30). El cuerpo médico suma en el mismo dado con el tope;
+  no hay reemplazo ni doble contabilidad. Verificado en ciclo real: azar
+  0.3 con aceleración 0.5 cura 2 semanas/jornada; azar 0.6 no cura extra
+  (sin el tope sería 0.76 y sí curaría — el control lo distingue).
+- PODA DOCUMENTADA: la especie «sin recaídas» del rehabilitador salió del
+  catálogo — no existe mecánica de recaídas en el juego y registrarla sería
+  decoración (principio 3). Cerrarla exige CREAR la recaída como evento
+  negativo nuevo: decisión de diseño propia, anotada en la deuda del plan.
+- HOMÓNIMO: el rehabilitador usa «Seguimiento::medico» — acepción clínica
+  correcta, sin contexto nuevo. Reutilizadas las filas ya existentes de
+  «Recuperación», «Prevención» y «Seguimiento::medico» al ser cadenas
+  idénticas.
+- CURSOS: 2 nuevos en la gramática de tiers (tecnicas_rehabilitacion
+  avanzado 8sem 26M — rehabilitacion+seguimiento; readaptacion_deportiva
+  élite 12sem 40M — readaptacion+recuperacion). El fisio hereda el curso
+  de medicina deportiva si lo tenía; catálogo total 43 cursos (smoke-
+  cursos los cuenta dinámicos: 46 compatibilidades rol-curso).
+- i18n: 20 claves nuevas en los 7 idiomas (insertador
+  tools/_insert-i18n-staff-f3b.py — OJO: el heredoc de git-bash corrompe
+  los escapes \s de python en el heredoc; el insertador usa json.dumps
+  para las cadenas JS). T pasa de 1286 a 1306. orphan=0, dead=0.
+- UI: la enfermería muestra tarjetas del cuerpo médico (.les__medic) bajo
+  la del médico — rol, cara, especie y efecto legible de la familia — y
+  una nota nueva que explica la gramática por familias, la suma con el
+  médico y el tope. ATTR_ES incorpora los 4 attrs nuevos.
+- VERIFICACIÓN end-to-end, todo en verde:
+  · smoke-staff-f3b.mjs (NUEVO): matemática exacta de scopedRecovery
+    (0.38 muscular, 0.20 rapida, 0.38 graves, tope 0.5 en solapes);
+    medición en el CICLO REAL playNext con azar clavado y médico aislado
+    — control/experimento fibrilar vs esguince; prueba del tope en ciclo;
+    contratación con coste exacto, despido apaga solo al fisio,
+    persistencia tras save+recarga.
+  · smoke-i18n-staff.mjs extendido: lote 212 claves en los 7 idiomas y
+    recorrido it/fr/de con el fisio contratado — fallback=0 en empleados,
+    enfermería, vacante, noticias y modal; overflowX=0.
+  · Regresión completa: smoke-staff VERDE, smoke-cursos VERDE,
+    smoke-staff-f3 VERDE (actualizado a la bolsa de 6 puestos: 15
+    tarjetas, 6 sin crear, dept E con 3 — la mecánica F3.1 intacta),
+    smoke-retro VERDE, npm test 18/18, npm run build ok.
+- DEUDA DESCUBIERTA (NO de esta hornada, zona alineación): las 12
+  descripciones de FORMATION_INFO («Mediocentro en rombo…» etc.) NUNCA
+  tuvieron fila en T — pasan por variable a t() y son invisibles al
+  extractor estático. Salieron al medir fallback en la familia de
+  pantallas. La medición de la enfermería se aísla por pestañas
+  (entrenamiento → clear → lesionados) documentadamente. Merece mini-lote
+  i18n propio en la zona alineación.
+- SIGUIENTE (orden de candidatos):
+  a) EMPLEADOS F3 — scouting completo (oj_nacional/oj_internacional/
+     oj_juvenil/analista_mercado, dept C): cobertura por regiones y
+     especies de la bolsa de ojeo de F1.5 — es la siguiente pieza por
+     orden del plan y merece tanda propia por tamaño. Diseño primero en
+     el plan: hay que decidir la gramática de cobertura regional antes de
+     implementar.
+  b) Mini-lote i18n de FORMATION_INFO (zona alineación) — pequeño y
+     cerrado, buen relleno si una sesión queda corta.
+  c) ENTRE-TEMPORADAS sigue PROHIBIDO: el usuario no ha respondido las 4
+     preguntas de docs/ENTRE-TEMPORADAS.md. La deuda del disparador de
+     staffSeasonEnd depende de ella — no cerrarla de mentira.
+  d) El resto de candidatos del relevo anterior sigue igual.
 
 ## Sesion 2026-12-10 (linea empleados, noche IV): EMPLEADOS F3 — primera hornada de profesiones nuevas, CERRADA end-to-end
 

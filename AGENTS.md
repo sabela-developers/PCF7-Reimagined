@@ -287,9 +287,11 @@ en  — leerlo antes de tocar el manager.
   de fichar es igual de interceptador: el patrón del paso 6b es Escape +
   clic en la fila para re-renderizar tras pinchar estado.
 - `node tools/visual/smoke-i18n-staff.mjs` — e2e del i18n de EMPLEADOS
-  (ladrillo 2026-12-10, cierre de la deuda F1; extendido en F2 a 155 claves
-  con el bloque de cursos — catálogo/inscribir/semanas restantes visibles
-  en el recorrido con un curso en curso real): inventario de 155 claves
+  (ladrillo 2026-12-10, cierre de la deuda F1; extendido en F2 con el
+  bloque de cursos, en F3.1 con la primera hornada de profesiones y en
+  F3.2 con el cuerpo médico — el recorrido contrata al entrenador de
+  porteros y al fisioterapeuta y mide la enfermería con tarjeta médica):
+  inventario de 212 claves
   en los 7 idiomas (con las plantillas de noticias/ledger interpoladas de
   verdad — la resolución de la clave sola no ejercita los huecos ni los
   roles '@' del catálogo staffdef) y recorrido en it/fr/de por la pantalla
@@ -301,7 +303,11 @@ en  — leerlo antes de tocar el manager.
   médico es homónimo con contexto invisible (Seguimiento::medico, no se
   fusiona con el «Seguimiento» de temporada) y el aviso de jubilación hay
   que resembrarlo en cada idioma porque el despido/fichaje del recorrido
-  regenera al empleado.
+  regenera al empleado. OJO F3.2: la medición de la enfermería entra por
+  la pestaña entrenamiento y limpia el missing antes de renderizar
+  lesionados — la pantalla de alineación registra deuda AJENA preexistente
+  (descripciones de FORMATION_INFO sin filas en T, zona alineación, no
+  filtrarla en el harness: está aislada, no escondida).
 - `node tools/visual/smoke-cursos.mjs` — e2e de los CURSOS DE FORMACIÓN
   (empleados F2, ladrillo 2026-12-10): catálogo coherente en vivo (38
   cursos), inscribir cobra el coste escalado por categoría exacto con
@@ -314,6 +320,31 @@ en  — leerlo antes de tocar el manager.
   manual; los harness de persistencia deben llamar PCF.league.save() antes
   de recargar. Las semanas de curso avanzan solo en jornadas de liga
   (ciclo trainWeek, como el entrenamiento de jugadores).
+- `node tools/visual/smoke-staff-f3.mjs` — e2e de EMPLEADOS F3.1 (primera
+  hornada de profesiones nuevas, ladrillo 2026-12-10 noche IV): bolsa de
+  empleo por departamento (puestos sin crear, mercado de 3 candidatos por
+  puesto, crear=fichar con coste de firma exacto), multiplicador de
+  porteros (ratio ×1.333 exacto con azar clavado y control de campo
+  ×1.000), término aditivo del coordinador de inferiores (×1.240), debut
+  más formado del juvenil con el formador élite (determinista por id) y
+  niebla del analista en «Ver rival» (≈n vs exacto, complementaria con
+  info_rival del segundo); despido apaga y persistencia tras recarga.
+  OJO: los conteos del mundo son EXACTOS en este harness (15 tarjetas de
+  la plantilla inicial + 6 puestos open sin crear, dept E con 3) — si una
+  hornada suma roles open hay que actualizarlos.
+- `node tools/visual/smoke-staff-f3b.mjs` — e2e de EMPLEADOS F3.2 (cuerpo
+  médico completo, ladrillo 2026-12-10 noche V): matemática exacta de
+  scopedRecovery (fisio muscular 0.38, rapida 0.20 en todas, rehab graves
+  0.38, solapes acotados al tope 0.5), medición en el CICLO REAL playNext
+  con azar clavado y médico aislado (control/experimento fibrilar vs
+  esguince — el control negativo de familia importa: el fisio muscular NO
+  acelera el esguince), prueba del tope en ciclo (azar 0.3 cura extra con
+  0.5, azar 0.6 no — sin tope sería 0.76), tarjetas .les__medic en la
+  enfermería, despido apaga solo al fisio y persistencia. OJO: para aislar
+  al médico en la medición se le BORRA del estado durante el experimento
+  y se restaura después — bajarle los attrs no bastaría sin romper el resto
+  de la verificación, y borrarlo ejercita además que injuriesWeek no se
+  rompe sin médico.
 - `node tools/visual/smoke-i18n-prepartida.mjs` — e2e del i18n de
   PRE-PARTIDA (launcher/setup/teamsel, ladrillo 2026-12-09 noche III):
   inventario de 27 claves en los 7 idiomas y recorrido en it/fr/de con el

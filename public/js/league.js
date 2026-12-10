@@ -804,9 +804,33 @@ PCF.league = (() => {
      que arranca la semana lesionado se cobra el tratamiento del fisio (la
      aseguradora paga íntegro el de los asegurados), se cargan las primas de
      todas las pólizas y el médico puede acortar la baja una semana extra. */
+  /* Familias de lesión para el cuerpo médico (empleados F3.2): el solape es
+     a propósito — el menisco y los ligamentos son articulares Y graves, así
+     que un fisio de articulares y un rehabilitador de graves trabajan los dos
+     la misma baja. La clasificación es anatomía de manual sobre los tipos que
+     ya existían; no se inventan tipos nuevos. */
+  const INJURY_FAM = {
+    sobrecarga: ['muscular'], fibrilar: ['muscular'],
+    esguince: ['articular'], menisco: ['articular', 'grave'], ligamentos: ['articular', 'grave']
+  };
+  /* Aceleración semanal del cuerpo médico por familia, aditiva acotada (la
+     gramática filial/coordinador: personas distintas trabajando la misma baja
+     suman, con tope). El fisio rapida es el generalista flojo (todas las
+     familias ×0.20); los especialistas aceleran la suya ×0.40. El término se
+     calcula de los fx vivos — despedir o no tener el puesto creado lo apaga
+     solo. Exportada para la enfermería (UI) y la verificación determinista. */
+  function scopedRecovery(type) {
+    const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const fam = INJURY_FAM[type] || [];
+    let s = (fxm.fisio_rapida || 0) * 0.20;
+    if (fam.indexOf('muscular') >= 0) s += (fxm.fisio_muscular || 0) * 0.40;
+    if (fam.indexOf('articular') >= 0) s += ((fxm.fisio_articular || 0) + (fxm.articular_plus || 0)) * 0.40;
+    if (fam.indexOf('grave') >= 0) s += ((fxm.fisio_avanzada || 0) + (fxm.graves_menores || 0)) * 0.40;
+    return Math.min(Math.round(s * 1000) / 1000, 0.5);
+  }
   function injuriesWeek(tag) {
     if (!S.insurance) S.insurance = {};
-    const extra = level('medico') * 0.10;
+    const extraMedico = level('medico') * 0.10;
     let tratamiento = 0, cubierto = 0, primas = 0, nominasCubiertas = 0;
     S.squad.forEach(p => {
       if (S.insurance[p.id]) primas += insurePremium(p);
@@ -817,6 +841,10 @@ PCF.league = (() => {
         cubierto += info.cost;
         nominasCubiertas += wageOf(p);
       }
+      /* El médico acelera en general por nivel (como siempre); el cuerpo
+         médico de la hornada suma su término por familia. Tope 0.85: ni con
+         el staff galáctico una rotura de ligamentos se trivializa. */
+      const extra = Math.min(extraMedico + scopedRecovery(info.type), 0.85);
       p.injured -= 1;
       if (p.injured > 0 && Math.random() < extra) p.injured -= 1;
       if (p.injured <= 0) {
@@ -2003,6 +2031,7 @@ PCF.league = (() => {
     isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
     INJURY_TYPES, injuryInfo, insurePremium, isInsured, toggleInsurance,
+    injuriesWeek, scopedRecovery,
     wageOf, marketWage,
     statsOf, ratingsOf,
     advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, resetAdvanced, tacticalReport,

@@ -178,14 +178,18 @@
       ]),
 fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,tratamiento,prevencion', [
         ['rapida', 'Recuperación rápida', 'fisio_rapida', 'Las recuperaciones se acortan.'],
-        ['muscular', 'Lesiones musculares', 'fisio_muscular', 'Especialista en musculares.'],
-        ['articular', 'Lesiones articulares', 'fisio_articular', 'Especialista en articulares.'],
-        ['avanzada', 'Rehabilitación avanzada', 'fisio_avanzada', 'Rehabilitación de alto nivel.']
+        ['muscular', 'Lesiones musculares', 'fisio_muscular', 'Las lesiones musculares recuperan más rápido.'],
+        ['articular', 'Lesiones articulares', 'fisio_articular', 'Las lesiones articulares recuperan más rápido.'],
+        ['avanzada', 'Rehabilitación avanzada', 'fisio_avanzada', 'Las lesiones graves acortan su rehabilitación.']
+        /* descripciones afiladas en F3.2 al efecto real cableado (ver EMPLEADOS-PLAN
+           §F3.2): la de rapida y la de graves ya eran exactas y no se tocan */
       ]),
     rehabilitador: rol('E', 'Especialista en rehabilitación', 67, 'rehabilitacion,seguimiento,recuperacion_funcional,readaptacion', [
         ['graves', 'Lesiones graves', 'graves_menores', 'Las lesiones graves recuperan antes.'],
-        ['readaptacion', 'Readaptación', 'sin_recaidas', 'Menos recaídas tras la vuelta.'],
-        ['articular', 'Recuperación articular', 'articular_plus', 'Las articulaciones recuperan mejor.']
+        ['articular', 'Recuperación articular', 'articular_plus', 'Las lesiones articulares acortan su recuperación.']
+        /* readaptacion (sin_recaidas, «Menos recaídas tras la vuelta») PODADA en F3.2:
+           las recaídas no existen como mecánica en el juego — cablearla exige crearla
+           (evento negativo nuevo, decisión de diseño propia). Ver EMPLEADOS-PLAN §F3.2. */
       ]),
     contable: rol('F', 'Contable', 67, 'precision,control,gestion_contable,organizacion', [
         ['gastos', 'Control de gastos', 'contable_gastos', 'Menos desviaciones de gasto.'],
@@ -264,6 +268,17 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
   ROLES.entrenador_juvenil.open = 1;
   ROLES.entrenador_juvenil.courses = ['direccion_grupos', 'formacion_base'];
 
+  /* Hornada F3.2 (2026-12-10): cuerpo médico — fisioterapeuta y especialista
+     en rehabilitación pasan a ser CONTRATABLES (bolsa de empleo, misma
+     gramática que F3.1). Cursos: el fisio hereda recuperacion_deportiva del
+     catálogo (trabaja recuperacion, que posee) y suma el nuevo de técnicas
+     de rehabilitación; el rehabilitador estrena el suyo de readaptación,
+     que trabaja los dos attrs que ningún fx consume directamente. */
+  ROLES.fisioterapeuta.open = 1;
+  ROLES.fisioterapeuta.courses = ['recuperacion_deportiva', 'tecnicas_rehabilitacion'];
+  ROLES.rehabilitador.open = 1;
+  ROLES.rehabilitador.courses = ['readaptacion_deportiva'];
+
   /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
   function rol(dept, name, retire, attrsCsv, specTuples) {
     return {
@@ -337,6 +352,9 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     escuela_porteros: { name: 'Escuela de porteros', attrs: ['reflejos', 'colocacion'], weeks: 8, cost: 26, tier: 'avanzada' },
     analisis_video: { name: 'Análisis de vídeo', attrs: ['debilidades', 'analisis_partidos'], weeks: 8, cost: 26, tier: 'avanzada' },
     formacion_base: { name: 'Formación base', attrs: ['tecnica', 'desarrollo'], weeks: 8, cost: 26, tier: 'avanzada' },
+    /* — hornada F3.2: cuerpo médico — */
+    tecnicas_rehabilitacion: { name: 'Técnicas de rehabilitación', attrs: ['rehabilitacion', 'tratamiento'], weeks: 8, cost: 26, tier: 'avanzada' },
+    readaptacion_deportiva: { name: 'Readaptación deportiva', attrs: ['readaptacion', 'recuperacion_funcional'], weeks: 8, cost: 26, tier: 'avanzada' },
     /* — élite: abierto a todas las profesiones, exige nivel consolidado — */
     formacion_elite: { name: 'Formación de élite', attrs: ['*'], weeks: 24, cost: 75, tier: 'elite', minLevel: 7 }
   };

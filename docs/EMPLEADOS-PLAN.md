@@ -509,3 +509,194 @@ el rehabilitador (futura hornada) siguen con el attr `seguimiento` clínico.
    decisión consciente: es el organigrama «de toda la vida» del club; los
    roles nuevos viven en la pantalla de empleados. Si el usuario quiere
    verlos en el escritorio, es una mini-tanda de diseño propia.
+
+## F3.2 — segunda hornada: cuerpo médico (2026-12-10, diseño documentado ANTES de implementar)
+
+**Decisión de diseño documentada (lo pedía la tanda): cómo aceleran las
+recuperaciones el fisioterapeuta y el especialista en rehabilitación sin
+pisar al médico, qué se poda y por qué.**
+
+### La gramática: aceleración por familia de lesión, aditiva acotada
+
+Los cinco tipos de lesión del juego se clasifican en familias honestas
+(anatomía de manual, sin inventar tipos nuevos):
+
+- **musculares**: sobrecarga, fibrilar — el músculo;
+- **articulares**: esguince, menisco, ligamentos — tobillo y rodilla, las
+  tres son lesiones de articulación;
+- **graves**: menisco, ligamentos — las largas (5+ semanas posibles).
+
+El solape es a propósito: el menisco es articular Y grave, así que un
+fisio de articulares y un rehabilitador de graves ayudan los dos en la
+misma baja — como en un club real.
+
+La mecánica cableada es la que ya existía en `injuriesWeek`: cada semana
+la baja descuenta 1 y hay una tirada de probabilidad de descontar una
+semana extra. Hoy esa tirada es solo del médico (`nivel×10%`, genérica
+para todo tipo — NO se toca: ni su prevención en partido ni su
+aceleración general). La hornada suma un término propio por familia:
+
+```
+scoped(tipo) = min( fisio_rapida×0.20                     (todos los tipos)
+                  + fisio_muscular×0.40    [si muscular]
+                  + (fisio_articular + articular_plus)×0.40   [si articular]
+                  + (fisio_avanzada + graves_menores)×0.40    [si grave]
+                  , 0.50 )
+extra = min( nivel(médico)×0.10 + scoped(tipo), 0.85 )
+```
+
+Combinación **aditiva acotada** (la gramática filial/coordinador, no la
+complementaria — son personas distintas trabajando en la misma baja, no
+dos fuentes cerrando la misma niebla): cada fx aporta el suyo, el tope
+0.50 del término scoped castiga la redundancia de solapados y el tope
+0.85 total garantiza que una rotura de ligamentos nunca se trivializa —
+ni con el cuerpo médico galáctico se cura en dos semanas. Cada fx muere
+con su empleado (principio 4, gratis por diseño: fxOf se recalcula de
+vivos). Magnitudes calibradas: especialista de élite (attr 95) acelera su
+familia un 38% por semana — visible en una baja larga sin romper la
+economía de seguros (el coste de tratamiento baja con la duración, que ya
+era la dinámica del médico).
+
+**Por qué no se pisa al médico**: su aceleración genérica por nivel sigue
+exactamente igual y la prevención en partido es solo suya (los roles
+nuevos no tocan probabilidad de lesión — sus especies no lo prometen).
+Colisión documentada: el médico tiene especies que mencionan duración
+(`musculares_cortas`) cuyo efecto real en F1 es el nivel profesional —
+diseño heredado de las 8 clásicas (la especialidad declara dónde está el
+talento y el nivel arrastra el efecto); en los roles nuevos la
+especialidad ACOTA el efecto por familia. Convivencia intencionada, no
+regresión: el médico de élite sigue siendo la pieza más valiosa de la
+enfermería (prevención + aceleración general).
+
+### Specs: qué entra, qué se afila y qué se poda
+
+**fisioterapeuta** (attrs: recuperacion, rehabilitacion, tratamiento,
+prevencion — la última alimenta solo el nivel, como `interpretacion` del
+analista: ninguna especie promete prevención y no se inventa el efecto):
+
+- `rapida` → fisio_rapida (attr recuperacion): TODAS las familias, al
+  ×0.20 — el generalista más flojo. Su descripción ya era exacta.
+- `muscular` → fisio_muscular (attr tratamiento): familia muscular ×0.40.
+  Descripción afilada de «Especialista en musculares.» (no declaraba
+  efecto) a «Las lesiones musculares recuperan más rápido.» — el efecto
+  real. El NOMBRE de la especie no cambia y reutiliza la fila i18n del
+  especie homónima del médico («Lesiones musculares»).
+- `articular` → fisio_articular (attr rehabilitacion): articular ×0.40.
+  Descripción afilada igual.
+- `avanzada` → fisio_avanzada (attr rehabilitacion — comparte attr con
+  articular; en empate de potencial manda el orden de tuplas, sesgo
+  aceptado e inmaterial: ambas especies son honestas): familia GRAVE
+  ×0.40. Lectura honesta documentada: «rehabilitación de alto nivel» en
+  fútbol son los procesos largos (una sobrecarga «recupera», un ligamento
+  «se rehabilita») — la descripción se afila a «Las lesiones graves
+  acortan su rehabilitación.». Solapa con graves_menores del
+  rehabilitador a propósito: club grande = ambos, con el tope.
+
+**rehabilitador** (attrs: rehabilitacion, seguimiento — clínico, acepción
+correcta del homónimo «Seguimiento::medico», NO confundir con
+seguimiento_juvenil —, recuperacion_funcional, readaptacion):
+
+- `graves` → graves_menores (attr rehabilitacion): grave ×0.40. Su
+  descripción ya era exacta.
+- `articular` → articular_plus (attr seguimiento — el seguimiento clínico
+  de la recuperación articular): articular ×0.40. Descripción afilada a
+  «Las lesiones articulares acortan su recuperación.».
+- `readaptacion` (sin_recaidas) — **PODADA esta hornada**: «Menos
+  recaídas tras la vuelta» no es cableable honesta hoy porque las
+  recaídas NO EXISTEN como mecánica en el juego (verificado: el propio
+  comentario de injuriesWeek documenta que no aplican). Cablearla exige
+  CREAR la mecánica de recaídas — un evento negativo nuevo para todas las
+  partidas con su calibrado (frecuencia, ventana, si afecta a la IA) que
+  merece decisión de diseño propia, no una improvisación dentro de una
+  hornada de empleados. Mismo criterio que defectos_propios/ajustes del
+  analista en F3.1. La especie queda fuera del catálogo con este
+  documento como rastro; los attrs readaptacion/recuperacion_funcional
+  permanecen (definen el perfil del oficio y alimentan el nivel) y el
+  curso nuevo los trabaja — cuando la recaída exista como mecánica, la
+  especie vuelve con efecto real.
+
+### Cursos de la hornada (gramática F2: solo attrs que el rol posee)
+
+- fisioterapeuta: hereda `recuperacion_deportiva` del catálogo (attrs
+  recuperacion, que posee — curso de la órbita del preparador, natural
+  para un fisio) + curso nuevo `tecnicas_rehabilitacion` (avanzada:
+  rehabilitacion+tratamiento, 8sem 26M) + élite.
+- rehabilitador: curso nuevo `readaptacion_deportiva` (avanzada:
+  readaptacion+recuperacion_funcional, 8sem 26M — trabaja los dos attrs
+  que ningún fx consume directamente, vía de mejora honesta del nivel) +
+  élite.
+
+### UI e i18n
+
+- Enfermería: la nota explicativa vieja decía «No hay fisioterapeuta
+  separado como en el PCF7 original — decisión documentada» (comentario)
+  y el médico «gobierna la enfermería entera»: se actualiza el comentario
+  y se añade una nota visible de la gramática nueva + bloque compacto con
+  los cuerpos médicos contratados y el efecto de su especie. La nota
+  existente sobre lesiones/seguro no se toca (sigue siendo verdad — sus
+  claves i18n no mueren).
+- i18n: solo las claves de los roles incorporados; «Lesiones musculares»,
+  «Recuperación», «Prevención» y «Seguimiento::medico» reutilizan filas
+  existentes.
+
+### Resultado de la verificación end-to-end (cierre de la hornada F3.2)
+
+Todo en verde en la misma sesión:
+
+- **smoke-staff-f3b.mjs** (harness nuevo, tools/visual/): arranque con los
+  dos roles open y ninguno contratado; sin_recaidas podada del catálogo;
+  dept Servicios médicos con 3 puestos (médico + 2 sin crear) y mercado de
+  3 candidatos por puesto; contratar cobra la firma exacta con asiento y
+  noticia. Matemática exacta de scopedRecovery: fisio muscular 95 → 0.38
+  en fibrilar/sobrecarga y 0 en articulares/graves; fisio rapida 100 →
+  0.20 en todas; rehab graves 95 → 0.38 en ligamentos/menisco y 0 fuera;
+  solape fisio avanzada + rehab graves → 0.5 acotado (no 0.76); solape
+  articular de la pareja → 0.5. Medición en el CICLO REAL (playNext) con
+  azar clavado y médico aislado: control sin fx — fibrilar 4→2 y esguince
+  3→1 en 2 jornadas; experimento fisio muscular 95 — fibrilar curado
+  (4→0) y esguince sin acelerar (3→1, control negativo de familia);
+  prueba del tope en ciclo — con aceleración 0.5 y azar 0.3 ligamentos
+  8→4, con azar 0.6 NO hay aceleración (8→6: sin el tope sería 4). La
+  enfermería muestra las dos tarjetas del cuerpo médico con el efecto de
+  su especialidad y la nota de la gramática. Despedir al fisio apaga su
+  fx (scoped 0) sin apagar al rehabilitador, y el puesto vuelve a sin
+  crear con mercado. Persistencia tras save + recarga.
+- **smoke-i18n-staff.mjs** extendido: lote 212 claves (20 nuevas de la
+  hornada) en los 7 idiomas; recorrido it/fr/de con el fisio contratado —
+  positivos visibles de rol/attr/especie/curso en empleados y de la nota
+  y la tarjeta médica en la enfermería, fallback=0, overflowX=0. T pasa
+  de 1286 a 1306; _orphan-i18n=0, _dead-i18n=0.
+- Regresión: smoke-staff VERDE, smoke-cursos VERDE (43 cursos — el
+  catálogo suma los 2 nuevos y las compatibilidades se cuentan dinámicas),
+  smoke-retro VERDE, npm test 18/18, npm run build ok. smoke-staff-f3
+  actualizado a la bolsa de 6 puestos (conteos de mundo: 15 tarjetas, 6
+  sin crear, dept E con 3) — la mecánica de F3.1 se verifica intacta.
+
+### Deuda descubierta (NO de esta hornada, anotada para su zona)
+
+Las descripciones de FORMATION_INFO de la alineación (12 cadenas de los
+sistemas: «Mediocentro en rombo…», «El sistema más equilibrado…») NUNCA
+tuvieron fila en T — pasan por variable a t() y son invisibles al
+extractor estático, así que orphan-i18n no las delata. Salieron al medir
+fallback en la familia de pantallas de la alineación. La medición de la
+enfermería en smoke-i18n-staff se aísla por pestañas documentadamente;
+la deuda es de la zona alineación y merece su propio mini-lote i18n.
+
+### Deuda que queda abierta tras F3.2 (siguientes hornadas, en orden sugerido)
+
+1. scouting completo (oj_nacional/oj_internacional/oj_juvenil/
+   analista_mercado, dept C) — cobertura por regiones/especies de la
+   bolsa de ojeo de F1.5; merece tanda propia por tamaño;
+2. defectos_propios/ajustes del analista — requieren mecánica honesta
+   nueva (el equipo propio hoy es transparente);
+3. sin_recaidas del rehabilitador — requiere CREAR la mecánica de
+   recaídas (evento negativo nuevo, decisión de diseño propia);
+4. entrenador (primer entrenador) — decisión de ficción pendiente;
+5. economía/comunicación/operaciones/dirección — necesitan mecánica
+   nueva de club (comercial, eventos, matchday);
+6. curso coordinacion_cantera (organizacion+evaluacion_juvenil) para el
+   coordinador de inferiores;
+7. la tira superior del escritorio sigue mostrando los 9 roles clásicos
+   — decisión consciente documentada en F3.1;
+8. FORMATION_INFO sin filas en T — deuda i18n de la zona alineación
+   (descubierta en esta hornada, ver arriba).

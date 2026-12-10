@@ -1,5 +1,5 @@
 /* Verificación end-to-end del i18n de EMPLEADOS (ladrillo 2026-12-10, cierre
-   de la deuda de F1): inventario del lote (~190 claves: roles staffdef,
+   de la deuda de F1): inventario del lote (~210 claves: roles staffdef,
    departamentos, características, especialidades con su descripción de efecto,
    literales de la pantalla y las plantillas de noticias/ledger) resuelto en
    los 7 idiomas, y recorrido real en it/fr/de por la pantalla de empleados
@@ -10,6 +10,10 @@
    hornada de profesiones nuevas y el recorrido contrata al entrenador de
    porteros con spec determinista — positivos visibles de rol, característica,
    efecto de especialidad, curso nuevo y literal de la bolsa de empleo.
+   EXTENDIDO F3.2 (2026-12-10): el lote suma las 20 claves del cuerpo médico
+   (fisioterapeuta/rehabilitador) y el recorrido contrata al fisio con spec y
+   attr deterministas — positivos de rol/attr/especialidad/curso en empleados
+   y de la nota y la tarjeta médica en la enfermería (lesionados).
    Reglas finas verificadas:
    · «Seguimiento::medico» es homónimo con contexto invisible: NO se fusiona
      con el «Seguimiento» de la temporada (Andamento/Suivi/Verlauf…) — en la
@@ -159,6 +163,27 @@ const LOTE = [
   'Puesto sin crear — el club no da cobertura a esta función',
   // cursos de la hornada
   'Escuela de porteros', 'Análisis de vídeo', 'Formación base',
+  // ----- Empleados F3.2: cuerpo médico -----
+  // roles
+  'Fisioterapeuta', 'Especialista en rehabilitación',
+  // características nuevas («Recuperación», «Prevención» y «Seguimiento::medico»
+  // reutilizan filas ya inventariadas arriba — no se duplican)
+  'Rehabilitación', 'Tratamiento', 'Recuperación funcional', 'Readaptación',
+  // especialidades nombres («Lesiones musculares» ya está arriba como
+  // especialidad del médico: la del fisio reutiliza la misma fila)
+  'Recuperación rápida', 'Lesiones articulares', 'Rehabilitación avanzada',
+  'Lesiones graves', 'Recuperación articular',
+  // especialidades (descripción del efecto medible)
+  'Las recuperaciones se acortan.',
+  'Las lesiones musculares recuperan más rápido.',
+  'Las lesiones articulares recuperan más rápido.',
+  'Las lesiones graves acortan su rehabilitación.',
+  'Las lesiones graves recuperan antes.',
+  'Las lesiones articulares acortan su recuperación.',
+  // cursos de la hornada
+  'Técnicas de rehabilitación', 'Readaptación deportiva',
+  // pantalla: nota de la enfermería
+  'El fisioterapeuta y el especialista en rehabilitación, si el club cubre esos puestos en Empleados, acortan las bajas de su familia: musculares, articulares o graves. Su trabajo suma con el del médico hasta un tope — una lesión grave siempre es un contratiempo serio.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -244,6 +269,19 @@ await page.evaluate(() => {
   PCF.league.hireStaff('porteros', 0);
   const emp = PCF.league.state.staff2.porteros;
   if (emp) emp.spec = 'reflejos';
+});
+
+/* F3.2: el fisioterapeuta contratado con especialidad y attr fuerte
+   deterministas — su ficha ejercita los positivos del cuerpo médico (rol,
+   característica nueva, nombre y descripción de la especialidad, curso
+   nuevo) y su tarjeta aparece en la enfermería junto a la nota nueva. */
+await page.evaluate(() => {
+  PCF.league.hireStaff('fisioterapeuta', 0);
+  const emp = PCF.league.state.staff2.fisioterapeuta;
+  if (emp) {
+    emp.spec = 'articular';
+    emp.attrs.rehabilitacion.v = 99;
+  }
 });
 
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
@@ -349,6 +387,9 @@ const FRAG = {
     cursoActivo: 'Ricerca di base', restantes: 'settimane restanti',
     sinCrear: 'Posizione non creata', porteros: 'Allenatore dei portieri',
     porAttr: 'Riflessi', porSpec: 'si allenano più in fretta', cursoPorteros: 'Scuola portieri',
+    fisio: 'Fisioterapista', fisioAttr: 'Riabilitazione', fisioSpec: 'Lesioni articolari',
+    fisioDesc: 'articolari guariscono', cursoFisio: 'Tecniche di riabilitazione',
+    notaEnf: 'accorciano le assenze',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -358,6 +399,9 @@ const FRAG = {
     cursoActivo: 'Recherche de base', restantes: 'semaines restantes',
     sinCrear: 'Poste non créé', porteros: 'Entraîneur des gardiens',
     porAttr: 'Réflexes', porSpec: "s'entraînent plus vite", cursoPorteros: 'École des gardiens',
+    fisio: 'Kinésithérapeute', fisioAttr: 'Rééducation', fisioSpec: 'Blessures articulaires',
+    fisioDesc: 'articulaires guérissent', cursoFisio: 'Techniques de rééducation',
+    notaEnf: 'raccourcissent les absences',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -367,6 +411,9 @@ const FRAG = {
     cursoActivo: 'Grundlegende Recherche', restantes: 'Wochen verbleibend',
     sinCrear: 'Position nicht geschaffen', porteros: 'Torwarttrainer',
     porAttr: 'Reflexe', porSpec: 'trainieren mit seiner Methode schneller', cursoPorteros: 'Torwartschule',
+    fisio: 'Physiotherapeut', fisioAttr: 'Rehabilitation', fisioSpec: 'Gelenkverletzungen',
+    fisioDesc: 'Gelenkverletzungen heilen schneller', cursoFisio: 'Rehabilitationstechniken',
+    notaEnf: 'die Ausfälle ihrer Familie',
   },
 };
 
@@ -406,10 +453,45 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, frag.porAttr), `${lang}/empleados: no se ve la característica «${frag.porAttr}»`);
   check(visibleIncludes(txt, frag.porSpec), `${lang}/empleados: no se ve el efecto de la especialidad «${frag.porSpec}»`);
   check(visibleIncludes(txt, frag.cursoPorteros), `${lang}/empleados: no se ve el curso nuevo «${frag.cursoPorteros}»`);
+  /* F3.2: el cuerpo médico — rol, característica nueva, nombre y efecto de
+     la especialidad del fisio contratado y su curso nuevo en la ficha */
+  check(visibleIncludes(txt, frag.fisio), `${lang}/empleados: no se ve el rol «${frag.fisio}»`);
+  check(visibleIncludes(txt, frag.fisioAttr), `${lang}/empleados: no se ve la característica «${frag.fisioAttr}»`);
+  check(visibleIncludes(txt, frag.fisioSpec), `${lang}/empleados: no se ve la especialidad «${frag.fisioSpec}»`);
+  check(visibleIncludes(txt, frag.fisioDesc), `${lang}/empleados: no se ve el efecto «${frag.fisioDesc}»`);
+  check(visibleIncludes(txt, frag.cursoFisio), `${lang}/empleados: no se ve el curso «${frag.cursoFisio}»`);
   check(!/\{(name|role|n|y|course)\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
   await page.screenshot({ path: `${outDir}/i18n-staff-${lang}.png` });
 
-  /* despedir al preparador: la vacante y el mercado de candidatos */
+  /* F3.2: la enfermería — la nota de la gramática del cuerpo médico y la
+     tarjeta del fisio contratado, traducidas en vivo. OJO deuda descubierta
+     de OTRA zona: las descripciones de FORMATION_INFO (alineación) nunca
+     tuvieron fila en T — son invisibles al extractor estático al pasar por
+     variable. No son de esta hornada: se aísla la medición entrando por
+     entrenamiento y limpiando antes de renderizar lesionados, para medir
+     solo el render de la enfermería. Queda anotada en PENDIENTE-PANTALLAS. */
+  await clearMissing();
+  await cerrarTodo();
+  await abrirModal('alineacion');
+  await page.locator('#screen [data-open="entrenamiento"]').first().click();
+  await page.waitForTimeout(700);
+  await clearMissing();
+  await page.locator('#screen [data-open="lesionados"]').first().click();
+  await page.waitForTimeout(800);
+  miss = await missingNow();
+  txt = await page.evaluate(() => document.querySelector('#screen')?.innerText || '');
+  const nMedic = await page.evaluate(() => document.querySelectorAll('.les__medic').length);
+  console.log(`  ${lang}/lesionados: fallback=${miss.length} tarjetas médicas=${nMedic}`);
+  check(miss.length === 0, `${lang}/lesionados: fallback español: ${miss.slice(0, 5).join(' | ')}`);
+  check(visibleIncludes(txt, frag.notaEnf), `${lang}/lesionados: no se ve la nota del cuerpo médico «${frag.notaEnf}»`);
+  check(nMedic === 1, `${lang}/lesionados: tarjeta del fisio contratado en enfermería: ${nMedic}`);
+  check(visibleIncludes(txt, frag.fisio), `${lang}/lesionados: no se ve el rol del fisio «${frag.fisio}» en la tarjeta`);
+  await cerrarTodo();
+
+  /* despedir al preparador: la vacante y el mercado de candidatos (la
+     pantalla de empleados se reabre: el bloque de la enfermería la cerró) */
+  await abrirModal('empleados');
+  await page.waitForTimeout(600);
   await clearMissing();
   await page.locator('[data-action="fire-staff"][data-arg="preparador"]').first().click();
   await page.waitForTimeout(900);

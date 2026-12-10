@@ -921,7 +921,11 @@
         reflejos: 'Reflejos', colocacion: 'Colocación', juego_aereo: 'Juego aéreo', tecnica: 'Técnica',
         analisis_partidos: 'Análisis de partidos', debilidades: 'Debilidades', interpretacion: 'Interpretación', informes: 'Informes',
         tactica: 'Táctica', desarrollo: 'Desarrollo', evaluacion_juvenil: 'Evaluación juvenil',
-        seguimiento_juvenil: 'Seguimiento juvenil' };
+        seguimiento_juvenil: 'Seguimiento juvenil',
+        /* hornada F3.2: cuerpo médico (seguimiento del rehabilitador reutiliza
+           la acepción clínica 'Seguimiento::medico', ya mapeada arriba) */
+        rehabilitacion: 'Rehabilitación', tratamiento: 'Tratamiento',
+        recuperacion_funcional: 'Recuperación funcional', readaptacion: 'Readaptación' };
       const attrName = k => t(ATTR_ES[k] || k);
       const deptOrder = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
       const byDept = {};
@@ -1407,13 +1411,33 @@
       const cuerpo = ['POR', 'DEF', 'MED', 'DEL']
         .map(pos => sepRow(pos) + rows.filter(p => p.pos === pos).map(filaJ).join('')).join('');
 
-      /* El médico gobierna la enfermería entera en este modelo: previene en
-         el partido y acelera la recuperación semanal. No hay fisioterapeuta
-         separado como en el PCF7 original — decisión documentada. */
+      /* El médico previene en el partido y acelera la recuperación semanal
+         por nivel. La hornada F3.2 suma el cuerpo médico opcional: fisio y
+         rehabilitador contratables aceleran las bajas de su familia de
+         lesión — sus fichas compactas se muestran bajo la del médico con el
+         efecto de su especialidad, y la gramática se explica en la nota. */
       const med = staffPerson('medico');
       const lvl = L.level('medico');
       const riesgo = Math.round((0.2 - (lvl - 3) * 0.04) * 100);
       const recup = lvl * 10;
+
+      /* Cuerpo médico de la hornada: tarjeta compacta por profesional
+         contratado con la descripción del efecto real de su especialidad
+         (el efecto lo calcula scopedRecovery en league.js por familia). */
+      const cuerpoMedico = ['fisioterapeuta', 'rehabilitador'].map(rid => {
+        const emp = window.STAFF && s.staff2 ? s.staff2[rid] : null;
+        const def = window.STAFFDEF ? STAFFDEF.ROLES[rid] : null;
+        if (!emp || !def) return '';
+        const spec = def.specs[emp.spec];
+        return `<div class="ent__coach les__medic" data-medic="${rid}">
+          <span class="ent__coachface">${G.portrait({ look: emp.look, photo: null })}</span>
+          <div class="ent__coachinfo">
+            <div class="ent__coachname">${esc(emp.name)}</div>
+            <div class="ent__coachrole">${esc(t(def.name))}</div>
+            ${spec ? `<div class="ent__coacheff les__medicspec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('');
 
       const lesionados = rows.filter(p => p.injured);
       const costeSem = lesionados.reduce((sum, p) => sum + (L.injuryInfo(p) || { cost: 0 }).cost, 0);
@@ -1456,9 +1480,11 @@
                 <div class="ent__coacheff">${t('Riesgo de lesión')} <b>~${riesgo}%</b></div>
                 <div class="ent__coacheff">${t('Recuperación acelerada')} <b>${recup}%/${t('sem')}</b></div>
               </div>
-              
+
             </div>
+            ${cuerpoMedico}
             <p class="note">${t('Las lesiones nacen en los partidos y cada tipo tiene su duración y su coste de tratamiento, que se descuenta de la caja al pasar la jornada. El médico baja el riesgo en partido y cada semana puede acortar las bajas una semana extra.')}</p>
+            <p class="note">${t('El fisioterapeuta y el especialista en rehabilitación, si el club cubre esos puestos en Empleados, acortan las bajas de su familia: musculares, articulares o graves. Su trabajo suma con el del médico hasta un tope — una lesión grave siempre es un contratiempo serio.')}</p>
             <p class="note">${t('El seguro se contrata por jugador y cubre ÍNTEGRO el coste del tratamiento mientras dure la baja; la prima se paga cada semana, se lesionen o no. No se puede asegurar a quien ya está lesionado. Los lesionados no entrenan ni entran en la convocatoria hasta el alta.')}</p>
           </div>
         </div>`
