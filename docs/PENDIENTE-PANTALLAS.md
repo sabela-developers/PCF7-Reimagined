@@ -1,3 +1,18 @@
+
+## Pizarra horizontal 2D — COMPLETADA (2026-12-10 noche, commit d613c29)
+
+El simulador de jugada es ahora el port fiel del Mánager Táctico 98 de
+Descargas que el usuario pidió: campo horizontal (se ataca de izquierda a
+derecha), pizarra interactiva con chapas arrastrables por fase, flechas de
+desmarque/diagonal/repliegue/marcaje dibujadas tirando desde la chapa,
+línea de presión arrastrable, chapas 3D con kit real y barra de energía,
+redes y banquillos. Las flechas persisten en tactics.advanced (runs/marking/
+simpos/simarrows) y gobiernan el partido. Verificado en vivo: dibujo de
+flecha con ratón persistido, simulación al 48' con gol, cero errores JS.
+17 claves i18n nuevas en los 7 idiomas. OJO: el harness smoke-tactica.mjs
+mide la interacción de la versión vertical anterior — hay que reescribir
+sus aserciones de la pestaña simulación contra el nuevo modelo (pendiente).
+
 # Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche XIII — FIN DE TEMPORADA cerrado en i18n con harness propio + dos deudas reales reparadas (homónimo «Final::ronda» y los 38 países de la bolsa europea); la línea i18n de zonas queda AGOTADA en todo el escritorio; la reescritura paralela sigue SIN COMMITEAR)
 
 ## Sesion 2026-12-10 (linea i18n, noche XIII): FIN DE TEMPORADA cerrado — harness nuevo + DOS deudas reales reparadas, end-to-end
