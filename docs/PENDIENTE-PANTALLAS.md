@@ -1,4 +1,65 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 tarde — EMPLEADOS post-commit cerrado: i18n completo + deudas pequeñas 1/2/5)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche — limpieza documental de la panorámica CERRADA; sigue EMPLEADOS F1.5)
+
+## Sesion 2026-12-10 (linea documental, noche): LIMPIEZA DE LA PANORÁMICA FLUIDA — excepción obsoleta retirada, harness borrado, CERRADO
+
+- TANDA: candidato a) del relevo anterior, tal cual. RESULTADO: limpieza
+  completa y verificada; no creció ni se enmarañó (no hizo falta el plan B
+  de EMPLEADOS F1.5). Commit propio al final de la sesión.
+- PIEZA 1 — AGENTS.md, sección «Marco del escenario»: retirada entera la
+  «EXCEPCIÓN sancionada por el usuario» del launcher panorámico fluido
+  (quedó escrita cuando la prueba de concepto 8c632ea estaba pendiente de
+  validación; el usuario la rechazó —«estirado, no respeta los anchos»— y
+  se revirtió en d774885, pero la excepción nunca se retiró). Las reglas
+  vivas vecinas intactas y reforzadas con la realidad verificada: el
+  launcher comparte el marco fijo 1440×900, la composición de ancho
+  variable queda descartada por el usuario DOS veces (manager 2026-12-06
+  y launcher 2026-12-09) y la prohibición de re-ensanchar cubre manager
+  y launcher. «En fluido las plumas se desactivan» SE QUEDA: es el modo
+  fluido móvil (media query max-width:760px / 3:4 de styles.css, vivo en
+  fitStage), no la panorámica.
+- PIEZA 2 — borrado tools/visual/smoke-panoramica.mjs (verificaba la
+  feature revertida; estaba trackeado desde el propio commit 8c632ea).
+  No tenía entrada propia en la lista de harnesses de AGENTS.md: solo la
+  mencionaba la excepción retirada. Sin referencias en package.json ni en
+  ningún harness del árbol.
+- RECORRIDO de restos (verificado con grep en todo el repo):
+  · Código vivo LIMPIO desde d774885: no queda --lp-w ni clamp fluido en
+    app.js/styles.css (.lp__main fijo 1160px) y la cabecera de app.js ya
+    documentaba la reversa correctamente. Nada que tocar en JS/CSS.
+  · «panorámico/a» en app.js:752 y styles.css:3437 es el modal--comp de
+    CLASIFICACIÓN (variante ancha del modal, feature viva del mockup
+    PCF2000) — NO es la composición panorámica revertida. Se queda.
+  · stadium_geo.py usa «panorama/panoramic» como vocabulario de nombres
+    de foto de estadio en Commons — sin relación. Se queda.
+  · responsive-shots.mjs nombra un viewport «panoramico-bajo-1024x481» —
+    etiqueta genérica de responsive, viva. Se queda.
+  · tools/visual/smoke-panoramic.mjs (SIN tilde, otro harness distinto):
+    probe manual de la primera época panorámica (2026-12-06) que hoy mide
+    geometría del marco y registra temporadas con Brasil — no verifica la
+    feature revertida (se adaptó en 8788261), no aserta nada y NO lo
+    referencia ningún documento. Se QUEDA por no ser de esta tanda; si
+    alguien lo toca, candidato a borrado por probe huérfano.
+  · Las menciones en las entradas de sesiones cerradas de este documento
+    (líneas del RESUELTO, relevos de mañana II, etc.) son testimonio
+    histórico: NO se reescriben, por regla.
+- VERIFICACIÓN de la tanda: grep sin restos vivos (solo el testimonio
+  histórico y la regla viva reforzada), harness borrado sin referencias en
+  el árbol, git status selectivo. No se tocó JS de juego: sin npm
+  test/build, como estaba previsto.
+- SIGUIENTE (orden de candidatos):
+  a) EMPLEADOS F1.5 — mecánica real de ojeador/secretario (deuda 3 de
+     docs/EMPLEADOS-PLAN.md): efecto del ojeador en la calidad del
+     mercado/informes y del secretario más allá del descuento negociador.
+     Leer docs/EMPLEADOS-PLAN.md entero antes de diseñar; la spec de
+     informes/análisis está descrita en el mega-prompt original referenciado
+     allí. Es mecánica: exige harness e2e nuevo o extendido, npm test y
+     npm run build. Alternativa si F1.5 se enmaraña: F2 (cursos de
+     formación) como tanda propia acotada;
+  b) ENTRE-TEMPORADAS sigue sin respuesta del usuario a las 4 preguntas de
+     docs/ENTRE-TEMPORADAS.md — no implementar transición salvo confirmación
+     o decisión explícita de asumir las respuestas recomendadas;
+  c) medios: NADA pendiente salvo recosecha futura si entran jugadores
+     nuevos en los packs. NO relanzar cosechas ni vigilantes.
 
 ## Sesion 2026-12-10 (linea pantallas, tarde): EMPLEADOS POST-COMMIT — deuda conocida de F1 CERRADA end-to-end
 
