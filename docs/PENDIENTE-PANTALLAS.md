@@ -2165,3 +2165,22 @@ OJO pendientes:
 - La corrección del umbral fluido (1100→760px, commit e997d04) se CONSERVA:
   era correcta independientemente (el modo móvil no debe secuestrar
   escritorios medianos).
+
+## Relevo 2026-12-10 (mañana II) — EMPLEADOS F1 ENTREGADO
+
+**Commit `18387da` (push hecho)**: sistema de empleados F1 completo y
+verificado e2e (smoke-staff.mjs) — los 9 roles son personas con talento,
+especialidad, salario de era y jubilación; pantalla por departamentos con
+fichas, despido con indemnización y mercado de 3 candidatos; tira del
+escritorio con nombres reales; botones de comprar niveles eliminados.
+Estado exacto y deuda conocida en docs/EMPLEADOS-PLAN.md (sección Estado).
+
+**Cosecha de fotos**: relanzada tras morir de madrugada; los 4 shards en el
+tramo final (~95-98%) y el vigilante republica_media.py vivo de nuevo — las
+fotos fluyen solas a public/media. Cuando los shards mueran del todo,
+última pasada manual de export_player_photos.py y apagar el vigilante si
+se quiere.
+
+**Sin tocar**: `nul` y los tools/_probe-*.mjs sueltos son del flujo de
+depuración — borrables cuando alguien limpie. smoke-panoramica.mjs sigue
+verificando la feature revertida (borrar al tocarlo).

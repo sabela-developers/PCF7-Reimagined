@@ -118,3 +118,56 @@ alto según la economía de pesetas del juego.**
 El prompt completo del usuario está en la conversación del 2026-12-10
 (mega-prompt empleados) — releer las secciones 12-16 antes de la UI del
 mercado y la 20 antes de maquetar.
+## Estado de la implementación
+
+### F1 COMPLETADA y verificada (2026-12-10, commit `18387da`)
+
+Los siete pasos de la integración están hechos y verificados end-to-end con
+`tools/visual/smoke-staff.mjs` (generación, fx vivos que caen al despedir y
+vuelven al fichar, indemnización, mercado de 3 candidatos, persistencia):
+
+1. ✅ staffdef.js + staff.js enlazados en index.html
+2. ✅ migrateOrInit: 9 empleados por reputación del club + migración de saves
+3. ✅ trainWeek de empleados + fx vivos sustituyendo multiplicadores planos
+4. ✅ Envejecimiento/jubilación cableados en staffSeasonEnd — OJO: el juego
+   aún no tiene entre-temporadas, así que el disparador llegará con ella;
+   los avisos sí se ven ya en las fichas
+5. ✅ UI por departamentos: ficha completa (retrato, nivel /10, salario y
+   contrato en pesetas de era, especialidad con efecto, top-3 attrs con
+   barras valor/potencial), aviso de jubilación, despido con indemnización
+   en el botón, mercado de 3 candidatos en vacante. La tira del escritorio
+   muestra a las personas reales
+6. ✅ Harness + verificación e2e
+7. ✅ Commit `18387da` + push
+
+### Efectos cableados en F1 (verdad mecánica)
+- preparador: ritmo de entrenamiento (como antes, ahora por persona)
+- médico: prevención y recuperación (ídem)
+- segundo: pautas tácticas (ídem)
+- financiero: control de gastos en salarios semanales
+- director/secretario negociadores: fichajes más baratos (hasta -10%/-4%)
+- instalaciones: obras más baratas (hasta -15%)
+- cantera: menores de 21 entrenan más rápido (filial_evolucion ×0.3)
+- Los botones de comprar niveles con dinero están RETIRADOS (principio 2:
+  el dinero no compra experiencia)
+
+### Deuda conocida de F1 (para la próxima sesión)
+1. **Tarjetas de preparador/médico en entrenamiento y enfermería** siguen
+   mostrando los nombres de ficción de data.js — el nivel ya sale de la
+   persona real (level() es employee-driven) pero el nombre no. Pequeño.
+2. **Bug `retireundefined`**: la clave de noticia de jubilación generaba
+   "retireundefined" en la verificación del motor — revisar al cablear las
+   noticias de jubilación en la UI (staffSeasonEnd / news).
+3. **ojeador y secretario (informes/análisis)** tienen spec descrita pero
+   efecto mecánico parcial: solo el descuento negociador del secretario.
+   F1.5 debería darles mecánica real o matizar la descripción.
+4. **staffSeasonEnd sin disparador**: depende de ENTRE-TEMPORADAS.
+5. La acción legacy `upgrade-staff` queda muerta en app.js (sin llamadores);
+   limpieza menor.
+6. i18n: los literales nuevos de la pantalla van por t() pero las claves
+   quedan por registrar en los 7 idiomas (mecánica de auto_devin — mirar
+   _missing i18n tras una sesión suya).
+
+### Lo que sigue (F2 en adelante, según plan original)
+Entre-temporadas real, mercado laboral vivo con rotación entre clubes,
+noticias de jubilación en el diario, las 23 profesiones F3 restantes.
