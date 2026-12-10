@@ -151,22 +151,44 @@ vuelven al fichar, indemnización, mercado de 3 candidatos, persistencia):
 - Los botones de comprar niveles con dinero están RETIRADOS (principio 2:
   el dinero no compra experiencia)
 
-### Deuda conocida de F1 (para la próxima sesión)
-1. **Tarjetas de preparador/médico en entrenamiento y enfermería** siguen
-   mostrando los nombres de ficción de data.js — el nivel ya sale de la
-   persona real (level() es employee-driven) pero el nombre no. Pequeño.
-2. **Bug `retireundefined`**: la clave de noticia de jubilación generaba
-   "retireundefined" en la verificación del motor — revisar al cablear las
-   noticias de jubilación en la UI (staffSeasonEnd / news).
-3. **ojeador y secretario (informes/análisis)** tienen spec descrita pero
-   efecto mecánico parcial: solo el descuento negociador del secretario.
+### Deuda conocida de F1 — CERRADA en la tanda post-commit (2026-12-10 tarde)
+
+Estado de las seis deudas tras la tanda de cierre (commit de esta sesión):
+
+1. ~~Tarjetas de preparador/médico en entrenamiento y enfermería~~ CERRADA:
+   las dos tarjetas y el modal de empleado de la tira usan staffPerson()
+   (nombre/retrato reales del empleado) y L.level() employee-driven; la
+   multiplicadora mostrada es la de la mecánica real. Blindado en
+   smoke-staff.mjs (paso 6) con comparación contra el estado vivo.
+2. ~~Bug `retireundefined`~~ RESUELTO SIN DEFECTO EN CÓDIGO ENVIADO: el
+   flujo enviado (staff.js ageSeason + league.js staffSeasonEnd) usa
+   plantillas fijas sin concatenación — la cadena "retireundefined" fue un
+   artefacto de la verificación standalone del motor durante la cimentación,
+   nunca una clave del juego. Verificado en vivo y blindado en smoke-staff.mjs
+   (paso 8): retirada real con su plantilla, aviso a 1 año con la suya,
+   sin «undefined» ni huecos sin rellenar.
+3. **ojeador y secretario (informes/análisis)** SIGUE ABIERTA: spec descrita
+   pero efecto mecánico parcial (solo el descuento negociador del secretario).
    F1.5 debería darles mecánica real o matizar la descripción.
-4. **staffSeasonEnd sin disparador**: depende de ENTRE-TEMPORADAS.
-5. La acción legacy `upgrade-staff` queda muerta en app.js (sin llamadores);
-   limpieza menor.
-6. i18n: los literales nuevos de la pantalla van por t() pero las claves
-   quedan por registrar en los 7 idiomas (mecánica de auto_devin — mirar
-   _missing i18n tras una sesión suya).
+4. **staffSeasonEnd sin disparador** SIGUE ABIERTA: depende de
+   ENTRE-TEMPORADAS (prohibida hasta que el usuario responda las 4 preguntas).
+5. ~~Acción legacy `upgrade-staff` muerta~~ RETIRADA con su cadena completa:
+   la acción en app.js, las dos lecturas muertas de staffUpgradeCost en las
+   tarjetas y las funciones upgradeStaff/staffUpgradeCost de league.js (sin
+   llamadores en ningún sitio, verificado con grep en todo el repo). La fila
+   «Mejora: {role}» PERMANECE en T a propósito: los saves viejos pueden tener
+   asientos de ledger con esa plantilla y se resuelven al mostrarse.
+   vestigio: `staffLevels` sigue inicializándose en partidas nuevas pero ya
+   no lo lee ninguna UI (level() lo usa solo de fallback sin staff2).
+6. ~~i18n~~ CERRADA: 110 claves registradas en los 7 idiomas (bloque
+   «Empleados F1» de i18n.js): roles staffdef de '@', 6 departamentos, 24
+   características, 22 especialidades + 35 descripciones de efecto, 12
+   literales de pantalla y 8 plantillas de noticias/ledger. Verificado con
+   tools/visual/smoke-i18n-staff.mjs: inventario en 7 idiomas con
+   interpolación real de plantillas + recorrido it/fr/de con fallback=0 y
+   overflowX=0. Detector _orphan-i18n: 0 literales sin fila (eran 20).
+   OJO fino: «seguimiento» del médico es homónimo con contexto invisible
+   (Seguimiento::medico) — NO se fusiona con el «Seguimiento» de temporada.
 
 ### Lo que sigue (F2 en adelante, según plan original)
 Entre-temporadas real, mercado laboral vivo con rotación entre clubes,

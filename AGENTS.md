@@ -263,6 +263,32 @@ en  — leerlo antes de tocar el manager.
   antes quedaba congelada en español al sembrarse. La fila huérfana
   «Nivel {n}/5 · Sueldo {s} M pts/año» fue sustituida por la viva
   «Nivel {n}/5» y el harness falla si resucita.
+- `node tools/visual/smoke-staff.mjs` — e2e del SISTEMA DE EMPLEADOS F1
+  (ladrillo 2026-12-10, extendido en el cierre post-commit de la misma
+  fecha): generación de los 9, fx vivos que caen al despedir y vuelven al
+  fichar, indemnización, mercado de 3 candidatos, tira real y persistencia.
+  EXTENSIONES del cierre: paso 6 — las tarjetas de preparador/médico de
+  entrenamiento/enfermería muestran a la PERSONA REAL (no los nombres de
+  ficción de data.js) con la multiplicadora employee-driven; paso 8 —
+  staffSeasonEnd en vivo produce las plantillas correctas de jubilación
+  (retirada + aviso a 1 año) sin «undefined» ni huecos, y el retirado
+  desaparece de la plantilla. OJO: tras el fichaje del paso 4 el modal de
+  empleados queda ABIERTO e intercepta los clics del escritorio — hay que
+  cerrarlo con Escape antes de navegar a alineación/entrenamiento.
+- `node tools/visual/smoke-i18n-staff.mjs` — e2e del i18n de EMPLEADOS
+  (ladrillo 2026-12-10, cierre de la deuda F1): inventario de 110 claves
+  en los 7 idiomas (con las plantillas de noticias/ledger interpoladas de
+  verdad — la resolución de la clave sola no ejercita los huecos ni los
+  roles '@' del catálogo staffdef) y recorrido en it/fr/de por la pantalla
+  de departamentos (fichas, aviso de jubilación forzado por estado, vacante
+  con mercado de candidatos), el diario y el modal de empleado, con
+  fallback=0, overflowX=0 y positivos visibles. OJO: las etiquetas de esta
+  pantalla llevan text-transform:uppercase en CSS e innerText lo refleja
+  — los positivos se comparan insensibles a caso; el seguimiento del
+  médico es homónimo con contexto invisible (Seguimiento::medico, no se
+  fusiona con el «Seguimiento» de temporada) y el aviso de jubilación hay
+  que resembrarlo en cada idioma porque el despido/fichaje del recorrido
+  regenera al empleado.
 - `node tools/visual/smoke-i18n-prepartida.mjs` — e2e del i18n de
   PRE-PARTIDA (launcher/setup/teamsel, ladrillo 2026-12-09 noche III):
   inventario de 27 claves en los 7 idiomas y recorrido en it/fr/de con el

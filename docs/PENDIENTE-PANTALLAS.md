@@ -1,4 +1,72 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — VERIFICACIÓN FINAL DE MEDIOS cerrada, cosecha terminada)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 tarde — EMPLEADOS post-commit cerrado: i18n completo + deudas pequeñas 1/2/5)
+
+## Sesion 2026-12-10 (linea pantallas, tarde): EMPLEADOS POST-COMMIT — deuda conocida de F1 CERRADA end-to-end
+
+- TANDA: candidato a) del relevo anterior, tal cual. Commits propios al final
+  de la sesion. RESULTADO: las deudas 1/2/5/6 de docs/EMPLEADOS-PLAN.md
+  cerradas y verificadas; quedan abiertas solo la 3 (mecanica de
+  ojeador/secretario, es F1.5) y la 4 (disparador de staffSeasonEnd, es
+  ENTRE-TEMPORADAS — sigue prohibida).
+- i18n (la deuda principal): 110 claves registradas en los 7 idiomas en el
+  bloque «Empleados F1» de i18n.js — roles staffdef que viajan como '@' en
+  noticias/ledger (Jefe de ojeadores, Director de cantera, Responsable de
+  instalaciones), 6 departamentos, 24 caracteristicas, 22 especialidades +
+  35 descripciones de efecto medible, 12 literales de pantalla y 8 plantillas
+  de noticias/ledger. El detector _orphan-i18n queda en 0 (eran 20; el resto
+  eran cegueras por variable que el extractor no ve). Poda fina: las 3 filas
+  muertas del sistema legacy de mejora («Nivel maximo», «Mejora: {role}»,
+  «Mejorar») retiradas con el procedimiento de la casa — _dead-i18n queda
+  en 0. T pasa de 1090 a 1197 claves.
+- HOMONIMO con contexto invisible: «seguimiento» del medico es seguimiento
+  CLINICO, no el «Seguimiento» de temporada (Andamento/Suivi/Verlauf…):
+  ATTR_ES mapea ahora a «Seguimiento::medico» con su propia fila. En espanol
+  se lee «Seguimiento» en ambos sitios; el harness verifica que no se fusionan.
+- DEUDA 1 cerrada: las tarjetas de preparador/medico de entrenamiento y
+  enfermeria muestran a la PERSONA REAL (staffPerson — antes salian Carlos
+  Menendez y Dr. Villalon de ficcion) y el nivel employee-driven. El modal
+  de empleado de la tira (misma clase de bug, mismo arreglo pequeno) usa
+  nombre/retrato/nivel/salario reales — el retrato pasa de foto unsplash de
+  ficcion al procedural de la persona, coherente con el resto. OJO fino:
+  lvl5() es CONTINUO (level/2) para la mecanica, pero las barras x/5 y el
+  texto «Nivel n/5» se redondean con Math.round como ya hacia la tira — un
+  «2.5/5» delatado por el harness de opciones en la primera pasada.
+- DEUDA 2 (retireundefined) resuelta SIN DEFECTO en el codigo enviado: el
+  flujo staff.js ageSeason + league.js staffSeasonEnd usa plantillas fijas
+  sin concatenacion; la cadena fue artefacto de la verificacion standalone
+  de la cimentacion, nunca una clave del juego. Verificado en vivo y blindado
+  en smoke-staff.mjs paso 8 (retirada real + aviso a 1 ano, sin undefined
+  ni huecos, el retirado desaparece).
+- DEUDA 5 cerrada: accion «upgrade-staff» retirada con toda su cadena — las
+  lecturas muertas de staffUpgradeCost en las tarjetas y las funciones
+  upgradeStaff/staffUpgradeCost de league.js (grep en todo el repo: sin
+  llamadores). Vestigio documentado: staffLevels solo se inicializa y sirve
+  de fallback a level() sin staff2.
+- HARNESSES: tools/visual/smoke-i18n-staff.mjs NUEVO (inventario de 110 en
+  7 idiomas con plantillas interpoladas de verdad + recorrido it/fr/de por
+  empleados/vacante/noticias/modal con fallback=0 y overflowX=0; los
+  positivos van insensibles a caso porque las etiquetas llevan
+  text-transform:uppercase). smoke-staff.mjs extendido (pasos 6 y 8 + cierre
+  del modal antes de navegar + puerto por defecto 5194). smoke-i18n-opciones
+  recalibrado: el pie del modal lee el nivel vivo, no staffLevels.
+- VERIFICACION COMPLETA VERDE: smoke-i18n-staff, smoke-staff, smoke-i18n-
+  familia, smoke-i18n-economia, smoke-i18n-opciones, smoke-alineacion;
+  npm test 18/18; npm run build ok (warnings clasicos); _orphan-i18n=0,
+  _dead-i18n=0. Captura i18n-staff-de.png revisada a ojo: departamentos,
+  atributos, especialidades y botones en aleman, sin rebosados.
+- SIGUIENTE (orden de candidatos):
+  a) limpieza documental pequena pendiente: AGENTS.md conserva la excepcion
+     obsoleta del «launcher panoramico fluido» aunque esa composicion fue
+     revertida por rechazo del usuario (ver entrada RESUELTO al final);
+     smoke-panoramica.mjs verifica la feature revertida — borrable en la
+     misma tanda;
+  b) EMPLEADOS F1.5 o F2 segun apetito del usuario: mecanica real de
+     ojeador/secretario (deuda 3) o cursos de formacion (F2 del plan);
+  c) ENTRE-TEMPORADAS sigue sin respuesta del usuario a las 4 preguntas de
+     docs/ENTRE-TEMPORADAS.md — no implementar transicion salvo confirmacion
+     o decision explicita de asumir las respuestas recomendadas;
+  d) medios: NADA pendiente salvo recosecha futura si entran jugadores
+     nuevos en packs.
+
 
 ## Sesion 2026-12-10 (linea datos, mañana-tarde): VERIFICACIÓN FINAL DE MEDIOS — TERMINADA, cosecha cerrada con FIN natural en los 4 shards
 
