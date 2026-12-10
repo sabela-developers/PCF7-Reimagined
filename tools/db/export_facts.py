@@ -620,7 +620,7 @@ def inject_pack(path: Path, idx: tuple) -> tuple[int, int]:
     return hit, total
 
 
-def inject_all(only: Path | None = None) -> tuple[int, int, int]:
+def inject_all(only: Path | None = None, resume: bool = False) -> tuple[int, int, int]:
     if not (DATA / "career").exists():
         print(f"[facts] AVISO: no existe {DATA}; packs sin hechos de carrera")
         return 0, 0, 0
@@ -630,20 +630,35 @@ def inject_all(only: Path | None = None) -> tuple[int, int, int]:
     print(f"[facts] {len(career)} trayectorias, {len(stats)} jugadores con stats de liga, "
           f"{len(titles)} clubes/raíces con títulos")
     paths = [only] if only else sorted(SEASONS_DIR.glob("*.json"))
-    packs = clubs = players = 0
+    packs = clubs = players = skipped = 0
     for path in paths:
         if not path.exists():
             continue
+        # Reanudación barata (--reanudar): el pack ya inyectado se salta.
+        # Seguro porque inject_pack escribe el archivo entero al final: un
+        # pack o tiene pal en sus jugadores o es que no se llegó a escribir.
+        # No vale para regenerar con lógica nueva: para eso, pasada completa.
+        if resume:
+            try:
+                prev = json.loads(path.read_text(encoding="utf-8"))
+                if any(pl.get("pal") for c in prev.get("clubs", []) for pl in (c.get("squad") or [])):
+                    skipped += 1
+                    continue
+            except Exception:
+                pass
         hc, n = inject_pack(path, idx)
         packs += 1
         clubs += hc
         players += n
+    if skipped:
+        print(f"[facts] {skipped} packs ya inyectados, saltados")
     return packs, clubs, players
 
 
 def main() -> None:
-    only = Path(sys.argv[1]) if len(sys.argv) > 1 else None
-    packs, clubs, players = inject_all(only)
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    only = Path(args[0]) if args else None
+    packs, clubs, players = inject_all(only, resume="--reanudar" in sys.argv)
     print(f"[facts] hechos inyectados en {packs} packs: {players} jugadores de {clubs} clubes")
 
 
