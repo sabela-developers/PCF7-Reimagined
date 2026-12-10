@@ -400,26 +400,22 @@ PCF.packboot = (() => {
     market.sort((a, b) => ((b.p.pcf && b.p.pcf.media) || 0) - ((a.p.pcf && a.p.pcf.media) || 0));
     const seenPos = { POR: 0, DEF: 0, MED: 0, DEL: 0 };
     const transfers = [];
-    for (const m of market) {
-      if (transfers.length >= 12) break;
+    /* Precio en la escala interna plana del motor (la inflación de época
+       es solo presentación vía moneyEraK). Ancla de fábrica: el data.js
+       inventado afina a mano med 82 -> ~500 y med 88 -> ~780 con la
+       misma pendiente de 40/punto pero intercepto -380 — sin ese
+       intercepto la curva quedaba ~1,5-2x por encima del presupuesto
+       (200+strength*8, que nunca crece) y el mercado nacía muerto en
+       todas las ligas. La prima de galáctico a partir de 90 deja a las
+       grandes estrellas en el borde o fuera del alcance — el patrón
+       Mendieta del catálogo de fábrica (1.200 vs presupuesto 920). El
+       suelo 280 solo muerde en ligas menores: fichas modestas baratas,
+       nunca gratis. */
+    const mkEntry = (m) => {
       const med = Math.round((m.p.pcf && m.p.pcf.media) || 60);
-      if (med < 68) continue;
-      if (seenPos[m.p.position] >= (m.p.position === 'POR' ? 2 : 4)) continue;
-      seenPos[m.p.position]++;
       const h = hashStr(m.p.qid || m.p.name) % 100;
-      /* Precio en la escala interna plana del motor (la inflación de época
-         es solo presentación vía moneyEraK). Ancla de fábrica: el data.js
-         inventado afina a mano med 82 -> ~500 y med 88 -> ~780 con la
-         misma pendiente de 40/punto pero intercepto -380 — sin ese
-         intercepto la curva quedaba ~1,5-2x por encima del presupuesto
-         (200+strength*8, que nunca crece) y el mercado nacía muerto en
-         todas las ligas. La prima de galáctico a partir de 90 deja a las
-         grandes estrellas en el borde o fuera del alcance — el patrón
-         Mendieta del catálogo de fábrica (1.200 vs presupuesto 920). El
-         suelo 280 solo muerde en ligas menores: fichas modestas baratas,
-         nunca gratis. */
       const base = (med - 60) * 40 - 380 + (med >= 90 ? (med - 89) * 60 : 0);
-      transfers.push({
+      return {
         id: 't-' + (m.p.qid || transfers.length),
         name: displayName(m.p.name),
         short: shortName(m.p.name),
@@ -431,7 +427,53 @@ PCF.packboot = (() => {
         age: m.p.age_in_season,
         nat: m.p.nationality,
         f: m.p.f || null
-      });
+      };
+    };
+    const inBase = new Set();
+    for (const m of market) {
+      if (transfers.length >= 12) break;
+      const med = Math.round((m.p.pcf && m.p.pcf.media) || 60);
+      if (med < 68) continue;
+      if (seenPos[m.p.position] >= (m.p.position === 'POR' ? 2 : 4)) continue;
+      seenPos[m.p.position]++;
+      inBase.add(m.p);
+      transfers.push(mkEntry(m));
+    }
+    /* Bolsa de ojeo (empleados F1.5): más allá de la agenda base, la red de
+       ojeadores puede rastrear jugadores que el club no conoce de oficio —
+       promesas (≤21 años), desconocidos baratos (med 58-67) y el desborde
+       de calidad que los topes de posición dejaron fuera de los 12 primeros.
+       packboot solo la PONE en el payload; qué parte se ve la decide el fx
+       vivo del ojeador/secretario en league.js (visibleTransfers).
+       El reparto lleva cuota por especie: en ligas grandes el desborde de
+       calidad llenaría la bolsa entera y las especies rara/joven no existirían
+       — y con ellas las especialidades que las rastrean. */
+    const porEspecie = { extra: [], raro: [], joven: [] };
+    for (const m of market) {
+      if (inBase.has(m.p)) continue;
+      const med = Math.round((m.p.pcf && m.p.pcf.media) || 60);
+      if (med < 58) continue;
+      const age = m.p.age_in_season;
+      const kind = age != null && age <= 21 ? 'joven' : med >= 68 ? 'extra' : 'raro';
+      porEspecie[kind].push(m);
+    }
+    const bolsaSel = [];
+    for (const [kind, cuota] of [['extra', 3], ['joven', 3], ['raro', 3]]) {
+      porEspecie[kind].slice(0, cuota).forEach(m => { bolsaSel.push(m); inBase.add(m.p); });
+    }
+    for (const m of market) {
+      if (bolsaSel.length >= 9) break;
+      if (inBase.has(m.p)) continue;
+      const med = Math.round((m.p.pcf && m.p.pcf.media) || 60);
+      if (med < 58) continue;
+      bolsaSel.push(m);
+      inBase.add(m.p);
+    }
+    for (const m of bolsaSel) {
+      const entry = mkEntry(m);
+      const med = entry.med;
+      entry.scout = (entry.age != null && entry.age <= 21) ? 'joven' : med >= 68 ? 'extra' : 'raro';
+      transfers.push(entry);
     }
 
     // Cantera del club: juveniles reales antes de su debut histórico (mundo vivo).

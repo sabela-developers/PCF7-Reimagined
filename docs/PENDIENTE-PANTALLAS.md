@@ -1,4 +1,81 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche — limpieza documental de la panorámica CERRADA; sigue EMPLEADOS F1.5)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche II — EMPLEADOS F1.5 CERRADO; sigue EMPLEADOS F2)
+
+## Sesion 2026-12-10 (linea empleados, noche II): EMPLEADOS F1.5 — ojeo del mercado, deuda 3 CERRADA end-to-end
+
+- TANDA: candidato a) del relevo anterior, tal cual (EMPLEADOS F1.5). No
+  hizo falta el plan B (F2): la spec base del plan SÍ era implementable
+  completa y no se enmarañó. RESULTADO: los ocho fx del par
+  ojeador/secretario tienen mecánica real employee-driven; la deuda 3 de
+  docs/EMPLEADOS-PLAN.md queda cerrada SIN matizar ninguna descripción
+  (la vía mecánica cubrió todo). Commit propio al final de la sesión.
+- QUÉ SE IMPLEMENTÓ (detalle completo y decisión de diseño documentada en
+  docs/EMPLEADOS-PLAN.md, apartado «F1.5 — ojeo del mercado»):
+  · BOLSA DE OJEO — packboot genera tras la agenda base de 12 hasta 9
+    entradas `scout` por especie con cuota 3/3/3 (joven ≤21 / raro med
+    58-67 / extra desborde med ≥68; la cuota evita que en ligas grandes el
+    desborde ahogue a las especies que rastrean las especialidades).
+    visibleTransfers() en league.js revela round(bolsa × fuerza) por fx de
+    cobertura vivo con ORDEN distinto por especialidad (red_eficiente por
+    media, jovenes_mercado promesas primero, mercado_raro/hallazgos raros
+    primero). Vacante = 0: muere al despedir, vuelve al fichar. Saves con
+    payload viejo: sin bolsa, agenda como antes (migración gratis).
+  · PRECISIÓN DE MEDIAS — la media del mercado es estimación con ruido
+    determinista por jugador (hash del id, ±4 máx, simétrico); la cierran
+    medias_precisas (ojeador analista) e informes_precisos (secretario
+    analista) en combinación complementaria; informes_rapidos la afina con
+    las semanas (1/(1+0.35·fx·sem)). Con horquilla sale «Media ≈n», con
+    élite exacta. El sign usa la media REAL (fichajes a ciegas con
+    sorpresa en ambos sentidos — esa es la gracia).
+  · Colateral deliberado: el precio de Fichar y la disponibilidad del
+    botón usan transferPrice() — el descuento negociador (que ya se
+    cobraba en sign desde F1) ahora se VE en la interfaz.
+- UI: insignia «informe de ojeadores» en las entradas de la bolsa (borde
+  discontinuo), aviso «{n} jugadores sin rastrear — un mejor ojeador
+  ampliaría la agenda.» al pie cuando quedan ocultos, globo del
+  secretario con la cuenta de la agenda visible. OJO FINO: el tilde «~»
+  en la fuente técnica parece un signo menos («Media -88» se leía como
+  media NEGATIVA) — la estimación usa «≈». Evidencia:
+  artifacts/visual/staff-ojeo-mercado.png.
+- data.js: la liga inventada tiene 5 entradas scout propias (Xavi/Joaquín
+  jóvenes, Tiko/Idiakez raros, Javi González extra) — el fallback sin pack
+  también enseña la feature.
+- i18n: 7 claves nuevas en los 7 idiomas (insertador
+  tools/_insert-i18n-ojeo.py): insignia, aviso y las 5 notas de la bolsa
+  inventada. T pasa de 1197 a 1204. _orphan-i18n=0, _dead-i18n=0.
+- VERIFICACIÓN end-to-end, todo en verde:
+  · smoke-staff.mjs extendido (paso 6b + persistencia de bolsa tras
+    recarga): neutro 12 items = base; coordinador 90 → 20, 45 → 16
+    (escala); despedido → 12 (muere); recontratado → 20 (vuelve);
+    analista 95 cierra la horquilla (0 tildes ≈); informes_rapidos afina
+    con las semanas; hallazgos revela raros primero aunque sean los
+    peores; bolsa=9 persiste tras recarga. OJO APRENDIDO y registrado en
+    AGENTS.md: el modal de fichar intercepta las filas del menú — patrón
+    Escape + clic para re-renderizar tras pinchar estado.
+  · smoke-i18n-economia.mjs extendido: lote de 14 claves, recorrido
+    it/fr/de con ojeador coordinador determinista pinchado, insignia y
+    aviso comparados exactos interpolados contra el estado vivo — VERDE.
+  · smoke-i18n-staff VERDE, smoke-retro VERDE (regresión del arranque:
+    packboot es el corazón del boot de todas las ligas), npm test 18/18,
+    npm run build ok.
+- SIGUIENTE (orden de candidatos):
+  a) EMPLEADOS F2 — cursos de formación (plan §F2): catálogo por profesión
+     en staffdef (los 8 roles activos ya traen lista courses y COURSES
+     tiene 7 definidos con semanas/coste/tier), duración en semanas del
+     ciclo trainWeek, mejora dependiente de talento/aprendizaje con techo
+     en el potencial, cursos de élite con requisito de nivel, economía
+     escalable por categoría del club. NO depende de ENTRE-TEMPORADAS
+     (progresa por semanas). Es mecánica + UI: exige harness e2e, npm
+     test/build y su i18n. Leer la spec del mega-prompt referenciada en
+     docs/EMPLEADOS-PLAN.md antes de diseñar — y las reglas duras: el
+     dinero no compra experiencia (el curso guía el crecimiento, no
+     inyecta puntos planos), sin mejoras infinitas, sin acumulación de
+     cursos explotada;
+  b) ENTRE-TEMPORADAS sigue sin respuesta del usuario a las 4 preguntas de
+     docs/ENTRE-TEMPORADAS.md — no implementar transición salvo confirmación
+     o decisión explícita. La deuda 4 de empleados (disparador de
+     staffSeasonEnd) depende de ella;
+  c) medios: NADA pendiente salvo recosecha futura si entran jugadores
+     nuevos en los packs. NO relanzar cosechas ni vigilantes.
 
 ## Sesion 2026-12-10 (linea documental, noche): LIMPIEZA DE LA PANORÁMICA FLUIDA — excepción obsoleta retirada, harness borrado, CERRADO
 

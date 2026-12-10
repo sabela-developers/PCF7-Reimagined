@@ -201,6 +201,64 @@ PCF.league = (() => {
     const dto = 1 - staffFx('fichajes_mas_baratos') * 0.10 - staffFx('mejores_condiciones') * 0.04;
     return Math.round(t.price * dto * 10) / 10;
   };
+
+  /* ---------- ojeo del mercado (empleados F1.5) ----------
+     La agenda base (sin marca scout) la conoce cualquier club de oficio.
+     La bolsa de ojeo (entradas con scout: joven/raro/extra) solo se asoma
+     si hay profesionales vivos que la trabajen:
+       · red_eficiente (ojeador coordinador): revela por pura calidad;
+       · jovenes_mercado (ojeador juvenil): prioriza promesas;
+       · mercado_raro (ojeador descubridor): prioriza desconocidos baratos;
+       · hallazgos (secretario descubridor): rastrea desconocidos por su cuenta.
+     Cuántos se revelan escala con la fuerza del fx vivo: vacante = 0, la
+     bonificación muere al despedir (principio 4) y vuelve al fichar. */
+  const SCOUT_ORDER = [
+    ['red_eficiente', (a, b) => b.med - a.med],
+    ['jovenes_mercado', (a, b) => ((b.scout === 'joven') - (a.scout === 'joven')) || b.med - a.med],
+    ['mercado_raro', (a, b) => ((b.scout === 'raro') - (a.scout === 'raro')) || b.med - a.med],
+    ['hallazgos', (a, b) => ((b.scout === 'raro') - (a.scout === 'raro')) || b.med - a.med]
+  ];
+  function visibleTransfers() {
+    const list = D.transfers || [];
+    const pool = list.filter(t => t.scout);
+    if (!pool.length) return list.slice();
+    const fx = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const revealed = new Set();
+    for (const [key, cmp] of SCOUT_ORDER) {
+      const str = fx[key] || 0;
+      if (!str) continue;
+      pool.slice().sort(cmp).slice(0, Math.round(pool.length * str)).forEach(t => revealed.add(t.id));
+    }
+    return list.filter(t => !t.scout || revealed.has(t.id));
+  }
+
+  /* Precisión de las medias del mercado: sin analistas la media se estima
+     con ruido determinista por jugador (±4 como mucho, ni inflada ni
+     deprimida en sistemática — hay sorpresas a favor y en contra). La
+     horquilla la cierran el ojeador analista (medias_precisas) y el
+     secretario analista (informes_precisos) — el mejor informe manda, con
+     combinación complementaria si están los dos — y el secretario
+     investigador (informes_rapidos) hace que la estimación afiné sola con
+     las semanas: la información llega antes cuanto mejor investiga. */
+  function scoutNoiseOf(id) {
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 131 + id.charCodeAt(i)) & 0x7fffffff;
+    return ((h % 2001) - 1000) / 1000; // coeficiente fijo en [-1, 1] por jugador
+  }
+  function scoutMed(t) {
+    const amp = scoutSpread();
+    if (amp < 1) return { med: t.med, exact: true };
+    const noise = Math.round(scoutNoiseOf(t.id) * amp);
+    return { med: clamp(t.med + noise, 40, 99), exact: false };
+  }
+  function scoutSpread() {
+    const fx = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const prec = 1 - (1 - (fx.medias_precisas || 0)) * (1 - (fx.informes_precisos || 0));
+    const rapido = fx.informes_rapidos || 0;
+    const weeks = S.results ? S.results.length : 0;
+    const timeScale = 1 / (1 + 0.35 * rapido * weeks);
+    return 4 * (1 - prec) * timeScale;
+  }
   /* El nivel efectivo de cada puesto lo da la PERSONA que lo ocupa: su
      nivel profesional (1-10) pasado a la escala histórica 1-5. Puesto
      vacante = 0 — peor que el peor empleado, la vacante duele (principio 4). */
@@ -1867,6 +1925,7 @@ PCF.league = (() => {
     shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
+    visibleTransfers, scoutMed, scoutSpread, transferPrice,
     fmt, clamp
   };
 })();

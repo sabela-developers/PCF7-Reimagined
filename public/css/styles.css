@@ -1140,6 +1140,9 @@ html.show-bg .backdrop {
 .item__sub { font-size: 13px; color: var(--text-dim); }
 .item__media { font: 700 12px var(--font-tech); color: #6ee7b7; margin-left: 6px; }
 .item__price { font: 800 14px var(--font-tech); color: #fcd34d; white-space: nowrap; }
+.item--scouted { border-style: dashed; border-color: rgba(var(--th9-rgb) / .55); }
+.item__scouttag { color: #6ee7b7; font-weight: 700; }
+.list__foot { margin-top: 10px; font-size: 13px; color: var(--text-dim); font-style: italic; }
 
 .tag {
   flex: none;

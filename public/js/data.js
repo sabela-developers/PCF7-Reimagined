@@ -239,7 +239,14 @@ PCF.DATA = {
     { id: 't5', name: 'Diego Tristán',      short: 'Tristán',     pos: 'DEL', med: 84, club: 'R.C.D. Mallorca', price: 650,  note: 'Delantero centro con mucho gol' },
     { id: 't6', name: 'Valeri Karpin',      short: 'Karpin',      pos: 'MED', med: 84, club: 'R.C. Celta',      price: 600,  note: 'Interior derecho incansable' },
     { id: 't7', name: 'Ismael Urzaiz',      short: 'Urzaiz',      pos: 'DEL', med: 82, club: 'Athletic Club',   price: 520,  note: 'Rematador de cabeza' },
-    { id: 't8', name: 'Abelardo Fernández', short: 'Abelardo',    pos: 'DEF', med: 82, club: 'F.C. Barcelona',  price: 480,  note: 'Central veterano, mando y juego aéreo' }
+    { id: 't8', name: 'Abelardo Fernández', short: 'Abelardo',    pos: 'DEF', med: 82, club: 'F.C. Barcelona',  price: 480,  note: 'Central veterano, mando y juego aéreo' },
+    /* Bolsa de ojeo (F1.5): no los conoce nadie de oficio — solo se asoman
+       a la agenda con profesionales de scouting vivos (visibleTransfers). */
+    { id: 't9',  name: 'Xavi Hernández',   short: 'Xavi',         pos: 'MED', med: 74, club: 'F.C. Barcelona',  price: 330, note: 'Promesa con criterio del mediocampo culé', age: 19, scout: 'joven' },
+    { id: 't10', name: 'Joaquín Sánchez',  short: 'Joaquín',      pos: 'MED', med: 72, club: 'Real Betis',      price: 300, note: 'Extremo vertical de la cantera bética', age: 18, scout: 'joven' },
+    { id: 't11', name: 'Tiko',             short: 'Tiko',         pos: 'MED', med: 62, club: 'Athletic Club',   price: 280, note: 'Interior trabajador, tiro lejano', age: 23, scout: 'raro' },
+    { id: 't12', name: 'Iñaki Idiakez',    short: 'Idiakez',      pos: 'MED', med: 65, club: 'Real Sociedad',   price: 280, note: 'Mediapunta técnico sin explotar', age: 26, scout: 'raro' },
+    { id: 't13', name: 'Javi González',    short: 'Javi González', pos: 'DEF', med: 70, club: 'Racing',         price: 380, note: 'Central serio de la cantera racinguista', age: 25, scout: 'extra' }
   ],
 
   stadiumUpgrades: [

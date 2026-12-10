@@ -189,6 +189,165 @@ console.log('tarjetas reales: entrenamiento=' + cardEnt.nombre + ' enfermería='
 await page.keyboard.press('Escape');
 await page.waitForTimeout(600);
 
+/* 6b) OJEO DEL MERCADO (empleados F1.5): la bolsa scout del payload solo se
+   asoma con fx vivo, escala con la fuerza de la característica que la
+   alimenta, muere al despedir y vuelve al fichar; la precisión de las medias
+   la cierran los analistas y la acelera el investigador. */
+await page.locator('[data-open="fichar"]:visible').first().click();
+await page.waitForTimeout(900);
+
+const mercadoInfo = await page.evaluate(() => {
+  const D = PCF.DATA;
+  const pool = (D.transfers || []).filter(t => t.scout);
+  return {
+    total: (D.transfers || []).length,
+    pool: pool.length,
+    raros: pool.filter(t => t.scout === 'raro').length,
+    base: (D.transfers || []).length - pool.length,
+  };
+});
+check(mercadoInfo.pool >= 5, `bolsa de ojeo en el payload del pack: ${mercadoInfo.pool} entradas scout de ${mercadoInfo.total}`);
+console.log('mercado: base=' + mercadoInfo.base + ' bolsa=' + mercadoInfo.pool + ' (raros ' + mercadoInfo.raros + ')');
+
+const reclickFichar = async () => {
+  /* fichar es modal: abierto tapa la fila del menú — hay que cerrarlo y
+     volver a entrar para que re-renderice con el estado pinchado. */
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  await page.locator('[data-open="fichar"]:visible').first().click();
+  await page.waitForTimeout(700);
+};
+const medirMercado = () => page.evaluate(() => {
+  const L = PCF.league;
+  return {
+    domItems: document.querySelectorAll('.item').length,
+    domScouted: document.querySelectorAll('.item--scouted').length,
+    domRaros: document.querySelectorAll('.item--scouted[data-scout="raro"]').length,
+    domTildes: Array.from(document.querySelectorAll('.item__media')).filter(x => x.textContent.includes('≈')).length,
+    insignias: Array.from(document.querySelectorAll('.item__scouttag')).length,
+    pie: (document.querySelector('.list__foot') || {}).textContent || '',
+    visibles: L.visibleTransfers().length,
+    spread: L.scoutSpread(),
+  };
+});
+
+/* — neutro: sin specs en ojeador/secretario, la agenda es solo la base y
+     las medias salen estimadas con horquilla — */
+await page.evaluate(() => {
+  const s = PCF.league.state;
+  for (const rol of ['ojeador', 'secretario']) {
+    if (s.staff2[rol]) { s.staff2[rol].spec = null; s.staff2[rol].spec2 = null; }
+  }
+});
+await reclickFichar();
+const neutro = await medirMercado();
+check(neutro.domScouted === 0, `ojeo neutro: sin specs no se asoma la bolsa (scouted=${neutro.domScouted})`);
+check(neutro.domItems === mercadoInfo.base, `ojeo neutro: la agenda es la base (${neutro.domItems} vs ${mercadoInfo.base})`);
+check(neutro.domTildes > 0, `precisión neutra: medias estimadas con «~» en pantalla (${neutro.domTildes})`);
+check(neutro.pie.includes('sin rastrear'), `aviso de bolsa sin rastrear visible: «${neutro.pie.slice(0, 50)}»`);
+
+/* — cobertura employee-driven: coordinador con organizacion 90 revela
+     round(bolsa × 0.9); al bajar a 45 la cobertura encoge — */
+const esperado90 = Math.round(mercadoInfo.pool * 0.9);
+const esperado45 = Math.round(mercadoInfo.pool * 0.45);
+await page.evaluate(() => {
+  const o = PCF.league.state.staff2.ojeador;
+  o.spec = 'coordinador';
+  o.attrs.organizacion.v = 90;
+});
+await reclickFichar();
+const cob90 = await medirMercado();
+check(cob90.domScouted === esperado90, `cobertura al 90%: ${cob90.domScouted} revelados, esperados ${esperado90}`);
+check(cob90.insignias === esperado90, `insignias «informe de ojeadores»: ${cob90.insignias}`);
+check(cob90.domItems === mercadoInfo.base + esperado90, `agenda ampliada: ${cob90.domItems} = ${mercadoInfo.base}+${esperado90}`);
+await page.evaluate(() => { PCF.league.state.staff2.ojeador.attrs.organizacion.v = 45; });
+await reclickFichar();
+const cob45 = await medirMercado();
+check(cob45.domScouted === esperado45, `cobertura escala con la fuerza: al 45% hay ${cob45.domScouted}, esperados ${esperado45}`);
+await page.evaluate(() => {
+  const mb = document.querySelector('#modal-body');
+  if (mb) mb.scrollTop = mb.scrollHeight;
+});
+await page.waitForTimeout(400);
+await page.screenshot({ path: outDir + '/staff-ojeo-mercado.png' });
+
+/* — precisión: el secretario analista cierra la horquilla; el investigador
+     la afina con las semanas (informes_rapidos) — */
+await page.evaluate(() => {
+  const s = PCF.league.state.staff2.secretario;
+  s.spec = 'analista';
+  s.attrs.analisis.v = 95;
+});
+await reclickFichar();
+const preciso = await medirMercado();
+check(preciso.domTildes === 0, `analista de élite: medias exactas sin «~» (quedan ${preciso.domTildes}; spread ${preciso.spread.toFixed(2)})`);
+const decay = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  s.staff2.secretario.spec = 'investigador';
+  s.staff2.secretario.attrs.investigacion.v = 90;
+  const antes = L.scoutSpread();
+  const real = s.results;
+  s.results = new Array(10).fill(0);
+  const despues = L.scoutSpread();
+  s.results = real;
+  s.staff2.secretario.spec = null;
+  return { antes, despues };
+});
+check(decay.despues < decay.antes, `informes_rapidos: la horquilla afina con las semanas (${decay.antes.toFixed(2)} -> ${decay.despues.toFixed(2)})`);
+
+/* — hallazgos del secretario descubridor: rastrea desconocidos aunque el
+     ojeador no haga nada (efecto propio del secretario en el mercado) y lo
+     hace con su ordenación de especie — los raros primero, no los de más
+     media: la prueba de fuego es que a cobertura parcial los raros entran
+     todos aunque sean los peores de la bolsa — */
+const esperadoHz = Math.round(mercadoInfo.pool * 0.45);
+await page.evaluate(() => {
+  const s = PCF.league.state;
+  s.staff2.ojeador.spec = null;
+  s.staff2.secretario.spec = 'descubridor';
+  s.staff2.secretario.attrs.descubrimiento.v = 45;
+});
+await reclickFichar();
+const hz = await medirMercado();
+check(hz.domScouted === esperadoHz, `hallazgos del secretario: ${hz.domScouted} rastreados, esperados ${esperadoHz} (bolsa=${mercadoInfo.pool})`);
+check(hz.domRaros === Math.min(mercadoInfo.raros, esperadoHz),
+  `hallazgos prioriza desconocidos: ${hz.domRaros} raros visibles de ${mercadoInfo.raros} en bolsa`);
+
+/* — muerte y resurrección de la cobertura: despedir al ojeador coordinador
+     apaga su rastreo; fichar candidato lo devuelve — */
+await page.evaluate(() => {
+  const s = PCF.league.state;
+  s.staff2.secretario.spec = null;
+  s.staff2.ojeador.spec = 'coordinador';
+  s.staff2.ojeador.attrs.organizacion.v = 90;
+});
+const abrirEmpleados = async () => {
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  await page.locator('[data-nav="empleados"], .row', { hasText: /Empleados|empleados/ }).first().click();
+  await page.waitForTimeout(900);
+};
+await abrirEmpleados();
+const btnFireOj = page.locator('[data-action="fire-staff"][data-arg="ojeador"]').first();
+if (await btnFireOj.count()) { await btnFireOj.click(); await page.waitForTimeout(800); }
+else errors.push('botón despedir ojeador no encontrado');
+await reclickFichar();
+const sinOjeador = await medirMercado();
+check(sinOjeador.domScouted === 0, `ojeador despedido: la cobertura muere (scouted=${sinOjeador.domScouted})`);
+check(sinOjeador.domItems === mercadoInfo.base, `ojeador despedido: la agenda vuelve a la base (${sinOjeador.domItems})`);
+await abrirEmpleados();
+const btnHireOj = page.locator('.empcand [data-action="hire-staff"]').first();
+if (await btnHireOj.count()) { await btnHireOj.click(); await page.waitForTimeout(800); }
+else errors.push('botón fichar ojeador no encontrado');
+await page.evaluate(() => {
+  const o = PCF.league.state.staff2.ojeador;
+  if (o) { o.spec = 'coordinador'; o.attrs.organizacion.v = 90; }
+});
+await reclickFichar();
+const recontratadoOj = await medirMercado();
+check(recontratadoOj.domScouted === esperado90, `ojeador recontratado: la cobertura vuelve (${recontratadoOj.domScouted} vs ${esperado90})`);
+console.log(`ojeo: neutro ${neutro.domItems} items | coord90 ${cob90.domItems} | coord45 ${cob45.domItems} | despedido ${sinOjeador.domItems} | recontratado ${recontratadoOj.domItems}`);
+
 /* 7) persistencia tras recarga */
 await page.reload({ waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.PCF && PCF.league && PCF.league.state, { timeout: 20000 });
@@ -198,6 +357,25 @@ const persist = await page.evaluate(() => {
   return s && s.staff2 ? Object.keys(s.staff2).length : 0;
 });
 check(persist === 9, `empleados persisten tras recarga: ${persist}`);
+/* F1.5: la bolsa de ojeo sobrevive en el payload tras la recarga y la
+   cobertura se recalcula del estado vivo guardado (el recontratado sigue
+   en activo con su spec pinchada si el save la alcanzó; en cualquier caso
+   la agenda nunca puede quedar rota ni vacía de base). */
+const persistOjeo = await page.evaluate(() => {
+  const L = PCF.league, D = PCF.DATA;
+  const pool = (D.transfers || []).filter(t => t.scout).length;
+  const vis = L.visibleTransfers();
+  return {
+    pool,
+    visibles: vis.length,
+    base: (D.transfers || []).length - pool,
+    scoutedVisibles: vis.filter(t => t.scout).length,
+    spread: L.scoutSpread(),
+  };
+});
+check(persistOjeo.pool >= 5, `la bolsa persiste en el payload tras recarga: ${persistOjeo.pool}`);
+check(persistOjeo.visibles >= persistOjeo.base, `la agenda tras recarga no queda rota (${persistOjeo.visibles} >= ${persistOjeo.base})`);
+console.log(`ojeo tras recarga: bolsa=${persistOjeo.pool} visibles=${persistOjeo.visibles} rastreados=${persistOjeo.scoutedVisibles}`);
 
 /* 8) jubilación: staffSeasonEnd en vivo produce las plantillas correctas
    (deuda «retireundefined»: la clave rota no existe en el flujo enviado —

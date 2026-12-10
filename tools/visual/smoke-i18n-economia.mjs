@@ -40,6 +40,16 @@ const LOTE = [
   'euros', 'pesetas', 'para fichar', 'libres',
   'Tenemos {n} millones de {u} en caja. Las nóminas cuestan {w} por jornada.',
   '{u} disponibles', 'Balance económico (millones de {u})',
+  /* empleados F1.5 — ojeo del mercado: insignia, aviso de bolsa y las notas
+     de la bolsa de la liga inventada (estas últimas solo resolución directa:
+     en el pack las entradas no llevan nota) */
+  'informe de ojeadores',
+  '{n} jugadores sin rastrear — un mejor ojeador ampliaría la agenda.',
+  'Promesa con criterio del mediocampo culé',
+  'Extremo vertical de la cantera bética',
+  'Interior trabajador, tiro lejano',
+  'Mediapunta técnico sin explotar',
+  'Central serio de la cantera racinguista',
 ];
 for (const k of LOTE) {
   if (!i18nSrc.includes('"' + k + '": [')) throw new Error('falta la fila del lote en i18n.js: ' + k);
@@ -93,6 +103,19 @@ const boot = await page.evaluate(() => ({ booted: PCF.packboot.booted(), season:
 check(boot.booted, 'packboot no arrancó');
 check(boot.season === '2000/2001', `temporada inesperada: ${boot.season}`);
 check(!boot.euros, 'el preset manager debería arrancar en pesetas');
+
+/* Ojeo determinista para el recorrido (empleados F1.5): con un coordinador
+   de cobertura media la bolsa se asoma parcialmente — insignia «informe de
+   ojeadores» y aviso de jugadores sin rastrear visibles en todos los pases. */
+await page.evaluate(() => {
+  const s = PCF.league.state;
+  if (s.staff2 && s.staff2.ojeador) {
+    s.staff2.ojeador.spec = 'coordinador';
+    s.staff2.ojeador.spec2 = null;
+    s.staff2.ojeador.attrs.organizacion.v = 70;
+  }
+  if (s.staff2 && s.staff2.secretario) { s.staff2.secretario.spec = null; s.staff2.secretario.spec2 = null; }
+});
 
 /* Una jornada real acelerada (mismo camino que ¡Seguir!): el globo corto del
    secretario con «libres» solo aparece cuando results.length > 0. */
@@ -238,6 +261,25 @@ async function revisarFichar(lang, exp, fase) {
   check(visibleIncludes(txt, exp.disponibles), `${lang}/fichar[${fase}]: no se ve «${exp.disponibles}» en el mercado`);
   check(!/\{[nuw]\}/.test(txt), `${lang}/fichar[${fase}]: huecos sin rellenar visibles`);
   check(ox <= 0, `${lang}/fichar[${fase}]: rebosado lateral de ${ox}px`);
+  /* empleados F1.5: la insignia de la bolsa y el aviso de sin-rastrear salen
+     traducidos (comparación exacta interpolada contra el estado vivo). */
+  const ojeo = await page.evaluate(() => {
+    const L = PCF.league;
+    const pool = (PCF.DATA.transfers || []).filter(t => t.scout).length;
+    const ocultos = pool - L.visibleTransfers().filter(t => t.scout).length;
+    return {
+      nInsignias: document.querySelectorAll('.item--scouted .item__scouttag').length,
+      insignia: (document.querySelector('.item__scouttag') || {}).textContent || '',
+      pieBolsa: (document.querySelector('.list__foot') || {}).textContent || '',
+      ocultos,
+      espInsignia: PCF.i18n.t('informe de ojeadores'),
+      espPie: PCF.i18n.t('{n} jugadores sin rastrear — un mejor ojeador ampliaría la agenda.', { n: ocultos }),
+    };
+  });
+  check(ojeo.nInsignias > 0, `${lang}/fichar[${fase}]: la bolsa de ojeo no se asoma (insignias=${ojeo.nInsignias})`);
+  check(ojeo.insignia === ojeo.espInsignia, `${lang}/fichar[${fase}]: insignia «${ojeo.insignia}» ≠ «${ojeo.espInsignia}»`);
+  check(ojeo.ocultos > 0 && ojeo.pieBolsa === ojeo.espPie,
+    `${lang}/fichar[${fase}]: aviso de bolsa «${ojeo.pieBolsa}» ≠ «${ojeo.espPie}» (ocultos=${ojeo.ocultos})`);
 }
 
 async function revisarCaja(lang, exp, fase) {

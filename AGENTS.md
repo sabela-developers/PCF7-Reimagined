@@ -237,9 +237,13 @@ en  — leerlo antes de tocar el manager.
     (no fusionar con la «Selección» del launcher); en league.js el nombre
     de competición de la noticia de inicio viaja con marcador `'@@'`.
 - `node tools/visual/smoke-i18n-economia.mjs` — e2e del i18n de
-  ECONOMÍA/MERCADO/CABECERA (ladrillo 2026-12-09): inventario de 7 claves
+  ECONOMÍA/MERCADO/CABECERA (ladrillo 2026-12-09): inventario de 14 claves
   en los 7 idiomas y recorrido en it/fr/de por caja/fichar/escritorio en
-  pesetas Y euros (la unidad {u} se conmuta en vivo con PCF.mgr.set). OJO:
+  pesetas Y euros (la unidad {u} se conmuta en vivo con PCF.mgr.set).
+  EXTENSIÓN F1.5 (2026-12-10 noche): el lote suma las 7 claves del ojeo
+  del mercado y el recorrido pincha un ojeador coordinador determinista —
+  la insignia «informe de ojeadores» y el aviso de sin-rastrear se comparan
+  exactos interpolados contra el estado vivo. OJO:
   `libres` solo aparece en el globo del secretario tras la primera jornada;
   el repintado del escritorio al cerrar ventanas registra sus claves después
   de medir el modal — medirlo antes de limpiar o es agujero de atribución;
@@ -272,9 +276,16 @@ en  — leerlo antes de tocar el manager.
   ficción de data.js) con la multiplicadora employee-driven; paso 8 —
   staffSeasonEnd en vivo produce las plantillas correctas de jubilación
   (retirada + aviso a 1 año) sin «undefined» ni huecos, y el retirado
-  desaparece de la plantilla. OJO: tras el fichaje del paso 4 el modal de
+  desaparece de la plantilla. EXTENSIÓN F1.5 (2026-12-10 noche): paso 6b —
+  ojeo del mercado end-to-end (neutro sin specs = agenda base, cobertura
+  que escala con la fuerza y muere al despedir/vuelve al fichar, analista
+  que cierra la horquilla de medias, informes_rapidos que afina con las
+  semanas, hallazgos con raros primero, bolsa persistente tras recarga).
+  OJO: tras el fichaje del paso 4 el modal de
   empleados queda ABIERTO e intercepta los clics del escritorio — hay que
-  cerrarlo con Escape antes de navegar a alineación/entrenamiento.
+  cerrarlo con Escape antes de navegar a alineación/entrenamiento. El modal
+  de fichar es igual de interceptador: el patrón del paso 6b es Escape +
+  clic en la fila para re-renderizar tras pinchar estado.
 - `node tools/visual/smoke-i18n-staff.mjs` — e2e del i18n de EMPLEADOS
   (ladrillo 2026-12-10, cierre de la deuda F1): inventario de 110 claves
   en los 7 idiomas (con las plantillas de noticias/ledger interpoladas de

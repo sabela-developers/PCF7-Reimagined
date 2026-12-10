@@ -255,7 +255,7 @@
       case 'secretario':
         return s.results.length === 0
           ? { short: t('Hola, me vo...'), quote: t('Hola, me voy a cerrar los últimos flecos del mercado. Tienes {n} millones para fichar.', { n: budget }) }
-          : { short: `${mMoney(s.budget)} ${t('libres')}`, quote: t('Quedan {n} millones en el presupuesto de fichajes y {k} jugadores en la agenda.', { n: fmtMoney(s.budget), k: D.transfers.length - s.signed.length }) };
+          : { short: `${mMoney(s.budget)} ${t('libres')}`, quote: t('Quedan {n} millones en el presupuesto de fichajes y {k} jugadores en la agenda.', { n: fmtMoney(s.budget), k: L.visibleTransfers().length - s.signed.length }) };
       case 'segundo':
         return { short: t('{f} listo', { f: fName(s.formation) }), quote: t('El once tiene una media de {n}. Con el {f} estamos bien plantados.', { n: avg('med'), f: fName(s.formation) }) };
       case 'medico':
@@ -887,15 +887,21 @@
             ${card(t('Caja del club'), `${mMoney(s.money)}`, t('saldo total'))}
             ${card(t('Fichados'), s.signed.length, t('esta temporada'))}
           </div>
-          <div class="list">${D.transfers.map(tr => {
+          <div class="list">${L.visibleTransfers().map(tr => {
             const done = s.signed.includes(tr.id);
-            const can = !done && tr.price <= s.budget && tr.price <= s.money;
-            return `<div class="item"><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
-              <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: tr.med })}</span></div>
-              <div class="item__sub">${esc(tr.club)}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}</div></div>
-              <span class="item__price">${mMoney(tr.price)}</span>
+            const price = L.transferPrice(tr);
+            const can = !done && price <= s.budget && price <= s.money;
+            const sm = L.scoutMed(tr);
+            return `<div class="item${tr.scout ? ' item--scouted' : ''}"${tr.scout ? ` data-scout="${tr.scout}"` : ''}><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
+              <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: (sm.exact ? '' : '≈') + sm.med })}</span></div>
+              <div class="item__sub">${esc(tr.club)}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''}</div></div>
+              <span class="item__price">${mMoney(price)}</span>
               <button class="btn${done ? '' : ' btn--go'}" data-action="sign" data-arg="${tr.id}" ${can ? '' : 'disabled'}>${t(done ? 'Fichado' : 'Fichar')}</button></div>`;
-          }).join('')}</div>`
+          }).join('')}</div>
+          ${(() => {
+            const ocultos = (D.transfers || []).filter(tr => tr.scout).length - L.visibleTransfers().filter(tr => tr.scout).length;
+            return ocultos > 0 ? `<div class="list__foot">${esc(t('{n} jugadores sin rastrear — un mejor ojeador ampliaría la agenda.', { n: ocultos }))}</div>` : '';
+          })()}`
       };
     },
 

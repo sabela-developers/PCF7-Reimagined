@@ -167,9 +167,10 @@ Estado de las seis deudas tras la tanda de cierre (commit de esta sesión):
    nunca una clave del juego. Verificado en vivo y blindado en smoke-staff.mjs
    (paso 8): retirada real con su plantilla, aviso a 1 año con la suya,
    sin «undefined» ni huecos sin rellenar.
-3. **ojeador y secretario (informes/análisis)** SIGUE ABIERTA: spec descrita
-   pero efecto mecánico parcial (solo el descuento negociador del secretario).
-   F1.5 debería darles mecánica real o matizar la descripción.
+3. ~~ojeador y secretario (informes/análisis)~~ CERRADA en F1.5 (2026-12-10
+   noche): los ocho fx del par tienen mecánica real employee-driven — ver
+   el apartado «F1.5 — ojeo del mercado» más abajo. No hizo falta matizar
+   ninguna descripción: la vía mecánica cubrió todas las especialidades.
 4. **staffSeasonEnd sin disparador** SIGUE ABIERTA: depende de
    ENTRE-TEMPORADAS (prohibida hasta que el usuario responda las 4 preguntas).
 5. ~~Acción legacy `upgrade-staff` muerta~~ RETIRADA con su cadena completa:
@@ -193,3 +194,59 @@ Estado de las seis deudas tras la tanda de cierre (commit de esta sesión):
 ### Lo que sigue (F2 en adelante, según plan original)
 Entre-temporadas real, mercado laboral vivo con rotación entre clubes,
 noticias de jubilación en el diario, las 23 profesiones F3 restantes.
+
+## F1.5 — ojeo del mercado (2026-12-10 noche, deuda 3 cerrada)
+
+**Decisión de diseño documentada** (la tanda lo pedía): la spec de «informes»
+del mega-prompt no era recuperable literalmente, pero las descripciones de
+staffdef.js SÍ son implementables tal cual — se implementó la variante
+mercado/calidad/precisión cubriendo los ocho fx del par sin inventar ni
+matizar texto. Dos mecánicas:
+
+**1. Bolsa de ojeo (nº y calidad de jugadores ofertados).** packboot genera
+tras la agenda base de 12 hasta 9 entradas extra etiquetadas `scout` por
+especie — `joven` (≤21 años), `raro` (desconocidos baratos med 58-67),
+`extra` (desborde de calidad med ≥68 que los topes de posición dejaron
+fuera) — con cuota 3/3/3 por especie para que en ligas grandes el desborde
+no llene la bolsa y deje muertas las especialidades de rastreo. La
+visibilidad la decide el fx vivo en `visibleTransfers()` (league.js):
+cuántos se revelan = round(bolsa × fuerza) por cada fx de cobertura, y el
+ORDEN de revelado cambia con la especialidad — red_eficiente por pura
+media, jovenes_mercado promesas primero, mercado_raro y hallazgos (este
+del secretario descubridor) desconocidos primero. Vacante = 0: muere al
+despedir y vuelve al fichar, como todo fx. Migración gratis: saves con
+payload viejo no tienen bolsa y la agenda se comporta como antes.
+
+**2. Precisión de las medias del mercado.** La media mostrada en Fichar es
+una ESTIMACIÓN con ruido determinista por jugador (hash del id, simétrico:
+hay sorpresas a favor y en contra) de amplitud máxima ±4. La horquilla la
+cierran el ojeador analista (medias_precisas) y el secretario analista
+(informes_precisos) en combinación complementaria, y el secretario
+investigador (informes_rapidos) hace que la estimación afiné sola con las
+semanas (`1/(1+0.35·fx·sem)` — la información llega antes cuanto mejor
+investiga). Con horquilla viva la media sale «Media ≈n»; con analista de
+élite, exacta. El fichaje usa la media REAL: fichar a ciegas puede salir
+mejor o peor de lo estimado — esa es la gracia.
+
+Cambio colateral deliberado: el precio mostrado en Fichar y la
+disponibilidad del botón usan ahora `transferPrice()` — el descuento
+negociador de director/secretario (que ya se cobraba en sign() desde F1)
+es visible en la interfaz en vez de aplicarse en silencio.
+
+Cobertura de fx tras F1.5 — los ocho del par son reales:
+- ojeador: red_eficiente, jovenes_mercado, mercado_raro (bolsa) +
+  medias_precisas (precisión);
+- secretario: mejores_condiciones (ya estaba, descuento), informes_precisos
+  (precisión), informes_rapidos (afinado temporal), hallazgos (bolsa rara).
+
+Verificación end-to-end en smoke-staff.mjs (paso 6b): neutro sin specs =
+agenda base; coordinador 90/45 escala la cobertura; despedir al ojeador la
+apaga y fichar candidato la devuelve; analista 95 cierra la horquilla;
+informes_rapidos afina con las semanas; hallazgos revela raros primero
+aunque sean los peores de la bolsa; la bolsa persiste en el payload tras
+recarga. i18n: 7 claves nuevas en los 7 idiomas (insignia «informe de
+ojeadores», aviso «{n} jugadores sin rastrear…» y las 5 notas de la bolsa
+de la liga inventada), blindadas en smoke-i18n-economia.mjs con recorrido
+it/fr/de y comparación exacta interpolada. OJO fino: el tilde «~» en la
+fuente técnica parece un signo menos («Media -88») — por eso la estimación
+usa «≈».
