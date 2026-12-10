@@ -573,7 +573,15 @@ PCF.league = (() => {
      ritmo base son 12 puntos por semana (100 puntos = +1 de atributo),
      modulado por edad, preparador y lo alto que ya esté el atributo. */
   function trainWeek() {
-    if (window.STAFF && S.staff2) Object.values(S.staff2).forEach(e => e && STAFF.trainWeek(e));
+    if (window.STAFF && S.staff2) Object.values(S.staff2).forEach(e => {
+      if (!e) return;
+      const fin = STAFF.trainWeek(e);
+      if (fin) {
+        const cname = window.STAFFDEF && STAFFDEF.COURSES[fin] ? STAFFDEF.COURSES[fin].name : fin;
+        addNews('{name} ha completado el curso «{course}». Lo aprendido ya rinde en su trabajo diario.',
+          { name: e.name, course: '@' + cname }, 'Club');
+      }
+    });
     if (!S.training) return;
     const prep = 0.7 + 0.15 * level('preparador');
     const filialBoost = 1 + staffFx('filial_evolucion') * 0.3;
@@ -1804,6 +1812,40 @@ PCF.league = (() => {
     return S.staffMarket[roleId];
   }
 
+  /* ---------- cursos de formación (F2) ----------
+     El coste base del catálogo se escala por la categoría económica del club,
+     como el resto de la economía del juego: el coeficiente es el mismo que
+     dimensiona el patrimonio inicial del pack (un grande paga más por la
+     misma formación — y le pesa igual). Inscribir cuesta el dinero por
+     adelantado y no se devuelve: si el empleado se marcha, el curso muere
+     con él (principio 4). */
+  function econCoef() {
+    return clamp((D.startMoney || 1500) / 1500, 0.75, 1.5);
+  }
+  function courseCost(courseId) {
+    const c = window.STAFFDEF && STAFFDEF.COURSES[courseId];
+    if (!c) return 0;
+    return Math.round(c.cost * econCoef() * 10) / 10;
+  }
+  /* null = inscribible; si no, motivo de staff.js o 'dinero' */
+  function canEnrollCourse(roleId, courseId) {
+    if (!window.STAFF || !S.staff2 || !S.staff2[roleId]) return 'incompatible';
+    const why = STAFF.canEnroll(S.staff2[roleId], courseId);
+    if (why) return why;
+    return courseCost(courseId) > S.money ? 'dinero' : null;
+  }
+  function enrollCourse(roleId, courseId) {
+    if (canEnrollCourse(roleId, courseId)) return false;
+    const emp = S.staff2[roleId];
+    const coste = courseCost(courseId);
+    const cname = STAFFDEF.COURSES[courseId].name;
+    STAFF.enroll(emp, courseId);
+    ledger('Formación: {course}', { course: '@' + cname }, -coste);
+    addNews('{name} se inscribe en el curso «{course}». El club paga {n} millones por su formación.',
+      { name: emp.name, course: '@' + cname, n: coste }, 'Club');
+    return true;
+  }
+
   function fireStaff(roleId) {
     if (!window.STAFF || !S.staff2 || !S.staff2[roleId]) return false;
     const emp = S.staff2[roleId];
@@ -1925,6 +1967,7 @@ PCF.league = (() => {
     shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
+    courseCost, canEnrollCourse, enrollCourse, econCoef,
     visibleTransfers, scoutMed, scoutSpread, transferPrice,
     fmt, clamp
   };

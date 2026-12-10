@@ -263,15 +263,66 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
 
   /* Los cursos: definición externa, precios base escalables por categoría del
      club (el motor los multiplica por el coeficiente económico). Coste en M pts. */
+  /* El impulso de aprendizaje por tier: multiplica el crecimiento natural de
+     las características trabajadas mientras dura el curso (nunca inyección
+     plana — el dinero no compra experiencia, compra tiempo de aprendizaje
+     guiado). Lo consulta staff.js. */
+  const COURSE_TIERS = {
+    basica: { boost: 1.8 }, especializada: { boost: 2.2 }, avanzada: { boost: 2.6 }, elite: { boost: 3 }
+  };
+  /* Reglas del catálogo: básica = 1 característica, corto y barato;
+     especializada = 1-2, intermedio; avanzada = 2, largo y caro;
+     elite = todas las del empleado ('*'), con requisito de nivel. */
   const COURSES = {
+    /* — secretario técnico — */
     investigacion_basica: { name: 'Investigación básica', attrs: ['investigacion'], weeks: 2, cost: 5, tier: 'basica' },
-    investigacion_avanzada: { name: 'Investigación avanzada', attrs: ['investigacion', 'descubrimiento'], weeks: 8, cost: 25, tier: 'especializada' },
+    investigacion_avanzada: { name: 'Investigación avanzada', attrs: ['investigacion', 'descubrimiento'], weeks: 8, cost: 25, tier: 'avanzada' },
     negociacion_profesional: { name: 'Negociación profesional', attrs: ['negociacion'], weeks: 4, cost: 15, tier: 'especializada' },
     analisis_avanzado: { name: 'Análisis avanzado', attrs: ['analisis'], weeks: 8, cost: 30, tier: 'avanzada' },
     inteligencia_mercado: { name: 'Inteligencia de mercado', attrs: ['descubrimiento', 'analisis'], weeks: 6, cost: 20, tier: 'especializada' },
+    /* — segundo entrenador — */
+    metodologia_entrenamiento: { name: 'Metodología del entrenamiento', attrs: ['entrenamiento'], weeks: 3, cost: 8, tier: 'basica' },
+    observacion_rivales: { name: 'Observación de rivales', attrs: ['observacion'], weeks: 4, cost: 14, tier: 'especializada' },
+    direccion_grupos: { name: 'Dirección de grupos', attrs: ['motivacion'], weeks: 4, cost: 14, tier: 'especializada' },
+    analisis_tactico: { name: 'Análisis táctico', attrs: ['asistencia_tactica', 'observacion'], weeks: 8, cost: 28, tier: 'avanzada' },
+    /* — médico — */
+    diagnostico_lesiones: { name: 'Diagnóstico de lesiones', attrs: ['diagnostico'], weeks: 3, cost: 8, tier: 'basica' },
+    prevencion_deportiva: { name: 'Prevención deportiva', attrs: ['prevencion'], weeks: 4, cost: 14, tier: 'especializada' },
+    medicina_muscular: { name: 'Medicina muscular', attrs: ['seguimiento'], weeks: 4, cost: 14, tier: 'especializada' },
+    medicina_deportiva: { name: 'Medicina deportiva', attrs: ['evaluacion', 'prevencion'], weeks: 8, cost: 28, tier: 'avanzada' },
+    /* — director financiero — */
+    control_presupuestario: { name: 'Control presupuestario', attrs: ['control_gastos'], weeks: 3, cost: 8, tier: 'basica' },
+    gestion_inversiones: { name: 'Gestión de inversiones', attrs: ['inversiones'], weeks: 4, cost: 14, tier: 'especializada' },
+    economia_deportiva: { name: 'Economía deportiva', attrs: ['financiacion'], weeks: 4, cost: 14, tier: 'especializada' },
+    direccion_financiera: { name: 'Dirección financiera', attrs: ['planificacion', 'control_gastos'], weeks: 8, cost: 28, tier: 'avanzada' },
+    /* — jefe de ojeadores — */
+    organizacion_ojeadores: { name: 'Organización de ojeadores', attrs: ['organizacion'], weeks: 3, cost: 8, tier: 'basica' },
+    deteccion_talento: { name: 'Detección de talento', attrs: ['deteccion'], weeks: 4, cost: 14, tier: 'especializada' },
+    evaluacion_futbolistas: { name: 'Evaluación de futbolistas', attrs: ['evaluacion'], weeks: 4, cost: 14, tier: 'especializada' },
+    direccion_scouting: { name: 'Dirección de scouting', attrs: ['organizacion', 'planificacion'], weeks: 8, cost: 28, tier: 'avanzada' },
+    /* — preparador físico — */
+    entrenamiento_resistencia: { name: 'Entrenamiento de la resistencia', attrs: ['resistencia'], weeks: 3, cost: 8, tier: 'basica' },
+    desarrollo_fuerza: { name: 'Desarrollo de la fuerza', attrs: ['fuerza'], weeks: 4, cost: 12, tier: 'especializada' },
+    velocidad_explosividad: { name: 'Velocidad y explosividad', attrs: ['velocidad'], weeks: 4, cost: 12, tier: 'especializada' },
+    recuperacion_deportiva: { name: 'Recuperación deportiva', attrs: ['recuperacion'], weeks: 4, cost: 12, tier: 'especializada' },
+    preparacion_fisica: { name: 'Preparación física', attrs: ['resistencia', 'fuerza'], weeks: 8, cost: 26, tier: 'avanzada' },
+    planificacion_cargas: { name: 'Planificación de cargas', attrs: ['recuperacion', 'velocidad'], weeks: 8, cost: 26, tier: 'avanzada' },
+    /* — director deportivo — */
     direccion_deportiva: { name: 'Dirección deportiva', attrs: ['planificacion', 'gestion'], weeks: 12, cost: 35, tier: 'avanzada' },
+    analisis_mercado: { name: 'Análisis de mercado', attrs: ['evaluacion'], weeks: 3, cost: 8, tier: 'basica' },
+    negociacion_contratos: { name: 'Negociación de contratos', attrs: ['negociacion'], weeks: 4, cost: 15, tier: 'especializada' },
+    planificacion_plantillas: { name: 'Planificación de plantillas', attrs: ['planificacion'], weeks: 4, cost: 14, tier: 'especializada' },
+    /* — director de cantera — */
+    desarrollo_tecnico: { name: 'Desarrollo técnico', attrs: ['formacion'], weeks: 3, cost: 8, tier: 'basica' },
+    formacion_juvenil: { name: 'Formación juvenil', attrs: ['formacion', 'deteccion'], weeks: 5, cost: 16, tier: 'especializada' },
+    direccion_cantera: { name: 'Dirección de cantera', attrs: ['organizacion_cantera', 'planificacion_juvenil'], weeks: 8, cost: 26, tier: 'avanzada' },
+    /* — responsable de instalaciones — */
+    gestion_instalaciones: { name: 'Gestión de instalaciones', attrs: ['organizacion'], weeks: 3, cost: 8, tier: 'basica' },
+    mantenimiento_deportivo: { name: 'Mantenimiento deportivo', attrs: ['mantenimiento'], weeks: 4, cost: 13, tier: 'especializada' },
+    administracion_infraestructuras: { name: 'Administración de infraestructuras', attrs: ['planificacion', 'recursos'], weeks: 8, cost: 25, tier: 'avanzada' },
+    /* — élite: abierto a todas las profesiones, exige nivel consolidado — */
     formacion_elite: { name: 'Formación de élite', attrs: ['*'], weeks: 24, cost: 75, tier: 'elite', minLevel: 7 }
   };
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS };
 })();

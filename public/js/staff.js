@@ -118,11 +118,61 @@
     return 0.15;
   }
 
+  /* ---------- cursos de formación (F2) ----------
+     El curso GUÍA el crecimiento: multiplica el dv natural de las
+     características que trabaja mientras dura — nunca inyecta puntos
+     planos (el dinero no compra experiencia) y el techo sigue siendo el
+     potencial individual (sin mejoras infinitas). Un curso por empleado;
+     uno ya completado no se puede repetir (sin explotar acumulación:
+     lo que el curso enseñaba ya está aprendido). */
+  function activeCourse(emp) {
+    return (emp.courses || []).find(c => !c.done) || null;
+  }
+  function courseBoost(course) {
+    const tiers = DEF().COURSE_TIERS || {};
+    return (tiers[course.tier] || {}).boost || 2;
+  }
+  function courseAttrsFor(course, emp) {
+    return course.attrs[0] === '*' ? Object.keys(emp.attrs) : course.attrs;
+  }
+  /* Cursos compatibles con un rol: los de su lista más la formación de
+     élite, abierta a todas las profesiones con requisito de nivel. */
+  function coursesForRole(roleId) {
+    const def = DEF().ROLES[roleId];
+    if (!def) return [];
+    const list = (def.courses || []).slice();
+    if (!list.includes('formacion_elite') && DEF().COURSES.formacion_elite) list.push('formacion_elite');
+    return list;
+  }
+  /* null = inscribible; si no, el motivo: 'en-curso' | 'repetido' | 'nivel' | 'incompatible' */
+  function canEnroll(emp, courseId) {
+    const def = DEF().ROLES[emp.role];
+    const course = DEF().COURSES[courseId];
+    if (!def || !course) return 'incompatible';
+    if (!coursesForRole(emp.role).includes(courseId)) return 'incompatible';
+    if ((emp.courses || []).some(c => c.id === courseId && c.done)) return 'repetido';
+    if (activeCourse(emp)) return 'en-curso';
+    if (course.minLevel && emp.level < course.minLevel) return 'nivel';
+    return null;
+  }
+  function enroll(emp, courseId) {
+    const course = DEF().COURSES[courseId];
+    if (!course) return false;
+    if (!emp.courses) emp.courses = [];
+    emp.courses.push({ id: courseId, left: course.weeks, total: course.weeks, done: false });
+    return true;
+  }
+
   function trainWeek(emp) {
     const af = ageEase(emp.age);
-    for (const a of Object.values(emp.attrs)) {
+    const ac = activeCourse(emp);
+    const cdef = ac ? DEF().COURSES[ac.id] : null;
+    const cattrs = cdef ? courseAttrsFor(cdef, emp) : null;
+    const boost = cdef ? courseBoost(cdef) : 1;
+    for (const [k, a] of Object.entries(emp.attrs)) {
       if (a.v >= a.pot) continue;
-      const dv = a.ease * af * 0.2 * (1 - a.v / a.pot) * rnd(0.7, 1.3);
+      const guided = cattrs && cattrs.indexOf(k) >= 0 ? boost : 1;
+      const dv = a.ease * af * 0.2 * (1 - a.v / a.pot) * guided * rnd(0.7, 1.3);
       a.v = Math.round(clamp(a.v + dv, 0, a.pot) * 10) / 10;
     }
     const u = emp.univ;
@@ -132,6 +182,13 @@
       emp.level = nl;
       emp.salary = salaryOf(emp);
     }
+    /* La semana cuenta para el curso en curso; al agotarse queda completado
+       y se devuelve su id para que la integración emita la noticia. */
+    if (ac && cdef) {
+      ac.left -= 1;
+      if (ac.left <= 0) { ac.done = true; return ac.id; }
+    }
+    return null;
   }
 
   /* ---------- jubilación por calendario ----------
@@ -254,6 +311,8 @@
     levelOf: levelOf, salaryOf: salaryOf, fxOf: fxOf,
     retirementNews: retirementNews, severance: severance, attrOfFx: attrOfFx,
     ageEase: ageEase, qualityOf: qualityOf, migrateOrInit: migrateOrInit,
-    genLook: genLook, lvl5: lvl5, ageSeason: ageSeason, GAME_ROLES: GAME_ROLES
+    genLook: genLook, lvl5: lvl5, ageSeason: ageSeason, GAME_ROLES: GAME_ROLES,
+    activeCourse: activeCourse, canEnroll: canEnroll, enroll: enroll,
+    coursesForRole: coursesForRole, courseAttrsFor: courseAttrsFor, courseBoost: courseBoost
   };
 })();

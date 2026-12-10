@@ -5427,4 +5427,23 @@ tr.is-hot td{filter:brightness(1.45)}
 .empcand__row{font:600 11px 'Chakra Petch',sans-serif;color:#b9c8ee}
 .empcand__row b{color:#ffe9b8}
 .empcand .btn{margin-top:5px;align-self:stretch}
+.emp__courses{margin:6px 0 2px;border-top:1px dashed rgba(120,150,220,.25);padding-top:6px}
+.emp__coursest{font:800 10px 'Chakra Petch',sans-serif;letter-spacing:.12em;text-transform:uppercase;
+ color:#8fa3d8;margin-bottom:5px}
+.empcurso{display:flex;align-items:center;gap:10px;padding:4px 0}
+.empcurso + .empcurso{border-top:1px solid rgba(120,150,220,.12)}
+.empcurso__info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.empcurso__info b{font:700 12px 'Chakra Petch',sans-serif;color:#e8efff}
+.empcurso__info span{font:600 10px 'JetBrains Mono',monospace;color:#8fa3d8}
+.empcurso .btn{flex:none;font-size:11px;padding:4px 10px}
+.empcurso--active{border:1px solid rgba(212,175,55,.45);border-radius:8px;padding:7px 10px;margin:2px 0 4px;
+ background:rgba(40,32,8,.35)}
+.empcurso--active .empcurso__info b{color:#ffd76a}
+.empcurso__bar{flex:none;width:90px;height:7px;border-radius:4px;background:rgba(2,6,23,.75);overflow:hidden}
+.empcurso__bar i{display:block;height:100%;border-radius:4px;
+ background:linear-gradient(90deg,#b98a1e,#ffd76a)}
+.empcurso__done{display:flex;flex-wrap:wrap;gap:5px;margin:3px 0 4px}
+.empcurso__chip{font:700 10px 'Chakra Petch',sans-serif;color:#9fd8a8;border:1px solid rgba(120,200,140,.4);
+ border-radius:20px;padding:2px 9px;background:rgba(10,40,20,.3)}
+.empcurso__chip::before{content:"¹3";margin-right:4px}
 .staff-card.is-vacant{opacity:.55;filter:grayscale(.6)}

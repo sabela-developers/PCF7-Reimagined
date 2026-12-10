@@ -37,9 +37,10 @@ departamentos con fichas, candidatos y alertas de jubilación. Los efectos
 existentes (preparador→entrenamiento, médico/fisio→lesiones, etc.) pasan a
 escalar con la calidad real del empleado en vez del nivel 1-5 plano.
 
-**F2: formación.** Catálogo de cursos por profesión, duración en semanas,
-mejora dependiente de talento/aprendizaje, límites de potencial, cursos de
-élite con requisitos. Sin explotar acumulación.
+**F2: formación — COMPLETADA (2026-12-10, ver apartado propio al final).**
+Catálogo de cursos por profesión, duración en semanas, mejora dependiente de
+talento/aprendizaje, límites de potencial, cursos de élite con requisitos.
+Sin explotar acumulación.
 
 **F3: las profesiones que faltan.** Completar el catálogo de 31 por
 departamentos en orden de impacto jugable: cantera (15-17, conecta con el
@@ -250,3 +251,86 @@ de la liga inventada), blindadas en smoke-i18n-economia.mjs con recorrido
 it/fr/de y comparación exacta interpolada. OJO fino: el tilde «~» en la
 fuente técnica parece un signo menos («Media -88») — por eso la estimación
 usa «≈».
+
+## F2 — cursos de formación (2026-12-10, COMPLETADA y verificada end-to-end)
+
+**Decisión de diseño documentada** (la tanda lo pedía). La spec del
+mega-prompt pedía: cursos que cuestan dinero escalado por categoría, duran
+semanas, aceleran la mejora en las características del temario dependiendo
+de talento/aprendizaje, con techo en el potencial individual, cursos de
+élite con requisito, sin mejoras infinitas ni acumulación explotada. Cómo
+se implementó, pieza a pieza:
+
+**1. Catálogo completo (staffdef.js).** Los 7 cursos que existían se quedan
+como estaban y se definieron los 31 que las listas de los roles referenciaban
+sin existir — 38 en total, todos verificados contra su rol (cada curso solo
+trabaja características que el rol posee). Gramática del catálogo: básica =
+1 característica, 2-3 semanas, 5-10M; especializada = 1-2, 4-6 semanas,
+12-20M; avanzada = 2, 8-12 semanas, 25-35M; élite = TODAS las del empleado
+(attrs '*'), 24 semanas, 75M, minLevel 7 y abierta a todas las profesiones.
+El impulso de aprendizaje es dato externo (COURSE_TIERS.boost ×1.8/2.2/2.6/3
+por tier) — el motor lo consulta, nunca lo hardcodea.
+
+**2. El curso GUÍA el crecimiento, no inyecta puntos.** En trainWeek el dv
+natural de las características del temario se multiplica por el boost del
+tier mientras dura el curso: dv = ease × ageFactor × 0.2 × (1−v/pot) ×
+boost × rnd — el dinero compra tiempo de aprendizaje guiado, nunca
+experiencia plana. El techo es el mismo de siempre: v nunca supera pot, así
+que un curso sobre una característica ya madura no rinde (decisión real:
+hay que mirar los potenciales antes de pagar). El progreso sigue dependiendo
+del talento (ease) y la edad (ageFactor) del individuo — mismo curso,
+distinto aprovechamiento. Verificado en harness: gemelo con curso crece
+~1.8× más que el control en 20 semanas y en el techo no se crece nada.
+
+**3. Economía escalable por categoría.** El coste mostrado y cobrado es
+base × coeficiente económico del club, y el coeficiente es el mismo que
+dimensiona el patrimonio inicial del pack (D.startMoney/1500, clamp
+0.75-1.5): el Madrid paga ~1.1-1.2× y un modesto ~0.9× por la misma
+formación — le pesa igual a cada uno. Se cobra por adelantado al inscribir
+(ledger «Formación: {course}» + noticia en el diario) y NO se devuelve: si
+el empleado se despide o se jubila en mitad, el curso muere con él
+(principio 4) y lo pagado se pierde — verificado en harness (despido en
+curso: solo se cobra indemnización, sin reembolso).
+
+**4. Anti-exploits.** Un curso por empleado a la vez (con uno en curso la
+ficha no ofrece más inscripciones y el motor rechaza la segunda); un curso
+completado NO se puede repetir — lo que enseñaba ya está aprendido, y la
+ficha lo muestra como insignia con check en vez de ofrecerlo de nuevo. El
+requisito de nivel de la élite se comprueba al inscribir (nivel < 7 =
+botón «requiere nivel 7» deshabilitado). Y el techo de potencial capa el
+resto: incluso encadenando cursos distintos, nadie supera su techo
+individual — no hay mejoras infinitas por construcción.
+
+**5. Ritmo real.** El curso avanza con el ciclo trainWeek (una semana por
+jornada de liga, como el entrenamiento de jugadores — las semanas de copa
+sin liga no cuentan, matiz heredado del modelo de entrenamiento). Al
+agotarse las semanas queda completado y llega la noticia al diario
+(«{name} ha completado el curso…»). Verificado en harness con jornadas
+reales: tras 2 jornadas el curso de 2 semanas termina, la noticia sale
+interpolada y el atributo creció por el camino real.
+
+**UI (app.js):** sección «Formación» en cada ficha de empleado: curso en
+curso con barra de progreso y semanas restantes, insignias de completados,
+y filas inscribibles con duración, temario (características traducidas) y
+coste escalado; bloqueos visibles (nivel insuficiente / dinero). Estado en
+el save: emp.courses = [{id,left,total,done}] — migra gratis (los empleados
+de saves viejos no tienen el campo y se inicializa perezoso).
+
+**i18n:** 45 claves nuevas en los 7 idiomas (bloque «Empleados F2»,
+insertador tools/_insert-i18n-cursos.py): 37 nombres de curso («Medicina
+deportiva» reutiliza la fila de la especialidad — misma cadena, no se
+duplica), 5 literales de pantalla y 3 plantillas de noticias/ledger. T pasa
+de 1204 a 1249. _orphan-i18n=0, _dead-i18n=0.
+
+**Verificación end-to-end, todo en verde:**
+- tools/visual/smoke-cursos.mjs (nuevo): catálogo coherente en vivo, cobro
+  exacto escalado + asiento + noticia, curso activo en UI con semanas
+  restantes, uno a la vez, mecánica (aceleración ~1.8×, techo firme, sin
+  inyección plana), élite con requisito, ciclo real de 2 jornadas con
+  noticia interpolada, chip de completado y no-repetición, despido en curso
+  sin reembolso, persistencia tras recargar.
+- smoke-i18n-staff.mjs extendido: lote de 155 claves en 7 idiomas y
+  recorrido it/fr/de con curso en curso real — fallback=0, overflowX=0,
+  positivos visibles (catálogo, inscribir, duraciones, semanas restantes).
+- Regresión: smoke-staff VERDE, smoke-retro VERDE, npm test 18/18,
+  npm run build ok.

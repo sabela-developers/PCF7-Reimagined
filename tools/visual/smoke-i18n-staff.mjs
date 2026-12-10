@@ -105,6 +105,29 @@ const LOTE = [
   '{name} se retira del fútbol y deja vacante el puesto de {role}. Toca buscar sustituto.',
   '{name} ({role}) se jubila al final de la próxima temporada. Hay que planificar la sucesión ya.',
   '{name} ({role}) tiene previsto jubilarse en {y} temporadas.',
+  // ----- Empleados F2: cursos de formación -----
+  // nombres del catálogo staffdef («Medicina deportiva» ya está arriba como
+  // especialidad: el curso reutiliza la misma fila — no se duplica)
+  'Investigación básica', 'Investigación avanzada', 'Negociación profesional',
+  'Análisis avanzado', 'Inteligencia de mercado', 'Metodología del entrenamiento',
+  'Observación de rivales', 'Dirección de grupos', 'Análisis táctico',
+  'Diagnóstico de lesiones', 'Prevención deportiva', 'Medicina muscular',
+  'Control presupuestario', 'Gestión de inversiones', 'Economía deportiva',
+  'Dirección financiera', 'Organización de ojeadores', 'Detección de talento',
+  'Evaluación de futbolistas', 'Dirección de scouting', 'Entrenamiento de la resistencia',
+  'Desarrollo de la fuerza', 'Velocidad y explosividad', 'Recuperación deportiva',
+  'Preparación física', 'Planificación de cargas', 'Dirección deportiva',
+  'Análisis de mercado', 'Negociación de contratos', 'Planificación de plantillas',
+  'Desarrollo técnico', 'Formación juvenil', 'Dirección de cantera',
+  'Gestión de instalaciones', 'Mantenimiento deportivo', 'Administración de infraestructuras',
+  'Formación de élite',
+  // pantalla: sección de formación
+  '{n} semanas', '{n} semanas restantes', 'Inscribir', 'requiere nivel {n}',
+  'todas las características',
+  // noticias y ledger de formación
+  'Formación: {course}',
+  '{name} se inscribe en el curso «{course}». El club paga {n} millones por su formación.',
+  '{name} ha completado el curso «{course}». Lo aprendido ya rinde en su trabajo diario.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -124,6 +147,12 @@ const PLANTILLAS = {
   '{name} se retira del fútbol y deja vacante el puesto de {role}. Toca buscar sustituto.': { name: 'X', role: '@Director de cantera' },
   '{name} ({role}) se jubila al final de la próxima temporada. Hay que planificar la sucesión ya.': { name: 'X', role: '@Jefe de ojeadores' },
   '{name} ({role}) tiene previsto jubilarse en {y} temporadas.': { name: 'X', role: '@Director de cantera', y: 4 },
+  '{n} semanas': { n: 4 },
+  '{n} semanas restantes': { n: 2 },
+  'requiere nivel {n}': { n: 7 },
+  'Formación: {course}': { course: '@Formación de élite' },
+  '{name} se inscribe en el curso «{course}». El club paga {n} millones por su formación.': { name: 'X', course: '@Investigación básica', n: 6 },
+  '{name} ha completado el curso «{course}». Lo aprendido ya rinde en su trabajo diario.': { name: 'X', course: '@Dirección deportiva' },
 };
 
 const browser = await chromium.launch({ executablePath, headless: true });
@@ -171,6 +200,10 @@ const forzarEstado = () => page.evaluate(() => {
   if (st.medico && st.medico.attrs.seguimiento) st.medico.attrs.seguimiento.v = 99;
 });
 await forzarEstado();
+/* F2: un curso en curso durante todo el recorrido — la ficha muestra el
+   progreso traducido (semanas restantes) y el catálogo inscribible en cada
+   idioma. No se juegan jornadas en este harness: el curso no termina. */
+await page.evaluate(() => PCF.league.enrollCourse('secretario', 'investigacion_basica'));
 
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
 const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
@@ -189,7 +222,7 @@ const direct = await page.evaluate(({ keys, plantillas }) => {
     const pendientes = [];
     for (const [k, p] of Object.entries(plantillas)) {
       const res = PCF.i18n.t(k, p);
-      if (/\{(name|role|n|y)\}/.test(res)) pendientes.push(k.slice(0, 50) + ' -> ' + res.slice(0, 60));
+      if (/\{(name|role|n|y|course)\}/.test(res)) pendientes.push(k.slice(0, 50) + ' -> ' + res.slice(0, 60));
     }
     salida[lang] = [...PCF.i18n.missing];
     huecos[lang] = pendientes;
@@ -271,16 +304,22 @@ const FRAG = {
     dept: 'Direzione del club', despedir: 'Licenzia', jubila: 'va in pensione alla fine della prossima stagione',
     vacante: 'Posto vacante', coste: 'costo annuale', noticia: 'struttura sportiva', despido: 'licenziamento',
     medAttr: 'Monitoraggio',
+    cursoElite: "Formazione d'élite", inscribir: 'Iscrivi', semanas: 'settimane',
+    cursoActivo: 'Ricerca di base', restantes: 'settimane restanti',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
     vacante: 'Poste vacant', coste: 'coût annuel', noticia: 'structure sportive', despido: 'licenciement',
     medAttr: 'Suivi médical',
+    cursoElite: "Formation d'élite", inscribir: 'Inscrire', semanas: 'semaines',
+    cursoActivo: 'Recherche de base', restantes: 'semaines restantes',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
     vacante: 'Vakante Stelle', coste: 'Jahreskosten', noticia: 'sportliche Struktur', despido: 'Entlassung',
     medAttr: 'Nachsorge',
+    cursoElite: 'Elite-Ausbildung', inscribir: 'Einschreiben', semanas: 'Wochen',
+    cursoActivo: 'Grundlegende Recherche', restantes: 'Wochen verbleibend',
   },
 };
 
@@ -305,7 +344,14 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, frag.coste), `${lang}/empleados: no se ve «${frag.coste}» en la barra`);
   check(visibleIncludes(txt, frag.jubila), `${lang}/empleados: no se ve el aviso de jubilación «${frag.jubila}»`);
   check(visibleIncludes(txt, frag.medAttr), `${lang}/empleados: no se ve el atributo clínico «${frag.medAttr}» (homónimo)`);
-  check(!/\{(name|role|n|y)\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
+  /* F2: formación — curso de élite en el catálogo, botón de inscribir,
+     duración en semanas y el curso en curso con sus semanas restantes */
+  check(visibleIncludes(txt, frag.cursoElite), `${lang}/empleados: no se ve el curso «${frag.cursoElite}»`);
+  check(visibleIncludes(txt, frag.inscribir), `${lang}/empleados: no se ve el botón «${frag.inscribir}»`);
+  check(visibleIncludes(txt, frag.semanas), `${lang}/empleados: no se ven las duraciones en «${frag.semanas}»`);
+  check(visibleIncludes(txt, frag.cursoActivo), `${lang}/empleados: no se ve el curso en curso «${frag.cursoActivo}»`);
+  check(visibleIncludes(txt, frag.restantes), `${lang}/empleados: no se ven las «${frag.restantes}» del curso en curso`);
+  check(!/\{(name|role|n|y|course)\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
   await page.screenshot({ path: `${outDir}/i18n-staff-${lang}.png` });
 
   /* despedir al preparador: la vacante y el mercado de candidatos */

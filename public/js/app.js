@@ -935,6 +935,55 @@
           <b>${Math.round(a.v)}</b><small>${a.pot}</small></div>`).join('');
       };
 
+      /* Formación (F2): un curso por empleado — guía el aprendizaje, no lo
+         compra. El en curso muestra progreso; los completados quedan de
+         insignia y no se pueden repetir; el resto se puede inscribir si el
+         club puede pagarlo y se cumplen los requisitos del curso. */
+      const cursosHtml = (e, emp) => {
+        if (!window.STAFF || !window.STAFFDEF || !L.canEnrollCourse) return '';
+        const active = STAFF.activeCourse(emp);
+        const doneIds = (emp.courses || []).filter(c => c.done);
+        let html = `<div class="emp__courses"><div class="emp__coursest">${t('Formación')}</div>`;
+        if (active) {
+          const c = STAFFDEF.COURSES[active.id];
+          if (c) {
+            const pct = Math.round((active.total - active.left) / active.total * 100);
+            html += `<div class="empcurso empcurso--active" data-curso="${active.id}">
+              <div class="empcurso__info"><b>${esc(t(c.name))}</b>
+                <span>${t('{n} semanas restantes', { n: active.left })}</span></div>
+              <div class="empcurso__bar"><i style="width:${pct}%"></i></div>
+            </div>`;
+          }
+        }
+        if (doneIds.length) {
+          html += `<div class="empcurso__done">${doneIds.map(c => {
+            const c2 = STAFFDEF.COURSES[c.id];
+            return c2 ? `<span class="empcurso__chip">${esc(t(c2.name))}</span>` : '';
+          }).join('')}</div>`;
+        }
+        if (!active) {
+          const rows = [];
+          for (const cid of STAFF.coursesForRole(e.id)) {
+            if (doneIds.some(c => c.id === cid)) continue;
+            const c = STAFFDEF.COURSES[cid];
+            if (!c) continue;
+            const why = L.canEnrollCourse(e.id, cid);
+            const coste = L.courseCost(cid);
+            const temario = c.attrs[0] === '*' ? t('todas las características') : c.attrs.map(a => esc(attrName(a))).join(' · ');
+            let btn;
+            if (why === 'nivel') btn = `<button class="btn btn--ghost" disabled>${t('requiere nivel {n}', { n: c.minLevel })}</button>`;
+            else btn = `<button class="btn btn--ghost" data-action="enroll-course" data-arg="${e.id}:${cid}" ${why ? 'disabled' : ''}>${t('Inscribir')} · ${mMoney(coste)}</button>`;
+            rows.push(`<div class="empcurso" data-curso="${cid}">
+              <div class="empcurso__info"><b>${esc(t(c.name))}</b>
+                <span>${t('{n} semanas', { n: c.weeks })} · ${temario}</span></div>
+              ${btn}
+            </div>`);
+          }
+          html += rows.join('');
+        }
+        return html + '</div>';
+      };
+
       const cardEmp = (e, emp) => {
         const def = ROLES[e.id];
         const spec = def && def.specs[emp.spec];
@@ -950,6 +999,7 @@
           </div>
           ${spec ? `<div class="emp__spec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
           <div class="emp__attrs">${attrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>
+          ${cursosHtml(e, emp)}
           <div class="emp__foot">
             <button class="btn btn--danger" data-action="fire-staff" data-arg="${e.id}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')} · ${mMoney(sev)}</button>
           </div>
@@ -2738,6 +2788,11 @@
     'hire-staff'(arg) {
       const [role, idx] = arg.split(':');
       if (L.hireStaff(role, +idx)) Sound.save(); refresh(); renderAll();
+    },
+    'enroll-course'(arg) {
+      const [role, cid] = arg.split(':');
+      if (L.enrollCourse(role, cid)) Sound.save();
+      refresh(); renderAll();
     },
     build(id) { if (L.buyUpgrade(id)) { Sound.save(); toast(t('Obras adjudicadas')); } refresh(); renderAll(); },
     bonus(b) { S().bonus = Number(b); Sound.click(); refresh(); },

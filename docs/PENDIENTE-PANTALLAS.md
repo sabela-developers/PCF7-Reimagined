@@ -1,4 +1,75 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche II — EMPLEADOS F1.5 CERRADO; sigue EMPLEADOS F2)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche III — EMPLEADOS F2 CERRADO; sigue F3 o lo que decida el usuario)
+
+## Sesion 2026-12-10 (linea empleados, noche III): EMPLEADOS F2 — cursos de formación, CERRADO end-to-end
+
+- TANDA: candidato a) del relevo anterior, tal cual (EMPLEADOS F2). No se
+  enmarañó: la spec era implementable completa y quedó cerrada en una
+  sesión. RESULTADO: los 38 cursos del catálogo son reales, inscribibles y
+  verificados end-to-end. Commit propio al final de la sesión. Detalle de
+  diseño completo en docs/EMPLEADOS-PLAN.md, apartado «F2 — cursos de
+  formación» — leerlo antes de tocar nada de esta línea.
+- QUÉ SE IMPLEMENTÓ (resumen):
+  · CATÁLOGO — staffdef.js: los 7 cursos existentes + 31 nuevos que los
+    roles referenciaban sin existir (38 total). Gramática: básica 1 attr
+    2-3sem 5-10M, especializada 1-2 attrs 4-6sem 12-20M, avanzada 2 attrs
+    8-12sem 25-35M, élite TODAS las attrs 24sem 75M minLevel 7 abierta a
+    todos los roles. El boost de aprendizaje es dato externo
+    (COURSE_TIERS ×1.8/2.2/2.6/3) — el motor lo consulta.
+  · MECÁNICA — el curso GUÍA el crecimiento: multiplica el dv natural de
+    las attrs del temario en trainWeek (nunca inyección plana); el techo
+    sigue siendo el potencial individual; el aprovechamiento depende de
+    ease/edad del individuo. Verificado: ratio ~1.8× vs control gemelo.
+  · ECONOMÍA — coste = base × coeficiente económico del club
+    (D.startMoney/1500, clamp 0.75-1.5): el grande paga más y le pesa
+    igual. Cobro por adelantado con asiento ledger + noticia; sin
+    reembolso: despedir en curso pierde lo pagado (principio 4).
+  · ANTI-EXPLOITS — un curso por empleado; los completados NO se repiten
+    (insignia con check en la ficha); élite bloqueada bajo nivel 7; el
+    potencial capa todo (sin mejoras infinitas por construcción).
+  · CICLO — semanas del trainWeek (una por jornada de liga, como el
+    entrenamiento de jugadores). Al completarse: noticia en el diario.
+  · UI — sección «Formación» en cada ficha: curso en curso con barra y
+    semanas restantes, insignias de completados, filas inscribibles con
+    duración/temario/coste, bloqueos visibles.
+- i18n: 45 claves nuevas en los 7 idiomas (bloque «Empleados F2»,
+  insertador tools/_insert-i18n-cursos.py). OJO: «Medicina deportiva» NO
+  se insertó — reutiliza la fila de la especialidad del médico (misma
+  cadena). T pasa de 1204 a 1249. _orphan-i18n=0, _dead-i18n=0.
+- VERIFICACIÓN end-to-end, todo en verde:
+  · smoke-cursos.mjs (nuevo): cobro exacto escalado, uno a la vez,
+    aceleración real, techo firme, élite con requisito, ciclo de 2 jornadas
+    reales con noticia interpolada, chip de completado, no-repetición,
+    despido sin reembolso, persistencia tras recargar. OJO APRENDIDO: el
+    juego NO tiene autosave — grabar es manual («Grabar liga»); los
+    harness de persistencia deben llamar PCF.league.save() antes de
+    recargar (smoke-filial ya lo hacía; smoke-staff pasaba de chiripa
+    porque staff2 se regenera en migrateOrInit).
+  · smoke-i18n-staff.mjs extendido: lote 155 claves en 7 idiomas y
+    recorrido it/fr/de con curso en curso real — fallback=0, overflowX=0.
+  · Regresión: smoke-staff VERDE, smoke-retro VERDE, npm test 18/18,
+    npm run build ok.
+- SIGUIENTE (orden de candidatos):
+  a) EMPLEADOS F3 — las 23 profesiones que faltan del catálogo (plan §F3):
+     ya están DEFINIDAS en staffdef en tuplas compactas (fase:3) pero no
+     son contratables — el juego solo usa los 9 roles GAME_ROLES. Orden de
+     impacto sugerido por el plan: cantera (conecta con el filial
+     existente), scouting completo, analista táctico y entrenador de
+     porteros, cuerpo médico completo, economía, comunicación/marketing,
+     operaciones, dirección. Es mecánica + UI de contratación por vacante
+     nueva (hoy no hay vacantes nuevas: habría que decidir cómo se
+     incorporan — candidatos en una bolsa de empleo nueva pantalla, o
+     ampliación de plantel). OJO: los roles F3 no tienen cursos en su
+     lista (courses: [] — decidir si se les asignan del catálogo o se
+     crean nuevos). Tampoco tienen i18n de nombres/attrs/specs (113
+     especialidades — lote grande de claves).
+  b) ENTRE-TEMPORADAS sigue sin respuesta del usuario a las 4 preguntas de
+     docs/ENTRE-TEMPORADAS.md — no implementar transición salvo confirmación
+     o decisión explícita. La deuda 4 de empleados (disparador de
+     staffSeasonEnd) depende de ella;
+  c) EMPLEADOS F4/F5 (sinergias, eventos, mercado laboral vivo) — después
+     de F3 según plan;
+  d) medios: NADA pendiente salvo recosecha futura si entran jugadores
+     nuevos en los packs. NO relanzar cosechas ni vigilantes.
 
 ## Sesion 2026-12-10 (linea empleados, noche II): EMPLEADOS F1.5 — ojeo del mercado, deuda 3 CERRADA end-to-end
 

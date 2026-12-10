@@ -287,7 +287,9 @@ en  — leerlo antes de tocar el manager.
   de fichar es igual de interceptador: el patrón del paso 6b es Escape +
   clic en la fila para re-renderizar tras pinchar estado.
 - `node tools/visual/smoke-i18n-staff.mjs` — e2e del i18n de EMPLEADOS
-  (ladrillo 2026-12-10, cierre de la deuda F1): inventario de 110 claves
+  (ladrillo 2026-12-10, cierre de la deuda F1; extendido en F2 a 155 claves
+  con el bloque de cursos — catálogo/inscribir/semanas restantes visibles
+  en el recorrido con un curso en curso real): inventario de 155 claves
   en los 7 idiomas (con las plantillas de noticias/ledger interpoladas de
   verdad — la resolución de la clave sola no ejercita los huecos ni los
   roles '@' del catálogo staffdef) y recorrido en it/fr/de por la pantalla
@@ -300,6 +302,18 @@ en  — leerlo antes de tocar el manager.
   fusiona con el «Seguimiento» de temporada) y el aviso de jubilación hay
   que resembrarlo en cada idioma porque el despido/fichaje del recorrido
   regenera al empleado.
+- `node tools/visual/smoke-cursos.mjs` — e2e de los CURSOS DE FORMACIÓN
+  (empleados F2, ladrillo 2026-12-10): catálogo coherente en vivo (38
+  cursos), inscribir cobra el coste escalado por categoría exacto con
+  asiento y noticia, un curso por empleado, aceleración real del
+  aprendizaje (~1.8× vs control gemelo, nunca inyección plana), techo de
+  potencial firme, élite con requisito de nivel, ciclo de 2 jornadas
+  reales que completa el curso con noticia interpolada, insignia de
+  completado y prohibición de repetir, despido en curso sin reembolso y
+  persistencia tras recargar. OJO: el juego NO tiene autosave — grabar es
+  manual; los harness de persistencia deben llamar PCF.league.save() antes
+  de recargar. Las semanas de curso avanzan solo en jornadas de liga
+  (ciclo trainWeek, como el entrenamiento de jugadores).
 - `node tools/visual/smoke-i18n-prepartida.mjs` — e2e del i18n de
   PRE-PARTIDA (launcher/setup/teamsel, ladrillo 2026-12-09 noche III):
   inventario de 27 claves en los 7 idiomas y recorrido en it/fr/de con el
