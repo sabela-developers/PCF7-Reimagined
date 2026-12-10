@@ -1,12 +1,45 @@
-## SESION DIURNA 2026-12-11: ENTRE-TEMPORADAS EN CURSO — territorio reclamado
+## SESION DIURNA 2026-12-11: ENTRE-TEMPORADAS SLICE 1 CERRADO — la transición de temporada es jugable (1389cd0 + i18n)
 
 - El usuario respondió las preguntas de diseño (grabadas en
   docs/ENTRE-TEMPORADAS.md §7): opción C, curva determinista, descenso
-  INNEGOCIABLE. ENTRE-TEMPORADAS DESBLOQUEADO.
-- EN CURSO por esta sesión: SLICE 0 (cierre de temporada rico).
-  Territorio: app.js vista de fin de temporada + league.js (lecturas) +
-  harness nuevo. NO TOCAR esas zonas en paralelo; el resto libre.
-- Los slices 1-4 siguen pendientes a continuación.
+  INNEGOCIABLE. El slice 0 YA EXISTIA (hecho en las noches — el cierre
+  rico con campeon/copas/Pichichi). Antes de planificar una feature del
+  candidato: mirar git log — la leccion ya estaba escrita y aun asi casi
+  caigo.
+- SLICE 1 VERIFICADO end-to-end (tools/visual/smoke-entretemporada.mjs,
+  13/13 PASS, 0 errores JS): temporada completa simulada por evaluate
+  (72 eventos), boton «Jugar la 2001/2002» en el cierre, recarga y la
+  T+1 arranca en Semana 1 con los 23 supervivientes envejecidos +1
+  exacto, Sanchis retirandose a los 36 como en la historia real con su
+  noticia de despedida, mercado/calendario regenerados, unicidad (nadie
+  tuyo sale en el mercado), captura artifacts/visual/entretemporada-t2.png.
+- Piezas: public/js/evolution.js (nucleo determinista semilla-qid:
+  career_phase real CRECIMIENTO/PRIME/DECLIVE, retiradas por modelo
+  edad+posicion POR 38-41 / DEF-MED 35-37 / DEL 34-36, fisicos caen
+  antes que tecnicos), packboot.continueSeason (fetch del mismo pack,
+  evolucion, re-derive con sel de etiqueta nueva — la composicion sale
+  del entry original), noticias de offseason en league.js, botones del
+  cierre en app.js. i18n: 8 claves x 7 idiomas.
+- LIMITES HONESTOS conocidos (candidatos de continuacion):
+  1. los juveniles fichados aun en filial (youthPlus) NO cruzan la
+     transicion — se quedan en la cantera de origen sin duplicar
+  2. los EMPLEADOS se regeneran frescos en la T+1 (no envejecen ni
+     persisten — STAFF.migrateOrInit sobre la media nueva)
+  3. si las retiradas dejan la plantilla sin POR el mercado es la unica
+     salida — no hay red de seguridad
+  4. el dinero/palmares/historial NO cruzan: es slice 4 (estado de
+     carrera). La T+1 arranca con presupuesto nuevo de directiva
+  5. composicion de la liga identica (sin ascensos/descensos): slice 3,
+     donde el descenso del usuario es INNEGOCIABLE segun el usuario —
+     hay que decidir que es jugar en Segunda (inventario de packs de
+     Segunda por temporada pendiente)
+- SIGUIENTE SLICE: el 2 (cantera anual — debuts reales T+1 con noticias)
+  es el natural: los datos debut_year ya estan en los packs y las
+  canteras ya envejecen en la transicion. Harness: promover la T+1 y
+  comprobar que los debut_year==T+1 aparecen.
+- OJO al reutilizar el harness: la navegacion al partido-final depende
+  de que la vista partido se abra por defecto al pulsar SEGUIR; si el
+  auto-arranque cambia, revisar el tramo intermedio.
 
 ## Sesion 2026-12-10 (linea de pantallas, noche XV): spec PICHICHI/ZAMORA CERRADO — coherencia cronica, fallback inventada y harness reparado
 
