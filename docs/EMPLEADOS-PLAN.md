@@ -700,3 +700,179 @@ la deuda es de la zona alineación y merece su propio mini-lote i18n.
    — decisión consciente documentada en F3.1;
 8. FORMATION_INFO sin filas en T — deuda i18n de la zona alineación
    (descubierta en esta hornada, ver arriba).
+
+## F3.3 — scouting: gramática de cobertura regional y primera pieza `oj_nacional`
+
+**Diseño documentado ANTES de implementar (lo pedía la tanda).** El scouting
+no se cablea como «más porcentaje» abstracto: tiene que producir dos cosas
+medibles — **cobertura** (qué jugadores ocultos de la bolsa llegan a la
+agenda) y **fiabilidad** (cuánto miente la media estimada de cada jugador).
+La primera pieza implementable completa es `oj_nacional`; los otros tres
+roles del departamento C quedan cerrados hasta que exista su fuente de datos
+honesta.
+
+### 1. La cobertura es geográfica por COMPETICIÓN, no por pasaporte
+
+Un jugador se cubre donde juega, no por su nacionalidad: un brasileño en La
+Liga pertenece a la cobertura del fútbol español; un español en la
+Bundesliga pertenece a la cobertura alemana. Motivo de datos y de ficción:
+los packs traen el pasaporte en formatos históricos inconsistentes
+(`ESP`/`Spain`, `NED`/`NED` frente a `NLD`, `GER` frente a `DEU`, Yugoslavia
+como `FRY`/`SCG`/nombre largo), así que el pasaporte queda como dato
+biográfico pero NO alimenta mecánicas. La clave geográfica mecánica es el
+`country` de la liga del SeasonPack, estable y del propio registro.
+
+Gramática de regiones para las hornadas siguientes:
+
+- **País propio** — la competición del pack arrancado. Es el territorio del
+  ojeador nacional.
+- **Europa** — países UEFA del registro; territorio del especialista Europa.
+- **Sudamérica**, **África**, **Asia y otros** — los tres grandes bloques del
+  catálogo internacional. Cuando exista mercado exterior, cada entrada
+  llevará su país de competición y una tabla ISO→región decidirá el bloque;
+  nunca se inferirá por apellidos ni por pasaporte.
+
+Hoy el mercado solo contiene jugadores de la liga arrancada. Por tanto NO se
+abren `oj_internacional` ni `analista_mercado` en esta pieza: sin bolsa
+extranjera/libres/valores de contrato serían decoración. Tampoco se abre
+`oj_juvenil`: su producto propio es la fiabilidad del potencial de perlas, y
+merece una tanda que trabaje el filial/cazatalentos con más profundidad. La
+gramática queda escrita aquí para que esas hornadas no improvisen.
+
+### 2. Especies de la bolsa de ojeo
+
+La agenda base sigue siendo la de oficio: los 12 mejores profesionales de la
+liga que cualquier secretaría conoce. La bolsa oculta crece de 9 a un máximo
+de 12 entradas y pasa a tener cinco especies honestas, todas derivadas de
+datos reales del pack:
+
+- `extra` — desborde de calidad de Primera (media ≥68 que los topes de
+  posición dejaron fuera de la agenda base). Cuota 3.
+- `joven` — profesionales de Primera de ≤21 años. Cuota 3.
+- `raro` — desconocidos baratos de Primera (media 58-67). Cuota 2.
+- `veterano` — oportunidades veteranas de Primera (30+ años y media ≤72; las
+  estrellas veteranas no son «oportunidades», son calidad/base). Cuota 2.
+- `inferior` — juveniles reales pre-debut de las canteras ajenas que el pack
+  ya trae (`youth` por club). Cuota 2. Si un pack no tiene cantera documentada
+  no se inventa nadie: la especie simplemente no existe en esa liga.
+
+Los profesionales conservan la fórmula de precio del mercado. Los juveniles
+de cantera llevan una media de partida coherente con la gramática de debut
+ya existente (`potential×~0.72`, techo bajo) y un precio orientado por
+potencial: el crack generacional cuesta aunque hoy no rinda; el potencial no
+se muestra como número en la interfaz.
+
+### 3. Producto mecánico del ojeador nacional
+
+`oj_nacional` es un puesto sin crear del departamento C. Sus cuatro
+especialidades son coberturas dentro del fútbol nacional, no four icons
+sin efecto:
+
+- `primera` (attr conocimiento): revela `extra` de Primera y, sobre todo,
+  cierra la niebla de TODOS los profesionales de Primera del país — es el
+  experto en la competición que se ve cada semana.
+- `inferiores` (attr deteccion): revela `inferior` (canteras ajenas) y
+  cierra su niebla.
+- `promesas` (attr evaluacion_potencial): revela `joven` e `inferior` y
+  cierra la niebla de los jugadores de ≤21 años y de las perlas de cantera.
+- `veteranos` (attr evaluacion_tecnica): revela `veterano` y cierra la
+  niebla de los jugadores de 30+ años.
+
+La cobertura se calcula por especie: fuerza `fx` revela
+`round(nº_de_la_especie × fx)` entradas, ordenadas por criterio de la
+especialidad (calidad en Primera/veteranos, precocidad y potencial en
+promesas/inferiores). La unión es lo visible; no se apilan duplicados. Los fx
+broad de F1.5 (`red_eficiente`, `jovenes_mercado`, `mercado_raro`,
+`hallazgos`) NO se tocan en esta pieza: siguen revelando la bolsa como red
+generalista. El solape es intencionado — el jefe de ojeadores da anchura y
+el especialista da profundidad/fiabilidad; son compras distintas.
+
+La fiabilidad es por jugador, no global: la media estimada mantiene el ruido
+determinista ±4 de F1.5, la pareja ojeador analista/secretario analista la
+cierra para todo el mercado como antes, y el especialista nacional la cierra
+solo en su territorio. Combinación complementaria:
+
+```
+precisión = 1 − (1−precisión_general) × (1−precisión_del_beat)
+horquilla = 4 × (1−precisión) / (1 + 0.35×informes_rapidos×semanas)
+```
+
+Así un especialista en Primera de élite deja las medias de la liga nacional
+casi exactas aunque no haya analista de mercado, pero no sabe más que nadie
+de una perla de cantera; y al revés. `scoutSpread()` sin argumento conserva
+la horquilla base para el harness/heredados; `scoutSpread(entry)` es la
+horquilla real de ese jugador.
+
+### 4. El juvenil ojeado entra por la cantera, no por el once
+
+Un `inferior` fichado NO aparece directamente en la plantilla de primera con
+15 años: pasa a `S.youthPlus` y se muestra en la ventana Filial como una
+incorporación externa. Desde ahí usa la vía ya existente: impresión difusa
+por estrellas y «Subir al primer equipo» con la misma fórmula de debut que
+las perlas propias (incluido el efecto del entrenador juvenil de F3.1). El
+fichaje es un activo adquirido: queda aunque el ojeador se marche después
+(las bonificaciones mueren con el empleado; los jugadores fichados, no).
+
+Limitación honesta de migración: los payloads de arranque antiguos no tienen
+las especies `veterano`/`inferior` ni la marca geográfica. En partidas ya
+arrancadas el ojeador nacional sigue mejorando la fiabilidad de Primera/
+promesas/veteranos, pero no puede revelar especies que el payload nunca
+trajo; preparar la liga de nuevo regenera el mercado completo. No se migra
+de mentira.
+
+### 5. Lo que queda fuera de esta pieza (anotado para las siguientes)
+
+- `oj_internacional`: exige mercado extranjero real. Diseñar entonces la
+  federación de packs/bolsa internacional y la tabla ISO→región; no se
+  simula con nacionales «de fuera» que ya juegan en la liga.
+- `oj_juvenil`: lectura fina del potencial y detección global de perlas;
+  necesita decidir si la cantera ajena tiene seguimiento temporal/informes.
+- `analista_mercado`: gangas, libres y valor económico; hoy no existen
+  libres ni valor de mercado separado del precio pedido.
+- Rebalanceo del solape broad/especialista si las partidas reales muestran
+  que el jefe coordinador trivializa la bolsa de 12.
+
+### 6. Estado: IMPLEMENTADO y verificado end-to-end (2026-12-10 noche)
+
+Pieza `oj_nacional` cerrada y jugable:
+
+- **staffdef/staff**: rol abierto (puesto sin crear del dept C, no entra en
+  GAME_ROLES), salario base 30, avatar stadium/sweater, cuatro specs con
+  descripciones de efecto medible y cursos `deteccion_talento` (heredado) +
+  `scouting_nacional`/`evaluacion_promesas` (nuevos, avanzados 8 sem/26M).
+  `FX_ATTR` mapea sc_primera→conocimiento, sc_inferiores→deteccion,
+  sc_promesas→evaluacion_potencial, sc_veteranos→evaluacion_tecnica.
+- **packboot**: la bolsa crece de 9 a 12 con cuotas por especie
+  (extra 3 / joven 3 / raro 2 / veterano 2 / inferior 2 — el resto rellena
+  si un pack no tiene cantera); cada entrada lleva `leagueCountry` (del
+  registro, no del pasaporte) y `leagueTier` primera/inferiores. Los
+  inferiores son juveniles REALES pre-debut de canteras ajenas del pack,
+  con media de partida potential×~0.72 (45-62) y precio por potencial.
+- **league**: `SCOUT_BEATS` — cada spec revela su especie por cuota propia
+  (primera→extra, inferiores→inferior, promesas→joven+inferior, veteranos→
+  veterano) con criterio de lectura propio; los broad de F1.5 intactos.
+  `scoutSpread(entry)` es por jugador: la pareja analista cierra para todo
+  el mercado y el beat solo en su territorio, combinación complementaria
+  verificada (beat 0.9 solo → horquilla 0.4; +secretario analista 0.5 →
+  0.2, nunca por debajo de la exactitud). Fichar un `inferior` lo mete en
+  `S.youthPlus` (filial, no once) con su club de origen; promociona por la
+  vía normal (`youthPool()`); el activo sobrevive al despido del ojeador.
+- **app**: mercado muestra edad y etiqueta Cantera en inferiores; filial
+  muestra el club de origen de la incorporación externa; ATTR_ES suma
+  conocimiento/evaluacion_tecnica/evaluacion_potencial.
+- **i18n**: 15 filas nuevas (T 1324→1339), homónimo deliberado
+  «Primera división::scouting» (la fila plana es el nombre propio de la
+  liga española y se conserva; la acepción genérica flexiona). Huérfanas 0,
+  muertas 0.
+- **verificación**: smoke-staff-f33.mjs nuevo verde end-to-end (mercado
+  12+12, beats exactos, complementaria, UI, fichaje al filial, despido,
+  promoción, partido, persistencia); regresiones verdes: smoke-i18n-staff
+  (lote 227 claves, homónimos), smoke-i18n-economia, smoke-staff,
+  smoke-staff-f3 (cuentas de la bolsa 16 tarjetas/7 sin crear/21 cands),
+  smoke-staff-f3b, smoke-cursos, smoke-retro, npm test 18/18, npm run build.
+
+Pendiente para las siguientes hornadas (en orden del plan): `oj_internacional`
+(exige mercado extranjero real — diseñar la federación de packs primero),
+`oj_juvenil` (lectura fina de potencial/perlas) y `analista_mercado` (gangas,
+libres, valor económico). La gramática de regiones del §1 ya está escrita
+para no improvisarlas.

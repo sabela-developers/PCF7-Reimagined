@@ -46,7 +46,10 @@
        nivel, como interpretacion/informes del analista */
     fisio_rapida: 'recuperacion', fisio_muscular: 'tratamiento',
     fisio_articular: 'rehabilitacion', fisio_avanzada: 'rehabilitacion',
-    graves_menores: 'rehabilitacion', articular_plus: 'seguimiento'
+    graves_menores: 'rehabilitacion', articular_plus: 'seguimiento',
+    /* hornada F3.3: scouting nacional */
+    sc_primera: 'conocimiento', sc_inferiores: 'deteccion',
+    sc_promesas: 'evaluacion_potencial', sc_veteranos: 'evaluacion_tecnica'
   };
   function attrOfFx(fx, def) {
     return FX_ATTR[fx] || def.attrs[0];
@@ -117,7 +120,7 @@
      mantenerlo mucho tiempo — decisión real, como pide el prompt). */
   const SALARY4 = { secretario: 48, segundo: 42, medico: 45, financiero: 52, ojeador: 35, preparador: 38, director: 60, instalaciones: 28, cantera: 30,
     porteros: 32, analista: 34, coord_inferiores: 26, entrenador_juvenil: 28,
-    fisioterapeuta: 30, rehabilitador: 28 };
+    fisioterapeuta: 30, rehabilitador: 28, oj_nacional: 30 };
   function salaryOf(emp) {
     const anchor = SALARY4[emp.role] || 40;
     return Math.round(anchor * Math.pow(emp.level / 4, 1.5) * 10) / 10;
@@ -288,7 +291,8 @@
     cantera: { scene: 'pitch', outfit: 'tracksuit' },
     porteros: { scene: 'pitch', outfit: 'tracksuit' }, analista: { scene: 'office', outfit: 'sweater' },
     coord_inferiores: { scene: 'pitch', outfit: 'tracksuit' }, entrenador_juvenil: { scene: 'pitch', outfit: 'tracksuit' },
-    fisioterapeuta: { scene: 'clinic', outfit: 'coat' }, rehabilitador: { scene: 'gym', outfit: 'tracksuit' }
+    fisioterapeuta: { scene: 'clinic', outfit: 'coat' }, rehabilitador: { scene: 'gym', outfit: 'tracksuit' },
+    oj_nacional: { scene: 'stadium', outfit: 'sweater' }
   };
   const SKINS = ['#e8b48f', '#d39b76', '#f1c6a6', '#c98d68', '#b97a56', '#e0a882'];
   const HAIRS = ['short', 'side', 'buzz', 'bald'];

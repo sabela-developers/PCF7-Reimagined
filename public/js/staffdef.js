@@ -140,10 +140,13 @@
            transparente y «proponer ajustes» sin efecto sería decorativo. */
       ]),
     oj_nacional: rol('C', 'Ojeador nacional', 68, 'conocimiento,deteccion,evaluacion_tecnica,evaluacion_potencial', [
-        ['primera', 'Primera división', 'sc_primera', 'Mejor cobertura de Primera.'],
-        ['inferiores', 'Categorías inferiores', 'sc_inferiores', 'Mejor cobertura de categorías inferiores.'],
-        ['promesas', 'Jóvenes promesas', 'sc_promesas', 'Detecta más promesas nacionales.'],
-        ['veteranos', 'Veteranos', 'sc_veteranos', 'Encuentra oportunidades veteranas.']
+        /* «Primera división::scouting» es homónimo deliberado: la fila plana
+           «Primera división» es el nombre propio de la liga española y esta
+           acepción es genérica (la primera categoría del país que se juegue). */
+        ['primera', 'Primera división::scouting', 'sc_primera', 'Descubre el talento oculto de Primera y sus informes de la liga nacional son más fiables.'],
+        ['inferiores', 'Categorías inferiores', 'sc_inferiores', 'Descubre juveniles de canteras ajenas y afina sus informes.'],
+        ['promesas', 'Jóvenes promesas', 'sc_promesas', 'Detecta promesas del fútbol nacional y afina sus informes.'],
+        ['veteranos', 'Veteranos', 'sc_veteranos', 'Encuentra oportunidades veteranas y afina sus informes.']
       ]),
     oj_internacional: rol('C', 'Ojeador internacional', 68, 'conocimiento_int,investigacion,oportunidades,evaluacion', [
         ['europa', 'Europa', 'sc_europa', 'Cobertura de mercados europeos.'],
@@ -279,6 +282,13 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
   ROLES.rehabilitador.open = 1;
   ROLES.rehabilitador.courses = ['readaptacion_deportiva'];
 
+  /* Hornada F3.3 (2026-12-10): scouting nacional — el ojeador nacional pasa
+     a ser CONTRATABLE. Cursos: hereda deteccion_talento del catálogo (trabaja
+     deteccion, que posee) y estrena dos avanzados que cubren el resto de su
+     gramática: conocimiento/detección territorial y evaluación de proyección. */
+  ROLES.oj_nacional.open = 1;
+  ROLES.oj_nacional.courses = ['deteccion_talento', 'scouting_nacional', 'evaluacion_promesas'];
+
   /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
   function rol(dept, name, retire, attrsCsv, specTuples) {
     return {
@@ -355,6 +365,9 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     /* — hornada F3.2: cuerpo médico — */
     tecnicas_rehabilitacion: { name: 'Técnicas de rehabilitación', attrs: ['rehabilitacion', 'tratamiento'], weeks: 8, cost: 26, tier: 'avanzada' },
     readaptacion_deportiva: { name: 'Readaptación deportiva', attrs: ['readaptacion', 'recuperacion_funcional'], weeks: 8, cost: 26, tier: 'avanzada' },
+    /* — hornada F3.3: scouting nacional — */
+    scouting_nacional: { name: 'Scouting nacional', attrs: ['conocimiento', 'deteccion'], weeks: 8, cost: 26, tier: 'avanzada' },
+    evaluacion_promesas: { name: 'Evaluación de promesas', attrs: ['evaluacion_tecnica', 'evaluacion_potencial'], weeks: 8, cost: 26, tier: 'avanzada' },
     /* — élite: abierto a todas las profesiones, exige nivel consolidado — */
     formacion_elite: { name: 'Formación de élite', attrs: ['*'], weeks: 24, cost: 75, tier: 'elite', minLevel: 7 }
   };

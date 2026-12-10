@@ -1,4 +1,89 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 tarde VI — SIMULADOR 2D DE JUGADA INCORPORADO; sigue EMPLEADOS F3 scouting)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche VII — EMPLEADOS F3.3 scouting nacional IMPLEMENTADO; sigue F3 scouting internacional o alternativas)
+
+## Sesion 2026-12-10 (linea empleados, noche VII): EMPLEADOS F3.3 — scouting nacional (oj_nacional), CERRADO end-to-end
+
+- TANDA: la primera pieza jugable de la gramática de scouting F3 (diseño ya
+  documentado en docs/EMPLEADOS-PLAN.md §F3.3 en la sesión anterior, que se
+  quedó sin commitear — va en el mismo commit). RESULTADO: el ojeador
+  nacional es un puesto contratable real del dept C con efecto medible en
+  mercado, fiabilidad y filial. Commit propio.
+- QUÉ SE CONSTRUYÓ (una pieza, no cuatro — lo pedía la tanda):
+  · La bolsa de ojeo crece de 9 a 12 entradas con CINCO especies honestas
+    derivadas del pack: extra 3 / joven 3 / raro 2 / veterano 2 / inferior 2
+    (los inferiores son juveniles REALES pre-debut de las canteras ajenas
+    que el pack documenta — si un pack no trae cantera, la especie no
+    existe; no se inventan futbolistas de Segunda). Cada entrada lleva
+    leagueCountry (del registro, NUNCA del pasaporte — los formatos de
+    nacionalidad históricos son inconsistentes) y leagueTier.
+  · Beats del ojeador nacional: cada especialidad revela SU especie por
+    cuota propia (primera→extra, inferiores→inferior, promesas→joven+
+    inferior, veteranos→veterano) y cierra la horquilla de fiabilidad SOLO
+    en su territorio. Los broad de F1.5 (red_eficiente/jovenes_mercado/
+    mercado_raro/hallazgos) intactos: el jefe da anchura, el especialista
+    profundidad. Combinación complementaria medida: beat 0.9 solo →
+    horquilla 0.4; +secretario analista 0.5 → 0.2 (nunca bajo cero).
+  · El juvenil inferior fichado entra en el FILIAL (S.youthPlus), no en el
+    once: noticia propia, club de origen visible en la ventana Filial,
+    promoción por la vía normal de las perlas (con el bonus del entrenador
+    juvenil de F3.1 si existe) y permanece como activo aunque el ojeador
+    se marche después.
+  · Dos cursos nuevos (scouting_nacional, evaluacion_promesas) + hereda
+    deteccion_talento; salario base 30; avatar stadium/sweater.
+  · El mercado muestra ahora edad en todas las entradas y etiqueta Cantera
+    en los inferiores — la lectura de la bolsa gana contexto real.
+- HONESTIDAD DE MIGRACIÓN (documentada en el plan §4): los payloads de
+  arranque antiguos no tienen las especies veterano/inferior ni la marca
+  geográfica — en partidas ya arrancadas el ojeador sigue mejorando la
+  fiabilidad de Primera/promesas/veteranos pero no revela especies que el
+  payload nunca trajo. Preparar la liga de nuevo regenera el mercado
+  completo. No se migra de mentira.
+- VERIFICACIÓN end-to-end, todo en verde: smoke-staff-f33.mjs NUEVO (mercado
+  12+12 con cuotas exactas, los 4 beats midiendo revelación y horquilla por
+  territorio, complementaria con el broad, UI con edad/Cantera/pie «10 sin
+  rastrear», fichaje al filial con coste exacto y noticia propia, despido
+  que apaga el fx pero conserva el activo, promoción al primer equipo,
+  partido sin roturas, persistencia tras recarga) + regresiones:
+  smoke-i18n-staff VERDE (lote 227 claves ×7 idiomas, homónimos
+  ::medico y ::scouting verificados sin fusionarse), smoke-i18n-economia,
+  smoke-staff, smoke-staff-f3 (cuentas actualizadas: 16 tarjetas / 7 sin
+  crear / 21 candidatos / dept scouting con 2 puestos), smoke-staff-f3b,
+  smoke-cursos, smoke-retro, npm test 18/18, npm run build. Huérfanas y
+  muertas i18n en 0 (T 1324→1339, 15 filas nuevas).
+- HOMÓNIMO NUEVO DELIBERADO: «Primera división::scouting» — la fila plana
+  «Primera división» es el nombre propio de la liga española (se conserva
+  sin traducir en it/fr/de); la acepción del scouting es genérica (la
+  primera categoría del país que se juegue) y SÍ flexiona. El harness
+  verifica que NO se fusionan. No quitar el sufijo en staffdef.
+- i18n nota fina: el literal dinámico del lote no lo ve el extractor
+  estático — el inventario manual LOTE de smoke-i18n-staff.mjs es la red
+  de seguridad (ya incluye las 15 claves nuevas). Insertador:
+  tools/_insert-i18n-staff-scouting.py; parches documentados en
+  tools/_patch-scouting-f33-{core,packboot,league}.py y
+  tools/_patch-smoke-i18n-staff-f33.py (commiteados como documentación
+  del flujo, como siempre).
+- RUIDO CONOCIDO QUE SIGUE SIN SER TUYO (no incluir en commits):
+  tools/db/harvest_shard*.log, harvest_escudos*.log, harvest_final_*.log,
+  fasttrack_escudos.py, relaunch_all.bat, tools/_probe-reg*.mjs,
+  _probe-scrollfluido.mjs, _probe-tsim*.mjs, tools/vite*.log.
+- SIGUIENTE (orden de candidatos):
+  a) EMPLEADOS F3 — siguiente pieza de scouting. OJO: el propio plan dice
+     que oj_internacional exige MERCADO EXTRANJERO REAL (no existe — hay
+     que diseñar la federación de packs/bolsa internacional primero, es
+     diseño grande), oj_juvenil exige decidir el seguimiento temporal de
+     perlas, y analista_mercado exige libres/valor económico que no
+     existen. La pieza natural puede ser pequeña otra vez: leer §F3.3.5
+     del plan antes de elegir. Si sale grande, considerar primero la
+     ampliación de la especie inferior con seguimiento/informes (valor
+     jugable inmediato sobre lo ya construido).
+  b) Mini-lote i18n de FORMATION_INFO (zona alineación) — pequeño y
+     cerrado, buen relleno si una sesión queda corta.
+  c) El usuario AÚN NO HA PROBADO el simulador 2D de jugada (tarde VI):
+     si reporta problemas visuales o de balance, esa es la prioridad
+     absoluta sobre cualquier scouting. Ver ideas de pulido en la sesión
+     tarde VI (balance 5-1 alegre, etiquetas solapadas, rival espejo
+     4-4-2, sonido tras gesto).
+  d) ENTRE-TEMPORADAS sigue PROHIBIDO: el usuario no ha respondido las 4
+     preguntas de docs/ENTRE-TEMPORADAS.md.
 
 ## Sesion 2026-12-10 (linea tactica, tarde VI): PIZARRA 2D DE DESCARGAS INCORPORADA, CERRADO end-to-end
 
