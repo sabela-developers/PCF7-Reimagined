@@ -1,3 +1,13 @@
+## SESION DIURNA 2026-12-11: ENTRE-TEMPORADAS EN CURSO — territorio reclamado
+
+- El usuario respondió las preguntas de diseño (grabadas en
+  docs/ENTRE-TEMPORADAS.md §7): opción C, curva determinista, descenso
+  INNEGOCIABLE. ENTRE-TEMPORADAS DESBLOQUEADO.
+- EN CURSO por esta sesión: SLICE 0 (cierre de temporada rico).
+  Territorio: app.js vista de fin de temporada + league.js (lecturas) +
+  harness nuevo. NO TOCAR esas zonas en paralelo; el resto libre.
+- Los slices 1-4 siguen pendientes a continuación.
+
 ## Sesion 2026-12-10 (linea de pantallas, noche XV): spec PICHICHI/ZAMORA CERRADO — coherencia cronica, fallback inventada y harness reparado
 
 - INVENTARIO HONESTO al abrir (la leccion de la sesion): el relevo de

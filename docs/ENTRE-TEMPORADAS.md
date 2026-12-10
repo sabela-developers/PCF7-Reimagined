@@ -187,17 +187,25 @@ quiera jugar sueltas.
 
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
-## 7. Lo que necesita decisión del usuario
+## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
 
-1. ¿Opción C como dirección? (A descartada por el análisis, salvo que el
-   usuario la quiera como modo aparte algún día.)
-2. ¿La v1 sin descenso del usuario es aceptable, o el descenso es
-   innegociable desde el primer slice de ascensos?
-3. ¿La evolución debe ser determinista-curva-real (propuesta) o con azar de
-   manager clásico (brote/bust aleatorio)? La segunda es más PCF de los 90,
-   la primera más honesta con los datos — las dos son defendibles.
+1. **Dirección: OPCIÓN C confirmada** — futbolistas reales con evolución
+   por curva real, el mundo diverge por los resultados del jugador.
+2. **Descenso del usuario: INNEGOCIABLE desde el primer slice de
+   ascensos** — si queda en zona de descenso, baja a Segunda. OJO: esto
+   amplía el alcance del slice 3 — hay que decidir qué es jugar en
+   Segunda (¿pack real de Segunda de esa temporada si existe en el
+   registro? ¿liga abstracta generada?). Inventario de disponibilidad de
+   packs de Segunda pendiente antes del slice 3 — los slices 0-2 no
+   dependen de esta decisión.
+3. **Evolución: determinista por curva real** — crecimiento anual
+   predecible por jugador dentro de banda, sin azar salvaje de brote/bust.
 4. Cuándo encajarlo respecto a la grabación real (comparten estado de
    carrera): recomendación, slice 0 y 1 no dependen de ella; el 4 sí.
+   (Sin respuesta explícita — se asume la recomendación salvo corrección.)
+
+ENTRE-TEMPORADAS DESBLOQUEADO — en construcción desde 2026-12-11
+(slice 0 en curso por la sesión diurna).
 
 ## 8. Riesgos y límites conocidos
 
