@@ -571,6 +571,9 @@ PCF.packboot = (() => {
         // redactada y la tabla de trayectoria de la ficha se componen online.
         if (pl.f) seasonSlot.f = pl.f;
         if (pl.tr) seasonSlot.tr = pl.tr;
+        // Palmarés por membresía en plantillas campeonas (mismo filtrado
+        // anti-spoilers): la pestaña Palmarés de la ficha lo expande.
+        if (pl.pal) seasonSlot.pal = pl.pal;
         const entry = {
           id: pid, name: displayName(pl.name), short: shortName(pl.name), pos: pl.position,
           pf: pl.pf || undefined, pf2: pl.pf2 || undefined,

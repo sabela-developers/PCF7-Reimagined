@@ -230,6 +230,61 @@ describe('SeasonPack (datos históricos)', () => {
     expect(filas.every(f => f.yy <= 1999)).toBe(true);
   });
 
+  it('lleva palmarés de jugador por membresía en plantillas campeonas (anti-spoilers)', () => {
+    const pack = JSON.parse(readFileSync(SAMPLE, 'utf8')) as SeasonPack;
+    const y0 = Number(pack.season_label.slice(0, 4));
+    let conPal = 0;
+    let total = 0;
+    for (const club of pack.clubs) {
+      for (const p of club.squad) {
+        total++;
+        if (!p.pal) continue;
+        conPal++;
+        const { c, cn, t } = p.pal;
+        expect(Array.isArray(c)).toBe(true);
+        expect(Array.isArray(t)).toBe(true);
+        expect(t.length).toBeGreaterThan(0);
+        let prevY = -1;
+        for (const [yy, comp, ci, cat] of t) {
+          // anti-spoilers por construcción: título de temporada estrictamente
+          // anterior a la del pack
+          expect(yy).toBeLessThan(y0);
+          // orden cronológico ascendente
+          expect(yy).toBeGreaterThanOrEqual(prevY);
+          prevY = yy;
+          // índice dentro del diccionario de clubes y categoría válida
+          expect(c[ci]).toBeTruthy();
+          expect(['l1', 'l2', 'cp', 'eu', 'wc']).toContain(cat);
+          // toda competición del palmarés tiene su nombre para la tabla
+          expect(cn[comp]).toBeTruthy();
+        }
+      }
+    }
+    // La Liga 2000/01: una buena parte de la plantilla ya había ganado algo
+    expect(conPal / total).toBeGreaterThan(0.35);
+    // verificación histórica exacta: Raúl en 2000/01 — ligas 1994/95 y
+    // 1996/97 y Champions 1997/98 y 1999/00 con el Real Madrid, nada más
+    const madrid = pack.clubs.find(c => c.club_qid === 'Q8682');
+    const raul = madrid?.squad.find(p => p.qid === 'Q11576');
+    expect(raul?.pal).toBeDefined();
+    const filas = raul!.pal!.t.map(([yy, comp, ci]) => ({ yy, comp, club: raul!.pal!.c[ci] }));
+    expect(filas).toEqual([
+      { yy: 1994, comp: 'ESP-LL', club: 'Real Madrid' },
+      { yy: 1996, comp: 'ESP-LL', club: 'Real Madrid' },
+      { yy: 1997, comp: 'UEFA-CL', club: 'Real Madrid' },
+      { yy: 1999, comp: 'UEFA-CL', club: 'Real Madrid' },
+    ]);
+    // Figo, recién llegado del Barça: las ligas 1997/98 y 1998/99 cuentan
+    // (estaba en la plantilla culé) pero la Champions 1999/00 del Madrid NO
+    // (fichó en verano de 2000) — el anti-anacronismo de la membresía
+    const figo = madrid?.squad.find(p => p.qid === 'Q483145');
+    expect(figo?.pal).toBeDefined();
+    const figoComps = figo!.pal!.t.map(([yy, comp]) => `${yy}:${comp}`);
+    expect(figoComps).toContain('1997:ESP-LL');
+    expect(figoComps).toContain('1998:ESP-LL');
+    expect(figoComps).not.toContain('1999:UEFA-CL');
+  });
+
   it('lleva hechos de club filtrados al pasado (invariante anti-spoilers)', () => {
     const pack = JSON.parse(readFileSync(SAMPLE, 'utf8')) as SeasonPack;
     const y0 = Number(pack.season_label.slice(0, 4));

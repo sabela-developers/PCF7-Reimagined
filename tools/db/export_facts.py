@@ -30,8 +30,35 @@ Trayectoria por jugador (clave "tr", solo si hay algo que contar):
   no una convención impuesta. El motor las expande en la pestaña
   Trayectoria de la ficha de jugador de la Base de datos.
 
+Palmarés por jugador (clave "pal", solo si hay algo que contar):
+  {"c": [clubes campeones], "cn": {comp: nombre}, "t": [[año, comp, idxClub, cat], …]}
+  Títulos de club ganados por las plantillas en las que el jugador ESTABA,
+  ya filtrados al pasado (año < inicio de la temporada del pack — mismo
+  invariante anti-spoilers que tr). cat como en el palmarés de clubes
+  (l1/l2/cp/eu/wc). Decisión de diseño medida (2026-12-10): SIN umbral de
+  partidos — stat_club tiene huecos sistemáticos (Roberto Carlos no tiene
+  fila de liga en 1999/00; Guti y Campo no tienen filas en absoluto) y
+  cualquier umbral excluiría campeones reales. La membresía es la evidencia
+  disponible, en orden de fuerza:
+    1. FUERTE: fila de stat_club del jugador en el club campeón esa
+       temporada (cualquier competición — la fila prueba la plantilla) o
+       cesión explícita (loan) AL campeón que cubre esa temporada.
+    2. DÉBIL: la etapa senior de propiedad del infobox cubre la temporada
+       del título (convención europea ey-1; año completo si la tendencia
+       del club es de año natural), salvo dos vetos de contradicción — el
+       infobox NO corta la etapa del propietario durante las cesiones,
+       así que esta evidencia cede ante:
+       · el jugador tiene filas exactas esa temporada y NINGUNA es del
+         campeón (estaba en otro sitio; un traspasado a mitad de curso se
+         salva porque también tiene fila en el campeón — caso Eto'o 1999);
+       · una cesión (loan) a otro club cubre ese año.
+  Las filas de competiciones de año natural llevan un 5º elemento = 1 en t
+  para que la UI pinte '1992' en vez del rango europeo (misma convención
+  que tr; la tendencia se mide en el club campeón).
+
 Criterios:
-  - Solo competición de liga (competition_group = 'League').
+  - Solo competición de liga (competition_group = 'League') para los hechos
+    de carrera; la membresía de palmarés usa TODAS las filas del club.
   - Filiales excluidos del relato senior (misma lógica que youth_intake:
     patrones de nombre + Castilla) y raíces de familia compartidas.
   - Join club por qid con fallback a raíz de nombre normalizada.
@@ -70,48 +97,125 @@ def norm_label_year(label: str) -> int:
     return int(m.group(1)) if m else 0
 
 
+def category(country_code: str, level: int) -> str:
+    """Categoría de competición, idéntica a export_club_facts (consistencia
+    con el palmarés de clubes del museo)."""
+    if country_code == "EUR":
+        return "eu"
+    if country_code in ("WLD", "FIFA"):
+        return "wc"
+    if level == 1:
+        return "l1"
+    if level == 2:
+        return "l2"
+    return "cp"
+
+
 def load_indexes():
-    """Una pasada duckdb: trayectorias y stats de liga por jugador."""
+    """Una pasada duckdb: trayectorias, stats de liga, membresías de
+    plantilla, cesiones y palmarés de club (winner/competition).
+
+    Devuelve (career, stats, cal_tendency, membership, loans, titles, comps):
+      career/stats/cal_tendency — como siempre (stats solo filas de LIGA).
+      membership[qid][año] — clubes (nombre, qid) con CUALQUIER fila de
+        stat_club esa temporada (deduplicados): la evidencia exacta de
+        plantilla para el palmarés usa todas las competiciones, no solo
+        liga (Roberto Carlos no tiene fila de liga en 1999/00 pero sí 23
+        partidos entre copa y Champions — la fila prueba la plantilla).
+      loans[qid] — etapas cedidas [(sy, ey, club, cqid)] del infobox.
+      cal_qid — tendencia de calendario por QID de club (el palmarés la
+        consulta por el qid del campeón: la raíz no siempre casa porque
+        winner usa el nombre oficial largo).
+      titles — índice de títulos de club por qid Y por raíz de nombre:
+        clave -> [(año, comp, cat, winner_qid, winner_name)].
+      comps — {código: nombre_en} de las competiciones con títulos.
+    """
     con = duckdb.connect()
     g = lambda t: (DATA / t / "*.parquet").as_posix()
 
     career_rows = con.execute(f"""
-        SELECT player_qid, club_name, club_qid, start_year, end_year, apps, goals
+        SELECT player_qid, club_name, club_qid, start_year, end_year, apps, goals, loan
         FROM read_parquet('{g('career')}', union_by_name=true)
         WHERE player_qid IS NOT NULL AND start_year IS NOT NULL
     """).fetchall()
     stat_rows = con.execute(f"""
-        SELECT player_qid, club, club_qid, season, apps, goals, division
+        SELECT player_qid, club, club_qid, season, apps, goals, division, competition_group
         FROM read_parquet('{g('stat_club')}', union_by_name=true)
         WHERE player_qid IS NOT NULL AND season IS NOT NULL
-          AND competition_group = 'League'
+    """).fetchall()
+    winner_rows = con.execute(f"""
+        SELECT competition, season_start, winner_name, winner_qid
+        FROM read_parquet('{g('winner')}', union_by_name=true)
+        WHERE winner_qid IS NOT NULL AND season_start IS NOT NULL
+    """).fetchall()
+    comp_rows = con.execute(f"""
+        SELECT code, name_en, country_code, level
+        FROM read_parquet('{g('competition')}', union_by_name=true)
     """).fetchall()
 
     career = defaultdict(list)
-    for qid, club, cqid, sy, ey, apps, goals in career_rows:
-        career[qid].append((int(sy), int(ey) if ey else int(sy), club or "", cqid or "",
+    loans = defaultdict(list)
+    for qid, club, cqid, sy, ey, apps, goals, loan in career_rows:
+        sy, ey = int(sy), int(ey) if ey else int(sy)
+        # Las cesiones siguen EN la trayectoria (son carrera real: facts y
+        # tr no cambian) y además se indexan aparte — el palmarés las usa
+        # para el veto (cedido FUERA esa temporada) y para la evidencia
+        # fuerte (una cesión EN el campeón es membresía explícita).
+        career[qid].append((sy, ey, club or "", cqid or "",
                             int(apps or 0), int(goals or 0)))
+        if loan:
+            loans[qid].append((sy, ey, club or "", cqid or ""))
     for entries in career.values():
         entries.sort()
 
     stats = defaultdict(list)
+    membership = defaultdict(lambda: defaultdict(list))
     # Tendencia de calendario por club: las ligas de año natural (Brasil,
     # escandinavas, MLS…) etiquetan la temporada con un solo año ('1991')
     # y las europeas con rango ('1994-95'). Se acumula por raíz de club
     # para las filas de presencia, que no traen etiqueta propia.
     cal_tendency = defaultdict(lambda: [0, 0])   # raíz -> [filas_natural, filas_rango]
-    for qid, club, cqid, season, apps, goals, division in stat_rows:
+    cal_qid = defaultdict(lambda: [0, 0])        # qid  -> idem (el palmarés joinea por qid:
+                                                 # 'Clube de Regatas do Flamengo' en winner es
+                                                 # 'Flamengo' en stat_club — la raíz no casa)
+    for qid, club, cqid, season, apps, goals, division, grp in stat_rows:
         label = str(season or "").strip()
         yr = norm_label_year(label)
         if not yr:
             continue
+        cname, cq = club or "", cqid or ""
+        # Membresía de plantilla (palmarés): cualquier competición cuenta,
+        # deduplicada por (año, club) — las filas '(loan)' se conservan tal
+        # cual porque la raíz del nombre las limpia el join de club_root.
+        seen = membership[qid][yr]
+        if not any(cq == cq2 and cname == cn2 for cn2, cq2 in seen):
+            seen.append((cname, cq))
+        if grp != "League":
+            continue
         cal = 0 if re.search(r"[-–/]", label[4:]) else 1
-        root = club_root(club or "") or (club or "").strip().lower()
+        root = club_root(cname) or cname.strip().lower()
         if root:
             cal_tendency[root][0 if cal else 1] += 1
-        stats[qid].append((yr, club or "", cqid or "", int(apps or 0), int(goals or 0),
+        if cq:
+            cal_qid[cq][0 if cal else 1] += 1
+        stats[qid].append((yr, cname, cq, int(apps or 0), int(goals or 0),
                            str(division) if division else "", cal))
-    return career, stats, cal_tendency
+
+    comps = {}
+    comp_cat = {}
+    for code, name, cc, level in comp_rows:
+        comps[code] = name or code
+        comp_cat[code] = category(cc or "", int(level or 0))
+    titles = defaultdict(list)
+    for comp, year, wname, wqid in winner_rows:
+        if comp not in comp_cat:
+            continue
+        row = (int(year), comp, comp_cat[comp], wqid or "", wname or "")
+        titles[wqid].append(row)
+        wroot = club_root(wname or "") or (wname or "").strip().lower()
+        if wroot:
+            titles["r:" + wroot].append(row)
+    return career, stats, cal_tendency, membership, loans, titles, comps, cal_qid
 
 
 def same_club(cname: str, cqid: str, club_qid: str, root: str) -> bool:
@@ -211,6 +315,150 @@ def trajectory_for(qid: str, y0: int, career: dict, stats: dict, cal_tendency: d
             row.append(1)   # temporada de año natural: se pinta '1991', no '1991/92'
         out.append(row)
     return {"c": clubs, "d": divs, "r": out}
+
+
+def palmares_for(qid: str, y0: int, career: dict, stats: dict, cal_tendency: dict,
+                 membership: dict, loans: dict, titles: dict, comps: dict, cal_qid: dict) -> dict | None:
+    """Palmarés por membresía en plantillas campeonas, filtrado al PASADO.
+
+    Recorre los títulos de los clubes donde el jugador tuvo presencia
+    senior (índice titles por qid y raíz) y cuenta los anteriores a la
+    temporada del pack con la evidencia de membresía descrita en la
+    cabecera (fuerte: fila exacta o cesión al campeón; débil: etapa de
+    propiedad, con vetos de contradicción). Sin umbral de partidos:
+    stat_club tiene huecos sistemáticos y cualquier umbral excluiría
+    campeones reales — la membresía es la verdad disponible.
+
+    Devuelve {"c": [club campeón…], "cn": {comp: nombre}, "t": filas}
+    con filas [año, comp, idxClub, cat] ordenadas por año (5º elemento=1
+    en competiciones de año natural, tendencia medida en el campeón),
+    o None si no hay nada que contar.
+    """
+    stints = career.get(qid) or []
+    memb = membership.get(qid) or {}
+    if not stints and not memb:
+        return None
+
+    # Clubes del jugador: qids y raíces de sus filas y etapas senior.
+    # pref guarda el NOMBRE que el jugador usa en su propia evidencia
+    # (stat_club primero, career después): el campeón se rotula con el
+    # mismo nombre de entrada que la trayectoria y el alias de la ficha
+    # sale idéntico en las dos pestañas — con el winner_name oficial largo
+    # la mutación era otra ('Real Madridejos' en trayectoria vs 'Real
+    # Madrrid Club de Fútvol' en palmarés por el mismo club).
+    keys = set()
+    pref = {}
+
+    def note_key(cname: str, cqid: str) -> None:
+        if cqid:
+            keys.add(cqid)
+        root = club_root(cname) or cname.strip().lower()
+        if root:
+            keys.add("r:" + root)
+
+    def note_pref(cname: str, cqid: str) -> None:
+        clean = re.sub(r"\s*\(loan\)\s*$", "", cname or "").strip()
+        if not clean:
+            return
+        if cqid and cqid not in pref:
+            pref[cqid] = clean
+        root = club_root(cname) or cname.strip().lower()
+        if root and ("r:" + root) not in pref:
+            pref["r:" + root] = clean
+
+    for yr, mclubs in sorted(memb.items()):
+        for cname, cqid in mclubs:
+            if is_reserve(cname):
+                continue
+            note_key(cname, cqid)
+            note_pref(cname, cqid)
+    for sy, ey, cname, cqid, apps, goals in stints:
+        if is_reserve(cname):
+            continue
+        note_key(cname, cqid)
+        note_pref(cname, cqid)
+
+    def natural_of(wname: str, wqid: str = "") -> bool:
+        if wqid:
+            tend = cal_qid.get(wqid) or [0, 0]
+            if tend[0] or tend[1]:
+                return tend[0] > tend[1]
+        root = club_root(wname) or wname.strip().lower()
+        tend = cal_tendency.get(root) or [0, 0]
+        return tend[0] > tend[1]
+
+    def covers(sy: int, ey: int, year: int, natural: bool) -> bool:
+        last = ey if natural else max(ey - 1, sy)
+        return sy <= year <= last
+
+    def same(cname: str, cqid: str, wqid: str, wroot: str) -> bool:
+        return same_club(cname, cqid, wqid, wroot)
+
+    found = {}   # (año, comp) -> [year, comp, cat, wname]; wqid en wqid_of
+    wqid_of = {}
+    for key in keys:
+        for year, comp, cat, wqid, wname in titles.get(key) or []:
+            if year >= y0 or (year, comp) in found:
+                continue
+            wroot = club_root(wname) or wname.strip().lower()
+            rows_year = memb.get(year) or []
+            # 1) evidencia fuerte: fila exacta en el campeón esa temporada.
+            exacta = any(same(cn, cq, wqid, wroot) for cn, cq in rows_year)
+            if not exacta:
+                # cesión explícita AL campeón que cubre la temporada.
+                nat = natural_of(wname, wqid)
+                exacta = any(same(cn, cq, wqid, wroot) and covers(sy, ey, year, nat)
+                             for sy, ey, cn, cq in loans.get(qid) or [])
+            if exacta:
+                found[(year, comp)] = [year, comp, cat, wname]
+                wqid_of[(comp, year)] = wqid
+                continue
+            # 2) evidencia débil: etapa de propiedad en el campeón.
+            nat = natural_of(wname, wqid)
+            en_club = False
+            loan_keys = {(sy, ey, cn, cq) for sy, ey, cn, cq in loans.get(qid) or []}
+            for sy, ey, cname, cqid, apps, goals in stints:
+                if is_reserve(cname) or (sy, ey, cname, cqid) in loan_keys:
+                    continue
+                if not same(cname, cqid, wqid, wroot):
+                    continue
+                root = club_root(cname) or cname.strip().lower()
+                tend = cal_tendency.get(root) or [0, 0]
+                if covers(sy, ey, year, tend[0] > tend[1]):
+                    en_club = True
+                    break
+            if not en_club:
+                continue
+            # veto 1: filas exactas esa temporada y ninguna del campeón.
+            if rows_year:
+                continue
+            # veto 2: cesión a otro club que cubre ese año.
+            if any(not same(cn, cq, wqid, wroot) and sy <= year <= ey
+                   for sy, ey, cn, cq in loans.get(qid) or []):
+                continue
+            found[(year, comp)] = [year, comp, cat, wname]
+            wqid_of[(comp, year)] = wqid
+
+    if not found:
+        return None
+    rows = sorted(found.values())
+    clubs, cidx = [], {}
+    out = []
+    used_comps = {}
+    for year, comp, cat, wname in rows:
+        wqid = wqid_of.get((comp, year), "")
+        wroot = club_root(wname) or wname.strip().lower()
+        nombre = pref.get(wqid) or pref.get("r:" + wroot) or wname
+        if nombre not in cidx:
+            cidx[nombre] = len(clubs)
+            clubs.append(nombre)
+        row = [year, comp, cidx[nombre], cat]
+        if natural_of(wname, wqid):
+            row.append(1)
+        out.append(row)
+        if comp in comps:
+            used_comps[comp] = comps[comp]
+    return {"c": clubs, "cn": used_comps, "t": out}
 
 
 def facts_for(qid: str, club_qid: str, club_title: str, y0: int,
@@ -333,7 +581,8 @@ def facts_for(qid: str, club_qid: str, club_title: str, y0: int,
     return out
 
 
-def inject_pack(path: Path, career: dict, stats: dict, cal_tendency: dict) -> tuple[int, int]:
+def inject_pack(path: Path, idx: tuple) -> tuple[int, int]:
+    career, stats, cal_tendency, membership, loans, titles, comps, cal_qid = idx
     pack = json.loads(path.read_text(encoding="utf-8"))
     y0 = norm_label_year(pack.get("season_label") or "")
     hit = total = 0
@@ -346,6 +595,7 @@ def inject_pack(path: Path, career: dict, stats: dict, cal_tendency: dict) -> tu
             if not qid:
                 p.pop("f", None)
                 p.pop("tr", None)
+                p.pop("pal", None)
                 continue
             f = facts_for(qid, cqid, title, y0, career, stats)
             if f:
@@ -358,6 +608,11 @@ def inject_pack(path: Path, career: dict, stats: dict, cal_tendency: dict) -> tu
                 p["tr"] = tr
             else:
                 p.pop("tr", None)
+            pal = palmares_for(qid, y0, career, stats, cal_tendency, membership, loans, titles, comps, cal_qid)
+            if pal:
+                p["pal"] = pal
+            else:
+                p.pop("pal", None)
         if club_hit:
             hit += 1
             total += club_hit
@@ -369,15 +624,17 @@ def inject_all(only: Path | None = None) -> tuple[int, int, int]:
     if not (DATA / "career").exists():
         print(f"[facts] AVISO: no existe {DATA}; packs sin hechos de carrera")
         return 0, 0, 0
-    print("[facts] cargando trayectorias y stats de liga...")
-    career, stats, cal_tendency = load_indexes()
-    print(f"[facts] {len(career)} trayectorias, {len(stats)} jugadores con stats de liga")
+    print("[facts] cargando trayectorias, stats, membresías y palmarés de club...")
+    idx = load_indexes()
+    career, stats, cal_tendency, membership, loans, titles, comps, cal_qid = idx
+    print(f"[facts] {len(career)} trayectorias, {len(stats)} jugadores con stats de liga, "
+          f"{len(titles)} clubes/raíces con títulos")
     paths = [only] if only else sorted(SEASONS_DIR.glob("*.json"))
     packs = clubs = players = 0
     for path in paths:
         if not path.exists():
             continue
-        hc, n = inject_pack(path, career, stats, cal_tendency)
+        hc, n = inject_pack(path, idx)
         packs += 1
         clubs += hc
         players += n

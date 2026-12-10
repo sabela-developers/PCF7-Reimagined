@@ -111,6 +111,23 @@ export interface SeasonPlayer {
         la UI pinta '1991' en vez del rango europeo '1991/92'. */
     r: [number, number, number, number, number, ...number[]][];
   };
+  /** Palmarés por membresía en plantillas campeonas (export_facts.py),
+      YA filtrado al PASADO de la temporada del pack (mismo invariante
+      anti-spoilers que tr). Decisión medida 2026-12-10: SIN umbral de
+      partidos — stat_club tiene huecos sistemáticos y cualquier umbral
+      excluiría campeones reales (Roberto Carlos no tiene fila de liga en
+      1999/00). La membresía la prueba una fila exacta del club campeón
+      esa temporada o la etapa del infobox, con vetos de contradicción
+      (filas solo en otro club / cesión fuera ese año). */
+  pal?: {
+    /** Diccionario de clubes campeones (reales, sin aliasear). */
+    c: string[];
+    /** Nombres de las competiciones presentes (código -> nombre fuente). */
+    cn: Record<string, string>;
+    /** Filas [año, comp, idxClub, cat, cal?] orden asc; cat l1/l2/cp/eu/wc.
+        El 5º elemento solo en competiciones de AÑO NATURAL (=1). */
+    t: [number, string, number, string, ...number[]][];
+  };
 }
 
 /** Juvenil real de la cantera: aún no ha debutado en primera (mundo vivo). */

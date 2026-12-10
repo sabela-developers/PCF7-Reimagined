@@ -405,6 +405,20 @@ en  — leerlo antes de tocar el manager.
   los clubes de la trayectoria salen ALIASEADOS con la mutación de
   packboot.alias ('Palmeirras', 'Interr nilan') — las comprobaciones de
   texto usan regex parciales, nunca el nombre real ni el alias completo.
+- `node tools/visual/smoke-palmares.mjs` — e2e del PALMARÉS DE JUGADOR por
+  membresía en plantillas campeonas (ladrillo perfiles-4, 2026-12-10):
+  auditoría en vivo del slot (208/411 con pal), Raúl con exactamente sus
+  4 títulos reales (Champions 1997/98 y 1999/00 pintadas «Liga de
+  Campeones» por nombreComp/compT + ligas 1994/95 y 1996/97, reciente
+  primero, «Real Madridejos» — el alias es el MISMO que en trayectoria
+  porque el exportador rotula el campeón con el nombre de la evidencia
+  del propio jugador, no con el winner_name oficial largo), Figo con las
+  ligas del Barsalona SIN la Champions 1999/00 del Madrid (anti-
+  anacronismo de membresía), Pavón vacío honesto sin invención, marca de
+  año natural del Brasileirao de Djalminha en la auditoría y alemán sin
+  huecos («Champions League»). OJO: la navegación al caso alemán vuelve
+  a la lista de clubes con bucle de back — el back encadenado simple es
+  frágil porque depende de la vista de partida.
 
 ## Marco del escenario (2026-12-06, corregido 2026-12-09)
 

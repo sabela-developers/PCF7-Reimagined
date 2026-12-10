@@ -200,10 +200,58 @@ estaba vacía para jugadores reales).
 - Evidencia: harness `smoke-trayectoria.mjs` verde (Raúl 1999/00 = 34/17
   exactos; 394/411 jugadores con tr en el slot). Contrato en
   tests/seasonPack.test.ts con verificación histórica exacta.
-- Límites: palmarés e internacionalidades de jugador siguen vacíos (el
-  palmarés requiere inferir membresía en plantillas campeonas; las
-  internacionalidades no están en la fuente). La convención europea
-  ey-1 pierde el último año natural de etapas sin filas exactas.
+- Límites: las internacionalidades de jugador siguen vacías (no están en
+  la fuente). La convención europea ey-1 pierde el último año natural de
+  etapas sin filas exactas.
+
+### IMPLEMENTADO (2026-12-10): palmarés de jugador por membresía en plantillas campeonas
+
+Cuarta pieza del spec de perfiles: la pestaña Palmarés de la ficha de
+jugador de la BASE DE DATOS (vacía hasta hoy para jugadores reales).
+
+- REGLA medida antes de implementar (casos vitrina Madrid 2000/01): los
+  títulos de club los cuentan los jugadores que ESTABAN en la plantilla
+  campeona esa temporada. SIN umbral de partidos — medido que stat_club
+  tiene huecos sistemáticos (Roberto Carlos no tiene fila de liga en
+  1999/00; Guti y Iván Campo no tienen filas en absoluto) y cualquier
+  umbral excluiría campeones reales. La membresía es la evidencia
+  disponible: FUERTE (fila exacta de stat_club en el campeón esa temporada
+  — cualquier competición, no solo liga — o cesión explícita AL campeón) o
+  DÉBIL (etapa de propiedad del infobox, que no corta cesiones) con dos
+  vetos de contradicción: filas exactas solo en otro club esa temporada,
+  o cesión fuera que cubre el año. Medido en el pack 2000/01: 21 vetos por
+  filas ajenas y 47 por cesión de 370 candidatos por etapa — los vetos
+  muerden. Eto'o cuenta la Champions 1999/00 con honestidad: la fuente
+  dice que jugó 3 partidos de Champions con el Madrid esa temporada.
+- OFFLINE `export_facts.py` inyecta la clave `pal` por jugador: filas
+  compactas [año, comp, idxClub, cat] ya filtradas al pasado (mismo
+  invariante anti-spoilers que tr), con categorías del museo (l1/l2/cp/
+  eu/wc — misma función category que export_club_facts), diccionario de
+  clubes y de nombres de competición por jugador. Dos detalles medidos:
+  · año natural: la marca (5º elemento) se decide por la tendencia del
+    club campeón medida por QID — la raíz no casa porque winner usa el
+    nombre oficial largo ('Clube de Regatas do Flamengo') y stat_club el
+    corto ('Flamengo');
+  · el club se rotula con el nombre de la PROPIA evidencia del jugador
+    (stat_club primero, career después) y no con el winner_name oficial:
+    el alias de la ficha sale idéntico al de la trayectoria ('Real
+    Madridejos' en ambas; con el nombre largo la mutación era otra).
+- ONLINE feedDB pasa `pal` al slot de temporada y database.js expande la
+  tabla con la estructura ya existente (compT traduce la competición,
+  aliasClubName aliasea el club, reciente primero); la inventada demo
+  queda solo de fallback. Cero claves i18n nuevas (tabla ya traducida).
+- Evidencia: contrato en tests/seasonPack.test.ts con verificación
+  histórica exacta (Raúl 2000/01 = exactamente ligas 1994/95 y 1996/97 +
+  Champions 1997/98 y 1999/00; Figo lleva las ligas del Barça 1997/98 y
+  1998/99 pero NO la Champions 1999/00 del Madrid — el anti-anacronismo).
+  Harness `smoke-palmares.mjs` verde: 208/411 jugadores con palmarés en
+  el slot, tabla exacta, Pavón vacío honesto sin invención, alemán sin
+  huecos. Cobertura medida 208/412 en La Liga 2000/01 (~35 KB/pack).
+- Límites: palmarés de SELECCIONES fuera (existe national_title en la
+  fuente — pieza futura junto a las internacionalidades). La evidencia
+  débil por etapas puede contar algún cedido no registrado como loan en
+  el infobox (la fuente no lo sabe; honestidad disponible). La Supercopa
+  de España no existe como competición en winner (no sale: la fuente).
 
 ## Spec: medias reales FIFA/FC via SoFIFA (peticion del usuario 2026-12-06, PRIORIDAD ALTA)
 

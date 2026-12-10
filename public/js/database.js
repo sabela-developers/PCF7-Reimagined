@@ -186,6 +186,25 @@ PCF.database = (() => {
     })).sort((a, b) => b.y - a.y);
   }
 
+  /* Palmarés real del jugador por membresía en plantillas campeonas
+     (hechos pal inyectados por export_facts, ya filtrados al pasado de la
+     temporada del pack): títulos de club ganados por plantillas en las que
+     el jugador estaba — sin umbral de partidos, stat_club tiene huecos
+     sistemáticos y la membresía es la verdad disponible. Resuelve las
+     filas compactas [año, comp, idxClub, cat, cal?] contra los diccionarios
+     del propio jugador; clubes aliaseados al pintar, reciente primero. */
+  function palRowsOf(p) {
+    const pal = p.pal;
+    if (!pal || !Array.isArray(pal.t) || !Array.isArray(pal.c)) return [];
+    const cn = pal.cn || {};
+    return pal.t.map(([y, comp, ci, cat, cal]) => ({
+      y, cal: !!cal,
+      season: cal ? String(y) : fmtSeason(y),
+      title: cn[comp] || comp, comp, kind: cat,
+      club: aliasClubName(pal.c[ci] || '')
+    })).sort((a, b) => b.y - a.y);
+  }
+
   /* Palmarés real del club (hechos cf del pack, ya filtrados al pasado de
      la temporada): temporada + nombre de la competición, reciente primero. */
   function honoursOf(cf, season) {
@@ -1053,9 +1072,15 @@ PCF.database = (() => {
     const age = ageAt(p.born, st.season);
     const seasons = W().seasons(), idx = seasons.indexOf(st.season), prev = seasons[idx - 1];
     const prevP = prev ? playerInfo(st.player, prev) : null;
-    const career = datesUpTo(p.career, st.season), honours = datesUpTo(p.honours, st.season), caps = datesUpTo(p.caps, st.season);
+    const career = datesUpTo(p.career, st.season), caps = datesUpTo(p.caps, st.season);
     const trivia = (p.trivia || []).filter(x => yearOf(x.from) <= yearOf(st.season)).map(x => x.text);
     const trRows = trRowsOf(p);
+    // Prioridad al palmarés REAL por membresía en plantillas campeonas
+    // (hechos pal del pack); los títulos inventados del interruptor demo
+    // solo se usan cuando no hay datos reales — mismo patrón que la
+    // trayectoria.
+    const palRows = palRowsOf(p);
+    const honours = palRows.length ? palRows : datesUpTo(p.honours, st.season);
     const has = { tecnicas: !!p.tecnicas, palmares: honours.length > 0, trayectoria: career.length > 0 || trRows.length > 0, internac: caps.length > 0, anecdotario: trivia.length > 0, anterior: !!(prevP && prevP.stats) };
     // Bio redactada por hechos reales (spec perfiles): las plantillas i18n
     // se componen en el contexto de la temporada y el club CONSULTADOS —
