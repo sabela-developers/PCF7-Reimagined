@@ -72,7 +72,7 @@ const arranque = await page.evaluate(() => {
 });
 check(arranque.n === 9, `arranque con los 9 empleados base: ${arranque.n}`);
 check(arranque.hornada.length === 0, `sin roles de la hornada al arrancar: ${arranque.hornada.join(',')}`);
-check(arranque.open.join(',') === 'analista,coord_inferiores,entrenador_juvenil,fisioterapeuta,oj_nacional,porteros,rehabilitador',
+check(arranque.open.join(',') === 'analista,coord_inferiores,entrenador_juvenil,fisioterapeuta,oj_internacional,oj_nacional,porteros,rehabilitador',
   `roles open en staffdef: ${arranque.open.join(',')}`);
 check(!arranque.dirCantera, 'dir_cantera retirado del catálogo por duplicar al rol cantera');
 
@@ -98,17 +98,17 @@ const pantalla = await page.evaluate(() => {
     depts,
   };
 });
-/* F3.2+F3.3: la bolsa suma los 2 puestos del cuerpo médico y el ojeador
-   nacional — 7 sin crear en total */
-check(pantalla.tarjetas === 16, `16 tarjetas (9 base + 7 sin crear): ${pantalla.tarjetas}`);
-check(pantalla.sinCrear === 7, `7 puestos sin crear: ${pantalla.sinCrear}`);
-check(pantalla.cands === 21, `mercado de 3 candidatos por puesto sin crear: ${pantalla.cands}`);
+/* F3.2+F3.3+F3.4: la bolsa suma los 2 puestos del cuerpo médico, el ojeador
+   nacional y el internacional — 8 sin crear en total */
+check(pantalla.tarjetas === 17, `17 tarjetas (9 base + 8 sin crear): ${pantalla.tarjetas}`);
+check(pantalla.sinCrear === 8, `8 puestos sin crear: ${pantalla.sinCrear}`);
+check(pantalla.cands === 24, `mercado de 3 candidatos por puesto sin crear: ${pantalla.cands}`);
 check(pantalla.ficharHornada.every(n => n === 3), `3 botones de fichar por rol nuevo: ${pantalla.ficharHornada.join(',')}`);
 const deptB = Object.entries(pantalla.depts).find(([k]) => /Cuerpo técnico/i.test(k));
 const deptC = Object.entries(pantalla.depts).find(([k]) => /Scouting/i.test(k));
 const deptD = Object.entries(pantalla.depts).find(([k]) => /Cantera/i.test(k));
 check(deptB && deptB[1] === 4, `dept cuerpo técnico con 4 puestos (segundo+preparador+porteros+analista): ${deptB && deptB[1]}`);
-check(deptC && deptC[1] === 2, `dept scouting con 2 puestos (ojeador+ojeador nacional): ${deptC && deptC[1]}`);
+check(deptC && deptC[1] === 3, `dept scouting con 3 puestos (ojeador+nacional+internacional): ${deptC && deptC[1]}`);
 check(deptD && deptD[1] === 3, `dept cantera con 3 puestos (director+coordinador+entrenador juvenil): ${deptD && deptD[1]}`);
 await page.screenshot({ path: outDir + '/staff-f3-bolsa.png' });
 
@@ -134,7 +134,7 @@ const contratado = await page.evaluate(() => {
 check(contratado.vivo, 'porteros contratado presente en staff2');
 check(Math.abs(firma.money - contratado.money - firma.coste) < 0.01,
   `crear el puesto cuesta la firma exacta: ${firma.money} -> ${contratado.money} (firma ${firma.coste})`);
-check(contratado.sinCrear === 6, `el puesto deja de estar sin crear (quedan 6): ${contratado.sinCrear}`);
+check(contratado.sinCrear === 7, `el puesto deja de estar sin crear (quedan 7): ${contratado.sinCrear}`);
 check(contratado.ledger.some(k => k === 'Fichaje de empleado: {role}'), `asiento de fichaje en ledger: ${contratado.ledger.join(' | ')}`);
 check(contratado.noticia, 'noticia del nuevo empleado en el diario');
 console.log(`contratado entrenador de porteros: ${contratado.nombre} (firma ${firma.coste}M)`);
@@ -373,7 +373,7 @@ const apagado = await page.evaluate(() => {
 });
 check(!apagado.vivo, 'porteros despedido');
 check(apagado.fxPor === 0, `el fx de porteros muere con el empleado: ${apagado.fxPor}`);
-check(apagado.sinCrear === 4, `el puesto vuelve a sin crear: ${apagado.sinCrear}`);
+check(apagado.sinCrear === 5, `el puesto vuelve a sin crear: ${apagado.sinCrear}`);
 check(apagado.candsPorteros === 3, `mercado de nuevo disponible: ${apagado.candsPorteros} candidatos`);
 
 /* 9) persistencia tras recargar (sin autosave: save manual primero) */

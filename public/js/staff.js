@@ -49,7 +49,12 @@
     graves_menores: 'rehabilitacion', articular_plus: 'seguimiento',
     /* hornada F3.3: scouting nacional */
     sc_primera: 'conocimiento', sc_inferiores: 'deteccion',
-    sc_promesas: 'evaluacion_potencial', sc_veteranos: 'evaluacion_tecnica'
+    sc_promesas: 'evaluacion_potencial', sc_veteranos: 'evaluacion_tecnica',
+    /* hornada F3.4: scouting internacional — europa es el mercado de
+       conocimiento directo, Sudamérica la tierra de las oportunidades,
+       África la red de investigación profunda y Asia la evaluación fina */
+    sc_europa: 'conocimiento_int', sc_sudamerica: 'oportunidades',
+    sc_africa: 'investigacion', sc_asia: 'evaluacion'
   };
   function attrOfFx(fx, def) {
     return FX_ATTR[fx] || def.attrs[0];
@@ -120,7 +125,7 @@
      mantenerlo mucho tiempo — decisión real, como pide el prompt). */
   const SALARY4 = { secretario: 48, segundo: 42, medico: 45, financiero: 52, ojeador: 35, preparador: 38, director: 60, instalaciones: 28, cantera: 30,
     porteros: 32, analista: 34, coord_inferiores: 26, entrenador_juvenil: 28,
-    fisioterapeuta: 30, rehabilitador: 28, oj_nacional: 30 };
+    fisioterapeuta: 30, rehabilitador: 28, oj_nacional: 30, oj_internacional: 34 };
   function salaryOf(emp) {
     const anchor = SALARY4[emp.role] || 40;
     return Math.round(anchor * Math.pow(emp.level / 4, 1.5) * 10) / 10;

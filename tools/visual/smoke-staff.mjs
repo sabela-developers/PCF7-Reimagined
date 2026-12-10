@@ -201,9 +201,14 @@ await page.waitForTimeout(900);
 const mercadoInfo = await page.evaluate(() => {
   const D = PCF.DATA;
   const pool = (D.transfers || []).filter(t => t.scout);
+  /* F3.4: la bolsa suma las entradas internacionales (species intl_*), pero
+     el broad de F1.5 cubre SOLO la doméstica — las expectativas de cobertura
+     se calculan sobre poolDom, igual que league.js con isDomesticEntry. */
+  const poolDom = pool.filter(t => String(t.scout).indexOf('intl_') !== 0);
   return {
     total: (D.transfers || []).length,
     pool: pool.length,
+    poolDom: poolDom.length,
     raros: pool.filter(t => t.scout === 'raro').length,
     base: (D.transfers || []).length - pool.length,
   };
@@ -250,8 +255,8 @@ check(neutro.pie.includes('sin rastrear'), `aviso de bolsa sin rastrear visible:
 
 /* — cobertura employee-driven: coordinador con organizacion 90 revela
      round(bolsa × 0.9); al bajar a 45 la cobertura encoge — */
-const esperado90 = Math.round(mercadoInfo.pool * 0.9);
-const esperado45 = Math.round(mercadoInfo.pool * 0.45);
+const esperado90 = Math.round(mercadoInfo.poolDom * 0.9);
+const esperado45 = Math.round(mercadoInfo.poolDom * 0.45);
 await page.evaluate(() => {
   const o = PCF.league.state.staff2.ojeador;
   o.spec = 'coordinador';
@@ -302,7 +307,7 @@ check(decay.despues < decay.antes, `informes_rapidos: la horquilla afina con las
      hace con su ordenación de especie — los raros primero, no los de más
      media: la prueba de fuego es que a cobertura parcial los raros entran
      todos aunque sean los peores de la bolsa — */
-const esperadoHz = Math.round(mercadoInfo.pool * 0.45);
+const esperadoHz = Math.round(mercadoInfo.poolDom * 0.45);
 await page.evaluate(() => {
   const s = PCF.league.state;
   s.staff2.ojeador.spec = null;

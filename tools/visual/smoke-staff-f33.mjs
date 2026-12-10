@@ -13,6 +13,11 @@
        noticia propia, y permanece como activo aunque el ojeador se marche;
      · despedir apaga el fx (la bolsa vuelve a ocultarse) y todo persiste
        tras recargar; partido jugado sin roturas.
+   ACTUALIZADO F3.4 (2026-12-10): la bolsa de ojeo crece de 12 a 20 con la
+   tanda internacional (intl_europa 8 en 2000/01, que no tiene otras
+   regiones documentadas). Las especies domésticas y los beats del nacional
+   no cambian: el nacional sigue sin revelar internacionales — esa es la
+   ventana del especialista, verificada en smoke-staff-f34.
    Uso: node tools/visual/smoke-staff-f33.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -77,17 +82,21 @@ const mercado = await page.evaluate(() => {
     pool: pool.length,
     species,
     country: D.country,
-    geoOk: pool.every(t => t.leagueCountry === 'ES' && (t.leagueTier === 'primera' || t.leagueTier === 'inferiores')),
+    geoOk: pool.filter(t => t.scout.indexOf('intl_') !== 0)
+      .every(t => t.leagueCountry === 'ES' && (t.leagueTier === 'primera' || t.leagueTier === 'inferiores')),
+    intlOk: pool.filter(t => t.scout.indexOf('intl_') === 0)
+      .every(t => t.leagueCountry !== 'ES' && t.region === 'europa'),
     inferiorTierOk: pool.filter(t => t.scout === 'inferior').every(t => t.leagueTier === 'inferiores' && t.potential != null && t.youthId),
     sinRastrearAntes: PCF.league.visibleTransfers().filter(t => t.scout).length,
   };
 });
-check(mercado.total === 24 && mercado.base === 12 && mercado.pool === 12,
-  `mercado 12+12: total ${mercado.total} (base ${mercado.base}, bolsa ${mercado.pool})`);
+check(mercado.total === 32 && mercado.base === 12 && mercado.pool === 20,
+  `mercado 12+12+8: total ${mercado.total} (base ${mercado.base}, bolsa ${mercado.pool})`);
 check(mercado.species.extra === 3 && mercado.species.joven === 3 && mercado.species.raro === 2
-  && mercado.species.veterano === 2 && mercado.species.inferior === 2,
-  `cuotas por especie 3/3/2/2/2: ${JSON.stringify(mercado.species)}`);
-check(mercado.country === 'ES' && mercado.geoOk, `marcas geográficas de competición: country=${mercado.country}`);
+  && mercado.species.veterano === 2 && mercado.species.inferior === 2 && mercado.species.intl_europa === 8,
+  `cuotas por especie 3/3/2/2/2 + intl_europa 8: ${JSON.stringify(mercado.species)}`);
+check(mercado.country === 'ES' && mercado.geoOk, `marcas geográficas domésticas de competición: country=${mercado.country}`);
+check(mercado.intlOk, 'la tanda internacional es extranjera y europea (2000/01 no documenta otras regiones)');
 check(mercado.inferiorTierOk, 'los inferiores llevan tier inferiores, potencial y youthId');
 check(mercado.sinRastrearAntes === 0, `sin ojeador nacional la bolsa queda oculta: ${mercado.sinRastrearAntes} visibles`);
 console.log('mercado:', JSON.stringify(mercado.species), '— bolsa oculta sin empleado');
@@ -224,7 +233,7 @@ const uiMercado = await page.evaluate(() => {
 });
 check(uiMercado.inferiores === 2, `UI: los 2 inferiores visibles con la insignia: ${uiMercado.inferiores}`);
 check(uiMercado.cantera >= 2, `UI: etiqueta Cantera en los inferiores: ${uiMercado.cantera}`);
-check(uiMercado.pie && Number(uiMercado.nPie) === 10, `UI: el pie cuenta los 10 que quedan ocultos: ${uiMercado.nPie}`);
+check(uiMercado.pie && Number(uiMercado.nPie) === 18, `UI: el pie cuenta los 18 que quedan ocultos (20-2): ${uiMercado.nPie}`);
 check(uiMercado.edades, 'UI: las edades visibles en el mercado');
 await page.screenshot({ path: outDir + '/staff-f33-mercado.png' });
 console.log(`UI mercado: ${uiMercado.inferiores} inferiores visibles, pie «${uiMercado.nPie} sin rastrear»`);

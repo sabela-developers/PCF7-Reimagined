@@ -20,6 +20,11 @@
    curso en empleados, más el homónimo «Primera división::scouting» (no se
    fusiona con el nombre propio de la liga) y la plantilla interpolada de
    la noticia del juvenil que entra en el filial.
+   EXTENDIDO F3.4 (2026-12-10): el lote suma las 13 claves del scouting
+   internacional (11 nuevas + «Europa»/«África» reutilizadas por misma
+   acepción geográfica exacta — el territorio ES el continente) y el
+   recorrido contrata al ojeador internacional con spec europa — positivos
+   de rol/attr/especialidad/descripción/curso en la pantalla de empleados.
    Reglas finas verificadas:
    · «Seguimiento::medico» es homónimo con contexto invisible: NO se fusiona
      con el «Seguimiento» de la temporada (Andamento/Suivi/Verlauf…) — en la
@@ -208,6 +213,21 @@ const LOTE = [
   'Scouting nacional', 'Evaluación de promesas',
   // noticia del juvenil ojeado que entra en el filial
   '{name} ficha para la cantera del {u} procedente del {club} por {n} millones.',
+  // ----- Empleados F3.4: scouting internacional -----
+  // rol
+  'Ojeador internacional',
+  // características («Investigación»/«Evaluación» ya inventariadas arriba)
+  'Conocimiento internacional', 'Oportunidades',
+  // especialidades (nombres): «Europa» y «África» reutilizan las filas
+  // geográficas por misma acepción exacta — el territorio ES el continente
+  'Europa', 'África', 'Sudamérica', 'Asia y otros',
+  // especialidades (descripción del efecto medible)
+  'Descubre el talento de las ligas europeas y afina sus informes de esos mercados.',
+  'Descubre el talento de las ligas sudamericanas y afina sus informes de esos mercados.',
+  'Descubre el talento de las ligas africanas y afina sus informes de esos mercados.',
+  'Descubre el talento de Asia y otros mercados lejanos y afina sus informes.',
+  // cursos de la hornada
+  'Scouting internacional', 'Redes internacionales',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -319,6 +339,19 @@ await page.evaluate(() => {
   if (emp) {
     emp.spec = 'inferiores';
     emp.attrs.deteccion.v = 99;
+  }
+});
+
+/* F3.4: el ojeador internacional contratado con especialidad europa y attr
+   deterministas — su ficha ejercita los positivos del scouting internacional
+   (rol, característica nueva, nombre de la especialidad de región reutilizando
+   la fila geográfica, descripción del efecto y sus cursos nuevos). */
+await page.evaluate(() => {
+  PCF.league.hireStaff('oj_internacional', 0);
+  const emp = PCF.league.state.staff2.oj_internacional;
+  if (emp) {
+    emp.spec = 'europa';
+    emp.attrs.conocimiento_int.v = 99;
   }
 });
 
@@ -437,6 +470,8 @@ const FRAG = {
     notaEnf: 'accorciano le assenze',
     ojNac: 'Osservatore nazionale', ojAttr: 'Conoscenza', ojSpec: 'Categorie inferiori',
     ojDesc: 'giovanili altrui', cursoOj: 'Scouting nazionale',
+    ojInt: 'Osservatore internazionale', ojIntAttr: 'Conoscenza internazionale', ojIntSpec: 'Europa',
+    ojIntDesc: 'campionati europei', cursoOjInt: 'Scouting internazionale',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -451,6 +486,8 @@ const FRAG = {
     notaEnf: 'raccourcissent les absences',
     ojNac: 'Recruteur national', ojAttr: 'Connaissance', ojSpec: 'Catégories inférieures',
     ojDesc: 'centres de formation adverses', cursoOj: 'Scouting national',
+    ojInt: 'Recruteur international', ojIntAttr: 'Connaissance internationale', ojIntSpec: 'Europe',
+    ojIntDesc: 'championnats européens', cursoOjInt: 'Scouting international',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -465,6 +502,8 @@ const FRAG = {
     notaEnf: 'die Ausfälle ihrer Familie',
     ojNac: 'Nationalscout', ojAttr: 'Kenntnis', ojSpec: 'Untere Ligen',
     ojDesc: 'fremden Akademien', cursoOj: 'Nationales Scouting',
+    ojInt: 'Internationaler Scout', ojIntAttr: 'Internationale Kenntnis', ojIntSpec: 'Europa',
+    ojIntDesc: 'europäischen Ligen', cursoOjInt: 'Internationales Scouting',
   },
 };
 
@@ -518,6 +557,13 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, frag.ojSpec), `${lang}/empleados: no se ve la especialidad «${frag.ojSpec}»`);
   check(visibleIncludes(txt, frag.ojDesc), `${lang}/empleados: no se ve el efecto «${frag.ojDesc}»`);
   check(visibleIncludes(txt, frag.cursoOj), `${lang}/empleados: no se ve el curso «${frag.cursoOj}»`);
+  /* F3.4: el scouting internacional — rol, característica nueva, nombre de
+     la especialidad de región (fila geográfica reutilizada), efecto y curso */
+  check(visibleIncludes(txt, frag.ojInt), `${lang}/empleados: no se ve el rol «${frag.ojInt}»`);
+  check(visibleIncludes(txt, frag.ojIntAttr), `${lang}/empleados: no se ve la característica «${frag.ojIntAttr}»`);
+  check(visibleIncludes(txt, frag.ojIntSpec), `${lang}/empleados: no se ve la especialidad «${frag.ojIntSpec}»`);
+  check(visibleIncludes(txt, frag.ojIntDesc), `${lang}/empleados: no se ve el efecto «${frag.ojIntDesc}»`);
+  check(visibleIncludes(txt, frag.cursoOjInt), `${lang}/empleados: no se ve el curso «${frag.cursoOjInt}»`);
   check(!/\{(name|role|n|y|course)\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
   await page.screenshot({ path: `${outDir}/i18n-staff-${lang}.png` });
 

@@ -1000,7 +1000,7 @@
             const sm = L.scoutMed(tr);
             return `<div class="item${tr.scout ? ' item--scouted' : ''}"${tr.scout ? ` data-scout="${tr.scout}"` : ''}><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
               <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: (sm.exact ? '' : '≈') + sm.med })}</span></div>
-              <div class="item__sub">${esc(tr.club)}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''}</div></div>
+              <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''}</div></div>
               <span class="item__price">${mMoney(price)}</span>
               <button class="btn${done ? '' : ' btn--go'}" data-action="sign" data-arg="${tr.id}" ${can ? '' : 'disabled'}>${t(done ? 'Fichado' : 'Fichar')}</button></div>`;
           }).join('')}</div>
@@ -1034,7 +1034,9 @@
         recuperacion_funcional: 'Recuperación funcional', readaptacion: 'Readaptación',
         /* hornada F3.3: scouting nacional (deteccion ya está mapeada arriba) */
         conocimiento: 'Conocimiento', evaluacion_tecnica: 'Evaluación técnica',
-        evaluacion_potencial: 'Evaluación de potencial' };
+        evaluacion_potencial: 'Evaluación de potencial',
+        /* hornada F3.4: scouting internacional (investigacion/evaluacion ya mapeadas) */
+        conocimiento_int: 'Conocimiento internacional', oportunidades: 'Oportunidades' };
       const attrName = k => t(ATTR_ES[k] || k);
       const deptOrder = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
       const byDept = {};

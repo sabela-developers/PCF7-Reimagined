@@ -149,10 +149,10 @@
         ['veteranos', 'Veteranos', 'sc_veteranos', 'Encuentra oportunidades veteranas y afina sus informes.']
       ]),
     oj_internacional: rol('C', 'Ojeador internacional', 68, 'conocimiento_int,investigacion,oportunidades,evaluacion', [
-        ['europa', 'Europa', 'sc_europa', 'Cobertura de mercados europeos.'],
-        ['sudamerica', 'Sudamérica', 'sc_sudamerica', 'Cobertura sudamericana.'],
-        ['africa', 'África', 'sc_africa', 'Cobertura africana.'],
-        ['asia', 'Asia y otros', 'sc_asia', 'Cobertura de Asia y otros mercados.']
+        ['europa', 'Europa', 'sc_europa', 'Descubre el talento de las ligas europeas y afina sus informes de esos mercados.'],
+        ['sudamerica', 'Sudamérica', 'sc_sudamerica', 'Descubre el talento de las ligas sudamericanas y afina sus informes de esos mercados.'],
+        ['africa', 'África', 'sc_africa', 'Descubre el talento de las ligas africanas y afina sus informes de esos mercados.'],
+        ['asia', 'Asia y otros', 'sc_asia', 'Descubre el talento de Asia y otros mercados lejanos y afina sus informes.']
       ]),
     oj_juvenil: rol('C', 'Ojeador juvenil', 68, 'deteccion,potencial_eval,habilidades,proyeccion', [
         ['precoz', 'Detección precoz', 'cantera_desconocidos', 'Encuentra jóvenes desconocidos.'],
@@ -289,6 +289,15 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
   ROLES.oj_nacional.open = 1;
   ROLES.oj_nacional.courses = ['deteccion_talento', 'scouting_nacional', 'evaluacion_promesas'];
 
+  /* Hornada F3.4 (2026-12-10): scouting internacional — el ojeador
+     internacional pasa a ser CONTRATABLE con el mercado extranjero real
+     de la federación de packs. Cursos: hereda evaluacion_futbolistas del
+     catálogo (trabaja evaluacion, que posee) y estrena dos que cubren su
+     gramática: conocimiento/investigación de mercados exteriores y la
+     red de oportunidades globales. */
+  ROLES.oj_internacional.open = 1;
+  ROLES.oj_internacional.courses = ['evaluacion_futbolistas', 'scouting_internacional', 'redes_internacionales'];
+
   /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
   function rol(dept, name, retire, attrsCsv, specTuples) {
     return {
@@ -368,6 +377,9 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     /* — hornada F3.3: scouting nacional — */
     scouting_nacional: { name: 'Scouting nacional', attrs: ['conocimiento', 'deteccion'], weeks: 8, cost: 26, tier: 'avanzada' },
     evaluacion_promesas: { name: 'Evaluación de promesas', attrs: ['evaluacion_tecnica', 'evaluacion_potencial'], weeks: 8, cost: 26, tier: 'avanzada' },
+    /* — hornada F3.4: scouting internacional — */
+    scouting_internacional: { name: 'Scouting internacional', attrs: ['conocimiento_int', 'investigacion'], weeks: 8, cost: 26, tier: 'avanzada' },
+    redes_internacionales: { name: 'Redes internacionales', attrs: ['oportunidades'], weeks: 4, cost: 15, tier: 'especializada' },
     /* — élite: abierto a todas las profesiones, exige nivel consolidado — */
     formacion_elite: { name: 'Formación de élite', attrs: ['*'], weeks: 24, cost: 75, tier: 'elite', minLevel: 7 }
   };

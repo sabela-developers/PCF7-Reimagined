@@ -233,7 +233,14 @@ PCF.league = (() => {
     ['sc_primera', ['extra'], (a, b) => b.med - a.med],
     ['sc_promesas', ['joven', 'inferior'], byPotencialScout],
     ['sc_inferiores', ['inferior'], byPotencialScout],
-    ['sc_veteranos', ['veterano'], (a, b) => b.med - a.med]
+    ['sc_veteranos', ['veterano'], (a, b) => b.med - a.med],
+    /* Beats regionales del ojeador internacional (F3.4): cada especialidad
+       cubre SU región del catálogo extranjero por cuota propia, criterio
+       pura calidad — el mercado exterior se ojea por media contrastada. */
+    ['sc_europa', ['intl_europa'], (a, b) => b.med - a.med],
+    ['sc_sudamerica', ['intl_sudamerica'], (a, b) => b.med - a.med],
+    ['sc_africa', ['intl_africa'], (a, b) => b.med - a.med],
+    ['sc_asia', ['intl_asia'], (a, b) => b.med - a.med]
   ];
   function visibleTransfers() {
     const list = D.transfers || [];
@@ -241,16 +248,22 @@ PCF.league = (() => {
     if (!pool.length) return list.slice();
     const fx = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
     const revealed = new Set();
+    /* Decisión dura de F3.4: los fx broad de F1.5 cubren SOLO el mercado
+       doméstico — la red generalista del club es nacional. La única ventana
+       al extranjero es el especialista internacional; en partidas viejas
+       (todo doméstico) la cuenta es exactamente la misma. */
+    const poolDom = pool.filter(isDomesticEntry);
     for (const [key, cmp] of SCOUT_ORDER) {
       const str = fx[key] || 0;
       if (!str) continue;
-      pool.slice().sort(cmp).slice(0, Math.round(pool.length * str)).forEach(t => revealed.add(t.id));
+      poolDom.slice().sort(cmp).slice(0, Math.round(poolDom.length * str)).forEach(t => revealed.add(t.id));
     }
     for (const [key, speciesList, cmp] of SCOUT_BEATS) {
       const str = fx[key] || 0;
       if (!str) continue;
       for (const species of speciesList) {
-        const candidates = pool.filter(t => t.scout === species && isDomesticEntry(t));
+        const esIntl = species.indexOf('intl_') === 0;
+        const candidates = pool.filter(t => t.scout === species && (esIntl || isDomesticEntry(t)));
         candidates.slice().sort(cmp).slice(0, Math.round(candidates.length * str)).forEach(t => revealed.add(t.id));
       }
     }
@@ -283,9 +296,18 @@ PCF.league = (() => {
      el mismo jugador reducen incertidumbre sin sumar linealmente. */
   const combinePrec = (a, b) => 1 - (1 - a) * (1 - b);
   function scoutBeatPrec(t, fx) {
-    if (!t || !isDomesticEntry(t)) return 0;
+    if (!t) return 0;
     let prec = 0;
     const add = x => { if (x) prec = combinePrec(prec, x); };
+    /* Territorio internacional (F3.4): la región horneada en la entrada.
+       El beat regional cierra la niebla solo de sus jugadores; la pareja
+       analista de F1.5 sigue cerrando en todo el mercado (combinación
+       complementaria en scoutSpread, como en el nacional). */
+    if (t.scout && t.scout.indexOf('intl_') === 0) {
+      add(fx['sc_' + (t.region || t.scout.slice(5))] || 0);
+      return prec;
+    }
+    if (!isDomesticEntry(t)) return 0;
     const tier = t.leagueTier || 'primera';
     if (tier === 'primera') add(fx.sc_primera || 0);
     if (tier === 'inferiores' || t.scout === 'inferior') add(fx.sc_inferiores || 0);
