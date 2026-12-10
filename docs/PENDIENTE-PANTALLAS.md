@@ -1,4 +1,80 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 noche V — EMPLEADOS F3.2 CERRADO; sigue scouting u otra hornada de F3)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 tarde VI — SIMULADOR 2D DE JUGADA INCORPORADO; sigue EMPLEADOS F3 scouting)
+
+## Sesion 2026-12-10 (linea tactica, tarde VI): PIZARRA 2D DE DESCARGAS INCORPORADA, CERRADO end-to-end
+
+- TANDA: la pedida como primera tarea de la sesión — incorporar el HTML de la pizarra de Descargas a tácticas.
+  RESULTADO: la pestaña «Simulación de jugada» ya no es un bucle CSS muerto:
+  es un simulador 2D en tiempo real (canvas, RAF) donde TU once real ejecuta
+  el dibujo contra tu próximo rival real del calendario. Commit propio.
+- CRITERIO DE INTEGRACIÓN (qué se tomó y qué se rechazó del HTML de
+  Descargas): se conserva el alma — chapas que interpolan posiciones en
+  tiempo real, balón con pases/robos/remates, marcador, registro de sucesos,
+  velocidades — y se rehizo todo lo demás: nada de Tailwind ni Google Fonts
+  (canvas vanilla + paleta navy/oro del juego), nada de plantillas fijas de
+  ejemplo (Cañizares/Figo inventados por aquella demo) — el once es el del
+  míster con su kit real y el rival es el próximo del calendario con la
+  plantilla que el pack conoce; nada de roles (el juego no los tiene) ni de
+  planes A/B/C (el juego tiene UNA táctica viva). El HTML original sigue en
+  Descargas como referencia; no se copió código literal, se reescribió al
+  modelo del juego.
+- FIDELIDAD DEL DIBUJO (lo importante): lo que se ve es lo que dibujaste.
+  Las flechas de ataque oscilan con wave sinusoidal cuando atacas; las de
+  defensa son posiciones de repliegue estáticas; amplitud/línea/compacidad
+  deforman el bloque con la misma fórmula que la silueta de la pestaña
+  General; el seguimiento del balón gobierna cuánto sale cada línea a
+  presionar; el marcaje individual sombrea al rival en zona; el foco (por
+  dentro/bandas) sesga el pase. Retocar una flecha en otra pestaña se ve al
+  instante sin reiniciar (se lee L.advanced() en vivo cada frame; la firma
+  formación+once+rival decide si hay reset).
+- HONESTIDAD: el panel dice explícitamente que no es una predicción del
+  partido («Laboratorio de pizarra… es tu táctica en movimiento»). Rival
+  sin plantilla en el pack (copas europeas): chapas numeradas con la fuerza
+  del equipo, NUNCA nombres inventados; el registro usa el nombre del club.
+- CICLO DE VIDA: un único RAF que se recuelga solo tras los refrescos de
+  innerHTML (el juego rehace el DOM en cada acción) y muere a los 2.5 s de
+  no encontrar canvas (salir de tácticas). Los controles (pausa/velocidad/
+  reinicio) NO refrescan la pantalla: actúan directo sobre el motor.
+  mountTacSim() se invoca al final de refresh() y showScreen() en app.js.
+- Rival: fixtureAt(s.ev) — el próximo partido real (liga o copa); si el
+  calendario se acabó, sparring con el mejor rival de la liga. Kits con la
+  misma tinta por luminancia que las chapas DOM (Madrid blanco → número
+  oscuro). Goleada de evidencia en el probe: RMC 5-1 REA a los 90' con
+  descanso, 27 entradas de registro con nombres reales («Paradón de Esteban
+  al remate de Raúl»).
+- VERIFICACIÓN end-to-end, todo en verde: smoke-tactica VERDE (canvas,
+  rival correcto del calendario, reloj vivo, movimiento, pausa que congela,
+  ×4 que acelera, reinicio a cero exacto, desviación de la chapa con
+  desmarque >20 unidades ejecutando su flecha), smoke-i18n-tactica VERDE
+  (fallback=0 y overflowX=0 en it/fr/de recorriendo las 6 pestañas;
+  inventario 92 claves × 7 idiomas), smoke-retro VERDE, npm test 18/18,
+  npm run build ok, probe de partido completo hasta el 90' sin errores JS.
+- i18n: 21 filas nuevas (insertador tools/_insert-i18n-tacsim.py) y poda de
+  las 3 filas muertas de la simulación CSS (dead-i18n=0). T pasa a 1324.
+- Poda de código muerto: advSimulationKeyframes, la rama sim de advArrowSvg/
+  advSlotsHtml, advFallbackRun y la acción adv-restart.
+- PROBES nuevos (borrables cuando alguien limpie): tools/_probe-tsim.mjs
+  (kits/firma en vivo) y tools/_probe-tsim90.mjs (partido completo a ×4
+  verificando finished/descanso/final).
+- IDEAS DE PULIDO FUTURO si al usuario le chirria al probarlo: balance de
+  goles (5-1 es alegre para un laboratorio), el portero rival podría sacar
+  con más criterio, etiquetas de chapas solapadas cuando se juntan mucho,
+  sonido de gol solo tras gesto del usuario (limitación del AudioContext,
+  no es bug), variedad táctica del rival (hoy siempre espejo 4-4-2), y el
+  botón Reanudar queda deshabilitado al terminar (reiniciar es la vía).
+- SIGUIENTE (orden de candidatos, igual que antes salvo que la pizarra ya
+  está cerrada):
+  a) EMPLEADOS F3 — scouting completo (oj_nacional/oj_internacional/
+     oj_juvenil/analista_mercado, dept C): cobertura por regiones y
+     especies de la bolsa de ojeo de F1.5 — es la siguiente pieza por
+     orden del plan. Diseño primero en docs/EMPLEADOS-PLAN.md: hay que
+     decidir la gramática de cobertura regional ANTES de implementar.
+  b) Mini-lote i18n de FORMATION_INFO (zona alineación) — pequeño y
+     cerrado, buen relleno si una sesión queda corta.
+  c) ENTRE-TEMPORADAS sigue PROHIBIDO: el usuario no ha respondido las 4
+     preguntas de docs/ENTRE-TEMPORADAS.md.
+  d) El resto de candidatos del relevo anterior sigue igual.
+
+## Sesion 2026-12-10 (linea empleados, noche V): EMPLEADOS F3.2 — cuerpo médico completo, CERRADO end-to-end
 
 ## Sesion 2026-12-10 (linea empleados, noche V): EMPLEADOS F3.2 — cuerpo médico completo, CERRADO end-to-end
 
@@ -2687,7 +2763,7 @@ se quiere.
 depuración — borrables cuando alguien limpie. smoke-panoramica.mjs sigue
 verificando la feature revertida (borrar al tocarlo).
 
-## Relevo 2026-12-10 (tarde) — PENDIENTE INMEDIATO: PIZARRA TÁCTICA 2D
+## Relevo 2026-12-10 (tarde) — PIZARRA TÁCTICA 2D — HECHO (d0a82aa, ver cabecera tarde VI)
 
 **El usuario ha descargado `C:/Users/jquin/Downloads/pizarra_t_ctica_simulador_2d.html`
 (98 KB, HTML autocontenido, bajado el 10-12 a las 15:21) y pide INCORPORARLO

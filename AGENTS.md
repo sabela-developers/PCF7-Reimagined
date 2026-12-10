@@ -187,12 +187,19 @@ en  — leerlo antes de tocar el manager.
   "player:<id>") y hay que pasar por el botón «Plantilla» de la ficha del
   club antes de pulsar un jugador.
 - `node tools/visual/smoke-tactica.mjs` — e2e de TÁCTICA AVANZADA
-  (ladrillo 2026-12-09): pestañas General/Ataque/Defensa/Seguimiento del
-  balón/Seguimiento por posición/Simulación de jugada, estado neutro,
-  vectores verdes editados con clic, pautas del segundo, informe con
-  multiplicadores reales, partido y persistencia. OJO: el portero no es
-  editable en este modelo (sí aparece en el dibujo); las flechas se guardan
-  por SLOT del sistema en tactics.advanced.runs, no por dorsal.
+  (ladrillo 2026-12-09, ampliado 2026-12-10 tarde VI): pestañas
+  General/Ataque/Defensa/Seguimiento del balón/Seguimiento por posición/
+  Simulación de jugada, estado neutro, vectores verdes editados con clic,
+  pautas del segundo, informe con multiplicadores reales, partido y
+  persistencia. La pestaña de simulación es un SIMULADOR 2D EN VIVO
+  (public/js/tacsim.js, canvas RAF): once real con kit vs próximo rival
+  del calendario, flechas/presión/marcaje gobernando el movimiento en
+  tiempo real; el harness verifica canvas, rival correcto, reloj vivo,
+  pausa/×4/reinicio a cero y la fidelidad del desmarque dibujado. OJO: el
+  portero no es editable en este modelo (sí aparece en el dibujo); las
+  flechas se guardan por SLOT del sistema en tactics.advanced.runs, no por
+  dorsal; el estado del simulador sobrevive a los remontajes del DOM y se
+  reinicia solo si cambia la firma formación+once+rival.
 - `node tools/visual/smoke-i18n-tactica.mjs` — e2e del i18n de TÁCTICA,
   pizarra y tiradores (ladrillo 2026-12-10): resuelve el inventario del bloque
   (72 claves) en los 7 idiomas y recorre pizarra/tiradores/las seis pestañas
