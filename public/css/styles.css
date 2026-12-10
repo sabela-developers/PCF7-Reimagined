@@ -5033,13 +5033,13 @@ tr.is-hot td{filter:brightness(1.45)}
 .ali__media{flex:none;border:1px solid rgba(212,175,55,.6);border-radius:8px;padding:6px 12px;
  background:linear-gradient(160deg,rgba(32,72,152,.85),rgba(10,30,80,.9));
  box-shadow:0 0 18px rgba(212,175,55,.18),0 4px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,240,205,.28)}
-.ali__mediahead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;
- padding-bottom:6px;border-bottom:1px solid rgba(212,175,55,.55);
+.ali__mediahead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;
+ padding-bottom:4px;border-bottom:1px solid rgba(212,175,55,.55);
  font:800 13px 'Chakra Petch',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff0cd;
  text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .ali__mediahead b{font:800 26px 'JetBrains Mono',monospace;color:#ffe9b8;
  text-shadow:0 0 14px rgba(255,215,120,.75),0 0 4px rgba(212,175,55,.9),0 2px 3px rgba(0,0,0,.6)}
-.ali__medrow{display:flex;align-items:center;gap:8px;padding:2px 0;font-size:12px}
+.ali__medrow{display:flex;align-items:center;gap:8px;padding:1px 0;font-size:12px}
 .ali__medk{flex:none;width:70px;font:700 10px 'Chakra Petch',sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#e8f0ff;
  text-shadow:0 1px 2px rgba(0,0,0,.55)}
 .ali__medbar{flex:1;height:9px;border-radius:5px;background:rgba(2,6,23,.7);overflow:hidden;
@@ -5049,8 +5049,9 @@ tr.is-hot td{filter:brightness(1.45)}
  box-shadow:0 0 8px rgba(255,215,120,.55),inset 0 1px 0 rgba(255,255,255,.55)}
 .ali__medrow b{flex:none;width:24px;text-align:right;font:800 12px 'JetBrains Mono',monospace;color:#ffe9b8;
  text-shadow:0 0 8px rgba(255,215,120,.5)}
-.ali__systems{flex:none}
-.ali__warn{color:#fca5a5 !important;border-left:3px solid rgba(220,90,90,.7);padding-left:8px}
+.ali__systems{flex:none;margin-bottom:0;display:flex;flex-direction:column;gap:4px}
+.ali__systems .field__label{font-size:12px}
+.ali__warn{color:#fca5a5 !important;border-left:3px solid rgba(220,90,90,.7);padding-left:8px;margin:2px 0 0 !important;font-size:11px;line-height:1.35}
 
 /* ---------------- ENTRENAMIENTO ----------------
    Pantalla propia en el mismo lenguaje que alineacion: tabla por lineas a
@@ -5329,7 +5330,7 @@ tr.is-hot td{filter:brightness(1.45)}
 }
 .adv-slot--fixed{cursor:default;opacity:.9}
 
-.ali__hint{margin:2px 0 0 !important}
+.ali__hint{margin:2px 0 0 !important;font-size:11px;line-height:1.35}
 
 /* pie de pantalla y botón Volver: cápsula navy insertada con filete oro,
    el mismo lenguaje de las barras — nada de pastilla plana */

@@ -1,4 +1,79 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — internacionalidades reales de jugador en la ficha)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — desborde de alineación cerrado con scroll único)
+
+## Sesion 2026-12-10 (linea pantallas, mañana): DESBORDE DE ALINEACIÓN cerrado con SCROLL ÚNICO — TERMINADO
+
+- TANDA: candidato b) del relevo anterior. La cosecha de medios seguía viva
+  al abrir (no tocaba la verificación final) y la vieja paralela de
+  alineación ya no existía como sesión — auto_devin la había rotado por
+  tiempo a las 08:17 — aunque su vite 5196 seguía escuchando como proceso
+  huérfano. Se tomó el trabajo sin commitear de compactación que había
+  dejado, se revisó contra la regla del usuario y se terminó.
+- HALLAZGO CLAVE: el parche incompleto había resuelto la falta de alto a
+  costa de `.ali__side{overflow-y:auto}`: exactamente el scroll lateral
+  prohibido. La solución correcta NO era esa caja de scroll sino compactar
+  el contenido hasta que quepa en el alto útil del escenario. Por eso el
+  diff final conserva el `overflow:visible` original y solo compacta:
+  cabecera/filas de media equipo (5/4px y 1px por fila), selector de
+  sistema sin el margen de `.field` y con etiqueta de 12px, y las notas
+  de ayuda/aviso a 11px/1.35 sin margen extra. El campo compacto y las
+  12 minitácticas siguen igual de legibles; no hay deformación ni recorte.
+- LIMPIEZA ACCIDENTAL IMPRESCINDIBLE: el styles.css sin commitear venía
+  DUPLICADO entero (dos copias byte a byte de 5366 líneas, ya con la
+  compactación en ambas) y la línea de empleados estaba añadiendo sus
+  reglas nuevas detrás de la segunda copia. Se comprobó la igualdad exacta
+  y se eliminó la segunda copia preservando íntegro el bloque de empleados
+  (10790→5424 líneas). Esa deduplicación no entra en el commit porque el
+  duplicado nunca existió en HEAD, pero evita que la paralela commitee por
+  accidente ~250 KB repetidos. Si reaparece una segunda cabecera
+  «PC FÚTBOL 7 · REMAKE — ESTILOS», es regresión de esta operación.
+- PIEZA: smoke-alineacion.mjs ahora cubre el PEOR caso estructural, no solo
+  el camino feliz: siembra suficientes lesiones para que queden 10
+  convocados sanos (aparece `.ali__warn`), repinta en ALEMÁN — la lengua
+  que históricamente estira esta familia — y exige `scrollPantalla=0`,
+  `scrollLateral=0` y `overflow-y` distinto de auto/scroll. Captura:
+  artifacts/visual/alineacion-alerta-scroll.png.
+- VERIFICACION: `node tools/visual/smoke-i18n-familia.mjs` VERDE con la
+  compactación y SIN scroll lateral en it/fr/de (fallback=0 en las seis
+  pantallas). `node tools/visual/smoke-alineacion.mjs` VERDE: funcionalidad
+  intacta (convocatoria 20/20, tope, lesionados, mínimo 14 sanos, repairXI,
+  retorno a previa y persistencia) y alerta alemana con pantalla=0,
+  lateral=0, overflowY=visible. `npm test` 18/18. `npm run build` ok
+  (warnings clásicos de scripts no module). Captura revisada a ojo: panel
+  completo, aviso rojo visible y botón Volver sin solape.
+- CONCURRENCIA REAL durante la sesión: otra línea viva está escribiendo el
+  sistema de empleados mega-prompt en index.html, app.js, league.js,
+  staff.js y staffdef.js (timestamps 08:28-08:47; aparecieron mientras se
+  verificaba esta tanda). NO se ha tocado ni se commitea nada de eso. Al
+  medir detectores, `_orphan-i18n` enseñaba 9 literales de empleados
+  («Vacante», «El club presenta…», «Indemnización: {role}»…): deuda de esa
+  línea viva, no regresión de esta pieza. Antes de creerse cualquier
+  detector, comprobar si esa paralela ya commiteó.
+- COSECHA DE MEDIOS al cerrar: viva y sana en pasada 1 final, procesos
+  python PIDs 3948/26076/13656/12784. A las 08:48: shard0 6300/6568
+  (err=3), shard1 6400/6568 (err=259), shard2 6100/6567 (err=10), shard3
+  5700/6567 (err=89). NO lanzar duplicados. Al terminar la pasada morderán
+  los err en pasadas siguientes; el diseño correcto es esperar a «FIN: sin
+  trabajo aprovechable».
+- SIGUIENTE (orden de candidatos):
+  a) VERIFICACIÓN FINAL de medios cuando los cuatro shards mueran solos:
+     comprobar `tail tools/db/harvest_shard*.log`, republicar a mano si el
+     vigilante no vive (`python tools/db/export_player_photos.py` y
+     `python tools/db/export_escudos.py`), ejecutar
+     `node tools/visual/smoke-media-db.mjs` y medir cobertura con
+     `python tools/db/medir_cobertura_media.py` (está sin commitear:
+     revisarla y commitearla en esa tanda si vale). Pieza pequeña;
+  b) la línea viva de EMPLEADOS: no interferir mientras escribe; cuando
+     commitee o quede muerta, revisar su deuda i18n (los 9 literales de
+     arriba) y sus harnesses;
+  c) ENTRE-TEMPORADAS sigue sin respuesta del usuario a las 4 preguntas de
+     docs/ENTRE-TEMPORADAS.md. La orden genérica del bucle no invalida esa
+     decisión de diseño; no implementar transición salvo que el usuario la
+     confirme o una sesión decida explícitamente asumir las respuestas
+     recomendadas como propias;
+  d) limpieza documental pendiente: AGENTS.md aún conserva la excepción de
+     «launcher panorámico fluido» aunque la feature se revirtió tras el
+     rechazo del usuario (ver entrada RESUELTO al final de este documento).
+     Corregirlo en una tanda pequeña cuando no colisione.
 
 ## Sesion 2026-12-10 (linea datos, madrugada V): INTERNACIONALIDADES reales en la ficha de la Base de datos — TERMINADO
 

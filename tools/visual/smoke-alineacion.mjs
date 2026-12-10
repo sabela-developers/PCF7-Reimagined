@@ -278,6 +278,59 @@ check(auto.porters >= 2, `convocatoria automática con ${auto.porters} porteros 
 check(auto.xiOk, 'el once no quedó dentro de la convocatoria automática');
 check(auto.sanos >= 14, 'la automática dejó demasiados lesionados dentro');
 
+/* --- alerta de menos de once sanos: el lateral compacto sigue sin scroll
+   propio ni desborde de página. La regla visual del proyecto es scroll
+   único (la tabla); este es el peor caso de la columna porque añade la
+   nota roja .ali__warn bajo el selector de sistemas. */
+const alertaSetup = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const conv = new Set(s.squad18);
+  const tocados = [];
+  for (const p of s.squad) {
+    const fit = s.squad.filter((q) => conv.has(q.id) && !q.injured).length;
+    if (fit <= 10) break;
+    if (!conv.has(p.id) || p.injured || p.pos === 'POR') continue;
+    p.injured = 2;
+    tocados.push(p.id);
+  }
+  return {
+    tocados,
+    fit: s.squad.filter((q) => conv.has(q.id) && !q.injured).length,
+  };
+});
+check(alertaSetup.fit <= 10, `no se pudo sembrar la alerta de sanos (${alertaSetup.fit})`);
+/* se mide en alemán: es la lengua que históricamente estira esta familia
+   (smoke-i18n-familia) y por tanto el peor caso razonable del lateral. */
+await page.evaluate(() => PCF.i18n.setLang('de'));
+await page.locator('[data-action="close-screen"]').first().click();
+await page.waitForTimeout(800);
+await page.locator('[data-open="alineacion"]').first().click();
+await page.waitForTimeout(900);
+const alertaMedida = await page.evaluate(() => {
+  const body = document.querySelector('.scr__body');
+  const side = document.querySelector('.ali__side');
+  return {
+    warn: !!document.querySelector('.ali__warn'),
+    pantalla: body ? body.scrollHeight - body.clientHeight : 999,
+    lateral: side ? side.scrollHeight - side.clientHeight : 999,
+    overflowY: side ? getComputedStyle(side).overflowY : 'missing',
+    altoLateral: side ? Math.round(side.getBoundingClientRect().height) : 0,
+  };
+});
+console.log('=== ALERTA <11 SANOS / SCROLL ÚNICO (de) ===');
+console.log(JSON.stringify(alertaMedida, null, 1));
+check(alertaMedida.warn, 'no aparece la alerta roja con menos de once sanos');
+check(alertaMedida.pantalla <= 0, `con la alerta la pantalla scrollea como página (${alertaMedida.pantalla}px)`);
+check(alertaMedida.lateral <= 0, `con la alerta el lateral rebose ${alertaMedida.lateral}px (scroll único roto)`);
+check(!['auto', 'scroll'].includes(alertaMedida.overflowY), `el lateral vuelve a tener scroll propio (overflow-y: ${alertaMedida.overflowY})`);
+await page.screenshot({ path: `${outDir}/alineacion-alerta-scroll.png` });
+await page.evaluate((ids) => {
+  PCF.league.state.squad.forEach((p) => { if (ids.includes(p.id)) p.injured = 0; });
+  PCF.i18n.setLang('es');
+}, alertaSetup.tocados);
+await page.locator('[data-action="conv-auto"]').first().click();
+await page.waitForTimeout(600);
+
 /* --- mínimo de sanos: no se puede vaciar por debajo de 14 sanos --- */
 const minimo = await page.evaluate(() => {
   const L = PCF.league, s = L.state;

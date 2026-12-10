@@ -280,7 +280,12 @@ en  — leerlo antes de tocar el manager.
   convocados entran en el once (setSlot/autoPick/repairXI filtrados; NO hay
   sustituciones en vivo en simMatch — los relevos son pre-partido en
   repairXI), desconvocar titular repara el slot, retorno a la previa del
-  partido al cerrar la pantalla (screenReturn) y persistencia. OJO: el botón
+  partido al cerrar la pantalla (screenReturn) y persistencia. Desde el
+  cierre del desborde lateral (2026-12-10) también siembra la alerta de
+  <11 convocados sanos EN ALEMÁN y exige scroll único estructural:
+  `.scr__body` sin desborde, `.ali__side` con `scrollHeight-clientHeight=0`
+  y `overflow-y` distinto de auto/scroll (la lateral se compactó; prohibido
+  resolverla con scroll propio). OJO: el botón
   «Revisar alineación» de la previa convive con la fila del menú — en el
   harness se pincha `#modal [data-open="alineacion"]`. Fichajes y perlas
   entran solos en la convocatoria si hay hueco. RE/AG en tablas son
