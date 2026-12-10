@@ -1,4 +1,76 @@
-# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — desborde de alineación cerrado con scroll único)
+# Relevo: pantallas del manager y TACTICA (actualizado 2026-12-10 — VERIFICACIÓN FINAL DE MEDIOS cerrada, cosecha terminada)
+
+## Sesion 2026-12-10 (linea datos, mañana-tarde): VERIFICACIÓN FINAL DE MEDIOS — TERMINADA, cosecha cerrada con FIN natural en los 4 shards
+
+- TANDA: candidato a) del relevo anterior. Commit propio: `c13e6bb`
+  (arreglo harvester + medidor + AGENTS.md). RESULTADO: la cosecha de medios
+  está TERMINADA y verificada end-to-end. Ya no queda trabajo de fondo en
+  medios salvo recosecha futura si entran jugadores nuevos en los packs.
+- CIERRE DE LA COSECHA: shard3 había terminado solo con el código viejo
+  (sus 99 err eran transitorios de verdad: los resolvió en pasada 2). Los
+  shards 0/1/2, no: llevaban cientos de pasadas estériles (ok=0 en todas)
+  reintentando 1-3 err PERMANENTES que el código viejo jamás soltaría —
+  shard0 superó la pasada 500 y el proceso de escudos murió a las 04:29
+  congelado en la 1666. Con el trabajo útil ya hecho se mataron (PIDs
+  3948/26076/13656) y se relanzaron una sola vez con el arreglo.
+- PIEZA (commit c13e6bb, tools/db/harvest_media.py): los fallos permanentes
+  que no son 404/403 ya no se clasifican err infinito: 200 diminuto (<200
+  bytes en respuesta completa) e imagen que PIL no decodifica son "perma"
+  directos, y hay red de seguridad — un ítem con 8 pasadas erróneas pasa a
+  perma en memoria (un relance futuro lo reintentaría; no se pierde nada).
+  VERIFICADO en producción: cada shard relanzado cerró en exactamente 8
+  pasadas con «FIN: sin trabajo aprovechable» (el ítem erróneo resistió 7
+  pasadas y el tope lo pasó a perma en la 8ª). Logs de evidencia:
+  tools/db/harvest_final_shard{0,1,2}.log (sin commitear, como el resto de
+  logs de cosecha).
+- FALLO OPERATIVO aprendido: relanzar con `cmd /c start "t" /min cmd /c "..."`
+  anidado desde git-bash NO arranca (las comillas anidadas se comen el
+  comando; no sale error ni cabecera en el log). Lanzar los python directos
+  en segundo plano desde bash sí funciona y quedan visibles. Ojo también:
+  `curl -o nul` en git-bash crea un fichero `nul` en el repo (borrado).
+- REPUBLICACIÓN manual final (el vigilante viejo murió a las 04:26; a las
+  ~09:15 apareció uno nuevo vivo, PID 23644 — no lanzado por esta sesión,
+  quizá por el usuario; es inofensivo pero ya innecesario, se puede cerrar):
+  `export_player_photos.py` → 26233 fotos publicadas (270 nuevas),
+  `export_escudos.py` → 2140 escudos (0 nuevos). artifacts = publicados,
+  sincronía exacta.
+- VERIFICACIÓN e2e: `node tools/visual/smoke-media-db.mjs` VERDE dos veces
+  (base y final): índices consistentes (26233/2140 qids con fichero real),
+  Alkorta con foto que CARGA de verdad (naturalWidth>0) en plantilla y
+  ficha, Lafuente sin foto cae al avatar SVG, Celta con escudo <image> al
+  webp que sirve 200, Athletic sin escudo queda procedural. No hizo falta
+  tocar el harness ni JS/CSS — por eso no se repitió npm test/build.
+- COBERTURA FINAL (`python tools/db/medir_cobertura_media.py`, commiteado
+  en esta tanda — revisado: correcto, read-only, números coherentes):
+  · GLOBAL 1358 packs: jugadores 26205/53437 (49.0%) con foto, techo
+    Commons 26270 → **99.8% del techo aprovechado**; escudos 471/1962
+    (24.0%), techo 473 → **99.6%** (el resto es Fair use, inalcanzable).
+  · La Liga 2000/01: 49.6% jugadores (204/411), techo 99.5%.
+  · La Liga 2010/11: 81.6% (404/404 = 100% del techo).
+  · La Liga 2024/25: 66.7% (335/335 = 100% del techo).
+  · PL 2000/01: 64.3%, techo 99.7%. PL 2026/27: 92.3%, techo 100%.
+  Los ~65 jugadores y 2 escudos de techo no aprovechados son los fallos
+  permanentes (originales rotos/indecodificables en la propia fuente).
+  La cosecha extrajo TODO lo aprovechable de Commons.
+- LA PARALELA DE EMPLEADOS YA COMMITEÓ: `18387da Empleados F1: las ocho
+  profesiones del club son personas` + `9d91633` su relevo. El working tree
+  ya no tiene nada suyo. Su deuda i18n (los 9 literales medidos ayer:
+  «Vacante», «El club presenta…», «Indemnización: {role}»…) y la revisión
+  de `tools/visual/smoke-staff.mjs` quedan como TANDA SEPARADA pendiente.
+- SIGUIENTE (orden de candidatos):
+  a) EMPLEADOS post-commit: revisar su deuda i18n con los detectores
+     (_orphan-i18n / _dead-i18n) y probar/verificar smoke-staff.mjs; la
+     línea ya no escribe, se puede tocar con cuidado. Leer antes la entrada
+     de relevo `9d91633` para el estado exacto de Empleados F1;
+  b) limpieza documental pequeña pendiente: AGENTS.md conserva la excepción
+     obsoleta del «launcher panorámico fluido» aunque esa composición fue
+     revertida por rechazo del usuario (ver entrada RESUELTO al final);
+  c) ENTRE-TEMPORADAS sigue sin respuesta del usuario a las 4 preguntas de
+     docs/ENTRE-TEMPORADAS.md — no implementar transición salvo confirmación
+     o decisión explícita de asumir las respuestas recomendadas;
+  d) medios: NADA pendiente salvo recosecha futura si entran jugadores
+     nuevos en packs (lanza_cosecha.cmd ya vale; el skip hace barato el
+     reescaneo) — y entonces republicar con los dos exports.
 
 ## Sesion 2026-12-10 (linea pantallas, mañana): DESBORDE DE ALINEACIÓN cerrado con SCROLL ÚNICO — TERMINADO
 
