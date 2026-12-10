@@ -26,9 +26,9 @@
   duplicado nunca existió en HEAD, pero evita que la paralela commitee por
   accidente ~250 KB repetidos. Si reaparece una segunda cabecera
   «PC FÚTBOL 7 · REMAKE — ESTILOS», es regresión de esta operación.
-- PIEZA: smoke-alineacion.mjs ahora cubre el PEOR caso estructural, no solo
-  el camino feliz: siembra suficientes lesiones para que queden 10
-  convocados sanos (aparece `.ali__warn`), repinta en ALEMÁN — la lengua
+- PIEZA (commit 89edc65): smoke-alineacion.mjs ahora cubre el PEOR caso
+  estructural, no solo el camino feliz: siembra suficientes lesiones para
+  que queden 10 convocados sanos (aparece `.ali__warn`), repinta en ALEMÁN — la lengua
   que históricamente estira esta familia — y exige `scrollPantalla=0`,
   `scrollLateral=0` y `overflow-y` distinto de auto/scroll. Captura:
   artifacts/visual/alineacion-alerta-scroll.png.
@@ -42,18 +42,20 @@
   completo, aviso rojo visible y botón Volver sin solape.
 - CONCURRENCIA REAL durante la sesión: otra línea viva está escribiendo el
   sistema de empleados mega-prompt en index.html, app.js, league.js,
-  staff.js y staffdef.js (timestamps 08:28-08:47; aparecieron mientras se
-  verificaba esta tanda). NO se ha tocado ni se commitea nada de eso. Al
-  medir detectores, `_orphan-i18n` enseñaba 9 literales de empleados
+  staff.js, staffdef.js y el bloque `.emp*` de styles.css (timestamps
+  08:28-08:52; al final ya existía también el harness sin commitear
+  `tools/visual/smoke-staff.mjs`). NO se ha tocado ni se commitea nada de
+  eso. Al medir detectores, `_orphan-i18n` enseñaba 9 literales de empleados
   («Vacante», «El club presenta…», «Indemnización: {role}»…): deuda de esa
   línea viva, no regresión de esta pieza. Antes de creerse cualquier
   detector, comprobar si esa paralela ya commiteó.
-- COSECHA DE MEDIOS al cerrar: viva y sana en pasada 1 final, procesos
-  python PIDs 3948/26076/13656/12784. A las 08:48: shard0 6300/6568
-  (err=3), shard1 6400/6568 (err=259), shard2 6100/6567 (err=10), shard3
-  5700/6567 (err=89). NO lanzar duplicados. Al terminar la pasada morderán
-  los err en pasadas siguientes; el diseño correcto es esperar a «FIN: sin
-  trabajo aprovechable».
+- COSECHA DE MEDIOS al cerrar: viva y sana, procesos python PIDs
+  3948/26076/13656/12784. A las 08:55: shard0 6400/6568 en pasada 1
+  (err=4), shard1 ya en pasada 2 por 3800/6568, shard2 6200/6567 en
+  pasada 1 (err=10) y shard3 6200/6567 en pasada 1 (err=99). NO lanzar
+  duplicados. Al terminar cada pasada morderán los err en pasadas
+  siguientes; el diseño correcto es esperar a «FIN: sin trabajo
+  aprovechable» en los cuatro.
 - SIGUIENTE (orden de candidatos):
   a) VERIFICACIÓN FINAL de medios cuando los cuatro shards mueran solos:
      comprobar `tail tools/db/harvest_shard*.log`, republicar a mano si el
