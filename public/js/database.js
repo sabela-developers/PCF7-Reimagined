@@ -24,6 +24,11 @@ PCF.database = (() => {
   const W = () => PCF.world;
   const D = () => PCF.DATA;
   const yearOf = s => parseInt(s, 10) || 0;
+  /* Temporada anterior en formato de registro ('2010/2011' -> '2009/2010'). */
+  const prevSeasonKey = sk => {
+    const m = String(sk).match(/^(\d{4})\/(\d{4})$/);
+    return m ? `${+m[1] - 1}/${+m[2] - 1}` : null;
+  };
   const shortSeason = s => { const m = String(s).match(/^(\d{4})\D+(\d{2,4})$/); return m ? m[1].slice(2) + '/' + m[2].slice(-2) : s; };
   const POS_NAME = { POR: 'Portero', DEF: 'Defensa', MED: 'Centrocampista', DEL: 'Delantero' };
   /* Posiciones finas FIFA (clave pf del pack): nombre localizable y arquetipo
@@ -1058,6 +1063,61 @@ PCF.database = (() => {
   function viewSquad() {
     const { t, G } = api;
     const tm = teamOf(st.club, st.season), squad = squadOf(st.club, st.season), coach = coachInfo(st.club, st.season);
+    // Estado REAL de plantilla (spec ROADMAP 2026-12-08: la leyenda
+    // continúa/fichaje/ascendido/baja viva — antes solo vivía en los datos
+    // de ejemplo). Con plantilla real se deriva del diff de plantillas
+    // T-1 → T de la misma liga; cuando el pack de la temporada anterior
+    // no existe en el registro (la 2000/01 o los huecos de ligas menores)
+    // se cae al año de llegada f.j de los hechos. Sin spoilers por
+    // construcción: solo se mira al pasado de la temporada consultada —
+    // las bajas son las del verano previo, del mismo grano epistémico
+    // que los fichajes.
+    const y0s = yearOf(st.season);
+    const rcReal = realClub(st.club, st.season);
+    let bajas = [];
+    if (rcReal && rcReal.squad && rcReal.squad.length) {
+      const prevKey = prevSeasonKey(st.season);
+      const cdb = W().db().clubs[st.club];
+      const prevSlot = cdb && cdb.seasons && prevKey ? cdb.seasons[prevKey] : null;
+      const prevIds = prevSlot && prevSlot.squad && prevSlot.squad.length ? prevSlot.squad : null;
+      // Clave de cruce entre temporadas: el qid es estable; los ids
+      // sintéticos (club-pN) cambian de índice cada temporada y cruzan
+      // por nombre (misma persona, mismo literal en ambos packs).
+      const keyOf = pl => (pl.id && !/-p\d+$/.test(pl.id)) ? pl.id : 'n:' + String(pl.name || '').toLowerCase();
+      const marca = (pl, estaba) => {
+        if (estaba) return 'cont';
+        const f = pl.f || {};
+        return (f.hg0 && f.j === y0s && !f.pcl) ? 'up' : 'new';
+      };
+      if (prevIds) {
+        const prevPls = prevIds.map(id => playerInfo(id, prevKey)).filter(Boolean);
+        const prevKeys = new Set(prevPls.map(keyOf));
+        const curKeys = new Set(squad.map(keyOf));
+        squad.forEach(pl => { pl.status = marca(pl, prevKeys.has(keyOf(pl))); });
+        bajas = prevPls.filter(pp => !curKeys.has(keyOf(pp)));
+        bajas.forEach(pp => { pp.status = 'down'; });
+      } else {
+        // Sin diff posible: regla del año de llegada. Las bajas no se
+        // pueden saber sin la plantilla de T-1 — límite honesto.
+        squad.forEach(pl => {
+          const f = pl.f || {};
+          pl.status = (typeof f.j === 'number' && f.j >= y0s) ? marca(pl, false) : 'cont';
+        });
+        // La carga perezosa de T-1 corre paralela al prefetch vecino: si
+        // alimenta datos nuevos se repinta para que aparezcan las bajas
+        // (y el diff afina las marcas). Sin bucle: solo se repinta cuando
+        // de verdad llega un pack (fed > 0) y el contexto sigue siendo
+        // el de la plantilla que lo pidió.
+        if (prevKey && PCF.packboot && PCF.packboot.ensureLeague) {
+          const ctx = st.season + '|' + st.country + '|' + st.tier + '|' + st.club;
+          PCF.packboot.ensureLeague(prevKey, st.country, st.tier).then(fed => {
+            if (!fed || !visible) return;
+            if ((st.season + '|' + st.country + '|' + st.tier + '|' + st.club) !== ctx) return;
+            render();
+          });
+        }
+      }
+    }
     // Rediseño 2026-12-08: filas ricas — dorsal, edad y chip de media con
     // escala de color; el entrenador deja de flotar suelto y corona la
     // vista como cartel ancho de cristal alineado con las columnas.
@@ -1081,7 +1141,13 @@ PCF.database = (() => {
       </button>`;
     const col = (pos, label, cls) => {
       const jugadores = squad.filter(p => p.pos === pos);
-      return `<section class="db-col ${cls}"><h3 style="--c:${POS_COL[pos]}"><span>${E(t(label))}</span><b>${jugadores.length}</b></h3><div class="db-col__rows">${jugadores.map(row).join('') || `<p class="db-empty db-empty--s">${E(t('Sin jugadores.'))}</p>`}</div></section>`;
+      // Las bajas del verano se cuelgan al final de su columna con la
+      // marca roja: nunca fueron de ESTA plantilla, pero completan el
+      // movimiento del mercado (el contador de la cabecera solo cuenta
+      // la plantilla vigente).
+      const bj = bajas.filter(p => p.pos === pos);
+      const rows = jugadores.map(row).join('') + bj.map(row).join('');
+      return `<section class="db-col ${cls}"><h3 style="--c:${POS_COL[pos]}"><span>${E(t(label))}</span><b>${jugadores.length}</b></h3><div class="db-col__rows">${rows || `<p class="db-empty db-empty--s">${E(t('Sin jugadores.'))}</p>`}</div></section>`;
     };
     return `
       <button class="db-coachcard" data-db="coach"><span class="db-coachcard__lab">${E(t('Entrenador'))}</span><span class="db-coachcard__n">${E(coach.name || '—')}</span><span class="db-coachcard__go">›</span></button>
