@@ -390,6 +390,8 @@ PCF.i18n = (() => {
     "Pausa": ["Pausa", "Pause", "Pause", "Pauza", "Пауза", "一時停止", "暂停"],
     "Sin balón: repliegue y presión": ["Senza palla: ripiegamento e pressing", "Sans ballon : repli et pressing", "Ohne Ball: Rückzug und Pressing", "Bez piłki: cofanie i pressing", "Без мяча: отход и прессинг", "ボール非保持：撤退とプレス", "无球时：回撤与逼抢"],
     "Con balón: despliegue y flechas": ["Con palla: dispiegamento e frecce", "Avec ballon : déploiement et flèches", "Mit Ball: Entfaltung und Pfeile", "Z piłką: rozwinięcie i strzałki", "С мячом: развёртывание и стрелки", "ボール保持時：展開と矢印", "持球时：展开与箭头"],
+    "Con balón": ["Con palla", "Avec ballon", "Mit Ball", "Z piłką", "С мячом", "ボール保持", "持球"],
+    "Sin balón": ["Senza palla", "Sans ballon", "Ohne Ball", "Bez piłki", "Без мяча", "ボールなし", "无球"],
     "Simulación terminada": ["Simulazione terminata", "Simulation terminée", "Simulation beendet", "Symulacja zakończona", "Симуляция завершена", "シミュレーション終了", "模拟结束"],
     "Gol del rival": ["Gol avversario", "But adverse", "Gegentor", "Gol rywala", "Гол соперника", "相手のゴール", "对方进球"],
     "¡GOL!": ["GOL!", "BUT !", "TOR!", "GOL!", "ГОЛ!", "ゴール！", "进球！"],

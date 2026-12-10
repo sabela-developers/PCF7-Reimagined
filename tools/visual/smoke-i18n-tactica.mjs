@@ -23,13 +23,22 @@ const outDir = 'artifacts/visual';
 await mkdir(outDir, { recursive: true });
 
 /* Inventario del lote: las filas del bloque insertado en i18n.js. No se
-   duplican las 72 claves a mano; si alguien borra parte del bloque, esta
-   lectura lo delata al bajar del suelo de 70. */
+   duplican las claves a mano; si alguien borra parte de un bloque, esta
+   lectura lo delata al bajar del suelo. Desde la reescritura de la pizarra
+   hay DOS bloques acotados: el táctico clásico (que incluye las filas de
+   fase «Con balón»/«Sin balón» tras la insignia de despliegue) y el bloque
+   «Pizarra y simulador 2D de jugada» (herramientas, fases, marcaje y
+   laboratorio). */
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 const sec = i18nSrc.match(/\/\/ ----- Táctica avanzada, pizarra y tiradores -----([\s\S]*?)\n    "Informe del rival":/);
 if (!sec) throw new Error('no se encuentra el bloque i18n de táctica');
 const KEY_ROWS = [...sec[1].matchAll(/^    "((?:[^"\\]|\\.)*)": \[/gm)].map((m) => JSON.parse('"' + m[1] + '"'));
 if (KEY_ROWS.length < 70) throw new Error('inventario táctico sospechosamente corto: ' + KEY_ROWS.length);
+const sec2 = i18nSrc.match(/\/\/ ----- Pizarra y simulador 2D de jugada -----([\s\S]*?)\n  \};/);
+if (!sec2) throw new Error('no se encuentra el bloque i18n de la pizarra 2D');
+const KEY_ROWS2 = [...sec2[1].matchAll(/^    "((?:[^"\\]|\\.)*)": \[/gm)].map((m) => JSON.parse('"' + m[1] + '"'));
+if (KEY_ROWS2.length < 15) throw new Error('inventario de pizarra 2D sospechosamente corto: ' + KEY_ROWS2.length);
+const ALL_KEYS = KEY_ROWS.concat(KEY_ROWS2);
 
 const browser = await chromium.launch({ executablePath, headless: true });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
@@ -109,7 +118,7 @@ const missSinWhite = (arr) => arr.filter((k) => !WHITELIST.has(k));
 
 /* 1) Resolución directa del inventario completo en los siete idiomas. */
 console.log('=== RESOLUCIÓN DIRECTA DEL INVENTARIO ===');
-console.log('claves del bloque táctico:', KEY_ROWS.length);
+console.log('claves del bloque táctico:', KEY_ROWS.length, '+ bloque pizarra 2D:', KEY_ROWS2.length);
 const direct = await page.evaluate(({ keys }) => {
   const salida = {};
   for (const lang of ['it', 'fr', 'de', 'pl', 'ru', 'ja', 'zh']) {
@@ -130,7 +139,7 @@ const direct = await page.evaluate(({ keys }) => {
   PCF.i18n.setLang('es');
   PCF.i18n.missing.clear();
   return salida;
-}, { keys: KEY_ROWS });
+}, { keys: ALL_KEYS });
 for (const lang of ['it', 'fr', 'de', 'pl', 'ru', 'ja', 'zh']) {
   console.log(`  ${lang}: sin traducción=${direct[lang].length}`);
   check(direct[lang].length === 0, `${lang}: claves tácticas sin traducir: ${direct[lang].slice(0, 3).join(' | ')}`);
@@ -145,17 +154,20 @@ const EXPECT = {
   it: {
     tiradores: 'Tiratori', elegir: 'Scegli tiratori', penaltis: 'Rigori', avanzadas: 'Avanzate',
     general: 'Ampiezza', ataque: 'Attacco', defensa: 'Difesa', ball: 'Orientamento al pallone',
-    position: 'Copertura per ruolo', simulation: 'Simulazione azione', reset: 'Ripristina tattica avanzata'
+    position: 'Copertura per ruolo', simulation: 'Simulazione azione', reset: 'Ripristina tattica avanzata',
+    mover: 'Muovi', faseCon: 'Con palla', badgePizarra: 'Lavagna: con palla', simular: "Simula l'azione", marcar: 'Marcatura'
   },
   fr: {
     tiradores: 'Tireurs', elegir: 'Choisir les tireurs', penaltis: 'Penalties', avanzadas: 'Avancées',
     general: 'Largeur', ataque: 'Attaque', defensa: 'Défense', ball: 'Orientation ballon',
-    position: 'Marquage par poste', simulation: "Simulation d'action", reset: 'Réinitialiser les tactiques avancées'
+    position: 'Marquage par poste', simulation: "Simulation d'action", reset: 'Réinitialiser les tactiques avancées',
+    mover: 'Déplacer', faseCon: 'Avec ballon', badgePizarra: 'Tableau : avec ballon', simular: "Simuler l'action", marcar: 'Marquage'
   },
   de: {
     tiradores: 'Schützen', elegir: 'Schützen wählen', penaltis: 'Elfmeter', avanzadas: 'Erweitert',
     general: 'Breite', ataque: 'Angriff', defensa: 'Abwehr', ball: 'Ballorientierung',
-    position: 'Positionsorientierung', simulation: 'Spielzugsimulation', reset: 'Erweiterte Taktik zurücksetzen'
+    position: 'Positionsorientierung', simulation: 'Spielzugsimulation', reset: 'Erweiterte Taktik zurücksetzen',
+    mover: 'Bewegen', faseCon: 'Mit Ball', badgePizarra: 'Tafel: mit Ball', simular: 'Aktion simulieren', marcar: 'Deckung'
   }
 };
 
@@ -227,6 +239,14 @@ for (const lang of ['it', 'fr', 'de']) {
     check(ox <= 0, `${lang}/avanzadas/${tab}: rebosado lateral de ${ox}px`);
   }
   check(visibleIncludes(textos.simulation, exp.reset), `${lang}/simulacion: no se ve «${exp.reset}»`);
+  /* Positivos de la pizarra 2D interactiva en su render de modo edición:
+     herramienta, fase con balón, insignia de pizarra y botón de simular —
+     todo visible en el propio canvas de la pestaña sin entrar a simular. */
+  check(visibleIncludes(textos.simulation, exp.mover), `${lang}/simulacion: no se ve la herramienta «${exp.mover}»`);
+  check(visibleIncludes(textos.simulation, exp.marcar), `${lang}/simulacion: no se ve la herramienta «${exp.marcar}»`);
+  check(visibleIncludes(textos.simulation, exp.faseCon), `${lang}/simulacion: no se ve la fase «${exp.faseCon}»`);
+  check(visibleIncludes(textos.simulation, exp.badgePizarra), `${lang}/simulacion: no se ve la insignia «${exp.badgePizarra}»`);
+  check(visibleIncludes(textos.simulation, exp.simular), `${lang}/simulacion: no se ve el botón «${exp.simular}»`);
   /* Control semántico del homónimo: la posición larga de plantilla sigue
      siendo de jugador mientras la fase avanzada usa su propia acepción. */
   const hom = await page.evaluate(() => ({ fase: PCF.i18n.t('Defensa::fase'), pos: PCF.i18n.t('Defensa') }));
