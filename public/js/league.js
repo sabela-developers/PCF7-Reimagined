@@ -1734,8 +1734,6 @@ PCF.league = (() => {
     return true;
   }
 
-  const staffUpgradeCost = id => 30 * level(id);
-
   /* ---------- gestión de empleados (mega-prompt 2026-12-10) ----------
      Despedir cuesta la indemnización y apaga sus efectos al instante (los
      fx se recalculan de la plantilla viva). El mercado ofrece tres
@@ -1798,14 +1796,6 @@ PCF.league = (() => {
       }
     });
     return news;
-  }
-
-  function upgradeStaff(id) {
-    const l = level(id), cost = staffUpgradeCost(id);
-    if (l >= 5 || cost > S.money) return false;
-    ledger('Mejora: {role}', { role: '@' + D.staff.find(e => e.id === id).role }, -cost);
-    S.staffLevels[id] = l + 1;
-    return true;
   }
 
   function buyUpgrade(id) {
@@ -1876,7 +1866,7 @@ PCF.league = (() => {
     advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, resetAdvanced, tacticalReport,
     shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,
-    sign, promote, upgradeStaff, staffUpgradeCost, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
+    sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
     fmt, clamp
   };
 })();

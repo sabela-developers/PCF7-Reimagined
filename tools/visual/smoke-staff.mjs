@@ -15,7 +15,7 @@ const executablePath = [
 ].filter(Boolean).find((c) => existsSync(c));
 if (!executablePath) throw new Error('No Chrome/Edge');
 
-const url = process.argv[2] || 'http://127.0.0.1:5196/';
+const url = process.argv[2] || 'http://127.0.0.1:5194/';
 const outDir = 'artifacts/visual';
 await mkdir(outDir, { recursive: true });
 
@@ -141,7 +141,55 @@ const strip = await page.evaluate(() =>
 check(strip.length >= 3, `tira del escritorio con nombres: ${strip.join(' | ')}`);
 console.log('tira:', strip.join(' | '));
 
-/* 6) persistencia tras recarga */
+/* 6) las tarjetas de preparador/médico en entrenamiento y enfermería muestran
+   a la PERSONA REAL (deuda F1 cerrada 2026-12-10): antes enseñaban los
+   nombres de ficción de data.js (Carlos Menéndez / Dr. Villalón) y el nivel
+   plano obsoleto de staffLevels. */
+for (let i = 0; i < 4; i++) {
+  const cerrado = await page.evaluate(() => {
+    const md = document.querySelector('#modal');
+    return !md || md.hidden;
+  });
+  if (cerrado) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+}
+await page.locator('[data-open="alineacion"]:visible').first().click();
+await page.waitForTimeout(900);
+await page.locator('#screen [data-open="entrenamiento"]').first().click();
+await page.waitForTimeout(900);
+const cardEnt = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const lvl = PCF.league.level('preparador');
+  return {
+    nombre: document.querySelector('.ent__coachname')?.textContent || '',
+    esperado: s.staff2.preparador ? s.staff2.preparador.name : null,
+    efecto: document.querySelector('.ent__coacheff')?.textContent || '',
+    mulEsperada: '×' + (0.7 + 0.15 * lvl).toFixed(2),
+  };
+});
+check(cardEnt.esperado && cardEnt.nombre === cardEnt.esperado,
+  `entrenamiento: la tarjeta muestra al preparador real «${cardEnt.esperado}» (se lee «${cardEnt.nombre}»)`);
+check(cardEnt.nombre !== 'Carlos Menéndez', 'entrenamiento: sigue el nombre de ficción de data.js');
+check(cardEnt.efecto.includes(cardEnt.mulEsperada),
+  `entrenamiento: ritmo mostrado «${cardEnt.efecto}» sin la multiplicadora employee-driven ${cardEnt.mulEsperada}`);
+await page.locator('#screen [data-open="lesionados"]').first().click();
+await page.waitForTimeout(900);
+const cardLes = await page.evaluate(() => {
+  const s = PCF.league.state;
+  return {
+    nombre: document.querySelector('.ent__coachname')?.textContent || '',
+    esperado: s.staff2.medico ? s.staff2.medico.name : null,
+  };
+});
+check(cardLes.esperado && cardLes.nombre === cardLes.esperado,
+  `enfermería: la tarjeta muestra al médico real «${cardLes.esperado}» (se lee «${cardLes.nombre}»)`);
+check(cardLes.nombre !== 'Dr. Villalón', 'enfermería: sigue el nombre de ficción de data.js');
+console.log('tarjetas reales: entrenamiento=' + cardEnt.nombre + ' enfermería=' + cardLes.nombre);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(600);
+
+/* 7) persistencia tras recarga */
 await page.reload({ waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.PCF && PCF.league && PCF.league.state, { timeout: 20000 });
 await page.waitForTimeout(1500);
@@ -150,6 +198,35 @@ const persist = await page.evaluate(() => {
   return s && s.staff2 ? Object.keys(s.staff2).length : 0;
 });
 check(persist === 9, `empleados persisten tras recarga: ${persist}`);
+
+/* 8) jubilación: staffSeasonEnd en vivo produce las plantillas correctas
+   (deuda «retireundefined»: la clave rota no existe en el flujo enviado —
+   aquí queda blindado). Un empleado se retira (desaparece y lo cuenta el
+   diario) y otro avisa a 1 año con su plantilla de aviso. */
+const jubil = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const antes = s.news.length;
+  s.staff2.medico.age = s.staff2.medico.retireAt - 1;
+  s.staff2.preparador.age = s.staff2.preparador.retireAt - 2;
+  L.staffSeasonEnd();
+  const nuevas = s.news.slice(0, s.news.length - antes).map(n => ({
+    key: n.key, texto: PCF.i18n.t(n.key, n.params),
+  }));
+  return {
+    medicoVivo: !!s.staff2.medico,
+    claves: nuevas,
+    hayUndefined: nuevas.some(n => n.key.includes('undefined') || n.texto.includes('undefined')),
+    hayHuecos: nuevas.some(n => /\{(name|role|y)\}/.test(n.texto)),
+  };
+});
+check(!jubil.medicoVivo, 'jubilación: el médico retirado desaparece de la plantilla');
+check(jubil.claves.some(n => n.key === '{name} se retira del fútbol y deja vacante el puesto de {role}. Toca buscar sustituto.'),
+  'jubilación: falta la plantilla de retirada (claves: ' + jubil.claves.map(n => n.key.slice(0, 30)).join(' | ') + ')');
+check(jubil.claves.some(n => n.key === '{name} ({role}) se jubila al final de la próxima temporada. Hay que planificar la sucesión ya.'),
+  'jubilación: falta la plantilla de aviso a 1 año');
+check(!jubil.hayUndefined, 'jubilación: «undefined» en clave o texto — retireundefined reapareció');
+check(!jubil.hayHuecos, 'jubilación: huecos sin rellenar en las noticias');
+console.log('jubilación:', jubil.claves.map(n => n.texto.slice(0, 60)).join(' // '));
 
 await browser.close();
 console.log('\n--- smoke-staff ---');

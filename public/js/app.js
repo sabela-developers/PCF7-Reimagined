@@ -906,7 +906,7 @@
       const useStaff = window.STAFF && s.staff2;
       const ATTR_ES = { investigacion: 'Investigación', analisis: 'Análisis', negociacion: 'Negociación', descubrimiento: 'Descubrimiento',
         asistencia_tactica: 'Asistencia táctica', observacion: 'Observación', entrenamiento: 'Entrenamiento', motivacion: 'Motivación',
-        diagnostico: 'Diagnóstico', prevencion: 'Prevención', evaluacion: 'Evaluación', seguimiento: 'Seguimiento',
+        diagnostico: 'Diagnóstico', prevencion: 'Prevención', evaluacion: 'Evaluación', seguimiento: 'Seguimiento::medico',
         planificacion: 'Planificación', control_gastos: 'Control de gastos', financiacion: 'Financiación', inversiones: 'Inversiones',
         organizacion: 'Organización', deteccion: 'Detección', resistencia: 'Resistencia', fuerza: 'Fuerza', velocidad: 'Velocidad',
         recuperacion: 'Recuperación', gestion: 'Gestión', mantenimiento: 'Mantenimiento', recursos: 'Recursos',
@@ -1236,10 +1236,9 @@
       /* El preparador físico dirige todas las categorías en este modelo (no
          hay un técnico por categoría como en el PCF7 original): su nivel
          multiplica el ritmo de progreso de todo el mundo. */
-      const prep = D.staff.find(e => e.id === 'preparador');
-      const lvl = s.staffLevels.preparador || 1;
+      const prep = staffPerson('preparador');
+      const lvl = L.level('preparador');
       const mul = (0.7 + 0.15 * lvl).toFixed(2);
-      const cost = L.staffUpgradeCost('preparador');
 
       const conteo = {};
       Object.values(s.training || {}).forEach(tr => { conteo[tr.cat] = (conteo[tr.cat] || 0) + 1; });
@@ -1268,7 +1267,7 @@
               <div class="ent__coachinfo">
                 <div class="ent__coachname">${esc(prep.name)}</div>
                 <div class="ent__coachrole">${esc(t(prep.role))}</div>
-                ${levelBars(lvl)}
+                ${levelBars(Math.round(lvl))}
                 <div class="ent__coacheff">${t('Ritmo de progreso')} <b>×${mul}</b></div>
               </div>
               
@@ -1342,11 +1341,10 @@
       /* El médico gobierna la enfermería entera en este modelo: previene en
          el partido y acelera la recuperación semanal. No hay fisioterapeuta
          separado como en el PCF7 original — decisión documentada. */
-      const med = D.staff.find(e => e.id === 'medico');
-      const lvl = s.staffLevels.medico || 1;
+      const med = staffPerson('medico');
+      const lvl = L.level('medico');
       const riesgo = Math.round((0.2 - (lvl - 3) * 0.04) * 100);
       const recup = lvl * 10;
-      const cost = L.staffUpgradeCost('medico');
 
       const lesionados = rows.filter(p => p.injured);
       const costeSem = lesionados.reduce((sum, p) => sum + (L.injuryInfo(p) || { cost: 0 }).cost, 0);
@@ -1385,7 +1383,7 @@
               <div class="ent__coachinfo">
                 <div class="ent__coachname">${esc(med.name)}</div>
                 <div class="ent__coachrole">${esc(t(med.role))}</div>
-                ${levelBars(lvl)}
+                ${levelBars(Math.round(lvl))}
                 <div class="ent__coacheff">${t('Riesgo de lesión')} <b>~${riesgo}%</b></div>
                 <div class="ent__coacheff">${t('Recuperación acelerada')} <b>${recup}%/${t('sem')}</b></div>
               </div>
@@ -2191,13 +2189,15 @@
 
     staff(id) {
       const e = D.staff.find(x => x.id === id);
+      const person = staffPerson(id);
       const r = staffReport(e);
-      const lvl = S().staffLevels[id];
+      const lvl = Math.round(L.level(id));
+      const salario = person.emp ? ` · ${t('Sueldo')} ${fmtMoney(person.emp.salary)} ${unitM()}/${t('año')}` : '';
       return {
-        tag: t('Empleado'), title: `${t(e.role)} · ${e.name}`,
-        html: `<div class="report"><div class="report__portrait">${G.portrait(e)}</div>
+        tag: t('Empleado'), title: `${t(e.role)} · ${person.name}`,
+        html: `<div class="report"><div class="report__portrait">${G.portrait(person)}</div>
           <div class="report__body"><blockquote>“${esc(r.quote)}”</blockquote>
-            ${levelBars(lvl)}<p class="muted">${`${t('Nivel {n}/5', { n: lvl })} · ${t('Sueldo')} ${fmtMoney(e.salary)} ${unitM()}/${t('año')}`}</p>
+            ${levelBars(lvl)}<p class="muted">${`${t('Nivel {n}/5', { n: lvl })}${salario}`}</p>
             <div class="report__actions"><button class="btn btn--go" data-open="${e.link}">${t('Ir a {s}', { s: t(LINK_LABEL[e.link]) })}</button>
             <button class="btn btn--ghost" data-open="empleados">${t('Ver todos los empleados')}</button></div></div></div>`
       };
@@ -2728,7 +2728,6 @@
       if (L.promote(id)) { Sound.save(); toast(t('{name} ya es jugador del primer equipo', { name: y ? y.name : '' })); }
       refresh(); renderAll();
     },
-    'upgrade-staff'(id) { if (L.upgradeStaff(id)) Sound.save(); refresh(); renderAll(); },
     'fire-staff'(id) { if (L.fireStaff(id)) Sound.save(); refresh(); renderAll(); },
     'hire-staff'(arg) {
       const [role, idx] = arg.split(':');

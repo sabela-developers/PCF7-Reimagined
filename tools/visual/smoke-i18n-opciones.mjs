@@ -273,8 +273,10 @@ async function revisarStaff(lang) {
   const miss = missSinWhite(missAll);
   const ox = await medirXModal();
   const pie = await page.evaluate(() => document.querySelector('#modal-body .report__body .muted')?.textContent || '');
+  /* El nivel del pie es el employee-driven redondeado (sistema F1 2026-12-10:
+     la persona real gobierna el puesto; staffLevels quedó vestigial). */
   const exp = await page.evaluate(() => {
-    const lvl = PCF.league.state.staffLevels.secretario;
+    const lvl = Math.round(PCF.league.level('secretario'));
     return { nivel: PCF.i18n.t('Nivel {n}/5', { n: lvl }) };
   });
   console.log(`  ${lang}/staff: fallback=${miss.length} overflowX=${ox}`);
