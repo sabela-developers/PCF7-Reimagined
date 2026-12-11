@@ -1,3 +1,56 @@
+## SESION 2026-12-11 (mañana II, paralela nocturna): SLICE 4 EXTENDIDO — careerId anti-contaminación, presupuesto escalado por mérito y memoria con nombres crudos
+
+- INTEGRACIÓN LIMPIA: esta sesión arrancó antes de que la diurna
+  commiteara el núcleo del slice 4 (3a33fce) y construyó sobre el mismo
+  WIP compartido del árbol. La extensión es estrictamente aditiva sobre
+  ese núcleo — no hay divergencia, solo piezas que faltaban.
+- IMPLEMENTADO (sobre el núcleo de la diurna):
+  · Nombres CRUDOS en la memoria — el núcleo capturaba compName() ya
+    traducido y el palmarés quedaba congelado en el idioma de la captura
+    al cambiar de lengua. Ahora palmares/history guardan el nombre del
+    pack sin traducir y la vista lo pasa por tData() al pintar
+    (disciplina del marcador '@@': lo persistido es dato). Verificado
+    con la captura hecha EN ALEMÁN: la T+1 pinta correcto.
+  · El historial ganó la liga cruda de cada temporada («2000/2001 · La
+    Liga») en vez del marcador genérico «Segunda».
+  · Presupuesto escalado por la posición final (la pieza del diseño §5.7
+    que el núcleo no implementó): la directiva premia la temporada
+    cerrada — campeón x1.5, puestos 2-4 x1.25, 5ª-8ª x1.1, resto x1.0,
+    sin castigo. La tesorería arrastrada sigue exacta (decisión de la
+    diurna intacta: sin inyección en la caja).
+  · careerId anti-contaminación — la migración del §8 saldada: la clave
+    del save lleva temporada+país+tier+equipo, así que una carrera nueva
+    con el mismo equipo y temporada colisionaba con el save huérfano de
+    la carrera muerta y load() lo resucitaba entero (dinero, resultados
+    y palmarés ajenos). Ahora prepare() acuña una careerId por carrera
+    nueva, inject() migra los payloads legados persistiéndola, viaja
+    intacta en las transiciones y load()/hasSave() la verifican: id
+    distinta, save rechazado y no ofrecido — no destructivo, el huérfano
+    nunca carga pero no se borra. Tolerante con legados pre-feature.
+  · hasSave() valida la careerId — la UI de «Cargar liga» ya no ofrece
+    saves ajenos.
+- VERIFICADO: smoke-carrera reescrito y ampliado 13 -> 30 aserciones,
+  30/30 PASS 0 errores JS (carrera limpia sin invención de memoria,
+  careerId, presupuesto base y x1.5 exactos, caja exacta cruzando,
+  ledger honesto, historial real, palmarés coherente forzado, save/load
+  con progreso y memoria, save manipulado con careerId ajena RECHAZADO
+  con arranque limpio y restauración abierta, cierre T+1 en alemán).
+  Regresión entera en verde sobre el árbol final: entretemporada 13/13,
+  cantera 24/24, multiple 25/25, ascensos 40/40, grabación OK, retro OK,
+  filial OK, npm test 18/18, build OK, huérfanas i18n 0.
+- OJO harness: tras recargas simples el juego aterriza en el launcher,
+  no en el escritorio — hay que reentrar por la vía real (manager ->
+  Cargar liga) antes de medir DOM. Patrón copiado de smoke-grabacion.
+- TRONCO ENTRE-TEMPORADAS CERRADO (5/5). Continuación natural, en orden:
+  · la deuda viva: regeneración de cantera a medio plazo (debut_year
+    reales se agotan en T+3 de la semilla — el mundo envejece sin relevo)
+  · consumidores de reputación si se construye / economía degradada en
+    Segunda / continuidad de empleados y táctica entre temporadas
+  · y el plan general pendiente del usuario: composición panorámica
+    integrada empezando por el launcher (prueba de concepto), medias
+    reales FIFA/FC vía SoFIFA (prioridad alta declarada), harvester de
+    imágenes y perfiles — revisar ROADMAP antes de decidir.
+
 ## SESION DIURNA 2026-12-11 (mañana): SLICE 4 CERRADO — el estado de carrera cruza las temporadas (3a33fce)
 
 - ENTRE-TEMPORADAS COMPLETO: los 5 slices (0-4) hechos y verificados.

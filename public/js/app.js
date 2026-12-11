@@ -2335,16 +2335,18 @@
         const copas = copaRows ? `<section class="fin__sec"><h4 class="fin__sect">${t('Copas y torneos')}</h4>${copaRows}</section>` : '';
         /* La memoria de la carrera (slice 4): el palmarés acumulado con el
            club y el historial de temporadas cruzan la transición. Solo se
-           pinta cuando hay pasado — la primera temporada no lo tiene. */
+           pinta cuando hay pasado — la primera temporada no lo tiene. Los
+           nombres persistidos van CRUDOS y se traducen aquí con tData:
+           cambiar de idioma traduce también el pasado. */
         const career = s.career;
         const palmRows = career && career.palmares && career.palmares.length
           ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu palmarés con el club')}</h4>` +
-            career.palmares.map(w => `<div class="fin__coparow"><span class="fin__copaname">${esc(w.name)}</span>
+            career.palmares.map(w => `<div class="fin__coparow"><span class="fin__copaname">${esc(tData(w.name))}</span>
               <span class="fin__vs">${esc(w.season)}</span></div>`).join('') + '</section>'
           : '';
         const histRows = career && career.history && career.history.length
           ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu historial en el club')}</h4>` +
-            career.history.map(hh => `<div class="fin__coparow"><span class="fin__copaname">${esc(hh.season)}${hh.div === 2 ? ' · ' + t('Segunda') : ''}</span>
+            career.history.map(hh => `<div class="fin__coparow"><span class="fin__copaname">${esc(hh.season)}${hh.league ? ' · ' + esc(tData(hh.league)) : ''}</span>
               <span class="fin__vs">${hh.pos}º — ${t('{n} puntos', { n: hh.pts })} (${hh.pg}-${hh.pe}-${hh.pp})</span></div>`).join('') + '</section>'
           : '';
         return {
@@ -3017,9 +3019,12 @@
         pts: me.pts, pg: me.pg, pe: me.pe, pp: me.pp, gf: me.gf, gc: me.gc,
         leagueChampion: !!(rows[0] && rows[0].team.id === U),
         leagueName: D.leagueName || '',
+        /* Los nombres viajan CRUDOS (el nombre del pack): el palmarés se
+           traduce con tData() al pintarse — guardarlo ya traducido lo
+           congelaría en el idioma de la captura. */
         cupsWon: Object.keys(s.cups || {})
           .filter(k => s.cups[k] && s.cups[k].champion)
-          .map(k => ({ id: k, name: compName(L.COMPS[k]) })),
+          .map(k => ({ id: k, name: (L.COMPS[k] || {}).name || k })),
       };
       PCF.packboot.continueSeason(L.state.squad, L.state.youthPlus, tablaFinal, snap).then(ok => {
         if (!ok) toast(t('No se pudo cerrar la temporada — inténtalo de nuevo.'));

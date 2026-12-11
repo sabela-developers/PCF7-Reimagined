@@ -630,10 +630,14 @@ PCF.evolution.career = (() => {
      {
        seasons: nº de temporadas cerradas con el club,
        palmares: [{ season, comp, name }] en orden cronológico,
-       history:  [{ season, div, pos, pts, pg, pe, pp, gf, gc }] idem,
+       history:  [{ season, div, league, pos, pts, pg, pe, pp, gf, gc }] idem,
        money:    la caja al cerrar la última temporada — semilla de la
                  siguiente; durante la temporada la verdad viva es S.money.
      }
+     Los `name`/`league` son los nombres CRUDOS del pack — la vista los
+     pasa por tData() al pintar. Guardarlos ya traducidos congelaría el
+     palmarés en el idioma de la captura: lo persistido es dato, la
+     traducción es del momento de mostrar (disciplina del marcador '@@').
 
      closeSeason(prev, snap): una temporada más. snap lo arma la vista de
      cierre desde el estado real del motor:
@@ -649,6 +653,7 @@ PCF.evolution.career = (() => {
     c.history.push({
       season: snap.season,
       div: snap.div || 1,
+      league: snap.leagueName || '',
       pos: snap.pos, pts: snap.pts,
       pg: snap.pg, pe: snap.pe, pp: snap.pp,
       gf: snap.gf, gc: snap.gc,

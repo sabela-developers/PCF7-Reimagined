@@ -406,7 +406,85 @@ quiera jugar sueltas.
   OJO derivado de la composición: el pipeline de debutantes reales se
   agota tras el último debut_year de la semilla (T+3) — la regeneración
   de cantera a medio plazo es deuda viva de este slice.
-- **Slice 4 — Estado de carrera + grabación real** (converge con el ROADMAP).
+- **Slice 4 — Estado de carrera + grabación real** — HECHO (2026-12-11
+  mañana, verificado end-to-end con `tools/visual/smoke-carrera.mjs`
+  30/30 y cero errores JS). La grabación real del ROADMAP quedó cerrada
+  el 2026-12-11 (huella de progreso, reversión de verdad, beforeunload);
+  lo que quedaba era el estado de carrera. OJO al parte de integración:
+  el núcleo lo cerró la sesión diurna (3a33fce) y esta sesión lo extendió
+  en la misma mañana trabajando sobre el mismo árbol compartido — la
+  integración fue limpia porque la extensión es estrictamente aditiva
+  sobre ese núcleo. Lo construido, con el diseño que se escribió antes
+  de codificar:
+
+  · *El objeto `career` y su ciclo de vida* (sesión diurna): la verdad
+    vive en el payload de arranque (`payload.career`), salta a `S.career`
+    al nacer la temporada (se graba y carga con el save sin trabajo
+    extra) y se recompone UNA vez por cierre en la transición:
+    `closeSeason(prev, snap)` suma la temporada que acaba de jugarse.
+    Forma: `{seasons, palmares: [{season, comp, name}], history: [{season,
+    div, league, pos, pts, pg, pe, pp, gf, gc}], money}`. La caja NO vive
+    en career durante la temporada — la verdad viva es S.money;
+    career.money es solo la semilla del arranque siguiente. Reputación
+    fuera: nada la consumiría aún y el estado sin consumidor es mentira
+    en reposo (decisión de inventario honesto, ambas sesiones igual).
+  · *La tesorería arrastra EXACTA* (sesión diurna): `money` del cierre →
+    `money` del arranque, con su entrada de ledger honesta «Saldo
+    arrastrado de la temporada anterior». Sin inyección de directiva en
+    la caja: el ahorro de la carrera importa de verdad.
+  · *Nombres de competición CRUDOS en la memoria* (extensión — defecto
+    cazado en el núcleo): palmares/history guardan el nombre del pack
+    sin traducir y la vista lo pasa por `tData()` al pintar. El núcleo
+    capturaba `compName()` ya traducido: el palmarés quedaba congelado
+    en el idioma de la captura al cambiar de lengua. Misma disciplina
+    que el marcador '@@' de las noticias: lo persistido es dato, la
+    traducción es del momento de mostrar. El historial ganó además la
+    liga cruda de cada temporada («2000/2001 · La Liga») en vez del
+    marcador genérico «Segunda».
+  · *Presupuesto escalado por la posición final* (extensión — la pieza
+    del §5.7 que el núcleo no implementó): la directiva premia la
+    temporada cerrada escalando el presupuesto base de fuerza (×1.5
+    campeón, ×1.25 posiciones 2-4, ×1.1 de la 5ª a la 8ª, ×1.0 el resto
+    — sin castigo: la tesorería arrastrada ya refleja la temporada). El
+    presupuesto es permiso de gasto de una temporada, no caja: lo no
+    gastado no arrastra (v1 documentado). Los salarios se revalúan solos
+    al recomputarse por media/edad evolucionada en el arranque — la
+    renegociación abstracta del §5.7 sale gratis.
+  · *Identidad de carrera anti-contaminación* (extensión — la migración
+    del §8, que era deuda desde el slice 1): la clave del save lleva
+    temporada+país+tier+equipo, así que una carrera NUEVA con el mismo
+    equipo y temporada colisionaba con el save huérfano de la carrera
+    muerta — load() lo resucitaba con su dinero, sus resultados y su
+    palmarés. Pieza: `careerId` mintado en prepare() para cada carrera
+    nueva, migrado en inject() para los payloads legados (se acuña y se
+    persiste en el propio payload), estampado en S al nacer la temporada
+    y verificado en load() y hasSave(): id presente en ambos lados y
+    distinto → save rechazado y no ofrecido en «Cargar liga». Tolerante
+    cuando falta en cualquiera de los dos lados (legados pre-feature: se
+    adoptan, no se puede saber mejor). No destructivo: el save huérfano
+    no se borra, simplemente nunca carga.
+  · *Visible en el cierre* (vertical slice): la pantalla de fin de
+    temporada muestra «Tu palmarés con el club» y «Tu historial en el
+    club» cuando hay pasado — la primera temporada no lo tiene y no se
+    inventa. Las filas usan claves existentes; las 3 claves nuevas de
+    sección/ledger estaban ya traducidas a los 7 idiomas en HEAD.
+  · Verificado (30/30): arranque limpio sin career ni invención,
+    careerId acuñada y estampada, presupuesto de T1 al base, cierre
+    forzado a campeón de liga y copa, caja exacta cruzando, ledger
+    honesto, presupuesto ×1.5 exacto, careerId intacta en la transición,
+    historial con posición/puntos/liga reales, palmarés coherente con
+    los títulos forzados, nombres crudos superando la captura EN ALEMÁN,
+    save/load con progreso y memoria intactos, save con careerId ajena
+    RECHAZADO (arranque limpio, memoria del payload, rechazo no
+    destructivo, restauración abierta), cierre de la T+1 pintando
+    palmarés e historial EN ALEMÁN sin fallback en las claves nuevas.
+    Regresión entera en verde: entretemporada 13/13, cantera 24/24,
+    multiple 25/25, ascensos 40/40, grabación 38/38, retro, filial,
+    npm test 18/18, build, huérfanas i18n 0.
+  · Fuera de este slice (deuda documentada): continuidad de empleados y
+    de táctica entre temporadas, economía degradada en Segunda, la
+    regeneración de cantera a medio plazo ya conocida y la reputación.
+
 
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
@@ -427,20 +505,27 @@ Cada slice es una tanda o dos, con harness propio en tools/visual/.
    carrera): recomendación, slice 0 y 1 no dependen de ella; el 4 sí.
    (Sin respuesta explícita — se asume la recomendación salvo corrección.)
 
-ENTRE-TEMPORADAS DESBLOQUEADO — en construcción desde 2026-12-11.
-Slices 0, 1, 2 y 3 (ambas mitades) hechos y verificados; el 4 — estado de
-carrera + grabación real, que converge con el ROADMAP — es la continuación
-natural. Deuda viva conocida: la regeneración de cantera a medio plazo (el
-pipeline de debutantes reales se agota tras el último debut_year de la
-semilla, T+3) y, acotada, la rama de permanencia en Segunda sin control
-directo de harness.
+ENTRE-TEMPORADAS COMPLETO (2026-12-11 mañana): los 5 slices (0-4) hechos
+y verificados — la carrera continua es real: mundo vivo, cantera anual,
+ascensos/descensos, Segunda jugable y memoria de carrera (dinero,
+palmarés, historial e identidad) cruzando las temporadas. Deuda viva
+conocida: la regeneración de cantera a medio plazo (el pipeline de
+debutantes reales se agota tras el último debut_year de la semilla, T+3),
+la continuidad de empleados y de táctica entre temporadas, la economía
+degradada en Segunda y, acotada, la rama de permanencia en Segunda sin
+control directo de harness.
 
 ## 8. Riesgos y límites conocidos
 
-- **El save mono-temporada y la grabación provisional**: la transición
-  invalida la clave actual (lleva la temporada en el nombre). Migración a
-  diseñar en slice 1 — no subestimarla, es la pieza con más probabilidad de
-  bug sutil.
+- **El save mono-temporada — SALDADO 2026-12-11 mañana** (slice 4,
+  extensión): la clave lleva temporada+país+tier+equipo y colisionaba
+  entre una carrera muerta y una nueva con mismo equipo y temporada. La
+  `careerId` distingue el save de cada carrera: se acuña en prepare() (o
+  en inject() para legados, persistiéndose en el payload), viaja intacta
+  en las transiciones y se verifica en load()/hasSave() — id distinta,
+  save rechazado, no destructivo. Registro histórico del riesgo: la
+  transición invalida la clave que lleva la temporada en el nombre y los
+  saves huérfanos se acumulaban sin control.
 - **El índice ligero de rivales no tiene edad**: envejecer med de rivales
   exige añadir edad/potencial al índice ligero en el derive (crece un poco,
   documentado en su comentario) o re-descargar el pack en la transición

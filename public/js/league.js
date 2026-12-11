@@ -172,6 +172,10 @@ PCF.league = (() => {
          temporadas; la caja vive en money. Solo existe en carreras con
          transición — una partida recién empezada aún no tiene pasado. */
       career: D.career ? { seasons: D.career.seasons || 0, palmares: D.career.palmares || [], history: D.career.history || [] } : null,
+      /* La identidad de la carrera se estampa en el save: load() la
+         verifica contra la del payload vivo y rechaza el save de una
+         carrera muerta que pise la misma clave (anti-contaminación). */
+      careerId: D.careerId || null,
       news: [],
       unread: 0,
       lastMatch: null,
@@ -2254,6 +2258,15 @@ PCF.league = (() => {
       if (!raw) return false;
       const s = JSON.parse(raw);
       if (!s || s.version !== VERSION) return false;
+      /* Anti-contaminación de carreras (slice 4): el save lleva la
+         identidad de la carrera que lo escribió. Si ambos lados la
+         conocen y no coinciden, este save es de una carrera muerta que
+         pisó la misma clave de temporada+equipo — cargarlo resucitaría
+         su dinero, sus resultados y su palmarés en la carrera viva.
+         Rechazado, no borrado. Tolerante cuando falta en cualquiera de
+         los dos lados: los legados pre-feature se adoptan (no se puede
+         saber mejor) y quedan estampados al normalizar. */
+      if (s.careerId && D.careerId && s.careerId !== D.careerId) return false;
       S = s;
       if (window.STAFF) {
         const avg = S.squad.reduce((a, p) => a + p.med, 0) / Math.max(1, S.squad.length);
@@ -2267,6 +2280,12 @@ PCF.league = (() => {
       normalizeWages();
       normalizeRatings();
       if (!Array.isArray(S.youthPlus)) S.youthPlus = [];
+      /* Migración de la identidad de carrera: el save legado que se adopta
+         queda estampado con la id del payload vivo; los saves sin career
+         (primera temporada de una carrera pre-feature) lo normalizan a
+         null — no hay pasado que inventar. */
+      if (!S.careerId && D.careerId) S.careerId = D.careerId;
+      if (typeof S.career === 'undefined') S.career = null;
       /* La referencia se toma TRAS normalizar: la migración de campos al
          cargar no es progreso del usuario y no debe ensuciar la huella. */
       savedFingerprint = fingerprint();
@@ -2274,7 +2293,19 @@ PCF.league = (() => {
     } catch (e) { return false; }
   }
   function hasSave() {
-    try { return !!localStorage.getItem(KEY); } catch (e) { return false; }
+    /* «Hay grabación» significa grabación CARGABLE por esta carrera: un
+       save con careerId ajena existe en la clave pero load() lo
+       rechazaría — ofrecerlo en «Cargar liga» o contarlo en el aviso de
+       salida mentiría. Misma tolerancia que load(): sin id en alguno de
+       los dos lados, el save legado cuenta. */
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      if (!s || s.version !== VERSION) return false;
+      if (s.careerId && D.careerId && s.careerId !== D.careerId) return false;
+      return true;
+    } catch (e) { return false; }
   }
   function reset() {
     try { localStorage.removeItem(KEY); } catch (e) { /* sin almacenamiento */ }

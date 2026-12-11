@@ -127,12 +127,30 @@ PCF.packboot = (() => {
     }
     // Cada partida guarda en su propia clave para no mezclar ligas.
     D.saveKey = ['pcf7', String(p.season).replace(/\//g, '-'), p.country, p.tier, p.team].join('-');
+    /* careerId (slice 4): la identidad de la carrera contra la
+       contaminación de saves — la clave de grabación colisiona entre una
+       carrera muerta y una nueva con mismo equipo y temporada. Los
+       payloads legados no la traen: se acuña aquí y se persiste en el
+       propio payload (migración no destructiva — el save legado se
+       adopta porque no se puede saber mejor). */
+    if (!p.careerId) {
+      p.careerId = mintCareerId();
+      try { localStorage.setItem(BOOT_KEY, JSON.stringify(p)); } catch (e) { /* sin persistencia: vive en memoria */ }
+    }
+    D.careerId = p.careerId;
     /* originSeason: la temporada semilla de la carrera — el ancla de la
        composición divergente (slice 3). Las partidas arrancadas antes de
        su existencia no lo traen: el fallback es la temporada del propio
        payload (límite documentado — esas carreras legadas reanclan como
        el comportamiento antiguo, no hay forma de reconstruir su origen). */
-    return { season: p.season, country: p.country, tier: Number(p.tier), team: p.team, originSeason: p.originSeason || p.season };
+    return { season: p.season, country: p.country, tier: Number(p.tier), team: p.team, originSeason: p.originSeason || p.season, careerId: p.careerId };
+  }
+
+  /* Id de carrera: único por carrera nacida, sin semántica — solo sirve
+     para distinguir el save de una carrera del de otra que pisa la misma
+     clave. Tiempo + azar en base36, sobra para un solo navegador. */
+  function mintCareerId() {
+    return 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
   }
 
   const booted = inject();
@@ -731,8 +749,11 @@ PCF.packboot = (() => {
       const payload = derive(pack, sel, entry, intl);
       /* La carrera nace aquí: la temporada semilla queda anclada en el
          payload — la composición divergente de las transiciones futuras
-         se computa siempre desde ESTE pack (slice 3). */
+         se computa siempre desde ESTE pack (slice 3). Y con ella nace
+         su identidad (slice 4): el save de esta carrera no lo cargará
+         ninguna otra que pise la misma clave de temporada+equipo. */
       payload.originSeason = sel.season;
+      payload.careerId = mintCareerId();
       try {
         localStorage.setItem(BOOT_KEY, JSON.stringify(payload));
         sessionStorage.setItem('pcf7-entrar', '1');
@@ -1062,9 +1083,21 @@ PCF.packboot = (() => {
       /* Estado de carrera (slice 4): la memoria que cruza las temporadas.
          Se compone del career del payload anterior más el cierre real de
          la temporada que acaba de jugarse — sin el snapshot no hay career
-         (transición invocada a pelo: degradación honesta). */
+         (transición invocada a pelo: degradación honesta). La identidad
+         de la carrera viaja intacta: es la misma carrera, no una nueva. */
       if (snap && PCF.evolution.career) {
         payload.career = PCF.evolution.career.closeSeason(prevPayload.career || null, snap);
+      }
+      payload.careerId = prevPayload.careerId || (booted && booted.careerId) || mintCareerId();
+      /* La directiva premia la temporada cerrada: el presupuesto de
+         fichajes nuevo escala sobre el base de la fuerza según la
+         posición final (campeón ×1.5, puestos 2-4 ×1.25, de la 5ª a la
+         8ª ×1.1, el resto ×1.0 — sin castigo: la tesorería arrastrada ya
+         refleja la temporada). Sin snapshot no hay mérito medible y el
+         presupuesto queda en el base. */
+      if (snap && payload.economy && typeof payload.economy.startBudget === 'number') {
+        const factor = snap.pos === 1 ? 1.5 : snap.pos <= 4 ? 1.25 : snap.pos <= 8 ? 1.1 : 1;
+        payload.economy.startBudget = Math.round(payload.economy.startBudget * factor);
       }
       try {
         localStorage.setItem(BOOT_KEY, JSON.stringify(payload));
