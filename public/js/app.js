@@ -802,6 +802,281 @@
     PCF.tacsim.mount(root);
   }
 
+  /* ---------- trasplante de tácticas: puente con la página original ----------
+     public/tacpro.html es la pizarra original del usuario casi intacta
+     (parches mínimos marcados [PCF7]: sus const globales expuestas en
+     window.PCFPRO y los nombres de equipo dinámicos). Este puente la siembra
+     tras cada carga del iframe con la verdad del manager — SOLO IDA en esta
+     pieza: lo que el míster dibuje dentro aún no vuelve al modelo que el
+     partido consume (eso es el paso 3c, con la migración al modelo rico ya
+     aceptada por el usuario). El reloj RAF de la página corre siempre como
+     en el original — no hace falta pausa: el iframe vive solo mientras la
+     pantalla está abierta (al cerrarla o repintarla se destruye el
+     documento) y el navegador estrangula RAF en pestañas ocultas. */
+  function seedTacPro(win) {
+    const pro = win.PCFPRO;
+    if (!pro || !pro.state) return false;
+    const noteEl = document.querySelector('#scr-body [data-tacpro-note]');
+    const s = S();
+    if (!s || !Array.isArray(s.squad) || s.squad.length < 11 || !Array.isArray(s.xi) || s.xi.length < 11) {
+      /* Control negativo honesto: sin carrera no hay once que sembrar — la
+         página queda con su equipo de demostración y la barra lo dice. En el
+         flujo real no se da (Tácticas solo existe dentro del manager). */
+      if (noteEl) noteEl.textContent = t('Sin partida cargada: la pizarra muestra el equipo de demostración');
+      return false;
+    }
+    if (noteEl) noteEl.textContent = '';
+    const st = pro.state;
+    const doc = win.document;
+
+    /* Geometría: la página es horizontal normalizada (x: 0 portería propia →
+       1 la rival; y: 0 banda superior → 1 inferior); el juego guarda el
+       sistema en vertical porcentual (x anchura, y=90 la portería propia).
+       La conversión es la rotación del laboratorio tacsim — la misma para el
+       once y para el espejo rival, como allí. */
+    const v2h = (vx, vy) => ({ x: 1 - vy / 100, y: vx / 100 });
+    const cx = v => Math.max(0.03, Math.min(0.97, v));
+    const cy = v => Math.max(0.05, Math.min(0.95, v));
+    const POSG = { POR: 'GK', DEF: 'DF', MED: 'MF', DEL: 'FW' };
+    const attrOf = (p, k) => (p.params && p.params[k]) || clamp(Math.round((p.med || 70) * 0.92), 40, 99);
+
+    const slots = D.formations[s.formation] || [];
+    /* El once en el orden del sistema. La página exige exactamente 11 fichas
+       y portero en el índice 0 (su simulación para los tiros con la media de
+       esa casilla); los huecos del once se rellenan con el mejor suplente
+       disponible del puesto — relleno de LABORATORIO que no toca el xi real
+       (la página no admite casillas vacías). */
+    const used = new Set();
+    const inXi = new Set(s.xi.filter(Boolean));
+    const fill = pos => {
+      const c = s.squad.filter(p => !used.has(p.id) && !inXi.has(p.id) && !p.injured)
+        .sort((a, b) => ((b.pos === pos) - (a.pos === pos)) || (b.med - a.med))[0];
+      return c || s.squad.filter(p => !used.has(p.id) && !inXi.has(p.id) && !p.injured).sort((a, b) => b.med - a.med)[0]
+        || s.squad.find(p => !used.has(p.id) && !inXi.has(p.id)) || null;
+    };
+    const xiPlayers = [];
+    for (let i = 0; i < 11; i++) {
+      let pl = L.player(s.xi[i]);
+      if (!pl || used.has(pl.id)) pl = fill(slots[i] ? slots[i].pos : 'MED');
+      if (!pl) pl = s.squad.find(p => !used.has(p.id));
+      used.add(pl.id);
+      xiPlayers.push({ pl, sl: slots[i] || null });
+    }
+
+    /* Zona natural híbrida: profundidad canónica de la demarcación gruesa con
+       la anchura real de su casilla — la afinidad que pinta la página lee con
+       honestidad cuándo el míster arrastra a alguien fuera de puesto, sin
+       penalizar el dibujo real de partida. */
+    const NATX = { POR: 0.06, DEF: 0.22, MED: 0.47, DEL: 0.78 };
+    const posCodeOf = (coarse, h) => {
+      if (coarse === 'POR') return 'POR';
+      if (coarse === 'DEF') return h.y < 0.30 ? 'LI' : h.y > 0.70 ? 'LD' : 'DFC';
+      if (coarse === 'MED') {
+        if (h.y < 0.22) return 'EI';
+        if (h.y > 0.78) return 'ED';
+        return h.x < 0.40 ? 'MCD' : h.x > 0.62 ? 'MP' : 'MC';
+      }
+      if (h.y < 0.25) return 'EI';
+      if (h.y > 0.75) return 'ED';
+      return 'DC';
+    };
+    const roleOfPage = (pl, sl) => {
+      if (!PCF.tacsim || !PCF.tacsim.roleOf) return 'ORG';
+      try {
+        const r = PCF.tacsim.roleOf({ pos: pl.pos, med: pl.med || 70, prm: pl.params || null, baseX: sl ? sl.x : 50, baseY: sl ? sl.y : 50 });
+        return pro.ROLES[r] ? r : 'ORG';
+      } catch (e) { return 'ORG'; }
+    };
+
+    /* Las fichas: ids numéricos locales 1-11 (los onclick inline de la página
+       interpolan el id pelado y no admiten cadenas) con el mapa de vuelta al
+       id real guardado en __pcfRealIds — lo necesitará el paso 3c para
+       volcar el dibujo al modelo. stats: VEL/RES/DEF/PAS/REG/REM se leen de
+       los params reales VE/RE/EN/PA/AG/TI (la correspondencia del propio
+       laboratorio); energy es la forma viva (55-100). */
+    const realIds = {};
+    st.players = xiPlayers.map(({ pl, sl }, i) => {
+      const h = sl ? v2h(sl.x, sl.y) : { x: 0.5, y: 0.5 };
+      const id = i + 1;
+      realIds[id] = pl.id;
+      return {
+        id,
+        num: pl.num || (i + 1),
+        name: pl.short || pl.name,
+        posCode: posCodeOf(pl.pos, h),
+        posGroup: POSG[pl.pos] || 'MF',
+        naturalZone: { x: NATX[pl.pos] != null ? NATX[pl.pos] : h.x, y: cy(h.y) },
+        role: roleOfPage(pl, sl),
+        baseOvr: clamp(Math.round(pl.med || 70), 40, 99),
+        stats: {
+          VEL: attrOf(pl, 'VE'), RES: attrOf(pl, 'RE'), DEF: attrOf(pl, 'EN'),
+          PAS: attrOf(pl, 'PA'), REG: attrOf(pl, 'AG'), REM: attrOf(pl, 'TI')
+        },
+        energy: clamp(Math.round(pl.form || 90), 5, 100)
+      };
+    });
+    win.__pcfRealIds = realIds;
+
+    /* Los tres planes A/B/C del manager siembran los tres slots de la página
+       — correspondencia exacta de modelos (el original también tiene tres
+       casillas). Posiciones de su formación convertidas, línea de presión
+       (0..4 del juego → 0.24..0.72 de la página), carriles en el mismo orden
+       (banda alta / central / banda baja) y las flechas guardadas traducidas
+       del vector vertical al trazo horizontal con tipo inferido por
+       dirección. El marcaje individual no tiene objetivo conocido fuera del
+       partido y NO se siembra — la página lo dibuja de nuevo el míster si lo
+       quiere. */
+    const tc = s.tactics || {};
+    const plansArr = Array.isArray(tc.plans) ? tc.plans : [];
+    const avLive = (L.advanced && L.advanced()) || { lanes: [true, true, true], runs: { attack: {} } };
+    const seedSlot = (pageSlot, k) => {
+      const plan = plansArr[k] || null;
+      const formName = (plan && plan.formation && D.formations[plan.formation]) ? plan.formation : s.formation;
+      const fslots = D.formations[formName] || [];
+      const av = (plan && plan.advanced) || avLive;
+      const pressure = plan && typeof plan.pressure === 'number' ? plan.pressure : (tc.pressure != null ? tc.pressure : 2);
+      pageSlot.formation = formName;
+      pageSlot.attackPos = fslots.slice(0, 11).map(sl => {
+        const h = v2h(sl.x, sl.y);
+        return { x: cx(h.x), y: cy(h.y) };
+      });
+      while (pageSlot.attackPos.length < 11) pageSlot.attackPos.push({ x: 0.5, y: 0.5 });
+      /* Sin balón el bloque se repliega proporcionalmente hacia la portería
+         (el juego no guarda posiciones defensivas en su modelo — es semilla
+         de laboratorio, no táctica real). */
+      pageSlot.defensePos = pageSlot.attackPos.map((p2, i) => i === 0
+        ? { x: 0.05, y: 0.50 }
+        : { x: cx(Math.max(0.14, p2.x * 0.63)), y: p2.y });
+      pageSlot.pressureLineX = 0.24 + clamp(pressure, 0, 4) / 4 * 0.48;
+      pageSlot.attackLanes = (Array.isArray(av.lanes) && av.lanes.length === 3 ? av.lanes : [true, true, true]).map(v => !!v);
+      const runs = (av.runs && av.runs.attack) || {};
+      pageSlot.arrows = [];
+      Object.keys(runs).forEach(key => {
+        const i = Number(key);
+        const v = runs[key];
+        if (!(i >= 0 && i < 11) || !v) return;
+        const dxh = -(v.dy || 0) / 100, dyh = (v.dx || 0) / 100;
+        if (Math.abs(dxh) + Math.abs(dyh) < 0.04) return;
+        const base = pageSlot.attackPos[i];
+        const type = dxh < -0.03 ? 'arrow_back'
+          : (Math.abs(dyh) > Math.abs(dxh) && Math.abs(dyh) > 0.06) ? 'arrow_cut'
+          : 'arrow_run';
+        pageSlot.arrows.push({
+          playerId: i + 1, type,
+          toX: cx(base.x + dxh), toY: cy(base.y + dyh)
+        });
+      });
+    };
+    st.slots.forEach((slot, k) => seedSlot(slot, k));
+    st.activeSlot = clamp(Number(tc.activePlan) || 0, 0, 2);
+
+    /* El rival: el próximo del calendario con su plantilla real — la misma
+       resolución del laboratorio (simMeta/simOppPlayers): espejo de 4-4-2
+       con nombres y medias del pack, y donde el pack no conoce al equipo
+       chapas numeradas sin inventar nombres. Los ids 101-111 se conservan
+       porque la simulación de la página los referencia fijos (portero 101). */
+    const meta = simMeta();
+    const oppList = simOppPlayers(meta.opp.id);
+    pro.opponentPlayers.length = 0;
+    let starIdx = 0, starMed = -1;
+    oppList.forEach((o, i) => {
+      const h = v2h(o.baseX, o.baseY);
+      if (i > 0 && (o.med || 0) > starMed) { starMed = o.med; starIdx = i; }
+      pro.opponentPlayers.push({
+        id: 101 + i,
+        num: o.num || (i + 1),
+        name: o.name || ('Nº ' + (o.num || (i + 1))),
+        ovr: clamp(Math.round(o.med || 70), 40, 99),
+        base: { x: cx(h.x), y: cy(h.y) },
+        x: cx(h.x), y: cy(h.y),
+        kickPulse: 0
+      });
+    });
+    if (pro.opponentPlayers[starIdx]) pro.opponentPlayers[starIdx].isStar = true;
+
+    /* Identidad del partido: cabecera, marcador TV y crónica con los equipos
+       reales — los textos fijos del mock quedan sustituidos. */
+    const meTeam = meta.me || {};
+    st.homeName = meTeam.name || st.homeName;
+    st.homeShort = (meTeam.short || meTeam.name || st.homeShort).toUpperCase();
+    st.awayName = meta.opp.name || st.awayName;
+    st.awayShort = (meta.opp.short || meta.opp.name || st.awayShort).toUpperCase();
+    const fx = L.fixtureAt(Math.min(s.ev, L.EVENTS.length - 1));
+    const fxTxt = fx ? fxLabel(fx) : '';
+    const line = doc.getElementById('hdr-matchline');
+    if (line) line.innerHTML = `${esc(fxTxt)} · <span class="text-slate-200 font-semibold">${esc(st.homeName)}</span> vs <span class="text-rose-400 font-semibold">${esc(st.awayName)}</span>`;
+    const sh = doc.getElementById('sim-home-name');
+    if (sh) sh.textContent = st.homeShort;
+    const sa = doc.getElementById('sim-away-name');
+    if (sa) sa.textContent = st.awayShort;
+
+    /* Crónica inicial honesta: se barren las entradas del mock (jugadores y
+       equipos inventados) y se siembra el informe del rival real. La página
+       es español-fijo por deuda aceptada del trasplante — estos textos van
+       en español como los suyos propios. */
+    const log = doc.getElementById('event-log');
+    if (log) {
+      log.innerHTML = '';
+      const star = pro.opponentPlayers[starIdx];
+      const e1 = doc.createElement('div');
+      e1.className = 'text-slate-300';
+      e1.innerHTML = `<span class="font-sport text-amber-400 font-bold">[INFORME RIVAL]</span> Próximo partido: <strong>${esc(fxTxt)}</strong> contra <span class="text-rose-400 font-bold">${esc(st.awayName)}</span>${star && star.name ? ` — ojo con <span class="text-amber-300 font-bold">#${star.num} ${esc(star.name)} (${star.ovr})</span>` : ''}.`;
+      const e2 = doc.createElement('div');
+      e2.className = 'text-emerald-300';
+      e2.innerHTML = `<span class="font-sport font-bold">[PIZARRA LISTA]</span> Tu once y tus planes ya están dibujados: arrastra las chapas, traza flechas desde ellas o ilumina un carril.`;
+      log.appendChild(e1);
+      log.appendChild(e2);
+    }
+
+    /* El desplegable de dibujo se sincroniza con la formación real del plan
+       vivo; cuando es ajena a los cuatro presets de la página (5-3-2, 4-4-2
+       Rombo…) se añade como opción deshabilitada que la nombra con honestidad
+       — visible pero no re-aplicable, porque la página no tiene su dibujo. */
+    const fsel = doc.getElementById('formation-select');
+    if (fsel && st.slots[st.activeSlot]) {
+      const cur = st.slots[st.activeSlot].formation;
+      if (cur && ![...fsel.options].some(o => o.value === cur)) {
+        const opt = doc.createElement('option');
+        opt.value = cur;
+        opt.textContent = cur;
+        opt.disabled = true;
+        opt.className = 'bg-slate-900';
+        fsel.appendChild(opt);
+      }
+      if (cur) fsel.value = cur;
+    }
+
+    /* Reconstrucción con las fichas reales: barra lateral entera, ficha del
+       seleccionado, rótulo de presión y medidores del segundo. La simulación
+       no necesita reseteo aquí — la siembra corre sobre un documento recién
+       cargado, antes de que exista ningún partido en curso. */
+    if (typeof win.renderSquadUI === 'function') win.renderSquadUI();
+    if (typeof win.updateTacticalMetricsAndAdvice === 'function') win.updateTacticalMetricsAndAdvice();
+    if (typeof win.updatePressureLabel === 'function') win.updatePressureLabel();
+    return true;
+  }
+
+  /* Montaje del trasplante: localiza el iframe de Tácticas y le enchufa la
+     siembra tras su carga. Cada refresh() rehace el innerHTML y crea un
+     documento nuevo que se siembra de cero — la edición dentro de la página
+     es efímera hasta que llegue el paso 3c (persistencia de vuelta). La
+     siembra nunca debe romper el manager: cualquier fallo queda en consola. */
+  function mountTacPro() {
+    const frame = document.querySelector('#scr-body iframe[data-tacpro]');
+    if (!frame) return;
+    const trySeed = () => {
+      try { seedTacPro(frame.contentWindow); } catch (e) { console.warn('seedTacPro', e); }
+    };
+    /* OJO la carrera clásica del iframe: recién insertado, contentDocument es
+       el documento inicial vacío (about:blank) — con readyState 'complete' —
+       ANTES de que navegue a tacpro.html. Sembrar ahí es sembrar el vacío.
+       La vía cierta es el load del documento real; la inmediata solo vale si
+       la página ya existe de verdad (PCFPRO expuesto) — resembrar es
+       idempotente, así que ambas pueden convivir sin daño. */
+    frame.addEventListener('load', trySeed);
+    if (frame.contentWindow && frame.contentWindow.PCFPRO) trySeed();
+  }
+
   /* Franja de liga estilo mockup: pais/division, nº de clubes, jornada y
      chips de zona; y el lateral COPAS Y TORNEOS con el estado de cada copa. */
   const ligaStrip = () => {
@@ -2047,6 +2322,38 @@
 
     tacticas() {
       const s = S();
+      /* TRASPLANTE TOTAL DE TÁCTICAS — pasos 3a/3b (orden expresa del
+         usuario: «QUIERO TODO COMO ESTABA en la pagina. cambia todo tacticas
+         por eso»). La pantalla es la pizarra original del usuario
+         (public/tacpro.html) montada en un iframe same-origin; al cargar,
+         mountTacPro la siembra con el once real, los tres planes A/B/C y el
+         próximo rival del calendario. En esta pieza el puente es SOLO IDA:
+         lo que se dibuje dentro aún no vuelve al modelo del partido (eso es
+         el paso 3c, con la migración al modelo rico ya aceptada).
+         La barra superior deja a mano lo que la página no cubre: el once se
+         sigue editando en Alineación y los tiradores de balón parado aquí —
+         ambas pantallas conviven como siempre. */
+      return {
+        tag: t('Tácticas'), title: `${t('Pizarra')} · ${fName(s.formation)}`,
+        html: `<div class="tacpro-shell">
+          <div class="tacpro-bar">
+            <button class="btn btn--ghost" data-open="alineacion">${t('Alineación')}</button>
+            <button class="btn btn--ghost" data-open="tiradores">${t('Tiradores')}</button>
+            <span class="tacpro-bar__note" data-tacpro-note></span>
+          </div>
+          <iframe class="tacpro-frame" data-tacpro src="/tacpro.html" title="${esc(t('Pizarra'))}"></iframe>
+        </div>`
+      };
+    },
+
+    /* La pizarra clásica queda DETRÁS (orden del trasplante: no se borra
+       hasta que el paso 4 verifique la página trasplantada completa): tabla
+       con demarcaciones, sliders de estilo/presión/mentalidad, predefinidas
+       y pestañas avanzadas con tacsim. Ninguna UI la invoca ya, pero se
+       conserva entera y compilable — los sliders que alimentan el informe
+       táctico del partido siguen en el estado con sus últimos valores. */
+    tacticasClasica() {
+      const s = S();
       const slots = D.formations[s.formation];
       const xi = new Set(s.xi);
       const tc = s.tactics;
@@ -2581,6 +2888,7 @@
       }
     }
     mountTacSim();
+    mountTacPro();
   }
 
   function closeScreen(instant) {
@@ -2679,6 +2987,7 @@
       body.innerHTML = cfg.html;
       body.scrollTop = st;
       mountTacSim();
+      mountTacPro();
     }
     if (!current || $('#modal').hidden) return;
     const body = $('#modal-body');

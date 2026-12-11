@@ -5242,6 +5242,14 @@ tr.is-hot td{filter:brightness(1.45)}
    vectores reales del modelo (no decoracion): se guardan en tactics.advanced
    y alimentan tacticalReport() en la simulacion. */
 .tac-shell{display:flex;flex-direction:column;flex:1;min-height:0}
+/* Trasplante de tácticas: la página original del usuario en iframe. El shell
+   rellena el cuerpo de la pantalla y el iframe ocupa todo lo que queda tras
+   la barra de accesos — sin scroll doble: el único scroll posible es el
+   interior de la propia página, como en su versión standalone. */
+.tacpro-shell{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px}
+.tacpro-bar{display:flex;align-items:center;gap:8px;flex:none}
+.tacpro-bar__note{font-size:12px;color:rgb(var(--tb32-rgb));font-weight:600;font-style:italic}
+.tacpro-frame{flex:1;min-height:0;width:100%;border:0;border-radius:10px;background:#0b111a}
 .tac-tabs{display:flex;gap:8px;margin-bottom:12px;flex:none}
 .tac-tabs button{padding:8px 18px;border-radius:4px 14px 4px 4px;border:1px solid rgba(185,149,83,.35);
  background:linear-gradient(rgba(19,48,111,.55),rgba(6,20,58,.75));color:#cfd8f0;

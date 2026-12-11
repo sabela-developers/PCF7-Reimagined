@@ -103,6 +103,7 @@ PCF.i18n = (() => {
     "Plantilla": ["Rosa", "Effectif", "Kader", "Kadra", "Состав", "選手名鑑", "阵容"],
     "Filial": ["Primavera", "Réserve", "Reserve", "Rezerwy", "Дубль", "ユース", "梯队"],
     "Alineación": ["Formazione", "Composition", "Aufstellung", "Skład", "Расстановка", "スタメン", "首发"],
+    "Sin partida cargada: la pizarra muestra el equipo de demostración": ["Nessuna carriera caricata: la lavagna mostra la squadra dimostrativa", "Aucune carrière chargée : le tableau affiche l'équipe de démonstration", "Keine Karriere geladen: die Tafel zeigt die Demo-Mannschaft", "Brak wczytanej kariery: tablica pokazuje drużynę demonstracyjną", "Карьера не загружена: доска показывает демонстрационную команду", "キャリア未読込：ボードはデモチームを表示中", "未加载生涯：战术板显示演示球队"],
     "Tácticas": ["Tattica", "Tactique", "Taktik", "Taktyka", "Тактика", "戦術", "战术"],
     "Ver rival": ["Avversario", "Adversaire", "Gegner", "Rywal", "Соперник", "対戦相手", "对手"],
     "Caja": ["Cassa", "Finances", "Finanzen", "Finanse", "Финансы", "財務", "财务"],

@@ -4671,12 +4671,15 @@ actuales desaparecen o quedan detrás.
    con la red al CDN bloqueada: cero peticiones externas de tailwind y el
    panel pinta igual. Google Fonts sigue CDN — el proyecto YA depende de él
    en index.html, práctica aceptada.
-3. ⬜ PENDIENTE (LA OBRA) — el puente de datos y el montaje:
-   a) Montaje: sustituir la pantalla tacticas() de app.js por un marco que
+3. 🔶 EN CURSO (LA OBRA) — el puente de datos y el montaje. a) y b)
+   HECHOS y verificados 2026-12-11 (tarde X, ver el bloque al final del
+   archivo); queda c) — la persistencia de vuelta con la migración al
+   modelo rico ya aceptada.
+   a) ✅ HECHO — Montaje: sustituir la pantalla tacticas() de app.js por un marco que
       incruste tacpro.html en iframe same-origin (acceso JS total al window
       del iframe — NO hace falta postMessage). Mantener el botón Volver y
       la cabecera del manager fuera o integrarlos con criterio.
-   b) Datos reales: el mock vive en el JS de la página — plantilla mock
+   b) ✅ HECHO — Datos reales: el mock vive en el JS de la página — plantilla mock
       (Cañizares/Salgado/… con num/nombre/pos/rol/media/stats) y rival mock
       (At. Capital 4-3-3). El puente debe, tras cargar el iframe: reemplazar
       la plantilla por el XI real del usuario (S.squad/S.xi con params y
@@ -4705,8 +4708,9 @@ actuales desaparecen o quedan detrás.
 es sobreescribible/enganchable desde fuera tras la carga. El reloj RAF de la
 simulación corre siempre: valorar pausarlo cuando la pantalla no está visible.
 
-**Estado del repo al cierre**: tacpro.html + vendor commiteados. NADA de la
-integración tocado aún — tacticas() sigue siendo la actual en el juego.
+**Estado del repo al cierre de tarde II**: tacpro.html + vendor commiteados.
+(Superado en tarde X: la integración 3a/3b ya está hecha — ver el bloque
+final del archivo.)
 
 ## Relevo 2026-12-11 (tarde III) — queja del usuario: panorámica desbordada
 
@@ -4741,3 +4745,118 @@ DECISIÓN DEL USUARIO NECESARIA antes de codificar.
 de tácticas, migrar el modelo de verdad HACIA el modelo rico de la página
 (roles editables, slots completos) en vez de traducir hacia abajo.
 
+## Relevo 2026-12-11 (tarde X) — TRASPLANTE paso 3a+3b HECHO: la página original ya es la pantalla Tácticas, sembrada con la verdad
+
+**Pieza cerrada y verificada**: la pantalla `tacticas()` del manager es ya la
+pizarra original del usuario (`public/tacpro.html`) en un iframe same-origin,
+y al cargar se siembra con el once real, los tres planes A/B/C y el próximo
+rival real del calendario. El puente es **SOLO IDA** — lo que el míster
+dibuje dentro de la página aún NO vuelve al modelo que el partido consume
+(eso es el paso 3c, ver abajo).
+
+**Commits de la pieza** (uno solo, tras este relevo): `public/tacpro.html`
+(parches [PCF7]), `public/js/app.js`, `public/css/styles.css`,
+`public/js/i18n.js`, `tools/visual/smoke-tacpro.mjs`.
+
+**Qué se hizo exactamente**:
+- tacpro.html — parches mínimos marcados `[PCF7]`: las const globales del
+  mock expuestas en `window.PCFPRO` (`state`, `opponentPlayers`, `ROLES`,
+  `FORMATIONS`), los nombres de equipo dinámicos leídos de `state` y los
+  nodos de cabecera/marcador con ids propios (`hdr-matchline`,
+  `sim-home-name`, `sim-away-name`). El resto de la página queda INTACTA —
+  es la del usuario.
+- app.js — `tacticas()` nueva: barra con botones a **Alineación** y
+  **Tiradores** (lo que la página no cubre: el once y el balón parado
+  siguen editándose ahí) + el iframe `/tacpro.html` rellenando el stage
+  (`.tacpro-shell`/`.tacpro-frame` en styles.css, sin scroll doble).
+  `seedTacPro(win)` tras mountTacSim (~l.816) y `mountTacPro()` (~l.1064)
+  enganchado al `load` del iframe y re-enganchado en los refresh de la
+  pantalla. La pizarra clásica queda entera como `tacticasClasica()` —
+  NINGUNA UI la invoca ya, pero no se borra hasta el paso 4 (orden del
+  propio plan).
+- La siembra (seedTacPro): once real en el orden del sistema con
+  conversión de coordenadas vertical→horizontal (la rotación del propio
+  tacsim), posCode fino por posición en campo, rol inferido reusando
+  `PCF.tacsim.roleOf`, stats VE/RE/EN/PA/AG/TI→VEL/RES/DEF/PAS/REG/REM,
+  media real y energy=forma. Ids locales 1-11 con mapa de vuelta al id
+  real guardado en `win.__pcfRealIds` — LO NECESITARÁ el paso 3c. Los tres
+  planes del manager siembran los tres slots de la página (formación,
+  posiciones, presión 0..4→0.24..0.72, carriles en el mismo orden, flechas
+  de `runs.attack` traducidas con tipo inferido). Rival real: el próximo
+  del calendario vía `simMeta()`/`simOppPlayers()` con ids 101-111
+  conservados (la simulación los referencia fijos: portero 101), estrella
+  marcada. Cabecera «Jornada N · Casa vs Fuera», marcador TV y crónica
+  inicial del informe rival con los nombres reales. Sidebar reconstruido
+  con renderSquadUI. El desplegable de formación se sincroniza con la real
+  (si es ajena a los presets de la página se añade como opción
+  deshabilitada que la nombra — honestidad).
+
+**Bug encontrado y corregido** (documentado en el código): recién insertado
+el iframe, `contentDocument` es el documento inicial vacío (about:blank) —
+con readyState 'complete' — ANTES de navegar a tacpro.html. Sembrar en
+cuanto «complete» era sembrar el vacío. La vía cierta es el evento `load`
+del iframe + re-siembra idempotente si `PCFPRO` ya existe.
+
+**Verificación** — `node tools/visual/smoke-tacpro.mjs` EN VERDE (0 errores
+JS, 0 recursos rotos, 0 fallos): control negativo standalone con el mock
+intacto; arranque Málaga→Real Madrid; marco (iframe, botones, Volver);
+verdad del manager vs página sembrada (los once nombres reales con medias,
+realIds con qids verdaderos, sin ningún nombre del mock ajeno — OJO:
+Salgado NO vale de control porque es del Madrid real de casualidad);
+slots/planes sembrados (Rombo 0.48, 4-4-2 0.36, 4-3-3 0.72); rival real
+del calendario (Real Obiedo con sus nombres del pack); modo simulación
+vivo (minuto avanza, canvas pintando, 11 tokens); ida y vuelta a
+Tiradores; Volver destruye el iframe. npm test 18/18, npm run build ok.
+OJO del harness: «Failed to load resource» no trae URL en el texto — los
+recursos rotos se vigilan por listener de respuestas con URL exacta; el
+único 404 conocido es /favicon.ico, ruido preexistente de vite en TODO el
+proyecto (no hay favicon en public/), ajeno a esta pieza.
+
+**Limitaciones honestas de la pieza (leer antes de seguir)**:
+- SOLO IDA: la edición dentro de la página es EFÍMERA — cada refresh
+  rehace el iframe y la siembra la pisa. Y al revés: como la pantalla
+  clásica ya no es alcanzable, NADA edita `tactics.advanced` en esta
+  pieza — el partido sigue consumiendo los últimos valores guardados
+  (sliders/flechas/carriles tal como quedaron). La formación y el once
+  SÍ se siguen editando con pleno efecto en Alineación, y los tiradores
+  en Tiradores. Es el estado previsto del plan entre 3b y 3c, pero hay
+  que decirlo entero: quien dibuje flechas en la página las pierde al
+  salir, y quien quiera tocar la táctica que el partido consume hoy no
+  puede. 3c es la siguiente pieza por eso.
+- Semillas de laboratorio declaradas en código: `defensePos` se sintetiza
+  repliegue proporcional (el modelo no guarda posiciones defensivas);
+  los huecos del once se rellenan con suplentes (la página exige 11
+  fichas); el marcaje individual NO se siembra (su objetivo solo existe
+  en partido); `energy` es la forma, no el físico.
+- i18n: la página es español-fija (deuda aceptada). La única cadena
+  NUEVA del manager (aviso de control negativo sin partida) sí va en
+  los 7 idiomas en i18n.js.
+- RAF: no hace falta pausa — el iframe solo vive con la pantalla abierta
+  y se destruye al cerrarla o repintarla; documentado en el código.
+
+**Smokes viejos**: `smoke-tactica.mjs`, `smoke-tactica-real.mjs` y la parte
+táctica de `smoke-i18n-tactica.mjs` ROMPERÁN donde aserten sobre la
+pantalla vieja (pestañas General/Ataque/…, tacsim, planes de cabecera) —
+es lo esperado por el propio plan (paso 4) y NO son criterio de esta
+pieza. No se han corrido. OJO: el motor de partido no ha cambiado nada —
+lo que rompe es la vía UI por la que esos harnesses editaban la táctica.
+
+**Lo que queda, en orden**:
+1. **Paso 3c — LA PIEZA GRANDE**: persistencia de vuelta. Lo que el míster
+   dibuje en la página (posiciones, flechas, presión, carriles, roles,
+   planes) debe volcar al estado real — y la decisión YA ACEPTADA por el
+   usuario es migrar el modelo de verdad HACIA el modelo rico de la página
+   (roles editables por jugador, posiciones ataque/defensa separadas,
+   slots completos). Antes de tocar el motor: leer cómo tacticalReport()
+   consume tactics.advanced y escribir el diseño del puente en un
+   documento (docs/) — el mapa `win.__pcfRealIds` y la estructura de
+   slots de la página son el punto de partida. Mejor no empezarla que
+   dejarla a medias.
+2. Paso 4 — verificación completa del trasplante (editar → persistir →
+   partido gobernado) y retirada de `tacticasClasica()`/tacsim.js cuando
+   ya no haga falta nada de ellos. OJO: `PCF.tacsim.roleOf` lo usa el
+   puente para inferir roles — si tacsim.js se retira, esa pieza hay que
+   quedársela.
+3. La pregunta de la cohesión cosmética del informe (¿entra en el modelo
+   o deja de presentarse como coste?) SIGUE SIN RESPUESTA del usuario —
+   no decidirla en sesión.

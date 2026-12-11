@@ -179,7 +179,7 @@
           <h1 class="font-sport text-base sm:text-lg font-bold tracking-wider text-white uppercase">Mánager Táctico <span class="text-amber-400">PRO</span></h1>
           <span class="hidden md:inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Pizarra v3.0</span>
         </div>
-        <p class="text-[11px] text-slate-400">Jornada 14 · <span class="text-slate-200 font-semibold">Real Unión CF</span> vs <span class="text-rose-400 font-semibold">Atlético Capital</span></p>
+        <p class="text-[11px] text-slate-400" id="hdr-matchline">Jornada 14 · <span class="text-slate-200 font-semibold">Real Unión CF</span> vs <span class="text-rose-400 font-semibold">Atlético Capital</span></p>
       </div>
     </div>
 
@@ -273,13 +273,13 @@
         <div class="flex items-center bg-[#070b12] rounded-xl border border-slate-800 overflow-hidden shadow-inner">
           <div class="px-3 py-1.5 flex items-center gap-2 bg-gradient-to-r from-blue-950/80 to-transparent border-r border-slate-800">
             <span class="w-3 h-3 rounded-full bg-blue-500 ring-2 ring-white/80"></span>
-            <span class="font-sport text-xs sm:text-sm font-bold text-white tracking-wider">R. UNIÓN</span>
+            <span class="font-sport text-xs sm:text-sm font-bold text-white tracking-wider" id="sim-home-name">R. UNIÓN</span>
           </div>
           <div class="px-3.5 py-1 bg-slate-900/90 font-sport text-lg sm:text-xl font-bold text-amber-400 tracking-widest">
             <span id="score-home">0</span><span class="text-slate-500 mx-1">:</span><span id="score-away">0</span>
           </div>
           <div class="px-3 py-1.5 flex items-center gap-2 bg-gradient-to-l from-rose-950/80 to-transparent border-l border-slate-800">
-            <span class="font-sport text-xs sm:text-sm font-bold text-rose-200 tracking-wider">AT. CAPITAL</span>
+            <span class="font-sport text-xs sm:text-sm font-bold text-rose-200 tracking-wider" id="sim-away-name">AT. CAPITAL</span>
             <span class="w-3 h-3 rounded-full bg-rose-600 ring-2 ring-white/80"></span>
           </div>
           <div class="px-3 py-1.5 bg-emerald-950/60 border-l border-slate-800 flex items-center gap-1.5">
@@ -565,6 +565,10 @@
     }
 
     const state = {
+      // [PCF7] identidad del partido: el puente del manager la reemplaza con
+      // los equipos reales del calendario tras cargar el iframe.
+      homeName: 'Real Unión CF', homeShort: 'R. UNIÓN',
+      awayName: 'Atlético Capital', awayShort: 'AT. CAPITAL',
       mode: 'board',          // 'board' | 'sim'
       phase: 'attack',        // 'attack' | 'defense'
       tool: 'move',           // 'move' | 'arrow_run' | 'arrow_cut' | 'arrow_back' | 'arrow_mark'
@@ -722,7 +726,8 @@
       }
 
       if (!hasMarking) {
-        adviceList.push(`<div class="text-sky-300 bg-sky-950/40 border border-sky-500/25 rounded-lg p-1.5">🎯 <strong>Rival Peligroso:</strong> Nadie marca al #10 Valerón Jr. Usa <em>Marcar Rival</em> si domina el balón.</div>`);
+        const starOpp = opponentPlayers.reduce((b, o) => (b == null || (o.ovr || 0) > (b.ovr || 0) ? o : b), null);
+        if (starOpp) adviceList.push(`<div class="text-sky-300 bg-sky-950/40 border border-sky-500/25 rounded-lg p-1.5">🎯 <strong>Rival Peligroso:</strong> Nadie marca al #${starOpp.num} ${starOpp.name}. Usa <em>Marcar Rival</em> si domina el balón.</div>`);
       }
 
       if (adviceList.length === 0) {
@@ -818,6 +823,9 @@
     function applyPresetFormation(formationName) {
       const slot = getCurrentSlot();
       const f = FORMATIONS[formationName];
+      /* [PCF7] el puente puede sembrar formaciones del juego ajenas a los 4
+         presets de la página (5-3-2, 4-4-2 Rombo…): re-aplicarlas desde el
+         desplegable no tiene dibujo de referencia aquí y no debe romper. */
       if (!f) return;
       slot.formation = formationName;
       slot.attackPos = f.attack.map(p => ({ ...p }));
@@ -1281,7 +1289,7 @@
         state.sim.minute = 90;
         setSimSpeed(0);
         updateSimScoreboardUI();
-        addLogEvent(`<span class="font-sport text-amber-400 font-bold">90' [FINAL DEL PARTIDO]</span> Real Unión <strong>${state.sim.scoreHome} - ${state.sim.scoreAway}</strong> At. Capital.`);
+        addLogEvent(`<span class="font-sport text-amber-400 font-bold">90' [FINAL DEL PARTIDO]</span> ${state.homeName} <strong>${state.sim.scoreHome} - ${state.sim.scoreAway}</strong> ${state.awayName}.`);
         return;
       }
 
@@ -1537,7 +1545,7 @@
         state.sim.scoreAway++;
         state.sim.goalCelebrationTimer = 1.85;
         state.sim.goalSide = 'away';
-        addLogEvent(`<span class="font-sport text-rose-400 font-bold">⚽ ${Math.floor(state.sim.minute)}' GOL DEL AT. CAPITAL</span> (#${shooterOpp.num} ${shooterOpp.name}). Ajusta el repliegue o el marcaje.`);
+        addLogEvent(`<span class="font-sport text-rose-400 font-bold">⚽ ${Math.floor(state.sim.minute)}' GOL DEL ${state.awayShort}</span> (#${shooterOpp.num} ${shooterOpp.name}). Ajusta el repliegue o el marcaje.`);
         state.sim.possession = 'home';
         ball.x = 0.5; ball.y = 0.5;
         ball.ownerId = state.players[9].id;
@@ -2084,6 +2092,13 @@
 
       requestAnimationFrame(renderLoop);
     }
+
+    // [PCF7] puente de trasplante: state/opponentPlayers/ROLES/FORMATIONS son
+    // const del ámbito global y NO cuelgan de window — el manager los necesita
+    // para sembrar el once y el rival reales tras cargar el iframe. Las
+    // funciones (renderSquadUI, resetSimulation…) sí son accesibles por ser
+    // declaraciones function de primer nivel.
+    window.PCFPRO = { state, opponentPlayers, ROLES, FORMATIONS };
 
     // Inicialización
     window.addEventListener('resize', resizeCanvas);
