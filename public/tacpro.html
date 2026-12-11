@@ -121,8 +121,8 @@
     #pitch-wrapper {
       position: relative;
       width: 100%;
-      aspect-ratio: 108 / 72;
-      max-height: 620px;
+      aspect-ratio: 108 / 66;
+      max-height: 430px;
       border-radius: 14px;
       overflow: hidden;
       box-shadow:
@@ -161,6 +161,89 @@
       transition: opacity 0.22s ease, transform 0.22s ease;
     }
   </style>
+
+  <!-- =====================================================================
+       CAPA DE COMPACTACIÓN DE CONTEXTO JUEGO (2026-12-11, petición del
+       usuario: «que no parezca una web sino un juego», «más minimalista
+       y claro a la vista sin perder opciones»). La página nació como web
+       con aire generoso; dentro del manager el hueco real es ~676 px de
+       alto y el contenido pedía ~873. Esta capa recupera la densidad de
+       juego sin quitar ni una sola opción: mismo contenido, menos aire.
+       ===================================================================== -->
+  <style id="compact-game-layer">
+    /* cabecera: de barra de web a tira de juego */
+    body > header{position:static !important;padding-top:4px !important;padding-bottom:4px !important;gap:8px !important}
+    body > header .w-10{width:28px !important;height:28px !important;font-size:13px !important;border-radius:8px !important}
+    body > header h1{font-size:12px !important;line-height:1.1 !important}
+    body > header p{font-size:10px !important;line-height:1.15 !important}
+    body > header .pro-btn{padding:4px 10px !important;font-size:10px !important}
+    /* columna principal: sin el aire web entre bloques */
+    main{padding:6px 8px !important;gap:8px !important}
+    main section{gap:6px !important}
+    /* barras de herramientas del centro: densas */
+    #board-toolbar,#sim-toolbar{padding:5px 6px !important;gap:5px !important}
+    #board-toolbar .pro-btn,#sim-toolbar .pro-btn{padding:3px 8px !important;font-size:10px !important}
+    /* el panel del estadio: paddings de juego */
+    main section > .tactical-panel{padding:5px !important;gap:5px !important}
+    /* tira de estadísticas y crónica: líneas compactas */
+    main section .grid.grid-cols-3{padding-top:4px !important;padding-bottom:4px !important}
+    /* lista de plantilla: filas de juego — 11 jugadores sin scroll interno */
+    #squad-list > div{padding:3px 6px !important;border-radius:8px !important}
+    #squad-list select{font-size:10px !important;padding:1px 2px !important}
+    #squad-list{gap:2px !important;display:flex;flex-direction:column}
+    #squad-list::-webkit-scrollbar{width:4px}
+    /* panel derecho más denso */
+    aside .tactical-panel{padding:8px !important}
+    /* la guía contextual y el readout no respiran tanto */
+    main section .tactical-panel > .flex.items-center.justify-between{padding:0 2px !important}
+    /* — segunda pasada (quedaban 129px tras la primera) — */
+    /* crónica y estadísticas: densidad broadcast */
+    #pitch-wrapper + div{padding:5px 7px !important;gap:4px !important}
+    .grid.grid-cols-3.pb-2{padding-bottom:4px !important}
+    .grid.grid-cols-3 .rounded-lg{padding:2px 4px !important}
+    /* la crónica se acota: ticker de 3 líneas, no bloque creciente */
+    #match-log,#chronicle,[id*="log"]{max-height:64px !important}
+    /* space-y de tailwind son márgenes: fuera en la lista de plantilla */
+    #squad-list > *{margin-top:0 !important;margin-bottom:0 !important}
+    #squad-list{max-height:600px !important}
+    /* board-toolbar más fino */
+    #board-toolbar .pro-btn,button[id^="btn-phase"]{padding:2px 8px !important;font-size:10px !important}
+    #board-toolbar select{font-size:10px !important}
+    /* panel del estadio: último aire */
+    main section > .tactical-panel.rounded-2xl{padding:4px !important}
+    /* — tercera pasada: el tramo final (quedaban 71px) — */
+    /* crónica: ticker de tres líneas justas */
+    #event-log{height:52px !important;max-height:52px !important;font-size:10.5px !important;line-height:1.35 !important}
+    /* estadísticas: una sola línea de altura mínima */
+    #pitch-wrapper + div span{font-size:8px !important}
+    .grid.grid-cols-3 .rounded-lg .font-sport{font-size:11px !important}
+    /* toolbar de fase en una sola línea a este ancho: leyenda fuera del flujo */
+    #board-toolbar{padding:4px 6px !important;flex-wrap:nowrap !important}
+    #board-toolbar > div:last-child{display:none !important}
+    /* guía contextual en una línea fina */
+    #board-hint{font-size:10px !important}
+    /* cabecera: último aire */
+    body > header{padding-top:3px !important;padding-bottom:3px !important}
+    /* — cuarta pasada: el sidebar mandaba (693px) — */
+    /* cabecera del panel de plantilla: tira fina de una línea */
+    aside.tactical-panel{padding:6px 8px !important;gap:4px !important}
+    aside.tactical-panel > div:first-child{padding-bottom:3px !important}
+    aside.tactical-panel h2{font-size:11px !important;line-height:1.1 !important}
+    aside.tactical-panel h2 + p{display:none !important}
+    aside.tactical-panel .bg-\[\#080d14\]{padding:1px 6px !important}
+    /* filas: sin el margen interno entre las dos líneas */
+    #squad-list > div > div:first-child{margin-bottom:1px !important}
+    #squad-list > div{padding-top:2px !important;padding-bottom:2px !important}
+    /* media XI más fina */
+    #team-avg-rating{font-size:12px !important}
+    /* — quinta pasada: el modo simulador rebasaba 43px por su marcador TV — */
+    #sim-toolbar{padding:4px 6px !important;gap:5px !important}
+    #sim-toolbar .px-3,#sim-toolbar .px-3\.5{padding-left:6px !important;padding-right:6px !important;padding-top:2px !important;padding-bottom:2px !important}
+    #score-home,#score-away,#sim-toolbar .font-sport.text-lg,#sim-toolbar .font-sport.text-xl{font-size:13px !important}
+    #sim-home-name,#sim-away-name,#sim-clock{font-size:10px !important}
+    #sim-possession-badge{padding:2px 8px !important;font-size:9px !important}
+    #sim-toolbar .pro-btn{padding:1px 6px !important;font-size:10px !important}
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -190,7 +273,7 @@
       </button>
       <button id="btn-mode-sim" onclick="setAppMode('sim')" class="pro-btn px-4 py-2 rounded-lg font-sport text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2 cursor-pointer ml-1">
         <span class="text-emerald-400">▶</span>
-        <span>Partido en Vivo 2D</span>
+        <span>Simulador de Tácticas</span>
       </button>
     </div>
 
