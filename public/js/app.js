@@ -594,19 +594,25 @@
         </div>`;
     } else {
       const meta = simMeta();
+      /* Marcador TV acabado: puntos de color tomados del kit real de cada
+         equipo, marcador mono grande y reloj con punto EN VIVO pulsante.
+         Tres estadísticas: posesión, tiros y ocasiones claras — el mismo
+         espectáculo del marcador original dentro del panel del juego. */
+      const colMe = ((meta.me.colors || [])[0]) || '#1e3a8a';
+      const colOpp = ((L.team(meta.opp.id) || {}).colors || [])[0] || '#7f1d1d';
       body = `<h4>${t('Simulación de jugada')}</h4>
         <div class="tsim__board">
           <div class="tsim__matchrow">
-            <span class="tsim__side">${esc((meta.me.short || meta.me.name || '').toUpperCase())}</span>
+            <span class="tsim__side"><i class="tsim__dot" style="background:${colMe}"></i>${esc((meta.me.short || meta.me.name || '').toUpperCase())}</span>
             <b class="tsim__score" data-tsim-score>0 - 0</b>
-            <span class="tsim__side tsim__side--away">${esc((meta.opp.short || '').toUpperCase())}</span>
+            <span class="tsim__side tsim__side--away">${esc((meta.opp.short || '').toUpperCase())}<i class="tsim__dot" style="background:${colOpp}"></i></span>
             <span class="tsim__clock" data-tsim-clock>00'</span>
           </div>
           <div data-tsim-simbar>
-            <div class="tsim__stats">
-              <span class="tsim__stat">${t('Posesión')} <b data-tsim-poss-h>50%</b>·<b data-tsim-poss-a>50%</b></span>
-              <span class="tsim__possbar"><i data-tsim-poss-bar style="width:50%"></i></span>
-              <span class="tsim__stat">${t('Tiros')} <b data-tsim-shots-h>0</b>·<b data-tsim-shots-a>0</b></span>
+            <div class="tsim__stats tsim__stats--tv">
+              <span class="tsim__statbox"><small>${t('Posesión')}</small><span class="tsim__statnums"><b class="tsim__numh" data-tsim-poss-h>50%</b>·<b class="tsim__numa" data-tsim-poss-a>50%</b></span><span class="tsim__possbar"><i data-tsim-poss-bar style="width:50%"></i></span></span>
+              <span class="tsim__statbox"><small>${t('Tiros')}</small><span class="tsim__statnums"><b class="tsim__numh" data-tsim-shots-h>0</b>·<b class="tsim__numa" data-tsim-shots-a>0</b></span></span>
+              <span class="tsim__statbox"><small>${t('Ocasiones claras')}</small><span class="tsim__statnums"><b class="tsim__numh" data-tsim-big-h>0</b>·<b class="tsim__numa" data-tsim-big-a>0</b></span></span>
             </div>
             <div class="tsim__controls">
               <button class="btn tsim__playbtn" data-action="tsim-play" data-tsim-play>${t('Pausa')}</button>
@@ -619,7 +625,7 @@
             <button class="btn btn--ghost" data-action="tsim-mode" data-arg="board" data-tsim-mode="board">${t('Volver a la pizarra')}</button>
           </div>
         </div>
-        <p class="note">${t('Laboratorio de pizarra: arrastra las chapas, dibuja las flechas de cada uno tirando desde su chapa y mueve la línea de presión. Luego dale a simular y mira a tus once ejecutarlo contra tu próximo rival real. No es una predicción del partido: es tu táctica en movimiento.')}</p>
+        <p class="note">${t('Laboratorio de pizarra: arrastra las chapas, dibuja las flechas de cada uno tirando desde su chapa, mueve la línea de presión y haz clic en un carril horizontal para iluminar ese pasillo de ataque. Luego dale a simular y mira a tus once ejecutarlo contra tu próximo rival real. No es una predicción del partido: es tu táctica en movimiento.')}</p>
         <div class="tsim__log" data-tsim-log></div>
         <div class="adv-btnrow"><button class="btn btn--ghost" data-action="adv-reset">${t('Restablecer táctica avanzada')}</button></div>`;
     }
@@ -654,6 +660,7 @@
              <button data-action="tsim-tool" data-arg="back" data-tsim-tool="back" title="${t('Arrastra desde una chapa: repliegue y cobertura')}">↙ ${t('Repliegue')}</button>
              <button data-action="tsim-tool" data-arg="mark" data-tsim-tool="mark" title="${t('Arrastra desde tu chapa hasta un rival: marcaje al hombre')}">◎ ${t('Marcaje')}</button>
            </div>
+           <div class="tsim__roles" data-tsim-roles></div>
          </div>`
       : `<div class="adv__legend">
             <span><i class="adv-leg adv-leg--arrow"></i>${t('movimiento ordenado')}</span>
@@ -755,6 +762,9 @@
         num: pl.num, name: pl.short, pos: sl.pos, med: pl.med || 70,
         ti: (pl.params && pl.params.TI) || pl.med || 70,
         ve: (pl.params && pl.params.VE) || pl.med || 70,
+        /* los params completos alimentan la inferencia de rol del
+           laboratorio (icono en la chapa y desgaste fino) */
+        prm: pl.params || null,
         baseX: sl.x, baseY: sl.y
       };
     });
@@ -2062,6 +2072,14 @@
       const modeTabs = `<div class="tac-tabs">
         <button class="${tacMode === 'pizarra' ? 'is-on' : ''}" data-action="tac-mode" data-arg="pizarra">${t('Pizarra')}</button>
         <button class="${tacMode === 'avanzadas' ? 'is-on' : ''}" data-action="tac-mode" data-arg="avanzadas">${t('Avanzadas')}</button>
+        <span class="tac-plans" title="${t('Tres identidades tácticas completas: cada plan guarda su formación, su dibujo y sus flechas — y se conmuta de un clic')}">
+          <span class="tac-plans__label">${t('Planes')}</span>${[0, 1, 2].map(i => {
+            const pl = (tc.plans || [])[i];
+            const activo = (tc.activePlan || 0) === i;
+            return `<button class="tac-plan${activo ? ' is-on' : ''}" data-action="tac-plan" data-arg="${i}"
+              title="${pl ? esc(fName(pl.formation)) + ' — ' + t('cambiar a este plan') : ''}">${'ABC'[i]}</button>`;
+          }).join('')}
+        </span>
       </div>`;
       const pizarraHtml = `<div class="tac">
           <div class="tac__tablewrap">
@@ -2813,6 +2831,17 @@
       tacMode = arg;
       Sound.click(); refresh();
     },
+    /* Cambio de plan táctico A/B/C: la identidad completa toma el mando
+       (formación incluida) y el dibujo vivo se archiva en su casilla. */
+    'tac-plan': (arg) => {
+      const i = Number(arg);
+      if (L.switchPlan && L.switchPlan(i)) {
+        Sound.click();
+        const s = S();
+        toast(t('Plan {plan} al mando: {formation}', { plan: 'ABC'[i], formation: fName(s.formation) }));
+        refresh();
+      }
+    },
     'adv-tab': (arg) => {
       if (!ADV_TABS.some(([k]) => k === arg)) return;
       advTab = arg;
@@ -2823,7 +2852,9 @@
       Sound.click(); refresh();
     },
     'adv-focus': (arg) => {
-      L.advanced().focus = clamp(Number(arg), 0, 2);
+      /* escribe el patrón canónico de carriles + su proyección a la vez —
+         la misma sincronía de un solo sentido que el toggle de la pizarra */
+      L.setAdvFocus(Number(arg));
       Sound.click(); refresh();
     },
     'adv-mark': (arg) => {

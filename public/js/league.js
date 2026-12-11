@@ -62,6 +62,22 @@ PCF.league = (() => {
     return k - 1;
   }
 
+  /* Carriles de ataque ↔ orientación: patrones canónicos y proyección.
+     lanes[0] banda alta, lanes[1] carril central, lanes[2] banda baja
+     (horizontal de la pizarra). La proyección a focus es la regla honesta
+     de un solo sentido: solo centro → por dentro; solo bandas → bandas;
+     cualquier mezcla (o ningún carril) → mixto. */
+  function lanesForFocus(focus) {
+    return focus === 0 ? [false, true, false] : focus === 2 ? [true, false, true] : [true, true, true];
+  }
+  function focusForLanes(lanes) {
+    const bands = (lanes[0] ? 1 : 0) + (lanes[2] ? 1 : 0);
+    const center = lanes[1] ? 1 : 0;
+    if (center && !bands) return 0;
+    if (bands && !center) return 2;
+    return 1;
+  }
+
   /* Táctica base. El modelo avanzado guarda instrucciones por FASE y por
      slot del sistema (no por dorsal): si cambias de jugador en una posición,
      la posición conserva su comportamiento. Las magnitudes de los vectores
@@ -76,7 +92,13 @@ PCF.league = (() => {
         width: 0,       // -2 cerrado .. +2 muy abierto
         line: 0,        // -2 línea atrasada .. +2 línea adelantada
         compact: 0,     // -2 líneas juntas .. +2 líneas abiertas
-        focus: 1,       // 0 por dentro, 1 mixto, 2 bandas
+        focus: 1,       // 0 por dentro, 1 mixto, 2 bandas — PROYECCIÓN de lanes
+        /* Carriles de ataque del laboratorio (banda alta / central / banda
+           baja en el horizontal de la pizarra). Son el estado de verdad;
+           focus es su resumen para el motor del partido y nunca diverge:
+           conmutar un carril lo recalcula y los botones de orientación de
+           la pestaña General escriben el patrón canónico de ambos. */
+        lanes: [true, true, true],
         ball: { POR: 0, DEF: 1, MED: 1, DEL: 1 }, // seguimiento del balón 0..3
         runs: { attack: {}, defense: {} },        // slot -> {dx,dy}
         marking: {}                                // slot -> 0 zonal / 1 apoyo / 2 individual
@@ -99,7 +121,45 @@ PCF.league = (() => {
         defense: { ...((av.runs || {}).defense || {}) }
       };
       av.marking = { ...(av.marking || {}) };
+      /* Legados sin carriles: se derivan del focus guardado con el patrón
+         canónico — el mundo heredado sigue siendo exactamente el mismo. */
+      if (!Array.isArray(av.lanes) || av.lanes.length !== 3) {
+        av.lanes = lanesForFocus(clamp(Number(av.focus ?? 1), 0, 2));
+      } else {
+        av.lanes = av.lanes.slice(0, 3).map(v => !!v);
+      }
       S.tactics.advanced = av;
+    }
+    /* Planes tácticos A/B/C (cola del usuario 2026-12-11, portados de la
+       pizarra original): tres identidades completas conmutables de un
+       clic. El snapshot cubre formación y TODO el dibujo — estilo,
+       presión, mentalidad y el bloque avanzado entero — pero NO los
+       tiradores: los tiradores son personal (quién las tira), no
+       identidad (cómo se juega). Migración sin fricción: el plan A es
+       lo que la carrera ya tenía dibujado; el B y el C nacen como las
+       dos filosofías espejo de la pizarra original — bloque bajo y
+       presión alta — listas para retocar. */
+    if (!Array.isArray(S.tactics.plans) || S.tactics.plans.length !== 3) {
+      const live = {
+        formation: S.formation,
+        style: S.tactics.style, pressure: S.tactics.pressure, mentality: S.tactics.mentality,
+        advanced: JSON.parse(JSON.stringify(S.tactics.advanced)),
+      };
+      const mkPreset = (formation, adj) => {
+        const av = JSON.parse(JSON.stringify(S.tactics.advanced));
+        Object.keys(adj.av || {}).forEach(k => { av[k] = adj.av[k]; });
+        return {
+          formation,
+          style: adj.style, pressure: adj.pressure, mentality: adj.mentality,
+          advanced: av,
+        };
+      };
+      S.tactics.plans = [
+        live,
+        mkPreset('4-4-2', { style: 0, pressure: 1, mentality: -1, av: { line: -1, compact: -1, focus: 1, lanes: [false, true, false] } }),
+        mkPreset('4-3-3', { style: 2, pressure: 4, mentality: 1, av: { line: 2, compact: 1, focus: 2, lanes: [true, true, true] } }),
+      ];
+      if (typeof S.tactics.activePlan !== 'number') S.tactics.activePlan = 0;
     }
     return S.tactics;
   }
@@ -111,6 +171,32 @@ PCF.league = (() => {
      (ranking derivado de medias reales) van a la Champions, el quinto y el
      sexto a la Copa de la UEFA y el resto se queda en casa — como manda la
      zona de la clasificación que ya pinta la UI (1-4 ucl, 5-6 uefa). */
+  /* Cambiar de plan táctico (A/B/C): el dibujo vivo se archiva en su
+     casilla y la identidad elegida toma el mando — formación incluida,
+     como en la pizarra original. Si la formación del plan no existe en
+     los datos se conserva la actual (degradación honesta). */
+  function switchPlan(i) {
+    const tc = normalizeTactics();
+    if (i === tc.activePlan || i < 0 || i > 2) return false;
+    const cur = tc.plans[tc.activePlan];
+    if (cur) {
+      cur.formation = S.formation;
+      cur.style = tc.style; cur.pressure = tc.pressure; cur.mentality = tc.mentality;
+      cur.advanced = JSON.parse(JSON.stringify(tc.advanced));
+    }
+    const next = tc.plans[i];
+    if (!next) return false;
+    if (D.formations && D.formations[next.formation]) {
+      S.formation = next.formation;
+      autoPick();
+    }
+    tc.style = next.style; tc.pressure = next.pressure; tc.mentality = next.mentality;
+    tc.advanced = JSON.parse(JSON.stringify(next.advanced));
+    tc.activePlan = i;
+    save();
+    return true;
+  }
+
   function userEuroComp() {
     if (!C.uefa) return null;
     /* En Segunda no hay Europa: una plaza continental no se gana por
@@ -1488,6 +1574,27 @@ PCF.league = (() => {
     else av.marking[String(slotIdx)] = mode;
   }
 
+  /* Un carril de ataque se conmuta en la pizarra: lanes es el estado de
+     verdad y focus se recalcula como su proyección en el mismo gesto —
+     nunca divergen. Devuelve el estado que quedó activo. */
+  function toggleAdvLane(idx) {
+    const av = advanced();
+    if (!Array.isArray(av.lanes) || av.lanes.length !== 3) av.lanes = lanesForFocus(av.focus ?? 1);
+    if (idx < 0 || idx > 2) return null;
+    av.lanes[idx] = !av.lanes[idx];
+    av.focus = focusForLanes(av.lanes);
+    return av.lanes[idx];
+  }
+
+  /* Los botones de orientación de la pestaña General escriben el patrón
+     canónico de ambos mundos — misma sincronía en la otra dirección. */
+  function setAdvFocus(focus) {
+    const av = advanced();
+    focus = clamp(Number(focus), 0, 2);
+    av.focus = focus;
+    av.lanes = lanesForFocus(focus);
+  }
+
   function resetAdvanced() {
     S.tactics.advanced = defaultTactics().advanced;
   }
@@ -2425,6 +2532,10 @@ PCF.league = (() => {
   function init() {
     const loaded = load();
     if (!loaded) newState();
+    /* Los planes A/B/C nacen aquí y no perezosamente: la cabecera de
+       tácticas los lee directamente de tactics.plans y no debe encontrar
+       la casilla vacía en una partida recién creada. */
+    normalizeTactics();
     return { loaded };
   }
 
@@ -2445,7 +2556,7 @@ PCF.league = (() => {
     injuriesWeek, scopedRecovery,
     wageOf, marketWage,
     statsOf, ratingsOf,
-    advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, resetAdvanced, tacticalReport,
+    advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, toggleAdvLane, setAdvFocus, lanesForFocus, focusForLanes, resetAdvanced, tacticalReport, switchPlan,
     shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,

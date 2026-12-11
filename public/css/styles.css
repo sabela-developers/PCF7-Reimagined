@@ -5249,6 +5249,20 @@ tr.is-hot td{filter:brightness(1.45)}
 .tac-tabs button.is-on{background:linear-gradient(90deg,rgba(185,149,83,.42),rgba(185,149,83,.16));
  border-color:#d4af37;color:#ffe5a3;box-shadow:inset 0 1px rgba(255,240,200,.2)}
 
+/* selector de planes tácticos A/B/C (2026-12-11): vive en la fila de
+   pestañas, empujado a la derecha — tres identidades de un clic */
+.tac-plans{margin-left:auto;display:flex;align-items:center;gap:5px;padding:3px 8px 3px 10px;
+ border-radius:5px;border:1px solid rgba(125,211,252,.3);
+ background:linear-gradient(180deg,rgba(9,20,46,.7),rgba(6,14,36,.8))}
+.tac-plans__label{color:#8fa3c4;font:800 9px 'Chakra Petch',sans-serif;letter-spacing:.09em;
+ text-transform:uppercase;margin-right:2px}
+button.tac-plan{width:27px;height:27px;padding:0;border-radius:5px;border:1px solid rgba(125,211,252,.35);
+ background:rgba(15,28,58,.7);color:#9db4d8;font:800 13px 'JetBrains Mono',monospace;cursor:pointer;
+ transition:all .15s;line-height:1}
+button.tac-plan:hover{border-color:#7dd3fc;color:#e0f2fe}
+button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgba(56,189,248,.14));
+ border-color:#38bdf8;color:#fff;box-shadow:0 0 9px rgba(56,189,248,.35)}
+
 .adv{display:flex;flex-direction:column;flex:1;min-height:0}
 .adv__tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;flex:none}
 .adv__tabs button{padding:7px 10px;border-radius:5px;border:1px solid rgba(var(--th4-rgb)/.25);
@@ -5408,6 +5422,56 @@ tr.is-hot td{filter:brightness(1.45)}
 .tsim__entry b{flex:none;color:#f3d28e;font:800 10px 'JetBrains Mono',monospace}
 .tsim__entry span{min-width:0}
 
+/* ---------- Paridad con la pizarra original (2026-12-11) ----------
+   Lienzo protagonista en la pestaña de simulación: el campo crece al
+   espacio real del stage de 1440×900 de diseño y el panel se compacta.
+   El alto manda: a 880px de ancho el canvas mide ~570px y deja sitio a
+   la barra de pizarra debajo. */
+.adv[data-tsim] .adv__main{grid-template-columns:minmax(520px,1fr) minmax(310px,380px)}
+.adv[data-tsim] .adv__pitch--simulation{width:min(100%,880px);max-width:none}
+
+/* marcador TV: puntos de color del kit real y cajas de estadística */
+.tsim__dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 6px;
+ box-shadow:0 0 0 2px rgba(255,255,255,.22),0 0 7px rgba(0,0,0,.4);vertical-align:baseline}
+.tsim__clock{position:relative;padding-left:16px}
+.tsim__clock::before{content:'';position:absolute;left:5px;top:50%;transform:translateY(-50%);
+ width:6px;height:6px;border-radius:50%;background:#5df0a5;box-shadow:0 0 6px rgba(93,240,165,.9);
+ animation:tsim-live 1.3s infinite ease-in-out}
+.tsim__clock.is-off::before{background:#64748b;box-shadow:none;animation:none}
+@keyframes tsim-live{0%,100%{transform:translateY(-50%) scale(1);opacity:1}
+ 50%{transform:translateY(-50%) scale(1.45);opacity:.5}}
+.tsim__stats--tv{gap:7px}
+.tsim__statbox{flex:1;display:flex;flex-direction:column;gap:3px;padding:5px 8px;border-radius:6px;
+ background:rgba(2,6,23,.5);border:1px solid rgba(var(--th4-rgb)/.2)}
+.tsim__statbox small{color:#8fa3c4;font:700 8.5px 'Chakra Petch',sans-serif;text-transform:uppercase;
+ letter-spacing:.06em;white-space:nowrap}
+.tsim__statnums{display:flex;justify-content:center;gap:3px;font:800 13px 'JetBrains Mono',monospace}
+.tsim__numh{color:#5df0a5}
+.tsim__numa{color:#fb7185}
+.tsim__statbox .tsim__possbar{flex:none;width:100%}
+
+/* crónica coloreada por tipo de evento — el acabado del ticker original */
+.tsim__entry--goal{color:#fde68a}
+.tsim__entry--goal b{color:#f59e0b}
+.tsim__entry--steal{color:#a7f3d0}
+.tsim__entry--steal b{color:#34d399}
+.tsim__entry--chance{color:#bae6fd}
+.tsim__entry--chance b{color:#38bdf8}
+.tsim__entry--save{color:#d1fae5}
+.tsim__entry--save b{color:#6ee7b7}
+.tsim__entry--mark{color:#fecdd3}
+.tsim__entry--mark b{color:#fb7185}
+.tsim__entry--lane{color:#bbf7d0}
+.tsim__entry--lane b{color:#4ade80}
+.tsim__entry--board{color:#e0e7ff}
+.tsim__entry--board b{color:#a5b4fc}
+.tsim__entry--end{color:#fef3c7}
+.tsim__entry--end b{color:#fbbf24}
+
+/* leyenda de roles del laboratorio bajo la barra de pizarra */
+.tsim__roles{display:flex;flex-wrap:wrap;gap:4px 9px;padding-top:2px;border-top:1px solid rgba(147,197,253,.14)}
+.tsim__role{color:#c9d5ea;font:700 9.5px 'Chakra Petch',sans-serif;letter-spacing:.03em;white-space:nowrap}
+
 
 .ali__hint{margin:2px 0 0 !important;font-size:11px;line-height:1.35}
 
@@ -5523,3 +5587,10 @@ tr.is-hot td{filter:brightness(1.45)}
  border-radius:20px;padding:2px 9px;background:rgba(10,40,20,.3)}
 .empcurso__chip::before{content:"¹3";margin-right:4px}
 .staff-card.is-vacant{opacity:.55;filter:grayscale(.6)}
+
+/* Selector de planes tácticos A/B/C en la cabecera de tácticas */
+.tac-plans { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding-left: 12px; border-left: 1px solid rgba(255,255,255,.14); }
+.tac-plans__label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: rgba(255,255,255,.55); margin-right: 2px; }
+.tac-plan { min-width: 28px; height: 24px; padding: 0 6px; border-radius: 5px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.05); color: rgba(255,255,255,.75); font-weight: 700; font-size: 12px; cursor: pointer; }
+.tac-plan:hover { background: rgba(255,255,255,.12); }
+.tac-plan.is-on { background: linear-gradient(180deg, #f7c948, #d4a017); border-color: #f7c948; color: #1a2340; text-shadow: none; }
