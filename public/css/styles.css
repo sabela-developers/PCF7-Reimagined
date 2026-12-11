@@ -5400,11 +5400,18 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 .tsim__playbtn.is-on{background:linear-gradient(90deg,rgba(185,149,83,.42),rgba(185,149,83,.16));
  border-color:#d4af37;color:#ffe5a3}
 
-.tsim__boardbar{display:flex;flex-direction:column;gap:7px;margin-top:9px;padding:8px 10px;border-radius:8px;
+/* boardbar compacta: fases y herramientas comparten una sola fila y la
+   leyenda de roles cae a la segunda — el stage de diseño tiene 900px de
+   alto y cada píxel vertical cuenta para que nada quede bajo el fold */
+.adv[data-tsim] .adv__legend{margin-top:5px;gap:5px 12px}
+.adv[data-tsim] .adv__legend .tsim__badge{padding:3px 10px}
+.tsim__boardbar{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:5px 8px;
+ margin-top:7px;padding:6px 8px;border-radius:8px;
  background:linear-gradient(180deg,rgba(9,16,36,.82),rgba(6,11,28,.88));border:1px solid rgba(147,197,253,.22)}
-.tsim__boardbar .seg{display:flex;flex-wrap:wrap;gap:4px}
-.tsim__boardbar .seg button{flex:1;min-width:0;padding:6px 4px;border-radius:5px;border:1px solid rgba(147,197,253,.25);
- background:rgba(15,28,58,.7);color:#c9d5ea;font:700 10.5px 'Chakra Petch',sans-serif;letter-spacing:.04em;
+.tsim__boardbar .seg{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 0}
+.tsim__boardbar .tsim__phases{flex:0 1 auto;min-width:172px}
+.tsim__boardbar .seg button{flex:1;min-width:0;padding:4px 4px;border-radius:5px;border:1px solid rgba(147,197,253,.25);
+ background:rgba(15,28,58,.7);color:#c9d5ea;font:700 10px 'Chakra Petch',sans-serif;letter-spacing:.04em;
  text-transform:uppercase;cursor:pointer;transition:all .15s;white-space:nowrap}
 .tsim__boardbar .seg button:hover{border-color:rgba(253,224,71,.5);color:#fff}
 .tsim__boardbar .seg button.is-on{background:linear-gradient(180deg,rgba(253,224,71,.22),rgba(234,179,8,.14));
@@ -5425,10 +5432,11 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 /* ---------- Paridad con la pizarra original (2026-12-11) ----------
    Lienzo protagonista en la pestaña de simulación: el campo crece al
    espacio real del stage de 1440×900 de diseño y el panel se compacta.
-   El alto manda: a 880px de ancho el canvas mide ~570px y deja sitio a
-   la barra de pizarra debajo. */
+   El alto manda: a 810px de ancho el canvas mide ~525px de alto y todo
+   (badge, boardbar, roles) cabe sin scroll — medido con la sonda de
+   layout: scrollHeight == clientHeight en el scr-body. */
 .adv[data-tsim] .adv__main{grid-template-columns:minmax(520px,1fr) minmax(310px,380px)}
-.adv[data-tsim] .adv__pitch--simulation{width:min(100%,880px);max-width:none}
+.adv[data-tsim] .adv__pitch--simulation{width:min(100%,810px);max-width:none}
 
 /* marcador TV: puntos de color del kit real y cajas de estadística */
 .tsim__dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 6px;
@@ -5468,8 +5476,9 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 .tsim__entry--end{color:#fef3c7}
 .tsim__entry--end b{color:#fbbf24}
 
-/* leyenda de roles del laboratorio bajo la barra de pizarra */
-.tsim__roles{display:flex;flex-wrap:wrap;gap:4px 9px;padding-top:2px;border-top:1px solid rgba(147,197,253,.14)}
+/* leyenda de roles del laboratorio: segunda fila entera de la boardbar */
+.tsim__roles{display:flex;flex-wrap:wrap;gap:2px 9px;padding-top:3px;border-top:1px solid rgba(147,197,253,.14);
+ flex:1 1 100%}
 .tsim__role{color:#c9d5ea;font:700 9.5px 'Chakra Petch',sans-serif;letter-spacing:.03em;white-space:nowrap}
 
 

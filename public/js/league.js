@@ -154,10 +154,13 @@ PCF.league = (() => {
           advanced: av,
         };
       };
+      /* Los nombres son los del original: BASE (tu dibujo), CONTRA (bloque
+         bajo de transición) y ASEDIO (presión alta con todos los carriles). */
+      live.name = 'Base';
       S.tactics.plans = [
         live,
-        mkPreset('4-4-2', { style: 0, pressure: 1, mentality: -1, av: { line: -1, compact: -1, focus: 1, lanes: [false, true, false] } }),
-        mkPreset('4-3-3', { style: 2, pressure: 4, mentality: 1, av: { line: 2, compact: 1, focus: 2, lanes: [true, true, true] } }),
+        { name: 'Contra', ...mkPreset('4-4-2', { style: 0, pressure: 1, mentality: -1, av: { line: -1, compact: -1, focus: 1, lanes: [false, true, false] } }) },
+        { name: 'Asedio', ...mkPreset('4-3-3', { style: 2, pressure: 4, mentality: 1, av: { line: 2, compact: 1, focus: 2, lanes: [true, true, true] } }) },
       ];
       if (typeof S.tactics.activePlan !== 'number') S.tactics.activePlan = 0;
     }

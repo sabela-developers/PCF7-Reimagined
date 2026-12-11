@@ -187,23 +187,41 @@ en  — leerlo antes de tocar el manager.
   "player:<id>") y hay que pasar por el botón «Plantilla» de la ficha del
   club antes de pulsar un jugador.
 - `node tools/visual/smoke-tactica.mjs` — e2e de TÁCTICA AVANZADA
-  (ladrillo 2026-12-09, ampliado 2026-12-10 tarde VI): pestañas
-  General/Ataque/Defensa/Seguimiento del balón/Seguimiento por posición/
-  Simulación de jugada, estado neutro, vectores verdes editados con clic,
-  pautas del segundo, informe con multiplicadores reales, partido y
-  persistencia. La pestaña de simulación es un SIMULADOR 2D EN VIVO
-  (public/js/tacsim.js, canvas RAF): once real con kit vs próximo rival
-  del calendario, flechas/presión/marcaje gobernando el movimiento en
-  tiempo real; el harness verifica canvas, rival correcto, reloj vivo,
-  pausa/×4/reinicio a cero y la fidelidad del desmarque dibujado. OJO: el
-  portero no es editable en este modelo (sí aparece en el dibujo); las
-  flechas se guardan por SLOT del sistema en tactics.advanced.runs, no por
-  dorsal; el estado del simulador sobrevive a los remontajes del DOM y se
-  reinicia solo si cambia la firma formación+once+rival.
+  (ladrillo 2026-12-09, ampliado 2026-12-11 tarde VI con la PARIDAD del
+  original): pestañas General/Ataque/Defensa/Seguimiento del balón/
+  Seguimiento por posición/Simulación de jugada, estado neutro, vectores
+  verdes editados con clic, pautas del segundo, informe con
+  multiplicadores reales, partido y persistencia. La pestaña de
+  simulación es un SIMULADOR 2D EN VIVO (public/js/tacsim.js, canvas
+  RAF): once real con kit vs próximo rival del calendario,
+  flechas/presión/marcaje gobernando el movimiento en tiempo real; el
+  harness verifica canvas, rival correcto, reloj vivo, pausa/×4/reinicio
+  a cero y la fidelidad del desmarque dibujado. La sección de paridad
+  verifica además: carriles de ataque (estado inicial derivado del
+  focus, toggle por clic en vacío, luminancia medida por pixel real,
+  proyección a focus, persistencia), 14 roles inferidos con leyenda,
+  marcador TV con ocasiones claras, simulación completa a los 90' con
+  estela del balón y desgaste diferenciado por rol, y los PLANES
+  TÁCTICOS A/B/C (archivado/restauración del dibujo por casilla,
+  formación incluida). OJO: el portero no es editable en este modelo
+  (sí aparece en el dibujo); las flechas se guardan por SLOT del
+  sistema en tactics.advanced.runs, no por dorsal; el estado del
+  simulador sobrevive a los remontajes del DOM y se reinicia solo si
+  cambia la firma formación+once+rival. OJO planes: el selector existe
+  DOS veces sincronizado — cabecera de tácticas (.tac-plans) y boardbar
+  del laboratorio (.tsim__plans) — contarlos por separado, nunca con un
+  querySelectorAll global (son 6 botones en total). OJO velocidad: no
+  medir ritmo de simulación contra tiempo de pared (RAF estrangulada en
+  headless, dt capado, celebraciones que congelan el minuto) — verificar
+  el estado cableado y la llegada a los 90' como evidencia end-to-end.
+  El bonus de carril solo actúa cuando el carril PRIORIZA (lanePrioriza):
+  con los tres encendidos no hay bonus. Umbrales de ocasión clara:
+  usuario >0.40, rival >0.20.
 - `node tools/visual/smoke-i18n-tactica.mjs` — e2e del i18n de TÁCTICA,
-  pizarra y tiradores (ladrillo 2026-12-10): resuelve el inventario del bloque
-  (72 claves) en los 7 idiomas y recorre pizarra/tiradores/las seis pestañas
-  avanzadas en it/fr/de con fallback=0, overflowX=0 y traducciones visibles.
+  pizarra y tiradores (ladrillo 2026-12-10, ampliado 2026-12-11 tarde VI):
+  resuelve el inventario del bloque (94+46 claves) en los 7 idiomas y
+  recorre pizarra/tiradores/las seis pestañas avanzadas en it/fr/de con
+  fallback=0, overflowX=0 y traducciones visibles.
   OJO: el homónimo táctico usa el contexto invisible `Defensa::fase` — en
   español y fallback se muestra «Defensa», pero no se fusiona con la posición
   de jugador `Defensa`; no duplicar esa clave ni quitar el sufijo en app.js.

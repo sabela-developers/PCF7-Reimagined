@@ -417,17 +417,29 @@ const pausa2 = await page.evaluate(() => ({
 }));
 check(pausa2.minute === pausa1, 'la pausa no congela el reloj');
 check(/reanudar/i.test(pausa2.label), `el botón no ofrece reanudar (${pausa2.label})`);
+/* ×4: la velocidad se verifica por el cableado del estado y por la prueba
+   end-to-end de la simulación completa — que corre a ×4 y llega a los 90'
+   dentro del presupuesto de espera, imposible a ×1 con la RAF estrangulada
+   del headless. NO se mide el ritmo del reloj contra el tiempo de pared:
+   la RAF va capada (dt ≤ 0.05s) y las celebraciones de gol congelan el
+   minuto por diseño — cualquier medida de ritmo es flaky sin señal. */
 await page.locator('[data-action="tsim-speed"][data-arg="4"]').first().click();
-await page.waitForTimeout(300);
-const rapida1 = await page.evaluate(() => PCF.tacsim.state.minute);
-await page.waitForTimeout(1400);
-const rapida2 = await page.evaluate(() => PCF.tacsim.state.minute);
+await page.waitForTimeout(350);
+const speedState = await page.evaluate(() => ({
+  speed: PCF.tacsim.state.speed,
+  paused: PCF.tacsim.state.paused,
+  on: document.querySelector('[data-tsim-speed="4"]')?.classList.contains('is-on') || false,
+}));
 console.log('=== CONTROLES ===');
-console.log(JSON.stringify({ pausa1, pausa2, rapida1, rapida2 }, null, 1));
-check(rapida2 - rapida1 > 1.2, `la velocidad ×4 no acelera (Δ${(rapida2 - rapida1).toFixed(2)} min)`);
+console.log(JSON.stringify({ pausa1, pausa2, speedState }, null, 1));
+check(speedState.speed === 4 && !speedState.paused, `el botón ×4 no fija la velocidad en el estado (${speedState.speed}, pausa ${speedState.paused})`);
+check(speedState.on, 'el botón ×4 no queda marcado como activo');
 /* reiniciar: el botón se prueba por la caída brusca del reloj y el cero
-   exacto se mide llamando al motor dentro del mismo turno JS. */
-const antesReset = await page.evaluate(() => PCF.tacsim.state.minute);
+   exacto se mide llamando al motor dentro del mismo turno JS. El minuto
+   alto se fija por cirugía — con la RAF estrangulada del headless el reloj
+   no acumula minutos a ritmo de pared y un umbral contra el avance real
+   es flaky sin señal (igual que la velocidad). */
+const antesReset = await page.evaluate(() => { PCF.tacsim.state.minute = 30; return 30; });
 await page.locator('[data-action="tsim-restart"]').first().click();
 const despuesReset = await page.evaluate(() => PCF.tacsim.state.minute);
 check(despuesReset < antesReset - 5, `el botón reiniciar no resetea el reloj (${antesReset.toFixed(1)} -> ${despuesReset.toFixed(1)})`);
@@ -475,6 +487,250 @@ console.log(JSON.stringify({ vuelta1, vuelta2 }, null, 1));
 check(vuelta2.mode === 'board', 'no se vuelve al modo pizarra');
 check(vuelta2.minute === vuelta1, 'el reloj no se congela al volver a la pizarra');
 
+/* ============ PARIDAD CON LA PIZARRA ORIGINAL (2026-12-11) ============
+   Carriles de ataque conmutables por clic en vacío + iluminación medida
+   por luminancia real del canvas, leyenda de roles, reloj en vivo y la
+   simulación completa con ocasiones claras, estela y desgaste por rol. */
+
+/* fase con balón + herramienta mover: el gesto de carril es clic en vacío */
+await page.locator('[data-tsim-phase="attack"]').first().click();
+await page.waitForTimeout(250);
+await page.locator('[data-tsim-tool="move"]').first().click();
+await page.waitForTimeout(250);
+
+/* luminancia media de una franja del carril alto (sin chapas encima) */
+const lumaCarril = () => page.evaluate(() => {
+  const c = document.querySelector('[data-tsim-canvas]');
+  if (!c) return -1;
+  const ctx = c.getContext('2d');
+  const x0 = Math.floor(c.width * 0.30), x1 = Math.floor(c.width * 0.70);
+  const y0 = Math.floor(c.height * 0.04), y1 = Math.floor(c.height * 0.13);
+  const img = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+  let sum = 0, n = 0;
+  for (let i = 0; i < img.length; i += 4) {
+    sum += 0.2126 * img[i] + 0.7152 * img[i + 1] + 0.0722 * img[i + 2];
+    n++;
+  }
+  return sum / n;
+});
+
+/* estado inicial canónico: los tres carriles encendidos, orientación mixta */
+const lanesIni = await page.evaluate(() => ({
+  lanes: (PCF.league.state.tactics.advanced.lanes || []).slice(),
+  focus: PCF.league.state.tactics.advanced.focus,
+}));
+console.log('=== PARIDAD: CARRILES INICIALES ===');
+console.log(JSON.stringify(lanesIni, null, 1));
+check(lanesIni.lanes.length === 3 && lanesIni.lanes.every(v => v === true), `los carriles no arrancan todos encendidos (${lanesIni.lanes})`);
+check(lanesIni.focus === 1, `la orientación no arranca mixta (${lanesIni.focus})`);
+
+/* clic en vacío en el carril alto (y<1/3): la banda izquierda se apaga */
+const clickCanvas = async (nx, ny) => {
+  const box = await page.locator('[data-tsim-canvas]').first().boundingBox();
+  if (!box) { fails.push('sin bounding box del canvas para el clic de carril'); return; }
+  await page.mouse.click(box.x + nx * box.width, box.y + ny * box.height);
+  await page.waitForTimeout(350);
+};
+const lumaEncendido = await lumaCarril();
+await clickCanvas(0.5, 0.07);
+const trasApagar = await page.evaluate(() => ({
+  lanes: (PCF.league.state.tactics.advanced.lanes || []).slice(),
+  focus: PCF.league.state.tactics.advanced.focus,
+  logTop: PCF.tacsim.state.log[0] || null,
+}));
+await page.waitForTimeout(500);
+const lumaApagado = await lumaCarril();
+console.log('=== PARIDAD: CARRIL APAGADO POR CLIC ===');
+console.log(JSON.stringify({ trasApagar, lumaEncendido, lumaApagado }, null, 1));
+check(trasApagar.lanes[0] === false && trasApagar.lanes[1] === true, `el clic en el carril alto no apaga la banda izquierda (${trasApagar.lanes})`);
+check(trasApagar.logTop && trasApagar.logTop.kind === 'lane', `el toggle de carril no entra en el registro como evento de carril (${trasApagar.logTop && trasApagar.logTop.kind})`);
+check(/apagada/i.test(trasApagar.logTop ? trasApagar.logTop.html : ''), 'el registro no anuncia el carril apagado');
+check(lumaApagado < lumaEncendido - 4, `la iluminación del carril no se apaga en el canvas (luma ${lumaEncendido.toFixed(1)} -> ${lumaApagado.toFixed(1)})`);
+
+/* apagar también la banda baja: solo queda el centro — orientación por dentro */
+await clickCanvas(0.5, 0.88);
+const soloCentro = await page.evaluate(() => ({
+  lanes: (PCF.league.state.tactics.advanced.lanes || []).slice(),
+  focus: PCF.league.state.tactics.advanced.focus,
+}));
+check(soloCentro.lanes[1] === true && !soloCentro.lanes[0] && !soloCentro.lanes[2], `el segundo toggle no deja solo el carril central (${soloCentro.lanes})`);
+check(soloCentro.focus === 0, `solo centro no proyecta orientación por dentro (focus ${soloCentro.focus})`);
+console.log('=== PARIDAD: SOLO CENTRO -> POR DENTRO ===');
+console.log(JSON.stringify(soloCentro, null, 1));
+
+/* reencender la banda alta: la iluminación vuelve y el foco se resincroniza */
+await clickCanvas(0.5, 0.07);
+await page.waitForTimeout(500);
+const lumaReencendido = await lumaCarril();
+const reencendido = await page.evaluate(() => ({
+  lanes: (PCF.league.state.tactics.advanced.lanes || []).slice(),
+  focus: PCF.league.state.tactics.advanced.focus,
+  logTop: PCF.tacsim.state.log[0] || null,
+}));
+console.log('=== PARIDAD: CARRIL REENCENDIDO ===');
+console.log(JSON.stringify({ reencendido, lumaReencendido }, null, 1));
+check(reencendido.lanes[0] === true, 'el segundo clic no reenciende la banda izquierda');
+check(reencendido.focus === 1, `la orientación no vuelve a mixta al reabrir un carril (${reencendido.focus})`);
+check(/iluminada/i.test(reencendido.logTop ? reencendido.logTop.html : ''), 'el registro no anuncia el carril iluminado');
+check(lumaReencendido > lumaApagado + 4, `la iluminación no vuelve al reencender el carril (luma ${lumaApagado.toFixed(1)} -> ${lumaReencendido.toFixed(1)})`);
+
+/* leyenda de roles e inferencia honesta desde los params reales */
+const roles = await page.evaluate(() => {
+  const el = document.querySelector('[data-tsim-roles]');
+  const vis = !!el && getComputedStyle(el).display !== 'none' && el.offsetHeight > 0;
+  const st = PCF.tacsim.state;
+  const catalogo = Object.keys(PCF.tacsim.roles || {});
+  const del11 = st.users.filter(Boolean).map(u => PCF.tacsim.roleOf(u));
+  return {
+    visible: vis, html: el ? el.innerHTML.length : 0,
+    chips: el ? el.querySelectorAll('.tsim__role').length : 0,
+    catalogo: catalogo.length,
+    del11, distintos: new Set(del11).size,
+    validos: del11.every(r => catalogo.includes(r)),
+  };
+});
+console.log('=== PARIDAD: ROLES EN CHAPAS ===');
+console.log(JSON.stringify(roles, null, 1));
+check(roles.catalogo === 14, `el catálogo de roles no tiene 14 entradas (${roles.catalogo})`);
+check(roles.validos, `la inferencia devuelve roles fuera del catálogo (${roles.del11})`);
+check(roles.distintos >= 3, `la inferencia no distingue perfiles en el once (${roles.distintos} distintos)`);
+check(roles.visible && roles.chips >= 3, `la leyenda de roles no se muestra en la pizarra (${roles.chips} chips)`);
+
+/* el reloj del marcador TV luce apagado en pizarra y EN VIVO al simular */
+const clockBoard = await page.evaluate(() => ({
+  off: document.querySelector('[data-tsim-clock]')?.classList.contains('is-off') || false,
+  dot: document.querySelectorAll('.tsim__dot').length,
+  bigboxes: !!document.querySelector('[data-tsim-big-h]') && !!document.querySelector('[data-tsim-big-a]'),
+}));
+console.log('=== PARIDAD: MARCADOR TV EN PIZARRA ===');
+console.log(JSON.stringify(clockBoard, null, 1));
+check(clockBoard.off, 'el reloj no luce apagado (is-off) en modo pizarra');
+check(clockBoard.dot === 2, `los puntos de color del kit no están en el marcador (${clockBoard.dot})`);
+check(clockBoard.bigboxes, 'el marcador no tiene las cajas de ocasiones claras');
+
+/* lienzo protagonista: el canvas manda en la pestaña de simulación */
+const canvasBox = await page.locator('[data-tsim-canvas]').first().boundingBox();
+console.log('=== PARIDAD: LIENZO ===');
+console.log(JSON.stringify({ w: canvasBox && Math.round(canvasBox.width), h: canvasBox && Math.round(canvasBox.height) }, null, 1));
+check(canvasBox && canvasBox.width >= 700, `el lienzo no es protagonista (${Math.round(canvasBox ? canvasBox.width : 0)}px de ancho)`);
+
+/* --- simulación completa a ×4: ocasiones, estela, desgaste y crónica --- */
+await page.locator('[data-tsim-mode="sim"]').first().click();
+await page.waitForTimeout(400);
+await page.locator('[data-action="tsim-speed"][data-arg="4"]').first().click();
+await page.waitForTimeout(300);
+const clockSim = await page.evaluate(() => ({
+  off: document.querySelector('[data-tsim-clock]')?.classList.contains('is-off') || false,
+}));
+check(!clockSim.off, 'el reloj no luce EN VIVO al entrar en la simulación');
+/* el partido entero: 90 minutos simulados a ×4 (~20 s reales) */
+let finSim = null;
+for (let i = 0; i < 30; i++) {
+  await page.waitForTimeout(1100);
+  finSim = await page.evaluate(() => ({
+    minute: PCF.tacsim.state.minute, finished: PCF.tacsim.state.finished,
+  }));
+  if (finSim.finished) break;
+}
+const resumen = await page.evaluate(() => {
+  const st = PCF.tacsim.state;
+  const campo = st.users.filter(u => u && u.pos !== 'POR');
+  const energies = campo.map(u => u.energy);
+  const rolesSpread = {};
+  campo.forEach(u => {
+    const r = PCF.tacsim.roleOf(u);
+    (rolesSpread[r] = rolesSpread[r] || []).push(Math.round(u.energy));
+  });
+  return {
+    minute: st.minute, finished: st.finished,
+    shotsH: st.shotsH, shotsA: st.shotsA, bigH: st.bigH, bigA: st.bigA,
+    domBigH: document.querySelector('[data-tsim-big-h]')?.textContent,
+    domBigA: document.querySelector('[data-tsim-big-a]')?.textContent,
+    scoreH: st.scoreH, scoreA: st.scoreA,
+    trail: st.ball.trail.length,
+    spread: Math.round((Math.max(...energies) - Math.min(...energies)) * 10) / 10,
+    eMin: Math.round(Math.min(...energies)), eMax: Math.round(Math.max(...energies)),
+    rolesSpread,
+    entries: document.querySelectorAll('.tsim__entry').length,
+    kinds: [...new Set([...document.querySelectorAll('.tsim__entry')].map(e => (e.className.match(/tsim__entry--(\w+)/) || [])[1]))],
+    laneEntries: document.querySelectorAll('.tsim__entry--lane').length,
+    orphanKinds: st.log.filter(e2 => !e2.kind).length,
+  };
+});
+console.log('=== PARIDAD: SIMULACIÓN COMPLETA ===');
+console.log(JSON.stringify(resumen, null, 1));
+check(finSim.finished && resumen.minute >= 90, `la simulación no llega al final (${resumen.minute}')`);
+check(resumen.shotsH + resumen.shotsA >= 2, `apenas hubo remates en 90 minutos (${resumen.shotsH}+${resumen.shotsA})`);
+check(resumen.bigH <= resumen.shotsH && resumen.bigA <= resumen.shotsA, `las ocasiones claras superan los tiros (${resumen.bigH}/${resumen.shotsH}·${resumen.bigA}/${resumen.shotsA}) — cableado roto`);
+check(resumen.domBigH === String(resumen.bigH) && resumen.domBigA === String(resumen.bigA), `el marcador de ocasiones no refleja el estado (${resumen.domBigH}!=${resumen.bigH})`);
+check(resumen.trail >= 10, `la estela del balón no acumula puntos (${resumen.trail})`);
+check(resumen.spread >= 4, `el desgaste por rol no diferencia a los jugadores (spread ${resumen.spread})`);
+check(resumen.entries > 3, 'la crónica no muestra entradas en modo simulación');
+check(resumen.laneEntries >= 2, `los eventos de carril no llegan coloreados a la crónica (${resumen.laneEntries})`);
+check(resumen.orphanKinds === 0, `hay entradas de crónica sin tipo (${resumen.orphanKinds})`);
+check(resumen.kinds.every(k => ['goal', 'steal', 'chance', 'save', 'mark', 'lane', 'board', 'end', 'info'].includes(k)), `tipos de crónica desconocidos (${resumen.kinds})`);
+await page.screenshot({ path: `${outDir}/tactica-paridad-sim.png` });
+
+/* --- PLANES TÁCTICOS A/B/C: tres identidades conmutables de un clic ---
+   hay DOS selectores sincronizados: el de la cabecera de tácticas
+   (.tac-plans) y el selector en vivo de la boardbar del laboratorio
+   (.tsim__plans) — ambos deben reflejar siempre el mismo plan activo. */
+const planes0 = await page.evaluate(() => ({
+  btnsHead: document.querySelectorAll('.tac-plans .tac-plan').length,
+  btnsLive: document.querySelectorAll('.tsim__plans .tac-plan').length,
+  onHead: document.querySelectorAll('.tac-plans .tac-plan.is-on').length,
+  onLive: document.querySelectorAll('.tsim__plans .tac-plan.is-on').length,
+  active: PCF.league.state.tactics.activePlan,
+  formations: (PCF.league.state.tactics.plans || []).map(p => p.formation),
+  runA9: ((PCF.league.state.tactics.advanced.runs || {}).attack || {})['9'] || null,
+}));
+console.log('=== PLANES A/B/C: ESTADO INICIAL ===');
+console.log(JSON.stringify(planes0, null, 1));
+check(planes0.btnsHead === 3, `el selector de cabecera no muestra los tres botones (${planes0.btnsHead})`);
+check(planes0.btnsLive === 3, `el selector en vivo de la boardbar no muestra los tres botones (${planes0.btnsLive})`);
+check(planes0.onHead === 1 && planes0.onLive === 1 && planes0.active === 0, `el plan A no arranca al mando en ambos selectores (${planes0.onHead}/${planes0.onLive}, activo ${planes0.active})`);
+check(planes0.formations.length === 3, `no existen las tres identidades archivadas (${planes0.formations})`);
+check(planes0.runA9 && planes0.runA9.dy < -5, 'el desmarque de pizarra no está en el plan A vivo antes de conmutar');
+
+/* conmutar al plan C: la identidad completa toma el mando y el dibujo del
+   A se archiva en su casilla (la flecha del slot 9 deja de estar viva) */
+await page.locator('[data-action="tac-plan"][data-arg="2"]').first().click();
+await page.waitForTimeout(900);
+const planesC = await page.evaluate(() => ({
+  active: PCF.league.state.tactics.activePlan,
+  formation: PCF.league.state.formation,
+  run9: ((PCF.league.state.tactics.advanced.runs || {}).attack || {})['9'] || null,
+  archivada9: (((PCF.league.state.tactics.plans || [])[0] || {}).advanced || {}).runs?.attack?.['9'] || null,
+  isOn: [...document.querySelectorAll('.tac-plan')].map(b => b.classList.contains('is-on')),
+}));
+console.log('=== PLANES A/B/C: PLAN C AL MANDO ===');
+console.log(JSON.stringify(planesC, null, 1));
+check(planesC.active === 2, 'el plan C no toma el mando');
+check(planesC.formation === planes0.formations[2], `la formación del plan C no se aplica (${planesC.formation})`);
+check(!planesC.run9, 'el dibujo del plan A sigue vivo tras conmutar al C — no se archivó');
+check(planesC.archivada9 && planesC.archivada9.dy < -5, 'el desmarque del plan A no quedó archivado en su casilla');
+check(planesC.isOn[2] === true && planesC.isOn[0] === false, 'el selector de cabecera no refleja el plan C activo');
+/* los dos selectores viven sincronizados: los índices 0-2 son la cabecera
+   de tácticas y los 3-5 el selector en vivo de la boardbar del laboratorio */
+check(planesC.isOn.length === 6 && planesC.isOn[5] === true && planesC.isOn[3] === false, 'el selector en vivo de la boardbar no va sincronizado con el de cabecera');
+
+/* volver al A: la identidad archivada se restaura entera */
+await page.locator('[data-action="tac-plan"][data-arg="0"]').first().click();
+await page.waitForTimeout(900);
+const planesA = await page.evaluate(() => ({
+  active: PCF.league.state.tactics.activePlan,
+  run9: ((PCF.league.state.tactics.advanced.runs || {}).attack || {})['9'] || null,
+  line: PCF.league.state.tactics.advanced.line,
+  width: PCF.league.state.tactics.advanced.width,
+}));
+console.log('=== PLANES A/B/C: VUELTA AL PLAN A ===');
+console.log(JSON.stringify(planesA, null, 1));
+check(planesA.active === 0, 'no se vuelve al plan A');
+check(planesA.run9 && planesA.run9.dy < -5, 'el dibujo del plan A no se restaura al volver');
+check(planesA.line === 2, `la línea de presión del plan A no se restaura (${planesA.line})`);
+check(planesA.width === 2, `la amplitud del plan A no se restaura (${planesA.width})`);
+await page.screenshot({ path: `${outDir}/tactica-planes.png` });
+
 /* --- El modelo convive con un partido real del motor --- */
 await page.locator('[data-action="close-screen"]').first().click();
 await page.waitForTimeout(800);
@@ -508,9 +764,13 @@ const persisted = await page.evaluate(() => {
     defenseCount: Object.keys(av.runs.defense || {}).length,
     width: av.width,
     line: av.line,
+    lanes: (av.lanes || []).slice(),
+    focus: av.focus,
     ballMed: av.ball.MED,
     mark2: (av.marking || {})['2'],
     mark5: (av.marking || {})['5'],
+    activePlan: PCF.league.state.tactics.activePlan,
+    plans: (PCF.league.state.tactics.plans || []).length,
     played: Object.keys(PCF.league.state.played).length,
     report: PCF.league.tacticalReport(),
   };
@@ -525,6 +785,9 @@ check(persisted.simmark5 && persisted.simmark5.type === 'mark', 'el marcaje de p
 check(persisted.defenseCount >= 8, 'la pauta de defensa no persiste');
 check(persisted.width === 2, 'la amplitud no persiste');
 check(persisted.line === 2, 'la línea de presión movida no persiste');
+check(Array.isArray(persisted.lanes) && persisted.lanes.length === 3 && persisted.lanes[0] === true && persisted.lanes[2] === false, `los carriles conmutados no persisten (${persisted.lanes})`);
+check(persisted.focus === 1, `la orientación proyectada no persiste resincronizada (${persisted.focus})`);
+check(persisted.activePlan === 0 && persisted.plans === 3, `los planes A/B/C no persisten (activo ${persisted.activePlan}, ${persisted.plans} planes)`);
 check(persisted.ballMed === 3, 'el seguimiento del balón no persiste');
 check(persisted.mark2 === 2, 'el marcaje por posición no persiste');
 check(persisted.mark5 === 2, 'el marcaje al hombre de pizarra no persiste en el modelo');

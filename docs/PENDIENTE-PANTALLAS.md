@@ -3,35 +3,41 @@
 El usuario ha encargado EXPRESAMENTE esta línea y en este orden de
 prioridad ("a, b y c"). Referencia original viva:
 `C:\Users\jquin\Downloads\pizarra_t_ctica_simulador_2d.html`
-(~99 KB, autocontenida). Estado: la pizarra horizontal ya está integrada
-y verificada (d613c29) — esto es lo que FALTA:
+(~99 KB, autocontenida). **Estado tras la tarde VI: letra a) TERMINADA
+y verificada; la pieza grande de la b) (planes A/B/C) TERMINADA y
+verificada. Queda el residual de la b) y la letra c) entera** — el
+detalle honesto está en docs/TACTICA-PARIDAD.md sección 4 (desvíos
+medidos del diseño: lanePrioriza, umbrales de ocasión clara, lienzo a
+810px sin scroll). Lo implementado:
 
-a) PARIDAD VISUAL TOTAL con el original — pasada comparativa pantalla a
-   pantalla y pulido de todo lo que difiera. Inventario inicial de
-   candidatos medidos en el original: estela del balón (`ball.trail`,
-   l.615), iconos de rol en las chapas, iluminación de carriles de
-   ataque durante la simulación, acabado del marcador/crónicas. El
-   criterio es el aspecto del original, no medir diffs literales (regla
-   del proyecto: fidelidad de espíritu) — pero el usuario quiere el
-   MISMO nivel de espectáculo visual.
+a) PARIDAD VISUAL TOTAL — HECHO: lienzo protagonista (~806px medidos,
+   sin scroll en el stage), estela cónica + sombra del balón, carriles
+   de ataque iluminados con toggle por clic y gobierno en la simulación
+   (solo cuando PRIORIZAN — con los tres encendidos no hay bonus),
+   guías de flechas en ejecución, línea de presión visible al defender,
+   marcador TV con puntos de kit + reloj EN VIVO pulsante + ocasiones
+   claras, crónica coloreada por tipo, cartel de gol con marco y
+   subtítulo, 14 roles inferidos de los params reales con icono en
+   chapa + badge de media + leyenda + desgaste por rol (staminaDrain).
 
-b) FUNCIONES DEL ORIGINAL NO PORTADAS — la grande medida en inventario:
-   **planes tácticos A/B/C** (`createTacticSlot`, l.555: cada plan
-   guarda SU formación, SU línea de presión, SUS carriles de ataque y
-   SUS flechas por defecto, con selector rápido en cabecera, l.197-199)
-   — el usuario dibuja hasta tres identidades tácticas completas y las
-   conmuta de un clic. También: **carriles de ataque conmutables**
-   (banda izquierda/carril central/banda derecha, l.1078-1080) que se
-   iluminan y gobiernan el ataque — hoy apenas hay rastro en tacsim.js
-   (6 coincidencias de lane/trail/plan en todo el archivo). Y los
-   comportamientos finos por rol del motor original.
+b) planes tácticos A/B/C — HECHO: tres identidades completas (Base /
+   Contra / Asedio, los nombres del original) con su formación, su
+   dibujo y sus flechas, conmutables de un clic desde la cabecera de
+   tácticas y desde la boardbar del laboratorio; el dibujo vivo se
+   archiva/restaura por casilla y persiste. RESIDUAL pendiente:
+   afinidad posicional en el badge, consejos del segundo conscientes
+   de los roles del once (hasOpenWinger/hasTargetMan/hasFalse9 del
+   original) y la decisión de diseño del selector manual de rol
+   (hoy el rol se infiere — más honesto; el override sería mentira
+   en reposo, documentado en TACTICA-PARIDAD.md §4).
 
-c) LAS FLECHAS EN EL PARTIDO REAL — hoy lo dibujado persiste en
-   tactics.advanced y gobierna el laboratorio; el encargo es que se
-   VEA y pese en la simulación de los partidos de verdad. Inventario
-   honesto pendiente de cuánto influye ya `runs/marking` en playNext:
-   verificar primero qué multiplicadores existen y hacerlo visible
-   (informe táctico, crónica o efecto medible) antes de amplificarlo.
+c) LAS FLECHAS EN EL PARTIDO REAL — PENDIENTE, es la siguiente pieza
+   de la cola. Inventario ya hecho: `tacticalReport()` produce
+   atkMul/concedeMul que YA entran en el Poisson del partido real
+   (league.js:~1710) y wear en el desgaste post-partido. La tanda es
+   hacerlo VISIBLE (crónica/informe que nombre la táctica en el
+   partido) y amplificarlo con honestidad — leer el inventario de la
+   sección 1 de docs/TACTICA-PARIDAD.md antes de codificar.
 
 OJO coordinación: la línea entre-temporadas sigue con auto_devin
 (slice 8 CERRADO y verificado en tarde V — ver el bloque de sesión
@@ -40,6 +46,64 @@ relevo: renovación negociada de empleados, reputación con consumidores
 o la alternativa SoFIFA). Esta cola es territorio INDEPENDIENTE
 (tacsim.js/app.js táctica) — ejecutable en paralelo sin colisión casi
 total, salvo app.js compartido en puntos pequeños.
+
+## SESION 2026-12-11 (tarde VI): TÁCTICA — paridad visual (letra a) y planes A/B/C (la grande de la b) — VERIFICADO
+
+- CONTEXTO: sin veredicto panorámico (no se tocó) y sin commits de
+  táctica de sesiones paralelas — la cola de táctica era territorio
+  libre y se tomó por el orden del encargo. Sesión de continuación:
+  los mensajes omitidos del hilo ya habían implementado en el working
+  tree el catálogo de roles, el modelo de carriles y el modelo de
+  planes en league.js; esta sesión completó la pieza visual entera,
+  el cableado de toda la UI, el i18n, el harness y la verificación.
+- IMPLEMENTADO (leer docs/TACTICA-PARIDAD.md §4 para los desvíos
+  medidos del diseño — lanePrioriza, umbrales 0.40/0.20, lienzo 810px):
+  · tacsim.js: estela cónica + sombra del balón; guías de flechas en
+    ejecución durante la sim (run/cut al 42% en ataque, mark al 55%
+    siguiendo al rival vivo, back al 38% en defensa); línea de presión
+    discontinua celeste al defender en sim; iluminación de carriles con
+    gradiente esmeralda + rótulo en pizarra y en sim al atacar; toggle
+    de carril por clic en vacío (fase attack + tool move) con crónica;
+    lanePrioriza (el bonus solo si el carril prioriza, no con los tres
+    encendidos); desgaste por rol (staminaDrain del catálogo × presión);
+    ocasiones claras bigH/bigA; badge de media real + icono de rol en
+    chapa (pizarra y sim); cartel de gol con marco y subtítulo;
+    crónica coloreada por kind; leyenda de roles en la boardbar.
+  · league.js: lanes como estado de verdad + focus como proyección
+    (lanesForFocus/focusForLanes, toggleAdvLane, setAdvFocus); planes
+    A/B/C completos (normalizeTactics migra sin fricción: A «Base» con
+    lo que la carrera tenía, B «Contra» 4-4-2, C «Asedio» 4-3-3;
+    switchPlan archiva/restaura el dibujo entero por casilla,
+    formación incluida, tiradores fuera — son personal, no identidad).
+  · app.js: marcador TV (puntos de kit real, reloj vivo, tres stats),
+    selector de planes en la cabecera de tácticas + selector en vivo
+    en la boardbar (ya venía de los mensajes omitidos), leyenda de
+    roles, handler tac-plan con toast.
+  · styles.css: grid protagonista en la pestaña de simulación (canvas
+    806px medidos), boardbar compacta de una fila + fila de roles —
+    scroll eliminado (757=757 medido con tools/_probe-layout.mjs),
+    marcador TV, crónica coloreada, selector de planes, reloj EN VIVO
+    pulsante con is-off en pizarra.
+  · i18n.js: +46 claves en los 7 idiomas (carriles, ocasiones, subtítulos
+    de gol, 12 nombres de rol nuevos — «Pivote defensivo» y «Organizador»
+    se resolvían gratis —, nota del laboratorio, planes y sus nombres
+    Base/Contra/Asedio, selector en vivo).
+- VERIFICADO: smoke-tactica.mjs extendido con la sección de paridad y
+  la de planes — 0 fallos, 0 errores JS en dos pasadas completas
+  (luma del carril medida por pixel real 83.4→78.3→83.2, roles 7
+  distintos en el once, simulación entera de 90' con 14 puntos de
+  estela, spread de energía por rol ~15 puntos, planes archivando y
+  restaurando, persistencia tras recarga incluidos lanes/plans).
+  smoke-i18n-tactica.mjs VERDE: 140 claves en 7 idiomas, fallback=0
+  en el recorrido it/fr/de. npm test 18/18, npm run build ok.
+  OJO: hubo un falso susto de «ROLE_NAMES duplicado» en una pasada —
+  era lectura de vite en medio de ediciones concatenadas; el archivo
+  final tiene una sola declaración y node --check pasa.
+- INCIDENTE FLAKY corregido en el harness: la prueba de ×4 ya no mide
+  ritmo contra tiempo de pared (RAF estrangulada en headless + dt capado
+  + celebraciones que congelan el minuto = flaky sin señal); ahora
+  verifica el cableado del estado y la evidencia end-to-end es la
+  simulación completa a ×4.
 
 ## SESION 2026-12-11 (tarde V): SLICE 8 — EL ENTRENAMIENTO CRUZA EL VERANO — saldada la segunda deuda viva del tronco
 

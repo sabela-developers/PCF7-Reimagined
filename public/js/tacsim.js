@@ -35,6 +35,67 @@ PCF.tacsim = (() => {
 
   const SPEED_STEPS = [1, 2, 4];
 
+  /* ---------- roles del laboratorio ----------
+     Catálogo portado del original: cada rol lleva su icono de chapa y su
+     desgaste físico por minuto de simulación. En esta primera época el rol
+     se INFIERE de la demarcación y los params reales del jugador (no hay
+     selector — eso es territorio de la letra b) y gobierna el desgaste:
+     es una lectura honesta del perfil, no una etiqueta decorativa. */
+  const ROLES = {
+    POR: { icon: '🧤', drain: 0.18 },
+    LIB: { icon: '⚡', drain: 0.30 },
+    MAR: { icon: '🛡️', drain: 0.62 },
+    SAL: { icon: '📐', drain: 0.68 },
+    CAR: { icon: '🚄', drain: 1.25 },
+    PIV: { icon: '⚓', drain: 0.85 },
+    TOD: { icon: '🔋', drain: 1.32 },
+    ORG: { icon: '🧭', drain: 0.78 },
+    EXA: { icon: '🏹', drain: 1.05 },
+    EXI: { icon: '✂️', drain: 1.00 },
+    ENG: { icon: '🎩', drain: 0.85 },
+    OBJ: { icon: '🗼', drain: 0.72 },
+    CAZ: { icon: '🎯', drain: 0.88 },
+    F9:  { icon: '🔮', drain: 0.94 },
+  };
+
+  /* Inferencia determinista por demarcación + params reales. Los params del
+     juego se leen como los del original: VEL≈VE, RES≈RE, DEF≈EN, PAS≈PA,
+     REG≈AG, REM≈TI. baseX es la anchura vertical del sistema (0-100):
+     los extremos son los jugadores de banda. Sin params (rival desconocido
+     no aplica: los roles solo se pintan en tus chapas) cae a la lectura
+     posicional más simple. */
+  function inferRole(u) {
+    const p = u.prm || {};
+    const g = k => Number(p[k] ?? u.med ?? 70);
+    const wide = u.baseX <= 24 || u.baseX >= 76;
+    if (u.pos === 'POR') return g('VE') >= 76 ? 'LIB' : 'POR';
+    if (u.pos === 'DEF') {
+      if (wide) return 'CAR';
+      return g('PA') >= g('EN') + 4 ? 'SAL' : 'MAR';
+    }
+    if (u.pos === 'MED') {
+      if (wide) return g('VE') >= g('AG') + 2 ? 'EXA' : 'EXI';
+      /* vertical: y=90 es la portería propia — baseY grande es mediocentro
+         de contención, baseY pequeña mediapunta */
+      if (u.baseY >= 54) {
+        if (g('EN') >= g('PA') - 2) return 'PIV';
+        return g('RE') >= 82 ? 'TOD' : 'PIV';
+      }
+      if (u.baseY <= 38 && g('PA') >= 78) return 'ENG';
+      if (g('PA') >= 82) return 'ORG';
+      return g('RE') >= 82 ? 'TOD' : 'ORG';
+    }
+    // DEL: los de banda leen extremo; los centrales perfil de remate/pase
+    if (wide) return g('VE') >= g('AG') + 2 ? 'EXA' : 'EXI';
+    if (g('PA') >= 82 && g('PA') >= g('TI')) return 'F9';
+    return g('FE') >= g('TI') + 2 ? 'OBJ' : 'CAZ';
+  }
+
+  function roleOf(u) {
+    if (!u.role) u.role = inferRole(u);
+    return u.role;
+  }
+
   /* ---------- coordenadas ----------
      Dentro del simulador todo es horizontal normalizado 0-1:
        x = dirección de ataque del usuario (0 portería propia, 1 la rival)
@@ -60,6 +121,7 @@ PCF.tacsim = (() => {
       minute: 0, scoreH: 0, scoreA: 0,
       possTicksH: 50, possTicksA: 50,
       shotsH: 0, shotsA: 0,
+      bigH: 0, bigA: 0,
       possession: 'h',
       speed: 1, paused: false, finished: false,
       celebrate: 0, celebrateSide: null,
@@ -77,12 +139,23 @@ PCF.tacsim = (() => {
     return s;
   }
 
-  function pushLog(html) {
+  function pushLog(html, kind = 'info') {
     if (!st) return;
-    st.log.unshift({ min: Math.floor(st.minute), html });
+    st.log.unshift({ min: Math.floor(st.minute), html, kind });
     if (st.log.length > 34) st.log.pop();
     st.logVer++;
   }
+
+  /* ---------- carriles de ataque ----------
+     lanes[0] banda superior, [1] carril central, [2] banda inferior del
+     horizontal. El estado de verdad vive en tactics.advanced.lanes (lo
+     edita el míster en la pizarra con un clic en el tercio) y focus es su
+     proyección para el partido — la sincronía la mantiene league.js. */
+  function lanes() {
+    const l = adv().lanes;
+    return Array.isArray(l) && l.length === 3 ? l : [true, true, true];
+  }
+  const laneIdx = y => (y < 1 / 3 ? 0 : y < 2 / 3 ? 1 : 2);
 
   /* ---------- el dibujo: posiciones por fase y flechas ----------
      Vive en tactics.advanced para que el mismo dibujo gobierne el partido:
@@ -172,7 +245,7 @@ PCF.tacsim = (() => {
     }
     if (!st) {
       st = freshSim(c);
-      pushLog(t('Saque inicial: tus chapas ejecutan el dibujo activo contra {team}.', { team: c.opp.name }));
+      pushLog(t('Saque inicial: tus chapas ejecutan el dibujo activo contra {team}.', { team: c.opp.name }), 'info');
     }
     return st;
   }
@@ -188,6 +261,9 @@ PCF.tacsim = (() => {
       possBar: root.querySelector('[data-tsim-poss-bar]'),
       shotsH: root.querySelector('[data-tsim-shots-h]'),
       shotsA: root.querySelector('[data-tsim-shots-a]'),
+      bigH: root.querySelector('[data-tsim-big-h]'),
+      bigA: root.querySelector('[data-tsim-big-a]'),
+      clockLive: root.querySelector('[data-tsim-clock]'),
       log: root.querySelector('[data-tsim-log]'),
       play: root.querySelector('[data-tsim-play]'),
       speeds: [...root.querySelectorAll('[data-tsim-speed]')],
@@ -197,6 +273,7 @@ PCF.tacsim = (() => {
       modeBtns: [...root.querySelectorAll('[data-tsim-mode]')],
       boardBar: root.querySelector('[data-tsim-boardbar]'),
       simBar: root.querySelector('[data-tsim-simbar]'),
+      roles: root.querySelector('[data-tsim-roles]'),
       logVer: -1,
     };
     orphanSince = 0;
@@ -213,6 +290,7 @@ PCF.tacsim = (() => {
       }, { passive: false });
       window.addEventListener('touchend', pointerUp);
     }
+    renderRoles();
     syncControls();
     renderLog();
     tick0();
@@ -259,6 +337,25 @@ PCF.tacsim = (() => {
     const idx = hitUser(x, y);
     if (idx >= 0) {
       board.drag = { type: board.tool === 'move' ? 'player' : 'arrow', idx, sx: x, sy: y, cx: x, cy: y };
+      return;
+    }
+    /* 2. clic en un carril horizontal con la herramienta de mover en la
+       fase con balón: conmuta ese pasillo de ataque — el gesto del
+       original. lanes es el estado de verdad y league.js resincroniza la
+       orientación del ataque (focus) en el mismo gesto. */
+    if (board.phase === 'attack' && board.tool === 'move') {
+      const li = laneIdx(y);
+      const L2 = PCF.league || window.L;
+      if (L2 && L2.toggleAdvLane) {
+        const on = L2.toggleAdvLane(li);
+        /* persiste con la grabación normal del juego, como todo lo demás
+           de tactics.advanced — no hay grabación oculta en el laboratorio */
+        const names = ['Banda izquierda', 'Carril central', 'Banda derecha'];
+        pushLog(on
+          ? t('{lane} iluminada como pasillo preferente.', { lane: t(names[li]) })
+          : t('{lane} apagada: el ataque ya no la prioriza.', { lane: t(names[li]) }), 'lane');
+        if (st) st.logVer++;
+      }
     }
   }
 
@@ -284,6 +381,19 @@ PCF.tacsim = (() => {
     if (!board || !board.drag) return;
     const d = board.drag;
     board.drag = null;
+    /* clic corto con la herramienta de mover (sin arrastre): selecciona la
+       chapa y abre su ficha de inspección — el gesto del original. Un
+       segundo clic en la misma la cierra; clic en el vacío deselecciona. */
+    if (d.type === 'player') {
+      const moved = Math.hypot((d.cx - d.sx) * 1.5, d.cy - d.sy);
+      if (moved < 0.02) board.sel = (board.sel === d.idx) ? null : d.idx;
+      else board.sel = null;
+      return;
+    }
+    if (d.type === 'pressure' || d.type == null) {
+      if (d.type == null) board.sel = null;
+      return;
+    }
     if (d.type !== 'arrow') return;
     const pos = positions()[board.phase][d.idx];
     if (!pos) return;
@@ -302,7 +412,7 @@ PCF.tacsim = (() => {
       bag[d.idx] = { type: 'mark', oppIdx: oppT.idx };
       if (!a.marking) a.marking = {};
       a.marking[d.idx] = 2; // marcaje individual: lo que el partido entiende
-      pushLog(t('{p} fijado en marcaje al hombre sobre {o}.', { p: cfg.users[d.idx].name, o: oppT.name || ('#' + oppT.num) }));
+      pushLog(t('{p} fijado en marcaje al hombre sobre {o}.', { p: cfg.users[d.idx].name, o: oppT.name || ('#' + oppT.num) }), 'mark');
     } else {
       const arr = { type: board.tool, toX: clamp(d.cx, 0.04, 0.96), toY: clamp(d.cy, 0.06, 0.94) };
       bag[d.idx] = arr;
@@ -310,7 +420,7 @@ PCF.tacsim = (() => {
       const v = hRun2v(arr.toX - pos.x, arr.toY - pos.y);
       a.runs[board.phase][d.idx] = v;
       const names = { run: 'Desmarque', cut: 'Diagonal', back: 'Repliegue' };
-      pushLog(t('{kind} de {p} dibujado en la pizarra.', { kind: t(names[board.tool] || 'Desmarque'), p: cfg.users[d.idx].name }));
+      pushLog(t('{kind} de {p} dibujado en la pizarra.', { kind: t(names[board.tool] || 'Desmarque'), p: cfg.users[d.idx].name }), 'board');
     }
     if (st) st.logVer++;
   }
@@ -332,7 +442,7 @@ PCF.tacsim = (() => {
     st.minute += sdt * 1.45;
     if (!st.halfNoted && st.minute >= 45) {
       st.halfNoted = true;
-      pushLog(t('Descanso de la jugada: el dibujo se revisa en la banda.'));
+      pushLog(t('Descanso de la jugada: el dibujo se revisa en la banda.'), 'info');
     }
     if (st.minute >= 90) {
       st.minute = 90;
@@ -340,7 +450,7 @@ PCF.tacsim = (() => {
       st.speed = 0;
       pushLog(t('Final de la simulación: {h} {sh}-{sa} {a}.', {
         h: cfg.userShort, sh: st.scoreH, sa: st.scoreA, a: cfg.opp.short
-      }));
+      }), 'end');
       if (PCF.audio && PCF.audio.fx) PCF.audio.fx.whistle();
       syncControls();
       return;
@@ -352,12 +462,14 @@ PCF.tacsim = (() => {
     const arrows = arrowsOf();
     if (mine) st.possTicksH += sdt * 10; else st.possTicksA += sdt * 10;
 
-    /* desgaste: la presión alta cuesta piernas (como en el original) */
+    /* desgaste: la presión alta cuesta piernas y el ROL marca el ritmo —
+       un todoterreno o un carrilero funden mucho antes que un pivote
+       posicional (staminaDrain del catálogo del original) */
     const pressFactor = 0.65 + pressureX() * 0.95;
     st.users.forEach(u => {
       if (!u) return;
-      const drain = (u.pos === 'DEL' ? 1.15 : u.pos === 'MED' ? 1.0 : u.pos === 'DEF' ? 0.85 : 0.4) * pressFactor * 0.34 * sdt;
-      u.energy = Math.max(12, u.energy - drain);
+      const roleDrain = (ROLES[roleOf(u)] || {}).drain ?? 0.9;
+      u.energy = Math.max(12, u.energy - roleDrain * pressFactor * 0.34 * sdt);
     });
 
     /* tus chapas: el dibujo manda */
@@ -468,7 +580,7 @@ PCF.tacsim = (() => {
           ball.timer = rnd(0.45, 0.85);
           if (st.possession === 'h' && st.minute - st.lastStealLog > 5) {
             st.lastStealLog = st.minute;
-            pushLog(t('{p} recupera el balón en la presión.', { p: presser.name }));
+            pushLog(t('{p} recupera el balón en la presión.', { p: presser.name }), 'steal');
           }
           return;
         }
@@ -513,21 +625,28 @@ PCF.tacsim = (() => {
     ball.target = target;
   }
 
-  /* pase tuyo: progresar hacia la derecha, premiar el foco del ataque y a
-     quien tiene flecha de desmarque dibujada (como los carriles del original) */
+  /* el carril solo manda cuando PRIORIZA: con los tres encendidos el ataque
+     es mixto y no hay pasillo preferente — el bonus nace de la elección,
+     no de la bombilla. Es la regla que hace que apagar un carril duela y
+     que encender solo uno se note en la circulación. */
+  const lanePrioriza = (lns, li) => lns[li] && !(lns[0] && lns[1] && lns[2]);
+
+  /* pase tuyo: progresar hacia la derecha, premiar el pasillo priorizado
+     y a quien tiene flecha de desmarque dibujada — la lectura fina del
+     original: el carril activo manda en la circulación */
+
   function decideUser(holder) {
     if (holder.x > 0.77 && Math.abs(holder.y - 0.5) < 0.27) { shootUser(holder); return; }
-    const focus = Number(adv().focus ?? 1);
+    const lns = lanes();
     const arrows = arrowsOf().attack;
     let best = null, bestScore = -99;
     st.users.forEach(c => {
       if (!c || c.idx === holder.idx || c.pos === 'POR') return;
       const progress = (c.x - holder.x) * 0.95;
-      const width = Math.abs(c.y - 0.5) * 2; // 0 centro .. 1 banda
-      const focusBonus = focus === 2 ? width * 0.3 : focus === 0 ? (1 - width) * 0.26 : 0.12;
+      const laneBonus = lanePrioriza(lns, laneIdx(c.y)) ? 0.32 : 0;
       const arr = arrows[c.idx];
       const arrowBonus = arr && (arr.type === 'run' || arr.type === 'cut') ? 0.28 : 0;
-      const score = progress + focusBonus + arrowBonus + Math.random() * 0.32;
+      const score = progress + laneBonus + arrowBonus + Math.random() * 0.32;
       if (score > bestScore) { bestScore = score; best = c; }
     });
     if (!best) return;
@@ -561,19 +680,28 @@ PCF.tacsim = (() => {
     const gk = keeperOf('a');
     const ti = shooter.ti || shooter.med;
     const arr = (arrowsOf().attack || {})[shooter.idx];
-    const chance = clamp(0.24 + (ti - (gk.med + 4)) * 0.009 + (arr ? 0.05 : 0), 0.06, 0.52);
+    /* el pasillo priorizado también manda en el remate: +0.08 del original —
+       solo cuando la táctica elige pasillo, no con el campo entero abierto */
+    const lns = lanes();
+    const laneBonus = lanePrioriza(lns, laneIdx(shooter.y)) ? 0.08 : 0;
+    const chance = clamp(0.24 + (ti - (gk.med + 4)) * 0.009 + (arr ? 0.05 : 0) + laneBonus, 0.06, 0.52);
+    /* ocasión clara: la que supera con claridad lo normal (~0.31 con un
+       delantero top sin dibujo). A 0.40 solo la alcanza la jugada bien
+       ejecutada de pizarra — flecha y carril trabajando juntos — que es
+       exactamente lo que la estadística tiene que premiar. */
+    if (chance > 0.40) st.bigH++;
     ball.x = 0.985; ball.y = 0.5 + rnd(-0.04, 0.04);
     ball.owner = null; ball.target = null;
     if (Math.random() < chance) {
       st.scoreH++;
       st.celebrate = 1.7; st.celebrateSide = 'h';
-      pushLog(t('¡Gol de {p}! La jugada de pizarra entra limpia.', { p: shooter.name }));
+      pushLog(t('¡Gol de {p}! La jugada de pizarra entra limpia.', { p: shooter.name }), 'goal');
       if (PCF.audio && PCF.audio.fx) PCF.audio.fx.goal();
       kickoff('a');
     } else {
       pushLog(Math.random() < 0.5
         ? t('Paradón de {p} al remate de {s}.', { p: gk.name || cfg.opp.short, s: shooter.name })
-        : t('Remate de {p} que se marcha fuera por poco.', { p: shooter.name }));
+        : t('Remate de {p} que se marcha fuera por poco.', { p: shooter.name }), 'chance');
       giveToKeeper('a');
     }
   }
@@ -591,17 +719,21 @@ PCF.tacsim = (() => {
       if (arr && arr.type === 'mark' && Math.hypot((u.x - shooter.x) * 1.5, u.y - shooter.y) < 0.12) marked = true;
     });
     const chance = clamp(0.21 + (shooter.med - po) * 0.009 - (marked ? 0.09 : 0) - pressureX() * 0.15, 0.04, 0.48);
+    /* ocasión clara rival: la base sin castigo defensivo es 0.21 — por
+       encima de 0.20 significa que el delantero se plantó solo: ni tu
+       marcaje ni tu presión llegaron. Es la señal defensiva que importa. */
+    if (chance > 0.20) st.bigA++;
     ball.x = 0.015; ball.y = 0.5 + rnd(-0.04, 0.04);
     ball.owner = null; ball.target = null;
     if (Math.random() < chance) {
       st.scoreA++;
       st.celebrate = 1.7; st.celebrateSide = 'a';
-      pushLog(t('Gol de {team}: el repliegue llega tarde.', { team: cfg.opp.name }));
+      pushLog(t('Gol de {team}: el repliegue llega tarde.', { team: cfg.opp.name }), 'goal');
       kickoff('h');
     } else {
       pushLog(Math.random() < 0.5
         ? t('Paradón de {p}: sostiene el dibujo.', { p: gk.name })
-        : t('El remate de {team} se pierde alto.', { team: cfg.opp.short }));
+        : t('El remate de {team} se pierde alto.', { team: cfg.opp.short }), 'save');
       giveToKeeper('h');
     }
   }
@@ -709,6 +841,34 @@ PCF.tacsim = (() => {
     }
     ctx.fillStyle = 'rgba(255, 255, 255, 0.018)';
     for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+
+    /* carriles de ataque iluminados: en la pizarra con balón y en la
+       simulación cuando atacas — el pasillo preferente brilla en verde
+       hacia la portería rival con su rótulo, como en el original */
+    const showLanes = board && st && lanes().some(Boolean) && (
+      (board.mode === 'board' && board.phase === 'attack') ||
+      (board.mode === 'sim' && st.possession === 'h' && !st.finished)
+    );
+    if (showLanes) {
+      const lns = lanes();
+      const y0 = P.y(0), laneH = (P.y(1) - P.y(0)) / 3;
+      const laneTitles = [t('Banda izquierda'), t('Carril central'), t('Banda derecha')];
+      lns.forEach((active, i) => {
+        if (!active) return;
+        const ly = y0 + i * laneH;
+        const grad = ctx.createLinearGradient(P.x(0.22), 0, P.x(0.97), 0);
+        grad.addColorStop(0, 'rgba(16, 185, 129, 0.02)');
+        grad.addColorStop(1, 'rgba(16, 185, 129, 0.24)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(P.x(0), ly, P.x(1) - P.x(0), laneH);
+        ctx.save();
+        ctx.fillStyle = 'rgba(167, 243, 208, 0.42)';
+        ctx.font = `700 ${Math.max(10, Math.round(h * 0.022))}px Rajdhani, sans-serif`;
+        ctx.textAlign = 'right';
+        ctx.fillText(`${laneTitles[i].toUpperCase()} ➔`, P.x(0.985), ly + Math.max(13, h * 0.026));
+        ctx.restore();
+      });
+    }
 
     drawDugouts(ctx, w, P.padY);
 
@@ -844,6 +1004,38 @@ PCF.tacsim = (() => {
     ctx.fillText(String(num), x, y + 1);
     ctx.shadowBlur = 0;
 
+    /* badge de media real en la esquina superior derecha — la media del
+       jugador de verdad, no una efectividad inventada */
+    if (opts.medBadge != null && !opts.ghost) {
+      const bx = x + r * 0.86, by = y - r * 0.74;
+      const bw = r * 1.06, bh = r * 0.72;
+      ctx.fillStyle = 'rgba(11, 17, 26, 0.92)';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 4); else ctx.rect(bx - bw / 2, by - bh / 2, bw, bh);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 185, 255, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = opts.medBadge >= 85 ? '#5df0a5' : opts.medBadge >= 75 ? '#f3d28e' : '#dce6f7';
+      ctx.font = `800 ${Math.round(r * 0.52)}px Rajdhani, sans-serif`;
+      ctx.fillText(String(opts.medBadge), bx, by + 0.5);
+    }
+
+    /* mini-icono del rol inferido en la esquina superior izquierda — el
+       lenguaje del original: la chapa cuenta qué perfil está ejecutando */
+    if (opts.roleIcon && !opts.ghost) {
+      const rx = x - r * 0.86, ry = y - r * 0.74;
+      ctx.fillStyle = 'rgba(11, 17, 26, 0.9)';
+      ctx.beginPath();
+      ctx.arc(rx, ry, r * 0.46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 185, 255, 0.4)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.font = `${Math.round(r * 0.52)}px sans-serif`;
+      ctx.fillText(opts.roleIcon, rx, ry + 0.5);
+    }
+
     // nombre + barra de energía
     if (label) {
       ctx.font = '700 10px Rajdhani, Inter, sans-serif';
@@ -901,6 +1093,75 @@ PCF.tacsim = (() => {
     ctx.restore();
   }
 
+  /* ---------- tarjeta de inspección de chapa (clic corto) ----------
+     El panel del original portado al canvas: identidad, rol inferido,
+     media, forma física y los atributos clave del puesto con sus barras.
+     Se dibuja junto a la chapa, volcando hacia dentro en los bordes. */
+  function drawInspectCard(ctx, P, u, pos) {
+    const cx = P.x(pos.x), cy = P.y(pos.y);
+    const W = Math.max(150, P.fw * 0.18), pad = 9;
+    const rows = [];
+    const prm = u.prm || {};
+    const g = k => Math.round(Number(prm[k] ?? u.med ?? 70));
+    const keyStats = u.pos === 'POR'
+      ? [['VE', g('VE')], ['RE', g('RE')], ['PO', g('PO')]]
+      : u.pos === 'DEF'
+        ? [['EN', g('EN')], ['VE', g('VE')], ['RE', g('RE')], ['PA', g('PA')]]
+        : u.pos === 'MED'
+          ? [['PA', g('PA')], ['RE', g('RE')], ['AG', g('AG')], ['EN', g('EN')]]
+          : [['TI', g('TI')], ['CA', g('CA')], ['VE', g('VE')], ['AG', g('AG')]];
+    const lineH = 13, statH = 15;
+    const H = pad * 2 + lineH * 3 + 8 + keyStats.length * statH + 6;
+    let x = cx + 16, y = cy - H / 2;
+    if (x + W > P.x(1) + P.fw * 0.02) x = cx - W - 16;
+    y = clamp(y, P.y(0) + 4, P.y(1) - H - 4);
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(7, 16, 38, 0.92)';
+    ctx.strokeStyle = 'rgba(247, 201, 72, 0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, W, H, 8); else ctx.rect(x, y, W, H);
+    ctx.fill(); ctx.stroke();
+
+    const role = roleOf(u);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#f7c948';
+    ctx.font = `700 ${Math.max(11, Math.round(P.fh * 0.024))}px Rajdhani, sans-serif`;
+    ctx.fillText(`#${u.num} ${u.name}`, x + pad, y + pad + lineH - 4);
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+    ctx.font = `600 ${Math.max(10, Math.round(P.fh * 0.02))}px Rajdhani, sans-serif`;
+    const roleName = t(ROLE_NAMES[role] || '');
+    ctx.fillText(`${(ROLES[role] || {}).icon || ''} ${roleName}`, x + pad, y + pad + lineH * 2 - 4);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.9)';
+    ctx.fillText(`${t('Media')} ${u.med} · ${t('Forma')} ${Math.round(u.form ?? 100)}%`, x + pad, y + pad + lineH * 3 - 4);
+
+    /* barra de forma física */
+    const barW = W - pad * 2;
+    const fy = y + pad + lineH * 3 + 2;
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(x + pad, fy, barW, 4);
+    ctx.fillStyle = (u.form ?? 100) >= 85 ? '#10b981' : (u.form ?? 100) >= 70 ? '#f59e0b' : '#ef4444';
+    ctx.fillRect(x + pad, fy, barW * clamp((u.form ?? 100) / 100, 0, 1), 4);
+
+    keyStats.forEach(([k, v], i) => {
+      const sy = y + pad + lineH * 3 + 12 + i * statH;
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.8)';
+      ctx.font = `700 ${Math.max(9, Math.round(P.fh * 0.018))}px Rajdhani, sans-serif`;
+      ctx.fillText(k, x + pad, sy + 8);
+      const bx = x + pad + 26, bw = W - pad * 2 - 26 - 24;
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fillRect(bx, sy + 1, bw, 6);
+      ctx.fillStyle = v >= 85 ? '#38bdf8' : v >= 70 ? '#10b981' : '#f59e0b';
+      ctx.fillRect(bx, sy + 1, bw * clamp(v / 99, 0, 1), 6);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
+      ctx.textAlign = 'right';
+      ctx.fillText(String(v), x + W - pad, sy + 8);
+      ctx.textAlign = 'left';
+    });
+    ctx.restore();
+  }
+
   function draw() {
     if (!dom || !dom.canvas || !st || !board) return;
     const sized = sizeCanvas();
@@ -913,22 +1174,28 @@ PCF.tacsim = (() => {
     const rChip = Math.min(P.fw, P.fh * 1.4) * 0.026;
     const inBoard = board.mode === 'board';
 
-    /* línea de presión discontinua en la fase sin balón (arrastrable) */
-    if (inBoard && board.phase === 'defense') {
+    /* línea de presión discontinua: arrastrable en la pizarra sin balón y
+       visible en la simulación mientras se defiende — el equipo se ve
+       replegar tras ella como en el original */
+    const showPressure = (inBoard && board.phase === 'defense') ||
+      (!inBoard && st.possession === 'a' && !st.finished);
+    if (showPressure) {
       const lx = P.x(pressureX());
       ctx.save();
-      ctx.strokeStyle = 'rgba(248, 113, 113, 0.8)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = inBoard ? 'rgba(248, 113, 113, 0.8)' : 'rgba(56, 189, 248, 0.65)';
+      ctx.lineWidth = inBoard ? 2 : 2.4;
       ctx.setLineDash([8, 6]);
       ctx.beginPath();
       ctx.moveTo(lx, P.y(0));
       ctx.lineTo(lx, P.y(1));
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(254, 202, 202, 0.9)';
-      ctx.font = '700 10px Rajdhani, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(t('LÍNEA DE PRESIÓN'), lx, P.y(0) - 5);
+      if (inBoard) {
+        ctx.fillStyle = 'rgba(254, 202, 202, 0.9)';
+        ctx.font = '700 10px Rajdhani, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(t('LÍNEA DE PRESIÓN'), lx, P.y(0) - 5);
+      }
       ctx.restore();
     }
 
@@ -945,8 +1212,14 @@ PCF.tacsim = (() => {
         if (!p) return;
         drawToken(ctx, P.x(p.x), P.y(p.y), rChip, u.num, u.name, cfg.kits.user, {
           gk: u.pos === 'POR', highlight: board.hover === u.idx,
+          roleIcon: (ROLES[roleOf(u)] || {}).icon, medBadge: u.med,
         });
       });
+      /* tarjeta de inspección de la chapa seleccionada por clic corto */
+      if (board.sel != null && pos[board.sel]) {
+        const su = st.users.find(u => u && u.idx === board.sel) || st.users[board.sel];
+        if (su) drawInspectCard(ctx, P, su, pos[board.sel]);
+      }
       /* flechas de la fase */
       const arrows = arrowsOf()[board.phase] || {};
       Object.keys(arrows).forEach(k => {
@@ -967,13 +1240,35 @@ PCF.tacsim = (() => {
         if (p) drawArrowShape(ctx, P.x(p.x), P.y(p.y), P.x(board.drag.cx), P.y(board.drag.cy), board.tool);
       }
     } else {
-      /* simulación: estela, chapas en movimiento y balón */
-      st.ball.trail.forEach((tp, i) => {
-        const a = (i / st.ball.trail.length) * 0.34;
-        ctx.beginPath();
-        ctx.arc(P.x(tp.x), P.y(tp.y), rChip * 0.24, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(248,250,252,${a})`;
-        ctx.fill();
+      /* simulación: guías de las flechas en ejecución, estela cónica,
+         chapas en movimiento y balón con sombra — el espectáculo del
+         original: ves tu dibujo cobrar vida */
+      const mine = st.possession === 'h';
+      const liveArrows = arrowsOf();
+      const guideBag = mine ? liveArrows.attack : liveArrows.defense;
+      Object.keys(guideBag || {}).forEach(k => {
+        const arr = guideBag[k];
+        const u = st.users[k];
+        if (!u) return;
+        if (mine && (arr.type === 'run' || arr.type === 'cut')) {
+          ctx.save();
+          ctx.globalAlpha = 0.42;
+          drawArrowShape(ctx, P.x(u.x), P.y(u.y), P.x(arr.toX), P.y(arr.toY), arr.type);
+          ctx.restore();
+        } else if (!mine && arr.type === 'mark') {
+          const target = st.opps[arr.oppIdx];
+          if (target) {
+            ctx.save();
+            ctx.globalAlpha = 0.55;
+            drawArrowShape(ctx, P.x(u.x), P.y(u.y), P.x(target.x), P.y(target.y), 'mark');
+            ctx.restore();
+          }
+        } else if (!mine && arr.type === 'back') {
+          ctx.save();
+          ctx.globalAlpha = 0.38;
+          drawArrowShape(ctx, P.x(u.x), P.y(u.y), P.x(arr.toX), P.y(arr.toY), arr.type);
+          ctx.restore();
+        }
       });
       st.opps.forEach(o => {
         drawToken(ctx, P.x(o.x), P.y(o.y), rChip, o.num, o.name || ('#' + o.num), cfg.kits.opp, {
@@ -984,11 +1279,25 @@ PCF.tacsim = (() => {
         if (!u) return;
         drawToken(ctx, P.x(u.x), P.y(u.y), rChip, u.num, u.name, cfg.kits.user, {
           gk: u.pos === 'POR', pulse: u.pulse, energy: u.energy,
+          roleIcon: (ROLES[roleOf(u)] || {}).icon, medBadge: u.med,
         });
       });
-      // balón con brillo
+      /* estela cónica del balón: el radio crece hacia la cola — la estela
+         del original, mucho más legible que el rastro de puntos iguales */
+      st.ball.trail.forEach((tp, i) => {
+        const ratio = i / st.ball.trail.length;
+        ctx.beginPath();
+        ctx.arc(P.x(tp.x), P.y(tp.y), 1.5 + ratio * (rChip * 0.30), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(248,250,252,${ratio * 0.36})`;
+        ctx.fill();
+      });
+      // balón con sombra proyectada y brillo
       const bx = P.x(st.ball.x), by = P.y(st.ball.y);
       const br = rChip * 0.34;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+      ctx.beginPath();
+      ctx.arc(bx + 2, by + 3.5, br, 0, Math.PI * 2);
+      ctx.fill();
       const bg = ctx.createRadialGradient(bx - br * 0.4, by - br * 0.4, br * 0.2, bx, by, br);
       bg.addColorStop(0, '#ffffff');
       bg.addColorStop(0.65, '#e2e8f0');
@@ -1001,23 +1310,41 @@ PCF.tacsim = (() => {
       ctx.lineWidth = 0.8;
       ctx.stroke();
 
-      // destello y cartel de gol
+      // destello radial y cartel de gol con marco — el acabado TV del original
       if (st.celebrate > 0) {
         const home = st.celebrateSide === 'h';
-        const a = clamp(st.celebrate / 1.7, 0, 1) * 0.30;
+        const fade = clamp(st.celebrate / 1.7, 0, 1);
+        const a = fade * 0.30;
         const g = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
         g.addColorStop(0, home ? `rgba(243,210,142,${a})` : `rgba(251,113,133,${a})`);
         g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
-        ctx.font = `800 ${Math.round(w * 0.075)}px Rajdhani, sans-serif`;
+
+        const bw = Math.min(w * 0.44, 340), bh = Math.max(64, h * 0.15);
+        const cx = w / 2, cy = h * 0.32;
+        const alpha = clamp(st.celebrate, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = 'rgba(8, 13, 20, 0.88)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(cx - bw / 2, cy - bh / 2, bw, bh, 14); else ctx.rect(cx - bw / 2, cy - bh / 2, bw, bh);
+        ctx.fill();
+        ctx.strokeStyle = home ? '#f59e0b' : '#ef4444';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = home ? '#fbbf24' : '#f87171';
+        ctx.font = `800 ${Math.round(bh * 0.42)}px Rajdhani, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = home ? `rgba(255,240,205,${clamp(st.celebrate, 0, 1)})` : `rgba(254,202,202,${clamp(st.celebrate, 0, 1)})`;
         ctx.shadowColor = 'rgba(0,0,0,.65)';
         ctx.shadowBlur = 8;
-        ctx.fillText(home ? t('¡GOL!') : t('Gol del rival'), w / 2, h * 0.30);
+        ctx.fillText(home ? t('¡GOL!') : t('Gol del rival'), cx, cy - bh * 0.14);
         ctx.shadowBlur = 0;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = `600 ${Math.max(10, Math.round(bh * 0.16))}px Rajdhani, sans-serif`;
+        ctx.fillText(home ? t('La jugada de tu pizarra, ejecutada') : t('Ajusta el repliegue o el marcaje'), cx, cy + bh * 0.26);
+        ctx.restore();
       }
     }
   }
@@ -1067,6 +1394,12 @@ PCF.tacsim = (() => {
     if (dom.possBar) dom.possBar.style.width = `${ph}%`;
     if (dom.shotsH) dom.shotsH.textContent = st.shotsH;
     if (dom.shotsA) dom.shotsA.textContent = st.shotsA;
+    if (dom.bigH) dom.bigH.textContent = st.bigH;
+    if (dom.bigA) dom.bigA.textContent = st.bigA;
+    /* el reloj luce EN VIVO solo cuando el tiempo corre de verdad: en la
+       pizarra está congelado aunque no haya pausa — es edición, no partido */
+    if (dom.clockLive) dom.clockLive.classList.toggle('is-off',
+      board.mode === 'board' || st.paused || st.speed === 0 || st.finished);
     if (dom.badge) {
       const mine = st.possession === 'h';
       dom.badge.textContent = board.mode === 'board'
@@ -1083,7 +1416,26 @@ PCF.tacsim = (() => {
     if (!dom || !dom.log || !st) return;
     dom.logVer = st.logVer;
     dom.log.innerHTML = st.log.map(e =>
-      `<div class="tsim__entry"><b>${String(e.min).padStart(2, '0')}'</b><span>${e.html}</span></div>`
+      `<div class="tsim__entry tsim__entry--${e.kind || 'info'}"><b>${String(e.min).padStart(2, '0')}'</b><span>${e.html}</span></div>`
+    ).join('');
+  }
+
+  /* nombres de los roles del laboratorio — la leyenda de la pizarra cuenta
+     qué perfil está ejecutando cada chapa de tu once */
+  const ROLE_NAMES = {
+    POR: 'Portero clásico', LIB: 'Portero líbero', MAR: 'Defensa marcador',
+    SAL: 'Defensa con salida', CAR: 'Carrilero total', PIV: 'Pivote defensivo',
+    TOD: 'Todoterreno', ORG: 'Organizador', EXA: 'Extremo abierto',
+    EXI: 'Extremo interior', ENG: 'Enganche', OBJ: 'Hombre objetivo',
+    CAZ: 'Cazagoles', F9: 'Falso 9',
+  };
+
+  function renderRoles() {
+    if (!dom || !dom.roles || !st) return;
+    const count = {};
+    st.users.forEach(u => { if (u) count[roleOf(u)] = (count[roleOf(u)] || 0) + 1; });
+    dom.roles.innerHTML = Object.keys(count).sort().map(r =>
+      `<span class="tsim__role" title="${t(ROLE_NAMES[r] || r)}">${ROLES[r].icon} ${t(ROLE_NAMES[r] || r)}${count[r] > 1 ? ` ×${count[r]}` : ''}</span>`
     ).join('');
   }
 
@@ -1122,6 +1474,9 @@ PCF.tacsim = (() => {
     mount,
     get state() { return st; },
     get board() { return board; },
+    roles: ROLES,
+    roleOf,
+    lanes,
     setSpeed(n) {
       if (!st || st.finished) return;
       if (!SPEED_STEPS.includes(Number(n))) return;
@@ -1144,7 +1499,7 @@ PCF.tacsim = (() => {
       const speed = st ? st.speed || 1 : 1;
       st = freshSim(cfg);
       st.speed = speed;
-      pushLog(t('Saque inicial: tus chapas ejecutan el dibujo activo contra {team}.', { team: cfg.opp.name }));
+      pushLog(t('Saque inicial: tus chapas ejecutan el dibujo activo contra {team}.', { team: cfg.opp.name }), 'info');
       if (dom) { dom.logVer = -1; renderLog(); syncControls(); tick0(); }
     },
     setMode(mode) {

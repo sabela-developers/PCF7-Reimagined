@@ -661,6 +661,14 @@
              <button data-action="tsim-tool" data-arg="mark" data-tsim-tool="mark" title="${t('Arrastra desde tu chapa hasta un rival: marcaje al hombre')}">◎ ${t('Marcaje')}</button>
            </div>
            <div class="tsim__roles" data-tsim-roles></div>
+           <div class="seg tsim__plans" title="${t('Cambia de plan sobre la marcha: el equipo se reorganiza en vivo')}">
+             ${[0, 1, 2].map(i => {
+               const pl = ((S().tactics || {}).plans || [])[i];
+               const act = ((S().tactics || {}).activePlan || 0) === i;
+               return `<button class="tac-plan${act ? ' is-on' : ''}" data-action="tac-plan" data-arg="${i}"
+                 title="${pl ? 'Plan ' + 'ABC'[i] + ' · ' + t(pl.name || 'Base') + ' — ' + esc(fName(pl.formation)) : ''}">${'ABC'[i]}</button>`;
+             }).join('')}
+           </div>
          </div>`
       : `<div class="adv__legend">
             <span><i class="adv-leg adv-leg--arrow"></i>${t('movimiento ordenado')}</span>
@@ -2077,7 +2085,7 @@
             const pl = (tc.plans || [])[i];
             const activo = (tc.activePlan || 0) === i;
             return `<button class="tac-plan${activo ? ' is-on' : ''}" data-action="tac-plan" data-arg="${i}"
-              title="${pl ? esc(fName(pl.formation)) + ' — ' + t('cambiar a este plan') : ''}">${'ABC'[i]}</button>`;
+              title="${pl ? 'Plan ' + 'ABC'[i] + ' · ' + t(pl.name || 'Base') + ' — ' + esc(fName(pl.formation)) : ''}">${'ABC'[i]}</button>`;
           }).join('')}
         </span>
       </div>`;
