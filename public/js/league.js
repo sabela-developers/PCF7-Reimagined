@@ -1768,6 +1768,7 @@ PCF.league = (() => {
       atkMul: 1, concedeMul: 1, wear: 0, cohesion: 100,
       attackRuns: 0, defenseRuns: 0, pressing: 0, marking: 0, chaos: 0, runLoad: 0,
       configured: { attack: 0, defense: 0 },
+      roleWearMul: 1,
       _influence: emptyInfluence()
     };
     if (!rows.length) return neutral;
@@ -1904,6 +1905,11 @@ PCF.league = (() => {
     concedeMul = clamp(concedeMul, 0.84, 1.18);
     const wear = clamp(runLoad * 0.75 + pressLoad * 0.75 + markLoad * 0.45 + Math.max(0, av.line) * 0.12, 0, 1.3);
     const cohesion = clamp(Math.round(100 - chaos * 85 - runLoad * 12), 55, 100);
+    /* Metadato INFORMATIVO del slice 3: multiplicador medio de desgaste por
+       rol del once — visibilidad sin amplificación, no entra en ningún
+       multiplicador (la distribución individual ocurre en afterMatch). */
+    const xr = proXiRoles();
+    const roleWearMul = xr.length ? xr.reduce((s, x) => s + x.mul, 0) / xr.length : 1;
     return {
       atkMul, concedeMul, wear, cohesion,
       attackRuns, defenseRuns, pressing, marking, chaos, runLoad,
@@ -1911,8 +1917,136 @@ PCF.league = (() => {
         attack: Object.keys(av.runs.attack || {}).length,
         defense: Object.keys(av.runs.defense || {}).length
       },
+      roleWearMul,
       _influence: { attackChannels, defenseChannels, attackActors, defenseActors }
     };
+  }
+
+  /* ---------- trasplante 3c slice 3: roles y afinidad en el partido real ----------
+     Diseño completo en docs/TACTICA-TRASPLANTE-3C.md §8 — leerlo antes de
+     tocar esto. Los escalares del informe NO se tocan: los roles entran por
+     dos canales NUEVOS acotados y medidos, nunca por la agregación medida:
+       1. desgaste individual en afterMatch — el staminaDrain del rol efectivo
+          modula SOLO el componente táctico del coste de forma (nunca el base
+          fisiológico), con referencia fija 0.9 absoluta (sin normalización
+          suma-cero: un equipo de corredores paga más de verdad, como en la
+          página original);
+       2. afinidad posicional en userStrength — jugar fuera de zona descuenta
+          la media efectiva del jugador con la curva verbatim de la página.
+     Catálogo portado de public/tacpro.html (el original del usuario) — los
+     mismos 14 roles con el mismo staminaDrain. */
+  const ROLE_DRAIN = {
+    POR: 0.18, LIB: 0.30, MAR: 0.62, SAL: 0.68, CAR: 1.25, PIV: 0.85, TOD: 1.32,
+    ORG: 0.78, EXA: 1.05, EXI: 1.00, ENG: 0.85, OBJ: 0.72, CAZ: 0.88, F9: 0.94
+  };
+  /* Referencia fija del multiplicador: centro práctico del catálogo y drain
+     neutro de reserva que tacsim ya usaba. Un once tipo promedia drain ≈ 0.89
+     (mul medio ≈ 0.99) — la paridad agregada se conserva dentro del 1% sin
+     normalizar nada (§8.3.2). */
+  const ROLE_DRAIN_REF = 0.9;
+  /* Profundidad canónica por demarcación gruesa en el horizontal de la página
+     — la misma síntesis de zona natural que la siembra del puente (app.js),
+     para que lo que el usuario ve en el badge sea lo que el motor cobra. */
+  const ROLE_NATX = { POR: 0.06, DEF: 0.22, MED: 0.47, DEL: 0.78 };
+
+  /* Inferencia determinista por demarcación + params reales — la MISMA función
+     que PCF.tacsim.roleOf (portada aquí porque el motor no puede depender de
+     un módulo de UI; en el paso 4 tacsim se consolidará sobre esta). sl es la
+     casilla vertical del sistema {x anchura, y profundidad}: los extremos son
+     los jugadores de banda (x ≤24/≥76) y la profundidad separa pivote de
+     mediapunta. Sin params cae a la lectura posicional simple vía med. */
+  function inferRole(p, sl) {
+    const prm = (p && p.params) || {};
+    const med = (p && p.med) || 70;
+    const g = k => Number(prm[k] ?? med);
+    const wide = !!sl && (sl.x <= 24 || sl.x >= 76);
+    const baseY = sl ? sl.y : 50;
+    const pos = p && p.pos;
+    if (pos === 'POR') return g('VE') >= 76 ? 'LIB' : 'POR';
+    if (pos === 'DEF') {
+      if (wide) return 'CAR';
+      return g('PA') >= g('EN') + 4 ? 'SAL' : 'MAR';
+    }
+    if (pos === 'MED') {
+      if (wide) return g('VE') >= g('AG') + 2 ? 'EXA' : 'EXI';
+      if (baseY >= 54) {
+        if (g('EN') >= g('PA') - 2) return 'PIV';
+        return g('RE') >= 82 ? 'TOD' : 'PIV';
+      }
+      if (baseY <= 38 && g('PA') >= 78) return 'ENG';
+      if (g('PA') >= 82) return 'ORG';
+      return g('RE') >= 82 ? 'TOD' : 'ORG';
+    }
+    if (wide) return g('VE') >= g('AG') + 2 ? 'EXA' : 'EXI';
+    if (g('PA') >= 82 && g('PA') >= g('TI')) return 'F9';
+    return g('FE') >= g('TI') + 2 ? 'OBJ' : 'CAZ';
+  }
+
+  /* Rol efectivo: el elegido por el míster en la pizarra (pro.roles por id
+     real) si es válido; si no, el inferido de sus params — que es como juega
+     sin instrucción especial. La inferencia aplica también a saves sin pro:
+     el rol natural es propiedad del jugador, no del dibujo. */
+  function proRoleOf(p, sl) {
+    const tc = S.tactics;
+    const chosen = tc && tc.pro && tc.pro.roles && typeof tc.pro.roles === 'object' ? tc.pro.roles[p.id] : null;
+    if (chosen && ROLE_DRAIN[chosen] != null) return chosen;
+    return inferRole(p, sl);
+  }
+
+  /* Los roles del once con su drain y multiplicador de desgaste — superficie
+     de consulta honesta (sondas y futura UI), sin efecto por sí misma. */
+  function proXiRoles() {
+    if (!S || !Array.isArray(S.xi)) return [];
+    const slots = D.formations[S.formation] || [];
+    const out = [];
+    for (let i = 0; i < S.xi.length; i++) {
+      const p = player(S.xi[i]);
+      if (!p) continue;
+      const role = proRoleOf(p, slots[i] || null);
+      const drain = ROLE_DRAIN[role] != null ? ROLE_DRAIN[role] : ROLE_DRAIN_REF;
+      out.push({ id: p.id, slot: i, role, drain, mul: drain / ROLE_DRAIN_REF });
+    }
+    return out;
+  }
+
+  /* Afinidad posicional del once según el dibujo del slot activo de pro —
+     réplica exacta de getEffectiveRating de la página: distancia entre la
+     zona natural (profundidad canónica de la demarcación + anchura real de
+     la casilla del sistema) y la posición de ATAQUE dibujada. La fase de
+     defensa NO se mide: el repliegue proporcional es construcción normal
+     del fútbol y penalizarlo castigaría el juego correcto (§8.4). Sin pro
+     no hay dibujo que medir — devuelve vacío y nadie paga nada. */
+  function proXiAffinity() {
+    const tc = S && S.tactics;
+    const pro = tc && tc.pro;
+    if (!pro || pro.v !== 1 || !Array.isArray(pro.slots) || pro.slots.length !== 3) return [];
+    const k = clamp(Number(pro.activeSlot) || 0, 0, 2);
+    const ps = pro.slots[k];
+    if (!ps || !Array.isArray(ps.attackPos) || ps.attackPos.length < 11) return [];
+    const slots = D.formations[S.formation] || [];
+    const v2h = (vx, vy) => ({ x: 1 - vy / 100, y: vx / 100 });
+    const cy = v => Math.max(0.05, Math.min(0.95, v));
+    const out = [];
+    for (let i = 0; i < 11; i++) {
+      const p = player(S.xi[i]);
+      const sl = slots[i];
+      const pos = ps.attackPos[i];
+      if (!p || !sl || !pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') continue;
+      const h = v2h(sl.x, sl.y);
+      const nzX = ROLE_NATX[p.pos] != null ? ROLE_NATX[p.pos] : h.x;
+      const nzY = cy(h.y);
+      const dist = Math.hypot(nzX - pos.x, nzY - pos.y);
+      let penalty = 0, affinity = 'green';
+      if (p.pos === 'POR') {
+        if (pos.x > 0.16) { penalty = 35; affinity = 'red'; }
+      } else {
+        if (pos.x < 0.10) { penalty = 30; affinity = 'red'; }
+        else if (dist > 0.35) { penalty = Math.min(18, Math.round((dist - 0.35) * 45)); affinity = 'red'; }
+        else if (dist > 0.20) { penalty = Math.round((dist - 0.20) * 25); affinity = 'yellow'; }
+      }
+      out.push({ id: p.id, slot: i, dist: Math.round(dist * 1000) / 1000, penalty, affinity });
+    }
+    return out;
   }
 
   /* ---------- eliminatorias ---------- */
@@ -1998,7 +2132,16 @@ PCF.league = (() => {
     if (!xi.length) return 60;
     const avg = k => xi.reduce((s, p) => s + p[k], 0) / xi.length;
     const injuredInXI = xi.filter(p => p.injured).length;
-    return avg('med') - 4
+    /* Afinidad posicional (trasplante 3c slice 3): la media efectiva descuenta
+       la penalización por jugar fuera de zona según el dibujo de la pizarra —
+       es una merma de rendimiento PERSONAL y entra por la fuerza base, nunca
+       por el informe táctico (ortogonal a atkMul/concedeMul, diseño §8.4).
+       Con penalty 0 en todo el once —el dibujo sembrado y cualquier dibujo
+       razonable— el cálculo es exactamente el de antes. */
+    const affPen = {};
+    proXiAffinity().forEach(a => { if (a.penalty) affPen[a.id] = a.penalty; });
+    const medAvg = xi.reduce((s, p) => s + p.med - (affPen[p.id] || 0), 0) / xi.length;
+    return medAvg - 4
       + (avg('form') - 92) * 0.25
       + (avg('moral') - 88) * 0.12
       + (level('segundo') - 3) * 0.6
@@ -2322,13 +2465,24 @@ PCF.league = (() => {
     const xiSet = new Set(S.xi);
     const recovery = 5 + level('preparador');
     const moralDelta = r.outcome === 'V' ? 5 + S.bonus : r.outcome === 'E' ? 1 : -5;
+    /* Desgaste por rol (trasplante 3c slice 3, diseño §8.3): el staminaDrain
+       del rol efectivo modula SOLO el componente táctico del coste de forma
+       — nunca el base fisiológico, que lo pagan todos los profesionales por
+       igual (así el control neutro con wear 0 queda exactamente como antes).
+       Referencia fija 0.9 absoluta, mul ∈ [0.20—1.47]: un once de corredores
+       paga más crónicamente que uno de estáticos — el modelo absoluto de la
+       página, no una redistribución suma-cero. Con mul 1 en todo el once el
+       cálculo es exactamente el de antes. */
+    const wearMuls = {};
+    proXiRoles().forEach(x => { wearMuls[x.id] = x.mul; });
     S.squad.forEach(p => {
       const starter = xiSet.has(p.id);
       /* EFORMA como asignación de entrenamiento: el titular que la trabaja
          pierde bastante menos forma por partido (la recuperación semanal
          extra va en trainWeek, una vez por jornada de liga). */
       const ef = !!(S.training && S.training[p.id] && S.training[p.id].cat === 'EF');
-      p.form = clamp(starter ? p.form - (2 + S.tactics.pressure * 0.75 + advWear * 0.85) * (ef ? 0.55 : 1) : p.form + recovery, 55, 100);
+      const roleMul = starter ? (wearMuls[p.id] || 1) : 1;
+      p.form = clamp(starter ? p.form - (2 + S.tactics.pressure * 0.75 + advWear * 0.85 * roleMul) * (ef ? 0.55 : 1) : p.form + recovery, 55, 100);
       /* Efecto real de la CALIFICACIÓN de prensa: la nota mueve la moral del
          titular de forma individual, al margen del resultado colectivo — un
          crack puede salir en hombros de una derrota y un desastre personal
@@ -2835,6 +2989,7 @@ PCF.league = (() => {
     wageOf, marketWage,
     statsOf, ratingsOf,
     advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, toggleAdvLane, setAdvFocus, lanesForFocus, focusForLanes, resetAdvanced, tacticalReport, switchPlan,
+    proXiRoles, proXiAffinity, inferRole, proRoleOf,
     shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,

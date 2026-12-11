@@ -5040,3 +5040,84 @@ sentido del trasplante)**:
 4. Pendiente de otras líneas: el i18n de la página tacpro (español-fija,
    deuda aceptada del trasplante). La panorámica fluida ya no es pendiente:
    fue revertida en b61de96 (marco fijo en todo el juego).
+
+## Relevo 2026-12-11 (tarde XIII) — TRASPLANTE paso 3c SLICE 3 HECHO: los roles y la afinidad ya juegan el partido real
+
+Commit en esta misma tanda (mirar `git log`). Diseño y resultados completos
+en **docs/TACTICA-TRASPLANTE-3C.md §8** (diseño §8.1-8.7 escrito ANTES del
+código, verificación §8.8 con todos los números) — referencia obligada para
+cualquier cosa que toque roles o afinidad en el motor.
+
+**Qué se hizo (slice 3: la última pieza de contenido del trasplante)**:
+- **Desgaste por rol real en el partido**: el staminaDrain del catálogo de
+  la página (14 roles portados verbatim a league.js, 0.18-1.32) modula el
+  coste de forma individual en afterMatch — SOLO el componente táctico
+  (wear·0.85·roleMul), nunca el base fisiológico. Referencia fija absoluta
+  ROLE_DRAIN_REF=0.9 sin normalización suma-cero: un equipo de corredores
+  paga más de verdad. Rol efectivo = elegido en la pizarra si es válido,
+  si no inferido (inferencia portada de tacsim al motor — determinista,
+  por demarcación+params; el paso 4 consolidará la de tacsim sobre esta).
+- **Afinidad posicional real**: réplica exacta de la curva
+  getEffectiveRating de la página medida contra attackPos del slot activo
+  (la defensa NO se mide — el repliegue es construcción normal del fútbol).
+  La penalización entra en userStrength como merma PERSONAL (med − penalty
+  por jugador) — jamás por atkMul/concedeMul: ortogonal al informe por
+  construcción. Sin pro nadie paga (no dibujaste, no pagas).
+- **style/mentality: decisión cerrada — MUEREN CONGELADOS** (§8.5 del
+  diseño, con los argumentos: mentalidad ya vive como altura de bloque en
+  la línea de presión y estilo como longitud de flechas; reactivarlos sería
+  doble contabilidad).
+- Superficie de consulta honesta nueva: proXiRoles() y proXiAffinity()
+  exportados; el informe expone roleWearMul medio como metadato
+  INFORMATIVO que no entra en ningún multiplicador.
+- **Ni un escalar del informe tocado** — paridad estructural intacta,
+  verificada al decimal en la regresión.
+
+**Verificación (todo en verde en esta tanda, orden estricto)**:
+- Sonda Monte Carlo NUEVA `node tools/visual/mide-roles.mjs` (N=2000, 0
+  fallos de coherencia, 0 errores JS): control clavado en −3.500 de coste
+  exacto; extra de la inferencia 0.482 = teórico EXACTO; ratio TOD/MAR
+  2.10; dispersión individual real (carrileros −4.21 vs marcajes −3.85);
+  afinidad real: delantero hundido a zona roja (penalty 14) → −0.142
+  goles z=−2.7 con atkMul BIT A BIT idéntico entre brazos (ortogonalidad
+  exacta); afinidad cero en las cinco geometrías de regresión (peor
+  distancia 0.197 del muro, bajo el umbral). Tabla completa en §8.8.
+- Lección de diseño documentada en §8.8: el arrastre lateral NO es prueba
+  limpia de ortogonalidad (contamina width — la posición es a la vez input
+  geométrico y de afinidad); la prueba honesta es arrastre en profundidad
+  pura con flecha relativa preservada.
+- Regresión: smoke-tactica-real VERDE íntegro; mide-tactica-real N=1000
+  con multiplicadores AL DECIMAL del slice 2 (moderado 1.0634, extremo
+  1.1223, muro 0.9437/0.8973) y costes exactamente el teórico modulado
+  por rol; smoke-tacpro VERDE; smoke-grabacion VERDE; npm test 18/18;
+  npm run build ok.
+- Hallazgo documentado: el once del Málaga promedia mul 0.9475 (el portero
+  0.2 tira abajo; los diez de campo ≈1.02 — dentro del ±5% comprometido,
+  con distribución individual real).
+
+**Limitaciones honestas del slice (enteras)**:
+- roleBonus de keyStats de la página (±2/−3) NO se porta: sería un tercer
+  canal sin medición — candidato documentado si el usuario lo pide (§8.7).
+- El coste de afinidad actúa solo sobre la media de fuerza del equipo —
+  no hay canal individual visible en partido (el jugador mal dibujado no
+  falla EL, el equipo rinde menos; honesto pero invisible en la crónica).
+- La migración perezosa sigue viva igual que en slice 2 — se cierra en el
+  paso 4.
+- Los muls medios <1 del banco hacen que el once tipo pague MUY
+  ligeramente más forma que antes del slice (≈2% en el campo) — decisión
+  consciente documentada con el número, no amplificación oculta.
+
+**Lo que queda, en orden**:
+1. **Paso 4 — retirada de tacticasClasica/tacsim/advanced** (el trasplante
+   entero queda terminado con esto): exige decidir migración forzosa de
+   saves vivos o convivencia documentada. OJO: `PCF.tacsim.roleOf` lo usa
+   el puente para roles de página — la inferencia ya vive en league.js
+   (proRoleOf/inferRole portadas), hay que mover el acceso del puente y
+   app.js antes de borrar tacsim. Los harnesses smoke-tactica.mjs y
+   smoke-i18n-tactica.mjs (rotos desde 3b sobre la pantalla vieja) mueren
+   con la retirada — borrarlos entonces, no antes. Leer TACTICA-TRASPLANTE-3C.md
+   §4 «Slice 4» y §8.7 antes de empezar.
+2. La pregunta de la cohesión cosmética del informe SIGUE SIN RESPUESTA
+   del usuario — no decidirla en sesión (deuda anotada desde c2).
+3. Pendiente de otras líneas: el i18n de la página tacpro (español-fija,
+   deuda aceptada del trasplante).

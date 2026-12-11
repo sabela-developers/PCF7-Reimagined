@@ -487,3 +487,320 @@ save sin metadatos transitorios. Regresión íntegra de smoke-tacpro.mjs
   antes decidir la migración forzosa o la convivencia permanente.
 - La pregunta de la cohesión cosmética SIGUE SIN RESPUESTA del usuario —
   no se decide aquí (anotada en PENDIENTE-PANTALLAS).
+
+---
+
+## 8. SLICE 3 — DISEÑO DE LOS ROLES EN EL PARTIDO REAL (2026-12-11 tarde XIII, escrito ANTES del código)
+
+Especificación del último contenido del trasplante antes de la retirada.
+Lecturas previas obligadas y verificadas: catálogo ROLES de tacpro.html
+(14 roles, staminaDrain 0.18-1.32), getEffectiveRating/updateTacticalMetricsAndAdvice
+de la página, la inferencia de tacsim.js, la persistencia de slice 1 en app.js,
+tacticalReport() y afterMatch() enteros de league.js, los dos harnesses de
+regresión y la curva de afinidad contra las 12 formaciones del juego.
+
+### 8.1 Lo que la página hace hoy con los roles (inventario verificado)
+
+- staminaDrain por rol modula el desgaste INDIVIDUAL en su simulación:
+  drain·pressureFactor·0.34 por tick — absoluto, no normalizado (un equipo
+  de todoterrenos se funde de verdad).
+- roleBonus en la media efectiva: keyStats del rol ≥84 → +2, ≥76 → 0,
+  si no −3. Es un ajuste de afinidad jugador↔rol en la simulación.
+- afinidad posicional: penalización de media por distancia entre la zona
+  natural del jugador y la posición dibujada (verde/amarillo/rojo).
+- Sinergias del segundo entrenador conscientes de roles (hasOpenWinger+
+  hasTargetMan, hasFalse9+hasInsideForward, portero líbero con presión
+  alta, marcaje de la estrella rival) y badge coloreado por afinidad:
+  YA VIVEN EN LA PÁGINA TRASPLANTADA — la cola residual de TACTICA-PARIDAD
+  §4 en esos dos puntos queda cerrada por el propio trasplante, no hay
+  nada que portar. Lo que falta es exclusivamente el efecto REAL en el
+  motor de partido.
+
+### 8.2 La restricción dura: paridad de los escalares del informe
+
+tacticalReport() queda INTACTO en sus salidas medidas (atkMul, concedeMul,
+wear, cohesion, chaos y descomposiciones): ni un coeficiente, ni un clamp,
+ni una fuente nueva en los canales agregados. Razón estructural: el wear
+del informe es un escalar DE EQUIPO y los roles son una propiedad DE
+JUGADOR — plegar los roles al escalar o bien redistribuye deshonestamente
+(normalizar por la media del once convierte el esfuerzo en suma cero: un
+equipo de corredores pagaría lo mismo que uno de estáticos, contradiciendo
+el modelo absoluto de la página) o bien rompe la paridad medida sin ganar
+nada que la distribución individual no haga mejor. «Los roles entran al
+informe» se lee con honestidad como lo que dice §7.4: dejan de ser
+cosméticos en el partido real. Los harnesses mide-tactica-real y
+smoke-tactica-real, cuyos brazos no tocan roles, quedan como control de
+regresión EXACTO del equilibrio base: los multiplicadores impresos deben
+reproducir la tabla de §7.3 al decimal.
+
+### 8.3 Canal 1 — desgaste por rol en afterMatch (individual, acotado, medido)
+
+Modelo: el coste de forma del titular tiene hoy dos componentes — el base
+fisiológico (2 + pressure·0.75, igual para todos) y el desgaste TÁCTICO
+(advWear·0.85, el extra que exige el dibujo). El rol modula SOLO el
+componente táctico, nunca el base:
+
+  formLoss_i = (base + advWear·0.85·roleMul_i)·efFactor
+
+  roleMul_i = staminaDrain(rol efectivo_i) / 0.9
+
+Decisiones con números:
+
+1. **Solo el componente táctico.** El base es el coste fisiológico de
+   competir (concentración, impactos, desplazamientos colectivos) y lo
+   pagan hasta los porteros; modularlo cambiaría la economía entera de la
+   forma (un portero a mul 0.2 quedaría congelado en 100 para siempre —
+   eso es otro sistema del juego, fuera del alcance). Además el control
+   neutro (advWear = 0) queda EXACTAMENTE en −3.50 como antes: regresión
+   clavada por construcción.
+2. **Referencia fija 0.9, absoluta, no normalizada por el once.** Es el
+   centro práctico del catálogo (0.9 es además el drain de reserva que
+   tacsim ya usa como neutro). Un once tipo (POR+4def+4med+2del con roles
+   inferidos) promedia drain ≈ 0.89 — multiplicador medio ≈ 0.99: la
+   paridad agregada se conserva dentro del 1% para equipos normales sin
+   normalización suma-cero, y la composición de roles pasa a ser una
+   decisión de gestión real: un once cargado de TOD/CAR/EXA paga más
+   forma crónica que uno de PIV/ORG/OBJ. Es el modelo absoluto de la
+   página, no una redistribución.
+3. **Cotas medidas:** mul ∈ [0.20 (POR) — 1.47 (TOD)]. Con wear 1.0 el
+   extra por partido es +0.40 puntos de forma para un TOD respecto al
+   neutro y 0.68 menos para el portero. Con el wear tope 1.3: +0.52/−0.88.
+   Acotado, visible a lo largo de una temporada, nunca decisivo en un
+   partido suelto — exactamente el tamaño de un canal de gestión.
+4. **Rol efectivo:** pro.roles[id] si existe y es válido; si no, inferencia
+   determinista por demarcación+params (la misma función que tacsim,
+   portada al motor — ver §8.6). La inferencia aplica también a saves sin
+   pro (el rol natural es propiedad del jugador, no del dibujo); el coste
+   adicional para saves legados es el de su composición inferida, honesto
+   y pequeño. El portero entra como cualquier titular: su drain bajo le
+   protege del desgaste TÁCTICO (que es el esfuerzo que no corre), pero el
+   base lo sigue pagando como siempre.
+5. La selección de víctima de lesión NO se toca (uniforme): modularla por
+   drain sería otro canal más y la medición no daría señal a estos N —
+   descartado documentadamente por alcance.
+
+### 8.4 Canal 2 — afinidad posicional: coste real por jugar fuera de zona
+
+Qué es «fuera de zona» en el modelo (definición honesta, réplica exacta de
+lo que la página pinta en sus badges — consistencia vista/efecto):
+
+- zona natural del jugador = profundidad canónica de su demarcación gruesa
+  (NATX: POR 0.06, DEF 0.22, MED 0.47, DEL 0.78) + anchura real de la
+  casilla que ocupa en la estructura del once (D.formations[S.formation][i],
+  convertida). Misma síntesis que la siembra del puente — lo que el usuario
+  ve en el badge es lo que el motor cobra.
+- posición medida = attackPos[i] del slot activo de pro (fase de ataque).
+  NO se mide defensePos: el repliegue proporcional es construcción normal
+  del fútbol (un delantero replegado a 0.49 estaría siempre «fuera de zona»
+  y penalizaría el juego correcto) — decisión documentada; refinamiento
+  posible con referencia consciente de fase si se echa en falta.
+- penalización = curva verbatim de la página: portero con x>0.16 → 35;
+  jugador de campo con x<0.10 → 30; dist>0.35 → min(18, round((dist−0.35)·45));
+  dist>0.20 → round((dist−0.20)·25); si no, 0. Sin pro no hay dibujo que
+  medir: penalización cero (saves legados intactos).
+
+Propiedad rectora verificada ANTES de codificar (sonda sobre las 12
+formaciones): la casilla sembrada sin tocar mide distancia 0.02-0.21 contra
+la zona natural (la profundidad canónica no coincide exactamente con la de
+las casillas más exóticas) y la curva redondea TODAS a penalización 0 —
+el dibujo sembrado es exactamente gratis en las 12 formaciones, incluido el
+peor caso (mediapunta del 3-3-3-1 a 0.21 → round(0.25) = 0). Los dibujos
+de los cuatro brazos de mide-tactica-real y del estrés de smoke-tactica-real
+quedan por debajo del umbral amarillo incluso combinando la distX canónica
+con el widen — la verificación empírica de esto es parte de la medición
+(§8.6.5), no una suposición.
+
+Canal de entrada: la media efectiva del jugador en **userStrength()** —
+med_i − penalty_i antes de promediar. Justificación: la afinidad es una
+merma de rendimiento PERSONAL (el jugador rinde peor donde no sabe jugar),
+no una interacción táctica del dibujo — y userStrength es donde vive la
+calidad individual. Consecuencias:
+
+- entra en la fuerza base λ0 y por tanto es ORTOGONAL al informe: no toca
+  atkMul/concedeMul ni el acoplamiento de Poisson — la validación
+  ratio≈atkMul de la regresión queda intacta porque los brazos no disparan
+  afinidad;
+- castiga las dos direcciones con honestidad (equipo más débil = marca
+  menos y encaja más), como le pasa a un equipo que alinea fuera de puesto;
+- escala medida: un jugador en rojo serio (penalty 10-18) cuesta 0.9-1.6
+  puntos de fuerza ≈ factor λ 0.964-0.936 (−3.6% a −6.4% de goles
+  esperados por UN solo jugador muy mal colocado, con fuerza ~75).
+  Acotado por construcción (solo llega ahí un arrastre deliberado o una
+  improvisación extrema) y con significado futbolístico claro. Efecto
+  colateral honesto y aceptado: las improvisaciones por lesiones (un
+  delantero de lateral por necesidad) pasan a costar de verdad — es
+  fútbol, y la magnitud es la de UN jugador sobre once;
+- la misma fuerza alimenta la posesión estadística: coherente, un equipo
+  con jugadores fuera de zona la pierde — sin ajuste extra.
+
+### 8.5 Destino final de style/mentality: MUEREN CONGELADOS (decisión cerrada)
+
+Decisión documentada y definitiva: ni absorción geométrica ni reactivación.
+Argumentos con números:
+
+- En carreras nuevas son EXACTAMENTE neutros para siempre: defaultTactics
+  fija mentality 0 / style 1 y switchPlan —la única vía que los movía—
+  quedó sin invocador alcanzable en 3b (los presets B/C llevan valores no
+  neutros pero ya no hay UI que los conmute). El 100% de las carreras del
+  modelo rico no los mueve de fábrica.
+- Absorberlos (mentalidad ≈ altura de bloque, estilo ≈ longitud de flechas)
+  añadiría un canal de hasta ±16% sobre λ no medido — exactamente la
+  amplificación que c2 descartó con números. Además la geometría ya expresa
+  lo que ellos expresaban: quien quiera «mentalidad ofensiva» adelanta el
+  bloque y traza desmarques; quien quiera «estilo directo» traza flechas
+  largas. Sería doble contabilidad.
+- Saves legados con valores no neutros los conservan congelados (leídos en
+  simMatch como hasta ahora) hasta el paso 4: allí se decide con la
+  migración forzosa. Deuda marginal documentada, caso marginal real (la UI
+  que los movía murió a los días de nacer).
+- style sigue alimentando la posesión estadística (±4/−2) en saves que lo
+  tengan — mismo destino, misma conversación del paso 4.
+
+### 8.6 Implementación y medición obligatoria
+
+Piezas en league.js: tabla de drains del catálogo (con procedencia),
+inferencia de rol portada de tacsim (misma función determinista — el paso
+4 consolidará la de tacsim sobre esta cuando se retire), rol efectivo por
+jugador del once, penalización de afinidad por casilla y su aplicación en
+userStrength, modulación del desgaste individual en afterMatch. Superficie
+de consulta honesta para sondas y futura UI: proXiRoles() (rol efectivo,
+drain y multiplicador por titular) y proXiAffinity() (distancia y penalty
+por casilla). El informe expone además roleWearMul medio como metadato
+INFORMATIVO (no entra en ningún multiplicador — visibilidad sin amplificación).
+
+Medición Monte Carlo propia — sonda nueva tools/visual/mide-roles.mjs,
+mismo banco Málaga-Zaragoza J1 por cirugía save/load, mismas series de
+semillas:
+
+1. control neutro: coste de forma EXACTAMENTE −3.50 medio como antes
+   (canal apagado con wear 0, regresión clavada por construcción);
+2. brazo inferencia: el dibujo moderado con roles:{} — coste medio dentro
+   del ±5% del teórico wear·0.85 (paridad agregada aproximada documentada
+   con el número real, no con la esperanza) y dispersión individual por
+   rol visible (los carrileros/extremos pierden más que el pivote);
+3. brazo todo-TOD: todos los roles de campo forzados a TOD (mul 1.47) —
+   coste medio significativamente MAYOR que el brazo inferencia con el
+   mismo dibujo (z del contraste) y portero intacto en ambos;
+4. brazo todo-bajo: roles de campo forzados a MAR (mul 0.69) — coste medio
+   significativamente MENOR;
+5. afinidad cero en regresión: las cuatro cirugías de mide-tactica-real y
+   la del estrés de smoke-tactica-real evaluadas con proXiAffinity() —
+   penalty total 0 en todas (si alguna roza el umbral, se documenta y se
+   cuantifica en vez de esconderse);
+6. brazo afinidad: mismo dibujo moderado pero con el delantero centro
+   arrastrado a lateral (zona roja, penalty ≥10) — goles esperados
+   significativamente MENORES que el mismo dibujo sin el arrastre, con
+   atkMul IDÉNTICO en ambos (prueba de ortogonalidad: el coste entra por
+   fuerza, no por informe);
+7. coherencia: signos correctos, load sin fallos, control sin deriva.
+
+Regresión obligatoria después: mide-tactica-real (multiplicadores al
+decimal de §7.3), smoke-tactica-real, smoke-tacpro, smoke-grabacion,
+npm test y npm run build — todo en verde.
+
+### 8.7 Lo que NO es el slice 3
+
+- Los escalares del informe no se tocan (§8.2) — la frase «entran al
+  informe» no significa reescribir la agregación medida.
+- roleBonus de keyStats (±2/−3 en la página) NO se porta: en la página es
+  un ajuste de su simulación arcade; en el motor sería un tercer canal
+  nuevo sin medición propia — candidato documentado si el usuario lo pide,
+  con su medición aparte.
+- Selección de víctima de lesión por drain: descartada por alcance (§8.3.5).
+- Sinergias del segundo y badge de afinidad: ya viven en la página — no se
+  reimplementan.
+- La cohesión cosmética SIGUE SIN RESPUESTA del usuario — no se decide.
+- La retirada (paso 4) no empieza aquí: advanced/tacsim/tacticasClasica
+  siguen vivos para el fallback.
+
+## 8.8 Verificación del slice 3 (resultados de ESTA tanda, tarde XIII)
+
+Medición propia `node tools/visual/mide-roles.mjs http://127.0.0.1:5194/ 2000`
+(sonda Monte Carlo nueva, mismo banco Málaga-Zaragoza J1 por cirugía
+save/load, mismas series de semillas que mide-tactica-real). Resultado:
+**0 fallos de coherencia, 0 errores JS**.
+
+### Corrección de diseño adoptada al medir (documentada con honestidad)
+
+El punto 6 de §8.6 se diseñó como «delantero arrastrado a lateral». La
+primera pasada de la sonda descubrió que ese arrastre NO es una prueba
+limpia de ortogonalidad: mover la chapa en horizontal cambia la dispersión
+horizontal de attackPos, que ES el width derivado del informe — atkMul
+divergía (1.0634 vs 1.0666) no por una fuga del canal nuevo sino porque
+el dibujo en sí era otro. Es la realidad honesta del modelo rico: la
+posición dibujada es a la vez input geométrico del informe y input de
+afinidad. La prueba correcta exige un arrastre que sea geométricamente
+neutro para el informe: profundidad pura (x sola, el carril y queda en su
+casilla natural — width es std de y, inalterado; línea y compacidad se
+miden en defensePos, intactas) y flecha reconstruida relativa a la casilla
+nueva (el vector se preserva exacto). El delantero hundido a x=0.12 queda
+a distancia 0.66 de su profundidad canónica 0.78 — zona roja, penalty 14 —
+sin que el informe se entere. Dato curioso del modelo verificado en la
+práctica: attackPos.x no alimenta NINGÚN escalar del informe salvo como
+origen de flechas, así que el coste completo de ese dibujo absurdo entra
+por afinidad — exactamente el canal que este slice mide.
+
+### Resultados
+
+Desgaste por rol (coste medio de forma por titular y partido):
+
+| brazo | wear | meanMul | coste medio |
+|---|---|---|---|
+| control neutro | 0.00 | 0.9475 | **−3.500 exacto** (regresión clavada) |
+| inferencia (roles vacíos) | 0.60 | 0.9475 | −3.982 |
+| todo-TOD forzado | 0.60 | 1.3515 | −4.187 |
+| todo-MAR forzado | 0.60 | 0.6444 | −3.828 |
+
+- Extra de la inferencia medido 0.482 = teórico wear·0.85·meanMul 0.482
+  EXACTO (la pérdida de forma es aritmética determinista — la igualdad
+  exacta es la prueba de coherencia de la implementación).
+- Ratio TOD/MAR 2.10 — el canal discrimina con fuerza.
+- Dispersión individual real: los dos carrileros (mul 1.389, los mayores)
+  pierden 4.206 de media; los dos marcajes (mul 0.689, los menores)
+  pierden 3.850. La distribución es por jugador, no un factor plano.
+- Portero intacto en todos los brazos (su mul 0.2 nunca se fuerza).
+- Paridad agregada documentada con el número real, no la esperanza: el
+  once del Málaga promedia mul 0.9475 (el portero 0.2 tira abajo; los
+  diez de campo promedian ≈1.02 — el campo SÍ paga de media un 2% más
+  que antes, dentro del ±5% comprometido, y la distribución individual
+  es la verdad del rol).
+
+Afinidad posicional:
+
+- **Regresión: penalty total 0 en las cinco geometrías** — las cuatro
+  cirugías de mide-tactica-real (moderado/extremo/muro + sembrado) y el
+  estrés de smoke-tactica-real. La peor distancia medida es 0.197 (muro),
+  por debajo del umbral 0.20 de la curva con redondeo. Sin pro: affLen 0 —
+  nadie paga lo que no dibujó. El dibujo sembrado sin tocar sigue siendo
+  exactamente neutro.
+- **Efecto real**: delantero hundido a zona roja (penalty 14, distancia
+  0.66) → goles esperados 2.8805 → 2.739, **ΔGF −0.142 ± 0.053 (z=−2.7)**
+  con N=2000. Significativo y del signo correcto.
+- **Ortogonalidad exacta**: atkMul idéntico bit a bit en los dos brazos
+  (1.0633755465281551 = 1.0633755465281551) — el coste entra por fuerza
+  (userStrength 71.816 → 70.544, exactamente penalty/11 = −1.27), jamás
+  por el informe.
+
+Roles inferidos en el banco (verificación de la portación): POR (mul 0.2),
+CAR ×2 laterales (1.389), MAR ×2 centrales (0.689), PIV, EXI, ENG, CAZ — el
+mapa esperado del 4-4-2 Rombo del Málaga.
+
+Regresión obligatoria tras la medición — TODO EN VERDE en esta tanda,
+en orden y nunca npm test en paralelo con playwright:
+
+1. smoke-tactica-real: VERDE íntegro (0 fallos funcionales, 0 errores JS)
+   — control negativo 30/30, fallback advanced, precedencia pro, barrido
+   de semillas, firma causal con actor correcto y persistencia intactos:
+   los brazos del harness no usan roles y quedan como control del
+   equilibrio base, como exigía el diseño.
+2. mide-tactica-real N=1000: 0 fallos de coherencia — los multiplicadores
+   se reproducen AL DECIMAL del slice 2 (moderado atkMul 1.0634,
+   extremo 1.1223, muro 0.9437/0.8973): ni un escalar del informe se
+   movió. Los costes de forma de la tabla son ahora exactamente el
+   teórico modulado por el mul medio inferido del banco (0.9475):
+   control −3.50 clavado, moderado −3.98 (= 3.5+0.60·0.85·0.9475),
+   extremo −4.55, muro −3.83 — la integración del canal es aritmética
+   exacta, no aproximada.
+3. smoke-tacpro: VERDE íntegro (la pizarra no se tocó en este slice).
+4. smoke-grabacion: VERDE íntegro.
+5. npm test 18/18. 6. npm run build ok.
