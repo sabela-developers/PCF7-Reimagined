@@ -647,6 +647,165 @@ quiera jugar sueltas.
     verifica en la composición con el nombre display exacto y en el
     mercado, nunca por apellido corto.
 
+- **Slice 6 — Continuidad de empleados y táctica entre temporadas** (la
+  deuda viva menor del tronco). DISEÑO DECIDIDO ANTES DE CODIFICAR
+  (2026-12-11 tarde III), tras inventario honesto verificado en el código:
+
+  Inventario (todo medido en los ficheros vivos):
+  · **Los empleados NO cruzan**: `newState()` ejecuta `STAFF.migrateOrInit`
+    en cada arranque — regenera los 9 roles aleatorios por media del club.
+    Los profesionales contratados (élites carísimas), los cursos
+    completados, la experiencia acumulada semana a semana y los avisos de
+    jubilación mueren en silencio cada verano. Es la mentira más gorda que
+    quedaba en el tronco: el jugador invierte en una estructura que el
+    juego tira sin decirlo.
+  · **La maquinaria del verano ya existía descableada**: `STAFF.ageSeason`
+    (envejecer +1, contrato −1, avisos 5/3/2/1, retiradas) y
+    `staffSeasonEnd()` en league.js — su comentario literal: «hoy lo
+    invoca el harness y lo cableará la entre-temporadas cuando llegue».
+    Nunca se invocaba en el juego real. Las cadenas i18n de retirada y
+    aviso YA están traducidas a los 7 idiomas (se escribieron para esto).
+  · **La táctica NO cruza**: `tactics: defaultTactics()` y
+    `formation: '4-4-2 Rombo'` fijos en cada arranque — presión,
+    mentalidad, estilo, tiradores ordenados y TODO el modelo avanzado
+    (width/line/compact/focus/ball/runs/marking) se reinician. Los runs
+    van por slot del sistema y no por dorsal (diseño del ladrillo
+    táctico): sobrevivirían por construcción si el objeto cruzara.
+  · **La estabilidad de ids es la trampa seria**: plantilla original
+    id = qid (estable entre temporadas — el derive re-emite `p.qid`);
+    fichajes `ft-Q…` dentro de la temporada pero re-acuñados a `Q…`
+    limpio tras cruzar — el id CAMBIA aunque el jugador siga; sintéticos
+    sin qid con posicional `Q8682-pN` — inestable por construcción.
+    Moraleja: el cruce de tiradores y del once NO puede ir por id crudo.
+    Va por clave estable: qid real si lo hay, nombre en minúsculas si no
+    — los nombres son únicos en todo el mundo por la regla de unicidad
+    del slice 5, así que la clave-nombre es siempre segura.
+  · **BUG LATENTE cazado en el inventario (preexistente, no de este
+    slice)**: `qidOf` no anclado extrae el primer /Q\d+/ de cualquier id —
+    en los posicionales `Q8682-p7` / `yQ8682-y3` eso es el qid del CLUB,
+    no de un jugador. Un sintético fichado (id `ft-pro7`) que cruza una
+    transición recibe id posicional en T+1; al cruzar la segunda,
+    `toPackShape` le escribe qid `Q8682` — identidad corrupta, y con
+    varios sintéticos del mismo club, colisión total de ids. Alcanzable
+    desde la tercera temporada de una carrera con fichajes de ascendidos.
+    El discriminador correcto: los posicionales terminan en `-pN`/`-yN`;
+    las formas con qid de jugador (pura, `ft-Q…`, `yQ…`) jamás llevan
+    ese sufijo. Se repara en este slice porque la continuidad de la
+    táctica depende de la misma identidad que corrompe.
+  · **`contractYears` es medio dato muerto**: lo consume la indemnización
+    por despido, pero la expiración no existe — nada renueva ni deja ir.
+    Con la continuidad el contrato llega a 0 por primera vez de verdad y
+    hay que decidir qué significa.
+  · **Adyacente descubierto y FUERA de alcance**: `S.training` (las
+    asignaciones de entrenamiento por jugador) también muere cada verano
+    y va por id de jugador. No es empleados ni táctica — es la pantalla
+    Entrenamiento. Queda documentado como deuda viva adyacente: la
+    maquinaria de remapeo de este slice es la cura cuando llegue.
+
+  Diseño decidido:
+
+  · *Pieza única de continuidad en el payload* — `payload.continuity =
+    { staff2, tactics, formation, xi }`: la verdad del banquillo y la
+    pizarra del club, capturada al cerrar la temporada y sembrada al
+    nacer la siguiente. Carreras nuevas sin la clave: comportamiento de
+    siempre (regeneración + once automático) — la continuidad solo existe
+    donde hay pasado, no se inventa estructura de la nada. Carreras
+    legadas en curso: igual — límite honesto, su primera continuidad
+    arranca en la primera transición tras la feature.
+  · *Empleados: el verano se aplica UNA vez en la captura*
+    (packboot.continueSeason), no al nacer — el payload es la verdad de
+    la temporada nueva, envejecida y cerrada: `STAFF.ageSeason` sobre el
+    clon (edad +1, contrato −1), los jubilados SALEN de la plantilla
+    (vacante honesta — el mercado de candidatos es la respuesta del
+    jugador) y las noticias viajan en `payload.offseason.staff`:
+    retiradas y avisos 5/3/2/1 con las cadenas i18n ya existentes.
+    Vacantes previas (despidos sin reemplazar) cruzan vacantes.
+    `staffMarket` no cruza: es escaparate regenerable por diseño (ya
+    excluido de la huella de grabación por la misma razón).
+  · *Expiración de contrato — abstracción honesta v1*: quien llega a 0
+    en el verano renueva automáticamente por 2-3 años a su salario vivo
+    (que ya se revalúa solo con el nivel), con noticia individual en el
+    diario. Lo evaluado: dejar ir al empleado en silencio es hostil y sin
+    aviso; la negociación como decisión del jugador es una feature con UI
+    propia que este slice no es. Se documenta: la directiva no deja
+    caducar la estructura; la renovación negociada es deuda viva.
+  · *Táctica: cruce directo y remapeo por clave estable* — presión,
+    mentalidad, estilo, formación y el bloque avanzado completo cruzan
+    tal cual (los runs son por slot: correctos por construcción mientras
+    la formación cruce, y cruza). Los tiradores y el once se capturan
+    traducidos a claves estables en el cierre (con la plantilla runtime
+    aún viva para resolver ids): `q:<qid>` si el id lleva qid de jugador,
+    `n:<nombre minúsculas>` en cualquier otro caso. Al nacer se remapean
+    contra la plantilla nueva (por qid contenido en el id o por nombre
+    raw); las entradas sin vivo (retirados) se caen de las listas — el
+    motor ya degrada solo con listas cortas o vacías.
+  · *El once cruza con reparación, no con reseteo*: los slots cuyo
+    titular sigue en la plantilla conservan a su hombre; los huecos
+    (retirados) se rellenan con el mejor disponible de la demarcación
+    por la misma lógica de autoPick — el once del estreno es el tuyo
+    con los parches del verano, no una propuesta nueva del segundo. Si
+    la continuidad no existe, autoPick de siempre.
+  · *Sin noticia de presentación en continuaciones*: «El club presenta a
+    su estructura deportiva» solo suena en carreras nuevas — en las
+    continuaciones la estructura es la tuya y el diario habla de
+    jubilaciones, avisos y renovaciones.
+  · *Determinismo y tamaño*: staff2 y tactics son JSON plano pequeño
+    (unos pocos KB) — el payload no crece de forma apreciable. El
+    envejecimiento es determinista dado el empleado; la renovación usa
+    azar de runtime como toda la generación de staff.
+  · Límites honestos de este slice: la renovación es automática (sin
+    decisión del jugador — deuda viva con consumidor futuro); el mercado
+    de candidatos se regenera cada verano (coherente con su naturaleza
+    efímera intra-temporada); `S.training` sigue muriendo en el verano
+    (deuda adyacente documentada — la cura es la misma maquinaria de
+    claves estables cuando se aborde); las carreras legadas en curso no
+    recuperan empleados ya regenerados.
+
+  IMPLEMENTADO Y VERIFICADO (2026-12-11 tarde III) — end-to-end con
+  `tools/visual/smoke-continuidad.mjs` 29/29 y cero errores JS:
+  · evolution.js — `qidOf` con discriminador posicional exacto: los ids
+    sintéticos `…-pN`/`…-yN` ya no entregan el qid del club como si
+    fuera del jugador (bug latente cazado en el inventario: corrompía
+    la identidad de sintéticos fichados al cruzar dos transiciones).
+  · packboot.continueSeason — quinto parámetro `carry` con la verdad del
+    banquillo: `payload.continuity = { staff2, tactics, formation, xi }`.
+    El verano de los empleados se aplica UNA vez en la captura
+    (`STAFF.ageSeason` sobre el clon: edad +1, contrato −1, jubilados
+    fuera con vacante, avisos 5/3/2/1), la renovación automática a 2-3
+    años del contrato expirado y las noticias en `offseason.staff`. Los
+    tiradores y el once viajan en claves estables (`q:<qid>` o
+    `n:<nombre>`) traducidas con la plantilla runtime aún viva.
+  · league.js newState — siembra de la continuidad antes del autoPick:
+    formación, táctica completa (con normalizeTactics de red), tiradores
+    remapeados a los ids vivos por qid o nombre, once conservado slot a
+    slot con reparación de huecos (la baja se parchea con el mejor de la
+    demarcación — no hay reseteo al once del segundo) y staff2 sembrado
+    (migrateOrInit no regenera ni suena la presentación — la estructura
+    es la tuya). Noticias del verano del banquillo en el diario:
+    jubilación con vacante, aviso de sucesión y renovación — las dos
+    primeras cadenas ya existían traducidas a los 7 idiomas; la de
+    renovación es nueva en los 7.
+  · app.js — el botón de cierre captura el carry del estado vivo.
+  · Verificado: control negativo en carrera nueva (sin continuity en el
+    payload, presentación presente), discriminador qidOf exacto en las
+    seis formas, cirugía determinista de cierre (contrato a 1, jubilación
+    exacta, aviso a 2, táctica y once custom, baja quirúrgica de un
+    titular — el mismo camino que una retirada), transición: mismas 8
+    personas +1 año exacto con atributos intactos, vacante del ojeador
+    honesta, médico renovado a 2 con su noticia, contratos −1, táctica
+    bit a bit (presión/mentalidad/estilo/formación/ball/runs/marcaje),
+    tiradores remapeados por nombre en orden (Pavón/Geremi/Guti en el
+    Madrid 2000/01), once completo con cada superviviente en su slot y
+    el hueco de Hierro reparado por Helguera — reparación, no reseteo —,
+    segunda transición: la continuidad sigue viva en T+2 (no es de un
+    solo uso). Regresión entera en verde: entretemporada 13/13, cantera
+    24/24, multiple 25/25, ascensos 40/40, cantera-regen 24/24,
+    grabación todo en verde, npm test 18/18, build, huérfanas i18n 0.
+    OJO verificación: `npm test` lanzado a la vez que seis harnesses
+    playwright falló un test de datos por contención (34s de duración
+    contra 5s en solo) — repetido en solo pasa siempre; no es
+    regresión, es paralelismo extremo del entorno.
+
 
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
@@ -673,10 +832,15 @@ ascensos/descensos, Segunda jugable y memoria de carrera (dinero,
 palmarés, historial e identidad) cruzando las temporadas. La deuda viva
 mayor quedó saldada el 2026-12-11 tarde con el slice 5 (regeneración de
 cantera a medio plazo — el mundo ya no muere tras el último debut_year
-real de la semilla). Deuda viva conocida: la continuidad de empleados y
-de táctica entre temporadas, la economía degradada en Segunda y,
-acotada, la rama de permanencia en Segunda sin control directo de
-harness.
+real de la semilla). La continuidad de empleados y táctica quedó
+saldada el 2026-12-11 tarde III con el slice 6 (el banquillo y la
+pizarra cruzan el verano con el club). Deuda viva conocida: la economía
+degradada en Segunda, las asignaciones de entrenamiento (`S.training`)
+que aún mueren en el verano — deuda adyacente del slice 6 con la cura
+ya diseñada en su misma maquinaria de claves estables —, la renovación
+de contratos de empleados como decisión del jugador (hoy es automática,
+abstracción honesta), la reputación sin consumidores y, acotada, la
+rama de permanencia en Segunda sin control directo de harness.
 
 ## 8. Riesgos y límites conocidos
 

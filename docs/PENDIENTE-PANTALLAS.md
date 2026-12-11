@@ -1,3 +1,60 @@
+## SESION 2026-12-11 (tarde III): SLICE 6 — CONTINUIDAD DE EMPLEADOS Y TÁCTICA ENTRE TEMPORADAS — saldada la primera deuda viva menor del tronco
+
+- CONTEXTO: la panorámica del launcher sigue PENDIENTE DE VALIDACIÓN del
+  usuario (sin veredicto en esta sesión — HEAD estaba en 11890af sin
+  commits nuevos ni ediciones en el árbol). No se tocó. Se trabajó la
+  deuda viva menor del tronco entretemporadas en su primer ítem:
+  continuidad de empleados y táctica. Inventario honesto primero,
+  diseño documentado en docs/ENTRE-TEMPORADAS.md (slice 6) ANTES de
+  codificar — leerlo para el detalle completo.
+- INVENTARIO (lo que pasaba al cruzar la transición): los empleados se
+  REGENERABAN aleatorios cada verano (tus contratados, cursos y
+  experiencia morían en silencio — la mentira más gorda que quedaba) y
+  la táctica se reiniciaba a fábrica (presión, formación, tiradores y
+  todo el modelo avanzado). La maquinaria del verano ya existía
+  descableada (STAFF.ageSeason nunca se invocaba en el juego real) y
+  las cadenas i18n de jubilación ya estaban traducidas a los 7 idiomas.
+  CAZADO además un bug latente preexistente: qidOf no anclado leía el
+  qid del CLUB en los ids posicionales sintéticos ('Q8682-p7') y
+  corrompía la identidad de los sintéticos fichados al cruzar dos
+  transiciones — reparado con el discriminador de sufijo -pN/-yN.
+- IMPLEMENTADO: `payload.continuity = { staff2, tactics, formation, xi }`
+  — capturado en continueSeason (quinto parámetro carry desde app.js) y
+  sembrado en newState antes del autoPick. Empleados: verano aplicado
+  UNA vez en la captura (+1 año, contrato −1, jubilados fuera con
+  vacante honesta, avisos 5/3/2/1) + renovación automática a 2-3 años
+  del contrato expirado (abstracción honesta v1 documentada — la
+  renovación negociada es deuda viva) + noticias en el diario del
+  arranque. Táctica: cruce bit a bit; tiradores y once en claves
+  estables (qid de jugador o nombre en minúsculas — los nombres son
+  únicos en todo el mundo); el once cruza slot a slot con reparación
+  de huecos (la baja se parchea con el mejor de la demarcación, no hay
+  reseteo al once del segundo). Sin continuity (carreras nuevas o
+  legadas): comportamiento de siempre — no se inventa pasado.
+- VERIFICADO end-to-end: `tools/visual/smoke-continuidad.mjs` 29/29
+  PASS, 0 errores JS — control negativo, discriminador qidOf, cirugía
+  determinista de cierre, mismas personas +1 exacto con atributos
+  intactos, vacante/renovación/aviso con sus noticias, táctica bit a
+  bit, tiradores remapeados en orden (Pavón/Geremi/Guti), once
+  conservado con el hueco de Hierro reparado por Helguera, segunda
+  transición viva (no es de un solo uso). Regresión entera en verde:
+  entretemporada 13/13, cantera 24/24, multiple 25/25, ascensos 40/40,
+  cantera-regen 24/24, grabación verde, retro, filial, npm test 18/18,
+  build, huérfanas i18n 0. OJO: npm test en paralelo con 6 harnesses
+  falló un test de datos por contención (34s vs 5s) — en solo pasa
+  siempre; no lanzar la batería completa de golpe con npm test dentro.
+- DEUDA VIVA que queda en el tronco (orden del relevo): (1) economía
+  degradada en Segunda — la economía sigue escalada por fuerza del club
+  aunque juegues Segunda, límite documentado en ENTRE-TEMPORADAS.md;
+  (2) S.training sigue muriendo en el verano — deuda adyacente del
+  slice 6, la cura es la misma maquinaria de claves estables ya
+  construida; (3) renovación de contratos de empleados como decisión
+  del jugador (hoy automática); (4) reputación con consumidores reales
+  (ofertas de otros clubes, paciencia de la directiva — no construir el
+  estado sin consumidor); (5) rama de permanencia en Segunda sin
+  control directo de harness. Alternativa siempre válida: medias reales
+  FIFA/FC vía SoFIFA (prioridad alta del ROADMAP).
+
 ## SESION 2026-12-11 (tarde II): PANORÁMICA FLUIDA DEL LAUNCHER, SEGUNDA ÉPOCA — prueba de concepto TERMINADA, pendiente de validación del usuario
 
 - TANDA: candidato 2 del usuario — composición panorámica integrada

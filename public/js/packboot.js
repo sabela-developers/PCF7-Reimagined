@@ -94,6 +94,12 @@ PCF.packboot = (() => {
     if (Array.isArray(p.youthPlus) && p.youthPlus.length) D.youthPlus = p.youthPlus;
     if (p.offseason) D.offseason = p.offseason;
     if (p.career) D.career = p.career;
+    /* La continuidad del banquillo y la pizarra (slice 6): empleados
+       envejecidos, táctica, formación y once en claves estables — los
+       siembra newState al nacer la temporada. Solo existe en carreras
+       con transición; sin la clave, regeneración y once automático de
+       siempre. */
+    if (p.continuity) D.continuity = p.continuity;
     if (p.leaguePlayers && Object.keys(p.leaguePlayers).length) D.leaguePlayers = p.leaguePlayers;
     /* Las bolsas se pisan siempre que el payload las trae, incluso vacías:
        una bolsa vacía es un DATO del mundo (post-horizonte no hay clubes
@@ -912,8 +918,10 @@ PCF.packboot = (() => {
      toca; la base de datos histórica NO se realimenta con el pack
      sintético (es ficción divergente, no archivo — feedDB queda fuera).
      runtimeSquad: L.state.squad al cerrar la temporada.
+     carry (slice 6): { staff2, tactics, formation, xi } — la verdad del
+     banquillo y la pizarra que cruza el verano con el club.
      --------------------------------------------------------------------- */
-  async function continueSeason(runtimeSquad, youthPlus, tableOrder, snap) {
+  async function continueSeason(runtimeSquad, youthPlus, tableOrder, snap, carry) {
     busy(true);
     try {
       if (!booted) throw new Error('sin partida de pack activa');
@@ -1089,6 +1097,68 @@ PCF.packboot = (() => {
           age: y.age != null ? y.age + 1 : y.age,
           potential: y.potential, club: y.club
         })).filter(y => y.age == null || y.age < 23);
+      }
+      /* --------------------------------------------------------------
+         CONTINUIDAD DE EMPLEADOS Y TÁCTICA (slice 6): el banquillo y la
+         pizarra cruzan el verano con el club. El verano de los empleados
+         se aplica UNA vez aquí — el payload es la verdad ya cerrada de
+         la temporada nueva: envejecer +1, contrato −1, jubilados fuera
+         (vacante honesta) y avisos 5/3/2/1 para el diario del arranque.
+         Los tiradores y el once NO viajan por id runtime (inestable
+         entre temporadas: los fichajes se re-acuñan de 'ft-Q…' a 'Q…'
+         y los sintéticos llevan posicional) sino por clave estable:
+         qid de jugador si lo hay, nombre en minúsculas si no — los
+         nombres son únicos en todo el mundo por la unicidad del slice 5.
+         -------------------------------------------------------------- */
+      if (carry && typeof carry === 'object') {
+        const qidOfRt = PCF.evolution.pack.qidOf;
+        const keyOf = p => {
+          const q = qidOfRt(p.id);
+          return q ? 'q:' + q : 'n:' + String(p.raw || p.name || '').toLowerCase();
+        };
+        const keyById = {};
+        (runtimeSquad || []).forEach(p => { keyById[p.id] = keyOf(p); });
+        const cont = {};
+        if (carry.staff2 && window.STAFF) {
+          const st = JSON.parse(JSON.stringify(carry.staff2));
+          const stNews = { retired: [], warnings: [], renewed: [] };
+          STAFF.ageSeason(st).forEach(n => {
+            if (n.type === 'retire') {
+              stNews.retired.push({ name: n.emp.name, role: n.role });
+              delete st[n.role];
+            } else if (n.type === 'warn') {
+              stNews.warnings.push({ name: n.emp.name, role: n.role, years: n.years });
+            }
+          });
+          /* Expiración de contrato — abstracción honesta v1: la directiva
+             no deja caducar la estructura; quien llega a 0 renueva a su
+             salario vivo (que ya se revalúa solo con el nivel) y sale en
+             el diario. La renovación negociada con decisión del jugador
+             es deuda viva documentada. */
+          Object.keys(st).forEach(role => {
+            const emp = st[role];
+            if (emp && !(emp.contractYears > 0)) {
+              emp.contractYears = 2 + Math.floor(Math.random() * 2);
+              stNews.renewed.push({ name: emp.name, role, years: emp.contractYears });
+            }
+          });
+          cont.staff2 = st;
+          payload.offseason.staff = stNews;
+        }
+        if (carry.tactics) {
+          const tc = JSON.parse(JSON.stringify(carry.tactics));
+          const remap = ids => (Array.isArray(ids) ? ids : [])
+            .map(id => keyById[id] || null).filter(Boolean);
+          if (tc.takers && typeof tc.takers === 'object') {
+            Object.keys(tc.takers).forEach(k => { tc.takers[k] = remap(tc.takers[k]); });
+          }
+          cont.tactics = tc;
+        }
+        if (carry.formation) cont.formation = String(carry.formation);
+        if (Array.isArray(carry.xi)) {
+          cont.xi = carry.xi.map(id => (id && keyById[id]) || null);
+        }
+        if (Object.keys(cont).length) payload.continuity = cont;
       }
       /* Estado de carrera (slice 4): la memoria que cruza las temporadas.
          Se compone del career del payload anterior más el cierre real de

@@ -125,9 +125,20 @@ PCF.evolution.pack = (() => {
 
   /* El qid sobrevive dentro de los ids del runtime: plantilla original
      (id = qid), fichajes ('f'+'t-Q…' = 'ft-Q…'), perlas promovidas
-     ('y…Q…'). Sin qid (sintéticos puros) se cruza por nombre. */
+     ('y…Q…'). Sin qid (sintéticos puros) se cruza por nombre.
+     OJO al discriminador posicional (bug cazado en el inventario del
+     slice 6): los ids sintéticos del derive son 'Q8682-p7' / 'Q8682-y3'
+     — club qid + sufijo posicional — y la extracción ingenua leía el
+     qid del CLUB como si fuera del jugador: al cruzar la segunda
+     transición, toPackShape escribía ese qid falso en la forma de pack
+     y la identidad del sintético se corrompía (con varios del mismo
+     club, colisión total). Los posicionales terminan en '-pN'/'-yN';
+     las formas con qid de jugador (pura, ft-Q…, yQ…) jamás llevan ese
+     sufijo — el filtro es exacto. */
   const qidOf = id => {
-    const m = /Q\d+/.exec(String(id || ''));
+    const s = String(id || '');
+    if (/-[py]\d+$/.test(s)) return null;
+    const m = /Q\d+/.exec(s);
     return m ? m[0] : null;
   };
 

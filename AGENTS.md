@@ -558,6 +558,22 @@ en  — leerlo antes de tocar el manager.
   · anti-spoilers idéntico a tr/pal: año < inicio del pack por
     construcción en export_facts.py (la etapa terminada antes de la
     temporada enseña sus totales finales, la en curso se censura).
+- `node tools/visual/smoke-continuidad.mjs` — e2e de la CONTINUIDAD de
+  empleados y táctica entre temporadas (slice 6 de entre-temporadas,
+  2026-12-11 tarde III — diseño e inventario en docs/ENTRE-TEMPORADAS.md):
+  control negativo en carrera nueva (sin continuity, con presentación),
+  discriminador qidOf exacto (los posicionales sintéticos '…-pN'/'…-yN'
+  NO llevan qid de jugador — el del club no cuenta), cirugía de cierre
+  (contrato a 1 → renovación a 2-3 con noticia, jubilación exacta →
+  vacante con noticia, aviso a 2 años, táctica/once custom, baja
+  quirúrgica de un titular), transición con las mismas personas +1 año
+  y atributos intactos, táctica bit a bit, tiradores remapeados por
+  clave estable (qid o nombre — los ids runtime se re-acuñan en cada
+  arranque), once conservado slot a slot con reparación de huecos (no
+  reseteo del segundo) y segunda transición (la continuidad no es de un
+  solo uso). OJO: la baja quirúrgica (quitar un titular de L.state.squad
+  antes de pulsar next-season) ejerce exactamente el mismo camino de
+  hueco que una retirada del verano — útil como patrón de harness.
 
 ## Marco del escenario (2026-12-06, corregido 2026-12-10 y 2026-12-11)
 

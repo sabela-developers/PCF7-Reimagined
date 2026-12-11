@@ -3033,7 +3033,17 @@
           .filter(k => s.cups[k] && s.cups[k].champion)
           .map(k => ({ id: k, name: (L.COMPS[k] || {}).name || k })),
       };
-      PCF.packboot.continueSeason(L.state.squad, L.state.youthPlus, tablaFinal, snap).then(ok => {
+      /* El banquillo y la pizarra cruzan el verano (slice 6): empleados
+         vivos (con cursos, experiencia y contratos), táctica completa,
+         formación y once. La traducción a claves estables corre dentro
+         de continueSeason con la plantilla runtime aún disponible. */
+      const carry = {
+        staff2: s.staff2 || null,
+        tactics: s.tactics || null,
+        formation: s.formation || null,
+        xi: Array.isArray(s.xi) ? s.xi.slice() : null
+      };
+      PCF.packboot.continueSeason(L.state.squad, L.state.youthPlus, tablaFinal, snap, carry).then(ok => {
         if (!ok) toast(t('No se pudo cerrar la temporada — inténtalo de nuevo.'));
       });
     },

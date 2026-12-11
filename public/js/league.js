@@ -181,7 +181,77 @@ PCF.league = (() => {
       lastMatch: null,
       lastGate: null
     };
-    autoPick();
+    /* Continuidad del banquillo y la pizarra (slice 6): si el payload
+       trae continuity — carreras con transición — la formación, la
+       táctica, el once y los empleados son los del club, no la salida
+       de fábrica. El once y los tiradores viajan en claves estables
+       (qid de jugador o nombre en minúsculas — los ids runtime se
+       re-acuñan en cada arranque y los posicionales sintéticos son
+       inestables por construcción) y se remapean contra la plantilla
+       nueva; las entradas sin vivo (retirados del verano) quedan como
+       hueco. El once cruza con reparación: el titular que sigue es tu
+       hombre y el hueco lo rellena el mejor disponible de la demarcación
+       — sin continuity, el autoPick de siempre. */
+    const cont = D.continuity || null;
+    let xiSeeded = false;
+    if (cont) {
+      if (cont.formation && D.formations[cont.formation]) S.formation = cont.formation;
+      if (cont.staff2 && window.STAFF) {
+        S.staff2 = JSON.parse(JSON.stringify(cont.staff2));
+      }
+      const qidOfId = id => {
+        const s = String(id || '');
+        if (/-[py]\d+$/.test(s)) return null;  // posicional sintético: el qid es del club, no del jugador
+        const m = /Q\d+/.exec(s);
+        return m ? m[0] : null;
+      };
+      const byQid = {}, byName = {};
+      S.squad.forEach(p => {
+        const q = qidOfId(p.id);
+        if (q && !byQid[q]) byQid[q] = p.id;
+        const nm = String(p.raw || p.name || '').toLowerCase();
+        if (nm && !byName[nm]) byName[nm] = p.id;
+      });
+      const resolveKey = k => {
+        if (typeof k !== 'string' || k.length < 3) return null;
+        if (k.indexOf('q:') === 0) return byQid[k.slice(2)] || null;
+        if (k.indexOf('n:') === 0) return byName[k.slice(2)] || null;
+        return null;
+      };
+      if (cont.tactics && typeof cont.tactics === 'object') {
+        S.tactics = JSON.parse(JSON.stringify(cont.tactics));
+        if (S.tactics.takers && typeof S.tactics.takers === 'object') {
+          Object.keys(S.tactics.takers).forEach(k => {
+            S.tactics.takers[k] = (Array.isArray(S.tactics.takers[k]) ? S.tactics.takers[k] : [])
+              .map(resolveKey).filter(Boolean);
+          });
+        }
+        normalizeTactics();
+      }
+      if (Array.isArray(cont.xi) && cont.xi.length
+          && D.formations[S.formation]
+          && cont.xi.length === D.formations[S.formation].length) {
+        const slots = D.formations[S.formation];
+        const used = new Set();
+        const seed = cont.xi.map(k => {
+          const id = resolveKey(k);
+          if (id && !used.has(id) && S.squad.some(p => p.id === id)) { used.add(id); return id; }
+          return null;
+        });
+        const avail = S.squad.filter(matchFit);
+        const best = list => list.filter(p => !used.has(p.id)).sort((a, b) => score(b) - score(a))[0];
+        S.xi = slots.map((sl, i) => {
+          if (seed[i]) return seed[i];
+          const p = best(avail.filter(q => q.pos === sl.pos))
+            || best(avail.filter(q => sl.pos === 'POR' || q.pos !== 'POR'))
+            || best(S.squad);
+          if (p) used.add(p.id);
+          return p ? p.id : null;
+        });
+        xiSeeded = true;
+      }
+    }
+    if (!xiSeeded) autoPick();
     deriveSquad18();
     const fx = fixtureAt(0);
     const home = fx.h === U;
@@ -243,6 +313,29 @@ PCF.league = (() => {
       if ((mv.down || []).length && !mv.userRelegated && !mv.userPromoted && !mv.userStaysDown) {
         addNews('{down} descienden a {segunda}: la tabla no perdona.', { down: lista(mv.down), segunda: mv.segunda }, 'Liga');
       }
+    }
+    /* El verano del banquillo (slice 6): las jubilaciones dejan su vacante
+       — el mercado de candidatos es la respuesta —, los avisos 5/3/2/1
+       piden planificar la sucesión y las renovaciones automáticas cuentan
+       la continuidad del contrato. Las cadenas de retirada y aviso ya
+       existían traducidas (se escribieron para este cableado). */
+    if (D.offseason && D.offseason.staff) {
+      const stf = D.offseason.staff;
+      const roleName = r => (window.STAFFDEF && STAFFDEF.ROLES[r]) ? '@' + STAFFDEF.ROLES[r].name : r;
+      (stf.retired || []).forEach(x => {
+        addNews('{name} se retira del fútbol y deja vacante el puesto de {role}. Toca buscar sustituto.',
+          { name: x.name, role: roleName(x.role) }, 'Club');
+      });
+      (stf.warnings || []).forEach(x => {
+        addNews(x.years === 1
+          ? '{name} ({role}) se jubila al final de la próxima temporada. Hay que planificar la sucesión ya.'
+          : '{name} ({role}) tiene previsto jubilarse en {y} temporadas.',
+          { name: x.name, role: roleName(x.role), y: x.years }, 'Club');
+      });
+      (stf.renewed || []).forEach(x => {
+        addNews('{name} ({role}) renueva su contrato con el club por {y} temporadas más.',
+          { name: x.name, role: roleName(x.role), y: x.years }, 'Club');
+      });
     }
     {
       const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));
