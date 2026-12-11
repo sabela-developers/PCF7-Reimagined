@@ -4501,3 +4501,58 @@ auto_devin recogió cambios del árbol de trabajo en su commit de paridad.
 Funcionó, pero ojo: quien trabaje en táctica mire `git log` reciente antes
 de escribir, porque la zona está caliente.
 
+## Relevo 2026-12-11 (tarde II) — TRASPLANTE TOTAL DE TÁCTICAS: la página original del usuario
+
+**ORDEN EXPLÍCITA DEL USUARIO**: «QUIERO TODO COMO ESTABA en la pagina.
+cambia todo tacticas por eso» — la pantalla de Tácticas entera debe SER
+`Downloads/pizarra_t_ctica_simulador_2d.html`, no una paridad pieza a pieza.
+La línea de paridad anterior (planes/roles/tarjeta) queda superada por esta
+orden: si el trasplante se completa, tacsim.js y las pestañas de avanzadas
+actuales desaparecen o quedan detrás.
+
+**Plan de trasplante acordado (4 pasos)**:
+1. ✅ HECHO — incrustar la página completa: `public/tacpro.html` es copia
+   exacta del original, servida por el propio vite. Verificado standalone:
+   canvas, 18 botones, panel renderizando, 0 errores JS.
+2. ✅ HECHO — offline-izada: `public/vendor/tailwind-play.js` (407 KB) es el
+   runtime Play CDN vendorizado; tacpro.html lo referencia local. Verificado
+   con la red al CDN bloqueada: cero peticiones externas de tailwind y el
+   panel pinta igual. Google Fonts sigue CDN — el proyecto YA depende de él
+   en index.html, práctica aceptada.
+3. ⬜ PENDIENTE (LA OBRA) — el puente de datos y el montaje:
+   a) Montaje: sustituir la pantalla tacticas() de app.js por un marco que
+      incruste tacpro.html en iframe same-origin (acceso JS total al window
+      del iframe — NO hace falta postMessage). Mantener el botón Volver y
+      la cabecera del manager fuera o integrarlos con criterio.
+   b) Datos reales: el mock vive en el JS de la página — plantilla mock
+      (Cañizares/Salgado/… con num/nombre/pos/rol/media/stats) y rival mock
+      (At. Capital 4-3-3). El puente debe, tras cargar el iframe: reemplazar
+      la plantilla por el XI real del usuario (S.squad/S.xi con params y
+      medias reales), el rival por el próximo rival del calendario con su
+      formación, y reconstruir el sidebar. El state de la página vive en
+      `state` global del iframe; funciones clave exportadas en su window:
+      renderSquadUI, applyPresetFormation, switchTacticSlot, selectPlayer.
+   c) Persistencia de vuelta: lo que el usuario dibuje en la página (planes,
+      flechas, presión, carriles, roles) debe volcar al estado real de
+      táctica que el motor de partido consume — o directamente hacer que el
+      motor lea el estado de la página si el mapeo es más honesto. DECISIÓN
+      PENDIENTE importante: el modelo de la página (roles editables + planes
+      con slots completos + simposiciones) es MÁS RICO que tactics.advanced
+      actual — valorar migrar el modelo de verdad al de la página en vez de
+      traducir al viejo.
+   d) i18n: la página viene en español fijo — deuda aceptada por el usuario
+      al pedirla tal cual. Traducirla a los 7 idiomas es trabajo aparte y
+      posterior (documentar al cerrar).
+4. ⬜ PENDIENTE — verificación: harness e2e (partida real → tácticas → la
+   página con TU once y TU rival → editar → persistir → partido gobernado).
+   Reciclar la navegación de smoke-tactica.mjs; las aserciones viejas de
+   tacsim dejan de aplicar donde colisionen.
+
+**OJO al puente**: la página llama a funciones globales desde onclick inline
+(`selectPlayer`, `changePlayerRole`…) — todo vive en el window del iframe y
+es sobreescribible/enganchable desde fuera tras la carga. El reloj RAF de la
+simulación corre siempre: valorar pausarlo cuando la pantalla no está visible.
+
+**Estado del repo al cierre**: tacpro.html + vendor commiteados. NADA de la
+integración tocado aún — tacticas() sigue siendo la actual en el juego.
+
