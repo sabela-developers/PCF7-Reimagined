@@ -62,6 +62,16 @@ PCF.league = (() => {
     return k - 1;
   }
 
+  function poissonSplit(lambda, mul) {
+    const baseL = clamp(lambda, 0.15, 4);
+    const realL = clamp(lambda * mul, 0.15, 4);
+    if (realL > baseL + 1e-9) {
+      const extra = poisson(realL - baseL);
+      return { goals: poisson(baseL) + extra, extra, baseL, realL };
+    }
+    return { goals: poisson(realL), extra: 0, baseL, realL };
+  }
+
   /* Carriles de ataque ↔ orientación: patrones canónicos y proyección.
      lanes[0] banda alta, lanes[1] carril central, lanes[2] banda baja
      (horizontal de la pizarra). La proyección a focus es la regla honesta
@@ -186,12 +196,28 @@ PCF.league = (() => {
       cur.formation = S.formation;
       cur.style = tc.style; cur.pressure = tc.pressure; cur.mentality = tc.mentality;
       cur.advanced = JSON.parse(JSON.stringify(tc.advanced));
+      /* el XI manual es parte de la identidad del plan: se archiva con él
+         y vuelve cuando el plan retorna — el míster no repite el trabajo */
+      cur.xi = Array.isArray(S.xi) ? S.xi.slice() : null;
     }
     const next = tc.plans[i];
     if (!next) return false;
     if (D.formations && D.formations[next.formation]) {
       S.formation = next.formation;
-      autoPick();
+      /* restaurar el XI archivado del plan si sigue siendo válido: mismo
+         número de casillas que la formación, sin duplicados y con todos
+         los jugadores aún en la plantilla. Si no — vendidos, cesados o
+         plan virgen — autoPick degrada con honestidad. */
+      const slots = D.formations[next.formation].length;
+      const ids = new Set(S.squad.map(pl => pl.id));
+      const xiOk = Array.isArray(next.xi) && next.xi.length === slots
+        && next.xi.every(id => id == null || ids.has(id))
+        && new Set(next.xi.filter(Boolean)).size === next.xi.filter(Boolean).length;
+      if (xiOk) {
+        S.xi = next.xi.slice();
+      } else {
+        autoPick();
+      }
     }
     tc.style = next.style; tc.pressure = next.pressure; tc.mentality = next.mentality;
     tc.advanced = JSON.parse(JSON.stringify(next.advanced));
@@ -1612,15 +1638,25 @@ PCF.league = (() => {
     const slots = D.formations[S.formation] || [];
     const rows = slots.map((sl, i) => ({ sl, p: player(S.xi[i]), i }))
       .filter(r => r.p && r.sl.pos !== 'POR');
+    const emptyInfluence = () => ({
+      attackChannels: { run: 0, pressure: 0, lane: 0, shape: 0 },
+      defenseChannels: { run: 0, pressure: 0, marking: 0 },
+      attackActors: { run: [], pressure: [] },
+      defenseActors: { run: [], pressure: [], marking: [] }
+    });
     const neutral = {
       atkMul: 1, concedeMul: 1, wear: 0, cohesion: 100,
       attackRuns: 0, defenseRuns: 0, pressing: 0, marking: 0, chaos: 0, runLoad: 0,
-      configured: { attack: 0, defense: 0 }
+      configured: { attack: 0, defense: 0 },
+      _influence: emptyInfluence()
     };
     if (!rows.length) return neutral;
 
     let sumW = 0, attackRuns = 0, defenseRuns = 0, chaos = 0, runLoad = 0;
     let pressing = 0, pressLoad = 0, marking = 0, markLoad = 0;
+    let attackRunPos = 0, defenseRunPos = 0, pressingPos = 0, markingPos = 0;
+    const attackActors = { run: [], pressure: [] };
+    const defenseActors = { run: [], pressure: [], marking: [] };
     rows.forEach(({ sl, p, i }) => {
       const w = sl.pos === 'DEL' ? 1.05 : sl.pos === 'MED' ? 1 : 0.85;
       sumW += w;
@@ -1645,11 +1681,19 @@ PCF.league = (() => {
       const acc = { mag: 0, chaos: 0, load: 0 };
       if (ar) {
         loadRun(ar, acc);
-        attackRuns += clamp(-ar.dy, -24, 24) / 24 * w * qa;
+        const signed = clamp(-ar.dy, -24, 24) / 24 * w * qa;
+        attackRuns += signed;
+        const positive = clamp(-ar.dy, 0, 24) / 24 * w * qa;
+        attackRunPos += positive;
+        if (positive > 0) attackActors.run.push({ id: p.id, slot: i, weight: positive });
       }
       if (dr) {
         loadRun(dr, acc);
-        defenseRuns += clamp(dr.dy, -24, 24) / 24 * w * qd;
+        const signed = clamp(dr.dy, -24, 24) / 24 * w * qd;
+        defenseRuns += signed;
+        const positive = clamp(dr.dy, 0, 24) / 24 * w * qd;
+        defenseRunPos += positive;
+        if (positive > 0) defenseActors.run.push({ id: p.id, slot: i, weight: positive });
       }
       chaos += acc.chaos;
       runLoad += acc.load;
@@ -1658,6 +1702,12 @@ PCF.league = (() => {
       const pressDelta = (bf - 1) / 2; // la referencia 1 es neutra
       pressing += pressDelta * w * qd;
       pressLoad += Math.max(0, pressDelta) * w;
+      const pressPositive = Math.max(0, pressDelta) * w * qd;
+      pressingPos += pressPositive;
+      if (pressPositive > 0) {
+        attackActors.pressure.push({ id: p.id, slot: i, weight: pressPositive });
+        defenseActors.pressure.push({ id: p.id, slot: i, weight: pressPositive });
+      }
 
       const autoMk = sl.pos === 'DEL' ? 0 : 1;
       const mk = av.marking[i] != null ? Number(av.marking[i]) : autoMk;
@@ -1666,6 +1716,9 @@ PCF.league = (() => {
       const markDelta = markValue - markNeutral;
       marking += markDelta * w * qd;
       markLoad += Math.max(0, markDelta) * w;
+      const markPositive = Math.max(0, markDelta) * w * qd;
+      markingPos += markPositive;
+      if (markPositive > 0) defenseActors.marking.push({ id: p.id, slot: i, weight: markPositive });
     });
 
     attackRuns /= sumW;
@@ -1676,10 +1729,27 @@ PCF.league = (() => {
     runLoad /= sumW;
     pressLoad /= sumW;
     markLoad /= sumW;
+    attackRunPos /= sumW;
+    defenseRunPos /= sumW;
+    pressingPos /= sumW;
+    markingPos /= sumW;
 
     // Amplitud y foco se potencian o se contradicen: abrir el campo pide
     // bandas; cerrarlo da juego interior pero cede amplitud al rival.
     const widthFocus = av.focus === 2 ? av.width * 0.018 : av.focus === 1 ? av.width * 0.008 : -av.width * 0.008;
+    const lanePositive = av.focus === 2 ? Math.max(0, widthFocus) : 0;
+    const shapePositive = Math.max(0, av.line) * 0.017 + Math.max(0, av.compact) * 0.010 + (av.focus === 2 ? 0 : Math.max(0, widthFocus));
+    const attackChannels = {
+      run: attackRunPos * 0.085,
+      pressure: pressingPos * 0.018,
+      lane: lanePositive,
+      shape: shapePositive
+    };
+    const defenseChannels = {
+      run: defenseRunPos * 0.070,
+      pressure: pressingPos * 0.065,
+      marking: markingPos * 0.060
+    };
     let atkMul = 1
       + av.line * 0.017
       + av.compact * 0.010
@@ -1709,7 +1779,8 @@ PCF.league = (() => {
       configured: {
         attack: Object.keys(av.runs.attack || {}).length,
         defense: Object.keys(av.runs.defense || {}).length
-      }
+      },
+      _influence: { attackChannels, defenseChannels, attackActors, defenseActors }
     };
   }
 
@@ -1810,16 +1881,35 @@ PCF.league = (() => {
   function simMatch(h, a, neutral = false) {
     const r = strength(h) / strength(a);
     const homeAdv = neutral ? 1 : 1.1;
-    let lh = 1.3 * Math.pow(r, 3) * homeAdv;
-    let la = 1.2 * Math.pow(1 / r, 3) * (neutral ? 1 : 0.92);
+    const lh = 1.3 * Math.pow(r, 3) * homeAdv;
+    const la = 1.2 * Math.pow(1 / r, 3) * (neutral ? 1 : 0.92);
     const t = normalizeTactics();
     const atk = 1 + 0.08 * t.mentality + (t.style === 2 ? 0.04 : 0);
     const def = 1 + 0.06 * t.mentality - (t.style === 0 ? 0.06 : 0);
     /* La táctica avanzada multiplica de verdad la esperanza de goles:
        atkMul sobre los nuestros y concedeMul sobre los del rival. */
-    const tr = (h === U || a === U) ? tacticalReport() : null;
-    if (h === U) { lh *= atk * tr.atkMul; la *= def * tr.concedeMul; }
-    if (a === U) { la *= atk * tr.atkMul; lh *= def * tr.concedeMul; }
+    if (h === U || a === U) {
+      const tr = tacticalReport();
+      const userBase = (h === U ? lh : la) * atk;
+      const rivalBase = (h === U ? la : lh) * def;
+      const userSample = poissonSplit(userBase, tr.atkMul);
+      const rivalSample = poissonSplit(rivalBase, tr.concedeMul);
+      const defenseStops = rivalSample.realL < rivalSample.baseL - 1e-9
+        ? poisson(rivalSample.baseL - rivalSample.realL)
+        : 0;
+      return {
+        h, a,
+        hg: h === U ? userSample.goals : rivalSample.goals,
+        ag: h === U ? rivalSample.goals : userSample.goals,
+        tactical: {
+          report: tr,
+          attackExtra: userSample.extra,
+          defenseStops,
+          attackLambda: [userSample.baseL, userSample.realL],
+          defenseLambda: [rivalSample.baseL, rivalSample.realL]
+        }
+      };
+    }
     return { h, a, hg: poisson(clamp(lh, 0.15, 4)), ag: poisson(clamp(la, 0.15, 4)) };
   }
 
@@ -1962,9 +2052,18 @@ PCF.league = (() => {
     // un penalti fallado cuenta parte de la historia. La punteria TI decide.
     const penList = takersInXI('pen');
     const penTaker = penList.find(p => p.pos !== 'POR') || penList[0];
+    const tactical = m.tactical || null;
+    const influence = tactical && tactical.report ? tactical.report._influence : null;
+    const pickActor = list => {
+      const row = weightedPick((list || []).map(a => [a, a.weight]));
+      return row ? player(row.id) : null;
+    };
+    const pickChannel = channels => weightedPick(Object.entries(channels || {}).map(([key, value]) => [key, value]));
+    const tacticalGoals = clamp(tactical ? (tactical.attackExtra || 0) : 0, 0, ug);
+    const baseGoals = ug - tacticalGoals;
     let penIdx = -1;
-    if (penTaker && ug > 0 && Math.random() < 0.3) penIdx = randInt(0, ug - 1);
-    for (let i = 0; i < ug; i++) {
+    if (penTaker && baseGoals > 0 && Math.random() < 0.3) penIdx = randInt(0, baseGoals - 1);
+    for (let i = 0; i < baseGoals; i++) {
       if (i === penIdx) {
         ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: penTaker.short, pid: penTaker.id, key: '¡Gol de penalti de {p}!', params: { p: penTaker.short } });
         continue;
@@ -1972,11 +2071,36 @@ PCF.league = (() => {
       const p = scorer();
       ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: p.short, pid: p.id, key: '¡Gol de {p}!', params: { p: p.short } });
     }
+    for (let i = 0; i < tacticalGoals; i++) {
+      let channel = pickChannel(influence && influence.attackChannels) || 'shape';
+      let p = null;
+      if (channel === 'run') p = pickActor(influence && influence.attackActors.run);
+      if (channel === 'pressure') p = pickActor(influence && influence.attackActors.pressure);
+      if ((channel === 'run' || channel === 'pressure') && !p) channel = 'shape';
+      if (!p) p = scorer();
+      const key = channel === 'run' ? '¡Gol de {p}! El desmarque dibujado rompe la primera línea.'
+        : channel === 'pressure' ? '¡Gol de {p}! La presión pautada roba y castiga.'
+        : channel === 'lane' ? '¡Gol de {p}! La amplitud por bandas abre la defensa.'
+        : '¡Gol de {p}! La estructura del dibujo abre la defensa.';
+      ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: p.short, pid: p.id, tactical: channel, key, params: { p: p.short } });
+    }
     if (penTaker && ug === 0 && Math.random() < 0.12) {
       ev.push({ min: randInt(10, 85), type: 'info', pid: penTaker.id, key: '¡{p} falla un penalti!', params: { p: penTaker.short } });
     }
     for (let i = 0; i < rg; i++) {
       ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'a' : 'h', user: false, key: 'Gol del {team}', params: { team: rival.name } });
+    }
+    const defenseStops = Math.max(0, Math.round(tactical ? (tactical.defenseStops || 0) : 0));
+    for (let i = 0; i < defenseStops; i++) {
+      const channel = pickChannel(influence && influence.defenseChannels);
+      if (!channel) continue;
+      const actors = influence && influence.defenseActors[channel];
+      const p = pickActor(actors);
+      if (!p) continue;
+      const key = channel === 'run' ? '{p} repliega en la trayectoria dibujada y frustra una ocasión del {team}.'
+        : channel === 'pressure' ? '{p} roba en la presión pautada y frustra una ocasión del {team}.'
+        : '{p} pega al hombre y frustra una ocasión del {team}.';
+      ev.push({ min: randInt(3, 88), type: 'tactic', user: true, pid: p.id, tactical: channel, key, params: { p: p.short, team: rival.name } });
     }
     if (xi.length) {
       /* Disciplina del equipo del usuario: las amarillas se sortean por jugador
@@ -2002,6 +2126,25 @@ PCF.league = (() => {
             key: segunda ? 'Segunda amarilla para {p}: ¡expulsado!' : '¡Tarjeta roja para {p}!',
             params: { p: p.short } });
         }
+      }
+    }
+    if (tactical && tactical.report) {
+      const tr = tactical.report;
+      if (Math.abs(tr.atkMul - 1) > 0.004 || Math.abs(tr.concedeMul - 1) > 0.004 || tr.wear > 0.004 || tr.cohesion < 100) {
+        const pct = x => {
+          const n = Math.round((x - 1) * 100);
+          return `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}%`;
+        };
+        ev.push({
+          min: 90, type: 'tactic', user: true,
+          key: 'Informe táctico: ataque {atk}, goles encajados {concede}, cohesión {cohesion}%, desgaste {wear}.',
+          params: {
+            atk: pct(tr.atkMul),
+            concede: pct(tr.concedeMul),
+            cohesion: tr.cohesion,
+            wear: `${Math.round(tr.wear / 1.3 * 100)}%`
+          }
+        });
       }
     }
     ev.push({ min: 45, type: 'info', key: 'Descanso' });
@@ -2209,6 +2352,7 @@ PCF.league = (() => {
     const outcome = ug > rg ? 'V' : ug < rg ? 'D' : 'E';
     const rival = TEAM[userHome ? m.a : m.h];
     const events = matchEvents(m);
+    delete m.tactical;
     /* Pichichi honesto: los goles del usuario en liga los marcan los
        goleadores que la crónica acaba de narrar (los mismos eventos que
        alimentan Estadísticas), nunca un sorteo paralelo. */

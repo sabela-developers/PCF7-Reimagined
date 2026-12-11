@@ -4405,8 +4405,12 @@ en el partido real) quedó ejecutada en colaboración auto_devin + sesión inter
   avanzado entero (dibujo, flechas, carriles, marcajes). Conmutables de un clic
   desde la cabecera de tácticas Y desde la barra del simulador — en vivo sobre
   la marcha, porque el simulador lee el estado vivo. `switchPlan()` en league.js;
-  autoPick al cambiar de formación (DECISIÓN: el XI manual se pierde al cambiar
-  de plan — documentado, valorar si se quiere memoria de XI por plan).
+  autoPick solo cuando el plan no tiene XI archivado o este quedó
+  inválido (vendidos/cesados). RESUELTO después: el XI manual ES parte de
+  la identidad del plan — se archiva al salir y se restaura al volver
+  (validado: casillas de la formación, sin duplicados, ids en plantilla).
+  Verificado en vivo: edición en A sobrevive al ir y volver, B recuerda
+  el suyo. La clave 'Plan {plan} al mando' ya estaba en i18n.
 - **(b) Carriles**: YA EXISTÍAN completos (clic en carril, iluminación, efecto
   en pase ~0.32 y tiro ~0.08, con los tres encendidos no hay preferente). El
   inventario original de la cola era impreciso en este punto.
