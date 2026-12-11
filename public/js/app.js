@@ -2333,11 +2333,25 @@
             <span class="fin__copaname">${esc(compName(comp))}</span>${st}</div>`;
         }).join('');
         const copas = copaRows ? `<section class="fin__sec"><h4 class="fin__sect">${t('Copas y torneos')}</h4>${copaRows}</section>` : '';
+        /* La memoria de la carrera (slice 4): el palmarés acumulado con el
+           club y el historial de temporadas cruzan la transición. Solo se
+           pinta cuando hay pasado — la primera temporada no lo tiene. */
+        const career = s.career;
+        const palmRows = career && career.palmares && career.palmares.length
+          ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu palmarés con el club')}</h4>` +
+            career.palmares.map(w => `<div class="fin__coparow"><span class="fin__copaname">${esc(w.name)}</span>
+              <span class="fin__vs">${esc(w.season)}</span></div>`).join('') + '</section>'
+          : '';
+        const histRows = career && career.history && career.history.length
+          ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu historial en el club')}</h4>` +
+            career.history.map(hh => `<div class="fin__coparow"><span class="fin__copaname">${esc(hh.season)}${hh.div === 2 ? ' · ' + t('Segunda') : ''}</span>
+              <span class="fin__vs">${hh.pos}º — ${t('{n} puntos', { n: hh.pts })} (${hh.pg}-${hh.pe}-${hh.pp})</span></div>`).join('') + '</section>'
+          : '';
         return {
           tag: t('Temporada'), title: t('Fin de la temporada {season}', { season: D.season }), cls: 'modal--comp',
           html: `<div class="fin">${hero}
             <div class="fin__layout">
-              ${ficha}${copas}
+              ${ficha}${copas}${palmRows}${histRows}
             </div>
             ${SECTIONS.trofeosLiga()}
             <div class="match__actions"><button class="btn" data-open="clasificacion">${t('Ver clasificación')}</button>
@@ -2989,7 +3003,25 @@
          — incluido el usuario, innegociable — y la cola real de Segunda
          alimenta los ascensos (slice 3, segunda mitad). */
       const tablaFinal = L.standings().map(r => r.team.id);
-      PCF.packboot.continueSeason(L.state.squad, L.state.youthPlus, tablaFinal).then(ok => {
+      /* El cierre real de la temporada alimenta el estado de carrera
+         (slice 4): posición y números de liga, títulos de copa ganados de
+         verdad (champion solo se marca al ganar la final) y la caja viva. */
+      const s = S();
+      const rows = L.standings();
+      const me = rows.find(r => r.team.id === U) || { pts: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0 };
+      const snap = {
+        season: D.season,
+        div: Number(D.div) || 1,
+        money: s.money,
+        pos: L.positionOf(U),
+        pts: me.pts, pg: me.pg, pe: me.pe, pp: me.pp, gf: me.gf, gc: me.gc,
+        leagueChampion: !!(rows[0] && rows[0].team.id === U),
+        leagueName: D.leagueName || '',
+        cupsWon: Object.keys(s.cups || {})
+          .filter(k => s.cups[k] && s.cups[k].champion)
+          .map(k => ({ id: k, name: compName(L.COMPS[k]) })),
+      };
+      PCF.packboot.continueSeason(L.state.squad, L.state.youthPlus, tablaFinal, snap).then(ok => {
         if (!ok) toast(t('No se pudo cerrar la temporada — inténtalo de nuevo.'));
       });
     },

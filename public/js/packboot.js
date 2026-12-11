@@ -93,6 +93,7 @@ PCF.packboot = (() => {
     D.youth = Array.isArray(p.youth) ? p.youth : [];
     if (Array.isArray(p.youthPlus) && p.youthPlus.length) D.youthPlus = p.youthPlus;
     if (p.offseason) D.offseason = p.offseason;
+    if (p.career) D.career = p.career;
     if (p.leaguePlayers && Object.keys(p.leaguePlayers).length) D.leaguePlayers = p.leaguePlayers;
     /* Las bolsas se pisan siempre que el payload las trae, incluso vacías:
        una bolsa vacía es un DATO del mundo (post-horizonte no hay clubes
@@ -891,7 +892,7 @@ PCF.packboot = (() => {
      sintético (es ficción divergente, no archivo — feedDB queda fuera).
      runtimeSquad: L.state.squad al cerrar la temporada.
      --------------------------------------------------------------------- */
-  async function continueSeason(runtimeSquad, youthPlus, tableOrder) {
+  async function continueSeason(runtimeSquad, youthPlus, tableOrder, snap) {
     busy(true);
     try {
       if (!booted) throw new Error('sin partida de pack activa');
@@ -1057,6 +1058,13 @@ PCF.packboot = (() => {
           age: y.age != null ? y.age + 1 : y.age,
           potential: y.potential, club: y.club
         }));
+      }
+      /* Estado de carrera (slice 4): la memoria que cruza las temporadas.
+         Se compone del career del payload anterior más el cierre real de
+         la temporada que acaba de jugarse — sin el snapshot no hay career
+         (transición invocada a pelo: degradación honesta). */
+      if (snap && PCF.evolution.career) {
+        payload.career = PCF.evolution.career.closeSeason(prevPayload.career || null, snap);
       }
       try {
         localStorage.setItem(BOOT_KEY, JSON.stringify(payload));

@@ -144,7 +144,7 @@ PCF.league = (() => {
       cups: Object.fromEntries(Object.keys(C).filter(k => k !== 'liga').map(k => [k,
         { alive: k === 'copa' ? true : k === euroComp, champion: false, ties: {} }])),
       euroComp,
-      money: D.startMoney,
+      money: (D.career && typeof D.career.money === 'number') ? D.career.money : D.startMoney,
       budget: D.startBudget,
       squad: D.squad.map(p => ({ ...p, moral: randInt(84, 95), form: randInt(93, 100), injured: 0, wage: marketWage(p.med, p.age) })),
       staffLevels: Object.fromEntries(D.staff.map(e => [e.id, e.level])),
@@ -165,7 +165,13 @@ PCF.league = (() => {
       // primera temporada nace vacío; en las transiciones llega sembrado
       // por el payload (cruzaron el verano con el club, envejecidos +1)
       youthPlus: Array.isArray(D.youthPlus) ? D.youthPlus.map(y => ({ ...y })) : [],
-      ledger: [{ key: 'Saldo inicial aprobado por la directiva', amount: D.startMoney }],
+      ledger: (D.career && typeof D.career.money === 'number')
+        ? [{ key: 'Saldo arrastrado de la temporada anterior', amount: D.career.money }]
+        : [{ key: 'Saldo inicial aprobado por la directiva', amount: D.startMoney }],
+      /* Estado de carrera (slice 4): palmarés e historial cruzan las
+         temporadas; la caja vive en money. Solo existe en carreras con
+         transición — una partida recién empezada aún no tiene pasado. */
+      career: D.career ? { seasons: D.career.seasons || 0, palmares: D.career.palmares || [], history: D.career.history || [] } : null,
       news: [],
       unread: 0,
       lastMatch: null,

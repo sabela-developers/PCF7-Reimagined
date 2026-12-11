@@ -615,3 +615,53 @@ PCF.evolution.pack = (() => {
     initComposition, rotateComposition, namePoolOf, genSyntheticSquad, evolveSynSquads,
   };
 })();
+
+/* =========================================================================
+   PARTE 3 — ESTADO DE CARRERA (slice 4): el objeto que cruza las
+   temporadas. Vive en el payload de arranque (lo siembra la transición,
+   lo hereda cada boot) y se actualiza UNA vez por cierre con lo que de
+   verdad pasó la temporada. Dinero, palmarés e historial — la memoria
+   de la carrera. La reputación NO está: nada la consumiría aún y el
+   estado sin consumidor es mentira en reposo (inventario honesto).
+   ========================================================================= */
+PCF.evolution.career = (() => {
+
+  /* Forma del objeto:
+     {
+       seasons: nº de temporadas cerradas con el club,
+       palmares: [{ season, comp, name }] en orden cronológico,
+       history:  [{ season, div, pos, pts, pg, pe, pp, gf, gc }] idem,
+       money:    la caja al cerrar la última temporada — semilla de la
+                 siguiente; durante la temporada la verdad viva es S.money.
+     }
+
+     closeSeason(prev, snap): una temporada más. snap lo arma la vista de
+     cierre desde el estado real del motor:
+       { season, div, money, pos, pts, pg, pe, pp, gf, gc,
+         leagueChampion, leagueName, cupsWon: [{ id, name }] }
+     Carreras legadas (payload sin career): prev es null y la memoria
+     arranca con la primera transición — sin migración, honesto. */
+  function closeSeason(prev, snap) {
+    const c = prev && typeof prev === 'object'
+      ? { seasons: prev.seasons || 0, palmares: [...(prev.palmares || [])], history: [...(prev.history || [])] }
+      : { seasons: 0, palmares: [], history: [] };
+    c.seasons += 1;
+    c.history.push({
+      season: snap.season,
+      div: snap.div || 1,
+      pos: snap.pos, pts: snap.pts,
+      pg: snap.pg, pe: snap.pe, pp: snap.pp,
+      gf: snap.gf, gc: snap.gc,
+    });
+    if (snap.leagueChampion) {
+      c.palmares.push({ season: snap.season, comp: snap.div === 2 ? 'liga2' : 'liga', name: snap.leagueName || 'Liga' });
+    }
+    (snap.cupsWon || []).forEach(w => {
+      c.palmares.push({ season: snap.season, comp: w.id, name: w.name });
+    });
+    c.money = snap.money;
+    return c;
+  }
+
+  return { closeSeason };
+})();
