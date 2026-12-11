@@ -102,6 +102,10 @@ PCF.packboot = (() => {
        clave siguen cayendo al default como hasta ahora. */
     if (Array.isArray(p.segundaTeams)) D.segundaTeams = p.segundaTeams;
     if (Array.isArray(p.uefaTeams)) D.uefaTeams = p.uefaTeams;
+    /* La división que juega el usuario esta temporada (slice 3 segunda
+       mitad): 1 es la élite, 2 es el descenso. Sin la clave — arranques
+       nuevos y carreras legadas — siempre es la élite. */
+    D.div = (p.comp && Number(p.comp.div)) || 1;
     if (D.competitions && D.competitions.liga) {
       D.competitions.liga.name = D.leagueName || D.competitions.liga.name;
       D.competitions.liga.short = D.competitions.liga.name;
@@ -373,12 +377,22 @@ PCF.packboot = (() => {
     return list;
   }
 
-  function derive(pack, sel, entry, intl) {
+  /* xray (opcional): la composición divergente de la liga cuando la
+     memoria de la carrera ya no es la del registro (slice 3, segunda
+     mitad). Lleva teams (descriptores con la misma forma que los del
+     registro), leagueName (la división que se juega: 'Segunda División'
+     cuando el usuario descendió) y copaBag (los descriptores de la bolsa
+     ajena de copa — invertida en Segunda). Sin xray todo es como siempre:
+     el registro manda. La maquinaria de mercado/índice/economía no se
+     reescribe: solo se le inyecta OTRA lista de equipos. */
+  function derive(pack, sel, entry, intl, xray) {
     const clubs = {};
     (pack.clubs || []).forEach(c => { clubs[c.club_qid || c.club_wikipedia_title] = c; });
 
-    // Equipos: el registro es la fuente autorizada (pares, ordenados, con kit).
-    const teams = entry.teams.map(rt => ({
+    // Equipos: el registro es la fuente autorizada (pares, ordenados, con kit)
+    // — salvo que la carrera traiga su propia verdad divergente.
+    const compTeams = (xray && xray.teams) || entry.teams;
+    const teams = compTeams.map(rt => ({
       id: rt.id, name: aliasClub(rt.name), short: rt.short, coach: '', stadium: rt.stadium || '',
       strength: rt.strength, colors: rt.colors, pattern: rt.pattern
     }));
@@ -403,10 +417,10 @@ PCF.packboot = (() => {
       .sort((a, b) => (POS_ORDER[a.pos] - POS_ORDER[b.pos]) || (b.med - a.med) || (a.num - b.num)));
 
     // Mercado de fichajes: los mejores jugadores de los otros equipos.
-    const userStrength = (entry.teams.find(t => t.id === sel.team) || {}).strength || 70;
+    const userStrength = (compTeams.find(t => t.id === sel.team) || {}).strength || 70;
     const market = [];
     const inferiorMarket = [];
-    entry.teams.forEach(rt => {
+    compTeams.forEach(rt => {
       if (rt.id === sel.team) return;
       const c = clubs[rt.id];
       if (!c) return;
@@ -558,7 +572,7 @@ PCF.packboot = (() => {
       .filter(x => x.comp !== entry.competition);
     if (intlPool.length) {
       const qidsDomesticos = new Set();
-      entry.teams.forEach(rt => {
+      compTeams.forEach(rt => {
         const c = clubs[rt.id];
         if (!c) return;
         (c.squad || []).forEach(p => { if (p.qid) qidsDomesticos.add(p.qid); });
@@ -642,7 +656,7 @@ PCF.packboot = (() => {
     // goleador se deriva en el motor). Solo campos mínimos para no inflar
     // el payload (~12 KB por liga de 20).
     const leaguePlayers = {};
-    entry.teams.forEach(rt => {
+    compTeams.forEach(rt => {
       const c = clubs[rt.id];
       if (!c || !Array.isArray(c.squad) || !c.squad.length) return;
       leaguePlayers[rt.id] = c.squad.map(pl => ({
@@ -659,14 +673,19 @@ PCF.packboot = (() => {
       tier: Number(sel.tier),
       team: sel.team,
       manager: sel.name || '',
-      leagueName: entry.name,
+      leagueName: (xray && xray.leagueName) || entry.name,
       teams,
       squad,
       transfers,
       economy,
       youth,
       leaguePlayers,
-      segundaTeams: deriveSegunda(pack, sel, entry),
+      segundaTeams: (xray && xray.copaBag)
+        ? xray.copaBag.map(t => ({
+            id: t.id, name: aliasClub(t.name), short: t.short, strength: t.strength,
+            colors: t.colors, pattern: t.pattern, league: t.league || '', coach: '', stadium: ''
+          }))
+        : deriveSegunda(pack, sel, entry),
       uefaTeams: deriveUefa(sel)
     };
   }
@@ -872,11 +891,12 @@ PCF.packboot = (() => {
      sintético (es ficción divergente, no archivo — feedDB queda fuera).
      runtimeSquad: L.state.squad al cerrar la temporada.
      --------------------------------------------------------------------- */
-  async function continueSeason(runtimeSquad, youthPlus) {
+  async function continueSeason(runtimeSquad, youthPlus, tableOrder) {
     busy(true);
     try {
       if (!booted) throw new Error('sin partida de pack activa');
       await loadWorld();
+      const EVP = PCF.evolution.pack;
       /* El pack a evolucionar es el de la temporada SEMILLA de la carrera,
          no el de la temporada que se cierra (slice 3): el mundo divergente
          se compone año a año desde el origen. El registro jamás se
@@ -905,9 +925,72 @@ PCF.packboot = (() => {
       const originYear = parseInt(origin, 10) || targetYear;
       const steps = Math.max(1, (targetYear || originYear + 1) - originYear);
       const evolved = PCF.evolution.pack.evolvePack(pack, runtimeSquad, booted.team, targetYear, youthPlus, steps);
+
+      /* --------------------------------------------------------------
+         ROTACIÓN DE LA COMPOSICIÓN (slice 3, segunda mitad): la tabla
+         final decide los tres descendidos de la élite — incluido el
+         usuario, innegociable — y los tres primeros de la cola real de
+         Segunda suben con plantillas sintéticas honestas. La memoria
+         viaja en el payload: no se puede recomputar porque depende de
+         los resultados del jugador. Liga sin bolsa real de Segunda:
+         cerrada, composición eterna (degradación honesta).
+         -------------------------------------------------------------- */
+      const prevPayload = readPayload() || {};
+      const compPrev = (prevPayload.comp && Array.isArray(prevPayload.comp.primera) && prevPayload.comp.primera.length)
+        ? prevPayload.comp
+        : EVP.initComposition(entry, pack);
+      /* Descriptores de club: el registro para los de la élite semilla,
+         los metadatos reales de pack.segunda para la bolsa — nunca se
+         inventan clubes, solo plantillas. */
+      const descMap = {};
+      (entry.teams || []).forEach(t => { descMap[t.id] = t; });
+      (pack.segunda || []).forEach(s => { if (!descMap[s.id]) descMap[s.id] = s; });
+      const strengthOf = id => (descMap[id] || {}).strength || 50;
+      const rot = EVP.rotateComposition(compPrev, tableOrder || [], booted.team, strengthOf);
+      /* La liga que juega el usuario la temporada nueva. */
+      const leagueIds = rot.div === 1 ? rot.primera : rot.segunda;
+
+      /* Plantillas sintéticas: la memoria es incremental — las existentes
+         envejecen UN paso aquí (no se recomponen, a diferencia del mundo
+         real) y los clubes que entran en la liga sin plantilla real la
+         generan ahora. Unicidad: los sintéticos fichados por el usuario
+         existen una sola vez — salen de su club de origen por nombre. */
+      const syn = JSON.parse(JSON.stringify(compPrev.syn || {}));
+      const pool = EVP.namePoolOf(pack);
+      const taken = new Set(pool.realNames);
+      (runtimeSquad || []).forEach(p => taken.add(String(p.raw || p.name || '').toLowerCase()));
+      Object.values(syn).forEach(sq => (sq || []).forEach(p => taken.add(String(p.name).toLowerCase())));
+      const mineNames = new Set((runtimeSquad || []).map(p => String(p.raw || p.name || '').toLowerCase()));
+      Object.keys(syn).forEach(k => {
+        syn[k] = (syn[k] || []).filter(p => !mineNames.has(String(p.name).toLowerCase()));
+      });
+      const synRetired = EVP.evolveSynSquads(syn, pool, taken);
+      const realClubIds = new Set((entry.teams || []).map(t => t.id));
+      leagueIds.forEach(id => {
+        if (realClubIds.has(id)) return;              // club real: plantilla del pack compuesto
+        if (syn[id] && syn[id].length) return;        // ya memorizada de una estancia anterior
+        syn[id] = EVP.genSyntheticSquad(id, strengthOf(id), pool, taken);
+      });
+      /* Los clubes sintéticos de la liga se inyectan en el pack evolucionado
+         como clubes más: derive los trata con la maquinaria de siempre —
+         mercado, índice ligero y Pichichi incluidos. */
+      const inLeague = new Set(leagueIds);
+      const synClubs = Object.keys(syn)
+        .filter(id => inLeague.has(id) && !realClubIds.has(id))
+        .map(id => ({
+          club_qid: id,
+          club_name: (descMap[id] || {}).name || id,
+          club_wikipedia_title: '',
+          stadium: '', stadium_capacity: 0, colors_hex: '', city: '',
+          squad: syn[id],
+          youth: [],
+        }));
+      const packFinal = { ...evolved.pack, clubs: (evolved.pack.clubs || []).concat(synClubs) };
+
       /* sel lleva la etiqueta NUEVA de temporada: derive la usa solo para
-         rotular (season, seasonStart, saveKey) — la composición de la liga
-         sigue saliendo del entry original, misma liga sin ascensos aún. */
+         rotular (season, seasonStart, saveKey). La composición de la liga
+         sale de la memoria divergente cuando rota — el xray inyecta los
+         equipos en la maquinaria de derive sin reescribirla. */
       const sel = {
         season: nextSeason,
         country: booted.country,
@@ -915,7 +998,23 @@ PCF.packboot = (() => {
         team: booted.team,
         name: (PCF.DATA && (PCF.DATA.userManager || PCF.DATA.manager)) || ''
       };
-      const payload = derive(evolved.pack, sel, entry, intl);
+      const segundaName = ((pack.segunda || [])[0] || {}).league || '';
+      const xray = rot.closed ? null : {
+        teams: leagueIds.map(id => descMap[id]).filter(Boolean),
+        /* El nombre de la liga sigue la división: la élite es la del
+           registro ('La Liga', 'Premier League'); el descenso lleva el
+           nombre real del metadato ('Segunda División', 'Championship'). */
+        leagueName: rot.div === 1 ? entry.name : (segundaName || entry.name),
+        /* La bolsa de copa son los clubes de la OTRA división: en la
+           élite es la cola de Segunda viva (rota con los ascensos); en
+           Segunda se invierte — los clubes de Primera son los rivales
+           ajenos de la copa, la abstracción espejo de la de siempre. */
+        copaBag: (rot.div === 1 ? rot.segunda : rot.primera).map(id => descMap[id]).filter(Boolean),
+      };
+      const payload = derive(packFinal, sel, entry, intl, xray);
+      /* La verdad divergente viaja en el payload: la composición de la
+         próxima transición parte de aquí, no del registro. */
+      payload.comp = { primera: rot.primera, segunda: rot.segunda, div: rot.div, syn };
       /* Las retiradas y los debuts del verano viajan en el payload:
          league.js los convierte en noticias del arranque — el mundo llora
          a sus veteranos y anuncia a sus perlas. Los debutantes propios se
@@ -928,13 +1027,27 @@ PCF.packboot = (() => {
       payload.offseason = {
         from: booted.season,
         retired: evolved.retired.filter(r => r.mine).map(r => ({ name: r.name, age: r.age, pos: r.pos })),
-        retiredAll: evolved.summary.retiredAll,
+        retiredAll: evolved.summary.retiredAll + synRetired,
         debuts: {
           mine: db.mine.map(d => ({ name: displayName(d.name), age: d.age, pos: d.pos })),
           pearls: db.rivals.filter(d => d.pot >= 85).slice(0, 3).map(d => ({ name: displayName(d.name), club: aliasClub(d.clubName) })),
           count: db.rivals.length + db.mine.length
         }
       };
+      /* Los movimientos del verano (ascensos/descensos) para el diario del
+         arranque: nombres aliased como el resto del mundo en pantalla. */
+      if (!rot.closed && (rot.down.length || rot.up.length)) {
+        const nameOf = id => aliasClub((descMap[id] || {}).name || id);
+        payload.offseason.moves = {
+          down: rot.down.map(nameOf),
+          up: rot.up.map(nameOf),
+          userRelegated: rot.userRelegated,
+          userPromoted: rot.userPromoted,
+          userStaysDown: compPrev.div === 2 && rot.div === 2,
+          primera: entry.name || '',
+          segunda: segundaName,
+        };
+      }
       /* Los juveniles ajenos fichados para el filial cruzan la transición
          con el usuario (envejecidos un año): son un activo comprado, no
          vuelven a su club de origen — la unicidad ya los sacó de allí. */

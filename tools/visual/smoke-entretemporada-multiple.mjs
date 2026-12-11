@@ -9,9 +9,16 @@
    Verifica:
    A) dos transiciones completas con el Real Madrid 2000/01:
       · la T+2 arranca en 2002/2003 con originSeason anclado a 2000/2001
-      · la composición de la liga es la semilla (mismos 20 qids), NO la
-        real de 2002/03 (control negativo: la real existe en el registro,
-        así que si el registro se consultara saldría distinta)
+      · INVARIANTE DE COMPOSICIÓN (actualizado en el slice 3 segunda
+        mitad): la liga ya NO es la semilla pura — los ascensos muerden
+        al cerrar cada temporada. El invariante correcto es la COHERENCIA
+        con la tabla divergente: la composición es exactamente la rotación
+        computada en node con la misma evolution.js sobre las tablas
+        capturadas antes de cada transición (los 3 últimos fuera, los 3
+        primeros de la cola real de Segunda dentro). La exactitud cubre el
+        viejo control negativo: si el registro se consultara para reanclar,
+        la composición no sería la de la rotación. Además se mantiene el
+        control explícito contra la real de 2002/03, que SÍ existe.
       · edades y medias EXACTAS del mundo compuesto: cada jugador doméstico
         del mercado se cruza por qid contra el mundo esperado computado en
         node con la propia evolution.js — age == semilla+2, med == curva
@@ -75,6 +82,18 @@ esperado.pack.clubs.forEach((c) => {
 /* edades semilla de la plantilla del Madrid para el +2 de supervivientes */
 const edadSemillaMadrid = {};
 madSeed.squad.forEach((p) => { if (p.qid) edadSemillaMadrid[p.qid] = p.age_in_season; });
+
+/* --- expectativa de la composición divergente (slice 3 segunda mitad):
+       desde que los ascensos/descensos muerden, la liga YA NO es la
+       semilla pura: es la rotación determinista de la tabla final de
+       cada temporada. El invariante correcto es la COHERENCIA con la
+       tabla divergente que el harness captura antes de cada transición
+       — se computa en node con la misma evolution.js. --- */
+const descMapNode = {};
+(seedEntry.teams || []).forEach((t) => { descMapNode[t.id] = t; });
+(seed.segunda || []).forEach((s) => { if (!descMapNode[s.id]) descMapNode[s.id] = s; });
+const strengthOfNode = (id) => (descMapNode[id] || {}).strength || 50;
+const compSemilla = EVP.initComposition(seedEntry, seed);
 
 const executablePath = [
   process.env.CHROME_PATH,
@@ -152,18 +171,33 @@ else fail('arranque incorrecto: ' + JSON.stringify(boot1));
 const t1sim = await simularTemporada();
 if (!t1sim.over) { fail('la temporada 1 no terminó'); await browser.close(); process.exit(1); }
 ok('temporada 2000/01 simulada: ' + t1sim.ev + ' eventos');
+/* la tabla final de T1 gobierna la primera rotación: se captura antes
+   de cerrar porque no es recomputable después */
+const tabla1 = await page.evaluate(() => PCF.league.standings().map((r) => r.team.id));
 if (!await hacerTransicion()) { fail('no apareció el botón next-season en T1'); await browser.close(); process.exit(1); }
 
 const t1 = await page.evaluate(() => ({
   season: PCF.DATA.season,
   origin: (PCF.packboot.booted() || {}).originSeason,
+  teamIds: (PCF.DATA.teams || []).map((t) => t.id).sort(),
 }));
 if (t1.season === '2001/2002' && t1.origin === '2000/2001') ok('T+1 arranca en 2001/2002 con el ancla intacta (originSeason 2000/2001)');
 else fail('T+1 incorrecta: ' + JSON.stringify(t1));
 
+/* composición de la T+1: exactamente la rotación de la tabla capturada */
+const compEsp1 = EVP.rotateComposition(compSemilla, tabla1, MAD_QID, strengthOfNode);
+const esp1 = compEsp1.primera.slice().sort();
+const exacta1 = esp1.length === t1.teamIds.length && esp1.every((x, i) => x === t1.teamIds[i]);
+if (exacta1) ok('composición de la T+1 coherente con la tabla divergente: los 3 últimos fuera, los 3 de la cola dentro');
+else fail('la T+1 no es la rotación esperada: ' + JSON.stringify({ esperados: esp1, hay: t1.teamIds }));
+const distintaSemilla1 = !(seedEntry.teams.map((t) => t.id).sort().every((x, i) => x === t1.teamIds[i]) && seedEntry.teams.length === t1.teamIds.length);
+if (distintaSemilla1) ok('los ascensos muerden ya en la primera transición: la liga no es la semilla pura');
+else fail('la T+1 sigue siendo la semilla pura: la rotación no mordió');
+
 const t2sim = await simularTemporada();
 if (!t2sim.over) { fail('la temporada 2001/02 no terminó'); await browser.close(); process.exit(1); }
 ok('temporada 2001/02 simulada: ' + t2sim.ev + ' eventos');
+const tabla2 = await page.evaluate(() => PCF.league.standings().map((r) => r.team.id));
 if (!await hacerTransicion()) { fail('no apareció el botón next-season en T+1'); await browser.close(); process.exit(1); }
 
 /* === auditoría de la T+2 (2002/03, la que antes reanclaba) === */
@@ -187,12 +221,18 @@ if (!t2) { fail('la T+2 no arrancó tras la recarga'); await browser.close(); pr
 if (t2.season === '2002/2003') ok('la segunda transición arranca en 2002/2003'); else fail('season T+2 incorrecta: ' + t2.season);
 if (t2.origin === '2000/2001') ok('el ancla sigue en 2000/2001 tras dos transiciones'); else fail('ancla perdida: ' + t2.origin);
 
-/* composición de la liga: idéntica a la semilla, distinta de la real 02/03 */
-const seedIds = seedEntry.teams.map((t) => t.id).sort();
+/* composición de la liga en la T+2: la rotación COMPUESTA de las dos
+   tablas divergentes — la semilla ya no es el invariante desde que los
+   ascensos muerden (slice 3 segunda mitad). La exactitud contra la
+   expectativa computada en node cubre el viejo control negativo: si el
+   registro se consultara para reanclar, saldrían equipos ajenos a la
+   rotación y la composición no sería exacta. */
+const compEsp2 = EVP.rotateComposition(compEsp1, tabla2, MAD_QID, strengthOfNode);
+const esp2 = compEsp2.primera.slice().sort();
+const exacta2 = esp2.length === t2.teamIds.length && esp2.every((x, i) => x === t2.teamIds[i]);
+if (exacta2) ok('composición de la T+2 coherente con las dos tablas divergentes compuestas (rotación exacta)');
+else fail('la T+2 no es la rotación compuesta esperada: ' + JSON.stringify({ esperados: esp2, hay: t2.teamIds }));
 const real02Ids = real02Entry.teams.map((t) => t.id).sort();
-const mismosSemilla = seedIds.length === t2.teamIds.length && seedIds.every((x, i) => x === t2.teamIds[i]);
-if (mismosSemilla) ok('composición de la liga idéntica a la semilla (los 20 qids de 2000/01)');
-else fail('la liga NO es la semilla: ' + JSON.stringify({ esperados: seedIds, hay: t2.teamIds }));
 const mismosReal = real02Ids.length === t2.teamIds.length && real02Ids.every((x, i) => x === t2.teamIds[i]);
 if (!mismosReal) ok('control negativo: NO es la composición real de 2002/03 — el registro no se consultó para reanclar');
 else fail('la composición es la real de 2002/03: el reanclaje sigue vivo');
@@ -271,7 +311,7 @@ const t27 = await page.evaluate(() => {
 });
 if (t27 && t27.season === '2027/2028') ok('LA CARRERA NO MUERE: 2027/2028 arranca sin pack real de esa temporada en el registro');
 else fail('la carrera murió en el horizonte: ' + JSON.stringify(t27));
-if (t27 && t27.equipos === 20) ok('la liga compuesta post-horizonte mantiene sus 20 equipos de la semilla');
+if (t27 && t27.equipos === 20) ok('la liga compuesta post-horizonte mantiene los 20 equipos (la rotación conserva el tamaño aunque ya no sea la semilla pura)');
 else fail('composición post-horizonte incorrecta: ' + (t27 && t27.equipos));
 if (t27 && t27.uefaTeams === 0 && t27.euroNews) ok('degradación honesta: sin bolsa europea más allá del horizonte, la temporada arranca sin Europa y lo dice en el diario');
 else fail('la degradación europea post-horizonte no es honesta: ' + JSON.stringify({ uefaTeams: t27 && t27.uefaTeams, euroNews: t27 && t27.euroNews }));

@@ -1,3 +1,83 @@
+## SESION NOCHE 2026-12-11 (IV): ENTRE-TEMPORADAS SLICE 3 CERRADO ENTERO — ascensos abstractos, descenso del usuario INNEGOCIABLE y Segunda jugable: la tabla final decide la composición
+
+- Tanda del plan ENTRE-TEMPORADAS (docs/ENTRE-TEMPORADAS.md — el slice 3
+  queda marcado HECHO entero ahí con el detalle completo, el diseño de la
+  rotación y los límites honestos). Con esto la línea tiene cerrados los
+  slices 0, 1, 2 y 3; el 4 (estado de carrera + grabación real, que
+  converge con el ROADMAP) es la continuación natural.
+- INVENTARIO HONESTO primero (regla de la casa), medido con node:
+  · NO existen packs de Segunda en absoluto — el registro tiene 1071
+    ligas y TODAS son tier 1. La única fuente es `pack.segunda`: 16
+    metadatos sin plantillas, y solo en DEU/ENG/ESP/FRA/ITA (135 packs
+    de 1358). Confirmado lo que decía el diseño.
+  · Gap de fuerza medido 2000/01: Primera 52-79, Segunda 42-54 — el
+    mejor de Segunda (Sevilla 54) queda al nivel del peor de Primera:
+    el ascendido llega al fondo, honesto.
+  · La tabla final (`L.state.table`/`standings()`) no se usaba para
+    nada en la transición — userEuroComp va por fuerza, no por puesto.
+  · Decisión de alcance tomada y documentada: la Segunda ES jugable —
+    el motor no sabe en qué división juega (`D.teams` es simplemente la
+    liga y el calendario se construye por tamaño), así que el coste
+    marginal sobre los ascensos era la inversión de la bolsa de copa,
+    la guarda anti-Europa y la rotación abstracta de la otra división.
+- IMPLEMENTADO:
+  · evolution.js — `initComposition` (cola inicial de Segunda por
+    fuerza), `rotateComposition` (determinista dada la tabla: los 3
+    últimos bajan — incluido el usuario — y los 3 primeros de la cola
+    suben; los descendidos entran AL FINAL de la cola, nadie reasciende
+    al verano siguiente; con el usuario en Segunda la tabla ES la
+    Segunda real y el descenso de Primera es abstracción honesta por
+    fuerza, documentada), `genSyntheticSquad` (21 jugadores sin qid ni
+    hechos, medias en banda de la fuerza del club, nombres recombinados
+    deterministas del pool real de la semilla con unicidad contra todo
+    el mundo) y `evolveSynSquads` (un paso por transición + relleno
+    juvenil abstracto bajo mínimos). Bug cazado en la verificación:
+    `>> 8` sign-propagating producía índices negativos y nombres
+    «Vladislav undefined» — corregido a `>>> 8`.
+  · packboot.js — memoria `comp` en el payload (primera/segunda/div/syn,
+    inicialización perezosa para carreras legadas), inyección xray en
+    derive (la composición divergente entra en la maquinaria de equipos/
+    mercado/índice sin reescribirla), bolsa de copa rotada (en Segunda
+    invertida a los de Primera), clubes sintéticos inyectados en el pack
+    evolucionado antes de derive, `D.div` al arrancar.
+  · league.js — guarda de Europa por división (en Segunda no hay Europa,
+    con la noticia honesta ya existente) y las noticias del verano:
+    ascensos/descensos de liga, descenso propio en primera persona,
+    permanencia y ascenso de vuelta. i18n: 5 plantillas × 7 idiomas.
+  · app.js — la tabla final (`standings()`) viaja a la transición.
+- VERIFICADO end-to-end: tools/visual/smoke-entretemporada-ascensos.mjs
+  40/40 PASS 0 errores JS — tabla forzada determinista (el prompt del
+  slice lo permite): Sevilla/Tenerife/Betis entran aliaseados («Zevilla
+  FC») con plantillas sintéticas de 21 en el índice y medias del nivel
+  honesto (techo 54-55 para fuerza 54), los 3 farolillos fuera, memoria
+  disjunta y de tamaño exacto, bolsa de copa rotada, mercado sin
+  jugadores de descendidos, noticias correctas en el diario. Descenso
+  del Madrid forzado farolillo: Segunda real de 16 equipos jugable, sin
+  Europa, copa invertida, noticia personal. Y campeón de Segunda:
+  vuelta a Primera con su noticia y la memoria coherente tras la doble
+  rotación. Capturas artifacts/visual/entretemporada-ascensos-*.png.
+  ADEMÁS: smoke-entretemporada-multiple.mjs actualizado al invariante
+  correcto (25/25): la composición ya no es la semilla pura sino
+  EXACTAMENTE la rotación de las tablas capturadas, computada en node
+  con la misma evolution.js — documentado en su cabecera por qué.
+- REGRESIÓN completa en verde: smoke-entretemporada 13/13, smoke-
+  entretemporada-cantera 24/24, smoke-filial, smoke-grabacion, smoke-
+  retro, npm test 18/18, npm run build, huérfanas i18n 0.
+- LÍMITES HONESTOS nuevos (documentados en ENTRE-TEMPORADAS.md): la rama
+  «el usuario permanece en Segunda» no tiene control directo de harness
+  (lógica simple verificada en node); el potencial de los sintéticos
+  fichados se degrada al cruzar por el runtime; la economía no empeora
+  en Segunda. Liga cerrada fuera de las 5 grandes: sin bolsa real de
+  Segunda no hay rotación — degradación honesta documentada.
+- CONTINUACIÓN NATURAL: slice 4 — estado de carrera + grabación real
+  (converge con el ROADMAP: la pieza de estado persistente compartida).
+  Y la deuda viva de siempre, ahora más visible: la regeneración de
+  cantera a medio plazo — el pipeline de debutantes reales se agota tras
+  el último debut_year de la semilla (T+3) y con ascensos el mundo
+  diverge más años. ANTES de tocar el slice 4 leer ENTRE-TEMPORADAS.md
+  entero y el ROADMAP: la grabación real comparte el mismo diseño de
+  estado persistente.
+
 ## SESION NOCHE 2026-12-11 (III): ENTRE-TEMPORADAS SLICE 3 (1ª MITAD) CERRADA — composición multi-temporada: el mundo divergente se compone desde la semilla, la carrera no muere en el horizonte
 
 - Tanda del plan ENTRE-TEMPORADAS (docs/ENTRE-TEMPORADAS.md — el slice 3

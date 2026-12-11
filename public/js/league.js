@@ -113,6 +113,10 @@ PCF.league = (() => {
      zona de la clasificación que ya pinta la UI (1-4 ucl, 5-6 uefa). */
   function userEuroComp() {
     if (!C.uefa) return null;
+    /* En Segunda no hay Europa: una plaza continental no se gana por
+       fuerza desde el descenso — la liga que se juega manda, no el
+       nombre del club (slice 3, segunda mitad). */
+    if ((D.div || 1) > 1) return null;
     /* Sin bolsa europea no hay Europa: más allá del horizonte de datos
        (post-2026/27) el registro no tiene clubes reales de otras ligas y
        la competición continental se apaga sola en vez de romper el sorteo
@@ -208,6 +212,27 @@ PCF.league = (() => {
       (db.mine || []).forEach(d => {
         addNews('El filial anuncia que {name} está listo: esta temporada puede debutar con el primer equipo.', { name: d.name }, 'Cantera');
       });
+    }
+    /* Los movimientos del verano (slice 3, segunda mitad): la tabla final
+       de la temporada cerrada decidió quién baja y quién sube. El descenso
+       propio es innegociable y se cuenta en primera persona; el ascenso de
+       vuelta, también. En la élite el movimiento es noticia de liga. */
+    if (D.offseason && D.offseason.moves) {
+      const mv = D.offseason.moves;
+      const lista = arr => (arr || []).join(', ');
+      if (mv.userRelegated) {
+        addNews('El {club} consuma el descenso: la próxima temporada se juega en {segunda}. No hay atajos — solo el ascenso devuelve a la élite.', { club: TEAM[U].name, segunda: mv.segunda }, 'Club');
+      } else if (mv.userPromoted) {
+        addNews('¡El {club} es equipo de {primera}! El ascenso consumado devuelve al club a la élite.', { club: TEAM[U].name, primera: mv.primera }, 'Club');
+      } else if (mv.userStaysDown) {
+        addNews('El {club} no logra el ascenso: la temporada vuelve a jugarse en {segunda}.', { club: TEAM[U].name, segunda: mv.segunda }, 'Club');
+      }
+      if ((mv.up || []).length && !mv.userPromoted) {
+        addNews('{up} ascienden a {primera}: la élite estrena caras en la nueva temporada.', { up: lista(mv.up), primera: mv.primera }, 'Liga');
+      }
+      if ((mv.down || []).length && !mv.userRelegated && !mv.userPromoted && !mv.userStaysDown) {
+        addNews('{down} descienden a {segunda}: la tabla no perdona.', { down: lista(mv.down), segunda: mv.segunda }, 'Liga');
+      }
     }
     {
       const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));

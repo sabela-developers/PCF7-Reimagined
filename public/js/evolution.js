@@ -385,5 +385,233 @@ PCF.evolution.pack = (() => {
     return (Number(m[1]) + 1) + '/' + (Number(m[2]) + 1);
   }
 
-  return { evolvePack, nextSeasonLabel, qidOf, indexPack, debutMed };
+  /* ==================================================================
+     COMPOSICIÓN DE LA LIGA — memoria y rotación (slice 3, segunda mitad)
+     El diseño completo está en docs/ENTRE-TEMPORADAS.md §6: la verdad
+     divergente de qué clubes están en cada división NO se puede
+     recomputar (depende de los resultados del jugador), así que viaja
+     en el payload como memoria incremental.
+     ================================================================== */
+
+  /* Composición inicial de una carrera: Primera es la del registro
+     semilla y la cola de Segunda arranca ordenada por mérito abstracto
+     (fuerza descendente; el empate lo rompe el orden del pack). Las
+     carreras legadas sin comp arrancan igual — su liga ERA la semilla. */
+  function initComposition(entry, pack) {
+    const segunda = (pack.segunda || [])
+      .map((s, i) => ({ id: s.id, strength: s.strength || 45, i }))
+      .sort((a, b) => (b.strength - a.strength) || (a.i - b.i))
+      .map(s => s.id);
+    return {
+      primera: (entry.teams || []).map(t => t.id),
+      segunda,
+      div: 1,
+      syn: {},
+    };
+  }
+
+  /* rotateComposition(comp, tableOrder, userTeam, strengthOf) — la
+     rotación del verano, determinista dada la tabla final:
+     · comp: { primera, segunda, div, syn } de la temporada que se cierra.
+     · tableOrder: ids ordenados por la clasificación final (1º primero)
+       de la división que jugó el usuario — la tabla REAL jugada.
+     · strengthOf: id -> fuerza, para la abstracción de la otra división.
+     Devuelve la composición nueva y el informe del movimiento:
+     { primera, segunda, div, closed, down, up, userRelegated, userPromoted }
+     — down/up son los ids que bajan de la élite / suben a ella.
+     Liga cerrada (sin bolsa real de Segunda): no rota nada. */
+  function rotateComposition(comp, tableOrder, userTeam, strengthOf) {
+    const out = {
+      primera: comp.primera.slice(), segunda: comp.segunda.slice(), div: comp.div || 1,
+      closed: false, down: [], up: [], userRelegated: false, userPromoted: false,
+    };
+    if (!comp.segunda.length) { out.closed = true; return out; }
+    const take = (arr, ids) => arr.filter(id => !ids.includes(id));
+    if (out.div === 1) {
+      const inPrimera = new Set(comp.primera);
+      const table = (tableOrder || []).filter(id => inPrimera.has(id));
+      const down = table.slice(-3);
+      const up = comp.segunda.slice(0, 3);
+      if (!down.length || !up.length) { out.closed = true; return out; }
+      out.primera = take(comp.primera, down).concat(up);
+      out.segunda = comp.segunda.slice(up.length).concat(down);
+      out.down = down; out.up = up;
+      out.userRelegated = down.includes(userTeam);
+      out.div = out.userRelegated ? 2 : 1;
+    } else {
+      /* El usuario juega Segunda: su tabla ES la Segunda real. Los
+         ascendidos son los tres primeros de verdad. Los descendidos de
+         Primera son abstracción honesta — no se simula la división que
+         el usuario no juega —: los tres más débiles por fuerza. */
+      const inSegunda = new Set(comp.segunda);
+      const table = (tableOrder || []).filter(id => inSegunda.has(id));
+      const up = table.slice(0, 3);
+      const down = comp.primera.slice()
+        .sort((a, b) => ((strengthOf(a) || 50) - (strengthOf(b) || 50)) || a.localeCompare(b))
+        .slice(0, 3);
+      if (!up.length || !down.length) { out.closed = true; return out; }
+      out.primera = take(comp.primera, down).concat(up);
+      out.segunda = take(comp.segunda, up).concat(down);
+      out.down = down; out.up = up;
+      out.userPromoted = up.includes(userTeam);
+      out.div = out.userPromoted ? 1 : 2;
+    }
+    return out;
+  }
+
+  /* ==================================================================
+     PLANTILLAS SINTÉTICAS — lo único inventado del mundo, explícito.
+     Los clubes de Segunda no tienen plantillas reales en los datos
+     (no existen packs de Segunda), así que cuando uno entra en la liga
+     del usuario se genera la suya: jugadores sin qid ni hechos, con
+     nombres recombinados del pool real de la semilla y medias en banda
+     alrededor de la fuerza del club. Determinista por club: la misma
+     carrera genera la misma plantilla.
+     ================================================================== */
+
+  /* Pool de textura lingüística de la semilla: nombres de pila y
+     apellidos reales de la liga (solo fichas de dos o más palabras —
+     los monónimos no aportan apellido), más la distribución de
+     nacionalidades para el acento de las ligas cosmopolitas. */
+  function namePoolOf(pack) {
+    const first = [], last = [], nats = {}, realNames = new Set();
+    (pack.clubs || []).forEach(c => {
+      (c.squad || []).forEach(p => {
+        const w = String(p.name || '').trim().split(/\s+/).filter(Boolean);
+        if (w.length >= 2) {
+          first.push(w[0]);
+          last.push(w[w.length - 1]);
+        }
+        realNames.add(String(p.name || '').toLowerCase());
+        const nat = p.nationality;
+        if (nat && String(nat).length === 3) nats[nat] = (nats[nat] || 0) + 1;
+      });
+      (c.youth || []).forEach(y => {
+        const w = String(y.name || '').trim().split(/\s+/).filter(Boolean);
+        if (w.length >= 2) { first.push(w[0]); last.push(w[w.length - 1]); }
+        realNames.add(String(y.name || '').toLowerCase());
+      });
+    });
+    /* Nacionalidades: la mayoritaria de la liga domina con mucho (las
+       segundas divisiones son de cantera local), con un pequeño acento
+       foráneo — el 80% más común y el resto según la distribución real. */
+    const ranking = Object.entries(nats).sort((a, b) => b[1] - a[1]);
+    const topNat = ranking.length ? ranking[0][0] : 'ESP';
+    const resto = ranking.slice(1, 8).map(([nat]) => nat);
+    return { first, last, topNat, resto, realNames };
+  }
+
+  /* Genera UNA plantilla sintética en forma de pack para un club de
+     fuerza dada. taken: conjunto de nombres prohibidos (minúsculas) —
+     los reales de la semilla y los ya usados por otros sintéticos; se
+     actualiza con los nombres nuevos (unicidad de verdad).
+     21 jugadores: 3 POR, 7 DEF, 7 MED, 4 DEL. Las medias van en banda
+     alrededor de la fuerza del club: el grueso fuerza-9..+1, dos o tres
+     cracks un peldaño por encima — el ascendido llega al fondo de la
+     tabla, que es lo que el gap de fuerza real dice de la Segunda. */
+  function genSyntheticSquad(teamKey, strength, pool, taken) {
+    const h0 = EV.hash(teamKey + '|syn');
+    const positions = [
+      'POR', 'POR', 'POR',
+      'DEF', 'DEF', 'DEF', 'DEF', 'DEF', 'DEF', 'DEF',
+      'MED', 'MED', 'MED', 'MED', 'MED', 'MED', 'MED',
+      'DEL', 'DEL', 'DEL', 'DEL',
+    ];
+    const squad = [];
+    const cracks = new Set([positions.length - 1, 9 + (h0 % 5)]); // un delantero y un mediocampista llevan el cartel
+    positions.forEach((pos, i) => {
+      const h = EV.hash(teamKey + '|syn|' + i);
+      /* nombre recombinado con unicidad; si choca, sal de más iteración */
+      let name = '';
+      for (let salt = 0; salt < 20 && !name; salt++) {
+        const hn = EV.hash(teamKey + '|nm|' + i + '|' + salt);
+        const fn = pool.first[hn % pool.first.length];
+        const ln = pool.last[(hn >>> 8) % pool.last.length];
+        const cand = fn + ' ' + ln;
+        if (!taken.has(cand.toLowerCase())) name = cand;
+      }
+      if (!name) name = pool.first[(h0 + i) % pool.first.length] + ' ' + pool.last[(h0 + i * 7) % pool.last.length] + 'zo';
+      taken.add(name.toLowerCase());
+      const crack = cracks.has(i) ? 3 + (h % 3) : 0;      // +3..+5 los cracks
+      const med = clamp((strength || 45) - 9 + (h % 11) + crack, 40, 99);
+      /* edades: grueso 20-32, los cuatro últimos del dorsal son el fondo
+         joven de la plantilla (18-22) con margen de techo. */
+      const young = i >= positions.length - 4 && !cracks.has(i);
+      const age = young ? 18 + (h % 5) : 20 + (h % 13);
+      const pot = med + (age <= 23 ? 2 + (h % 5) : 0);
+      const nat = (h % 5 === 4 && pool.resto.length) ? pool.resto[h % pool.resto.length] : pool.topNat;
+      squad.push({
+        name, qid: null, shirt: i + 1, position: pos,
+        nationality: nat, birth_date: null, age_in_season: age,
+        pcf: {
+          media: med,
+          potencial_max: Math.max(med, Math.min(99, pot)),
+          career_phase: age <= 23 ? 'CRECIMIENTO' : age <= 30 ? 'PRIME' : 'DECLIVE',
+          params: null,
+        },
+      });
+    });
+    return squad;
+  }
+
+  /* Paso anual de las plantillas sintéticas memorizadas: envejecen como
+     todos (la memoria es incremental — un paso por transición, esté el
+     club en la liga del usuario o en la cola), los retirados se caen y
+     el equipo se rellena con juveniles abstractos para no morir de
+     plantilla — la cantera inventada de los clubes sin datos, acotada
+     a mantener el juego vivo. Devuelve cuántos se retiraron (para el
+     saldo agregado del verano). */
+  function evolveSynSquads(syn, pool, taken) {
+    let retired = 0;
+    Object.keys(syn || {}).forEach(teamKey => {
+      const squad = [];
+      (syn[teamKey] || []).forEach(p => {
+        const evolved = EV.evolvePlayer(p, p.position);
+        if (evolved) squad.push(evolved);
+        else retired++;
+      });
+      /* relleno abstracto: juveniles de 18-21 por debajo de la media del
+         equipo — sin ellos la plantilla moriría por retirada en pocas
+         temporadas. Misma gramática de nombres, dorsales altos libres. */
+      const medias = squad.map(p => Math.round((p.pcf || {}).media || 50));
+      const mediaRef = medias.length ? medias.reduce((a, b) => a + b, 0) / medias.length : 45;
+      const usados = new Set(squad.map(p => p.shirt).filter(n => typeof n === 'number'));
+      let dorsal = 26;
+      let salt = squad.length;
+      while (squad.length < 20) {
+        const h = EV.hash(teamKey + '|ref|' + salt);
+        let name = '';
+        for (let s2 = 0; s2 < 20 && !name; s2++) {
+          const hn = EV.hash(teamKey + '|rfn|' + salt + '|' + s2);
+          const cand = pool.first[hn % pool.first.length] + ' ' + pool.last[(hn >>> 8) % pool.last.length];
+          if (!taken.has(cand.toLowerCase())) name = cand;
+        }
+        if (!name) name = pool.first[(h + salt) % pool.first.length] + ' ' + pool.last[(h + salt * 3) % pool.last.length] + 'zo';
+        taken.add(name.toLowerCase());
+        while (usados.has(dorsal)) dorsal++;
+        const pos = ['DEF', 'MED', 'MED', 'DEL'][h % 4];
+        const med = clamp(Math.round(mediaRef) - 8 + (h % 7), 40, 99);
+        const age = 18 + (h % 4);
+        squad.push({
+          name, qid: null, shirt: dorsal, position: pos,
+          nationality: pool.topNat, birth_date: null, age_in_season: age,
+          pcf: {
+            media: med,
+            potencial_max: Math.max(med, Math.min(99, med + 3 + (h % 4))),
+            career_phase: 'CRECIMIENTO',
+            params: null,
+          },
+        });
+        usados.add(dorsal);
+        salt++;
+      }
+      syn[teamKey] = squad;
+    });
+    return retired;
+  }
+
+  return {
+    evolvePack, nextSeasonLabel, qidOf, indexPack, debutMed,
+    initComposition, rotateComposition, namePoolOf, genSyntheticSquad, evolveSynSquads,
+  };
 })();

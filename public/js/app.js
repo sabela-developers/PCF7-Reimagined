@@ -2985,7 +2985,11 @@
         toast(t('La transición de temporada solo existe en las ligas reales por ahora.'));
         return;
       }
-      PCF.packboot.continueSeason(L.state.squad, L.state.youthPlus).then(ok => {
+      /* La tabla final viaja a la transición: los tres últimos descienden
+         — incluido el usuario, innegociable — y la cola real de Segunda
+         alimenta los ascensos (slice 3, segunda mitad). */
+      const tablaFinal = L.standings().map(r => r.team.id);
+      PCF.packboot.continueSeason(L.state.squad, L.state.youthPlus, tablaFinal).then(ok => {
         if (!ok) toast(t('No se pudo cerrar la temporada — inténtalo de nuevo.'));
       });
     },

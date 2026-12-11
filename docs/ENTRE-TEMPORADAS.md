@@ -262,9 +262,147 @@ quiera jugar sueltas.
     nada (fichajes reales de ese verano), colaban Betis/Sevilla/Tenerife
     y expulsaban Racing/Numancia/Oviedo, y las medias reales pisaban la
     evolución divergente (Desio 74→68 en vez del declive compuesto).
-- **Slice 3 — segunda mitad (pendiente)**: ascensos abstractos (punto 5)
-  y descenso del usuario INNEGOCIABLE. Antes de tocarlo: inventario de
-  packs de Segunda por temporada y decisión de qué es jugar en Segunda.
+- **Slice 3 — segunda mitad: ascensos abstractos y descenso del usuario
+  INNEGOCIABLE** — HECHO (2026-12-11 noche IV, verificado end-to-end con
+  `tools/visual/smoke-entretemporada-ascensos.mjs` 40/40 y la actualización
+  de `smoke-entretemporada-multiple.mjs` 25/25). La composición de la liga
+  deja de ser eternamente la semilla: la tabla final decide. Lo construido,
+  con el diseño completo en el bloque de abajo:
+  · **Rotación determinista** en evolution.js (`initComposition`,
+    `rotateComposition`): los 3 últimos de la tabla real jugada bajan —
+    INCLUIDO el usuario, innegociable — y los 3 primeros de la cola real
+    de Segunda suben. Los descendidos entran al final de la cola: nadie
+    reasciende al verano siguiente. Con el usuario en Segunda, la tabla
+    ES la Segunda real y los descendidos de Primera son abstracción
+    honesta documentada (los 3 más débiles por fuerza — no se simula la
+    división que el usuario no juega).
+  · **Memoria `comp` en el payload** (primera/segunda/div/syn): la verdad
+    divergente no se recomputa — viaja entre arranques como originSeason.
+    Inicialización perezosa: las carreras legadas arrancan con la
+    composición que ya tenían.
+  · **Plantillas sintéticas honestas** (`genSyntheticSquad`): 21 jugadores
+    sin qid ni hechos, medias en banda alrededor de la fuerza del club
+    (verificado: techo 54-55 para fuerza 54), nombres recombinados
+    deterministas del pool real de la semilla («Txema Arnau», «Gonzalo
+    McManaman» — textura de la liga sin inventar grafías), unicidad de
+    nombres contra todo el mundo. Persisten en `comp.syn`, envejecen un
+    paso por transición y se rellenan abstractamente bajo mínimos.
+    Inyectadas en el pack evolucionado antes de derive: mercado, índice
+    ligero y Pichichi las tratan con la maquinaria de siempre.
+  · **Inyección xray en derive**: la composición divergente entra en la
+    maquinaria de equipos/mercado/índice/economía sin reescribirla — el
+    registro solo rotula. La bolsa de copa rota con el mundo (en la élite
+    es la cola viva de Segunda; en Segunda se invierte a los de Primera).
+  · **Segunda jugable**: el descendido juega la temporada siguiente en la
+    Segunda de 16 clubes reales de la bolsa semilla — sin Europa (guarda
+    por división en userEuroComp, con su noticia honesta), nombre real
+    del metadato («Segunda División»), calendario de 30 jornadas. El
+    ascenso devuelve a Primera por la misma rotación.
+  · **Liga cerrada honesta** fuera de las 5 grandes (1223 packs sin
+    `segunda` medidos): sin bolsa real no hay rotación — composición
+    eterna, como antes del slice.
+  · **Noticias del verano** en el diario: descensos y ascensos de la
+    liga, el descenso propio en primera persona, la permanencia en
+    Segunda y el ascenso de vuelta. i18n: 5 plantillas × 7 idiomas.
+  · Verificado: ascensos exactos con tabla forzada (Sevilla/Tenerife/
+    Betis entran aliaseados, los 3 farolillos salen), memoria disjunta
+    y de tamaño exacto, bolsa de copa rotada, mercado sin jugadores de
+    descendidos, noticias en el diario, descenso del usuario real y
+    jugable, ascenso de vuelta campeón, doble rotación coherente. El
+    harness multiple actualizado al invariante correcto: la composición
+    es exactamente la rotación de las tablas capturadas, computada en
+    node con la misma evolution.js (ya no la semilla pura — documentado
+    en su cabecera). Regresión entera en verde: entretemporada 13/13,
+    cantera 24/24, filial, grabación, retro, npm test 18/18, build,
+    huérfanas i18n 0.
+  · Límites honestos nuevos: la rama «el usuario permanece en Segunda»
+    tiene noticia propia pero no control directo en el harness (la lógica
+    es la rama simple de rotateComposition, verificada en node); el
+    potencial de los sintéticos fichados se degrada al cruzar por el
+    runtime (no tienen curva original — techo modesto calculado); la
+    economía no empeora en Segunda (sigue escalada por la fuerza del
+    club — coherente con la abstracción estática existente, deuda del
+    slice 4 si acaso).
+  Inventario honesto medido antes de escribir (2026-12-11):
+  · **No existen packs de Segunda en absoluto**: el registro tiene 1071
+    ligas y TODAS son tier 1 (0 tier-2, ningún ESP-SD-*). La única fuente
+    de clubes de Segunda es `pack.segunda`: 16 metadatos (id/name/short/
+    strength/colors/pattern/league) SIN plantillas, y solo en los 5
+    grandes países (DEU/ENG/ESP/FRA/ITA — 135 packs de 1358). Confirmado
+    lo que decía §3: son solo metadatos.
+  · **Gap de fuerza medido** (La Liga 2000/01): Primera 52-79, Segunda
+    42-54. El mejor de Segunda (Sevilla 54) queda al nivel del peor de
+    Primera (52) — el ascendido vive un gap honesto: llega al fondo.
+  · La bolsa de copa se siembra con esos mismos metadatos (deriveSegunda)
+    y la tabla final vive en `L.state.table`/`standings()` — hoy no se
+    usa para nada en la transición (userEuroComp usa fuerza, no puesto).
+  · **Decisión de alcance: la Segunda ES jugable** (no se corta). Lo
+    evaluado: el motor no sabe en qué división juega — `D.teams` es
+    simplemente la liga y el calendario se construye por tamaño — así
+    que el coste marginal sobre los ascensos es la inversión de la bolsa
+    de copa, la guarda anti-Europa y la rotación abstracta de la otra
+    división. Las plantillas sintéticas se necesitaban en cualquier
+    caso para los ascendidos: no hay pieza duplicada.
+
+  **Diseño de la rotación (decidido antes de codificar)**:
+
+  · *Memoria de composición* en el payload (`comp` — la verdad
+    divergente, no recomputable porque depende de los resultados del
+    jugador): `primera` (ids en Primera), `segunda` (ids en la cola de
+    Segunda — los 3 primeros son los próximos en ascender), `div` (1|2,
+    la división que juega el usuario esta temporada) y `syn` (plantillas
+    sintéticas por club en forma de pack). Inicialización perezosa en la
+    primera transición: primera = ids del registro semilla, segunda =
+    ids de `pack.segunda` ordenados por fuerza descendente, div = 1 —
+    las carreras legadas arrancan con la composición que ya tenían.
+  · *Rotación al cerrar* (determinista dada la tabla final):
+    - Usuario en Primera: los 3 últimos de la tabla bajan (INCLUIDO el
+      usuario si queda ahí — innegociable); suben los 3 primeros de la
+      cola. Los descendidos entran AL FINAL de la cola: un club que baja
+      no reasciende al verano siguiente — la cola rota y el mundo no
+      inventa clubes (todos salen de la bolsa real semilla).
+    - Usuario en Segunda: la tabla ES la Segunda real jugada — suben
+      los 3 primeros (incluido el usuario si queda ahí). ¿Quién baja de
+      Primera? ABSTRACCIÓN HONESTA documentada: la Primera no se simula
+      cuando el usuario no juega en ella — bajan los 3 más débiles por
+      fuerza de su composición. Es la única pieza no jugada del modelo
+      y se explicita aquí: sin partidos reales no hay tabla real.
+    - Sin bajada a tercera: el fondo de Segunda no desciende a ningún
+      sitio (no hay datos de tercer nivel — límite honesto).
+    - Liga sin bolsa real (fuera de las 5 grandes: 1223 packs sin
+      `segunda`): la liga es CERRADA — la composición queda eterna como
+      en la primera mitad del slice. No hay Segunda a la que bajar, así
+      que el descenso no muerde: degradación honesta, no simulada.
+  · *Plantillas sintéticas — lo único inventado, explícito*: cuando un
+    club entra en la liga del usuario por primera vez se genera su
+    plantilla: 21 jugadores (3 POR/7 DEF/7 MED/4 DEL), medias en banda
+    alrededor de la fuerza del club (la mayoría fuerza-9..+1, dos o tres
+    cracks algo por encima), edades 18-34, potencial y fase coherentes,
+    dorsales altos. NO llevan qid real ni hechos ni trayectoria — son
+    honestamente sintéticos. Los nombres se recombinan deterministas del
+    pool de nombres y apellidos REALES de la semilla (textura lingüística
+    de la propia liga, sin inventar grafías), con unicidad contra todos
+    los nombres reales. Persisten en `comp.syn`, envejecen un paso por
+    transición (retiradas incluidas) y se rellenan abstractamente con
+    juveniles cuando quedan bajo mínimos — la cantera abstracta de los
+    clubes sin datos, invención acotada y documentada. Si el usuario les
+    ficha, cruzan como cualquier jugador (sin qid: por nombre).
+  · *El mundo real sigue componiéndose entero*: los clubes reales
+    descendidos siguen evolucionando en el pack compuesto aunque no
+    estén en la liga del usuario — si vuelven a subir, regresan con sus
+    jugadores reales envejecidos. La composición decide solo quién está
+    en la liga; la evolución no discrimina.
+  · *Segunda jugable*: si el usuario desciende, la temporada siguiente
+    `D.teams` es la composición de Segunda (16 clubes), la bolsa de copa
+    se INVIERTE (los clubes de Primera pasan a ser los rivales ajenos de
+    la copa — la abstracción espejo de la de siempre), no hay Europa
+    (guarda por división en userEuroComp — una plaza europea no se gana
+    por fuerza desde Segunda) y el nombre de la liga es el real del
+    metadato (`Segunda División`, `Championship`…). El ascenso devuelve
+    a Primera por la misma rotación.
+  · El orden de clubes por posición de la temporada anterior
+    (`positions`) NO se ve afectado: es presentación del arranque de la
+    base de datos, no la composición de la carrera.
   OJO derivado de la composición: el pipeline de debutantes reales se
   agota tras el último debut_year de la semilla (T+3) — la regeneración
   de cantera a medio plazo es deuda viva de este slice.
@@ -290,7 +428,12 @@ Cada slice es una tanda o dos, con harness propio en tools/visual/.
    (Sin respuesta explícita — se asume la recomendación salvo corrección.)
 
 ENTRE-TEMPORADAS DESBLOQUEADO — en construcción desde 2026-12-11.
-Slices 0, 1 y 2 hechos y verificados; el 3 es la continuación natural.
+Slices 0, 1, 2 y 3 (ambas mitades) hechos y verificados; el 4 — estado de
+carrera + grabación real, que converge con el ROADMAP — es la continuación
+natural. Deuda viva conocida: la regeneración de cantera a medio plazo (el
+pipeline de debutantes reales se agota tras el último debut_year de la
+semilla, T+3) y, acotada, la rama de permanencia en Segunda sin control
+directo de harness.
 
 ## 8. Riesgos y límites conocidos
 
