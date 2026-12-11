@@ -4393,3 +4393,50 @@ tácticas avanzadas. Verificar en vivo tras integrar.
 Ya hecho hoy: Empleados F1 completo (18387da), fix modal predefinidas +
 palmarés (6093ffe). Cosecha de fotos: shards vivos, vigilante republicando
 solo; cuando mueran, última pasada de export_player_photos.py.
+
+## Relevo 2026-12-11 (tarde) — LÍNEA DE TÁCTICA: cola del usuario CERRADA en gran parte
+
+La cola del usuario (`f95f62b`: a) paridad visual, b) planes/carriles, c) flechas
+en el partido real) quedó ejecutada en colaboración auto_devin + sesión interactiva:
+
+**HECHO y verificado** (commits `0a26d0e`, `a7ebbd6`, `8231a5f`, todo pusheado):
+- **(b) Planes A/B/C completos**: tres identidades con nombre (Base / Contra /
+  Asedio) — cada una guarda formación, estilo, presión, mentalidad y el estado
+  avanzado entero (dibujo, flechas, carriles, marcajes). Conmutables de un clic
+  desde la cabecera de tácticas Y desde la barra del simulador — en vivo sobre
+  la marcha, porque el simulador lee el estado vivo. `switchPlan()` en league.js;
+  autoPick al cambiar de formación (DECISIÓN: el XI manual se pierde al cambiar
+  de plan — documentado, valorar si se quiere memoria de XI por plan).
+- **(b) Carriles**: YA EXISTÍAN completos (clic en carril, iluminación, efecto
+  en pase ~0.32 y tiro ~0.08, con los tres encendidos no hay preferente). El
+  inventario original de la cola era impreciso en este punto.
+- **(a) Paridad visual** (la mayor parte, por auto_devin en `a7ebbd6`): estela
+  cónica del balón, guías de flechas, marcador TV, crónica coloreada, cartel de
+  gol, 14 roles inferidos de params con icono/badge/leyenda y desgaste físico
+  por rol, carriles iluminados en simulación, boardbar compactada.
+- **Tarjeta de inspección de chapa** (sesión interactiva): clic corto con la
+  herramienta mover → tarjeta en canvas con nombre, rol inferido, media, forma
+  y barras de atributos clave del puesto. Verificado en vivo: sel engancha,
+  tarjeta pinta, 0 errores JS. ROLE_NAMES ya existía — no duplicar.
+- i18n: +46 claves por auto_devin en los 7 idiomas; smoke-tactica.mjs ampliado
+  y verde según su commit.
+
+**DEUDA de la cola (lo que queda)**:
+1. **(c) Flechas en el partido real — visibilidad**: ya influyen vía
+   tacticalReport/tacsim, pero NO es visible para el usuario cuánto pesan en
+   los partidos de liga. Encargo original: primero inventario honesto del
+   efecto actual, hacerlo visible, y solo entonces amplificar.
+2. Piezas del original aún no portadas (descendente de valor): barra lateral
+   de plantilla con roles SELECCIONABLES (hoy el rol es inferencia fija, no
+   elección del míster — decisión de diseño a tomar: ¿roles como instrucción
+   manual?), panel de sinergias del segundo entrenador, barras de balance
+   táctico (Equilibrio/Capacidad/Cohesión %), indicador de bloque medio %,
+   tira inferior de stats en vivo (posesión/tiros/ocasiones).
+3. smoke-tactica.mjs: conviene re-correrlo tras cualquier retoque — es la
+   red de esta zona.
+
+**Coordinación**: esta línea estuvo compartida en paralelo sin pisarnos —
+auto_devin recogió cambios del árbol de trabajo en su commit de paridad.
+Funcionó, pero ojo: quien trabaje en táctica mire `git log` reciente antes
+de escribir, porque la zona está caliente.
+
