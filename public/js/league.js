@@ -1739,14 +1739,25 @@ PCF.league = (() => {
     const widthFocus = av.focus === 2 ? av.width * 0.018 : av.focus === 1 ? av.width * 0.008 : -av.width * 0.008;
     const lanePositive = av.focus === 2 ? Math.max(0, widthFocus) : 0;
     const shapePositive = Math.max(0, av.line) * 0.017 + Math.max(0, av.compact) * 0.010 + (av.focus === 2 ? 0 : Math.max(0, widthFocus));
+    // Coeficientes del canal de flechas 0,110/0,085: reajuste c3 decidido en
+    // TACTICA-PARIDAD.md §7.4 tras la medición c2 (2026-12-11 tarde VIII,
+    // N=4000×4 brazos sobre el mismo prepartido real). Las flechas —la pieza
+    // interactiva central de la pizarra— aportaban solo +2,2pp de los +5,7%
+    // del dibujo sensato mientras los sliders posicionales regalaban la mitad
+    // del efecto sin dibujo ninguno: el premio al dibujo trabajado sube, el
+    // coste cruzado (attackRuns×0,032 en concede, defenseRuns×0,018 en ataque)
+    // se queda como estaba — no se regala potencia en bloque, se reequilibra
+    // el canal interactivo frente a los sliders. Los canales de _influence
+    // llevan el mismo coeficiente porque son la contribución real al
+    // multiplicador: es lo que la crónica narra.
     const attackChannels = {
-      run: attackRunPos * 0.085,
+      run: attackRunPos * 0.110,
       pressure: pressingPos * 0.018,
       lane: lanePositive,
       shape: shapePositive
     };
     const defenseChannels = {
-      run: defenseRunPos * 0.070,
+      run: defenseRunPos * 0.085,
       pressure: pressingPos * 0.065,
       marking: markingPos * 0.060
     };
@@ -1754,7 +1765,7 @@ PCF.league = (() => {
       + av.line * 0.017
       + av.compact * 0.010
       + widthFocus
-      + attackRuns * 0.085
+      + attackRuns * 0.110
       + pressing * 0.018
       - defenseRuns * 0.018
       - marking * 0.025
@@ -1764,7 +1775,7 @@ PCF.league = (() => {
       + av.compact * 0.015
       + av.width * 0.006
       + attackRuns * 0.032
-      - defenseRuns * 0.070
+      - defenseRuns * 0.085
       - pressing * 0.065
       - marking * 0.060
       + chaos * 0.045;

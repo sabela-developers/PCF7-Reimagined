@@ -596,3 +596,77 @@ debería producir.
    ofensivo) o el informe deja de presentarla como coste. Decisión de
    diseño que conviene tomar con el usuario — las dos salidas son
    legítimas y cambian lo que el jugador lee.
+
+## 8. RESULTADO c3 — REAJUSTE DEL CANAL DE FLECHAS, MEDIDO (2026-12-11 tarde IX, harness verde)
+
+Implementado exactamente lo decidido en §7.4.2, sin una coma de más:
+`attackRuns` en atkMul 0,085→**0,110** y `defenseRuns` defensivo en
+concedeMul 0,070→**0,085**, con los canales `run` de `_influence`
+movidos al mismo coeficiente (son la contribución real que la crónica
+narra). Nada más tocado: el coste cruzado (`attackRuns`×0,032 en
+concede, `defenseRuns`×0,018 en ataque), sliders, caos, wear, caps y
+presión quedan como estaban. Re-medición con el mismo banco
+(Málaga-Zaragoza J1, cirugía save/load, N=4000 por brazo, mismas series
+de semillas): 0 errores JS, 0 fallos de coherencia.
+
+### 8.1 La tabla c3 (después) contra la tabla c2 (antes)
+
+| brazo | atkMul antes→después | GF extra antes→después | firma of. antes→después | concedeMul | coste forma |
+|---|---|---|---|---|---|
+| control | 1.000 → 1.000 | 0 → 0 | 0% → 0% | 1.000 | −3.50 (inalterado) |
+| moderado | 1.057 → **1.064** | +0.171±0.037 → **+0.182±0.037** (z=4.9) | 14.5% → 16.0% | 0.994 | −0.54 (inalterado) |
+| extremo | 1.102 → **1.127** | +0.302±0.038 → **+0.348±0.038** (z=9.2) | 25.0% → 29.6% | 0.950 | −1.10 (inalterado) |
+| muro | 0.930 → 0.930 | −0.181 → −0.187 | 0% | **0.840 (clamp, inalterado)** | −1.10 (inalterado) |
+
+### 8.2 Verificación contra el criterio de §7.4.2 — LAS CUATRO EXIGENCIAS PASAN
+
+1. **El extremo no supera atkMul ~1,13**: medido 1,1268 — clavado a la
+   predicción (~1,125) y lejos del cap 1,15. ✓
+2. **El moderado no se infla más de +1pp**: 1,057→1,064 (+0,7pp;
+   esperado ~1,063). Sus flechas cortas apenas ganan — no se regala
+   nada al que no dibuja. ✓
+3. **El muro sigue en el clamp 0,84**: concedeMul 0,8400 exacto; el
+   techo defensivo es el techo y el reajuste no lo mueve. ✓
+4. **Validación interna ratio≈atkMul en tolerancia**: desvíos 0,0040 /
+   0,0034 / 0,0003 (tolerancia 0,05) — el acoplamiento de Poisson sigue
+   haciendo exactamente lo que el modelo declara. ✓
+
+Además: coste de forma medido EXACTAMENTE el teórico en todos los
+brazos (inalterado — wear no se tocó) y control neutro con 0 firmas en
+4000 partidos.
+
+### 8.3 Descomposición por canales después del reajuste (sonda)
+
+- **moderado** (+6,4% ataque): flechas ofensivas **+2,9pp** (antes
+  +2,2pp), presión +0,5pp, amplitud/bandas +1,8pp, estructura +1,7pp.
+  Las flechas pasan de un tercio del efecto a ser **el canal individual
+  mayoritario (~45%)**: la pieza interactiva central de la pizarra por
+  fin pesa más que cualquier slider suelto, que era el defecto de
+  equilibrio que c2 había medido. Los sliders en bloque (línea+
+  amplitud+presión ≈ +4,0pp) siguen regalando más que nada — pero ya
+  no eclipsan al dibujo, que es lo que el jugador trabaja.
+- **extremo** (+12,7%): flechas brutas +10,6pp (antes +8,2pp) y el caos
+  se come −3,3pp igual que antes; el minmaxeo gana más pero sigue
+  autolimitado y pagando el doble de desgaste con reverberación vía
+  userStrength — la tensión moderado/extremo se conserva: +6,3pp de
+  ataque separan sensato de barbaridad (antes +4,5pp), y la barbaridad
+  sigue sin ser dominante porque su coste real reverbera.
+- **muro**: canal run bruto +7,8pp pero el clamp 0,84 sigue quedándose
+  con el exceso — saturación documentada en §7.1, correcta por diseño.
+
+### 8.4 Lectura honesta del cambio
+
+El reajuste hace lo que se pidió y nada más: el dibujo de flechas
+largas y trabajadas —la fantasía de la pizarra— es el beneficiado
+(+4,6pp de ataque en el extremo, +0,7pp en el moderado), el que no
+dibuja no gana casi nada (los sliders no se tocaron) y el coste de
+forma/lesiones no se movió. El efecto total del extremo (+0,35 goles
+por partido en este banco de λ alto) es grande pero va atado al coste
+real que reverbera vía forma: no es poder gratis. La frecuencia de la
+crónica causal sube con el excedente (25→30% en el extremo) — visible
+sin machaqueo, y sigue siendo la lectura exacta del Poisson, no teatro.
+
+Pendiente documentado que NO es c3: la cohesión cosmética (deuda de
+honestidad para decidir con el usuario, §7.4.3) y la mejora opcional
+del harness con un segundo partido contra rival fuerte para medir el
+valor real del muro.

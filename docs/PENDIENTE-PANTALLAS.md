@@ -3,17 +3,18 @@
 El usuario ha encargado EXPRESAMENTE esta línea y en este orden de
 prioridad ("a, b y c"). Referencia original viva:
 `C:\Users\jquin\Downloads\pizarra_t_ctica_simulador_2d.html`
-(~99 KB, autocontenida). **Estado tras la tarde VIII: letra a) TERMINADA
+(~99 KB, autocontenida). **Estado tras la tarde IX: letra a) TERMINADA
 y verificada; la pieza grande de la b) (planes A/B/C, incluido el XI
 manual como identidad del plan en 24ff6f1) TERMINADA y verificada; la
-pieza c1 de la letra c) —visibilidad causal en el partido real, sin
-amplificar— TERMINADA y verificada; la pieza c2 —medición end-to-end
-del efecto actual— TERMINADA y verificada con decisión documentada
-(amplificación general NO justificada; reajuste acotado del canal de
-flechas SÍ, con propuesta exacta). Queda la pieza c3 —implementar el
-reajuste acotado documentado—, el residual de la b) y la deuda de
-honestidad de la cohesión cosmética** — el detalle está en
-docs/TACTICA-PARIDAD.md secciones 4 a 7. Lo implementado:
+letra c) TERMINADA EN SUS TRES PIEZAS — c1 visibilidad causal en el
+partido real, c2 medición end-to-end con decisión documentada y c3
+reajuste acotado del canal de flechas implementado y re-medido contra
+el criterio (TACTICA-PARIDAD.md §8). La cola a+b+c queda así CERRADA
+en lo implementable sin decisión del usuario. Quedan: el residual de
+la b) —absorbido en gran parte por la línea del trasplante, ver la
+sesión tarde IX— y la deuda de honestidad de la cohesión cosmética,
+que es PREGUNTA PENDIENTE PARA EL USUARIO** — el detalle está en
+docs/TACTICA-PARIDAD.md secciones 4 a 8. Lo implementado:
 
 a) PARIDAD VISUAL TOTAL — HECHO: lienzo protagonista (~806px medidos,
    sin scroll en el stage), estela cónica + sombra del balón, carriles
@@ -45,11 +46,14 @@ c) LAS FLECHAS EN EL PARTIDO REAL — c1 HECHO: la crónica real ya
    prepartido por cirugía save/load) — el dibujo sensato ya da +6% de
    goles (z=4.6) y el extremo +10-11%; amplificación general NO
    justificada; reajuste acotado del canal de flechas SÍ, con propuesta
-   exacta y verificación en docs/TACTICA-PARIDAD.md §7.4. QUEDA c3:
-   implementar ese reajuste (attackRuns 0.085→0.110, defenseRuns
-   defensivo 0.070→0.085, nada más) y re-medir. Deuda aparte: la
-   cohesión del informe es cosmética — decidir con el usuario si entra
-   de verdad en el modelo o deja de presentarse como coste.
+   exacta y verificación en docs/TACTICA-PARIDAD.md §7.4. c3 HECHO
+   (tarde IX): reajuste implementado exactamente como se decidió
+   (attackRuns 0.085→0.110, defenseRuns defensivo 0.070→0.085, nada
+   más) y re-medido — las cuatro exigencias del criterio pasan y las
+   flechas ya son el canal individual mayoritario del dibujo sensato
+   (TACTICA-PARIDAD.md §8). Deuda aparte: la cohesión del informe es
+   cosmética — decidir con el usuario si entra de verdad en el modelo
+   o deja de presentarse como coste.
 
 OJO coordinación: la línea entre-temporadas sigue con auto_devin
 (slice 8 CERRADO y verificado en tarde V — ver el bloque de sesión
@@ -58,6 +62,86 @@ relevo: renovación negociada de empleados, reputación con consumidores
 o la alternativa SoFIFA). Esta cola es territorio INDEPENDIENTE
 (tacsim.js/app.js táctica) — ejecutable en paralelo sin colisión casi
 total, salvo app.js compartido en puntos pequeños.
+
+## SESION 2026-12-11 (tarde IX): TÁCTICA — c3 reajuste del canal de flechas implementado y re-medido — VERIFICADO
+
+- CONTEXTO/coordinación: HEAD `fa9a708` intacto; la línea del trasplante
+  no tiene commits nuevos desde `98ab85b` (tarde II) — su paso 3 (el
+  puente: montaje iframe + datos reales) sigue PENDIENTE y sin arrancar.
+  Pregunta de coordinación resuelta antes de codificar: el trasplante es
+  de UI/modelo de pizarra, pero el puente al motor del partido es y será
+  `tacticalReport()` de league.js — en cualquiera de los dos diseños del
+  paso 3c (volcar la página al estado viejo o migrar el modelo al rico),
+  lo que la página dibuje acabará alimentando el mismo informe que entra
+  en el Poisson. Ergo c3 sobre los coeficientes NO era trabajo muerto:
+  el reequilibrio flechas↔sliders se traslada a cualquier modelo que
+  alimente el informe. Ejecutado tal cual.
+- IMPLEMENTADO (exactamente §7.4.2, sin una coma de más): en
+  `tacticalReport()` de public/js/league.js — `attackRuns` en atkMul
+  0,085→**0,110**; `defenseRuns` defensivo en concedeMul 0,070→**0,085**;
+  los canales `run` de `_influence` (`attackRunPos`/`defenseRunPos`)
+  movidos a los mismos coeficientes porque son la contribución real que
+  la crónica narra. Inventario completo de usos de los coeficientes en
+  league.js (es lo que cambió y lo que NO): NO se tocaron el coste
+  cruzado (`attackRuns`×0,032 en concedeMul, `defenseRuns`×0,018 en
+  atkMul — el precio del dibujo se queda como estaba), ni sliders, ni
+  caos, ni wear, ni caps (0,86-1,15 / 0,84-1,18), ni presión, ni
+  marcaje. No hay más apariciones de esos coeficientes en el código:
+  app.js solo consume `tacticalReport()`. Comentario honesto junto a
+  los coeficientes explicando el porqué (medición c2, tarde VIII).
+- MEDIDO (re-medición con el mismo banco Málaga-Zaragoza J1, cirugía
+  save/load, N=4000×4 brazos, mismas series de semillas — 0 errores JS,
+  0 fallos de coherencia). Verificación contra el criterio de §7.4.2,
+  LAS CUATRO EXIGENCIAS PASAN:
+  · extremo atkMul 1,102→**1,127** — no supera 1,13 ✓ (clavado a la
+    predicción ~1,125; lejos del cap 1,15). Goles +0,302→**+0,348
+    ±0,038** (z=9,2); firma ofensiva 25,0→29,6%.
+  · moderado 1,057→**1,064** (+0,7pp, no se infla más de +1pp ✓).
+    Goles +0,171→+0,182 ±0,037 (z=4,9). Sus flechas cortas apenas
+    ganan — no se regala nada al que no dibuja.
+  · muro concedeMul **0,840 exacto — sigue en el clamp** ✓ (el canal
+    defensivo bruto sube a +7,8pp pero el techo es el techo).
+  · validación interna ratio≈atkMul en tolerancia: desvíos 0,0040 /
+    0,0034 / 0,0003 (tol. 0,05) ✓. Costes de forma inalterados y
+    exactamente teóricos; control neutro con 0 firmas en 4000.
+  · Descomposición (sonda canales): en el moderado las flechas pasan de
+    +2,2pp de +5,7% (un tercio del efecto) a **+2,9pp de +6,4% — el
+    canal individual mayoritario (~45%)**, por encima de cualquier
+    slider suelto. Era exactamente el defecto de equilibrio medido en
+    c2. Tabla completa antes/después y lectura honesta en
+    docs/TACTICA-PARIDAD.md §8 (nueva, entera).
+- VERIFICADO (regresión obligatoria): smoke-tactica-real.mjs VERDE con
+  RESEMBRADO AUTOMÁTICO documentado — el scan de 300 semillas por
+  cirugía encontró la 110 para gol+parada sin tocar el harness, y sus
+  frecuencias son coherentes con la medición (31/110 ≈ 28% ofensiva
+  vs 29,6% medida: no es rotura del acoplamiento, es el mismo modelo
+  con más excedente). smoke-tactica.mjs VERDE (0 errores, 0 fallos —
+  el laboratorio entero con los coeficientes nuevos). npm test 18/18.
+  npm run build ok. Sin claves i18n nuevas — no procedía
+  smoke-i18n-tactica (no hay cadenas nuevas).
+- DECISIÓN sobre el residual de la b) — NO EJECUTADO, con criterio
+  documentado: las dos piezas vivas (afinidad posicional coloreada en
+  el badge de las chapas; consejos del segundo conscientes de los
+  roles del once con hasOpenWinger/hasTargetMan/hasFalse9) son trabajo
+  sobre la superficie VIEJA (tacsim.js/pestañas) que la orden expresa
+  del usuario («cambia todo tacticas por eso») va a reemplazar entera —
+  la decisión del selector manual de rol ya quedó absorbida al aceptar
+  el usuario los roles editables del modelo rico. Hacerlas ahora es
+  trabajo muerto con alta probabilidad: quedan CONGELADAS a la espera
+  del trasplante; cuando la página trasplantada esté montada, se
+  reevalúa qué huecos tiene su propio sistema de roles/consejos (el
+  original ya trae parte) y se implementan ahí si siguen teniendo
+  sentido. Lo que sí sigue abierto de esta línea: la deuda de honestidad
+  de la cohesión — PREGUNTA PENDIENTE PARA EL USUARIO: ¿la cohesión
+  entra de verdad en el modelo (p. ej. modulando el excedente ofensivo)
+  o deja de presentarse como coste en el informe?
+- NO HECHO / SIGUIENTE: la cola a+b+c queda CERRADA en lo implementable
+  sin decisión del usuario. Lo siguiente en este territorio es el paso
+  3 del TRASPLANTE (montaje iframe + puente de datos), que es orden
+  expresa del usuario y lleva parado desde tarde II — ver los bloques
+  del trasplante al FINAL de este archivo. Mejora opcional del harness
+  (no necesaria): medir un segundo partido contra rival fuerte para el
+  valor real del muro.
 
 ## SESION 2026-12-11 (tarde VIII): TÁCTICA — c2 medición end-to-end del efecto real — VERIFICADO
 
