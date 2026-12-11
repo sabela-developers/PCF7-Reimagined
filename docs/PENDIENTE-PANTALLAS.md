@@ -1,3 +1,62 @@
+## SESION NOCHE 2026-12-11 (III): ENTRE-TEMPORADAS SLICE 3 (1ª MITAD) CERRADA — composición multi-temporada: el mundo divergente se compone desde la semilla, la carrera no muere en el horizonte
+
+- Tanda del plan ENTRE-TEMPORADAS (docs/ENTRE-TEMPORADAS.md — el slice 3
+  primera mitad ya marcado HECHO ahí con el detalle completo y la medida
+  del inventario). El latente prioritario del §8 queda SALDADO.
+- INVENTARIO HONESTO confirmado en código y medido en datos antes de
+  escribir: la 2ª transición buscaba el pack por la temporada en curso y
+  reanclaba a la realidad — medido con los packs reales: 102 de los 412
+  jugadores semilla desaparecían del mundo, 114 aparecían de la nada,
+  colaban Betis/Sevilla/Tenerife (ascensos reales 2001) y expulsaban
+  Racing/Numancia/Oviedo, y las medias reales pisaban la evolución
+  divergente (Desio 74→68 real en vez del declive compuesto). Las edades
+  de los continuantes coincidían numéricamente por accidente (+1 lineal
+  en ambos mundos) — el daño era composición/medias/supervivencia.
+- IMPLEMENTADO:
+  · evolution.js — refactor de evolvePack en paso anual puro (evolveStep:
+    envejece/retira/debuta un año con la unicidad aplicada) + bucle de
+    composición n pasos sobre la semilla; la conciliación del usuario
+    (runtimeSquad) UNA vez al final. Clave matemática del §8 verificada:
+    monotonía exacta. Las noticias son solo las del último verano.
+    Primera transición n=1 siempre → slices 1-2 bit a bit (regresión verde).
+  · packboot.js — originSeason anclado en el payload (prepare lo siembra,
+    continueSeason lo hereda intacto; fallback legacy = season, límite
+    documentado: carreras viejas reanclan como antes, origen irrecuperable).
+    El registro se consulta SOLO por la semilla — jamás por la temporada
+    en curso. steps = años entre semilla y temporada nueva.
+  · Cazado en la verificación: la bolsa europea vacía NO pisaba el data.js
+    inventado (la guarda exigía array no vacío) — los equipos inventados
+    resucitaban post-horizonte. Ahora una bolsa vacía es un DATO: Europa
+    se apaga sola más allá del horizonte con guarda en userEuroComp (sin
+    ella drawOpponent rompía con pick([]).id) y su noticia honesta.
+- VERIFICADO end-to-end: tools/visual/smoke-entretemporada-multiple.mjs
+  23/23 PASS 0 errores JS — dos transiciones completas Madrid 2000/01 →
+  2002/03: composición idéntica a la semilla (20 qids; control negativo
+  contra la real 2002/03 que SÍ existe en el registro), edades y medias
+  del mundo compuesto exactas en el mercado (24 jugadores cruzados por
+  qid contra la expectativa computada en node con la misma evolution.js,
+  100%), supervivientes del usuario +2 exacto (23), Iniesta profesional
+  en el índice del Barsalona con perla en su verano exacto, Portillo en
+  la cantera con 20 años y noticia propia, Saviola (debut 2001) NO
+  reanunciado. Y el borde del registro: La Liga 2026/27 → 2027/2028
+  arranca y es jugable sin pack real de esa temporada (antes moría con
+  'liga no encontrada'), Europa degradada honestamente. Capturas
+  artifacts/visual/entretemporada-multiple-*.png.
+- REGRESIÓN completa en verde: smoke-entretemporada 13/13, smoke-
+  entretemporada-cantera 24/24 (ambos bit a bit sobre el refactor),
+  smoke-filial entero, smoke-grabacion 38/38, smoke-retro, npm test
+  18/18, npm run build. Huérfanas i18n: 0. Muertas: las 4 candidatas
+  dormidas conocidas (informe solamente, limpieza aplazada por regla).
+- CONTINUACIÓN NATURAL: slice 3 SEGUNDA MITAD — ascensos abstractos con
+  el descenso del usuario INNEGOCIABLE (punto 5 del diseño: los tres
+  peores reemplazados por los tres mejores de la bolsa real de Segunda
+  con plantillas generadas del nivel de su fuerza — lo único inventado,
+  explícito). ANTES de tocarlo: inventario de packs de Segunda por
+  temporada (public/data/seasons/ESP-SD-* o lo que haya en el registro)
+  y decisión de qué es jugar en Segunda. Y deuda viva derivada de la
+  composición: el pipeline de debutantes reales se agota tras el último
+  debut_year de la semilla (T+3) — regeneración de cantera a medio plazo.
+
 ## SESION NOCHE 2026-12-11 (II): ENTRE-TEMPORADAS SLICE 2 CERRADO — cantera anual: debuts reales en T+n con noticias, youthPlus cruzan la transición
 
 - Tanda del plan ENTRE-TEMPORADAS (docs/ENTRE-TEMPORADAS.md, slice 2 ya

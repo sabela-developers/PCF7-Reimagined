@@ -94,8 +94,14 @@ PCF.packboot = (() => {
     if (Array.isArray(p.youthPlus) && p.youthPlus.length) D.youthPlus = p.youthPlus;
     if (p.offseason) D.offseason = p.offseason;
     if (p.leaguePlayers && Object.keys(p.leaguePlayers).length) D.leaguePlayers = p.leaguePlayers;
-    if (p.segundaTeams && p.segundaTeams.length) D.segundaTeams = p.segundaTeams;
-    if (p.uefaTeams && p.uefaTeams.length) D.uefaTeams = p.uefaTeams;
+    /* Las bolsas se pisan siempre que el payload las trae, incluso vacías:
+       una bolsa vacía es un DATO del mundo (post-horizonte no hay clubes
+       reales de otras ligas y Europa se apaga honestamente), no ausencia
+       de dato — con la guarda de "no vacío" resucitaban los equipos
+       inventados del data.js de emergencia. Los payloads legados sin la
+       clave siguen cayendo al default como hasta ahora. */
+    if (Array.isArray(p.segundaTeams)) D.segundaTeams = p.segundaTeams;
+    if (Array.isArray(p.uefaTeams)) D.uefaTeams = p.uefaTeams;
     if (D.competitions && D.competitions.liga) {
       D.competitions.liga.name = D.leagueName || D.competitions.liga.name;
       D.competitions.liga.short = D.competitions.liga.name;
@@ -116,7 +122,12 @@ PCF.packboot = (() => {
     }
     // Cada partida guarda en su propia clave para no mezclar ligas.
     D.saveKey = ['pcf7', String(p.season).replace(/\//g, '-'), p.country, p.tier, p.team].join('-');
-    return { season: p.season, country: p.country, tier: Number(p.tier), team: p.team };
+    /* originSeason: la temporada semilla de la carrera — el ancla de la
+       composición divergente (slice 3). Las partidas arrancadas antes de
+       su existencia no lo traen: el fallback es la temporada del propio
+       payload (límite documentado — esas carreras legadas reanclan como
+       el comportamiento antiguo, no hay forma de reconstruir su origen). */
+    return { season: p.season, country: p.country, tier: Number(p.tier), team: p.team, originSeason: p.originSeason || p.season };
   }
 
   const booted = inject();
@@ -698,6 +709,10 @@ PCF.packboot = (() => {
       feedDB(pack, entry.season);
       fedPacks[sel.season + '|' + sel.country + '|' + Number(sel.tier)] = true;
       const payload = derive(pack, sel, entry, intl);
+      /* La carrera nace aquí: la temporada semilla queda anclada en el
+         payload — la composición divergente de las transiciones futuras
+         se computa siempre desde ESTE pack (slice 3). */
+      payload.originSeason = sel.season;
       try {
         localStorage.setItem(BOOT_KEY, JSON.stringify(payload));
         sessionStorage.setItem('pcf7-entrar', '1');
@@ -862,8 +877,16 @@ PCF.packboot = (() => {
     try {
       if (!booted) throw new Error('sin partida de pack activa');
       await loadWorld();
-      const entry = REG && REG[booted.season + '|' + booted.country + '|' + Number(booted.tier)];
-      if (!entry) throw new Error('liga no encontrada en el registro');
+      /* El pack a evolucionar es el de la temporada SEMILLA de la carrera,
+         no el de la temporada que se cierra (slice 3): el mundo divergente
+         se compone año a año desde el origen. El registro jamás se
+         consulta por la temporada en curso — la carrera no muere cuando
+         no existe pack real de la temporada siguiente (post-2026/27 o
+         ligas con pocos packs), porque la semilla siempre está: es la
+         liga de la que arrancó la partida. */
+      const origin = booted.originSeason || booted.season;
+      const entry = REG && REG[origin + '|' + booted.country + '|' + Number(booted.tier)];
+      if (!entry) throw new Error('liga semilla no encontrada en el registro');
       const res = await fetch('data/seasons/' + entry.pack + '.json');
       if (!res.ok) throw new Error('pack ' + res.status);
       const pack = await res.json();
@@ -876,7 +899,12 @@ PCF.packboot = (() => {
 
       const nextSeason = PCF.evolution.pack.nextSeasonLabel(booted.season);
       const targetYear = parseInt(nextSeason, 10) || null;
-      const evolved = PCF.evolution.pack.evolvePack(pack, runtimeSquad, booted.team, targetYear, youthPlus);
+      /* Los pasos de la composición: la distancia en años entre la semilla
+         y la temporada nueva. Primera transición: origin == booted.season
+         y steps es 1 — idéntico a lo verificado en los slices 1-2. */
+      const originYear = parseInt(origin, 10) || targetYear;
+      const steps = Math.max(1, (targetYear || originYear + 1) - originYear);
+      const evolved = PCF.evolution.pack.evolvePack(pack, runtimeSquad, booted.team, targetYear, youthPlus, steps);
       /* sel lleva la etiqueta NUEVA de temporada: derive la usa solo para
          rotular (season, seasonStart, saveKey) — la composición de la liga
          sigue saliendo del entry original, misma liga sin ascensos aún. */
@@ -893,6 +921,9 @@ PCF.packboot = (() => {
          a sus veteranos y anuncia a sus perlas. Los debutantes propios se
          anuncian uno a uno; de los rivales solo las perlas grandes (el
          resto es la cifra agregada del salto generacional). */
+      /* El ancla de la carrera viaja intacta a la temporada nueva: sin
+         ella la siguiente transición no sabría desde qué pack componer. */
+      payload.originSeason = origin;
       const db = evolved.debuts || { mine: [], rivals: [] };
       payload.offseason = {
         from: booted.season,

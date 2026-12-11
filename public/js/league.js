@@ -113,6 +113,11 @@ PCF.league = (() => {
      zona de la clasificación que ya pinta la UI (1-4 ucl, 5-6 uefa). */
   function userEuroComp() {
     if (!C.uefa) return null;
+    /* Sin bolsa europea no hay Europa: más allá del horizonte de datos
+       (post-2026/27) el registro no tiene clubes reales de otras ligas y
+       la competición continental se apaga sola en vez de romper el sorteo
+       (degradación honesta — límite documentado del mundo divergente). */
+    if (!Array.isArray(D.uefaTeams) || !D.uefaTeams.length) return null;
     const myStr = (TEAM[U] && TEAM[U].strength) || 70;
     const rank = 1 + D.teams.filter(t => (t.strength || 0) > myStr).length;
     if (!C.ucl) return rank <= 6 ? 'uefa' : null;

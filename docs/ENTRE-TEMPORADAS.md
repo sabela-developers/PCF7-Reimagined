@@ -218,7 +218,56 @@ quiera jugar sueltas.
     él en el once, persistencia tras recarga. Regresión en verde:
     entretemporada 13/13, filial, grabación 38/38, retro, npm test 18/18,
     build, huérfanas i18n 0.
-- **Slice 3 — Ascensos abstractos** (punto 5) y descenso del usuario decidido.
+- **Slice 3 — primera mitad: composición multi-temporada** — HECHO
+  (2026-12-11 noche III, verificado end-to-end con
+  `tools/visual/smoke-entretemporada-multiple.mjs` 23/23). El latente del
+  §8 queda saldado: el mundo divergente se COMPONE año a año desde la
+  semilla de la carrera y el registro jamás se consulta por la temporada
+  en curso. Lo construido:
+  · **Anclaje `originSeason`**: el payload recuerda la temporada semilla
+    de la carrera (la del arranque en prepare; viaja intacta en cada
+    transición). Las carreras legadas sin la clave caen al fallback
+    `season` — límite honesto documentado: reanclan como el
+    comportamiento antiguo porque su origen es irrecuperable.
+  · **Refactor de evolvePack** en paso anual puro (`evolveStep`) + bucle
+    de composición: el paso envejece/retira/debuta un año sobre todos
+    los clubes con la unicidad aplicada; el bucle lo itera n veces
+    (n = años entre la semilla y la temporada nueva); la conciliación de
+    la plantilla del usuario se aplica UNA vez al final. Exacto porque
+    retiradas/debuts/unicidad son monótonos. Las noticias son solo las
+    del último verano (retiradas y debuts del último paso). En la
+    primera transición n=1 siempre — lo verificado en slices 1-2 no
+    cambia (regresión 13/13 y 24/24 en verde sobre el refactor).
+  · **La carrera no muere en el horizonte de datos**: sin pack real de
+    la temporada siguiente la transición ya no falla, porque la semilla
+    siempre existe. Detectado y reparado en la misma tanda: la bolsa
+    europea vacía pisaba el data.js inventado solo si era no-vacía — los
+    equipos inventados resucitaban post-horizonte; ahora una bolsa vacía
+    es un DATO y Europa se apaga sola con su noticia honesta (guarda en
+    userEuroComp — sin ella drawOpponent rompía con pick([]).id).
+  · Verificado: dos transiciones completas Madrid 2000/01 → 2002/03 —
+    composición idéntica a la semilla (20 qids, control negativo contra
+    la real 2002/03 que SÍ existe en el registro), edades y medias del
+    mundo compuesto exactas en el mercado (24 jugadores cruzados por qid
+    contra la expectativa computada en node con la misma evolution.js,
+    100%), supervivientes del usuario +2 exacto (23), Iniesta profesional
+    en el índice del Barsalona con noticia de perla en su verano exacto,
+    Portillo en la cantera con 20 años y noticia propia, Saviola
+    (debut 2001) NO reanunciado. Y el borde del registro: La Liga
+    2026/27 → 2027/2028 arranca y es jugable sin pack real de esa
+    temporada, Europa degradada honestamente.
+  · Medida del inventario que lo motivó (queda para la historia): en la
+    segunda transición antigua desaparecían 102 de los 412 jugadores de
+    la semilla (traspasos/retiradas reales de 2001), aparecían 114 de la
+    nada (fichajes reales de ese verano), colaban Betis/Sevilla/Tenerife
+    y expulsaban Racing/Numancia/Oviedo, y las medias reales pisaban la
+    evolución divergente (Desio 74→68 en vez del declive compuesto).
+- **Slice 3 — segunda mitad (pendiente)**: ascensos abstractos (punto 5)
+  y descenso del usuario INNEGOCIABLE. Antes de tocarlo: inventario de
+  packs de Segunda por temporada y decisión de qué es jugar en Segunda.
+  OJO derivado de la composición: el pipeline de debutantes reales se
+  agota tras el último debut_year de la semilla (T+3) — la regeneración
+  de cantera a medio plazo es deuda viva de este slice.
 - **Slice 4 — Estado de carrera + grabación real** (converge con el ROADMAP).
 
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
@@ -260,8 +309,10 @@ Slices 0, 1 y 2 hechos y verificados; el 3 es la continuación natural.
 - **Colisiones**: todo esto es league.js/packboot/app.js en zonas que la
   paralela no toca para empleados (su F1 es staff); aun así, protocolo
   habitual de revisar git log antes de editar.
-- **LATENTE MULTI-TEMPORADA (descubierto en el inventario del slice 2,
-  2026-12-11 noche — PRIORITARIO para el slice 3)**: `continueSeason`
+- **LATENTE MULTI-TEMPORADA — SALDADO 2026-12-11 noche III** (slice 3
+  primera mitad, ver arriba en §6: composición año a año desde la semilla
+  con ancla `originSeason`; la carrera ya no muere en el horizonte).
+  Registro histórico del hallazgo: `continueSeason`
   busca el pack a evolucionar en el registro por `booted.season` — la
   temporada que se está cerrando. En la PRIMERA transición es el pack
   original y todo es correcto (lo verificado en slices 1-2). Pero en la

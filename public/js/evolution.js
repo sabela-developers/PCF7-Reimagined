@@ -192,82 +192,52 @@ PCF.evolution.pack = (() => {
     return clamp(Math.round((potential || 65) * 0.75) - 4 + (h % 3), 50, 70);
   }
 
-  /* evolvePack(pack, runtimeSquad, userClubKey, targetYear, youthPlus):
-     Devuelve { pack, retired, debuts, summary } — el pack sintético de T+1:
-     · tu club lleva TU plantilla real del final de temporada (con tus
-       fichajes), evolucionada un año — los retirados se caen y se listan
-     · los rivales envejecen desde su plantilla del pack original menos
-       cualquier jugador que ahora es tuyo (invariante de unicidad)
-     · las canteras envejecen también y los juveniles con debut_year ya
-       alcanzado DEBUTAN (slice 2): en los rivales pasan de la cantera a
-       la plantilla profesional — entran en la liga, en el índice
-       Pichichi/Zamora y en la bolsa del mercado de los años siguientes.
-       En tu club NO se autopromueven: el míster decide cuándo suben
-       (libertad what-if), pero su debut se anuncia en el diario.
-     · targetYear: año de inicio de la temporada nueva (2001 para 2001/02).
-     · youthPlus: juveniles ajenos fichados para tu filial — sus qids
-       entran en la unicidad (no debutan en su club de origen ni se
-       duplican) y su travesía entre temporadas la hace continueSeason.
-     userClubKey: la clave del club en pack.clubs (club_qid) — el sel.team. */
-  function evolvePack(pack, runtimeSquad, userClubKey, targetYear, youthPlus) {
-    const idx = indexPack(pack);
-    const retired = [];
-    const mine = new Set();
-    (youthPlus || []).forEach(y => { const q = qidOf(y.id); if (q) mine.add(q); });
-    const debuts = { mine: [], rivals: [] };
-
-    /* 1. tu plantilla: runtime → pack, evolucionada */
-    const mySquad = [];
-    (runtimeSquad || []).forEach(rp => {
-      const qid = qidOf(rp.id);
-      const orig = (qid && idx.byQid[qid]) || idx.byName[rp.raw || rp.name] || null;
-      if (qid) mine.add(qid);
-      const shaped = toPackShape(rp, orig);
-      const evolved = EV.evolvePlayer(shaped, rp.pos);
-      if (!evolved) {
-        retired.push({ name: rp.name, age: (rp.age || 30) + 1, pos: rp.pos, med: rp.med, mine: true });
-        return;
-      }
-      mySquad.push(evolved);
-    });
-
-    /* Juvenil que se hace profesional: forma de plantilla del pack con la
-       media de debutante y su techo real como potencial. La fase arranca
-       en CRECIMIENTO — la curva le espera. */
-    const toProShape = (y, shirt) => {
-      const pot = Math.round(y.potential || 65);
-      const med = debutMed(y.potential, y.qid || y.name);
-      return {
-        name: y.name, qid: y.qid || null, shirt,
-        position: y.position,
-        nationality: y.nationality || null,
-        birth_date: y.birth_date || null,
-        age_in_season: y.age_in_season,
-        pcf: {
-          media: med,
-          potencial_max: Math.max(pot, med),
-          career_phase: 'CRECIMIENTO',
-          params: null,
-        },
-      };
+  /* Juvenil que se hace profesional: forma de plantilla del pack con la
+     media de debutante y su techo real como potencial. La fase arranca
+     en CRECIMIENTO — la curva le espera. */
+  function toProShape(y, shirt) {
+    const pot = Math.round(y.potential || 65);
+    const med = debutMed(y.potential, y.qid || y.name);
+    return {
+      name: y.name, qid: y.qid || null, shirt,
+      position: y.position,
+      nationality: y.nationality || null,
+      birth_date: y.birth_date || null,
+      age_in_season: y.age_in_season,
+      pcf: {
+        media: med,
+        potencial_max: Math.max(pot, med),
+        career_phase: 'CRECIMIENTO',
+        params: null,
+      },
     };
+  }
 
-    /* 2. el pack evolucionado: copia profunda ligera club a club */
+  /* evolveStep(pack, year, userClubKey, mine) — UN paso anual puro del
+     mundo: todos los clubes envejecen un año, los que llegan a su edad de
+     retirada se caen (se listan para el verano), las canteras envejecen y
+     los juveniles rivales con debut_year <= year se incorporan como
+     profesionales. Es el ladrillo de la composición multi-temporada
+     (slice 3): como retiradas, debuts y unicidad son monótonos — ningún
+     jugador vende ni vuelve —, iterar este paso n veces sobre la semilla
+     es matemáticamente exacto: el mundo divergente de T+n sin persistir
+     nada pesado.
+     · year: año de inicio de la temporada que produce el paso (2001 para
+       la 2001/02) — gobierna qué debuts muerden en este verano.
+     · mine: qids del usuario (plantilla + filial comprado) — la unicidad
+       se aplica en cada paso; como la remoción es monótona, el mundo
+       final es idéntico a quitarla solo al final, y así los debuts del
+       verano no anuncian jamás a un jugador que es tuyo.
+     · el club del usuario trata su cantera con la regla de la casa: sus
+       juveniles NO se autopromueven — el míster decide cuándo suben —,
+       así que envejecen en el filial sin salir de él. Su plantilla del
+       pack evoluciona como cualquier otra, pero es irrelevante: la
+       conciliación final la reemplaza entera con la real del jugador. */
+  function evolveStep(pack, year, userClubKey, mine) {
+    const retired = [];
+    const debuts = [];
     const clubs = (pack.clubs || []).map(c => {
       const key = c.club_qid || c.club_wikipedia_title;
-      if (key === userClubKey) {
-        const youth = evolveYouth(c.youth, mine);
-        /* Tus debutantes NO suben solos: se quedan en el filial a la espera
-           de tu decisión. Se listan para la noticia solo en su año exacto
-           (debut_year == targetYear) — los que ya pasaron su año sin subir
-           no se reanuncian cada verano. */
-        youth.forEach(y => {
-          if (y.debut_year != null && y.debut_year === targetYear) {
-            debuts.mine.push({ name: y.name, qid: y.qid || null, pos: y.position, age: y.age_in_season, pot: y.potential || 0 });
-          }
-        });
-        return { ...c, squad: mySquad, youth };
-      }
       const squad = [];
       (c.squad || []).forEach(p => {
         if (p.qid && mine.has(p.qid)) return;              // ahora es tuyo: unicidad
@@ -278,30 +248,114 @@ PCF.evolution.pack = (() => {
         }
         squad.push(evolved);
       });
+      const youth = evolveYouth(c.youth, mine);
+      if (key === userClubKey) return { ...c, squad, youth };
       /* Debuts reales (slice 2): los juveniles del rival cuyo año de debut
          histórico ya llegó se incorporan a la plantilla profesional — la
          liga se regenera con ellos como en la realidad. Los que son tuyos
          (filial o plantilla) no debutan aquí: existen una sola vez. */
-      const youth = evolveYouth(c.youth, mine);
       const quedan = [];
       const usados = new Set(squad.map(p => p.shirt).filter(n => typeof n === 'number'));
       let dorsal = 26; // numeración alta, como los debutantes reales
       youth.forEach(y => {
-        if (y.debut_year != null && targetYear != null && y.debut_year <= targetYear) {
+        if (y.debut_year != null && year != null && y.debut_year <= year) {
           while (usados.has(dorsal)) dorsal++;
           const pro = toProShape(y, dorsal);
           usados.add(dorsal);
           squad.push(pro);
-          debuts.rivals.push({ name: y.name, qid: y.qid || null, pos: y.position, age: y.age_in_season, pot: y.potential || 0, clubKey: key, clubName: c.club_name || '' });
+          debuts.push({ name: y.name, qid: y.qid || null, pos: y.position, age: y.age_in_season, pot: y.potential || 0, clubKey: key, clubName: c.club_name || '' });
         } else {
           quedan.push(y);
         }
       });
       return { ...c, squad, youth: quedan };
     });
+    return { pack: { ...pack, clubs }, retired, debuts };
+  }
+
+  /* evolvePack(pack, runtimeSquad, userClubKey, targetYear, youthPlus, steps):
+     Devuelve { pack, retired, debuts, summary } — el pack sintético de la
+     temporada nueva, COMPUESTO año a año sobre la semilla de la carrera:
+     · el mundo rival es la semilla evolucionada `steps` veces (una por
+       temporada transcurrida desde el arranque) — las edades, medias,
+       retiradas y debuts son los del mundo divergente, no los de la
+       realidad: la composición exacta de la opción C (slice 3).
+     · tu club lleva TU plantilla real del final de temporada (con tus
+       fichajes), evolucionada UN año — su estado ya es el divergente vivo
+       y viaja por el runtime: no se compone, se concilia una vez al final.
+     · las noticias son solo las del último verano: retiradas y debuts del
+       último paso de la composición (los de pasos intermedios ya se
+       lloraron en su transición... o no existen para el jugador porque
+       el mundo no se resembró nunca).
+     · targetYear: año de inicio de la temporada nueva (2002 para 2002/03).
+     · youthPlus: juveniles ajenos fichados para tu filial — sus qids
+       entran en la unicidad (no debutan en su club de origen ni se
+       duplican) y su travesía entre temporadas la hace continueSeason.
+     · steps: número de pasos anuales a componer — la distancia en años
+       entre la temporada semilla de la carrera y la temporada nueva.
+       En la primera transición es siempre 1 y el resultado es idéntico
+       al evolvePack original de un solo paso.
+     userClubKey: la clave del club en pack.clubs (club_qid) — el sel.team. */
+  function evolvePack(pack, runtimeSquad, userClubKey, targetYear, youthPlus, steps) {
+    const idx = indexPack(pack);
+    const n = Math.max(1, steps || 1);
+    const mine = new Set();
+    (youthPlus || []).forEach(y => { const q = qidOf(y.id); if (q) mine.add(q); });
+    (runtimeSquad || []).forEach(rp => { const q = qidOf(rp.id); if (q) mine.add(q); });
+
+    /* 1. la composición del mundo: n pasos anuales sobre la semilla. El año
+       de cada paso se cuenta hacia atrás desde el objetivo: el paso k
+       produce el mundo de la temporada que arranca en (targetYear - n + k),
+       así los debuts muerden en su verano exacto y envejecen como
+       profesionales los veranos siguientes. */
+    let world = pack;
+    let lastRetired = [];
+    let lastDebuts = [];
+    for (let k = 1; k <= n; k++) {
+      const year = targetYear - n + k;
+      const step = evolveStep(world, year, userClubKey, mine);
+      world = step.pack;
+      lastRetired = step.retired;
+      lastDebuts = step.debuts;
+    }
+
+    /* 2. la conciliación del usuario, UNA vez al final: tu plantilla
+       runtime → forma de pack, evolucionada un año — los retirados se
+       caen y se listan con los del último verano del mundo. */
+    const retired = lastRetired.slice();
+    const debuts = { mine: [], rivals: lastDebuts };
+    const mySquad = [];
+    (runtimeSquad || []).forEach(rp => {
+      const qid = qidOf(rp.id);
+      const orig = (qid && idx.byQid[qid]) || idx.byName[rp.raw || rp.name] || null;
+      const shaped = toPackShape(rp, orig);
+      const evolved = EV.evolvePlayer(shaped, rp.pos);
+      if (!evolved) {
+        retired.push({ name: rp.name, age: (rp.age || 30) + 1, pos: rp.pos, med: rp.med, mine: true });
+        return;
+      }
+      mySquad.push(evolved);
+    });
+
+    /* 3. tu club en el mundo compuesto recibe tu plantilla real; tu
+       cantera ya viene envejecida y filtrada de los pasos. Tus debutantes
+       NO suben solos: se quedan en el filial a la espera de tu decisión.
+       Se listan para la noticia solo en su año exacto (debut_year ==
+       targetYear) — los que ya pasaron su año sin subir no se reanuncian
+       cada verano. */
+    const clubs = world.clubs.map(c => {
+      const key = c.club_qid || c.club_wikipedia_title;
+      if (key !== userClubKey) return c;
+      (c.youth || []).forEach(y => {
+        if (y.debut_year != null && y.debut_year === targetYear) {
+          debuts.mine.push({ name: y.name, qid: y.qid || null, pos: y.position, age: y.age_in_season, pot: y.potential || 0 });
+        }
+      });
+      return { ...c, squad: mySquad };
+    });
 
     return {
-      pack: { ...pack, clubs },
+      pack: { ...world, clubs },
       retired,
       debuts,
       summary: {
