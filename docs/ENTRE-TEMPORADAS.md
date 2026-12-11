@@ -484,6 +484,168 @@ quiera jugar sueltas.
   · Fuera de este slice (deuda documentada): continuidad de empleados y
     de táctica entre temporadas, economía degradada en Segunda, la
     regeneración de cantera a medio plazo ya conocida y la reputación.
+- **Slice 5 — Regeneración de cantera a medio plazo** (la deuda viva del
+  tronco). DISEÑO DECIDIDO ANTES DE CODIFICAR (2026-12-11 tarde):
+
+  Inventario honesto medido en node antes de escribir una línea:
+  · La semilla 2000/01 trae 56 juveniles reales, TODOS con debut_year y
+    TODOS con qid: 15 debuts en 2001, 22 en 2002, 19 en 2003. Nada más.
+    El pipeline real se agota en T+3 (2003/04) — a partir de ahí, cero
+    debuts para siempre.
+  · La degradación sin regeneración, medida componiendo la semilla en
+    node: T+4 la liga tiene 438 profesionales y plantillas de 14-34;
+    T+6 son 396; T+10 son 270 con plantillas mínimas de 8 jugadores.
+    El mundo se vacía: las retiradas (~1,5-2 por club y año en régimen)
+    no tienen relevo y la liga muere de vieja aunque siga arrancando.
+  · Todos los futbolistas reales del pack llevan qid (412/412 en
+    plantillas, 56/56 en canteras): cualquier jugador SIN qid es
+    sintético por construcción — el filtro por nombre para la unicidad
+    de sintéticos no puede producir falsos positivos con reales.
+  · La regla de oro del filial comprado YA estaba implementada para
+    juveniles reales (slice 2): los qids de youthPlus entran en la
+    unicidad de evolvePack y no debutan en su club de origen. Lo que
+    faltaba: los sintéticos no tienen qid — hace falta unicidad por
+    nombre (ver abajo).
+
+  Diseño decidido:
+
+  · *Regeneración orgánica, no inyección*: cada club repone su cantera
+    dentro del propio paso anual (evolveStep), con juveniles sintéticos
+    de 14-17 años que llevan su `debut_year` sintético ya asignado (el
+    año en que cumplen 18-19, con jitter determinista). Así debutan por
+    la MISMA maquinaria que los reales — no hay una vía nueva de
+    incorporación, la cantera simplemente no se seca. La transición
+    real→sintético es gradual por construcción: los reales debutan hasta
+    T+3 mientras las hornadas sintéticas maduran detrás (los primeros
+    debuts sintéticos pueden llegar ya en T+2, mezclados con los reales
+    de ese verano); no hay acantilado en T+3, hay relevo generacional.
+  · *Ritmo — decidido por medición, no por intuición*: la primera
+    propuesta (stock objetivo 5, tope 3/verano) oscilaba en rachas al
+    simularla — años casi sin debuts seguidos de avalanchas de 33 — porque
+    la hornada nueva tarda años en madurar y el control por stock es
+    retrospectivo. Medidas cuatro configuraciones en node a T+15, la
+    ganadora es control por FLUJO: 1-2 juveniles nuevos por club y verano
+    (determinista por hash) mientras la cantera no llegue a la tapa de
+    stock 7. Con ella el mundo estabiliza: T+15 mide 22,5 profesionales
+    por club (mínimo 17, máximo 30), media de las medias ~66 estable,
+    ~26 debuts anuales de liga (el ritmo real de la semilla era ~19) y
+    la cantera del usuario siempre con 5-8 juveniles vivos.
+  · *Banda honesta de calidad*: el potencial se ancla a la media real de
+    la plantilla del club (la cantera refleja el nivel de la casa) con
+    dispersión determinista por hash — banda media-5..media+7, es decir
+    desfase medio +1 sobre la casa. El sesgo positivo es dato, no capricho:
+    el potencial medio de los debutantes reales de la semilla (73,8)
+    supera la media de la liga — los que debutan son precisamente los que
+    están por encima — y sin ese sesgo la calidad del mundo entraba en
+    espiral degenerativa a la baja (medido: 64,6 a T+15 con el ancla
+    neutra; 66,0 estable con el sesgo). Sorpresas: ~1 de cada 12 juveniles
+    generados es perla (potencial 84-91) — el mundo sigue produciendo
+    estrellas propias cuando los galácticos reales se retiran (el máximo
+    de la liga se mantiene en 88-90 a T+15), y las perlas sintéticas salen
+    en el diario por la misma vía de noticias que las reales (pot ≥ 85).
+  · *Nombres*: recombinados deterministas del pool real de la semilla
+    (la misma gramática de genSyntheticSquad del slice 3 — nombre de
+    pila + apellido reales de la liga, unicidad contra TODOS los nombres
+    del mundo vivo: reales de la semilla, sintéticos ya generados,
+    plantillas sintéticas de ascensos y plantilla del usuario). OJO al
+    bug ya corregido en su día: el desplazamiento para el apellido es
+    `>>> 8` (sin signo), nunca `>> 8` — el hash puede ser negativo como
+    int32 y el índice se iba fuera de rango/negativo.
+  · *Determinismo*: hash de club+año+índice de hornada. El mismo mundo
+    (misma semilla, mismo año) genera la misma hornada — la composición
+    multi-temporada sigue siendo exacta y reproducible en node.
+  · *Marcado honesto*: los sintéticos llevan `syn: true` en la forma del
+    pack y NUNCA qid ni hechos. La base de datos histórica no se
+    realimenta con el mundo divergente por construcción (feedDB queda
+    fuera de continueSeason desde el slice 1) y la ficha de jugador en
+    la Base de datos se alcanza por qid — sin qid no hay ficha posible:
+    la no-contaminación es estructural, pero el marcado lo hace
+    auditable. OJO homónimos: la unicidad de nombres impide colisiones
+    con los reales de la semilla, pero nada impide que una recombinación
+    coincida con un futbolista real de OTRA época del archivo — como la
+    entrada a la DB es por qid y el sintético no lo tiene, jamás enlaza:
+    es un homónimo inofensivo, no una suplantación.
+  · *Salida honesta del filial a los 23*: la cantera es categoría de
+    formación, no un museo. Los juveniles que cumplen 23 años sin haber
+    subido al primer equipo abandonan el filial en el paso anual — a
+    todos los clubes (uniforme, sin casos especiales; en la práctica los
+    rivales siempre debutan antes por debut_year y solo muerde en la
+    cantera del usuario y en los juveniles sin año de debut). La edad de
+    corte es 23 y no 22 por medición del inventario: 5 de los 56
+    debutantes reales de la semilla debutan a los 22 — un corte a los
+    22 amputaría debuts reales tardíos; a los 23 ningún debut real de la
+    semilla se pierde y el reloj sigue mordiendo. Se
+    documenta como abstracción honesta: no se simula a dónde van (la
+    realidad es cesión/venta a clubes menores o retirada temprana — el
+    modelo no tiene tercer nivel). Sin noticia individual en v1: el
+    filial simplemente se renueva; el ruido de 2-3 despedidas anuales no
+    aporta. Los youthPlus (juveniles comprados) siguen la misma regla al
+    cruzar la transición — son activos del filial, no excepciones.
+  · *Unicidad sin qid — la regla de oro completada*: los juveniles
+    sintéticos fichados para el filial (youthPlus) y los profesionales
+    sintéticos fichados para la plantilla no pueden existir dos veces.
+    Pieza: `mineNames` — los nombres normalizados (minúsculas; el
+    displayName solo cambia mayúsculas, nunca las palabras) de la
+    plantilla runtime y de youthPlus — se aplica en evolveStep tanto a
+    las canteras (un juvenil tuyo no debuta en su club de origen) como
+    a las plantillas (un debutante sintético de un club real que fichas
+    sale de esa plantilla — hueco que no existía antes de este slice
+    porque no había sintéticos en clubes reales). El filtro por nombre
+    solo muerde en jugadores SIN qid — los reales van siempre por qid.
+    Además los nombres de las plantillas sintéticas de ascensos
+    (comp.syn) entran en el `taken` de la regeneración vía
+    continueSeason: las dos factorías de nombres sintéticos no colisionan.
+  · *El club del usuario también regenera*: su cantera recibe hornadas
+    como cualquier otra (el filial es la vía de cantera del juego) — el
+    míster sigue decidiendo cuándo subir cada perla, y la salida a los
+    22 es la presión honesta del reloj.
+  · Límites honestos de este slice: la calidad del mundo derivará algo
+    respecto a la realidad en décadas largas (las curvas sintéticas no
+    son curvas FIFA reales — no existen); el salto de calidad de las
+    perlas sintéticas es más modesto que el de las grandes perlas reales
+    (techo 91 vs 89+ de las reales — deliberado: el mundo inventado no
+    debe superar al documentado); la salida a los 23 no se anuncia en
+    v1; los debutantes sintéticos no tienen fecha de nacimiento ni
+    trayectoria (edad sí — es el dato que el mundo necesita).
+
+  IMPLEMENTADO Y VERIFICADO (2026-12-11 tarde) — end-to-end con
+  `tools/visual/smoke-cantera-regen.mjs` 24/24 y cero errores JS:
+  · evolution.js — `regenYouth` (hornada de 1-2 juveniles sintéticos por
+    club y verano bajo tapa de stock 7: edades 14-17, debut_year al
+    cumplir 18-19, potencial en banda media-5..media+7 anclada a la
+    casa con perlas 84-91 una de cada 12, posiciones y nacionalidades
+    con la distribución de la liga, `syn: true`, sin qid ni hechos),
+    integrada en `evolveStep` para TODOS los clubes — el usuario
+    incluido — con el `taken` compartido de la composición entera.
+    `evolveYouth` ganó la unicidad por nombre para sin-qid y la salida
+    honesta a los 23. `toProShape` conserva el marcador `syn` al saltar
+    a profesional. `evolvePack` construye el ctx (pool/taken/mineNames)
+    y acepta `opts.extraTaken`.
+  · packboot.continueSeason — la memoria comp.syn se lee ANTES de
+    evolucionar y sus nombres entran en extraTaken (las dos factorías
+    de sintéticos no colisionan); los youthPlus aplican la salida a los
+    23 al cruzar la transición.
+  · Verificado: T+1 exactamente 15 debuts reales y ni un sintético (el
+    pipeline real queda intacto — no debutan el mismo verano de su
+    generación), mezcla gradual exacta T+2 (24) y T+3 (29) contra el
+    oráculo computado en node, la cantera del usuario recibe hornada
+    desde el primer verano mezclada con los reales, T+4 el mundo NO
+    muere (15 debuts donde antes había exactamente 0), T+5 relevo
+    sostenido (31), liga sana (20 equipos, mínimo 19, media 23,9 —
+    sin regeneración el fondo caía a 8 y bajando), regla de oro sin
+    qid exacta en la composición y sostenida en el mercado dos veranos,
+    salida a los 23 sin museo y cantera viva, no-contaminación
+    estructural (ningún sintético lleva qid en T+5). Regresión entera
+    en verde sobre el árbol final: entretemporada 13/13, cantera 24/24,
+    multiple 25/25, ascensos 40/40, npm test 18/18.
+  · OJO harness: dos trampas medidas al escribirlo — los ids posicionales
+    de la cantera (`Q8682-y5`) empiezan con Q+dígitos: el discriminador
+    de qid real tiene que ir anclado (`/^Q\d+$/`); y el índice ligero de
+    la liga solo lleva apellidos cortos, que en los sintéticos salen del
+    pool real y colisionan con reales vivos por construcción (Igor
+    Jauregi falseaba el control de unicidad) — la regla de oro se
+    verifica en la composición con el nombre display exacto y en el
+    mercado, nunca por apellido corto.
 
 
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
@@ -508,12 +670,13 @@ Cada slice es una tanda o dos, con harness propio en tools/visual/.
 ENTRE-TEMPORADAS COMPLETO (2026-12-11 mañana): los 5 slices (0-4) hechos
 y verificados — la carrera continua es real: mundo vivo, cantera anual,
 ascensos/descensos, Segunda jugable y memoria de carrera (dinero,
-palmarés, historial e identidad) cruzando las temporadas. Deuda viva
-conocida: la regeneración de cantera a medio plazo (el pipeline de
-debutantes reales se agota tras el último debut_year de la semilla, T+3),
-la continuidad de empleados y de táctica entre temporadas, la economía
-degradada en Segunda y, acotada, la rama de permanencia en Segunda sin
-control directo de harness.
+palmarés, historial e identidad) cruzando las temporadas. La deuda viva
+mayor quedó saldada el 2026-12-11 tarde con el slice 5 (regeneración de
+cantera a medio plazo — el mundo ya no muere tras el último debut_year
+real de la semilla). Deuda viva conocida: la continuidad de empleados y
+de táctica entre temporadas, la economía degradada en Segunda y,
+acotada, la rama de permanencia en Segunda sin control directo de
+harness.
 
 ## 8. Riesgos y límites conocidos
 

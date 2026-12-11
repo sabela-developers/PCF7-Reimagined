@@ -194,7 +194,9 @@ PCF.evolution.pack = (() => {
 
   /* Juvenil que se hace profesional: forma de plantilla del pack con la
      media de debutante y su techo real como potencial. La fase arranca
-     en CRECIMIENTO — la curva le espera. */
+     en CRECIMIENTO — la curva le espera. El marcador sintético (slice 5)
+     sobrevive al salto: el debutante inventado sigue siendo auditable
+     como tal durante toda su carrera en el mundo divergente. */
   function toProShape(y, shirt) {
     const pot = Math.round(y.potential || 65);
     const med = debutMed(y.potential, y.qid || y.name);
@@ -204,6 +206,7 @@ PCF.evolution.pack = (() => {
       nationality: y.nationality || null,
       birth_date: y.birth_date || null,
       age_in_season: y.age_in_season,
+      syn: y.syn ? true : undefined,
       pcf: {
         media: med,
         potencial_max: Math.max(pot, med),
@@ -232,15 +235,29 @@ PCF.evolution.pack = (() => {
        juveniles NO se autopromueven — el míster decide cuándo suben —,
        así que envejecen en el filial sin salir de él. Su plantilla del
        pack evoluciona como cualquier otra, pero es irrelevante: la
-       conciliación final la reemplaza entera con la real del jugador. */
-  function evolveStep(pack, year, userClubKey, mine) {
+       conciliación final la reemplaza entera con la real del jugador.
+     · ctx (slice 5): { pool, taken, mineNames } — el contexto de la
+       regeneración de cantera y la unicidad sin qid. mineNames lleva los
+       nombres normalizados (minúsculas) de la plantilla y el filial del
+       usuario: los jugadores SIN qid cuyo nombre está ahí son tuyos y
+       salen del mundo (la regla de oro completada — los reales van por
+       qid; el filtro por nombre solo muerde en sintéticos, que no tienen
+       qid por construcción, así que no hay falsos positivos). Sin ctx el
+       paso es el de los slices 1-3 (retrocompatible con los harnesses
+       que lo ejercitan por evolvePack, que siempre lo construye). */
+  function evolveStep(pack, year, userClubKey, mine, ctx) {
     const retired = [];
     const debuts = [];
+    const mineNames = (ctx && ctx.mineNames) || null;
+    const esMio = (p) => {
+      if (p.qid) return mine.has(p.qid);
+      return !!(mineNames && mineNames.has(String(p.name || '').toLowerCase()));
+    };
     const clubs = (pack.clubs || []).map(c => {
       const key = c.club_qid || c.club_wikipedia_title;
       const squad = [];
       (c.squad || []).forEach(p => {
-        if (p.qid && mine.has(p.qid)) return;              // ahora es tuyo: unicidad
+        if (esMio(p)) return;                              // ahora es tuyo: unicidad
         const evolved = EV.evolvePlayer(p, p.position);
         if (!evolved) {
           retired.push({ name: p.name, age: (p.age_in_season || 30) + 1, pos: p.position, med: Math.round((p.pcf || {}).media || 0), mine: false, club: key });
@@ -248,11 +265,21 @@ PCF.evolution.pack = (() => {
         }
         squad.push(evolved);
       });
-      const youth = evolveYouth(c.youth, mine);
-      if (key === userClubKey) return { ...c, squad, youth };
-      /* Debuts reales (slice 2): los juveniles del rival cuyo año de debut
-         histórico ya llegó se incorporan a la plantilla profesional — la
-         liga se regenera con ellos como en la realidad. Los que son tuyos
+      const youth = evolveYouth(c.youth, mine, mineNames);
+      /* La cantera se repone en todos los clubes — también en el del
+         usuario: el filial es la vía de cantera del juego y sin hornadas
+         nuevas se secaría en T+3 igual que la de los rivales. */
+      const repone = (quedan) => {
+        if (!ctx || !ctx.pool) return quedan;
+        const mediaRef = squad.length
+          ? squad.reduce((a, p) => a + Math.round((p.pcf || {}).media || 60), 0) / squad.length
+          : 60;
+        return quedan.concat(regenYouth(key, year, mediaRef, quedan.length, ctx.pool, ctx.taken));
+      };
+      if (key === userClubKey) return { ...c, squad, youth: repone(youth) };
+      /* Debuts (slice 2 reales, slice 5 también sintéticos — la misma
+         maquinaria): los juveniles del rival cuyo año de debut ya llegó
+         se incorporan a la plantilla profesional. Los que son tuyos
          (filial o plantilla) no debutan aquí: existen una sola vez. */
       const quedan = [];
       const usados = new Set(squad.map(p => p.shirt).filter(n => typeof n === 'number'));
@@ -268,9 +295,80 @@ PCF.evolution.pack = (() => {
           quedan.push(y);
         }
       });
-      return { ...c, squad, youth: quedan };
+      return { ...c, squad, youth: repone(quedan) };
     });
     return { pack: { ...pack, clubs }, retired, debuts };
+  }
+
+  /* ==================================================================
+     REGENERACIÓN DE CANTERA (slice 5) — la deuda viva del tronco.
+     El pipeline de debutantes reales se agota en T+3 de la semilla: sin
+     relevo el mundo moría de viejo (medido: 438 profesionales en T+4 →
+     270 en T+10, plantillas mínimas de 8). La regeneración es orgánica:
+     hornadas de juveniles sintéticos de 14-17 años con su debut_year ya
+     asignado (al cumplir 18-19), que debutan por la misma maquinaria
+     que los reales — la transición real→sintético es gradual, no un
+     acantilado. El diseño completo está en docs/ENTRE-TEMPORADAS.md §6.
+     ================================================================== */
+
+  /* Hornada anual de un club: flujo fijo de 1-2 juveniles por verano
+     mientras la cantera no llegue a la tapa de stock (7). El control por
+     flujo — y no por stock objetivo — lo decidió la medición en node
+     (2026-12-11): el control por stock oscilaba en rachas (años sin
+     debuts seguidos de avalanchas de 33) porque la hornada tardaba años
+     en madurar, mientras que el flujo fijo estabiliza el mundo a largo
+     plazo: T+15 mide 22,5 profesionales por club, medias sanas y ~26
+     debuts anuales de liga — el ritmo real de la semilla era ~19. Los
+     nombres se recombinan del pool real de la semilla con unicidad
+     contra todo el mundo vivo (el `taken` compartido de la composición
+     entera). Determinista por club+año+índice: el mismo mundo genera la
+     misma hornada. OJO: el desplazamiento para el apellido es `>>> 8`
+     (sin signo) — con `>>` el índice podía salir negativo (bug ya
+     cazado una vez en genSyntheticSquad). */
+  function regenYouth(key, year, mediaRef, stock, pool, taken) {
+    const need = stock < 7 ? 1 + (EV.hash(key + '|ycnt|' + year) % 2) : 0;
+    const out = [];
+    if (!need || !pool.first.length || !pool.last.length) return out;
+    for (let i = 0; i < need; i++) {
+      const h = EV.hash(key + '|yrg|' + year + '|' + i);
+      let name = '';
+      for (let salt = 0; salt < 20 && !name; salt++) {
+        const hn = EV.hash(key + '|ynm|' + year + '|' + i + '|' + salt);
+        const cand = pool.first[hn % pool.first.length] + ' ' + pool.last[(hn >>> 8) % pool.last.length];
+        if (!taken.has(cand.toLowerCase())) name = cand;
+      }
+      if (!name) name = pool.first[(h + i) % pool.first.length] + ' ' + pool.last[(h + i * 7) % pool.last.length] + 'zo';
+      taken.add(name.toLowerCase());
+      const age = 14 + (h % 4);                                  // 14-17
+      /* debut al cumplir 18-19: un juvenil de 17 puede saltar ya el verano
+         siguiente; uno de 14 madura cuatro o cinco años — la mezcla con los
+         reales es gradual desde el primer verano. */
+      const debutIn = Math.max(1, (18 - age) + ((h >>> 4) % 2));
+      /* potencial anclado a la media de la casa con dispersión; ~1 de cada
+         12 es perla (84-91) — el mundo sigue produciendo estrellas propias
+         cuando los galácticos reales se retiran. El desfase medio queda en
+         +1 sobre la media de la casa (medido: el potencial de los
+         debutantes reales de la semilla supera la media de la liga — por
+         eso debutan); sin ese sesgo la calidad del mundo entraba en
+         espiral degenerativa a la baja en una década. El suelo 52 es el
+         fondo honesto de un juvenil que acabará debutando: el debutMed
+         recorta a banda 50-70 de todas formas. */
+      const pearl = (h % 12) === 0;
+      const base = Math.round(mediaRef) - 5 + ((h >>> 3) % 13);  // media-5 .. media+7
+      const pot = pearl ? 84 + ((h >>> 5) % 8) : clamp(base, 52, 88);
+      const pos = ['POR', 'DEF', 'DEF', 'DEF', 'MED', 'MED', 'MED', 'MED', 'DEL', 'DEL'][(h >>> 2) % 10];
+      const nat = ((h >>> 6) % 5 === 4 && pool.resto.length) ? pool.resto[(h >>> 6) % pool.resto.length] : pool.topNat;
+      out.push({
+        name, qid: null, position: pos,
+        nationality: nat, birth_date: null,
+        age_in_season: age,
+        debut_year: year + debutIn,
+        potential: pot,
+        potential_source: 'syn',
+        syn: true,
+      });
+    }
+    return out;
   }
 
   /* evolvePack(pack, runtimeSquad, userClubKey, targetYear, youthPlus, steps):
@@ -296,12 +394,28 @@ PCF.evolution.pack = (() => {
        En la primera transición es siempre 1 y el resultado es idéntico
        al evolvePack original de un solo paso.
      userClubKey: la clave del club en pack.clubs (club_qid) — el sel.team. */
-  function evolvePack(pack, runtimeSquad, userClubKey, targetYear, youthPlus, steps) {
+  function evolvePack(pack, runtimeSquad, userClubKey, targetYear, youthPlus, steps, opts) {
     const idx = indexPack(pack);
     const n = Math.max(1, steps || 1);
     const mine = new Set();
     (youthPlus || []).forEach(y => { const q = qidOf(y.id); if (q) mine.add(q); });
     (runtimeSquad || []).forEach(rp => { const q = qidOf(rp.id); if (q) mine.add(q); });
+
+    /* El contexto de la regeneración (slice 5): pool de nombres de la
+       semilla, unicidad contra todo el mundo vivo y los nombres del
+       usuario para la unicidad sin qid. El `taken` se siembra con los
+       nombres reales de la semilla (namePoolOf ya los recoge todos) más
+       la plantilla y el filial del usuario más los extraTaken que pasa
+       continueSeason (las plantillas sintéticas de ascensos — las dos
+       factorías de nombres inventados no pueden colisionar). */
+    const mineNames = new Set();
+    (youthPlus || []).forEach(y => { if (y && y.name) mineNames.add(String(y.name).toLowerCase()); });
+    (runtimeSquad || []).forEach(rp => mineNames.add(String(rp.raw || rp.name || '').toLowerCase()));
+    const pool = namePoolOf(pack);
+    const taken = new Set(pool.realNames);
+    mineNames.forEach(nm => taken.add(nm));
+    ((opts && opts.extraTaken) || []).forEach(nm => taken.add(String(nm || '').toLowerCase()));
+    const ctx = { pool, taken, mineNames };
 
     /* 1. la composición del mundo: n pasos anuales sobre la semilla. El año
        de cada paso se cuenta hacia atrás desde el objetivo: el paso k
@@ -313,7 +427,7 @@ PCF.evolution.pack = (() => {
     let lastDebuts = [];
     for (let k = 1; k <= n; k++) {
       const year = targetYear - n + k;
-      const step = evolveStep(world, year, userClubKey, mine);
+      const step = evolveStep(world, year, userClubKey, mine, ctx);
       world = step.pack;
       lastRetired = step.retired;
       lastDebuts = step.debuts;
@@ -369,12 +483,22 @@ PCF.evolution.pack = (() => {
   }
 
   /* La cantera envejece un año; las perlas que ya son tuyas desaparecen
-     de las listas (unicidad) y debut_year queda intacto — el reloj del
-     debut lo lee evolvePack al repartir cantera y profesionales. */
-  function evolveYouth(youth, mine) {
+     de las listas (unicidad — los reales por qid, los sintéticos por
+     nombre: no tienen qid por construcción) y debut_year queda intacto —
+     el reloj del debut lo lee evolveStep al repartir cantera y
+     profesionales. Salida honesta del filial (slice 5): quien cumple 23
+     años sin haber subido abandona la cantera — la formación no es un
+     museo. El corte a los 23 no amputa ningún debut real de la semilla
+     (el debut real más tardío medido es a los 22) y en los rivales
+     apenas muerde porque su debut_year siempre llega antes. */
+  function evolveYouth(youth, mine, mineNames) {
     return (youth || [])
-      .filter(y => !(y.qid && mine.has(y.qid)))
-      .map(y => ({ ...y, age_in_season: y.age_in_season != null ? y.age_in_season + 1 : y.age_in_season }));
+      .filter(y => {
+        if (y.qid) return !mine.has(y.qid);
+        return !(mineNames && mineNames.has(String(y.name || '').toLowerCase()));
+      })
+      .map(y => ({ ...y, age_in_season: y.age_in_season != null ? y.age_in_season + 1 : y.age_in_season }))
+      .filter(y => y.age_in_season == null || y.age_in_season < 23);
   }
 
   /* La etiqueta de la temporada siguiente: '2000/2001' → '2001/2002',
@@ -613,6 +737,7 @@ PCF.evolution.pack = (() => {
   return {
     evolvePack, nextSeasonLabel, qidOf, indexPack, debutMed,
     initComposition, rotateComposition, namePoolOf, genSyntheticSquad, evolveSynSquads,
+    regenYouth,
   };
 })();
 

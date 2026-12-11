@@ -946,7 +946,17 @@ PCF.packboot = (() => {
          y steps es 1 — idéntico a lo verificado en los slices 1-2. */
       const originYear = parseInt(origin, 10) || targetYear;
       const steps = Math.max(1, (targetYear || originYear + 1) - originYear);
-      const evolved = PCF.evolution.pack.evolvePack(pack, runtimeSquad, booted.team, targetYear, youthPlus, steps);
+      /* La memoria de composición se necesita ANTES de evolucionar: los
+         nombres de las plantillas sintéticas de ascensos entran en la
+         unicidad de la regeneración de cantera (slice 5) — las dos
+         factorías de nombres inventados no pueden colisionar. */
+      const prevPayload = readPayload() || {};
+      const compPrev = (prevPayload.comp && Array.isArray(prevPayload.comp.primera) && prevPayload.comp.primera.length)
+        ? prevPayload.comp
+        : EVP.initComposition(entry, pack);
+      const extraTaken = [];
+      Object.values(compPrev.syn || {}).forEach(sq => (sq || []).forEach(p => { if (p && p.name) extraTaken.push(p.name); }));
+      const evolved = PCF.evolution.pack.evolvePack(pack, runtimeSquad, booted.team, targetYear, youthPlus, steps, { extraTaken });
 
       /* --------------------------------------------------------------
          ROTACIÓN DE LA COMPOSICIÓN (slice 3, segunda mitad): la tabla
@@ -957,10 +967,6 @@ PCF.packboot = (() => {
          los resultados del jugador. Liga sin bolsa real de Segunda:
          cerrada, composición eterna (degradación honesta).
          -------------------------------------------------------------- */
-      const prevPayload = readPayload() || {};
-      const compPrev = (prevPayload.comp && Array.isArray(prevPayload.comp.primera) && prevPayload.comp.primera.length)
-        ? prevPayload.comp
-        : EVP.initComposition(entry, pack);
       /* Descriptores de club: el registro para los de la élite semilla,
          los metadatos reales de pack.segunda para la bolsa — nunca se
          inventan clubes, solo plantillas. */
@@ -1072,13 +1078,17 @@ PCF.packboot = (() => {
       }
       /* Los juveniles ajenos fichados para el filial cruzan la transición
          con el usuario (envejecidos un año): son un activo comprado, no
-         vuelven a su club de origen — la unicidad ya los sacó de allí. */
+         vuelven a su club de origen — la unicidad ya los sacó de allí.
+         La salida honesta del filial (slice 5) se aplica también aquí:
+         quien cumple 23 sin subir al primer equipo abandona la cantera —
+         la misma regla que la cantera propia, sin excepciones por haber
+         costado dinero (tuvieron hasta nueve años de margen para subir). */
       if (Array.isArray(youthPlus) && youthPlus.length) {
         payload.youthPlus = youthPlus.map(y => ({
           id: y.id, name: y.name, short: y.short, pos: y.pos,
           age: y.age != null ? y.age + 1 : y.age,
           potential: y.potential, club: y.club
-        }));
+        })).filter(y => y.age == null || y.age < 23);
       }
       /* Estado de carrera (slice 4): la memoria que cruza las temporadas.
          Se compone del career del payload anterior más el cierre real de

@@ -1,3 +1,68 @@
+## SESION 2026-12-11 (tarde): SLICE 5 — REGENERACIÓN DE CANTERA A MEDIO PLAZO: el mundo ya no muere en T+3
+
+- LA DEUDA VIVA MAYOR DEL TRONCO SALDADA. Antes el pipeline de debutantes
+  reales se agotaba tras el último debut_year de la semilla (La Liga
+  2000/01: nada más allá de 2003) y el mundo moría de viejo — medido en
+  node: 438 profesionales en T+4 caían a 270 en T+10 con plantillas
+  mínimas de 8. Diseño decidido y documentado en docs/ENTRE-TEMPORADAS.md
+  §6 (slice 5) antes de codificar, con las constantes afinadas por
+  medición (la primera propuesta de control por stock oscilaba en rachas;
+  la ganadora es control por FLUJO: 1-2 juveniles/club/verano bajo tapa
+  de stock 7 — T+15 estabiliza en 22,5 profesionales/club, medias sanas
+  ~66, ~26 debuts anuales de liga).
+- IMPLEMENTADO:
+  · evolution.js — regenYouth: hornadas sintéticas de 14-17 años con
+    debut_year al cumplir 18-19 que debutan por la MISMA maquinaria que
+    los reales (transición gradual, no acantilado: medida exacta en el
+    oráculo — 2002 mezcla 19 reales+2 sintéticos, 2003 18+9, 2004 ya
+    100% sintéticos). Potencial anclado a la media de la casa con sesgo
+    +1 (dato real: los que debutan están por encima de la media; sin el
+    sesgo el mundo entraba en espiral a la baja) y perlas 84-91 una de
+    cada 12 — el máximo de la liga se mantiene 88-90 a T+15. Nombres
+    recombinados del pool real con unicidad contra todo el mundo vivo
+    (>>> 8 sin signo, el bug ya cazado una vez). syn:true, sin qid ni
+    hechos — la no-contaminación de la Base de datos es estructural.
+  · Unicidad sin qid (la regla de oro completada): los reales van por
+    qid desde el slice 2; los sintéticos no tienen qid — mineNames
+    (nombres normalizados de plantilla+filial del usuario) los saca del
+    mundo tanto en canteras como en plantillas. Verificado en node con
+    el nombre display exacto (la normalización de mayúsculas era el
+    riesgo de cableado) y en el mercado dos veranos.
+  · Salida honesta del filial a los 23 (no 22: cinco debutantes reales
+    de la semilla debutan a los 22 — medido antes de decidir): la
+    cantera no es un museo, el reloj presiona al míster. Se aplica
+    uniforme a todos los clubes y a los youthPlus comprados al cruzar
+    la transición.
+  · packboot.continueSeason: comp.syn se lee ANTES de evolucionar y sus
+    nombres entran en extraTaken — las dos factorías de sintéticos
+    (ascensos y cantera) no colisionan.
+- VERIFICADO end-to-end con tools/visual/smoke-cantera-regen.mjs 24/24
+  PASS 0 errores JS — cinco transiciones reales Madrid 2000/01→2005/06:
+  T+1 exactamente 15 debuts reales y ni un sintético, mezcla exacta
+  T+2/T+3 contra el oráculo (24/29), T+4 el mundo NO muere (15 debuts
+  donde antes había exactamente 0), T+5 relevo sostenido (31), liga
+  sana (20 equipos, mínimo 19, media 23,9), regla de oro sin qid exacta
+  y sostenida, salida a los 23 sin museo y cantera viva, sin qid en
+  ningún sintético. Regresión entera en verde: entretemporada 13/13,
+  cantera 24/24, multiple 25/25, ascensos 40/40, filial, retro,
+  npm test 18/18, build.
+- OJO harness (trampas medidas): los ids posicionales de la cantera
+  (Q8682-y5) empiezan con Q+dígitos — el discriminador de qid real va
+  anclado (/^Q\d+$/); y el índice ligero solo lleva apellidos cortos
+  que en los sintéticos salen del pool real y colisionan con reales
+  vivos (Igor Jauregi) — la unicidad NUNCA se verifica por apellido
+  corto, sino en la composición con el nombre display exacto y en el
+  mercado.
+- CONTINUACIÓN NATURAL, en orden (la línea del mundo vivo queda cerrada):
+  · candidato 2 del usuario: composición panorámica integrada empezando
+    por el launcher (item 1 del brief original — leer docs/ROADMAP.md
+    sección correspondiente antes de tocar nada)
+  · deuda viva menor del tronco: continuidad de empleados/táctica entre
+    temporadas, economía degradada en Segunda, reputación con
+    consumidores reales
+  · los candidatos de siempre del ROADMAP cuando no haya línea viva
+    (medias reales FIFA/FC vía SoFIFA es prioridad alta declarada)
+
 ## SESION 2026-12-11 (mañana II, paralela nocturna): SLICE 4 EXTENDIDO — careerId anti-contaminación, presupuesto escalado por mérito y memoria con nombres crudos
 
 - INTEGRACIÓN LIMPIA: esta sesión arrancó antes de que la diurna
