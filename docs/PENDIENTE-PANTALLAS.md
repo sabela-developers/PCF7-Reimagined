@@ -1,3 +1,49 @@
+## LÍNEA DE COHESIÓN CERRADA CON NÚMEROS — TRUEQUE ACEPTABLE, SIN COSTE ESTRUCTURAL (2026-12-11 noche V)
+
+Tanda de cierre de la línea de cohesión. Diseño previo, inventarios completos
+y decisión quedan en `docs/TACTICA-COHESION.md` §8 — leerlo antes de reabrir
+esta línea.
+
+HECHO:
+- Criterio fijado ANTES de medir: no exigir que el desacople sea «malo»,
+  exigir que no sea gratis ni dominante. Umbrales explícitos de beneficio
+  material, coste físico material y dominancia frente a alternativas
+  coherentes.
+- Inventario residual medido con la sonda nueva
+  `tools/_probe-exploit-residual.mjs` (Málaga-Zaragoza J1, cirugía save/load,
+  N=20000 por brazo, 7 brazos). Desacople terminal: GC **−0.041 ±0.008**,
+  GF +0.011 ±0.017, difG +0.052 ±0.018, pero paga **−0.61 forma/partido** y
+  **+1.10 ±0.46pp** de lesión. No domina: el coherente alto mejora mucho la
+  diferencia total; el muro defiende al menos igual con mucho menos coste.
+  Conclusión: es una opción más de la frontera ataque/defensa/desgaste, no
+  un exploit gratis.
+- Inventario de marcaje medido con `tools/_probe-marking-inventory.mjs`:
+  coberturas DEF/MED/DEF+MED/TODO y cruce 3×3 presión×bloque. El beneficio
+  de DEF+MED es constante (−0.0220 concedeMul) en todas las celdas con
+  cohesión 100 — NO crece con presión baja —, cuesta −0.0092 atkMul y +0.18
+  wear; en desacople geométrico baja al 80% por la erosión ya existente.
+  Marcaje en bloque bajo es futbolísticamente legítimo. Término DESCARTADO,
+  sin penalización inventada.
+- DECISIÓN: salida a) — se declara el trueque aceptable y **la línea
+  geométrica queda cerrada sin implementar coste estructural**. No se tocó
+  `public/js/league.js` ni `public/js/app.js` ni `public/css/styles.css`;
+  tampoco harnesses permanentes. Las dos sondas son evidencia reproducible,
+  no regresión permanente.
+- Regresión del subconjunto obligatorio en verde: ambas sondas nuevas PASS,
+  `tools/_probe-geocoh.mjs` PASS (control 100/1.0000/1.0000 y desacople
+  70/1/30 intactos), `npm test` 18/18, `npm run build` PASS.
+
+SIGUIENTE PASO RECOMENDADO: la línea de cohesión NO debe reabrirse salvo
+cambio del modelo de desgaste/rotaciones o decisión nueva del usuario. La
+siguiente prioridad alta encolada es la spec de **medias reales FIFA/FC vía
+SoFIFA** en `docs/ROADMAP.md` (sección «Spec: medias reales FIFA/FC»); antes
+de proponer trabajo hay que leer esa spec y lo ya verificado por
+`smoke-sofifa.mjs`, `smoke-2010.mjs` y `smoke-2024.mjs`, porque parte está
+hecha. Pieza pequeña pendiente si se busca algo acotado: i18n de
+`tacpro.html`, hoy español fijo.
+
+---
+
 ## COHESIÓN GEOMÉTRICA — SLICE PRESIÓN/BLOQUE CERRADO Y MEDIDO (2026-12-11 noche IV)
 
 Tanda de auto_devin sobre la línea de cohesión. Diseño, implementación,

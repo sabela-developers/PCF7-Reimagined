@@ -694,3 +694,257 @@ de la regresión. Los harnesses sensibles a la nueva pestaña GENERAL se
 repitieron contra el HEAD final (`smoke-tactica-general` y `smoke-tacpro`);
 los harnesses de motor no cambian su resultado porque el diff de league.js
 que entró en `7bd0124` es exactamente el que ya habían medido.
+
+## 8. CIERRE DE LA LÍNEA — INVENTARIO DEL RESIDUO Y DECISIÓN (diseño antes del código, 2026-12-11 noche V)
+
+Esta sección abre la tanda de cierre pedida después de §7. Antes de medir
+quedó fijado el criterio con el que se leerían los números, para no convertir
+la medición en una coartada posterior. El diseño previo queda conservado en
+§8.1-§8.2 y la decisión medida en §8.3-§8.5. Nada de lo escrito aquí autorizó
+por sí solo tocar `public/js/league.js` — y de hecho la decisión final fue no
+tocarlo.
+
+### 8.1 Pregunta exacta y criterio de decisión fijado antes de medir
+
+La pregunta NO es «¿es malo el desacople?» —una táctica legítima puede ser
+buena si se paga— sino si presión máxima + bloque hundido sigue siendo un
+exploit porque el hueco entre líneas no paga coste suficiente. El criterio
+queda fijado así:
+
+1. **Beneficio material**: el residuo solo puede abrir un coste nuevo si el
+   desacople terminal conserva una reducción de goles encajados material y
+   medible contra control. Con el banco Málaga-Zaragoza se considera
+   material una diferencia de al menos 0.025 goles/partido y además
+   significativa con el error estándar de la propia medición. Si no llega,
+   se documenta la potencia estadística; no se maquilla ruido.
+2. **Coste físico material**: el desgaste se considera coste suficiente
+   para discutir trueque —no gratis— si contra control el dibujo pierde al
+   menos 0.30 puntos de forma por partido o aumenta al menos 1.0 punto
+   porcentual la probabilidad de lesión por partido. Ancla de magnitud:
+   0.30 puntos/jornada son más de 11 puntos de forma acumulados en una
+   liga de 38 si no hay compensación; 1.0pp son ~0.4 lesiones extra por
+   temporada. Que el coste exista no demuestra que sea «suficiente» en
+   abstracto, pero sí impide seguir llamando gratis al beneficio.
+3. **Dominancia frente a opciones coherentes**: el vector comparado es
+   GF (más es mejor), GC (menos es mejor), forma (perder menos es mejor)
+   y lesiones (menos es mejor). El desacople solo se declara dominante si
+   no empeora ninguna componente relevante frente a una alternativa
+   coherente y mejora al menos una con evidencia estadística/material. Si
+   presión alta + bloque alto ofrece más ataque a cambio de más desgaste,
+   o el muro ofrece más defensa a cambio de menos ataque, eso NO es
+   dominancia: es una frontera de trueques.
+4. **Regla de salida**:
+   - entra coste estructural si el beneficio defensivo material sobrevive
+     sin coste físico material, o si pese al coste el desacople domina a
+     las opciones coherentes;
+   - se cierra sin coste si el desacople paga un coste físico material y
+     queda como una opción más de la frontera, sin dominar a las
+     alternativas coherentes;
+   - si el efecto es demasiado pequeño para el N razonable, la salida es
+     declarar evidencia insuficiente con la potencia encima de la mesa,
+     nunca inventar un coeficiente.
+
+Si entra coste estructural será UN solo término acotado en la agregación
+defensiva, conceptualmente distinto de la cohesión: la cohesión erosiona
+ejecución; el coste estructural representa el hueco real entre la presión y
+el bloque. Regla dura innegociable: fábrica 100/1.0000/1.0000 bit a bit y
+los brazos históricos sin cambios. El coeficiente, si hace falta, se
+anclará a un concedeMul terminal explícito antes de implementarlo.
+
+Medición prevista: mismo prepartido Málaga-Zaragoza J1 por cirugía
+save/load, N=20000 por brazo y las mismas series de semillas. Brazos:
+control, presión alta sola, bloque hundido solo, presión alta + bloque
+alto coherente, muro, desacople moderado y desacople terminal. N=20000
+deja el error estándar independiente conservador de una diferencia de GC
+en torno a ±0.011 goles/partido (suficiente para el efecto esperado de
+~0.037) y el de GF en torno a ±0.023; la lesión queda en el borde de
+potencia (~±0.9pp para una diferencia esperada de ~0.9pp), así que se
+interpretará junto al coste de forma, que es casi determinista en este
+banco.
+
+### 8.2 Criterio del inventario de marcaje sin presión
+
+Antes de medir, la definición futbolística queda acotada: **marcaje
+individual en bloque bajo no es una contradicción automática**. Un bloque
+hundido puede perfectamente encimar al delantero que entra en la zona de
+verdad; de hecho es una forma corriente de defender el área. La sospecha
+más fuerte sería marcaje individual pasivo lejos del área —seguir al hombre
+sin presión colectiva al portador— porque estira a los marcadores sin ganar
+nada estructural, pero el modelo no codifica la posición del rival marcado
+como una pieza persistente: `arrow_mark` es una instrucción individual por
+slot. Por tanto el inventario no buscará excusas para penalizar; buscará si
+hay un beneficio desproporcionado o una interacción robusta.
+
+Se medirán dibujos quirúrgicos con marcaje explícito por líneas (DEF,
+MED, DEF+MED y todos los jugadores de campo) cruzados con presión
+baja/neutra/alta y bloque bajo/neutral/alto. Para cada dibujo se registran
+`marking`, `markLoad`, `chaos`, actores, `atkMul/concedeMul`, `wear`,
+cohesión y ejecución. Solo cabría proponer un término si apareciera una de
+estas evidencias:
+
+- el marcaje da un beneficio material en configuraciones pasivas sin coste
+  físico/ofensivo suficiente;
+- o su beneficio es sistemáticamente mayor precisamente cuando la presión
+  es baja, lo que sí sugeriría una incoherencia no cobrada.
+
+Si el beneficio es aproximadamente constante —la agregación actual es
+lineal e independiente— y ya paga ataque/desgaste, el resultado correcto
+es DESCARTAR el término documentadamente, como se hizo con amplitud y con
+los cruces de flechas. No se inventarán penalizaciones por completitud.
+
+### 8.3 Inventario medido del residuo presión/bloque
+
+Sonda nueva: `tools/_probe-exploit-residual.mjs` — no es brazo permanente de
+regresión, es el instrumento acotado de esta decisión. Mismo prepartido
+Málaga-Zaragoza J1, cirugía save/load, N=20000 por brazo, mismas series de
+semillas. Los errores son independientes/conservadores: las series arrancan
+igual pero el consumo de azar diverge entre brazos. Artefacto completo en
+`artifacts/tactica/exploit-residual-N20000.json` (gitignored). Resultado de
+la pasada verificada, 0 errores JS y 0 fallos de sanidad:
+
+| brazo | atkMul | concedeMul | wear | coh/ejec | GF/partido | GC/partido | difG/partido | forma/partido | lesión/partido |
+|---|---:|---:|---:|---|---:|---:|---:|---:|---:|
+| control | 1.0000 | 1.0000 | 0.00 | 100/1.00 | 2.692 ±0.012 | 0.588 ±0.005 | +2.104 ±0.013 | −3.50 | 29.75% ±0.32 |
+| presión alta sola | 1.0336 | 0.9581 | 0.87 | 100/1.00 | 2.789 ±0.012 | 0.561 ±0.005 | +2.228 ±0.013 | −4.20 | 30.86% ±0.33 |
+| bloque hundido solo | 0.9712 | 0.9647 | 0.00 | 100/1.00 | 2.619 ±0.012 | 0.567 ±0.005 | +2.052 ±0.013 | −3.50 | 29.92% ±0.32 |
+| presión alta + bloque alto | 1.0506 | 0.9761 | 0.99 | 100/1.00 | 2.833 ±0.012 | 0.572 ±0.005 | +2.261 ±0.013 | −4.30 | 30.91% ±0.33 |
+| muro | 0.9415 | 0.9123 | 0.41 | 82/0.88 | 2.539 ±0.011 | 0.537 ±0.005 | +2.002 ±0.013 | −3.83 | 30.16% ±0.32 |
+| desacople moderado | 1.0070 | 0.9708 | 0.38 | 90/0.93 | 2.717 ±0.012 | 0.566 ±0.005 | +2.150 ±0.013 | −3.81 | 30.44% ±0.33 |
+| desacople terminal | 1.0014 | 0.9383 | 0.75 | 70/0.80 | 2.703 ±0.012 | 0.547 ±0.005 | +2.156 ±0.013 | −4.11 | 30.85% ±0.33 |
+
+Diferencias del desacople terminal contra control:
+
+- GF **+0.011 ±0.017** (z=0.7): ruido compatible con cero; no compra ataque.
+- GC **−0.041 ±0.008** (z=−5.4): beneficio defensivo material y significativo,
+  por encima del umbral fijado de 0.025.
+- diferencia de goles **+0.052 ±0.018** (z=2.9): en el partido aislado sigue
+  siendo una opción efectiva, no una trampa automática.
+- forma **−0.61 puntos/partido** frente a control: coste físico material por
+  encima del umbral 0.30 fijado antes de medir.
+- lesiones **+1.10 ±0.46pp** (z=2.4); la delta exacta esperada por el canal
+  mecánico de wear es +0.90pp. Con N=20000 la lesión quedaba en el borde de
+  potencia previsto, pero aquí además salió significativa; la conclusión no
+  depende de inflar ese dato porque el coste de forma ya es material y casi
+  determinista.
+
+La comparación decisiva no es solo contra control. Parejas del terminal
+frente a las alternativas coherentes (diferencia terminal − alternativa,
+error independiente conservador):
+
+| alternativa | GF | GC | difG | forma | lesión | lectura |
+|---|---:|---:|---:|---:|---:|---|
+| presión alta sola | −0.086 ±0.017 | −0.014 ±0.008 | −0.072 ±0.018 | +0.097 | −0.01pp ±0.46 | menos ataque y menos diferencia total, algo mejor defensa y algo menos desgaste |
+| bloque hundido solo | +0.084 ±0.017 | −0.020 ±0.008 | +0.104 ±0.018 | −0.607 | +0.93pp ±0.46 | mejor en el partido aislado, pagado con forma y lesiones |
+| presión alta + bloque alto | −0.130 ±0.017 | −0.025 ±0.008 | −0.105 ±0.018 | +0.194 | −0.06pp ±0.46 | el coherente alto rinde mejor en diferencia total; el desacople defiende más y desgasta menos |
+| muro | +0.164 ±0.016 | +0.010 ±0.007 | +0.154 ±0.018 | −0.274 | +0.69pp ±0.46 | el muro defiende al menos igual con mucho menos desgaste; el desacople ataca mucho más |
+| desacople moderado | −0.014 ±0.017 | −0.019 ±0.008 | +0.006 ±0.018 | −0.298 | +0.41pp ±0.46 | progresión gradual: más beneficio defensivo a cambio de más coste |
+
+Ninguna de esas filas es dominancia estricta del desacople. Contra el
+coherente alto cambia ataque por defensa/desgaste; contra el muro cambia
+defensa/desgaste por ataque; contra el bloque solo mejora el partido aislado
+pero paga coste físico material. La frontera queda legible: presión alta es
+la opción ofensiva cara, muro la opción defensiva que renuncia a atacar, y
+desacople una variante intermedia de presión defensiva —ya gravada por la
+cohesión— que paga físicamente sin regalar la contra.
+
+### 8.4 Inventario medido del marcaje individual sin presión
+
+Sonda nueva: `tools/_probe-marking-inventory.mjs`. El control sin marcaje
+queda neutro bit a bit; `markLoad` no viaja en el informe público y la sonda
+lo reconstruye con la fórmula exacta de `tacticalReport`, validación cruzada
+contra `wear` en geometría neutra (`wear = markLoad×0.45` con error de
+máquina). Artefacto en `artifacts/tactica/marking-inventory.json`.
+
+Cobertura en geometría neutra (4-4-2 Rombo del banco):
+
+| dibujo | actores/slots | marking | markLoad | chaos | atkMul | concedeMul | wear |
+|---|---|---:|---:|---:|---:|---:|---:|
+| sin marcaje | 0 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 0.00 |
+| marca DEF | 4 · slots 1-4 | 0.1732 | 0.1789 | 0.0000 | 0.9957 | 0.9896 | 0.08 |
+| marca MED | 4 · slots 5-8 | 0.1934 | 0.2105 | 0.0000 | 0.9952 | 0.9884 | 0.09 |
+| marca DEF+MED | 8 · slots 1-8 | 0.3665 | 0.3895 | 0.0000 | 0.9908 | 0.9780 | 0.18 |
+| marca TODO | 10 · slots 1-10 | 0.5466 | 0.6105 | 0.0000 | 0.9863 | 0.9672 | 0.27 |
+
+El cruce 3×3 presión baja/neutra/alta × bloque bajo/neutro/alto con marcaje
+DEF+MED da el resultado decisivo:
+
+- el coste ofensivo del marcaje es **exactamente −0.0092 de atkMul** en las
+  nueve celdas;
+- el beneficio defensivo es **exactamente −0.0220 de concedeMul** en todas
+  las celdas con cohesión 100, incluidas presión baja + bloque bajo,
+  presión baja + bloque neutro y presión neutra + bloque bajo;
+- en las dos celdas ya castigadas por desacople geométrico (cohesión 70,
+  ejecución 80%) el beneficio baja a **−0.0176**, exactamente el 80% —la
+  erosión general ya existente, no una interacción nueva del marcaje;
+- el coste de wear es **+0.18** en las nueve celdas y `chaos/runLoad`
+  quedan en cero: el marcaje no genera desorden ni carrera fantasma.
+
+No aparece ninguna de las dos evidencias exigidas en §8.2. El beneficio no
+crece cuando la presión es baja; es lineal e independiente, como la propia
+agregación promete. Tampoco es gratis: paga ataque y desgaste. Que marcaje
+TODO pueda ser una opción fuerte sería una discusión de equilibrio de
+coeficientes, no evidencia de una contradicción geométrica. Además la
+premisa futbolística queda descartada por la mitad más importante: marcaje
+individual en bloque bajo es legítimo y corriente defendiendo el área.
+
+**Decisión sobre marcaje: DESCARTADO.** No entra término de cohesión ni
+coste estructural por marcaje sin presión. Es el mismo tipo de cierre que
+amplitud/carriles y cruces de flechas: evidencia insuficiente, penalización
+no inventada.
+
+### 8.5 Decisión explícita de cierre de la línea geométrica
+
+Aplicando el criterio fijado antes de medir:
+
+1. el beneficio defensivo residual del desacople terminal existe y es
+   material (−0.041 goles/partido contra control en este banco);
+2. el beneficio NO es gratis: paga −0.61 puntos de forma por partido y
+   alrededor de +1pp de probabilidad de lesión respecto al control;
+3. el desacople no domina a las alternativas coherentes: el coherente alto
+   produce mucho mejor diferencia de goles y el muro defiende al menos
+   igual con mucho menos coste físico; cada opción ocupa un punto distinto
+   de la frontera ataque/defensa/desgaste.
+
+**Decisión: se declara el trueque aceptable y se cierra la línea geométrica
+sin implementar coste estructural.** Es la salida a) del encargo. El
+desacople presión máxima + bloque hundido queda como una identidad táctica
+arriesgada pero legible: ejecuta peor por cohesión, desgasta de verdad y no
+domina al resto del banco. No se añade el término del hueco porque la
+evidencia medida no lo exige bajo el criterio fijado; añadirlo ahora sería
+un reequilibrio por intuición, exactamente lo que esta tanda venía a evitar.
+
+Consecuencia innegociable: **no se toca `public/js/league.js`** en esta
+tanda. La fábrica sigue 100/1.0000/1.0000 bit a bit y los brazos históricos
+no cambian porque no hay cambio de motor alguno. Las sondas quedan como
+evidencia reproducible de la decisión, no como invariante permanente de
+regresión; `_probe-geocoh.mjs` y `mide-tactica-real.mjs` no necesitan
+actualización de predicciones.
+
+Límite honesto de la medida: el banco es un partido aislado y no convierte
+la pérdida acumulada de forma en goles futuros. Esa limitación no juega a
+favor del exploit: significa que el coste físico de la tabla es si acaso
+conservador. Si en el futuro cambia el modelo de recuperación/rotaciones o
+el usuario decide que el hueco presión/bloque debe ser peor por realismo,
+habrá que reabrir con medición nueva; con los datos de hoy no hay coeficiente
+estructural honesto que implementar.
+
+### 8.6 Verificación de cierre
+
+Subconjunto honesto exigido para una tanda que solo cambia documentación y
+sondas — el motor y los harnesses permanentes quedaron byte a byte intactos:
+
+1. `node tools/_probe-exploit-residual.mjs http://127.0.0.1:5194/ 20000` —
+   PASS, 0 errores JS y 0 fallos de sanidad; artefacto N=20000 citado en §8.3.
+2. `node tools/_probe-marking-inventory.mjs http://127.0.0.1:5194/` —
+   PASS, 0 errores JS y 0 fallos de sanidad; control neutro bit a bit y
+   validación `wear = markLoad×0.45` en la cobertura.
+3. `node tools/_probe-geocoh.mjs` — PASS, 0 errores JS y 0 fallos; control
+   100/1.0000/1.0000, brazos históricos intactos y desacople terminal
+   70/1/30 con 1.0013/0.9387, exactamente la regresión de §7.
+4. `npm test` — **18/18 PASS**.
+5. `npm run build` — PASS (warnings esperados de scripts clásicos).
+
+No se ejecutó la batería completa de smokes porque no cambió ni una coma de
+`public/js/league.js`, `public/js/app.js`, `public/css/styles.css` ni de los
+harnesses permanentes; la geometría verificada quedó además cubierta por la
+sonda permanente `_probe-geocoh`.
