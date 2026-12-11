@@ -1,3 +1,43 @@
+## COLA DEL USUARIO (2026-12-11 mediodía, petición explícita): TÁCTICA — paridad completa con la pizarra original
+
+El usuario ha encargado EXPRESAMENTE esta línea y en este orden de
+prioridad ("a, b y c"). Referencia original viva:
+`C:\Users\jquin\Downloads\pizarra_t_ctica_simulador_2d.html`
+(~99 KB, autocontenida). Estado: la pizarra horizontal ya está integrada
+y verificada (d613c29) — esto es lo que FALTA:
+
+a) PARIDAD VISUAL TOTAL con el original — pasada comparativa pantalla a
+   pantalla y pulido de todo lo que difiera. Inventario inicial de
+   candidatos medidos en el original: estela del balón (`ball.trail`,
+   l.615), iconos de rol en las chapas, iluminación de carriles de
+   ataque durante la simulación, acabado del marcador/crónicas. El
+   criterio es el aspecto del original, no medir diffs literales (regla
+   del proyecto: fidelidad de espíritu) — pero el usuario quiere el
+   MISMO nivel de espectáculo visual.
+
+b) FUNCIONES DEL ORIGINAL NO PORTADAS — la grande medida en inventario:
+   **planes tácticos A/B/C** (`createTacticSlot`, l.555: cada plan
+   guarda SU formación, SU línea de presión, SUS carriles de ataque y
+   SUS flechas por defecto, con selector rápido en cabecera, l.197-199)
+   — el usuario dibuja hasta tres identidades tácticas completas y las
+   conmuta de un clic. También: **carriles de ataque conmutables**
+   (banda izquierda/carril central/banda derecha, l.1078-1080) que se
+   iluminan y gobiernan el ataque — hoy apenas hay rastro en tacsim.js
+   (6 coincidencias de lane/trail/plan en todo el archivo). Y los
+   comportamientos finos por rol del motor original.
+
+c) LAS FLECHAS EN EL PARTIDO REAL — hoy lo dibujado persiste en
+   tactics.advanced y gobierna el laboratorio; el encargo es que se
+   VEA y pese en la simulación de los partidos de verdad. Inventario
+   honesto pendiente de cuánto influye ya `runs/marking` en playNext:
+   verificar primero qué multiplicadores existen y hacerlo visible
+   (informe táctico, crónica o efecto medible) antes de amplificarlo.
+
+OJO coordinación: la línea entre-temporadas sigue con auto_devin
+(slice 8 en curso a las 12:45). Esta cola es territorio INDEPENDIENTE
+(tacsim.js/app.js táctica) — ejecutable en paralelo sin colisión casi
+total, salvo app.js compartido en puntos pequeños.
+
 ## SESION 2026-12-11 (tarde IV): SLICE 7 — ECONOMÍA DEGRADADA EN SEGUNDA — saldada la primera deuda viva del tronco
 
 - CONTEXTO: la panorámica del launcher sigue PENDIENTE DE VALIDACIÓN del
