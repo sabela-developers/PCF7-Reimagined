@@ -1908,7 +1908,11 @@ PCF.league = (() => {
   function gateEstimate(price = S.ticket, factor = 1) {
     const appeal = S.upgrades.reduce((s, id) => s + (D.stadiumUpgrades.find(u => u.id === id)?.appeal || 0), 0);
     const pos = S.results.length ? positionOf(U) : 8;
-    const demand = (0.8 + appeal + (pos <= 4 ? 0.06 : pos >= 15 ? -0.08 : 0)) * factor;
+    /* La demanda lleva el factor de división del payload (slice 7): en
+       Segunda la grada se vacía aunque el estadio sea el mismo — el aforo
+       no encoge, la gente deja de ir. Sin la clave (partidas legadas o la
+       liga inventada de fábrica) el factor es 1, como siempre. */
+    const demand = (0.8 + appeal + (pos <= 4 ? 0.06 : pos >= 15 ? -0.08 : 0)) * factor * (D.gateDemand || 1);
     const priceFactor = Math.pow(3500 / price, 0.75);
     const attendance = Math.round(Math.min(S.capacity, S.capacity * demand * priceFactor));
     return { attendance, income: attendance * price / 1e6, fill: attendance / S.capacity };

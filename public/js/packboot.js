@@ -89,6 +89,10 @@ PCF.packboot = (() => {
       D.baseWages = p.economy.baseWages;
       D.tvIncome = p.economy.tvIncome;
       D.stadiumCapacity = p.economy.stadiumCapacity;
+      /* Factor de demanda de taquilla (slice 7): en Segunda la grada se
+         vacía aunque el aforo no encoja. Payloads legados sin la clave:
+         demanda intacta, como siempre. */
+      D.gateDemand = typeof p.economy.gateDemand === 'number' ? p.economy.gateDemand : 1;
     }
     D.youth = Array.isArray(p.youth) ? p.youth : [];
     if (Array.isArray(p.youthPlus) && p.youthPlus.length) D.youthPlus = p.youthPlus;
@@ -668,12 +672,21 @@ PCF.packboot = (() => {
     }));
 
     // Economía escalada por la fuerza del equipo (en millones, escala del motor).
+    // Slice 7 — degradación de división: la televisión y la bolsa de fichajes
+    // son dinero de la élite; en Segunda se desploman (×0.25 / ×0.5) aunque la
+    // fuerza del club no cambie. El aforo NO se degrada — el estadio es físico
+    // y no encoge; lo que cae es la demanda (gateDemand: la grada se vacía).
+    // Las nóminas tampoco se degradan: esa presión es la honestidad del
+    // descenso. En la élite los factores son 1 — bit a bit lo de siempre.
+    const divEco = (xray && Number(xray.div)) || 1;
+    const segundaEco = divEco === 2;
     const economy = {
       startMoney: Math.round(400 + userStrength * 16),
-      startBudget: Math.round(200 + userStrength * 8),
+      startBudget: Math.round((200 + userStrength * 8) * (segundaEco ? 0.5 : 1)),
       baseWages: Math.round(20 + userStrength * 0.6),
-      tvIncome: Math.round(8 + userStrength * 0.2),
-      stadiumCapacity: Math.round((15000 + userStrength * 450) / 100) * 100
+      tvIncome: Math.max(1, Math.round((8 + userStrength * 0.2) * (segundaEco ? 0.25 : 1))),
+      stadiumCapacity: Math.round((15000 + userStrength * 450) / 100) * 100,
+      gateDemand: segundaEco ? 0.65 : 1
     };
 
     // Índice ligero de jugadores de TODA la liga para las carreras
@@ -1037,6 +1050,10 @@ PCF.packboot = (() => {
       const segundaName = ((pack.segunda || [])[0] || {}).league || '';
       const xray = rot.closed ? null : {
         teams: leagueIds.map(id => descMap[id]).filter(Boolean),
+        /* La división de la temporada NUEVA (tras la rotación): la economía
+           de derive se degrada con ella — el ascendido cobra ya como club
+           de la élite y el descendido como lo que es (slice 7). */
+        div: rot.div,
         /* El nombre de la liga sigue la división: la élite es la del
            registro ('La Liga', 'Premier League'); el descenso lleva el
            nombre real del metadato ('Segunda División', 'Championship'). */

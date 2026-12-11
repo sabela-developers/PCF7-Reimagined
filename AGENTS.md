@@ -574,6 +574,22 @@ en  — leerlo antes de tocar el manager.
   solo uso). OJO: la baja quirúrgica (quitar un titular de L.state.squad
   antes de pulsar next-season) ejerce exactamente el mismo camino de
   hueco que una retirada del verano — útil como patrón de harness.
+- `node tools/visual/smoke-economia-segunda.mjs` — e2e de la ECONOMÍA
+  DEGRADADA EN SEGUNDA (slice 7 de entre-temporadas, 2026-12-11 tarde IV —
+  diseño e inventario en docs/ENTRE-TEMPORADAS.md): control de
+  no-regresión en Primera bit a bit (TV/presupuesto/demanda/aforo de
+  siempre), descenso del Madrid con TV ×0.25 exacta (24→6) inyectada en
+  D y cobrada en el ledger real, presupuesto ×0.5 exacto (832→416) con la
+  noticia del diario anunciando la cifra degradada, AFORO INTACTO (el
+  estadio no encoge — invariante física), demanda de taquilla ×0.65
+  exacta medida por gateEstimate (40480→26312), nóminas SIN degradar (la
+  presión honesta del descenso: ingresos a la cuarta parte, estructura
+  intacta) y ascenso de vuelta con restauración completa (la degradación
+  no es pegajosa). OJO: la taquilla real solo se compara en partidos de
+  LIGA (tag 'J{n}' del ledger — la copa apila ×1.1 y contamina) y la
+  cifra de la noticia de presupuesto viaja escalada por moneyEraK y
+  formateada por locale — computar la expectativa con la fórmula del
+  propio juego dentro del evaluate.
 
 ## Marco del escenario (2026-12-06, corregido 2026-12-10 y 2026-12-11)
 

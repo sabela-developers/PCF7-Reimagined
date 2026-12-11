@@ -806,6 +806,131 @@ quiera jugar sueltas.
     contra 5s en solo) — repetido en solo pasa siempre; no es
     regresión, es paralelismo extremo del entorno.
 
+- **Slice 7 — Economía degradada en Segunda** (la primera deuda viva del
+  tronco). DISEÑO DECIDIDO ANTES DE CODIFICAR (2026-12-11 tarde IV),
+  tras inventario honesto verificado en el código:
+
+  Inventario (todo medido en los ficheros vivos):
+  · **Toda la economía escala por fuerza del club y es ciega a la
+    división**: `derive` (packboot.js) computa
+    `startMoney = 400+s·16`, `startBudget = 200+s·8`,
+    `tvIncome = 8+s·0.2`, `stadiumCapacity = 15000+s·450` donde s es la
+    fuerza del metadato del club — que NO cambia al descender. Un
+    Madrid (s≈79) en Segunda cobra los mismos ~24 M de televisión por
+    jornada que en Primera y la directiva anuncia el mismo presupuesto
+    de grande. Es la mentira económica que quedaba: el descenso duele
+    deportivamente pero no en la caja.
+  · **Consumidores reales de cada pieza**: `tvIncome` se ingresa por
+    partido de LIGA (playLiga — las copas no pagan TV). `startBudget`
+    se redérive cada transición y se multiplica por el factor de mérito
+    de la tabla (1.5/1.25/1.1/1 — composición multiplicativa). La
+    taquilla vive en `gateEstimate`: demanda = (0.8 + appeal + factor
+    de posición) × factor de copa, sin NINGÚN factor de división — el
+    mismo club llena igual en Segunda que en Primera. `stadiumCapacity`
+    es el aforo físico (las obras lo aumentan). Las nóminas son por
+    jugador (marketWage) — honestas por construcción.
+  · **Lo que NO es la deuda**: `startMoney` solo se consume al nacer la
+    carrera (en continuaciones la caja arrastrada manda) — muerto para
+    este problema salvo `econCoef` de los cursos, que escala por
+    categoría del club y no por división (decisión: un grande en
+    Segunda sigue siendo un grande — no se degrada). Los premios de
+    copa son de la competición, igual en cualquier división; Europa ya
+    se apaga en Segunda desde el slice 3. `baseWages` es dato muerto
+    desde la tanda de seguros (nóminas por jugador).
+  · **La taquilla es la pieza dominante**: medido en la curva — un club
+    de s≈79 llena ~50 000 localidades y la taquilla supera con creces a
+    la TV en el balance anual. La demanda, no el aforo, es donde muerde
+    el descenso: el estadio no encoge (el Bernabéu sigue siendo el
+    Bernabéu) pero la gente no va igual.
+  · **`D.div` ya existe inyectado** (1|2, slice 3) y lo consume la
+    guarda de Europa — el runtime ya sabe la división. El payload no
+    llevaba la división a `derive` porque la economía nunca la miró.
+  · **El ancla de magnitud**: en la época (España años 2000) la
+    televisión de Segunda era una fracción pequeña de la de Primera
+    (reparto desigual y contratos individuales) y la asistencia caía
+    típicamente un 30-50% para el mismo club. Abstracción honesta a la
+    magnitud, no al detalle — no es un clon.
+
+  Diseño decidido:
+
+  · *El payload es la verdad de la temporada* (el invariante del
+    slice 6): el escalado se aplica EN `derive`, no en runtime — así
+    `payload.economy` lleva la economía ya degradada de la temporada
+    que se juega y el harness la inspecciona directamente. `xray` gana
+    `div: rot.div` en continueSeason (es la división de la temporada
+    NUEVA, tras la rotación — el ascendido cobra ya como Primera y el
+    descendido como Segunda, correcto por construcción). Carreras
+    nuevas: sin xray, división 1, economía intacta de siempre.
+  · *Tres degradaciones y una invariancia*:
+    - `tvIncome` × 0.25 en Segunda — la televisión es el ingreso más
+      divisional del fútbol: casi todo el dinero del reparto vive en la
+      élite.
+    - `startBudget` × 0.5 en Segunda — la directiva recorta la bolsa de
+      fichajes a la mitad; el factor de mérito multiplica después sobre
+      la base ya degradada (la composición conmuta).
+    - `stadiumCapacity` NO se degrada — el estadio es físico y no
+      encoge; las obras del club cruzan igual.
+    - NUEVO `economy.gateDemand` (1.0 élite / 0.65 Segunda): factor de
+      demanda de taquilla inyectado en D y consumido en `gateEstimate`
+      — la grada se vacía aunque el aforo sea el mismo. Se aplica a
+      toda la demanda (la copa apila su ×1.1 encima, como antes).
+  · *Las nóminas NO se degradan*: los jugadores cuestan lo que firmaron
+    — esa es precisamente la presión honesta del descenso: los ingresos
+    caen y la estructura pesa igual. Vender o ahogarse es la decisión
+    del jugador.
+  · *Sin cuerdas de salvación nuevas ni noticias nuevas en v1*: el
+    presupuesto anunciado en el diario ya refleja la cifra degradada
+    (la noticia de inicio lee D.startBudget) y la noticia del descenso
+    ya existe — el número habla solo. Una noticia explícita de
+    «austeridad» es refinamiento posible, no necesario.
+  · *Sin cambios en Primera*: división 1 → factores 1 — bit a bit lo de
+    siempre, verificable en harness (control de no-regresión).
+  · Límites honestos de este slice: las carreras legadas que estén a
+    mitad de una temporada de Segunda arrancada antes de la feature
+    conviven con la economía sin degradar HASTA su próxima transición
+    (el payload ya nació — no se reescribe el pasado); los factores
+    0.25/0.5/0.65 son abstracción de magnitud, no calibración de
+    supervivencia fina (la quiebra no existe como mecánica — el saldo
+    puede ir negativo como siempre); el `econCoef` de los cursos sigue
+    anclado a la categoría del club y no a la división (decisión
+    documentada arriba).
+
+  IMPLEMENTADO Y VERIFICADO (2026-12-11 tarde IV) — end-to-end con
+  `tools/visual/smoke-economia-segunda.mjs` 25/25 y cero errores JS:
+  · packboot.js — `xray.div = rot.div` en continueSeason (la división de
+    la temporada NUEVA llega a derive); el bloque economy de derive
+    degrada `tvIncome` ×0.25 y `startBudget` ×0.5 en Segunda, deja
+    `stadiumCapacity` intacto y emite el nuevo `gateDemand` (0.65/1);
+    inject() copia `gateDemand` a D con caída a 1 en payloads legados.
+  · league.js — `gateEstimate` multiplica la demanda por
+    `(D.gateDemand || 1)`: la grada se vacía en Segunda con el mismo
+    aforo. Las pantallas de economía/decisiones lo reflejan solas
+    porque consumen la misma función.
+  · Verificado: control de no-regresión en Primera exacto (TV 24 por la
+    fórmula de fuerza, gateDemand 1, presupuesto de campeón base×1.5 =
+    1248, capacidad 50600 — bit a bit lo de siempre); descenso del
+    Madrid: TV 24→6 exacta e inyectada en D, presupuesto 832→416 exacto
+    con mérito 1.0 de farolillo y la noticia del diario anunciando la
+    cifra degradada (3.478), AFORO INTACTO bit a bit (invariante
+    física), demanda 40480→26312 espectadores al mismo precio (ratio
+    exactamente 0.65), nóminas sin degradar (77.4→85.8 M/jornada — la
+    presión honesta: ingresos a la cuarta parte, estructura intacta),
+    el flujo de caja real cobrando 9 jornadas a 6 M de TV y la taquilla
+    de liga en casa cayendo a 125 M frente a la referencia de Primera
+    ~142; ascenso de vuelta: TV restaurada a 24, gateDemand 1,
+    presupuesto base×1.5 de campeón y la grada llena como antes — la
+    degradación no es pegajosa. Regresión entera en verde:
+    entretemporada 13/13, cantera 24/24, multiple 25/25, ascensos
+    40/40, cantera-regen 24/24, continuidad 29/29, grabación, retro,
+    filial, npm test 18/18, build.
+  · OJO harness: la taquilla real solo se compara en partidos de LIGA
+    (tag 'J{n}' en el ledger) — la copa apila un factor ×1.1 sobre la
+    demanda y contamina la comparación. Y la cifra de la noticia del
+    presupuesto viaja escalada por moneyEraK y formateada por locale:
+    compararla computando la expectativa con la misma fórmula del
+    juego dentro del evaluate, nunca contra el número crudo del
+    payload.
+
 
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
@@ -834,8 +959,11 @@ mayor quedó saldada el 2026-12-11 tarde con el slice 5 (regeneración de
 cantera a medio plazo — el mundo ya no muere tras el último debut_year
 real de la semilla). La continuidad de empleados y táctica quedó
 saldada el 2026-12-11 tarde III con el slice 6 (el banquillo y la
-pizarra cruzan el verano con el club). Deuda viva conocida: la economía
-degradada en Segunda, las asignaciones de entrenamiento (`S.training`)
+pizarra cruzan el verano con el club). La economía degradada en Segunda
+quedó saldada el 2026-12-11 tarde IV con el slice 7 (la televisión, la
+bolsa de fichajes y la demanda de taquilla se desploman al descender —
+el aforo y las nóminas no, y esa presión es la honestidad del descenso).
+Deuda viva conocida: las asignaciones de entrenamiento (`S.training`)
 que aún mueren en el verano — deuda adyacente del slice 6 con la cura
 ya diseñada en su misma maquinaria de claves estables —, la renovación
 de contratos de empleados como decisión del jugador (hoy es automática,

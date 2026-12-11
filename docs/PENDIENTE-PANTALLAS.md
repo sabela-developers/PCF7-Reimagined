@@ -1,3 +1,60 @@
+## SESION 2026-12-11 (tarde IV): SLICE 7 — ECONOMÍA DEGRADADA EN SEGUNDA — saldada la primera deuda viva del tronco
+
+- CONTEXTO: la panorámica del launcher sigue PENDIENTE DE VALIDACIÓN del
+  usuario (sin veredicto en esta sesión — HEAD estaba en a142192 sin
+  commits nuevos ni ediciones en el árbol, solo el ruido preexistente de
+  logs/probes). No se tocó. Se trabajó la deuda viva del tronco en su
+  primer ítem del orden del relevo: la economía degradada en Segunda.
+  Inventario honesto primero, diseño documentado en
+  docs/ENTRE-TEMPORADAS.md (slice 7) ANTES de codificar — leerlo para
+  el detalle completo (qué piezas dependen de la fuerza, qué significa
+  Segunda en cada una y qué NO es la deuda: startMoney muerto en
+  continuaciones, premios de copa ajenos a la división, econCoef de
+  cursos por categoría del club).
+- LA MENTIRA que se saldó: toda la economía escalaba por la fuerza del
+  club y era ciega a la división — un grande descendido cobraba la
+  misma televisión (~24 M/jornada), la misma bolsa de fichajes y llenaba
+  la grada igual. El descenso dolía deportivamente pero no en la caja.
+- IMPLEMENTADO (cuatro piezas, el payload es la verdad de la temporada):
+  xray gana `div: rot.div` en continueSeason; derive degrada tvIncome
+  ×0.25 y startBudget ×0.5 en Segunda, deja stadiumCapacity INTACTO (el
+  estadio no encoge — es físico) y emite el nuevo `gateDemand`
+  (0.65/1.0); inject lo copia a D con caída a 1 en legados; gateEstimate
+  multiplica la demanda por él. Las nóminas NO se degradan — esa es la
+  presión honesta: ingresos a la cuarta parte, estructura intacta.
+  Sin noticias nuevas en v1: la del presupuesto ya anuncia la cifra
+  degradada sola. En Primera factores 1 — bit a bit lo de siempre.
+- VERIFICADO end-to-end: `tools/visual/smoke-economia-segunda.mjs`
+  **25/25 PASS, 0 errores JS** — control de no-regresión en Primera
+  exacto (TV 24, presupuesto de campeón 1248, capacidad 50600, demanda
+  40480), descenso: TV 24→6 exacta cobrada en el ledger real (9 jornadas
+  a 6 M), presupuesto 832→416 con la noticia anunciando 3.478, aforo
+  bit a bit intacto, demanda ×0.65 exacta (40480→26312 al mismo precio),
+  nóminas sin degradar (77.4→85.8), taquilla real de liga cayendo a
+  125 M vs referencia ~142; ascenso de vuelta: restauración completa —
+  la degradación no es pegajosa. Regresión entera en verde:
+  entretemporada 13/13, cantera 24/24, multiple 25/25, ascensos 40/40,
+  cantera-regen 24/24, continuidad 29/29, grabación verde, retro y
+  filial 0 errores, npm test 18/18, build.
+- OJO harness aprendido: la taquilla real solo se compara en partidos
+  de LIGA (tag 'J{n}' del ledger — la copa apila ×1.1 y contamina); la
+  cifra de la noticia de presupuesto viaja escalada por moneyEraK y
+  formateada por locale — computar la expectativa con la fórmula del
+  propio juego dentro del evaluate. Y autoFinance repricing no rompe la
+  comparación porque la demanda máxima alcanzable en Segunda queda por
+  debajo de la referencia de Primera en todos los caminos medidos.
+- DEUDA VIVA que queda en el tronco (orden del relevo): (1) S.training
+  sigue muriendo en el verano — deuda adyacente del slice 6, la cura es
+  la misma maquinaria de claves estables ya construida y es pieza
+  PEQUEÑA, buen candidato a tanda corta; (2) renovación de contratos de
+  empleados como decisión del jugador (hoy automática — necesita
+  consumidor de UI, no construir estado sin consumidor); (3) reputación
+  con consumidores reales (ofertas de otros clubes, paciencia de la
+  directiva — NO construir el estado sin consumidor: es mentira en
+  reposo); (4) rama de permanencia en Segunda sin control directo de
+  harness. Alternativa siempre válida: medias reales FIFA/FC vía SoFIFA
+  (prioridad alta declarada del ROADMAP — revisar qué falta).
+
 ## SESION 2026-12-11 (tarde III): SLICE 6 — CONTINUIDAD DE EMPLEADOS Y TÁCTICA ENTRE TEMPORADAS — saldada la primera deuda viva menor del tronco
 
 - CONTEXTO: la panorámica del launcher sigue PENDIENTE DE VALIDACIÓN del
