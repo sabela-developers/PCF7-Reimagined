@@ -591,10 +591,12 @@ PCF.launcher = (() => {
     }
   }
 
-  /* Acciones que se suman a las del juego. */
+  /* Acciones que se suman a las del juego. OJO: «to-launcher» NO se define
+     aquí a propósito — Object.assign(ACTIONS, LA.actions()) en app.js pisa
+     las homónimas, y la canónica (app.js) descarta el progreso sin grabar
+     antes de volver; una versión simple aquí rompería «Salir sin grabar». */
   const actions = () => ({
     'enter-manager'() { api.closeModal(); PCF.setup.show(); },
-    'to-launcher'() { api.closeModal(); show(); },
     quit() {
       api.closeModal();
       api.Sound.whistle();

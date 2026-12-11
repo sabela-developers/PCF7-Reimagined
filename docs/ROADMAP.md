@@ -1,14 +1,37 @@
 # ROADMAP
 
-## Grabación real de partida — PENDIENTE (2026-12-07, decisión del usuario)
+## Grabación real de partida — HECHO (2026-12-11, verificado end-to-end)
 
-La grabación actual (L.save / TEMPORADA_99.PCF) es PROVISIONAL y no cubre el
-progreso real de las ligas de packs. Por eso el diálogo de salida del manager
-avisa SIEMPRE al volver al menú principal (grabar y salir / salir de todas
-formas / cancelar), aunque exista partida grabada. Cuando se implemente la
-grabación real, suavizar: avisar solo si hay progreso sin grabar. El botón
-de salida del manager significa «volver al menú principal» (decisión fijada);
-«Pantalla de inicio» como botón separado se eliminó.
+El inventario honesto midió que la grabación (L.save / TEMPORADA_99.PCF) ya
+cubría casi todo el progreso real — estado entero en S serializado: jornadas,
+economía, fichajes, táctica, Pichichi, copas, clasificación — y que el hueco
+verdadero era de diseño: el diálogo de salida avisaba SIEMPRE aunque no
+hubiera nada que perder y llamaba «provisional» a la grabación. Implementado:
+
+- Huella de progreso en league.js (`unsavedProgress()`): compara el estado
+  vivo con la referencia de la última partida nueva/grabación/carga,
+  excluyendo lo que muta al mirar pantallas (view/unread/staffMarket). La
+  referencia se captura tras normalizar en load() — la migración de campos
+  no es progreso del usuario. `fpDiff()` queda como diagnóstico de harnesses.
+- El aviso de salida solo se abre con progreso sin grabar; sin nada que
+  perder la salida va directa al launcher. Textos honestos nuevos sin la
+  palabra «provisional»; botón «Salir sin grabar» (las dos claves viejas
+  quedan dormidas en T — la limpieza de muertas sigue aplazada).
+- «Salir sin grabar» descarta DE VERDAD: revierte la memoria a la última
+  grabación o a temporada recién creada (teamsel reentra conservando el
+  estado en memoria — sin reversión el aviso mentiría). OJO: la acción
+  canónica vive en app.js y launcher.js no debe redefinir «to-launcher»
+  (Object.assign la pisaría — bug cazado por el harness).
+- Trampa beforeunload: cerrar/recargar la pestaña con progreso sin grabar
+  pide la confirmación nativa. La grabación sigue manual («Grabar liga»).
+- Harness: tools/visual/smoke-grabacion.mjs (38/38 PASS) — arranque limpio,
+  salida directa, ambas ramas del aviso, reversión real en las dos ramas,
+  mutaciones profundas persistentes tras recarga (fichaje/promoción/vector
+  de desmarque), diario sin ensuciar. smoke-i18n-opciones.mjs actualizado al
+  contrato nuevo (ensucia de verdad con playNext antes de cada rama).
+
+El botón de salida del manager significa «volver al menú principal» (decisión
+fijada); «Pantalla de inicio» como botón separado se eliminó.
 
 ## Fase 0 — Andamiaje (1 sesión)
 Repo, build TS, pantalla vacía con router de escenas, tema base.

@@ -10,8 +10,13 @@
    sin lengua — sin filtros ajenos desde el ladrillo tData) y rebosado lateral cero. Además
    resuelve directamente el inventario del lote en los 7 idiomas.
    OJO: en el modal abandonar se cancela SIEMPRE con el botón Cancelar
-   (data-action="close"): pulsar «Grabar y salir» o «Volver al menú
-   principal de todas formas» saca de la partida y arruina el harness.
+   (data-action="close"): pulsar «Grabar y salir» o «Salir sin grabar»
+   saca de la partida y arruina el harness.
+   OJO 2 (grabación real, 2026-12-11): el aviso SOLO se abre con progreso
+   sin grabar — sin progreso la salida va directa al launcher y el harness
+   moriría. Por eso cada rama se prepara ensuciando de verdad con
+   L.playNext(): sin-save = retirar la grabación + jugar; con-save =
+   L.save() + jugar otra vez (grabar limpia la huella, hay que reensuciar).
    Las dos frases del aviso van en un ternario dentro de t() y el extractor
    estático no las ve — como el alias h() de clasificación, solo el harness
    vivo las cubre.
@@ -38,9 +43,9 @@ await mkdir(outDir, { recursive: true });
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 const LOTE = [
   'Menú principal', '¿Volver al menú principal?',
-  'Tienes una partida grabada, pero la grabación aún es provisional: puede no cubrir todo el progreso de tu liga.',
+  'Hay progreso sin grabar desde la última grabación: si sales sin grabar, lo perderás.',
   'No hay ninguna partida grabada: si sales sin grabar perderás el progreso de la liga actual.',
-  'Grabar y salir', 'Volver al menú principal de todas formas',
+  'Grabar y salir', 'Salir sin grabar',
   'Color del juego', 'Color principal',
   'Recolorea la interfaz manteniendo el contraste. Las fotos y los dorados no cambian.',
   'Azul por defecto', 'Nivel {n}/5',
@@ -202,10 +207,10 @@ async function revisarAbandonar(lang, conSave) {
     tag: PCF.i18n.t('Menú principal'),
     title: PCF.i18n.t('¿Volver al menú principal?'),
     parrafo: PCF.i18n.t(con
-      ? 'Tienes una partida grabada, pero la grabación aún es provisional: puede no cubrir todo el progreso de tu liga.'
+      ? 'Hay progreso sin grabar desde la última grabación: si sales sin grabar, lo perderás.'
       : 'No hay ninguna partida grabada: si sales sin grabar perderás el progreso de la liga actual.'),
     grabar: PCF.i18n.t('Grabar y salir'),
-    salir: PCF.i18n.t('Volver al menú principal de todas formas'),
+    salir: PCF.i18n.t('Salir sin grabar'),
   }), conSave);
   const fase = conSave ? 'con-save' : 'sin-save';
   console.log(`  ${lang}/abandonar[${fase}]: fallback=${miss.length} overflowX=${ox}`);
@@ -323,13 +328,22 @@ for (const lang of ['it', 'fr', 'de']) {
 
   /* rama sin partida grabada: la grabación sembrada en la iteración previa
      sobrevive en localStorage — hay que retirarla o la rama sin-save de los
-     idiomas siguientes lee la frase equivocada (la clave la fija el pack) */
+     idiomas siguientes lee la frase equivocada (la clave la fija el pack).
+     Y hay que ENSUCIAR de verdad: con la huella limpia la salida ya no
+     abre aviso — va directa al launcher y el harness moriría. */
   await page.evaluate(() => {
     try { localStorage.removeItem(PCF.DATA.saveKey || 'pcf7-temporada-99'); } catch (e) { /* sin almacenamiento */ }
+    PCF.league.playNext();
   });
   await revisarAbandonar(lang, false);
-  /* sembrar una grabación real y repetir: la otra frase del ternario */
-  const grabo = await page.evaluate(() => PCF.league.save());
+  /* sembrar una grabación real y repetir: la otra frase del ternario.
+     Grabar limpia la huella — hay que reensuciar jugando otro evento o el
+     segundo aviso tampoco se abriría. */
+  const grabo = await page.evaluate(() => {
+    const ok = PCF.league.save();
+    PCF.league.playNext();
+    return ok;
+  });
   check(grabo, `${lang}: L.save() no grabó la partida para la segunda rama`);
   await revisarAbandonar(lang, true);
 

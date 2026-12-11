@@ -2265,17 +2265,17 @@
 
     abandonar() {
       // El boton de salida del manager significa "volver al menu principal".
-      // AVISO SIEMPRE: la grabacion real de la partida aun no esta
-      // implementada con los datos de liga reales (TEMPORAL — revisar cuando
-      // se implemente la grabacion de verdad: entonces bastara avisar solo
-      // si hay progreso sin grabar).
+      // Grabación real implementada: el aviso solo se abre cuando hay
+      // progreso sin grabar (open() vuelve directo si no lo hay), así que
+      // aquí siempre hay algo que perder — la frase distingue partida ya
+      // grabada (lo avanzado desde entonces) de partida nunca grabada.
       return {
         tag: t('Menú principal'), title: t('¿Volver al menú principal?'),
         html: `<div class="confirm">
-          <p>${t(L.hasSave() ? 'Tienes una partida grabada, pero la grabación aún es provisional: puede no cubrir todo el progreso de tu liga.' : 'No hay ninguna partida grabada: si sales sin grabar perderás el progreso de la liga actual.')}</p>
+          <p>${t(L.hasSave() ? 'Hay progreso sin grabar desde la última grabación: si sales sin grabar, lo perderás.' : 'No hay ninguna partida grabada: si sales sin grabar perderás el progreso de la liga actual.')}</p>
           <div class="confirm__actions"><button class="btn btn--ghost" data-action="close">${t('Cancelar')}</button>
           <button class="btn" data-action="save-exit">${t('Grabar y salir')}</button>
-          <button class="btn" data-action="to-launcher">${t('Volver al menú principal de todas formas')}</button></div></div>`
+          <button class="btn" data-action="to-launcher">${t('Salir sin grabar')}</button></div></div>`
       };
     },
 
@@ -2571,6 +2571,12 @@
 
   function open(name, arg = null) {
     if (!SECTIONS[name]) return;
+    /* Grabación real: volver al menú principal solo pide confirmación cuando
+       hay progreso sin grabar; sin nada que perder se va directo, sin modal. */
+    if (name === 'abandonar' && !(L.unsavedProgress && L.unsavedProgress())) {
+      if (PCF.launcher && PCF.launcher.show) { PCF.launcher.show(); applySettings(); }
+      return;
+    }
     if (leaving) finishClose();
     stopMatch();
     /* Las pantallas propias sustituyen al modal: si un modal estaba abierto
@@ -2954,6 +2960,14 @@
     'save-close'() { ACTIONS.save(); closeModal(); },
     'save-exit'() { ACTIONS.save(); closeModal(); if (PCF.launcher && PCF.launcher.show) PCF.launcher.show(); },
     'to-launcher'() {
+      /* «Salir sin grabar» descarta de verdad el progreso no grabado: la
+         partida en memoria vuelve a la última grabación (o a una recién
+         creada si nunca se grabó). Sin esto el aviso mentiría — reentrar
+         al despacho por teamsel conserva el estado en memoria — y en el
+         launcher podría quedar progreso sin grabar vivo. */
+      if (L.unsavedProgress && L.unsavedProgress()) {
+        if (!L.load()) L.reset();
+      }
       closeModal();
       if (PCF.launcher && PCF.launcher.show) { PCF.launcher.show(); }
       applySettings();
@@ -3209,6 +3223,12 @@
     Object.assign(ACTIONS, LA.actions());
     fitStage();
     addEventListener('resize', fitStage);
+    /* Grabación real: cerrar o recargar la pestaña con progreso sin grabar
+       pide la confirmación nativa del navegador; sin nada que perder no
+       estorba. La grabación sigue siendo manual («Grabar liga») por diseño. */
+    addEventListener('beforeunload', e => {
+      if (L.unsavedProgress && L.unsavedProgress()) { e.preventDefault(); e.returnValue = ''; }
+    });
     applySettings();
     if (D.leagueName) {
       const short = D.season.replace(/^\d{2}(\d{2})\/\d{2}(\d{2})$/, '$1/$2');

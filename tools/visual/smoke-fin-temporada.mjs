@@ -131,7 +131,9 @@ if (copasJugadas.some(([, c]) => c.champion)) {
 if (copasJugadas.some(([, c]) => !c.champion && c.ties > 0)) {
   check(dom.coparows.some((r) => /Eliminados/.test(r)), 'una copa perdida no aparece como eliminados');
 }
-check(dom.acciones.some((a) => /clasificación/i.test(a)) && dom.acciones.some((a) => /Nueva temporada/i.test(a)), 'faltan las acciones Ver clasificación / Nueva temporada');
+/* El botón de continuar es «Jugar la {season}» desde el slice 1 de
+   entre-temporadas (la etiqueta «Nueva temporada» quedó dormida en T). */
+check(dom.acciones.some((a) => /clasificación/i.test(a)) && dom.acciones.some((a) => /Jugar la/i.test(a)), 'faltan las acciones Ver clasificación / Jugar la temporada siguiente');
 
 /* --- la clasificación se abre desde el cierre --- */
 const btnCls = page.locator('.fin .match__actions .btn').first();

@@ -1,3 +1,60 @@
+## SESION NOCHE 2026-12-11: GRABACIÓN REAL DE PARTIDA CERRADA — aviso solo con progreso sin grabar, reversión de verdad, trampa beforeunload
+
+- Tanda del ROADMAP (spec «Grabación real de partida», ya marcado HECHO).
+  INVENTARIO HONESTO primero (regla de la casa): probe tools/_probe-savecycle.mjs
+  midió el ciclo grabar→recargar→continuar y resultó que casi TODO el estado
+  ya se restauraba (eventos, resultados, economía, fichajes, táctica,
+  Pichichi, copas, clasificación) — el hueco real era de DISEÑO: el aviso de
+  salida se abría siempre aunque no hubiera nada que perder y el texto
+  llamaba «provisional» a la grabación. Medir antes de escribir evitó
+  reimplementar serialización que ya existía.
+- IMPLEMENTADO:
+  · league.js — huella de progreso: `unsavedProgress()` compara el estado
+    vivo contra la referencia de partida nueva/grabación/carga (excluye
+    view/unread/staffMarket — mutan al mirar pantallas sin nada real que
+    perder). La referencia se captura TRAS normalizar en load(): la
+    migración de campos no es progreso. `fpDiff()` exportado como
+    diagnóstico para harnesses (claves divergentes + índice textual).
+  · app.js — open('abandonar') intercepta: sin progreso la salida va
+    directa al launcher sin modal. Textos honestos nuevos (rama con
+    grabación «Hay progreso sin grabar desde la última grabación…», rama
+    sin grabación la de siempre; «provisional» eliminada del juego). Botón
+    «Salir sin grabar». Trampa beforeunload con progreso sin grabar.
+    Acción to-launcher: revierte la memoria con load() o reset() — sin
+    esto el aviso mentía porque teamsel reentra conservando el estado.
+  · launcher.js — OJO ESTRUCTURAL PERMANENTE: la acción «to-launcher» del
+    launcher se ELIMINÓ porque Object.assign(ACTIONS, LA.actions()) la
+    pisaba sobre la canónica de app.js y la reversión nunca corría (bug
+    cazado por el harness: la guarda daba true y la reversión no se
+    ejecutaba — imposible hasta ver la acción duplicada). NO reintroducir
+    acciones homónimas en launcher.js sin mirar app.js.
+  · i18n.js — 2 filas nuevas × 7 idiomas (tools/_insert-i18n-grabacion.py).
+    Las viejas («…provisional…» y «Volver al menú principal de todas
+    formas») quedan DORMIDAS en T — limpieza de muertas aplazada por regla.
+- VERIFICADO: tools/visual/smoke-grabacion.mjs 38/38 PASS 0 errores JS —
+  arranque limpio, salida directa sin aviso, dirty al jugar, ambas ramas
+  del aviso, reversión real en las DOS ramas (sin grabación → temporada
+  nueva; con grabación → última grabación), mutaciones profundas
+  persistentes tras recarga (fichaje Fran González, promoción Raúl BRAVO,
+  vector de desmarque slot 5), leer el diario no ensucia. Capturas
+  artifacts/visual/grabacion-*.png.
+- REGRESIÓN completa en verde: smoke-i18n-opciones (actualizado al contrato
+  nuevo: hay que ensuciar de verdad con playNext antes de cada rama porque
+  el aviso ya no se abre en limpio — y grabar limpia la huella, hay que
+  reensuciar), retro, copa, filial, cursos, i18n-staff, fin-temporada
+  (harness actualizado: el botón del cierre es «Jugar la {season}» desde
+  el slice 1 de entre-temporadas — rotura preexistente, no de esta tanda),
+  entretemporada 13/13, npm test 18/18, npm run build. Huérfanas i18n: 0.
+  Muertas: 4 candidatas (2 dormidas de esta tanda + 2 preexistentes) —
+  informe solamente, limpieza aplazada.
+- CONTINUACIÓN NATURAL (en orden del arranque de sesión): la ENTRE-
+  TEMPORADAS sigue abierta con el slice 2 (cantera anual — debuts reales
+  T+1 con noticias; los datos debut_year ya están en los packs y las
+  canteras ya envejecen en la transición — ver la entrada diurna de hoy
+  justo debajo). Después vendría el filtro de la regla de oro del mundo
+  vivo (juvenil fichado no aparece en su club histórico) y los límites
+  honestos listados en la entrada diurna.
+
 ## SESION DIURNA 2026-12-11: ENTRE-TEMPORADAS SLICE 1 CERRADO — la transición de temporada es jugable (1389cd0 + i18n)
 
 - El usuario respondió las preguntas de diseño (grabadas en

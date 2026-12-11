@@ -187,6 +187,9 @@ PCF.league = (() => {
       const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));
       addNews('La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.', { n: eu ? Math.round(D.startBudget * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(D.startBudget * PCF.moneyEraK())), u: '@' + (eu ? 'euros' : 'pesetas') }, 'Club');
     }
+    /* La partida recién creada es la referencia de «nada que perder»: salir
+       sin haber tocado nada no pide confirmación aunque no exista grabación. */
+    savedFingerprint = fingerprint();
     return S;
   }
 
@@ -2144,8 +2147,49 @@ PCF.league = (() => {
   }
 
   /* ---------- guardado ---------- */
+  /* Grabación real: la partida cubre TODO el progreso de la liga porque el
+     estado entero vive en S y se serializa. Para saber si hay algo sin
+     grabar se compara la huella del estado actual con la de la última
+     referencia (partida nueva, grabación o carga). La huella excluye lo
+     que muta al mirar pantallas sin que haya nada real que perder:
+       · view / unread — navegación de la cabecera y lectura del diario;
+       · staffMarket   — el escaparate de candidatos se materializa al
+         consultarlo; regenerarlo tras una recarga no pierde nada (las
+         contrataciones sí cuentan: quedan en staff2 y en el ledger). */
+  let savedFingerprint = null;
+  function fingerprint() {
+    const c = {};
+    Object.keys(S).forEach(k => { if (k !== 'view' && k !== 'unread' && k !== 'staffMarket') c[k] = S[k]; });
+    return JSON.stringify(c);
+  }
+  function unsavedProgress() {
+    if (!S || savedFingerprint == null) return false;
+    return fingerprint() !== savedFingerprint;
+  }
+  /* Diagnóstico de la huella: claves de primer nivel que divergen entre el
+     estado vivo y la referencia grabada/cargada, con el primer índice de
+     divergencia textual. Solo para harnesses y depuración. */
+  function fpDiff() {
+    if (!S || savedFingerprint == null) return { base: false, keys: [] };
+    const vivo = fingerprint();
+    if (vivo === savedFingerprint) return { base: true, keys: [] };
+    const a = JSON.parse(savedFingerprint), b = JSON.parse(vivo);
+    const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])]
+      .filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+    const detalle = {};
+    keys.slice(0, 6).forEach(k => {
+      const sa = JSON.stringify(a[k]) || '', sb = JSON.stringify(b[k]) || '';
+      let i = 0; while (i < Math.min(sa.length, sb.length) && sa[i] === sb[i]) i++;
+      detalle[k] = { en: i, ref: sa.slice(Math.max(0, i - 30), i + 60), vivo: sb.slice(Math.max(0, i - 30), i + 60) };
+    });
+    return { base: true, keys, detalle };
+  }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
+    try {
+      localStorage.setItem(KEY, JSON.stringify(S));
+      savedFingerprint = fingerprint();
+      return true;
+    } catch (e) { return false; }
   }
   function load() {
     try {
@@ -2166,6 +2210,9 @@ PCF.league = (() => {
       normalizeWages();
       normalizeRatings();
       if (!Array.isArray(S.youthPlus)) S.youthPlus = [];
+      /* La referencia se toma TRAS normalizar: la migración de campos al
+         cargar no es progreso del usuario y no debe ensuciar la huella. */
+      savedFingerprint = fingerprint();
       return true;
     } catch (e) { return false; }
   }
@@ -2186,7 +2233,7 @@ PCF.league = (() => {
     U, ROUNDS, TEAM, EVENTS, COMPS: C,
     get state() { return S; },
     get over() { return S.ev >= EVENTS.length; },
-    init, save, load, hasSave, reset,
+    init, save, load, hasSave, reset, unsavedProgress, fpDiff,
     team: id => TEAM[id],
     round: j => SCHEDULE[clamp(j, 0, ROUNDS - 1)],
     eventAt: i => EVENTS[clamp(i, 0, EVENTS.length - 1)],
