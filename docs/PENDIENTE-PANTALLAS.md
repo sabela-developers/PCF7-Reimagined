@@ -5121,3 +5121,19 @@ cualquier cosa que toque roles o afinidad en el motor.
    del usuario — no decidirla en sesión (deuda anotada desde c2).
 3. Pendiente de otras líneas: el i18n de la página tacpro (español-fija,
    deuda aceptada del trasplante).
+
+## Relevo 2026-12-11 (noche) — decisión del usuario: LA COHESIÓN SERÁ REAL
+
+Pregunta pendiente desde la tarde VI, respondida por el usuario en persona:
+**la cohesión entra de verdad en el modelo del partido** — no se retira del
+informe ni se queda cosmética. Juntar piezas coherentes rinde más y las
+chapucillas tácticas se pagan. Es trabajo NUEVO a encolar tras la retirada
+(paso 4) que auto_devin está ejecutando ahora mismo — no tocar el motor de
+informe mientras tanto. Diseño de referencia en TACTICA-PARIDAD.md §7
+(«modulando el excedente ofensivo» era la vía sugerida; el implementador
+decide el canal exacto midiendo como en c1-c3, nada a ciegas).
+
+Otras decisiones del usuario ya registradas hoy: panorámica en ningún sitio
+(b61de96, ejecutada), migración al modelo rico aceptada (ejecutada en 3c),
+la página original ES la Tácticas (trasplante 3a-3c commiteado).
+
