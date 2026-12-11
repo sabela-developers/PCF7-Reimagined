@@ -471,7 +471,11 @@ PCF.league = (() => {
       addNews('La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.', { n: eu ? Math.round(D.startBudget * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(D.startBudget * PCF.moneyEraK())), u: '@' + (eu ? 'euros' : 'pesetas') }, 'Club');
     }
     /* La partida recién creada es la referencia de «nada que perder»: salir
-       sin haber tocado nada no pide confirmación aunque no exista grabación. */
+       sin haber tocado nada no pide confirmación aunque no exista grabación.
+       La referencia se fija TRAS normalizar la táctica — los planes A/B/C
+       nacen en ese gesto y no son progreso del usuario (sin este orden
+       toda carrera nueva nacía «sucia» desde la feature de planes). */
+    normalizeTactics();
     savedFingerprint = fingerprint();
     return S;
   }

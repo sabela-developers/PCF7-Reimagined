@@ -4860,3 +4860,90 @@ lo que rompe es la vía UI por la que esos harnesses editaban la táctica.
 3. La pregunta de la cohesión cosmética del informe (¿entra en el modelo
    o deja de presentarse como coste?) SIGUE SIN RESPUESTA del usuario —
    no decidirla en sesión.
+
+## Relevo 2026-12-11 (tarde XI) — TRASPLANTE paso 3c SLICE 1 HECHO: la pizarra ya persiste de ida y vuelta
+
+Commit pendiente en esta misma tanda (mirar `git log`). Diseño completo en
+**docs/TACTICA-TRASPLANTE-3C.md** — leerlo antes de tocar nada de esto; el
+slice 1 implementado es solo su primera pieza.
+
+**Qué se hizo (slice 1: persistencia sin tocar el motor de partido)**:
+- Nuevo bloque `tactics.pro` (v1) en el save: por cada uno de los 3 slots de
+  la página se vuelcan `formation`, `attackPos[11]`, `defensePos[11]`,
+  `pressureLineX`, `attackLanes[3]` y `arrows` (por SLOT de sistema, con
+  tipo arrow_run/cut/back/mark y objetivo de marcaje); los roles se guardan
+  por ID REAL del jugador (`win.__pcfRealIds` de vuelta), incluso los de
+  jugadores que no salen en el once (merge con los roles dormidos).
+- Vuelco por digest: un vigilante de ~500 ms mientras la pantalla está
+  abierta compara el estado relevante de la página y solo escribe si algo
+  cambió de verdad; flush explícito antes de destruir el iframe (refresh,
+  cambio de pantalla, cierre) y antes de grabar. Mirar la pizarra no
+  ensucia la partida; editarla sí (es progreso real).
+- Re-siembra con prioridad `tactics.pro` cuando existe y cuadra (v1, 3
+  slots, misma firma de formación): cerrar Tácticas y volver a abrirla
+  muestra EXACTAMENTE el dibujo que el míster dejó — la regla de oro de la
+  pieza. Sin `pro` (save viejo o carrera nueva) se siembra como en 3b.
+- `tactics.activePlan` se sincroniza con el slot activo de la página en
+  cada vuelco (los planes A/B/C viven dentro de la página ahora).
+- Regla de coherencia estructural (diseño §4.5): si la formación viva del
+  once cambia en Alineación, al reabrir la pizarra solo el plan ACTIVO
+  re-deriva sus posiciones del esquema nuevo (conservando flechas,
+  presión y carriles) y `formSig` se actualiza; los planes no activos no
+  se tocan.
+- BUGFIX colateral serio: las carreras nuevas nacían «sucias» desde la
+  feature de planes — `newState()` fijaba la huella de referencia ANTES
+  de que `normalizeTactics()` creara los planes A/B/C, así que
+  `unsavedProgress()` devolvía true desde el arranque y salir al launcher
+  pedía confirmación sin motivo. Ahora `newState()` normaliza antes de
+  fijar la huella (en league.js, un cambio de 3 líneas + comentario).
+  Esto repara de paso `smoke-grabacion.mjs`, que ya exigía arranque
+  limpio y estaba roto en silencio por esto.
+
+**Verificación (todo en verde en esta tanda)**:
+- `node tools/visual/smoke-tacpro.mjs` — ampliado con la sección 3c:
+  edición REAL con ratón dentro del iframe (arrastrar chapa del slot 5,
+  trazar flecha arrow_run desde el slot 7, adelantar presión, apagar un
+  carril, cambiar un rol, conmutar al plan C) → el vuelco llega exacto a
+  `tactics.pro`; regla de oro tras salir a Tiradores y volver; y ciclo
+  completo grabar → recargar página → «manager → Cargar liga» → reabrir:
+  el dibujo sobrevive byte a byte. Controles neutros: ni arrancar ni
+  mirar la pizarra ensucian. Coherencia estructural: cambio de formación
+  a 4-4-2 en Alineación re-deriva el plan activo y preserva el resto y
+  el dibujo del plan no activo.
+- `node tools/visual/smoke-grabacion.mjs` — verde entero (es la red de
+  regresión del bugfix de la huella).
+- `npm test` 18/18 · `npm run build` ok.
+
+**Limitaciones honestas del slice (hay que decirlas enteras)**:
+- **El motor de partido NO ha cambiado**: `tacticalReport()` sigue
+  consumiendo `tactics.advanced` exactamente como antes. `tactics.pro`
+  persiste el dibujo pero TODAVÍA no gobierna el partido — es la mitad
+  del camino de 3c. Quien dibuje una flecha nueva en la pizarra la verá
+  persistir, pero el partido seguirá respondiendo a las flechas VIEJAS
+  de `advanced` (que ya no se pueden editar desde ninguna UI).
+- El portero (local id 0 en la página) tampoco es editable en este
+  modelo — igual que en el viejo.
+- Saves vivos: migración perezosa — la primera vez que se abre la pizarra
+  con un save antiguo se siembra como en 3b y el primer vuelco crea el
+  bloque `pro`. Nunca se rompe nada por no tenerlo.
+
+**Lo que queda, en orden**:
+1. **Paso 3c slice 2 — el motor lee el modelo rico**: migrar
+   `tacticalReport()` para consumir `tactics.pro` siguiendo
+   docs/TACTICA-TRASPLANTE-3C.md §5 (posiciones ataque/defensa separadas,
+   flechas tipadas por slot, presión real, carriles, roles por jugador).
+   OBLIGATORIO antes de tocar nada: releer docs/TACTICA-PARIDAD.md §§7-8
+   (coeficientes y equilibrio medido con mide-tactica-real.mjs — el
+   reajuste c3 dejó las flechas como canal principal con canales de
+   presión/marcaje/caos y clamps medidos; NO improvisar coeficientes).
+   Verificación causal con semilla como smoke-tactica-real/mide-tactica-real
+   ANTES de retirar nada. Decidir y documentar qué pasa con los canales
+   viejos que el modelo rico no cubre (width/compact/focus/ball): el
+   diseño ya propone criterio — releer §5.3 antes de implementar.
+2. Paso 4 — retirada de `tacticasClasica()`/tacsim.js cuando el slice 2
+   esté verificado. OJO: `PCF.tacsim.roleOf` lo usa el puente para
+   inferir roles iniciales — si tacsim.js se retira, esa pieza hay que
+   quedársela (moverla o copiarla).
+3. La pregunta de la cohesión cosmética del informe (¿entra en el modelo
+   o deja de presentarse como coste?) SIGUE SIN RESPUESTA del usuario —
+   no decidirla en sesión.

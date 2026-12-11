@@ -802,17 +802,100 @@
     PCF.tacsim.mount(root);
   }
 
+  /* ---------- trasplante de tácticas: vuelco de vuelta (paso 3c, slice 1) --
+     Persistencia del dibujo según docs/TACTICA-TRASPLANTE-3C.md: lo que el
+     míster dibuja en la página se vuelca a S.tactics.pro en el formato rico
+     de la propia página (verbatim, sin traducción — la traducción a efectos
+     es del motor, slice 2). La detección de edición es por DIGEST: el estado
+     serializable son ~3 KB y compararlo es despreciable, mientras que
+     enganchar las funciones de edición es frágil (8+ entry points, algunos
+     de alta frecuencia) y renderSquadUI —el candidato obvio— también lo
+     llama la siembra, lo que marcaría ediciones falsas. La regla de oro:
+     sembrar NUNCA cuenta como edición — abrir la pizarra no puede ensuciar
+     el progreso sin grabar. */
+  let tacProDigest = null, tacProTimer = null;
+  const tacProFrame = () => document.querySelector('#scr-body iframe[data-tacpro]');
+  const r4 = v => Math.round((Number(v) || 0) * 10000) / 10000;
+
+  /* Lee el estado de la página y lo traduce al blob de persistencia:
+     flechas por SLOT de sistema (el id local es slot+1 por construcción de
+     la siembra), marcaje por SLOT RIVAL (el rival cambia cada semana — la
+     instrucción honesta es «marca al que ocupe esa demarcación»), roles por
+     id real de jugador. Null si la página no está lista o está malformada. */
+  function readTacProBlob(win) {
+    const pro = win && win.PCFPRO;
+    if (!pro || !pro.state || !Array.isArray(pro.state.slots) || pro.state.slots.length < 3) return null;
+    const st = pro.state;
+    const s = S();
+    if (!s) return null;
+    const realIds = win.__pcfRealIds || {};
+    const slots = st.slots.slice(0, 3).map(slot => ({
+      formation: String(slot.formation || ''),
+      attackPos: (slot.attackPos || []).slice(0, 11).map(p => ({ x: r4(p && p.x), y: r4(p && p.y) })),
+      defensePos: (slot.defensePos || []).slice(0, 11).map(p => ({ x: r4(p && p.x), y: r4(p && p.y) })),
+      pressureLineX: r4(slot.pressureLineX),
+      attackLanes: (slot.attackLanes || []).slice(0, 3).map(v => !!v),
+      arrows: (slot.arrows || []).map(a => {
+        const sl = (a && a.playerId || 0) - 1;
+        if (sl < 0 || sl > 10 || !a || !/^arrow_(run|cut|back|mark)$/.test(a.type || '')) return null;
+        if (a.type === 'arrow_mark') return { slot: sl, type: a.type, opp: clamp(Math.round((a.targetOpponentId || 101) - 101), 0, 10) };
+        return { slot: sl, type: a.type, toX: r4(a.toX), toY: r4(a.toY) };
+      }).filter(Boolean),
+    }));
+    const roles = {};
+    (st.players || []).forEach(p => {
+      const rid = realIds[p.id];
+      if (rid != null && pro.ROLES[p.role]) roles[rid] = p.role;
+    });
+    return {
+      v: 1,
+      activeSlot: clamp(Number(st.activeSlot) || 0, 0, 2),
+      roles,
+      slots,
+      formSig: s.formation,
+    };
+  }
+
+  /* Vuelco página→estado: si el digest diverge de la referencia hay edición
+     real y el blob pasa a S.tactics.pro — mutar S es lo correcto: dibujar ES
+     progreso y unsavedProgress() debe avisar de él. Los roles de jugadores
+     fuera del once se conservan dormidos en el mapa (vuelven si el jugador
+     retorna al xi). activePlan se sincroniza barato para coherencia del
+     modelo viejo de cara al slice 2, SIN la lógica de switchPlan (no hay
+     intercambio de xi — decisión documentada en el diseño §3.5). */
+  function dumpTacPro() {
+    const frame = tacProFrame();
+    if (!frame || !frame.contentWindow) return false;
+    let blob = null;
+    try { blob = readTacProBlob(frame.contentWindow); } catch (e) { return false; }
+    if (!blob) return false;
+    const digest = JSON.stringify(blob);
+    if (digest === tacProDigest) return false;
+    const s = S();
+    if (!s || !s.tactics) return false;
+    const old = (s.tactics.pro && s.tactics.pro.roles) || {};
+    Object.keys(old).forEach(k => { if (!(k in blob.roles)) blob.roles[k] = old[k]; });
+    s.tactics.pro = blob;
+    s.tactics.activePlan = blob.activeSlot;
+    tacProDigest = digest;
+    return true;
+  }
+
   /* ---------- trasplante de tácticas: puente con la página original ----------
      public/tacpro.html es la pizarra original del usuario casi intacta
      (parches mínimos marcados [PCF7]: sus const globales expuestas en
      window.PCFPRO y los nombres de equipo dinámicos). Este puente la siembra
-     tras cada carga del iframe con la verdad del manager — SOLO IDA en esta
-     pieza: lo que el míster dibuje dentro aún no vuelve al modelo que el
-     partido consume (eso es el paso 3c, con la migración al modelo rico ya
-     aceptada por el usuario). El reloj RAF de la página corre siempre como
-     en el original — no hace falta pausa: el iframe vive solo mientras la
-     pantalla está abierta (al cerrarla o repintarla se destruye el
-     documento) y el navegador estrangula RAF en pestañas ocultas. */
+     tras cada carga del iframe con la verdad del manager. Desde el paso 3c
+     (slice 1) la ida tiene dos caminos: si existe S.tactics.pro se restaura
+     el dibujo guardado VERBATIM (regla de oro: cerrar y abrir Tácticas
+     muestra exactamente lo que el míster dejó); si no existe —partida nueva
+     o save legado— se deriva del modelo viejo como en 3b, y pro nacerá en
+     el primer vuelco. Lo que aún NO hay en este slice es lectura del motor:
+     el partido sigue consumiendo tactics.advanced congelado (slice 2).
+     El reloj RAF de la página corre siempre como en el original — no hace
+     falta pausa: el iframe vive solo mientras la pantalla está abierta (al
+     cerrarla o repintarla se destruye el documento) y el navegador
+     estrangula RAF en pestañas ocultas. */
   function seedTacPro(win) {
     const pro = win.PCFPRO;
     if (!pro || !pro.state) return false;
@@ -917,6 +1000,19 @@
     });
     win.__pcfRealIds = realIds;
 
+    /* Paso 3c: si el save ya tiene dibujo propio (tactics.pro) manda él —
+       la restauración verbatim es la regla de oro. Los roles elegidos por
+       el míster se aplican por id real sobre la inferencia de params. */
+    const tc = s.tactics || {};
+    const tpro = tc.pro && tc.pro.v === 1 && Array.isArray(tc.pro.slots) && tc.pro.slots.length === 3 ? tc.pro : null;
+    if (tpro && tpro.roles && typeof tpro.roles === 'object') {
+      st.players.forEach(p => {
+        const rid = realIds[p.id];
+        const r = rid != null ? tpro.roles[rid] : null;
+        if (r && pro.ROLES[r]) p.role = r;
+      });
+    }
+
     /* Los tres planes A/B/C del manager siembran los tres slots de la página
        — correspondencia exacta de modelos (el original también tiene tres
        casillas). Posiciones de su formación convertidas, línea de presión
@@ -925,8 +1021,9 @@
        del vector vertical al trazo horizontal con tipo inferido por
        dirección. El marcaje individual no tiene objetivo conocido fuera del
        partido y NO se siembra — la página lo dibuja de nuevo el míster si lo
-       quiere. */
-    const tc = s.tactics || {};
+       quiere. Este camino es el FALLBACK cuando no hay pro: partida nueva o
+       save legado — y es también la traducción advanced→pro diferida que el
+       slice 2 aprovechará. */
     const plansArr = Array.isArray(tc.plans) ? tc.plans : [];
     const avLive = (L.advanced && L.advanced()) || { lanes: [true, true, true], runs: { attack: {} } };
     const seedSlot = (pageSlot, k) => {
@@ -967,8 +1064,80 @@
         });
       });
     };
-    st.slots.forEach((slot, k) => seedSlot(slot, k));
-    st.activeSlot = clamp(Number(tc.activePlan) || 0, 0, 2);
+    if (tpro) {
+      /* RESTAURACIÓN VERBATIM del dibujo guardado (regla de oro del 3c):
+         posiciones, presión, carriles y flechas vuelven tal como el míster
+         las dejó, con normalización defensiva porque el blob viene de un
+         save (recortes/pinzas fuera de rango se claman, no rompen). Las
+         flechas vuelven a id local slot+1 y el marcaje a slot rival 101+opp.
+         La normalización es de SOLO LECTURA sobre el save — el blob se
+         reescribe limpio en el primer vuelco real del usuario. */
+      const normPos = (arr, fallback) => {
+        const src = Array.isArray(arr) ? arr : [];
+        const out = [];
+        for (let i = 0; i < 11; i++) {
+          const p = src[i];
+          if (p && typeof p.x === 'number' && typeof p.y === 'number') out.push({ x: cx(p.x), y: cy(p.y) });
+          else out.push(fallback && fallback[i] ? { x: fallback[i].x, y: fallback[i].y } : { x: 0.5, y: 0.5 });
+        }
+        return out;
+      };
+      const normArrows = arr => {
+        const out = [];
+        (Array.isArray(arr) ? arr : []).forEach(a => {
+          if (!a || typeof a.slot !== 'number' || a.slot < 0 || a.slot > 10) return;
+          if (!/^arrow_(run|cut|back|mark)$/.test(a.type || '')) return;
+          if (out.some(x => x.playerId === a.slot + 1)) return; // una por chapa
+          if (a.type === 'arrow_mark') {
+            out.push({ playerId: a.slot + 1, type: a.type, targetOpponentId: 101 + clamp(Math.round(Number(a.opp) || 0), 0, 10) });
+          } else {
+            out.push({ playerId: a.slot + 1, type: a.type, toX: cx(Number(a.toX) || 0.5), toY: cy(Number(a.toY) || 0.5) });
+          }
+        });
+        return out;
+      };
+      st.slots.forEach((pageSlot, k) => {
+        const ps = tpro.slots[k];
+        if (!ps) return;
+        if (typeof ps.formation === 'string' && ps.formation) pageSlot.formation = ps.formation;
+        pageSlot.attackPos = normPos(ps.attackPos, pageSlot.attackPos);
+        pageSlot.defensePos = normPos(ps.defensePos, pageSlot.defensePos);
+        pageSlot.pressureLineX = Math.max(0.24, Math.min(0.72, Number(ps.pressureLineX) || 0.48));
+        pageSlot.attackLanes = (Array.isArray(ps.attackLanes) && ps.attackLanes.length === 3 ? ps.attackLanes : [true, true, true]).map(v => !!v);
+        pageSlot.arrows = normArrows(ps.arrows);
+      });
+      st.activeSlot = clamp(Number(tpro.activeSlot) || 0, 0, 2);
+      /* Coherencia estructural (diseño §4.5): si la formación del manager
+         cambió fuera de la página desde el último vuelco —Alineación sigue
+         editándola y rehace el xi—, el plan ACTIVO re-deriva sus posiciones
+         del esquema nuevo y conserva flechas/presión/carriles, exactamente
+         lo que la propia página hace al cambiar su desplegable. Los planes
+         no activos conservan su dibujo entero. Se escribe en el save en el
+         mismo gesto: el dibujo cambió de verdad como consecuencia del
+         cambio de formación y eso sí es progreso honesto. Si la etiqueta
+         del plan ya coincide con la formación nueva no se toca nada: el
+         dibujo ya declaraba ser esa forma. */
+      if (tpro.formSig && tpro.formSig !== s.formation && D.formations[s.formation]) {
+        const idx = st.activeSlot;
+        const ps = tpro.slots[idx];
+        if (ps && ps.formation !== s.formation) {
+          const fslots = D.formations[s.formation];
+          const ap = fslots.slice(0, 11).map(sl => { const h = v2h(sl.x, sl.y); return { x: cx(h.x), y: cy(h.y) }; });
+          while (ap.length < 11) ap.push({ x: 0.5, y: 0.5 });
+          const dp = ap.map((p2, i) => i === 0 ? { x: 0.05, y: 0.5 } : { x: cx(Math.max(0.14, p2.x * 0.63)), y: p2.y });
+          st.slots[idx].attackPos = ap.map(p => ({ ...p }));
+          st.slots[idx].defensePos = dp.map(p => ({ ...p }));
+          st.slots[idx].formation = s.formation;
+          ps.attackPos = ap.map(p => ({ x: r4(p.x), y: r4(p.y) }));
+          ps.defensePos = dp.map(p => ({ x: r4(p.x), y: r4(p.y) }));
+          ps.formation = s.formation;
+        }
+        tpro.formSig = s.formation;
+      }
+    } else {
+      st.slots.forEach((slot, k) => seedSlot(slot, k));
+      st.activeSlot = clamp(Number(tc.activePlan) || 0, 0, 2);
+    }
 
     /* El rival: el próximo del calendario con su plantilla real — la misma
        resolución del laboratorio (simMeta/simOppPlayers): espejo de 4-4-2
@@ -1053,14 +1222,21 @@
     if (typeof win.renderSquadUI === 'function') win.renderSquadUI();
     if (typeof win.updateTacticalMetricsAndAdvice === 'function') win.updateTacticalMetricsAndAdvice();
     if (typeof win.updatePressureLabel === 'function') win.updatePressureLabel();
+    /* La referencia del digest se fija TRAS sembrar: la siembra nunca cuenta
+       como edición (regla de oro del vuelco — mirar la pizarra no ensucia
+       el progreso sin grabar). Si la coherencia estructural reescribió el
+       plan activo, el digest ya incluye ese resultado. */
+    try { tacProDigest = JSON.stringify(readTacProBlob(win)); } catch (e) { tacProDigest = null; }
     return true;
   }
 
   /* Montaje del trasplante: localiza el iframe de Tácticas y le enchufa la
      siembra tras su carga. Cada refresh() rehace el innerHTML y crea un
-     documento nuevo que se siembra de cero — la edición dentro de la página
-     es efímera hasta que llegue el paso 3c (persistencia de vuelta). La
-     siembra nunca debe romper el manager: cualquier fallo queda en consola. */
+     documento nuevo que se siembra de cero — desde el paso 3c la siembra
+     restaura el dibujo guardado en tactics.pro cuando existe, así que la
+     edición ya no es efímera (el vuelco corre por intervalo y en los
+     flush de destrucción). La siembra nunca debe romper el manager:
+     cualquier fallo queda en consola. */
   function mountTacPro() {
     const frame = document.querySelector('#scr-body iframe[data-tacpro]');
     if (!frame) return;
@@ -1075,6 +1251,18 @@
        idempotente, así que ambas pueden convivir sin daño. */
     frame.addEventListener('load', trySeed);
     if (frame.contentWindow && frame.contentWindow.PCFPRO) trySeed();
+    /* El vigilante del vuelco: cada 500 ms compara el dibujo vivo con la
+       referencia y vuelca a tactics.pro si hay edición. Se auto-cancela
+       cuando el iframe desaparece del DOM (navegación a otra pantalla) —
+       mientras tanto, el documento oculto de closeScreen sigue cubierto —
+       y mountTacPro lo rearma tras cada refresh. Un iframe presente pero
+       aún sin cargar no cuenta como ausencia: dumpTacPro no hace nada
+       hasta que la siembra fije la referencia. */
+    if (tacProTimer) { clearInterval(tacProTimer); tacProTimer = null; }
+    tacProTimer = setInterval(() => {
+      if (!tacProFrame()) { clearInterval(tacProTimer); tacProTimer = null; return; }
+      try { dumpTacPro(); } catch (e) { /* el vigilante nunca rompe el manager */ }
+    }, 500);
   }
 
   /* Franja de liga estilo mockup: pais/division, nº de clubes, jornada y
@@ -2866,6 +3054,7 @@
     $('#scr-title').textContent = cfg.title;
     $('#scr-cap-comp').textContent = D.leagueName || t('Primera división');
     $('#scr-cap-season').textContent = D.season;
+    flushTacPro();
     body.innerHTML = cfg.html;
     paintRanges(body);
     body.scrollTop = 0;
@@ -2891,9 +3080,21 @@
     mountTacPro();
   }
 
+  /* Flush del vuelco 3c ANTES de destruir el iframe: refresh() y showScreen()
+     rehacen el innerHTML sin avisar — si la pantalla viva es Tácticas, el
+     dibujo se vuelca en el mismo gesto o se perdería la última edición
+     (el vigilante de 500 ms no alcanza a ver la destrucción a tiempo). */
+  function flushTacPro() {
+    try { dumpTacPro(); } catch (e) { /* nunca romper la navegación */ }
+  }
+
   function closeScreen(instant) {
     const sc = $('#screen');
     if (sc.hidden) return;
+    /* closeScreen solo OCULTA (el iframe sigue vivo detrás y el vigilante
+       lo cubre), pero el flush aquí lo deja determinista: salir de la
+       pizarra y grabar en el mismo gesto no depende de los 500 ms. */
+    flushTacPro();
     screenName = null; screenArg = null;
     selSlot = null;
     $('#stage').classList.remove('has-screen');
@@ -2984,6 +3185,7 @@
       sw.textContent = ev && ev.comp === 'liga' ? t('Semana {n}', { n: ev.week + 1 }) : '';
     }
       $('#scr-title').textContent = cfg.title;
+      flushTacPro();
       body.innerHTML = cfg.html;
       body.scrollTop = st;
       mountTacSim();
@@ -3328,6 +3530,10 @@
     'prev-week'() { const k = prevVisible(S().view); if (k < 0) return; Sound.click(); S().view = k; renderHeader(); announceView(); },
     'next-week'() { const k = nextVisible(S().view); if (k < 0) return; Sound.click(); S().view = k; renderHeader(); announceView(); },
     save() {
+      /* El dibujo de la pizarra es progreso como cualquier otro: se vuelca
+         antes de grabar para que «Grabar liga» capture la última edición
+         aunque el vigilante no haya llegado a verla. */
+      flushTacPro();
       const ok = L.save();
       Sound.save();
       toast(t(ok ? 'Liga grabada en TEMPORADA_99.PCF' : 'No se pudo grabar: este navegador no permite guardar datos'), ok);

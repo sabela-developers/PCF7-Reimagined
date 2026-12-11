@@ -238,6 +238,167 @@ if (frame) {
   await page.screenshot({ path: `${outDir}/tacpro-sim.png` });
 }
 
+/* ================= PASO 3c — PERSISTENCIA DE VUELTA =================
+   Edición real dentro de la página (drags de ratón sobre el canvas, clic
+   en carril vacío, selector de rol, conmutador de plan) → el vigilante
+   vuelca a tactics.pro → salir y volver muestra exactamente el dibujo
+   dejado (regla de oro) → grabar/recargar/cargar liga lo conserva. */
+let golden = null;
+if (frame) {
+  console.log('=== 3c: EDICIÓN DENTRO DE LA PÁGINA ===');
+  await frame.evaluate(() => {
+    window.setAppMode('board');
+    window.setTacticPhase('attack');
+    window.setBoardTool('move');
+  });
+  await page.waitForTimeout(300);
+
+  /* Control de la regla de oro invertida: sembrar NO es progreso — abrir
+     la pizarra y mirarla no puede ensuciar el save. */
+  const cleanBefore = await page.evaluate(() => PCF.league.unsavedProgress());
+  check(!cleanBefore, '3c: abrir la pizarra sin editar ya ensucia el progreso — la siembra debe ser neutra');
+
+  /* Geometría de puntero: el canvas dentro del iframe — el rect del iframe
+     en el padre más el rect del canvas en su documento (sin bordes). */
+  const geom = await page.evaluate(() => {
+    const fr = document.querySelector('#scr-body iframe[data-tacpro]');
+    const r = fr.getBoundingClientRect();
+    return { x: r.x, y: r.y };
+  });
+  const cbox = await frame.evaluate(() => {
+    const r = document.getElementById('pitch-canvas').getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height };
+  });
+  const px = (nx, ny) => ({ x: geom.x + cbox.x + nx * cbox.w, y: geom.y + cbox.y + ny * cbox.h });
+  const dragTo = async (from, to) => {
+    const a = px(from.x, from.y), b = px(to.x, to.y);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) await page.mouse.move(a.x + (b.x - a.x) * i / 6, a.y + (b.y - a.y) * i / 6);
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+  };
+
+  const before = await frame.evaluate(() => {
+    const st = window.PCFPRO.state;
+    const sl = st.slots[st.activeSlot];
+    return {
+      slot: st.activeSlot,
+      pos5: { ...sl.attackPos[5] }, pos7: { ...sl.attackPos[7] },
+      press: sl.pressureLineX, lanes: sl.attackLanes.slice(),
+      nArrows: sl.arrows.length,
+      role5: st.players[5].role,
+      realId6: (window.__pcfRealIds || {})[6],
+    };
+  });
+  console.log('estado antes de editar:', JSON.stringify(before));
+  check(before.slot === 0, `3c: el plan activo inicial no es el A (${before.slot})`);
+
+  /* 1) mover la chapa del slot 5 con drag real de ratón */
+  const tgt5 = { x: before.pos5.x + 0.08, y: before.pos5.y - 0.06 };
+  await dragTo(before.pos5, tgt5);
+  /* 2) trazar un desmarque desde la chapa del slot 7 con la herramienta */
+  await frame.locator('#tool-arrow-run').click();
+  await page.waitForTimeout(120);
+  const tgtArrow = { x: Math.min(0.94, before.pos7.x + 0.15), y: Math.min(0.92, before.pos7.y + 0.10) };
+  await dragTo(before.pos7, tgtArrow);
+  await frame.locator('#tool-move').click();
+  await page.waitForTimeout(120);
+  /* 3) adelantar la línea de presión en fase sin balón */
+  await frame.locator('#btn-phase-def').click();
+  await page.waitForTimeout(150);
+  await dragTo({ x: before.press, y: 0.5 }, { x: before.press + 0.08, y: 0.5 });
+  await frame.locator('#btn-phase-att').click();
+  await page.waitForTimeout(150);
+  /* 4) iluminar un carril con clic en vacío — el punto más alejado de
+        cualquier chapa, calculado en la propia página */
+  const empty = await frame.evaluate(() => {
+    const st = window.PCFPRO.state;
+    const pos = st.slots[st.activeSlot].attackPos;
+    let best = null, bestd = -1;
+    for (let gx = 0.15; gx <= 0.9; gx += 0.05) for (let gy = 0.1; gy <= 0.9; gy += 0.05) {
+      let dmin = 9;
+      pos.forEach(p => { const d = Math.hypot((p.x - gx) * 1.5, p.y - gy); if (d < dmin) dmin = d; });
+      if (dmin > bestd) { bestd = dmin; best = { x: gx, y: gy }; }
+    }
+    return best;
+  });
+  const laneIdx = empty.y < 0.333 ? 0 : empty.y < 0.666 ? 1 : 2;
+  const pEmpty = px(empty.x, empty.y);
+  await page.mouse.click(pEmpty.x, pEmpty.y);
+  await page.waitForTimeout(150);
+  /* 5) cambiar el rol del jugador 5 con el selector real de la barra */
+  const newRole = before.role5 === 'PIV' ? 'ORG' : 'PIV';
+  await frame.locator('#squad-list select').nth(5).selectOption(newRole);
+  await page.waitForTimeout(150);
+  /* 6) conmutar al PLAN C con el botón real */
+  await frame.locator('#slot-btn-2').click();
+  await page.waitForTimeout(200);
+
+  const edited = await frame.evaluate(() => {
+    const st = window.PCFPRO.state;
+    const sl = st.slots[0];
+    return {
+      pos5: { ...sl.attackPos[5] },
+      arrows: sl.arrows.map(a => ({ playerId: a.playerId, type: a.type, toX: a.toX, toY: a.toY, targetOpponentId: a.targetOpponentId })),
+      press: sl.pressureLineX,
+      lanes: sl.attackLanes.slice(),
+      role5: st.players[5].role,
+      active: st.activeSlot,
+    };
+  });
+  console.log('estado tras editar:', JSON.stringify(edited));
+  check(Math.abs(edited.pos5.x - tgt5.x) < 0.03 && Math.abs(edited.pos5.y - tgt5.y) < 0.03,
+    `3c: el drag de la chapa no movió attackPos[5] (${JSON.stringify(edited.pos5)} vs ${JSON.stringify(tgt5)})`);
+  check(edited.arrows.some(a => a.playerId === 8 && a.type === 'arrow_run'),
+    `3c: el desmarque del slot 7 no quedó trazado (${JSON.stringify(edited.arrows)})`);
+  check(edited.press > before.press + 0.04, `3c: la línea de presión no se adelantó (${before.press} → ${edited.press})`);
+  check(edited.lanes[laneIdx] === !before.lanes[laneIdx], `3c: el carril ${laneIdx} no se conmutó`);
+  check(edited.role5 === newRole, `3c: el rol del jugador 5 no cambió (${before.role5} → ${edited.role5})`);
+  check(edited.active === 2, `3c: el plan activo no conmutó a C (${edited.active})`);
+
+  /* El vigilante de 500 ms tiene que volcar solo — espera holgada */
+  await page.waitForTimeout(1100);
+  const proCheck = await page.evaluate(() => {
+    const s = PCF.league.state;
+    const pro = s.tactics && s.tactics.pro;
+    return {
+      exists: !!pro, v: pro && pro.v, activeSlot: pro && pro.activeSlot,
+      formSig: pro && pro.formSig,
+      slot0: pro && pro.slots && pro.slots[0] ? {
+        pos5: pro.slots[0].attackPos[5],
+        arrows: pro.slots[0].arrows,
+        press: pro.slots[0].pressureLineX,
+        lanes: pro.slots[0].attackLanes,
+      } : null,
+      roles: pro && pro.roles,
+      activePlan: s.tactics.activePlan,
+      dirty: PCF.league.unsavedProgress(),
+    };
+  });
+  console.log('=== 3c: VOLCADO A tactics.pro ===');
+  console.log(JSON.stringify(proCheck, null, 1));
+  check(proCheck.exists && proCheck.v === 1, '3c: tactics.pro no existe tras editar');
+  check(proCheck.dirty, '3c: editar la pizarra no marca progreso sin grabar — el dibujo ES progreso');
+  if (proCheck.exists) {
+    check(proCheck.activeSlot === 2, `3c: pro.activeSlot no es 2 (${proCheck.activeSlot})`);
+    check(proCheck.activePlan === 2, `3c: tactics.activePlan no se sincronizó (${proCheck.activePlan})`);
+    check(proCheck.slot0 && Math.abs(proCheck.slot0.pos5.x - edited.pos5.x) < 0.005 && Math.abs(proCheck.slot0.pos5.y - edited.pos5.y) < 0.005,
+      `3c: la posición volcada no es la editada (${JSON.stringify(proCheck.slot0 && proCheck.slot0.pos5)})`);
+    check(proCheck.slot0 && proCheck.slot0.arrows.some(a => a.slot === 7 && a.type === 'arrow_run'),
+      `3c: la flecha volcada no está por SLOT de sistema (${JSON.stringify(proCheck.slot0 && proCheck.slot0.arrows)})`);
+    check(proCheck.slot0 && Math.abs(proCheck.slot0.press - edited.press) < 0.005, '3c: la presión volcada no es la editada');
+    check(proCheck.slot0 && JSON.stringify(proCheck.slot0.lanes) === JSON.stringify(edited.lanes), '3c: los carriles volcados no son los editados');
+    check(proCheck.roles && proCheck.roles[String(before.realId6)] === newRole,
+      `3c: el rol no se guardó por id real (${before.realId6} → ${JSON.stringify(proCheck.roles)})`);
+  }
+  golden = {
+    pos5: edited.pos5, press: edited.press, lanes: edited.lanes,
+    arrowSlot7: true, role5: newRole, activeSlot: 2,
+  };
+  await page.screenshot({ path: `${outDir}/tacpro-3c-editado.png` });
+}
+
 /* --- Tiradores sigue alcanzable desde la barra y vuelve a la pizarra --- */
 await page.locator('.tacpro-bar [data-open="tiradores"]').first().click();
 await page.waitForTimeout(900);
@@ -252,6 +413,159 @@ await page.locator('#scr-body [data-open="tacticas"], .tir [data-open="tacticas"
 await page.waitForTimeout(2600);
 const backToPro = await page.evaluate(() => !!document.querySelector('#scr-body iframe[data-tacpro]'));
 check(backToPro, 'volver de tiradores no recupera la página trasplantada');
+
+/* --- REGLA DE ORO 3c: la vuelta muestra exactamente el dibujo dejado --- */
+if (golden) {
+  const frame2 = page.frames().find(f => f.url().includes('tacpro.html'));
+  check(!!frame2, '3c: playwright no ve el frame resembrado');
+  if (frame2) {
+    /* La siembra corre tras el load del documento nuevo — espera a que
+       exista PCFPRO y la referencia esté fijada (el once real en sitio). */
+    await page.waitForTimeout(1400);
+    const reseed = await frame2.evaluate(() => {
+      const st = window.PCFPRO && window.PCFPRO.state;
+      if (!st) return { pro: false };
+      const sl = st.slots[0];
+      return {
+        pro: true,
+        pos5: { ...sl.attackPos[5] },
+        arrows: sl.arrows.map(a => ({ playerId: a.playerId, type: a.type })),
+        press: sl.pressureLineX,
+        lanes: sl.attackLanes.slice(),
+        role5: st.players[5].role,
+        active: st.activeSlot,
+      };
+    });
+    console.log('=== 3c: REGLA DE ORO TRAS SALIR Y VOLVER ===');
+    console.log(JSON.stringify(reseed, null, 1));
+    check(reseed.pro, '3c: el frame resembrado no expone PCFPRO');
+    check(Math.abs(reseed.pos5.x - golden.pos5.x) < 0.005 && Math.abs(reseed.pos5.y - golden.pos5.y) < 0.005,
+      `3c oro: la chapa movida no sobrevive a salir/volver (${JSON.stringify(reseed.pos5)} vs ${JSON.stringify(golden.pos5)})`);
+    check(reseed.arrows.some(a => a.playerId === 8 && a.type === 'arrow_run'), '3c oro: la flecha no sobrevive a salir/volver');
+    check(Math.abs(reseed.press - golden.press) < 0.005, `3c oro: la presión no sobrevive (${reseed.press} vs ${golden.press})`);
+    check(JSON.stringify(reseed.lanes) === JSON.stringify(golden.lanes), `3c oro: los carriles no sobreviven (${JSON.stringify(reseed.lanes)})`);
+    check(reseed.role5 === golden.role5, `3c oro: el rol no sobrevive (${reseed.role5} vs ${golden.role5})`);
+    check(reseed.active === golden.activeSlot, `3c oro: el plan activo no sobrevive (${reseed.active})`);
+    await page.screenshot({ path: `${outDir}/tacpro-3c-reglaoro.png` });
+
+    /* --- persistencia real: grabar, recargar la página entera y volver
+           por «manager → Cargar liga» — el dibujo tiene que seguir exacto --- */
+    const saveOk = await page.evaluate(() => PCF.league.save());
+    check(saveOk, '3c: la grabación devolvió false');
+    await page.reload({ waitUntil: 'networkidle', timeout: 30000 });
+    await page.waitForTimeout(1000);
+    await page.locator('[data-lmod="manager"]').first().click();
+    await page.waitForTimeout(800);
+    const loadBtn = page.locator('[data-ps="load"]').first();
+    check(await loadBtn.count() > 0, '3c: la reentrada no ofrece «Cargar liga»');
+    if (await loadBtn.count()) {
+      await loadBtn.click();
+      await page.waitForTimeout(1500);
+    }
+    await page.locator('[data-open="tacticas"]').first().click();
+    await page.waitForTimeout(3200);
+    const frame3 = page.frames().find(f => f.url().includes('tacpro.html'));
+    check(!!frame3, '3c: no hay frame tras la recarga real');
+    if (frame3) {
+      const reloaded = await frame3.evaluate(() => {
+        const st = window.PCFPRO && window.PCFPRO.state;
+        if (!st) return { pro: false };
+        const sl = st.slots[0];
+        return {
+          pro: true,
+          pos5: { ...sl.attackPos[5] },
+          arrows: sl.arrows.map(a => ({ playerId: a.playerId, type: a.type })),
+          press: sl.pressureLineX,
+          lanes: sl.attackLanes.slice(),
+          role5: st.players[5].role,
+          active: st.activeSlot,
+        };
+      });
+      console.log('=== 3c: PERSISTENCIA TRAS GRABAR/RECARGAR/CARGAR ===');
+      console.log(JSON.stringify(reloaded, null, 1));
+      check(reloaded.pro, '3c: el frame post-recarga no expone PCFPRO');
+      check(Math.abs(reloaded.pos5.x - golden.pos5.x) < 0.005 && Math.abs(reloaded.pos5.y - golden.pos5.y) < 0.005,
+        '3c save: la chapa movida no sobrevive a grabar/recargar');
+      check(reloaded.arrows.some(a => a.playerId === 8 && a.type === 'arrow_run'), '3c save: la flecha no sobrevive a grabar/recargar');
+      check(Math.abs(reloaded.press - golden.press) < 0.005, '3c save: la presión no sobrevive a grabar/recargar');
+      check(JSON.stringify(reloaded.lanes) === JSON.stringify(golden.lanes), '3c save: los carriles no sobreviven a grabar/recargar');
+      check(reloaded.role5 === golden.role5, '3c save: el rol no sobrevive a grabar/recargar');
+      check(reloaded.active === golden.activeSlot, '3c save: el plan activo no sobrevive a grabar/recargar');
+      /* Control neutro post-carga: la partida recién cargada está limpia y
+         mirar la pizarra un rato no puede ensuciarla. */
+      await page.waitForTimeout(1200);
+      const cleanAfter = await page.evaluate(() => PCF.league.unsavedProgress());
+      check(!cleanAfter, '3c: mirar la pizarra tras cargar ensucia el progreso — la re-siembra debe ser neutra');
+
+      /* --- coherencia estructural (diseño §4.5): cambiar la formación en
+             Alineación re-deriva las posiciones del plan ACTIVO y conserva
+             flechas/presión/carriles; los planes no activos no se tocan --- */
+      const forms = await page.evaluate(() => ({
+        cur: PCF.league.state.formation,
+        slot2label: PCF.league.state.tactics.pro && PCF.league.state.tactics.pro.slots[2]
+          ? PCF.league.state.tactics.pro.slots[2].formation : null,
+        avail: Object.keys(PCF.DATA.formations || {}),
+      }));
+      /* Hay que esquivar la formación viva Y la etiqueta del plan activo:
+         si coincidieran, la regla de coherencia no re-deriva nada por
+         diseño (el dibujo ya declara ser esa forma) y la prueba no mediría
+         nada. */
+      const newForm = forms.avail.find(f => f !== forms.cur && f !== forms.slot2label);
+      check(!!newForm, '3c: no hay otra formación para la prueba de coherencia');
+      if (newForm) {
+        /* estado del plan activo (C) antes del cambio estructural — el array
+           ENTERO de posiciones: los slots defensivos comparten geometría
+           entre formaciones y uno suelto puede coincidir por diseño */
+        const slot2Before = await frame3.evaluate(() => {
+          const sl = window.PCFPRO.state.slots[2];
+          return { press: sl.pressureLineX, lanes: sl.attackLanes.slice(), nArrows: sl.arrows.length, atk: JSON.stringify(sl.attackPos) };
+        });
+        /* salir a Alineación por la propia barra de la pantalla y cambiar
+           la formación de verdad */
+        await page.locator('.tacpro-bar [data-open="alineacion"]').first().click();
+        await page.waitForTimeout(1500);
+        const fbtn = page.locator(`#scr-body [data-action="formation"][data-arg="${newForm}"]`).first();
+        check(await fbtn.count() > 0, `3c: no está el botón de formación ${newForm} en Alineación`);
+        if (await fbtn.count()) await fbtn.click();
+        await page.waitForTimeout(1200);
+        const formNow = await page.evaluate(() => PCF.league.state.formation);
+        check(formNow === newForm, `3c: la formación no cambió en Alineación (${formNow})`);
+        /* volver a Tácticas por el escritorio: la coherencia actúa en la siembra */
+        await page.locator('.scr__back').first().click();
+        await page.waitForTimeout(900);
+        await page.locator('[data-open="tacticas"]').first().click();
+        await page.waitForTimeout(3200);
+        const frame4 = page.frames().find(f => f.url().includes('tacpro.html'));
+        check(!!frame4, '3c: no hay frame tras el cambio de formación');
+        if (frame4) {
+          const coh = await frame4.evaluate(() => {
+            const st = window.PCFPRO.state;
+            const a = st.slots[2], b = st.slots[0];
+            return {
+              form2: a.formation, atk2: JSON.stringify(a.attackPos),
+              press2: a.pressureLineX, lanes2: a.attackLanes.slice(), nArrows2: a.arrows.length,
+              pos5slot0: { ...b.attackPos[5] },
+            };
+          });
+          const proCoh = await page.evaluate(() => {
+            const pro = PCF.league.state.tactics.pro;
+            return pro ? { formSig: pro.formSig, form2: pro.slots[2].formation } : null;
+          });
+          console.log('=== 3c: COHERENCIA ESTRUCTURAL TRAS CAMBIO DE FORMACIÓN ===');
+          console.log(JSON.stringify({ coh, proCoh, newForm }, null, 1));
+          check(coh.form2 === newForm, `3c coh: el plan activo no adopta la formación nueva (${coh.form2} vs ${newForm})`);
+          check(coh.atk2 !== slot2Before.atk, '3c coh: las posiciones del plan activo no se re-derivaron del esquema nuevo');
+          check(Math.abs(coh.press2 - slot2Before.press) < 0.005, '3c coh: la presión del plan activo no se conservó');
+          check(JSON.stringify(coh.lanes2) === JSON.stringify(slot2Before.lanes), '3c coh: los carriles del plan activo no se conservaron');
+          check(coh.nArrows2 === slot2Before.nArrows, '3c coh: las flechas del plan activo no se conservaron');
+          check(Math.abs(coh.pos5slot0.x - golden.pos5.x) < 0.005 && Math.abs(coh.pos5slot0.y - golden.pos5.y) < 0.005,
+            '3c coh: el plan NO activo perdió su dibujo — no debe tocarse');
+          check(proCoh && proCoh.formSig === newForm, `3c coh: formSig no se actualizó en el save (${proCoh && proCoh.formSig})`);
+        }
+      }
+    }
+  }
+}
 
 /* --- Volver cierra la pantalla y devuelve al escritorio --- */
 await page.locator('.scr__back').first().click();
