@@ -4556,3 +4556,36 @@ simulación corre siempre: valorar pausarlo cuando la pantalla no está visible.
 **Estado del repo al cierre**: tacpro.html + vendor commiteados. NADA de la
 integración tocado aún — tacticas() sigue siendo la actual en el juego.
 
+## Relevo 2026-12-11 (tarde III) — queja del usuario: panorámica desbordada
+
+**Queja exacta**: «en base de datos y las opciones antes del manager
+volviste a ponerlas panoramicas». El usuario NO quiere la composición
+panorámica fuera del launcher (o quizá en ningún sitio — confirmar al
+arreglar mirando el launcher también).
+
+**Diagnóstico exacto** (sin tocar nada aún):
+- `fitStage()` en app.js:66 fija `--lp-w = max(1440, 900·aspect)` en el
+  :root INCONDICIONALMENTE, y la regla `.stage` (styles.css:1891) usa
+  `width: var(--lp-w, var(--stage-w))` para TODAS las pantallas — el
+  lienzo compartido crece panorámico en base de datos, opciones, manager,
+  todo. El commit 11890af se diseñó «para el launcher» pero la mecánica
+  es global: el ancho sobrante llega a todas partes aunque el interior
+  no lo use.
+- Historia: primera época revertida por estirar tarjetas (d774885);
+  segunda época fluida sin estirar (11890af) — pero con fuga de ámbito.
+
+**Arreglo propuesto (hacerlo en la próxima sesión, con verificación
+visual antes/después en launcher + base de datos + opciones + manager)**:
+acotar el ancho fluido al launcher: que `--lp-w` solo aplique cuando la
+pantalla activa es el launcher (clase en .stage según pantalla, o fitStage
+consultando la pantalla viva, o selector :has() del root del launcher).
+Resto de pantallas: `width: var(--stage-w)` fijo como antes de 11890af.
+OJO: verificar primero cómo quiere el usuario el launcher mismo — su
+mensaje puede leerse como rechazo total de la panorámica; en ese caso la
+opción es revertir 11890af entero y dejar el diseño fijo en todo.
+DECISIÓN DEL USUARIO NECESARIA antes de codificar.
+
+**Aceptada por el usuario** («acepto la consideracion»): en el trasplante
+de tácticas, migrar el modelo de verdad HACIA el modelo rico de la página
+(roles editables, slots completos) en vez de traducir hacia abajo.
+
