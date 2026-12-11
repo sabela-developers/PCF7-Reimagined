@@ -1,3 +1,70 @@
+## SESION 2026-12-11 (tarde II): PANORÁMICA FLUIDA DEL LAUNCHER, SEGUNDA ÉPOCA — prueba de concepto TERMINADA, pendiente de validación del usuario
+
+- TANDA: candidato 2 del usuario — composición panorámica integrada
+  empezando por el launcher (item 1 del brief original): «contenido fluido
+  que usa el ancho real de la ventana sin deformar, nada de estadio de
+  relleno como parche». Orden expresa del usuario en el prompt de sesión,
+  que prevalece sobre la prohibición que quedó escrita en AGENTS.md tras
+  los dos rechazos — la regla queda actualizada.
+- DISEÑO documentado ANTES de codificar en docs/PANORAMICA.md (nuevo, el
+  documento de la línea): la lección exacta de los dos rechazos (estirar =
+  mismo elemento con más ancho y el mismo contenido — prohibido; componer =
+  elementos con su medida de diseño intacta, lo que fluye es la posición,
+  el aire estructural y el contenido real cuando existe), la verdad
+  matemática medida (a 16:9 el sobrante de diseño sobre el marco base son
+  solo ~160 px: no cabe ni una columna de tarjetas más ni un panel digno
+  junto a los raíles — el launcher tiene contenido finito y el uso del
+  ancho es COMPOSITIVO; el contenido real que crecerá con el ancho vive en
+  las pantallas de datos de la fase 2) y qué NO es esta tanda.
+- IMPLEMENTADO (dos piezas + una de contenido real):
+  · fitStage (app.js) calcula `--lp-w = max(1440px, 900·aspect)` en el
+    arranque y en cada resize — misma fórmula del intento 8c632ea, que en
+    eso era correcta: como la escala uniforme la manda el alto, el launcher
+    cubre el viewport EXACTO en cualquier panorámica (1920×1080, 2560×1440,
+    1366×768, ultrawide 3440×1440) y desaparecen las bandas de estadio de
+    relleno. El manager NO se toca: su stage sigue fijo (verificado:
+    1728+bandas a 1920, bit a bit como antes).
+  · `.lp` usa `width: var(--lp-w, var(--stage-w))` — y NADA MÁS se ensancha:
+    la diferencia con la primera época es que `.lp__main` NO lleva clamp:
+    las tarjetas conservan 373×172 de diseño, el centro 1160, los raíles
+    108 y el panel su medida exacta a cualquier resolución. El sobrante se
+    traduce en posición (raíles y esquina a los bordes reales, cabecera
+    centrada en la ventana, pie al ancho real) y aire compositivo.
+  · Contenido real que antes se truncaba: el teletipo del pie deja de
+    tener techo proporcional (60%) y pasa al aire real que dejan las
+    teclas (`calc(100% - 430px)`) — medido con titular largo inyectado:
+    alcanza 1118 px de diseño a 1920 frente a 958 a 1440.
+- VERIFICADO end-to-end con harness nuevo tools/visual/smoke-panoramica.mjs
+  (el nombre quedó libre al borrar el obsoleto de la primera época):
+  **59/59 PASS, 0 errores JS**. Cuatro panorámicas con cobertura exacta del
+  viewport; INVARIANTE ANTI-DEFORMACIÓN medida a cada resolución (tarjeta
+  373×172, centro/panel 1160, raíles 108 — constantes ±1 px en unidades de
+  diseño); raíles anclados a 22 px de los bordes reales; marco base bit a
+  bit a 1440×900/1680×1050/1400×1000 (--lp-w en el suelo); móvil 700×900
+  intacto (sin transform, 2 columnas); escritorio mediano no-fluido 900×800
+  correcto desde la corrección de umbral e997d04 (no es fluido: marco
+  escalado de siempre); teclado vivo y Enter abre el setup; sin desborde
+  horizontal en ninguna. Regresiones en verde: verify-marco completo
+  (manager intacto), smoke-engine 0 errores, npm test 18/18, npm run build.
+  Capturas: artifacts/visual/panoramica-1920.png, panoramica-ultrawide.png,
+  panoramica-setup-1920.png (el setup compone fluido propio, intacto).
+- OJO harness/aprendizaje: getComputedStyle no resuelve calc() con
+  porcentaje en max-width — medir el COMPORTAMIENTO (titular largo
+  inyectado) y no la expresión. Y el modo fluido ya no se activa a 900×800
+  desde e997d04 (umbral 1100→760): las aserciones de móvil van a 700×900.
+- PENDIENTE DE VALIDACIÓN DEL USUARIO (probar en http://127.0.0.1:5194/ a
+  varios anchos de ventana): si la composición convence, la línea sigue
+  por la fase 2 — teamsel/escritorio, donde el ancho alimenta contenido
+  real (columnas de tabla, paneles; leer antes docs/PANORAMICA.md). Si no
+  convence, la reversa son exactamente dos piezas: el cálculo de --lp-w en
+  fitStage y el width de .lp (más el teletipo si se quiere, aunque es
+  inofensivo solo). AGENTS.md ya documenta la nueva realidad y la reversa.
+- SIGUIENTE si no hay veredicto o en paralelo: la deuda viva menor del
+  tronco entretemporadas (continuidad de empleados/táctica entre
+  temporadas, economía degradada en Segunda, reputación con consumidores
+  reales) o los candidatos de siempre del ROADMAP (medias reales FIFA/FC
+  vía SoFIFA es prioridad alta declarada).
+
 ## SESION 2026-12-11 (tarde): SLICE 5 — REGENERACIÓN DE CANTERA A MEDIO PLAZO: el mundo ya no muere en T+3
 
 - LA DEUDA VIVA MAYOR DEL TRONCO SALDADA. Antes el pipeline de debutantes

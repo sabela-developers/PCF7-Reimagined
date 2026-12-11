@@ -1882,7 +1882,12 @@ html.in-launcher #stage { visibility: hidden; }
   position: absolute;
   left: 50%;
   top: 50%;
-  width: var(--stage-w);
+  /* panorámica fluida (docs/PANORAMICA.md): en ventanas más anchas que el
+     marco 16:10 el lienzo crece con la proporción real y cubre el viewport
+     exacto — sin bandas de estadio de relleno. El interior NO se estira:
+     tarjetas, centro y raíles conservan su medida de diseño; el sobrante
+     se traduce en posición (raíles a los bordes reales) y aire compositivo. */
+  width: var(--lp-w, var(--stage-w));
   height: var(--stage-h);
   transform: translate(-50%, -50%) scale(var(--scale));
   display: flex;
@@ -2135,7 +2140,10 @@ html:lang(ja) .lp__season, html:lang(zh) .lp__season { letter-spacing: .2em; }
   border-top: 1px solid rgb(var(--tb1-rgb) / 0.15);
 }
 .lp__keys { font: 700 11px var(--font-tech); letter-spacing: .18em; text-transform: uppercase; color: rgb(var(--th6-rgb)); white-space: nowrap; }
-.lp__news { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 60%; font-size: 14px; color: rgb(var(--tb16-rgb)); }
+/* El límite del teletipo es el aire que dejan las teclas (fijas), no un
+   porcentaje: en panorámico el ancho real crece y los titulares largos se
+   leen más completos — contenido real que antes se truncaba. */
+.lp__news { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: calc(100% - 430px); font-size: 14px; color: rgb(var(--tb16-rgb)); }
 .launcher__tip { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .25s; }
 .launcher__tip.is-fading { opacity: 0; }
 .launcher__tip.is-news::before { content: '●'; margin-right: 8px; color: #ef4444; animation: pulse 1.4s ease-in-out infinite; }

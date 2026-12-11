@@ -53,14 +53,21 @@
 
   /* ---------------------------------------------------------------------
      ESCALADO: el escritorio se diseña a 1440×900 y se ajusta a la ventana
-     con escala uniforme (el launcher comparte el mismo marco fijo; el
-     relleno lateral es el estadio). La composición panorámica de ancho
-     variable quedó revertida el 2026-12-10: el usuario la rechazó.
+     con escala uniforme. El launcher compone panorámico fluido (diseño en
+     docs/PANORAMICA.md): en ventanas más anchas que el marco 16:10 su ancho
+     de diseño crece con la proporción real (--lp-w = 900·aspect, suelo
+     1440) y las zonas interiores se anclan a los bordes reales. NADA se
+     estira — esa es la lección de la prueba revertida de 2026-12-09: las
+     tarjetas, el centro y los raíles conservan su medida de diseño al
+     píxel; solo cambia el ancho del lienzo. El alto de diseño no cambia
+     (900) y --scale tampoco: las dos razones coinciden al adaptar el ancho.
   --------------------------------------------------------------------- */
   const FLUID = window.matchMedia('(max-width: 760px), (max-aspect-ratio: 3/4)');
   function fitStage() {
     const s = FLUID.matches ? 1 : Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H);
+    const lpw = Math.max(STAGE_W, STAGE_H * innerWidth / innerHeight);
     document.documentElement.style.setProperty('--scale', s.toFixed(4));
+    document.documentElement.style.setProperty('--lp-w', lpw.toFixed(1) + 'px');
   }
 
   /* ---------------------------------------------------------------------

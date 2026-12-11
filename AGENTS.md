@@ -559,20 +559,31 @@ en  — leerlo antes de tocar el manager.
     construcción en export_facts.py (la etapa terminada antes de la
     temporada enseña sus totales finales, la en curso se censura).
 
-## Marco del escenario (2026-12-06, corregido 2026-12-10)
+## Marco del escenario (2026-12-06, corregido 2026-12-10 y 2026-12-11)
 
-El escenario del MANAGER es fijo 1440×900 con escala uniforme y el LAUNCHER
-comparte el mismo marco fijo (la panorámica fluida se revirtió en su día: al
-usuario le deformaba la composición; el segundo intento de launcher
-panorámico fluido de 2026-12-09 también fue rechazado —«estirado, no
-respeta los anchos»— y revertido en d774885). El
-hueco lateral lo rellena el estadio (img/estadio-inicio.webp, foto única en
-todo) integrado SIN corte duro: penumbra en capas en .stage/.lp (box-shadow
-escalonado), veladura radial centrada en .backdrop y .launcher, y pluma
-interior de 96 px en .stage__beams y .lp::after (bajo el contenido). En
-fluido las plumas se desactivan. NO volver a ensanchar --stage-w ni
-recomponer layouts del manager o del launcher al ancho de ventana: la
-composición de ancho variable está descartada por el usuario dos veces.
+El escenario del MANAGER es fijo 1440×900 con escala uniforme; el hueco
+lateral lo rellena el estadio (img/estadio-inicio.webp, foto única en todo)
+integrado SIN corte duro: penumbra en capas en .stage (box-shadow
+escalonado), veladura radial centrada en .backdrop, y pluma interior de
+96 px en .stage__beams (bajo el contenido). En fluido las plumas se
+desactivan. NO ensanchar --stage-w ni recomponer layouts del manager al
+ancho de ventana: la composición de ancho variable del MANAGER está
+descartada por el usuario.
+
+El LAUNCHER, en cambio, compone panorámico fluido desde 2026-12-11
+(segunda época, PdC del candidato 2 del usuario — diseño y lecciones en
+docs/PANORAMICA.md, PENDIENTE DE VALIDACIÓN por el usuario): su ancho de
+diseño crece con la proporción real (--lp-w = max(1440, 900·aspect) en
+fitStage) y cubre el viewport exacto sin bandas de relleno. Regla de oro
+aprendida del rechazo de la primera época («estirado, no respeta los
+anchos», revertida en d774885): NADA se estira — tarjetas 373×172, centro
+1160, raíles 108 y panel conservan su medida de diseño al píxel a
+cualquier resolución (invariante medida por smoke-panoramica.mjs); el
+sobrante se traduce en posición (raíles/esquina/pie anclados a los bordes
+reales) y aire compositivo, jamás en tamaño. --lp-w solo la consume .lp:
+contaminación cero fuera del launcher. Si el usuario la rechaza de nuevo,
+la reversa son exactamente dos piezas: el cálculo de --lp-w en fitStage
+(app.js) y el width de .lp (styles.css).
 
 ## Datos: estado y límites conocidos
 
