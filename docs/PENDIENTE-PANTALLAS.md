@@ -1,12 +1,39 @@
-## SESION DIURNA 2026-12-11 (mañana): SLICE 4 EN CURSO — territorio reclamado
+## SESION DIURNA 2026-12-11 (mañana): SLICE 4 CERRADO — el estado de carrera cruza las temporadas (3a33fce)
 
-- Tanda del plan ENTRE-TEMPORADAS: slice 4 (estado de carrera). La
-  grabación real YA ESTA HECHA (70ee9d9, ROADMAP) — lo que construyo es
-  el objeto de carrera que cruza la transición: dinero, palmarés,
-  historial de temporadas. Territorio: packboot.continueSeason +
-  league.js arranque + app.js pantalla de cierre + harness nuevo.
-  NO TOCAR en paralelo. Reputación aplazada: nada la consume aún
-  (honestidad de inventario — no construir estado sin consumidor).
+- ENTRE-TEMPORADAS COMPLETO: los 5 slices (0-4) hechos y verificados.
+  La carrera continua es real: mundo vivo, ascensos/descensos, Segunda
+  jugable, y ahora la memoria — dinero, palmarés e historial cruzan.
+- IMPLEMENTADO: evolution.career.closeSeason (núcleo puro inmutable:
+  historial por temporada con división y palmarés solo de títulos
+  ganados de verdad — champion solo se marca al ganar la final, la liga
+  cuenta también en Segunda con comp liga2). packboot.continueSeason
+  acepta el snapshot (4º param, retrocompatible) y compone career del
+  payload anterior + cierre real. inject copia D.career. league.js: la
+  caja arranca arrastrada EXACTA con ledger honesto («Saldo arrastrado
+  de la temporada anterior») y career en S (viaja en save/load gratis).
+  app.js: snapshot real en la acción + secciones «Tu palmarés con el
+  club»/«Tu historial en el club» en el cierre, solo cuando hay pasado.
+  i18n: 4 claves x 7 idiomas.
+- VERIFICADO: smoke-carrera 13/13 PASS 0 errores JS — Madrid campeón de
+  Liga 2000/01 (93 pts), caja 5.667 M cruzando exacta, título y
+  historial en la memoria, cierre de la T+1 pintando ambas secciones.
+  Captura artifacts/visual/carrera-t2-cierre.png — el mundo diverge de
+  verdad: Depor campeón 2001/02, final de copa y semi de Champions.
+  Regresión: smoke-entretemporada 13/13, npm test 18/18.
+- DECISIONES: reputación NO construida — nada la consumiría (estado sin
+  consumidor es mentira en reposo). Sin inyección de directiva en la
+  transición: la caja es continua y el ahorro importa. Carreras legadas
+  arrancan memoria en su primera transición sin migración.
+- CONTINUACIÓN NATURAL (el tronco ENTRE-TEMPORADAS está cerrado):
+  · la deuda viva señalada por la noche: regeneración de cantera a medio
+    plazo (los debut_year reales se agotan en T+3 de la semilla — a partir
+    de ahí la cantera no se repuebla y el mundo envejece sin relevo)
+  · consumidores de la reputación si se construye: ofertas de otros
+    clubes al mánager, paciencia de la directiva, interés de los jugadores
+  · economía de Segunda (no empeora al descender — límite honesto noche)
+  · los candidatos de siempre del ROADMAP cuando no haya línea viva
+- OJO: el harness smoke-carrera edita app.js en caliente no — vite sirve
+  fresco en cada recarga; la verificación del cierre es post-recarga real.
 
 ## SESION NOCHE 2026-12-11 (IV): ENTRE-TEMPORADAS SLICE 3 CERRADO ENTERO — ascensos abstractos, descenso del usuario INNEGOCIABLE y Segunda jugable: la tabla final decide la composición
 
