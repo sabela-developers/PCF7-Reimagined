@@ -1,3 +1,42 @@
+## TÁCTICA EN DOS NIVELES — TERMINADA Y VERIFICADA (2026-12-12 noche, commit d24dd1f)
+
+Petición del usuario (2026-12-11 noche): «lo que vemos ahora debería ser la
+parte de avanzadas; faltaría una más normal donde poder mover simplemente
+el esquema, guardar esquema y tácticas predefinidas y lo típico, presión,
+etc.» — sin perder opciones, minimalista y claro a la vista. HECHO:
+
+- GENERAL (pestaña por defecto): rejilla de minicampos para el sistema,
+  slider de presión 0-4 que ES la altura del bloque (un solo canal honesto
+  con la línea arrastrable de la pizarra), enfoque de carriles, cuatro
+  predefinidas (Equilibrado/Cerrojo/Contragolpe/Asedio = sistema + dibujo
+  de fábrica + bloque + carriles en un gesto), esquemas guardados con
+  nombre (instantánea completa del plan activo, hasta 8) y selector de
+  plan A/B/C. Todo escribe el MISMO modelo vivo tactics.pro — cero estado
+  duplicado. Verificado en vivo: un preset aplicado en General aparece en
+  la pizarra pro de Avanzadas con su dibujo y su etiqueta.
+- AVANZADAS: la pizarra pro trasplantada intacta en su pestaña.
+- proFactoryPositions exportado en league.js: una sola fuente de verdad
+  geométrica compartida por setFormation y la táctica simple.
+- Harness: tools/visual/smoke-tactica-general.mjs — 21/21 PASS, cero
+  errores JS. Regresiones en verde: npm test 18/18, smoke-tactica-real 0
+  fallos tras el refactor. i18n de las cadenas nuevas en los 7 idiomas.
+- OJO colisión resuelta en la sesión: auto_devin commiteó a4c4203 (la
+  coherencia de setFormation que estaba sin commitear en el árbol) y
+  150ad0b (COHESIÓN REAL — la decisión del usuario ya implementada) y en
+  el proceso el refactor de proFactoryPositions se perdió del disco; se
+  reaplicó sobre HEAD y va dentro de d24dd1f. Lección: commitear cada
+  pieza de league.js en cuanto pase node --check, nunca dejarla cruda.
+
+DEUDA VIVA de la línea de táctica tras esta sesión:
+- i18n de tacpro.html a los 7 idiomas (aceptada por el usuario al querer
+  la página tal cual — hoy español fijo).
+- Residual viejo de la letra b): selector manual de rol (decisión de
+  diseño documentada en TACTICA-PARIDAD.md §4) y consejos del segundo
+  conscientes de los roles del once.
+- Poda cosmética de CSS/i18n de la UI táctica muerta pre-trasplante.
+
+---
+
 ## COLA DEL USUARIO (2026-12-11 mediodía, petición explícita): TÁCTICA — paridad completa con la pizarra original
 
 El usuario ha encargado EXPRESAMENTE esta línea y en este orden de
