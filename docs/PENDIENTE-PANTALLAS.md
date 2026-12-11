@@ -1,3 +1,77 @@
+## COHESIÓN GEOMÉTRICA — SLICE PRESIÓN/BLOQUE CERRADO Y MEDIDO (2026-12-11 noche IV)
+
+Tanda de auto_devin sobre la línea de cohesión. Diseño, implementación,
+medición y regresión quedan en `docs/TACTICA-COHESION.md` §6-§7 — leerlo
+antes de continuar la línea.
+
+HECHO:
+- La cohesión ya lee el primer desacople geométrico: presión y bloque en
+  signos opuestos. Fórmula exacta: zona muerta 0.15 en `pressNorm` y
+  `blockDev`, `pressBlock = min(excesoPress/0.85, excesoBlock/0.85)` solo
+  si los signos se contradicen, `geomPenalty = 30·pressBlock` restado de la
+  cohesión. `proAdvancedView` expone `pressNorm/blockDev`; el informe expone
+  `pressBlock/geomPenalty`. No se tocó ni un coeficiente de agregación, ni
+  wear, ni afinidad, ni clamps.
+- Neutralidad verificada: control 100 y 1.0000/1.0000 bit a bit;
+  moderado/extremo/muro tienen `pressBlock=geomPenalty=0` exactamente.
+  El exploit terminal presión máxima + bloque hundido pasa de cohesión 100
+  a 70 y de concedeMul 0.9233 gratis a 0.9387 ejecutado al 80%.
+- Amplitud/carriles NO entra: la contradicción ya la cobra `widthFocus` y
+  sería doble contabilidad. Cruces de flechas DESCARTADOS con evidencia:
+  una rotación canónica 8/9 produce exactamente un cruce literal, así que
+  el detector castigaría fútbol correcto. Marcaje individual sin presión
+  sigue sin medir: no se decidió en este slice.
+- Teatro verificado sin flechas: `smoke-tactica-real` tiene sección final
+  del desacople (barrido 2500 semillas, 16 rupturas, 16/16 actores con
+  presión pautada, semilla UI con ruptura al 73' y línea factual
+  cohesión 70/ejecución 80). No hay tipo de evento nuevo ni metadato en save.
+- Monte Carlo: quinto brazo permanente `desacople` en
+  `tools/visual/mide-tactica-real.mjs`. N=1000 PASS como regresión; N=4000
+  como medida: GC −0.049 ±0.017 contra control (z≈−2.9), GF +0.023 ±0.037
+  (ruido), compatible con el concedeMul esperado. Sonda permanente nueva:
+  `tools/_probe-geocoh.mjs`, 0 fallos; `tools/_probe-cohsplit.mjs` quedó
+  actualizado y reconstruye el canal implementado con error de máquina.
+
+⚠️ COLISIÓN DE COMMITS, no negociable al leer el historial: mientras esta
+tanda se verificaba, la sesión paralela commiteó `7bd0124` (pizarra simple
+arrastrable de GENERAL) y ese commit arrastró el diff ya escrito de
+`public/js/league.js` — exactamente la implementación geométrica. Por tanto
+el motor está en HEAD bajo un mensaje que no menciona cohesión. NO se
+reescribió historia. Esta sesión no tocó `public/js/app.js` ni
+`public/css/styles.css`; su commit cierra diseño, documentación, sondas y
+harnesses. Además `smoke-tacpro.mjs` se adaptó a la UI en dos niveles
+(entrar por AVANZADAS; Tiradores/Alineación desde GENERAL), sin tocar
+producto.
+
+REGRESIÓN VERDE de la tanda: smoke-tactica-real 0 fallos; mide-tactica-real
+N=1000 y N=4000 0 fallos; mide-roles 0 fallos con ortogonalidad de afinidad
+exacta (`1.0611673268736996` en ambos brazos); smoke-tacpro PASS repetido
+contra el HEAD final; smoke-grabacion PASS; smoke-predefinidas PASS;
+smoke-continuidad 31/31; smoke-tactica-general PASS contra el HEAD final;
+`npm test` 18/18; `npm run build` PASS.
+
+RESIDUO VIVO — la línea NO queda cerrada del todo:
+1. La cohesión por sí sola no puede hacer malo el exploit: con el suelo de
+   ejecución 0.70, incluso el máximo castigo deja un beneficio defensivo de
+   unos −5.37pp; en cohesión 70 queda −6.13pp. El exploit ya no es gratis ni
+   invisible, pero puede seguir siendo un trueque viable. Si se quiere que
+   sea tácticamente malo hace falta un coste estructural explícito del hueco
+   entre líneas, con diseño y Monte Carlo propios. NO subir simplemente el
+   coeficiente 30: el piso de ejecución hace que apenas movería nada.
+2. Marcaje individual sin presión sigue sin inventario numérico.
+3. Deuda vieja: i18n de tacpro.html; selector manual de rol/consejos del
+   segundo; poda cosmética de la UI táctica muerta.
+
+SIGUIENTE PASO RECOMENDADO: cerrar la línea con números, no con intuición —
+primero medir si el exploit residual domina al muro/coherente en un banco
+comparativo suficientemente grande y si el marcaje sin presión tiene alguna
+contradicción real; después decidir documentadamente si entra el coste
+estructural del hueco o se declara el trueque aceptable y se cierra la
+línea. Si esa decisión queda tomada, la prioridad alta siguiente es la spec
+de medias reales FIFA/FC vía SoFIFA en `docs/ROADMAP.md`.
+
+---
+
 ## TÁCTICA EN DOS NIVELES — TERMINADA Y VERIFICADA (2026-12-12 noche, commits d24dd1f + 7bd0124)
 
 Petición del usuario (2026-12-11 noche): «lo que vemos ahora debería ser la

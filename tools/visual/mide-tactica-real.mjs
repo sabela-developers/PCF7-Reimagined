@@ -1,7 +1,8 @@
 /* Medición end-to-end de TÁCTICA: el efecto REAL del dibujo en el
    partido, sin amplificar nada. Mismo prepartido (Málaga 2000/01, J1 en
-   casa contra el Real Zaragoza) medido por cirugía save/load en cuatro
-   brazos: control neutro, moderado realista, extremo de estrés y muro.
+   casa contra el Real Zaragoza) medido por cirugía save/load en cinco
+   brazos: control neutro, moderado realista, extremo de estrés, muro y
+   el exploit geométrico presión máxima + bloque hundido (TACTICA-COHESION §6).
    N partidos por brazo con las mismas series de semillas — Monte Carlo
    de distribuciones (el pareado es aproximado: el consumo de azar
    diverge entre brazos, documentado en TACTICA-PARIDAD.md §6).
@@ -45,7 +46,7 @@ const prngSrc = `var mulberry32 = a => function () {
   return ((t ^ t >>> 14) >>> 0) / 4294967296;
 };`;
 
-/* Los cuatro brazos, trasplantados al modelo rico (3c slice 2): la cirugía
+/* Los brazos, trasplantados al modelo rico (3c slice 2): la cirugía
    escribe tactics.pro directamente — la vía de verdad que el informe lee.
    El control mide el dibujo migrado de fábrica — exactamente neutro por
    la propiedad verificada de la migración (paso 4, §9.8.1).
@@ -82,6 +83,12 @@ const arms = [
     spec: {
       pressureLineX: 0.34, lanes: [false, true, false], narrow: 0.5, blockDown: 0.10, compress: 0.5,
       defenseRun: { DEF: 0.24, MED: 0.24 }, markDel: true,
+    },
+  },
+  {
+    id: 'desacople', label: 'Exploit presión/bloque (cohesión geométrica)',
+    spec: {
+      pressureLineX: 0.72, blockDown: 0.12,
     },
   },
 ];
@@ -191,7 +198,11 @@ for (const arm of arms) {
     L.load();
     applyArm();
     const rep0 = L.tacticalReport();
-    const informe = { atkMul: rep0.atkMul, concedeMul: rep0.concedeMul, wear: rep0.wear, cohesion: rep0.cohesion };
+    const informe = {
+      atkMul: rep0.atkMul, concedeMul: rep0.concedeMul, wear: rep0.wear, cohesion: rep0.cohesion,
+      exec: rep0.exec, pressBlock: rep0.pressBlock, geomPenalty: rep0.geomPenalty,
+      erosAtk: rep0.erosAtk, erosDef: rep0.erosDef,
+    };
     const baseForm = {};
     xiBase.forEach(x => { baseForm[x.id] = x.form; });
     const acc = {
@@ -324,16 +335,36 @@ check(mod.informe.wear < ext.informe.wear, 'el moderado desgasta tanto como el e
 const mur = resultados.find(r => r.arm === 'muro');
 check(mur.informe.concedeMul < 0.92, `muro sin efecto defensivo claro (${mur.informe.concedeMul})`);
 check(mur.informe.atkMul < 1, `muro sin coste ofensivo (${mur.informe.atkMul})`);
+/* Cohesión geométrica (TACTICA-COHESION §6): los cuatro brazos históricos
+   son coherentes en presión/bloque y no pueden pagar nada — invariante de
+   no-regresión bit a bit del slice. El brazo de desacople es la medida
+   permanente del exploit: presión máxima con el bloque hundido. */
+['control', 'moderado', 'extremo', 'muro'].forEach(id => {
+  const r = resultados.find(x => x.arm === id);
+  check(Math.abs((r.informe.pressBlock || 0)) < 1e-9 && Math.abs((r.informe.geomPenalty || 0)) < 1e-9,
+    `${id}: paga cohesión geométrica pese a ser coherente (pressBlock ${r.informe.pressBlock}, penalty ${r.informe.geomPenalty})`);
+});
+const des = resultados.find(r => r.arm === 'desacople');
+check(des.informe.cohesion === 70, `desacople sin la cohesión terminal predicha (${des.informe.cohesion})`);
+check(Math.abs(des.informe.pressBlock - 1) < 1e-9, `desacople sin pressBlock terminal (${des.informe.pressBlock})`);
+check(Math.abs(des.informe.geomPenalty - 30) < 1e-9, `desacople con penalización geométrica distinta de 30 (${des.informe.geomPenalty})`);
+check(Math.abs(des.informe.exec - 0.8) < 1e-9, `desacople con ejecución distinta del 80% (${des.informe.exec})`);
+check(des.informe.concedeMul > 0.93 && des.informe.concedeMul < 0.945,
+  `desacople fuera del concedeMul predicho por el diseño (${des.informe.concedeMul})`);
 detalles.forEach(({ r, dUG, seDifUG, dRG, seDifRG, ratio }) => {
   /* Signo del efecto: solo se exige cuando el multiplicador se separa de
-     1 con claridad, y solo falla si el IC95 entero cae al lado contrario. */
-  if (r.informe.atkMul > 1.01) check(dUG + 1.96 * seDifUG > 0,
+     1 con claridad, y solo falla si el IC95 entero cae al lado contrario.
+     El desacople queda fuera de esta exigencia estadística: su efecto
+     esperado sobre un rival de λ≈0.6 es pequeño por construcción y el
+     diseño lo mide como dato, no como umbral binario (TACTICA-COHESION §6). */
+  const exigirSigno = r.arm !== 'desacople';
+  if (exigirSigno && r.informe.atkMul > 1.01) check(dUG + 1.96 * seDifUG > 0,
     `${r.arm}: el efecto ofensivo es significativamente NEGATIVO con atkMul ${r.informe.atkMul} (${dUG.toFixed(3)} ±${seDifUG.toFixed(3)})`);
-  if (r.informe.atkMul < 0.99) check(dUG - 1.96 * seDifUG < 0,
+  if (exigirSigno && r.informe.atkMul < 0.99) check(dUG - 1.96 * seDifUG < 0,
     `${r.arm}: el efecto ofensivo es significativamente POSITIVO con atkMul ${r.informe.atkMul} (${dUG.toFixed(3)} ±${seDifUG.toFixed(3)})`);
-  if (r.informe.concedeMul < 0.99) check(dRG - 1.96 * seDifRG < 0,
+  if (exigirSigno && r.informe.concedeMul < 0.99) check(dRG - 1.96 * seDifRG < 0,
     `${r.arm}: el efecto defensivo es significativamente POSITIVO (más goles encajados) con concedeMul ${r.informe.concedeMul}`);
-  if (r.informe.concedeMul > 1.01) check(dRG + 1.96 * seDifRG > 0,
+  if (exigirSigno && r.informe.concedeMul > 1.01) check(dRG + 1.96 * seDifRG > 0,
     `${r.arm}: el efecto defensivo es significativamente NEGATIVO con concedeMul ${r.informe.concedeMul}`);
   /* Coherencia interna del acoplamiento: la razón empírica de medias debe
      reproducir atkMul. Tolerancia ~3 errores estándar de la razón. */

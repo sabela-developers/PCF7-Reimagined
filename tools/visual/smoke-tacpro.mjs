@@ -10,7 +10,7 @@
    · el rival es el próximo real del calendario con su plantilla del pack;
    · la cabecera/marcador TV/crónica llevan los equipos reales;
    · el sidebar se reconstruye con 11 fichas y la media del XI;
-   · la barra de accesos mantiene Tiradores y Alineación alcanzables;
+   · Tiradores y Alineación siguen alcanzables desde la pestaña General;
    · Volver cierra la pantalla y devuelve al escritorio;
    · control negativo: la página standalone degrada a su equipo de
      demostración sin errores, y el arranque del juego no se rompe.
@@ -50,6 +50,33 @@ page.on('console', (m) => {
 });
 page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('favicon.ico')) broken.push(r.status() + ' ' + r.url().slice(0, 140)); });
 const check = (cond, msg) => { if (!cond) fails.push(msg); };
+
+/* Desde la táctica en dos niveles (d24dd1f) la pantalla abre en GENERAL;
+   este harness es el de la pizarra trasplantada y tiene que entrar por la
+   pestaña AVANZADAS. La navegación a Tiradores/Alineación se hace desde
+   GENERAL, que es donde la sesión paralela dejó esos accesos. */
+async function openTacticasAvanzadas() {
+  /* En pantallas como Tiradores conviven el acceso visible de vuelta y la
+     entrada oculta del escritorio bajo la capa de pantalla: .first() puede
+     resolver justo la oculta y playwright esperaría eternamente. Elegir el
+     primer botón realmente visible es la navegación honesta del usuario. */
+  const accesos = page.locator('[data-open="tacticas"]');
+  const n = await accesos.count();
+  let abierto = false;
+  for (let i = 0; i < n; i++) {
+    const b = accesos.nth(i);
+    if (await b.isVisible()) { await b.click(); abierto = true; break; }
+  }
+  if (!abierto) throw new Error('no hay acceso visible a Tácticas');
+  await page.waitForTimeout(700);
+  const tab = page.locator('[data-action="tac-tab"][data-arg="avanzadas"]').first();
+  if (await tab.count()) await tab.click();
+  await page.waitForTimeout(2600);
+}
+async function openTacticasGeneralDesdeAvanzadas() {
+  await page.locator('[data-action="tac-tab"][data-arg="general"]').first().click();
+  await page.waitForTimeout(650);
+}
 
 /* --- control negativo 1: la página standalone degrada a su demo sin errores --- */
 await page.goto(url + 'tacpro.html', { waitUntil: 'networkidle', timeout: 30000 }).catch(() => {});
@@ -94,21 +121,21 @@ console.log(JSON.stringify(boot, null, 1));
 check(boot.booted, 'packboot no arrancó');
 check(boot.season === '2000/2001', `temporada inesperada: ${boot.season}`);
 
-/* --- abrir Tácticas: la pantalla es el iframe con la página original --- */
-await page.locator('[data-open="tacticas"]').first().click();
-await page.waitForTimeout(3200);
+/* --- abrir Tácticas → AVANZADAS: allí vive el iframe con la página original --- */
+await openTacticasAvanzadas();
 
 const shell = await page.evaluate(() => ({
   iframe: !!document.querySelector('#scr-body iframe[data-tacpro]'),
-  barBtns: [...document.querySelectorAll('.tacpro-bar button')].map(b => b.textContent.trim()),
+  tabs: [...document.querySelectorAll('.tac-tabs [data-action="tac-tab"]')].map(b => b.textContent.trim()),
+  note: !!document.querySelector('[data-tacpro-note]'),
   oldTable: !!document.querySelector('.tac__table'),
   volver: !!document.querySelector('.scr__back'),
 }));
 console.log('=== MARCO DE LA PANTALLA ===');
 console.log(JSON.stringify(shell, null, 1));
-check(shell.iframe, 'no se montó el iframe de la página');
+check(shell.iframe, 'no se montó el iframe de la página en Avanzadas');
 check(!shell.oldTable, 'la pizarra clásica sigue visible (debe quedar detrás)');
-check(shell.barBtns.length >= 2, 'la barra de accesos no tiene Tiradores/Alineación');
+check(shell.tabs.length === 2 && shell.note, 'las pestañas General/Avanzadas o la nota de siembra no están en el marco');
 check(shell.volver, 'no está el botón Volver del manager');
 
 const frame = page.frames().find(f => f.url().includes('tacpro.html'));
@@ -400,8 +427,9 @@ if (frame) {
   await page.screenshot({ path: `${outDir}/tacpro-3c-editado.png` });
 }
 
-/* --- Tiradores sigue alcanzable desde la barra y vuelve a la pizarra --- */
-await page.locator('.tacpro-bar [data-open="tiradores"]').first().click();
+/* --- Tiradores sigue alcanzable desde GENERAL y vuelve a la pizarra --- */
+await openTacticasGeneralDesdeAvanzadas();
+await page.locator('#scr-body [data-open="tiradores"]').first().click();
 await page.waitForTimeout(900);
 const tir = await page.evaluate(() => ({
   table: !!document.querySelector('.tir__table'),
@@ -409,11 +437,10 @@ const tir = await page.evaluate(() => ({
 }));
 console.log('=== TIRADORES ===');
 console.log(JSON.stringify(tir, null, 1));
-check(tir.table, 'la pantalla de tiradores no se abrió desde la barra');
-await page.locator('#scr-body [data-open="tacticas"], .tir [data-open="tacticas"]').first().click();
-await page.waitForTimeout(2600);
+check(tir.table, 'la pantalla de tiradores no se abrió desde General');
+await openTacticasAvanzadas();
 const backToPro = await page.evaluate(() => !!document.querySelector('#scr-body iframe[data-tacpro]'));
-check(backToPro, 'volver de tiradores no recupera la página trasplantada');
+check(backToPro, 'volver de tiradores no recupera la página trasplantada en Avanzadas');
 
 /* --- REGLA DE ORO 3c: la vuelta muestra exactamente el dibujo dejado --- */
 if (golden) {
@@ -463,8 +490,7 @@ if (golden) {
       await loadBtn.click();
       await page.waitForTimeout(1500);
     }
-    await page.locator('[data-open="tacticas"]').first().click();
-    await page.waitForTimeout(3200);
+    await openTacticasAvanzadas();
     const frame3 = page.frames().find(f => f.url().includes('tacpro.html'));
     check(!!frame3, '3c: no hay frame tras la recarga real');
     if (frame3) {
@@ -521,9 +547,9 @@ if (golden) {
           const sl = window.PCFPRO.state.slots[2];
           return { press: sl.pressureLineX, lanes: sl.attackLanes.slice(), nArrows: sl.arrows.length, atk: JSON.stringify(sl.attackPos) };
         });
-        /* salir a Alineación por la propia barra de la pantalla y cambiar
-           la formación de verdad */
-        await page.locator('.tacpro-bar [data-open="alineacion"]').first().click();
+        /* salir a Alineación desde GENERAL y cambiar la formación de verdad */
+        await openTacticasGeneralDesdeAvanzadas();
+        await page.locator('#scr-body [data-open="alineacion"]').first().click();
         await page.waitForTimeout(1500);
         const fbtn = page.locator(`#scr-body [data-action="formation"][data-arg="${newForm}"]`).first();
         check(await fbtn.count() > 0, `3c: no está el botón de formación ${newForm} en Alineación`);
@@ -534,8 +560,7 @@ if (golden) {
         /* volver a Tácticas por el escritorio: la coherencia actúa en la siembra */
         await page.locator('.scr__back').first().click();
         await page.waitForTimeout(900);
-        await page.locator('[data-open="tacticas"]').first().click();
-        await page.waitForTimeout(3200);
+        await openTacticasAvanzadas();
         const frame4 = page.frames().find(f => f.url().includes('tacpro.html'));
         check(!!frame4, '3c: no hay frame tras el cambio de formación');
         if (frame4) {

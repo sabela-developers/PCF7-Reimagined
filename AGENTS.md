@@ -205,7 +205,12 @@ en  — leerlo antes de tocar el manager.
   prepartido, frecuencia honesta ~3% en el dibujo de estrés, actor con
   flecha de ataque dibujada siempre, tipo 'tactic' SIN campo tactical —
   fuera del cómputo de firmas—, presencia en DOM y línea factual con
-  «ejecución NN%»). OJO: el partido táctico
+  «ejecución NN%»). ACTUALIZADO 2026-12-11 noche IV (COHESIÓN
+  GEOMÉTRICA, docs/TACTICA-COHESION.md §6-§7): la sección final verifica
+  también el desacople presión máxima + bloque hundido sin una sola flecha —
+  cohesión 70, ejecución 80%, barrido de 2500 semillas, ruptura rara y
+  firmada siempre por un jugador con presión pautada, presencia en DOM y
+  línea factual exacta. OJO: el partido táctico
   es aleatorio por diseño — no buscar una firma en una única pasada sin
   semilla; el harness siembra `Math.random` justo en el clic de
   «Resultado rápido». OJO modelo rico: una flecha por jugador — la firma
@@ -216,10 +221,10 @@ en  — leerlo antes de tocar el manager.
   Carlo del efecto real de la táctica (ladrillo c2 2026-12-11
   tarde VIII, brazos migrados a tactics.pro en el trasplante 3c slice 2;
   NO es un smoke, es el instrumento de medida de la línea):
-  mismo prepartido Málaga-Zaragoza J1 por cirugía save/load, cuatro
-  brazos (control/moderado/extremo/muro), N=4000 por defecto con las
-  mismas series de semillas, tabla con errores estándar, validación
-  ratio≈atkMul y fallo solo por incoherencia (el efecto pequeño es el
+  mismo prepartido Málaga-Zaragoza J1 por cirugía save/load, cinco
+  brazos (control/moderado/extremo/muro/desacople geométrico), N=4000 por
+  defecto con las mismas series de semillas, tabla con errores estándar,
+  validación ratio≈atkMul y fallo solo por incoherencia (el efecto pequeño es el
   dato buscado, nunca un fallo). OJO: las cifras absolutas oscilan un
   poco entre ejecuciones porque el arranque sortea forma/moral de la
   plantilla — las comparaciones internas de cada pasada comparten el
@@ -235,7 +240,21 @@ en  — leerlo antes de tocar el manager.
   en 1.0000). La aserción vieja «extremo concedeMul < 1» se actualizó a
   la invariante nueva: el extremo encaja MÁS que el neutro porque la
   ejecución erosiona su beneficio defensivo — si vuelve a cruzar a < 1
-  es regresión del canal.
+  es regresión del canal. ACTUALIZADO 2026-12-11 noche IV (COHESIÓN
+  GEOMÉTRICA): quinto brazo permanente `desacople` (presión máxima +
+  bloque hundido) con cohesión 70, pressBlock 1, penalización 30,
+  concedeMul ≈0.9387; los cuatro brazos históricos deben tener
+  pressBlock/geomPenalty exactamente cero. El efecto medido N=4000 queda
+  en docs/TACTICA-COHESION.md §7.4; el brazo queda fuera de la exigencia
+  binaria de significancia porque su efecto esperado es pequeño por
+  construcción y se documenta con error estándar.
+- `node tools/visual/smoke-tactica-general.mjs` — e2e de la TÁCTICA EN
+  DOS NIVELES (sesión paralela d24dd1f+7bd0124): GENERAL por defecto con
+  pizarra simple arrastrable (chapas attackPos/defensePos y línea dorada
+  pressureLineX sincronizada), rejilla de sistemas, predefinidas, esquemas
+  guardados y planes; AVANZADAS monta la pizarra pro en iframe. Todo debe
+  escribir el mismo tactics.pro. OJO convivencia: smoke-tacpro.mjs entra
+  por la pestaña AVANZADAS y usa GENERAL para Tiradores/Alineación.
 - `node tools/visual/smoke-i18n-competiciones.mjs` — e2e del i18n de
   COMPETICIONES/CLASIFICACIÓN/RESULTADOS (ladrillo 2026-12-09): inventario
   de 21 claves en los 7 idiomas y recorrido en it/fr/de con fallback=0 y

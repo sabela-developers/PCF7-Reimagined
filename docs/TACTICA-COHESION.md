@@ -358,3 +358,339 @@ siguiente slice de esta línea:
 Cada término nuevo exige la misma disciplina: neutralidad de fábrica
 exacta (todos los términos son cero en el dibujo sembrado), medición
 Monte Carlo del efecto y decisión con la tabla delante.
+
+## 6. LA FÓRMULA GEOMÉTRICA — SLICE PRESIÓN VS BLOQUE (diseño cerrado ANTES del código, 2026-12-11 noche IV)
+
+La sesión paralela ya cerró y commiteó la táctica en dos niveles
+(`d24dd1f`, relevo `82e266e`; después `7bd0124` añadió la pizarra simple
+arrastrable dentro de GENERAL): ambas pestañas escriben el mismo
+`tactics.pro` que gobierna el partido. Eso no cambia este diseño, pero sí
+acota una interacción importante: mover solo `pressureLineX` con el bloque
+de fábrica NO es una contradicción geométrica — la propia línea de presión
+ya entra en `line` como compromiso de altura. El exploit que aquí se castiga
+exige separar además las posiciones defensivas en la dirección contraria.
+Tras `7bd0124` puede dibujarse tanto en Avanzadas como en la pizarra simple
+de GENERAL (línea dorada alta + chapas defensivas retrasadas en «Sin
+balón») o cargarse como esquema; no es un rincón escondido de la UI pro.
+
+### 6.1 Inventario medido (sonda `tools/_probe-geocoh.mjs`, antes de tocar el motor)
+
+La sonda reconstruye la geometría de referencia de `proAdvancedView` sin
+modificar el juego y mide los cuatro brazos del banco más dibujos aislados.
+Lecturas centrales:
+
+| dibujo | pressNorm | blockDev | width/focus | cohesión actual | atkMul/concedeMul actual | lectura |
+|---|---:|---:|---|---:|---|---|
+| control | 0 | 0 | 0 / mixto | 100 | 1.0000 / 1.0000 | neutro exacto |
+| moderado | +0.417 | +0.250 | +1.081 / bandas | 95 | 1.0612 / 0.9941 | signos coherentes |
+| extremo | +1.000 | +0.750 | +2 / bandas | 70 | 1.0941 / 1.0048 | signos coherentes |
+| muro | −0.583 | −0.916 | −2 / centro | 82 | 0.9418 / 0.9125 | signos coherentes |
+| presión máxima + bloque hundido | +1.000 | −1.056 | 0 / mixto | **100** | **1.0046 / 0.9233** | exploit libre |
+| versión moderada del exploit | +0.500 | −0.444 | 0 / mixto | **100** | 1.0076 / 0.9689 | exploit progresivo |
+| presión baja + bloque alto | −1.000 | +1.500 | 0 / mixto | **100** | 1.0003 / 1.0387 | espejo incoherente |
+| presión máxima + bloque alto | +1.000 | +1.500 | 0 / mixto | 100 | 1.0504 / 0.9766 | control coherente alto |
+| presión máxima sin mover bloque | +1.000 | 0 | 0 / mixto | 100 | 1.0334 / 0.9586 | no es exploit |
+| bloque hundido con presión neutra | 0 | −1.056 | 0 / mixto | 100 | 0.9712 / 0.9647 | no es exploit |
+
+`blockDev` es la desviación media del bloque defensivo respecto al dibujo
+de fábrica en las unidades del viejo slider de línea (`media x / 0.08`);
+`pressNorm` es la línea de presión normalizada (−1…+1). Hoy `line` suma
+ambos y se cancela en el exploit: presión máxima con bloque hundido queda
+en `lineRaw −0.056`, prácticamente neutro, mientras el pressing conserva
+su beneficio. Por eso la bolsa actual regala un concedeMul 0.9233 con
+cohesión 100: exactamente el agujero señalado en §5.
+
+Amplitud vs carriles, medido también:
+
+| dibujo | width/focus | atkMul/concedeMul actual |
+|---|---:|---|
+| bandas con ataque estrecho | −2 / bandas | 0.9640 / 0.9880 |
+| bandas con ataque abierto | +2 / bandas | 1.0360 / 1.0120 |
+| por dentro con ataque abierto | +2 / centro | 0.9840 / 1.0120 |
+| por dentro con ataque estrecho | −2 / centro | 1.0160 / 0.9880 |
+
+La contradicción de amplitud NO sale gratis: `widthFocus` ya la cobra en
+el multiplicador de ataque (−3.6pp en bandas-estrecho, −1.6pp en
+centro-amplio). Una penalización adicional de cohesión apenas movería el
+efecto (simulación con 15 puntos por contradicción terminal: concedeMul
+0.9880 → 0.9901) y rozaría doble contabilidad con el coste directo. Se
+documenta y NO entra en este slice.
+
+Cruces de flechas, medido con sonda geométrica estricta: una rotación
+canónica de manual en 4-4-2 Rombo —mediapunta que se suma a la espalda
+del nueve y delantero que cae a recibir— produce exactamente UN cruce
+literal de trayectorias (slots 8/9). Como el detector no puede distinguir
+esa rotación coherente de una chapucilla, el término queda DESCARTADO por
+semántica, no por pereza: penalizar cruces literales castigaría fútbol
+correcto. El marcaje individual sin presión queda igualmente sin abrir;
+no hay medición suficiente para decidirlo en este slice.
+
+### 6.2 El término que sí entra: desacople presión/bloque
+
+Fórmula exacta, en las variables ya medidas por `proAdvancedView`:
+
+```
+pressNorm = clamp((pressureLineX − 0.48) / 0.24, −1, 1)
+blockDev  = (media x defensePos[1..10] − media x defenseRef[1..10]) / 0.08
+
+si pressNorm · blockDev < 0:
+    pbGap = clamp(min(
+        max(|pressNorm| − 0.15, 0) / 0.85,
+        max(|blockDev|  − 0.15, 0) / 0.85
+    ), 0, 1)
+si no:
+    pbGap = 0
+
+geomPenalty = 30 · pbGap
+cohesion = clamp(round(100 − chaos·85 − runLoad·12 − geomPenalty), 55, 100)
+```
+
+Superficie de consulta exacta: `proAdvancedView` devuelve además
+`pressNorm` y `blockDev` (las dos piezas que hoy van escondidas dentro de
+`line`); `tacticalReport` expone `pressBlock` (0…1) y `geomPenalty`
+(puntos de cohesión) como metadato informativo. No entran en wear, no
+cambian la agregación y no son metadatos transitorios del save: son la
+lectura honesta del dibujo, igual que chaos/runLoad.
+
+Propiedades exigidas y cumplidas por construcción:
+
+- **Neutralidad de fábrica exacta**: pressNorm = 0 y blockDev = 0 →
+  pbGap = 0 → el control sigue bit a bit. También es cero con pressNorm 0
+  o blockDev 0, así que la táctica simple de la sesión paralela no paga
+  nada por mover solo la presión.
+- **Zona muerta continua**: el umbral 0.15 evita castigar temblores de
+  ratón, pero se descuenta del exceso en vez de activar el término de
+  golpe; no hay salto discreto en 0.15.
+- **Progresivo y simétrico de signo**: presión alta + bloque bajo y
+  presión baja + bloque alto son las dos caras del mismo desacople. El
+  factor limitante es el más pequeño de los dos — una contradicción no
+  existe si uno de los lados está casi neutro.
+- **Coeficiente 30 por anclaje medido, no por gusto**: el exploit terminal
+  queda en cohesión 70, el mismo nivel que el extremo caótico de flechas
+  del banco. La escala comparada fue:
+
+| coeficiente terminal | exploit fuerte: cohesión/exec | concedeMul resultante |
+|---:|---|---:|
+| 25 | 75 / 0.8333 | 0.9361 |
+| **30** | **70 / 0.8000** | **0.9387** |
+| 35 | 65 / 0.7667 | 0.9412 |
+| 40 | 60 / 0.7333 | 0.9438 |
+
+25 dejaba la contradicción terminal claramente por encima del extremo de
+flechas; 35-40 la hacían peor que el caos máximo medido pese a no tener
+carga de movimiento. 30 es el punto de anclaje: chapucilla estructural
+terminal = ejecución 80%, sin tocar el piso 0.70 ni los coeficientes del
+informe.
+
+### 6.3 Predicción exacta sobre el banco y los dibujos aislados
+
+Con el coeficiente 30 la sonda predice (la implementación deberá
+reproducir estas cifras con diferencia de máquina):
+
+| dibujo | pbGap | penalización | cohesión antes → después | atkMul antes → después | concedeMul antes → después |
+|---|---:|---:|---|---|---|
+| control | 0 | 0 | 100 → **100** | 1.0000 → **1.0000** | 1.0000 → **1.0000** |
+| moderado | 0 | 0 | 95 → **95** | 1.0612 → **1.0612** | 0.9941 → **0.9941** |
+| extremo | 0 | 0 | 70 → **70** | 1.0941 → **1.0941** | 1.0048 → **1.0048** |
+| muro | 0 | 0 | 82 → **82** | 0.9418 → **0.9418** | 0.9125 → **0.9125** |
+| exploit fuerte | 1.000 | 30.00 | 100 → **70** | 1.0046 → **1.0013** | 0.9233 → **0.9387** |
+| exploit moderado | 0.346 | 10.38 | 100 → **90** | 1.0076 → **1.0070** | 0.9689 → **0.9711** |
+| espejo bajo/alto | 1.000 | 30.00 | 100 → **70** | 1.0003 → **0.9986** | 1.0387 → **1.0387** |
+| coherente alto | 0 | 0 | 100 → **100** | 1.0504 → **1.0504** | 0.9766 → **0.9766** |
+
+Lectura de la predicción: el exploit no queda prohibido ni convertido en
+trampa absoluta — conserva parte del beneficio de presionar porque el piso
+de ejecución es 0.70 —, pero deja de ejecutarlo gratis: la quinta parte de
+lo prometido se erosiona ya en el dibujo terminal y cualquier flecha o
+carga adicional lo acercará al suelo. Es exactamente el canal de ejecución
+de §2, ahora alimentado por una incoherencia que no depende de flechas.
+
+### 6.4 Verificación cerrada antes de codificar
+
+1. Sonda post-implementación: las cifras de §6.3 se reproducen con
+   diferencia de máquina; los cuatro brazos del banco quedan inalterados
+   (penalización geométrica exactamente cero) y el control bit a bit.
+2. Monte Carlo con `tools/visual/mide-tactica-real.mjs`: control clavado
+   bit a bit; moderado/extremo/muro sin mover sus multiplicadores. El
+   instrumento incorporará un brazo permanente del exploit presión/bloque
+   para medir su efecto real en goles con error estándar — no basta la
+   aritmética del informe.
+3. `smoke-tactica-real`: la geometría produce teatro legible por el canal
+   ya existente — ejecución 80% en la línea factual y rupturas de la
+   jugada pautada sin necesidad de flechas — así que el harness debe
+   añadir una sección acotada para el exploit geométrico (semillas, actor
+   honesto de presión, DOM). Las secciones c1/cohesión de flechas quedan
+   íntegras.
+4. Regresión mandatada en orden: smoke-tactica-real, mide-tactica-real
+   N=1000, mide-roles, smoke-tacpro, smoke-grabacion, smoke-predefinidas,
+   smoke-continuidad, smoke-tactica-general (nuevo harness de la sesión
+   paralela, por convivencia con GENERAL), npm test 18/18 y npm run build.
+
+## 7. IMPLEMENTACIÓN Y MEDICIÓN — SLICE PRESIÓN/BLOQUE CERRADO (2026-12-11 noche IV)
+
+### 7.1 Qué quedó implementado exactamente
+
+- `proAdvancedView()` expone `pressNorm` y `blockDev` como piezas
+  independientes; `line` sigue siendo exactamente la misma suma clampeada
+  de antes — no se movió ni un coeficiente de agregación.
+- `tacticalReport()` calcula `pressBlock` con la fórmula de §6.2 y descuenta
+  `geomPenalty = 30·pressBlock` de la cohesión. `chaos`, `runLoad`, `wear`,
+  la afinidad, los coeficientes del informe y los clamps quedan intactos.
+- El informe expone `pressBlock` (0…1) y `geomPenalty` (puntos de cohesión)
+  solo como lectura auditable del dibujo. El neutro de fábrica y cualquier
+  dibujo con presión o bloque neutros quedan en cero.
+- El canal de teatro no necesitó maquinaria nueva: la erosión ya existente
+  produce rupturas y la línea factual enseña cohesión/ejecución. Lo nuevo
+  verificado es que eso ocurre también sin una sola flecha dibujada, con
+  actores honestos tomados de la presión pautada.
+
+Nota de arqueología de commits, importante para no leer mal el historial:
+mientras esta tanda se verificaba, la sesión paralela commiteó `7bd0124`
+(la pizarra simple arrastrable) y ese commit arrastró consigo el diff ya
+escrito de `public/js/league.js` — exactamente la implementación geométrica
+de esta sección. No se reescribe historia: el motor quedó por tanto
+commiteado bajo la etiqueta de la sesión paralela, y la presente tanda se
+cierra con su diseño, sondas, harnesses y medición. Esta sesión NO tocó
+`public/js/app.js` ni `public/css/styles.css`.
+
+### 7.2 Verificación exacta con sonda
+
+`node tools/_probe-geocoh.mjs` queda convertido en verificación permanente
+de las predicciones de §6.3 — no es solo inventario. Resultado: **0 errores
+JS, 0 fallos de verificación**. La geometría independiente reconstruida por
+la sonda coincide con `proAdvancedView` sin desviación en todos los dibujos.
+
+Lecturas centrales post-implementación:
+
+| dibujo | pressBlock/penalización | cohesión | atkMul/concedeMul | veredicto |
+|---|---:|---:|---:|---|
+| control | 0 / 0 | **100** | **1.0000 / 1.0000** | neutro bit a bit |
+| moderado | 0 / 0 | **95** | **1.0612 / 0.9941** | brazo histórico intacto |
+| extremo | 0 / 0 | **70** | **1.0941 / 1.0048-1.0049** | brazo histórico intacto |
+| muro | 0 / 0 | **82** | **0.9418 / 0.9125** | brazo histórico intacto |
+| exploit fuerte | **1.000 / 30.00** | **70** | **1.0013 / 0.9387** | predicción exacta |
+| exploit moderado | **0.346 / 10.37** | **90** | **1.0070 / 0.9711** | progresivo |
+| presión baja + bloque alto | **1.000 / 30.00** | **70** | **0.9986 / 1.0387** | espejo castigado |
+| presión alta + bloque alto | 0 / 0 | **100** | **1.0504 / 0.9766** | coherente sin castigo |
+| presión alta sin mover bloque | 0 / 0 | **100** | **1.0334 / 0.9586** | no es exploit |
+| bloque hundido con presión neutra | 0 / 0 | **100** | **0.9712 / 0.9647** | no es exploit |
+
+El detector estricto de cruces sigue mostrando exactamente un cruce en la
+rotación canónica 8/9, así que la decisión de descartar ese término queda
+sostenida por evidencia. Las contradicciones de amplitud/carriles conservan
+su coste directo de `widthFocus` y no reciben doble castigo. Además,
+`tools/_probe-cohsplit.mjs` quedó actualizado al canal ya implementado y
+reconstruye los cuatro multiplicadores históricos con error de máquina
+(beneficio escalado por `exec`, coste intacto; 0 fallos).
+
+### 7.3 Teatro end-to-end sin flechas
+
+`node tools/visual/smoke-tactica-real.mjs` quedó ampliado con una sección
+final aislada: fábrica + `pressureLineX 0.72` + bloque defensivo 0.12 más
+hundido, sin flechas y con los tres carriles neutros. Resultado del pase:
+**0 errores JS, 0 fallos funcionales**.
+
+Medición del dibujo geométrico en el harness:
+
+- cohesión **70**, `pressBlock 1`, penalización **30** y ejecución **80%**;
+- `erosAtk 0.003287`, `configuredAttack 0`, cero actores de desmarque y 10
+  actores de presión — la ruptura existe por presión colectiva, no por una
+  flecha escondida;
+- barrido de 2500 semillas sobre el mismo prepartido: **16 partidos con
+  ruptura** (0.64%, rara honesta, no machacona), primera semilla 97, y
+  **16/16** rupturas firmadas por un jugador con presión pautada;
+- partido jugado por la vía UI con esa semilla: ruptura al 73' firmada por
+  Valdés, presente en el DOM, y línea factual al 90':
+  «ataque 0%, goles encajados −6%, cohesión 70%, ejecución 80%, desgaste
+  58%»;
+- la regresión de rupturas por flechas de la noche III quedó intacta en la
+  misma pasada (46/1500 partidos con ruptura, 46/46 actores correctos).
+
+El texto reutiliza «arranca la jugada pautada» porque la presión alta es
+también una jugada colectiva pautada; el actor correcto y la línea factual
+hacen legible la causa. No se inventó un tipo nuevo de evento ni se metió
+metadato transitorio en el save.
+
+### 7.4 Monte Carlo del exploit
+
+`tools/visual/mide-tactica-real.mjs` incorpora ahora el quinto brazo
+permanente `desacople` (presión máxima + bloque hundido). Los cuatro brazos
+históricos tienen `pressBlock = geomPenalty = 0` exactamente y el control
+sigue clavado en 1.0000/1.0000 con cohesión 100.
+
+Regresión mandatada N=1000 por brazo, Málaga-Zaragoza J1:
+
+- desacople: atkMul **1.0013**, concedeMul **0.9387**, wear 0.75, cohesión
+  70%;
+- diferencia contra control: GF **+0.037 ±0.072** y GC
+  **−0.044 ±0.034**. La dirección defensiva es la esperada, todavía sin
+  significación limpia a este N.
+
+Medición complementaria N=4000 por brazo (mismo instrumento, para
+documentar el efecto con error estándar útil):
+
+| brazo | GF/partido | GC/partido | diferencia GF vs control | diferencia GC vs control |
+|---|---:|---:|---:|---:|
+| control | 2.673 ±0.026 | 0.606 ±0.012 | — | — |
+| desacople | 2.696 ±0.026 | 0.557 ±0.012 | **+0.023 ±0.037 (z=0.6)** | **−0.049 ±0.017 (z≈−2.9)** |
+
+La reducción esperada por el multiplicador sobre el lambda de control era
+aproximadamente −0.037 goles (`0.606·(1−0.9387)`); la medida −0.049 ±0.017
+es compatible con esa magnitud dentro del Monte Carlo aproximadamente
+pareado documentado por el harness. El efecto ofensivo directo es ruido
+compatible con cero, como debe ser: el exploit ya no promete casi nada en
+ataque una vez erosionado. El coste físico sí existe por la presión
+(wear 0.75; lesiones 26.5% vs 25.3% del control en esta pasada).
+
+### 7.5 Decisión honesta sobre el residual del exploit
+
+El slice cierra el agujero que venía en el encargo: **la contradicción ya
+no se ejecuta gratis con cohesión 100**. No afirma otra cosa.
+
+Límite estructural medido antes de cerrar: como el suelo de ejecución es
+0.70, el canal de cohesión nunca puede quitar más del 30% de un beneficio.
+El beneficio defensivo original del exploit terminal era unos −7.67pp en
+`concedeMul`; en cohesión 70 queda en −6.13pp (0.9387) y ni siquiera en el
+suelo absoluto bajaría de −5.37pp (0.9463). Por tanto la cohesión —incluso
+perfectamente calibrada— NO puede convertir el exploit en mala idea por sí
+sola: solo lo grava, lo desgasta y lo hace visible.
+
+Con la medición encima de la mesa, la decisión de este slice es no añadir
+un coste directo improvisado: eso sería un canal estructural nuevo en la
+agregación (hueco entre líneas), no una penalización de cohesión, y exigiría
+otro diseño con coeficiente, contrafactual y Monte Carlo propios. Queda
+documentado como residuo vivo: presión máxima + bloque hundido puede seguir
+siendo un trueque viable, pero ya no es gratis ni invisible. Si el usuario
+quiere que sea tácticamente malo, el siguiente ladrillo debe ser ese coste
+estructural explícito — no volver a subir el coeficiente 30, que apenas
+movería el resultado por el piso de ejecución.
+
+### 7.6 Regresión de cierre
+
+En orden durante la tanda, en el puerto `http://127.0.0.1:5194/`. La
+colisión de la sesión paralela queda explicada al final: los harnesses
+sensibles a GENERAL se repitieron ya contra el HEAD final `80d1994`.
+
+1. `node tools/visual/smoke-tactica-real.mjs` — PASS, 0 errores/0 fallos.
+2. `node tools/visual/mide-tactica-real.mjs http://127.0.0.1:5194/ 1000` —
+   PASS, 0 errores/0 fallos de coherencia.
+3. Medición complementaria `mide-tactica-real` N=4000 — PASS.
+4. `node tools/visual/mide-roles.mjs` — PASS, 0 fallos; ortogonalidad de
+   afinidad exacta: `atkMul 1.0611673268736996` con y sin arrastre, efecto
+   del arrastre −0.141 ±0.052 goles.
+5. `node tools/visual/smoke-tacpro.mjs` — PASS contra el HEAD final. El
+   harness se adaptó a la táctica en dos niveles: entra por AVANZADAS y usa
+   GENERAL para los accesos de Tiradores/Alineación; no se cambió producto.
+6. `node tools/visual/smoke-grabacion.mjs` — PASS íntegro.
+7. `node tools/visual/smoke-predefinidas.mjs` — PASS íntegro.
+8. `node tools/visual/smoke-continuidad.mjs` — PASS, 31/31.
+9. `node tools/visual/smoke-tactica-general.mjs` — PASS contra el HEAD
+   final, incluida la pizarra simple arrastrable de `7bd0124`.
+10. `npm test` — **18/18 PASS**.
+11. `npm run build` — PASS (warnings esperados de scripts clásicos).
+
+Colisión cronológica documentada: `7bd0124`/`80d1994` aterrizaron a mitad
+de la regresión. Los harnesses sensibles a la nueva pestaña GENERAL se
+repitieron contra el HEAD final (`smoke-tactica-general` y `smoke-tacpro`);
+los harnesses de motor no cambian su resultado porque el diff de league.js
+que entró en `7bd0124` es exactamente el que ya habían medido.

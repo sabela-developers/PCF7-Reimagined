@@ -13,6 +13,10 @@
    flecha por jugador: no puede sumar desmarque + repliegue + marcaje en
    la misma casilla como hacía el viejo c1 — elige, que es exactamente
    la tensión que el modelo rico impone.
+   COHESIÓN GEOMÉTRICA (2026-12-11 noche IV, TACTICA-COHESION §6): la
+   sección final verifica el desacople presión máxima + bloque hundido —
+   cohesión 70 sin flechas, ejecución 80%, ruptura narrada por un actor
+   con presión pautada y línea factual en el DOM.
    Uso: node tools/visual/smoke-tactica-real.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -449,6 +453,141 @@ if (rupturaScan.firstSeed != null) {
   check(rupturaMatch.informeText && /ejecución \d+%/.test(rupturaMatch.informeText),
     `la línea factual no enseña la ejecución (${rupturaMatch.informeText})`);
   await page.screenshot({ path: `${outDir}/tactica-real-ruptura.png` });
+}
+
+/* ---------- DESACOPLE PRESIÓN/BLOQUE (cohesión geométrica,
+   docs/TACTICA-COHESION.md §6): presión máxima con el bloque hundido ya no
+   sale gratis aunque no haya una sola flecha dibujada. La ruptura llega por
+   el canal de ejecución y sus actores honestos son los jugadores con presión
+   pautada. Verificación aislada al final del harness: se cierra el partido
+   anterior, se opera tactics.pro a fábrica + desacople y se busca semilla
+   por cirugía save/load antes de jugar por la vía UI. ---------- */
+const continuarRuptura = page.locator('#match-actions [data-action="close"]').first();
+if (await continuarRuptura.count()) {
+  await continuarRuptura.click();
+  await page.waitForTimeout(650);
+}
+
+const geoSetup = await page.evaluate(() => {
+  const L = PCF.league;
+  const pos = L.proFactoryPositions ? L.proFactoryPositions(L.state.formation) : null;
+  if (!pos) return { factory: false };
+  const cx = v => Math.max(0.03, Math.min(0.97, v));
+  const def = pos.defensePos.map((p, i) => i === 0
+    ? { x: p.x, y: p.y }
+    : { x: cx(Math.max(0.14, p.x - 0.12)), y: p.y });
+  const mkSlot = () => ({
+    formation: L.state.formation,
+    attackPos: pos.attackPos.map(p => ({ x: p.x, y: p.y })),
+    defensePos: def.map(p => ({ x: p.x, y: p.y })),
+    pressureLineX: 0.72,
+    attackLanes: [true, true, true],
+    arrows: [],
+  });
+  const s0 = mkSlot();
+  L.state.tactics.pro = { v: 1, activeSlot: 0, roles: {}, slots: [s0, mkSlot(), mkSlot()], formSig: L.state.formation };
+  const r = L.tacticalReport();
+  const fx = L.fixtureAt(L.state.ev);
+  return {
+    factory: true,
+    cohesion: r.cohesion, pressBlock: r.pressBlock, geomPenalty: r.geomPenalty,
+    exec: r.exec, erosAtk: r.erosAtk, atkMul: r.atkMul, concedeMul: r.concedeMul,
+    configuredAttack: r.configured.attack,
+    runActors: (r._influence.attackActors.run || []).length,
+    pressActors: (r._influence.attackActors.pressure || []).length,
+    fx: fx ? { h: fx.h, a: fx.a, comp: fx.comp } : null,
+  };
+});
+console.log('=== DESACOPLE PRESIÓN/BLOQUE — INFORME ===');
+console.log(JSON.stringify(geoSetup, null, 1));
+check(geoSetup.factory, 'proFactoryPositions no devolvió la geometría de fábrica para el desacople');
+check(geoSetup.fx != null, 'no hay partido para la verificación del desacople geométrico');
+check(geoSetup.cohesion === 70, `el desacople terminal no baja a cohesión 70 (${geoSetup.cohesion})`);
+check(Math.abs((geoSetup.pressBlock || 0) - 1) < 1e-9 && Math.abs((geoSetup.geomPenalty || 0) - 30) < 1e-9,
+  `el desacople no produce pressBlock 1 y penalización 30 (${geoSetup.pressBlock}/${geoSetup.geomPenalty})`);
+check(Math.abs((geoSetup.exec || 0) - 0.8) < 1e-9, `el desacople no ejecuta al 80% (${geoSetup.exec})`);
+check(geoSetup.erosAtk > 0, `el desacople no erosiona beneficio de ataque (${geoSetup.erosAtk})`);
+check(geoSetup.configuredAttack === 0 && geoSetup.runActors === 0,
+  `el desacople de la prueba no está aislado de flechas (configured ${geoSetup.configuredAttack}, runActors ${geoSetup.runActors})`);
+check(geoSetup.pressActors > 0, 'el desacople no tiene actores honestos de presión');
+
+const geoScan = await page.evaluate((prng) => {
+  eval(prng);
+  const L = PCF.league;
+  L.save();
+  const realRandom = Math.random;
+  const rep = L.tacticalReport();
+  const pressIds = (rep._influence.attackActors.pressure || []).map(a => a.id);
+  const out = { seeds: 2500, matches: 0, events: 0, firstSeed: null, sample: null, actorOkCount: 0, actorBadCount: 0 };
+  for (let seed = 1; seed <= out.seeds; seed++) {
+    L.load();
+    Math.random = mulberry32(seed);
+    const m = L.playNext();
+    const ev = m ? m.events : [];
+    const br = ev.filter(e => e.type === 'tactic' && !e.tactical && e.key && String(e.key).includes('no se entiende'));
+    if (br.length) {
+      out.matches++;
+      out.events += br.length;
+      br.forEach(e => { if (pressIds.includes(e.pid)) out.actorOkCount++; else out.actorBadCount++; });
+      if (out.firstSeed == null) {
+        out.firstSeed = seed;
+        out.sample = { score: `${m.hg}-${m.ag}`, events: br.map(e => ({ min: e.min, pid: e.pid, key: e.key })) };
+      }
+    }
+  }
+  L.load();
+  Math.random = realRandom;
+  return out;
+}, prngSrc);
+console.log('=== DESACOPLE — BARRIDO DE SEMILLAS ===');
+console.log(JSON.stringify(geoScan, null, 1));
+check(geoScan.firstSeed != null, `ninguna semilla de ${geoScan.seeds} produce ruptura geométrica — la frecuencia honesta no se sostiene`);
+check(geoScan.events > 0 && geoScan.matches / geoScan.seeds < 0.5,
+  `la ruptura geométrica es o inexistente o machacona (${geoScan.matches}/${geoScan.seeds} partidos)`);
+check(geoScan.actorBadCount === 0, `una ruptura geométrica la firma un jugador SIN presión pautada (${geoScan.actorBadCount}/${geoScan.events})`);
+
+if (geoScan.firstSeed != null) {
+  await page.locator('#btn-play').first().click();
+  await page.waitForTimeout(900);
+  check(await page.locator('[data-action="quick"]').count() > 0, 'no se abrió la previa del partido del desacople');
+  await page.evaluate(([seed, prng]) => {
+    eval(prng);
+    const realRandom = Math.random;
+    Math.random = mulberry32(seed);
+    document.querySelector('[data-action="quick"]').click();
+    Math.random = realRandom;
+  }, [geoScan.firstSeed, prngSrc]);
+  await page.waitForTimeout(1000);
+
+  const geoMatch = await page.evaluate(() => {
+    const L = PCF.league;
+    const m = L.state.lastMatch;
+    const ev = m ? m.events : [];
+    const rep = L.tacticalReport();
+    const pressIds = (rep._influence.attackActors.pressure || []).map(a => a.id);
+    const br = ev.filter(e => e.type === 'tactic' && !e.tactical && e.key && String(e.key).includes('no se entiende'));
+    const logText = document.querySelector('#match-log') ? document.querySelector('#match-log').innerText : '';
+    const textos = br.map(e => PCF.i18n.t(e.key, e.params));
+    const informe = ev.find(e => e.key && String(e.key).startsWith('Informe táctico:'));
+    return {
+      score: m ? `${m.hg}-${m.ag}` : null,
+      rupturas: br.map(e => ({ min: e.min, pid: e.pid, actorOk: pressIds.includes(e.pid), text: PCF.i18n.t(e.key, e.params) })),
+      missingDom: textos.filter(x => x && !logText.includes(x)),
+      informeText: informe ? PCF.i18n.t(informe.key, informe.params) : null,
+      cohesion: rep.cohesion,
+      exec: rep.exec,
+      configuredAttack: rep.configured.attack,
+    };
+  });
+  console.log('=== PARTIDO REAL CON RUPTURA GEOMÉTRICA ===');
+  console.log(JSON.stringify(geoMatch, null, 1));
+  check(geoMatch.rupturas.length >= 1, 'el partido sembrado del desacople no narra la ruptura');
+  check(geoMatch.rupturas.every(e => e.actorOk), 'una ruptura geométrica del partido real la firma quien no tiene presión pautada');
+  check(geoMatch.configuredAttack === 0, 'la ruptura geométrica dejó de estar aislada: hay flechas de ataque configuradas');
+  check(geoMatch.missingDom.length === 0, `la ruptura geométrica no llega al DOM: ${geoMatch.missingDom.slice(0, 1).join(' | ')}`);
+  check(geoMatch.informeText && geoMatch.informeText.includes('cohesión 70%') && geoMatch.informeText.includes('ejecución 80%'),
+    `la línea factual no enseña cohesión 70/ejecución 80 (${geoMatch.informeText})`);
+  await page.screenshot({ path: `${outDir}/tactica-real-desacople.png` });
 }
 
 console.log('=== ERRORES JS (' + errors.length + ') ===');
