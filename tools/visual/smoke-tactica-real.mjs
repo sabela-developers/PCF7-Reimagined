@@ -1,8 +1,17 @@
 /* Verificación end-to-end de la letra c1 de TÁCTICA: las flechas y la
    presión dejan firma causal en el PARTIDO REAL. Flujo: Málaga 2000/01,
    control negativo con táctica neutra, dibujo extremo coherente de estrés
-   (salida total + repliegue + presión: cohesión baja y desgaste máximo),
-   búsqueda de semilla por cirugía save/load y partido real por la vía UI.
+   (desmarque de puntas + repliegue total + presión alta: cohesión baja y
+   desgaste máximo), búsqueda de semilla por cirugía save/load y partido
+   real por la vía UI.
+   TRASPLANTE 3c slice 2 (2026-12-11 tarde XII): el dibujo se opera por
+   cirugía DIRECTA sobre tactics.pro — la vía de verdad que el informe lee
+   desde este slice; tactics.advanced queda como fallback de saves no
+   migrados (verificado aquí mismo) y la UI clásica que lo editaba está
+   muerta. El dibujo de estrés es coherente dentro del modelo de una
+   flecha por jugador: no puede sumar desmarque + repliegue + marcaje en
+   la misma casilla como hacía el viejo c1 — elige, que es exactamente
+   la tensión que el modelo rico impone.
    Uso: node tools/visual/smoke-tactica-real.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -90,18 +99,69 @@ console.log(JSON.stringify(negativo, null, 1));
 check(negativo.tacticalGoals === 0 && negativo.tacticalEvents === 0 && negativo.reports === 0,
   `la táctica neutra produce teatro (${JSON.stringify(negativo)})`);
 
-const configuracion = await page.evaluate(() => {
+/* Trasplante 3c slice 2: el dibujo se opera por cirugía DIRECTA sobre
+   tactics.pro — la vía de verdad del modelo rico (la UI clásica que editaba
+   tactics.advanced está muerta). Antes, dos controles de la migración:
+   1) el fallback honesto: sin pro, la cirugía vieja sobre advanced sigue
+      moviendo el informe (las partidas vivas no se rompen);
+   2) la precedencia: con pro presente, un advanced contradictorio NO manda
+      — el informe lee el dibujo rico del slot activo. */
+const migracion = await page.evaluate(() => {
   const L = PCF.league;
   const av = L.advanced();
-  Object.assign(av, { width: 2, line: 1, compact: 1, focus: 2, lanes: [true, false, true] });
-  av.ball = { POR: 0, DEF: 3, MED: 3, DEL: 3 };
-  const slots = PCF.DATA.formations[L.state.formation] || [];
-  slots.forEach((sl, i) => {
-    if (sl.pos === 'POR') return;
-    L.setAdvRun('attack', i, sl.x, sl.y - 24);
-    if (sl.pos !== 'DEL') L.setAdvRun('defense', i, sl.x, sl.y + 24);
-    L.setAdvMark(i, 2);
+  av.width = 2; av.line = 1;
+  const rFb = L.tacticalReport();
+  const fallbackEfecto = rFb.atkMul > 1.01;
+  L.resetAdvanced();
+  const rNeutro = L.tacticalReport();
+  return { fallbackEfecto, neutro: Math.abs(rNeutro.atkMul - 1) < 1e-9 && Math.abs(rNeutro.concedeMul - 1) < 1e-9, sinPro: !L.state.tactics.pro };
+});
+console.log('=== MIGRACIÓN: FALLBACK Y NEUTRO ===');
+console.log(JSON.stringify(migracion, null, 1));
+check(migracion.sinPro, 'el arranque ya tenía tactics.pro — la carrera nueva debería nacer sin él');
+check(migracion.fallbackEfecto, 'el fallback a tactics.advanced no mueve el informe en un save sin pro');
+check(migracion.neutro, 'resetAdvanced no devuelve el informe neutro');
+
+const configuracion = await page.evaluate(() => {
+  const L = PCF.league;
+  /* Constructor de cirugía pro: misma síntesis que la siembra de la
+     pizarra (vertical porcentual → horizontal normalizado, repliegue
+     proporcional) y modificadores semánticos encima. El dibujo de estrés
+     es el equivalente honesto del viejo c1 en el modelo de una flecha por
+     jugador: desmarques máximos de medios y delanteros, repliegue total
+     de defensas, presión alta, bandas, amplitud y bloque adelantado. */
+  const v2h = (vx, vy) => ({ x: 1 - vy / 100, y: vx / 100 });
+  const cx = v => Math.max(0.03, Math.min(0.97, v));
+  const cy = v => Math.max(0.05, Math.min(0.95, v));
+  const fslots = PCF.DATA.formations[L.state.formation] || [];
+  const atk = fslots.slice(0, 11).map(sl => { const h = v2h(sl.x, sl.y); return { x: cx(h.x), y: cy(h.y) }; });
+  const def = atk.map((p, i) => i === 0 ? { x: 0.05, y: 0.5 } : { x: cx(Math.max(0.14, p.x * 0.63)), y: p.y });
+  for (let i = 1; i < 11; i++) atk[i].y = cy(0.5 + (atk[i].y - 0.5) * 1.6);  // amplitud clara
+  /* Dibujo coherente en los dos canales dentro del modelo de una flecha
+     por jugador: los delanteros desmarcan al máximo (firma ofensiva con
+     actores) y TODO el resto repliega al máximo (firma defensiva) — un
+     bloque alto encima sería incoherente con replegar y solo regalaría
+     exposición sin protección, como mide el propio informe. */
+  const arrows = [];
+  fslots.forEach((sl, i) => {
+    if (i === 0) return;
+    if (sl.pos === 'DEL') arrows.push({ slot: i, type: 'arrow_run', toX: cx(atk[i].x + 0.24), toY: atk[i].y });
+    else arrows.push({ slot: i, type: 'arrow_back', toX: cx(def[i].x - 0.24), toY: def[i].y });
   });
+  const mkSlot = () => ({
+    formation: L.state.formation,
+    attackPos: atk.map(p => ({ ...p })), defensePos: def.map(p => ({ ...p })),
+    pressureLineX: 0.72, attackLanes: [true, false, true],
+    arrows: arrows.map(a => ({ ...a })),
+  });
+  const s0 = mkSlot();
+  L.state.tactics.pro = { v: 1, activeSlot: 0, roles: {}, slots: [s0, mkSlot(), mkSlot()], formSig: L.state.formation };
+  /* Precedencia: advanced queda en contradictorio (cerrado, línea baja,
+     sin carriles de banda) — si el informe leyera advanced saldría al
+     revés. La firma de abajo debe venir ENTERA del dibujo pro. */
+  const av = L.advanced();
+  Object.assign(av, { width: -2, line: -2, compact: -2, focus: 0, lanes: [false, true, false] });
+  av.ball = { POR: 0, DEF: 0, MED: 0, DEL: 0 };
   const r = L.tacticalReport();
   return {
     formation: L.state.formation,
@@ -112,20 +172,34 @@ const configuracion = await page.evaluate(() => {
     defenseActors: Object.fromEntries(Object.entries(r._influence.defenseActors).map(([k, v]) => [k, v.length])),
   };
 });
-console.log('=== DIBUJO DE ESTRÉS: INFORME ===');
+console.log('=== DIBUJO DE ESTRÉS PRO (con advanced contradictorio): INFORME ===');
 console.log(JSON.stringify(configuracion, null, 1));
 check(configuracion.atkMul > 1.04, `el dibujo extremo no levanta el ataque (${configuracion.atkMul})`);
 check(configuracion.concedeMul < 1, `el repliegue extremo no reduce el riesgo (${configuracion.concedeMul})`);
-check(configuracion.wear > 1.2 && configuracion.cohesion <= 60, 'el dibujo extremo no paga desgaste/cohesión');
+/* El modelo rico permite UNA flecha por jugador (el marcaje convive con el
+   desmarque como elección, no como suma): el caos total baja respecto al
+   viejo doble vector y la cohesión no llega al 55% del c1 clásico. El
+   desgaste máximo y la pérdida clara de cohesión siguen siendo la firma
+   del dibujo salvaje — criterio recalibrado y documentado en el trasplante
+   3c slice 2. */
+check(configuracion.wear > 1.2 && configuracion.cohesion < 80, 'el dibujo extremo no paga desgaste/cohesión');
 check(configuracion.attackChannels.run > 0 && configuracion.defenseChannels.run > 0, 'los canales de flechas no quedan cargados');
-check(configuracion.attackActors.run >= 8 && configuracion.defenseActors.run >= 6, 'los actores de las flechas no quedan cargados');
+/* Actores del dibujo coherente: 2 delanteros desmarcan, 8 entre defensas
+   y medios repliegan — la firma ofensiva apura a sus dos únicos actores
+   honestos y la defensiva cubre al equipo entero menos la punta. */
+check(configuracion.attackActors.run >= 2 && configuracion.defenseActors.run >= 6, 'los actores de las flechas no quedan cargados');
 
 const scan = await page.evaluate((prng) => {
   eval(prng);
   const L = PCF.league;
   L.save();
   const realRandom = Math.random;
-  const out = { seeds: 300, attack: 0, defense: 0, both: 0, firstAttack: null, firstDefense: null, firstBoth: null, sample: null };
+  /* Barrido amplio: la firma defensiva es rareza estadística honesta en
+     este partido (el Zaragoza espera medio gol — el exceso defendible es
+     pequeño aunque el dibujo proteja bien) y se busca una semilla con las
+     DOS firmas a la vez. A ~1 ms la iteración, 1500 semillas cuestan
+     segundos y cubren frecuencias de ambas del orden del medio punto. */
+  const out = { seeds: 1500, attack: 0, defense: 0, both: 0, firstAttack: null, firstDefense: null, firstBoth: null, sample: null };
   for (let seed = 1; seed <= out.seeds; seed++) {
     L.load();
     Math.random = mulberry32(seed);

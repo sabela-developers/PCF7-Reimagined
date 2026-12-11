@@ -218,17 +218,25 @@ en  — leerlo antes de tocar el manager.
   con los tres encendidos no hay bonus. Umbrales de ocasión clara:
   usuario >0.40, rival >0.20.
 - `node tools/visual/smoke-tactica-real.mjs` — e2e de la FIRMA CAUSAL de
-  la táctica avanzada en el partido real (ladrillo c1 2026-12-11): control
-  negativo neutro sin teatro, dibujo extremo por cirugía, semilla save/load,
-  gol de excedente + intervención defensiva por la vía UI, actor correcto,
-  marcador/Pichichi coherentes, línea factual al 90', persistencia tras
-  «manager → Cargar liga» y save sin metadatos transitorios
-  (`attackExtra`/`defenseStops`). OJO: el partido táctico es aleatorio por
-  diseño — no buscar una firma en una única pasada sin semilla; el harness
-  siembra `Math.random` justo en el clic de «Resultado rápido».
+  la táctica en el partido real (ladrillo c1 2026-12-11, adaptado al
+  trasplante 3c slice 2 en tarde XII): control negativo neutro sin teatro,
+  fallback advanced verificado en save sin pro, precedencia de pro con
+  advanced contradictorio, dibujo extremo por cirugía DIRECTA sobre
+  tactics.pro (nunca la UI clásica, muerta), semilla save/load con
+  barrido amplio (1500), gol de excedente + intervención defensiva por la
+  vía UI, actor correcto, marcador/Pichichi coherentes, línea factual al
+  90', persistencia tras «manager → Cargar liga» y save sin metadatos
+  transitorios (`attackExtra`/`defenseStops`). OJO: el partido táctico es
+  aleatorio por diseño — no buscar una firma en una única pasada sin
+  semilla; el harness siembra `Math.random` justo en el clic de
+  «Resultado rápido». OJO modelo rico: una flecha por jugador — la firma
+  defensiva es rareza estadística honesta contra rivales flojos y el
+  dibujo de estrés es coherente (desmarque de puntas + repliegue total),
+  no la suma imposible del viejo c1.
 - `node tools/visual/mide-tactica-real.mjs [url] [N]` — MEDICIÓN Monte
-  Carlo del efecto real de la táctica avanzada (ladrillo c2 2026-12-11
-  tarde VIII; NO es un smoke, es el instrumento de medida de la línea):
+  Carlo del efecto real de la táctica (ladrillo c2 2026-12-11
+  tarde VIII, brazos migrados a tactics.pro en el trasplante 3c slice 2;
+  NO es un smoke, es el instrumento de medida de la línea):
   mismo prepartido Málaga-Zaragoza J1 por cirugía save/load, cuatro
   brazos (control/moderado/extremo/muro), N=4000 por defecto con las
   mismas series de semillas, tabla con errores estándar, validación
@@ -237,7 +245,10 @@ en  — leerlo antes de tocar el manager.
   poco entre ejecuciones porque el arranque sortea forma/moral de la
   plantilla — las comparaciones internas de cada pasada comparten el
   mismo estado base y son las que valen. Resultados y decisión c3 en
-  docs/TACTICA-PARIDAD.md §7.
+  docs/TACTICA-PARIDAD.md §7; paridad de la vía pro medida en
+  docs/TACTICA-TRASPLANTE-3C.md §7.3 (moderado/extremo reproducen c3 al
+  decimal; el muro del modelo rico es coherente y desgasta mucho menos
+  que el viejo incoherente — mejor modelo, no amplificación).
 - `node tools/visual/smoke-i18n-tactica.mjs` — e2e del i18n de TÁCTICA,
   pizarra y tiradores (ladrillo 2026-12-10, ampliado 2026-12-11 tarde VI):
   resuelve el inventario del bloque (102+46 claves) en los 7 idiomas y

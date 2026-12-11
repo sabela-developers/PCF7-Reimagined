@@ -877,6 +877,13 @@
     Object.keys(old).forEach(k => { if (!(k in blob.roles)) blob.roles[k] = old[k]; });
     s.tactics.pro = blob;
     s.tactics.activePlan = blob.activeSlot;
+    /* Slice 2: la línea de presión de la pizarra ES ahora el slider de
+       presión del juego — el viejo tactics.pressure ya no tiene UI propia
+       y dejarlo congelado sería un canal invisible y mentiroso (tarjetas,
+       desgaste base y fuerza lo siguen leyendo). Se deriva con la inversa
+       exacta de la siembra: 0.24..0.72 → 0..4, el neutro 0.48 ≡ 2. */
+    const px = blob.slots[blob.activeSlot] && blob.slots[blob.activeSlot].pressureLineX;
+    if (typeof px === 'number' && isFinite(px)) s.tactics.pressure = clamp(Math.round((clamp(px, 0.24, 0.72) - 0.24) / 0.48 * 4), 0, 4);
     tacProDigest = digest;
     return true;
   }
@@ -890,8 +897,10 @@
      el dibujo guardado VERBATIM (regla de oro: cerrar y abrir Tácticas
      muestra exactamente lo que el míster dejó); si no existe —partida nueva
      o save legado— se deriva del modelo viejo como en 3b, y pro nacerá en
-     el primer vuelco. Lo que aún NO hay en este slice es lectura del motor:
-     el partido sigue consumiendo tactics.advanced congelado (slice 2).
+     el primer vuelco. Desde el slice 2 el motor ya LEE el modelo rico:
+     tacticalReport() de league.js consume el slot activo de pro cuando
+     existe y solo cae a tactics.advanced en saves que nunca migraron —
+     el dibujo de esta pantalla es el que gobierna el partido.
      El reloj RAF de la página corre siempre como en el original — no hace
      falta pausa: el iframe vive solo mientras la pantalla está abierta (al
      cerrarla o repintarla se destruye el documento) y el navegador

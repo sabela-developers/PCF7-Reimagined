@@ -1,12 +1,20 @@
-/* Medición end-to-end c2 de TÁCTICA: el efecto REAL del dibujo en el
+/* Medición end-to-end de TÁCTICA: el efecto REAL del dibujo en el
    partido, sin amplificar nada. Mismo prepartido (Málaga 2000/01, J1 en
-   casa contra el Real Zaragoza) medido por cirugía save/load en tres
-   brazos: control neutro, moderado realista y extremo de estrés.
+   casa contra el Real Zaragoza) medido por cirugía save/load en cuatro
+   brazos: control neutro, moderado realista, extremo de estrés y muro.
    N partidos por brazo con las mismas series de semillas — Monte Carlo
    de distribuciones (el pareado es aproximado: el consumo de azar
    diverge entre brazos, documentado en TACTICA-PARIDAD.md §6).
    Falla SOLO si la medición es incoherente; que el efecto sea pequeño
    es el dato buscado, nunca un fallo.
+   TRASPLANTE 3c slice 2 (2026-12-11 tarde XII): los brazos se operan por
+   cirugía DIRECTA sobre tactics.pro — la vía de verdad que el informe
+   lee desde este slice (tactics.advanced queda como fallback de saves
+   no migrados, y el control lo ejerce). La referencia de equilibrio es
+   la tabla c3 de TACTICA-PARIDAD §8: la comparación es de ORDEN DE
+   MAGNITUD por canal, no de valores exactos — el modelo rico cambia la
+   superficie expresiva (una flecha por jugador, sliders convertidos en
+   geometría) con coeficientes y clamps intactos.
    Uso: node tools/visual/mide-tactica-real.mjs [url] [N] */
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -36,40 +44,86 @@ const prngSrc = `var mulberry32 = a => function () {
   return ((t ^ t >>> 14) >>> 0) / 4294967296;
 };`;
 
-/* Los tres brazos. El moderado es un dibujo de sentido común (no
-   optimizado): bandas con amplitud moderada, presión selectiva, solo
-   medios y delanteros desmarcan, defensas y medios repliegan, marcaje
-   zonal sin tocar. El extremo es el de c1 para comparabilidad. */
+/* Los cuatro brazos, trasplantados al modelo rico (3c slice 2): la cirugía
+   escribe tactics.pro directamente — la vía de verdad que el informe lee.
+   El control se queda SIN pro (fallback neutro, la migración perezosa).
+   En el modelo rico hay UNA flecha por jugador: el desmarque, el repliegue
+   y el marcaje compiten por la misma instrucción — los brazos son la
+   traducción honesta de la intención de los viejos, no su copia literal:
+   - moderado: medios y delanteros desmarcan corto, defensas repliegan,
+     presión media-alta, bandas y amplitud moderada dibujada;
+   - extremo: salida total de medios/delanteros, repliegue de defensas,
+     presión máxima, amplitud y bloque alto (el c1 del modelo rico);
+   - muro: bloque hundido y líneas comprimidas de verdad, repliegue total
+     de defensas y medios, delanteros al marcaje individual, por dentro.
+   La comparabilidad con la tabla c3 es de ORDEN DE MAGNITUD por canal —
+   los coeficientes y clamps no se han tocado; lo que cambia es la
+   superficie expresiva (documentado en TACTICA-TRASPLANTE-3C.md §5). */
 const arms = [
-  { id: 'control', label: 'Control neutro', spec: null },
+  { id: 'control', label: 'Control neutro (sin pro)', spec: null },
   {
-    id: 'moderado', label: 'Moderado realista',
+    id: 'moderado', label: 'Moderado realista pro',
     spec: {
-      adv: { width: 1, line: 1, compact: 0, focus: 2, lanes: [true, false, true], ball: { POR: 0, DEF: 1, MED: 2, DEL: 2 } },
-      attackDy: { DEF: 0, MED: -8, DEL: -14 },
-      defenseDy: { DEF: 8, MED: 8, DEL: 0 },
-      marking: null,
+      pressureLineX: 0.58, lanes: [true, false, true], widen: 0.15, blockUp: 0.02,
+      attackRun: { MED: 0.08, DEL: 0.14 }, defenseRun: { DEF: 0.08 },
     },
   },
   {
-    id: 'extremo', label: 'Extremo de estrés (c1)',
+    id: 'extremo', label: 'Extremo de estrés pro',
     spec: {
-      adv: { width: 2, line: 1, compact: 1, focus: 2, lanes: [true, false, true], ball: { POR: 0, DEF: 3, MED: 3, DEL: 3 } },
-      attackDy: { DEF: -24, MED: -24, DEL: -24 },
-      defenseDy: { DEF: 24, MED: 24, DEL: 0 },
-      marking: 2,
+      pressureLineX: 0.72, lanes: [true, false, true], widen: 0.6, blockUp: 0.06,
+      attackRun: { MED: 0.24, DEL: 0.24 }, defenseRun: { DEF: 0.24 },
     },
   },
   {
-    id: 'muro', label: 'Muro defensivo total',
+    id: 'muro', label: 'Muro defensivo pro',
     spec: {
-      adv: { width: -2, line: -2, compact: -2, focus: 0, lanes: [false, true, false], ball: { POR: 0, DEF: 3, MED: 3, DEL: 3 } },
-      attackDy: { DEF: 0, MED: 0, DEL: 0 },
-      defenseDy: { DEF: 24, MED: 24, DEL: 24 },
-      marking: 2,
+      pressureLineX: 0.34, lanes: [false, true, false], narrow: 0.5, blockDown: 0.10, compress: 0.5,
+      defenseRun: { DEF: 0.24, MED: 0.24 }, markDel: true,
     },
   },
 ];
+
+/* Constructor del blob pro de cada brazo: parte de la misma síntesis de
+   siembra que usa la pizarra (vertical porcentual → horizontal normalizado
+   con repliegue proporcional) y aplica los modificadores semánticos. Vive
+   fuera del evaluate para que los tres brazos y las aserciones lean la
+   misma fuente. */
+const buildProSrc = `function buildPro(L, opts) {
+  const v2h = (vx, vy) => ({ x: 1 - vy / 100, y: vx / 100 });
+  const cx = v => Math.max(0.03, Math.min(0.97, v));
+  const cy = v => Math.max(0.05, Math.min(0.95, v));
+  const fslots = PCF.DATA.formations[L.state.formation] || [];
+  const atk = fslots.slice(0, 11).map(sl => { const h = v2h(sl.x, sl.y); return { x: cx(h.x), y: cy(h.y) }; });
+  const def = atk.map((p, i) => i === 0 ? { x: 0.05, y: 0.5 } : { x: cx(Math.max(0.14, p.x * 0.63)), y: p.y });
+  if (opts.widen) for (let i = 1; i < 11; i++) atk[i].y = cy(0.5 + (atk[i].y - 0.5) * (1 + opts.widen));
+  if (opts.narrow) for (let i = 1; i < 11; i++) atk[i].y = cy(0.5 + (atk[i].y - 0.5) * (1 - opts.narrow));
+  if (opts.blockUp) for (let i = 1; i < 11; i++) def[i].x = cx(def[i].x + opts.blockUp);
+  if (opts.blockDown) for (let i = 1; i < 11; i++) def[i].x = cx(Math.max(0.14, def[i].x - opts.blockDown));
+  if (opts.compress) {
+    const xs = def.slice(1).map(p => p.x);
+    const mx = xs.reduce((s, v) => s + v, 0) / xs.length;
+    for (let i = 1; i < 11; i++) def[i].x = cx(mx + (def[i].x - mx) * (1 - opts.compress));
+  }
+  const arrows = [];
+  fslots.forEach((sl, i) => {
+    if (i === 0) return;
+    const runLen = opts.attackRun && opts.attackRun[sl.pos];
+    const backLen = opts.defenseRun && opts.defenseRun[sl.pos];
+    if (runLen) arrows.push({ slot: i, type: 'arrow_run', toX: cx(atk[i].x + runLen), toY: atk[i].y });
+    else if (backLen) arrows.push({ slot: i, type: 'arrow_back', toX: cx(def[i].x - backLen), toY: def[i].y });
+    else if (opts.markDel && sl.pos === 'DEL') arrows.push({ slot: i, type: 'arrow_mark', opp: 5 });
+  });
+  const mkSlot = () => ({
+    formation: L.state.formation,
+    attackPos: atk.map(p => ({ ...p })), defensePos: def.map(p => ({ ...p })),
+    pressureLineX: opts.pressureLineX != null ? opts.pressureLineX : 0.48,
+    attackLanes: opts.lanes ? opts.lanes.slice() : [true, true, true],
+    arrows: arrows.map(a => ({ ...a })),
+  });
+  const s0 = mkSlot();
+  return { v: 1, activeSlot: 0, roles: {}, slots: [s0, mkSlot(), mkSlot()], formSig: L.state.formation };
+}`;
 
 console.log('=== ARRANQUE MÁLAGA 2000/01 (banco de medición c2) ===');
 await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
@@ -120,25 +174,14 @@ check(boot.xiForms.length === 11, `el once base no tiene 11 titulares (${boot.xi
 const resultados = [];
 for (const arm of arms) {
   const t0 = Date.now();
-  const r = await page.evaluate(([spec, n, prng, xiBase]) => {
+  const r = await page.evaluate(([spec, n, prng, xiBase, builderSrc]) => {
     eval(prng);
+    eval(builderSrc);
     const L = PCF.league;
     const realRandom = Math.random;
     const applyArm = () => {
-      if (!spec) return;
-      const av = L.advanced();
-      Object.assign(av, { width: spec.adv.width, line: spec.adv.line, compact: spec.adv.compact, focus: spec.adv.focus });
-      av.lanes = spec.adv.lanes.slice();
-      av.ball = { ...spec.adv.ball };
-      const slots = PCF.DATA.formations[L.state.formation] || [];
-      slots.forEach((sl, i) => {
-        if (sl.pos === 'POR') return;
-        const ady = spec.attackDy[sl.pos] || 0;
-        if (ady) L.setAdvRun('attack', i, sl.x, sl.y + ady);
-        const ddy = spec.defenseDy[sl.pos] || 0;
-        if (ddy) L.setAdvRun('defense', i, sl.x, sl.y + ddy);
-        if (spec.marking != null) L.setAdvMark(i, spec.marking);
-      });
+      if (!spec) { delete L.state.tactics.pro; return; }
+      L.state.tactics.pro = buildPro(L, spec);
     };
     /* El informe del brazo es determinista: una lectura tras aplicar el
        dibujo sobre el estado base recién restaurado. */
@@ -197,7 +240,7 @@ for (const arm of arms) {
     L.load();
     Math.random = realRandom;
     return { informe, ...acc };
-  }, [arm.spec, N, prngSrc, boot.xiForms]);
+  }, [arm.spec, N, prngSrc, boot.xiForms, buildProSrc]);
   const ms = Date.now() - t0;
   resultados.push({ arm: arm.id, label: arm.label, ...r, ms });
   console.log(`--- brazo ${arm.id} medido (${N} partidos, ${ms} ms de cómputo)`);
@@ -218,7 +261,7 @@ const stat = (r) => {
 };
 const ctl = stat(resultados[0]);
 console.log('');
-console.log('=== TABLA c2 — EFECTO REAL DEL DIBUJO (Málaga-Zaragoza, J1, N=' + N + ' por brazo) ===');
+console.log('=== TABLA 3c-2 — EFECTO REAL DEL DIBUJO PRO (Málaga-Zaragoza, J1, N=' + N + ' por brazo) ===');
 console.log('brazo      | atkMul | concede | wear | cohes | GF/p ±se    | GC/p ±se    | difG   | firmaOf | firmaDef | forma/p | lesión/p | V-E-D');
 resultados.forEach((r) => {
   const s = stat(r);

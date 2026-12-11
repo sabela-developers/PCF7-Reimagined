@@ -1632,13 +1632,129 @@ PCF.league = (() => {
     S.tactics.advanced = defaultTactics().advanced;
   }
 
+  /* ---------- trasplante 3c slice 2: el motor lee el modelo rico ----------
+     Cuando el save tiene dibujo propio de la pizarra (tactics.pro, v1), el
+     informe NO lee ya tactics.advanced: lee el slot ACTIVO de pro y lo
+     traduce a una vista con la misma forma semántica que advanced, así la
+     agregación de canales —y con ella TODOS los coeficientes y clamps
+     medidos en TACTICA-PARIDAD §§7-8 (c2/c3)— queda intacta. La paridad es
+     estructural: mismos rangos (±2 en sliders derivados, ±24 por eje en la
+     contribución firmada de flechas, mismos topes de multiplicador), mismo
+     cero neutro (un dibujo recién sembrado sin tocar produce exactamente
+     los valores neutros). Traducción canal a canal según el diseño
+     (docs/TACTICA-TRASPLANTE-3C.md §5):
+       - flechas tipadas → vectores verticales por slot (run/cut a ataque,
+         back a defensa) con la rotación inversa exacta de la siembra;
+         arrow_mark → marcaje individual (modo 2) de ese slot;
+       - pressing ← pressureLineX continuo, anclado en los extremos y el
+         neutro del viejo seguimiento por línea (0.48 ≡ bf 1 neutro,
+         0.24 ≡ bf 0, 0.72 ≡ bf 3) — el viejo ball{} muere absorbido aquí;
+       - width/compact/line ← geometría dibujada, medida como desviación
+         respecto a la forma de la propia formación del plan (el dibujo
+         recién sembrado es neutro por construcción): width = dispersión
+         en anchura (y) del ataque, compact = dispersión en profundidad (x)
+         de la defensa, line = altura media del bloque + línea de presión
+         (arrastrar la presión en la página YA mueve el bloque ×0.78 — la
+         suma es la lectura honesta del compromiso de altura);
+       - carriles → focus como proyección, exactamente como antes.
+     Las magnitudes de flecha NO se clampan a la escritura vieja (±30): la
+     contribución firmada sigue capada a ±24 por eje en la agregación, así
+     que alargar una flecha más allá del útil solo compra caos — el
+     autolímite documentado del minmaxeo, ahora con la longitud real.
+     Sin pro válido (save legado o carrera que nunca abrió la pizarra) el
+     informe cae a tactics.advanced exactamente como antes: migración
+     perezosa, nunca se rompe una partida viva. */
+  function proAdvancedView() {
+    const tc = S.tactics;
+    const pro = tc && tc.pro;
+    if (!pro || pro.v !== 1 || !Array.isArray(pro.slots) || pro.slots.length !== 3) return null;
+    const k = clamp(Number(pro.activeSlot) || 0, 0, 2);
+    const ps = pro.slots[k];
+    if (!ps || !Array.isArray(ps.attackPos) || ps.attackPos.length < 11
+      || !Array.isArray(ps.defensePos) || ps.defensePos.length < 11) return null;
+    const formName = (typeof ps.formation === 'string' && D.formations[ps.formation]) ? ps.formation : S.formation;
+    const fslots = D.formations[formName];
+    if (!Array.isArray(fslots) || fslots.length < 11) return null;
+
+    /* Geometría de referencia: la misma síntesis de la siembra — vertical
+       porcentual → horizontal normalizado y repliegue proporcional — así
+       el dibujo sin tocar mide exactamente cero en los tres derivados. */
+    const v2h = (vx, vy) => ({ x: 1 - vy / 100, y: vx / 100 });
+    const cx = v => Math.max(0.03, Math.min(0.97, v));
+    const cy = v => Math.max(0.05, Math.min(0.95, v));
+    const refAtk = fslots.slice(0, 11).map(sl => { const h = v2h(sl.x, sl.y); return { x: cx(h.x), y: cy(h.y) }; });
+    const refDef = refAtk.map((p, i) => i === 0 ? { x: 0.05, y: 0.5 } : { x: cx(Math.max(0.14, p.x * 0.63)), y: p.y });
+    const posOf = (arr, i) => {
+      const p = arr[i];
+      return p && typeof p.x === 'number' && typeof p.y === 'number' ? p : null;
+    };
+    if (!posOf(ps.attackPos, 0) || !posOf(ps.defensePos, 0)) return null;
+    const mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
+    const std = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) * (v - m)))); };
+    const outAtk = ps.attackPos.slice(1, 11).map((p, i) => posOf(ps.attackPos, i + 1) || refAtk[i + 1]);
+    const outDef = ps.defensePos.slice(1, 11).map((p, i) => posOf(ps.defensePos, i + 1) || refDef[i + 1]);
+    const outAtkRef = refAtk.slice(1, 11);
+    const outDefRef = refDef.slice(1, 11);
+
+    /* Calibración medida sobre las 12 formaciones del juego (sonda 2026-12-11,
+       valores en docs/TACTICA-TRASPLANTE-3C.md §5.2): la dispersión natural de
+       anchura en ataque es 0.20-0.26 y la de profundidad en defensa 0.11-0.16;
+       una unidad de slider = desviación clara y visible del dibujo, no un
+       temblor de ratón. */
+    const width = clamp((std(outAtk.map(p => p.y)) - std(outAtkRef.map(p => p.y))) / 0.03, -2, 2);
+    const compact = clamp((std(outDef.map(p => p.x)) - std(outDefRef.map(p => p.x))) / 0.03, -2, 2);
+    const px = clamp(Number(ps.pressureLineX) || 0.48, 0.24, 0.72);
+    const pressNorm = clamp((px - 0.48) / 0.24, -1, 1);
+    const line = clamp((mean(outDef.map(p => p.x)) - mean(outDefRef.map(p => p.x))) / 0.08 + pressNorm, -2, 2);
+
+    /* pressing continuo anclado en el viejo seguimiento por línea: el
+       neutro de fábrica (0.48 ≡ pressure 2) da exactamente cero; los
+       extremos de la línea reproducen los extremos viejos del ball (0 ≡
+       bloque pasivo, 3 ≡ presión máxima). Como el modelo rico ya no tiene
+       presión por línea, el bf sintético es uniforme — la agregación es
+       lineal en bf y no exige enteros. */
+    const pressDelta = pressNorm < 0 ? pressNorm * 0.5 : pressNorm;
+    const bf = clamp(1 + pressDelta * 2, 0, 3);
+
+    const lanes = (Array.isArray(ps.attackLanes) && ps.attackLanes.length === 3 ? ps.attackLanes : [true, true, true]).map(v => !!v);
+    const runs = { attack: {}, defense: {} };
+    const marking = {};
+    (Array.isArray(ps.arrows) ? ps.arrows : []).forEach(a => {
+      if (!a || typeof a.slot !== 'number' || a.slot < 0 || a.slot > 10) return;
+      const i = a.slot;
+      if (a.type === 'arrow_mark') { marking[String(i)] = 2; return; }
+      if (!/^arrow_(run|cut|back)$/.test(a.type || '')) return;
+      /* El origen honesto es la posición de la fase en que se dibuja:
+         desmarques desde attackPos, repliegues desde defensePos. */
+      const o = posOf(a.type === 'arrow_back' ? ps.defensePos : ps.attackPos, i) || refAtk[i];
+      const dxh = (Number(a.toX) || 0) - o.x;
+      const dyh = (Number(a.toY) || 0) - o.y;
+      /* Rotación inversa exacta de la siembra: dxh = -dy/100, dyh = dx/100. */
+      const dx = dyh * 100, dy = -dxh * 100;
+      if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return; // micro-flecha — mismo umbral que la UI vieja
+      const bag = a.type === 'arrow_back' ? 'defense' : 'attack';
+      if (!runs[bag][String(i)]) runs[bag][String(i)] = { dx: Math.round(dx), dy: Math.round(dy) };
+    });
+
+    return {
+      width, line, compact,
+      focus: focusForLanes(lanes),
+      lanes,
+      ball: { POR: 0, DEF: bf, MED: bf, DEL: bf },
+      runs,
+      marking
+    };
+  }
+
   /* Informe táctico cuantificado. Es la pieza que evita que la pizarra sea
      decorativa: devuelve los multiplicadores que luego entran en el Poisson
      del partido y el desgaste que entra en forma/lesiones. El estado por
      defecto está calibrado como neutro; solo las decisiones del usuario
-     mueven la aguja. */
+     mueven la aguja. Desde el trasplante 3c slice 2 lee el dibujo rico de
+     la pizarra cuando existe (proAdvancedView) y cae al modelo viejo solo
+     en saves que nunca migraron — la agregación es la misma en ambos. */
   function tacticalReport() {
-    const av = advanced();
+    const av = proAdvancedView() || advanced();
     const slots = D.formations[S.formation] || [];
     const rows = slots.map((sl, i) => ({ sl, p: player(S.xi[i]), i }))
       .filter(r => r.p && r.sl.pos !== 'POR');

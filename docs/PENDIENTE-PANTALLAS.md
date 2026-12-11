@@ -4947,3 +4947,96 @@ slice 1 implementado es solo su primera pieza.
 3. La pregunta de la cohesión cosmética del informe (¿entra en el modelo
    o deja de presentarse como coste?) SIGUE SIN RESPUESTA del usuario —
    no decidirla en sesión.
+
+## Relevo 2026-12-11 (tarde XII) — TRASPLANTE paso 3c SLICE 2 HECHO: el motor de partido ya lee el modelo rico
+
+Commit en esta misma tanda (mirar `git log`). Diseño completo y calibraciones
+en **docs/TACTICA-TRASPLANTE-3C.md §7** — es la referencia obligada para
+tocar el informe táctico a partir de ahora.
+
+**Qué se hizo (slice 2: migración del consumo, la pieza que cierra el
+sentido del trasplante)**:
+- `proAdvancedView()` nuevo en league.js: lee el slot ACTIVO de
+  `tactics.pro` y lo traduce a una vista con la misma forma semántica que
+  el viejo `advanced`. `tacticalReport()` arranca con
+  `proAdvancedView() || advanced()` — **ni un coeficiente ni un clamp de
+  la agregación medida en c2/c3 se ha tocado**: la paridad es estructural
+  por construcción. Fallback honesto intacto para saves sin pro.
+- Traducción canal a canal (todo en §7.2 del diseño): flechas tipadas por
+  slot → vectores con la rotación inversa exacta de la siembra (run/cut a
+  ataque desde attackPos, back a defensa desde defensePos); arrow_mark →
+  marcaje individual (modo 2); pressureLineX continuo → pressing anclado
+  clavado en los extremos y el neutro del viejo ball (0.48≡bf1, 0.24≡bf0,
+  0.72≡bf3); width/compact/line derivados de la geometría medida contra
+  la forma de la propia formación del plan (el dibujo recién sembrado es
+  EXACTAMENTE neutro — verificado); carriles → focus como siempre.
+- `tactics.pressure` raíz se sincroniza en el vuelco (dumpTacPro) con la
+  inversa exacta de la siembra: la línea de presión de la pizarra ES el
+  slider ahora — sin el sync, tarjetas/desgaste base/fuerza seguirían
+  leyendo un canal congelado invisible y mentiroso.
+- Decisiones documentadas con números: una flecha por jugador (desmarque/
+  repliegue/marcaje compiten — el caos máximo baja, el marcaje tiene
+  coste de oportunidad real); magnitudes sin clamp de escritura (alargar
+  más allá del útil solo compra caos, autolímite c2); run/cut sin
+  diferenciación de efecto (emergente por geometría); ball{} muere
+  absorbido; style/mentality congelados como deuda marginal documentada
+  (su absorción sería amplificación no medida — prohibida por c2).
+
+**Verificación (todo en verde en esta tanda)**:
+- Sonda: dibujo sembrado sin tocar → informe EXACTAMENTE neutro (la
+  migración no regala ni quita nada por sí misma).
+- `node tools/visual/smoke-tactica-real.mjs` adaptado a la vía pro —
+  VERDE entero: control negativo 30/30 sin teatro, fallback advanced en
+  save sin pro, precedencia pro con advanced contradictorio, cirugía
+  directa sobre tactics.pro, barrido de 1500 semillas, partido real con
+  gol de amplitud firmado (Valdés 36') + repliegue con actor correcto
+  (Movilla 72'), informe factual al 90', persistencia grabar/recargar/
+  cargar, save sin metadatos transitorios.
+- `node tools/visual/mide-tactica-real.mjs` adaptado a brazos pro (N=1000,
+  0 fallos de coherencia, ratio≈atkMul validado): moderado atkMul 1.063
+  (c3: 1.064) con +0.160 goles z=2.2; extremo 1.122 (c3: 1.127) con
+  +0.283 z=3.9; muro 0.944/0.897 con firma defensiva 7.1%; coste de forma
+  EXACTAMENTE el teórico en los cuatro brazos. Tabla completa y lectura
+  de paridad en TACTICA-TRASPLANTE-3C.md §7.3 — conclusiones: el efecto
+  ofensivo se reproduce al decimal (sin amplificación ni rebaja); el
+  extremo/muro defienden algo menos por la restricción honesta de una
+  flecha por jugador; el muro coherente del modelo rico desgasta mucho
+  menos que el viejo incoherente (mejor modelo, efecto defensivo MENOR —
+  no amplificación).
+- Integración real compuesta (sonda tools/_probe-e2e-pro.mjs): edición en
+  la página → vuelco → presión raíz sincronizada (4), informe gobernado
+  por el dibujo (atkMul 1.046 con dos desmarques y presión alta).
+- `node tools/visual/smoke-tacpro.mjs` VERDE íntegro (la pizarra no
+  cambia en este slice), `node tools/visual/smoke-grabacion.mjs` VERDE
+  íntegro, npm test 18/18, npm run build ok.
+
+**Limitaciones honestas del slice (hay que decirlas enteras)**:
+- Los roles editables por jugador se persisten pero NO entran al informe
+  — son slice 3 con medición propia; hoy son cosméticos en el partido.
+- La migración perezosa sigue siendo la vía: saves sin pro viven en el
+  modelo viejo completo (sliders incluidos, congelados pero efectivos)
+  hasta que abren la pizarra una vez. Coherente pero divergente — se
+  cierra con el paso 4.
+- La siembra fallback solo traduce runs.attack del modelo viejo (los
+  repliegues de la era tacsim no sobreviven al primer dibujo — pérdida
+  documentada ya en slice 1, marginal).
+- smoke-tactica.mjs y smoke-i18n-tactica.mjs siguen rotos donde aserten
+  sobre la pantalla vieja — esperado desde 3b, no son criterio.
+
+**Lo que queda, en orden**:
+1. **Paso 3c slice 3 — los roles entran al informe**: el rol elegido por
+   jugador modula desgaste (staminaDrain del catálogo de la página) y
+   afinidad posicional. Con medición propia (brazo adicional o sonda
+   específica) y sin tocar lo medido. Decidir también aquí el destino
+   final de style/mentality (§7.2.7 del diseño). OJO: leer antes
+   TACTICA-TRASPLANTE-3C.md §7.4 y la cola residual de TACTICA-PARIDAD §4
+   (sinergias del segundo entrenador, afinidad coloreada).
+2. **Paso 4 — retirada**: tacticasClasica/tacsim.js/advanced mueren cuando
+   el slice 3 esté verificado — exige decidir la migración forzosa de
+   saves vivos o convivencia documentada. OJO: `PCF.tacsim.roleOf` lo usa
+   el puente para inferir roles — conservarlo moviéndolo.
+3. La pregunta de la cohesión cosmética del informe SIGUE SIN RESPUESTA
+   del usuario — no decidirla en sesión (deuda anotada desde c2).
+4. Pendiente de otras líneas: el i18n de la página tacpro (español-fija,
+   deuda aceptada del trasplante). La panorámica fluida ya no es pendiente:
+   fue revertida en b61de96 (marco fijo en todo el juego).
