@@ -91,6 +91,7 @@ PCF.packboot = (() => {
       D.stadiumCapacity = p.economy.stadiumCapacity;
     }
     D.youth = Array.isArray(p.youth) ? p.youth : [];
+    if (Array.isArray(p.youthPlus) && p.youthPlus.length) D.youthPlus = p.youthPlus;
     if (p.offseason) D.offseason = p.offseason;
     if (p.leaguePlayers && Object.keys(p.leaguePlayers).length) D.leaguePlayers = p.leaguePlayers;
     if (p.segundaTeams && p.segundaTeams.length) D.segundaTeams = p.segundaTeams;
@@ -856,7 +857,7 @@ PCF.packboot = (() => {
      sintético (es ficción divergente, no archivo — feedDB queda fuera).
      runtimeSquad: L.state.squad al cerrar la temporada.
      --------------------------------------------------------------------- */
-  async function continueSeason(runtimeSquad) {
+  async function continueSeason(runtimeSquad, youthPlus) {
     busy(true);
     try {
       if (!booted) throw new Error('sin partida de pack activa');
@@ -873,8 +874,9 @@ PCF.packboot = (() => {
         if (ri.ok) intl = await ri.json();
       } catch (e) { /* sin digest: mercado solo doméstico */ }
 
-      const evolved = PCF.evolution.pack.evolvePack(pack, runtimeSquad, booted.team);
       const nextSeason = PCF.evolution.pack.nextSeasonLabel(booted.season);
+      const targetYear = parseInt(nextSeason, 10) || null;
+      const evolved = PCF.evolution.pack.evolvePack(pack, runtimeSquad, booted.team, targetYear, youthPlus);
       /* sel lleva la etiqueta NUEVA de temporada: derive la usa solo para
          rotular (season, seasonStart, saveKey) — la composición de la liga
          sigue saliendo del entry original, misma liga sin ascensos aún. */
@@ -886,13 +888,32 @@ PCF.packboot = (() => {
         name: (PCF.DATA && (PCF.DATA.userManager || PCF.DATA.manager)) || ''
       };
       const payload = derive(evolved.pack, sel, entry, intl);
-      /* Las retiradas del verano viajan en el payload: league.js las
-         convierte en noticias del arranque — el mundo llora a sus veteranos. */
+      /* Las retiradas y los debuts del verano viajan en el payload:
+         league.js los convierte en noticias del arranque — el mundo llora
+         a sus veteranos y anuncia a sus perlas. Los debutantes propios se
+         anuncian uno a uno; de los rivales solo las perlas grandes (el
+         resto es la cifra agregada del salto generacional). */
+      const db = evolved.debuts || { mine: [], rivals: [] };
       payload.offseason = {
         from: booted.season,
         retired: evolved.retired.filter(r => r.mine).map(r => ({ name: r.name, age: r.age, pos: r.pos })),
-        retiredAll: evolved.summary.retiredAll
+        retiredAll: evolved.summary.retiredAll,
+        debuts: {
+          mine: db.mine.map(d => ({ name: displayName(d.name), age: d.age, pos: d.pos })),
+          pearls: db.rivals.filter(d => d.pot >= 85).slice(0, 3).map(d => ({ name: displayName(d.name), club: aliasClub(d.clubName) })),
+          count: db.rivals.length + db.mine.length
+        }
       };
+      /* Los juveniles ajenos fichados para el filial cruzan la transición
+         con el usuario (envejecidos un año): son un activo comprado, no
+         vuelven a su club de origen — la unicidad ya los sacó de allí. */
+      if (Array.isArray(youthPlus) && youthPlus.length) {
+        payload.youthPlus = youthPlus.map(y => ({
+          id: y.id, name: y.name, short: y.short, pos: y.pos,
+          age: y.age != null ? y.age + 1 : y.age,
+          potential: y.potential, club: y.club
+        }));
+      }
       try {
         localStorage.setItem(BOOT_KEY, JSON.stringify(payload));
         sessionStorage.setItem('pcf7-entrar', '1');

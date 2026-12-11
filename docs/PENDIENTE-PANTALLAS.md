@@ -1,3 +1,65 @@
+## SESION NOCHE 2026-12-11 (II): ENTRE-TEMPORADAS SLICE 2 CERRADO — cantera anual: debuts reales en T+n con noticias, youthPlus cruzan la transición
+
+- Tanda del plan ENTRE-TEMPORADAS (docs/ENTRE-TEMPORADAS.md, slice 2 ya
+  marcado HECHO ahí con el detalle completo). INVENTARIO HONESTO primero:
+  las canteras YA cruzaban la transición envejecidas +1 pero el debut_year
+  era inerte — nada pasaba al llegar su año. Medido en el pack 2000/01:
+  56 juveniles en la liga, 15 con debut en T+1 (Raúl Bravo en el Madrid;
+  Saviola y Thiago Motta las perlas grandes del Barsalona).
+- DECISIÓN DE DISEÑO documentada (era mía tomar): NO hay puerta de
+  debut_year para promover — la promoción temprana es libertad what-if
+  verificada por smoke-filial/staff-f3/staff-f33 y romperla era regresión
+  de lo entregado. El debut muerde en el MUNDO: los rivales incorporan a
+  sus debutantes reales como profesionales.
+- IMPLEMENTADO:
+  · evolution.js — en evolvePack, los juveniles de canteras rivales con
+    debut_year alcanzado pasan de youth a la plantilla (media de debutante
+    determinista por qid, misma curva base que la promoción del usuario,
+    dorsal alto, techo=potencial real, fase CRECIMIENTO). Entran en el
+    índice ligero de la liga, en la bolsa de ojeo joven del mercado y
+    envejecen como profesionales. Tus debutantes NO suben solos: se
+    quedan en el filial y se listan para noticia solo en su año exacto.
+  · packboot/league/app — offseason.debuts en el payload (mine/pearls/
+    count), noticias del arranque: individual por cada debutante propio
+    (cat Cantera), individual de liga para perlas rivales pot≥85 (tope 3)
+    y agregada del salto generacional. i18n: 3 plantillas × 7 idiomas.
+    Los nombres de las noticias van en formato displayName («Raúl BRAVO»)
+    como el resto del diario — la primera pasada usaba el crudo del pack
+    y desentonaba.
+  · youthPlus cruzan la transición (límite honesto 1 del slice 1 SALDADO):
+    viajan en payload.youthPlus envejecidos +1, siembran S.youthPlus en
+    la temporada nueva y sus qids entran en la unicidad — no debutan en
+    su club de origen (con el slice activo se habrían duplicado: el hueco
+    se volvía visible justo ahora).
+- VERIFICADO end-to-end: tools/visual/smoke-entretemporada-cantera.mjs
+  24/24 PASS 0 errores JS — cantera propia +1 exacto 5/5, Sergio García
+  fichado de inferior cruza 17→18 sin duplicarse, noticia propia de Raúl
+  Bravo, control negativo Portillo NO anunciado (debut 2002), perlas
+  Saviola/Motta@FC Barsalona, agregada n=15, índice con Saviola y sin
+  Iniesta, ventana FILIAL T+1 con 6 juveniles, promoción de Raúl Bravo
+  por interfaz real (med 61 dorsal 26), partido con él en el once,
+  persistencia tras recarga. Capturas artifacts/visual/entretemporada-
+  cantera-*.png.
+- REGRESIÓN completa en verde: smoke-entretemporada 13/13 (slice 1
+  intacto), smoke-filial entero (la cantera de T1 no se rompió),
+  smoke-grabacion 38/38, smoke-retro, npm test 18/18, npm run build.
+  Huérfanas i18n: 0. Muertas: las 4 candidatas dormidas conocidas
+  (limpieza aplazada por regla).
+- HALLAZGO LATENTE PRIORITARIO para el slice 3 (documentado en detalle en
+  docs/ENTRE-TEMPORADAS.md §8, leerlo antes de planificar): la evolución
+  multi-temporada NO se compone — la segunda transición reconsulta el
+  registro por la temporada en curso y reancla el mundo a la realidad
+  (o mata la carrera si no hay pack de esa temporada). Se evaluó un
+  parche rápido de anclaje al pack de origen y se DESCARTÓ a medias
+  honestamente: sin composición año a año el mundo envejecería +1 siempre.
+  El slice 3 empieza por ahí: refactor de evolvePack en paso anual +
+  bucle de composición y harness de dos transiciones.
+- CONTINUACIÓN NATURAL: slice 3 — primero la composición multi-temporada
+  (latente de arriba), luego ascensos abstractos con el descenso del
+  usuario INNEGOCIABLE (inventario de packs de Segunda pendiente) y la
+  regeneración de cantera a medio plazo (pipeline se agota tras el último
+  debut_year de la semilla al componer de verdad).
+
 ## SESION NOCHE 2026-12-11: GRABACIÓN REAL DE PARTIDA CERRADA — aviso solo con progreso sin grabar, reversión de verdad, trampa beforeunload
 
 - Tanda del ROADMAP (spec «Grabación real de partida», ya marcado HECHO).

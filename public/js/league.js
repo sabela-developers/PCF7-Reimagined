@@ -152,7 +152,10 @@ PCF.league = (() => {
       upgrades: [],
       capacity: D.stadiumCapacity,
       signed: [],
-      youthPlus: [],         // juveniles de canteras ajenas fichados tras ojeo inferior
+      // juveniles de canteras ajenas fichados tras ojeo inferior — en la
+      // primera temporada nace vacío; en las transiciones llega sembrado
+      // por el payload (cruzaron el verano con el club, envejecidos +1)
+      youthPlus: Array.isArray(D.youthPlus) ? D.youthPlus.map(y => ({ ...y })) : [],
       ledger: [{ key: 'Saldo inicial aprobado por la directiva', amount: D.startMoney }],
       news: [],
       unread: 0,
@@ -182,6 +185,24 @@ PCF.league = (() => {
     }
     if (D.offseason && D.offseason.retiredAll > 0) {
       addNews('El verano ha cambiado el fútbol: {n} jugadores de la Liga han puesto fin a su carrera.', { n: D.offseason.retiredAll }, 'Liga');
+    }
+    /* Los debuts del verano (slice 2): el salto generacional de las canteras
+       reales. Los tuyos se anuncian uno a uno — siguen en el filial a la
+       espera de tu decisión —; las perlas grandes de los rivales salen en
+       el diario porque el mundo entero las espera, y el resto es la cifra
+       agregada del relevo. Se siembran en este orden para que las tuyas
+       queden arriba en el diario. */
+    if (D.offseason && D.offseason.debuts) {
+      const db = D.offseason.debuts;
+      if (db.count > 0) {
+        addNews('La cantera de la Liga también se mueve: {n} juveniles dan el salto al fútbol profesional esta temporada.', { n: db.count }, 'Liga');
+      }
+      (db.pearls || []).forEach(d => {
+        addNews('El filial del {club} anuncia a {name}: la perla más esperada de su cantera debutará esta temporada.', { club: d.club, name: d.name }, 'Liga');
+      });
+      (db.mine || []).forEach(d => {
+        addNews('El filial anuncia que {name} está listo: esta temporada puede debutar con el primer equipo.', { name: d.name }, 'Cantera');
+      });
     }
     {
       const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));

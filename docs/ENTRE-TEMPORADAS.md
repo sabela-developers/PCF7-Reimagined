@@ -181,7 +181,43 @@ quiera jugar sueltas.
   composición de equipos idéntica). El mercado se regenera. Se juega la
   segunda temporada completa. YA ES JUGABLE y es la prueba de fuego del
   patrón de re-arranque.
-- **Slice 2 — Cantera anual**: debuts reales en T+n con noticias.
+- **Slice 2 — Cantera anual** — HECHO (2026-12-11 noche, verificado
+  end-to-end con `tools/visual/smoke-entretemporada-cantera.mjs` 24/24):
+  debuts reales en T+n con noticias. Lo construido, medido antes de
+  escribir (inventario honesto):
+  · **Rivales**: en `evolvePack` los juveniles con `debut_year` alcanzado
+    pasan de `youth` a la plantilla profesional de su club histórico —
+    media de debutante determinista por qid (misma curva base que la
+    promoción del usuario: potencial×0.75 con merma, banda 50-70), dorsal
+    alto libre, techo = su potencial real y fase CRECIMIENTO. Consecuencias
+    jugables: engrosan las plantillas rivales, entran en el índice ligero
+    de la liga (Pichichi/crónicas), en la bolsa de ojeo joven del mercado
+    y envejecen como profesionales desde entonces. En la transición
+    2000/01→2001/02 son 14 en toda la liga (Saviola y Thiago Motta en el
+    Barsalona, med 63/61; Iniesta correctamente NO debuta hasta 2002).
+  · **Club del usuario**: el debutante NO se autopromueve — el míster
+    decide cuándo sube (libertad what-if, y la cantera de T1 queda
+    intacta: no hay puerta de debut_year porque rompería la promoción
+    temprana verificada por smoke-filial/staff-f3/staff-f33, decisión
+    tomada y documentada aquí). Lo que sí hay: noticia individual en el
+    diario del arranque de T+1 por cada debutante propio que sigue en el
+    filial (categoría Cantera), solo en su año exacto (no se reanuncia).
+  · **Perlas grandes de rivales** (potencial ≥ 85, tope 3): noticia de
+    liga individual — «El filial del {club} anuncia a {name}…». Y una
+    agregada con la cifra del salto generacional, simétrica a la de
+    retiradas. i18n: 3 plantillas × 7 idiomas.
+  · **youthPlus cruzan la transición** (límite honesto 1 del slice 1,
+    saldado): los juveniles ajenos fichados para el filial viajan en el
+    payload envejecidos +1 y siembran S.youthPlus en la temporada nueva;
+    sus qids entran en la unicidad de evolvePack — no debutan en su club
+    de origen ni se duplican (antes sí lo harían: el hueco se volvía
+    visible precisamente con este slice).
+  · Verificado: cantera propia +1 exacto (5/5), youthPlus +1, noticias
+    propias/perlas/agregada, índice con Saviola y sin Iniesta, ventana
+    FILIAL en T+1, promoción de Raúl Bravo por interfaz real, partido con
+    él en el once, persistencia tras recarga. Regresión en verde:
+    entretemporada 13/13, filial, grabación 38/38, retro, npm test 18/18,
+    build, huérfanas i18n 0.
 - **Slice 3 — Ascensos abstractos** (punto 5) y descenso del usuario decidido.
 - **Slice 4 — Estado de carrera + grabación real** (converge con el ROADMAP).
 
@@ -204,8 +240,8 @@ Cada slice es una tanda o dos, con harness propio en tools/visual/.
    carrera): recomendación, slice 0 y 1 no dependen de ella; el 4 sí.
    (Sin respuesta explícita — se asume la recomendación salvo corrección.)
 
-ENTRE-TEMPORADAS DESBLOQUEADO — en construcción desde 2026-12-11
-(slice 0 en curso por la sesión diurna).
+ENTRE-TEMPORADAS DESBLOQUEADO — en construcción desde 2026-12-11.
+Slices 0, 1 y 2 hechos y verificados; el 3 es la continuación natural.
 
 ## 8. Riesgos y límites conocidos
 
@@ -224,3 +260,33 @@ ENTRE-TEMPORADAS DESBLOQUEADO — en construcción desde 2026-12-11
 - **Colisiones**: todo esto es league.js/packboot/app.js en zonas que la
   paralela no toca para empleados (su F1 es staff); aun así, protocolo
   habitual de revisar git log antes de editar.
+- **LATENTE MULTI-TEMPORADA (descubierto en el inventario del slice 2,
+  2026-12-11 noche — PRIORITARIO para el slice 3)**: `continueSeason`
+  busca el pack a evolucionar en el registro por `booted.season` — la
+  temporada que se está cerrando. En la PRIMERA transición es el pack
+  original y todo es correcto (lo verificado en slices 1-2). Pero en la
+  SEGUNDA transición (T+1→T+2) busca el pack real de la temporada T+1:
+  · si EXISTE en el registro (La Liga los tiene todos), el mundo se
+    REANCLA a la realidad: la composición de la liga pasa a ser la real
+    de T+1 (ascensos/descensos históricos se cuelan por la puerta de
+    atrás — comportamiento de la opción A, descartada), las plantillas
+    rivales vuelven a ser las reales en vez de continuar la evolución
+    divergente y tus resultados no influyen en nada de eso.
+  · si NO EXISTE (a partir de 2026/27 o ligas con pocos packs), la
+    transición lanza 'liga no encontrada en el registro' y la carrera
+    MUERE al cerrar la primera temporada jugable.
+  La evolución correcta (opción C) exige COMPONER año a año sobre el
+  mundo divergente, no resembrar: el mundo rival de T+n es el pack
+  original evolucionado n veces (retiradas y debuts son monótonos y la
+  unicidad también — ningún jugador vende ni vuelve — así que iterar la
+  evolución anual n veces con la conciliación del usuario aplicada solo
+  al final es matemáticamente exacto y barato). No se arregló en el
+  slice 2 por alcance: requiere refactor de evolvePack en paso anual +
+  bucle, y harness de dos transiciones. Sin este arreglo no tiene
+  sentido medir ascensos del slice 3 — va primero en esa tanda.
+  OJO derivado: con el reanclaje accidental, las canteras de los packs
+  reales encadenados SÍ alimentan el pipeline de debutantes (dato real
+  por construcción); con la composición correcta, el pipeline se agota
+  tras el último debut_year de la semilla (T+3) y el mundo necesita
+  regeneración de cantera a medio plazo — deuda ya conocida, ahora con
+  más matices.

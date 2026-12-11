@@ -2985,7 +2985,7 @@
         toast(t('La transición de temporada solo existe en las ligas reales por ahora.'));
         return;
       }
-      PCF.packboot.continueSeason(L.state.squad).then(ok => {
+      PCF.packboot.continueSeason(L.state.squad, L.state.youthPlus).then(ok => {
         if (!ok) toast(t('No se pudo cerrar la temporada — inténtalo de nuevo.'));
       });
     },

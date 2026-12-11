@@ -184,19 +184,37 @@ PCF.evolution.pack = (() => {
     };
   }
 
-  /* evolvePack(pack, runtimeSquad, userClubKey):
-     Devuelve { pack, retired, summary } — el pack sintético de T+1:
+  /* Media de debutante profesional: la misma curva base que la promoción
+     del filial del usuario (potencial × 0.75 con merma de debut, banda
+     determinista por qid) — el mundo no debuta mejor que el jugador. */
+  function debutMed(potential, qid) {
+    const h = EV.hash((qid || '') + '|debut');
+    return clamp(Math.round((potential || 65) * 0.75) - 4 + (h % 3), 50, 70);
+  }
+
+  /* evolvePack(pack, runtimeSquad, userClubKey, targetYear, youthPlus):
+     Devuelve { pack, retired, debuts, summary } — el pack sintético de T+1:
      · tu club lleva TU plantilla real del final de temporada (con tus
        fichajes), evolucionada un año — los retirados se caen y se listan
      · los rivales envejecen desde su plantilla del pack original menos
        cualquier jugador que ahora es tuyo (invariante de unicidad)
-     · las canteras envejecen también (debut_year intacto: el slice 2 las
-       hará debutar)
+     · las canteras envejecen también y los juveniles con debut_year ya
+       alcanzado DEBUTAN (slice 2): en los rivales pasan de la cantera a
+       la plantilla profesional — entran en la liga, en el índice
+       Pichichi/Zamora y en la bolsa del mercado de los años siguientes.
+       En tu club NO se autopromueven: el míster decide cuándo suben
+       (libertad what-if), pero su debut se anuncia en el diario.
+     · targetYear: año de inicio de la temporada nueva (2001 para 2001/02).
+     · youthPlus: juveniles ajenos fichados para tu filial — sus qids
+       entran en la unicidad (no debutan en su club de origen ni se
+       duplican) y su travesía entre temporadas la hace continueSeason.
      userClubKey: la clave del club en pack.clubs (club_qid) — el sel.team. */
-  function evolvePack(pack, runtimeSquad, userClubKey) {
+  function evolvePack(pack, runtimeSquad, userClubKey, targetYear, youthPlus) {
     const idx = indexPack(pack);
     const retired = [];
     const mine = new Set();
+    (youthPlus || []).forEach(y => { const q = qidOf(y.id); if (q) mine.add(q); });
+    const debuts = { mine: [], rivals: [] };
 
     /* 1. tu plantilla: runtime → pack, evolucionada */
     const mySquad = [];
@@ -213,11 +231,42 @@ PCF.evolution.pack = (() => {
       mySquad.push(evolved);
     });
 
+    /* Juvenil que se hace profesional: forma de plantilla del pack con la
+       media de debutante y su techo real como potencial. La fase arranca
+       en CRECIMIENTO — la curva le espera. */
+    const toProShape = (y, shirt) => {
+      const pot = Math.round(y.potential || 65);
+      const med = debutMed(y.potential, y.qid || y.name);
+      return {
+        name: y.name, qid: y.qid || null, shirt,
+        position: y.position,
+        nationality: y.nationality || null,
+        birth_date: y.birth_date || null,
+        age_in_season: y.age_in_season,
+        pcf: {
+          media: med,
+          potencial_max: Math.max(pot, med),
+          career_phase: 'CRECIMIENTO',
+          params: null,
+        },
+      };
+    };
+
     /* 2. el pack evolucionado: copia profunda ligera club a club */
     const clubs = (pack.clubs || []).map(c => {
       const key = c.club_qid || c.club_wikipedia_title;
       if (key === userClubKey) {
-        return { ...c, squad: mySquad, youth: evolveYouth(c.youth, mine) };
+        const youth = evolveYouth(c.youth, mine);
+        /* Tus debutantes NO suben solos: se quedan en el filial a la espera
+           de tu decisión. Se listan para la noticia solo en su año exacto
+           (debut_year == targetYear) — los que ya pasaron su año sin subir
+           no se reanuncian cada verano. */
+        youth.forEach(y => {
+          if (y.debut_year != null && y.debut_year === targetYear) {
+            debuts.mine.push({ name: y.name, qid: y.qid || null, pos: y.position, age: y.age_in_season, pot: y.potential || 0 });
+          }
+        });
+        return { ...c, squad: mySquad, youth };
       }
       const squad = [];
       (c.squad || []).forEach(p => {
@@ -229,23 +278,45 @@ PCF.evolution.pack = (() => {
         }
         squad.push(evolved);
       });
-      return { ...c, squad, youth: evolveYouth(c.youth, mine) };
+      /* Debuts reales (slice 2): los juveniles del rival cuyo año de debut
+         histórico ya llegó se incorporan a la plantilla profesional — la
+         liga se regenera con ellos como en la realidad. Los que son tuyos
+         (filial o plantilla) no debutan aquí: existen una sola vez. */
+      const youth = evolveYouth(c.youth, mine);
+      const quedan = [];
+      const usados = new Set(squad.map(p => p.shirt).filter(n => typeof n === 'number'));
+      let dorsal = 26; // numeración alta, como los debutantes reales
+      youth.forEach(y => {
+        if (y.debut_year != null && targetYear != null && y.debut_year <= targetYear) {
+          while (usados.has(dorsal)) dorsal++;
+          const pro = toProShape(y, dorsal);
+          usados.add(dorsal);
+          squad.push(pro);
+          debuts.rivals.push({ name: y.name, qid: y.qid || null, pos: y.position, age: y.age_in_season, pot: y.potential || 0, clubKey: key, clubName: c.club_name || '' });
+        } else {
+          quedan.push(y);
+        }
+      });
+      return { ...c, squad, youth: quedan };
     });
 
     return {
       pack: { ...pack, clubs },
       retired,
+      debuts,
       summary: {
         squadSize: mySquad.length,
         retiredMine: retired.filter(r => r.mine).length,
         retiredAll: retired.length,
+        debutsMine: debuts.mine.length,
+        debutsAll: debuts.rivals.length + debuts.mine.length,
       },
     };
   }
 
   /* La cantera envejece un año; las perlas que ya son tuyas desaparecen
-     de las listas (unicidad) y debut_year queda intacto — su reloj lo
-     maneja el slice 2. */
+     de las listas (unicidad) y debut_year queda intacto — el reloj del
+     debut lo lee evolvePack al repartir cantera y profesionales. */
   function evolveYouth(youth, mine) {
     return (youth || [])
       .filter(y => !(y.qid && mine.has(y.qid)))
@@ -260,5 +331,5 @@ PCF.evolution.pack = (() => {
     return (Number(m[1]) + 1) + '/' + (Number(m[2]) + 1);
   }
 
-  return { evolvePack, nextSeasonLabel, qidOf, indexPack };
+  return { evolvePack, nextSeasonLabel, qidOf, indexPack, debutMed };
 })();
