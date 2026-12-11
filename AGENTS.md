@@ -226,6 +226,18 @@ en  — leerlo antes de tocar el manager.
   (`attackExtra`/`defenseStops`). OJO: el partido táctico es aleatorio por
   diseño — no buscar una firma en una única pasada sin semilla; el harness
   siembra `Math.random` justo en el clic de «Resultado rápido».
+- `node tools/visual/mide-tactica-real.mjs [url] [N]` — MEDICIÓN Monte
+  Carlo del efecto real de la táctica avanzada (ladrillo c2 2026-12-11
+  tarde VIII; NO es un smoke, es el instrumento de medida de la línea):
+  mismo prepartido Málaga-Zaragoza J1 por cirugía save/load, cuatro
+  brazos (control/moderado/extremo/muro), N=4000 por defecto con las
+  mismas series de semillas, tabla con errores estándar, validación
+  ratio≈atkMul y fallo solo por incoherencia (el efecto pequeño es el
+  dato buscado, nunca un fallo). OJO: las cifras absolutas oscilan un
+  poco entre ejecuciones porque el arranque sortea forma/moral de la
+  plantilla — las comparaciones internas de cada pasada comparten el
+  mismo estado base y son las que valen. Resultados y decisión c3 en
+  docs/TACTICA-PARIDAD.md §7.
 - `node tools/visual/smoke-i18n-tactica.mjs` — e2e del i18n de TÁCTICA,
   pizarra y tiradores (ladrillo 2026-12-10, ampliado 2026-12-11 tarde VI):
   resuelve el inventario del bloque (102+46 claves) en los 7 idiomas y

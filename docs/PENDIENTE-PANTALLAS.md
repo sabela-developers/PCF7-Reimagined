@@ -3,14 +3,17 @@
 El usuario ha encargado EXPRESAMENTE esta línea y en este orden de
 prioridad ("a, b y c"). Referencia original viva:
 `C:\Users\jquin\Downloads\pizarra_t_ctica_simulador_2d.html`
-(~99 KB, autocontenida). **Estado tras la tarde VII: letra a) TERMINADA
+(~99 KB, autocontenida). **Estado tras la tarde VIII: letra a) TERMINADA
 y verificada; la pieza grande de la b) (planes A/B/C, incluido el XI
 manual como identidad del plan en 24ff6f1) TERMINADA y verificada; la
 pieza c1 de la letra c) —visibilidad causal en el partido real, sin
-amplificar— TERMINADA y verificada. Queda el residual de la b) y la
-pieza c2: medición end-to-end del efecto actual y, solo con ese número
-delante, posible amplificación honesta** — el detalle está en
-docs/TACTICA-PARIDAD.md secciones 4 y 5. Lo implementado:
+amplificar— TERMINADA y verificada; la pieza c2 —medición end-to-end
+del efecto actual— TERMINADA y verificada con decisión documentada
+(amplificación general NO justificada; reajuste acotado del canal de
+flechas SÍ, con propuesta exacta). Queda la pieza c3 —implementar el
+reajuste acotado documentado—, el residual de la b) y la deuda de
+honestidad de la cohesión cosmética** — el detalle está en
+docs/TACTICA-PARIDAD.md secciones 4 a 7. Lo implementado:
 
 a) PARIDAD VISUAL TOTAL — HECHO: lienzo protagonista (~806px medidos,
    sin scroll en el stage), estela cónica + sombra del balón, carriles
@@ -37,11 +40,16 @@ c) LAS FLECHAS EN EL PARTIDO REAL — c1 HECHO: la crónica real ya
    muestra con honestidad causal los goles de excedente táctico, las
    intervenciones defensivas y una línea factual de informe, sin cambiar
    la distribución del motor. Verificado end-to-end con
-   tools/visual/smoke-tactica-real.mjs. QUEDA c2: medir end-to-end el
-   efecto actual del dibujo (mismo partido con/sin táctica, N
-   simulaciones por cirugía, goles esperados y equilibrio) y solo
-   entonces decidir/amplificar coeficientes con el número delante —
-   leer docs/TACTICA-PARIDAD.md §5 antes de codificar.
+   tools/visual/smoke-tactica-real.mjs. c2 HECHO: medición real con
+   tools/visual/mide-tactica-real.mjs (N=4000×4 brazos sobre el mismo
+   prepartido por cirugía save/load) — el dibujo sensato ya da +6% de
+   goles (z=4.6) y el extremo +10-11%; amplificación general NO
+   justificada; reajuste acotado del canal de flechas SÍ, con propuesta
+   exacta y verificación en docs/TACTICA-PARIDAD.md §7.4. QUEDA c3:
+   implementar ese reajuste (attackRuns 0.085→0.110, defenseRuns
+   defensivo 0.070→0.085, nada más) y re-medir. Deuda aparte: la
+   cohesión del informe es cosmética — decidir con el usuario si entra
+   de verdad en el modelo o deja de presentarse como coste.
 
 OJO coordinación: la línea entre-temporadas sigue con auto_devin
 (slice 8 CERRADO y verificado en tarde V — ver el bloque de sesión
@@ -50,6 +58,66 @@ relevo: renovación negociada de empleados, reputación con consumidores
 o la alternativa SoFIFA). Esta cola es territorio INDEPENDIENTE
 (tacsim.js/app.js táctica) — ejecutable en paralelo sin colisión casi
 total, salvo app.js compartido en puntos pequeños.
+
+## SESION 2026-12-11 (tarde VIII): TÁCTICA — c2 medición end-to-end del efecto real — VERIFICADO
+
+- CONTEXTO: HEAD `7cedd53` intacto, sin commits nuevos de táctica ni de
+  entre-temporadas — territorio libre. Esta sesión NO tocó el motor: la
+  pieza es medición pura con decisión documentada, no amplificación.
+- IMPLEMENTADO:
+  · docs/TACTICA-PARIDAD.md §6 — diseño c2 documentado ANTES de
+    codificar: banco Málaga-Zaragoza J1 por cirugía save/load honesta,
+    brazos control/moderado/extremo, N y error esperado, métricas
+    obligatorias, criterio de fallo solo-por-incoherencia.
+  · tools/visual/mide-tactica-real.mjs — harness de medición nuevo:
+    N=4000 partidos por brazo con las mismas series de semillas, tabla
+    control/tratamiento con errores estándar, diferencias con z-scores,
+    validación interna del acoplamiento (ratio empírico ≈ atkMul) y
+    chequeos de coherencia simétricos en signo. Falla solo si la
+    medición es incoherente; el efecto pequeño es el dato buscado.
+    Añadido cuarto brazo «muro» defensivo total para conocer el techo
+    defensivo del modelo antes de decidir.
+  · tools/_probe-c2timing.mjs y tools/_probe-c2canales.mjs — sondas de
+    calibración (0,9 ms/iteración) y de descomposición por canales.
+  · docs/TACTICA-PARIDAD.md §7 — resultado real y lectura honesta con
+    la decisión y la propuesta exacta de c3.
+- MEDIDO (N=4000 por brazo, mismo prepartido real):
+  · control neutro: 2,73-2,78 GF/p, 0,58 GC/p, 0 firmas en 4000 partidos.
+  · moderado (atkMul 1,057): +0,171±0,037 goles a favor (z=4,6), coste
+    −0,54 forma/p, firma ofensiva en 14,5% de partidos.
+  · extremo (atkMul 1,102): +0,302±0,038 (z=8,0), −0,040±0,017 en
+    contra, coste −1,10 forma/p (exactamente el teórico wear×0,85),
+    firma 25,0%. Las flechas brutas +8,2pp se comen −3,3pp de caos:
+    el minmaxeo se autolimita solo.
+  · muro (concedeMul 0,840 CLAMP, atkMul 0,930): −0,096±0,017 goles
+    encajados pero −0,181 a favor — inútil contra un rival inferior,
+    herramienta contra grandes. El clamp defensivo se satura antes del
+    compromiso total (~4pp de trabajo desperdiciado). Firma defensiva
+    8,8% medido vs 8,9% predicho por el Poisson de exceso — la crónica
+    de c1 narra con la frecuencia exacta del modelo.
+  · Descomposición: en el dibujo sensato las flechas aportan solo +2,2pp
+    de +5,7% — los sliders posicionales regalan la mitad del efecto.
+  · Hallazgos: la cohesión es COSMÉTICA (no entra en ningún sorteo); el
+    coste de desgaste REVERBERA vía userStrength (forma−92)×0,25 — la
+    medición de un partido no captura esa espiral, el coste real del
+    extremo es mayor que el medido.
+- DECISIÓN documentada (§7.4): amplificación general NO justificada (el
+  efecto ya es grande y significativo); reajuste acotado del canal de
+  flechas SÍ — attackRuns 0,085→0,110 y defenseRuns defensivo
+  0,070→0,085, nada más, con impacto esperado calculado (moderado
+  1,057→1,063 apenas, extremo 1,102→~1,125 lejos del cap) y criterio de
+  verificación por re-medición. La cohesión cosmética queda como deuda
+  de honestidad para decidir con el usuario.
+- VERIFICADO: mide-tactica-real.mjs VERDE (0 errores JS, 0 fallos de
+  coherencia en las dos pasadas completas), smoke-tactica-real.mjs
+  VERDE (firma intacta tras no tocar el motor), npm test 18/18,
+  npm run build ok.
+- NO HECHO / SIGUIENTE: c3 — implementar el reajuste documentado en
+  §7.4 y re-medir (la siguiente pieza de la cola). Después el residual
+  de la b): afinidad posicional en badge, consejos del segundo según
+  roles, decisión del override manual de rol. Posible mejora del
+  harness (no necesaria para c3): medir un segundo partido contra
+  rival fuerte para el valor del muro.
 
 ## SESION 2026-12-11 (tarde VII): TÁCTICA — c1 visibilidad causal en el partido real — VERIFICADO
 

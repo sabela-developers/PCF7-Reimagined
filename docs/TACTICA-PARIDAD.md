@@ -385,3 +385,214 @@ Pichichi=marcador, DOM traducido, persistencia tras recarga real y save sin
 `attackExtra`/`defenseStops`), `smoke-tactica.mjs` completo,
 `smoke-i18n-tactica.mjs` (102+46 claves, fallback=0 en it/fr/de y
 resolución directa en los 7 idiomas), `npm test` 18/18 y `npm run build`.
+
+## 6. DISEÑO c2 — MEDICIÓN DEL EFECTO ACTUAL (documentado antes de codificar, 2026-12-11 tarde VIII)
+
+La pieza c2 no amplifica nada: mide end-to-end lo que el dibujo ya hace en
+el partido real para decidir c3 con el número delante. Diseño cerrado antes
+de escribir el harness:
+
+### c2.1 Banco de medición: mismo prepartido, cirugía save/load
+
+- Mismo partido con y sin dibujo: Málaga 2000/01, **Jornada 1 en casa
+  contra el Real Zaragoza** (el arranque que smoke-tactica-real.mjs deja
+  resuelto). Un único prepartido real, no carreras distintas.
+- Vía honesta de snapshot: `L.save()` una sola vez con la táctica neutra
+  de fábrica; cada iteración hace `L.load()` y aplica el dibujo del brazo
+  EN MEMORIA antes de sembrar y jugar. `playNext()` no graba (verificado
+  leyendo el motor: solo `switchPlan` y las acciones de gestión llaman a
+  save(), nunca el ciclo del partido), así que el snapshot sobrevive a
+  todos los sondeos. Nada de metadatos transitorios toca el save.
+- Calibración medida con `tools/_probe-c2timing.mjs`: **0,9 ms por
+  iteración** load+playNext (jornada completa de fondo incluida). El coste
+  no es criterio de diseño a estos números.
+
+### c2.2 Brazos
+
+1. **Control**: táctica avanzada neutra de fábrica (atkMul = concedeMul = 1,
+   wear 0). Es la referencia contrafactual.
+2. **Moderado realista**: el dibujo de sentido común de un míster que
+   ataca sin romper el equipo — width 1 / line 1 / compact 0 / bandas
+   (focus 2, lanes [true,false,true]), presión selectiva (DEF 1, MED 2,
+   DEL 2), desmarques solo de medios (-8) y delanteros (-14), repliegues
+   de defensas y medios (+8), marcaje zonal sin tocar. No está optimizado:
+   está pensado como lo que dibujaría un jugador razonable.
+3. **Extremo de estrés**: el mismo dibujo de c1 (salida total -24,
+   repliegue +24, presión máxima, marcaje individual, width 2) para
+   comparar con el sondeo de 300 semillas de la tarde VII. Es la esquina
+   del modelo, no una recomendación.
+
+Las mismas series de semillas mulberry32(seed) 1..N siembran los tres
+brazos. El consumo de aleatoriedad diverge entre brazos (el acoplamiento
+de Poisson sortea más variables en el tratamiento), así que el pareado es
+aproximado: la comparación es Monte Carlo de distribuciones, no pareada
+exacta — documentado y aceptado por diseño.
+
+### c2.3 N y error esperado
+
+N = **4000 partidos por brazo** (12000 iteraciones ≈ 11 s medidos de
+cómputo; el arranque del harness cuesta más que la medición entera). Con
+λ ≈ 2 el error estándar de cada media es ~0,019 goles y el de la
+diferencia entre brazos ~0,027: el efecto extremo esperado (~0,2
+goles/partido) queda a z ≈ 7 del ruido y el moderado (~0,1) a z ≈ 3-4.
+El harness imprime los errores estándar junto a cada media — la
+sensibilidad se documenta con números, no de palabra.
+
+### c2.4 Métricas obligatorias
+
+- Goles del usuario por partido y goles encajados (media ± error), más la
+  diferencia de goles esperada por brazo.
+- Frecuencia de partidos con al menos una firma ofensiva (gol de
+  excedente) y con al menos una firma defensiva (intervención).
+- atkMul / concedeMul / wear / cohesion del informe por brazo
+  (deterministas: una lectura basta, pero se imprimen en la tabla).
+- Coste: pérdida neta de forma media de los titulares por partido
+  (post-partido frente al snapshot base) y frecuencia de partidos con
+  lesión. La forma es casi determinista; la lesión es azarosa y su señal
+  esperada (+1,6 pp con wear 1,3) está en el borde del error a este N —
+  se reporta con honestidad aunque no sea concluyente.
+- Coherencia interna del acoplamiento: la razón empírica
+  media_brazo/media_control debe reproducir atkMul del brazo (sin clamps
+  activos en este partido). Si diverge, la medición misma es sospechosa.
+
+### c2.5 Hallazgo de inventario que condiciona la lectura
+
+La **cohesión es hoy un número solo informativo**: no entra en ningún
+sorteo del partido real (verificado leyendo el motor — aparece en el
+informe del segundo y en la línea factual, en nada más). El caos SÍ cuesta
+de verdad a través de los propios multiplicadores (−chaos·0,050 al ataque,
++chaos·0,045 al conceder). Lectura honesta para c3: si la medición muestra
+que el dibujo bueno paga poco, la palanca no es inflar coeficientes a
+ciegas — hay que mirar también si la cohesión merece entrar en el modelo
+o si el desgaste basta como contrapeso.
+
+### c2.6 Criterio de fallo del harness
+
+`tools/visual/mide-tactica-real.mjs` imprime la tabla control/moderado/
+extremo y falla SOLO si la medición es incoherente: tratamiento con
+atkMul neutro, wear nulo en el extremo, signo del efecto significativamente
+opuesto al multiplicador (intervalo del 95% entero al lado contrario de
+cero) o `L.load()` fallando en alguna iteración. Que el efecto sea
+pequeño NO es fallo: es exactamente el dato que buscamos.
+
+### c2.7 Lo que NO es c2
+
+No se toca ningún coeficiente de `tacticalReport()` ni del acoplamiento.
+La amplificación honesta acotada es la pieza c3 y exige esta medición
+cerrada y documentada con la propuesta exacta de cambio y su impacto
+esperado antes de implementarse.
+
+## 7. RESULTADO c2 — MEDICIÓN REAL (2026-12-11 tarde VIII, harness verde)
+
+Medición ejecutada con `tools/visual/mide-tactica-real.mjs` (0 errores JS,
+0 fallos de coherencia). Mismo prepartido real por cirugía save/load:
+Málaga 2000/01, Jornada 1 en casa contra el Real Zaragoza, N=4000
+partidos por brazo, mismas series de semillas. ~3 s de cómputo por brazo
+(0,9 ms la iteración, calibrado con sonda). OJO reproducibilidad: el
+arranque de la carrera sortea forma/moral iniciales de la plantilla, así
+que las cifras absolutas oscilan ligeramente entre ejecuciones (λ0 ≈
+2,7-2,8 goles); las relativas son estables — las comparaciones internas
+de cada pasada comparten exactamente el mismo estado base.
+
+### 7.1 La tabla real
+
+| brazo | atkMul | concedeMul | wear | cohesión | GF/partido | GC/partido | firma of. | firma def. | forma/p | lesión/p | V-E-D |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| control | 1.000 | 1.000 | 0.00 | 100% | 2.73-2.78 | 0.58 | 0% | 0% | −3.50 | ~28% | ~83-12-6% |
+| moderado | 1.057 | 0.9975 | 0.64 | 94% | **+0.171 ±0.037** (z=4.6) | −0.017 ±0.017 | 14.5% | 0.1% | −0.54 extra | +0.5pp | ~86-10-5% |
+| extremo | 1.102 | 0.962 | 1.30 | 55% | **+0.302 ±0.038** (z=8.0) | −0.040 ±0.017 | 25.0% | 2.6% | −1.10 extra | +1.7pp | ~86-9-5% |
+| muro | 0.930 | **0.840 (clamp)** | 1.30 | 60% | −0.181 ±0.036 (z=−5.0) | **−0.096 ±0.017** | 0% | 8.8% | −1.10 extra | +2.3pp | ~81-13-6% |
+
+Descomposición por canales del informe (sonda `tools/_probe-c2canales.mjs`):
+
+- **moderado** (+5,7% ataque): flechas ofensivas +2,2pp, presión +0,5pp,
+  amplitud/bandas +1,8pp, estructura (línea) +1,7pp. **Las flechas —la
+  pieza interactiva central— son un tercio del efecto; los sliders
+  posicionales regalan la mitad sin dibujo ninguno.**
+- **extremo** (+10,2%): flechas +8,2pp brutas pero el caos se come −3,3pp
+  y el repliegue/marcaje cuestan otros −2,7pp al ataque. El minmaxeo se
+  autolimita solo: diseño emergente bueno, no defecto.
+- **muro** (defensa): suma bruta ≈ 0,78 pero el clamp 0,84 se queda con
+  ~4pp de trabajo defensivo desperdiciado — el techo defensivo se satura
+  antes del compromiso total. Concede −16% real a costa de −7% de ataque.
+
+### 7.2 Validación interna de la medición
+
+- La razón empírica de medias reproduce atkMul dentro de ±0,009 en los
+  cuatro brazos (tolerancia 0,05): el acoplamiento de Poisson hace
+  exactamente lo que el modelo declara.
+- El coste de forma medido es EXACTAMENTE el teórico (wear × 0,85:
+  moderado 0,64×0,85=0,54; extremo/muro 1,3×0,85=1,10).
+- Las frecuencias de firma defensiva son la lectura directa del Poisson
+  de exceso: muro 8,8% medido vs 8,9% predicho (1−exp(−0,16×0,58));
+  extremo 2,6% vs 2,2%. La crónica causal de c1 narra con la frecuencia
+  exacta que el modelo produce — ni teatro de más ni silencio de menos.
+- Control negativo perfecto: 0 firmas en 4000 partidos neutros.
+
+### 7.3 Lectura honesta
+
+**¿El dibujo mueve bastante la aguja?** SÍ, ya hoy. El dibujo de sentido
+común da +6% de goles (z=4,6 — no es ruido) y la barbaridad +10-11%. En
+términos futbolísticos es un efecto grande: extrapolando con honestidad
+(este partido tiene λ alto por ser casa contra un rival inferior; contra
+la media de rivales λ≈1,4) el moderado vale ~+0,08 goles/partido ≈ **+3
+goles por temporada** y el extremo ~+5. Lo que NO se puede extrapolar de
+este partido: el valor del muro, inútil contra el Zaragoza (−0,18 goles
+de ataque por −0,10 de defensa) pero potencialmente decisivo contra un
+grande — medir un segundo partido contra rival fuerte queda como mejora
+posible del harness, no hace falta para la decisión.
+
+**¿Cuánto cuesta?** Menos de lo que parece en el informe y más de lo que
+se ve en un partido:
+
+- El coste de forma por partido es pequeño (−0,5/−1,1 puntos) PERO
+  REVERBERA: `userStrength()` descuenta (forma−92)×0,25, así que el
+  desgaste crónico de una táctica cara baja la fuerza — y por tanto el λ
+  — de los partidos siguientes. La medición de un partido no captura esa
+  espiral: el coste real del extremo es MAYOR que el medido aquí. Es el
+  contrapeso verdadero del modelo, no la cohesión.
+- Las lesiones suben +1,7-2,3pp por partido con wear 1,3 (~+0,7-0,9
+  partidos con lesión extra por temporada) — real pero modesto.
+- **La cohesión es cosmética**: 55% en el extremo no cuesta nada más allá
+  del caos ya descontado en los multiplicadores. El jugador lee un
+  castigo que no existe — agujero de honestidad documentado en §6.5.
+
+**Compresión moderado↔extremo**: solo +4,5pp de ataque separan el dibujo
+sensato de la barbaridad, y la barbaridad paga el doble de desgaste con
+reverberación. Conclusión de equilibrio: el dibujo sensato captura la
+mayor parte del valor — exactamente lo que un manager bien calibrado
+debería producir.
+
+### 7.4 DECISIÓN y propuesta exacta para c3
+
+1. **Amplificación general: NO justificada.** Los multiplicadores actuales
+   ya producen efectos grandes y significativos; inflarlos en bloque
+   regalaría poder al usuario sin contrapeso (los multiplicadores solo se
+   aplican a su equipo) y rompería la tensión moderado/extremo que el
+   modelo ya tiene bien resuelta.
+2. **Reajuste acotado y dirigido: SÍ justificado — el canal de las
+   flechas.** Es la pieza interactiva central del laboratorio y hoy es el
+   contribuyente más débil del dibujo sensato (+2,2pp de +5,7%): los
+   sliders de línea/amplitud regalan más que las flechas que el jugador
+   dibuja con mimo. Propuesta exacta para c3 (no implementada en esta
+   tanda):
+   - `attackRuns` en atkMul: coeficiente 0,085 → **0,110** (+29%).
+   - `defenseRuns` en concedeMul: coeficiente 0,070 → **0,085** (+21%).
+   - Nada más: sliders, caos, wear, caps y presión se quedan como están.
+   - Impacto esperado calculado sobre los canales medidos: moderado
+     atkMul 1,057 → ~1,063 (sus flechas son cortas: apenas cambia, y eso
+     es correcto — no regala nada); extremo 1,102 → ~1,125 (sigue lejos
+     del cap 1,15 y pagando su caos); el beneficiado real es el dibujo
+     de flechas largas y trabajadas, que es lo que la fantasía de la
+     pizarra promete. En defensa: el muro ya está en el clamp (no gana
+     nada — correcto, el techo es el techo) y los repliegues moderados
+     pasan de −1,7pp a −2,1pp de concede.
+   - Verificación de c3: re-medir con `mide-tactica-real.mjs` y exigir
+     que el extremo no supere atkMul ~1,13, que el moderado no se infle
+     más de +1pp y que `smoke-tactica-real.mjs` siga verde con la misma
+     semilla o una resembrada documentada.
+3. **La cohesión cosmética queda como deuda de honestidad separada** (no
+   es c3): o entra de verdad en el modelo (p. ej. modulando el excedente
+   ofensivo) o el informe deja de presentarla como coste. Decisión de
+   diseño que conviene tomar con el usuario — las dos salidas son
+   legítimas y cambian lo que el jugador lee.
