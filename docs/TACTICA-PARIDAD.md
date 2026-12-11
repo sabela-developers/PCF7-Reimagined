@@ -253,3 +253,135 @@ por casilla, persistencia tras recarga.
   (atkMul/concedeMul/wear entran en el Poisson y en el desgaste). La
   tanda es hacerlo VISIBLE: crónica o informe del partido que nombre la
   táctica, quizá amplificar con honestidad.
+
+## 5. DISEÑO DE LA LETRA c1 — VISIBILIDAD CAUSAL EN EL PARTIDO REAL (sin amplificar)
+
+La primera pieza de la letra c) no amplifica nada: hace visible el efecto
+que YA tiene la pizarra sin cambiar la distribución de goles del motor. La
+regla de honestidad es estricta: una línea de crónica táctica solo puede
+nacer de una intervención real del multiplicador en el modelo, nunca de
+teatro decorativo.
+
+### c1.1 Acoplamiento de Poisson: qué gol puede llevar firma táctica
+
+Hoy `simMatch` multiplica la esperanza base por `atkMul` y sortea un único
+Poisson. Eso cambia la probabilidad del resultado, pero no permite decir
+después qué gol —si lo hay— nació del dibujo. La solución matemática es la
+descomposición de Poisson, que preserva exactamente la distribución actual:
+
+- Para el ataque del usuario se calcula primero la esperanza contrafactual
+  `λ0` sin táctica avanzada (solo fuerza, campo y táctica base) y la real
+  `λ1 = λ0 · atkMul`, ambas con el mismo clamp vigente.
+- Si `λ1 > λ0`, se sortean por separado `Pois(λ0)` goles de fondo y
+  `Pois(λ1 − λ0)` goles de excedente táctico. La suma es exactamente
+  `Pois(λ1)`: ni amplificación ni rebaja. **Solo los goles del excedente
+  pueden narrarse como goles de pizarra.** Si el excedente sale cero, el
+  partido no lleva firma ofensiva aunque el dibujo fuese bonito.
+- Si `atkMul ≤ 1` no existe excedente ofensivo atribuible; la crónica no
+  inventa desmarques decisivos.
+
+La defensa usa el mismo acoplamiento en el otro sentido. Si `λc0` es la
+esperanza de gol rival sin táctica avanzada y `λc1 = λc0 · concedeMul` es
+la real, cuando `λc1 < λc0` la diferencia `λc0 − λc1` es la esperanza de
+peligro claro que el plan ha quitado. Se sortea ese contador como número
+de **intervenciones defensivas claras**. Esas líneas no cambian el marcador
+(el efecto ya está dentro del Poisson reducido) y su redacción debe decir
+«frustra una ocasión», jamás «evita un gol seguro»: el contrafactual no
+sabe si aquello terminaba dentro.
+
+### c1.2 Atribución a la instrucción y al jugador correctos
+
+No basta decir «la táctica funcionó»: la línea tiene que nombrar la
+instrucción que de verdad aportó el excedente. `tacticalReport()` pasa a
+exponer una lectura interna de canales positivos ya medidos en su propio
+modelo:
+
+- ataque: desmarques individuales, presión, amplitud/carriles y estructura
+  (línea/distancia entre líneas);
+- defensa: repliegues individuales, presión y marcaje al hombre.
+
+Para cada gol del excedente se elige un canal con probabilidad proporcional
+a su contribución positiva. Si gana el desmarque, el goleador se elige entre
+los jugadores que tienen una flecha ofensiva hacia adelante —no un delantero
+azaroso sin relación con el dibujo—. Si gana la presión o el marcaje, el
+protagonista se elige entre quienes tienen esa instrucción activa. Cuando
+un canal estructural no tiene un actor individual honesto, se usa el
+goleador normal pero el texto nombra la estructura, no una flecha que no
+existió.
+
+La contabilidad del partido no cambia: los goles siguen siendo `type:
+'goal'` para marcador, Pichichi y estadísticas. Las intervenciones
+defensivas son eventos informativos de tipo táctico. Al cierre se añade una
+línea factual de informe («ataque +x%, goles encajados −y%, cohesión z%»),
+que no atribuye causalidad: simplemente expone en el partido los mismos
+números que el informe del segundo ya muestra en la pantalla de tácticas.
+
+### c1.3 Lo que NO es c1
+
+- No se toca el rango de `atkMul`/`concedeMul` ni el desgaste. La
+  amplificación sigue pendiente y exige antes una medición end-to-end con
+  N simulaciones del mismo partido con/sin dibujo, documentando goles
+  esperados y equilibrio del motor.
+- No se narran maleficios tácticos todavía. La versión visible se limita a
+  intervenciones positivas construidas con el acoplamiento; las exposiciones
+  defensivas o la pérdida ofensiva requieren una discusión de redacción
+  aparte para no convertir cada derrota en una sentencia falsa.
+- No hay selector manual de rol ni economía nueva: territorio ajeno a esta
+  pieza.
+
+### c1.4 Verificación
+
+La verificación final se hizo en un harness nuevo y acotado, `tools/visual/smoke-tactica-real.mjs` (desvío medido frente al primer boceto, que proponía extender `smoke-tactica.mjs`: así la regresión grande no crece y esta pieza se puede ejecutar sola):
+
+1. auditoría del estado: `attackExtra`/`defenseStops` no existen como estado
+   persistente decorativo, solo nacen en el sorteo del partido;
+2. búsqueda determinista de semilla por cirugía: grabar la carrera antes del
+   partido, restaurarla con `L.load()` entre sondeos y sembrar `Math.random`
+   con un PRNG local hasta encontrar una pasada que produzca al menos un gol
+   de excedente y una intervención defensiva; después restaurar otra vez y
+   jugar por la vía real (botón SEGUIR → rápido) con esa misma semilla;
+3. comprobar en DOM que la crónica muestra las líneas tácticas traducidas,
+   que el gol sigue contando como gol (Pichichi/estadísticas no divergen) y
+   que la línea final de informe aparece;
+4. control negativo: con la táctica neutra no puede aparecer ninguna línea
+   de pizarra en una repetición razonable de sondeos.
+
+Regresión obligatoria: `smoke-i18n-tactica.mjs` (si crece el inventario),
+`npm test` y `npm run build`.
+
+### c1.5 Resultado implementado y medido (2026-12-11 tarde VII)
+
+Implementación cerrada en `league.js` — el grueso entró en el commit del
+usuario `24ff6f1` junto al XI manual de los planes, y esta sesión cerró la
+verificación, el i18n, el estilo visual y una corrección de redacción:
+
+- `poissonSplit(lambda, mul)` separa fondo y excedente sin tocar la
+  distribución; `simMatch` guarda ese conteo solo como metadato transitorio
+  `m.tactical` y `playNext` lo borra después de narrar, antes de cualquier
+  grabación.
+- `tacticalReport()` expone `_influence` con canales positivos y actores
+  reales por instrucción; la crónica elige canal proporcionalmente y cae a
+  estructura cuando no hay actor honesto.
+- Los goles de excedente siguen siendo `type: 'goal'` (marcador, Pichichi y
+  estadísticas); las intervenciones defensivas son `type: 'tactic'`; la
+  línea de informe al minuto 90 usa los multiplicadores reales del partido.
+- Ocho claves nuevas traducidas a los siete idiomas y clase visual
+  `.ev--tactic` cian para la firma en el log.
+
+Medición del caso de estrés del harness (Málaga 2000/01, salida total +
+repliegue + presión máxima + marcaje individual; caso extremo, no
+recomendación de juego): `atkMul = 1.10198` (+10,2%),
+`concedeMul = 0.96168` (−3,8%), `wear = 1.3` (tope) y `cohesion = 55`.
+La semilla determinista elegida produce el 2-0 con gol de amplitud de
+Valdés (36'), repliegue de Valcarce que frustra una ocasión (72') y el
+informe factual de cierre. En sondeos orientativos de 300 semillas del
+mismo prepartido aparecieron firmas ofensivas en ~25% de pasadas,
+defensivas en ~4% y ambas en ~1%: la visibilidad es real pero no un
+partido enmachacado — exactamente lo que pide la honestidad del modelo.
+
+Verificación en verde: `smoke-tactica-real.mjs` (control negativo neutro
+30/30 sin teatro, semilla save/load, partido real por UI, actor correcto,
+Pichichi=marcador, DOM traducido, persistencia tras recarga real y save sin
+`attackExtra`/`defenseStops`), `smoke-tactica.mjs` completo,
+`smoke-i18n-tactica.mjs` (102+46 claves, fallback=0 en it/fr/de y
+resolución directa en los 7 idiomas), `npm test` 18/18 y `npm run build`.

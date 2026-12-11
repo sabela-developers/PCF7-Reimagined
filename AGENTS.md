@@ -217,9 +217,18 @@ en  — leerlo antes de tocar el manager.
   El bonus de carril solo actúa cuando el carril PRIORIZA (lanePrioriza):
   con los tres encendidos no hay bonus. Umbrales de ocasión clara:
   usuario >0.40, rival >0.20.
+- `node tools/visual/smoke-tactica-real.mjs` — e2e de la FIRMA CAUSAL de
+  la táctica avanzada en el partido real (ladrillo c1 2026-12-11): control
+  negativo neutro sin teatro, dibujo extremo por cirugía, semilla save/load,
+  gol de excedente + intervención defensiva por la vía UI, actor correcto,
+  marcador/Pichichi coherentes, línea factual al 90', persistencia tras
+  «manager → Cargar liga» y save sin metadatos transitorios
+  (`attackExtra`/`defenseStops`). OJO: el partido táctico es aleatorio por
+  diseño — no buscar una firma en una única pasada sin semilla; el harness
+  siembra `Math.random` justo en el clic de «Resultado rápido».
 - `node tools/visual/smoke-i18n-tactica.mjs` — e2e del i18n de TÁCTICA,
   pizarra y tiradores (ladrillo 2026-12-10, ampliado 2026-12-11 tarde VI):
-  resuelve el inventario del bloque (94+46 claves) en los 7 idiomas y
+  resuelve el inventario del bloque (102+46 claves) en los 7 idiomas y
   recorre pizarra/tiradores/las seis pestañas avanzadas en it/fr/de con
   fallback=0, overflowX=0 y traducciones visibles.
   OJO: el homónimo táctico usa el contexto invisible `Defensa::fase` — en

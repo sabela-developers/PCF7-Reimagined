@@ -2099,7 +2099,7 @@ PCF.league = (() => {
       if (!p) continue;
       const key = channel === 'run' ? '{p} repliega en la trayectoria dibujada y frustra una ocasión del {team}.'
         : channel === 'pressure' ? '{p} roba en la presión pautada y frustra una ocasión del {team}.'
-        : '{p} pega al hombre y frustra una ocasión del {team}.';
+        : '{p} se pega al hombre y frustra una ocasión del {team}.';
       ev.push({ min: randInt(3, 88), type: 'tactic', user: true, pid: p.id, tactical: channel, key, params: { p: p.short, team: rival.name } });
     }
     if (xi.length) {

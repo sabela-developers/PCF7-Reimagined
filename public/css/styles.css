@@ -1393,6 +1393,7 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 .ev--goal.is-user { border-left-color: var(--gold); color: var(--gold); }
 .ev--card { border-left-color: #facc15; }
 .ev--red { border-left-color: #ef4444; color: #fecaca; }
+.ev--tactic { border-left-color: #38bdf8; color: #bae6fd; }
 .ev--end, .ev--info { border-left-color: #6ee7b7; color: #6ee7b7; }
 .match__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .final-pos { font: 700 34px var(--font-sport); color: var(--gold); margin: 10px 0; }

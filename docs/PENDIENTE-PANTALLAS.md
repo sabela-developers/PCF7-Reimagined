@@ -3,12 +3,14 @@
 El usuario ha encargado EXPRESAMENTE esta línea y en este orden de
 prioridad ("a, b y c"). Referencia original viva:
 `C:\Users\jquin\Downloads\pizarra_t_ctica_simulador_2d.html`
-(~99 KB, autocontenida). **Estado tras la tarde VI: letra a) TERMINADA
-y verificada; la pieza grande de la b) (planes A/B/C) TERMINADA y
-verificada. Queda el residual de la b) y la letra c) entera** — el
-detalle honesto está en docs/TACTICA-PARIDAD.md sección 4 (desvíos
-medidos del diseño: lanePrioriza, umbrales de ocasión clara, lienzo a
-810px sin scroll). Lo implementado:
+(~99 KB, autocontenida). **Estado tras la tarde VII: letra a) TERMINADA
+y verificada; la pieza grande de la b) (planes A/B/C, incluido el XI
+manual como identidad del plan en 24ff6f1) TERMINADA y verificada; la
+pieza c1 de la letra c) —visibilidad causal en el partido real, sin
+amplificar— TERMINADA y verificada. Queda el residual de la b) y la
+pieza c2: medición end-to-end del efecto actual y, solo con ese número
+delante, posible amplificación honesta** — el detalle está en
+docs/TACTICA-PARIDAD.md secciones 4 y 5. Lo implementado:
 
 a) PARIDAD VISUAL TOTAL — HECHO: lienzo protagonista (~806px medidos,
    sin scroll en el stage), estela cónica + sombra del balón, carriles
@@ -22,8 +24,8 @@ a) PARIDAD VISUAL TOTAL — HECHO: lienzo protagonista (~806px medidos,
 
 b) planes tácticos A/B/C — HECHO: tres identidades completas (Base /
    Contra / Asedio, los nombres del original) con su formación, su
-   dibujo y sus flechas, conmutables de un clic desde la cabecera de
-   tácticas y desde la boardbar del laboratorio; el dibujo vivo se
+   dibujo, sus flechas y su XI manual, conmutables de un clic
+   desde la cabecera de tácticas y desde la boardbar del laboratorio; el dibujo vivo se
    archiva/restaura por casilla y persiste. RESIDUAL pendiente:
    afinidad posicional en el badge, consejos del segundo conscientes
    de los roles del once (hasOpenWinger/hasTargetMan/hasFalse9 del
@@ -31,13 +33,15 @@ b) planes tácticos A/B/C — HECHO: tres identidades completas (Base /
    (hoy el rol se infiere — más honesto; el override sería mentira
    en reposo, documentado en TACTICA-PARIDAD.md §4).
 
-c) LAS FLECHAS EN EL PARTIDO REAL — PENDIENTE, es la siguiente pieza
-   de la cola. Inventario ya hecho: `tacticalReport()` produce
-   atkMul/concedeMul que YA entran en el Poisson del partido real
-   (league.js:~1710) y wear en el desgaste post-partido. La tanda es
-   hacerlo VISIBLE (crónica/informe que nombre la táctica en el
-   partido) y amplificarlo con honestidad — leer el inventario de la
-   sección 1 de docs/TACTICA-PARIDAD.md antes de codificar.
+c) LAS FLECHAS EN EL PARTIDO REAL — c1 HECHO: la crónica real ya
+   muestra con honestidad causal los goles de excedente táctico, las
+   intervenciones defensivas y una línea factual de informe, sin cambiar
+   la distribución del motor. Verificado end-to-end con
+   tools/visual/smoke-tactica-real.mjs. QUEDA c2: medir end-to-end el
+   efecto actual del dibujo (mismo partido con/sin táctica, N
+   simulaciones por cirugía, goles esperados y equilibrio) y solo
+   entonces decidir/amplificar coeficientes con el número delante —
+   leer docs/TACTICA-PARIDAD.md §5 antes de codificar.
 
 OJO coordinación: la línea entre-temporadas sigue con auto_devin
 (slice 8 CERRADO y verificado en tarde V — ver el bloque de sesión
@@ -46,6 +50,59 @@ relevo: renovación negociada de empleados, reputación con consumidores
 o la alternativa SoFIFA). Esta cola es territorio INDEPENDIENTE
 (tacsim.js/app.js táctica) — ejecutable en paralelo sin colisión casi
 total, salvo app.js compartido en puntos pequeños.
+
+## SESION 2026-12-11 (tarde VII): TÁCTICA — c1 visibilidad causal en el partido real — VERIFICADO
+
+- CONTEXTO/coordinación: HEAD ya no era a7ebbd6. El usuario había
+  commiteado `1978259` (relevo) y `24ff6f1` («el XI manual es parte de
+  la identidad del plan»). En `24ff6f1` entró también el grueso del
+  motor de c1 que estaba en el working tree (poissonSplit, metadato
+  transitorio y narración causal). Esta sesión NO pisó ese trabajo:
+  cerró lo que faltaba para que la pieza fuera una pieza terminada —
+  harness end-to-end, i18n, estilo visual, corrección de redacción y
+  documentación.
+- IMPLEMENTADO/CERRADO:
+  · league.js: acoplamiento de Poisson sin amplificación (`Pois(λ0)` +
+    `Pois(λ1−λ0)` solo cuando hay excedente); contadores transitorios
+    `attackExtra`/`defenseStops` borrados antes de persistir; canales y
+    actores positivos en `_influence`; goles de desmarque/presión/
+    amplitud/estructura y paradas de repliegue/presión/marcaje; informe
+    factual al 90'. Corrección final: «se pega al hombre».
+  · i18n.js: ocho claves nuevas completas en it/fr/de/pl/ru/ja/zh.
+  · styles.css: `.ev--tactic` cian en el log del partido.
+  · tools/visual/smoke-tactica-real.mjs: harness nuevo acotado de esta
+    pieza (desvío documentado frente a extender la regresión grande).
+- MEDICIÓN del caso de estrés (Málaga 2000/01, salida total + repliegue
+  + presión máxima + marcaje individual; extremo, no recomendación):
+  atkMul 1.10198 (+10,2%), concedeMul 0.96168 (−3,8%), wear 1.3 tope,
+  cohesión 55. Sondeo orientativo de 300 semillas del mismo prepartido:
+  firma ofensiva en ~25%, defensiva en ~4%, ambas en ~1% — visible sin
+  convertir cada partido en un machaqueo de pizarra.
+- VERIFICADO:
+  · smoke-tactica-real.mjs VERDE, 0 errores JS y 0 fallos: control
+    negativo neutro 30/30 sin líneas tácticas; semilla save/load con
+    gol+parada (seed 10 en este prepartido); partido real por UI
+    2-0 — gol de amplitud de Valdés 36', repliegue de Valcarce 72',
+    informe «ataque +10%, goles encajados −4%, cohesión 55%, desgaste
+    100%»; actor correcto cuando el canal lo exige; goles narrados =
+    marcador = Pichichi; DOM traducido; clase `.ev--tactic`; grabación
+    manual + recarga real por «manager → Cargar liga» conservando la
+    firma; el save NO contiene `attackExtra`/`defenseStops`.
+  · smoke-tactica.mjs completo VERDE tras el commit del XI manual del
+    usuario: 0 errores JS, 0 fallos, simulación completa de 90',
+    planes, carriles y persistencia.
+  · smoke-i18n-tactica.mjs VERDE: inventario 102+46 claves, resolución
+    directa sin deuda en los 7 idiomas y recorrido it/fr/de con
+    fallback=0/overflowX=0.
+  · npm test 18/18. npm run build ok (warnings esperados de scripts
+    clásicos).
+- NO HECHO / SIGUIENTE: no se amplificó nada. La siguiente pieza es c2:
+  medición end-to-end del efecto actual (mismo partido con/sin dibujo,
+  N simulaciones por cirugía save/load, goles esperados a favor/en
+  contra, desgaste/cohesión y equilibrio del motor) y solo con ese
+  número documentado decidir si se amplifica algún coeficiente. El
+  residual de la b) sigue intacto: afinidad posicional en badge,
+  consejos del segundo según roles y decisión de override manual de rol.
 
 ## SESION 2026-12-11 (tarde VI): TÁCTICA — paridad visual (letra a) y planes A/B/C (la grande de la b) — VERIFICADO
 
