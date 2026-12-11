@@ -1,3 +1,13 @@
+## SESION DIURNA 2026-12-11 (mañana): SLICE 4 EN CURSO — territorio reclamado
+
+- Tanda del plan ENTRE-TEMPORADAS: slice 4 (estado de carrera). La
+  grabación real YA ESTA HECHA (70ee9d9, ROADMAP) — lo que construyo es
+  el objeto de carrera que cruza la transición: dinero, palmarés,
+  historial de temporadas. Territorio: packboot.continueSeason +
+  league.js arranque + app.js pantalla de cierre + harness nuevo.
+  NO TOCAR en paralelo. Reputación aplazada: nada la consume aún
+  (honestidad de inventario — no construir estado sin consumidor).
+
 ## SESION NOCHE 2026-12-11 (IV): ENTRE-TEMPORADAS SLICE 3 CERRADO ENTERO — ascensos abstractos, descenso del usuario INNEGOCIABLE y Segunda jugable: la tabla final decide la composición
 
 - Tanda del plan ENTRE-TEMPORADAS (docs/ENTRE-TEMPORADAS.md — el slice 3
