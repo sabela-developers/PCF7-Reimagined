@@ -312,7 +312,12 @@ resultados.forEach((r) => check(r.loadFails === 0, `${r.arm}: L.load() falló ${
 const ext = resultados.find(r => r.arm === 'extremo');
 const mod = resultados.find(r => r.arm === 'moderado');
 check(ext.informe.atkMul > 1.04, `extremo con atkMul neutro (${ext.informe.atkMul})`);
-check(ext.informe.concedeMul < 1, `extremo con concedeMul neutro (${ext.informe.concedeMul})`);
+/* Cohesión real (TACTICA-COHESION §2.2): la ejecución erosiona el beneficio
+   defensivo de la barbaridad y su concedeMul cruza al lado malo del neutro
+   (0.988 antes del canal → 1.005 después — medido y decidido en el diseño:
+   la chapucilla atacante se expone de verdad). La invariante de coherencia
+   es exactamente esa: el extremo ya no encaja menos que el neutro. */
+check(ext.informe.concedeMul > 1, `extremo sin la exposición que la cohesión erosionada exige (${ext.informe.concedeMul})`);
 check(ext.informe.wear > 1.2, `extremo con wear nulo (${ext.informe.wear})`);
 check(mod.informe.atkMul > 1.005, `moderado con atkMul neutro (${mod.informe.atkMul})`);
 check(mod.informe.wear < ext.informe.wear, 'el moderado desgasta tanto como el extremo: los brazos no discriminan');

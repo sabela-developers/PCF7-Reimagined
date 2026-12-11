@@ -197,7 +197,15 @@ en  — leerlo antes de tocar el manager.
   barrido amplio (1500), gol de excedente + intervención defensiva por
   la vía UI, actor correcto, marcador/Pichichi coherentes, línea factual
   al 90', persistencia tras «manager → Cargar liga» y save sin metadatos
-  transitorios (`attackExtra`/`defenseStops`). OJO: el partido táctico
+  transitorios (`attackExtra`/`defenseStops`). ACTUALIZADO 2026-12-11
+  noche (COHESIÓN REAL, docs/TACTICA-COHESION.md): la erosión por
+  ejecución narra rupturas — «{p} arranca la jugada pautada pero nadie le
+  acompaña: el equipo no se entiende.» — verificadas end-to-end en sección
+  propia al final del harness (barrido de 1500 semillas sobre el segundo
+  prepartido, frecuencia honesta ~3% en el dibujo de estrés, actor con
+  flecha de ataque dibujada siempre, tipo 'tactic' SIN campo tactical —
+  fuera del cómputo de firmas—, presencia en DOM y línea factual con
+  «ejecución NN%»). OJO: el partido táctico
   es aleatorio por diseño — no buscar una firma en una única pasada sin
   semilla; el harness siembra `Math.random` justo en el clic de
   «Resultado rápido». OJO modelo rico: una flecha por jugador — la firma
@@ -220,6 +228,14 @@ en  — leerlo antes de tocar el manager.
   docs/TACTICA-TRASPLANTE-3C.md §7.3 (moderado/extremo reproducen c3 al
   decimal; el muro del modelo rico es coherente y desgasta mucho menos
   que el viejo incoherente — mejor modelo, no amplificación).
+  ACTUALIZADO 2026-12-11 noche (COHESIÓN REAL): los multiplicadores de
+  los brazos con flechas ya NO reproducen c3 — llevan la erosión por
+  ejecución medida en docs/TACTICA-COHESION.md §4 (moderado 1.0612,
+  extremo 1.0941/1.0048, muro 0.9418/0.9125; control clavado bit a bit
+  en 1.0000). La aserción vieja «extremo concedeMul < 1» se actualizó a
+  la invariante nueva: el extremo encaja MÁS que el neutro porque la
+  ejecución erosiona su beneficio defensivo — si vuelve a cruzar a < 1
+  es regresión del canal.
 - `node tools/visual/smoke-i18n-competiciones.mjs` — e2e del i18n de
   COMPETICIONES/CLASIFICACIÓN/RESULTADOS (ladrillo 2026-12-09): inventario
   de 21 claves en los 7 idiomas y recorrido en it/fr/de con fallback=0 y

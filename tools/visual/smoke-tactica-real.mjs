@@ -348,6 +348,109 @@ if (match.tacticalGoals.length) {
   check(persisted.played === match.played, 'la jornada jugada no sobrevive a la recarga');
 }
 
+/* ---------- RUPTURA POR FALTA DE COHESIÓN (línea de cohesión real,
+   docs/TACTICA-COHESION.md §2.4): las jugadas pautadas se rompen con la
+   frecuencia contrafactual exacta del lambda erosionado. Verificación
+   end-to-end apéndice del flujo principal: el dibujo de estrés sigue
+   activo tras la persistencia (cohesión 77 → ejecución ~85%), así que la
+   erosión está viva en el siguiente prepartido. Barrido de semillas por
+   cirugía save/load y partido real por la vía UI con la primera semilla
+   con ruptura. El control negativo de la táctica neutra ya quedó
+   cubierto arriba: cero eventos tipo tactic en 30 semillas — sin erosión
+   no hay teatro. ---------- */
+const erosionInfo = await page.evaluate(() => {
+  const r = PCF.league.tacticalReport();
+  return {
+    exec: r.exec, erosAtk: r.erosAtk, cohesion: r.cohesion,
+    runActors: (r._influence.attackActors.run || []).map(a => a.id),
+    pressActors: (r._influence.attackActors.pressure || []).map(a => a.id),
+    fx: (() => { const f = PCF.league.fixtureAt(PCF.league.state.ev); return f ? { h: f.h, a: f.a, comp: f.comp } : null; })(),
+  };
+});
+console.log('=== RUPTURA POR COHESIÓN — EROSION ACTIVA ===');
+console.log(JSON.stringify({ ...erosionInfo, runActors: erosionInfo.runActors.length + ' actores' }, null, 1));
+check(erosionInfo.exec != null && erosionInfo.exec < 1, `el dibujo de estrés no erosiona (exec ${erosionInfo.exec}) — el canal no está vivo`);
+check(erosionInfo.erosAtk > 0, `erosión de ataque nula con cohesión ${erosionInfo.cohesion} (${erosionInfo.erosAtk})`);
+check(erosionInfo.fx != null, 'no hay siguiente partido para la verificación de ruptura');
+
+const rupturaScan = await page.evaluate((prng) => {
+  eval(prng);
+  const L = PCF.league;
+  const keyRx = 'no se entiende';
+  L.save();
+  const realRandom = Math.random;
+  const out = { seeds: 1500, matches: 0, events: 0, firstSeed: null, sample: null, actorOkCount: 0, actorBadCount: 0 };
+  const rep = L.tacticalReport();
+  const runIds = (rep._influence.attackActors.run || []).map(a => a.id);
+  for (let seed = 1; seed <= out.seeds; seed++) {
+    L.load();
+    Math.random = mulberry32(seed);
+    const m = L.playNext();
+    const ev = m ? m.events : [];
+    const br = ev.filter(e => e.type === 'tactic' && !e.tactical && e.key && String(e.key).includes(keyRx));
+    if (br.length) {
+      out.matches++;
+      out.events += br.length;
+      br.forEach(e => { if (runIds.includes(e.pid)) out.actorOkCount++; else out.actorBadCount++; });
+      if (out.firstSeed == null) {
+        out.firstSeed = seed;
+        out.sample = { score: `${m.hg}-${m.ag}`, events: br.map(e => ({ min: e.min, pid: e.pid, key: e.key })) };
+      }
+    }
+  }
+  L.load();
+  Math.random = realRandom;
+  return out;
+}, prngSrc);
+console.log('=== RUPTURA — BARRIDO DE SEMILLAS ===');
+console.log(JSON.stringify(rupturaScan, null, 1));
+check(rupturaScan.firstSeed != null, `ninguna semilla de ${rupturaScan.seeds} produce ruptura con erosión activa — la frecuencia honesta no se sostiene`);
+check(rupturaScan.events > 0 && rupturaScan.matches / rupturaScan.seeds < 0.5,
+  `la ruptura es o inexistente o machacona (${rupturaScan.matches}/${rupturaScan.seeds} partidos)`);
+check(rupturaScan.actorBadCount === 0, `una ruptura la firma un jugador SIN flecha de ataque dibujada (${rupturaScan.actorBadCount}/${rupturaScan.events})`);
+
+if (rupturaScan.firstSeed != null) {
+  await page.locator('#btn-play').first().click();
+  await page.waitForTimeout(900);
+  check(await page.locator('[data-action="quick"]').count() > 0, 'no se abrió la previa del partido de ruptura');
+  await page.evaluate(([seed, prng]) => {
+    eval(prng);
+    const realRandom = Math.random;
+    Math.random = mulberry32(seed);
+    document.querySelector('[data-action="quick"]').click();
+    Math.random = realRandom;
+  }, [rupturaScan.firstSeed, prngSrc]);
+  await page.waitForTimeout(1000);
+
+  const rupturaMatch = await page.evaluate(() => {
+    const L = PCF.league;
+    const m = L.state.lastMatch;
+    const ev = m ? m.events : [];
+    const rep = L.tacticalReport();
+    const runIds = (rep._influence.attackActors.run || []).map(a => a.id);
+    const br = ev.filter(e => e.type === 'tactic' && !e.tactical && e.key && String(e.key).includes('no se entiende'));
+    const logText = document.querySelector('#match-log') ? document.querySelector('#match-log').innerText : '';
+    const textos = br.map(e => PCF.i18n.t(e.key, e.params));
+    const informe = ev.find(e => e.key && String(e.key).startsWith('Informe táctico:'));
+    return {
+      score: m ? `${m.hg}-${m.ag}` : null,
+      rupturas: br.map(e => ({ min: e.min, pid: e.pid, actorOk: runIds.includes(e.pid), text: PCF.i18n.t(e.key, e.params) })),
+      missingDom: textos.filter(x => x && !logText.includes(x)),
+      domTactic: document.querySelectorAll('#match-log .ev--tactic').length,
+      informeText: informe ? PCF.i18n.t(informe.key, informe.params) : null,
+      execInforme: rep.exec,
+    };
+  });
+  console.log('=== PARTIDO REAL CON RUPTURA ===');
+  console.log(JSON.stringify(rupturaMatch, null, 1));
+  check(rupturaMatch.rupturas.length >= 1, 'el partido sembrado con ruptura no la narra');
+  check(rupturaMatch.rupturas.every(e => e.actorOk), 'una ruptura del partido real la firma quien no tiene la instrucción');
+  check(rupturaMatch.missingDom.length === 0, `la ruptura no llega al DOM: ${rupturaMatch.missingDom.slice(0, 1).join(' | ')}`);
+  check(rupturaMatch.informeText && /ejecución \d+%/.test(rupturaMatch.informeText),
+    `la línea factual no enseña la ejecución (${rupturaMatch.informeText})`);
+  await page.screenshot({ path: `${outDir}/tactica-real-ruptura.png` });
+}
+
 console.log('=== ERRORES JS (' + errors.length + ') ===');
 errors.slice(0, 10).forEach((e) => console.log(' ·', e));
 console.log('=== FALLOS FUNCIONALES (' + fails.length + ') ===');

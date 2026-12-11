@@ -5175,3 +5175,78 @@ bloque 3; OJO: smoke-2024/2010/sofifa ya verifican medias reales FC/FIFA
 en los packs, revisar en ROADMAP qué falta exactamente), harvester de
 imágenes terminado (solo republicar si entran jugadores nuevos) y deudas
 pequeñas de i18n de personalización.
+
+## Relevo 2026-12-11 (noche II) — SESIÓN INTERACTIVA EN TÁCTICAS: rediseño de las dos capas
+
+El usuario en persona pide cuatro cosas (sesión interactiva, territorio
+reclamado: tacticas/alineacion en app.js, tacpro.html, styles táctica):
+1. SIN SCROLL en tácticas — que no parezca una web sino un juego.
+2. DOS NIVELES: lo actual (página pro) pasa a ser la pestaña «Avanzadas»;
+   nivel normal nuevo: mover el esquema simple, guardar esquemas, tácticas
+   predefinidas, presión y «lo típico».
+3. «Partido en vivo 2D» → se reencuadra como SIMULADOR DE TÁCTICAS.
+4. Más minimalista y claro a la vista SIN perder opciones.
+
+Notas de modelo para quien continúe: style/mentality YA NO EXISTEN (la
+migración 3c los absorbió en geometría y los borró); pressure raíz sí vive.
+Los sliders del nivel normal deben traducir al modelo rico — mentalidad ≈
+altura de bloque (pressureLineX, la inversa está en league.js:158-167) y
+los carriles/enfoque son verbatim. No inventar canales nuevos.
+
+
+## Relevo 2026-12-11 (noche III) — LA COHESIÓN YA ES REAL: canal de ejecución commiteado
+
+La tanda de cohesión del relevo noche queda CERRADA en su primer slice,
+exactamente con el diseño de docs/TACTICA-COHESION.md (léase antes de
+tocar nada de esta línea):
+
+- **Canal implementado**: todo lo que el dibujo promete solo se cumple si
+  el equipo lo ejecuta cohesionado; todo lo que cuesta se paga entero.
+  Split por signo de cada término de atkMul/concedeMul, beneficios
+  escalados por exec(cohesión) — lineal, exactamente 1 en cohesión 100,
+  0.70 en el suelo 55 — y costes intactos. La cohesión 100 del dibujo de
+  fábrica queda bit a bit (doble anclaje: sus términos son cero y exec es
+  exactamente 1). Wear, userStrength, coeficientes y clamps SIN TOCAR.
+- **Medido antes de cerrar**: las predicciones del diseño se reprodujeron
+  con diferencia 0.0000 en los cuatro brazos (sonda _probe-cohsplit.mjs);
+  Monte Carlo N=4000 con control clavado bit a bit, ratio≈atkMul dentro
+  de tolerancia con los multiplicadores NUEVOS, erosión del extremo
+  medible a z=7.4 y firma ofensiva del extremo bajando 29.6→23.4% (el
+  silencio es la primera firma). Tabla completa en §4.1 del doc.
+- **La cohesión habla**: eventos de ruptura con el lambda contrafactual
+  exacto («{p} arranca la jugada pautada pero nadie le acompaña: el equipo
+  no se entiende.» — 3.1% de partidos en el dibujo de estrés, raro, nunca
+  machacón; actor SIEMPRE con flecha de ataque dibujada, medido 46/46),
+  verificados end-to-end en smoke-tactica-real por la vía UI, y la línea
+  factual del 90' enseña «ejecución NN%». OJO harness: las rupturas son
+  tipo 'tactic' SIN campo tactical a propósito — fuera del cómputo de
+  firmas de canal; la verificación es la sección final del smoke, después
+  de la persistencia, sobre el SEGUNDO prepartido.
+- **Regresión íntegra en verde en el orden mandatado**: smoke-tactica-real,
+  mide-tactica-real N=1000 (aserción vieja del extremo actualizada a la
+  invariante nueva: encaja MÁS que el neutro), mide-roles (ortogonalidad
+  de afinidad BIT A BIT intacta: 1.0611673268736996 en ambos brazos),
+  smoke-tacpro, smoke-grabacion, smoke-predefinidas, smoke-continuidad,
+  npm test 18/18, npm run build.
+
+**Lo que queda de la línea de táctica, en orden**:
+1. **La fórmula geométrica de la cohesión** (ladrillo siguiente de esta
+   línea, diseño YA apuntado en TACTICA-COHESION.md §5 — no hay que
+   reinventarlo): la cohesión hoy solo lee flechas. Los términos
+   candidatos son presión vs bloque (el exploit clásico presión máxima +
+   bloque hundido sale casi gratis hoy), amplitud vs carriles y —el más
+   arriesgado semánticamente— cruces de flechas. Misma disciplina:
+   neutralidad de fábrica exacta, medición Monte Carlo, decisión con la
+   tabla delante.
+2. El i18n de la página tacpro (español-fija, deuda aceptada del
+   trasplante) — pieza pequeña, encolable detrás.
+
+Tras cerrar la línea de táctica, el plan general del usuario sigue en el
+prompt del bucle: panorámica integrada (revertida una vez — leer
+docs/PANORAMICA.md antes de tocar nada), mundo vivo (regla de oro del
+juvenil fichado, entre-temporadas con potencial y retiradas), medias
+reales FIFA/FC vía SoFIFA (PRIORIDAD ALTA según el propio prompt —
+bloque 3; OJO: smoke-2024/2010/sofifa ya verifican medias reales FC/FIFA
+en los packs, revisar en ROADMAP qué falta exactamente), harvester de
+imágenes terminado (solo republicar si entran jugadores nuevos) y deudas
+pequeñas de i18n de personalización.

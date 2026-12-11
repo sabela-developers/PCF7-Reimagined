@@ -1791,6 +1791,7 @@ PCF.league = (() => {
       attackRuns: 0, defenseRuns: 0, pressing: 0, marking: 0, chaos: 0, runLoad: 0,
       configured: { attack: 0, defense: 0 },
       roleWearMul: 1,
+      exec: 1, erosAtk: 0, erosDef: 0,
       _influence: emptyInfluence()
     };
     if (!rows.length) return neutral;
@@ -1904,29 +1905,57 @@ PCF.league = (() => {
       pressure: pressingPos * 0.065,
       marking: markingPos * 0.060
     };
-    let atkMul = 1
-      + av.line * 0.017
-      + av.compact * 0.010
-      + widthFocus
-      + attackRuns * 0.110
-      + pressing * 0.018
-      - defenseRuns * 0.018
-      - marking * 0.025
-      - chaos * 0.050;
-    let concedeMul = 1
-      + av.line * 0.018
-      + av.compact * 0.015
-      + av.width * 0.006
-      + attackRuns * 0.032
-      - defenseRuns * 0.085
-      - pressing * 0.065
-      - marking * 0.060
-      + chaos * 0.045;
+    /* Cohesión real (diseño docs/TACTICA-COHESION.md §2 — leerlo antes de
+       tocar esto): todo lo que el dibujo PROMETE solo se cumple si el equipo
+       lo ejecuta cohesionado; todo lo que el dibujo CUESTA se paga siempre
+       entero. Cada término de la agregación se separa por signo en beneficio
+       y coste para el usuario; los beneficios se escalan por exec(cohesion)
+       — lineal, exactamente 1 en cohesión 100 y 0.70 en el suelo 55 — y los
+       costes quedan intactos. El neutro de fábrica queda bit a bit: sus
+       términos son todos cero y su cohesión 100. Los coeficientes de
+       agregación NO se tocan ni una coma: es el canal nuevo medido de la
+       línea de cohesión, no un reequilibrio. La erosión queda expuesta
+       (erosAtk/erosDef, magnitudes positivas en unidades de multiplicador)
+       para el teatro honesto de la crónica: las jugadas pautadas que se
+       rompen con la frecuencia contrafactual exacta. */
+    const cohesion = clamp(Math.round(100 - chaos * 85 - runLoad * 12), 55, 100);
+    const exec = cohesion >= 100 ? 1 : 0.70 + 0.30 * (cohesion - 55) / 45;
+    let atkPos = 0, atkNeg = 0, conBen = 0, conCost = 0;
+    [
+      av.line * 0.017,
+      av.compact * 0.010,
+      widthFocus,
+      attackRuns * 0.110,
+      pressing * 0.018,
+      -defenseRuns * 0.018,
+      -marking * 0.025,
+      -chaos * 0.050
+    ].forEach(v => { if (v > 0) atkPos += v; else atkNeg += v; });
+    [
+      av.line * 0.018,
+      av.compact * 0.015,
+      av.width * 0.006,
+      attackRuns * 0.032,
+      -defenseRuns * 0.085,
+      -pressing * 0.065,
+      -marking * 0.060,
+      chaos * 0.045
+    ].forEach(v => { if (v < 0) conBen += v; else conCost += v; });
+    /* Los canales de influencia son las contribuciones positivas que la
+       crónica narra: se escalan por el mismo exec para que sigan siendo la
+       contribución EFECTIVA al multiplicador (el sorteo ponderado es
+       invariante de escala, así que la mezcla de canales no cambia — es
+       honestidad de superficie, no de comportamiento). */
+    Object.keys(attackChannels).forEach(k => { attackChannels[k] *= exec; });
+    Object.keys(defenseChannels).forEach(k => { defenseChannels[k] *= exec; });
+    const erosAtk = atkPos * (1 - exec);
+    const erosDef = -conBen * (1 - exec);
+    let atkMul = 1 + atkPos * exec + atkNeg;
+    let concedeMul = 1 + conBen * exec + conCost;
 
     atkMul = clamp(atkMul, 0.86, 1.15);
     concedeMul = clamp(concedeMul, 0.84, 1.18);
     const wear = clamp(runLoad * 0.75 + pressLoad * 0.75 + markLoad * 0.45 + Math.max(0, av.line) * 0.12, 0, 1.3);
-    const cohesion = clamp(Math.round(100 - chaos * 85 - runLoad * 12), 55, 100);
     /* Metadato INFORMATIVO del slice 3: multiplicador medio de desgaste por
        rol del once — visibilidad sin amplificación, no entra en ningún
        multiplicador (la distribución individual ocurre en afterMatch). */
@@ -1940,6 +1969,7 @@ PCF.league = (() => {
         defense: Object.keys(av.runs.defense || {}).length
       },
       roleWearMul,
+      exec, erosAtk, erosDef,
       _influence: { attackChannels, defenseChannels, attackActors, defenseActors }
     };
   }
@@ -2193,6 +2223,11 @@ PCF.league = (() => {
       const defenseStops = rivalSample.realL < rivalSample.baseL - 1e-9
         ? poisson(rivalSample.baseL - rivalSample.realL)
         : 0;
+      /* Rupturas por falta de cohesión (diseño TACTICA-COHESION §2.4): las
+         jugadas pautadas que el dibujo prometía y la ejecución no convierte,
+         con la frecuencia contrafactual exacta — el lambda erosionado. Sin
+         erosión no hay teatro: el neutro y el coherente no inventan nada. */
+      const breakdowns = tr.erosAtk > 1e-9 ? poisson(userSample.baseL * tr.erosAtk) : 0;
       return {
         h, a,
         hg: h === U ? userSample.goals : rivalSample.goals,
@@ -2201,6 +2236,7 @@ PCF.league = (() => {
           report: tr,
           attackExtra: userSample.extra,
           defenseStops,
+          breakdowns,
           attackLambda: [userSample.baseL, userSample.realL],
           defenseLambda: [rivalSample.baseL, rivalSample.realL]
         }
@@ -2398,6 +2434,25 @@ PCF.league = (() => {
         : '{p} se pega al hombre y frustra una ocasión del {team}.';
       ev.push({ min: randInt(3, 88), type: 'tactic', user: true, pid: p.id, tactical: channel, key, params: { p: p.short, team: rival.name } });
     }
+    /* Rupturas de la jugada pautada por falta de cohesión (TACTICA-COHESION
+       §2.4): la cara visible de la erosión. Tipo 'tactic' —lleva la clase
+       visual— pero SIN campo tactical a propósito: no es una intervención
+       defensiva ni un gol de canal y no puede entrar en el cómputo de
+       firmas ni en la atribución por canal de los harnesses. El actor es un
+       jugador con instrucción de ataque dibujada si lo hay —el que intenta
+       lo pautado— y si no, un atacante cualquiera del once. */
+    const breakdowns = Math.max(0, Math.round(tactical ? (tactical.breakdowns || 0) : 0));
+    for (let i = 0; i < breakdowns; i++) {
+      const runActors = influence && influence.attackActors.run;
+      const pressActors = influence && influence.attackActors.pressure;
+      const p = pickActor(runActors) || pickActor(pressActors) || scorer();
+      if (!p) continue;
+      ev.push({
+        min: randInt(3, 88), type: 'tactic', user: true, pid: p.id,
+        key: '{p} arranca la jugada pautada pero nadie le acompaña: el equipo no se entiende.',
+        params: { p: p.short }
+      });
+    }
     if (xi.length) {
       /* Disciplina del equipo del usuario: las amarillas se sortean por jugador
          según contacto/EN y presión, y la roja directa o por segunda amarilla
@@ -2433,11 +2488,12 @@ PCF.league = (() => {
         };
         ev.push({
           min: 90, type: 'tactic', user: true,
-          key: 'Informe táctico: ataque {atk}, goles encajados {concede}, cohesión {cohesion}%, desgaste {wear}.',
+          key: 'Informe táctico: ataque {atk}, goles encajados {concede}, cohesión {cohesion}%, ejecución {exec}, desgaste {wear}.',
           params: {
             atk: pct(tr.atkMul),
             concede: pct(tr.concedeMul),
             cohesion: tr.cohesion,
+            exec: `${Math.round((tr.exec != null ? tr.exec : 1) * 100)}%`,
             wear: `${Math.round(tr.wear / 1.3 * 100)}%`
           }
         });
