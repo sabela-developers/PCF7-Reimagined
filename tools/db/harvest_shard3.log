@@ -30,3 +30,370 @@
 [jugadores] 1100/6567 (0.1/s) ok=190 skip=890 err=20
 [jugadores] 1200/6567 (0.1/s) ok=196 skip=982 err=22
 [jugadores] 1300/6567 (0.1/s) ok=284 skip=992 err=24
+[jugadores] 1400/6567 (0.1/s) ok=339 skip=1032 err=29
+C:\Users\jquin\AppData\Local\Programs\Python\Python311\Lib\site-packages\PIL\Image.py:1136: UserWarning: Palette images with Transparency expressed in bytes should be converted to RGBA images
+  warnings.warn(
+[jugadores] 1500/6567 (0.0/s) ok=413 skip=1054 err=33
+[jugadores] 1600/6567 (0.0/s) ok=509 skip=1054 err=37
+[jugadores] 1700/6567 (0.0/s) ok=603 skip=1054 err=43
+[harvest] filtro de plantillas del juego: 53437 qids
+[jugadores] shard 3/4: 6567 tareas
+[harvest] jugadores: 6567 candidatas
+[jugadores] 100/6567 (100.0/s) ok=0 skip=100 err=0
+[jugadores] 200/6567 (0.1/s) ok=0 skip=197 err=3
+[jugadores] 300/6567 (0.1/s) ok=0 skip=296 err=4
+[jugadores] 400/6567 (0.1/s) ok=0 skip=394 err=6
+[jugadores] 500/6567 (0.1/s) ok=0 skip=493 err=7
+[jugadores] 600/6567 (0.1/s) ok=1 skip=589 err=10
+[jugadores] 700/6567 (0.1/s) ok=1 skip=686 err=13
+[jugadores] 800/6567 (0.1/s) ok=1 skip=784 err=15
+[jugadores] 900/6567 (0.1/s) ok=1 skip=883 err=16
+[jugadores] 1000/6567 (0.1/s) ok=1 skip=982 err=17
+[jugadores] 1100/6567 (0.1/s) ok=1 skip=1080 err=19
+[jugadores] 1200/6567 (0.1/s) ok=2 skip=1178 err=20
+[jugadores] 1300/6567 (0.1/s) ok=3 skip=1276 err=21
+[jugadores] 1400/6567 (0.1/s) ok=7 skip=1371 err=22
+[jugadores] 1500/6567 (0.1/s) ok=9 skip=1467 err=24
+[jugadores] 1600/6567 (0.0/s) ok=10 skip=1563 err=27
+^C[harvest] filtro de plantillas del juego: 53437 qids
+[jugadores] shard 3/4: 6567 tareas
+[harvest] jugadores: 6567 candidatas
+[jugadores] 100/6567 (100.0/s) ok=0 skip=100 err=0
+^C[harvest] filtro de plantillas del juego: 53437 qids
+[jugadores] shard 3/4: 6567 tareas
+[harvest] jugadores: 6567 candidatas
+[jugadores] 100/6567 (100.0/s) ok=0 skip=100 err=0
+[jugadores] 200/6567 (0.1/s) ok=0 skip=198 err=2
+[jugadores] 300/6567 (0.2/s) ok=0 skip=297 err=3
+[jugadores] 400/6567 (0.1/s) ok=0 skip=395 err=5
+[jugadores] 500/6567 (0.1/s) ok=0 skip=494 err=6
+[jugadores] 600/6567 (0.1/s) ok=0 skip=591 err=9
+[jugadores] 700/6567 (0.1/s) ok=0 skip=688 err=12
+[jugadores] 800/6567 (0.1/s) ok=0 skip=786 err=14
+[jugadores] 900/6567 (0.1/s) ok=0 skip=885 err=15
+[jugadores] 1000/6567 (0.1/s) ok=0 skip=984 err=16
+[jugadores] 1100/6567 (0.1/s) ok=0 skip=1082 err=18
+[jugadores] 1200/6567 (0.1/s) ok=1 skip=1181 err=18
+[jugadores] 1300/6567 (0.1/s) ok=1 skip=1280 err=19
+[jugadores] 1400/6567 (0.1/s) ok=2 skip=1379 err=19
+[jugadores] 1500/6567 (0.1/s) ok=2 skip=1477 err=21
+[jugadores] 1600/6567 (0.1/s) ok=4 skip=1574 err=22
+[jugadores] 1700/6567 (0.1/s) ok=5 skip=1668 err=27
+[jugadores] 1800/6567 (0.1/s) ok=55 skip=1713 err=32
+[jugadores] 1900/6567 (0.0/s) ok=150 skip=1713 err=37
+[jugadores] 2000/6567 (0.0/s) ok=248 skip=1713 err=39
+[jugadores] 2100/6567 (0.0/s) ok=343 skip=1713 err=44
+[jugadores] 2200/6567 (0.0/s) ok=435 skip=1713 err=52
+[jugadores] 2300/6567 (0.0/s) ok=530 skip=1713 err=57
+[jugadores] 2400/6567 (0.0/s) ok=629 skip=1713 err=58
+[jugadores] 2500/6567 (0.0/s) ok=726 skip=1713 err=61
+[harvest] filtro de plantillas del juego: 53437 qids
+[jugadores] shard 3/4: 6567 tareas
+[harvest] jugadores: 6567 candidatas
+[jugadores] 100/6567 (100.0/s) ok=0 skip=100 err=0
+[jugadores] 200/6567 (0.2/s) ok=1 skip=198 err=1
+[harvest] filtro de plantillas del juego: 53437 qids
+[jugadores] shard 3/4: 6567 tareas
+[harvest] jugadores: 6567 candidatas
+[jugadores] p1 100/6567 (100.0/s) ok=0 skip=100 err=0 perma=0
+[jugadores] p1 200/6567 (153.6/s) ok=0 skip=199 err=1 perma=0
+[jugadores] p1 300/6567 (32.6/s) ok=0 skip=298 err=1 perma=1
+[jugadores] p1 400/6567 (15.8/s) ok=0 skip=396 err=3 perma=1
+[jugadores] p1 500/6567 (15.0/s) ok=0 skip=495 err=4 perma=1
+[jugadores] p1 600/6567 (10.5/s) ok=0 skip=592 err=5 perma=3
+[jugadores] p1 700/6567 (8.6/s) ok=0 skip=689 err=6 perma=5
+[jugadores] p1 800/6567 (8.2/s) ok=0 skip=787 err=7 perma=6
+[jugadores] p1 900/6567 (8.5/s) ok=0 skip=886 err=8 perma=6
+[jugadores] p1 1000/6567 (8.8/s) ok=0 skip=985 err=8 perma=7
+[jugadores] p1 1100/6567 (8.5/s) ok=0 skip=1083 err=9 perma=8
+[jugadores] p1 1200/6567 (9.3/s) ok=0 skip=1183 err=9 perma=8
+[jugadores] p1 1300/6567 (9.4/s) ok=1 skip=1282 err=9 perma=8
+[jugadores] p1 1400/6567 (10.2/s) ok=1 skip=1382 err=9 perma=8
+[jugadores] p1 1500/6567 (9.8/s) ok=1 skip=1480 err=10 perma=9
+[jugadores] p1 1600/6567 (9.9/s) ok=1 skip=1579 err=11 perma=9
+[jugadores] p1 1700/6567 (8.4/s) ok=1 skip=1674 err=16 perma=9
+[jugadores] p1 1800/6567 (7.5/s) ok=2 skip=1769 err=20 perma=9
+[jugadores] p1 1900/6567 (6.7/s) ok=4 skip=1864 err=23 perma=9
+[jugadores] p1 2000/6567 (6.7/s) ok=5 skip=1962 err=24 perma=9
+[jugadores] p1 2100/6567 (6.2/s) ok=6 skip=2057 err=28 perma=9
+[jugadores] p1 2200/6567 (5.5/s) ok=8 skip=2149 err=34 perma=9
+[jugadores] p1 2300/6567 (5.2/s) ok=9 skip=2244 err=38 perma=9
+[jugadores] p1 2400/6567 (5.3/s) ok=9 skip=2343 err=39 perma=9
+[jugadores] p1 2500/6567 (5.3/s) ok=9 skip=2440 err=42 perma=9
+[harvest] filtro de plantillas del juego: 53437 qids
+[jugadores] shard 3/4: 6567 tareas
+[harvest] jugadores: 6567 candidatas
+[jugadores] p1 100/6567 (100.0/s) ok=0 skip=100 err=0 perma=0
+[jugadores] p1 200/6567 (195.7/s) ok=1 skip=199 err=0 perma=0
+[jugadores] p1 300/6567 (49.7/s) ok=1 skip=298 err=0 perma=1
+[jugadores] p1 400/6567 (36.8/s) ok=3 skip=396 err=0 perma=1
+[jugadores] p1 500/6567 (37.3/s) ok=4 skip=495 err=0 perma=1
+[jugadores] p1 600/6567 (22.9/s) ok=5 skip=592 err=0 perma=3
+[jugadores] p1 700/6567 (18.2/s) ok=6 skip=689 err=0 perma=5
+[jugadores] p1 800/6567 (17.2/s) ok=7 skip=787 err=0 perma=6
+[jugadores] p1 900/6567 (18.6/s) ok=8 skip=886 err=0 perma=6
+[jugadores] p1 1000/6567 (18.6/s) ok=8 skip=985 err=0 perma=7
+[jugadores] p1 1100/6567 (18.0/s) ok=9 skip=1083 err=0 perma=8
+[jugadores] p1 1200/6567 (19.7/s) ok=9 skip=1183 err=0 perma=8
+[jugadores] p1 1300/6567 (21.3/s) ok=9 skip=1283 err=0 perma=8
+[jugadores] p1 1400/6567 (22.9/s) ok=9 skip=1383 err=0 perma=8
+[jugadores] p1 1500/6567 (21.9/s) ok=10 skip=1481 err=0 perma=9
+[jugadores] p1 1600/6567 (22.5/s) ok=11 skip=1580 err=0 perma=9
+[jugadores] p1 1700/6567 (20.4/s) ok=16 skip=1675 err=0 perma=9
+[jugadores] p1 1800/6567 (19.3/s) ok=20 skip=1771 err=0 perma=9
+[jugadores] p1 1900/6567 (18.9/s) ok=23 skip=1868 err=0 perma=9
+[jugadores] p1 2000/6567 (19.3/s) ok=24 skip=1967 err=0 perma=9
+[jugadores] p1 2100/6567 (18.5/s) ok=28 skip=2063 err=0 perma=9
+[jugadores] p1 2200/6567 (17.1/s) ok=34 skip=2157 err=0 perma=9
+[jugadores] p1 2300/6567 (16.6/s) ok=38 skip=2253 err=0 perma=9
+[jugadores] p1 2400/6567 (17.0/s) ok=39 skip=2352 err=0 perma=9
+[jugadores] p1 2500/6567 (16.8/s) ok=42 skip=2449 err=0 perma=9
+[jugadores] p1 2600/6567 (10.4/s) ok=71 skip=2509 err=10 perma=10
+[jugadores] p1 2700/6567 (5.6/s) ok=109 skip=2517 err=64 perma=10
+[jugadores] p1 2800/6567 (3.8/s) ok=139 skip=2517 err=134 perma=10
+[jugadores] p1 2900/6567 (3.0/s) ok=173 skip=2517 err=200 perma=10
+[jugadores] p1 3000/6567 (2.4/s) ok=210 skip=2517 err=263 perma=10
+[jugadores] p1 3100/6567 (2.1/s) ok=249 skip=2517 err=324 perma=10
+[jugadores] p1 3200/6567 (1.8/s) ok=291 skip=2517 err=382 perma=10
+[jugadores] p1 3300/6567 (1.7/s) ok=348 skip=2517 err=425 perma=10
+[jugadores] p1 3400/6567 (1.5/s) ok=422 skip=2517 err=451 perma=10
+[jugadores] p1 3500/6567 (1.4/s) ok=506 skip=2517 err=467 perma=10
+[jugadores] p1 3600/6567 (1.3/s) ok=605 skip=2517 err=468 perma=10
+[jugadores] p1 3700/6567 (1.2/s) ok=704 skip=2517 err=469 perma=10
+[jugadores] p1 3800/6567 (1.2/s) ok=804 skip=2517 err=469 perma=10
+[jugadores] p1 3900/6567 (1.1/s) ok=904 skip=2517 err=469 perma=10
+[jugadores] p1 4000/6567 (1.1/s) ok=1004 skip=2517 err=469 perma=10
+[jugadores] p1 4100/6567 (1.0/s) ok=1104 skip=2517 err=469 perma=10
+[jugadores] p1 4200/6567 (1.0/s) ok=1204 skip=2517 err=469 perma=10
+[jugadores] p1 4300/6567 (1.0/s) ok=1304 skip=2517 err=469 perma=10
+[jugadores] p1 4400/6567 (0.9/s) ok=1404 skip=2517 err=469 perma=10
+[jugadores] p1 4500/6567 (0.9/s) ok=1504 skip=2517 err=469 perma=10
+[jugadores] p1 4600/6567 (0.9/s) ok=1604 skip=2517 err=469 perma=10
+[jugadores] p1 4700/6567 (0.9/s) ok=1704 skip=2517 err=469 perma=10
+[jugadores] p1 4800/6567 (0.8/s) ok=1798 skip=2517 err=475 perma=10
+[jugadores] p1 4900/6567 (0.8/s) ok=1870 skip=2517 err=502 perma=11
+[jugadores] p1 5000/6567 (0.8/s) ok=1955 skip=2517 err=517 perma=11
+[jugadores] p1 5100/6567 (0.8/s) ok=2053 skip=2517 err=519 perma=11
+[jugadores] p1 5200/6567 (0.8/s) ok=2152 skip=2517 err=520 perma=11
+[jugadores] p1 5300/6567 (0.8/s) ok=2241 skip=2517 err=531 perma=11
+[jugadores] p1 5400/6567 (0.7/s) ok=2334 skip=2517 err=538 perma=11
+[jugadores] p1 5500/6567 (0.7/s) ok=2428 skip=2517 err=544 perma=11
+[jugadores] p1 5600/6567 (0.7/s) ok=2523 skip=2517 err=547 perma=13
+[jugadores] p1 5700/6567 (0.7/s) ok=2612 skip=2517 err=557 perma=14
+[jugadores] p1 5800/6567 (0.7/s) ok=2686 skip=2517 err=583 perma=14
+[jugadores] p1 5900/6567 (0.7/s) ok=2746 skip=2517 err=623 perma=14
+[jugadores] p1 6000/6567 (0.7/s) ok=2796 skip=2517 err=673 perma=14
+[jugadores] p1 6100/6567 (0.7/s) ok=2858 skip=2517 err=711 perma=14
+[jugadores] p1 6200/6567 (0.7/s) ok=2938 skip=2517 err=731 perma=14
+[jugadores] p1 6300/6567 (0.7/s) ok=3013 skip=2517 err=756 perma=14
+[harvest] filtro de plantillas del juego: 53437 qids
+[jugadores] shard 3/4: 6567 tareas
+[harvest] jugadores: 6567 candidatas
+[jugadores] p1 100/6567 (100.0/s) ok=0 skip=100 err=0 perma=0
+[jugadores] p1 200/6567 (200.0/s) ok=0 skip=200 err=0 perma=0
+[jugadores] p1 300/6567 (82.2/s) ok=0 skip=299 err=0 perma=1
+[jugadores] p1 400/6567 (109.3/s) ok=0 skip=399 err=0 perma=1
+[jugadores] p1 500/6567 (136.2/s) ok=0 skip=499 err=0 perma=1
+[jugadores] p1 600/6567 (43.7/s) ok=0 skip=597 err=0 perma=3
+[jugadores] p1 700/6567 (22.3/s) ok=0 skip=695 err=0 perma=5
+[jugadores] p1 800/6567 (21.5/s) ok=0 skip=794 err=0 perma=6
+[jugadores] p1 900/6567 (24.2/s) ok=0 skip=894 err=0 perma=6
+[jugadores] p1 1000/6567 (24.0/s) ok=0 skip=993 err=0 perma=7
+[jugadores] p1 1100/6567 (23.6/s) ok=0 skip=1092 err=0 perma=8
+[jugadores] p1 1200/6567 (25.8/s) ok=0 skip=1192 err=0 perma=8
+[jugadores] p1 1300/6567 (27.9/s) ok=0 skip=1292 err=0 perma=8
+[jugadores] p1 1400/6567 (30.1/s) ok=0 skip=1392 err=0 perma=8
+[jugadores] p1 1500/6567 (29.1/s) ok=0 skip=1491 err=0 perma=9
+[jugadores] p1 1600/6567 (31.0/s) ok=0 skip=1591 err=0 perma=9
+[jugadores] p1 1700/6567 (33.0/s) ok=0 skip=1691 err=0 perma=9
+[jugadores] p1 1800/6567 (34.9/s) ok=0 skip=1791 err=0 perma=9
+[jugadores] p1 1900/6567 (36.8/s) ok=0 skip=1891 err=0 perma=9
+[jugadores] p1 2000/6567 (38.8/s) ok=0 skip=1991 err=0 perma=9
+[jugadores] p1 2100/6567 (40.7/s) ok=0 skip=2091 err=0 perma=9
+[jugadores] p1 2200/6567 (42.6/s) ok=0 skip=2191 err=0 perma=9
+[jugadores] p1 2300/6567 (44.6/s) ok=0 skip=2291 err=0 perma=9
+[jugadores] p1 2400/6567 (46.5/s) ok=0 skip=2391 err=0 perma=9
+[jugadores] p1 2500/6567 (48.4/s) ok=0 skip=2491 err=0 perma=9
+[jugadores] p1 2600/6567 (32.0/s) ok=10 skip=2580 err=0 perma=10
+[jugadores] p1 2700/6567 (12.5/s) ok=64 skip=2626 err=0 perma=10
+[jugadores] p1 2800/6567 (7.2/s) ok=125 skip=2656 err=9 perma=10
+[jugadores] p1 2900/6567 (5.2/s) ok=183 skip=2690 err=17 perma=10
+[jugadores] p1 3000/6567 (4.2/s) ok=242 skip=2727 err=20 perma=11
+[jugadores] p1 3100/6567 (3.6/s) ok=286 skip=2766 err=37 perma=11
+[jugadores] p1 3200/6567 (3.2/s) ok=317 skip=2808 err=64 perma=11
+[jugadores] p1 3300/6567 (2.9/s) ok=360 skip=2865 err=64 perma=11
+[jugadores] p1 3400/6567 (2.9/s) ok=386 skip=2939 err=64 perma=11
+[jugadores] p1 3500/6567 (2.8/s) ok=401 skip=3023 err=64 perma=12
+[jugadores] p1 3600/6567 (2.9/s) ok=402 skip=3122 err=64 perma=12
+[jugadores] p1 3700/6567 (3.0/s) ok=403 skip=3221 err=64 perma=12
+[jugadores] p1 3800/6567 (3.1/s) ok=403 skip=3321 err=64 perma=12
+[jugadores] p1 3900/6567 (3.2/s) ok=403 skip=3421 err=64 perma=12
+[jugadores] p1 4000/6567 (3.2/s) ok=403 skip=3521 err=64 perma=12
+[jugadores] p1 4100/6567 (3.3/s) ok=403 skip=3621 err=64 perma=12
+[jugadores] p1 4200/6567 (3.4/s) ok=403 skip=3721 err=64 perma=12
+[jugadores] p1 4300/6567 (3.5/s) ok=403 skip=3821 err=64 perma=12
+[jugadores] p1 4400/6567 (3.6/s) ok=403 skip=3921 err=64 perma=12
+[jugadores] p1 4500/6567 (3.6/s) ok=403 skip=4021 err=64 perma=12
+[jugadores] p1 4600/6567 (3.7/s) ok=403 skip=4121 err=64 perma=12
+[jugadores] p1 4700/6567 (3.8/s) ok=403 skip=4221 err=64 perma=12
+[jugadores] p1 4800/6567 (3.8/s) ok=406 skip=4315 err=67 perma=12
+[jugadores] p1 4900/6567 (3.7/s) ok=420 skip=4387 err=80 perma=13
+[jugadores] p1 5000/6567 (3.7/s) ok=427 skip=4472 err=88 perma=13
+[jugadores] p1 5100/6567 (3.7/s) ok=429 skip=4570 err=88 perma=13
+[jugadores] p1 5200/6567 (3.8/s) ok=430 skip=4669 err=88 perma=13
+[jugadores] p1 5300/6567 (3.8/s) ok=441 skip=4758 err=88 perma=13
+[jugadores] p1 5400/6567 (3.8/s) ok=448 skip=4851 err=88 perma=13
+[jugadores] p1 5500/6567 (3.9/s) ok=454 skip=4945 err=88 perma=13
+[jugadores] p1 5600/6567 (3.9/s) ok=456 skip=5040 err=89 perma=15
+[jugadores] p1 5700/6567 (3.9/s) ok=466 skip=5129 err=89 perma=16
+[jugadores] p1 5800/6567 (3.8/s) ok=491 skip=5203 err=90 perma=16
+[jugadores] p1 5900/6567 (3.6/s) ok=530 skip=5263 err=91 perma=16
+[jugadores] p1 6000/6567 (3.4/s) ok=572 skip=5313 err=99 perma=16
+[jugadores] p1 6100/6567 (3.3/s) ok=610 skip=5375 err=99 perma=16
+[jugadores] p1 6200/6567 (3.2/s) ok=630 skip=5455 err=99 perma=16
+[jugadores] p1 6300/6567 (3.2/s) ok=655 skip=5530 err=99 perma=16
+[jugadores] p1 6400/6567 (3.1/s) ok=694 skip=5591 err=99 perma=16
+[jugadores] p1 6500/6567 (2.8/s) ok=794 skip=5591 err=99 perma=16
+[jugadores] FIN pasada 1: ok=860 skip=5591 err=99 perma=17 de 6567
+[jugadores] p2 100/6567 (100.0/s) ok=0 skip=100 err=0 perma=0
+[jugadores] p2 200/6567 (200.0/s) ok=0 skip=200 err=0 perma=0
+[jugadores] p2 300/6567 (300.0/s) ok=0 skip=300 err=0 perma=0
+[jugadores] p2 400/6567 (400.0/s) ok=0 skip=400 err=0 perma=0
+[jugadores] p2 500/6567 (500.0/s) ok=0 skip=500 err=0 perma=0
+[jugadores] p2 600/6567 (600.0/s) ok=0 skip=600 err=0 perma=0
+[jugadores] p2 700/6567 (700.0/s) ok=0 skip=700 err=0 perma=0
+[jugadores] p2 800/6567 (800.0/s) ok=0 skip=800 err=0 perma=0
+[jugadores] p2 900/6567 (900.0/s) ok=0 skip=900 err=0 perma=0
+[jugadores] p2 1000/6567 (1000.0/s) ok=0 skip=1000 err=0 perma=0
+[jugadores] p2 1100/6567 (1100.0/s) ok=0 skip=1100 err=0 perma=0
+[jugadores] p2 1200/6567 (1200.0/s) ok=0 skip=1200 err=0 perma=0
+[jugadores] p2 1300/6567 (1300.0/s) ok=0 skip=1300 err=0 perma=0
+[jugadores] p2 1400/6567 (1400.0/s) ok=0 skip=1400 err=0 perma=0
+[jugadores] p2 1500/6567 (1500.0/s) ok=0 skip=1500 err=0 perma=0
+[jugadores] p2 1600/6567 (1600.0/s) ok=0 skip=1600 err=0 perma=0
+[jugadores] p2 1700/6567 (1700.0/s) ok=0 skip=1700 err=0 perma=0
+[jugadores] p2 1800/6567 (1800.0/s) ok=0 skip=1800 err=0 perma=0
+[jugadores] p2 1900/6567 (1900.0/s) ok=0 skip=1900 err=0 perma=0
+[jugadores] p2 2000/6567 (2000.0/s) ok=0 skip=2000 err=0 perma=0
+[jugadores] p2 2100/6567 (2100.0/s) ok=0 skip=2100 err=0 perma=0
+[jugadores] p2 2200/6567 (2200.0/s) ok=0 skip=2200 err=0 perma=0
+[jugadores] p2 2300/6567 (2300.0/s) ok=0 skip=2300 err=0 perma=0
+[jugadores] p2 2400/6567 (2400.0/s) ok=0 skip=2400 err=0 perma=0
+[jugadores] p2 2500/6567 (2500.0/s) ok=0 skip=2500 err=0 perma=0
+[jugadores] p2 2600/6567 (2600.0/s) ok=0 skip=2600 err=0 perma=0
+[jugadores] p2 2700/6567 (1059.2/s) ok=1 skip=2699 err=0 perma=0
+[jugadores] p2 2800/6567 (123.0/s) ok=9 skip=2791 err=0 perma=0
+[jugadores] p2 2900/6567 (68.0/s) ok=17 skip=2883 err=0 perma=0
+[jugadores] p2 3000/6567 (54.3/s) ok=22 skip=2978 err=0 perma=0
+[jugadores] p2 3100/6567 (28.8/s) ok=43 skip=3057 err=0 perma=0
+[jugadores] p2 3200/6567 (20.0/s) ok=64 skip=3136 err=0 perma=0
+[jugadores] p2 3300/6567 (20.6/s) ok=64 skip=3236 err=0 perma=0
+[jugadores] p2 3400/6567 (21.2/s) ok=64 skip=3336 err=0 perma=0
+[jugadores] p2 3500/6567 (21.8/s) ok=64 skip=3436 err=0 perma=0
+[jugadores] p2 3600/6567 (22.5/s) ok=64 skip=3536 err=0 perma=0
+[jugadores] p2 3700/6567 (23.1/s) ok=64 skip=3636 err=0 perma=0
+[jugadores] p2 3800/6567 (23.7/s) ok=64 skip=3736 err=0 perma=0
+[jugadores] p2 3900/6567 (24.3/s) ok=64 skip=3836 err=0 perma=0
+[jugadores] p2 4000/6567 (25.0/s) ok=64 skip=3936 err=0 perma=0
+[jugadores] p2 4100/6567 (25.6/s) ok=64 skip=4036 err=0 perma=0
+[jugadores] p2 4200/6567 (26.2/s) ok=64 skip=4136 err=0 perma=0
+[jugadores] p2 4300/6567 (26.8/s) ok=64 skip=4236 err=0 perma=0
+[jugadores] p2 4400/6567 (27.4/s) ok=64 skip=4336 err=0 perma=0
+[jugadores] p2 4500/6567 (28.1/s) ok=64 skip=4436 err=0 perma=0
+[jugadores] p2 4600/6567 (28.7/s) ok=64 skip=4536 err=0 perma=0
+[jugadores] p2 4700/6567 (29.3/s) ok=64 skip=4636 err=0 perma=0
+[jugadores] p2 4800/6567 (27.0/s) ok=71 skip=4729 err=0 perma=0
+[jugadores] p2 4900/6567 (24.5/s) ok=80 skip=4820 err=0 perma=0
+[jugadores] p2 5000/6567 (22.7/s) ok=88 skip=4912 err=0 perma=0
+[jugadores] p2 5100/6567 (23.2/s) ok=88 skip=5012 err=0 perma=0
+[jugadores] p2 5200/6567 (23.6/s) ok=88 skip=5112 err=0 perma=0
+[jugadores] p2 5300/6567 (24.1/s) ok=88 skip=5212 err=0 perma=0
+[jugadores] p2 5400/6567 (24.5/s) ok=88 skip=5312 err=0 perma=0
+[jugadores] p2 5500/6567 (25.0/s) ok=88 skip=5412 err=0 perma=0
+[jugadores] p2 5600/6567 (25.1/s) ok=89 skip=5511 err=0 perma=0
+[jugadores] p2 5700/6567 (25.6/s) ok=89 skip=5611 err=0 perma=0
+[jugadores] p2 5800/6567 (25.8/s) ok=90 skip=5710 err=0 perma=0
+[jugadores] p2 5900/6567 (24.5/s) ok=95 skip=5805 err=0 perma=0
+[jugadores] p2 6000/6567 (23.7/s) ok=99 skip=5901 err=0 perma=0
+[jugadores] p2 6100/6567 (24.1/s) ok=99 skip=6001 err=0 perma=0
+[jugadores] p2 6200/6567 (24.5/s) ok=99 skip=6101 err=0 perma=0
+[jugadores] p2 6300/6567 (24.9/s) ok=99 skip=6201 err=0 perma=0
+[jugadores] p2 6400/6567 (25.3/s) ok=99 skip=6301 err=0 perma=0
+[jugadores] p2 6500/6567 (25.7/s) ok=99 skip=6401 err=0 perma=0
+[jugadores] FIN pasada 2: ok=99 skip=6451 err=0 perma=0 de 6567
+[jugadores] p3 100/6567 (100.0/s) ok=0 skip=100 err=0 perma=0
+[jugadores] p3 200/6567 (200.0/s) ok=0 skip=200 err=0 perma=0
+[jugadores] p3 300/6567 (300.0/s) ok=0 skip=300 err=0 perma=0
+[jugadores] p3 400/6567 (400.0/s) ok=0 skip=400 err=0 perma=0
+[jugadores] p3 500/6567 (500.0/s) ok=0 skip=500 err=0 perma=0
+[jugadores] p3 600/6567 (600.0/s) ok=0 skip=600 err=0 perma=0
+[jugadores] p3 700/6567 (700.0/s) ok=0 skip=700 err=0 perma=0
+[jugadores] p3 800/6567 (800.0/s) ok=0 skip=800 err=0 perma=0
+[jugadores] p3 900/6567 (900.0/s) ok=0 skip=900 err=0 perma=0
+[jugadores] p3 1000/6567 (1000.0/s) ok=0 skip=1000 err=0 perma=0
+[jugadores] p3 1100/6567 (1100.0/s) ok=0 skip=1100 err=0 perma=0
+[jugadores] p3 1200/6567 (1200.0/s) ok=0 skip=1200 err=0 perma=0
+[jugadores] p3 1300/6567 (1300.0/s) ok=0 skip=1300 err=0 perma=0
+[jugadores] p3 1400/6567 (1400.0/s) ok=0 skip=1400 err=0 perma=0
+[jugadores] p3 1500/6567 (1500.0/s) ok=0 skip=1500 err=0 perma=0
+[jugadores] p3 1600/6567 (1600.0/s) ok=0 skip=1600 err=0 perma=0
+[jugadores] p3 1700/6567 (1700.0/s) ok=0 skip=1700 err=0 perma=0
+[jugadores] p3 1800/6567 (1800.0/s) ok=0 skip=1800 err=0 perma=0
+[jugadores] p3 1900/6567 (1900.0/s) ok=0 skip=1900 err=0 perma=0
+[jugadores] p3 2000/6567 (2000.0/s) ok=0 skip=2000 err=0 perma=0
+[jugadores] p3 2100/6567 (2100.0/s) ok=0 skip=2100 err=0 perma=0
+[jugadores] p3 2200/6567 (2200.0/s) ok=0 skip=2200 err=0 perma=0
+[jugadores] p3 2300/6567 (2300.0/s) ok=0 skip=2300 err=0 perma=0
+[jugadores] p3 2400/6567 (2400.0/s) ok=0 skip=2400 err=0 perma=0
+[jugadores] p3 2500/6567 (2500.0/s) ok=0 skip=2500 err=0 perma=0
+[jugadores] p3 2600/6567 (2600.0/s) ok=0 skip=2600 err=0 perma=0
+[jugadores] p3 2700/6567 (2700.0/s) ok=0 skip=2700 err=0 perma=0
+[jugadores] p3 2800/6567 (2800.0/s) ok=0 skip=2800 err=0 perma=0
+[jugadores] p3 2900/6567 (2900.0/s) ok=0 skip=2900 err=0 perma=0
+[jugadores] p3 3000/6567 (3000.0/s) ok=0 skip=3000 err=0 perma=0
+[jugadores] p3 3100/6567 (3100.0/s) ok=0 skip=3100 err=0 perma=0
+[jugadores] p3 3200/6567 (3200.0/s) ok=0 skip=3200 err=0 perma=0
+[jugadores] p3 3300/6567 (3300.0/s) ok=0 skip=3300 err=0 perma=0
+[jugadores] p3 3400/6567 (3400.0/s) ok=0 skip=3400 err=0 perma=0
+[jugadores] p3 3500/6567 (3500.0/s) ok=0 skip=3500 err=0 perma=0
+[jugadores] p3 3600/6567 (3600.0/s) ok=0 skip=3600 err=0 perma=0
+[jugadores] p3 3700/6567 (3700.0/s) ok=0 skip=3700 err=0 perma=0
+[jugadores] p3 3800/6567 (3800.0/s) ok=0 skip=3800 err=0 perma=0
+[jugadores] p3 3900/6567 (3900.0/s) ok=0 skip=3900 err=0 perma=0
+[jugadores] p3 4000/6567 (4000.0/s) ok=0 skip=4000 err=0 perma=0
+[jugadores] p3 4100/6567 (4100.0/s) ok=0 skip=4100 err=0 perma=0
+[jugadores] p3 4200/6567 (4200.0/s) ok=0 skip=4200 err=0 perma=0
+[jugadores] p3 4300/6567 (4300.0/s) ok=0 skip=4300 err=0 perma=0
+[jugadores] p3 4400/6567 (4400.0/s) ok=0 skip=4400 err=0 perma=0
+[jugadores] p3 4500/6567 (4500.0/s) ok=0 skip=4500 err=0 perma=0
+[jugadores] p3 4600/6567 (4600.0/s) ok=0 skip=4600 err=0 perma=0
+[jugadores] p3 4700/6567 (4700.0/s) ok=0 skip=4700 err=0 perma=0
+[jugadores] p3 4800/6567 (4800.0/s) ok=0 skip=4800 err=0 perma=0
+[jugadores] p3 4900/6567 (4900.0/s) ok=0 skip=4900 err=0 perma=0
+[jugadores] p3 5000/6567 (5000.0/s) ok=0 skip=5000 err=0 perma=0
+[jugadores] p3 5100/6567 (5100.0/s) ok=0 skip=5100 err=0 perma=0
+[jugadores] p3 5200/6567 (5200.0/s) ok=0 skip=5200 err=0 perma=0
+[jugadores] p3 5300/6567 (5300.0/s) ok=0 skip=5300 err=0 perma=0
+[jugadores] p3 5400/6567 (5400.0/s) ok=0 skip=5400 err=0 perma=0
+[jugadores] p3 5500/6567 (5500.0/s) ok=0 skip=5500 err=0 perma=0
+[jugadores] p3 5600/6567 (5600.0/s) ok=0 skip=5600 err=0 perma=0
+[jugadores] p3 5700/6567 (5700.0/s) ok=0 skip=5700 err=0 perma=0
+[jugadores] p3 5800/6567 (5800.0/s) ok=0 skip=5800 err=0 perma=0
+[jugadores] p3 5900/6567 (5900.0/s) ok=0 skip=5900 err=0 perma=0
+[jugadores] p3 6000/6567 (6000.0/s) ok=0 skip=6000 err=0 perma=0
+[jugadores] p3 6100/6567 (6100.0/s) ok=0 skip=6100 err=0 perma=0
+[jugadores] p3 6200/6567 (6200.0/s) ok=0 skip=6200 err=0 perma=0
+[jugadores] p3 6300/6567 (6300.0/s) ok=0 skip=6300 err=0 perma=0
+[jugadores] p3 6400/6567 (6400.0/s) ok=0 skip=6400 err=0 perma=0
+[jugadores] p3 6500/6567 (6500.0/s) ok=0 skip=6500 err=0 perma=0
+[jugadores] FIN pasada 3: ok=0 skip=6550 err=0 perma=0 de 6567
+[jugadores] FIN: sin trabajo aprovechable tras 3 pasada(s)
+[escudos] shard 3/4: 536 tareas
+[harvest] escudos: 536 candidatas
+[escudos] p1 100/536 (100.0/s) ok=0 skip=100 err=0 perma=0
+[escudos] p1 200/536 (200.0/s) ok=0 skip=200 err=0 perma=0
+[escudos] p1 300/536 (300.0/s) ok=0 skip=300 err=0 perma=0
+[escudos] p1 400/536 (400.0/s) ok=0 skip=400 err=0 perma=0
+[escudos] p1 500/536 (500.0/s) ok=0 skip=500 err=0 perma=0
+[escudos] FIN pasada 1: ok=0 skip=536 err=0 perma=0 de 536
+[escudos] FIN: sin trabajo aprovechable tras 1 pasada(s)
