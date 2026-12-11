@@ -65,7 +65,11 @@
   const FLUID = window.matchMedia('(max-width: 760px), (max-aspect-ratio: 3/4)');
   function fitStage() {
     const s = FLUID.matches ? 1 : Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H);
-    const lpw = Math.max(STAGE_W, STAGE_H * innerWidth / innerHeight);
+    /* Panorámica revertida por decisión del usuario (2026-12-11): «en
+       ningún sitio». --lp-w queda clavado al ancho de diseño para que
+       todo el layout que lo consume calcule el marco fijo de siempre —
+       reversión de comportamiento sin romper el anclaje interno. */
+    const lpw = STAGE_W;
     document.documentElement.style.setProperty('--scale', s.toFixed(4));
     document.documentElement.style.setProperty('--lp-w', lpw.toFixed(1) + 'px');
   }
