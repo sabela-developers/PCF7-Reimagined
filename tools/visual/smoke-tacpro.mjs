@@ -133,8 +133,9 @@ if (frame) {
       oppName: oppTeam ? (oppTeam.short || oppTeam.name) : null,
       meName: me ? me.name : null,
       pressure: s.tactics.pressure,
-      lanes: (s.tactics.advanced && s.tactics.advanced.lanes) || null,
-      activePlan: s.tactics.activePlan || 0,
+      lanes: (s.tactics.pro && s.tactics.pro.slots[(s.tactics.pro.activeSlot || 0)]
+        && s.tactics.pro.slots[(s.tactics.pro.activeSlot || 0)].attackLanes.slice()) || null,
+      activePlan: (s.tactics.pro && s.tactics.pro.activeSlot) || 0,
       leaguePlayers: oppId && PCF.DATA.leaguePlayers ? (PCF.DATA.leaguePlayers[oppId] || []).map(p => p.s) : [],
     };
   });
@@ -372,7 +373,7 @@ if (frame) {
         lanes: pro.slots[0].attackLanes,
       } : null,
       roles: pro && pro.roles,
-      activePlan: s.tactics.activePlan,
+      legacyGone: s.tactics.advanced === undefined && s.tactics.activePlan === undefined,
       dirty: PCF.league.unsavedProgress(),
     };
   });
@@ -382,7 +383,7 @@ if (frame) {
   check(proCheck.dirty, '3c: editar la pizarra no marca progreso sin grabar — el dibujo ES progreso');
   if (proCheck.exists) {
     check(proCheck.activeSlot === 2, `3c: pro.activeSlot no es 2 (${proCheck.activeSlot})`);
-    check(proCheck.activePlan === 2, `3c: tactics.activePlan no se sincronizó (${proCheck.activePlan})`);
+    check(proCheck.legacyGone, '3c paso4: quedan campos del modelo viejo en el save (advanced/activePlan deben estar borrados)');
     check(proCheck.slot0 && Math.abs(proCheck.slot0.pos5.x - edited.pos5.x) < 0.005 && Math.abs(proCheck.slot0.pos5.y - edited.pos5.y) < 0.005,
       `3c: la posición volcada no es la editada (${JSON.stringify(proCheck.slot0 && proCheck.slot0.pos5)})`);
     check(proCheck.slot0 && proCheck.slot0.arrows.some(a => a.slot === 7 && a.type === 'arrow_run'),

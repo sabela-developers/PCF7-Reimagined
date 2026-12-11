@@ -5,10 +5,11 @@
    desgaste máximo), búsqueda de semilla por cirugía save/load y partido
    real por la vía UI.
    TRASPLANTE 3c slice 2 (2026-12-11 tarde XII): el dibujo se opera por
-   cirugía DIRECTA sobre tactics.pro — la vía de verdad que el informe lee
-   desde este slice; tactics.advanced queda como fallback de saves no
-   migrados (verificado aquí mismo) y la UI clásica que lo editaba está
-   muerta. El dibujo de estrés es coherente dentro del modelo de una
+   cirugía DIRECTA sobre tactics.pro — la vía de verdad que el informe lee.
+   PASO 4 (tarde XIV): la retirada deja pro como único modelo — la sección
+   de fallback/precedencia es ahora la verificación permanente de la
+   MIGRACIÓN forzosa de saves legados. El dibujo de estrés es coherente
+   dentro del modelo de una
    flecha por jugador: no puede sumar desmarque + repliegue + marcaje en
    la misma casilla como hacía el viejo c1 — elige, que es exactamente
    la tensión que el modelo rico impone.
@@ -99,28 +100,50 @@ console.log(JSON.stringify(negativo, null, 1));
 check(negativo.tacticalGoals === 0 && negativo.tacticalEvents === 0 && negativo.reports === 0,
   `la táctica neutra produce teatro (${JSON.stringify(negativo)})`);
 
-/* Trasplante 3c slice 2: el dibujo se opera por cirugía DIRECTA sobre
-   tactics.pro — la vía de verdad del modelo rico (la UI clásica que editaba
-   tactics.advanced está muerta). Antes, dos controles de la migración:
-   1) el fallback honesto: sin pro, la cirugía vieja sobre advanced sigue
-      moviendo el informe (las partidas vivas no se rompen);
-   2) la precedencia: con pro presente, un advanced contradictorio NO manda
-      — el informe lee el dibujo rico del slot activo. */
+/* Paso 4 — verificación permanente de la MIGRACIÓN forzosa (la decisión
+   central de la retirada, docs/TACTICA-TRASPLANTE-3C.md §9.2): cirugía de
+   un save legado exótico en memoria — advanced movido en todos los canales
+   y sin pro, el mundo pre-retirada — y save+load por la vía real del
+   usuario. Aserciones: pro válido construido, campos legados borrados del
+   estado, pressure raíz intacto (canal vivo de tarjetas/desgaste/fuerza) e
+   informe no neutro del signo correcto. */
 const migracion = await page.evaluate(() => {
   const L = PCF.league;
-  const av = L.advanced();
-  av.width = 2; av.line = 1;
-  const rFb = L.tacticalReport();
-  const fallbackEfecto = rFb.atkMul > 1.01;
-  L.resetAdvanced();
-  const rNeutro = L.tacticalReport();
-  return { fallbackEfecto, neutro: Math.abs(rNeutro.atkMul - 1) < 1e-9 && Math.abs(rNeutro.concedeMul - 1) < 1e-9, sinPro: !L.state.tactics.pro };
+  const tc = L.state.tactics;
+  delete tc.pro;
+  tc.pressure = 3;
+  tc.style = 2; tc.mentality = 1;
+  tc.advanced = {
+    width: 2, line: 1, compact: 0, focus: 2, lanes: [true, false, true],
+    ball: { POR: 0, DEF: 2, MED: 2, DEL: 2 },
+    runs: { attack: { '5': { dx: 0, dy: -14 } }, defense: {} },
+    marking: {},
+  };
+  L.save();
+  const loadOk = L.load();
+  const tc2 = L.state.tactics;
+  const r = L.tacticalReport();
+  const view = L.proAdvancedView ? L.proAdvancedView() : null;
+  return {
+    loadOk,
+    proValido: !!(tc2.pro && tc2.pro.v === 1 && Array.isArray(tc2.pro.slots) && tc2.pro.slots.length === 3),
+    camposLegado: ['advanced', 'plans', 'activePlan', 'style', 'mentality'].filter(k => k in tc2),
+    pressureRaiz: tc2.pressure,
+    naceConPro: true,
+    atkMul: r.atkMul, concedeMul: r.concedeMul,
+    widthMigrado: view ? Math.round(view.width * 100) / 100 : null,
+    runMigrado: view && view.runs.attack ? JSON.stringify(view.runs.attack) : null,
+  };
 });
-console.log('=== MIGRACIÓN: FALLBACK Y NEUTRO ===');
+console.log('=== MIGRACIÓN FORZOSA DE SAVE LEGADO EXÓTICO (paso 4) ===');
 console.log(JSON.stringify(migracion, null, 1));
-check(migracion.sinPro, 'el arranque ya tenía tactics.pro — la carrera nueva debería nacer sin él');
-check(migracion.fallbackEfecto, 'el fallback a tactics.advanced no mueve el informe en un save sin pro');
-check(migracion.neutro, 'resetAdvanced no devuelve el informe neutro');
+check(migracion.loadOk, 'el save/load de la migración falló');
+check(migracion.proValido, 'la migración no construyó un tactics.pro válido');
+check(migracion.camposLegado.length === 0, `quedan campos legados tras migrar: ${migracion.camposLegado}`);
+check(migracion.pressureRaiz === 3, `la migración tocó pressure raíz (${migracion.pressureRaiz}) — canal vivo que no es suyo`);
+check(migracion.atkMul > 1.01, `el dibujo legado exótico no produce informe no neutro del signo correcto (${migracion.atkMul})`);
+check(migracion.widthMigrado != null && migracion.widthMigrado >= 1.5, `el width legado 2 no se traduce a geometría (migrado: ${migracion.widthMigrado}, pinzado documentado en §9.8.1)`);
+check(migracion.runMigrado === JSON.stringify({ '5': { dx: 0, dy: -14 } }), `el desmarque legado no cruzó verbatim (${migracion.runMigrado})`);
 
 const configuracion = await page.evaluate(() => {
   const L = PCF.league;
@@ -156,12 +179,8 @@ const configuracion = await page.evaluate(() => {
   });
   const s0 = mkSlot();
   L.state.tactics.pro = { v: 1, activeSlot: 0, roles: {}, slots: [s0, mkSlot(), mkSlot()], formSig: L.state.formation };
-  /* Precedencia: advanced queda en contradictorio (cerrado, línea baja,
-     sin carriles de banda) — si el informe leyera advanced saldría al
-     revés. La firma de abajo debe venir ENTERA del dibujo pro. */
-  const av = L.advanced();
-  Object.assign(av, { width: -2, line: -2, compact: -2, focus: 0, lanes: [false, true, false] });
-  av.ball = { POR: 0, DEF: 0, MED: 0, DEL: 0 };
+  /* Desde el paso 4 pro es el ÚNICO modelo que existe — la firma de abajo
+     viene entera del dibujo por construcción, no por precedencia. */
   const r = L.tacticalReport();
   return {
     formation: L.state.formation,
@@ -172,7 +191,7 @@ const configuracion = await page.evaluate(() => {
     defenseActors: Object.fromEntries(Object.entries(r._influence.defenseActors).map(([k, v]) => [k, v.length])),
   };
 });
-console.log('=== DIBUJO DE ESTRÉS PRO (con advanced contradictorio): INFORME ===');
+console.log('=== DIBUJO DE ESTRÉS PRO: INFORME ===');
 console.log(JSON.stringify(configuracion, null, 1));
 check(configuracion.atkMul > 1.04, `el dibujo extremo no levanta el ataque (${configuracion.atkMul})`);
 check(configuracion.concedeMul < 1, `el repliegue extremo no reduce el riesgo (${configuracion.concedeMul})`);

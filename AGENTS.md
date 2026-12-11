@@ -186,48 +186,19 @@ en  — leerlo antes de tocar el manager.
   entrada a clubes/jugadores es por id directo (data-db="club:<qid>" /
   "player:<id>") y hay que pasar por el botón «Plantilla» de la ficha del
   club antes de pulsar un jugador.
-- `node tools/visual/smoke-tactica.mjs` — e2e de TÁCTICA AVANZADA
-  (ladrillo 2026-12-09, ampliado 2026-12-11 tarde VI con la PARIDAD del
-  original): pestañas General/Ataque/Defensa/Seguimiento del balón/
-  Seguimiento por posición/Simulación de jugada, estado neutro, vectores
-  verdes editados con clic, pautas del segundo, informe con
-  multiplicadores reales, partido y persistencia. La pestaña de
-  simulación es un SIMULADOR 2D EN VIVO (public/js/tacsim.js, canvas
-  RAF): once real con kit vs próximo rival del calendario,
-  flechas/presión/marcaje gobernando el movimiento en tiempo real; el
-  harness verifica canvas, rival correcto, reloj vivo, pausa/×4/reinicio
-  a cero y la fidelidad del desmarque dibujado. La sección de paridad
-  verifica además: carriles de ataque (estado inicial derivado del
-  focus, toggle por clic en vacío, luminancia medida por pixel real,
-  proyección a focus, persistencia), 14 roles inferidos con leyenda,
-  marcador TV con ocasiones claras, simulación completa a los 90' con
-  estela del balón y desgaste diferenciado por rol, y los PLANES
-  TÁCTICOS A/B/C (archivado/restauración del dibujo por casilla,
-  formación incluida). OJO: el portero no es editable en este modelo
-  (sí aparece en el dibujo); las flechas se guardan por SLOT del
-  sistema en tactics.advanced.runs, no por dorsal; el estado del
-  simulador sobrevive a los remontajes del DOM y se reinicia solo si
-  cambia la firma formación+once+rival. OJO planes: el selector existe
-  DOS veces sincronizado — cabecera de tácticas (.tac-plans) y boardbar
-  del laboratorio (.tsim__plans) — contarlos por separado, nunca con un
-  querySelectorAll global (son 6 botones en total). OJO velocidad: no
-  medir ritmo de simulación contra tiempo de pared (RAF estrangulada en
-  headless, dt capado, celebraciones que congelan el minuto) — verificar
-  el estado cableado y la llegada a los 90' como evidencia end-to-end.
-  El bonus de carril solo actúa cuando el carril PRIORIZA (lanePrioriza):
-  con los tres encendidos no hay bonus. Umbrales de ocasión clara:
-  usuario >0.40, rival >0.20.
 - `node tools/visual/smoke-tactica-real.mjs` — e2e de la FIRMA CAUSAL de
-  la táctica en el partido real (ladrillo c1 2026-12-11, adaptado al
-  trasplante 3c slice 2 en tarde XII): control negativo neutro sin teatro,
-  fallback advanced verificado en save sin pro, precedencia de pro con
-  advanced contradictorio, dibujo extremo por cirugía DIRECTA sobre
-  tactics.pro (nunca la UI clásica, muerta), semilla save/load con
-  barrido amplio (1500), gol de excedente + intervención defensiva por la
-  vía UI, actor correcto, marcador/Pichichi coherentes, línea factual al
-  90', persistencia tras «manager → Cargar liga» y save sin metadatos
-  transitorios (`attackExtra`/`defenseStops`). OJO: el partido táctico es
-  aleatorio por diseño — no buscar una firma en una única pasada sin
+  la táctica en el partido real (ladrillo c1 2026-12-11; trasplante 3c
+  paso 4, tarde XIV: un solo modelo vivo): control negativo neutro sin
+  teatro, verificación permanente de la MIGRACIÓN forzosa (cirugía de
+  save legado exótico con advanced movido en todos los canales y sin
+  pro, save+load real: pro válido construido, campos legados borrados,
+  pressure raíz intacto, informe no neutro del signo correcto), dibujo
+  extremo por cirugía DIRECTA sobre tactics.pro, semilla save/load con
+  barrido amplio (1500), gol de excedente + intervención defensiva por
+  la vía UI, actor correcto, marcador/Pichichi coherentes, línea factual
+  al 90', persistencia tras «manager → Cargar liga» y save sin metadatos
+  transitorios (`attackExtra`/`defenseStops`). OJO: el partido táctico
+  es aleatorio por diseño — no buscar una firma en una única pasada sin
   semilla; el harness siembra `Math.random` justo en el clic de
   «Resultado rápido». OJO modelo rico: una flecha por jugador — la firma
   defensiva es rareza estadística honesta contra rivales flojos y el
@@ -249,14 +220,6 @@ en  — leerlo antes de tocar el manager.
   docs/TACTICA-TRASPLANTE-3C.md §7.3 (moderado/extremo reproducen c3 al
   decimal; el muro del modelo rico es coherente y desgasta mucho menos
   que el viejo incoherente — mejor modelo, no amplificación).
-- `node tools/visual/smoke-i18n-tactica.mjs` — e2e del i18n de TÁCTICA,
-  pizarra y tiradores (ladrillo 2026-12-10, ampliado 2026-12-11 tarde VI):
-  resuelve el inventario del bloque (102+46 claves) en los 7 idiomas y
-  recorre pizarra/tiradores/las seis pestañas avanzadas en it/fr/de con
-  fallback=0, overflowX=0 y traducciones visibles.
-  OJO: el homónimo táctico usa el contexto invisible `Defensa::fase` — en
-  español y fallback se muestra «Defensa», pero no se fusiona con la posición
-  de jugador `Defensa`; no duplicar esa clave ni quitar el sufijo en app.js.
 - `node tools/visual/smoke-i18n-competiciones.mjs` — e2e del i18n de
   COMPETICIONES/CLASIFICACIÓN/RESULTADOS (ladrillo 2026-12-09): inventario
   de 21 claves en los 7 idiomas y recorrido en it/fr/de con fallback=0 y
@@ -420,15 +383,19 @@ en  — leerlo antes de tocar el manager.
   «hasta 20» (L.MAX_CONV) — si el tope cambia hay que retocar el tip y
   la fila («Convocatoria de 18…» vieja: el harness falla si resucita).
 - `node tools/visual/smoke-predefinidas.mjs` — e2e de las PREDEFINIDAS
-  VISUALES de sistema (ladrillo 2026-12-09): la rejilla `.fgrid` de
-  minicampos clicables sustituyó a la seg de texto en pizarra y alineación.
+  VISUALES de sistema (ladrillo 2026-12-09, REESCRITO en el trasplante 3c
+  paso 4 sobre la rejilla viva de ALINEACIÓN — la pizarra clásica murió;
+  la rejilla comparte formationButtons() en todo el juego): boot →
+  alineación → anatomía de la rejilla (una tarjeta por sistema de
+  D.formations, 11 puntos y portero en oro por tarjeta, nombre visible,
+  dos filas, oro y aria-pressed exactamente en la activa), anatomía del
+  campo grande (11 chapas dentro del campo, portero diferenciado),
+  cambio real al pulsar 4-3-3 (estado, oro que viaja, coordenadas
+  nuevas, selección pick-slot reseteada) y persistencia tras recarga.
   OJO: `D.formations` registra 11 sistemas (no 10 — el motor original de
-  Descargas solo traía 5); el harness cuenta contra el registro real y exige
-  11 puntos + 1 portero en oro por tarjeta, patrón 6+5 en dos filas, oro en
-  la activa, cambio real de coordenadas en el campo grande, reseteo de la
-  selección pick-slot y flechas de avanzadas reinterpretadas tras el cambio.
-  OJO 2: la rejilla de alineación vive en `.ali__systems` (la pantalla nueva
-  de la tanda convocatoria), ya no en `.lineup`.
+  Descargas solo traía 5); el harness cuenta contra el registro real.
+  OJO 2: la rejilla de alineación vive en `.ali__systems` y el campo
+  grande es `.ali__pitch` con chapas `.slot` posicionadas en %.
 - `node tools/visual/smoke-alineacion.mjs` — e2e de ALINEACIÓN con
   CONVOCATORIA (ladrillo 2026-12-09, tope 20 desde el refinado posterior —
   el harness lee L.MAX_CONV en vivo, no números fijos): pantalla propia en
@@ -610,20 +577,23 @@ en  — leerlo antes de tocar el manager.
     temporada enseña sus totales finales, la en curso se censura).
 - `node tools/visual/smoke-continuidad.mjs` — e2e de la CONTINUIDAD de
   empleados y táctica entre temporadas (slice 6 de entre-temporadas,
-  2026-12-11 tarde III — diseño e inventario en docs/ENTRE-TEMPORADAS.md):
-  control negativo en carrera nueva (sin continuity, con presentación),
+  2026-12-11 tarde III — diseño e inventario en docs/ENTRE-TEMPORADAS.md;
+  táctica reescrita en formato PRO en el trasplante 3c paso 4): control
+  negativo en carrera nueva (sin continuity, con presentación),
   discriminador qidOf exacto (los posicionales sintéticos '…-pN'/'…-yN'
   NO llevan qid de jugador — el del club no cuenta), cirugía de cierre
   (contrato a 1 → renovación a 2-3 con noticia, jubilación exacta →
-  vacante con noticia, aviso a 2 años, táctica/once custom, baja
-  quirúrgica de un titular), transición con las mismas personas +1 año
-  y atributos intactos, táctica bit a bit, tiradores remapeados por
-  clave estable (qid o nombre — los ids runtime se re-acuñan en cada
-  arranque), once conservado slot a slot con reparación de huecos (no
-  reseteo del segundo) y segunda transición (la continuidad no es de un
-  solo uso). OJO: la baja quirúrgica (quitar un titular de L.state.squad
-  antes de pulsar next-season) ejerce exactamente el mismo camino de
-  hueco que una retirada del verano — útil como patrón de harness.
+  vacante con noticia, aviso a 2 años, táctica pro custom — flechas/
+  línea de presión/carriles/rol elegido —, once custom, baja quirúrgica
+  de un titular), transición con las mismas personas +1 año y atributos
+  intactos, táctica pro bit a bit (y los campos del modelo viejo NO
+  renacen), tiradores y roles remapeados por clave estable (los ids
+  runtime se re-acuñan en cada arranque), once conservado slot a slot
+  con reparación de huecos (no reseteo del segundo) y segunda transición
+  (la continuidad no es de un solo uso). OJO: la baja quirúrgica (quitar
+  un titular de L.state.squad antes de pulsar next-season) ejerce
+  exactamente el mismo camino de hueco que una retirada del verano —
+  útil como patrón de harness.
 - `node tools/visual/smoke-economia-segunda.mjs` — e2e de la ECONOMÍA
   DEGRADADA EN SEGUNDA (slice 7 de entre-temporadas, 2026-12-11 tarde IV —
   diseño e inventario en docs/ENTRE-TEMPORADAS.md): control de

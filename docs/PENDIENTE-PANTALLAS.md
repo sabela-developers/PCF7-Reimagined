@@ -5137,3 +5137,41 @@ Otras decisiones del usuario ya registradas hoy: panorámica en ningún sitio
 (b61de96, ejecutada), migración al modelo rico aceptada (ejecutada en 3c),
 la página original ES la Tácticas (trasplante 3a-3c commiteado).
 
+
+## Relevo 2026-12-11 (noche II) — TRASPLANTE 3c CERRADO: paso 4 commiteado
+
+El paso 4 (retirada de tacticasClasica/tacsim/advanced, diseño §9 del doc
+del trasplante) queda terminado y verificado: migración forzosa en la
+carga (bit-exacta en el universo real, medida en §9.8.1/§9.8.2), un solo
+modelo táctico vivo (tactics.pro), API vieja demolida sin referencias
+vivas, roles remapeados por clave estable en el verano, harnesses
+adaptados (tacpro/grabacion/continuidad) o reescritos (predefinidas
+sobre la rejilla de alineación) y los dos rotos de la pantalla vieja
+borrados (smoke-tactica.mjs, smoke-i18n-tactica.mjs) con AGENTS.md al
+día. Regresión íntegra en verde en el orden mandatado — paridad del
+slice 3 reproducida AL DECIMAL con el control migrado de fábrica.
+
+**Lo que queda de la línea de táctica, en orden**:
+1. **LA COHESIÓN SERÁ REAL** (decisión del usuario, relevo noche): la
+   cohesión entra de verdad en el modelo del partido — juntar piezas
+   coherentes rinde más y las chapucillas se pagan. Trabajo NUEVO:
+   diseño escrito ANTES del código en doc propio o en el del trasplante,
+   canal exacto decidido midiendo como en c1-c3 (la vía sugerida era
+   modular el excedente ofensivo; el implementador decide con números,
+   nada a ciegas). OJO: hoy cohesion es un número derivado del dibujo
+   que solo se muestra en el informe — hay que inventariar dónde se
+   calcula y darle canal causal en simMatch con medición Monte Carlo
+   (mide-tactica-real es el instrumento) y firma verificable en
+   smoke-tactica-real.
+2. El i18n de la página tacpro (español-fija, deuda aceptada del
+   trasplante) — pieza pequeña, encolable detrás.
+
+Tras cerrar la línea de táctica, el plan general del usuario sigue en
+el prompt del bucle: panorámica integrada (revertida una vez — leer
+docs/PANORAMICA.md antes de tocar nada), mundo vivo (regla de oro del
+juvenil fichado, entre-temporadas con potencial y retiradas), medias
+reales FIFA/FC vía SoFIFA (PRIORIDAD ALTA según el propio prompt —
+bloque 3; OJO: smoke-2024/2010/sofifa ya verifican medias reales FC/FIFA
+en los packs, revisar en ROADMAP qué falta exactamente), harvester de
+imágenes terminado (solo republicar si entran jugadores nuevos) y deudas
+pequeñas de i18n de personalización.

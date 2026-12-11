@@ -44,9 +44,6 @@
 
   const POS = { POR: 'Portero', DEF: 'Defensa', MED: 'Centrocampista', DEL: 'Delantero' };
   const POS_SHORT = { POR: 'POR', DEF: 'DEF', MED: 'MED', DEL: 'DEL' };
-  const PRESS = ['Muy baja', 'Baja', 'Media ', 'Alta', 'Asfixiante'];
-  const MENT = ['Muy defensiva', 'Defensiva', 'Equilibrada', 'Ofensiva', 'Muy ofensiva'];
-  const STYLES = ['Contraataque', 'Equilibrado', 'Toque'];
   const LINK_LABEL = { fichar: 'Fichar', tacticas: 'Tácticas', plantilla: 'Plantilla', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio', filial: 'Filial' };
   const SPEEDS = { 'muy-lenta': 1600, lenta: 1100, normal: 700, rapida: 400 };
   const defaultTip = () => (D.season === '1999/2000' ? t('Temporada 1999/2000. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.') : `Temporada ${D.season}. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.`);
@@ -356,7 +353,6 @@
   const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1 };
   let screenName = null, screenArg = null, screenReturn = null, screenLeaving = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
-  let tacMode = 'pizarra', advTab = 'general', advSlot = 1, advBall = { x: 32, y: 46 };
 
   function matchList(list) {
     return `<div class="fixtures">${list.map(m => {
@@ -436,263 +432,6 @@
       </button>`;
     }).join('')}</div>`;
 
-  /* ---------------------------------------------------------------------
-     TÁCTICA AVANZADA
-     Editor visual por fases: las flechas verdes son desplazamientos del slot
-     base. El modelo vive en league.js y sus multiplicadores entran en la
-     simulación; aquí solo se presenta y se edita.
-  --------------------------------------------------------------------- */
-  const ADV_TABS = [
-    ['general', 'General'],
-    ['attack', 'Ataque'],
-    ['defense', 'Defensa::fase'],
-    ['ball', 'Seguimiento del balón'],
-    ['position', 'Seguimiento por posición'],
-    ['simulation', 'Simulación de jugada']
-  ];
-  const ADV_MARKS = ['Zonal', 'Apoyo', 'Individual'];
-  const ADV_FOCUS = ['Por dentro', 'Mixto', 'Bandas'];
-  const advAutoMark = pos => (pos === 'DEL' ? 0 : 1);
-  const advRunOf = (av, phase, i) => {
-    const bag = (av.runs || {})[phase] || {};
-    return bag[i] || bag[String(i)] || null;
-  };
-  const advTargetOf = (sl, run) => ({
-    x: clamp(sl.x + ((run && run.dx) || 0), 4, 96),
-    y: clamp(sl.y + ((run && run.dy) || 0), 5, 95)
-  });
-  const advSelectedInfo = slots => {
-    if (!slots.length) return { i: 0, sl: null, p: null };
-    if (advSlot == null || advSlot < 0 || advSlot >= slots.length) {
-      advSlot = Math.max(0, slots.findIndex(sl => sl.pos !== 'POR'));
-    }
-    const sl = slots[advSlot];
-    return { i: advSlot, sl, p: sl ? L.player(S().xi[advSlot]) : null };
-  };
-
-  function advArrowSvg(slots, mode, av) {
-    const rows = slots.map((sl, i) => {
-      let run = null;
-      if (mode === 'attack' || mode === 'defense') run = advRunOf(av, mode, i);
-      else if (mode === 'ball' && sl.pos !== 'POR') {
-        const intensity = clamp(Number(av.ball[sl.pos] ?? 1), 0, 3) / 3;
-        run = {
-          dx: (advBall.x - sl.x) * 0.20 * intensity,
-          dy: (advBall.y - sl.y) * 0.11 * intensity
-        };
-      }
-
-      if (!run || (Math.abs(run.dx) < 1 && Math.abs(run.dy) < 1)) return '';
-      const to = advTargetOf(sl, run);
-      const sel = i === advSlot;
-      return `<line class="adv-arrow${sel ? ' is-selected' : ''}" x1="${sl.x}" y1="${sl.y}" x2="${to.x}" y2="${to.y}" marker-end="url(#${sel ? 'adv-head-sel' : 'adv-head'})"/>`;
-    }).join('');
-    return `<svg class="adv-arrows" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <defs><marker id="adv-head" markerWidth="5.5" markerHeight="5.5" refX="4.7" refY="2.75" orient="auto" markerUnits="strokeWidth">
-        <path class="adv-head-path" d="M0,0 L5.5,2.75 L0,5.5 Z"></path>
-      </marker><marker id="adv-head-sel" markerWidth="5.5" markerHeight="5.5" refX="4.7" refY="2.75" orient="auto" markerUnits="strokeWidth">
-        <path class="adv-head-sel-path" d="M0,0 L5.5,2.75 L0,5.5 Z"></path>
-      </marker></defs>${rows}
-    </svg>`;
-  }
-
-  function advGhostSlots(slots, av) {
-    return slots.map(sl => {
-      const x = clamp(50 + (sl.x - 50) * (1 + av.width * 0.07), 5, 95);
-      const y = clamp(sl.y - av.line * 2.2 + (sl.y - 50) * av.compact * 0.018, 6, 94);
-      return `<span class="adv-ghost adv-ghost--${sl.pos.toLowerCase()}" style="left:${x}%;top:${y}%"></span>`;
-    }).join('');
-  }
-
-  function advSlotsHtml(s, slots, mode, av) {
-    return slots.map((sl, i) => {
-      const p = L.player(s.xi[i]);
-      const mk = av.marking[i] != null ? Number(av.marking[i]) : advAutoMark(sl.pos);
-      const fixed = sl.pos === 'POR';
-      return `<button type="button" class="slot adv-slot${fixed ? ' slot--gk adv-slot--fixed' : ''}${i === advSlot ? ' is-selected' : ''}${mode === 'position' ? ` adv-slot--m${mk}` : ''}"
-          style="left:${sl.x}%;top:${sl.y}%" ${fixed ? `aria-disabled="true" title="${esc(t('El portero mantiene su posición en este modelo'))}"` : `data-action="adv-slot" data-arg="${i}"`}>
-        <span class="slot__shirt" style="${kitVars(p && p.pos === 'POR')}">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
-    }).join('');
-  }
-
-  const advRange = (key, label, min, max, val, left, right) => `<div class="field adv-field">
-    <label>${t(label)} <b id="out-adv-${key}">${val}</b></label>
-    <input type="range" min="${min}" max="${max}" step="1" value="${val}" data-bind="adv-${key}">
-    <div class="adv-scale"><span>${t(left)}</span><span>${t(right)}</span></div>
-  </div>`;
-
-  function advReportHtml(rep, av) {
-    const pct = x => `${x >= 1 ? '+' : ''}${Math.round((x - 1) * 100)}%`;
-    const wearPct = Math.round(rep.wear / 1.3 * 100);
-    let advice;
-    if (rep.chaos > 0.10) advice = t('Hay flechas demasiado largas o contradictorias: el equipo se estira y pierde cohesión.');
-    else if (rep.wear > 0.72) advice = t('El plan es exigente físicamente. Conviene rotar o bajar una marcha el seguimiento.');
-    else if (!rep.configured.attack && !rep.configured.defense) advice = t('Sin flechas personalizadas el equipo mantiene su dibujo base. Toca un jugador y después el campo para trazar una salida.');
-    else advice = t('Plan coherente: las flechas acompañan la idea sin romper la estructura.');
-    return `<div class="adv-report">
-      <h4>${t('Informe del segundo')}</h4>
-      <div class="adv-report__grid">
-        <div><span>${t('Ataque')}</span><b class="${rep.atkMul >= 1 ? 'pos' : 'neg'}">${pct(rep.atkMul)}</b></div>
-        <div><span>${t('Goles encajados')}</span><b class="${rep.concedeMul <= 1 ? 'pos' : 'neg'}">${pct(rep.concedeMul)}</b></div>
-        <div><span>${t('Cohesión')}</span><b>${rep.cohesion}%</b></div>
-        <div><span>${t('Desgaste')}</span><b class="${rep.wear > 0.72 ? 'neg' : rep.wear > 0.3 ? 'warn' : 'pos'}">${wearPct}%</b></div>
-      </div>
-      <div class="adv-meter"><i style="width:${wearPct}%"></i></div>
-      <p>${advice}</p>
-      <small>${t('Flechas de ataque')}: ${rep.configured.attack} · ${t('flechas de defensa')}: ${rep.configured.defense}</small>
-    </div>`;
-  }
-
-  function advPanelHtml(s, slots) {
-    const av = L.advanced();
-    const rep = L.tacticalReport();
-    const sel = advSelectedInfo(slots);
-    const playerName = sel.p ? `${sel.p.num}. ${esc(sel.p.short)}` : t('Vacío');
-    let body = '';
-    if (advTab === 'general') {
-      body = `<h4>${t('General')}</h4>
-        <p class="note">${t('La silueta transparente muestra cómo se deforma el dibujo antes de las carreras individuales.')}</p>
-        ${advRange('width', 'Amplitud', -2, 2, av.width, 'Cerrado', 'Abierto')}
-        ${advRange('line', 'Altura de la línea', -2, 2, av.line, 'Atrasada', 'Adelantada')}
-        ${advRange('compact', 'Distancia entre líneas', -2, 2, av.compact, 'Juntas', 'Abiertas')}
-        <div class="field"><span class="field__label">${t('Orientación del ataque')}</span>
-          <div class="seg">${ADV_FOCUS.map((n, i) => `<button class="${av.focus === i ? 'is-on' : ''}" data-action="adv-focus" data-arg="${i}">${t(n)}</button>`).join('')}</div>
-        </div>`;
-    } else if (advTab === 'attack' || advTab === 'defense') {
-      const phase = advTab;
-      const run = advRunOf(av, phase, sel.i);
-      const forwardTxt = phase === 'attack'
-        ? t('Arriba es la portería rival: una flecha hacia arriba es un desmarque; hacia abajo, venir a recibir.')
-        : t('Abajo es la portería propia: una flecha hacia abajo es replegarse; hacia arriba, adelantar la cobertura.');
-      body = `<h4>${t(phase === 'attack' ? 'Ataque' : 'Defensa::fase')}</h4>
-        <div class="adv-selected"><small>${t('Editando')}</small><b>${playerName}</b><span>${t(POS_SHORT[sel.sl.pos])}</span></div>
-        <p class="note">${t('Pulsa un jugador del campo y luego el punto al que debe moverse. La flecha verde queda guardada para esa fase.')} ${forwardTxt}</p>
-        <div class="adv-vector"><span>${t('Vector actual')}</span><b>${run ? `${run.dx >= 0 ? '+' : ''}${run.dx} / ${run.dy >= 0 ? '+' : ''}${run.dy}` : '—'}</b></div>
-        <div class="adv-btnrow">
-          <button class="btn" data-action="adv-preset" data-arg="${phase}:equilibrada">${t('Pauta del segundo')}</button>
-          <button class="btn" data-action="adv-preset" data-arg="${phase}:${phase === 'attack' ? 'ofensiva' : 'contencion'}">${t(phase === 'attack' ? 'Salida agresiva' : 'Contención')}</button>
-        </div>
-        <div class="adv-btnrow">
-          <button class="btn btn--ghost" data-action="adv-clear-run" data-arg="${phase}">${t('Borrar del jugador')}</button>
-          <button class="btn btn--ghost" data-action="adv-clear-runs" data-arg="${phase}">${t('Borrar fase')}</button>
-        </div>`;
-    } else if (advTab === 'ball') {
-      const brange = pos => `<div class="field adv-field">
-        <label>${t(POS[pos])} <b id="out-adv-ball-${pos}">${av.ball[pos]}</b></label>
-        <input type="range" min="0" max="3" step="1" value="${av.ball[pos]}" data-bind="adv-ball-${pos}">
-        <div class="adv-scale"><span>${t('Mantiene zona')}</span><span>${t('Persigue el balón')}</span></div>
-      </div>`;
-      body = `<h4>${t('Seguimiento del balón')}</h4>
-        <p class="note">${t('Pulsa cualquier zona del campo para mover el balón de prueba. Las flechas muestran cuánto se desplaza cada línea hacia ese lado.')}</p>
-        ${brange('DEF')}${brange('MED')}${brange('DEL')}`;
-    } else if (advTab === 'position') {
-      const mk = av.marking[sel.i] != null ? Number(av.marking[sel.i]) : advAutoMark(sel.sl.pos);
-      body = `<h4>${t('Seguimiento por posición')}</h4>
-        <div class="adv-selected"><small>${t('Editando')}</small><b>${playerName}</b><span>${t(POS_SHORT[sel.sl.pos])}</span></div>
-        <p class="note">${t('Define cómo sale cada jugador de su zona cuando el rival combina por su carril. El marcaje individual tapona más, pero cuesta piernas y descoloca el ataque.')}</p>
-        <div class="seg seg--wrap">${ADV_MARKS.map((n, i) => `<button class="${mk === i ? 'is-on' : ''}" data-action="adv-mark" data-arg="${i}">${t(n)}</button>`).join('')}</div>
-        <div class="adv-marklegend">
-          <span><i class="adv-markdot adv-markdot--m0"></i>${t('Zonal')}</span>
-          <span><i class="adv-markdot adv-markdot--m1"></i>${t('Apoyo')}</span>
-          <span><i class="adv-markdot adv-markdot--m2"></i>${t('Individual')}</span>
-        </div>`;
-    } else {
-      const meta = simMeta();
-      /* Marcador TV acabado: puntos de color tomados del kit real de cada
-         equipo, marcador mono grande y reloj con punto EN VIVO pulsante.
-         Tres estadísticas: posesión, tiros y ocasiones claras — el mismo
-         espectáculo del marcador original dentro del panel del juego. */
-      const colMe = ((meta.me.colors || [])[0]) || '#1e3a8a';
-      const colOpp = ((L.team(meta.opp.id) || {}).colors || [])[0] || '#7f1d1d';
-      body = `<h4>${t('Simulación de jugada')}</h4>
-        <div class="tsim__board">
-          <div class="tsim__matchrow">
-            <span class="tsim__side"><i class="tsim__dot" style="background:${colMe}"></i>${esc((meta.me.short || meta.me.name || '').toUpperCase())}</span>
-            <b class="tsim__score" data-tsim-score>0 - 0</b>
-            <span class="tsim__side tsim__side--away">${esc((meta.opp.short || '').toUpperCase())}<i class="tsim__dot" style="background:${colOpp}"></i></span>
-            <span class="tsim__clock" data-tsim-clock>00'</span>
-          </div>
-          <div data-tsim-simbar>
-            <div class="tsim__stats tsim__stats--tv">
-              <span class="tsim__statbox"><small>${t('Posesión')}</small><span class="tsim__statnums"><b class="tsim__numh" data-tsim-poss-h>50%</b>·<b class="tsim__numa" data-tsim-poss-a>50%</b></span><span class="tsim__possbar"><i data-tsim-poss-bar style="width:50%"></i></span></span>
-              <span class="tsim__statbox"><small>${t('Tiros')}</small><span class="tsim__statnums"><b class="tsim__numh" data-tsim-shots-h>0</b>·<b class="tsim__numa" data-tsim-shots-a>0</b></span></span>
-              <span class="tsim__statbox"><small>${t('Ocasiones claras')}</small><span class="tsim__statnums"><b class="tsim__numh" data-tsim-big-h>0</b>·<b class="tsim__numa" data-tsim-big-a>0</b></span></span>
-            </div>
-            <div class="tsim__controls">
-              <button class="btn tsim__playbtn" data-action="tsim-play" data-tsim-play>${t('Pausa')}</button>
-              <div class="seg tsim__speeds">${[1, 2, 4].map(n => `<button class="${n === 1 ? 'is-on' : ''}" data-action="tsim-speed" data-arg="${n}" data-tsim-speed="${n}">×${n}</button>`).join('')}</div>
-              <button class="btn" data-action="tsim-restart">${t('Reiniciar la jugada')}</button>
-            </div>
-          </div>
-          <div class="tsim__modebtn">
-            <button class="btn btn--gold" data-action="tsim-mode" data-arg="sim" data-tsim-mode="sim">${t('Simular la jugada')}</button>
-            <button class="btn btn--ghost" data-action="tsim-mode" data-arg="board" data-tsim-mode="board">${t('Volver a la pizarra')}</button>
-          </div>
-        </div>
-        <p class="note">${t('Laboratorio de pizarra: arrastra las chapas, dibuja las flechas de cada uno tirando desde su chapa, mueve la línea de presión y haz clic en un carril horizontal para iluminar ese pasillo de ataque. Luego dale a simular y mira a tus once ejecutarlo contra tu próximo rival real. No es una predicción del partido: es tu táctica en movimiento.')}</p>
-        <div class="tsim__log" data-tsim-log></div>
-        <div class="adv-btnrow"><button class="btn btn--ghost" data-action="adv-reset">${t('Restablecer táctica avanzada')}</button></div>`;
-    }
-    return `<aside class="adv__panel">${body}${advReportHtml(rep, av)}</aside>`;
-  }
-
-  function advancedTacticsHtml(s, slots) {
-    const av = L.advanced();
-    advSelectedInfo(slots);
-    const mode = advTab;
-    const ball = mode === 'ball'
-      ? `<span class="adv-ball" style="left:${advBall.x}%;top:${advBall.y}%"><i></i></span>`
-      : '';
-    const ghosts = mode === 'general' ? advGhostSlots(slots, av) : '';
-    const isSim = mode === 'simulation';
-    /* Simulación de jugada: canvas 2D en tiempo real (tacsim.js). El resto
-       de pestañas sigue con el campo DOM/SVG de edición de siempre. */
-    const pitchInner = isSim
-      ? '<canvas class="tsim__canvas" data-tsim-canvas></canvas>'
-      : `${G.pitchLines()}${advArrowSvg(slots, mode, av)}${ghosts}${advSlotsHtml(s, slots, mode, av)}${ball}`;
-    const legend = isSim
-      ? `<div class="adv__legend"><span class="tsim__badge" data-tsim-badge>${t('Con balón: despliegue y flechas')}</span></div>
-         <div class="tsim__boardbar" data-tsim-boardbar>
-           <div class="seg tsim__phases">
-             <button class="is-on" data-action="tsim-phase" data-arg="attack" data-tsim-phase="attack">${t('Con balón')}</button>
-             <button data-action="tsim-phase" data-arg="defense" data-tsim-phase="defense">${t('Sin balón')}</button>
-           </div>
-           <div class="seg tsim__tools">
-             <button class="is-on" data-action="tsim-tool" data-arg="move" data-tsim-tool="move" title="${t('Mover chapas libremente')}">✥ ${t('Mover')}</button>
-             <button data-action="tsim-tool" data-arg="run" data-tsim-tool="run" title="${t('Arrastra desde una chapa: desmarque recto al espacio')}">↗ ${t('Desmarque')}</button>
-             <button data-action="tsim-tool" data-arg="cut" data-tsim-tool="cut" title="${t('Arrastra desde una chapa: diagonal curva hacia dentro')}">↪ ${t('Diagonal')}</button>
-             <button data-action="tsim-tool" data-arg="back" data-tsim-tool="back" title="${t('Arrastra desde una chapa: repliegue y cobertura')}">↙ ${t('Repliegue')}</button>
-             <button data-action="tsim-tool" data-arg="mark" data-tsim-tool="mark" title="${t('Arrastra desde tu chapa hasta un rival: marcaje al hombre')}">◎ ${t('Marcaje')}</button>
-           </div>
-           <div class="tsim__roles" data-tsim-roles></div>
-           <div class="seg tsim__plans" title="${t('Cambia de plan sobre la marcha: el equipo se reorganiza en vivo')}">
-             ${[0, 1, 2].map(i => {
-               const pl = ((S().tactics || {}).plans || [])[i];
-               const act = ((S().tactics || {}).activePlan || 0) === i;
-               return `<button class="tac-plan${act ? ' is-on' : ''}" data-action="tac-plan" data-arg="${i}"
-                 title="${pl ? 'Plan ' + 'ABC'[i] + ' · ' + t(pl.name || 'Base') + ' — ' + esc(fName(pl.formation)) : ''}">${'ABC'[i]}</button>`;
-             }).join('')}
-           </div>
-         </div>`
-      : `<div class="adv__legend">
-            <span><i class="adv-leg adv-leg--arrow"></i>${t('movimiento ordenado')}</span>
-            <span><i class="adv-leg adv-leg--ghost"></i>${t('silueta general')}</span>
-            <span><i class="adv-leg adv-leg--ball"></i>${t('balón de prueba')}</span>
-          </div>`;
-    return `<div class="adv"${isSim ? ' data-tsim' : ''}>
-      <div class="adv__tabs">${ADV_TABS.map(([k, n]) => `<button class="${advTab === k ? 'is-on' : ''}" data-action="adv-tab" data-arg="${k}">${t(n)}</button>`).join('')}</div>
-      <div class="adv__main">
-        <div class="adv__pitchwrap">
-          <div class="pitch adv__pitch adv__pitch--${mode}" data-adv-pitch="${mode}">
-            ${pitchInner}
-          </div>
-          ${legend}
-        </div>
-        ${advPanelHtml(s, slots)}
-      </div>
-    </div>`;
-  }
-
   /* ---------- simulador 2D de jugada: construcción de participantes ----------
      El once es el del míster con sus posiciones del sistema; el rival es el
      próximo oponente real del calendario con la plantilla que el pack conoce
@@ -747,59 +486,6 @@
         : { num: i + 1, name: null, pos: slot.pos, med: Math.round(str), baseX: slot.x, baseY: slot.y };
     });
     return out;
-  }
-
-  function simKitOf(tm, fallback) {
-    const c = (tm && tm.colors) || fallback || ['#7f1d1d', '#f8fafc'];
-    const c1 = c[0] || '#7f1d1d', c2 = c[1] || c[0] || '#f8fafc';
-    const pat = (tm && tm.pattern) || 'solid';
-    /* tinta por luminancia como en las chapas DOM: un kit claro (Madrid de
-       blanco) lleva el número oscuro o no se lee */
-    const lum = hex => {
-      const n = parseInt(String(hex).replace('#', '').slice(0, 6), 16) || 0;
-      return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-    };
-    const media = pat === 'solid' ? lum(c1) : (lum(c1) + lum(c2)) / 2;
-    return { c1, c2, pattern: pat, ink: media > 0.52 ? '#101828' : '#f8fafc' };
-  }
-
-  function simConfig() {
-    const s = S();
-    const meta = simMeta();
-    const slots = D.formations[s.formation] || [];
-    const users = slots.map((sl, i) => {
-      const pl = L.player(s.xi[i]);
-      if (!pl) return null;
-      return {
-        num: pl.num, name: pl.short, pos: sl.pos, med: pl.med || 70,
-        ti: (pl.params && pl.params.TI) || pl.med || 70,
-        ve: (pl.params && pl.params.VE) || pl.med || 70,
-        /* los params completos alimentan la inferencia de rol del
-           laboratorio (icono en la chapa y desgaste fino) */
-        prm: pl.params || null,
-        baseX: sl.x, baseY: sl.y
-      };
-    });
-    const sig = [s.formation, s.xi.join(','), meta.opp.id].join('|');
-    return {
-      sig,
-      users,
-      opp: { ...meta.opp, players: simOppPlayers(meta.opp.id) },
-      userShort: meta.me.short || meta.me.name || '',
-      kits: { user: simKitOf(meta.me, ['#1e3a8a', '#f8fafc']), opp: simKitOf(L.team(meta.opp.id), ['#7f1d1d', '#f8fafc']) },
-      live: () => L.advanced()
-    };
-  }
-
-  /* El montaje es idempotente: configure() conserva el partido en curso si
-     la firma no cambió y mount() solo recolga las referencias al DOM nuevo
-     (los refrescos del juego rehacen el innerHTML). */
-  function mountTacSim() {
-    if (!PCF.tacsim) return;
-    const root = document.querySelector('#scr-body [data-tsim]');
-    if (!root) return;
-    PCF.tacsim.configure(simConfig());
-    PCF.tacsim.mount(root);
   }
 
   /* ---------- trasplante de tácticas: vuelco de vuelta (paso 3c, slice 1) --
@@ -860,9 +546,7 @@
      real y el blob pasa a S.tactics.pro — mutar S es lo correcto: dibujar ES
      progreso y unsavedProgress() debe avisar de él. Los roles de jugadores
      fuera del once se conservan dormidos en el mapa (vuelven si el jugador
-     retorna al xi). activePlan se sincroniza barato para coherencia del
-     modelo viejo de cara al slice 2, SIN la lógica de switchPlan (no hay
-     intercambio de xi — decisión documentada en el diseño §3.5). */
+     retorna al xi). */
   function dumpTacPro() {
     const frame = tacProFrame();
     if (!frame || !frame.contentWindow) return false;
@@ -876,7 +560,6 @@
     const old = (s.tactics.pro && s.tactics.pro.roles) || {};
     Object.keys(old).forEach(k => { if (!(k in blob.roles)) blob.roles[k] = old[k]; });
     s.tactics.pro = blob;
-    s.tactics.activePlan = blob.activeSlot;
     /* Slice 2: la línea de presión de la pizarra ES ahora el slider de
        presión del juego — el viejo tactics.pressure ya no tiene UI propia
        y dejarlo congelado sería un canal invisible y mentiroso (tarjetas,
@@ -892,15 +575,13 @@
      public/tacpro.html es la pizarra original del usuario casi intacta
      (parches mínimos marcados [PCF7]: sus const globales expuestas en
      window.PCFPRO y los nombres de equipo dinámicos). Este puente la siembra
-     tras cada carga del iframe con la verdad del manager. Desde el paso 3c
-     (slice 1) la ida tiene dos caminos: si existe S.tactics.pro se restaura
-     el dibujo guardado VERBATIM (regla de oro: cerrar y abrir Tácticas
-     muestra exactamente lo que el míster dejó); si no existe —partida nueva
-     o save legado— se deriva del modelo viejo como en 3b, y pro nacerá en
-     el primer vuelco. Desde el slice 2 el motor ya LEE el modelo rico:
-     tacticalReport() de league.js consume el slot activo de pro cuando
-     existe y solo cae a tactics.advanced en saves que nunca migraron —
-     el dibujo de esta pantalla es el que gobierna el partido.
+     tras cada carga del iframe con la verdad del manager. Desde el paso 4
+     la migración forzosa de la carga garantiza que S.tactics.pro existe
+     siempre: la ida es la restauración VERBATIM del dibujo guardado (regla
+     de oro: cerrar y abrir Tácticas muestra exactamente lo que el míster
+     dejó). El motor LEE ese mismo modelo rico: tacticalReport() de
+     league.js consume el slot activo de pro — el dibujo de esta pantalla
+     es el que gobierna el partido, y ya no hay ningún otro.
      El reloj RAF de la página corre siempre como en el original — no hace
      falta pausa: el iframe vive solo mientras la pantalla está abierta (al
      cerrarla o repintarla se destruye el documento) y el navegador
@@ -972,10 +653,13 @@
       if (h.y > 0.75) return 'ED';
       return 'DC';
     };
+    /* Roles: la inferencia vive en el motor (inferRole, portada verbatim en
+       el slice 3 — la misma función determinista que tipa el desgaste real
+       del partido); la página solo adapta la firma. tacsim.js murió en el
+       paso 4 y este era su último consumidor vivo. */
     const roleOfPage = (pl, sl) => {
-      if (!PCF.tacsim || !PCF.tacsim.roleOf) return 'ORG';
       try {
-        const r = PCF.tacsim.roleOf({ pos: pl.pos, med: pl.med || 70, prm: pl.params || null, baseX: sl ? sl.x : 50, baseY: sl ? sl.y : 50 });
+        const r = L.inferRole ? L.inferRole(pl, sl) : 'ORG';
         return pro.ROLES[r] ? r : 'ORG';
       } catch (e) { return 'ORG'; }
     };
@@ -1022,57 +706,31 @@
       });
     }
 
-    /* Los tres planes A/B/C del manager siembran los tres slots de la página
-       — correspondencia exacta de modelos (el original también tiene tres
-       casillas). Posiciones de su formación convertidas, línea de presión
-       (0..4 del juego → 0.24..0.72 de la página), carriles en el mismo orden
-       (banda alta / central / banda baja) y las flechas guardadas traducidas
-       del vector vertical al trazo horizontal con tipo inferido por
-       dirección. El marcaje individual no tiene objetivo conocido fuera del
-       partido y NO se siembra — la página lo dibuja de nuevo el míster si lo
-       quiere. Este camino es el FALLBACK cuando no hay pro: partida nueva o
-       save legado — y es también la traducción advanced→pro diferida que el
-       slice 2 aprovechará. */
-    const plansArr = Array.isArray(tc.plans) ? tc.plans : [];
-    const avLive = (L.advanced && L.advanced()) || { lanes: [true, true, true], runs: { attack: {} } };
-    const seedSlot = (pageSlot, k) => {
-      const plan = plansArr[k] || null;
-      const formName = (plan && plan.formation && D.formations[plan.formation]) ? plan.formation : s.formation;
-      const fslots = D.formations[formName] || [];
-      const av = (plan && plan.advanced) || avLive;
-      const pressure = plan && typeof plan.pressure === 'number' ? plan.pressure : (tc.pressure != null ? tc.pressure : 2);
-      pageSlot.formation = formName;
-      pageSlot.attackPos = fslots.slice(0, 11).map(sl => {
-        const h = v2h(sl.x, sl.y);
-        return { x: cx(h.x), y: cy(h.y) };
-      });
-      while (pageSlot.attackPos.length < 11) pageSlot.attackPos.push({ x: 0.5, y: 0.5 });
-      /* Sin balón el bloque se repliega proporcionalmente hacia la portería
-         (el juego no guarda posiciones defensivas en su modelo — es semilla
-         de laboratorio, no táctica real). */
-      pageSlot.defensePos = pageSlot.attackPos.map((p2, i) => i === 0
-        ? { x: 0.05, y: 0.50 }
-        : { x: cx(Math.max(0.14, p2.x * 0.63)), y: p2.y });
-      pageSlot.pressureLineX = 0.24 + clamp(pressure, 0, 4) / 4 * 0.48;
-      pageSlot.attackLanes = (Array.isArray(av.lanes) && av.lanes.length === 3 ? av.lanes : [true, true, true]).map(v => !!v);
-      const runs = (av.runs && av.runs.attack) || {};
-      pageSlot.arrows = [];
-      Object.keys(runs).forEach(key => {
-        const i = Number(key);
-        const v = runs[key];
-        if (!(i >= 0 && i < 11) || !v) return;
-        const dxh = -(v.dy || 0) / 100, dyh = (v.dx || 0) / 100;
-        if (Math.abs(dxh) + Math.abs(dyh) < 0.04) return;
-        const base = pageSlot.attackPos[i];
-        const type = dxh < -0.03 ? 'arrow_back'
-          : (Math.abs(dyh) > Math.abs(dxh) && Math.abs(dyh) > 0.06) ? 'arrow_cut'
-          : 'arrow_run';
-        pageSlot.arrows.push({
-          playerId: i + 1, type,
-          toX: cx(base.x + dxh), toY: cy(base.y + dyh)
+    /* Desde el paso 4 la migración forzosa de la carga garantiza que pro
+       existe siempre — la restauración verbatim es el ÚNICO camino y el
+       viejo puente advanced→pro de 3b murió con el modelo que traducía.
+       Si aun así faltara (save corrupto que esquivara la migración —
+       imposible en uso real), la degeneración honesta es la síntesis
+       geométrica pelada de la formación viva, sin leer ningún resto del
+       modelo viejo. */
+    if (!tpro) {
+      const fslots = D.formations[s.formation] || [];
+      st.slots.forEach(pageSlot => {
+        pageSlot.formation = s.formation;
+        pageSlot.attackPos = fslots.slice(0, 11).map(sl => {
+          const h = v2h(sl.x, sl.y);
+          return { x: cx(h.x), y: cy(h.y) };
         });
+        while (pageSlot.attackPos.length < 11) pageSlot.attackPos.push({ x: 0.5, y: 0.5 });
+        pageSlot.defensePos = pageSlot.attackPos.map((p2, i) => i === 0
+          ? { x: 0.05, y: 0.50 }
+          : { x: cx(Math.max(0.14, p2.x * 0.63)), y: p2.y });
+        pageSlot.pressureLineX = 0.48;
+        pageSlot.attackLanes = [true, true, true];
+        pageSlot.arrows = [];
       });
-    };
+      st.activeSlot = 0;
+    }
     if (tpro) {
       /* RESTAURACIÓN VERBATIM del dibujo guardado (regla de oro del 3c):
          posiciones, presión, carriles y flechas vuelven tal como el míster
@@ -1143,9 +801,6 @@
         }
         tpro.formSig = s.formation;
       }
-    } else {
-      st.slots.forEach((slot, k) => seedSlot(slot, k));
-      st.activeSlot = clamp(Number(tc.activePlan) || 0, 0, 2);
     }
 
     /* El rival: el próximo del calendario con su plantilla real — la misma
@@ -2543,98 +2198,6 @@
       };
     },
 
-    /* La pizarra clásica queda DETRÁS (orden del trasplante: no se borra
-       hasta que el paso 4 verifique la página trasplantada completa): tabla
-       con demarcaciones, sliders de estilo/presión/mentalidad, predefinidas
-       y pestañas avanzadas con tacsim. Ninguna UI la invoca ya, pero se
-       conserva entera y compilable — los sliders que alimentan el informe
-       táctico del partido siguen en el estado con sus últimos valores. */
-    tacticasClasica() {
-      const s = S();
-      const slots = D.formations[s.formation];
-      const xi = new Set(s.xi);
-      const tc = s.tactics;
-      // Atributos PCF del jugador: los reales del pack o estimacion desde la media
-      const attr = (p, k) => (p.params && p.params[k]) || clamp(Math.round((p.med || 70) * 0.92), 40, 99);
-      const demOf = id => {
-        const i = s.xi.indexOf(id);
-        return i >= 0 && slots[i] ? slots[i].pos : null;
-      };
-      const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
-      const plantilla = s.squad.slice().sort((a, b) => {
-        const ax = xi.has(a.id) ? 0 : 1, bx = xi.has(b.id) ? 0 : 1;
-        return ax - bx || order[a.pos] - order[b.pos] || b.med - a.med;
-      });
-      const filaJ = p => {
-        const enXi = xi.has(p.id);
-        const dem = demOf(p.id);
-        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${enXi ? ' is-xi' : ''}${enXi && dem ? ' is-xi--' + dem.toLowerCase() : ''}${p.injured ? ' is-injured' : ''}${selSlot === 'p' + p.id ? ' is-selected' : ''}" data-action="tac-player" data-arg="${p.id}" data-pid="${p.id}">
-          <td class="num">${p.num}</td>
-          <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : p.suspended ? ` <span class="status status--bad">${t('Sanción')}</span>` : ''}</td>
-          <td class="num">${attr(p, 'EN')}</td><td class="num">${attr(p, 'VE')}</td><td class="num">${attr(p, 'RE')}</td>
-          <td class="num">${attr(p, 'AG')}</td><td class="num">${attr(p, 'CA')}</td>
-          <td class="num tac-row__med">${p.med}</td>
-          <td class="num">${p.form}</td><td class="num">${p.moral}</td>
-          <td class="tac-row__rol">${t(POS_SHORT[p.pos])}</td>
-          <td class="tac-row__dem">${dem ? t(POS_SHORT[dem]) : '—'}</td>
-        </tr>`;
-      };
-      const pitch = slots.map((sl, i) => {
-        const p = L.player(s.xi[i]);
-        return `<button class="slot${sl.pos === 'POR' ? ' slot--gk' : ''}${selSlot === i ? ' is-selected' : ''}${p && p.injured ? ' is-injured' : ''}"
-            style="left:${sl.x}%;top:${sl.y}%" data-action="pick-slot" data-arg="${i}" data-pid="${p ? p.id : ''}">
-          <span class="slot__shirt" style="${kitVars(p && p.pos === 'POR')}">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
-      }).join('');
-      const modeTabs = `<div class="tac-tabs">
-        <button class="${tacMode === 'pizarra' ? 'is-on' : ''}" data-action="tac-mode" data-arg="pizarra">${t('Pizarra')}</button>
-        <button class="${tacMode === 'avanzadas' ? 'is-on' : ''}" data-action="tac-mode" data-arg="avanzadas">${t('Avanzadas')}</button>
-        <span class="tac-plans" title="${t('Tres identidades tácticas completas: cada plan guarda su formación, su dibujo y sus flechas — y se conmuta de un clic')}">
-          <span class="tac-plans__label">${t('Planes')}</span>${[0, 1, 2].map(i => {
-            const pl = (tc.plans || [])[i];
-            const activo = (tc.activePlan || 0) === i;
-            return `<button class="tac-plan${activo ? ' is-on' : ''}" data-action="tac-plan" data-arg="${i}"
-              title="${pl ? 'Plan ' + 'ABC'[i] + ' · ' + t(pl.name || 'Base') + ' — ' + esc(fName(pl.formation)) : ''}">${'ABC'[i]}</button>`;
-          }).join('')}
-        </span>
-      </div>`;
-      const pizarraHtml = `<div class="tac">
-          <div class="tac__tablewrap">
-            <table class="tbl tac__table"><thead><tr>
-              <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th>
-              <th class="num" title="${t('Entradas')}">${t('EN')}</th><th class="num" title="${t('Velocidad')}">${t('VE')}</th>
-              <th class="num" title="${t('Resistencia')}">${t('RE')}</th><th class="num" title="${t('Regate')}">${t('AG')}</th>
-              <th class="num" title="${t('Calidad')}">${t('CA')}</th><th class="num" title="${t('Media')}">${t('ME')}</th>
-              <th class="num" title="${t('Estado de forma')}">${t('EF')}</th><th class="num" title="${t('Moral')}">${t('MO')}</th>
-              <th title="${t('Demarcación natural')}">${t('Rol')}</th><th title="${t('Demarcación en el sistema')}">${t('Dem')}</th>
-            </tr></thead><tbody>${plantilla.map(filaJ).join('')}</tbody></table>
-          </div>
-          <div class="tac__side">
-            <div class="pitch tac__pitch">${G.pitchLines()}${pitch}</div>
-            <div class="tac__controls">
-              <div class="tac__sysbar">
-                <span class="tac__sysname">${esc(fName(s.formation))}</span>
-                <button class="btn btn--go tac__predefbtn" data-action="tac-presets">${t('Tácticas predef.')}</button>
-              </div>
-              <div class="field"><span class="field__label">${t('Estilo de juego')}</span>
-                <div class="seg">${STYLES.map((n, i) => `<button class="${tc.style === i ? 'is-on' : ''}" data-action="style" data-arg="${i}">${t(n)}</button>`).join('')}</div></div>
-              <div class="field"><label for="rng-pressure">${t('Presión')} <b id="out-pressure">${t(PRESS[tc.pressure])}</b></label>
-                <input id="rng-pressure" type="range" min="0" max="4" step="1" value="${tc.pressure}" data-bind="pressure"></div>
-              <div class="field"><label for="rng-mentality">${t('Mentalidad')} <b id="out-mentality">${t(MENT[tc.mentality + 2])}</b></label>
-                <input id="rng-mentality" type="range" min="-2" max="2" step="1" value="${tc.mentality}" data-bind="mentality"></div>
-              <div class="tac__actions">
-                <button class="btn" data-action="auto-xi">${t('Alineación automática')}</button>
-                <button class="btn btn--go" data-open="tiradores">${t('Tiradores')}</button>
-              </div>
-              <p class="note">${t('Pulsa un jugador de la tabla y después una posición del campo (u otro jugador) para colocarlo. La puntería de tus tiradores decide los penaltis.')}</p>
-            </div>
-          </div>
-        </div>`;
-      return {
-        tag: t('Tácticas'), title: `${t(tacMode === 'avanzadas' ? 'Avanzadas' : 'Pizarra')} · ${fName(s.formation)}`,
-        html: `<div class="tac-shell">${modeTabs}${tacMode === 'avanzadas' ? advancedTacticsHtml(s, slots) : pizarraHtml}</div>`
-      };
-    },
-
     tiradores() {
       const s = S();
       const KINDS = [
@@ -3085,7 +2648,6 @@
         body.classList.remove('is-swap'); void body.offsetWidth; body.classList.add('is-swap');
       }
     }
-    mountTacSim();
     mountTacPro();
   }
 
@@ -3152,7 +2714,6 @@
     stopMatch();
     /* Las pantallas propias sustituyen al modal: si un modal estaba abierto
        se cierra al instante y la vista se monta en la capa de pantalla. */
-    if (name === 'tacticas' && screenName === 'tiradores') tacMode = 'pizarra';
     if (SCREEN_VIEWS[name]) {
       const m = $('#modal');
       /* Si la pantalla se abre desde un modal (p.ej. «Revisar alineación» en la
@@ -3197,7 +2758,6 @@
       flushTacPro();
       body.innerHTML = cfg.html;
       body.scrollTop = st;
-      mountTacSim();
       mountTacPro();
     }
     if (!current || $('#modal').hidden) return;
@@ -3350,90 +2910,6 @@
     };
 
   const ACTIONS = {
-    'tac-presets'(silent) {
-      if (!silent) Sound.click();
-      showModal({
-        tag: t('Tácticas'), title: t('Tácticas predefinidas'),
-        html: `<p class="note" style="margin:0 0 12px">${t('Elige el sistema de juego. Los once puntos del minicampo muestran la posición de cada jugador en el campo.')}</p>${formationButtons()}`,
-        cls: 'modal--presets'
-      });
-    },
-    'tac-mode': (arg) => {
-      if (!['pizarra', 'avanzadas'].includes(arg)) return;
-      tacMode = arg;
-      Sound.click(); refresh();
-    },
-    /* Cambio de plan táctico A/B/C: la identidad completa toma el mando
-       (formación incluida) y el dibujo vivo se archiva en su casilla. */
-    'tac-plan': (arg) => {
-      const i = Number(arg);
-      if (L.switchPlan && L.switchPlan(i)) {
-        Sound.click();
-        const s = S();
-        toast(t('Plan {plan} al mando: {formation}', { plan: 'ABC'[i], formation: fName(s.formation) }));
-        refresh();
-      }
-    },
-    'adv-tab': (arg) => {
-      if (!ADV_TABS.some(([k]) => k === arg)) return;
-      advTab = arg;
-      Sound.click(); refresh();
-    },
-    'adv-slot': (arg) => {
-      advSlot = Number(arg);
-      Sound.click(); refresh();
-    },
-    'adv-focus': (arg) => {
-      /* escribe el patrón canónico de carriles + su proyección a la vez —
-         la misma sincronía de un solo sentido que el toggle de la pizarra */
-      L.setAdvFocus(Number(arg));
-      Sound.click(); refresh();
-    },
-    'adv-mark': (arg) => {
-      L.setAdvMark(advSlot, Number(arg));
-      Sound.click(); refresh();
-    },
-    'adv-preset': (arg) => {
-      const [phase, kind] = String(arg).split(':');
-      L.presetAdvRuns(phase, kind || 'equilibrada');
-      Sound.click(); refresh();
-    },
-    'adv-clear-run': (phase) => {
-      L.clearAdvRun(phase, advSlot);
-      Sound.click(); refresh();
-    },
-    'adv-clear-runs': (phase) => {
-      L.clearAdvRun(phase);
-      Sound.click(); refresh();
-    },
-    'adv-reset': () => {
-      L.resetAdvanced();
-      Sound.click(); refresh();
-    },
-    'tsim-play': () => {
-      Sound.click();
-      if (PCF.tacsim) PCF.tacsim.toggle();
-    },
-    'tsim-speed': (arg) => {
-      Sound.click();
-      if (PCF.tacsim) PCF.tacsim.setSpeed(Number(arg));
-    },
-    'tsim-restart': () => {
-      Sound.click();
-      if (PCF.tacsim) PCF.tacsim.restart();
-    },
-    'tsim-mode': (arg) => {
-      Sound.click();
-      if (PCF.tacsim) PCF.tacsim.setMode(String(arg));
-    },
-    'tsim-phase': (arg) => {
-      Sound.click();
-      if (PCF.tacsim) PCF.tacsim.setPhase(String(arg));
-    },
-    'tsim-tool': (arg) => {
-      Sound.click();
-      if (PCF.tacsim) PCF.tacsim.setTool(String(arg));
-    },
     'tac-player': (arg) => {
       /* Clic en la tabla al estilo PCF: un jugador seleccionado y pulsas
          OTRO jugador y se intercambian de seccion (titular/convocado/no
@@ -3673,12 +3149,7 @@
     bonus(b) { S().bonus = Number(b); Sound.click(); refresh(); },
     formation(f) {
       L.setFormation(f); selSlot = null; Sound.click(); refresh(); renderInfo();
-      /* Si el cambio vino del modal de predefinidas, el modal NO se cierra:
-         se recompone con la nueva selección marcada en oro para que el usuario
-         vea lo que acaba de elegir y pueda comparar con las demás. */
-      if (!$('#modal').hidden && $('#modal-body').querySelector('.fgrid')) ACTIONS['tac-presets'](true);
     },
-    style(i) { S().tactics.style = Number(i); Sound.click(); refresh(); },
     'pick-slot'(i) {
       i = Number(i);
       Sound.click();
@@ -3798,18 +3269,6 @@
     const v = Number(e.target.value);
     const s = S();
     const set = (sel, txt) => { const el = $(sel); if (el) el.textContent = txt; };
-    if (k.startsWith('adv-')) {
-      const av = L.advanced();
-      if (k === 'adv-width') av.width = clamp(v, -2, 2);
-      else if (k === 'adv-line') av.line = clamp(v, -2, 2);
-      else if (k === 'adv-compact') av.compact = clamp(v, -2, 2);
-      else if (k.startsWith('adv-ball-')) {
-        const pos = k.slice('adv-ball-'.length);
-        if (['DEF', 'MED', 'DEL'].includes(pos)) av.ball[pos] = clamp(v, 0, 3);
-      }
-      set(`#out-${k}`, e.target.value);
-      return;
-    }
     if (k === 'ticket') {
       s.ticket = v;
       const g = L.gateEstimate();
@@ -3817,13 +3276,6 @@
       set('#out-att', fmt(g.attendance));
       set('#out-fill', t('{n}% del aforo', { n: Math.round(g.fill * 100) }));
       set('#out-income', `${mMoney(g.income)}`);
-    } else if (k === 'pressure') {
-      s.tactics.pressure = v;
-      set('#out-pressure', t(PRESS[v]));
-      set('#out-strength', L.userStrength().toFixed(1));
-    } else if (k === 'mentality') {
-      s.tactics.mentality = v;
-      set('#out-mentality', t(MENT[v + 2]));
     }
   }
 
@@ -3867,28 +3319,6 @@
     tip(loaded ? t('Partida cargada desde TEMPORADA_99.PCF. ¡Bienvenido de nuevo, míster!') : defaultTip());
 
     document.addEventListener('click', e => {
-      /* El lienzo de la táctica avanzada necesita las coordenadas del clic:
-         jugador seleccionado + punto del campo = vector de movimiento. Los
-         botones de slot se procesan por la vía normal de acciones. */
-      const advPitch = e.target.closest('[data-adv-pitch]');
-      if (advPitch && !e.target.closest('button')) {
-        const mode = advPitch.dataset.advPitch;
-        const rect = advPitch.getBoundingClientRect();
-        const x = clamp((e.clientX - rect.left) / rect.width * 100, 0, 100);
-        const y = clamp((e.clientY - rect.top) / rect.height * 100, 0, 100);
-        if ((mode === 'attack' || mode === 'defense') && advSlot != null) {
-          L.setAdvRun(mode, advSlot, x, y);
-          Sound.click(); refresh();
-          e.preventDefault();
-          return;
-        }
-        if (mode === 'ball') {
-          advBall = { x, y };
-          Sound.click(); refresh();
-          e.preventDefault();
-          return;
-        }
-      }
       const el = e.target.closest('[data-open],[data-action],[data-staff]');
       if (!el || el.disabled) return;
       if (el.dataset.staff) { Sound.click(); open('staff', el.dataset.staff); return; }
@@ -3907,7 +3337,6 @@
     document.addEventListener('input', onBind);
     document.addEventListener('change', e => {
       if (e.target.dataset.setting) onSetting(e);
-      else if ((e.target.dataset.bind || '').startsWith('adv-')) refresh();
       else if (e.target.dataset.train) {
         /* Asignación de entrenamiento: el desplegable de cada fila pone al
            jugador a trabajar una categoría (o lo retira con «Sin trabajo»). */

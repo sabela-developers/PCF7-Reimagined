@@ -9,8 +9,8 @@
    · «Salir sin grabar» descarta DE VERDAD el progreso: reentrar muestra
      la partida revertida (sin grabación previa: temporada recién creada);
    · grabar por la interfaz limpia la huella; mutaciones profundas de
-     partida real (fichaje, promoción de cantera, vector de desmarque por
-     slot de verdad, entrada cara, presión) + grabar + RECARGAR: el estado
+     partida real (fichaje, promoción de cantera, flecha pro de desmarque
+     por slot de verdad, entrada cara, presión) + grabar + RECARGAR: el estado
      se restaura COMPLETO y la normalización no ensucia la huella;
    · la rama con partida grabada muestra su propia frase; «Grabar y salir»
      deja todo grabado y limpio; leer el diario y navegar la cabecera no
@@ -157,12 +157,14 @@ const mut = await page.evaluate(() => {
   if (elegido) out.fichaje = { id: elegido.id, name: elegido.name, ok: L.sign(elegido.id) };
   const y = (D.youth || [])[0];
   if (y) out.promocion = { id: y.id, name: y.name, ok: L.promote(y.id) };
-  const slots = D.formations[s.formation] || [];
-  const idx = slots.findIndex(sl => sl.pos === 'MED');
-  if (idx >= 0) {
-    const sl = slots[idx];
-    L.setAdvRun('attack', idx, sl.x + 12, sl.y - 12);
-    out.vector = { idx, runs: JSON.stringify(s.tactics.advanced.runs.attack) };
+  /* flecha pro de verdad (trasplante 3c paso 4: el modelo viejo murió —
+     la sonda de persistencia profunda es ahora un desmarque del dibujo) */
+  const pro = s.tactics.pro;
+  if (pro && pro.slots && pro.slots[0]) {
+    const sl0 = pro.slots[0];
+    sl0.arrows = (sl0.arrows || []).filter(a => a.slot !== 7);
+    sl0.arrows.push({ slot: 7, type: 'arrow_run', toX: 0.7, toY: 0.25 });
+    out.vector = { slot: 7, arrows: JSON.stringify(sl0.arrows) };
   }
   s.tactics.pressure = 4;
   s.ticket = 4200;
@@ -180,7 +182,7 @@ const mut = await page.evaluate(() => {
 console.log('  mutaciones:', JSON.stringify({ fichaje: mut.fichaje && mut.fichaje.name, promocion: mut.promocion && mut.promocion.name, vector: mut.vector }));
 check(mut.fichaje && mut.fichaje.ok === true, `fichaje real cerrado (${mut.fichaje && mut.fichaje.name})`);
 check(mut.promocion && mut.promocion.ok === true, `promoción de cantera real (${mut.promocion && mut.promocion.name})`);
-check(mut.vector && mut.vector.runs !== '{}', `vector de desmarque guardado en el slot ${mut.vector && mut.vector.idx} (${mut.vector && mut.vector.runs})`);
+check(mut.vector && mut.vector.arrows && mut.vector.arrows !== '[]', `flecha pro de desmarque guardada en el slot ${mut.vector && mut.vector.slot} (${mut.vector && mut.vector.arrows})`);
 
 /* --- 5. recargar: restauración completa y huella limpia --- */
 await page.reload({ waitUntil: 'domcontentloaded' });
@@ -199,7 +201,7 @@ const f3 = await page.evaluate(() => {
       lider: Object.entries(s.table).sort((a, b) => b[1].pts - a[1].pts || (b[1].gf - b[1].gc) - (a[1].gf - a[1].gc))[0][0],
       staffCount: s.staff2 ? Object.keys(s.staff2).length : 0
     },
-    runs: JSON.stringify(s.tactics.advanced.runs.attack)
+    arrows: JSON.stringify(s.tactics.pro && s.tactics.pro.slots[0] && s.tactics.pro.slots[0].arrows)
   };
 });
 const claves = ['ev', 'money', 'plantilla', 'ticket', 'pressure', 'news', 'ledger', 'lider', 'staffCount'];
@@ -207,7 +209,7 @@ const malas = claves.filter(k => JSON.stringify(mut.snap[k]) !== JSON.stringify(
 check(malas.length === 0, `el estado se restaura completo tras recargar (divergen: ${malas.join(',') || 'ninguna'})`);
 check(JSON.stringify(mut.snap.firmados) === JSON.stringify(f3.snap.firmados), 'los fichajes persisten');
 check(JSON.stringify(mut.snap.youth) === JSON.stringify(f3.snap.youth) && f3.snap.youth.length > 0, 'el juvenil promovido sigue en la plantilla');
-check(f3.runs === (mut.vector && mut.vector.runs), `el vector de desmarque persistió (${f3.runs})`);
+check(f3.arrows === (mut.vector && mut.vector.arrows), `la flecha pro de desmarque persistió (${f3.arrows})`);
 check(f3.dirty === false, 'la recarga no ensucia la huella (la normalización no es progreso)');
 
 /* entrar al escritorio por la vía real: launcher → manager → Cargar liga */

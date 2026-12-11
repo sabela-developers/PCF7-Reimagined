@@ -1170,6 +1170,18 @@ PCF.packboot = (() => {
           if (tc.takers && typeof tc.takers === 'object') {
             Object.keys(tc.takers).forEach(k => { tc.takers[k] = remap(tc.takers[k]); });
           }
+          /* Los roles elegidos en la pizarra (pro.roles) también viajan por
+             clave estable: las claves del mapa son ids de runtime que se
+             re-acuñan en la transición y sin remap el rol moría en verano
+             en silencio (trasplante 3c paso 4). */
+          if (tc.pro && tc.pro.roles && typeof tc.pro.roles === 'object') {
+            const nr = {};
+            Object.keys(tc.pro.roles).forEach(id => {
+              const k2 = keyById[id];
+              if (k2) nr[k2] = tc.pro.roles[id];
+            });
+            tc.pro.roles = nr;
+          }
           cont.tactics = tc;
         }
         if (carry.formation) cont.formation = String(carry.formation);

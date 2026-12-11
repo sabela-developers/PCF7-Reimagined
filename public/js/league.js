@@ -88,144 +88,202 @@ PCF.league = (() => {
     return 1;
   }
 
-  /* Táctica base. El modelo avanzado guarda instrucciones por FASE y por
-     slot del sistema (no por dorsal): si cambias de jugador en una posición,
-     la posición conserva su comportamiento. Las magnitudes de los vectores
-     están en puntos porcentuales del campo vertical (x/y de las formaciones). */
+  /* ---------- trasplante 3c paso 4: migración forzosa del modelo viejo ----------
+     La retirada deja UN solo modelo vivo (docs/TACTICA-TRASPLANTE-3C.md §9.2):
+     si el save no tiene tactics.pro válido se construye aquí desde el dibujo
+     legado (formation/pressure/advanced/plans raíz) con la inversa medible
+     de proAdvancedView, y los campos del modelo viejo se borran del estado.
+     En el 100% de las carreras reales (advanced de fábrica, neutro) el
+     dibujo sembrado produce el informe neutro exacto — delta cero por
+     construcción; los saves exóticos se miden canal a canal en §9.8. */
+  const PRO_PRESETS = [
+    null,
+    { formation: '4-4-2', pressure: 1, av: { line: -1, compact: -1, lanes: [false, true, false] } },
+    { formation: '4-3-3', pressure: 4, av: { line: 2, compact: 1, lanes: [true, true, true] } }
+  ];
+  function proValid(pro) {
+    return !!(pro && pro.v === 1 && Array.isArray(pro.slots) && pro.slots.length === 3
+      && pro.slots.every(ps => ps && Array.isArray(ps.attackPos) && ps.attackPos.length >= 11
+        && Array.isArray(ps.defensePos) && ps.defensePos.length >= 11));
+  }
+  function proFromLegacy() {
+    const tc = S.tactics || {};
+    const v2h = (vx, vy) => ({ x: 1 - vy / 100, y: vx / 100 });
+    const cx = v => Math.max(0.03, Math.min(0.97, v));
+    const cy = v => Math.max(0.05, Math.min(0.95, v));
+    const mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
+    const std = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) * (v - m)))); };
+    const defAv = () => ({
+      width: 0, line: 0, compact: 0, focus: 1,
+      lanes: [true, true, true],
+      ball: { POR: 0, DEF: 1, MED: 1, DEL: 1 },
+      runs: { attack: {}, defense: {} }, marking: {}
+    });
+    const normAv = src => {
+      const av = { ...defAv(), ...(src || {}) };
+      av.ball = { ...defAv().ball, ...((src && src.ball) || {}) };
+      av.runs = {
+        attack: { ...((src && src.runs && src.runs.attack) || {}) },
+        defense: { ...((src && src.runs && src.runs.defense) || {}) }
+      };
+      av.marking = { ...((src && src.marking) || {}) };
+      if (!Array.isArray(av.lanes) || av.lanes.length !== 3) av.lanes = lanesForFocus(clamp(Number(av.focus ?? 1), 0, 2));
+      else av.lanes = av.lanes.slice(0, 3).map(v => !!v);
+      return av;
+    };
+    const active = clamp(Number(tc.activePlan) || 0, 0, 2);
+    const plans = Array.isArray(tc.plans) ? tc.plans : [];
+    const mkSlot = k => {
+      let formation, pressure, avSrc;
+      if (k === active) {
+        formation = S.formation;
+        pressure = tc.pressure != null ? tc.pressure : 2;
+        avSrc = tc.advanced;
+      } else {
+        const pl = plans[k] && typeof plans[k] === 'object' ? plans[k] : null;
+        const pre = PRO_PRESETS[k] || {};
+        formation = (pl && typeof pl.formation === 'string' && pl.formation) || pre.formation || S.formation;
+        pressure = pl && typeof pl.pressure === 'number' ? pl.pressure : (pre.pressure != null ? pre.pressure : 2);
+        avSrc = pl && pl.advanced ? pl.advanced : { ...(tc.advanced || {}), ...(pre.av || {}) };
+      }
+      const av = normAv(avSrc);
+      if (!D.formations[formation]) formation = S.formation;
+      const fslots = D.formations[formation] || [];
+      /* Síntesis base — la misma de siempre — y encima la inversa geométrica
+         de los sliders (§9.3.2): el informe medirá sobre estas posiciones
+         exactamente lo que el modelo viejo declaraba en width/line/compact. */
+      const atkPos = fslots.slice(0, 11).map(sl => { const h = v2h(sl.x, sl.y); return { x: cx(h.x), y: cy(h.y) }; });
+      while (atkPos.length < 11) atkPos.push({ x: 0.5, y: 0.5 });
+      const defPos = atkPos.map((p, i) => i === 0 ? { x: 0.05, y: 0.5 } : { x: cx(Math.max(0.14, p.x * 0.63)), y: p.y });
+      /* pressureLineX: si el seguimiento por línea era no-neutro, su media
+         manda (es el canal que el informe leía de verdad); si no, la presión
+         raíz — exacta en el default (2 ≡ 0.48) y portadora de la intención. */
+      const bv = ['DEF', 'MED', 'DEL'].map(kk => clamp(Number(av.ball[kk] ?? 1), 0, 3));
+      let px;
+      if (bv.some(v => v !== 1)) {
+        const bf = (bv[0] + bv[1] + bv[2]) / 3;
+        px = bf >= 1 ? 0.48 + ((bf - 1) / 2) * 0.24 : 0.48 + (bf - 1) * 0.24;
+      } else {
+        px = 0.24 + clamp(Number(pressure) || 0, 0, 4) / 4 * 0.48;
+      }
+      px = clamp(px, 0.24, 0.72);
+      const pressNorm = clamp((px - 0.48) / 0.24, -1, 1);
+      const wsl = clamp(Number(av.width) || 0, -2, 2);
+      if (wsl) {
+        const ys = atkPos.slice(1, 11).map(p => p.y);
+        const m = mean(ys), sd = std(ys);
+        const target = sd + wsl * 0.03;
+        if (sd > 1e-6 && target > 0) {
+          const f = target / sd;
+          for (let i = 1; i < 11; i++) atkPos[i].y = cy(m + (atkPos[i].y - m) * f);
+        }
+      }
+      const csl = clamp(Number(av.compact) || 0, -2, 2);
+      if (csl) {
+        const xs = defPos.slice(1, 11).map(p => p.x);
+        const m = mean(xs), sd = std(xs);
+        const target = sd + csl * 0.03;
+        if (sd > 1e-6 && target > 0) {
+          const f = target / sd;
+          for (let i = 1; i < 11; i++) defPos[i].x = cx(m + (defPos[i].x - m) * f);
+        }
+      }
+      const lsl = clamp(Number(av.line) || 0, -2, 2);
+      if (lsl) {
+        /* La línea del informe suma geometría + pressNorm — se descuenta lo
+           que la presión ya aporta o se contaría dos veces (§9.3.2). */
+        const delta = (lsl - pressNorm) * 0.08;
+        for (let i = 1; i < 11; i++) defPos[i].x = cx(defPos[i].x + delta);
+      }
+      /* Flechas: la bolsa de origen manda en el tipado (§9.3.4/§9.3.6) — lo
+         que era ataque sigue en ataque aunque apunte hacia atrás. Una flecha
+         por jugador: gana la de mayor magnitud; a empate, la de ataque; el
+         marcaje es la última prioridad. */
+      const cands = [];
+      const pushVec = (i, v, bag) => {
+        const dx = Number(v && v.dx) || 0, dy = Number(v && v.dy) || 0;
+        if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+        const dxh = -dy / 100, dyh = dx / 100;
+        cands.push({ i, bag, dxh, dyh, mag: Math.abs(dxh) + Math.abs(dyh) });
+      };
+      Object.keys(av.runs.attack).forEach(key => {
+        const i = Number(key);
+        if (i >= 0 && i < 11) pushVec(i, av.runs.attack[key], 'attack');
+      });
+      Object.keys(av.runs.defense).forEach(key => {
+        const i = Number(key);
+        if (i >= 0 && i < 11) pushVec(i, av.runs.defense[key], 'defense');
+      });
+      Object.keys(av.marking).forEach(key => {
+        const i = Number(key);
+        if (i >= 0 && i < 11 && Number(av.marking[key]) === 2) cands.push({ i, bag: 'mark', mag: 0 });
+      });
+      const prio = { attack: 0, defense: 1, mark: 2 };
+      cands.sort((a, b) => (b.mag - a.mag) || (prio[a.bag] - prio[b.bag]));
+      const bySlot = {};
+      cands.forEach(c => { if (!bySlot[c.i]) bySlot[c.i] = c; });
+      const arrows = Object.keys(bySlot).map(key => {
+        const c = bySlot[key];
+        if (c.bag === 'mark') return { slot: c.i, type: 'arrow_mark', opp: c.i };
+        const o = c.bag === 'defense' ? defPos[c.i] : atkPos[c.i];
+        const type = c.bag === 'defense' ? 'arrow_back'
+          : (Math.abs(c.dyh) > Math.abs(c.dxh) && Math.abs(c.dyh) > 0.06) ? 'arrow_cut' : 'arrow_run';
+        return { slot: c.i, type, toX: cx(o.x + c.dxh), toY: cy(o.y + c.dyh) };
+      }).sort((a, b) => a.slot - b.slot);
+      return {
+        formation,
+        attackPos: atkPos.map(p => ({ x: p.x, y: p.y })),
+        defensePos: defPos.map(p => ({ x: p.x, y: p.y })),
+        pressureLineX: px,
+        attackLanes: av.lanes.slice(),
+        arrows
+      };
+    };
+    return { v: 1, activeSlot: active, roles: {}, slots: [0, 1, 2].map(mkSlot), formSig: S.formation };
+  }
+  function migrateProFromLegacy() {
+    const tc = S.tactics;
+    if (!tc) return;
+    if (!proValid(tc.pro)) tc.pro = proFromLegacy();
+    delete tc.advanced; delete tc.plans; delete tc.activePlan; delete tc.style; delete tc.mentality;
+  }
+
+  /* Táctica base. Desde el paso 4 hay UN solo modelo vivo: el dibujo rico
+     de la pizarra (tactics.pro), que nace por migración en la carga o en el
+     arranque de la carrera. La presión raíz sigue viva como canal de
+     tarjetas/desgaste/fuerza sincronizado con la línea de presión de la
+     pizarra; los tiradores son personal, no identidad. */
   function defaultTactics() {
     return {
-      pressure: 2, mentality: 0, style: 1,
+      pressure: 2,
       // Tiradores designados por tipo de balon parado (ids ordenados; la
       // tanda de penaltis se decide con esta lista, asi que el orden manda).
-      takers: { pen: [], fki: [], fkd: [], cki: [], ckd: [] },
-      advanced: {
-        width: 0,       // -2 cerrado .. +2 muy abierto
-        line: 0,        // -2 línea atrasada .. +2 línea adelantada
-        compact: 0,     // -2 líneas juntas .. +2 líneas abiertas
-        focus: 1,       // 0 por dentro, 1 mixto, 2 bandas — PROYECCIÓN de lanes
-        /* Carriles de ataque del laboratorio (banda alta / central / banda
-           baja en el horizontal de la pizarra). Son el estado de verdad;
-           focus es su resumen para el motor del partido y nunca diverge:
-           conmutar un carril lo recalcula y los botones de orientación de
-           la pestaña General escriben el patrón canónico de ambos. */
-        lanes: [true, true, true],
-        ball: { POR: 0, DEF: 1, MED: 1, DEL: 1 }, // seguimiento del balón 0..3
-        runs: { attack: {}, defense: {} },        // slot -> {dx,dy}
-        marking: {}                                // slot -> 0 zonal / 1 apoyo / 2 individual
-      }
+      takers: { pen: [], fki: [], fkd: [], cki: [], ckd: [] }
     };
   }
 
-  /* Los guardados anteriores no conocen el bloque avanzado: se completa sin
-     invalidar la partida (el VERSION del save no cambia por esto). */
-  function normalizeTactics() {
+  /* Normalización barata del bloque de táctica (presión raíz y tiradores
+     lleguen como lleguen). La migración al modelo rico corre SOLO en la
+     carga/arranque (migrate=true): es normalización de save, no un efecto
+     lateral de leer el estado a mitad de partido. */
+  function normalizeTactics(migrate = false) {
     const base = defaultTactics();
     if (!S.tactics) S.tactics = base;
     else {
       S.tactics = { ...base, ...S.tactics };
       S.tactics.takers = { ...base.takers, ...(S.tactics.takers || {}) };
-      const av = { ...base.advanced, ...(S.tactics.advanced || {}) };
-      av.ball = { ...base.advanced.ball, ...(av.ball || {}) };
-      av.runs = {
-        attack: { ...((av.runs || {}).attack || {}) },
-        defense: { ...((av.runs || {}).defense || {}) }
-      };
-      av.marking = { ...(av.marking || {}) };
-      /* Legados sin carriles: se derivan del focus guardado con el patrón
-         canónico — el mundo heredado sigue siendo exactamente el mismo. */
-      if (!Array.isArray(av.lanes) || av.lanes.length !== 3) {
-        av.lanes = lanesForFocus(clamp(Number(av.focus ?? 1), 0, 2));
-      } else {
-        av.lanes = av.lanes.slice(0, 3).map(v => !!v);
-      }
-      S.tactics.advanced = av;
     }
-    /* Planes tácticos A/B/C (cola del usuario 2026-12-11, portados de la
-       pizarra original): tres identidades completas conmutables de un
-       clic. El snapshot cubre formación y TODO el dibujo — estilo,
-       presión, mentalidad y el bloque avanzado entero — pero NO los
-       tiradores: los tiradores son personal (quién las tira), no
-       identidad (cómo se juega). Migración sin fricción: el plan A es
-       lo que la carrera ya tenía dibujado; el B y el C nacen como las
-       dos filosofías espejo de la pizarra original — bloque bajo y
-       presión alta — listas para retocar. */
-    if (!Array.isArray(S.tactics.plans) || S.tactics.plans.length !== 3) {
-      const live = {
-        formation: S.formation,
-        style: S.tactics.style, pressure: S.tactics.pressure, mentality: S.tactics.mentality,
-        advanced: JSON.parse(JSON.stringify(S.tactics.advanced)),
-      };
-      const mkPreset = (formation, adj) => {
-        const av = JSON.parse(JSON.stringify(S.tactics.advanced));
-        Object.keys(adj.av || {}).forEach(k => { av[k] = adj.av[k]; });
-        return {
-          formation,
-          style: adj.style, pressure: adj.pressure, mentality: adj.mentality,
-          advanced: av,
-        };
-      };
-      /* Los nombres son los del original: BASE (tu dibujo), CONTRA (bloque
-         bajo de transición) y ASEDIO (presión alta con todos los carriles). */
-      live.name = 'Base';
-      S.tactics.plans = [
-        live,
-        { name: 'Contra', ...mkPreset('4-4-2', { style: 0, pressure: 1, mentality: -1, av: { line: -1, compact: -1, focus: 1, lanes: [false, true, false] } }) },
-        { name: 'Asedio', ...mkPreset('4-3-3', { style: 2, pressure: 4, mentality: 1, av: { line: 2, compact: 1, focus: 2, lanes: [true, true, true] } }) },
-      ];
-      if (typeof S.tactics.activePlan !== 'number') S.tactics.activePlan = 0;
-    }
+    /* Migración forzosa (§9.2-9.3): el save entra al modelo rico y los
+       campos del modelo viejo se borran del estado. */
+    if (migrate) migrateProFromLegacy();
     return S.tactics;
   }
-
-  const advanced = () => normalizeTactics().advanced;
 
   /* ---------- estado ---------- */
   /* En qué Europa juega el club del usuario: los cuatro primeros por fuerza
      (ranking derivado de medias reales) van a la Champions, el quinto y el
      sexto a la Copa de la UEFA y el resto se queda en casa — como manda la
      zona de la clasificación que ya pinta la UI (1-4 ucl, 5-6 uefa). */
-  /* Cambiar de plan táctico (A/B/C): el dibujo vivo se archiva en su
-     casilla y la identidad elegida toma el mando — formación incluida,
-     como en la pizarra original. Si la formación del plan no existe en
-     los datos se conserva la actual (degradación honesta). */
-  function switchPlan(i) {
-    const tc = normalizeTactics();
-    if (i === tc.activePlan || i < 0 || i > 2) return false;
-    const cur = tc.plans[tc.activePlan];
-    if (cur) {
-      cur.formation = S.formation;
-      cur.style = tc.style; cur.pressure = tc.pressure; cur.mentality = tc.mentality;
-      cur.advanced = JSON.parse(JSON.stringify(tc.advanced));
-      /* el XI manual es parte de la identidad del plan: se archiva con él
-         y vuelve cuando el plan retorna — el míster no repite el trabajo */
-      cur.xi = Array.isArray(S.xi) ? S.xi.slice() : null;
-    }
-    const next = tc.plans[i];
-    if (!next) return false;
-    if (D.formations && D.formations[next.formation]) {
-      S.formation = next.formation;
-      /* restaurar el XI archivado del plan si sigue siendo válido: mismo
-         número de casillas que la formación, sin duplicados y con todos
-         los jugadores aún en la plantilla. Si no — vendidos, cesados o
-         plan virgen — autoPick degrada con honestidad. */
-      const slots = D.formations[next.formation].length;
-      const ids = new Set(S.squad.map(pl => pl.id));
-      const xiOk = Array.isArray(next.xi) && next.xi.length === slots
-        && next.xi.every(id => id == null || ids.has(id))
-        && new Set(next.xi.filter(Boolean)).size === next.xi.filter(Boolean).length;
-      if (xiOk) {
-        S.xi = next.xi.slice();
-      } else {
-        autoPick();
-      }
-    }
-    tc.style = next.style; tc.pressure = next.pressure; tc.mentality = next.mentality;
-    tc.advanced = JSON.parse(JSON.stringify(next.advanced));
-    tc.activePlan = i;
-    save();
-    return true;
-  }
-
   function userEuroComp() {
     if (!C.uefa) return null;
     /* En Segunda no hay Europa: una plaza continental no se gana por
@@ -341,7 +399,18 @@ PCF.league = (() => {
               .map(resolveKey).filter(Boolean);
           });
         }
-        normalizeTactics();
+        /* Los roles de la pizarra cruzaron el verano en claves estables
+           (trasplante 3c paso 4): vuelven aquí a ids runtime como los
+           tiradores — la entrada sin vivo (retirado) se cae sola. */
+        if (S.tactics.pro && S.tactics.pro.roles && typeof S.tactics.pro.roles === 'object') {
+          const nr = {};
+          Object.keys(S.tactics.pro.roles).forEach(k => {
+            const id = resolveKey(k);
+            if (id) nr[id] = S.tactics.pro.roles[k];
+          });
+          S.tactics.pro.roles = nr;
+        }
+        normalizeTactics(true);
       }
       if (Array.isArray(cont.xi) && cont.xi.length
           && D.formations[S.formation]
@@ -475,7 +544,7 @@ PCF.league = (() => {
        La referencia se fija TRAS normalizar la táctica — los planes A/B/C
        nacen en ese gesto y no son progreso del usuario (sin este orden
        toda carrera nueva nacía «sucia» desde la feature de planes). */
-    normalizeTactics();
+    normalizeTactics(true);
     savedFingerprint = fingerprint();
     return S;
   }
@@ -1364,8 +1433,7 @@ PCF.league = (() => {
        demarcación y técnica. La suma de las filas es exactamente la posesión
        total del equipo — de ahí el TOTAL EQUIPO honesto del pie. */
     const diff = clamp(userStrength() - ((info.rival && info.rival.strength) || 75), -14, 14);
-    const estilo = S.tactics.style === 2 ? 4 : S.tactics.style === 0 ? -2 : 0;
-    const share = clamp(50 + diff * 1.15 + estilo + rand(-4, 4), 32, 68);
+    const share = clamp(50 + diff * 1.15 + rand(-4, 4), 32, 68);
     const ballMin = randInt(54, 64);
     const teamPos = Math.round(ballMin * share / 100);
     const posW = p => ({ POR: 0.42, DEF: 0.82, MED: 1.42, DEL: 1 }[p.pos] || 1)
@@ -1553,85 +1621,6 @@ PCF.league = (() => {
     });
   }
 
-  /* ---------- táctica avanzada ----------
-     Las flechas se guardan como desplazamiento respecto al slot base. Un dy
-     negativo en ataque significa desmarque hacia la portería rival (arriba
-     del campo); un dy positivo en defensa significa replegar hacia la propia. */
-  function setAdvRun(phase, slotIdx, x, y) {
-    if (!['attack', 'defense'].includes(phase)) return null;
-    const slots = D.formations[S.formation] || [];
-    const sl = slots[slotIdx];
-    if (!sl) return null;
-    const av = advanced();
-    const dx = clamp(Math.round(x - sl.x), -30, 30);
-    const dy = clamp(Math.round(y - sl.y), -30, 30);
-    const key = String(slotIdx);
-    if (Math.abs(dx) < 3 && Math.abs(dy) < 3) delete av.runs[phase][key];
-    else av.runs[phase][key] = { dx, dy };
-    return av.runs[phase][key] || null;
-  }
-
-  function clearAdvRun(phase, slotIdx = null) {
-    const av = advanced();
-    if (!av.runs[phase]) return;
-    if (slotIdx == null) av.runs[phase] = {};
-    else delete av.runs[phase][String(slotIdx)];
-  }
-
-  /* Pautas rápidas del segundo entrenador: no son formaciones nuevas, solo
-     vectores iniciales razonables que el míster puede retocar jugador a jugador. */
-  function presetAdvRuns(phase, kind = 'equilibrada') {
-    const av = advanced();
-    const slots = D.formations[S.formation] || [];
-    av.runs[phase] = {};
-    slots.forEach((sl, i) => {
-      if (sl.pos === 'POR') return;
-      let dx = 0, dy = 0;
-      if (phase === 'attack') {
-        const fuerte = kind === 'ofensiva';
-        dy = sl.pos === 'DEF' ? (fuerte ? -6 : -3) : sl.pos === 'MED' ? (fuerte ? -12 : -7) : (fuerte ? -7 : -4);
-        dx = sl.x < 38 ? (fuerte ? -4 : -2) : sl.x > 62 ? (fuerte ? 4 : 2) : 0;
-      } else {
-        const fuerte = kind === 'contencion';
-        dy = sl.pos === 'DEF' ? (fuerte ? 8 : 6) : sl.pos === 'MED' ? (fuerte ? 10 : 8) : (fuerte ? 6 : 4);
-        dx = sl.x < 38 ? 3 : sl.x > 62 ? -3 : 0;
-      }
-      if (dx || dy) av.runs[phase][String(i)] = { dx, dy };
-    });
-  }
-
-  function setAdvMark(slotIdx, mode) {
-    const av = advanced();
-    mode = Number(mode);
-    if (![0, 1, 2].includes(mode)) delete av.marking[String(slotIdx)];
-    else av.marking[String(slotIdx)] = mode;
-  }
-
-  /* Un carril de ataque se conmuta en la pizarra: lanes es el estado de
-     verdad y focus se recalcula como su proyección en el mismo gesto —
-     nunca divergen. Devuelve el estado que quedó activo. */
-  function toggleAdvLane(idx) {
-    const av = advanced();
-    if (!Array.isArray(av.lanes) || av.lanes.length !== 3) av.lanes = lanesForFocus(av.focus ?? 1);
-    if (idx < 0 || idx > 2) return null;
-    av.lanes[idx] = !av.lanes[idx];
-    av.focus = focusForLanes(av.lanes);
-    return av.lanes[idx];
-  }
-
-  /* Los botones de orientación de la pestaña General escriben el patrón
-     canónico de ambos mundos — misma sincronía en la otra dirección. */
-  function setAdvFocus(focus) {
-    const av = advanced();
-    focus = clamp(Number(focus), 0, 2);
-    av.focus = focus;
-    av.lanes = lanesForFocus(focus);
-  }
-
-  function resetAdvanced() {
-    S.tactics.advanced = defaultTactics().advanced;
-  }
-
   /* ---------- trasplante 3c slice 2: el motor lee el modelo rico ----------
      Cuando el save tiene dibujo propio de la pizarra (tactics.pro, v1), el
      informe NO lee ya tactics.advanced: lee el slot ACTIVO de pro y lo
@@ -1661,9 +1650,9 @@ PCF.league = (() => {
      contribución firmada sigue capada a ±24 por eje en la agregación, así
      que alargar una flecha más allá del útil solo compra caos — el
      autolímite documentado del minmaxeo, ahora con la longitud real.
-     Sin pro válido (save legado o carrera que nunca abrió la pizarra) el
-     informe cae a tactics.advanced exactamente como antes: migración
-     perezosa, nunca se rompe una partida viva. */
+     Desde el paso 4 no hay fallback al modelo viejo: la migración de la
+     carga garantiza pro y un null aquí cae a la vista neutra de defensa
+     documentada en tacticalReport. */
   function proAdvancedView() {
     const tc = S.tactics;
     const pro = tc && tc.pro;
@@ -1750,11 +1739,17 @@ PCF.league = (() => {
      decorativa: devuelve los multiplicadores que luego entran en el Poisson
      del partido y el desgaste que entra en forma/lesiones. El estado por
      defecto está calibrado como neutro; solo las decisiones del usuario
-     mueven la aguja. Desde el trasplante 3c slice 2 lee el dibujo rico de
-     la pizarra cuando existe (proAdvancedView) y cae al modelo viejo solo
-     en saves que nunca migraron — la agregación es la misma en ambos. */
+     mueven la aguja. Lee el dibujo rico de la pizarra (proAdvancedView) —
+     desde el paso 4 es el único modelo que existe. */
+  /* Vista neutra de defensa: con la migración forzosa pro existe siempre,
+     así que un null aquí es un save corrupto que esquivó la carga — caer al
+     neutro documentado, nunca al modelo viejo (que ya no existe). */
+  const NEUTRAL_ADV = {
+    width: 0, line: 0, compact: 0, focus: 1, lanes: [true, true, true],
+    ball: { POR: 0, DEF: 1, MED: 1, DEL: 1 }, runs: { attack: {}, defense: {} }, marking: {}
+  };
   function tacticalReport() {
-    const av = proAdvancedView() || advanced();
+    const av = proAdvancedView() || NEUTRAL_ADV;
     const slots = D.formations[S.formation] || [];
     const rows = slots.map((sl, i) => ({ sl, p: player(S.xi[i]), i }))
       .filter(r => r.p && r.sl.pos !== 'POR');
@@ -1949,9 +1944,10 @@ PCF.league = (() => {
      para que lo que el usuario ve en el badge sea lo que el motor cobra. */
   const ROLE_NATX = { POR: 0.06, DEF: 0.22, MED: 0.47, DEL: 0.78 };
 
-  /* Inferencia determinista por demarcación + params reales — la MISMA función
-     que PCF.tacsim.roleOf (portada aquí porque el motor no puede depender de
-     un módulo de UI; en el paso 4 tacsim se consolidará sobre esta). sl es la
+  /* Inferencia determinista por demarcación + params reales — la misma función
+     que tipaba el laboratorio tacsim, consolidada aquí en el paso 4 (el motor
+     no puede depender de un módulo de UI y la página la consume por esta vía).
+     sl es la
      casilla vertical del sistema {x anchura, y profundidad}: los extremos son
      los jugadores de banda (x ≤24/≥76) y la profundidad separa pivote de
      mediapunta. Sin params cae a la lectura posicional simple vía med. */
@@ -2157,15 +2153,14 @@ PCF.league = (() => {
     const homeAdv = neutral ? 1 : 1.1;
     const lh = 1.3 * Math.pow(r, 3) * homeAdv;
     const la = 1.2 * Math.pow(1 / r, 3) * (neutral ? 1 : 0.92);
-    const t = normalizeTactics();
-    const atk = 1 + 0.08 * t.mentality + (t.style === 2 ? 0.04 : 0);
-    const def = 1 + 0.06 * t.mentality - (t.style === 0 ? 0.06 : 0);
-    /* La táctica avanzada multiplica de verdad la esperanza de goles:
-       atkMul sobre los nuestros y concedeMul sobre los del rival. */
+    /* La táctica multiplica de verdad la esperanza de goles: atkMul sobre
+       los nuestros y concedeMul sobre los del rival. Los factores de
+       mentalidad/estilo murieron con el modelo viejo en el paso 4 (§9.6) —
+       la geometría de la pizarra expresa esa intención sin doble canal. */
     if (h === U || a === U) {
       const tr = tacticalReport();
-      const userBase = (h === U ? lh : la) * atk;
-      const rivalBase = (h === U ? la : lh) * def;
+      const userBase = h === U ? lh : la;
+      const rivalBase = h === U ? la : lh;
       const userSample = poissonSplit(userBase, tr.atkMul);
       const rivalSample = poissonSplit(rivalBase, tr.concedeMul);
       const defenseStops = rivalSample.realL < rivalSample.baseL - 1e-9
@@ -2922,7 +2917,7 @@ PCF.league = (() => {
         const avg = S.squad.reduce((a, p) => a + p.med, 0) / Math.max(1, S.squad.length);
         STAFF.migrateOrInit(S, Math.round(avg));
       }
-      normalizeTactics();
+      normalizeTactics(true);
       normalizeSquad18();
       normalizeTraining();
       normalizeInjuries();
@@ -2967,7 +2962,7 @@ PCF.league = (() => {
     /* Los planes A/B/C nacen aquí y no perezosamente: la cabecera de
        tácticas los lee directamente de tactics.plans y no debe encontrar
        la casilla vacía en una partida recién creada. */
-    normalizeTactics();
+    normalizeTactics(true);
     return { loaded };
   }
 
@@ -2988,8 +2983,8 @@ PCF.league = (() => {
     injuriesWeek, scopedRecovery,
     wageOf, marketWage,
     statsOf, ratingsOf,
-    advanced, setAdvRun, clearAdvRun, presetAdvRuns, setAdvMark, toggleAdvLane, setAdvFocus, lanesForFocus, focusForLanes, resetAdvanced, tacticalReport, switchPlan,
-    proXiRoles, proXiAffinity, inferRole, proRoleOf,
+    lanesForFocus, focusForLanes, tacticalReport,
+    proXiRoles, proXiAffinity, inferRole, proRoleOf, proAdvancedView,
     shootingOf, takersInXI, setTakers,
     playNext, gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,

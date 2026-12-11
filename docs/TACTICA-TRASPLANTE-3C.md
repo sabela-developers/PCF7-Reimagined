@@ -804,3 +804,368 @@ en orden y nunca npm test en paralelo con playwright:
 3. smoke-tacpro: VERDE íntegro (la pizarra no se tocó en este slice).
 4. smoke-grabacion: VERDE íntegro.
 5. npm test 18/18. 6. npm run build ok.
+
+
+---
+
+## 9. PASO 4 — RETIRADA: diseño de la demolición controlada (2026-12-11 tarde XIV, escrito ANTES del código)
+
+Cierre del trasplante entero. No es un slice de contenido: es demolición de
+canales muertos con el inventario verificado en código, no de memoria. Ni un
+coeficiente del informe se toca — la agregación medida en c2/c3 queda intacta
+como en los slices 2 y 3.
+
+### 9.1 Inventario verificado (grep + lectura de cadenas de llamada)
+
+**VIVO de verdad** (no se toca salvo rewiring señalado):
+- `simMeta()`/`simOppPlayers()`/`SIM_MIRRORED_442` de app.js — los usa la
+  siembra del rival de tacpro (app.js 1156-1157). NO son del laboratorio
+  viejo aunque nacieran con él.
+- `roleOfPage` (app.js 975-981) — usa `PCF.tacsim.roleOf` para los roles de
+  la página. EXCEPCIÓN VIVA: se rewira a `L.inferRole` del motor (misma
+  función determinista portada en slice 3) ANTES de borrar tacsim.js.
+- `formationButtons()` — vive en alineacion (app.js 1890). Los estilos
+  `.tac-row`/`.slot` compartidos con alineacion/lesionados/etc. siguen.
+- `tactics.pressure` raíz — canal VIVO (tarjetas, desgaste base, fuerza,
+  lesiones: league.js 2148/2385/2394/2485/2509) sincronizado desde
+  pressureLineX en el vuelco. No muere: es la lectura raíz de la línea de
+  presión de la pizarra.
+- `focusForLanes`/`lanesForFocus` — uso interno del motor y de la migración.
+
+**MUERTO demostrado** (la cadena de llamada no arranca de ninguna UI viva):
+- `tacticasClasica()` (app.js 2552-2636) — ninguna UI la invoca: la pantalla
+  `tacticas()` monta el iframe tacpro desde 3b. Con ella mueren:
+  `advancedTacticsHtml`, `advPanelHtml`, `advReportHtml`, `advArrowSvg`,
+  `advGhostSlots`, `advSlotsHtml`, `advRange`, `advSelectedInfo`, `advRunOf`,
+  `advTargetOf`, `advAutoMark`, `ADV_TABS`, `ADV_MARKS`, `ADV_FOCUS`,
+  `STYLES`/`PRESS`/`MENT` (solo las usaba ella y el onBind muerto).
+- El simulador 2D del laboratorio viejo: `PCF.tacsim` entero (tacsim.js,
+  1528 líneas), `mountTacSim`/`simConfig`/`simKitOf` de app.js — `mountTacSim`
+  se sigue llamando en showScreen/refresh pero es no-op demostrado: el nodo
+  `[data-tsim]` solo existía dentro de advancedTacticsHtml. Acciones muertas:
+  `tsim-play/speed/restart/mode/phase/tool`, `adv-tab/slot/focus/mark/preset/
+  clear-run/clear-runs/reset`, `tac-mode`, `tac-plan` (su botón solo vivía en
+  la cabecera clásica y en la boardbar del laboratorio), `tac-presets` (su
+  botón solo vivía en tacticasClasica; la rejilla de formaciones sigue viva
+  en alineacion por otro camino) y la acción `style`. El handler de clic de
+  `[data-adv-pitch]` del listener global y las ramas `adv-*`/`pressure`/
+  `mentality` de onBind. Variables de estado `tacMode`/`advTab`/`advSlot`/
+  `advBall` (selSlot queda: lo usa alineacion).
+- La API de escritura del modelo viejo en league.js: `setAdvRun`,
+  `clearAdvRun`, `presetAdvRuns`, `setAdvMark`, `toggleAdvLane`,
+  `setAdvFocus`, `resetAdvanced`, `switchPlan` y el accesor `advanced` —
+  solo las invocaban las acciones muertas y los harnesses (que se adaptan).
+- `tactics.advanced`, `tactics.plans`, `tactics.activePlan`, `tactics.style`,
+  `tactics.mentality` como campos de estado (ver la migración, §9.2-9.4).
+  ball{} ya estaba absorbido desde slice 2; aquí muere el residuo entero.
+
+### 9.2 LA DECISIÓN CENTRAL: migración forzosa en la carga, no convivencia
+
+Decidido: **migración forzosa**. En la carga del save (y en el arranque de
+toda carrera nueva) el estado entra al modelo rico sin necesidad de abrir la
+pizarra: si `tactics.pro` no existe o no es válido, se siembra desde el
+modelo viejo con la traducción inversa de §9.3 y los campos legados se
+borran del estado. Un solo modelo vivo para siempre.
+
+Criterio honesto de la decisión, con números:
+- La convivencia documentada permanente costaría dos modelos vivos para
+  siempre: el fallback `proAdvancedView() || advanced()` no moriría nunca,
+  `tactics.advanced` seguiría serializándose en cada save y la pregunta
+  «¿cuál manda en este save?» sería permanente. Es exactamente la clase de
+  canal invisible que la línea ha eliminado en cada paso.
+- El 100% de las carreras reales tiene el advanced de fábrica (neutro):
+  la única UI que lo movió murió a los días de nacer (3b) y lleva días
+  inalcanzable. Para ese universo la migración es BIT-EXACTA: el dibujo
+  sembrado sin tocar produce el informe neutro exacto (propiedad verificada
+  en slice 2) y el advanced neutro también — delta cero demostrable.
+- Los saves exóticos (advanced no neutro) solo existen en cirugías de
+  harness y en carreras de los pocos días pre-3b. Para ellos la traducción
+  inversa de §9.3 reproduce el informe casi al decimal; el delta residual
+  se mide y se documenta canal a canal en §9.8 — no se esconde.
+- La migración ejecuta en la carga lo que la vía perezosa habría hecho al
+  abrir la pizarra, con una traducción MEJOR que la del puente 3b en un
+  punto medible (§9.3.6): las flechas de ataque hacia atrás ya no cambian
+  de canal. Coherente con la decisión de slice 2 (ball{} absorbido por
+  pressureLineX) y con §8.5 (style/mentality muertos — su cierre definitivo
+  es §9.6).
+
+### 9.3 La traducción inversa exacta: `proFromLegacy()` en league.js
+
+Función nueva del motor, pura de datos (sin DOM): recibe
+formation/pressure/advanced/plans/activePlan legados y devuelve el blob
+`tactics.pro` v1 completo. Es la inversa medible de `proAdvancedView()`.
+
+1. **Tres slots**: el slot `activePlan` se siembra desde la RAÍZ viva
+   (formation/pressure/advanced del save — es el dibujo que el informe
+   leía); los otros dos desde `plans[k]` si existen o desde los presets de
+   fábrica (Contra: 4-4-2, pressure 1, line −1, compact −1, carril central;
+   Asedio: 4-3-3, pressure 4, line +2, compact +1, tres carriles). Los
+   presets eran el contenido de fábrica de plans B/C — aquí se transladan
+   como constantes de la migración, con la misma intención declarada.
+2. **Posiciones**: misma síntesis de siempre (vertical→horizontal,
+   repliegue proporcional ×0.63, portero fijo). ENCIMA, la inversa
+   geométrica de los sliders — la pieza que hace la migración casi
+   bit-exacta en los canales de forma:
+   - width w → escala las desviaciones en y de attackPos (campo, 1..10)
+     para que la std medida sea refStd + w·0.03 (la calibración de §7.2);
+   - compact c → igual sobre la std en x de defensePos;
+   - line L → desplaza la media en x de defensePos en (L − pressNorm)·0.08,
+     porque la línea del informe suma geometría + pressNorm (§7.2.1) y
+     pressNorm ya viene de pressureLineX — hay que descontarlo o se
+     contaría dos veces.
+   Pinzas finales a rango de página; el residuo de pinzado en dibujos
+   extremos se documenta en el delta.
+3. **pressureLineX**: si ball{} es no-neutro (alguna línea DEF/MED/DEL ≠1)
+   se siembra de la media de ball con la inversa exacta del anclaje de
+   proAdvancedView (bf≥1: px=0.48+(bf−1)/2·0.24; bf<1: px=0.48+(bf−1)·0.24)
+   — el canal que el informe leía de verdad manda. Si ball{} es neutro se
+   siembra de pressure raíz (0..4 → 0.24..0.72) — que reproduce bf=1
+   exacto en el default (pressure 2 ≡ 0.48) y conserva la intención de
+   presión de los presets. pressure raíz NO se toca en la migración: sigue
+   gobernando tarjetas/desgaste/fuerza con su valor legado y se
+   re-sincroniza con la línea en el primer vuelco real de la pizarra, como
+   manda slice 2.
+4. **Flechas**: runs.attack → arrow_run/arrow_cut por ángulo (SIEMPRE bolsa
+   de ataque — ver 9.3.6), runs.defense → arrow_back (bolsa de defensa),
+   vectores verbatim con la rotación horizontal y origen en la posición de
+   su fase: el vector medido por proAdvancedView es exactamente el legado.
+   Una flecha por jugador: en conflicto (mismo slot con varias) gana la de
+   mayor magnitud y a empate la de ataque; el marcaje es la última
+   prioridad. Conflicto inexistente en la práctica — regla documentada.
+5. **Marcaje**: solo el modo 2 (individual) migra, como arrow_mark al slot
+   espejo rival — los modos 0/1 son zonal/apoyo, ya muertos como ajuste
+   desde slice 2 (el zonal es el default; el apoyo no tiene representación).
+6. **Corrección de fidelidad respecto al puente 3b (documentada)**: el
+   puente tipaba por DIRECCIÓN — un desmarque de ataque hacia atrás
+   («venir a recibir») se convertía en arrow_back y saltaba de la bolsa de
+   ataque a la de defensa, cambiando de canal. La migración tipa por BOLSA
+   DE ORIGEN: lo que era attack sigue en attack aunque apunte hacia atrás.
+   Mejora de fidelidad marginal, medible en el delta; el dibujo en la página
+   es el mismo trazo con distinta etiqueta.
+7. **roles {} y formSig**: roles vacío (inferencia, como siempre);
+   formSig = formation viva del save. activeSlot = activePlan legado.
+8. Tras construir pro se BORRAN del estado: `advanced`, `plans`,
+   `activePlan`, `style`, `mentality` (sus lecturas mueren en §9.6) —
+   un solo modelo en el save. `pressure`/`takers` quedan. La migración es
+   idempotente (misma entrada → mismo blob) y corre antes de la huella de
+   grabación, como toda normalización: no ensucia unsavedProgress.
+
+### 9.4 Lo que se borra exactamente
+
+- `public/js/tacsim.js` entero y su `<script>` en index.html (línea 32).
+- `tacticasClasica()` y toda la maquinaria adv*/tsim* de app.js listada en
+  §9.1, con sus acciones, handlers, constantes y variables de estado.
+- `mountTacSim`/`simConfig`/`simKitOf` y sus dos llamadas en
+  showScreen/refresh (simMeta/simOppPlayers/SIM_MIRRORED_442 QUEDAN — los
+  usa la siembra del rival).
+- La siembra fallback del puente (rama `else` de seedTacPro con seedSlot):
+  tras la migración pro existe siempre — la restauración verbatim es el
+  único camino. `L.advanced()`/`avLive` dejan de leerse ahí.
+- En league.js: la API vieja de escritura (§9.1), el accesor `advanced`,
+  la normalización de advanced/plans de normalizeTactics, el fallback
+  `|| advanced()` de tacticalReport. `proAdvancedView()` null (save
+  corrupto que esquivara la migración — imposible en uso real) cae a una
+  vista neutra constante de defensa, nunca al modelo viejo.
+- Las lecturas de style/mentality en simMatch y posesión (§9.6).
+- Harnesses: `smoke-tactica.mjs` y `smoke-i18n-tactica.mjs` (rotos desde
+  3b, mandatado) y `smoke-predefinidas.mjs` (roto desde 3b: exige
+  `.tac__table` en tácticas) — este último se REESCRIBE mínimo sobre la
+  rejilla viva de alineacion en vez de borrarse (ver §9.7).
+- CSS: las clases `.tsim__*`/`.adv-*` huérfanas quedan como residuo pasivo
+  documentado — coste funcional cero y su poda arriesga pantallas vivas
+  (`.tac-row` se comparte con alineacion/lesionados). Decisión de alcance:
+  la demolición es de canales y lógica, no de cosmética pasiva. Las claves
+  i18n de la UI muerta quedan igualmente como datos inertes.
+
+### 9.5 Lo que se rewira
+
+- `roleOfPage` del puente: de `PCF.tacsim.roleOf` a `L.inferRole(pl, sl)`
+  del motor — misma función determinista, adaptación de firma trivial
+  (params/baseX/baseY ↔ objeto jugador + casilla). Sin cambio observable:
+  la portación de slice 3 es verbatim.
+- Continuidad de temporada (packboot): `pro.roles` se remapea por clave
+  estable como los tiradores — las claves son ids de runtime que cambian
+  en la transición y hoy el rol elegido moría en verano en silencio.
+  Pieza pequeña de la misma cirugía de canales, verificada en
+  smoke-continuidad adaptado.
+
+### 9.6 style/mentality: cierre definitivo del canal (ejecuta la decisión cerrada de §8.5)
+
+Las lecturas mueren: `estilo` de la posesión estadística (league.js 1367)
+y los factores `atk`/`def` de simMatch (2161-2162). Números del cierre:
+los defaults son EXACTAMENTE neutros (mentality 0 → factores 1; style 1 →
+posesión ±0), así que el 100% de las carreras reales mide delta cero bit a
+bit — verificable con los harnesses al decimal. Los saves exóticos con
+valores no neutros (solo pre-3b con switchPlan vivo) pierden un canal de
+hasta ±8%/±6% en λ y ±4 en posesión: deuda marginal documentada en §8.5
+que se cierra aquí — la geometría ya expresa esa intención y mantener el
+canal sería doble contabilidad invisible. Los campos se borran del estado
+en la migración.
+
+### 9.7 Destino de cada harness
+
+- `smoke-tactica.mjs` y `smoke-i18n-tactica.mjs`: BORRADOS (rotos desde 3b
+  sobre la pantalla vieja, mandatado). Se actualizan sus menciones en
+  AGENTS.md. Sus claves i18n quedan cubiertas por los inventarios genéricos.
+- `smoke-predefinidas.mjs`: REESCRITO mínimo sobre la rejilla viva de
+  alineacion (boot → alineacion → anatomía de la rejilla, cambio a 4-3-3
+  con rejilla+estado coherentes, persistencia tras recarga). Lo que
+  asertaba sobre la pizarra clásica muere con ella; la cobertura del
+  minicampo de alineacion ya existía parcialmente en smoke-alineacion.
+- `smoke-tactica-real.mjs`: la sección fallback/precedencia muere (ya no
+  hay advanced que contradecir) y se reemplaza por la verificación de
+  MIGRACIÓN permanente: cirugía de save legado exótico en memoria (advanced
+  exótico sin pro), save+load, y aserciones — pro válido construido,
+  campos legados borrados, informe no neutro del signo correcto, pressure
+  raíz intacto. El resto del harness queda igual (todo era cirugía pro).
+- `mide-tactica-real.mjs` y `mide-roles.mjs`: el brazo control deja de
+  borrar pro — mide el dibujo migrado de fábrica, que es exactamente
+  neutro (mismos números, semántica honesta post-retirada).
+- `smoke-tacpro.mjs`: `truth.lanes` se lee de pro.slots en vez de advanced.
+- `smoke-grabacion.mjs`: la sonda de persistencia de vector migra a una
+  flecha pro (misma función: mutación profunda que debe cruzar la recarga).
+- `smoke-continuidad.mjs`: la cirugía y las aserciones de táctica se
+  reescriben en formato pro (flechas/pressureLineX/carriles cruzan el
+  verano bit a bit; las de mentality/style/advanced mueren con los campos)
+  + verificación del remapeo de roles.
+
+### 9.8 Verificación y medición del delta
+
+Medición del delta de migración (sonda de desarrollo, documentada aquí
+misma en resultados): estado legado exótico con TODOS los canales movidos
+(width/line/compact no cero, ball no uniforme, runs en ambas fases,
+marking, pressure no default) → informe con el fallback vivo (estado
+intermedio del paso) → migración → informe pro. Tabla canal a canal con el
+delta real. Después la regresión end-to-end en este orden, nunca npm test
+en paralelo con playwright: smoke-tactica-real, mide-tactica-real N=1000
+(los multiplicadores deben reproducirse AL DECIMAL del slice 3 — control
+de paridad), mide-roles, smoke-tacpro, smoke-grabacion, npm test 18/18,
+npm run build. Más la verificación de no-referencias: grep de cada símbolo
+borrado sin resultados vivos.
+
+### 9.9 Lo que NO es el paso 4
+
+- Ni un coeficiente/clamp del informe se toca. Ni la agregación, ni la
+  afinidad, ni los drenajes de rol del slice 3.
+- La pregunta de la cohesión cosmética SIGUE SIN RESPUESTA del usuario.
+- El i18n de tacpro sigue siendo deuda aceptada.
+- La poda cosmética de CSS/i18n de la UI muerta queda fuera (residuo
+  pasivo documentado, §9.4).
+- La mejora visual de los presets B/C no se inventa: su identidad geométrica
+  es la consecuencia automática de traducir sus sliders de fábrica, no un
+  trabajo nuevo de diseño.
+
+
+### 9.8.1 RESULTADOS de la medición del delta (sonda `_probe-migracion.mjs`, 2026-12-11 tarde XIV, Málaga 2000/01)
+
+**Migración de fábrica (el 100% de las carreras reales): BIT-EXACTA.**
+Carrera recién nacida: pro válido desde el arranque, campos legados
+borrados, pressure raíz intacto (2), slots B/C con las formaciones de
+preset (4-4-2/4-3-3) y sus líneas de presión correctas (0.36/0.72) —
+y el informe sale EXACTAMENTE neutro: atkMul = 1 y concedeMul = 1 en
+comparación estricta de flotante, wear 0, cohesion 100. Delta cero
+demostrado, no estimado.
+
+**Migración exótica (cirugía con TODOS los canales movidos: width 2,
+line 1, compact −1, ball {DEF 2, MED 3, DEL 1}, cinco vectores en dos
+fases, dos marcajes individuales, pressure 3, style/mentality no
+neutros):**
+
+Fidelidad geométrica de la vista canal a canal:
+- line 1 → 1.0 EXACTO y compact −1 → −1.0 EXACTO (la inversa con
+  descuento de pressNorm funciona al decimal de flotante).
+- width 2 → 1.89: residual de pinzado — abrir al máximo lleva a los
+  extremos contra el borde vertical de la página (cy ∈ [0.05, 0.95]) y
+  la dispersión recortada mide algo menos. Es inherente al modelo
+  físico: en la página tampoco se puede dibujar fuera del campo.
+- ball media 2 → bf 2.0 EXACTO; focus/carriles verbatim; marcajes
+  verbatim; vectores verbatim EXCEPTO el del punta más adelantado
+  ({dx 8, dy −18} → dy −14): la flecha se pincha contra el borde de
+  ataque (toX ∈ [0.03, 0.97]) — mismo límite físico de la página, no
+  un defecto de la traducción.
+
+Delta del informe (post − pre) sobre ese save exótico extremo:
+- pressing −0.103 de canal: el viejo ball{} era POR LÍNEA (medios a 3,
+  delanteros a 1) y el modelo rico es uniforme por construcción — la
+  absorción de ball{} decidida y documentada en slice 2. La migración
+  reproduce la MEDIA exacta; la pérdida neta es la imposibilidad
+  estructural ya aceptada, no un error de traducción.
+- attackRuns −0.019, chaos −0.012, runLoad −0.012, cohesion +1,
+  wear −0.084: todo desciende de la flecha pinchada del punta y del
+  pressing uniforme — mismas dos causas raíz.
+- Neto sobre λ: atkMul 1.0584 → 1.0530 (−0.5%), concedeMul 0.9727 →
+  0.9776 (+0.5%). Sub-porcentual en el save más exótico construible;
+  cero bit a bit en cualquier carrera real. defenseRuns y marking
+  quedaron bit-exactos.
+
+Decisión confirmada por los números: la migración forzosa es la cierre
+correcto — un solo modelo vivo, el universo real intacto al decimal de
+flotante y el exótico reproducido con deltas sub-porcentuales cuyas dos
+causas (límite físico de la página, absorción de ball{}) son decisiones
+de diseño ya tomadas y documentadas, no defectos.
+
+
+### 9.8.2 RESULTADOS de la regresión end-to-end del paso 4 (2026-12-11 noche, ejecutada en orden, nunca npm test en paralelo con playwright)
+
+1. **smoke-tactica-real: VERDE** (0 errores JS, 0 fallos). La verificación
+   permanente de migración mide en vivo lo documentado en §9.8.1 al
+   decimal: save legado exótico → pro válido, campos legados borrados,
+   pressure raíz intacto (3), width migrado 1.89 (el pinzado físico
+   documentado), vector verbatim, informe no neutro del signo correcto
+   (atkMul 1.065). Control negativo neutro sin teatro, firma causal en
+   partido real y persistencia intactos.
+2. **mide-tactica-real N=1000: VERDE** — control de paridad del slice 3
+   reproducido AL DECIMAL con el control migrado de fábrica (ya sin
+   borrado de pro): moderado atkMul 1.0634, extremo 1.1223, muro
+   0.9437/0.8973 — y el control clavado en 1.0000/1.0000, wear 0.00,
+   cohesión 100%: la migración de fábrica es bit-exacta en producción,
+   no solo en la sonda.
+3. **mide-roles: VERDE** — control de desgaste clavado en −3.500, extra
+   de inferencia medido 0.482 = teórico 0.482 (exacto), ratio TOD/MAR
+   2.10, dispersión individual real, afinidad del delantero arrastrado
+   −0.144 goles (z=−2.7) con atkMul bit a bit idéntico entre brazos.
+4. **smoke-tacpro: VERDE íntegro** — adaptado al paso 4 (truth.lanes se
+   lee de pro.slots; la aserción de tactics.activePlan muere con el
+   campo y se reemplaza por legacyGone: advanced/activePlan borrados
+   del save). La pizarra siembra los tres planes migrados (A 0.48,
+   B 4-4-2/0.36, C 4-3-3/0.72 — los presets de fábrica traducidos),
+   vuelco, regla de oro, persistencia y coherencia estructural intactos.
+5. **smoke-grabacion: VERDE íntegro** — la sonda de persistencia profunda
+   es ahora una flecha pro ({slot 7, arrow_run}) sembrada por cirugía
+   directa: cruza grabar+recargar bit a bit.
+6. **smoke-predefinidas: VERDE** — reescrito mínimo sobre la rejilla viva
+   de alineación (la pizarra clásica murió con la retirada): anatomía de
+   la rejilla (12 sistemas registrados contra D.formations, 11 puntos y
+   portero oro por tarjeta, dos filas, oro y aria-pressed exactos),
+   anatomía del campo grande, cambio real a 4-3-3 con reseteo de la
+   selección pick-slot y persistencia tras recarga.
+7. **smoke-continuidad: VERDE íntegro (31 PASS, 0 FAIL)** — cirugía y
+   aserciones reescritas en formato pro: flechas/línea de presión/
+   carriles de los slots A y B cruzan el verano bit a bit, los campos
+   del modelo viejo NO renacen en T+1, el rol elegido (Pavón → TOD)
+   cruza remapeado por clave estable (id estable por qid: remap
+   identidad verificado en la aserción del jugador) y la táctica sigue
+   siendo la tuya en T+2.
+8. **npm test 18/18** y **npm run build** ok (los warnings de scripts
+   clásicos son los esperados de siempre; tacsim.js ya no aparece en la
+   lista de index.html).
+9. **Verificación de no-referencias**: grep de cada símbolo borrado
+   (setAdvRun/clearAdvRun/presetAdvRuns/setAdvMark/toggleAdvLane/
+   setAdvFocus/resetAdvanced/switchPlan/tacticasClasica/advancedTacticsHtml/
+   mountTacSim/simConfig/simKitOf/tacMode/advTab/advSlot/advBall/PCF.tacsim)
+   sin resultados vivos en public/js, index.html ni los harnesses vivos.
+
+**HARNESS BORRADOS** con la retirada (rotos desde 3b sobre la pantalla
+vieja, como mandataba el diseño): smoke-tactica.mjs y
+smoke-i18n-tactica.mjs. Sus menciones en AGENTS.md quedaron actualizadas
+en la misma tanda (entradas borradas; smoke-tactica-real, predefinidas y
+continuidad reescritas en su descripción).
+
+**EL TRASPLANTE QUEDA CERRADO CON ESTE PASO.** Un solo modelo táctico
+vivo en todo el juego (tactics.pro), migración forzosa bit-exacta para
+el universo real, API vieja demolida sin referencias, la página original
+del usuario es la pantalla Tácticas de ida y vuelta, y la firma causal
+medida intacta al decimal. Deuda viva que hereda la cola (no es de este
+paso): la cohesión será REAL por decisión del usuario (relevo noche —
+modular el excedente ofensivo, medir como en c1-c3, nada a ciegas) y el
+i18n de tacpro (deuda aceptada).

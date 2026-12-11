@@ -9,8 +9,9 @@
    es el dato buscado, nunca un fallo.
    TRASPLANTE 3c slice 2 (2026-12-11 tarde XII): los brazos se operan por
    cirugía DIRECTA sobre tactics.pro — la vía de verdad que el informe
-   lee desde este slice (tactics.advanced queda como fallback de saves
-   no migrados, y el control lo ejerce). La referencia de equilibrio es
+   lee. Desde el paso 4 (retirada) el control es el dibujo migrado de
+   fábrica, exactamente neutro — ya no hay modelo viejo que ejercer de
+   fallback. La referencia de equilibrio es
    la tabla c3 de TACTICA-PARIDAD §8: la comparación es de ORDEN DE
    MAGNITUD por canal, no de valores exactos — el modelo rico cambia la
    superficie expresiva (una flecha por jugador, sliders convertidos en
@@ -46,7 +47,8 @@ const prngSrc = `var mulberry32 = a => function () {
 
 /* Los cuatro brazos, trasplantados al modelo rico (3c slice 2): la cirugía
    escribe tactics.pro directamente — la vía de verdad que el informe lee.
-   El control se queda SIN pro (fallback neutro, la migración perezosa).
+   El control mide el dibujo migrado de fábrica — exactamente neutro por
+   la propiedad verificada de la migración (paso 4, §9.8.1).
    En el modelo rico hay UNA flecha por jugador: el desmarque, el repliegue
    y el marcaje compiten por la misma instrucción — los brazos son la
    traducción honesta de la intención de los viejos, no su copia literal:
@@ -60,7 +62,7 @@ const prngSrc = `var mulberry32 = a => function () {
    los coeficientes y clamps no se han tocado; lo que cambia es la
    superficie expresiva (documentado en TACTICA-TRASPLANTE-3C.md §5). */
 const arms = [
-  { id: 'control', label: 'Control neutro (sin pro)', spec: null },
+  { id: 'control', label: 'Control neutro (migrado de fábrica)', spec: null },
   {
     id: 'moderado', label: 'Moderado realista pro',
     spec: {
@@ -180,7 +182,7 @@ for (const arm of arms) {
     const L = PCF.league;
     const realRandom = Math.random;
     const applyArm = () => {
-      if (!spec) { delete L.state.tactics.pro; return; }
+      if (!spec) return; // control: el dibujo migrado de fábrica, exactamente neutro
       L.state.tactics.pro = buildPro(L, spec);
     };
     /* El informe del brazo es determinista: una lectura tras aplicar el

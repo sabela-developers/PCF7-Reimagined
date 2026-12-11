@@ -6,13 +6,17 @@
      jugador — el bug latente cazado en el inventario);
    · cirugía determinista antes del cierre: contrato a 1 año (renovación),
      jubilación exacta (vacante + noticia), aviso a 2 años, táctica
-     completa custom (presión/mentalidad/estilo/formación/tiradores/
-     avanzado con runs), once custom y una baja quirúrgica de la plantilla
-     para la reparación de huecos (el mismo camino que una retirada);
+     completa custom en formato PRO (presión raíz/formación/tiradores/
+     flechas/línea de presión/carriles/rol elegido — trasplante 3c paso 4:
+     el modelo viejo murió), once custom y una baja quirúrgica de la
+     plantilla para la reparación de huecos (el mismo camino que una
+     retirada);
    · transición y auditoría en T+1: mismos empleados +1 año con atributos
      intactos, vacante honesta, renovación a 2-3 con noticias en el
-     diario, táctica bit a bit, tiradores remapeados por nombre en orden,
-     once conservado salvo el hueco reparado, sin noticia de presentación;
+     diario, táctica pro bit a bit (flechas/línea/carriles — y los campos
+     del modelo viejo NO renacen), tiradores y roles remapeados por clave
+     estable, once conservado salvo el hueco reparado, sin noticia de
+     presentación;
    · segunda transición: la continuidad NO es de un solo uso — todo vuelve
      a cruzar y el mundo sigue jugable. */
 import { chromium } from 'playwright-core';
@@ -100,20 +104,36 @@ const prep = await page.evaluate(() => {
   if (medico) medico.contractYears = 1;
   if (ojeador) ojeador.retireAt = ojeador.age + 1;   // tras el +1 del verano: yearsLeft 0 -> se jubila
   if (preparador) preparador.retireAt = preparador.age + 3; // tras el +1: yearsLeft 2 -> aviso
-  /* táctica custom completa */
+  /* táctica custom completa en formato PRO — el único modelo vivo desde
+     el paso 4: presión raíz (canal de tarjetas/desgaste), formación y el
+     dibujo rico del slot A con valores reconocibles, más un toque del
+     plan B para verificar que los no activos también cruzan */
   const forms = Object.keys(PCF.DATA.formations || {});
   const otra = forms.find(f => f !== S.formation) || S.formation;
   S.formation = otra;
-  S.tactics.pressure = 4; S.tactics.mentality = 2; S.tactics.style = 0;
-  S.tactics.advanced.width = 2; S.tactics.advanced.line = -1;
-  S.tactics.advanced.compact = 1; S.tactics.advanced.focus = 2;
-  S.tactics.advanced.ball = { POR: 0, DEF: 2, MED: 3, DEL: 1 };
-  S.tactics.advanced.runs.attack = { 4: { dx: 8, dy: -12 }, 7: { dx: -5, dy: -15 } };
-  S.tactics.advanced.runs.defense = { 2: { dx: 0, dy: -6 } };
-  S.tactics.advanced.marking = { 3: 2, 8: 1 };
+  S.tactics.pressure = 4;
+  const pro = S.tactics.pro;
+  if (!pro || !pro.slots) return { broken: 'no existe tactics.pro en la carrera migrada' };
+  pro.slots[0].pressureLineX = 0.66;
+  pro.slots[0].attackLanes = [false, true, true];
+  pro.slots[0].arrows = [
+    { slot: 4, type: 'arrow_run', toX: 0.62, toY: 0.3 },
+    { slot: 7, type: 'arrow_cut', toX: 0.55, toY: 0.28 },
+    { slot: 2, type: 'arrow_back', toX: 0.18, toY: 0.52 },
+    { slot: 3, type: 'arrow_mark', opp: 7 }
+  ];
+  pro.slots[1].pressureLineX = 0.3;
   /* tiradores: los tres jugadores de campo más jóvenes (no se retiran) */
   const jovenes = S.squad.filter(p => p.pos !== 'POR').sort((a, b) => a.age - b.age).slice(0, 3);
   S.tactics.takers.pen = jovenes.map(p => p.id);
+  /* rol elegido por el míster para el más joven: distinto del inferido,
+     marca reconocible para el remapeo por clave estable del verano */
+  const j0 = jovenes[0];
+  const slJ = (PCF.DATA.formations[S.formation] || [])[S.xi.indexOf(j0.id)] || null;
+  const inferido = L.inferRole(j0, slJ);
+  const catalogo = ['TOD', 'ORG', 'PIV', 'CAZ', 'OBJ', 'CAR', 'SAL', 'MAR', 'ENG', 'EXA', 'EXI', 'F9', 'LIB'];
+  const rolElegido = catalogo.find(r => r !== inferido) || 'TOD';
+  pro.roles[j0.id] = rolElegido;
   /* once custom: intercambiar dos slots como marca reconocible */
   const xi0 = S.xi.slice();
   const tmp = xi0[1]; xi0[1] = xi0[2]; xi0[2] = tmp;
@@ -130,6 +150,7 @@ const prep = await page.evaluate(() => {
   S.squad = S.squad.filter(p => p.id !== victimId);
   return {
     xiSlotMark: { a: 1, b: 2 },
+    proRole: { name: j0.name, role: rolElegido, oldId: j0.id },
     victim: victim ? { id: victim.id, name: victim.name, pos: victim.pos, slot: victimIdx } : null,
     penNames: jovenes.map(p => p.name),
     formation: otra,
@@ -147,6 +168,7 @@ const prep = await page.evaluate(() => {
     tactics: JSON.parse(JSON.stringify(S.tactics))
   };
 });
+if (prep.broken) done('cirugia rota: ' + prep.broken);
 if (prep.victim) ok('cirugia lista: baja de ' + prep.victim.name + ' (slot ' + prep.victim.slot + '), formacion ' + prep.formation);
 else done('no se pudo preparar la baja quirurgica');
 
@@ -233,23 +255,49 @@ if (/renueva su contrato con el club/.test(newsAll) && newsAll.indexOf(prep.staf
 if (!t2.presentacion) ok('sin noticia de presentacion en la continuacion (la estructura es la tuya)');
 else fail('la noticia de presentacion no deberia sonar en T+1');
 
-/* táctica bit a bit */
+/* táctica pro bit a bit — los slots cruzan verbatim por serialización;
+   los roles NO se comparan en crudo: sus claves se remapean (verificación
+   propia abajo). Los campos del modelo viejo no pueden renacer. */
 const tc1 = prep.tactics, tc2 = t2.tactics;
 let tacBad = [];
 if (tc2.pressure !== 4) tacBad.push('pressure ' + tc2.pressure);
-if (tc2.mentality !== 2) tacBad.push('mentality ' + tc2.mentality);
-if (tc2.style !== 0) tacBad.push('style ' + tc2.style);
 if (t2.formation !== prep.formation) tacBad.push('formation ' + t2.formation + ' vs ' + prep.formation);
-if (JSON.stringify(tc2.advanced.width) !== JSON.stringify(2)) tacBad.push('width ' + tc2.advanced.width);
-if (tc2.advanced.line !== -1) tacBad.push('line ' + tc2.advanced.line);
-if (tc2.advanced.compact !== 1) tacBad.push('compact ' + tc2.advanced.compact);
-if (tc2.advanced.focus !== 2) tacBad.push('focus ' + tc2.advanced.focus);
-if (JSON.stringify(tc2.advanced.ball) !== JSON.stringify({ POR: 0, DEF: 2, MED: 3, DEL: 1 })) tacBad.push('ball ' + JSON.stringify(tc2.advanced.ball));
-if (JSON.stringify(tc2.advanced.runs.attack) !== JSON.stringify({ 4: { dx: 8, dy: -12 }, 7: { dx: -5, dy: -15 } })) tacBad.push('runs.attack ' + JSON.stringify(tc2.advanced.runs.attack));
-if (JSON.stringify(tc2.advanced.runs.defense) !== JSON.stringify({ 2: { dx: 0, dy: -6 } })) tacBad.push('runs.defense');
-if (JSON.stringify(tc2.advanced.marking) !== JSON.stringify({ 3: 2, 8: 1 })) tacBad.push('marking ' + JSON.stringify(tc2.advanced.marking));
-if (!tacBad.length) ok('la tactica cruza bit a bit: presion/mentalidad/estilo/formacion/avanzado/runs/marcaje');
+['advanced', 'plans', 'activePlan', 'style', 'mentality'].forEach(k => {
+  if (k in tc2) tacBad.push('campo muerto renacido: ' + k);
+});
+const p1 = tc1.pro, p2 = tc2.pro;
+if (!p2 || p2.v !== 1) tacBad.push('pro inválido en T+1');
+else {
+  if (JSON.stringify(p2.slots) !== JSON.stringify(p1.slots)) tacBad.push('slots pro divergen');
+  if (p2.activeSlot !== p1.activeSlot) tacBad.push('activeSlot ' + p2.activeSlot);
+  if (p2.formSig !== p1.formSig) tacBad.push('formSig ' + p2.formSig);
+  /* las marcas reconocibles de la cirugía, una a una para el diagnóstico */
+  if (p2.slots[0].pressureLineX !== 0.66) tacBad.push('linea A ' + p2.slots[0].pressureLineX);
+  if (JSON.stringify(p2.slots[0].attackLanes) !== JSON.stringify([false, true, true])) tacBad.push('carriles A ' + JSON.stringify(p2.slots[0].attackLanes));
+  if (!(p2.slots[0].arrows || []).some(a => a.slot === 7 && a.type === 'arrow_cut')) tacBad.push('flecha cut del slot 7');
+  if (!(p2.slots[0].arrows || []).some(a => a.slot === 3 && a.type === 'arrow_mark' && a.opp === 7)) tacBad.push('marcaje del slot 3');
+  if (p2.slots[1].pressureLineX !== 0.3) tacBad.push('linea B ' + p2.slots[1].pressureLineX);
+}
+if (!tacBad.length) ok('la tactica pro cruza bit a bit: presion/formacion/flechas/lineas/carriles — sin campos muertos');
 else fail('tactica no cruzada: ' + tacBad.slice(0, 5).join(' | '));
+
+/* roles: remapeados por clave estable — la clave vieja muere y el rol
+   sigue al jugador bajo su id nuevo del runtime de T+1 */
+const rolT2 = await page.evaluate((name) => {
+  const pl = PCF.league.state.squad.find(q => q.name === name);
+  const roles = (PCF.league.state.tactics.pro && PCF.league.state.tactics.pro.roles) || {};
+  return { id: pl && pl.id, role: pl ? (roles[pl.id] || null) : null, keys: Object.keys(roles) };
+}, prep.proRole.name);
+if (rolT2.id && rolT2.role === prep.proRole.role) {
+  ok('el rol elegido cruzo remapeado por clave estable (' + prep.proRole.name + ' -> ' + rolT2.role + ')');
+} else fail('rol mal remapeado: ' + JSON.stringify(rolT2) + ' vs ' + JSON.stringify(prep.proRole));
+/* si el id runtime cambió en la transición (re-acuñado), la clave vieja
+   no puede sobrevivir en el mapa; si el id es estable por qid el remap
+   es identidad y la invariante ya la cubre la aserción del jugador */
+if (rolT2.id && rolT2.id !== prep.proRole.oldId) {
+  if (rolT2.keys.indexOf(prep.proRole.oldId) < 0) ok('la clave vieja del rol no sobrevive al verano (id re-acuñado)');
+  else fail('la clave vieja del rol sigue en el mapa: ' + prep.proRole.oldId);
+} else ok('el id del jugador de rol es estable por qid — remap identidad verificado en la aserción del jugador');
 
 /* tiradores: remapeados a los ids vivos, mismo orden y mismos nombres */
 const penT2 = await page.evaluate(() =>
@@ -310,7 +358,11 @@ const t3 = await page.evaluate(() => {
   return {
     season: PCF.DATA.season,
     staff2: Object.fromEntries(Object.entries(L.state.staff2 || {}).map(([r, e]) => [r, e ? { name: e.name, age: e.age } : null])),
-    tactics: { pressure: L.state.tactics.pressure, mentality: L.state.tactics.mentality, style: L.state.tactics.style, marking: L.state.tactics.advanced.marking, runs: L.state.tactics.advanced.runs },
+    tactics: { pressure: L.state.tactics.pressure,
+      arrows: JSON.stringify(L.state.tactics.pro.slots[0].arrows),
+      pressLine: L.state.tactics.pro.slots[0].pressureLineX,
+      lanes: JSON.stringify(L.state.tactics.pro.slots[0].attackLanes),
+      roleKeys: Object.keys(L.state.tactics.pro.roles || {}).length },
     formation: L.state.formation,
     xiComplete: L.state.xi.every(Boolean),
     events: L.EVENTS.length
@@ -331,9 +383,11 @@ Object.keys(staffT2foto).forEach(r => {
 const regenerados = reBad.filter(x => x.indexOf('cambio') >= 0 || x.indexOf('->') >= 0);
 if (!regenerados.length) ok('segunda transicion: la continuidad sigue viva — mismas personas +1 año (' + reAge + ')');
 else fail('la continuidad muere en la segunda transicion: ' + regenerados.slice(0, 3).join(' | '));
-if (t3.tactics.pressure === 4 && t3.tactics.mentality === 2 && t3.formation === prep.formation
-    && JSON.stringify(t3.tactics.marking) === JSON.stringify({ 3: 2, 8: 1 })) {
-  ok('la tactica sigue siendo la tuya en T+2 (presion/formacion/marcaje)');
+if (t3.tactics.pressure === 4 && t3.formation === prep.formation
+    && t3.tactics.pressLine === 0.66
+    && t3.tactics.arrows === JSON.stringify(prep.tactics.pro.slots[0].arrows)
+    && t3.tactics.roleKeys >= 1) {
+  ok('la tactica sigue siendo la tuya en T+2 (presion/formacion/flechas/linea/rol)');
 } else fail('la tactica no sobrevive a la segunda transicion: ' + JSON.stringify(t3.tactics));
 if (t3.xiComplete) ok('el once de T+2 completo'); else fail('once de T+2 con huecos');
 if (t3.events > 30) ok('calendario de T+2 jugable: ' + t3.events + ' eventos'); else fail('calendario T+2 pobre');

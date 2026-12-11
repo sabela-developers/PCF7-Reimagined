@@ -155,7 +155,7 @@ check(boot.xiRoles.length === 11, 'proXiRoles no cubre el once entero');
    TOD y a MAR. El coste de forma es casi determinista; la media sobre N
    semillas captura el sorteo de entrenamiento si lo hubiera. */
 const wearArms = [
-  { id: 'control', label: 'Control neutro (sin pro)', spec: null },
+  { id: 'control', label: 'Control neutro (migrado de fábrica)', spec: null },
   { id: 'inferencia', label: 'Moderado + roles inferidos', spec: { ...moderadoSpec } },
   { id: 'todoTOD', label: 'Moderado + campo todo TOD', spec: { ...moderadoSpec, forceRole: 'TOD' } },
   { id: 'todoMAR', label: 'Moderado + campo todo MAR', spec: { ...moderadoSpec, forceRole: 'MAR' } },
@@ -168,7 +168,7 @@ for (const arm of wearArms) {
     const L = PCF.league;
     const realRandom = Math.random;
     const applyArm = () => {
-      if (!spec) { delete L.state.tactics.pro; return; }
+      if (!spec) return; // control: el dibujo migrado de fábrica, exactamente neutro
       L.state.tactics.pro = buildPro(L, spec);
     };
     L.save();
