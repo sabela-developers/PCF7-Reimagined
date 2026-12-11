@@ -1,11 +1,20 @@
-## TÁCTICA EN DOS NIVELES — TERMINADA Y VERIFICADA (2026-12-12 noche, commit d24dd1f)
+## TÁCTICA EN DOS NIVELES — TERMINADA Y VERIFICADA (2026-12-12 noche, commits d24dd1f + 7bd0124)
 
 Petición del usuario (2026-12-11 noche): «lo que vemos ahora debería ser la
 parte de avanzadas; faltaría una más normal donde poder mover simplemente
 el esquema, guardar esquema y tácticas predefinidas y lo típico, presión,
 etc.» — sin perder opciones, minimalista y claro a la vista. HECHO:
 
-- GENERAL (pestaña por defecto): rejilla de minicampos para el sistema,
+- GENERAL (pestaña por defecto): LA PIZARRA SIMPLE ARRASTRABLE — el campo
+  vertical clásico PCF donde mueves cada jugador de posición (petición
+  expresa: «te has dejado la parte del campo donde muevo cada jugador»).
+  Las once chapas del once real arrastrables escriben attackPos/defensePos
+  del plan activo en las coordenadas del modelo rico (vertical pintado =
+  horizontal del modelo rotado 90°); conmutador Con balón/Sin balón; la
+  línea dorada del bloque se ve en el campo Y se arrastra, sincronizando
+  el slider en vivo — tres mandos para UN número honesto. Coherencia
+  bit-exacta verificada: lo arrastrado en general aparece en la pro
+  (0.92 vs 0.92). Además: rejilla de minicampos para el sistema,
   slider de presión 0-4 que ES la altura del bloque (un solo canal honesto
   con la línea arrastrable de la pizarra), enfoque de carriles, cuatro
   predefinidas (Equilibrado/Cerrojo/Contragolpe/Asedio = sistema + dibujo
