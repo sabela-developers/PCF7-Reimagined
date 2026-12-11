@@ -5250,6 +5250,65 @@ tr.is-hot td{filter:brightness(1.45)}
 .tacpro-bar{display:flex;align-items:center;gap:8px;flex:none}
 .tacpro-bar__note{font-size:12px;color:rgb(var(--tb32-rgb));font-weight:600;font-style:italic}
 .tacpro-frame{flex:1;min-height:0;width:100%;border:0;border-radius:10px;background:#0b111a}
+
+/* ------- Tácticas nivel GENERAL (2026-12-12) — lo típico sin salirse de la
+   carretera: sistema con la rejilla de minicampos a la izquierda y los
+   mandos clásicos a la derecha. Todo escribe el modelo vivo tactics.pro. */
+.tacg{display:flex;gap:18px;flex:1;min-height:0;align-items:flex-start}
+.tacg__left{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;
+  overflow-y:auto;max-height:100%}
+.tacg__planline{font:600 12.5px 'Chakra Petch',sans-serif;color:#9fb4e0}
+.tacg__planline b{color:#ffe5a3}
+.tacg__plans{display:inline-flex;gap:4px;margin:0 4px;vertical-align:middle}
+.tacg__plans button{padding:2px 9px;border-radius:4px;border:1px solid rgba(185,149,83,.35);cursor:pointer;
+  background:rgba(6,20,58,.6);color:#cfd8f0;font:800 11px 'Chakra Petch',sans-serif}
+.tacg__plans button:hover{border-color:#d4af37;color:#fff0cd}
+.tacg__plans button.is-on{background:linear-gradient(90deg,rgba(185,149,83,.42),rgba(185,149,83,.16));
+  border-color:#d4af37;color:#ffe5a3}
+.tacg__left .fgrid{gap:7px}
+.tacg__left .fmini{width:92px}
+.tacg .fmini__desc{display:none}
+.tacg__rowlink{display:flex;gap:8px}
+.tacg__right{flex:none;width:332px;display:flex;flex-direction:column;gap:4px;
+  overflow-y:auto;max-height:100%;
+  background:linear-gradient(rgba(19,48,111,.45),rgba(6,20,58,.6));
+  border:1px solid rgba(185,149,83,.28);border-radius:4px 18px 4px 4px;padding:14px 16px}
+.tacg__right .field{margin-bottom:12px}
+.tacg__right .field>label,.tacg__right .field__label{display:block;font:800 11px 'Chakra Petch',sans-serif;
+  letter-spacing:.09em;text-transform:uppercase;color:#cfd8f0;margin-bottom:6px}
+.tacg__right .field>label b{color:#ffe5a3;text-transform:none;letter-spacing:0;margin-left:4px}
+.tacg__hint{display:block;font-size:11px;color:#7e8fb8;margin-top:4px;line-height:1.35}
+.tacg__right input[type=range]{width:100%;accent-color:#d4af37}
+.tacg__lanes{gap:5px}
+.tacg__lanes .seg__btn,.tacg__lanes button{flex:1;padding:6px 4px;font-size:11px;border-radius:4px;
+  border:1px solid rgba(185,149,83,.3);background:rgba(6,20,58,.6);color:#cfd8f0;
+  font:700 11px 'Chakra Petch',sans-serif;cursor:pointer}
+.tacg__lanes button:hover{border-color:#d4af37;color:#fff0cd}
+.tacg__lanes button.is-on{background:linear-gradient(90deg,rgba(185,149,83,.42),rgba(185,149,83,.16));
+  border-color:#d4af37;color:#ffe5a3}
+.tacg__presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tacg__preset{padding:7px 4px;font:800 11.5px 'Chakra Petch',sans-serif;letter-spacing:.04em;
+  border-radius:4px;border:1px solid rgba(185,149,83,.35);cursor:pointer;
+  background:linear-gradient(rgba(19,48,111,.55),rgba(6,20,58,.75));color:#cfd8f0}
+.tacg__preset:hover{border-color:#d4af37;color:#fff0cd;transform:translateY(-1px)}
+.tacg__schemes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tacg__scheme{display:inline-flex;align-items:stretch;border-radius:4px;overflow:hidden;
+  border:1px solid rgba(185,149,83,.35)}
+.tacg__scheme-apply{padding:5px 10px;font:700 11.5px 'Chakra Petch',sans-serif;border:0;cursor:pointer;
+  background:linear-gradient(rgba(19,48,111,.55),rgba(6,20,58,.75));color:#ffe5a3}
+.tacg__scheme-apply:hover{color:#fff}
+.tacg__scheme-del{padding:5px 7px;border:0;border-left:1px solid rgba(185,149,83,.25);cursor:pointer;
+  background:rgba(6,20,58,.75);color:#8b9cc8;font-size:10px}
+.tacg__scheme-del:hover{color:#f88}
+.tacg__saverow{display:flex;gap:6px}
+.tacg__saverow .btn{padding:6px 10px;font-size:11px;white-space:nowrap}
+.tacg__saverow .tacg__namer{padding:6px 7px;font-size:11.5px}
+.tacg__namer{flex:1;min-width:0;padding:6px 9px;border-radius:4px;font:600 12px 'Chakra Petch',sans-serif;
+  border:1px solid rgba(185,149,83,.35);background:rgba(6,20,58,.7);color:#e8eefc}
+.tacg__namer::placeholder{color:#7e8fb8}
+.tacg__namer:focus{outline:none;border-color:#d4af37}
+@media(max-width:900px){.tacg{flex-direction:column;overflow-y:auto}
+ .tacg__left,.tacg__right{max-height:none;width:100%;overflow:visible}}
 .tac-tabs{display:flex;gap:8px;margin-bottom:12px;flex:none}
 .tac-tabs button{padding:8px 18px;border-radius:4px 14px 4px 4px;border:1px solid rgba(185,149,83,.35);
  background:linear-gradient(rgba(19,48,111,.55),rgba(6,20,58,.75));color:#cfd8f0;

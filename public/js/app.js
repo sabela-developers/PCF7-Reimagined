@@ -353,6 +353,7 @@
   const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1 };
   let screenName = null, screenArg = null, screenReturn = null, screenLeaving = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
+  let tacTab = 'general';    // pestaña de Tácticas: general (lo típico) | avanzadas (la pizarra pro)
 
   function matchList(list) {
     return `<div class="fixtures">${list.map(m => {
@@ -2174,26 +2175,89 @@
 
     tacticas() {
       const s = S();
-      /* TRASPLANTE TOTAL DE TÁCTICAS — pasos 3a/3b (orden expresa del
-         usuario: «QUIERO TODO COMO ESTABA en la pagina. cambia todo tacticas
-         por eso»). La pantalla es la pizarra original del usuario
-         (public/tacpro.html) montada en un iframe same-origin; al cargar,
-         mountTacPro la siembra con el once real, los tres planes A/B/C y el
-         próximo rival del calendario. En esta pieza el puente es SOLO IDA:
-         lo que se dibuje dentro aún no vuelve al modelo del partido (eso es
-         el paso 3c, con la migración al modelo rico ya aceptada).
-         La barra superior deja a mano lo que la página no cubre: el once se
-         sigue editando en Alineación y los tiradores de balón parado aquí —
-         ambas pantallas conviven como siempre. */
-      return {
-        tag: t('Tácticas'), title: `${t('Pizarra')} · ${fName(s.formation)}`,
-        html: `<div class="tacpro-shell">
-          <div class="tacpro-bar">
+      /* TÁCTICAS EN DOS NIVELES (petición del usuario 2026-12-11 noche):
+         «lo que vemos ahora debería ser la parte de avanzadas; faltaría una
+         más normal donde poder mover simplemente el esquema, guardar
+         esquema y tácticas predefinidas y lo típico, presión, etc.»
+         GENERAL: lo típico sin salirse de la carretera — sistema con la
+         rejilla PCF de minicampos, presión (que en el modelo rico ES la
+         altura del bloque), enfoque de carriles, predefinidas y esquemas
+         guardados. Todo escribe el MISMO modelo vivo que gobierna el
+         partido (tactics.pro, slot activo) — sin estado duplicado.
+         AVANZADAS: la pizarra pro completa en el iframe trasplantado. */
+      const pro = (s.tactics || {}).pro;
+      const ps = pro && Array.isArray(pro.slots) ? pro.slots[clamp(Number(pro.activeSlot) || 0, 0, 2)] : null;
+      const px = ps ? clamp(Number(ps.pressureLineX) || 0.48, 0.24, 0.72) : 0.48;
+      const pressVal = clamp(Math.round((px - 0.24) / 0.48 * 4), 0, 4);
+      const lanes = ps && Array.isArray(ps.attackLanes) ? ps.attackLanes : [true, true, true];
+      const PRESSN = ['Muy baja', 'Baja', 'Media ', 'Alta', 'Asfixiante'];
+      const planActivo = clamp(Number(pro && pro.activeSlot) || 0, 0, 2);
+      const schemes = (pro && Array.isArray(pro.schemes)) ? pro.schemes : [];
+
+      const laneBtn = (i, nombre, icono) => `<button class="seg__btn${lanes[i] ? ' is-on' : ''}" data-action="pro-lane" data-arg="${i}"
+          title="${t('Carril {side} {estado}', { side: t(nombre), estado: lanes[i] ? t('activo') : t('apagado') })}">${icono} ${t(nombre)}</button>`;
+
+      const PRESETS = [
+        ['equilibrado', 'Equilibrado', '4-4-2', 0.48, [true, true, true], 'Bloque medio y amplitud natural: el punto de partida honesto'],
+        ['cerrojo', 'Cerrojo', '5-4-1', 0.28, [false, true, false], 'Cinco atrás, bloque bajo y el centro como única vía'],
+        ['contragolpe', 'Contragolpe', '4-4-2', 0.34, [true, false, true], 'Bloque medio-bajo y las bandas listas para correr'],
+        ['asedio', 'Asedio', '4-3-3', 0.68, [true, true, true], 'Presión muy alta con todos los pasillos encendidos'],
+      ];
+      const presetHtml = PRESETS.map(([key, nombre]) => `<button class="btn tacg__preset" data-action="pro-preset" data-arg="${key}"
+        title="${esc(t((PRESETS.find(q => q[0] === key) || [])[5] || ''))}">${t(nombre)}</button>`).join('');
+
+      const schemeHtml = schemes.length
+        ? schemes.map((sc, i) => `<span class="tacg__scheme" title="${esc(fName(sc.formation || ''))}">
+            <button class="tacg__scheme-apply" data-action="pro-scheme-apply" data-arg="${i}">${esc(sc.name)}</button><button class="tacg__scheme-del" data-action="pro-scheme-del" data-arg="${i}" title="${t('Borrar este esquema')}">✕</button>
+          </span>`).join('')
+        : `<span class="note">${t('Aún no has guardado ningún esquema')}</span>`;
+
+      const generalHtml = `<div class="tacg">
+        <div class="tacg__left">
+          <div class="tacg__planline">${t('Editando')}
+            <span class="tacg__plans">${[0, 1, 2].map(i => `<button class="${i === planActivo ? 'is-on' : ''}" data-action="pro-plan" data-arg="${i}">${t('Plan')} ${'ABC'[i]}</button>`).join('')}</span>
+            — ${t('tus cambios escriben el plan activo — el mismo que juega el partido')}</div>
+          ${formationButtons()}
+          <div class="tacg__rowlink">
             <button class="btn btn--ghost" data-open="alineacion">${t('Alineación')}</button>
             <button class="btn btn--ghost" data-open="tiradores">${t('Tiradores')}</button>
-            <span class="tacpro-bar__note" data-tacpro-note></span>
           </div>
+        </div>
+        <div class="tacg__right">
+          <div class="field"><label for="rng-propx">${t('Presión')} <b id="out-propx">${t(PRESSN[pressVal]).trim()}</b></label>
+            <input id="rng-propx" type="range" min="0" max="4" step="1" value="${pressVal}" data-bind="propx">
+            <small class="tacg__hint">${t('La presión es la altura de tu bloque — la misma línea que arrastras en la pizarra avanzada')}</small></div>
+          <div class="field"><span class="field__label">${t('Enfoque de ataque')}</span>
+            <div class="seg tacg__lanes">
+              ${laneBtn(0, 'Izquierda', '◀')}${laneBtn(1, 'Centro', '■')}${laneBtn(2, 'Derecha', '▶')}
+            </div>
+            <small class="tacg__hint">${t('Los pasillos que prioriza tu ataque — con los tres encendidos no hay preferente')}</small></div>
+          <div class="field"><span class="field__label">${t('Tácticas predefinidas')}</span>
+            <div class="tacg__presets">${presetHtml}</div></div>
+          <div class="field"><span class="field__label">${t('Mis esquemas')}</span>
+            <div class="tacg__schemes">${schemeHtml}</div>
+            <div class="tacg__saverow">
+              <input type="text" class="tacg__namer" data-scheme-name maxlength="24" placeholder="${t('Nombre del esquema…')}">
+              <button class="btn btn--go" data-action="pro-scheme-save">${t('Guardar actual')}</button>
+            </div></div>
+        </div>
+      </div>`;
+
+      const avanzadasHtml = `<div class="tacpro-shell">
           <iframe class="tacpro-frame" data-tacpro src="/tacpro.html" title="${esc(t('Pizarra'))}"></iframe>
+        </div>`;
+
+      const tabs = `<div class="tac-tabs">
+        <button class="${tacTab === 'general' ? 'is-on' : ''}" data-action="tac-tab" data-arg="general">${t('General')}</button>
+        <button class="${tacTab === 'avanzadas' ? 'is-on' : ''}" data-action="tac-tab" data-arg="avanzadas">${t('Avanzadas')}</button>
+        <span class="tacpro-bar__note" data-tacpro-note></span>
+      </div>`;
+
+      return {
+        tag: t('Tácticas'), title: `${t('Tácticas')} · ${fName(s.formation)}`,
+        html: `<div class="tacpro-shell">
+          ${tabs}
+          ${tacTab === 'avanzadas' ? avanzadasHtml : generalHtml}
         </div>`
       };
     },
@@ -3099,6 +3163,108 @@
       refresh();
     },
     'opt-tab'(k) { optTab = k; Sound.click(); refresh(); swapAnim(); },
+    /* ---------- táctica simple: todo escribe el modelo vivo tactics.pro ---------- */
+    'tac-tab'(k) { tacTab = k; Sound.click(); refresh(); swapAnim(); },
+    'pro-plan'(i) {
+      /* el plan activo es el dibujo que gobierna el partido — conmutarlo
+         aquí es el mismo gesto que en la cabecera de la pizarra pro */
+      const st = S().tactics, pro = st && st.pro;
+      if (!pro || pro.v !== 1) return;
+      pro.activeSlot = clamp(i, 0, 2);
+      L.save(); Sound.click(); refresh();
+    },
+    'pro-lane'(i) {
+      /* carriles de ataque del plan activo — el mismo interruptor que el
+         clic de carril de la pizarra, en versión simple */
+      const st = S().tactics, pro = st && st.pro;
+      if (!pro || pro.v !== 1) return;
+      const ps = pro.slots[clamp(Number(pro.activeSlot) || 0, 0, 2)];
+      if (!ps) return;
+      if (!Array.isArray(ps.attackLanes) || ps.attackLanes.length !== 3) ps.attackLanes = [true, true, true];
+      ps.attackLanes[i] = !ps.attackLanes[i];
+      L.save(); Sound.click(); refresh();
+    },
+    'pro-preset'(key) {
+      /* tácticas predefinidas: el dibujo de fábrica del sistema más su
+         altura de bloque y sus carriles — escribe el plan activo entero */
+      const PRE = {
+        equilibrado: { f: '4-4-2', px: 0.48, lanes: [true, true, true] },
+        cerrojo: { f: '5-4-1', px: 0.28, lanes: [false, true, false] },
+        contragolpe: { f: '4-4-2', px: 0.34, lanes: [true, false, true] },
+        asedio: { f: '4-3-3', px: 0.68, lanes: [true, true, true] },
+      };
+      const pre = PRE[key];
+      const st = S().tactics, pro = st && st.pro;
+      if (!pre || !pro || pro.v !== 1) return;
+      if (D.formations[pre.f]) L.setFormation(pre.f);
+      const ps = pro.slots[clamp(Number(pro.activeSlot) || 0, 0, 2)];
+      if (!ps) return;
+      /* forzar el dibujo de fábrica aunque el sistema no cambie: aplicar
+         una predefinida es adoptar su forma, no solo mover los mandos */
+      const pos = L.proFactoryPositions(pre.f);
+      if (pos) {
+        ps.attackPos = pos.attackPos.map(p2 => ({ ...p2 }));
+        ps.defensePos = pos.defensePos.map(p2 => ({ ...p2 }));
+        ps.formation = pre.f;
+      }
+      ps.pressureLineX = pre.px;
+      ps.attackLanes = pre.lanes.slice();
+      L.save(); Sound.click();
+      toast(t('Táctica {nombre} aplicada al plan {plan}', { nombre: t(key[0].toUpperCase() + key.slice(1)), plan: 'ABC'[clamp(Number(pro.activeSlot) || 0, 0, 2)] }));
+      refresh();
+    },
+    'pro-scheme-save'() {
+      /* guardar el dibujo vivo como esquema nombrado — la instantánea
+         completa del plan activo: sistema, posiciones de las dos fases,
+         altura de bloque, carriles y flechas */
+      const st = S().tactics, pro = st && st.pro;
+      if (!pro || pro.v !== 1) return;
+      if (!Array.isArray(pro.schemes)) pro.schemes = [];
+      if (pro.schemes.length >= 8) { toast(t('Ocho esquemas guardados ya: borra alguno antes'), false); return; }
+      const inp = document.querySelector('[data-scheme-name]');
+      const name = ((inp && inp.value) || '').trim() || t('Esquema {n}', { n: pro.schemes.length + 1 });
+      const idx = clamp(Number(pro.activeSlot) || 0, 0, 2);
+      const ps = pro.slots[idx];
+      if (!ps) return;
+      pro.schemes.push({
+        name: name.slice(0, 24),
+        formation: ps.formation || S().formation,
+        pressureLineX: clamp(Number(ps.pressureLineX) || 0.48, 0.24, 0.72),
+        attackLanes: (Array.isArray(ps.attackLanes) ? ps.attackLanes : [true, true, true]).slice(0, 3),
+        attackPos: JSON.parse(JSON.stringify(ps.attackPos || [])),
+        defensePos: JSON.parse(JSON.stringify(ps.defensePos || [])),
+        arrows: JSON.parse(JSON.stringify(ps.arrows || [])),
+      });
+      L.save(); Sound.click();
+      toast(t('Esquema «{name}» guardado', { name }));
+      refresh();
+    },
+    'pro-scheme-apply'(i) {
+      /* aplicar un esquema guardado: el sistema cambia por la vía canónica
+         y después la instantánea pisa la geometría entera del plan activo */
+      const st = S().tactics, pro = st && st.pro;
+      if (!pro || pro.v !== 1 || !Array.isArray(pro.schemes)) return;
+      const sc = pro.schemes[i];
+      if (!sc) return;
+      if (sc.formation && D.formations[sc.formation]) L.setFormation(sc.formation);
+      const ps = pro.slots[clamp(Number(pro.activeSlot) || 0, 0, 2)];
+      if (!ps) return;
+      ps.formation = sc.formation || ps.formation;
+      if (Array.isArray(sc.attackPos) && sc.attackPos.length >= 11) ps.attackPos = JSON.parse(JSON.stringify(sc.attackPos));
+      if (Array.isArray(sc.defensePos) && sc.defensePos.length >= 11) ps.defensePos = JSON.parse(JSON.stringify(sc.defensePos));
+      ps.pressureLineX = clamp(Number(sc.pressureLineX) || 0.48, 0.24, 0.72);
+      ps.attackLanes = (Array.isArray(sc.attackLanes) && sc.attackLanes.length === 3 ? sc.attackLanes : [true, true, true]).slice();
+      ps.arrows = JSON.parse(JSON.stringify(Array.isArray(sc.arrows) ? sc.arrows : []));
+      L.save(); Sound.click();
+      toast(t('Esquema «{name}» al mando del plan {plan}', { name: sc.name, plan: 'ABC'[clamp(Number(pro.activeSlot) || 0, 0, 2)] }));
+      refresh();
+    },
+    'pro-scheme-del'(i) {
+      const st = S().tactics, pro = st && st.pro;
+      if (!pro || !Array.isArray(pro.schemes) || !pro.schemes[i]) return;
+      pro.schemes.splice(i, 1);
+      L.save(); Sound.click(); refresh();
+    },
     lang(code) {
       SET.set('lang', code);
       Sound.click();
@@ -3276,6 +3442,18 @@
       set('#out-att', fmt(g.attendance));
       set('#out-fill', t('{n}% del aforo', { n: Math.round(g.fill * 100) }));
       set('#out-income', `${mMoney(g.income)}`);
+    }
+    if (k === 'propx') {
+      /* la presión simple ES la altura del bloque del plan activo — el
+         mismo número que la línea arrastrable de la pizarra pro */
+      const pro = (s.tactics || {}).pro;
+      if (!pro || pro.v !== 1) return;
+      const ps = pro.slots[clamp(Number(pro.activeSlot) || 0, 0, 2)];
+      if (!ps) return;
+      ps.pressureLineX = clamp(0.24 + (clamp(v, 0, 4) / 4) * 0.48, 0.24, 0.72);
+      const PRESSN = ['Muy baja', 'Baja', 'Media ', 'Alta', 'Asfixiante'];
+      set('#out-propx', t(PRESSN[clamp(v, 0, 4)]).trim());
+      L.save();
     }
   }
 

@@ -955,6 +955,26 @@ PCF.league = (() => {
      hueco de cambiar la formación en Alineación o en la táctica simple y
      jugar el partido sin pasar por la pizarra: el motor siempre lee
      posiciones del sistema que realmente se juega. */
+  /* Posiciones de fábrica de un sistema en el modelo rico (horizontal
+     normalizado de la página): ataque desde las coordenadas del esquema y
+     defensa comprimida hacia atrás — el mismo dibujo que siembra la
+     migración y el puente. Lo comparten setFormation (cambio de sistema) y
+     la táctica simple (predefinidas y esquemas guardados). */
+  function proFactoryPositions(f) {
+    if (!D.formations[f]) return null;
+    const v2h = (vx, vy) => ({ x: 1 - vy / 100, y: vx / 100 });
+    const cx = v => Math.max(0.03, Math.min(0.97, v));
+    const cy = v => Math.max(0.05, Math.min(0.95, v));
+    const r4 = v => Math.round(v * 10000) / 10000;
+    const fslots = D.formations[f];
+    const ap = fslots.slice(0, 11).map(sl => { const h = v2h(sl.x, sl.y); return { x: cx(h.x), y: cy(h.y) }; });
+    while (ap.length < 11) ap.push({ x: 0.5, y: 0.5 });
+    const dp = ap.map((p2, i) => i === 0 ? { x: 0.05, y: 0.5 } : { x: cx(Math.max(0.14, p2.x * 0.63)), y: p2.y });
+    return {
+      attackPos: ap.map(p2 => ({ x: r4(p2.x), y: r4(p2.y) })),
+      defensePos: dp.map(p2 => ({ x: r4(p2.x), y: r4(p2.y) }))
+    };
+  }
   function setFormation(f) {
     if (!D.formations[f]) return;
     S.formation = f;
@@ -964,17 +984,12 @@ PCF.league = (() => {
       const idx = clamp(Number(tc.pro.activeSlot) || 0, 0, 2);
       const ps = tc.pro.slots[idx];
       if (ps && ps.formation !== f) {
-        const v2h = (vx, vy) => ({ x: 1 - vy / 100, y: vx / 100 });
-        const cx = v => Math.max(0.03, Math.min(0.97, v));
-        const cy = v => Math.max(0.05, Math.min(0.95, v));
-        const r4 = v => Math.round(v * 10000) / 10000;
-        const fslots = D.formations[f];
-        const ap = fslots.slice(0, 11).map(sl => { const h = v2h(sl.x, sl.y); return { x: cx(h.x), y: cy(h.y) }; });
-        while (ap.length < 11) ap.push({ x: 0.5, y: 0.5 });
-        const dp = ap.map((p2, i) => i === 0 ? { x: 0.05, y: 0.5 } : { x: cx(Math.max(0.14, p2.x * 0.63)), y: p2.y });
-        ps.attackPos = ap.map(p2 => ({ x: r4(p2.x), y: r4(p2.y) }));
-        ps.defensePos = dp.map(p2 => ({ x: r4(p2.x), y: r4(p2.y) }));
-        ps.formation = f;
+        const pos = proFactoryPositions(f);
+        if (pos) {
+          ps.attackPos = pos.attackPos;
+          ps.defensePos = pos.defensePos;
+          ps.formation = f;
+        }
       }
       tc.pro.formSig = f;
     }
@@ -3068,7 +3083,7 @@ PCF.league = (() => {
     statsOf, ratingsOf,
     lanesForFocus, focusForLanes, tacticalReport,
     proXiRoles, proXiAffinity, inferRole, proRoleOf, proAdvancedView,
-    shootingOf, takersInXI, setTakers,
+    shootingOf, takersInXI, setTakers, proFactoryPositions,
     playNext, gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
     courseCost, canEnrollCourse, enrollCourse, econCoef,
