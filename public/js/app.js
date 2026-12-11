@@ -354,6 +354,7 @@
   let screenName = null, screenArg = null, screenReturn = null, screenLeaving = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
   let tacTab = 'general';    // pestaña de Tácticas: general (lo típico) | avanzadas (la pizarra pro)
+  let tacPhase = 'atk';   // fase editada en la pizarra simple: atk (con balón) | def (sin balón)
 
   function matchList(list) {
     return `<div class="fixtures">${list.map(m => {
@@ -902,6 +903,76 @@
      edición ya no es efímera (el vuelco corre por intervalo y en los
      flush de destrucción). La siembra nunca debe romper el manager:
      cualquier fallo queda en consola. */
+  /* Arrastre de la pizarra simple (nivel general): las chapas escriben
+     attackPos/defensePos del plan activo en coordenadas horizontales del
+     modelo rico (la pantalla pinta vertical: left = hy·100, top = (1−hx)·100)
+     y la línea dorada escribe pressureLineX — el mismo canal que el slider,
+     que se sincroniza en vivo. Se guarda al soltar; el modelo lo lee el
+     partido y lo ve la pizarra pro tal cual. */
+  function mountTacG() {
+    const pitch = document.querySelector('[data-tacg-pitch]');
+    if (!pitch) return;
+    const proSlot = () => {
+      const pro = (S().tactics || {}).pro;
+      return pro && pro.v === 1 ? pro.slots[clamp(Number(pro.activeSlot) || 0, 0, 2)] : null;
+    };
+    const arrastre = (el, alMover, alSoltar) => {
+      el.addEventListener('pointerdown', ev => {
+        ev.preventDefault();
+        try { el.setPointerCapture(ev.pointerId); } catch (e) { /* captura opcional */ }
+        const move = e2 => alMover(e2);
+        const up = e2 => {
+          el.removeEventListener('pointermove', move);
+          el.removeEventListener('pointerup', up);
+          el.removeEventListener('pointercancel', up);
+          alSoltar(e2);
+        };
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+      });
+    };
+    const rel = (e2) => {
+      const r = pitch.getBoundingClientRect();
+      return { rx: (e2.clientX - r.left) / r.width, ry: (e2.clientY - r.top) / r.height };
+    };
+    const r4 = v => Math.round(v * 10000) / 10000;
+    const PRESSN = ['Muy baja', 'Baja', 'Media ', 'Alta', 'Asfixiante'];
+
+    pitch.querySelectorAll('[data-tacg-slot]').forEach(tok => {
+      arrastre(tok, e2 => {
+        const ps = proSlot();
+        if (!ps) return;
+        const arr = tacPhase === 'atk' ? ps.attackPos : ps.defensePos;
+        const i = Number(tok.dataset.tacgSlot);
+        if (!arr || !arr[i]) return;
+        const { rx, ry } = rel(e2);
+        const hx = clamp(1 - ry, 0.03, 0.97);
+        const hy = clamp(rx, 0.05, 0.95);
+        arr[i] = { x: r4(hx), y: r4(hy) };
+        tok.style.left = (arr[i].y * 100).toFixed(2) + '%';
+        tok.style.top = ((1 - arr[i].x) * 100).toFixed(2) + '%';
+      }, () => { L.save(); });
+    });
+
+    const line = pitch.querySelector('[data-tacg-press]');
+    if (line) arrastre(line, e2 => {
+      const ps = proSlot();
+      if (!ps) return;
+      const { ry } = rel(e2);
+      ps.pressureLineX = r4(clamp(1 - ry, 0.24, 0.72));
+      line.style.top = ((1 - ps.pressureLineX) * 100).toFixed(2) + '%';
+      const val = clamp(Math.round((ps.pressureLineX - 0.24) / 0.48 * 4), 0, 4);
+      const rng = document.querySelector('input[data-bind="propx"]');
+      if (rng) rng.value = String(val);
+      const txt = t(PRESSN[val]).trim();
+      const out = document.querySelector('#out-propx');
+      if (out) out.textContent = txt;
+      const lab = line.querySelector('.tacg__presslabel');
+      if (lab) lab.textContent = txt;
+    }, () => { L.save(); });
+  }
+
   function mountTacPro() {
     const frame = document.querySelector('#scr-body iframe[data-tacpro]');
     if (!frame) return;
@@ -2212,15 +2283,49 @@
           </span>`).join('')
         : `<span class="note">${t('Aún no has guardado ningún esquema')}</span>`;
 
+      /* LA PIZARRA SIMPLE — el campo donde mueves cada jugador de posición
+         arrastrando (petición expresa del usuario: «te has dejado la parte
+         del campo donde muevo cada jugador de posición»). Orientación
+         vertical clásica PCF —portería propia abajo, se ataca hacia
+         arriba— sobre las coordenadas horizontales del modelo rico:
+         left = hy·100, top = (1−hx)·100. Es la MISMA geometría que la
+         pizarra pro rotada noventa grados: lo que colocas aquí es lo que
+         ves allá, sin traducciones ni copias. La línea dorada es la altura
+         del bloque (pressureLineX) y también se arrastra. */
+      const posArr = ps ? (tacPhase === 'atk' ? ps.attackPos : ps.defensePos) : null;
+      const r4q = v => Math.round(v * 100) / 100;
+      const pitchTokens = posArr ? s.xi.slice(0, 11).map((pid, i) => {
+        const pl = L.player(pid);
+        const pos = posArr[i] || { x: 0.5, y: 0.5 };
+        return `<button class="slot tacg__token${i === 0 ? ' slot--gk' : ''}" style="left:${r4q(pos.y * 100)}%;top:${r4q((1 - pos.x) * 100)}%" data-tacg-slot="${i}">
+          <span class="slot__shirt" style="${kitVars(pl && pl.pos === 'POR')}">${pl ? pl.num : '?'}</span><span class="slot__name">${pl ? esc(pl.short) : t('Vacío')}</span></button>`;
+      }).join('') : '';
+      const pitchHtml = posArr ? `<div class="tacg__pitchcol">
+          <div class="seg tacg__phase">
+            <button class="${tacPhase === 'atk' ? 'is-on' : ''}" data-action="tac-phase" data-arg="atk">${t('Con balón')}</button>
+            <button class="${tacPhase === 'def' ? 'is-on' : ''}" data-action="tac-phase" data-arg="def">${t('Sin balón')}</button>
+          </div>
+          <div class="pitch tacg__pitch" data-tacg-pitch>${G.pitchLines()}
+            <div class="tacg__pressline" data-tacg-press style="top:${r4q((1 - px) * 100)}%" title="${t('La altura de tu bloque — arrastra la línea o mueve el slider de presión')}"><span class="tacg__presslabel">${t(PRESSN[pressVal]).trim()}</span></div>
+            ${pitchTokens}
+          </div>
+          <div class="tacg__pitchhint">${t('Arrastra las chapas para colocarlas; la línea dorada es tu bloque')}</div>
+        </div>` : '';
+
       const generalHtml = `<div class="tacg">
         <div class="tacg__left">
           <div class="tacg__planline">${t('Editando')}
             <span class="tacg__plans">${[0, 1, 2].map(i => `<button class="${i === planActivo ? 'is-on' : ''}" data-action="pro-plan" data-arg="${i}">${t('Plan')} ${'ABC'[i]}</button>`).join('')}</span>
             — ${t('tus cambios escriben el plan activo — el mismo que juega el partido')}</div>
-          ${formationButtons()}
-          <div class="tacg__rowlink">
-            <button class="btn btn--ghost" data-open="alineacion">${t('Alineación')}</button>
-            <button class="btn btn--ghost" data-open="tiradores">${t('Tiradores')}</button>
+          <div class="tacg__mid">
+            ${pitchHtml}
+            <div class="tacg__gridcol">
+              ${formationButtons()}
+              <div class="tacg__rowlink">
+                <button class="btn btn--ghost" data-open="alineacion">${t('Alineación')}</button>
+                <button class="btn btn--ghost" data-open="tiradores">${t('Tiradores')}</button>
+              </div>
+            </div>
           </div>
         </div>
         <div class="tacg__right">
@@ -2713,6 +2818,7 @@
       }
     }
     mountTacPro();
+    mountTacG();
   }
 
   /* Flush del vuelco 3c ANTES de destruir el iframe: refresh() y showScreen()
@@ -2823,6 +2929,7 @@
       body.innerHTML = cfg.html;
       body.scrollTop = st;
       mountTacPro();
+      mountTacG();
     }
     if (!current || $('#modal').hidden) return;
     const body = $('#modal-body');
@@ -3165,6 +3272,7 @@
     'opt-tab'(k) { optTab = k; Sound.click(); refresh(); swapAnim(); },
     /* ---------- táctica simple: todo escribe el modelo vivo tactics.pro ---------- */
     'tac-tab'(k) { tacTab = k; Sound.click(); refresh(); swapAnim(); },
+    'tac-phase'(k) { tacPhase = k; Sound.click(); refresh(); },
     'pro-plan'(i) {
       /* el plan activo es el dibujo que gobierna el partido — conmutarlo
          aquí es el mismo gesto que en la cabecera de la pizarra pro */

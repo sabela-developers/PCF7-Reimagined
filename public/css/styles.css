@@ -5266,8 +5266,32 @@ tr.is-hot td{filter:brightness(1.45)}
 .tacg__plans button.is-on{background:linear-gradient(90deg,rgba(185,149,83,.42),rgba(185,149,83,.16));
   border-color:#d4af37;color:#ffe5a3}
 .tacg__left .fgrid{gap:7px}
-.tacg__left .fmini{width:92px}
+.tacg__gridcol .fmini{width:84px}
 .tacg .fmini__desc{display:none}
+
+/* --- la pizarra simple arrastrable (2026-12-12) — vertical clásica PCF,
+   misma geometría del modelo rico rotada: portería propia abajo --- */
+.tacg__mid{display:flex;gap:16px;flex:1;min-height:0;align-items:flex-start}
+.tacg__pitchcol{flex:none;display:flex;flex-direction:column;gap:6px;max-height:100%}
+.tacg__phase{justify-content:center}
+.tacg__phase button{padding:4px 14px;font-size:11px;border-radius:4px;border:1px solid rgba(185,149,83,.3);
+  background:rgba(6,20,58,.6);color:#cfd8f0;font:700 11px 'Chakra Petch',sans-serif;cursor:pointer}
+.tacg__phase button.is-on{background:linear-gradient(90deg,rgba(185,149,83,.42),rgba(185,149,83,.16));
+  border-color:#d4af37;color:#ffe5a3}
+.tacg__pitch{height:min(560px, calc(100vh - 320px));min-height:380px;flex:none;
+  touch-action:none;user-select:none;-webkit-user-select:none}
+.tacg__pitchhint{font-size:11px;color:#7e8fb8;text-align:center}
+.tacg__pitch .slot{width:78px;cursor:grab;touch-action:none}
+.tacg__pitch .slot:active{cursor:grabbing}
+.tacg__pitch .slot__shirt{width:30px;height:30px;font-size:12px}
+.tacg__pitch .slot__name{font-size:10px;max-width:78px}
+.tacg__pressline{position:absolute;left:0;right:0;height:0;border-top:2px dashed rgba(255,213,110,.75);
+  cursor:row-resize;touch-action:none;z-index:3;filter:drop-shadow(0 0 4px rgba(255,213,110,.45))}
+.tacg__pressline::before{content:'';position:absolute;left:0;right:0;top:-9px;height:18px}
+.tacg__presslabel{position:absolute;right:4px;top:-11px;padding:1px 8px;border-radius:8px;
+  background:rgba(185,149,83,.92);color:#142030;font:800 10px 'Chakra Petch',sans-serif;
+  letter-spacing:.04em;white-space:nowrap}
+.tacg__gridcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
 .tacg__rowlink{display:flex;gap:8px}
 .tacg__right{flex:none;width:332px;display:flex;flex-direction:column;gap:4px;
   overflow-y:auto;max-height:100%;

@@ -1736,7 +1736,8 @@ PCF.league = (() => {
     const compact = clamp((std(outDef.map(p => p.x)) - std(outDefRef.map(p => p.x))) / 0.03, -2, 2);
     const px = clamp(Number(ps.pressureLineX) || 0.48, 0.24, 0.72);
     const pressNorm = clamp((px - 0.48) / 0.24, -1, 1);
-    const line = clamp((mean(outDef.map(p => p.x)) - mean(outDefRef.map(p => p.x))) / 0.08 + pressNorm, -2, 2);
+    const blockDev = (mean(outDef.map(p => p.x)) - mean(outDefRef.map(p => p.x))) / 0.08;
+    const line = clamp(blockDev + pressNorm, -2, 2);
 
     /* pressing continuo anclado en el viejo seguimiento por línea: el
        neutro de fábrica (0.48 ≡ pressure 2) da exactamente cero; los
@@ -1769,6 +1770,7 @@ PCF.league = (() => {
 
     return {
       width, line, compact,
+      pressNorm, blockDev,
       focus: focusForLanes(lanes),
       lanes,
       ball: { POR: 0, DEF: bf, MED: bf, DEL: bf },
@@ -1787,7 +1789,7 @@ PCF.league = (() => {
      así que un null aquí es un save corrupto que esquivó la carga — caer al
      neutro documentado, nunca al modelo viejo (que ya no existe). */
   const NEUTRAL_ADV = {
-    width: 0, line: 0, compact: 0, focus: 1, lanes: [true, true, true],
+    width: 0, line: 0, compact: 0, pressNorm: 0, blockDev: 0, focus: 1, lanes: [true, true, true],
     ball: { POR: 0, DEF: 1, MED: 1, DEL: 1 }, runs: { attack: {}, defense: {} }, marking: {}
   };
   function tacticalReport() {
@@ -1804,6 +1806,7 @@ PCF.league = (() => {
     const neutral = {
       atkMul: 1, concedeMul: 1, wear: 0, cohesion: 100,
       attackRuns: 0, defenseRuns: 0, pressing: 0, marking: 0, chaos: 0, runLoad: 0,
+      pressBlock: 0, geomPenalty: 0,
       configured: { attack: 0, defense: 0 },
       roleWearMul: 1,
       exec: 1, erosAtk: 0, erosDef: 0,
@@ -1932,8 +1935,19 @@ PCF.league = (() => {
        línea de cohesión, no un reequilibrio. La erosión queda expuesta
        (erosAtk/erosDef, magnitudes positivas en unidades de multiplicador)
        para el teatro honesto de la crónica: las jugadas pautadas que se
-       rompen con la frecuencia contrafactual exacta. */
-    const cohesion = clamp(Math.round(100 - chaos * 85 - runLoad * 12), 55, 100);
+       rompen con la frecuencia contrafactual exacta.
+       Fórmula geométrica (diseño TACTICA-COHESION §6): presión y bloque en
+       signos opuestos son un desacople de ejecución. La zona muerta 0.15
+       absorbe temblores; el exceso se normaliza al recorrido útil de la
+       presión (0.85) y manda el lado menos contradictorio. El dibujo de
+       fábrica —y cualquier dibujo con uno de los dos lados neutro— queda
+       exactamente en cero. */
+    const pressBlock = (av.pressNorm * av.blockDev < 0) ? clamp(Math.min(
+      Math.max(Math.abs(av.pressNorm) - 0.15, 0) / 0.85,
+      Math.max(Math.abs(av.blockDev) - 0.15, 0) / 0.85
+    ), 0, 1) : 0;
+    const geomPenalty = pressBlock * 30;
+    const cohesion = clamp(Math.round(100 - chaos * 85 - runLoad * 12 - geomPenalty), 55, 100);
     const exec = cohesion >= 100 ? 1 : 0.70 + 0.30 * (cohesion - 55) / 45;
     let atkPos = 0, atkNeg = 0, conBen = 0, conCost = 0;
     [
@@ -1979,6 +1993,7 @@ PCF.league = (() => {
     return {
       atkMul, concedeMul, wear, cohesion,
       attackRuns, defenseRuns, pressing, marking, chaos, runLoad,
+      pressBlock, geomPenalty,
       configured: {
         attack: Object.keys(av.runs.attack || {}).length,
         defense: Object.keys(av.runs.defense || {}).length

@@ -141,6 +141,95 @@ await page.waitForTimeout(400);
 const nSchemes2 = await page.evaluate(() => (PCF.league.state.tactics.pro.schemes || []).length);
 check(nSchemes2 === 0, `esquema borrado (quedan ${nSchemes2})`);
 
+console.log('=== PIZARRA SIMPLE: ARRASTRE DE CHAPAS ===');
+// token 10 al punto 50% ancho / 8% alto del campo -> hx=0.92, hy=0.5
+const pitchBox = await page.locator('[data-tacg-pitch]').boundingBox();
+const tokBox = await page.locator('[data-tacg-slot="10"]').boundingBox();
+check(!!pitchBox && !!tokBox, 'la pizarra y las chapas tienen geometría');
+if (pitchBox && tokBox) {
+  await page.mouse.move(tokBox.x + tokBox.width / 2, tokBox.y + tokBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(pitchBox.x + pitchBox.width * 0.5, pitchBox.y + pitchBox.height * 0.08, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  const pos10 = await page.evaluate(() => {
+    const p = PCF.league.state.tactics.pro;
+    return p.slots[p.activeSlot].attackPos[10];
+  });
+  check(Math.abs(pos10.x - 0.92) < 0.03 && Math.abs(pos10.y - 0.5) < 0.03,
+    `arrastrar la chapa escribe attackPos exacto (${JSON.stringify(pos10)})`);
+}
+
+console.log('=== PIZARRA SIMPLE: LÍNEA DE BLOQUE ARRASTRABLE ===');
+if (pitchBox) {
+  const lbox = await page.locator('[data-tacg-press]').boundingBox();
+  if (lbox) {
+    await page.mouse.move(pitchBox.x + pitchBox.width * 0.5, lbox.y - 2);
+    await page.mouse.down();
+    await page.mouse.move(pitchBox.x + pitchBox.width * 0.5, pitchBox.y + pitchBox.height * 0.15, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+  }
+  const lin = await page.evaluate(() => {
+    const p = PCF.league.state.tactics.pro;
+    return {
+      px: p.slots[p.activeSlot].pressureLineX,
+      slider: document.querySelector('input[data-bind="propx"]').value,
+      label: (document.querySelector('#out-propx') || {}).textContent || '',
+    };
+  });
+  check(Math.abs(lin.px - 0.72) < 0.02, `arrastrar la línea arriba escribe el bloque alto (${lin.px})`);
+  check(lin.slider === '4' && /Asfixiante/.test(lin.label), `slider y etiqueta se sincronizan en vivo (${lin.slider}, ${lin.label})`);
+  // devolver el bloque a medio por el slider para el resto de pruebas
+  await page.locator('input[data-bind="propx"]').evaluate(el => { el.value = '2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.waitForTimeout(300);
+}
+
+console.log('=== FASE SIN BALÓN ===');
+await page.locator('[data-action="tac-phase"][data-arg="def"]').click();
+await page.waitForTimeout(450);
+const faseDef = await page.evaluate(() => {
+  const p = PCF.league.state.tactics.pro;
+  const ps = p.slots[p.activeSlot];
+  const tok = document.querySelector('[data-tacg-slot="5"]');
+  const def = ps.defensePos[5];
+  return {
+    hayTokens: document.querySelectorAll('[data-tacg-slot]').length,
+    defPos: def, topTok: tok ? parseFloat(tok.style.top) : null,
+    esperadoTop: def ? (1 - def.x) * 100 : null,
+  };
+});
+check(faseDef.hayTokens === 11, 'la fase sin balón pinta las once chapas');
+check(faseDef.topTok !== null && Math.abs(faseDef.topTok - faseDef.esperadoTop) < 0.5,
+  `las chapas defensivas se colocan por defensePos (${faseDef.topTok} vs ${faseDef.esperadoTop})`);
+await page.locator('[data-action="tac-phase"][data-arg="atk"]').click();
+await page.waitForTimeout(400);
+
+console.log('=== COHERENCIA CON LA PIZARRA PRO ===');
+await page.locator('[data-action="tac-tab"][data-arg="avanzadas"]').click();
+await page.waitForTimeout(2400);
+const coh = await page.evaluate(() => {
+  const fr = document.querySelector('iframe[data-tacpro]');
+  if (!fr || !fr.contentWindow || !fr.contentWindow.PCFPRO) return { ok: false };
+  const st = fr.contentWindow.PCFPRO.state;
+  const p = PCF.league.state.tactics.pro;
+  const ps = p.slots[p.activeSlot];
+  const pgSlot = st && st.slots ? st.slots[st.activeSlot] : null;
+  return {
+    ok: true,
+    proX: ps.attackPos[10] ? ps.attackPos[10].x : null,
+    pgX: pgSlot && pgSlot.attackPos && pgSlot.attackPos[10] ? pgSlot.attackPos[10].x : null,
+    proPx: ps.pressureLineX, pgPx: pgSlot ? pgSlot.pressureLineX : null,
+  };
+});
+check(coh.ok, 'la pizarra pro expone su estado para la coherencia');
+if (coh.ok && coh.proX !== null && coh.pgX !== null) {
+  check(Math.abs(coh.proX - coh.pgX) < 0.02, `la chapa arrastrada en general aparece en la pro (${coh.proX} vs ${coh.pgX})`);
+  check(Math.abs(coh.proPx - coh.pgPx) < 0.02, `el bloque arrastrado en general aparece en la pro (${coh.proPx} vs ${coh.pgPx})`);
+}
+await page.locator('[data-action="tac-tab"][data-arg="general"]').click();
+await page.waitForTimeout(500);
+
 console.log('=== PESTAÑA AVANZADAS ===');
 await page.locator('[data-action="tac-tab"][data-arg="avanzadas"]').click();
 await page.waitForTimeout(2200);
