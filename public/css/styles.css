@@ -5603,3 +5603,7 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 .tac-plan { min-width: 28px; height: 24px; padding: 0 6px; border-radius: 5px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.05); color: rgba(255,255,255,.75); font-weight: 700; font-size: 12px; cursor: pointer; }
 .tac-plan:hover { background: rgba(255,255,255,.12); }
 .tac-plan.is-on { background: linear-gradient(180deg, #f7c948, #d4a017); border-color: #f7c948; color: #1a2340; text-shadow: none; }
+
+/* los planes en la barra del simulador no se estiran: compactos como en cabecera */
+.tsim__plans { display: inline-flex; gap: 4px; align-items: center; }
+.tsim__plans .tac-plan { flex: 0 0 auto; }
