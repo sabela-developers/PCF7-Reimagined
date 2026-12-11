@@ -250,6 +250,20 @@ PCF.league = (() => {
         });
         xiSeeded = true;
       }
+      /* El plan de entrenamiento cruza el verano (slice 8): cada entrada
+         se remapea por la misma clave estable que el once y se siembra
+         intacta ({cat, pts, mp} — el trabajo acumulado no se evapora en
+         el verano). Las claves sin vivo en la plantilla nueva — retirados,
+         vendidos — no resuelven y se caen solas. La categoría se valida
+         contra TRAIN_CATS: un payload corrupto no ensucia el estado. */
+      if (cont.training && typeof cont.training === 'object') {
+        Object.keys(cont.training).forEach(k => {
+          const id = resolveKey(k);
+          const e = cont.training[k];
+          if (!id || !e || TRAIN_CATS.indexOf(e.cat) < 0) return;
+          S.training[id] = { cat: e.cat, pts: Number(e.pts) || 0, mp: Number(e.mp) || 0 };
+        });
+      }
     }
     if (!xiSeeded) autoPick();
     deriveSquad18();

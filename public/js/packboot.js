@@ -931,8 +931,9 @@ PCF.packboot = (() => {
      toca; la base de datos histórica NO se realimenta con el pack
      sintético (es ficción divergente, no archivo — feedDB queda fuera).
      runtimeSquad: L.state.squad al cerrar la temporada.
-     carry (slice 6): { staff2, tactics, formation, xi } — la verdad del
-     banquillo y la pizarra que cruza el verano con el club.
+     carry (slice 6/8): { staff2, tactics, formation, xi, training } — la
+     verdad del banquillo, la pizarra y el plan de trabajo que cruza el
+     verano con el club.
      --------------------------------------------------------------------- */
   async function continueSeason(runtimeSquad, youthPlus, tableOrder, snap, carry) {
     busy(true);
@@ -1174,6 +1175,23 @@ PCF.packboot = (() => {
         if (carry.formation) cont.formation = String(carry.formation);
         if (Array.isArray(carry.xi)) {
           cont.xi = carry.xi.map(id => (id && keyById[id]) || null);
+        }
+        /* El plan de entrenamiento cruza el verano (slice 8): las
+           asignaciones por jugador viajan en las mismas claves estables
+           que tiradores y once — la entrada completa ({cat, pts, mp})
+           cruza intacta: el trabajo acumulado no se evapora en el
+           verano (la pretemporada continúa el plan, no lo reinicia).
+           Las entradas sin vivo — retirados, vendidos — se caen solas
+           al no tener clave en la plantilla runtime. */
+        if (carry.training && typeof carry.training === 'object') {
+          const tr = {};
+          Object.keys(carry.training).forEach(id => {
+            const k = keyById[id];
+            const e = carry.training[id];
+            if (!k || !e || typeof e !== 'object' || typeof e.cat !== 'string') return;
+            tr[k] = { cat: e.cat, pts: Number(e.pts) || 0, mp: Number(e.mp) || 0 };
+          });
+          if (Object.keys(tr).length) cont.training = tr;
         }
         if (Object.keys(cont).length) payload.continuity = cont;
       }

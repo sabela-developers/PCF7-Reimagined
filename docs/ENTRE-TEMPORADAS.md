@@ -931,6 +931,115 @@ quiera jugar sueltas.
     juego dentro del evaluate, nunca contra el número crudo del
     payload.
 
+- **Slice 8 — El entrenamiento cruza el verano** (la segunda deuda viva
+  del tronco, adyacente del slice 6). DISEÑO DECIDIDO ANTES DE CODIFICAR
+  (2026-12-11 tarde V), tras inventario honesto verificado en el código:
+
+  Inventario (todo medido en los ficheros vivos):
+  · **Forma exacta de `S.training`**: `{ [idJugador]: { cat, pts, mp } }`
+    — `cat` es una de las 11 TRAIN_CATS (GEN/VE/RE/CA/EF/PO/PA/AG/FE/
+    EN/TI); `pts` es el progreso 0-99 hacia el próximo +1 de atributo
+    (12 pts/semana base modulados por edad, preparador y techo; al
+    llegar a 100 se resta 100 y sube el atributo); `mp` es el acumulado
+    de desarrollo de media (sube en el peso del atributo mejorado; cada
+    3 puntos restados sube +1 la media). Cambiar de estímulo a mitad de
+    temporada reinicia `pts` pero CONSERVA `mp` (semántica del propio
+    setTraining: el cuerpo se adapta a un trabajo concreto, el
+    desarrollo general no se pierde).
+  · **No hay caducidad intra-temporada**: las entradas no decaen ni
+    expiran — normalizeTraining solo retira las de jugadores que ya no
+    están en la plantilla o categorías inválidas (al cargar). Nada que
+    respetar en el cruce más allá de la supervivencia del jugador.
+  · **Consumidores reales**: `trainWeek` (progresión semanal por jornada
+    de liga: atributos, media, recuperación EF), `afterMatch` (el titular
+    con EF pierde bastante menos forma — verificado en línea 1932) y la
+    pantalla Entrenamiento (trabajo, barra de progreso pts%, select).
+    `autoTraining` NO pisa nada: solo rellena huecos y solo cuando el
+    jugador pulsa Auto — las asignaciones cruzadas quedan intactas por
+    construcción.
+  · **La muerte del verano**: `newState` nace con `training: {}` y el
+    payload nunca lo transportó — el plan de trabajo del míster se
+    evapora cada cierre aunque la plantilla sobreviva entera. Es la
+    misma mentira de los tiradores/once del slice 6: ids runtime
+    inestables (los fichajes se re-acuñan de 'ft-Q…' a 'Q…' y los
+    sintéticos llevan posicional).
+  · **La UI no necesita nada más**: la pantalla lee `S.training` en vivo
+    — si la semilla llega, el plan aparece asignado en el arranque sin
+    tocar una línea de la vista.
+
+  Diseño decidido:
+
+  · *Misma maquinaria del slice 6, pieza pequeña*: `carry.training` se
+    captura en el cierre (app.js lo añade al carry como hace con
+    tactics), se traduce a claves estables en continueSeason con el
+    MISMO `keyById` ya construido (qid de jugador o nombre en
+    minúsculas), viaja en `payload.continuity.training` como mapa
+    clave→`{cat,pts,mp}` y se remapea en newState contra la plantilla
+    nueva con el MISMO `resolveKey`. Las entradas sin vivo (retirados
+    del verano, vendidos) se caen solas al no resolver.
+  · *El progreso cruza intacto (decisión de semántica)*: `{cat, pts,
+    mp}` cruzan tal cual. El trabajo acumulado no se evapora en el
+    verano — `mp` es desarrollo general que el propio juego ya conserva
+    incluso al cambiar de estímulo, y `pts` es trabajo ya realizado
+    hacia el próximo punto: la pretemporada continúa el plan, no lo
+    reinicia. La alternativa (decaimiento por desentrenamiento veraniego)
+    es complejidad inventada sin consumidor visible — documentada y
+    descartada en v1.
+  · *Sin noticias nuevas*: no OCURRE nada — es continuidad silenciosa,
+    como la táctica. El diario del arranque ya habla de retiradas,
+    debuts y banquillo; el plan de entrenamiento simplemente sigue ahí.
+  · *Validación en la siembra*: la categoría se verifica contra
+    TRAIN_CATS al sembrar (un payload corrupto no ensucia el estado);
+    sin continuity o sin training (carreras nuevas, legadas, payloads
+    de slices anteriores): `training: {}` de siempre — no se inventa
+    pasado. El tope MAX_TRAIN no puede violarse: las entradas solo
+    menguan en el cruce, nunca crecen.
+  · Límites honestos de este slice: las carreras legadas en curso no
+    recuperan planes ya muertos (su primera continuidad arranca en la
+    primera transición tras la feature); el progreso de los jugadores
+    cedidos/vendidos a mitad de temporada muere con su salida (ya era
+    así intra-temporada por normalizeTraining — no es nuevo).
+
+  IMPLEMENTADO Y VERIFICADO (2026-12-11 tarde V) — end-to-end con
+  `tools/visual/smoke-training-continuidad.mjs` 18/18 y cero errores JS:
+  · app.js — el carry del cierre gana `training` (la captura lee el
+    estado vivo: la misma vía que tactics/xi del slice 6).
+  · packboot.continueSeason — las asignaciones se traducen a claves
+    estables con el MISMO keyById ya construido y viajan en
+    `payload.continuity.training` como mapa clave→{cat,pts,mp}; las
+    entradas de jugadores que ya no están en la plantilla runtime
+    (bajas, vendidos) mueren en la captura al no tener clave.
+  · league.js newState — siembra remapeada con el MISMO resolveKey,
+    validando la categoría contra TRAIN_CATS: la entrada corrupta viaja
+    en el payload pero no ensucia el estado.
+  · Verificado: control negativo en carrera nueva (training vacío, sin
+    continuity); cirugía determinista de cierre con valores exactos
+    (VE 73/1.4, EF 0/0, GEN 33/2.2, PO 12/0.6) + entrada corrupta
+    (categoría XX en Solari) + baja quirúrgica de Roberto Carlos con
+    asignación; transición: las 4 asignaciones cruzan BIT A BIT
+    remapeadas a los ids vivos de T+1 (Pavón cuelga de Q367022), la
+    baja se cae entera (ni jugador ni asignación), la corrupta no se
+    siembra (el jugador está, la categoría inválida no), el plan de T+1
+    tiene exactamente las 4 válidas. CONSUMIDOR VIVO: trainWeek consume
+    el plan cruzado en la primera jornada de T+1 — VE 60→61 con pts al
+    borde (cruce aritmético inevitable, no solo estado en reposo). La
+    pantalla Entrenamiento pinta el plan ya asignado por el camino real
+    (Alineación → pestaña): 4 filas activas, selectores VE/EF/PO.
+    autoTraining rellena huecos sin pisar las cruzadas. Segunda
+    transición: el plan sigue vivo en T+2 (4/4 categorías intactas —
+    no es de un solo uso). Regresión entera en verde: continuidad
+    29/29, entretemporada 13/13, cantera 24/24, multiple 25/25,
+    ascensos 40/40, cantera-regen 24/24, economia-segunda 25/25,
+    grabación verde, retro y filial 0 errores, npm test 18/18, build.
+  · OJO harness aprendido: las SCREEN_VIEWS (entrenamiento, alineacion,
+    tacticas…) son capas que cubren el desk — hay que cerrarlas
+    ([data-action="close-screen"] o Escape) antes de navegar por el
+    desk o el hit-test de playwright falla bajo la capa #screen (la
+    segunda transición no arrancaba por esto: el clic a Partido caía en
+    la pantalla que tapa el menú). Y `PCF.app.open` NO existe — la
+    navegación real es siempre por clics DOM; los evaluates con guarda
+    de los harnesses viejos son no-ops decorativos.
+
 
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
@@ -963,12 +1072,14 @@ pizarra cruzan el verano con el club). La economía degradada en Segunda
 quedó saldada el 2026-12-11 tarde IV con el slice 7 (la televisión, la
 bolsa de fichajes y la demanda de taquilla se desploman al descender —
 el aforo y las nóminas no, y esa presión es la honestidad del descenso).
-Deuda viva conocida: las asignaciones de entrenamiento (`S.training`)
-que aún mueren en el verano — deuda adyacente del slice 6 con la cura
-ya diseñada en su misma maquinaria de claves estables —, la renovación
-de contratos de empleados como decisión del jugador (hoy es automática,
-abstracción honesta), la reputación sin consumidores y, acotada, la
-rama de permanencia en Segunda sin control directo de harness.
+El entrenamiento entre temporadas quedó saldado el 2026-12-11 tarde V
+con el slice 8 (el plan de trabajo del míster cruza el verano con el
+club: asignaciones, progreso de atributo y desarrollo de media intactos
+— la pretemporada continúa el plan, no lo reinicia). Deuda viva
+conocida: la renovación de contratos de empleados como decisión del
+jugador (hoy es automática, abstracción honesta — necesita consumidor
+de UI), la reputación sin consumidores reales y, acotada, la rama de
+permanencia en Segunda sin control directo de harness.
 
 ## 8. Riesgos y límites conocidos
 

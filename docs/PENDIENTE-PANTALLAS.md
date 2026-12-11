@@ -34,9 +34,67 @@ c) LAS FLECHAS EN EL PARTIDO REAL — hoy lo dibujado persiste en
    (informe táctico, crónica o efecto medible) antes de amplificarlo.
 
 OJO coordinación: la línea entre-temporadas sigue con auto_devin
-(slice 8 en curso a las 12:45). Esta cola es territorio INDEPENDIENTE
+(slice 8 CERRADO y verificado en tarde V — ver el bloque de sesión
+inmediatamente debajo; lo siguiente de esa línea es la deuda viva del
+relevo: renovación negociada de empleados, reputación con consumidores
+o la alternativa SoFIFA). Esta cola es territorio INDEPENDIENTE
 (tacsim.js/app.js táctica) — ejecutable en paralelo sin colisión casi
 total, salvo app.js compartido en puntos pequeños.
+
+## SESION 2026-12-11 (tarde V): SLICE 8 — EL ENTRENAMIENTO CRUZA EL VERANO — saldada la segunda deuda viva del tronco
+
+- CONTEXTO: la panorámica del launcher sigue PENDIENTE DE VALIDACIÓN del
+  usuario (sin veredicto en esta sesión — HEAD estaba en a1d514d sin
+  commits nuevos ni ediciones en el árbol, solo el ruido preexistente).
+  No se tocó. Se trabajó la deuda viva del tronco en su primer ítem del
+  orden del relevo: `S.training` moría cada verano. Inventario honesto
+  primero, diseño documentado en docs/ENTRE-TEMPORADAS.md (slice 8)
+  ANTES de codificar — leerlo para el detalle completo (forma exacta
+  {cat,pts,mp}, sin caducidad intra-temporada, consumidores reales:
+  trainWeek/afterMatch-EFORMA/pantalla, autoTraining que nunca pisa).
+- IMPLEMENTADO (tres piezas, la misma maquinaria del slice 6): app.js —
+  el carry del cierre gana `training`; packboot.continueSeason — las
+  asignaciones se traducen a claves estables con el MISMO keyById y
+  viajan en `payload.continuity.training` como mapa clave→{cat,pts,mp}
+  (las entradas sin vivo mueren en la captura al no tener clave);
+  league.js newState — siembra remapeada con el MISMO resolveKey
+  validando la categoría contra TRAIN_CATS. El progreso cruza INTACTO
+  por decisión documentada: mp es desarrollo general que el propio
+  juego ya conserva al cambiar de estímulo y pts es trabajo ya
+  realizado — la pretemporada continúa el plan, no lo reinicia. Sin
+  noticias nuevas: es continuidad silenciosa, como la táctica.
+- VERIFICADO end-to-end: `tools/visual/smoke-training-continuidad.mjs`
+  **18/18 PASS, 0 errores JS** — control negativo en carrera nueva,
+  cirugía determinista de cierre (VE 73/1.4, EF 0/0, GEN 33/2.2, PO
+  12/0.6 + corrupta XX en Solari + baja quirúrgica de Roberto Carlos),
+  transición con las 4 asignaciones cruzando BIT A BIT remapeadas a los
+  ids vivos, la baja caída entera, la corrupta validada fuera, consumidor
+  vivo (trainWeek progresa de verdad en la primera jornada de T+1: VE
+  60→61 con pts al borde — cruce aritmético inevitable, no estado en
+  reposo), pantalla Entrenamiento pintando el plan por el camino real
+  (Alineación → pestaña, 4 filas activas, selectores VE/EF/PO),
+  autoTraining sin pisar las cruzadas y segunda transición viva (4/4
+  categorías intactas en T+2 — no es de un solo uso). Regresión entera
+  en verde: continuidad 29/29, entretemporada 13/13, cantera 24/24,
+  multiple 25/25, ascensos 40/40, cantera-regen 24/24, economia-segunda
+  25/25, grabación verde, retro y filial 0 errores, npm test 18/18,
+  build.
+- OJO harness aprendido: las SCREEN_VIEWS (entrenamiento, alineacion,
+  tacticas…) son capas que cubren el desk — hay que cerrarlas
+  ([data-action="close-screen"] o Escape) antes de navegar por el desk o
+  el hit-test de playwright falla bajo la capa #screen (la segunda
+  transición no arrancaba por esto). Y `PCF.app.open` NO existe — la
+  navegación real es siempre por clics DOM; los evaluates con guarda de
+  los harnesses viejos son no-ops decorativos.
+- DEUDA VIVA que queda en el tronco (orden del relevo): (1) renovación
+  de contratos de empleados como decisión del jugador (hoy automática —
+  necesita consumidor de UI, no construir estado sin consumidor);
+  (2) reputación con consumidores reales (ofertas de otros clubes al
+  mánager, paciencia de la directiva — NO construir el estado sin
+  consumidor: es mentira en reposo); (3) rama de permanencia en Segunda
+  sin control directo de harness. Alternativa siempre válida: medias
+  reales FIFA/FC vía SoFIFA (prioridad alta declarada del ROADMAP —
+  revisar qué falta).
 
 ## SESION 2026-12-11 (tarde IV): SLICE 7 — ECONOMÍA DEGRADADA EN SEGUNDA — saldada la primera deuda viva del tronco
 

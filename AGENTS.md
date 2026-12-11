@@ -590,6 +590,25 @@ en  — leerlo antes de tocar el manager.
   cifra de la noticia de presupuesto viaja escalada por moneyEraK y
   formateada por locale — computar la expectativa con la fórmula del
   propio juego dentro del evaluate.
+- `node tools/visual/smoke-training-continuidad.mjs` — e2e del
+  ENTRENAMIENTO ENTRE TEMPORADAS (slice 8 de entre-temporadas, 2026-12-11
+  tarde V — diseño e inventario en docs/ENTRE-TEMPORADAS.md): control
+  negativo en carrera nueva (training vacío), cirugía de cierre con
+  valores exactos {cat,pts,mp} + entrada corrupta (categoría inválida) +
+  baja quirúrgica de un asignado, transición con las asignaciones de los
+  supervivientes cruzando BIT A BIT remapeadas a los ids nuevos (misma
+  maquinaria de claves estables del slice 6), la del caído muerta en la
+  captura, la corrupta validada fuera en la siembra, consumidor vivo
+  (trainWeek progresa de verdad en la primera jornada de T+1 — pts al
+  borde, cruce aritmético inevitable), pantalla Entrenamiento pintando
+  el plan por el camino real (Alineación → pestaña), autoTraining sin
+  pisar las cruzadas y segunda transición (no es de un solo uso). OJO:
+  las SCREEN_VIEWS (entrenamiento, alineacion, tacticas…) son capas que
+  cubren el desk — hay que cerrarlas ([data-action="close-screen"] o
+  Escape) antes de navegar por el desk o el hit-test de playwright falla
+  bajo la capa #screen; y `PCF.app.open` NO existe — la navegación real
+  es siempre por clics DOM (los evaluates con guarda de harnesses
+  antiguos son no-ops decorativos).
 
 ## Marco del escenario (2026-12-06, corregido 2026-12-10 y 2026-12-11)
 
