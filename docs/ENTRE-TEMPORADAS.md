@@ -1623,6 +1623,236 @@ quiera jugar sueltas.
   contratos, mercado 51/51, grabación, filial, retro, npm test 18/18,
   build, huérfanas i18n 0.
 
+- **Slice 12 — Evolución de medias por rendimiento** (la pieza 1 del
+  tronco del relevo: la curva FIFA manda sola y el rendimiento de la
+  temporada jugada no alimenta nada). MEDICIÓN PRIMERO ejecutada
+  (2026-12-13 noche II) con el instrumento versionado
+  `tools/visual/mide-medias-rendimiento.mjs` — tres bloques de medida
+  más el inventario honesto de señales — y DISEÑO CERRADO documentado
+  aquí ANTES de implementar. La implementación queda para la siguiente
+  tanda de la línea (tanda completa legítima de medición+diseño, según
+  el protocolo del tronco).
+
+  Inventario honesto de señales (verificado en league.js/packboot.js):
+  · **Plantilla del usuario — señal rica, Liga y copas**: S.stats[id]
+    lleva pj, mj (minutos: titulares 90, expulsados menos; NO hay
+    sustituciones en partido — la rotación es de once entre jornadas,
+    así que los minutos son esencialmente «cuánto te usa el míster»),
+    goles, tiros, pases, entradas, paradas, tarjetas. S.ratings[id]
+    agrega la nota de prensa de cada partido (entero 1-10) en
+    {n, sum, last, best, worst} — la media de la temporada es
+    computable (sum/n). La nota nace del perfil de rendimiento del
+    partido (5.7 + núcleo de atributos + resultado + goles×1.25 + …)
+    más ruido humano ±0.9: es la lectura pública del rendimiento, no el
+    rendimiento puro — y eso la hace más honesta, no menos, para el
+    relato («la prensa te puso un 6.8 de media»).
+  · **Rivales — señal pobre, solo Liga**: S.pstats['equipo|corto']
+    lleva GOLES y nada más (sin qid, sin minutos, sin notas; la clave
+    es el short displayName'd); S.kstats lleva pj/gc de porteros. La
+    atribución de goles es un sorteo ponderado posición×media — ruido
+    por construcción. Las copas no alimentan nada rival (se simulan
+    solo alrededor del usuario).
+  · **Nada cruza el verano hoy**: S se reconstruye en cada arranque y
+    continueSeason no recibe ningún dato de rendimiento. La única vía
+    de rendimiento que ya alimenta algo es el entrenamiento semanal del
+    usuario (mueve params y ocasionalmente med en temporada, y esa
+    media base viaja en rp.med a la conciliación) — pero eso es trabajo
+    dirigido por el míster, no rendimiento en partido.
+
+  Medición A — la curva hoy (un paso anual sobre la semilla 2000/01,
+  mercado apagado por el gancho de instrumentación):
+  · CRECIMIENTO (139 jugadores): delta medio +2.94, casi nadie plano
+    (2%). Los ≤21 suben +3.33 de media — a 5 años son ~+17 por pura
+    curva sin que nada de lo jugado intervenga.
+  · PRIME (238): 61% de años planos (delta 0), el resto +1 — el grueso
+    del mundo envejece en bloque congelado.
+  · DECLIVE (30): −1..−3 determinista por hash, sin excepción.
+  · La textura intra-tramo de la curva existe pero es pequeña (std ~1
+    en jóvenes por la dispersión hash 2-4, std ~0.4 en prime) y FIJA
+    por identidad: el mismo jugador sube lo mismo todas las carreras.
+
+  Medición C — ruido entre rendimiento simulado y curva (Monte Carlo
+  N=300 temporadas replicando el modelo exacto del motor: lambdas por
+  fuerza, poisson acotado, atribución ponderada pos×med):
+  · corr(goles, delta de la curva) = 0.00 — la curva ignora el
+    rendimiento por construcción: cuantificado.
+  · corr(propensión real del jugador, goles) = 0.76 — pero casi toda
+    esa señal es la POSICIÓN (los delanteros marcan por construcción);
+    dentro de la demarcación los pesos apenas difieren por media, así
+    que la varianza de goles dentro de posición es mayoritariamente
+    azar del sorteo.
+  · Volatilidad pura: un delantero medio (med 74) oscila 3-9 goles por
+    temporada (p10-p90) sin que cambie nada — la modulación lineal sería
+    amplificar ruido; el diseño exige umbrales y magnitudes pequeñas.
+  · Contradicciones curva↔rendimiento hoy (inevitables): el 21% de los
+    jugadores en declive con temporada top (quintil alto de goles de su
+    demarcación) pierde media igualmente; el 27% de los crecientes ≤23
+    sin señal alguna (quintil bajo) sube +2/+3 igualmente.
+  · corr(media FIFA, goles) = 0.28 — el peligro rico-se-hace-más-rico
+    existe pero es moderado: la dependencia del peso en la media es
+    débil (0.6+med/100); aun así exige medir el bucle en los brazos.
+  · Escala visible: el máximo goleador medio de la liga ronda 10.7
+    goles/temporada — los umbrales deben ser RELATIVOS a la temporada
+    simulada (cuantiles por demarcación), nunca absolutos de la realidad.
+  · Lectura de diseño que la medición sostiene: los goles no son un
+    estimador ruidoso de una verdad oculta — SON la verdad de ese mundo
+    simulado (la crónica, el Pichichi y las noticias lo proclaman). Que
+    la evolución responda a ellos es causalidad honesta dentro de la
+    ficción; el ruido solo acota la magnitud de la respuesta.
+
+  Medición D — la banda honesta REAL (24853 pares jugador-temporada
+  consecutivos con medición DIRECTA sofifa en ambos años — el 77% de
+  los 32345 pares de las cinco grandes ligas, 27 temporadas cada una;
+  los extrapolados sofifa_curva se excluyen por circularidad):
+  · Delta real año a año por tramo: ≤21 media +2.88 std 3.63 (p10 −1,
+    p90 +8); 22-24 media +1.26 std 2.81; 25-27 media +0.50 std 2.47;
+    28-30 media +0.02 std 2.41 (p10 −3, p90 +3); 31-33 media −0.28
+    std 2.43; 34+ media −0.52 std 2.33.
+  · Residual real−curva del juego: global media −0.08, std 2.83,
+    p10 −3 / p90 +3 — el 53% de los jugadores reales se desvía ≥2 de lo
+    que nuestra curva produce y el 31% ≥3. La realidad tiene una
+    dispersión que la curva determinista no captura: esa dispersión es
+    en gran parte rendimiento, y el hueco es exactamente el que este
+    slice puede llenar con honestidad.
+  · Por fases: residual CRECIMIENTO media −0.79 (la curva sobreestima
+    el crecimiento medio — muchos jóvenes reales se estancan), DECLIVE
+    media +1.57 (la curva decreta el declive demasiado rápido — muchos
+    veteranos reales aguantan o incluso mejoran). Hallazgo documentado
+    para la línea: NO se recalibra la curva en este slice (es el diseño
+    del slice 1 y moverlo rompería todo lo verificado); la modulación
+    por rendimiento corrige de facto parte de ese sesgo en la dirección
+    correcta — el que rinde aguanta, el que no rinde se estanca.
+  · Brotes reales documentados: Hamšík 61→81 (19 años), Vargas 60→80
+    (23), Giovinco 60→79 (20). Caídas: Rubén Castro 76→64 (24), Shaun
+    Bartlett 77→62 (31). OJO de lectura honesta: los saltos de +15/+20
+    en un año son en parte artefacto de cobertura SoFIFA (el jugador
+    aparece en el radar al explotar) — la banda accionable no son los
+    extremos sino la dispersión robusta: ±2-3 alrededor de la curva.
+
+  Diseño cerrado:
+
+  · **La curva manda; el rendimiento modula**. El ajuste es un entero
+    acotado que se SUMA al delta de la curva, nunca lo sustituye ni
+    cambia su signo base salvo en el borde honesto del estancamiento.
+    Bandas cerradas con la evidencia del bloque D (la dispersión real
+    robusta es ±2-3; la mitad de los jugadores reales vive dentro de
+    ±1): temporada corriente ajuste 0 (el grueso — la curva sola, como
+    hoy), temporada destacada +1, temporada excelente +2 (rarísima,
+    solo con señal fuerte repetida o extremadamente alta), temporada
+    pobre −1, desastre −2. El ajuste nunca lleva el total anual fuera
+    de [−4, +5] en el paso de verano (cap documentado: los brotes
+    reales de verdad viven en +4/+5 sin contar artefactos) y
+    potencial_max sigue siendo el techo duro de siempre. En DECLIVE el
+    ajuste positivo puede llegar a dejar el total en 0 (el veterano que
+    aguanta — residual real +1.57), nunca convertirlo en crecimiento
+    neto más allá de +1; en CRECIMIENTO el ajuste negativo puede
+    dejar el total en 0 (el estancamiento — residual real −0.79), nunca
+    hacer perder media a un joven por una mala temporada (los jóvenes
+    reales no pierden media por falta de minutos: pierden por lesiones
+    graves o caídas de nivel sostenidas, que el juego no modela en v1).
+  · **Señal de los rivales: goles de Liga relativos a la demarcación y
+    a la temporada, más ratio de porteros**. Umbrales por cuantiles
+    dentro de la propia temporada simulada (autoadaptativos a la escala
+    de goles del mundo — medida: el máximo medio ronda 10.7): destacado
+    ≈ quintil alto de goles de su demarcación con mínimo de goles
+    absoluto honesto (un defensa con 5 goles es temporada top; un
+    delantero con 5 no); pobre solo para demarcaciones de ataque en el
+    quintil bajo (un defensa sin goles NO es señal — es lo normal: sin
+    señal no hay ajuste, regla de honestidad). Porteros: ratio gc/pj
+    contra la media de la liga con el mínimo de partidos del Zamora.
+    Parámetros exactos (cuantiles y mínimos) se cierran con la medición
+    de brazos en la tanda de implementación — el instrumento prototipa
+    la modulación sobre la composición viva y mide salud del mundo a
+    T+10: inflación de medias (techo: la media de la liga no puede
+    derivar más de ±1 contra el control), dispersión resultante contra
+    la banda real medida (std objetivo ~1.5-2.5 en prime — hoy es ~0.4,
+    la realidad 2.4), bucle rico-más-rico (correlación med↔goles no
+    puede crecer respecto al control) y concentración de talento.
+  · **Señal del usuario: rica y multidimensional**. Minutos (share de
+    pj sobre las jornadas — «cuánto te usa el míster»), media de prensa
+    de la temporada (ratings sum/n con n mínimo de partidos) y goles.
+    Reglas de la casa: en CRECIMIENTO los minutos son la palanca
+    principal — la perla que juega crece más rápido y la que no juega
+    se estanca (el what-if más sentido del PCF: las hornadas se hacen
+    en el campo, no en el banquillo); en PRIME/DECLIVE manda la nota de
+    prensa relativa a la plantilla (autoadaptativa a la fuerza del
+    equipo — el 6.4 del Numancia vale lo que el 6.4 del Madrid). Sin
+    mínimo de partidos no hay ajuste en ningún caso (la lesión larga no
+    es una mala temporada: es no-temporada — regla de honestidad).
+  · **Determinismo bit a bit — la arquitectura de la memoria de
+    rendimiento**. La composición recompone n pasos desde la semilla en
+    cada transición, así que el rendimiento de las temporadas ya
+    cerradas es un INPUT irrecuperable por recomputación (depende de lo
+    que el jugador jugó) — viaja en el payload como memoria incremental
+    de carrera, exactamente el patrón de `comp` del slice 3: digest
+    compacto por temporada { año: entradas }, cosechado en la
+    transición DESPUÉS de cerrada la temporada (app.js lo extrae de
+    L.state.pstats/kstats con resolución exacta contra leaguePlayers —
+    las mismas cadenas short por construcción — y lo entrega a
+    continueSeason; la composición lo consume paso a paso por año).
+    Clave club|short: dentro de evolveStep la modulación muerde en el
+    envejecimiento, ANTES del mercado — el jugador aún está en el club
+    de la temporada jugada; la resolución reproduce la gramática de
+    shortName/colisiones del motor y las entradas ambiguas se caen
+    honestas (sin señal, sin ajuste). Tamaño acotado: solo entradas con
+    señal (goles > 0 o porteros con pj suficiente) — del orden de
+    centenares de entradas pequeñas por temporada, y el digest se puede
+    podar a lo que la modulación consume (quintiles altos/bajos).
+    La plantilla del usuario NO necesita memoria: su conciliación se
+    aplica una sola vez al final con las stats ricas de la temporada
+    que acaba de cerrarse y el efecto queda horneado en rp.med, que ya
+    viaja en el runtime — como el entrenamiento del slice 8. La oráculo
+    en node sigue reproduciendo el mundo bit a bit: el digest es un
+    input más de evolvePack (por opts/ctx) y los harnesses lo extraen
+    del juego vivo por evaluate antes de la transición — la misma
+    gramática de siempre con una entrada más. Carreras legadas sin
+    digest: degradación honesta a curva pura (exactamente el
+    comportamiento de hoy — nada se rompe, nada se inventa).
+  · **Orden dentro del paso y efectos cruzados**: envejecer con
+    modulación → retirar → debutar → mercado interior (inalterado).
+    La economía viva del slice 11 NO se toca: strengthOfSquad se
+    re-deriva de las plantillas tras la evolución como siempre, así que
+    la modulación fluye a la escala económica de forma natural — el
+    crack que explota por rendimiento hace más grande a su club, la
+    causalidad correcta sin ningún bucle (el mercado no alimenta la
+    modulación del mismo verano: los goles son de la temporada cerrada,
+    los traspasos del verano posterior).
+  · **Qué ve el jugador en v1**: su canterano titular crece más que el
+    suplente; el veterano que le rinde aguanta un año más; el Pichichi
+    rival de la temporada mejora algo más de lo que la curva decía —
+    noticias de verano de brote/estancamiento solo en los casos
+    excepcionales (±2), con la gramática factual de la casa; el grueso
+    silencioso se nota en las medias del mercado y de la base de datos.
+    Lo que NO es v1 (documentado, no implementar): modulación de
+    potencial_max (el techo no se mueve por rendimiento — solo la
+    velocidad de crucero), cesiones como vía de minutos para el ≤21 sin
+    hueco (deuda del tronco), señal de asistencias/valoración para
+    rivales (no existe en el motor — ampliar la simulación rival es
+    otra línea), modulación de clubes fuera de la división del usuario
+    (fuera de la división jugada no hay temporada simulada: degradación
+    honesta a curva pura, incluida la Primera cuando el usuario está en
+    Segunda — sus clubes viven la abstracción de siempre), sintéticos
+    de ascensos (su evolución incremental es la del slice 3), noticias
+    individuales para cada ajuste ±1 (ruido informativo — solo los ±2
+    son noticia).
+  · **Compatibilidad con los harnesses cableados**: la oráculo ES la
+    evolution.js viva reproducida en node — los harnesses de la
+    batería se actualizan en la tanda de implementación para extraer el
+    digest del juego vivo y alimentar la oráculo con él; los que no
+    verifican medias post-transición no se tocan. Compatibilidad de
+    arranque intacta: la primera temporada de cualquier carrera es
+    indistinguible de hoy hasta el primer verano.
+  · **Límites honestos conocidos**: la señal rival es ruidosa dentro de
+    demarcación (los umbrales por cuantiles convierten parte del azar
+    del sorteo en destino — aceptado porque el sorteo ES la verdad del
+    mundo simulado, y las magnitudes pequeñas acotan el error; el bucle
+    rico-más-rico se mide en los brazos y se descarta si crece);
+    los quintiles se computan sobre los que tienen señal, así que las
+    demarcaciones con pocos goles reparten pocos ajustes — textura, no
+    ley; la modulación es por UNA temporada — las rachas sostenidas se
+    acumulan por pasos anuales, que es como el fútbol real construye
+    los brotes.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)

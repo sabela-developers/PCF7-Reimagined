@@ -1,3 +1,83 @@
+## SLICE 12 MEDIDO Y DISEÑADO — EVOLUCIÓN DE MEDIAS POR RENDIMIENTO (2026-12-13 noche II)
+
+Tanda de medición+diseño del slice 12 de entre-temporadas (la pieza 1 del
+tronco mundo-vivo: la curva FIFA manda sola y el rendimiento de la
+temporada jugada no alimenta nada). Protocolo del tronco cumplido:
+medición primero con instrumento versionado, diseño cerrado documentado
+en docs/ENTRE-TEMPORADAS.md (slice 12) ANTES de tocar pipeline, cero
+implementación en esta tanda — la implementación queda para la siguiente
+con la evidencia ya cerrada. No se tocó ni una línea de motor: solo el
+instrumento nuevo y documentación.
+
+HECHO:
+- `tools/visual/mide-medias-rendimiento.mjs` — instrumento de medición
+  versionado (node puro, sin navegador): bloque A (la curva hoy en la
+  semilla), bloque C (Monte Carlo N=300 del rendimiento simulado con el
+  modelo exacto de league.js replicado) y bloque D (la banda honesta real:
+  24853 pares jugador-temporada consecutivos sofifa/sofifa de las cinco
+  grandes ligas). Reejecutable con
+  `node tools/visual/mide-medias-rendimiento.mjs [N]`.
+- Hallazgos clave de la medición (todos en el documento de diseño):
+  · La curva ignora el rendimiento por construcción — corr(goles, delta)
+    = 0.00 cuantificado. Contradicciones hoy: el 21% de los declives con
+    temporada top pierde media igualmente; el 27% de los crecientes sin
+    señal sube +2/+3 igualmente.
+  · La realidad tiene dispersión que la curva no captura: residual
+    real−curva std 2.83, el 53% de los jugadores reales se desvía ≥2 y
+    el 31% ≥3. Por fases: CRECIMIENTO −0.79 (muchos jóvenes reales se
+    estancan — la curva sobreestima), DECLIVE +1.57 (muchos veteranos
+    aguantan — la curva decreta demasiado rápido). NO se recalibra la
+    curva en este slice (es el diseño del slice 1): la modulación por
+    rendimiento corrige de facto parte de ese sesgo en la dirección
+    correcta.
+  · La señal rival es ruidosa dentro de demarcación (un delantero medio
+    oscila 3-9 goles por pura lotería del sorteo): umbrales por
+    cuantiles y magnitudes pequeñas, nunca modulación lineal.
+  · Inventario honesto: el usuario tiene señal rica (minutos, notas de
+    prensa, goles — Liga y copas); los rivales solo goles de Liga y
+    ratio de porteros; NADA cruza el verano hoy.
+- Diseño cerrado (íntegro en ENTRE-TEMPORADAS.md slice 12): la curva
+  manda y el rendimiento modula con entero acotado (0 el grueso, ±1
+  destacado/pobre, ±2 excepcional; total anual capado [−4,+5]; pot
+  techo duro intacto; el joven nunca pierde media por una mala temporada
+  — se estanca; el veterano que rinde aguanta). Determinismo bit a bit
+  por memoria de rendimiento en el payload (el patrón `comp` del slice
+  3): digest compacto club|short por temporada cosechado en la
+  transición, la composición lo consume paso a paso, la oráculo en node
+  lo recibe como input más — los harnesses lo extraen del juego vivo.
+  La plantilla del usuario no necesita memoria: su señal rica se consume
+  en la conciliación y el efecto queda horneado en rp.med. Economía viva
+  intacta: la escala se re-deriva como siempre, sin bucles (los goles
+  son de la temporada cerrada, los traspasos del verano posterior).
+
+SIGUIENTE TANDA DE ESTA LÍNEA (en orden):
+1. Medición de brazos ANTES de implementar (patrón de los slices 10-11):
+   `tools/visual/mide-medias-brazos.mjs` — prototipo de la modulación
+   sobre la composición viva con las temporadas simuladas en node
+   (simular temporada → digest → evolucionar modulado → repetir a T+10).
+   Brazos: control (curva pura) vs umbrales candidatos (cuantiles y
+   mínimos por demarcación). Medir: inflación de medias de la liga
+   (techo ±1 contra control), dispersión resultante en prime (objetivo
+   std ~1.5-2.5 — hoy 0.4, realidad 2.4), bucle rico-más-rico
+   (corr med↔goles no puede crecer), concentración de talento y salud
+   posicional. Con el veredicto, cerrar los parámetros exactos en el
+   documento y ENTONCES implementar.
+2. Implementación: ajuste en evolution.js (medStep + modulación por
+   digest), cosecha del digest en app.js→continueSeason, memoria en el
+   payload, señal rica del usuario en la conciliación, noticias ±2 con
+   gramática factual + i18n. Harness propio smoke-medias-rendimiento.mjs
+   (oráculo alimentada con el digest extraído en vivo, composición
+   cableada, control negativo de carrera sin digest=curva pura).
+3. Actualización de los harnesses de composición cableados (los que
+   verifican medias post-transición) para alimentar la oráculo con el
+   digest vivo.
+
+OJO de coordinación: la sesión de pantallas cerró el trasplante DeepSeek
+esta misma tarde (705f4be/89e85fa) — territorio de pantallas ocupado por
+ella mientras siga viva. Esta línea no la ha tocado.
+
+---
+
 ## TRASPLANTE DEEPSEEK DE ALINEACIÓN — TERMINADO Y VERIFICADO (2026-12-13, sesión de pantallas)
 
 La página íntegra de DeepSeek (`deepseek_html_20261212_c3667f.html` en
