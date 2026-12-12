@@ -1,0 +1,2292 @@
+{
+ "resumen": {
+  "unicos": 58480,
+  "hoy_ok": 41491,
+  "hoy_fail": 16989,
+  "violaciones_invariante": 2,
+  "rescates": 116,
+  "rescates_capa": {
+   "dob_cercano": 115,
+   "dob+translit": 1
+  },
+  "rescates_club_compat": {
+   "true": 58,
+   "false": 58,
+   "sin_evidencia": 0
+  },
+  "fp1_rechazados": 63,
+  "metodos_hoy": {
+   "dob+nombre": 36421,
+   "dob_sin_solape": 10991,
+   "sin_match": 5097,
+   "nombre_exacto_dobdistinta": 1919,
+   "dob_cercano": 1343,
+   "ambiguo_nombre": 883,
+   "nombre_subset_dobdistinta": 860,
+   "nombre_exacto": 561,
+   "nombre_subset": 290,
+   "dob+translit": 88,
+   "ambiguo_dob": 18,
+   "dob+apodo": 9
+  }
+ },
+ "rescates": [
+  {
+   "name": "Edu",
+   "dob": "1978-05-16",
+   "capa": "dob_cercano",
+   "fifa_name": "Edu",
+   "pid": 50712,
+   "ntok": 1,
+   "dob_fifa": "1978-05-15",
+   "club": "Arsenal F.C.",
+   "year": 2001,
+   "league": "ENG-PL|2001-02",
+   "club_compat": true,
+   "versions": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "name": "Sean Davis",
+   "dob": "1979-09-20",
+   "capa": "dob_cercano",
+   "fifa_name": "Sean Davis",
+   "pid": 35889,
+   "ntok": 2,
+   "dob_fifa": "1979-09-02",
+   "club": "Fulham F.C.",
+   "year": 2001,
+   "league": "ENG-PL|2001-02",
+   "club_compat": false,
+   "versions": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "name": "Alfredo",
+   "dob": "1972-12-04",
+   "capa": "dob_cercano",
+   "fifa_name": "Alfredo",
+   "pid": 112585,
+   "ntok": 1,
+   "dob_fifa": "1972-12-03",
+   "club": "CA Osasuna",
+   "year": 2001,
+   "league": "ESP-LL|2001-02",
+   "club_compat": false,
+   "versions": [
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "name": "Víctor",
+   "dob": "1974-04-17",
+   "capa": "dob_cercano",
+   "fifa_name": "Victor",
+   "pid": 146564,
+   "ntok": 1,
+   "dob_fifa": "1974-04-14",
+   "club": "Villarreal CF",
+   "year": 2001,
+   "league": "ESP-LL|2001-02",
+   "club_compat": false,
+   "versions": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "name": "Rogério",
+   "dob": "1974-10-03",
+   "capa": "dob_cercano",
+   "fifa_name": "Rogério Matias",
+   "pid": 17891,
+   "ntok": 1,
+   "dob_fifa": "1974-10-22",
+   "club": "Vitória F.C.",
+   "year": 2001,
+   "league": "PRT-PL|2001-02",
+   "club_compat": true,
+   "versions": [
+    5,
+    6,
+    7,
+    9
+   ]
+  },
+  {
+   "name": "José Júnior",
+   "dob": "1976-06-15",
+   "capa": "dob_cercano",
+   "fifa_name": "Junior",
+   "pid": 176684,
+   "ntok": 2,
+   "dob_fifa": "1976-06-16",
+   "club": "KSK Beveren",
+   "year": 2001,
+   "league": "BEL-PL|2001-02",
+   "club_compat": false,
+   "versions": [
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  {
+   "name": "Joakim Persson",
+   "dob": "1975-04-03",
+   "capa": "dob_cercano",
+   "fifa_name": "Joakim Persson",
+   "pid": 6617,
+   "ntok": 2,
+   "dob_fifa": "1975-04-04",
+   "club": "FC Hansa Rostock",
+   "year": 2002,
+   "league": "DEU-BL|2002-03",
+   "club_compat": true,
+   "versions": [
+    5,
+    7
+   ]
+  },
+  {
+   "name": "Luciano",
+   "dob": "1975-12-31",
+   "capa": "dob_cercano",
+   "fifa_name": "Luciano",
+   "pid": 149263,
+   "ntok": 1,
+   "dob_fifa": "1975-12-03",
+   "club": "AC ChievoVerona",
+   "year": 2002,
+   "league": "ITA-SA|2002-03",
+   "club_compat": false,
+   "versions": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "name": "Cafu",
+   "dob": "1970-06-07",
+   "capa": "dob_cercano",
+   "fifa_name": "Cafú",
+   "pid": 5003,
+   "ntok": 1,
+   "dob_fifa": "1970-06-19",
+   "club": "AS Roma",
+   "year": 2002,
+   "league": "ITA-SA|2002-03",
+   "club_compat": false,
+   "versions": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "name": "Adriano",
+   "dob": "1982-02-17",
+   "capa": "dob_cercano",
+   "fifa_name": "Adriano",
+   "pid": 106019,
+   "ntok": 1,
+   "dob_fifa": "1982-02-07",
+   "club": "Parma FC",
+   "year": 2002,
+   "league": "ITA-SA|2002-03",
+   "club_compat": false,
+   "versions": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "name": "Israel",
+   "dob": "1979-01-22",
+   "capa": "dob_cercano",
+   "fifa_name": "Israel",
+   "pid": 110110,
+   "ntok": 1,
+   "dob_fifa": "1979-01-20",
+   "club": "Celta de Vigo",
+   "year": 2002,
+   "league": "ESP-LL|2002-03",
+   "club_compat": true,
+   "versions": [
+    5,
+    7
+   ]
+  },
+  {
+   "name": "Ronaldo",
+   "dob": "1976-09-18",
+   "capa": "dob_cercano",
+   "fifa_name": "Ronaldo",
+   "pid": 37576,
+   "ntok": 1,
+   "dob_fifa": "1976-09-22",
+   "club": "Real Madrid CF",
+   "year": 2002,
+   "league": "ESP-LL|2002-03",
+   "club_compat": true,
+   "versions": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "name": "Pedro Santos",
+   "dob": "1976-06-20",
+   "capa": "dob_cercano",
+   "fifa_name": "Pedro Santos",
+   "pid": 163095,
+   "ntok": 2,
+   "dob_fifa": "1976-06-28",
+   "club": "Boavista F.C.",
+   "year": 2002,
+   "league": "PRT-PL|2002-03",
+   "club_compat": false,
+   "versions": [
+    5,
+    7
+   ]
+  },
+  {
+   "name": "Cléber",
+   "dob": "1980-05-23",
+   "capa": "dob_cercano",
+   "fifa_name": "Cléber",
+   "pid": 163001,
+   "ntok": 1,
+   "dob_fifa": "1980-05-03",
+   "club": "C.D. Nacional",
+   "year": 2002,
+   "league": "PRT-PL|2002-03",
+   "club_compat": true,
+   "versions": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "name": "Per Karlsson",
+   "dob": "1986-01-12",
+   "capa": "dob_cercano",
+   "fifa_name": "Per Karlsson",
+   "pid": 176717,
+   "ntok": 2,
+   "dob_fifa": "1986-01-02",
+   "club": "AIK Fotboll",
+   "year": 2002,
+   "league": "SWE-L1|2002-03",
+   "club_compat": true,
+   "versions": [
+    7,
+    9,
+    10,
+    11
+   ]
+  },
+  {
+   "name": "Wesley",
+   "dob": "1987-06-26",
+   "capa": "dob_cercano",
+   "fifa_name": "Wesley Lopes Beltrame",
+   "pid": 186600,
+   "ntok": 1,
+   "dob_fifa": "1987-06-24",
+   "club": "SV Werder Bremen",
+   "year": 2010,
+   "league": "DEU-BL|2010-11",
+   "club_compat": true,
+   "versions": [
+    9,
+    10,
+    11,
+    13
+   ]
+  },
+  {
+   "name": "Wendel",
+   "dob": "1982-04-28",
+   "capa": "dob_cercano",
+   "fifa_name": "Wendell",
+   "pid": 135472,
+   "ntok": 1,
+   "dob_fifa": "1982-04-08",
+   "club": "FC Girondins de Bordeaux",
+   "year": 2010,
+   "league": "FRA-L1|2010-11",
+   "club_compat": true,
+   "versions": [
+    5,
+    6,
+    8,
+    9
+   ]
+  },
+  {
+   "name": "Francisco Javier Rodríguez",
+   "dob": "1981-10-10",
+   "capa": "dob_cercano",
+   "fifa_name": "Francisco Javier Rodríguez Pinedo",
+   "pid": 156434,
+   "ntok": 3,
+   "dob_fifa": "1981-10-20",
+   "club": "PSV Eindhoven",
+   "year": 2010,
+   "league": "NLD-ED|2010-11",
+   "club_compat": true,
+   "versions": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "name": "Balázs Tóth",
+   "dob": "1981-09-24",
+   "capa": "dob_cercano",
+   "fifa_name": "Balázs Tóth",
+   "pid": 157278,
+   "ntok": 2,
+   "dob_fifa": "1981-09-23",
+   "club": "VVV-Venlo",
+   "year": 2010,
+   "league": "NLD-ED|2010-11",
+   "club_compat": true,
+   "versions": [
+    5,
+    6,
+    8,
+    9
+   ]
+  },
+  {
+   "name": "Alexandru Ioniță",
+   "dob": "1994-12-14",
+   "capa": "dob_cercano",
+   "fifa_name": "Alexandru Cornel Ioniță",
+   "pid": 233874,
+   "ntok": 2,
+   "dob_fifa": "1994-12-15",
+   "club": "FC Rapid București",
+   "year": 2010,
+   "league": "ROU-L1|2010-11",
+   "club_compat": true,
+   "versions": [
+    20,
+    21,
+    23,
+    24
+   ]
+  },
+  {
+   "name": "Júlio César",
+   "dob": "1980-02-26",
+   "capa": "dob_cercano",
+   "fifa_name": "Júlio César",
+   "pid": 147449,
+   "ntok": 2,
+   "dob_fifa": "1980-02-02",
+   "club": "Gaziantepspor",
+   "year": 2010,
+   "league": "TUR-SL|2010-11",
+   "club_compat": true,
+   "versions": [
+    5,
+    7,
+    8,
+    10
+   ]
+  },
+  {
+   "name": "Paul Robinson",
+   "dob": "1978-12-17",
+   "capa": "dob_cercano",
+   "fifa_name": "Paul Robinson",
+   "pid": 159490,
+   "ntok": 2,
+   "dob_fifa": "1978-12-14",
+   "club": "Bolton Wanderers F.C.",
+   "year": 2010,
+   "league": "ENG-PL|2010-11",
+   "club_compat": true,
+   "versions": [
+    5,
+    7,
+    8,
+    9
+   ]
+  },
+  {
+   "name": "Marek Čech",
+   "dob": "1983-01-26",
+   "capa": "dob_cercano",
+   "fifa_name": "Marek Cech",
+   "pid": 162048,
+   "ntok": 2,
+   "dob_fifa": "1983-01-18",
+   "club": "West Bromwich Albion F.C.",
+   "year": 2010,
+   "league": "ENG-PL|2010-11",
+   "club_compat": true,
+   "versions": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "name": "Jonathan dos Santos",
+   "dob": "1990-04-26",
+   "capa": "dob_cercano",
+   "fifa_name": "Jonathan dos Santos Ramírez",
+   "pid": 170370,
+   "ntok": 2,
+   "dob_fifa": "1990-04-04",
+   "club": "FC Barcelona",
+   "year": 2010,
+   "league": "ESP-LL|2010-11",
+   "club_compat": true,
+   "versions": [
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "name": "David Ferreira",
+   "dob": "1979-08-09",
+   "capa": "dob_cercano",
+   "fifa_name": "David Arturo Ferreira Rico",
+   "pid": 176380,
+   "ntok": 2,
+   "dob_fifa": "1979-08-08",
+   "club": "Club Athletico Paranaense",
+   "year": 2010,
+   "league": "BRA-SA|2010-11",
+   "club_compat": true,
+   "versions": [
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  {
+   "name": "Éverton Santos",
+   "dob": "1986-10-12",
+   "capa": "dob_cercano",
+   "fifa_name": "Éverton Leandro dos Santos Pinto",
+   "pid": 182107,
+   "ntok": 2,
+   "dob_fifa": "1986-10-14",
+   "club": "Goiás Esporte Clube",
+   "year": 2010,
+   "league": "BRA-SA|2010-11",
+   "club_compat": false,
+   "versions": [
+    8,
+    9,
+    11,
+    12
+   ]
+  },
+  {
+   "name": "Jonas",
+   "dob": "1987-11-10",
+   "capa": "dob_cercano",
+   "fifa_name": "Jonas Rygg",
+   "pid": 181723,
+   "ntok": 1,
+   "dob_fifa": "1987-11-25",
+   "club": "SC Internacional",
+   "year": 2010,
+   "league": "BRA-SA|2010-11",
+   "club_compat": false,
+   "versions": [
+    8
+   ]
+  },
+  {
+   "name": "Orlando",
+   "dob": "1981-02-26",
+   "capa": "dob_cercano",
+   "fifa_name": "Orlando",
+   "pid": 159320,
+   "ntok": 1,
+   "dob_fifa": "1981-02-27",
+   "club": "Royal Charleroi SC",
+   "year": 2006,
+   "league": "BEL-PL|2006-07",
+   "club_compat": true,
+   "versions": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "name": "Ibrahima Diallo",
+   "dob": "1985-09-16",
+   "capa": "dob_cercano",
+   "fifa_name": "Ibrahima Diallo",
+   "pid": 169800,
+   "ntok": 2,
+   "dob_fifa": "1985-09-26",
+   "club": "Royal Charleroi SC",
+   "year": 2006,
+   "league": "BEL-PL|2006-07",
+   "club_compat": true,
+   "versions": [
+    7,
+    8,
+    10,
+    15
+   ]
+  },
+  {
+   "name": "Mateus",
+   "dob": "1984-06-18",
+   "capa": "dob_cercano",
+   "fifa_name": "Mateus Galiano da Costa",
+   "pid": 175391,
+   "ntok": 1,
+   "dob_fifa": "1984-06-19",
+   "club": "Boavista F.C.",
+   "year": 2007,
+   "league": "PRT-PL|2007-08",
+   "club_compat": true,
+   "versions": [
+    9,
+    10,
+    11,
+    12
+   ]
+  },
+  {
+   "name": "Fabricio",
+   "dob": "1987-12-31",
+   "capa": "dob_cercano",
+   "fifa_name": "Fabricio Martín Agosto Ramírez",
+   "pid": 177723,
+   "ntok": 1,
+   "dob_fifa": "1987-12-17",
+   "club": "Deportivo de La Coruña",
+   "year": 2007,
+   "league": "ESP-LL|2007-08",
+   "club_compat": true,
+   "versions": [
+    9,
+    10,
+    11,
+    12
+   ]
+  },
+  {
+   "name": "Román Martínez",
+   "dob": "1983-03-27",
+   "capa": "dob_cercano",
+   "fifa_name": "Román Fernando Martínez",
+   "pid": 142950,
+   "ntok": 2,
+   "dob_fifa": "1983-03-29",
+   "club": "RCD Espanyol",
+   "year": 2008,
+   "league": "ESP-LL|2008-09",
+   "club_compat": true,
+   "versions": [
+    9,
+    10,
+    14,
+    15
+   ]
+  },
+  {
+   "name": "Lima",
+   "dob": "1983-05-11",
+   "capa": "dob_cercano",
+   "fifa_name": "William Júnior Salles de Lima Souza",
+   "pid": 155584,
+   "ntok": 1,
+   "dob_fifa": "1983-05-14",
+   "club": "C.F. Os Belenenses",
+   "year": 2009,
+   "league": "PRT-PL|2009-10",
+   "club_compat": false,
+   "versions": [
+    5,
+    6,
+    8,
+    10
+   ]
+  },
+  {
+   "name": "Keko",
+   "dob": "1991-12-28",
+   "capa": "dob_cercano",
+   "fifa_name": "Sergio Gontán Gallardo",
+   "pid": 194174,
+   "ntok": 1,
+   "dob_fifa": "1991-12-27",
+   "club": "Real Valladolid",
+   "year": 2009,
+   "league": "ESP-LL|2009-10",
+   "club_compat": true,
+   "versions": [
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "name": "Adriano Duarte",
+   "dob": "1980-01-30",
+   "capa": "dob_cercano",
+   "fifa_name": "Adriano",
+   "pid": 152769,
+   "ntok": 2,
+   "dob_fifa": "1980-01-29",
+   "club": "RAEC Mons (1910)",
+   "year": 2007,
+   "league": "BEL-PL|2007-08",
+   "club_compat": true,
+   "versions": [
+    5,
+    8,
+    9,
+    10
+   ]
+  },
+  {
+   "name": "Cristian Díaz",
+   "dob": "1989-05-16",
+   "capa": "dob_cercano",
+   "fifa_name": "Cristian Hernán Díaz",
+   "pid": 215072,
+   "ntok": 2,
+   "dob_fifa": "1989-05-26",
+   "club": "Newell's Old Boys",
+   "year": 2010,
+   "league": "ARG-PD|2010-11",
+   "club_compat": true,
+   "versions": [
+    14,
+    15,
+    16,
+    20
+   ]
+  },
+  {
+   "name": "Derlis González",
+   "dob": "1994-03-20",
+   "capa": "dob_cercano",
+   "fifa_name": "Derlis Alberto González Galeano",
+   "pid": 209523,
+   "ntok": 2,
+   "dob_fifa": "1994-03-23",
+   "club": "Club Rubio Ñu",
+   "year": 2010,
+   "league": "PRY-L1|2010-11",
+   "club_compat": true,
+   "versions": [
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "name": "Rafael García",
+   "dob": "1989-01-06",
+   "capa": "dob_cercano",
+   "fifa_name": "Rafael García Casanova",
+   "pid": 226434,
+   "ntok": 2,
+   "dob_fifa": "1989-01-16",
+   "club": "Rampla Juniors",
+   "year": 2010,
+   "league": "URY-L1|2010-11",
+   "club_compat": false,
+   "versions": [
+    15,
+    16,
+    18,
+    20
+   ]
+  },
+  {
+   "name": "Maicon",
+   "dob": "1988-05-08",
+   "capa": "dob_cercano",
+   "fifa_name": "Maicon Silva",
+   "pid": 223356,
+   "ntok": 1,
+   "dob_fifa": "1988-05-25",
+   "club": "FC Volyn Lutsk",
+   "year": 2010,
+   "league": "UKR-L1|2010-11",
+   "club_compat": false,
+   "versions": [
+    14
+   ]
+  },
+  {
+   "name": "Carlos Castro",
+   "dob": "1978-09-10",
+   "capa": "dob_cercano",
+   "fifa_name": "Carlos Ernesto Castro",
+   "pid": 182873,
+   "ntok": 2,
+   "dob_fifa": "1978-09-24",
+   "club": "FC Rubin Kazan",
+   "year": 2003,
+   "league": "RUS-L1|2003-04",
+   "club_compat": false,
+   "versions": [
+    9
+   ]
+  },
+  {
+   "name": "Luis Muriel",
+   "dob": "1991-04-16",
+   "capa": "dob_cercano",
+   "fifa_name": "Luis Fernando Muriel Fruto",
+   "pid": 199110,
+   "ntok": 2,
+   "dob_fifa": "1991-04-18",
+   "club": "US Lecce",
+   "year": 2011,
+   "league": "ITA-SA|2011-12",
+   "club_compat": true,
+   "versions": [
+    11,
+    12,
+    13,
+    14
+   ]
+  },
+  {
+   "name": "Guillermo Ortiz",
+   "dob": "1992-08-09",
+   "capa": "dob_cercano",
+   "fifa_name": "Guillermo Luis Ortiz",
+   "pid": 215070,
+   "ntok": 2,
+   "dob_fifa": "1992-08-01",
+   "club": "Newell's Old Boys",
+   "year": 2011,
+   "league": "ARG-PD|2011-12",
+   "club_compat": true,
+   "versions": [
+    14,
+    15,
+    16,
+    17
+   ]
+  },
+  {
+   "name": "Roberto Torres",
+   "dob": "1989-03-07",
+   "capa": "dob_cercano",
+   "fifa_name": "Roberto Torres Morales",
+   "pid": 206651,
+   "ntok": 2,
+   "dob_fifa": "1989-03-17",
+   "club": "CA Osasuna",
+   "year": 2011,
+   "league": "ESP-LL|2011-12",
+   "club_compat": true,
+   "versions": [
+    13,
+    14,
+    15,
+    16
+   ]
+  },
+  {
+   "name": "Giovanni Hernández",
+   "dob": "1976-06-17",
+   "capa": "dob_cercano",
+   "fifa_name": "Giovanni Hernández Soto",
+   "pid": 143044,
+   "ntok": 2,
+   "dob_fifa": "1976-06-16",
+   "club": "Atlético Junior",
+   "year": 2011,
+   "league": "COL-L1|2011-12",
+   "club_compat": false,
+   "versions": [
+    15
+   ]
+  },
+  {
+   "name": "Moisés",
+   "dob": "1988-03-07",
+   "capa": "dob_cercano",
+   "fifa_name": "Moisés Lima Magalhães",
+   "pid": 195412,
+   "ntok": 1,
+   "dob_fifa": "1988-03-17",
+   "club": "América Futebol Clube (MG)",
+   "year": 2011,
+   "league": "BRA-SA|2011-12",
+   "club_compat": false,
+   "versions": [
+    12,
+    13,
+    14,
+    19
+   ]
+  },
+  {
+   "name": "Diego Rosa",
+   "dob": "1989-03-22",
+   "capa": "dob_cercano",
+   "fifa_name": "Diego Rosa",
+   "pid": 202402,
+   "ntok": 2,
+   "dob_fifa": "1989-03-23",
+   "club": "CR Vasco da Gama",
+   "year": 2011,
+   "league": "BRA-SA|2011-12",
+   "club_compat": true,
+   "versions": [
+    12
+   ]
+  },
+  {
+   "name": "Roberto",
+   "dob": "1990-12-04",
+   "capa": "dob_cercano",
+   "fifa_name": "Jarchinio Angelo Roberto Antonia",
+   "pid": 201450,
+   "ntok": 1,
+   "dob_fifa": "1990-12-27",
+   "club": "Esporte Clube Bahia",
+   "year": 2011,
+   "league": "BRA-SA|2011-12",
+   "club_compat": false,
+   "versions": [
+    14,
+    15,
+    16,
+    17
+   ]
+  },
+  {
+   "name": "Aloísio",
+   "dob": "1988-06-10",
+   "capa": "dob_cercano",
+   "fifa_name": "洛国富",
+   "pid": 204943,
+   "ntok": 1,
+   "dob_fifa": "1988-06-19",
+   "club": "Figueirense FC",
+   "year": 2011,
+   "league": "BRA-SA|2011-12",
+   "club_compat": false,
+   "versions": [
+    12,
+    13,
+    21
+   ]
+  },
+  {
+   "name": "Romario",
+   "dob": "1990-05-09",
+   "capa": "dob_cercano",
+   "fifa_name": "Romario Javier Caicedo Ante",
+   "pid": 254229,
+   "ntok": 1,
+   "dob_fifa": "1990-05-23",
+   "club": "Persipura Jayapura",
+   "year": 2010,
+   "league": "IDN-L1|2010-11",
+   "club_compat": false,
+   "versions": [
+    20,
+    21,
+    22,
+    23
+   ]
+  },
+  {
+   "name": "Alex",
+   "dob": "1983-04-16",
+   "capa": "dob_cercano",
+   "fifa_name": "Alex",
+   "pid": 189528,
+   "ntok": 1,
+   "dob_fifa": "1983-04-07",
+   "club": "Kashima Antlers",
+   "year": 2011,
+   "league": "JPN-L1|2011-12",
+   "club_compat": false,
+   "versions": [
+    9,
+    10
+   ]
+  },
+  {
+   "name": "Rafał Grzelak",
+   "dob": "1988-08-07",
+   "capa": "dob_cercano",
+   "fifa_name": "Rafał Grzelak",
+   "pid": 179051,
+   "ntok": 2,
+   "dob_fifa": "1988-08-06",
+   "club": "Wisła Płock",
+   "year": 2006,
+   "league": "POL-L1|2006-07",
+   "club_compat": true,
+   "versions": [
+    8,
+    15,
+    16,
+    17
+   ]
+  },
+  {
+   "name": "Maurício",
+   "dob": "1988-09-20",
+   "capa": "dob_cercano",
+   "fifa_name": "Maurício dos Santos Nascimento",
+   "pid": 187324,
+   "ntok": 1,
+   "dob_fifa": "1988-09-02",
+   "club": "SS Lazio",
+   "year": 2014,
+   "league": "ITA-SA|2014-15",
+   "club_compat": true,
+   "versions": [
+    9,
+    10,
+    14,
+    15
+   ]
+  },
+  {
+   "name": "Filipe Ferreira",
+   "dob": "1990-09-27",
+   "capa": "dob_cercano",
+   "fifa_name": "Filipe Miguel Neves Ferreira",
+   "pid": 215665,
+   "ntok": 2,
+   "dob_fifa": "1990-09-09",
+   "club": "C.F. Os Belenenses",
+   "year": 2014,
+   "league": "PRT-PL|2014-15",
+   "club_compat": true,
+   "versions": [
+    14,
+    15,
+    16,
+    17
+   ]
+  },
+  {
+   "name": "Nano",
+   "dob": "1984-10-27",
+   "capa": "dob_cercano",
+   "fifa_name": "Mariano González Maroto",
+   "pid": 176023,
+   "ntok": 1,
+   "dob_fifa": "1984-10-17",
+   "club": "Panathinaikos F.C.",
+   "year": 2014,
+   "league": "GRC-L1|2014-15",
+   "club_compat": true,
+   "versions": [
+    8,
+    10,
+    13,
+    14
+   ]
+  },
+  {
+   "name": "Álex López",
+   "dob": "1988-01-11",
+   "capa": "dob_cercano",
+   "fifa_name": "Alejandro López Sánchez",
+   "pid": 172716,
+   "ntok": 2,
+   "dob_fifa": "1988-01-01",
+   "club": "Celta de Vigo",
+   "year": 2014,
+   "league": "ESP-LL|2014-15",
+   "club_compat": true,
+   "versions": [
+    11,
+    12,
+    13,
+    14
+   ]
+  },
+  {
+   "name": "Daniel Moreno",
+   "dob": "1995-01-10",
+   "capa": "dob_cercano",
+   "fifa_name": "Daniel Moreno Mosquera",
+   "pid": 244636,
+   "ntok": 2,
+   "dob_fifa": "1995-01-15",
+   "club": "Atlético Junior",
+   "year": 2014,
+   "league": "COL-L1|2014-15",
+   "club_compat": true,
+   "versions": [
+    19,
+    20,
+    21
+   ]
+  },
+  {
+   "name": "Lawrence Thomas",
+   "dob": "1992-05-09",
+   "capa": "dob_cercano",
+   "fifa_name": "Lawrence Andrew Kingsley Thomas",
+   "pid": 203423,
+   "ntok": 2,
+   "dob_fifa": "1992-05-05",
+   "club": "Melbourne Victory FC",
+   "year": 2014,
+   "league": "AUS-L1|2014-15",
+   "club_compat": true,
+   "versions": [
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "name": "Fabio Pereira",
+   "dob": "1991-10-19",
+   "capa": "dob+translit",
+   "fifa_name": "Flávio Nunes Ferreira",
+   "pid": 205545,
+   "ntok": 0,
+   "dob_fifa": "1991-10-19",
+   "club": "Seattle Sounders FC",
+   "year": 2014,
+   "league": "USA-MLS|2014-15",
+   "club_compat": false,
+   "versions": [
+    13,
+    14,
+    15,
+    16
+   ]
+  },
+  {
+   "name": "Moisés Corozo",
+   "dob": "1992-10-20",
+   "capa": "dob_cercano",
+   "fifa_name": "Moisés David Corozo Cañizares",
+   "pid": 253321,
+   "ntok": 2,
+   "dob_fifa": "1992-10-25",
+   "club": "Deportivo Cuenca",
+   "year": 2014,
+   "league": "ECU-L1|2014-15",
+   "club_compat": false,
+   "versions": [
+    20,
+    21,
+    22,
+    23
+   ]
+  },
+  {
+   "name": "Emiliano Martínez",
+   "dob": "1992-09-01",
+   "capa": "dob_cercano",
+   "fifa_name": "Damián Emiliano Martínez",
+   "pid": 202811,
+   "ntok": 2,
+   "dob_fifa": "1992-09-02",
+   "club": "Arsenal F.C.",
+   "year": 2016,
+   "league": "ENG-PL|2016-17",
+   "club_compat": true,
+   "versions": [
+    13,
+    14,
+    15,
+    16
+   ]
+  },
+  {
+   "name": "Max Svensson",
+   "dob": "1998-06-19",
+   "capa": "dob_cercano",
+   "fifa_name": "Max Johan Erik Svensson",
+   "pid": 235197,
+   "ntok": 2,
+   "dob_fifa": "1998-06-18",
+   "club": "Helsingborgs IF",
+   "year": 2016,
+   "league": "SWE-L1|2016-17",
+   "club_compat": true,
+   "versions": [
+    20,
+    21,
+    22,
+    25
+   ]
+  },
+  {
+   "name": "Daniel Muñoz",
+   "dob": "1996-05-25",
+   "capa": "dob_cercano",
+   "fifa_name": "Daniel Muñoz Mejía",
+   "pid": 237646,
+   "ntok": 2,
+   "dob_fifa": "1996-05-26",
+   "club": "Águilas Doradas",
+   "year": 2016,
+   "league": "COL-L1|2016-17",
+   "club_compat": true,
+   "versions": [
+    18,
+    19,
+    20,
+    21
+   ]
+  },
+  {
+   "name": "Gonzalo Di Renzo",
+   "dob": "1995-12-12",
+   "capa": "dob_cercano",
+   "fifa_name": "Gonzalo Ignacio Di Renzo",
+   "pid": 227823,
+   "ntok": 2,
+   "dob_fifa": "1995-12-30",
+   "club": "Club Atlético Lanús",
+   "year": 2016,
+   "league": "ARG-PD|2016-17",
+   "club_compat": true,
+   "versions": [
+    16,
+    17,
+    18,
+    19
+   ]
+  },
+  {
+   "name": "Matías Sosa",
+   "dob": "1995-07-05",
+   "capa": "dob_cercano",
+   "fifa_name": "Matías Andrés Sosa",
+   "pid": 231558,
+   "ntok": 2,
+   "dob_fifa": "1995-07-06",
+   "club": "Defensa y Justicia",
+   "year": 2016,
+   "league": "ARG-PD|2016-17",
+   "club_compat": true,
+   "versions": [
+    18
+   ]
+  },
+  {
+   "name": "Patrick Schmidt",
+   "dob": "1998-07-22",
+   "capa": "dob_cercano",
+   "fifa_name": "Patrick Schmidt",
+   "pid": 235301,
+   "ntok": 2,
+   "dob_fifa": "1998-07-01",
+   "club": "Admira Wacker",
+   "year": 2014,
+   "league": "AUT-L1|2014-15",
+   "club_compat": true,
+   "versions": [
+    17,
+    18,
+    19,
+    20
+   ]
+  },
+  {
+   "name": "Ahmed Hamoudi",
+   "dob": "1990-07-30",
+   "capa": "dob_cercano",
+   "fifa_name": "Ahmed Mohamed Bekhit Abdelgaber",
+   "pid": 219913,
+   "ntok": 2,
+   "dob_fifa": "1990-07-21",
+   "club": "Al Ahly SC",
+   "year": 2017,
+   "league": "EGY-L1|2017-18",
+   "club_compat": false,
+   "versions": [
+    15
+   ]
+  },
+  {
+   "name": "Léo",
+   "dob": "1995-03-23",
+   "capa": "dob_cercano",
+   "fifa_name": "Leonardo César Jardim",
+   "pid": 226085,
+   "ntok": 1,
+   "dob_fifa": "1995-03-20",
+   "club": "Associação Atlética Ponte Preta",
+   "year": 2017,
+   "league": "BRA-SA|2017-18",
+   "club_compat": false,
+   "versions": [
+    16,
+    19,
+    20,
+    21
+   ]
+  },
+  {
+   "name": "Lourenço",
+   "dob": "1997-09-07",
+   "capa": "dob_cercano",
+   "fifa_name": "André Lourenço Duarte",
+   "pid": 270370,
+   "ntok": 1,
+   "dob_fifa": "1997-09-12",
+   "club": "Avaí FC",
+   "year": 2017,
+   "league": "BRA-SA|2017-18",
+   "club_compat": false,
+   "versions": [
+    23
+   ]
+  },
+  {
+   "name": "Marcos Vinícius",
+   "dob": "1994-12-24",
+   "capa": "dob_cercano",
+   "fifa_name": "Marcos Vinícius de Jesus Araújo",
+   "pid": 208844,
+   "ntok": 2,
+   "dob_fifa": "1994-12-26",
+   "club": "Botafogo FR",
+   "year": 2017,
+   "league": "BRA-SA|2017-18",
+   "club_compat": false,
+   "versions": [
+    13,
+    14,
+    16
+   ]
+  },
+  {
+   "name": "Pedro",
+   "dob": "1997-06-20",
+   "capa": "dob_cercano",
+   "fifa_name": "Zé Pedro",
+   "pid": 278668,
+   "ntok": 1,
+   "dob_fifa": "1997-06-06",
+   "club": "Fluminense FC",
+   "year": 2017,
+   "league": "BRA-SA|2017-18",
+   "club_compat": false,
+   "versions": [
+    25,
+    26
+   ]
+  },
+  {
+   "name": "Maycon",
+   "dob": "1997-07-15",
+   "capa": "dob_cercano",
+   "fifa_name": "Maycon de Andrade Barberan",
+   "pid": 234701,
+   "ntok": 1,
+   "dob_fifa": "1997-07-13",
+   "club": "SC Corinthians Paulista",
+   "year": 2017,
+   "league": "BRA-SA|2017-18",
+   "club_compat": false,
+   "versions": [
+    19,
+    20,
+    21,
+    22
+   ]
+  },
+  {
+   "name": "Artur",
+   "dob": "1994-08-05",
+   "capa": "dob_cercano",
+   "fifa_name": "Artur Jorge Marques Amorim",
+   "pid": 236505,
+   "ntok": 1,
+   "dob_fifa": "1994-08-14",
+   "club": "SC Internacional",
+   "year": 2016,
+   "league": "BRA-SA|2016-17",
+   "club_compat": false,
+   "versions": [
+    17,
+    19,
+    20,
+    22
+   ]
+  },
+  {
+   "name": "Sebastián Díaz",
+   "dob": "1996-02-26",
+   "capa": "dob_cercano",
+   "fifa_name": "Sebastián Díaz Aracena",
+   "pid": 234518,
+   "ntok": 2,
+   "dob_fifa": "1996-02-23",
+   "club": "Deportes Temuco",
+   "year": 2016,
+   "league": "CHL-L1|2016-17",
+   "club_compat": true,
+   "versions": [
+    17,
+    19
+   ]
+  },
+  {
+   "name": "Andrei Vlad",
+   "dob": "1999-04-15",
+   "capa": "dob_cercano",
+   "fifa_name": "Andrei Daniel Vlad",
+   "pid": 248018,
+   "ntok": 2,
+   "dob_fifa": "1999-04-17",
+   "club": "CS Universitatea Craiova",
+   "year": 2016,
+   "league": "ROU-L1|2016-17",
+   "club_compat": false,
+   "versions": [
+    20,
+    21,
+    22,
+    23
+   ]
+  },
+  {
+   "name": "Richard Sánchez",
+   "dob": "1996-03-30",
+   "capa": "dob_cercano",
+   "fifa_name": "Richard Rafael Sánchez Guerrero",
+   "pid": 248872,
+   "ntok": 2,
+   "dob_fifa": "1996-03-29",
+   "club": "Club Olimpia",
+   "year": 2017,
+   "league": "PRY-L1|2017-18",
+   "club_compat": true,
+   "versions": [
+    20,
+    21,
+    22,
+    26
+   ]
+  },
+  {
+   "name": "Lorran",
+   "dob": "1996-01-28",
+   "capa": "dob_cercano",
+   "fifa_name": "Lorran de Oliveira Quintanilha",
+   "pid": 230790,
+   "ntok": 1,
+   "dob_fifa": "1996-01-08",
+   "club": "Pafos FC",
+   "year": 2018,
+   "league": "CYP-L1|2018-19",
+   "club_compat": false,
+   "versions": [
+    16
+   ]
+  },
+  {
+   "name": "Ahmed Suhail",
+   "dob": "1999-02-08",
+   "capa": "dob_cercano",
+   "fifa_name": "Ahmed Suhail Al Hamawendeأحمد سهيل",
+   "pid": 268986,
+   "ntok": 2,
+   "dob_fifa": "1999-02-09",
+   "club": "Al Ahli SC (Doha)",
+   "year": 2018,
+   "league": "QAT-L1|2018-19",
+   "club_compat": false,
+   "versions": [
+    26
+   ]
+  },
+  {
+   "name": "Luismi",
+   "dob": "1992-05-05",
+   "capa": "dob_cercano",
+   "fifa_name": "Luis Miguel Sánchez Benítez",
+   "pid": 220638,
+   "ntok": 1,
+   "dob_fifa": "1992-05-01",
+   "club": "Real Valladolid",
+   "year": 2018,
+   "league": "ESP-LL|2018-19",
+   "club_compat": true,
+   "versions": [
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "name": "Francisco Álvarez",
+   "dob": "2000-02-26",
+   "capa": "dob_cercano",
+   "fifa_name": "Francisco Fabián Álvarez",
+   "pid": 242569,
+   "ntok": 2,
+   "dob_fifa": "2000-02-17",
+   "club": "San Martín de San Juan",
+   "year": 2018,
+   "league": "ARG-PD|2018-19",
+   "club_compat": false,
+   "versions": [
+    23,
+    24,
+    25,
+    26
+   ]
+  },
+  {
+   "name": "Bruno",
+   "dob": "2001-06-10",
+   "capa": "dob_cercano",
+   "fifa_name": "Bruno Miguel Ferreira Rodrigues",
+   "pid": 260167,
+   "ntok": 1,
+   "dob_fifa": "2001-06-08",
+   "club": "Al Jazira Club",
+   "year": 2019,
+   "league": "ARE-L1|2019-20",
+   "club_compat": false,
+   "versions": [
+    22,
+    23,
+    24
+   ]
+  },
+  {
+   "name": "Tobias Carlsson",
+   "dob": "1995-07-25",
+   "capa": "dob_cercano",
+   "fifa_name": "Tobias Carlsson",
+   "pid": 254282,
+   "ntok": 2,
+   "dob_fifa": "1995-07-28",
+   "club": "BK Häcken",
+   "year": 2020,
+   "league": "SWE-L1|2020-21",
+   "club_compat": true,
+   "versions": [
+    21,
+    22,
+    23,
+    24
+   ]
+  },
+  {
+   "name": "Carlos Garcés",
+   "dob": "2001-10-11",
+   "capa": "dob_cercano",
+   "fifa_name": "Carlos Emiro Garcés Torres",
+   "pid": 273826,
+   "ntok": 2,
+   "dob_fifa": "2001-10-01",
+   "club": "Deportivo Pereira",
+   "year": 2020,
+   "league": "COL-L1|2020-21",
+   "club_compat": true,
+   "versions": [
+    24,
+    26
+   ]
+  },
+  {
+   "name": "Andrés Gómez",
+   "dob": "2002-09-12",
+   "capa": "dob_cercano",
+   "fifa_name": "Carlos Andrés Gómez",
+   "pid": 266674,
+   "ntok": 2,
+   "dob_fifa": "2002-09-22",
+   "club": "Millonarios F.C.",
+   "year": 2020,
+   "league": "COL-L1|2020-21",
+   "club_compat": false,
+   "versions": [
+    24,
+    25
+   ]
+  },
+  {
+   "name": "Carlos Vinícius",
+   "dob": "1995-03-25",
+   "capa": "dob_cercano",
+   "fifa_name": "Carlos Vinícius Alves Morais",
+   "pid": 244621,
+   "ntok": 2,
+   "dob_fifa": "1995-03-22",
+   "club": "Tottenham Hotspur F.C.",
+   "year": 2020,
+   "league": "ENG-PL|2020-21",
+   "club_compat": false,
+   "versions": [
+    19,
+    20,
+    21,
+    22
+   ]
+  },
+  {
+   "name": "Jota",
+   "dob": "1999-03-30",
+   "capa": "dob_cercano",
+   "fifa_name": "João Pedro Neves Filipe",
+   "pid": 234570,
+   "ntok": 1,
+   "dob_fifa": "1999-03-29",
+   "club": "Real Valladolid",
+   "year": 2020,
+   "league": "ESP-LL|2020-21",
+   "club_compat": false,
+   "versions": [
+    19,
+    20,
+    21,
+    22
+   ]
+  },
+  {
+   "name": "Óscar Gil",
+   "dob": "1998-04-26",
+   "capa": "dob_cercano",
+   "fifa_name": "Óscar Gil Regaño",
+   "pid": 246284,
+   "ntok": 2,
+   "dob_fifa": "1998-04-28",
+   "club": "RCD Espanyol",
+   "year": 2021,
+   "league": "ESP-LL|2021-22",
+   "club_compat": true,
+   "versions": [
+    20,
+    21,
+    22,
+    23
+   ]
+  },
+  {
+   "name": "Tomás Romero",
+   "dob": "2000-12-12",
+   "capa": "dob_cercano",
+   "fifa_name": "Tomas Lían Romero Keubler",
+   "pid": 260918,
+   "ntok": 2,
+   "dob_fifa": "2000-12-19",
+   "club": "Los Angeles FC",
+   "year": 2021,
+   "league": "USA-MLS|2021-22",
+   "club_compat": true,
+   "versions": [
+    22,
+    23,
+    24,
+    25
+   ]
+  },
+  {
+   "name": "Pedro",
+   "dob": "1999-01-01",
+   "capa": "dob_cercano",
+   "fifa_name": "João Pedro Eira Antunes Silva",
+   "pid": 270585,
+   "ntok": 1,
+   "dob_fifa": "1999-01-14",
+   "club": "América Futebol Clube (MG)",
+   "year": 2018,
+   "league": "BRA-SA|2018-19",
+   "club_compat": false,
+   "versions": [
+    23,
+    24,
+    25
+   ]
+  },
+  {
+   "name": "Jair",
+   "dob": "1994-08-26",
+   "capa": "dob_cercano",
+   "fifa_name": "Jair Tavares da Silva",
+   "pid": 260183,
+   "ntok": 1,
+   "dob_fifa": "1994-08-03",
+   "club": "Sport Club do Recife",
+   "year": 2018,
+   "league": "BRA-SA|2018-19",
+   "club_compat": false,
+   "versions": [
+    22,
+    23,
+    24,
+    26
+   ]
+  },
+  {
+   "name": "Santiago Silva",
+   "dob": "1999-05-11",
+   "capa": "dob_cercano",
+   "fifa_name": "Santiago Ibraim Silva Azambuja",
+   "pid": 272417,
+   "ntok": 2,
+   "dob_fifa": "1999-05-01",
+   "club": "Boston River",
+   "year": 2018,
+   "league": "URY-L1|2018-19",
+   "club_compat": false,
+   "versions": [
+    26
+   ]
+  },
+  {
+   "name": "Armando Méndez",
+   "dob": "1996-03-31",
+   "capa": "dob_cercano",
+   "fifa_name": "Armando Jesús Méndez Alcorta",
+   "pid": 253294,
+   "ntok": 2,
+   "dob_fifa": "1996-03-03",
+   "club": "Centro Atlético Fénix",
+   "year": 2018,
+   "league": "URY-L1|2018-19",
+   "club_compat": false,
+   "versions": [
+    20,
+    21,
+    22,
+    23
+   ]
+  },
+  {
+   "name": "Jefferson",
+   "dob": "1997-01-03",
+   "capa": "dob_cercano",
+   "fifa_name": "Jefferson Virreira",
+   "pid": 260368,
+   "ntok": 1,
+   "dob_fifa": "1997-01-19",
+   "club": "Goiás Esporte Clube",
+   "year": 2019,
+   "league": "BRA-SA|2019-20",
+   "club_compat": false,
+   "versions": [
+    23
+   ]
+  },
+  {
+   "name": "Maximiliano Guerrero",
+   "dob": "2000-01-15",
+   "capa": "dob_cercano",
+   "fifa_name": "Maximiliano Gabriel Guerrero Peña",
+   "pid": 263122,
+   "ntok": 2,
+   "dob_fifa": "2000-01-21",
+   "club": "Club Universidad de Chile",
+   "year": 2019,
+   "league": "CHL-L1|2019-20",
+   "club_compat": true,
+   "versions": [
+    26
+   ]
+  },
+  {
+   "name": "Diego García",
+   "dob": "1996-12-19",
+   "capa": "dob_cercano",
+   "fifa_name": "Diego Gonzalo García Cardozo",
+   "pid": 251831,
+   "ntok": 2,
+   "dob_fifa": "1996-12-29",
+   "club": "Curicó Unido",
+   "year": 2019,
+   "league": "CHL-L1|2019-20",
+   "club_compat": false,
+   "versions": [
+    20,
+    21,
+    22,
+    24
+   ]
+  },
+  {
+   "name": "Hugo",
+   "dob": "2001-09-20",
+   "capa": "dob_cercano",
+   "fifa_name": "Hugo Alberto Pires Cunha",
+   "pid": 276900,
+   "ntok": 1,
+   "dob_fifa": "2001-09-06",
+   "club": "Botafogo FR",
+   "year": 2020,
+   "league": "BRA-SA|2020-21",
+   "club_compat": false,
+   "versions": [
+    24,
+    25,
+    26
+   ]
+  },
+  {
+   "name": "Hugo",
+   "dob": "1997-08-29",
+   "capa": "dob_cercano",
+   "fifa_name": "Hugo Alejandro Magallanes Silveira",
+   "pid": 253288,
+   "ntok": 1,
+   "dob_fifa": "1997-08-26",
+   "club": "Goiás Esporte Clube",
+   "year": 2020,
+   "league": "BRA-SA|2020-21",
+   "club_compat": false,
+   "versions": [
+    22,
+    23,
+    25
+   ]
+  },
+  {
+   "name": "Xavier",
+   "dob": "2000-03-02",
+   "capa": "dob_cercano",
+   "fifa_name": "Maxime Xavier Pau",
+   "pid": 78345,
+   "ntok": 1,
+   "dob_fifa": "2000-03-31",
+   "club": "SC Corinthians Paulista",
+   "year": 2020,
+   "league": "BRA-SA|2020-21",
+   "club_compat": false,
+   "versions": [
+    26
+   ]
+  },
+  {
+   "name": "Danilo",
+   "dob": "2001-04-19",
+   "capa": "dob_cercano",
+   "fifa_name": "Danilo dos Santos de Oliveira",
+   "pid": 273106,
+   "ntok": 1,
+   "dob_fifa": "2001-04-29",
+   "club": "SE Palmeiras",
+   "year": 2020,
+   "league": "BRA-SA|2020-21",
+   "club_compat": false,
+   "versions": [
+    24,
+    25
+   ]
+  },
+  {
+   "name": "Santiago Silva",
+   "dob": "2004-08-20",
+   "capa": "dob_cercano",
+   "fifa_name": "Santiago Fabián Silva Silva",
+   "pid": 273659,
+   "ntok": 2,
+   "dob_fifa": "2004-08-01",
+   "club": "Danubio F.C.",
+   "year": 2020,
+   "league": "URY-L1|2020-21",
+   "club_compat": true,
+   "versions": [
+    24,
+    25
+   ]
+  },
+  {
+   "name": "Stefan Mitrović",
+   "dob": "2002-08-15",
+   "capa": "dob_cercano",
+   "fifa_name": "Stefan Mitrović",
+   "pid": 70922,
+   "ntok": 2,
+   "dob_fifa": "2002-08-16",
+   "club": "FK Radnički Niš",
+   "year": 2018,
+   "league": "SRB-L1|2018-19",
+   "club_compat": false,
+   "versions": [
+    25,
+    26
+   ]
+  },
+  {
+   "name": "Marcelo",
+   "dob": "1991-08-26",
+   "capa": "dob_cercano",
+   "fifa_name": "Leonardo Marcelo Fredes",
+   "pid": 226619,
+   "ntok": 1,
+   "dob_fifa": "1991-08-13",
+   "club": "CR Flamengo",
+   "year": 2015,
+   "league": "BRA-SA|2015-16",
+   "club_compat": false,
+   "versions": [
+    16
+   ]
+  },
+  {
+   "name": "Jonas",
+   "dob": "1991-10-03",
+   "capa": "dob_cercano",
+   "fifa_name": "Jonas Gomes de Sousa",
+   "pid": 227293,
+   "ntok": 1,
+   "dob_fifa": "1991-10-08",
+   "club": "CR Flamengo",
+   "year": 2015,
+   "league": "BRA-SA|2015-16",
+   "club_compat": false,
+   "versions": [
+    19,
+    20,
+    21
+   ]
+  },
+  {
+   "name": "Arthur",
+   "dob": "2003-03-17",
+   "capa": "dob_cercano",
+   "fifa_name": "Arthur Augusto de Matos Soares",
+   "pid": 275028,
+   "ntok": 1,
+   "dob_fifa": "2003-03-01",
+   "club": "América Futebol Clube (MG)",
+   "year": 2022,
+   "league": "BRA-SA|2022-23",
+   "club_compat": false,
+   "versions": [
+    24,
+    25,
+    26
+   ]
+  },
+  {
+   "name": "David Gallardo",
+   "dob": "1997-02-28",
+   "capa": "dob_cercano",
+   "fifa_name": "Jonatan David Gallardo",
+   "pid": 258135,
+   "ntok": 2,
+   "dob_fifa": "1997-02-27",
+   "club": "Club Atlético Sarmiento",
+   "year": 2023,
+   "league": "ARG-PD|2023-24",
+   "club_compat": true,
+   "versions": [
+    21,
+    23,
+    24
+   ]
+  },
+  {
+   "name": "Cristo González",
+   "dob": "1997-10-24",
+   "capa": "dob_cercano",
+   "fifa_name": "Cristo Ramón González Pérez",
+   "pid": 225105,
+   "ntok": 2,
+   "dob_fifa": "1997-10-14",
+   "club": "Umm Salal SC",
+   "year": 2024,
+   "league": "QAT-L1|2024-25",
+   "club_compat": false,
+   "versions": [
+    16,
+    17,
+    18,
+    19
+   ]
+  },
+  {
+   "name": "Juan Gauto",
+   "dob": "2004-06-02",
+   "capa": "dob_cercano",
+   "fifa_name": "Juan Carlos Gauto",
+   "pid": 269599,
+   "ntok": 2,
+   "dob_fifa": "2004-06-01",
+   "club": "Club Atlético Huracán",
+   "year": 2022,
+   "league": "ARG-PD|2022-23",
+   "club_compat": true,
+   "versions": [
+    23,
+    24,
+    25,
+    26
+   ]
+  },
+  {
+   "name": "Ignacio Suárez",
+   "dob": "2002-02-02",
+   "capa": "dob_cercano",
+   "fifa_name": "Ignacio Nahuel Suárez Ferreira",
+   "pid": 258209,
+   "ntok": 2,
+   "dob_fifa": "2002-02-05",
+   "club": "Club Nacional de Football",
+   "year": 2022,
+   "league": "URY-L1|2022-23",
+   "club_compat": true,
+   "versions": [
+    23,
+    24,
+    25,
+    26
+   ]
+  },
+  {
+   "name": "Matheus Araújo",
+   "dob": "2002-05-22",
+   "capa": "dob_cercano",
+   "fifa_name": "Robson Matheus Tomé de Araújo Benegas",
+   "pid": 274259,
+   "ntok": 2,
+   "dob_fifa": "2002-05-18",
+   "club": "SC Corinthians Paulista",
+   "year": 2023,
+   "league": "BRA-SA|2023-24",
+   "club_compat": false,
+   "versions": [
+    26
+   ]
+  },
+  {
+   "name": "Isaac",
+   "dob": "2004-03-26",
+   "capa": "dob_cercano",
+   "fifa_name": "Isaac Hughes",
+   "pid": 274055,
+   "ntok": 1,
+   "dob_fifa": "2004-03-25",
+   "club": "C.D. Nacional",
+   "year": 2024,
+   "league": "PRT-PL|2024-25",
+   "club_compat": false,
+   "versions": [
+    24,
+    25,
+    26
+   ]
+  },
+  {
+   "name": "Gabriel Silva",
+   "dob": "2002-03-22",
+   "capa": "dob_cercano",
+   "fifa_name": "Gabriel Silva Vieira",
+   "pid": 271132,
+   "ntok": 2,
+   "dob_fifa": "2002-03-20",
+   "club": "C.D. Santa Clara",
+   "year": 2024,
+   "league": "PRT-PL|2024-25",
+   "club_compat": true,
+   "versions": [
+    23,
+    25,
+    26
+   ]
+  },
+  {
+   "name": "Max Svensson",
+   "dob": "2001-11-07",
+   "capa": "dob_cercano",
+   "fifa_name": "Max Svensson Río",
+   "pid": 260340,
+   "ntok": 2,
+   "dob_fifa": "2001-11-08",
+   "club": "Casa Pia A.C.",
+   "year": 2024,
+   "league": "PRT-PL|2024-25",
+   "club_compat": true,
+   "versions": [
+    22,
+    24,
+    25,
+    26
+   ]
+  },
+  {
+   "name": "Roberto",
+   "dob": "1983-05-28",
+   "capa": "dob_cercano",
+   "fifa_name": "Roberto Vitiello",
+   "pid": 138920,
+   "ntok": 1,
+   "dob_fifa": "1983-05-08",
+   "club": "Kitchee SC",
+   "year": 2021,
+   "league": "HKG-L1|2021-22",
+   "club_compat": false,
+   "versions": [
+    5,
+    7,
+    8,
+    9
+   ]
+  },
+  {
+   "name": "Cheick Diabate",
+   "dob": "2002-01-01",
+   "capa": "dob_cercano",
+   "fifa_name": "Cheick Tiemoko Diabate",
+   "pid": 257116,
+   "ntok": 2,
+   "dob_fifa": "2002-01-21",
+   "club": "St Johnstone F.C.",
+   "year": 2026,
+   "league": "SCO-L1|2026-27",
+   "club_compat": false,
+   "versions": [
+    23,
+    24,
+    25
+   ]
+  },
+  {
+   "name": "Tyler Walker",
+   "dob": "1996-10-17",
+   "capa": "dob_cercano",
+   "fifa_name": "Tyler Walker",
+   "pid": 222878,
+   "ntok": 2,
+   "dob_fifa": "1996-10-07",
+   "club": "Penybont F.C.",
+   "year": 2026,
+   "league": "WAL-L1|2026-27",
+   "club_compat": false,
+   "versions": [
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "name": "Luis Malagón",
+   "dob": "1997-03-02",
+   "capa": "dob_cercano",
+   "fifa_name": "Luis Ángel Malagón Velázquez",
+   "pid": 232654,
+   "ntok": 2,
+   "dob_fifa": "1997-03-01",
+   "club": "Atlético Morelia",
+   "year": 2015,
+   "league": "MEX-L1|2015-16",
+   "club_compat": true,
+   "versions": [
+    17,
+    18,
+    19,
+    20
+   ]
+  },
+  {
+   "name": "Patrick",
+   "dob": "2004-03-19",
+   "capa": "dob_cercano",
+   "fifa_name": "Patrick Vuc",
+   "pid": 72550,
+   "ntok": 1,
+   "dob_fifa": "2004-03-11",
+   "club": "Clube Atlético Mineiro",
+   "year": 2025,
+   "league": "BRA-SA|2025-26",
+   "club_compat": false,
+   "versions": [
+    26
+   ]
+  }
+ ],
+ "fp1_muestra": [
+  {
+   "name": "José Dominguez",
+   "dob": "1974-02-16",
+   "club": "1. FC Kaiserslautern",
+   "year": 2001
+  },
+  {
+   "name": "André Luiz",
+   "dob": "1974-11-14",
+   "club": "Olympique de Marseille",
+   "year": 2001
+  },
+  {
+   "name": "Paul Robinson",
+   "dob": "1978-11-20",
+   "club": "Dundee United F.C.",
+   "year": 2001
+  },
+  {
+   "name": "Robson da Silva",
+   "dob": "1975-09-06",
+   "club": "Trabzonspor",
+   "year": 2001
+  },
+  {
+   "name": "Fernando Pereira",
+   "dob": "1973-12-16",
+   "club": "C.D. Santa Clara",
+   "year": 2001
+  },
+  {
+   "name": "Jorge Silva",
+   "dob": "1972-01-13",
+   "club": "C.D. Santa Clara",
+   "year": 2001
+  },
+  {
+   "name": "André Vieira",
+   "dob": "1974-01-31",
+   "club": "ASC Oțelul Galați",
+   "year": 2002
+  },
+  {
+   "name": "Salem Abdullah",
+   "dob": "1986-07-05",
+   "club": "Al Ain FC",
+   "year": 2010
+  },
+  {
+   "name": "Hassan Ibrahim",
+   "dob": "1990-10-19",
+   "club": "Al Shabab Al Arabi Club (Dubai)",
+   "year": 2010
+  },
+  {
+   "name": "Ahmed Ali",
+   "dob": "1990-01-28",
+   "club": "Baniyas Club",
+   "year": 2010
+  },
+  {
+   "name": "Esteban Herrera",
+   "dob": "1981-03-09",
+   "club": "Iraklis F.C. (Thessaloniki)",
+   "year": 2006
+  },
+  {
+   "name": "Tiago Costa",
+   "dob": "1985-04-22",
+   "club": "Vitória F.C.",
+   "year": 2006
+  },
+  {
+   "name": "Nicolás Aguirre",
+   "dob": "1990-06-27",
+   "club": "Arsenal de Sarandí",
+   "year": 2010
+  },
+  {
+   "name": "Jeremy Bokila",
+   "dob": "1988-11-14",
+   "club": "SV Zulte Waregem",
+   "year": 2010
+  },
+  {
+   "name": "Marcio Souza",
+   "dob": "1980-01-14",
+   "club": "Arema F.C.",
+   "year": 2011
+  },
+  {
+   "name": "Daniel Morales",
+   "dob": "1975-12-06",
+   "club": "PFC Lokomotiv Plovdiv",
+   "year": 2004
+  },
+  {
+   "name": "Luiz Eduardo",
+   "dob": "1987-03-21",
+   "club": "Clube Atlético Mineiro",
+   "year": 2011
+  },
+  {
+   "name": "Cristian Torres",
+   "dob": "1985-06-18",
+   "club": "Qabala İK",
+   "year": 2009
+  },
+  {
+   "name": "Ahmed Sharahili",
+   "dob": "1994-07-06",
+   "club": "Al Hilal SFC",
+   "year": 2014
+  },
+  {
+   "name": "Mohammed Qassem",
+   "dob": "1995-01-19",
+   "club": "Al-Ittihad Club (Jeddah)",
+   "year": 2014
+  }
+ ],
+ "violaciones": [
+  [
+   "Oleksandr Jacenko",
+   "1985-02-24",
+   "dob_cercano",
+   "dob+translit",
+   143408,
+   143431
+  ],
+  [
+   "Mohammed Al-Thani",
+   "1997-01-22",
+   "dob_cercano",
+   "dob+translit",
+   236689,
+   245518
+  ]
+ ]
+}

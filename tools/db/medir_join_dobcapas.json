@@ -1,0 +1,4155 @@
+{
+ "resumen_variantes": {
+  "V0": {
+   "ok": 41493,
+   "dob+nombre": 36420,
+   "fail": 16987,
+   "sin_match": 5097,
+   "ambiguo_nombre": 886,
+   "dob_sin_solape": 10986,
+   "dob_cercano": 1341,
+   "nombre_exacto_dobdistinta": 1925,
+   "nombre_subset_dobdistinta": 860,
+   "dob+translit": 88,
+   "nombre_exacto": 560,
+   "nombre_subset": 290,
+   "ambiguo_dob": 18,
+   "dob+apodo": 9
+  },
+  "V1": {
+   "ok": 41673,
+   "dob+nombre": 36420,
+   "fail": 16807,
+   "sin_match": 5097,
+   "dob_cercano": 1520,
+   "dob_sin_solape": 10986,
+   "nombre_exacto_dobdistinta": 1925,
+   "ambiguo_nombre": 706,
+   "nombre_subset_dobdistinta": 860,
+   "dob+translit": 89,
+   "nombre_exacto": 560,
+   "nombre_subset": 290,
+   "ambiguo_dob": 18,
+   "dob+apodo": 9
+  },
+  "V2": {
+   "ok": 40274,
+   "dob+nombre": 36420,
+   "fail": 18206,
+   "sin_match": 5097,
+   "dob_cercano_debil_rechazado": 1399,
+   "dob_sin_solape": 10986,
+   "nombre_exacto_dobdistinta": 1925,
+   "ambiguo_nombre": 706,
+   "nombre_subset_dobdistinta": 860,
+   "dob+translit": 89,
+   "nombre_exacto": 560,
+   "dob_cercano": 121,
+   "nombre_subset": 290,
+   "ambiguo_dob": 18,
+   "dob+apodo": 9
+  },
+  "V3": {
+   "ok": 40310,
+   "dob+nombre": 36420,
+   "fail": 18170,
+   "sin_match": 5127,
+   "ambiguo_nombre": 770,
+   "dob_sin_solape": 12255,
+   "nombre_exacto_dobdistinta": 1925,
+   "nombre_subset_dobdistinta": 860,
+   "dob+translit": 91,
+   "dob_cercano": 155,
+   "nombre_exacto": 560,
+   "nombre_subset": 290,
+   "ambiguo_dob": 18,
+   "dob+apodo": 9
+  }
+ },
+ "transiciones": {
+  "sale": 1299,
+  "entra": 116,
+  "cambia": 2
+ },
+ "validacion_v0_dobcercano": {
+  "compuesto_ov1": [
+   41,
+   783,
+   511
+  ],
+  "compuesto_ov2plus": [
+   1,
+   3,
+   1
+  ],
+  "mononimo": [
+   1,
+   0,
+   0
+  ]
+ },
+ "validacion_rescates_v3": [
+  44,
+  32,
+  40
+ ],
+ "cambios_detalle": {
+  "sale": [
+   {
+    "name": "Christian Möckel",
+    "dob": "1973-04-06",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 1111,
+    "pid1": 1111,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Christian Panucci",
+    "fifa2": null,
+    "ctx": [
+     [
+      "DEU-BL|2001-02",
+      2001,
+      "1. FC Nürnberg"
+     ]
+    ],
+    "n_rows": 1
+   },
+   {
+    "name": "Michael Kügler",
+    "dob": "1981-09-03",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 159006,
+    "pid1": 159006,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Michael Eklund",
+    "fifa2": null,
+    "ctx": [
+     [
+      "DEU-BL|2001-02",
+      2001,
+      "Borussia Dortmund"
+     ]
+    ],
+    "n_rows": 1
+   },
+   {
+    "name": "Marco van Hoogdalem",
+    "dob": "1972-05-23",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 157023,
+    "pid1": 157023,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Marco Antonio Sánchez Yacuta",
+    "fifa2": null,
+    "ctx": [
+     [
+      "DEU-BL|2001-02",
+      2001,
+      "FC Schalke 04"
+     ],
+     [
+      "DEU-BL|2002-03",
+      2002,
+      "FC Schalke 04"
+     ],
+     [
+      "DEU-BL|2000-01",
+      2000,
+      "FC Schalke 04"
+     ]
+    ],
+    "n_rows": 7
+   },
+   {
+    "name": "Simon Henzler",
+    "dob": "1976-12-01",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 19242,
+    "pid1": 19242,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Simon Brown",
+    "fifa2": null,
+    "ctx": [
+     [
+      "DEU-BL|2001-02",
+      2001,
+      "FC St. Pauli"
+     ],
+     [
+      "DEU-BL|2002-03",
+      2002,
+      "Arminia Bielefeld"
+     ]
+    ],
+    "n_rows": 2
+   },
+   {
+    "name": "Martin Groth",
+    "dob": "1969-10-20",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 100320,
+    "pid1": 100320,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Martin Hasek",
+    "fifa2": null,
+    "ctx": [
+     [
+      "DEU-BL|2001-02",
+      2001,
+      "Hamburger SV"
+     ],
+     [
+      "DEU-BL|2002-03",
+      2002,
+      "Hamburger SV"
+     ],
+     [
+      "DEU-BL|2000-01",
+      2000,
+      "Hamburger SV"
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Marco Bode",
+    "dob": "1969-07-23",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 161679,
+    "pid1": 161679,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Marco Antonio Ruíz",
+    "fifa2": null,
+    "ctx": [
+     [
+      "DEU-BL|2001-02",
+      2001,
+      "SV Werder Bremen"
+     ],
+     [
+      "DEU-BL|2000-01",
+      2000,
+      "SV Werder Bremen"
+     ]
+    ],
+    "n_rows": 2
+   },
+   {
+    "name": "Martin Čížek",
+    "dob": "1974-06-09",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 144148,
+    "pid1": 144148,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Martin Lengen",
+    "fifa2": null,
+    "ctx": [
+     [
+      "CZE-L1|2001-02",
+      2001,
+      "FC Baník Ostrava"
+     ],
+     [
+      "DEU-BL|2000-01",
+      2000,
+      "SpVgg Unterhaching"
+     ],
+     [
+      "CZE-L1|2006-07",
+      2006,
+      "FC Baník Ostrava"
+     ]
+    ],
+    "n_rows": 7
+   },
+   {
+    "name": "Jorge Bermúdez",
+    "dob": "1971-06-18",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 156367,
+    "pid1": 156367,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Jorge Almirón",
+    "fifa2": null,
+    "ctx": [
+     [
+      "GRC-L1|2001-02",
+      2001,
+      "Olympiacos F.C."
+     ]
+    ],
+    "n_rows": 1
+   },
+   {
+    "name": "Kurt Van De Paar",
+    "dob": "1978-01-10",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 124864,
+    "pid1": 124864,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Serdal Kurt",
+    "fifa2": null,
+    "ctx": [
+     [
+      "NLD-ED|2001-02",
+      2001,
+      "FC Twente"
+     ],
+     [
+      "NLD-ED|2002-03",
+      2002,
+      "FC Twente"
+     ],
+     [
+      "NLD-ED|2000-01",
+      2000,
+      "FC Twente"
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Igor Korneev",
+    "dob": "1967-09-04",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 139601,
+    "pid1": 139601,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Igor Protti",
+    "fifa2": null,
+    "ctx": [
+     [
+      "NLD-ED|2001-02",
+      2001,
+      "NAC Breda"
+     ],
+     [
+      "NLD-ED|2002-03",
+      2002,
+      "NAC Breda"
+     ],
+     [
+      "NLD-ED|2000-01",
+      2000,
+      "Feyenoord"
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Charles Kazlauskas",
+    "dob": "1982-11-12",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 116914,
+    "pid1": 116914,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Charles-Hubert Itandje",
+    "fifa2": null,
+    "ctx": [
+     [
+      "NLD-ED|2001-02",
+      2001,
+      "NEC Nijmegen"
+     ],
+     [
+      "NLD-ED|2002-03",
+      2002,
+      "NEC Nijmegen"
+     ],
+     [
+      "NLD-ED|2000-01",
+      2000,
+      "NEC Nijmegen"
+     ]
+    ],
+    "n_rows": 4
+   },
+   {
+    "name": "John Nieuwenburg",
+    "dob": "1978-12-24",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 103307,
+    "pid1": 103307,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "John Oster",
+    "fifa2": null,
+    "ctx": [
+     [
+      "NLD-ED|2001-02",
+      2001,
+      "Sparta Rotterdam"
+     ],
+     [
+      "NLD-ED|2000-01",
+      2000,
+      "AFC Ajax"
+     ],
+     [
+      "NLD-ED|2000-01",
+      2000,
+      "Sparta Rotterdam"
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Lorenzo Rimkus",
+    "dob": "1984-09-22",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 172623,
+    "pid1": 172623,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Natalio Lorenzo Poquet",
+    "fifa2": null,
+    "ctx": [
+     [
+      "NLD-ED|2001-02",
+      2001,
+      "Sparta Rotterdam"
+     ],
+     [
+      "NLD-ED|2004-05",
+      2004,
+      "FC Den Bosch"
+     ]
+    ],
+    "n_rows": 2
+   },
+   {
+    "name": "Ousmane Sanou",
+    "dob": "1978-03-11",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 111227,
+    "pid1": 111227,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Ousmane N'Doye",
+    "fifa2": null,
+    "ctx": [
+     [
+      "NLD-ED|2001-02",
+      2001,
+      "Sparta Rotterdam"
+     ],
+     [
+      "NLD-ED|2001-02",
+      2001,
+      "Willem II Tilburg"
+     ],
+     [
+      "NLD-ED|2000-01",
+      2000,
+      "Willem II Tilburg"
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Christophe Dugarry",
+    "dob": "1972-03-24",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 117254,
+    "pid1": 117254,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Christophe Revault",
+    "fifa2": null,
+    "ctx": [
+     [
+      "FRA-L1|2001-02",
+      2001,
+      "FC Girondins de Bordeaux"
+     ],
+     [
+      "FRA-L1|2002-03",
+      2002,
+      "FC Girondins de Bordeaux"
+     ],
+     [
+      "ENG-PL|2002-03",
+      2002,
+      "Birmingham City F.C."
+     ]
+    ],
+    "n_rows": 5
+   },
+   {
+    "name": "Hernán Medina",
+    "dob": "1974-09-05",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 113704,
+    "pid1": 113704,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Quique Medina",
+    "fifa2": null,
+    "ctx": [
+     [
+      "FRA-L1|2001-02",
+      2001,
+      "FC Lorient"
+     ]
+    ],
+    "n_rows": 1
+   },
+   {
+    "name": "Alberto Rivera",
+    "dob": "1978-02-16",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 135734,
+    "pid1": 135734,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Rivera",
+    "fifa2": null,
+    "ctx": [
+     [
+      "FRA-L1|2001-02",
+      2001,
+      "Olympique de Marseille"
+     ],
+     [
+      "ESP-LL|2010-11",
+      2010,
+      "Sporting de Gijón"
+     ],
+     [
+      "ESP-LL|2000-01",
+      2000,
+      "CD Numancia"
+     ]
+    ],
+    "n_rows": 11
+   },
+   {
+    "name": "Mauricio Pochettino",
+    "dob": "1972-03-02",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 8885,
+    "pid1": 8885,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Pochettino",
+    "fifa2": null,
+    "ctx": [
+     [
+      "FRA-L1|2001-02",
+      2001,
+      "Paris Saint-Germain F.C."
+     ],
+     [
+      "FRA-L1|2002-03",
+      2002,
+      "Paris Saint-Germain F.C."
+     ],
+     [
+      "FRA-L1|2000-01",
+      2000,
+      "Paris Saint-Germain F.C."
+     ]
+    ],
+    "n_rows": 8
+   },
+   {
+    "name": "José Aloisio",
+    "dob": "1975-01-27",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 172622,
+    "pid1": 172622,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Jose Mari",
+    "fifa2": null,
+    "ctx": [
+     [
+      "FRA-L1|2001-02",
+      2001,
+      "Paris Saint-Germain F.C."
+     ],
+     [
+      "FRA-L1|2002-03",
+      2002,
+      "Paris Saint-Germain F.C."
+     ],
+     [
+      "BRA-SA|2010-11",
+      2010,
+      "Ceará Sporting Club"
+     ]
+    ],
+    "n_rows": 5
+   },
+   {
+    "name": "Cristian Vlad",
+    "dob": "1977-02-18",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 137490,
+    "pid1": 137490,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Christian Bucchi",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ROU-L1|2001-02",
+      2001,
+      "ASC Oțelul Galați"
+     ],
+     [
+      "ROU-L1|2001-02",
+      2001,
+      "FC Argeș Pitești"
+     ],
+     [
+      "ROU-L1|2002-03",
+      2002,
+      "FC Argeș Pitești"
+     ]
+    ],
+    "n_rows": 13
+   },
+   {
+    "name": "Robert Neagoe",
+    "dob": "1982-05-28",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 148527,
+    "pid1": 148527,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Robert Sarniak",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ROU-L1|2001-02",
+      2001,
+      "FC Argeș Pitești"
+     ],
+     [
+      "ROU-L1|2002-03",
+      2002,
+      "FC Argeș Pitești"
+     ],
+     [
+      "ROU-L1|2000-01",
+      2000,
+      "FC Argeș Pitești"
+     ]
+    ],
+    "n_rows": 5
+   },
+   {
+    "name": "Daniel Oprița",
+    "dob": "1981-08-10",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 32420,
+    "pid1": 32420,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Daniel Gygax",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ROU-L1|2001-02",
+      2001,
+      "FCSB"
+     ],
+     [
+      "ROU-L1|2002-03",
+      2002,
+      "FCSB"
+     ],
+     [
+      "ROU-L1|2006-07",
+      2006,
+      "FCSB"
+     ]
+    ],
+    "n_rows": 14
+   },
+   {
+    "name": "Peter Kjær",
+    "dob": "1965-11-05",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 11424,
+    "pid1": 11424,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Peter Beagrie",
+    "fifa2": null,
+    "ctx": [
+     [
+      "SCO-L1|2001-02",
+      2001,
+      "Aberdeen F.C."
+     ],
+     [
+      "TUR-SL|2001-02",
+      2001,
+      "Beşiktaş J.K."
+     ],
+     [
+      "SCO-L1|2002-03",
+      2002,
+      "Aberdeen F.C."
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Scott Michie",
+    "dob": "1983-08-22",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 155964,
+    "pid1": 155964,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Scott McDonald",
+    "fifa2": null,
+    "ctx": [
+     [
+      "SCO-L1|2001-02",
+      2001,
+      "Aberdeen F.C."
+     ],
+     [
+      "SCO-L1|2002-03",
+      2002,
+      "Aberdeen F.C."
+     ]
+    ],
+    "n_rows": 2
+   },
+   {
+    "name": "Stig Inge Bjørnebye",
+    "dob": "1969-12-11",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 9973,
+    "pid1": 9973,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Odd Inge Olsen",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ENG-PL|2001-02",
+      2001,
+      "Blackburn Rovers F.C."
+     ],
+     [
+      "DNK-L1|2000-01",
+      2000,
+      "Brøndby IF"
+     ]
+    ],
+    "n_rows": 2
+   },
+   {
+    "name": "Emmanuel Petit",
+    "dob": "1970-09-22",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 117041,
+    "pid1": 117041,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Emmanuel Gas",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ENG-PL|2001-02",
+      2001,
+      "Chelsea F.C."
+     ],
+     [
+      "ENG-PL|2002-03",
+      2002,
+      "Chelsea F.C."
+     ],
+     [
+      "ESP-LL|2000-01",
+      2000,
+      "FC Barcelona"
+     ]
+    ],
+    "n_rows": 4
+   },
+   {
+    "name": "Darren Eadie",
+    "dob": "1975-06-10",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 4360,
+    "pid1": 4360,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Darren Dods",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ENG-PL|2001-02",
+      2001,
+      "Leicester City F.C."
+     ],
+     [
+      "ENG-PL|2000-01",
+      2000,
+      "Leicester City F.C."
+     ]
+    ],
+    "n_rows": 2
+   },
+   {
+    "name": "Andrew Impey",
+    "dob": "1971-09-30",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 324,
+    "pid1": 324,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Andy Impey",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ENG-PL|2001-02",
+      2001,
+      "Leicester City F.C."
+     ],
+     [
+      "ENG-PL|2000-01",
+      2000,
+      "Leicester City F.C."
+     ],
+     [
+      "ENG-PL|2003-04",
+      2003,
+      "Leicester City F.C."
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Lee Marshall",
+    "dob": "1979-01-21",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 100902,
+    "pid1": 100902,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Lee Matthews",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ENG-PL|2001-02",
+      2001,
+      "Leicester City F.C."
+     ],
+     [
+      "ENG-PL|2002-03",
+      2002,
+      "West Bromwich Albion F.C."
+     ],
+     [
+      "ENG-PL|2000-01",
+      2000,
+      "Leicester City F.C."
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Mark Draper",
+    "dob": "1970-11-11",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 30255,
+    "pid1": 30255,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Mark Pembridge",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ENG-PL|2001-02",
+      2001,
+      "Southampton F.C."
+     ],
+     [
+      "ENG-PL|2002-03",
+      2002,
+      "Southampton F.C."
+     ],
+     [
+      "ENG-PL|2000-01",
+      2000,
+      "Southampton F.C."
+     ]
+    ],
+    "n_rows": 4
+   },
+   {
+    "name": "José Amavisca",
+    "dob": "1971-06-19",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 157021,
+    "pid1": 157021,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "José Francisco Gabriel De Anda",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ESP-LL|2001-02",
+      2001,
+      "Deportivo de La Coruña"
+     ],
+     [
+      "ESP-LL|2002-03",
+      2002,
+      "Deportivo de La Coruña"
+     ],
+     [
+      "ESP-LL|2000-01",
+      2000,
+      "Racing de Santander"
+     ]
+    ],
+    "n_rows": 5
+   },
+   {
+    "name": "Martín Posse",
+    "dob": "1975-08-20",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 146673,
+    "pid1": 146673,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Posse",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ESP-LL|2001-02",
+      2001,
+      "RCD Espanyol"
+     ],
+     [
+      "ESP-LL|2002-03",
+      2002,
+      "RCD Espanyol"
+     ],
+     [
+      "ESP-LL|2000-01",
+      2000,
+      "RCD Espanyol"
+     ]
+    ],
+    "n_rows": 5
+   },
+   {
+    "name": "Luis Cembranos",
+    "dob": "1972-06-06",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 134590,
+    "pid1": 134590,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Luis Fernández",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ESP-LL|2001-02",
+      2001,
+      "Rayo Vallecano"
+     ],
+     [
+      "ESP-LL|2002-03",
+      2002,
+      "Rayo Vallecano"
+     ],
+     [
+      "ESP-LL|2000-01",
+      2000,
+      "Rayo Vallecano"
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Juan José Jayo",
+    "dob": "1973-01-20",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 10788,
+    "pid1": 10788,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Peña",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ESP-LL|2001-02",
+      2001,
+      "UD Las Palmas"
+     ],
+     [
+      "ESP-LL|2000-01",
+      2000,
+      "Celta de Vigo"
+     ],
+     [
+      "PER-L1|2010-11",
+      2010,
+      "Alianza Lima"
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "André Neles",
+    "dob": "1978-01-04",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 20244,
+    "pid1": 20244,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Inge André Olsen",
+    "fifa2": null,
+    "ctx": [
+     [
+      "PRT-PL|2001-02",
+      2001,
+      "C.S. Marítimo"
+     ],
+     [
+      "PRT-PL|2003-04",
+      2003,
+      "C.S. Marítimo"
+     ]
+    ],
+    "n_rows": 2
+   },
+   {
+    "name": "Dimitris Nalitzis",
+    "dob": "1976-01-25",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 150312,
+    "pid1": 150312,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Dimitris Zavantias",
+    "fifa2": null,
+    "ctx": [
+     [
+      "PRT-PL|2001-02",
+      2001,
+      "Sporting CP"
+     ],
+     [
+      "GRC-L1|2002-03",
+      2002,
+      "AEK Athens F.C."
+     ],
+     [
+      "GRC-L1|2000-01",
+      2000,
+      "PAOK FC"
+     ]
+    ],
+    "n_rows": 7
+   },
+   {
+    "name": "John Machethe",
+    "dob": "1979-10-10",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 882,
+    "pid1": 882,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "John Thorrington",
+    "fifa2": null,
+    "ctx": [
+     [
+      "BEL-PL|2001-02",
+      2001,
+      "KAA Gent"
+     ],
+     [
+      "BEL-PL|2004-05",
+      2004,
+      "Beerschot A.C."
+     ],
+     [
+      "BEL-PL|2002-03",
+      2002,
+      "KAA Gent"
+     ]
+    ],
+    "n_rows": 6
+   },
+   {
+    "name": "Yasser Hussein",
+    "dob": "1982-10-09",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 168888,
+    "pid1": 168888,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Yasser Saeed Al Qahtani",
+    "fifa2": null,
+    "ctx": [
+     [
+      "BEL-PL|2001-02",
+      2001,
+      "Royal Antwerp FC"
+     ],
+     [
+      "EGY-L1|2010-11",
+      2010,
+      "Zamalek SC"
+     ],
+     [
+      "PRT-PL|2007-08",
+      2007,
+      "S.C. Braga"
+     ]
+    ],
+    "n_rows": 13
+   },
+   {
+    "name": "Ronald Foguenne",
+    "dob": "1970-08-10",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 53490,
+    "pid1": 53490,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Ronald Waterreus",
+    "fifa2": null,
+    "ctx": [
+     [
+      "BEL-PL|2001-02",
+      2001,
+      "Royal Charleroi SC"
+     ],
+     [
+      "BEL-PL|2000-01",
+      2000,
+      "Royal Charleroi SC"
+     ],
+     [
+      "BEL-PL|2002-03",
+      2002,
+      "Royal Charleroi SC"
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Fabrice Kelban",
+    "dob": "1978-09-10",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 9872,
+    "pid1": 9872,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Fabrice Jau",
+    "fifa2": null,
+    "ctx": [
+     [
+      "BEL-PL|2001-02",
+      2001,
+      "Royal Charleroi SC"
+     ],
+     [
+      "BEL-PL|2000-01",
+      2000,
+      "Royal Charleroi SC"
+     ],
+     [
+      "BEL-PL|2002-03",
+      2002,
+      "Royal Charleroi SC"
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Kakhaber Chkhetiani",
+    "dob": "1978-02-24",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 7142,
+    "pid1": 7142,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Kakhaber Kaladze",
+    "fifa2": null,
+    "ctx": [
+     [
+      "HUN-L1|2001-02",
+      2001,
+      "Debreceni VSC"
+     ],
+     [
+      "HUN-L1|2002-03",
+      2002,
+      "Debreceni VSC"
+     ],
+     [
+      "HUN-L1|2000-01",
+      2000,
+      "Debreceni VSC"
+     ]
+    ],
+    "n_rows": 7
+   },
+   {
+    "name": "Péter Lipcsei",
+    "dob": "1972-03-28",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 6300,
+    "pid1": 6300,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Peter Møller",
+    "fifa2": null,
+    "ctx": [
+     [
+      "HUN-L1|2001-02",
+      2001,
+      "Ferencvárosi TC"
+     ],
+     [
+      "HUN-L1|2003-04",
+      2003,
+      "Ferencvárosi TC"
+     ],
+     [
+      "HUN-L1|2005-06",
+      2005,
+      "Ferencvárosi TC"
+     ]
+    ],
+    "n_rows": 8
+   },
+   {
+    "name": "Zsolt Sebők",
+    "dob": "1979-04-03",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 111191,
+    "pid1": 111191,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Zsolt Löw",
+    "fifa2": null,
+    "ctx": [
+     [
+      "HUN-L1|2001-02",
+      2001,
+      "Győri ETO FC"
+     ],
+     [
+      "CYP-L1|2010-11",
+      2010,
+      "AEP Paphos FC"
+     ],
+     [
+      "HUN-L1|2003-04",
+      2003,
+      "Győri ETO FC"
+     ]
+    ],
+    "n_rows": 15
+   },
+   {
+    "name": "Goran Jovanović",
+    "dob": "1976-03-20",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 47977,
+    "pid1": 47977,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Goran Obradovic",
+    "fifa2": null,
+    "ctx": [
+     [
+      "HUN-L1|2001-02",
+      2001,
+      "Győri ETO FC"
+     ],
+     [
+      "RUS-L1|2000-01",
+      2000,
+      "FC Anzhi Makhachkala"
+     ],
+     [
+      "RUS-L1|2001-02",
+      2001,
+      "FC Anzhi Makhachkala"
+     ]
+    ],
+    "n_rows": 5
+   },
+   {
+    "name": "Róbert Zsolnai",
+    "dob": "1982-04-11",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 140521,
+    "pid1": 140521,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Robert Vittek",
+    "fifa2": null,
+    "ctx": [
+     [
+      "HUN-L1|2001-02",
+      2001,
+      "Vasas SC"
+     ],
+     [
+      "HUN-L1|2005-06",
+      2005,
+      "Kaposvári Rákóczi FC"
+     ],
+     [
+      "HUN-L1|2000-01",
+      2000,
+      "Vasas SC"
+     ]
+    ],
+    "n_rows": 17
+   },
+   {
+    "name": "Daniel Embers",
+    "dob": "1981-04-14",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 176862,
+    "pid1": 176862,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Daniel Nicklasson",
+    "fifa2": null,
+    "ctx": [
+     [
+      "DEU-BL|2002-03",
+      2002,
+      "Borussia Mönchengladbach"
+     ]
+    ],
+    "n_rows": 1
+   },
+   {
+    "name": "Stephen Famewo",
+    "dob": "1983-12-30",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 176065,
+    "pid1": 176065,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Stephen deRoux",
+    "fifa2": null,
+    "ctx": [
+     [
+      "DEU-BL|2002-03",
+      2002,
+      "VfB Stuttgart"
+     ]
+    ],
+    "n_rows": 1
+   },
+   {
+    "name": "Massimo Tarantino",
+    "dob": "1971-05-20",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 137244,
+    "pid1": 137244,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Massimo Borgobello",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ITA-SA|2002-03",
+      2002,
+      "Como 1907"
+     ],
+     [
+      "ITA-SA|2000-01",
+      2000,
+      "Bologna FC 1909"
+     ],
+     [
+      "ITA-SA|2001-02",
+      2001,
+      "Bologna FC 1909"
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Antonio Conte",
+    "dob": "1969-07-31",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 161679,
+    "pid1": 161679,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Marco Antonio Ruíz",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ITA-SA|2002-03",
+      2002,
+      "Juventus FC"
+     ],
+     [
+      "ITA-SA|2003-04",
+      2003,
+      "Juventus FC"
+     ],
+     [
+      "ITA-SA|2000-01",
+      2000,
+      "Juventus FC"
+     ]
+    ],
+    "n_rows": 4
+   },
+   {
+    "name": "Nikos Pourtoulidis",
+    "dob": "1983-10-07",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 153608,
+    "pid1": 153608,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Nikolaos Spyropoulos",
+    "fifa2": null,
+    "ctx": [
+     [
+      "GRC-L1|2002-03",
+      2002,
+      "AEK Athens F.C."
+     ],
+     [
+      "GRC-L1|2007-08",
+      2007,
+      "Asteras Tripolis F.C."
+     ],
+     [
+      "GRC-L1|2008-09",
+      2008,
+      "Asteras Tripolis F.C."
+     ]
+    ],
+    "n_rows": 7
+   },
+   {
+    "name": "Martijn Jansen",
+    "dob": "1984-11-11",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 151891,
+    "pid1": 151891,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Martijn Monteyne",
+    "fifa2": null,
+    "ctx": [
+     [
+      "NLD-ED|2002-03",
+      2002,
+      "PEC Zwolle"
+     ]
+    ],
+    "n_rows": 1
+   },
+   {
+    "name": "Morten Hyldgaard",
+    "dob": "1978-01-26",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 151652,
+    "pid1": 151652,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Morten Christiansen",
+    "fifa2": null,
+    "ctx": [
+     [
+      "SCO-L1|2002-03",
+      2002,
+      "Hibernian F.C."
+     ],
+     [
+      "DNK-L1|2007-08",
+      2007,
+      "Aarhus Gymnastikforening"
+     ],
+     [
+      "DNK-L1|2008-09",
+      2008,
+      "Aarhus Gymnastikforening"
+     ]
+    ],
+    "n_rows": 9
+   },
+   {
+    "name": "Martin Pringle",
+    "dob": "1970-11-18",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "sin_match",
+    "pid0": 180633,
+    "pid1": 180633,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Martin Müller",
+    "fifa2": null,
+    "ctx": [
+     [
+      "ENG-PL|2002-03",
+      2002,
+      "Charlton Athletic F.C."
+     ],
+     [
+      "ENG-PL|2000-01",
+      2000,
+      "Charlton Athletic F.C."
+     ]
+    ],
+    "n_rows": 2
+   },
+   {
+    "name": "Marco Parnela",
+    "dob": "1981-01-05",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 176611,
+    "pid1": 176611,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Marco Antonio Canchila Vásquez",
+    "fifa2": null,
+    "ctx": [
+     [
+      "CHE-L1|2002-03",
+      2002,
+      "FC Thun"
+     ],
+     [
+      "NLD-ED|2003-04",
+      2003,
+      "PEC Zwolle"
+     ]
+    ],
+    "n_rows": 2
+   },
+   {
+    "name": "Luca Iodice",
+    "dob": "1978-08-11",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 170642,
+    "pid1": 170642,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Luca Ferro",
+    "fifa2": null,
+    "ctx": [
+     [
+      "CHE-L1|2002-03",
+      2002,
+      "FC Zürich"
+     ],
+     [
+      "CHE-L1|2000-01",
+      2000,
+      "FC Aarau"
+     ],
+     [
+      "CHE-L1|2003-04",
+      2003,
+      "FC Zürich"
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Zoran Mirković",
+    "dob": "1971-09-21",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 4285,
+    "pid1": 4285,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Zoran Mamic",
+    "fifa2": null,
+    "ctx": [
+     [
+      "TUR-SL|2002-03",
+      2002,
+      "Fenerbahçe S.K. (football)"
+     ],
+     [
+      "SRB-L1|2004-05",
+      2004,
+      "FK Partizan"
+     ],
+     [
+      "SRB-L1|2005-06",
+      2005,
+      "FK Partizan"
+     ]
+    ],
+    "n_rows": 4
+   },
+   {
+    "name": "Hugo Luz",
+    "dob": "1982-02-24",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 195900,
+    "pid1": 195900,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Hugo Suárez Vaca",
+    "fifa2": null,
+    "ctx": [
+     [
+      "PRT-PL|2002-03",
+      2002,
+      "Gil Vicente F.C."
+     ],
+     [
+      "ROU-L1|2007-08",
+      2007,
+      "FC Vaslui"
+     ],
+     [
+      "ROU-L1|2008-09",
+      2008,
+      "FC Vaslui"
+     ]
+    ],
+    "n_rows": 6
+   },
+   {
+    "name": "Omar Wade",
+    "dob": "1990-05-15",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 217683,
+    "pid1": 217683,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Hector Omar Ramos Lebron",
+    "fifa2": null,
+    "ctx": [
+     [
+      "FRA-L1|2010-11",
+      2010,
+      "Lille OSC"
+     ]
+    ],
+    "n_rows": 1
+   },
+   {
+    "name": "Kévin Malaga",
+    "dob": "1987-06-24",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 163226,
+    "pid1": 163226,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Kevin Moon",
+    "fifa2": null,
+    "ctx": [
+     [
+      "FRA-L1|2010-11",
+      2010,
+      "OGC Nice"
+     ],
+     [
+      "FRA-L1|2011-12",
+      2011,
+      "OGC Nice"
+     ]
+    ],
+    "n_rows": 2
+   },
+   {
+    "name": "Shirley Cruz Traña",
+    "dob": "1985-08-28",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob_sin_solape",
+    "pid0": 146521,
+    "pid1": 146521,
+    "pid2": null,
+    "pid3": null,
+    "fifa0": "Adrián Ripa Cruz",
+    "fifa2": null,
+    "ctx": [
+     [
+      "FRA-L1|2010-11",
+      2010,
+      "Olympique Lyonnais"
+     ],
+     [
+      "FRA-L1|2009-10",
+      2009,
+      "Olympique Lyonnais"
+     ]
+    ],
+    "n_rows": 2
+   }
+  ],
+  "entra": [
+   {
+    "name": "Edu",
+    "dob": "1978-05-16",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 50712,
+    "pid2": 50712,
+    "pid3": 50712,
+    "fifa0": null,
+    "fifa2": "Edu",
+    "ctx": [
+     [
+      "ENG-PL|2001-02",
+      2001,
+      "Arsenal F.C."
+     ],
+     [
+      "ENG-PL|2002-03",
+      2002,
+      "Arsenal F.C."
+     ],
+     [
+      "ENG-PL|2000-01",
+      2000,
+      "Arsenal F.C."
+     ]
+    ],
+    "n_rows": 9
+   },
+   {
+    "name": "Sean Davis",
+    "dob": "1979-09-20",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 35889,
+    "pid2": 35889,
+    "pid3": 35889,
+    "fifa0": null,
+    "fifa2": "Sean Davis",
+    "ctx": [
+     [
+      "ENG-PL|2001-02",
+      2001,
+      "Fulham F.C."
+     ],
+     [
+      "ENG-PL|2002-03",
+      2002,
+      "Fulham F.C."
+     ],
+     [
+      "ENG-PL|2006-07",
+      2006,
+      "Portsmouth F.C."
+     ]
+    ],
+    "n_rows": 10
+   },
+   {
+    "name": "Alfredo",
+    "dob": "1972-12-04",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 112585,
+    "pid2": 112585,
+    "pid3": 112585,
+    "fifa0": null,
+    "fifa2": "Alfredo",
+    "ctx": [
+     [
+      "ESP-LL|2001-02",
+      2001,
+      "CA Osasuna"
+     ],
+     [
+      "ESP-LL|2002-03",
+      2002,
+      "CA Osasuna"
+     ],
+     [
+      "ESP-LL|2000-01",
+      2000,
+      "CA Osasuna"
+     ]
+    ],
+    "n_rows": 4
+   },
+   {
+    "name": "Víctor",
+    "dob": "1974-04-17",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 146564,
+    "pid2": 146564,
+    "pid3": 146564,
+    "fifa0": null,
+    "fifa2": "Victor",
+    "ctx": [
+     [
+      "ESP-LL|2001-02",
+      2001,
+      "Villarreal CF"
+     ],
+     [
+      "ESP-LL|2002-03",
+      2002,
+      "Villarreal CF"
+     ],
+     [
+      "ESP-LL|2000-01",
+      2000,
+      "Villarreal CF"
+     ]
+    ],
+    "n_rows": 4
+   },
+   {
+    "name": "Rogério",
+    "dob": "1974-10-03",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 17891,
+    "pid2": 17891,
+    "pid3": 17891,
+    "fifa0": null,
+    "fifa2": "Rogério Matias",
+    "ctx": [
+     [
+      "PRT-PL|2001-02",
+      2001,
+      "Vitória F.C."
+     ],
+     [
+      "PRT-PL|2002-03",
+      2002,
+      "Vitória F.C."
+     ],
+     [
+      "ROU-L1|2004-05",
+      2004,
+      "FC Rapid București"
+     ]
+    ],
+    "n_rows": 4
+   },
+   {
+    "name": "José Júnior",
+    "dob": "1976-06-15",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 176684,
+    "pid2": 176684,
+    "pid3": 176684,
+    "fifa0": null,
+    "fifa2": "Junior",
+    "ctx": [
+     [
+      "BEL-PL|2001-02",
+      2001,
+      "KSK Beveren"
+     ],
+     [
+      "BRA-SA|2010-11",
+      2010,
+      "Ceará Sporting Club"
+     ],
+     [
+      "BRA-SA|2010-11",
+      2010,
+      "Esporte Clube Vitória"
+     ]
+    ],
+    "n_rows": 13
+   },
+   {
+    "name": "Joakim Persson",
+    "dob": "1975-04-03",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 6617,
+    "pid2": 6617,
+    "pid3": 6617,
+    "fifa0": null,
+    "fifa2": "Joakim Persson",
+    "ctx": [
+     [
+      "DEU-BL|2002-03",
+      2002,
+      "FC Hansa Rostock"
+     ],
+     [
+      "DEU-BL|2004-05",
+      2004,
+      "FC Hansa Rostock"
+     ],
+     [
+      "DEU-BL|2003-04",
+      2003,
+      "FC Hansa Rostock"
+     ]
+    ],
+    "n_rows": 5
+   },
+   {
+    "name": "Luciano",
+    "dob": "1975-12-31",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 149263,
+    "pid2": 149263,
+    "pid3": 149263,
+    "fifa0": null,
+    "fifa2": "Luciano",
+    "ctx": [
+     [
+      "ITA-SA|2002-03",
+      2002,
+      "AC ChievoVerona"
+     ],
+     [
+      "ITA-SA|2010-11",
+      2010,
+      "AC ChievoVerona"
+     ],
+     [
+      "ITA-SA|2006-07",
+      2006,
+      "AC ChievoVerona"
+     ]
+    ],
+    "n_rows": 10
+   },
+   {
+    "name": "Cafu",
+    "dob": "1970-06-07",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 5003,
+    "pid2": 5003,
+    "pid3": 5003,
+    "fifa0": null,
+    "fifa2": "Cafú",
+    "ctx": [
+     [
+      "ITA-SA|2002-03",
+      2002,
+      "AS Roma"
+     ],
+     [
+      "ITA-SA|2006-07",
+      2006,
+      "AC Milan"
+     ],
+     [
+      "ITA-SA|2007-08",
+      2007,
+      "AC Milan"
+     ]
+    ],
+    "n_rows": 8
+   },
+   {
+    "name": "Adriano",
+    "dob": "1982-02-17",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 106019,
+    "pid2": 106019,
+    "pid3": 106019,
+    "fifa0": null,
+    "fifa2": "Adriano",
+    "ctx": [
+     [
+      "ITA-SA|2002-03",
+      2002,
+      "Parma FC"
+     ],
+     [
+      "ITA-SA|2010-11",
+      2010,
+      "AS Roma"
+     ],
+     [
+      "BRA-SA|2010-11",
+      2010,
+      "CR Flamengo"
+     ]
+    ],
+    "n_rows": 11
+   },
+   {
+    "name": "Israel",
+    "dob": "1979-01-22",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 110110,
+    "pid2": 110110,
+    "pid3": 110110,
+    "fifa0": null,
+    "fifa2": "Israel",
+    "ctx": [
+     [
+      "ESP-LL|2002-03",
+      2002,
+      "Celta de Vigo"
+     ]
+    ],
+    "n_rows": 1
+   },
+   {
+    "name": "Ronaldo",
+    "dob": "1976-09-18",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 37576,
+    "pid2": 37576,
+    "pid3": 37576,
+    "fifa0": null,
+    "fifa2": "Ronaldo",
+    "ctx": [
+     [
+      "ESP-LL|2002-03",
+      2002,
+      "Real Madrid CF"
+     ],
+     [
+      "BRA-SA|2010-11",
+      2010,
+      "SC Corinthians Paulista"
+     ],
+     [
+      "ITA-SA|2006-07",
+      2006,
+      "AC Milan"
+     ]
+    ],
+    "n_rows": 10
+   },
+   {
+    "name": "Pedro Santos",
+    "dob": "1976-06-20",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 163095,
+    "pid2": 163095,
+    "pid3": 163095,
+    "fifa0": null,
+    "fifa2": "Pedro Santos",
+    "ctx": [
+     [
+      "PRT-PL|2002-03",
+      2002,
+      "Boavista F.C."
+     ],
+     [
+      "PRT-PL|2000-01",
+      2000,
+      "Boavista F.C."
+     ],
+     [
+      "PRT-PL|2000-01",
+      2000,
+      "Gil Vicente F.C."
+     ]
+    ],
+    "n_rows": 9
+   },
+   {
+    "name": "Cléber",
+    "dob": "1980-05-23",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 163001,
+    "pid2": 163001,
+    "pid3": 163001,
+    "fifa0": null,
+    "fifa2": "Cléber",
+    "ctx": [
+     [
+      "PRT-PL|2002-03",
+      2002,
+      "C.D. Nacional"
+     ],
+     [
+      "PRT-PL|2006-07",
+      2006,
+      "C.D. Nacional"
+     ],
+     [
+      "PRT-PL|2007-08",
+      2007,
+      "C.D. Nacional"
+     ]
+    ],
+    "n_rows": 10
+   },
+   {
+    "name": "Per Karlsson",
+    "dob": "1986-01-12",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 176717,
+    "pid2": 176717,
+    "pid3": 176717,
+    "fifa0": null,
+    "fifa2": "Per Karlsson",
+    "ctx": [
+     [
+      "SWE-L1|2002-03",
+      2002,
+      "AIK Fotboll"
+     ],
+     [
+      "SWE-L1|2010-11",
+      2010,
+      "AIK Fotboll"
+     ],
+     [
+      "SWE-L1|2008-09",
+      2008,
+      "AIK Fotboll"
+     ]
+    ],
+    "n_rows": 18
+   },
+   {
+    "name": "Wesley",
+    "dob": "1987-06-26",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 186600,
+    "pid2": 186600,
+    "pid3": 186600,
+    "fifa0": null,
+    "fifa2": "Wesley Lopes Beltrame",
+    "ctx": [
+     [
+      "DEU-BL|2010-11",
+      2010,
+      "SV Werder Bremen"
+     ],
+     [
+      "BRA-SA|2014-15",
+      2014,
+      "SE Palmeiras"
+     ],
+     [
+      "BRA-SA|2017-18",
+      2017,
+      "Sport Club do Recife"
+     ]
+    ],
+    "n_rows": 9
+   },
+   {
+    "name": "Wendel",
+    "dob": "1982-04-28",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 135472,
+    "pid2": 135472,
+    "pid3": 135472,
+    "fifa0": null,
+    "fifa2": "Wendell",
+    "ctx": [
+     [
+      "FRA-L1|2010-11",
+      2010,
+      "FC Girondins de Bordeaux"
+     ],
+     [
+      "SAU-PL|2010-11",
+      2010,
+      "Al-Ittihad Club (Jeddah)"
+     ],
+     [
+      "FRA-L1|2006-07",
+      2006,
+      "FC Girondins de Bordeaux"
+     ]
+    ],
+    "n_rows": 15
+   },
+   {
+    "name": "Francisco Javier Rodríguez",
+    "dob": "1981-10-10",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 156434,
+    "pid2": 156434,
+    "pid3": 156434,
+    "fifa0": null,
+    "fifa2": "Francisco Javier Rodríguez Pinedo",
+    "ctx": [
+     [
+      "NLD-ED|2010-11",
+      2010,
+      "PSV Eindhoven"
+     ],
+     [
+      "NLD-ED|2009-10",
+      2009,
+      "PSV Eindhoven"
+     ],
+     [
+      "DEU-BL|2011-12",
+      2011,
+      "VfB Stuttgart"
+     ]
+    ],
+    "n_rows": 9
+   },
+   {
+    "name": "Balázs Tóth",
+    "dob": "1981-09-24",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 157278,
+    "pid2": 157278,
+    "pid3": 157278,
+    "fifa0": null,
+    "fifa2": "Balázs Tóth",
+    "ctx": [
+     [
+      "NLD-ED|2010-11",
+      2010,
+      "VVV-Venlo"
+     ],
+     [
+      "TUR-SL|2006-07",
+      2006,
+      "Kayseri Erciyesspor"
+     ],
+     [
+      "HUN-L1|2003-04",
+      2003,
+      "Videoton FC Fehérvár"
+     ]
+    ],
+    "n_rows": 15
+   },
+   {
+    "name": "Alexandru Ioniță",
+    "dob": "1994-12-14",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 233874,
+    "pid2": 233874,
+    "pid3": 233874,
+    "fifa0": null,
+    "fifa2": "Alexandru Cornel Ioniță",
+    "ctx": [
+     [
+      "ROU-L1|2010-11",
+      2010,
+      "FC Rapid București"
+     ],
+     [
+      "ROU-L1|2011-12",
+      2011,
+      "FC Rapid București"
+     ],
+     [
+      "ROU-L1|2012-13",
+      2012,
+      "FC Rapid București"
+     ]
+    ],
+    "n_rows": 14
+   },
+   {
+    "name": "Júlio César",
+    "dob": "1980-02-26",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 147449,
+    "pid2": 147449,
+    "pid3": 147449,
+    "fifa0": null,
+    "fifa2": "Júlio César",
+    "ctx": [
+     [
+      "TUR-SL|2010-11",
+      2010,
+      "Gaziantepspor"
+     ],
+     [
+      "GRC-L1|2006-07",
+      2006,
+      "AEK Athens F.C."
+     ],
+     [
+      "GRC-L1|2007-08",
+      2007,
+      "AEK Athens F.C."
+     ]
+    ],
+    "n_rows": 17
+   },
+   {
+    "name": "Paul Robinson",
+    "dob": "1978-12-17",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 159490,
+    "pid2": 159490,
+    "pid3": 159490,
+    "fifa0": null,
+    "fifa2": "Paul Robinson",
+    "ctx": [
+     [
+      "ENG-PL|2010-11",
+      2010,
+      "Bolton Wanderers F.C."
+     ],
+     [
+      "ENG-PL|2008-09",
+      2008,
+      "West Bromwich Albion F.C."
+     ],
+     [
+      "ENG-PL|2004-05",
+      2004,
+      "West Bromwich Albion F.C."
+     ]
+    ],
+    "n_rows": 5
+   },
+   {
+    "name": "Marek Čech",
+    "dob": "1983-01-26",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 162048,
+    "pid2": 162048,
+    "pid3": 162048,
+    "fifa0": null,
+    "fifa2": "Marek Cech",
+    "ctx": [
+     [
+      "ENG-PL|2010-11",
+      2010,
+      "West Bromwich Albion F.C."
+     ],
+     [
+      "ENG-PL|2008-09",
+      2008,
+      "West Bromwich Albion F.C."
+     ],
+     [
+      "CZE-L1|2004-05",
+      2004,
+      "AC Sparta Prague"
+     ]
+    ],
+    "n_rows": 8
+   },
+   {
+    "name": "Jonathan dos Santos",
+    "dob": "1990-04-26",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 170370,
+    "pid2": 170370,
+    "pid3": 170370,
+    "fifa0": null,
+    "fifa2": "Jonathan dos Santos Ramírez",
+    "ctx": [
+     [
+      "ESP-LL|2010-11",
+      2010,
+      "FC Barcelona"
+     ],
+     [
+      "ESP-LL|2009-10",
+      2009,
+      "FC Barcelona"
+     ],
+     [
+      "ESP-LL|2014-15",
+      2014,
+      "Villarreal CF"
+     ]
+    ],
+    "n_rows": 12
+   },
+   {
+    "name": "David Ferreira",
+    "dob": "1979-08-09",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 176380,
+    "pid2": 176380,
+    "pid3": 176380,
+    "fifa0": null,
+    "fifa2": "David Arturo Ferreira Rico",
+    "ctx": [
+     [
+      "BRA-SA|2010-11",
+      2010,
+      "Club Athletico Paranaense"
+     ],
+     [
+      "USA-MLS|2010-11",
+      2010,
+      "FC Dallas"
+     ],
+     [
+      "USA-MLS|2011-12",
+      2011,
+      "FC Dallas"
+     ]
+    ],
+    "n_rows": 9
+   },
+   {
+    "name": "Éverton Santos",
+    "dob": "1986-10-12",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 182107,
+    "pid2": 182107,
+    "pid3": 182107,
+    "fifa0": null,
+    "fifa2": "Éverton Leandro dos Santos Pinto",
+    "ctx": [
+     [
+      "BRA-SA|2010-11",
+      2010,
+      "Goiás Esporte Clube"
+     ],
+     [
+      "KOR-L1|2011-12",
+      2011,
+      "Seongnam FC"
+     ],
+     [
+      "BRA-SA|2016-17",
+      2016,
+      "Figueirense FC"
+     ]
+    ],
+    "n_rows": 8
+   },
+   {
+    "name": "Jonas",
+    "dob": "1987-11-10",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 181723,
+    "pid2": 181723,
+    "pid3": 181723,
+    "fifa0": null,
+    "fifa2": "Jonas Rygg",
+    "ctx": [
+     [
+      "BRA-SA|2010-11",
+      2010,
+      "SC Internacional"
+     ],
+     [
+      "BRA-SA|2011-12",
+      2011,
+      "Coritiba Foot Ball Club"
+     ],
+     [
+      "BRA-SA|2014-15",
+      2014,
+      "Criciúma Esporte Clube"
+     ]
+    ],
+    "n_rows": 7
+   },
+   {
+    "name": "Orlando",
+    "dob": "1981-02-26",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 159320,
+    "pid2": 159320,
+    "pid3": 159320,
+    "fifa0": null,
+    "fifa2": "Orlando",
+    "ctx": [
+     [
+      "BEL-PL|2006-07",
+      2006,
+      "Royal Charleroi SC"
+     ],
+     [
+      "BEL-PL|2004-05",
+      2004,
+      "Royal Charleroi SC"
+     ],
+     [
+      "BEL-PL|2007-08",
+      2007,
+      "Royal Charleroi SC"
+     ]
+    ],
+    "n_rows": 9
+   },
+   {
+    "name": "Ibrahima Diallo",
+    "dob": "1985-09-16",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 169800,
+    "pid2": 169800,
+    "pid3": 169800,
+    "fifa0": null,
+    "fifa2": "Ibrahima Diallo",
+    "ctx": [
+     [
+      "BEL-PL|2006-07",
+      2006,
+      "Royal Charleroi SC"
+     ],
+     [
+      "BEL-PL|2007-08",
+      2007,
+      "Royal Charleroi SC"
+     ],
+     [
+      "BEL-PL|2008-09",
+      2008,
+      "Royal Charleroi SC"
+     ]
+    ],
+    "n_rows": 6
+   },
+   {
+    "name": "Mateus",
+    "dob": "1984-06-18",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 175391,
+    "pid2": 175391,
+    "pid3": 175391,
+    "fifa0": null,
+    "fifa2": "Mateus Galiano da Costa",
+    "ctx": [
+     [
+      "PRT-PL|2007-08",
+      2007,
+      "Boavista F.C."
+     ],
+     [
+      "PRT-PL|2008-09",
+      2008,
+      "C.D. Nacional"
+     ],
+     [
+      "PRT-PL|2009-10",
+      2009,
+      "C.D. Nacional"
+     ]
+    ],
+    "n_rows": 13
+   },
+   {
+    "name": "Fabricio",
+    "dob": "1987-12-31",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 177723,
+    "pid2": 177723,
+    "pid3": 177723,
+    "fifa0": null,
+    "fifa2": "Fabricio Martín Agosto Ramírez",
+    "ctx": [
+     [
+      "ESP-LL|2007-08",
+      2007,
+      "Deportivo de La Coruña"
+     ],
+     [
+      "ESP-LL|2008-09",
+      2008,
+      "Deportivo de La Coruña"
+     ],
+     [
+      "ESP-LL|2009-10",
+      2009,
+      "Real Valladolid"
+     ]
+    ],
+    "n_rows": 10
+   },
+   {
+    "name": "Román Martínez",
+    "dob": "1983-03-27",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 142950,
+    "pid2": 142950,
+    "pid3": 142950,
+    "fifa0": null,
+    "fifa2": "Román Fernando Martínez",
+    "ctx": [
+     [
+      "ESP-LL|2008-09",
+      2008,
+      "RCD Espanyol"
+     ],
+     [
+      "ESP-LL|2009-10",
+      2009,
+      "CD Tenerife"
+     ],
+     [
+      "ARG-PD|2010-11",
+      2010,
+      "Club Atlético Tigre"
+     ]
+    ],
+    "n_rows": 13
+   },
+   {
+    "name": "Lima",
+    "dob": "1983-05-11",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 155584,
+    "pid2": 155584,
+    "pid3": 155584,
+    "fifa0": null,
+    "fifa2": "William Júnior Salles de Lima Souza",
+    "ctx": [
+     [
+      "PRT-PL|2009-10",
+      2009,
+      "C.F. Os Belenenses"
+     ],
+     [
+      "PRT-PL|2010-11",
+      2010,
+      "S.C. Braga"
+     ],
+     [
+      "PRT-PL|2011-12",
+      2011,
+      "S.C. Braga"
+     ]
+    ],
+    "n_rows": 10
+   },
+   {
+    "name": "Keko",
+    "dob": "1991-12-28",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 194174,
+    "pid2": 194174,
+    "pid3": 194174,
+    "fifa0": null,
+    "fifa2": "Sergio Gontán Gallardo",
+    "ctx": [
+     [
+      "ESP-LL|2009-10",
+      2009,
+      "Real Valladolid"
+     ],
+     [
+      "ESP-LL|2016-17",
+      2016,
+      "Málaga CF"
+     ],
+     [
+      "ESP-LL|2016-17",
+      2016,
+      "SD Eibar"
+     ]
+    ],
+    "n_rows": 8
+   },
+   {
+    "name": "Adriano Duarte",
+    "dob": "1980-01-30",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 152769,
+    "pid2": 152769,
+    "pid3": 152769,
+    "fifa0": null,
+    "fifa2": "Adriano",
+    "ctx": [
+     [
+      "BEL-PL|2007-08",
+      2007,
+      "RAEC Mons (1910)"
+     ],
+     [
+      "BEL-PL|2010-11",
+      2010,
+      "KAA Gent"
+     ],
+     [
+      "BEL-PL|2008-09",
+      2008,
+      "KAA Gent"
+     ]
+    ],
+    "n_rows": 4
+   },
+   {
+    "name": "Cristian Díaz",
+    "dob": "1989-05-16",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 215072,
+    "pid2": 215072,
+    "pid3": 215072,
+    "fifa0": null,
+    "fifa2": "Cristian Hernán Díaz",
+    "ctx": [
+     [
+      "ARG-PD|2010-11",
+      2010,
+      "Newell's Old Boys"
+     ],
+     [
+      "ARG-PD|2011-12",
+      2011,
+      "Newell's Old Boys"
+     ],
+     [
+      "ARG-PD|2014-15",
+      2014,
+      "Newell's Old Boys"
+     ]
+    ],
+    "n_rows": 8
+   },
+   {
+    "name": "Derlis González",
+    "dob": "1994-03-20",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 209523,
+    "pid2": 209523,
+    "pid3": 209523,
+    "fifa0": null,
+    "fifa2": "Derlis Alberto González Galeano",
+    "ctx": [
+     [
+      "PRY-L1|2010-11",
+      2010,
+      "Club Rubio Ñu"
+     ],
+     [
+      "PRY-L1|2011-12",
+      2011,
+      "Club Rubio Ñu"
+     ],
+     [
+      "CHE-L1|2014-15",
+      2014,
+      "FC Basel"
+     ]
+    ],
+    "n_rows": 19
+   },
+   {
+    "name": "Rafael García",
+    "dob": "1989-01-06",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 226434,
+    "pid2": 226434,
+    "pid3": 226434,
+    "fifa0": null,
+    "fifa2": "Rafael García Casanova",
+    "ctx": [
+     [
+      "URY-L1|2010-11",
+      2010,
+      "Rampla Juniors"
+     ],
+     [
+      "URY-L1|2011-12",
+      2011,
+      "Centro Atlético Fénix"
+     ],
+     [
+      "URY-L1|2011-12",
+      2011,
+      "Club Nacional de Football"
+     ]
+    ],
+    "n_rows": 17
+   },
+   {
+    "name": "Maicon",
+    "dob": "1988-05-08",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 223356,
+    "pid2": 223356,
+    "pid3": 223356,
+    "fifa0": null,
+    "fifa2": "Maicon Silva",
+    "ctx": [
+     [
+      "UKR-L1|2010-11",
+      2010,
+      "FC Volyn Lutsk"
+     ],
+     [
+      "UKR-L1|2011-12",
+      2011,
+      "FC Volyn Lutsk"
+     ],
+     [
+      "UKR-L1|2013-14",
+      2013,
+      "FC Mariupol"
+     ]
+    ],
+    "n_rows": 4
+   },
+   {
+    "name": "Carlos Castro",
+    "dob": "1978-09-10",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 182873,
+    "pid2": 182873,
+    "pid3": 182873,
+    "fifa0": null,
+    "fifa2": "Carlos Ernesto Castro",
+    "ctx": [
+     [
+      "RUS-L1|2003-04",
+      2003,
+      "FC Rubin Kazan"
+     ]
+    ],
+    "n_rows": 1
+   },
+   {
+    "name": "Luis Muriel",
+    "dob": "1991-04-16",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 199110,
+    "pid2": 199110,
+    "pid3": 199110,
+    "fifa0": null,
+    "fifa2": "Luis Fernando Muriel Fruto",
+    "ctx": [
+     [
+      "ITA-SA|2011-12",
+      2011,
+      "US Lecce"
+     ],
+     [
+      "COL-L1|2010-11",
+      2010,
+      "Deportivo Cali"
+     ],
+     [
+      "ITA-SA|2014-15",
+      2014,
+      "UC Sampdoria"
+     ]
+    ],
+    "n_rows": 19
+   },
+   {
+    "name": "Guillermo Ortiz",
+    "dob": "1992-08-09",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 215070,
+    "pid2": 215070,
+    "pid3": 215070,
+    "fifa0": null,
+    "fifa2": "Guillermo Luis Ortiz",
+    "ctx": [
+     [
+      "ARG-PD|2011-12",
+      2011,
+      "Newell's Old Boys"
+     ],
+     [
+      "ARG-PD|2014-15",
+      2014,
+      "Newell's Old Boys"
+     ],
+     [
+      "ARG-PD|2016-17",
+      2016,
+      "Club Atlético Colón"
+     ]
+    ],
+    "n_rows": 16
+   },
+   {
+    "name": "Roberto Torres",
+    "dob": "1989-03-07",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 206651,
+    "pid2": 206651,
+    "pid3": 206651,
+    "fifa0": null,
+    "fifa2": "Roberto Torres Morales",
+    "ctx": [
+     [
+      "ESP-LL|2011-12",
+      2011,
+      "CA Osasuna"
+     ],
+     [
+      "ESP-LL|2016-17",
+      2016,
+      "CA Osasuna"
+     ],
+     [
+      "ESP-LL|2012-13",
+      2012,
+      "CA Osasuna"
+     ]
+    ],
+    "n_rows": 8
+   },
+   {
+    "name": "Giovanni Hernández",
+    "dob": "1976-06-17",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 143044,
+    "pid2": 143044,
+    "pid3": 143044,
+    "fifa0": null,
+    "fifa2": "Giovanni Hernández Soto",
+    "ctx": [
+     [
+      "COL-L1|2011-12",
+      2011,
+      "Atlético Junior"
+     ],
+     [
+      "COL-L1|2010-11",
+      2010,
+      "Atlético Junior"
+     ],
+     [
+      "COL-L1|2014-15",
+      2014,
+      "Independiente Medellín"
+     ]
+    ],
+    "n_rows": 7
+   },
+   {
+    "name": "Moisés",
+    "dob": "1988-03-07",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 195412,
+    "pid2": 195412,
+    "pid3": 195412,
+    "fifa0": null,
+    "fifa2": "Moisés Lima Magalhães",
+    "ctx": [
+     [
+      "BRA-SA|2011-12",
+      2011,
+      "América Futebol Clube (MG)"
+     ],
+     [
+      "HRV-L1|2014-15",
+      2014,
+      "HNK Rijeka"
+     ],
+     [
+      "BRA-SA|2017-18",
+      2017,
+      "SE Palmeiras"
+     ]
+    ],
+    "n_rows": 11
+   },
+   {
+    "name": "Diego Rosa",
+    "dob": "1989-03-22",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 202402,
+    "pid2": 202402,
+    "pid3": 202402,
+    "fifa0": null,
+    "fifa2": "Diego Rosa",
+    "ctx": [
+     [
+      "BRA-SA|2011-12",
+      2011,
+      "CR Vasco da Gama"
+     ],
+     [
+      "BRA-SA|2017-18",
+      2017,
+      "Atlético Clube Goianiense"
+     ],
+     [
+      "BRA-SA|2017-18",
+      2017,
+      "Esporte Clube Bahia"
+     ]
+    ],
+    "n_rows": 7
+   },
+   {
+    "name": "Roberto",
+    "dob": "1990-12-04",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 201450,
+    "pid2": 201450,
+    "pid3": 201450,
+    "fifa0": null,
+    "fifa2": "Jarchinio Angelo Roberto Antonia",
+    "ctx": [
+     [
+      "BRA-SA|2011-12",
+      2011,
+      "Esporte Clube Bahia"
+     ],
+     [
+      "BRA-SA|2016-17",
+      2016,
+      "Santa Cruz Futebol Clube"
+     ],
+     [
+      "BRA-SA|2018-19",
+      2018,
+      "Associação Chapecoense de Futebol"
+     ]
+    ],
+    "n_rows": 5
+   },
+   {
+    "name": "Aloísio",
+    "dob": "1988-06-10",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 204943,
+    "pid2": 204943,
+    "pid3": 204943,
+    "fifa0": null,
+    "fifa2": "洛国富",
+    "ctx": [
+     [
+      "BRA-SA|2011-12",
+      2011,
+      "Figueirense FC"
+     ],
+     [
+      "CHN-L1|2014-15",
+      2014,
+      "Shandong Taishan F.C."
+     ],
+     [
+      "BRA-SA|2013-14",
+      2013,
+      "São Paulo FC"
+     ]
+    ],
+    "n_rows": 10
+   },
+   {
+    "name": "Romario",
+    "dob": "1990-05-09",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 254229,
+    "pid2": 254229,
+    "pid3": 254229,
+    "fifa0": null,
+    "fifa2": "Romario Javier Caicedo Ante",
+    "ctx": [
+     [
+      "IDN-L1|2010-11",
+      2010,
+      "Persipura Jayapura"
+     ]
+    ],
+    "n_rows": 1
+   },
+   {
+    "name": "Alex",
+    "dob": "1983-04-16",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 189528,
+    "pid2": 189528,
+    "pid3": 189528,
+    "fifa0": null,
+    "fifa2": "Alex",
+    "ctx": [
+     [
+      "JPN-L1|2011-12",
+      2011,
+      "Kashima Antlers"
+     ],
+     [
+      "JPN-L1|2014-15",
+      2014,
+      "Tokushima Vortis"
+     ],
+     [
+      "JPN-L1|2012-13",
+      2012,
+      "Kashima Antlers"
+     ]
+    ],
+    "n_rows": 3
+   },
+   {
+    "name": "Rafał Grzelak",
+    "dob": "1988-08-07",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 179051,
+    "pid2": 179051,
+    "pid3": 179051,
+    "fifa0": null,
+    "fifa2": "Rafał Grzelak",
+    "ctx": [
+     [
+      "POL-L1|2006-07",
+      2006,
+      "Wisła Płock"
+     ],
+     [
+      "SCO-L1|2017-18",
+      2017,
+      "Heart of Midlothian F.C."
+     ],
+     [
+      "POL-L1|2014-15",
+      2014,
+      "Korona Kielce"
+     ]
+    ],
+    "n_rows": 11
+   },
+   {
+    "name": "Maurício",
+    "dob": "1988-09-20",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 187324,
+    "pid2": 187324,
+    "pid3": 187324,
+    "fifa0": null,
+    "fifa2": "Maurício dos Santos Nascimento",
+    "ctx": [
+     [
+      "ITA-SA|2014-15",
+      2014,
+      "SS Lazio"
+     ],
+     [
+      "RUS-L1|2016-17",
+      2016,
+      "FC Spartak Moscow"
+     ],
+     [
+      "PRT-PL|2013-14",
+      2013,
+      "Sporting CP"
+     ]
+    ],
+    "n_rows": 8
+   },
+   {
+    "name": "Filipe Ferreira",
+    "dob": "1990-09-27",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 215665,
+    "pid2": 215665,
+    "pid3": 215665,
+    "fifa0": null,
+    "fifa2": "Filipe Miguel Neves Ferreira",
+    "ctx": [
+     [
+      "PRT-PL|2014-15",
+      2014,
+      "C.F. Os Belenenses"
+     ],
+     [
+      "PRT-PL|2017-18",
+      2017,
+      "F.C. Paços de Ferreira"
+     ],
+     [
+      "PRT-PL|2013-14",
+      2013,
+      "C.F. Os Belenenses"
+     ]
+    ],
+    "n_rows": 13
+   },
+   {
+    "name": "Nano",
+    "dob": "1984-10-27",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 176023,
+    "pid2": 176023,
+    "pid3": 176023,
+    "fifa0": null,
+    "fifa2": "Mariano González Maroto",
+    "ctx": [
+     [
+      "GRC-L1|2014-15",
+      2014,
+      "Panathinaikos F.C."
+     ],
+     [
+      "GRC-L1|2013-14",
+      2013,
+      "Panathinaikos F.C."
+     ],
+     [
+      "GRC-L1|2015-16",
+      2015,
+      "Panathinaikos F.C."
+     ]
+    ],
+    "n_rows": 5
+   },
+   {
+    "name": "Álex López",
+    "dob": "1988-01-11",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 172716,
+    "pid2": 172716,
+    "pid3": 172716,
+    "fifa0": null,
+    "fifa2": "Alejandro López Sánchez",
+    "ctx": [
+     [
+      "ESP-LL|2014-15",
+      2014,
+      "Celta de Vigo"
+     ],
+     [
+      "ESP-LL|2012-13",
+      2012,
+      "Celta de Vigo"
+     ],
+     [
+      "ESP-LL|2013-14",
+      2013,
+      "Celta de Vigo"
+     ]
+    ],
+    "n_rows": 5
+   },
+   {
+    "name": "Daniel Moreno",
+    "dob": "1995-01-10",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 244636,
+    "pid2": 244636,
+    "pid3": 244636,
+    "fifa0": null,
+    "fifa2": "Daniel Moreno Mosquera",
+    "ctx": [
+     [
+      "COL-L1|2014-15",
+      2014,
+      "Atlético Junior"
+     ],
+     [
+      "COL-L1|2016-17",
+      2016,
+      "Atlético Junior"
+     ],
+     [
+      "COL-L1|2017-18",
+      2017,
+      "Atlético Junior"
+     ]
+    ],
+    "n_rows": 17
+   },
+   {
+    "name": "Lawrence Thomas",
+    "dob": "1992-05-09",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 203423,
+    "pid2": 203423,
+    "pid3": 203423,
+    "fifa0": null,
+    "fifa2": "Lawrence Andrew Kingsley Thomas",
+    "ctx": [
+     [
+      "AUS-L1|2014-15",
+      2014,
+      "Melbourne Victory FC"
+     ],
+     [
+      "AUS-L1|2017-18",
+      2017,
+      "Melbourne Victory FC"
+     ],
+     [
+      "AUS-L1|2011-12",
+      2011,
+      "Melbourne Victory FC"
+     ]
+    ],
+    "n_rows": 16
+   },
+   {
+    "name": "Fabio Pereira",
+    "dob": "1991-10-19",
+    "m0": "ambiguo_nombre",
+    "m1": "dob+translit",
+    "m2": "dob+translit",
+    "m3": "dob+translit",
+    "pid0": null,
+    "pid1": 205545,
+    "pid2": 205545,
+    "pid3": 205545,
+    "fifa0": null,
+    "fifa2": "Flávio Nunes Ferreira",
+    "ctx": [
+     [
+      "USA-MLS|2014-15",
+      2014,
+      "Seattle Sounders FC"
+     ]
+    ],
+    "n_rows": 1
+   },
+   {
+    "name": "Moisés Corozo",
+    "dob": "1992-10-20",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 253321,
+    "pid2": 253321,
+    "pid3": 253321,
+    "fifa0": null,
+    "fifa2": "Moisés David Corozo Cañizares",
+    "ctx": [
+     [
+      "ECU-L1|2014-15",
+      2014,
+      "Deportivo Cuenca"
+     ],
+     [
+      "ECU-L1|2016-17",
+      2016,
+      "Deportivo Cuenca"
+     ],
+     [
+      "ECU-L1|2013-14",
+      2013,
+      "Deportivo Cuenca"
+     ]
+    ],
+    "n_rows": 12
+   },
+   {
+    "name": "Emiliano Martínez",
+    "dob": "1992-09-01",
+    "m0": "ambiguo_nombre",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano",
+    "m3": "dob_cercano",
+    "pid0": null,
+    "pid1": 202811,
+    "pid2": 202811,
+    "pid3": 202811,
+    "fifa0": null,
+    "fifa2": "Damián Emiliano Martínez",
+    "ctx": [
+     [
+      "ENG-PL|2016-17",
+      2016,
+      "Arsenal F.C."
+     ],
+     [
+      "ESP-LL|2017-18",
+      2017,
+      "Getafe CF"
+     ],
+     [
+      "ENG-PL|2019-20",
+      2019,
+      "Arsenal F.C."
+     ]
+    ],
+    "n_rows": 10
+   }
+  ],
+  "cambia": [
+   {
+    "name": "Oleksandr Jacenko",
+    "dob": "1985-02-24",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob+translit",
+    "pid0": 143408,
+    "pid1": 143408,
+    "pid2": null,
+    "pid3": 143431,
+    "fifa0": "Alexander Aliev",
+    "fifa2": "Alexander Yatsenko",
+    "ctx": [
+     [
+      "UKR-L1|2007-08",
+      2007,
+      "FC Chornomorets Odesa"
+     ],
+     [
+      "UKR-L1|2010-11",
+      2010,
+      "FC Mariupol"
+     ],
+     [
+      "UKR-L1|2008-09",
+      2008,
+      "FC Chornomorets Odesa"
+     ]
+    ],
+    "n_rows": 10
+   },
+   {
+    "name": "Mohammed Al-Thani",
+    "dob": "1997-01-22",
+    "m0": "dob_cercano",
+    "m1": "dob_cercano",
+    "m2": "dob_cercano_debil_rechazado",
+    "m3": "dob+translit",
+    "pid0": 236689,
+    "pid1": 236689,
+    "pid2": null,
+    "pid3": 245518,
+    "fifa0": "Khaled Al Samiri",
+    "fifa2": "Mohammad Fuad Al Thani",
+    "ctx": [
+     [
+      "SAU-PL|2023-24",
+      2023,
+      "Al-Hazem FC"
+     ],
+     [
+      "SAU-PL|2024-25",
+      2024,
+      "Al Shabab Club"
+     ],
+     [
+      "SAU-PL|2026-27",
+      2026,
+      "Al Shabab Club"
+     ]
+    ],
+    "n_rows": 3
+   }
+  ]
+ },
+ "ejemplos_fp_v0": [
+  {
+   "name": "Massimo Tarantino",
+   "dob": "1971-05-20",
+   "fifa": "Massimo Borgobello",
+   "club_real": "Como 1907",
+   "year": 2002,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Antonio Conte",
+   "dob": "1969-07-31",
+   "fifa": "Marco Antonio Ruíz",
+   "club_real": "Juventus FC",
+   "year": 2002,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Zoran Mirković",
+   "dob": "1971-09-21",
+   "fifa": "Zoran Mamic",
+   "club_real": "Fenerbahçe S.K. (football)",
+   "year": 2002,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Kévin Malaga",
+   "dob": "1987-06-24",
+   "fifa": "Kevin Moon",
+   "club_real": "OGC Nice",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Shirley Cruz Traña",
+   "dob": "1985-08-28",
+   "fifa": "Adrián Ripa Cruz",
+   "club_real": "Olympique Lyonnais",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Jan Chramosta",
+   "dob": "1990-10-12",
+   "fifa": "Jan Tilman Kirchhoff",
+   "club_real": "FK Mladá Boleslav",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Jan Mikula",
+   "dob": "1992-01-05",
+   "fifa": "Thomas Bruns",
+   "club_real": "SK Slavia Prague",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Nikola Gligorov",
+   "dob": "1983-08-15",
+   "fifa": "Nikola Valentic",
+   "club_real": "Alki Larnaca F.C.",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "António Semedo",
+   "dob": "1979-06-01",
+   "fifa": "Antonio di Salvo",
+   "club_real": "Alki Larnaca F.C.",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Andreas Papathanasiou",
+   "dob": "1983-10-03",
+   "fifa": "Andreas Ivanschitz",
+   "club_real": "Anorthosis Famagusta FC",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Eduardo Jumisse",
+   "dob": "1984-06-06",
+   "fifa": "Hugo Eduardo Meléndez",
+   "club_real": "Ermis Aradippou FC",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Cosmin Vancea",
+   "dob": "1984-12-24",
+   "fifa": "Cosmin Iosif Moți",
+   "club_real": "ASA 2013 Târgu Mureș",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Cristian Panin",
+   "dob": "1978-06-09",
+   "fifa": "Cristian David Lucchetti",
+   "club_real": "CFR Cluj",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Mihai Mincă",
+   "dob": "1984-10-08",
+   "fifa": "Mihai Roman",
+   "club_real": "CFR Cluj",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Cristian Hăisan",
+   "dob": "1981-03-03",
+   "fifa": "Cristian Bertani",
+   "club_real": "FC Brașov (1936)",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Stefan Nikolić",
+   "dob": "1990-04-16",
+   "fifa": "Stefan Rakowitz",
+   "club_real": "FC Politehnica Timișoara",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Timothy van der Meulen",
+   "dob": "1990-03-02",
+   "fifa": "Timothy Chandler",
+   "club_real": "Dundee United F.C.",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Fabian Barbiero",
+   "dob": "1984-05-02",
+   "fifa": "Nelson Fabián Benítez",
+   "club_real": "Adelaide United FC",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Sherif Abdel-Fadil",
+   "dob": "1983-07-02",
+   "fifa": "Sherif Ekramy Ahmed",
+   "club_real": "Al Ahly SC",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Ahmed Adel Abd El-Moneam",
+   "dob": "1987-04-10",
+   "fifa": "Ahmed Hassan Mekky",
+   "club_real": "Al Ahly SC",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Shehab El-Din Ahmed",
+   "dob": "1990-08-22",
+   "fifa": "Ahmad Walpi Akash",
+   "club_real": "Al Ahly SC",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Mohamed Shaaban",
+   "dob": "1984-12-25",
+   "fifa": "Abdelkader Mohamed Ghezzal",
+   "club_real": "ENPPI SC",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Mohammed Al Saadi",
+   "dob": "1982-10-28",
+   "fifa": "Ekpoki",
+   "club_real": "Al Dhafra FC",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Majed Hassan",
+   "dob": "1992-08-01",
+   "fifa": "Hassan Ali Saad",
+   "club_real": "Shabab Al Ahli Club",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Arthur Sanches",
+   "dob": "1988-03-28",
+   "fifa": "Myles Arthur Eugene Wesley Weston",
+   "club_real": "Al Shabab Club",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Mohammed Kasola",
+   "dob": "1986-08-13",
+   "fifa": "Fahad Mohammed Al Thunayyan",
+   "club_real": "Al Sadd SC",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Haouliais Axel Cédric Konan",
+   "dob": "1983-01-15",
+   "fifa": "Axel Cedric Konan",
+   "club_real": "AC Bellinzona",
+   "year": 2010,
+   "clase": "compuesto_ov2plus"
+  },
+  {
+   "name": "David Moser",
+   "dob": "1989-03-24",
+   "fifa": "David Goodwillie",
+   "club_real": "FC Thun",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Max Santos",
+   "dob": "1987-05-14",
+   "fifa": "Adriano Bispo Bispo dos Santos",
+   "club_real": "Goiás Esporte Clube",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Rafael Tesser",
+   "dob": "1981-05-16",
+   "fifa": "Rafael Wihby Bracali",
+   "club_real": "Grêmio Barueri Futebol",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Ewerton Páscoa",
+   "dob": "1989-03-14",
+   "fifa": "Ewerton José Almeida Santos",
+   "club_real": "Guarani FC",
+   "year": 2010,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Solomon Enow",
+   "dob": "1987-03-18",
+   "fifa": "Solomon Ndubisi Okoronkwo",
+   "club_real": "UC Sampdoria",
+   "year": 2006,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Saša Radivojević",
+   "dob": "1979-04-10",
+   "fifa": "Saša Ognenovski",
+   "club_real": "Apollon Kalamarias F.C.",
+   "year": 2006,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Adrian Sarkissian",
+   "dob": "1979-02-13",
+   "fifa": "Adrian Sarkisian",
+   "club_real": "AS Nancy",
+   "year": 2006,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Amadou Coulibaly",
+   "dob": "1984-12-31",
+   "fifa": "Amadou Dangadji Rabihou",
+   "club_real": "Stade Rennais F.C.",
+   "year": 2006,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Ionuţ Bădescu",
+   "dob": "1978-01-25",
+   "fifa": "Bogdan Ionuț Lobonț",
+   "club_real": "ASC Oțelul Galați",
+   "year": 2006,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Martin Šarić",
+   "dob": "1979-08-18",
+   "fifa": "Raúl Martín",
+   "club_real": "FC Politehnica Iași (1945)",
+   "year": 2006,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Emil Ninu",
+   "dob": "1986-08-28",
+   "fifa": "Emil Johansson",
+   "club_real": "FC Progresul București",
+   "year": 2006,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Daniel Sabou",
+   "dob": "1979-11-04",
+   "fifa": "Daniel",
+   "club_real": "FC Vaslui",
+   "year": 2006,
+   "clase": "compuesto_ov1"
+  },
+  {
+   "name": "Damien Germanier",
+   "dob": "1988-03-30",
+   "fifa": "Damien Plessis",
+   "club_real": "FC Sion",
+   "year": 2006,
+   "clase": "compuesto_ov1"
+  }
+ ]
+}

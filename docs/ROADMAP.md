@@ -448,6 +448,207 @@ en vivo en el puerto 5194, todo en verde):
   (Lewandowski 88, Griezmann 88, Nico Williams 85, Raphinha 84). Su sanidad
   se comprueba en el pack servido (/data/seasons/ESP-LL-2024-25.json).
 
+## Inventario medido del estado SoFIFA (2026-12-12) y diseño del slice de las capas dob
+
+Tanda de inventario + slice. Sondas offline nuevas, reproducibles:
+`tools/db/inventario_sofifa.py` (cobertura/holdout/muestras/riesgos/higiene,
+volcado en `tools/db/inventario_sofifa.json`) y `tools/db/medir_join_dobcapas.py`
+(comparativa de variantes de la cascada, volcado en `medir_join_dobcapas.json`).
+Nada de lo medido repite el roadmap: todo sale de los packs servidos, del
+índice SoFIFA cargado en memoria y de squads_enriched.json.
+
+### I.1 Cobertura real por era medida en los packs servidos
+
+Conteo de `pcf.attributes_source` sobre los 1358 packs
+(`sofifa` = medición directa, `sofifa_curva` = extrapolada, `heuristica`):
+
+| era | total | %directa | %curva | %heurística | big5 dir/cur/heur | resto dir/cur/heur |
+|---|---:|---:|---:|---:|---|---|
+| 2000/01-2003/04 | 20998 | 0.0 | 76.5 | 23.5 | 0/85.6/14.4 | 0/69.6/30.4 |
+| 2004/05-2013/14 | 110549 | 49.2 | 33.7 | 17.1 | 89.3/8.8/1.9 | 37.8/40.8/21.4 |
+| 2014/15-2022/23 | 167688 | 54.0 | 27.6 | 18.4 | 95.5/3.5/1.0 | 47.6/31.3/21.1 |
+| 2023/24-2025/26 | 61274 | 50.9 | 27.4 | 21.7 | 94.7/3.8/1.5 | 45.0/30.6/24.4 |
+| 2026/27 | 21819 | 0.0 | 58.3 | 41.7 | 0/95.4/4.6 | 0/54.2/45.8 |
+
+La era directa big5 está cerrada (89-95% directas); el resto de ligas mezcla
+curva y heurística por cobertura real del juego de EA (estructural, no bug).
+La cola heurística por era llega a max 84-89 en ligas sin anclas suficientes
+para techo dinámico — comportamiento documentado del puente trans-liga, no
+regresión (el contrato ≤80 de tests es para la cantera, no para seniors).
+Higiene del pipeline: deriva de composición squads_enriched vs packs = 0 en
+la muestra (ESP/ITA 2000/01, ESP 2024/25).
+
+### I.2 Error honesto de la extrapolación (holdout, era densa FIFA 15-23)
+
+Se oculta cada medición real y se re-estima con la lógica exacta de
+`estimate()` (multi-medición ponderada); 15596 estimaciones:
+distancia 1 → MAE 1.63 (sesgo 0.0), distancia 2 → MAE 2.67 (+1.16),
+distancia 3 → MAE 3.8, distancia 4+ → MAE ~3.2-3.5. Porteros igual o mejor
+en dist1 (1.54) pero con cola más gruesa en distancias largas. Es la cota
+honesta del error de `sofifa_curva`: las temporadas 2000/01-2003/04 (a 1-4
+versiones de FIFA05) llevan un error típico de 2-4 puntos en jugadores
+extrapolados — ruido aceptable y documentado, no sesgo sistemático.
+La extrapolación 2026/27 (distancia 1 desde FC 26) tiene deriva media
++0.03 contra el overall FC 26 — plana, correcta.
+
+### I.3 Muestras de jugadores reconocibles (pack servido)
+
+Correctas y coherentes con la verificación histórica: Madrid 00/01 Raúl 82 /
+Figo 88 / Casillas 79+pot92 / Roberto Carlos 85 / Makélélé 86; Buffon 84
+pot91 en Parma; Maldini 90; Totti 85. Messi 90 (2010/11) / 94 (2018/19);
+Cristiano 89; Xavi/Iniesta 87. Mbappé 91 / Yamal 81 pot89 / Bellingham y
+Vinícius 90 (2024/25). Top 2026/27: Mbappé 92, Bellingham 91, Yamal 90 —
+crecimiento joven por curva, plausible; Haaland/Donnarumma 91 en PL.
+Casos límite documentados:
+- **Batistuta 64 heurística en Roma 2000/01**: NO existe en ninguna versión
+  FIFA05+ (se retiró en 2005 jugando en Qatar, liga no cubierta) — límite
+  estructural de cobertura, no bug de join. Su media baja es el límite
+  conocido de la heurística con veteranos (base por edad baja + shift de
+  liga), documentada; tocar la calibración heurística global por un caso
+  así sería reequilibrio por intuición.
+- **Luis Alberto / Lima (Benfica)**: errores de MES o día-mes invertido en
+  las fechas de nacimiento de las fuentes — la capa dob_cercano (mismo
+  año-mes) no puede rescatarlos nunca. Límite upstream documentado.
+- Distancias de extrapolación pre-2004 en big5: 964/1057 a distancia 4
+  (lo esperado), ~90 a distancia 5-9 (riesgo medido y acotado: MAE ~3.5).
+
+### I.4 Lo que el inventario descubrió de verdad: las capas dob del join
+
+Tres defectos medidos, no sospechados:
+
+1. **`dob_cercano` es una fábrica de falsos positivos (el más grave)**.
+   Hoy produce 1343 joins de jugadores únicos y 1337 llegan con solape de
+   UN solo token en nombre compuesto. Validación independiente por CLUB en
+   ventana ±2 años: solo **5.0% de confirmación** (41 sí vs 784 no, 512 sin
+   evidencia). Ejemplos flagrantes de asignación de las mediciones de OTRA
+   persona: 'Christian Möckel'→'Christian Panucci', 'Marco Bode'→'Marco
+   Antonio Ruíz' (Bode se retiró en 2002: ni está en FIFA05+), 'Igor
+   Korneev'→'Igor Protti', 'Jorge Bermúdez'→'Jorge Almirón'. Causa
+   estructural: a la capa solo llegan nombres AUSENTES del índice —
+   población enriquecida en no-cubiertos reales, donde cualquier homónimo
+   de pila nacido el mismo año-mes es solape único. ~1337 jugadores únicos
+   / ~7493 filas jugador×temporada llevan hoy medias de otra persona en los
+   packs: es veneno de datos, peor que la heurística.
+2. **`ambiguo_nombre` aborta la cascada antes de las capas de fecha** —
+   exactamente al revés de lo que la fecha permite hacer. 527 jugadores
+   únicos con dob fallan hoy así; la reordenación rescata 116 (~878 filas)
+   y son estrellas visibles de verdad: Ronaldo (Inter/Parma/Madrid, hoy 74
+   heurística en 2000/01), Adriano (Parma 2001/02, 84 heurística), Cafu,
+   Edu (Arsenal), Zé Roberto, Sean Davis, Luis Muriel (Atalanta: error de
+   DÍA en la fuente FIFA, 16 vs 18 abril), Jonathan dos Santos, Marek Čech.
+   Invariante verificado: 0 jugadores de los que unen hoy cambian de pid.
+   Control negativo de la regla estricta: los rescates débiles de 1 token
+   rechazados son justo los falsos ('André Luiz'→'André Gumprecht',
+   'Paul Robinson'→'Paul O'Grady', 'Jorge Silva'→'Artur Jorge').
+3. **Entidades HTML sin escapar en FIFA Index** (`Paul O&#39;Grady`):
+   109 jugadores del scrape con tokens corruptos — inalcanzables para
+   cualquier solape de tokens. Retro-era sobre todo (John O'Brien, Bruno
+   N'Gotty). Fix trivial en la carga.
+
+Descubierto y DESCARTADO documentadamente para este slice:
+- **Pids duplicados** (Ivica Olić existe dos veces: ASCII v5 y unicode v6-9,
+  misma dob exacta — empatan en todo y no rescata ni la reordenación):
+  exigiría fusión de identidades por evidencia de club/versión; pieza
+  separada si merece. Medido en inventario, no implementado.
+- **FC 25 sin potential**: las 16161 mediciones v25 carecen de él; el
+  pipeline estima con pico de carrera y queda sistemáticamente conservador
+  (diff media +3.83 contra el potential real de FC 26 del mismo pid en los
+  11659 comparables jóvenes; casos extremos tipo Nyoni 64 vs 84). Fix
+  evidente (usar el potential de la medición vecina del mismo pid cuando
+  exista) pero el potencial apenas es visible en juego hasta que la línea
+  de entre-temporadas lo haga morder — se documenta y se implementará
+  entonces, no se infla este slice.
+- Errores de mes/día-mes invertido en dobs de las fuentes: irrescatables
+  por diseño (Luis Alberto, Lima), límite honesto.
+
+### I.5 Diseño del slice (cerrado ANTES del código)
+
+Un solo cambio coherente en `sofifa_import.py`, en dos piezas independientes:
+
+**Pieza A — reparación de las capas dob:**
+1. `ambiguo_nombre` deja de ser terminal cuando hay fecha de nacimiento: la
+   cascada continúa a las capas dob (cercano/translit), que son las que
+   desambiguan. El motivo de fallo se conserva si nada rescata.
+2. `dob_cercano` endurecido: solo se acepta el solape único si
+   (a) la consulta es monónima (un token — el solape 1 ya es la máxima
+   evidencia posible: Ronaldo, Cafu, Edu), o
+   (b) el solape es de ≥2 tokens (Sean Davis, Marek Čech), o
+   (c) el candidato supera la prueba de transliteración de la capa
+   dob+translit (≥2 pares disjuntos, mejor ≥0.8 y segundo ≥0.7 — rescata
+   las transliteraciones verdaderas medidas: Levchenko, los griegos
+   Evangelos/Ewangelos, Vasilios/Vasilis, Hleb; y rechaza correctamente
+   incluso a hermanos: Archil→Shota Arveladze NO casa porque 'archil' y
+   'shota' no emparejan). Si la prueba falla, la cascada sigue (no hay
+   retorno prematuro) y el jugador cae a heurística honesta.
+3. Las variantes quedan medidas en la sonda: V0 actual une 41491 únicos
+   (dob_cercano 1343, translit 88); V2 estricta une 40270 — transición
+   +116 entran / −1337 salen. La pérdida neta de cobertura numérica es
+   correcta y buscada: salen veneno, entran verdad.
+**Pieza B — unescape de entidades HTML** en los nombres de FIFA Index al
+cargar (y por seguridad en todas las fuentes): `&#39;` → `'`.
+
+Verificación del slice: (1) la sonda `medir_join_dobcapas` actualizada a la
+variante final reproduce los números y el invariante (0 cambios de pid en
+los que unen hoy); (2) verificación offline de estrellas concretas tras el
+cambio: Ronaldo 2000/01 ya no es heurística y su media entra en rango de
+estrella; los FP de la muestra caen a heurística; (3) regeneración completa
+con `tools/db/regen_calib.cmd` (export_positions cacheado →
+generate_attributes → export_all → export_game; sin youth_intake: no cambia
+el modelo de cantera) — es la única vía honesta: los shifts/techos de liga
+se recalculan con los anclas nuevos y no existe exportación parcial
+coherente; (4) tras la regen: npm test, npm run build y los harnesses
+smoke-retro/sofifa/2010/2024 contra el vite del usuario; (5) verificación
+manual en el pack servido de Ronaldo/Adriano/Muriel y de un FP de la tabla.
+
+### I.6 IMPLEMENTADO Y VERIFICADO (2026-12-12 madrugada)
+
+Piezas A y B implementadas en `sofifa_import.py` (la variante V3 de la sonda
+es copia exacta de lo implementado y reproduce sus números al decimal).
+Evidencia end-to-end tras la regeneración completa de la cadena:
+
+- Join global del pipeline: 298898/382328 filas (78.2%) — antes ~79.8%:
+  la bajada neta es la descontaminación buscada. Métodos reales medidos en
+  `sofifa_link_report.json`: dob_cercano 1089 filas (antes ~7493),
+  dob+translit 868, dob+nombre 277777.
+- En los packs servidos por vite (verificado en vivo): Ronaldo Inter
+  2000/01 pasa de heurística 74 a **83 sofifa_curva**; Cafu Roma 89,
+  Adriano Parma 81, Edu Arsenal 77, Luis Muriel Atalanta 2019/20 de
+  heurística inflada 88 a **80 sofifa directa**; rescate transliterado de
+  la capa cercana confirmado (Levchenko).
+- Controles negativos en pack real: Christian Möckel cae a heurística
+  honesta 69 (ya no lleva las mediciones de Panucci); toda la muestra de
+  FP (Bode, Korneev, Bermúdez, Groth…) queda en sin_match; el homónimo
+  Adriano de Atalanta 2004/05 NO hereda la media del estrella del Inter
+  (63 vs 88); Sheva sigue rescatado por dob+translit (83 curva, pot 87).
+- Cola heurística desinflada de raíz: ITA 2019/20 max heurística 83 (el
+  documentado irrescuable Luis Alberto), ENG 2010/11 max 71, ITA 2005/06
+  max 79. Las infladas a 85-89 eran en gran parte fallos de join, como se
+  sospechaba en el inventario.
+- Entidades HTML: 0 nombres con `&#` quedan en el índice; John O'Brien y
+  los 108 compañeros vuelven a ser alcanzables.
+- Regresión: `npm test` 18/18, `npm run build`, smoke-retro / smoke-sofifa
+  / smoke-2010 / smoke-2024 todos PASS con los valores documentados
+  intactos (Messi 94 en 2018/19, 90 en 2010/11; Mbappé 91 y Yamal 81
+  directo en 2024/25).
+- 2 casos «cambia» medidos donde V0 asignaba un FP y V3 asigna el correcto
+  transliterado (Oleksandr Jacenko ya no es Alexander Aliev sino Alexander
+  Yatsenko). Límite patológico documentado: hermanos gemelos con dob
+  idéntica y apellido compartido (Archil/Shota Arveladze) derrotan incluso
+  la capa de fecha exacta si el gemelo correcto no está en el índice —
+  preexistente, fuera del slice.
+- El lanzador desacoplado queda en `tools/db/lanza_regen.ps1`
+  (Start-Process + WorkingDirectory; el WMI crudo no propagaba el cwd y
+  `regen_calib` es `.cmd`, no `.bat`).
+
+Deuda documentada que NO entra en este slice (candidatos de tanda futura,
+medidos en el inventario): potential de FC25 conservador en juveniles
+(diff media +3.83 vs FC26 real del mismo pid; fix evidente usando la
+medición vecina, pero el potencial no muerde en juego hasta la línea de
+entre-temporadas), 857 jugadores solo-FC25 sin dob, pids duplicados de la
+misma persona (Ivica Olić ASCII/unicode — exige fusión de identidades por
+evidencia de club), errores de mes/día-mes invertido en dobs upstream
+(Luis Alberto, Lima — irrescatables por diseño).
+
 ## Siguiente item pendiente
 
 Spec de perfiles COMPLETO (las dos mitades: jugadores y equipos) y

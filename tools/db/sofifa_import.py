@@ -48,6 +48,7 @@ CLI: `python tools/db/sofifa_import.py` imprime estadísticas de cobertura.
 """
 
 import csv
+import html
 import json
 import re
 import unicodedata
@@ -83,6 +84,19 @@ FOLD = str.maketrans({
 
 PARTICLES = {"de", "del", "la", "le", "el", "van", "von", "da", "dos", "das",
              "di", "den", "der", "ten", "ter", "bin", "al", "ibn", "mac", "mc"}
+
+
+def _uname(s: str) -> str:
+    """Nombre de las fuentes con entidades HTML escapadas de verdad.
+
+    El scrape de FIFA Index viene con entidades sin desescapar
+    ('Paul O&#39;Grady', "Bruno N&#39;Gotty"): los tokens quedaban corruptos
+    ('o39grady') y el jugador era inalcanzable para cualquier solape —
+    109 jugadores medidos en el inventario 2026-12-12. Se desescapa en la
+    carga de todas las fuentes por uniformidad (es idempotente en nombres
+    sanos).
+    """
+    return html.unescape(s or "")
 
 
 def norm_name(name: str) -> str:
@@ -309,10 +323,10 @@ class PlayerMeasurements:
 
     def __init__(self, pid, long_name, short_name, dob):
         self.pid = pid
-        self.long_name = long_name
-        self.short_name = short_name
+        self.long_name = _uname(long_name)
+        self.short_name = _uname(short_name)
         self.dob = dob
-        self.tokens = name_tokens(long_name) | name_tokens(short_name)
+        self.tokens = name_tokens(self.long_name) | name_tokens(self.short_name)
         self.meas = {}  # fifa_version -> dict compacto
         self.gk = None  # tri-estado: None sin evaluar / True / False
 
@@ -389,10 +403,25 @@ class SofifaIndex:
         de tokens transliterados (romanizaciones cirílicas/eslavas que no
         comparten ningún token exacto: 'Ševčenko' vs 'Shevchenko'). La vía
         dob puede fallar por errores de fecha en nuestra BD (p.ej. un año
-        mal en Wikidata); las vías por nombre son entonces el respaldo. Los
-        homónimos sin desempate claro quedan registrados como ambiguos.
+        mal en Wikidata); las vías por nombre son entonces el respaldo.
+
+        Reparación de las capas dob (inventario 2026-12-12, diseño y
+        mediciones en docs/ROADMAP.md «Inventario medido del estado
+        SoFIFA», sonda tools/db/medir_join_dobcapas.py):
+        - `ambiguo_nombre` ya NO es terminal cuando hay fecha de nacimiento:
+          antes abortaba la cascada y las capas dob —que existen justo para
+          desambiguar por fecha— nunca llegaban a actuar (Ronaldo, Adriano,
+          Cafu o Luis Muriel caían a heurística). Ahora la ambigüedad se
+          anota y la cascada sigue; solo se devuelve si nada la resuelve.
+        - `dob_cercano` endurecido: la medición demostró que con solape de
+          UN solo token en nombre compuesto era una fábrica de falsos
+          positivos (5% de confirmación por club: 'Christian Möckel' casaba
+          con 'Christian Panucci' por nombre de pila y año-mes). Solo se
+          acepta con consulta monónima, solape >= 2 tokens o evidencia de
+          transliteración de dos pares (misma regla que dob+translit).
         """
         motivo_dob = None
+        ambiguo = False
         if birth_date:
             cands = [self.players[pid] for pid in self.by_dob.get(birth_date[:10], [])]
             if cands:
@@ -424,7 +453,11 @@ class SofifaIndex:
                 return pm, "nombre_exacto"
             return pm, "nombre_exacto_dobdistinta"
         if len(pids) > 1:
-            return None, "ambiguo_nombre"
+            if not birth_date:
+                return None, "ambiguo_nombre"
+            # con fecha la ambigüedad no es terminal: las capas dob
+            # desambiguan (reordenación 2026-12-12, ver docstring).
+            ambiguo = True
         # coincidencia por subconjunto de tokens (nombre común vs nombre legal)
         q = name_tokens(name)
         if len(q) >= 2:
@@ -439,9 +472,14 @@ class SofifaIndex:
                         return pm, "nombre_subset"
                     return pm, "nombre_subset_dobdistinta"
                 if len(sub) > 1:
-                    return None, "ambiguo_nombre"
+                    if not birth_date:
+                        return None, "ambiguo_nombre"
+                    ambiguo = True
         # último recurso: mismo año-mes de nacimiento + solape de tokens
-        # único (errores de días en las fuentes; ver docstring).
+        # único (errores de días en las fuentes; ver docstring). ENDURECIDO
+        # 2026-12-12: el solape débil de 1 token en nombre compuesto estaba
+        # dominado por falsos positivos (homónimos de pila); solo se acepta
+        # mononimio, solape >= 2 o evidencia de transliteración de dos pares.
         if birth_date and len(birth_date) >= 7:
             try:
                 ym = (int(birth_date[0:4]), int(birth_date[5:7]))
@@ -453,7 +491,21 @@ class SofifaIndex:
                                 key=lambda x: -x[0])
                 best = [x for x in scored if x[0] >= 1]
                 if best and best[0][0] >= 1 and (len(best) == 1 or best[1][0] < best[0][0]):
-                    return best[0][1], "dob_cercano"
+                    pm, ntok = best[0][1], best[0][0]
+                    fuerte = len(q) <= 1 or ntok >= 2
+                    if not fuerte:
+                        # evidencia de transliteración sobre el candidato:
+                        # rescata 'Yevhen Levchenko'~'Yevgeni Levchenko' y los
+                        # griegos (Evangelos/Ewangelos); rechaza los homónimos
+                        # de pila e incluso hermanos (Archil~/Shota Arveladze).
+                        pairs = translit_pairs(q, pm.tokens)
+                        fuerte = (len(pairs) >= 2 and pairs[0][0] >= TRANSLIT_THR1
+                                  and pairs[1][0] >= TRANSLIT_THR2)
+                    if fuerte:
+                        return pm, "dob_cercano"
+                    # solape débil rechazado: la cascada continúa (la capa
+                    # translit de dob exacta aún puede aplicar) y si nada
+                    # rescata el jugador cae a heurística honesta.
         # última capa (ladrillo transliteración 2026-12-06): dob EXACTA +
         # dos pares de tokens disjuntos con similitud de transliteración
         # alta (mejor >= 0.8, segundo >= 0.7) y UN ÚNICO candidato de la
@@ -478,7 +530,7 @@ class SofifaIndex:
                         hits.append(pm)
                 if len(hits) == 1:
                     return hits[0], "dob+translit"
-        return None, motivo_dob or "sin_match"
+        return None, "ambiguo_nombre" if ambiguo else (motivo_dob or "sin_match")
 
     # ------------------------------------------------------------------
     def estimate(self, pm: PlayerMeasurements, season_year: int, age_in_season: int | None):
@@ -672,7 +724,7 @@ def _load_sofifa(idx: SofifaIndex, path: Path, min_version: int | None = None) -
             else:
                 # fusión: enriquece identidad sin pisar lo ya cargado
                 for nm in (row.get("long_name") or "", row.get("short_name") or ""):
-                    pm.tokens |= name_tokens(nm)
+                    pm.tokens |= name_tokens(_uname(nm))
                 if not pm.dob:
                     pm.dob = (row.get("dob") or "")[:10]
             before = len(pm.meas)
@@ -706,7 +758,7 @@ def _load_fifaindex(idx: SofifaIndex, path: Path) -> tuple[int, int]:
                 continue
             m = remap_escala(m, version)
             pm = idx.players.get(pid)
-            name = (row.get("name") or "").strip()
+            name = _uname(row.get("name")).strip()
             if pm is None:
                 pm = PlayerMeasurements(pid, name, name,
                                         (row.get("birthdate") or "")[:10])
@@ -787,7 +839,7 @@ def _load_fc25_ea(idx: SofifaIndex, path: Path) -> tuple[int, int]:
                 "gkkic": g("GK Kicking"), "gkpos": g("GK Positioning"),
                 "gkref": g("GK Reflexes"),
             }
-            name = (row.get("Name") or "").strip()
+            name = _uname(row.get("Name")).strip()
             pm = idx.players.get(pid)
             if pm is None:
                 pm = PlayerMeasurements(pid, name, name, "")

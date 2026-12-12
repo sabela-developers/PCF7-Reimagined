@@ -1,3 +1,63 @@
+## SOFIFA: INVENTARIO MEDIDO + SLICE DE LAS CAPAS DOB IMPLEMENTADO Y REGENERADO (2026-12-12 madrugada)
+
+Tanda de prioridad alta encolada: inventario del estado de las medias
+reales FIFA/FC vía SoFIFA + vertical slice. El inventario completo medido,
+el diseño del slice y la evidencia de implementación quedan en
+`docs/ROADMAP.md`, sección «Inventario medido del estado SoFIFA
+(2026-12-12)» I.1-I.6 — leerla antes de tocar el pipeline de medias.
+
+HECHO:
+- Inventario medido de verdad (sonda `tools/db/inventario_sofifa.py` +
+  JSON): cobertura por era en packs servidos, holdout honesto de la curva
+  (MAE 1.63 a distancia 1, 2.67 a distancia 2), muestras reconocibles
+  correctas (Messi 90/94, Ronaldo pre-fix como caso límite, Batistuta como
+  límite ESTRUCTURAL: no existe en ninguna versión FIFA05+), higiene del
+  pipeline sin deriva.
+- El inventario descubrió dos bugs reales del join, no sospechados:
+  (1) `dob_cercano` era una FÁBRICA DE FALSOS POSITIVOS — 1337/1343 joins
+  con solape de 1 solo token en nombre compuesto, validación por club
+  solo 5% ('Möckel' llevaba las medias de 'Panucci' en producción, ~7493
+  filas contaminadas); (2) `ambiguo_nombre` abortaba la cascada antes de
+  las capas de fecha que existen justo para desambiguar (Ronaldo, Cafu,
+  Adriano, Edu, Muriel caían a heurística).
+- Slice implementado en `tools/db/sofifa_import.py` (diseño cerrado antes
+  del código en ROADMAP I.5): ambigüedad no terminal con dob + dob_cercano
+  endurecido (mononimio / solape ≥2 / evidencia translit de 2 pares) +
+  unescape de entidades HTML (109 nombres de FIFA Index). Regeneración
+  completa de la cadena con `tools/db/regen_calib.cmd` lanzada desacoplada
+  con `tools/db/lanza_regen.ps1` (nuevo; OJO: el script es `.cmd` no
+  `.bat`, y el WMI crudo no propaga el cwd — usar el ps1).
+- Verificado end-to-end en packs servidos por vite: Ronaldo Inter 2000/01
+  74 heurística → 83 sofifa_curva; Muriel 88 heurística inflada → 80
+  directa; Cafu 89, Adriano 81, Edu 77; los FP caen a heurística honesta;
+  control negativo Adriano-homónimo correcto; cola heurística desinflada.
+- Regresión en verde: `npm test` 18/18, `npm run build`, smoke-retro /
+  smoke-sofifa / smoke-2010 / smoke-2024 PASS con valores documentados
+  intactos. Join global del pipeline 298898/382328 (78.2%) — la bajada
+  neta es la descontaminación buscada, documentada con números en I.6.
+- NO se tocó `public/js/app.js`, `league.js` ni `styles.css` (el slice fue
+  íntegramente pipeline offline). NO se reabrió la línea de cohesión.
+
+SIGUIENTE PASO RECOMENDADO — candidatos documentados en ROADMAP I.6, en
+orden de honestidad de datos:
+1. **Potential de FC25 conservador en juveniles** (medido: diff media
+   +3.83 vs FC26 real del mismo pid; casos tipo Nyoni 64 vs 84). El fix es
+   evidente y acotado (usar el potential de la medición vecina del mismo
+   pid cuando exista) pero el potencial apenas muerde en juego hasta la
+   línea de entre-temporadas — valorar hacerlo entonces o como pieza
+   pequeña de calidad de datos con test de contrato.
+2. Pids duplicados de la misma persona (Ivica Olić ASCII/unicode): fusión
+   de identidades por evidencia de club — pieza mediana.
+3. 857 jugadores solo-FC25 sin dob; errores de mes/día-mes invertido
+   upstream (Luis Alberto, Lima) — límites documentados, quizá
+   irrescatables.
+4. Si se busca pieza pequeña de UI: i18n de `tacpro.html` (hoy español
+   fijo, deuda explícita) — vertical slice con harness i18n.
+La línea de cohesión sigue CERRADA (bloque inferior) — no reabrirla salvo
+cambio del modelo de desgaste/rotaciones o petición expresa del usuario.
+
+---
+
 ## LÍNEA DE COHESIÓN CERRADA CON NÚMEROS — TRUEQUE ACEPTABLE, SIN COSTE ESTRUCTURAL (2026-12-11 noche V)
 
 Tanda de cierre de la línea de cohesión. Diseño previo, inventarios completos
