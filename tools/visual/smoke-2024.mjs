@@ -107,17 +107,57 @@ const pack = await page.evaluate(async () => {
   const r = await fetch('/data/seasons/ESP-LL-2024-25.json');
   if (!r.ok) return { error: 'pack no servido: ' + r.status };
   const d = await r.json();
-  const fcb = d.clubs.find((c) => c.club_name === 'FC Barcelona');
-  const y = fcb && fcb.squad.find((p) => p.name.includes('Yamal'));
+  const out = {};
+  for (const c of d.clubs) {
+    for (const p of c.squad) {
+      if (p.name.includes('Yamal')) out.yamal = p;
+      if (p.name.includes('Endrick')) out.endrick = p;
+      if (p.name.includes('Güler')) out.guler = p;
+      if (p.name.includes('Lewandowski')) out.lewa = p;
+    }
+  }
+  const y = out.yamal;
   if (!y) return { error: 'Yamal no está en la plantilla del Barcelona del pack' };
-  return { media: y.pcf.media, src: y.pcf.attributes_source, pot: y.pcf.potencial_max };
+  const rd = (p) => p && { media: p.pcf.media, src: p.pcf.attributes_source, pot: p.pcf.potencial_max, age: p.age_in_season };
+  return { yamal: rd(y), endrick: rd(out.endrick), guler: rd(out.guler), lewa: rd(out.lewa) };
 });
 if (pack.error) {
   errors.push(pack.error);
 } else {
-  console.log(`\n-- Yamal en el pack servido --\n  media=${pack.media} [${pack.src}] pot ${pack.pot}`);
-  if (pack.src !== 'sofifa') errors.push(`Yamal attributes_source=${pack.src}: esperada medición directa 'sofifa'`);
-  if (pack.media < 79 || pack.media > 86) errors.push(`Yamal media=${pack.media}: esperada ~81-85 (FC 25), no 90 heurístico`);
+  const y = pack.yamal;
+  console.log(`\n-- Yamal en el pack servido --\n  media=${y.media} [${y.src}] pot ${y.pot}`);
+  if (y.src !== 'sofifa') errors.push(`Yamal attributes_source=${y.src}: esperada medición directa 'sofifa'`);
+  if (y.media < 79 || y.media > 86) errors.push(`Yamal media=${y.media}: esperada ~81-85 (FC 25), no 90 heurístico`);
+  /* slice I.7 (2026-12-12): el potencial de los juveniles con carrera
+     censurada se rescata con la evidencia vecina — Yamal tenía pot 89 por
+     pico censurado y el pot real de FC26 del mismo pid es 95. Los rangos
+     llevan margen por revisiones de la fuente, pero el contrato es «techo
+     real de la evidencia, nunca el pico censurado». */
+  if (y.pot < 90 || y.pot > 96) errors.push(`Yamal pot=${y.pot}: esperado ~95 (evidencia vecina FC26), no 89 censurado`);
+  if (!pack.endrick) {
+    errors.push('Endrick no está en la plantilla del Madrid 2024/25 del pack');
+  } else {
+    console.log(`-- Endrick --\n  media=${pack.endrick.media} [${pack.endrick.src}] pot ${pack.endrick.pot}`);
+    if (pack.endrick.pot < 88 || pack.endrick.pot > 93) {
+      errors.push(`Endrick pot=${pack.endrick.pot}: esperado ~91 (pot real FC26), no 77=media censurado`);
+    }
+  }
+  if (pack.guler) {
+    console.log(`-- Güler --\n  media=${pack.guler.media} [${pack.guler.src}] pot ${pack.guler.pot}`);
+    if (pack.guler.pot < 84 || pack.guler.pot > 90) {
+      errors.push(`Güler pot=${pack.guler.pot}: esperado ~87-89 (evidencia vecina), no 81 censurado`);
+    }
+  }
+  /* control negativo de veteranos: pasados los 24 el potential es la propia
+     media — la evidencia vecina NO se consulta (la validación midió que
+     para 28+ la regla media=pot es casi exacta y la vecina solo añade
+     ruido). */
+  if (pack.lewa) {
+    console.log(`-- Lewandowski (control veterano) --\n  media=${pack.lewa.media} pot ${pack.lewa.pot}`);
+    if (pack.lewa.pot !== pack.lewa.media) {
+      errors.push(`Lewandowski pot=${pack.lewa.pot} != media=${pack.lewa.media}: el veterano no debe ganar potential de vecinas`);
+    }
+  }
 }
 if (flat.max > 92) {
   errors.push(`la mejor media del Madrid es ${flat.max}: nadie debe superar ~92 en FC 25`);

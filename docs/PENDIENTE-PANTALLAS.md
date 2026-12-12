@@ -1,3 +1,62 @@
+## SOFIFA: POTENTIAL DE FC25 RESCATADO EN JUVENILES CENSURADOS — SLICE I.7 IMPLEMENTADO Y REGENERADO (2026-12-12 mañana)
+
+Tanda de prioridad alta encolada: la deuda medida del potential de FC25
+infravalorado en juveniles. Diseño completo, validación del estimador y
+evidencia de implementación en `docs/ROADMAP.md` sección I.7 — leerla
+antes de tocar el pipeline de medias. La sonda reproducible es
+`tools/db/medir_potential_vecinos.py` (+ JSON homónimo).
+
+HECHO:
+- **Medición primero, con una lección de diseño real**: el potencial SÍ
+  muerde en juego hoy — es el techo de crecimiento de `evolution.js` y se
+  ANCLA AL PACK SEMILLA de la carrera (un techo mal puesto en 2024/25 es
+  permanente: Endrick estaba med 77 pot 77, literalmente incapaz de crecer).
+  Y la primera pasada de la sonda descartó el fix ingenuo: usar la vecina
+  EN SUSTITUCIÓN del pico hubiera bajado 7343 techos correctos de la era
+  FIFA Index (Koulibaly 89→77 por el pot que EA le daba en FIFA 15). El
+  defecto es solo la CENSURA de carrera del juvenil de FC25 (cobertura
+  terminada en v26 años antes de su pico).
+- Validación hide-and-estimate no circular (escenario v25 exacto): la regla
+  vieja censurada tiene MAE 4.41 (12.5 en ≤19 años); la evidencia vecina
+  la deja en MAE 2.25. Implementada la regla F2 — unión de máximo acotada:
+  `pot = max(pico_carrera, evidencia_vecina)` SOLO para mediciones sin pot,
+  edad ≤23 y carrera censurada (ninguna medición a edad ≥24); interpolación
+  fwd+bwd; la rama curva y los >23 no se tocan. Dos métodos auxiliares en
+  `sofifa_import.py`, nada más — el join queda bit a bit igual (78.2%).
+- Regeneración completa con `tools/db/regen_calib.cmd` vía
+  `tools/db/lanza_regen.ps1` y verificación end-to-end en packs servidos:
+  Endrick 77→**91** (= pot real FC26), Yamal 89→**95**, Güler 81→**88**,
+  Cubarsí 82→**88**; controles: Koulibaly mantiene 89, Lewandowski 88=media,
+  0/16161 divergencias sonda-vs-implementación, 0 filas cambian de media,
+  0 curvas, 0 veteranos. `npm test` 18/18, `npm run build`, smoke-retro/
+  sofifa/2010/2024 PASS. Regresión permanente: aserciones de potencial del
+  slice añadidas a `smoke-2024.mjs` (Yamal/Endrick/Güler + control veterano).
+- NO se tocó `public/js/app.js`, `league.js` ni `styles.css` (íntegro en
+  pipeline offline). La línea de cohesión sigue CERRADA.
+
+SIGUIENTE PASO RECOMENDADO — en orden de evidencia ya medida:
+1. **Techo de cantera de `youth_intake.py` con evidencia vecina** — ya
+   medido en esta sesión (sin implementar): 1986 jugadores tienen su
+   primera medición en v25 y para 889 el techo de cantera subiría con el
+   pot de v26 (diff media +5.47; Jauregizar 72→88 = real, Comuzzo 71→86 =
+   real). Es la pieza donde el potencial más muerde en el espíritu PCF.
+   Diseño pendiente (la lógica de techo de cantera es por curva desde la
+   primera medición, distinta de estimate()); exige regenerar la cadena de
+   nuevo porque youth_intake corre antes que generate_attributes — hacerlo
+   en una sola tanda con cualquier otro cambio de pipeline que se acumule.
+2. Pids duplicados de la misma persona (Ivica Olić ASCII/unicode): fusión
+   de identidades por evidencia de club — pieza mediana. OJO: también
+   explican parte de los 868 v25 sin vecinos (caso Vitor Roque: solo existe
+   su fila v25 en el índice pese a estar en FC24/FC26 reales — investigar
+   si es pid divergente o cobertura upstream antes de diseñar).
+3. 857 jugadores solo-FC25 sin dob; errores de mes/día upstream — límites
+   documentados, quizá irrescatables.
+4. Si se busca pieza pequeña de UI: i18n de `tacpro.html` (hoy español
+   fijo) — vertical slice con harness i18n, revisando antes cómo i18n.js
+   convive con el iframe sembrado vía seedTacPro/PCFPRO en app.js.
+
+---
+
 ## SOFIFA: INVENTARIO MEDIDO + SLICE DE LAS CAPAS DOB IMPLEMENTADO Y REGENERADO (2026-12-12 madrugada)
 
 Tanda de prioridad alta encolada: inventario del estado de las medias

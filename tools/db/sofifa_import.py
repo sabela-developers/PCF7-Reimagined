@@ -533,6 +533,46 @@ class SofifaIndex:
         return None, "ambiguo_nombre" if ambiguo else (motivo_dob or "sin_match")
 
     # ------------------------------------------------------------------
+    def _carrera_censurada(self, pm: PlayerMeasurements, edad_min: int = 24) -> bool:
+        """True si el pid no tiene NINGUNA medición a edad >= edad_min: la
+        ventana de pico (24-29) no está medida y el «pico de carrera» es
+        censura de cobertura o de salida del juego, no un techo real.
+        Uniforme por diseño (no distingue porteros — dirección conservadora
+        preexistente, límite documentado en I.7)."""
+        for v, mv in pm.meas.items():
+            a = mv.get("age")
+            if a is None and pm.dob:
+                a = self._age_at(pm.dob, season_for_version(v))
+            if a is not None and a >= edad_min:
+                return False
+        return True
+
+    def _vecino_pot(self, pm: PlayerMeasurements, vt: int):
+        """Evidencia de potential de las mediciones vecinas del mismo pid:
+        media del pot real del vecino más cercano hacia adelante y del más
+        cercano hacia atrás cuando existen ambos (interpolación temporal —
+        el potencial EA deriva a la baja con el tiempo y la verdad queda en
+        medio; validada MAE 2.25 vs 4.41 de la regla del pico censurado en
+        el escenario v25); el único disponible en caso contrario; None si
+        ninguna vecina trae pot."""
+        fwd = bwd = None
+        for v, mv in pm.meas.items():
+            if v == vt or not mv.get("pot"):
+                continue
+            d = abs(v - vt)
+            if v > vt and (fwd is None or d < fwd[0]):
+                fwd = (d, mv["pot"])
+            elif v < vt and (bwd is None or d < bwd[0]):
+                bwd = (d, mv["pot"])
+        if fwd and bwd:
+            return round((fwd[1] + bwd[1]) / 2)
+        if fwd:
+            return fwd[1]
+        if bwd:
+            return bwd[1]
+        return None
+
+    # ------------------------------------------------------------------
     def estimate(self, pm: PlayerMeasurements, season_year: int, age_in_season: int | None):
         """Estima overall/potential/medición para una temporada.
 
@@ -551,6 +591,22 @@ class SofifaIndex:
                     peak = max((x["ovr"] for x in pm.meas.values() if x.get("ovr")),
                                default=m["ovr"])
                     pot = max(m["ovr"], peak)
+                    # Censura de carrera (slice I.7, 2026-12-12 — diseño y
+                    # validación en docs/ROADMAP.md «Inventario medido del
+                    # estado SoFIFA», sonda tools/db/medir_potential_vecinos.py):
+                    # el pico medido solo acota el techo cuando la carrera
+                    # ESTÁ medida. El juvenil de FC 25 (sin pot en la fuente)
+                    # tiene la carrera cortada por el final de la cobertura
+                    # (v26) años antes de su pico real — Endrick quedaba
+                    # pot 77 = media y no podía crecer en carrera. Con la
+                    # carrera censurada se añade la evidencia vecina en
+                    # unión de máximo: nunca baja un techo correcto
+                    # (Koulibaly mantiene 89) y rescata los techos reales
+                    # (Endrick 77→91, el pot real de FC26 del mismo pid).
+                    if self._carrera_censurada(pm):
+                        vec = self._vecino_pot(pm, vt)
+                        if vec is not None:
+                            pot = max(pot, vec)
                 else:
                     pot = m["ovr"]
             return {"kind": "directa", "meas": m, "overall": m["ovr"],

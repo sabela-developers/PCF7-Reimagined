@@ -1,0 +1,1091 @@
+{
+ "parte1_validacion": {
+  "targets": 161583,
+  "variantes": {
+   "R0c": {
+    "n": 161583,
+    "mae": 4.41,
+    "sesgo": -4.37,
+    "por_tramo": {
+     "<=19": {
+      "n": 18282,
+      "mae": 12.48,
+      "sesgo": -12.43
+     },
+     "20-23": {
+      "n": 48308,
+      "mae": 7.14,
+      "sesgo": -7.03
+     },
+     "24-27": {
+      "n": 45441,
+      "mae": 2.98,
+      "sesgo": -2.98
+     },
+     "28+": {
+      "n": 49552,
+      "mae": 0.07,
+      "sesgo": -0.07
+     }
+    }
+   },
+   "R4c": {
+    "n": 161583,
+    "mae": 2.25,
+    "sesgo": -0.54,
+    "por_tramo": {
+     "<=19": {
+      "n": 18282,
+      "mae": 5.77,
+      "sesgo": -3.53
+     },
+     "20-23": {
+      "n": 48308,
+      "mae": 3.02,
+      "sesgo": -1.11
+     },
+     "24-27": {
+      "n": 45441,
+      "mae": 1.69,
+      "sesgo": -0.04
+     },
+     "28+": {
+      "n": 49552,
+      "mae": 0.72,
+      "sesgo": 0.66
+     }
+    }
+   },
+   "F1c": {
+    "n": 161583,
+    "mae": 2.25,
+    "sesgo": -0.53,
+    "por_tramo": {
+     "<=19": {
+      "n": 18282,
+      "mae": 5.77,
+      "sesgo": -3.53
+     },
+     "20-23": {
+      "n": 48308,
+      "mae": 3.03,
+      "sesgo": -1.1
+     },
+     "24-27": {
+      "n": 45441,
+      "mae": 1.69,
+      "sesgo": -0.04
+     },
+     "28+": {
+      "n": 49552,
+      "mae": 0.72,
+      "sesgo": 0.66
+     }
+    }
+   },
+   "F2c": {
+    "n": 161583,
+    "mae": 2.25,
+    "sesgo": -0.53,
+    "por_tramo": {
+     "<=19": {
+      "n": 18282,
+      "mae": 5.77,
+      "sesgo": -3.53
+     },
+     "20-23": {
+      "n": 48308,
+      "mae": 3.03,
+      "sesgo": -1.1
+     },
+     "24-27": {
+      "n": 45441,
+      "mae": 1.69,
+      "sesgo": -0.04
+     },
+     "28+": {
+      "n": 49552,
+      "mae": 0.72,
+      "sesgo": 0.66
+     }
+    }
+   },
+   "R0full": {
+    "n": 161583,
+    "mae": 3.66,
+    "sesgo": -3.22,
+    "por_tramo": {
+     "<=19": {
+      "n": 18282,
+      "mae": 9.4,
+      "sesgo": -8.32
+     },
+     "20-23": {
+      "n": 48308,
+      "mae": 5.8,
+      "sesgo": -4.74
+     },
+     "24-27": {
+      "n": 45441,
+      "mae": 2.98,
+      "sesgo": -2.98
+     },
+     "28+": {
+      "n": 49552,
+      "mae": 0.07,
+      "sesgo": -0.07
+     }
+    }
+   },
+   "F1full": {
+    "n": 161583,
+    "mae": 2.11,
+    "sesgo": -0.14,
+    "por_tramo": {
+     "<=19": {
+      "n": 18282,
+      "mae": 4.81,
+      "sesgo": -1.71
+     },
+     "20-23": {
+      "n": 48308,
+      "mae": 2.95,
+      "sesgo": -0.45
+     },
+     "24-27": {
+      "n": 45441,
+      "mae": 1.64,
+      "sesgo": -0.05
+     },
+     "28+": {
+      "n": 49552,
+      "mae": 0.72,
+      "sesgo": 0.67
+     }
+    }
+   }
+  },
+  "inercia_f1_vs_r0full": {
+   "<=19": {
+    "n": 18282,
+    "cambian": 13322,
+    "suben": 13322,
+    "bajan": 0,
+    "desv_media": 6.62,
+    "max": 24
+   },
+   "20-23": {
+    "n": 48308,
+    "cambian": 36108,
+    "suben": 36108,
+    "bajan": 0,
+    "desv_media": 4.29,
+    "max": 21
+   },
+   "24-27": {
+    "n": 45441,
+    "cambian": 35577,
+    "suben": 35577,
+    "bajan": 0,
+    "desv_media": 2.93,
+    "max": 33
+   },
+   "28+": {
+    "n": 49552,
+    "cambian": 18302,
+    "suben": 18302,
+    "bajan": 0,
+    "desv_media": 0.74,
+    "max": 19
+   }
+  }
+ },
+ "parte2_fuente_v25": {
+  "mediciones_v25": 16161,
+  "sin_pot": 16161,
+  "con_vecino_pot": 15293,
+  "sin_vecino_pot": 868,
+  "cambian": 4327,
+  "suben": 4327,
+  "bajan": 0,
+  "diff_media": 2.57,
+  "dist_diff": {
+   "+1..+2": 59,
+   "+3..+5": 480,
+   "+6..+10": 2194,
+   ">+10": 1594,
+   "negativo": 0
+  },
+  "control_24plus": {
+   "n": 10371,
+   "cambian": 0
+  },
+  "control_jovenes_sin_vecino": {
+   "n": 631,
+   "cambian": 0
+  },
+  "top_subidas": [
+   {
+    "pid": 278875,
+    "nombre": "Zavier Gozo",
+    "edad": 17,
+    "ovr25": 49,
+    "pot_hoy": 55,
+    "pot_fix": 79,
+    "diff": 24,
+    "dist_vecino": 1,
+    "pot_real_fc26": 79
+   },
+   {
+    "pid": 269756,
+    "nombre": "I. Aalberg",
+    "edad": 19,
+    "ovr25": 53,
+    "pot_hoy": 53,
+    "pot_fix": 75,
+    "diff": 22,
+    "dist_vecino": 2,
+    "pot_real_fc26": null
+   },
+   {
+    "pid": 270839,
+    "nombre": "A. Breuer",
+    "edad": 19,
+    "ovr25": 52,
+    "pot_hoy": 52,
+    "pot_fix": 74,
+    "diff": 22,
+    "dist_vecino": 1,
+    "pot_real_fc26": null
+   },
+   {
+    "pid": 271077,
+    "nombre": "E. Haug",
+    "edad": 18,
+    "ovr25": 53,
+    "pot_hoy": 53,
+    "pot_fix": 75,
+    "diff": 22,
+    "dist_vecino": 1,
+    "pot_real_fc26": null
+   },
+   {
+    "pid": 277266,
+    "nombre": "Bailey Rice",
+    "edad": 17,
+    "ovr25": 59,
+    "pot_hoy": 61,
+    "pot_fix": 83,
+    "diff": 22,
+    "dist_vecino": 1,
+    "pot_real_fc26": 83
+   },
+   {
+    "pid": 257238,
+    "nombre": "C. Wiggett",
+    "edad": 21,
+    "ovr25": 58,
+    "pot_hoy": 59,
+    "pot_fix": 80,
+    "diff": 21,
+    "dist_vecino": 3,
+    "pot_real_fc26": null
+   },
+   {
+    "pid": 260940,
+    "nombre": "F. Valencia",
+    "edad": 19,
+    "ovr25": 54,
+    "pot_hoy": 54,
+    "pot_fix": 75,
+    "diff": 21,
+    "dist_vecino": 2,
+    "pot_real_fc26": null
+   },
+   {
+    "pid": 270705,
+    "nombre": "J. Ferizaj",
+    "edad": 19,
+    "ovr25": 57,
+    "pot_hoy": 57,
+    "pot_fix": 78,
+    "diff": 21,
+    "dist_vecino": 1,
+    "pot_real_fc26": null
+   },
+   {
+    "pid": 276462,
+    "nombre": "M. Glasson",
+    "edad": 18,
+    "ovr25": 54,
+    "pot_hoy": 54,
+    "pot_fix": 75,
+    "diff": 21,
+    "dist_vecino": 1,
+    "pot_real_fc26": null
+   },
+   {
+    "pid": 70066,
+    "nombre": "Gabriel Sloane-Rodrigues",
+    "edad": 17,
+    "ovr25": 53,
+    "pot_hoy": 56,
+    "pot_fix": 77,
+    "diff": 21,
+    "dist_vecino": 1,
+    "pot_real_fc26": 77
+   },
+   {
+    "pid": 274942,
+    "nombre": "Caden Glover",
+    "edad": 17,
+    "ovr25": 51,
+    "pot_hoy": 51,
+    "pot_fix": 72,
+    "diff": 21,
+    "dist_vecino": 1,
+    "pot_real_fc26": 72
+   },
+   {
+    "pid": 269831,
+    "nombre": "P. Aning",
+    "edad": 20,
+    "ovr25": 62,
+    "pot_hoy": 62,
+    "pot_fix": 82,
+    "diff": 20,
+    "dist_vecino": 1,
+    "pot_real_fc26": null
+   },
+   {
+    "pid": 267796,
+    "nombre": "S. Ngoma",
+    "edad": 19,
+    "ovr25": 58,
+    "pot_hoy": 58,
+    "pot_fix": 78,
+    "diff": 20,
+    "dist_vecino": 1,
+    "pot_real_fc26": 74
+   },
+   {
+    "pid": 268424,
+    "nombre": "C. Andersson",
+    "edad": 19,
+    "ovr25": 54,
+    "pot_hoy": 54,
+    "pot_fix": 74,
+    "diff": 20,
+    "dist_vecino": 1,
+    "pot_real_fc26": null
+   },
+   {
+    "pid": 269196,
+    "nombre": "M. Anchor",
+    "edad": 20,
+    "ovr25": 50,
+    "pot_hoy": 50,
+    "pot_fix": 70,
+    "diff": 20,
+    "dist_vecino": 1,
+    "pot_real_fc26": null
+   }
+  ],
+  "top_bajadas": [
+   {
+    "pid": 158023,
+    "nombre": "L. Messi",
+    "edad": 37,
+    "ovr25": 88,
+    "pot_hoy": 88,
+    "pot_fix": 88,
+    "diff": 0,
+    "dist_vecino": 1,
+    "pot_real_fc26": 86
+   },
+   {
+    "pid": 20801,
+    "nombre": "C. Ronaldo",
+    "edad": 39,
+    "ovr25": 86,
+    "pot_hoy": 86,
+    "pot_fix": 86,
+    "diff": 0,
+    "dist_vecino": 1,
+    "pot_real_fc26": 85
+   },
+   {
+    "pid": 167495,
+    "nombre": "M. Neuer",
+    "edad": 38,
+    "ovr25": 86,
+    "pot_hoy": 86,
+    "pot_fix": 86,
+    "diff": 0,
+    "dist_vecino": 1,
+    "pot_real_fc26": 84
+   },
+   {
+    "pid": 176580,
+    "nombre": "L. Suárez",
+    "edad": 37,
+    "ovr25": 82,
+    "pot_hoy": 82,
+    "pot_fix": 82,
+    "diff": 0,
+    "dist_vecino": 1,
+    "pot_real_fc26": 79
+   },
+   {
+    "pid": 177003,
+    "nombre": "L. Modrić",
+    "edad": 39,
+    "ovr25": 86,
+    "pot_hoy": 86,
+    "pot_fix": 86,
+    "diff": 0,
+    "dist_vecino": 1,
+    "pot_real_fc26": 83
+   },
+   {
+    "pid": 188545,
+    "nombre": "R. Lewandowski",
+    "edad": 36,
+    "ovr25": 88,
+    "pot_hoy": 88,
+    "pot_fix": 88,
+    "diff": 0,
+    "dist_vecino": 1,
+    "pot_real_fc26": 88
+   },
+   {
+    "pid": 183898,
+    "nombre": "Á. Di María",
+    "edad": 36,
+    "ovr25": 83,
+    "pot_hoy": 83,
+    "pot_fix": 83,
+    "diff": 0,
+    "dist_vecino": 1,
+    "pot_real_fc26": 82
+   },
+   {
+    "pid": 189596,
+    "nombre": "T. Müller",
+    "edad": 35,
+    "ovr25": 82,
+    "pot_hoy": 82,
+    "pot_fix": 82,
+    "diff": 0,
+    "dist_vecino": 1,
+    "pot_real_fc26": 80
+   }
+  ],
+  "reconocibles": [
+   {
+    "pid": 274246,
+    "nombre": "L. Miley",
+    "edad": 18,
+    "ovr25": 72,
+    "pot_hoy": 72,
+    "pot_fix": 86,
+    "diff": 14,
+    "dist_vecino": 1,
+    "pot_real_fc26": 86
+   },
+   {
+    "pid": 272505,
+    "nombre": "Endrick",
+    "edad": 18,
+    "ovr25": 77,
+    "pot_hoy": 77,
+    "pot_fix": 91,
+    "diff": 14,
+    "dist_vecino": 1,
+    "pot_real_fc26": 91
+   },
+   {
+    "pid": 262863,
+    "nombre": "A. Nusa",
+    "edad": 19,
+    "ovr25": 72,
+    "pot_hoy": 76,
+    "pot_fix": 88,
+    "diff": 12,
+    "dist_vecino": 1,
+    "pot_real_fc26": 88
+   },
+   {
+    "pid": 258467,
+    "nombre": "L. Romero",
+    "edad": 19,
+    "ovr25": 72,
+    "pot_hoy": 72,
+    "pot_fix": 84,
+    "diff": 12,
+    "dist_vecino": 1,
+    "pot_real_fc26": null
+   },
+   {
+    "pid": 274559,
+    "nombre": "Kendry Páez",
+    "edad": 17,
+    "ovr25": 72,
+    "pot_hoy": 73,
+    "pot_fix": 85,
+    "diff": 12,
+    "dist_vecino": 1,
+    "pot_real_fc26": 85
+   },
+   {
+    "pid": 271975,
+    "nombre": "Stefan Bajcetic",
+    "edad": 19,
+    "ovr25": 72,
+    "pot_hoy": 73,
+    "pot_fix": 84,
+    "diff": 11,
+    "dist_vecino": 1,
+    "pot_real_fc26": 83
+   },
+   {
+    "pid": 272829,
+    "nombre": "Ângelo",
+    "edad": 19,
+    "ovr25": 73,
+    "pot_hoy": 73,
+    "pot_fix": 84,
+    "diff": 11,
+    "dist_vecino": 1,
+    "pot_real_fc26": 82
+   },
+   {
+    "pid": 272602,
+    "nombre": "V. Carboni",
+    "edad": 19,
+    "ovr25": 72,
+    "pot_hoy": 72,
+    "pot_fix": 83,
+    "diff": 11,
+    "dist_vecino": 1,
+    "pot_real_fc26": 84
+   },
+   {
+    "pid": 242879,
+    "nombre": "M. Vandevoordt",
+    "edad": 22,
+    "ovr25": 75,
+    "pot_hoy": 76,
+    "pot_fix": 86,
+    "diff": 10,
+    "dist_vecino": 1,
+    "pot_real_fc26": 86
+   },
+   {
+    "pid": 256725,
+    "nombre": "F. Carvalho",
+    "edad": 22,
+    "ovr25": 74,
+    "pot_hoy": 74,
+    "pot_fix": 84,
+    "diff": 10,
+    "dist_vecino": 1,
+    "pot_real_fc26": 82
+   },
+   {
+    "pid": 260601,
+    "nombre": "E. Zeballos",
+    "edad": 22,
+    "ovr25": 73,
+    "pot_hoy": 74,
+    "pot_fix": 84,
+    "diff": 10,
+    "dist_vecino": 1,
+    "pot_real_fc26": 83
+   },
+   {
+    "pid": 263390,
+    "nombre": "C. Doyle",
+    "edad": 20,
+    "ovr25": 72,
+    "pot_hoy": 72,
+    "pot_fix": 82,
+    "diff": 10,
+    "dist_vecino": 1,
+    "pot_real_fc26": 80
+   },
+   {
+    "pid": 259170,
+    "nombre": "Rodrigo Gomes",
+    "edad": 21,
+    "ovr25": 72,
+    "pot_hoy": 72,
+    "pot_fix": 82,
+    "diff": 10,
+    "dist_vecino": 1,
+    "pot_real_fc26": 82
+   },
+   {
+    "pid": 260942,
+    "nombre": "D. Fofana",
+    "edad": 21,
+    "ovr25": 72,
+    "pot_hoy": 72,
+    "pot_fix": 82,
+    "diff": 10,
+    "dist_vecino": 1,
+    "pot_real_fc26": 80
+   },
+   {
+    "pid": 255434,
+    "nombre": "J. Enciso",
+    "edad": 20,
+    "ovr25": 73,
+    "pot_hoy": 73,
+    "pot_fix": 83,
+    "diff": 10,
+    "dist_vecino": 1,
+    "pot_real_fc26": 84
+   },
+   {
+    "pid": 261299,
+    "nombre": "A. Scott",
+    "edad": 21,
+    "ovr25": 74,
+    "pot_hoy": 74,
+    "pot_fix": 84,
+    "diff": 10,
+    "dist_vecino": 1,
+    "pot_real_fc26": 83
+   },
+   {
+    "pid": 258906,
+    "nombre": "W. Gnonto",
+    "edad": 20,
+    "ovr25": 74,
+    "pot_hoy": 74,
+    "pot_fix": 84,
+    "diff": 10,
+    "dist_vecino": 1,
+    "pot_real_fc26": 83
+   },
+   {
+    "pid": 267976,
+    "nombre": "Pablo Torre",
+    "edad": 21,
+    "ovr25": 74,
+    "pot_hoy": 74,
+    "pot_fix": 84,
+    "diff": 10,
+    "dist_vecino": 1,
+    "pot_real_fc26": 84
+   },
+   {
+    "pid": 266253,
+    "nombre": "Fresneda",
+    "edad": 19,
+    "ovr25": 73,
+    "pot_hoy": 74,
+    "pot_fix": 84,
+    "diff": 10,
+    "dist_vecino": 1,
+    "pot_real_fc26": 82
+   },
+   {
+    "pid": 269003,
+    "nombre": "A. Sylla",
+    "edad": 21,
+    "ovr25": 72,
+    "pot_hoy": 72,
+    "pot_fix": 82,
+    "diff": 10,
+    "dist_vecino": 1,
+    "pot_real_fc26": 80
+   }
+  ]
+ },
+ "parte3_packs": {
+  "filas_directa_que_cambian_total": 2538,
+  "filas_curva_que_cambian": 0,
+  "control_24plus_que_cambian": 0,
+  "por_era": {
+   "2004-2013": {
+    "filas_que_cambian": 224,
+    "diff_media": 5.99,
+    "suben3plus": 193,
+    "suben6plus": 132,
+    "bajan": 0
+   },
+   "2014-2022": {
+    "filas_que_cambian": 93,
+    "diff_media": 8.62,
+    "suben3plus": 91,
+    "suben6plus": 73,
+    "bajan": 0
+   },
+   "2023-2025": {
+    "filas_que_cambian": 2221,
+    "diff_media": 8.83,
+    "suben3plus": 2181,
+    "suben6plus": 1868,
+    "bajan": 0
+   }
+  },
+  "top_subidas": [
+   {
+    "pack": "USA-MLS-2024-25.json",
+    "jugador": "Zavier Gozo",
+    "edad": 17,
+    "media": 60,
+    "pot_hoy": 55,
+    "pot_fix": 79,
+    "diff": 24,
+    "src": "sofifa"
+   },
+   {
+    "pack": "SCO-L1-2024-25.json",
+    "jugador": "Bailey Rice",
+    "edad": 20,
+    "media": 60,
+    "pot_hoy": 61,
+    "pot_fix": 83,
+    "diff": 22,
+    "src": "sofifa"
+   },
+   {
+    "pack": "USA-MLS-2024-25.json",
+    "jugador": "Taha Habroune",
+    "edad": 18,
+    "media": 60,
+    "pot_hoy": 57,
+    "pot_fix": 77,
+    "diff": 20,
+    "src": "sofifa"
+   },
+   {
+    "pack": "USA-MLS-2024-25.json",
+    "jugador": "Serge Ngoma",
+    "edad": 18,
+    "media": 60,
+    "pot_hoy": 58,
+    "pot_fix": 78,
+    "diff": 20,
+    "src": "sofifa"
+   },
+   {
+    "pack": "CHE-L1-2024-25.json",
+    "jugador": "Corsin Konietzke",
+    "edad": 18,
+    "media": 60,
+    "pot_hoy": 63,
+    "pot_fix": 82,
+    "diff": 19,
+    "src": "sofifa"
+   },
+   {
+    "pack": "FRA-L1-2024-25.json",
+    "jugador": "Antoine Gauthier",
+    "edad": 20,
+    "media": 60,
+    "pot_hoy": 58,
+    "pot_fix": 77,
+    "diff": 19,
+    "src": "sofifa"
+   },
+   {
+    "pack": "NOR-L1-2024-25.json",
+    "jugador": "Håkon Volden",
+    "edad": 17,
+    "media": 60,
+    "pot_hoy": 59,
+    "pot_fix": 78,
+    "diff": 19,
+    "src": "sofifa"
+   },
+   {
+    "pack": "PRY-L1-2024-25.json",
+    "jugador": "César Miño",
+    "edad": 17,
+    "media": 60,
+    "pot_hoy": 60,
+    "pot_fix": 79,
+    "diff": 19,
+    "src": "sofifa"
+   },
+   {
+    "pack": "SCO-L1-2024-25.json",
+    "jugador": "James Wilson",
+    "edad": 17,
+    "media": 60,
+    "pot_hoy": 63,
+    "pot_fix": 82,
+    "diff": 19,
+    "src": "sofifa"
+   },
+   {
+    "pack": "TUR-SL-2024-25.json",
+    "jugador": "Muhammet Ali Özbaskıcı",
+    "edad": 18,
+    "media": 60,
+    "pot_hoy": 55,
+    "pot_fix": 74,
+    "diff": 19,
+    "src": "sofifa"
+   },
+   {
+    "pack": "USA-MLS-2024-25.json",
+    "jugador": "Matai Akinmboni",
+    "edad": 17,
+    "media": 60,
+    "pot_hoy": 55,
+    "pot_fix": 74,
+    "diff": 19,
+    "src": "sofifa"
+   },
+   {
+    "pack": "BEL-PL-2024-25.json",
+    "jugador": "Ali Akman",
+    "edad": 22,
+    "media": 63,
+    "pot_hoy": 63,
+    "pot_fix": 81,
+    "diff": 18,
+    "src": "sofifa"
+   },
+   {
+    "pack": "CHE-L1-2024-25.json",
+    "jugador": "Arlet Junior Zé",
+    "edad": 18,
+    "media": 60,
+    "pot_hoy": 60,
+    "pot_fix": 78,
+    "diff": 18,
+    "src": "sofifa"
+   },
+   {
+    "pack": "DEU-BL-2024-25.json",
+    "jugador": "David Odogu",
+    "edad": 18,
+    "media": 61,
+    "pot_hoy": 65,
+    "pot_fix": 83,
+    "diff": 18,
+    "src": "sofifa"
+   },
+   {
+    "pack": "IRL-L1-2024-25.json",
+    "jugador": "Cory O'Sullivan",
+    "edad": 18,
+    "media": 60,
+    "pot_hoy": 56,
+    "pot_fix": 74,
+    "diff": 18,
+    "src": "sofifa"
+   }
+  ],
+  "top_bajadas": [],
+  "laliga_2024_25": [
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Jon Martín",
+    "edad": 18,
+    "media": 60,
+    "pot_hoy": 68,
+    "pot_fix": 84,
+    "diff": 16,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Stanis Idumbo",
+    "edad": 19,
+    "media": 60,
+    "pot_hoy": 67,
+    "pot_fix": 82,
+    "diff": 15,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Héctor Fort",
+    "edad": 17,
+    "media": 65,
+    "pot_hoy": 68,
+    "pot_fix": 82,
+    "diff": 14,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Álvaro Rodríguez",
+    "edad": 19,
+    "media": 65,
+    "pot_hoy": 68,
+    "pot_fix": 82,
+    "diff": 14,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Endrick",
+    "edad": 17,
+    "media": 77,
+    "pot_hoy": 77,
+    "pot_fix": 91,
+    "diff": 14,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Jacobo Ramón",
+    "edad": 19,
+    "media": 64,
+    "pot_hoy": 64,
+    "pot_fix": 78,
+    "diff": 14,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Manu Bueno",
+    "edad": 19,
+    "media": 65,
+    "pot_hoy": 65,
+    "pot_fix": 79,
+    "diff": 14,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Gonzalo García",
+    "edad": 20,
+    "media": 65,
+    "pot_hoy": 69,
+    "pot_fix": 82,
+    "diff": 13,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Luka Romero",
+    "edad": 19,
+    "media": 72,
+    "pot_hoy": 72,
+    "pot_fix": 84,
+    "diff": 12,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Mario Martín",
+    "edad": 20,
+    "media": 68,
+    "pot_hoy": 68,
+    "pot_fix": 80,
+    "diff": 12,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Chuki",
+    "edad": 20,
+    "media": 64,
+    "pot_hoy": 68,
+    "pot_fix": 80,
+    "diff": 12,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Yarek",
+    "edad": 19,
+    "media": 67,
+    "pot_hoy": 73,
+    "pot_fix": 85,
+    "diff": 12,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Stefan Bajcetic",
+    "edad": 19,
+    "media": 72,
+    "pot_hoy": 73,
+    "pot_fix": 84,
+    "diff": 11,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Willy Kambwala",
+    "edad": 19,
+    "media": 65,
+    "pot_hoy": 72,
+    "pot_fix": 83,
+    "diff": 11,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Mikel Jauregizar",
+    "edad": 20,
+    "media": 64,
+    "pot_hoy": 78,
+    "pot_fix": 88,
+    "diff": 10,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Pablo Torre",
+    "edad": 21,
+    "media": 74,
+    "pot_hoy": 74,
+    "pot_fix": 84,
+    "diff": 10,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Assane Diao",
+    "edad": 18,
+    "media": 71,
+    "pot_hoy": 76,
+    "pot_fix": 86,
+    "diff": 10,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Santiago Mouriño",
+    "edad": 22,
+    "media": 70,
+    "pot_hoy": 74,
+    "pot_fix": 83,
+    "diff": 9,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Carlos Martín",
+    "edad": 22,
+    "media": 69,
+    "pot_hoy": 70,
+    "pot_fix": 79,
+    "diff": 9,
+    "src": "sofifa"
+   },
+   {
+    "pack": "ESP-LL-2024-25.json",
+    "jugador": "Peter González",
+    "edad": 21,
+    "media": 69,
+    "pot_hoy": 71,
+    "pot_fix": 80,
+    "diff": 9,
+    "src": "sofifa"
+   }
+  ],
+  "laliga_2024_25_n": 98
+ }
+}

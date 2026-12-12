@@ -649,6 +649,123 @@ misma persona (Ivica Olić ASCII/unicode — exige fusión de identidades por
 evidencia de club), errores de mes/día-mes invertido en dobs upstream
 (Luis Alberto, Lima — irrescatables por diseño).
 
+### I.7 Diseño del slice del potential de FC25 (cerrado ANTES del código, 2026-12-12 mañana) — IMPLEMENTADO Y VERIFICADO el mismo día
+
+**Materialidad en juego medida primero** (la premisa de la deuda —«apenas
+muerde»— era incorrecta a medias): el potencial es el TECHO de crecimiento
+de `evolution.js` (`medStep`: fase CRECIMIENTO acerca la media a
+`potencial_max` en pasos de 2-5/año) y se ANCLA AL PACK SEMILLA de la
+carrera — la conciliación entre temporadas (`evolvePack`/`toPackShape`) lee
+`orig.pcf.potencial_max` del pack de origen, no del pack real de la
+temporada nueva: un techo mal puesto en 2024/25 es PERMANENTE en toda la
+carrera. Además viaja en el mercado F3.5 (`packboot.js`: el potencial real
+del joven ≤21 alimenta la lectura del ojeador y el precio de los
+juveniles). Caso extremo medido en el pack servido de hoy: **Endrick 2024/25
+med 77 pot 77 — literalmente no puede crecer en carrera**; su potencial
+real en FC26 es 91.
+
+**El defecto exacto, acotado por la medición** (sonda
+`tools/db/medir_potential_vecinos.py`, JSON homónimo): no es «el pico de
+carrera es conservador», es la CENSURA de la carrera. La regla del pico
+(potential = pico de la carrera medida del propio jugador) es la correcta
+del mundo-vivo cuando la carrera está medida — Koulibaly v13: pico real 89
+alcanzado a los 28 en v20. La primera pasada de la sonda midió que aplicar
+la vecina EN SUSTITUCIÓN del pico sería un desastre de diseño: 4937 filas
+de la era FIFA Index cambiarían y 7343 BAJARÍAN techos correctos
+(Koulibaly quedaría 77 por el pot que EA le daba en FIFA 15, antes de su
+explosión). El defecto solo existe cuando la carrera NO está medida: el
+juvenil de v25 cuya cobertura termina en v26 (edad máxima medida ~19-21,
+años antes de su pico real).
+
+**Validación hide-and-estimate no circular** (población: mediciones v15-v23
+con pot real, ocultado; escenario exacto v25 = cobertura truncada en v+1):
+la regla actual censurada (R0c) tiene MAE 4.41/sesgo −4.37 global y se
+desploma en los jóvenes —MAE 12.5 en ≤19, 7.1 en 20-23—; la evidencia
+vecina (media del pot del vecino más cercano hacia adelante y hacia atrás
+cuando existen ambos —interpolación temporal, el potencial EA deriva a la
+baja con el tiempo y la verdad queda en medio—) da MAE 2.25/sesgo −0.53
+(≤19: 5.8). A distancia 1 del vecino el error es MAE 1.6-1.7 tanto fwd como
+bwd; crece con la distancia pero sigue muy por debajo de R0c. El suelo en
+el ovr propio (invariante ya existente) hace innecesario cualquier cap
+adicional.
+
+**Regla implementada (F2)** — unión de evidencias con máximo, acotada a la
+censura, en la rama directa de `estimate()`:
+
+    medición sin pot, edad ≤ 23 y CARRERA CENSURADA (ninguna medición del
+        pid a edad ≥ 24 — la ventana de pico 24-29 no está medida):
+            pot = max(pico_carrera_medido, evidencia_vecina)
+    evidencia_vecina = media del pot real del vecino fwd y bwd más cercanos
+        (o el que exista solo); sin vecinos con pot no hay cambio.
+    carrera medida (alguna medición a edad ≥ 24), edad > 23 y rama curva:
+        SIN CAMBIOS. La curva ya tiene su vía de upgrade por pot de la
+        medición más cercana, que en 2026/27 usa el pot real de v26; y los
+        >23 ya tenían pot = media propia (la validación midió que para 28+
+        esa regla es casi exacta —MAE 0.1— y la vecina solo añadiría ruido).
+
+Decisiones explícitas y sus límites:
+- El umbral de censura es uniforme (24) y no distingue porteros (pico
+  32-33): un portero medido a los 24-25 queda «no censurado» con pico algo
+  conservador — misma dirección conservadora preexistente, sin regresión.
+  Vandevoordt (POR, 22 en v25) queda correctamente rescatado: 76→86 = real.
+- El cambio es MONÓTONO al alza por construcción (máximo): ningún techo
+  correcto baja jamás (Koulibaly mantiene 89; control negativo estructural).
+- Jugadores sin mediciones vecinas con pot (868 de v25, mayoría solo-FC25)
+  no cambian: caen en la regla del pico como hasta ahora. Control medido:
+  0/631 cambian.
+- Impacto esperado medido en packs antes de implementar: 2538 filas
+  jugador×temporada directas cambian (todas suben; 0 curva; 0 en edad ≥24):
+  2221 en 2023-2025 (diff media +8.8), 224 en 2004-2013 y 93 en 2014-2022 —
+  residuo correcto de carreras genuinamente censuradas fuera de la era v25
+  (jugadores que salieron del juego antes de los 24). La Liga 2024/25: 98
+  filas; reconocibles contra el pot REAL de FC26 del mismo pid: Endrick
+  77→91 (real 91), Miley 72→86 (real 86), Nusa →88 (real 88), Vandevoordt
+  76→86 (real 86), Bajcetic 73→84 (real 83, error de 1).
+- `youth_intake.py` NO se toca en este slice: su techo usa extrapolación
+  por curva desde la primera medición (no el pico censurado), así que el
+  defecto de censura no le aplica igual. Medición preliminar del candidato
+  separado (misma sesión, sin implementar): 1986 jugadores tienen su
+  primera medición en v25 y para 889 de ellos el techo de cantera subiría
+  con la evidencia vecina v26 (diff media +5.47; Jauregizar 72→88 = real,
+  Comuzzo 71→86 = real). Material y candidato claro de la siguiente tanda,
+  con su propio diseño (la cantera es donde el potencial más muerde en el
+  espíritu PCF) — implementarlo exige regenerar de nuevo la cadena porque
+  youth_intake corre antes que generate_attributes.
+
+Verificación: regeneración completa con `tools/db/regen_calib.cmd` vía
+`tools/db/lanza_regen.ps1` (los potenciales viajan en players_attributes
+→ packs; no hay exportación parcial coherente), después: reconocibles y
+controles en el pack servido (Endrick/Güler/Cubarsí 2024/25 suben;
+Koulibaly 2012/13 mantiene 89; veteranos y curvas intactos), `npm test`,
+`npm run build` y los cuatro smokes de datos.
+
+**IMPLEMENTADO Y VERIFICADO (2026-12-12 mañana):** dos métodos auxiliares
+(`_carrera_censurada`/`_vecino_pot`) y la unión de máximo en la rama directa
+de `estimate()` en `sofifa_import.py` — nada más; el join queda bit a bit
+igual (298898/382328, 78.2%). Equivalencia exacta sonda/implementación
+medida antes de regenerar: 0/16161 divergencias en las filas v25 sin pot.
+Evidencia end-to-end tras la regeneración completa de la cadena:
+
+- En el pack servido por vite (verificación one-shot con línea base
+  capturada pre-regen, 2703 filas de 6 packs): Endrick med 77 pot 77→**91**
+  (el pot real de FC26), Yamal 89→**95** (vecino real), Güler 81→**88**,
+  Cubarsí 82→**88**; 232 filas cambian de potencial, **0 filas cambian de
+  media** (el slice solo toca techos), 0 cambios en edad ≥24, 0 en filas
+  curva, 0 violaciones del invariante potencial ≥ media.
+- Controles negativos en pack servido: Koulibaly BEL-PL 2012/13 mantiene
+  pot **89** (pico de carrera medido, inerte por construcción); Lewandowski
+  88=media (el veterano no gana potential de vecinas); los jóvenes sin
+  vecinos con pot no cambian (medido en la sonda: 0/631).
+- Regresión permanente en `smoke-2024.mjs`: aserciones de potencial de
+  Yamal (~95), Endrick (~91), Güler (~87-89) y control Lewandowski
+  (pot == media) sobre el pack servido — PASS en vivo.
+- Regresión completa en verde: `npm test` 18/18, `npm run build`,
+  smoke-retro / smoke-sofifa / smoke-2010 / smoke-2024 PASS con los valores
+  documentados intactos (Messi 90 en 2010/11, Mbappé 91 media en 2024/25).
+- NO se tocó `public/js/app.js`, `league.js` ni `styles.css` (el slice fue
+  íntegramente pipeline offline). `youth_intake.py` tampoco: su candidato
+  medido queda como siguiente pieza (ver la nota de la sección).
+
 ## Siguiente item pendiente
 
 Spec de perfiles COMPLETO (las dos mitades: jugadores y equipos) y
