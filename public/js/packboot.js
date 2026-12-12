@@ -300,6 +300,19 @@ PCF.packboot = (() => {
     return h;
   }
 
+  /* El precio plano de mercado de un profesional — la gramática única del
+     juego (escala interna; la inflación de época es solo presentación vía
+     moneyEraK). Lo usa el catálogo de fichajes del usuario y la tasación
+     de los traspasos IA del mercado interior (slice 11): un solo precio de
+     mercado, así el usuario contrasta lo que él paga con lo que pagan
+     otros. Sin el descuento del director deportivo — ese es del usuario,
+     no del mercado. */
+  function marketPriceFlat(med, key) {
+    const h = hashStr(String(key)) % 100;
+    const base = (med - 60) * 40 - 380 + (med >= 90 ? (med - 89) * 60 : 0);
+    return Math.max(280, Math.round((base + (h / 100) * 120) / 5) * 5);
+  }
+
   function seasonStartOf(season) {
     const y = parseInt(String(season), 10) || 2000;
     const d = new Date(y, 7, 20); // primer domingo desde el 20 de agosto
@@ -518,10 +531,9 @@ PCF.packboot = (() => {
       const h = hashStr(m.p.qid || m.p.name) % 100;
       const qid = m.p.qid || ((inferior ? 'inf' : 'pro') + transfers.length);
       const pot = inferior ? Math.round(m.p.potential || 65) : 0;
-      const base = (med - 60) * 40 - 380 + (med >= 90 ? (med - 89) * 60 : 0);
       const price = inferior
         ? Math.max(180, Math.round((120 + (pot - 60) * 12 + (h / 100) * 50) / 5) * 5)
-        : Math.max(280, Math.round((base + (h / 100) * 120) / 5) * 5);
+        : marketPriceFlat(med, m.p.qid || m.p.name);
       const entry = {
         id: (inferior ? 't-y-' : 't-') + qid,
         name: displayName(m.p.name),
@@ -1165,18 +1177,25 @@ PCF.packboot = (() => {
           count: db.rivals.length + db.mine.length
         }
       };
-      /* El mercado interior del verano (slice 10): los traspasos IA entre
-         clubes para el diario del arranque — los tres de mayor media
+      /* El mercado interior del verano (slices 10-11): los traspasos IA
+         entre clubes para el diario del arranque — los tres de mayor media
          individuales y la cifra agregada del mercado. Nombres displayName'd
-         y clubes aliaseados como todo el mundo en pantalla. SIN precio: la
-         economía de clubes IA no existe (deuda viva del tronco) y una cifra
-         inventada implicaría dinero que no se mueve. */
+         y clubes aliaseados como todo el mundo en pantalla. CON precio
+         desde el slice 11: cada movimiento se tasa con la fórmula plana
+         única del juego (la misma que el catálogo del usuario, sin el
+         descuento del director — el usuario contrasta lo que él paga con
+         lo que pagan otros) y la agregada lleva el volumen total del
+         verano. evolution.js mueve las fichas; aquí se tasan — la
+         separación limpia. */
       const iaMoves = evolved.moves || [];
       if (iaMoves.length) {
-        const ordenados = iaMoves.slice().sort((a, b) => (b.med - a.med) || String(a.name).localeCompare(String(b.name)));
+        const tasados = iaMoves.map(m => ({ m, price: marketPriceFlat(m.med, m.qid || m.name) }));
+        const volumen = tasados.reduce((a, x) => a + x.price, 0);
+        const ordenados = tasados.slice().sort((a, b) => (b.m.med - a.m.med) || String(a.m.name).localeCompare(String(b.m.name)));
         payload.offseason.transfers = {
-          top: ordenados.slice(0, 3).map(m => ({ name: displayName(m.name), from: aliasClub(m.fromName || ''), to: aliasClub(m.toName || ''), med: m.med })),
+          top: ordenados.slice(0, 3).map(x => ({ name: displayName(x.m.name), from: aliasClub(x.m.fromName || ''), to: aliasClub(x.m.toName || ''), med: x.m.med, price: x.price })),
           count: iaMoves.length,
+          volume: volumen,
         };
       }
       /* El verano contractual (slice 9): renovaciones y salidas libres para

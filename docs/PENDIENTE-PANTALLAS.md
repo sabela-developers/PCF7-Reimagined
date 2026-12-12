@@ -1,3 +1,87 @@
+## ECONOMÍA VIVA DE CLUBES IA — SLICE 11 IMPLEMENTADO Y VERIFICADO (2026-12-13 noche)
+
+El mercado interior del mundo divergente ya mueve DINERO con la dirección
+histórica del fútbol — el chico vende, el grande compra — y el jugador lo
+VE en las noticias del verano con precios de época. Medición primero
+(`tools/visual/mide-economia-ia.mjs` — la fotografía económica del mundo —
+y `tools/visual/mide-eco-sesgo.mjs` — los brazos del sesgo candidato),
+diseño cerrado documentado en `docs/ENTRE-TEMPORADAS.md` (slice 11) ANTES
+de codificar, implementación solo con la evidencia a favor. Harness propio:
+`tools/visual/smoke-economia-ia.mjs` — **26/26 PASS, 0 errores JS** — con
+el mecanismo verificado en node (calibración de la escala 20/20 exacta
+contra el registro, cero suma exacta, r fuerza↔neto **−0.42** en 5 veranos
+contra el −0.03 del control sin sesgo, tercil fuerte comprador neto −4290,
+débil vendedor +410, los débiles ponen 2.1× más en el mercado) y el cableado
+end-to-end bit a bit (count/volume/precios EXACTOS contra la oráculo en T+1
+Y T+2, noticias tasadas con cifras de época exactas, control negativo del
+arranque, i18n vivo).
+
+HECHO (leer el slice 11 de ENTRE-TEMPORADAS.md antes de tocar nada de esto):
+- `strengthOfSquad` en evolution.js: la escala económica de cada club se
+  DERIVA de su plantilla viva (media de los 14 mejores ×2 −84, acotada
+  [52,95]) — exacta contra world.json en el arranque, co-evolucionante con
+  el mundo divergente. SIN estado de caja explícito (la medición lo
+  condenó: superávit universal monótono = mentira contable sin textura).
+- Sesgo CV en `transferMarket`: inquietud modulada por la escala del
+  origen (×1.6 el colista → ×0.55 el grande — el chico escucha ofertas)
+  y ruleta determinista ponderada por la escala del destino (peso s−45)
+  entre los tres más necesitados — la corrección posicional del slice 10
+  intacta. La escala se re-deriva en vivo tras cada movimiento del verano.
+  El mercado del primer verano pasó de 37 a 44 movimientos — documentado
+  y justificado por la medición; la oráculo de los harnesses ES la
+  evolution.js viva, así que ambos lados del cable derivan del mismo
+  código y smoke-traspasos sigue verde sin más cambio que la aserción de
+  precio (ver abajo).
+- Tasación en packboot: `marketPriceFlat(med, key)` extraída a gramática
+  única de módulo (la MISMA fórmula plana del catálogo del usuario, sin
+  el descuento del director — un solo precio de mercado en el juego).
+  payload.offseason.transfers porta top-3 con `price`, count y `volume`
+  total del verano.
+- Noticias en league.js + 3 plantillas × 8 idiomas en i18n.js: la agregada
+  lleva «…moviendo {v} millones.» y las individuales «…por {p} millones.»,
+  formateadas a época con moneyEraK al sembrar (euros: ÷166.386). Fallback
+  honesto a las plantillas sin precio para payloads legados.
+
+HALLAZGO de regresión — deuda de harness cruzada SALDADA en esta tanda:
+`smoke-contratos.mjs` llevaba roto desde el trasplante DeepSeek de la
+alineación (945a09f, sesión de pantallas): el contrato
+`A.SQUAD.starters/bench/uncalled` desapareció del iframe alipro y la
+sección de ficha reventaba en excepción (no era fallo de aserción — el
+harness entero moría). Reparado al contrato post-trasplante (PL keyed por
+id de página, cada entrada con `contract`) — **28/28 PASS** de nuevo.
+OJO para la sesión de pantallas: cuando un trasplante cambia los
+internals expuestos de un iframe (PCFALI/PCFPRO/…), conviene avisar en el
+relevo — los harnesses de la línea de motor los consumen.
+
+Regresión entera en verde tras la pieza: economia-ia 26/26, traspasos,
+entretemporada 13/13, entretemporada-cantera 24/24,
+entretemporada-multiple 25/25, entretemporada-ascensos 40/40,
+cantera-regen 24/24, continuidad 31/31, economia-segunda 25/25,
+contratos 28/28, mercado 51/51, grabación, filial, retro, npm test 18/18
+(en solo — en paralelo con la batería falla por contención), build,
+huérfanas i18n 0.
+
+TRONCO MUNDO-VIVO que queda (candidatos de la próxima tanda de esta
+línea, en orden del relevo):
+1. **Evolución de medias por rendimiento** (slice 12 — la curva FIFA
+   manda sola; el rendimiento de la temporada jugada no alimenta).
+   MEDICIÓN PRIMERO: cuánto ruido hay en las medias de la curva contra el
+   rendimiento real; diseño cerrado documentado ANTES en
+   docs/ENTRE-TEMPORADAS.md. Cuidado con el determinismo bit a bit — la
+   regla de oro de la línea.
+2. Deudas documentadas del tronco (no implementar sin decisión):
+   cesiones (la vía real de los ≤21), mercado de invierno, ofertas IA al
+   usuario, traspasos de/hacia sintéticos de ascensos, caja real de
+   clubes IA visible al vender/comprar el usuario (la medición del slice
+   11 condena la caja explícita como estado — pero la VISIBILIDAD de una
+   escala derivada al negociar es otra pieza posible), ligas extranjeras.
+3. Deuda viva del mundo base medida en la línea (ajena a los slices 10 y
+   11): el colapso estructural a T+12+ de las plantillas más finas
+   (minSize 8→3→1, demarcaciones vacías) por deriva retiradas/hornadas —
+   la regeneración equilibra la media pero no la varianza entre clubes.
+
+---
+
 ## SMOKE-MERCADO REESCRITO AL CONTRATO REAL — DEUDA DE HARNESS SALDADA (2026-12-13)
 
 La única deuda roja de la batería queda CERRADA: `tools/visual/

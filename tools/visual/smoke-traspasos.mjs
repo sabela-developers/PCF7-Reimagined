@@ -199,8 +199,11 @@ if (t2.transfers) {
   const cruzan = esperados.filter(n => nombresTop.some(g => g.includes(n) || n.includes(g)));
   check(cruzan.length === esperados.length,
     'el top-3 cruza con la oráculo (' + esperados.join(', ') + ' — en payload: ' + nombresTop.join(', ') + ')');
-  const sinPrecio = (t2.transfers.top || []).every(x => x.price == null && x.n == null);
-  check(sinPrecio, 'los movimientos IA viajan SIN precio (la economía de clubes IA no existe — deuda documentada)');
+  /* desde el slice 11 los movimientos IA viajan CON precio — tasados con
+     la fórmula plana única del juego; la verificación fina de la economía
+     vive en smoke-economia-ia.mjs, aquí el contrato estructural */
+  const conPrecio = (t2.transfers.top || []).every(x => typeof x.price === 'number' && x.price >= 280);
+  check(conPrecio, 'los movimientos IA viajan CON precio tasado (slice 11 — la economía del mercado interior existe)');
   const clubesRellenos = (t2.transfers.top || []).every(x => x.from && x.to && x.from !== x.to);
   check(clubesRellenos, 'origen y destino informados y distintos en el top (aliaseados para pantalla)');
 }

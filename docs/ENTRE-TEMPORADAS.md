@@ -1376,6 +1376,253 @@ quiera jugar sueltas.
   de smoke-mercado (contrato obsoleto del mercado de 12 fichas, ajena a
   esta pieza).
 
+- **Slice 11 — Economía viva de clubes IA** (la pieza 1 del tronco del
+  relevo 2026-12-13: el mercado interior ya mueve fichas pero no dinero;
+  los rivales no tienen caja ni presión). DISEÑO CERRADO ANTES DE
+  CODIFICAR (2026-12-13 tarde), tras inventario honesto en el código y
+  MEDICIÓN de calibración en node con dos instrumentos versionados:
+  `tools/visual/mide-economia-ia.mjs` (la fotografía económica del mundo)
+  y `tools/visual/mide-eco-sesgo.mjs` (los brazos del sesgo candidato).
+
+  Inventario (todo medido en los ficheros vivos):
+  · **El mercado interior no mueve dinero**: los traspasos IA del slice
+    10 redistribuyen fichas sin precio — las noticias del verano lo
+    documentan explícitamente («SIN precio: la economía de clubes IA no
+    existe y una cifra implicaría dinero que no se mueve»).
+  · **La economía del juego es del usuario solamente**: las fórmulas de
+    packboot (startMoney/startBudget/tvIncome/capacity escaladas por la
+    fuerza del club) existen para el club elegido; los rivales no tienen
+    economía ninguna, ni siquiera abstracta.
+  · **La fuerza ES derivable dentro de la composición**: la fórmula de
+    export (`club_strength` — media de los 14 mejores ×2 −84, acotada
+    [52, 95]) aplicada a las plantillas del pack reproduce EXACTAMENTE la
+    fuerza del registro world.json en los 20 clubes de la semilla
+    (verificado club a club). No hace falta dato nuevo: la escala
+    económica se deriva de la propia plantilla viva y co-evoluciona con
+    el mundo divergente.
+  · **La gramática del precio ya existe y es única**: la fórmula plana
+    del catálogo de packboot (`base = (med−60)·40 −380 + prima galáctico
+    90+, más ruido hash ≤120, suelo 280`) es la que el usuario ve al
+    fichar. Las noticias de fichaje del usuario ya llevan cifra de época
+    («por {n} millones» — formato moneyEraK al sembrar, gramática
+    existente en los 8 idiomas).
+  · **No existe venta de jugadores del usuario ni negociación** — fuera
+    de alcance por construcción del juego actual.
+
+  Medición de la fotografía base (mide-economia-ia, semilla 2000/01,
+  escala plana interna salvo indicación):
+  · **No hay presión orgánica posible — medido, no opinado**: con la
+    economía escalada por fuerza aplicada a cada club, los 20 de la liga
+    cierran la temporada en SUPERÁVIT (balance medio +1842, mediana
+    +1970 — TV×38 + taquilla×19 contra nóminas×38 a ticket y demanda
+    neutros). La ratio nómina/ingresos arranca en 0.70 el grande y 0.31
+    el chico y CAE con los años (0.46/0.26 a T+10) porque las medias del
+    mundo decaen: la economía real del juego nunca ahoga a nadie.
+    Corolario de diseño duro: un estado de caja explícito sería un
+    número monótono creciente para todos — mentira contable sin textura.
+    La presión hay que MODELARLA, no emerge.
+  · **La taquilla comprimida aplana la estratificación**: la capacidad
+    de la fórmula (38400-50600) comprime la real documentada en los
+    packs (9025 Numancia — 83186 Bernabéu). El ingreso dominante es casi
+    plano entre clubes; las nóminas sí se estratifican (curva
+    exponencial de marketWage). No se toca nada de esto: es la economía
+    del usuario, verificada por smoke-economia-segunda.
+  · **El volumen del mercado interior en dinero**: ~11.700-14.700
+    internos por verano (display ~590-810 M€ de época — mismo orden de
+    magnitud que el mercado español real de la era, arriba; abstracción
+    aceptable: incluye todos los movimientos a precio de catálogo
+    cuando muchos reales eran libres o cesiones). El precio medio es
+    299-316 — apenas por encima del suelo 280: el grueso del mercado son
+    jugadores corrientes baratos, como la realidad medida del slice 10.
+    Techo medido 475-800 (med 81-87) ≈ 24-40 M€ de época — el tier de
+    las grandes estrellas intra-liga (Mendieta 48 M€ 2001); el Figo
+    60 M€ (1248 internos) queda fuera de la fórmula plana, coherente con
+    el diseño del juego (estrellas en el borde o fuera del alcance).
+  · **La asequibilidad contable es inviable — medido**: casi TODOS los
+    clubes superan su startBudget de fuerza en un solo verano comprando
+    2-3 jugadores a precio de catálogo (Celta gasta 1295 > 744; Oviedo
+    840 > 616). Si la caja mandara como restricción dura, el mercado se
+    congelaría — el volumen real del fútbol se financia con ventas,
+    crédito y varios años de ingresos, no con una bolsa anual. El
+    diseño NO puede ser contable sin destruir lo que el slice 10 dejó
+    medido.
+  · **La dirección del dinero no tiene causalidad económica hoy — el
+    hallazgo que justifica el slice**: correlación fuerza↔neto acumulado
+    r ≈ −0.03 en 5 veranos (nula). El Oviedo (s52) es comprador neto
+    −1885 y el Barcelona (s78) vendedor neto +2550 — al revés de la
+    realidad económica. La casación posicional+nivel mueve bien las
+    fichas pero el dinero no sigue ninguna lógica visible: el jugador
+    ve al Numancia comprar como un grande.
+  · **La transformatividad tiene la escala correcta en el juego**: el
+    precio medio de venta equivale a 0.32-0.39 de la nómina anual del
+    club chico — vender UN jugador corriente paga un tercio de la
+    plantilla del Numancia, mientras que para el grande es calderilla.
+    La causalidad real del fútbol (el chico vende porque el dinero le
+    transforma) TIENE soporte en las magnitudes internas — es la pieza
+    que alimenta el sesgo sin contabilidad inventada.
+
+  Medición de los brazos del sesgo (mide-eco-sesgo, composición viva a
+  10 años con horizonte de control a 15):
+  · **N (control, mercado de serie)**: volumen 38.4/verano, r = −0.03,
+    bombazos que suben 3/4.
+  · **V (inquietud modulada por la escala del club origen: ×1.6 el
+    colista → ×0.55 el grande)**: volumen 43.2, r = −0.27, bombazos 4/4.
+  · **C (casación ponderada por la escala del destino en la ruleta de
+    los tres más necesitados, peso lineal s−45)**: volumen 39.7,
+    r = −0.17, bombazos 3/4.
+  · **CV (ambos)**: volumen 42.4/verano — dentro de la banda real
+    (30-76) —, **r = −0.44** (la dirección histórica: el Deportivo
+    −5625 y el Valencia −880 compradores netos, era Super Depor y los
+    che; Numancia +760, Zaragoza +1890, Espanyol +2725 vendedores — y
+    el Celta −2055 comprador, que es hasta histórico: el EuroCelta),
+    bombazos que suben 4/4 (7/8 a T+15). Salud del mundo intacta o
+    mejor que el control a T+10 (minSize 15, POR min 1 contra 0 del
+    control — la corrección posicional sobrevive porque la ruleta sigue
+    eligiendo solo entre los tres más necesitados). Concentración de
+    talento +0.8 de spread sobre el control a T+10 — la gravedad
+    económica real, acotada.
+  · **Hallazgo lateral documentado (ajeno al slice, deuda del mundo
+    base)**: a partir de T+12 la deriva retiradas/hornadas colapsa las
+    plantillas más finas (minSize 8→3→1 hacia T+15, demarcaciones
+    vacías) de forma IDÉNTICA en todos los brazos, control incluido —
+    es el colapso posicional preexistente ya apuntado en el slice 10,
+    no lo causa el mercado ni lo empeora el sesgo. Queda como deuda
+    viva del tronco mundo-vivo (la regeneración equilibra la media pero
+    no la varianza entre clubes).
+  · Veredicto de la medición: el sesgo CV es la implementación — la
+    evidencia lo sostiene entero.
+
+  Diseño cerrado:
+
+  · **Sin estado de caja explícito — derivación determinista pura**.
+    La escala económica de cada club se DERIVA de su plantilla viva en
+    cada paso de la composición con la fórmula de export replicada
+    (`strengthOfSquad`: media de los 14 mejores ×2 −84, acotada [52, 95])
+    — exacta contra el registro en el arranque y co-evolucionante con el
+    mundo divergente. Cero estado nuevo en el payload, cero contabilidad
+    inventada, determinismo bit a bit intacto (la regla de oro). La
+    medición probó que la caja explícita sería monótona creciente para
+    todos — no hay nada honesto que contar con ella.
+  · **El dinero no restringe — inclina**. El mercado interior mantiene
+    íntegra la maquinaria del slice 10 (inquietud, casación por
+    necesidad, encaje de nivel, dirección de la estrella, suelos y
+    techos) y gana dos sesgos económicos deterministas:
+    - *Inquietud modulada por la escala del origen*: el umbral de la
+      tirada (16% el corriente, 5% la estrella) se multiplica por
+      `fEco(s) = clamp(1.6 − (s−52)·(1.05/28), 0.5, 1.7)` con s la
+      fuerza derivada del club — el chico pone más en el mercado
+      (escucha ofertas: el dinero le transforma) y el grande retiene a
+      los suyos. Probabilístico, nunca una prohibición.
+    - *Casación ponderada por la escala del destino*: la elección entre
+      los tres más necesitados de la demarcación deja de ser uniforme y
+      pasa a una ruleta determinista con peso `max(1, s−45)` por club
+      (s52→7, s68→23, s79→34 — el grande gana ~5 veces más que el
+      colista, no siempre). La semilla es el hash de siempre recorrido
+      sobre los pesos: reproducible bit a bit en node. La necesidad
+      posicional sigue mandando en la preselección — la salud medida
+      del slice 10 se conserva.
+    - La fuerza de cada club se re-deriva en vivo tras cada movimiento
+      dentro del propio verano: comprar al crack te hace más grande en
+      la misma ventana (determinista — la recomputación es pura).
+  · **Los precios entran en las noticias con la gramática única del
+    juego**: cada movimiento del verano se tasa en packboot con la MISMA
+    fórmula plana del catálogo (base por media + ruido hash por
+    identidad, suelo 280 — sin el descuento del director deportivo, que
+    es del usuario, no del mercado). Un solo precio de mercado en el
+    juego: el usuario contrasta lo que él paga con lo que pagan otros.
+    Las noticias individuales del top-3 la llevan («…procedente del
+    {from} por {n} millones.») formateada con moneyEraK al sembrar, la
+    gramática exacta de los fichajes del usuario. evolution.js sigue sin
+    tocar dinero: mueve fichas; packboot las tasa al portarlas — la
+    separación limpia de responsabilidades.
+  · **La agregada del mercado lleva el volumen total del verano**:
+    «{n} jugadores han cambiado de equipo en la Liga moviendo {v}
+    millones.» — la cifra que el jugador contrasta con la realidad
+    futbolística que conoce. Mismo formato de época.
+  · **Qué ve el jugador en v1 — y qué no**: ve precios reales en las
+    noticias del mercado interior y el patrón emergente correcto (el
+    chico vende, el grande compra — medido r −0.44, no una ley: queda
+    variedad honesta). NO ve números de caja rival (no hay pantalla que
+    los sostenga — inventarlos sería estado sin consumidor, la mentira
+    en reposo del inventario honesto). Las ventas/compras entre la IA y
+    el USUARIO no cambian: el catálogo y su economía son los de siempre.
+  · **Compatibilidad bit a bit — documentada y justificada**: el sesgo
+    cambia la casación, así que el mercado del primer verano ya no es el
+    de 37 movimientos documentado en el slice 10 (pasa a 44 con la misma
+    semilla). La oráculo de los harnesses ES la evolution.js viva
+    reproducida en node — los harnesses cableados contra ella
+    (smoke-traspasos 25/25) siguen verdes sin tocarlos porque ambos
+    lados del cable derivan del mismo código. El cambio queda
+    justificado por la medición de esta misma sección: la dirección
+    económica del dinero era nula (r −0.03) y pasa a la histórica
+    (r −0.44) con la salud del mundo intacta.
+  · **Determinismo total**: las semillas son las de siempre (identidad
+    del jugador + año + claves de club) y la fuerza derivada es pura de
+    la composición — el mismo mundo vive el mismo mercado con los mismos
+    precios, reproducible en node.
+  · **Gancho de instrumentación** (ya en evolution.js): `ctx.marketFn`
+    — null apaga el mercado del paso, función lo sustituye. Sin uso en
+    el juego; es la vía de medición permanente de la línea (los brazos
+    de este slice la estrenaron).
+  · Lo que NO es v1 (documentado, no implementar): caja explícita de
+    clubes IA (la medición la condena: superávit universal monótono),
+    quiebra o administración concursal, restricción dura de
+    asequibilidad (medido: congela el mercado), negociación o
+    puja entre clubes, ventas del usuario a clubes IA (no existe la vía
+    en el juego), precios diferenciados comprador/vendedor, cesiones,
+    economía degradada de Segunda para clubes IA (los descendidos salen
+    de la composición — no hay Segunda simulada para ellos), efecto del
+    dinero en el mercado de invierno (no existe), ligas extranjeras.
+  · Límites honestos conocidos: el sesgo usa fuerza deportiva como
+    proxy de escala económica (abstracción — el Barcelona en crisis
+    sigue siendo rico en la realidad, pero en el mundo comprimido del
+    juego la fuerza es la única verdad disponible y es la que escala la
+    economía del propio usuario); el colapso estructural a T+12+ es
+    deuda preexistente del mundo base ajena a este slice; el volumen en
+    display queda por encima del gasto real español de la era (mismo
+    orden de magnitud — abstracción aceptable, la fórmula tasa todos los
+    movimientos y la realidad tenía libres y cesiones).
+
+  IMPLEMENTADO Y VERIFICADO (2026-12-13 noche, commit en esta tanda):
+  el sesgo CV vive en `transferMarket` de evolution.js tal cual el
+  diseño — `strengthOfSquad` exportado (la fórmula de export replicada,
+  exacta contra el registro en los 20 clubes de la semilla), inquietud
+  modulada por la escala del origen con `fEco`, ruleta ponderada por la
+  escala del destino con peso `s−45` entre los tres más necesitados y
+  re-derivación en vivo de la escala tras cada movimiento. El mercado
+  del primer verano reproduce bit a bit el brazo CV medido: 44 y 41
+  movimientos en los dos primeros veranos. La tasación vive en packboot
+  con la fórmula plana extraída a gramática única de módulo
+  (`marketPriceFlat` — la misma del catálogo del usuario): el payload
+  porta top-3 con precio, count y volume total del verano; league.js
+  siembra la agregada con «…moviendo {v} millones.» y las individuales
+  con «…por {p} millones.» formateadas a época con moneyEraK al sembrar
+  (fallback honesto a las plantillas sin precio para payloads legados),
+  3 plantillas nuevas × 8 idiomas. Harness propio
+  tools/visual/smoke-economia-ia.mjs — 26/26 PASS, 0 errores JS — en dos
+  secciones: A) mecanismo en node (calibración de la escala 20/20
+  exacta, cero suma exacta del dinero, r fuerza↔neto −0.42 en 5 veranos
+  de composición viva — la dirección histórica contra el −0.03 del
+  control —, tercil fuerte comprador neto −4290, tercil débil vendedor
+  +410, los débiles ponen 2.1× más en el mercado que los grandes,
+  volumen dentro de la banda real); B) cableado end-to-end (control
+  negativo del arranque, count/volume/precios del top EXACTOS contra la
+  oráculo en node en T+1 Y en T+2, agregada con la cifra y el volumen
+  formateado a época computado con la fórmula del juego en el propio
+  evaluate, individuales tasadas con las cifras exactas de la oráculo,
+  bombazo solo con med≥80, i18n vivo en alemán). HALLAZGO de regresión
+  documentado: smoke-contratos llevaba roto desde el trasplante DeepSeek
+  de la alineación (945a09f, sesión de pantallas — el contrato
+  A.SQUAD.starters/bench/uncalled desapareció del iframe y el harness
+  reventaba en excepción, ajeno a esta pieza); reparado al contrato
+  post-trasplante (PL keyed por id de página, cada entrada con su campo
+  contract) — vuelve a PASS TOTAL. Regresión entera en verde tras la
+  pieza: traspasos, entretemporada 13/13, entretemporada-cantera 24/24,
+  entretemporada-multiple 25/25, entretemporada-ascensos 40/40,
+  cantera-regen 24/24, continuidad 31/31, economia-segunda 25/25,
+  contratos, mercado 51/51, grabación, filial, retro, npm test 18/18,
+  build, huérfanas i18n 0.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -1415,7 +1662,16 @@ años de jugadores quedaron implementados el 2026-12-12 tarde IV con el
 slice 9 (petición expresa del usuario: asignación en bandas al arranque,
 congelado salarial real entre temporadas, veredicto determinista de
 renovación/salida libre al expirar con revalúo a mercado — la primera
-vía de rotación real de plantillas del juego). Deuda viva
+vía de rotación real de plantillas del juego). Los traspasos IA entre
+clubes quedaron implementados el 2026-12-13 con el slice 10 (el mercado
+interior del mundo divergente mueve fichas cada verano: inquietud
+determinista, casación por necesidad posicional y encaje de nivel,
+composición cableada bit a bit). La economía viva de clubes IA quedó
+implementada el 2026-12-13 noche con el slice 11 (el mercado interior
+mueve ya dinero con la dirección histórica — el chico vende, el grande
+compra: sesgo de inquietud y casación por la escala económica derivada
+de la plantilla viva, sin estado de caja, y precios de época en las
+noticias del verano con la gramática única de la fórmula plana). Deuda viva
 conocida: la renovación de contratos de empleados como decisión del
 jugador (hoy es automática, abstracción honesta — necesita consumidor
 de UI), la misma decisión para JUGADORES al expirar su contrato (hoy la

@@ -109,7 +109,11 @@ const ficha = await page.evaluate(() => {
   const fr = document.querySelector('iframe[data-alipro]');
   if (!fr || !fr.contentWindow || !fr.contentWindow.PCFALI) return { montado: false };
   const A = fr.contentWindow.PCFALI;
-  const todos = (A.SQUAD.starters || []).concat(A.SQUAD.bench || [], A.SQUAD.uncalled || []);
+  /* contrato post-trasplante DeepSeek (945a09f, sesión de pantallas): la
+     plantilla vive en PL keyed por id de página (titulares + banquillo +
+     fuera sembrados por seedAliPro), cada entrada con su campo contract —
+     el viejo A.SQUAD.starters/bench/uncalled ya no existe. */
+  const todos = Object.keys(A.PL || {}).map(k => A.PL[k]);
   return {
     montado: true,
     total: todos.length,

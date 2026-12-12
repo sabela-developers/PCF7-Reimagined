@@ -318,6 +318,22 @@ PCF.evolution.pack = (() => {
        jugador no debuta y sale en el mismo verano). Los ≤21 tampoco se
        mueven: la vía real de esos movimientos es la cesión, que el juego
        no modela en v1. */
+  /* La escala económica del club derivada de su plantilla viva (slice 11):
+     la fórmula de export replicada — media de los 14 mejores ×2 −84,
+     acotada [52, 95]. Exacta contra el registro world.json en el arranque
+     (verificado club a club en la medición) y co-evolucionante con el mundo
+     divergente: sin estado nuevo, sin contabilidad inventada. El mercado no
+     toca dinero — lo inclina: el chico vende más (el precio le transforma)
+     y el grande compra más (puede pagarlo). Diseño y medición en
+     docs/ENTRE-TEMPORADAS.md, slice 11. */
+  function strengthOfSquad(squad) {
+    const meds = (squad || []).map(p => Math.round((p.pcf || {}).media || 60)).sort((a, b) => b - a);
+    if (!meds.length) return 52;
+    const top = meds.slice(0, 14);
+    const avg = top.reduce((a, b) => a + b, 0) / top.length;
+    return Math.max(52, Math.min(95, Math.round(2.0 * avg - 84.0)));
+  }
+
   function transferMarket(clubs, year, userClubKey, protIds) {
     const keyOf = c => c.club_qid || c.club_wikipedia_title;
     const medOf = p => Math.round((p.pcf || {}).media || 60);
@@ -325,27 +341,38 @@ PCF.evolution.pack = (() => {
     /* parámetros cerrados por medición (ver el slice 10 del documento) */
     const FLOOR = { POR: 1, DEF: 4, MED: 4, DEL: 2 };   // nunca vendes al último portero
     const TARGET = { POR: 3, DEF: 7, MED: 8, DEL: 4 };  // techo de compra = objetivo+2
+    /* sesgo económico cerrado por medición (slice 11, brazo CV): la
+       inquietud se modula por la escala del origen — de ×1.6 en el colista
+       (s52, escucha ofertas: vender le transforma) a ×0.55 en el grande
+       (s80, retiene a los suyos) — y la elección entre los tres destinos
+       más necesitados se pondera por la escala del comprador (peso s−45:
+       el grande gana la ruleta ~5 veces más que el colista, no siempre).
+       Probabilístico, nunca una prohibición: la asequibilidad contable
+       medida congelaría el mercado. */
+    const fEco = s => Math.max(0.5, Math.min(1.7, 1.6 - (s - 52) * (1.05 / 28)));
+    const pesoDst = s => Math.max(1, s - 45);
     const estado = new Map();
     clubs.forEach(c => {
       const key = keyOf(c);
       const cnt = { POR: 0, DEF: 0, MED: 0, DEL: 0 };
       (c.squad || []).forEach(p => { cnt[p.position] = (cnt[p.position] || 0) + 1; });
       const avg = c.squad && c.squad.length ? c.squad.reduce((a, p) => a + medOf(p), 0) / c.squad.length : 60;
-      estado.set(key, { c, avg, cnt, size: (c.squad || []).length, inn: 0, out: 0 });
+      estado.set(key, { c, avg, cnt, size: (c.squad || []).length, inn: 0, out: 0, s: strengthOfSquad(c.squad) });
     });
     /* los inquietos del verano: tirada determinista por identidad+año —
-       16% el jugador corriente, 5% la estrella. Orden de casación
-       determinista por hash. */
+       16% el jugador corriente, 5% la estrella, modulada por la escala
+       del club. Orden de casación determinista por hash. */
     const cand = [];
     clubs.forEach(c => {
       const key = keyOf(c);
       if (key === userClubKey) return;
+      const st = estado.get(key);
       (c.squad || []).forEach(p => {
         if ((p.age_in_season || 30) <= 21) return;
         if (protIds && protIds.has(idOf(p))) return;
         const med = medOf(p);
         const h = EV.hash(idOf(p) + '|trf|' + year) % 100;
-        if (h < (med >= 82 ? 5 : 16)) cand.push({ p, from: key, med, ord: EV.hash(idOf(p) + '|tro|' + year) });
+        if (h < (med >= 82 ? 5 : 16) * fEco(st ? st.s : 60)) cand.push({ p, from: key, med, ord: EV.hash(idOf(p) + '|tro|' + year) });
       });
     });
     cand.sort((a, b) => a.ord - b.ord);
@@ -378,10 +405,24 @@ PCF.evolution.pack = (() => {
           || ((EV.hash(idOf(cd.p) + '|trd|' + year + '|' + keyOf(a.c)) % 1000) - (EV.hash(idOf(cd.p) + '|trd|' + year + '|' + keyOf(b.c)) % 1000)));
       if (!destinos.length) return;
       /* la necesidad manda: los tres más escasos de la demarcación que
-         encajan en nivel, el hash decide entre ellos — la corrección
-         posicional del mundo con variedad honesta */
+         encajan en nivel — y entre ellos la ruleta determinista ponderada
+         por la escala económica del destino (slice 11): el grande gana más
+         a menudo porque puede pagarlo, el chico vende más porque el dinero
+         le transforma. La misma semilla de siempre recorre los pesos —
+         reproducible bit a bit; la preselección por necesidad conserva la
+         corrección posicional medida en el slice 10. */
       const tres = destinos.slice(0, 3);
-      const dst = tres[EV.hash(idOf(cd.p) + '|trp|' + year) % tres.length];
+      let dst;
+      {
+        const pesos = tres.map(d => pesoDst(d.s));
+        const suma = pesos.reduce((a, b) => a + b, 0);
+        let r = (EV.hash(idOf(cd.p) + '|trp|' + year) % 1000) / 1000 * suma;
+        dst = tres[tres.length - 1];
+        for (let i = 0; i < tres.length; i++) {
+          if (r < pesos[i]) { dst = tres[i]; break; }
+          r -= pesos[i];
+        }
+      }
       src.c.squad = src.c.squad.filter(x => x !== cd.p);
       /* dorsal honesto: si el número está ocupado en el destino recibe
          el menor libre — nadie lleva un dorsal duplicado */
@@ -395,6 +436,12 @@ PCF.evolution.pack = (() => {
       src.out++; dst.inn++;
       src.size--; dst.size++;
       src.cnt[cd.p.position]--; dst.cnt[cd.p.position]++;
+      /* la escala se re-deriva en vivo tras cada movimiento del verano:
+         comprar al crack te hace más grande en la misma ventana y venderlo
+         te achica — la ruleta y la inquietud del resto del mercado lo
+         sienten (determinista: la recomputación es pura de la plantilla). */
+      dst.s = strengthOfSquad(dst.c.squad);
+      src.s = strengthOfSquad(src.c.squad);
       moves.push({
         name: cd.p.name, qid: cd.p.qid || null, med: cd.med, age: cd.p.age_in_season, pos: cd.p.position,
         from: cd.from, to: keyOf(dst.c),
@@ -494,7 +541,15 @@ PCF.evolution.pack = (() => {
        paso n veces reproduce el mismo mercado bit a bit. */
     const clubsOut = clubs;
     const protIds = new Set(debuts.map(d => d.qid || d.name));
-    const moves = transferMarket(clubsOut, year, userClubKey, protIds);
+    /* Gancho de medición (instrumentación de la línea, sin efecto en el
+       juego): ctx.marketFn === null apaga el mercado del paso y una
+       función lo sustituye — los instrumentos de tools/visual/ miden
+       variantes del mercado interior sobre la evolución viva sin tocar
+       el motor. Sin la clave (siempre en el juego) corre el de serie. */
+    const moves = (ctx && ctx.marketFn === null) ? []
+      : (ctx && typeof ctx.marketFn === 'function')
+        ? ctx.marketFn(clubsOut, year, userClubKey, protIds)
+        : transferMarket(clubsOut, year, userClubKey, protIds);
     return { pack: { ...pack, clubs: clubsOut }, retired, debuts, moves };
   }
 
@@ -936,7 +991,7 @@ PCF.evolution.pack = (() => {
   }
 
   return {
-    evolvePack, evolveStep, transferMarket, nextSeasonLabel, qidOf, indexPack, debutMed,
+    evolvePack, evolveStep, transferMarket, strengthOfSquad, nextSeasonLabel, qidOf, indexPack, debutMed,
     initComposition, rotateComposition, namePoolOf, genSyntheticSquad, evolveSynSquads,
     regenYouth,
   };
