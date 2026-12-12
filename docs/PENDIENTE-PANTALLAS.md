@@ -1,3 +1,60 @@
+## RELEVO DEL SALVAMENTO — SESIÓN DE VERIFICACIÓN Y HIGIENE (2026-12-13 mañana)
+
+Sesión de salvamento: la sesión de madrugada murió a las 00:29 (reinicio
+del bucle) con DOS piezas completas en el árbol pero sin commitear — el
+mercado de invierno implementado y la piel del manager en alineación.
+Esta sesión las re-verificó enteras y las committeó por separado, más una
+tanda de higiene de la panorámica. CERO líneas de motor nuevas: el
+trabajo de fondo ya estaba hecho; lo que faltaba era verificación,
+commit y corrección documental.
+
+COMMITS DE LA SESIÓN:
+- `9ae8b51` mercado de invierno (verificación reproducida entera:
+  smoke-invierno 50/50, mide-invierno 24/24 — las mismas cifras del
+  relevo de madrugada, ni una desviación).
+- `fa9288f` piel del manager en alineación (smoke-alineacion-ds 30/30,
+  captura visual de dorsales con fotos cosechadas en caja uniforme).
+- `2eeac54` instrumento de simetría extendido (diffBordes 0, scroll 0,
+  campo 338px a 1920×1080 con la piel aplicada).
+- `838df35` higiene de la panorámica (harness invertido, abajo).
+
+REGRESIÓN COMPLETA REPRODUCIDA (esta sesión, no heredada): cesiones
+43/43, mercado 51/51, traspasos FAIL 0, medias-rendimiento 45/45,
+economia-ia FAIL 0, cantera-regen 24/24, entretemporada-multiple 25/25,
+permanencia-segunda 54/54, npm test 18/18, build verde, huérfanas i18n
+sin hallazgos.
+
+HALLAZGO DOCUMENTAL MAYOR — el prompt del bucle está DESFASADO:
+- Bloque 1 (composición panorámica): MUERTO por decisión expresa del
+  usuario 2026-12-11 («en ningún sitio», b61de96). El harness
+  smoke-panoramica seguía verificando la feature revertida y fallaba
+  15/59 en falso — INVERTIDO esta sesión: ahora guarda el marco fijo
+  (67/67 PASS) y AGENTS.md/PANORAMICA.md quedaron corregidos. No reabrir
+  la línea salvo petición nueva del usuario.
+- Bloque 5 (i18n de etiquetas de grupo de personalización): SALDADO —
+  «Ayudas automáticas»/«Responsabilidades y profundidad»/«Presentación»
+  y las demás etiquetas tienen fila traducida a los 7 idiomas en T
+  (verificado esta sesión; la nota de deuda del ROADMAP es histórica).
+- Bloque 4 (harvester): terminado 2026-12-10 según AGENTS.md.
+- Bloques 2 y 3: el tronco mundo-vivo y SoFIFA son las líneas vivas.
+
+SIGUIENTE TANDA (en orden):
+1. Releer relevos y Descargas por si el usuario dejó drop nuevo o pidió
+   algo expreso — eso manda sobre cualquier cola.
+2. Las deudas del epílogo de ENTRE-TEMPORADAS siguen esperando
+   superficie de decisión de UI (pieza 2 de cesiones del/hacia el
+   usuario, renovación de contratos como decisión, reputación sin
+   consumidores, cierre de ventanas feb-sep): NO improvisarlas en motor.
+   Las candidatas de la línea son tanda de MEDICIÓN Y DISEÑO pura (cero
+   líneas de motor, protocolo no negociable del tronco) o piezas de
+   pantallas que creen la superficie de decisión — decidir leyendo el
+   epílogo del §7 de ENTRE-TEMPORADAS.
+3. Mantener oracle-intl.mjs como dependencia de cualquier harness nuevo
+   de composición anual: sin digest internacional la oráculo degrada a
+   solo intra-liga y diverge del mundo cableado.
+
+---
+
 ## ALINEACIÓN CON LA PIEL DEL MANAGER — TEMA DINÁMICO SINCRONIZADO, BANDERAS Y GEOMETRÍA DE AVATARES (2026-12-13 madrugada, salvada y verificada 2026-12-13 mañana)
 
 Pieza de la línea de pantallas que la sesión interrumpida dejó completa en
