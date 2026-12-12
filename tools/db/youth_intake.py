@@ -114,7 +114,29 @@ def fifa_ceiling(name: str, birth_date: str | None) -> int | None:
             pot = max(pot, vec[1])
     if pot <= 0:
         return None
-    return max(62, min(95, round(pot)))
+    techo = max(62, min(95, round(pot)))
+    # Unión con el pot revisado (slice I.10-bis, 2026-12-12 tarde — diseño
+    # cerrado en docs/ROADMAP.md, sondas tools/db/medir_pot_revisado.py y
+    # medir_pot_revisado2.py): EA revisaba el potential ENTRE entregas y la
+    # última versión del pid con margen genuino (pot > ovr estricto — la
+    # guarda de esclavitud de I.9: EA copia pot=ovr al cerrar el desarrollo
+    # y ese número es el ovr replicado, no evidencia de techo) es la
+    # valoración más informada que EA llegó a escribir del jugador en
+    # desarrollo. Cuando supera al techo vigente en al menos 4 puntos se
+    # une en máximo: rescata a los late bloomers que la curva hace
+    # imposibles (Kanté 62 -> 90 = su pico real exacto) sin tocar la
+    # mediana (la unión solo muerde en la cola — 9.9% de techos medidos —
+    # y jamás baja uno correcto; la euforia de los monstruos de
+    # primeras mediciones queda intacta por construcción).
+    rev = None
+    for v in sorted(pm.meas):
+        mv = pm.meas[v]
+        rp, ro = mv.get("pot"), mv.get("ovr")
+        if rp is not None and ro is not None and rp > ro:
+            rev = rp
+    if rev is not None and rev - techo >= 4:
+        techo = max(62, min(95, max(techo, rev)))
+    return techo
 
 TOP5 = {"ENG", "ESP", "ITA", "DEU", "FRA"}  # ligas grandes (country.code FIFA-style)
 # Ligas que EA FIFA/FC ha cubierto históricamente: jugar ahí en la ventana

@@ -56,7 +56,12 @@ HECHO:
   Lewandowski pot == media 88 (doble contrato: ni evidencia vecina ni
   pot esclavizado), cantera 2021-22: Jon Martín 82, Gonzalo García 82,
   Yarek 83, Comuzzo 84, cero juveniles heurísticos > 80.
-- Regeneración completa ejecutada; verificación end-to-end: PENDIENTE_DE_CONFIRMAR
+- Regeneración completa ejecutada y verificación end-to-end en verde:
+  `npm test` 18/18, `npm run build`, smoke-retro / smoke-sofifa /
+  smoke-2010 / smoke-2024 / smoke-filial PASS y smoke-cantera-regen
+  24/24 — los contratos censurados intactos en vivo y el mundo vivo
+  de entre-temporadas sin regresión (los debuts no dependen del
+  potential: la transición real→sintético sigue exacta).
 
 **Con esto la línea SoFIFA queda CERRADA por completo** (I.7-I.11): las
 tres piezas objetivas de calidad de datos y la decisión de valores de

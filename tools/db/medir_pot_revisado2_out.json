@@ -1,0 +1,207 @@
+{
+ "barrido_umbral": {
+  "0": {
+   "mae": 3.582,
+   "pct_bajo": 27.1,
+   "pct_infla3+": 27.6,
+   "cambian": 8330,
+   "pct_cambian": 19.3,
+   "pct_incoherentes_reparados": 25.9,
+   "diferencial_cola": {
+    "20-23": {
+     "n": 4504,
+     "mejora_media": -2.223,
+     "pct_mejora": 63.3,
+     "pct_empeora": 30.4
+    },
+    "24+": {
+     "n": 1871,
+     "mejora_media": -1.573,
+     "pct_mejora": 60.6,
+     "pct_empeora": 32.6
+    },
+    "<=19": {
+     "n": 1955,
+     "mejora_media": -2.013,
+     "pct_mejora": 60.2,
+     "pct_empeora": 33.9
+    }
+   }
+  },
+  "2": {
+   "mae": 3.574,
+   "pct_bajo": 27.5,
+   "pct_infla3+": 27.4,
+   "cambian": 6840,
+   "pct_cambian": 15.8,
+   "pct_incoherentes_reparados": 24.8,
+   "diferencial_cola": {
+    "20-23": {
+     "n": 3728,
+     "mejora_media": -2.73,
+     "pct_mejora": 68.3,
+     "pct_empeora": 24.1
+    },
+    "24+": {
+     "n": 1482,
+     "mejora_media": -2.036,
+     "pct_mejora": 65.9,
+     "pct_empeora": 25.6
+    },
+    "<=19": {
+     "n": 1630,
+     "mejora_media": -2.468,
+     "pct_mejora": 64.8,
+     "pct_empeora": 28.0
+    }
+   }
+  },
+  "3": {
+   "mae": 3.575,
+   "pct_bajo": 28.7,
+   "pct_infla3+": 27.0,
+   "cambian": 5414,
+   "pct_cambian": 12.5,
+   "pct_incoherentes_reparados": 21.6,
+   "diferencial_cola": {
+    "20-23": {
+     "n": 3013,
+     "mejora_media": -3.373,
+     "pct_mejora": 75.2,
+     "pct_empeora": 20.8
+    },
+    "24+": {
+     "n": 1105,
+     "mejora_media": -2.694,
+     "pct_mejora": 74.0,
+     "pct_empeora": 21.8
+    },
+    "<=19": {
+     "n": 1296,
+     "mejora_media": -3.133,
+     "pct_mejora": 72.1,
+     "pct_empeora": 24.3
+    }
+   }
+  },
+  "4": {
+   "mae": 3.584,
+   "pct_bajo": 29.9,
+   "pct_infla3+": 26.6,
+   "cambian": 4272,
+   "pct_cambian": 9.9,
+   "pct_incoherentes_reparados": 18.3,
+   "diferencial_cola": {
+    "20-23": {
+     "n": 2405,
+     "mejora_media": -4.143,
+     "pct_mejora": 79.6,
+     "pct_empeora": 15.5
+    },
+    "24+": {
+     "n": 801,
+     "mejora_media": -3.519,
+     "pct_mejora": 78.4,
+     "pct_empeora": 15.9
+    },
+    "<=19": {
+     "n": 1066,
+     "mejora_media": -3.772,
+     "pct_mejora": 75.8,
+     "pct_empeora": 19.9
+    }
+   }
+  },
+  "5": {
+   "mae": 3.608,
+   "pct_bajo": 31.3,
+   "pct_infla3+": 26.2,
+   "cambian": 3291,
+   "pct_cambian": 7.6,
+   "pct_incoherentes_reparados": 14.6,
+   "diferencial_cola": {
+    "20-23": {
+     "n": 1884,
+     "mejora_media": -4.943,
+     "pct_mejora": 83.9,
+     "pct_empeora": 13.0
+    },
+    "24+": {
+     "n": 572,
+     "mejora_media": -4.435,
+     "pct_mejora": 85.0,
+     "pct_empeora": 12.4
+    },
+    "<=19": {
+     "n": 835,
+     "mejora_media": -4.665,
+     "pct_mejora": 81.1,
+     "pct_empeora": 16.0
+    }
+   }
+  },
+  "6": {
+   "mae": 3.643,
+   "pct_bajo": 32.6,
+   "pct_infla3+": 25.9,
+   "cambian": 2455,
+   "pct_cambian": 5.7,
+   "pct_incoherentes_reparados": 11.1,
+   "diferencial_cola": {
+    "20-23": {
+     "n": 1420,
+     "mejora_media": -5.923,
+     "pct_mejora": 87.2,
+     "pct_empeora": 8.7
+    },
+    "24+": {
+     "n": 387,
+     "mejora_media": -5.68,
+     "pct_mejora": 89.9,
+     "pct_empeora": 6.2
+    },
+    "<=19": {
+     "n": 648,
+     "mejora_media": -5.593,
+     "pct_mejora": 84.7,
+     "pct_empeora": 11.6
+    }
+   }
+  },
+  "8": {
+   "mae": 3.732,
+   "pct_bajo": 34.3,
+   "pct_infla3+": 25.6,
+   "cambian": 1357,
+   "pct_cambian": 3.1,
+   "pct_incoherentes_reparados": 6.3,
+   "diferencial_cola": {
+    "20-23": {
+     "n": 799,
+     "mejora_media": -7.79,
+     "pct_mejora": 93.0,
+     "pct_empeora": 4.8
+    },
+    "24+": {
+     "n": 185,
+     "mejora_media": -7.346,
+     "pct_mejora": 95.1,
+     "pct_empeora": 3.2
+    },
+    "<=19": {
+     "n": 373,
+     "mejora_media": -7.509,
+     "pct_mejora": 91.2,
+     "pct_empeora": 5.9
+    }
+   }
+  }
+ },
+ "nota_diferencial": "mejora_media < 0 = la unión reduce el error contra el pico en la cola tocada; pct_mejora/empeora = reparto de jugadores mejorados/empeorados",
+ "produccion_sola": {
+  "mae": 3.973,
+  "pct_bajo": 36.6,
+  "pct_infla3+": 25.2
+ },
+ "n": 43207
+}

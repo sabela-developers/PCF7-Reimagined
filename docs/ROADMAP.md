@@ -1151,6 +1151,80 @@ la misma validación hide-and-estimate estratificada (la sonda ya existe y
 es reproducible); una variante que no mejore a la curva en MAE global Y
 documente su efecto por estratos no se implementa.
 
+### I.10-bis Validación del pot revisado — MEDIDA Y DISEÑO CERRADO (2026-12-12 tarde), implementación en la misma tanda
+
+El candidato pendiente de I.10 («el pot REVISADO de la última versión medida
+como evidencia de techo») se validó con la sonda
+`tools/db/medir_pot_revisado.py` (+ JSON homónimo) y el barrido de diseño
+`tools/db/medir_pot_revisado2.py`. **La clave metodológica**: el candidato no
+pretende estimar el pot que EA escribió en la primera medición (ese marco es
+circular para él — diverge por construcción) sino el TECHO REAL de la
+carrera; la verdad correcta es el **pico realizado** (marco B), con dos
+fallos asimétricos medidos por separado: catastrófico (techo < pico — la
+carrera real es imposible en juego) e inflación (techo > pico+3). El marco A
+(vs pot inicial ocultado) queda como coste de fidelidad informativo y su
+control de calibración reproduce el baseline exacto de I.10 (a_curva MAE
+**2.847** — el harness está bien calibrado).
+
+**Resultados de la medición** (P1 = primera v15-20 con pot, completas,
+n=15389; P2 = primera v5-14, completas con pot en alguna v15+, n=12214 — la
+población diana del defecto):
+
+- **El defecto es mucho peor que de cola**: producción deja el techo por
+  debajo del pico realizado en el **29.2% de P1 y el 54.9% de P2** — más de
+  la mitad de las carreras reales de la era FIFA Index son imposibles en
+  juego hoy. En el estrato severo (gap ≤ −10) la producción es catastrófica
+  en el 100% (MAE 12.10).
+- **El pot revisado es evidencia excelente en ese estrato**: la última
+  versión con margen genuino (pot > ovr, guarda de esclavitud de I.9) da
+  MAE **2.58** contra el pico en el severo (vs 12.10 de producción) — EA ya
+  hizo el trabajo de revisión entre entregas. Anclas: Kanté prod 62 →
+  revisado **90 = su pico exacto**, Saliba 73 → 89 (pico 87), Laimer 68 →
+  84 (pico 83), Busquets 68 → 88 (pico 89).
+- **Y corrige la euforia en ≤19 en sentido contrario**: el pot inicial es
+  euforia documentada (MAE 5.79, sesgo +2.08, 43.6% inflado) y la revisión
+  la corrige a la baja (MAE 2.57, inflación 23.5%) — EA revisa hacia abajo
+  a los cracks que no fueron. El revisado es mejor estimador del techo real
+  en TODOS los estratos de edad, no solo en la cola severa.
+- **La trampa de esclavitud es estructural y obliga a la guarda**: el 51.7%
+  (20-23) y 71.5% (24+) de las últimas versiones traen pot=ovr esclavizado;
+  el raw sin guarda arrastra el techo al ovr de fin de carrera (en P2, de
+  carreras acabadas en la era medida, catastrófico 73.3% — peor que
+  producción). Solo vale el margen genuino.
+- **Cobertura honesta**: el 83% de P1 y el 54% de P2 tienen alguna versión
+  con margen genuino; el resto queda en producción actual (fallback
+  idéntico a hoy — no se inventa nada).
+- **La unión simple sin gate hereda la euforia**: max(prod, revisado) nunca
+  baja, así que preserva la inflación preexistente y la amplifica en ≤19
+  (56.8% inflados). Y los caps planos (pot1+4/+7) MATAN el rescate severo
+  (MAE 6.84 — el rescate necesita exactamente los saltos grandes).
+  Documentado: ni unión libre ni caps.
+
+**Diseño cerrado — la unión con gate T=4** (barrido
+`medir_pot_revisado2.py` sobre n=43207 completas v5-20): aplicar
+`pot = max(pot_prod, revisado_genuino)` SOLO cuando `revisado − prod ≥ 4`.
+Con T=4: MAE global 3.584 vs 3.973 de producción, catastrófico 36.6% →
+**29.9%**, inflación prácticamente intacta (25.2% → 26.6%), solo el **9.9%**
+de los techos cambia (mediana cero — cola pura por construcción) y en la
+cola tocada el diferencial honesto es 75-80% de jugadores MEJORADOS con
+mejora media de 3.5-4.1 puntos de error en los tres estratos de edad.
+Umbrales mayores tiran el rescate (T=8 repara solo el 6.3% de los
+incoherentes vs 18.3% con T=4); menores compran inflación sin rescate
+adicional. El empeoramiento residual (15-20% de la cola, magnitud pequeña)
+son techos ya correctos que suben un poco de más — el coste medido y
+aceptado del trueque.
+
+**Implementación** (mínima, en `fifa_ceiling` de `youth_intake.py`, tras la
+unión vecina de I.8): última versión del pid con `pot > ovr` estricto
+(misma guarda de esclavitud I.9 — nunca valores inventados, la evidencia es
+siempre un pot real escrito por EA); si `revisado − pot ≥ 4`, unión de
+máximo. Carreras censuradas: el revisado es su pot actual, la unión es
+neutral por construcción (compatible con I.8/I.9). `estimate()` NO se toca:
+la vía senior ya ancla el pico. La asimetría interna documentada en I.10-Q4
+queda así resuelta en la dirección correcta: la cantera usa la misma
+escala de verdad que la plantilla senior. Verificador reproducible:
+`tools/db/verificar_pot_revisado_i10.py`.
+
 ### I.11 Duplicados de identidad (Ivica Olić ASCII/unicode) — IMPLEMENTADO Y VERIFICADO (2026-12-12 noche III)
 
 **El defecto**: cada `player_id` forma un `PlayerMeasurements` independiente
