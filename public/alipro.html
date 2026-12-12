@@ -7,25 +7,25 @@
 <meta name="claude:search" content="Manager de fútbol estilo PC Fútbol 7 con entrenamiento individual realista por posición, staff fijo, parte médico con costes, tiradores, seguros y estadísticas. Tema oscuro suave, retratos profesionales y campo verde." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
 :root{
-  --bg:#1b2434;--bg-grad:#141b28;--card:#232e42;--card-soft:#1c2536;
-  --line:#33415a;--line-soft:#2a364b;--tx:#e8edf5;--tx-soft:#a8b6cc;--mu:#7d8da8;
-  --accent:#60a5fa;--accent-soft:#1e3a5f;
-  --gold:#f2c14e;--gold-soft:#3d3218;--gold-deep:#f5d27a;
+  --bg:rgb(var(--tb11-rgb, 2 6 18));--bg-grad:rgb(var(--tb10-rgb, 5 17 46));--card:rgba(var(--tb12-rgb, 7 27 77)/.94);--card-soft:rgba(var(--tb14-rgb, 5 18 52)/.92);
+  --line:rgba(var(--tb0-rgb, 156 195 255)/.34);--line-soft:rgba(var(--tb0-rgb, 156 195 255)/.16);--tx:#edf4ff;--tx-soft:#c9d8f2;--mu:#9fb6db;
+  --accent:rgb(var(--tb20-rgb, 36 88 230));--accent-soft:rgba(var(--tb13-rgb, 15 56 145)/.72);
+  --gold:#f3c75e;--gold-soft:rgba(185,149,83,.18);--gold-deep:#ffe7a2;
   --ok:#4ade80;--bad:#f87171;--amb:#fbbf24;
   --POR:#e0b53a;--DEF:#5b8def;--MED:#3ecf94;--DEL:#f28c4a;
   --field-1:#2d8a4e;--field-2:#267a44;--field-line:rgba(255,255,255,.55);
-  color-scheme:dark;
+  color-scheme:dark;--font-sport:'Rajdhani','Arial Narrow',sans-serif;--font-tech:'Orbitron',monospace;--font-ui:'Inter',sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{
   background:
-    radial-gradient(1200px 600px at 50% -20%, #26334a 0%, transparent 60%),
+    radial-gradient(1200px 600px at 50% -20%, rgba(var(--tb13-rgb, 15 56 145)/.35) 0%, transparent 60%),
     linear-gradient(180deg, var(--bg) 0%, var(--bg-grad) 100%);
-  color:var(--tx);font:13px/1.35 Outfit,system-ui,sans-serif;overflow:hidden;
+  color:var(--tx);font:600 13px/1.25 var(--font-ui);overflow:hidden;
   font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
 }
 button{font:inherit;color:inherit}
@@ -36,7 +36,7 @@ button{font:inherit;color:inherit}
 }
 .top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .brand{display:flex;gap:11px;align-items:center}
-.crest{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#f6d365,#e8a317);color:#3d2a00;display:grid;place-items:center;font:800 14px Outfit;box-shadow:0 4px 14px rgba(232,163,23,.3)}
+.crest{width:38px;height:38px;border-radius:6px;background:linear-gradient(145deg,rgb(var(--tb3-rgb, 93 111 140)),rgb(var(--tb12-rgb, 7 27 77)));color:var(--gold-deep);display:grid;place-items:center;font:800 14px var(--font-sport);border:1px solid rgba(var(--tb0-rgb, 156 195 255)/.46);box-shadow:0 4px 14px rgba(0,0,0,.45)}
 .brand b{font:700 17px Outfit;letter-spacing:-.01em;color:var(--tx)}
 .brand small{display:block;color:var(--tx-soft);font-size:12px;font-weight:500;margin-top:1px}
 .tabs{display:flex;gap:3px;background:var(--card);border-radius:10px;padding:3px;box-shadow:0 1px 3px rgba(0,0,0,.3);flex-wrap:wrap}
@@ -163,7 +163,12 @@ button{font:inherit;color:inherit}
 
 .pc{padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:none}
 .ph{display:flex;align-items:center;gap:11px}
-.av{width:48px;height:48px;flex:none;border-radius:12px;overflow:hidden}
+.av{display:block;flex:none;border-radius:6px;overflow:hidden}
+.av-photo{display:block;width:100%;height:100%;object-fit:cover;border-radius:6px}
+.player-photo{position:relative;display:block;flex:none;width:var(--avatar-size);height:var(--avatar-size);overflow:hidden;border-radius:6px}
+.player-photo__fallback{position:absolute;inset:0}
+.player-photo__fallback .av{width:100%!important;height:100%!important}
+.player-photo .av-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ph .w{flex:1;min-width:0}
 .ph b{font-size:14px;font-weight:700}
 .ph small{display:block;color:var(--mu);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
@@ -446,7 +451,7 @@ body.integrado .summary-dashboard{padding:5px 8px;gap:4px}
 body.integrado .dash-row{font-size:10.5px;padding:0;line-height:17px}
 body.integrado .dash-title{font-size:10px;margin-bottom:1px}
 body.integrado .moral-ring{width:14px;height:14px}
-body.integrado .avg{padding:5px 12px}
+body.integrado .avg{padding:3px 9px;gap:3px}
 body.integrado .avg .avt{margin-bottom:2px}
 body.integrado .avg .ln{gap:4px}
 body.integrado .avg .ln>div{font-size:10px;padding:2px 4px}
@@ -492,20 +497,189 @@ body.integrado .tbl td{padding:1px 4px;font-size:10px}
    medias se compacta a una fila real */
 body.integrado .asst2 .lo{display:none}
 body.integrado .asst2{padding:4px 10px}
-body.integrado aside.col>.card.avg:first-child{padding:3px 10px}
+body.integrado aside.col>.card.avg:first-child{padding:2px 9px}
 body.integrado aside.col>.card.avg:first-child .avt .mb{font-size:15px}
-body.integrado aside.col>.card.avg:first-child .ln>div{font-size:9px;padding:0 3px}
-body.integrado .pc .st>div{margin:1px 0}
+body.integrado aside.col>.card.avg:first-child .ln>div{font-size:8.5px;line-height:1;padding:0 3px}
+body.integrado .pc{gap:3px;padding:3px 8px}
+body.integrado .pc .ph .player-photo{width:36px;height:36px}
+body.integrado .pc .st{gap:1px 8px;margin:2px 0}
+body.integrado .pc .st>div{margin:0}
 body.integrado .pc .st span{font-size:9px}
+body.integrado .pc .st i{height:2px;margin-top:1px}
 body.integrado .pc .ph .w b{font-size:12px}
 body.integrado .pc .ph small{font-size:9.5px}
 body.integrado .pc .fit{font-size:9.5px}
+body.integrado .pc .mt{gap:2px;padding:2px 0 0}
+body.integrado .pc .mt div{display:flex;align-items:center;gap:3px;white-space:nowrap;font-size:8.5px;line-height:1.1}
+body.integrado .pc .mt b{display:inline;margin:0;font-size:9px;line-height:1.1}
 body.integrado .summary-dashboard{padding:4px 8px}
 body.integrado .dash-row{line-height:15px;font-size:10px}
 
 
 .asst2{padding:6px 12px}
 body.integrado .asst2{padding:5px 12px}
+/* PCF7 manager skin: comparte azul dinámico, oro, bordes metálicos y
+   tipografía deportiva del escritorio; las fotos conservan siempre su caja. */
+:root{
+  --bg:rgb(var(--tb11-rgb, 2 6 18));
+  --bg-grad:rgb(var(--tb10-rgb, 5 17 46));
+  --card:rgba(var(--tb12-rgb, 7 27 77)/.94);
+  --card-soft:rgba(var(--tb14-rgb, 5 18 52)/.92);
+  --line:rgba(var(--tb0-rgb, 156 195 255)/.34);
+  --line-soft:rgba(var(--tb0-rgb, 156 195 255)/.16);
+  --accent:rgb(var(--tb20-rgb, 36 88 230));
+  --accent-soft:rgba(var(--tb13-rgb, 15 56 145)/.72);
+  --gold:#f3c75e;--gold-soft:rgba(185,149,83,.18);--gold-deep:#ffe7a2;
+  --tx:#edf4ff;--tx-soft:#c9d8f2;--mu:#9fb6db;
+  --font-sport:'Rajdhani','Arial Narrow',sans-serif;
+  --font-tech:'Orbitron',monospace;
+  --font-ui:'Inter',sans-serif
+}
+body{font-family:var(--font-ui)}
+body.integrado{background:transparent}
+body.integrado #app{overflow:hidden;background:transparent}
+body.integrado .main{min-height:0;overflow:hidden}
+body.integrado .col{min-height:0}
+body.integrado .card,
+body.integrado .panel,
+body.integrado .bx,
+body.integrado .tk-side,
+body.integrado .dash-col{
+  border:1px solid rgba(var(--tb0-rgb, 156 195 255)/.2);
+  background:linear-gradient(155deg,rgba(var(--tb12-rgb, 7 27 77)/.97),rgba(var(--tb14-rgb, 5 18 52)/.96));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 10px rgba(0,0,0,.22)
+}
+body.integrado .bar,
+body.integrado .bh,
+body.integrado .panel h3,
+body.integrado .dash-title,
+body.integrado .tk-card h4,
+body.integrado .tk-side h4{
+  font-family:var(--font-sport);
+  font-weight:700;
+  letter-spacing:.045em;
+  text-transform:uppercase
+}
+body.integrado .bar{background:linear-gradient(180deg,rgba(var(--tb13-rgb, 15 56 145)/.92),rgba(var(--tb12-rgb, 7 27 77)/.94));border-color:rgba(var(--tb0-rgb, 156 195 255)/.36)}
+body.integrado .btn,
+body.integrado .btn-action,
+body.integrado .tab,
+body.integrado select{
+  font-family:var(--font-sport);
+  font-weight:700;
+  letter-spacing:.035em
+}
+body.integrado .btn-action,
+body.integrado .btn{
+  border-radius:5px;
+  border-color:rgba(var(--tb0-rgb, 156 195 255)/.4);
+  background:linear-gradient(180deg,rgba(var(--tb13-rgb, 15 56 145)/.95),rgba(var(--tb12-rgb, 7 27 77)/.98));
+  color:#edf4ff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 2px 5px rgba(0,0,0,.32)
+}
+body.integrado .btn-action.go,
+body.integrado .btn.go{border-color:rgba(243,199,94,.75);color:var(--gold-deep)}
+body.integrado .btn-action:hover,
+body.integrado .btn:hover{filter:brightness(1.18)}
+body.integrado .tbl th{background:linear-gradient(180deg,rgba(var(--tb13-rgb, 15 56 145)/.98),rgba(var(--tb12-rgb, 7 27 77)/.97));color:var(--gold-deep);font-family:var(--font-sport);letter-spacing:.07em}
+body.integrado .tbl td{font-family:var(--font-ui);font-weight:600}
+body.integrado .tbl tr:hover{background:rgba(var(--tb20-rgb, 36 88 230)/.28)}
+body.integrado .tbl tr.hl{background:rgba(var(--tb20-rgb, 36 88 230)/.36)}
+body.integrado .tbl tr.z-POR{background-color:rgba(224,181,58,.13)}
+body.integrado .tbl tr.z-DEF{background-color:rgba(var(--tb20-rgb, 36 88 230)/.16)}
+body.integrado .tbl tr.z-MED{background-color:rgba(62,207,148,.1)}
+body.integrado .tbl tr.z-DEL{background-color:rgba(242,140,74,.1)}
+body.integrado .bench{min-height:150px}
+body.integrado .bx{min-height:0;display:flex;flex-direction:column}
+body.integrado .bh{background:linear-gradient(90deg,rgba(var(--tb13-rgb, 15 56 145)/.54),transparent);padding:5px 9px}
+body.integrado .bl{max-height:none;min-height:0;flex:1;gap:3px}
+body.integrado .bi{min-height:27px;padding:3px 7px;border-radius:4px;background:rgba(var(--tb10-rgb, 5 17 46)/.76);line-height:1.15}
+body.integrado .bi .nm{display:flex;align-items:center;gap:5px}
+body.integrado .bi .nm strong{font-weight:700}
+body.integrado .flag{display:inline-flex;flex:none;width:16px;height:11px;margin:0 5px 0 0;vertical-align:middle;border:1px solid rgba(255,255,255,.34);box-shadow:0 1px 3px rgba(0,0,0,.65)}
+body.integrado .flag svg{position:static;inset:auto;display:block;width:100%;height:100%}
+body.integrado .flag--unknown{position:relative;align-items:center;justify-content:center;background:linear-gradient(135deg,#7183a5,#263a60);color:#fff}
+body.integrado .flag--unknown::after{content:'?';font:800 8px var(--font-tech);line-height:1;text-shadow:0 1px 2px #000}
+body.integrado .flag--unknown svg{opacity:.4}
+body.integrado .nat{flex:none;margin-left:1px;font:700 9px var(--font-sport);letter-spacing:.03em}
+body.integrado .summary-dashboard{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0}
+body.integrado .dash-col{min-width:0;padding:4px 6px;border-radius:4px;gap:2px}
+body.integrado .dash-title{font-size:10px;margin:0;padding:0 0 2px;border-bottom-color:rgba(var(--tb0-rgb, 156 195 255)/.24)}
+body.integrado .dash-row{font:600 10px/1.25 var(--font-ui);gap:3px}
+body.integrado .dash-row .k{font-size:9px}
+body.integrado .dash-row .v{font:700 11px var(--font-sport)}
+body.integrado .moral-ring{width:14px;height:14px}
+body.integrado .moral-ring::after{width:10px;height:10px}
+body.integrado .pw{min-height:250px;flex:1}
+body.integrado .pitch{min-height:230px;border:2px solid rgba(var(--tb0-rgb, 156 195 255)/.48);border-radius:6px;box-shadow:inset 0 0 30px rgba(0,0,0,.24),0 4px 14px rgba(0,0,0,.32)}
+body.integrado .pitch::after{background:linear-gradient(180deg,rgba(var(--tb13-rgb, 15 56 145)/.07),transparent 38%,rgba(0,0,0,.12))}
+body.integrado .pn .lb{display:flex;align-items:center;gap:3px;background:rgba(3,11,30,.9);border:1px solid rgba(var(--tb0-rgb, 156 195 255)/.36);border-radius:3px;padding:1px 4px;font:700 10px/1.1 var(--font-sport);max-width:116px}
+body.integrado .pn .lb .flag{width:13px;height:9px;margin:0}
+body.integrado .pn .lb b{font:700 10px var(--font-tech);color:var(--gold-deep)}
+body.integrado .pc{border-top:1px solid rgba(var(--tb0-rgb, 156 195 255)/.28);border-radius:5px;padding:3px 8px;gap:3px}
+body.integrado .pc .av,
+body.integrado .pc .av-photo{border-radius:5px}
+body.integrado .player-photo{position:relative;display:block;flex:none;width:var(--avatar-size);height:var(--avatar-size);overflow:hidden;border-radius:6px}
+body.integrado .player-photo__fallback{position:absolute;inset:0}
+body.integrado .player-photo__fallback .av{width:100%!important;height:100%!important}
+body.integrado .player-photo .av-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+body.integrado .dp{min-height:48px;gap:9px;padding:5px 9px;border-radius:5px;border-width:1px;border-left:3px solid var(--z);background:linear-gradient(90deg,rgba(var(--tb13-rgb, 15 56 145)/.42),rgba(var(--tb10-rgb, 5 17 46)/.72));font-family:var(--font-sport)}
+body.integrado .dp>div{display:flex;flex:1;min-width:0;flex-direction:column;justify-content:center;gap:1px;line-height:1.1}
+body.integrado .dp>div strong{display:flex;align-items:center;gap:3px;font:700 12px/1.1 var(--font-sport);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.integrado .dp>div small{font:600 10px/1.1 var(--font-ui);color:var(--tx-soft)}
+body.integrado .dp .player-photo{width:32px;height:32px}
+body.integrado .dp .c{width:32px}
+body.integrado .dp .c b{font-family:var(--font-tech);font-size:10px}
+body.integrado .dp.on{background:linear-gradient(90deg,rgba(185,149,83,.36),rgba(var(--tb10-rgb, 5 17 46)/.72));border-color:var(--gold)}
+body.integrado .tk-card{border:1px solid rgba(var(--tb0-rgb, 156 195 255)/.2);border-left:3px solid var(--accent);border-radius:5px;padding:10px;background:linear-gradient(145deg,rgba(var(--tb13-rgb, 15 56 145)/.4),rgba(var(--tb10-rgb, 5 17 46)/.8))}
+body.integrado .tk-card h4{font:700 13px var(--font-sport);color:var(--gold-deep)}
+body.integrado .tk-card .row{align-items:center}
+body.integrado .tk-card .row>div{min-width:0}
+body.integrado .tk-card .player-photo{width:32px;height:32px}
+body.integrado .tk-flag{display:inline-flex;align-items:center;flex:none}
+body.integrado .tk-card select{min-width:0;height:30px;padding:3px 7px;border:1px solid rgba(var(--tb0-rgb, 156 195 255)/.3);border-radius:4px;background:rgba(var(--tb10-rgb, 5 17 46)/.9);color:var(--tx);font:600 11px var(--font-ui)}
+body.integrado .tk-side .p{align-items:center;min-height:54px}
+body.integrado .tk-side .p .player-photo{width:38px;height:38px}
+body.integrado .ins-player{display:flex;align-items:center;gap:8px;min-width:0}
+body.integrado .ins-player>div{min-width:0}
+body.integrado .ins-player b{display:flex;align-items:center;gap:3px}
+body.integrado .ins-player .player-photo{width:34px;height:34px}
+body.integrado .tcard .player-photo{width:42px;height:42px}
+body.integrado .tname b{display:flex;align-items:center;gap:4px}
+body.integrado .inj-card .player-photo{width:40px;height:40px}
+body.integrado .foot{font:600 10px var(--font-sport);color:var(--tx-soft)}
+body.integrado .foot b{color:var(--gold-deep)}
+body.integrado select,
+body.integrado input{border-color:rgba(var(--tb0-rgb, 156 195 255)/.36);border-radius:4px;background:rgba(var(--tb10-rgb, 5 17 46)/.92);color:var(--tx)}
+body.integrado .nn path{fill:rgba(var(--tb12-rgb, 7 27 77)/.92);stroke:rgba(var(--tb0-rgb, 156 195 255)/.42)}
+body.integrado .nn:hover path{fill:rgba(var(--tb20-rgb, 36 88 230)/.68);stroke:var(--gold)}
+body.integrado .nn.cur path{fill:var(--gold);stroke:#fff}
+body.integrado .nn b,
+body.integrado .dp .c b{font-family:var(--font-tech)}
+body.integrado button:focus-visible,
+body.integrado select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-height:620px){
+  body.integrado .bench{min-height:92px}
+  body.integrado .bi{min-height:23px;padding:2px 5px}
+  body.integrado .pw{min-height:150px}
+  body.integrado .pitch{min-height:138px}
+  body.integrado .dash-col{padding:2px 4px}
+  body.integrado .dash-row{font-size:9px}
+  body.integrado .dash-row .k{font-size:8px}
+  body.integrado .tbl td{height:clamp(17px,2.5vh,23px);padding:1px 3px}
+  body.integrado .tbl th{padding:2px 3px}
+}
+body.integrado .bench{min-height:150px}
+body.integrado .summary-dashboard{flex:none}
+body.integrado .tbl td{height:21px;line-height:1.1;padding:1px 3px}
+body.integrado .tbl th{padding:3px 3px}
+body.integrado .summary-dashboard{padding:0;gap:3px}
+body.integrado .dash-col{padding:3px 5px;gap:1px}
+body.integrado .dash-title{font-size:9.5px;padding-bottom:1px}
+body.integrado .dash-row{line-height:1.15}
+@media(max-height:620px){
+  body.integrado .bench{min-height:92px}
+}
 </style>
 </head>
 <body>
@@ -661,7 +835,8 @@ CYP:st(['#fff','#0038a8','#fff']),EST:st(['#0072ce','#000','#fff']),LAT:st(['#9e
 SWZ:st(['#3e5eb9','#ffd900','#b10c0c']),TOG:st(['#006a4e','#ffce00','#d21034']),BEN:st(['#008751','#fcd116','#e8112d']),BFA:st(['#ef2b2d','#009e49','#fcd116']),GAB:st(['#009e60','#fcd116','#3a75c4']),CGO:st(['#009543','#fbde4a','#dc241f']),LBR:st(['#bf0a30','#fff','#002868']),SLE:st(['#1eb53a','#fff','#0072c6']),
 SCG:st(['#003893','#fff','#de0000'])};
 const FL_NEUTRA='<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#334155"/><rect x="1" y="1" width="22" height="14" fill="none" stroke="#64748b" stroke-width="1" stroke-dasharray="3 2"/></svg>';
-const flag=n=>`<span class="flag" title="${n||'sin nacionalidad en la evidencia'}">${FL[n]||FL_NEUTRA}</span>`;
+const FL_ALIAS={ENG:'ING',GBR:'ING',UK:'ING',GER:'ALE',DEU:'ALE',NED:'HOL',NLD:'HOL',NET:'HOL',SCO:'SCO',WAL:'WAL',NIR:'NIR',DEN:'DEN',DNK:'DEN',SWE:'SWE',NOR:'NOR',FIN:'FIN',CRO:'CRO',HRV:'CRO',SRB:'SRB',YUG:'SCG',SCG:'SCG',FRY:'SCG',URS:'RUS',RUS:'RUS',TCH:'CZE',CZE:'CZE',SUI:'SUI',CHE:'SUI',ROM:'ROM',ROU:'ROM',GRE:'GRE',GRC:'GRE',TUR:'TUR',TURKEY:'TUR',UKR:'UCR',URU:'URU',URUGUAY:'URU',ARG:'ARG',BRA:'BRA',ESP:'ESP',FRA:'FRA',POR:'POR',BEL:'BEL',ITA:'ITA',MAR:'MAR',MEX:'MEX',USA:'USA'};
+const flag=n=>{const raw=String(n||'').trim(),key=FL_ALIAS[raw.toUpperCase()]||raw;return`<span class="flag${FL[key]?'':' flag--unknown'}" title="${raw||'nacionalidad sin evidencia'}">${FL[key]||FL_NEUTRA}</span>`};
 const natp=p=>p.ex?`<span class="nat">${p.ex}</span>`:'';
 const hv=v=>v>=88?'hi':v<70?'lo':'';
 function forma(p){if(p.goals>=8)return{cls:'up',ico:'↑'};if(p.en>=90)return{cls:'up',ico:'↑'};if(p.en<70)return{cls:'down',ico:'↓'};return{cls:'eq',ico:'→'}}
@@ -738,8 +913,8 @@ function hash(str){let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i
 function playerAvatar(p,z,size=54){
  /* [PCF7] foto real cosechada si existe — misma regla que la base de
     datos; el arte vectorial queda de fallback y de fondo. */
- if(p.photo)return `<span style="position:relative;display:inline-block;width:${size}px;height:${size}px;flex:none"><span style="position:absolute;inset:0">${playerAvatarSvg(p,z,size)}</span><img class="av" src="${p.photo}" width="${size}" height="${size}" style="position:absolute;inset:0;border-radius:12px;object-fit:cover" onerror="this.remove()" alt=""></span>`;
- return playerAvatarSvg(p,z,size)}
+ const photo=p.photo?`<img class="av-photo" src="${p.photo}" width="${size}" height="${size}" onerror="this.remove()" alt="">`:'';
+ return `<span class="player-photo" style="--avatar-size:${size}px"><span class="player-photo__fallback">${playerAvatarSvg(p,z,size)}</span>${photo}</span>`}
 function playerAvatarSvg(p,z,size=54){
  const c=ZC[z]||'#5b8def';
  const h=hash(String(p.id)+p.name);
@@ -747,7 +922,7 @@ function playerAvatarSvg(p,z,size=54){
  const hair=HAIR[(h>>3)%HAIR.length];
  const hairStyle=(h>>5)%4;
  const uid='pv'+p.id;
- return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+ return `<svg class="av" width="${size}" height="${size}" style="width:${size}px;height:${size}px" viewBox="0 0 64 64" aria-hidden="true">
  <defs>
   <radialGradient id="bgr${uid}" cx=".5" cy=".2" r=".9"><stop offset="0" stop-color="#33445e"/><stop offset="1" stop-color="#141b28"/></radialGradient>
   <linearGradient id="skn${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${skin}"/><stop offset="1" stop-color="${skin}" stop-opacity=".85"/></linearGradient>
@@ -788,11 +963,11 @@ function playerAvatarSvg(p,z,size=54){
 
 /* ── Vistas ── */
 function row(id,i){const p=PL[id],ft=fit(p,F[S.form][i][0]),c=[S.sel===id?'sel':'',S.arm===id?'arm':''].join(' '),fm=forma(p);
- return`<tr class="z-${Z(F[S.form][i][0])} ${c}" data-pid="${id}" draggable="true"><td class="h">${p.num}</td><td>${flag(p.nat)}<strong>${p.name}</strong>${natp(p)}</td><td><span class="dem ${ft.lv}" title="${ft.t}">${ft.b}</span></td><td class="lo">${p.age}</td>${['vel','res','def','pa','rg','rm'].map(k=>`<td class="${hv(p[k])}">${p[k]}</td>`).join('')}<td style="color:var(--ok)">${p.en}%</td><td style="color:var(--accent)">${p.mo}%</td><td><span class="med ${ft.lv}">${Math.round(p.media*ft.f)}</span><span class="form ${fm.cls}" title="Forma">${fm.ico}</span></td></tr>`}
+ return`<tr class="z-${Z(F[S.form][i][0])} ${c}" data-pid="${id}" draggable="true"><td class="h">${p.num}</td><td class="player-name">${flag(p.nat)}<strong>${p.name}</strong>${natp(p)}</td><td><span class="dem ${ft.lv}" title="${ft.t}">${ft.b}</span></td><td class="lo">${p.age}</td>${['vel','res','def','pa','rg','rm'].map(k=>`<td class="${hv(p[k])}">${p[k]}</td>`).join('')}<td style="color:var(--ok)">${p.en}%</td><td style="color:var(--accent)">${p.mo}%</td><td><span class="med ${ft.lv}">${Math.round(p.media*ft.f)}</span><span class="form ${fm.cls}" title="Forma">${fm.ico}</span></td></tr>`}
 function bi(id){const p=PL[id],c=[S.sel===id?'sel':'',S.arm===id?'arm':'',isInj(p)?'off':''].join(' '),fm=forma(p);
  return`<div class="bi z-${p.z} ${c}" data-pid="${id}" draggable="true"><span class="pp">${p.pos}</span><span class="nm">${flag(p.nat)}<strong>${p.name}</strong>${natp(p)}${p.injury?`<span class="tag">${p.injury}</span>`:''}</span><span class="en">${p.en}%</span><span class="med">${p.media}</span><span class="form ${fm.cls}">${fm.ico}</span></div>`}
 function pitch(){const pn=S.xi.map((id,i)=>{const p=PL[id],s=F[S.form][i],ft=fit(p,s[0]),c=[ft.lv,S.sel===id?'sel':'',S.arm===id?'arm':''].join(' ');
- return`<div class="pn z-${Z(s[0])} ${c}" data-pid="${id}" draggable="true" style="left:${s[1]}%;top:${s[2]}%"><div class="dot">${p.num}</div><span class="lb">${p.name}<b>${Math.round(p.media*ft.f)}</b></span></div>`}).join('');
+ return`<div class="pn z-${Z(s[0])} ${c}" data-pid="${id}" draggable="true" style="left:${s[1]}%;top:${s[2]}%"><div class="dot">${p.num}</div><span class="lb">${flag(p.nat)}${p.name}<b>${Math.round(p.media*ft.f)}</b></span></div>`}).join('');
  const L='stroke="rgba(255,255,255,.5)" stroke-width=".45" fill="none"';
  return`<div class="pitch"><svg viewBox="0 0 68 90" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><rect x="2" y="2" width="64" height="86" ${L}/><path d="M2 45h64" ${L}/><circle cx="34" cy="45" r="7.3" ${L}/><rect x="13.8" y="2" width="40.4" height="16.5" ${L}/><rect x="24.8" y="2" width="18.4" height="5.5" ${L}/><rect x="13.8" y="71.5" width="40.4" height="16.5" ${L}/><rect x="24.8" y="82.5" width="18.4" height="5.5" ${L}/></svg>${pn}</div>`}
 function card(id=S.sel){const p=PL[id],sl=slotOf(p.id),ft=sl?fit(p,sl):fit(p,p.pos),e=Math.round(p.media*ft.f);
@@ -839,16 +1014,16 @@ function secEntrenamiento(all){
   </div>
   <div class="train-grid">${all.map(p=>{const t=S.train[p.id];const type=T_KEYS[t.type]||null;
   return `<div class="tcard z-${p.z} ${S.autoTrain?'auto':''}" data-tid="${p.id}">
-    <div class="trow">${playerAvatar(p,p.z,42)}<div class="tname"><b>${p.name}</b><small>${p.pos} · Media ${p.media}</small></div></div>
+    <div class="trow">${playerAvatar(p,p.z,42)}<div class="tname"><b>${flag(p.nat)}${p.name}</b><small>${p.pos} · Media ${p.media}</small></div></div>
     <select data-train="${p.id}" ${isInj(p)?'disabled':''}><option value="" ${!t.type?'selected':''}>Sin trabajo</option>${TRAIN_TYPES.map(x=>`<option value="${x.id}" ${t.type===x.id?'selected':''}>${x.name}</option>`).join('')}</select>
     <div class="prog"><u class="${t.prog>=100?'done':''}" style="width:${Math.min(100,t.prog)}%"></u></div>
     <div class="plabel"><span>${type?type.name:'Sin trabajo'}</span><span><b>${Math.round(t.prog)}%</b> ${type&&type.stat?'· '+type.stat.toUpperCase():''}</span></div>
   </div>`}).join('')}</div>
  </div>`}
-function secDorsales(all){const c=PL[S.dp];return`<div class="card panel"><h3>Dorsales</h3><div class="dgrid"><div class="dl">${all.map(p=>`<button class="dp z-${p.z} ${S.dp===p.id?'on':''}" data-act="dp" data-v="${p.id}">${playerAvatar(p,p.z,32)}<div><strong>${p.name}</strong><small>${p.pos}</small></div><span class="c"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M13 2L2 8l4 10 5-2v19h18V16l5 2 4-10-11-6c-1 4-4 5-7 5s-6-1-7-5z"/></svg><b>${p.num}</b></span></button>`).join('')}</div><div class="dr"><div style="margin-bottom:10px;font-weight:600"><b>${c.name}</b> <span class="lo">· elige su dorsal</span></div><div class="nums">${Array.from({length:99},(_,i)=>{const n=i+1,o=all.find(x=>x.num===n);return`<button class="nn ${o?(o.id===c.id?'cur':'tk'):''}" data-act="setnum" data-v="${n}" title="${o?o.name:'Libre'}"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M13 2L2 8l4 10 5-2v19h18V16l5 2 4-10-11-6c-1 4-4 5-7 5s-6-1-7-5z"/></svg><b>${n}</b></button>`}).join('')}</div><div class="lo" style="margin-top:10px;font-size:11.5px">Si eliges un dorsal en uso, se intercambia con su dueño.</div></div></div></div>`}
+function secDorsales(all){const c=PL[S.dp];return`<div class="card panel"><h3>Dorsales</h3><div class="dgrid"><div class="dl">${all.map(p=>`<button class="dp z-${p.z} ${S.dp===p.id?'on':''}" data-act="dp" data-v="${p.id}">${playerAvatar(p,p.z,32)}<div><strong>${flag(p.nat)}${p.name}</strong><small>${p.pos}</small></div><span class="c"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M13 2L2 8l4 10 5-2v19h18V16l5 2 4-10-11-6c-1 4-4 5-7 5s-6-1-7-5z"/></svg><b>${p.num}</b></span></button>`).join('')}</div><div class="dr"><div style="margin-bottom:10px;font-weight:600"><b>${flag(c.nat)}${c.name}</b> <span class="lo">· elige su dorsal</span></div><div class="nums">${Array.from({length:99},(_,i)=>{const n=i+1,o=all.find(x=>x.num===n);return`<button class="nn ${o?(o.id===c.id?'cur':'tk'):''}" data-act="setnum" data-v="${n}" title="${o?o.name:'Libre'}"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M13 2L2 8l4 10 5-2v19h18V16l5 2 4-10-11-6c-1 4-4 5-7 5s-6-1-7-5z"/></svg><b>${n}</b></button>`}).join('')}</div><div class="lo" style="margin-top:10px;font-size:11.5px">Si eliges un dorsal en uso, se intercambia con su dueño.</div></div></div></div>`}
 function secTiradores(all){const keys=[['penalties','Penaltis','PA','pa'],['freeKicks','Faltas directas','PA','pa'],['leftCorner','Córner izquierdo','RM','rm'],['rightCorner','Córner derecho','RM','rm']];
  return`<div class="card panel"><div class="fr" style="margin-bottom:12px"><h3 style="margin:0">Especialistas a balón parado</h3><button class="btn go" data-act="auto-tk">Auto-asignar mejores</button></div><div class="tk-layout"><div class="tk-list">${keys.map(([k,l,stat,key])=>{const p=PL[S.tk[k]]||all[0];const val=p[key];const bp=all.reduce((b,x)=>x[key]>b[key]?x:b,all[0]);
- return`<div class="tk-card"><h4>${l}</h4><div class="row"><div style="flex:1;display:flex;align-items:center;gap:8px">${playerAvatar(p,p.z,32)}<select data-tk="${k}" style="flex:1">${all.map(x=>`<option value="${x.id}" ${S.tk[k]===x.id?'selected':''}>#${x.num} ${x.name} (${x.pos} · ${stat} ${x[key]})</option>`).join('')}</select></div><span class="med">${val}</span></div><div class="best">Mejor sugerido: <b>${bp.name}</b> (${stat} ${bp[key]}) ${val<bp[key]?'· puedes mejorar':''}</div><div class="bars"><div class="b">PA<i><u style="width:${p.pa}%"></u></i></div><div class="b">RM<i><u class="rm" style="width:${p.rm}%"></u></i></div></div></div>`}).join('')}</div><div class="tk-side"><h4>Detalle del lanzador</h4>${keys.map(([k,l,stat,key])=>{const p=PL[S.tk[k]]||all[0];return`<div class="p">${playerAvatar(p,p.z,42)}<div style="flex:1"><b>${l}</b><div class="lo" style="font-size:11px">${p.name} · ${stat} ${p[key]}</div></div><span class="med">${p[key]}</span></div>`}).join('')}</div></div></div>`}
+ return`<div class="tk-card"><h4>${l}</h4><div class="row"><div style="flex:1;display:flex;align-items:center;gap:8px">${playerAvatar(p,p.z,32)}<span class="tk-flag">${flag(p.nat)}</span><select data-tk="${k}" style="flex:1">${all.map(x=>`<option value="${x.id}" ${S.tk[k]===x.id?'selected':''}>#${x.num} ${x.name} (${x.pos} · ${stat} ${x[key]})</option>`).join('')}</select></div><span class="med">${val}</span></div><div class="best">Mejor sugerido: <b>${bp.name}</b> (${stat} ${bp[key]}) ${val<bp[key]?'· puedes mejorar':''}</div><div class="bars"><div class="b">PA<i><u style="width:${p.pa}%"></u></i></div><div class="b">RM<i><u class="rm" style="width:${p.rm}%"></u></i></div></div></div>`}).join('')}</div><div class="tk-side"><h4>Detalle del lanzador</h4>${keys.map(([k,l,stat,key])=>{const p=PL[S.tk[k]]||all[0];return`<div class="p">${playerAvatar(p,p.z,42)}<div style="flex:1"><b>${flag(p.nat)}${l}</b><div class="lo" style="font-size:11px">${p.name} · ${stat} ${p[key]}</div></div><span class="med">${p[key]}</span></div>`}).join('')}</div></div></div>`}
 function secLesiones(all){
  const ph=physio();
  const pct=Math.max(0,Math.min(100,Math.round(S.budgetFisio/S.maxFisio*100)));const cls=pct<25?'bad':pct<50?'warn':'';
@@ -861,9 +1036,9 @@ function secLesiones(all){
  </div>
  <div style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:var(--card-soft)"><div class="fr"><span style="font-size:11.5px;color:var(--tx-soft);font-weight:600">Presupuesto fisio</span><span style="font:800 15px Outfit;color:var(--gold-deep)">${(S.budgetFisio/1e6).toFixed(1)}M € <span class="lo" style="font-size:11px;font-weight:500">/ ${(S.maxFisio/1e6).toFixed(0)}M</span></span></div><div class="budget-bar"><u class="${cls}" style="width:${pct}%"></u></div></div>
  <div class="inj-list">${S.inj.map(j=>{const p=PL[j.id];const sevTxt=j.sev==='grave'?'Grave':j.sev==='moderada'?'Moderada':'Leve';
- return`<div class="inj-card"><div class="h" style="align-items:center"><div style="display:flex;gap:10px;align-items:center">${playerAvatar(p,p.z,40)}<div><b>${p.name}</b><small>${p.pos} · Media ${p.media} · ${p.injury}</small></div></div><span class="sev ${j.sev}">${sevTxt}</span></div><div class="meta"><span>Tiempo: <b>${j.w} sem.</b></span><span>Coste: <b class="cost">${(j.cost/1000).toFixed(0)}k €</b></span><span>Cobertura: <b>${INS[S.ins[j.id]||0].name}</b></span></div><div class="actions"><button class="btn sm" data-act="treat" data-v="${j.id}" ${j.t||j.w<=0?'disabled':''}>${j.t?'Tratado (−1 sem)':'Tratar (−1 sem)'}</button><button class="btn sm" data-act="treat2" data-v="${j.id}" ${j.w<=0?'disabled':''}>Tratar (−2 sem)</button><span class="lo" style="font-size:11px">El fisio reduce el tiempo de lesión.</span></div></div>`}).join('')||'<div class="lo" style="padding:20px;text-align:center">Sin lesionados. Plantilla al completo.</div>'}</div></div>`}
+ return`<div class="inj-card"><div class="h" style="align-items:center"><div style="display:flex;gap:10px;align-items:center">${playerAvatar(p,p.z,40)}<div><b>${flag(p.nat)}${p.name}</b><small>${p.pos} · Media ${p.media} · ${p.injury}</small></div></div><span class="sev ${j.sev}">${sevTxt}</span></div><div class="meta"><span>Tiempo: <b>${j.w} sem.</b></span><span>Coste: <b class="cost">${(j.cost/1000).toFixed(0)}k €</b></span><span>Cobertura: <b>${INS[S.ins[j.id]||0].name}</b></span></div><div class="actions"><button class="btn sm" data-act="treat" data-v="${j.id}" ${j.t||j.w<=0?'disabled':''}>${j.t?'Tratado (−1 sem)':'Tratar (−1 sem)'}</button><button class="btn sm" data-act="treat2" data-v="${j.id}" ${j.w<=0?'disabled':''}>Tratar (−2 sem)</button><span class="lo" style="font-size:11px">El fisio reduce el tiempo de lesión.</span></div></div>`}).join('')||'<div class="lo" style="padding:20px;text-align:center">Sin lesionados. Plantilla al completo.</div>'}</div></div>`}
 function secSeguros(all){return`<div class="card panel"><h3>Seguros de plantilla</h3><div class="sub">La prima se paga cada semana, se lesionen o no, y la cobertura reduce el coste del tratamiento. No se puede asegurar a quien ya está lesionado.</div><div class="ins-grid">${all.map(p=>{const i=S.ins[p.id]||0;const ins=INS[i];const vv=numVal(p.value);const adv=vv>=80&&i<2?'Jugador de alto valor: sube cobertura.':ins.cover>0?'Cobertura activa.':'Sin cobertura, riesgo alto.';
- return`<div class="ins-card"><div class="h"><div style="display:flex;gap:10px;align-items:center">${playerAvatar(p,p.z,36)}<div><b>${p.name}</b><div class="lo" style="font-size:11px">${p.pos} · ${p.value}</div></div></div><span class="price">${(window.premiumOf?window.premiumOf(p,i):ins.prem).toLocaleString('es-ES',{maximumFractionDigits:0})} €/sem</span></div><div class="desc">${ins.txt}</div><div class="adv ${vv>=80&&i<2?'warn':''}">${adv}</div><div style="display:flex;gap:6px;margin-top:10px"><button class="btn sm" data-act="ins-prev" data-v="${p.id}">‹</button><span style="flex:1;text-align:center;font-size:11.5px;font-weight:600">${ins.name}</span><button class="btn sm" data-act="ins-next" data-v="${p.id}">›</button></div></div>`}).join('')}</div></div>`}
+ return`<div class="ins-card"><div class="h"><div class="ins-player">${playerAvatar(p,p.z,34)}<div><b>${flag(p.nat)}${p.name}</b><div class="lo" style="font-size:11px">${p.pos} · ${p.value}</div></div></div><span class="price">${(window.premiumOf?window.premiumOf(p,i):ins.prem).toLocaleString('es-ES',{maximumFractionDigits:0})} €/sem</span></div><div class="desc">${ins.txt}</div><div class="adv ${vv>=80&&i<2?'warn':''}">${adv}</div><div style="display:flex;gap:6px;margin-top:10px"><button class="btn sm" data-act="ins-prev" data-v="${p.id}">‹</button><span style="flex:1;text-align:center;font-size:11.5px;font-weight:600">${ins.name}</span><button class="btn sm" data-act="ins-next" data-v="${p.id}">›</button></div></div>`}).join('')}</div></div>`}
 function secEstadisticas(all){
  const totalGoals=all.reduce((a,p)=>a+p.goals,0);const totalVal=all.reduce((a,p)=>a+numVal(p.value),0);const totalSal=all.reduce((a,p)=>a+numVal(p.salary),0);
  const xiEff=S.xi.map((id,i)=>eff(PL[id],F[S.form][i][0]));const avgXi=xiEff.length?Math.round(xiEff.reduce((a,b)=>a+b,0)/xiEff.length):0;

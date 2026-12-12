@@ -1,3 +1,47 @@
+## ALINEACIÓN CON LA PIEL DEL MANAGER — TEMA DINÁMICO SINCRONIZADO, BANDERAS Y GEOMETRÍA DE AVATARES (2026-12-13 madrugada, salvada y verificada 2026-12-13 mañana)
+
+Pieza de la línea de pantallas que la sesión interrumpida dejó completa en
+el árbol pero sin commitear (el bucle reinició a las 00:29 con el harness
+recién extendido). Recuperada y verificada entera en esta sesión: es la
+misma familia deepseek 78d100 con la identidad visual del manager, no un
+parche estético suelto.
+
+HECHO:
+- `syncAliProTheme(win)` en app.js: el iframe same-origin copia los canales
+  de tema `--tb0..164-rgb`/`--th…` del documento del manager al documento
+  hijo en cada siembra. El iframe se recrea con cada render de la pantalla,
+  así que salir a personalización y volver re-sincroniza solo — no hace
+  falta canal vivo.
+- alipro.html viste la piel del manager: variables CSS alimentadas por
+  `--tb*-rgb` con fallback azul oscuro propio (la página sigue funcionando
+  standalone), tipografía deportiva de tres rangos (Rajdhani sport /
+  Orbitron tech para números / Inter UI), bordes metálicos y acentos oro
+  de la casa; `body.integrado` transparente para fundirse con el escritorio.
+- Banderas comprehensivas junto al nombre en TODAS las superficies del
+  jugador: chapas del campo, dorsales, tiradores (selector y detalle),
+  entrenamiento, lesionados y seguros — con el fallback neutro punteado
+  de siempre, nunca disfrazar de español.
+- Geometría de avatares reparada: `.player-photo` como caja fija con el
+  vector de fallback en absoluto y la foto cosechada encima — foto y
+  vector comparten la caja nominal (32px en dorsales/tiradores) y las
+  filas con/sin foto mantienen exactamente la misma altura (antes la foto
+  inflaba la fila). Envoltura `.ins-player` en seguros.
+- Harness extendido: `smoke-alineacion-ds.mjs` acepta ahora SMOKE_W /
+  SMOKE_H / SMOKE_SHOT / SMOKE_SHOT_DIR (capturas por pestaña) y mide la
+  pieza: caja de avatar 32×32 exacta, centrado texto-retrato delta 0px,
+  alturas de fila uniformes con y sin foto, banderas 20/20 en dorsales y
+  4/4 en tiradores, `--tb0-rgb` idéntico en iframe y manager, y Rajdhani
+  como tipografía viva.
+
+VERIFICACIÓN: smoke-alineacion-ds 30/30 PASS con cero errores JS —
+incluidas las medidas de simetría 0px, scroll 0 y campo digno ≥200px del
+trasplante, que la piel no rompe. npm test 18/18 y build verdes.
+
+COORDINACIÓN: pieza de pantallas pura — no toca motor ni la línea
+mundo-vivo. El resto del backlog de pantallas sigue donde estaba.
+
+---
+
 ## MERCADO DE INVIERNO IMPLEMENTADO — VENTANA VIVA Y COMPOSICIÓN CABLEADA (2026-12-13 madrugada)
 
 Tanda del tronco mundo-vivo: implementación completa del brazo C cerrado

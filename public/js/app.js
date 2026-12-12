@@ -912,6 +912,24 @@
      de vuelco cada 500 ms. Los ids de la página son numéricos sintéticos
      (su lógica los coerciona con '+') y el puente traduce con aliIdMap. */
   let aliProDigest = null, aliProTimer = null, aliIdMap = null;
+
+  /* La página está en un iframe same-origin: comparte la paleta dinámica
+     del manager copiando sus canales de tema al documento hijo. Así los
+     cambios de color del juego no dejan Alineación con otra piel. */
+  function syncAliProTheme(win) {
+    try {
+      const parentRoot = document.documentElement;
+      const childRoot = win.document.documentElement;
+      const css = getComputedStyle(parentRoot);
+      ['tb', 'th'].forEach(prefix => {
+        for (let i = 0; i <= 164; i++) {
+          const key = `--${prefix}${i}-rgb`;
+          const value = css.getPropertyValue(key).trim();
+          if (value) childRoot.style.setProperty(key, value);
+        }
+      });
+    } catch (e) { /* el iframe puede no estar listo todavía */ }
+  }
   const aliProFrame = () => document.querySelector('#scr-body iframe[data-alipro], #modal-body iframe[data-alipro]');
   const ALI_POS_MAP = { GK: 'POR', RB: 'LD', LB: 'LI', CB: 'DFC', CDM: 'MCD', CM: 'MC', RM: 'MD', LM: 'MI', CAM: 'MP', RW: 'ED', LW: 'EI', ST: 'DC', CF: 'DC' };
 
@@ -987,6 +1005,7 @@
   function seedAliPro(win) {
     const A = win && win.PCFALI;
     if (!A) return false;
+    syncAliProTheme(win);
     const s = S();
     if (!s || !Array.isArray(s.squad) || s.squad.length < 11) return false;
     try {

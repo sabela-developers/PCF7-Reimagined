@@ -17,7 +17,12 @@ const check = (name, ok, extra = '') => {
 };
 
 const browser = await chromium.launch({ executablePath, headless: true });
-const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+const page = await browser.newPage({
+  viewport: {
+    width: Number(process.env.SMOKE_W || 1920),
+    height: Number(process.env.SMOKE_H || 1080),
+  },
+});
 const errors = [];
 page.on('pageerror', (err) => errors.push('PAGEERROR: ' + err.message));
 page.on('console', (m) => {
@@ -45,6 +50,7 @@ await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
 /* --- 1. navegación y siembra --- */
 await page.locator('[data-open="alineacion"]:visible').first().click();
 await page.waitForTimeout(2600);
+if (process.env.SMOKE_SHOT) await page.screenshot({ path: process.env.SMOKE_SHOT, fullPage: false });
 const semilla = await page.evaluate(() => {
   const fr = document.querySelector('iframe[data-alipro]');
   if (!fr || !fr.contentWindow || !fr.contentWindow.PCFALI) return null;
@@ -235,6 +241,54 @@ const dash = await page.evaluate(() => {
 check('dashboard: edad media y extranjeros computados', !!dash && dash.edad !== '—' && /\d\/3/.test(dash.ext), dash ? 'edad=' + dash.edad + ' ext=' + dash.ext : '');
 check('dashboard: moral real y estado físico derivado', !!dash && typeof dash.moral === 'number' && !!dash.estado, dash ? 'moral=' + dash.moral + ' ' + dash.estado : '');
 check('dashboard: goles de la tabla real (0 al inicio)', !!dash && dash.gf === 0 && dash.gc === 0, dash ? 'gf=' + dash.gf + ' gc=' + dash.gc : '');
+
+/* --- 8d. identidad visual del manager y geometría de avatares/banderas --- */
+const visual = await page.evaluate(async () => {
+  const fr = document.querySelector('iframe[data-alipro]');
+  const w = fr.contentWindow, A = w.PCFALI, d = w.document;
+  A.key('tab', 'dorsales'); A.render();
+  await new Promise(r => setTimeout(r, 250));
+  const rows = [...d.querySelectorAll('.dp')];
+  const row = rows[0], avatar = row && row.querySelector('.player-photo');
+  const text = row && row.children[1];
+  const ar = avatar && avatar.getBoundingClientRect();
+  const tr = text && text.getBoundingClientRect();
+  const rr = row && row.getBoundingClientRect();
+  const flags = rows.filter(x => x.querySelector('.flag')).length;
+  const rootTheme = w.getComputedStyle(d.documentElement).getPropertyValue('--tb0-rgb').trim();
+  const managerTheme = getComputedStyle(document.documentElement).getPropertyValue('--tb0-rgb').trim();
+  const type = w.getComputedStyle(row).fontFamily;
+  const rowHeights = rows.map(x => Math.round(x.getBoundingClientRect().height));
+  A.key('tab', 'tiradores'); A.render();
+  await new Promise(r => setTimeout(r, 250));
+  return {
+    rows: rows.length, flags, avatarW: ar && Math.round(ar.width), avatarH: ar && Math.round(ar.height),
+    rowH: rr && Math.round(rr.height),
+    centerDelta: ar && tr ? Math.abs((ar.top + ar.height / 2) - (tr.top + tr.height / 2)) : 99,
+    rowHeights,
+    themeSynced: !!rootTheme && rootTheme === managerTheme,
+    sportFont: /Rajdhani/.test(type),
+    takerFlags: d.querySelectorAll('.tk-flag .flag').length,
+  };
+});
+check('avatares: foto/vector usan la caja nominal de 32px', !!visual && visual.avatarW === 32 && visual.avatarH === 32, visual ? `${visual.avatarW}×${visual.avatarH}px` : '');
+check('avatares: texto y retrato quedan centrados en la fila', !!visual && visual.centerDelta <= 2, visual ? 'delta=' + visual.centerDelta + 'px' : '');
+check('avatares: las filas con/sin foto mantienen la misma altura', !!visual && Math.max(...visual.rowHeights) - Math.min(...visual.rowHeights) <= 1, visual ? 'rango=' + Math.min(...visual.rowHeights) + '-' + Math.max(...visual.rowHeights) + 'px' : '');
+check('banderas: cada jugador de Dorsales tiene bandera visible', !!visual && visual.rows > 0 && visual.flags === visual.rows, visual ? visual.flags + '/' + visual.rows : '');
+check('tiradores: la bandera del especialista acompaña su selector', !!visual && visual.takerFlags === 4, visual ? 'banderas=' + visual.takerFlags : '');
+check('tema: paleta dinámica y tipografía manager sincronizadas', !!visual && visual.themeSynced && visual.sportFont, visual ? `theme=${visual.themeSynced} font=${visual.sportFont}` : '');
+if (process.env.SMOKE_SHOT_DIR) {
+  const fr = page.locator('iframe[data-alipro]').first();
+  for (const tab of ['dorsales', 'tiradores']) {
+    await fr.evaluate((frame, key) => {
+      const w = frame.contentWindow;
+      w.PCFALI.key('tab', key);
+      w.PCFALI.render();
+    }, tab);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${process.env.SMOKE_SHOT_DIR}/alineacion-${tab}.png`, fullPage: false });
+  }
+}
 
 /* --- 9. rebote: todo persiste tras salir y volver --- */
 await page.locator('[data-open="calificacion"]:visible').first().click();
