@@ -1,3 +1,85 @@
+## MERCADO DE INVIERNO MEDIDO Y DISEÑADO — CERO LÍNEAS DE MOTOR (2026-12-14 noche II)
+
+Tanda de MEDICIÓN Y DISEÑO pura del tronco mundo-vivo (protocolo no
+negociable: ninguna pieza de mundo se implementa sin medición y diseño
+cerrado previos). La deuda documentada: el 53% de las cesiones reales
+son cortas de invierno y el juego no tenía invierno en ninguna parte.
+Territorio respetado: solo tools/visual/ (instrumento nuevo), docs —
+ni una línea de motor ni de pantallas.
+
+HECHO:
+- Instrumento versionado `tools/visual/mide-invierno-real.py` — sonda
+  de evidencia REAL sobre la SQLite de verdad. La señal es el SPLIT de
+  stats (mismo jugador, misma temporada, dos clubes: Torres 2010-11
+  Liverpool 26 + Chelsea 18 — el invierno parte la temporada; el verano
+  jamás produce split en ligas cruzadas). Contaminaciones cazadas y
+  medidas aparte, nunca escondidas: promoción interna de filial (2500
+  separadas — Agirretxe/Llorente/Jeffrén subiendo mid-season, la
+  textura que `promote()` ya modela), ligas de año civil excluidas del
+  núcleo (en Noruega enero es pretemporada), splits sin arranque de
+  enero descompuestos (45% rellamadas de cesión, 20% shuttle de filial,
+  35% ruido) y cobertura creciente medida y arrastrada en toda
+  comparación de eras. Validado con los inviernos canónicos en la
+  muestra: Higuaín River→Madrid 2006 (23 partidos la segunda vuelta),
+  Gago, Banega, Palermo, Lass Diarra, cesión Davids→Barcelona 2003.
+- MEDICIÓN completa en §6 de ENTRE-TEMPORADAS.md: el invierno es un
+  cuarto del movimiento real (cuota 17/24/26% por era, COTA INFERIOR —
+  el excedente que no juega la primera vuelta no deja split); la cesión
+  es la mitad del invierno (54%; 86.9% dura hasta final de temporada;
+  conversión 13.1% como la larga); el que llega en enero JUEGA (mediana
+  11 partidos); el traspaso sube de nivel y la cesión baja escalón
+  (64%); volumen La Liga era 2000: 3-6 visibles/temporada escalando a
+  15-29 en la moderna; composición era casa: 9% intra-liga, 91% externa
+  — el mercado de invierno español de la era ES la llegada externa.
+  Intra-liga puro CONDENADO por medición en la era casa (0-1 visibles/
+  temporada — solo Inglaterra tiene mercado interior temprano).
+- INVENTARIO honesto de superficies del motor verificado en código:
+  composición anual congelada (leaguePlayers y strength estáticos las
+  38 jornadas; ni los fichajes del usuario mutan el roster rival —
+  duplicación preexistente documentada), mercado del usuario sin
+  ventanas en absoluto (sign() siempre abierto — el cierre de ventanas
+  sería pieza de UI separada), digest club|short nativo para temporada
+  partida (la pieza delicada no existe — probado en slice 13), save
+  solo-S con D re-inyectado (los movimientos serán re-derivables sin
+  estado nuevo), calendario con enero en jornadas 19-21, noticias
+  mid-season ya existentes.
+- DISEÑO CERRADO documentado en §6 de ENTRE-TEMPORADAS.md ANTES de
+  implementar — brazo C elegido: ventana de invierno viva con llegadas
+  externas reales del digest internacional (el canal de datos ya existe
+  en la arquitectura) + movimiento intra-liga + cesiones cortas,
+  escalada por era, cuarentena total del usuario, una sola función pura
+  `winterPass` con dos consumidores (evolveStep y la temporada viva) y
+  cero estado nuevo — recomputable bit a bit como todo en la casa.
+  Verificación pre-registrada para el harness de implementación.
+- NO es condena: la medición SOSTIENE la pieza con el alcance medido.
+  La implementación es la tanda siguiente del tronco.
+
+REGRESIÓN: no aplica batería de mundo (cero líneas de motor) — npm test
+18/18 EN solo + npm run build verdes.
+
+COORDINACIÓN: sin cambios — no se tocó ni app.js ni nada de pantallas.
+Las deudas que esperan consumidor de UI siguen intactas (pieza 2 de
+cesiones del usuario, renovación de contratos como decisión, reputación
+sin consumidores) y se les suma documentada: la ventana de fichajes del
+usuario cerrándose en febrero-septiembre (hoy el mercado del usuario es
+siempre-abierto; el cierre sería superficie de decisión de UI, no de
+esta línea).
+
+SIGUIENTE TANDA DE ESTA LÍNEA (en orden, leyendo ENTRE-TEMPORADAS.md):
+1. MERCADO DE INVIERNO — IMPLEMENTACIÓN del diseño cerrado (el brazo C
+   de §6): `winterPass` en evolution.js dentro de evolveStep +
+   aplicación viva en la jornada ceil(ROUNDS/2) con re-derivación tras
+   save/load + digest fusionado + llegadas externas del digest
+   internacional + cesiones cortas intra-liga + noticias i18n + harness
+   propio con la verificación pre-registrada. Pieza grande de mundo:
+   puede ocupar más de una tanda — si es así, el corte honesto es
+   primero la composición (evolveStep + digest, medible en node) y
+   después la aplicación en vivo, nunca al revés.
+2. Si hay petición expresa del usuario en este documento o en los
+   relevos de pantallas, manda ella sobre cualquier cola.
+
+---
+
 ## RAMA DE PERMANENCIA EN SEGUNDA VERIFICADA — DEUDA DE HARNESS SALDADA (2026-12-14 noche)
 
 Tanda de VERIFICACIÓN pura del tronco mundo-vivo (deuda documentada en §7

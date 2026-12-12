@@ -2551,6 +2551,298 @@ quiera jugar sueltas.
   de verificación: la rama es coherente y está controlada; es deuda
   de CALIDAD de la abstracción, acotada aquí.
 
+- **Mercado de invierno — MEDICIÓN EJECUTADA Y DISEÑO CERRADO
+  (2026-12-14 noche II, la deuda viva del tronco elegida tras saldar la
+  de verificación de permanencia: «el 53% de las cesiones reales son
+  cortas de invierno y el juego no tiene invierno en ninguna parte»).
+  MEDICIÓN PRIMERO ejecutada con el instrumento versionado
+  `tools/visual/mide-invierno-real.py` (sonda de evidencia REAL sobre la
+  SQLite de verdad — no toca el juego) + inventario honesto de las
+  superficies del motor verificado en el código. DISEÑO CERRADO
+  documentado aquí ANTES de implementar, según el protocolo del tronco:
+  la implementación, si la evidencia la sostiene, es la tanda siguiente.
+  Esta tanda no lleva NI UNA línea de motor.
+
+  Inventario honesto de las superficies del motor (verificado en el
+  código, pieza por pieza):
+  · **La composición es anual por construcción**: packboot.derive compone
+    el arranque de la temporada (plantillas, mercado, índice ligero) y
+    `evolveStep` evoluciona de verano a verano. Durante la temporada
+    NADA se recompone: `D.leaguePlayers` (el índice ligero con el que se
+    atribuyen los goles del Pichichi) es estático desde el arranque y
+    `TEAM[id].strength` es un escalar congelado las 38 jornadas. La
+    liga que empiezas en agosto es EXACTAMENTE la misma en mayo.
+  · **Ni siquiera los fichajes del usuario mutan el mundo mid-season**:
+    `sign()` añade al jugador a la plantilla del usuario pero el fichado
+    NO sale del `leaguePlayers` de su club de origen — sigue
+    «jugando» y marcando para el rival en la atribución de goles el
+    resto de la temporada (duplicación preexistente, hoy textura
+    aceptada). No es un bug a reparar en esta pieza pero es el
+    precedente honesto: el juego ya convive con composición congelada
+    imperfecta.
+  · **El mercado del usuario NO tiene ventanas**: `sign()` no consulta
+    fecha ni jornada — el mercado está abierto las 38 jornadas sin
+    distinción de verano/invierno. Hoy el usuario ya puede hacer «su
+    mercado de invierno» en cualquier momento; lo que no existe es la
+    textura del mundo moviéndose con él. La decisión de si alguna vez
+    el mercado del usuario CIERRA en septiembre-febrero es pieza de UI
+    separada (superficie de decisión — no es de esta línea).
+  · **El digest de rendimiento PARTE la temporada del jugador entre dos
+    clubes de serie nativa**: las claves son `club|short` en pstats y
+    en el digest (slice 12) — un jugador que se mueve en enero deja
+    dos claves, una por club, y la cesión de verano del slice 13 ya
+    verificó end-to-end que la resolución por clave club|short modula
+    donde se jugó. La pieza delicada no existe: la abstracción del
+    digest YA es la de una temporada partida. Lo que sí hay que decidir
+    es la fusión de las DOS medias temporadas en la modulación del
+    jugador movido (ver el diseño).
+  · **El save es solo S; D se re-inyecta del payload en cada carga**:
+    una mutación mid-season de `D.leaguePlayers` se pierde al recargar
+    salvo que sea derivable y se reaplique tras el load. Como los
+    movimientos de invierno serán función hash-determinista de la
+    composición de arranque de la temporada viva, son RE-DERIVABLES en
+    cada carga sin un byte de estado nuevo: la gramática exacta de los
+    traspasos/cesiones del verano (slices 10/13) trasplantada al
+    interior de la temporada.
+  · **El calendario tiene enero**: `dateOfWeek` pone la jornada j en la
+    semana j desde el primer domingo tras el 20 de agosto — la jornada
+    19 de 38 cae en la segunda quincena de diciembre y la 20-21 en
+    enero. La ventana real española (todo enero) es en escala del motor
+    el corte de la primera vuelta: los movimientos se aplican al pasar
+    la jornada `ceil(ROUNDS/2)`, textura de «mercado de invierno
+    abierto» durante las semanas siguientes.
+  · **Las noticias mid-season existen** (addNews corre toda la temporada
+    con sus categorías): la ventana tiene dónde hablar sin tocar una
+    sola pantalla.
+  · **Las promociones internas mid-season YA existen en el juego**:
+    `promote()` del filial funciona cualquier jornada — la medición
+    confirma que la realidad también las tiene (2-17/temporada en La
+    Liga, crecientes por era) y no hay que modelar nada más ahí.
+
+  Medición W — la evidencia real (instrumento versionado
+  `tools/visual/mide-invierno-real.py`; la señal es el SPLIT de stats:
+  mismo jugador, misma temporada, dos clubes — verificada con los
+  inviernos canónicos Torres/Coutinho/Van Dijk/Suárez, y las
+  contaminaciones cazadas y medidas aparte: promoción interna de filial
+  2500 casos separados, ligas de año civil excluidas del núcleo,
+  devoluciones de cesión mid-season descompuestas del 48% de splits sin
+  arranque de enero — 45% rellamadas/devoluciones, 20% shuttle de
+  filial, 35% ruido de cobertura—, cobertura creciente medida en W0 y
+  arrastrada delante en toda comparación de eras):
+  · **El invierno es un cuarto del movimiento futbolístico**: cuota de
+    llegadas de enero sobre el movimiento total de ligas europeas
+    cruzadas 17% (1995-2004) | 24% (2005-2014) | 26% (2015-2024) — COTA
+    INFERIOR estructural: el fichaje de invierno que no jugó la primera
+    vuelta en origen (el excedente típico) no deja split, y la sonda de
+    etapas y0==y1 (media temporada pura) sugiere que el total real es
+    2-4 veces el visible. El invierno no es un apéndice del mercado:
+    es un mercado entero.
+  · **La cesión es la mitad del invierno**: el 54% de las llegadas de
+    enero resueltas son cesiones (11750 de 21756 en 30 años) — cuadra
+    con el 53% de cesiones cortas del instrumento hermano. El 86.9%
+    de las cesiones de invierno dura hasta final de temporada (~6
+    meses, la unidad honesta); desenlace: vuelta 51.1%, conversión a
+    traspaso 13.1% (la larga: 12.1% — el invierno no convierte peor).
+  · **El que llega en enero JUEGA**: mediana 11 partidos en la media
+    temporada de destino (p25 6, p75 15-16; igual en cesiones que en
+    traspasos) — sobre ~19 jornadas de segunda vuelta, el fichaje de
+    invierno es titular de inmediato o no se hace. No es textura de
+    banquillo: cada movimiento es visible en la liga.
+  · **Perfil**: traspaso mediana 25 años (≤21 el 17%), cesión mediana
+    23 (≤23 el 56% — el joven es el pan de la cesión de invierno);
+    media 68-70 de mediana en ambos; delanteros sobrerrepresentados
+    (23% ST en los dos — el delantero de emergencia de enero es real).
+  · **Dirección medida, la textura de época**: el traspaso de enero
+    SUBE de nivel (gap media destino−origen +0.9; el 47% compra a club
+    más fuerte) — en La Liga el comprador de traspasos es tercil fuerte
+    el 41% de las veces (las lesiones y la guerra del grande) y el
+    vendedor intra-liga es tercil fuerte el 47% (el grande vende su
+    excedente). La cesión BAJA escalón (gap −2.4; 64% a club más
+    débil) — la misma lógica del verano del slice 13.
+  · **Volumen en La Liga, la casa del juego**: llegadas de enero
+    visibles 1999-2009: 4/2/6/5/6/5/9/9/10/15 por temporada — 3-6 en la
+    era 2000-2004 que arranca el juego (suelo de cobertura, techo
+    invisible estimado 2-4x), escalando a 15-29 en la era moderna.
+    Composición por origen en la era casa 1999-2004: intra-liga solo el
+    9%, de otra liga del censo el 48%, de fuera del censo el 43% —
+    **el mercado de invierno español de la era ES la llegada externa**:
+    Higuaín River→Madrid 2006 (23 partidos la segunda vuelta), Gago,
+    Banega, Palermo Boca→Villarreal 2000, Aimar, Lass Diarra
+    Portsmouth→Madrid 2008, y las cesiones Davids Juventus→Barcelona
+    2003 (20 partidos), Milošević, Gavilán — todos cazados por la
+    sonda con sus números reales.
+  · **El intra-liga puro está condenado por medición en la era casa**:
+    0-1 llegadas visibles/temporada en La Liga 2000-2004 (2.9 en
+    2005-2014; solo Inglaterra tiene mercado interior de invierno
+    temprano: 3.6/temp en 1995-2004). Un v1 solo intra-liga sería
+    invisible donde el usuario juega — los números no le dejan ser la
+    pieza.
+  · **Balance de flujos**: las salidas de enero desde La Liga hacia
+    fuera son del mismo orden que las entradas (8.1 vs 7-8/invierno en
+    la era media, la mitad cesiones al exterior) — la liga no se
+    desangra ni se infla en invierno: se RENUEVA. Modelar llegadas
+    sin salidas (o al revés) no miente el balance agregado de época.
+  · **Contexto medido que el juego ya tiene**: las devoluciones/
+    rellamadas de cesión mid-season son el 45% de los splits sin
+    arranque — la cesión de verano que se corta en enero existe tanto
+    como la cesión que nace en enero. Y las promociones internas de
+    filial mid-season (2-17/temporada en La Liga) ya las modela
+    `promote()`.
+
+  Brazos medidos y decisión de alcance:
+  · **Brazo 0 — no hacer nada**: la temporada seguiría congelada 38
+    jornadas con la misma liga del arranque. Con el 24-26% del
+    movimiento real ocurriendo en invierno, la congelación es la
+    mentira estructural mayor que queda en el mundo. Rechazado.
+  · **Brazo A — solo composición (movimientos dentro de evolveStep sin
+    textura en vivo)**: compra digest partido y nada visible — el
+    usuario jamás vería un Higuaín llegar en enero. Insuficiente por
+    construcción. Rechazado como pieza, aunque su mecánica es la mitad
+    del brazo elegido.
+  · **Brazo B — v1 intra-liga puro**: CONDENADO POR LA MEDICIÓN en la
+    era casa (0-1 visibles/temporada en La Liga 2000-2004): sería
+    textura de Inglaterra y de la era moderna solamente. No puede ser
+    la pieza solo — queda como componente minoritario del elegido.
+  · **Brazo C — ELEGIDO: ventana de invierno viva con llegadas externas
+    reales + movimiento intra-liga + cesiones cortas, escalado por era,
+    cuarentena del usuario**. La medición sostiene la pieza si y solo
+    si las llegadas externas son el grueso (son el 91% de la era casa)
+    — y el canal de datos reales para ellas YA EXISTE en la
+    arquitectura (el digest internacional de export_intl_market que el
+    propio arranque y las transiciones consumen por temporada real:
+    Higuaín estaba en el River de la temporada 2006/07, en el dato).
+
+  Diseño cerrado v1 (los parámetros medidos, la mecánica y las piezas):
+  · **Una sola función pura, dos consumidores, cero estado nuevo** —
+    `winterPass(clubs, year, userClubKey, ctx)` en evolution.js, la
+    gramática exacta de transferMarket/loanPass trasplantada al
+    interior de la temporada: los movimientos de enero de la temporada Y
+    son función hash-determinista de la composición de arranque de ESA
+    temporada. Los dos consumidores: (a) evolveStep, que la aplica en
+    el paso de año Y como primer acto de la composición (el cierre de
+    temporada ya lleva al jugador en su club de enero) — la
+    recomposición n pasos reproduce la ventana bit a bit sin un byte de
+    payload; (b) la temporada viva, que aplica los MISMOS movimientos a
+    `D.leaguePlayers` al cruzar la jornada `ceil(ROUNDS/2)` — y los
+    re-deriva idénticos tras cada save/load (no se guarda nada: se
+    recomputa, como todo en la casa). La consistencia entre lo que el
+    usuario vio en enero y lo que el verano compone es por construcción,
+    no por sincronización — el harness la verifica bit a bit.
+  · **Volumen escalado por era, calibrado en la implementación con la
+    banda pre-registrada**: La Liga era 2000-2004: 3-8 llegadas totales
+    por invierno en toda la liga (medida visible 4-6); era 2005-2014:
+    8-16; era moderna: 12-24. El dial es la temporada del mundo, no un
+    tope plano — la era 2000 es fina porque la realidad lo era (y la
+    cobertura también: documentado en W0, no escondido). Otras ligas
+    escalan por la misma regla de era — Inglaterra corre un punto más
+    alta en todas (textura medida).
+  · **Composición de la ventana, medida**: llegadas externas el grueso
+    (era casa: ~90% de las llegadas; diseño: 60-75% externas, el resto
+    intra-liga — la fracción intra sube con la era según lo medido);
+    cesiones la mitad del movimiento (medido 54%); dentro de las
+    cesiones, intra-liga escalón abajo con la gramática del slice 13.
+  · **Llegadas externas — el Higuaín de la ficción**: candidatos del
+    digest internacional de la temporada real del mundo (jugadores
+    reales documentados en otras ligas ESA temporada — el canal ya
+    consumido por el mercado del arranque; en temporadas sin digest
+    disponible, post-2026 o huecos, la ventana degrada honesta a solo
+    intra-liga + cesiones, documentado). Encaje: el destino se sesga a
+    club FUERTE con vacante posicional en su demarcación (la medida de
+    época: el grande compra en enero — tercil fuerte 41%), hash entre
+    los válidos. El jugador entra en el mundo como entra un debutante:
+    una sola vez, monótono, con su edad/media/posición del digest real
+    y dorsal honesto. Su media se interpreta en la escala del pack como
+    hace el mercado internacional de serie.
+  · **Movimiento intra-liga de enero**: candidatos del banquillo
+    estructural y excedente (lectura de banda de la casa — el que no
+    juega se va en enero: la medición no ve al que no jugó la primera
+    vuelta PORQUE no jugaba); traspasos con destino sesgado a club
+    fuerte/medio con vacante (el excedente del grande al chico existe
+    pero la corriente medida sube), cesiones 18-23 con la gramática del
+    slice 13 (destino estrictamente más débil, hueco posicional, vuelta
+    en verano automática — el 86.9% real dura hasta final de temporada
+    y la conversión emerge del mercado de verano como en el slice 13:
+    no se modela).
+  · **Cuarentena del club del usuario, total en v1**: ni origen ni
+    destino en ninguna dirección — la misma regla de los slices 10/13.
+    La vía del usuario (ofertas de enero por sus jugadores, cesiones de
+    invierno de sus perlas) es pieza de superficie de decisión en UI —
+    documentada como no-v1, misma coordinación que la pieza 2 de
+    cesiones. OJO honesto: el usuario ya puede fichar en enero por el
+    mercado siempre-abierto — la pieza no le quita ni le da nada; la
+    ventana es del mundo.
+  · **Digest partido — la fusión decidida**: el movido intra-liga deja
+    dos claves `club|short` en el digest de la temporada (una por media
+    temporada jugada). La resolución en el envejecimiento FUSIONA las
+    claves del mismo jugador en la liga del paso sumando los ajustes
+    acotados al ±2 de la casa (los minutos son aditivos a través del
+    corte: honesto). Las claves de jugadores distintos con el mismo
+    short colisionan como siempre — pérdida honesta del mismo orden que
+    la gramática ya acepta. El llegado de fuera modula solo por su
+    media temporada en la liga (la otra mitad no es del mundo —
+    honesto). La cesión de invierno intra-liga no cambia la propiedad
+    en la composición: sale y vuelve dentro de la misma temporada — en
+    evolveStep es invisible para la colocación y existe solo en el
+    digest partido y en la textura viva.
+  · **Fuerza escalar congelada — abstracción documentada**: TEAM strength
+    no se recompone en enero (ya está congelada para lesiones y forma
+    todo el año — la misma abstracción, ni mejor ni peor). La textura
+    del movimiento vive en el personal: el Pichichi, las alineaciones
+    de la base de datos, las noticias. Refinar la fuerza mid-season
+    sería pieza separada con medición propia.
+  · **Noticias de la ventana** (packboot/league + i18n, gramática
+    factual de la casa, categoría Liga/Fichajes): la agregada al abrir
+    enero («El mercado de invierno se cierra con {n} movimientos en la
+    Liga.») y hasta DOS individuales de la mayor media/med ≥ 70 con la
+    textura de época («{name} llega al {to} en el mercado de invierno
+    — el club refuerza la segunda vuelta.» / la de cesión joven). Las
+    llegadas externas de calidad son la noticia del bombazo de invierno
+    — el Higuaín del mundo divergente se anuncia como tal. 2-3
+    plantillas × 7 idiomas cuando se implemente.
+  · **Verificación pre-registrada para el harness de implementación**
+    (números de La Liga 2000/01 salvo marca de era): volumen de la
+    ventana en banda [3,8] llegadas totales en el arco de era 2000
+    escalando al alza por era (verificado en semillas 2010/11 y
+    2024/25 con bandas [8,16] y [12,24]); cesiones ~la mitad del
+    movimiento (banda [35%,65%]); 100% de cesiones intra escalón abajo;
+    llegada externa con datos reales del digest de la temporada (edad y
+    media coherentes con el dato); cuarentena del usuario en las dos
+    direcciones; determinismo bit a bit en node (misma ventana en la
+    recomposición); la mutación en vivo reaplicada tras save+load idéntica
+    (Pichichi partido del movido: goles en los dos clubes bajo sus dos
+    claves); digest fusionado verificado con cirugía (el movido con
+    goles en ambos clubes modula por la suma acotada); el cedido de
+    invierno vuelve solo en verano; noticias en diario; i18n vivo sin
+    huérfanas; y el control negativo: sin digest internacional la
+    ventana degrada a intra-liga sin ruido ni huecos.
+  · **Lo que NO es v1** (documentado, no implementar): salidas de la
+    liga al exterior en enero (medidas del mismo orden que las
+    entradas — el balance agregado no miente sin ellas, y no drenar la
+    liga protege las plantillas de la textura), la ventana de fichajes
+    del usuario cerrándose en febrero-septiembre (pieza de UI con
+    superficie de decisión — hoy el mercado del usuario es
+    siempre-abierto y así se queda en v1), ofertas de clubes IA por
+    jugadores del usuario en enero (misma coordinación que la pieza 2
+    de cesiones), recomposición de la fuerza escalar mid-season, fees
+    de cesión y opciones de compra, cesiones de invierno que extienden
+    un año más (13.1% real — la recesión veraniega cubre la textura),
+    la reparación de la duplicación preexistente del fichaje del
+    usuario que sigue marcando para su ex-club (deuda honesta aparte —
+    la ventana no la empeora: el movido de enero SÍ sale del roster de
+    origen porque es movimiento del mundo, no del usuario).
+  · **Límites honestos conocidos**: la llegada externa es anclaje
+    controlado a la realidad (el mismo del mercado internacional — en
+    el mundo divergente profundo, T+8, los jugadores reales de la
+    temporada ancla ya habrían debutado o estarían en el mundo: el
+    dedupe por qid contra el mundo compuesto es obligatorio y la
+    hornada sintética del slice 5 nunca es candidata); el volumen de la
+    era 2000 es fino por realidad+cobertura — el dial de era se calibra
+    en implementación y el instrumento de medición vivo decidirá la
+    cifra exacta dentro de la banda pre-registrada; la dirección de los
+    traspasos intra-liga se simplifica a «excedente hacia vacante con
+    sesgo de fuerza» (la medición de terciles mezcla corrientes — el
+    diseño reproduce la dominante, no el ruido).
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -2617,9 +2909,16 @@ de UI), la misma decisión para JUGADORES al expirar su contrato (hoy la
 decide el veredicto determinista — el estado ya está para cuando la UI
 la quiera consumir), las cesiones del y hacia el usuario (pieza 2 —
 mismo caso: diseño cerrado, espera superficie), la reputación sin
-consumidores reales, el mercado de invierno (deuda del tronco — el 53%
-de las cesiones reales son cortas de invierno y el juego no tiene
-invierno en ninguna parte). La rama de permanencia en Segunda quedó
+consumidores reales. El mercado de invierno quedó MEDIDO Y DISEÑADO el
+2026-12-14 noche II (registro completo en §6: el invierno es un cuarto
+del movimiento real — 17-26% por era en cota inferior —, la cesión es
+su mitad, el que llega juega 11 partidos de mediana y la era casa es la
+llegada externa — el intra-liga puro condenado por medición en La Liga
+2000-2004; diseño cerrado del brazo C: ventana viva con llegadas
+externas reales del digest internacional + intra-liga + cesiones
+cortas, escalada por era, cuarentena del usuario, una función pura con
+dos consumidores y cero estado nuevo). Su implementación es la tanda
+siguiente del tronco. La rama de permanencia en Segunda quedó
 SALDADA como deuda de verificación el 2026-12-14 noche (harness propio
 smoke-permanencia-segunda 54/54, registro en §6) — lo único que deja
 es la deuda de CALIDAD acotada del yo-yo estructural de la división no
