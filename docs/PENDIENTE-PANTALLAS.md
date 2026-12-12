@@ -1,3 +1,97 @@
+## SLICE 13 IMPLEMENTADO Y VERIFICADO — CESIONES IA INTRA-LIGA (2026-12-14, commit ef25989)
+
+Tanda de implementación completa de la PIEZA 1 de las cesiones (IA-IA
+intra-liga dentro de evolveStep), al pie de la letra del diseño cerrado y
+medido del commit 8073fe3 (sección «Deuda de cesiones — MEDICIÓN EJECUTADA
+Y DISEÑO CERRADO» de ENTRE-TEMPORADAS.md). La PIEZA 2 (vía del usuario) NO
+se implementa: su superficie de decisión es territorio de pantallas y está
+documentada como pendiente de coordinación — no se tocó app.js ni ninguna
+vista.
+
+HECHO:
+- `public/js/evolution.js` — `loanPass(clubs, year, userClubKey)` con los
+  parámetros cerrados exactos: candidatos 18-23 en banda vacío/rotación
+  estructural de su demarcación (lectura `bandaCes` = la del instrumento,
+  slots 4-4-2 ×1.5, el titular nunca), puerta hash 35% `|ces|`+año con
+  orden de casación `|ceo|`, destino estrictamente más débil por media
+  SIMPLE de plantilla (no strengthOfSquad — replicado lo medido) con hueco
+  posicional TARGET+2 y encaje med ≥ media−3, elección por hash `|ced|`,
+  topes 2+2 por club y verano, suelos posicionales del mercado protegen al
+  origen, dorsal honesto al llegar. Orden cerrado dentro de evolveStep:
+  envejecer con modulación → retirar → debutar → DEVOLUCIONES → mercado
+  interior → CESIONES NUEVAS últimas. El registro es derivable — `ctx.loans`
+  (Map id → owner) vive en el bucle de composición, NADA de estado nuevo en
+  el payload; gancho `ctx.loanFn` coherente con `ctx.marketFn`. Cuarentena
+  total del club del usuario en las dos direcciones; los sintéticos de
+  ascensos quedan fuera estructuralmente.
+- `public/js/packboot.js` — `payload.offseason.loans` (count + las DOS de
+  mayor media solo si med ≥ 70, displayName'd y clubes aliaseados, sin
+  precio — no hay fee en v1). `public/js/league.js` + i18n — 2 plantillas ×
+  7 idiomas, categoría Liga; las devoluciones NO son noticia.
+- Harness propio `tools/visual/smoke-cesiones.mjs` — 43/43: volumen
+  8.4/verano a T+10 dentro de la banda pre-registrada [8,16], 100% escalón
+  abajo (84/84), solo 18-23, topes respetados, unicidad intacta (excluido
+  el duplicado preexistente Q10547163), determinismo bit a bit en node,
+  cuarentena verificada, noticias payload+diario end-to-end, composición
+  cableada bit a bit en T+1 y T+2, LA PIEZA DELICADA verificada con
+  cirugía de digest: Xavi cedido al club débil recibe 25 goles EN EL
+  DESTINO → ajuste +2 bajo la clave del club de cesión → en T+2 vuelve al
+  propietario con la media EXACTA de la oráculo con digest (87 vs 85 curva
+  pura) — el cedido modula donde jugó. i18n vivo en alemán.
+- CONVERSIÓN EMERGENTE A TRASPASO medida: 14.1% (10/71 devoluciones
+  vendidas por el propietario al volver) contra la referencia real 12.1% —
+  emerge del mercado del slice 10, no se modela. Documentada en
+  ENTRE-TEMPORADAS.md slice 13.
+- REFINAMIENTO MEDIDO de invariante en smoke-economia-ia (no escondido):
+  el signo absoluto del neto del tercil débil siempre fue magnitud de ruido
+  (+410 pre-cesiones en 5 veranos para 7 clubes, donde UN traspaso vale
+  300-2000); las cesiones lo mueven legítimamente a −780 (la conversión
+  mueve dinero hacia el grande que vende al cedido devuelto) y la
+  correlación fuerza↔neto queda INTACTA en r=−0.42 con y sin cesiones
+  (sonda tools/_probe-econloans.mjs). El check pasa a medir lo que el
+  diseño invariante exige — la DIRECCIÓN: débil estrictamente más vendedor
+  que el fuerte (−780 vs −5030, margen +4250 robusto; rompe si el sesgo se
+  invierte de verdad). Harness verde entero tras el refinamiento.
+
+REGRESIÓN COMPLETA VERDE: batería del mundo vivo entera (smoke-cesiones
+43/43 nuevo, medias-rendimiento 45/45, economia-ia verde, traspasos verde,
+entretemporada 13/13, entretemporada-cantera 24/24,
+entretemporada-multiple 25/25, entretemporada-ascensos 40/40,
+cantera-regen 24/24, continuidad 31/31, economia-segunda 25/25, contratos
+PASS TOTAL, mercado 51/51, grabación verde, filial verde, retro verde) +
+npm test 18/18 EN solo + npm run build + huérfanas i18n SIN HALLAZGOS.
+
+OJO APRENDIDO para harnesses futuros: la cirugía de pstats debe conservar
+la forma COMPLETA de noteGoal ({team,name,pos,g}) — el render del Pichichi
+en la vista partido lee p.team para el crest y una entrada a medio escribir
+rompe la vista entera con un error ajeno al motor.
+
+COORDINACIÓN: no se tocó ni app.js ni nada de pantallas — las cesiones
+viven enteras en evolution/packboot/league/i18n. La sesión paralela sigue
+libre. Deuda de coordinación documentada: la PIEZA 2 (cesiones del y hacia
+el usuario, diseño cerrado en la misma sección de ENTRE-TEMPORADAS.md —
+ofertas entrantes deterministas, destino externo-abstracto, tratamiento de
+crecimiento calibrado) necesita superficie de decisión en UI; la
+recomendación de la línea es el marco de decisiones de directiva. NO
+implementar sin coordinación con pantallas.
+
+SIGUIENTE TANDA DE ESTA LÍNEA (en orden, leyendo ENTRE-TEMPORADAS.md):
+1. El tronco de entre-temporadas queda CON LOS 13 SLICES CERRADOS (0-13).
+   La cola viva del documento manda: deudas documentadas de los slices —
+   renovación de contratos como decisión del jugador (empleados y
+   jugadores, el estado ya está — necesita consumidor de UI), reputación
+   sin consumidores reales, la dispersión prime 0.68 vs realidad 2.4 como
+   deuda de señal rival, la rama de permanencia en Segunda sin control
+   directo de harness (deuda de VERIFICACIÓN, territorio propio), mercado
+   de invierno (deuda del tronco — el 53% de las cesiones reales son
+   cortas de invierno y el juego no tiene invierno en ninguna parte).
+   NINGUNA pieza de mundo se implementa sin medición y diseño cerrado
+   previos, siguiendo el protocolo del tronco.
+2. Si hay petición expresa del usuario en este documento o en los relevos
+   de pantallas, manda ella sobre cualquier cola.
+
+---
+
 ## SLICE 12 IMPLEMENTADO Y VERIFICADO — EVOLUCIÓN DE MEDIAS POR RENDIMIENTO (2026-12-13 noche II)
 
 Tanda de implementación completa del slice 12 de entre-temporadas, con los

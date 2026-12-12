@@ -2524,13 +2524,22 @@ noche II con el slice 12 (la curva FIFA manda y el rendimiento de la
 temporada jugada modula: digest rival por cuantiles autoadaptativos con
 memoria en payload bit a bit, señal rica del usuario por minutos y
 prensa relativa horneada en la conciliación, noticias de verano solo
-para los ±2). Deuda viva
+para los ±2). Las cesiones IA intra-liga quedaron implementadas el
+2026-12-14 con el slice 13 (la pieza 1 del diseño medido: los ≤23 sin
+minutos salen cedidos un año escalón abajo dentro de la liga, modulan
+donde juegan y vuelven solos — la conversión a traspaso emerge del
+mercado al 14.1% contra el 12.1% real; la pieza 2, la vía del usuario,
+queda diseñada y pendiente de superficie de decisión en UI). Deuda viva
 conocida: la renovación de contratos de empleados como decisión del
 jugador (hoy es automática, abstracción honesta — necesita consumidor
 de UI), la misma decisión para JUGADORES al expirar su contrato (hoy la
 decide el veredicto determinista — el estado ya está para cuando la UI
-la quiera consumir), la reputación sin consumidores reales y, acotada,
-la rama de permanencia en Segunda sin control directo de harness.
+la quiera consumir), las cesiones del y hacia el usuario (pieza 2 —
+mismo caso: diseño cerrado, espera superficie), la reputación sin
+consumidores reales, el mercado de invierno (deuda del tronco — el 53%
+de las cesiones reales son cortas de invierno y el juego no tiene
+invierno en ninguna parte) y, acotada, la rama de permanencia en
+Segunda sin control directo de harness.
 
 ## 8. Riesgos y límites conocidos
 
