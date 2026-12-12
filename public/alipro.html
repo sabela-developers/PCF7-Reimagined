@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Real Unión CF · Gestión de plantilla</title>
-<meta name="claude:search" content="Manager de fútbol estilo PC Fútbol 7 con entrenamiento individual realista por posición, staff fijo (segundo entrenador y fisio informativos), parte médico con costes, tiradores, seguros y estadísticas. Tema oscuro suave, retratos profesionales y campo verde." />
+<meta name="claude:search" content="Manager de fútbol estilo PC Fútbol 7 con entrenamiento individual realista por posición, staff fijo, parte médico con costes, tiradores, seguros y estadísticas. Tema oscuro suave, retratos profesionales y campo verde." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -29,22 +29,16 @@ body{
   font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
 }
 button{font:inherit;color:inherit}
-#app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:14px 18px;max-width:1680px;margin:0 auto}
+#app{
+  height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;
+  display:flex;flex-direction:column;gap:10px;padding:12px 16px;
+  max-width:1680px;margin:0 auto;
+}
 .top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .brand{display:flex;gap:11px;align-items:center}
 .crest{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#f6d365,#e8a317);color:#3d2a00;display:grid;place-items:center;font:800 14px Outfit;box-shadow:0 4px 14px rgba(232,163,23,.3)}
 .brand b{font:700 17px Outfit;letter-spacing:-.01em;color:var(--tx)}
 .brand small{display:block;color:var(--tx-soft);font-size:12px;font-weight:500;margin-top:1px}
-body.integrado .tabs{display:none}
-body.integrado header.top{display:none}
-body.integrado .asst .kits{display:none}
-body.integrado .asst{padding:9px 12px}
-body.integrado .pcard{padding:9px 12px}
-body.integrado .avg{padding:8px 12px}
-body.integrado .pw{min-height:185px}
-body.integrado .col{gap:7px}
-body.integrado .main{gap:10px}
-body.integrado .foot{flex:none;min-height:18px}
 .tabs{display:flex;gap:3px;background:var(--card);border-radius:10px;padding:3px;box-shadow:0 1px 3px rgba(0,0,0,.3);flex-wrap:wrap}
 .tab{background:none;border:0;color:var(--tx-soft);font-weight:600;padding:7px 12px;border-radius:7px;cursor:pointer;font-size:12px;transition:background .15s,color .15s}
 .tab:hover{color:var(--tx);background:var(--card-soft)}
@@ -55,11 +49,12 @@ body.integrado .foot{flex:none;min-height:18px}
 .actions{display:flex;gap:6px;align-items:center}
 .iconbtn{width:32px;height:32px;border-radius:8px;background:var(--card);border:1px solid var(--line);color:var(--tx-soft);display:grid;place-items:center;cursor:pointer;transition:all .15s}
 .iconbtn:hover{border-color:var(--accent);color:var(--accent)}
-.main{display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,28vw,410px);gap:14px;min-height:0}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,28vw,410px);gap:12px;flex:1;align-items:stretch;min-height:0}
 .main.full{grid-template-columns:minmax(0,1fr)}
-.col{display:flex;flex-direction:column;gap:11px;min-height:0;min-width:0}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
 .card{background:var(--card);border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.25),0 0 0 1px var(--line-soft)}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;flex-wrap:wrap}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;flex-wrap:wrap}
 .seg{display:flex;gap:5px;align-items:center}
 .legend{color:var(--mu);font-size:11.5px;display:flex;gap:14px;font-weight:500}
 .legend b{color:var(--tx)}
@@ -71,10 +66,18 @@ body.integrado .foot{flex:none;min-height:18px}
 .btn.go:hover{background:#7db4fb;color:#0b1328}
 .btn[disabled]{opacity:.4;cursor:not-allowed}
 .btn.sm{padding:4px 9px;font-size:11.5px}
+
+/* Botones elegantes */
+.btn-action { background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; font-weight: 600; font-size: 11.5px; color: var(--tx-soft); transition: all .15s; display: flex; align-items: center; gap: 6px; }
+.btn-action:hover { background: rgba(255,255,255,.1); color: var(--tx); border-color: var(--accent); }
+.btn-action .ico { font-size: 13px; }
+.btn-action.go { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.btn-action.go:hover { background: var(--accent); color: #0b1328; }
+
 .tw{overflow:auto;border-radius:14px}
 .tbl{width:100%;border-collapse:separate;border-spacing:0}
-.tbl th{font-weight:600;font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em;padding:9px 6px;text-align:center;border-bottom:1px solid var(--line);background:var(--card-soft);position:sticky;top:0;z-index:1}
-.tbl td{padding:0 6px;height:clamp(24px,3.8vh,34px);text-align:center;border-bottom:1px solid var(--line-soft);white-space:nowrap;font-weight:500}
+.tbl th{font-weight:600;font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em;padding:8px 6px;text-align:center;border-bottom:1px solid var(--line);background:var(--card-soft);position:sticky;top:0;z-index:1}
+.tbl td{padding:0 6px;height:clamp(24px,3.5vh,32px);text-align:center;border-bottom:1px solid var(--line-soft);white-space:nowrap;font-weight:500}
 .tbl th:nth-child(2),.tbl td:nth-child(2){text-align:left}
 .tbl tbody tr{transition:background .12s}
 .tbl tr[data-pid]{cursor:pointer}
@@ -94,37 +97,51 @@ body.integrado .foot{flex:none;min-height:18px}
 .z-POR{--z:var(--POR)}.z-DEF{--z:var(--DEF)}.z-MED{--z:var(--MED)}.z-DEL{--z:var(--DEL)}
 @keyframes flash{0%{box-shadow:0 0 0 0 rgba(242,193,78,.7)}100%{box-shadow:0 0 0 10px rgba(242,193,78,0)}}
 .flash{animation:flash .5s ease-out}
-.flag{display:inline-block;width:19px;height:13px;border-radius:3px;overflow:hidden;vertical-align:-2px;margin-right:7px;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+
+.flag{display:inline-block;width:16px;height:11px;border-radius:2px;overflow:hidden;vertical-align:-1px;margin-right:6px;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
 .flag svg{width:100%;height:100%;display:block}
 .nat{margin-left:6px;font-size:10px;font-weight:700;color:#bae6fd;background:#1e3a5f;border-radius:4px;padding:1px 5px}
 .dem{display:inline-block;min-width:54px;border-radius:5px;padding:2px 7px;font-weight:700;font-size:11px}
 .dem.natural{color:var(--tx-soft);background:var(--card-soft)}
 .dem.secondary{color:var(--amb);background:#3a2e14}
 .dem.out{color:var(--bad);background:#3d2027}
-.med{display:inline-block;min-width:34px;border-radius:7px;padding:2px 7px;font:700 14px Outfit;background:rgba(242,193,78,.18);color:var(--gold-deep);box-shadow:inset 0 0 0 1px rgba(242,193,78,.32)}
+.med{display:inline-block;min-width:34px;border-radius:7px;padding:2px 7px;font:700 13px Outfit;background:rgba(242,193,78,.18);color:var(--gold-deep);box-shadow:inset 0 0 0 1px rgba(242,193,78,.32)}
 .med.secondary{color:#fbbf24;background:rgba(251,191,36,.16);box-shadow:inset 0 0 0 1px rgba(251,191,36,.3)}
 .med.out{color:#fca5a5;background:rgba(248,113,113,.16);box-shadow:inset 0 0 0 1px rgba(248,113,113,.3)}
 .form{display:inline-flex;gap:1px;margin-left:4px;font-size:11px;font-weight:700}
 .form.up{color:var(--ok)}.form.down{color:var(--bad)}.form.eq{color:var(--mu)}
-.bench{display:grid;grid-template-columns:1fr 1fr;gap:11px;min-height:0;flex:1}
-.bx{display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.bh{display:flex;justify-content:space-between;padding:10px 14px;font-weight:700;font-size:12.5px;border-bottom:1px solid var(--line-soft);flex:none;color:var(--tx)}
+
+.bench{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bx{display:flex;flex-direction:column;overflow:hidden}
+.bh{display:flex;justify-content:space-between;padding:9px 14px;font-weight:700;font-size:12.5px;border-bottom:1px solid var(--line-soft);flex:none;color:var(--tx)}
 .bh span{color:var(--mu);font-weight:500;font-size:11px;letter-spacing:.03em}
-.bl{overflow:auto;padding:6px;display:flex;flex-direction:column;gap:3px}
-.bi{display:flex;align-items:center;gap:9px;padding:6px 10px;border-radius:9px;background:var(--card-soft);cursor:pointer;transition:background .12s;border-left:3px solid var(--z)}
+.bl{padding:5px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;max-height:180px}
+.bi{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:var(--card-soft);cursor:pointer;transition:background .12s;border-left:3px solid var(--z)}
 .bi:hover{background:#2a364b}
 .bi .pp{width:34px;font-weight:700;font-size:11px;color:var(--z)}
 .bi .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
 .bi.off{opacity:.6}.bi .tag{color:var(--bad);font-size:10.5px;margin-left:6px;font-weight:600}
 .bi .en{color:var(--ok);font-size:11.5px;font-weight:600}
-.avg{display:flex;flex-direction:column;gap:10px;padding:12px 15px}
+
+.summary-dashboard { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; padding: 14px; }
+.dash-col { background: var(--card-soft); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line-soft); }
+.dash-title { font-size: 11px; font-weight: 800; color: var(--tx-soft); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.dash-row { display: flex; justify-content: space-between; align-items: center; }
+.dash-row .k { font-size: 11.5px; color: var(--mu); font-weight: 600; }
+.dash-row .v { font: 800 14px Outfit; color: var(--gold-deep); }
+
+.moral-ring { width: 32px; height: 32px; border-radius: 50%; background: conic-gradient(var(--ok) 88%, var(--line) 0); display: flex; align-items: center; justify-content: center; }
+.moral-ring::after { content: ''; width: 24px; height: 24px; border-radius: 50%; background: var(--card-soft); }
+
+.avg{display:flex;flex-direction:column;gap:8px;padding:10px 14px}
 .avt{display:flex;align-items:center;justify-content:space-between;font:700 11px Outfit;color:var(--tx-soft);letter-spacing:.05em;text-transform:uppercase}
 .mb{display:inline-flex;align-items:center;justify-content:center;min-width:42px;padding:3px 9px;border-radius:8px;font:800 16px Outfit;background:var(--gold-soft);color:var(--gold-deep);border:1.5px solid var(--gold)}
 .ln{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.ln div{background:var(--card-soft);border-radius:9px;padding:7px 6px;text-align:center;font:700 9.5px Outfit;color:var(--mu);letter-spacing:.05em;border-top:2.5px solid var(--z)}
+.ln div{background:var(--card-soft);border-radius:9px;padding:6px 4px;text-align:center;font:700 9.5px Outfit;color:var(--mu);letter-spacing:.05em;border-top:2.5px solid var(--z)}
 .ln b{display:block;font:800 15px Outfit;color:var(--tx);margin-top:2px}
-.pw{flex:1;min-height:0;display:grid;place-items:center;padding:2px}
-.pitch{position:relative;height:100%;max-width:100%;aspect-ratio:68/90;border-radius:16px;overflow:hidden;background:repeating-linear-gradient(0deg,var(--field-1) 0 9.09%,var(--field-2) 9.09% 18.18%);box-shadow:0 8px 28px rgba(0,0,0,.4),inset 0 0 60px rgba(0,0,0,.2);border:2px solid rgba(255,255,255,.12)}
+
+.pw{display:grid;place-items:center;padding:2px;min-height:400px}
+.pitch{position:relative;width:100%;height:100%;max-width:100%;border-radius:16px;overflow:hidden;background:repeating-linear-gradient(0deg,var(--field-1) 0 9.09%,var(--field-2) 9.09% 18.18%);box-shadow:0 8px 28px rgba(0,0,0,.4),inset 0 0 60px rgba(0,0,0,.2);border:2px solid rgba(255,255,255,.12)}
 .pitch::after{content:'';position:absolute;inset:0;background:
   radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.08), transparent 50%),
   radial-gradient(ellipse at 50% 100%, rgba(0,0,0,.12), transparent 50%),
@@ -143,15 +160,16 @@ body.integrado .foot{flex:none;min-height:18px}
 .pn.arm .dot{box-shadow:0 0 0 3px var(--gold);animation:pl .9s infinite alternate}
 @keyframes pl{to{box-shadow:0 0 0 8px rgba(242,193,78,.15)}}
 @media (prefers-reduced-motion:reduce){.pn.arm .dot{animation:none}}
-.pc{padding:13px 14px;display:flex;flex-direction:column;gap:10px;flex:none}
+
+.pc{padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:none}
 .ph{display:flex;align-items:center;gap:11px}
-.av{width:54px;height:54px;flex:none;border-radius:12px;overflow:hidden}
+.av{width:48px;height:48px;flex:none;border-radius:12px;overflow:hidden}
 .ph .w{flex:1;min-width:0}
-.ph b{font-size:14.5px;font-weight:700}
+.ph b{font-size:14px;font-weight:700}
 .ph small{display:block;color:var(--mu);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .fr{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .fit{font-size:11.5px;font-weight:600;color:var(--ok)}.fit.secondary{color:var(--amb)}.fit.out{color:var(--bad)}
-.st{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 14px}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 14px}
 .st div span{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mu);font-weight:600}
 .st b{color:var(--tx);font-weight:700}
 .st i{display:block;height:3px;border-radius:9px;background:var(--line);margin-top:3px;overflow:hidden}
@@ -160,11 +178,13 @@ body.integrado .foot{flex:none;min-height:18px}
 .mt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-top:6px;border-top:1px solid var(--line-soft)}
 .mt div{padding:2px 0;font-size:10px;color:var(--mu);font-weight:500}
 .mt b{display:block;color:var(--tx);font-size:11.5px;font-weight:700;margin-top:1px}
-.foot{display:flex;gap:22px;color:var(--mu);font-size:11.5px;white-space:nowrap;overflow:hidden;font-weight:500;padding:0 4px}
+
+.foot{display:flex;gap:22px;color:var(--mu);font-size:11.5px;white-space:nowrap;overflow:hidden;font-weight:500;padding:0 4px;margin-top:auto}
 .foot b{color:var(--tx);font-weight:700}
 .v{display:inline-flex;gap:3px;vertical-align:middle}
 .v u{text-decoration:none;width:16px;height:16px;border-radius:4px;display:grid;place-items:center;font-size:9.5px;font-weight:700}
 .vV{background:#14301f;color:var(--ok)}.vE{background:#3a2e14;color:var(--amb)}.vD{background:#3d2027;color:var(--bad)}
+
 .panel{padding:16px;overflow:auto;flex:1;min-height:0}
 .panel h3{font:700 15px Outfit;color:var(--tx);margin-bottom:12px;letter-spacing:-.01em}
 .panel .sub{color:var(--mu);font-size:11.5px;margin-bottom:12px}
@@ -172,8 +192,10 @@ body.integrado .foot{flex:none;min-height:18px}
 .it{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:var(--card-soft)}
 .it small{display:block;color:var(--mu);font-size:11px;margin-top:1px}
 select,.dn{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:12px}
+
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--tx);color:#0b1328;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:.22s;z-index:9;font-weight:600;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+
 .dgrid{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:18px;align-items:start}
 .dl{display:flex;flex-direction:column;gap:4px}
 .dp{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:8px 12px;border-radius:9px;border:1.5px solid transparent;border-left:3px solid var(--z);background:var(--card-soft);cursor:pointer;transition:background .12s,border-color .12s}
@@ -195,6 +217,7 @@ select,.dn{background:var(--card);color:var(--tx);border:1px solid var(--line);b
 .nn.tk b{color:#55637a}
 .nn.cur path{fill:var(--gold);stroke:#fff}
 .nn.cur b{color:#0b1328}
+
 .tk-layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px}
 .tk-list{display:flex;flex-direction:column;gap:10px}
 .tk-card{padding:14px;border-radius:12px;background:var(--card-soft);border-left:3px solid var(--accent)}
@@ -211,6 +234,7 @@ select,.dn{background:var(--card);color:var(--tx);border:1px solid var(--line);b
 .tk-side h4{font:700 13px Outfit;margin-bottom:10px}
 .tk-side .p{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line-soft)}
 .tk-side .p:last-child{border:0}
+
 .inj-list{display:flex;flex-direction:column;gap:10px}
 .inj-card{padding:14px;border-radius:12px;background:var(--card-soft);border-left:3px solid var(--bad)}
 .inj-card .h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -228,6 +252,7 @@ select,.dn{background:var(--card);color:var(--tx);border:1px solid var(--line);b
 .budget-bar u{display:block;height:100%;background:var(--ok);border-radius:9px;transition:width .3s}
 .budget-bar u.warn{background:var(--amb)}
 .budget-bar u.bad{background:var(--bad)}
+
 .ins-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .ins-card{padding:12px;border-radius:12px;background:var(--card-soft)}
 .ins-card .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -236,7 +261,8 @@ select,.dn{background:var(--card);color:var(--tx);border:1px solid var(--line);b
 .ins-card .desc{font-size:11px;color:var(--mu);margin-top:6px}
 .ins-card .adv{font-size:11px;color:var(--ok);margin-top:6px;font-weight:600}
 .ins-card .adv.warn{color:var(--amb)}
-.stats{padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto;min-height:0}
+
+.stats{padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .stats-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .kpi{background:var(--card-soft);border-radius:12px;padding:12px 14px;border-top:3px solid var(--gold);animation:fadeIn .35s ease-out both}
@@ -292,7 +318,8 @@ select,.dn{background:var(--card);color:var(--tx);border:1px solid var(--line);b
 .contract-list .c{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:var(--card)}
 .contract-list .c .y{font:700 12px Outfit;color:var(--gold-deep)}
 .contract-list .c .n{font-size:11.5px;color:var(--tx-soft)}
-.train{padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto;min-height:0}
+
+.train{padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
 .train-head{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}
 .coach-card{background:var(--card-soft);border-radius:12px;padding:14px;display:flex;gap:12px;align-items:center}
 .coach-info{flex:1;min-width:0}
@@ -323,17 +350,166 @@ select,.dn{background:var(--card);color:var(--tx);border:1px solid var(--line);b
 .tcard .plabel{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mu);margin-top:3px}
 .tcard .plabel b{color:var(--tx)}
 .tcard.auto{border-left-color:var(--gold)}
+
+/* ── Nueva Leyenda de Demarcaciones ── */
+.legend-demo-panel {
+  display: flex; align-items: center; gap: 20px; padding: 12px 18px;
+  background: linear-gradient(180deg, var(--card) 0%, var(--card-soft) 100%);
+  border-radius: 12px; margin: 0 10px 10px 10px;
+  border: 1px solid var(--line); flex-wrap: wrap;
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+.legend-demo-title {
+  font-size: 11px; font-weight: 800; color: var(--tx-soft);
+  text-transform: uppercase; letter-spacing: .08em; margin-right: 4px;
+}
+.legend-badges {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.legend-pill {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 12px 4px 4px; border-radius: 99px;
+  background: rgba(0,0,0,.25); border: 1px solid var(--line-soft);
+  font-size: 12px; font-weight: 600; color: var(--tx-soft);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+}
+.legend-pill b {
+  display: grid; place-items: center;
+  width: 24px; height: 24px; border-radius: 50%;
+  font-size: 9px; font-weight: 800; color: #0b1328;
+}
+.legend-pill.POR b { background: var(--POR); box-shadow: 0 0 10px rgba(224,181,58,.4); }
+.legend-pill.DEF b { background: var(--DEF); box-shadow: 0 0 10px rgba(91,141,239,.4); }
+.legend-pill.MED b { background: var(--MED); box-shadow: 0 0 10px rgba(62,207,148,.4); }
+.legend-pill.DEL b { background: var(--DEL); box-shadow: 0 0 10px rgba(242,140,74,.4); }
+.legend-pill span { color: var(--tx); font-weight: 500; }
+
+.staff-img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex: none; }
+
 @media(max-height:760px){.tbl td{height:clamp(22px,3.2vh,28px)}.pc{padding:10px 12px;gap:8px}.avg{padding:10px 13px;gap:8px}.bar{padding:7px 12px}}
-@media(max-width:980px){body{overflow:auto}#app{height:auto}.main{grid-template-columns:1fr}.pw{height:560px;flex:none}.bench{grid-template-columns:1fr}.bx{max-height:300px}.foot{flex-wrap:wrap;white-space:normal}.dgrid{grid-template-columns:1fr}.tabs{overflow-x:auto;max-width:100%}.stats-grid{grid-template-columns:1fr}.stats-kpis{grid-template-columns:1fr 1fr}.tk-layout{grid-template-columns:1fr}.train-head{grid-template-columns:1fr}}
+@media(max-width:1100px){ .summary-dashboard{grid-template-columns:1fr 1fr} }
+@media(max-width:980px){body{overflow:auto}#app{height:auto}.main{grid-template-columns:1fr}.pitch{height:100%}.bench{grid-template-columns:1fr}.foot{flex-wrap:wrap;white-space:normal}.dgrid{grid-template-columns:1fr}.tabs{overflow-x:auto;max-width:100%}.stats-grid{grid-template-columns:1fr}.stats-kpis{grid-template-columns:1fr 1fr}.tk-layout{grid-template-columns:1fr}.train-head{grid-template-columns:1fr}.summary-dashboard{grid-template-columns:1fr}}
 button:focus-visible,select:focus-visible,.dn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:#3a4860;border-radius:4px}
-::-webkit-scrollbar-thumb:hover{background:#4a5a75}
+::-webkit-scrollbar-thumb{background:#4a5a75;border-radius:5px;border:2px solid var(--bg-grad)}
+::-webkit-scrollbar-thumb:hover{background:#5b6e8c}
+
+/* [PCF7] simetría inferior + cero scroll global en integrado:
+   - .main estira ambas columnas al mismo fondo (align stretch)
+   - el campo flexiona dentro del lateral y la lista de no convocados
+     dentro de la izquierda — el aire se reparte en zonas útiles
+   - en integrado (body.integrado) el conjunto cabe en el viewport:
+     se compacta lo redundante y nada exige scroll de página */
+.col{min-height:0}
+.pw{min-height:230px}
+.pitch svg{position:absolute;inset:0;width:100%;height:100%}
+.bench{flex:1;min-height:0;display:grid}
+.bench .bx{min-height:0}
+.bench .bl{max-height:none;flex:1}
+body.integrado .tabs{display:none}
+body.integrado header.top{display:none}
+
+body.integrado{gap:6px;padding:6px 10px}
+body.integrado .main{gap:8px}
+body.integrado .col{gap:6px}
+body.integrado .card{border-radius:10px}
+body.integrado .legend-demo-panel{padding:4px 8px}
+body.integrado .legend-demo-title{font-size:10px}
+body.integrado .legend-pill{padding:1px 6px;font-size:10px}
+body.integrado .tbl th{padding:4px 5px;font-size:10px}
+body.integrado .tbl td{padding:3px 5px;font-size:11px}
+body.integrado .bar{padding:5px 9px}
+body.integrado .bl .bi{padding:3px 6px}
+body.integrado .summary-dashboard{padding:6px 8px;gap:6px}
+body.integrado .dash-row{font-size:11px;padding:1px 0}
+body.integrado .dash-title{font-size:10.5px;margin-bottom:2px}
+body.integrado .avg{padding:8px 12px}
+body.integrado .pw{min-height:190px}
+body.integrado .foot{padding:4px 6px;font-size:11px;flex:none}
+body.integrado .pc{padding:8px 10px}
+body.integrado .pc .mt{padding:6px 8px}
+
+/* compactación de precisión: todo cabe en la altura disponible repartiendo
+   el aire entre campo y banquillo, sin aplastar ninguna zona a cero */
+.bench{min-height:118px}
+body.integrado .legend-demo-panel{padding:2px 8px 4px}
+body.integrado .legend-demo-title{display:none}
+body.integrado .legend-badges{gap:3px}
+body.integrado .legend-pill{padding:0 5px;font-size:9.5px;line-height:16px}
+body.integrado .tbl th{padding:3px 4px;font-size:9.5px}
+body.integrado .tbl td{padding:2px 4px;font-size:10.5px}
+body.integrado .bench{min-height:118px}
+body.integrado .bl .bi{padding:2px 5px;font-size:10.5px}
+body.integrado .bx .bh{padding:4px 8px;font-size:10px}
+body.integrado .summary-dashboard{padding:5px 8px;gap:4px}
+body.integrado .dash-row{font-size:10.5px;padding:0;line-height:17px}
+body.integrado .dash-title{font-size:10px;margin-bottom:1px}
+body.integrado .moral-ring{width:14px;height:14px}
+body.integrado .avg{padding:5px 12px}
+body.integrado .avg .avt{margin-bottom:2px}
+body.integrado .avg .ln{gap:4px}
+body.integrado .avg .ln>div{font-size:10px;padding:2px 4px}
+body.integrado aside.col>.card.avg:nth-child(2){padding:8px 12px;gap:6px}
+body.integrado aside.col>.card.avg:nth-child(2) .staff-img,
+body.integrado aside.col>.card.avg:nth-child(2) .av{width:38px!important;height:38px!important}
+body.integrado aside.col>.card.avg:nth-child(2) .avt{margin-bottom:0}
+body.integrado .pc{padding:6px 10px}
+body.integrado .pc .ph{margin-bottom:4px}
+body.integrado .pc .st{gap:2px;margin:4px 0}
+body.integrado .pc .st .u,.pc .st u{height:3px}
+body.integrado .pc .fr{margin:2px 0}
+body.integrado .pc .mt{padding:4px 8px;font-size:10.5px}
+body.integrado .pw{min-height:150px}
+
+/* franja de medias horizontal y asistente compacto — el aire es del campo */
+body.integrado aside.col>.card.avg:first-child{padding:4px 12px}
+body.integrado aside.col>.card.avg:first-child .avt{display:flex;align-items:baseline;gap:8px;margin:0}
+body.integrado aside.col>.card.avg:first-child .avt .mb{font-size:17px}
+body.integrado aside.col>.card.avg:first-child .avt span:first-child{font-size:10.5px}
+body.integrado aside.col>.card.avg:first-child .ln{display:flex;gap:5px;margin-top:3px}
+body.integrado aside.col>.card.avg:first-child .ln>div{flex:1;font-size:9.5px;padding:1px 4px}
+body.integrado aside.col>.card.avg:nth-child(2){padding:6px 12px;gap:5px}
+body.integrado aside.col>.card.avg:nth-child(2) .avt{margin:0;font-size:10px}
+body.integrado aside.col>.card.avg:nth-child(2)>div:nth-child(2){gap:8px}
+body.integrado aside.col>.card.avg:nth-child(2) b{font-size:12px}
+body.integrado aside.col>.card.avg:nth-child(2) .lo{font-size:10px}
+body.integrado aside.col>.card.avg:nth-child(2)>div:nth-child(3),
+body.integrado aside.col>.card.avg:nth-child(2)>div:nth-child(4){margin-top:0}
+body.integrado aside.col>.card.avg:nth-child(2) .it{padding:3px 7px;font-size:10.5px}
+body.integrado .pc{padding:5px 10px}
+body.integrado .pc .ph{gap:8px}
+body.integrado .pc .ph .av,body.integrado .pc .ph>span:first-child{width:42px;height:42px}
+body.integrado .pc .st{font-size:9.5px}
+body.integrado .pc .st i{height:3px}
+body.integrado .pc .fr{font-size:10px}
+body.integrado .pc .mt{font-size:10px;padding:3px 8px}
+/* la columna izquierda también aprieta: tabla y panel resumen */
+body.integrado .tbl td{padding:1px 4px;font-size:10px}
+
+/* la descripción del segundo vive en el tooltip en integrado — la franja
+   queda en una línea; la ficha de jugador aprieta sus barras y la tira de
+   medias se compacta a una fila real */
+body.integrado .asst2 .lo{display:none}
+body.integrado .asst2{padding:4px 10px}
+body.integrado aside.col>.card.avg:first-child{padding:3px 10px}
+body.integrado aside.col>.card.avg:first-child .avt .mb{font-size:15px}
+body.integrado aside.col>.card.avg:first-child .ln>div{font-size:9px;padding:0 3px}
+body.integrado .pc .st>div{margin:1px 0}
+body.integrado .pc .st span{font-size:9px}
+body.integrado .pc .ph .w b{font-size:12px}
+body.integrado .pc .ph small{font-size:9.5px}
+body.integrado .pc .fit{font-size:9.5px}
+body.integrado .summary-dashboard{padding:4px 8px}
+body.integrado .dash-row{line-height:15px;font-size:10px}
+
+
+.asst2{padding:6px 12px}
+body.integrado .asst2{padding:5px 12px}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app" class="ali-v2"></div>
 <div id="toast" role="status"></div>
 <script>
 (function(){
@@ -376,46 +552,38 @@ const RAW=[
 [24,18,'Brahim','MAR','UE·ES',26,'MP',['ED','MI'],'Regateador Vertical',82,86,78,48,81,88,79,72,82,3,'35M €','4,0M €','2028','95M €','Lesión · 2 sem']
 ];
 const PL={};RAW.forEach(r=>{const o={};K.forEach((k,i)=>o[k]=r[i]);o.z=Z(o.pos);PL[o.id]=o});
-/* [PCF7] verdad dinámica sembrada por el puente: cabecera, pie y staff.
-   Los valores aquí son los de la demo standalone; el juego los pisa. */
-const DYN={
- club:'Real Unión CF',crest:'RU',next:'J14 vs Atlético Capital · Dom 23 Ago',
- convTotal:24,racha:['V','V','E','V','V'],moral:88,edadMedia:'26,4',ext:'1/3',
- fisioNombre:null,segundoNombre:null,segundoDesc:null,prepNivel:0
-};
 const F={
 '4-4-2 rombo':[['POR',50,90],['LI',14,72],['DFC',37,76],['DFC',63,76],['LD',86,72],['MCD',50,60],['MI',20,45],['MD',80,45],['MP',50,31],['DC',37,14],['DC',63,14]],
 '4-3-3':[['POR',50,90],['LI',14,72],['DFC',37,76],['DFC',63,76],['LD',86,72],['MCD',50,58],['MC',28,44],['MC',72,44],['EI',16,18],['DC',50,12],['ED',84,18]],
 '4-4-2':[['POR',50,90],['LI',14,72],['DFC',37,76],['DFC',63,76],['LD',86,72],['MI',14,48],['MC',38,52],['MC',62,52],['MD',86,48],['DC',37,15],['DC',63,15]],
 '3-5-2':[['POR',50,90],['DFC',27,76],['DFC',50,79],['DFC',73,76],['LI',10,50],['MC',32,50],['MCD',50,61],['MC',68,50],['LD',90,50],['DC',37,15],['DC',63,15]]
 };
-/* Staff fijo (no editable) */
 const STAFF={
- assistant:{id:'a1',name:'Luis Aragonés',role:'Segundo entrenador',strengths:['Demarcaciones','Táctica'],posSec:.96,posOut:.86,desc:'Experto en acomodar jugadores fuera de su puesto. Las secundarias apenas restan.',color:'#5b8def'},
- physio:{id:'f1',name:'Dr. Martín Santos',role:'Fisioterapeuta jefe',strengths:['Recuperación','Prevención'],trainSlots:6,bonusTrain:1.1,desc:'6 jugadores en entrenamiento individual. +10% velocidad de progreso.',color:'#4ade80',coat:'#e8edf5'}
+ assistant:{id:'a1',name:'Luis Aragonés',role:'Segundo entrenador',strengths:['Demarcaciones','Táctica'],posSec:.96,posOut:.86,desc:'Experto en acomodar jugadores fuera de su puesto. Las secundarias apenas restan.',img:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80'},
+ physio:{id:'f1',name:'Dr. Martín Santos',role:'Fisioterapeuta jefe',strengths:['Recuperación','Prevención'],trainSlots:6,bonusTrain:1.1,desc:'6 jugadores en entrenamiento individual. +10% velocidad de progreso.',img:'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=150&q=80'}
 };
 /* [PCF7] las categorías reales del motor (TRAIN_CATS en league.js) con
-   los nombres canónicos del juego — la página es la capa visual de ese
-   sistema, no uno paralelo. */
+   su nombre de toda la vida — el progreso lo gobierna trainWeek al pasar
+   la jornada, nada de progresión local de mentira. */
 const TRAIN_TYPES=[
- {id:'GEN',name:'General',stat:null},
- {id:'EF',name:'E. forma',stat:'en'},
- {id:'VE',name:'Velocidad',stat:'vel'},
- {id:'RE',name:'Resistencia',stat:'res'},
- {id:'CA',name:'Calidad',stat:null},
- {id:'PO',name:'Portero',stat:null},
- {id:'PA',name:'Pase',stat:'pa'},
- {id:'AG',name:'Regate',stat:'rg'},
- {id:'FE',name:'Remate',stat:'rm'},
- {id:'EN',name:'Entradas',stat:'def'},
- {id:'TI',name:'Tiro',stat:'rm'}
+ {id:'GEN',name:'General',stat:null,desc:'Reparte en el punto más flojo.'},
+ {id:'EF',name:'E. forma',stat:'en',desc:'Recupera forma física en vez de atributos.'},
+ {id:'VE',name:'Velocidad',stat:'vel',desc:'Trabajo de explosividad y sprint.'},
+ {id:'RE',name:'Resistencia',stat:'res',desc:'Fondo físico para aguantar los noventa.'},
+ {id:'CA',name:'Calidad',stat:'pa',desc:'Técnica individual general.'},
+ {id:'PO',name:'Portero',stat:'def',desc:'Trabajo específico de porteros.'},
+ {id:'PA',name:'Pase',stat:'pa',desc:'Precisión en el pase y visión de juego.'},
+ {id:'AG',name:'Regate',stat:'rg',desc:'Mejora el control y el regate en corto.'},
+ {id:'FE',name:'Remate',stat:'rm',desc:'Especialización en definición.'},
+ {id:'EN',name:'Entradas',stat:'def',desc:'Mejora la colocación y el uno contra uno.'},
+ {id:'TI',name:'Tiro',stat:'rm',desc:'Puntería en los lanzamientos.'}
 ];
 const T_KEYS=TRAIN_TYPES.reduce((a,t)=>{a[t.id]=t;return a},{});
 const TRAIN_POOL={
  POR:['PO','EF','GEN'],
- DEF:['EN','VE','EF','GEN','PA'],
+ DEF:['EN','VE','RE','GEN','PA'],
  MED:['PA','AG','EF','GEN','EN','VE'],
- DEL:['TI','FE','AG','VE','EF','GEN']
+ DEL:['FE','TI','AG','VE','EF','GEN']
 };
 const S={
  tab:'alineacion',form:'4-4-2 rombo',
@@ -429,7 +597,7 @@ const S={
  tk:{penalties:10,freeKicks:2,leftCorner:2,rightCorner:13},
  ins:{1:3,2:2,3:2,4:2,5:1,6:3,7:3,8:2,9:1,10:3,11:3,23:2,24:2}
 };
-Object.values(PL).forEach(p=>{if(!S.train[p.id])S.train[p.id]={type:'general',prog:0}});
+Object.values(PL).forEach(p=>{if(!S.train[p.id])S.train[p.id]={type:'',prog:0}});
 const INS=[
  {name:'Sin seguro',prem:0,cover:0,txt:'Sin cobertura. Cualquier lesión se paga íntegra.'},
  {name:'Básica (50%)',prem:120000,cover:.5,txt:'Cubre el 50% del coste de tratamiento.'},
@@ -437,86 +605,63 @@ const INS=[
  {name:'Total (100%)',prem:650000,cover:1,txt:'Cubre íntegro el coste del tratamiento y la ficha durante la baja.'}
 ];
 const isInj=p=>!!p.injury&&p.injury!=='Alta médica inminente';
-/* [PCF7] el staff lo siembra el puente con los empleados reales del club
-   (segundo/médico/preparador contratados) o el placeholder honesto. */
 const assistant=()=>STAFF.assistant;
 const physio=()=>STAFF.physio;
+/* [PCF7] DYN — la cabecera, el pie y el dashboard los computa el puente
+   con la verdad del modelo en cada siembra. */
+const DYN={club:'',crest:'',next:'',convTotal:24,racha:[],moral:0,edadMedia:'—',ext:'0/3',
+ fisioNombre:null,segundoNombre:null,segundoDesc:null,prepNivel:0,prepNombre:null,
+ trainCount:0,trainMax:30,estadoFisico:'',gf:null,gc:null,pcero:null,fairplay:''};
 function seedStaff(){
- if(DYN.segundoNombre){STAFF.assistant={...STAFF.assistant,name:DYN.segundoNombre,desc:DYN.segundoDesc||STAFF.assistant.desc}}
- if(DYN.fisioNombre){STAFF.physio={...STAFF.physio,name:DYN.fisioNombre}}
- /* el entrenamiento lo gobierna el PREPARADOR del club, no el fisio:
-    identidad propia si lo hay contratado; si no, la plantilla sola */
+ if(DYN.segundoNombre){STAFF.assistant={...STAFF.assistant,name:DYN.segundoNombre,desc:DYN.segundoDesc||STAFF.assistant.desc,img:null}}
+ if(DYN.fisioNombre){STAFF.physio={...STAFF.physio,name:DYN.fisioNombre,img:null}}
+ /* el entrenamiento lo gobierna el PREPARADOR del club, no el fisio */
  if(DYN.prepNombre){STAFF.prep={...STAFF.physio,name:DYN.prepNombre,role:'Preparador físico'}}
  else{STAFF.prep={...STAFF.physio,name:'Sin preparador',role:'La plantilla se ejercita sola'}}
 }
-STAFF.prep={...STAFF.physio};
+STAFF.prep={...STAFF.physio,role:'Preparador físico'};
+/* avatar generado para staff (nada de fotos de desconocidos de stock) */
+function staffAvatarSvg(st,size){
+ const pseudo={id:st.id,name:st.name,num:''};
+ return playerAvatar(pseudo,'MED',size);
+}
 /* [PCF7] fit por zonas honesto: los slots de nuestras formaciones son
    gruesos (POR/DEF/MED/DEL) y la evidencia fina vive en el jugador
-   (pos/sec de la evidencia pf/pf2 de los packs). Las penalizaciones son
-   fijas y documentadas — el rango típico que cobra el motor geométrico
-   de afinidad (§ proXiAffinity en league.js); no dependen de staff
-   porque ningún empleado del modelo las suaviza. */
+   (pos/sec de pf/pf2 de los packs). Penalizaciones fijas documentadas —
+   el rango típico del motor geométrico de afinidad — que NO dependen de
+   staff porque ningún empleado del modelo las suaviza. */
 const ZONA_DE={'POR':'POR','LD':'DEF','LI':'DEF','DFC':'DEF','DEF':'DEF','ED':'DEL','EI':'DEL','DC':'DEL','DEL':'DEL','MED':'MED','MC':'MED','MCD':'MED','MD':'MED','MI':'MED','MP':'MED'};
-const zonaDe=p=>ZONA_DE[p]||'MED';
+function zonaDe(p2){return ZONA_DE[p2]||'MED'}
 function fit(p,slot){
- const pr=p.pos,zs=zonaDe(slot),zp=zonaDe(pr);
- if(zs===zp)return{lv:'natural',f:1,pct:100,b:slot,t:'Posición natural'};
- if((p.sec||[]).some(x=>zonaDe(x)===zs)){const f=0.96;return{lv:'secondary',f,pct:96,b:'◆ '+pr+'→'+slot,t:'Secundaria (−4%)'}}
- const f=0.86;return{lv:'out',f,pct:86,b:'▲ '+pr+'→'+slot,t:'Fuera de puesto (−14%)'}}
+ const pr=p.pos;
+ if(pr===slot)return{lv:'natural',f:1,pct:100,b:slot,t:'Posición natural'};
+ if(p.sec.includes(slot)){const f=.96;return{lv:'secondary',f,pct:Math.round(f*100),b:'◆ '+pr+'→'+slot,t:'Secundaria ('+(Math.round((1-f)*100))+'%)'}}
+ /* slots gruesos: si la zona fina del jugador coincide con la zona del
+    slot, es su demarcación a efectos de juego — natural sin penalizar */
+ if(zonaDe(pr)===zonaDe(slot))return{lv:'natural',f:1,pct:100,b:slot,t:'Posición natural'};
+ if(p.sec.some(x=>zonaDe(x)===zonaDe(slot))){const f=.96;return{lv:'secondary',f,pct:Math.round(f*100),b:'◆ '+pr+'→'+slot,t:'Secundaria ('+(Math.round((1-f)*100))+'%)'}}
+ return{lv:'out',f:.86,pct:86,b:'▲ '+pr+'→'+slot,t:'Fuera de puesto (14%)'}}
 const eff=(p,s)=>Math.round(p.media*fit(p,s).f);
 const slotOf=id=>{const i=S.xi.indexOf(id);return i<0?null:F[S.form][i][0]};
 const numVal=v=>parseFloat(String(v).replace(/[^\d.,]/g,'').replace(',','.'))||0;
 /* banderas */
 const st=(c,v)=>`<svg viewBox="0 0 24 16" preserveAspectRatio="none">${c.map((x,i)=>v?`<rect x="${i*24/c.length}" width="${24/c.length+.1}" height="16" fill="${x}"/>`:`<rect y="${i*16/c.length}" width="24" height="${16/c.length+.1}" fill="${x}"/>`).join('')}</svg>`;
-const st2=(c,v)=>`<svg viewBox="0 0 24 16" preserveAspectRatio="none">${c.map((x,i)=>v?`<rect x="${i*24/c.length}" width="${24/c.length+.1}" height="16" fill="${x}"/>`:`<rect y="${i*16/c.length}" width="24" height="${16/c.length+.1}" fill="${x}"/>`).join('')}</svg>`;
-const nordic=(bg,cross,inner)=>`<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="${bg}"/><rect x="5.5" width="5" height="16" fill="${cross}"/><rect y="5.5" width="24" height="5" fill="${cross}"/>${inner?`<rect x="7" width="2" height="16" fill="${inner}"/><rect y="7" width="24" height="2" fill="${inner}"/>`:''}</svg>`;
-/* [PCF7] cobertura comprehensiva: artes finas + generadores geométricos
-   honestos para el vocabulario real de los packs (la evidencia llega
-   salvaje y la siembra la normaliza). Sin arte → neutra punteada, jamás
-   disfrazada de otra nacionalidad. */
-const FL={ESP:st2(['#c60b1e','#ffc400','#c60b1e']),FRA:st2(['#0055a4','#fff','#ef4135'],1),BEL:st2(['#000','#fae042','#ed2939'],1),HOL:st2(['#ae1c28','#fff','#21468b']),ALE:st2(['#000','#dd0000','#ffce00']),UCR:st2(['#0057b7','#ffd700']),URU:st2(['#fff','#4aa3df','#fff','#4aa3df','#fff']),
-ITA:st2(['#009246','#fff','#ce2b37'],1),MEX:st2(['#006847','#fff','#ce1126'],1),RUS:st2(['#fff','#0039a6','#d52b1e']),ROM:st2(['#002b7f','#fcd116','#ce1126'],1),
-CRO:st2(['#ff0000','#fff','#171796']),SCG:st2(['#003893','#fff','#de0000']),SRB:st2(['#c6363c','#0c4076','#fff']),PAR:st2(['#d52b1e','#fff','#0038a8']),
-CMR:st2(['#007a5e','#ce1126','#fcd116'],1),NGA:st2(['#008751','#fff','#008751'],1),CIV:st2(['#f77f00','#fff','#009e60'],1),IRL:st2(['#169b62','#fff','#ff883e'],1),
-PER:st2(['#d91023','#fff','#d91023'],1),BOL:st2(['#d52b1e','#f9e300','#007934']),VEN:st2(['#fcd116','#003893','#ce1126']),
-SVK:st2(['#fff','#0b4ea2','#ee1c25']),HUN:st2(['#cd2a3e','#fff','#436f4d']),EGY:st2(['#ce1126','#fff','#000']),IRN:st2(['#239f40','#fff','#da0000']),
-AZE:st2(['#00b5e2','#ef3340','#509e2f']),LIT:st2(['#fdb913','#006a44','#c1272d']),SLO:st2(['#fff','#005da4','#ed1c24']),
-ARG:st2(['#75aadb','#fff','#75aadb']),AUT:st2(['#ed2939','#fff','#ed2939']),
-SWE:nordic('#006aa7','#fecc00'),NOR:nordic('#ba0c2f','#fff','#00205b'),DEN:nordic('#c60c30','#fff'),FIN:nordic('#fff','#002f6c'),ISL:nordic('#02529c','#fff','#dc1e35'),
-POR:'<svg viewBox="0 0 24 16"><rect width="9" height="16" fill="#006600"/><rect x="9" width="15" height="16" fill="#ff0000"/><circle cx="9" cy="8" r="3.5" fill="#ffcc00"/></svg>',
+const FL={ESP:st(['#c60b1e','#ffc400','#c60b1e']),FRA:st(['#0055a4','#fff','#ef4135'],1),BEL:st(['#000','#fae042','#ed2939'],1),HOL:st(['#ae1c28','#fff','#21468b']),ALE:st(['#000','#dd0000','#ffce00']),UCR:st(['#0057b7','#ffd700']),POR:st(['#006600','#ff0000','#ff0000'],1),URU:st(['#fff','#4aa3df','#fff','#4aa3df','#fff']),
 BRA:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#009c3b"/><path d="M12 2l9 6-9 6-9-6z" fill="#ffdf00"/><circle cx="12" cy="8" r="3.3" fill="#002776"/></svg>',
 ING:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect x="10" width="4" height="16" fill="#cf142b"/><rect y="6" width="24" height="4" fill="#cf142b"/></svg>',
 TUR:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#e30a17"/><circle cx="10" cy="8" r="3.8" fill="#fff"/><circle cx="11.2" cy="8" r="3" fill="#e30a17"/></svg>',
 MAR:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#c1272d"/><circle cx="12" cy="8.3" r="3.6" fill="none" stroke="#006233" stroke-width="1.1"/></svg>',
-COL:'<svg viewBox="0 0 24 16"><rect width="24" height="8" fill="#fcd116"/><rect y="8" width="24" height="4" fill="#003893"/><rect y="12" width="24" height="4" fill="#ce1126"/></svg>',
-ECU:'<svg viewBox="0 0 24 16"><rect width="24" height="8" fill="#fcd116"/><rect y="8" width="24" height="4" fill="#003893"/><rect y="12" width="24" height="4" fill="#ce1126"/></svg>',
-JPN:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="4" fill="#bc002d"/></svg>',
-SUI:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#da291c"/><rect x="10" y="3.5" width="4" height="9" fill="#fff"/><rect x="7.5" y="6" width="9" height="4" fill="#fff"/></svg>',
-POL:'<svg viewBox="0 0 24 16"><rect width="24" height="8" fill="#fff"/><rect y="8" width="24" height="8" fill="#dc143c"/></svg>',
-CZE:'<svg viewBox="0 0 24 16"><rect width="24" height="8" fill="#fff"/><rect y="8" width="24" height="8" fill="#d7141a"/><polygon points="0,0 10,8 0,16" fill="#11457e"/></svg>',
-GRE:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#0d5eaf"/><rect y="2" width="24" height="1.4" fill="#fff"/><rect y="5.4" width="24" height="1.4" fill="#fff"/><rect y="8.8" width="24" height="1.4" fill="#fff"/><rect y="12.2" width="24" height="1.4" fill="#fff"/><rect width="9" height="9" fill="#0d5eaf"/><rect x="3.5" width="2" height="9" fill="#fff"/><rect y="3.5" width="9" height="2" fill="#fff"/></svg>',
-SCO:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#005eb8"/><polygon points="0,0 3,0 24,13.5 24,16 21,16 0,2.5" fill="#fff"/><polygon points="24,0 21,0 0,13.5 0,16 3,16 24,2.5" fill="#fff"/></svg>',
-WAL:'<svg viewBox="0 0 24 16"><rect width="24" height="8" fill="#fff"/><rect y="8" width="24" height="8" fill="#00ab39"/></svg>',
-USA:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect y="0" width="24" height="2" fill="#b22234"/><rect y="4" width="24" height="2" fill="#b22234"/><rect y="8" width="24" height="2" fill="#b22234"/><rect y="12" width="24" height="2" fill="#b22234"/><rect width="10" height="8" fill="#3c3b6e"/></svg>',
-KSA:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#006c35"/><rect x="5" y="6.5" width="14" height="1.6" fill="#fff"/><rect x="6" y="10" width="12" height="1.2" fill="#fff"/></svg>',
-KOR:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><path d="M12 3.5a4.5 4.5 0 0 1 0 9z" fill="#cd2e3a"/><path d="M12 3.5a4.5 4.5 0 0 0 0 9z" fill="#0047a0"/></svg>',
-CHN:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#de2910"/><polygon points="4,2 4.9,4.7 7.7,4.7 5.5,6.4 6.3,9.1 4,7.4 1.7,9.1 2.5,6.4 0.3,4.7 3.1,4.7" fill="#ffde00"/></svg>',
-AUS:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#00247d"/><circle cx="17" cy="5" r="1.1" fill="#fff"/><circle cx="20" cy="8" r="1.1" fill="#fff"/><circle cx="17" cy="11" r="1.1" fill="#fff"/><circle cx="14" cy="8" r="1.1" fill="#fff"/></svg>',
-GHA:'<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#ce1126"/><rect y="5.4" width="24" height="5.3" fill="#fcd116"/><rect y="10.7" width="24" height="5.3" fill="#006b3f"/><polygon points="12,6 12.8,8 14.9,8 13.1,9.3 13.8,11.3 12,10 10.2,11.3 10.9,9.3 9.1,8 11.2,8" fill="#000"/></svg>',
-SEN:'<svg viewBox="0 0 24 16"><rect width="8" height="16" fill="#00853f"/><rect x="8" width="8" height="16" fill="#fdef42"/><rect x="16" width="8" height="16" fill="#e31b23"/><polygon points="12,6 12.8,8 14.9,8 13.1,9.3 13.8,11.3 12,10 10.2,11.3 10.9,9.3 9.1,8 11.2,8" fill="#00853f"/></svg>',
-BIH:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#002395"/><polygon points="8,0 20,12 20,16 15,16 4,4 4,0" fill="#fecb00"/></svg>',
-ALG:'<svg viewBox="0 0 24 16"><rect width="12" height="16" fill="#006233"/><rect x="12" width="12" height="16" fill="#fff"/><circle cx="12" cy="8" r="3.4" fill="#d21034"/><circle cx="12.9" cy="8" r="2.7" fill="#fff"/></svg>',
-TUN:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#e70013"/><circle cx="12" cy="8" r="4" fill="#fff"/><circle cx="12" cy="8" r="3" fill="#e70013"/><circle cx="12.8" cy="8" r="2.4" fill="#fff"/></svg>',
-ISR:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect width="24" height="2.6" y="1.6" fill="#0038b8"/><rect width="24" height="2.6" y="11.8" fill="#0038b8"/></svg>',
-KAZ:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#00afca"/><circle cx="12" cy="7" r="3" fill="#fec50c"/></svg>',
-UZB:'<svg viewBox="0 0 24 16"><rect width="24" height="5" fill="#0099b5"/><rect y="5.5" width="24" height="5" fill="#fff"/><rect y="11" width="24" height="5" fill="#1eb53a"/></svg>',
-CHI:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect y="8" width="24" height="8" fill="#d52b1e"/><rect width="8" height="8" fill="#0039a6"/><polygon points="4,1.5 4.9,4 7.5,4 5.4,5.5 6.2,8 4,6.5 1.8,8 2.6,5.5 0.5,4 3.1,4" fill="#fff"/></svg>',
-RSA:'<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#e03c31"/><rect y="10.6" width="24" height="5.4" fill="#001489"/><rect y="5.4" width="24" height="5.2" fill="#fff"/><polygon points="0,0 9,8 0,16" fill="#007749"/><polygon points="0,2.5 6.5,8 0,13.5" fill="#ffb81c"/></svg>',
-PAN:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect x="12" width="12" height="8" fill="#d21034"/><rect y="8" width="12" height="8" fill="#005293"/></svg>',
-EQG:'<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#3e9a00"/><rect y="5.4" width="24" height="5.3" fill="#fff"/><rect y="10.7" width="24" height="5.3" fill="#e32118"/><polygon points="0,0 8,8 0,16" fill="#0073ce"/></svg>',
-BLR:'<svg viewBox="0 0 24 16"><rect width="24" height="10.5" fill="#ce1720"/><rect y="10.5" width="24" height="5.5" fill="#007c30"/><rect width="3" height="16" fill="#fff"/></svg>',
-NEUTRO:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#334155"/><rect width="24" height="16" fill="none" stroke="#64748b" stroke-width="1" stroke-dasharray="2 2"/></svg>'};
-const flag=n=>`<span class="flag" title="${n||'—'}">${FL[n]||FL.NEUTRO}</span>`;
+ARG:st(['#75aadb','#fff','#75aadb']),COL:st(['#fcd116','#003893','#ce1126']),CHI:st(['#fff','#0039a6','#d52b1e']),PER:st(['#d91023','#fff','#d91023'],1),ECU:st(['#ffdd00','#034ea2','#ed1c24']),VEN:st(['#ffcc00','#00247d','#cf142b']),PAR:st(['#d52b1e','#fff','#0038a8']),BOL:st(['#d52b1e','#f9e300','#007934']),MEX:st(['#006847','#fff','#ce1126'],1),USA:st(['#b22234','#fff','#b22234','#fff','#b22234','#fff','#b22234']),
+NGA:st(['#008751','#fff','#008751'],1),CMR:st(['#007a5e','#ce1126','#fcd116'],1),SEN:st(['#00853f','#fdef42','#e31b23'],1),GHA:st(['#ce1126','#fcd116','#006b3f']),CIV:st(['#f77f00','#fff','#009e60'],1),ALG:st(['#006233','#fff'],1),TUN:st(['#e70013','#fff','#e70013']),EGY:st(['#ce1126','#fff','#000']),RSA:st(['#e03c31','#fff','#007749']),
+SWE:st(['#006aa7','#006aa7','#006aa7']),NOR:st(['#ba0c2f','#fff','#00205b']),DEN:st(['#c60c30','#fff','#c60c30']),FIN:st(['#fff','#002f6c','#fff']),ISL:st(['#02529c','#fff','#dc1e35']),
+POL:st(['#fff','#dc143c']),CZE:st(['#fff','#d7141a']),SVK:st(['#fff','#0b4ea2','#ee1c25']),HUN:st(['#ce2939','#fff','#477050']),ROM:st(['#002b7f','#fcd116','#ce1126'],1),BUL:st(['#fff','#00966e','#d62612']),GRE:st(['#0d5eaf','#fff','#0d5eaf']),CRO:st(['#ff0000','#fff','#171796']),SRB:st(['#c6363c','#0c4076','#fff']),SLO:st(['#fff','#005da4','#ed1c24']),BIH:st(['#002395','#ffd100','#002395']),AUT:st(['#ef3340','#fff','#ef3340']),SUI:st(['#ff0000','#fff','#ff0000']),IRL:st(['#169b62','#fff','#ff883e'],1),SCO:st(['#0065bf','#fff','#0065bf']),WAL:st(['#00ab39','#fff','#d21034']),
+RUS:st(['#fff','#0039a6','#d52b1e']),JPN:st(['#fff','#bc022d','#fff']),KOR:st(['#fff','#cd2e3a','#fff']),CHN:st(['#de2910','#ffde00','#de2910']),AUS:st(['#00008b','#fff','#00008b']),IRN:st(['#239f40','#fff','#da0000']),KSA:st(['#006c35','#fff','#006c35']),ISR:st(['#fff','#0038b8','#fff']),
+GEO:st(['#fff','#ff0000','#fff']),ARM:st(['#d90012','#0033a0','#f2a800']),AZE:st(['#00b5e2','#ef3340','#509e2f']),KAZ:st(['#00afca','#ffd100','#00afca']),UZB:st(['#1eb53a','#0099b5','#ce1126']),MLI:st(['#14b53a','#fcd116','#ce1126'],1),GUI:st(['#ce1126','#fcd116','#009460'],1),COD:st(['#007fff','#f7d618','#ce1021']),ANG:st(['#cc092f','#000','#cc092f']),ZAM:st(['#198a00','#ef7d00','#000']),ZIM:st(['#319208','#ffd200','#de2010']),
+CYP:st(['#fff','#0038a8','#fff']),EST:st(['#0072ce','#000','#fff']),LAT:st(['#9e3039','#fff','#9e3039']),LIT:st(['#fdb913','#006a44','#c1272d']),MKD:st(['#d20000','#ffe600','#d20000']),ALB:st(['#e41e20','#000','#e41e20']),MNE:st(['#c40308','#d3ae3b','#c40308']),MDA:st(['#003da5','#ffd100','#c1272d'],1),LUX:st(['#ed2939','#fff','#00a1de']),MLT:st(['#fff','#cf142b'],1),CRC:st(['#002b7f','#fff','#ce1126']),PAN:st(['#fff','#d21034','#005293']),JAM:st(['#000','#fed100','#009b3a']),CAN:st(['#ff0000','#fff','#ff0000'],1),HON:st(['#0073cf','#fff','#0073cf']),
+SWZ:st(['#3e5eb9','#ffd900','#b10c0c']),TOG:st(['#006a4e','#ffce00','#d21034']),BEN:st(['#008751','#fcd116','#e8112d']),BFA:st(['#ef2b2d','#009e49','#fcd116']),GAB:st(['#009e60','#fcd116','#3a75c4']),CGO:st(['#009543','#fbde4a','#dc241f']),LBR:st(['#bf0a30','#fff','#002868']),SLE:st(['#1eb53a','#fff','#0072c6']),
+SCG:st(['#003893','#fff','#de0000'])};
+const FL_NEUTRA='<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#334155"/><rect x="1" y="1" width="22" height="14" fill="none" stroke="#64748b" stroke-width="1" stroke-dasharray="3 2"/></svg>';
+const flag=n=>`<span class="flag" title="${n||'sin nacionalidad en la evidencia'}">${FL[n]||FL_NEUTRA}</span>`;
 const natp=p=>p.ex?`<span class="nat">${p.ex}</span>`:'';
 const hv=v=>v>=88?'hi':v<70?'lo':'';
 function forma(p){if(p.goals>=8)return{cls:'up',ico:'↑'};if(p.en>=90)return{cls:'up',ico:'↑'};if(p.en<70)return{cls:'down',ico:'↓'};return{cls:'eq',ico:'→'}}
@@ -528,17 +673,22 @@ function swap(a,b){if(a===b)return false;const la=loc(a),lb=loc(b),pa=PL[a],pb=P
 function autofill(keep){const pool=[...S.xi,...S.bench].filter(id=>!isInj(PL[id])),used=new Set(),old=S.xi.slice();
  S.xi=F[S.form].map(s=>{let best=null,bs=-1;pool.forEach(id=>{if(used.has(id))return;const sc=eff(PL[id],s[0])+(keep&&old.includes(id)?2:0);if(sc>bs){bs=sc;best=id}});used.add(best);return best});
  S.bench=pool.filter(id=>!used.has(id)).sort((a,b)=>PL[b].media-PL[a].media)}
+function autoCall(){const all=Object.values(PL).filter(p=>!isInj(p)).sort((a,b)=>b.media-a.media).map(p=>p.id);
+ S.xi=all.slice(0,11);
+ S.bench=all.slice(11,20);
+ S.out=Object.values(PL).filter(p=>!S.xi.includes(p.id)&&!S.bench.includes(p.id)).map(p=>p.id);
+ autofill(true);}
 
 function pickTrainFor(p){
  if(isInj(p))return 'EF';
  const pool=TRAIN_POOL[p.z]||TRAIN_POOL.MED;
- const statMap={EF:'en',GEN:null,TI:'rm',FE:'rm',EN:'def',VE:'vel',AG:'rg',PA:'pa'};
+ const statMap={EF:'en',GEN:null,TI:'rm',FE:'rm',EN:'def',VE:'vel',RE:'res',AG:'rg',PA:'pa',CA:'pa',PO:'def'};
  let best=pool[0],bestVal=999;
  pool.forEach(t=>{
   const k=statMap[t];
   let v;
   if(k==null){v=Math.min(p.vel,p.res,p.def,p.pa,p.rg,p.rm)}
-  else{v=p[k]||70}
+  else{v=p[k]}
   if(t==='EF'&&p.en<80)v-=10;
   if(p.z==='DEL'&&(t==='TI'||t==='FE'))v-=3;
   if(p.z==='DEF'&&t==='EN')v-=3;
@@ -635,60 +785,6 @@ function playerAvatarSvg(p,z,size=54){
   </g>
  </g>
  </svg>`}
-function staffAvatar(s,size=54,kind='coach'){
- const h=hash(s.id+s.name);
- const skin=SKIN[h%SKIN.length];
- const hair=HAIR[(h>>3)%HAIR.length];
- const isOld=/Aragonés|Antić|Santos/.test(s.name);
- const hairCol=isOld?'#c9c2b5':hair;
- const uid='sv'+s.id;
- const suit=kind==='physio'?(s.coat||'#e8edf5'):'#1a2233';
- const shirt=kind==='physio'?'#3a4860':'#e8edf5';
- const tie='#5b8def';
- return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" style="border-radius:12px;flex:none;overflow:hidden">
- <defs>
-  <radialGradient id="sbgr${uid}" cx=".5" cy=".2" r=".9"><stop offset="0" stop-color="#33445e"/><stop offset="1" stop-color="#141b28"/></radialGradient>
-  <linearGradient id="sskn${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${skin}"/><stop offset="1" stop-color="${skin}" stop-opacity=".85"/></linearGradient>
-  <clipPath id="sclip${uid}"><rect width="64" height="64" rx="12"/></clipPath>
- </defs>
- <g clip-path="url(#sclip${uid})">
-  <rect width="64" height="64" fill="url(#sbgr${uid})"/>
-  <circle cx="32" cy="26" r="20" fill="${s.color}" opacity=".1"/>
-  <path d="M8 64c0-12 9-19 24-19s24 7 24 19z" fill="${suit}"/>
-  <path d="M24 46l8 6 8-6v18h-16z" fill="${shirt}"/>
-  ${kind==='physio'?`
-    <path d="M22 46l10 7v11H14c0-10 4-15 8-18z" fill="${suit}" opacity=".9"/>
-    <path d="M42 46l-10 7v11h18c0-10-4-15-8-18z" fill="${suit}" opacity=".9"/>
-    <path d="M26 48c-2 6 2 10 6 10s8-4 6-10" stroke="#2a364b" stroke-width="1.6" fill="none"/>
-    <circle cx="26" cy="47" r="1.4" fill="#2a364b"/>
-    <circle cx="38" cy="47" r="1.4" fill="#2a364b"/>
-  `:`
-    <path d="M30 47h4l1 5-3 8-3-8z" fill="${tie}"/>
-    <path d="M24 46l8 6-2 3-6-9z" fill="#000" opacity=".2"/>
-    <path d="M40 46l-8 6 2 3 6-9z" fill="#000" opacity=".2"/>
-  `}
-  <path d="M27 38c0 3 2 5 5 5s5-2 5-5v-3H27z" fill="${skin}"/>
-  <ellipse cx="20.5" cy="27" rx="2.6" ry="3.4" fill="${skin}"/>
-  <ellipse cx="43.5" cy="27" rx="2.6" ry="3.4" fill="${skin}"/>
-  <ellipse cx="32" cy="26" rx="11.5" ry="13" fill="url(#sskn${uid})"/>
-  <path d="M32 13c6 0 11 5 11 13s-5 13-11 13c4-3 6-7 6-13s-2-10-6-13z" fill="#000" opacity=".08"/>
-  ${isOld?`<path d="M21 23c0-8 5-11 11-11s11 3 11 11c-2-4-6-6-11-6s-9 2-11 6z" fill="${hairCol}"/><path d="M23 20c2-2 4-2 6-2" stroke="${hairCol}" stroke-width="1.2" fill="none" opacity=".7"/>`:
-   `<path d="M20.5 24c0-8 5-12 11.5-12s11.5 4 11.5 12c-2-5-6-7-11.5-7s-9.5 2-11.5 7z" fill="${hairCol}"/>`}
-  <path d="M25 23.5q3 -1 6 0" stroke="${hairCol}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-  <path d="M33 23.5q3 -1 6 0" stroke="${hairCol}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-  <ellipse cx="27.5" cy="27" rx="2.1" ry="1.5" fill="#fff"/>
-  <ellipse cx="36.5" cy="27" rx="2.1" ry="1.5" fill="#fff"/>
-  <circle cx="27.8" cy="27" r="1.1" fill="#2a1d12"/>
-  <circle cx="36.2" cy="27" r="1.1" fill="#2a1d12"/>
-  <circle cx="27.4" cy="26.6" r=".35" fill="#fff"/>
-  <circle cx="35.8" cy="26.6" r=".35" fill="#fff"/>
-  ${isOld?`<path d="M25 26q2.5 -1 5 0" stroke="${hairCol}" stroke-width="1" fill="none"/>`:''}
-  <path d="M32 28v3l-1.4 1.2" stroke="#000" stroke-opacity=".18" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-  <path d="M29 34q3 1.8 6 0" stroke="#7a3a2a" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-  ${isOld?`<path d="M28 35.5q4 2 8 0" stroke="${hairCol}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`:''}
-  <circle cx="32" cy="32" r="28" fill="none" stroke="${s.color}" stroke-width="2" opacity=".55"/>
- </g>
- </svg>`}
 
 /* ── Vistas ── */
 function row(id,i){const p=PL[id],ft=fit(p,F[S.form][i][0]),c=[S.sel===id?'sel':'',S.arm===id?'arm':''].join(' '),fm=forma(p);
@@ -698,7 +794,7 @@ function bi(id){const p=PL[id],c=[S.sel===id?'sel':'',S.arm===id?'arm':'',isInj(
 function pitch(){const pn=S.xi.map((id,i)=>{const p=PL[id],s=F[S.form][i],ft=fit(p,s[0]),c=[ft.lv,S.sel===id?'sel':'',S.arm===id?'arm':''].join(' ');
  return`<div class="pn z-${Z(s[0])} ${c}" data-pid="${id}" draggable="true" style="left:${s[1]}%;top:${s[2]}%"><div class="dot">${p.num}</div><span class="lb">${p.name}<b>${Math.round(p.media*ft.f)}</b></span></div>`}).join('');
  const L='stroke="rgba(255,255,255,.5)" stroke-width=".45" fill="none"';
- return`<div class="pitch"><svg viewBox="0 0 68 90" aria-hidden="true"><rect x="2" y="2" width="64" height="86" ${L}/><path d="M2 45h64" ${L}/><circle cx="34" cy="45" r="7.3" ${L}/><rect x="13.8" y="2" width="40.4" height="16.5" ${L}/><rect x="24.8" y="2" width="18.4" height="5.5" ${L}/><rect x="13.8" y="71.5" width="40.4" height="16.5" ${L}/><rect x="24.8" y="82.5" width="18.4" height="5.5" ${L}/></svg>${pn}</div>`}
+ return`<div class="pitch"><svg viewBox="0 0 68 90" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><rect x="2" y="2" width="64" height="86" ${L}/><path d="M2 45h64" ${L}/><circle cx="34" cy="45" r="7.3" ${L}/><rect x="13.8" y="2" width="40.4" height="16.5" ${L}/><rect x="24.8" y="2" width="18.4" height="5.5" ${L}/><rect x="13.8" y="71.5" width="40.4" height="16.5" ${L}/><rect x="24.8" y="82.5" width="18.4" height="5.5" ${L}/></svg>${pn}</div>`}
 function card(id=S.sel){const p=PL[id],sl=slotOf(p.id),ft=sl?fit(p,sl):fit(p,p.pos),e=Math.round(p.media*ft.f);
  return`<div class="card pc z-${p.z}" data-id="${p.id}"><div class="ph">${playerAvatar(p,sl?Z(sl):p.z)}<div class="w"><b>${flag(p.nat)}${p.name}</b> <span class="lo" style="font-size:11.5px;font-weight:500">${p.age} años</span><small>${p.pos} · ${p.role}${p.sec.length?' · Sec: '+p.sec.join(', '):''}</small></div><span class="med ${ft.lv}">${e}</span></div>
  <div class="fr"><span class="fit ${ft.lv}">${sl?ft.t+' · '+ft.pct+'%':'En '+(S.bench.includes(p.id)?'el banquillo':'no convocados')}</span></div>
@@ -706,27 +802,29 @@ function card(id=S.sel){const p=PL[id],sl=slotOf(p.id),ft=sl?fit(p,sl):fit(p,p.p
  <div class="mt"><div>Contrato<b>${p.contract}</b></div><div>Cláusula<b>${p.clause}</b></div><div>Valor<b>${p.value}</b></div><div>Ficha<b>${p.salary}</b></div></div></div>`}
 function assistantPanel(){
  const a=assistant();
- return `<div class="card avg" style="padding:12px 14px;gap:10px">
-  <div class="avt"><span>Segundo entrenador</span><span class="tagpill gold">${a.role}</span></div>
-  <div style="display:flex;gap:11px;align-items:center">
-    ${staffAvatar(a,52,'coach')}
-    <div style="flex:1;min-width:0"><b style="font-size:13.5px">${a.name}</b><div class="lo" style="font-size:11px;margin-top:2px">${a.desc}</div></div>
-  </div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11.5px">
-    <div class="it" style="padding:6px 9px"><span class="lo">Secundaria</span><b style="color:var(--amb)">−${Math.round((1-a.posSec)*100)}%</b></div>
-    <div class="it" style="padding:6px 9px"><span class="lo">Fuera puesto</span><b style="color:var(--bad)">−${Math.round((1-a.posOut)*100)}%</b></div>
+ return `<div class="card avg asst2">
+  <div style="display:flex;gap:9px;align-items:center">
+    ${a.img?`<img src="${a.img}" alt="${a.name}" class="staff-img" style="width:34px;height:34px">`:staffAvatarSvg(a,34)}
+    <div style="flex:1;min-width:0" title="${a.desc}"><b style="font-size:12px">${a.name}</b> <span class="tagpill gold" style="font-size:9.5px">${a.role}</span><div class="lo" style="font-size:10px;margin-top:1px">${a.desc}</div></div>
+    <div style="display:flex;gap:5px;flex:none">
+      <div class="it" style="padding:3px 7px;font-size:10px;text-align:center"><span class="lo">Secundaria</span><br><b style="color:var(--amb)">−${Math.round((1-a.posSec)*100)}%</b></div>
+      <div class="it" style="padding:3px 7px;font-size:10px;text-align:center"><span class="lo">Fuera puesto</span><br><b style="color:var(--bad)">−${Math.round((1-a.posOut)*100)}%</b></div>
+    </div>
   </div>
  </div>`}
 function secEntrenamiento(all){
- const ph=STAFF.prep||physio();
+ const ph=(STAFF.prep&&STAFF.prep.name?STAFF.prep:physio());
  return `<div class="card train">
   <div class="train-head">
     <div class="coach-card">
-      ${staffAvatar(ph,60,'physio')}
+      ${staffAvatarSvg(ph,60)}
       <div class="coach-info">
         <b>${ph.name}</b>
-        <small>${ph.role}${DYN.prepNivel?` · nivel ${DYN.prepNivel} — ritmo de progreso ×${(0.7+0.15*DYN.prepNivel).toFixed(2)}`:' · sin preparador contratado: el ritmo base es el de la plantilla sola'}</small>
-        <div class="tags"><span class="tagpill">${DYN.trainCount!=null?DYN.trainCount:0} entrenando</span><span class="tagpill ok">El progreso rinde al pasar la jornada</span></div>
+        <small>${ph.role}${DYN.prepNivel?` · nivel ${DYN.prepNivel} — ritmo de progreso ×${(0.7+0.15*DYN.prepNivel).toFixed(2)}`:''}</small>
+        <div class="tags">
+          <span class="tagpill">${DYN.trainCount!=null?DYN.trainCount:0} entrenando</span>
+          <span class="tagpill ok">El progreso rinde al pasar la jornada</span>
+        </div>
       </div>
     </div>
     <div class="coach-side">
@@ -738,7 +836,6 @@ function secEntrenamiento(all){
     <div class="stat">Progreso medio <b>${Math.round(Object.values(S.train).reduce((a,t)=>a+t.prog,0)/all.length)}%</b></div>
     <div class="spacer"></div>
     <button class="btn ${S.autoTrain?'go':''}" data-act="auto-train">${S.autoTrain?'✓ Auto realista':'Auto por posición'}</button>
-    <span class="lo" style="font-size:11px;align-self:center">El progreso se aplica al pasar cada jornada</span>
   </div>
   <div class="train-grid">${all.map(p=>{const t=S.train[p.id];const type=T_KEYS[t.type]||null;
   return `<div class="tcard z-${p.z} ${S.autoTrain?'auto':''}" data-tid="${p.id}">
@@ -748,25 +845,25 @@ function secEntrenamiento(all){
     <div class="plabel"><span>${type?type.name:'Sin trabajo'}</span><span><b>${Math.round(t.prog)}%</b> ${type&&type.stat?'· '+type.stat.toUpperCase():''}</span></div>
   </div>`}).join('')}</div>
  </div>`}
-function secDorsales(all){const c=PL[S.dp];return`<div class="card panel"><h3>Dorsales</h3><div class="dgrid"><div class="dl">${all.map(p=>`<button class="dp z-${p.z} ${S.dp===p.id?'on':''}" data-act="dp" data-v="${p.id}"><strong>${p.name}</strong><small>${p.pos}</small><span class="c"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M13 2L2 8l4 10 5-2v19h18V16l5 2 4-10-11-6c-1 4-4 5-7 5s-6-1-7-5z"/></svg><b>${p.num}</b></span></button>`).join('')}</div><div class="dr"><div style="margin-bottom:10px;font-weight:600"><b>${c.name}</b> <span class="lo">· elige su dorsal</span></div><div class="nums">${Array.from({length:99},(_,i)=>{const n=i+1,o=all.find(x=>x.num===n);return`<button class="nn ${o?(o.id===c.id?'cur':'tk'):''}" data-act="setnum" data-v="${n}" title="${o?o.name:'Libre'}"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M13 2L2 8l4 10 5-2v19h18V16l5 2 4-10-11-6c-1 4-4 5-7 5s-6-1-7-5z"/></svg><b>${n}</b></button>`}).join('')}</div><div class="lo" style="margin-top:10px;font-size:11.5px">Si eliges un dorsal en uso, se intercambia con su dueño.</div></div></div></div>`}
+function secDorsales(all){const c=PL[S.dp];return`<div class="card panel"><h3>Dorsales</h3><div class="dgrid"><div class="dl">${all.map(p=>`<button class="dp z-${p.z} ${S.dp===p.id?'on':''}" data-act="dp" data-v="${p.id}">${playerAvatar(p,p.z,32)}<div><strong>${p.name}</strong><small>${p.pos}</small></div><span class="c"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M13 2L2 8l4 10 5-2v19h18V16l5 2 4-10-11-6c-1 4-4 5-7 5s-6-1-7-5z"/></svg><b>${p.num}</b></span></button>`).join('')}</div><div class="dr"><div style="margin-bottom:10px;font-weight:600"><b>${c.name}</b> <span class="lo">· elige su dorsal</span></div><div class="nums">${Array.from({length:99},(_,i)=>{const n=i+1,o=all.find(x=>x.num===n);return`<button class="nn ${o?(o.id===c.id?'cur':'tk'):''}" data-act="setnum" data-v="${n}" title="${o?o.name:'Libre'}"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M13 2L2 8l4 10 5-2v19h18V16l5 2 4-10-11-6c-1 4-4 5-7 5s-6-1-7-5z"/></svg><b>${n}</b></button>`}).join('')}</div><div class="lo" style="margin-top:10px;font-size:11.5px">Si eliges un dorsal en uso, se intercambia con su dueño.</div></div></div></div>`}
 function secTiradores(all){const keys=[['penalties','Penaltis','PA','pa'],['freeKicks','Faltas directas','PA','pa'],['leftCorner','Córner izquierdo','RM','rm'],['rightCorner','Córner derecho','RM','rm']];
  return`<div class="card panel"><div class="fr" style="margin-bottom:12px"><h3 style="margin:0">Especialistas a balón parado</h3><button class="btn go" data-act="auto-tk">Auto-asignar mejores</button></div><div class="tk-layout"><div class="tk-list">${keys.map(([k,l,stat,key])=>{const p=PL[S.tk[k]]||all[0];const val=p[key];const bp=all.reduce((b,x)=>x[key]>b[key]?x:b,all[0]);
- return`<div class="tk-card"><h4>${l}</h4><div class="row"><select data-tk="${k}" style="flex:1">${all.map(x=>`<option value="${x.id}" ${S.tk[k]===x.id?'selected':''}>#${x.num} ${x.name} (${x.pos} · ${stat} ${x[key]})</option>`).join('')}</select><span class="med">${val}</span></div><div class="best">Mejor sugerido: <b>${bp.name}</b> (${stat} ${bp[key]}) ${val<bp[key]?'· puedes mejorar':''}</div><div class="bars"><div class="b">PA<i><u style="width:${p.pa}%"></u></i></div><div class="b">RM<i><u class="rm" style="width:${p.rm}%"></u></i></div></div></div>`}).join('')}</div><div class="tk-side"><h4>Detalle del lanzador</h4>${keys.map(([k,l,stat,key])=>{const p=PL[S.tk[k]]||all[0];return`<div class="p">${playerAvatar(p,p.z,42)}<div style="flex:1"><b>${l}</b><div class="lo" style="font-size:11px">${p.name} · ${stat} ${p[key]}</div></div><span class="med">${p[key]}</span></div>`}).join('')}</div></div></div>`}
+ return`<div class="tk-card"><h4>${l}</h4><div class="row"><div style="flex:1;display:flex;align-items:center;gap:8px">${playerAvatar(p,p.z,32)}<select data-tk="${k}" style="flex:1">${all.map(x=>`<option value="${x.id}" ${S.tk[k]===x.id?'selected':''}>#${x.num} ${x.name} (${x.pos} · ${stat} ${x[key]})</option>`).join('')}</select></div><span class="med">${val}</span></div><div class="best">Mejor sugerido: <b>${bp.name}</b> (${stat} ${bp[key]}) ${val<bp[key]?'· puedes mejorar':''}</div><div class="bars"><div class="b">PA<i><u style="width:${p.pa}%"></u></i></div><div class="b">RM<i><u class="rm" style="width:${p.rm}%"></u></i></div></div></div>`}).join('')}</div><div class="tk-side"><h4>Detalle del lanzador</h4>${keys.map(([k,l,stat,key])=>{const p=PL[S.tk[k]]||all[0];return`<div class="p">${playerAvatar(p,p.z,42)}<div style="flex:1"><b>${l}</b><div class="lo" style="font-size:11px">${p.name} · ${stat} ${p[key]}</div></div><span class="med">${p[key]}</span></div>`}).join('')}</div></div></div>`}
 function secLesiones(all){
  const ph=physio();
+ const pct=Math.max(0,Math.min(100,Math.round(S.budgetFisio/S.maxFisio*100)));const cls=pct<25?'bad':pct<50?'warn':'';
  return`<div class="card panel">
  <div class="fr" style="margin-bottom:12px">
   <div style="display:flex;gap:11px;align-items:center">
-    ${staffAvatar(ph,48,'physio')}
-    <div><h3 style="margin:0">Parte médico</h3><small class="lo" style="font-size:11.5px">${ph.name} · ${ph.role}</small></div>
+    <img src="${ph.img}" alt="${ph.name}" class="staff-img" style="width:48px;height:48px">
+    <div><h3 style="margin:0">Parte médico</h3><small class="lo" style="font-size:11.5px">${ph.name} · ${ph.role} · Puntos fuertes: ${ph.strengths.join(' · ')}</small></div>
   </div>
-  <div class="lo" style="margin-left:auto;font-size:11.5px;max-width:46%">La recuperación corre de la caja del club cada jornada; el cuerpo médico acelera la cura según su nivel.</div>
  </div>
+ <div style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:var(--card-soft)"><div class="fr"><span style="font-size:11.5px;color:var(--tx-soft);font-weight:600">Presupuesto fisio</span><span style="font:800 15px Outfit;color:var(--gold-deep)">${(S.budgetFisio/1e6).toFixed(1)}M € <span class="lo" style="font-size:11px;font-weight:500">/ ${(S.maxFisio/1e6).toFixed(0)}M</span></span></div><div class="budget-bar"><u class="${cls}" style="width:${pct}%"></u></div></div>
  <div class="inj-list">${S.inj.map(j=>{const p=PL[j.id];const sevTxt=j.sev==='grave'?'Grave':j.sev==='moderada'?'Moderada':'Leve';
- const pct=j.total?Math.max(0,Math.min(100,Math.round((1-j.w/j.total)*100))):0;
- return`<div class="inj-card"><div class="h"><div><b>${p.name}</b><small>${p.pos} · Media ${p.media} · ${p.injury}</small></div><span class="sev ${j.sev}">${sevTxt}</span></div><div class="prog" style="margin:8px 0 4px"><u style="width:${pct}%"></u></div><div class="meta"><span>Quedan: <b>${j.w} sem.</b></span><span>Coste: <b class="cost">${(j.cost/1000).toFixed(0)}k €/sem</b></span><span>Cobertura: <b>${INS[S.ins[j.id]||0].name}</b></span></div></div>`}).join('')||'<div class="lo" style="padding:20px;text-align:center">Sin lesionados. Plantilla al completo.</div>'}</div></div>`}
+ return`<div class="inj-card"><div class="h" style="align-items:center"><div style="display:flex;gap:10px;align-items:center">${playerAvatar(p,p.z,40)}<div><b>${p.name}</b><small>${p.pos} · Media ${p.media} · ${p.injury}</small></div></div><span class="sev ${j.sev}">${sevTxt}</span></div><div class="meta"><span>Tiempo: <b>${j.w} sem.</b></span><span>Coste: <b class="cost">${(j.cost/1000).toFixed(0)}k €</b></span><span>Cobertura: <b>${INS[S.ins[j.id]||0].name}</b></span></div><div class="actions"><button class="btn sm" data-act="treat" data-v="${j.id}" ${j.t||j.w<=0?'disabled':''}>${j.t?'Tratado (−1 sem)':'Tratar (−1 sem)'}</button><button class="btn sm" data-act="treat2" data-v="${j.id}" ${j.w<=0?'disabled':''}>Tratar (−2 sem)</button><span class="lo" style="font-size:11px">El fisio reduce el tiempo de lesión.</span></div></div>`}).join('')||'<div class="lo" style="padding:20px;text-align:center">Sin lesionados. Plantilla al completo.</div>'}</div></div>`}
 function secSeguros(all){return`<div class="card panel"><h3>Seguros de plantilla</h3><div class="sub">La prima se paga cada semana, se lesionen o no, y la cobertura reduce el coste del tratamiento. No se puede asegurar a quien ya está lesionado.</div><div class="ins-grid">${all.map(p=>{const i=S.ins[p.id]||0;const ins=INS[i];const vv=numVal(p.value);const adv=vv>=80&&i<2?'Jugador de alto valor: sube cobertura.':ins.cover>0?'Cobertura activa.':'Sin cobertura, riesgo alto.';
- return`<div class="ins-card"><div class="h"><div><b>${p.name}</b><div class="lo" style="font-size:11px">${p.pos} · ${p.value}</div></div><span class="price">${(window.premiumOf?window.premiumOf(p,i):(ins.prem/1000)).toLocaleString('es-ES',{maximumFractionDigits:0})} €/sem</span></div><div class="desc">${ins.txt}</div><div class="adv ${vv>=80&&i<2?'warn':''}">${adv}</div><div style="display:flex;gap:6px;margin-top:10px"><button class="btn sm" data-act="ins-prev" data-v="${p.id}">‹</button><span style="flex:1;text-align:center;font-size:11.5px;font-weight:600">${ins.name}</span><button class="btn sm" data-act="ins-next" data-v="${p.id}">›</button></div></div>`}).join('')}</div></div>`}
+ return`<div class="ins-card"><div class="h"><div style="display:flex;gap:10px;align-items:center">${playerAvatar(p,p.z,36)}<div><b>${p.name}</b><div class="lo" style="font-size:11px">${p.pos} · ${p.value}</div></div></div><span class="price">${(window.premiumOf?window.premiumOf(p,i):ins.prem).toLocaleString('es-ES',{maximumFractionDigits:0})} €/sem</span></div><div class="desc">${ins.txt}</div><div class="adv ${vv>=80&&i<2?'warn':''}">${adv}</div><div style="display:flex;gap:6px;margin-top:10px"><button class="btn sm" data-act="ins-prev" data-v="${p.id}">‹</button><span style="flex:1;text-align:center;font-size:11.5px;font-weight:600">${ins.name}</span><button class="btn sm" data-act="ins-next" data-v="${p.id}">›</button></div></div>`}).join('')}</div></div>`}
 function secEstadisticas(all){
  const totalGoals=all.reduce((a,p)=>a+p.goals,0);const totalVal=all.reduce((a,p)=>a+numVal(p.value),0);const totalSal=all.reduce((a,p)=>a+numVal(p.salary),0);
  const xiEff=S.xi.map((id,i)=>eff(PL[id],F[S.form][i][0]));const avgXi=xiEff.length?Math.round(xiEff.reduce((a,b)=>a+b,0)/xiEff.length):0;
@@ -787,8 +884,8 @@ function secEstadisticas(all){
     <div class="kpi"><div class="k">Goles totales</div><div class="v">${totalGoals}</div><div class="s">${(totalGoals/all.length).toFixed(2)} por jugador</div></div>
   </div>
   <div class="stats-grid">
-    <div class="stat-block"><h4>Ranking goleadores <small>Top 8</small></h4><div class="rank gold">${top.map((p,i)=>{const g1=i===0?'g1':i===1?'g2':i===2?'g3':'';const pc=Math.max(4,Math.round(p.goals/maxG*100));return`<div class="r"><span class="pos ${g1}">${i+1}</span><span class="nm">${flag(p.nat)}${p.name}</span><span class="bar" title="${p.goals} goles"><u style="width:${pc}%"></u></span><span class="v">${p.goals}</span></div>`}).join('')}</div></div>
-    <div class="stat-block"><h4>Top media <small>5 mejores</small></h4><div class="rank blue">${topMedia.map((p,i)=>{const pc=Math.max(4,Math.round(p.media/maxM*100));return`<div class="r"><span class="pos">${i+1}</span><span class="nm">${flag(p.nat)}${p.name}</span><span class="bar" title="Media ${p.media}"><u style="width:${pc}%"></u></span><span class="v">${p.media}</span></div>`}).join('')}</div></div>
+    <div class="stat-block"><h4>Ranking goleadores <small>Top 8</small></h4><div class="rank gold">${top.map((p,i)=>{const g1=i===0?'g1':i===1?'g2':i===2?'g3':'';const pc=Math.max(4,Math.round(p.goals/maxG*100));return`<div class="r"><span class="pos ${g1}">${i+1}</span><span class="nm" style="display:flex;align-items:center">${playerAvatar(p,p.z,24)} <span style="margin-left:6px">${flag(p.nat)}${p.name}</span></span><span class="bar" title="${p.goals} goles"><u style="width:${pc}%"></u></span><span class="v">${p.goals}</span></div>`}).join('')}</div></div>
+    <div class="stat-block"><h4>Top media <small>5 mejores</small></h4><div class="rank blue">${topMedia.map((p,i)=>{const pc=Math.max(4,Math.round(p.media/maxM*100));return`<div class="r"><span class="pos">${i+1}</span><span class="nm" style="display:flex;align-items:center">${playerAvatar(p,p.z,24)} <span style="margin-left:6px">${flag(p.nat)}${p.name}</span></span><span class="bar" title="Media ${p.media}"><u style="width:${pc}%"></u></span><span class="v">${p.media}</span></div>`}).join('')}</div></div>
     <div class="stat-block"><h4>Desglose por líneas <small>Media · jugadores</small></h4><div class="line-bars">${lines.map(l=>`<div class="lb z-${l.z}"><span class="lbl">${l.z}</span><span class="bar" title="Media ${l.avg}"><u style="width:${l.avg}%"></u></span><span class="vv">${l.avg} <span class="lo" style="font-weight:400">(${l.count})</span></span></div>`).join('')}</div></div>
     <div class="stat-block"><h4>Masa salarial por línea</h4><div class="line-bars">${lines.map(l=>{const pc=Math.max(3,Math.round(l.sal/maxLineSal*100));return`<div class="lb z-${l.z}"><span class="lbl">${l.z}</span><span class="bar" title="${l.sal.toFixed(1)}M €"><u style="width:${pc}%"></u></span><span class="vv">${l.sal.toFixed(1)}M</span></div>`}).join('')}</div></div>
     <div class="stat-block"><h4>Distribución de edad</h4><div class="dist">${ageDist.map(a=>{const pc=Math.round(a.n/maxAge*100);return`<div class="d"><span class="lbl">${a.l}</span><span class="bar" title="${a.n} jugadores"><u style="width:${pc}%"></u></span><span class="v">${a.n}</span></div>`}).join('')}</div></div>
@@ -815,14 +912,77 @@ function render(){const all=Object.values(PL),xi=S.xi.map((id,i)=>eff(PL[id],F[S
  <nav class="tabs">${tabs.map(([k,l])=>`<button class="tab ${S.tab===k?'on':''}" data-act="tab" data-v="${k}">${l}${k==='lesionados'?`<em>${S.inj.length}</em>`:''}</button>`).join('')}</nav>
  <div class="actions"><button class="iconbtn" data-act="sound" title="${S.sound?'Silenciar':'Activar sonido'}">${S.sound?'🔊':'🔇'}</button></div></header>
  <div class="main ${S.tab==='alineacion'?'':'full'}"><div class="col">${S.tab==='alineacion'?`
-  <div class="card bar"><div class="seg" style="align-items:center;gap:12px">${S.arm?`<span class="hint">Elige con quién cambiar a ${PL[S.arm].name} · púlsalo otra vez para cancelar</span>`:`<span class="legend"><span>Pulsa un jugador y luego otro para cambiarlos</span><span>◆ Secundaria −4%</span><span>▲ Fuera −14%</span></span>`}</div><div class="seg" style="align-items:center;gap:12px"><span class="legend">Sistema <b>${S.form}</b></span><button class="btn go" data-act="tab" data-v="tacticas">Tácticas ›</button></div></div>
-  <div class="card tw"><table class="tbl"><thead><tr><th>Nº</th><th>Titulares</th><th>DEM</th><th>ED</th><th>VE</th><th>RE</th><th>DE</th><th>PA</th><th>RG</th><th>RM</th><th>EN</th><th>MO</th><th>MEDIA</th></tr></thead><tbody>${S.xi.map(row).join('')}</tbody></table></div>
-  <div class="bench"><div class="card bx"><div class="bh">Banquillo · ${S.bench.length}<span>POS · EN · MEDIA</span></div><div class="bl">${S.bench.map(bi).join('')}</div></div>
-  <div class="card bx"><div class="bh">No convocados · ${S.out.length}<span>POS · EN · MEDIA</span></div><div class="bl">${S.out.map(bi).join('')}</div></div></div>`:section(all)}</div>
- ${S.tab==='alineacion'?`<aside class="col"><div class="card avg"><div class="avt"><span>Media del once titular</span><span class="mb">${avg(xi)}</span></div><div class="ln">${['POR','DEF','MED','DEL'].map(z=>`<div class="z-${z}">${z}<b>${line(z)}</b></div>`).join('')}</div></div>
+  <div class="card bar">
+    <div class="seg" style="align-items:center;gap:12px">
+      ${S.arm?`<span class="hint">Elige con quién cambiar a ${PL[S.arm].name} · púlsalo otra vez para cancelar</span>`:`<span class="legend"><span>Pulsa un jugador y luego otro para cambiarlos</span></span>`}
+    </div>
+    <div class="seg" style="align-items:center;gap:10px">
+      <span class="legend">Sistema <b>${S.form}</b></span>
+      <button class="btn-action" data-act="autoconvocar"><span class="ico">📋</span> Autoconvocar</button>
+      <button class="btn-action go" data-act="auto"><span class="ico">⚡</span> Autoalinear</button>
+      <button class="btn-action" data-act="tab" data-v="tacticas">Tácticas ›</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="legend-demo-panel">
+       <div class="legend-demo-title">Demarcaciones</div>
+       <div class="legend-badges">
+         <div class="legend-pill POR"><b>PT</b><span>Portero</span></div>
+         <div class="legend-pill DEF"><b>LTD</b><span>Lat. Der.</span></div>
+         <div class="legend-pill DEF"><b>DFC</b><span>Central</span></div>
+         <div class="legend-pill DEF"><b>LTI</b><span>Lat. Izq.</span></div>
+         <div class="legend-pill MED"><b>MCD</b><span>Pivote</span></div>
+         <div class="legend-pill MED"><b>MC</b><span>Medio</span></div>
+         <div class="legend-pill MED"><b>MP</b><span>Mediapunta</span></div>
+         <div class="legend-pill DEL"><b>ED</b><span>Ext. Der.</span></div>
+         <div class="legend-pill DEL"><b>DC</b><span>Delantero</span></div>
+         <div class="legend-pill DEL"><b>EI</b><span>Ext. Izq.</span></div>
+       </div>
+    </div>
+    <div class="tw"><table class="tbl"><thead><tr><th>Nº</th><th>Titulares</th><th>DEM</th><th>ED</th><th>VE</th><th>RE</th><th>DE</th><th>PA</th><th>RG</th><th>RM</th><th>EN</th><th>MO</th><th>MEDIA</th></tr></thead><tbody>${S.xi.map(row).join('')}</tbody></table></div>
+  </div>
+  <div class="bench">
+    <div class="card bx">
+      <div class="bh">Banquillo · ${S.bench.length}<span>POS · EN · MEDIA</span></div>
+      <div class="bl">${S.bench.map(bi).join('')}</div>
+    </div>
+    <div class="card bx">
+      <div class="bh">No convocados · ${S.out.length}<span>POS · EN · MEDIA</span></div>
+      <div class="bl">${S.out.map(bi).join('')}</div>
+    </div>
+  </div>
+  
+  <div class="card summary-dashboard">
+     <div class="dash-col">
+       <div class="dash-title">Estado del equipo</div>
+       <div class="dash-row"><span class="k">Racha</span><span class="v"><span class="v">${DYN.racha&&DYN.racha.length?DYN.racha.map(r=>`<u class="v${r}">${r}</u>`).join(''):'—'}</span></span></div>
+       <div class="dash-row"><span class="k">Moral</span><span class="v" style="display:flex;align-items:center;gap:8px"><div class="moral-ring"></div> ${DYN.moral!=null?DYN.moral+'%':'—'}</span></div>
+       ${DYN.estadoFisico?`<div class="dash-row"><span class="k">Estado físico</span><span class="v" style="color:var(--ok)">${DYN.estadoFisico}</span></div>`:''}
+     </div>
+     <div class="dash-col">
+       <div class="dash-title">Economía</div>
+       <div class="dash-row"><span class="k">Valor plantilla</span><span class="v">${all.reduce((a,p)=>a+numVal(p.value),0).toFixed(1)}M €</span></div>
+       <div class="dash-row"><span class="k">Masa salarial</span><span class="v">${all.reduce((a,p)=>a+numVal(p.salary),0).toFixed(1)}M €</span></div>
+       ${DYN.fairplay?`<div class="dash-row"><span class="k">Límite Fair Play</span><span class="v" style="color:var(--ok)">${DYN.fairplay}</span></div>`:''}
+     </div>
+     <div class="dash-col">
+       <div class="dash-title">Plantilla</div>
+       <div class="dash-row"><span class="k">Convocados</span><span class="v">${S.xi.length+S.bench.length}/${DYN.convTotal||24}</span></div>
+       <div class="dash-row"><span class="k">Edad media</span><span class="v">${DYN.edadMedia||'—'}</span></div>
+       <div class="dash-row"><span class="k">Extranjeros</span><span class="v">${DYN.ext||'—'}</span></div>
+     </div>
+     <div class="dash-col">
+       <div class="dash-title">Rendimiento</div>
+       ${DYN.gf!=null?`<div class="dash-row"><span class="k">Goles a favor</span><span class="v" style="color:var(--ok)">${DYN.gf}</span></div>`:''}
+       ${DYN.gc!=null?`<div class="dash-row"><span class="k">Goles en contra</span><span class="v" style="color:var(--bad)">${DYN.gc}</span></div>`:''}
+       ${DYN.pcero!=null?`<div class="dash-row"><span class="k">Porterías a cero</span><span class="v">${DYN.pcero}</span></div>`:''}
+     </div>
+  </div>
+  `:section(all)}</div>
+ ${S.tab==='alineacion'?`<aside class="col" style="display:flex;flex-direction:column;gap:10px;flex:1"><div class="card avg" style="flex:none"><div class="avt"><span>Media del once titular</span><span class="mb">${avg(xi)}</span></div><div class="ln">${['POR','DEF','MED','DEL'].map(z=>`<div class="z-${z}">${z}<b>${line(z)}</b></div>`).join('')}</div></div>
  ${assistantPanel()}
- <div class="pw">${pitch()}</div>${card()}</aside>`:''}</div>
- <footer class="foot"><span>Convocatoria <b>${S.xi.length+S.bench.length}/${DYN.convTotal}</b></span><span>Bajas <b>${S.inj.length}</b></span>${DYN.racha&&DYN.racha.length?`<span>Racha <span class="v">${DYN.racha.map(r=>`<u class="v${r}">${r}</u>`).join('')}</span></span>`:''}<span>Moral <b>${DYN.moral}%</b></span><span>Valor plantilla <b>${all.reduce((a,p)=>a+numVal(p.value),0).toFixed(1)}M €</b></span><span>Masa salarial <b>${all.reduce((a,p)=>a+numVal(p.salary),0).toFixed(1)}M €</b></span><span>Edad media <b>${DYN.edadMedia}</b></span><span>Plazas EXT <b>${DYN.ext}</b></span>${DYN.fisioNombre?`<span>Fisio <b>${DYN.fisioNombre}</b></span>`:''}</footer>`;const np=document.querySelector('.panel');if(np)np.scrollTop=st0}
+ <div class="pw" style="flex:1">${pitch()}</div>${card()}</aside>`:''}</div>
+ <footer class="foot"><span>Convocatoria <b>${S.xi.length+S.bench.length}/${DYN.convTotal||24}</b></span><span>Bajas <b>${S.inj.length}</b></span><span>Moral <b>${DYN.moral!=null?DYN.moral+'%':'—'}</b></span><span>Edad media <b>${DYN.edadMedia||'—'}</b></span><span>Plazas EXT <b>${DYN.ext||'—'}</b></span><span>Fisio <b>${physio().name}</b></span></footer>`;const np=document.querySelector('.panel');if(np)np.scrollTop=st0}
 function pick(id){if(S.tab!=='alineacion'){S.arm=null;S.sel=id;snd('click')}else if(S.arm&&S.arm!==id){const a=S.arm;S.arm=null;const ok=swap(a,id);S.sel=ok?a:id;flash(id);snd(ok?'ok':'err')}else{S.arm=S.arm===id?null:id;S.sel=id;snd('click')}render()}
 function flash(id){setTimeout(()=>{document.querySelectorAll('[data-pid="'+id+'"]').forEach(n=>{n.classList.add('flash');setTimeout(()=>n.classList.remove('flash'),520)})},10)}
 const app=document.getElementById('app');
@@ -831,12 +991,13 @@ app.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
   if(a==='tab'){S.tab=v;S.arm=null;snd('tick')}
   else if(a==='form'){S.form=v;S.arm=null;autofill(true);snd('ok')}
   else if(a==='auto'){autofill(false);toast('Mejor once colocado en '+S.form);snd('ok')}
-  else if(a==='auto-tk'){const best=k=>Object.values(PL).reduce((b,p)=>(p[k]>b[k]?p:b));S.tk.penalties=best('pa').id;S.tk.freeKicks=best('pa').id;S.tk.leftCorner=best('rm').id;S.tk.rightCorner=best('rm').id;toast('Mejores lanzadores asignados');snd('ok')}
+  else if(a==='autoconvocar'){if(window.PCFALI_AUTOCALL){window.PCFALI_AUTOCALL();toast('El segundo entrenador hace la convocatoria')}else{autoCall();toast('Convocatoria automática realizada')}snd('ok')}
+  else if(a==='auto-tk'){if(window.PCFALI_BEST_TK){const bt=window.PCFALI_BEST_TK();Object.keys(bt).forEach(k=>{S.tk[k]=bt[k]})}else{const best=k=>Object.values(PL).reduce((b,p)=>(p[k]>b[k]?p:b));S.tk.penalties=best('pa').id;S.tk.freeKicks=best('pa').id;S.tk.leftCorner=best('rm').id;S.tk.rightCorner=best('rm').id}toast('Mejores lanzadores asignados');snd('ok')}
   else if(a==='ins-prev'||a==='ins-next'){const id=+v;const dir=a==='ins-next'?1:-1;S.ins[id]=((S.ins[id]||0)+dir+4)%4;snd('click')}
   else if(a==='dp')S.dp=+v;
   else if(a==='sound'){S.sound=!S.sound;snd('click')}
   else if(a==='setnum'){const n=+v,p=PL[S.dp],o=Object.values(PL).find(x=>x.num===n&&x.id!==p.id);if(o){o.num=p.num;toast(p.name+' ⇄ '+o.name+' (dorsales)');snd('ok')}else snd('click');p.num=n}
-  else if(a==='auto-train'){S.autoTrain=!S.autoTrain;if(S.autoTrain){if(window.PCFALI_AUTO)window.PCFALI_AUTO();else applyAutoTrain();toast('Plan del preparador aplicado')}else toast('Auto-entrenamiento desactivado');snd('ok')}
+  else if(a==='auto-train'){if(window.PCFALI_AUTO){window.PCFALI_AUTO();toast('El preparador asigna un plan sensato a los jugadores sin trabajo')}else{applyAutoTrain();toast('Auto-entrenamiento realista activado')}snd('ok')}
   render();return}
  const r=e.target.closest('[data-pid]');if(r)pick(+r.dataset.pid)});
 app.addEventListener('change',e=>{const t=e.target;
@@ -851,12 +1012,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.arm){S.arm=null;r
 app.addEventListener('dragstart',e=>{const r=e.target.closest('[data-pid]');if(r){S.drag=+r.dataset.pid;e.dataTransfer.setData('text/plain',S.drag);e.dataTransfer.effectAllowed='move'}});
 app.addEventListener('dragover',e=>{if(e.target.closest('[data-pid]'))e.preventDefault()});
 app.addEventListener('drop',e=>{const r=e.target.closest('[data-pid]');if(!r||!S.drag)return;e.preventDefault();const a=S.drag;S.drag=null;S.arm=null;S.sel=swap(a,+r.dataset.pid)?a:+r.dataset.pid;render()});
-/* [PCF7] exposición de internals para el puente del juego — patrón gemelo
-   de PCFPRO en la pizarra de tácticas. */
 window.PCFALI={
  PL,S,F,INS,STAFF,TRAIN_TYPES,T_KEYS,DYN,
  render,fit,eff,slotOf,loc,swap,autofill,isInj,numVal,forma,zonaDe,seedStaff,
- applyAutoTrain,pickTrainFor,playerAvatar,staffAvatar,
+ applyAutoTrain,pickTrainFor,playerAvatar,staffAvatarSvg,
  key:(k,v)=>{S[k]=v},
  state:S
 };

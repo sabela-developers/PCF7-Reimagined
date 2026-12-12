@@ -174,6 +174,68 @@ const pestanas = await page.evaluate(async () => {
 });
 check('pestañas: las seis internas montan contenido', pestanas.every(x => x.endsWith('ok')), pestanas.join(' '));
 
+/* --- 8b. simetría inferior y scroll (el encargo de la versión 78d100) --- */
+const sim = await page.evaluate(async () => {
+  const fr = document.querySelector('iframe[data-alipro]');
+  const w = fr.contentWindow, A0 = w.PCFALI;
+  /* la medida de simetría es de la pestaña de alineación — las demás son
+     de ancho completo y no tienen campo ni lateral */
+  if (A0) { A0.key('tab', 'alineacion'); A0.render(); }
+  await new Promise(r => setTimeout(r, 400));
+  const d = w.document;
+  const app = d.getElementById('app');
+  const main = d.querySelector('.main');
+  if (!app || !main) return null;
+  const cols = [...main.children].map(c => Math.round(c.getBoundingClientRect().bottom));
+  return {
+    diff: cols.length === 2 ? Math.abs(cols[0] - cols[1]) : -1,
+    scroll: app.scrollHeight - app.clientHeight,
+    pitchH: Math.round((d.querySelector('.pitch') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height),
+  };
+});
+check('simetría: las columnas terminan a la misma altura', !!sim && sim.diff <= 2, sim ? 'diff=' + sim.diff + 'px' : 'sin medida');
+check('scroll: la pantalla no exige scroll global', !!sim && sim.scroll <= 4, sim ? 'scroll=' + sim.scroll + 'px' : '');
+check('campo: altura digna en integrado', !!sim && sim.pitchH >= 200, sim ? 'pitch=' + sim.pitchH + 'px' : '');
+
+/* --- 8c. autoconvocar del motor y dashboard dinámico --- */
+const autoc = await page.evaluate(async () => {
+  const fr = document.querySelector('iframe[data-alipro]');
+  const w = fr.contentWindow, A = w.PCFALI;
+  const L = window.PCF && window.PCF.league;
+  if (!A || !L) return null;
+  /* fuerza una convocatoria rota: quita convocados del modelo y luego
+     pulsa el botón real de la página — debe rehacerla con la lógica del
+     motor (fitness + dos porteros + tope), no por media de demostración */
+  const s = L.state;
+  s.squad18 = s.xi.slice();
+  A.render();
+  await new Promise(r => setTimeout(r, 300));
+  const btn = w.document.querySelector('[data-act="autoconvocar"]');
+  if (!btn) return { error: 'sin botón' };
+  btn.click();
+  await new Promise(r => setTimeout(r, 900));
+  const conv = s.squad18.length;
+  const porteros = s.squad18.filter(id => { const p = L.player(id); return p && p.pos === 'POR'; }).length;
+  return { conv, porteros, max: L.MAX_CONV };
+});
+check('autoconvocar: repone la convocatoria completa del motor', !!autoc && autoc.conv === autoc.max, autoc ? autoc.conv + '/' + autoc.max : 'sin medida');
+check('autoconvocar: garantiza dos porteros como el motor', !!autoc && autoc.porteros >= 2, autoc ? 'por=' + autoc.porteros : '');
+
+const dash = await page.evaluate(() => {
+  const fr = document.querySelector('iframe[data-alipro]');
+  const w = fr.contentWindow;
+  const DY = w.PCFALI_DYN;
+  if (!DY) return null;
+  return {
+    edad: DY.edadMedia, ext: DY.ext, moral: DY.moral,
+    gf: DY.gf, gc: DY.gc, estado: DY.estadoFisico,
+    conv: DY.convTotal,
+  };
+});
+check('dashboard: edad media y extranjeros computados', !!dash && dash.edad !== '—' && /\d\/3/.test(dash.ext), dash ? 'edad=' + dash.edad + ' ext=' + dash.ext : '');
+check('dashboard: moral real y estado físico derivado', !!dash && typeof dash.moral === 'number' && !!dash.estado, dash ? 'moral=' + dash.moral + ' ' + dash.estado : '');
+check('dashboard: goles de la tabla real (0 al inicio)', !!dash && dash.gf === 0 && dash.gc === 0, dash ? 'gf=' + dash.gf + ' gc=' + dash.gc : '');
+
 /* --- 9. rebote: todo persiste tras salir y volver --- */
 await page.locator('[data-open="calificacion"]:visible').first().click();
 await page.waitForTimeout(1400);

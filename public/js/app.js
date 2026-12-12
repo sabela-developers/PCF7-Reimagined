@@ -1038,6 +1038,7 @@
           salary: (Math.round(L.wageOf(pl) * 100) / 100).toFixed(1).replace('.', ',') + 'M €',
           contract: pl.contractEnd ? String(pl.contractEnd) : '—',
           clause: '—',
+          clause: '—',
           injury: pl.injured ? ((info ? t(info.name) : 'Lesión') + ' · ' + pl.injured + ' sem') : '',
           z: zone,
           photo: qid && aliPhotoIdx && aliPhotoIdx.has(qid) ? 'media/jugadores/' + qid + '.webp' : null,
@@ -1128,6 +1129,38 @@
         const p2 = real && L.player(real);
         if (!p2 || !L.insurePremium) return 0;
         return Math.round(L.insurePremium(p2, tier) * 1e6);
+      };
+      win.PCFALI_AUTOCALL = () => {
+        /* la convocatoria automática la hace el motor de verdad — fitness,
+           lesionados, dos porteros y el tope MAX_CONV — no un sort por
+           media de demostración; después la página se resiembra sola por
+           el vigilante al volcar el estado nuevo. */
+        try {
+          L.autoConvocatoria();
+          seedAliPro(win);
+        } catch (e) { /* sin autocall */ }
+      };
+      win.PCFALI_BEST_TK = () => {
+        /* el mejor lanzador real según el motor: puntería (shootingOf)
+           ordenando la lista que el partido consumiría — takersInXI ya
+           mezcla la designación guardada con la calidad del once. */
+        const out = {};
+        try {
+          /* el mejor por puntería real de toda la plantilla — la misma
+             medida que el partido usa para resolver las jugadas a balón
+             parado; las cuatro especialidades comparten la métrica en
+             este modelo, como en el motor */
+          const orden = (s.squad || []).slice().sort((a, b) => L.shootingOf(b) - L.shootingOf(a));
+          const mejor = orden.length ? aliIdMap.byReal[orden[0].id] : null;
+          if (mejor) {
+            out.penalties = mejor;
+            out.freeKicks = mejor;
+            out.leftCorner = mejor;
+            out.rightCorner = mejor;
+          }
+        } catch (e) { /* sin tiradores */ }
+        Object.keys(out).forEach(k => { if (!out[k]) delete out[k]; });
+        return out;
       };
       win.PCFALI_AUTO = () => {
         try {
@@ -1220,6 +1253,14 @@
       ext: nExt + '/3',
       fisioNombre, segundoNombre, segundoDesc, prepNivel, prepNombre,
       trainCount: Object.keys(s.training || {}).length, trainMax: 30,
+      gf: (s.table && s.table[D.userTeam] && typeof s.table[D.userTeam].gf === 'number') ? s.table[D.userTeam].gf : null,
+      gc: (s.table && s.table[D.userTeam] && typeof s.table[D.userTeam].gc === 'number') ? s.table[D.userTeam].gc : null,
+      estadoFisico: (function () {
+        const fs = todos.map(pl => pl.form).filter(x => typeof x === 'number');
+        if (!fs.length) return '';
+        const m = fs.reduce((a, x) => a + x, 0) / fs.length;
+        return m >= 88 ? 'Óptimo' : m >= 78 ? 'Bueno' : m >= 68 ? 'Regular' : 'Bajo';
+      })(),
     };
   }
 
