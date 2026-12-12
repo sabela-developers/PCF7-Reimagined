@@ -528,6 +528,137 @@ PCF.evolution.pack = (() => {
     return moves;
   }
 
+  /* ==================================================================
+     CESIONES IA INTRA-LIGA (slice 13) — la vía de minutos de los ≤23.
+     Diseño cerrado en docs/ENTRE-TEMPORADAS.md («Deuda de cesiones —
+     MEDICIÓN EJECUTADA Y DISEÑO CERRADO») tras la medición completa:
+     evidencia real de la SQLite (64.7% de los futbolistas con
+     trayectoria fueron cedidos alguna vez; la cesión es el movimiento
+     del jugador joven por definición), presión estructural de las
+     semillas (un tercio de las perlas 2000/01 arranca en vacío
+     estructural) y brazos del prototipo medidos en el bucle de
+     composición (mide-cesiones.mjs, bloque D — brazo ganador con
+     rotación candidata, techo posicional target+2 y margen de nivel 3:
+     9.5/verano, en la banda intra-liga real madura 9-15).
+     Los parámetros de abajo son EXACTAMENTE los del brazo ganador
+     medido — no retocar sin volver a medir. Determinista total por
+     identidad+año, como el mercado: la composición multi-temporada
+     sigue siendo exacta bit a bit y el registro de cedidos NO viaja en
+     ningún payload — se recomputa solo en cada recomposición (vive
+     dentro del bucle de composición, hilo por ctx.loans).
+     ================================================================== */
+
+  /* Lectura estructural de la demarcación (la misma del instrumento de
+     medición, bloque B/D): rank por media dentro de la posición contra
+     los slots del sistema 4-4-2 y la profundidad de rotación ×1.5.
+     titular — el que juega: no se cede nunca.
+     rotación — el que rota: también se cede (la realidad lo hace con
+       los jóvenes; brazo medido, sin él el volumen se estrangula).
+     vacío — banquillo profundo: el caldo honesto de la cesión. */
+  const SLOTS_CES = { POR: 1, DEF: 4, MED: 4, DEL: 2 };
+  const ROT_CES = 1.5;
+  function bandaCes(p, grupo, medOf) {
+    const orden = grupo.slice().sort((a, b) => medOf(b) - medOf(a));
+    const rank = orden.indexOf(p) + 1;
+    const slots = SLOTS_CES[p.position] || 2;
+    if (rank <= slots) return 'titular';
+    if (rank <= Math.ceil(slots * ROT_CES)) return 'rotación';
+    return 'vacío';
+  }
+
+  /* Dorsal honesto al llegar a una plantilla (la regla del mercado):
+     si el número está ocupado recibe el menor libre — nadie lleva un
+     dorsal duplicado. Devuelve el jugador, copiado si hubo que reasignar. */
+  function dorsalHonesto(p, squad) {
+    const usados = new Set((squad || []).map(x => x.shirt).filter(n => typeof n === 'number'));
+    if (!usados.has(p.shirt)) return p;
+    let libre = 1;
+    while (usados.has(libre)) libre++;
+    return { ...p, shirt: libre };
+  }
+
+  /* loanPass(clubs, year, userClubKey) — UN verano de cesiones nuevas,
+     último acto del paso (tras el mercado: la jerarquía real — el club
+     primero vende al que no quiere y solo cede al que no cabe y no se
+     vendió). Muta las plantillas in situ como transferMarket y devuelve
+     los movimientos para el registro y las noticias.
+     Parámetros cerrados del brazo ganador (medidos, no mover):
+       · candidatos 18-23 en banda vacío O rotación de su demarcación;
+         el titular nunca. Puerta hash 35% por identidad+año.
+       · destino estrictamente más débil: media SIMPLE de plantilla <
+         origen − 1 (el 93% real baja un escalón — la media simple del
+         instrumento, NO strengthOfSquad).
+       · hueco posicional destino: conteo de la demarcación < TARGET
+         del mercado + 2 (la cesión es talento gratis un año: el destino
+         acepta más allá de su planificación ideal).
+       · encaje de nivel para JUGAR: med del cedido ≥ media destino − 3.
+       · elección por hash entre los válidos — variedad sin azar.
+       · topes 2 salientes y 2 entrantes por club y verano; los suelos
+         posicionales del mercado protegen al propietario.
+       · cuarentena total del club del usuario: ni origen ni destino —
+         su plantilla compuesta es irrelevante tras la conciliación y la
+         vía del usuario es la pieza 2 (territorio de pantallas). Los
+         clubes sintéticos de ascensos quedan fuera estructuralmente:
+         no existen dentro de la composición (viven en el payload). */
+  function loanPass(clubs, year, userClubKey) {
+    const keyOf = c => c.club_qid || c.club_wikipedia_title;
+    const medOf = p => Math.round((p.pcf || {}).media || 60);
+    const idOf = p => p.qid || p.name;
+    const ageOf = p => p.age_in_season == null ? 25 : p.age_in_season;
+    const FLOOR = { POR: 1, DEF: 4, MED: 4, DEL: 2 };
+    const TARGET = { POR: 3, DEF: 7, MED: 8, DEL: 4 };
+    const estado = new Map();
+    clubs.forEach(c => {
+      const cnt = { POR: 0, DEF: 0, MED: 0, DEL: 0 };
+      (c.squad || []).forEach(p => { cnt[p.position] = (cnt[p.position] || 0) + 1; });
+      const avg = c.squad && c.squad.length ? c.squad.reduce((a, p) => a + medOf(p), 0) / c.squad.length : 60;
+      estado.set(keyOf(c), { c, avg, cnt, inn: 0, out: 0 });
+    });
+    const cand = [];
+    clubs.forEach(c => {
+      const key = keyOf(c);
+      if (key === userClubKey) return;                       // cuarentena del usuario como origen
+      const grupos = { POR: [], DEF: [], MED: [], DEL: [] };
+      (c.squad || []).forEach(p => (grupos[p.position] || []).push(p));
+      (c.squad || []).forEach(p => {
+        const edad = ageOf(p);
+        if (edad < 18 || edad > 23) return;
+        if (bandaCes(p, grupos[p.position] || [], medOf) === 'titular') return;   // el que juega no se cede
+        const h = EV.hash(idOf(p) + '|ces|' + year) % 100;
+        if (h < 35) cand.push({ p, from: key, med: medOf(p), ord: EV.hash(idOf(p) + '|ceo|' + year) });
+      });
+    });
+    cand.sort((a, b) => a.ord - b.ord);
+    const moves = [];
+    const keys = clubs.map(c => keyOf(c)).filter(k => k !== userClubKey);   // cuarentena como destino
+    cand.forEach(cd => {
+      const src = estado.get(cd.from);
+      if (!src || src.out >= 2) return;
+      if ((src.cnt[cd.p.position] || 0) - 1 < (FLOOR[cd.p.position] || 0)) return;
+      const destinos = keys
+        .filter(k => k !== cd.from)
+        .map(k => estado.get(k))
+        .filter(d => d && d.inn < 2)
+        .filter(d => d.avg < src.avg - 1)                        // escalón abajo estricto (93% real)
+        .filter(d => (d.cnt[cd.p.position] || 0) < (TARGET[cd.p.position] || 99) + 2)
+        .filter(d => cd.med >= d.avg - 3)                        // llega para jugar
+        .sort((a, b) => (EV.hash(idOf(cd.p) + '|ced|' + year + '|' + keyOf(a.c)) % 1000) - (EV.hash(idOf(cd.p) + '|ced|' + year + '|' + keyOf(b.c)) % 1000));
+      if (!destinos.length) return;
+      const dst = destinos[0];
+      src.c.squad = src.c.squad.filter(x => x !== cd.p);
+      cd.p = dorsalHonesto(cd.p, dst.c.squad);
+      dst.c.squad.push(cd.p);
+      src.out++; dst.inn++;
+      src.cnt[cd.p.position]--; dst.cnt[cd.p.position]++;
+      moves.push({
+        name: cd.p.name, qid: cd.p.qid || null, med: cd.med, age: ageOf(cd.p), pos: cd.p.position,
+        from: cd.from, to: keyOf(dst.c),
+        fromName: src.c.club_name || cd.from, toName: dst.c.club_name || keyOf(dst.c),
+      });
+    });
+    return moves;
+  }
+
   /* evolveStep(pack, year, userClubKey, mine) — UN paso anual puro del
      mundo: todos los clubes envejecen un año, los que llegan a su edad de
      retirada se caen (se listan para el verano), las canteras envejecen y
@@ -569,7 +700,17 @@ PCF.evolution.pack = (() => {
        gramática; las claves que no reconcilian (traspasados al usuario
        a mitad de temporada, legados) se caen honestas: sin señal, sin
        ajuste. Sin digest para el año: curva pura, exactamente el
-       comportamiento de siempre. */
+       comportamiento de siempre.
+     · ctx.loans (slice 13): Map vivo del registro de cedidos —
+       id (qid||name) → { owner }. Lo crea evolvePack vacío al abrir la
+       composición y el paso lo muta en sitio: las devoluciones lo
+       vacían tras la modulación (antes del mercado) y las cesiones
+       nuevas lo rellenan como último acto. Es derivable, nunca
+       persistido: la recomposición lo reconstruye idéntico. Sin la
+       clave el paso usa un registro local (instrumentos de un paso) y
+       lo devuelve en el resultado para quien quiera hilarlo a mano.
+       ctx.loanFn === null apaga las cesiones nuevas; una función las
+       sustituye — gancho de medición coherente con ctx.marketFn. */
   function evolveStep(pack, year, userClubKey, mine, ctx) {
     const retired = [];
     const debuts = [];
@@ -624,13 +765,56 @@ PCF.evolution.pack = (() => {
       });
       return { ...c, squad, youth: repone(quedan) };
     });
-    /* El mercado interior del verano (slice 10): último acto del paso —
-       los traspasos se juzgan con las plantillas tal cual quedan tras
-       envejecer, retirar y debutar. Los debutantes del propio verano
-       están protegidos (nadie debuta y sale en el mismo verano) y el
-       club del usuario queda en cuarentena. Determinista y cero suma:
-       la composición multi-temporada sigue siendo exacta — iterar el
-       paso n veces reproduce el mismo mercado bit a bit. */
+    /* Devoluciones de cedidos (slice 13) — el orden cerrado del paso:
+       envejecer con modulación → retirar → debutar → DEVOLUCIONES →
+       mercado interior → cesiones nuevas. La devolución DESPUÉS de la
+       modulación es la pieza delicada: el digest se resuelve por clave
+       club|short cuando el jugador aún está en el club donde jugó la
+       temporada (arriba, en el envejecimiento) — el cedido modula en el
+       destino y vuelve al propietario a tiempo de ser elegible para el
+       mercado: la conversión a traspaso de la realidad (12.1% medido)
+       EMERGE sola, sin modelar nada. El registro vive en ctx.loans
+       (hilo de la composición — derivable, nunca persistido: como todo
+       es determinista bit a bit, las cesiones de cada paso se
+       recomputan solas en cada recomposición). Duración UNA temporada:
+       lo cedido en el paso anterior vuelve en este. */
+    const loans = (ctx && ctx.loans) || new Map();
+    if (loans.size) {
+      const porKey = {};
+      clubs.forEach(c => { porKey[c.club_qid || c.club_wikipedia_title] = c; });
+      clubs.forEach(c => {
+        const key = c.club_qid || c.club_wikipedia_title;
+        let tocado = false;
+        const quedan = [];
+        (c.squad || []).forEach(p => {
+          const id = p.qid || p.name;
+          const reg = loans.get(id);
+          if (!reg) { quedan.push(p); return; }
+          if (reg.owner === key) { loans.delete(id); quedan.push(p); return; }  // ya en casa (defensivo): entrada limpia
+          const owner = porKey[reg.owner];
+          if (owner) owner.squad.push(dorsalHonesto(p, owner.squad));
+          /* si el propietario no existiera (imposible en la composición —
+             los clubes semilla son eternos) el jugador se cae con la
+             entrada: honesto, no inventado. */
+          loans.delete(id);
+          tocado = true;
+        });
+        if (tocado) c.squad = quedan;
+      });
+      /* Entradas huérfanas: el cedido que el usuario fichó a mitad de
+         temporada ya no está en ninguna plantilla del mundo (la unicidad
+         lo sacó en el envejecimiento de arriba) — el registro lo olvida
+         sin ruido: es del usuario ahora, como cualquier fichaje. */
+      loans.forEach((reg, id) => { loans.delete(id); });
+    }
+    /* El mercado interior del verano (slice 10): penúltimo acto del paso
+       — los traspasos se juzgan con las plantillas tal cual quedan tras
+       envejecer, retirar, debutar y recibir de vuelta a los cedidos. Los
+       debutantes del propio verano están protegidos (nadie debuta y sale
+       en el mismo verano) y el club del usuario queda en cuarentena.
+       Determinista y cero suma: la composición multi-temporada sigue
+       siendo exacta — iterar el paso n veces reproduce el mismo mercado
+       bit a bit. */
     const clubsOut = clubs;
     const protIds = new Set(debuts.map(d => d.qid || d.name));
     /* Gancho de medición (instrumentación de la línea, sin efecto en el
@@ -642,7 +826,20 @@ PCF.evolution.pack = (() => {
       : (ctx && typeof ctx.marketFn === 'function')
         ? ctx.marketFn(clubsOut, year, userClubKey, protIds)
         : transferMarket(clubsOut, year, userClubKey, protIds);
-    return { pack: { ...pack, clubs: clubsOut }, retired, debuts, moves };
+    /* Las cesiones nuevas del verano (slice 13): ÚLTIMO acto del paso —
+       el mercado se queda primero con los vendibles y la cesión recoge
+       al que no cabe y no se vendió, la jerarquía real. Los movimientos
+       alimentan el registro de la composición con su propietario: en el
+       paso siguiente vuelven tras la modulación, aquí mismo arriba.
+       Gancho de medición coherente con la casa: ctx.loanFn === null
+       apaga las cesiones y una función las sustituye — los instrumentos
+       miden sin tocar el motor. */
+    const loanMoves = (ctx && ctx.loanFn === null) ? []
+      : (ctx && typeof ctx.loanFn === 'function')
+        ? ctx.loanFn(clubsOut, year, userClubKey)
+        : loanPass(clubsOut, year, userClubKey);
+    loanMoves.forEach(m => loans.set(m.qid || m.name, { owner: m.from }));
+    return { pack: { ...pack, clubs: clubsOut }, retired, debuts, moves, loanMoves, loans };
   }
 
   /* ==================================================================
@@ -771,6 +968,13 @@ PCF.evolution.pack = (() => {
        bit a bit, exactamente el comportamiento de siempre. */
     if (opts && opts.digests) ctx.digests = opts.digests;
     const userAdj = (opts && opts.userAdj) || null;
+    /* Slice 13 — el registro de cedidos es DERIVABLE, no memoria: arranca
+       vacío en cada composición y se rellena solo, idéntico, paso a paso
+       (todo es determinista bit a bit). Vive aquí, en el hilo de la
+       composición — NADA de estado nuevo en el payload para las cesiones
+       IA. La recomposición de n pasos reproduce las cesiones de cada
+       verano exactamente, como reproduce el mercado. */
+    ctx.loans = new Map();
 
     /* 1. la composición del mundo: n pasos anuales sobre la semilla. El año
        de cada paso se cuenta hacia atrás desde el objetivo: el paso k
@@ -781,6 +985,7 @@ PCF.evolution.pack = (() => {
     let lastRetired = [];
     let lastDebuts = [];
     let lastMoves = [];
+    let lastLoans = [];
     for (let k = 1; k <= n; k++) {
       const year = targetYear - n + k;
       const step = evolveStep(world, year, userClubKey, mine, ctx);
@@ -788,6 +993,7 @@ PCF.evolution.pack = (() => {
       lastRetired = step.retired;
       lastDebuts = step.debuts;
       lastMoves = step.moves || [];
+      lastLoans = step.loanMoves || [];
     }
 
     /* 2. la conciliación del usuario, UNA vez al final: tu plantilla
@@ -830,6 +1036,7 @@ PCF.evolution.pack = (() => {
       retired,
       debuts,
       moves: lastMoves,
+      loans: lastLoans,
       summary: {
         squadSize: mySquad.length,
         retiredMine: retired.filter(r => r.mine).length,
@@ -1274,7 +1481,7 @@ PCF.evolution.pack = (() => {
   }
 
   return {
-    evolvePack, evolveStep, transferMarket, strengthOfSquad, nextSeasonLabel, qidOf, indexPack, debutMed,
+    evolvePack, evolveStep, transferMarket, loanPass, strengthOfSquad, nextSeasonLabel, qidOf, indexPack, debutMed,
     initComposition, rotateComposition, namePoolOf, genSyntheticSquad, evolveSynSquads,
     regenYouth, rivalDigest, userAdjustments,
   };

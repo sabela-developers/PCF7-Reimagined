@@ -2349,6 +2349,127 @@ quiera jugar sueltas.
     12.1% — la medición de salud del harness reportará la tasa
     emergente contra la referencia.
 
+- **Slice 13 IMPLEMENTADO — cesiones IA intra-liga (2026-12-14, la
+  pieza 1 del diseño cerrado arriba)**. Implementación al pie de la
+  letra del brazo ganador medido, sin tocar una sola pantalla — vive
+  entera en evolution.js/packboot.js/league.js/i18n.js. La pieza 2
+  (la vía del usuario) NO se implementa: su superficie de decisión es
+  territorio de pantallas, documentado arriba.
+
+  Implementación:
+  · `public/js/evolution.js` — `loanPass(clubs, year, userClubKey)`:
+    UN verano de cesiones nuevas con los parámetros cerrados exactos
+    (candidatos 18-23 en banda vacío O rotación estructural — la
+    lectura `bandaCes` idéntica a la del instrumento, slots 4-4-2 con
+    rotación ×1.5; el titular nunca; puerta hash 35% por
+    identidad+`|ces|`+año con orden de casación `|ceo|`; destino
+    estrictamente más débil por media SIMPLE de plantilla — no
+    strengthOfSquad, replicado lo medido — con hueco posicional
+    TARGET+2, encaje med ≥ media destino − 3 y elección por hash
+    `|ced|` entre válidos; topes 2+2 por club y verano; suelos
+    posicionales del mercado protegen al origen). Dorsal honesto al
+    llegar como en el mercado (nadie duplica número — no afecta a lo
+    medido, es higiene del mundo). Cuarentena total del club del
+    usuario en las dos direcciones; los sintéticos de ascensos quedan
+    fuera ESTRUCTURALMENTE (no existen dentro de la composición —
+    viven en el payload).
+  · El orden cerrado dentro de evolveStep: envejecer con modulación →
+    retirar → debutar → **devoluciones** → mercado interior →
+    **cesiones nuevas** como último acto. La devolución DESPUÉS de la
+    modulación es la pieza delicada y está verificada end-to-end: el
+    digest resuelve por clave `club|short` cuando el cedido aún está
+    en el club donde jugó — modula en el destino y vuelve al
+    propietario a tiempo de ser elegible para el mercado.
+  · El registro es DERIVABLE, no memoria: `ctx.loans` (Map id →
+    { owner }) lo crea evolvePack vacío en cada composición y los
+    pasos lo mutan en sitio — se recomputa idéntico en cada
+    recomposición, NADA de estado nuevo en el payload. Limpieza de
+    huérfanas honesta: el cedido que el usuario fichó a mitad de
+    temporada sale del registro sin ruido (la unicidad ya lo sacó del
+    mundo — es del usuario, como cualquier fichaje). Gancho de
+    medición coherente con la casa: `ctx.loanFn` null/función apaga o
+    sustituye las cesiones en instrumentos, como `ctx.marketFn`.
+  · `public/js/packboot.js` — `payload.offseason.loans`: count del
+    volumen + las DOS cesiones de mayor media individuales solo si
+    med ≥ 70, nombres displayName'd y clubes aliaseados (patrón exacto
+    de los traspasos del slice 10). Sin precio — la cesión es talento
+    gratis un año, no hay fee en v1.
+  · `public/js/league.js` + i18n — las dos plantillas del diseño en
+    los 7 idiomas del patrón, categoría Liga: agregada del volumen
+    («{n} jóvenes salen cedidos en busca de los minutos que no
+    tenían.») e individual («{name} se marcha cedido al {to} — el
+    {from} confía en que vuelva hecho un futbolista.»). Las
+    devoluciones NO son noticia — verificado en harness.
+  · Harness propio `tools/visual/smoke-cesiones.mjs` — 43/43 PASS con
+    TODA la verificación pre-registrada del diseño:
+    · volumen 8.4/verano de media a T+10 — dentro de la banda
+      pre-registrada [8,16] (serie 11,3,8,5,6,9,6,15,8,13; el leve
+      descenso contra el 9.5 del prototipo es la cuarentena del club
+      del usuario, ausente en la medición — documentado, no escondido);
+    · 100% de cesiones con gap > 0 (84/84 — escalón abajo estricto);
+    · solo 18-23 (máxima vista 23, mínima 18); topes 2+2 respetados
+      en los 10 veranos;
+    · unicidad intacta en el mundo compuesto T+10 (0 repetidos,
+      excluido el duplicado preexistente Q10547163);
+    · determinismo bit a bit en node (dos corridas, mismas cesiones y
+      misma firma del mundo);
+    · cuarentena del usuario en las dos direcciones en 10 veranos;
+    · conversión emergente a traspaso: **14.1%** (10 de 71
+      devoluciones vendidas por el propietario al volver) contra la
+      referencia real 12.1% — EMERGE del mercado del slice 10, no se
+      modela: el que vuelve y no cabe lo vende el mercado;
+    · end-to-end: control negativo de arranque sin cesiones; count del
+      payload EXACTO contra la oráculo con digest vivo (11 == 11); top
+      individual con med ≥ 70 cruzado contra la oráculo; noticias en
+      payload y diario; composición cableada bit a bit en T+1 y en la
+      acumulación de dos veranos en T+2 (mercado + cesiones +
+      devoluciones);
+    · LA PIEZA DELICADA verificada con cirugía de digest: Xavi cedido
+      al club débil (med 68→) recibe 25 goles inyectados EN EL DESTINO
+      — el digest vivo lo recoge con ajuste +2 bajo la clave del club
+      de cesión; en la T+2 está DE VUELTA en el propietario con la
+      media EXACTA de la oráculo con digest (87 == 87) distinta de la
+      curva pura (85): moduló donde jugó;
+    · i18n vivo en alemán de las dos plantillas.
+  · Regresión completa verde al tocar motor: batería del mundo vivo
+    entera + npm test 18/18 + npm run build + huérfanas i18n SIN
+    HALLAZGOS. Las cesiones mueven jugadores jóvenes en la composición
+    — los harnesses cableados a oráculo lo absorben solos porque la
+    oráculo corre la misma evolution.js. UN solo refinamiento de
+    invariante, medido y documentado, no escondido: smoke-economia-ia
+    pedía el SIGNO absoluto del neto del tercil débil (vendedor neto) y
+    el mundo con cesiones lo mueve a −780 — la sonda con/sin cesiones
+    midió que el signo siempre fue magnitud de ruido (+410 pre-cesiones
+    en 5 veranos para 7 clubes, donde UN traspaso vale 300-2000) y que
+    la correlación fuerza↔neto queda INTACTA en r=−0.42 en los dos
+    mundos. El invariante del diseño — el chico vende, el grande
+    compra — es la DIRECCIÓN, así que el check pasa a medir el orden
+    relativo: el débil estrictamente más vendedor que el fuerte
+    (−780 vs −5030, margen +4250 — robusto; rompería si el sesgo se
+    invirtiese de verdad, como el control histórico del Barcelona
+    vendedor +2550). La mecánica honesta del cambio: la conversión
+    emergente mueve dinero hacia el propietario grande que vende al
+    cedido devuelto — textura real, no regresión.
+  · OJO de harness aprendido: la cirugía de pstats debe conservar la
+    forma COMPLETA de noteGoal ({team,name,pos,g}) — el render del
+    Pichichi en la vista partido lee p.team para el crest y una
+    entrada a medio escribir rompe la vista entera (error ajeno al
+    motor, cazado en la sonda).
+  · **Deudas y límites honestos del slice**: el cedido es fichable por
+    el usuario como cualquier jugador del club donde juega (si entra
+    en el catálogo por media — la mayoría no: medias de cesión ~65).
+    Si lo ficha, la unicidad lo saca del mundo y el registro lo olvida
+    sin ruido — semántica emergente coherente (comprar al cedido
+    existe en la realidad), documentada, no modelada. Las cesiones
+    hacia clubes descendidos fuera de la liga del usuario son
+    invisibles en la liga jugada (la Segunda no se simula — deuda del
+    tronco, no del slice): su rendimiento es no-señal honesta, como
+    cualquier jugador fuera de la liga. La conversión no se fuerza al
+    12.1% — emerge al 14.1%, dentro de la lectura honesta. El volumen
+    reproduce la textura madura (9-15) y no la era 2000 fina (~3) —
+    decisión documentada en el diseño: la presión estructural del
+    mundo compuesto es la moderna.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)

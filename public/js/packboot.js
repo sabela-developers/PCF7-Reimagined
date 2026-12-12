@@ -1211,6 +1211,20 @@ PCF.packboot = (() => {
           volume: volumen,
         };
       }
+      /* Las cesiones del verano (slice 13): la línea agregada del volumen
+         más las DOS de mayor media individuales, solo si med ≥ 70 — el
+         Eto'o al Mallorca de la ficción. Las devoluciones NO son noticia
+         (la norma silenciosa, como en la realidad). Nombres displayName'd
+         y clubes aliaseados, patrón exacto de los traspasos del slice 10.
+         Sin precio: la cesión es talento gratis un año, no hay fee en v1. */
+      const iaLoans = evolved.loans || [];
+      if (iaLoans.length) {
+        const ordenadasL = iaLoans.slice().sort((a, b) => (b.med - a.med) || String(a.name).localeCompare(String(b.name)));
+        payload.offseason.loans = {
+          top: ordenadasL.slice(0, 2).filter(x => x.med >= 70).map(x => ({ name: displayName(x.name), from: aliasClub(x.fromName || ''), to: aliasClub(x.toName || ''), med: x.med })),
+          count: iaLoans.length,
+        };
+      }
       /* Las noticias de brote y estancamiento (slice 12): SOLO los ±2 —
          el grueso silencioso se nota en las medias del mercado y de la
          base de datos, no en el diario. Rivales: solo el +2 existe (el

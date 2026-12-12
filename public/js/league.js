@@ -588,6 +588,22 @@ PCF.league = (() => {
           { name: x.name, to: x.to, from: x.from, p: conPrecio ? moneyOf(x.price) : 0 }, 'Liga');
       });
     }
+    /* Las cesiones del verano (slice 13): la vía de minutos de los ≤23 del
+       mundo. La agregada del volumen se siembra primero y las dos de mayor
+       media después en orden ascendente — la cesión del verano queda arriba
+       en el diario. Las devoluciones no son noticia: son la norma silenciosa,
+       como en la realidad. Categoría Liga — el usuario no interviene (su
+       vía es la pieza 2, documentada). */
+    if (D.offseason && D.offseason.loans) {
+      const ln = D.offseason.loans;
+      if (ln.count > 0) {
+        addNews('{n} jóvenes salen cedidos en busca de los minutos que no tenían.', { n: ln.count }, 'Liga');
+      }
+      (ln.top || []).slice().reverse().forEach(x => {
+        addNews('{name} se marcha cedido al {to} — el {from} confía en que vuelva hecho un futbolista.',
+          { name: x.name, to: x.to, from: x.from }, 'Liga');
+      });
+    }
     /* Los brotes y estancamientos del verano (slice 12): SOLO los ±2 —
          el grueso silencioso de la modulación por rendimiento se nota en
          las medias del mercado y de la base de datos, no en el diario.
