@@ -656,6 +656,42 @@ en  — leerlo antes de tocar el manager.
   cifra de la noticia de presupuesto viaja escalada por moneyEraK y
   formateada por locale — computar la expectativa con la fórmula del
   propio juego dentro del evaluate.
+- `node tools/visual/smoke-permanencia-segunda.mjs` — e2e de la RAMA DE
+  PERMANENCIA EN SEGUNDA (deuda de verificación del §7 de
+  ENTRE-TEMPORADAS saldada 2026-12-14 noche — registro completo en §6
+  del mismo documento; 54/54 PASS): arcada de UNA carrera Madrid
+  2000/01 farolillo forzado con dos veranos consecutivos en mitad de
+  tabla (posición 10) y vuelta campeón — economía degradada SOSTENIDA
+  exacta año a año (ni ×0.25² ni restauración espuria: TV 6, demanda
+  0.65, presupuesto 416, aforo intacto), composición consistente
+  (usuario fuera de Primera, 20/16 exactos, disjuntas, D.teams ES
+  comp.segunda bit a bit, los 3 primeros de la tabla forzada suben sin
+  él), mundo vivo con el usuario fuera (traspasos/cesiones/debuts
+  agregados del arco — la varianza por verano es textura honesta y por
+  eso el invariante es agregado, con reporte por verano para
+  diagnóstico), contratos cruzando veranos sin contractEnd caducado,
+  digest-memory acumulando un año por verano y vuelta limpia a la
+  élite sin cicatriz. OJO harness: la tabla se fuerza con puntos
+  estrictamente distintos por equipo (el desempate del motor no se
+  ejercita) y la posición 10 da mérito 1.0 — la expectativa del
+  presupuesto es base×0.5 limpio. Hallazgo documentado en el registro:
+  la rotación de la división NO observada es un yo-yo estructural de
+  la abstracción (los que suben son siempre los más débiles por fuerza
+  estática y vuelven a bajar) — propiedad de diseño medida, no bug;
+  su refinamiento sería pieza de mundo con protocolo de medición.
+- `node tools/visual/smoke-cesiones.mjs` — e2e de las CESIONES IA
+  intra-liga (slice 13 de entre-temporadas, 2026-12-12): volumen en
+  banda, escalón abajo estricto, cuarentena del usuario, determinismo
+  bit a bit en node, composición cableada contra la oráculo en T+1 y
+  T+2, conversión emergente a traspaso (~14% vs 12.1% real) y la pieza
+  delicada de la modulación en el destino por cirugía de digest. OJO
+  de selección del sujeto de cirugía (flake cazada y reparada
+  2026-12-14 noche): la temporada simulada es aleatoria y el sujeto
+  varía entre corridas — el filtro exige HUECO bajo el techo de
+  potencial en la oráculo pura de la T+2, porque si la curva natural
+  ya alcanza el pot (caso medido: Álvaro Novo, pot 75 en ambas
+  oráculos) la modulación no tiene dónde morder y el control fino
+  «media con digest difiere de curva pura» es vacío y falla en falso.
 - `node tools/visual/smoke-training-continuidad.mjs` — e2e del
   ENTRENAMIENTO ENTRE TEMPORADAS (slice 8 de entre-temporadas, 2026-12-11
   tarde V — diseño e inventario en docs/ENTRE-TEMPORADAS.md): control

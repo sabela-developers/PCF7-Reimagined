@@ -337,17 +337,44 @@ check(clubesMal.length === 0,
    Elegir el sujeto de la cirugía: un cedido de la oráculo cuyo club de
    destino está en la liga viva de la T+1 (los descendidos quedan fuera —
    honesto: la Segunda no se ve), que no sea portero (fuera del digest por
-   diseño) y cuyo short sea único en la plantilla del destino compuesta. */
+   diseño) y cuyo short sea único en la plantilla del destino compuesta.
+   OJO de selección (flake cazada 2026-12-14 noche): el sujeto depende de
+   la temporada simulada, que es aleatoria — y la verificación fina exige
+   que la media con digest DIFIERA de la curva pura. Si el sujeto llega a
+   su techo de potencial por curva natural (caso real medido: Álvaro Novo,
+   pot 75 alcanzado en ambas oráculos — el techo es duro y la modulación
+   no tiene dónde morder), el control es vacío y falla en falso. Por eso
+   el filtro exige HUECO bajo el techo en la oráculo pura de la T+2
+   (computable aquí: no depende de nada vivo — es la curva de siempre):
+   si la curva pura no alcanza el pot, el +2 de la cirugía crece
+   estrictamente más y la diferencia es observable seguro. */
 const enLiga = loans1.filter(m => t2.teams.includes(m.to) && m.pos !== 'POR');
+const oracleSel2pure = EVP.evolvePack(JSON.parse(JSON.stringify(seed)), runtimeProxy, MAD_QID, 2002, [], 2);
+const enOraclePure2 = (id) => {
+  for (const c of oracleSel2pure.pack.clubs) {
+    const pl = (c.squad || []).find(p => (p.qid || p.name) === id);
+    if (pl) return pl;
+  }
+  return null;
+};
 let sujeto = null;
 for (const m of enLiga.slice().sort((a, b) => b.med - a.med)) {
   const dstClub = oracle1.pack.clubs.find(c => keyOf(c) === m.to);
   if (!dstClub) continue;
   const shorts = (dstClub.squad || []).map(p => EV.shortName(p.name).toLowerCase());
   const corto = EV.shortName(m.name);
-  if (shorts.filter(s => s === corto.toLowerCase()).length === 1) { sujeto = { ...m, short: corto }; break; }
+  if (shorts.filter(s => s === corto.toLowerCase()).length !== 1) continue;
+  /* hueco bajo el techo en la curva pura de la T+2 — sin él la
+     modulación no es observable y el control fino sería vacío */
+  const idC = m.qid || m.name;
+  const pure2 = enOraclePure2(idC);
+  if (!pure2) continue;
+  const potC = Math.round((pure2.pcf || {}).potencial_max || 99);
+  if (medOf(pure2) >= potC) continue;
+  sujeto = { ...m, short: corto };
+  break;
 }
-check(!!sujeto, 'hay un cedido no portero en club de la liga viva con short único para la cirugía (' + (sujeto ? sujeto.name + ' → ' + sujeto.to : 'ninguno') + ')');
+check(!!sujeto, 'hay un cedido no portero en club de la liga viva con short único y hueco bajo el techo para la cirugía (' + (sujeto ? sujeto.name + ' → ' + sujeto.to : 'ninguno') + ')');
 
 if (sujeto) {
   /* simular la temporada T+1 completa y operar: 25 goles inyectados al

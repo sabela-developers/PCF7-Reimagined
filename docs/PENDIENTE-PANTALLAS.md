@@ -1,3 +1,77 @@
+## RAMA DE PERMANENCIA EN SEGUNDA VERIFICADA — DEUDA DE HARNESS SALDADA (2026-12-14 noche)
+
+Tanda de VERIFICACIÓN pura del tronco mundo-vivo (deuda documentada en §7
+de ENTRE-TEMPORADAS.md): la rama en la que el usuario SE QUEDA en Segunda
+varias temporadas no tenía control directo de harness. CERO líneas de
+motor — la rama resultó coherente por construcción (la economía de
+división se deriva fresca en cada arranque desde xray.div) y no apareció
+ningún bug real al ejercitarla. Territorio respetado: solo
+tools/visual/, docs y AGENTS.md — ni app.js ni pantallas.
+
+HECHO:
+- Harness nuevo `tools/visual/smoke-permanencia-segunda.mjs` — **54/54
+  PASS, 0 errores JS** (decisión documentada: harness propio, no
+  extensión de smoke-economia-segunda, porque la rama es mundo-vivo y no
+  solo economía). Arcada de una carrera Madrid 2000/01 farolillo
+  forzado: dos veranos consecutivos de permanencia en mitad de tabla
+  (posición 10) y vuelta campeón. Verifica: economía degradada
+  SOSTENIDA exacta año a año (TV 6 =×0.25 — distingue doble degradación
+  y restauración espuria —, demanda 0.65, presupuesto 416, aforo bit a
+  bit, nóminas sin degradar), composición consistente (20/16 exactos,
+  disjuntas, D.teams ES comp.segunda bit a bit, los 3 primeros de la
+  tabla forzada suben sin él), mundo vivo con el usuario fuera (129
+  traspasos IA, 21 cesiones, 68 debuts agregados del arco; diario con
+  permanencia en primera persona y mercado de la élite), contratos
+  cruzando veranos sin contractEnd caducado (9 renovaciones + 4
+  salidas), digest-memory acumulando un año por verano y vuelta limpia
+  a la élite sin cicatriz.
+- HALLAZGO MEDIDO de la abstracción (documentado con números en §6 de
+  ENTRE-TEMPORADAS.md, NO es bug): la rotación de la división no
+  observada es un yo-yo estructural — los ascendidos llegan siempre con
+  fuerza estática menor que cualquier establecido de Primera, así que
+  son los tres más débiles al verano siguiente y vuelven a bajar; la
+  élite queda congelada salvo el vaivén mientras el usuario está en
+  Segunda. Propiedad exacta del diseño («no se simula la división que
+  el usuario no juega»); su refinamiento sería pieza de mundo completa
+  con protocolo de medición, nunca tanda de verificación.
+- REPARACIÓN COLATERAL de harness (no motor): flake de smoke-cesiones
+  cazada en la regresión — el sujeto de la cirugía de digest varía con
+  la temporada aleatoria y, si llega a su techo de potencial por curva
+  natural (caso medido: Álvaro Novo, pot 75 en ambas oráculos), el
+  control fino «media con digest difiere de curva pura» es vacío y
+  falla en falso. El filtro de selección exige ahora hueco bajo el
+  techo en la oráculo pura de la T+2 (computable sin nada vivo).
+  Revalidado 43/43 dos veces consecutivas (la modulación vuelve a
+  morder: Xavi 87 vs 85, la cifra exacta de la verificación original).
+
+REGRESIÓN COMPLETA VERDE: smoke-cesiones 43/43, medias-rendimiento
+45/45, economia-ia verde, traspasos verde, entretemporada 13/13,
+entretemporada-cantera 24/24, entretemporada-multiple 25/25,
+entretemporada-ascensos 40/40, cantera-regen 24/24, continuidad 31/31,
+economia-segunda 25/25, contratos PASS TOTAL, mercado 51/51, grabación
+verde, filial verde, retro verde + npm test 18/18 EN solo + npm run
+build + huérfanas i18n SIN HALLAZGOS.
+
+COORDINACIÓN: sin cambios — no se tocó ni app.js ni nada de pantallas.
+Las deudas que esperan consumidor de UI siguen intactas (pieza 2 de
+cesiones del usuario, renovación de contratos como decisión, reputación
+sin consumidores).
+
+SIGUIENTE TANDA DE ESTA LÍNEA (en orden, leyendo ENTRE-TEMPORADAS.md):
+1. MERCADO DE INVIERNO — tanda de MEDICIÓN Y DISEÑO únicamente (cero
+   líneas de motor, protocolo del tronco no negociable): instrumento
+   versionado en tools/visual/ que mida la realidad SQLite del mercado
+   de invierno (volumen, perfiles, duración de cesiones cortas — el 53%
+   de las cesiones reales son de invierno —, conversión) + inventario
+   honesto de las superficies del motor que toca (arranque de temporada,
+   composición anual por construcción, digest de rendimiento partido
+   entre dos clubes como ya hace la cesión de verano) + diseño cerrado
+   documentado en ENTRE-TEMPORADAS.md ANTES de cualquier implementación.
+2. Si hay petición expresa del usuario en este documento o en los
+   relevos de pantallas, manda ella sobre cualquier cola.
+
+---
+
 ## SLICE 13 IMPLEMENTADO Y VERIFICADO — CESIONES IA INTRA-LIGA (2026-12-14, commit ef25989)
 
 Tanda de implementación completa de la PIEZA 1 de las cesiones (IA-IA

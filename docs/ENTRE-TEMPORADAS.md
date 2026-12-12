@@ -2470,6 +2470,87 @@ quiera jugar sueltas.
     decisión documentada en el diseño: la presión estructural del
     mundo compuesto es la moderna.
 
+- **RAMA DE PERMANENCIA EN SEGUNDA VERIFICADA (2026-12-14 noche,
+  deuda de verificación del §7 saldada — tanda de harness, CERO
+  líneas de motor)**. Hasta aquí smoke-economia-segunda verificaba el
+  descenso y la vuelta inmediata, pero nadie ejercitaba la rama en la
+  que el usuario SE QUEDA en Segunda varias temporadas. La deuda se
+  salda con harness propio nuevo `tools/visual/smoke-permanencia-segunda.mjs`
+  (decisión documentada: harness separado y no extensión de
+  smoke-economia-segunda, porque la rama es mundo-vivo y no solo
+  economía — cuatro temporadas completas de arcada propia) —
+  **54/54 PASS, 0 errores JS** en la primera pasada completa. La rama
+  resultó coherente por construcción y no apareció ningún bug de
+  motor: la economía de división se deriva fresca en cada arranque
+  desde `xray.div` (stateless), así que la doble degradación es
+  imposible por diseño — el harness lo verifica end-to-end en vez de
+  darlo por supuesto.
+
+  Lo verificado (una sola carrera: Madrid 2000/01 farolillo forzado,
+  dos veranos consecutivos de permanencia en mitad de tabla y vuelta
+  campeón):
+  · **Economía degradada SOSTENIDA exacta** en los dos veranos de
+    permanencia (T+2 y T+3): tvIncome 6 (=×0.25 — distingue tanto la
+    doble degradación ×0.25²≈1-2 como la restauración espuria 24),
+    gateDemand 0.65 en payload y D, presupuesto 416 exacto (base×0.5,
+    mérito 1.0 de mitad de tabla), aforo 50600 bit a bit, taquilla de
+    fábrica ×0.65 exacta, nóminas sin degradar (ratio 0.98 vs
+    Primera).
+  · **Composición consistente**: usuario fuera de Primera y dentro de
+    Segunda, 20/16 exactos, disjuntas sin duplicados, la liga jugada
+    (D.teams) ES comp.segunda bit a bit, los 3 primeros de la tabla
+    forzada suben a Primera sin él (la rotación IA es fiel a la tabla
+    jugada), moves del verano coherentes (3+3, userStaysDown).
+  · **Mundo vivo con el usuario fuera**: 129 traspasos IA, 21
+    cesiones y 68 debuts de cantera agregados en los tres veranos del
+    arco (reporte por verano en el harness: 44/40/45 traspasos,
+    10/3/8 cesiones — la varianza por verano es la textura honesta,
+    por eso el invariante es agregado); el diario cuenta la
+    permanencia en primera persona, los ascensos ajenos y el mercado
+    de la élite que el usuario no juega.
+  · **Contratos y memoria cruzan veranos en Segunda**: 9 renovaciones
+    y 4 salidas libres en el arco, nadie arrastra un contractEnd
+    caducado tras ningún verano, la digest-memory acumula un año por
+    verano (2001, 2002, 2003) y el career acumula las tres
+    temporadas cerradas.
+  · **Vuelta limpia tras la permanencia** (T+4): campeón de Segunda,
+    economía restaurada completa sin cicatriz (TV 24, demanda 1,
+    presupuesto ×1.5 de campeón, taquilla exacta de Primera),
+    composición de Primera bit a bit, noticia del ascenso en primera
+    persona.
+  · La digest de rendimiento es neutral para los clubes de la otra
+    división por construcción (se cosecha solo de la liga jugada —
+    ausencia = no-señal, nunca castigo): los clubes de Primera no se
+    degradan artificialmente mientras el usuario no los observa.
+    Verificado por inspección de la rama de cosecha al ejercitarla.
+
+  **Hallazgo medido de la abstracción (no es bug — es la propiedad
+  exacta del diseño, ahora documentada con números)**: la rotación de
+  la división no observada es un yo-yo estructural. Medido en node
+  con la evolution.js viva (sonda desechable tools/_probe-permanencia):
+  como los descendidos de Primera son «los tres más débiles por
+  fuerza» estática de la semilla y los ascendidos de Segunda llegan
+  siempre con fuerza menor que cualquier club establecido de Primera
+  (gap real medido en el slice 3: Segunda 42-54 vs Primera 52-79),
+  los tres que suben son SIEMPRE los tres más débiles de la élite al
+  verano siguiente — y vuelven a bajar. Consecuencia exacta: con el
+  usuario en Segunda, ningún club establecido de Primera desciende
+  jamás y la élite queda congelada salvo el vaivén de los mismos
+  equipos alternando división cada año (Numancia/Oviedo/Recreativo ↔
+  Sevilla/Tenerife/Betis en la medición de La Liga 2000/01). En la
+  dirección del ascenso sí rota la verdad jugada (los tres primeros
+  de la tabla real de Segunda del usuario — el harness lo verifica
+  con tabla forzada); en la dirección del descenso la abstracción es
+  la que es por diseño («no se simula la división que el usuario no
+  juega»). Los yo-yo teams existen en la realidad y la textura no es
+  mentira, pero la congelación determinista de la élite es más fuerte
+  que la real: si alguna vez se refina, es pieza de mundo completa
+  (simulación abstracta con ruido de la división no observada, o
+  fuerza evolucionada en vez de semilla) y exige el protocolo del
+  tronco — medición y diseño cerrado antes de tocar motor. NO es deuda
+  de verificación: la rama es coherente y está controlada; es deuda
+  de CALIDAD de la abstracción, acotada aquí.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -2538,8 +2619,11 @@ la quiera consumir), las cesiones del y hacia el usuario (pieza 2 —
 mismo caso: diseño cerrado, espera superficie), la reputación sin
 consumidores reales, el mercado de invierno (deuda del tronco — el 53%
 de las cesiones reales son cortas de invierno y el juego no tiene
-invierno en ninguna parte) y, acotada, la rama de permanencia en
-Segunda sin control directo de harness.
+invierno en ninguna parte). La rama de permanencia en Segunda quedó
+SALDADA como deuda de verificación el 2026-12-14 noche (harness propio
+smoke-permanencia-segunda 54/54, registro en §6) — lo único que deja
+es la deuda de CALIDAD acotada del yo-yo estructural de la división no
+observada, documentada en el mismo registro.
 
 ## 8. Riesgos y límites conocidos
 
