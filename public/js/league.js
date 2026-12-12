@@ -319,7 +319,15 @@ PCF.league = (() => {
       euroComp,
       money: (D.career && typeof D.career.money === 'number') ? D.career.money : D.startMoney,
       budget: D.startBudget,
-      squad: D.squad.map(p => ({ ...p, moral: randInt(84, 95), form: randInt(93, 100), injured: 0, wage: marketWage(p.med, p.age) })),
+      /* El salario es un contrato congelado (slice 9): si el jugador ya
+         trae wage válido en el payload — cruzó el verano con contrato
+         vivo — MANDA bit a bit, no se re-deriva. Solo firman a mercado
+         los que vienen sin él: el arranque de carrera y la renovación
+         (que revalúa exactamente así: borrando el viejo). */
+      squad: D.squad.map(p => ({
+        ...p, moral: randInt(84, 95), form: randInt(93, 100), injured: 0,
+        wage: (typeof p.wage === 'number' && isFinite(p.wage) && p.wage > 0) ? p.wage : marketWage(p.med, p.age)
+      })),
       staffLevels: Object.fromEntries(D.staff.map(e => [e.id, e.level])),
       formation: '4-4-2 Rombo',
       xi: [],
@@ -535,10 +543,30 @@ PCF.league = (() => {
           { name: x.name, role: roleName(x.role), y: x.years }, 'Club');
       });
     }
+    /* El verano contractual de la plantilla (slice 9): renovaciones con
+       su año de fin nuevo y salidas libres honestas. Las salidas se
+       siembran después de las renovaciones para que queden arriba en el
+       diario — son la noticia que duele. */
+    if (D.offseason && D.offseason.contracts) {
+      const ctr = D.offseason.contracts;
+      (ctr.renewed || []).forEach(x => {
+        addNews('{name} renueva su contrato con el club hasta {y}.',
+          { name: x.name, y: x.y }, 'Club');
+      });
+      (ctr.exits || []).forEach(x => {
+        addNews('{name} se marcha libre al terminar contrato. El club le desea suerte en su nueva etapa.',
+          { name: x.name }, 'Club');
+      });
+    }
     {
       const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));
       addNews('La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.', { n: eu ? Math.round(D.startBudget * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(D.startBudget * PCF.moneyEraK())), u: '@' + (eu ? 'euros' : 'pesetas') }, 'Club');
     }
+    /* Migración de contratos de años en payloads legados (slice 9): las
+       carreras nacidas antes de la feature no traen contractEnd en la
+       plantilla — firman «hoy» con las bandas. Idempotente: en carreras
+       vivas todos vienen ya firmados del payload y no toca nada. */
+    normalizeContracts();
     /* La partida recién creada es la referencia de «nada que perder»: salir
        sin haber tocado nada no pide confirmación aunque no exista grabación.
        La referencia se fija TRAS normalizar la táctica — los planes A/B/C
@@ -1230,6 +1258,39 @@ PCF.league = (() => {
   function normalizeWages() {
     S.squad.forEach(p => {
       if (!(typeof p.wage === 'number' && isFinite(p.wage) && p.wage > 0)) p.wage = marketWage(p.med, p.age);
+    });
+  }
+
+  /* ---------- contratos de años (slice 9) ----------
+     `p.contractEnd` es el AÑO de fin del contrato (junio de ese año) —
+     absoluto, no una cuenta atrás: el tiempo pasa solo al cambiar la
+     temporada. La duración la fija la gramática compartida de
+     PCF.evolution.contracts (bandas por media/edad/potencial,
+     determinista por identidad). La firma de un fichaje/promoción usa la
+     misma regla que el arranque: el mercado no tiene otra. */
+  function contractEndFor(med, age, pot, seed) {
+    const CTR = window.PCF && PCF.evolution && PCF.evolution.contracts;
+    const y0 = parseInt(D.season, 10) || 2000;
+    if (!CTR) return y0 + 2;
+    return y0 + CTR.yearsFor(med, age, pot, seed);
+  }
+  /* La semilla de identidad del jugador runtime: qid si lo lleva dentro
+     del id, si no el nombre crudo (único en el mundo por la unicidad). */
+  function contractSeedOf(p) {
+    const s = String(p.id || '');
+    const m = /-[py]\d+$/.test(s) ? null : /Q\d+/.exec(s);
+    return (m && m[0]) || String(p.raw || p.name || p.id || 'x').toLowerCase();
+  }
+
+  /* Migración sin subir VERSION: los legados sin año de fin firman «hoy»
+     entero con las bandas — nunca expira en el verano de la migración,
+     no se inventa pasado. Idempotente: solo rellena huecos. */
+  function normalizeContracts() {
+    if (!(window.PCF && PCF.evolution && PCF.evolution.contracts)) return;
+    S.squad.forEach(p => {
+      if (!(typeof p.contractEnd === 'number' && isFinite(p.contractEnd) && p.contractEnd > 0)) {
+        p.contractEnd = contractEndFor(p.med, p.age, p.potential || p.med, contractSeedOf(p));
+      }
     });
   }
 
@@ -2818,7 +2879,7 @@ PCF.league = (() => {
     const used = new Set(S.squad.map(p => p.num));
     let num = 22;
     while (used.has(num)) num++;
-    S.squad.push({ id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true, wage: marketWage(t.med, t.age) });
+    S.squad.push({ id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true, wage: marketWage(t.med, t.age), contractEnd: contractEndFor(t.med, t.age, t.potential || t.med, 'f' + id) });
     /* El fichaje entra solo en la convocatoria si hay hueco; si está llena,
        el míster decide a quién deja fuera. */
     if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push('f' + id);
@@ -2846,7 +2907,8 @@ PCF.league = (() => {
     S.squad.push({
       id: 'y' + id, num, name: y.name, short: y.short, pos: y.pos, med,
       age: y.age, moral: randInt(86, 94), form: randInt(90, 97), injured: 0, youth: true,
-      potential: y.potential, wage: marketWage(med, y.age)
+      potential: y.potential, wage: marketWage(med, y.age),
+      contractEnd: contractEndFor(med, y.age, y.potential || med, 'y' + id)
     });
     if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push('y' + id);
     addNews(y.potential >= 88
@@ -3036,6 +3098,7 @@ PCF.league = (() => {
       normalizeInjuries();
       normalizeStats();
       normalizeWages();
+      normalizeContracts();
       normalizeRatings();
       if (!Array.isArray(S.youthPlus)) S.youthPlus = [];
       /* Migración de la identidad de carrera: el save legado que se adopta

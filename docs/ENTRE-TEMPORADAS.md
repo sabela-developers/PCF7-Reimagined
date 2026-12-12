@@ -1041,6 +1041,146 @@ quiera jugar sueltas.
     de los harnesses viejos son no-ops decorativos.
 
 
+- **Slice 9 — Contratos de años para jugadores** (petición expresa del
+  usuario 2026-12-12 tarde II, encolada al final de
+  docs/PENDIENTE-PANTALLAS.md: «en plantilla hay que añadir contratos de
+  años, ya lo haremos mejor»). DISEÑO CERRADO ANTES DE CODIFICAR
+  (2026-12-12 tarde IV), tras inventario honesto verificado en el código:
+
+  Inventario (todo medido en los ficheros vivos):
+  · **El salario ya es un contrato individual** (tanda de seguros):
+    `p.wage` se fija al firmar con la curva de mercado
+    `marketWage(med, age) = max(0.3, 0.58·e^((med−60)/12)·fedad)` y se
+    congela mientras dure la temporada — entrenar y subir la media NO
+    renegocia. PERO el congelado moría cada verano: `newState` sembraba
+    `wage: marketWage(p.med, p.age)` INCONDICIONAL porque el payload no
+    portaba el contrato — cada temporada nueva re-derivaba el sueldo de
+    toda la plantilla a mercado (subvención invisible del jugador que
+    mejora, regalo del veterano que decae). Los contratos de años son
+    exactamente la pieza que faltaba para cerrar esa mentira: el sueldo
+    cruza congelado mientras el contrato vive y solo se revalúa al
+    RENOVAR.
+  · **La pantalla ya está cableada**: la ficha de la alineación
+    trasplantada lee `p.contractEnd` y pinta el año o guion honesto
+    (app.js seedAliPro — el hueco quedó marcado en el trasplante). El
+    trabajo es de MODELO/motor, no de pantallas.
+  · **No existe venta de jugadores** en el juego: la única salida de la
+    plantilla es la retirada. La salida libre por fin de contrato es la
+    primera vía de rotación real de plantillas — y la maquinaria de
+    offseason ya sabe llorar bajas (retiradas) y reconstruir el once
+    con huecos reparados (continuidad por claves estables: el que se
+    marcha no resuelve y se cae solo de once/tiradores/entrenamiento).
+  · **El verano ya decide cosas así para empleados** (slice 6):
+    contractYears −1, renovación automática al expirar, avisos. La
+    gramática de noticias del diario del arranque existe y está
+    traducida a los 7 idiomas.
+
+  Diseño cerrado:
+  · **Modelo: año de fin absoluto, no cuenta atrás.** `p.contractEnd`
+    es el AÑO en que expira el contrato (junio de ese año): un contrato
+    de 4 años firmado en la 2000/01 lleva contractEnd 2004. No hay tick
+    que decrementar — el tiempo pasa solo al cambiar el año de la
+    temporada, como en la vida real. La ficha pinta el año («2004»).
+  · **Asignación inicial determinista** (en `derive`, al arrancar la
+    carrera — y por identidad de jugador: qid o nombre como semilla,
+    nunca azar del momento). Bandas por media/edad/potencial, en el
+    espíritu de la petición (estrellas 4-5, rotaciones 2-3, veteranos
+    1-2) con dispersión de un año dentro de cada banda por hash:
+      - edad ≥ 30: 1-2 años (la política de los veteranos: el club no
+        ata largo a quien se acerca al final, ni aunque sea crack);
+      - media ≥ 82: 4-5 años (la estrella se ata largo);
+      - edad ≤ 23 y potencial ≥ media+3: 3-4 años (el club protege al
+        joven antes de que explote — es el contrato largo del talento);
+      - el resto: 2-3 años (rotaciones).
+  · **Fichajes y promociones firman por la misma regla**: el mercado no
+    tiene otra gramática — `sign()` y `promote()` asignan con las
+    mismas bandas (semilla por identidad), así el crack fichado ata
+    largo y el veterano fichado corto, coherentes con el arranque.
+  · **Expiración en el verano**: la decisión se toma en continueSeason
+    DESPUÉS de la evolución (el contrato se juzga con el jugador tal
+    cual llega al verano — y los retirados ni siquiera comparecen: la
+    retirada manda sobre el contrato y nadie renueva para colgar las
+    botas a la semana). Expira quien tiene `contractEnd <= targetYear`
+    (el año de inicio de la temporada nueva). Veredicto determinista
+    por identidad+año, con probabilidad de salida honesta:
+      - base 6% (el futbolista libre que busca aire nuevo existe —
+        aunque el club se desviva, a veces no hay acuerdo);
+      - +34 si edad ≥ 33, +16 si edad 30-32 (el final de ciclo real:
+        el veterano que acaba contrato es la salida más común del
+        fútbol);
+      - +16 si media ≤ mediaPlantilla − 8 (el club no ofrece al
+        prescindible — la renovación no es un derecho);
+      - −4 si media ≥ mediaPlantilla + 6 (el club se desvive por su
+        estrella), −3 si edad ≤ 24;
+      - acotada a [2, 85], tirada = hash(semilla + '|ctrx|' + año) %
+        100 < probabilidad → SALIDA LIBRE; si no, RENOVACIÓN.
+  · **Renovación honesta, con su coste**: duración por las mismas
+    bandas (nuevo contractEnd = targetYear + años) y **revalúo
+    salarial a mercado**: el `wage` congelado se borra en la operación
+    y `newState` lo re-deriva con la curva sobre la media/edad NUEVA —
+    el jugador que creció entrenando cobra por fin su mejora (el coste
+    real de renovar a un crack joven) y el veterano en declive renueva
+    a la baja, como en la vida real. Sin primas inventadas: el sueldo
+    es el coste, y es la economía viva del juego la que lo fija.
+  · **Salida libre honesta**: el jugador abandona la plantilla (con su
+    noticia en el diario) y — emergente, no programado — VUELVE AL
+    MUNDO: al salir de la unicidad del usuario, la composición de la
+    temporada siguiente lo reincorpora en su club de origen si es un
+    jugador real con qid (abstracción documentada: el destino real de
+    un libre es impredecible y no tenemos mercado de agentes libres;
+    el club histórico es la única verdad de la semilla. Los sintéticos
+    sin qid desaparecen del mundo rastreado, como todo lo inventado).
+    NO hay precio de traspaso ni re-fichaje inmediato por la vía del
+    mercado — esa pieza (agentes libres con coste cero y sueldo alto)
+    es un slice futuro si se quiere, no necesario para lo jugable.
+  · **Congelado real de salario entre temporadas**: `contractEnd` y
+    `wage` cruzan la transición por el camino de siempre (toPackShape →
+    derive → payload → newState). newState solo deriva a mercado los
+    que vienen sin contrato salarial válido (arranque nuevo o
+    renovación) — el resto bit a bit congelado. INVARIANTE: quien no
+    expira ni renueva cobra en T+1 EXACTAMENTE lo que cobraba en T.
+  · **Migración sin subir VERSION**: carreras legadas con jugadores
+    sin contractEnd — en load/newState (`normalizeContracts`) y en la
+    primera transición (misma regla dentro de continueSeason): firman
+    «hoy» con las bandas sobre su media/edad actuales. No se inventa
+    pasado: el contrato migrado nace entero en el presente, nunca
+    expira en el mismo verano de la migración.
+  · **Noticias del verano contractual** (diario del arranque, mismas
+    vías que retiradas/empleados): renovación individual («renueva su
+    contrato con el club hasta {y}») y salida libre individual («se
+    marcha libre al terminar contrato»), traducidas a los 7 idiomas.
+  · **Lo que NO es v1 (documentado, no implementar)**: decisión del
+    usuario en renovaciones (necesita consumidor de UI — la sesión de
+    pantallas manda en su territorio; cuando exista, este mismo estado
+    la alimenta: no hay nada que rehacer), cláusula de rescisión (el
+    hueco de la ficha ya lee `p.clause` en guion), mercado de agentes
+    libres, descuento de precio por último año de contrato en el
+    mercado, contratos de clubes IA (el mundo no los necesita para
+    evolucionar — son gestión del usuario, no del cosmos).
+
+  Verificación: harness propio `tools/visual/smoke-contratos.mjs` —
+  ciclo completo en dos transiciones: asignación en bandas al arranque
+  (estrella 4-5, veterano 1-2), ficha cableada con año, congelado bit a
+  bit del no expirado (aunque la media suba), expiración forzada por
+  cirugía con veredicto determinista reproducible (renovación con año
+  nuevo y revalúo a mercado / salida libre con baja y noticia),
+  fichaje y promoción con contrato propio, migración de legados y
+  persistencia en la segunda transición.
+
+  HECHO (2026-12-12 tarde IV): implementado y verificado end-to-end —
+  smoke-contratos.mjs **28/28 PASS, 0 errores JS**. Hallazgos de la
+  verificación viva: la salida libre muerde en jugadores REALES sin
+  cirugía (Bodo Illgner, 34 años y contrato expirado, se marchó libre
+  en la primera transición del harness — la rotación honesta de
+  plantillas existe ya), los nombres viajan displayName'd en noticias
+  y payload (las comparaciones del harness son insensibles a caso) y
+  la retirada manda sobre el contrato (el veterano de 34+ no puede
+  usarse como caso de salida en cirugía — nunca comparece al verano).
+  Regresión entera en verde: entretemporada 13/13, cantera 24/24,
+  continuidad 31/31, multiple 25/25, cantera-regen 24/24,
+  economia-segunda 25/25, filial y retro 0 errores, npm test 18/18,
+  build, huérfanas i18n 0.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -1075,11 +1215,18 @@ el aforo y las nóminas no, y esa presión es la honestidad del descenso).
 El entrenamiento entre temporadas quedó saldado el 2026-12-11 tarde V
 con el slice 8 (el plan de trabajo del míster cruza el verano con el
 club: asignaciones, progreso de atributo y desarrollo de media intactos
-— la pretemporada continúa el plan, no lo reinicia). Deuda viva
+— la pretemporada continúa el plan, no lo reinicia). Los contratos de
+años de jugadores quedaron implementados el 2026-12-12 tarde IV con el
+slice 9 (petición expresa del usuario: asignación en bandas al arranque,
+congelado salarial real entre temporadas, veredicto determinista de
+renovación/salida libre al expirar con revalúo a mercado — la primera
+vía de rotación real de plantillas del juego). Deuda viva
 conocida: la renovación de contratos de empleados como decisión del
 jugador (hoy es automática, abstracción honesta — necesita consumidor
-de UI), la reputación sin consumidores reales y, acotada, la rama de
-permanencia en Segunda sin control directo de harness.
+de UI), la misma decisión para JUGADORES al expirar su contrato (hoy la
+decide el veredicto determinista — el estado ya está para cuando la UI
+la quiera consumir), la reputación sin consumidores reales y, acotada,
+la rama de permanencia en Segunda sin control directo de harness.
 
 ## 8. Riesgos y límites conocidos
 

@@ -675,6 +675,31 @@ en  — leerlo antes de tocar el manager.
   bajo la capa #screen; y `PCF.app.open` NO existe — la navegación real
   es siempre por clics DOM (los evaluates con guarda de harnesses
   antiguos son no-ops decorativos).
+- `node tools/visual/smoke-contratos.mjs` — e2e de los CONTRATOS DE AÑOS
+  de jugadores (slice 9 de entre-temporadas, 2026-12-12 tarde IV —
+  petición expresa del usuario; diseño cerrado en
+  docs/ENTRE-TEMPORADAS.md): asignación en bandas al arranque (veterano
+  1-2, estrella 4-5, protegido 3-4, rotación 2-3 — la edad manda sobre
+  la estrella) con el payload portándolos, la ficha de alineación
+  pintando el AÑO en toda la plantilla (ya estaba cableada: lee
+  p.contractEnd), fichaje y promoción firmando en el acto, INVARIANTE
+  del congelado salarial (quien no expira cobra en T+1 y en T+2 BIT A
+  BIT lo de T aunque la media evolucione — antes el sueldo se
+  re-derivaba a mercado cada verano), expiración por cirugía con
+  veredicto determinista reproducible (jugadores sintéticos con nombre
+  elegido por tirada: hash(nombre+'|ctrx|'+año)%100 — tirada <5 con
+  perfil prescindible garantiza salida libre, tirada >92 garantiza
+  renovación porque el pct máximo es 85), renovación con año nuevo en
+  banda y revalúo EXACTO a marketWage de la temporada nueva (el wage se
+  borra al renovar y newState lo re-deriva), salida libre con baja y
+  noticia, noticias del verano en el diario, migración de legados por
+  las DOS vías (save/load con normalizeContracts y continueSeason con
+  el contractEnd borrado antes del cierre) y segunda transición (no es
+  de un solo uso). OJO harness: los nombres viajan por displayName
+  (apellido en mayúsculas) en noticias y payload — comparar insensible
+  a caso; y el jugador de salida NO puede ser veterano de verdad (34+)
+  porque la retirada del verano manda sobre el contrato y la salida
+  nunca se produciría — precedencia por diseño.
 
 ## Marco del escenario (2026-12-06, corregido 2026-12-10 y 2026-12-11)
 

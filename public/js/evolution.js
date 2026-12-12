@@ -116,6 +116,64 @@ PCF.evolution = (() => {
 })();
 
 /* =========================================================================
+   PARTE 1.5 — CONTRATOS DE AÑOS (slice 9, petición expresa del usuario
+   2026-12-12). La gramática compartida de la duración y el veredicto del
+   verano, usada por packboot (arranque y transición) y por league (fichajes,
+   promociones y migración de legados). Diseño cerrado en
+   docs/ENTRE-TEMPORADAS.md — slice 9. Determinista por identidad: la semilla
+   es el qid del jugador o su nombre — la misma carrera firma siempre el
+   mismo contrato y el mismo verano decide lo mismo.
+   ========================================================================= */
+PCF.evolution.contracts = (() => {
+  const EV = PCF.evolution;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* Duración de un contrato nuevo según el jugador — las bandas de la
+     petición del usuario con dispersión de un año por hash dentro de cada
+     una: veteranos cortos (1-2, la política real de los clubes con los
+     treintañeros), estrellas largas (4-5), jóvenes con margen de techo
+     protegidos (3-4), rotaciones 2-3. La edad manda sobre la estrella:
+     ni el crack de 31 firma largo. seed: cadena de identidad (qid o
+     nombre) con la sal que elija el llamador — el arranque y la renovación
+     no comparten tirada. */
+  function yearsFor(med, age, pot, seed) {
+    const h = EV.hash(String(seed || 'x') + '|ctry');
+    const m = Math.round(med || 65);
+    if ((age || 25) >= 30) return 1 + (h % 2);                       // 1-2
+    if (m >= 82) return 4 + (h % 2);                                 // 4-5
+    if ((age || 99) <= 23 && Math.round(pot || m) >= m + 3) return 3 + (h % 2);  // 3-4
+    return 2 + (h % 2);                                              // 2-3
+  }
+
+  /* Probabilidad de salida libre al expirar el contrato — honesta y
+     acotada. El final de ciclo del veterano es la salida más común del
+     fútbol real; el prescindible no recibe oferta; la estrella de la casa
+     casi siempre renueva, pero el 2% irreducible es el crack que se va
+     libre aunque el club se desviva (existe en la realidad: no es cero). */
+  function exitPct(med, age, squadAvg) {
+    const m = Math.round(med || 65);
+    const avg = Math.round(squadAvg || m);
+    let pct = 6;
+    if ((age || 25) >= 33) pct += 34;
+    else if ((age || 25) >= 30) pct += 16;
+    if (m <= avg - 8) pct += 16;
+    if (m >= avg + 6) pct -= 4;
+    if ((age || 99) <= 24) pct -= 3;
+    return clamp(pct, 2, 85);
+  }
+
+  /* El veredicto del verano para un contrato expirado: true = se marcha
+     libre, false = renueva. Determinista por identidad+año — reproducible
+     desde el harness con las mismas entradas. */
+  function shouldExit(seed, targetYear, med, age, squadAvg) {
+    const roll = EV.hash(String(seed || 'x') + '|ctrx|' + targetYear) % 100;
+    return roll < exitPct(med, age, squadAvg);
+  }
+
+  return { yearsFor, exitPct, shouldExit };
+})();
+
+/* =========================================================================
    PARTE 2 — Evolución del SeasonPack completo y reconciliación con la
    plantilla real del jugador al cerrar la temporada.
    ========================================================================= */
@@ -175,7 +233,7 @@ PCF.evolution.pack = (() => {
     const phase = orig && orig.pcf && orig.pcf.career_phase
       ? orig.pcf.career_phase
       : (rp.age <= 23 ? 'CRECIMIENTO' : rp.age <= 30 ? 'PRIME' : 'DECLIVE');
-    return {
+    const shaped = {
       name: rp.raw || rp.name,
       qid: qidOf(rp.id) || null,
       shirt: rp.num,
@@ -193,6 +251,14 @@ PCF.evolution.pack = (() => {
       f: rp.f || (orig ? orig.f : null) || null,
       tr: orig ? orig.tr : undefined,
     };
+    /* Contratos de años (slice 9): el año de fin y el salario congelado
+       cruzan la transición en la forma de pack. El que viene sin ellos
+       (nunca debería en una carrera viva; legados en primera transición)
+       los recibe del veredicto del verano en continueSeason o de la
+       migración — aquí solo se transporta lo que existe, nunca se inventa. */
+    if (typeof rp.contractEnd === 'number' && isFinite(rp.contractEnd)) shaped.contractEnd = rp.contractEnd;
+    if (typeof rp.wage === 'number' && isFinite(rp.wage) && rp.wage > 0) shaped.wage = rp.wage;
+    return shaped;
   }
 
   /* Media de debutante profesional: la misma curva base que la promoción

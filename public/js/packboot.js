@@ -436,23 +436,42 @@ PCF.packboot = (() => {
     // Plantilla del equipo elegido: jugadores reales con dorsal, posición y media.
     const club = clubs[sel.team];
     const squadRaw = (club && club.squad) || [];
+    /* Contratos de años (slice 9): en el arranque de la carrera cada
+       jugador firma con las bandas de media/edad/potencial (determinista
+       por identidad — la misma carrera firma los mismos contratos). En las
+       transiciones el contrato ya viene en la forma de pack y MANDA: no se
+       recalcula, es la verdad viva de la carrera. El salario congelado
+       viaja igual: solo se copia lo que existe. */
+    const CTR = PCF.evolution && PCF.evolution.contracts;
+    const y0ctr = parseInt(sel.season, 10) || 2000;
     const squad = resolveShortClashes(squadRaw
-      .map((p, i) => ({
-        id: p.qid || (sel.team + '-p' + i),
-        num: p.shirt || (i + 1),
-        name: displayName(p.name),
-        short: shortName(p.name),
-        raw: p.name,
-        pos: p.position,
-        med: Math.max(40, Math.min(99, Math.round((p.pcf && p.pcf.media) || 65))),
-        age: p.age_in_season,
-        nat: p.nationality,
-        pf: p.pf || null,
-        pf2: Array.isArray(p.pf2) ? p.pf2.slice() : null,
-        nt: p.nt || null,
-        f: p.f || null,
-        params: (p.pcf && p.pcf.params) || null
-      }))
+      .map((p, i) => {
+        const med = Math.max(40, Math.min(99, Math.round((p.pcf && p.pcf.media) || 65)));
+        const entry = {
+          id: p.qid || (sel.team + '-p' + i),
+          num: p.shirt || (i + 1),
+          name: displayName(p.name),
+          short: shortName(p.name),
+          raw: p.name,
+          pos: p.position,
+          med,
+          age: p.age_in_season,
+          nat: p.nationality,
+          pf: p.pf || null,
+          pf2: Array.isArray(p.pf2) ? p.pf2.slice() : null,
+          nt: p.nt || null,
+          f: p.f || null,
+          params: (p.pcf && p.pcf.params) || null
+        };
+        if (typeof p.contractEnd === 'number' && isFinite(p.contractEnd)) {
+          entry.contractEnd = p.contractEnd;
+        } else if (CTR) {
+          const pot = (p.pcf && p.pcf.potencial_max) || med;
+          entry.contractEnd = y0ctr + CTR.yearsFor(med, entry.age, pot, p.qid || p.name);
+        }
+        if (typeof p.wage === 'number' && isFinite(p.wage) && p.wage > 0) entry.wage = p.wage;
+        return entry;
+      })
       .sort((a, b) => (POS_ORDER[a.pos] - POS_ORDER[b.pos]) || (b.med - a.med) || (a.num - b.num)));
 
     // Mercado de fichajes: los mejores jugadores de los otros equipos.
@@ -1045,7 +1064,55 @@ PCF.packboot = (() => {
           squad: syn[id],
           youth: [],
         }));
-      const packFinal = { ...evolved.pack, clubs: (evolved.pack.clubs || []).concat(synClubs) };
+
+      /* --------------------------------------------------------------
+         CONTRATOS DE AÑOS (slice 9): el verano decide los contratos
+         expirados de tu plantilla — renovación con revalúo salarial a
+         mercado o salida libre honesta. Se juzga DESPUÉS de la evolución:
+         los retirados ni comparecen (la retirada manda sobre el contrato —
+         nadie renueva para colgar las botas a la semana) y el veredicto se
+         toma con el jugador tal cual llega al verano. Determinista por
+         identidad+año: la misma carrera vive el mismo verano contractual.
+         La migración de legados firma «hoy» entero — nunca expira en el
+         mismo verano de la migración, no se inventa pasado.
+         -------------------------------------------------------------- */
+      const CTR2 = PCF.evolution.contracts;
+      let contractNews = null;
+      const clubsConContratos = (evolved.pack.clubs || []).map(c => {
+        const key = c.club_qid || c.club_wikipedia_title;
+        if (key !== booted.team || !CTR2 || !targetYear) return c;
+        const meds = (c.squad || []).map(p => Math.round((p.pcf || {}).media || 60));
+        const squadAvg = meds.length ? meds.reduce((a, b) => a + b, 0) / meds.length : 65;
+        const kept = [];
+        const renewed = [], exits = [];
+        (c.squad || []).forEach(p => {
+          const med = Math.round((p.pcf || {}).media || 65);
+          const age = p.age_in_season;
+          const pot = Math.round((p.pcf || {}).potencial_max || med);
+          const seed = p.qid || p.name;
+          if (!(typeof p.contractEnd === 'number' && isFinite(p.contractEnd))) {
+            kept.push({ ...p, contractEnd: targetYear + CTR2.yearsFor(med, age, pot, seed + '|' + targetYear) });
+            return;
+          }
+          if (p.contractEnd > targetYear) { kept.push(p); return; }  // contrato vivo: congelado bit a bit
+          if (CTR2.shouldExit(seed, targetYear, med, age, squadAvg)) {
+            exits.push({ name: displayName(p.name), age });
+            return;                                                  // salida libre honesta
+          }
+          /* Renovación: duración por las mismas bandas y revalúo a mercado —
+             el wage congelado se borra y newState lo re-deriva de la curva
+             con la media/edad nueva: el coste real de renovar a quien mejora
+             y la rebaja honesta del veterano en declive. */
+          const years = CTR2.yearsFor(med, age, pot, seed + '|rnw|' + targetYear);
+          const np = { ...p, contractEnd: targetYear + years };
+          delete np.wage;
+          renewed.push({ name: displayName(p.name), y: targetYear + years });
+          kept.push(np);
+        });
+        if (renewed.length || exits.length) contractNews = { renewed, exits };
+        return { ...c, squad: kept };
+      });
+      const packFinal = { ...evolved.pack, clubs: clubsConContratos.concat(synClubs) };
 
       /* sel lleva la etiqueta NUEVA de temporada: derive la usa solo para
          rotular (season, seasonStart, saveKey). La composición de la liga
@@ -1098,6 +1165,9 @@ PCF.packboot = (() => {
           count: db.rivals.length + db.mine.length
         }
       };
+      /* El verano contractual (slice 9): renovaciones y salidas libres para
+         el diario del arranque — league.js las convierte en noticias. */
+      if (contractNews) payload.offseason.contracts = contractNews;
       /* Los movimientos del verano (ascensos/descensos) para el diario del
          arranque: nombres aliased como el resto del mundo en pantalla. */
       if (!rot.closed && (rot.down.length || rot.up.length)) {
