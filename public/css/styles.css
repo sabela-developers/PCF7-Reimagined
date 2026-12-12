@@ -5250,6 +5250,9 @@ tr.is-hot td{filter:brightness(1.45)}
 .tacpro-bar{display:flex;align-items:center;gap:8px;flex:none}
 .tacpro-bar__note{font-size:12px;color:rgb(var(--tb32-rgb));font-weight:600;font-style:italic}
 .tacpro-frame{flex:1;min-height:0;width:100%;border:0;border-radius:10px;background:#0b111a}
+/* trasplante de alineación: la página vive bajo la barra de familia */
+.alipro-shell{display:flex;flex-direction:column;flex:1;min-height:0}
+.alipro-frame{flex:1;min-height:0;width:100%;border:0;border-radius:10px;background:#050a14}
 
 /* ------- Tácticas nivel GENERAL (2026-12-12) — lo típico sin salirse de la
    carretera: sistema con la rejilla de minicampos a la izquierda y los

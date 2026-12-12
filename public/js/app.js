@@ -903,6 +903,204 @@
      edición ya no es efímera (el vuelco corre por intervalo y en los
      flush de destrucción). La siembra nunca debe romper el manager:
      cualquier fallo queda en consola. */
+  /* ---------- trasplante de alineación: puente con la página ----------
+     public/alipro.html es la gestión de plantilla original del usuario
+     con parches mínimos [PCF7] (internals expuestos en window.PCFALI,
+     Z/fit bilingües por zonas, cabecera y pie dinámicos vía PCFALI_META,
+     pestañas recortadas al alcance pedido). Mismo patrón que el puente
+     de tácticas: siembra tras la carga, digest de referencia y vigilante
+     de vuelco cada 500 ms. Los ids de la página son numéricos sintéticos
+     (su lógica los coerciona con '+') y el puente traduce con aliIdMap. */
+  let aliProDigest = null, aliProTimer = null, aliIdMap = null;
+  const aliProFrame = () => document.querySelector('#scr-body iframe[data-alipro], #modal-body iframe[data-alipro]');
+  const ALI_POS_MAP = { GK: 'POR', RB: 'LD', LB: 'LI', CB: 'DFC', CDM: 'MCD', CM: 'MC', RM: 'MD', LM: 'MI', CAM: 'MP', RW: 'ED', LW: 'EI', ST: 'DC', CF: 'DC' };
+  const ALI_COARSE_FINE = { POR: 'POR', DEF: 'DFC', MED: 'MC', DEL: 'DC' };
+
+  function readAliProBlob(win) {
+    const A = win && win.PCFALI;
+    if (!A || !A.S || !aliIdMap) return null;
+    return {
+      form: A.S.form,
+      xi: (A.S.xi || []).slice(),
+      bench: (A.S.bench || []).slice(),
+      nums: Object.values(A.PL).map(pl => [pl.id, pl.num]),
+    };
+  }
+
+  function seedAliPro(win) {
+    const A = win && win.PCFALI;
+    if (!A) return false;
+    const s = S();
+    if (!s || !Array.isArray(s.squad) || s.squad.length < 11) return false;
+    try {
+      /* ids sintéticos estables: el orden de plantilla no cambia dentro de
+         una sesión de pantalla, y el mapa se reconstruye en cada siembra */
+      aliIdMap = { byReal: {}, byPage: {} };
+      s.squad.forEach((pl, i) => { aliIdMap.byReal[pl.id] = i + 1; aliIdMap.byPage[i + 1] = pl.id; });
+      const pg = id => aliIdMap.byReal[id];
+
+      /* jugadores: la plantilla real con el mapeo honesto campo a campo —
+         posición fina de la evidencia pf del pack (vocabulario FC26 →
+         códigos PCF) con repliegue a la gruesa cuando no hay evidencia;
+         secundarias solo de pf2 documentada; rol inferido por el motor;
+         valor con la MISMA fórmula base del mercado de fichajes (sin el
+         ruido — es lo que el club pediría, consistente); contrato y
+         cláusula no existen en el modelo y quedan en guion honesto. */
+      Object.keys(A.PL).forEach(k => delete A.PL[k]);
+      const stats = id => { try { return L.statsOf(id) || {}; } catch (e) { return {}; } };
+      s.squad.forEach(pl => {
+        const id = pg(pl.id);
+        const prm = pl.params || {};
+        const g = (k, fb) => prm[k] != null ? prm[k] : clamp(Math.round((pl.med || 70) * 0.92), 40, 99);
+        const posFine = (pl.pf && ALI_POS_MAP[pl.pf]) || ALI_COARSE_FINE[pl.pos] || 'MC';
+        const sec = (Array.isArray(pl.pf2) ? pl.pf2 : []).map(x => ALI_POS_MAP[x]).filter(x => x && x !== posFine);
+        let role = '';
+        try { const r = L.inferRole(pl, null); role = typeof r === 'string' ? r : ((r && r.name) || ''); } catch (e) { role = ''; }
+        const info = pl.injured ? L.injuryInfo(pl) : null;
+        const base = ((pl.med || 65) - 60) * 40 - 380 + ((pl.med || 65) >= 90 ? ((pl.med || 65) - 89) * 60 : 0);
+        const valor = Math.max(280, Math.round(base / 5) * 5);
+        const st = stats(pl.id);
+        A.PL[id] = {
+          id, num: pl.num, name: pl.short || pl.name, nat: pl.nat || '', ex: '',
+          age: pl.age || 0, pos: posFine, sec, role,
+          media: pl.med || 65,
+          vel: g('VE'), res: g('RE'), def: g('EN'), pa: g('PA'), rg: g('AG'), rm: g('FE'),
+          en: g('EN'), mo: pl.moral || 85,
+          goals: st.g || 0,
+          value: (valor >= 1000 ? (Math.round(valor / 100) / 10) + 'M €' : valor + ' mil €'),
+          salary: (Math.round(L.wageOf(pl) * 100) / 100) + 'M €',
+          contract: '—', clause: '—',
+          injury: pl.injured ? ((info ? info.name : 'Lesión') + ' · ' + pl.injured + ' sem') : '',
+        };
+        A.PL[id].z = A.Z(posFine);
+      });
+
+      /* formaciones: las doce reales del juego en el formato de la página
+         — mismas coordenadas verticales, copia directa sin conversión */
+      Object.keys(A.F).forEach(k => delete A.F[k]);
+      Object.keys(D.formations).forEach(f => {
+        A.F[f] = D.formations[f].slice(0, 11).map(sl => [sl.pos, sl.x, sl.y]);
+      });
+
+      /* estado: formación viva, once en orden de casilla, banquillo = la
+         convocatoria sin hueco en el once, fuera = no convocados */
+      A.S.form = s.formation;
+      const inXi = new Set(s.xi);
+      A.S.xi = s.xi.map(id => pg(id)).filter(Boolean);
+      A.S.bench = s.squad.filter(pl => L.isConvocado(pl.id) && !inXi.has(pl.id)).map(pl => pg(pl.id)).filter(Boolean);
+      A.S.out = s.squad.filter(pl => !L.isConvocado(pl.id)).map(pl => pg(pl.id)).filter(Boolean);
+      A.S.sel = A.S.xi[10] || A.S.xi[0] || 1;
+      A.S.dp = A.S.xi[0] || 1;
+      A.S.arm = null;
+      if (A.S.tab !== 'dorsales') A.S.tab = 'alineacion';
+      A.S.inj.length = 0;
+      s.squad.filter(pl => pl.injured).forEach(pl => {
+        const info = L.injuryInfo(pl);
+        A.S.inj.push({ id: pg(pl.id), reason: info ? info.name : 'Lesión', w: pl.injured, t: true });
+      });
+
+      /* cabecera y pie con la verdad del club: nombre real, próximo rival
+         del calendario y los chips computables — convocatoria, bajas,
+         moral y edad media, masa salarial. Los chips sin evidencia en el
+         modelo (racha, valor de plantilla, plazas EXT) no se muestran. */
+      const teamObj = L.team(D.userTeam);
+      const teamName = (teamObj && teamObj.name) || '';
+      const crest = teamName.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'CF';
+      let next = '';
+      try {
+        const fx = L.fixtureAt(s.ev);
+        if (fx) {
+          const rival = L.team(fx.h === D.userTeam ? fx.a : fx.h);
+          next = t('Próximo') + ': ' + (fx.h === D.userTeam ? 'vs ' + (rival ? rival.name : '?') : '@ ' + (rival ? rival.name : '?'));
+        }
+      } catch (e) { next = ''; }
+      const nConv = A.S.xi.length + A.S.bench.length;
+      const nInj = s.squad.filter(pl => pl.injured).length;
+      const avgMo = Math.round(s.squad.reduce((a, pl) => a + (pl.moral || 85), 0) / s.squad.length);
+      const ages = s.squad.filter(pl => pl.age).map(pl => pl.age);
+      const avgAge = ages.length ? (Math.round(ages.reduce((a, x) => a + x, 0) / ages.length * 10) / 10).toFixed(1) : '—';
+      const masa = Math.round(s.squad.reduce((a, pl) => a + L.wageOf(pl), 0) * 10) / 10;
+      win.PCFALI_META = {
+        crest, team: teamName, next,
+        foot: [
+          ['Convocatoria', nConv + '/' + L.MAX_CONV],
+          ['Bajas', String(nInj)],
+          ['Moral', avgMo + '%'],
+          ['Edad media', String(avgAge).replace('.', ',')],
+          ['Masa salarial', String(masa).replace('.', ',') + 'M €'],
+        ],
+      };
+
+      A.render();
+      /* la referencia del digest se fija TRAS sembrar: sembrar nunca cuenta
+         como edición (la regla de oro del puente de tácticas) */
+      try { aliProDigest = JSON.stringify(readAliProBlob(win)); } catch (e) { aliProDigest = null; }
+      return true;
+    } catch (e) {
+      console.warn('seedAliPro', e);
+      return false;
+    }
+  }
+
+  /* Vuelco página → modelo: valida antes de escribir — el once son once
+     únicos y nadie lesionado sale de los no convocados (la página ya lo
+     impide en el swap; esto es la red de seguridad). Si algo no cuadra,
+     resembrar es la corrección honesta: la pantalla vuelve a la verdad. */
+  function dumpAliPro() {
+    const frame = aliProFrame();
+    if (!frame || !frame.contentWindow) return false;
+    let blob = null;
+    try { blob = readAliProBlob(frame.contentWindow); } catch (e) { return false; }
+    if (!blob) return false;
+    const digest = JSON.stringify(blob);
+    if (digest === aliProDigest) return false;
+    const s = S();
+    if (!s) return false;
+    const rl = n => aliIdMap && aliIdMap.byPage[n];
+    const xiReal = blob.xi.map(rl).filter(Boolean);
+    const benchReal = blob.bench.map(rl).filter(Boolean);
+    const unicos = new Set(xiReal);
+    const sanos = id => { const pl = L.player(id); return pl && !pl.injured; };
+    const valido = xiReal.length === 11 && unicos.size === 11 && xiReal.every(sanos) && benchReal.every(sanos)
+      && xiReal.length + benchReal.length <= L.MAX_CONV;
+    if (!valido) {
+      try { seedAliPro(frame.contentWindow); } catch (e) { /* snapback silencioso */ }
+      return false;
+    }
+    /* la formación primero por la vía canónica (re-deriva el pro y hace
+       autoPick), y después el once de la página pisa al de la máquina —
+       el autofill de la página ya eligió dentro de la convocatoria */
+    if (blob.form !== s.formation && D.formations[blob.form]) L.setFormation(blob.form);
+    s.xi = xiReal.slice(0, 11);
+    s.squad18 = xiReal.concat(benchReal);
+    blob.nums.forEach(pair => {
+      const pl = L.player(rl(pair[0]));
+      if (pl && pl.num !== pair[1]) pl.num = pair[1];
+    });
+    L.save();
+    aliProDigest = digest;
+    return true;
+  }
+
+  function flushAliPro() {
+    try { dumpAliPro(); } catch (e) { /* nunca romper la navegación */ }
+  }
+
+  function mountAliPro() {
+    const frame = aliProFrame();
+    if (!frame) return;
+    const trySeed = () => {
+      try { seedAliPro(frame.contentWindow); } catch (e) { console.warn('seedAliPro', e); }
+    };
+    frame.addEventListener('load', trySeed);
+    if (frame.contentWindow && frame.contentWindow.PCFALI) trySeed();
+    if (aliProTimer) { clearInterval(aliProTimer); aliProTimer = null; }
+    aliProTimer = setInterval(() => {
+      if (!aliProFrame()) { clearInterval(aliProTimer); aliProTimer = null; return; }
+      try { dumpAliPro(); } catch (e) { /* el vigilante nunca rompe el manager */ }
+    }, 500);
+  }
+
   /* Arrastre de la pizarra simple (nivel general): las chapas escriben
      attackPos/defensePos del plan activo en coordenadas horizontales del
      modelo rico (la pantalla pinta vertical: left = hy·100, top = (1−hx)·100)
@@ -1517,119 +1715,27 @@
        No convive con el editor modal antiguo: este ES el editor del once. */
     alineacion() {
       const s = S();
-      const slots = D.formations[s.formation];
-      const xi = new Set(s.xi);
-      const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
-      const attr = (p, k) => (p.params && p.params[k]) || clamp(Math.round((p.med || 70) * 0.92), 40, 99);
-      const demOf = id => {
-        const i = s.xi.indexOf(id);
-        return i >= 0 && slots[i] ? slots[i].pos : null;
-      };
-      const byPosMed = (a, b) => order[a.pos] - order[b.pos] || b.med - a.med;
-      /* Las tres secciones del PCF: alineados (el once), convocados (la
-         convocatoria sin hueco en el once) y no convocados. */
-      const alineados = s.squad.filter(p => xi.has(p.id)).sort(byPosMed);
-      const conv = s.squad.filter(p => L.isConvocado(p.id) && !xi.has(p.id)).sort(byPosMed);
-      const noConv = s.squad.filter(p => !L.isConvocado(p.id)).sort(byPosMed);
-      const totalConv = s.squad.filter(p => L.isConvocado(p.id)).length;
-      const nFit = s.squad.filter(p => L.isConvocado(p.id) && !p.injured).length;
-
-      const filaJ = p => {
-        const enXi = xi.has(p.id);
-        const enConv = L.isConvocado(p.id);
-        const dem = demOf(p.id);
-        const btn = enConv
-          ? `<button class="ali__convbtn ali__convbtn--out" data-action="conv-toggle" data-arg="${p.id}" title="${esc(t('Sacar de la convocatoria'))}" aria-label="${esc(t('Sacar a {p} de la convocatoria', { p: p.short }))}">−</button>`
-          : `<button class="ali__convbtn" data-action="conv-toggle" data-arg="${p.id}" title="${esc(t('Convocar para el partido'))}" aria-label="${esc(t('Convocar a {p}', { p: p.short }))}" ${p.injured ? 'disabled' : ''}>+</button>`;
-        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${enXi ? ' is-xi' : ''}${enXi && dem ? ' is-xi--' + dem.toLowerCase() : ''}${p.injured ? ' is-injured' : ''}${enConv ? '' : ' ali__row--out'}${selSlot === 'p' + p.id ? ' is-selected' : ''}" data-action="tac-player" data-arg="${p.id}" data-pid="${p.id}">
-          <td class="num">${p.num}</td>
-          <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : p.suspended ? ` <span class="status status--bad">${t('Sanción')}</span>` : ''}</td>
-          <td class="num">${attr(p, 'EN')}</td><td class="num">${attr(p, 'VE')}</td><td class="num">${attr(p, 'RE')}</td>
-          <td class="num">${attr(p, 'AG')}</td><td class="num">${attr(p, 'CA')}</td>
-          <td class="num tac-row__med">${p.med}</td>
-          <td class="num">${p.form}</td><td class="num">${p.moral}</td>
-          <td class="tac-row__rol">${t(POS_SHORT[p.pos])}</td>
-          <td class="tac-row__dem">${dem ? t(POS_SHORT[dem]) : '—'}</td>
-          <td class="num ali__convcell">${btn}</td>
-        </tr>`;
-      };
-      const sepRow = (txt, cls) => `<tr class="ali__sep ${cls}"><td colspan="13">${txt}</td></tr>`;
-
-      const pitch = slots.map((sl, i) => {
-        const p = L.player(s.xi[i]);
-        return `<button class="slot${sl.pos === 'POR' ? ' slot--gk' : ''}${selSlot === i ? ' is-selected' : ''}${p && p.injured ? ' is-injured' : ''}"
-            style="left:${sl.x}%;top:${sl.y}%" data-action="pick-slot" data-arg="${i}" data-pid="${p ? p.id : ''}">
-          <span class="slot__shirt" style="${kitVars(p && p.pos === 'POR')}">${p ? p.num : '?'}</span><span class="slot__name">${p ? esc(p.short) : t('Vacío')}</span></button>`;
-      }).join('');
-
-      /* MEDIA EQUIPO: promedios del once por categoría PCF. El portero no
-         arrastra sus números de campo a las medias de los demás — la
-         categoría PORTERO es solo suya. */
-      const xiP = s.xi.map(L.player).filter(Boolean);
-      const campo = xiP.filter(p => p.pos !== 'POR');
-      const portero = xiP.find(p => p.pos === 'POR');
-      const avgOf = (list, k) => list.length ? Math.round(list.reduce((a, p) => a + attr(p, k), 0) / list.length) : 0;
-      const medias = [
-        ['Portero', portero ? attr(portero, 'PO') : 0],
-        ['Pase', avgOf(campo, 'PA')],
-        ['Regate', avgOf(campo, 'AG')],
-        ['Remate', avgOf(campo, 'FE')],
-        ['Entradas', avgOf(campo, 'EN')],
-        ['Tiro', avgOf(campo, 'TI')]
-      ];
-      const mediaEq = xiP.length ? Math.round(xiP.reduce((a, p) => a + p.med, 0) / xiP.length) : 0;
-
-      const selPlayer = typeof selSlot === 'string' && selSlot[0] === 'p' ? L.player(selSlot.slice(1)) : null;
+      /* TRASPLANTE DE ALINEACIÓN (2026-12-12, petición expresa del usuario:
+         «en descargas tenemos esto que es la alineacion — adaptalo, quiero
+         la misma visual pero con datos dinamicos nuestros». Y el alcance:
+         «alineacion lo que te pase pero lesionados etc me quedo con lo
+         tuyo — pero añade dorsales tambien»). La pantalla es la página
+         original del usuario (public/alipro.html) montada en iframe
+         same-origin; al cargar, mountAliPro la siembra con la plantilla
+         real (posiciones finas de la evidencia pf/pf2, rol inferido,
+         stats reales), la formación viva y la convocatoria real; el
+         vigilante vuelca swaps/formación/dorsales al modelo del juego.
+         La familia de pantallas queda intacta arriba: Entrenamiento,
+         Lesionados, Seguros, Estadísticas y Calificación siguen siendo
+         las nuestras — solo Alineación (y Dorsales dentro de la página)
+         es la página trasplantada. */
       return {
         tag: t('Alineación'), title: `${t('Alineación y convocatoria')} · ${fName(s.formation)}`,
-        html: `${alifamTabs('alineacion')}<div class="ali">
-          <div class="ali__main">
-            <div class="ali__bar">
-              <span class="ali__count${totalConv >= L.MAX_CONV ? ' is-full' : ''}" data-tip="${esc(t('Con + y − mueves jugadores dentro y fuera de la convocatoria: solo los convocados pueden jugar el partido'))}">${t('Convocatoria')} <b>${totalConv}/${L.MAX_CONV}</b></span>
-              <button class="btn" data-action="conv-auto" data-tip="${esc(t('Los 20 mejores sanos con al menos dos porteros'))}">${t('Convocatoria automática')}</button>
-              <button class="btn" data-action="auto-xi" data-tip="${esc(t('El segundo entrenador elige el once entre los convocados'))}">${t('Alineación automática')}</button>
-            </div>
-            <div class="ali__tablewrap">
-            <table class="tbl tac__table ali__table"><thead><tr>
-              <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th>
-              <th class="num" title="${t('Entradas')}">${t('EN')}</th><th class="num" title="${t('Velocidad')}">${t('VE')}</th>
-              <th class="num" title="${t('Resistencia')}">${t('RE')}</th><th class="num" title="${t('Regate')}">${t('AG')}</th>
-              <th class="num" title="${t('Calidad')}">${t('CA')}</th><th class="num" title="${t('Media')}">${t('ME')}</th>
-              <th class="num" title="${t('Estado de forma')}">${t('EF')}</th><th class="num" title="${t('Moral')}">${t('MO')}</th>
-              <th title="${t('Demarcación natural')}">${t('Rol')}</th><th title="${t('Demarcación en el sistema')}">${t('Dem')}</th>
-              <th class="num" title="${t('Convocatoria')}">${t('C')}</th>
-            </tr></thead><tbody>
-              ${sepRow(t('Alineados · {n}', { n: alineados.length }), 'ali__sep--xi')}
-              ${alineados.map(filaJ).join('')}
-              ${sepRow(t('Convocados · {n}', { n: conv.length }), 'ali__sep--in')}
-              ${conv.map(filaJ).join('')}
-              ${sepRow(t('Jugadores no convocados'), 'ali__sep--out')}
-              ${noConv.map(filaJ).join('')}
-            </tbody></table>
-            </div>
-          </div>
-          <div class="ali__side">
-            <div class="pitch ali__pitch">${G.pitchLines()}${pitch}</div>
-            <div class="ali__media">
-              <div class="ali__mediahead"><span>${t('Media equipo')}</span><b>${mediaEq}</b></div>
-              ${medias.map(([k, v]) => `<div class="ali__medrow"><span class="ali__medk">${t(k)}</span><span class="ali__medbar"><i style="--v:${v}%"></i></span><b>${v}</b></div>`).join('')}
-            </div>
-            <div class="field ali__systems"><span class="field__label">${t('Sistema')}</span>${formationButtons()}</div>
-            <p class="note ali__hint">${selPlayer
-              ? t('Colocando a {p}: pulsa una posición del campo.', { p: `<strong>${esc(selPlayer.short)}</strong>` })
-              : t('Pulsa un jugador y después otro para intercambiarlos, o una posición del campo.')}</p>
-            ${nFit < 11 ? `<p class="note ali__warn">${t('¡Ojo! Hay menos de once convocados sanos: el segundo tendrá que improvisar.')}</p>` : ''}
-          </div>
+        html: `${alifamTabs('alineacion')}<div class="alipro-shell">
+          <iframe class="alipro-frame" data-alipro src="/alipro.html" title="${esc(t('Alineación'))}"></iframe>
         </div>`
       };
     },
-
-    /* ENTRENAMIENTO semanal: tabla por líneas con estrellas EF/ME al estilo
-       del PCF7, una categoría de trabajo por jugador (tope 30) y el progreso
-       hacia el próximo +1 visible en vivo. El modelo vive en league.js:
-       trainWeek() rinde una vez por jornada de liga; aquí solo se asigna y
-       se presenta. Las estrellas EF son el estado de forma y las ME la
-       media, ambas sobre 5 (lectura del PCF7 adaptada a nuestros datos). */
     entrenamiento() {
       const s = S();
       const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
@@ -2796,6 +2902,7 @@
     $('#scr-cap-comp').textContent = D.leagueName || t('Primera división');
     $('#scr-cap-season').textContent = D.season;
     flushTacPro();
+    flushAliPro();
     body.innerHTML = cfg.html;
     paintRanges(body);
     body.scrollTop = 0;
@@ -2819,6 +2926,7 @@
     }
     mountTacPro();
     mountTacG();
+    mountAliPro();
   }
 
   /* Flush del vuelco 3c ANTES de destruir el iframe: refresh() y showScreen()
@@ -2930,6 +3038,7 @@
       body.scrollTop = st;
       mountTacPro();
       mountTacG();
+      mountAliPro();
     }
     if (!current || $('#modal').hidden) return;
     const body = $('#modal-body');
