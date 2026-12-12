@@ -54,14 +54,25 @@ const medida = await page.evaluate(() => {
     const r = c.getBoundingClientRect();
     return { bottom: Math.round(r.bottom), height: Math.round(r.height) };
   });
+  const children = [...main.children].map(c => [...c.children].map(n => ({
+    class: String(n.className || '').slice(0, 24),
+    height: Math.round(n.getBoundingClientRect().height),
+  })));
   const pitch = d.querySelector('.pitch');
   const pr = pitch ? pitch.getBoundingClientRect() : null;
   const foot = d.querySelector('.foot');
   const fr2 = foot ? foot.getBoundingClientRect() : null;
   const mainR = main.getBoundingClientRect();
   const appR = app.getBoundingClientRect();
+  const pc = d.querySelector('.pc');
+  const profileParts = pc ? [...pc.children].map(n => ({
+    class: String(n.className || ''),
+    height: Math.round(n.getBoundingClientRect().height),
+  })) : [];
   return {
     cols,
+    children,
+    profileParts,
     diffBordes: cols.length === 2 ? Math.abs(cols[0].bottom - cols[1].bottom) : -1,
     scrollInterno: app.scrollHeight - app.clientHeight,
     appH: app.clientHeight,
