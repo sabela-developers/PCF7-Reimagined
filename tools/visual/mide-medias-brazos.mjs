@@ -313,7 +313,7 @@ function correBrazo(nombreBrazo, semillaRep) {
      pool de la semilla y unicidad compartida persistente entre pasos */
   const pool = EVP.namePoolOf(mundo);
   const taken = new Set(pool.realNames);
-  const ctx = { pool, taken, mineNames: new Set() };
+  const ctx = { pool, taken, mineNames: new Set(), winterFn: null };  // instrumento del brazo original: invierno apagado para no confundir la medida
   const mine = new Set();
 
   const tray = [];

@@ -114,7 +114,7 @@ const USER_KEY = (seed.clubs.find(c => (c.club_name || '').includes('Real Madrid
    igual que en evolvePack. */
 const pool = EVP.namePoolOf(seed);
 const taken = new Set(pool.realNames);
-const ctx = { pool, taken, mineNames: new Set() };
+const ctx = { pool, taken, mineNames: new Set(), winterFn: null };  // instrumento del brazo original: invierno apagado para no confundir la medida
 
 let world = JSON.parse(JSON.stringify(seed));
 const clubName = {};

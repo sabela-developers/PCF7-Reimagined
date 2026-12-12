@@ -44,6 +44,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
+import { loadIntlByYearRange } from './oracle-intl.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -64,6 +65,7 @@ const runtimeProxy = madSeed.squad.map((p, i) => ({
 const keyOf = c => c.club_qid || c.club_wikipedia_title;
 const medOf = p => Math.round((p.pcf || {}).media || 60);
 const avgSimple = c => c.squad && c.squad.length ? c.squad.reduce((a, p) => a + medOf(p), 0) / c.squad.length : 60;
+const intlByYear = loadIntlByYearRange(2000, 2010);
 const multisetPorClub = oracle => {
   const out = {};
   oracle.pack.clubs.forEach(c => {
@@ -90,6 +92,8 @@ function corridaContinua() {
     pool, taken: new Set(pool.realNames),
     mineNames: new Set(runtimeProxy.map(p => String(p.name).toLowerCase())),
     loans: new Map(),
+    winterSeen: new Set(),
+    intlByYear,
   };
   const mine = new Set(runtimeProxy.map(p => p.qid).filter(Boolean));
   let mundo = JSON.parse(JSON.stringify(seed));
@@ -163,14 +167,14 @@ check(R.conversiones.vendidos > 0, 'la conversión a traspaso EXISTE como fenóm
 /* devolución verificada en la oráculo de un paso: el cedido del primer
    verano está en el destino en T+1 y vuelve al propietario en T+2 (o sale
    por la vía emergente — la recomposición lo decide bit a bit) */
-const oracle1pure = EVP.evolvePack(JSON.parse(JSON.stringify(seed)), runtimeProxy, MAD_QID, 2001, [], 1);
+const oracle1pure = EVP.evolvePack(JSON.parse(JSON.stringify(seed)), runtimeProxy, MAD_QID, 2001, [], 1, { intlByYear });
 const prestamoControl = (oracle1pure.loans || [])[0];
 check(!!prestamoControl, 'la oráculo del primer verano produce cesiones (' + (oracle1pure.loans || []).length + ')');
 if (prestamoControl) {
   const idCtl = prestamoControl.qid || prestamoControl.name;
   const dondeEn1 = oracle1pure.pack.clubs.find(c => (c.squad || []).some(p => (p.qid || p.name) === idCtl));
   check(dondeEn1 && keyOf(dondeEn1) === prestamoControl.to, 'el cedido del verano 2001 está en el club DESTINO en el mundo de la T+1 (' + prestamoControl.name + ')');
-  const oracle2pure = EVP.evolvePack(JSON.parse(JSON.stringify(seed)), runtimeProxy, MAD_QID, 2002, [], 2);
+  const oracle2pure = EVP.evolvePack(JSON.parse(JSON.stringify(seed)), runtimeProxy, MAD_QID, 2002, [], 2, { intlByYear });
   const dondeEn2 = oracle2pure.pack.clubs.find(c => (c.squad || []).some(p => (p.qid || p.name) === idCtl));
   const k2 = dondeEn2 ? keyOf(dondeEn2) : null;
   const recedido = (oracle2pure.loans || []).some(m => (m.qid || m.name) === idCtl);
@@ -227,7 +231,7 @@ const extraerCosecha = async pg => pg.evaluate(() => {
   const L = PCF.league, D = PCF.DATA, S = L.state;
   return {
     teams: (D.teams || []).map(t => t.id),
-    leaguePlayers: D.leaguePlayers || {},
+    leaguePlayers: (PCF.evolution.pack.leaguePlayersForDigest ? PCF.evolution.pack.leaguePlayersForDigest(D.leaguePlayers || {}, D.winter && D.winter.moves) : (D.leaguePlayers || {})),
     pstats: S.pstats || {},
     userTeam: L.U,
     userSquadLite: (S.squad || []).map(p => ({ short: p.short, pos: p.pos, med: p.med })),
@@ -256,7 +260,7 @@ ok('temporada T1 simulada completa sin fichajes del usuario');
 /* cosecha viva de la T1 y oráculo del verano 2001 */
 const ext1 = await extraerCosecha(page);
 const mdigest = { 2001: digestDe(ext1) };
-const oracle1 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { digests: mdigest, userAdj: userAdjDe(ext1) });
+const oracle1 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { digests: mdigest, userAdj: userAdjDe(ext1), intlByYear });
 const loans1 = oracle1.loans || [];
 const multi1 = multisetPorClub(oracle1);
 console.log('oráculo node: verano 2001 = ' + loans1.length + ' cesiones (digest vivo de ' + Object.keys(mdigest[2001]).length + ' entradas)');
@@ -349,7 +353,7 @@ check(clubesMal.length === 0,
    si la curva pura no alcanza el pot, el +2 de la cirugía crece
    estrictamente más y la diferencia es observable seguro. */
 const enLiga = loans1.filter(m => t2.teams.includes(m.to) && m.pos !== 'POR');
-const oracleSel2pure = EVP.evolvePack(JSON.parse(JSON.stringify(seed)), runtimeProxy, MAD_QID, 2002, [], 2);
+const oracleSel2pure = EVP.evolvePack(JSON.parse(JSON.stringify(seed)), runtimeProxy, MAD_QID, 2002, [], 2, { intlByYear });
 const enOraclePure2 = (id) => {
   for (const c of oracleSel2pure.pack.clubs) {
     const pl = (c.squad || []).find(p => (p.qid || p.name) === id);
@@ -404,8 +408,8 @@ if (sujeto) {
   const entradaCedido = mdigest[2002][sujeto.to + '|' + sujeto.short] || 0;
   check(entradaCedido > 0, 'el digest vivo recoge al cedido EN EL CLUB DESTINO con ajuste positivo (' + entradaCedido + ' — la clave es ' + sujeto.to + '|' + sujeto.short + ')');
 
-  const oracle2 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2, { digests: mdigest, userAdj: userAdjDe(ext2) });
-  const oracle2pure = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2, { digests: null, userAdj: null });
+  const oracle2 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2, { digests: mdigest, userAdj: userAdjDe(ext2), intlByYear });
+  const oracle2pure = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2, { digests: null, userAdj: null, intlByYear });
   const multi2 = multisetPorClub(oracle2);
   const multi2pure = multisetPorClub(oracle2pure);
   const idSj = sujeto.qid || sujeto.name;
@@ -438,6 +442,7 @@ if (sujeto) {
     });
     return {
       season: PCF.DATA.season,
+      teams: (PCF.DATA.teams || []).map(t => t.id),
       idx,
       mdigest: (payload && payload.mdigest) || null,
       loans: (payload && payload.offseason && payload.offseason.loans) || null,
@@ -465,7 +470,17 @@ if (sujeto) {
     /* en el juego: buscar su short en el índice del club que la oráculo dice */
     const listaGame = t3.idx[clubEnOracle] || [];
     const enGame = listaGame.find(x => x.s === sujeto.short);
-    check(!!enGame, 'el cedido está en el club que la oráculo manda en la T+2 (' + clubEnOracle + (clubEnOracle === sujeto.from ? ' — DE VUELTA en el propietario tras la devolución' : clubEnOracle === sujeto.to ? ' — sigue en el destino??' : ' — movido por el mercado, la conversión emerge') + ')');
+    /* Rama de rotación: si el club que la oráculo manda bajó al final de
+       la T+1, el jugador queda fuera de la división observada y el índice
+       ligero no puede verlo — la abstracción honesta de siempre, no un
+       fallo de cableado. La composición bit a bit de arriba es el control
+       de los clubes visibles; aquí solo exigimos presencia cuando el club
+       sigue en la liga viva. */
+    if (!(t3.teams || []).includes(clubEnOracle)) {
+      ok('el club que la oráculo manda para el cedido está fuera de la liga viva de la T+2 (' + clubEnOracle + ') — rama invisible de la rotación, sin cicatriz en el índice');
+    } else {
+      check(!!enGame, 'el cedido está en el club que la oráculo manda en la T+2 (' + clubEnOracle + (clubEnOracle === sujeto.from ? ' — DE VUELTA en el propietario tras la devolución' : clubEnOracle === sujeto.to ? ' — sigue en el destino??' : ' — movido por el mercado, la conversión emerge') + ')');
+    }
     if (enGame) {
       check(enGame.med === enOr2.med,
         'la media del cedido es EXACTAMENTE la de la oráculo CON digest (' + enGame.med + ' == ' + enOr2.med + ') — moduló donde jugó');

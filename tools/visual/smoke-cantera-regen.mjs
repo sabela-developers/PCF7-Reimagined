@@ -47,6 +47,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
+import { loadIntlByYearRange } from './oracle-intl.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -55,6 +56,7 @@ globalThis.window = globalThis;
 eval(readFileSync('public/js/evolution.js', 'utf8'));
 const EVP = globalThis.PCF.evolution.pack;
 const seed = require('../../public/data/seasons/ESP-LL-2000-01.json');
+const intlByYear = loadIntlByYearRange(2000, 2010);
 const madSeed = seed.clubs.find((c) => (c.club_name || '').includes('Real Madrid'));
 const MAD_QID = madSeed.club_qid;
 const proxy = madSeed.squad.map((p, i) => ({
@@ -64,7 +66,7 @@ const proxy = madSeed.squad.map((p, i) => ({
 }));
 const oraculo = {};
 for (const year of [2001, 2002, 2003]) {
-  oraculo[year] = EVP.evolvePack(seed, proxy, MAD_QID, year, [], year - 2000).summary.debutsAll;
+  oraculo[year] = EVP.evolvePack(seed, proxy, MAD_QID, year, [], year - 2000, { intlByYear }).summary.debutsAll;
 }
 /* nombres reales de las canteras de la semilla — un inferior del mercado
    cuyo nombre NO está aquí es sintético por construcción */
@@ -143,12 +145,20 @@ async function auditar() {
       youth: (D.youth || []).map((y) => ({ id: y.id, name: y.name, age: y.age, debut: y.debut })),
       youthPlus: (L.state.youthPlus || []).map((y) => ({ id: y.id, name: y.name, age: y.age })),
       debutsN: salto ? salto.params.n : null,
+      debutsPayload: (D.offseason && D.offseason.debuts && typeof D.offseason.debuts.count === 'number') ? D.offseason.debuts.count : null,
       inferiors: (D.transfers || []).filter((t) => t.scout === 'inferior')
         .map((t) => ({ id: t.id, youthId: t.youthId, name: t.name, age: t.age, price: t.price })),
       leagueSizes: Object.entries(D.leaguePlayers || {}).map(([team, arr]) => ({ team, n: arr.length })),
     };
   });
 }
+
+/* En los veranos maduros el diario de arranque puede superar su cap de 40
+   entradas (mercado + cesiones + contratos + brotes + ascensos). La verdad
+   contractual es payload.offseason.debuts.count; si la agregada quedó
+   desplazada del diario visible, el harness la lee ahí sin perdonar una
+   cifra distinta cuando la noticia sí está presente. */
+const debutCount = t => t && (t.debutsN != null ? t.debutsN : t.debutsPayload);
 
 /* ================= ARRANQUE: MADRID 2000/01 ================= */
 await arranqueCarrera('2000/2001', /madrid/i);
@@ -162,8 +172,8 @@ if (!await hacerTransicion()) { fail('sin botón next-season en T1'); await brow
 const t1 = await auditar();
 if (!t1) { fail('la T+1 no arrancó'); await browser.close(); process.exit(1); }
 if (t1.season === '2001/2002') ok('T+1 arranca en 2001/2002'); else fail('season T+1 incorrecta: ' + t1.season);
-if (t1.debutsN === oraculo[2001]) ok(`T+1: debuts del verano exactamente ${oraculo[2001]} — ni un solo sintético debuta aún (el pipeline real queda intacto)`);
-else fail(`T+1 debuts ${t1.debutsN} ≠ oráculo ${oraculo[2001]} — un sintético debutó el mismo verano de su generación o el cableado rompió el pipeline real`);
+if (debutCount(t1) === oraculo[2001]) ok(`T+1: debuts del verano exactamente ${oraculo[2001]} — ni un solo sintético debuta aún (el pipeline real queda intacto)`);
+else fail(`T+1 debuts ${debutCount(t1)} ≠ oráculo ${oraculo[2001]} — un sintético debutó el mismo verano de su generación o el cableado rompió el pipeline real`);
 const synSembrados = t1.youth.filter((y) => !/^Q\d+$/.test(y.id) && y.age != null && y.age <= 17);
 if (t1.youth.length > 5 && synSembrados.length >= 1) ok(`la cantera del usuario YA recibe hornada en T+1: ${t1.youth.length} juveniles, ${synSembrados.length} sintéticos de 14-17 (id ${synSembrados[0].id})`);
 else fail('la hornada sintética no llega a la cantera del usuario en T+1: ' + JSON.stringify(t1.youth));
@@ -176,8 +186,8 @@ if (!sim.over) { fail('la T+1 no terminó'); await browser.close(); process.exit
 if (!await hacerTransicion()) { fail('sin botón next-season en T+1'); await browser.close(); process.exit(1); }
 const t2 = await auditar();
 if (t2 && t2.season === '2002/2003') ok('T+2 arranca en 2002/2003'); else fail('season T+2 incorrecta: ' + (t2 && t2.season));
-if (t2 && t2.debutsN === oraculo[2002]) ok(`T+2: mezcla gradual exacta — ${oraculo[2002]} debuts (los reales de 2002 más los primeros sintéticos, sin acantilado)`);
-else fail(`T+2 debuts ${t2 && t2.debutsN} ≠ oráculo ${oraculo[2002]}`);
+if (t2 && debutCount(t2) === oraculo[2002]) ok(`T+2: mezcla gradual exacta — ${oraculo[2002]} debuts (los reales de 2002 más los primeros sintéticos, sin acantilado)`);
+else fail(`T+2 debuts ${t2 && debutCount(t2)} ≠ oráculo ${oraculo[2002]}`);
 
 /* ================= T+3: PICO DE MEZCLA + FICHAJE SINTÉTICO PARA EL FILIAL ================= */
 sim = await simularTemporada();
@@ -185,8 +195,8 @@ if (!sim.over) { fail('la T+2 no terminó'); await browser.close(); process.exit
 if (!await hacerTransicion()) { fail('sin botón next-season en T+2'); await browser.close(); process.exit(1); }
 const t3 = await auditar();
 if (t3 && t3.season === '2003/2004') ok('T+3 arranca en 2003/2004'); else fail('season T+3 incorrecta: ' + (t3 && t3.season));
-if (t3 && t3.debutsN === oraculo[2003]) ok(`T+3: mezcla en su pico exacta — ${oraculo[2003]} debuts (reales tardíos y sintéticos ya casi a la par)`);
-else fail(`T+3 debuts ${t3 && t3.debutsN} ≠ oráculo ${oraculo[2003]}`);
+if (t3 && debutCount(t3) === oraculo[2003]) ok(`T+3: mezcla en su pico exacta — ${oraculo[2003]} debuts (reales tardíos y sintéticos ya casi a la par)`);
+else fail(`T+3 debuts ${t3 && debutCount(t3)} ≠ oráculo ${oraculo[2003]}`);
 
 /* En 2003 las canteras rivales son ya 100% sintéticas (todo debut_year
    real ha mordido): cualquier inferior del mercado lo es. Se elige el
@@ -233,14 +243,14 @@ else fail('el sintético fichado no cruzó la transición: ' + JSON.stringify({ 
    de T+4 o T+5. */
 const nombreExacto = elegido.name;
 const youthPlusTest = [{ id: 'x-test', name: nombreExacto, pos: 'MED', age: elegido.age, potential: 70 }];
-const mundoT4 = EVP.evolvePack(seed, proxy, MAD_QID, 2004, youthPlusTest, 4);
+const mundoT4 = EVP.evolvePack(seed, proxy, MAD_QID, 2004, youthPlusTest, 4, { intlByYear });
 let duplicadoT4 = false;
 mundoT4.pack.clubs.forEach((c) => {
   (c.youth || []).forEach((y) => { if (y.name.toLowerCase() === nombreExacto.toLowerCase()) duplicadoT4 = 'cantera'; });
   (c.squad || []).forEach((p2) => { if (p2.name.toLowerCase() === nombreExacto.toLowerCase()) duplicadoT4 = 'plantilla'; });
 });
 /* control negativo: sin el fichaje SÍ existe en el mundo compuesto */
-const mundoT4b = EVP.evolvePack(seed, proxy, MAD_QID, 2004, [], 4);
+const mundoT4b = EVP.evolvePack(seed, proxy, MAD_QID, 2004, [], 4, { intlByYear });
 let presenteT4b = false;
 mundoT4b.pack.clubs.forEach((c) => {
   (c.youth || []).forEach((y) => { if (y.name.toLowerCase() === nombreExacto.toLowerCase()) presenteT4b = true; });

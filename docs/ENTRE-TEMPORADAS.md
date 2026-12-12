@@ -2843,6 +2843,72 @@ quiera jugar sueltas.
     sesgo de fuerza» (la medición de terciles mezcla corrientes — el
     diseño reproduce la dominante, no el ruido).
 
+  IMPLEMENTACIÓN cerrada (2026-12-13 madrugada; harness propio
+  `tools/visual/smoke-invierno.mjs` 50/50 e instrumento
+  `tools/visual/mide-invierno.mjs` 24/24):
+  · **`winterPass` vive en evolution.js y evolveStep la consume como
+    primer acto del paso**, exactamente en la gramática cerrada: copias
+    superficiales, nunca mutación del input, puertas hash por
+    identidad+año, cuarentena total del usuario, topes 2 in/2 out,
+    suelos posicionales, dorsal honesto reparado (un dorsal ausente o
+    inválido ya no se conserva por accidente) y escalado por era. Los
+    tipos quedan separados: `xtransfer` entra en la propiedad de verano;
+    `transfer` la muta dentro de la liga; `xloan` e intra-`loan` solo
+    ocupan la sombra de la media temporada y vuelven solos. La llegada
+    externa joven sin curva documentada recibe la guarda modesta de la
+    casa (+4 de techo solo hasta los 21, como `toPackShape`): no nace
+    muerta ni recibe futuro inventado.
+  · **La composición es medida, no negociada**: en La Liga 2000/01 →
+    T+10 los volúmenes salen 7,6,3,8,5 en la era casa y 15,9,8,13,12 al
+    cambiar de era, todos dentro de banda; externas 19/29 = 65.5% en la
+    era casa; cesiones 42/86 = 48.8% agregadas; 17/17 cesiones intra
+    bajan escalón; 55 llegadas externas únicas coherentes con su digest
+    real (qid/nombre/media/posición/edad) y cero reentradas; unicidad
+    del mundo T+10 intacta. Las semillas 2010/11 y 2024/25 caen en sus
+    bandas pre-registradas (14 y 14). El control negativo sin digest
+    degrada a 7 movimientos solo intra-liga/cesiones. La cirugía del
+    digest fusionado es exacta: +1 en origen y +1 en destino envejecen
+    como +2 único; +1/−1 compensan a 0.
+  · **El canal de datos quedó cableado de verdad**: packboot descarga
+    `intlByYear` para todo el arco recomputado y pre-deriva
+    `payload.winter` tanto en el arranque como en cada transición. La
+    temporada viva nueva consume el digest de SU año y la memoria
+    derivable `winterSeen` recomputada — nada se persiste como estado.
+    `bannedIds` se deriva también de la plantilla viva del usuario para
+    que un internacional fichado no reentre por la ventana.
+  · **La aplicación viva es re-derivación, no mutación guardada**:
+    league.js cruza la ventana al terminar `ceil(ROUNDS/2)` (J19 en la
+    Liga), restaura siempre la copia prístina del índice ligero y
+    reaplica el mismo paquete si `results.length` ya pasó el corte.
+    Cargar una grabación anterior desaplica limpio; cargar una posterior
+    reproduce rosters bit a bit; las noticias no se duplican. El
+    Pichichi del movido queda partido en las dos claves club|short y la
+    cosecha usa `leaguePlayersForDigest` — la derivación pura que
+    reinserta al movido en su origen solo para contar la temporada
+    jugada.
+  · **Dedupe vivo de la frontera del usuario**: si el usuario fichó al
+    mismo ancla internacional antes de enero, la llegada externa se
+    desvanece en vivo en vez de duplicarlo, y la agenda internacional
+    deja de ofrecer a los externos una vez cruzada la ventana (cesión
+    incluida). La composición completa sigue siendo bit a bit en la
+    carrera sin intervención; cuando el usuario interviene, esta guarda
+    evita la duplicidad aunque la ventana pre-derivada no pueda
+    recomputar cascadas completas sin inflar el payload — límite
+    honesto y acotado.
+  · **Noticias e i18n**: agregada factual + hasta dos individuales
+    med≥70, categoría Liga, traducidas en los idiomas vivos; el
+    offseason sigue siendo solo verano. Los sintéticos de ascensos
+    quedan fuera por construcción. Las carreras legadas sin
+    `payload.winter` no muestran la textura mid-season de esa temporada
+    — degradación visual honesta; la composición posterior no empeora
+    porque el digest agregado del jugador sigue resolviéndose por la
+    clave donde jugó.
+  · Las oráculos de los harnesses del mundo vivo quedaron alineadas
+    con el canal (`tools/visual/oracle-intl.mjs` +
+    `leaguePlayersForDigest`); los instrumentos históricos de brazos
+    anteriores apagan explícitamente `winterFn` para medir su slice sin
+    confundirla con la ventana nueva.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -2909,17 +2975,18 @@ de UI), la misma decisión para JUGADORES al expirar su contrato (hoy la
 decide el veredicto determinista — el estado ya está para cuando la UI
 la quiera consumir), las cesiones del y hacia el usuario (pieza 2 —
 mismo caso: diseño cerrado, espera superficie), la reputación sin
-consumidores reales. El mercado de invierno quedó MEDIDO Y DISEÑADO el
-2026-12-14 noche II (registro completo en §6: el invierno es un cuarto
-del movimiento real — 17-26% por era en cota inferior —, la cesión es
-su mitad, el que llega juega 11 partidos de mediana y la era casa es la
-llegada externa — el intra-liga puro condenado por medición en La Liga
-2000-2004; diseño cerrado del brazo C: ventana viva con llegadas
-externas reales del digest internacional + intra-liga + cesiones
-cortas, escalada por era, cuarentena del usuario, una función pura con
-dos consumidores y cero estado nuevo). Su implementación es la tanda
-siguiente del tronco. La rama de permanencia en Segunda quedó
-SALDADA como deuda de verificación el 2026-12-14 noche (harness propio
+consumidores reales. El mercado de invierno quedó IMPLEMENTADO el
+2026-12-13 madrugada sobre la medición y el diseño cerrado de §6:
+`winterPass` en evolution.js como primer acto del paso anual, ventana
+viva re-derivada al cruzar la jornada mitad sin estado nuevo, llegadas
+externas reales del digest internacional, movimiento intra-liga y
+cesiones cortas, cuarentena total del usuario, digest partido fusionado
+y noticias i18n factuales. Harness propio smoke-invierno 50/50 e
+instrumento mide-invierno 24/24 (volumen en bandas de era incluidas
+2010/11 y 2024/25, 65.5% externas en era casa, 48.8% cesiones agregadas,
+dedupe/monotonía, save/load bit a bit, Pichichi partido y control
+negativo sin digest). La rama de permanencia en Segunda quedó
+SALDADA como deuda de verificación en la tanda previa (harness propio
 smoke-permanencia-segunda 54/54, registro en §6) — lo único que deja
 es la deuda de CALIDAD acotada del yo-yo estructural de la división no
 observada, documentada en el mismo registro.

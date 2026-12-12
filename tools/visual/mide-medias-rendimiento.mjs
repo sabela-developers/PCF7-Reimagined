@@ -88,7 +88,7 @@ console.log('');
    ================================================================== */
 console.log('--- BLOQUE A: la curva hoy (un paso anual sobre la semilla) ---');
 {
-  const paso = EVP.evolveStep(JSON.parse(JSON.stringify(seed)), YEAR0 + 1, 'Q8682', new Set(), { marketFn: null });
+  const paso = EVP.evolveStep(JSON.parse(JSON.stringify(seed)), YEAR0 + 1, 'Q8682', new Set(), { marketFn: null, winterFn: null });
   const antes = new Map();
   seed.clubs.forEach(c => (c.squad || []).forEach(p => antes.set(idOf(p), { med: medOf(p), age: p.age_in_season || 30, pos: p.position, pcf: p.pcf || {} })));
   const rows = [];

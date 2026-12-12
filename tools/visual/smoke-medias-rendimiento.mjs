@@ -43,6 +43,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
+import { loadIntlByYearRange } from './oracle-intl.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -52,6 +53,7 @@ eval(readFileSync('public/js/evolution.js', 'utf8'));
 const EV = globalThis.PCF.evolution;
 const EVP = EV.pack;
 const seed = require('../../public/data/seasons/ESP-LL-2000-01.json');
+const intlByYear = loadIntlByYearRange(2000, 2010);
 const madSeed = seed.clubs.find((c) => (c.club_name || '').includes('Real Madrid'));
 const MAD_QID = madSeed.club_qid;
 const runtimeProxy = madSeed.squad.map((p, i) => ({
@@ -158,10 +160,10 @@ console.log('== A) mecanismo de la cosecha y el paso en node ==');
 
 /* A4 — control negativo puro: sin digests el paso es la curva de siempre */
 {
-  const oA = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1);
-  const oB = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { digests: null, userAdj: null });
+  const oA = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { intlByYear });
+  const oB = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { digests: null, userAdj: null, intlByYear });
   const firma = w => JSON.stringify(w.pack.clubs.map(c => (c.squad || []).map(p => Math.round((p.pcf || {}).media || 0))));
-  check(firma(oA) === firma(oB), 'control negativo: evolvePack sin digest es bit a bit la curva pura de siempre');
+  check(firma(oA) === firma(oB), 'control negativo: evolvePack sin digest de rendimiento reproduce bit a bit el mismo mundo con invierno — no hay ruido extra');
 }
 
 /* ================= B) cableado end-to-end ================= */
@@ -248,7 +250,7 @@ const ext = await page.evaluate(() => {
   const L = PCF.league, D = PCF.DATA, S = L.state;
   return {
     teams: (D.teams || []).map(t => t.id),
-    leaguePlayers: D.leaguePlayers || {},
+    leaguePlayers: (PCF.evolution.pack.leaguePlayersForDigest ? PCF.evolution.pack.leaguePlayersForDigest(D.leaguePlayers || {}, D.winter && D.winter.moves) : (D.leaguePlayers || {})),
     pstats: S.pstats || {},
     userTeam: L.U,
     userSquadLite: (S.squad || []).map(p => ({ short: p.short, pos: p.pos, med: p.med })),
@@ -269,8 +271,8 @@ const digVivo = EVP.rivalDigest({
 });
 const adjVivo = EVP.userAdjustments({ squad: ext.userFull, jornadas: ext.jornadas });
 const mdigest = { 2001: digVivo };
-const oracleD = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { digests: mdigest, userAdj: adjVivo });
-const oracle0 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1);
+const oracleD = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { digests: mdigest, userAdj: adjVivo, intlByYear });
+const oracle0 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { intlByYear });
 const multi = oracle => {
   const out = {};
   oracle.pack.clubs.forEach(c => {
@@ -338,7 +340,7 @@ const malD = cmp.filter(x => !x.igual);
 check(malD.length === 0,
   'COMPOSICIÓN CABLEADA: el multiset (pos,med) de CADA club reproduce la oráculo CON digest bit a bit' + (malD.length ? ' — MAL en ' + malD.length + ' clubes: ' + malD.slice(0, 3).map(x => x.k).join(',') : ''));
 
-/* B3 — control negativo: la composición NO es la de la curva pura */
+/* B3 — control negativo: la composición NO es la del mundo sin digest de rendimiento */
 const cmp0 = [];
 Object.keys(t2.idx).forEach(k => {
   if (k === MAD_QID || !multi0[k]) return;
@@ -346,7 +348,7 @@ Object.keys(t2.idx).forEach(k => {
 });
 const iguales0 = cmp0.filter(x => x.igual).length;
 check(iguales0 < cmp0.length,
-  'control negativo: la composición del juego NO reproduce la curva pura sin digest — la modulación muerde de verdad (' + (cmp0.length - iguales0) + ' clubes difieren de ' + cmp0.length + ')');
+  'control negativo: la composición del juego NO reproduce el mundo sin digest de rendimiento — la modulación muerde de verdad (' + (cmp0.length - iguales0) + ' clubes difieren de ' + cmp0.length + ')');
 
 /* B4 — la señal rica del usuario en las medias de la T+1 */
 const medSemilla = {};

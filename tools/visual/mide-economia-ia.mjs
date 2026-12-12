@@ -160,7 +160,7 @@ console.log('\n--- B) el mercado interior en dinero (' + VERANOS + ' veranos de 
 const USER_KEY = keyOf(seed.clubs.find(c => (c.club_name || '').includes('Real Madrid')) || seed.clubs[0]);
 const pool = EVP.namePoolOf(seed);
 const taken = new Set(pool.realNames);
-const ctx = { pool, taken, mineNames: new Set() };
+const ctx = { pool, taken, mineNames: new Set(), winterFn: null };  // medición del mercado de verano: invierno apagado
 let worldNow = JSON.parse(JSON.stringify(seed));
 const clubName = {};
 seed.clubs.forEach(c => { clubName[keyOf(c)] = c.club_name; });
@@ -228,7 +228,7 @@ console.log('\n--- E) deriva de la masa salarial y causalidad de la dirección d
 {
   let w2 = JSON.parse(JSON.stringify(seed));
   const pool2 = EVP.namePoolOf(seed);
-  const ctx2 = { pool: pool2, taken: new Set(pool2.realNames), mineNames: new Set() };
+  const ctx2 = { pool: pool2, taken: new Set(pool2.realNames), mineNames: new Set(), winterFn: null };
   console.log('año | nóminaLiga/temp | nómina grande (s>=75) | nómina chico (s<60) | ratio presión grande | ratio presión chico | precioMedioMovidos | precio/nóminaVendedor chico típica');
   for (let k = 1; k <= 10; k++) {
     const year = YEAR0 + k;

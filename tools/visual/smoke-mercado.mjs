@@ -59,6 +59,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
+import { loadIntlByYearRange } from './oracle-intl.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -67,6 +68,7 @@ globalThis.window = globalThis;
 eval(readFileSync('public/js/evolution.js', 'utf8'));
 const EVP = globalThis.PCF.evolution.pack;
 const seed = require('../../public/data/seasons/ESP-LL-2000-01.json');
+const intlByYear = loadIntlByYearRange(2000, 2010);
 const madSeed = seed.clubs.find((c) => (c.club_name || '').includes('Real Madrid'));
 const MAD_QID = madSeed.club_qid;
 const runtimeProxy = madSeed.squad.map((p, i) => ({
@@ -82,7 +84,7 @@ const DUPLICADO_SEMILLA = 'Q10547163';
 const pertenencia = {};
 let moves1 = [];
 function computarOraculoMercado(mdigest, userAdj) {
-  const oracle1 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { digests: mdigest, userAdj });
+  const oracle1 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { digests: mdigest, userAdj, intlByYear });
   Object.keys(pertenencia).forEach(k => delete pertenencia[k]);
   oracle1.pack.clubs.forEach((c) => {
     const ck = c.club_qid || c.club_wikipedia_title;
@@ -100,7 +102,7 @@ const extraerCosecha = async pg => pg.evaluate(() => {
   const L = PCF.league, D = PCF.DATA, S = L.state;
   return {
     teams: (D.teams || []).map(t => t.id),
-    leaguePlayers: D.leaguePlayers || {},
+    leaguePlayers: (PCF.evolution.pack.leaguePlayersForDigest ? PCF.evolution.pack.leaguePlayersForDigest(D.leaguePlayers || {}, D.winter && D.winter.moves) : (D.leaguePlayers || {})),
     pstats: S.pstats || {},
     userTeam: L.U,
     userSquadLite: (S.squad || []).map(p => ({ short: p.short, pos: p.pos, med: p.med })),

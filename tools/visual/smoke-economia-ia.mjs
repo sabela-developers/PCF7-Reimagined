@@ -46,6 +46,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
+import { loadIntlByYearRange } from './oracle-intl.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -54,6 +55,7 @@ globalThis.window = globalThis;
 eval(readFileSync('public/js/evolution.js', 'utf8'));
 const EVP = globalThis.PCF.evolution.pack;
 const seed = require('../../public/data/seasons/ESP-LL-2000-01.json');
+const intlByYear = loadIntlByYearRange(2000, 2010);
 const world = require('../../public/data/world.json');
 const reg = world.leagues.find(l => l.pack === 'ESP-LL-2000-01');
 const regS = {};
@@ -93,7 +95,7 @@ check(exactos === seed.clubs.length,
 {
   let w = JSON.parse(JSON.stringify(seed));
   const pool = EVP.namePoolOf(seed);
-  const ctx = { pool, taken: new Set(pool.realNames), mineNames: new Set() };
+  const ctx = { pool, taken: new Set(pool.realNames), mineNames: new Set(), winterSeen: new Set(), intlByYear };
   const net = {}, exits = {}, entries = {};
   const vols = [];
   let totalMoves = 0;
@@ -172,7 +174,7 @@ const extraerCosecha = async pg => pg.evaluate(() => {
   const L = PCF.league, D = PCF.DATA, S = L.state;
   return {
     teams: (D.teams || []).map(t => t.id),
-    leaguePlayers: D.leaguePlayers || {},
+    leaguePlayers: (PCF.evolution.pack.leaguePlayersForDigest ? PCF.evolution.pack.leaguePlayersForDigest(D.leaguePlayers || {}, D.winter && D.winter.moves) : (D.leaguePlayers || {})),
     pstats: S.pstats || {},
     userTeam: L.U,
     userSquadLite: (S.squad || []).map(p => ({ short: p.short, pos: p.pos, med: p.med })),
@@ -242,7 +244,7 @@ ok('temporada T1 simulada completa sin fichajes del usuario');
 /* cosecha en vivo de la T1 — alimenta la oráculo del verano 2001 */
 const ext1 = await extraerCosecha(page);
 const mdigest = { 2001: digestDe(ext1) };
-const oracle1 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { digests: mdigest, userAdj: userAdjDe(ext1) });
+const oracle1 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { digests: mdigest, userAdj: userAdjDe(ext1), intlByYear });
 const moves1 = oracle1.moves || [];
 esperado.count1 = moves1.length;
 esperado.volume1 = volumeOracle(moves1);
@@ -352,7 +354,7 @@ ok('temporada T+1 simulada completa');
 /* cosecha en vivo de la T+1 — se suma a la memoria y alimenta la oráculo */
 const ext2 = await extraerCosecha(page);
 mdigest[2002] = digestDe(ext2);
-const oracle2 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2, { digests: mdigest, userAdj: userAdjDe(ext2) });
+const oracle2 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2, { digests: mdigest, userAdj: userAdjDe(ext2), intlByYear });
 const moves2 = oracle2.moves || [];
 esperado.count2 = moves2.length;
 esperado.volume2 = volumeOracle(moves2);

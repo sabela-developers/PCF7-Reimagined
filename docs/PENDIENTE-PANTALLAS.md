@@ -1,3 +1,89 @@
+## MERCADO DE INVIERNO IMPLEMENTADO — VENTANA VIVA Y COMPOSICIÓN CABLEADA (2026-12-13 madrugada)
+
+Tanda del tronco mundo-vivo: implementación completa del brazo C cerrado
+en docs/ENTRE-TEMPORADAS.md §6, con la composición anual y la temporada
+jugable consumiendo el MISMO paquete derivado. Territorio respetado:
+evolution.js, packboot.js, league.js, i18n.js, harnesses/instrumentos de
+tools/visual y docs — nada de app.js, alipro.html ni composición de
+pantallas.
+
+HECHO:
+- `winterPass(clubs, year, userClubKey, ctx)` en evolution.js: puerta
+  determinista por identidad+temporada, llegadas externas reales del
+  digest internacional (dedupe obligatorio por qid contra el mundo),
+  intra-liga minoritaria con dos claves club|short y cesiones cortas
+  escalón abajo con la gramática del slice 13. Cuarentena total del club
+  del usuario en las dos direcciones, escalado por era y ventana honesta
+  degradada a intra-liga si falta digest. Integrada como PRIMER acto de
+  `evolveStep`; el digest de envejecimiento fusiona los ajustes acotados
+  de la temporada partida. Registro derivable en `ctx.winterSeen` para
+  la monotonía interanual.
+- packboot.js: canal del digest internacional hacia la composición
+  (`intlByYear`/`intl` en ctx), argumento `winterOpts` de derive y
+  `winterBanned` construido desde la plantilla real del usuario para que
+  un internacional fichado por la vía del mercado no re-entre por la
+  ventana. `payload.winter` y `payload.offseason.mdigest` documentan el
+  paquete sin convertir el invierno en offseason.
+- league.js: `BASE_LEAGUE_PLAYERS` como base immutable; al cruzar la
+  jornada `ceil(ROUNDS/2)` la temporada viva re-deriva y aplica los
+  mismos movimientos al índice ligero (externos insertados, intra sin
+  duplicados, cesiones fuera del club de origen), con noticias factuales
+  agregada + destacadas/cesión y categoría Liga. Save/load anterior
+  desaplica limpio; save/load posterior reaplica bit a bit sin estado
+  nuevo ni noticias duplicadas. La agenda de fichajes deja de ofrecer
+  al externo una vez insertado en la liga.
+- i18n: tres plantillas nuevas del invierno traducidas a los 7 idiomas
+  de destino (alemán verificado vivo en el harness).
+- Harness nuevo `tools/visual/smoke-invierno.mjs` e instrumento
+  `tools/visual/mide-invierno.mjs`; oráculo compartido nuevo
+  `tools/visual/oracle-intl.mjs`. Reparación colateral de oráculos: los
+  harnesses/instrumentos de composición que llaman a evolvePack/evolveStep
+  ahora pasan el digest internacional, como hace el mundo cableado —
+  sin ese input degradan legítimamente a solo intra-liga y divergen del
+  mundo real. `smoke-cantera-regen` lee `debutsN`/`debutsPayload` porque
+  en veranos maduros el diario capado a 40 entradas puede desplazar la
+  noticia agregada.
+
+MEDICIÓN DEL PAQUETE IMPLEMENTADO (mide-invierno 24/24): era casa
+65.5% externas, cesiones 48.8% agregado, escalón abajo 17/17, volúmenes
+por ventana 7,6,3,8,5,15,9,8,13,12 dentro de banda; escalados 2010/11
+([8,16]→14) y 2024/25 ([12,24]→14); dedupe del ancla Ivica Dragutinović
+si el usuario ya lo posee, determinismo, cuarentena y monotonía.
+
+REGRESIÓN COMPLETA VERDE:
+- smoke-invierno 50/50 y mide-invierno 24/24.
+- batería mundo vivo: permanencia-segunda 54/54, cesiones 43/43,
+  mercado 51 PASS, traspasos FAIL 0, medias-rendimiento 45/45,
+  entretemporada 13/13, multi-temporada 25/25, cantera-regen 24/24,
+  ascensos 40/40, entretemporada-cantera 24/24, continuidad 31/31,
+  eco-segunda 25/25, contratos PASS TOTAL, grabación TODO EN VERDE,
+  filial 0 fallos, retro 0 errores, economia-ia FAIL 0 y copa 0 fallos.
+- npm test 18/18 EN SOLO + npm run build verde +
+  `node tools/_orphan-i18n.mjs` SIN HALLAZGOS.
+
+COORDINACIÓN: no se tocó app.js, alipro.html ni ninguna superficie de
+pantallas. Las deudas que esperan consumidor de UI siguen intactas y no
+deben abrirse desde esta línea sin superficie: pieza 2 de cesiones del/
+hacia el usuario, renovación de contratos como decisión del jugador
+(empleados y jugadores), reputación sin consumidores y cierre de
+ventanas del mercado del usuario en febrero-septiembre.
+
+SIGUIENTE TANDA DE ESTA LÍNEA (en orden):
+1. Releer primero los relevos por si la sesión de pantallas dejó una
+   superficie de decisión lista o el usuario pidió algo expreso; eso
+   manda sobre la cola.
+2. Si existe superficie, implementar la pieza 2 de cesiones del/hacia el
+   usuario siguiendo el diseño cerrado de ENTRE-TEMPORADAS.md; si no,
+   no improvisarla en motor.
+3. Siguientes candidatas del epílogo: decisión del jugador en renovación
+   de contratos (el estado ya está) o consumidores reales de reputación,
+   siempre con medición/diseño antes de tocar motor.
+4. Mantener `oracle-intl.mjs` como dependencia de cualquier harness nuevo
+   de composición anual: el oráculo sin digest internacional ya no es el
+   mundo cableado.
+
+---
+
 ## ALINEACIÓN DEEPSEEK 78d100 TRASPLANTADA — SIMETRÍA EXACTA Y CERO SCROLL (2026-12-14 noche III)
 
 El usuario dejó una versión mejorada de la página en Descargas

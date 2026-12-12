@@ -178,7 +178,7 @@ function correBrazo(brazo) {
   let w = JSON.parse(JSON.stringify(seed));
   const pool = EVP.namePoolOf(seed);
   const taken = new Set(pool.realNames);
-  const ctx = { pool, taken, mineNames: new Set(), marketFn: null };
+  const ctx = { pool, taken, mineNames: new Set(), marketFn: null, winterFn: null };
   const N = Math.max(1, parseInt(process.argv[3] || '10', 10));
   const aggNet = {};
   const aggVol = [];

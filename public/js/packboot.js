@@ -112,6 +112,10 @@ PCF.packboot = (() => {
        siempre. */
     if (p.continuity) D.continuity = p.continuity;
     if (p.leaguePlayers && Object.keys(p.leaguePlayers).length) D.leaguePlayers = p.leaguePlayers;
+    /* La ventana de invierno pre-derivada (mercado de invierno): datos
+       estáticos de la temporada, no estado. league.js los aplica al cruzar
+       la mitad del calendario y los re-deriva igual tras cada load. */
+    if (p.winter) D.winter = p.winter;
     /* Las bolsas se pisan siempre que el payload las trae, incluso vacías:
        una bolsa vacía es un DATO del mundo (post-horizonte no hay clubes
        reales de otras ligas y Europa se apaga honestamente), no ausencia
@@ -388,7 +392,7 @@ PCF.packboot = (() => {
      ajena de copa — invertida en Segunda). Sin xray todo es como siempre:
      el registro manda. La maquinaria de mercado/índice/economía no se
      reescribe: solo se le inyecta OTRA lista de equipos. */
-  function derive(pack, sel, entry, intl, xray) {
+  function derive(pack, sel, entry, intl, xray, winterOpts) {
     const clubs = {};
     (pack.clubs || []).forEach(c => { clubs[c.club_qid || c.club_wikipedia_title] = c; });
 
@@ -695,11 +699,55 @@ PCF.packboot = (() => {
       leaguePlayers[rt.id] = c.squad.map(pl => ({
         s: shortName(pl.name),
         pos: pl.position,
-        med: Math.max(40, Math.min(99, Math.round((pl.pcf && pl.pcf.media) || 60)))
+        med: Math.max(40, Math.min(99, Math.round((pl.pcf && pl.pcf.media) || 60))),
+        ...(pl.qid ? { q: pl.qid } : {})
       }));
     });
 
-    return {
+    /* Mercado de invierno: la temporada viva no recomputa nada ni guarda
+       estado nuevo. packboot deriva aquí la misma ventana pura que la
+       composición aplicará al cerrarla, y league.js solo la materializa al
+       cruzar la mitad del calendario. La copia es superficial porque
+       winterPass nunca edita jugadores in situ (dorsalHonesto copia al
+       reasignar); las plantillas sintéticas de ascensos quedan fuera por
+       construcción — no existen dentro de la composición. */
+    let winter = null;
+    const EVPW = PCF.evolution && PCF.evolution.pack;
+    if (EVPW && typeof EVPW.winterPass === 'function') {
+      const winterYear = parseInt(sel.season, 10) || null;
+      const realClubs = (pack.clubs || [])
+        .filter(c => c.club_wikipedia_title)
+        .map(c => ({ ...c, squad: (c.squad || []).slice(), youth: (c.youth || []).slice() }));
+      /* El dedupe del jugador del usuario es parte del contrato: un
+         internacional fichado por la vía del mercado no puede entrar de
+         nuevo en el mundo por la ventana. La composición recibe esos qids
+         como bannedIds; aquí se derivan del payload vivo que se está
+         construyendo, sin estado adicional. */
+      const winterBanned = new Set((squad || []).map(pl => {
+        const mq = /Q\d+/.exec(String((pl && pl.id) || ''));
+        return mq ? mq[0] : null;
+      }).filter(Boolean));
+      const wmoves = EVPW.winterPass(realClubs, winterYear, sel.team, {
+        intl: (winterOpts && winterOpts.intl) || null,
+        competition: entry.competition,
+        country: sel.country,
+        bannedIds: winterBanned,
+        winterSeen: new Set((winterOpts && winterOpts.seen) || []),
+      }) || [];
+      winter = {
+        seasonYear: winterYear,
+        moves: wmoves.map(m => ({
+          id: m.wid, type: m.type, loan: !!m.loan,
+          qid: m.qid || null, name: displayName(m.name), s: m.short,
+          pos: m.pos, med: m.med, age: m.age,
+          from: (m.type === 'transfer' || m.type === 'loan') ? m.from : null,
+          to: m.to,
+          fromName: aliasClub(m.fromName || ''), toName: aliasClub(m.toName || ''),
+        })),
+      };
+    }
+
+    const out = {
       season: sel.season,
       seasonStart: seasonStartOf(sel.season),
       country: sel.country,
@@ -721,6 +769,8 @@ PCF.packboot = (() => {
         : deriveSegunda(pack, sel, entry),
       uefaTeams: deriveUefa(sel)
     };
+    if (winter) out.winter = winter;
+    return out;
   }
 
   /* ---------------------------------------------------------------------
@@ -752,15 +802,10 @@ PCF.packboot = (() => {
       /* Digest internacional de la temporada (F3.4): descarga tolerante —
          si no existe para esta temporada el mercado simplemente no tiene
          tanda extranjera, igual que una liga sin cantera no tiene inferiores. */
-      const sk = String(sel.season).slice(0, 4) + '-' + String(sel.season).slice(-2);
-      let intl = null;
-      try {
-        const ri = await fetch('data/intl/' + sk + '.json');
-        if (ri.ok) intl = await ri.json();
-      } catch (e) { /* sin digest: mercado solo doméstico */ }
+      const intl = await fetchIntlSeason(sel.season);
       feedDB(pack, entry.season);
       fedPacks[sel.season + '|' + sel.country + '|' + Number(sel.tier)] = true;
-      const payload = derive(pack, sel, entry, intl);
+      const payload = derive(pack, sel, entry, intl, null, { intl, seen: [] });
       /* La carrera nace aquí: la temporada semilla queda anclada en el
          payload — la composición divergente de las transiciones futuras
          se computa siempre desde ESTE pack (slice 3). Y con ella nace
@@ -918,6 +963,33 @@ PCF.packboot = (() => {
     return go;
   }
 
+  /* Digest internacional por temporada. Los ficheros se llaman
+     2000-01.json para la 2000/2001; la descarga es tolerante porque el
+     horizonte documentado termina en 2026/27 y el mundo sigue después. */
+  function intlFileKey(season) {
+    return String(season).slice(0, 4) + '-' + String(season).slice(-2);
+  }
+  async function fetchIntlSeason(season) {
+    try {
+      const ri = await fetch('data/intl/' + intlFileKey(season) + '.json');
+      return ri.ok ? await ri.json() : null;
+    } catch (e) { return null; }
+  }
+  /* Rango por AÑO DE INICIO, inclusive. La composición de invierno consume
+     el digest real de cada temporada intermedia y la temporada viva nueva
+     necesita el suyo para pre-derivar la misma ventana. Nada se inventa
+     donde falta fichero: ese año degrada a solo intra-liga. */
+  async function fetchIntlRange(yearA, yearB) {
+    const out = {};
+    const a = Number(yearA), b = Number(yearB);
+    if (!isFinite(a) || !isFinite(b) || b < a) return out;
+    await Promise.all(Array.from({ length: b - a + 1 }, (_, i) => a + i).map(async y => {
+      const x = await fetchIntlSeason(y + '/' + (y + 1));
+      if (x) out[y] = x;
+    }));
+    return out;
+  }
+
   /* Cosecha del rendimiento de la temporada que se cierra (slice 12):
      lee el estado vivo de league.js (pstats, stats, ratings, plantilla)
      y lo convierte con las funciones puras de evolution.js en el digest
@@ -931,9 +1003,16 @@ PCF.packboot = (() => {
     const teams = (D.teams || []).map(t => t.id);
     if (!teams.length) return null;
     const EVP2 = PCF.evolution.pack;
+    /* El índice ligero al cerrar la temporada ya está mutado por la
+       ventana: la gramática de la cosecha vive en evolution.js y devuelve
+       al movido intra-liga también a su origen — misma persona, dos claves
+       club|short, exactamente la realidad jugada. */
+    const lpDigest = EVP2.leaguePlayersForDigest
+      ? EVP2.leaguePlayersForDigest(D.leaguePlayers || {}, D.winter && D.winter.moves)
+      : JSON.parse(JSON.stringify(D.leaguePlayers || {}));
     const rival = EVP2.rivalDigest({
       teams,
-      leaguePlayers: D.leaguePlayers || {},
+      leaguePlayers: lpDigest,
       pstats: S.pstats || {},
       userTeam: PCF.league.U,
       userSquad: (S.squad || []).map(p => ({ short: p.short, pos: p.pos, med: p.med })),
@@ -981,12 +1060,7 @@ PCF.packboot = (() => {
       const res = await fetch('data/seasons/' + entry.pack + '.json');
       if (!res.ok) throw new Error('pack ' + res.status);
       const pack = await res.json();
-      const sk = String(booted.season).slice(0, 4) + '-' + String(booted.season).slice(-2);
-      let intl = null;
-      try {
-        const ri = await fetch('data/intl/' + sk + '.json');
-        if (ri.ok) intl = await ri.json();
-      } catch (e) { /* sin digest: mercado solo doméstico */ }
+      const intl = await fetchIntlSeason(booted.season);
 
       const nextSeason = PCF.evolution.pack.nextSeasonLabel(booted.season);
       const targetYear = parseInt(nextSeason, 10) || null;
@@ -995,6 +1069,12 @@ PCF.packboot = (() => {
          y steps es 1 — idéntico a lo verificado en los slices 1-2. */
       const originYear = parseInt(origin, 10) || targetYear;
       const steps = Math.max(1, (targetYear || originYear + 1) - originYear);
+      /* Digest internacional por año para la composición de invierno:
+         originYear..targetYear−1 alimentan las ventanas ya cerradas que
+         evolveStep aplica al principio de cada paso; targetYear alimenta
+         la ventana de la temporada viva que arranca ahora. Es input, como
+         mdigest: evolution.js nunca descarga nada. */
+      const intlByYear = await fetchIntlRange(originYear, targetYear);
       /* La memoria de composición se necesita ANTES de evolucionar: los
          nombres de las plantillas sintéticas de ascensos entran en la
          unicidad de la regeneración de cantera (slice 5) — las dos
@@ -1027,6 +1107,7 @@ PCF.packboot = (() => {
         extraTaken,
         digests: Object.keys(mdigest).length ? mdigest : null,
         userAdj: cosecha ? cosecha.user : null,
+        intlByYear,
       });
 
       /* --------------------------------------------------------------
@@ -1162,7 +1243,10 @@ PCF.packboot = (() => {
            ajenos de la copa, la abstracción espejo de la de siempre. */
         copaBag: (rot.div === 1 ? rot.segunda : rot.primera).map(id => descMap[id]).filter(Boolean),
       };
-      const payload = derive(packFinal, sel, entry, intl, xray);
+      const payload = derive(packFinal, sel, entry, intl, xray, {
+        intl: intlByYear[targetYear] || null,
+        seen: evolved.winterSeen || [],
+      });
       /* La verdad divergente viaja en el payload: la composición de la
          próxima transición parte de aquí, no del registro. */
       payload.comp = { primera: rot.primera, segunda: rot.segunda, div: rot.div, syn };

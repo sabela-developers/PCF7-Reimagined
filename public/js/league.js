@@ -14,6 +14,12 @@ PCF.league = (() => {
   const TEAM = Object.fromEntries([...D.teams, ...D.segundaTeams, ...D.uefaTeams].map(t => [t.id, t]));
   const SCHEDULE = buildSchedule(D.teams.map(t => t.id));
   const ROUNDS = SCHEDULE.length;
+  /* Mercado de invierno: cruce de la jornada mitad (19 en una liga de 38)
+     y copia prístina del índice ligero tal como lo inyectó packboot al
+     evaluarse el motor. La mutación viva nunca se guarda: se restaura esta
+     base y se reaplican los mismos movimientos tras cada load. */
+  const WINTER_ROUND = Math.ceil(ROUNDS / 2);
+  const BASE_LEAGUE_PLAYERS = JSON.parse(JSON.stringify(D.leaguePlayers || {}));
   const EVENTS = buildEvents();
   let S = null;
 
@@ -636,6 +642,7 @@ PCF.league = (() => {
        nacen en ese gesto y no son progreso del usuario (sin este orden
        toda carrera nueva nacía «sucia» desde la feature de planes). */
     normalizeTactics(true);
+    syncWinterRoster(false);
     savedFingerprint = fingerprint();
     return S;
   }
@@ -651,6 +658,80 @@ PCF.league = (() => {
     S.ledger.unshift({ key, params, amount });
     S.ledger = S.ledger.slice(0, 40);
     S.money += amount;
+  }
+
+  /* ---------- mercado de invierno vivo ----------
+     La ventana llega pre-derivada en D.winter (dato estático del payload,
+     no estado). Al cruzar WINTER_ROUND se materializa en el índice ligero:
+     los intra salen del origen y entran en el destino; las externas se
+     insertan. Las cesiones se aplican igual porque durante media temporada
+     el cedido juega en el destino — en verano la recomposición lo devuelve
+     sola. Cero estado nuevo: esta función restaura siempre la copia base y
+     reaplica el mismo paquete según results.length, así que save/load es
+     idempotente incluso cargando una grabación anterior a la ventana. */
+  function winterCrossed() {
+    return !!(S && Array.isArray(S.results) && S.results.length >= WINTER_ROUND);
+  }
+  function sameWinterEntry(x, m) {
+    if (!x) return false;
+    if (x._w) return x._w === m.id;
+    if (m.qid && x.q) return x.q === m.qid;
+    return x.s === m.s && x.pos === m.pos && x.med === m.med;
+  }
+  function syncWinterRoster(withNews) {
+    if (!D.leaguePlayers || !D.winter || !Array.isArray(D.winter.moves)) return false;
+    D.leaguePlayers = JSON.parse(JSON.stringify(BASE_LEAGUE_PLAYERS));
+    if (!winterCrossed()) return false;
+    /* El mercado del usuario sigue abierto en la primera vuelta: si ya fichó
+       al mismo ancla internacional que la ventana traía derivada, la llegada
+       externa se desvanece en vivo en vez de duplicar al futbolista. La
+       composición hace el mismo dedupe con bannedIds al cerrar el año. */
+    const qidRuntime = p => {
+      const mq = /Q\d+/.exec(String((p && p.id) || ''));
+      return mq ? mq[0] : null;
+    };
+    const miosQ = new Set((S.squad || []).map(qidRuntime).filter(Boolean));
+    (D.youthPlus || []).concat(S.youthPlus || []).forEach(p => { const q = qidRuntime(p); if (q) miosQ.add(q); });
+    let changed = false;
+    D.winter.moves.forEach(m => {
+      if (m.type === 'transfer' || m.type === 'loan') {
+        const src = D.leaguePlayers[m.from];
+        if (Array.isArray(src)) {
+          let ix = src.findIndex(x => sameWinterEntry(x, m));
+          if (ix < 0) ix = src.findIndex(x => !x._w && x.s === m.s && x.pos === m.pos && x.med === m.med);
+          if (ix >= 0) { src.splice(ix, 1); changed = true; }
+        }
+      }
+      if ((m.type === 'xtransfer' || m.type === 'xloan') && m.qid && miosQ.has(m.qid)) return;
+      const dst = D.leaguePlayers[m.to];
+      if (Array.isArray(dst) && !dst.some(x => x._w === m.id)) {
+        dst.push({ s: m.s, pos: m.pos, med: m.med, ...(m.qid ? { q: m.qid } : {}), _w: m.id });
+        changed = true;
+      }
+    });
+    if (withNews) ensureWinterNews();
+    return changed;
+  }
+  function ensureWinterNews() {
+    if (!S || !D.winter || !Array.isArray(D.winter.moves) || !D.winter.moves.length) return;
+    const moves = D.winter.moves;
+    const tiene = (key, extra) => S.news.some(n => n.key === key && (!extra || extra(n)));
+    const agg = 'El mercado de invierno se cierra con {n} movimientos en la Liga.';
+    if (!tiene(agg)) addNews(agg, { n: moves.length }, 'Liga');
+    const traspaso = '{name} ficha por el {to} en el mercado de invierno procedente del {from}.';
+    const cesion = '{name} llega cedido al {to} hasta final de temporada en el mercado de invierno.';
+    moves
+      .filter(m => m.med >= 70)
+      .sort((a, b) => (b.med - a.med) || String(a.name).localeCompare(String(b.name)))
+      .slice(0, 2)
+      .reverse()
+      .forEach(m => {
+        const key = m.loan ? cesion : traspaso;
+        const ya = n => n.params && n.params.name === m.name && n.params.to === m.toName;
+        if (!tiene(key, ya)) {
+          addNews(key, { name: m.name, to: m.toName, from: m.fromName }, 'Liga');
+        }
+      });
   }
 
   const player = id => S.squad.find(p => p.id === id) || null;
@@ -709,7 +790,20 @@ PCF.league = (() => {
     ['cantera_desconocidos', ['inferior', 'joven'], byPotencialScout]
   ];
   function visibleTransfers() {
-    const list = D.transfers || [];
+    let list = D.transfers || [];
+    /* Una llegada externa de invierno deja de ser fichable en cuanto juega
+       en la liga: la bolsa internacional se derivó en verano y no puede
+       reescribirse, pero la agenda viva sí puede dejar de ofrecer al mismo
+       qid. Cesión incluida — está cedido aquí, no disponible. */
+    if (winterCrossed() && D.winter && Array.isArray(D.winter.moves)) {
+      const dentro = new Set((D.winter.moves || [])
+        .filter(m => m.type === 'xtransfer' || m.type === 'xloan')
+        .map(m => m.qid).filter(Boolean));
+      if (dentro.size) list = list.filter(tr => {
+        const mq = /Q\d+/.exec(String((tr && tr.id) || ''));
+        return !(mq && dentro.has(mq[0]));
+      });
+    }
     const pool = list.filter(t => t.scout);
     if (!pool.length) return list.slice();
     const fx = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
@@ -2836,6 +2930,10 @@ PCF.league = (() => {
       const lead = standings()[0];
       addNews('El {team} lidera la clasificación con {n} puntos.', { team: lead.team.name, n: lead.pts }, 'Liga');
     }
+    /* La ventana se cierra al terminar la jornada mitad: la primera vuelta
+       se jugó con la composición de arranque y la segunda verá los mismos
+       movimientos que la composición anual colocará en verano. */
+    if (e.round + 1 === WINTER_ROUND) syncWinterRoster(true);
     return { m: um, tag };
   }
 
@@ -3209,6 +3307,11 @@ PCF.league = (() => {
          null — no hay pasado que inventar. */
       if (!S.careerId && D.careerId) S.careerId = D.careerId;
       if (typeof S.career === 'undefined') S.career = null;
+      /* La ventana de invierno no es estado del save: se restaura la base
+         del payload y se reaplican los mismos movimientos si la grabación
+         ya cruzó la jornada mitad. Cargar una grabación anterior desaplica
+         limpio aunque en esta sesión la ventana ya se hubiera jugado. */
+      syncWinterRoster(true);
       /* La referencia se toma TRAS normalizar: la migración de campos al
          cargar no es progreso del usuario y no debe ensuciar la huella. */
       savedFingerprint = fingerprint();
@@ -3245,7 +3348,7 @@ PCF.league = (() => {
   }
 
   return {
-    U, ROUNDS, TEAM, EVENTS, COMPS: C,
+    U, ROUNDS, WINTER_ROUND, TEAM, EVENTS, COMPS: C,
     get state() { return S; },
     get over() { return S.ev >= EVENTS.length; },
     init, save, load, hasSave, reset, unsavedProgress, fpDiff,

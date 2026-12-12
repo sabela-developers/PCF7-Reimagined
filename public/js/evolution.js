@@ -571,7 +571,7 @@ PCF.evolution.pack = (() => {
      dorsal duplicado. Devuelve el jugador, copiado si hubo que reasignar. */
   function dorsalHonesto(p, squad) {
     const usados = new Set((squad || []).map(x => x.shirt).filter(n => typeof n === 'number'));
-    if (!usados.has(p.shirt)) return p;
+    if (typeof p.shirt === 'number' && p.shirt > 0 && !usados.has(p.shirt)) return p;
     let libre = 1;
     while (usados.has(libre)) libre++;
     return { ...p, shirt: libre };
@@ -659,6 +659,364 @@ PCF.evolution.pack = (() => {
     return moves;
   }
 
+  /* ==================================================================
+     MERCADO DE INVIERNO (brazo C del diseño cerrado en
+     docs/ENTRE-TEMPORADAS.md §6, medición W). Una ventana por temporada,
+     función pura de la composición de arranque: mismo mundo → mismos
+     movimientos, bit a bit. La gramática es la de transferMarket/loanPass
+     trasplantada a enero: puertas hash por identidad+año, cuarentena total
+     del usuario, dorsal honesto y suelos posicionales. Las llegadas
+     externas se alimentan del digest internacional real cuando existe;
+     sin digest la ventana degrada a intra-liga sin ruido ni huecos.
+     Tipos devueltos:
+       · xtransfer — llegada externa permanente: entra en la composición.
+       · xloan     — llegada externa cedida hasta final de temporada: textura
+                     viva; no cambia la colocación de verano.
+       · transfer  — traspaso intra-liga permanente: muta la composición.
+       · loan      — cesión intra-liga de invierno: sale y vuelve dentro de
+                     la misma temporada; no muta la colocación de verano.
+     El parámetro year es el AÑO DE INICIO de la temporada cuya ventana se
+     juega (2000 para enero de la 2000/01). evolveStep, cuyo year rotula la
+     temporada producida, la invoca con year−1 como primer acto del paso.
+     ================================================================== */
+
+  /* Digest internacional de la temporada pedida. ctx.intlByYear lleva la
+     memoria por año de inicio ('2000' o 2000); ctx.intl vale para las
+     oráculos de un solo paso cuando su season coincide o es informal. */
+  function intlForWinter(ctx, year) {
+    if (!ctx) return null;
+    const y = Number(year);
+    const by = ctx.intlByYear || null;
+    let x = by ? (by[y] || by[String(y)] || null) : null;
+    if (!x && ctx.intl) {
+      const one = ctx.intl;
+      const sy = parseInt((one && one.season) || '', 10);
+      if (!sy || sy === y) x = one;
+    }
+    if (!x) return null;
+    if (Array.isArray(x)) return { players: x };
+    return Array.isArray(x.players) ? x : null;
+  }
+
+  function winterPass(clubs, year, userClubKey, ctx) {
+    const keyOf = c => c.club_qid || c.club_wikipedia_title;
+    const medOf = p => Math.round((p.pcf || {}).media || 60);
+    const idOf = p => p.qid || p.name;
+    const ageOf = p => p.age_in_season == null ? 25 : p.age_in_season;
+    if (!Array.isArray(clubs) || clubs.length < 2 || year == null) return [];
+    const y0 = Number(year) || 0;
+    const reales = clubs.filter(c => (c.squad || []).length);
+    if (reales.length < 2) return [];
+
+    const FLOOR = { POR: 1, DEF: 4, MED: 4, DEL: 2 };
+    const TARGET = { POR: 3, DEF: 7, MED: 8, DEL: 4 };
+    const estado = new Map();
+    reales.forEach(c => {
+      const key = keyOf(c);
+      const avg = c.squad.length ? c.squad.reduce((a, p) => a + medOf(p), 0) / c.squad.length : 60;
+      estado.set(key, { c, avg, shadow: c.squad.slice(), inn: 0, out: 0 });
+    });
+    const keys = reales.map(c => keyOf(c)).filter(k => k !== userClubKey);
+    if (keys.length < 2) return [];
+    const keySet = new Set(keys);
+    const worldSeed = keys.slice().sort().join('|') + '|' + ((ctx && ctx.competition) || '');
+
+    /* Volumen escalado por era — bandas pre-registradas de la medición.
+       La cifra exacta dentro de la banda es hash de liga+año: estable sin
+       convertirse en un tope plano. Inglaterra corre un punto más alta. */
+    let lo, hi;
+    if (y0 <= 2004) { lo = 3; hi = 8; }
+    else if (y0 <= 2014) { lo = 8; hi = 16; }
+    else { lo = 12; hi = 24; }
+    const compTag = String((ctx && ctx.competition) || '');
+    const countryTag = String((ctx && ctx.country) || '').toLowerCase();
+    if (compTag.indexOf('ENG') === 0 || countryTag.includes('inglaterra') || countryTag.includes('england')) { lo += 1; hi += 1; }
+    let target = lo + (EV.hash(worldSeed + '|wvol|' + y0) % (hi - lo + 1));
+    target = Math.min(target, keys.length * 2);
+
+    /* Composición medida: externas el grueso, cesiones alrededor de la
+       mitad. Las cuotas son objetivos de mezcla, no camisa de fuerza: si
+       una especie no tiene candidatos honestos, la ventana se rellena con
+       la otra corriente antes que inventar movimientos imposibles. */
+    const loanTarget = Math.max(1, Math.round(target * (0.47 + (EV.hash(worldSeed + '|wlo|' + y0) % 9) / 100)));
+    const extShare = y0 <= 2004 ? 0.68 : y0 <= 2014 ? 0.62 : 0.56;
+    let extTarget = Math.round(target * extShare);
+    extTarget = Math.max(1, Math.min(target - 1, extTarget));
+    let intraTarget = target - extTarget;
+    let intraLoanTarget = 0;
+    if (intraTarget > 0 && loanTarget > 0) {
+      intraLoanTarget = Math.round(loanTarget * intraTarget / target);
+      if (loanTarget > 1) intraLoanTarget = Math.max(1, intraLoanTarget);
+      intraLoanTarget = Math.min(intraTarget, intraLoanTarget);
+    }
+    let extLoanTarget = Math.max(0, Math.min(extTarget, loanTarget - intraLoanTarget));
+    let extTransferTarget = extTarget - extLoanTarget;
+    let intraTransferTarget = intraTarget - intraLoanTarget;
+
+    const intl = intlForWinter(ctx, y0);
+    const worldQids = new Set();
+    reales.forEach(c => {
+      (c.squad || []).forEach(p => { if (p.qid) worldQids.add(p.qid); });
+      (c.youth || []).forEach(p => { if (p.qid) worldQids.add(p.qid); });
+    });
+    ((ctx && ctx.bannedIds) || []).forEach(q => worldQids.add(q));
+    /* Monotonía sin estado persistido: ctx.winterSeen es el registro
+       DERIVABLE de externos que ya pisaron la liga en pasos anteriores de
+       esta misma composición (como ctx.loans para las cesiones de verano).
+       El cedido externo vuelve fuera en verano, pero no puede reentrar —
+       entra una sola vez, como un debutante. */
+    ((ctx && ctx.winterSeen) || []).forEach(q => worldQids.add(q));
+    if (!intl || !(intl.players || []).length) {
+      /* Control negativo honesto: sin digest no hay llegada externa; la
+         ventana sigue siendo intra-liga y de cesiones, nunca inventa un
+         futbolista extranjero. */
+      intraTarget += extTarget;
+      intraTransferTarget += extTransferTarget;
+      intraLoanTarget += extLoanTarget;
+      extTarget = extTransferTarget = extLoanTarget = 0;
+    }
+
+    const used = new Set();
+    const moves = [];
+    const countPos = (st, pos) => st.shadow.reduce((a, p) => a + (p.position === pos ? 1 : 0), 0);
+    const strongKeys = (() => {
+      const orden = keys.map(k => estado.get(k)).sort((a, b) => b.avg - a.avg);
+      return new Set(orden.slice(0, Math.max(1, Math.ceil(orden.length * 0.6))).map(st => keyOf(st.c)));
+    })();
+    const quitaSombra = (st, p) => {
+      const ix = st.shadow.indexOf(p);
+      if (ix >= 0) st.shadow.splice(ix, 1);
+    };
+    const meteSombra = (st, p) => { st.shadow.push(p); };
+
+    /* Elección de destino con vacante posicional, sesgo a club fuerte y
+       ruleta determinista ponderada por fuerza — la gramática del verano
+       traducida a una ventana corta. extraFilter recibe el estado destino. */
+    function chooseDestination(p, fromKey, salt, extraFilter, preferStrong) {
+      const id = idOf(p);
+      const base = keys
+        .filter(k => k !== fromKey)
+        .map(k => estado.get(k))
+        .filter(st => st && keySet.has(keyOf(st.c)))
+        .filter(st => st.inn < 2)
+        .filter(st => countPos(st, p.position) < (TARGET[p.position] || 99) + 2)
+        .filter(st => !extraFilter || extraFilter(st));
+      if (!base.length) return null;
+      const fuertes = preferStrong ? base.filter(st => strongKeys.has(keyOf(st.c))) : [];
+      const pool = (preferStrong && fuertes.length) ? fuertes : base;
+      pool.sort((a, b) => (countPos(a, p.position) - countPos(b, p.position))
+        || ((EV.hash(id + salt + y0 + '|' + keyOf(a.c)) % 1000) - (EV.hash(id + salt + y0 + '|' + keyOf(b.c)) % 1000)));
+      const tres = pool.slice(0, 3);
+      const pesos = tres.map(st => Math.max(1, strengthOfSquad(st.c.squad) - 45));
+      const suma = pesos.reduce((a, b) => a + b, 0);
+      let r = (EV.hash(id + salt + 'p|' + y0) % 1000) / 1000 * suma;
+      for (let i = 0; i < tres.length; i++) {
+        if (r < pesos[i]) return tres[i];
+        r -= pesos[i];
+      }
+      return tres[tres.length - 1];
+    }
+
+    /* Llegada externa real. La media/edad/posición son las del digest; el
+       potencial sigue la guarda modesta de la casa para un profesional sin
+       curva documentada (+4 solo hasta los 21, como toPackShape): el chico
+       no nace muerto y el veterano no recibe futuro inventado. */
+    function externalShape(x) {
+      const med = clamp(Math.round(x.med || 66), 40, 99);
+      const age = x.age == null ? 25 : x.age;
+      return {
+        name: x.n, qid: x.q || null, shirt: 0, position: x.pos,
+        nationality: x.nat || null, birth_date: null, age_in_season: age,
+        pcf: {
+          media: med,
+          potencial_max: Math.max(med, med + (age <= 21 ? 4 : 0)),
+          career_phase: age <= 23 ? 'CRECIMIENTO' : age <= 30 ? 'PRIME' : 'DECLIVE',
+          params: null,
+        },
+      };
+    }
+
+    const intlCand = ((intl && intl.players) || [])
+      .filter(x => x && x.q && x.n && x.pos)
+      .filter(x => x.comp !== ((ctx && ctx.competition) || ''))
+      .filter(x => !worldQids.has(x.q))
+      .map(x => ({ x, id: x.q, med: Math.round(x.med || 66), age: x.age == null ? 25 : x.age, ord: EV.hash(x.q + '|wxo|' + y0) }))
+      .sort((a, b) => a.ord - b.ord);
+
+    function addExternal(kind, count) {
+      let made = 0;
+      if (!count) return 0;
+      for (const cd of intlCand) {
+        if (made >= count) break;
+        if (used.has(cd.id) || worldQids.has(cd.id)) continue;
+        if (kind === 'loan') {
+          if (cd.age > 25) continue;
+          if (cd.med > 87 && (EV.hash(cd.id + '|wxlg|' + y0) % 100) >= 8) continue;  // la cesión del crack generacional es rareza, no norma
+        }
+        const shape = externalShape(cd.x);
+        const dst = chooseDestination(shape, null, '|wxd|', null, true);
+        if (!dst) continue;
+        used.add(cd.id);
+        dst.inn++;
+        const loan = kind === 'loan';
+        let placed = shape;
+        if (!loan) {
+          placed = dorsalHonesto(shape, dst.shadow);
+          dst.c.squad.push(placed);             // permanente: sí cambia la colocación de verano
+          meteSombra(dst, placed);
+        } else {
+          meteSombra(dst, shape);               // cedido: ocupa la ventana, vuelve fuera en verano
+        }
+        moves.push({
+          type: loan ? 'xloan' : 'xtransfer', loan,
+          name: cd.x.n, short: EV.shortName(cd.x.n), qid: cd.x.q || null,
+          med: cd.med, age: cd.age, pos: cd.x.pos,
+          from: cd.x.club || '', fromKey: null, to: keyOf(dst.c),
+          fromName: cd.x.club || '', toName: dst.c.club_name || keyOf(dst.c),
+        });
+        made++;
+      }
+      return made;
+    }
+
+    /* Candidatos intra-liga frescos sobre la sombra de la ventana: el que
+       ya se movió en enero no se mueve dos veces y las llegadas ocupan su
+       vacante aunque sean cedidas. */
+    function candidatesIntra(permanent) {
+      const cand = [];
+      keys.forEach(key => {
+        const st = estado.get(key);
+        const grupos = { POR: [], DEF: [], MED: [], DEL: [] };
+        st.shadow.forEach(p => (grupos[p.position] || []).push(p));
+        st.shadow.forEach(p => {
+          const id = idOf(p);
+          if (!id || used.has(id)) return;
+          const edad = ageOf(p);
+          if (permanent) {
+            if (edad <= 21) return;                       // la vía del joven es la cesión
+            if (bandaCes(p, grupos[p.position] || [], medOf) === 'titular') return;
+            const h = EV.hash(id + '|wtr|' + y0) % 100;
+            if (h < 45) cand.push({ p, from: key, med: medOf(p), ord: EV.hash(id + '|wto|' + y0) });
+          } else {
+            if (edad < 18 || edad > 23) return;
+            if (bandaCes(p, grupos[p.position] || [], medOf) === 'titular') return;
+            const h = EV.hash(id + '|ces|' + y0) % 100;   // misma puerta de la cesión de verano
+            if (h < 35) cand.push({ p, from: key, med: medOf(p), ord: EV.hash(id + '|ceo|' + y0) });
+          }
+        });
+      });
+      return cand.sort((a, b) => a.ord - b.ord);
+    }
+
+    function addIntraTransfers(count) {
+      let made = 0;
+      if (!count) return 0;
+      const cand = candidatesIntra(true);
+      for (const cd of cand) {
+        if (made >= count) break;
+        const id = idOf(cd.p);
+        if (used.has(id)) continue;
+        const src = estado.get(cd.from);
+        if (!src || src.out >= 2) continue;
+        if (src.shadow.length - 1 < 14) continue;
+        if (countPos(src, cd.p.position) - 1 < (FLOOR[cd.p.position] || 0)) continue;
+        const dst = chooseDestination(cd.p, cd.from, '|wtd|', d => {
+          if (d.inn >= 2) return false;
+          if (!(cd.med >= d.avg - 6 && cd.med <= d.avg + 8)) return false;
+          if (cd.med > src.avg + 2) return d.avg >= src.avg - 1;
+          return true;
+        }, true);
+        if (!dst) continue;
+        used.add(id);
+        src.out++; dst.inn++;
+        quitaSombra(src, cd.p);
+        src.c.squad = src.c.squad.filter(x => x !== cd.p);
+        const placed = dorsalHonesto(cd.p, dst.shadow);
+        dst.c.squad.push(placed);
+        meteSombra(dst, placed);
+        moves.push({
+          type: 'transfer', loan: false,
+          name: cd.p.name, short: EV.shortName(cd.p.name), qid: cd.p.qid || null,
+          med: cd.med, age: ageOf(cd.p), pos: cd.p.position,
+          from: cd.from, to: keyOf(dst.c),
+          fromName: src.c.club_name || cd.from, toName: dst.c.club_name || keyOf(dst.c),
+        });
+        made++;
+      }
+      return made;
+    }
+
+    function addIntraLoans(count) {
+      let made = 0;
+      if (!count) return 0;
+      const cand = candidatesIntra(false);
+      for (const cd of cand) {
+        if (made >= count) break;
+        const id = idOf(cd.p);
+        if (used.has(id)) continue;
+        const src = estado.get(cd.from);
+        if (!src || src.out >= 2) continue;
+        if (countPos(src, cd.p.position) - 1 < (FLOOR[cd.p.position] || 0)) continue;
+        const dst = chooseDestination(cd.p, cd.from, '|wld|', d =>
+          d.avg < src.avg - 1 && cd.med >= d.avg - 3, false);
+        if (!dst) continue;
+        used.add(id);
+        src.out++; dst.inn++;
+        quitaSombra(src, cd.p);
+        const placed = dorsalHonesto(cd.p, dst.shadow);
+        meteSombra(dst, placed);                 // solo sombra: en verano vuelve al propietario
+        moves.push({
+          type: 'loan', loan: true,
+          name: cd.p.name, short: EV.shortName(cd.p.name), qid: cd.p.qid || null,
+          med: cd.med, age: ageOf(cd.p), pos: cd.p.position,
+          from: cd.from, to: keyOf(dst.c),
+          fromName: src.c.club_name || cd.from, toName: dst.c.club_name || keyOf(dst.c),
+        });
+        made++;
+      }
+      return made;
+    }
+
+    /* Orden de la ventana: las llegadas externas se anuncian primero (son
+       el grueso y ocupan vacantes), después el mercado interior vende y al
+       final la cesión recoge a los jóvenes sin minutos — la jerarquía del
+       verano en pequeño. Los rellenos solo cubren especies sin candidatos
+       honestos; nunca superan la cifra hash de la liga. */
+    let hechas = 0;
+    hechas += addExternal('loan', extLoanTarget);
+    hechas += addExternal('transfer', extTransferTarget);
+    hechas += addIntraTransfers(intraTransferTarget);
+    hechas += addIntraLoans(intraLoanTarget);
+    let falta = target - hechas;
+    /* Relleno con memoria de la mezcla: si lo que faltó fue una cesión,
+       la ventana intenta primero otra cesión (externa o intra); si lo que
+       faltó fue fondo intra-liga, intenta el interior antes de inflar las
+       externas. Solo cuando esa vía se seca cubre el volumen con la otra. */
+    const cubre = (especie, cuantas) => {
+      let n = 0;
+      if (especie === 'loan') n = addExternal('loan', cuantas) || 0;
+      if (especie === 'loan' && n < cuantas) n += addIntraLoans(cuantas - n);
+      if (especie === 'transfer') n = addIntraTransfers(cuantas) || 0;
+      if (especie === 'transfer' && n < cuantas) n += addExternal('transfer', cuantas - n);
+      return n;
+    };
+    while (falta > 0) {
+      const loansNow = moves.filter(m => m.loan).length;
+      const extNow = moves.filter(m => m.type === 'xtransfer' || m.type === 'xloan').length;
+      const especie = loansNow < loanTarget ? 'loan' : (extNow < extTarget ? 'transfer' : (loansNow / Math.max(1, moves.length) < 0.5 ? 'loan' : 'transfer'));
+      const n = cubre(especie, falta);
+      if (!n) {
+        const otra = cubre(especie === 'loan' ? 'transfer' : 'loan', falta);
+        if (!otra) break;
+        hechas += otra; falta -= otra;
+      } else {
+        hechas += n; falta -= n;
+      }
+    }
+
+    return moves.map((m, i) => ({ ...m, wid: 'w' + y0 + '-' + i }));
+  }
+
   /* evolveStep(pack, year, userClubKey, mine) — UN paso anual puro del
      mundo: todos los clubes envejecen un año, los que llegan a su edad de
      retirada se caen (se listan para el verano), las canteras envejecen y
@@ -720,12 +1078,63 @@ PCF.evolution.pack = (() => {
       if (p.qid) return mine.has(p.qid);
       return !!(mineNames && mineNames.has(String(p.name || '').toLowerCase()));
     };
-    const clubs = (pack.clubs || []).map(c => {
+    /* PRIMER ACTO del paso: la ventana de enero de la temporada que se
+       acaba de jugar. El year del paso rotula la temporada producida, así
+       que la ventana consume year−1. Se aplica sobre copias superficiales
+       (plantillas clonadas) antes de envejecer: el traspasado de invierno
+       envejece ya en el club donde cerró la temporada y el cedido de
+       invierno queda en el propietario — sale y vuelve dentro de la misma
+       temporada. La copia protege la pureza: el pack input jamás se muta. */
+    const baseClubs = (pack.clubs || []).map(c => ({ ...c, squad: (c.squad || []).slice(), youth: (c.youth || []).slice() }));
+    const winterCtx = { ...(ctx || {}) };
+    if (!winterCtx.competition && pack.competition) winterCtx.competition = pack.competition;
+    if (!winterCtx.country && pack.country) winterCtx.country = pack.country;
+    if (mine) winterCtx.bannedIds = mine;
+    const winterSeen = (ctx && ctx.winterSeen) || new Set();
+    winterCtx.winterSeen = winterSeen;
+    const winterMoves = (year == null || (ctx && ctx.winterFn === null)) ? []
+      : (ctx && typeof ctx.winterFn === 'function')
+        ? ctx.winterFn(baseClubs, year - 1, userClubKey, winterCtx)
+        : winterPass(baseClubs, year - 1, userClubKey, winterCtx);
+    (winterMoves || []).forEach(m => {
+      if ((m.type === 'xtransfer' || m.type === 'xloan') && m.qid) winterSeen.add(m.qid);
+      /* La llegada externa permanente pasa a formar parte del mundo: su
+         nombre entra en la unicidad compartida de la regeneración para
+         que una hornada sintética no lo reencarne sin qid años después. */
+      if (m.type === 'xtransfer' && ctx && ctx.taken && m.name) ctx.taken.add(String(m.name).toLowerCase());
+    });
+    /* Digest fusionado del movido intra-liga: la temporada jugada deja dos
+       claves club|short. La modulación suma ambas y acota al ±2 de la casa
+       — una media temporada buena y otra mala se compensan, dos buenas no
+       inflan por encima del tope. El cedido de invierno también fusiona:
+       envejece en el propietario pero su rendimiento se repartió entre los
+       dos clubes. */
+    const winterClubKeys = new Map();
+    (winterMoves || []).forEach(m => {
+      const id = m.qid || m.name;
+      if (!id) return;
+      const lista = [];
+      if ((m.type === 'transfer' || m.type === 'loan') && m.from) lista.push(m.from);
+      if (m.to) lista.push(m.to);
+      winterClubKeys.set(id, [...new Set(lista)]);
+    });
+    const clubs = baseClubs.map(c => {
       const key = c.club_qid || c.club_wikipedia_title;
       const squad = [];
       (c.squad || []).forEach(p => {
         if (esMio(p)) return;                              // ahora es tuyo: unicidad
-        const adj = digestYear ? (digestYear[key + '|' + EV.shortName(p.name)] || 0) : 0;
+        let adj = 0;
+        if (digestYear) {
+          const short = EV.shortName(p.name);
+          const extra = winterClubKeys.get(p.qid || p.name);
+          if (extra && extra.length) {
+            const claves = new Set([key].concat(extra));
+            claves.forEach(k => { adj += (digestYear[k + '|' + short] || 0); });
+            adj = clamp(adj, -2, 2);
+          } else {
+            adj = digestYear[key + '|' + short] || 0;
+          }
+        }
         const evolved = EV.evolvePlayer(p, p.position, adj);
         if (!evolved) {
           retired.push({ name: p.name, age: (p.age_in_season || 30) + 1, pos: p.position, med: Math.round((p.pcf || {}).media || 0), mine: false, club: key });
@@ -839,7 +1248,7 @@ PCF.evolution.pack = (() => {
         ? ctx.loanFn(clubsOut, year, userClubKey)
         : loanPass(clubsOut, year, userClubKey);
     loanMoves.forEach(m => loans.set(m.qid || m.name, { owner: m.from }));
-    return { pack: { ...pack, clubs: clubsOut }, retired, debuts, moves, loanMoves, loans };
+    return { pack: { ...pack, clubs: clubsOut }, retired, debuts, winterMoves, moves, loanMoves, loans };
   }
 
   /* ==================================================================
@@ -967,6 +1376,12 @@ PCF.evolution.pack = (() => {
        entrenamiento del slice 8. Carreras legadas sin digest: curva pura
        bit a bit, exactamente el comportamiento de siempre. */
     if (opts && opts.digests) ctx.digests = opts.digests;
+    /* Mercado de invierno — el digest internacional entra como input,
+       como los digests de rendimiento: opts.intlByYear = { año: digest }
+       (packboot lo descarga fuera; evolution.js jamás hace fetch). */
+    if (opts && opts.intlByYear) ctx.intlByYear = opts.intlByYear;
+    if (opts && opts.intl) ctx.intl = opts.intl;
+    if (opts && Object.prototype.hasOwnProperty.call(opts, 'winterFn')) ctx.winterFn = opts.winterFn;
     const userAdj = (opts && opts.userAdj) || null;
     /* Slice 13 — el registro de cedidos es DERIVABLE, no memoria: arranca
        vacío en cada composición y se rellena solo, idéntico, paso a paso
@@ -975,6 +1390,10 @@ PCF.evolution.pack = (() => {
        IA. La recomposición de n pasos reproduce las cesiones de cada
        verano exactamente, como reproduce el mercado. */
     ctx.loans = new Map();
+    /* Registro derivable de externos de invierno ya entrados en la
+       composición (slice invierno): se reconstruye solo en cada
+       recomposición, como ctx.loans. No viaja al payload. */
+    ctx.winterSeen = new Set();
 
     /* 1. la composición del mundo: n pasos anuales sobre la semilla. El año
        de cada paso se cuenta hacia atrás desde el objetivo: el paso k
@@ -986,6 +1405,7 @@ PCF.evolution.pack = (() => {
     let lastDebuts = [];
     let lastMoves = [];
     let lastLoans = [];
+    let lastWinter = [];
     for (let k = 1; k <= n; k++) {
       const year = targetYear - n + k;
       const step = evolveStep(world, year, userClubKey, mine, ctx);
@@ -994,6 +1414,7 @@ PCF.evolution.pack = (() => {
       lastDebuts = step.debuts;
       lastMoves = step.moves || [];
       lastLoans = step.loanMoves || [];
+      lastWinter = step.winterMoves || [];
     }
 
     /* 2. la conciliación del usuario, UNA vez al final: tu plantilla
@@ -1037,6 +1458,8 @@ PCF.evolution.pack = (() => {
       debuts,
       moves: lastMoves,
       loans: lastLoans,
+      winter: lastWinter,
+      winterSeen: [...ctx.winterSeen],
       summary: {
         squadSize: mySquad.length,
         retiredMine: retired.filter(r => r.mine).length,
@@ -1335,6 +1758,26 @@ PCF.evolution.pack = (() => {
     minEx: { DEF: 5, MED: 7, DEL: 11 },
   };
 
+  /* Índice ligero preparado para la cosecha del digest. La ventana de
+     invierno muta el roster visible de la segunda vuelta: al cerrar la
+     temporada el movido intra-liga solo aparece en el destino, pero la
+     temporada real la jugó partida y la gramática del digest exige las
+     dos claves club|short. Esta función devuelve una copia con el movido
+     presente también en su origen; es derivación pura del payload estático
+     de invierno, nunca estado nuevo. */
+  function leaguePlayersForDigest(leaguePlayers, winterMoves) {
+    const lp = JSON.parse(JSON.stringify(leaguePlayers || {}));
+    (Array.isArray(winterMoves) ? winterMoves : []).forEach(m => {
+      if (!m || (m.type !== 'transfer' && m.type !== 'loan')) return;
+      const src = lp[m.from];
+      if (!Array.isArray(src)) return;
+      if (!src.some(x => x.s === m.s && x.pos === m.pos)) {
+        src.push({ s: m.s, pos: m.pos, med: m.med, ...(m.qid ? { q: m.qid } : {}) });
+      }
+    });
+    return lp;
+  }
+
   /* rivalDigest(input) — el digest de UNA temporada cerrada, jugadores
      de campo de los clubes rivales de la liga jugada. input:
        · teams: ids de los equipos de la liga viva (la división jugada)
@@ -1481,9 +1924,9 @@ PCF.evolution.pack = (() => {
   }
 
   return {
-    evolvePack, evolveStep, transferMarket, loanPass, strengthOfSquad, nextSeasonLabel, qidOf, indexPack, debutMed,
+    evolvePack, evolveStep, transferMarket, loanPass, winterPass, strengthOfSquad, nextSeasonLabel, qidOf, indexPack, debutMed,
     initComposition, rotateComposition, namePoolOf, genSyntheticSquad, evolveSynSquads,
-    regenYouth, rivalDigest, userAdjustments,
+    regenYouth, leaguePlayersForDigest, rivalDigest, userAdjustments,
   };
 })();
 

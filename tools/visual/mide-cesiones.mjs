@@ -150,7 +150,7 @@ try {
 
 console.log('\nC1. El mundo compuesto por el juego SIN cesiones (evolución viva, mercado activo):');
 const pool = EVP.namePoolOf(seed);
-const ctx = { pool, taken: new Set(pool.realNames), mineNames: new Set() };
+const ctx = { pool, taken: new Set(pool.realNames), mineNames: new Set(), winterFn: null };  // medición del slice de verano: invierno apagado para no confundirla
 let mundo = JSON.parse(JSON.stringify(seed));
 console.log('\nC2. Oferta estructural de candidatos a cesión en el mundo compuesto');
 console.log('    (≤23 en banda vacío — rank por demarcación más allá de la rotación:');
@@ -255,7 +255,7 @@ const BRAZOS = [
 ];
 for (const brazo of BRAZOS) {
   let mundoD = JSON.parse(JSON.stringify(seed));
-  const ctxD = { pool, taken: new Set(pool.realNames), mineNames: new Set() };
+  const ctxD = { pool, taken: new Set(pool.realNames), mineNames: new Set(), winterFn: null };
   const cedidos = new Map();   // id -> {p, owner, yearOut} — el registro de la composición
   let totalMoves = 0, totalDown = 0, edades = [], meds = [], maxInYear = 0, titularDst = 0;
   const vols = [];

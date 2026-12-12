@@ -692,6 +692,34 @@ en  — leerlo antes de tocar el manager.
   ya alcanza el pot (caso medido: Álvaro Novo, pot 75 en ambas
   oráculos) la modulación no tiene dónde morder y el control fino
   «media con digest difiere de curva pura» es vacío y falla en falso.
+- `node tools/visual/smoke-invierno.mjs` — e2e del MERCADO DE INVIERNO
+  (brazo C del §6 de ENTRE-TEMPORADAS implementado 2026-12-13
+  madrugada; 50/50 PASS): ventana viva al cruzar la jornada
+  ceil(ROUNDS/2) — llegadas externas reales del digest internacional
+  con dedupe obligatorio por qid contra el mundo y bannedIds derivados
+  de la plantilla viva del usuario, intra-liga minoritaria y cesiones
+  cortas escalón abajo, todo escalado por era y con cuarentena total
+  del usuario. La composición anual (evolveStep, primer acto) y la
+  temporada viva consumen el MISMO paquete re-derivable: cargar una
+  grabación anterior a la ventana la desaplica limpio, una posterior la
+  reproduce bit a bit sin estado nuevo ni noticias duplicadas; el
+  Pichichi del movido intra-liga queda partido en las dos claves
+  club|short y la cosecha usa leaguePlayersForDigest (reinserta al
+  movido en su origen solo para contar la temporada jugada). OJO:
+  cualquier harness/instrumento de composición que llame a
+  evolvePack/evolveStep DEBE pasar el digest internacional
+  (`oracle-intl.mjs`, loadIntlByYearRange) — sin ese input la oráculo
+  degrada legítimamente a solo intra-liga y diverge del mundo cableado.
+  Control de verano: payload.offseason NO lleva noticias ni paquete de
+  invierno (el invierno no es offseason).
+- `node tools/visual/mide-invierno.mjs` — instrumento Monte Carlo del
+  paquete de invierno en node (24/24): 10 ventanas La Liga 2000/01 con
+  volúmenes en banda de era (7,6,3,8,5 era casa; 15,9,8,13,12 al madurar
+  la era), externas 65.5% en la era casa (banda medida 60-75%), cesiones
+  ~48.8% agregado, escalón abajo estricto 17/17, monotonía de entrada de
+  externos en 10 ventanas, digest fusionado exacto (+1 origen/+1 destino
+  envejecen como +2 único; +1/−1 compensan a 0) y control negativo sin
+  digest degradando a solo intra-liga con volumen honesto.
 - `node tools/visual/smoke-training-continuidad.mjs` — e2e del
   ENTRENAMIENTO ENTRE TEMPORADAS (slice 8 de entre-temporadas, 2026-12-11
   tarde V — diseño e inventario en docs/ENTRE-TEMPORADAS.md): control

@@ -37,6 +37,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
+import { loadIntlByYearRange } from './oracle-intl.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -49,6 +50,7 @@ globalThis.window = globalThis;
 eval(readFileSync('public/js/evolution.js', 'utf8'));
 const EVP = globalThis.PCF.evolution.pack;
 const seed = require('../../public/data/seasons/ESP-LL-2000-01.json');
+const intlByYear = loadIntlByYearRange(2000, 2010);
 const world = require('../../public/data/world.json');
 const seedEntry = world.leagues.find((l) => l.season === '2000/2001' && l.competition === 'ESP-LL');
 const real02Entry = world.leagues.find((l) => l.season === '2002/2003' && l.competition === 'ESP-LL');
@@ -73,7 +75,7 @@ const esperadoHolder = { esperado: null };
    (profesionales y cantera), para cruzar el mercado del payload. */
 const idxEsperado = {};
 function computarEsperado(mdigest, userAdj) {
-  esperadoHolder.esperado = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2, { digests: mdigest, userAdj });
+  esperadoHolder.esperado = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2, { digests: mdigest, userAdj, intlByYear });
   Object.keys(idxEsperado).forEach(k => delete idxEsperado[k]);
   esperadoHolder.esperado.pack.clubs.forEach((c) => {
     const key = c.club_qid || c.club_wikipedia_title;
@@ -93,7 +95,7 @@ const extraerCosecha = async pg => pg.evaluate(() => {
   const L = PCF.league, D = PCF.DATA, S = L.state;
   return {
     teams: (D.teams || []).map(t => t.id),
-    leaguePlayers: D.leaguePlayers || {},
+    leaguePlayers: (PCF.evolution.pack.leaguePlayersForDigest ? PCF.evolution.pack.leaguePlayersForDigest(D.leaguePlayers || {}, D.winter && D.winter.moves) : (D.leaguePlayers || {})),
     pstats: S.pstats || {},
     userTeam: L.U,
     userSquadLite: (S.squad || []).map(p => ({ short: p.short, pos: p.pos, med: p.med })),
