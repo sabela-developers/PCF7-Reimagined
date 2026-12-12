@@ -61,10 +61,9 @@ tiradores, entrenamiento, seguros, seis pestañas, persistencia); npm test
 vuelca al modelo (probe _probe_ins_ui.mjs).
 
 PENDIENTE inmediato en esta línea:
-1. HONESTIDAD PENDIENTE — la póliza total (tier 3) anuncia «cubre la ficha
-   durante la baja» pero NO se ha verificado que injuriesWeek implemente
-   wageCover. O implementarlo (el INS_TIERS ya declara wageCover:true en
-   tier 3) o corregir el texto. Es la única mentira conocida que queda.
+1. ~~Honestidad póliza total~~ — VERIFICADO y cerrado: injuriesWeek ya
+   implementa wageCover («La aseguradora cubre nóminas de lesionados» en
+   el ledger para asegurados tier 3 lesionados). El texto es honesto.
 2. El campo sigue compacto a resoluciones bajas (185px de suelo) — el
    diseño respira a 1080p+. Si el usuario lo quiere mayor, la palanca es
    compactar más las tarjetas fijas del aside o dar scroll interno.
@@ -72,6 +71,9 @@ PENDIENTE inmediato en esta línea:
    (era de la arquitectura anterior) — candidato a borrado.
 4. Calificación sigue siendo pantalla propia (no es parte de la página) —
    correcto así, es del juego.
+5. Lesionados con aseguradora: la página no sabe que un lesionado no
+   puede asegurarse — el motor rechaza y hay snapback, pero la UX sería
+   mejor deshabilitando las flechas en tarjetas de lesionados.
 
 ## ECONOMÍA VIVA DE CLUBES IA — SLICE 11 IMPLEMENTADO Y VERIFICADO (2026-12-13 noche)
 
