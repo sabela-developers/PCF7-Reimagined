@@ -235,7 +235,7 @@
     }
 
     .squad-table td {
-      padding: 7.5px 9px;
+      padding: 5.5px 9px;
       border-bottom: 1px solid rgba(30, 41, 59, 0.72);
       white-space: nowrap;
     }
@@ -364,9 +364,9 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      height: 335px;
-      min-height: 335px;
-      max-height: 335px;
+      height: 296px;
+      min-height: 296px;
+      max-height: 296px;
       flex-shrink: 0;
     }
 
@@ -934,7 +934,7 @@
       }
 
       function renderFlag(natCode) {
-        const code = String(natCode || 'ESP').toUpperCase();
+        const code = String(natCode || '').toUpperCase();
         /* [PCF7] cobertura comprehensiva: las artes finas originales más
            generadores geométricos honestos (tricolores, cruces nórdicas,
            barras) para el vocabulario completo de los packs — 460+
@@ -1007,6 +1007,11 @@
           KAZ: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#00afca"/><circle cx="12" cy="7" r="3" fill="#fec50c"/><rect x="11" y="11" width="2" height="3" fill="#fec50c"/></svg>`,
           UZB: `<svg viewBox="0 0 24 16"><rect width="24" height="5" fill="#0099b5"/><rect y="5.5" width="24" height="5" fill="#ffffff"/><rect y="11" width="24" height="5" fill="#1eb53a"/></svg>`,
           CHI: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#ffffff"/><rect y="8" width="24" height="8" fill="#d52b1e"/><rect width="8" height="8" fill="#0039a6"/><polygon points="4,1.5 4.9,4 7.5,4 5.4,5.5 6.2,8 4,6.5 1.8,8 2.6,5.5 0.5,4 3.1,4" fill="#fff"/></svg>`,
+          LIT: triH(['#fdb913', '#006a44', '#c1272d']),
+          SLO: triH(['#ffffff', '#005da4', '#ed1c24']),
+          BLR: `<svg viewBox="0 0 24 16"><rect width="24" height="10.5" fill="#ce1720"/><rect y="10.5" width="24" height="5.5" fill="#007c30"/><rect width="3" height="16" fill="#ffffff"/>${[1, 5, 9, 13].map(y => `<rect x="0.6" y="${y}" width="1.8" height="2" fill="#ce1720"/>`).join('')}</svg>`,
+          PAN: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#ffffff"/><rect x="12" width="12" height="8" fill="#d21034"/><rect y="8" width="12" height="8" fill="#005293"/><polygon points="6,10 6.8,11.8 8.7,11.8 7.1,13 7.7,14.9 6,13.7 4.3,14.9 4.9,13 3.3,11.8 5.2,11.8" fill="#005293"/><polygon points="18,1 18.8,2.8 20.7,2.8 19.1,4 19.7,5.9 18,4.7 16.3,5.9 16.9,4 15.3,2.8 17.2,2.8" fill="#d21034"/></svg>`,
+          EQG: `<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#3e9a00"/><rect y="5.4" width="24" height="5.3" fill="#ffffff"/><rect y="10.7" width="24" height="5.3" fill="#e32118"/><polygon points="0,0 8,8 0,16" fill="#0073ce"/></svg>`,
           RSA: `<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#e03c31"/><rect y="10.6" width="24" height="5.4" fill="#001489"/><rect y="5.4" width="24" height="5.2" fill="#ffffff"/><polygon points="0,0 9,8 0,16" fill="#007749"/><polygon points="0,2.5 6.5,8 0,13.5" fill="#ffb81c"/></svg>`,
         };
         /* [PCF7] fallback neutro: nacionalidad sin arte no se disfraza */

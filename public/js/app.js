@@ -943,7 +943,7 @@
     Germany: 'ALE', 'United States': 'USA', Chile: 'CHI', 'South Korea': 'KOR',
     'Vlag van Nederland': 'HOL', 'Vlag van België': 'BEL', Holland: 'HOL',
     Netherlands: 'HOL', Poland: 'POL', Austria: 'AUT', Greece: 'GRE', Serbia: 'SRB',
-    'FR Yugoslavia': 'SCG', 'YUG 1992-2003': 'SCG', Yugoslavia: 'SCG',
+    'FR Yugoslavia': 'SCG', 'YUG 1992-2003': 'SCG', Yugoslavia: 'SCG', FRY: 'SCG',
     Scotland: 'SCO', Ireland: 'IRL', Australia: 'AUS', Morocco: 'MAR', Algeria: 'ALG',
     Tunisia: 'TUN', Egypt: 'EGY', Cameroon: 'CMR', Senegal: 'SEN', Ghana: 'GHA',
     'Ivory Coast': 'CIV', Nigeria: 'NGA', Ukraine: 'UCR', Switzerland: 'SUI',
@@ -1042,15 +1042,20 @@
         return { playerId: pg(pl.id), name: pl.short || pl.name, pos: (mapPlayer(pl).pos), media: pl.med, reason: info ? info.name : 'Lesión', weeksLeft: pl.injured, treated: false };
       });
 
-      /* especialistas designados: los tiradores reales del modelo (el orden
-         de cada lista manda; vacío = sin designar — la página muestra al
-         primero de la plantilla solo si no hay designado, lo cual es
-         honesto porque es exactamente el fallback del motor). */
-      const tk = (s.tactics && s.tactics.takers) || {};
-      const primero = lista => { const id = (lista || [])[0]; return id ? (pg(id) || 0) : 0; };
+      /* especialistas: lo que el motor usará de verdad — los designados
+         que estén en el once y, si no hay, el mejor por puntería (TI), que
+         es exactamente el fallback de takersInXI; nunca el portero salvo
+         que sea el único recurso, como en el motor. */
+      const efectivo = kind => {
+        try {
+          const orden = L.takersInXI(kind) || [];
+          const sinPor = orden.find(pl => pl.pos !== 'POR') || orden[0];
+          return sinPor ? (pg(sinPor.id) || 0) : 0;
+        } catch (e) { return 0; }
+      };
       A.state.takers = {
-        penalties: primero(tk.pen), freeKicks: primero(tk.fki) || primero(tk.fkd),
-        leftCorner: primero(tk.cki), rightCorner: primero(tk.ckd),
+        penalties: efectivo('pen'), freeKicks: efectivo('fki') || efectivo('fkd'),
+        leftCorner: efectivo('cki'), rightCorner: efectivo('ckd'),
       };
 
       /* ---------- la verdad del vestuario y la radiografía ---------- */
