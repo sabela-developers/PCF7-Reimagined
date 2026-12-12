@@ -1853,6 +1853,125 @@ quiera jugar sueltas.
     acumulan por pasos anuales, que es como el fútbol real construye
     los brotes.
 
+  MEDICIÓN DE BRAZOS EJECUTADA Y PARÁMETROS CERRADOS (2026-12-12 tarde
+  III, instrumento versionado `tools/visual/mide-medias-brazos.mjs` —
+  reejecutable con `node tools/visual/mide-medias-brazos.mjs [N]`):
+  bucle acoplado T+10 sobre la evolution.js VIVA en node (simular la
+  temporada con el modelo exacto de league.js replicado → digest →
+  evolveStep real con mercado interior activo + modulación post-hoc
+  exacta en medias → repetir diez años), N=40 réplicas por brazo con
+  medidas PAREADAS por semilla de temporada (los partidos son idénticos
+  entre brazos — solo cambia la atribución cuando las plantillas
+  divergen—, así que las diferencias brazo−control son casi puramente
+  la modulación). Escenario limpio documentado: liga cerrada de los 20
+  reales, sin usuario, sin rotación de ascensos; el duplicado
+  preexistente Q10547163 excluido del digest.
+
+  Hallazgos de la medición que han mandado en el cierre:
+
+  · **El quintil bajo ingenuo es inhonesto por construcción** (brazo q5
+    medido y descartado): la atribución reparte goles entre TODA la
+    plantilla sin titularidad, así que el quintil bajo está poblado de
+    suplentes sin minutos, no de titulares que rinden mal — el 31% de
+    los medios y el 28% de los delanteros recibían −1 cada año, doble
+    castigo al pobre (corr(med, ajuste) = 0.29, depresión diferencial
+    de MED −0.54, inflación de liga negativa). La ficción misma lo
+    condena: no jugar no es una mala temporada — es no-temporada, la
+    misma regla de honestidad que la señal del usuario. La guarda de
+    expectativa lo corrige con datos: la sequía solo es señal en el
+    jugador con media ≥ mediana de su demarcación (titular de la
+    ficción por su peso en el pool); con ella los negativos caen al
+    8.6% honesto, corr(med, ajuste) a 0.11 y la inflación diferencial
+    se equilibra.
+  · **Los porteros quedan FUERA de la modulación rival** — evidencia
+    directa: corr(ratio gc/pj, fuerza estática del club) = −0.91, ratio
+    medio en grandes 0.67 vs 1.66 en chicos. La señal es propiedad del
+    equipo, nunca del portero; modularla sería rico-más-rico puro. Los
+    porteros rivales evolucionan por curva pura (como hoy).
+  · **La banda de dispersión 1.5-2.5 del diseño era inalcanzable** con
+    la gramática honesta — veredicto de recalibración documentado: con
+    ajustes enteros acotados donde el grueso queda en 0, la std máxima
+    en prime es ~0.7 aunque la cobertura se triplique (analítico: hacer
+    falta que casi todos los primes recibieran ±1 cada año para llegar
+    a 1.5 — eso ya no sería «el grueso silencioso»). La realidad 2.4
+    incluye causas ausentes del modelo (lesiones, cambios de club/rol,
+    minutos) y el ruido editorial de las reevaluaciones FIFA. Lo que el
+    slice aporta es CAUSALIDAD — la crónica de la temporada alimenta la
+    evolución — no varianza por varianza: la std prime sube de 0.45 a
+    0.68 (+50% de textura real donde antes no había ninguna). El hueco
+    restante queda documentado como deuda de la línea (vía futura:
+    señal rival más rica si algún día la simulación rival crece).
+  · **El bucle rico-más-rico no crece** — medida decisiva: diff pareada
+    de corr(med, goles) DEL a T+10 = −0.01±0.01 en ambos brazos con
+    guarda. El cortafuegos es el techo pot: los que marcan mucho ya
+    están cerca de su techo y el ajuste no los aleja más; los que
+    muerden son los medios, comprimiendo la distribución en vez de
+    inflarla.
+  · **Coste medido de concentración**: +0.07 en el share de cracks
+    med≥80 en los 4 clubes más fuertes (base control 0.74 → 0.81 a
+    T+10) y std entre clubes 3.79 → 3.92. Es causalidad correcta del
+    mundo (los jugadores de equipos ganadores rinden más — también en
+    la realidad las medias FIFA lo reflejan) pero acentúa levemente el
+    colapso estructural preexistente, que es deuda viva de otro slice.
+    Acotado y aceptado.
+  · **Salud posicional intacta**: minSize ~19 como el control; clubes
+    con <2 porteros 3.0 → 4.3 (cosmético — el FLOOR=1 del mercado
+    siempre garantiza uno; el ruido de medias mueve algún portero más).
+  · **Inflación de liga amortiguada**: +0.18±0.00 a T+10 (techo ±1),
+    con pendiente decreciente — el techo pot frena los positivos a
+    medida que el mundo madura. La trayectoria es estable, no explosiva.
+
+  PARÁMETROS EXACTOS CERRADOS (brazo q5x — el decil apretado d9x también
+  pasaba los criterios pero con menos textura visible: std prime 0.61,
+  el grueso 83%; el quintil con guarda maximiza la causalidad visible
+  dentro de todos los techos):
+
+  · **Digest rival** por temporada, jugadores de campo de la liga viva.
+    Umbrales autoadaptativos por demarcación computados sobre TODA la
+    población de la demarcación de la temporada simulada (ceros
+    incluidos — el cero del delantero titular es señal; en DEF los
+    mínimos absolutos absorben la diferencia, verificado):
+    · destacado (+1): goles ≥ max(p80, mínimo) — mínimos DEF 3, MED 4,
+      DEL 7 (en la escala medida de la liga el p80 efectivo manda en
+      MED/DEL — hi ≈ 5/8-9 — y el mínimo manda en DEF: son el suelo de
+      honestidad para temporadas anómalas, no la regla);
+    · excelente (+2): goles ≥ max(p97, mínimo) — mínimos DEF 5, MED 7,
+      DEL 11. Rarísimo por construcción: 2.3% medido (el Pichichi y
+      poco más);
+    · pobre (−1): solo MED/DEL con goles ≤ p20 de la demarcación Y
+      media ≥ mediana de la demarcación viva (guarda de expectativa —
+      autoadaptativa como los umbrales). Sin ajuste negativo en DEF:
+      un defensa sin goles es lo normal, no señal;
+    · sin desastre (−2) en rivales: la señal de goles es demasiado
+      ruidosa para el veredicto extremo — el suelo rival es −1; el −2
+      queda reservado a la señal rica del usuario (minutos + prensa +
+      goles);
+    · porteros fuera de la modulación rival (evidencia del sesgo de
+      equipo documentada arriba);
+    · textura resultante medida: +2 2.3% | +1 16.7% | 0 72.4% (el
+      grueso — la curva sola, como pedía el diseño) | −1 8.6%;
+      positivos por demarcación DEF 6.5% / MED 25% / DEL 25% — la
+      asimetría de DEF es el límite honesto de la señal (los defensas
+      no tienen otra evidencia rival que los goles: ya documentado).
+  · Las reglas del paso quedan como el diseño las cerró: ajuste entero
+    sumado al delta de la curva, cap total anual [−4,+5], pot techo
+    duro, suelo 0 en CRECIMIENTO, techo +1 en DECLIVE.
+  · Nota de implementación verificada al cerrar: los shorts de
+    leaguePlayers son únicos dentro de cada club por construcción
+    (resolveShortClashes de packboot pasa los colisionados al nombre
+    completo), así que la resolución club|short → jugador del pack es
+    exacta con la gramática del motor reproducida sobre los nombres
+    raw; las únicas caídas honestas serán las de los shorts que no
+    reconcilien (jugadores vendidos por el usuario a mitad, legados) —
+    sin señal, sin ajuste.
+
+  La implementación sigue este cierre al pie de la letra: digest con
+  estos cuantiles/mínimos/guardas en la cosecha de la transición,
+  modulación dentro de evolvePlayer (medStep modulado por el ctx del
+  paso — NO post-hoc: en producción el ajuste entra en el dm que
+  alimenta evolveParams, exactamente como la medición lo aproximó),
+  memoria en payload por el patrón comp.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)

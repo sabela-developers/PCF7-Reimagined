@@ -1,3 +1,87 @@
+## SLICE 12 — MEDICIÓN DE BRAZOS EJECUTADA, PARÁMETROS CERRADOS (2026-12-12 tarde III)
+
+Tanda de medición de brazos del slice 12 (paso obligatorio previo a la
+implementación, según el relevo). Cero líneas de motor tocadas: solo el
+instrumento nuevo y documentación. La implementación queda lista para
+empezar en la siguiente tanda con los parámetros ya cerrados.
+
+HECHO:
+- `tools/visual/mide-medias-brazos.mjs` — instrumento versionado
+  (node puro, sin navegador): bucle acoplado T+10 sobre la evolution.js
+  VIVA (simular temporada con el modelo exacto de league.js replicado →
+  digest por cuantiles → evolveStep real con mercado interior activo +
+  modulación post-hoc exacta en medias → repetir). N=40 réplicas por
+  brazo, medidas PAREADAS por semilla de temporada (mismos partidos
+  entre brazos — las diffs son casi puramente la modulación). Corre en
+  ~6 segundos: `node tools/visual/mide-medias-brazos.mjs [N]`.
+- Brazos medidos: control (curva pura) / q5 (quintil ingenuo) / q5x
+  (quintil con guarda de expectativa) / d9x (decil con guarda).
+- VEREDICTO y PARÁMETROS EXACTOS cerrados en docs/ENTRE-TEMPORADAS.md
+  (slice 12, al final del bloque) — leerlos íntegros antes de
+  implementar. Resumen ejecutivo:
+  · El quintil bajo ingenuo es inhonesto (poblado de suplentes sin
+    minutos — el 31% de los MED castigados, doble castigo al pobre).
+    GANADOR: q5x — quintil p80/p20 con guarda de expectativa en los
+    negativos (sequía solo castigada si media ≥ mediana de la
+    demarcación: el titular de la ficción; el suplente es no-señal).
+  · Porteros FUERA de la modulación rival (corr ratio↔fuerza −0.91:
+    la señal es del equipo, no del portero).
+  · Sin −2 en rivales (suelo −1; el desastre queda para la señal rica
+    del usuario).
+  · Mínimos cerrados: destacado DEF3/MED4/DEL7, excelente DEF5/MED7/
+    DEL11 con cuantil p97.
+  · Salud verificada: inflación +0.18 (techo ±1), bucle rico-más-rico
+    NO crece (−0.01±0.01 — pot es el cortafuegos), std prime 0.45→0.68
+    (la banda 1.5-2.5 era inalcanzable con la gramática — recalibración
+    documentada: el slice aporta causalidad, no varianza por varianza),
+    concentración +0.07 share cracks top-4 (coste acotado aceptado).
+  · Textura: +2 2.3% | +1 16.7% | 0 72.4% | −1 8.6%.
+  · Nota verificada para la implementación: los shorts de leaguePlayers
+    son únicos por club por construcción (resolveShortClashes) — la
+    resolución club|short → jugador del pack es exacta.
+
+SIGUIENTE TANDA DE ESTA LÍNEA (en orden, según el relevo del tronco):
+1. IMPLEMENTACIÓN del slice 12 con los parámetros cerrados (leer el
+   bloque íntegro de ENTRE-TEMPORADAS.md antes de escribir una línea):
+   a. evolution.js: la modulación entra en evolvePlayer/medStep vía ctx
+      del paso (NO post-hoc — el ajuste entra en el dm que alimenta
+      evolveParams). Gancho ctx.digest por año, degradación honesta a
+      curva pura sin digest.
+   b. Cosecha del digest en la transición: app.js extrae de
+      L.state.pstats/kstats con resolución exacta contra leaguePlayers
+      y entrega a continueSeason — OJO: verificar antes con git
+      status/log que la sesión de pantallas no tiene app.js en vuelo;
+      si está en vuelo, la cosecha puede vivir entera en
+      packboot/league sin tocar app.js (evaluar — de hecho league.js
+      conoce S.pstats y es quien llama a packboot para la transición:
+      probablemente la cosecha viva en league.js/packboot.js y app.js
+      no haga falta TOCARLO en absoluto).
+   c. Memoria incremental en el payload (patrón comp): digest compacto
+      club|short por temporada; la composición lo consume paso a paso.
+   d. Señal rica del usuario en la conciliación (minutos share, nota de
+      prensa relativa a la plantilla con mínimo de partidos, goles) —
+      sin memoria nueva, el efecto queda horneado en rp.med.
+   e. Noticias de brote/estancamiento SOLO para ±2 con gramática
+      factual + i18n de los 8 idiomas.
+   f. Harness propio smoke-medias-rendimiento.mjs: oráculo en node
+      alimentada con el digest extraído EN VIVO por evaluate antes de
+      la transición, composición cableada bit a bit, control negativo
+      (sin digest = curva pura exacta), control de la señal rica del
+      usuario (canterano titular crece más que convocado sin minutos).
+   g. Actualización de los harnesses de composición cableados que
+      verifican medias post-transición (smoke-entretemporada,
+      -multiple, -ascensos, traspasos, economia-ia, continuidad) para
+      extraer el digest del juego vivo y alimentar la oráculo — mismo
+      patrón en todos.
+   h. Verificación completa de la batería del mundo vivo + npm test
+      (en solo, no en paralelo con la batería) + build + huérfanas.
+
+OJO de coordinación: la sesión de pantallas sigue sin actividad nueva
+desde el trasplante DeepSeek (705f4be/89e85fa de esta tarde). Esta
+línea no ha tocado ni app.js ni nada de frontend.
+
+---
+
 ## SLICE 12 MEDIDO Y DISEÑADO — EVOLUCIÓN DE MEDIAS POR RENDIMIENTO (2026-12-13 noche II)
 
 Tanda de medición+diseño del slice 12 de entre-temporadas (la pieza 1 del
