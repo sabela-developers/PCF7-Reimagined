@@ -293,6 +293,117 @@ PCF.evolution.pack = (() => {
     };
   }
 
+  /* ==================================================================
+     MERCADO INTERIOR DE LA LIGA (slice 10) — los traspasos IA entre
+     clubes. Diseño cerrado en docs/ENTRE-TEMPORADAS.md (slice 10) tras
+     la medición de calibración en node: ritmo real 30-76 movimientos
+     intra-liga por verano en los packs consecutivos; las variantes
+     rechazadas y la salud del mundo medidas están documentadas ahí.
+     Determinista total: semillas = identidad del jugador + año + claves
+     de club — la misma carrera vive el mismo mercado y es reproducible
+     bit a bit en node. Cero suma por construcción: redistribuye, no
+     crea ni destruye.
+     ================================================================== */
+
+  /* transferMarket(clubs, year, userClubKey, protIds) — UN verano de
+     mercado interior sobre los clubes reales del paso. Muta las
+     plantillas in situ (los objetos son las copias frescas del paso) y
+     devuelve la lista de movimientos realizados para las noticias.
+     · clubs: array de clubes en forma de pack tras envejecer/retirar/
+       debutar — se juzga con la plantilla tal cual queda el verano.
+     · userClubKey: el club del usuario, en cuarentena (ni origen ni
+       destino — su plantilla compuesta es irrelevante y un jugador
+       traspasado HACIA ella se desvanecería en la conciliación).
+     · protIds: qids/nombres protegidos del verano (los debutantes — un
+       jugador no debuta y sale en el mismo verano). Los ≤21 tampoco se
+       mueven: la vía real de esos movimientos es la cesión, que el juego
+       no modela en v1. */
+  function transferMarket(clubs, year, userClubKey, protIds) {
+    const keyOf = c => c.club_qid || c.club_wikipedia_title;
+    const medOf = p => Math.round((p.pcf || {}).media || 60);
+    const idOf = p => p.qid || p.name;
+    /* parámetros cerrados por medición (ver el slice 10 del documento) */
+    const FLOOR = { POR: 1, DEF: 4, MED: 4, DEL: 2 };   // nunca vendes al último portero
+    const TARGET = { POR: 3, DEF: 7, MED: 8, DEL: 4 };  // techo de compra = objetivo+2
+    const estado = new Map();
+    clubs.forEach(c => {
+      const key = keyOf(c);
+      const cnt = { POR: 0, DEF: 0, MED: 0, DEL: 0 };
+      (c.squad || []).forEach(p => { cnt[p.position] = (cnt[p.position] || 0) + 1; });
+      const avg = c.squad && c.squad.length ? c.squad.reduce((a, p) => a + medOf(p), 0) / c.squad.length : 60;
+      estado.set(key, { c, avg, cnt, size: (c.squad || []).length, inn: 0, out: 0 });
+    });
+    /* los inquietos del verano: tirada determinista por identidad+año —
+       16% el jugador corriente, 5% la estrella. Orden de casación
+       determinista por hash. */
+    const cand = [];
+    clubs.forEach(c => {
+      const key = keyOf(c);
+      if (key === userClubKey) return;
+      (c.squad || []).forEach(p => {
+        if ((p.age_in_season || 30) <= 21) return;
+        if (protIds && protIds.has(idOf(p))) return;
+        const med = medOf(p);
+        const h = EV.hash(idOf(p) + '|trf|' + year) % 100;
+        if (h < (med >= 82 ? 5 : 16)) cand.push({ p, from: key, med, ord: EV.hash(idOf(p) + '|tro|' + year) });
+      });
+    });
+    cand.sort((a, b) => a.ord - b.ord);
+    const moves = [];
+    const idxClubs = clubs.filter(c => keyOf(c) !== userClubKey).map(c => keyOf(c));
+    cand.forEach(cd => {
+      const src = estado.get(cd.from);
+      if (!src) return;
+      if (src.out >= 3) return;
+      if (src.size - 1 < 14) return;
+      if ((src.cnt[cd.p.position] || 0) - 1 < (FLOOR[cd.p.position] || 0)) return;
+      const esEstrella = cd.med >= 82;
+      const encaja = d => {
+        if (d.inn >= 3) return false;
+        if ((d.cnt[cd.p.position] || 0) >= (TARGET[cd.p.position] || 99) + 2) return false;
+        /* la estrella solo sube estricto — el Figo es el evento raro */
+        if (esEstrella) return d.avg > src.avg;
+        if (!(cd.med >= d.avg - 6 && cd.med <= d.avg + 8)) return false;
+        /* el crack en prime no baja — quien está por encima de la media
+           de la casa solo sale lateral o hacia arriba; el flujo hacia
+           abajo es el de los descartes y los veteranos en declive */
+        if (cd.med > src.avg + 2) return d.avg >= src.avg - 1;
+        return true;
+      };
+      const destinos = idxClubs
+        .filter(k => k !== cd.from)
+        .map(k => estado.get(k))
+        .filter(d => d && encaja(d))
+        .sort((a, b) => ((a.cnt[cd.p.position] || 0) - (b.cnt[cd.p.position] || 0))
+          || ((EV.hash(idOf(cd.p) + '|trd|' + year + '|' + keyOf(a.c)) % 1000) - (EV.hash(idOf(cd.p) + '|trd|' + year + '|' + keyOf(b.c)) % 1000)));
+      if (!destinos.length) return;
+      /* la necesidad manda: los tres más escasos de la demarcación que
+         encajan en nivel, el hash decide entre ellos — la corrección
+         posicional del mundo con variedad honesta */
+      const tres = destinos.slice(0, 3);
+      const dst = tres[EV.hash(idOf(cd.p) + '|trp|' + year) % tres.length];
+      src.c.squad = src.c.squad.filter(x => x !== cd.p);
+      /* dorsal honesto: si el número está ocupado en el destino recibe
+         el menor libre — nadie lleva un dorsal duplicado */
+      const usados = new Set(dst.c.squad.map(x => x.shirt).filter(n => typeof n === 'number'));
+      if (usados.has(cd.p.shirt)) {
+        let libre = 1;
+        while (usados.has(libre)) libre++;
+        cd.p = { ...cd.p, shirt: libre };
+      }
+      dst.c.squad.push(cd.p);
+      src.out++; dst.inn++;
+      src.size--; dst.size++;
+      src.cnt[cd.p.position]--; dst.cnt[cd.p.position]++;
+      moves.push({
+        name: cd.p.name, qid: cd.p.qid || null, med: cd.med, age: cd.p.age_in_season, pos: cd.p.position,
+        from: cd.from, to: keyOf(dst.c),
+        fromName: src.c.club_name || cd.from, toName: dst.c.club_name || keyOf(dst.c),
+      });
+    });
+    return moves;
+  }
+
   /* evolveStep(pack, year, userClubKey, mine) — UN paso anual puro del
      mundo: todos los clubes envejecen un año, los que llegan a su edad de
      retirada se caen (se listan para el verano), las canteras envejecen y
@@ -374,7 +485,17 @@ PCF.evolution.pack = (() => {
       });
       return { ...c, squad, youth: repone(quedan) };
     });
-    return { pack: { ...pack, clubs }, retired, debuts };
+    /* El mercado interior del verano (slice 10): último acto del paso —
+       los traspasos se juzgan con las plantillas tal cual quedan tras
+       envejecer, retirar y debutar. Los debutantes del propio verano
+       están protegidos (nadie debuta y sale en el mismo verano) y el
+       club del usuario queda en cuarentena. Determinista y cero suma:
+       la composición multi-temporada sigue siendo exacta — iterar el
+       paso n veces reproduce el mismo mercado bit a bit. */
+    const clubsOut = clubs;
+    const protIds = new Set(debuts.map(d => d.qid || d.name));
+    const moves = transferMarket(clubsOut, year, userClubKey, protIds);
+    return { pack: { ...pack, clubs: clubsOut }, retired, debuts, moves };
   }
 
   /* ==================================================================
@@ -502,12 +623,14 @@ PCF.evolution.pack = (() => {
     let world = pack;
     let lastRetired = [];
     let lastDebuts = [];
+    let lastMoves = [];
     for (let k = 1; k <= n; k++) {
       const year = targetYear - n + k;
       const step = evolveStep(world, year, userClubKey, mine, ctx);
       world = step.pack;
       lastRetired = step.retired;
       lastDebuts = step.debuts;
+      lastMoves = step.moves || [];
     }
 
     /* 2. la conciliación del usuario, UNA vez al final: tu plantilla
@@ -549,6 +672,7 @@ PCF.evolution.pack = (() => {
       pack: { ...world, clubs },
       retired,
       debuts,
+      moves: lastMoves,
       summary: {
         squadSize: mySquad.length,
         retiredMine: retired.filter(r => r.mine).length,
@@ -812,7 +936,7 @@ PCF.evolution.pack = (() => {
   }
 
   return {
-    evolvePack, nextSeasonLabel, qidOf, indexPack, debutMed,
+    evolvePack, evolveStep, transferMarket, nextSeasonLabel, qidOf, indexPack, debutMed,
     initComposition, rotateComposition, namePoolOf, genSyntheticSquad, evolveSynSquads,
     regenYouth,
   };

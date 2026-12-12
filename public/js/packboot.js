@@ -1165,6 +1165,20 @@ PCF.packboot = (() => {
           count: db.rivals.length + db.mine.length
         }
       };
+      /* El mercado interior del verano (slice 10): los traspasos IA entre
+         clubes para el diario del arranque — los tres de mayor media
+         individuales y la cifra agregada del mercado. Nombres displayName'd
+         y clubes aliaseados como todo el mundo en pantalla. SIN precio: la
+         economía de clubes IA no existe (deuda viva del tronco) y una cifra
+         inventada implicaría dinero que no se mueve. */
+      const iaMoves = evolved.moves || [];
+      if (iaMoves.length) {
+        const ordenados = iaMoves.slice().sort((a, b) => (b.med - a.med) || String(a.name).localeCompare(String(b.name)));
+        payload.offseason.transfers = {
+          top: ordenados.slice(0, 3).map(m => ({ name: displayName(m.name), from: aliasClub(m.fromName || ''), to: aliasClub(m.toName || ''), med: m.med })),
+          count: iaMoves.length,
+        };
+      }
       /* El verano contractual (slice 9): renovaciones y salidas libres para
          el diario del arranque — league.js las convierte en noticias. */
       if (contractNews) payload.offseason.contracts = contractNews;

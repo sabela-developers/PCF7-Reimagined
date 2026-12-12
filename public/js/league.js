@@ -558,6 +558,23 @@ PCF.league = (() => {
           { name: x.name }, 'Club');
       });
     }
+    /* El mercado interior del verano (slice 10): los traspasos IA entre
+       clubes de la liga. La cifra agregada se siembra primero y los tres
+       movimientos de mayor media después en orden ascendente — el bombazo
+       del verano queda arriba en el diario. Sin precio: la economía de
+       clubes IA no existe y una cifra implicaría dinero que no se mueve. */
+    if (D.offseason && D.offseason.transfers) {
+      const tr = D.offseason.transfers;
+      if (tr.count > 0) {
+        addNews('El mercado de verano no para: {n} jugadores han cambiado de equipo en la Liga.', { n: tr.count }, 'Liga');
+      }
+      (tr.top || []).slice().reverse().forEach(x => {
+        addNews(x.med >= 80
+          ? '¡Bombazo! {name} ficha por el {to} procedente del {from}.'
+          : '{name} ficha por el {to} procedente del {from}.',
+          { name: x.name, to: x.to, from: x.from }, 'Liga');
+      });
+    }
     {
       const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));
       addNews('La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.', { n: eu ? Math.round(D.startBudget * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(D.startBudget * PCF.moneyEraK())), u: '@' + (eu ? 'euros' : 'pesetas') }, 'Club');

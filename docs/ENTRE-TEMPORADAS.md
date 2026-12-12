@@ -1181,6 +1181,201 @@ quiera jugar sueltas.
   economia-segunda 25/25, filial y retro 0 errores, npm test 18/18,
   build, huérfanas i18n 0.
 
+- **Slice 10 — Traspasos IA entre clubes** (el mundo divergente mueve
+  fichas entre clubes — candidato del tronco mundo-vivo del relevo
+  2026-12-12). DISEÑO CERRADO ANTES DE CODIFICAR (2026-12-12 tarde V),
+  tras inventario honesto en el código y MEDICIÓN de calibración en node
+  (instrumento versionado: `tools/visual/mide-traspasos-ia.mjs`):
+
+  Inventario (todo medido en los ficheros vivos):
+  · **El mundo no mueve fichas**: la evolución anual (evolveStep) envejece,
+    retira y debuta, pero ningún jugador cambia de club salvo que el
+    USUARIO lo fiche (unicidad — sale de su club de origen) o se retire.
+    Las plantillas rivales de T+5 son las mismas caras envejecidas: el
+    mundo divergente no tiene mercado interior, y la realidad medida dice
+    que el mercado es la mitad de la vida de una liga.
+  · **Ritmo real medido en packs consecutivos** (La Liga 2000/01→2001/02,
+    04/05→05/06, 10/11→11/12, 18/19→19/20, por qid): los traspasos
+    intra-liga son 30-76 por verano (7,3-15,6% de los profesionales de la
+    liga; la era 2000 es la baja). Por edad: 26-29 el 37%, 22-25 el 35%,
+    ≤21 el 17% (en la realidad muchos son CESIONES — el juego no las
+    modela), 30+ el 10%. Por media: 70-75 el 40%, 76-81 el 35%, <70 el
+    23%, 82+ solo 6 en cuatro veranos (~1,5/verano — el bombazo
+    intra-liga es raro porque las estrellas ya están en los grandes; el
+    Figo es el evento de una década, no el pan de cada verano).
+  · **La arquitectura manda dónde vive la pieza**: el mundo rival se
+    RECOMPONE desde la semilla cada verano (slice 3, composición año a
+    año). Todo lo que se aplique post-composición se evapora en la
+    siguiente transición — los traspasos TIENEN que vivir dentro de
+    evolveStep (el paso anual de la composición) para acumularse año a
+    año con determinismo exacto y reproducible en node, sin estado nuevo
+    en el payload. Es la misma razón por la que las retiradas y los
+    debuts viven ahí.
+  · **La unicidad existente es club-agnóstica** (esMio filtra por qid o
+    nombre de TODAS las plantillas): un jugador traspasado a otro club
+    que el usuario ficha después sale del mundo entero sin trabajo extra
+    — la regla de oro del slice 5 ya cubre este slice.
+  · **El club del usuario queda en cuarentena** por construcción: su
+    plantilla compuesta es irrelevante (la conciliación la reemplaza
+    entera) y si el mundo pudiera traspasar jugadores HACIA ella se
+    desvanecerían al reemplazo — ni origen ni destino.
+  · **Los sintéticos de ascensos (comp.syn) no pasan por evolveStep** (se
+    inyectan después, en continueSeason): fuera del mercado IA en v1 —
+    abstracción documentada abajo.
+  · **El colapso posicional a horizonte largo es PREEXISTENTE** (medido
+    en el brazo de control sin traspasos: un club se queda con 0 porteros
+    a T+15 por la deriva de retiradas+hornadas aleatorias — la salud
+    posicional nunca se midió en el slice 5). Las plantillas de la
+    semilla además son finas por datos (min 11 profesionales, POR min 1).
+  · **Visibilidad**: el índice ligero leaguePlayers, el mercado de
+    fichajes y los rivales de los partidos se derivan del pack compuesto
+    — el traspasado aparece en su club nuevo sin trabajo extra. La Base
+    de datos histórica no se contamina por construcción (feedDB fuera de
+    continueSeason desde el slice 1). El diario del arranque es la vía
+    de noticias (misma gramática que retiradas/debuts/contratos).
+
+  Medición de calibración (instrumento versionado, brazos control/A/B/C/D/E
+  sobre la semilla 2000/01 iterada con la evolution.js viva):
+  · **Control (sin traspasos)**: la media de la liga decae 71,3→66,4 a
+    T+10 por la transición real→sintético (baseline del slice 5, no del
+    mercado) y el spread top3-bot3 se ESTRECHA 10,1→8,1→5,7 (el mundo
+    sintético se igualiza — sin gravedad el fútbol se aplana).
+  · **Bandas simétricas estrechas (A)**: volumen correcto el primer verano
+    (31-33) pero se apaga a 13-15 y CERO bombazos en 10 años — la banda
+    superior ahoga a las estrellas (una med 85 exige media de club ≥80 y
+    no existe) y los techos posicionales se saturan en cuanto las
+    plantillas engordan. Rechazada.
+  · **Bandas anchas asimétricas (B: med ∈ [avgDst−6, avgDst+8])** con
+    estrella-solo-sube: volumen sostenido 32-43/verano, 4-6 bombazos en
+    15 años — el ritmo real y el evento raro. Spread +1,5-2 sobre control
+    (concentración moderada — textura realista, no espiral: la propia
+    banda se cierra cuando el grande sube de media).
+  · **Prioridad de necesidad posicional (E sobre B)**: los destinos se
+    ordenan por escasez de la demarcación (los 3 más necesitados que
+    encajan en nivel, elección determinista por hash entre ellos) en vez
+    de azar puro — los traspasos se convierten en fuerza CORRECTIVA de la
+    deriva posicional: T+15 mide POR min 1, DEF min 5, MED min 7, DEL min
+    4 y cero clubes con una demarcación vacía, MEJOR que el control sin
+    traspasos (POR min 0, plantilla mínima 17 contra 20). El mercado no
+    solo no daña la salud del mundo: la mejora.
+  · **Suelo de porteros**: con floor POR 2 el mercado de porteros nace
+    congelado (la media real es 2,1 por club — nadie puede vender) y hay
+    clubes con 0-1 porteros para siempre; con floor POR 1 (nunca vendes
+    al ÚLTIMO) los porteros fluyen a quien no tiene y la cobertura se
+    sostiene en 1+ en todos los horizontes medidos.
+  · **Protección del crack en prime** (regla de dirección): quien está por
+    encima de la media de su club (med > avgOrigen+2) NO puede bajar —
+    solo lateral o subida (dstAvg ≥ srcAvg−1). Sin ella aparecían
+    movimientos implausibles (med 80 en prime de un grande a un club
+    menor); con ella el flujo hacia abajo lo protagonizan los descartes
+    y los veteranos en declive (que ya están en o bajo la media de la
+    casa), como en la realidad. Coste de volumen casi nulo (37-48/verano).
+  · **Ping-pong medido**: solo el 6% de los movidos acumula 3+ mudanzas
+    en 15 años — no hay pelota de pinball. Dirección global ~52% sube /
+    ~48% baja-lateral, como la realidad medida.
+  · **Jóvenes protegidos (≤21)**: no se mueven en v1 — la vía real de
+    esos movimientos es la cesión, que el juego no modela; vender a la
+    perla de 19 años sin cesiones sería la mentira peor. Efecto lateral
+    feliz: los debutantes del harness (Saviola, Iniesta) no pueden moverse
+    en los horizontes de verificación existentes.
+
+  Diseño cerrado:
+
+  · *El paso de traspasos vive en `evolveStep`*, al final del verano
+    (tras envejecer, retirar e incorporar debutantes — se juzga con la
+    plantilla tal cual queda el verano). Se aplica en CADA paso de la
+    composición: los movimientos se acumulan año a año con determinismo
+    exacto (la misma carrera vive el mismo mercado; reproducible en node
+    con la misma evolution.js — la regla de oro de la línea). Solo los
+    movimientos del ÚLTIMO verano viajan al payload para el diario.
+  · *Participantes*: todos los clubes REALES del pack (la élite y los
+    descendidos que siguen componiéndose — las ventas del descendido a la
+    élite salen solas). El club del usuario en cuarentena (ni origen ni
+    destino). Los sintéticos de ascensos fuera en v1 (abstracción
+    documentada: comp.syn evoluciona por su propia vía incremental y no
+    atraviesa la composición; su relleno abstracto cubre el desgaste).
+  · *Inquietud determinista*: cada profesional tira cada verano
+    `hash(id+'|trf|'+año) % 100` — se pone en el mercado si sale bajo el
+    umbral de su perfil: 16% el jugador corriente, 5% la estrella
+    (med ≥ 82). Protegidos: los ≤21 años y los debutantes de ese mismo
+    verano. Sin inquietud no hay movimiento — el grueso de la plantilla
+    es estable cada verano.
+  · *Casación por niveles, no por azar puro*: destino válido =
+    demarcación bajo techo (cnt < objetivo+2 con objetivos POR 3, DEF 7,
+    MED 8, DEL 4) Y encaje de nivel (med ∈ [avgDst−6, avgDst+8]). Entre
+    los válidos ganan los TRES más necesitados de la demarcación y el
+    hash decide entre ellos — la necesidad manda, la variedad queda.
+    Dirección: la estrella solo sube estricto (dstAvg > srcAvg); el crack
+    en prime (med > srcAvg+2) no baja; el descarte sí. Topes de 3
+    entradas y 3 salidas por club y verano; el vendedor no queda bajo 14
+    profesionales ni bajo el suelo posicional (POR 1 — el último portero
+    nunca sale —, DEF 4, MED 4, DEL 2). Si no hay destino válido, no hay
+    movimiento: la casación fallida no es noticia, es mercado real.
+  · *Cero suma por construcción*: los traspasos redistribuyen, no crean
+    ni destruyen — la salud numérica de la liga sigue siendo la del
+    slice 5 (retiradas contra hornadas), con la corrección posicional
+    medida encima.
+  · *Dorsal*: si el número está ocupado en el destino recibe el menor
+    libre (detalle cosmético honesto — nadie lleva un dorsal duplicado).
+  · *Noticias del verano* (diario del arranque): los TRES movimientos de
+    mayor media salen individuales — plantilla bombazo si med ≥ 80
+    («¡Bombazo! {name} ficha por el {to} procedente del {from}.») y
+    plantilla neutra si no — más la cifra agregada del mercado («{n}
+    jugadores han cambiado de equipo…»). SIN precio: la economía de
+    clubes IA no existe (deuda viva del tronco) y una cifra inventada
+    implicaría dinero que no se mueve; cuando la economía llegue, las
+    cifras vendrán con ella. Nombres displayName'd, clubes aliaseados,
+    3 plantillas × 7 idiomas.
+  · *Determinismo total*: semillas = identidad del jugador + año + claves
+    de club; orden de casación por hash. Nada de azar de runtime — el
+    mercado de verano es reproducible bit a bit en node.
+  · Lo que NO es v1 (documentado, no implementar): cesiones (la vía real
+    de los ≤21), traspasos de/hacia clubes sintéticos de ascensos, el
+    mercado de invierno, ofertas de clubes IA por jugadores del USUARIO
+    (territorio de UI y de decisión del jugador), economía viva de
+    clubes IA con caja y presión (los traspasos no miran dinero —
+    abstracción honesta: el dinero de traspaso entre clubes es interno
+    y cero suma; lo que el modelo captura es el MOVIMIENTO de fichas,
+    que es lo que el jugador ve), ligas extranjeras (el digest intl es
+    escaparate, no cosmos — los movimientos son intra-liga por
+    construcción del dato).
+  · Límites honestos conocidos: la concentración de talento sube ~2
+    puntos de spread contra el mundo sin mercado (medido — es la
+    gravedad real del fútbol y la banda la acota, no la dispara); un
+    club puede quedar sin porteros algún verano suelto por retirada si
+    ningún portero sale al mercado ese año (preexistente del mundo
+    base, MEJORADO por este slice pero no eliminado — el mercado depende
+    de la oferta); la primera temporada arranca sin traspasos (el mundo
+    semilla es la realidad — el mercado empieza a moverse en el primer
+    verano divergente, correcto por construcción).
+
+  IMPLEMENTADO Y VERIFICADO (2026-12-13, commit en esta tanda): el paso
+  `transferMarket` vive en evolution.js como último acto de evolveStep
+  tal cual el diseño; evolvePack devuelve además `moves` (los del último
+  verano); packboot los porta en payload.offseason.transfers (top-3 con
+  nombres displayName'd y clubes aliaseados, count, SIN precio) y
+  league.js siembra el diario con la agregada primero y las individuales
+  en orden ascendente de media (el bombazo queda arriba al pintarse).
+  Muestra verificada en el primer verano 2001: 37 movimientos intra-liga
+  (banda real medida 30-76 con la era 2000 en la parte baja), top
+  Urzaiz/Palermo/Tamudo — textura de verdad. Harness propio
+  tools/visual/smoke-traspasos.mjs 25/25: count exacto contra la oráculo
+  en los dos primeros veranos, top-3 cruzado por nombre, noticias con la
+  cifra exacta y bombazo solo con med≥80, composición cableada bit a bit
+  (multiset pos:med de cada club contra la oráculo en T+1 Y en T+2 — la
+  acumulación del mercado), cuarentena del usuario, sin movidos ≤21,
+  cero suma de profesionales, sin precio en los movimientos, control
+  negativo del arranque sin mercado e i18n vivo en alemán. HALLAZGO
+  documentado en la verificación: la semilla ESP-LL-2000-01 trae un
+  duplicado PREEXISTENTE (Q10547163 Jonathan López está en Numancia Y en
+  Valencia — defecto del pack de datos, no del mercado; la unicidad del
+  juego lo absorbe como siempre). Regresión entera en verde tras la
+  pieza: entretemporada 13/13, cantera 24/24, multiple 25/25, ascensos,
+  cantera-regen, continuidad, economia-segunda, contratos, filial,
+  retro, npm test, build, huérfanas i18n 0 — salvo la deuda preexistente
+  de smoke-mercado (contrato obsoleto del mercado de 12 fichas, ajena a
+  esta pieza).
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
