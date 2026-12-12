@@ -2080,6 +2080,275 @@ quiera jugar sueltas.
     hueco hasta la realidad 2.4 es deuda de la línea (señal rival más
     rica si la simulación rival crece algún día).
 
+- **Deuda de cesiones — MEDICIÓN EJECUTADA Y DISEÑO CERRADO**
+  (2026-12-14, la deuda del slice 10: «cesiones — la vía real de los
+  ≤21», elegida de la cola viva del tronco). MEDICIÓN PRIMERO ejecutada
+  con el instrumento versionado `tools/visual/mide-cesiones.mjs`
+  (orquestador: bloques B/C/D en node sobre la evolution.js viva) más
+  `tools/visual/mide-cesiones-real.py` (bloque A: evidencia directa de
+  la SQLite — la tabla `trayectoria` lleva flag `cesion` y partidos de
+  liga por etapa: no hay que inferir nada, la realidad está escrita).
+  DISEÑO CERRADO documentado aquí ANTES de implementar — la
+  implementación queda para la siguiente tanda de la línea, según el
+  protocolo del tronco.
+
+  Inventario honesto (verificado en el código):
+  · **No existe nada**: ni un movimiento temporal entre clubes, ni una
+    vía de minutos para la perla que no cabe en el once, ni oferta
+    alguna sobre jugadores del usuario (documentado en el slice 10 como
+    no-v1). El mercado interior protege a los ≤21 de la venta — sin
+    cesiones, la perla de 19 años sin hueco solo puede pudrirse en el
+    banquillo: exactamente la mentira que el slice 10 anticipó.
+  · **La escalera de minutos del slice 12 la creó sin querer como la
+    presión que la cesión ventila**: el jugador del usuario en banda
+    vacío acumula −2 por verano (año en blanco); en 3 veranos de
+    banquillo profundo una perla renuncia a ~+6/+9 de su curva FIFA.
+    Hoy no hay respuesta posible a esa presión — ni para el usuario ni
+    para el mundo.
+  · **El digest rival no castiga el banquillo** (la señal rica de
+    minutos es solo del usuario): el joven rival invisible simplemente
+    no tiene señal y sigue la curva pura. La cesión IA no es un escape
+    de penalización — es lo que en la realidad: la vía de VISIBILIDAD
+    que convierte stock de banquillo en jugadores que juegan, marcan y
+    modulan. Honestidad de diseño: no inventar una penalización rival
+    para justificarla.
+  · **La cesión es irreconciliable con la recomputación si no vive en
+    evolveStep** — la misma razón que los traspasos del slice 10: la
+    composición recompone n pasos cada verano y la cesión cambia la
+    plantilla donde el jugador pasa la temporada (su digest, sus goles,
+    su visibilidad). Vive dentro del paso o no existe.
+
+  Medición A — la evidencia real (511395 etapas de trayectoria, 101922
+  de cesión de 42222 jugadores; semántica verificada: la cesión
+  «2001-2002» es UNA temporada, duración = max(1, y1−y0); propietario
+  inferido por la etapa no-cesión del mismo jugador con mayor solape):
+  · **La cesión es el pan del fútbol, no la excepción**: el 64.7% de
+    TODOS los futbolistas con trayectoria fueron cedidos alguna vez.
+    En los arranques de etapa a los 20-21 años, el 40% son cesiones
+    (vs traspasos y salidas juntos) — a los ≤19 el 38%, a los 22-23
+    el 31%, a los 27+ solo el 11%. La cesión es el movimiento del
+    jugador joven por definición.
+  · **Edad**: al arrancar la cesión, ≤21 el 38.5%, ≤23 el 60.2%,
+    mediana 22 — la banda del diseño es la mayoritaria de la realidad.
+  · **Duración**: corta de invierno 53% | 1 temporada 43.2% | 2
+    temporadas 3.1%. El juego no tiene mercado de invierno (deuda
+    documentada del tronco): la cesión de UNA temporada de verano es la
+    unidad honesta que el juego puede tener — y es la dominante entre
+    las largas.
+  · **Minutos — la prueba de que la cesión ES la vía**: mediana 13
+    partidos de liga por temporada cedido (p25 6, p75 22) contra 3.3
+    por año en el club padre (pareado ≤23, n=43188 — y la comparación
+    es conservadora, la etapa del padre incluye años sin cesión). El
+    67% multiplica sus minutos en la cesión. Share de la mediana sobre
+    38 jornadas ≈ 0.34 — banda rotación de la escalera del slice 12;
+    el cuartil alto (22 partidos, share 0.58) llega al escalón +1.
+  · **Desenlace**: vuelta al propietario 55.3% | conversión a traspaso
+    12.1% | otro fin 32.6%. La vuelta es lo normal — la cesión no es
+    una venta encubierta.
+  · **Dirección (era 2005-2014, volumen joven ≤23)**: 33.8 cesiones
+    jóvenes dadas por clubes de La Liga por verano; de ellas
+    intra-La-Liga 28% (≈9-10/verano — la banda de volumen de referencia
+    del diseño), otra primera 20%, fuera del censo 52% (Segunda y
+    divisiones sin cobertura — la mayoría de la realidad, que el juego
+    sin Segunda no puede tener en v1). OJO de era: en 1995-2004 el
+    volumen joven era 10.1/verano en total (≈3 intra-liga) — la cesión
+    masiva es textura de la era moderna (A8: ratio 4.18 entre
+    2000-2004 y 2015-2019). El mundo compuesto del juego tiene la
+    presión estructural moderna (bloque C), así que la banda madura es
+    la honesta para él — documentado, no escondido.
+  · **Dirección de fuerza intra-liga joven (n=103)**: el 93% BAJA un
+    escalón (gap medio 5.0 de media de club padre−destino), similar
+    ±1 el 4%, a club más fuerte el 3%. Los casos canónicos de la era
+    2000 están en el censo: Eto'o 19 años Madrid→Mallorca 2000 (13
+    partidos), Aganzo Madrid→Espanyol/Valladolid, David Silva 19 años
+    Valencia→Celta 2005 (34 partidos — la cesión que hace a un
+    jugador), Julio Álvarez, Juanfran, Pedro López.
+
+  Medición B — la presión estructural en el juego (semillas vivas):
+  · Semilla 2000/01: 130 jugadores ≤23 — titular posible 39%,
+    rotación 28%, **vacío estructural 32%**; en perlas (pot−med ≥ 5,
+    n=78) el vacío es 33%. Caso Real Madrid: 7 jóvenes, 3 en vacío.
+  · Semilla 2024/25 (era moderna congestionada): vacío estructural 60%
+    de los ≤23; perlas en vacío 64%.
+  · Lectura: un tercio de las perlas de la semilla 2000/01 arranca el
+    mundo en una estructura donde no va a jugar — la presión que la
+    cesión ventila existe desde el minuto cero y no es un artefacto del
+    mundo compuesto: es la realidad de las plantillas.
+
+  Medición C — el mundo compuesto sin cesiones (evolución viva con
+  mercado, 10 pasos):
+  · **NO hay concentración anómala de jóvenes en los top-5** (compuesto
+    T+5: 27% en top-5 contra 24-30% en la realidad medida de la propia
+    era — dentro de banda; perlas igual). Hallazgo honesto e
+    inesperado: la textura agregada NO es el driver — el mercado del
+    slice 10 ya ventila la concentración. El driver es el estancamiento
+    individual y la invisibilidad del stock, no el mapa de talento.
+  · **La oferta de candidatos crece sin freno**: ≤23 en banda vacío —
+    T+1: 37 (en 15 clubes) → T+3: 55 → T+5: 81 (en los 20 clubes). Sin
+    vía de salida el banquillo profundo se acumula — el mundo engorda
+    exactamente el stock que la realidad ventila cediendo. Es la
+    medida de la necesidad, no una opinión.
+
+  Medición D — brazos del prototipo en el bucle de composición
+  (patrón slice 10: devoluciones al abrir el verano, evolveStep vivo,
+  cesiones nuevas como último acto; 10 pasos por brazo):
+  · base (solo vacío, encaje med ≥ dstAvg−2): 4.6/verano — CORTO contra
+    la banda 9-15: el filtro de destino estrangula más que la puerta.
+  · +rotación candidata (el que rota también se cede — la realidad lo
+    hace con los jóvenes): 6.1/verano — sigue corto.
+  · +techo posicional target+2 (la cesión es talento gratis un año: el
+    destino acepta más allá de su planificación ideal): 8.4/verano.
+  · +encaje med ≥ dstAvg−3: **9.5/verano (año1 12, año5 8, año10 11,
+    máx 14) — EN BANDA 9-15 ✓ | 100% escalón abajo | edad media 21.3 |
+    med media 65.6 | el 81% llega a banda titular/rotación en destino
+    (la mediana real juega 13 partidos)**.
+  · el mismo con puerta 25 en vez de 35: 7.5/verano — bajo.
+  · Lectura: la puerta es el dial secundario; los filtros de encaje
+    hacen el grueso del trabajo y la realimentación negativa existe —
+    cada cesión ventila el vacío que la alimenta (el volumen se
+    estabiliza en 8-11 sin dispararse pese a la oferta creciente).
+
+  Diseño cerrado (los parámetros del brazo ganador, la mecánica del
+  paso y las dos piezas):
+
+  · **Pieza 1 — cesiones IA intra-liga (el mundo)**. Implementable sin
+    tocar una sola pantalla: vive entera en evolution.js/packboot.js.
+    · *Candidatos*: 18-23 años en banda vacío O rotación estructural
+      de su demarcación (el rank por media dentro de la posición contra
+      los slots del sistema — la misma lectura estructural del bloque
+      B). El titular no se cede nunca. Puerta hash 35%
+      (`hash(qid|ces|year)`) — determinismo bit a bit de la casa.
+    · *Destino*: club estrictamente más débil (media de plantilla <
+      origen − 1 — el 93% real baja escalón; el diseño reproduce el
+      patrón dominante, no las excepciones), con hueco posicional
+      ampliado (conteo de la demarcación < target del mercado + 2 — la
+      cesión es talento gratis un año) y encaje de nivel para JUGAR
+      (med del cedido ≥ media del destino − 3). El hash elige entre los
+      válidos — la variedad sin azar de runtime.
+    · *Topes y suelos*: máximo 2 cedidos salientes y 2 entrantes por
+      club y verano; los suelos posicionales del mercado protegen al
+      propietario (nadie se queda sin demarcación por ceder). Los ≤21
+      protegidos de la venta pueden salir cedidos — es exactamente su
+      vía.
+    · *Orden dentro de evolveStep* (la pieza delicada, cerrada contra
+      la mecánica del digest): envejecer con modulación → retirar →
+      debutar → **devoluciones** → mercado interior → **cesiones
+      nuevas**. La devolución DESPUÉS de la modulación no es un
+      detalle: el digest se resuelve por clave `club|short` cuando el
+      jugador aún está en el club donde jugó la temporada — el cedido
+      modula en el destino y vuelve al propietario a tiempo de ser
+      elegible para el mercado (la conversión a traspaso del 12.1% real
+      EMERGE sola: el que vuelve y no cabe lo vende el mercado del
+      slice 10, sin modelar nada especial). La cesión nueva es el
+      último acto del paso: el mercado se queda primero con los
+      vendibles y la cesión recoge al que no cabe y no se vendió —
+      la jerarquía real.
+    · *Duración*: UNA temporada, devolución automática en el paso
+      siguiente (43.2% real + la unidad honesta sin mercado de
+      invierno). La recesión en cadena emerge — el que vuelve puede
+      volver a salir al verano siguiente — sin modelar nada.
+    · *Cuarentena del club del usuario, total en v1*: ni como origen ni
+      como destino en la composición — la plantilla virtual del club
+      del usuario es irrelevante tras la conciliación y el riesgo de
+      enredo con jugadores reales del míster no compra nada. La vía del
+      usuario es la pieza 2, con su propio canal. Clubes sintéticos de
+      ascensos fuera en las dos direcciones (consistente con el slice
+      10).
+    · *Efecto en evolución — honesto*: el cedido juega en el destino
+      dentro de la composición — es visible en la liga que el usuario
+      juega (le llegan los goles por atribución posición×media, y en el
+      club débil su media relativa es mayor: pesa más), aparece en la
+      base de datos y en la textura del mundo, y su digest modula por
+      la vía normal del slice 12 — quintil alto ocasional +1/+2 contra
+      la curva pura del banquillo invisible. La cesión NO escapa de
+      una penalización rival (no existe) — convierte stock en jugadores
+      que se desarrollan como en la realidad. Y las perlas del usuario
+      tienen su vía en la pieza 2.
+    · *Noticias de verano* (packboot + i18n, gramática factual de la
+      casa): línea agregada del volumen («{n} jóvenes salen cedidos en
+      busca de los minutos que no tenían.») más las DOS cesiones de
+      mayor media individuales si med ≥ 70 («{name} se marcha cedido al
+      {to} — el {from} confía en que vuelva hecho un futbolista.» —
+      plantilla cerrada, el Eto'o al Mallorca de la ficción). 2
+      plantillas × 7 idiomas, categoría Liga. Las devoluciones no son
+      noticia (son la norma silenciosa, como en la realidad).
+    · *Volumen medido del diseño cerrado*: 9.5/verano de media a T+10,
+      máximo 14 — dentro de la banda intra-liga real madura 9-15; edad
+      media 21.3; 100% escalón abajo; 81% llega a jugar. La era 2000
+      real era más fina (~3 intra-liga) — el diseño reproduce la
+      textura madura porque la presión estructural del mundo compuesto
+      es la moderna (documentado arriba).
+    · *Verificación pre-registrada para el harness de implementación*:
+      volumen en [8,16]/verano de media a T+10; 100% con gap > 0;
+      solo ≤23; unicidad intacta (excluido el duplicado preexistente
+      Q10547163); determinismo bit a bit en node (misma oráculo, mismo
+      mercado+cesiones); el cedido resuelve su modulación en el destino
+      (composición cableada con digest vivo — un cedido con goles en
+      digest modula exactamente donde jugó); cuarentena del usuario en
+      las dos direcciones; noticias en payload y diario; i18n vivo sin
+      huérfanas.
+  · **Pieza 2 — la vía del usuario (ceder a sus perlas)**. El modelo
+    queda cerrado aquí; la IMPLEMENTACIÓN no es de esta línea todavía —
+    la superficie de decisión es territorio de pantallas y requiere
+    coordinación con la sesión paralela (documentado, no escondido):
+    · *Ofertas de salida*: al cerrar la temporada, candidatos ≤23 del
+      usuario con share de minutos < 0.30 (las bandas −1/−2 de la
+      escalera — el que objetivamente no juega; la escalera de minutos
+      del slice 12 es la presión exacta que esta vía ventila). Máximo
+      2 ofertas por verano, ordenadas por potencial — el juego enseña
+      la solución al estancamiento sin ahogar en ruido.
+    · *Destino externo-abstracto con nombre* (v1): clubes reales de
+      Segunda de la bolsa de copa o extranjeros abstractos — es la
+      mayoría de la realidad (52% fuera del censo) y NO enreda la
+      composición: el jugador sale de la plantilla del usuario a una
+      lista de cedidos del payload, crece fuera y vuelve. La cesión
+      intra-liga del usuario visible en la liga (el Eto'o en el
+      Mallorca real) es textura superior pero exige memoria de
+      decisiones no deterministas en el payload y reconciliación
+      especial — deuda v2 documentada, mismo modelo.
+    · *Tratamiento de crecimiento, calibrado con la evidencia de
+      minutos*: hash determinista por temporada de cesión — +1 con
+      p=0.30 (el cuartil alto real: 22 partidos, share 0.58, escalón
+      +1), 0 con p=0.50 (la mediana: 13 partidos, rotación — la curva
+      sola), −1 con p=0.20 (la cesión que falla existe: p25 juega 6 o
+      menos). Nunca −2 (una cesión nunca es un año en blanco — el fit
+      de la oferta garantiza que va a jugar) ni +2 en v1 (la explosión
+      exige evidencia de excelencia que la abstracción no ve — límite
+      documentado). Se aplica por la misma gramática userAdjustments
+      del slice 12 al volver: el efecto queda horneado en rp.med.
+      Comparación honesta contra la alternativa: quedarse en banda
+      vacío es −2 casi seguro — la cesión domina siempre en esperanza
+      (−0.20·1 + 0.30·1 = +0.10 sobre curva contra −2), y eso es lo
+      que el juego quiere enseñar: las hornadas se hacen en el campo.
+    · *Economía*: el club destino cubre la ficha durante la cesión
+      (patrón real mayoritario para jóvenes; textura económica pequeña
+      y honesta dentro de la economía viva del slice 11). Sin fee de
+      cesión en v1 — rarísimo en la era para jugadores jóvenes.
+    · *Superficie de decisión — el punto delicado*: las vistas viven en
+      app.js (territorio de la sesión de pantallas). Opciones
+      documentadas: (a) marco dentro de la vista de directiva
+      `decisiones()` — las cesiones son decisiones de verano de la
+      casa; (b) ofertas en el diario con aceptar/rechazar. Recomendación
+      de la línea: (a), por convivencia con las decisiones existentes.
+      NO se implementa nada de UI sin coordinación.
+  · **Lo que NO es v1** (documentado, no implementar): cesiones del y
+    hacia el usuario (pieza 2 — modelo cerrado, superficie pendiente),
+    cesiones intra-liga del usuario visibles en la liga (v2), cesiones
+    con clubes sintéticos de ascensos, mercado de invierno (el 53% de
+    las cesiones reales son cortas de invierno — el juego no tiene
+    invierno en ninguna parte, deuda del tronco), fees de cesión y
+    opciones de compra, cesiones de 2 temporadas (3.1% real — la
+    recesión en cadena cubre la textura), ligas extranjeras como
+    origen/destino visibles.
+  · **Límites honestos conocidos**: la cesión IA es invisible en el
+    mercado del usuario (el cedido no es fichable ese año — correcto
+    por construcción: no está en el club que lo posee en el arranque
+    de la temporada, está cedido); el 19% de cedidos que no llega a
+    rotación en destino es honesto (la cesión que no cuaja existe);
+    la conversión a traspaso emerge por el mercado y no se fuerza al
+    12.1% — la medición de salud del harness reportará la tasa
+    emergente contra la referencia.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
