@@ -65,20 +65,53 @@ const runtimeProxy = madSeed.squad.map((p, i) => ({
   med: Math.round((p.pcf || {}).media || 65), age: p.age_in_season, nat: p.nationality,
   f: p.f || null, params: (p.pcf || {}).params || null,
 }));
-const esperado = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2);
+/* mundo esperado de la T+2: desde el slice 12 se computa EN EL FLUJO —
+   la oráculo se alimenta con la memoria de rendimiento cosechada en vivo
+   antes de cada transición (mismas funciones puras de evolution.js). */
+const esperadoHolder = { esperado: null };
 /* índice qid -> {age, med} de TODOS los futbolistas del mundo esperado
    (profesionales y cantera), para cruzar el mercado del payload. */
 const idxEsperado = {};
-esperado.pack.clubs.forEach((c) => {
-  const key = c.club_qid || c.club_wikipedia_title;
-  if (key === MAD_QID) return; // la plantilla del usuario en la simulación es proxy, no real
-  (c.squad || []).forEach((p) => {
-    if (p.qid) idxEsperado[p.qid] = { age: p.age_in_season, med: Math.round(p.pcf.media || 0), pro: true };
+function computarEsperado(mdigest, userAdj) {
+  esperadoHolder.esperado = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2, { digests: mdigest, userAdj });
+  Object.keys(idxEsperado).forEach(k => delete idxEsperado[k]);
+  esperadoHolder.esperado.pack.clubs.forEach((c) => {
+    const key = c.club_qid || c.club_wikipedia_title;
+    if (key === MAD_QID) return; // la plantilla del usuario en la simulación es proxy, no real
+    (c.squad || []).forEach((p) => {
+      if (p.qid) idxEsperado[p.qid] = { age: p.age_in_season, med: Math.round(p.pcf.media || 0), pro: true };
+    });
+    (c.youth || []).forEach((y) => {
+      if (y.qid) idxEsperado[y.qid] = { age: y.age_in_season, med: null, pro: false };
+    });
   });
-  (c.youth || []).forEach((y) => {
-    if (y.qid) idxEsperado[y.qid] = { age: y.age_in_season, med: null, pro: false };
-  });
+}
+
+/* Extracción de la cosecha en vivo (slice 12) — las mismas entradas que
+   packboot lee del estado de league.js en la transición. */
+const extraerCosecha = async pg => pg.evaluate(() => {
+  const L = PCF.league, D = PCF.DATA, S = L.state;
+  return {
+    teams: (D.teams || []).map(t => t.id),
+    leaguePlayers: D.leaguePlayers || {},
+    pstats: S.pstats || {},
+    userTeam: L.U,
+    userSquadLite: (S.squad || []).map(p => ({ short: p.short, pos: p.pos, med: p.med })),
+    jornadas: (S.results || []).length,
+    userFull: (S.squad || []).map(p => {
+      const st = (S.stats || {})[p.id] || {};
+      const rt = (S.ratings || {})[p.id] || {};
+      return { id: p.id, pos: p.pos, age: p.age, pj: st.pj || 0, g: st.g || 0, notaN: rt.n || 0, notaSum: rt.sum || 0 };
+    }),
+  };
 });
+const digestDe = ext => EVP.rivalDigest({
+  teams: ext.teams, leaguePlayers: ext.leaguePlayers, pstats: ext.pstats,
+  userTeam: ext.userTeam, userSquad: ext.userSquadLite,
+});
+const userAdjDe = ext => EVP.userAdjustments({ squad: ext.userFull, jornadas: ext.jornadas });
+const mdigestVivo = {};
+let userAdjVivo = null;
 /* edades semilla de la plantilla del Madrid para el +2 de supervivientes */
 const edadSemillaMadrid = {};
 madSeed.squad.forEach((p) => { if (p.qid) edadSemillaMadrid[p.qid] = p.age_in_season; });
@@ -174,6 +207,12 @@ ok('temporada 2000/01 simulada: ' + t1sim.ev + ' eventos');
 /* la tabla final de T1 gobierna la primera rotación: se captura antes
    de cerrar porque no es recomputable después */
 const tabla1 = await page.evaluate(() => PCF.league.standings().map((r) => r.team.id));
+/* cosecha en vivo de la T1 (slice 12) — alimenta la memoria de la oráculo */
+{
+  const ext = await extraerCosecha(page);
+  mdigestVivo[2001] = digestDe(ext);
+  userAdjVivo = userAdjDe(ext);
+}
 if (!await hacerTransicion()) { fail('no apareció el botón next-season en T1'); await browser.close(); process.exit(1); }
 
 const t1 = await page.evaluate(() => ({
@@ -198,6 +237,14 @@ const t2sim = await simularTemporada();
 if (!t2sim.over) { fail('la temporada 2001/02 no terminó'); await browser.close(); process.exit(1); }
 ok('temporada 2001/02 simulada: ' + t2sim.ev + ' eventos');
 const tabla2 = await page.evaluate(() => PCF.league.standings().map((r) => r.team.id));
+/* cosecha en vivo de la T+1 — se suma a la memoria; la oráculo de la T+2
+   se computa con los dos digests y la última señal rica */
+{
+  const ext = await extraerCosecha(page);
+  mdigestVivo[2002] = digestDe(ext);
+  userAdjVivo = userAdjDe(ext);
+  computarEsperado(mdigestVivo, userAdjVivo);
+}
 if (!await hacerTransicion()) { fail('no apareció el botón next-season en T+1'); await browser.close(); process.exit(1); }
 
 /* === auditoría de la T+2 (2002/03, la que antes reanclaba) === */

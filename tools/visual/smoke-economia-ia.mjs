@@ -87,10 +87,6 @@ check(exactos === seed.clubs.length,
   'calibración: strengthOfSquad reproduce la fuerza del registro en los ' + seed.clubs.length + ' clubes (' + exactos + ' exactos)');
 
 /* A2 — cinco veranos de composición viva: dirección del dinero */
-const oracle1 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1);
-const oracle2 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2);
-const moves1 = oracle1.moves || [];
-const moves2 = oracle2.moves || [];
 {
   let w = JSON.parse(JSON.stringify(seed));
   const pool = EVP.namePoolOf(seed);
@@ -142,18 +138,38 @@ const moves2 = oracle2.moves || [];
     'la inquietud modulada muerde: los clubes débiles ponen en el mercado ' + (md / Math.max(0.01, mf)).toFixed(1) + '× más que los grandes (' + md.toFixed(1) + ' vs ' + mf.toFixed(1) + ' salidas/verano por club)');
 }
 
-/* esperativas exactas de la oráculo para el cableado */
+/* esperativas exactas de la oráculo para el cableado — desde el slice 12
+   se rellenan EN EL FLUJO con la oráculo alimentada por el digest vivo de
+   cada temporada (la cosecha se extrae por evaluate antes de cada
+   transición y se computa con las mismas funciones puras de evolution.js) */
 const priceOracle = arr => arr.map(m => ({ name: String(m.name).toLowerCase(), med: m.med, price: marketPriceFlat(m.med, m.qid || m.name) }));
 const volumeOracle = arr => arr.reduce((a, m) => a + marketPriceFlat(m.med, m.qid || m.name), 0);
 const topOracle = arr => arr.slice().sort((a, b) => (b.med - a.med) || String(a.name).localeCompare(String(b.name))).slice(0, 3);
-const esperado = {
-  count1: moves1.length,
-  volume1: volumeOracle(moves1),
-  top1: priceOracle(topOracle(moves1)),
-  count2: moves2.length,
-  volume2: volumeOracle(moves2),
-  top2: priceOracle(topOracle(moves2)),
-};
+const esperado = {};
+
+/* Extracción de la cosecha en vivo (slice 12) — las mismas entradas que
+   packboot lee del estado de league.js en la transición. */
+const extraerCosecha = async pg => pg.evaluate(() => {
+  const L = PCF.league, D = PCF.DATA, S = L.state;
+  return {
+    teams: (D.teams || []).map(t => t.id),
+    leaguePlayers: D.leaguePlayers || {},
+    pstats: S.pstats || {},
+    userTeam: L.U,
+    userSquadLite: (S.squad || []).map(p => ({ short: p.short, pos: p.pos, med: p.med })),
+    jornadas: (S.results || []).length,
+    userFull: (S.squad || []).map(p => {
+      const st = (S.stats || {})[p.id] || {};
+      const rt = (S.ratings || {})[p.id] || {};
+      return { id: p.id, pos: p.pos, age: p.age, pj: st.pj || 0, g: st.g || 0, notaN: rt.n || 0, notaSum: rt.sum || 0 };
+    }),
+  };
+});
+const digestDe = ext => EVP.rivalDigest({
+  teams: ext.teams, leaguePlayers: ext.leaguePlayers, pstats: ext.pstats,
+  userTeam: ext.userTeam, userSquad: ext.userSquadLite,
+});
+const userAdjDe = ext => EVP.userAdjustments({ squad: ext.userFull, jornadas: ext.jornadas });
 
 const executablePath = [
   process.env.CHROME_PATH,
@@ -203,6 +219,16 @@ await page.evaluate(() => {
   while (!L.over && guard-- > 0) L.playNext();
 });
 ok('temporada T1 simulada completa sin fichajes del usuario');
+
+/* cosecha en vivo de la T1 — alimenta la oráculo del verano 2001 */
+const ext1 = await extraerCosecha(page);
+const mdigest = { 2001: digestDe(ext1) };
+const oracle1 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { digests: mdigest, userAdj: userAdjDe(ext1) });
+const moves1 = oracle1.moves || [];
+esperado.count1 = moves1.length;
+esperado.volume1 = volumeOracle(moves1);
+esperado.top1 = priceOracle(topOracle(moves1));
+console.log('oráculo node: verano 2001 = ' + esperado.count1 + ' movimientos por ' + esperado.volume1 + ' internos (digest vivo de ' + Object.keys(mdigest[2001]).length + ' entradas)');
 
 await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
 await page.waitForTimeout(800);
@@ -303,6 +329,17 @@ await page.evaluate(() => {
   while (!L.over && guard-- > 0) L.playNext();
 });
 ok('temporada T+1 simulada completa');
+
+/* cosecha en vivo de la T+1 — se suma a la memoria y alimenta la oráculo */
+const ext2 = await extraerCosecha(page);
+mdigest[2002] = digestDe(ext2);
+const oracle2 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2, { digests: mdigest, userAdj: userAdjDe(ext2) });
+const moves2 = oracle2.moves || [];
+esperado.count2 = moves2.length;
+esperado.volume2 = volumeOracle(moves2);
+esperado.top2 = priceOracle(topOracle(moves2));
+console.log('oráculo node: verano 2002 = ' + esperado.count2 + ' movimientos por ' + esperado.volume2 + ' internos');
+
 await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
 await page.waitForTimeout(800);
 await Promise.all([

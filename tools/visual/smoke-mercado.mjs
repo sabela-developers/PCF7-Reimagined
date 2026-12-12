@@ -74,22 +74,49 @@ const runtimeProxy = madSeed.squad.map((p, i) => ({
   med: Math.round((p.pcf || {}).media || 65), age: p.age_in_season, nat: p.nationality,
   f: p.f || null, params: (p.pcf || {}).params || null,
 }));
-const oracle1 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1);
-/* índice qid → { club, pos, med } de la composición T+1 para la prueba de
-   pertenencia del mercado. Q10547163 queda fuera: duplicado preexistente
-   de la semilla (Numancia Y Valencia), documentado — la pertenencia es
-   ambigua para él por defecto de datos, no del motor. */
+/* oráculo del mundo compuesto T+1 (sección C): desde el slice 12 se
+   computa EN EL FLUJO — alimentada con el digest vivo cosechado antes de
+   la transición (mismas funciones puras de evolution.js, determinismo
+   bit a bit). */
 const DUPLICADO_SEMILLA = 'Q10547163';
 const pertenencia = {};
-oracle1.pack.clubs.forEach((c) => {
-  const ck = c.club_qid || c.club_wikipedia_title;
-  (c.squad || []).forEach((p) => {
-    const q = p.qid;
-    if (!q || q === DUPLICADO_SEMILLA) return;
-    pertenencia[q] = { club: ck, pos: p.position, med: Math.round((p.pcf || {}).media || 0) };
+let moves1 = [];
+function computarOraculoMercado(mdigest, userAdj) {
+  const oracle1 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { digests: mdigest, userAdj });
+  Object.keys(pertenencia).forEach(k => delete pertenencia[k]);
+  oracle1.pack.clubs.forEach((c) => {
+    const ck = c.club_qid || c.club_wikipedia_title;
+    (c.squad || []).forEach((p) => {
+      const q = p.qid;
+      if (!q || q === DUPLICADO_SEMILLA) return;
+      pertenencia[q] = { club: ck, pos: p.position, med: Math.round((p.pcf || {}).media || 0) };
+    });
   });
+  moves1 = (oracle1.moves || []).filter((m) => m.qid);
+}
+/* extracción de la cosecha en vivo (slice 12) — las mismas entradas que
+   packboot lee del estado de league.js en la transición */
+const extraerCosecha = async pg => pg.evaluate(() => {
+  const L = PCF.league, D = PCF.DATA, S = L.state;
+  return {
+    teams: (D.teams || []).map(t => t.id),
+    leaguePlayers: D.leaguePlayers || {},
+    pstats: S.pstats || {},
+    userTeam: L.U,
+    userSquadLite: (S.squad || []).map(p => ({ short: p.short, pos: p.pos, med: p.med })),
+    jornadas: (S.results || []).length,
+    userFull: (S.squad || []).map(p => {
+      const st = (S.stats || {})[p.id] || {};
+      const rt = (S.ratings || {})[p.id] || {};
+      return { id: p.id, pos: p.pos, age: p.age, pj: st.pj || 0, g: st.g || 0, notaN: rt.n || 0, notaSum: rt.sum || 0 };
+    }),
+  };
 });
-const moves1 = (oracle1.moves || []).filter((m) => m.qid);
+const digestDe = ext => EVP.rivalDigest({
+  teams: ext.teams, leaguePlayers: ext.leaguePlayers, pstats: ext.pstats,
+  userTeam: ext.userTeam, userSquad: ext.userSquadLite,
+});
+const userAdjDe = ext => EVP.userAdjustments({ squad: ext.userFull, jornadas: ext.jornadas });
 
 const executablePath = [
   process.env.CHROME_PATH,
@@ -450,6 +477,12 @@ let horquillaMadrid = null;
     let guard = 400;
     while (!L.over && guard-- > 0) L.playNext();
   });
+  /* cosecha en vivo de la T1 (slice 12) — la oráculo se alimenta con el
+     digest de la temporada que acaba de cerrarse */
+  {
+    const ext = await extraerCosecha(page);
+    computarOraculoMercado({ 2001: digestDe(ext) }, userAdjDe(ext));
+  }
   await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
   await page.waitForTimeout(800);
   await Promise.all([

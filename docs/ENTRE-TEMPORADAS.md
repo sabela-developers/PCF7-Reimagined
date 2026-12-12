@@ -1972,6 +1972,114 @@ quiera jugar sueltas.
   alimenta evolveParams, exactamente como la medición lo aproximó),
   memoria en payload por el patrón comp.
 
+  IMPLEMENTADO Y VERIFICADO (2026-12-13 noche II — smoke propio
+  tools/visual/smoke-medias-rendimiento.mjs 45/45, cableados
+  actualizados y verdes: traspasos 27/27, economia-ia 26/26,
+  entretemporada-multiple 25/25, mercado 51/51; smoke-entretemporada
+  13/13):
+
+  · **El paso modulado** (evolution.js): evolvePlayer(p, pos, adj)
+    acepta el ajuste entero y lo suma al delta de la curva en el dm que
+    alimenta evolveParams — NO post-hoc. Cap total anual [−4,+5],
+    potencial_max techo duro, suelo 0 en CRECIMIENTO (el estancamiento
+    es el borde honesto), techo +1 en DECLIVE. Sin adj todo es bit a
+    bit la curva de siempre (control permanente del harness). El paso
+    de año k de la composición consume el digest del año que le
+    corresponde (evolveStep resuelve club|short → jugador del pack con
+    la gramática shortName, que ahora vive en evolution.js como verdad
+    única — packboot delega: una sola gramática para el juego y las
+    oráculos en node; las claves que no reconcilian se caen honestas).
+  · **La cosecha** (packboot.cosecharRendimiento): vive ENTERA en la
+    transición sin tocar app.js — league.js expone su estado vivo y
+    packboot es quien orquesta. Las funciones puras rivalDigest y
+    userAdjustments de evolution.js computan los ajustes: cuantiles
+    interpolados (la misma matemática exacta del instrumento de
+    medición) sobre TODA la población de la división jugada incluido
+    el usuario (la autoadaptación es honesta — la liga que se jugó lo
+    incluye), ausencia en pstats como 0 goles, sintéticos de ascensos
+    dentro de la población si están en la liga (sus entradas son
+    inertes: su evolución va por otra vía, documentado). Digest
+    compacto: solo ajustes ≠ 0 — medido ~90-100 entradas por temporada
+    en la era 2000.
+  · **La memoria** (payload.mdigest): { añoDePaso: entradas }, patrón
+    comp del slice 3, verificado bit a bit — el digest que el juego
+    guarda es EXACTAMENTE el que la oráculo computa con las mismas
+    entradas extraídas por evaluate. Carreras legadas sin mdigest:
+    curva pura exacta, verificado en el control negativo del arranque
+    y en el harness propio (firma completa del mundo sin digests ==
+    firma de siempre).
+  · **La señal rica del usuario** (userAdjustments — decisiones de
+    diseño cerradas en esta implementación, con las mismas caps y
+    bandas que el digest rival; la medición de brazos era rival):
+    · mínimo de partidos para la señal de RENDIMIENTO (prensa/goles):
+      pj ≥ max(4, ceil(jornadas × 0.2)) — sin él no hay juicio: la
+      lesión larga es no-temporada, no fracaso;
+    · CRECIMIENTO (≤23): mandan los minutos — share pj/jornadas. La
+      escalera es causalidad de desarrollo, no veredicto de
+      rendimiento, así que muerde incluso sin el mínimo: un año en
+      blanco frena al joven en la realidad igual que aquí (y el suelo
+      0 del paso garantiza que nunca PIERDE media por ello):
+      share ≥ 0.55 → +1 (+2 si prensa relativa ≥ +0.5 o goles de
+      excelencia de la demarcación — la explosión con evidencia,
+      rarísima); 0.30-0.55 → 0 (rotación: la curva sola);
+      0.10-0.30 → −1; < 0.10 → −2 (año en blanco);
+    · PRIME/DECLIVE: manda la nota de prensa relativa a la plantilla
+      (autoadaptativa a la fuerza del equipo — el 6.4 del Numancia
+      vale lo que el 6.4 del Madrid), con el mínimo de partidos:
+      notaRel ≥ +0.9 → +2, ≥ +0.4 → +1, ≤ −0.4 → −1, ≤ −0.9 → −2.
+      Goles como modificador: excelencia sube un paso; sequía total en
+      MED/DEL con nota negativa baja un paso. Cap final [−2,+2];
+    · **el −2 (desastre) SOLO existe en la señal rica** — decisión
+      documentada: la evidencia lo sostiene porque prensa y números
+      están de acuerdo con minutos suficientes (la nota relativa es
+      lectura individual directa, no el proxy ruidoso de los goles);
+      en el digest rival no existe (el suelo rival es −1 por diseño);
+    · porteros del usuario SÍ modulados aquí: la nota de prensa es
+      lectura individual, no la señal gc/pj contaminada del equipo que
+      vetó a los porteros rivales;
+    · sin prensa agregada en toda la plantilla (saves legados):
+      degradación honesta — solo hablan los goles objetivos;
+    · el efecto queda horneado en rp.med sin memoria nueva, aplicado
+      una sola vez en la conciliación (userAdj por id de runtime) —
+      como el entrenamiento del slice 8.
+  · **Noticias de verano ±2** (packboot + league.js + i18n): solo los
+    excepcionales — el grueso silencioso se nota en las medias del
+    mercado y de la base de datos. Rivales: solo brotes +2 (el suelo
+    rival es −1). Usuario: brote y estancamiento. Resolución del nombre
+    contra el mundo COMPUESTO (si el mercado lo movió este verano se
+    busca en toda la liga; si se retiró, la retirada ya lo cuenta —
+    caídas honestas sin noticia). Gramática factual de la casa,
+    categoría Liga para rivales y Club para los tuyos, traducidas a
+    los 7 idiomas del patrón del slice 11; huérfanas i18n SIN
+    HALLAZGOS (incluida la de «Dorsales», cerrada de paso — venía del
+    trasplante de pantallas).
+  · **Verificaciones del harness propio** (45 PASS): umbrales exactos
+    del digest en población sintética controlada a mano (p80/p97/p20
+    interpolados, mínimos, guarda de expectativa en los dos sentidos,
+    porteros fuera, usuario fuera del digest); escalera de la señal
+    rica caso a caso; caps del paso; control negativo bit a bit;
+    composición cableada con digest vivo — el multiset (pos,med) de
+    CADA club reproduce la oráculo alimentada con el digest extraído
+    por evaluate, y NO reproduce la curva pura (15 de 16 clubes
+    difieren — la modulación muerde de verdad); señal rica end-to-end
+    con cirugía de stats (Casillas titular +5 vs Pavón en blanco +2
+    sobre la semilla, ambos EXACTOS contra la oráculo); noticias ±2 en
+    payload y diario; i18n vivo.
+  · **Invarianzas descubiertas al cablear** (verificadas con digest
+    extremo sintético ±2 en toda la población): los conteos de debuts
+    de la regeneración de cantera son estructuralmente invariantes al
+    digest (dependen de edades y debut_years, no de medias) —
+    smoke-cantera-regen NO necesita digest en su oráculo.
+  · **Deuda documentada del slice**: la señal rica usa la edad
+    runtime para la rama CRECIMIENTO y la fase se reevalúa por edad
+    dentro del paso — el borde de 24 años puede diferir una temporada
+    de la fase almacenada (cosmético, documentado). Los jugadores
+    vendidos por el usuario a mitad de temporada caen honestos (su
+    rendimiento parcial no modula — no hay resolución posible en v1).
+    La dispersión prime queda en ~0.68 std como midió el cierre — el
+    hueco hasta la realidad 2.4 es deuda de la línea (señal rival más
+    rica si la simulación rival crece algún día).
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -2020,7 +2128,13 @@ implementada el 2026-12-13 noche con el slice 11 (el mercado interior
 mueve ya dinero con la dirección histórica — el chico vende, el grande
 compra: sesgo de inquietud y casación por la escala económica derivada
 de la plantilla viva, sin estado de caja, y precios de época en las
-noticias del verano con la gramática única de la fórmula plana). Deuda viva
+noticias del verano con la gramática única de la fórmula plana). La
+evolución de medias por rendimiento quedó implementada el 2026-12-13
+noche II con el slice 12 (la curva FIFA manda y el rendimiento de la
+temporada jugada modula: digest rival por cuantiles autoadaptativos con
+memoria en payload bit a bit, señal rica del usuario por minutos y
+prensa relativa horneada en la conciliación, noticias de verano solo
+para los ±2). Deuda viva
 conocida: la renovación de contratos de empleados como decisión del
 jugador (hoy es automática, abstracción honesta — necesita consumidor
 de UI), la misma decisión para JUGADORES al expirar su contrato (hoy la

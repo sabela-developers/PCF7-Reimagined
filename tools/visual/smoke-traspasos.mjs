@@ -31,8 +31,13 @@
 
    OJO harness: la oráculo usa la plantilla semilla del Madrid como proxy
    del runtime — exacta para los rivales porque su evolución no depende
-   del usuario mientras no fiche (y aquí no ficha: control). La navegación
-   real es por clics DOM, nunca PCF.app.open.
+   del usuario mientras no fiche (y aquí no ficha: control). Desde el
+   slice 12 la oráculo se alimenta con la MEMORIA DE RENDIMIENTO: la
+   cosecha se extrae EN VIVO por evaluate antes de cada transición y se
+   computa el digest con las mismas funciones puras de evolution.js —
+   la oráculo recibe los digests como input, igual que la composición
+   real (determinismo bit a bit). La navegación real es por clics DOM,
+   nunca PCF.app.open.
 
    Sale con código 1 si hay errores. Uso:
      node tools/visual/smoke-traspasos.mjs [url] */
@@ -56,10 +61,7 @@ const runtimeProxy = madSeed.squad.map((p, i) => ({
   med: Math.round((p.pcf || {}).media || 65), age: p.age_in_season, nat: p.nationality,
   f: p.f || null, params: (p.pcf || {}).params || null,
 }));
-const oracle1 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1);
-const oracle2 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2);
-const moves1 = oracle1.moves || [];
-const moves2 = oracle2.moves || [];
+
 /* orden top-3 como en packboot: media desc, nombre asc */
 const topOracle = arr => arr.slice().sort((a, b) => (b.med - a.med) || String(a.name).localeCompare(String(b.name))).slice(0, 3);
 /* multiset (pos,med) por club de la composición oráculo */
@@ -71,30 +73,37 @@ const multisetPorClub = oracle => {
   });
   return out;
 };
-const multi1 = multisetPorClub(oracle1);
-const multi2 = multisetPorClub(oracle2);
-/* invariantes del diseño sobre la oráculo del verano 1 */
-const inv = {
-  count1: moves1.length,
-  cuarentenaRoto: moves1.filter(m => m.from === MAD_QID || m.to === MAD_QID).length,
-  jovenesRotos: moves1.filter(m => (m.age || 30) <= 21).length,
-  top1: topOracle(moves1).map(m => ({ name: m.name.toLowerCase(), med: m.med })),
-  count2: moves2.length,
-};
-/* persistencia: jugadores movidos en 2001 que en la composición de 2002
-   SIGUEN en el club destino de aquel verano (no se movieron otra vez) —
-   la prueba de la acumulación. */
 const clubDe = (oracle, idJug) => {
   for (const c of oracle.pack.clubs) {
     if ((c.squad || []).some(p => (p.qid || p.name) === idJug)) return c.club_qid || c.club_wikipedia_title;
   }
   return null;
 };
-const persistentes = moves1
-  .map(m => ({ m, id: m.qid || m.name }))
-  .filter(x => clubDe(oracle2, x.id) === x.m.to)
-  .slice(0, 4)
-  .map(x => ({ id: x.id, to: x.m.to, pos: x.m.pos, med: null }));
+
+/* Extracción de la cosecha en vivo (slice 12) — las mismas entradas que
+   packboot lee del estado de league.js en la transición. La oráculo las
+   convierte en digest con las funciones puras compartidas. */
+const extraerCosecha = async page => page.evaluate(() => {
+  const L = PCF.league, D = PCF.DATA, S = L.state;
+  return {
+    teams: (D.teams || []).map(t => t.id),
+    leaguePlayers: D.leaguePlayers || {},
+    pstats: S.pstats || {},
+    userTeam: L.U,
+    userSquadLite: (S.squad || []).map(p => ({ short: p.short, pos: p.pos, med: p.med })),
+    jornadas: (S.results || []).length,
+    userFull: (S.squad || []).map(p => {
+      const st = (S.stats || {})[p.id] || {};
+      const rt = (S.ratings || {})[p.id] || {};
+      return { id: p.id, pos: p.pos, age: p.age, pj: st.pj || 0, g: st.g || 0, notaN: rt.n || 0, notaSum: rt.sum || 0 };
+    }),
+  };
+});
+const digestDe = ext => EVP.rivalDigest({
+  teams: ext.teams, leaguePlayers: ext.leaguePlayers, pstats: ext.pstats,
+  userTeam: ext.userTeam, userSquad: ext.userSquadLite,
+});
+const userAdjDe = ext => EVP.userAdjustments({ squad: ext.userFull, jornadas: ext.jornadas });
 
 const executablePath = [
   process.env.CHROME_PATH,
@@ -112,12 +121,6 @@ const fails = [];
 const ok = (m) => console.log('  PASS', m);
 const fail = (m) => { fails.push(m); console.log('  FAIL', m); };
 const check = (cond, m) => { if (cond) ok(m); else fail(m); };
-
-console.log('oráculo node: verano 2001 = ' + inv.count1 + ' movimientos, verano 2002 = ' + inv.count2);
-check(inv.count1 >= 15, 'oráculo: el mercado del primer verano tiene volumen de liga viva (' + inv.count1 + ' movimientos — la banda real medida es 30-76 con la era 2000 en la parte baja)');
-check(inv.cuarentenaRoto === 0, 'oráculo: cuarentena del club del usuario — ningún movimiento toca al Madrid');
-check(inv.jovenesRotos === 0, 'oráculo: ningún movido con ≤21 años (sin cesiones en v1)');
-check(persistentes.length >= 2, 'oráculo: hay movidos de 2001 que persisten en su destino en la composición de 2002 (' + persistentes.length + ' casos de control)');
 
 const launch = executablePath ? { executablePath, headless: true } : { channel: 'msedge', headless: true };
 const browser = await chromium.launch(launch);
@@ -157,6 +160,23 @@ await page.evaluate(() => {
   while (!L.over && guard-- > 0) L.playNext();
 });
 ok('temporada T1 simulada completa sin fichajes del usuario');
+
+/* cosecha en vivo de la T1 — alimenta la oráculo del verano 2001 */
+const ext1 = await extraerCosecha(page);
+const mdigest = { 2001: digestDe(ext1) };
+const oracle1 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2001, [], 1, { digests: mdigest, userAdj: userAdjDe(ext1) });
+const moves1 = oracle1.moves || [];
+const multi1 = multisetPorClub(oracle1);
+const inv = {
+  count1: moves1.length,
+  cuarentenaRoto: moves1.filter(m => m.from === MAD_QID || m.to === MAD_QID).length,
+  jovenesRotos: moves1.filter(m => (m.age || 30) <= 21).length,
+  top1: topOracle(moves1).map(m => ({ name: m.name.toLowerCase(), med: m.med })),
+};
+console.log('oráculo node: verano 2001 = ' + inv.count1 + ' movimientos (digest vivo de ' + Object.keys(mdigest[2001]).length + ' entradas)');
+check(inv.count1 >= 15, 'oráculo: el mercado del primer verano tiene volumen de liga viva (' + inv.count1 + ' movimientos — la banda real medida es 30-76 con la era 2000 en la parte baja)');
+check(inv.cuarentenaRoto === 0, 'oráculo: cuarentena del club del usuario — ningún movimiento toca al Madrid');
+check(inv.jovenesRotos === 0, 'oráculo: ningún movido con ≤21 años (sin cesiones en v1)');
 
 /* transición — la página recarga sola */
 await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
@@ -260,6 +280,22 @@ await page.evaluate(() => {
   while (!L.over && guard-- > 0) L.playNext();
 });
 ok('temporada T+1 simulada completa');
+
+/* cosecha en vivo de la T+1 — se suma a la memoria y alimenta la
+   oráculo de los dos veranos */
+const ext2 = await extraerCosecha(page);
+mdigest[2002] = digestDe(ext2);
+const oracle2 = EVP.evolvePack(seed, runtimeProxy, MAD_QID, 2002, [], 2, { digests: mdigest, userAdj: userAdjDe(ext2) });
+const moves2 = oracle2.moves || [];
+const multi2 = multisetPorClub(oracle2);
+const persistentes = moves1
+  .map(m => ({ m, id: m.qid || m.name }))
+  .filter(x => clubDe(oracle2, x.id) === x.m.to)
+  .slice(0, 4)
+  .map(x => ({ id: x.id, to: x.m.to, pos: x.m.pos, med: null }));
+console.log('oráculo node: verano 2002 = ' + moves2.length + ' movimientos');
+check(persistentes.length >= 2, 'oráculo: hay movidos de 2001 que persisten en su destino en la composición de 2002 (' + persistentes.length + ' casos de control)');
+
 await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
 await page.waitForTimeout(800);
 await Promise.all([
@@ -284,8 +320,8 @@ const t3 = await page.evaluate((persistentes) => {
 }, persistentes);
 if (!t3) { console.log('FATAL: la T+2 no arrancó'); process.exit(1); }
 check(t3.season === '2002/2003', 'la T+2 arranca en 2002/2003');
-check(t3.transfers && t3.transfers.count === inv.count2,
-  'el count del verano 2002 es EXACTO contra la oráculo (' + (t3.transfers ? t3.transfers.count : '?') + ' == ' + inv.count2 + ')');
+check(t3.transfers && t3.transfers.count === moves2.length,
+  'el count del verano 2002 es EXACTO contra la oráculo (' + (t3.transfers ? t3.transfers.count : '?') + ' == ' + moves2.length + ')');
 
 /* composición de la T+2 bit a bit — la acumulación entera del mercado */
 const cmp2 = [];

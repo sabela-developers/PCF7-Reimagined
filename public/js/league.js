@@ -588,6 +588,23 @@ PCF.league = (() => {
           { name: x.name, to: x.to, from: x.from, p: conPrecio ? moneyOf(x.price) : 0 }, 'Liga');
       });
     }
+    /* Los brotes y estancamientos del verano (slice 12): SOLO los ±2 —
+         el grueso silencioso de la modulación por rendimiento se nota en
+         las medias del mercado y de la base de datos, no en el diario.
+         Los tuyos se siembran primero y el rival después, para que la
+         revelación de la liga quede arriba. */
+    if (D.offseason && Array.isArray(D.offseason.brokes) && D.offseason.brokes.length) {
+      D.offseason.brokes.filter(b => b.mine).forEach(b => {
+        addNews(b.kind === 'brote'
+          ? '{name} da un salto de nivel tras cuajar una temporada excelente.'
+          : 'La temporada de {name} es para olvidar: ni la prensa ni los números le respaldan y su progresión se resiente.',
+          { name: b.name }, 'Club');
+      });
+      D.offseason.brokes.filter(b => !b.mine).forEach(b => {
+        addNews('{name} cuaja una temporada excelente en el {club} y da un salto de nivel evidente.',
+          { name: b.name, club: b.club }, 'Liga');
+      });
+    }
     {
       const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));
       addNews('La directiva aprueba un presupuesto de {n} millones de {u} para fichajes.', { n: eu ? Math.round(D.startBudget * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(D.startBudget * PCF.moneyEraK())), u: '@' + (eu ? 'euros' : 'pesetas') }, 'Club');

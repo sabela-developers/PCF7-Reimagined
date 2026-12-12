@@ -1,3 +1,79 @@
+## SLICE 12 IMPLEMENTADO Y VERIFICADO — EVOLUCIÓN DE MEDIAS POR RENDIMIENTO (2026-12-13 noche II)
+
+Tanda de implementación completa del slice 12 de entre-temporadas, con los
+parámetros cerrados de la medición de brazos (commit 8cc823b) aplicados al
+pie de la letra. La curva FIFA manda y el rendimiento de la temporada jugada
+modula — el mundo ya cuenta su crónica en las medias.
+
+HECHO:
+- `public/js/evolution.js` — el paso modulado: `evolvePlayer(p, pos, adj)`
+  suma el ajuste entero al dm que alimenta evolveParams (NO post-hoc), con
+  cap [−4,+5], pot techo duro, suelo 0 en CRECIMIENTO, techo +1 en DECLIVE;
+  sin adj es bit a bit la curva de siempre. La gramática de nombres
+  (shortName/displayName) vive aquí como verdad única — packboot delega.
+  `evolveStep` consume el digest del año del paso (memoria por
+  `ctx.digests`); funciones puras `rivalDigest`/`userAdjustments` (la misma
+  matemática del instrumento de medición — cuantiles interpolados sobre
+  TODA la población, ausencia en pstats = 0 goles, guardas y mínimos
+  cerrados).
+- `public/js/packboot.js` — `cosecharRendimiento()` lee el estado vivo de
+  league.js en la transición (app.js NO tocado); la memoria viaja en
+  `payload.mdigest` por año de paso (patrón comp); los brokes ±2 se
+  construyen resolviendo contra el mundo COMPUESTO.
+- `public/js/league.js` — noticias de verano de brote/estancamiento SOLO
+  para los ±2 (rivales solo brotes — el suelo rival es −1), gramática
+  factual de la casa, categoría Club/Liga. i18n de las 3 plantillas en los
+  7 idiomas del patrón del slice 11 + cierre de la huérfana «Dorsales»
+  (venía del trasplante de pantallas): `tools/_orphan-i18n.mjs` SIN
+  HALLAZGOS.
+- Harness propio `tools/visual/smoke-medias-rendimiento.mjs` — 45/45:
+  umbrales exactos del digest en población sintética, escalera de la señal
+  rica caso a caso, caps del paso, control negativo bit a bit, composición
+  cableada con digest vivo extraído por evaluate (15 de 16 clubes difieren
+  de la curva pura — la modulación muerde), señal rica end-to-end con
+  cirugía de stats (Casillas titular +5 vs Pavón en blanco +2, ambos
+  EXACTOS contra la oráculo), noticias ±2 e i18n vivo.
+- Harnesses cableados actualizados al patrón del digest vivo (extracción
+  por evaluate antes de cada transición, oráculo alimentada con la memoria):
+  smoke-traspasos 27/27, smoke-economia-ia 26/26,
+  smoke-entretemporada-multiple 25/25, smoke-mercado 51/51.
+- DECISIÓN DOCUMENTADA: el −2 (desastre) SOLO existe en la señal rica del
+  usuario (prensa relativa ≤ −0.9 con mínimo de partidos + modificador de
+  sequía) — la evidencia lo sostiene; en el digest rival no existe. Los
+  umbrales exactos de la señal rica (escalera de minutos 0.55/0.30/0.10,
+  prensa relativa ±0.4/±0.9, mínimo pj ≥ max(4, ceil(jornadas×0.2))) están
+  íntegros en ENTRE-TEMPORADAS.md slice 12 IMPLEMENTADO.
+- INVARIANZA descubierta: los conteos de debuts de la regeneración de
+  cantera son estructuralmente invariantes al digest (verificado con digest
+  extremo ±2 en toda la población) — smoke-cantera-regen no necesitó
+  cambios.
+
+REGRESIÓN COMPLETA VERDE: batería del mundo vivo entera (economia-ia 26/26,
+traspasos 27/27, entretemporada 13/13, entretemporada-cantera 24/24,
+entretemporada-multiple 25/25, entretemporada-ascensos 40/40,
+cantera-regen 24/24, continuidad 31/31, economia-segunda 25/25, contratos
+PASS TOTAL, mercado 51/51, grabación verde, filial verde, retro verde) +
+npm test 18/18 en solo + npm run build + huérfanas i18n sin hallazgos.
+Los cambios en league.js/packboot.js no tocan nada que los harnesses de
+pantallas consuman (solo la siembra de noticias de offseason y la memoria
+del payload — la batería entera arranca carreras y transiciona sin un solo
+error JS).
+
+COORDINACIÓN: no se tocó ni app.js ni nada de pantallas — la cosecha vive
+entera en packboot/league. La sesión paralela sigue libre para su trabajo.
+
+SIGUIENTE TANDA DE ESTA LÍNEA (en orden, leyendo ENTRE-TEMPORADAS.md):
+1. El tronco de entre-temporadas queda CON LOS 12 SLICES CERRADOS (0-12).
+   La cola viva del documento manda: deudas documentadas de los slices
+   (renovación de contratos como decisión del jugador — necesita UI;
+   reputación sin consumidores; la dispersión prime 0.68 vs realidad 2.4
+   como deuda de señal rival; cesiones de ≤21) — NINGUNA se implementa sin
+   decisión de diseño medida antes, siguiendo el protocolo del tronco.
+2. Si hay petición expresa del usuario en este documento o en los relevos
+   de pantallas, manda ella sobre cualquier cola.
+
+---
+
 ## SLICE 12 — MEDICIÓN DE BRAZOS EJECUTADA, PARÁMETROS CERRADOS (2026-12-12 tarde III)
 
 Tanda de medición de brazos del slice 12 (paso obligatorio previo a la

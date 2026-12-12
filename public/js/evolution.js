@@ -88,14 +88,33 @@ PCF.evolution = (() => {
   }
 
   /* Evoluciona UN jugador en forma de pack un año. Devuelve null si se
-     retira — el mundo lo pierde y la noticia lo llora. */
-  function evolvePlayer(p, pos) {
+     retira — el mundo lo pierde y la noticia lo llora.
+     adj (slice 12): el ajuste entero del rendimiento de la temporada que
+     acaba de cerrarse, ya computado en la cosecha (los cuantiles NO se
+     recomputan aquí — el digest es un input, determinismo bit a bit).
+     Entra en el dm que alimenta evolveParams (NO post-hoc): se suma al
+     delta de la curva con las reglas cerradas del diseño — cap total
+     anual [−4,+5], potencial_max techo duro, en CRECIMIENTO el total
+     nunca baja de 0 (el estancamiento es el borde honesto) y en DECLIVE
+     nunca sube de +1 (el veterano que aguanta). Sin adj todo es bit a
+     bit como siempre: la curva pura ya cumple esas cotas por dentro. */
+  function evolvePlayer(p, pos, adj) {
     const age = (p.age_in_season != null ? p.age_in_season : 30) + 1;
     if (age >= retirementAge(p, pos)) return null;
     const pcf = { ...(p.pcf || {}) };
     const qid = p.qid || p.name;
-    const dm = medStep(pcf, age, pos, qid);
-    const med = clamp(Math.round((pcf.media || 65) + dm), 40, 99);
+    const phase = pcf.career_phase || (age <= 23 ? 'CRECIMIENTO' : age <= 30 ? 'PRIME' : 'DECLIVE');
+    const dmCurve = medStep(pcf, age, pos, qid);
+    let dm = dmCurve;
+    if (adj) {
+      dm = clamp(dmCurve + adj, -4, 5);
+      if (phase === 'CRECIMIENTO') dm = Math.max(dm, 0);
+      if (phase === 'DECLIVE') dm = Math.min(dm, 1);
+    }
+    const pot = Math.round(pcf.potencial_max || Math.round(pcf.media || 65));
+    let med = Math.round(pcf.media || 65) + dm;
+    if (dm > 0) med = Math.min(med, pot);
+    med = clamp(med, 40, 99);
     pcf.media = med;
     pcf.params = evolveParams(pcf.params, dm, age);
     // la fase se reevalúa con la edad nueva: el tiempo pasa para todos
@@ -107,11 +126,69 @@ PCF.evolution = (() => {
     };
   }
 
+  /* ==================================================================
+     GRAMÁTICA DE NOMBRES DE JUGADOR (trasladada aquí en el slice 12 —
+     antes vivía duplicada en packboot): es la verdad única del short y
+     el display porque la composición la necesita para resolver las
+     claves club|short del digest de rendimiento contra las plantillas
+     del pack, y las oráculos en node evalúan solo evolution.js.
+     packboot delega en estas mismas funciones — una sola gramática.
+     Las reglas están documentadas en packboot (comentario del bloque
+     de nombres) y validadas contra plantillas reales.
+     ================================================================== */
+  const PARTICLES = new Set(['de', 'del', 'van', 'von', 'da', 'dos', 'di', 'la', 'le', 'el', 'der', 'den', 'ten']);
+  const COMMON_SURNAMES = new Set([
+    'garcía', 'fernández', 'gonzález', 'rodríguez', 'lópez', 'martínez', 'sánchez', 'pérez',
+    'gómez', 'jiménez', 'ruiz', 'hernández', 'díaz', 'moreno', 'muñoz', 'álvarez', 'romero',
+    'alonso', 'gutiérrez', 'navarro', 'torres', 'domínguez', 'vázquez', 'serrano', 'ramos', 'gil',
+    'silva', 'santos', 'oliveira', 'souza', 'rodrigues', 'ferreira', 'alves', 'pereira', 'lima',
+    'gomes', 'costa', 'ribeiro', 'martins', 'carvalho', 'lopes', 'soares', 'fernandes', 'nunes',
+    'mendes', 'barbosa', 'araújo', 'conceição', 'dias'
+  ]);
+  const GIVEN_LAST = new Set([
+    'carlos', 'roberto', 'luís', 'luis', 'josé', 'jose', 'paulo', 'marcos', 'joão', 'joao',
+    'tiago', 'pedro', 'miguel', 'andré', 'andre', 'rafael', 'antonio', 'manuel', 'francisco',
+    'fernando', 'alberto', 'césar', 'cesar', 'daniel', 'david', 'ricardo', 'sergio', 'sérgio',
+    'rui', 'jorge', 'eduardo', 'gabriel', 'lucas', 'mateus', 'matheus', 'vinícius', 'vinicius',
+    'gustavo', 'felipe', 'filipe', 'igor', 'everton', 'leandro', 'renato', 'fábio', 'fabio',
+    'flávio', 'flavio', 'cláudio', 'claudio', 'rogério', 'henrique', 'diego', 'alexandre', 'bruno'
+  ]);
+
+  function analyzeName(full) {
+    const words = String(full || '').trim().split(/\s+/).filter(Boolean);
+    let ci = words.length - 1;
+    while (ci - 1 >= 0 && PARTICLES.has(words[ci - 1].toLowerCase())) ci--;
+    return { words, ci, last: (words[words.length - 1] || '').toLowerCase() };
+  }
+
+  const isCompound = a => a.words.length > 1 && GIVEN_LAST.has(a.last);
+  const isCommonSurname = a => a.words.length === 2 && a.ci === 1 && COMMON_SURNAMES.has(a.last);
+
+  function shortName(full) {
+    const a = analyzeName(full);
+    if (!a.words.length) return '?';
+    if (a.words.length === 1) return a.words[0];
+    if (isCompound(a) || isCommonSurname(a)) return a.words.join(' ');
+    return a.words.slice(a.ci).join(' ');
+  }
+
+  function displayName(full) {
+    const a = analyzeName(full);
+    if (a.words.length < 2) return a.words.join(' ') || '?';
+    if (isCompound(a) || isCommonSurname(a)) return a.words.join(' ');
+    const head = a.words.slice(0, a.ci).join(' ');
+    const tail = a.words.slice(a.ci).join(' ').toUpperCase();
+    return head ? head + ' ' + tail : tail;
+  }
+
   return {
     hash,
     retirementAge,
     medStep,
     evolvePlayer,
+    shortName,
+    displayName,
+    analyzeName,
   };
 })();
 
@@ -479,11 +556,25 @@ PCF.evolution.pack = (() => {
        qid; el filtro por nombre solo muerde en sintéticos, que no tienen
        qid por construcción, así que no hay falsos positivos). Sin ctx el
        paso es el de los slices 1-3 (retrocompatible con los harnesses
-       que lo ejercitan por evolvePack, que siempre lo construye). */
+       que lo ejercitan por evolvePack, que siempre lo construye).
+     · ctx.digests (slice 12): memoria de rendimiento por año de paso —
+       { año: { 'clubqid|short': ajuste } } con el ajuste entero YA
+       computado en la cosecha de cada transición (los cuantiles no se
+       recomputan nunca aquí: el digest es input, determinismo bit a
+       bit). El paso de año Y consume digests[Y]: la modulación muerde
+       en el envejecimiento, ANTES del mercado, cuando el jugador aún
+       está en el club de la temporada jugada. La resolución reproduce
+       la gramática shortName del motor sobre los nombres raw del pack —
+       exacta porque los shorts de la liga viva se derivan con la misma
+       gramática; las claves que no reconcilian (traspasados al usuario
+       a mitad de temporada, legados) se caen honestas: sin señal, sin
+       ajuste. Sin digest para el año: curva pura, exactamente el
+       comportamiento de siempre. */
   function evolveStep(pack, year, userClubKey, mine, ctx) {
     const retired = [];
     const debuts = [];
     const mineNames = (ctx && ctx.mineNames) || null;
+    const digestYear = (ctx && ctx.digests && year != null) ? (ctx.digests[year] || ctx.digests[String(year)] || null) : null;
     const esMio = (p) => {
       if (p.qid) return mine.has(p.qid);
       return !!(mineNames && mineNames.has(String(p.name || '').toLowerCase()));
@@ -493,7 +584,8 @@ PCF.evolution.pack = (() => {
       const squad = [];
       (c.squad || []).forEach(p => {
         if (esMio(p)) return;                              // ahora es tuyo: unicidad
-        const evolved = EV.evolvePlayer(p, p.position);
+        const adj = digestYear ? (digestYear[key + '|' + EV.shortName(p.name)] || 0) : 0;
+        const evolved = EV.evolvePlayer(p, p.position, adj);
         if (!evolved) {
           retired.push({ name: p.name, age: (p.age_in_season || 30) + 1, pos: p.position, med: Math.round((p.pcf || {}).media || 0), mine: false, club: key });
           return;
@@ -669,6 +761,16 @@ PCF.evolution.pack = (() => {
     mineNames.forEach(nm => taken.add(nm));
     ((opts && opts.extraTaken) || []).forEach(nm => taken.add(String(nm || '').toLowerCase()));
     const ctx = { pool, taken, mineNames };
+    /* Slice 12 — memoria de rendimiento: opts.digests es { año: entradas }
+       con el ajuste entero ya cosechado en cada transición; el paso k usa
+       el digest del año que le corresponde (se lee dentro de evolveStep).
+       opts.userAdj lleva los ajustes de la señal rica del usuario por id
+       de runtime: la conciliación los aplica una sola vez al final y el
+       efecto queda horneado en la media — sin memoria nueva, como el
+       entrenamiento del slice 8. Carreras legadas sin digest: curva pura
+       bit a bit, exactamente el comportamiento de siempre. */
+    if (opts && opts.digests) ctx.digests = opts.digests;
+    const userAdj = (opts && opts.userAdj) || null;
 
     /* 1. la composición del mundo: n pasos anuales sobre la semilla. El año
        de cada paso se cuenta hacia atrás desde el objetivo: el paso k
@@ -698,7 +800,7 @@ PCF.evolution.pack = (() => {
       const qid = qidOf(rp.id);
       const orig = (qid && idx.byQid[qid]) || idx.byName[rp.raw || rp.name] || null;
       const shaped = toPackShape(rp, orig);
-      const evolved = EV.evolvePlayer(shaped, rp.pos);
+      const evolved = EV.evolvePlayer(shaped, rp.pos, userAdj ? (userAdj[rp.id] || 0) : 0);
       if (!evolved) {
         retired.push({ name: rp.name, age: (rp.age || 30) + 1, pos: rp.pos, med: rp.med, mine: true });
         return;
@@ -990,10 +1092,191 @@ PCF.evolution.pack = (() => {
     return retired;
   }
 
+  /* ==================================================================
+     COSECHA DEL RENDIMIENTO (slice 12) — las funciones puras que leen
+     la temporada que acaba de cerrarse y la convierten en ajustes
+     enteros de evolución. Son puras de sus entradas para que la oráculo
+     en node las reproduzca bit a bit: el juego las alimenta desde el
+     estado vivo en la transición y los harnesses extraen las mismas
+     entradas por evaluate. Diseño y parámetros cerrados por la medición
+     de brazos en docs/ENTRE-TEMPORADAS.md (slice 12) — no mover sin
+     volver a medir.
+     ================================================================== */
+
+  /* Cuantil interpolado — la misma matemática exacta del instrumento de
+     medición (mide-medias-brazos): el digest de producción reproduce lo
+     medido, no una aproximación nueva. */
+  const pctInt = (xs, q) => {
+    if (!xs.length) return 0;
+    const s = xs.slice().sort((a, b) => a - b);
+    const i = clamp((q / 100) * (s.length - 1), 0, s.length - 1);
+    const lo = Math.floor(i), hi = Math.ceil(i);
+    return s[lo] + (s[hi] - s[lo]) * (i - lo);
+  };
+
+  /* Parámetros cerrados del brazo ganador q5x: umbrales autoadaptativos
+     por cuantiles de la demarcación sobre TODA la población de la
+     temporada simulada (ceros incluidos), con mínimos absolutos de
+     honestidad, excelencia rarísima en el extremo p97, negativos solo en
+     MED/DEL con guarda de expectativa (la sequía solo es señal si la
+     media está en la mitad alta de la demarcación — el suplente sin
+     goles es no-temporada, inhonesto castigarla), porteros fuera y suelo
+     rival −1 (el −2 queda para la señal rica del usuario). */
+  const PAR_RIVAL = {
+    qHi: 80, qLo: 20, qEx: 97,
+    minHi: { DEF: 3, MED: 4, DEL: 7 },
+    minEx: { DEF: 5, MED: 7, DEL: 11 },
+  };
+
+  /* rivalDigest(input) — el digest de UNA temporada cerrada, jugadores
+     de campo de los clubes rivales de la liga jugada. input:
+       · teams: ids de los equipos de la liga viva (la división jugada)
+       · leaguePlayers: { teamId: [{ s, pos, med }] } — el índice ligero
+       · pstats: { 'teamId|short': { g, ... } } — la carrera Pichichi
+       · userTeam: id del club del usuario (excluido del digest: su
+         plantilla recibe la señal rica en la conciliación)
+       · userSquad: [{ short, pos, med }] — la plantilla viva del
+         usuario, solo para la POBLACIÓN de los cuantiles (la liga que
+         se jugó incluye al usuario — la autoadaptación es honesta)
+     Devuelve { 'clubqid|short': ajuste } solo con ajustes ≠ 0 (digest
+     compacto). Los sintéticos de ascensos entran en la población si
+     están en la liga (son parte de la realidad jugada) pero sus claves
+     nunca se consumen: su evolución va por otra vía — las entradas que
+     les caigan son inertes, documentado en el diseño. */
+  function rivalDigest(input) {
+    const teams = (input && input.teams) || [];
+    const leaguePlayers = (input && input.leaguePlayers) || {};
+    const pstats = (input && input.pstats) || {};
+    const userTeam = input && input.userTeam;
+    const pobl = { DEF: [], MED: [], DEL: [] };
+    const meds = { DEF: [], MED: [], DEL: [] };
+    const filas = [];   // { team, short, pos, med, g }
+    const meter = (team, s, pos, med) => {
+      if (pos === 'POR' || !pobl[pos]) return;
+      const g = ((pstats[team + '|' + s]) || {}).g || 0;
+      pobl[pos].push(g);
+      meds[pos].push(Math.round(med || 60));
+      filas.push({ team, short: s, pos, med: Math.round(med || 60), g });
+    };
+    teams.forEach(t => {
+      if (t === userTeam) {
+        ((input && input.userSquad) || []).forEach(p => meter(t, p.short, p.pos, p.med));
+        return;
+      }
+      (leaguePlayers[t] || []).forEach(pl => meter(t, pl.s, pl.pos, pl.med));
+    });
+    const umb = {};
+    ['DEF', 'MED', 'DEL'].forEach(pos => {
+      umb[pos] = {
+        hi: pctInt(pobl[pos], PAR_RIVAL.qHi),
+        lo: pctInt(pobl[pos], PAR_RIVAL.qLo),
+        ex: pctInt(pobl[pos], PAR_RIVAL.qEx),
+        mediana: pctInt(meds[pos], 50),
+      };
+    });
+    const digest = {};
+    filas.forEach(f => {
+      if (f.team === userTeam) return;
+      const u = umb[f.pos];
+      let adj = 0;
+      if (f.g >= Math.max(u.ex, PAR_RIVAL.minEx[f.pos])) adj = 2;
+      else if (f.g >= Math.max(u.hi, PAR_RIVAL.minHi[f.pos])) adj = 1;
+      else if ((f.pos === 'MED' || f.pos === 'DEL') && f.g <= u.lo && f.med >= u.mediana) adj = -1;
+      if (adj) digest[f.team + '|' + f.short] = adj;
+    });
+    return digest;
+  }
+
+  /* userAdjustments(input) — la señal rica de la plantilla del usuario.
+     input:
+       · squad: [{ id, pos, age, pj, g, notaN, notaSum }] — pj/g de las
+         stats de temporada y notaN/notaSum del agregado de prensa
+       · jornadas: jornadas de liga jugadas (el denominador de la casa —
+         las copas suman uso en el numerador: «cuánto te usa el míster»)
+     Devuelve { id: ajuste } con ajustes ≠ 0.
+     Reglas cerradas en la implementación (documentadas en el slice — la
+     medición de brazos era rival; estas son decisión de diseño con las
+     mismas caps y bandas):
+       · mínimo de partidos para la señal de RENDIMIENTO (prensa/goles):
+         pj ≥ max(4, ceil(jornadas × 0.2)) — sin él no hay juicio: la
+         lesión larga es no-temporada, no fracaso.
+       · CRECIMIENTO (≤23): mandan los minutos — share pj/jornadas.
+         La escalera es causalidad de desarrollo, no veredicto de
+         rendimiento, así que muerde incluso sin el mínimo: un año en
+         blanco frena al joven en la realidad igual que aquí (y el suelo
+         0 del paso garantiza que nunca PIERDE media por ello):
+           share ≥ 0.55 → +1; sube a +2 si la prensa relativa ≥ +0.5 o
+             los goles llegan al mínimo de excelencia de la demarcación
+             (la explosión con evidencia — rarísima);
+           0.30–0.55 → 0 (rotación: la curva sola);
+           0.10–0.30 → −1 (poco uso: desarrollo frenado);
+           < 0.10 → −2 (año en blanco — nunca punitivo: el suelo de la
+             fase lo deja en estancamiento, no en pérdida).
+       · PRIME/DECLIVE: manda la nota de prensa relativa a la plantilla
+         (autoadaptativa a la fuerza del equipo — el 6.4 del Numancia
+         vale lo que el 6.4 del Madrid), con el mínimo de partidos:
+           notaRel ≥ +0.9 → +2; ≥ +0.4 → +1; ≤ −0.9 → −2; ≤ −0.4 → −1.
+           Goles como modificador: ≥ mínimo de excelencia sube un paso;
+           sequía total (0 goles) en MED/DEL con nota negativa baja un
+           paso. Cap final [−2,+2]. El −2 (desastre) SOLO existe aquí
+           porque la evidencia lo sostiene: prensa y números de acuerdo,
+           con minutos suficientes — decisión documentada en el slice.
+           Sin prensa agregada en toda la plantilla (saves legados sin
+           notas): degradación honesta, solo el modificador de goles.
+       · Porteros del usuario SÍ modulados aquí (la nota de prensa es
+         lectura individual, no la señal gc/pj contaminada del equipo —
+         el veto de porteros es solo para el digest rival). */
+  function userAdjustments(input) {
+    const squad = (input && input.squad) || [];
+    const jornadas = Math.max(1, (input && input.jornadas) || 1);
+    const minPj = Math.max(4, Math.ceil(jornadas * 0.2));
+    const notaDe = x => (x.notaN > 0 ? x.notaSum / x.notaN : null);
+    const pool = squad.filter(x => (x.pj || 0) >= minPj && notaDe(x) != null).map(notaDe);
+    const ref = pool.length ? pool.reduce((a, b) => a + b, 0) / pool.length : null;
+    const out = {};
+    squad.forEach(x => {
+      const pj = x.pj || 0;
+      const g = x.g || 0;
+      const pos = x.pos;
+      const age = x.age == null ? 25 : x.age;
+      const nota = notaDe(x);
+      const notaRel = (nota != null && ref != null) ? nota - ref : null;
+      let adj = 0;
+      if (age <= 23) {
+        /* CRECIMIENTO: la escalera de minutos — causalidad de desarrollo */
+        const share = pj / jornadas;
+        if (share >= 0.55) {
+          adj = 1;
+          const excepcional = (notaRel != null && notaRel >= 0.5) || (PAR_RIVAL.minEx[pos] != null && g >= PAR_RIVAL.minEx[pos]);
+          if (excepcional) adj = 2;
+        } else if (share >= 0.30) adj = 0;
+        else if (share >= 0.10) adj = -1;
+        else adj = -2;
+      } else {
+        /* PRIME/DECLIVE: la prensa relativa manda, con mínimo de partidos */
+        if (pj < minPj) adj = 0;
+        else if (notaRel == null) {
+          /* sin evidencia de prensa: solo los goles objetivos hablan */
+          adj = (PAR_RIVAL.minEx[pos] != null && g >= PAR_RIVAL.minEx[pos]) ? 1 : 0;
+        } else {
+          if (notaRel >= 0.9) adj = 2;
+          else if (notaRel >= 0.4) adj = 1;
+          else if (notaRel <= -0.9) adj = -2;
+          else if (notaRel <= -0.4) adj = -1;
+          if (PAR_RIVAL.minEx[pos] != null && g >= PAR_RIVAL.minEx[pos]) adj += 1;
+          else if ((pos === 'MED' || pos === 'DEL') && g === 0 && adj < 0) adj -= 1;
+          adj = Math.max(-2, Math.min(2, adj));
+        }
+      }
+      if (adj) out[x.id] = adj;
+    });
+    return out;
+  }
+
   return {
     evolvePack, evolveStep, transferMarket, strengthOfSquad, nextSeasonLabel, qidOf, indexPack, debutMed,
     initComposition, rotateComposition, namePoolOf, genSyntheticSquad, evolveSynSquads,
-    regenYouth,
+    regenYouth, rivalDigest, userAdjustments,
   };
 })();
 

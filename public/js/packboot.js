@@ -228,59 +228,13 @@ PCF.packboot = (() => {
      El fallo de las reglas 2-3 siempre cae hacia el nombre completo, que
      nunca es incorrecto — solo más largo.
   --------------------------------------------------------------------- */
-  const PARTICLES = new Set(['de', 'del', 'van', 'von', 'da', 'dos', 'di', 'la', 'le', 'el', 'der', 'den', 'ten']);
-
-  // Apellidos tan comunes que no identifican por sí solos (es + pt).
-  const COMMON_SURNAMES = new Set([
-    'garcía', 'fernández', 'gonzález', 'rodríguez', 'lópez', 'martínez', 'sánchez', 'pérez',
-    'gómez', 'jiménez', 'ruiz', 'hernández', 'díaz', 'moreno', 'muñoz', 'álvarez', 'romero',
-    'alonso', 'gutiérrez', 'navarro', 'torres', 'domínguez', 'vázquez', 'serrano', 'ramos', 'gil',
-    'silva', 'santos', 'oliveira', 'souza', 'rodrigues', 'ferreira', 'alves', 'pereira', 'lima',
-    'gomes', 'costa', 'ribeiro', 'martins', 'carvalho', 'lopes', 'soares', 'fernandes', 'nunes',
-    'mendes', 'barbosa', 'araújo', 'conceição', 'dias'
-  ]);
-
-  // Nombres de pila latinos frecuentes como ÚLTIMA palabra: señal de
-  // compuesto tipo "Roberto Carlos" (doble nombre brasileño/portugués).
-  const GIVEN_LAST = new Set([
-    'carlos', 'roberto', 'luís', 'luis', 'josé', 'jose', 'paulo', 'marcos', 'joão', 'joao',
-    'tiago', 'pedro', 'miguel', 'andré', 'andre', 'rafael', 'antonio', 'manuel', 'francisco',
-    'fernando', 'alberto', 'césar', 'cesar', 'daniel', 'david', 'ricardo', 'sergio', 'sérgio',
-    'rui', 'jorge', 'eduardo', 'gabriel', 'lucas', 'mateus', 'matheus', 'vinícius', 'vinicius',
-    'gustavo', 'felipe', 'filipe', 'igor', 'everton', 'leandro', 'renato', 'fábio', 'fabio',
-    'flávio', 'flavio', 'cláudio', 'claudio', 'rogério', 'henrique', 'diego', 'alexandre', 'bruno'
-  ]);
-
-  function analyzeName(full) {
-    const words = String(full || '').trim().split(/\s+/).filter(Boolean);
-    let ci = words.length - 1;
-    while (ci - 1 >= 0 && PARTICLES.has(words[ci - 1].toLowerCase())) ci--;
-    return { words, ci, last: (words[words.length - 1] || '').toLowerCase() };
-  }
-
-  const isCompound = a => a.words.length > 1 && GIVEN_LAST.has(a.last);
-  const isCommonSurname = a => a.words.length === 2 && a.ci === 1 && COMMON_SURNAMES.has(a.last);
-
-  /* Short base (sin contexto de plantilla). */
-  function shortName(full) {
-    const a = analyzeName(full);
-    if (!a.words.length) return '?';
-    if (a.words.length === 1) return a.words[0];
-    if (isCompound(a) || isCommonSurname(a)) return a.words.join(' ');
-    return a.words.slice(a.ci).join(' ');
-  }
-
-  /* Display estilo PCF: apellido en mayúsculas ("Zinedine ZIDANE",
-     "Robin VAN PERSIE"). Monónimos, compuestos y apellidos comunes se
-     quedan tal cual: el título ya es el nombre común completo. */
-  function displayName(full) {
-    const a = analyzeName(full);
-    if (a.words.length < 2) return a.words.join(' ') || '?';
-    if (isCompound(a) || isCommonSurname(a)) return a.words.join(' ');
-    const head = a.words.slice(0, a.ci).join(' ');
-    const tail = a.words.slice(a.ci).join(' ').toUpperCase();
-    return head ? head + ' ' + tail : tail;
-  }
+  /* La gramática de nombres vive en evolution.js desde el slice 12 (verdad
+     única: la composición la necesita para resolver las claves club|short
+     del digest de rendimiento, y las oráculos en node solo evalúan
+     evolution.js). Aquí quedan los alias — mismo comportamiento bit a bit,
+     validado contra plantillas reales. */
+  const shortName = (PCF.evolution && PCF.evolution.shortName) || (n => String(n || '?'));
+  const displayName = (PCF.evolution && PCF.evolution.displayName) || (n => String(n || '?'));
 
   /* Deshace colisiones de short dentro de una plantilla: los implicados
      pasan al nombre común completo (raw, sin el formato de mayúsculas). */
@@ -964,6 +918,38 @@ PCF.packboot = (() => {
     return go;
   }
 
+  /* Cosecha del rendimiento de la temporada que se cierra (slice 12):
+     lee el estado vivo de league.js (pstats, stats, ratings, plantilla)
+     y lo convierte con las funciones puras de evolution.js en el digest
+     rival por club|short y los ajustes de la señal rica del usuario por
+     id de runtime. Devuelve null fuera de partida de pack o sin liga
+     viva — degradación honesta a curva pura. */
+  function cosecharRendimiento() {
+    if (!window.PCF || !PCF.league || !PCF.league.state || !PCF.evolution || !PCF.evolution.pack) return null;
+    const S = PCF.league.state;
+    const D = PCF.DATA || {};
+    const teams = (D.teams || []).map(t => t.id);
+    if (!teams.length) return null;
+    const EVP2 = PCF.evolution.pack;
+    const rival = EVP2.rivalDigest({
+      teams,
+      leaguePlayers: D.leaguePlayers || {},
+      pstats: S.pstats || {},
+      userTeam: PCF.league.U,
+      userSquad: (S.squad || []).map(p => ({ short: p.short, pos: p.pos, med: p.med })),
+    });
+    const jornadas = (S.results || []).length;
+    const user = EVP2.userAdjustments({
+      jornadas,
+      squad: (S.squad || []).map(p => {
+        const st = (S.stats || {})[p.id] || {};
+        const rt = (S.ratings || {})[p.id] || {};
+        return { id: p.id, pos: p.pos, age: p.age, pj: st.pj || 0, g: st.g || 0, notaN: rt.n || 0, notaSum: rt.sum || 0 };
+      }),
+    });
+    return { rival, user };
+  }
+
   /* ---------------------------------------------------------------------
      CONTINUESEASON — transición entre temporadas (slice 1 de
      entre-temporadas): el pack original se evoluciona un año con la
@@ -1019,7 +1005,29 @@ PCF.packboot = (() => {
         : EVP.initComposition(entry, pack);
       const extraTaken = [];
       Object.values(compPrev.syn || {}).forEach(sq => (sq || []).forEach(p => { if (p && p.name) extraTaken.push(p.name); }));
-      const evolved = PCF.evolution.pack.evolvePack(pack, runtimeSquad, booted.team, targetYear, youthPlus, steps, { extraTaken });
+
+      /* --------------------------------------------------------------
+         COSECHA DEL RENDIMIENTO (slice 12): la temporada que acaba de
+         cerrarse se convierte en ajustes enteros de evolución ANTES de
+         componer — los cuantiles se computan aquí, con la temporada
+         viva, nunca en la composición (determinismo bit a bit: el
+         digest es input). La memoria viaja en el payload por año de
+         paso, patrón comp del slice 3: la temporada cerrada la consume
+         el paso de año targetYear (el último de esta composición); las
+         de temporadas anteriores ya están en la memoria con su año.
+         Carreras legadas sin memoria: los pasos sin digest son curva
+         pura, exactamente el comportamiento de hoy. Vive aquí entero —
+         app.js no se toca: league.js expone el estado y packboot es
+         quien orquesta la transición.
+         -------------------------------------------------------------- */
+      const cosecha = cosecharRendimiento();
+      const mdigest = { ...(prevPayload.mdigest || {}) };
+      if (cosecha && targetYear) mdigest[targetYear] = cosecha.rival;
+      const evolved = PCF.evolution.pack.evolvePack(pack, runtimeSquad, booted.team, targetYear, youthPlus, steps, {
+        extraTaken,
+        digests: Object.keys(mdigest).length ? mdigest : null,
+        userAdj: cosecha ? cosecha.user : null,
+      });
 
       /* --------------------------------------------------------------
          ROTACIÓN DE LA COMPOSICIÓN (slice 3, segunda mitad): la tabla
@@ -1158,6 +1166,11 @@ PCF.packboot = (() => {
       /* La verdad divergente viaja en el payload: la composición de la
          próxima transición parte de aquí, no del registro. */
       payload.comp = { primera: rot.primera, segunda: rot.segunda, div: rot.div, syn };
+      /* La memoria de rendimiento (slice 12) viaja igual: los digest de
+         las temporadas cerradas, por año de paso. Solo se persiste si
+         hay algo — arranques sin cosecha (o sin liga viva) no la llevan
+         y la composición degrada a curva pura. */
+      if (Object.keys(mdigest).length) payload.mdigest = mdigest;
       /* Las retiradas y los debuts del verano viajan en el payload:
          league.js los convierte en noticias del arranque — el mundo llora
          a sus veteranos y anuncia a sus perlas. Los debutantes propios se
@@ -1197,6 +1210,46 @@ PCF.packboot = (() => {
           count: iaMoves.length,
           volume: volumen,
         };
+      }
+      /* Las noticias de brote y estancamiento (slice 12): SOLO los ±2 —
+         el grueso silencioso se nota en las medias del mercado y de la
+         base de datos, no en el diario. Rivales: solo el +2 existe (el
+         suelo rival es −1 por diseño — la señal de goles no sostiene el
+         desastre). Usuario: los dos signos, de la señal rica. La
+         resolución del nombre se hace contra el mundo COMPUESTO (no la
+         semilla): el jugador está donde la composición lo dejó — si el
+         mercado lo movió este verano se busca en toda la liga; si se
+         retiró, no hay noticia de brote (la retirada ya lo cuenta todo).
+         Caídas honestas: sin nombre, sin noticia. */
+      if (cosecha) {
+        const brokes = [];
+        const clubesComp = {};
+        (packFinal.clubs || []).forEach(c => { clubesComp[c.club_qid || c.club_wikipedia_title] = c; });
+        Object.keys(cosecha.rival || {}).forEach(clave => {
+          if (cosecha.rival[clave] !== 2) return;
+          const pipe = clave.indexOf('|');
+          const clubKey = clave.slice(0, pipe);
+          const short = clave.slice(pipe + 1);
+          const enClub = c => ((c && c.squad) || []).find(pl => shortName(pl.name) === short) || null;
+          let pl = enClub(clubesComp[clubKey]);
+          if (!pl) {
+            for (const k2 of Object.keys(clubesComp)) {
+              pl = enClub(clubesComp[k2]);
+              if (pl) break;
+            }
+          }
+          if (!pl) return;   // retirado o caído de la composición: honesto, sin noticia
+          const clubNombre = (clubesComp[clubKey] && clubesComp[clubKey].club_name) || (descMap[clubKey] || {}).name || clubKey;
+          brokes.push({ name: displayName(pl.name), club: aliasClub(clubNombre), kind: 'brote', mine: false });
+        });
+        Object.keys(cosecha.user || {}).forEach(id => {
+          const adj = cosecha.user[id];
+          if (adj !== 2 && adj !== -2) return;
+          const rp = (runtimeSquad || []).find(p => p.id === id);
+          if (!rp) return;
+          brokes.push({ name: rp.name, kind: adj === 2 ? 'brote' : 'estancamiento', mine: true });
+        });
+        if (brokes.length) payload.offseason.brokes = brokes;
       }
       /* El verano contractual (slice 9): renovaciones y salidas libres para
          el diario del arranque — league.js las convierte en noticias. */
