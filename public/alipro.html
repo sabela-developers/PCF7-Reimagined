@@ -204,7 +204,27 @@ const FL={ESP:st(['#c60b1e','#ffc400','#c60b1e']),FRA:st(['#0055a4','#fff','#ef4
 BRA:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#009c3b"/><path d="M12 2l9 6-9 6-9-6z" fill="#ffdf00"/><circle cx="12" cy="8" r="3.3" fill="#002776"/></svg>',
 ING:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect x="10" width="4" height="16" fill="#cf142b"/><rect y="6" width="24" height="4" fill="#cf142b"/></svg>',
 TUR:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#e30a17"/><circle cx="10" cy="8" r="3.8" fill="#fff"/><circle cx="11.2" cy="8" r="3" fill="#e30a17"/></svg>',
-MAR:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#c1272d"/><circle cx="12" cy="8.3" r="3.6" fill="none" stroke="#006233" stroke-width="1.1"/></svg>'};
+MAR:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#c1272d"/><circle cx="12" cy="8.3" r="3.6" fill="none" stroke="#006233" stroke-width="1.1"/></svg>'/* [PCF7] naciones añadidas para la evidencia real de los packs — tricolores honestos en el mismo formato mini-SVG */
+,ARG:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect width="24" height="5.4" fill="#75aadb"/><rect y="10.6" width="24" height="5.4" fill="#75aadb"/></svg>'
+,RUS:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect y="5.3" width="24" height="5.3" fill="#0039a6"/><rect y="10.6" width="24" height="5.4" fill="#d52b1e"/></svg>'
+,ROM:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#002b7f"/><rect x="8" width="8" height="16" fill="#fcd116"/><rect x="16" width="8" height="16" fill="#ce1126"/></svg>'
+,ITA:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#009246"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#ce2b37"/></svg>'
+,SWE:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#006aa7"/><rect x="6" width="4" height="16" fill="#fecc00"/><rect y="6" width="24" height="4" fill="#fecc00"/></svg>'
+,NOR:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#ba0c2f"/><rect x="5" width="6" height="16" fill="#fff"/><rect y="5" width="24" height="6" fill="#fff"/><rect x="7" width="3" height="16" fill="#00205b"/><rect y="6.5" width="24" height="3" fill="#00205b"/></svg>'
+,DEN:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#c60c30"/><rect x="6" width="4" height="16" fill="#fff"/><rect y="6" width="24" height="4" fill="#fff"/></svg>'
+,FIN:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect x="6" width="4" height="16" fill="#002f6c"/><rect y="6" width="24" height="4" fill="#002f6c"/></svg>'
+,CRO:'<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#ff0000"/><rect y="5.3" width="24" height="5.4" fill="#fff"/><rect y="10.6" width="24" height="5.4" fill="#171796"/></svg>'
+,SCG:'<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#003893"/><rect y="5.3" width="24" height="5.4" fill="#fff"/><rect y="10.6" width="24" height="5.4" fill="#de0000"/></svg>'
+,PAR:'<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#d52b1e"/><rect y="5.3" width="24" height="5.4" fill="#fff"/><rect y="10.6" width="24" height="5.4" fill="#0038a8"/></svg>'
+,CMR:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#007a5e"/><rect x="8" width="8" height="16" fill="#ce1126"/><rect x="16" width="8" height="16" fill="#fcd116"/></svg>'
+,NGA:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#008751"/><rect x="8" width="8" height="16" fill="#fff"/></svg>'
+,CIV:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#f77f00"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#009e60"/></svg>'
+,COL:'<svg viewBox="0 0 24 16"><rect width="24" height="8" fill="#fcd116"/><rect y="8" width="24" height="4" fill="#003893"/><rect y="12" width="24" height="4" fill="#ce1126"/></svg>'
+,PER:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#d91023"/><rect x="8" width="8" height="16" fill="#fff"/></svg>'
+,BOL:'<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#d52b1e"/><rect y="5.3" width="24" height="5.4" fill="#f9e300"/><rect y="10.6" width="24" height="5.4" fill="#007934"/></svg>'
+,JPN:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="4" fill="#bc002d"/></svg>'
+,MEX:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#006847"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#ce1126"/></svg>'
+};
 const flag=n=>FL[n]?`<span class="flag" title="${n}">${FL[n]}</span>`:`<span class="flag" title="${n}"><svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#334155"/><rect width="24" height="16" fill="none" stroke="#64748b" stroke-width="1" stroke-dasharray="2 2"/></svg></span>`; /* [PCF7] fallback neutro: nacionalidad desconocida no se disfraza */
 const natp=p=>p.ex?`<span class="nat">${p.ex}</span>`:'';
 const hv=v=>v>=88?'hi':v<70?'lo':'';

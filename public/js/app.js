@@ -915,6 +915,17 @@
   const aliProFrame = () => document.querySelector('#scr-body iframe[data-alipro], #modal-body iframe[data-alipro]');
   const ALI_POS_MAP = { GK: 'POR', RB: 'LD', LB: 'LI', CB: 'DFC', CDM: 'MCD', CM: 'MC', RM: 'MD', LM: 'MI', CAM: 'MP', RW: 'ED', LW: 'EI', ST: 'DC', CF: 'DC' };
   const ALI_COARSE_FINE = { POR: 'POR', DEF: 'DFC', MED: 'MC', DEL: 'DC' };
+  /* La evidencia de nacionalidad de los packs llega sucia (códigos FIFA,
+     ISO y nombres completos mezclados): traducción al vocabulario de
+     banderas de la página; lo desconocido cae en la bandera neutra de
+     fallback — honesto, nunca disfrazado. */
+  const ALI_NAT_MAP = {
+    NED: 'HOL', ENG: 'ING', GER: 'ALE', UKR: 'UCR', URY: 'URU', NGR: 'NGA',
+    Spain: 'ESP', Argentina: 'ARG', Portugal: 'POR', Belgium: 'BEL', France: 'FRA',
+    Brazil: 'BRA', Sweden: 'SWE', 'FR Yugoslavia': 'SCG', 'YUG 1992-2003': 'SCG',
+    Türkiye: 'TUR', Norway: 'NOR', Italy: 'ITA', Russia: 'RUS', Croatia: 'CRO',
+    Denmark: 'DEN', Finland: 'FIN', Japan: 'JPN', Mexico: 'MEX', Colombia: 'COL',
+  };
 
   function readAliProBlob(win) {
     const A = win && win.PCFALI;
@@ -961,11 +972,12 @@
         const valor = Math.max(280, Math.round(base / 5) * 5);
         const st = stats(pl.id);
         A.PL[id] = {
-          id, num: pl.num, name: pl.short || pl.name, nat: pl.nat || '', ex: '',
+          id, num: pl.num, name: pl.short || pl.name, ex: '',
           age: pl.age || 0, pos: posFine, sec, role,
+          nat: ALI_NAT_MAP[pl.nat] || pl.nat || '',
           media: pl.med || 65,
           vel: g('VE'), res: g('RE'), def: g('EN'), pa: g('PA'), rg: g('AG'), rm: g('FE'),
-          en: g('EN'), mo: pl.moral || 85,
+          en: pl.form != null ? Math.round(pl.form) : 85, mo: pl.moral || 85,
           goals: st.g || 0,
           value: (valor >= 1000 ? (Math.round(valor / 100) / 10) + 'M €' : valor + ' mil €'),
           salary: (Math.round(L.wageOf(pl) * 100) / 100) + 'M €',
