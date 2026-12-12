@@ -5769,3 +5769,62 @@ bloque 3; OJO: smoke-2024/2010/sofifa ya verifican medias reales FC/FIFA
 en los packs, revisar en ROADMAP qué falta exactamente), harvester de
 imágenes terminado (solo republicar si entran jugadores nuevos) y deudas
 pequeñas de i18n de personalización.
+
+---
+
+## RELEVO 2026-12-12 tarde — TRASPLANTE DE ALINEACIÓN COMPLETO (línea pantallas)
+
+**Commiteado y pusheado**: `0b0f437` (núcleo) + `8179499` (banderas/energía).
+
+La pantalla de Alineación ES la página original del usuario
+(`public/alipro.html`, trasplantada de «Real Unión CF · Gestión de
+plantilla.html» de Descargas) montada en iframe same-origin, al alcance
+que fijó: solo Alineación + Dorsales; Entrenamiento/Lesionados/Seguros/
+Estadísticas/Calificación siguen siendo las nuestras en la barra de
+familia intacta.
+
+- Puente en app.js (seedAliPro/dumpAliPro/mountAliPro/flushAliPro),
+  mismo patrón que el de tácticas: ids sintéticos numéricos con aliIdMap,
+  siembra tras load, digest + vigilante 500 ms, validación con snapback.
+- Mapeo honesto: posición fina de la evidencia `pf` del pack (FC26→PCF)
+  con repliegue a la gruesa; secundarias solo de `pf2` documentada
+  (packboot ahora copia pf/pf2 a la plantilla viva); rol inferido por el
+  motor; stats reales; valor con la fórmula base del mercado; contrato y
+  cláusula en guion honesto (no existen en el modelo); EN = forma física
+  real (p.form); nacionalidades traducidas al vocabulario de banderas de
+  la página con fallback neutro.
+- Formaciones: las 12 reales en coordenadas verticales compartidas (sin
+  conversión). Vuelco: swaps clic-clic/drag validados (11 únicos, sin
+  lesionados, ≤ MAX_CONV), formación por L.setFormation (re-deriva pro),
+  dorsales persistentes en el jugador real.
+- Verificación: `node tools/visual/smoke-alineacion-pro.mjs` — 17/17
+  PASS, cero errores JS. Regresiones verdes: npm test 18/18,
+  smoke-tactica-real 0 fallos.
+
+### Hallazgos / deuda documentada
+
+1. **El aliaseador del motor mangles nombres**: «Málaga CF» → «nálaga CF»
+   (come la primera letra), «Racing de Santander» → «Raling de
+   Santanderr». Es PREEXISTENTE al trasplante (sale de L.team().name) —
+   la ofuscación legal intencionada parece tener un bug de borde. No es
+   línea de pantallas: revisar aliasClub en packboot/league cuando se
+   toque la línea de datos.
+2. La UI vieja de alineación (tac-slot, pick-slot, conv-auto…) queda como
+   código muerto de render — el MODELO (xi/squad18/formation) es único y
+   compartido. Retirar el resto es limpieza pendiente no urgente.
+3. Valdés (y casos así) muestran bandera neutra punteada: su nacionalidad
+   no viene en la evidencia del pack — es el diseño honesto, no un bug.
+4. La página trae campos sin evidencia en nuestro modelo mostrados en
+   guion: contrato y cláusula. Si algún día entra modelo contractual, el
+   hueco está marcado en seedAliPro.
+5. EN COLA del usuario: (c) visibilidad del efecto de las flechas en
+   partidos — cerrada por auto_devin con Monte Carlo; i18n de la página
+   de tácticas/alineación a los 7 idiomas sigue pendiente (van en español
+   fijo, decisión aceptada por el usuario de momento).
+
+### Coordinación
+
+auto_devin sigue en la línea SoFIFA/datos (tools/db) — sin solape con
+pantallas. La lección de commitear pronto se aplicó: núcleo commiteado
+en cuanto pasó el harness, pulido en commit aparte.
+
