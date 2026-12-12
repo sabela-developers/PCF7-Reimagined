@@ -62,27 +62,28 @@ const siembra = await page.evaluate(() => {
   const fr = document.querySelector('iframe[data-alipro]');
   if (!fr || !fr.contentWindow || !fr.contentWindow.PCFALI) return { montado: false };
   const w = fr.contentWindow, A = w.PCFALI;
-  const pls = Object.values(A.PL);
   const s = PCF.league.state;
-  const brand = (fr.contentDocument.querySelector('.brand b') || {}).textContent || '';
-  const footChips = fr.contentDocument.querySelectorAll('.foot span').length;
+  const total = A.SQUAD.starters.length + A.SQUAD.bench.length + A.SQUAD.uncalled.length;
   return {
     montado: true,
-    nPlayers: pls.length,
+    nPlayers: total,
     nSquad: s.squad.length,
-    xiLen: A.S.xi.length,
-    benchLen: A.S.bench.length,
-    outLen: A.S.out.length,
-    xiMasBanquillo: A.S.xi.length + A.S.bench.length,
+    xiLen: A.SQUAD.starters.length,
+    benchLen: A.SQUAD.bench.length,
+    outLen: A.SQUAD.uncalled.length,
+    xiMasBanquillo: A.SQUAD.starters.length + A.SQUAD.bench.length,
     maxConv: PCF.league.MAX_CONV,
-    form: A.S.form,
+    form: A.SQUAD.formation,
     formReal: s.formation,
-    nForms: Object.keys(A.F).length,
-    brand,
-    footChips,
-    tabs: [...fr.contentDocument.querySelectorAll('.tabs button, .tabs [role=tab], .tab')].map(b => (b.textContent || '').trim()).join('|'),
-    conPF: pls.filter(p => p.sec && p.sec.length > 0).length,
-    nombres: pls.slice(0, 6).map(p => p.name).join(','),
+    nForms: Object.keys(A.FORMATIONS).length,
+    brand: A.SQUAD.club,
+    dynLleno: !!(A.DYN.capitanes && A.DYN.convocados && A.DYN.ext),
+    paneles: {
+      vestuario: fr.contentDocument.querySelectorAll('.info-strip').length,
+      especialistas: !!fr.contentDocument.querySelector('.side-extra-card'),
+    },
+    pitchNodes: fr.contentDocument.querySelectorAll('.pitch-node').length,
+    tabs: [...fr.contentDocument.querySelectorAll('.nav-tabs button')].map(b => (b.textContent || '').trim()).join('|'),
   };
 });
 check(siembra.montado === true, 'iframe montado con PCFALI');
@@ -93,7 +94,10 @@ check(siembra.xiLen + siembra.benchLen + siembra.outLen === siembra.nSquad, 'par
 check(siembra.form === siembra.formReal, `formación sincronizada (${siembra.form})`);
 check(siembra.nForms === 12, 'las 12 formaciones reales en el desplegable');
 check(siembra.brand.length > 2 && siembra.brand !== 'Gestión de plantilla', `cabecera con el club real («${siembra.brand}»)`);
-check(siembra.footChips >= 4, `pie con chips computables (${siembra.footChips})`);
+check(siembra.paneles && siembra.paneles.vestuario >= 2, 'paneles vestuario+radiografia presentes');
+check(siembra.paneles && siembra.paneles.especialistas, 'tarjeta de especialistas presente');
+check(siembra.pitchNodes === 11, 'las 11 chapas en el campo (' + siembra.pitchNodes + ')');
+check(siembra.dynLleno, 'paneles sembrados con datos dinamicos');
 
 await page.screenshot({ path: 'artifacts/visual/alineacionpro-live.png' });
 
@@ -101,45 +105,20 @@ console.log('== vuelco: swap por clic-clic ==');
 const swap = await page.evaluate(async () => {
   const fr = document.querySelector('iframe[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
-  /* simular el swap por la vía interna honesta: el mismo mecanismo que
-     usa el clic-clic — seleccionar un titular y luego un banquillo */
-  const titular = A.S.xi[5];
-  const suplente = A.S.bench[0];
-  const antes = {
-    titularEnXi: A.S.xi.includes(titular),
-    suplenteEnBench: A.S.bench.includes(suplente),
-    xiRealAntes: PCF.league.state.xi.slice(),
-  };
-  /* la página expone el swap vía su lógica de clic: emulamos el gesto
-     exacto — armar selección con el titular y pulsar el suplente */
-  const doc = fr.contentDocument;
-  const q = (sel) => doc.querySelector(sel);
-  /* buscar las filas por data-id si existe; si no, usar la API interna */
-  let viaUI = false;
-  const filas = [...doc.querySelectorAll('[data-pid], [data-id]')];
-  if (filas.length) {
-    const fT = filas.find(f => +(f.dataset.pid || f.dataset.id) === titular);
-    const fS = filas.find(f => +(f.dataset.pid || f.dataset.id) === suplente);
-    if (fT && fS) { fT.click(); await new Promise(r => setTimeout(r, 120)); fS.click(); viaUI = true; }
-  }
-  return { antes, titular, suplente, viaUI, despues: {
-    titularEnXi: A.S.xi.includes(titular),
-    suplenteEnXi: A.S.xi.includes(suplente),
-    titularEnBench: A.S.bench.includes(titular),
+  const titular = A.SQUAD.starters[5].id;
+  const suplente = A.SQUAD.bench[0].id;
+  A.clickPlayer(titular);
+  await new Promise(r => setTimeout(r, 100));
+  A.clickPlayer(suplente);
+  await new Promise(r => setTimeout(r, 100));
+  return { titular, suplente, despues: {
+    titularEnXi: A.SQUAD.starters.some(p => p.id === titular),
+    suplenteEnXi: A.SQUAD.starters.some(p => p.id === suplente),
+    titularEnBench: A.SQUAD.bench.some(p => p.id === titular),
   } };
 });
-console.log('  (swap vía UI: ' + swap.viaUI + ', titular ' + swap.titular + ' ↔ suplente ' + swap.suplente + ')');
-if (!swap.viaUI) {
-  console.log('  SKIP  swap UI — las filas no exponen data-id; se valida el vuelco con cirugía de estado');
-  await page.evaluate(() => {
-    const fr = document.querySelector('iframe[data-alipro]');
-    const A = fr.contentWindow.PCFALI;
-    const t = A.S.xi[5], b = A.S.bench[0];
-    A.S.xi[5] = b;
-    A.S.bench[0] = t;
-    A.render();
-  });
-}
+console.log('  (swap titular ' + swap.titular + ' <-> suplente ' + swap.suplente + ': suplenteEnXi=' + swap.despues.suplenteEnXi + ')');
+check(swap.despues.suplenteEnXi && swap.despues.titularEnBench, 'el swap clic-clic intercambio en la pagina');
 await page.waitForTimeout(900);
 const vuelcoSwap = await page.evaluate((info) => {
   const s = PCF.league.state;
@@ -154,11 +133,8 @@ const antes = await page.evaluate(() => PCF.league.state.formation);
 await page.evaluate(() => {
   const fr = document.querySelector('iframe[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
-  const otra = Object.keys(A.F).find(f => f !== A.S.form);
-  A.S.form = otra;
-  /* la página reacomoda el once al cambiar de formación por su propia
-     lógica; aquí basta con el cambio de estado + render para el vuelco */
-  A.render();
+  const otra = Object.keys(A.FORMATIONS).find(f => f !== A.SQUAD.formation);
+  A.changeFormation(otra);
 });
 await page.waitForTimeout(900);
 const vuelcoForm = await page.evaluate((a) => {
@@ -174,16 +150,13 @@ console.log('== vuelco: dorsales ==');
 const dorsal = await page.evaluate(() => {
   const fr = document.querySelector('iframe[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
-  const id1 = A.S.xi[3];
-  const pl = A.PL[id1];
+  const pl = A.SQUAD.starters[3];
   const antes = pl.num;
-  /* buscar un dorsal libre */
-  const usados = new Set(Object.values(A.PL).map(p => p.num));
+  const usados = new Set(A.getAllPlayers().map(p => p.num));
   let libre = 77;
   while (usados.has(libre)) libre++;
-  pl.num = libre;
-  A.render();
-  return { id1, antes, libre };
+  A.setNumber(pl.id, libre);
+  return { id1: pl.id, antes, libre };
 });
 await page.waitForTimeout(900);
 const vuelcoDorsal = await page.evaluate((d) => {
@@ -206,8 +179,8 @@ const rebote = await page.evaluate(() => {
   const s = PCF.league.state;
   const p = PCF.league.player(s.xi[3]);
   return {
-    form: A.S.form, formReal: s.formation,
-    xiLen: A.S.xi.length,
+    form: A.SQUAD.formation, formReal: s.formation,
+    xiLen: A.SQUAD.starters.length,
     numCasilla3: p ? p.num : -1,
   };
 });
