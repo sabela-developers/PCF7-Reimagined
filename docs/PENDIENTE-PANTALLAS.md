@@ -1,3 +1,71 @@
+## ALINEACIÓN DEEPSEEK 78d100 TRASPLANTADA — SIMETRÍA EXACTA Y CERO SCROLL (2026-12-14 noche III)
+
+El usuario dejó una versión mejorada de la página en Descargas
+(`deepseek_html_20261212_78d100.html`) con dos quejas de la anterior:
+las columnas no terminaban a la misma altura (huecos) y había que
+evitar el scroll global. Re-trasplante completo en `32eb39c` sobre la
+base nueva, no parche del montaje viejo — la arquitectura interna es la
+misma familia (RAW/PL/S/render/fit/swap) y la compatibilidad hizo que
+el harness pasara 16/16 a la primera antes de las mejoras.
+
+MEDIDO en el harness (tools/visual/mide-simetria-ali.mjs, versionado):
+- diff de bordes inferiores de columna: 0px a 1920×1080 y 1440×900.
+- scroll interno de #app en integrado: 0px (la página ya nacía con
+  body overflow hidden y #app con scroll propio — ahora ni eso).
+- campo 251px útiles (de los 82px del primer montaje de la versión
+  anterior; la clave fue quitar la altura fija de 520px del pitch, dar
+  preserveAspectRatio=none al SVG de líneas para que las chapas caigan
+  siempre sobre su línea, y compactar el lateral: segundo en franja de
+  una línea con la descripción en tooltip, tira de medias en una fila).
+- Cómo se logró la simetría: .main align-items:stretch + el campo
+  flexiona (flex:1) dentro del lateral + el banquillo flexiona dentro
+  de la columna izquierda — el aire se reparte en zonas útiles y los
+  dos extremos coinciden por construcción, no por ajuste manual.
+
+LO NUEVO DE LA PÁGINA CABLEADO AL MODELO:
+- Autoconvocar: delega en L.autoConvocatoria() (fitness, lesionados,
+  dos porteros, MAX_CONV) vía window.PCFALI_AUTOCALL inyectado por el
+  puente — nunca el sort por media de demostración de la página.
+- Auto-tiradores: window.PCFALI_BEST_TK asigna al mejor por shootingOf
+  real (la misma métrica única que el motor usa en balón parado).
+- summary-dashboard dinámico: racha V/E/D de resultados reales, moral
+  media, estado físico derivado de la forma, edad media computada,
+  extranjeros contados por natCanon+UE, goles a favor/en contra de
+  S.table del equipo. Fair Play y porterías a cero NO se muestran — el
+  modelo no los computa y la página no miente (los dash-row son
+  condicionales al dato).
+- Pie de página dinámico con convocatoria real /MAX_CONV, bajas, moral,
+  edad media, plazas EXT y el fisio real del club.
+
+PORTADO DEL TRASPLANTE ANTERIOR (misma semántica, base nueva):
+fit honesto por zonas sin suavizado de staff (4% secundaria / 14% fuera
+fijos), Z() que entiende posiciones gruesas, 12 formaciones del motor,
+banderas comprehensivas con fallback neutro punteado (nunca disfrazar
+de español), fotos cosechadas sobre el avatar vectorial, primas
+canónicas semanales vía window.premiumOf, copys de póliza honestos
+(sin reducción de recuperación que el modelo no hace), entrenamiento
+sobre TRAIN_CATS del motor con «Sin trabajo» honesto y el PREPARADOR
+real presidiendo la pestaña («David Pena — Preparador físico · nivel 2
+— ritmo ×1.00»), cláusula en guion honesto, avatares de staff generados
+sin el «undefined» del dorsal (pseudo.num='').
+OJO: la cabecera de entrenamiento usa STAFF.prep que seedStaff() puebla
+con el preparador real — si falta, cae al fisio con su rol honesto.
+
+VERIFICACIÓN: smoke-alineacion-ds.mjs extendido a 24/24 PASS con cero
+errores JS — las pruebas nuevas miden simetría (diff<=2px), scroll
+(<=4px), campo digno (>=200px), autoconvocar real (convocatoria completa
+y dos porteros tras romper la convocatoria a propósito) y dashboard
+computado. npm test 18/18. smoke-tactica-real 0 errores / 0 fallos.
+OJO del harness: la medida de simetría FUERZA key('tab','alineacion')+
+render() antes de medir — las demás pestañas son de ancho completo y
+no tienen lateral.
+
+PENDIENTE menor conocido: la rejilla de seguros/lesionados en 1080p
+corta un poco la última fila de tarjetas (scroll interno del panel, el
+mismo comportamiento de la página original — aceptable); a resoluciones
+menores de 900p el campo baja de 200px — si el usuario lo juega así,
+apretar más las tarjetas del lateral o dar scroll interno al panel.
+
 ## MERCADO DE INVIERNO MEDIDO Y DISEÑADO — CERO LÍNEAS DE MOTOR (2026-12-14 noche II)
 
 Tanda de MEDICIÓN Y DISEÑO pura del tronco mundo-vivo (protocolo no
