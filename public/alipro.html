@@ -1,314 +1,1835 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Gestión de plantilla</title>
-<meta name="claude:search" content="Pantalla de gestión de plantilla de fútbol al estilo PC Fútbol 7. Permite elegir formación, cambiar jugadores entre titulares, banquillo y no convocados, ver el campo con el once, la ficha del jugador y gestionar dorsales, tiradores, lesionados y seguros. Tema oscuro azul con campo verde." />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<style>
-:root{--bg:#050a14;--panel:#0b1328;--panel2:#111d3a;--line:rgba(148,163,184,.14);--tx:#eef2f8;--mu:#8b9ab4;--gold:#f2c94c;--cy:#4cc3f5;--ok:#3ddc97;--bad:#ff6b7d;--amb:#f5b942;--POR:#d6b552;--DEF:#6f9bf0;--MED:#5bbf93;--DEL:#eb9a62;color-scheme:dark}
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
-body{background:radial-gradient(ellipse at 50% -10%,#10204a 0,var(--bg) 55%);color:var(--tx);font:13px/1.3 Inter,system-ui,sans-serif;overflow:hidden;font-variant-numeric:tabular-nums}
-button{font:inherit;color:inherit}
-#app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:10px 14px;max-width:1640px;margin:0 auto}
-.h{font-family:'Chakra Petch',sans-serif}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.brand{display:flex;gap:10px;align-items:center}
-.crest{width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,#f7dc7a,#b8861b);color:#1a1405;display:grid;place-items:center;font:700 13px 'Chakra Petch'}
-.brand b{font:700 16px 'Chakra Petch';letter-spacing:.02em}
-.brand small{display:block;color:var(--mu);font-size:12px}
-.tabs{display:flex;gap:2px}
-.tab{background:none;border:0;color:var(--mu);font-weight:600;padding:9px 13px;border-bottom:2px solid transparent;cursor:pointer}
-.tab:hover{color:var(--tx)}.tab.on{color:var(--gold);border-color:var(--gold)}
-.tab em{font-style:normal;margin-left:6px;background:rgba(255,107,125,.2);color:var(--bad);border-radius:99px;padding:1px 7px;font-size:11px}
-.main{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27vw,400px);gap:12px;min-height:0}
-.col{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;flex-wrap:wrap}
-.seg{display:flex;gap:4px}
-.btn{background:transparent;border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer;font-weight:600;font-size:12.5px;color:#cfd8e8}
-.btn:hover{border-color:var(--cy);color:#fff}
-.btn.on{background:rgba(242,201,76,.12);border-color:var(--gold);color:var(--gold)}
-.btn.go{background:var(--gold);border-color:var(--gold);color:#1a1405}
-.btn[disabled]{opacity:.4;cursor:not-allowed}
-.legend{color:var(--mu);font-size:12px;display:flex;gap:14px}
-.hint{background:rgba(242,201,76,.12);border:1px dashed var(--gold);color:var(--gold);border-radius:8px;padding:6px 10px;font-weight:600}
-.tw{overflow:auto}
-.tbl{width:100%;border-collapse:collapse}
-.tbl th{font-weight:600;font-size:11.5px;color:var(--mu);padding:8px 6px;text-align:center;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0}
-.tbl td{padding:0 6px;height:clamp(24px,3.7vh,33px);text-align:center;border-bottom:1px solid rgba(148,163,184,.07);white-space:nowrap}
-.tbl th:nth-child(2),.tbl td:nth-child(2){text-align:left}
-.tbl tr[data-pid]{cursor:pointer;background:color-mix(in srgb,var(--z) 17%,transparent)}
-.tbl tr[data-pid] td:first-child{border-left:3px solid var(--z)}
-.tbl tr.hl,.bi.hl{background:color-mix(in srgb,var(--z) 30%,transparent)}
-.sel{outline:1.5px solid var(--gold);outline-offset:-1.5px}
-.arm{outline:1.5px dashed var(--gold);outline-offset:-1.5px;background:rgba(242,201,76,.16)!important}
-.arming [data-pid]:not(.arm){cursor:copy}
-.pn.sel,.pn.arm{outline:0;background:none!important}
-.hi{color:var(--gold);font-weight:700}.lo{color:var(--mu)}
-.z-POR{--z:var(--POR)}.z-DEF{--z:var(--DEF)}.z-MED{--z:var(--MED)}.z-DEL{--z:var(--DEL)}
-.flag{display:inline-block;width:20px;height:14px;border-radius:3px;overflow:hidden;vertical-align:-2px;margin-right:7px;box-shadow:0 0 0 1px rgba(255,255,255,.2)}
-.flag svg{width:100%;height:100%;display:block}
-.nat{margin-left:6px;font-size:10.5px;font-weight:700;color:#bae6fd;background:rgba(76,195,245,.12);border-radius:4px;padding:1px 5px}
-.dem{display:inline-block;min-width:54px;border-radius:5px;padding:2px 6px;font-weight:700;font-size:11.5px;color:var(--mu)}
-.dem.secondary{color:var(--amb)}.dem.out{color:var(--bad)}
-.med{display:inline-block;min-width:34px;border-radius:6px;padding:2px 6px;font:700 14px 'Chakra Petch';background:rgba(242,201,76,.12);color:var(--gold)}
-.med.secondary{color:var(--amb);background:rgba(245,185,66,.12)}.med.out{color:var(--bad);background:rgba(255,107,125,.14)}
-.bench{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0;flex:1}
-.bx{display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.bh{display:flex;justify-content:space-between;padding:8px 11px;font-weight:700;border-bottom:1px solid var(--line);flex:none}
-.bh span{color:var(--mu);font-weight:500}
-.bl{overflow:auto;padding:5px;display:flex;flex-direction:column;gap:2px}
-.bi{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:7px;border-left:3px solid var(--z);background:color-mix(in srgb,var(--z) 11%,transparent);cursor:pointer}
-.bi:hover{background:rgba(255,255,255,.06)}
-.bi .pp{width:34px;font-weight:700;font-size:11.5px;color:var(--z)}
-.bi .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bi.off{opacity:.7}.bi .tag{color:var(--bad);font-size:11px;margin-left:6px}
-.bi .en{color:var(--ok);font-size:12px}
-.avg{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
-.avt{display:flex;align-items:center;justify-content:space-between;font:700 11.5px 'Chakra Petch';color:#93c5fd;letter-spacing:.04em}
-.mb{display:inline-flex;align-items:center;justify-content:center;min-width:38px;padding:2px 7px;border-radius:6px;font:700 14px 'Chakra Petch';background:rgba(242,201,76,.16);border:1px solid var(--gold);color:#fef08a}
-.ln{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.ln div{background:color-mix(in srgb,var(--z) 20%,transparent);border:1px solid color-mix(in srgb,var(--z) 55%,transparent);border-radius:8px;padding:5px 8px;text-align:center;font:700 10px 'Chakra Petch';color:#e2e8f0}
-.ln b{display:block;font:700 14px 'Chakra Petch';color:#fff;margin-top:2px}
-.pw{flex:1;min-height:0;display:grid;place-items:center}
-.pitch{position:relative;height:100%;max-width:100%;aspect-ratio:68/90;border-radius:10px;overflow:hidden;background:repeating-linear-gradient(0deg,#127246 0 9.09%,#10683f 9.09% 18.18%);border:1px solid rgba(61,220,151,.35);box-shadow:inset 0 0 40px rgba(0,0,0,.4)}
-.pitch svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.pn{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;z-index:2}
-.pn .dot{width:clamp(26px,3.7vh,36px);aspect-ratio:1;border-radius:50%;background:var(--z);border:2px solid #fff;display:grid;place-items:center;font:700 12px 'Chakra Petch';color:#0b1328;box-shadow:0 3px 8px rgba(0,0,0,.5)}
-.pn.secondary .dot{border-color:var(--amb)}.pn.out .dot{border-color:var(--bad)}
-.pn .lb{background:rgba(4,9,20,.82);border-radius:4px;padding:1px 6px;font-size:10.5px;font-weight:600;white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis}
-.pn .lb b{color:var(--gold);margin-left:3px}
-.pn.hl .dot{box-shadow:0 0 0 3px rgba(76,195,245,.55)}
-.pn.sel .dot{box-shadow:0 0 0 3px var(--gold)}.pn.sel{z-index:4}
-.pn.arm .dot{box-shadow:0 0 0 3px var(--gold);animation:pl .9s infinite alternate}
-@keyframes pl{to{box-shadow:0 0 0 7px rgba(242,201,76,.2)}}
-@media (prefers-reduced-motion:reduce){.pn.arm .dot{animation:none}}
-.pc{padding:10px 11px;display:flex;flex-direction:column;gap:8px;flex:none}
-.ph{display:flex;align-items:center;gap:10px}
-.av{width:52px;height:52px;flex:none}
-.ph .w{flex:1;min-width:0}.ph b{font-size:14px}
-.ph small{display:block;color:var(--mu);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fr{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.fit{font-size:11.5px;font-weight:600;color:var(--ok)}.fit.secondary{color:var(--amb)}.fit.out{color:var(--bad)}
-.st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px}
-.st div span{display:flex;justify-content:space-between;font-size:11px;color:var(--mu)}.st b{color:var(--tx)}
-.st i{display:block;height:3px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:3px;overflow:hidden}
-.st i u{display:block;height:100%;background:var(--cy)}.st i u.hi{background:var(--gold)}
-.mt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-.mt div{padding:2px 0;font-size:10.5px;color:var(--mu)}.mt b{display:block;color:var(--tx);font-size:11.5px}
-.foot{display:flex;gap:18px;color:var(--mu);font-size:11.5px;white-space:nowrap;overflow:hidden}
-.foot b{color:var(--tx);font-weight:600}
-.v{display:inline-flex;gap:3px;vertical-align:middle}.v u{text-decoration:none;width:16px;height:16px;border-radius:4px;display:grid;place-items:center;font-size:10px;font-weight:700}
-.vV{background:rgba(61,220,151,.2);color:var(--ok)}.vE{background:rgba(245,185,66,.2);color:var(--amb)}.vD{background:rgba(255,107,125,.2);color:var(--bad)}
-.panel{padding:12px;overflow:auto;flex:1;min-height:0}
-.panel h3{font:700 14px 'Chakra Petch';color:var(--gold);margin-bottom:10px}
-.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
-.it{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
-.it small{display:block;color:var(--mu);font-size:11px}
-select,.dn{background:#050a14;color:var(--tx);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:inherit}
-.dn{width:48px;text-align:center;font-weight:700;color:var(--gold);-moz-appearance:textfield}
-#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:#1b2a50;border:1px solid var(--gold);color:var(--tx);padding:9px 16px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;z-index:9;font-weight:600}
-#toast.show{opacity:1;transform:translate(-50%,0)}
-.dgrid{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:16px;align-items:start}
-.dl{display:flex;flex-direction:column;gap:4px}
-.dp{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 10px;border-radius:8px;border:1px solid transparent;border-left:3px solid var(--z);background:color-mix(in srgb,var(--z) 11%,transparent);cursor:pointer}
-.dp:hover{background:color-mix(in srgb,var(--z) 22%,transparent)}
-.dp.on{border-color:var(--gold);border-left-color:var(--z)}
-.dp small{color:var(--mu)}
-.dp .c{position:relative;margin-left:auto;width:38px;aspect-ratio:40/36}
-.dp .c svg{display:block;width:100%}
-.dp .c path{fill:var(--z);stroke:#fff;stroke-width:1.2}
-.dp .c b{position:absolute;inset:0;display:grid;place-items:center;padding-top:20%;font:700 12px 'Chakra Petch';color:#0b1328}
-.dr{position:sticky;top:0}
-.nums{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
-.nn{position:relative;display:block;aspect-ratio:40/36;padding:0;border:0;background:none;cursor:pointer}
-.nn svg{display:block;width:100%}
-.nn path{fill:rgba(255,255,255,.12);stroke:rgba(255,255,255,.38);stroke-width:1.3}
-.nn b{position:absolute;inset:0;display:grid;place-items:center;padding-top:20%;font:700 11px 'Chakra Petch';color:var(--tx)}
-.nn:hover path{stroke:var(--cy)}.nn.tk path{fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.14)}.nn.tk b{color:var(--mu)}.nn.cur path{fill:var(--gold);stroke:#fff}.nn.cur b{color:#1a1405}
-@media(max-width:980px){.dgrid{grid-template-columns:1fr}}
-button:focus-visible,select:focus-visible,.dn:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
-@media(max-width:980px){body{overflow:auto}#app{height:auto}.main{grid-template-columns:1fr}.pw{height:540px;flex:none}.bench{grid-template-columns:1fr}.bx{max-height:300px}.foot{flex-wrap:wrap;white-space:normal}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real Unión CF · Gestión de Plantilla (PC Fútbol 7)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #040914;
+      --bg-panel: #081226;
+      --bg-panel-2: #0c1a36;
+      --border-soft: rgba(96, 165, 250, 0.24);
+      --border-strong: rgba(250, 204, 21, 0.55);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --gold: #facc15;
+      --gold-bright: #fef08a;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --amber: #fbbf24;
+
+      /* Colores clásicos por línea de demarcación */
+      --line-por-bg: rgba(133, 100, 28, 0.34);
+      --line-por-border: rgba(217, 167, 56, 0.55);
+      --line-por-dot: #b4831e;
+
+      --line-def-bg: rgba(23, 66, 138, 0.34);
+      --line-def-border: rgba(56, 132, 244, 0.55);
+      --line-def-dot: #1d5ec4;
+
+      --line-med-bg: rgba(16, 102, 67, 0.34);
+      --line-med-border: rgba(45, 196, 128, 0.55);
+      --line-med-dot: #158052;
+
+      --line-del-bg: rgba(136, 44, 42, 0.36);
+      --line-del-border: rgba(232, 92, 82, 0.58);
+      --line-del-dot: #a9322d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #0c1f45 0%, #050b18 58%, #02050c 100%);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 13px;
+    }
+
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 12px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* CABECERA PRINCIPAL */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(16, 36, 76, 0.95), rgba(6, 14, 30, 0.98));
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    .club-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .club-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+    }
+
+    .club-subtitle {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #93c5fd;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(7, 16, 34, 0.9);
+      color: #cbd5e1;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .btn-pill:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .btn-pill.active {
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.25), rgba(161, 98, 7, 0.2));
+      border-color: var(--gold);
+      color: var(--gold-bright);
+    }
+
+    .badge-count {
+      background: rgba(244, 63, 94, 0.25);
+      border: 1px solid rgba(251, 113, 133, 0.65);
+      color: #fda4af;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    /* CUERPO DE 2 COLUMNAS */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 410px;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1120px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(11, 25, 54, 0.95), rgba(5, 12, 26, 0.98));
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    /* BARRA DE SISTEMA Y PRESETS */
+    .system-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+    }
+
+    .system-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+    }
+
+    .preset-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* TABLA DE TITULARES */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+    }
+
+    .squad-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .squad-table th {
+      background: linear-gradient(180deg, #152b56 0%, #0a162e 100%);
+      color: #93c5fd;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      padding: 8px 9px;
+      text-align: left;
+      border-bottom: 1px solid rgba(96, 165, 250, 0.35);
+      white-space: nowrap;
+    }
+
+    .squad-table th.col-media-hdr {
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.25), rgba(146, 64, 14, 0.32));
+      color: var(--gold-bright);
+      text-align: center;
+      border-left: 1px solid rgba(250, 204, 21, 0.45);
+    }
+
+    .squad-table td {
+      padding: 7.5px 9px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.72);
+      white-space: nowrap;
+    }
+
+    .squad-table tbody tr {
+      cursor: pointer;
+      transition: filter 0.12s ease;
+    }
+
+    .squad-table tbody tr:hover {
+      filter: brightness(1.16);
+    }
+
+    .squad-table tbody tr.is-selected td {
+      box-shadow: inset 0 1px 0 rgba(250, 204, 21, 0.5), inset 0 -1px 0 rgba(250, 204, 21, 0.5);
+    }
+
+    /* Colores de fila por línea */
+    tr.line-POR td {
+      background-color: var(--line-por-bg);
+      border-bottom-color: var(--line-por-border);
+    }
+    tr.line-DEF td {
+      background-color: var(--line-def-bg);
+      border-bottom-color: var(--line-def-border);
+    }
+    tr.line-MED td {
+      background-color: var(--line-med-bg);
+      border-bottom-color: var(--line-med-border);
+    }
+    tr.line-DEL td {
+      background-color: var(--line-del-bg);
+      border-bottom-color: var(--line-del-border);
+    }
+
+    .squad-table td.col-media-cell {
+      background-color: rgba(5, 11, 24, 0.85) !important;
+      border-left: 1px solid rgba(250, 204, 21, 0.35);
+      text-align: center;
+    }
+
+    .flag-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 15px;
+      border-radius: 3px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+      margin-right: 6px;
+    }
+
+    .flag-chip svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .nat-pill {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #bae6fd;
+    }
+
+    .dem-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: rgba(5, 11, 24, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #f8fafc;
+    }
+
+    .dem-secondary {
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+    }
+
+    .dem-out {
+      border-color: rgba(251, 113, 133, 0.72);
+      color: #fda4af;
+    }
+
+    .media-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.25), rgba(146, 64, 14, 0.24));
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+    }
+
+    .media-secondary {
+      border-color: var(--amber);
+      color: #fde68a;
+    }
+
+    .media-out {
+      border-color: var(--rose);
+      color: #fda4af;
+    }
+
+    /* SUPLENTES Y NO CONVOCADOS (ALTURA FIJA 335PX CON SCROLL) */
+    .bottom-left-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      height: 335px;
+      min-height: 335px;
+      max-height: 335px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 760px) {
+      .bottom-left-grid {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: auto;
+        max-height: none;
+      }
+    }
+
+    .bench-box {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .bench-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 11px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #93c5fd;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.75);
+      background: rgba(11, 24, 52, 0.92);
+      flex-shrink: 0;
+    }
+
+    .bench-list {
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+    }
+
+    .bench-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(7, 16, 35, 0.88);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .bench-item:hover {
+      border-color: var(--cyan);
+      background: rgba(15, 33, 68, 0.92);
+    }
+
+    .bench-item.is-selected {
+      border-color: var(--gold);
+      background: rgba(30, 41, 68, 0.96);
+    }
+
+    .bench-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    /* FRANSJAS INFERIORES ANCLADAS ABAJO */
+    .bottom-stack {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .info-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .info-strip-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .info-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .streak-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .streak-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .streak-V {
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      color: #6ee7b7;
+    }
+
+    .streak-E {
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+    }
+
+    .streak-D {
+      background: rgba(244, 63, 94, 0.22);
+      border: 1px solid rgba(251, 113, 133, 0.65);
+      color: #fda4af;
+    }
+
+    /* MEDIA DEL ONCE TITULAR */
+    .line-avg-card {
+      padding: 10px 12px;
+    }
+
+    .line-avg-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .line-avg-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .line-avg-box {
+      padding: 6px 8px;
+      border-radius: 8px;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .line-avg-box.line-POR {
+      background: var(--line-por-bg);
+      border: 1px solid var(--line-por-border);
+    }
+    .line-avg-box.line-DEF {
+      background: var(--line-def-bg);
+      border: 1px solid var(--line-def-border);
+    }
+    .line-avg-box.line-MED {
+      background: var(--line-med-bg);
+      border: 1px solid var(--line-med-border);
+    }
+    .line-avg-box.line-DEL {
+      background: var(--line-del-bg);
+      border: 1px solid var(--line-del-border);
+    }
+
+    .line-avg-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .line-avg-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+
+    /* CAMPO DE FÚTBOL A 475PX CON LÍNEAS PROPORCIONADAS */
+    .pitch-box {
+      position: relative;
+      width: 100%;
+      height: 475px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      background: repeating-linear-gradient(
+        to bottom,
+        #0d5c3a 0px,
+        #0d5c3a 47.5px,
+        #0b4f32 47.5px,
+        #0b4f32 95px
+      );
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .pitch-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .pitch-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      z-index: 2;
+      transition: transform 0.14s ease;
+    }
+
+    .pitch-node.is-hover {
+      transform: translate(-50%, -50%) scale(1.06);
+      z-index: 4;
+    }
+
+    .pitch-node.is-selected {
+      z-index: 5;
+    }
+
+    .pitch-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .pitch-dot.zone-POR { background: var(--line-por-dot); }
+    .pitch-dot.zone-DEF { background: var(--line-def-dot); }
+    .pitch-dot.zone-MED { background: var(--line-med-dot); }
+    .pitch-dot.zone-DEL { background: var(--line-del-dot); }
+
+    /* Subrayado fino y sobrio para hover y clic */
+    .pitch-node.is-hover .pitch-dot {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45), 0 4px 10px rgba(0, 0, 0, 0.55);
+    }
+
+    .pitch-node.is-selected .pitch-dot {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.65), 0 5px 12px rgba(0, 0, 0, 0.65);
+    }
+
+    .pitch-ovr-tag {
+      padding: 0 5px;
+      border-radius: 4px;
+      background: rgba(4, 9, 20, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: var(--gold-bright);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .pitch-node.is-hover .pitch-ovr-tag {
+      border-color: var(--cyan);
+      color: #bae6fd;
+    }
+
+    .pitch-name {
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(4, 9, 20, 0.82);
+      color: #f8fafc;
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      max-width: 104px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pitch-node.is-selected .pitch-name {
+      border-bottom: 1.5px solid var(--gold);
+      color: var(--gold-bright);
+    }
+
+    /* FICHA DEL JUGADOR SELECCIONADO */
+    .player-card {
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .player-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .player-head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .player-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(6, 15, 34, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .fit-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-family: 'JetBrains Mono', monospace;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #a7f3d0;
+    }
+
+    .fit-banner.secondary {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+
+    .fit-banner.out {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(251, 113, 133, 0.5);
+      color: #fda4af;
+    }
+
+    .stats-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px 12px;
+    }
+
+    .stat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .stat-label-line {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: #cbd5e1;
+    }
+
+    .stat-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      overflow: hidden;
+    }
+
+    .stat-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+    }
+
+    .stat-fill.high {
+      background: linear-gradient(90deg, #ca8a04, #facc15);
+    }
+
+    .player-extra-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(51, 65, 85, 0.7);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: #cbd5e1;
+    }
+
+    .player-extra-cell {
+      background: rgba(5, 12, 26, 0.85);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+      border-radius: 6px;
+      padding: 5px 7px;
+    }
+
+    .player-extra-cell span {
+      display: block;
+      font-size: 9px;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .player-extra-cell strong {
+      color: #f8fafc;
+      font-size: 11px;
+    }
+
+    .player-footer-meta {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(51, 65, 85, 0.7);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+
+    .uncalled-note {
+      margin-top: auto;
+      padding: 8px 10px;
+      border-top: 1px solid rgba(51, 65, 85, 0.75);
+      background: rgba(5, 12, 26, 0.92);
+      font-size: 11px;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .side-extra-card {
+      margin-top: auto;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      font-size: 11.5px;
+    }
+
+    .side-extra-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: #cbd5e1;
+    }
+  
+    /* [PCF7] parrilla de dorsales y estado armado del intercambio */
+    .dorsal-grid { display: grid; grid-template-columns: 260px 1fr; gap: 14px; }
+    .dorsal-list { display: flex; flex-direction: column; gap: 4px; max-height: 460px; overflow: auto; padding-right: 4px; }
+    .dorsal-player { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; background: rgba(6,15,33,0.9); border: 1px solid rgba(51,65,85,0.8); cursor: pointer; text-align: left; }
+    .dorsal-player.active { border-color: var(--gold); background: rgba(30,41,59,0.95); }
+    .dorsal-shirt { position: relative; width: 34px; height: 30px; flex: none; display: inline-block; }
+    .dorsal-shirt svg { width: 100%; height: 100%; fill: currentColor; }
+    .dorsal-shirt b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-family: 'JetBrains Mono', monospace; padding-top: 4px; }
+    .dorsal-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; }
+    .dorsal-num { position: relative; border: 0; background: none; cursor: pointer; height: 34px; opacity: 0.85; }
+    .dorsal-num:hover { opacity: 1; transform: scale(1.08); }
+    .dorsal-num svg { width: 100%; height: 100%; fill: currentColor; }
+    .dorsal-num b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 10.5px; font-family: 'JetBrains Mono', monospace; padding-top: 3px; text-shadow: 0 1px 2px rgba(0,0,0,0.7); }
+    .dorsal-num.cur b { color: var(--gold-bright); }
+    .is-armed { outline: 2px solid var(--gold) !important; outline-offset: 1px; }
+    .pitch-node.is-armed .pitch-dot { box-shadow: 0 0 0 3px var(--gold), 0 0 14px rgba(250,204,21,0.75); }
+
+  </style>
 </head>
 <body>
-<div id="app"></div>
-<div id="toast" role="status"></div>
-<script>
-(function(){
-const Z=p=>['POR','DEF','MED','DEL'].includes(p)?p:p==='POR'?'POR':['LD','LI','DFC','RB','LB','CB'].includes(p)?'DEF':['DC','ED','EI','ST','CF','RW','LW'].includes(p)?'DEL':'MED'; /* [PCF7] bilingüe: finas de la página, gruesas del modelo y vocabulario FC26 de la evidencia */
-const K=['id','num','name','nat','ex','age','pos','sec','role','media','vel','res','def','pa','rg','rm','en','mo','goals','value','salary','contract','clause','injury'];
-const RAW=[
-[1,1,'Courtois','BEL','',33,'POR',[],'Portero Ágil',88,56,78,91,72,54,48,92,88,0,'42M €','6,8M €','2028','120M €'],
-[2,12,'Alexander-Arnold','ING','',27,'LD',['MD','DFC'],'Lateral Asistente',88,83,87,81,93,85,76,89,85,3,'70M €','8,2M €','2029','180M €'],
-[3,3,'Militão','BRA','UE·ES',28,'DFC',['LD'],'Central Contundente',85,85,86,87,75,71,63,86,84,2,'52M €','6,4M €','2028','150M €'],
-[4,16,'Konaté','FRA','',26,'DFC',['LD'],'Central Marcador',85,81,84,88,74,68,60,85,83,1,'50M €','5,9M €','2027','140M €'],
-[5,24,'Dumfries','HOL','',29,'LI',['LD','MD'],'Carrilero Físico',82,86,88,79,76,75,72,84,81,2,'28M €','4,2M €','2027','75M €'],
-[6,5,'Bellingham','ING','',23,'MCD',['MC','MP'],'Todoterreno Total',91,84,92,82,88,89,88,91,92,11,'140M €','10,5M €','2029','350M €'],
-[7,8,'Valverde','URU','UE·FR',27,'MD',['MC','MCD'],'Motor Inagotable',89,88,95,83,86,83,84,90,90,7,'115M €','9,4M €','2029','300M €'],
-[8,6,'Camavinga','FRA','',23,'MI',['MCD','MC'],'Recuperador Eléctrico',86,83,88,85,86,86,71,87,85,2,'78M €','6,6M €','2029','220M €'],
-[9,17,'Cucurella','ESP','',27,'LI',['MI'],'Carrilero Incansable',81,82,90,81,79,78,64,86,88,1,'35M €','5,1M €','2028','90M €'],
-[10,10,'Mbappé','FRA','',27,'DC',['EI','MP'],'Rematador Letal',92,97,87,42,83,93,93,92,94,15,'180M €','15,0M €','2029','500M €'],
-[11,7,'Júnior','BRA','UE·ES',25,'DC',['EI','MP'],'Desborde Eléctrico',90,96,86,45,84,94,87,90,91,10,'165M €','13,5M €','2028','450M €'],
-[12,13,'Lunin','UCR','',27,'POR',[],'Portero Seguro',81,54,76,83,68,50,45,95,84,0,'18M €','2,6M €','2028','60M €'],
-[13,20,'Bernardo Silva','POR','',31,'MP',['MD','MC'],'Creador entre Líneas',88,79,88,68,90,93,80,88,89,5,'55M €','8,8M €','2027','120M €'],
-[14,22,'Rüdiger','ALE','',33,'DFC',[],'Central de Hierro',83,78,85,86,71,65,58,84,86,2,'25M €','6,2M €','2027','80M €'],
-[15,4,'Huijsen','ESP','',21,'DFC',[],'Central con Salida',81,77,81,82,78,72,60,92,85,1,'32M €','3,1M €','2030','110M €'],
-[16,14,'Tchouaméni','FRA','',26,'MCD',['DFC','MC'],'Pivote Defensivo',85,77,86,86,82,78,69,88,84,2,'65M €','7,0M €','2028','180M €'],
-[17,15,'Güler','TUR','',21,'MP',['MD','EI'],'Zurda de Guante',83,81,79,52,86,88,82,91,87,4,'45M €','3,8M €','2029','150M €'],
-[18,11,'Rodrygo','BRA','UE·ES',25,'ED',['DC','EI'],'Extremo Asociativo',87,90,84,50,83,90,84,90,86,6,'95M €','8,5M €','2028','260M €'],
-[19,9,'Endrick','BRA','EXT',20,'DC',['ED'],'Ariete Explosivo',80,91,80,44,69,83,82,96,83,4,'48M €','3,5M €','2030','180M €'],
-[20,23,'Mendy','FRA','',30,'LI',['DFC'],'Cerrojo Lateral',80,84,82,82,73,76,55,86,80,0,'20M €','4,6M €','2027','65M €'],
-[21,19,'Ceballos','ESP','',29,'MC',['MP'],'Interior de Control',79,72,79,71,83,82,71,92,78,1,'14M €','3,4M €','2027','45M €'],
-[22,21,'Fran García','ESP','',26,'LI',['MI'],'Lateral Profundo',78,87,83,75,74,76,62,94,79,1,'16M €','2,7M €','2027','50M €'],
-[23,2,'Carvajal','ESP','',34,'LD',['DFC'],'Capitán Competidor',84,78,83,85,80,76,70,68,88,2,'15M €','5,8M €','2027','60M €','Lesión · 1 sem'],
-[24,18,'Brahim','MAR','UE·ES',26,'MP',['ED','MI'],'Regateador Vertical',82,86,78,48,81,88,79,72,82,3,'35M €','4,0M €','2028','95M €','Lesión · 2 sem']
-];
-const PL={};RAW.forEach(r=>{const o={};K.forEach((k,i)=>o[k]=r[i]);o.z=Z(o.pos);PL[o.id]=o});
-const F={
-'4-4-2 rombo':[['POR',50,90],['LI',14,72],['DFC',37,76],['DFC',63,76],['LD',86,72],['MCD',50,60],['MI',20,45],['MD',80,45],['MP',50,31],['DC',37,14],['DC',63,14]],
-'4-3-3':[['POR',50,90],['LI',14,72],['DFC',37,76],['DFC',63,76],['LD',86,72],['MCD',50,58],['MC',28,44],['MC',72,44],['EI',16,18],['DC',50,12],['ED',84,18]],
-'4-4-2':[['POR',50,90],['LI',14,72],['DFC',37,76],['DFC',63,76],['LD',86,72],['MI',14,48],['MC',38,52],['MC',62,52],['MD',86,48],['DC',37,15],['DC',63,15]],
-'3-5-2':[['POR',50,90],['DFC',27,76],['DFC',50,79],['DFC',73,76],['LI',10,50],['MC',32,50],['MCD',50,61],['MC',68,50],['LD',90,50],['DC',37,15],['DC',63,15]]
-};
-const S={tab:'alineacion',form:'4-4-2 rombo',xi:[1,5,4,3,2,6,8,7,9,11,10],bench:[12,13,14,15,16,17,18,19,20],out:[21,22,23,24],sel:4,arm:null,drag:null,dp:1,mode:false,physio:true,
- inj:[{id:23,reason:'Sobrecarga en sóleo derecho',w:1,t:false},{id:24,reason:'Esguince leve de tobillo',w:2,t:false}],
- tk:{penalties:10,freeKicks:2,leftCorner:2,rightCorner:13},
- ins:{1:3,2:2,3:2,4:2,5:1,6:3,7:3,8:2,9:1,10:3,11:3,23:2,24:2}};
-const INS=['Sin seguro','Básica (50%)','Alta (80%)','Total (100%)'];
-const isInj=p=>!!p.injury&&p.injury!=='Alta médica inminente';
-function fit(p,slot){const pr=p.pos;
- /* [PCF7] fit por zonas con evidencia real: las formaciones del manager son
-    por zonas gruesas y las posiciones finas del jugador vienen de la
-    evidencia pf/pf2 de los packs — natural cuando la zona coincide,
-    secundaria cuando una alternativa documentada cae en la zona del
-    puesto, fuera de puesto en caso contrario. El portero sigue siendo
-    caso absoluto: solo es natural en portería. */
- if(pr==='POR'||slot==='POR'||Z(slot)==='POR'){
-   if(pr==='POR'&&Z(slot)==='POR')return{lv:'natural',f:1,pct:100,b:slot,t:'Posición natural'};
-   return{lv:'out',f:.78,pct:78,b:'▲ '+pr+'→'+slot,t:'Fuera de puesto (−22%)'};
- }
- if(Z(pr)===Z(slot))return{lv:'natural',f:1,pct:100,b:slot,t:'Posición natural'};
- if((p.sec||[]).some(sp=>Z(sp)===Z(slot)))return{lv:'secondary',f:.92,pct:92,b:'◆ '+pr+'→'+slot,t:'Secundaria (−8%)'};
- return{lv:'out',f:.78,pct:78,b:'▲ '+pr+'→'+slot,t:'Fuera de puesto (−22%)'}}
-const eff=(p,s)=>Math.round(p.media*fit(p,s).f);
-const slotOf=id=>{const i=S.xi.indexOf(id);return i<0?null:F[S.form][i][0]};
-/* banderas */
-const st=(c,v)=>`<svg viewBox="0 0 24 16" preserveAspectRatio="none">${c.map((x,i)=>v?`<rect x="${i*24/c.length}" width="${24/c.length+.1}" height="16" fill="${x}"/>`:`<rect y="${i*16/c.length}" width="24" height="${16/c.length+.1}" fill="${x}"/>`).join('')}</svg>`;
-const FL={ESP:st(['#c60b1e','#ffc400','#c60b1e']),FRA:st(['#0055a4','#fff','#ef4135'],1),BEL:st(['#000','#fae042','#ed2939'],1),HOL:st(['#ae1c28','#fff','#21468b']),ALE:st(['#000','#dd0000','#ffce00']),UCR:st(['#0057b7','#ffd700']),POR:st(['#006600','#ff0000','#ff0000'],1),URU:st(['#fff','#4aa3df','#fff','#4aa3df','#fff']),
-BRA:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#009c3b"/><path d="M12 2l9 6-9 6-9-6z" fill="#ffdf00"/><circle cx="12" cy="8" r="3.3" fill="#002776"/></svg>',
-ING:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect x="10" width="4" height="16" fill="#cf142b"/><rect y="6" width="24" height="4" fill="#cf142b"/></svg>',
-TUR:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#e30a17"/><circle cx="10" cy="8" r="3.8" fill="#fff"/><circle cx="11.2" cy="8" r="3" fill="#e30a17"/></svg>',
-MAR:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#c1272d"/><circle cx="12" cy="8.3" r="3.6" fill="none" stroke="#006233" stroke-width="1.1"/></svg>'/* [PCF7] naciones añadidas para la evidencia real de los packs — tricolores honestos en el mismo formato mini-SVG */
-,ARG:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect width="24" height="5.4" fill="#75aadb"/><rect y="10.6" width="24" height="5.4" fill="#75aadb"/></svg>'
-,RUS:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect y="5.3" width="24" height="5.3" fill="#0039a6"/><rect y="10.6" width="24" height="5.4" fill="#d52b1e"/></svg>'
-,ROM:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#002b7f"/><rect x="8" width="8" height="16" fill="#fcd116"/><rect x="16" width="8" height="16" fill="#ce1126"/></svg>'
-,ITA:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#009246"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#ce2b37"/></svg>'
-,SWE:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#006aa7"/><rect x="6" width="4" height="16" fill="#fecc00"/><rect y="6" width="24" height="4" fill="#fecc00"/></svg>'
-,NOR:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#ba0c2f"/><rect x="5" width="6" height="16" fill="#fff"/><rect y="5" width="24" height="6" fill="#fff"/><rect x="7" width="3" height="16" fill="#00205b"/><rect y="6.5" width="24" height="3" fill="#00205b"/></svg>'
-,DEN:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#c60c30"/><rect x="6" width="4" height="16" fill="#fff"/><rect y="6" width="24" height="4" fill="#fff"/></svg>'
-,FIN:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect x="6" width="4" height="16" fill="#002f6c"/><rect y="6" width="24" height="4" fill="#002f6c"/></svg>'
-,CRO:'<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#ff0000"/><rect y="5.3" width="24" height="5.4" fill="#fff"/><rect y="10.6" width="24" height="5.4" fill="#171796"/></svg>'
-,SCG:'<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#003893"/><rect y="5.3" width="24" height="5.4" fill="#fff"/><rect y="10.6" width="24" height="5.4" fill="#de0000"/></svg>'
-,PAR:'<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#d52b1e"/><rect y="5.3" width="24" height="5.4" fill="#fff"/><rect y="10.6" width="24" height="5.4" fill="#0038a8"/></svg>'
-,CMR:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#007a5e"/><rect x="8" width="8" height="16" fill="#ce1126"/><rect x="16" width="8" height="16" fill="#fcd116"/></svg>'
-,NGA:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#008751"/><rect x="8" width="8" height="16" fill="#fff"/></svg>'
-,CIV:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#f77f00"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#009e60"/></svg>'
-,COL:'<svg viewBox="0 0 24 16"><rect width="24" height="8" fill="#fcd116"/><rect y="8" width="24" height="4" fill="#003893"/><rect y="12" width="24" height="4" fill="#ce1126"/></svg>'
-,PER:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#d91023"/><rect x="8" width="8" height="16" fill="#fff"/></svg>'
-,BOL:'<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#d52b1e"/><rect y="5.3" width="24" height="5.4" fill="#f9e300"/><rect y="10.6" width="24" height="5.4" fill="#007934"/></svg>'
-,JPN:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="4" fill="#bc002d"/></svg>'
-,MEX:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#006847"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#ce1126"/></svg>'
-};
-const flag=n=>FL[n]?`<span class="flag" title="${n}">${FL[n]}</span>`:`<span class="flag" title="${n}"><svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#334155"/><rect width="24" height="16" fill="none" stroke="#64748b" stroke-width="1" stroke-dasharray="2 2"/></svg></span>`; /* [PCF7] fallback neutro: nacionalidad desconocida no se disfraza */
-const natp=p=>p.ex?`<span class="nat">${p.ex}</span>`:'';
-const hv=v=>v>=88?'hi':v<70?'lo':'';
-/* lógica de alineación */
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2400)}
-function loc(id){for(const a of['xi','bench','out']){const i=S[a].indexOf(id);if(i>=0)return{a,i}}}
-function swap(a,b){if(a===b)return false;const la=loc(a),lb=loc(b),pa=PL[a],pb=PL[b];
- if(isInj(pa)&&lb.a!=='out'||isInj(pb)&&la.a!=='out'){toast((isInj(pa)&&lb.a!=='out'?pa:pb).name+' está lesionado y no puede jugar');return false}
- S[la.a][la.i]=b;S[lb.a][lb.i]=a;toast(pa.name+' ⇄ '+pb.name);return true}
-function autofill(keep){const pool=[...S.xi,...S.bench].filter(id=>!isInj(PL[id])),used=new Set(),old=S.xi.slice();
- S.xi=F[S.form].map(s=>{let best=null,bs=-1;pool.forEach(id=>{if(used.has(id))return;const sc=eff(PL[id],s[0])+(keep&&old.includes(id)?2:0);if(sc>bs){bs=sc;best=id}});used.add(best);return best});
- S.bench=pool.filter(id=>!used.has(id)).sort((a,b)=>PL[b].media-PL[a].media)}
-/* vistas */
-function row(id,i){const p=PL[id],ft=fit(p,F[S.form][i][0]),c=[S.sel===id?'sel':'',S.arm===id?'arm':''].join(' ');
- return`<tr class="z-${Z(F[S.form][i][0])} ${c}" data-pid="${id}" draggable="true"><td class="h">${p.num}</td><td>${flag(p.nat)}<strong>${p.name}</strong>${natp(p)}</td><td><span class="dem ${ft.lv}" title="${ft.t}">${ft.b}</span></td><td class="lo">${p.age}</td>${['vel','res','def','pa','rg','rm'].map(k=>`<td class="${hv(p[k])}">${p[k]}</td>`).join('')}<td style="color:var(--ok)">${p.en}%</td><td style="color:var(--cy)">${p.mo}%</td><td><span class="med ${ft.lv}">${Math.round(p.media*ft.f)}</span></td></tr>`}
-function bi(id){const p=PL[id],c=[S.sel===id?'sel':'',S.arm===id?'arm':'',isInj(p)?'off':''].join(' ');
- return`<div class="bi z-${p.z} ${c}" data-pid="${id}" draggable="true"><span class="pp">${p.pos}</span><span class="nm">${flag(p.nat)}<strong>${p.name}</strong>${natp(p)}${p.injury?`<span class="tag">${p.injury}</span>`:''}</span><span class="en">${p.en}%</span><span class="med">${p.media}</span></div>`}
-function pitch(){const pn=S.xi.map((id,i)=>{const p=PL[id],s=F[S.form][i],ft=fit(p,s[0]),c=[ft.lv,S.sel===id?'sel':'',S.arm===id?'arm':''].join(' ');
- return`<div class="pn z-${Z(s[0])} ${c}" data-pid="${id}" draggable="true" style="left:${s[1]}%;top:${s[2]}%"><div class="dot">${p.num}</div><span class="lb">${p.name}<b>${Math.round(p.media*ft.f)}</b></span></div>`}).join('');
- const L='stroke="rgba(255,255,255,.45)" stroke-width=".4" fill="none"';
- return`<div class="pitch"><svg viewBox="0 0 68 90" aria-hidden="true"><rect x="2" y="2" width="64" height="86" ${L}/><path d="M2 45h64" ${L}/><circle cx="34" cy="45" r="7.3" ${L}/><rect x="13.8" y="2" width="40.4" height="16.5" ${L}/><rect x="24.8" y="2" width="18.4" height="5.5" ${L}/><rect x="13.8" y="71.5" width="40.4" height="16.5" ${L}/><rect x="24.8" y="82.5" width="18.4" height="5.5" ${L}/></svg>${pn}</div>`}
-const ZC={POR:'#d6b552',DEF:'#6f9bf0',MED:'#5bbf93',DEL:'#eb9a62'};
-const avatar=(p,z)=>`<svg class="av" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22345f"/><stop offset="1" stop-color="#0b1328"/></linearGradient></defs><rect width="64" height="64" rx="10" fill="url(#avg)"/><path d="M8 64c0-14 10-20 24-20s24 6 24 20z" fill="${ZC[z]}"/><path d="M26 44l6 6 6-6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/><rect x="28" y="34" width="8" height="10" rx="3" fill="#b9c4da"/><ellipse cx="32" cy="25" rx="10" ry="12" fill="#d5dcec"/><path d="M22 23c0-9 6-13 10-13s10 4 10 13c-3-4-6-5-10-5s-7 1-10 5z" fill="#3a4766"/><text x="32" y="60" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-size="10" font-weight="700" fill="#0b1328">${p.num}</text></svg>`;
-function card(id=S.sel){const p=PL[id],sl=slotOf(p.id),ft=sl?fit(p,sl):fit(p,p.pos),e=Math.round(p.media*ft.f);
- return`<div class="card pc z-${p.z}" data-id="${p.id}"><div class="ph">${avatar(p,sl?Z(sl):p.z)}<div class="w"><b>${flag(p.nat)}${p.name}</b> <span class="lo">${p.age} años</span><small>${p.pos} · ${p.role}${p.sec.length?' · Sec: '+p.sec.join(', '):''}</small></div><span class="med ${ft.lv}">${e}</span></div>
- <div class="fr"><span class="fit ${ft.lv}">${sl?ft.t+' · '+ft.pct+'%':'En '+(S.bench.includes(p.id)?'el banquillo':'no convocados')}</span></div>
- <div class="st">${[['VEL','vel'],['RES','res'],['DEF','def'],['PAS','pa'],['REG','rg'],['REM','rm']].map(([l,k])=>`<div><span>${l}<b>${p[k]}</b></span><i><u class="${p[k]>=88?'hi':''}" style="width:${Math.max(8,p[k])}%"></u></i></div>`).join('')}</div>
- <div class="mt"><div>Contrato<b>${p.contract}</b></div><div>Cláusula<b>${p.clause}</b></div><div>Valor<b>${p.value}</b></div><div>Ficha<b>${p.salary}</b></div></div></div>`}
-function section(all){const T=S.tab;
- if(T==='tacticas')return`<div class="card panel"><div class="fr" style="margin-bottom:14px"><h3 style="margin:0">Tácticas</h3><button class="btn" data-act="tab" data-v="alineacion">‹ Volver a alineación</button></div><div class="lo" style="margin-bottom:8px">Formación</div><div class="seg" style="flex-wrap:wrap">${Object.keys(F).map(f=>`<button class="btn ${S.form===f?'on':''}" data-act="form" data-v="${f}">${f}</button>`).join('')}</div><div style="margin-top:14px;display:flex;align-items:center;gap:10px"><button class="btn" data-act="auto">Autoalinear</button><span class="lo">Coloca al mejor once posible para la formación elegida</span></div></div>`;
- if(T==='dorsales'){const c=PL[S.dp];return`<div class="card panel"><h3>Dorsales</h3><div class="dgrid"><div class="dl">${all.map(p=>`<button class="dp z-${p.z} ${S.dp===p.id?'on':''}" data-act="dp" data-v="${p.id}"><strong>${p.name}</strong><small>${p.pos}</small><span class="c"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M13 2L2 8l4 10 5-2v19h18V16l5 2 4-10-11-6c-1 4-4 5-7 5s-6-1-7-5z"/></svg><b>${p.num}</b></span></button>`).join('')}</div><div class="dr"><div style="margin-bottom:8px"><b>${c.name}</b> <span class="lo">· elige su dorsal</span></div><div class="nums">${Array.from({length:99},(_,i)=>{const n=i+1,o=all.find(x=>x.num===n);return`<button class="nn ${o?(o.id===c.id?'cur':'tk'):''}" data-act="setnum" data-v="${n}" title="${o?o.name:'Libre'}"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M13 2L2 8l4 10 5-2v19h18V16l5 2 4-10-11-6c-1 4-4 5-7 5s-6-1-7-5z"/></svg><b>${n}</b></button>`}).join('')}</div><div class="lo" style="margin-top:8px;font-size:11.5px">Si eliges un dorsal en uso, se intercambia con su dueño. Pasa el ratón por un número para ver quién lo lleva.</div></div></div></div>`}
- if(T==='tiradores')return`<div class="card panel"><h3>Especialistas a balón parado</h3><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${[['penalties','Penaltis'],['freeKicks','Faltas directas'],['leftCorner','Córner izquierdo'],['rightCorner','Córner derecho']].map(([k,l])=>`<div class="it" style="display:block"><div style="color:var(--cy);font-weight:600;margin-bottom:6px">${l}</div><select data-tk="${k}" style="width:100%">${all.map(p=>`<option value="${p.id}" ${S.tk[k]===p.id?'selected':''}>#${p.num} ${p.name} (${p.pos} · PA ${p.pa} / RM ${p.rm})</option>`).join('')}</select></div>`).join('')}</div></div>`;
- if(T==='lesionados')return`<div class="card panel"><div class="fr" style="margin-bottom:10px"><div><h3 style="margin:0">Parte médico</h3><small class="lo">${S.physio?'Dr. Martín Santos · Fisio jefe':'Sin fisioterapeuta'}</small></div><button class="btn ${S.physio?'on':''}" data-act="physio">${S.physio?'✓ Fisio contratado':'+ Contratar fisio'}</button></div><div style="display:flex;flex-direction:column;gap:8px">${S.inj.map(j=>{const p=PL[j.id];return`<div class="it"><div><strong>${p.name}</strong> <span class="lo">${p.pos} · Media ${p.media}</span><small style="color:var(--bad)">${j.reason} · ${j.w} sem.</small></div><button class="btn" data-act="treat" data-v="${j.id}" ${!S.physio||j.t||j.w<=0?'disabled':''}>${j.t?'Tratado (−1 sem)':'Tratar (−1 sem)'}</button></div>`}).join('')}</div></div>`;
- if(T==='seguros')return`<div class="card panel"><h3>Seguros de plantilla</h3><div class="g">${all.map(p=>`<div class="it"><div><strong>${p.name}</strong><small style="color:var(--ok)">${INS[S.ins[p.id]||0]}</small></div><button class="btn" data-act="ins" data-v="${p.id}">Cambiar</button></div>`).join('')}</div></div>`;
- return`<div class="card panel"><h3>Estadísticas · once titular</h3><table class="tbl"><thead><tr><th>Nº</th><th>Jugador</th><th>DEM</th><th>Goles</th><th>Contrato</th><th>Valor</th><th>Ficha</th><th>Media</th></tr></thead><tbody>${S.xi.map((id,i)=>{const p=PL[id],ft=fit(p,F[S.form][i][0]);return`<tr class="z-${Z(F[S.form][i][0])}" data-pid="${id}"><td>${p.num}</td><td><strong>${p.name}</strong></td><td><span class="dem ${ft.lv}">${ft.b}</span></td><td class="hi">${p.goals}</td><td>${p.contract}</td><td>${p.value}</td><td>${p.salary}</td><td><span class="med ${ft.lv}">${Math.round(p.media*ft.f)}</span></td></tr>`}).join('')}</tbody></table></div>`}
-function render(){const all=Object.values(PL),xi=S.xi.map((id,i)=>eff(PL[id],F[S.form][i][0]));
- const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0,line=z=>avg(S.xi.map((id,i)=>Z(F[S.form][i][0])===z?xi[i]:null).filter(v=>v!==null));
- const tabs=[['alineacion','Alineación'],['dorsales','Dorsales']]; /* TRASPLANTE: tiradores/lesionados/seguros/estadísticas viven en las pantallas propias del manager — alcance expreso del usuario */
- const selP=PL[S.sel];
- const sp=document.querySelector('.panel'),st0=sp?sp.scrollTop:0;
- document.getElementById('app').className=S.arm?'arming':'';
- document.getElementById('app').innerHTML=`
- <header class="top"><div class="brand"><div class="crest">${(window.PCFALI_META&&PCFALI_META.crest)||'RU'}</div><div><b>${(window.PCFALI_META&&PCFALI_META.team)||'Gestión de plantilla'}</b><small>${(window.PCFALI_META&&PCFALI_META.next)||''}</small></div></div>
- <nav class="tabs">${tabs.map(([k,l])=>`<button class="tab ${S.tab===k?'on':''}" data-act="tab" data-v="${k}">${l}${k==='lesionados'?`<em>${S.inj.length}</em>`:''}</button>`).join('')}</nav></header>
- <div class="main"><div class="col">${S.tab==='alineacion'?`
-  <div class="card bar"><div class="seg" style="align-items:center;gap:12px">${S.arm?`<span class="hint">Elige con quién cambiar a ${PL[S.arm].name} · púlsalo otra vez para cancelar</span>`:`<span class="legend"><span>Pulsa un jugador y luego otro para cambiarlos</span><span>◆ Secundaria −8%</span><span>▲ Fuera −22%</span></span>`}</div><div class="seg" style="align-items:center;gap:12px"><span class="legend">Sistema <b style="color:var(--tx)">${S.form}</b></span><button class="btn go" data-act="tab" data-v="tacticas">Tácticas ›</button></div></div>
-  <div class="card tw"><table class="tbl"><thead><tr><th>Nº</th><th>Titulares</th><th>DEM</th><th>ED</th><th>VE</th><th>RE</th><th>DE</th><th>PA</th><th>RG</th><th>RM</th><th>EN</th><th>MO</th><th>MEDIA</th></tr></thead><tbody>${S.xi.map(row).join('')}</tbody></table></div>
-  <div class="bench"><div class="card bx"><div class="bh">Banquillo · ${S.bench.length}<span>POS · EN · MEDIA</span></div><div class="bl">${S.bench.map(bi).join('')}</div></div>
-  <div class="card bx"><div class="bh">No convocados · ${S.out.length}<span>POS · EN · MEDIA</span></div><div class="bl">${S.out.map(bi).join('')}</div></div></div>`:section(all)}</div>
- <aside class="col"><div class="card avg"><div class="avt"><span>MEDIA DEL ONCE TITULAR</span><span class="mb">${avg(xi)}</span></div><div class="ln">${['POR','DEF','MED','DEL'].map(z=>`<div class="z-${z}">${z}<b>${line(z)}</b></div>`).join('')}</div></div>
- <div class="pw">${pitch()}</div>${card()}</aside></div>
- <footer class="foot">${((window.PCFALI_META&&PCFALI_META.foot)||[]).map(c=>`<span>${c[0]} <b>${c[1]}</b></span>`).join('')}</footer>`;const np=document.querySelector('.panel');if(np)np.scrollTop=st0}
-/* eventos */
-function pick(id){if(S.tab!=='alineacion'){S.arm=null;S.sel=id}else if(S.arm&&S.arm!==id){const a=S.arm;S.arm=null;S.sel=swap(a,id)?a:id}else{S.arm=S.arm===id?null:id;S.sel=id}render()}
-const app=document.getElementById('app');
-app.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
- if(t){const a=t.dataset.act,v=t.dataset.v;
-  if(a==='tab'){S.tab=v;S.arm=null}
-  else if(a==='form'){S.form=v;S.arm=null;autofill(true)}
-  else if(a==='auto'){autofill(false);toast('Mejor once colocado en '+S.form)}
-  else if(a==='arm')S.arm=S.arm===S.sel?null:S.sel;
-  else if(a==='physio')S.physio=!S.physio;
-  else if(a==='treat'){const j=S.inj.find(x=>x.id==v);if(S.physio&&j&&!j.t&&j.w>0){j.w--;j.t=true;PL[v].injury=j.w===0?'Alta médica inminente':'Lesión · '+j.w+' sem'}}
-  else if(a==='ins')S.ins[v]=((S.ins[v]||0)+1)%4;
-  else if(a==='dp')S.dp=+v;
-  else if(a==='mode'){S.mode=!S.mode;S.arm=null}
-  else if(a==='setnum'){const n=+v,p=PL[S.dp],o=Object.values(PL).find(x=>x.num===n&&x.id!==p.id);if(o){o.num=p.num;toast(p.name+' ⇄ '+o.name+' (dorsales)')}p.num=n}
-  render();return}
- const r=e.target.closest('[data-pid]');if(r)pick(+r.dataset.pid)});
-app.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.num){PL[t.dataset.num].num=Math.max(1,Math.min(99,parseInt(t.value,10)||1));render()}
- if(t.dataset.tk){S.tk[t.dataset.tk]=+t.value;render()}});
-const hl=(e,on)=>{const r=e.target.closest&&e.target.closest('[data-pid]');if(r)app.querySelectorAll('[data-pid="'+r.dataset.pid+'"]').forEach(n=>n.classList.toggle('hl',on))};
-const showCard=id=>{const c=document.querySelector('.pc');if(c&&c.dataset.id!=id)c.outerHTML=card(id)};
-app.addEventListener('mouseover',e=>{hl(e,true);const r=e.target.closest&&e.target.closest('[data-pid]');if(r)showCard(+r.dataset.pid)});app.addEventListener('mouseout',e=>{hl(e,false);const n=e.relatedTarget;if(!(n&&n.closest&&n.closest('[data-pid]')))showCard(S.sel)});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.arm){S.arm=null;render()}});
-app.addEventListener('dragstart',e=>{const r=e.target.closest('[data-pid]');if(r){S.drag=+r.dataset.pid;e.dataTransfer.setData('text/plain',S.drag);e.dataTransfer.effectAllowed='move'}});
-app.addEventListener('dragover',e=>{if(e.target.closest('[data-pid]'))e.preventDefault()});
-app.addEventListener('drop',e=>{const r=e.target.closest('[data-pid]');if(!r||!S.drag)return;e.preventDefault();const a=S.drag;S.drag=null;S.arm=null;S.sel=swap(a,+r.dataset.pid)?a:+r.dataset.pid;render()});
-/* [PCF7] exposición mínima para el puente del manager — mismo patrón que
-   window.PCFPRO de la pizarra de tácticas: el padre siembra PL/F/S con la
-   verdad de la plantilla real y vuelca los cambios al modelo del juego. */
-window.PCFALI = { PL, F, S, render, fit, eff, Z, slotOf, loc, swap, autofill, toast, INS };
-render();
-})();
-</script>
+  <div id="app" class="app-shell"></div>
+
+  <script>
+    (function () {
+      /* [PCF7] Los datos de muestra se retiran: la siembra del puente
+         llena SQUAD con la plantilla real del juego (misma forma). */
+      const SQUAD = { club: '', nextMatch: '', formation: '', starters: [], bench: [], uncalled: [] };
+      /* [PCF7] Formaciones reales del juego — la siembra las reescribe.
+         Formato por casilla: [demarcación, x%, y%] en las coordenadas
+         verticales del campo (portería propia abajo, y grande). */
+      const FORMATIONS = {};
+      /* [PCF7] Panel dinámico: vestuario, radiografía y especialistas los
+         computa la siembra con la verdad del club — nunca literales. */
+      const DYN = {
+        capitanes: '—', pichichi: '—', asistente: '—', moral: '—', sancionados: '0 jug.',
+        racha: [], valor: '—', masa: '—', edad: '—', plantilla: '—', internac: '—',
+        ext: '—', asegurados: '—', convocados: '0/0', fisio: '',
+      };
+
+      const state = {
+        activeSection: 'alineacion',
+        presetMode: 'forced',
+        armedId: null, /* [PCF7] jugador armado para el intercambio clic-clic */
+        selectedPlayerId: 4, // Konaté por defecto
+        hoveredPlayerId: null,
+        hasPhysio: true,
+        physioName: 'Dr. Martín Santos · Fisio Jefe',
+        injuries: [
+          { playerId: 23, name: 'Carvajal', pos: 'LD', media: 84, reason: 'Sobrecarga en sóleo derecho', weeksLeft: 1, treated: false },
+          { playerId: 24, name: 'Brahim',   pos: 'MP', media: 82, reason: 'Esguince leve de tobillo',   weeksLeft: 2, treated: false },
+        ],
+        takers: {
+          penalties: 10,
+          freeKicks: 2,
+          leftCorner: 2,
+          rightCorner: 13,
+        },
+        insurances: {
+          1: 'Cobertura Total (100% ficha)',
+          2: 'Cobertura Alta (80% ficha)',
+          3: 'Cobertura Alta (80% ficha)',
+          4: 'Cobertura Alta (80% ficha)',
+          5: 'Básica (50% ficha)',
+          6: 'Cobertura Total (100% ficha)',
+          7: 'Cobertura Total (100% ficha)',
+          8: 'Cobertura Alta (80% ficha)',
+          9: 'Básica (50% ficha)',
+          10: 'Cobertura Total (100% ficha)',
+          11: 'Cobertura Total (100% ficha)',
+          23: 'Cobertura Alta (80% ficha)',
+          24: 'Cobertura Alta (80% ficha)',
+        }
+      };
+
+      function getAllPlayers() {
+        return [...SQUAD.starters, ...SQUAD.bench, ...SQUAD.uncalled];
+      }
+
+      function renderFlag(natCode) {
+        const code = String(natCode || 'ESP').toUpperCase();
+        /* [PCF7] cobertura comprehensiva: las artes finas originales más
+           generadores geométricos honestos (tricolores, cruces nórdicas,
+           barras) para el vocabulario completo de los packs — 460+
+           nacionalidades en evidencia salvaje normalizadas en la siembra.
+           Lo que no tiene arte cae en la bandera neutra punteada, nunca
+           disfrazado de otra nacionalidad. */
+        const triH = cols => { const h = (16 / cols.length).toFixed(2); return `<svg viewBox="0 0 24 16">${cols.map((c, i) => `<rect width="24" height="${h}" y="${(i * 16 / cols.length).toFixed(2)}" fill="${c}"/>`).join('')}</svg>`; };
+        const triV = cols => { const w = (24 / cols.length).toFixed(2); return `<svg viewBox="0 0 24 16">${cols.map((c, i) => `<rect width="${w}" height="16" x="${(i * 24 / cols.length).toFixed(2)}" fill="${c}"/>`).join('')}</svg>`; };
+        const nordic = (bg, cross, inner) => `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="${bg}"/><rect x="5.5" width="5" height="16" fill="${cross}"/><rect y="5.5" width="24" height="5" fill="${cross}"/>${inner ? `<rect x="7" width="2" height="16" fill="${inner}"/><rect y="7" width="24" height="2" fill="${inner}"/>` : ''}</svg>`;
+        const flags = {
+          ESP: `<svg viewBox="0 0 24 16"><rect width="24" height="4" y="0" fill="#c60b1e"/><rect width="24" height="8" y="4" fill="#ffc400"/><rect width="24" height="4" y="12" fill="#c60b1e"/></svg>`,
+          FRA: `<svg viewBox="0 0 24 16"><rect width="8" height="16" x="0" fill="#0055a4"/><rect width="8" height="16" x="8" fill="#ffffff"/><rect width="8" height="16" x="16" fill="#ef4135"/></svg>`,
+          BRA: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#009c3b"/><polygon points="12,2 21,8 12,14 3,8" fill="#ffdf00"/><circle cx="12" cy="8" r="3.4" fill="#002776"/></svg>`,
+          ING: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#ffffff"/><rect x="10" width="4" height="16" fill="#cf142b"/><rect y="6" width="24" height="4" fill="#cf142b"/></svg>`,
+          BEL: `<svg viewBox="0 0 24 16"><rect width="8" height="16" x="0" fill="#000000"/><rect width="8" height="16" x="8" fill="#fae042"/><rect width="8" height="16" x="16" fill="#ed2939"/></svg>`,
+          HOL: `<svg viewBox="0 0 24 16"><rect width="24" height="5.4" y="0" fill="#ae1c28"/><rect width="24" height="5.4" y="5.4" fill="#ffffff"/><rect width="24" height="5.2" y="10.8" fill="#21468b"/></svg>`,
+          URU: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#ffffff"/><rect width="24" height="2" y="2" fill="#0038a8"/><rect width="24" height="2" y="6" fill="#0038a8"/><rect width="24" height="2" y="10" fill="#0038a8"/><rect width="24" height="2" y="14" fill="#0038a8"/><rect width="10" height="9" fill="#ffffff"/><circle cx="5" cy="4.5" r="2.3" fill="#fcd116"/></svg>`,
+          UCR: `<svg viewBox="0 0 24 16"><rect width="24" height="8" y="0" fill="#0057b7"/><rect width="24" height="8" y="8" fill="#ffd700"/></svg>`,
+          POR: `<svg viewBox="0 0 24 16"><rect width="9" height="16" x="0" fill="#006600"/><rect width="15" height="16" x="9" fill="#ff0000"/><circle cx="9" cy="8" r="3.5" fill="#ffcc00"/></svg>`,
+          ALE: `<svg viewBox="0 0 24 16"><rect width="24" height="5.4" y="0" fill="#000000"/><rect width="24" height="5.4" y="5.4" fill="#dd0000"/><rect width="24" height="5.2" y="10.8" fill="#ffce00"/></svg>`,
+          TUR: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#e30a17"/><circle cx="10" cy="8" r="3.8" fill="#ffffff"/><circle cx="11.2" cy="8" r="3" fill="#e30a17"/></svg>`,
+          MAR: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#c1272d"/><polygon points="12,4.5 13.1,7.8 16.5,7.8 13.8,9.8 14.8,13 12,11 9.2,13 10.2,9.8 7.5,7.8 10.9,7.8" fill="none" stroke="#006233" stroke-width="1.1"/></svg>`,
+          ARG: triH(['#75aadb', '#ffffff', '#75aadb']),
+          ITA: triV(['#009246', '#ffffff', '#ce2b37']),
+          MEX: triV(['#006847', '#ffffff', '#ce1126']),
+          RUS: triH(['#ffffff', '#0039a6', '#d52b1e']),
+          ROM: triV(['#002b7f', '#fcd116', '#ce1126']),
+          SWE: nordic('#006aa7', '#fecc00'),
+          NOR: nordic('#ba0c2f', '#ffffff', '#00205b'),
+          DEN: nordic('#c60c30', '#ffffff'),
+          FIN: nordic('#ffffff', '#002f6c'),
+          ISL: nordic('#02529c', '#ffffff', '#dc1e35'),
+          CRO: triH(['#ff0000', '#ffffff', '#171796']),
+          SCG: triH(['#003893', '#ffffff', '#de0000']),
+          SRB: triH(['#c6363c', '#0c4076', '#ffffff']),
+          PAR: triH(['#d52b1e', '#ffffff', '#0038a8']),
+          CMR: triV(['#007a5e', '#ce1126', '#fcd116']),
+          NGA: triV(['#008751', '#ffffff', '#008751']),
+          CIV: triV(['#f77f00', '#ffffff', '#009e60']),
+          COL: `<svg viewBox="0 0 24 16"><rect width="24" height="8" fill="#fcd116"/><rect y="8" width="24" height="4" fill="#003893"/><rect y="12" width="24" height="4" fill="#ce1126"/></svg>`,
+          ECU: `<svg viewBox="0 0 24 16"><rect width="24" height="8" fill="#fcd116"/><rect y="8" width="24" height="4" fill="#003893"/><rect y="12" width="24" height="4" fill="#ce1126"/></svg>`,
+          VEN: triH(['#fcd116', '#003893', '#ce1126']),
+          PER: triV(['#d91023', '#ffffff', '#d91023']),
+          BOL: triH(['#d52b1e', '#f9e300', '#007934']),
+          JPN: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#ffffff"/><circle cx="12" cy="8" r="4" fill="#bc002d"/></svg>`,
+          SUI: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#da291c"/><rect x="10" y="3.5" width="4" height="9" fill="#fff"/><rect x="7.5" y="6" width="9" height="4" fill="#fff"/></svg>`,
+          AUT: triH(['#ed2939', '#ffffff', '#ed2939']),
+          POL: `<svg viewBox="0 0 24 16"><rect width="24" height="8" fill="#ffffff"/><rect y="8" width="24" height="8" fill="#dc143c"/></svg>`,
+          CZE: `<svg viewBox="0 0 24 16"><rect width="24" height="8" fill="#ffffff"/><rect y="8" width="24" height="8" fill="#d7141a"/><polygon points="0,0 10,8 0,16" fill="#11457e"/></svg>`,
+          SVK: triH(['#ffffff', '#0b4ea2', '#ee1c25']),
+          HUN: triH(['#cd2a3e', '#ffffff', '#436f4d']),
+          GRE: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#0d5eaf"/>${[2, 4, 6, 8, 10, 12, 14].map(y => `<rect y="${y}" width="24" height="1" fill="#fff"/>`).join('')}<rect width="9" height="9" fill="#0d5eaf"/><rect x="3.5" width="2" height="9" fill="#fff"/><rect y="3.5" width="9" height="2" fill="#fff"/></svg>`,
+          SCO: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#005eb8"/><polygon points="0,0 3,0 24,13.5 24,16 21,16 0,2.5" fill="#fff"/><polygon points="24,0 21,0 0,13.5 0,16 3,16 24,2.5" fill="#fff"/></svg>`,
+          IRL: triV(['#169b62', '#ffffff', '#ff883e']),
+          WAL: `<svg viewBox="0 0 24 16"><rect width="24" height="8" fill="#ffffff"/><rect y="8" width="24" height="8" fill="#00ab39"/></svg>`,
+          USA: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#ffffff"/>${[0, 2.4, 4.8, 7.2, 9.6, 12, 14.4].map(y => `<rect y="${y}" width="24" height="1.3" fill="#b22234"/>`).join('')}<rect width="10" height="8" fill="#3c3b6e"/></svg>`,
+          KSA: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#006c35"/><rect x="5" y="6.5" width="14" height="1.6" fill="#fff"/><rect x="6" y="10" width="12" height="1.2" fill="#fff"/></svg>`,
+          KOR: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#ffffff"/><path d="M12 3.5a4.5 4.5 0 0 1 0 9z" fill="#cd2e3a"/><path d="M12 3.5a4.5 4.5 0 0 0 0 9z" fill="#0047a0"/><circle cx="12" cy="8" r="4.5" fill="none"/></svg>`,
+          CHN: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#de2910"/><polygon points="4,2 4.9,4.7 7.7,4.7 5.5,6.4 6.3,9.1 4,7.4 1.7,9.1 2.5,6.4 0.3,4.7 3.1,4.7" fill="#ffde00"/></svg>`,
+          AUS: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#00247d"/><circle cx="17" cy="5" r="1.1" fill="#fff"/><circle cx="20" cy="8" r="1.1" fill="#fff"/><circle cx="17" cy="11" r="1.1" fill="#fff"/><circle cx="14" cy="8" r="1.1" fill="#fff"/><circle cx="18.5" cy="9.5" r="0.8" fill="#fff"/></svg>`,
+          GHA: `<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#ce1126"/><rect y="5.4" width="24" height="5.3" fill="#fcd116"/><rect y="10.7" width="24" height="5.3" fill="#006b3f"/><polygon points="12,6 12.8,8 14.9,8 13.1,9.3 13.8,11.3 12,10 10.2,11.3 10.9,9.3 9.1,8 11.2,8" fill="#000"/></svg>`,
+          SEN: `<svg viewBox="0 0 24 16"><rect width="8" height="16" fill="#00853f"/><rect x="8" width="8" height="16" fill="#fdef42"/><rect x="16" width="8" height="16" fill="#e31b23"/><polygon points="12,6 12.8,8 14.9,8 13.1,9.3 13.8,11.3 12,10 10.2,11.3 10.9,9.3 9.1,8 11.2,8" fill="#00853f"/></svg>`,
+          BIH: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#002395"/><polygon points="8,0 20,12 20,16 15,16 4,4 4,0" fill="#fecb00"/></svg>`,
+          ALG: `<svg viewBox="0 0 24 16"><rect width="12" height="16" fill="#006233"/><rect x="12" width="12" height="16" fill="#ffffff"/><circle cx="12" cy="8" r="3.4" fill="#d21034"/><circle cx="12.9" cy="8" r="2.7" fill="#ffffff"/></svg>`,
+          TUN: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#e70013"/><circle cx="12" cy="8" r="4" fill="#ffffff"/><circle cx="12" cy="8" r="3" fill="#e70013"/><circle cx="12.8" cy="8" r="2.4" fill="#ffffff"/></svg>`,
+          EGY: triH(['#ce1126', '#ffffff', '#000000']),
+          IRN: triH(['#239f40', '#ffffff', '#da0000']),
+          ISR: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#ffffff"/><rect width="24" height="2.6" y="1.6" fill="#0038b8"/><rect width="24" height="2.6" y="11.8" fill="#0038b8"/><polygon points="12,5 13.7,8 12,11 10.3,8" fill="none" stroke="#0038b8" stroke-width="1"/></svg>`,
+          AZE: triH(['#00b5e2', '#ef3340', '#509e2f']),
+          KAZ: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#00afca"/><circle cx="12" cy="7" r="3" fill="#fec50c"/><rect x="11" y="11" width="2" height="3" fill="#fec50c"/></svg>`,
+          UZB: `<svg viewBox="0 0 24 16"><rect width="24" height="5" fill="#0099b5"/><rect y="5.5" width="24" height="5" fill="#ffffff"/><rect y="11" width="24" height="5" fill="#1eb53a"/></svg>`,
+          CHI: `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#ffffff"/><rect y="8" width="24" height="8" fill="#d52b1e"/><rect width="8" height="8" fill="#0039a6"/><polygon points="4,1.5 4.9,4 7.5,4 5.4,5.5 6.2,8 4,6.5 1.8,8 2.6,5.5 0.5,4 3.1,4" fill="#fff"/></svg>`,
+          RSA: `<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#e03c31"/><rect y="10.6" width="24" height="5.4" fill="#001489"/><rect y="5.4" width="24" height="5.2" fill="#ffffff"/><polygon points="0,0 9,8 0,16" fill="#007749"/><polygon points="0,2.5 6.5,8 0,13.5" fill="#ffb81c"/></svg>`,
+        };
+        /* [PCF7] fallback neutro: nacionalidad sin arte no se disfraza */
+        const svg = flags[code] || `<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#334155"/><rect width="24" height="16" fill="none" stroke="#64748b" stroke-width="1" stroke-dasharray="2 2"/></svg>`;
+        return `<span class="flag-chip" title="${code}">${svg}</span>`;
+      }
+
+      function findPlayerById(id) {
+        return getAllPlayers().find(p => p.id === id) || SQUAD.starters[3] || getAllPlayers()[0] || { pos: 'MC', sec: [], media: 70, num: 0, name: '—', nat: '', age: 0, vel: 0, res: 0, def: 0, pa: 0, rg: 0, rm: 0 };
+      }
+
+      function updateJerseyNumber(playerId, newNum) {
+        const parsed = Math.max(1, Math.min(99, parseInt(newNum, 10) || 1));
+        const p = getAllPlayers().find(item => item.id === playerId);
+        if (p) p.num = parsed;
+        render();
+      }
+
+      /* [PCF7] ---------- interacción real injertada: intercambios ----------
+         La versión completa del usuario era visualmente rica pero estática;
+         aquí vive el alma de la versión interactiva: clic-clic para armar y
+         cambiar, arrastre entre listas, validación de lesionados y tope de
+         convocatoria, y autoalinear. El once es un array ordenado: la
+         casilla i del array juega en la posición i de la formación. */
+      const MAXCONV = 20; // la siembra lo corrige con el valor real del juego
+      function locOf(id) {
+        for (const a of ['starters', 'bench', 'uncalled']) {
+          const i = SQUAD[a].findIndex(p => p.id === id);
+          if (i >= 0) return { a, i };
+        }
+        return null;
+      }
+      function isInjP(p) { return !!(p && p.injury); }
+      function trySwap(idA, idB) {
+        if (idA === idB) return false;
+        const la = locOf(idA), lb = locOf(idB);
+        if (!la || !lb) return false;
+        const pa = SQUAD[la.a][la.i], pb = SQUAD[lb.a][lb.i];
+        /* Un lesionado no entra en la convocatoria (titulares o banquillo):
+           la regla del banquillo largo — se queda en no convocados. */
+        if ((isInjP(pa) && lb.a !== 'uncalled') || (isInjP(pb) && la.a !== 'uncalled')) {
+          return false;
+        }
+        const tmp = SQUAD[la.a][la.i];
+        SQUAD[la.a][la.i] = SQUAD[lb.a][lb.i];
+        SQUAD[lb.a][lb.i] = tmp;
+        return true;
+      }
+      /* Autoalinear: la máquina propone el once con la media efectiva —
+         los sanos de la convocatoria ordenados por media, portero primero. */
+      function autofillXI() {
+        const pool = [...SQUAD.starters, ...SQUAD.bench].filter(p => !isInjP(p));
+        const conv = [...SQUAD.starters, ...SQUAD.bench, ...SQUAD.uncalled];
+        const porteros = pool.filter(p => p.pos === 'POR').sort((a, b) => b.media - a.media);
+        const campo = pool.filter(p => p.pos !== 'POR').sort((a, b) => b.media - a.media);
+        const nuevo = [];
+        if (porteros[0]) nuevo.push(porteros[0]);
+        for (const p of campo) { if (nuevo.length >= 11) break; nuevo.push(p); }
+        if (nuevo.length < 11) return;
+        const usados = new Set(nuevo.map(p => p.id));
+        const restoConv = conv.filter(p => !usados.has(p.id) && (SQUAD.starters.includes(p) || SQUAD.bench.includes(p)));
+        const restoOut = conv.filter(p => !usados.has(p.id) && SQUAD.uncalled.includes(p));
+        SQUAD.starters = nuevo;
+        SQUAD.bench = restoConv;
+        SQUAD.uncalled = restoOut;
+      }
+      function clickPlayer(id) {
+        /* clic-clic: el primer clic selecciona y arma; el segundo intenta
+           el intercambio; pulsar el mismo desarma. El panel del jugador se
+           alimenta de la selección en cualquier caso. */
+        if (state.armedId != null && state.armedId !== id) {
+          if (trySwap(state.armedId, id)) {
+            state.selectedPlayerId = id;
+            state.armedId = null;
+            render();
+            return;
+          }
+          state.armedId = null;
+        } else {
+          state.armedId = state.armedId === id ? null : id;
+        }
+        state.selectedPlayerId = id;
+        render();
+      }
+      /* Arrastre HTML5: las filas y los items llevan el id; soltar sobre
+         otro jugador intercambia, soltar sobre una caja de banquillo o no
+         convocados mueve al hueco (expulsando al último si hay tope). */
+      function dragStart(ev, id) {
+        ev.dataTransfer.setData('text/plain', String(id));
+        ev.dataTransfer.effectAllowed = 'move';
+      }
+      function dropOnPlayer(ev, targetId) {
+        ev.preventDefault();
+        const id = Number(ev.dataTransfer.getData('text/plain'));
+        if (id && id !== targetId && trySwap(id, targetId)) {
+          state.selectedPlayerId = targetId;
+          render();
+        }
+      }
+      function dropOnBox(ev, zona) {
+        ev.preventDefault();
+        const id = Number(ev.dataTransfer.getData('text/plain'));
+        if (!id) return;
+        const la = locOf(id);
+        if (!la || la.a === zona) return;
+        const p = SQUAD[la.a][la.i];
+        if (isInjP(p) && zona !== 'uncalled') return;
+        if (zona === 'starters') return; // al once solo por intercambio directo
+        /* mover al final de la zona destino respetando el tope de la
+           convocatoria: si entra en bench/uncalled no hay tope de salida */
+        SQUAD[la.a].splice(la.i, 1);
+        SQUAD[zona].push(p);
+        if ((zona === 'bench') && SQUAD.starters.length + SQUAD.bench.length > MAXCONV) {
+          const excedente = SQUAD.bench.shift();
+          SQUAD.uncalled.push(excedente);
+        }
+        render();
+      }
+      function changeFormation(f) {
+        if (!FORMATIONS[f]) return;
+        SQUAD.formation = f;
+        render();
+      }
+
+      /* [PCF7] dorsal con intercambio: si el número tiene dueño, el dueño
+         hereda el dorsal que deja libre el jugador — como mandaba el PCF. */
+      function setNumber(playerId, n) {
+        const all = getAllPlayers();
+        const p = all.find(x => x.id === playerId);
+        if (!p) return;
+        const owner = all.find(x => x.num === n && x.id !== playerId);
+        if (owner) owner.num = p.num;
+        p.num = n;
+        render();
+      }
+
+      function setTaker(roleKey, playerId) {
+        state.takers[roleKey] = Number(playerId);
+        render();
+      }
+
+      function togglePhysio() {
+        state.hasPhysio = !state.hasPhysio;
+        render();
+      }
+
+      function treatInjury(playerId) {
+        if (!state.hasPhysio) return;
+        const inj = state.injuries.find(i => i.playerId === playerId);
+        if (!inj || inj.treated || inj.weeksLeft <= 0) return;
+        inj.weeksLeft = Math.max(0, inj.weeksLeft - 1);
+        inj.treated = true;
+        const p = SQUAD.uncalled.find(u => u.id === playerId);
+        if (p) {
+          p.injury = inj.weeksLeft === 0 ? 'Alta médica inminente' : `Lesión · ${inj.weeksLeft} sem`;
+        }
+        render();
+      }
+
+      function cycleInsurance(playerId) {
+        const levels = ['Sin seguro', 'Básica (50% ficha)', 'Cobertura Alta (80% ficha)', 'Cobertura Total (100% ficha)'];
+        const cur = state.insurances[playerId] || 'Sin seguro';
+        const next = levels[(levels.indexOf(cur) + 1) % levels.length];
+        state.insurances[playerId] = next;
+        render();
+      }
+
+      function getActiveStarters() {
+        return SQUAD.starters.map((p, idx) => {
+          if (idx === 8) {
+            if (state.presetMode === 'natural') {
+              return { ...p, pos: 'MP', sec: ['MI', 'MC'], role: 'Mediapunta Móvil' };
+            }
+            if (state.presetMode === 'secondary') {
+              return { ...p, pos: 'LI', sec: ['MI', 'MP'], role: 'Carrilero Incansable' };
+            }
+          }
+          return p;
+        });
+      }
+
+      function evaluateFit(player, assignedSlot) {
+        /* [PCF7] afinidad por zonas — la honesta del modelo: las casillas de
+           las formaciones usan demarcaciones gruesas (POR/DEF/MED/DEL) y la
+           evidencia del jugador puede ser fina (LD/MCD/ED… de pf) o gruesa.
+           Natural: la zona del jugador es la de la casilla (100%).
+           Secundaria documentada en esa zona: −8%. Fuera de zona: −22%. */
+        const ZONE = { POR: ['POR'], DEF: ['LD', 'DFC', 'LI', 'DEF'], MED: ['MCD', 'MC', 'MD', 'MI', 'MP', 'MED'], DEL: ['ED', 'DC', 'EI', 'DEL'] };
+        const coarseOf = pos => {
+          pos = String(pos || '').toUpperCase();
+          if (!pos) return null;
+          if (ZONE[pos]) return pos;
+          for (const z of Object.keys(ZONE)) { if (ZONE[z].includes(pos)) return z; }
+          return null;
+        };
+        if (!assignedSlot) {
+          return { level: 'natural', factor: 1.0, pct: 100, badgeText: player.pos, title: 'Demarcación natural' };
+        }
+        const zJug = coarseOf(player.pos);
+        const zCas = coarseOf(assignedSlot);
+        const primary = String(player.pos || '').toUpperCase();
+        if (zJug && zJug === zCas) {
+          return { level: 'natural', factor: 1.0, pct: 100, badgeText: primary, title: 'Demarcación natural' };
+        }
+        const secList = Array.isArray(player.sec) ? player.sec.map(x => String(x).toUpperCase()) : [];
+        if (secList.some(x => coarseOf(x) === zCas)) {
+          return { level: 'secondary', factor: 0.92, pct: 92, badgeText: `◆ ${primary}→${assignedSlot}`, title: 'Posición secundaria (-8%)' };
+        }
+        return { level: 'out', factor: 0.78, pct: 78, badgeText: `▲ ${primary}→${assignedSlot}`, title: 'Fuera de puesto (-22%)' };
+      }
+
+      function setPreset(mode) {
+        state.presetMode = mode;
+        render();
+      }
+
+      function selectPlayer(playerId) {
+        state.selectedPlayerId = playerId;
+        render();
+      }
+
+      function hoverPlayer(playerId) {
+        state.hoveredPlayerId = playerId;
+        document.querySelectorAll('.pitch-node').forEach(node => {
+          const id = Number(node.getAttribute('data-pid') || 0);
+          node.classList.toggle('is-hover', Boolean(playerId && id === playerId));
+        });
+      }
+
+      function renderPlayerAvatar(player) {
+        const zone = player.zone || (player.pos === 'POR' ? 'POR' : ['LD', 'DFC', 'LI', 'DEF'].includes(player.pos) ? 'DEF' : ['DC', 'ED', 'EI', 'DEL'].includes(player.pos) ? 'DEL' : 'MED');
+        const shirtColor =
+          zone === 'POR' ? '#b4831e' :
+          zone === 'DEF' ? '#1d5ec4' :
+          zone === 'MED' ? '#158052' : '#a9322d';
+
+        return `
+          <svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true">
+            <rect x="2" y="2" width="40" height="40" rx="8" fill="#091630" stroke="rgba(148,163,184,0.3)" />
+            <circle cx="22" cy="14" r="6.5" fill="#f1c27d" />
+            <path d="M10 38C10 28 15 24 22 24C29 24 34 28 34 38Z" fill="${shirtColor}" stroke="#f8fafc" stroke-width="1.2" />
+            <text x="22" y="35" text-anchor="middle" fill="#ffffff" font-family="Chakra Petch, sans-serif" font-size="9" font-weight="700">${player.num}</text>
+          </svg>
+        `;
+      }
+
+      function renderSecondarySection(allPlayers, starterInfos) {
+        if (state.activeSection === 'dorsales') {
+          /* [PCF7] la parrilla de camisetas de la versión interactiva —
+             «añade dorsales tambien como te pase»: eliges jugador, eliges
+             número; si está ocupado se intercambia con su dueño. */
+          const dp = findPlayerById(state.selectedPlayerId);
+          const SHIRT = '<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M13 2L2 8l4 10 5-2v19h18V16l5 2 4-10-11-6c-1 4-4 5-7 5s-6-1-7-5z"/></svg>';
+          const zcol = z => z === 'POR' ? '#b4831e' : z === 'DEF' ? '#1d5ec4' : z === 'MED' ? '#158052' : '#a9322d';
+          return `
+            <div class="card" style="padding:12px;">
+              <div style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:13px;color:var(--gold);margin-bottom:10px;">
+                ASIGNACIÓN DE DORSALES DE PLANTILLA
+              </div>
+              <div class="dorsal-grid">
+                <div class="dorsal-list">
+                  ${allPlayers.map(p => `
+                    <button class="dorsal-player ${p.id === dp.id ? 'active' : ''}" onclick="selectPlayer(${p.id})">
+                      <span class="dorsal-shirt" style="color:${zcol(p.zone)};">${SHIRT}<b>${p.num}</b></span>
+                      <span style="min-width:0;">
+                        <span style="display:block;font-size:12.5px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</span>
+                        <span style="font-size:10px;color:#94a3b8;font-family:'JetBrains Mono',monospace;">${p.pos} · MED ${p.media}</span>
+                      </span>
+                    </button>
+                  `).join('')}
+                </div>
+                <div style="min-width:0;">
+                  <div style="margin-bottom:8px;font-size:13px;"><b>${dp.name}</b> <span style="color:#94a3b8;">· elige su dorsal</span></div>
+                  <div class="dorsal-nums">
+                    ${Array.from({ length: 99 }, (_, i) => {
+                      const n = i + 1;
+                      const owner = allPlayers.find(x => x.num === n);
+                      const cls = owner ? (owner.id === dp.id ? 'cur' : 'tk') : '';
+                      return `<button class="dorsal-num ${cls}" onclick="setNumber(${dp.id}, ${n})" title="${owner ? owner.name : 'Libre'}">${SHIRT.replace('<svg ', '<svg style="color:' + (owner ? zcol(owner.zone) : 'rgba(148,163,184,0.35)') + '" ')}<b>${n}</b></button>`;
+                    }).join('')}
+                  </div>
+                  <div style="color:#94a3b8;margin-top:8px;font-size:11.5px;">Si eliges un dorsal en uso, se intercambia con su dueño. Pasa el ratón por un número para ver quién lo lleva.</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (state.activeSection === 'tiradores') {
+          const roles = [
+            ['penalties', 'Lanzador de Penaltis'],
+            ['freeKicks', 'Faltas Directas'],
+            ['leftCorner', 'Córner Izquierdo'],
+            ['rightCorner', 'Córner Derecho'],
+          ];
+          return `
+            <div class="card" style="padding:12px;">
+              <div style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:13px;color:var(--gold);margin-bottom:10px;">
+                ESPECIALISTAS A BALÓN PARADO
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">
+                ${roles.map(([key, label]) => `
+                  <div style="padding:10px;border-radius:9px;background:rgba(6,15,33,0.92);border:1px solid rgba(96,165,250,0.3);">
+                    <div style="font-size:11.5px;font-weight:700;color:#93c5fd;margin-bottom:6px;">${label}</div>
+                    <select onchange="setTaker('${key}', this.value)"
+                      style="width:100%;padding:6px 8px;border-radius:7px;background:#040914;color:#f8fafc;border:1px solid rgba(250,204,21,0.45);font-size:12px;">
+                      ${allPlayers.map(p => `
+                        <option value="${p.id}" ${state.takers[key] === p.id ? 'selected' : ''}>
+                          #${p.num} ${p.name} (${p.pos} · PA ${p.pa} / RM ${p.rm})
+                        </option>
+                      `).join('')}
+                    </select>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        if (state.activeSection === 'lesionados') {
+          return `
+            <div class="card" style="padding:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                <div>
+                  <div style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:13px;color:var(--gold);">
+                    PARTE MÉDICO Y FISIOTERAPIA
+                  </div>
+                  <div style="font-size:11px;color:#94a3b8;">${state.hasPhysio ? state.physioName : 'Sin fisioterapeuta contratado'}</div>
+                </div>
+                <button class="btn-pill ${state.hasPhysio ? 'active' : ''}" onclick="togglePhysio()">
+                  ${state.hasPhysio ? '✓ Fisioterapeuta Contratado' : '+ Contratar Fisioterapeuta'}
+                </button>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${state.injuries.map(inj => `
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:9px;background:rgba(6,15,33,0.92);border:1px solid rgba(244,63,94,0.35);">
+                    <div>
+                      <div style="font-weight:700;font-size:13px;color:#fff;">${inj.name} <span style="font-size:11px;color:#94a3b8;">(${inj.pos} · MED ${inj.media})</span></div>
+                      <div style="font-size:11.5px;color:#fda4af;">${inj.reason} · <strong>${inj.weeksLeft} sem. restantes</strong></div>
+                    </div>
+                    <button class="btn-pill active"
+                      ${(!state.hasPhysio || inj.treated || inj.weeksLeft <= 0) ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}
+                      onclick="treatInjury(${inj.playerId})">
+                      ${inj.treated ? 'Tratado (-1 sem)' : 'Aplicar Tratamiento (-1 sem)'}
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        if (state.activeSection === 'seguros') {
+          return `
+            <div class="card" style="padding:12px;">
+              <div style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:13px;color:var(--gold);margin-bottom:10px;">
+                SEGUROS MÉDICOS Y SALARIALES DE PLANTILLA
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;">
+                ${allPlayers.slice(0, 14).map(p => {
+                  const cov = state.insurances[p.id] || 'Sin seguro';
+                  return `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;background:rgba(6,15,33,0.92);border:1px solid rgba(51,65,85,0.8);">
+                      <div style="min-width:0;">
+                        <div style="font-size:12.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
+                        <div style="font-size:10.5px;color:#34d399;">${cov}</div>
+                      </div>
+                      <button class="btn-pill" onclick="cycleInsurance(${p.id})">Cambiar</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="card" style="padding:12px;">
+            <div style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:13px;color:var(--gold);margin-bottom:10px;">
+              ESTADÍSTICAS DE TEMPORADA · ONCE TITULAR
+            </div>
+            <div class="table-wrap">
+              <table class="squad-table">
+                <thead>
+                  <tr>
+                    <th>Nº</th>
+                    <th>Jugador</th>
+                    <th>DEM</th>
+                    <th>GOLES</th>
+                    <th>CONTRATO</th>
+                    <th>VALOR</th>
+                    <th>FICHA</th>
+                    <th class="col-media-hdr">MEDIA</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${starterInfos.map(({ player, effective, fit }) => `
+                    <tr class="line-${player.zone}" onclick="selectPlayer(${player.id})">
+                      <td>${player.num}</td>
+                      <td><strong>${player.name}</strong></td>
+                      <td><span class="dem-pill dem-${fit.level}">${fit.badgeText}</span></td>
+                      <td style="color:#fde047;font-weight:700;">${player.goals || 0}</td>
+                      <td>'${String(player.contract || '28').slice(-2)}</td>
+                      <td>${player.value}</td>
+                      <td>${player.salary}</td>
+                      <td class="col-media-cell"><span class="media-badge media-${fit.level}">${effective}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function render() {
+        const allPlayers = getAllPlayers();
+        const activeStarters = getActiveStarters();
+        const selected = findPlayerById(state.selectedPlayerId);
+
+        const starterInfos = activeStarters.map((player, xi) => {
+          /* [PCF7] la casilla es la i-ésima de la formación viva — el jugador
+             no arrastra posición: la ocupa quien ocupa la casilla. */
+          const slots = FORMATIONS[SQUAD.formation] || [];
+          const slot = slots[xi] ? slots[xi][0] : (player.slot || player.pos);
+          const fit = evaluateFit(player, slot);
+          const effective = Math.round(player.media * fit.factor);
+          return { player, fit, effective };
+        });
+
+        const avgOf = (zone) => {
+          const list = starterInfos.filter(x => x.player.zone === zone);
+          if (!list.length) return 0;
+          return Math.round(list.reduce((acc, item) => acc + item.effective, 0) / list.length);
+        };
+
+        const teamAvg = Math.round(starterInfos.reduce((acc, item) => acc + item.effective, 0) / starterInfos.length);
+        const selIdx = SQUAD.starters.findIndex(p => p.id === selected.id);
+        const selSlots = FORMATIONS[SQUAD.formation] || [];
+        const selFit = evaluateFit(selected, selIdx >= 0 && selSlots[selIdx] ? selSlots[selIdx][0] : null);
+        const selEffective = Math.round(selected.media * selFit.factor);
+
+        const statItems = [
+          ['VEL', selected.vel],
+          ['RES', selected.res],
+          ['DEF', selected.def],
+          ['PAS', selected.pa],
+          ['REG', selected.rg],
+          ['REM', selected.rm],
+        ];
+
+        const penaltyTaker = allPlayers.find(p => p.id === state.takers.penalties) || allPlayers[0];
+        const freeKickTaker = allPlayers.find(p => p.id === state.takers.freeKicks) || allPlayers[0];
+        const cornerTaker = allPlayers.find(p => p.id === state.takers.leftCorner) || allPlayers[0];
+
+        document.getElementById('app').innerHTML = `
+          <header class="top-bar">
+            <div class="club-brand">
+              <div>
+                <div class="club-title">${SQUAD.club} · Gestión de Plantilla</div>
+                <div class="club-subtitle">Próximo partido: ${SQUAD.nextMatch}</div>
+              </div>
+            </div>
+
+            <nav class="nav-tabs" aria-label="Secciones de gestión">
+              <button class="btn-pill ${state.activeSection === 'alineacion' ? 'active' : ''}" onclick="setSection('alineacion')">Alineación</button>
+              <button class="btn-pill ${state.activeSection === 'dorsales' ? 'active' : ''}" onclick="setSection('dorsales')">Dorsales</button>
+            </nav>
+          </header>
+
+          <div class="main-grid">
+            <div class="left-col">
+              ${state.activeSection === 'alineacion' ? `
+                <div class="card system-bar">
+                  <div class="system-info">
+                    <strong style="color:#ffffff;">SISTEMA:</strong>
+                    <select id="pcf-form-select" onchange="changeFormation(this.value)"
+                      style="padding:5px 9px;border-radius:7px;background:#040914;color:#fde047;border:1px solid rgba(250,204,21,0.5);font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:12px;">
+                      ${Object.keys(FORMATIONS).map(f => `<option value="${f}" ${SQUAD.formation === f ? 'selected' : ''}>${f}</option>`).join('')}
+                    </select>
+                    <span style="color:#fde68a;">◆ Secundaria (-8%)</span>
+                    <span style="color:#fda4af;">▲ Fuera puesto (-22%)</span>
+                  </div>
+                  <div class="preset-group">
+                    <span style="color:#94a3b8;font-size:11px;">${state.armedId != null ? 'Elige con quién cambiar — pulsa el mismo para cancelar' : 'Pulsa un jugador y luego otro para cambiarlos'}</span>
+                    <button class="btn-pill" onclick="autofillXI();render();">✦ Autoalinear</button>
+                  </div>
+                </div>
+
+                <div class="card table-wrap">
+                  <table class="squad-table">
+                    <thead>
+                      <tr>
+                        <th>Nº</th>
+                        <th>TITULARES (11)</th>
+                        <th>ED</th>
+                        <th>VE</th>
+                        <th>RE</th>
+                        <th>DE</th>
+                        <th>PA</th>
+                        <th>RG</th>
+                        <th>RM</th>
+                        <th>EN</th>
+                        <th>MO</th>
+                        <th>DEM</th>
+                        <th class="col-media-hdr">MEDIA</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${starterInfos.map(({ player, fit, effective }) => {
+                        const isSel = player.id === selected.id;
+                        return `
+                          <tr class="line-${player.zone} ${isSel ? 'is-selected' : ''} ${state.armedId === player.id ? 'is-armed' : ''}"
+                              draggable="true"
+                              ondragstart="dragStart(event, ${player.id})"
+                              ondragover="event.preventDefault()"
+                              ondrop="dropOnPlayer(event, ${player.id})"
+                              onclick="clickPlayer(${player.id})"
+                              onmouseenter="hoverPlayer(${player.id})"
+                              onmouseleave="hoverPlayer(null)">
+                            <td style="font-family:'JetBrains Mono',monospace;color:#cbd5e1;">${player.num}</td>
+                            <td>
+                              ${renderFlag(player.nat)}
+                              <strong>${player.name}</strong>
+                              ${player.extraNat ? `<span class="nat-pill">${player.extraNat}</span>` : ''}
+                              ${fit.level === 'out' ? `<span style="color:#fda4af;font-size:11px;margin-left:4px;">(Posición forzada)</span>` : ''}
+                            </td>
+                            <td style="font-family:'JetBrains Mono',monospace;">${player.age}</td>
+                            <td style="font-family:'JetBrains Mono',monospace;">${player.vel}</td>
+                            <td style="font-family:'JetBrains Mono',monospace;">${player.res}</td>
+                            <td style="font-family:'JetBrains Mono',monospace;">${player.def}</td>
+                            <td style="font-family:'JetBrains Mono',monospace;">${player.pa}</td>
+                            <td style="font-family:'JetBrains Mono',monospace;">${player.rg}</td>
+                            <td style="font-family:'JetBrains Mono',monospace;">${player.rm}</td>
+                            <td style="font-family:'JetBrains Mono',monospace;color:#6ee7b7;font-weight:700;">${player.en}%</td>
+                            <td style="font-family:'JetBrains Mono',monospace;color:#93c5fd;font-weight:700;">${player.mo}%</td>
+                            <td><span class="dem-pill dem-${fit.level}">${fit.badgeText}</span></td>
+                            <td class="col-media-cell"><span class="media-badge media-${fit.level}">${effective}</span></td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              ` : renderSecondarySection(allPlayers, starterInfos)}
+
+              <div class="bottom-left-grid">
+                <div class="card bench-box" ondragover="event.preventDefault()" ondrop="dropOnBox(event, 'bench')">
+                  <div class="bench-hdr">
+                    <span>SUPLENTES / BANQUILLO · ${SQUAD.bench.length}</span>
+                    <span>POS · EN · MEDIA</span>
+                  </div>
+                  <div class="bench-list">
+                    ${SQUAD.bench.map(p => `
+                      <div class="bench-item ${p.id === selected.id ? 'is-selected' : ''} ${state.armedId === p.id ? 'is-armed' : ''}"
+                           draggable="true"
+                           ondragstart="dragStart(event, ${p.id})"
+                           ondragover="event.preventDefault()"
+                           ondrop="dropOnPlayer(event, ${p.id})"
+                           onclick="clickPlayer(${p.id})"
+                           onmouseenter="hoverPlayer(${p.id})"
+                           onmouseleave="hoverPlayer(null)">
+                        <div style="min-width:0;">
+                          <div style="display:flex;align-items:center;gap:4px;">
+                            ${renderFlag(p.nat)}
+                            <strong style="font-size:12.5px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</strong>
+                            ${p.extraNat ? `<span class="nat-pill">${p.extraNat}</span>` : ''}
+                            <span style="font-size:10.5px;color:#64748b;">${p.age}a</span>
+                          </div>
+                        </div>
+                        <div class="bench-meta">
+                          <span style="color:#94a3b8;">${p.pos}</span>
+                          <span style="color:#6ee7b7;">${p.en}%</span>
+                          <span class="media-badge" style="min-width:32px;font-size:12px;padding:1px 6px;">${p.media}</span>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="card bench-box" ondragover="event.preventDefault()" ondrop="dropOnBox(event, 'uncalled')">
+                  <div class="bench-hdr">
+                    <span>NO CONVOCADOS · ${SQUAD.uncalled.length}</span>
+                    <span>POS · EN · MEDIA</span>
+                  </div>
+                  <div class="bench-list">
+                    ${SQUAD.uncalled.map(p => `
+                      <div class="bench-item ${p.id === selected.id ? 'is-selected' : ''} ${state.armedId === p.id ? 'is-armed' : ''}"
+                           draggable="true"
+                           ondragstart="dragStart(event, ${p.id})"
+                           ondragover="event.preventDefault()"
+                           ondrop="dropOnPlayer(event, ${p.id})"
+                           onclick="clickPlayer(${p.id})"
+                           onmouseenter="hoverPlayer(${p.id})"
+                           onmouseleave="hoverPlayer(null)">
+                        <div style="min-width:0;">
+                          <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                            ${renderFlag(p.nat)}
+                            <strong style="font-size:12.5px;color:#f8fafc;">${p.name}</strong>
+                            ${p.extraNat ? `<span class="nat-pill">${p.extraNat}</span>` : ''}
+                            ${p.injury ? `<span style="color:#fda4af;font-size:10.5px;">(${p.injury})</span>` : ''}
+                          </div>
+                        </div>
+                        <div class="bench-meta">
+                          <span style="color:#94a3b8;">${p.pos}</span>
+                          <span style="color:#6ee7b7;">${p.en}%</span>
+                          <span class="media-badge" style="min-width:32px;font-size:12px;padding:1px 6px;">${p.media}</span>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                  <div class="uncalled-note">
+                    <div style="display:flex;justify-content:space-between;">
+                      <span style="color:#93c5fd;font-family:'JetBrains Mono',monospace;font-size:10px;">CONVOCATORIA: ${DYN.convocados} JUG.</span>
+                      <span style="color:#fda4af;font-family:'JetBrains Mono',monospace;font-size:10px;">BAJAS: ${state.injuries.length} LESIONADOS</span>
+                    </div>
+                    <div style="color:#94a3b8;font-size:10.5px;">
+                      ${DYN.fisio}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="bottom-stack">
+                <div class="card info-strip">
+                  <span class="info-strip-title">DATOS DEL VESTUARIO</span>
+                  <div class="info-metrics">
+                    <span>Capitanes: <strong style="color:#38bdf8;">${DYN.capitanes}</strong></span>
+                    <span>Pichichi: <strong style="color:#f8fafc;">${DYN.pichichi}</strong></span>
+                    <span>Asistente: <strong style="color:#38bdf8;">${DYN.asistente}</strong></span>
+                    <span>Moral media: <strong style="color:#34d399;">${DYN.moral}</strong></span>
+                    <span>Sancionados: <strong style="color:#fbbf24;">${DYN.sancionados}</strong></span>
+                    <span class="streak-row">
+                      <span>Racha:</span>
+                      ${DYN.racha.length ? DYN.racha.map(res => `<span class="streak-badge streak-${res}">${res}</span>`).join('') : '<span style="color:#64748b;font-size:11px;">sin partidos</span>'}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="card info-strip">
+                  <span class="info-strip-title">RADIOGRAFÍA DE PLANTILLA</span>
+                  <div class="info-metrics">
+                    <span>Valor: <strong style="color:#fde047;">${DYN.valor}</strong></span>
+                    <span>Masa sal.: <strong style="color:#f8fafc;">${DYN.masa}</strong></span>
+                    <span>Edad media: <strong style="color:#38bdf8;">${DYN.edad}</strong></span>
+                    <span>Plantilla: <strong style="color:#f8fafc;">${DYN.plantilla}</strong></span>
+                    <span>Internac.: <strong style="color:#f8fafc;">${DYN.internac}</strong></span>
+                    <span>Plazas EXT: <strong style="color:#f8fafc;">${DYN.ext}</strong></span>
+                    <span>Asegurados: <strong style="color:#34d399;">${DYN.asegurados}</strong></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <aside class="right-col">
+              <div class="card line-avg-card">
+                <div class="line-avg-top">
+                  <span style="font-family:'Chakra Petch',sans-serif;font-size:11.5px;font-weight:700;color:#93c5fd;letter-spacing:0.04em;">
+                    MEDIA DEL ONCE TITULAR
+                  </span>
+                  <span class="media-badge">${teamAvg}</span>
+                </div>
+                <div class="line-avg-grid">
+                  <div class="line-avg-box line-POR">
+                    <div class="line-avg-lbl">POR</div>
+                    <div class="line-avg-val">${avgOf('POR')}</div>
+                  </div>
+                  <div class="line-avg-box line-DEF">
+                    <div class="line-avg-lbl">DEF</div>
+                    <div class="line-avg-val">${avgOf('DEF')}</div>
+                  </div>
+                  <div class="line-avg-box line-MED">
+                    <div class="line-avg-lbl">MED</div>
+                    <div class="line-avg-val">${avgOf('MED')}</div>
+                  </div>
+                  <div class="line-avg-box line-DEL">
+                    <div class="line-avg-lbl">DEL</div>
+                    <div class="line-avg-val">${avgOf('DEL')}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pitch-box" role="region" aria-label="Campo del once titular">
+                <svg class="pitch-svg" viewBox="0 0 410 475" preserveAspectRatio="none" aria-hidden="true">
+                  <rect x="14" y="12" width="382" height="451" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.8" />
+                  <line x1="14" y1="237.5" x2="396" y2="237.5" stroke="rgba(255,255,255,0.42)" stroke-width="1.8" />
+                  <circle cx="205" cy="237.5" r="46" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.8" />
+                  <circle cx="205" cy="237.5" r="3" fill="rgba(255,255,255,0.65)" />
+
+                  <!-- Área superior (rival) -->
+                  <rect x="105" y="12" width="200" height="72" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.8" />
+                  <rect x="155" y="12" width="100" height="28" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.8" />
+                  <rect x="177" y="5" width="56" height="7" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" />
+
+                  <!-- Área inferior (propia) -->
+                  <rect x="105" y="391" width="200" height="72" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.8" />
+                  <rect x="155" y="435" width="100" height="28" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.8" />
+                  <rect x="177" y="463" width="56" height="7" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" />
+                </svg>
+
+                ${starterInfos.map(({ player, fit, effective }, xi) => {
+                  const isSel = player.id === selected.id;
+                  const isHov = state.hoveredPlayerId === player.id;
+                  const isArm = state.armedId === player.id;
+                  const sl = (FORMATIONS[SQUAD.formation] || [])[xi] || [player.slot || 'DC', player.x || 50, player.y || 50];
+                  return `
+                    <div class="pitch-node ${isSel ? 'is-selected' : ''} ${isHov ? 'is-hover' : ''} ${isArm ? 'is-armed' : ''}"
+                         data-pid="${player.id}"
+                         style="left:${sl[1]}%;top:${sl[2]}%;"
+                         onclick="clickPlayer(${player.id})"
+                         onmouseenter="hoverPlayer(${player.id})"
+                         onmouseleave="hoverPlayer(null)">
+                      <span class="pitch-ovr-tag">${effective}</span>
+                      <div class="pitch-dot zone-${player.zone}">${player.num}</div>
+                      <span class="pitch-name">${player.name}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="card player-card">
+                <div class="player-head">
+                  <div class="player-head-left">
+                    ${renderPlayerAvatar(selected)}
+                    <div style="min-width:0;">
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <span class="dem-pill">${selected.pos}</span>
+                        ${renderFlag(selected.nat)}
+                        <strong style="font-size:14px;color:#ffffff;">${selected.name}</strong>
+                        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#94a3b8;">${selected.age} años</span>
+                      </div>
+                      <div style="font-size:11.5px;color:#93c5fd;margin-top:2px;">${selected.role}</div>
+                    </div>
+                  </div>
+                  <span class="media-badge">${selEffective}</span>
+                </div>
+
+                <div class="fit-banner ${selFit.level}">
+                  <span>${selFit.title}</span>
+                  <strong>${selFit.pct}% Rendimiento</strong>
+                </div>
+
+                <div class="stats-grid-2">
+                  ${statItems.map(([lbl, val]) => `
+                    <div class="stat-row">
+                      <div class="stat-label-line">
+                        <span>${lbl}</span>
+                        <strong style="color:${val >= 88 ? '#fde047' : '#f8fafc'};">${val}</strong>
+                      </div>
+                      <div class="stat-track">
+                        <div class="stat-fill ${val >= 88 ? 'high' : ''}" style="width:${Math.min(100, Math.max(8, val))}%;"></div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="player-extra-grid">
+                  <div class="player-extra-cell">
+                    <span>Secundarias</span>
+                    <strong>${selected.sec && selected.sec.length ? selected.sec.join(', ') : 'Ninguna'}</strong>
+                  </div>
+                  <div class="player-extra-cell">
+                    <span>Contrato</span>
+                    <strong>Hasta ${selected.contract || '2028'}</strong>
+                  </div>
+                  <div class="player-extra-cell">
+                    <span>Cláusula</span>
+                    <strong>${selected.clause || '100M €'}</strong>
+                  </div>
+                </div>
+
+                <div class="player-footer-meta">
+                  <span>Valor: <strong style="color:#fde047;">${selected.value}</strong></span>
+                  <span>Ficha: <strong style="color:#f8fafc;">${selected.salary}</strong></span>
+                  <span>Goles: <strong style="color:#34d399;">${selected.goals || 0}</strong></span>
+                </div>
+              </div>
+
+              <div class="card side-extra-card">
+                <div style="font-family:'Chakra Petch',sans-serif;font-size:11px;font-weight:700;color:var(--gold);letter-spacing:0.04em;">
+                  ESPECIALISTAS DESIGNADOS
+                </div>
+                <div class="side-extra-row">
+                  <span>PENALTIS</span>
+                  <strong style="color:#f8fafc;">#${penaltyTaker.num} ${penaltyTaker.name}</strong>
+                </div>
+                <div class="side-extra-row">
+                  <span>FALTAS DIRECTAS</span>
+                  <strong style="color:#38bdf8;">#${freeKickTaker.num} ${freeKickTaker.name}</strong>
+                </div>
+                <div class="side-extra-row">
+                  <span>CÓRNERS</span>
+                  <strong style="color:#34d399;">#${cornerTaker.num} ${cornerTaker.name}</strong>
+                </div>
+              </div>
+            </aside>
+          </div>
+        `;
+      }
+
+      window.setSection = function (sec) {
+        state.activeSection = sec;
+        render();
+      };
+      window.setPreset = setPreset;
+      window.selectPlayer = selectPlayer;
+      window.hoverPlayer = hoverPlayer;
+      window.updateJerseyNumber = updateJerseyNumber;
+      window.setTaker = setTaker;
+      window.togglePhysio = togglePhysio;
+      window.treatInjury = treatInjury;
+      window.cycleInsurance = cycleInsurance;
+
+      /* [PCF7] internals expuestos para el puente del juego — patrón
+         gemelo de PCFPRO en la pizarra de tácticas. */
+      window.PCFALI = {
+        SQUAD, state, DYN, FORMATIONS, MAXCONV_REF: { get value() { return MAXCONV; } },
+        render, evaluateFit, getAllPlayers, trySwap, autofillXI, clickPlayer,
+        setNumber, changeFormation, locOf,
+      };
+      /* [PCF7] sin plantilla sembrada no hay nada que pintar — el primer
+         render útil lo dispara la siembra del puente */
+      document.addEventListener('DOMContentLoaded', () => { if (SQUAD.starters.length) render(); });
+    })();
+  </script>
 </body>
 </html>

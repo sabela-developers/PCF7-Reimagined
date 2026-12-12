@@ -915,28 +915,55 @@
   const aliProFrame = () => document.querySelector('#scr-body iframe[data-alipro], #modal-body iframe[data-alipro]');
   const ALI_POS_MAP = { GK: 'POR', RB: 'LD', LB: 'LI', CB: 'DFC', CDM: 'MCD', CM: 'MC', RM: 'MD', LM: 'MI', CAM: 'MP', RW: 'ED', LW: 'EI', ST: 'DC', CF: 'DC' };
   const ALI_COARSE_FINE = { POR: 'POR', DEF: 'DFC', MED: 'MC', DEL: 'DC' };
-  /* La evidencia de nacionalidad de los packs llega sucia (códigos FIFA,
-     ISO y nombres completos mezclados): traducción al vocabulario de
-     banderas de la página; lo desconocido cae en la bandera neutra de
-     fallback — honesto, nunca disfrazado. */
-  const ALI_NAT_MAP = {
-    NED: 'HOL', ENG: 'ING', GER: 'ALE', UKR: 'UCR', URY: 'URU', NGR: 'NGA',
-    Spain: 'ESP', Argentina: 'ARG', Portugal: 'POR', Belgium: 'BEL', France: 'FRA',
-    Brazil: 'BRA', Sweden: 'SWE', 'FR Yugoslavia': 'SCG', 'YUG 1992-2003': 'SCG',
-    Türkiye: 'TUR', Norway: 'NOR', Italy: 'ITA', Russia: 'RUS', Croatia: 'CRO',
-    Denmark: 'DEN', Finland: 'FIN', Japan: 'JPN', Mexico: 'MEX', Colombia: 'COL',
-  };
 
   function readAliProBlob(win) {
     const A = win && win.PCFALI;
-    if (!A || !A.S || !aliIdMap) return null;
+    if (!A || !A.SQUAD || !aliIdMap) return null;
+    const ids = arr => arr.map(pl => pl.id);
     return {
-      form: A.S.form,
-      xi: (A.S.xi || []).slice(),
-      bench: (A.S.bench || []).slice(),
-      nums: Object.values(A.PL).map(pl => [pl.id, pl.num]),
+      form: A.SQUAD.formation,
+      xi: ids(A.SQUAD.starters),
+      bench: ids(A.SQUAD.bench),
+      out: ids(A.SQUAD.uncalled),
+      nums: [...A.SQUAD.starters, ...A.SQUAD.bench, ...A.SQUAD.uncalled].map(pl => [pl.id, pl.num]),
     };
   }
+
+  /* Nacionalidades: la evidencia de los packs llega salvaje (códigos FIFA,
+     ISO, nombres completos en varios idiomas — hasta «Vlag van Nederland»).
+     Traducción al vocabulario canónico de banderas de la página; lo que no
+     se reconoce cae en la bandera neutra — honesto, nunca disfrazado. */
+  const ALI_NAT_MAP = {
+    NED: 'HOL', ENG: 'ING', GER: 'ALE', DEU: 'ALE', UKR: 'UCR', URY: 'URU', NGR: 'NGA',
+    HRV: 'CRO', DNK: 'DEN', CHE: 'SUI', ROU: 'ROM',
+    Spain: 'ESP', Argentina: 'ARG', Portugal: 'POR', Belgium: 'BEL', France: 'FRA',
+    Brazil: 'BRA', Sweden: 'SWE', France2: 'FRA', 'Türkiye': 'TUR', Turkey: 'TUR',
+    Norway: 'NOR', Italy: 'ITA', Russia: 'RUS', Croatia: 'CRO', Denmark: 'DEN',
+    Finland: 'FIN', Japan: 'JPN', Mexico: 'MEX', Colombia: 'COL', England: 'ING',
+    Germany: 'ALE', 'United States': 'USA', Chile: 'CHI', 'South Korea': 'KOR',
+    'Vlag van Nederland': 'HOL', 'Vlag van België': 'BEL', Holland: 'HOL',
+    Netherlands: 'HOL', Poland: 'POL', Austria: 'AUT', Greece: 'GRE', Serbia: 'SRB',
+    'FR Yugoslavia': 'SCG', 'YUG 1992-2003': 'SCG', Yugoslavia: 'SCG',
+    Scotland: 'SCO', Ireland: 'IRL', Australia: 'AUS', Morocco: 'MAR', Algeria: 'ALG',
+    Tunisia: 'TUN', Egypt: 'EGY', Cameroon: 'CMR', Senegal: 'SEN', Ghana: 'GHA',
+    'Ivory Coast': 'CIV', Nigeria: 'NGA', Ukraine: 'UCR', Switzerland: 'SUI',
+    'Czech Republic': 'CZE', Slovakia: 'SVK', Hungary: 'HUN', Bulgaria: 'BUL',
+    Romania: 'ROM', Iran: 'IRN', Israel: 'ISR', 'Saudi Arabia': 'KSA',
+    Azerbaijan: 'AZE', Kazakhstan: 'KAZ', Uzbekistan: 'UZB', China: 'CHN',
+    'South Africa': 'RSA', Peru: 'PER', Bolivia: 'BOL', Ecuador: 'ECU',
+    Venezuela: 'VEN', Paraguay: 'PAR', Iceland: 'ISL', Wales: 'WAL',
+    'Bosnia and Herzegovina': 'BIH', 'Bosnia-Herzegovina': 'BIH',
+  };
+  const natCanon = n => {
+    n = String(n || '').trim();
+    if (!n) return '';
+    const up = n.toUpperCase();
+    return ALI_NAT_MAP[n] || ALI_NAT_MAP[up] || up;
+  };
+  /* Países de la UE/EEE a efectos de plazas de extranjeros (EXT) — lista
+     razonable era-agnóstica documentada; la doble nacionalidad no existe
+     en la evidencia y la aproximación queda asumida. */
+  const ALI_EU = new Set(['ESP', 'FRA', 'ALE', 'ITA', 'POR', 'HOL', 'BEL', 'ING', 'IRL', 'SCO', 'WAL', 'DEN', 'SWE', 'NOR', 'FIN', 'ISL', 'AUT', 'GRE', 'CZE', 'SVK', 'POL', 'HUN', 'ROM', 'BUL', 'CRO', 'SRB', 'SUI', 'SLO', 'CYP', 'MLT', 'EST', 'LAT', 'LIT']);
 
   function seedAliPro(win) {
     const A = win && win.PCFALI;
@@ -944,26 +971,21 @@
     const s = S();
     if (!s || !Array.isArray(s.squad) || s.squad.length < 11) return false;
     try {
-      /* ids sintéticos estables: el orden de plantilla no cambia dentro de
-         una sesión de pantalla, y el mapa se reconstruye en cada siembra */
       aliIdMap = { byReal: {}, byPage: {} };
       s.squad.forEach((pl, i) => { aliIdMap.byReal[pl.id] = i + 1; aliIdMap.byPage[i + 1] = pl.id; });
       const pg = id => aliIdMap.byReal[id];
 
-      /* jugadores: la plantilla real con el mapeo honesto campo a campo —
-         posición fina de la evidencia pf del pack (vocabulario FC26 →
-         códigos PCF) con repliegue a la gruesa cuando no hay evidencia;
-         secundarias solo de pf2 documentada; rol inferido por el motor;
-         valor con la MISMA fórmula base del mercado de fichajes (sin el
-         ruido — es lo que el club pediría, consistente); contrato y
-         cláusula no existen en el modelo y quedan en guion honesto. */
-      Object.keys(A.PL).forEach(k => delete A.PL[k]);
+      /* jugadores en la forma de la página — el mapeo honesto de siempre:
+         fina de la evidencia pf, secundarias de pf2 documentada, rol del
+         motor, stats reales, valor con la fórmula base del mercado, energía
+         = forma física; contrato en años no existe todavía en el modelo
+         (feature encolada por el usuario) y queda en guion honesto. */
       const stats = id => { try { return L.statsOf(id) || {}; } catch (e) { return {}; } };
-      s.squad.forEach(pl => {
-        const id = pg(pl.id);
+      const POS_COARSE_FINE = { POR: 'POR', DEF: 'DFC', MED: 'MC', DEL: 'DC' };
+      const mapPlayer = pl => {
         const prm = pl.params || {};
         const g = (k, fb) => prm[k] != null ? prm[k] : clamp(Math.round((pl.med || 70) * 0.92), 40, 99);
-        const posFine = (pl.pf && ALI_POS_MAP[pl.pf]) || ALI_COARSE_FINE[pl.pos] || 'MC';
+        const posFine = (pl.pf && ALI_POS_MAP[pl.pf]) || POS_COARSE_FINE[pl.pos] || 'MC';
         const sec = (Array.isArray(pl.pf2) ? pl.pf2 : []).map(x => ALI_POS_MAP[x]).filter(x => x && x !== posFine);
         let role = '';
         try { const r = L.inferRole(pl, null); role = typeof r === 'string' ? r : ((r && r.name) || ''); } catch (e) { role = ''; }
@@ -971,81 +993,147 @@
         const base = ((pl.med || 65) - 60) * 40 - 380 + ((pl.med || 65) >= 90 ? ((pl.med || 65) - 89) * 60 : 0);
         const valor = Math.max(280, Math.round(base / 5) * 5);
         const st = stats(pl.id);
-        A.PL[id] = {
-          id, num: pl.num, name: pl.short || pl.name, ex: '',
-          age: pl.age || 0, pos: posFine, sec, role,
-          nat: ALI_NAT_MAP[pl.nat] || pl.nat || '',
+        const zone = posFine === 'POR' ? 'POR' : ['LD', 'DFC', 'LI', 'DEF'].includes(posFine) ? 'DEF' : ['ED', 'DC', 'EI', 'DEL'].includes(posFine) ? 'DEL' : 'MED';
+        return {
+          id: pg(pl.id), num: pl.num, name: pl.short || pl.name,
+          nat: natCanon(pl.nat), extraNat: '', age: pl.age || 0,
+          pos: posFine, sec, role, slot: posFine, zone,
           media: pl.med || 65,
           vel: g('VE'), res: g('RE'), def: g('EN'), pa: g('PA'), rg: g('AG'), rm: g('FE'),
           en: pl.form != null ? Math.round(pl.form) : 85, mo: pl.moral || 85,
           goals: st.g || 0,
           value: (valor >= 1000 ? (Math.round(valor / 100) / 10) + 'M €' : valor + ' mil €'),
-          salary: (Math.round(L.wageOf(pl) * 100) / 100) + 'M €',
-          contract: '—', clause: '—',
+          salary: (Math.round(L.wageOf(pl) * 100) / 100).toFixed(1).replace('.', ',') + 'M €',
+          contract: pl.contractEnd ? String(pl.contractEnd) : '—',
+          clause: '—',
           injury: pl.injured ? ((info ? info.name : 'Lesión') + ' · ' + pl.injured + ' sem') : '',
         };
-        A.PL[id].z = A.Z(posFine);
-      });
-
-      /* formaciones: las doce reales del juego en el formato de la página
-         — mismas coordenadas verticales, copia directa sin conversión */
-      Object.keys(A.F).forEach(k => delete A.F[k]);
-      Object.keys(D.formations).forEach(f => {
-        A.F[f] = D.formations[f].slice(0, 11).map(sl => [sl.pos, sl.x, sl.y]);
-      });
-
-      /* estado: formación viva, once en orden de casilla, banquillo = la
-         convocatoria sin hueco en el once, fuera = no convocados */
-      A.S.form = s.formation;
+      };
       const inXi = new Set(s.xi);
-      A.S.xi = s.xi.map(id => pg(id)).filter(Boolean);
-      A.S.bench = s.squad.filter(pl => L.isConvocado(pl.id) && !inXi.has(pl.id)).map(pl => pg(pl.id)).filter(Boolean);
-      A.S.out = s.squad.filter(pl => !L.isConvocado(pl.id)).map(pl => pg(pl.id)).filter(Boolean);
-      A.S.sel = A.S.xi[10] || A.S.xi[0] || 1;
-      A.S.dp = A.S.xi[0] || 1;
-      A.S.arm = null;
-      if (A.S.tab !== 'dorsales') A.S.tab = 'alineacion';
-      A.S.inj.length = 0;
-      s.squad.filter(pl => pl.injured).forEach(pl => {
-        const info = L.injuryInfo(pl);
-        A.S.inj.push({ id: pg(pl.id), reason: info ? info.name : 'Lesión', w: pl.injured, t: true });
-      });
+      const titulares = s.xi.map(id => L.player(id)).filter(Boolean);
+      const banquillo = s.squad.filter(pl => L.isConvocado(pl.id) && !inXi.has(pl.id));
+      const fuera = s.squad.filter(pl => !L.isConvocado(pl.id));
+      A.SQUAD.starters = titulares.map(mapPlayer);
+      A.SQUAD.bench = banquillo.map(mapPlayer);
+      A.SQUAD.uncalled = fuera.map(mapPlayer);
 
-      /* cabecera y pie con la verdad del club: nombre real, próximo rival
-         del calendario y los chips computables — convocatoria, bajas,
-         moral y edad media, masa salarial. Los chips sin evidencia en el
-         modelo (racha, valor de plantilla, plazas EXT) no se muestran. */
+      /* formaciones: las doce reales — mismas coordenadas verticales y la
+         misma orientación (portería propia abajo), copia directa */
+      Object.keys(A.FORMATIONS).forEach(k => delete A.FORMATIONS[k]);
+      Object.keys(D.formations).forEach(f => {
+        A.FORMATIONS[f] = D.formations[f].slice(0, 11).map(sl => [sl.pos, sl.x, sl.y]);
+      });
+      A.SQUAD.formation = s.formation;
+
+      /* cabecera */
       const teamObj = L.team(D.userTeam);
-      const teamName = (teamObj && teamObj.name) || '';
-      const crest = teamName.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'CF';
-      let next = '';
+      A.SQUAD.club = (teamObj && teamObj.name) || '';
       try {
         const fx = L.fixtureAt(s.ev);
         if (fx) {
           const rival = L.team(fx.h === D.userTeam ? fx.a : fx.h);
-          next = t('Próximo') + ': ' + (fx.h === D.userTeam ? 'vs ' + (rival ? rival.name : '?') : '@ ' + (rival ? rival.name : '?'));
-        }
-      } catch (e) { next = ''; }
-      const nConv = A.S.xi.length + A.S.bench.length;
-      const nInj = s.squad.filter(pl => pl.injured).length;
-      const avgMo = Math.round(s.squad.reduce((a, pl) => a + (pl.moral || 85), 0) / s.squad.length);
-      const ages = s.squad.filter(pl => pl.age).map(pl => pl.age);
-      const avgAge = ages.length ? (Math.round(ages.reduce((a, x) => a + x, 0) / ages.length * 10) / 10).toFixed(1) : '—';
-      const masa = Math.round(s.squad.reduce((a, pl) => a + L.wageOf(pl), 0) * 10) / 10;
-      win.PCFALI_META = {
-        crest, team: teamName, next,
-        foot: [
-          ['Convocatoria', nConv + '/' + L.MAX_CONV],
-          ['Bajas', String(nInj)],
-          ['Moral', avgMo + '%'],
-          ['Edad media', String(avgAge).replace('.', ',')],
-          ['Masa salarial', String(masa).replace('.', ',') + 'M €'],
-        ],
+          A.SQUAD.nextMatch = (fx.h === D.userTeam ? 'vs ' : '@ ') + (rival ? rival.name : '?');
+        } else A.SQUAD.nextMatch = '';
+      } catch (e) { A.SQUAD.nextMatch = ''; }
+
+      /* parte médico vivo */
+      A.state.injuries = s.squad.filter(pl => pl.injured).map(pl => {
+        const info = L.injuryInfo(pl);
+        return { playerId: pg(pl.id), name: pl.short || pl.name, pos: (mapPlayer(pl).pos), media: pl.med, reason: info ? info.name : 'Lesión', weeksLeft: pl.injured, treated: false };
+      });
+
+      /* especialistas designados: los tiradores reales del modelo (el orden
+         de cada lista manda; vacío = sin designar — la página muestra al
+         primero de la plantilla solo si no hay designado, lo cual es
+         honesto porque es exactamente el fallback del motor). */
+      const tk = (s.tactics && s.tactics.takers) || {};
+      const primero = lista => { const id = (lista || [])[0]; return id ? (pg(id) || 0) : 0; };
+      A.state.takers = {
+        penalties: primero(tk.pen), freeKicks: primero(tk.fki) || primero(tk.fkd),
+        leftCorner: primero(tk.cki), rightCorner: primero(tk.ckd),
       };
 
+      /* ---------- la verdad del vestuario y la radiografía ---------- */
+      const todos = s.squad;
+      const total = todos.length;
+      /* Capitanes — derivación cosmética documentada: el brazalete lo
+         llevan los líderes de siempre — más minutos jugados ponderados por
+         media entre los veteranos (sin modelo de capitanía en el motor:
+         es etiqueta consistente, no mecánica). */
+      const porLiderazgo = todos.slice().sort((a, b) => {
+        const la = (stats(a.id).mj || 0) * (a.med || 65) + (a.age || 25) * 30;
+        const lb = (stats(b.id).mj || 0) * (b.med || 65) + (b.age || 25) * 30;
+        return lb - la;
+      });
+      A.DYN.capitanes = porLiderazgo.slice(0, 2).map(pl => pl.short || pl.name).join(' · ') || '—';
+      const goleador = todos.slice().sort((a, b) => (stats(b.id).g || 0) - (stats(a.id).g || 0))[0];
+      A.DYN.pichichi = goleador && stats(goleador.id).g > 0 ? `${goleador.short || goleador.name} (${stats(goleador.id).g})` : '—';
+      const pasador = todos.slice().sort((a, b) => (stats(b.id).pases || 0) - (stats(a.id).pases || 0))[0];
+      A.DYN.asistente = pasador && stats(pasador.id).pases > 0 ? `${pasador.short || pasador.name} (${stats(pasador.id).pases})` : '—';
+      A.DYN.moral = Math.round(todos.reduce((a, pl) => a + (pl.moral || 85), 0) / total) + '%';
+      const nSanc = todos.filter(pl => pl.suspended).length;
+      A.DYN.sancionados = nSanc + ' jug.';
+      /* racha: últimos cinco resultados de liga del usuario, en orden
+         cronológico — V/E/D de verdad */
+      const racha = [];
+      (s.results || []).slice().reverse().forEach(round => {
+        if (racha.length >= 5) return;
+        const um = round.find(mr => mr.h === D.userTeam || mr.a === D.userTeam);
+        if (!um) return;
+        const gf = um.h === D.userTeam ? um.hg : um.ag;
+        const gc = um.h === D.userTeam ? um.ag : um.hg;
+        racha.unshift(gf > gc ? 'V' : gf < gc ? 'D' : 'E');
+      });
+      A.DYN.racha = racha;
+      /* radiografía */
+      let sumaValor = 0;
+      todos.forEach(pl => {
+        const base = ((pl.med || 65) - 60) * 40 - 380 + ((pl.med || 65) >= 90 ? ((pl.med || 65) - 89) * 60 : 0);
+        sumaValor += Math.max(280, base);
+      });
+      A.DYN.valor = sumaValor >= 1000000 ? (Math.round(sumaValor / 100000) / 10) + 'M €' : sumaValor >= 1000 ? Math.round(sumaValor / 100) / 10 + 'M €' : sumaValor + ' mil €';
+      const masaN = todos.reduce((a, pl) => a + L.wageOf(pl), 0);
+      A.DYN.masa = (Math.round(masaN * 10) / 10).toFixed(1).replace('.', ',') + 'M €';
+      const ages = todos.filter(pl => pl.age).map(pl => pl.age);
+      A.DYN.edad = ages.length ? (Math.round(ages.reduce((a, x) => a + x, 0) / ages.length * 10) / 10).toFixed(1).replace('.', ',') + ' años' : '—';
+      /* canteranos: los subidos del filial llevan id con prefijo 'y' — la
+         única evidencia de cantera que persiste en la plantilla viva */
+      const nCant = todos.filter(pl => typeof pl.id === 'string' && pl.id[0] === 'y').length;
+      A.DYN.plantilla = total + ' jug.' + (nCant ? ` (${nCant} canteranos)` : '');
+      /* internacionales: evidencia nt del pack — caps senior ('s') en los
+         últimos tres años respecto al inicio de temporada */
+      const y0 = parseInt(D.seasonStart || D.season, 10) || 2000;
+      const nInt = todos.filter(pl => {
+        const nt = pl.nt;
+        if (!nt || !Array.isArray(nt.s)) return false;
+        return nt.s.some(e => Array.isArray(e) && (e[3] || 0) > 0 && (e[1] || 0) >= y0 - 3);
+      }).length;
+      A.DYN.internac = nInt + ' jug.';
+      const nExt = todos.filter(pl => { const c = natCanon(pl.nat); return c && !ALI_EU.has(c); }).length;
+      A.DYN.ext = nExt + '/3';
+      const nAseg = todos.filter(pl => s.insurance && s.insurance[pl.id]).length;
+      A.DYN.asegurados = Math.round((nAseg / total) * 100) + '%';
+      A.DYN.convocados = (A.SQUAD.starters.length + A.SQUAD.bench.length) + '/' + total;
+      /* el fisio: hay tratamiento real en la enfermería del motor — el
+         médico del staff acelera la recuperación; sin él, base */
+      let fisioTxt = 'Fisio: <strong style="color:#fbbf24;">No contratado</strong>';
+      try {
+        if (window.STAFF && s.staff2) {
+          const fx = STAFF.fxOf(s.staff2) || {};
+          const med = fx.medico || fx.doctor || fx.recuperacion || 0;
+          if (med > 0) fisioTxt = `Fisio: <strong style="color:#34d399;">Activo (-1 sem. baja)</strong>`;
+          else fisioTxt = 'Fisio: <strong style="color:#fbbf24;">Sin especialista</strong>';
+        }
+      } catch (e) { /* sin staff cargado: línea base honesta */ }
+      A.DYN.fisio = fisioTxt;
+
+      /* selección inicial: el primer titular de campo vistoso — el último
+         del once (delantero en la mayoría de sistemas) */
+      A.state.selectedPlayerId = A.SQUAD.starters.length ? A.SQUAD.starters[A.SQUAD.starters.length - 1].id : 0;
+      A.state.armedId = null;
+      if (A.state.activeSection !== 'dorsales') A.state.activeSection = 'alineacion';
+
       A.render();
-      /* la referencia del digest se fija TRAS sembrar: sembrar nunca cuenta
-         como edición (la regla de oro del puente de tácticas) */
       try { aliProDigest = JSON.stringify(readAliProBlob(win)); } catch (e) { aliProDigest = null; }
       return true;
     } catch (e) {
@@ -1054,10 +1142,9 @@
     }
   }
 
-  /* Vuelco página → modelo: valida antes de escribir — el once son once
-     únicos y nadie lesionado sale de los no convocados (la página ya lo
-     impide en el swap; esto es la red de seguridad). Si algo no cuadra,
-     resembrar es la corrección honesta: la pantalla vuelve a la verdad. */
+  /* Vuelco página → modelo: valida antes de escribir — once de 11 únicos,
+     nadie lesionado en la convocatoria, tope MAX_CONV. La formación pasa
+     por la vía canónica y el once de la página pisa al autoPick. */
   function dumpAliPro() {
     const frame = aliProFrame();
     if (!frame || !frame.contentWindow) return false;
@@ -1079,9 +1166,6 @@
       try { seedAliPro(frame.contentWindow); } catch (e) { /* snapback silencioso */ }
       return false;
     }
-    /* la formación primero por la vía canónica (re-deriva el pro y hace
-       autoPick), y después el once de la página pisa al de la máquina —
-       el autofill de la página ya eligió dentro de la convocatoria */
     if (blob.form !== s.formation && D.formations[blob.form]) L.setFormation(blob.form);
     s.xi = xiReal.slice(0, 11);
     s.squad18 = xiReal.concat(benchReal);

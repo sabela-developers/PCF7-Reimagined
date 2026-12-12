@@ -442,6 +442,7 @@ PCF.packboot = (() => {
         nat: p.nationality,
         pf: p.pf || null,
         pf2: Array.isArray(p.pf2) ? p.pf2.slice() : null,
+        nt: p.nt || null,
         f: p.f || null,
         params: (p.pcf && p.pcf.params) || null
       }))

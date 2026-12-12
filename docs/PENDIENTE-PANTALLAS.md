@@ -5828,3 +5828,15 @@ auto_devin sigue en la línea SoFIFA/datos (tools/db) — sin solape con
 pantallas. La lección de commitear pronto se aplicó: núcleo commiteado
 en cuanto pasó el harness, pulido en commit aparte.
 
+### ENCOLADO POR PETICIÓN EXPRESA (2026-12-12 tarde II)
+
+**Contratos de años para jugadores** — el usuario: «en plantilla hay que
+añadir contratos de años, ya lo haremos mejor». Feature real, no display:
+`p.contractEnd` derivado de media/edad/reputación al arrancar la carrera
+(estrellas 4-5 años, rotaciones 2-3, veteranos 1-2), tick al pasar de
+temporada y decisión honesta al expirar (renovación o salida libre por la
+maquinaria de offseason existente). Implicaciones de economía — hacerlo
+en slice propio, no dentro del trasplante de alineación. La pantalla de
+alineación ya está cableada para mostrarlo: si `p.contractEnd` existe, la
+ficha lo pinta; si no, guion honesto.
+
