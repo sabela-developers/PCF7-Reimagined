@@ -1,3 +1,46 @@
+## TRASPASOS IA ENTRE CLUBES — SLICE 10 IMPLEMENTADO Y VERIFICADO (2026-12-13)
+
+El mercado interior del mundo divergente queda CERRADO end-to-end en el
+commit `df972b2`: cada verano los clubes reales de la liga mueven fichas
+entre ellos (37 traspasos intra-liga en el primer verano de La Liga
+2000/01 — banda real medida 30-76/verano). Diseño cerrado y medición de
+calibración en `docs/ENTRE-TEMPORADAS.md` (slice 10) — leerlo antes de
+tocar la maquinaria del mercado IA. Harness propio:
+`tools/visual/smoke-traspasos.mjs` — **25/25 PASS, 0 errores JS** — con
+composición cableada bit a bit contra la oráculo en node en T+1 Y T+2
+(la acumulación del mercado), cuarentena del usuario, cero suma y control
+negativo del arranque.
+
+HECHO:
+- `transferMarket` en evolution.js, último acto de evolveStep: inquietud
+  determinista por identidad+año (16% el corriente, 5% la estrella),
+  protegidos los ≤21 y los debutantes del propio verano; casación por
+  necesidad posicional + encaje de nivel (med en [avgDst−6, avgDst+8]),
+  estrella solo sube, crack en prime no baja, topes y suelos por club.
+- `evolvePack` devuelve `moves` (los del último verano); packboot los
+  porta en `payload.offseason.transfers` (top-3 displayName'd/aliaseado
+  + count, SIN precio — deuda viva documentada); league.js siembra el
+  diario: agregada primero, individuales ascendentes (bombazo arriba),
+  plantilla bombazo solo med≥80, 3 plantillas × 7 idiomas.
+- Regresión entera en verde: entretemporada 13/13, cantera 24/24,
+  multiple 25/25, ascensos 40/40, cantera-regen 24/24, continuidad 31/31,
+  economia-segunda 25/25, contratos 28/28, filial, retro, grabación,
+  npm test 18/18, build, huérfanas i18n 0.
+- Hallazgo documentado: duplicado PREEXISTENTE en la semilla
+  ESP-LL-2000-01 (Q10547163 Jonathan López en Numancia Y Valencia —
+  defecto del pack de datos, ajeno al mercado; la unicidad lo absorbe).
+
+TRONCO MUNDO-VIVO que queda (candidatos de la próxima tanda de esta
+línea, en orden del relevo):
+1. **Reescritura del harness smoke-mercado** al contrato real del mercado
+   actual (tanda corta de verificación — ver la deuda descrita abajo).
+2. **Economía viva de clubes IA** (caja y presión — el mercado interior
+   ya mueve fichas; ahora no mueve dinero).
+3. **Evolución de medias por rendimiento** (la curva FIFA manda sola — el
+   rendimiento de la temporada jugada no alimenta).
+
+---
+
 ## CONTRATOS DE AÑOS PARA JUGADORES — SLICE 9 IMPLEMENTADO Y VERIFICADO (2026-12-12 tarde IV)
 
 La petición expresa encolada al final de este documento («en plantilla hay
