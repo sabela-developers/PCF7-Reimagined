@@ -700,6 +700,42 @@ en  — leerlo antes de tocar el manager.
   a caso; y el jugador de salida NO puede ser veterano de verdad (34+)
   porque la retirada del verano manda sobre el contrato y la salida
   nunca se produciría — precedencia por diseño.
+- `node tools/visual/smoke-mercado.mjs` — e2e del MERCADO de fichajes
+  vivo (reescritura 2026-12-13 de la deuda de harness preexistente: el
+  contrato viejo esperaba 12 fichas de fábrica y dinero exacto de lista,
+  pero el mercado actual son 32 entradas y el precio real lleva el
+  descuento ALEATORIO del director deportivo de migrateOrInit — la
+  economía exacta se verifica contra transferPrice() del motor, nunca
+  contra el precio de lista). Tres secciones: A) estructura del arranque
+  Madrid 2000/01 (32 entradas únicas = base 12 med≥68 ordenada con
+  topes POR≤2/resto≤4 + bolsa de ojeo 12 con cuotas de especie EXACTAS
+  extra 3/joven 3/raro 2/veterano 2/inferior 2 + internacional 8;
+  unicidad club-agnóstica de qids; cuarentena del club del usuario;
+  clubes domésticos resolviendo a equipos aliaseados de la liga; banda
+  determinista de la fórmula plana por entrada; modal pintando
+  EXACTAMENTE visibleTransfers con habilitadas==asequibles por
+  transferPrice y pie «sin rastrear» con la cifra; fichaje real por UI
+  con economía exacta contra transferPrice, ledger, noticia, contractEnd
+  y persistencia por «Cargar liga»), B) horquilla del club pobre
+  (Numancia: presupuesto muy por debajo del Madrid, ≥1 asequible a
+  precio de LISTA — garantía determinista sin descuento —, mayoría del
+  catálogo cerrada a lista, menos puertas que el rico) y C) la PRUEBA
+  VIVA del mercado post-mercado-interior: transición a 2001/02 sin
+  fichajes del usuario, y TODA entrada doméstica real (t-Q*) del
+  mercado re-derivado está en el club que la oráculo en node dice con
+  posición y media EXACTAS (22 entradas auditadas — un traspasado no
+  puede salir como si siguiera en su club viejo), control explícito de
+  movidos del verano presentes en el mercado (club destino, nunca
+  origen; en la práctica sale vacuo porque los movidos med 68-78 no
+  entran en el top del catálogo — la pertenencia cableada es la prueba
+  fuerte no vacua), mercado divergente del arranque y unicidad en T+1.
+  OJO harness: el staff inicial nace en migrateOrInit con calidad
+  aleatoria por arranque — la visibilidad de la bolsa (12 base + 4-7
+  reveladas) y el descuento varían entre pasadas; los chequeos de
+  economía exacta usan transferPrice() medido EN VIVO antes de firmar,
+  lo que los hace deterministas dentro de cada arranque. Los sintéticos
+  de ascendidos (t-pro*) no alcanzan el mercado en T+1 de La Liga
+  2000/01 (conteo informativo, sus medias quedan bajo el umbral).
 
 ## Marco del escenario (2026-12-06, corregido 2026-12-10 y 2026-12-11)
 

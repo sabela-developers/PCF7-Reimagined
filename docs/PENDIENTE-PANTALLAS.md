@@ -1,3 +1,69 @@
+## SMOKE-MERCADO REESCRITO AL CONTRATO REAL — DEUDA DE HARNESS SALDADA (2026-12-13)
+
+La única deuda roja de la batería queda CERRADA: `tools/visual/
+smoke-mercado.mjs` reescrito al contrato del mercado vivo — **51 PASS,
+0 fallos, 0 errores JS** en dos pasadas completas. El contrato viejo
+esperaba 12 fichas de fábrica y dinero exacto de lista; el mercado real
+son 32 entradas (agenda base 12 + bolsa de ojeo F1.5 12 + internacional
+F3.4 8) y el precio lleva el descuento ALEATORIO del director deportivo
+que `migrateOrInit` siembra en cada arranque — esa era la fuente del
+flakey: la economía exacta ahora se verifica contra `transferPrice()`
+del motor medido EN VIVO antes de firmar, nunca contra el precio de
+lista. Lo verificado, en tres secciones:
+
+- **A) Estructura del arranque Madrid 2000/01**: 32 entradas únicas
+  (base 12 med≥68 ordenada desc con topes POR≤2/resto≤4; bolsa 12 con
+  cuotas de especie EXACTAS extra 3/joven 3/raro 2/veterano 2/inferior
+  2; internacional 8 — en 2000/01 todas europa porque el digest no
+  documenta otras regiones y el relleno va por pura media); unicidad
+  club-agnóstica de qids; cuarentena del club del usuario; clubes
+  domésticos resolviendo a equipos aliaseados; banda determinista de la
+  fórmula plana en las 32 entradas; el modal pinta EXACTAMENTE
+  visibleTransfers (base siempre, bolsa según staff — 16-19 visibles
+  según la tirada) con habilitadas==asequibles y pie «sin rastrear» con
+  la cifra exacta; fichaje real por UI con economía exacta contra
+  transferPrice, ledger, noticia, contractEnd y persistencia por
+  «Cargar liga».
+- **B) Horquilla del club pobre** (Numancia): presupuesto 616 vs 832
+  del Madrid, ≥1 asequible a precio de LISTA (garantía determinista sin
+  descuento), mayoría del catálogo cerrada a lista (21/32) y menos
+  puertas que el rico (11 vs 24 asequibles a lista).
+- **C) La PRUEBA VIVA del mercado post-mercado-interior**: transición
+  a 2001/02 sin fichajes del usuario — TODA entrada doméstica real
+  (t-Q*) del mercado re-derivado está en el club que la oráculo en node
+  dice, con posición y media EXACTAS (22 entradas auditadas, 0
+  violaciones): un traspasado NO puede salir en el mercado como si
+  siguiera en su club viejo. Control explícito de movidos documentado
+  como vacuo en la práctica (los movidos med 68-78 no entran en el top
+  del catálogo — la pertenencia cableada es la prueba fuerte no vacua).
+  Los sintéticos de ascendidos no alcanzan el mercado en T+1 (sus
+  medias quedan bajo el umbral — conteo informativo).
+
+Con esto la batería queda entera en verde y el mercado tiene
+verificación viva antes de tocar economía. OJO aprendido para futuros
+harnesses: el staff inicial nace en migrateOrInit con calidad aleatoria
+— cualquier chequeo de dinero/visibilidad que dependa del staff debe
+medir el fx EN VIVO, nunca asumir valores de fábrica.
+
+TRONCO MUNDO-VIVO que queda (candidatos de la próxima tanda de esta
+línea, en orden del relevo):
+1. **Economía viva de clubes IA** (caja y presión — el mercado interior
+   ya mueve fichas; ahora no mueve dinero). MEDICIÓN PRIMERO y diseño
+   cerrado documentado ANTES en docs/ENTRE-TEMPORADAS.md (slice 11).
+   OJO de diseño ya apuntado: el dinero de traspaso entre clubes es
+   interno y cero suma — lo que el jugador VE es caja de rivales cuando
+   le venden/compran, precios en las noticias del mercado interior y
+   presión económica que explique las ventas (el descendido vende, el
+   grande compra). Pensar en la medición de ligas reales como
+   calibración antes de diseñar.
+2. **Evolución de medias por rendimiento** (la curva FIFA manda sola —
+   el rendimiento de la temporada jugada no alimenta). MEDICIÓN
+   PRIMERO: cuánto ruido hay en las medias de la curva contra el
+   rendimiento real; diseño cerrado documentado ANTES (slice 12).
+   Cuidado con el determinismo bit a bit — la regla de oro de la línea.
+
+---
+
 ## TRASPASOS IA ENTRE CLUBES — SLICE 10 IMPLEMENTADO Y VERIFICADO (2026-12-13)
 
 El mercado interior del mundo divergente queda CERRADO end-to-end en el
@@ -29,15 +95,6 @@ HECHO:
 - Hallazgo documentado: duplicado PREEXISTENTE en la semilla
   ESP-LL-2000-01 (Q10547163 Jonathan López en Numancia Y Valencia —
   defecto del pack de datos, ajeno al mercado; la unicidad lo absorbe).
-
-TRONCO MUNDO-VIVO que queda (candidatos de la próxima tanda de esta
-línea, en orden del relevo):
-1. **Reescritura del harness smoke-mercado** al contrato real del mercado
-   actual (tanda corta de verificación — ver la deuda descrita abajo).
-2. **Economía viva de clubes IA** (caja y presión — el mercado interior
-   ya mueve fichas; ahora no mueve dinero).
-3. **Evolución de medias por rendimiento** (la curva FIFA manda sola — el
-   rendimiento de la temporada jugada no alimenta).
 
 ---
 
