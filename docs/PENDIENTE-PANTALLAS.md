@@ -1,3 +1,79 @@
+## CONTRATOS DE AÑOS PARA JUGADORES — SLICE 9 IMPLEMENTADO Y VERIFICADO (2026-12-12 tarde IV)
+
+La petición expresa encolada al final de este documento («en plantilla hay
+que añadir contratos de años, ya lo haremos mejor») queda CERRADA end-to-end
+en el commit `004de8a`. Diseño cerrado documentado ANTES de implementar en
+`docs/ENTRE-TEMPORADAS.md` (slice 9) — leerlo antes de tocar la maquinaria
+contractual. Harness propio: `tools/visual/smoke-contratos.mjs` — **28/28
+PASS, 0 errores JS** — con la descripción completa de lo verificado en
+AGENTS.md (sección Verificación).
+
+HECHO:
+- **Modelo**: `p.contractEnd` es el AÑO de fin absoluto (no cuenta atrás).
+  Asignación determinista en el arranque por bandas (veteranos 1-2,
+  estrellas 4-5 med≥82, jóvenes protegidos 3-4, rotaciones 2-3 — la edad
+  manda sobre la estrella) por `PCF.evolution.contracts.yearsFor`, la
+  gramática compartida que usan arranque (derive), fichajes (sign),
+  promociones (promote), renovaciones y migraciones. La ficha de
+  alineación YA estaba cableada y pinta el año en toda la plantilla.
+- **El congelado salarial es real entre temporadas** (la mentira que se
+  saldó: antes newState re-derivaba el sueldo de toda la plantilla a
+  mercado cada verano). contractEnd y wage cruzan por toPackShape →
+  derive → payload → newState; invariante verificado bit a bit en dos
+  veranos aunque la media evolucione.
+- **Verano contractual en continueSeason, tras la evolución** (la
+  retirada manda sobre el contrato — nadie renueva para colgar las botas):
+  veredicto determinista por identidad+año (`shouldExit` — base 6%,
+  +34/+16 por veteranía, +16 prescindible, −4 estrella de la casa,
+  acotado [2,85]). Renovación en banda con revalúo EXACTO a mercado (el
+  wage se borra y newState lo re-deriva con la media/edad nueva — el
+  coste real de renovar al crack que creció) o salida libre honesta con
+  noticia en el diario, traducida a los 7 idiomas. La salida muerde ya
+  en jugadores REALES sin cirugía (Bodo Illgner se marchó libre en la
+  primera transición del harness — la rotación existe). El libre VUELVE
+  AL MUNDO por la composición si es real con qid (abstracción
+  documentada — no hay mercado de agentes libres en v1).
+- **Migración sin subir VERSION por las dos vías**: save/load
+  (normalizeContracts) y primera transición — los legados firman «hoy»
+  entero, nunca expiran en el verano de la migración.
+- **Regresión entera en verde**: entretemporada 13/13, cantera 24/24,
+  continuidad 31/31, multiple 25/25, ascensos 40/40, cantera-regen 24/24,
+  economia-segunda 25/25, grabación verde, alineación-pro 21/21 (sin
+  regresión en territorio de la sesión de pantallas), filial y retro 0
+  errores, npm test 18/18, build, huérfanas i18n 0.
+- OJO harness aprendido: los nombres viajan displayName'd (apellido en
+  mayúsculas) en noticias y payload.offseason — comparar insensible a
+  caso. Y el caso de salida en cirugía NO puede ser un veterano 34+
+  porque la retirada del verano mandaría sobre el contrato.
+
+DEUDA VIVA que queda (documentada en el slice 9, no implementar sin
+decisión): la decisión del USUARIO en renovaciones (hoy veredicto
+determinista — el estado ya está para cuando la UI la quiera consumir;
+es territorio de la sesión de pantallas), cláusula de rescisión (el
+hueco de la ficha lee p.clause en guion), mercado de agentes libres,
+descuento por último año de contrato en el mercado, contratos de clubes
+IA. Y **deuda de harness preexistente descubierta en la regresión**:
+`tools/visual/smoke-mercado.mjs` falla en HEAD desde antes de esta tanda
+(contrato obsoleto: espera mercado de 12 fichas y bandas de precio de
+fábrica, pero el mercado actual son 32 entradas con bolsa de ojeo F1.5 e
+internacional F3.4; además los chequeos de dinero exacto son flakey por
+el descuento aleatorio del director deportivo en transferPrice). No es
+regresión de contratos — verificado corriéndolo en HEAD limpio (9 fallos
+sin esta tanda). Reescribirlo es tarea de verificación de mercado, no de
+pantallas.
+
+**La siguiente tanda** vuelve al orden del tronco: con la línea SoFIFA
+cerrada (I.7-I.11) y los contratos implementados, los candidatos del
+tronco de mundo vivo son economía viva de clubes IA, traspasos IA entre
+clubes o evolución de medias por rendimiento — todo motor/datos, sin
+pantallas. Medición primero y diseño cerrado documentado antes de
+implementar, como siempre. OJO: antes de elegir, comprobar si la sesión
+de pantallas sigue activa (`git log --oneline -15`) — si lleva horas sin
+actividad el territorio de pantallas queda libre y manda la cola de
+peticiones expresas del usuario.
+
+---
+
 ## SOFIFA: TECHO DE CANTERA CON POT REVISADO — SLICE I.10 IMPLEMENTADO Y REGENERADO (2026-12-12 tarde III)
 
 Cierre de la ÚLTIMA pieza abierta de la línea SoFIFA: la decisión de
