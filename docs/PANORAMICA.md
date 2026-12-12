@@ -114,3 +114,25 @@ Consecuencias honestas:
 - Regresión del manager con verify-marco.mjs (stage intacto 1728+bandas a
   1920: el manager SIGUE con marco fijo, que es lo validado).
 - npm test y npm run build.
+
+## RESULTADO FINAL: RECHAZADA — línea cerrada (2026-12-11, commit b61de96)
+
+El usuario validó la prueba de concepto de la segunda época y la rechazó
+completa: «en ningún sitio» — ni siquiera en el launcher. Revertida en
+b61de96 clavando `--lp-w` al ancho de diseño (1440) en fitStage; el
+anclaje interno de la segunda época se conserva porque es indistinguible
+dentro del marco fijo. La línea de la composición panorámica queda
+CERRADA por decisión expresa: no reabrirla en el launcher ni en ninguna
+pantalla salvo petición nueva del usuario. Este documento queda como
+registro del diseño y de la lección (qué cuenta como deformar), no como
+trabajo pendiente.
+
+Deuda de higiene saldada 2026-12-13: `tools/visual/smoke-panoramica.mjs`
+seguía verificando la feature revertida (15 FAIL estériles en cada
+regresión). El harness quedó INVERTIDO: ahora guarda el marco fijo como
+comportamiento correcto — `--lp-w` clavado a 1440 y `.lp` midiendo 1440
+de diseño a cualquier resolución panorámica, invariante anti-deformación
+intacto (tarjetas 373×172, centro 1160, raíles 108), raíles anclados a
+22px dentro del marco, pie sin crecer con la ventana, móvil fluido y
+teclado vivos. Las secciones de AGENTS.md que lo describían como
+«pendiente de validación» quedaron corregidas en la misma tanda.

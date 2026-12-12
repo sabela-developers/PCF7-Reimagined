@@ -812,20 +812,18 @@ desactivan. NO ensanchar --stage-w ni recomponer layouts del manager al
 ancho de ventana: la composición de ancho variable del MANAGER está
 descartada por el usuario.
 
-El LAUNCHER, en cambio, compone panorámico fluido desde 2026-12-11
-(segunda época, PdC del candidato 2 del usuario — diseño y lecciones en
-docs/PANORAMICA.md, PENDIENTE DE VALIDACIÓN por el usuario): su ancho de
-diseño crece con la proporción real (--lp-w = max(1440, 900·aspect) en
-fitStage) y cubre el viewport exacto sin bandas de relleno. Regla de oro
-aprendida del rechazo de la primera época («estirado, no respeta los
-anchos», revertida en d774885): NADA se estira — tarjetas 373×172, centro
-1160, raíles 108 y panel conservan su medida de diseño al píxel a
-cualquier resolución (invariante medida por smoke-panoramica.mjs); el
-sobrante se traduce en posición (raíles/esquina/pie anclados a los bordes
-reales) y aire compositivo, jamás en tamaño. --lp-w solo la consume .lp:
-contaminación cero fuera del launcher. Si el usuario la rechaza de nuevo,
-la reversa son exactamente dos piezas: el cálculo de --lp-w en fitStage
-(app.js) y el width de .lp (styles.css).
+El LAUNCHER también es marco fijo: la composición panorámica fluida
+(segunda época, 2026-12-11) fue RECHAZADA por el usuario ese mismo día
+(«en ningún sitio», revertida en b61de96) — --lp-w queda clavado al
+ancho de diseño (1440) en fitStage para todo el juego. La línea de la
+panorámica está CERRADA por decisión expresa: no reabrirla en el
+launcher ni en ninguna pantalla salvo petición nueva del usuario. Lo que
+sobrevive como invariante guardado por smoke-panoramica.mjs (harness
+invertido 2026-12-13 — antes verificaba la feature revertida): NADA se
+estira — tarjetas 373×172, centro 1160, raíles 108 y panel conservan su
+medida de diseño al píxel a cualquier resolución, los raíles quedan
+anclados a 22px dentro del marco fijo, el pie no crece con la ventana y
+el modo móvil fluido sigue intacto.
 
 ## Datos: estado y límites conocidos
 

@@ -1,14 +1,18 @@
-/* Verificación de la COMPOSICIÓN PANORÁMICA FLUIDA del launcher
-   (docs/PANORAMICA.md — prueba de concepto, segunda época):
-   · el launcher cubre el viewport exacto en cualquier panorámica, sin
-     bandas de estadio de relleno;
-   · INVARIANTE ANTI-DEFORMACIÓN (la lección del rechazo de 2026-12-09):
-     tarjetas, centro, panel y raíles conservan su medida de diseño al
-     píxel a cualquier resolución — nada se estira;
-   · los raíles se anclan a los bordes reales de la ventana;
+/* Verificación de la COMPOSICIÓN DEL LAUNCHER: MARCO FIJO VALIDADO
+   (decisión explícita del usuario 2026-12-11, commit b61de96 — «la
+   panorámica no va en ningún sitio, ni siquiera en el launcher»).
+   Este harness verificaba la composición panorámica fluida de la segunda
+   época, la feature revertida; quedó invertido para guardar el marco fijo:
+   · --lp-w clavado al ancho de diseño (1440) a CUALQUIER resolución — el
+     lienzo .lp mide 1440 de diseño siempre y queda centrado con las
+     bandas de estadio del marco, que son el diseño validado, no un parche;
+   · INVARIANTE ANTI-DEFORMACIÓN (la lección que sobrevive a las dos
+     épocas revertidas): tarjetas, centro, panel y raíles conservan su
+     medida de diseño al píxel a cualquier resolución — nada se estira;
+   · los raíles quedan anclados a 22px dentro del marco fijo;
+   · el pie/teletipo tiene la misma medida de diseño en toda ventana;
    · a 16:10 o menos la composición es bit a bit la de siempre;
    · el modo móvil fluido queda intacto; teclado vivo; Enter abre el setup;
-   · el teletipo usa el ancho real creciente en panorámico;
    · 0 errores de consola.
    Uso: node tools/visual/smoke-panoramica.mjs [url] */
 import { existsSync } from 'node:fs';
@@ -86,17 +90,20 @@ for (const [w, h] of PANORAMICAS) {
   const m = await measure(page);
   medidas[`${w}x${h}`] = m;
 
-  ok(near(m.lp.rx, 0, 1) && near(m.lp.rw, w, 1.5) && near(m.lp.rh, h, 1.5),
-    `.lp cubre el viewport exacto (real ${m.lp.rx},${m.lp.rw}×${m.lp.rh} de ${w}×${h})`);
+  ok(near(parseFloat(m.lpw), 1440, 1.5) && near(m.lp.w, 1440, 1.5),
+    `MARCO FIJO: --lp-w clavado y .lp mide 1440 de diseño incluso en panorámica (lpw ${m.lpw}, lp ${m.lp.w})`);
+  ok(near(m.lp.rh, h, 1.5),
+    `.lp cubre el alto exacto del viewport (real ${m.lp.rh} de ${h})`);
   ok(near(m.card.w, 373.3, 1) && near(m.card.h, 172, 1),
     `tarjeta conserva su medida de diseño 373×172 (mide ${m.card.w}×${m.card.h})`);
   ok(near(m.main.w, 1160, 1), `zona central fija en 1160 de diseño (mide ${m.main.w})`);
   ok(near(m.panel.w, 1160, 1), `panel de selección sin estirar (mide ${m.panel.w})`);
   ok(near(m.railL.w, 108, 1) && near(m.railR.w, 108, 1),
     `raíles sin estirar (miden ${m.railL.w}/${m.railR.w})`);
-  ok(near(m.railL.x, 22, 1), `raíl izquierdo anclado al borde real (x diseño ${m.railL.x})`);
-  ok(near(m.railR.right, m.iw / m.scale - 22, 2.5) || near(m.railR.right, parseFloat(m.lpw) - 22, 2.5),
-    `raíl derecho anclado al borde real (right diseño ${m.railR.right})`);
+  ok(near(m.railL.x - m.lp.x, 22, 1), `raíl izquierdo anclado a 22 dentro del marco fijo (offset ${m.railL.x - m.lp.x})`);
+  ok(near(m.lp.x + m.lp.w - m.railR.right, 22, 2.5),
+    `raíl derecho anclado a 22 dentro del marco fijo (offset ${m.lp.x + m.lp.w - m.railR.right})`);
+  ok(near(m.main.x - m.lp.x, 140, 1.5), `centro en su sitio de siempre dentro del marco (offset ${m.main.x - m.lp.x})`);
   ok(m.scrollW <= m.iw + 1, `sin desborde horizontal (scrollW ${m.scrollW} <= iw ${m.iw})`);
   ok(m.gridCols === 3, `rejilla de 3 columnas (${m.gridCols})`);
   if (w === 1920) await page.screenshot({ path: 'artifacts/visual/panoramica-1920.png' });
@@ -104,20 +111,18 @@ for (const [w, h] of PANORAMICAS) {
   await page.close();
 }
 
-/* ---------- 1b. El teletipo usa el ancho real creciente ---------- */
+/* ---------- 1b. El pie/teletipo tiene la misma medida en toda ventana ---------- */
 {
-  const n1440ref = medidas['1366x768']; // mismo DW 1600 que 1920: comparativa real abajo
-  console.log('\n[teletipo] el pie crece con la ventana');
-  // En 1366 y 1920 el ancho de diseño es el mismo (1600) pero el real no:
-  // el pie real de 2560 debe ser el doble que el de 1280-ish. Comparativa
-  // honesta entre resoluciones de distinto DW: ultrawide > 1920 en diseño.
-  const d1920 = medidas['1920x1080'], dUW = medidas['3440x1440'];
-  ok(dUW.foot.w > d1920.foot.w + 400,
-    `el pie usa más ancho de diseño en ultrawide (${dUW.foot.w} vs ${d1920.foot.w})`);
-  ok(near(d1920.foot.w, 1600, 2), `el pie cubre el ancho real del lienzo a 1920 (${d1920.foot.w} de 1600)`);
-  // Contenido real que antes se truncaba: con un titular largo inyectado,
-  // el teletipo alcanza el ancho real disponible — y ese techo crece con
-  // la ventana. Se mide el comportamiento, no la expresión CSS.
+  console.log('\n[teletipo] marco fijo: el pie no crece con la ventana');
+  // Con el marco fijo validado el pie es bit a bit el mismo a cualquier
+  // resolución — el crecimiento era la feature revertida. Se mide el
+  // comportamiento, no la expresión CSS: el ancho de diseño del pie y el
+  // techo real del teletipo con titular largo son idénticos entre una
+  // ventana panorámica y el marco base.
+  const d1920 = medidas['1920x1080'], dUW = medidas['3440x1440'], d1366 = medidas['1366x768'];
+  ok(near(d1920.foot.w, dUW.foot.w, 1) && near(d1920.foot.w, d1366.foot.w, 1),
+    `el pie tiene la misma medida de diseño en toda panorámica (${d1366.foot.w}/${d1920.foot.w}/${dUW.foot.w})`);
+  ok(near(d1920.foot.w, 1440, 2), `el pie cubre el ancho del marco fijo (${d1920.foot.w} de 1440)`);
   async function newsWidthAt(w, h) {
     const page = await openPage(w, h);
     const r = await page.evaluate(() => {
@@ -132,8 +137,8 @@ for (const [w, h] of PANORAMICAS) {
   }
   const nw1920 = await newsWidthAt(1920, 1080);
   const nw1440 = await newsWidthAt(1440, 900);
-  ok(nw1920 > 900, `con titular largo el teletipo usa el ancho real a 1920 (${Math.round(nw1920)} de diseño)`);
-  ok(nw1920 > nw1440 + 100, `el techo del teletipo crece con la ventana (${Math.round(nw1920)} vs ${Math.round(nw1440)} a 1440)`);
+  ok(nw1920 > 900, `con titular largo el teletipo llena su techo de diseño (${Math.round(nw1920)})`);
+  ok(near(nw1920, nw1440, 2), `el techo del teletipo es el del marco fijo en toda ventana (${Math.round(nw1920)} vs ${Math.round(nw1440)} a 1440)`);
 }
 
 /* ---------- 2. 16:10 y estrechas: composición bit a bit ---------- */
