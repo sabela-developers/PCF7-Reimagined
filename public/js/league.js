@@ -558,21 +558,34 @@ PCF.league = (() => {
           { name: x.name }, 'Club');
       });
     }
-    /* El mercado interior del verano (slice 10): los traspasos IA entre
-       clubes de la liga. La cifra agregada se siembra primero y los tres
-       movimientos de mayor media después en orden ascendente — el bombazo
-       del verano queda arriba en el diario. Sin precio: la economía de
-       clubes IA no existe y una cifra implicaría dinero que no se mueve. */
+    /* El mercado interior del verano (slices 10-11): los traspasos IA
+       entre clubes de la liga. La cifra agregada se siembra primero y los
+       tres movimientos de mayor media después en orden ascendente — el
+       bombazo del verano queda arriba en el diario. Con precio desde el
+       slice 11: tasados con la fórmula plana única del juego en el payload
+       y formateados a magnitud de época al sembrar, la gramática exacta
+       de los fichajes del usuario; la agregada lleva el volumen total del
+       verano. Payloads legados sin precio caen en la plantilla sin cifra
+       (honesto: no se inventa el pasado). */
     if (D.offseason && D.offseason.transfers) {
       const tr = D.offseason.transfers;
+      const moneyOf = v => (window.PCF && PCF.mgr && PCF.mgr.get('euros'))
+        ? Math.round(v * PCF.moneyEraK() / 166.386 * 10) / 10
+        : fmt(Math.round(v * PCF.moneyEraK()));
       if (tr.count > 0) {
-        addNews('El mercado de verano no para: {n} jugadores han cambiado de equipo en la Liga.', { n: tr.count }, 'Liga');
+        if (typeof tr.volume === 'number' && tr.volume > 0) {
+          addNews('El mercado de verano no para: {n} jugadores han cambiado de equipo en la Liga moviendo {v} millones.', { n: tr.count, v: moneyOf(tr.volume) }, 'Liga');
+        } else {
+          addNews('El mercado de verano no para: {n} jugadores han cambiado de equipo en la Liga.', { n: tr.count }, 'Liga');
+        }
       }
       (tr.top || []).slice().reverse().forEach(x => {
-        addNews(x.med >= 80
-          ? '¡Bombazo! {name} ficha por el {to} procedente del {from}.'
-          : '{name} ficha por el {to} procedente del {from}.',
-          { name: x.name, to: x.to, from: x.from }, 'Liga');
+        const conPrecio = typeof x.price === 'number' && x.price > 0;
+        addNews(
+          x.med >= 80
+            ? (conPrecio ? '¡Bombazo! {name} ficha por el {to} procedente del {from} por {p} millones.' : '¡Bombazo! {name} ficha por el {to} procedente del {from}.')
+            : (conPrecio ? '{name} ficha por el {to} procedente del {from} por {p} millones.' : '{name} ficha por el {to} procedente del {from}.'),
+          { name: x.name, to: x.to, from: x.from, p: conPrecio ? moneyOf(x.price) : 0 }, 'Liga');
       });
     }
     {
@@ -1381,7 +1394,29 @@ PCF.league = (() => {
      escala con él. Son millones con decimales: el cargo semanal agrega a
      toda la plantilla asegurada en un solo asiento, así que el redondeo no
      se come el importe. */
-  const insurePremium = p => Math.max(0.3, Math.round(wageOf(p) * 0.15 * 10) / 10);
+  /* Seguros por niveles (trasplante DeepSeek 2026-12-12): la póliza tiene
+     nivel 1-3 y la prima escala con la cobertura — proporcional a la ficha
+     como siempre. El nivel 3 reproduce exactamente la fórmula histórica
+     (15% de la ficha, mínimo 0.3M) así que las pólizas vivas no cambian de
+     precio al migrar. tierOf tolera los saves binarios: true == nivel 3,
+     que es la cobertura que ya tenían contratada. */
+  const INS_TIERS = {
+    1: { premPct: 0.06, premMin: 0.15, cover: 0.5, wageCover: false },
+    2: { premPct: 0.10, premMin: 0.2, cover: 0.8, wageCover: false },
+    3: { premPct: 0.15, premMin: 0.3, cover: 1.0, wageCover: true }
+  };
+  const insuranceTier = id => {
+    const v = S.insurance && S.insurance[id];
+    if (v === true) return 3;
+    const n = Number(v) || 0;
+    return n >= 1 && n <= 3 ? n : 0;
+  };
+  const insurePremium = (p, tier) => {
+    const t = tier != null ? tier : insuranceTier(p.id);
+    const def = INS_TIERS[t];
+    if (!def) return 0;
+    return Math.max(def.premMin, Math.round(wageOf(p) * def.premPct * 10) / 10);
+  };
 
   const isInsured = id => !!(S.insurance && S.insurance[id]);
 
@@ -1392,9 +1427,24 @@ PCF.league = (() => {
     const p = player(id);
     if (!p) return 'no-esta';
     if (!S.insurance) S.insurance = {};
-    if (S.insurance[id]) { delete S.insurance[id]; return 'baja'; }
+    if (insuranceTier(id)) { delete S.insurance[id]; return 'baja'; }
     if (p.injured) return 'lesionado';
-    S.insurance[id] = true;
+    S.insurance[id] = 3;
+    return true;
+  }
+
+  /* Fijar el nivel de póliza directamente (la interfaz de seguros de la
+     plantilla mueve niveles con flechas): 0 cancela, 1-3 contrata o cambia.
+     Mismas reglas que toggleInsurance — nada de asegurar daños preexistentes. */
+  function setInsuranceTier(id, tier) {
+    const p = player(id);
+    if (!p) return 'no-esta';
+    if (!S.insurance) S.insurance = {};
+    const t = Number(tier) || 0;
+    if (t <= 0) { delete S.insurance[id]; return true; }
+    if (t > 3) return 'categoria';
+    if (p.injured && !insuranceTier(id)) return 'lesionado';
+    S.insurance[id] = t;
     return true;
   }
 
@@ -1437,9 +1487,11 @@ PCF.league = (() => {
       if (!p.injured) return;
       const info = injuryInfo(p);
       tratamiento += info.cost;
-      if (S.insurance[p.id]) {
-        cubierto += info.cost;
-        nominasCubiertas += wageOf(p);
+      const tier = insuranceTier(p.id);
+      if (tier) {
+        const def = INS_TIERS[tier];
+        cubierto += info.cost * def.cover;
+        if (def.wageCover) nominasCubiertas += wageOf(p);
       }
       /* El médico acelera en general por nivel (como siempre); el cuerpo
          médico de la hornada suma su término por familia. Tope 0.85: ni con
@@ -3172,7 +3224,7 @@ PCF.league = (() => {
     player, level, autoPick, setSlot, setFormation, userStrength,
     isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
-    INJURY_TYPES, injuryInfo, insurePremium, isInsured, toggleInsurance,
+    INJURY_TYPES, injuryInfo, insurePremium, isInsured, toggleInsurance, setInsuranceTier, insuranceTier,
     injuriesWeek, scopedRecovery,
     wageOf, marketWage,
     statsOf, ratingsOf,

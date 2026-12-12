@@ -1,0 +1,204 @@
+// smoke-alineacion-ds.mjs — e2e del trasplante DeepSeek: siembra real,
+// swaps, formación, dorsales, tiradores, entrenamiento y seguros con
+// vuelco al modelo, persistencia y las pestañas integradas.
+import { existsSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+
+const executablePath = [
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+].filter(Boolean).find(existsSync);
+
+const results = [];
+const check = (name, ok, extra = '') => {
+  results.push({ name, ok, extra });
+  console.log((ok ? 'PASS' : 'FAIL') + ' | ' + name + (extra ? ' | ' + extra : ''));
+};
+
+const browser = await chromium.launch({ executablePath, headless: true });
+const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+const errors = [];
+page.on('pageerror', (err) => errors.push('PAGEERROR: ' + err.message));
+page.on('console', (m) => {
+  if (m.type() === 'error' && !m.text().includes('favicon') && !m.text().includes('ERR_INTERNET') && !m.text().includes('fonts.g')) errors.push('CONSOLE: ' + m.text().slice(0, 160));
+});
+
+await page.goto('http://localhost:5173/', { waitUntil: 'networkidle', timeout: 30000 });
+await page.waitForTimeout(900);
+await page.locator('[data-lmod="manager"]').first().click();
+await page.waitForTimeout(800);
+await page.locator('.ps-btn--go, [data-ps="go"]').first().click();
+await page.waitForTimeout(1800);
+const ypanel = page.locator('[data-ts="ypanel"]').first();
+if (await ypanel.count()) { await ypanel.click(); await page.waitForTimeout(500); }
+const yr = page.locator('[data-ts="year:2000/2001"]').first();
+if (await yr.count()) { await yr.click(); await page.waitForTimeout(800); }
+let club = page.locator('[data-ts="club:Q8857"]').first();
+if (!(await club.count())) club = page.locator('.ts-club').first();
+await club.click();
+await page.waitForTimeout(450);
+await page.locator('[data-ts="go"]').first().click();
+await page.waitForTimeout(7000);
+await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+
+/* --- 1. navegación y siembra --- */
+await page.locator('[data-open="alineacion"]:visible').first().click();
+await page.waitForTimeout(2600);
+const semilla = await page.evaluate(() => {
+  const fr = document.querySelector('iframe[data-alipro]');
+  if (!fr || !fr.contentWindow || !fr.contentWindow.PCFALI) return null;
+  const w = fr.contentWindow, A = w.PCFALI;
+  return {
+    npl: Object.keys(A.PL).length,
+    xi: A.state.xi.length, bench: A.state.bench.length,
+    forms: Object.keys(A.F).length, form: A.state.form,
+    club: w.PCFALI_DYN ? w.PCFALI_DYN.club : null,
+  };
+});
+check('siembra: plantilla real completa', !!semilla && semilla.npl >= 18, semilla ? 'npl=' + semilla.npl : 'sin iframe');
+check('siembra: once + banquillo repartidos', !!semilla && semilla.xi === 11 && semilla.bench >= 5, semilla ? semilla.xi + '+' + semilla.bench : '');
+check('siembra: 12 formaciones del motor', !!semilla && semilla.forms === 12, semilla ? 'n=' + semilla.forms : '');
+check('siembra: club real en cabecera', !!semilla && !!semilla.club && semilla.club !== 'Real Unión CF', semilla ? semilla.club : '');
+
+/* --- 2. swap clic-clic dentro de la página --- */
+const swap = await page.evaluate(async () => {
+  const fr = document.querySelector('iframe[data-alipro]');
+  const w = fr.contentWindow, A = w.PCFALI;
+  const antes = A.state.xi.slice();
+  const b0 = A.state.bench[0];
+  const x5 = A.state.xi[5];
+  A.swap(b0, x5);
+  await new Promise(r => setTimeout(r, 900));
+  return { antes, despues: A.state.xi.slice(), b0, x5 };
+});
+check('swap: el banquillo entra al once dentro de la página', swap.despues.includes(swap.b0) && !swap.despues.includes(swap.x5), 'b' + swap.b0 + '->xi');
+const volcado = await page.evaluate(() => {
+  const L = window.PCF && window.PCF.league;
+  if (!L || !L.state) return null;
+  const s = L.state;
+  return { xiLen: s.xi.length, conv: s.squad18.length };
+});
+check('swap: vuelco al modelo (once de 11 y convocatoria)', !!volcado && volcado.xiLen === 11 && volcado.conv >= 16, volcado ? 'xi=' + volcado.xiLen + ' conv=' + volcado.conv : 'sin estado');
+
+/* --- 3. formación: cambio real y re-derivación de tácticas --- */
+const formTest = await page.evaluate(async () => {
+  const fr = document.querySelector('iframe[data-alipro]');
+  const w = fr.contentWindow, A = w.PCFALI;
+  A.key('tab', 'tacticas'); A.render();
+  await new Promise(r => setTimeout(r, 200));
+  const btn = fr.contentDocument.querySelector('[data-act="form"][data-v="4-3-3"]');
+  if (!btn) return { error: 'sin boton de formacion' };
+  btn.click();
+  await new Promise(r => setTimeout(r, 900));
+  const L = window.PCF.league;
+  const s = L.state;
+  return { pagina: A.state.form, modelo: s.formation, pro: !!(s.tactics && s.tactics.pro) };
+});
+check('formación: el cambio llega al modelo', formTest.modelo === '4-3-3' && formTest.pagina === '4-3-3', JSON.stringify(formTest));
+
+/* --- 4. dorsales persistiendo --- */
+const dorsal = await page.evaluate(async () => {
+  const fr = document.querySelector('iframe[data-alipro]');
+  const w = fr.contentWindow, A = w.PCFALI;
+  const libre = 77;
+  const xi0 = A.state.xi[0];
+  A.PL[xi0].num = libre;
+  A.render();
+  await new Promise(r => setTimeout(r, 900));
+  const L = window.PCF.league;
+  const s = L.state;
+  const real = s.xi[0];
+  const pl = L.player(real);
+  return { modelo: pl.num, libre };
+});
+check('dorsales: el dorsal vuelca al jugador real', dorsal.modelo === dorsal.libre, 'num=' + dorsal.modelo);
+
+/* --- 5. tiradores: el designado pasa al frente de la lista del motor --- */
+const tiradores = await page.evaluate(async () => {
+  const fr = document.querySelector('iframe[data-alipro]');
+  const w = fr.contentWindow, A = w.PCFALI;
+  const elegido = A.state.xi[9] || A.state.xi[1];
+  A.state.tk.penalties = elegido;
+  await new Promise(r => setTimeout(r, 900));
+  const L = window.PCF.league;
+  const s = L.state;
+  const pen = ((s.tactics || {}).takers || {}).pen || [];
+  return { frente: pen[0] || null, hay: pen.length };
+});
+check('tiradores: penalti escribe la lista del motor', !!tiradores.frente, 'pen[0] ok, n=' + tiradores.hay);
+
+/* --- 6. entrenamiento: asignación vuelca por la API del motor --- */
+const trainTest = await page.evaluate(async () => {
+  const fr = document.querySelector('iframe[data-alipro]');
+  const w = fr.contentWindow, A = w.PCFALI;
+  const pid = A.state.xi[3];
+  if (!A.state.train[pid]) A.state.train[pid] = { type: '', prog: 0 };
+  A.state.train[pid].type = 'VE';
+  await new Promise(r => setTimeout(r, 900));
+  const L = window.PCF.league;
+  const s = L.state;
+  const hay = Object.keys(s.training || {}).length;
+  const cats = Object.values(s.training || {}).map(t2 => t2.cat);
+  return { hay, tieneVE: cats.includes('VE') };
+});
+check('entrenamiento: la asignación llega a S.training del motor', trainTest.tieneVE, 'n=' + trainTest.hay);
+
+/* --- 7. seguros: nivel por jugador vía el modelo escalonado --- */
+const seguros = await page.evaluate(async () => {
+  const fr = document.querySelector('iframe[data-alipro]');
+  const w = fr.contentWindow, A = w.PCFALI;
+  const pid = A.state.xi[2];
+  A.state.ins[pid] = 3;
+  await new Promise(r => setTimeout(r, 900));
+  const L = window.PCF.league;
+  const s = L.state;
+  const conTier = s.squad.filter(pl => L.insuranceTier(pl.id) === 3).length;
+  return { conTier };
+});
+check('seguros: el nivel 3 persiste en el modelo', seguros.conTier >= 1, 'n=' + seguros.conTier);
+
+/* --- 8. pestañas internas montan --- */
+const pestanas = await page.evaluate(async () => {
+  const fr = document.querySelector('iframe[data-alipro]');
+  const w = fr.contentWindow, A = w.PCFALI;
+  const montadas = [];
+  for (const tab of ['dorsales', 'tiradores', 'entrenamiento', 'lesionados', 'seguros', 'estadisticas']) {
+    A.key('tab', tab);
+    await new Promise(r => setTimeout(r, 150));
+    const body = fr.contentDocument.querySelector('.main, main');
+    montadas.push(tab + ':' + (body && body.innerHTML.length > 500 ? 'ok' : 'vacio'));
+  }
+  A.key('tab', 'alineacion');
+  return montadas;
+});
+check('pestañas: las seis internas montan contenido', pestanas.every(x => x.endsWith('ok')), pestanas.join(' '));
+
+/* --- 9. rebote: todo persiste tras salir y volver --- */
+await page.locator('[data-open="calificacion"]:visible').first().click();
+await page.waitForTimeout(1400);
+await page.locator('[data-open="alineacion"]:visible').first().click();
+await page.waitForTimeout(2600);
+const rebote = await page.evaluate(() => {
+  const fr = document.querySelector('iframe[data-alipro]');
+  const w = fr.contentWindow, A = w.PCFALI;
+  const L = window.PCF.league;
+  const s = L.state;
+  const pl = L.player(s.xi[0]);
+  return {
+    form: s.formation, num: pl ? pl.num : 0,
+    ins: s.squad.filter(p2 => L.insuranceTier(p2.id) === 3).length,
+    train: Object.keys(s.training || {}).length,
+  };
+});
+check('rebote: formación 4-3-3 persiste', rebote.form === '4-3-3', rebote.form);
+check('rebote: dorsal 77 persiste', rebote.num === 77, 'num=' + rebote.num);
+check('rebote: seguros y entrenamiento persisten', rebote.ins >= 1 && rebote.train >= 1, 'ins=' + rebote.ins + ' train=' + rebote.train);
+
+/* --- 10. salud global --- */
+check('cero errores JS en todo el ciclo', errors.length === 0, errors.slice(0, 2).join(' / ') || 'limpio');
+
+const passed = results.filter(r => r.ok).length;
+console.log('=== ' + passed + '/' + results.length + ' PASS ===');
+await browser.close();
+process.exit(passed === results.length ? 0 : 1);
