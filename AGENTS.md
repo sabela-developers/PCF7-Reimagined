@@ -131,13 +131,18 @@ en  — leerlo antes de tocar el manager.
   reales FC 24+ directas (evidencia del ladrillo FC 24+: Mbappé 91,
   Bellingham/Vinícius 90, Yamal 81 en el pack; nadie >92). OJO: Yamal con
   81 NO sale en el mercado en juego (tope 12 mejores/4 por posición); su
-  sanidad se verifica en el pack servido. ACTUALIZADO 2026-12-12 tarde
-  (slice I.8, techo de cantera con evidencia vecina): verifica además los
-  potenciales de cantera en los packs servidos ESP-LL-2021-22 e
-  ITA-SA-2021-22 — Jon Martín ~84 (Real Sociedad), Gonzalo García ~82
-  (Real Madrid), Comuzzo ~86 (Fiorentina), Yarek de evidencia — más el
-  control de ningún juvenil heurístico >80; conserva las aserciones I.7
-  (Yamal 95/Endrick 91/Güler 88/Lewandowski control).
+  sanidad se verifica en el pack servido. ACTUALIZADO 2026-12-12 noche II
+  (slice I.9, pot MEDIDO v25 de los scans solidespoke — suple a la
+  evidencia vecina de I.8): verifica además los potenciales de cantera en
+  los packs servidos ESP-LL-2021-22 e ITA-SA-2021-22 — Jon Martín ~82
+  (Real Sociedad), Gonzalo García ~82 (Real Madrid), Comuzzo ~84
+  (Fiorentina), Yarek de evidencia — más el control de ningún juvenil
+  heurístico >80; las aserciones de juveniles son ahora de pot medido v25
+  (Yamal 95/Endrick 91/Güler 88) y Vitor Roque ~88 en el Betis (la ancla
+  del hueco estructural: solo existía en v25 sin pot ni dob, rescate del
+  scan de julio); el control Lewandowski es DOBLE contrato: ni evidencia
+  vecina ni pot esclavizado del scan (pot=ovr de fin de ciclo) — debe
+  salir pot == media.
 - `node tools/visual/smoke-ficha.mjs` — e2e del spec de perfiles: ficha de
   jugador con descripción por hechos (Raúl/Figo 2000/01), edad correcta de la
   temporada, sin spoilers (años ≤ inicio), cambio de idioma en caliente.
@@ -757,8 +762,19 @@ la reversa son exactamente dos piezas: el cálculo de --lp-w en fitStage
   artifacts/analysis/translit_diseno.md); informe en
   `tools/db/sofifa_link_report.json`. Sin cobertura cae la heurística v6
   marcada `attributes_source: 'heuristica'` (vs 'sofifa'/'sofifa_curva').
-  Límites FC 24+: FC 25 no trae potential en la fuente (conservador ~pico
-  de carrera) ni dob (lo completa la fusión por pid; residuo mínimo).
+  Límites FC 24+: FC 25 no trae potential en la fuente de
+  lanzamiento, pero el slice I.9 (2026-12-12 noche) lo rescata MEDIDO de
+  los scans solidespoke de fin de ciclo (`solidespoke_fc25.csv` julio-2024
+  y `solidespoke_fc25_june.csv` junio-2025, en artifacts/fc24plus):
+  10454 mediciones v25 con pot real — solo margen genuino pot>ovr, la
+  guarda de esclavitud excluye pot=ovr porque es el ovr revisado de fin de
+  temporada replicado, no evidencia de techo (trampa documentada en
+  ROADMAP I.9; los veteranos quedan en pot=media por convención EA) — y
+  dob para 623 de los 857 pids sin fecha (activa la capa dob del join).
+  NUNCA se importa el overall_rating de los scans (fin de ciclo = forma
+  de temporada, rompería el ancla de lanzamiento). El residuo sin pot
+  v25 sigue en la maquinaria de estimación (conservador ~pico de carrera
+  para censuradas, evidencia vecina I.8).
 - Calidad de plantillas (ladrillo 2026-12-06, spec ROADMAP tras probar el
   usuario el Madrid 00/01): `import_enriched.py` v3 recorta las plantillas
   template de Wikipedia (tragaban a cualquiera con 1 aparición: Madrid 34 →

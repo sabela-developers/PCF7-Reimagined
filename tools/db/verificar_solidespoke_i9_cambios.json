@@ -1,0 +1,5821 @@
+{
+ "cambios": 969,
+ "suben": 693,
+ "bajan": 276,
+ "detalle": [
+  [
+   73562,
+   81,
+   85,
+   "Bento"
+  ],
+  [
+   277797,
+   85,
+   86,
+   "Marcos Leonardo"
+  ],
+  [
+   259516,
+   87,
+   85,
+   "Johnny Cardoso"
+  ],
+  [
+   276589,
+   87,
+   88,
+   "Vitor Roque"
+  ],
+  [
+   264755,
+   78,
+   84,
+   "Daniel Felipe Ruiz"
+  ],
+  [
+   70822,
+   77,
+   83,
+   "Gabriel Pec"
+  ],
+  [
+   235694,
+   75,
+   77,
+   "Adryelson"
+  ],
+  [
+   73239,
+   74,
+   77,
+   "Carlos Miguel"
+  ],
+  [
+   264492,
+   84,
+   85,
+   "Yeremay"
+  ],
+  [
+   69967,
+   75,
+   79,
+   "Isaac"
+  ],
+  [
+   253082,
+   75,
+   79,
+   "Kristijan Belić"
+  ],
+  [
+   273850,
+   81,
+   82,
+   "Sebastián Boselli"
+  ],
+  [
+   71259,
+   75,
+   78,
+   "Lukáš Červ"
+  ],
+  [
+   278668,
+   72,
+   76,
+   "Zé Pedro"
+  ],
+  [
+   267406,
+   72,
+   73,
+   "Maximiliano Silvera"
+  ],
+  [
+   72754,
+   85,
+   86,
+   "Luis Guilherme"
+  ],
+  [
+   272975,
+   71,
+   72,
+   "Nahuel Furtado"
+  ],
+  [
+   72866,
+   72,
+   73,
+   "Leandro Andrade"
+  ],
+  [
+   266071,
+   71,
+   73,
+   "Seiya Maikuma"
+  ],
+  [
+   72656,
+   79,
+   78,
+   "John Mercado"
+  ],
+  [
+   72863,
+   79,
+   78,
+   "Andreas Ndoj"
+  ],
+  [
+   70571,
+   81,
+   83,
+   "Kevin"
+  ],
+  [
+   278001,
+   75,
+   78,
+   "Dani Barcia"
+  ],
+  [
+   277975,
+   72,
+   76,
+   "Parfait Guiagon"
+  ],
+  [
+   278403,
+   81,
+   82,
+   "Herzog"
+  ],
+  [
+   73853,
+   72,
+   75,
+   "Dailon Rocha Livramento"
+  ],
+  [
+   71230,
+   72,
+   76,
+   "Felipe Loyola"
+  ],
+  [
+   72905,
+   70,
+   73,
+   "Raul Gustavo"
+  ],
+  [
+   279064,
+   72,
+   75,
+   "Stavros Pilios"
+  ],
+  [
+   70165,
+   74,
+   75,
+   "Mario Sanabria"
+  ],
+  [
+   279922,
+   71,
+   73,
+   "Tomás Verón"
+  ],
+  [
+   272374,
+   68,
+   69,
+   "José Alberti"
+  ],
+  [
+   71015,
+   68,
+   70,
+   "Alex Álvarez"
+  ],
+  [
+   279565,
+   80,
+   81,
+   "Diogo Pinto"
+  ],
+  [
+   70697,
+   71,
+   75,
+   "Santiago Flores"
+  ],
+  [
+   278349,
+   89,
+   87,
+   "Dean Huijsen"
+  ],
+  [
+   70482,
+   81,
+   74,
+   "Mihajlo Ilić"
+  ],
+  [
+   73044,
+   70,
+   71,
+   "Ulisses Wilson"
+  ],
+  [
+   69983,
+   70,
+   74,
+   "Filip Kaloč"
+  ],
+  [
+   261053,
+   70,
+   75,
+   "Lee Dong Hee"
+  ],
+  [
+   70922,
+   77,
+   78,
+   "Stefan Mitrović"
+  ],
+  [
+   73078,
+   71,
+   83,
+   "Kaishū Sano"
+  ],
+  [
+   72884,
+   71,
+   74,
+   "Konstantinos Thymianis"
+  ],
+  [
+   263515,
+   76,
+   81,
+   "Román Vega"
+  ],
+  [
+   70471,
+   80,
+   79,
+   "Ebenezer Akinsanmiro"
+  ],
+  [
+   273992,
+   69,
+   72,
+   "Juan Fernando Alfaro"
+  ],
+  [
+   70420,
+   67,
+   70,
+   "Kelvin"
+  ],
+  [
+   261126,
+   70,
+   72,
+   "An Jae Jun"
+  ],
+  [
+   274437,
+   68,
+   72,
+   "Jorge Teixeira"
+  ],
+  [
+   73455,
+   68,
+   71,
+   "Zineddine Belaïd"
+  ],
+  [
+   251156,
+   69,
+   77,
+   "Adriano Bertaccini"
+  ],
+  [
+   72869,
+   70,
+   73,
+   "Elvin Cafarquliyev"
+  ],
+  [
+   71210,
+   70,
+   73,
+   "Enzo Castillo"
+  ],
+  [
+   260238,
+   70,
+   72,
+   "Tomás Cavanagh"
+  ],
+  [
+   268716,
+   70,
+   77,
+   "Daniel Chacón"
+  ],
+  [
+   270493,
+   70,
+   72,
+   "Luciano Cosentino"
+  ],
+  [
+   69962,
+   68,
+   70,
+   "Erik De Los Santos"
+  ],
+  [
+   278789,
+   78,
+   79,
+   "Mahamadou Diawara"
+  ],
+  [
+   71176,
+   78,
+   81,
+   "Rafael Nel"
+  ],
+  [
+   70730,
+   70,
+   73,
+   "Munashe Garananga"
+  ],
+  [
+   278661,
+   85,
+   83,
+   "Yarek"
+  ],
+  [
+   70726,
+   82,
+   79,
+   "Anis Hadj-Moussa"
+  ],
+  [
+   259625,
+   69,
+   70,
+   "Dominic Iankov"
+  ],
+  [
+   73048,
+   69,
+   73,
+   "Samuel Kozlovský"
+  ],
+  [
+   73035,
+   72,
+   74,
+   "Henrique Pereira"
+  ],
+  [
+   279769,
+   80,
+   83,
+   "Diogo Travassos"
+  ],
+  [
+   70195,
+   70,
+   73,
+   "Anzor Mekvabishvili"
+  ],
+  [
+   72093,
+   85,
+   86,
+   "Martim Fernandes"
+  ],
+  [
+   73355,
+   78,
+   76,
+   "Başar Önal"
+  ],
+  [
+   266831,
+   73,
+   76,
+   "Ilias Sebaoui"
+  ],
+  [
+   279044,
+   88,
+   87,
+   "Geovany Quenda"
+  ],
+  [
+   279819,
+   70,
+   74,
+   "Pedro Velurtas"
+  ],
+  [
+   259321,
+   67,
+   69,
+   "Nahuel Acosta"
+  ],
+  [
+   276372,
+   80,
+   77,
+   "Ilyas Ansah"
+  ],
+  [
+   73285,
+   66,
+   67,
+   "Ivan Brkić"
+  ],
+  [
+   73408,
+   68,
+   74,
+   "Antonio Casas"
+  ],
+  [
+   72708,
+   69,
+   76,
+   "José Córdoba"
+  ],
+  [
+   74067,
+   76,
+   75,
+   "Matheus Dias"
+  ],
+  [
+   275515,
+   77,
+   76,
+   "Ender Echenique"
+  ],
+  [
+   274196,
+   69,
+   73,
+   "Matias Fonseca"
+  ],
+  [
+   71213,
+   67,
+   71,
+   "Alan García"
+  ],
+  [
+   276616,
+   71,
+   74,
+   "Hong Yun Sang"
+  ],
+  [
+   242264,
+   67,
+   71,
+   "Marco Imperiale"
+  ],
+  [
+   72022,
+   82,
+   81,
+   "Ewen Jaouen"
+  ],
+  [
+   269264,
+   67,
+   72,
+   "Martijn Kaars"
+  ],
+  [
+   279948,
+   68,
+   70,
+   "Koen Kostons"
+  ],
+  [
+   270978,
+   71,
+   72,
+   "Doron Leidner"
+  ],
+  [
+   71333,
+   72,
+   74,
+   "Renzo Malanca"
+  ],
+  [
+   254125,
+   67,
+   70,
+   "Juan Bautista Miritello"
+  ],
+  [
+   72997,
+   89,
+   88,
+   "Rodrigo Mora"
+  ],
+  [
+   72391,
+   68,
+   69,
+   "Mihajlo Nešković"
+  ],
+  [
+   258401,
+   68,
+   72,
+   "Sergio Núñez"
+  ],
+  [
+   268737,
+   86,
+   87,
+   "Sverre Halseth Nypan"
+  ],
+  [
+   278856,
+   80,
+   85,
+   "Allen Obando"
+  ],
+  [
+   70418,
+   71,
+   75,
+   "Gabriel Tigrão"
+  ],
+  [
+   277322,
+   79,
+   77,
+   "Rodrigo Pinheiro"
+  ],
+  [
+   70291,
+   77,
+   75,
+   "Simón Rivero"
+  ],
+  [
+   69961,
+   67,
+   69,
+   "Juan Rivero"
+  ],
+  [
+   277901,
+   80,
+   79,
+   "Luka Stojković"
+  ],
+  [
+   72892,
+   73,
+   74,
+   "Mathis Suray"
+  ],
+  [
+   269497,
+   77,
+   78,
+   "Lovro Zvonarek"
+  ],
+  [
+   268719,
+   79,
+   80,
+   "Brandon Aguilera"
+  ],
+  [
+   69963,
+   75,
+   76,
+   "Agustín Alaniz"
+  ],
+  [
+   70774,
+   67,
+   70,
+   "Sofian Bahloul"
+  ],
+  [
+   262220,
+   79,
+   77,
+   "Thijmen Blokzijl"
+  ],
+  [
+   69960,
+   67,
+   69,
+   "Héctor Cuellar"
+  ],
+  [
+   273667,
+   81,
+   82,
+   "Justin Diehl"
+  ],
+  [
+   70579,
+   68,
+   74,
+   "Agon Elezi"
+  ],
+  [
+   247433,
+   67,
+   73,
+   "Juan Freytes"
+  ],
+  [
+   73453,
+   79,
+   78,
+   "Gustavo Garcia"
+  ],
+  [
+   278286,
+   80,
+   82,
+   "Alfie Gilchrist"
+  ],
+  [
+   71297,
+   72,
+   71,
+   "Lars Gindorf"
+  ],
+  [
+   71740,
+   73,
+   79,
+   "Maximiliano Gutiérrez"
+  ],
+  [
+   73429,
+   68,
+   73,
+   "Yu Hirakawa"
+  ],
+  [
+   72138,
+   66,
+   70,
+   "Merwan Ifnaoui"
+  ],
+  [
+   278780,
+   87,
+   85,
+   "Finn Jeltsch"
+  ],
+  [
+   268414,
+   83,
+   81,
+   "Willy Kambwala"
+  ],
+  [
+   278902,
+   80,
+   78,
+   "Amadou Koné"
+  ],
+  [
+   70004,
+   85,
+   84,
+   "Senny Mayulu"
+  ],
+  [
+   278434,
+   76,
+   78,
+   "Tobías Medina"
+  ],
+  [
+   72534,
+   66,
+   67,
+   "Jakob Meierhofer"
+  ],
+  [
+   70550,
+   65,
+   66,
+   "Darick Kobie Morris"
+  ],
+  [
+   279919,
+   77,
+   76,
+   "Dylan Nandín"
+  ],
+  [
+   274449,
+   76,
+   77,
+   "Mohamed Nassoh"
+  ],
+  [
+   275743,
+   68,
+   70,
+   "Marc Nielsen"
+  ],
+  [
+   278137,
+   67,
+   70,
+   "Georgios Nikas"
+  ],
+  [
+   258713,
+   67,
+   69,
+   "Zié Mohamed Ouattara"
+  ],
+  [
+   270821,
+   84,
+   85,
+   "Mike Penders"
+  ],
+  [
+   276315,
+   78,
+   77,
+   "Arthur Piedfort"
+  ],
+  [
+   73012,
+   66,
+   70,
+   "Teo Quintero"
+  ],
+  [
+   238042,
+   66,
+   68,
+   "Boyd Reith"
+  ],
+  [
+   279026,
+   81,
+   78,
+   "Hugo Rincón"
+  ],
+  [
+   278660,
+   80,
+   79,
+   "Zine"
+  ],
+  [
+   73838,
+   66,
+   70,
+   "Alen Sherri"
+  ],
+  [
+   72400,
+   67,
+   70,
+   "Rúnar Þór Sigurgeirsson"
+  ],
+  [
+   72893,
+   77,
+   75,
+   "Levi Smans"
+  ],
+  [
+   71242,
+   66,
+   68,
+   "Cristhian Solano"
+  ],
+  [
+   70427,
+   76,
+   75,
+   "Franck Surdez"
+  ],
+  [
+   73348,
+   78,
+   76,
+   "Yacine Titraoui"
+  ],
+  [
+   73374,
+   84,
+   81,
+   "Chrisantus Uche"
+  ],
+  [
+   279874,
+   80,
+   82,
+   "Antal Yaakobishvili"
+  ],
+  [
+   278351,
+   78,
+   81,
+   "Kevin Zeroli"
+  ],
+  [
+   73288,
+   68,
+   75,
+   "Dejan Zukić"
+  ],
+  [
+   276634,
+   82,
+   81,
+   "Jonas Adjetey"
+  ],
+  [
+   71730,
+   77,
+   76,
+   "Agustín Albarracín"
+  ],
+  [
+   275881,
+   72,
+   77,
+   "Víctor Barberá"
+  ],
+  [
+   72981,
+   64,
+   66,
+   "Marek Bartoš"
+  ],
+  [
+   72589,
+   71,
+   69,
+   "Tomáš Bobček"
+  ],
+  [
+   263721,
+   77,
+   76,
+   "Pedro Bravo"
+  ],
+  [
+   268619,
+   79,
+   81,
+   "Leandro Brey"
+  ],
+  [
+   72365,
+   80,
+   81,
+   "Bennit Bröger"
+  ],
+  [
+   270844,
+   69,
+   74,
+   "Gustavo Caballero"
+  ],
+  [
+   73505,
+   66,
+   76,
+   "Álex Calatrava"
+  ],
+  [
+   263757,
+   66,
+   71,
+   "Calavera"
+  ],
+  [
+   274220,
+   75,
+   76,
+   "Marko Capan"
+  ],
+  [
+   279075,
+   65,
+   69,
+   "Gu Choi"
+  ],
+  [
+   71309,
+   64,
+   65,
+   "Bruno Oliveira"
+  ],
+  [
+   255399,
+   65,
+   70,
+   "Leandro Díaz"
+  ],
+  [
+   278408,
+   75,
+   72,
+   "Egiluz"
+  ],
+  [
+   73596,
+   74,
+   73,
+   "João Tomé"
+  ],
+  [
+   276826,
+   69,
+   70,
+   "Nicolás Fernández"
+  ],
+  [
+   259230,
+   66,
+   70,
+   "Brian Ferrares"
+  ],
+  [
+   279828,
+   72,
+   78,
+   "Ian Forns"
+  ],
+  [
+   72694,
+   66,
+   70,
+   "Luka Gojković"
+  ],
+  [
+   259636,
+   64,
+   65,
+   "Erick Gonzáles"
+  ],
+  [
+   273532,
+   65,
+   68,
+   "Brian González"
+  ],
+  [
+   279604,
+   88,
+   85,
+   "Jauregizar"
+  ],
+  [
+   269978,
+   64,
+   65,
+   "João Magno"
+  ],
+  [
+   70888,
+   84,
+   80,
+   "Anan Khalaili"
+  ],
+  [
+   239012,
+   65,
+   67,
+   "Ozan Can Kökçü"
+  ],
+  [
+   71641,
+   67,
+   76,
+   "Leo Kokubo"
+  ],
+  [
+   73885,
+   85,
+   87,
+   "Charalampos Kostoulas"
+  ],
+  [
+   70838,
+   65,
+   68,
+   "Julius Lindberg"
+  ],
+  [
+   276822,
+   81,
+   84,
+   "Santiago López"
+  ],
+  [
+   71292,
+   64,
+   65,
+   "Luc Mares"
+  ],
+  [
+   273658,
+   67,
+   71,
+   "Howell Mena"
+  ],
+  [
+   73607,
+   65,
+   70,
+   "Patrik Mijić"
+  ],
+  [
+   276820,
+   75,
+   74,
+   "Matías Moreno"
+  ],
+  [
+   278154,
+   69,
+   71,
+   "Suphanat Mueanta"
+  ],
+  [
+   70725,
+   78,
+   77,
+   "Sami Ouaissa"
+  ],
+  [
+   273797,
+   70,
+   73,
+   "Park Seung Ho"
+  ],
+  [
+   71115,
+   67,
+   72,
+   "Agustín Pereira"
+  ],
+  [
+   263789,
+   65,
+   69,
+   "Darlan"
+  ],
+  [
+   70966,
+   78,
+   79,
+   "Jacobo"
+  ],
+  [
+   265732,
+   67,
+   74,
+   "Àlex Sala"
+  ],
+  [
+   261141,
+   66,
+   71,
+   "Malik Sellouki"
+  ],
+  [
+   72267,
+   81,
+   80,
+   "João Rêgo"
+  ],
+  [
+   73333,
+   67,
+   71,
+   "Lorenzo Sgarbi"
+  ],
+  [
+   279832,
+   65,
+   68,
+   "Gard Simenstad"
+  ],
+  [
+   71532,
+   87,
+   84,
+   "Kees Smit"
+  ],
+  [
+   279934,
+   85,
+   83,
+   "Ian Subiabre"
+  ],
+  [
+   266098,
+   67,
+   70,
+   "Iuri Tavares"
+  ],
+  [
+   73471,
+   65,
+   67,
+   "Kristijan Trapanovski"
+  ],
+  [
+   71239,
+   67,
+   73,
+   "Gastón Valles"
+  ],
+  [
+   71973,
+   81,
+   82,
+   "Ethan Wheatley"
+  ],
+  [
+   72872,
+   65,
+   66,
+   "Redon Xhixha"
+  ],
+  [
+   72586,
+   67,
+   69,
+   "Ivan Zhelizko"
+  ],
+  [
+   279256,
+   72,
+   74,
+   "Théo Zidane"
+  ],
+  [
+   70496,
+   83,
+   84,
+   "Noah Adedeji-Sternberg"
+  ],
+  [
+   73080,
+   63,
+   64,
+   "Moïse Adilèhou"
+  ],
+  [
+   278446,
+   68,
+   73,
+   "Federico Aguirre"
+  ],
+  [
+   70164,
+   70,
+   71,
+   "Tobias Bach"
+  ],
+  [
+   264423,
+   72,
+   71,
+   "Théo Berdayes"
+  ],
+  [
+   73118,
+   65,
+   68,
+   "Jakov Blagaić"
+  ],
+  [
+   70332,
+   73,
+   72,
+   "Ramiro Brazionis"
+  ],
+  [
+   71715,
+   65,
+   69,
+   "Nicolás Cabral"
+  ],
+  [
+   279071,
+   69,
+   76,
+   "Julio Cabrera"
+  ],
+  [
+   261185,
+   64,
+   66,
+   "Daniel Camacho"
+  ],
+  [
+   264797,
+   66,
+   72,
+   "Erick Canales"
+  ],
+  [
+   279841,
+   86,
+   85,
+   "Maher Carrizo"
+  ],
+  [
+   251030,
+   65,
+   70,
+   "Alexis Cuello"
+  ],
+  [
+   71249,
+   74,
+   76,
+   "Santiago Cuiza"
+  ],
+  [
+   71227,
+   77,
+   81,
+   "Jayden Danns"
+  ],
+  [
+   73070,
+   80,
+   75,
+   "Promise David"
+  ],
+  [
+   70545,
+   66,
+   68,
+   "Kaj de Rooij"
+  ],
+  [
+   70084,
+   75,
+   76,
+   "Alex Douglas"
+  ],
+  [
+   271923,
+   73,
+   72,
+   "Emmanuel Ekong"
+  ],
+  [
+   71231,
+   66,
+   72,
+   "Dylan Escobar"
+  ],
+  [
+   71400,
+   74,
+   78,
+   "Román Gómez"
+  ],
+  [
+   72759,
+   64,
+   66,
+   "Phil Halbauer"
+  ],
+  [
+   268533,
+   64,
+   68,
+   "Mika Hanraths"
+  ],
+  [
+   279743,
+   64,
+   70,
+   "Tomer Haran"
+  ],
+  [
+   71174,
+   82,
+   80,
+   "Thomas Jørgensen"
+  ],
+  [
+   272876,
+   65,
+   68,
+   "Dimitrije Kamenović"
+  ],
+  [
+   276158,
+   68,
+   73,
+   "Bálint Katona"
+  ],
+  [
+   278204,
+   69,
+   71,
+   "Justin Lacombe"
+  ],
+  [
+   70171,
+   64,
+   66,
+   "Alan Ledesma"
+  ],
+  [
+   273633,
+   64,
+   66,
+   "Lee Jung Taek"
+  ],
+  [
+   71112,
+   63,
+   64,
+   "Rahil Məmmədov"
+  ],
+  [
+   71224,
+   66,
+   72,
+   "Fredy Martínez"
+  ],
+  [
+   278172,
+   80,
+   81,
+   "Ethan Mbappé"
+  ],
+  [
+   278292,
+   79,
+   77,
+   "James McConnell"
+  ],
+  [
+   278523,
+   83,
+   81,
+   "Rodri Mendoza"
+  ],
+  [
+   261632,
+   66,
+   70,
+   "Blondon Meyapya"
+  ],
+  [
+   270853,
+   66,
+   71,
+   "Facundo Milán"
+  ],
+  [
+   272413,
+   69,
+   70,
+   "Matías Mir"
+  ],
+  [
+   72677,
+   72,
+   71,
+   "Tom Moustier"
+  ],
+  [
+   73884,
+   86,
+   85,
+   "Christos Mouzakitis"
+  ],
+  [
+   278917,
+   69,
+   73,
+   "Eneko Ortiz"
+  ],
+  [
+   267628,
+   75,
+   73,
+   "Kevin Pereira"
+  ],
+  [
+   72571,
+   66,
+   68,
+   "Eric Pérez"
+  ],
+  [
+   72299,
+   74,
+   76,
+   "Wouter Prins"
+  ],
+  [
+   279112,
+   79,
+   80,
+   "Damián"
+  ],
+  [
+   70335,
+   80,
+   71,
+   "Lucas Sanabria"
+  ],
+  [
+   261779,
+   72,
+   71,
+   "Gino Santilli"
+  ],
+  [
+   71513,
+   66,
+   67,
+   "Ismaïl Seydi"
+  ],
+  [
+   70718,
+   64,
+   65,
+   "Adama Sidibeh"
+  ],
+  [
+   277022,
+   85,
+   84,
+   "Jan-Carlo Simić"
+  ],
+  [
+   278436,
+   79,
+   78,
+   "Mariano Troilo"
+  ],
+  [
+   242761,
+   64,
+   66,
+   "Roshon van Eijma"
+  ],
+  [
+   259499,
+   64,
+   68,
+   "Juan Vera"
+  ],
+  [
+   73316,
+   78,
+   77,
+   "Jozhua Vertrouwd"
+  ],
+  [
+   71278,
+   67,
+   73,
+   "Acerete"
+  ],
+  [
+   71215,
+   64,
+   66,
+   "Millenic Alli"
+  ],
+  [
+   72945,
+   73,
+   72,
+   "Vitor Meer"
+  ],
+  [
+   71442,
+   65,
+   67,
+   "Alejandro Azócar"
+  ],
+  [
+   262844,
+   68,
+   74,
+   "Algassime Bah"
+  ],
+  [
+   72755,
+   79,
+   77,
+   "Elias Bethke"
+  ],
+  [
+   279632,
+   76,
+   77,
+   "Ismaïl Bouneb"
+  ],
+  [
+   267620,
+   67,
+   69,
+   "José Briceño"
+  ],
+  [
+   279130,
+   77,
+   78,
+   "Amady Camara"
+  ],
+  [
+   70237,
+   71,
+   70,
+   "Niklas Castelle"
+  ],
+  [
+   70694,
+   78,
+   76,
+   "Thomas Claes"
+  ],
+  [
+   72619,
+   63,
+   64,
+   "Ionuţ Coadă"
+  ],
+  [
+   266235,
+   76,
+   79,
+   "Lucas Copado"
+  ],
+  [
+   272723,
+   81,
+   79,
+   "Lautaro Di Lollo"
+  ],
+  [
+   70869,
+   72,
+   71,
+   "Cheick Mamadou Diabaté"
+  ],
+  [
+   72885,
+   63,
+   64,
+   "Marian Drăghiceanu"
+  ],
+  [
+   277421,
+   76,
+   80,
+   "Marco Esteban"
+  ],
+  [
+   279750,
+   68,
+   71,
+   "Joaquín Fernández"
+  ],
+  [
+   70118,
+   75,
+   74,
+   "Jonathan Fischer"
+  ],
+  [
+   73000,
+   70,
+   75,
+   "Melkamu Frauendorf"
+  ],
+  [
+   73728,
+   65,
+   69,
+   "Sékou Gassama"
+  ],
+  [
+   73004,
+   64,
+   68,
+   "Filimon Gerezgiher"
+  ],
+  [
+   274476,
+   67,
+   70,
+   "Alan Gómez"
+  ],
+  [
+   73235,
+   64,
+   67,
+   "Christian Gomis"
+  ],
+  [
+   278587,
+   79,
+   80,
+   "Deniz Gül"
+  ],
+  [
+   71731,
+   70,
+   72,
+   "Santiago Guzmán"
+  ],
+  [
+   256246,
+   63,
+   64,
+   "Romario Hajrulla"
+  ],
+  [
+   72284,
+   79,
+   81,
+   "Tyrese Hall"
+  ],
+  [
+   70035,
+   78,
+   79,
+   "Micah Hamilton"
+  ],
+  [
+   268436,
+   76,
+   79,
+   "Isak Hansen-Aarøen"
+  ],
+  [
+   70114,
+   75,
+   74,
+   "Axel Henriksson"
+  ],
+  [
+   272557,
+   72,
+   74,
+   "Mattis Hoppe"
+  ],
+  [
+   247135,
+   63,
+   67,
+   "Andrea Hristov"
+  ],
+  [
+   279076,
+   75,
+   74,
+   "César Inga"
+  ],
+  [
+   278903,
+   84,
+   82,
+   "Jérémy Jacquet"
+  ],
+  [
+   268419,
+   70,
+   77,
+   "Marc Jurado"
+  ],
+  [
+   268895,
+   81,
+   75,
+   "Kang Sang Yoon"
+  ],
+  [
+   247574,
+   64,
+   66,
+   "Kim Chan"
+  ],
+  [
+   73133,
+   62,
+   68,
+   "Niklas Kolbe"
+  ],
+  [
+   73948,
+   68,
+   78,
+   "Amine Lachkar"
+  ],
+  [
+   278474,
+   74,
+   72,
+   "Lucas Lavagnino"
+  ],
+  [
+   275741,
+   64,
+   69,
+   "Marcus Lindberg"
+  ],
+  [
+   276880,
+   68,
+   72,
+   "Esteban Lozano"
+  ],
+  [
+   278305,
+   76,
+   74,
+   "Lorenzo Lucchesi"
+  ],
+  [
+   70954,
+   68,
+   73,
+   "Anton Logi Ludviksson"
+  ],
+  [
+   70124,
+   63,
+   69,
+   "Júlíus Magnússon"
+  ],
+  [
+   73188,
+   65,
+   70,
+   "Benjamin Markuš"
+  ],
+  [
+   278564,
+   70,
+   71,
+   "Noam Mayoka-Tika"
+  ],
+  [
+   70197,
+   63,
+   67,
+   "Marlon Medranda"
+  ],
+  [
+   71673,
+   67,
+   72,
+   "José Menor"
+  ],
+  [
+   253059,
+   64,
+   66,
+   "Cláudio Silva"
+  ],
+  [
+   73487,
+   81,
+   80,
+   "Mathys Niflore"
+  ],
+  [
+   258517,
+   63,
+   73,
+   "Axel Norén"
+  ],
+  [
+   279736,
+   73,
+   72,
+   "Obilor Denzel Okeke"
+  ],
+  [
+   279077,
+   62,
+   63,
+   "Jorge Palomino"
+  ],
+  [
+   72918,
+   70,
+   75,
+   "Isaac Pappoe"
+  ],
+  [
+   266196,
+   68,
+   73,
+   "Park Seong Hun"
+  ],
+  [
+   278566,
+   73,
+   77,
+   "Tobías Portillo"
+  ],
+  [
+   271266,
+   88,
+   85,
+   "Givairo Read"
+  ],
+  [
+   70170,
+   70,
+   72,
+   "João Pedro"
+  ],
+  [
+   243870,
+   63,
+   67,
+   "Oskar Repka"
+  ],
+  [
+   279740,
+   64,
+   67,
+   "Ioan-Călin Revenco"
+  ],
+  [
+   278389,
+   70,
+   73,
+   "Gorka"
+  ],
+  [
+   252737,
+   64,
+   73,
+   "Pontus Rödin"
+  ],
+  [
+   259432,
+   68,
+   74,
+   "Matías Segovia"
+  ],
+  [
+   73470,
+   65,
+   73,
+   "Vicko Ševelj"
+  ],
+  [
+   71305,
+   86,
+   83,
+   "Joaquin Seys"
+  ],
+  [
+   73415,
+   64,
+   68,
+   "Christopher Simon"
+  ],
+  [
+   71618,
+   65,
+   69,
+   "Tyrese Spicer"
+  ],
+  [
+   279927,
+   63,
+   66,
+   "Todor Todoroski"
+  ],
+  [
+   273012,
+   62,
+   67,
+   "Sebastián Valdéz"
+  ],
+  [
+   73409,
+   67,
+   68,
+   "Ramón Vila"
+  ],
+  [
+   269694,
+   79,
+   77,
+   "Radek Vitek"
+  ],
+  [
+   279599,
+   74,
+   72,
+   "Levin Winkler"
+  ],
+  [
+   261927,
+   65,
+   69,
+   "Xie Wenneng"
+  ],
+  [
+   70160,
+   65,
+   77,
+   "Terry Yegbe"
+  ],
+  [
+   272456,
+   69,
+   75,
+   "Emmanuel Adegboyega"
+  ],
+  [
+   70734,
+   72,
+   75,
+   "Dan Adu-Adjei"
+  ],
+  [
+   72622,
+   62,
+   64,
+   "Christ Afalna"
+  ],
+  [
+   71247,
+   62,
+   66,
+   "Agustín Alcaraz"
+  ],
+  [
+   279717,
+   62,
+   63,
+   "Ayoub Aleesami"
+  ],
+  [
+   279656,
+   64,
+   66,
+   "Nelson Amadin"
+  ],
+  [
+   279196,
+   73,
+   76,
+   "Nahuel Arias"
+  ],
+  [
+   279011,
+   72,
+   83,
+   "Emilio Aristizábal"
+  ],
+  [
+   70096,
+   73,
+   74,
+   "Patric Åslund"
+  ],
+  [
+   73427,
+   64,
+   68,
+   "Moussa Baradji"
+  ],
+  [
+   72975,
+   63,
+   70,
+   "Abubakr Barry"
+  ],
+  [
+   278228,
+   84,
+   80,
+   "Elias Baum"
+  ],
+  [
+   253367,
+   62,
+   67,
+   "Pierre Bellolio"
+  ],
+  [
+   73578,
+   67,
+   70,
+   "Victory Beniangba"
+  ],
+  [
+   278359,
+   81,
+   80,
+   "Clement Bischoff"
+  ],
+  [
+   274666,
+   66,
+   72,
+   "Joshua Bolma"
+  ],
+  [
+   278354,
+   76,
+   75,
+   "Giovanni Bonfanti"
+  ],
+  [
+   272875,
+   64,
+   69,
+   "Théo Bouchlarhem"
+  ],
+  [
+   71003,
+   72,
+   71,
+   "Yannick Bright"
+  ],
+  [
+   71388,
+   77,
+   79,
+   "Cabello"
+  ],
+  [
+   71659,
+   72,
+   74,
+   "Sergio Carrasco"
+  ],
+  [
+   279120,
+   69,
+   77,
+   "Català"
+  ],
+  [
+   251143,
+   74,
+   70,
+   "Christopher Cheng"
+  ],
+  [
+   276356,
+   74,
+   73,
+   "Gustav Christensen"
+  ],
+  [
+   263881,
+   75,
+   74,
+   "Moussa Cissé"
+  ],
+  [
+   72006,
+   80,
+   78,
+   "Milton Delgado"
+  ],
+  [
+   279502,
+   80,
+   76,
+   "Moussa Diakité"
+  ],
+  [
+   72421,
+   67,
+   73,
+   "Babis Drakas"
+  ],
+  [
+   70967,
+   83,
+   80,
+   "Carlos Espí"
+  ],
+  [
+   278551,
+   67,
+   70,
+   "Eugene Frimpong"
+  ],
+  [
+   270217,
+   66,
+   70,
+   "Alessio Furlanetto"
+  ],
+  [
+   276660,
+   77,
+   76,
+   "Noel Futkeu"
+  ],
+  [
+   266822,
+   66,
+   70,
+   "José Gallegos"
+  ],
+  [
+   264792,
+   69,
+   71,
+   "Ignacio Galván"
+  ],
+  [
+   279716,
+   62,
+   65,
+   "Håkon Helland Hoseth"
+  ],
+  [
+   268434,
+   69,
+   72,
+   "Joe Hugill"
+  ],
+  [
+   278193,
+   78,
+   81,
+   "Joe Johnson"
+  ],
+  [
+   266052,
+   66,
+   69,
+   "Adam Kaied"
+  ],
+  [
+   70994,
+   83,
+   82,
+   "Lewis Koumas"
+  ],
+  [
+   73896,
+   78,
+   77,
+   "Caleb Kporha"
+  ],
+  [
+   278552,
+   69,
+   75,
+   "Jonas Lietaert"
+  ],
+  [
+   277967,
+   71,
+   69,
+   "Jakub Madrzyk"
+  ],
+  [
+   279504,
+   72,
+   74,
+   "Pau Mascaró"
+  ],
+  [
+   278057,
+   76,
+   81,
+   "Bastien Meupiyou"
+  ],
+  [
+   277540,
+   77,
+   80,
+   "Tim Meyer"
+  ],
+  [
+   73326,
+   69,
+   74,
+   "Mateja Milovanović"
+  ],
+  [
+   70146,
+   62,
+   64,
+   "Petru Neagu"
+  ],
+  [
+   279714,
+   70,
+   71,
+   "Momodou Lion Njie"
+  ],
+  [
+   73286,
+   83,
+   82,
+   "David Odogu"
+  ],
+  [
+   71027,
+   62,
+   63,
+   "Ramazan Orazov"
+  ],
+  [
+   269262,
+   79,
+   75,
+   "Maxi Oyedele"
+  ],
+  [
+   259275,
+   63,
+   67,
+   "Pablo Palacio"
+  ],
+  [
+   278549,
+   67,
+   72,
+   "Pamies"
+  ],
+  [
+   73512,
+   63,
+   65,
+   "Ruari Paton"
+  ],
+  [
+   71491,
+   73,
+   75,
+   "Joaquín Pereyra"
+  ],
+  [
+   71543,
+   62,
+   63,
+   "Denilzon Ramallo"
+  ],
+  [
+   71775,
+   66,
+   70,
+   "Tomás Rayer"
+  ],
+  [
+   70334,
+   82,
+   80,
+   "Jeremía Recoba"
+  ],
+  [
+   273885,
+   71,
+   73,
+   "Leon Reichardt"
+  ],
+  [
+   278753,
+   80,
+   81,
+   "Jesper Reitan-Sunde"
+  ],
+  [
+   278546,
+   67,
+   74,
+   "Lucas Ricoy"
+  ],
+  [
+   273459,
+   84,
+   87,
+   "Chris Rigg"
+  ],
+  [
+   274253,
+   69,
+   73,
+   "Raúl Rocabado"
+  ],
+  [
+   70301,
+   64,
+   68,
+   "Pablo Sáenz"
+  ],
+  [
+   73071,
+   72,
+   71,
+   "Danny Schmidt"
+  ],
+  [
+   71478,
+   75,
+   80,
+   "Rodrigo Duarte"
+  ],
+  [
+   71544,
+   64,
+   68,
+   "Facundo Silvestre"
+  ],
+  [
+   279624,
+   78,
+   79,
+   "Mahamadou Susoho"
+  ],
+  [
+   73007,
+   62,
+   69,
+   "Levente Szabó"
+  ],
+  [
+   279482,
+   64,
+   65,
+   "Cristian Toro"
+  ],
+  [
+   71062,
+   64,
+   67,
+   "David Toshevski"
+  ],
+  [
+   70862,
+   83,
+   80,
+   "Viktor Tsukanov"
+  ],
+  [
+   72300,
+   69,
+   73,
+   "Fofin Turay"
+  ],
+  [
+   268631,
+   72,
+   71,
+   "Harry Tyrer"
+  ],
+  [
+   72895,
+   67,
+   70,
+   "Tim van de Loo"
+  ],
+  [
+   70525,
+   63,
+   69,
+   "Ronald Vega"
+  ],
+  [
+   279219,
+   69,
+   71,
+   "Lasse Wilhelm"
+  ],
+  [
+   73147,
+   63,
+   66,
+   "Ole Wohlers"
+  ],
+  [
+   69951,
+   67,
+   70,
+   "Erick Zúñiga"
+  ],
+  [
+   70956,
+   78,
+   80,
+   "Gabriel Aguayo"
+  ],
+  [
+   268527,
+   62,
+   67,
+   "Gustavo Aguilar"
+  ],
+  [
+   70948,
+   62,
+   67,
+   "Ruben Alte"
+  ],
+  [
+   279233,
+   66,
+   72,
+   "César Álvarez"
+  ],
+  [
+   279490,
+   81,
+   79,
+   "Kofi Jeremy Amoako"
+  ],
+  [
+   73722,
+   62,
+   65,
+   "Georgios Antzoulas"
+  ],
+  [
+   279033,
+   71,
+   77,
+   "Sergio"
+  ],
+  [
+   260541,
+   63,
+   68,
+   "Pablo Aranda"
+  ],
+  [
+   70225,
+   71,
+   73,
+   "Ayman"
+  ],
+  [
+   73315,
+   63,
+   65,
+   "Ravve Assayeg"
+  ],
+  [
+   71120,
+   63,
+   65,
+   "Albin Berisha"
+  ],
+  [
+   72976,
+   68,
+   67,
+   "Bartosz Biedrzycki"
+  ],
+  [
+   72420,
+   76,
+   75,
+   "Benjamin Boakye"
+  ],
+  [
+   73369,
+   62,
+   64,
+   "Ricky Bornschein"
+  ],
+  [
+   70698,
+   74,
+   73,
+   "Rodrigo Borzone"
+  ],
+  [
+   278889,
+   74,
+   75,
+   "Giuseppe Bovalina"
+  ],
+  [
+   70134,
+   63,
+   65,
+   "Alejandro Bran"
+  ],
+  [
+   72687,
+   68,
+   70,
+   "Sean Busch"
+  ],
+  [
+   264163,
+   62,
+   68,
+   "Calderón"
+  ],
+  [
+   279906,
+   62,
+   64,
+   "Davis Camacho"
+  ],
+  [
+   71776,
+   65,
+   68,
+   "Axel Cañete"
+  ],
+  [
+   71000,
+   76,
+   74,
+   "Leonardo Cerri"
+  ],
+  [
+   71738,
+   66,
+   70,
+   "Benjamín Chandía"
+  ],
+  [
+   272545,
+   67,
+   69,
+   "Ionuț Cojocaru"
+  ],
+  [
+   278340,
+   86,
+   84,
+   "Pietro Comuzzo"
+  ],
+  [
+   279760,
+   74,
+   75,
+   "Esteban Crucci"
+  ],
+  [
+   279508,
+   75,
+   74,
+   "Tom de Graaff"
+  ],
+  [
+   276603,
+   72,
+   70,
+   "Ramiro Degregorio"
+  ],
+  [
+   73895,
+   79,
+   77,
+   "Justin Devenny"
+  ],
+  [
+   72305,
+   74,
+   77,
+   "Tidiane Diallo"
+  ],
+  [
+   279068,
+   71,
+   73,
+   "Bruno Diaz"
+  ],
+  [
+   73387,
+   65,
+   67,
+   "Ivan Djantou"
+  ],
+  [
+   70529,
+   62,
+   69,
+   "Jhojan Domínguez"
+  ],
+  [
+   278231,
+   68,
+   74,
+   "Domi"
+  ],
+  [
+   73367,
+   68,
+   69,
+   "Dennis Duah"
+  ],
+  [
+   261078,
+   62,
+   67,
+   "Eo Jeong Won"
+  ],
+  [
+   70186,
+   77,
+   76,
+   "Ali Eren Ersungur"
+  ],
+  [
+   278945,
+   71,
+   76,
+   "Marcos"
+  ],
+  [
+   278893,
+   75,
+   72,
+   "Moritz Flotho"
+  ],
+  [
+   275595,
+   70,
+   71,
+   "Alex Franco"
+  ],
+  [
+   71051,
+   65,
+   69,
+   "Paolo Garcia"
+  ],
+  [
+   73378,
+   68,
+   73,
+   "Jason Gnakpa"
+  ],
+  [
+   70284,
+   62,
+   64,
+   "Daniel Azevedo"
+  ],
+  [
+   72751,
+   63,
+   68,
+   "Szilárd Gyenge"
+  ],
+  [
+   279048,
+   76,
+   75,
+   "Bakary Haidara"
+  ],
+  [
+   277588,
+   77,
+   78,
+   "Konstantin Heide"
+  ],
+  [
+   73157,
+   62,
+   65,
+   "Tim Heike"
+  ],
+  [
+   279921,
+   68,
+   74,
+   "Alexander Hernández"
+  ],
+  [
+   71815,
+   74,
+   72,
+   "Daniel Herrera"
+  ],
+  [
+   70185,
+   62,
+   63,
+   "David Hickson"
+  ],
+  [
+   279786,
+   81,
+   79,
+   "Marino Hinestroza"
+  ],
+  [
+   279188,
+   82,
+   80,
+   "Šimun Hrgović"
+  ],
+  [
+   73015,
+   71,
+   75,
+   "Ben Hüning"
+  ],
+  [
+   73332,
+   65,
+   69,
+   "Luis Idjakovic"
+  ],
+  [
+   267922,
+   62,
+   68,
+   "Jacob Jackson"
+  ],
+  [
+   70117,
+   62,
+   63,
+   "Håvar Grøntvedt Jenssen"
+  ],
+  [
+   72758,
+   70,
+   69,
+   "Janis Juckel"
+  ],
+  [
+   262116,
+   65,
+   70,
+   "Jimmy Kaparos"
+  ],
+  [
+   70295,
+   74,
+   76,
+   "Hlynur Freyr Karlsson"
+  ],
+  [
+   73236,
+   62,
+   68,
+   "Hugo Komano"
+  ],
+  [
+   276659,
+   62,
+   66,
+   "Kalifa Kujabi"
+  ],
+  [
+   256507,
+   70,
+   68,
+   "Kristian Lien"
+  ],
+  [
+   70569,
+   78,
+   77,
+   "Marcus Linday"
+  ],
+  [
+   73005,
+   71,
+   72,
+   "Mohammad Mahmoud"
+  ],
+  [
+   73008,
+   75,
+   74,
+   "Max Marie"
+  ],
+  [
+   71084,
+   62,
+   65,
+   "Loris Mettler"
+  ],
+  [
+   279059,
+   79,
+   80,
+   "César Miño"
+  ],
+  [
+   279542,
+   81,
+   80,
+   "Max Moerstedt"
+  ],
+  [
+   70292,
+   74,
+   78,
+   "Axel Montaña"
+  ],
+  [
+   277251,
+   74,
+   75,
+   "Alan Morinigo"
+  ],
+  [
+   279648,
+   66,
+   71,
+   "Joshua Mukeh"
+  ],
+  [
+   264331,
+   65,
+   71,
+   "Ilyes Najim"
+  ],
+  [
+   71170,
+   82,
+   81,
+   "Noah Nartey"
+  ],
+  [
+   72613,
+   70,
+   71,
+   "Mbaye Ndiaye"
+  ],
+  [
+   277154,
+   68,
+   70,
+   "Nils Ortel"
+  ],
+  [
+   265802,
+   66,
+   74,
+   "Felix Paschke"
+  ],
+  [
+   73405,
+   63,
+   70,
+   "Michael Pavlović"
+  ],
+  [
+   71256,
+   74,
+   76,
+   "Mateo Peralta"
+  ],
+  [
+   272459,
+   63,
+   69,
+   "Mateo Pérez"
+  ],
+  [
+   72816,
+   62,
+   63,
+   "Tailson"
+  ],
+  [
+   258048,
+   62,
+   67,
+   "Pedro David Ramírez"
+  ],
+  [
+   279773,
+   62,
+   66,
+   "Axl Ríos"
+  ],
+  [
+   73516,
+   62,
+   65,
+   "Andrea Rizzo Pinna"
+  ],
+  [
+   261116,
+   62,
+   68,
+   "Roh Kyung Ho"
+  ],
+  [
+   278776,
+   74,
+   75,
+   "Iván Román"
+  ],
+  [
+   71252,
+   66,
+   72,
+   "Juan Salcedo"
+  ],
+  [
+   72541,
+   62,
+   64,
+   "Thorsten Schriebl"
+  ],
+  [
+   71843,
+   78,
+   77,
+   "Ismaël Séoné"
+  ],
+  [
+   276102,
+   62,
+   64,
+   "Emanuel Sittaro"
+  ],
+  [
+   72167,
+   66,
+   68,
+   "Tyger Smalls"
+  ],
+  [
+   73582,
+   81,
+   83,
+   "Marin Soticek"
+  ],
+  [
+   71356,
+   66,
+   73,
+   "Finn Stam"
+  ],
+  [
+   278318,
+   79,
+   77,
+   "Aleksandar Stanković"
+  ],
+  [
+   273770,
+   74,
+   75,
+   "Ignacio Tapia"
+  ],
+  [
+   275093,
+   63,
+   68,
+   "Nicolás Tolosa"
+  ],
+  [
+   70903,
+   84,
+   82,
+   "Alex Tóth"
+  ],
+  [
+   275146,
+   68,
+   75,
+   "Vicente Vega"
+  ],
+  [
+   72770,
+   63,
+   65,
+   "Leroy Zeller"
+  ],
+  [
+   279573,
+   78,
+   77,
+   "Luck Zogbé"
+  ],
+  [
+   70109,
+   62,
+   66,
+   "Joackim Åberg"
+  ],
+  [
+   71163,
+   70,
+   75,
+   "Kenneth Aboh"
+  ],
+  [
+   274127,
+   65,
+   73,
+   "Nicolás Arévalo"
+  ],
+  [
+   279782,
+   78,
+   75,
+   "Zachary Athekame"
+  ],
+  [
+   72554,
+   71,
+   74,
+   "Alexandre Azevedo"
+  ],
+  [
+   276642,
+   70,
+   75,
+   "Labinot Bajrami"
+  ],
+  [
+   73330,
+   77,
+   75,
+   "Morgan Bokele"
+  ],
+  [
+   70331,
+   76,
+   78,
+   "Amin Boudri"
+  ],
+  [
+   275634,
+   73,
+   71,
+   "Alexander Briedl"
+  ],
+  [
+   266308,
+   69,
+   73,
+   "Lautaro Bursich"
+  ],
+  [
+   70231,
+   65,
+   67,
+   "Victor Cabañas"
+  ],
+  [
+   275428,
+   65,
+   68,
+   "Ramón Cansinos"
+  ],
+  [
+   70265,
+   62,
+   65,
+   "Aldaír Ferreira"
+  ],
+  [
+   276484,
+   62,
+   65,
+   "Niccolò Chiorra"
+  ],
+  [
+   274694,
+   62,
+   67,
+   "Cho Sung Gwon"
+  ],
+  [
+   268439,
+   78,
+   77,
+   "Toby Collyer"
+  ],
+  [
+   278530,
+   74,
+   73,
+   "Marcos Cuenca"
+  ],
+  [
+   72961,
+   62,
+   64,
+   "Lukas Demming"
+  ],
+  [
+   279623,
+   76,
+   79,
+   "Samuele Di Benedetto"
+  ],
+  [
+   279497,
+   85,
+   84,
+   "Tyler Dibling"
+  ],
+  [
+   262297,
+   74,
+   72,
+   "Jonas Dirkner"
+  ],
+  [
+   73301,
+   62,
+   71,
+   "Sefer Emini"
+  ],
+  [
+   70985,
+   70,
+   74,
+   "Noah Engelbreth"
+  ],
+  [
+   264711,
+   76,
+   74,
+   "Fabio Ferraro"
+  ],
+  [
+   71267,
+   64,
+   67,
+   "Jahlane Forbes"
+  ],
+  [
+   70104,
+   62,
+   64,
+   "Robin Frej"
+  ],
+  [
+   71655,
+   80,
+   79,
+   "Juan Giménez"
+  ],
+  [
+   278334,
+   70,
+   75,
+   "Tommaso Guercio"
+  ],
+  [
+   71849,
+   73,
+   80,
+   "Jhoan Hernandez"
+  ],
+  [
+   266927,
+   74,
+   72,
+   "Frederik Ihler"
+  ],
+  [
+   278986,
+   72,
+   77,
+   "Tom Iorpenda"
+  ],
+  [
+   272643,
+   73,
+   78,
+   "Louis Jackson"
+  ],
+  [
+   73123,
+   65,
+   72,
+   "Mylian Jimenez"
+  ],
+  [
+   73524,
+   74,
+   73,
+   "Marvin Kaleta"
+  ],
+  [
+   73287,
+   64,
+   66,
+   "Mateo Karamatić"
+  ],
+  [
+   70087,
+   65,
+   68,
+   "Max Larsson"
+  ],
+  [
+   72530,
+   65,
+   66,
+   "Lukas Laupheimer"
+  ],
+  [
+   71548,
+   67,
+   69,
+   "Josna Loulendo"
+  ],
+  [
+   70688,
+   75,
+   76,
+   "Jeremías Lucco"
+  ],
+  [
+   73311,
+   72,
+   71,
+   "Kacper Lukasiak"
+  ],
+  [
+   70085,
+   62,
+   63,
+   "Herman Magnusson"
+  ],
+  [
+   275325,
+   79,
+   78,
+   "Tommaso Martinelli"
+  ],
+  [
+   268442,
+   67,
+   77,
+   "Sam Mather"
+  ],
+  [
+   73357,
+   67,
+   69,
+   "Omar Mohamedhoesein"
+  ],
+  [
+   253985,
+   62,
+   65,
+   "Mauricio Morales"
+  ],
+  [
+   278750,
+   75,
+   73,
+   "Reno Münz"
+  ],
+  [
+   71347,
+   76,
+   78,
+   "Amara Nallo"
+  ],
+  [
+   73584,
+   78,
+   81,
+   "Christopher Olivier"
+  ],
+  [
+   71858,
+   62,
+   68,
+   "Marius Olsen"
+  ],
+  [
+   73426,
+   72,
+   73,
+   "Chilohem Onuoha"
+  ],
+  [
+   278365,
+   67,
+   70,
+   "Enock Otoo"
+  ],
+  [
+   70282,
+   70,
+   71,
+   "Denis Pfaffenrot"
+  ],
+  [
+   71046,
+   62,
+   68,
+   "Johan Rapp"
+  ],
+  [
+   278801,
+   67,
+   71,
+   "Jadan Raymond"
+  ],
+  [
+   69989,
+   62,
+   65,
+   "Braudilio Rodrigues"
+  ],
+  [
+   270581,
+   70,
+   76,
+   "Carlitos Rodriguez"
+  ],
+  [
+   72802,
+   74,
+   72,
+   "Alexandru Roșca"
+  ],
+  [
+   72163,
+   74,
+   73,
+   "Sanel Saljic"
+  ],
+  [
+   278894,
+   70,
+   78,
+   "Calum Scanlon"
+  ],
+  [
+   278980,
+   65,
+   70,
+   "David Sellés"
+  ],
+  [
+   71735,
+   75,
+   72,
+   "Alejandro Severo"
+  ],
+  [
+   277060,
+   77,
+   78,
+   "Gabriel Sigua"
+  ],
+  [
+   72531,
+   69,
+   70,
+   "Luan Simnica"
+  ],
+  [
+   247466,
+   73,
+   72,
+   "Xavi Sintes"
+  ],
+  [
+   73135,
+   62,
+   75,
+   "Luca Sirch"
+  ],
+  [
+   275429,
+   70,
+   71,
+   "David Sotelo"
+  ],
+  [
+   279138,
+   65,
+   68,
+   "Jhair Soto"
+  ],
+  [
+   72685,
+   64,
+   66,
+   "Nick Stepantsev"
+  ],
+  [
+   261041,
+   62,
+   63,
+   "Godfrey Stephen"
+  ],
+  [
+   276821,
+   64,
+   67,
+   "Lawson Sunderland"
+  ],
+  [
+   279738,
+   74,
+   71,
+   "Mathias Tønnessen"
+  ],
+  [
+   279061,
+   77,
+   74,
+   "Abdoulkarim Traore"
+  ],
+  [
+   70756,
+   76,
+   75,
+   "Miguel Vegas"
+  ],
+  [
+   257805,
+   72,
+   71,
+   "Cătălin Vulturar"
+  ],
+  [
+   72614,
+   62,
+   65,
+   "Kacper Welniak"
+  ],
+  [
+   279485,
+   72,
+   83,
+   "Keny Arroyo"
+  ],
+  [
+   70026,
+   75,
+   74,
+   "Cian Ashford"
+  ],
+  [
+   73148,
+   66,
+   67,
+   "Ardian Bajrami"
+  ],
+  [
+   72594,
+   64,
+   69,
+   "Bartosz Baranowicz"
+  ],
+  [
+   279046,
+   64,
+   69,
+   "Jonas Bauer"
+  ],
+  [
+   70105,
+   74,
+   73,
+   "Filip Beckman"
+  ],
+  [
+   71546,
+   71,
+   69,
+   "Alcides Benítez"
+  ],
+  [
+   278490,
+   74,
+   73,
+   "Luke Brennan"
+  ],
+  [
+   72315,
+   78,
+   80,
+   "Taylan Bulut"
+  ],
+  [
+   69974,
+   64,
+   66,
+   "Alexandre Castro"
+  ],
+  [
+   277485,
+   79,
+   78,
+   "Sidiki Chérif"
+  ],
+  [
+   73404,
+   62,
+   64,
+   "Adi Chică-Roșă"
+  ],
+  [
+   71671,
+   77,
+   76,
+   "Wilfred Correa"
+  ],
+  [
+   277484,
+   82,
+   80,
+   "Marius Courcoul"
+  ],
+  [
+   71911,
+   71,
+   72,
+   "Guilherme Zimovski"
+  ],
+  [
+   279008,
+   80,
+   78,
+   "Luc De Fougerolles"
+  ],
+  [
+   278502,
+   69,
+   68,
+   "Lorenzo Dellavalle"
+  ],
+  [
+   278220,
+   72,
+   74,
+   "Matt Dibley-Dias"
+  ],
+  [
+   72678,
+   66,
+   70,
+   "Lukas Dominke"
+  ],
+  [
+   72627,
+   69,
+   67,
+   "Andrei Dorobanțu"
+  ],
+  [
+   278188,
+   75,
+   76,
+   "Amidou Doumbouya"
+  ],
+  [
+   70947,
+   69,
+   70,
+   "Furkan Dursun"
+  ],
+  [
+   276288,
+   62,
+   71,
+   "Lukas Frenkert"
+  ],
+  [
+   261154,
+   63,
+   65,
+   "Fred Gnalega"
+  ],
+  [
+   70527,
+   64,
+   70,
+   "Juan Carlos Gonzáles"
+  ],
+  [
+   70568,
+   64,
+   70,
+   "Cristian Graciano"
+  ],
+  [
+   278156,
+   66,
+   72,
+   "Matthew Grimaldi"
+  ],
+  [
+   70843,
+   74,
+   71,
+   "Eggert Aron Gudmundsson"
+  ],
+  [
+   71321,
+   64,
+   70,
+   "Martin Hellan"
+  ],
+  [
+   72553,
+   73,
+   75,
+   "Maximilian Herwerth"
+  ],
+  [
+   279715,
+   62,
+   67,
+   "Jonas Lange Hjorth"
+  ],
+  [
+   70951,
+   73,
+   76,
+   "Tim Hoffmann"
+  ],
+  [
+   277585,
+   69,
+   71,
+   "Tim Hoops"
+  ],
+  [
+   268651,
+   74,
+   73,
+   "Yiğit Karademir"
+  ],
+  [
+   70627,
+   66,
+   67,
+   "Sankara Karamoko"
+  ],
+  [
+   272772,
+   64,
+   70,
+   "Kim Geon Hui"
+  ],
+  [
+   72638,
+   62,
+   69,
+   "Ayouba Kosiah"
+  ],
+  [
+   71928,
+   69,
+   77,
+   "Danylo Krevsun"
+  ],
+  [
+   278773,
+   87,
+   85,
+   "Myles Lewis-Skelly"
+  ],
+  [
+   73310,
+   68,
+   66,
+   "Jakub Lis"
+  ],
+  [
+   71055,
+   72,
+   80,
+   "Cristhian Loor"
+  ],
+  [
+   70022,
+   76,
+   73,
+   "Rayan Lutin"
+  ],
+  [
+   70209,
+   64,
+   66,
+   "Juan Magallanes"
+  ],
+  [
+   71246,
+   69,
+   73,
+   "Kevin Mamani"
+  ],
+  [
+   70902,
+   78,
+   81,
+   "Abdoulie Manneh"
+  ],
+  [
+   70457,
+   66,
+   68,
+   "Mallki Marmanillo"
+  ],
+  [
+   277225,
+   84,
+   82,
+   "Jon Martín"
+  ],
+  [
+   71558,
+   72,
+   74,
+   "Kevin Martínez"
+  ],
+  [
+   271855,
+   62,
+   69,
+   "Fernando Martínez"
+  ],
+  [
+   70584,
+   62,
+   64,
+   "Naif Masoud"
+  ],
+  [
+   71142,
+   62,
+   63,
+   "Ed McCarthy"
+  ],
+  [
+   258021,
+   62,
+   67,
+   "David Mindombe"
+  ],
+  [
+   70453,
+   66,
+   68,
+   "Joaquín Molina Huamán"
+  ],
+  [
+   279907,
+   69,
+   73,
+   "Montell Ndikom"
+  ],
+  [
+   279056,
+   74,
+   73,
+   "Moutaz Neffati"
+  ],
+  [
+   279748,
+   71,
+   70,
+   "Ezequiel Olivera"
+  ],
+  [
+   276321,
+   65,
+   67,
+   "Daniel Pantschenko"
+  ],
+  [
+   73030,
+   69,
+   71,
+   "Jordi Paulina"
+  ],
+  [
+   71547,
+   72,
+   73,
+   "Diego Píriz"
+  ],
+  [
+   269413,
+   64,
+   68,
+   "Sergiu Pîrvulescu"
+  ],
+  [
+   71629,
+   62,
+   64,
+   "Marco Pledl"
+  ],
+  [
+   263408,
+   69,
+   75,
+   "Tom Poitoux"
+  ],
+  [
+   272616,
+   69,
+   68,
+   "Lilian Raillot"
+  ],
+  [
+   72130,
+   77,
+   76,
+   "Lukas Reich"
+  ],
+  [
+   279486,
+   72,
+   78,
+   "Jairo Reyes"
+  ],
+  [
+   279757,
+   66,
+   70,
+   "Santiago Rollano"
+  ],
+  [
+   279739,
+   71,
+   69,
+   "Sverre Hakami Sandal"
+  ],
+  [
+   274684,
+   62,
+   67,
+   "Nicholas Scardina"
+  ],
+  [
+   70993,
+   63,
+   67,
+   "Maximilian Scharfetter"
+  ],
+  [
+   277009,
+   69,
+   70,
+   "Kacper Śmiglewski"
+  ],
+  [
+   279007,
+   69,
+   72,
+   "Devan Tanton"
+  ],
+  [
+   71116,
+   69,
+   70,
+   "Rodrigo Teliz"
+  ],
+  [
+   71258,
+   78,
+   81,
+   "Mike Themsen"
+  ],
+  [
+   72767,
+   69,
+   74,
+   "Jayson Videira"
+  ],
+  [
+   73665,
+   64,
+   70,
+   "Philipp Wydra"
+  ],
+  [
+   279101,
+   79,
+   78,
+   "Bilal Yalçınkaya"
+  ],
+  [
+   70998,
+   66,
+   73,
+   "Nikola Zečević"
+  ],
+  [
+   276680,
+   79,
+   75,
+   "Jan Ziółkowski"
+  ],
+  [
+   73621,
+   72,
+   70,
+   "Hubert Zwoźny"
+  ],
+  [
+   278934,
+   62,
+   71,
+   "Nabil Aberdin"
+  ],
+  [
+   278704,
+   65,
+   73,
+   "Nino Adom-Malaki"
+  ],
+  [
+   71343,
+   78,
+   80,
+   "Jeremy Agbonifo"
+  ],
+  [
+   275699,
+   68,
+   73,
+   "Oliver Amby"
+  ],
+  [
+   266431,
+   62,
+   72,
+   "Samuel Anini Jr"
+  ],
+  [
+   71657,
+   65,
+   69,
+   "Leonardo Arana"
+  ],
+  [
+   257163,
+   62,
+   70,
+   "Isaac Asante"
+  ],
+  [
+   70025,
+   74,
+   73,
+   "Siaka Bakayoko"
+  ],
+  [
+   72964,
+   74,
+   71,
+   "Vitalie Becker"
+  ],
+  [
+   276169,
+   71,
+   74,
+   "Israel Boatwright"
+  ],
+  [
+   71788,
+   65,
+   68,
+   "Josué Castillo"
+  ],
+  [
+   72752,
+   62,
+   64,
+   "Cristian Chira"
+  ],
+  [
+   266366,
+   62,
+   67,
+   "Choi Gi Yun"
+  ],
+  [
+   71826,
+   63,
+   70,
+   "Samy Chouchane"
+  ],
+  [
+   70968,
+   76,
+   75,
+   "Kamil Cybulski"
+  ],
+  [
+   276264,
+   74,
+   77,
+   "Bajung Darboe"
+  ],
+  [
+   279806,
+   65,
+   72,
+   "Alouis Diriken"
+  ],
+  [
+   278919,
+   75,
+   74,
+   "Romelle Donovan"
+  ],
+  [
+   73158,
+   70,
+   69,
+   "Marc Niclas Dühring"
+  ],
+  [
+   268345,
+   63,
+   70,
+   "Ahmad Faqa"
+  ],
+  [
+   278615,
+   74,
+   82,
+   "Franciszek Franczak"
+  ],
+  [
+   72906,
+   63,
+   68,
+   "Robbie Fraser"
+  ],
+  [
+   72982,
+   62,
+   64,
+   "Chafik Gourichy"
+  ],
+  [
+   278495,
+   75,
+   77,
+   "Tyler Hall"
+  ],
+  [
+   70166,
+   78,
+   76,
+   "Victor Emanuel Halvorsen"
+  ],
+  [
+   72548,
+   68,
+   72,
+   "Rinto Hanashiro"
+  ],
+  [
+   70019,
+   68,
+   72,
+   "Fenton Heard"
+  ],
+  [
+   279679,
+   62,
+   66,
+   "Malik Henry-Scott"
+  ],
+  [
+   276328,
+   65,
+   68,
+   "Elias Höftmann"
+  ],
+  [
+   73642,
+   62,
+   63,
+   "Luka Hujber"
+  ],
+  [
+   71314,
+   76,
+   75,
+   "Daniel Job"
+  ],
+  [
+   278853,
+   65,
+   69,
+   "Eren Karaağaç"
+  ],
+  [
+   278997,
+   68,
+   70,
+   "Yakup Arda Kılıç"
+  ],
+  [
+   70763,
+   69,
+   68,
+   "Kim Dong Jin"
+  ],
+  [
+   70779,
+   68,
+   72,
+   "Maxwell Kinsey"
+  ],
+  [
+   272930,
+   71,
+   73,
+   "Samuel Kotto"
+  ],
+  [
+   72907,
+   75,
+   74,
+   "Marcel Krajewski"
+  ],
+  [
+   262033,
+   62,
+   68,
+   "Jonas Kühn"
+  ],
+  [
+   255525,
+   62,
+   65,
+   "Julian Larsson"
+  ],
+  [
+   72618,
+   76,
+   73,
+   "Filip Luberecki"
+  ],
+  [
+   243905,
+   62,
+   66,
+   "Robin Mantel"
+  ],
+  [
+   73121,
+   74,
+   73,
+   "Boris Matić"
+  ],
+  [
+   269102,
+   63,
+   68,
+   "Cole McKinnon"
+  ],
+  [
+   278957,
+   78,
+   79,
+   "Jayden Meghoma"
+  ],
+  [
+   272424,
+   68,
+   72,
+   "Jasper Meijster"
+  ],
+  [
+   73636,
+   77,
+   80,
+   "Levy Nene"
+  ],
+  [
+   71882,
+   80,
+   78,
+   "Villads Nielsen"
+  ],
+  [
+   272862,
+   78,
+   79,
+   "Mark O'Mahony"
+  ],
+  [
+   278958,
+   77,
+   78,
+   "Sam Parker"
+  ],
+  [
+   272828,
+   62,
+   67,
+   "Majed Qasheesh"
+  ],
+  [
+   275144,
+   68,
+   74,
+   "Emiliano Ramos"
+  ],
+  [
+   70754,
+   75,
+   76,
+   "Lucciano Reinoso"
+  ],
+  [
+   276681,
+   71,
+   72,
+   "Filip Rejczyk"
+  ],
+  [
+   70953,
+   76,
+   74,
+   "Alwande Roaldsøy"
+  ],
+  [
+   73136,
+   70,
+   67,
+   "Leon Robinson"
+  ],
+  [
+   279027,
+   82,
+   81,
+   "Javi Rodríguez"
+  ],
+  [
+   276466,
+   74,
+   81,
+   "Felipe Rodríguez-Gentile"
+  ],
+  [
+   70135,
+   71,
+   75,
+   "Joseph Sabobo Banda"
+  ],
+  [
+   73164,
+   63,
+   68,
+   "Frederik Schumann"
+  ],
+  [
+   71525,
+   68,
+   65,
+   "Niclas Schjøth Semmen"
+  ],
+  [
+   275011,
+   72,
+   71,
+   "Kees Sims"
+  ],
+  [
+   71220,
+   76,
+   75,
+   "Anders Sønderskov"
+  ],
+  [
+   71394,
+   62,
+   63,
+   "Sun Minghim"
+  ],
+  [
+   73120,
+   62,
+   70,
+   "Niklas Szerencsi"
+  ],
+  [
+   279791,
+   65,
+   73,
+   "Tristan Teuchy"
+  ],
+  [
+   71485,
+   77,
+   75,
+   "Wojciech Urbański"
+  ],
+  [
+   279155,
+   63,
+   66,
+   "Farik Ventura"
+  ],
+  [
+   274348,
+   71,
+   75,
+   "Kadan Young"
+  ],
+  [
+   278739,
+   62,
+   67,
+   "Elvir Zukaj"
+  ],
+  [
+   71471,
+   70,
+   67,
+   "Behram Abduweli"
+  ],
+  [
+   72670,
+   64,
+   66,
+   "Awet Ermias Alemseged"
+  ],
+  [
+   71539,
+   62,
+   66,
+   "José Alipaz"
+  ],
+  [
+   71420,
+   69,
+   68,
+   "Mohammad Alsalkhadi"
+  ],
+  [
+   275161,
+   74,
+   72,
+   "David Andersson"
+  ],
+  [
+   73179,
+   62,
+   63,
+   "Yohan Aymon"
+  ],
+  [
+   73364,
+   76,
+   74,
+   "Lukas Björklund"
+  ],
+  [
+   71943,
+   69,
+   68,
+   "Michael Boamah"
+  ],
+  [
+   72682,
+   64,
+   67,
+   "Keanu Brandt"
+  ],
+  [
+   71649,
+   67,
+   72,
+   "Tiago Caballero"
+  ],
+  [
+   262590,
+   73,
+   70,
+   "Frederik Carstensen"
+  ],
+  [
+   72005,
+   65,
+   67,
+   "Yuri Casermeiro"
+  ],
+  [
+   71498,
+   70,
+   78,
+   "Leon Chiwome"
+  ],
+  [
+   278706,
+   70,
+   71,
+   "Rocco Coyle"
+  ],
+  [
+   279774,
+   70,
+   68,
+   "William Da Rocha"
+  ],
+  [
+   261365,
+   62,
+   70,
+   "Clemilson Da Silva"
+  ],
+  [
+   72768,
+   67,
+   69,
+   "Jacob Danquah"
+  ],
+  [
+   73125,
+   77,
+   75,
+   "Kasper Davidsen"
+  ],
+  [
+   71263,
+   72,
+   73,
+   "Nevio Di Giusto"
+  ],
+  [
+   73327,
+   64,
+   67,
+   "Charles Divialle"
+  ],
+  [
+   278913,
+   67,
+   71,
+   "Hamza El Dahri"
+  ],
+  [
+   266208,
+   70,
+   73,
+   "Detlef Esapa Osong"
+  ],
+  [
+   278362,
+   78,
+   76,
+   "Lasse Flø"
+  ],
+  [
+   73306,
+   72,
+   70,
+   "Dustin Forkel"
+  ],
+  [
+   72525,
+   69,
+   72,
+   "Paulo Fritschi"
+  ],
+  [
+   278701,
+   77,
+   76,
+   "Martin Gjone"
+  ],
+  [
+   71746,
+   70,
+   75,
+   "Aimar Govea"
+  ],
+  [
+   72084,
+   67,
+   71,
+   "Owen Hampson"
+  ],
+  [
+   73504,
+   79,
+   77,
+   "Olti Hyseni"
+  ],
+  [
+   71857,
+   76,
+   71,
+   "Wilfred George Igor"
+  ],
+  [
+   278752,
+   77,
+   75,
+   "Sander Håvik Innvær"
+  ],
+  [
+   275594,
+   77,
+   74,
+   "Tim Janisch"
+  ],
+  [
+   270347,
+   64,
+   68,
+   "Pharrell Johnson"
+  ],
+  [
+   73866,
+   74,
+   73,
+   "Panagiotis Kattirtzis"
+  ],
+  [
+   73112,
+   70,
+   76,
+   "Martin Kern"
+  ],
+  [
+   276881,
+   62,
+   64,
+   "Igor Kośmicki"
+  ],
+  [
+   70140,
+   62,
+   63,
+   "Isaiah LeFlore"
+  ],
+  [
+   71551,
+   67,
+   74,
+   "Anderson Leguizamón"
+  ],
+  [
+   73161,
+   77,
+   76,
+   "Rafael Lubach"
+  ],
+  [
+   73901,
+   69,
+   67,
+   "Lorenzo Moretti"
+  ],
+  [
+   72626,
+   62,
+   63,
+   "Félix Nzouango"
+  ],
+  [
+   277075,
+   64,
+   71,
+   "Adrián Peña"
+  ],
+  [
+   275865,
+   64,
+   68,
+   "Jaden Pinas"
+  ],
+  [
+   70533,
+   64,
+   69,
+   "Ernesto Pinillos"
+  ],
+  [
+   73666,
+   74,
+   72,
+   "Dejan Radonjic"
+  ],
+  [
+   278136,
+   79,
+   75,
+   "Jake Richards"
+  ],
+  [
+   278779,
+   64,
+   73,
+   "Charles Sagoe Jr"
+  ],
+  [
+   259548,
+   62,
+   67,
+   "Rodrigo Sandoval"
+  ],
+  [
+   71592,
+   64,
+   73,
+   "Santiago Santacruz"
+  ],
+  [
+   260042,
+   64,
+   68,
+   "Maarten Schut"
+  ],
+  [
+   264053,
+   64,
+   69,
+   "Jack Senga"
+  ],
+  [
+   261582,
+   62,
+   66,
+   "Song Jun Seok"
+  ],
+  [
+   277641,
+   67,
+   75,
+   "Taylor Steven"
+  ],
+  [
+   70330,
+   74,
+   75,
+   "Alexander Warneryd"
+  ],
+  [
+   263473,
+   62,
+   66,
+   "Mitchell Wassenne"
+  ],
+  [
+   73496,
+   64,
+   67,
+   "Noah Yannick"
+  ],
+  [
+   266676,
+   73,
+   72,
+   "Miska Ylitolva"
+  ],
+  [
+   72959,
+   70,
+   69,
+   "Marlon Zacharias"
+  ],
+  [
+   278527,
+   62,
+   64,
+   "Iker Aldai"
+  ],
+  [
+   272965,
+   74,
+   76,
+   "Isak Alemayehu"
+  ],
+  [
+   71307,
+   66,
+   74,
+   "Enzo Andrén"
+  ],
+  [
+   73159,
+   72,
+   71,
+   "Ethon Archer"
+  ],
+  [
+   73127,
+   72,
+   75,
+   "Nóel Arnórsson"
+  ],
+  [
+   73564,
+   63,
+   68,
+   "Ahmedin Avdic"
+  ],
+  [
+   278974,
+   66,
+   70,
+   "Norbert Barczak"
+  ],
+  [
+   276665,
+   62,
+   65,
+   "Léo Besson"
+  ],
+  [
+   71591,
+   69,
+   77,
+   "Iker Blanco"
+  ],
+  [
+   71153,
+   62,
+   65,
+   "Mario Butros"
+  ],
+  [
+   279020,
+   66,
+   67,
+   "Adam Chojecki"
+  ],
+  [
+   72681,
+   63,
+   69,
+   "Michel Dammeier"
+  ],
+  [
+   276060,
+   69,
+   67,
+   "Finn Delap"
+  ],
+  [
+   72673,
+   66,
+   73,
+   "Matias Delgadillo"
+  ],
+  [
+   275027,
+   77,
+   75,
+   "Gora Diouf"
+  ],
+  [
+   70575,
+   66,
+   71,
+   "Gustav Fraulo"
+  ],
+  [
+   271164,
+   62,
+   63,
+   "Rareș Gal"
+  ],
+  [
+   72960,
+   66,
+   70,
+   "Konstantin Gerhardt"
+  ],
+  [
+   71917,
+   63,
+   69,
+   "Jakub Jezierski"
+  ],
+  [
+   278367,
+   71,
+   69,
+   "Lukas Kirkegaard"
+  ],
+  [
+   70119,
+   67,
+   66,
+   "Ole Langbråten"
+  ],
+  [
+   274035,
+   74,
+   64,
+   "Lee Seung Won"
+  ],
+  [
+   72827,
+   67,
+   62,
+   "Tucker Lepley"
+  ],
+  [
+   71158,
+   70,
+   75,
+   "Alfons Lohake"
+  ],
+  [
+   71088,
+   66,
+   65,
+   "Gustavo Marecos"
+  ],
+  [
+   71072,
+   66,
+   72,
+   "Cristian Martínez"
+  ],
+  [
+   72026,
+   76,
+   75,
+   "Callan McKenna"
+  ],
+  [
+   69965,
+   62,
+   65,
+   "Marcus Melchior"
+  ],
+  [
+   279793,
+   69,
+   72,
+   "Max Meyer"
+  ],
+  [
+   71342,
+   80,
+   75,
+   "Araphat Mohammed"
+  ],
+  [
+   70526,
+   62,
+   67,
+   "D'Alessandro Montenegro"
+  ],
+  [
+   73178,
+   62,
+   64,
+   "Pierrick Moulin"
+  ],
+  [
+   245335,
+   62,
+   63,
+   "Jamie Pardington"
+  ],
+  [
+   71977,
+   75,
+   76,
+   "Alberto Risco"
+  ],
+  [
+   273852,
+   62,
+   72,
+   "Baptiste Rolland"
+  ],
+  [
+   279568,
+   69,
+   71,
+   "Henry Rylah"
+  ],
+  [
+   277319,
+   66,
+   74,
+   "Alex Servian"
+  ],
+  [
+   277365,
+   72,
+   80,
+   "Sol Sidibé"
+  ],
+  [
+   276644,
+   66,
+   65,
+   "Simone Stroscio"
+  ],
+  [
+   71151,
+   75,
+   77,
+   "Cheveyo Tsawa"
+  ],
+  [
+   71553,
+   78,
+   81,
+   "Nils Zätterström"
+  ],
+  [
+   70530,
+   65,
+   66,
+   "César Álvarez"
+  ],
+  [
+   71866,
+   65,
+   72,
+   "Martin Alvsaker"
+  ],
+  [
+   71724,
+   73,
+   72,
+   "Hugo Andersson Mella"
+  ],
+  [
+   73088,
+   65,
+   68,
+   "Erion Avdija"
+  ],
+  [
+   73176,
+   65,
+   64,
+   "Julian Bock"
+  ],
+  [
+   70531,
+   62,
+   66,
+   "Saulo Cancho"
+  ],
+  [
+   73447,
+   80,
+   78,
+   "Amin Chiakha"
+  ],
+  [
+   73111,
+   68,
+   72,
+   "Arron Davies"
+  ],
+  [
+   71181,
+   78,
+   77,
+   "Mamadou Doumbia"
+  ],
+  [
+   71925,
+   78,
+   76,
+   "Luis Engelns"
+  ],
+  [
+   275147,
+   62,
+   63,
+   "Isaac Esquenazi"
+  ],
+  [
+   71931,
+   76,
+   78,
+   "Haakon Haugen"
+  ],
+  [
+   70532,
+   62,
+   65,
+   "Alexander Hidalgo"
+  ],
+  [
+   278925,
+   72,
+   69,
+   "Akeel Higgins"
+  ],
+  [
+   73448,
+   75,
+   77,
+   "Oliver Højer"
+  ],
+  [
+   267403,
+   62,
+   68,
+   "Hong Uk Hyun"
+  ],
+  [
+   72697,
+   62,
+   64,
+   "Katia Kouyate"
+  ],
+  [
+   71729,
+   80,
+   77,
+   "Bleon Kurtulus"
+  ],
+  [
+   73924,
+   70,
+   69,
+   "Hugo Lambotte"
+  ],
+  [
+   274432,
+   62,
+   64,
+   "Lee Dong Won"
+  ],
+  [
+   70094,
+   65,
+   70,
+   "Alex Lindelöv"
+  ],
+  [
+   271353,
+   74,
+   73,
+   "Sebastian Holm Mathisen"
+  ],
+  [
+   275331,
+   74,
+   73,
+   "Liam Möller"
+  ],
+  [
+   277271,
+   68,
+   74,
+   "Isaac Moore"
+  ],
+  [
+   71860,
+   73,
+   72,
+   "Mathias Bakken Myklebust"
+  ],
+  [
+   72672,
+   79,
+   78,
+   "Mamour Ndiaye"
+  ],
+  [
+   278586,
+   62,
+   70,
+   "Alexander Nielsen"
+  ],
+  [
+   274989,
+   62,
+   66,
+   "Nicolas Ortegel"
+  ],
+  [
+   71070,
+   79,
+   73,
+   "William Osnes-Ringen"
+  ],
+  [
+   71308,
+   65,
+   72,
+   "Ludvig Richtnér"
+  ],
+  [
+   73190,
+   65,
+   67,
+   "Maxime Rouiller"
+  ],
+  [
+   279671,
+   68,
+   70,
+   "Yannis Ryter"
+  ],
+  [
+   272334,
+   65,
+   71,
+   "Sai Sachdev"
+  ],
+  [
+   70024,
+   62,
+   70,
+   "Matteo Salamon"
+  ],
+  [
+   71644,
+   62,
+   64,
+   "Lucas Salinas"
+  ],
+  [
+   278592,
+   65,
+   72,
+   "Ture Sandberg"
+  ],
+  [
+   73608,
+   62,
+   63,
+   "Elias Scherf"
+  ],
+  [
+   278249,
+   70,
+   72,
+   "Luke Supyk"
+  ],
+  [
+   268459,
+   62,
+   65,
+   "Luis Toomey"
+  ],
+  [
+   279501,
+   67,
+   70,
+   "Justin Vidic"
+  ],
+  [
+   269757,
+   71,
+   72,
+   "Leander Næss Alvheim"
+  ],
+  [
+   70312,
+   62,
+   70,
+   "Mohamed Bawa"
+  ],
+  [
+   70142,
+   67,
+   73,
+   "Adam Beaudry"
+  ],
+  [
+   254094,
+   76,
+   73,
+   "Federico Bonini"
+  ],
+  [
+   278582,
+   76,
+   74,
+   "Isak Brusberg"
+  ],
+  [
+   73209,
+   68,
+   70,
+   "Quincy Butler"
+  ],
+  [
+   278301,
+   69,
+   70,
+   "Pietro Candelari"
+  ],
+  [
+   70322,
+   67,
+   66,
+   "Victor Cespedes"
+  ],
+  [
+   276769,
+   77,
+   75,
+   "John Paul Dembe"
+  ],
+  [
+   278828,
+   76,
+   75,
+   "Jaden Dixon"
+  ],
+  [
+   73089,
+   76,
+   74,
+   "Sean Dulic"
+  ],
+  [
+   275184,
+   71,
+   69,
+   "David Ezeh"
+  ],
+  [
+   72044,
+   67,
+   74,
+   "Luey Giles"
+  ],
+  [
+   277046,
+   64,
+   68,
+   "Alex Giles"
+  ],
+  [
+   278151,
+   74,
+   76,
+   "Stuart Hawkins"
+  ],
+  [
+   73554,
+   67,
+   64,
+   "Hannes Hermann"
+  ],
+  [
+   71315,
+   62,
+   63,
+   "Hong Jae Seok"
+  ],
+  [
+   70444,
+   65,
+   66,
+   "Malachi Jones"
+  ],
+  [
+   279014,
+   74,
+   73,
+   "Alby Kelly-Heald"
+  ],
+  [
+   73490,
+   69,
+   62,
+   "Jakub Kolan"
+  ],
+  [
+   265631,
+   67,
+   65,
+   "Patryk Kusztal"
+  ],
+  [
+   71192,
+   64,
+   73,
+   "Lee Jae Hun"
+  ],
+  [
+   72983,
+   64,
+   67,
+   "David Mutter"
+  ],
+  [
+   279657,
+   78,
+   73,
+   "Ben Nink"
+  ],
+  [
+   279572,
+   82,
+   81,
+   "Sydie Peck"
+  ],
+  [
+   278702,
+   71,
+   70,
+   "Storm Bugge Pettersen"
+  ],
+  [
+   279201,
+   67,
+   69,
+   "Matt Sheridan"
+  ],
+  [
+   71103,
+   80,
+   71,
+   "Shin Min Ha"
+  ],
+  [
+   279929,
+   75,
+   74,
+   "Isak Sjong"
+  ],
+  [
+   256847,
+   71,
+   66,
+   "Tobias Sommer"
+  ],
+  [
+   274742,
+   67,
+   66,
+   "Oscar Thorn"
+  ],
+  [
+   271055,
+   62,
+   67,
+   "Jackson Travis"
+  ],
+  [
+   279083,
+   64,
+   67,
+   "Piotr Urbanski"
+  ],
+  [
+   251247,
+   74,
+   72,
+   "Kamiel Van de Perre"
+  ],
+  [
+   71868,
+   78,
+   79,
+   "Håkon Volden"
+  ],
+  [
+   73292,
+   74,
+   73,
+   "Ludwig Vraa-Jensen"
+  ],
+  [
+   73738,
+   67,
+   71,
+   "Gabe Wadsworth"
+  ],
+  [
+   70080,
+   62,
+   68,
+   "Elis Wahl"
+  ],
+  [
+   278998,
+   67,
+   72,
+   "Harry Whitwell"
+  ],
+  [
+   279116,
+   78,
+   72,
+   "Deniz Zeitler"
+  ],
+  [
+   73610,
+   75,
+   69,
+   "Emmanuel Agyemang"
+  ],
+  [
+   275605,
+   63,
+   72,
+   "Filip Åkesson Linderoth"
+  ],
+  [
+   278604,
+   63,
+   69,
+   "Wilmer Andersson"
+  ],
+  [
+   71787,
+   63,
+   64,
+   "Alexis Barrionuevo"
+  ],
+  [
+   73126,
+   66,
+   78,
+   "Mads Bomholt"
+  ],
+  [
+   277534,
+   66,
+   67,
+   "Jaxon Brown"
+  ],
+  [
+   73264,
+   62,
+   63,
+   "Raoul Cristea"
+  ],
+  [
+   71718,
+   66,
+   72,
+   "Cristóbal Dorador"
+  ],
+  [
+   278820,
+   73,
+   70,
+   "Almar Gjerd Grindhaug"
+  ],
+  [
+   69972,
+   63,
+   69,
+   "Taiga Harper"
+  ],
+  [
+   269697,
+   62,
+   63,
+   "Nawaf Hawsawi"
+  ],
+  [
+   275667,
+   63,
+   67,
+   "Huang Zhouxin"
+  ],
+  [
+   274413,
+   65,
+   64,
+   "Jung Yoon Seo"
+  ],
+  [
+   70764,
+   63,
+   72,
+   "Kang Seong Hyeok"
+  ],
+  [
+   73952,
+   81,
+   76,
+   "Erik Kojzek"
+  ],
+  [
+   277380,
+   62,
+   63,
+   "Alex Lankshear"
+  ],
+  [
+   71909,
+   69,
+   75,
+   "Theo Mawene"
+  ],
+  [
+   264744,
+   69,
+   78,
+   "Christian McFarlane"
+  ],
+  [
+   71739,
+   63,
+   70,
+   "Sebastián Mella"
+  ],
+  [
+   278603,
+   62,
+   67,
+   "Ville Nilsson"
+  ],
+  [
+   72070,
+   72,
+   70,
+   "Donay O'Brien-Brady"
+  ],
+  [
+   73892,
+   63,
+   71,
+   "Christian Østergaard"
+  ],
+  [
+   276449,
+   66,
+   70,
+   "Matthias Postl"
+  ],
+  [
+   275631,
+   65,
+   64,
+   "Kevin Radulovic"
+  ],
+  [
+   73119,
+   71,
+   73,
+   "Simon Spari"
+  ],
+  [
+   278588,
+   66,
+   72,
+   "Liam Svensson"
+  ],
+  [
+   71865,
+   71,
+   72,
+   "Amidou Traore"
+  ],
+  [
+   73365,
+   63,
+   68,
+   "Gustav Wagner"
+  ],
+  [
+   277486,
+   62,
+   63,
+   "Abdulrahman Al Hamyani"
+  ],
+  [
+   71686,
+   65,
+   68,
+   "Godwill Ambrose"
+  ],
+  [
+   277302,
+   68,
+   72,
+   "Drew Baiera"
+  ],
+  [
+   277856,
+   68,
+   71,
+   "Joe Collins"
+  ],
+  [
+   277488,
+   71,
+   69,
+   "Ayman Fallatah"
+  ],
+  [
+   274942,
+   72,
+   74,
+   "Caden Glover"
+  ],
+  [
+   278692,
+   68,
+   71,
+   "Vanlalpeka Guite"
+  ],
+  [
+   278224,
+   73,
+   68,
+   "Wataru Kamijo"
+  ],
+  [
+   274422,
+   71,
+   63,
+   "Lee Hyun Yong"
+  ],
+  [
+   269030,
+   62,
+   63,
+   "Liu Guobao"
+  ],
+  [
+   278674,
+   62,
+   66,
+   "Mohammed Sanan"
+  ],
+  [
+   70219,
+   62,
+   69,
+   "Kimani Stewart-Baynes"
+  ],
+  [
+   270975,
+   62,
+   67,
+   "Adam Vendelbo"
+  ],
+  [
+   278165,
+   62,
+   65,
+   "Bridel Bosakani"
+  ],
+  [
+   73205,
+   69,
+   68,
+   "Marco Hoffmann"
+  ],
+  [
+   70634,
+   69,
+   62,
+   "Jung Jae Sang"
+  ],
+  [
+   73424,
+   67,
+   62,
+   "Cristian Licsandru"
+  ],
+  [
+   278688,
+   69,
+   66,
+   "Olwethu Makhanya"
+  ],
+  [
+   71191,
+   75,
+   72,
+   "Jovan Mijatovic"
+  ],
+  [
+   278258,
+   63,
+   64,
+   "Monirul Molla"
+  ],
+  [
+   71132,
+   67,
+   70,
+   "Sean Moore"
+  ],
+  [
+   273755,
+   62,
+   67,
+   "Halen Nongtdu"
+  ],
+  [
+   70636,
+   71,
+   67,
+   "Park Jin Young"
+  ],
+  [
+   274998,
+   68,
+   74,
+   "Jonathan Shore"
+  ],
+  [
+   70079,
+   64,
+   73,
+   "Adem Sipić"
+  ],
+  [
+   278875,
+   79,
+   71,
+   "Zavier Gozo"
+  ],
+  [
+   278197,
+   71,
+   62,
+   "Macarton Louis Nickson"
+  ],
+  [
+   278682,
+   62,
+   67,
+   "Adam Pearlman"
+  ],
+  [
+   273754,
+   62,
+   64,
+   "Ahan Prakash"
+  ],
+  [
+   279619,
+   72,
+   69,
+   "Alejandro Urzua"
+  ],
+  [
+   70442,
+   68,
+   71,
+   "Tahir Reid-Brown"
+  ],
+  [
+   264021,
+   62,
+   63,
+   "Zheng Junwei"
+  ],
+  [
+   70935,
+   62,
+   69,
+   "Isaiah Jones"
+  ]
+ ]
+}

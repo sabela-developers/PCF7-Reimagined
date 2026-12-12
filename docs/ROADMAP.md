@@ -910,6 +910,247 @@ club no está en los packs del registro. Es un límite estructural
 preexistente de datos (no regresión): su techo SÍ sube a 88 en el intake.
 Las anclas reales del slice son Comuzzo / Jon Martín / Gonzalo García.
 
+### I.9 Rescate solidespoke de pot/dob de v25 — IMPLEMENTADO Y REGENERADO (diseño cerrado ANTES del código, 2026-12-12 noche)
+
+**Contexto**: los scans de sofifa `artifacts/fc24plus/solidespoke_fc25.csv`
+(scan uniforme 2024-07-08, fin de ciclo de FC 24 — las descripciones dicen
+«In the game FC 24» en el 100% de filas, medido) y
+`solidespoke_fc25_june.csv` (scan uniforme 2025-06-03, fin de ciclo de
+FC 25) NO se cargaban en el índice. Medición completa en
+`tools/db/medir_solidespoke.py` (+ JSON homónimo) y rondas 2/3
+(`medir_sol2.py` / `medir_sol3.py` con sus JSON homónimos; las tres
+reconstruyen el índice pre-I.9 desactivando los scans en memoria).
+
+**Inventario medido de la fuente**:
+- Esquema propio (player_id/version-fecha/dob/positions/overall_rating/
+  potential/club_name/...), NO el del espejo legacy. Una fila por jugador,
+  sin duplicados relevantes (24/18702 y 39/18166).
+- Scan junio: `overall_rating`, `potential`, `dob`, `positions`, club
+  ÍNTEGROS en 18205/18205 filas; los atributos detallados (crossing,
+  finishing...) vacíos en el 100% — el docstring viejo lo sospechaba sin
+  cuantificar: el cambio de markup solo mató los atributos, no los
+  agregados. Sanidad de columnas medida: **0 violaciones de pot >= ovr en
+  ambos scans** (los artefactos de parseo tipo «d»/«dAttack» viven solo en
+  la zona de atributos detallados, que no se importa).
+- Artefacto feb-29 medido: 1.6% de las filas de cada scan traen dob
+  «02-29» (23 veces la tasa natural ~0.07% — placeholder de fecha
+  desconocida en sofifa). Guarda obligatoria: los dob «*-02-29» se tratan
+  como ausentes. En la población de rescate no hay ninguno (0/857 medido),
+  pero la guarda protege el dato si el alcance crece.
+
+**Lo que el rescate aporta (medido)**:
+- **pot de v25**: NINGUNA medición v25 del índice trae pot hoy (0/16161 —
+  la fuente EA launch no lo publica, estructural). El scan de junio cubre
+  13463/16161. Para la población que importa (primera medición v25 sin
+  pot, 1986 jugadores — el hueco de I.7/I.8): junio rescata **1294** y el
+  fallback de julio otros **374** (la clase Vitor Roque: ausentes del scan
+  de junio por salir del juego a mitad de temporada — verificados uno a
+  uno en muestra: jugadores reales de ligas menores sudamericanas con
+  nombre/club consistentes entre scans; 205/374 tienen ≤21 años, justo
+  donde el pot muerde). Total **1668/1986 (84%)**; quedan 318 sin
+  cobertura.
+- **dob**: los 857 pids sin dob del índice son EXACTAMENTE los solo-v25
+  (medido: ningún otro patrón). La unión de ambos scans rescata **623/857
+  (73%)** — 414 julio, 315 junio, solape parcial. Conflictos de dob entre
+  scans dentro de la población: 1/106 (Andrew Buah) — despreciable, gana
+  junio por proximidad de versión. El dob activa la capa más fuerte del
+  join (dob+nombre) para esos jugadores.
+- **Identidad**: enriquecimiento aditivo de tokens con full_name/name
+  («Vitor Roque» → +«Vitor Hugo Roque Ferreira») — mejora la capa de
+  nombre sin pisar nada.
+
+**La validación que lo sustenta (no es un estimador, es dato medido — la
+pregunta correcta es si el pot de FIN de ciclo representa al de
+lanzamiento)**: drift intra-versión del pot en FC 24 medido sobre 15490
+jugadores presentes en belkin (lanzamiento) y en el scan de julio (fin de
+ciclo) — p50=0, p10/p90 = −2/+2, media −0.27. Por edad: ≤21 +0.12 (la
+revisión al alza de los que explotan es pequeña), 22-28 −0.42 (EA revisa a
+la baja a los que estancan). Conclusión: el pot de fin de ciclo es
+evidencia CERCANA al de lanzamiento (la gran mayoría idénticos), con un
+sesgo pequeño a la baja en veteranos — dirección conservadora, aceptable.
+El drift del OVR en cambio es grande y de signo de forma (+1.46 de media
+en ≤21 años junio vs lanzamiento v25, 54.6% revisados al alza): confirma
+la trampa de abajo.
+
+**Campos que ENTRAN** (carga aditiva en `sofifa_import.py`,
+`_load_solidespoke`, tras fc26 y antes de construir los índices):
+1. `pot` en mediciones v25 existentes con pot None — preferencia scan de
+   junio (misma versión); fallback scan de julio cuando el jugador falta
+   en junio (evidencia medida a distancia 1 hacia atrás, dentro del
+   sobre validado d≤2 de I.8 — documentado: NO es el pot de v25 en
+   sentido estricto sino la evidencia medida más cercana). Jamás se pisa
+   un pot existente (hoy no hay ninguno, la guarda es a futuro).
+2. `dob` en pids con dob vacío — mismo orden; guarda anti-artefacto
+   02-29. Jamás se pisa un dob existente.
+3. Tokens de nombre — unión aditiva desde full_name/name de ambos scans.
+
+**Campos que NO ENTRAN — la trampa de diseño documentada explícitamente**:
+1. **`overall_rating` de los scans, en ningún caso ni ningún rol**: v25
+   es launch-day por diseño (coherente con las plantillas de inicio de
+   temporada). El ovr de fin de ciclo incorpora la revisión de forma de
+   la temporada (medido: +1.46 de media en ≤21 años, −0.35 en 29+).
+   Consecuencias que se rechazan explícitamente: (a) pisar/completar el
+   ovr de mediciones v25 existentes; (b) crear mediciones v25 para el
+   hueco estructural (3634 jugadores medidos en v24/v26 sin v25 y
+   presentes en el scan de junio — la interpolación multi-medición
+   existente es más honesta que una medición de fin de ciclo); (c)
+   crear mediciones v24 de fin de ciclo para las altas de mitad de
+   temporada de FC 24 (el propio Vitor Roque): mismo motivo.
+2. **Atributos detallados**: vacíos al 100% en junio (nada que importar);
+   los de julio quedan fuera por coherencia con la decisión del ovr.
+3. **Pids ausentes del índice** (698 julio / 868 junio): no se crean
+   jugadores nuevos — sin mediciones importadas no hay nada que anclar y
+   la cobertura de jugadores nuevos exigiría importar ovr (la trampa).
+   Candidato documentado para una pieza propia si alguna vez se valida.
+4. **Positions/club de los scans**: fin de ciclo, misma trampa temporal.
+   Observación registrada: las positions multi-token de los scans
+   («ST,RW,LW» en Vitor Roque) podrían enriquecer pf2 de la fuente v25
+   (que es mono-posición por limitación de EA launch) — candidato
+   medido de pieza propia, NO entra aquí.
+
+**Interacción con I.7/I.8 medida y aceptada**: de los 868 pids que hoy
+usan la unión de vecino de I.8, 792 pasan a usar el pot MEDIDO de la
+propia versión — la evidencia medida suple a la inferida, que es lo
+correcto epistemológicamente. El cambio medio es pequeño y de signo
+honesto: pot-junio menos pot-vecino-v26 = −0.34 de media (p50=0) — la
+vecina v26 arrastra un pelín de la euforia revisada documentada en I.8.
+Casos ancla que cambian: Comuzzo 86→**84**, Jon Martín 84→**82** (pot
+medido v25 en vez del revisado de v26). Endrick (91) y Yamal (95) NO
+cambian (sus vecinas coinciden con lo medido: Yamal pot-junio = pot-v26
+= 95). Vitor Roque pasa de techo por curva (~76-84 según extrapolación)
+a **88 medido** (única evidencia: scan de julio — no está en el de junio
+ni en FC 26). Las aserciones de smoke-2024 se actualizan a los valores
+medidos con esta justificación — no es una regresión, es mejor evidencia.
+
+**GUARDA DE ESCLAVITUD pot=ovr (2026-12-12 noche II) — la trampa de fin
+de ciclo intentó colarse por el canal del pot y la verificación end-to-end
+la cazó**: el control veterano de smoke-2024 falló con Lewandowski pot 89
+vs media 88. La medición que lo explica: en el scan de junio **100% de
+los veteranos 34+ tienen pot==ovr (1519/1519, cero excepciones)** y no
+hay NI UN solo jugador de ≤21 años esclavizado — EA esclaviza pot=ovr al
+terminar el desarrollo. Consecuencia: cuando el scan muestra pot==ovr, el
+«pot» no es evidencia de techo sino el propio ovr DE FIN DE TEMPORADA
+replicado — importarlo cuela la revisión de forma por la puerta de atrás
+(Lewandowski: ovr 88 de lanzamiento, ovr revisado 89 en junio tras su
+gran temporada, pot esclavizado 89; su pot real de lanzamiento era 88 por
+la misma convención — v24 y v26 lo confirman: pot==ovr en ambas). Regla
+implementada en `_load_solidespoke`: **solo entra el margen genuino
+(pot > ovr del scan)** — la evidencia de techo del jugador en desarrollo.
+Los esclavizados no se llenan: la maquinaria preexistente (pot=ovr de
+estimate() para >23) ya los resuelve correctamente por la misma
+convención de EA. Magnitud medida de la corrección: 6398 filas
+esclavizadas en el scan de junio (0 en ≤21 años; 1844 en 22-28, 3035 en
+29-32, 1519 en 33+); los fills de producción pasan de 13463+2050 a
+**8260 junio + 2194 fallback julio = 10454 exactos** (el fallback de
+julio crece porque un jugador esclavizado en junio puede tener margen
+genuino en julio — evidencia mejor y más cercana al lanzamiento). Cobertura
+de la población I.7/I.8 con la guarda: 1525/1986 (los 143 perdidos son
+esclavizados que la maquinaria preexistente resuelve igual de bien).
+
+**Verificación ejecutada** (script reproducible
+`tools/db/verificar_solidespoke_i9.py`; reconstruye el estado pre-I.9 en
+memoria desactivando los scans, sin baseline binaria no versionada):
+- Control negativo perfecto: el ovr de TODAS las mediciones queda bit a
+  bit idéntico (0 diffs), no entra ni sale ninguna medición ni jugador y
+  ningún pot fuera de v25 cambia. La trampa del overall de fin de ciclo
+  queda fuera por construcción y por evidencia.
+- Fills exactos contra la predicción con guarda de esclavitud: **8260
+  junio + 2194 fallback julio = 10454/16161** mediciones v25 con pot;
+  fills dob **315+308=623/857**, ningún dob preexistente pisado y 0
+  artefactos nuevos `02-29`. Reconocibles exactos: Vitor Roque dob
+  2005-02-28 y pot 88 (fallback julio), Yamal 95, Güler 88, Comuzzo 84,
+  Jon Martín 82.
+- Impacto en techos de cantera reconstruido antes/después: **969 cambian,
+  693 suben y 276 bajan, diff media +2.02**. Las bajadas no son regresión:
+  son la sustitución de la inferencia vecina de I.8 por evidencia medida
+  de la propia versión (Comuzzo 86→84, Jon Martín 84→82); las subidas
+  rescatan el hueco estructural (Vitor Roque 87→88 por pot medido y
+  centenares de jugadores sin vecina). Dirección neta al alza y contrato
+  honesto documentado.
+- Regeneración completa ejecutada (`tools/db/regen_calib.cmd`, log
+  `tools/db/regen_calib.log`): 1358 temporadas, 382328 jugadores con
+  atributos, join global **299031/382328 (78.2%)** — +133 joins netos
+  frente a los 298898 pre-I.9 por dob/tokens rescatados — y 49822
+  juveniles inyectados en 10996 clubes. Los packs servidos ya traen los
+  valores nuevos.
+- Regresión end-to-end en verde tras la regeneración: `npm test` 18/18,
+  `npm run build`, `smoke-retro`, `smoke-sofifa`, `smoke-2010`,
+  `smoke-2024`, `smoke-filial` y `smoke-cantera-regen` 24/24. En juego:
+  Yamal media 81/pot 95, Endrick 77/91, Güler 78/88, Vitor Roque 76/88,
+  Lewandowski 88/88 (doble control veterano) y cantera Jon Martín 82,
+  Gonzalo García 82, Comuzzo 84, Yarek 83. Regresión permanente actualizada
+  en `tools/visual/smoke-2024.mjs`.
+
+### I.10 El defecto del pico realizado FIFA Index — VALIDACIÓN EJECUTADA (2026-12-12 noche), diseño NO cerrado: queda una decisión de valores
+
+El hallazgo de rebote de I.8 (techos por extrapolación que ignoran el pico
+realizado en carreras completas first-v5-14) exigía validación
+hide-and-estimate antes de diseñar. **La validación se ejecutó en esta
+tanda** (sondas `tools/db/medir_pico_realizado.py` y
+`tools/db/medir_pico2.py` con sus JSON homónimos,
+población de verdad: primeras mediciones v15-20 CON pot real y carrera
+completa, n=15411, error contra el pot real ocultado) y **condena el fix
+tal como estaba imaginado — NO IMPLEMENTAR el ancla ingenua**:
+
+    estimador                          MAE     sesgo
+    (a) producción (curva sola)        2.847   -0.674   <- la mejor
+    (b) max(curva, pico realizado)     3.464   +1.273
+    (c) ancla + margen EA por edad     3.651   +1.713
+    quirúrgico con umbral T4..T10      3.18-3.52 (todas peores que (a))
+
+**Por qué falla, medido y explicado — la ceguera de EA es la del propio
+juego**: en el estrato severo (curva ≥10 por debajo del pico realizado,
+n=645 — los Kanté/Saliba/Watkins/Laimer) el pot REAL de la primera medición
+queda **−10.9 por debajo del pico realizado de media** (Saliba FIFA 19:
+ovr 56 pot 62 reales; FIFA 20: pot 88. Kanté FIFA 15: pot 76; FIFA 18: 90).
+EA era tan ciego ante los late bloomers como la curva: la extrapolación
+reproduce fielmente lo que EA escribió. El pot real en ese estrato sigue a
+la curva (+1.33 sobre ella), no al pico. Y la revisión ascendente que EA
+aplicaba versión a versión (Kanté pot 76→82→85→90) no existe dentro de una
+sola temporada-semilla de nuestro juego — en el FIFA real tampoco existía
+dentro de una misma entrega: el pot se revisaba ENTRE entregas. Conclusión
+incómoda pero honesta: **el comportamiento actual ya es EA-fiel**; el
+«defecto» es la ceguera documentada del propio modelo de potencial de EA.
+
+**El censo de la incoherencia lógica queda medido** (es real, solo que no
+se arregla con el ancla): 10623 carreras completas first-v5-14 con techo
+por debajo de su pico realizado (40% de la población, 1340 con gap >10 —
+Kanté techo 62 vs pico 90, Modric 70 vs 91, Busquets 68 vs 89). En juego
+eso hace sus carreras reales imposibles desde la cantera (potencial_max
+ancla el crecimiento en evolution.js). Asimetría documentada (Q4): la vía
+directa de `estimate()` YA ancla el pico realizado para ≤23
+(`max(ovr, peak)` — el Kanté de plantilla senior SÍ puede llegar a 90);
+solo la cantera (`fifa_ceiling`) queda por debajo — 5181 jugadores con
+techo de cantera menor que el pot que ellos mismos reciben como seniors.
+Es una inconsistencia interna real del sistema, independiente de la
+fidelidad EA.
+
+**Lo que queda abierto — decisión de VALORES, no de estimación** (para la
+siguiente tanda de datos, NO se implementó nada aquí):
+1. **Si el valor es fidelidad EA**: no hay nada que arreglar — cerrar la
+   línea documentándolo. La curva es el mejor estimador medido.
+2. **Si el valor es alcanzabilidad de carrera** (espíritu PCF: el juvenil
+   que llegó a crack debe PODER llegar en el juego): el fix correcto NO es
+   el pico realizado desnudo (sobrepasa la escala EA, sesgo +1.27) sino un
+   candidato medido nuevo: **el pot REVISADO de la última versión medida
+   como evidencia de techo** (Kanté v18 pot 90 = su pico real, Saliba v24
+   pot 89 — EA ya hizo el trabajo de revisión; se mantiene escala EA y se
+   incorpora hindsight real). Su validación está por medir — el análisis
+   estratificado de esta tanda sugiere que en el estrato severo el pot
+   final revisado se acerca al pico real, pero hay que medir el error
+   global y en los ≤19 (euforia documentada en sentido contrario).
+   Alternativa de mecánica de juego (NO de datos): potencial dinámico
+   revisable en evolution.js cuando el jugador supera su techo — toca
+   `public/js`, exige petición expresa del usuario.
+3. En cualquier caso la cirugía debe ser de COLA, no global: el gap mediano
+   es 0 (p50) y solo las colas muerden (por edad de primera medición: ≤19
+   SOBREvalora +2.34 de media, 20-23 infravalora −1.18, 24+ −0.22).
+
+**Regla permanente de esta línea**: cualquier variante futura debe pasar
+la misma validación hide-and-estimate estratificada (la sonda ya existe y
+es reproducible); una variante que no mejore a la curva en MAE global Y
+documente su efecto por estratos no se implementa.
+
 ## Siguiente item pendiente
 
 Spec de perfiles COMPLETO (las dos mitades: jugadores y equipos) y

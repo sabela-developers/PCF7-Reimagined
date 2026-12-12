@@ -1,3 +1,75 @@
+## SOFIFA: RESCATE SOLIDESPOKE DE POT/DOB DE V25 — SLICE I.9 IMPLEMENTADO Y REGENERADO (2026-12-12 noche)
+
+Tanda encolada desde I.8: los scans `artifacts/fc24plus/solidespoke_fc25.csv`
+(fin de ciclo FC 24, 2024-07-08) y `solidespoke_fc25_june.csv` (fin de ciclo
+FC 25, 2025-06-03) no se cargaban. Diseño, mediciones, trampas rechazadas y
+verificación completa en `docs/ROADMAP.md` secciones I.9/I.10 — leerlas antes
+de tocar `sofifa_import.py`. Sondas versionadas: `medir_solidespoke.py`,
+`medir_sol2.py`, `medir_sol3.py` (+ JSON homónimos; reconstruyen el índice
+pre-I.9 desactivando los scans en memoria). Verificador reproducible:
+`tools/db/verificar_solidespoke_i9.py`.
+
+HECHO:
+- **Rescate aditivo, no importación del scan**: `_load_solidespoke()` solo
+  rellena `pot` de mediciones v25 sin potencial, `dob` de pids sin fecha y
+  tokens de nombre. NUNCA crea jugadores ni mediciones, nunca toca el
+  `overall_rating` ni positions/club de fin de ciclo (el ovr revisado
+  incorpora forma de temporada: +1.46 de media en ≤21 años; rompería el
+  ancla launch-day). Preferencia junio (misma v25) y fallback julio para
+  ausentes tipo Vitor Roque.
+- **Guarda de esclavitud pot=ovr cazada por la verificación end-to-end**:
+  EA copia pot=ovr al terminar el desarrollo (100% de veteranos 34+ en el
+  scan de junio). Ese número no es evidencia de techo sino el ovr revisado
+  replicado; Lewandowski llegó a fallar el control con pot 89 por su gran
+  final de temporada. Solo entra margen genuino `pot > ovr_scan`; los
+  veteranos quedan correctamente en `pot == media` por la maquinaria
+  preexistente.
+- Fills exactos verificados: **8260 junio + 2194 fallback julio = 10454**
+  mediciones v25 con pot real (de 16161); **315+308=623/857** dobs
+  rescatados; 0 ovr cambiados, 0 mediciones/jugadores nuevos, 0 pot fuera
+  de v25 tocado, 0 dob preexistente pisado, 0 artefactos nuevos `02-29`.
+- Impacto honesto en techos de cantera: **969 cambian (693 suben, 276
+  bajan, diff media +2.02)**. Las bajadas son sustitución de inferencia
+  vecina por evidencia medida de la propia versión (Comuzzo 86→**84**,
+  Jon Martín 84→**82**); las subidas rescatan huecos estructurales
+  (Vitor Roque **88**, dob 2005-02-28, scan de julio).
+- Regeneración completa ya ejecutada (`tools/db/regen_calib.cmd`, log en
+  `tools/db/regen_calib.log`): 1358 temporadas, join global
+  **299031/382328 (78.2%)** (+133 joins netos por dob/tokens), 49822
+  juveniles inyectados. En juego verificado: Yamal 81/pot **95**, Endrick
+  77/**91**, Güler 78/**88**, Vitor Roque 76/**88**, Lewandowski 88/**88**
+  (doble control veterano), cantera Jon Martín **82**, Gonzalo García **82**,
+  Comuzzo **84**, Yarek **83**.
+- Regresión en verde: `npm test` 18/18, `npm run build`, smoke-retro /
+  smoke-sofifa / smoke-2010 / smoke-2024 / smoke-filial PASS y
+  smoke-cantera-regen 24/24. Regresión permanente actualizada en
+  `tools/visual/smoke-2024.mjs` y en la sección de verificación de AGENTS.
+- NO se tocó `public/js/app.js`, `league.js` ni `styles.css`. La línea de
+  cohesión sigue CERRADA.
+
+VALIDACIÓN I.10 YA EJECUTADA, SIN IMPLEMENTAR: el ancla ingenua del pico
+realizado queda CONDENADA (MAE 3.464 vs 2.847 de la curva; todos los
+umbrales quirúrgicos peores). La incoherencia lógica existe (Kanté/Modric/
+Busquets con techos imposibles), pero EA también era ciego ante los late
+bloomers. Queda documentada como decisión de valores en ROADMAP I.10:
+fidelidad EA (no tocar) vs alcanzabilidad PCF (candidato nuevo a medir:
+pot revisado de la última versión, no pico desnudo). NO implementar la
+ancla ingenua.
+
+SIGUIENTE PASO RECOMENDADO — en orden:
+1. **Duplicados de identidad tipo Ivica Olić (ASCII/unicode)**: pieza
+   objetiva y acotada de calidad SoFIFA. Medir censo de pids duplicados de
+   la misma persona, diseñar fusión por evidencia de club/dob/nombre con
+   controles negativos y solo entonces implementar. Es la siguiente deuda
+   de datos sin decisión de valores pendiente.
+2. Si se retoma I.10, primero medir el candidato «pot revisado de la última
+   versión medida» con la misma validación hide-and-estimate estratificada;
+   no escribir pipeline hasta que mejore MAE global y documente estratos.
+3. Si se cierra temporalmente la línea SoFIFA, volver al orden grande del
+   usuario: composición panorámica integrada o mundo vivo/entre-temporadas.
+
+---
+
 ## SOFIFA: TECHO DE CANTERA CON EVIDENCIA VECINA — SLICE I.8 IMPLEMENTADO Y REGENERADO (2026-12-12 tarde)
 
 Tanda encolada desde I.7: los 1986 debutantes de FC25 (primera medición en

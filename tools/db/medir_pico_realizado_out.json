@@ -1,0 +1,286 @@
+{
+ "Q1_censo": {
+  "poblacion": 26196,
+  "gap_distribucion": {
+   "n": 26196,
+   "media": -0.26,
+   "p10": -7,
+   "p25": -3,
+   "p50": 0,
+   "p75": 3,
+   "p90": 6
+  },
+  "incoherentes_neg": 10623,
+  "incoherentes_gap_menor_10": 1340,
+  "incoherentes_gap_menor_5": 3601,
+  "sobrevalorados_gap_mayor_10": 733,
+  "top_infravalorados": [
+   [
+    "N'Golo Kanté",
+    62,
+    90,
+    -28,
+    23
+   ],
+   [
+    "Federico Marchetti",
+    62,
+    84,
+    -22,
+    21
+   ],
+   [
+    "John Mensah",
+    62,
+    84,
+    -22,
+    26
+   ],
+   [
+    "Radamel Falcao García Zárate",
+    69,
+    90,
+    -21,
+    20
+   ],
+   [
+    "Luka Modrić",
+    70,
+    91,
+    -21,
+    20
+   ],
+   [
+    "Sergio Busquets i Burgos",
+    68,
+    89,
+    -21,
+    20
+   ],
+   [
+    "Jefferson Agustín Farfán Guadalupe",
+    63,
+    84,
+    -21,
+    19
+   ],
+   [
+    "Daniel Miguel Alves Gomes",
+    63,
+    84,
+    -21,
+    21
+   ],
+   [
+    "Steve Mandanda",
+    64,
+    85,
+    -21,
+    19
+   ],
+   [
+    "Diego Alves Carreira",
+    62,
+    83,
+    -21,
+    21
+   ],
+   [
+    "Adil Rami",
+    62,
+    83,
+    -21,
+    21
+   ],
+   [
+    "Stéphane Sessègnon",
+    62,
+    83,
+    -21,
+    20
+   ],
+   [
+    "José Miguel da Rocha Fonte",
+    62,
+    83,
+    -21,
+    21
+   ],
+   [
+    "Steven N'Kemboanza Mike Christopher Nzonzi",
+    62,
+    83,
+    -21,
+    20
+   ],
+   [
+    "Alessandro Diamanti",
+    62,
+    83,
+    -21,
+    21
+   ]
+  ]
+ },
+ "Q1_gap_por_edad_primera": {
+  "20-23": {
+   "n": 8558,
+   "media": -1.18,
+   "p10": -9,
+   "p25": -5,
+   "p50": -1,
+   "p75": 3,
+   "p90": 5
+  },
+  "24+": {
+   "n": 14784,
+   "media": -0.22,
+   "p10": -6,
+   "p25": -3,
+   "p50": 0,
+   "p75": 2,
+   "p90": 5
+  },
+  "<=19": {
+   "n": 2854,
+   "media": 2.34,
+   "p10": -6,
+   "p25": -2,
+   "p50": 3,
+   "p75": 7,
+   "p90": 11
+  }
+ },
+ "Q2_margen_ea_pot_menos_pico": {
+  "global": {
+   "n": 15411,
+   "media": 0.63,
+   "p10": -6,
+   "p25": -2,
+   "p50": 0,
+   "p75": 4,
+   "p90": 7
+  },
+  "por_edad_primera": {
+   "20-23": {
+    "n": 5399,
+    "media": 0.78,
+    "p10": -7,
+    "p25": -3,
+    "p50": 1,
+    "p75": 5,
+    "p90": 8
+   },
+   "24+": {
+    "n": 6321,
+    "media": -0.35,
+    "p10": -5,
+    "p25": -2,
+    "p50": 0,
+    "p75": 2,
+    "p90": 4
+   },
+   "<=19": {
+    "n": 3691,
+    "media": 2.08,
+    "p10": -7,
+    "p25": -2,
+    "p50": 3,
+    "p75": 7,
+    "p90": 11
+   }
+  }
+ },
+ "Q3_hide_estimate": {
+  "n": 15411,
+  "margen_tabla_usada": {
+   "20-23": 0.78,
+   "24+": -0.35,
+   "<=19": 2.08
+  },
+  "mae": {
+   "a_prod": 2.847,
+   "b_ancla": 3.464,
+   "c_ancla_margen": 3.651
+  },
+  "sesgo": {
+   "a_prod": -0.674,
+   "b_ancla": 1.273,
+   "c_ancla_margen": 1.713
+  }
+ },
+ "Q4_divergencia_estimate": {
+  "n_techo_menor_que_estimate": 5181,
+  "ejemplos": [
+   [
+    215914,
+    62,
+    90,
+    "N'Golo Kanté"
+   ],
+   [
+    139668,
+    62,
+    84,
+    "Federico Marchetti"
+   ],
+   [
+    167397,
+    69,
+    90,
+    "Radamel Falcao García Zárate"
+   ],
+   [
+    177003,
+    70,
+    91,
+    "Luka Modrić"
+   ],
+   [
+    189511,
+    68,
+    89,
+    "Sergio Busquets i Burgos"
+   ],
+   [
+    158133,
+    63,
+    84,
+    "Jefferson Agustín Farfán Guadalupe"
+   ],
+   [
+    20800,
+    63,
+    84,
+    "Daniel Miguel Alves Gomes"
+   ],
+   [
+    163705,
+    64,
+    85,
+    "Steve Mandanda"
+   ],
+   [
+    165580,
+    62,
+    83,
+    "Diego Alves Carreira"
+   ],
+   [
+    183280,
+    62,
+    83,
+    "Adil Rami"
+   ]
+  ]
+ },
+ "Q5_radio_explosion": {
+  "suben": 11546,
+  "bajan": 0,
+  "igual": 14650,
+  "subida_media": 5.29,
+  "bajada_media": 0,
+  "ejemplos_bajada": [],
+  "nota": "con union de maximo (fix = max(techo, pico+margen)) NADIE baja — la columna bajan simula el ancla como sustitucion, para medir la inflacion preexistente de la extrapolacion"
+ }
+}

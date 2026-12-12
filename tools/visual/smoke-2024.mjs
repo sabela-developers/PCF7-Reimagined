@@ -114,12 +114,13 @@ const pack = await page.evaluate(async () => {
       if (p.name.includes('Endrick')) out.endrick = p;
       if (p.name.includes('Güler')) out.guler = p;
       if (p.name.includes('Lewandowski')) out.lewa = p;
+      if (p.name.includes('Vitor Roque')) out.vitor = p;
     }
   }
   const y = out.yamal;
   if (!y) return { error: 'Yamal no está en la plantilla del Barcelona del pack' };
   const rd = (p) => p && { media: p.pcf.media, src: p.pcf.attributes_source, pot: p.pcf.potencial_max, age: p.age_in_season };
-  return { yamal: rd(y), endrick: rd(out.endrick), guler: rd(out.guler), lewa: rd(out.lewa) };
+  return { yamal: rd(y), endrick: rd(out.endrick), guler: rd(out.guler), lewa: rd(out.lewa), vitor: rd(out.vitor) };
 });
 if (pack.error) {
   errors.push(pack.error);
@@ -128,45 +129,60 @@ if (pack.error) {
   console.log(`\n-- Yamal en el pack servido --\n  media=${y.media} [${y.src}] pot ${y.pot}`);
   if (y.src !== 'sofifa') errors.push(`Yamal attributes_source=${y.src}: esperada medición directa 'sofifa'`);
   if (y.media < 79 || y.media > 86) errors.push(`Yamal media=${y.media}: esperada ~81-85 (FC 25), no 90 heurístico`);
-  /* slice I.7 (2026-12-12): el potencial de los juveniles con carrera
-     censurada se rescata con la evidencia vecina — Yamal tenía pot 89 por
-     pico censurado y el pot real de FC26 del mismo pid es 95. Los rangos
-     llevan margen por revisiones de la fuente, pero el contrato es «techo
-     real de la evidencia, nunca el pico censurado». */
-  if (y.pot < 90 || y.pot > 96) errors.push(`Yamal pot=${y.pot}: esperado ~95 (evidencia vecina FC26), no 89 censurado`);
+  /* slice I.9 (2026-12-12 noche II, sustituye a la justificación I.7/I.8):
+     el potencial de los juveniles v25 es ahora MEDIDO en la propia versión
+     (scans solidespoke de fin de ciclo, validados como evidencia cercana
+     al lanzamiento: drift intra-versión del pot p50=0) — Yamal 95 medido
+     en el scan de junio, coincidente con su vecina FC26. El contrato sigue
+     siendo «techo real de la evidencia, nunca el pico censurado». */
+  if (y.pot < 90 || y.pot > 96) errors.push(`Yamal pot=${y.pot}: esperado ~95 (pot medido v25), no 89 censurado`);
   if (!pack.endrick) {
     errors.push('Endrick no está en la plantilla del Madrid 2024/25 del pack');
   } else {
     console.log(`-- Endrick --\n  media=${pack.endrick.media} [${pack.endrick.src}] pot ${pack.endrick.pot}`);
     if (pack.endrick.pot < 88 || pack.endrick.pot > 93) {
-      errors.push(`Endrick pot=${pack.endrick.pot}: esperado ~91 (pot real FC26), no 77=media censurado`);
+      errors.push(`Endrick pot=${pack.endrick.pot}: esperado ~91 (pot medido v25), no 77=media censurado`);
     }
   }
   if (pack.guler) {
     console.log(`-- Güler --\n  media=${pack.guler.media} [${pack.guler.src}] pot ${pack.guler.pot}`);
     if (pack.guler.pot < 84 || pack.guler.pot > 90) {
-      errors.push(`Güler pot=${pack.guler.pot}: esperado ~87-89 (evidencia vecina), no 81 censurado`);
+      errors.push(`Güler pot=${pack.guler.pot}: esperado ~87-89 (pot medido v25), no 81 censurado`);
     }
   }
-  /* control negativo de veteranos: pasados los 24 el potential es la propia
-     media — la evidencia vecina NO se consulta (la validación midió que
-     para 28+ la regla media=pot es casi exacta y la vecina solo añade
-     ruido). */
+  /* Vitor Roque: la ancla del hueco estructural de I.9 — solo existía en
+     v25 sin pot ni dob (cobertura upstream real); el scan de julio le da
+     pot 88 medido con margen genuino (ovr 76). En 2024/25 juega en el
+     Betis. */
+  if (!pack.vitor) {
+    errors.push('Vitor Roque no está en la plantilla del Betis 2024/25 del pack');
+  } else {
+    console.log(`-- Vitor Roque --\n  media=${pack.vitor.media} [${pack.vitor.src}] pot ${pack.vitor.pot}`);
+    if (pack.vitor.pot < 85 || pack.vitor.pot > 90) {
+      errors.push(`Vitor Roque pot=${pack.vitor.pot}: esperado ~88 (pot medido, scan julio v25)`);
+    }
+  }
+  /* control negativo de veteranos, DOBLE contrato tras I.9: pasados los 24
+     el potential es la propia media — la evidencia vecina NO se consulta
+     (I.7) Y el fill solidespoke excluye a los esclavizados pot=ovr del
+     scan (I.9 noche II: ese número es el ovr de fin de temporada replicado,
+     no evidencia de techo — Lewandowski llegó a salir con pot 89 por la
+     revisión de forma de junio y la guarda lo corrige a 88=media). */
   if (pack.lewa) {
     console.log(`-- Lewandowski (control veterano) --\n  media=${pack.lewa.media} pot ${pack.lewa.pot}`);
     if (pack.lewa.pot !== pack.lewa.media) {
-      errors.push(`Lewandowski pot=${pack.lewa.pot} != media=${pack.lewa.media}: el veterano no debe ganar potential de vecinas`);
+      errors.push(`Lewandowski pot=${pack.lewa.pot} != media=${pack.lewa.media}: el veterano no debe ganar potential ni de vecinas ni del ovr revisado de fin de ciclo`);
     }
   }
 }
-/* slice I.8 (2026-12-12): el techo de cantera de los debutantes con carrera
-   censurada se rescata con la evidencia vecina — las filas v25 no traen pot
-   y la extrapolación de curva no distinguía al futuro crack (Comuzzo tenía
-   techo 71 cuando su pot real en FC26 es 86). Solo sin pot en la primera
-   medición, carrera censurada (sin medición a edad >=24) y vecino fwd a
-   distancia <=2 — validación hide-and-estimate y diseño en docs/ROADMAP.md
-   I.8. Las aserciones van sobre el pack servido: la cantera viaja en el
-   campo youth de cada club. */
+/* slices I.8+I.9 (2026-12-12): el techo de cantera de los debutantes con
+   carrera censurada se rescata primero con la evidencia vecina (I.8) y
+   después con el pot MEDIDO de la propia v25 de los scans solidespoke
+   (I.9, que suple a la inferida: Comuzzo 86->84 y Jon Martín 84->82 son
+   los pot medidos de FC 25 en vez de los revisados de FC 26). Diseño,
+   validación y guarda de esclavitud en docs/ROADMAP.md I.8/I.9. Las
+   aserciones van sobre el pack servido: la cantera viaja en el campo
+   youth de cada club. */
 const cantera = await page.evaluate(async () => {
   const out = {};
   for (const stem of ['ESP-LL-2021-22', 'ITA-SA-2021-22']) {
@@ -196,22 +212,22 @@ const cantera = await page.evaluate(async () => {
   if (esp.error) errors.push(esp.error);
   if (ita.error) errors.push(ita.error);
   if (!esp.error && !ita.error) {
-    console.log('\n-- cantera servida (slice I.8) --');
+    console.log('\n-- cantera servida (slices I.8+I.9) --');
     console.log('  Jon Martín (Real Sociedad):', JSON.stringify(esp.jonmartin));
     console.log('  Gonzalo García (Real Madrid):', JSON.stringify(esp.gonzalo));
     console.log('  Yarek (Valencia):', JSON.stringify(esp.yarek));
     console.log('  Comuzzo (Fiorentina):', JSON.stringify(ita.comuzzo));
     if (!esp.jonmartin) errors.push('Jon Martín no está en la cantera de la Real Sociedad 2021/22 del pack');
-    else if (esp.jonmartin.pot < 82 || esp.jonmartin.pot > 86) {
-      errors.push(`Jon Martín pot=${esp.jonmartin.pot}: esperado ~84 (vecino FC26), no 72 de la curva simple`);
+    else if (esp.jonmartin.pot < 81 || esp.jonmartin.pot > 85) {
+      errors.push(`Jon Martín pot=${esp.jonmartin.pot}: esperado ~82 (pot medido v25), no 72 de la curva simple ni 84 del vecino FC26`);
     }
     if (!esp.gonzalo) errors.push('Gonzalo García no está en la cantera del Real Madrid 2021/22 del pack');
     else if (esp.gonzalo.pot < 80 || esp.gonzalo.pot > 84) {
-      errors.push(`Gonzalo García pot=${esp.gonzalo.pot}: esperado ~82 (vecino FC26), no 73 de la curva simple`);
+      errors.push(`Gonzalo García pot=${esp.gonzalo.pot}: esperado ~82 (pot medido v25), no 73 de la curva simple`);
     }
     if (!ita.comuzzo) errors.push('Comuzzo no está en la cantera de la Fiorentina 2021/22 del pack');
-    else if (ita.comuzzo.pot < 84 || ita.comuzzo.pot > 88) {
-      errors.push(`Comuzzo pot=${ita.comuzzo.pot}: esperado ~86 (pot real FC26), no 71 de la curva simple`);
+    else if (ita.comuzzo.pot < 83 || ita.comuzzo.pot > 87) {
+      errors.push(`Comuzzo pot=${ita.comuzzo.pot}: esperado ~84 (pot medido v25), no 71 de la curva simple ni 86 del vecino FC26`);
     }
     // control de inercia de la heurística: nadie sin cobertura supera 80
     if ((esp.heurViol || 0) + (ita.heurViol || 0) > 0) {

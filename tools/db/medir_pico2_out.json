@@ -1,0 +1,233 @@
+{
+ "global": {
+  "a_prod_curva": {
+   "n": 15411,
+   "mae": 2.847,
+   "sesgo": -0.674
+  },
+  "b_ancla_max_curva_pico": {
+   "n": 15411,
+   "mae": 3.464,
+   "sesgo": 1.273
+  },
+  "d_estimate_style": {
+   "n": 15411,
+   "mae": 4.054,
+   "sesgo": -0.63
+  }
+ },
+ "estratos": {
+  "coherente(0..5)": {
+   "a_prod_curva": {
+    "n": 7198,
+    "mae": 2.617,
+    "sesgo": -0.578
+   },
+   "b_ancla_max_curva_pico": {
+    "n": 7198,
+    "mae": 2.617,
+    "sesgo": -0.578
+   },
+   "d_estimate_style": {
+    "n": 7198,
+    "mae": 3.241,
+    "sesgo": -2.582
+   }
+  },
+  "leve(-5..0)": {
+   "a_prod_curva": {
+    "n": 3657,
+    "mae": 2.705,
+    "sesgo": -1.407
+   },
+   "b_ancla_max_curva_pico": {
+    "n": 3657,
+    "mae": 2.541,
+    "sesgo": 0.948
+   },
+   "d_estimate_style": {
+    "n": 3657,
+    "mae": 2.541,
+    "sesgo": 0.948
+   }
+  },
+  "moderado(-10..-5)": {
+   "a_prod_curva": {
+    "n": 2056,
+    "mae": 2.751,
+    "sesgo": -1.518
+   },
+   "b_ancla_max_curva_pico": {
+    "n": 2056,
+    "mae": 5.159,
+    "sesgo": 5.052
+   },
+   "d_estimate_style": {
+    "n": 2056,
+    "mae": 5.159,
+    "sesgo": 5.052
+   }
+  },
+  "severo(<=-10)": {
+   "a_prod_curva": {
+    "n": 645,
+    "mae": 2.885,
+    "sesgo": -1.329
+   },
+   "b_ancla_max_curva_pico": {
+    "n": 645,
+    "mae": 10.891,
+    "sesgo": 10.891
+   },
+   "d_estimate_style": {
+    "n": 645,
+    "mae": 10.891,
+    "sesgo": 10.891
+   }
+  },
+  "sobre(>5)": {
+   "a_prod_curva": {
+    "n": 1855,
+    "mae": 4.114,
+    "sesgo": 1.561
+   },
+   "b_ancla_max_curva_pico": {
+    "n": 1855,
+    "mae": 4.114,
+    "sesgo": 1.561
+   },
+   "d_estimate_style": {
+    "n": 1855,
+    "mae": 6.586,
+    "sesgo": -6.471
+   }
+  }
+ },
+ "estrato_severo": {
+  "n": 645,
+  "pot_real_menos_pico_media": -10.89,
+  "pot_real_menos_pico_p50": -10,
+  "pot_real_menos_curva_media": 1.33,
+  "ejemplos": [
+   [
+    -28,
+    "Borja Iglesias Quintas",
+    55,
+    83,
+    62
+   ],
+   [
+    -26,
+    "Konrad Laimer",
+    57,
+    83,
+    68
+   ],
+   [
+    -26,
+    "Ollie Watkins",
+    59,
+    85,
+    63
+   ],
+   [
+    -25,
+    "William Alain André Gabriel Saliba",
+    62,
+    87,
+    73
+   ],
+   [
+    -24,
+    "Luis Jesús Rioja González",
+    54,
+    78,
+    62
+   ],
+   [
+    -24,
+    "Mason Holgate",
+    53,
+    77,
+    64
+   ],
+   [
+    -23,
+    "Guglielmo Vicario",
+    61,
+    84,
+    62
+   ],
+   [
+    -23,
+    "Mahmut Ertuğrul Taşkıran",
+    49,
+    72,
+    62
+   ],
+   [
+    -10,
+    "Cédric Kipré",
+    65,
+    75,
+    62
+   ],
+   [
+    -10,
+    "Danny Ward",
+    65,
+    75,
+    63
+   ],
+   [
+    -10,
+    "Diego Francisco Viera Ruiz Díaz",
+    66,
+    76,
+    62
+   ],
+   [
+    -10,
+    "Dong-Gyeong Lee",
+    65,
+    75,
+    62
+   ]
+  ]
+ },
+ "quirurgico_T4": {
+  "n": 15411,
+  "mae": 3.518,
+  "sesgo": 0.9
+ },
+ "quirurgico_T6": {
+  "n": 15411,
+  "mae": 3.45,
+  "sesgo": 0.513
+ },
+ "quirurgico_T8": {
+  "n": 15411,
+  "mae": 3.327,
+  "sesgo": 0.154
+ },
+ "quirurgico_T10": {
+  "n": 15411,
+  "mae": 3.182,
+  "sesgo": -0.163
+ },
+ "quirurgico_T1": {
+  "n": 15411,
+  "mae": 3.464,
+  "sesgo": 1.273
+ },
+ "quirurgico_T2": {
+  "n": 15411,
+  "mae": 3.485,
+  "sesgo": 1.205
+ },
+ "quirurgico_T3": {
+  "n": 15411,
+  "mae": 3.505,
+  "sesgo": 1.078
+ }
+}

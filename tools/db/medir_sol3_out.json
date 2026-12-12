@@ -1,0 +1,228 @@
+{
+  "muestra_vr_like": [
+    {
+      "pid": 69951,
+      "nombre_indice": "Erick Zúñiga",
+      "meas_versions": [
+        25
+      ],
+      "ovr_v25": 61,
+      "age_v25": 21,
+      "club_v25": "Delfín SC",
+      "jul_name": "Erick Zúñiga",
+      "jul_club": "Delfin",
+      "jul_pot": "70",
+      "jul_ovr": "61",
+      "jul_dob": "2003-06-01",
+      "jul_pos": "CM,CDM"
+    },
+    {
+      "pid": 69960,
+      "nombre_indice": "Héctor Cuellar",
+      "meas_versions": [
+        25
+      ],
+      "ovr_v25": 65,
+      "age_v25": 24,
+      "club_v25": "Always Ready",
+      "jul_name": "Héctor Cuellar",
+      "jul_club": "Always Ready",
+      "jul_pot": "69",
+      "jul_ovr": "63",
+      "jul_dob": "2000-08-16",
+      "jul_pos": "CM,CDM,RWB"
+    },
+    {
+      "pid": 69961,
+      "nombre_indice": "Juan Rivero",
+      "meas_versions": [
+        25
+      ],
+      "ovr_v25": 66,
+      "age_v25": 25,
+      "club_v25": "Racing Club",
+      "jul_name": "Juan Rivero",
+      "jul_club": "Racing",
+      "jul_pot": "69",
+      "jul_ovr": "66",
+      "jul_dob": "1999-06-27",
+      "jul_pos": "LW,LM,RW"
+    },
+    {
+      "pid": 69962,
+      "nombre_indice": "Erik De Los Santos",
+      "meas_versions": [
+        25
+      ],
+      "ovr_v25": 67,
+      "age_v25": 25,
+      "club_v25": "Racing Club",
+      "jul_name": "Erik De Los Santos",
+      "jul_club": "Racing",
+      "jul_pot": "70",
+      "jul_ovr": "67",
+      "jul_dob": "1999-01-16",
+      "jul_pos": "RM,RB,CM"
+    },
+    {
+      "pid": 69974,
+      "nombre_indice": "Alexandre Castro",
+      "meas_versions": [
+        25
+      ],
+      "ovr_v25": 58,
+      "age_v25": 21,
+      "club_v25": "Racing Club",
+      "jul_name": "Alexandre Castro",
+      "jul_club": "Racing",
+      "jul_pot": "66",
+      "jul_ovr": "58",
+      "jul_dob": "2003-07-01",
+      "jul_pos": "GK"
+    },
+    {
+      "pid": 69986,
+      "nombre_indice": "Roald Mitchell",
+      "meas_versions": [
+        25,
+        26
+      ],
+      "ovr_v25": 50,
+      "age_v25": 21,
+      "club_v25": "Red Bulls",
+      "jul_name": "Roald Mitchell",
+      "jul_club": "New York RB",
+      "jul_pot": "61",
+      "jul_ovr": "50",
+      "jul_dob": "2003-01-13",
+      "jul_pos": "ST"
+    },
+    {
+      "pid": 69989,
+      "nombre_indice": "Braudilio Rodrigues",
+      "meas_versions": [
+        25
+      ],
+      "ovr_v25": 59,
+      "age_v25": 24,
+      "club_v25": "Sounders FC",
+      "jul_name": "Braudilio Rodrigues",
+      "jul_club": "Seattle Sounders",
+      "jul_pot": "65",
+      "jul_ovr": "59",
+      "jul_dob": "1999-11-15",
+      "jul_pos": "LW,CAM,RW"
+    },
+    {
+      "pid": 70074,
+      "nombre_indice": "Kieran Sargeant",
+      "meas_versions": [
+        25
+      ],
+      "ovr_v25": 50,
+      "age_v25": 21,
+      "club_v25": "Houston Dynamo",
+      "jul_name": "Kieran Sargeant",
+      "jul_club": "Houston Dynamo",
+      "jul_pot": "59",
+      "jul_ovr": "50",
+      "jul_dob": "2003-05-14",
+      "jul_pos": "RB"
+    },
+    {
+      "pid": 261365,
+      "nombre_indice": "Clemilson Da Silva",
+      "meas_versions": [
+        25
+      ],
+      "ovr_v25": 56,
+      "age_v25": 21,
+      "club_v25": "Wilstermann",
+      "jul_name": "Clemilson Da Silva",
+      "jul_club": "Wilstermann",
+      "jul_pot": "70",
+      "jul_ovr": "56",
+      "jul_dob": "2003-04-08",
+      "jul_pos": "CM"
+    },
+    {
+      "pid": 263457,
+      "nombre_indice": "Fredy Vera",
+      "meas_versions": [
+        25
+      ],
+      "ovr_v25": 64,
+      "age_v25": 26,
+      "club_v25": "Ind. Rivadavia",
+      "jul_name": "Fredy Vera",
+      "jul_club": "Sportivo Ameliano",
+      "jul_pot": "65",
+      "jul_ovr": "64",
+      "jul_dob": "1998-06-21",
+      "jul_pos": "RM,LW,RW"
+    },
+    {
+      "pid": 263462,
+      "nombre_indice": "Federico Cristóforo",
+      "meas_versions": [
+        25
+      ],
+      "ovr_v25": 62,
+      "age_v25": 34,
+      "club_v25": "S. Ameliano",
+      "jul_name": "Federico Cristóforo",
+      "jul_club": "Sportivo Ameliano",
+      "jul_pot": "62",
+      "jul_ovr": "62",
+      "jul_dob": "1989-09-19",
+      "jul_pos": "GK"
+    },
+    {
+      "pid": 263473,
+      "nombre_indice": "Mitchell Wassenne",
+      "meas_versions": [
+        25
+      ],
+      "ovr_v25": 56,
+      "age_v25": 23,
+      "club_v25": "Everton",
+      "jul_name": "Mitchell Wassenne",
+      "jul_club": "Everton",
+      "jul_pot": "66",
+      "jul_ovr": "58",
+      "jul_dob": "2001-04-19",
+      "jul_pos": "RM,RW"
+    }
+  ],
+  "vr_like_pid_bajo": 153,
+  "vr_like_total": 374,
+  "vr_like_edades": {
+    "<=21": 205,
+    "22-28": 124,
+    "29+": 45
+  },
+  "rescate_dob_conflictos": {
+    "poblacion": 857,
+    "con_dob_en_ambas": 106,
+    "conflictos": 1,
+    "ejemplos": [
+      [
+        72218,
+        "2006-05-04",
+        "2006-06-17",
+        "Andrew Buah"
+      ]
+    ]
+  },
+  "rescate_dob_desglose": {
+    "solo_julio": 308,
+    "solo_junio": 209
+  },
+  "rescate_dob_feb29": 0,
+  "feb29_scan": {
+    "julio": 306,
+    "junio": 294,
+    "tasa_julio_ppm": 16362,
+    "tasa_junio_ppm": 16184
+  }
+}

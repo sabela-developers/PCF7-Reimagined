@@ -29,6 +29,11 @@
      categorías directas y los atributos detallados.
    - fc26_rovnez.csv: esquema SoFIFA exacto, snapshot de lanzamiento de
      FC 26 (update 4, 2025-09-19).
+   - solidespoke_fc25.csv / solidespoke_fc25_june.csv: scans sofifa de fin
+     de ciclo de FC 24 (2024-07-08) y FC 25 (2025-06-03). NO aportan
+     mediciones (su ovr es de fin de temporada, incompatible con el ancla
+     de lanzamiento): solo rescate aditivo de pot de v25, dob e identidad
+     (slice I.9, ver _load_solidespoke).
    FC 24+ es escala moderna directa: NO se aplica remap (acotado a las
    versiones 5-6 en REMAP_ESCALA).
 
@@ -63,6 +68,8 @@ FC24PLUS_DIR = HERE.parent.parent / "artifacts" / "fc24plus"
 FC24_PATH = FC24PLUS_DIR / "fc24_belkin.csv"
 FC25_PATH = FC24PLUS_DIR / "fc25_ea_launch.csv"
 FC26_PATH = FC24PLUS_DIR / "fc26_rovnez.csv"
+SOL_JULY_PATH = FC24PLUS_DIR / "solidespoke_fc25.csv"        # scan fin ciclo FC 24 (2024-07-08)
+SOL_JUNE_PATH = FC24PLUS_DIR / "solidespoke_fc25_june.csv"   # scan fin ciclo FC 25 (2025-06-03)
 REPORT = HERE / "sofifa_link_report.json"
 
 # FIFA 05 = temporada 2004/05 ... FIFA 23 = 2022/23, FC 24 = 2023/24 ...
@@ -910,6 +917,82 @@ def _load_fc25_ea(idx: SofifaIndex, path: Path) -> tuple[int, int]:
     return rows, meas
 
 
+def _sol_int(v):
+    """Entero estricto para los scans solidespoke (solo dígitos; si no, None).
+
+    A diferencia de _num no admite prefijos parciales: la sanidad de columnas
+    se midió con parseo estricto (0 violaciones de pot >= ovr, sonda
+    medir_solidespoke) y cualquier celda contaminada queda fuera en vez de
+    rescatada a medias.
+    """
+    v = (v or "").strip()
+    m = re.match(r"^(\d+)$", v)
+    return int(m.group(1)) if m else None
+
+
+def _load_solidespoke(idx: SofifaIndex, path: Path) -> tuple[int, int, int]:
+    """Scan sofifa solidespoke de fin de ciclo (FC 24 jul-2024 / FC 25 jun-2025).
+
+    Carga ADITIVA de rescate (slice I.9, 2026-12-12 — diseño y mediciones en
+    docs/ROADMAP.md «I.9», sondas tools/db/medir_solidespoke.py y
+    medir_sol2/3_out.json): solo rellena el pot de mediciones v25 que carecen
+    de él (TODAS — la fuente EA launch no lo publica), el dob de pids sin dob
+    (exactamente los 857 solo-v25 del índice) y los tokens de nombre. NUNCA
+    crea jugadores ni mediciones ni toca el overall: el scan es de fin de
+    ciclo y su ovr incorpora la revisión de forma de la temporada (medido
+    +1.46 de media en <=21 años junio vs lanzamiento), incompatible con el
+    ancla de lanzamiento de v25 — la trampa de diseño documentada. El pot en
+    cambio es evidencia de escala carrera validada por el drift intra-versión
+    de FC 24 (p50=0, p10/p90=-2/+2 sobre 15490 jugadores). El scan de junio
+    (misma versión v25) se carga primero; el de julio (FC 24 fin de ciclo)
+    queda de fallback para los ausentes de junio — la clase Vitor Roque,
+    evidencia medida a distancia 1 hacia atrás dentro del sobre validado
+    d<=2 de I.8.
+
+    Guarda anti-artefacto: los dob «*-02-29» se tratan como ausentes — la
+    fuente los usa como placeholder de fecha desconocida (1.6% de las filas,
+    23 veces la tasa natural). En la población de rescate no hay ninguno,
+    pero la guarda protege el dato si el alcance crece.
+    """
+    rows = pot_fill = dob_fill = 0
+    with open(path, newline="", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            rows += 1
+            pid = _sol_int(row.get("player_id"))
+            if pid is None:
+                continue
+            pm = idx.players.get(pid)
+            if pm is None:
+                # no se crean jugadores: sus mediciones no entran (trampa ovr)
+                continue
+            for nm in (row.get("full_name") or "", row.get("name") or ""):
+                pm.tokens |= name_tokens(_uname(nm))
+            dob = (row.get("dob") or "").strip()[:10]
+            if (not pm.dob and re.match(r"^\d{4}-\d{2}-\d{2}$", dob)
+                    and dob[5:] != "02-29"):
+                pm.dob = dob
+                dob_fill += 1
+            pot = _sol_int(row.get("potential"))
+            ovr_scan = _sol_int(row.get("overall_rating"))
+            # Guarda de esclavitud pot=ovr (medida 2026-12-12: en los scans
+            # NO hay ni un solo jugador de <=21 años esclavizado y sí 100%
+            # de los veteranos — EA esclaviza pot=ovr al terminar el
+            # desarrollo, 1519/1519 en 34+): cuando el scan muestra
+            # pot==ovr el número no es evidencia de techo sino el propio
+            # ovr DE FIN DE TEMPORADA replicado — importarlo colaría la
+            # revisión de forma por el canal del pot (Lewandowski ovr 88 de
+            # lanzamiento -> pot 89 esclavizado al ovr revisado de junio).
+            # Solo entra el margen genuino (pot > ovr): la evidencia de
+            # techo real del jugador en desarrollo; los esclavizados ya los
+            # resuelve bien la maquinaria preexistente (pot=ovr de
+            # estimate(), correcta por la misma convención de EA).
+            if (pot is not None and ovr_scan is not None and pot > ovr_scan
+                    and 25 in pm.meas and pm.meas[25].get("pot") is None):
+                pm.meas[25]["pot"] = pot
+                pot_fill += 1
+    return rows, pot_fill, dob_fill
+
+
 def load_index(csv_path: Path | None = None, force: bool = False) -> SofifaIndex:
     """Carga las fuentes disponibles y construye el índice (cache de proceso)."""
     global _CACHE
@@ -950,6 +1033,20 @@ def load_index(csv_path: Path | None = None, force: bool = False) -> SofifaIndex
         meas += mcount
         idx.stats["fc26_rows"] = r
         idx.stats["fc26_meas"] = mcount
+    # Slice I.9: rescate aditivo solidespoke — solo pot de v25, dob y tokens;
+    # nunca ovr ni mediciones nuevas (trampa de fin de ciclo documentada).
+    # Orden: junio primero (misma versión v25), julio de fallback — el fill
+    # solo actúa sobre huecos, así que la preferencia queda garantizada.
+    if SOL_JUNE_PATH.exists():
+        r, pf, df = _load_solidespoke(idx, SOL_JUNE_PATH)
+        idx.stats["sol_june_rows"] = r
+        idx.stats["sol_june_pot_fill"] = pf
+        idx.stats["sol_june_dob_fill"] = df
+    if SOL_JULY_PATH.exists():
+        r, pf, df = _load_solidespoke(idx, SOL_JULY_PATH)
+        idx.stats["sol_july_rows"] = r
+        idx.stats["sol_july_pot_fill"] = pf
+        idx.stats["sol_july_dob_fill"] = df
     for pm in idx.players.values():
         if pm.dob:
             idx.by_dob[pm.dob].append(pm.pid)

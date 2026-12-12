@@ -1,0 +1,398 @@
+{
+  "archivos": {
+    "jul2024": {
+      "rows": 18726,
+      "pids_distintos": 18702,
+      "duplicados": 24,
+      "versiones": {
+        "2024-07-08": 18726
+      },
+      "game_en_descripcion": {
+        "FC 24": 18726
+      },
+      "version_en_imagen": {
+        "24": 18726
+      },
+      "fill": {
+        "dob": 18726,
+        "overall_rating": 18726,
+        "potential": 18726,
+        "positions": 18726,
+        "club_name": 18632,
+        "full_name": 18726,
+        "value": 18726
+      },
+      "garbage": {},
+      "n_columnas": 76
+    },
+    "jun2025": {
+      "rows": 18205,
+      "pids_distintos": 18166,
+      "duplicados": 39,
+      "versiones": {
+        "2025-06-03": 18205
+      },
+      "game_en_descripcion": {
+        "FC 25": 18205
+      },
+      "version_en_imagen": {
+        "25": 18205
+      },
+      "fill": {
+        "dob": 18205,
+        "overall_rating": 18205,
+        "potential": 18205,
+        "positions": 18205,
+        "club_name": 18120,
+        "full_name": 18205,
+        "value": 18205
+      },
+      "garbage": {
+        "atributos_detallados_vacios": 18205
+      },
+      "n_columnas": 76
+    }
+  },
+  "poblaciones": {
+    "solo_v25_sin_dob": 857,
+    "primera_med_v25_sin_pot": 1986,
+    "hueco_v25_con_vecina": 11235,
+    "v25_en_indice": 16161,
+    "v24_en_indice": 18350,
+    "v26_en_indice": 18405
+  },
+  "rescates": {
+    "dob_solo25_desde_jul2024": {
+      "n": 414,
+      "ejemplos": [
+        69951,
+        69960,
+        69961,
+        69962,
+        69974,
+        69983,
+        69989,
+        70033,
+        70074,
+        70078
+      ]
+    },
+    "dob_solo25_desde_jun2025": {
+      "n": 315,
+      "ejemplos": [
+        69972,
+        69983,
+        70019,
+        70024,
+        70033,
+        70080,
+        70082,
+        70083,
+        70085,
+        70087
+      ]
+    },
+    "dob_solo25_union": {
+      "n": 623,
+      "ejemplos": [
+        69951,
+        69960,
+        69961,
+        69962,
+        69972,
+        69974,
+        69983,
+        69989,
+        70019,
+        70024
+      ]
+    },
+    "pids_nuevos_jul2024": {
+      "n": 698,
+      "ejemplos": [
+        69950,
+        69952,
+        69968,
+        69976,
+        69985,
+        69990,
+        70002,
+        70021,
+        70027,
+        70028
+      ]
+    },
+    "pids_nuevos_jun2025": {
+      "n": 868,
+      "ejemplos": [
+        70016,
+        70021,
+        70027,
+        70041,
+        70099,
+        70106,
+        70130,
+        70183,
+        70248,
+        70256
+      ]
+    },
+    "pot_v25_primera_med_desde_jun": {
+      "n": 1294,
+      "de": 1986,
+      "ejemplos": {
+        "73728": 69,
+        "73729": 63,
+        "278530": 73,
+        "73731": 78,
+        "73736": 63,
+        "73737": 66,
+        "73738": 71,
+        "270347": 68,
+        "73749": 64,
+        "278552": 75
+      }
+    },
+    "pot_v25_todas_desde_jun": {
+      "n": 13463,
+      "de": 16161
+    },
+    "hueco_v25_rellenable_jun": {
+      "n": 3634,
+      "ejemplos": [
+        69969,
+        69992,
+        69997,
+        70005,
+        70007,
+        70011,
+        70012,
+        70014,
+        70015,
+        70017
+      ]
+    }
+  },
+  "trampas": {
+    "drift_ovr_launch_vs_junio": {
+      "global": {
+        "n": 13463,
+        "media": 0.4,
+        "p10": -1,
+        "p50": 0,
+        "p90": 3,
+        "pct_positivo": 35.0,
+        "pct_cero": 40.1,
+        "pct_negativo": 24.9
+      },
+      "por_edad": {
+        "22-28": {
+          "n": 7195,
+          "media": 0.42,
+          "p10": -1,
+          "p50": 0,
+          "p90": 2,
+          "pct_positivo": 36.8,
+          "pct_cero": 40.3,
+          "pct_negativo": 23.0
+        },
+        "29+": {
+          "n": 3724,
+          "media": -0.35,
+          "p10": -2,
+          "p50": 0,
+          "p90": 1,
+          "pct_positivo": 18.1,
+          "pct_cero": 41.9,
+          "pct_negativo": 40.0
+        },
+        "<=21": {
+          "n": 2544,
+          "media": 1.46,
+          "p10": 0,
+          "p50": 1,
+          "p90": 4,
+          "pct_positivo": 54.6,
+          "pct_cero": 37.1,
+          "pct_negativo": 8.2
+        }
+      }
+    },
+    "pot_jun25_menos_pot_launch26": {
+      "n": 11141,
+      "media": 0.14,
+      "p10": -1,
+      "p50": 0,
+      "p90": 2,
+      "pct_positivo": 30.4,
+      "pct_cero": 46.6,
+      "pct_negativo": 23.0
+    },
+    "pot_cmp_ejemplos": [
+      [
+        9,
+        224667,
+        60,
+        51
+      ],
+      [
+        8,
+        276951,
+        79,
+        71
+      ],
+      [
+        8,
+        268434,
+        72,
+        64
+      ],
+      [
+        8,
+        261905,
+        65,
+        57
+      ],
+      [
+        8,
+        241252,
+        68,
+        60
+      ],
+      [
+        8,
+        222306,
+        64,
+        56
+      ],
+      [
+        8,
+        72918,
+        75,
+        67
+      ],
+      [
+        7,
+        271645,
+        77,
+        70
+      ],
+      [
+        7,
+        231873,
+        76,
+        69
+      ],
+      [
+        7,
+        224624,
+        65,
+        58
+      ]
+    ]
+  },
+  "vitor_roque": {
+    "jul2024": {
+      "player_id": "276589",
+      "version": "2024-07-08",
+      "name": "Vitor Roque",
+      "full_name": "Vitor Hugo Roque Ferreira",
+      "dob": "2005-02-28",
+      "positions": "ST,RW,LW",
+      "overall_rating": "76",
+      "potential": "88",
+      "club_name": "FC Barcelona",
+      "club_position": "SUB",
+      "age": ""
+    },
+    "jun2025": null,
+    "indice_actual": {
+      "dob": "",
+      "meas": {
+        "25": {
+          "ovr": 76,
+          "pot": null,
+          "age": 19,
+          "club": "Real Betis"
+        }
+      }
+    }
+  },
+  "solape_scans": {
+    "jul_cap_jun": 13033,
+    "solo_jul": 5669,
+    "solo_jun": 5133
+  },
+  "conocidos": {
+    "Endrick": {
+      "pid": 210304,
+      "long_name": "Hendrick Zuck",
+      "first_meas": 13,
+      "pot_indice_v25": null,
+      "pot_jun": 66,
+      "ovr_jun": 66,
+      "ovr_launch25": 66,
+      "pot_v26": 66
+    },
+    "Lamine Yamal": {
+      "pid": 277643,
+      "long_name": "Lamine Yamal",
+      "first_meas": 25,
+      "pot_indice_v25": null,
+      "pot_jun": 95,
+      "ovr_jun": 86,
+      "ovr_launch25": 81,
+      "pot_v26": 95
+    },
+    "Comuzzo": {
+      "pid": 278340,
+      "long_name": "Pietro Comuzzo",
+      "first_meas": 25,
+      "pot_indice_v25": null,
+      "pot_jun": 84,
+      "ovr_jun": 72,
+      "ovr_launch25": 60,
+      "pot_v26": 86
+    },
+    "Jon Martín": {
+      "pid": 277225,
+      "long_name": "Jon Martín",
+      "first_meas": 25,
+      "pot_indice_v25": null,
+      "pot_jun": 82,
+      "ovr_jun": 62,
+      "ovr_launch25": 58,
+      "pot_v26": 84
+    },
+    "Gonzalo García": {
+      "pid": 251831,
+      "long_name": "Diego Gonzalo García Cardozo",
+      "first_meas": 20,
+      "pot_indice_v25": null,
+      "pot_jun": 70,
+      "ovr_jun": 70,
+      "ovr_launch25": 69,
+      "pot_v26": 70
+    },
+    "Arda Güler": {
+      "pid": 264309,
+      "long_name": "Arda Güler",
+      "first_meas": 23,
+      "pot_indice_v25": null,
+      "pot_jun": 88,
+      "ovr_jun": 79,
+      "ovr_launch25": 78,
+      "pot_v26": 89
+    },
+    "Vitor Roque": {
+      "pid": 276589,
+      "long_name": "Vitor Roque",
+      "first_meas": 25,
+      "pot_indice_v25": null,
+      "pot_jun": null,
+      "ovr_jun": null,
+      "ovr_launch25": 76,
+      "pot_v26": null
+    }
+  }
+}

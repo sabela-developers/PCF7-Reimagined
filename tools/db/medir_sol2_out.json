@@ -1,0 +1,208 @@
+{
+  "pot_union_primera_v25": {
+    "de": 1986,
+    "jun": 1294,
+    "solo_jul_fallback": 374,
+    "total": 1668,
+    "sin_cobertura": 318
+  },
+  "drift_pot_intrav24_julio_menos_launch": {
+    "n": 15490,
+    "media": -0.27,
+    "p10": -2,
+    "p50": 0,
+    "p90": 2,
+    "pct_cero": 38.0,
+    "pct_positivo": 22.8,
+    "pct_negativo": 39.2
+  },
+  "drift_ovr_intrav24_julio_menos_launch": {
+    "n": 15490,
+    "media": 0.38,
+    "p10": -1,
+    "p50": 0,
+    "p90": 2,
+    "pct_cero": 46.3,
+    "pct_positivo": 32.0,
+    "pct_negativo": 21.7
+  },
+  "drift_pot_intrav24_por_edad": {
+    "22-28": {
+      "n": 7930,
+      "media": -0.42,
+      "p10": -2,
+      "p50": 0,
+      "p90": 2,
+      "pct_cero": 34.0,
+      "pct_positivo": 21.5,
+      "pct_negativo": 44.5
+    },
+    "29+": {
+      "n": 3992,
+      "media": -0.32,
+      "p10": -2,
+      "p50": 0,
+      "p90": 1,
+      "pct_cero": 45.0,
+      "pct_positivo": 17.2,
+      "pct_negativo": 37.8
+    },
+    "<=21": {
+      "n": 3568,
+      "media": 0.12,
+      "p10": -3,
+      "p50": 0,
+      "p90": 3,
+      "pct_cero": 39.0,
+      "pct_positivo": 32.1,
+      "pct_negativo": 28.9
+    }
+  },
+  "dob_consistencia": {
+    "ambos": 13033,
+    "mismatch": 133,
+    "ejemplos": [
+      [
+        230166,
+        "1988-02-29",
+        "1992-02-29"
+      ],
+      [
+        230175,
+        "1992-02-29",
+        "1996-02-29"
+      ],
+      [
+        230176,
+        "1984-02-29",
+        "1988-02-29"
+      ],
+      [
+        230186,
+        "1984-02-29",
+        "1988-02-29"
+      ],
+      [
+        230188,
+        "1992-02-29",
+        "1996-02-29"
+      ]
+    ]
+  },
+  "solo25_sin_dob": {
+    "n": 857,
+    "ganan_pot_jun": 315,
+    "ganan_pot_union": 623
+  },
+  "sanidad_jun_pot_menor_ovr": {
+    "n": 18166,
+    "violaciones": 0,
+    "ejemplos": []
+  },
+  "sanidad_jul_pot_menor_ovr": {
+    "n": 18702,
+    "violaciones": 0,
+    "ejemplos": []
+  },
+  "tipo_vitor_roque": {
+    "n": 374,
+    "ejemplos": [
+      69951,
+      69960,
+      69961,
+      69962,
+      69974,
+      69986,
+      69989,
+      70074,
+      70078,
+      70079
+    ]
+  },
+  "poblacion_i8": {
+    "n_pid": 868,
+    "con_pot_medido_tras_i9": 792
+  },
+  "pot_jun_menos_pot_v26_poblacion_i8": {
+    "n": 979,
+    "media": -0.34,
+    "p10": -2,
+    "p50": 0,
+    "p90": 2,
+    "pct_cero": 40.8,
+    "pct_positivo": 21.2,
+    "pct_negativo": 38.0
+  },
+  "ejemplos_diff": [
+    [
+      -10,
+      274035,
+      64,
+      74,
+      "Lee Seung Won"
+    ],
+    [
+      -9,
+      71103,
+      71,
+      80,
+      "Shin Min Ha"
+    ],
+    [
+      -8,
+      73490,
+      61,
+      69,
+      "Jakub Kolan"
+    ],
+    [
+      -8,
+      274422,
+      63,
+      71,
+      "Lee Hyun Yong"
+    ],
+    [
+      -6,
+      71070,
+      73,
+      79,
+      "William Osnes-Ringen"
+    ],
+    [
+      8,
+      268434,
+      72,
+      64,
+      "Joe Hugill"
+    ],
+    [
+      8,
+      72918,
+      75,
+      67,
+      "Isaac Pappoe"
+    ],
+    [
+      6,
+      266196,
+      73,
+      67,
+      "Park Seong Hun"
+    ],
+    [
+      5,
+      278986,
+      77,
+      72,
+      "Tom Iorpenda"
+    ],
+    [
+      5,
+      278057,
+      81,
+      76,
+      "Bastien Meupiyou"
+    ]
+  ]
+}
