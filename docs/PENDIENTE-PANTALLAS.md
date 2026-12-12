@@ -1,3 +1,81 @@
+## SOFIFA: TECHO DE CANTERA CON EVIDENCIA VECINA — SLICE I.8 IMPLEMENTADO Y REGENERADO (2026-12-12 tarde)
+
+Tanda encolada desde I.7: los 1986 debutantes de FC25 (primera medición en
+v25, filas sin pot) quedaban con techo de cantera por curva simple,
+sistemáticamente conservador. Medición, validación, diseño y evidencia
+completos en `docs/ROADMAP.md` sección I.8 — leerla antes de tocar
+`youth_intake.py`. Sonda reproducible: `tools/db/medir_cantera_vecinos.py`
+(+ JSON homónimo y `_cambios.json`); verificador end-to-end:
+`tools/db/verificar_cantera_i8.py`.
+
+HECHO:
+- **La validación condenó la unión incondicional antes de escribir código**:
+  habría tocado 6466 qids (Busquets 68→89, Luis Suárez 72→91 — espejismos
+  por euforia EA de vecinos lejanos). El cruce distancia×completitud del
+  hide-and-estimate la invalidó en todos los estratos salvo uno: carrera
+  CENSURADA con vecino a distancia ≤2 mejora claro (MAE 3.18→2.54 en d1);
+  carreras completas empeoran SIEMPRE (el pot EA de jóvenes queda +2.25
+  por encima del pico realizado — contamina). Variante final V1 validada
+  como la mejor: MAE global 3.06→2.95, sesgo −1.33→−0.71.
+- **Regla implementada (mínima, en `fifa_ceiling`)**: solo cuando la
+  primera medición carece de pot, la carrera está censurada (ninguna
+  medición a edad ≥24) y el vecino fwd más cercano con pot está a ≤2
+  versiones: `potencial = max(techo_curva, pot_vecino)`, clamp 62-95
+  intacto. Monótono al alza. Controles en producción todos en cero:
+  primera medición con pot, sin vecino, completas con vecino cercano y
+  censuradas con vecino lejano no cambian. Heurística intacta (máx 79).
+- **Impacto y verificación tras regeneración completa** (~35 min con el
+  lanzador documentado): 674 qids del intake cambian (508 del caso v25,
+  diff media +6.17), 950 entradas youth en packs servidos — diff exacto
+  contra baseline: 950/950 correctas, 405/405 qids cubiertos, 0 cambios
+  inesperados. Reconocibles en packs y EN JUEGO (smoke-2024): Comuzzo
+  71→**86** (= real FC26) en la Fiorentina, Jon Martín 72→**84** en la
+  Real Sociedad, Gonzalo García 73→**82** en el Real Madrid, Yarek 85.
+  Efecto colateral honesto del corte top-12: 9 altas/11 bajas marginales
+  (ej. el United 2019-20 ahora llena su cantera con Garnacho 85/Mainoo 84
+  y el marginal de 75 cae — el slice funcionando). Regresión: npm test
+  18/18, build, smoke-retro/sofifa/2010/2024/filial PASS, smoke-cantera-
+  regen 24/24. Regresión permanente: aserciones I.8 en `smoke-2024.mjs`.
+- **Límite estructural descubierto**: Jauregizar NO sirve como verificación
+  en pack — su primera etapa senior registrada es el Bermeo FT (2019), que
+  no está en el registro; entra en la cantera del Bermeo 2016-2019. Su
+  techo SÍ sube a 88 en el intake; es límite preexistente de datos.
+- NO se tocó `public/js/app.js`, `league.js` ni `styles.css`. La línea de
+  cohesión sigue CERRADA.
+
+HALLAZGO DE REBOTE (medido, NO implementado — candidato principal de la
+siguiente tanda de datos, diseño pendiente en ROADMAP I.8 final): la era
+FIFA Index infravalora carreras COMPLETAS porque la extrapolación ignora
+el pico realizado medido — 851 jugadores con gap >10 (Kanté techo 62 vs
+pico real 90, Busquets 68 vs 89, Mandanda 64 vs 85). El fix no es la
+vecina (ruido validado) sino anclar el pico realizado; radio de explosión
+grande (16913 jugadores, techos que BAJAN además de subir) y preguntas de
+diseño propias — exige su propio slice con validación.
+
+SIGUIENTE PASO RECOMENDADO — en orden:
+1. **Caso Vitor Roque / cobertura upstream v25** (investigación ya
+   avanzada en esta sesión, barata de cerrar): su fila v25 (pid 276589,
+   dob vacío) es la única del índice pese a estar en FC24/FC26 reales.
+   Resuelto el misterio del «pot oculto»: el 85 de su fila en
+   fc25_ea_launch.csv es el PAC — la fuente NO tiene pot, la regla es
+   correcta. Pero sí se descubrió que (a) no existe en fc24_belkin.csv ni
+   en fc26_rovnez.csv — cobertura upstream real, no pid divergente (los 4
+   pids con su dob 2005-02-28 son otras personas: Buchmann, Moreno,
+   Mullen, Kosidis); y (b) **`artifacts/fc24plus/solidespoke_fc25.csv` y
+   `solidespoke_fc25_june.csv` NO se cargan en el índice** y traen bio con
+   fecha de nacimiento («born 28 February 2005») — candidato a rescatar
+   los 857 solo-FC25 sin dob y quizá mediciones v25 ausentes. Medir qué
+   aporta solidespoke antes de diseñar.
+2. Duplicados tipo Ivica Olić (ASCII/unicode): fusión de identidades por
+   evidencia de club — pieza mediana.
+3. El defecto FIFA Index del pico realizado (ver HALLAZGO arriba) — pieza
+   grande de la siguiente tanda de datos, con su propia validación.
+4. Pieza pequeña de UI si se busca variar: i18n de `tacpro.html` con
+   harness i18n (revisar antes cómo i18n.js convive con el iframe sembrado
+   vía seedTacPro/PCFPRO en app.js).
+
+---
+
 ## SOFIFA: POTENTIAL DE FC25 RESCATADO EN JUVENILES CENSURADOS — SLICE I.7 IMPLEMENTADO Y REGENERADO (2026-12-12 mañana)
 
 Tanda de prioridad alta encolada: la deuda medida del potential de FC25

@@ -74,7 +74,22 @@ except Exception:
 def fifa_ceiling(name: str, birth_date: str | None) -> int | None:
     """Techo FIFA del jugador: potential real si se midió joven; si la
     primera medición es tardía, pico extrapolado con la curva de carrera.
-    None si no hay cobertura."""
+    None si no hay cobertura.
+
+    Evidencia vecina (slice I.8, 2026-12-12 — diseño y validación en
+    docs/ROADMAP.md, sonda tools/db/medir_cantera_vecinos.py): las filas
+    v25 no traen pot y la extrapolación de curva es un estimador de campo
+    medio que no distingue al futuro crack del profesional medio con el
+    mismo ovr de debut (Comuzzo v25 ovr 60 -> 71 pero su pot real en FC26
+    es 86; Jauregizar 64 -> 72 vs 88 real). Cuando la primera medición
+    carece de pot, la carrera está CENSURADA (ninguna medición a edad
+    >= 24 — el pico no está medido) y el vecino fwd más cercano con pot
+    está a distancia <= 2 versiones, se añade su pot en unión de máximo:
+    nunca baja un techo correcto y rescata los reales. Los gates están
+    validados por separado: sin ellos la unión EMPEORA el error (vecinos
+    lejanos arrastran euforia EA revisada; en carreras completas el ruido
+    se sistematiza). En la primera medición no existe vecino hacia atrás
+    por construcción — es la mínima versión del pid."""
     if SOFIFA is None:
         return None
     pm, _m = SOFIFA.match(name, birth_date)
@@ -87,6 +102,16 @@ def fifa_ceiling(name: str, birth_date: str | None) -> int | None:
     if age_m is not None:
         peak_est = (first["ovr"] or 0) - SOFIFA.curve_value(age_m)
         pot = max(pot, round(peak_est))
+    if not first.get("pot") and SOFIFA._carrera_censurada(pm):
+        vec = None
+        for v, mv in pm.meas.items():
+            if v <= first_v or not mv.get("pot"):
+                continue
+            d = v - first_v
+            if d <= 2 and (vec is None or d < vec[0]):
+                vec = (d, mv["pot"])
+        if vec is not None:
+            pot = max(pot, vec[1])
     if pot <= 0:
         return None
     return max(62, min(95, round(pot)))

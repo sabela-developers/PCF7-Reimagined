@@ -159,6 +159,66 @@ if (pack.error) {
     }
   }
 }
+/* slice I.8 (2026-12-12): el techo de cantera de los debutantes con carrera
+   censurada se rescata con la evidencia vecina — las filas v25 no traen pot
+   y la extrapolación de curva no distinguía al futuro crack (Comuzzo tenía
+   techo 71 cuando su pot real en FC26 es 86). Solo sin pot en la primera
+   medición, carrera censurada (sin medición a edad >=24) y vecino fwd a
+   distancia <=2 — validación hide-and-estimate y diseño en docs/ROADMAP.md
+   I.8. Las aserciones van sobre el pack servido: la cantera viaja en el
+   campo youth de cada club. */
+const cantera = await page.evaluate(async () => {
+  const out = {};
+  for (const stem of ['ESP-LL-2021-22', 'ITA-SA-2021-22']) {
+    const r = await fetch('/data/seasons/' + stem + '.json');
+    if (!r.ok) { out[stem] = { error: 'pack no servido: ' + r.status }; continue; }
+    const d = await r.json();
+    const hit = {};
+    let heurViol = 0;
+    for (const c of d.clubs) {
+      const esMad = (c.club_wikipedia_title || '').includes('Real Madrid');
+      for (const y of c.youth || []) {
+        if (y.potential_source === 'heuristica' && y.potential > 80) heurViol++;
+        if (y.name.includes('Jon Martín')) hit.jonmartin = y;
+        if (esMad && y.name.includes('Gonzalo García')) hit.gonzalo = y;
+        if (y.name.includes('Comuzzo')) hit.comuzzo = y;
+        if (y.name.includes('Yarek')) hit.yarek = y;
+      }
+    }
+    const rd = (y) => y && { pot: y.potential, src: y.potential_source, age: y.age_in_season };
+    out[stem] = { jonmartin: rd(hit.jonmartin), gonzalo: rd(hit.gonzalo), comuzzo: rd(hit.comuzzo), yarek: rd(hit.yarek), heurViol };
+  }
+  return out;
+});
+{
+  const esp = cantera['ESP-LL-2021-22'] || {};
+  const ita = cantera['ITA-SA-2021-22'] || {};
+  if (esp.error) errors.push(esp.error);
+  if (ita.error) errors.push(ita.error);
+  if (!esp.error && !ita.error) {
+    console.log('\n-- cantera servida (slice I.8) --');
+    console.log('  Jon Martín (Real Sociedad):', JSON.stringify(esp.jonmartin));
+    console.log('  Gonzalo García (Real Madrid):', JSON.stringify(esp.gonzalo));
+    console.log('  Yarek (Valencia):', JSON.stringify(esp.yarek));
+    console.log('  Comuzzo (Fiorentina):', JSON.stringify(ita.comuzzo));
+    if (!esp.jonmartin) errors.push('Jon Martín no está en la cantera de la Real Sociedad 2021/22 del pack');
+    else if (esp.jonmartin.pot < 82 || esp.jonmartin.pot > 86) {
+      errors.push(`Jon Martín pot=${esp.jonmartin.pot}: esperado ~84 (vecino FC26), no 72 de la curva simple`);
+    }
+    if (!esp.gonzalo) errors.push('Gonzalo García no está en la cantera del Real Madrid 2021/22 del pack');
+    else if (esp.gonzalo.pot < 80 || esp.gonzalo.pot > 84) {
+      errors.push(`Gonzalo García pot=${esp.gonzalo.pot}: esperado ~82 (vecino FC26), no 73 de la curva simple`);
+    }
+    if (!ita.comuzzo) errors.push('Comuzzo no está en la cantera de la Fiorentina 2021/22 del pack');
+    else if (ita.comuzzo.pot < 84 || ita.comuzzo.pot > 88) {
+      errors.push(`Comuzzo pot=${ita.comuzzo.pot}: esperado ~86 (pot real FC26), no 71 de la curva simple`);
+    }
+    // control de inercia de la heurística: nadie sin cobertura supera 80
+    if ((esp.heurViol || 0) + (ita.heurViol || 0) > 0) {
+      errors.push(`juveniles heurísticos por encima de 80 en los packs: esp=${esp.heurViol} ita=${ita.heurViol}`);
+    }
+  }
+}
 if (flat.max > 92) {
   errors.push(`la mejor media del Madrid es ${flat.max}: nadie debe superar ~92 en FC 25`);
 }

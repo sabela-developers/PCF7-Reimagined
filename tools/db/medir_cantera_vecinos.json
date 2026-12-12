@@ -1,0 +1,1995 @@
+{
+ "parte1_validacion": {
+  "poblacion": 43226,
+  "con_vecino": 26020,
+  "estimadores": {
+   "R0": {
+    "global": {
+     "n": 43226,
+     "mae": 3.06,
+     "sesgo": -1.33
+    },
+    "por_distancia": {
+     "d1": {
+      "n": 19703,
+      "mae": 3.05,
+      "sesgo": -1.47
+     },
+     "d2": {
+      "n": 3995,
+      "mae": 3.23,
+      "sesgo": -1.9
+     },
+     "d3+": {
+      "n": 2322,
+      "mae": 2.86,
+      "sesgo": -1.19
+     },
+     "sin_vecino": {
+      "n": 17206,
+      "mae": 3.07,
+      "sesgo": -1.06
+     }
+    },
+    "por_edad": {
+     "20-23": {
+      "n": 17575,
+      "mae": 3.23,
+      "sesgo": -2.4
+     },
+     "24+": {
+      "n": 10137,
+      "mae": 2.56,
+      "sesgo": 0.47
+     },
+     "<=19": {
+      "n": 15514,
+      "mae": 3.2,
+      "sesgo": -1.31
+     }
+    },
+    "por_completitud": {
+     "censurada": {
+      "n": 21434,
+      "mae": 3.22,
+      "sesgo": -1.83
+     },
+     "completa": {
+      "n": 21792,
+      "mae": 2.9,
+      "sesgo": -0.85
+     }
+    }
+   },
+   "R1": {
+    "global": {
+     "n": 43226,
+     "mae": 3.02,
+     "sesgo": 0.41
+    },
+    "por_distancia": {
+     "d1": {
+      "n": 19703,
+      "mae": 2.82,
+      "sesgo": 1.61
+     },
+     "d2": {
+      "n": 3995,
+      "mae": 3.29,
+      "sesgo": 0.98
+     },
+     "d3+": {
+      "n": 2322,
+      "mae": 3.85,
+      "sesgo": 0.13
+     },
+     "sin_vecino": {
+      "n": 17206,
+      "mae": 3.07,
+      "sesgo": -1.06
+     }
+    },
+    "por_edad": {
+     "20-23": {
+      "n": 17575,
+      "mae": 3.14,
+      "sesgo": -0.03
+     },
+     "24+": {
+      "n": 10137,
+      "mae": 2.63,
+      "sesgo": 1.29
+     },
+     "<=19": {
+      "n": 15514,
+      "mae": 3.13,
+      "sesgo": 0.32
+     }
+    },
+    "por_completitud": {
+     "censurada": {
+      "n": 21434,
+      "mae": 3.02,
+      "sesgo": -0.73
+     },
+     "completa": {
+      "n": 21792,
+      "mae": 3.02,
+      "sesgo": 1.53
+     }
+    }
+   },
+   "R2": {
+    "global": {
+     "n": 43226,
+     "mae": 3.02,
+     "sesgo": 0.64
+    },
+    "por_distancia": {
+     "d1": {
+      "n": 19703,
+      "mae": 2.92,
+      "sesgo": 1.93
+     },
+     "d2": {
+      "n": 3995,
+      "mae": 3.18,
+      "sesgo": 1.4
+     },
+     "d3+": {
+      "n": 2322,
+      "mae": 3.32,
+      "sesgo": 1.0
+     },
+     "sin_vecino": {
+      "n": 17206,
+      "mae": 3.07,
+      "sesgo": -1.06
+     }
+    },
+    "por_edad": {
+     "20-23": {
+      "n": 17575,
+      "mae": 3.08,
+      "sesgo": 0.06
+     },
+     "24+": {
+      "n": 10137,
+      "mae": 2.74,
+      "sesgo": 1.46
+     },
+     "<=19": {
+      "n": 15514,
+      "mae": 3.14,
+      "sesgo": 0.76
+     }
+    },
+    "por_completitud": {
+     "censurada": {
+      "n": 21434,
+      "mae": 3.01,
+      "sesgo": -0.51
+     },
+     "completa": {
+      "n": 21792,
+      "mae": 3.04,
+      "sesgo": 1.77
+     }
+    }
+   }
+  },
+  "cruce_distancia_completitud": {
+   "censurada|d1": {
+    "R0": {
+     "n": 6529,
+     "mae": 3.18,
+     "sesgo": -1.84
+    },
+    "R1": {
+     "n": 6529,
+     "mae": 2.46,
+     "sesgo": 0.75
+    },
+    "R2": {
+     "n": 6529,
+     "mae": 2.54,
+     "sesgo": 1.22
+    }
+   },
+   "censurada|d2": {
+    "R0": {
+     "n": 2002,
+     "mae": 3.43,
+     "sesgo": -2.33
+    },
+    "R1": {
+     "n": 2002,
+     "mae": 3.4,
+     "sesgo": 0.66
+    },
+    "R2": {
+     "n": 2002,
+     "mae": 3.2,
+     "sesgo": 1.21
+    }
+   },
+   "censurada|d3+": {
+    "R0": {
+     "n": 494,
+     "mae": 3.14,
+     "sesgo": -1.26
+    },
+    "R1": {
+     "n": 494,
+     "mae": 3.98,
+     "sesgo": -0.26
+    },
+    "R2": {
+     "n": 494,
+     "mae": 3.34,
+     "sesgo": 0.97
+    }
+   },
+   "completa|d1": {
+    "R0": {
+     "n": 13174,
+     "mae": 2.98,
+     "sesgo": -1.29
+    },
+    "R1": {
+     "n": 13174,
+     "mae": 3.0,
+     "sesgo": 2.03
+    },
+    "R2": {
+     "n": 13174,
+     "mae": 3.11,
+     "sesgo": 2.27
+    }
+   },
+   "completa|d2": {
+    "R0": {
+     "n": 1993,
+     "mae": 3.03,
+     "sesgo": -1.46
+    },
+    "R1": {
+     "n": 1993,
+     "mae": 3.18,
+     "sesgo": 1.3
+    },
+    "R2": {
+     "n": 1993,
+     "mae": 3.15,
+     "sesgo": 1.59
+    }
+   },
+   "completa|d3+": {
+    "R0": {
+     "n": 1828,
+     "mae": 2.78,
+     "sesgo": -1.17
+    },
+    "R1": {
+     "n": 1828,
+     "mae": 3.82,
+     "sesgo": 0.23
+    },
+    "R2": {
+     "n": 1828,
+     "mae": 3.32,
+     "sesgo": 1.01
+    }
+   }
+  },
+  "diag_pico_realizado_menos_pot_ea": {
+   "20-23": {
+    "n": 7731,
+    "mae": 4.65,
+    "sesgo": -1.64
+   },
+   "24+": {
+    "n": 10137,
+    "mae": 2.53,
+    "sesgo": -0.29
+   },
+   "<=19": {
+    "n": 3924,
+    "mae": 5.82,
+    "sesgo": -2.25
+   }
+  }
+ },
+ "parte1b_validacion_final": {
+  "poblacion": 43226,
+  "dist_max": 2,
+  "variantes": {
+   "V0": {
+    "global": {
+     "n": 43226,
+     "mae": 3.06,
+     "sesgo": -1.33
+    },
+    "union_muerde_en": 0,
+    "por_distancia": {
+     "d1": {
+      "n": 19703,
+      "mae": 3.05,
+      "sesgo": -1.47
+     },
+     "d2": {
+      "n": 3995,
+      "mae": 3.23,
+      "sesgo": -1.9
+     },
+     "d3+": {
+      "n": 2322,
+      "mae": 2.86,
+      "sesgo": -1.19
+     },
+     "sin_vecino": {
+      "n": 17206,
+      "mae": 3.07,
+      "sesgo": -1.06
+     }
+    },
+    "por_edad": {
+     "20-23": {
+      "n": 17575,
+      "mae": 3.23,
+      "sesgo": -2.4
+     },
+     "24+": {
+      "n": 10137,
+      "mae": 2.56,
+      "sesgo": 0.47
+     },
+     "<=19": {
+      "n": 15514,
+      "mae": 3.2,
+      "sesgo": -1.31
+     }
+    }
+   },
+   "V1": {
+    "global": {
+     "n": 43226,
+     "mae": 2.95,
+     "sesgo": -0.71
+    },
+    "union_muerde_en": 6092,
+    "por_distancia": {
+     "d1": {
+      "n": 19703,
+      "mae": 2.83,
+      "sesgo": -0.46
+     },
+     "d2": {
+      "n": 3995,
+      "mae": 3.12,
+      "sesgo": -0.12
+     },
+     "d3+": {
+      "n": 2322,
+      "mae": 2.86,
+      "sesgo": -1.19
+     },
+     "sin_vecino": {
+      "n": 17206,
+      "mae": 3.07,
+      "sesgo": -1.06
+     }
+    },
+    "por_edad": {
+     "20-23": {
+      "n": 17575,
+      "mae": 3.1,
+      "sesgo": -1.82
+     },
+     "24+": {
+      "n": 10137,
+      "mae": 2.56,
+      "sesgo": 0.47
+     },
+     "<=19": {
+      "n": 15514,
+      "mae": 3.05,
+      "sesgo": -0.21
+     }
+    }
+   },
+   "V2": {
+    "global": {
+     "n": 43226,
+     "mae": 2.96,
+     "sesgo": -0.68
+    },
+    "union_muerde_en": 6350,
+    "por_distancia": {
+     "d1": {
+      "n": 19703,
+      "mae": 2.83,
+      "sesgo": -0.46
+     },
+     "d2": {
+      "n": 3995,
+      "mae": 3.12,
+      "sesgo": -0.12
+     },
+     "d3+": {
+      "n": 2322,
+      "mae": 2.9,
+      "sesgo": -0.71
+     },
+     "sin_vecino": {
+      "n": 17206,
+      "mae": 3.07,
+      "sesgo": -1.06
+     }
+    },
+    "por_edad": {
+     "20-23": {
+      "n": 17575,
+      "mae": 3.1,
+      "sesgo": -1.8
+     },
+     "24+": {
+      "n": 10137,
+      "mae": 2.56,
+      "sesgo": 0.47
+     },
+     "<=19": {
+      "n": 15514,
+      "mae": 3.05,
+      "sesgo": -0.16
+     }
+    }
+   },
+   "V3": {
+    "global": {
+     "n": 43226,
+     "mae": 3.0,
+     "sesgo": 0.52
+    },
+    "union_muerde_en": 17112,
+    "por_distancia": {
+     "d1": {
+      "n": 19703,
+      "mae": 2.92,
+      "sesgo": 1.93
+     },
+     "d2": {
+      "n": 3995,
+      "mae": 3.18,
+      "sesgo": 1.4
+     },
+     "d3+": {
+      "n": 2322,
+      "mae": 2.86,
+      "sesgo": -1.19
+     },
+     "sin_vecino": {
+      "n": 17206,
+      "mae": 3.07,
+      "sesgo": -1.06
+     }
+    },
+    "por_edad": {
+     "20-23": {
+      "n": 17575,
+      "mae": 3.07,
+      "sesgo": -0.07
+     },
+     "24+": {
+      "n": 10137,
+      "mae": 2.69,
+      "sesgo": 1.36
+     },
+     "<=19": {
+      "n": 15514,
+      "mae": 3.12,
+      "sesgo": 0.64
+     }
+    }
+   }
+  }
+ },
+ "parte2_intake_union_incondicional": {
+  "qids_sofifa_en_intake": 44333,
+  "reproduccion": {
+   "total": 44333,
+   "divergencias": 0
+  },
+  "por_era_primera_medicion": {
+   "con_pot_primera": {
+    "juveniles": 23503,
+    "cambian": 0,
+    "diff_media": 0
+   },
+   "fifaindex_v5_14": {
+    "juveniles": 18736,
+    "cambian": 4965,
+    "diff_media": 4.4
+   },
+   "v15_20_sinpot": {
+    "juveniles": 1134,
+    "cambian": 866,
+    "diff_media": 4.27
+   },
+   "v25": {
+    "juveniles": 960,
+    "cambian": 635,
+    "diff_media": 5.86
+   }
+  },
+  "controles": {
+   "con_pot_primera": {
+    "n": 23503,
+    "cambian": 0
+   },
+   "sin_vecino": {
+    "n": 8906,
+    "cambian": 0
+   },
+   "clamp_95": 1,
+   "clamp_62": 0
+  },
+  "total_que_cambian": 6466,
+  "top_subidas": [
+   {
+    "qid": "Q313155",
+    "nombre": "Nicolas N'Koulou",
+    "first_v": 10,
+    "era": "fifaindex_v5_14",
+    "edad_first": 19,
+    "ovr_first": 39,
+    "techo_hoy": 62,
+    "techo_r2": 85,
+    "diff": 23,
+    "dist_vecino": 5,
+    "pot_vecino": 85,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q26522",
+    "nombre": "M'Baye Niang",
+    "first_v": 12,
+    "era": "fifaindex_v5_14",
+    "edad_first": 17,
+    "ovr_first": 39,
+    "techo_hoy": 62,
+    "techo_r2": 84,
+    "diff": 22,
+    "dist_vecino": 3,
+    "pot_vecino": 84,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q20492707",
+    "nombre": "Aitor Seguín",
+    "first_v": 6,
+    "era": "fifaindex_v5_14",
+    "edad_first": 22,
+    "ovr_first": 53,
+    "techo_hoy": 62,
+    "techo_r2": 83,
+    "diff": 21,
+    "dist_vecino": 10,
+    "pot_vecino": 83,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q49704",
+    "nombre": "Sergio Busquets",
+    "first_v": 9,
+    "era": "fifaindex_v5_14",
+    "edad_first": 20,
+    "ovr_first": 60,
+    "techo_hoy": 68,
+    "techo_r2": 89,
+    "diff": 21,
+    "dist_vecino": 6,
+    "pot_vecino": 89,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q295311",
+    "nombre": "Jefferson Farfán",
+    "first_v": 5,
+    "era": "fifaindex_v5_14",
+    "edad_first": 19,
+    "ovr_first": 52,
+    "techo_hoy": 63,
+    "techo_r2": 83,
+    "diff": 20,
+    "dist_vecino": 10,
+    "pot_vecino": 83,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q123736965",
+    "nombre": "Sydie Peck",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 53,
+    "techo_hoy": 62,
+    "techo_r2": 82,
+    "diff": 20,
+    "dist_vecino": 1,
+    "pot_vecino": 82,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q1925",
+    "nombre": "Yann M'Vila",
+    "first_v": 11,
+    "era": "fifaindex_v5_14",
+    "edad_first": 20,
+    "ovr_first": 39,
+    "techo_hoy": 62,
+    "techo_r2": 81,
+    "diff": 19,
+    "dist_vecino": 4,
+    "pot_vecino": 81,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q54084",
+    "nombre": "José Callejón",
+    "first_v": 9,
+    "era": "fifaindex_v5_14",
+    "edad_first": 21,
+    "ovr_first": 58,
+    "techo_hoy": 64,
+    "techo_r2": 83,
+    "diff": 19,
+    "dist_vecino": 6,
+    "pot_vecino": 83,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q299779",
+    "nombre": "Salvatore Sirigu",
+    "first_v": 9,
+    "era": "fifaindex_v5_14",
+    "edad_first": 21,
+    "ovr_first": 60,
+    "techo_hoy": 66,
+    "techo_r2": 85,
+    "diff": 19,
+    "dist_vecino": 6,
+    "pot_vecino": 85,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q438796",
+    "nombre": "Mapou Yanga-Mbiwa",
+    "first_v": 10,
+    "era": "fifaindex_v5_14",
+    "edad_first": 20,
+    "ovr_first": 39,
+    "techo_hoy": 62,
+    "techo_r2": 81,
+    "diff": 19,
+    "dist_vecino": 5,
+    "pot_vecino": 81,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q1255625",
+    "nombre": "Samuel Eto'o",
+    "first_v": 5,
+    "era": "fifaindex_v5_14",
+    "edad_first": 23,
+    "ovr_first": 45,
+    "techo_hoy": 62,
+    "techo_r2": 81,
+    "diff": 19,
+    "dist_vecino": 10,
+    "pot_vecino": 81,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q310817",
+    "nombre": "Danny",
+    "first_v": 5,
+    "era": "fifaindex_v5_14",
+    "edad_first": 21,
+    "ovr_first": 57,
+    "techo_hoy": 63,
+    "techo_r2": 82,
+    "diff": 19,
+    "dist_vecino": 10,
+    "pot_vecino": 82,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q313082",
+    "nombre": "Diego Alves",
+    "first_v": 7,
+    "era": "fifaindex_v5_14",
+    "edad_first": 21,
+    "ovr_first": 49,
+    "techo_hoy": 62,
+    "techo_r2": 81,
+    "diff": 19,
+    "dist_vecino": 8,
+    "pot_vecino": 81,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q26517",
+    "nombre": "Luis Suárez",
+    "first_v": 7,
+    "era": "fifaindex_v5_14",
+    "edad_first": 19,
+    "ovr_first": 61,
+    "techo_hoy": 72,
+    "techo_r2": 91,
+    "diff": 19,
+    "dist_vecino": 8,
+    "pot_vecino": 91,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q123352800",
+    "nombre": "Javi Rodríguez",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 21,
+    "ovr_first": 57,
+    "techo_hoy": 63,
+    "techo_r2": 82,
+    "diff": 19,
+    "dist_vecino": 1,
+    "pot_vecino": 82,
+    "carrera_completa": false
+   }
+  ],
+  "cambios_v25": [
+   {
+    "qid": "Q123736965",
+    "nombre": "Sydie Peck",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 53,
+    "techo_hoy": 62,
+    "techo_r2": 82,
+    "diff": 20,
+    "dist_vecino": 1,
+    "pot_vecino": 82,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q123352800",
+    "nombre": "Javi Rodríguez",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 21,
+    "ovr_first": 57,
+    "techo_hoy": 63,
+    "techo_r2": 82,
+    "diff": 19,
+    "dist_vecino": 1,
+    "pot_vecino": 82,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q106766381",
+    "nombre": "Marino Hinestroza",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 22,
+    "ovr_first": 60,
+    "techo_hoy": 65,
+    "techo_r2": 81,
+    "diff": 16,
+    "dist_vecino": 1,
+    "pot_vecino": 81,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q123698330",
+    "nombre": "Mikel Jauregizar",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 64,
+    "techo_hoy": 72,
+    "techo_r2": 88,
+    "diff": 16,
+    "dist_vecino": 1,
+    "pot_vecino": 88,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q122979479",
+    "nombre": "Pietro Comuzzo",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 19,
+    "ovr_first": 60,
+    "techo_hoy": 71,
+    "techo_r2": 86,
+    "diff": 15,
+    "dist_vecino": 1,
+    "pot_vecino": 86,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q128424232",
+    "nombre": "Erik Kojzek",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 18,
+    "ovr_first": 52,
+    "techo_hoy": 66,
+    "techo_r2": 81,
+    "diff": 15,
+    "dist_vecino": 1,
+    "pot_vecino": 81,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q70000612",
+    "nombre": "Federico Bonini",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 23,
+    "ovr_first": 53,
+    "techo_hoy": 62,
+    "techo_r2": 76,
+    "diff": 14,
+    "dist_vecino": 1,
+    "pot_vecino": 76,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q107035469",
+    "nombre": "Luca Sirch",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 25,
+    "ovr_first": 59,
+    "techo_hoy": 62,
+    "techo_r2": 76,
+    "diff": 14,
+    "dist_vecino": 1,
+    "pot_vecino": 76,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q112988067",
+    "nombre": "Promise David",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 23,
+    "ovr_first": 63,
+    "techo_hoy": 66,
+    "techo_r2": 80,
+    "diff": 14,
+    "dist_vecino": 1,
+    "pot_vecino": 80,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q125337993",
+    "nombre": "Šimun Hrgović",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 60,
+    "techo_hoy": 68,
+    "techo_r2": 82,
+    "diff": 14,
+    "dist_vecino": 1,
+    "pot_vecino": 82,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q133248582",
+    "nombre": "Gora Diouf",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 55,
+    "techo_hoy": 63,
+    "techo_r2": 77,
+    "diff": 14,
+    "dist_vecino": 1,
+    "pot_vecino": 77,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q47105682",
+    "nombre": "Yazan Al-Arab",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 28,
+    "ovr_first": 62,
+    "techo_hoy": 62,
+    "techo_r2": 75,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 75,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q113510252",
+    "nombre": "Joaquin Seys",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 19,
+    "ovr_first": 62,
+    "techo_hoy": 73,
+    "techo_r2": 86,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 86,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q114162918",
+    "nombre": "Jovan Mijatović",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 19,
+    "ovr_first": 50,
+    "techo_hoy": 62,
+    "techo_r2": 75,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 75,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q124286804",
+    "nombre": "Jeremía Recoba",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 61,
+    "techo_hoy": 69,
+    "techo_r2": 82,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 82,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q123594643",
+    "nombre": "John Paul Dembe",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 19,
+    "ovr_first": 53,
+    "techo_hoy": 64,
+    "techo_r2": 77,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 77,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q125131571",
+    "nombre": "Christantus Uche",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 21,
+    "ovr_first": 65,
+    "techo_hoy": 71,
+    "techo_r2": 84,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 84,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q133544785",
+    "nombre": "Victor Halvorsen",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 57,
+    "techo_hoy": 65,
+    "techo_r2": 78,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 78,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q123090257",
+    "nombre": "Zavier Gozo",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 17,
+    "ovr_first": 49,
+    "techo_hoy": 66,
+    "techo_r2": 79,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 79,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q128153382",
+    "nombre": "Emmanuel Agyemang",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 52,
+    "techo_hoy": 62,
+    "techo_r2": 75,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 75,
+    "carrera_completa": false
+   }
+  ],
+  "cambios_fifaindex": [
+   {
+    "qid": "Q313155",
+    "nombre": "Nicolas N'Koulou",
+    "first_v": 10,
+    "era": "fifaindex_v5_14",
+    "edad_first": 19,
+    "ovr_first": 39,
+    "techo_hoy": 62,
+    "techo_r2": 85,
+    "diff": 23,
+    "dist_vecino": 5,
+    "pot_vecino": 85,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q26522",
+    "nombre": "M'Baye Niang",
+    "first_v": 12,
+    "era": "fifaindex_v5_14",
+    "edad_first": 17,
+    "ovr_first": 39,
+    "techo_hoy": 62,
+    "techo_r2": 84,
+    "diff": 22,
+    "dist_vecino": 3,
+    "pot_vecino": 84,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q20492707",
+    "nombre": "Aitor Seguín",
+    "first_v": 6,
+    "era": "fifaindex_v5_14",
+    "edad_first": 22,
+    "ovr_first": 53,
+    "techo_hoy": 62,
+    "techo_r2": 83,
+    "diff": 21,
+    "dist_vecino": 10,
+    "pot_vecino": 83,
+    "carrera_completa": false
+   },
+   {
+    "qid": "Q49704",
+    "nombre": "Sergio Busquets",
+    "first_v": 9,
+    "era": "fifaindex_v5_14",
+    "edad_first": 20,
+    "ovr_first": 60,
+    "techo_hoy": 68,
+    "techo_r2": 89,
+    "diff": 21,
+    "dist_vecino": 6,
+    "pot_vecino": 89,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q295311",
+    "nombre": "Jefferson Farfán",
+    "first_v": 5,
+    "era": "fifaindex_v5_14",
+    "edad_first": 19,
+    "ovr_first": 52,
+    "techo_hoy": 63,
+    "techo_r2": 83,
+    "diff": 20,
+    "dist_vecino": 10,
+    "pot_vecino": 83,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q1925",
+    "nombre": "Yann M'Vila",
+    "first_v": 11,
+    "era": "fifaindex_v5_14",
+    "edad_first": 20,
+    "ovr_first": 39,
+    "techo_hoy": 62,
+    "techo_r2": 81,
+    "diff": 19,
+    "dist_vecino": 4,
+    "pot_vecino": 81,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q54084",
+    "nombre": "José Callejón",
+    "first_v": 9,
+    "era": "fifaindex_v5_14",
+    "edad_first": 21,
+    "ovr_first": 58,
+    "techo_hoy": 64,
+    "techo_r2": 83,
+    "diff": 19,
+    "dist_vecino": 6,
+    "pot_vecino": 83,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q299779",
+    "nombre": "Salvatore Sirigu",
+    "first_v": 9,
+    "era": "fifaindex_v5_14",
+    "edad_first": 21,
+    "ovr_first": 60,
+    "techo_hoy": 66,
+    "techo_r2": 85,
+    "diff": 19,
+    "dist_vecino": 6,
+    "pot_vecino": 85,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q438796",
+    "nombre": "Mapou Yanga-Mbiwa",
+    "first_v": 10,
+    "era": "fifaindex_v5_14",
+    "edad_first": 20,
+    "ovr_first": 39,
+    "techo_hoy": 62,
+    "techo_r2": 81,
+    "diff": 19,
+    "dist_vecino": 5,
+    "pot_vecino": 81,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q1255625",
+    "nombre": "Samuel Eto'o",
+    "first_v": 5,
+    "era": "fifaindex_v5_14",
+    "edad_first": 23,
+    "ovr_first": 45,
+    "techo_hoy": 62,
+    "techo_r2": 81,
+    "diff": 19,
+    "dist_vecino": 10,
+    "pot_vecino": 81,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q310817",
+    "nombre": "Danny",
+    "first_v": 5,
+    "era": "fifaindex_v5_14",
+    "edad_first": 21,
+    "ovr_first": 57,
+    "techo_hoy": 63,
+    "techo_r2": 82,
+    "diff": 19,
+    "dist_vecino": 10,
+    "pot_vecino": 82,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q313082",
+    "nombre": "Diego Alves",
+    "first_v": 7,
+    "era": "fifaindex_v5_14",
+    "edad_first": 21,
+    "ovr_first": 49,
+    "techo_hoy": 62,
+    "techo_r2": 81,
+    "diff": 19,
+    "dist_vecino": 8,
+    "pot_vecino": 81,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q26517",
+    "nombre": "Luis Suárez",
+    "first_v": 7,
+    "era": "fifaindex_v5_14",
+    "edad_first": 19,
+    "ovr_first": 61,
+    "techo_hoy": 72,
+    "techo_r2": 91,
+    "diff": 19,
+    "dist_vecino": 8,
+    "pot_vecino": 91,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q1930695",
+    "nombre": "Paul-José M'Poku",
+    "first_v": 12,
+    "era": "fifaindex_v5_14",
+    "edad_first": 19,
+    "ovr_first": 39,
+    "techo_hoy": 62,
+    "techo_r2": 80,
+    "diff": 18,
+    "dist_vecino": 3,
+    "pot_vecino": 80,
+    "carrera_completa": true
+   },
+   {
+    "qid": "Q918473",
+    "nombre": "Emmanuel Emenike",
+    "first_v": 11,
+    "era": "fifaindex_v5_14",
+    "edad_first": 23,
+    "ovr_first": 63,
+    "techo_hoy": 66,
+    "techo_r2": 84,
+    "diff": 18,
+    "dist_vecino": 4,
+    "pot_vecino": 84,
+    "carrera_completa": true
+   }
+  ]
+ },
+ "parte2b_intake_regla_final": {
+  "qids": 44333,
+  "total_que_cambian": 674,
+  "por_era": {
+   "con_pot_primera": {
+    "juveniles": 23503,
+    "cambian": 0,
+    "diff_media": 0
+   },
+   "fifaindex_v5_14": {
+    "juveniles": 18736,
+    "cambian": 75,
+    "diff_media": 3.33
+   },
+   "v15_20_sinpot": {
+    "juveniles": 1134,
+    "cambian": 91,
+    "diff_media": 4.02
+   },
+   "v25": {
+    "juveniles": 960,
+    "cambian": 508,
+    "diff_media": 6.17
+   }
+  },
+  "controles": {
+   "con_pot_primera": {
+    "n": 23503,
+    "cambian": 0
+   },
+   "sin_vecino": {
+    "n": 8906,
+    "cambian": 0
+   },
+   "completa_cerca": {
+    "n": 3089,
+    "cambian": 0
+   },
+   "censurada_lejos": {
+    "n": 128,
+    "cambian": 0
+   }
+  },
+  "top_subidas": [
+   {
+    "qid": "Q123736965",
+    "nombre": "Sydie Peck",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 53,
+    "techo_hoy": 62,
+    "techo_v1": 82,
+    "diff": 20,
+    "dist_vecino": 1,
+    "pot_vecino": 82
+   },
+   {
+    "qid": "Q123352800",
+    "nombre": "Javi Rodríguez",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 21,
+    "ovr_first": 57,
+    "techo_hoy": 63,
+    "techo_v1": 82,
+    "diff": 19,
+    "dist_vecino": 1,
+    "pot_vecino": 82
+   },
+   {
+    "qid": "Q106766381",
+    "nombre": "Marino Hinestroza",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 22,
+    "ovr_first": 60,
+    "techo_hoy": 65,
+    "techo_v1": 81,
+    "diff": 16,
+    "dist_vecino": 1,
+    "pot_vecino": 81
+   },
+   {
+    "qid": "Q123698330",
+    "nombre": "Mikel Jauregizar",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 64,
+    "techo_hoy": 72,
+    "techo_v1": 88,
+    "diff": 16,
+    "dist_vecino": 1,
+    "pot_vecino": 88
+   },
+   {
+    "qid": "Q122979479",
+    "nombre": "Pietro Comuzzo",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 19,
+    "ovr_first": 60,
+    "techo_hoy": 71,
+    "techo_v1": 86,
+    "diff": 15,
+    "dist_vecino": 1,
+    "pot_vecino": 86
+   },
+   {
+    "qid": "Q128424232",
+    "nombre": "Erik Kojzek",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 18,
+    "ovr_first": 52,
+    "techo_hoy": 66,
+    "techo_v1": 81,
+    "diff": 15,
+    "dist_vecino": 1,
+    "pot_vecino": 81
+   },
+   {
+    "qid": "Q70000612",
+    "nombre": "Federico Bonini",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 23,
+    "ovr_first": 53,
+    "techo_hoy": 62,
+    "techo_v1": 76,
+    "diff": 14,
+    "dist_vecino": 1,
+    "pot_vecino": 76
+   },
+   {
+    "qid": "Q112988067",
+    "nombre": "Promise David",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 23,
+    "ovr_first": 63,
+    "techo_hoy": 66,
+    "techo_v1": 80,
+    "diff": 14,
+    "dist_vecino": 1,
+    "pot_vecino": 80
+   },
+   {
+    "qid": "Q125337993",
+    "nombre": "Šimun Hrgović",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 60,
+    "techo_hoy": 68,
+    "techo_v1": 82,
+    "diff": 14,
+    "dist_vecino": 1,
+    "pot_vecino": 82
+   },
+   {
+    "qid": "Q133248582",
+    "nombre": "Gora Diouf",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 55,
+    "techo_hoy": 63,
+    "techo_v1": 77,
+    "diff": 14,
+    "dist_vecino": 1,
+    "pot_vecino": 77
+   },
+   {
+    "qid": "Q113510252",
+    "nombre": "Joaquin Seys",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 19,
+    "ovr_first": 62,
+    "techo_hoy": 73,
+    "techo_v1": 86,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 86
+   },
+   {
+    "qid": "Q114162918",
+    "nombre": "Jovan Mijatović",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 19,
+    "ovr_first": 50,
+    "techo_hoy": 62,
+    "techo_v1": 75,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 75
+   },
+   {
+    "qid": "Q124286804",
+    "nombre": "Jeremía Recoba",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 61,
+    "techo_hoy": 69,
+    "techo_v1": 82,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 82
+   },
+   {
+    "qid": "Q123594643",
+    "nombre": "John Paul Dembe",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 19,
+    "ovr_first": 53,
+    "techo_hoy": 64,
+    "techo_v1": 77,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 77
+   },
+   {
+    "qid": "Q125131571",
+    "nombre": "Christantus Uche",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 21,
+    "ovr_first": 65,
+    "techo_hoy": 71,
+    "techo_v1": 84,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 84
+   },
+   {
+    "qid": "Q133544785",
+    "nombre": "Victor Halvorsen",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 57,
+    "techo_hoy": 65,
+    "techo_v1": 78,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 78
+   },
+   {
+    "qid": "Q123090257",
+    "nombre": "Zavier Gozo",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 17,
+    "ovr_first": 49,
+    "techo_hoy": 66,
+    "techo_v1": 79,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 79
+   },
+   {
+    "qid": "Q128153382",
+    "nombre": "Emmanuel Agyemang",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 20,
+    "ovr_first": 52,
+    "techo_hoy": 62,
+    "techo_v1": 75,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 75
+   },
+   {
+    "qid": "Q130539491",
+    "nombre": "Shin Min-ha",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 18,
+    "ovr_first": 53,
+    "techo_hoy": 67,
+    "techo_v1": 80,
+    "diff": 13,
+    "dist_vecino": 1,
+    "pot_vecino": 80
+   },
+   {
+    "qid": "Q124080277",
+    "nombre": "Richard Kone",
+    "first_v": 25,
+    "era": "v25",
+    "edad_first": 21,
+    "ovr_first": 60,
+    "techo_hoy": 66,
+    "techo_v1": 78,
+    "diff": 12,
+    "dist_vecino": 1,
+    "pot_vecino": 78
+   }
+  ],
+  "diag_fifaindex_gap": {
+   "n": 16913,
+   "gap_medio": 0.9,
+   "negativo_o_cero": 8856,
+   "1a3": 3221,
+   "4a6": 2275,
+   "7a10": 1710,
+   "mas10": 851
+  },
+  "diag_fifaindex_top_infravalorados": [
+   {
+    "nombre": "N'Golo Kanté",
+    "first_v": 14,
+    "edad_first": 23,
+    "ovr_first": 39,
+    "techo_hoy": 62,
+    "pico_realizado": 90,
+    "gap": 28
+   },
+   {
+    "nombre": "Federico Marchetti",
+    "first_v": 5,
+    "edad_first": 21,
+    "ovr_first": 56,
+    "techo_hoy": 62,
+    "pico_realizado": 84,
+    "gap": 22
+   },
+   {
+    "nombre": "John Mensah",
+    "first_v": 5,
+    "edad_first": 26,
+    "ovr_first": 61,
+    "techo_hoy": 62,
+    "pico_realizado": 84,
+    "gap": 22
+   },
+   {
+    "nombre": "Sergio Busquets",
+    "first_v": 9,
+    "edad_first": 20,
+    "ovr_first": 60,
+    "techo_hoy": 68,
+    "pico_realizado": 89,
+    "gap": 21
+   },
+   {
+    "nombre": "Steven Nzonzi",
+    "first_v": 10,
+    "edad_first": 20,
+    "ovr_first": 39,
+    "techo_hoy": 62,
+    "pico_realizado": 83,
+    "gap": 21
+   },
+   {
+    "nombre": "Jefferson Farfán",
+    "first_v": 5,
+    "edad_first": 19,
+    "ovr_first": 52,
+    "techo_hoy": 63,
+    "pico_realizado": 84,
+    "gap": 21
+   },
+   {
+    "nombre": "Steve Mandanda",
+    "first_v": 5,
+    "edad_first": 19,
+    "ovr_first": 53,
+    "techo_hoy": 64,
+    "pico_realizado": 85,
+    "gap": 21
+   },
+   {
+    "nombre": "Danny",
+    "first_v": 5,
+    "edad_first": 21,
+    "ovr_first": 57,
+    "techo_hoy": 63,
+    "pico_realizado": 84,
+    "gap": 21
+   },
+   {
+    "nombre": "Diego Alves",
+    "first_v": 7,
+    "edad_first": 21,
+    "ovr_first": 49,
+    "techo_hoy": 62,
+    "pico_realizado": 83,
+    "gap": 21
+   },
+   {
+    "nombre": "Adil Rami",
+    "first_v": 8,
+    "edad_first": 21,
+    "ovr_first": 55,
+    "techo_hoy": 62,
+    "pico_realizado": 83,
+    "gap": 21
+   },
+   {
+    "nombre": "Luka Modrić",
+    "first_v": 7,
+    "edad_first": 20,
+    "ovr_first": 62,
+    "techo_hoy": 70,
+    "pico_realizado": 91,
+    "gap": 21
+   },
+   {
+    "nombre": "Stéphane Sessègnon",
+    "first_v": 5,
+    "edad_first": 20,
+    "ovr_first": 52,
+    "techo_hoy": 62,
+    "pico_realizado": 83,
+    "gap": 21
+   },
+   {
+    "nombre": "José Fonte",
+    "first_v": 6,
+    "edad_first": 21,
+    "ovr_first": 55,
+    "techo_hoy": 62,
+    "pico_realizado": 83,
+    "gap": 21
+   },
+   {
+    "nombre": "Alessandro Diamanti",
+    "first_v": 5,
+    "edad_first": 21,
+    "ovr_first": 53,
+    "techo_hoy": 62,
+    "pico_realizado": 83,
+    "gap": 21
+   },
+   {
+    "nombre": "Yassine Bounou",
+    "first_v": 13,
+    "edad_first": 22,
+    "ovr_first": 60,
+    "techo_hoy": 65,
+    "pico_realizado": 85,
+    "gap": 20
+   }
+  ]
+ },
+ "parte3_packs": {
+  "packs_escaneados": 1358,
+  "entradas_youth_totales": 49822,
+  "entradas_que_cambian": 950,
+  "por_era_pack": {
+   "2004-2013": {
+    "entradas_que_cambian": 151,
+    "diff_media": 3.34,
+    "suben6plus": 20
+   },
+   "2014-2022": {
+    "entradas_que_cambian": 709,
+    "diff_media": 5.89,
+    "suben6plus": 369
+   },
+   "2023-2025": {
+    "entradas_que_cambian": 90,
+    "diff_media": 6.06,
+    "suben6plus": 45
+   }
+  },
+  "reconocibles": [
+   {
+    "pack": "AUT-L1-2021-22.json",
+    "club": "Wolfsberger AC",
+    "jugador": "Erik Kojzek",
+    "edad": 15,
+    "pot_hoy": 66,
+    "pot_r2": 81,
+    "diff": 15,
+    "first_v": 25
+   },
+   {
+    "pack": "AUT-L1-2022-23.json",
+    "club": "Wolfsberger AC",
+    "jugador": "Erik Kojzek",
+    "edad": 16,
+    "pot_hoy": 66,
+    "pot_r2": 81,
+    "diff": 15,
+    "first_v": 25
+   },
+   {
+    "pack": "AUT-L1-2023-24.json",
+    "club": "Wolfsberger AC",
+    "jugador": "Erik Kojzek",
+    "edad": 17,
+    "pot_hoy": 66,
+    "pot_r2": 81,
+    "diff": 15,
+    "first_v": 25
+   },
+   {
+    "pack": "ITA-SA-2020-21.json",
+    "club": "ACF Fiorentina",
+    "jugador": "Pietro Comuzzo",
+    "edad": 15,
+    "pot_hoy": 71,
+    "pot_r2": 86,
+    "diff": 15,
+    "first_v": 25
+   },
+   {
+    "pack": "ITA-SA-2021-22.json",
+    "club": "ACF Fiorentina",
+    "jugador": "Pietro Comuzzo",
+    "edad": 16,
+    "pot_hoy": 71,
+    "pot_r2": 86,
+    "diff": 15,
+    "first_v": 25
+   },
+   {
+    "pack": "ITA-SA-2022-23.json",
+    "club": "ACF Fiorentina",
+    "jugador": "Pietro Comuzzo",
+    "edad": 17,
+    "pot_hoy": 71,
+    "pot_r2": 86,
+    "diff": 15,
+    "first_v": 25
+   },
+   {
+    "pack": "HRV-L1-2020-21.json",
+    "club": "HNK Hajduk Split",
+    "jugador": "Šimun Hrgović",
+    "edad": 16,
+    "pot_hoy": 68,
+    "pot_r2": 82,
+    "diff": 14,
+    "first_v": 25
+   },
+   {
+    "pack": "HRV-L1-2021-22.json",
+    "club": "HNK Hajduk Split",
+    "jugador": "Šimun Hrgović",
+    "edad": 17,
+    "pot_hoy": 68,
+    "pot_r2": 82,
+    "diff": 14,
+    "first_v": 25
+   },
+   {
+    "pack": "HRV-L1-2022-23.json",
+    "club": "HNK Hajduk Split",
+    "jugador": "Šimun Hrgović",
+    "edad": 18,
+    "pot_hoy": 68,
+    "pot_r2": 82,
+    "diff": 14,
+    "first_v": 25
+   },
+   {
+    "pack": "AUT-L1-2021-22.json",
+    "club": "Wolfsberger AC",
+    "jugador": "Emmanuel Agyemang",
+    "edad": 17,
+    "pot_hoy": 62,
+    "pot_r2": 75,
+    "diff": 13,
+    "first_v": 25
+   },
+   {
+    "pack": "AUT-L1-2022-23.json",
+    "club": "Wolfsberger AC",
+    "jugador": "Emmanuel Agyemang",
+    "edad": 18,
+    "pot_hoy": 62,
+    "pot_r2": 75,
+    "diff": 13,
+    "first_v": 25
+   },
+   {
+    "pack": "AUT-L1-2023-24.json",
+    "club": "Wolfsberger AC",
+    "jugador": "Emmanuel Agyemang",
+    "edad": 19,
+    "pot_hoy": 62,
+    "pot_r2": 75,
+    "diff": 13,
+    "first_v": 25
+   },
+   {
+    "pack": "KOR-L1-2021-22.json",
+    "club": "Gangwon FC",
+    "jugador": "Shin Min-ha",
+    "edad": 15,
+    "pot_hoy": 67,
+    "pot_r2": 80,
+    "diff": 13,
+    "first_v": 25
+   },
+   {
+    "pack": "KOR-L1-2022-23.json",
+    "club": "Gangwon FC",
+    "jugador": "Shin Min-ha",
+    "edad": 16,
+    "pot_hoy": 67,
+    "pot_r2": 80,
+    "diff": 13,
+    "first_v": 25
+   },
+   {
+    "pack": "KOR-L1-2023-24.json",
+    "club": "Gangwon FC",
+    "jugador": "Shin Min-ha",
+    "edad": 17,
+    "pot_hoy": 67,
+    "pot_r2": 80,
+    "diff": 13,
+    "first_v": 25
+   },
+   {
+    "pack": "URY-L1-2020-21.json",
+    "club": "Club Nacional de Football",
+    "jugador": "Jeremía Recoba",
+    "edad": 16,
+    "pot_hoy": 69,
+    "pot_r2": 82,
+    "diff": 13,
+    "first_v": 25
+   },
+   {
+    "pack": "URY-L1-2021-22.json",
+    "club": "Club Nacional de Football",
+    "jugador": "Jeremía Recoba",
+    "edad": 17,
+    "pot_hoy": 69,
+    "pot_r2": 82,
+    "diff": 13,
+    "first_v": 25
+   },
+   {
+    "pack": "URY-L1-2022-23.json",
+    "club": "Club Nacional de Football",
+    "jugador": "Jeremía Recoba",
+    "edad": 18,
+    "pot_hoy": 69,
+    "pot_r2": 82,
+    "diff": 13,
+    "first_v": 25
+   },
+   {
+    "pack": "BEL-PL-2018-19.json",
+    "club": "Royal Charleroi SC",
+    "jugador": "Fabio Ferraro",
+    "edad": 15,
+    "pot_hoy": 64,
+    "pot_r2": 76,
+    "diff": 12,
+    "first_v": 25
+   },
+   {
+    "pack": "BEL-PL-2019-20.json",
+    "club": "Royal Charleroi SC",
+    "jugador": "Fabio Ferraro",
+    "edad": 16,
+    "pot_hoy": 64,
+    "pot_r2": 76,
+    "diff": 12,
+    "first_v": 25
+   },
+   {
+    "pack": "BEL-PL-2020-21.json",
+    "club": "KRC Genk",
+    "jugador": "Kamiel Van de Perre",
+    "edad": 16,
+    "pot_hoy": 62,
+    "pot_r2": 74,
+    "diff": 12,
+    "first_v": 25
+   },
+   {
+    "pack": "BEL-PL-2020-21.json",
+    "club": "Royal Charleroi SC",
+    "jugador": "Fabio Ferraro",
+    "edad": 17,
+    "pot_hoy": 64,
+    "pot_r2": 76,
+    "diff": 12,
+    "first_v": 25
+   },
+   {
+    "pack": "DNK-L1-2019-20.json",
+    "club": "Sønderjyske Fodbold",
+    "jugador": "Lukas Björklund",
+    "edad": 15,
+    "pot_hoy": 64,
+    "pot_r2": 76,
+    "diff": 12,
+    "first_v": 25
+   },
+   {
+    "pack": "DNK-L1-2020-21.json",
+    "club": "Sønderjyske Fodbold",
+    "jugador": "Lukas Björklund",
+    "edad": 16,
+    "pot_hoy": 64,
+    "pot_r2": 76,
+    "diff": 12,
+    "first_v": 25
+   },
+   {
+    "pack": "DNK-L1-2021-22.json",
+    "club": "F.C. Copenhagen",
+    "jugador": "Amin Chiakha",
+    "edad": 15,
+    "pot_hoy": 68,
+    "pot_r2": 80,
+    "diff": 12,
+    "first_v": 25
+   }
+  ]
+ },
+ "materialidad_v25": {
+  "first_v25_en_indice": 1986,
+  "first_v25_en_cantera_packs": 505,
+  "por_temporada": {
+   "2008-09": 3,
+   "2009-10": 5,
+   "2010-11": 5,
+   "2011-12": 6,
+   "2012-13": 9,
+   "2013-14": 9,
+   "2014-15": 13,
+   "2015-16": 19,
+   "2016-17": 34,
+   "2017-18": 48,
+   "2018-19": 80,
+   "2019-20": 116,
+   "2020-21": 196,
+   "2021-22": 287,
+   "2022-23": 226,
+   "2023-24": 111,
+   "2024-25": 8,
+   "2025-26": 2
+  }
+ }
+}

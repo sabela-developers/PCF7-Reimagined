@@ -131,7 +131,13 @@ en  — leerlo antes de tocar el manager.
   reales FC 24+ directas (evidencia del ladrillo FC 24+: Mbappé 91,
   Bellingham/Vinícius 90, Yamal 81 en el pack; nadie >92). OJO: Yamal con
   81 NO sale en el mercado en juego (tope 12 mejores/4 por posición); su
-  sanidad se verifica en el pack servido.
+  sanidad se verifica en el pack servido. ACTUALIZADO 2026-12-12 tarde
+  (slice I.8, techo de cantera con evidencia vecina): verifica además los
+  potenciales de cantera en los packs servidos ESP-LL-2021-22 e
+  ITA-SA-2021-22 — Jon Martín ~84 (Real Sociedad), Gonzalo García ~82
+  (Real Madrid), Comuzzo ~86 (Fiorentina), Yarek de evidencia — más el
+  control de ningún juvenil heurístico >80; conserva las aserciones I.7
+  (Yamal 95/Endrick 91/Güler 88/Lewandowski control).
 - `node tools/visual/smoke-ficha.mjs` — e2e del spec de perfiles: ficha de
   jugador con descripción por hechos (Raúl/Figo 2000/01), edad correcta de la
   temporada, sin spoilers (años ≤ inicio), cambio de idioma en caliente.

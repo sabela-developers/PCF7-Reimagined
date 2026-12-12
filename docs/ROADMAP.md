@@ -766,6 +766,150 @@ Evidencia end-to-end tras la regeneración completa de la cadena:
   íntegramente pipeline offline). `youth_intake.py` tampoco: su candidato
   medido queda como siguiente pieza (ver la nota de la sección).
 
+### I.8 Diseño del slice del techo de cantera con evidencia vecina (cerrado ANTES del código, 2026-12-12 tarde)
+
+**Materialidad en juego medida primero** (sonda
+`tools/db/medir_cantera_vecinos.py`, JSON homónimo + `_cambios.json`): de
+los 1986 jugadores del índice con primera medición en v25, **505 están
+realmente en las canteras de los packs** (ventana de debut T+1..T+3, edad
+≤22, ligas del registro), distribuidos por temporada de cantera con pico en
+2021-22 (287 entradas) y 2022-23 (226) — exactamente las eras de pack donde
+sus ventanas de debut caen. En juego el techo muerde dos veces: la media de
+debut del juvenil es `round(potential × 0.75) − 4 + ruido` (evolution.js
+`debutMed` — Comuzzo debutaría en ~49 con techo 71 vs ~60 con techo 86, la
+diferencia entre un donadie y una perla real) y el `potencial_max` ancla el
+crecimiento de toda la carrera. La reproducción exacta del techo de
+producción quedó verificada antes de medir nada más: **0/44333
+divergencias** entre la sonda y `youth_intake.json`.
+
+**Diferencia estructural con I.7 medida y documentada**: en
+`fifa_ceiling` el ancla es SIEMPRE la primera medición del pid (mínima
+versión), así que no existe medición hacia atrás — la evidencia vecina
+posible es solo fwd, la más cercana con pot; la interpolación fwd+bwd de
+I.7 degenera a «fwd más cercano» por construcción. Pregunta de diseño del
+relevo (¿vecina más cercana a la primera medición o ponderar distancia?):
+respondida con datos. El gap entre la temporada de cantera y la primera
+medición es amplio (debut_year 2024±2 para el grueso, pero cola de
+inclusiones tardías de EA: debut 2014 y primera medición v25) — pero el
+techo es un número de escala carrera, no indexado en el tiempo, y la
+validación demuestra que la calidad de la evidencia se degrada con la
+distancia EN VERSIONES al ancla, no con el gap de cantera: la vecina
+correcta es la más cercana a la primera medición, sin más ponderación.
+
+**La validación condenó la unión incondicional y validó los dos gates por
+separado** (hide-and-estimate no circular, población de 43226 primeras
+mediciones con pot real ocultado; error contra el pot ocultado):
+
+    cruce distancia x completitud (MAE R0 producción -> unión R2):
+      censurada|d1:  3.18/-1.84 -> 2.54/+1.22   MEJORA CLARA (n=6529)
+      censurada|d2:  3.43/-2.33 -> 3.20/+1.21   mejora      (n=2002)
+      censurada|d3+: 3.14/-1.26 -> 3.34/+0.97   EMPEORA — cap de distancia
+      completa|d1:   2.98/-1.29 -> 3.11/+2.27   EMPEORA — gate de censura
+      completa|d2:   3.03/-1.46 -> 3.15/+1.59   empeora
+      completa|d3+:  2.78/-1.17 -> 3.32/+1.01   empeora
+
+    variantes finales (MAE/sesgo global): V0 producción 3.06/-1.33;
+      V1 final (censura + dist<=2) 2.95/-0.71 — la mejor;
+      V2 sin cap de distancia 2.96/-0.68; V3 sin gate de censura 3.00/+0.52.
+      En el estrato d1 V1 deja el sesgo en -0.5 (de -1.5) y en los <=19
+      años en -0.2 (de -1.3).
+
+La lectura es la misma lección de I.7 con un matiz nuevo: el vecino lejano
+contamina porque el pot EA revisado años después arrastra euforia de
+career-mode (los top de la unión incondicional eran espejismos tipo N'Koulou
+62->85 por vecino a dist 5), y en carreras completas la unión sistematiza
+ese ruido (sesgo +2.27 en completa|d1). La unión incondicional habría
+tocado 6466 qids (4965 de la era FIFA Index, +4.40 de media) — rechazada
+por la evidencia. La regla final muerde en 6092 de las 43226 mediciones de
+validación y mejora honesta: MAE global -0.11, sesgo a la mitad, y en el
+estrato que importa (carreras censuradas jóvenes) MAE -0.64.
+
+**Regla implementada (V1)** — en `fifa_ceiling` de `youth_intake.py`, solo
+cuando la primera medición carece de pot:
+
+    si la primera medición NO trae pot Y la carrera está CENSURADA
+    (ninguna medición del pid a edad >= 24 — el mismo test uniforme de
+    I.7) Y el vecino fwd más cercano con pot está a distancia <= 2
+    versiones:
+        pot = max(pot_produccion, pot_vecino_fwd)
+    suelo 62 y techo 95 exactamente como antes (clamp posterior a la
+    unión). Carreras completas, primera medición con pot, ausencia de
+    vecino y vecinos lejanos: SIN CAMBIOS. La heurística no se toca.
+
+Decisiones explícitas y sus límites:
+- El gate de censura usa el mismo umbral uniforme 24 de I.7. Caso límite
+  medido y aceptado: el jugador medido por primera vez a los 24-32 en v25
+  (90 de los 635 del caso v25 incondicional) queda «completo» y NO se
+  rescata — su extrapolación anclada en edad madura es de corto alcance y
+  el defecto es menor; la dirección conservadora es la preexistente.
+- La validación transfiere con honestidad: la población validada es
+  first-meas-CON-pot, pero para v25 la ausencia de pot es estructural de la
+  fuente (no selección por calidad), así que el proxy es representativo
+  del caso que importa; para los v15-20 sin pot (91 qids) hay algo de
+  selección y la confianza es menor — población pequeña.
+- MONÓTONO al alza por construcción (máximo): ningún techo correcto baja.
+- Controles medidos en producción, todos en cero: primera medición con pot
+  0/23503; sin vecino 0/8906; completa con vecino cercano 0/3089; censurada
+  con vecino lejano 0/128.
+- Impacto final medido: **674 qids** del intake cambian (v25: 508, diff
+  media +6.17; v15-20 sin pot: 91, +4.02; residuo FIFA Index censurado con
+  vecino a dist<=2: 75, +3.33) y **950 entradas youth** en los packs
+  servidos, concentradas en 2014-2022 (709) y 2023-2025 (90) — las
+  temporadas donde el defecto muerde. Reconocibles contra el pot real de
+  FC26 del mismo pid: Jauregizar 72->88 (=real), Comuzzo 71->86 (=real),
+  Joaquin Seys 73->86 (=real). Endrick (91) y Yamal (95) no cambian — la
+  extrapolación ya los rescataba por ovr alto.
+
+**Lo que la medición descubrió de rebote y NO entra en este slice** (el
+verdadero defecto de la era FIFA Index, candidato medido de la siguiente
+tanda de datos): para carreras COMPLETAS first-v5-14 el techo por
+extrapolación ignora el pico realizado medido — gap medio +0.90 con cola
+dura de infravalorados (851 jugadores con gap >10: Kanté techo 62 vs pico
+real 90, Busquets 68 vs 89, Mandanda 64 vs 85, Farfán 63 vs 84) Y cola de
+sobrevalorados (8856 con gap <=0: el mediocre medio tiene techo por encima
+de lo que llegó a ser). El fix correcto de esa era no es la vecina (ruido
+validado) sino anclar el pico realizado cuando la carrera está medida —
+filosofía consistente con la regla del pico de estimate() en I.7, pero con
+radio de explosión grande (16913 jugadores, techos que BAJAN además de
+subir) y preguntas de diseño propias (¿se mantiene el pot EA de la primera
+medición cuando existe aunque supere al pico realizado? — la euforia EA
+documentada: pot EA supera al pico real en +2.25 de media en los <=19).
+Queda medido y documentado; exige su propio slice con validación.
+
+Verificación ejecutada tras la regeneración completa de la cadena
+(youth_intake corre ANTES que generate_attributes: no hay atajo), con
+`tools/db/verificar_cantera_i8.py` contra la baseline pre-regen de las
+49822 entradas youth servidas (22130 qids):
+
+- **Equivalencia intake/sonda exacta**: 674/674 qids predichos tienen en
+  `youth_intake.json` exactamente el techo predicho, 0/44333 divergencias
+  de reproducción en el resto.
+- **Diff end-to-end en packs servidos**: las **950 entradas cambiadas son
+  exactamente las predichas** y al valor exacto; 405/405 qids predichos
+  presentes en la baseline cambiaron de verdad (100%); 0 cambios en qids
+  no predichos; 0 valores distintos del predicho. Efecto de composición
+  del corte top-12 pequeño y honesto: 9 altas / 11 bajas marginales.
+- **Reconocibles en packs servidos** (verificados también en juego por
+  smoke-2024): Comuzzo 71->86 en la Fiorentina ITA-SA-2021-22, Jon Martín
+  72->84 en la Real Sociedad y Gonzalo García (Q118869601) 73->82 en el
+  Real Madrid ESP-LL-2021-22, Yarek 85 de evidencia.
+- **Controles**: heurística intacta (n=49983, mediana 70, máximo 79 —
+  contrato <=80), ningún juvenil heurístico >80 en ningún pack, pot dentro
+  de [60,95], Endrick 91 / Yamal 95 / Lewandowski 88 intactos, join de
+  plantillas idéntico al estado heredado (298898/382328, 78.2%).
+- Regresión: npm test 18/18, build ok, smoke-retro/sofifa/2010/2024 PASS,
+  smoke-filial PASS (invariante debut med ~ pot x 0.75 intacto: Raúl Bravo
+  pot 85 -> med 61) y smoke-cantera-regen 24/24 PASS.
+- Regresión permanente: aserciones de las cuatro anclas + control de
+  heurística en `tools/visual/smoke-2024.mjs` (sección I.8).
+
+Corrección honesta del plan original: **Jauregizar NO sirve como
+verificación en pack servido** — su primera etapa senior registrada es el
+Bermeo FT (2019), así que entra en la cantera del Bermeo 2016-2019 y ese
+club no está en los packs del registro. Es un límite estructural
+preexistente de datos (no regresión): su techo SÍ sube a 88 en el intake.
+Las anclas reales del slice son Comuzzo / Jon Martín / Gonzalo García.
+
 ## Siguiente item pendiente
 
 Spec de perfiles COMPLETO (las dos mitades: jugadores y equipos) y
