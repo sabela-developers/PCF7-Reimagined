@@ -54,7 +54,9 @@ CLI: `python tools/db/sofifa_import.py` imprime estadísticas de cobertura.
 
 import csv
 import html
+import itertools
 import json
+import os
 import re
 import unicodedata
 from collections import defaultdict
@@ -326,7 +328,8 @@ def fifaindex_measure(row: dict) -> dict | None:
 
 
 class PlayerMeasurements:
-    __slots__ = ("pid", "long_name", "short_name", "dob", "tokens", "meas", "gk")
+    __slots__ = ("pid", "long_name", "short_name", "dob", "tokens", "meas", "gk",
+                 "aliases")
 
     def __init__(self, pid, long_name, short_name, dob):
         self.pid = pid
@@ -336,6 +339,9 @@ class PlayerMeasurements:
         self.tokens = name_tokens(self.long_name) | name_tokens(self.short_name)
         self.meas = {}  # fifa_version -> dict compacto
         self.gk = None  # tri-estado: None sin evaluar / True / False
+        self.aliases = []  # grafías absorbidas en fusiones I.11 ('Ivica Olic'
+        # ASCII al fusionarse con 'Ivica Olić') — el join por nombre exacto
+        # debe seguir encontrando al canónico por cualquiera de sus grafías
 
     def is_gk(self) -> bool:
         """Portero si alguna medición lo marca como GK (posición de club o
@@ -993,6 +999,259 @@ def _load_solidespoke(idx: SofifaIndex, path: Path) -> tuple[int, int, int]:
     return rows, pot_fill, dob_fill
 
 
+# ---------------------------------------------------------------------------
+# Fusión de identidades duplicadas (slice I.11, 2026-12-12 — diseño cerrado y
+# censo reproducible en docs/ROADMAP.md «I.11», sonda
+# tools/db/medir_identidades_duplicadas.py). Existen pids duplicados de la
+# MISMA persona por variantes ASCII/unicode ('Ivica Olic' pid 139953 solo v5
+# vs 'Ivica Olić' pid 148138 v6-17, mismo dob) u otros artefactos upstream.
+# Fragmentan la carrera medida y —peor— ROMPELAN el join: los dos fragmentos
+# empatan en las capas de desambiguación y el jugador cae a heurística
+# ('Ivica Olić|1979-09-14': 19 filas sin join por ambiguo_nombre).
+# La fusión es por evidencia múltiple, NUNCA por una señal: la fecha de
+# nacimiento sola no basta (2005-02-28 la comparten Vitor Roque, Buchmann,
+# Moreno, Mullen y Kosidis — personas distintas) y el nombre solo tampoco
+# (los gemelos Rafael/Fábio da Silva comparten dob, apellidos y club).
+# ---------------------------------------------------------------------------
+
+def _dup_tok_compat(x: str, y: str) -> bool:
+    if not x or not y:
+        return False
+    if x == y:
+        return True
+    return len(x) >= 4 and len(y) >= 4 and (x.startswith(y) or y.startswith(x))
+
+
+def _dup_club_overlap(c1: str | None, c2: str | None) -> int:
+    """Solape de tokens de club normalizado ('Hamburg SV' vs 'Hamburger SV')."""
+    t1 = {t for t in norm_name(c1 or "").split() if len(t) >= 3}
+    t2 = {t for t in norm_name(c2 or "").split() if len(t) >= 3}
+    if not t1 or not t2:
+        return 0
+    n = len(t1 & t2)
+    for x in t1:
+        for y in t2:
+            if x != y and len(x) >= 5 and len(y) >= 5 and (x.startswith(y) or y.startswith(x)):
+                n += 1
+    return n
+
+
+def _dup_evidence(pa: PlayerMeasurements, pb: PlayerMeasurements) -> dict | None:
+    """Evidencia de un par de pids para la clasificación de duplicados.
+
+    None si no hay NINGÚN solape de tokens (espacio homónimo puro — nunca
+    fusionable). Solo se implementan los campos que la regla final consume.
+    """
+    if not (pa.tokens & pb.tokens):
+        return None
+    va, vb = sorted(pa.meas), sorted(pb.meas)
+    shared = sorted(set(va) & set(vb))
+    diffs, club_conflicto, club_coincide = [], 0, 0
+    for v in shared:
+        ma, mb = pa.meas[v], pb.meas[v]
+        if ma.get("ovr") and mb.get("ovr"):
+            diffs.append(abs(ma["ovr"] - mb["ovr"]))
+        ca, cb = ma.get("club"), mb.get("club")
+        if ca and cb and ca != "NA" and cb != "NA":
+            if _dup_club_overlap(ca, cb) >= 1:
+                club_coincide += 1
+            else:
+                club_conflicto += 1
+    na_l, nb_l = norm_name(pa.long_name), norm_name(pb.long_name)
+    na_s, nb_s = norm_name(pa.short_name), norm_name(pb.short_name)
+    fold_equal = bool(na_l and na_l == nb_l) or bool(na_s and na_s == nb_s and len(na_s) > 3)
+    ta, tb = pa.tokens, pb.tokens
+    subset = bool(ta and tb and (ta <= tb or tb <= ta))
+
+    def first_tok(pm):
+        nn = norm_name(pm.long_name)
+        return nn.split()[0] if nn.split() else ""
+
+    fta, ftb = first_tok(pa), first_tok(pb)
+    first_shared = bool(fta and ftb and (
+        _dup_tok_compat(fta, ftb) or fta in tb or ftb in ta
+        or any(_dup_tok_compat(fta, t) for t in tb) or any(_dup_tok_compat(ftb, t) for t in ta)))
+    return {
+        "dobs": (pa.dob, pb.dob),
+        "names": (pa.long_name, pb.long_name),
+        "n_shared": len(shared),
+        "disjoint": not shared,
+        "max_ovr_diff": max(diffs) if diffs else None,
+        "club_conflicto": club_conflicto,
+        "club_coincide": club_coincide,
+        "fold_equal": fold_equal,
+        "subset": subset,
+        "first_shared": first_shared,
+        "n_tokens": len(ta & tb),
+    }
+
+
+def _dup_dob_rel(dobs: tuple) -> str:
+    """Relación de dob con la guarda anti-artefacto 02-29 (la misma de I.9):
+    la fuente usa «*-02-29» como placeholder de fecha desconocida y los
+    jugadores anonimizados de la liga brasileña la cargan en masa — el censo
+    midió que TODOS los grupos multi-vía falsos se construían sobre ella.
+    Un placeholder NO es evidencia de identidad: se trata como ausente."""
+    da, db = dobs
+    da = da if da and da[5:] != "02-29" else ""
+    db = db if db and db[5:] != "02-29" else ""
+    if da and db:
+        return "equal" if da == db else "different"
+    if da or db:
+        return "one_missing"
+    return "both_missing"
+
+
+def _dup_mergeable(ev: dict) -> bool:
+    """True si el par es fusión casi segura — regla FINAL medida por estratos
+    en el censo I.11 (ver ROADMAP; cada regla rechazada lleva su fábrica de
+    homónimos documentada: hermanos Romero, 'Kevin Nicholson'/'Kevin
+    Henderson', monónimo 'Cristiano' x8, dobles nombres 'Juan Carlos')."""
+    # vetos estructurales
+    if _dup_dob_rel(ev["dobs"]) != "equal":
+        # la clase (a) exige dob exacta real; el canal sin-dob quedó
+        # documentado como fábrica de falsos positivos y NO se implementa
+        return False
+    if ev["n_shared"] >= 2 and (
+            (ev["max_ovr_diff"] or 0) > 2 or ev["club_conflicto"] >= 2):
+        return False  # carreras paralelas: la firma de los gemelos da Silva
+    if ev["n_shared"] >= 1 and ev["club_conflicto"] >= 1 and not ev["club_coincide"]:
+        return False
+    # consistencia en solapados: con versiones compartidas la divergencia de
+    # ovr > 2 sin veto estructural (una sola versión en común) es la clase
+    # (b) solape_ambiguo del censo — los hermanos Morisaki/Matsuda CJK y los
+    # nombres idénticos divergentes entre fuentes NO se fusionan
+    if not ev["disjoint"] and ev["max_ovr_diff"] is not None and ev["max_ovr_diff"] > 2:
+        return False
+    # identidad de pila: fold igual, subconjunto o transliteración fuerte
+    if ev["fold_equal"] or ev["subset"]:
+        return True
+    if ev["first_shared"]:
+        qa = name_tokens(ev["names"][0])
+        qb = name_tokens(ev["names"][1])
+        pairs = translit_pairs(qa, qb)
+        if (len(pairs) >= 2 and pairs[0][0] >= 0.9 and pairs[1][0] >= 0.8
+                and min(len(pairs[0][1]), len(pairs[0][2]),
+                        len(pairs[1][1]), len(pairs[1][2])) >= 5):
+            return True
+    return False
+
+
+def _meas_completeness(m: dict) -> int:
+    """Nº de valores no-nulos de la medición (criterio de completitud para
+    resolver el solape intra-versión: naturalmente gana SoFIFA sobre FIFA
+    Index, que no trae pot ni las 6 categorías)."""
+    return sum(1 for k in MEASURE_COLS.values() if m.get(k) is not None)
+
+
+def _better_measurement(ma: dict, mb: dict) -> dict:
+    """La más completa de dos mediciones de la misma versión; desempate el
+    update más temprano (inicio de temporada, filosofía del pipeline) y
+    después la primera (canónico). Jamás inventa valores: el resultado es
+    siempre una de las dos fuentes."""
+    ca, cb = _meas_completeness(ma), _meas_completeness(mb)
+    if ca != cb:
+        return ma if ca > cb else mb
+    ua, ub = ma.get("upd") or 0, mb.get("upd") or 0
+    if ua != ub:
+        return ma if ua < ub else mb
+    return ma
+
+
+def _merge_duplicate_identities(idx: SofifaIndex) -> dict:
+    """Detecta y fusiona los grupos de pids duplicados de la misma persona.
+
+    Recomputación dinámica en cada carga (determinista — sin artefacto que
+    envejezca), acotada al canal dob porque la clase (a) exige dob exacta.
+    Devuelve stats para el informe del pipeline.
+    """
+    by_dob = defaultdict(list)
+    for pm in idx.players.values():
+        if pm.dob and pm.dob[5:] != "02-29":
+            by_dob[pm.dob].append(pm)
+    pares = {}  # (pid_lo, pid_hi) -> mergeable
+    for d, ps in by_dob.items():
+        if len(ps) < 2:
+            continue
+        for pa, pb in itertools.combinations(sorted(ps, key=lambda p: p.pid), 2):
+            ev = _dup_evidence(pa, pb)
+            if ev is not None:
+                pares[(pa.pid, pb.pid)] = (ev, _dup_mergeable(ev))
+    aprobados = [k for k, (_ev, ok) in pares.items() if ok]
+    # union-find sobre los pares aprobados
+    parent = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for a, b in aprobados:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+    grupos = defaultdict(set)
+    for a, b in aprobados:
+        grupos[find(a)].update((a, b))
+    stats = {"dup_grupos": 0, "dup_pids_absorbidos": 0, "dup_grupos_degradados": 0,
+             "dup_meas_conflictos": 0, "dup_detalle": {}}
+    for g in grupos.values():
+        # validación hub-spoke: cada miembro exige evidencia (a) DIRECTA
+        # contra el canónico (el pid con más mediciones) — un miembro sin
+        # ella encadena personas distintas: el grupo entero se degrada.
+        canonical = max(sorted(g), key=lambda p: (len(idx.players[p].meas), -p))
+        if len(g) > 2:
+            ok = True
+            for x in sorted(g):
+                if x == canonical:
+                    continue
+                par = pares.get(tuple(sorted((x, canonical))))
+                if par is None or not par[1]:
+                    ok = False
+                    break
+            if not ok:
+                stats["dup_grupos_degradados"] += 1
+                continue
+        stats["dup_detalle"][str(canonical)] = sorted(x for x in g if x != canonical)
+        pm_c = idx.players[canonical]
+        for x in sorted(g):
+            if x == canonical:
+                continue
+            pm_a = idx.players[x]
+            # identidad: unión aditiva, jamás se pisa lo existente; las
+            # grafías del absorbido sobreviven como alias consultables por
+            # el join (sin ellas el nombre exacto desaparecería del índice
+            # y sus filas de pack caerían a la capa de subconjunto, que
+            # empata con homónimos — medido: 3 claves perdidas sin alias)
+            for nm in (pm_a.long_name, pm_a.short_name):
+                if nm and nm not in (pm_c.long_name, pm_c.short_name) and nm not in pm_c.aliases:
+                    pm_c.aliases.append(nm)
+            pm_c.tokens |= pm_a.tokens
+            # los nombres del canónico NO se reemplazan (cada grafía es
+            # superficie de join — las variantes viven en aliases); solo se
+            # rellenan si el canónico carecía de ellos
+            if not pm_c.long_name:
+                pm_c.long_name = pm_a.long_name
+            if not pm_c.short_name:
+                pm_c.short_name = pm_a.short_name
+            if not pm_c.dob:
+                pm_c.dob = pm_a.dob
+            for v, m in pm_a.meas.items():
+                cur = pm_c.meas.get(v)
+                if cur is None:
+                    pm_c.meas[v] = m
+                else:
+                    stats["dup_meas_conflictos"] += 1
+                    pm_c.meas[v] = _better_measurement(cur, m)
+            pm_c.gk = None  # tri-estado: se recalcula perezoso
+            del idx.players[x]
+            stats["dup_pids_absorbidos"] += 1
+        stats["dup_grupos"] += 1
+    return stats
+
+
 def load_index(csv_path: Path | None = None, force: bool = False) -> SofifaIndex:
     """Carga las fuentes disponibles y construye el índice (cache de proceso)."""
     global _CACHE
@@ -1047,6 +1306,13 @@ def load_index(csv_path: Path | None = None, force: bool = False) -> SofifaIndex
         idx.stats["sol_july_rows"] = r
         idx.stats["sol_july_pot_fill"] = pf
         idx.stats["sol_july_dob_fill"] = df
+    # Slice I.11: fusión de identidades duplicadas — tras todas las cargas
+    # (solidespoke aporta dobs/tokens que la evidencia consume) y ANTES de
+    # construir los índices de búsqueda y la curva de carrera, que ya se
+    # benefician de las carreras completas. OJO: el join deja de sufrir la
+    # ambigüedad de los fragmentos gemelos (el caso Olić, ver ROADMAP I.11).
+    if os.environ.get("PCF_NO_DUPMERGE") != "1":
+        idx.stats.update(_merge_duplicate_identities(idx))
     for pm in idx.players.values():
         if pm.dob:
             idx.by_dob[pm.dob].append(pm.pid)
@@ -1054,7 +1320,8 @@ def load_index(csv_path: Path | None = None, force: bool = False) -> SofifaIndex
                 idx.by_ym[(int(pm.dob[0:4]), int(pm.dob[5:7]))].append(pm.pid)
             except (ValueError, IndexError):
                 pass
-        for nm in {norm_name(pm.long_name), norm_name(pm.short_name)} - {""}:
+        for nm in ({norm_name(pm.long_name), norm_name(pm.short_name)}
+                   | {norm_name(a) for a in pm.aliases}) - {""}:
             if pm.pid not in idx.by_norm[nm]:
                 idx.by_norm[nm].append(pm.pid)
         for tok in pm.tokens:

@@ -775,6 +775,19 @@ la reversa son exactamente dos piezas: el cálculo de --lp-w en fitStage
   de temporada, rompería el ancla de lanzamiento). El residuo sin pot
   v25 sigue en la maquinaria de estimación (conservador ~pico de carrera
   para censuradas, evidencia vecina I.8).
+  El slice I.11 (2026-12-12 noche III) fusiona internamente los pids
+  DUPLICADOS de la misma persona (artefacto ASCII/unicode tipo 'Ivica
+  Olic'/'Ivica Olić' v5/v6+): `_merge_duplicate_identities()` corre al
+  final de load_index antes de construir índices, por evidencia múltiple
+  medida en censo (dob exacta real no-02-29 + identidad de pila
+  fold/subset/translit-fuerte + vetos de carreras paralelas — los gemelos
+  da Silva/Romero son el control permanente de NO-fusión); 164 grupos,
+  los nombres absorbidos sobreviven como aliases indexados, jamás se
+  inventan mediciones. Efecto medido: `ambiguo_nombre` -561 filas, join
+  global 78.4%, cero regresión. Diseño, trampas rechazadas (canal sin-dob,
+  primer token solo, dobles nombres compuestos) y verificación en ROADMAP
+  I.11; verificador reproducible `tools/db/verificar_identidades_i11.py`
+  (reconstruye el pre-I.11 con PCF_NO_DUPMERGE=1 en memoria).
 - Calidad de plantillas (ladrillo 2026-12-06, spec ROADMAP tras probar el
   usuario el Madrid 00/01): `import_enriched.py` v3 recorta las plantillas
   template de Wikipedia (tragaban a cualquiera con 1 aparición: Madrid 34 →

@@ -1,3 +1,85 @@
+## SOFIFA: DUPLICADOS DE IDENTIDAD (IVICA OLIĆ ASCII/UNICODE) — SLICE I.11 IMPLEMENTADO Y REGENERADO (2026-12-12 noche III)
+
+Primera deuda objetiva de la línea de medias reales, encolada desde I.9:
+pids duplicados de la MISMA persona por variantes ASCII/unicode u otros
+artefactos upstream fragmentaban la carrera medida y —peor— ROMPIAN el
+propio join (los fragmentos empataban en todas las capas de desambiguación:
+'Ivica Olić|1979-09-14' caía en `ambiguo_nombre` con 19 filas de pack a
+heurística). Diseño, censo reproducible, trampas rechazadas y verificación
+completa en `docs/ROADMAP.md` sección I.11 — leerla antes de tocar
+`sofifa_import.py`. Sonda versionada: `tools/db/medir_identidades_duplicadas.py`
+(+ JSON homónimo; el cache `..._evidencia.json` de 21 MB es regenerable y NO
+está versionado). Verificador reproducible:
+`tools/db/verificar_identidades_i11.py` — exit 0 — que reconstruye el
+índice pre-I.11 en memoria con `PCF_NO_DUPMERGE=1` y compara contra la
+predicción del censo.
+
+HECHO:
+- **Censo primero, regla medida por estratos** (`medir_identidades_duplicadas`):
+  432277 pares candidatos, el espacio homónimo puro contabilizado como
+  control negativo. Criterio final clase (a): dob exacta real (el `*-02-29`
+  es placeholder upstream, no evidencia — misma guarda de I.9) + sin vetos
+  estructurales (carreras paralelas en conflicto = gemelos; club distinto
+  en misma versión) + UNA evidencia de pila: fold igual / subconjunto /
+  transliteración fuerte (2 pares r1>=0.9/r2>=0.8, tokens len>=5).
+  RECHAZADOS por la medición y documentados: el canal sin-dob (el monónimo
+  'Cristiano' casaba con 8 Cristianos distintos), el primer token solo
+  ('Kevin Nicholson'/'Kevin Henderson'), primer token + 2 tokens (dobles
+  nombres compuestos tipo 'Juan Carlos'), el solape de apellidos solo
+  (hermanos Romero/Mier/Braaten: gemelos futbolistas de verdad).
+- **Resultado del censo**: 165 pares / 164 grupos limpios (163 de tamaño 2
+  y la cadena de 3 de Júlio César Coelho de Moraes, validada hub-spoke;
+  1 grupo contaminado degradado entero), 135 fragmentos complementarios
+  (60 con un lado en FIFA 05: el artefacto del cambio de ids v5 es la clase
+  dominante) + 30 solapados consistentes, +188 mediciones huérfanas
+  reincorporadas. Anclas en verde: Olić en (a); gemelos da Silva y Romero,
+  grupo dob de Vitor Roque y Nikolić×2 fuera.
+- **Implementación mínima** (`_merge_duplicate_identities` al final de
+  `load_index`, tras solidespoke y antes de índices/curva; recomputación
+  dinámica determinista en cada carga): canónico = pid con más mediciones,
+  unión de mediciones por versión, en solape intra-versión gana la más
+  completa (naturalmente SoFIFA sobre FIFA Index), JAMÁS valores
+  inventados. Los nombres absorbidos sobreviven como **aliases indexados
+  en by_norm** — la verificación end-to-end cazó que sin aliasing 3 claves
+  perdían el join ('Júnior Moraes', 'Thiago Rodrigues', 'José Correa') — y
+  que la consistencia en solapados era imprescindible (sin ella se colaban
+  los hermanos gemelos CJK Morisaki/Matsuda: 12 pares de más).
+- **Verificación reproducible exit 0**: paridad exacta censo/implementación
+  (164/165/329), conservación exacta de mediciones (324447-324400=47, los
+  conflictos resueltos), cero inventadas, cero jugadores fuera de grupos
+  tocados bit a bit, carrera Olić v5-v17 completa, gemelos intactos,
+  barrido de las 58489 claves reales pre/post: **cero claves pierden el
+  join, cero migraciones ajenas al grupo**, 59 rescatadas + 20 migraciones
+  internas.
+- **Efecto real medido en la regeneración** (diff del informe de join):
+  `ambiguo_nombre` 3786 → **3225 (−561 filas rescatadas)**, `dob+nombre`
+  +730, `sin_match` intacto — la cobertura sube por rescate, no por falsos
+  positivos. Join global 299031 → **299606/382328 (78.4%)**.
+- Regeneración completa ejecutada y verificación end-to-end en verde:
+  `npm test` 18/18, `npm run build`, smoke-retro / smoke-sofifa /
+  smoke-2010 / smoke-2024 / smoke-filial PASS y smoke-cantera-regen 24/24.
+  Contratos I.9 intactos en juego: Yamal 81/**95**, Endrick 77/**91**,
+  Güler 78/**88**, Vitor Roque 76/**88**, Lewandowski 88/**88** (doble
+  control veterano), cantera Jon Martín **82**, Gonzalo García **82**,
+  Comuzzo **84**, Yarek **83**.
+- NO se tocó `public/js`: la línea es pipeline offline puro.
+
+SIGUIENTE PASO RECOMENDADO — en orden:
+1. **Si se retoma I.10** (la única decisión de valores abierta de la línea
+   SoFIFA): medir el candidato «pot revisado de la última versión medida»
+   con la misma validación hide-and-estimate estratificada; no escribir
+   pipeline hasta que mejore MAE global y documente estratos. La ancla
+   ingenua del pico realizado está CONDENADA por la medición (no reabrir).
+2. Deudas objetivas menores que el censo I.11 dejó documentadas y
+   cuantificadas para futuras tandas: el canal sin-dob (47 pares con
+   nombre fuerte pero sin evidencia segura — solo implementable si entra
+   una fuente externa de dobs tipo Wikidata) y los 440 pares (b)
+   dob+nombre_parcial (homónimos probabilísticos sin decisión segura).
+3. Si se cierra temporalmente la línea SoFIFA, volver al orden grande del
+   usuario: composición panorámica integrada o mundo vivo/entre-temporadas.
+
+---
+
 ## SOFIFA: RESCATE SOLIDESPOKE DE POT/DOB DE V25 — SLICE I.9 IMPLEMENTADO Y REGENERADO (2026-12-12 noche)
 
 Tanda encolada desde I.8: los scans `artifacts/fc24plus/solidespoke_fc25.csv`

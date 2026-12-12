@@ -1151,6 +1151,155 @@ la misma validación hide-and-estimate estratificada (la sonda ya existe y
 es reproducible); una variante que no mejore a la curva en MAE global Y
 documente su efecto por estratos no se implementa.
 
+### I.11 Duplicados de identidad (Ivica Olić ASCII/unicode) — IMPLEMENTADO Y VERIFICADO (2026-12-12 noche III)
+
+**El defecto**: cada `player_id` forma un `PlayerMeasurements` independiente
+y existen pids duplicados de la MISMA persona por variantes ASCII/unicode
+('Ivica Olic' pid 139953 solo v5 vs 'Ivica Olić' pid 148138 v6-17, mismo
+dob 1979-09-14) u otros artefactos upstream. La fragmentación empobrece la
+carrera medida — y peor: **ROMPE el propio join**. Medido con el censo:
+'Ivica Olić|1979-09-14' cae hoy en `ambiguo_nombre` SIN join (**19 filas
+de pack** a heurística) porque los dos fragmentos tienen los mismos tokens
+y empatan en todas las capas de desambiguación; la fusión deja un único
+candidato y el join vuelve.
+
+**Censo reproducible** (`tools/db/medir_identidades_duplicadas.py` + JSON
+homónimo; evidencia cacheada en `..._evidencia.json` para iterar la
+clasificación con `--use-cache`): 432277 pares candidatos por dob exacta
+y/o nombre plegado, 28380 con evidencia de nombre extraída, el resto
+(403897) es el espacio homónimo puro sin un solo token compartido —
+contabilizado agregado como control negativo. Toda la clasificación es por
+evidencia múltiple; los hallazgos que la moldearon, en orden:
+
+1. **Los gemelos existen y son la trampa máxima**: Rafael/Fábio Pereira da
+   Silva comparten dob, APELLIDOS y hasta club (Manchester United) — pero
+   sus versiones se solapan en paralelo (v9-21 ambos). Veto estructural:
+   carreras paralelas con conflicto de mediciones = dos personas.
+2. **El solape de 2+ tokens no basta**: los HERMANOS Romero (Ángel/Óscar,
+   gemelos futbolistas de verdad), Mier, Braaten, Vicente Robles y Johnsson
+   Solberg comparten dob + ambos apellidos y tienen mediciones incluso
+   consistentes por ser de nivel parecido. Lo que nunca comparten es el
+   NOMBRE DE PILA — la identidad de pila (fold igual / subconjunto /
+   transliteración fuerte) es exigencia universal de la clase (a).
+3. **El dob `*-02-29` es un placeholder, no evidencia**: TODOS los grupos
+   multi-vía falsos del primer censo se construían sobre dobs 02-29
+   compartidos — son los jugadores ANONIMIZADOS de la liga brasileña
+   (nombres barajados por licencia: 'Leonardo Isleras', 'Juan Pardaneos').
+   Misma guarda de I.9: se trata como dob ausente.
+4. **El canal sin-dob es una fábrica de falsos positivos**: el monónimo
+   'Cristiano' solo-v25 sin dob casaba con OCHO Cristianos históricos
+   distintos. Y con nombre multi-token la estabilidad de pids de EA en la
+   era moderna hace más probable el homónimo que el duplicado ('Kayky'
+   v22-23 vs v25: indistinguible). **Canal documentado y NO implementado**
+   — la evidencia no sostiene una regla segura.
+5. **El primer token solo tampoco basta**: 'Kevin Nicholson'/'Kevin
+   Henderson', 'Mark Williams'/'Mark Wright' — dob + nombre de pila comunes
+   colisionan por azar (823-1368 pares así, el estrato dominante). Tampoco
+   primer token + 2 tokens: los dobles nombres compuestos ('Juan Carlos
+   Gustaldo'/'Juan Carlos Villa Úsuga') no son evidencia de apellido.
+
+**Criterio de fusión FINAL (clase a — medido por estratos)**: dob exacta
+real (no artefacto 02-29) + sin vetos + UNA de estas evidencias de pila:
+
+- **fold_equal**: nombre plegado idéntico ('Ivica Olic'/'Ivica Olić');
+- **subset**: un nombre contenido en el otro ('Alejandro Sanchez' ⊂
+  'Alexis Alejandro Sánchez Sánchez', 'Edu' ⊂ 'Edu Sales', monónimos
+  incluidos — los auditados son la clase v5-fragmento verdadera);
+- **translit fuerte**: primer token compatible + 2 pares transliterados
+  r1≥0.9/r2≥0.8 con todos los tokens len≥5 ('Pablo Ricchetti'/'Pablo
+  Richetti', 'Dalovic'/'Djalovic', 'Telles'/'Teles' — la relajación a
+  0.7 colaba homónimos tipo 'alejandro'~'marleiro').
+
+**Vetos estructurales** (nunca se fusiona): dob conflictiva, carreras
+paralelas en conflicto (≥2 versiones solapadas con diff ovr >2 o conflicto
+de clubes), club distinto en la misma versión sin coincidencia.
+
+**Censo final verificado** (anclas en verde: Olić en (a); gemelos da Silva,
+gemelos Romero, grupo dob de Vitor Roque y Nikolić×2 fuera de (a)):
+- **165 pares en (a)**, 164 grupos limpios (163 de tamaño 2, 1 de tamaño
+  3 — la cadena 'Júlio Moraes'/'Júlio César' ⊂ 'Júlio César Coelho de
+  Moraes', validada hub-spoke: cada miembro exige evidencia (a) DIRECTA
+  contra el canónico — el pid con más mediciones; un grupo multi-vía
+  contaminado se degrada entero, medido: 1 grupo/2 pares).
+- Arquetipos: **135 fragmentos complementarios** (60 con un lado en FIFA
+  05 — el artefacto del cambio de espacio de ids de v5 es la clase
+  dominante) + **30 solapados consistentes** (diff ovr ≤2 en versiones
+  compartidas — divergencia de pid entre fuentes en v15-20).
+- Impacto medido: 53 claves de plantilla joinan hoy a un pid afectado
+  (501 filas) + **rescate de joins rotos ≥54 claves/529 filas** (cota
+  inferior — Pavel Mareš 8 filas, Fernandão 5, Szilárd Németh 6, hoy en
+  `ambiguo_nombre` por el empate de fragmentos). Total ~1000 filas.
+- Reconocibles en (a): Ivica Olić, Igor Akinfeev, Alexis Sánchez (su v7
+  en 'Alejandro Sanchez'), Landon Donovan, Răzvan Raț, Cléber Santana.
+
+**Diseño de implementación cerrado**:
+1. **Dónde**: `_merge_duplicate_identities(idx)` en `sofifa_import.py`,
+   al final de `load_index()` — tras el rescate solidespoke (que aporta
+   dobs/tokens) y ANTES de construir by_dob/by_norm/by_token y la curva.
+   Recomputación dinámica en cada carga (determinista, sin artefacto que
+   envejezca); coste acotado al canal dob (la clase (a) exige dob igual).
+2. **Pid canónico**: el de más mediciones del grupo; desempate pid menor.
+   Sobrevive en `idx.players`; los absorbidos se eliminan.
+3. **Mediciones**: unión por versión. En versiones compartidas (las 30 del
+   arquetipo consistente, diff ≤2 por construcción) gana la medición MÁS
+   COMPLETA (más valores no-nulos, incluido pot — naturalmente la SoFIFA
+   sobre la FIFA Index); desempate update más temprano, luego canónico.
+   Jamás se inventan valores: cada medición fusionada es idéntica a una
+   de las dos fuentes.
+4. **Identidad**: unión de tokens; dob compartida; long/short_name del
+   canónico con fallback al absorbido si falta.
+5. **Validación de no-falsos-positivos** (verificador estilo I.9):
+   control negativo de no-fusión (gemelos da Silva/Romero con sus carreras
+   intactas, Vitor Roque intacto), ninguna medición fuera de los grupos
+   tocada, ningún jugador fuera de los grupos eliminado, join global nunca
+   peor, y diff antes/después en las claves de plantilla afectadas
+   (reconstrucción en memoria sin regenerar).
+
+**Implementado y verificado en esta tanda** — con DOS correcciones que la
+propia verificación end-to-end cazó (patrón de la casa: el verificador
+compara contra la predicción del censo, no contra el deseo):
+
+1. **La consistencia en solapados se me escapó en la primera pasada**: el
+   censo exige diff ovr ≤2 en versiones compartidas (clase b
+   `solape_ambiguo` si no) y la implementación inicial la omitía — el
+   verificador la detectó como exceso de volumen (176 grupos vs 164
+   predichos). Los 12 pares de más eran exactamente la trampa: incluían a
+   los hermanos gemelos CJK Morisaki (Koji/Kazuyuki) y Matsuda
+   (Riki/Riku), personas distintas con nombre plegado casi idéntico. Con
+   la regla espejo la implementación casa el censo EXACTAMENTE: 164
+   grupos, 165 pids absorbidos, 329 pids afectados, 1 grupo transitivo
+   degradado.
+2. **El aliasing de grafías es imprescindible**: la primera pasada solo
+   unía tokens y los nombres de los absorbidos desaparecían del índice
+   exacto — 3 claves de plantilla PERDÍAN su join ('Júnior Moraes',
+   'Thiago Rodrigues', 'José Correa': el nombre exacto ya no existía y la
+   capa de subconjunto empataba con homónimos). Los nombres absorbidos
+   viven ahora en `pm.aliases` y se indexan en `by_norm`; el canónico
+   jamás reemplaza sus nombres (cada grafía es superficie de join).
+
+**Resultado verificado** (`tools/db/verificar_identidades_i11.py`, exit 0,
+compara en memoria contra el índice pre-I.11 reconstruido con
+`PCF_NO_DUPMERGE=1`):
+- conservación exacta: 324447−324400 = 47 mediciones, exactamente los
+  conflictos intra-versión resueltos; **cero mediciones inventadas** (toda
+  medición fusionada es idéntica a una fuente real del grupo); **cero
+  jugadores fuera de los grupos tocados** bit a bit; +188 versiones
+  huérfanas reincorporadas a las carreras canónicas (la predicción exacta
+  del censo).
+- anclas: Olić canónico 148138 con carrera completa v5-v17 sin huecos y
+  su v5 (ovr 74) incorporada; gemelos da Silva y Romero intactos con sus
+  carreras paralelas; Vitor Roque en su pid.
+- barrido completo de las 58489 claves de plantilla pre/post: **cero
+  claves pierden el join, cero migraciones ajenas al grupo**, 59 claves
+  rescatadas del fallo (cota inferior predicha: 54) y 20 migraciones
+  internas al canónico.
+- efecto en la regeneración real (diff de `sofifa_link_report.json`
+  global): **`ambiguo_nombre` 3786 → 3225 (−561 filas rescatadas)**,
+  `dob+nombre` +730, `sin_match` intacto, ninguna clase de fallo empeora;
+  join global 299031 → **299606/382328 (78.4%)**. La cobertura sube por
+  rescate de joins rotos, no por falsos positivos — que era la exigencia
+  del diseño.
+
 ## Siguiente item pendiente
 
 Spec de perfiles COMPLETO (las dos mitades: jugadores y equipos) y
