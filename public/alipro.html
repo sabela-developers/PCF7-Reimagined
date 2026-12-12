@@ -433,8 +433,8 @@ Object.values(PL).forEach(p=>{if(!S.train[p.id])S.train[p.id]={type:'general',pr
 const INS=[
  {name:'Sin seguro',prem:0,cover:0,txt:'Sin cobertura. Cualquier lesión se paga íntegra.'},
  {name:'Básica (50%)',prem:120000,cover:.5,txt:'Cubre el 50% del coste de tratamiento.'},
- {name:'Alta (80%)',prem:320000,cover:.8,txt:'Cubre el 80% y añade −0,5 sem de recuperación.'},
- {name:'Total (100%)',prem:650000,cover:1,txt:'Cobertura completa y −1 sem de recuperación.'}
+ {name:'Alta (80%)',prem:320000,cover:.8,txt:'Cubre el 80% del coste del tratamiento.'},
+ {name:'Total (100%)',prem:650000,cover:1,txt:'Cubre íntegro el coste del tratamiento y la ficha durante la baja.'}
 ];
 const isInj=p=>!!p.injury&&p.injury!=='Alta médica inminente';
 /* [PCF7] el staff lo siembra el puente con los empleados reales del club
@@ -444,7 +444,12 @@ const physio=()=>STAFF.physio;
 function seedStaff(){
  if(DYN.segundoNombre){STAFF.assistant={...STAFF.assistant,name:DYN.segundoNombre,desc:DYN.segundoDesc||STAFF.assistant.desc}}
  if(DYN.fisioNombre){STAFF.physio={...STAFF.physio,name:DYN.fisioNombre}}
+ /* el entrenamiento lo gobierna el PREPARADOR del club, no el fisio:
+    identidad propia si lo hay contratado; si no, la plantilla sola */
+ if(DYN.prepNombre){STAFF.prep={...STAFF.physio,name:DYN.prepNombre,role:'Preparador físico'}}
+ else{STAFF.prep={...STAFF.physio,name:'Sin preparador',role:'La plantilla se ejercita sola'}}
 }
+STAFF.prep={...STAFF.physio};
 /* [PCF7] fit por zonas honesto: los slots de nuestras formaciones son
    gruesos (POR/DEF/MED/DEL) y la evidencia fina vive en el jugador
    (pos/sec de la evidencia pf/pf2 de los packs). Las penalizaciones son
@@ -713,7 +718,7 @@ function assistantPanel(){
   </div>
  </div>`}
 function secEntrenamiento(all){
- const ph=physio();
+ const ph=STAFF.prep||physio();
  return `<div class="card train">
   <div class="train-head">
     <div class="coach-card">
@@ -827,8 +832,6 @@ app.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
   else if(a==='form'){S.form=v;S.arm=null;autofill(true);snd('ok')}
   else if(a==='auto'){autofill(false);toast('Mejor once colocado en '+S.form);snd('ok')}
   else if(a==='auto-tk'){const best=k=>Object.values(PL).reduce((b,p)=>(p[k]>b[k]?p:b));S.tk.penalties=best('pa').id;S.tk.freeKicks=best('pa').id;S.tk.leftCorner=best('rm').id;S.tk.rightCorner=best('rm').id;toast('Mejores lanzadores asignados');snd('ok')}
-  else if(a==='treat'){const j=S.inj.find(x=>x.id==v);if(j&&!j.t&&j.w>0){j.w--;j.t=true;S.budgetFisio=Math.max(0,S.budgetFisio-j.cost);PL[v].injury=j.w===0?'Alta médica inminente':'Lesión · '+j.w+' sem';toast('Tratamiento aplicado · −1 sem');snd('ok')}}
-  else if(a==='treat2'){const j=S.inj.find(x=>x.id==v);if(j&&j.w>0){const n=Math.min(2,j.w);j.w-=n;S.budgetFisio=Math.max(0,S.budgetFisio-j.cost*n);PL[v].injury=j.w===0?'Alta médica inminente':'Lesión · '+j.w+' sem';toast('Tratamiento intensivo · −'+n+' sem');snd('ok')}}
   else if(a==='ins-prev'||a==='ins-next'){const id=+v;const dir=a==='ins-next'?1:-1;S.ins[id]=((S.ins[id]||0)+dir+4)%4;snd('click')}
   else if(a==='dp')S.dp=+v;
   else if(a==='sound'){S.sound=!S.sound;snd('click')}

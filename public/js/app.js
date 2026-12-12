@@ -1018,7 +1018,15 @@
         const st = stats(pl.id);
         const zone = posFine === 'POR' ? 'POR' : ['LD', 'DFC', 'LI', 'DEF'].includes(posFine) ? 'DEF' : ['ED', 'DC', 'EI', 'DEL'].includes(posFine) ? 'DEL' : 'MED';
         const natC = natCanon(pl.nat);
-        const qid = (L.qidOfId ? L.qidOfId(pl.id) : null) || pl.qid || null;
+        /* qid del jugador por su id runtime — la misma regla del motor
+           (league.js qidOfId): el Q\d+ va dentro del id salvo en los
+           posicionales sintéticos, donde el qid es del club. */
+        const qid = (() => {
+          const sid = String(pl.id || '');
+          if (/-[py]\d+$/.test(sid)) return null;
+          const mq = /Q\d+/.exec(sid);
+          return mq ? mq[0] : (pl.qid || null);
+        })();
         return {
           id: pg(pl.id), num: pl.num, name: pl.short || pl.name,
           nat: natC, ex: natC && !ALI_EU.has(natC) ? 'EXT' : '', age: pl.age || 0,
@@ -1188,7 +1196,7 @@
     const ages = todos.filter(pl => pl.age).map(pl => pl.age);
     const nExt = todos.filter(pl => { const c = natCanon(pl.nat); return c && !ALI_EU.has(c); }).length;
     /* staff real del club: segundo, médico/fisio y preparador por nivel */
-    let segundoNombre = null, segundoDesc = null, fisioNombre = null, prepNivel = 0;
+    let segundoNombre = null, segundoDesc = null, fisioNombre = null, prepNivel = 0, prepNombre = null;
     try {
       if (s.staff2) {
         const seg = s.staff2.segundo;
@@ -1196,6 +1204,8 @@
           segundoNombre = seg.name;
           segundoDesc = 'Analiza al rival y cubre las bajas del once antes de cada partido';
         }
+        const prep = s.staff2.preparador;
+        if (prep && prep.name) prepNombre = prep.name;
         const med = s.staff2.medico || s.staff2.fisioterapeuta;
         if (med && med.name) fisioNombre = med.name;
       }
@@ -1208,7 +1218,7 @@
       racha, moral: Math.round(todos.reduce((a, pl) => a + (pl.moral || 85), 0) / total),
       edadMedia: ages.length ? (Math.round(ages.reduce((a, x) => a + x, 0) / ages.length * 10) / 10).toFixed(1).replace('.', ',') : '—',
       ext: nExt + '/3',
-      fisioNombre, segundoNombre, segundoDesc, prepNivel,
+      fisioNombre, segundoNombre, segundoDesc, prepNivel, prepNombre,
       trainCount: Object.keys(s.training || {}).length, trainMax: 30,
     };
   }
@@ -1227,6 +1237,7 @@
     const s = S();
     if (!s) return false;
     const rl = n => aliIdMap && aliIdMap.byPage[n];
+    let rechazado = false;
     const xiReal = blob.xi.map(rl).filter(Boolean);
     const benchReal = blob.bench.map(rl).filter(Boolean);
     const unicos = new Set(xiReal);
@@ -1261,7 +1272,10 @@
         const a = actuales[rid] || '';
         if (q === a) return;
         if (!q) { L.setTraining(rid, null); return; }
-        if ((L.TRAIN_CATS || []).includes(q)) L.setTraining(rid, q);
+        if ((L.TRAIN_CATS || []).includes(q)) {
+          const r = L.setTraining(rid, q);
+          if (r !== true) rechazado = true;
+        }
       });
     }
 
@@ -1299,12 +1313,21 @@
       s.squad.forEach(pl => {
         const pid = aliIdMap.byReal[pl.id];
         const tierPagina = pid && blob.ins[pid] ? Number(blob.ins[pid]) : 0;
-        if (tierPagina !== (actualesIns[pl.id] || 0)) L.setInsuranceTier(pl.id, tierPagina);
+        if (tierPagina !== (actualesIns[pl.id] || 0)) {
+          const r = L.setInsuranceTier(pl.id, tierPagina);
+          if (r !== true) rechazado = true;
+        }
       });
     }
 
     L.save();
     aliProDigest = digest;
+    /* Si el motor rechazó algo (asegurar a un lesionado, tope de plazas de
+       entrenamiento…), la página se resiembra con la verdad del modelo —
+       nunca se queda enseñando un estado que no existe. */
+    if (rechazado) {
+      try { seedAliPro(frame.contentWindow); } catch (e) { /* snapback silencioso */ }
+    }
     return true;
   }
 

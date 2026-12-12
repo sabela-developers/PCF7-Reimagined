@@ -1,3 +1,78 @@
+## TRASPLANTE DEEPSEEK DE ALINEACIÓN — TERMINADO Y VERIFICADO (2026-12-13, sesión de pantallas)
+
+La página íntegra de DeepSeek (`deepseek_html_20261212_c3667f.html` en
+Descargas, la que el usuario eligió: «la quiero tal cual pero adaptada a
+nuestros datos dinámicos», alcance «todo funcional dentro de la página»)
+ES ahora la superficie de toda la familia de plantilla. Commits:
+`945a09f` (trasplante funcional) + `35c16ac` (familia unificada) + el
+cierre de esta sesión (honestidad de staff, snapback de rechazos, fotos).
+
+HECHO — arquitectura final:
+- `public/alipro.html` es la página transformada. Expone `window.PCFALI`
+  con PL keyed por ids sintéticos numéricos (la página coerciona con `+`),
+  state (xi/bench/out/form/tk/ins/train/inj), F (las 12 formaciones del
+  motor en sus mismas coordenadas — no hay transformación), DYN (cabecera/
+  pie/staff computados), render, swap, fit, etc. `window.PCFALI_DYN` y
+  `window.seedStaff` también expuestos.
+- El puente en app.js: `seedAliPro` siembra todo (plantilla real con
+  evidencia pf/pf2 para posiciones finas, stats, contratos de la línea de
+  evolución, parte médico pasivo, especialistas por takersInXI, seguros
+  por nivel, entrenamiento del motor, staff real); `dumpAliPro` vuelca por
+  digest-polled cada 500ms (swaps validados con snapback, formación por la
+  vía canónica que re-deriva la pizarra pro, dorsales, tiradores
+  move-to-front en pen/fki/fkd/cki/ckd, entrenamiento por setTraining,
+  seguros por setInsuranceTier). Si el motor RECHAZA una escritura
+  (asegurar a un lesionado, tope de entrenamiento) la página se resiembra
+  — nunca muestra un estado que el modelo no aceptó.
+- Familia unificada: las entradas Alineación/Dorsales/Tiradores/
+  Entrenamiento/Lesionados/Seguros/Estadísticas de la barra montan la
+  MISMA página con su pestaña interna; navegar entre ellas conmuta la
+  pestaña dentro del iframe vivo sin remontar (intercepción en open()).
+  Las píldoras internas de la página se ocultan en modo integrado
+  (`body.integrado`) — una sola fila de navegación. Las pantallas viejas
+  de entrenamiento/lesionados/seguros/estadísticas están RETIRADAS.
+- El editor profundo de tiradores (listas ordenadas completas — más rico
+  que el modelo simple de la página) sobrevive como pantalla `tiradorespro`
+  enlazada desde Tácticas.
+- Modo integrado de la página: cabecera interna oculta (redundante con el
+  cromo del juego), compactación moderada, suelo de 185px al campo (el
+  flex lo estrangulaba a 82px), pie de convocatoria con `min-height` por
+  el mismo motivo. OJO: `.foot` colapsa a altura 0 por el flex del layout
+  si no se le pone suelo — comportamiento críptico documentado aquí.
+- Seguros escalonados en el motor: 4 niveles (0-3), prima proporcional
+  (premPct/premMin por nivel), cobertura 50/80/100%, migración por
+  tolerancia en `insuranceTier` (booleano true viejo = tier 3). El texto
+  de la póliza total menciona la ficha durante la baja — VERIFICAR que el
+  motor la paga realmente antes de presumir de ello (pendiente abajo).
+- El panel de entrenamiento muestra al PREPARADOR real (rol staff
+  `preparador`) con su nivel y el ritmo exacto del motor (0.7+0.15×nivel);
+  el parte médico al médico/fisio real. El segundo entrenador real con su
+  trabajo honesto (analiza rival y cubre bajas — NO suaviza posiciones).
+- Fotos reales cosechadas: overlay sobre el avatar generado por qid
+  extraído del id runtime (regla documentada: Q\d+ salvo posicionales
+  sintéticos). Funcionan donde la página usa playerAvatar.
+- fit honesto por zonas: secundaria −4% / fuera −14% fijos documentados,
+  la Z() entiende posiciones gruesas de nuestras formaciones.
+
+VERIFICADO: `tools/visual/smoke-alineacion-ds.mjs` 16/16 PASS cero
+errores JS (siembra, swaps, formación con re-derivación pro, dorsales,
+tiradores, entrenamiento, seguros, seis pestañas, persistencia); npm test
+18/18; smoke-tactica-real 0 fallos; el clic real de las flechas de póliza
+vuelca al modelo (probe _probe_ins_ui.mjs).
+
+PENDIENTE inmediato en esta línea:
+1. HONESTIDAD PENDIENTE — la póliza total (tier 3) anuncia «cubre la ficha
+   durante la baja» pero NO se ha verificado que injuriesWeek implemente
+   wageCover. O implementarlo (el INS_TIERS ya declara wageCover:true en
+   tier 3) o corregir el texto. Es la única mentira conocida que queda.
+2. El campo sigue compacto a resoluciones bajas (185px de suelo) — el
+   diseño respira a 1080p+. Si el usuario lo quiere mayor, la palanca es
+   compactar más las tarjetas fijas del aside o dar scroll interno.
+3. El harness viejo smoke-alineacion-pro.mjs sigue obsoleto en el repo
+   (era de la arquitectura anterior) — candidato a borrado.
+4. Calificación sigue siendo pantalla propia (no es parte de la página) —
+   correcto así, es del juego.
+
 ## ECONOMÍA VIVA DE CLUBES IA — SLICE 11 IMPLEMENTADO Y VERIFICADO (2026-12-13 noche)
 
 El mercado interior del mundo divergente ya mueve DINERO con la dirección
