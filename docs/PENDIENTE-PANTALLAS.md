@@ -1,3 +1,76 @@
+## SOFIFA: TECHO DE CANTERA CON POT REVISADO — SLICE I.10 IMPLEMENTADO Y REGENERADO (2026-12-12 tarde III)
+
+Cierre de la ÚLTIMA pieza abierta de la línea SoFIFA: la decisión de
+valores de I.10 (techo de cantera vs pico realizado de carreras
+completas). La medición del candidato «pot revisado de la última versión
+medida» lo SOSTUVO con matices y se implementó la unión con gate T=4.
+Diseño, medición completa por estratos y trampas rechazadas en
+`docs/ROADMAP.md` sección I.10-bis — leerla antes de tocar
+`youth_intake.py`. Sonda versionada: `tools/db/medir_pot_revisado.py`
+(+ JSON homónimo) y el barrido de diseño `medir_pot_revisado2.py`
+(+ JSON homónimo), ambos versionados. Verificador reproducible:
+`tools/db/verificar_pot_revisado_i10.py` — exit 0.
+
+HECHO:
+- **Medición primero, decisión por evidencia** (la regla permanente de la
+  línea): el defecto NO era de cola — producción dejaba el techo por
+  debajo del pico realizado en el 29.2% de P1 (primera v15-20) y el
+  **54.9% de P2** (primera v5-14, la era FIFA Index: más de la mitad de
+  las carreras reales eran imposibles en juego). El pot revisado de la
+  última versión con margen genuino es evidencia excelente en el estrato
+  severo (MAE 2.58 vs 12.10 de producción) y corrige la euforia de los
+  ≤19 en sentido contrario (EA revisa a la baja a los cracks que no
+  fueron). Kanté 62→90 = su pico exacto; Saliba 73→89; Laimer 68→84;
+  Busquets 68→88.
+- **Trampas medidas y rechazadas**: la unión libre sin gate hereda y
+  amplifica la euforia preexistente (56.8% inflados en ≤19); los caps
+  planos pot1+4/+7 matan el rescate severo (el rescate necesita
+  exactamente los saltos grandes); el raw sin guarda de esclavitud
+  arrastra el techo al ovr de fin de carrera (el 51.7%/71.5% de las
+  últimas versiones de 20-23/24+ traen pot=ovr esclavizado — ese número
+  no es evidencia de techo, es el cierre de desarrollo de EA).
+- **Diseño cerrado — unión con gate T=4**: `pot = max(pot_prod, revisado)`
+  solo cuando `revisado − prod ≥ 4`, con el revisado tomado de la última
+  versión del pid con `pot > ovr` estricto (misma guarda de esclavitud
+  documentada en I.9 — nunca valores inventados, la evidencia es siempre
+  un pot real escrito por EA). En el barrido (n=43207): catastrófico
+  36.6% → 29.9%, inflación prácticamente intacta (25.2%→26.6%), solo el
+  9.9% de los techos cambia (mediana cero — cola pura por construcción)
+  y en la cola tocada el 75-80% de jugadores MEJORA con mejora media de
+  3.5-4.1 puntos de error en los tres estratos de edad. La unión NUNCA
+  baja un techo correcto; carreras censuradas neutras por construcción
+  (compatible con I.8/I.9); `estimate()` senior intacto.
+- **Verificación reproducible exit 0**: población 78123, cambian 6391
+  (8.2%), mediana de diff de los cambios 6 puntos, cero techos
+  inventados, cero evidencia de versiones esclavizadas, contrafactual de
+  la guarda activo (11219 cambiarían sin ella — la guarda importa),
+  end-to-end == réplica en muestra de 300. Anclas end-to-end en verde:
+  Kanté 62→90, Saliba 73→89, Laimer 68→84, Sergio Busquets 68→88;
+  controles sin cambio correctos: Jon Martín 82, Comuzzo 84, Yarek 83,
+  Vitor Roque 79, Modric 70, Oriol Busquets 85 (control euforia intacto).
+- **Efecto real medido en producción** (réplica sobre el youth_intake
+  regenerado): 16050 subidas de 133287 juveniles sofifa (12.0%), CERO
+  bajadas. Ejemplos reales: Malick Thiaw 79→84, Raúl Moro 80→84.
+- **Contratos intactos verificados en los packs regenerados**: Yamal
+  81/95, Endrick 77/91, Güler 78/88, Vitor Roque 76/88 [sofifa],
+  Lewandowski pot == media 88 (doble contrato: ni evidencia vecina ni
+  pot esclavizado), cantera 2021-22: Jon Martín 82, Gonzalo García 82,
+  Yarek 83, Comuzzo 84, cero juveniles heurísticos > 80.
+- Regeneración completa ejecutada; verificación end-to-end: PENDIENTE_DE_CONFIRMAR
+
+**Con esto la línea SoFIFA queda CERRADA por completo** (I.7-I.11): las
+tres piezas objetivas de calidad de datos y la decisión de valores de
+I.10 resuelta por medición en la dirección del espíritu PCF (el juvenil
+que llegó a crack PUEDE llegar en el juego) sin comprar inflación.
+Deudas menores documentadas no prioritarias: canal sin-dob de I.11
+(47 pares, requiere fuente externa tipo Wikidata medida primero) y los
+440 pares dob+nombre_parcial del censo (homónimos probabilísticos sin
+decisión segura — no implementar). La siguiente tanda es la VÍA B del
+orden grande del usuario: composición panorámica de pantallas o mundo
+vivo/entre-temporadas — leer la especificación «Trabajo pendiente
+2026-12-09» referenciada en AGENTS.md y la cola de peticiones expresas
+al final de este documento (contratos de años encolados por el usuario).
+
 ## SOFIFA: DUPLICADOS DE IDENTIDAD (IVICA OLIĆ ASCII/UNICODE) — SLICE I.11 IMPLEMENTADO Y REGENERADO (2026-12-12 noche III)
 
 Primera deuda objetiva de la línea de medias reales, encolada desde I.9:
@@ -5839,4 +5912,70 @@ maquinaria de offseason existente). Implicaciones de economía — hacerlo
 en slice propio, no dentro del trasplante de alineación. La pantalla de
 alineación ya está cableada para mostrarlo: si `p.contractEnd` existe, la
 ficha lo pinta; si no, guion honesto.
+
+---
+
+## RELEVOS 2026-12-12 (mediodía) — re-trasplante de ALINEACIÓN COMPLETO + aliaseador corregido
+
+### Commiteado y verificado esta sesión (pusheado a origin/main)
+
+1. **Re-trasplante de Alineación desde la versión COMPLETA** (`3ebac88`):
+   la primera vez se copió la versión recortada de Descargas (34KB); la
+   buena es `gesti_n_de_plantilla_pc_f_tbol_7.html` (67KB) — visualmente
+   rica pero estática. Trasplante nuevo: la visual completa + interactividad
+   injertada (swaps clic-clic con estado armado, arrastre HTML5, cambio de
+   formación real con re-derivación del pro, autoalinear) + dorsales con la
+   parrilla de camisetas SVG de la versión interactiva (petición expresa
+   del usuario: «añade dorsales tambien como te pase»).
+2. **Paneles sembrados con la verdad del modelo**: DATOS DEL VESTUARIO
+   (capitanes por derivación cosmética documentada minutos×media — no hay
+   capitanía en el motor —, pichichi/asistente por stats reales, moral
+   media, sancionados reales, racha V/E/D de resultados de liga),
+   RADIOGRAFÍA (valor con la fórmula del mercado, masa salarial real con
+   wageOf, edad media, canteranos por prefijo 'y', internacionales por
+   evidencia nt senior en últimos 3 años — packboot copia nt desde esta
+   sesión —, plazas EXT no-UE computadas, asegurados del modelo de
+   seguros), ESPECIALISTAS DESIGNADOS con el fallback exacto del motor
+   (takersInXI — mejor puntería TI cuando no hay designación).
+3. **Banderas comprehensivas** (`678aaba`): la evidencia llega salvaje
+   (462 valores crudos en los packs — FIFA/ISO/nombres completos/hasta
+   «Vlag van Nederland»); normalización completa en la siembra + generadores
+   geométricos honestos (tricolores, cruces nórdicas). Cobertura medida en
+   La Liga 2000/01: 92% con arte; el resto son jugadores SIN nacionalidad
+   en la evidencia (hueco de datos, no de arte) que caen en neutra
+   punteada — el fallback ya no disfraza de español.
+4. **Bug del aliaseador CORREGIDO** (`89dd261`, ordenado por el usuario):
+   morphWord ya no muta la primera/última letra — las erratas («nálaga»,
+   «Santanderr», «billarreal», «yeida») son ahora morfología interior de
+   fantasía («Málaja CF», «Raling de Santanter», «Lleita»). OJO: los
+   alias se hornean en el payload de arranque — las partidas existentes
+   conservan la identidad con la que se crearon; las nuevas partidas y
+   las vistas que aliasean en vivo (Base de datos, perfiles) ya muestran
+   la corrección.
+5. **Verificación**: harness reescrito para la nueva arquitectura —
+   smoke-alineacion-pro.mjs 21/21 PASS, cero errores JS; npm test 18/18.
+
+### Encolado por petición expresa del usuario (NO empezar de prisa)
+
+**CONTRATOS DE AÑOS para jugadores**: «en plantilla hay que añadir
+contratos de años ya lo haremos mejor». Feature de diseño con implicaciones
+de economía (expiración, renovaciones, coste de renovación, liberación).
+Mientras tanto la ficha muestra '—' honesto en contrato; el hueco ya lee
+p.contractEnd cuando el modelo lo tenga. Diseñar antes de implementar:
+cómo se generan en el arranque (años restantes plausibles por edad/valor),
+caducidad al fin de temporada, renovación con subida salarial, jugador
+libre si expira, IA de clubes renovando.
+
+### Notas técnicas para el siguiente
+
+- La página alipro.html nueva expone PCFALI con: SQUAD/state/DYN/
+  FORMATIONS, render, evaluateFit, getAllPlayers, trySwap, autofillXI,
+  clickPlayer, setNumber, changeFormation, locOf.
+- La siembra computa DYN.* entero en cada montaje — si se añaden paneles
+  a la página, sembrar ahí.
+- Layout: el contenido total son ~1080px (diseño original alto); a 900px
+  de viewport el núcleo (tabla+campo+inicio de banquillo) entra sin scroll
+  y el resto va con scroll interno del iframe — inherente al diseño.
+- Los especialistas de la tarjeta reflejan el once sembrado; si se hacen
+  swaps no se recalcula hasta la siguiente siembra (cosmético, asumido).
 
