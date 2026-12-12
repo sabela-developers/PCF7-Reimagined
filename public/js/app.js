@@ -350,7 +350,7 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1 };
   let screenName = null, screenArg = null, screenReturn = null, screenLeaving = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
   let tacTab = 'general';    // pestaña de Tácticas: general (lo típico) | avanzadas (la pizarra pro)
@@ -1141,6 +1141,17 @@
       St.sel = St.xi.length ? St.xi[St.xi.length - 1] : 0;
       St.arm = null;
 
+      /* la pestaña interna que pide la pantalla montada (familia
+         unificada): entrenamiento/lesionados/seguros/estadísticas abren
+         la misma página directamente en su sección */
+      const fr0 = aliProFrame();
+      const tabQuerida = fr0 && fr0.dataset ? fr0.dataset.alitab : null;
+      if (tabQuerida && tabQuerida !== 'alineacion') St.tab = tabQuerida;
+      /* modo integrado: la navegación la da la barra de familia del juego
+         (completa, con dorsales y tiradores); las píldoras internas se
+         ocultan para no duplicar la fila de secciones */
+      try { win.document.body.classList.add('integrado'); } catch (e) { /* sin acceso */ }
+
       A.render();
       try { aliProDigest = JSON.stringify(readAliProBlob(win)); } catch (e) { aliProDigest = null; }
       return true;
@@ -1477,6 +1488,8 @@
      en el escritorio solo se entra por Alineacion. */
   const alifamTabs = activa => `<div class="toolbar toolbar--comptabs toolbar--alifam">
       <button class="btn ${activa === 'alineacion' ? '' : 'btn--ghost'}" data-open="alineacion" ${activa === 'alineacion' ? 'disabled' : ''}>${t('Alineación')}</button>
+      <button class="btn ${activa === 'dorsales' ? '' : 'btn--ghost'}" data-open="dorsales" ${activa === 'dorsales' ? 'disabled' : ''}>${t('Dorsales')}</button>
+      <button class="btn ${activa === 'tiradores' ? '' : 'btn--ghost'}" data-open="tiradores" ${activa === 'tiradores' ? 'disabled' : ''}>${t('Tiradores')}</button>
       <button class="btn ${activa === 'entrenamiento' ? '' : 'btn--ghost'}" data-open="entrenamiento" ${activa === 'entrenamiento' ? 'disabled' : ''}>${t('Entrenamiento')}</button>
       <button class="btn ${activa === 'lesionados' ? '' : 'btn--ghost'}" data-open="lesionados" ${activa === 'lesionados' ? 'disabled' : ''}>${t('Lesionados')}</button>
       <button class="btn ${activa === 'seguros' ? '' : 'btn--ghost'}" data-open="seguros" ${activa === 'seguros' ? 'disabled' : ''}>${t('Seguros')}</button>
@@ -1932,6 +1945,23 @@
        cada fila mueven al jugador, y el clic en la fila de un convocado lo
        selecciona para colocarlo en el campo (el mismo camino que la pizarra).
        No convive con el editor modal antiguo: este ES el editor del once. */
+    /* LA FAMILIA UNIFICADA (2026-12-12, alcance elegido por el usuario:
+       «Todo funcional dentro de la página»). Las cinco pantallas de la
+       familia son la misma página trasplantada montada con la pestaña
+       interna que corresponde a cada entrada — la página ES la pantalla
+       en todas, no hay sistemas paralelos compitiendo. aliProShell
+       construye el shell común; data-alitab le dice a la siembra qué
+       pestaña interna activar; la navegación entre entradas de la
+       familia conmuta la pestaña dentro del iframe vivo sin remontarlo
+       (intercepción en open()). */
+    aliProShell(activa, tabPagina, titulo) {
+      return {
+        tag: titulo, title: `${titulo} · ${L.team(U).name} ${D.season}`,
+        html: `${alifamTabs(activa)}<div class="alipro-shell">
+          <iframe class="alipro-frame" data-alipro data-alitab="${tabPagina}" src="/alipro.html" title="${esc(titulo)}"></iframe>
+        </div>`
+      };
+    },
     alineacion() {
       const s = S();
       /* TRASPLANTE DE ALINEACIÓN (2026-12-12, petición expresa del usuario:
@@ -1948,482 +1978,23 @@
          Lesionados, Seguros, Estadísticas y Calificación siguen siendo
          las nuestras — solo Alineación (y Dorsales dentro de la página)
          es la página trasplantada. */
-      return {
-        tag: t('Alineación'), title: `${t('Alineación y convocatoria')} · ${fName(s.formation)}`,
-        html: `${alifamTabs('alineacion')}<div class="alipro-shell">
-          <iframe class="alipro-frame" data-alipro src="/alipro.html" title="${esc(t('Alineación'))}"></iframe>
-        </div>`
-      };
+      return SECTIONS.aliProShell('alineacion', 'alineacion', `${t('Alineación y convocatoria')} · ${fName(s.formation)}`);
+    },
+    dorsales() {
+      return SECTIONS.aliProShell('dorsales', 'dorsales', t('Dorsales'));
     },
     entrenamiento() {
-      const s = S();
-      const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
-      const LINEA = { POR: 'Porteros', DEF: 'Defensas', MED: 'Centrocampistas', DEL: 'Delanteros' };
-      const CAT_LABEL = {
-        GEN: 'General', VE: 'Velocidad', RE: 'Resistencia', CA: 'Calidad', EF: 'E. forma',
-        PO: 'Portero', PA: 'Pase', AG: 'Regate', FE: 'Remate', EN: 'Entradas', TI: 'Tiro'
-      };
-      const ATTR_LABEL = {
-        VE: 'Velocidad', RE: 'Resistencia', CA: 'Calidad', PO: 'Portero', PA: 'Pase',
-        AG: 'Regate', FE: 'Remate', EN: 'Entradas', TI: 'Tiro'
-      };
-      const rows = [...s.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
-      const nEntrenando = L.trainingCount();
-
-      const stars5 = v => {
-        const n = clamp(Math.round(v / 20), 1, 5);
-        return `<span class="stars stars--inline ent__stars">${'★'.repeat(n)}<span>${'★'.repeat(5 - n)}</span></span>`;
-      };
-
-      const filaJ = p => {
-        const tr = (s.training || {})[p.id];
-        const target = tr ? L.trainTargetOf(p) : null;
-        const val = target && p.params && p.params[target] != null ? p.params[target] : null;
-        const trab = !tr ? `<span class="muted">—</span>`
-          : tr.cat === 'EF' ? `<span class="ent__work ent__work--ef"><em>${t('E. forma')}</em>${t('Recuperación')}</span>`
-          : target ? `<span class="ent__work" title="${esc(t(CAT_LABEL[tr.cat]))}${tr.cat === 'GEN' ? ` ${esc(t('reparte en el punto más flojo'))}` : ''}: ${esc(t(ATTR_LABEL[target] || target))}"><em>${t(CAT_LABEL[tr.cat])}${tr.cat === 'GEN' ? ' →' : ''}</em><b>${target}</b> ${val != null ? val : '?'}</span>`
-          : `<span class="muted">—</span>`;
-        const pct = tr && tr.cat !== 'EF' ? Math.min(100, Math.round(tr.pts || 0)) : null;
-        const prog = !tr ? `<span class="muted">—</span>`
-          : tr.cat === 'EF' ? `<span class="ent__efnote" title="${esc(t('Gana forma cada semana y se desgasta menos en los partidos'))}">+${t('forma')}</span>`
-          : `<span class="ent__progwrap" title="${esc(t('Progreso hacia el próximo punto'))}: ${pct}%"><span class="ent__prog"><i style="--v:${pct}%"></i></span><b>${pct}%</b></span>`;
-        const opciones = [`<option value="">${t('Sin trabajo')}</option>`]
-          .concat(L.TRAIN_CATS.map(c => `<option value="${c}"${tr && tr.cat === c ? ' selected' : ''}>${t(CAT_LABEL[c])}</option>`)).join('');
-        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${p.injured ? ' is-injured' : ''}${tr ? ' ent__row--on' : ''}">
-          <td class="num">${p.num}</td>
-          <td class="tac-row__name">${esc(p.short)}${p.injured ? ` <span class="status status--bad">${t('Lesión')}</span>` : p.suspended ? ` <span class="status status--bad">${t('Sanción')}</span>` : ''}</td>
-          <td class="num">${p.age != null ? p.age : '—'}</td>
-          <td class="ent__stcell" title="${esc(t('Estado de forma'))}: ${Math.round(p.form)}">${stars5(p.form)}</td>
-          <td class="ent__stcell" title="${esc(t('Media'))}: ${p.med}">${stars5(p.med)}</td>
-          <td class="ent__workcell">${trab}</td>
-          <td class="ent__progcell">${prog}</td>
-          <td class="ent__selcell"><select class="ent__sel" data-train="${p.id}" aria-label="${esc(t('Entrenamiento de {p}', { p: p.short }))}">${opciones}</select></td>
-        </tr>`;
-      };
-      const sepRow = pos => `<tr class="ali__sep ent__sep"><td colspan="8">${t(LINEA[pos])}</td></tr>`;
-      const cuerpo = ['POR', 'DEF', 'MED', 'DEL']
-        .map(pos => sepRow(pos) + rows.filter(p => p.pos === pos).map(filaJ).join('')).join('');
-
-      /* El preparador físico dirige todas las categorías en este modelo (no
-         hay un técnico por categoría como en el PCF7 original): su nivel
-         multiplica el ritmo de progreso de todo el mundo. */
-      const prep = staffPerson('preparador');
-      const lvl = L.level('preparador');
-      const mul = (0.7 + 0.15 * lvl).toFixed(2);
-
-      const conteo = {};
-      Object.values(s.training || {}).forEach(tr => { conteo[tr.cat] = (conteo[tr.cat] || 0) + 1; });
-      const resumen = L.TRAIN_CATS.filter(c => conteo[c])
-        .map(c => `<span class="ent__cat">${t(CAT_LABEL[c])} <b>${conteo[c]}</b></span>`).join('');
-
-      return {
-        tag: t('Entrenamiento'), title: `${t('Entrenamiento')} · ${L.team(U).name} ${D.season}`,
-        html: `${alifamTabs('entrenamiento')}<div class="ent">
-          <div class="ent__main">
-            <div class="ent__bar">
-              <span class="ali__count${nEntrenando >= L.MAX_TRAIN ? ' is-full' : ''}">${t('Entrenando')} <b>${nEntrenando}/${L.MAX_TRAIN}</b></span>
-              <button class="btn" data-action="train-auto" data-tip="${esc(t('El preparador asigna un plan sensato a los jugadores sin trabajo: porteros a portero, veteranos al estado de forma y el resto a su punto más flojo'))}">${t('Auto')}</button>
-            </div>
-            <div class="ent__tablewrap">
-            <table class="tbl tac__table ent__table"><thead><tr>
-              <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th><th class="num">${t('Edad')}</th>
-              <th title="${t('Estado de forma')}">${t('EF')}</th><th title="${t('Media')}">${t('ME')}</th>
-              <th>${t('Entrenando')}</th><th>${t('Progreso')}</th><th>${t('Trabajo')}</th>
-            </tr></thead><tbody>${cuerpo}</tbody></table>
-            </div>
-          </div>
-          <div class="ent__side">
-            <div class="ent__coach">
-              <span class="ent__coachface">${G.portrait(prep)}</span>
-              <div class="ent__coachinfo">
-                <div class="ent__coachname">${esc(prep.name)}</div>
-                <div class="ent__coachrole">${esc(t(prep.role))}</div>
-                ${levelBars(Math.round(lvl))}
-                <div class="ent__coacheff">${t('Ritmo de progreso')} <b>×${mul}</b></div>
-              </div>
-              
-            </div>
-            ${resumen ? `<div class="ent__cats"><span class="ent__catsk">${t('Reparto del trabajo')}</span>${resumen}</div>` : ''}
-            <p class="note">${t('Cada jugador trabaja una sola categoría y el esfuerzo rinde una vez por jornada de liga. Los jóvenes progresan mucho más rápido que los veteranos, y pulir un atributo ya excelso cuesta más: la media sube un punto por cada tres de mejora en lo relevante de su demarcación. Los lesionados no entrenan mientras dure la baja.')}</p>
-            <p class="note">${t('GENERAL reparte el trabajo en el punto más flojo de cada momento; E. FORMA no sube atributos pero acelera la recuperación semanal y reduce el desgaste de los titulares.')}</p>
-          </div>
-        </div>`
-      };
+      return SECTIONS.aliProShell('entrenamiento', 'entrenamiento', t('Entrenamiento'));
     },
-
-    /* LESIONADOS: la enfermería del PCF7. Tabla por líneas con la plantilla
-       entera y el estado de cada uno (sano o tipo de lesión), semanas de
-       baja con el progreso de la recuperación, coste semanal del fisio y
-       coste restante; el seguro se contrata y se cancela desde la propia
-       fila. Panel lateral con el médico — que aquí gobierna tanto la
-       prevención como la recuperación —, el resumen económico de la
-       enfermería y notas honestas de la mecánica. El modelo vive en
-       league.js: injuriesWeek() corre una vez por jornada de liga. */
     lesionados() {
-      const s = S();
-      const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
-      const LINEA = { POR: 'Porteros', DEF: 'Defensas', MED: 'Centrocampistas', DEL: 'Delanteros' };
-      const rows = [...s.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
-
-      /* Importes pequeños: las primas son fracciones de millón. En pesetas
-         se muestran con un decimal de millón (0,5 M pts) y en euros en
-         unidades (3.005 €), porque en millones de euros se redondearían a 0. */
-      const fmtCoste = n => {
-        if (Math.abs(n) >= 1) return mMoney(n);
-        if (!useEuros()) return `${numDec1(Math.round(n * eraK() * 10) / 10)} ${unitM()}`;
-        return `${I.number(Math.round(n * 1e6 * eraK() / PTA_EURO))} €`;
-      };
-
-      const insCell = p => {
-        const prima = L.insurePremium(p);
-        if (L.isInsured(p.id)) {
-          return `<button class="les__ins les__ins--on" data-action="ins-toggle" data-arg="${p.id}" data-tip="${esc(t('Cancelar la póliza de {p}', { p: p.short }))}" title="${esc(t('Cancelar la póliza'))}">✓ ${fmtCoste(prima)}/${t('sem')}</button>`;
-        }
-        if (p.injured) {
-          return `<span class="les__ins les__ins--off" title="${esc(t('Las aseguradoras no cubren lesiones ya diagnosticadas'))}">—</span>`;
-        }
-        return `<button class="les__ins" data-action="ins-toggle" data-arg="${p.id}" data-tip="${esc(t('Asegurar a {p}: la aseguradora pagará íntegro su tratamiento si se lesiona', { p: p.short }))}" title="${esc(t('Contratar póliza'))}">${fmtCoste(prima)}/${t('sem')}</button>`;
-      };
-
-      const filaJ = p => {
-        const inj = L.injuryInfo(p);
-        const sev = inj ? (inj.cost >= 3 ? 'grave' : inj.cost === 2 ? 'media' : 'leve') : '';
-        const estado = inj
-          ? `<span class="les__inj les__inj--${sev}">${esc(t(inj.name))}</span>`
-          : `<span class="status status--ok">${t('Sano')}</span>`;
-        const pct = inj ? clamp(Math.round((1 - inj.weeks / inj.total) * 100), 0, 100) : 0;
-        const semanas = inj
-          ? `<span class="ent__progwrap" title="${esc(t('Recuperación') + ': ' + pct + '%')}"><b class="les__weeks">${inj.weeks}/${inj.total}</b><span class="ent__prog les__prog"><i style="--v:${pct}%"></i></span></span>`
-          : '<span class="muted">—</span>';
-        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${inj ? ' les__row--inj' : ''}${!inj && L.isInsured(p.id) ? ' les__row--ins' : ''}">
-          <td class="num">${p.num}</td>
-          <td class="tac-row__name">${esc(p.short)}</td>
-          <td class="les__statecell">${estado}</td>
-          <td class="les__weekcell">${semanas}</td>
-          <td class="num les__cost">${inj ? mMoney(inj.cost) : '<span class="muted">—</span>'}</td>
-          <td class="num les__cost">${inj ? mMoney(inj.restante) : '<span class="muted">—</span>'}</td>
-          <td class="les__inscell">${insCell(p)}</td>
-        </tr>`;
-      };
-      const sepRow = pos => `<tr class="ali__sep ent__sep"><td colspan="7">${t(LINEA[pos])}</td></tr>`;
-      const cuerpo = ['POR', 'DEF', 'MED', 'DEL']
-        .map(pos => sepRow(pos) + rows.filter(p => p.pos === pos).map(filaJ).join('')).join('');
-
-      /* El médico previene en el partido y acelera la recuperación semanal
-         por nivel. La hornada F3.2 suma el cuerpo médico opcional: fisio y
-         rehabilitador contratables aceleran las bajas de su familia de
-         lesión — sus fichas compactas se muestran bajo la del médico con el
-         efecto de su especialidad, y la gramática se explica en la nota. */
-      const med = staffPerson('medico');
-      const lvl = L.level('medico');
-      const riesgo = Math.round((0.2 - (lvl - 3) * 0.04) * 100);
-      const recup = lvl * 10;
-
-      /* Cuerpo médico de la hornada: tarjeta compacta por profesional
-         contratado con la descripción del efecto real de su especialidad
-         (el efecto lo calcula scopedRecovery en league.js por familia). */
-      const cuerpoMedico = ['fisioterapeuta', 'rehabilitador'].map(rid => {
-        const emp = window.STAFF && s.staff2 ? s.staff2[rid] : null;
-        const def = window.STAFFDEF ? STAFFDEF.ROLES[rid] : null;
-        if (!emp || !def) return '';
-        const spec = def.specs[emp.spec];
-        return `<div class="ent__coach les__medic" data-medic="${rid}">
-          <span class="ent__coachface">${G.portrait({ look: emp.look, photo: null })}</span>
-          <div class="ent__coachinfo">
-            <div class="ent__coachname">${esc(emp.name)}</div>
-            <div class="ent__coachrole">${esc(t(def.name))}</div>
-            ${spec ? `<div class="ent__coacheff les__medicspec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
-          </div>
-        </div>`;
-      }).join('');
-
-      const lesionados = rows.filter(p => p.injured);
-      const costeSem = lesionados.reduce((sum, p) => sum + (L.injuryInfo(p) || { cost: 0 }).cost, 0);
-      const costeRest = lesionados.reduce((sum, p) => sum + (L.injuryInfo(p) || { restante: 0 }).restante, 0);
-      const semanasTot = lesionados.reduce((sum, p) => sum + p.injured, 0);
-      const asegurados = rows.filter(p => L.isInsured(p.id));
-      const primasSem = asegurados.reduce((sum, p) => sum + L.insurePremium(p), 0);
-
-      return {
-        tag: t('Lesionados'), title: `${t('Lesionados')} · ${L.team(U).name} ${D.season}`,
-        html: `${alifamTabs('lesionados')}<div class="les">
-          <div class="les__main">
-            <div class="ent__bar les__bar">
-              <span class="les__chip${lesionados.length ? ' les__chip--bad' : ''}">${lesionados.length ? t(lesionados.length > 1 ? '{n} lesionados' : '1 lesionado', { n: lesionados.length }) : t('Plantilla sana')}</span>
-              ${costeSem ? `<span class="les__chip">${t('Fisio')} <b>${mMoney(costeSem)}/${t('sem')}</b></span>` : ''}
-              <span class="les__chip${asegurados.length ? ' les__chip--gold' : ''}">${t('Asegurados')} <b>${asegurados.length}</b>${asegurados.length ? ` · ${fmtCoste(primasSem)}/${t('sem')}` : ''}</span>
-            </div>
-            <div class="ent__tablewrap les__tablewrap">
-            <table class="tbl tac__table ent__table les__table"><thead><tr>
-              <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th><th>${t('Estado')}</th>
-              <th>${t('Semanas')}</th><th class="num" title="${t('Coste semanal del tratamiento')}">${t('Fisio/sem')}</th>
-              <th class="num" title="${t('Coste total que queda de tratamiento')}">${t('Coste')}</th><th>${t('Seguro')}</th>
-            </tr></thead><tbody>${cuerpo}</tbody>
-            <tfoot><tr class="est__total">
-              <td></td><td>${t('TOTAL EQUIPO')}</td><td></td>
-              <td class="num">${semanasTot || '—'}</td>
-              <td class="num">${costeSem ? fmtCoste(costeSem) : '—'}</td>
-              <td class="num">${costeRest ? fmtCoste(costeRest) : '—'}</td>
-              <td class="num">${primasSem ? fmtCoste(primasSem) + '/' + t('sem') : '—'}</td>
-            </tr></tfoot></table>
-            </div>
-          </div>
-          <div class="ent__side les__side">
-            <div class="ent__coach">
-              <span class="ent__coachface">${G.portrait(med)}</span>
-              <div class="ent__coachinfo">
-                <div class="ent__coachname">${esc(med.name)}</div>
-                <div class="ent__coachrole">${esc(t(med.role))}</div>
-                ${levelBars(Math.round(lvl))}
-                <div class="ent__coacheff">${t('Riesgo de lesión')} <b>~${riesgo}%</b></div>
-                <div class="ent__coacheff">${t('Recuperación acelerada')} <b>${recup}%/${t('sem')}</b></div>
-              </div>
-
-            </div>
-            ${cuerpoMedico}
-            <p class="note">${t('Las lesiones nacen en los partidos y cada tipo tiene su duración y su coste de tratamiento, que se descuenta de la caja al pasar la jornada. El médico baja el riesgo en partido y cada semana puede acortar las bajas una semana extra.')}</p>
-            <p class="note">${t('El fisioterapeuta y el especialista en rehabilitación, si el club cubre esos puestos en Empleados, acortan las bajas de su familia: musculares, articulares o graves. Su trabajo suma con el del médico hasta un tope — una lesión grave siempre es un contratiempo serio.')}</p>
-            <p class="note">${t('El seguro se contrata por jugador y cubre ÍNTEGRO el coste del tratamiento mientras dure la baja; la prima se paga cada semana, se lesionen o no. No se puede asegurar a quien ya está lesionado. Los lesionados no entrenan ni entran en la convocatoria hasta el alta.')}</p>
-          </div>
-        </div>`
-      };
+      return SECTIONS.aliProShell('lesionados', 'lesionados', t('Lesionados'));
     },
-
-    /* ---------- ESTADÍSTICAS ----------
-       Registro de la plantilla del usuario. La tabla va por líneas y el pie
-       TOTAL EQUIPO es siempre la suma literal de las filas. Las columnas sin
-       fuente exacta del guion se declaran como estimaciones del modelo ligero
-       en el panel lateral: no se disfrazan de telemetría real. */
     estadisticas() {
-      const s = S();
-      const posOrd = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
-      const lineas = [['POR', 'PORTEROS'], ['DEF', 'DEFENSAS'], ['MED', 'MEDIOCENTROS'], ['DEL', 'DELANTEROS']];
-      const orden = [...s.squad].sort((a, b) => posOrd[a.pos] - posOrd[b.pos] || b.med - a.med || a.name.localeCompare(b.name));
-      const rows = orden.map(p => ({ p, st: L.statsOf(p.id) }));
-      const total = rows.reduce((a, r) => {
-        Object.keys(r.st).forEach(k => { a[k] = (a[k] || 0) + (r.st[k] || 0); });
-        return a;
-      }, {});
-      const played = Object.keys(s.matchStats || {}).length;
-      const xi = new Set(s.xi.filter(Boolean));
-      const topG = [...rows].sort((a, b) => b.st.g - a.st.g || b.st.tiros - a.st.tiros)[0];
-      const topM = [...rows].sort((a, b) => b.st.mj - a.st.mj)[0];
-      const topJ = [...rows].sort((a, b) => b.st.jp - a.st.jp || b.st.g - a.st.g)[0];
-      const num = n => String(Math.round(n || 0));
-      const estado = p => p.injured ? `<span class="est__flag est__flag--inj">${t('Lesión')}</span>`
-        : p.suspended ? `<span class="est__flag">${t('Sanción')}</span>` : '';
-      const bodyRows = lineas.map(([pos, label]) => {
-        const grp = rows.filter(r => r.p.pos === pos);
-        if (!grp.length) return '';
-        return `<tr class="ent__sep"><td colspan="13">${t(label)}</td></tr>` + grp.map(({ p, st }) => `
-          <tr class="est__row ${xi.has(p.id) ? 'est__row--xi' : ''} ${st.jp ? 'est__row--jp' : ''}" title="${esc(p.name)}${st.jp ? ` · ${t('Jugador del partido {n} veces', { n: st.jp })}` : ''}">
-            <td class="num est__dorsal">${p.num || ''}</td>
-            <td class="est__name"><b>${esc(p.short)}</b>${estado(p)}</td>
-            <td class="num">${num(st.pj)}</td>
-            <td class="num">${num(st.mj)}</td>
-            <td class="num">${num(st.poses)}</td>
-            <td class="num est__jp">${num(st.jp)}</td>
-            <td class="num est__gol">${num(st.g)}</td>
-            <td class="num">${num(st.tiros)}</td>
-            <td class="num">${num(st.pases)}</td>
-            <td class="num">${num(st.entradas)}</td>
-            <td class="num">${num(st.paradas)}</td>
-            <td class="num est__ta">${num(st.ta)}</td>
-            <td class="num est__exp">${num(st.exp)}</td>
-          </tr>`).join('');
-      }).join('');
-      const leader = (r, key) => r && r.st[key] ? `${esc(r.p.short)} <b>${num(r.st[key])}</b>` : `<span class="est__none">${t('—')}</span>`;
-      return {
-        tag: t('Estadísticas'), title: `${t('Estadísticas')} · ${L.team(U).name} ${D.season}`,
-        html: `${alifamTabs('estadisticas')}
-        <div class="est">
-          <div class="est__main">
-            <div class="ent__bar est__bar">
-              <span class="les__chip">${t('Partidos oficiales')} <b>${played}</b></span>
-              <span class="les__chip les__chip--gold">${t('Todas las competiciones')}</span>
-              <span class="les__chip">${t('Titulares')} <b>${xi.size}/11</b></span>
-              <span class="est__barspace"></span>
-              <span class="est__note">${t('PJ/MJ exactos salvo expulsión; no hay sustituciones en vivo')}</span>
-            </div>
-            <div class="est__tablewrap">
-              <table class="tac__table est__table">
-                <thead><tr>
-                  <th class="num">Nº</th><th>${t('Jugador')}</th>
-                  <th class="num" title="${t('Partidos jugados')}">PJ</th>
-                  <th class="num" title="${t('Minutos jugados')}">MJ</th>
-                  <th class="num" title="${t('Minutos de posesión del balón')}">POS</th>
-                  <th class="num" title="${t('Veces jugador del partido')}">JP</th>
-                  <th class="num" title="${t('Goles')}">GOL</th>
-                  <th class="num" title="${t('Tiros estimados')}">TI</th>
-                  <th class="num" title="${t('Pases buenos estimados')}">PAS</th>
-                  <th class="num" title="${t('Entradas buenas estimadas')}">ENT</th>
-                  <th class="num" title="${t('Paradas estimadas (porteros)')}">PAR</th>
-                  <th class="num" title="${t('Tarjetas amarillas')}">TA</th>
-                  <th class="num" title="${t('Expulsiones')}">EXP</th>
-                </tr></thead>
-                <tbody>${bodyRows}</tbody>
-                <tfoot>
-                  <tr class="est__total">
-                    <td></td><td>${t('TOTAL EQUIPO')}</td>
-                    <td class="num">${num(total.pj)}</td><td class="num">${num(total.mj)}</td>
-                    <td class="num">${num(total.poses)}</td><td class="num">${num(total.jp)}</td>
-                    <td class="num">${num(total.g)}</td><td class="num">${num(total.tiros)}</td>
-                    <td class="num">${num(total.pases)}</td><td class="num">${num(total.entradas)}</td>
-                    <td class="num">${num(total.paradas)}</td><td class="num">${num(total.ta)}</td>
-                    <td class="num">${num(total.exp)}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-          <div class="est__side">
-            <div class="est__fact"><span>${t('Máximo goleador')}</span><strong>${leader(topG, 'g')}</strong></div>
-            <div class="est__fact"><span>${t('Más minutos')}</span><strong>${leader(topM, 'mj')}</strong></div>
-            <div class="est__fact"><span>${t('Más veces JP')}</span><strong>${leader(topJ, 'jp')}</strong></div>
-            <div class="est__fact"><span>${t('Goles del equipo')}</span><strong><b>${num(total.g)}</b></strong></div>
-            <div class="est__fact"><span>${t('Expulsiones')}</span><strong><b>${num(total.exp)}</b></strong></div>
-            <div class="est__honesty">
-              <h3>${t('Cómo se cuenta')}</h3>
-              <p>${t('PJ, goles, amarillas y expulsiones salen del guion narrado del partido. Los minutos son 90 por titular — no hay cambios en vivo — y descuentan la roja si llega.')}</p>
-              <p>${t('Posesión son minutos con balón, no porcentaje. Tiros, pases, entradas, paradas y posesión son estimaciones consistentes del modelo ligero a partir del marcador, la fuerza rival y los atributos; se sortean una vez y quedan guardadas.')}</p>
-              <p>${t('JP es el jugador del partido elegido por el rendimiento interno. El detalle por partido queda registrado para alimentar la futura Calificación.')}</p>
-              <p>${t('Las rojas sancionan un partido oficial. Cuentan Liga y copas; el log conserva la competición para un futuro filtro Liga/Copas como el del PCF7 original.')}</p>
-            </div>
-          </div>
-        </div>`
-      };
+      return SECTIONS.aliProShell('estadisticas', 'estadisticas', t('Estadísticas'));
     },
-
-    /* ---------- SEGUROS ----------
-       Contratos y pólizas de la plantilla: tabla por líneas con atributos,
-       edad, sueldo semanal del contrato y la celda de seguro (la misma
-       póliza que en lesionados — las dos pantallas son dos ventanas al
-       mismo contrato). El pie TOTAL EQUIPO suma literalmente las filas:
-       SUELDO SEMANAL es la masa salarial y COSTE SEMANAL la suma de
-       sueldos y primas. El panel lateral declara cómo se fijan los
-       sueldos y qué cubre la póliza, sin disfrazar nada. */
     seguros() {
-      const s = S();
-      const posOrd = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
-      const lineas = [['POR', 'PORTEROS'], ['DEF', 'DEFENSAS'], ['MED', 'MEDIOCENTROS'], ['DEL', 'DELANTEROS']];
-      const orden = [...s.squad].sort((a, b) => posOrd[a.pos] - posOrd[b.pos] || b.med - a.med || a.name.localeCompare(b.name));
-
-      /* Los sueldos tienen un decimal de millón: en pesetas se muestran con
-         decimal (3,9 M pts) y en euros en unidades (23.448 €), porque en
-         millones de euros se redondearían a cero. */
-      const fmtSueldo = n => {
-        if (!useEuros()) return `${numDec1(Math.round(n * eraK() * 10) / 10)} ${unitM()}`;
-        return `${I.number(Math.round(n * 1e6 * eraK() / PTA_EURO))} €`;
-      };
-      const attr = (p, k) => (p.params && p.params[k]) || clamp(Math.round((p.med || 70) * 0.92), 40, 99);
-      const aseg = p => L.isInsured(p.id);
-      const prima = p => L.insurePremium(p);
-
-      const segCell = p => {
-        const pr = prima(p);
-        if (aseg(p)) {
-          return `<button class="les__ins les__ins--on" data-action="ins-toggle" data-arg="${p.id}" data-tip="${esc(t('Cancelar la póliza de {p}', { p: p.short }))}" title="${esc(t('Cancelar la póliza'))}">✓ ${fmtSueldo(pr)}/${t('sem')}</button>`;
-        }
-        if (p.injured) {
-          return `<span class="les__ins les__ins--off" title="${esc(t('Las aseguradoras no cubren lesiones ya diagnosticadas'))}">—</span>`;
-        }
-        return `<button class="les__ins" data-action="ins-toggle" data-arg="${p.id}" data-tip="${esc(t('Asegurar a {p}: la aseguradora pagará su tratamiento y su sueldo durante la baja', { p: p.short }))}" title="${esc(t('Contratar póliza'))}">${fmtSueldo(pr)}/${t('sem')}</button>`;
-      };
-
-      const filaJ = p => {
-        const inj = L.injuryInfo(p);
-        const estado = inj
-          ? `<span class="les__inj les__inj--${inj.cost >= 3 ? 'grave' : inj.cost === 2 ? 'media' : 'leve'}" title="${esc(t(inj.name))}: ${inj.weeks} ${t('sem. restantes')}">${t('Lesión')} ${inj.weeks}</span>`
-          : p.suspended ? `<span class="status status--bad">${t('Sanción')}</span>`
-          : `<span class="status status--ok">${t('Sano')}</span>`;
-        return `<tr class="tac-row tac-row--${p.pos.toLowerCase()}${inj ? ' les__row--inj' : ''}${!inj && aseg(p) ? ' les__row--ins' : ''}" title="${esc(p.name)}">
-          <td class="num est__dorsal">${p.num}</td>
-          <td class="tac-row__name seg__name">${esc(p.short)}</td>
-          <td class="num">${p.age != null ? p.age : '—'}</td>
-          <td class="num seg__attr">${attr(p, 'VE')}</td><td class="num seg__attr">${attr(p, 'RE')}</td>
-          <td class="num seg__attr">${attr(p, 'AG')}</td><td class="num seg__attr">${attr(p, 'CA')}</td>
-          <td class="num tac-row__med">${p.med}</td>
-          <td class="num seg__wage">${fmtSueldo(L.wageOf(p))}</td>
-          <td class="seg__statecell">${estado}</td>
-          <td class="les__inscell">${segCell(p)}</td>
-        </tr>`;
-      };
-      const sepRow = pos => `<tr class="ent__sep"><td colspan="11">${t(lineas.find(l => l[0] === pos)[1])}</td></tr>`;
-      const bodyRows = lineas.map(([pos]) => {
-        const grp = orden.filter(p => p.pos === pos);
-        if (!grp.length) return '';
-        return sepRow(pos) + grp.map(filaJ).join('');
-      }).join('');
-
-      const sueldosSem = orden.reduce((sum, p) => sum + L.wageOf(p), 0);
-      const asegurados = orden.filter(p => aseg(p));
-      const primasSem = asegurados.reduce((sum, p) => sum + prima(p), 0);
-      const coberturaSem = asegurados.filter(p => p.injured)
-        .reduce((sum, p) => sum + L.wageOf(p) + (L.injuryInfo(p) || { cost: 0 }).cost, 0);
-      const r1 = n => Math.round(n * 10) / 10;
-
-      return {
-        tag: t('Seguros'), title: `${t('Seguros')} · ${L.team(U).name} ${D.season}`,
-        html: `${alifamTabs('seguros')}<div class="segr">
-          <div class="seg__main">
-            <div class="ent__bar seg__bar">
-              <span class="les__chip les__chip--gold">${t('Masa salarial')} <b>${fmtSueldo(r1(sueldosSem))}</b>/${t('sem')}</span>
-              <span class="les__chip">${t('Primas')} <b>${fmtSueldo(r1(primasSem))}</b>/${t('sem')}</span>
-              <span class="les__chip${asegurados.length ? ' les__chip--gold' : ''}">${t('Asegurados')} <b>${asegurados.length}/${orden.length}</b></span>
-              ${coberturaSem > 0 ? `<span class="les__chip les__chip--bad">${t('La aseguradora paga')} <b>${fmtSueldo(r1(coberturaSem))}</b>/${t('sem')}</span>` : ''}
-            </div>
-            <div class="est__tablewrap seg__tablewrap">
-              <table class="tac__table est__table seg__table">
-                <thead><tr>
-                  <th class="num">${t('Nº')}</th><th>${t('Jugador')}</th>
-                  <th class="num" title="${t('Edad')}">${t('Edad')}</th>
-                  <th class="num" title="${t('Velocidad')}">${t('VE')}</th>
-                  <th class="num" title="${t('Resistencia')}">${t('RE')}</th>
-                  <th class="num" title="${t('Regate')}">${t('AG')}</th>
-                  <th class="num" title="${t('Calidad')}">${t('CA')}</th>
-                  <th class="num" title="${t('Media')}">${t('ME')}</th>
-                  <th class="num" title="${t('Sueldo semanal del contrato')}">${t('Sueldo')}/${t('sem')}</th>
-                  <th title="${t('Estado')}">${t('Estado')}</th>
-                  <th title="${t('Prima semanal de la póliza')}">${t('Seguro')}</th>
-                </tr></thead>
-                <tbody>${bodyRows}</tbody>
-                <tfoot>
-                  <tr class="est__total">
-                    <td></td><td>${t('TOTAL EQUIPO')}</td>
-                    <td colspan="6" class="seg__totlabel">${primasSem > 0 ? `${t('con primas')}: ${fmtSueldo(r1(sueldosSem + primasSem))}/${t('sem')}` : ''}</td>
-                    <td class="num seg__wage">${fmtSueldo(r1(sueldosSem))}</td>
-                    <td></td>
-                    <td class="num">${primasSem > 0 ? fmtSueldo(r1(primasSem)) : '—'}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-          <div class="est__side seg__side">
-            <div class="est__fact"><span>${t('Masa salarial')}</span><strong><b>${fmtSueldo(r1(sueldosSem))}</b>/${t('sem')}</strong></div>
-            <div class="est__fact"><span>${t('Coste con primas')}</span><strong><b>${fmtSueldo(r1(sueldosSem + primasSem))}</b>/${t('sem')}</strong></div>
-            <div class="est__fact"><span>${t('Asegurados')}</span><strong><b>${asegurados.length}</b>/${orden.length}</strong></div>
-            <div class="est__fact"><span>${t('Cobertura en curso')}</span><strong>${coberturaSem > 0 ? `<b>${fmtSueldo(r1(coberturaSem))}/${t('sem')}</b>` : `<span class="est__none">${t('—')}</span>`}</strong></div>
-            <div class="est__honesty">
-              <h3>${t('Cómo se fijan los sueldos')}</h3>
-              <p>${t('Cada jugador firma un contrato al llegar según su calidad y su edad — la misma curva en todo el mercado — y el contrato queda congelado mientras dure: entrenar y mejorar la media no lo renegocia. Las estrellas cuestan mucho más que un juvenil del filial.')}</p>
-              <p>${t('La factura de nóminas de cada jornada es la suma real de los contratos de la plantilla más el cuerpo técnico: fichar a una estrella infla la factura con su sueldo de verdad.')}</p>
-              <h3>${t('Qué cubre la póliza')}</h3>
-              <p>${t('La prima es el 15% del sueldo y se paga cada semana, se lesione o no. Mientras dure la baja, la aseguradora paga ÍNTEGRO el tratamiento del fisio e ÍNTEGRO el sueldo del lesionado. No se puede asegurar a quien ya está lesionado.')}</p>
-              <p>${t('Las lesiones nacen en los partidos: son los titulares quienes se exponen. Asegurar al banquillo entero sale caro para lo que arriesga.')}</p>
-            </div>
-          </div>
-        </div>`
-      };
+      return SECTIONS.aliProShell('seguros', 'seguros', t('Seguros'));
     },
-
-    /* ---------- CALIFICACIÓN ----------
-       Las notas de prensa tras cada partido: tabla por líneas con la media
-       de la temporada, las últimas cinco notas en fichas de color y el mejor
-       y peor partido de cada jugador con su rival. La prensa solo cubre a
-       los titulares — los relevos son pre-partido y no hay sustituciones en
-       vivo — y su juicio mueve la moral (efecto real, declarado en el panel
-       de honestidad). El pie TOTAL EQUIPO suma literalmente las filas. */
     calificacion() {
       const s = S();
       const posOrd = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
@@ -2648,7 +2219,7 @@
               ${formationButtons()}
               <div class="tacg__rowlink">
                 <button class="btn btn--ghost" data-open="alineacion">${t('Alineación')}</button>
-                <button class="btn btn--ghost" data-open="tiradores">${t('Tiradores')}</button>
+                <button class="btn btn--ghost" data-open="tiradorespro">${t('Tiradores')}</button>
               </div>
             </div>
           </div>
@@ -2693,6 +2264,9 @@
     },
 
     tiradores() {
+      return SECTIONS.aliProShell('tiradores', 'tiradores', t('Tiradores'));
+    },
+    tiradorespro() {
       const s = S();
       const KINDS = [
         ['pen', 'Penaltis'], ['fki', 'Falta izquierda'], ['fkd', 'Falta derecha'],
@@ -3211,6 +2785,33 @@
     stopMatch();
     /* Las pantallas propias sustituyen al modal: si un modal estaba abierto
        se cierra al instante y la vista se monta en la capa de pantalla. */
+    /* Familia unificada: navegar entre alineación/entrenamiento/
+       lesionados/seguros/estadísticas no remonta el iframe — conmuta la
+       pestaña dentro de la página viva y actualiza el cromo (barra de
+       familia, título, tag). Si el iframe no está montado (p.ej. se viene
+       de fuera de la familia) se monta la pantalla como siempre. */
+    const ALI_FAM_TAB = { alineacion: 'alineacion', dorsales: 'dorsales', tiradores: 'tiradores', entrenamiento: 'entrenamiento', lesionados: 'lesionados', seguros: 'seguros', estadisticas: 'estadisticas' };
+    if (SCREEN_VIEWS[name] && ALI_FAM_TAB[name] && ALI_FAM_TAB[screenName] && screenOpen()) {
+      const fr = aliProFrame();
+      const w = fr && fr.contentWindow;
+      if (w && w.PCFALI && w.PCFALI.state) {
+        flushAliPro();
+        w.PCFALI.key('tab', ALI_FAM_TAB[name]);
+        w.PCFALI.render();
+        screenName = name; screenArg = arg || null;
+        /* cromo: la barra de familia refleja la entrada activa y la
+           cabecera de la pantalla toma el título de la sección nueva */
+        document.querySelectorAll('.toolbar--alifam [data-open]').forEach(b => {
+          const act = b.dataset.open === name;
+          b.disabled = act;
+          b.classList.toggle('btn--ghost', !act);
+        });
+        const cfg = SECTIONS[name](arg);
+        $('#scr-tag').textContent = cfg.tag;
+        $('#scr-title').textContent = cfg.title;
+        return;
+      }
+    }
     if (SCREEN_VIEWS[name]) {
       const m = $('#modal');
       /* Si la pantalla se abre desde un modal (p.ej. «Revisar alineación» en la
