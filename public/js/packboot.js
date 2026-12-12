@@ -38,8 +38,15 @@ PCF.packboot = (() => {
   function morphWord(w) {
     const lower = w.toLowerCase();
     for (const [a, b] of REPL) {
-      const i = lower.indexOf(a);
-      if (i >= 0) return w.slice(0, i) + b + w.slice(i + a.length);
+      /* Solo mutaciones interiores: tocar la primera o la última letra se
+         lee como errata («nálaga», «Santanderr», «billarreal») en vez de
+         nombre de fantasía — bug corregido por petición del usuario. */
+      let i = lower.indexOf(a);
+      while (i >= 0) {
+        const interior = i > 0 && i + a.length < w.length;
+        if (interior) return w.slice(0, i) + b + w.slice(i + a.length);
+        i = lower.indexOf(a, i + 1);
+      }
     }
     return w + (lower.endsWith('o') ? 'a' : 'o');
   }
