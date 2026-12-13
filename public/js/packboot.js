@@ -126,6 +126,11 @@ PCF.packboot = (() => {
     /* Los cedidos del usuario en curso (slice 16): la forma derive más
        la metadata de la cesión — lectura en Plantilla, sin interacción. */
     if (Array.isArray(p.userLoans)) D.userLoans = p.userLoans;
+    /* La bolsa de cesiones hacia el usuario (slice 17): las ofertas de la
+       pretemporada, congeladas como el mercado de fichajes. Vacía es dato
+       honesto (el grande no recibe, la Segunda no tiene censo); ausencia
+       en payloads legados = la feature no existía, sin bolsa inventada. */
+    if (Array.isArray(p.loanMarket)) D.loanMarket = p.loanMarket;
     if (Array.isArray(p.uefaTeams)) D.uefaTeams = p.uefaTeams;
     /* La división que juega el usuario esta temporada (slice 3 segunda
        mitad): 1 es la élite, 2 es el descenso. Sin la clave — arranques
@@ -399,7 +404,7 @@ PCF.packboot = (() => {
      ajena de copa — invertida en Segunda). Sin xray todo es como siempre:
      el registro manda. La maquinaria de mercado/índice/economía no se
      reescribe: solo se le inyecta OTRA lista de equipos. */
-  function derive(pack, sel, entry, intl, xray, winterOpts) {
+  function derive(pack, sel, entry, intl, xray, winterOpts, loanOpts) {
     const clubs = {};
     (pack.clubs || []).forEach(c => { clubs[c.club_qid || c.club_wikipedia_title] = c; });
 
@@ -742,6 +747,49 @@ PCF.packboot = (() => {
       }));
     });
 
+    /* --------------------------------------------------------------
+       BOLSA DE CESIONES HACIA EL USUARIO (slice 17): las ofertas de la
+       pretemporada — canal propio del préstamo en la otra dirección.
+       Se deriva aquí con la gramática medida de evolution.js sobre el
+       mundo compuesto fresco y la plantilla del arranque, y viaja
+       congelada en el payload como el mercado de fichajes: la evaluación
+       del encaje es la planificación del verano, antes de los fichajes
+       del usuario. Cada entrada transporta todo lo necesario para
+       materializar en caliente sin recomputar nada en runtime. Con el
+       usuario en Segunda no hay bolsa — degradación honesta documentada:
+       los propietarios naturales de esos cedidos están en Primera, fuera
+       del censo visible de la liga que juega. La exclusión de los
+       cedidos que el loanPass compuesto ya movió este verano llega por
+       argumento en las transiciones (en el arranque T0 no hay
+       composición: nada que excluir). */
+    let loanMarket = null;
+    const EVLM = PCF.evolution && PCF.evolution.pack;
+    if (EVLM && typeof EVLM.loanMarket === 'function' && !segundaEco) {
+      const loanYear = parseInt(sel.season, 10) || null;
+      const excl = new Set(((loanOpts && loanOpts.excluidos) || []).filter(Boolean));
+      const usuEntries = (squad || []).map(pl => ({ pos: pl.pos, med: pl.med }));
+      const clubesReales = (pack.clubs || []).filter(c => c.club_wikipedia_title);
+      const bolsa = EVLM.loanMarket(clubesReales, sel.team, usuEntries, loanYear, excl);
+      if (bolsa.length) {
+        loanMarket = bolsa.map(o => ({
+          id: 'lm-' + (o.qid || String(o.name).toLowerCase()),
+          qid: o.qid || null,
+          name: displayName(o.name),
+          raw: o.name,
+          short: shortName(o.name),
+          pos: o.pos,
+          med: o.med,
+          age: o.age,
+          potential: o.pot,
+          nat: o.nat || null,
+          f: o.f || null,
+          from: o.from,
+          fromName: aliasClub(o.fromName || ''),
+          repOrigen: o.repOrigen,
+        }));
+      }
+    }
+
     /* Mercado de invierno: la temporada viva no recomputa nada ni guarda
        estado nuevo. packboot deriva aquí la misma ventana pura que la
        composición aplicará al cerrarla, y league.js solo la materializa al
@@ -760,11 +808,16 @@ PCF.packboot = (() => {
          internacional fichado por la vía del mercado no puede entrar de
          nuevo en el mundo por la ventana. La composición recibe esos qids
          como bannedIds; aquí se derivan del payload vivo que se está
-         construyendo, sin estado adicional. */
+         construyendo, sin estado adicional. Los ofrecidos de la bolsa de
+         cesiones entran también: el club que negocia la cesión de verano
+         no mueve al chico en enero — consistencia visible gratis (los no
+         aceptados quedan quietos igualmente: nadie nota la ausencia de un
+         movimiento). */
       const winterBanned = new Set((squad || []).map(pl => {
         const mq = /Q\d+/.exec(String((pl && pl.id) || ''));
         return mq ? mq[0] : null;
       }).filter(Boolean));
+      (loanMarket || []).forEach(o => { if (o.qid) winterBanned.add(o.qid); });
       const wmoves = EVPW.winterPass(realClubs, winterYear, sel.team, {
         intl: (winterOpts && winterOpts.intl) || null,
         competition: entry.competition,
@@ -808,6 +861,7 @@ PCF.packboot = (() => {
       uefaTeams: deriveUefa(sel)
     };
     if (winter) out.winter = winter;
+    if (loanMarket) out.loanMarket = loanMarket;
     /* pos_prev real del club elegido (slice 15): la única memoria del
        arranque T0 — una temporada de verdad gratis, sin estado nuevo.
        El derive la regenera cada boot desde el pack vivo y la reputación
@@ -1149,6 +1203,46 @@ PCF.packboot = (() => {
       const mdigest = { ...(prevPayload.mdigest || {}) };
       if (cosecha && targetYear) mdigest[targetYear] = cosecha.rival;
       /* --------------------------------------------------------------
+         VUELTA DE LOS CEDIDOS ENTRANTES (slice 17): los jugadores que
+         llegaron cedidos en caliente esta temporada (marca loanFrom en
+         el squad runtime — la verdad única, cero estado paralelo) vuelven
+         al mundo. Se APARTAN del input de la conciliación ANTES de
+         evolvePack: su qid/nombre sale de mine y el jugador REAPARECE en
+         la composición — la vía arquitectónica de siempre para quien
+         deja de ser tuyo. Y el desarrollo real del año cedido NO se
+         pierde: el ajuste que la escalera del usuario ya cosechó por id
+         se inyecta en el digest del año bajo clave de identidad
+         (qid|<qid> o nm|<nombre>) — evolveStep lo consume en el paso que
+         produce la temporada del regreso, esté donde esté el jugador.
+         El timing es exacto y no hay doble conteo: el cedido no jugó en
+         ningún club IA esta temporada. La noticia de vuelta viaja en el
+         offseason con la textura del desenlace — sin números, la media
+         se ve en el mercado y la base de datos. */
+      const loanInReturning = [];
+      const loanInBannedIds = [];
+      const squadSinCedidos = [];
+      (runtimeSquad || []).forEach(rp => {
+        if (!rp || !rp.loanFrom) { squadSinCedidos.push(rp); return; }
+        const mq = /Q\d+/.exec(String(rp.id || ''));
+        const idKey = mq ? ('qid|' + mq[0]) : ('nm|' + String(rp.raw || rp.name || '').toLowerCase());
+        /* Veto invernal de la composición (slice 17): el id del MUNDO
+           (qid pelado o nombre exacto del pack — el que idOf produce en
+           las plantillas compuestas). En la ventana de enero de la
+           temporada que se cierra este jugador era intocable: estaba
+           cedido en el club del usuario y la cesión es innegociable
+           hasta junio. */
+        loanInBannedIds.push(mq ? mq[0] : String(rp.raw || rp.name || ''));
+        const adj = (cosecha && cosecha.user && typeof cosecha.user[rp.id] === 'number') ? cosecha.user[rp.id] : 0;
+        if (adj && targetYear && mdigest[targetYear]) mdigest[targetYear][idKey] = adj;
+        loanInReturning.push({ name: rp.name, fromName: rp.loanFromName || '', adj });
+        /* higiene: el ajuste del cedido no debe quedar en el userAdj de la
+           conciliación — ya no está en el input y nadie lo consultaría, pero
+           la memoria limpia es la memoria honesta (la cosecha es un objeto
+           fresco de esta llamada: mutarlo aquí es seguro). */
+        if (cosecha && cosecha.user) delete cosecha.user[rp.id];
+      });
+      runtimeSquad = squadSinCedidos;
+      /* --------------------------------------------------------------
          VUELTA DE CESIONES DEL USUARIO (slice 16): los cedidos del payload
          anterior regresan AHORA — la cesión duraba UNA temporada. Se
          re-inyectan en la conciliación de evolvePack como un jugador más
@@ -1198,6 +1292,7 @@ PCF.packboot = (() => {
         digests: Object.keys(mdigest).length ? mdigest : null,
         userAdj: userAdjMerged,
         intlByYear,
+        loanInBanned: loanInBannedIds,
       });
 
       /* --------------------------------------------------------------
@@ -1340,6 +1435,11 @@ PCF.packboot = (() => {
       const payload = derive(packFinal, sel, entry, intl, xray, {
         intl: intlByYear[targetYear] || null,
         seen: evolved.winterSeen || [],
+      }, {
+        /* Los cedidos que el loanPass compuesto movió este verano: la bolsa
+           entrante no puede re-ofrecerlos aunque el usuario sea más débil
+           que el club destino — no hay doblecesión (slice 17). */
+        excluidos: (evolved.loans || []).map(m => m.qid || m.name).filter(Boolean),
       });
       /* --------------------------------------------------------------
          CESIONES DEL USUARIO (slice 16) — desvío de salida y noticia de
@@ -1429,6 +1529,10 @@ PCF.packboot = (() => {
          diario del verano: league.js las anuncia al arrancar con la
          textura del desenlace. */
       if (loanRetNews) payload.offseason.loanReturns = loanRetNews;
+      /* Las vueltas de las cesiones ENTRANTES (slice 17): el cedido que
+         cuajó y el que se pudrió vuelven a su club — textura del desenlace
+         sin números, espejo de la gramática saliente. */
+      if (loanInReturning.length) payload.offseason.loanInReturns = loanInReturning;
       /* El mercado interior del verano (slices 10-11): los traspasos IA
          entre clubes para el diario del arranque — los tres de mayor media
          individuales y la cifra agregada del mercado. Nombres displayName'd

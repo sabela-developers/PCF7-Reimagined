@@ -846,6 +846,114 @@ PCF.evolution.pack = (() => {
     return moves;
   }
 
+  /* loanMarket(clubs, userKey, usuEntries, year, excluidos) — la BOLSA DE
+     CESIONES HACIA EL USUARIO (slice 17, pieza hermana del préstamo — la
+     gramática medida del brazo D del instrumento
+     tools/visual/mide-cesiones-entrantes.mjs, cerrada en
+     docs/ENTRE-TEMPORADAS.md §6). Canal propio de ofertas: la cuarentena
+     del loanPass compuesto queda íntegra — esto no es la composición
+     decidiendo por el usuario, es la pretemporada del mundo ofreciendo y
+     el usuario aceptando o dejando morir.
+
+     · clubs: los clubes REALES de la liga en forma de pack (los sintéticos
+       de ascensos no existen en la composición — cuarentena espejo del
+       slice 10/13: se filtran por club_wikipedia_title).
+     · usuEntries: la plantilla del arranque del usuario en entradas
+       normalizadas {pos, med} — el encaje se evalúa con la planificación
+       del verano, congelada como el mercado de fichajes.
+     · excluidos: Set de ids (qid o nombre) de los cedidos que el loanPass
+       compuesto ya movió este verano — nada de doblecesión aunque el
+       usuario sea más débil que el club destino.
+     Devuelve hasta 2 ofertas con todo lo transportable para materializar
+     sin recomputar en runtime — o [] cuando no hay nada honesto que
+     ofrecer (el grande vive la otra dirección; veranos vacíos reales).
+
+     Gramática cerrada (medida):
+     · candidato: 18-23 años en banda vacío O rotación estructural de su
+       demarcación (la lectura bandaCes del loanPass) en un club real con
+       media simple de plantilla > media simple del usuario + 1 — el
+       escalón abajo dominante del 93% real, espejo exacto del slice 13;
+     · encaje para JUGAR: med del candidato ≥ media simple del usuario − 3;
+     · hueco posicional: conteo de la demarcación en el usuario < TARGET
+       del mercado + 2;
+     · guarda de rotación real: el candidato entraría en titular/rotación
+       de la demarcación del usuario por media — la condición de la cesión
+       real (el propietario solo cede donde el chico juega). En el
+       instrumento esta guarda era código muerto por un indexOf sobre
+       objeto ausente; aquí se implementa correcta — solo puede restar
+       ofertas absurdas, que era su propósito medido;
+     · puerta hash individual 35% por identidad+año con semilla propia
+       `|cesof|` (la disciplina del loanPass del mundo, sin colisión de
+       espacios) y selección por hash `|ceso|` entre los válidos — la
+       variedad sin azar: nunca el corte por potencial (rechazado con
+       evidencia: las mismas dos perlas garantizadas cada verano serían
+       cheat y ruido predecible);
+     · máximo 2 ofertas por verano — el tope entrante del mundo: el
+       usuario no recibe más cedidos que cualquier club IA de la
+       composición. La saturación del chico es paridad medida, no cheat:
+       los débiles IA reciben hasta 2 entrantes por construcción del
+       loanPass y la bolsa se genera sobre el remanente post-loanPass. */
+  function loanMarket(clubs, userKey, usuEntries, year, excluidos) {
+    const keyOf = c => c.club_qid || c.club_wikipedia_title;
+    const medOf = p => Math.round((p.pcf || {}).media || 60);
+    const potOf = p => Math.round((p.pcf || {}).potencial_max || medOf(p));
+    const idOf = p => p.qid || p.name;
+    const ageOf = p => p.age_in_season == null ? 25 : p.age_in_season;
+    const TARGET = { POR: 3, DEF: 7, MED: 8, DEL: 4 };
+    const excl = excluidos instanceof Set ? excluidos : new Set(excluidos || []);
+    const usu = (usuEntries || []).filter(e => e && typeof e.med === 'number');
+    if (!usu.length) return [];
+    const usuAvg = usu.reduce((a, e) => a + e.med, 0) / usu.length;
+    const cntUsu = {};
+    usu.forEach(e => { cntUsu[e.pos] = (cntUsu[e.pos] || 0) + 1; });
+    /* Rank hipotético del candidato en la demarcación del usuario: a
+       cuántos supera por media (los empates quedan por delante — la
+       lectura generosa del «entraría en la rotación»). */
+    const rankEnUsuario = (med, pos) => {
+      let mayores = 0;
+      usu.forEach(e => { if (e.pos === pos && e.med > med) mayores++; });
+      return mayores + 1;
+    };
+    let candidatos = [];
+    (clubs || []).forEach(c => {
+      if (!c.club_wikipedia_title) return;                 // sintético de ascensos: no existe en la composición
+      const key = keyOf(c);
+      if (key === userKey) return;                         // uno no se cede a sí mismo
+      const orgAvg = c.squad && c.squad.length ? c.squad.reduce((a, p) => a + medOf(p), 0) / c.squad.length : 60;
+      if (!(orgAvg > usuAvg + 1)) return;                  // escalón abajo estricto — el grande cede, no recibe
+      const grupos = { POR: [], DEF: [], MED: [], DEL: [] };
+      (c.squad || []).forEach(p => (grupos[p.position] || []).push(p));
+      (c.squad || []).forEach(p => {
+        const edad = ageOf(p);
+        if (edad < 18 || edad > 23) return;
+        if (bandaCes(p, grupos[p.position] || [], medOf) === 'titular') return;   // el que juega no se ofrece
+        const med = medOf(p);
+        if (med < usuAvg - 3) return;                      // llega para jugar
+        if ((cntUsu[p.position] || 0) >= (TARGET[p.position] || 99) + 2) return;  // hueco posicional
+        const slots = SLOTS_CES[p.position] || 2;
+        if (rankEnUsuario(med, p.position) > Math.ceil(slots * ROT_CES)) return;  // la condición real: tiene que jugar
+        const id = idOf(p);
+        if (excl.has(id)) return;                          // ya cedido por el loanPass compuesto: no hay doblecesión
+        if (EV.hash(id + '|cesof|' + year) % 100 >= 35) return;   // la puerta del mundo
+        candidatos.push({ p, club: c, key, med, ord: EV.hash(id + '|ceso|' + year) });
+      });
+    });
+    candidatos.sort((a, b) => a.ord - b.ord);
+    return candidatos.slice(0, 2).map(cd => ({
+      qid: cd.p.qid || null,
+      name: cd.p.name,
+      pos: cd.p.position,
+      med: cd.med,
+      age: ageOf(cd.p),
+      pot: potOf(cd.p),
+      nat: cd.p.nationality || null,
+      f: cd.p.f || null,
+      from: cd.key,
+      fromName: cd.club.club_name || cd.key,
+      repOrigen: strengthOfSquad(cd.club.squad),
+    }));
+  }
+
   /* ==================================================================
      MERCADO DE INVIERNO (brazo C del diseño cerrado en
      docs/ENTRE-TEMPORADAS.md §6, medición W). Una ventana por temporada,
@@ -1069,6 +1177,10 @@ PCF.evolution.pack = (() => {
     /* Candidatos intra-liga frescos sobre la sombra de la ventana: el que
        ya se movió en enero no se mueve dos veces y las llegadas ocupan su
        vacante aunque sean cedidas. */
+    /* ctx.loanInBanned (slice 17): los cedidos que el usuario tuvo en su
+       club esta temporada eran intocables en enero — la cesión es
+       innegociable hasta junio y el mundo no puede inventarse su venta. */
+    const loanInBanned = (ctx && ctx.loanInBanned) || null;
     function candidatesIntra(permanent) {
       const cand = [];
       keys.forEach(key => {
@@ -1078,6 +1190,7 @@ PCF.evolution.pack = (() => {
         st.shadow.forEach(p => {
           const id = idOf(p);
           if (!id || used.has(id)) return;
+          if (loanInBanned && loanInBanned.has(id)) return;
           const edad = ageOf(p);
           if (permanent) {
             if (edad <= 21) return;                       // la vía del joven es la cesión
@@ -1277,6 +1390,16 @@ PCF.evolution.pack = (() => {
     if (!winterCtx.competition && pack.competition) winterCtx.competition = pack.competition;
     if (!winterCtx.country && pack.country) winterCtx.country = pack.country;
     if (mine) winterCtx.bannedIds = mine;
+    /* El veto del cedido entrante (slice 17) solo muerde en la ventana de
+       la temporada que el usuario jugó con él — el paso que produce el
+       año objetivo de la composición. La copia superficial de ctx lo
+       hereda en todos los pasos: fuera del año exacto se borra, porque en
+       las temporadas intermedias el jugador era libre de verdad. */
+    if (ctx && ctx.loanInBanned && year != null && year === ctx.loanInBannedYear) {
+      winterCtx.loanInBanned = ctx.loanInBanned;
+    } else {
+      delete winterCtx.loanInBanned;
+    }
     const winterSeen = (ctx && ctx.winterSeen) || new Set();
     winterCtx.winterSeen = winterSeen;
     const winterMoves = (year == null || (ctx && ctx.winterFn === null)) ? []
@@ -1317,10 +1440,21 @@ PCF.evolution.pack = (() => {
           if (extra && extra.length) {
             const claves = new Set([key].concat(extra));
             claves.forEach(k => { adj += (digestYear[k + '|' + short] || 0); });
-            adj = clamp(adj, -2, 2);
           } else {
             adj = digestYear[key + '|' + short] || 0;
           }
+          /* Clave de identidad (slice 17): el cedido del usuario vuelve al
+             mundo con el horneado de su temporada cedida — la señal rica
+             que la escalera del usuario cosechó con sus minutos reales,
+             inyectada por packboot en el digest del año como `qid|<qid>`
+             (o `nm|<nombre>` para los sin qid). La suma acota al ±2 de la
+             casa tras combinar con la lectura de club — no hay doble
+             conteo: el cedido no jugó en ningún club IA esa temporada y
+             no tiene clave club|short de su año. Y la clave no depende del
+             club: si el mercado compuesto lo movió, el horneado le llega
+             igual — esté donde esté, su temporada cedida cuenta. */
+          const idKey = p.qid ? ('qid|' + p.qid) : ('nm|' + String(p.name || '').toLowerCase());
+          adj = clamp(adj + (digestYear[idKey] || 0), -2, 2);
         }
         const evolved = EV.evolvePlayer(p, p.position, adj);
         if (!evolved) {
@@ -1563,6 +1697,20 @@ PCF.evolution.pack = (() => {
        entrenamiento del slice 8. Carreras legadas sin digest: curva pura
        bit a bit, exactamente el comportamiento de siempre. */
     if (opts && opts.digests) ctx.digests = opts.digests;
+    /* Slice 17 — veto invernal del cedido entrante: los jugadores que el
+       usuario tuvo cedidos en la temporada que se cierra eran INTOCABLES
+       en la ventana de enero de esa temporada (la cesión es innegociable
+       hasta junio). En el mundo compuesto nunca salieron del propietario
+       — la cesión al usuario es canal fuera del mundo — y sin el veto la
+       ventana de enero simulada podría venderlos o recederlos: un
+       movimiento imposible en la realidad de la partida. El veto solo
+       muerde en el paso que produce targetYear (la ventana de la
+       temporada jugada): en pasos intermedios de una recomposición el
+       jugador era libre de verdad. */
+    if (opts && opts.loanInBanned && opts.loanInBanned.length) {
+      ctx.loanInBanned = new Set(opts.loanInBanned);
+      ctx.loanInBannedYear = targetYear;
+    }
     /* Mercado de invierno — el digest internacional entra como input,
        como los digests de rendimiento: opts.intlByYear = { año: digest }
        (packboot lo descarga fuera; evolution.js jamás hace fetch). */
@@ -2128,7 +2276,7 @@ PCF.evolution.pack = (() => {
   }
 
   return {
-    evolvePack, evolveStep, transferMarket, loanPass, winterPass, strengthOfSquad, nextSeasonLabel, qidOf, indexPack, debutMed,
+    evolvePack, evolveStep, transferMarket, loanPass, loanMarket, winterPass, strengthOfSquad, nextSeasonLabel, qidOf, indexPack, debutMed,
     initComposition, rotateComposition, namePoolOf, genSyntheticSquad, evolveSynSquads,
     regenYouth, leaguePlayersForDigest, rivalDigest, userAdjustments, userLoanAdj,
   };

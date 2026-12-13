@@ -2070,7 +2070,7 @@
         html: `<div class="plantilla__bar"><p class="note">${t('Pulsa un jugador para ver su ficha.')}</p><button class="btn btn--ghost" data-open="filial">${t('Ver filial')}</button></div><table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th class="num">${t('Contrato')}</th><th>${t('Estado')}</th></tr></thead>
           <tbody>${rows.map(p => `<tr class="is-click" data-action="open-ficha" data-arg="${p.id}">
             <td class="num">${p.num}</td>
-            <td><strong>${esc(p.name)}</strong>${p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}</td>
+            <td><strong>${esc(p.name)}</strong>${p.loanFrom ? ` <span class="tag tag--loan">${t('Cedido')}</span>` : p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}</td>
             <td><span class="tag pos-${p.pos}">${t(POS[p.pos])}</span></td>
             <td class="num med">${p.med}</td><td>${meter(p.moral)}</td><td>${meter(p.form)}</td>
             ${contractCell(p)}
@@ -2091,9 +2091,11 @@
       const chip = (k, v) => `<div class="ficha__chip"><span class="ficha__k">${k}</span><b>${v}</b></div>`;
       const ri = L.renewalInfo ? L.renewalInfo(id) : null;
       const moneyDelta = n => (n >= 0 ? '+' : '-') + mMoney1(Math.abs(n));
-      const contractTxt = ri && ri.contractEnd
-        ? `${ri.contractEnd}${ri.lastYear ? ' · ' + t('Último año') : ''}`
-        : '—';
+      const contractTxt = p.loanFrom
+        ? t('en cesión desde el {club} — vuelve al final de la temporada', { club: p.loanFromName || '' })
+        : ri && ri.contractEnd
+          ? `${ri.contractEnd}${ri.lastYear ? ' · ' + t('Último año') : ''}`
+          : '—';
       const renewalHtml = ri && ri.lastYear ? (ri.refused
         ? `<div class="renew renew--refused"><strong>${t('No quiere renovar')}</strong><span>${t('se marchará libre al terminar contrato')}</span></div>`
         : ri.renewable ? `<div class="renew">
@@ -2609,8 +2611,35 @@
           <div class="field"><span class="field__label">${t('Prima por victoria (por jugador)')}</span>
             <div class="seg">${[0, 1, 2, 3].map(b => `<button class="${s.bonus === b ? 'is-on' : ''}" data-action="bonus" data-arg="${b}">${b ? b + ' M' : t('Sin prima')}</button>`).join('')}</div>
             <p class="note">${t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: s.bonus * 11 })}</p></div>
+          ${SECTIONS.loanInOffersHtml ? SECTIONS.loanInOffersHtml() : ''}
           ${SECTIONS.loanOffersHtml ? SECTIONS.loanOffersHtml() : ''}`
       };
+    },
+
+    /* Las ofertas de cesión entrantes (slice 17): comparecen en la vista
+       de directiva durante la primera vuelta — la pretemporada del mundo,
+       espejo temporal del mercado. Aceptar materializa al jugador al
+       momento y no tiene deshacer: la llegada es un hecho como un
+       fichaje. Ignorar es dejar morir la oferta; la negativa del jugador
+       se muestra con su textura, sin re-tirada. */
+    loanInOffersHtml() {
+      if (!L.loanInOffers) return '';
+      const offers = L.loanInOffers();
+      if (!offers.length) return '';
+      const rows = offers.map(o => {
+        const fichaTxt = `${esc(o.name)} · ${t(POS[o.pos] || o.pos)} · ${o.med} · ${t('{n} años', { n: o.age })}`;
+        const orgTxt = t('cedido por una temporada desde el {club}', { club: o.fromName });
+        const accion = o.materializado
+          ? `<span class="status">${t('En el club — cedido')}</span>`
+          : o.refused
+            ? `<span class="status status--bad">${t('No quiere venir cedido')}</span>`
+            : `<button class="btn btn--go" data-action="loanin-accept" data-arg="${o.id}">${t('Aceptar cesión')}</button>`;
+        return `<div class="item"><div class="item__main"><div class="item__title">${fichaTxt}</div>
+          <div class="item__sub">${esc(orgTxt)}</div></div>${accion}</div>`;
+      }).join('');
+      return `<div class="field"><span class="field__label">${t('Cesiones ofrecidas al club')}</span>
+        <p class="note">${t('Los clubes grandes ofrecen en pretemporada a las perlas que no caben en sus plantillas: juegan contigo una temporada, cobran de tu nómina y vuelven a su club al terminar el año. Las ofertas se retiran al llegar el mercado de invierno.')}</p>
+        <div class="list">${rows}</div></div>`;
     },
 
     /* La ventana de cesiones del usuario (slice 16): comparece en la
@@ -3691,6 +3720,16 @@
     'loan-toggle'(id) {
       const r = L.loanToggle ? L.loanToggle(id) : false;
       if (r === 'refused') toast(t('No quiere salir cedido: prefiere quedarse a pelear por un puesto.'));
+      Sound.click();
+      refresh();
+    },
+    /* Aceptar la cesión entrante (slice 17): el jugador habla primero —
+       la gramática viva decide dentro de loanInAccept y el toast narra lo
+       que pasó de verdad. Si entra, es un jugador más desde este momento. */
+    'loanin-accept'(id) {
+      const r = L.loanInAccept ? L.loanInAccept(id) : false;
+      if (r === 'refused') toast(t('No quiere venir cedido: prefiere seguir peleando por un puesto en su club.'));
+      else if (r === true) toast(t('Cedido incorporado a la plantilla.'));
       Sound.click();
       refresh();
     },

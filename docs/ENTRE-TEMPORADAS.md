@@ -3741,6 +3741,338 @@ quiera jugar sueltas.
   Segunda (la guarda `div !== 1` degrada honesta y silenciosamente),
   destinos extranjeros, fees y opciones de compra.
 
+- **Slice 17 — Las cesiones HACIA el usuario (recibir cedidos — pieza
+  hermana, la otra dirección del préstamo) — MEDICIÓN EJECUTADA Y DISEÑO
+  RECONCILIADO Y CERRADO (2026-12-13 madrugada VIII)**. Medición primero
+  con el instrumento versionado `tools/visual/mide-cesiones-entrantes.mjs`
+  (node sobre la evolution.js viva, mapa completo de la feature en una
+  corrida: para CADA club de la liga como usuario hipotético, la bolsa
+  que comparecería con la gramática candidata) — los huecos de magnitud
+  que el relevo marcaba (¿cuántas ofertas por verano? ¿de qué nivel? ¿el
+  tope se satura?) respondidos con evidencia antes de cerrar:
+
+  Medición E — la bolsa de ofertas entrantes en las semillas vivas:
+  · **La presión estructural es real y grande**: un club mediano/chico
+    tiene 8-45 candidatos válidos (18-23 en vacío/rotación de clubes
+    más fuertes con encaje para jugar en él) según la temporada — el
+    censo nunca es el problema. Los grandes tienen 0-3: el filtro de
+    escalón reproduce la asimetría documentada (el grande cede, no
+    recibe — el usuario grande vive la otra dirección, la del slice
+    16; el Barça/Madrid/Deportivo reciben 0 ofertas en casi todos los
+    escenarios medidos).
+  · **El tope 2 se satura para chicos/medianos la mayoría de veranos
+    con cualquier puerta razonable** (brazo D — puerta individual 35%
+    como la del loanPass del mundo: 3/20 clubes con 0 ofertas en T+1
+    y 7/20 en T+3 de la semilla 2000/01). La estrangulación artificial
+    por puerta de club (brazos E/E2 medidos al 25%/40%) no compra
+    variedad real y SECA la feature a mitad de carrera (18/20 vacíos
+    en T+3 al 25% — la feature moría con el mundo homogeneizado).
+    DECISIÓN documentada: no estrangular — la saturación del chico es
+    PARIDAD DE MUNDO, no cheat: los clubes débiles IA reciben hasta 2
+    cedidos entrantes por verano en la composición por construcción
+    del loanPass (su tope existe porque se satura). La vía real de los
+    chicos es esa en el mundo y es esa para el usuario. Y la bolsa se
+    genera sobre el REMANENTE post-loanPass del mundo compuesto — el
+    mundo se sirve primero en la composición, el usuario compite por
+    lo que queda, como un club más.
+  · **El nivel por corte de potencial es siempre el máximo** (las
+    mismas 2 perlas del Barça/Valencia cada verano — ruido predecible,
+    y un cheat de equilibrio: medias 74-78 garantizadas). La selección
+    por HASH entre los válidos da la variedad honesta medida: medias
+    66-78 mezcladas, potenciales 73-88, perlas reales en 9-100% de las
+    ofertas según la era — a veces llega el Eto'o, a veces el corriente
+    que apenas mejora al titular: la aceptación se convierte en
+    decisión real, no en trámite. RECHAZADO el corte por potencial
+    con evidencia.
+  · **El filtro de rotación real en el usuario** (el cedido tiene que
+    entrar en titular/rotación de su demarcación en la plantilla del
+    usuario por media — la condición de la cesión real: el propietario
+    solo cede donde el chico JUEGA) apenas muerde en la práctica porque
+    el encaje de nivel ya hace el trabajo — se conserva como guarda
+    conceptual barata: sin él un usuario con la demarcación saturada de
+    titulares buenos recibiría ofertas absurdas de esa posición.
+  · **La repetición entre clubes hipotéticos es alta** (las mismas
+    caras en todas las filas de una temporada) — irrelevante en el
+    juego real: el usuario solo vive una carrera; la variedad que
+    importa es interanual y viene del hash con el año.
+
+  Diseño cerrado (reconciliado con las tres cosas vivas que el relevo
+  marcaba — la cuarentena del slice 13, la gramática de voluntad del
+  slice 15/16 y la superficie de verano existente):
+
+  · **El canal es propio, no el loanPass compuesto** — la cuarentena
+    del usuario en la composición se mantiene ÍNTEGRA en las dos
+    direcciones, exactamente como la dejó el slice 13. La respuesta a
+    «cuando un club IA cede a una perla, ¿por qué no al club del
+    usuario?» no es levantar la cuarentena dentro de la composición
+    (la plantilla compuesta del usuario es irrelevante tras la
+    conciliación y la IA no puede decidir por él): es el canal propio
+    de ofertas que el usuario acepta o deja morir — la misma respuesta
+    que la pieza 2 dio para la salida, en espejo.
+  · **El momento es el ARRANQUE de la temporada, no el cierre** —
+    desviación deliberada y documentada de la superficie del slice 16.
+    Las ofertas salientes se deciden al cerrar porque la señal es el
+    share de minutos jugado; las entrantes no dependen de los minutos
+    del usuario sino de la planificación del propietario para el año
+    NUEVO — la banda estructural de su plantilla compuesta fresca, la
+    misma gramática que el loanPass del mundo evalúa cada verano. La
+    ventana vive en la primera vuelta (hasta WINTER_ROUND, el calendario
+    del mercado real) en la vista de directiva `decisiones()` — el
+    marco hermano del de las salientes, mismo idioma visual, distinto
+    momento del año. La ENTRADA no toca la transición en absoluto: el
+    cedido se materializa en caliente al aceptar por la vía de sign()
+    adaptada — un fichaje de verano sin traspaso con marca de cesión —
+    la infraestructura de materialización que el mercado de fichajes ya
+    tiene. Nada de cirugía en continueSeason para la ida.
+  · **La bolsa se deriva en packboot y viaja congelada en el payload**
+    (`D.loanMarket`) — el patrón exacto del mercado de fichajes
+    (`D.transfers`): el derive tiene el pack compuesto completo y la
+    plantilla del arranque del usuario; la evaluación del encaje usa el
+    arranque post-transición (la planificación del verano, antes de los
+    fichajes del usuario) y queda congelada con honestidad de catálogo.
+    Cada entrada transporta TODO lo necesario para materializar sin
+    recomputar nada en runtime: qid/nombre raw, posición, media, edad,
+    potencial real del pack, club origen con nombre y su fuerza
+    compuesta (repOrigen — la misma derivación cableada del mercado,
+    co-evoluciona con el mundo).
+  · **Gramática de la bolsa (la medida del brazo D, cerrada)**:
+    candidatos 18-23 años en banda vacío O rotación estructural de su
+    demarcación (la misma lectura bandaCes del loanPass) en clubes
+    reales de la liga con media simple de plantilla > media simple del
+    usuario + 1 (el escalón abajo dominante del 93% real — la lectura
+    espejo exacta del slice 13, brazo A medido como la correcta);
+    encaje de nivel para JUGAR (med del candidato ≥ media simple del
+    usuario − 3); hueco posicional (conteo de la demarcación en el
+    usuario < TARGET del mercado + 2) y la guarda de rotación real (el
+    candidato entraría en titular/rotación de la demarcación del
+    usuario por media — la condición de la cesión real); puerta hash
+    individual 35% por identidad+año con semilla propia `|cesof|` (la
+    disciplina del loanPass, sin colisión de espacios); selección por
+    hash `|ceso|` entre los válidos (variedad sin azar — NUNCA corte
+    por potencial); máximo 2 ofertas por verano (el tope entrante del
+    mundo: el usuario no recibe más cedidos que cualquier club IA).
+    Excluidos por construcción: los jugadores que el loanPass compuesto
+    ya cedió este verano (están en clubes débiles — el filtro de
+    escalón los barre solo, y el registro de la composición los barre
+    explícito por si el usuario fuera aún más débil: nada de
+    doblecesión), los clubes sintéticos de ascensos como origen (no
+    existen en la composición — la cuarentena espejo del slice 10/13)
+    y, por supuesto, los jugadores del propio usuario.
+  · **La voluntad del cedido — REUTILIZACIÓN LITERAL del consumidor
+    vivo**: `REP.loanPct(repDest)` sin tocar una coma, con repDest =
+    fuerza viva del club del usuario (strengthOfSquad de la plantilla
+    runtime en el momento de la aceptación — la misma lectura del slice
+    15 para fichajes). La forma encaja sin adaptación: el cedido está
+    en vacío/rotación en su club (la oferta solo existe porque no
+    juega — exactamente la premisa de la gramática saliente) y los
+    minutos dominan cualquier cálculo de prestigio. Tirada con semilla
+    propia `|lin-dec|` por identidad+temporada — una respuesta por
+    jugador y temporada, sin granja de re-tiradas: la negativa se
+    persiste sparse (`S.loanInRefused`, estado de temporada como
+    signRefused/loanRefused) y mata la oferta. El usuario decide con
+    acción; IGNORAR es dejar morir la oferta — el default pasivo es el
+    mundo de hoy (principio rector del slice 14). No hay rechazo activo.
+  · **La travesía del cedido — un jugador más durante la temporada**:
+    materializado en el squad runtime con id propio `ln<qid>` (o
+    `ln<nombre>` normalizado para sintéticos de cantera regenerada sin
+    qid — la unicidad funciona por mineNames como en cualquier fichaje
+    posicional) y marca honesta `{ loanFrom, loanFromName, loanYear }`.
+    Convocable, entrena, se lesiona, rinde — y cuenta en la escalera de
+    minutos como los propios (la cosecha userAdjustments lo computa por
+    id como a cualquiera: la respuesta a la pregunta del relevo es SÍ,
+    sin excepción). El usuario paga su ficha (marketWage — la simetría
+    exacta del slice 16: el destino cubre, la economía queda sola por
+    construcción). SIN contractEnd — no es contrato del usuario: la
+    renovación del slice 14 no comparece (end null → lastYear false, la
+    exclusión es natural sin una línea de guarda), las ofertas salientes
+    del slice 16 no lo ven (la marca lo excluye además por contractEnd
+    ausente — doble cierre), la salida libre del verano no le llega
+    nunca porque vuelve antes. Lo que sí puede: jugarlo todo, ser
+    capitán, tirar los penaltis — es tuyo un año entero.
+  · **La vuelta — la pieza de arquitectura nueva: el horneado real en
+    el mundo por digest de identidad**. Al cerrar la temporada de la
+    cesión, packboot aparta a los marcados del runtimeSquad ANTES de la
+    conciliación (no entran en el input de evolvePack: su qid/nombre
+    sale de mine y el jugador REAPARECE en la composición — la vía
+    arquitectónica de siempre para quien deja de ser tuyo, misma que la
+    salida libre del slice 9). El problema de fondo que esto dejaba —
+    la composición lo recompone como si nunca se hubiera ido y el
+    desarrollo real del año cedido se perdía, contradiciendo el corazón
+    del slice 13 (la cesión es la vía de VISIBILIDAD que convierte
+    stock en jugadores que se desarrollan) — se cierra con el canal de
+    memoria existente: el ajuste de la señal rica de la temporada
+    cedida (la cosecha userAdjustments ya lo computa gratis por id) se
+    inyecta en `mdigest[targetYear]` bajo clave de identidad
+    `qid|<qid>` (o `nm|<nombre>` para los sin qid — mismo criterio que
+    loanKeyOf del slice 16) y evolveStep consulta esa clave ADEMÁS de
+    la habitual club|short al modular el envejecimiento, sumando y
+    acotando al ±2 de la casa. El timing es exacto: el digest de la
+    temporada cedida se consume en el paso que produce la temporada del
+    regreso — el jugador ya reaparecido en la composición modula su
+    envejecimiento con su rendimiento real, esté en el club que esté
+    (la clave no depende del club: el mercado compuesto pudo moverlo).
+    Sin doble conteo: el cedido no jugó en ningún club IA esa temporada
+    — no tiene clave club|short en el digest de su año. Y el efecto
+    queda horneado en la media compuesta como el de cualquier jugador
+    IA — el Eto'o que el usuario formó vuelve hecho un futbolista, y el
+    que pudrió en el banquillo del usuario vuelve peor: la consecuencia
+    moral emerge gratis de la escalera, sin modelar nada.
+  · **Limpieza visible de la temporada viva**: al aceptar, el cedido
+    sale del índice ligero del propietario (la mutación mínima del
+    índice vivo — el cedido no puede alimentar el Pichichi del club
+    que lo cedió ni comparecer en su alineación cuando juegue contra
+    ti). syncWinterRoster re-aplica la extracción tras restaurar la
+    base (los qids marcados del squad — la infraestructura idempotente
+    de siempre). Y los qids de la bolsa ofrecida entran como banned en
+    la pre-derivación de la ventana de invierno del propio derive — el
+    club que negocia la cesión de verano no mueve al chico en enero
+    (los no aceptados también quedan quietos: coste invisible, nadie
+    nota la ausencia de un movimiento; el beneficio de consistencia es
+    total). CORREGIDO en la implementación — la línea original decía
+    «la composición no necesita guarda: el qid está en mine durante la
+    cesión» y era FALSA por construcción: el cedido se aparta del input
+    de conciliación precisamente para que reaparezca en el mundo, así
+    que NO está en mine y la ventana de enero simulada de la temporada
+    jugada podía venderlo o recederlo — un movimiento imposible en la
+    realidad de la partida (la cesión es innegociable hasta junio).
+    Guarda implementada: continueSeason pasa los ids del mundo de los
+    cedidos entrantes como `loanInBanned` en el ctx de evolvePack;
+    evolveStep lo propaga al winterCtx SOLO en el paso que produce el
+    año objetivo (en pasos intermedios de una recomposición el jugador
+    era libre de verdad) y candidatesIntra del winterPass lo salta.
+    Verificado en node: 21/21 movidos intra-liga quedan bloqueados al
+    vetarlos en la misma ventana bit a bit, y la ventana no muere por
+    el veto (se rellena con otros candidatos honestos).
+  · **Estado persistido, mínimo y honesto**: la marca en el propio
+    jugador materializado (viaja en el squad del save — cero estado
+    paralelo: la verdad única de quién está cedido es el jugador mismo)
+    y `S.loanInRefused` sparse para las negativas. Nada más: las
+    ofertas ignoradas mueren sin rastro al cruzar la primera vuelta
+    (default pasivo), las aceptadas son hechos visibles en la
+    plantilla. Ausencia en legados = nunca intervenido, migración cero.
+  · **Superficie** (app.js): marco «Cesiones entrantes» en la vista de
+    directiva — comparece solo en primera vuelta con bolsa viva —
+    con la ficha del jugador (nombre, posición, media, edad), el club
+    que lo ofrece con nombre y la acción Aceptar/Cedido — una vez
+    materializado no hay deshacer: la llegada es un hecho como un
+    fichaje (la reversibilidad del slice 16 saliente existía porque
+    nada pasaba hasta la transición; aquí el chico ya está en el
+    vestuario). Textura «No quiere venir cedido» sin re-tirada. Noticia
+    de pretemporada cuando la bolsa llega («{n} clubes ofrecen cedidos
+    al club para esta temporada.»), noticia factual al aceptar, noticia
+    al volver con textura del desenlace sin números (cuajó/no cuajó —
+    la misma gramática del slice 16 en espejo). El aviso del cierre de
+    primera vuelta queda cubierto por la noticia de arranque: la
+    ventana muere al cruzar WINTER_ROUND y las ofertas no comparecen
+    después — el calendario del mercado real.
+  · **La primera temporada de carrera (T0) también tiene bolsa** — se
+    deriva de la semilla real igual que el mercado de fichajes: el
+    míster recién llegado recibe ofertas en su primera pretemporada
+    (la medición T0 la cubre). Con el usuario en Segunda NO hay bolsa
+    en v1: los propietarios naturales de sus cedidos están en Primera,
+    fuera del censo visible de la liga que juega — la degradación
+    honesta espejo de la saliente, documentada como deuda de la misma
+    familia que el yo-yo de división no observada.
+  · **Lo que NO es v1** (documentado, no implementar): opción de compra
+    y fee de cesión (espejo del slice 16 — los dos lados del préstamo
+    comparten el mismo límite), ofertas con el usuario en Segunda,
+    cedidos de fuera de la liga (extranjeros abstractos — el cedido
+    intra-liga vuelve a un club visible y su horneado tiene canal; el
+    extranjero no existe en la composición), recesión en cadena
+    explícita (emerge sola: el que vuelve y sigue sin caber puede ser
+    ofrecido otro verano — la cadena real del Eto'o sin modelar nada),
+    cancelación anticipada de la cesión, cesiones de invierno hacia el
+    usuario, memoria de propietarios que castigue al usuario que pudre
+    cedidos (la consecuencia de v1 es solo la deportiva vía horneado —
+    suficiente y honesta), conversión a traspaso del cedido (en el
+    mundo IA emerge por el mercado compuesto en temporadas posteriores;
+    para el usuario el cedido no es fichable en v1: está fuera del
+    mercado mientras lo tiene y cuando vuelve es del propietario).
+  · **Verificación pre-registrada para el harness** (harness propio
+    `tools/visual/smoke-cesiones-entrantes.mjs`): bolsa derivada exacta
+    contra recomputación independiente in-page de la gramática
+    (escalón, encaje, banda, guarda de rotación, puerta 35%, selección
+    hash, tope 2 — incluidos los controles: el grande sin ofertas, el
+    titular nunca ofrecido, el cedido IA del verano no re-ofrecido);
+    congelada bit a bit en save/load durante la ventana; comparece solo
+    en primera vuelta y muere al cruzar WINTER_ROUND; aceptación con
+    materialización en el squad (id ln, marca, dorsal honesto, wage de
+    mercado, sin contractEnd) y extracción del índice ligero del
+    propietario; la tirada del jugador contra loanPct(fuerza viva del
+    usuario) verificada por recomputación exacta — negativa persistida
+    sin re-tirada con su textura; el cedido juega (convocable, stats,
+    la escalera lo computa en la cosecha); exclusiones (no renovable,
+    no cedible saliente, no en el mercado); la vuelta al cerrar la
+    temporada: fuera de la plantilla nueva del usuario, de vuelta en el
+    mundo compuesto con la media EXACTA de la oráculo node con el
+    digest de identidad inyectado (los signos de la escalera ejercitados
+    por cirugía: el que jugó todo sube, el que se pudrió baja); save/
+    load bit a bit en los tres momentos (ventana, cesión en curso,
+    vuelta); determinismo de la bolsa por temporada; noticias en diario
+    (arranque, aceptación, negativa, vuelta); i18n vivo en los 7
+    idiomas; regresión de los harnesses del área (cesiones-usuario/
+    cesiones/renovaciones/contratos/entretemporada/reputacion) verde.
+
+  **REGISTRO DE IMPLEMENTACIÓN (2026-12-13 madrugada VIII, commit
+  pendiente de esta misma tanda) — IMPLEMENTADO Y VERIFICADO end-to-end
+  con harness propio `smoke-cesiones-entrantes.mjs` 56/56, 0 errores
+  JS**. Todo el diseño cerrado arriba se implementó literal; lo que la
+  implementación encontró de camino:
+
+  · **La bolsa viaja en el payload pero la inyección síncrona de
+    packboot tiene lista explícita de claves** — hubo que añadir
+    `loanMarket` a la fase 1 (el derive la producía perfecta y no
+    comparecía en PCF.DATA). Bug de cableado cazado por el harness en
+    la primera corrida (bolsa 0 en DATA, 2 en payload) — la clase
+    exacta de fallo para la que sirven los harnesses.
+  · **La guarda de composición del diseño era falsa** — corregida
+    arriba in situ: el cedido NO está en mine durante la cesión (se
+    aparta para reaparecer) y la ventana de enero simulada podía
+    moverlo. Implementado el veto `loanInBanned` en la cadena
+    packboot → evolvePack (solo paso del año objetivo) → evolveStep
+    (borrado explícito fuera de año porque winterCtx hereda ctx por
+    copia superficial) → candidatesIntra del winterPass. Verificado en
+    el harness: 21/21 movidos intra-liga bloqueados al vetarlos, y la
+    ventana no muere (volumen 5→5, se rellena con candidatos honestos).
+  · **El save/load «bit a bit» es punto fijo de la hidratación**, no
+    identidad del primer ciclo: load() inicializa defaults históricos
+    del motor (`suspended: 0`, `suspendedAt: null`) en jugadores de
+    pretemporada que aún no tienen la clave — undefined no se
+    serializa, es histórico del motor anterior al slice (el chequeo de
+    mitad de temporada, con las claves ya pobladas, es bit a bit
+    exacto). El harness verifica el punto fijo (doble ciclo) más el
+    contenido de la feature intacto — la verificación honesta.
+  · **La entrada automática en convocatoria no es exigible**: la
+    convocatoria del arranque va llena (MAX_CONV es 20, no 18 — la
+    suposición inicial del harness era errónea) y el cedido entra por
+    la vía real del míster (autoConvocatoria lo elige: es top-20 del
+    Rayo — y juega: pj 12-22 según corridas).
+  · **La corrida de evidencia final ejercitó el signo positivo sin
+    cirugía**: Gonzalo de los Santos (med 68, pot 72, cedido por el
+    Málaga) jugó 22 de 38 (share 0.579 ≥ 0.55) → la escalera cosechó
+    +1 → la clave `qid|Q608035` quedó inyectada en el mdigest
+    persistido con el ajuste EXACTO → reapareció en la liga compuesta
+    con media 71 (subió de 68 — el horneado moral end-to-end: el que
+    juega vuelve hecho un futbolista). Y la negativa natural de
+    Vicente (roll 97 ≥ pct 97 — la comparación estricta lo salva de
+    pedir) en la misma bolsa: las dos texturas sin cirugía, como
+    predecía el censo del harness.
+  · Regresiones del área TODAS en verde tras la implementación:
+    smoke-cesiones-usuario 64/64 (la ventana saliente intacta — el
+    cedido entrante no comparece en ella, verificado en el harness
+    propio), smoke-cesiones 43/43 (la cuarentena del loanPass sigue
+    íntegra en las dos direcciones — el canal al usuario es solo la
+    bolsa), smoke-renovaciones 64/64, smoke-contratos PASS TOTAL,
+    smoke-entretemporada 13/13, smoke-reputacion 51/51.
+  · i18n: 17 cadenas nuevas vivas en los 7 idiomas (1608 claves en T,
+    0 literales huérfanos); marcas visuales en Plantilla («En el club
+    — cedido» con el origen) y en la ficha.
+  · Superficie verificada visualmente (artifacts/visual/slice17-*):
+    el marco «Cesiones ofrecidas al club» en Decisiones con el texto
+    explicativo, la ficha del jugador (nombre/posición/media/edad),
+    el origen aliaseado y el botón de aceptación — mismo idioma visual
+    de la casa.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -3821,11 +4153,29 @@ persistido la temporada, modulación de renovaciones en los dos signos
 y la pantalla de club con el desglose del prestigio; harness propio
 smoke-reputacion 51/51, regresión entera verde y adaptación sistémica
 de los seis harnesses que fichaban a ciegas — documentada en §6).
-Deuda viva conocida:
-las cesiones del y hacia el usuario (pieza 2 — diseño cerrado, espera
-superficie y es la siguiente superficie natural porque consume este mismo
-estado contractual Y la voluntad de reputación del slice 15 — el cedido
-también debería mirar el destino deportivo). El mercado de
+Las cesiones DEL usuario quedaron IMPLEMENTADAS el 2026-12-13 madrugada
+VII con el slice 16 (pieza 2 del diseño de cesiones: ventana de verano
+al cerrar la temporada en la vista de directiva para ≤23 con share <
+0.30 y contrato con margen, máximo 2 ofertas por potencial con destino
+determinista de la bolsa real de Segunda, voluntad del cedido con
+loanPct/loanRoll, toggle reversible, la ida fuera de plantilla y nómina
+una temporada y la vuelta con el crecimiento medido +1/0/−1 horneado
+en la media; harness propio smoke-cesiones-usuario 64/64). Las cesiones
+HACIA el usuario quedaron IMPLEMENTADAS el 2026-12-13 madrugada VIII
+con el slice 17 (la pieza hermana: bolsa de pretemporada derivada en
+packboot con la gramática medida del brazo D — escalón abajo estricto,
+puerta hash 35%, selección hash nunca por potencial, tope 2 como
+cualquier club IA — congelada en D.loanMarket y viva solo en primera
+vuelta, la voluntad del cedido reutilizando loanPct con semilla
+|lin-dec|, materialización en caliente sin contractEnd, veto invernal
+loanInBanned en la composición y la vuelta con el horneado real por
+digest de identidad — el Eto'o que el usuario forma vuelve hecho un
+futbolista y el que pudrió en su banquillo, peor; harness propio
+smoke-cesiones-entrantes 56/56). Con las dos piezas el préstamo queda
+COMPLETO en las dos direcciones para el usuario; lo que no es v1 queda
+documentado en cada diseño (fees y opciones de compra, ofertas con el
+usuario en Segunda, cedidos extranjeros abstractos, v2 de cesiones
+intra-liga visibles del slice 13). El mercado de
 invierno quedó IMPLEMENTADO el
 2026-12-13 madrugada sobre la medición y el diseño cerrado de §6:
 `winterPass` en evolution.js como primer acto del paso anual, ventana

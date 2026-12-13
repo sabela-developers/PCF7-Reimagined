@@ -1,139 +1,137 @@
-## RELEVO — SLICE 16 IMPLEMENTADO Y VERIFICADO (2026-12-13 madrugada VII, ~05:45)
+## RELEVO — SLICE 17 CERRADO Y COMMITEADO (2026-12-13 mañana, ~11:30)
 
-ESTADO EN UNA LÍNEA: el slice 16 del tronco mundo-vivo —las cesiones del
-usuario (pieza 2 del diseño de cesiones)— está IMPLEMENTADO, verificado
-end-to-end y documentado en docs/ENTRE-TEMPORADAS.md (registro completo
-al final del bloque del slice 16, antes de §7). El cierre va en un commit
-atómico de esta misma tanda (la cabeza nueva tras ; ver
-0049a72 Slice 15 implementado: los consumidores reales de la reputación
-b10dcbe Slice 15 medido y diseño cerrado: los consumidores reales de la reputación
-dc5b3c0 Slice 14 implementado: la renovación de contratos como decisión del jugador al relevar). La sesión paralela de alineación
-siguió cerrada toda la tanda: cero edits frescos suyos; no se tocó nada
-de su territorio.
+ESTADO EN UNA LÍNEA: el slice 17 del tronco mundo-vivo —las cesiones
+HACIA el usuario (recibir cedidos, pieza hermana del préstamo)— quedó
+IMPLEMENTADO en la madrugada VIII por la sesión anterior, pero esa
+sesión murió ANTES de commitear: el árbol quedó con el trabajo vivo
+sin cerrar. Esta tanda ha sido de SALVAMENTO Y CIERRE: se reprodujo la
+verificación completa sobre el código heredado (todo verde a la
+primera, sin tocar una línea de motor), se saldó la deuda documental
+que arrastraba (epílogo §7 de ENTRE-TEMPORADAS desactualizado desde el
+slice 15, harness sin registrar en AGENTS.md, relevo sin escribir) y se
+cerró en commit atómico selectivo. Con las dos piezas el préstamo queda
+COMPLETO en las dos direcciones para el usuario.
 
-LO QUE QUEDA HECHO — el diseño reconciliado y cerrado en la primera
-mitad de la tanda (documentado ANTES de implementar, protocolo del
-tronco) y la implementación al pie de la letra en la segunda:
-1. **Gramática** en evolution.js:  +  con semilla propia
-    (la voluntad del cedido — variante del consumidor de
-   fichajes con la fuerza del destino; los minutos dominan, la calidad
-   modula, banda 76-94% documentada);  en
-   la parte pack: hash  → +1/0/−1 (0.30/0.50/0.20), nunca
-   −2 ni +2 en v1 — el tratamiento de crecimiento medido del diseño.
-2. **Ventana de verano** en league.js: ofertas al cerrar la temporada
-   (L.over, copas incluidas) para ≤23 con share pj/jornadas < 0.30 y
-   contrato vivo con margen ( — el jugador
-   en último año NO es cedible: primero se renueva con la superficie
-   del slice 14, luego se cede). Máximo 2 por verano ordenadas por
-   potencial; un destino determinista por jugador de la bolsa real de
-   Segunda (más débil que el usuario y con encaje para jugar); con el
-   usuario en Segunda no hay ofertas — degradación honesta documentada.
-   Estado mínimo honesto:  +  por temporada,
-   ausencia = nunca intervenido.
-3. **Travesía** en packboot.js: el cedido evoluciona con toda la
-   plantilla en el paso de cierre (la cesión no borra lo jugado) y
-   DESPUÉS se desvía a  (forma derive exacta +
-   metadata); no cobra del usuario — el destino cubre la ficha por
-   construcción. La vuelta una temporada después: re-inyección en la
-   conciliación de evolvePack con el ajuste loanfx en userAdj por id,
-   id posicional re-acuñado contra colisiones internas, dorsal honesto
-   reasignado si quedó ocupado, unicidad cubierta por entrar en el
-   input. Vueltas en  con textura.
-4. **Superficie** en app.js: marco «Cesiones de verano» en la vista de
-   directiva  (toggle reversible Ceder/Cedido-deshacer,
-   textura «No quiere salir cedido» sin re-tirada), aviso en la
-   pantalla de cierre cuando hay ofertas sin decidir, bloque «Cedidos»
-   de lectura en Plantilla durante la cesión. Noticias de salida y de
-   vuelta (textura del desenlace sin números). 16 cadenas nuevas vivas
-   en los 7 idiomas, orphan-i18n limpio.
+LO QUE QUEDA HECHO — el slice 17 completo, diseñado medido e
+implementado al pie de la letra (registro íntegro en
+docs/ENTRE-TEMPORADAS.md, bloque «Slice 17» antes de §7):
+1. **Gramática** en evolution.js: `loanMarket(clubs, userKey,
+   usuEntries, year, excluidos)` — escalón abajo estricto (media simple
+   del propietario > usuario + 1, el 93% real medido), encaje de nivel
+   (med ≥ usuAvg − 3), hueco posicional (TARGET + 2), guarda de rotación
+   real, puerta hash 35% `|cesof|`, selección hash `|ceso|` (NUNCA corte
+   por potencial — rechazado con evidencia), tope 2 como cualquier club
+   IA. Clave de identidad en el digest: `qid|<qid>`/`nm|<nombre>` suma
+   en evolveStep acotada al ±2 de la casa, sin doble conteo. Veto
+   invernal `loanInBanned` solo en el paso del año objetivo.
+2. **Travesía** en packboot.js: bolsa congelada en `D.loanMarket` (el
+   patrón exacto del mercado de fichajes — con Segunda no hay bolsa,
+   degradación honesta), los cedidos entrantes se APARTAN de la
+   conciliación al cerrar (reaparecen en el mundo), su ajuste real de
+   minutos se inyecta en el mdigest por identidad, los qids ofrecidos
+   entran banned en la ventana de invierno derivada.
+3. **Ventana viva** en league.js: ofertas solo en primera vuelta
+   (mueren al cruzar WINTER_ROUND sin rastro — default pasivo),
+   aceptación con la voluntad del cedido (loanPct/loanRoll semilla
+   `|lin-dec|`, negativa persistida sparse en `S.loanInRefused`),
+   materialización en caliente por la vía de sign() adaptada (id ln-,
+   marca loanFrom/loanFromName/loanYear, dorsal honesto, wage de
+   mercado, SIN contractEnd — ni renovación ni cesión saliente lo ven
+   por construcción), extracción del índice ligero del propietario
+   re-aplicada por syncWinterRoster, normalizeContracts con la guarda
+   del cedido.
+4. **Superficie** en app.js: marco «Cesiones ofrecidas al club» en la
+   vista de directiva con texto explicativo, ficha del jugador y botón
+   de aceptación sin deshacer (la llegada es un hecho como un fichaje),
+   etiqueta «Cedido» en Plantilla y «en cesión desde el {club}» en la
+   ficha. 17 cadenas nuevas vivas en los 7 idiomas.
 
-VERIFICACIÓN DE CIERRE (batería completa, todo verde):
-- Harness propio  — **64/64,
-  0 errores JS**. Lo pre-registrado en el diseño: ofertas exactas
-  contra recomputación independiente (con último año NO cedible y
-  share alto NO cedible de controles), destinos deterministas exactos,
-  negativa persistida sin re-tirada, toggle reversible, save/load bit
-  a bit en ventana/cesión/vuelta, la ida sin el cedido en plantilla ni
-  nómina, la vuelta con edad +2 y **medias EXACTAS contra la oráculo
-  node con loanfx inyectado en los tres signos del hash** (cirugía de
-  semilla con retornantes sintéticos que ejercitan el camino sin qid),
-  texturas discriminadas, i18n en los 7 idiomas.
-- Regresiones del área TODAS verdes: smoke-renovaciones **64/64**,
+VERIFICACIÓN DE CIERRE (reproducida íntegra en esta tanda de salvamento,
+batería completa en verde a la primera):
+- Harness propio `tools/visual/smoke-cesiones-entrantes.mjs` — **56/56,
+  0 errores JS**. Bolsa exacta contra la gramática viva recomputada en
+  node, control del grande (Madrid 0 ofertas), las dos texturas sin
+  cirugía (Gonzalo de los Santos acepta / Vicente rechaza — roll 97 ≥
+  pct 97, la comparación estricta lo salva), materialización con todos
+  los campos, extracción del índice persistente, veto invernal 21/21
+  bloqueados sin matar la ventana, la vuelta con la clave de identidad
+  inyectada con el ajuste EXACTO de la escalera y reaparición en la liga
+  compuesta con media modulada (68→71 en la corrida de evidencia),
+  save/load punto fijo en los tres momentos, i18n 7 idiomas.
+- Regresiones del área TODAS verdes: smoke-cesiones-usuario **64/64**,
+  smoke-cesiones **43/43**, smoke-renovaciones **64/64**,
   smoke-contratos **PASS TOTAL**, smoke-entretemporada **13/13**,
-  smoke-reputacion **51/51**, smoke-cesiones **43/43** (la composición
-  del mundo sigue bit a bit — la re-inyección es inerte sin cesiones
-  del usuario; digest intl no procede: no se tocó la lógica
-  internacional).
-- 
-> pcf7-reimagined@0.1.0 test
-> vitest run
+  smoke-reputacion **51/51**.
+- Regresiones de seguro añadidas en esta tanda (la bolsa banned toca la
+  ventana de invierno derivada y el derive alimenta todos los arranques):
+  smoke-invierno **50/50**, smoke-mercado **51/51 VERDE**,
+  smoke-grabacion **TODO EN VERDE**.
+- `npm test` **18/18**, `npm run build` OK, `node tools/_orphan-i18n.mjs`
+  sin hallazgos (1608 claves, 17 nuevas).
+- Capturas de superficie en artifacts/visual/slice17-*.png.
 
-
- RUN  v4.1.12 C:/Proyectos personales/PCF7-Reimagined
-
-
- Test Files  1 passed (1)
-      Tests  18 passed (18)
-   Start at  05:19:15
-   Duration  4.66s (transform 80ms, setup 0ms, import 103ms, tests 3.46s, environment 827ms) **18/18**, 
-> pcf7-reimagined@0.1.0 build
-> vite build
-
-[36mvite v6.4.6 [32mbuilding for production...[36m[39m
-transforming...
-[32m✓[39m 1 modules transformed.
-rendering chunks...
-computing gzip size...
-[2mdist/[22m[32mindex.html  [39m[1m[2m15.97 kB[22m[1m[22m[2m │ gzip: 3.58 kB[22m
-[32m✓ built in 35.07s[39m OK, SIN HALLAZGOS: todo literal de interfaz tiene fila en T.
-  sin hallazgos (1591 claves, 16 nuevas).
-
-CONOCIMIENTO SISTÉMICO NUEVO para futuras tandas del tronco:
-- La ventana de cesiones es la primera superficie de decisión que vive
-  SOLO al cerrar la temporada (L.over): cualquier harness que la
-  ejercite debe simular la temporada completa antes (patrón
-   ya usado por entretemporada).
-- El diario está capado a 40 entradas: verificar noticias por la clave
-  más reciente, nunca por el conteo.
-- Los dorsales de la semilla NO son únicos (Casillas/Ognjenović
-  comparten 25 en Madrid 2000/01): la reasignación honesta del
-  retornante convive con eso — los harnesses no pueden exigir
-  unicidad global de dorsales en la plantilla.
-- La negativa de cesión es rara en plantillas de grande (pct 76-94%):
-  los harnesses que necesiten un negado deben escanear TODA la
-  plantilla y aplicar cirugía de edad — documentado en la cabecera del
-  harness.
+CONOCIMIENTO SISTÉMICO NUEVO (de la implementación, registrado también
+en ENTRE-TEMPORADAS y AGENTS.md):
+- La inyección síncrona de packboot tiene LISTA EXPLÍCITA de claves:
+  cualquier clave nueva del payload (loanMarket fue la lección) hay que
+  añadirla a mano en la fase 1 o no comparece en PCF.DATA aunque el
+  derive la produzca perfecta. Es la primera línea a mirar cuando un
+  harness ve una clave vacía en DATA y llena en el payload.
+- El veto invernal del cedido entrante NO podía ser la guarda «está en
+  mine» (era falsa por construcción: el cedido se aparta de la
+  conciliación precisamente para reaparecer en el mundo) — canal propio
+  loanInBanned por la cadena packboot → evolvePack → evolveStep →
+  candidatesIntra, solo en el paso del año objetivo (la copia superficial
+  de ctx lo hereda: hay borrado explícito fuera de año).
+- El save/load «bit a bit» exigible es PUNTO FIJO de la hidratación
+  (doble ciclo save→load→save), no identidad del primer ciclo: load()
+  inicializa defaults históricos del motor (`suspended`) en jugadores
+  que aún no tienen la clave y undefined no se serializa.
+- La entrada automática en convocatoria no es exigible: MAX_CONV es 20
+  y el arranque va lleno — el cedido entra por la vía real del míster.
 
 ARCHIVOS DE LA TANDA (commit selectivo, nunca arrastrar el scratch):
-, , ,
-, ,
-,
-, .
+`public/js/evolution.js`, `public/js/packboot.js`, `public/js/league.js`,
+`public/js/app.js`, `public/js/i18n.js`,
+`tools/visual/mide-cesiones-entrantes.mjs`,
+`tools/visual/smoke-cesiones-entrantes.mjs`,
+`docs/ENTRE-TEMPORADAS.md`, `docs/PENDIENTE-PANTALLAS.md`, `AGENTS.md`.
 
 DROPS DEL USUARIO: comprobado C:/Users/jquin/Downloads al abrir la
-tanda. Nada nuevo posterior a las láminas webp de staff del 2026-12-12
-22:50-23:02.
+tanda. Nada nuevo de material del juego posterior a las láminas webp de
+staff del 2026-12-12 22:50-23:02 (hay un zip CodeBridgeSender de las
+00:37 que no es material del PCF7 — herramienta ajena, ignorado).
 
 COLA EN ORDEN ESTRICTO PARA LA PRÓXIMA SESIÓN:
-1. **Las cesiones HACIA el usuario (recibir cedidos — pieza hermana)**:
-   la otra dirección del préstamo, documentada como no-v1 en el diseño
-   del slice 16. Es la siguiente superficie natural del tronco: la
-   gramática de voluntad está viva, la mecánica de ida y vuelta
-   probada; hay que cerrar primero el diseño (quién ofrece, qué
-   jugadores llegan, superficie de aceptación, opción de compra o no)
-   con el protocolo de siempre — medir si el hueco es de magnitud.
-   OJO: no confundir con la v2 de cesiones intra-liga visibles del
-   slice 13, que es ortogonal.
-2. El yo-yo estructural de división no observada sigue siendo deuda de
-   calidad acotada, solo cuando la superficie anterior cierre.
+1. **El yo-yo estructural de división no observada** — la única deuda de
+   CALIDAD acotada que queda viva en el tronco (documentada en el
+   registro del smoke-permanencia-segunda y en §8 de ENTRE-TEMPORADAS).
+   Con el préstamo completo en las dos direcciones, es la siguiente
+   pieza según la cola heredada. Protocolo de siempre: medir primero si
+   el hueco es de magnitud con instrumento versionado, cerrar el diseño
+   EN EL DOC antes de tocar motor, implementar al pie de la letra,
+   harness propio, regresiones del área, commit atómico.
+2. Si el yo-yo resulta NO ser de magnitud tras medirlo, las vías
+   documentadas como no-v1 de los slices 16/17 por orden de naturalidad:
+   ofertas de cesión con el usuario en Segunda (las dos direcciones
+   comparten la misma degradación — saldarla es una sola pieza de
+   censo), fees y opciones de compra (espejo compartido), v2 de cesiones
+   intra-liga visibles del slice 13 (ortogonal).
+3. Las líneas grandes paralelas del ROADMAP del usuario (panorámica,
+   medias FIFA/FC — ya saldadas en sesiones previas según los smokes
+   smoke-2010/2024/sofifa— y resto de bloques) siguen gobernadas por
+   este relevo: leer siempre primero la cabecera viva.
 
 OJO OPERATIVO:
-- El vite de 5194 respondió sano toda la tanda (200 en / y media/staff).
-- Scratch sin commitear en el árbol (, ):
-  sigue sin ser nuestro — no borrar ni commitear.
+- El vite de 5194 respondió sano toda la tanda (200 en / y js/packboot.js).
+- Scratch sin commitear en el árbol (`tools/_*`, `tools/visual/_probe_*`,
+  `public/_preview_nuevo.html`, logs de artifacts): sigue sin ser nuestro
+  — no borrar ni commitear.
 - La sesión paralela de alineación sigue cerrada; si resucita, su
-  territorio es alipro.html/visual de alineación — incluido el hallazgo
-  de smoke-seguros del relevo del slice 15.
+  territorio es alipro.html/visual de alineación.
+- OJO al re-verificar harnesses de temporada completa: son 6+ minutos
+  cada uno; la batería en paralelo (6 procesos) funcionó sin estrangular
+  el vite.
 
 ---
 

@@ -736,6 +736,44 @@ en  — leerlo antes de tocar el manager.
   verifican por la clave más reciente, no por el conteo; los dorsales
   de la semilla no son únicos (Casillas/Ognjenović 25) — no exigir
   unicidad global de dorsales.
+- `node tools/visual/smoke-cesiones-entrantes.mjs` — e2e de las CESIONES
+  HACIA EL USUARIO (slice 17 de entre-temporadas, 2026-12-13; 56/56
+  PASS): la bolsa de pretemporada derivada en packboot con la gramática
+  medida (escalón abajo estricto, encaje de nivel, hueco posicional,
+  guarda de rotación real, puerta hash 35% `|cesof|`, selección hash
+  `|ceso|` — nunca corte por potencial —, tope 2 como cualquier club
+  IA) congelada en D.loanMarket; el control del grande (Madrid 0
+  ofertas); la ventana viva solo en primera vuelta que muere al cruzar
+  WINTER_ROUND; la voluntad del cedido reutilizando loanPct/loanRoll
+  con semilla `|lin-dec|` (negativa persistida en S.loanInRefused sin
+  re-tirada); la materialización en caliente por la vía de sign()
+  adaptada (id ln-, marca loanFrom/loanFromName/loanYear, dorsal
+  honesto, wage de mercado, SIN contractEnd — ni renovación ni cesión
+  saliente lo ven por construcción); la extracción del índice ligero
+  del propietario persistente tras save/load (syncWinterRoster la
+  re-aplica); el veto invernal loanInBanned en la composición (21/21
+  movidos intra-liga bloqueados, la ventana no muere); la vuelta al
+  cerrar la temporada con el horneado real por digest de identidad
+  (clave `qid|<qid>`/`nm|<nombre>` en mdigest — el ajuste exacto de la
+  escalera del usuario por minutos reales, reaparición en la liga
+  compuesta con la media modulada), noticias de arranque/aceptación/
+  negativa/vuelta, save/load punto fijo e i18n en los 7 idiomas.
+  OJO harness: la bolsa del Rayo T0 ejercita las dos texturas sin
+  cirugía (Gonzalo de los Santos acepta, Vicente rechaza — censo
+  verificado en node antes de escribir el harness); el save/load «bit
+  a bit» es punto fijo de la hidratación (doble ciclo), no identidad
+  del primer ciclo — load() inicializa defaults históricos del motor
+  (`suspended`) en jugadores de pretemporada; la entrada automática en
+  convocatoria NO es exigible (MAX_CONV es 20 y el arranque va lleno);
+  loanMarket hay que añadirlo a la lista explícita de claves de la
+  inyección síncrona de packboot — un derive perfecto no comparece en
+  PCF.DATA sin esa línea.
+- `node tools/visual/mide-cesiones-entrantes.mjs` — instrumento de
+  medición del slice 17 (node sobre la evolution.js viva): para CADA
+  club de la liga como usuario hipotético, la bolsa que comparecería
+  con la gramática candidata — presión estructural por club y era,
+  saturación del tope 2, cortes por potencial vs selección hash. NO es
+  un smoke: es la evidencia del brazo D del diseño (docs/ENTRE-TEMPORADAS.md).
 - `node tools/visual/smoke-invierno.mjs` — e2e del MERCADO DE INVIERNO
   (brazo C del §6 de ENTRE-TEMPORADAS implementado 2026-12-13
   madrugada; 50/50 PASS): ventana viva al cruzar la jornada

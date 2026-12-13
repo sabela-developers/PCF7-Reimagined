@@ -365,6 +365,14 @@ PCF.league = (() => {
          intervenido, migración cero. */
       loanOut: [],
       loanRefused: [],
+      /* Cesiones HACIA el usuario (slice 17): las negativas del cedido
+         ofrecido — sparse, una respuesta por jugador y temporada como
+         signRefused/loanRefused. Las ofertas aceptadas no necesitan
+         estado: la verdad es la marca en el propio jugador materializado,
+         que viaja en el squad del save. Las ignoradas mueren sin rastro
+         al cruzar la primera vuelta (default pasivo). Ausencia en legados
+         = nunca intervenido, migración cero. */
+      loanInRefused: [],
       // juveniles de canteras ajenas fichados tras ojeo inferior — en la
       // primera temporada nace vacío; en las transiciones llega sembrado
       // por el payload (cruzaron el verano con el club, envejecidos +1)
@@ -689,6 +697,27 @@ PCF.league = (() => {
           { name: x.name, club: x.loanToName }, 'Club');
       });
     }
+    /* Las cesiones HACIA el usuario (slice 17): la vuelta de los cedidos
+       entrantes con la textura del desenlace — espejo exacto de la
+       gramática saliente, sin números — y la bolsa de la pretemporada:
+       los clubes grandes ofrecen a las perlas que no les caben. La ventana
+       se cierra al cruzar la primera vuelta — la noticia lo advierte. */
+    if (D.offseason && Array.isArray(D.offseason.loanInReturns)) {
+      D.offseason.loanInReturns.forEach(r => {
+        addNews(r.adj > 0
+          ? '{name} vuelve al {club} tras cuajar una temporada excelente cedido aquí: los minutos le han sentado bien.'
+          : r.adj < 0
+            ? '{name} vuelve al {club} sin que su cesión acabara de cuajar: apenas tuvo minutos aquí.'
+            : '{name} vuelve al {club} tras su temporada cedido aquí.',
+          { name: r.name, club: r.fromName }, 'Club');
+      });
+    }
+    if (Array.isArray(D.loanMarket) && D.loanMarket.length) {
+      addNews(D.loanMarket.length === 1
+        ? 'Un club ofrece un cedido al {u} para esta temporada: la oferta está en Decisiones hasta el mercado de invierno.'
+        : '{n} clubes ofrecen cedidos al {u} para esta temporada: las ofertas están en Decisiones hasta el mercado de invierno.',
+        { n: D.loanMarket.length, u: TEAM[U].name }, 'Club');
+    }
     /* La partida recién creada es la referencia de «nada que perder»: salir
        sin haber tocado nada no pide confirmación aunque no exista grabación.
        La referencia se fija TRAS normalizar la táctica — los planes A/B/C
@@ -734,6 +763,18 @@ PCF.league = (() => {
   function syncWinterRoster(withNews) {
     if (!D.leaguePlayers || !D.winter || !Array.isArray(D.winter.moves)) return false;
     D.leaguePlayers = JSON.parse(JSON.stringify(BASE_LEAGUE_PLAYERS));
+    /* Los cedidos entrantes aceptados (slice 17) vuelven a salir del
+       índice tras cada restauración de la base — la extracción es parte
+       del estado materializado de la cesión, no un accidente de sesión. */
+    (S.squad || []).forEach(pl => {
+      if (!pl || !pl.loanFrom) return;
+      const src = D.leaguePlayers[pl.loanFrom];
+      if (!Array.isArray(src)) return;
+      const mq = /Q\d+/.exec(String(pl.id || ''));
+      const ix = src.findIndex(x => (mq && x.q === mq[0]) ||
+        (!mq && x.s === pl.short && x.pos === pl.pos));
+      if (ix >= 0) src.splice(ix, 1);
+    });
     if (!winterCrossed()) return false;
     /* El mercado del usuario sigue abierto en la primera vuelta: si ya fichó
        al mismo ancla internacional que la ventana traía derivada, la llegada
@@ -1498,6 +1539,11 @@ PCF.league = (() => {
   function normalizeContracts() {
     if (!(window.PCF && PCF.evolution && PCF.evolution.contracts)) return;
     S.squad.forEach(p => {
+      /* El cedido entrante (slice 17) NO firma contrato con el club: está
+         de paso una temporada y la gramática contractual no lo mira —
+         sin esta guarda la normalización le inventaría un contrato que no
+         existe en el mundo. */
+      if (p.loanFrom) return;
       if (!(typeof p.contractEnd === 'number' && isFinite(p.contractEnd) && p.contractEnd > 0)) {
         p.contractEnd = contractEndFor(p.med, p.age, p.potential || p.med, contractSeedOf(p));
       }
@@ -1717,6 +1763,110 @@ PCF.league = (() => {
      honesta sin estado: no hay interacción con ellos en v1. */
   function userLoanList() {
     return Array.isArray(D.userLoans) ? D.userLoans : [];
+  }
+
+  /* ---------- cesiones HACIA el usuario (slice 17) ----------
+     La pieza hermana del préstamo: los clubes grandes de la liga ofrecen
+     en pretemporada a las perlas que no caben en sus plantillas — la misma
+     presión estructural que el loanPass del mundo reparte entre los
+     clubes IA, con el usuario como destino por fin. La bolsa llega
+     congelada en D.loanMarket (derivada por packboot con la gramática
+     medida — la planificación del verano, antes de los fichajes) y la
+     ventana vive en la PRIMERA VUELTA: las ofertas mueren al cruzar
+     WINTER_ROUND sin rastro, el calendario del mercado real. Reglas
+     cerradas del diseño reconciliado:
+     · aceptar materializa al jugador EN CALIENTE por la vía de sign()
+       adaptada — un fichaje de verano sin traspaso con marca de cesión
+       { loanFrom, loanFromName, loanYear }: es tuyo un año entero, cuenta
+       en la escalera de minutos como los propios y cobra su ficha del
+       usuario (la simetría exacta del slice 16). Sin contractEnd — no es
+       contrato del club: la renovación del slice 14 y la cesión saliente
+       del slice 16 no lo ven por construcción, sin guardas;
+     · el cedido también decide (slice 15, reutilización literal):
+       REP.loanPct(fuerza viva del usuario) con tirada |lin-dec| por
+       identidad+temporada — una respuesta, la negativa persiste sparse
+       y mata la oferta. El cedido está en vacío/rotación en su club —
+       los minutos dominan, como en la gramática saliente;
+     · al aceptar, el cedido sale del índice ligero de su propietario:
+       no puede alimentar el Pichichi del club que lo cedió ni comparecer
+       contra ti. syncWinterRoster lo re-extrae tras restaurar la base;
+     · ignorar es dejar morir la oferta — el default pasivo es el mundo
+       de hoy (principio rector del slice 14). No hay rechazo activo ni
+       deshacer: una vez en el vestuario, la cesión es un hecho como un
+       fichaje;
+     · al cerrar la temporada vuelve al mundo — packboot lo aparta de la
+       conciliación y su desarrollo real se hornea en la composición por
+       digest de identidad: el Eto'o que formaste vuelve hecho un
+       futbolista y el que pudriste, peor. */
+  function loanInKeyOf(o) { return String((o && (o.qid || o.raw || o.name)) || ''); }
+  /* La bolsa viva con el estado de cada oferta. Solo comparece en la
+     primera vuelta — cruzada la mitad del calendario la ventana de verano
+     quedó atrás y las ofertas no aceptadas mueren solas. */
+  function loanInOffers() {
+    if (!S || !Array.isArray(D.loanMarket) || !D.loanMarket.length) return [];
+    if (!Array.isArray(S.loanInRefused)) S.loanInRefused = [];
+    if ((S.results || []).length >= WINTER_ROUND) return [];
+    return D.loanMarket.map(o => {
+      const materializado = (S.squad || []).some(p => p.loanFrom &&
+        ((o.qid && String(p.id || '').indexOf(o.qid) >= 0) ||
+         String(p.raw || '').toLowerCase() === String(o.raw || '').toLowerCase()));
+      return { ...o, materializado, refused: S.loanInRefused.includes(loanInKeyOf(o)) };
+    });
+  }
+  /* Aceptar la oferta: primero habla el jugador (tirada determinista
+     contra la fuerza viva del usuario — la misma lectura del slice 15
+     para fichajes) y solo si acepta se materializa. Devuelve
+     true|'refused'|false como sign()/loanToggle para que la UI narre. */
+  function loanInAccept(offerId) {
+    if (!Array.isArray(S.loanInRefused)) S.loanInRefused = [];
+    const offer = loanInOffers().find(o => o.id === offerId);
+    if (!offer || offer.materializado) return false;
+    if (offer.refused) return 'refused';
+    const REP = window.PCF && PCF.evolution && PCF.evolution.reputation;
+    const EVP = window.PCF && PCF.evolution && PCF.evolution.pack;
+    const seasonYear = parseInt(D.season, 10) || 2000;
+    if (REP && EVP) {
+      /* La semilla propia `|lin-dec|` compone con el `|loan-dec|` interno
+         de loanRoll — espacio de tirada único sin colisión con la cesión
+         saliente ni con ninguna otra voluntad del mundo. */
+      const seed = offer.qid || String(offer.raw || '').toLowerCase();
+      const rv = REP.loanRoll(seed + '|lin-dec|', seasonYear);
+      const userStr = EVP.strengthOfSquad ? EVP.strengthOfSquad(S.squad) : 60;
+      const pct = REP.loanPct(userStr);
+      if (rv >= pct) {
+        S.loanInRefused.push(loanInKeyOf(offer));
+        addNews('{name} no quiere venir cedido: prefiere seguir peleando por un puesto en el {club}.', { name: offer.name, club: offer.fromName }, 'Club');
+        return 'refused';
+      }
+    }
+    /* Materialización en caliente — la vía de sign() adaptada: dorsal
+       honesto, moral/forma de recién llegado, ficha de mercado que paga
+       el usuario (la simetría del slice 16) y SIN contractEnd: no es
+       contrato del club. La marca de cesión es la verdad única — viaja
+       en el save dentro del squad, cero estado paralelo. */
+    const used = new Set(S.squad.map(p => p.num));
+    let num = 22;
+    while (used.has(num)) num++;
+    const nid = 'ln-' + (offer.qid || String(offer.raw || '').toLowerCase());
+    const signing = {
+      id: nid, num, name: offer.name, short: offer.short, raw: offer.raw,
+      pos: offer.pos, med: offer.med, age: offer.age, nat: offer.nat, f: offer.f || null,
+      moral: 96, form: 95, injured: 0, signed: true,
+      wage: marketWage(offer.med, offer.age),
+      loanFrom: offer.from, loanFromName: offer.fromName, loanYear: seasonYear,
+    };
+    if (typeof offer.potential === 'number' && isFinite(offer.potential)) signing.potential = offer.potential;
+    S.squad.push(signing);
+    if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push(nid);
+    /* Limpieza visible: el cedido sale del índice ligero del propietario —
+       no alimenta su Pichichi ni comparece contra ti esta temporada. */
+    if (D.leaguePlayers && offer.from && Array.isArray(D.leaguePlayers[offer.from])) {
+      const src = D.leaguePlayers[offer.from];
+      const ix = src.findIndex(x => (offer.qid && x.q === offer.qid) || (!offer.qid && x.s === offer.short && x.pos === offer.pos && x.med === offer.med));
+      if (ix >= 0) src.splice(ix, 1);
+    }
+    addNews('{name} llega cedido por una temporada procedente del {club}: el club de origen confía en que aquí tenga los minutos que no cabían allí.', { name: offer.name, club: offer.fromName }, 'Club');
+    return true;
   }
 
   /* ---------- enfermería: lesiones, fisio y seguros ----------
@@ -3650,6 +3800,7 @@ PCF.league = (() => {
          como mucho se repite una tirada ya hecha, una sola vez y solo en
          carreras grabadas antes de que existiera la voluntad. */
       if (!Array.isArray(S.signRefused)) S.signRefused = [];
+      if (!Array.isArray(S.loanInRefused)) S.loanInRefused = [];
       /* Migración de la identidad de carrera: el save legado que se adopta
          queda estampado con la id del payload vivo; los saves sin career
          (primera temporada de una carrera pre-feature) lo normalizan a
@@ -3719,7 +3870,7 @@ PCF.league = (() => {
     playNext, gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
     renewalInfo, renewPlayer, contractTargetYear, reputationInfo,
-    loanOffers, loanToggle, userLoanList,
+    loanOffers, loanToggle, userLoanList, loanInOffers, loanInAccept,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     courseCost, canEnrollCourse, enrollCourse, econCoef,
     visibleTransfers, scoutMed, scoutSpread, transferPrice, rivalScout, rivalSpread,
