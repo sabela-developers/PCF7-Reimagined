@@ -5647,6 +5647,136 @@ quiera jugar sueltas.
   pantallas, documentada allí desde el slice 22 — no es pieza del tronco
   y no se toca aquí.
 
+- **Candidata post-cierre — La señal de MINUTOS real en el índice ligero
+  (la pieza grande que reabriría la candidata descartada, primera semilla
+  del relevo del 2026-12-13 tarde): MEDICIÓN EJECUTADA Y LÍNEA CERRADA
+  EN LAS DOS DIRECCIONES (2026-12-13 noche)**. Medición primero con el
+  instrumento versionado `tools/visual/mide-minutos-espejo.mjs` — log
+  íntegro en artifacts/mide-minutos-espejo.log; bloque A de evidencia real
+  vía `tools/visual/mide-minutos-espejo-real.py` sobre pcf7.db (La Liga
+  1995-2024, 500 plantillas club-temporada, 478 cesiones intra-Liga con
+  composición censada del universo de 41260); bloques B/C/D node sobre la
+  evolution.js viva con los arcos de composición de la familia y Monte
+  Carlo de la temporada entera con la gramática exacta del motor (round-
+  robin con las lambdas de simMatch, N=200-400 temporadas por brazo).
+  La pregunta no era «¿se pueden tener minutos?» sino «¿qué coste de
+  gramática tienen y qué comprarían?» — y la medición responde las dos
+  mitades con números.
+
+  Medición real (bloque A — la era en pcf7.db):
+  · **La forma del reparto es rotación profunda y gradual**: curva ex-post
+    por rango en la demarcación MED 33.3/30.7/28.1/25.5/23/20 (1º-6º),
+    DEF 31/28/25.5/23/20/17, DEL 33/29/23.4/16/10/5, con dispersión real
+    dentro del rango (MED 1º p10 29.7 / p90 38) y anchura de uso mediana
+    22 jugadores con 1+ partido por plantilla (7 DEF / 7 MED / 4 DEL con
+    10+). Artefacto medido y corregido en esta sesión: la etapa en curso
+    con dur=1 inflaba apps por encima del calendario (p90 de 71-78 en los
+    primeros rangos) — corregido con horizonte de escaneo y cap de liga
+    (258 atribuciones capadas, contabilizadas en el log).
+  · **LA RESPUESTA ASESINA — la dispersión real de los cedidos es
+    incertidumbre de ENCAJE, no ruido de minutos**: condicional a encajar
+    (rango ex-post 1-2 en su demarcación) los partidos del cedido son
+    estrechos y altos — rango 1º mediana 33 (p10 26), rango 2º mediana 28
+    (p10 22), 0% bajo 10 partidos— mientras la marginal es ancha (mediana
+    19, 26% bajo 10) porque solo el 26.5% de los cedidos acaba en rango
+    1-2 y el 38.3% acaba en rango 6º+. La realidad no reparte minutos
+    alrededor de un encaje seguro: reparte ENCAJES. Y el encaje en la era
+    es incierto porque ni club ni jugador conocen el desenlace — exactamente
+    lo contrario del mundo ligero, donde la media es verdad fija visible
+    para los dos clubes y la ventana de aceptación la hornea.
+  · **La profundidad no canibaliza**: el titular estable (rango 1º
+    cualquiera) juega mediana 33 en grupos de 3-4, de 5-6, de 7-8 y de 9+
+    por igual — la rotación no come al que manda; y en los cedidos el
+    gradiente marginal por profundidad (22.3→17.0) desaparece o se invierte
+    al condicionar al encaje (28.4→31.7). No hay señal de competencia
+    explotable en la profundidad.
+  · **La cota de predictibilidad ex-ante es 3%**: los observables de
+    pretemporada (posición × profundidad del grupo) explican el 3% de la
+    varianza de los partidos del cedido y el 97% es residual. Incluso la
+    realidad con información perfecta no predice los minutos: el hash
+    loanfx no es un parche a la espera de mejor instrumento — es el modelo
+    correcto EN PRINCIPIO de una variable que es casi todo ruido ex-ante.
+
+  Medición del mundo del juego (bloques B/C/D) — el coste y lo comprado:
+  · **Factibilidad: SÍ se puede, y barato de máquina**. La gramática G2
+    (lotería ponderada por media dentro de la demarcación, k=8) reproduce
+    la curva de la era casi punto por punto (MED 34/31/26/23/16/13 contra
+    33.3/30.7/28.1/25.5/23/20) con coste de cómputo trivial (~9 ms por
+    temporada entera en node, un milisegundo por jornada en producción) y
+    persistencia menor (pj cabe en las entradas de pstats sin forma nueva).
+    Los controles documentan el espacio: G0 determinista es la degeneración
+    binaria 38/0 del espejo actual (idéntica a la que ya exhibe el Zamora
+    rival en producción — el único contador de partidos que existe hoy y
+    está saturado por construcción); G1 de disponibilidad iid es
+    estructuralmente incapaz de discriminar dentro del once (aplasta los
+    rangos 1-4 al mismo número y deja la anchura de uso en 13-14 con 10+
+    contra los 18-19 de la era).
+  · **Lo comprado es una señal PEOR que el hash — medido, no presumido**:
+    los cedidos visibles de los arcos (rango-med 1º en 4/4, la tautología
+    de la aceptación verificada ahora a nivel de la variable que ordena
+    cualquier alineación) juegan mediana 26/30 (p10 24) con G1 y 30/30
+    CONSTANTE con G2 k=4/k=8 — el hueco de media del rango-1 aceptado los
+    hace dominantes en su grupo bajo cualquier gramática—. La escalera de
+    minutos de userAdjustments aplicada a esa distribución da **+1 el
+    100.0% de las veces** en los cuatro casos × tres gramáticas (N=400
+    cada uno): la evolución por minutos sería una constante, sin la
+    dispersión honesta 30/50/20 de la era que el hash sí reproduce. Peor
+    aún: recalibrar la escalera a la banda estrecha (23-28) convertiría la
+    evolución en respuesta al rng de disponibilidad — el mismo ruido
+    marginal del hash pero pagando toda la gramática.
+  · **El contrafactual cierra la vía por el otro lado**: para reproducir
+    la marginal real la aceptación tendría que enviar al ~48% de los
+    cedidos a destinos donde son rango 5º+ por media — a no jugar—, cosa
+    que ningún propietario acepta para su perla ni ningún destino para su
+    ventana: la incertidumbre de encaje no existe en un mundo donde la
+    media es verdad fija y visible para las dos partes de la operación.
+  · **La única dinámica honesta mid-season es marginal**: tasa base de
+    llegada invernal intra-liga 5.6% por club-demarcación-ventana (34
+    llegadas en 180 club-ventanas de los arcos, conservadoramente sin el
+    digest internacional), y el desplazamiento exige además superar en
+    media al rango-1 horneado — 0/4 en los casos visibles—; y ni siquiera
+    sería ruido ontológico: los movimientos se prederivan en el arranque
+    de la temporada, son información horneada que el usuario no ve.
+  · **El coste en cascada es el inventario real de la pieza** (bloque D):
+    los minutos coherentes exigen condicionar los goles al once (nadie
+    marca en un partido que no jugó — el Pichichi es visible), y la
+    medición emparejada sobre las mismas temporadas muestra que el
+    condicionado cambia de banda el **86.3% de las entradas del digest**
+    (28555/33086), concentra la carrera de goleadores (el máximo pasa de
+    15.0 a 26.5 goles medios, goleadores distintos de 344 a 249 por
+    temporada) y arrastra la recalibración entera de la gramática digest
+    y de los oráculos de la batería que la verifican. Superficies
+    tocadas: playLiga, attributeGoals, attributeKeeper, la pantalla de
+    goleadores, syncWinterRoster, la coherencia del espejo de partido —
+    todo para comprar una constante.
+
+  VEREDICTO documentado (la línea se cierra en las DOS direcciones): la
+  señal de minutos en el índice ligero es FACTIBLE pero INÚTIL para la
+  evolución — no por coste de construcción sino por ausencia estructural
+  de información: en el mundo ligero no existe estado oculto que los
+  minutos puedan revelar (la media es verdad fija, no hay forma ni
+  lesiones para los rivales, y la ventana de invierno está horneada), así
+  que cualquier varianza que produjeran sería determinista y circular
+  (conocida en la aceptación) o ruido inyectado (idéntico en clase al
+  hash que ya marginaliza honestamente, pero más caro). La dispersión que
+  la realidad sí tiene es incertidumbre de encaje — irreproducible por
+  construcción en la abstracción— y la era certifica que incluso ella es
+  97% ruido ex-ante. Quedan cerradas por medición tanto la evolución por
+  rendimiento visible (ya descartada) como la pieza que podía reabrirla:
+  **el hash loanfx es el modelo honesto definitivo de la temporada cedida
+  en la abstracción del mundo ligero, no un parche a la espera de mejor
+  instrumento**. Si algún día el mundo ligero gana estado oculto de verdad
+  (forma o lesiones de rivales como ciudadanos causales de primera clase —
+  otra capa de abstracción, no un slice del tronco), esta medición es la
+  referencia para reevaluar; mientras tanto, lo único vivo es el uso
+  narrativo de la cosecha en superficie, territorio app.js de la sesión
+  de pantallas como quedó documentado en el slice 22. Lección registrada
+  para el protocolo: la pregunta correcta no era «¿cuánto cuesta?» sino
+  «¿qué información nueva transportaría?» — en un mundo sin estado oculto,
+  ninguna; medir primero la información habría ahorrado incluso esta
+  medición, y se registra como la pregunta de apertura de cualquier
+  candidata futura de señal dinámica en el índice ligero.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)

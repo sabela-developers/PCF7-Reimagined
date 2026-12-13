@@ -1,3 +1,123 @@
+## RELEVO — LÍNEA DE MINUTOS EN EL ÍNDICE LIGERO MEDIDA Y CERRADA EN LAS DOS DIRECCIONES (2026-12-13 noche)
+
+ESTADO EN UNA LÍNEA: la primera semilla del relevo anterior —la señal de
+minutos real en el índice ligero, la pieza que reabriría la candidata
+descartada de evolución por rendimiento visible— quedó MEDIDA con
+instrumento versionado y CERRADA por la propia medición, sin tocar una
+línea de motor. El veredicto completo está en §6 de
+docs/ENTRE-TEMPORADAS.md (viñeta «Candidata post-cierre»): los minutos
+en el espejo son FACTIBLES pero INÚTILES — el mundo ligero no tiene
+estado oculto que puedan revelar, la dispersión real es incertidumbre de
+encaje irreproducible por construcción, y la señal comprada sería una
+constante +1 el 100% de las veces, estrictamente peor que el hash
+loanfx que queda como el modelo honesto DEFINITIVO de la temporada
+cedida en esta abstracción. El commit va en esta misma tanda (ver
+`git log --oneline -3` al relevar).
+
+LO QUE QUEDA HECHO:
+
+1. **La medición del coste y de lo comprado, protocolo completo** —
+   instrumentos versionados `tools/visual/mide-minutos-espejo.mjs`
+   (bloques B/C/D node sobre la evolution.js viva, arcos de la familia,
+   Monte Carlo N=200-400 con la gramática exacta del motor) y
+   `tools/visual/mide-minutos-espejo-real.py` (bloque A sobre pcf7.db:
+   La Liga 1995-2024, 500 plantillas club-temporada, 478 cesiones
+   intra-Liga con composición censada). Log íntegro en
+   artifacts/mide-minutos-espejo.log (gitignored, evidencia local).
+   Magnitudes clave:
+   · era: la dispersión de los cedidos es incertidumbre de ENCAJE —
+     condicional al encaje (rango 1-2 ex-post) los partidos son
+     estrechos y altos (mediana 28-33, 0% bajo 10); la marginal es
+     ancha (mediana 19, 26% bajo 10) porque solo el 26.5% encaja en
+     rango 1-2 y el 38.3% acaba 6º+. La profundidad NO canibaliza ni
+     al titular estable (mediana 33 en todo estrato). Y la cota de
+     predictibilidad ex-ante es el 3%: la realidad misma es 97% ruido.
+   · factibilidad medida: la lotería ponderada por media (G2 k=8)
+     reproduce la curva de la era casi punto por punto con coste de
+     máquina trivial y persistencia menor — no es cuestión de coste.
+   · lo comprado: los cedidos visibles aceptados (rango-med 1º en 4/4,
+     la tautología verificada a nivel de la variable que ordena
+     cualquier alineación) juegan mediana 26/30 con G1 y 30/30
+     CONSTANTE con G2 — la escalera de minutos daría +1 el 100.0% en
+     los 4 casos × 3 gramáticas: una constante, no una señal.
+   · el contrafactual: reproducir la marginal real exige mandar al 48%
+     de los cedidos a destinos donde son rango 5º+ por media — a no
+     jugar—, absurdo para las dos partes de la operación.
+   · la única dinámica mid-season (desplazamiento invernal) es marginal:
+     5.6% de techo por club-demarcación-ventana, 0/4 desplazamientos,
+     y ni siquiera es ruido ontológico (movimientos prederivados).
+   · el coste en cascada: condicionar los goles al once (la única
+     coherencia posible con minutos visibles) cambia de banda el 86.3%
+     de las entradas del digest y concentra el Pichichi (15.0→26.5
+     goles del máximo) — recalibración entera de la gramática digest
+     y de los oráculos de la batería para comprar una constante.
+2. **Veredicto documentado en §6**: la línea queda cerrada en las DOS
+   direcciones — tanto la evolución por rendimiento visible (ya
+   descartada) como la pieza que podía reabrirla—. Condición de
+   reapertura registrada: solo si el mundo ligero gana estado oculto de
+   verdad (forma/lesiones de rivales como ciudadanos causales de primera
+   clase — otra capa de abstracción, no un slice del tronco).
+3. **Lecciones nuevas registradas** (también en el epílogo de §6):
+   · La pregunta correcta de apertura para candidatas de señal dinámica
+     no es «¿cuánto cuesta?» sino «¿qué información nueva transportaría?»
+     — en un mundo sin estado oculto, ninguna; medir primero la
+     información habría respondido la candidata incluso antes.
+   · pcf7.db tiene tabla `stats` POR TEMPORADA (player,temporada,club,
+     apps,goles,asistencias; 360k filas) — pero cobertura parcial en la
+     era 2000 (110/400 en La Liga 2000-01, mejor moderna) y apps de
+     todas las competiciones (max 61 en 2000-01), NO solo liga: no
+     sirve como sustituto directo de trayectoria, que sigue siendo la
+     fuente de apps de liga con la semántica heredada.
+   · Artefacto descubierto y corregido en los instrumentos de la
+     familia: la etapa EN CURSO (y1 None) con dur=1 atribuía los apps
+     acumulados de toda la etapa a UNA temporada (p90 de 71-78 partidos
+     en rango 1º — imposible). Corrección aplicada en este instrumento:
+     horizonte de escaneo 2025 + cap al máximo de liga de la temporada
+     (42 en 1995/96, 38 desde 1997/98), 258 atribuciones capadas
+     contabilizadas. Si se reabre cualquier medición de minutos con el
+     instrumento hermano, arrastrar esta corrección.
+   · El Zamora rival en producción ES el control natural de la
+     degeneración determinista: el único contador de partidos que
+     existe hoy en el mundo ligero (kstats.pj del mejor portero por
+     media) está saturado — juega siempre el mismo las 38. Cualquier
+     gramática ingenua de minutos heredaría exactamente eso.
+
+LA COLA DEL TRONCO MUNDO-VIVO tras esta tanda: sigue VACÍA de piezas
+implementables — las dos semillas del relevo anterior quedan así: (1)
+minutos en el índice ligero — MEDIDA Y CERRADA en esta tanda; (2) la
+textura de los clubes sintéticos en el censo del loanPass (límite
+documentado del slice 22) — la única semilla viva registrada. Lo del
+cedido en superficie sigue siendo territorio app.js de la sesión de
+pantallas. Si el usuario dice «adelante» sin más, lo primero es valorar
+con él la dirección antes que abrir la semilla 2 en automático: el
+tronco ha cerrado su arco de cesiones completo (slices 10-25 + las dos
+candidatas medidas) y no queda cola registrada — la semilla 2 existe,
+pero el cierre de arco es un buen punto para que el usuario decida si
+se abre línea nueva de mundo vivo o se atiende otra parte del juego.
+Si aun así se abre la semilla 2: protocolo completo — medición primero
+(censo del loanPass con los arcos de la familia: cuántas cesiones caen
+en destinos sintéticos, con qué textura, y qué diría la era sobre los
+clubes modestos sin composición), diseño cerrado en §6 antes de tocar
+motor, implementación minimalista, harness propio, batería completa
+(INCLUYE smoke-carrera 30/30 y el resto de la familia), commit atómico
+selectivo y relevo.
+
+VERIFICACIÓN de esta tanda (medición pura, sin motor): npm test 18/18,
+build limpio (warnings esperados de scripts clásicos), orphan-i18n sin
+hallazgos. No se corrió la batería de smokes porque no cambió ni una
+línea de motor — los harnesses de la familia siguen verdes de la tanda
+anterior en el mismo árbol.
+
+OJO operativo heredado (sigue vigente): la sesión paralela SIGUE con
+trabajo sin commitear en app.js/packboot.js/etc tras su commit de la
+pizarra (3532aa5) — la escenificación selectiva es obligatoria: esta
+tanda commitea solo los dos instrumentos nuevos y el hunk propio de
+ENTRE-TEMPORADAS + el prepend propio de este documento. El zombi vite
+del 5197 sigue vivo del árbol principal; el usuario prueba en 5194.
+Scratch ajeno que no se toca: tools/_*, nul, public/_preview_nuevo.html.
+
+---
+
 ## RELEVO — CANDIDATA DE RENDIMIENTO VISIBLE MEDIDA Y DESCARTADA + HIGIENE SMOKE-CARRERA (2026-12-13 tarde)
 
 ESTADO EN UNA LÍNEA: la primera candidata de la cola del tronco —la
