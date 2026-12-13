@@ -1857,46 +1857,150 @@ PCF.evolution.pack = (() => {
     };
   }
 
-  /* rotateComposition(comp, tableOrder, userTeam, strengthOf) — la
+  /* ==================================================================
+     SIMULACIÓN DE LA DIVISIÓN NO OBSERVADA (slice 18 — el yo-yo
+     estructural, diseño cerrado en docs/ENTRE-TEMPORADAS.md §6 tras la
+     medición de mide-yoyo.mjs). La división que el usuario no juega se
+     simula con el propio modelo de partido del motor — la gramática
+     EXACTA de simMatch para rivales: ruido ±2 uniforme por equipo y
+     partido, lambda ratio³ con ventaja de campo 1.1/0.92 acotada
+     [0.15, 4], Poisson. Esa es la honestidad de la abstracción: la
+     división no observada no tiene ni más ni menos ruido del que la
+     simulación jugada produce en la observada. El azar es un stream
+     mulberry32 sembrado por el hash de la casa — determinista como
+     todo el tronco: la misma carrera produce la misma tabla siempre.
+     ================================================================== */
+
+  /* stream mulberry32 — el azar determinista de la casa: misma semilla,
+     misma secuencia, en cualquier plataforma (aritmética ieee754). */
+  function rngStream(seedStr) {
+    let a = EV.hash(seedStr) >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function poissonRng(lambda, rng) {
+    const L = Math.exp(-lambda);
+    let k = 0, p = 1;
+    do { k++; p *= rng(); } while (p > L);
+    return k - 1;
+  }
+
+  /* simDivisionTable(ids, strOf, seedStr) — una temporada completa de la
+     división abstracta. ids se ordenan antes del round-robin (el
+     emparejamiento es estable e independiente del orden de llegada);
+     strOf es id -> fuerza; la tabla se ordena como standings(): puntos,
+     diferencia de goles, goles a favor, clave alfabética del id.
+     Devuelve los ids ordenados por la tabla final (1º primero). */
+  function simDivisionTable(ids, strOf, seedStr) {
+    const orden = ids.slice().sort();
+    const n = orden.length;
+    if (n < 2) return orden;
+    const rng = rngStream(seedStr);
+    const pts = {}, gf = {}, gc = {};
+    orden.forEach(id => { pts[id] = 0; gf[id] = 0; gc[id] = 0; });
+    /* round-robin doble vuelta por el método del círculo — el orden de
+       las rondas no importa estadísticamente, la estructura sí (cada
+       pareja, casa y fuera); la alternancia de casa reproduce la del
+       instrumento de medición. */
+    const equipos = orden.slice();
+    /* división impar: el fantasma de descanso del método del círculo —
+       quien empareja con él no juega la ronda (las divisiones de la casa
+       son pares — 20/16 — pero la función es general). */
+    const BYE = '·bye·';
+    if (equipos.length % 2) equipos.push(BYE);
+    const m = equipos.length;
+    for (let vuelta = 0; vuelta < 2; vuelta++) {
+      for (let r = 0; r < m - 1; r++) {
+        for (let i = 0; i < m / 2; i++) {
+          const a = equipos[i], b = equipos[m - 1 - i];
+          if (a === BYE || b === BYE) continue;
+          const localPrimera = (r % 2 === 0) ? (i % 2 === 0) : (i % 2 === 1);
+          const par = localPrimera ? [a, b] : [b, a];
+          const h = vuelta === 0 ? par[0] : par[1];
+          const aw = vuelta === 0 ? par[1] : par[0];
+          /* el partido exacto del motor para rivales: ruido ±2 por
+             equipo, ratio al cubo, ventaja de campo, Poisson acotado */
+          const sh = (strOf(h) || 50) + (rng() * 4 - 2);
+          const sa = (strOf(aw) || 50) + (rng() * 4 - 2);
+          const rr = sh / sa;
+          const lh = clamp(1.3 * Math.pow(rr, 3) * 1.1, 0.15, 4);
+          const la = clamp(1.2 * Math.pow(1 / rr, 3) * 0.92, 0.15, 4);
+          const hg = poissonRng(lh, rng);
+          const ag = poissonRng(la, rng);
+          gf[h] += hg; gc[h] += ag; gf[aw] += ag; gc[aw] += hg;
+          if (hg > ag) pts[h] += 3; else if (hg < ag) pts[aw] += 3; else { pts[h]++; pts[aw]++; }
+        }
+        equipos.splice(1, 0, equipos.pop());
+      }
+    }
+    return orden.slice().sort((x, y) =>
+      (pts[y] - pts[x]) || ((gf[y] - gc[y]) - (gf[x] - gc[x])) || (gf[y] - gf[x]) || String(x).localeCompare(String(y)));
+  }
+
+  /* rotateComposition(comp, tableOrder, userTeam, strengthOf, opts) — la
      rotación del verano, determinista dada la tabla final:
      · comp: { primera, segunda, div, syn } de la temporada que se cierra.
      · tableOrder: ids ordenados por la clasificación final (1º primero)
        de la división que jugó el usuario — la tabla REAL jugada.
-     · strengthOf: id -> fuerza, para la abstracción de la otra división.
+     · strengthOf: id -> fuerza VIVA (la plantilla compuesta donde existe,
+       la estática como red), para la simulación de la otra división.
+     · opts.seed (slice 18): semilla de la simulación — packboot pasa
+       `country|tier|season` de la temporada que se cierra y aquí se
+       completa con la división simulada. Sin ella se deriva de la
+       propia composición (determinista igualmente — red de los
+       instrumentos de un paso).
      Devuelve la composición nueva y el informe del movimiento:
-     { primera, segunda, div, closed, down, up, userRelegated, userPromoted }
-     — down/up son los ids que bajan de la élite / suben a ella.
-     Liga cerrada (sin bolsa real de Segunda): no rota nada. */
-  function rotateComposition(comp, tableOrder, userTeam, strengthOf) {
+     { primera, segunda, div, closed, down, up, userRelegated,
+       userPromoted, sim } — down/up son los ids que bajan de la élite /
+     suben a ella; sim lleva la tabla simulada de la división no
+     observada para la verificación independiente (null en liga
+     cerrada). Liga cerrada (sin bolsa real de Segunda): no rota nada.
+     La dirección de la división JUGADA no se toca: la tabla real del
+     usuario sigue mandando en su lado, innegociable. */
+  function rotateComposition(comp, tableOrder, userTeam, strengthOf, opts) {
     const out = {
       primera: comp.primera.slice(), segunda: comp.segunda.slice(), div: comp.div || 1,
-      closed: false, down: [], up: [], userRelegated: false, userPromoted: false,
+      closed: false, down: [], up: [], userRelegated: false, userPromoted: false, sim: null,
     };
     if (!comp.segunda.length) { out.closed = true; return out; }
     const take = (arr, ids) => arr.filter(id => !ids.includes(id));
+    const seedBase = (opts && opts.seed) || ('comp|' + comp.primera.join(',') + '|' + comp.segunda.join(','));
     if (out.div === 1) {
       const inPrimera = new Set(comp.primera);
       const table = (tableOrder || []).filter(id => inPrimera.has(id));
       const down = table.slice(-3);
-      const up = comp.segunda.slice(0, 3);
+      /* Los ascendidos de Segunda son los tres primeros de la tabla
+         SIMULADA de la división no observada (slice 18) — la cabeza de
+         cola FIFO del diseño original moría aquí: el recién descendido
+         no podía volver en años, el artefacto espejo del yo-yo. */
+      const tablaSeg = simDivisionTable(comp.segunda, strengthOf, seedBase + '|divsim|S');
+      const up = tablaSeg.slice(0, 3);
       if (!down.length || !up.length) { out.closed = true; return out; }
+      out.sim = { division: 'segunda', table: tablaSeg };
       out.primera = take(comp.primera, down).concat(up);
-      out.segunda = comp.segunda.slice(up.length).concat(down);
+      out.segunda = take(comp.segunda, up).concat(down);
       out.down = down; out.up = up;
       out.userRelegated = down.includes(userTeam);
       out.div = out.userRelegated ? 2 : 1;
     } else {
       /* El usuario juega Segunda: su tabla ES la Segunda real. Los
          ascendidos son los tres primeros de verdad. Los descendidos de
-         Primera son abstracción honesta — no se simula la división que
-         el usuario no juega —: los tres más débiles por fuerza. */
+         Primera son los tres últimos de la tabla SIMULADA de la división
+         no observada (slice 18) — el yo-yo estructural de la fuerza
+         estática muere aquí: los establecidos también caen, como en la
+         realidad medida. */
       const inSegunda = new Set(comp.segunda);
       const table = (tableOrder || []).filter(id => inSegunda.has(id));
       const up = table.slice(0, 3);
-      const down = comp.primera.slice()
-        .sort((a, b) => ((strengthOf(a) || 50) - (strengthOf(b) || 50)) || a.localeCompare(b))
-        .slice(0, 3);
+      const tablaPri = simDivisionTable(comp.primera, strengthOf, seedBase + '|divsim|P');
+      const down = tablaPri.slice(-3);
       if (!up.length || !down.length) { out.closed = true; return out; }
+      out.sim = { division: 'primera', table: tablaPri };
       out.primera = take(comp.primera, down).concat(up);
       out.segunda = take(comp.segunda, up).concat(down);
       out.down = down; out.up = up;
@@ -2277,7 +2381,7 @@ PCF.evolution.pack = (() => {
 
   return {
     evolvePack, evolveStep, transferMarket, loanPass, loanMarket, winterPass, strengthOfSquad, nextSeasonLabel, qidOf, indexPack, debutMed,
-    initComposition, rotateComposition, namePoolOf, genSyntheticSquad, evolveSynSquads,
+    initComposition, rotateComposition, simDivisionTable, rngStream, namePoolOf, genSyntheticSquad, evolveSynSquads,
     regenYouth, leaguePlayersForDigest, rivalDigest, userAdjustments, userLoanAdj,
   };
 })();

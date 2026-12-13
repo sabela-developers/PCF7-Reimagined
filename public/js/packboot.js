@@ -1296,13 +1296,16 @@ PCF.packboot = (() => {
       });
 
       /* --------------------------------------------------------------
-         ROTACIÓN DE LA COMPOSICIÓN (slice 3, segunda mitad): la tabla
-         final decide los tres descendidos de la élite — incluido el
-         usuario, innegociable — y los tres primeros de la cola real de
-         Segunda suben con plantillas sintéticas honestas. La memoria
-         viaja en el payload: no se puede recomputar porque depende de
-         los resultados del jugador. Liga sin bolsa real de Segunda:
-         cerrada, composición eterna (degradación honesta).
+         ROTACIÓN DE LA COMPOSICIÓN (slice 3, segunda mitad; slice 18 —
+         el yo-yo estructural): la tabla final decide los tres
+         descendidos de la élite — incluido el usuario, innegociable —
+         y la división no observada se simula con el propio modelo de
+         partido del motor sobre la fuerza viva de las plantillas (la
+         cola FIFO y la fuerza estática del diseño original murieron en
+         el slice 18, medición y diseño en ENTRE-TEMPORADAS §6). La
+         memoria viaja en el payload: no se puede recomputar porque
+         depende de los resultados del jugador. Liga sin bolsa real de
+         Segunda: cerrada, composición eterna (degradación honesta).
          -------------------------------------------------------------- */
       /* Descriptores de club: el registro para los de la élite semilla,
          los metadatos reales de pack.segunda para la bolsa — nunca se
@@ -1311,15 +1314,16 @@ PCF.packboot = (() => {
       (entry.teams || []).forEach(t => { descMap[t.id] = t; });
       (pack.segunda || []).forEach(s => { if (!descMap[s.id]) descMap[s.id] = s; });
       const strengthOf = id => (descMap[id] || {}).strength || 50;
-      const rot = EVP.rotateComposition(compPrev, tableOrder || [], booted.team, strengthOf);
-      /* La liga que juega el usuario la temporada nueva. */
-      const leagueIds = rot.div === 1 ? rot.primera : rot.segunda;
 
       /* Plantillas sintéticas: la memoria es incremental — las existentes
          envejecen UN paso aquí (no se recomponen, a diferencia del mundo
          real) y los clubes que entran en la liga sin plantilla real la
-         generan ahora. Unicidad: los sintéticos fichados por el usuario
-         existen una sola vez — salen de su club de origen por nombre. */
+         generan después de la rotación. Unicidad: los sintéticos fichados
+         por el usuario existen una sola vez — salen de su club de origen
+         por nombre. El paso de envejecimiento va ANTES de la rotación
+         desde el slice 18: la simulación de la división no observada se
+         alimenta de la fuerza viva de estas plantillas, así que tiene que
+         ser la del verano exacto y no la de la temporada cerrada. */
       const syn = JSON.parse(JSON.stringify(compPrev.syn || {}));
       const pool = EVP.namePoolOf(pack);
       const taken = new Set(pool.realNames);
@@ -1330,6 +1334,31 @@ PCF.packboot = (() => {
         syn[k] = (syn[k] || []).filter(p => !mineNames.has(String(p.name).toLowerCase()));
       });
       const synRetired = EVP.evolveSynSquads(syn, pool, taken);
+
+      /* La fuerza VIVA para la rotación (slice 18 — el yo-yo estructural,
+         diseño cerrado en ENTRE-TEMPORADAS §6): la simulación de la
+         división no observada se juega con la plantilla real compuesta
+         donde existe (todos los clubes semilla, estén en la división que
+         estén), con la plantilla sintética memorizada donde la hay (los
+         clubes de Segunda que han pasado por la liga del usuario) y con
+         el descriptor estático como red de seguridad — la disponibilidad
+         honesta de la evidencia, medida en el instrumento. */
+      const liveSquads = {};
+      ((evolved && evolved.pack && evolved.pack.clubs) || []).forEach(c => {
+        liveSquads[c.club_qid || c.club_wikipedia_title] = c.squad;
+      });
+      const strSimOf = id => {
+        if (syn[id] && syn[id].length) return EVP.strengthOfSquad(syn[id]);
+        const sq = liveSquads[id];
+        if (sq && sq.length) return EVP.strengthOfSquad(sq);
+        return strengthOf(id);
+      };
+      const rot = EVP.rotateComposition(compPrev, tableOrder || [], booted.team, strSimOf, {
+        seed: String(booted.country || '') + '|' + String(booted.tier || 1) + '|' + String(booted.season || ''),
+      });
+      /* La liga que juega el usuario la temporada nueva. */
+      const leagueIds = rot.div === 1 ? rot.primera : rot.segunda;
+
       const realClubIds = new Set((entry.teams || []).map(t => t.id));
       leagueIds.forEach(id => {
         if (realClubIds.has(id)) return;              // club real: plantilla del pack compuesto

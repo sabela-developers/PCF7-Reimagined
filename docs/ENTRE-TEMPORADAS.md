@@ -4073,6 +4073,224 @@ quiera jugar sueltas.
     el origen aliaseado y el botón de aceptación — mismo idioma visual
     de la casa.
 
+- **Slice 18 — El yo-yo estructural de la división no observada:
+  MEDICIÓN EJECUTADA Y DISEÑO CERRADO (2026-12-13 tarde, la única deuda
+  de CALIDAD acotada que quedaba viva en el tronco — registrada en el
+  smoke-permanencia-segunda y en §8). MEDICIÓN PRIMERO ejecutada con el
+  instrumento versionado `tools/visual/mide-yoyo.mjs` (que invoca como
+  bloque A al extractor `tools/visual/mide-yoyo-real.py` sobre la SQLite
+  de verdad) — log íntegro en artifacts/mide-yoyo-completo.log. DISEÑO
+  CERRADO documentado aquí ANTES de implementar, según el protocolo del
+  tronco: la implementación, si la evidencia la sostiene, es la tanda
+  siguiente. Esta tanda no lleva NI UNA línea de motor.
+
+  Medición Y — la evidencia real de la rotación (bloque A: censo de
+  pertenencia a Primera por temporada en ESP-LL/ENG-PL/ITA-SA, 27
+  temporadas 2000-01..2026-27, evidencia directa no inferida):
+  · **tenure al descenso**: media 3.51 temporadas — recién ascendido
+    (tenure 1, el yo-yo puro) el 41.2% de los que bajan, asentado corto
+    (2-3) el 26.8%, **ESTABLECIDO (4+) el 32.0%**: un tercio de los
+    descensos reales son clubes asentados que hacen una mala temporada
+    (la textura: Deportivo tenure 11 en 2010-11, Betis 8 en 2008-09,
+    Newcastle 9, Parma 8, Juventus 6 por el escándalo).
+  · **supervivencia del ascendido**: 61.8% sigue en Primera al año de
+    subir, 57.7% a los dos, 51.2% a los tres — el ascendido real SE
+    QUEDA más de la mitad de las veces: el yo-yo existe pero no es la
+    norma.
+  · **retorno del descendido**: bounce-back inmediato el 28.8%, en ≤2
+    años el 42.3%, en ≤3 el 51.7% — el que baja siendo fuerte vuelve
+    pronto, pero ni mucho menos siempre.
+  · **élite eterna real**: solo el 25.9% de los clubes semilla no
+    descendió NUNCA en 27 temporadas (4-6 por liga: Madrid/Barça/
+    Athletic/Valencia, los seis ingleses, Milan/Inter/Roma/Lazio/
+    Udinese) — la congelación existe en la realidad, pero es la de los
+    grandes de verdad, no la de media tabla.
+  · 42-50 clubes distintos pasaron por cada Primera en 27 temporadas;
+    3.00-3.15 descensos por verano.
+
+  Medición Y2 — el hueco del juego hoy (bloque C, arco de permanencia
+  exacto: usuario farolillo forzado T1 y clavado a mitad de tabla de
+  Segunda después, 15 temporadas × 120 carreras Monte Carlo):
+  · control (lo que hay): tenure media **1.01** (real 3.51), tenure-1
+    **98.6%** (real 41.2%), establecidos **0.0%** (real 32.0%) — en el
+    juego ningún establecido desciende JAMÁS, la cuantificación exacta
+    del yo-yo. Élite sin un solo descenso **83.3%** de la semilla
+    (real 25.9%). Textura de una carrera: Numancia ×8, Oviedo ×8,
+    Sevilla ×7, Tenerife ×7, Betis ×7 — los mismos cinco clubes
+    alternando para siempre, exactamente el vaivén del registro.
+  · **el artefacto espejo en la otra dirección** (bloque H, usuario
+    estable en Primera): la cola FIFO de Segunda hace que el recién
+    descendido no pueda volver EN AÑOS (se concatena al final) —
+    retorno del descendido **0.0%/0.0%/0.0%** (real 28.8/42.3/51.7):
+    la congelación tiene las dos caras según dónde juegue el usuario.
+  · **la deuda es estructural en todas las eras** (bloque G): tenure-1
+    del control 90.3% en 2010/11 y 93.1% en 2024/25, establecidos
+    0.0-0.9% — el mecanismo es el mismo, la magnitud también.
+
+  Medición Y3 — el ruido honesto del motor (bloque B, Monte Carlo del
+  modelo de partido EXACTO de league.js para rivales: ratio al cubo,
+  ventaja 1.1/0.92, Poisson [0.15,4], ruido ±2 uniforme por equipo y
+  partido, 3000 temporadas):
+  · P(caer al fondo | fuerza) en la élite semilla: 52 → 92.7%, 56 →
+    37.1%, 57 → 20.4%, 58 → 11.2%, 59 → 5.3%, 60 → 2.1%, 61 → 0.9%,
+    63+ → ≤0.1%. **El ruido del motor rota dentro de ±4-5 puntos de
+    fuerza y no más** — es la calibración de la honestidad: la división
+    no observada no puede tener ni más ni menos ruido del que la
+    simulación jugada produce en la observada.
+  · Consecuencia medida: el ruido SOLO no basta — con fuerzas estáticas
+    un ascendido a 42-51 ocupa el fondo el 93.7-100% de las veces y un
+    54 el 72.8%: el gap estructural es mayor que el ruido (brazo D
+    confirmado abajo).
+
+  Brazos medidos (mismas métricas, mismo arco, 120 carreras):
+  · **Brazo RUIDO-ESTÁTICO (D)**: tenure 1.77, t1 77.3%, t4+ 8.9%,
+    sup1 24.3%, eternos 67.6%. Insuficiente — el ruido sin fuerza viva
+    no alcanza la rotación real porque los huecos de fuerza estáticos
+    son más grandes que su alcance. Rechazado solo.
+  · **Brazo FUERZA-VIVA sin ruido (B puro del registro)**: tenure 2.57,
+    t1 71.2%, t4+ 18.8% — la evolución de plantillas aporta varianza
+    real (las trayectorias oscilan: Madrid 79→84→80→66→86, Osasuna
+    57→64→62→61→60) pero sin ruido de temporada los ordenamientos
+    siguen demasiado congelados. Insuficiente solo — aunque es la mitad
+    del elegido.
+  · **Brazo E — RUIDO + FUERZA VIVA (ELEGIDO)**: tenure **3.03** (real
+    3.51), t1 **50.0%** (real 41.2%), t4+ **24.1%** (real 32.0%), sup
+    1/2/3 **53.6/43.8/39.1** (real 61.8/57.7/51.2), retorno **23.2/
+    39.6/51.0** (real 28.8/42.3/51.7 — CASI EXACTO en la dirección del
+    arco de permanencia), eternos **46.6%** (real 25.9%). Robusto por
+    eras: mejora todas las magnitudes también en 2010/11 (t4+ 18.6% vs
+    0.9% control) y 2024/25 (t4+ 11.7% vs 0.0%), menos en la moderna
+    por la polarización de fuerzas de la era (honesto: el ruido del
+    motor no puede derribar a un 64-68 — es lo que es). Y en la
+    dirección usuario-en-Primera (bloque H): tenure 2.82, t1 57.1%,
+    sup1 46.0%, eternos 47.4% — el artefacto FIFO muerto: el recién
+    descendido vuelve a poder subir.
+  · **Brazo F — refuerzo uniforme de fuerza en Primera (+0..+8) —
+    CONDENADO POR LA MEDICIÓN**: un incremento uniforme no mueve la
+    supervivencia (53.9% → 54.2% en todo el barrido) porque se aplica
+    a TODOS los clubes de la división y no cambia ningún orden
+    relativo; solo infla el retorno (22.6% → 79.6%) y el nivel medio
+    — el refuerzo indiscriminado no es el mecanismo. Además el suelo
+    52 de strengthOfSquad ya capta en la medida la textura del
+    ascendido reforzado: las plantillas sintéticas de Segunda miden en
+    el mismo plano que los débiles establecidos, que es exactamente lo
+    que hace rotar el fondo. No hay pieza de refuerzo en v1.
+
+  Desviaciones residuales del brazo elegido (medidas, documentadas, NO
+  bloqueantes — no se infla el ruido para cerrarlas porque sería
+  romper la honestidad de la abstracción: la división no observada no
+  puede tener más azar que la observada):
+  · eternos 46.6% vs 25.9% real: el ruido del motor jamás relega a un
+    equipo de fuerza 64+ (P < 0.1%) — en la realidad Celta/Mallorca/
+    Leeds/Newcastle cayeron. Residual honesto: la élite del juego rota
+    menos que la real, pero los asentados débiles (52-60) ya rotan —
+    que es donde estaba la congelación estructural medida.
+  · retorno en la dirección usuario-en-Primera 81.9% vs 28.8% real: el
+    recién descendido conserva su plantilla real fuerte y domina la
+    Segunda abstracta — la dirección es la real (el que baja fuerte es
+    el favorito: correcto en textura) pero la magnitud queda alta
+    porque la venta de activos post-descenso es más suave en el mercado
+    IA que en la realidad y la Segunda abstracta es menos profunda que
+    la real. Residual documentado, no estructural (antes era 0% por el
+    artefacto FIFO — el paso de 0 a 82 pasando por 29 es la firma de
+    que el mecanismo correcto con calibración imperfecta es infinitamente
+    mejor que el artefacto).
+  · decaimiento de la fuerza media de Primera en la composición (63.1→
+    57.0 en la era casa, 69.3→57.5 en 2010/11, 71.8→62.6 en 2024/25 a
+    T+15): la rotación con ruido mete más clubes débiles del que saca
+    — en la realidad el ascendido se refuerza y la media se sostiene.
+    Impacto acotado: la división no observada NO se juega — la fuerza
+    de partido de los rivales en la liga del usuario sigue saliendo del
+    descriptor estático en el arranque (deuda separada preexistente:
+    TEAM[].strength no evoluciona ni siquiera en la división jugada).
+    Se documenta como deuda de la misma familia, no se tapona con
+    refuerzos medidos como inútiles.
+
+  DISEÑO CERRADO v1 (la mecánica exacta a implementar):
+  · **La división no observada se simula con el propio modelo de
+    partido del motor** — `simDivisionTable(ids, strOf, seedStr)` nueva
+    función pura en evolution.js: round-robin doble vuelta por el
+    método del círculo sobre los ids ORDENADOS (emparejamiento
+    estable), ruido ±2 uniforme por equipo y partido, lambda ratio³ con
+    ventaja de campo 1.1/0.92 acotada [0.15, 4], Poisson — la gramática
+    EXACTA de simMatch para rivales, que es la honestidad de la
+    abstracción: la división que el usuario no juega se comporta
+    estadísticamente igual que la que sí juega. La tabla se ordena como
+    standings(): puntos, diferencia de goles, goles a favor, clave
+    alfabética del id.
+  · **Determinista con semilla de la casa**: el azar de la simulación
+    es un stream mulberry32 sembrado por el hash FNV de la casa sobre
+    `country|tier|season|divsim|division` — la misma carrera produce la
+    misma tabla y la misma rotación siempre, y recomponer la carrera
+    desde un save anterior reproduce el verano bit a bit. Nada de
+    azar salvaje: como todo el tronco.
+  · **La fuerza es la de la plantilla VIVA, no la estática de
+    semilla**: strOf consulta en orden (1) strengthOfSquad de la
+    plantilla sintética memorizada si el club la tiene (los clubes de
+    Segunda que han pasado por la liga del usuario), (2)
+    strengthOfSquad de la plantilla real compuesta en el pack
+    evolucionado (todos los clubes semilla, estén donde estén), (3) el
+    descriptor estático como red de seguridad para clubes sin
+    plantilla en el mundo (la Segunda que nunca entró en la liga del
+    usuario — disponibilidad honesta de la evidencia, medida en el
+    bloque H). El suelo 52 de strengthOfSquad queda — es la misma
+    medida que rige en la liga jugada.
+  · **rotateComposition cambia las dos direcciones abstractas, las dos
+    con la misma simulación**: con el usuario en Segunda, los
+    descendidos de Primera son los 3 últimos de la tabla simulada (no
+    los 3 más débiles estáticos); con el usuario en Primera, los
+    ascendidos de Segunda son los 3 primeros de la tabla simulada (no
+    la cabeza de cola FIFO — el artefacto espejo muere en la misma
+    pieza: el mecanismo es compartido y no hay razón para dejar una
+    dirección podrida). La dirección de la división JUGADA no se toca:
+    la tabla real del usuario sigue mandando en su lado.
+  · **Cableado en packboot reordenando lo mínimo**: las plantillas
+    sintéticas memorizadas evolucionan su paso ANTES de la rotación
+    (hoy lo hacen después — el reorden es interno del prepare y no
+    cambia nada más: la generación de plantillas nuevas sigue después,
+    porque depende de la composición nueva), strOf se construye con el
+    pack evolucionado + la memoria syn y se pasa a rotateComposition
+    junto a la semilla `country|tier|season`. Los consumidores de rot
+    (xray, moves del diario, comp del payload) no se tocan — el
+    informe tiene la misma forma.
+  · **rotateComposition expone la tabla simulada** en el informe
+    (`sim`) — la verificación del harness recomputa la simulación
+    entera por independencia y la composición resultante tiene que ser
+    exacta; el diario del verano NO cambia en v1 (la textura de
+    ascensos/descensos ya existe con los mismos nombres).
+  · **Lo que NO es v1** (documentado, no implementar): mecanismo de
+    refuerzo del ascendido (condenado por la medición del brazo F en
+    su forma uniforme — una pieza discriminada sería diseño nuevo que
+    la evidencia no exige todavía), inflado del ruido por encima del
+    del motor (deshonesto por construcción), evolución de la fuerza de
+    partido en la división JUGADA (TEAM[].strength congelado es deuda
+    separada preexistente del mismo tronco — no es esta pieza),
+    textura de posiciones finales en el diario (la tabla simulada no
+    se publica en v1: el usuario no observa esa división y el diario ya
+    cuenta quién sube y quién baja), simulación de copas otras.
+  · **Verificación pre-registrada para el harness** (harness propio
+    `tools/visual/smoke-yoyo.mjs`): (1) la simulación es bit a bit
+    determinista — misma carrera, misma tabla, en arranque y tras
+    save/load; (2) la recomputación independiente in-page de la
+    simulación produce exactamente la rotación aplicada en la
+    transición (las dos direcciones, con la gramática del motor); (3)
+    la rotación deja de ser la estática: en el arco de permanencia
+    verificado end-to-end (Madrid farolillo, permanencia en Segunda),
+    al menos un descendido de Primera en el arco NO es de los tres más
+    débiles estáticos — el establecido caído existe — y los yo-yo ya no
+    son los mismos cinco clubes en bucle exacto; (4) la élite rota sin
+    romperse: 20/16 exactos, disjuntas, sin duplicados, la composición
+    del usuario bit a bit; (5) la fuerza viva alimenta la simulación —
+    control negativo: la simulación con fuerzas estáticas NO produce la
+    misma tabla (es la firma de que el mundo vivo entró en la rotación);
+    (6) la dirección jugada intacta: los ascendidos de la tabla real del
+    usuario suben exactos como siempre; (7) regresiones del área verdes
+    — smoke-permanencia-segunda adaptado donde su textura lo exija (su
+    censo del yo-yo queda histórico: el harness pasará a verificar la
+    rotación viva), smoke-entretemporada, smoke-cesiones familia,
+    smoke-invierno, smoke-mercado, smoke-grabacion; (8) npm test,
+    build y orphan-i18n como siempre.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -4190,7 +4408,61 @@ negativo sin digest). La rama de permanencia en Segunda quedó
 SALDADA como deuda de verificación en la tanda previa (harness propio
 smoke-permanencia-segunda 54/54, registro en §6) — lo único que deja
 es la deuda de CALIDAD acotada del yo-yo estructural de la división no
-observada, documentada en el mismo registro.
+observada, documentada en el mismo registro. El yo-yo estructural de
+la división no observada quedó IMPLEMENTADO el 2026-12-13 tarde con el
+slice 18 — la última deuda de calidad acotada del tronco, cerrada al
+pie de la letra del diseño de §6 (medición de mide-yoyo.mjs y
+mide-yoyo-real.py: brazo E elegido — ruido del propio motor + fuerza
+viva—, tenure simulado 3.03 vs 3.51 real y retorno casi exacto en la
+dirección del arco de permanencia, contra tenure 1.01 y élite eterna
+83.3% del control FIFO/estático): `simDivisionTable` en evolution.js
+simula la división que el usuario no juega con la gramática EXACTA del
+modelo de partido del motor — round-robin doble vuelta por el método
+del círculo sobre ids ordenados (fantasma de descanso en divisiones
+impares), ruido ±2 uniforme por equipo y partido, lambda ratio³ con
+ventaja de campo 1.1/0.92 acotada [0.15,4], Poisson de Knuth — sobre
+un stream mulberry32 sembrado por el hash FNV de la casa
+`country|tier|season|divsim|división` (determinista como todo el
+tronco: la misma carrera produce la misma tabla siempre); la fuerza es
+la de la plantilla VIVA en la disponibilidad honesta medida — memoria
+sintética del club si la tiene, plantilla real compuesta en el pack
+evolucionado si existe, descriptor estático como red para los que
+nunca pasaron por la liga del usuario — con el reorden mínimo de
+packboot (las memorias syn evolucionan su paso ANTES de la rotación
+para que la fuerza sea la del verano exacto) y la semilla oficial
+`country|tier|season` de la temporada cerrada; rotateComposition
+cambia las dos direcciones abstractas con la misma simulación (la cola
+FIFO que condenaba al recién descendido y los tres débiles estáticos
+que congelaban la élite mueren en la misma pieza) y la dirección
+jugada queda intacta, innegociable — la tabla real del usuario sigue
+mandando en su lado. Lo que no es v1 queda documentado en el diseño de
+§6 (sin refuerzo uniforme condenado por la medición del brazo F, sin
+inflado de ruido deshonesto, la fuerza de partido de la división
+jugada sigue congelada como deuda separada del mismo tronco, la tabla
+simulada no se publica en el diario). Harness propio
+`tools/visual/smoke-yoyo.mjs` — arcada Madrid farolillo forzado con
+permanencia en Segunda y captura de la rotación por envoltorio del
+propio harness sobre rotateComposition (instrumentación del harness,
+cero cambios de producción): la verificación pre-registrada del diseño
+entera — determinismo bit a bit, recomputación independiente de la
+simulación exacta en las tres transiciones con las entradas capturadas
+del juego, control de la vía estática en la primera transición (los 16
+de la bolsa sin plantilla miden exactamente el descriptor), control de
+la fuerza viva en la segunda (15-17 de 17 clubes reales movidos de la
+estática), control negativo pre-registrado (la simulación con fuerzas
+estáticas produce otra tabla — el mundo vivo entró en la rotación),
+disponibilidad honesta por clase exacta, la firma del slice en la
+arcada (descienden establecidos como el Rayo Vallecano y el Zaragoza
+junto a recién subidos — la textura real del 32% de la medición — y el
+vaivén exacto Numancia/Oviedo/Recreativo↔Sevilla/Tenerife/Betis
+muere), invariantes 20/16 disjuntas bit a bit, dirección jugada
+intacta y save/load bit a bit. Regresiones del área verdes con la
+adaptación sistémica documentada de los dos harnesses que recomputaban
+la rotación: smoke-entretemporada-ascensos (oráculo de ascendidos por
+la tabla simulada estática de la primera transición en vez de la cola
+FIFO) y smoke-entretemporada-multiple (captura de entradas exactas +
+recomputación independiente + cruce de fuerzas vivas contra la oráculo
+del mundo compuesto — la exactitud se mantiene bit a bit).
 
 ## 8. Riesgos y límites conocidos
 

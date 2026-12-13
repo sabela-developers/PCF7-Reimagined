@@ -178,6 +178,52 @@ async function simularTemporada() {
     return { over: L.over, ev: L.state.ev };
   });
 }
+/* captura de la rotación (slice 18): la división no observada se simula
+   con fuerza viva y semilla de la temporada — el envoltorio persiste los
+   argumentos exactos en localStorage antes de la recarga y la oráculo se
+   verifica por recomputación independiente en node con esas entradas
+   (instrumentación del harness, cero cambios de producción) */
+async function instalarCaptura() {
+  await page.evaluate(() => {
+    const EVP2 = PCF.evolution.pack;
+    if (EVP2.__rotWrapped) return;
+    const orig = EVP2.rotateComposition;
+    EVP2.rotateComposition = function (comp, tableOrder, userTeam, strOf, opts) {
+      const strengths = {};
+      (comp.primera || []).concat(comp.segunda || []).forEach((id) => { strengths[id] = strOf(id); });
+      const out = orig.apply(this, arguments);
+      const cap = {
+        compPrev: { primera: comp.primera.slice(), segunda: comp.segunda.slice(), div: comp.div },
+        tableOrder: (tableOrder || []).slice(),
+        userTeam,
+        strengths,
+        opts: opts || null,
+        result: {
+          down: out.down.slice(), up: out.up.slice(),
+          primera: out.primera.slice(), segunda: out.segunda.slice(), div: out.div,
+          sim: out.sim ? { division: out.sim.division, table: out.sim.table.slice() } : null,
+        },
+      };
+      try { localStorage.setItem('__rotCapture', JSON.stringify(cap)); } catch (e) { /* sin storage */ }
+      return out;
+    };
+    EVP2.__rotWrapped = true;
+  });
+}
+async function leerCaptura() {
+  const cap = await page.evaluate(() => {
+    const raw = localStorage.getItem('__rotCapture');
+    localStorage.removeItem('__rotCapture');
+    return raw ? JSON.parse(raw) : null;
+  });
+  if (cap && cap.result && cap.result.sim && !cap.sim) cap.sim = cap.result.sim;
+  return cap;
+}
+function recomputarSim(cap) {
+  const division = cap.sim.division === 'primera' ? cap.compPrev.primera : cap.compPrev.segunda;
+  const seedStr = cap.opts.seed + '|divsim|' + (cap.sim.division === 'primera' ? 'P' : 'S');
+  return EVP.simDivisionTable(division, (id) => cap.strengths[id] || 50, seedStr);
+}
 async function hacerTransicion() {
   await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
   await page.waitForTimeout(600);
@@ -185,6 +231,7 @@ async function hacerTransicion() {
   await page.waitForTimeout(800);
   const hayBoton = await page.evaluate(() => !!document.querySelector('[data-action="next-season"]'));
   if (!hayBoton) return false;
+  await instalarCaptura();
   await Promise.all([
     page.waitForLoadState('domcontentloaded'),
     page.locator('[data-action="next-season"]').first().click(),
@@ -225,12 +272,28 @@ const t1 = await page.evaluate(() => ({
 if (t1.season === '2001/2002' && t1.origin === '2000/2001') ok('T+1 arranca en 2001/2002 con el ancla intacta (originSeason 2000/2001)');
 else fail('T+1 incorrecta: ' + JSON.stringify(t1));
 
-/* composición de la T+1: exactamente la rotación de la tabla capturada */
-const compEsp1 = EVP.rotateComposition(compSemilla, tabla1, MAD_QID, strengthOfNode);
+/* composición de la T+1: exactamente la rotación de la tabla capturada.
+   Slice 18: la división no observada se simula — en la primera transición
+   TODA la Segunda es red de seguridad estática (ningún club de la bolsa
+   tiene plantilla en el mundo todavía), así que la oráculo con la fuerza
+   estática y la semilla de la casa sigue siendo exacta bit a bit. */
+const compEsp1 = EVP.rotateComposition(compSemilla, tabla1, MAD_QID, strengthOfNode, { seed: 'ES|1|2000/2001' });
 const esp1 = compEsp1.primera.slice().sort();
 const exacta1 = esp1.length === t1.teamIds.length && esp1.every((x, i) => x === t1.teamIds[i]);
-if (exacta1) ok('composición de la T+1 coherente con la tabla divergente: los 3 últimos fuera, los 3 de la cola dentro');
+if (exacta1) ok('composición de la T+1 coherente con la tabla divergente y la Segunda simulada (estática + semilla, exacta)');
 else fail('la T+1 no es la rotación esperada: ' + JSON.stringify({ esperados: esp1, hay: t1.teamIds }));
+/* cobertura doble con la captura: la recomputación independiente de la
+   simulación con las entradas exactas del juego reproduce la rotación */
+{
+  const cap1 = await leerCaptura();
+  if (!cap1) fail('T+1: sin captura de la rotación');
+  else {
+    const recomputada = recomputarSim(cap1);
+    if (cap1.opts && cap1.opts.seed === 'ES|1|2000/2001' && JSON.stringify(recomputada) === JSON.stringify(cap1.sim.table)) {
+      ok('T+1: la simulación de la división no observada se reproduce bit a bit desde la captura (semilla ES|1|2000/2001)');
+    } else fail('T+1: la captura no se reproduce: seed ' + JSON.stringify(cap1.opts) + ' tabla ' + (JSON.stringify(recomputada) === JSON.stringify(cap1.sim.table)));
+  }
+}
 const distintaSemilla1 = !(seedEntry.teams.map((t) => t.id).sort().every((x, i) => x === t1.teamIds[i]) && seedEntry.teams.length === t1.teamIds.length);
 if (distintaSemilla1) ok('los ascensos muerden ya en la primera transición: la liga no es la semilla pura');
 else fail('la T+1 sigue siendo la semilla pura: la rotación no mordió');
@@ -276,11 +339,44 @@ if (t2.origin === '2000/2001') ok('el ancla sigue en 2000/2001 tras dos transici
    expectativa computada en node cubre el viejo control negativo: si el
    registro se consultara para reanclar, saldrían equipos ajenos a la
    rotación y la composición no sería exacta. */
-const compEsp2 = EVP.rotateComposition(compEsp1, tabla2, MAD_QID, strengthOfNode);
+/* slice 18: en la segunda transición la simulación de la división no
+   observada se alimenta de la fuerza VIVA — la oráculo estática ya no es
+   exacta por construcción. La verificación es la captura de las entradas
+   exactas del juego + recomputación independiente en node + cruce de las
+   fuerzas capturadas contra la oráculo del mundo compuesto (que queda
+   verificada exacta en edades y medias por las aserciones de abajo). */
+const cap2 = await leerCaptura();
+if (!cap2) { fail('T+2: sin captura de la rotación'); await browser.close(); process.exit(1); }
+const compEsp2 = { primera: cap2.result.primera.slice(), segunda: cap2.result.segunda.slice(), div: cap2.result.div };
 const esp2 = compEsp2.primera.slice().sort();
 const exacta2 = esp2.length === t2.teamIds.length && esp2.every((x, i) => x === t2.teamIds[i]);
-if (exacta2) ok('composición de la T+2 coherente con las dos tablas divergentes compuestas (rotación exacta)');
-else fail('la T+2 no es la rotación compuesta esperada: ' + JSON.stringify({ esperados: esp2, hay: t2.teamIds }));
+if (exacta2) ok('composición de la T+2 coherente con la rotación aplicada (captura exacta de las entradas del juego)');
+else fail('la T+2 no es la rotación capturada: ' + JSON.stringify({ esperados: esp2, hay: t2.teamIds }));
+{
+  const recomputada2 = recomputarSim(cap2);
+  if (cap2.opts && cap2.opts.seed === 'ES|1|2001/2002' && JSON.stringify(recomputada2) === JSON.stringify(cap2.sim.table)) {
+    ok('T+2: la simulación viva se reproduce bit a bit en node (semilla ES|1|2001/2002)');
+  } else fail('T+2: la simulación no se reproduce — seed ' + JSON.stringify(cap2.opts) + ' · bit-exact ' + (JSON.stringify(recomputada2) === JSON.stringify(cap2.sim.table)));
+  /* cruce de fuerzas: los clubes reales de la división simulada deben
+     medir la media de su plantilla VIVA de la oráculo del mundo — la
+     estática solo vale para la bolsa sin plantilla */
+  const simIds = cap2.sim.division === 'primera' ? cap2.compPrev.primera : cap2.compPrev.segunda;
+  const clubesEsp = {};
+  (esperadoHolder.esperado.pack.clubs || []).forEach((c) => { clubesEsp[c.club_qid || c.club_wikipedia_title] = c; });
+  const malVivos = [];
+  let vivosCruzados = 0, movidosDeEstatica = 0;
+  simIds.forEach((id) => {
+    const c = clubesEsp[id];
+    if (!c || !c.squad || !c.squad.length) return;
+    const esperada = EVP.strengthOfSquad(c.squad);
+    vivosCruzados++;
+    if (cap2.strengths[id] !== esperada) malVivos.push(id + ' ' + cap2.strengths[id] + '≠' + esperada);
+    if (cap2.strengths[id] !== strengthOfNode(id)) movidosDeEstatica++;
+  });
+  if (vivosCruzados >= 2 && !malVivos.length) {
+    ok('T+2: las fuerzas de los clubes reales en la simulación son las de su plantilla VIVA de la oráculo (' + vivosCruzados + ' cruzados exactos, ' + movidosDeEstatica + ' ya movidos de la estática)');
+  } else fail('T+2: fuerzas vivas incorrectas: cruzados ' + vivosCruzados + ' | ' + malVivos.slice(0, 5).join(' · '));
+}
 const real02Ids = real02Entry.teams.map((t) => t.id).sort();
 const mismosReal = real02Ids.length === t2.teamIds.length && real02Ids.every((x, i) => x === t2.teamIds[i]);
 if (!mismosReal) ok('control negativo: NO es la composición real de 2002/03 — el registro no se consultó para reanclar');

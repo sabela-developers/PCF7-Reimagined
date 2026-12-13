@@ -1,3 +1,166 @@
+## RELEVO — SLICE 18 IMPLEMENTADO Y VERIFICADO (2026-12-13 tarde, ~12:30)
+
+ESTADO EN UNA LÍNEA: el slice 18 del tronco mundo-vivo —el yo-yo
+estructural de la división no observada, la ÚLTIMA deuda de CALIDAD
+acotada que quedaba viva en el tronco— está IMPLEMENTADO al pie de la
+letra del diseño, verificado end-to-end con la batería completa en verde
+y documentado en docs/ENTRE-TEMPORADAS.md (epílogo §7). La división que
+el usuario no juega se simula ya con el propio modelo de partido del
+motor sobre la fuerza viva de las plantillas: los establecidos también
+caen, el ascendido compite y el vaivén congelado
+Numancia/Oviedo/Recreativo↔Sevilla/Tenerife/Betis ha muerto. El commit
+va en esta misma tanda (cabeza nueva tras fc4f537; ver
+`git log --oneline -3` al relevar).
+
+LO QUE QUEDA HECHO (protocolo completo del tronco: medición ejecutada en
+la tanda previa —mide-yoyo.mjs + mide-yoyo-real.py, log en
+artifacts/mide-yoyo-completo.log—, diseño cerrado en §6 ANTES de tocar
+motor, implementación literal en esta):
+1. **Simulación de la división no observada** en evolution.js:
+   `simDivisionTable(ids, strOf, seedStr)` — round-robin doble vuelta
+   por método del círculo sobre ids ordenados (con fantasma de descanso
+   en divisiones impares), ruido ±2 uniforme por equipo y partido,
+   lambda ratio³ con ventaja 1.1/0.92 acotada [0.15,4], Poisson de Knuth
+   — la gramática EXACTA de simMatch para rivales, verificada línea a
+   línea contra league.js. El azar es stream mulberry32 sembrado por el
+   hash FNV de la casa `country|tier|season|divsim|división`:
+   determinista bit a bit como todo el tronco.
+2. **rotateComposition cambia las dos direcciones abstractas** con la
+   misma simulación: con el usuario en Primera los ascendidos son el
+   top-3 de la Segunda simulada (muere la cola FIFO que impedía el
+   retorno del recién descendido — el artefacto espejo); con el usuario
+   en Segunda los descendidos son el fondo de la Primera simulada
+   (mueren los tres débiles estáticos que congelaban la élite). La
+   dirección jugada NO se toca: la tabla real del usuario manda en su
+   lado. El informe expone `sim` con la tabla simulada para la
+   verificación independiente. La semilla oficial llega por
+   `opts.seed`; sin ella hay fallback derivado de la composición
+   (solo para instrumentos de un paso).
+3. **La fuerza es la de la plantilla VIVA** en packboot.js: las memorias
+   sintéticas evolucionan su paso ANTES de la rotación (reorden interno
+   mínimo del prepare — la generación de plantillas nuevas sigue
+   después porque depende de la composición nueva) y strSimOf consulta
+   en la disponibilidad honesta medida: memoria syn si la hay, plantilla
+   real compuesta del pack evolucionado si existe, descriptor estático
+   como red para los que nunca pasaron por la liga del usuario. Semilla
+   pasada: `country|tier|season` de la temporada que se cierra.
+4. **Lo que NO es v1** queda documentado en §6: refuerzo uniforme
+   (condenado por la medición del brazo F — no mueve la supervivencia),
+   inflado del ruido (deshonesto por construcción), fuerza de partido
+   de la división JUGADA (TEAM[].strength congelado — deuda separada
+   preexistente del mismo tronco, candidata natural de la cola),
+   publicación de la tabla simulada en el diario.
+
+VERIFICACIÓN DE CIERRE (batería completa en verde):
+- Harness propio `tools/visual/smoke-yoyo.mjs` — **39/39, 0 errores
+  JS** en la corrida final de confirmación. FASE 0 node: determinismo
+  bit a bit, la semilla gobierna, el fuerte domina la masa de
+  temporadas. Arcada Madrid farolillo forzado + permanencia con la
+  CAPTURA de la rotación (envoltorio del harness sobre rotateComposition
+  que persiste las entradas exactas en localStorage antes de la recarga
+  — instrumentación del harness, cero cambios de producción):
+  recomputación independiente bit a bit en las tres transiciones,
+  control de la vía estática en T+1 (los 16 de la bolsa exactamente
+  estáticos), control de la fuerza viva en T+2 (15-17 de 17 reales
+  movidos de la estática — Deportivo 78→81), control negativo (la sim
+  estática daría otra tabla — el mundo vivo entró), disponibilidad
+  honesta por clase exacta, la vía sintética ejercitada en T+3 (Tenerife
+  52≠51, Albacete/Atlético 52≠47 — el suelo que hace competir al
+  ascendido), LA FIRMA DEL SLICE (descienden establecidos — Rayo
+  Vallecano, Zaragoza — junto a recién subidos; los descendidos varían
+  entre veranos), invariantes 20/16 disjuntas bit a bit, dirección
+  jugada intacta y save/load bit a bit.
+- Regresiones del área TODAS verdes: smoke-permanencia-segunda **54/54**,
+  smoke-entretemporada **13/13**, smoke-cesiones **43/43**,
+  smoke-cesiones-usuario **64/64**, smoke-cesiones-entrantes **56/56**,
+  smoke-invierno **50/50**, smoke-mercado **51/51 VERDE**.
+- Harnesses adaptados al nuevo contrato (documentado en §7):
+  smoke-entretemporada-ascensos **40/40** (oráculo de ascendidos por la
+  tabla simulada estática de T+1 en vez de la cola FIFO) y
+  smoke-entretemporada-multiple **28/28** (captura + recomputación +
+  cruce de fuerzas vivas contra la oráculo del mundo compuesto, 3
+  cruzados exactos).
+- `npm test` **18/18**, `npm run build` OK (un EBUSY transitorio de
+  rimraf en Windows se resolvió relanzando — no es del cambio),
+  `node tools/_orphan-i18n.mjs` sin hallazgos (el slice no toca UI).
+
+CONOCIMIENTO SISTÉMICO NUEVO (registrado también en AGENTS.md):
+- La captura de la rotación por envoltorio del harness es el patrón de
+  verificación de entradas no recomputables a posteriori: la oráculo
+  independiente ya no puede reconstruir la fuerza viva sin duplicar la
+  cadena entera de evolución + memoria syn; capturar las entradas
+  exactas y recomputar en node es exactitud equivalente sin duplicación.
+- La memoria syn de referencia para cualquier control es la PRE-rotación:
+  la del payload nuevo incluye a los recién llegados a la liga del
+  usuario, generados DESPUÉS de la rotación por diseño (flake cazada en
+  la propia tanda).
+- En la primera transición toda la bolsa de Segunda es red estática
+  (ningún club tiene plantilla en el mundo todavía) — la oráculo simple
+  estática+semilla sigue siendo exacta bit a bit AHÍ y solo ahí.
+
+ARCHIVOS DE LA TANDA (commit selectivo, nunca arrastrar el scratch ni el
+trabajo vivo de la sesión paralela de alineación):
+`public/js/evolution.js`, `public/js/packboot.js`,
+`tools/visual/mide-yoyo-real.py`, `tools/visual/mide-yoyo.mjs`,
+`tools/visual/smoke-yoyo.mjs`,
+`tools/visual/smoke-entretemporada-ascensos.mjs`,
+`tools/visual/smoke-entretemporada-multiple.mjs`,
+`docs/ENTRE-TEMPORADAS.md`, `docs/PENDIENTE-PANTALLAS.md`, `AGENTS.md`.
+OJO: AGENTS.md lleva además cambios vivos de la sesión de alineación —
+al commitear hay que escenificar SOLO el hun del slice 18 (los cambios
+ajenos quedan en el árbol sin arrastrar).
+
+DROPS DEL USUARIO: comprobado C:/Users/jquin/Downloads al abrir la
+tanda. Nada nuevo de material del juego posterior a las láminas webp de
+staff del 2026-12-12 22:50-23:02.
+
+COLA EN ORDEN ESTRICTO PARA LA PRÓXIMA SESIÓN:
+1. **El tronco mundo-vivo queda SIN deuda de calidad acotada viva** —
+   el slice 18 era la última registrada. Las vías documentadas como
+   no-v1 por orden de naturalidad:
+   a. **La fuerza de partido de la división JUGADA no evoluciona**
+      (TEAM[].strength congelado en el arranque — la deuda separada
+      preexistente de la misma familia que el slice 18 deja explícita
+      en §6 y §8: la simulación de la no observada ya usa fuerza viva
+      pero los partidos que el usuario SÍ juega siguen midiendo a los
+      rivales por la foto de la semilla). Es la pieza natural siguiente:
+      misma familia, evidencia de la medición del 18 disponible, y su
+      hueco de honestidad crece cuanto más diverge el mundo.
+      Protocolo de siempre: medir primero el efecto real (cuánto
+      difiere la fuerza viva de la estática en temporadas largas y qué
+      haría al balance de la liga jugada), cerrar el diseño EN EL DOC,
+      implementar al pie de la letra, harness propio, regresiones.
+   b. Ofertas de cesión con el usuario en Segunda (las dos direcciones
+      comparten la misma degradación — saldarla es una sola pieza de
+      censo), fees y opciones de compra (espejo compartido), v2 de
+      cesiones intra-liga visibles del slice 13 (ortogonal).
+   c. Refuerzo discriminado del ascendido SOLO si la medición futura lo
+      exige (el uniforme quedó condenado por el brazo F del slice 18;
+      las desviaciones residuales documentadas —eternos 46.6% vs 25.9%
+      real, retorno 82% en la dirección espejo, decaimiento de la fuerza
+      media de la composición— son límites honestos aceptados, no
+      deuda).
+2. Las líneas grandes paralelas del ROADMAP del usuario siguen
+   gobernadas por este relevo: leer siempre primero la cabecera viva.
+
+OJO OPERATIVO:
+- El vite de 5194 respondió sano toda la tanda (200 en / y js/evolution.js).
+- Scratch sin commitear en el árbol (`tools/_*`, `tools/visual/_probe_*`,
+  `public/_preview_nuevo.html`, `nul`, `tools/_bloque_yoyo.md` y
+  `tools/_relevo_yoyo.md` de esta tanda): sigue sin ser nuestro — no
+  borrar ni commitear. El log de la medición
+  (`artifacts/mide-yoyo-completo.log`) y los de la batería
+  (`artifacts/regslice18/`) son evidencia local, no se commitean.
+- La sesión paralela de alineación tiene trabajo vivo sin commitear en
+  el árbol (alipro.html, app.js, styles.css, data.js, graphics.js,
+  launcher.js, staffface.js, smoke-alineacion-ds, mide-simetria-ali,
+  smoke-media-db y parte de AGENTS.md): NO arrastrar en commits del
+  tronco — escenificación selectiva por hun cuando toque AGENTS.md.
+- Los harnesses de temporada completa son 6+ minutos; la batería en
+  paralelo de 5 procesos corrió sana esta tanda sin estrangular el vite.
+
+---
+
 ## RELEVO — SLICE 17 CERRADO Y COMMITEADO (2026-12-13 mañana, ~11:30)
 
 ESTADO EN UNA LÍNEA: el slice 17 del tronco mundo-vivo —las cesiones

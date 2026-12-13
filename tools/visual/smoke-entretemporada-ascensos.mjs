@@ -1,8 +1,14 @@
 /* smoke-entretemporada-ascensos.mjs — e2e del SLICE 3 (segunda mitad) de
    ENTRE-TEMPORADAS: ascensos abstractos y descenso del usuario
    INNEGOCIABLE. La composición de la liga deja de ser eternamente la
-   semilla: la tabla final decide quién baja y la cola real de Segunda
+   semilla: la tabla final decide quién baja y la bolsa real de Segunda
    del pack alimenta los ascensos con plantillas sintéticas honestas.
+   ACTUALIZADO slice 18 (el yo-yo estructural): los ascendidos ya no son
+   la cabeza de la cola FIFO — son el top-3 de la Segunda SIMULADA con el
+   modelo de partido del motor; en la primera transición la simulación se
+   alimenta entera de descriptores estáticos (ningún club de la bolsa
+   tiene plantilla en el mundo todavía) y es reproducible bit a bit en
+   node con la semilla de la casa.
 
    Verifica:
    A) usuario en Primera NO descendido (Madrid forzado campeón):
@@ -25,7 +31,7 @@
    slice lo permite: el descenso debe ser determinista). Sale con
    código 1 si hay errores. Uso:
      node tools/visual/smoke-entretemporada-ascensos.mjs [url] */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
@@ -35,13 +41,21 @@ const seed = require('../../public/data/seasons/ESP-LL-2000-01.json');
 const world = require('../../public/data/world.json');
 const seedEntry = world.leagues.find((l) => l.season === '2000/2001' && l.competition === 'ESP-LL');
 
-/* la cola inicial de Segunda por fuerza (la misma gramática que
-   initComposition): los tres primeros son los que deben ascender */
+/* la oráculo de la Segunda simulada (slice 18): en la primera transición
+   toda la bolsa es red de seguridad estática, así que la tabla simulada
+   se reproduce exacta en node con los descriptores y la semilla de la
+   casa — los ascendidos son su top-3, no la cabeza de la vieja cola
+   FIFO. */
+globalThis.window = globalThis;
+eval(readFileSync('public/js/evolution.js', 'utf8'));
+const EVP = globalThis.PCF.evolution.pack;
 const colaInicial = (seed.segunda || [])
   .map((s, i) => ({ id: s.id, strength: s.strength || 45, i }))
   .sort((a, b) => (b.strength - a.strength) || (a.i - b.i))
   .map((s) => s.id);
-const SUBEN = colaInicial.slice(0, 3);
+const strEstaticaSegunda = (id) => (seed.segunda.find((s) => s.id === id) || {}).strength || 50;
+const simT1Segunda = EVP.simDivisionTable(colaInicial, strEstaticaSegunda, 'ES|1|2000/2001|divsim|S');
+const SUBEN = simT1Segunda.slice(0, 3);
 const nombreSegunda = (id) => (seed.segunda.find((s) => s.id === id) || {}).name || id;
 
 const executablePath = [
@@ -179,11 +193,11 @@ if (!a) { fail('la T+1 no arrancó tras la recarga'); await browser.close(); pro
 if (a.season === '2001/2002') ok('la transición arranca en 2001/2002'); else fail('season incorrecta: ' + a.season);
 if (a.div === 1) ok('el usuario sigue en Primera (div 1)'); else fail('div incorrecta: ' + a.div);
 
-/* los tres peores fuera, los tres de la cola dentro */
+/* los tres peores fuera, los tres de la tabla simulada dentro */
 const fuera = farolillosA.filter((id) => !a.teamIds.includes(id));
 const dentro = SUBEN.filter((id) => a.teamIds.includes(id));
 if (fuera.length === 3) ok('los tres peores de la tabla quedan FUERA de la liga'); else fail('farolillos que no salieron: ' + JSON.stringify({ farolillosA, teamIds: a.teamIds }));
-if (dentro.length === 3) ok('los tres mejores de la bolsa real de Segunda entran: ' + SUBEN.map(nombreSegunda).join(' · '));
+if (dentro.length === 3) ok('los tres primeros de la Segunda SIMULADA entran: ' + SUBEN.map(nombreSegunda).join(' · '));
 else fail('ascendidos que no entraron: ' + JSON.stringify({ SUBEN, dentro }));
 if (a.teamIds.length === 20) ok('la liga sigue teniendo 20 equipos'); else fail('la liga tiene ' + a.teamIds.length + ' equipos');
 

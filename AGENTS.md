@@ -697,10 +697,38 @@ en  — leerlo antes de tocar el manager.
   estrictamente distintos por equipo (el desempate del motor no se
   ejercita) y la posición 10 da mérito 1.0 — la expectativa del
   presupuesto es base×0.5 limpio. Hallazgo documentado en el registro:
-  la rotación de la división NO observada es un yo-yo estructural de
-  la abstracción (los que suben son siempre los más débiles por fuerza
-  estática y vuelven a bajar) — propiedad de diseño medida, no bug;
-  su refinamiento sería pieza de mundo con protocolo de medición.
+  la rotación de la división NO observada era un yo-yo estructural de
+  la abstracción (los que suben eran siempre los más débiles por fuerza
+  estática y volvían a bajar) — SALDADO con el slice 18 (2026-12-13
+  tarde): la división no observada se simula con el modelo de partido
+  del motor sobre la fuerza viva; ver smoke-yoyo.mjs.
+- `node tools/visual/smoke-yoyo.mjs` — e2e del SLICE 18 de
+  ENTRE-TEMPORADAS (el yo-yo estructural de la división no observada,
+  2026-12-13 tarde — medición y diseño en §6 del documento, con
+  instrumentos mide-yoyo.mjs y mide-yoyo-real.py): la división que el
+  usuario no juega se simula con la gramática exacta del modelo de
+  partido del motor (round-robin doble vuelta por método del círculo,
+  ruido ±2, ratio³, ventaja 1.1/0.92, Poisson acotado) sobre stream
+  mulberry32 sembrado `country|tier|season|divsim|división` y la
+  fuerza VIVA de las plantillas (memoria syn, plantilla real compuesta,
+  descriptor estático como red honesta). FASE 0 en node: determinismo
+  bit a bit, la semilla gobierna, el fuerte arriba en la masa de
+  temporadas. Arcada Madrid farolillo forzado + permanencia con la
+  CAPTURA de la rotación (envoltorio del harness sobre
+  rotateComposition que persiste las entradas exactas en localStorage
+  antes de la recarga — instrumentación del harness, cero cambios de
+  producción): recomputación independiente bit a bit en las tres
+  transiciones, control de la vía estática en T+1 (la bolsa sin
+  plantilla mide exactamente el descriptor), control de la fuerza viva
+  y control negativo en T+2 (los reales movidos de la estática; la sim
+  con fuerzas estáticas daría otra tabla), disponibilidad honesta por
+  clase, la firma del slice (descienden establecidos, el vaivén de los
+  mismos cinco muere), invariantes 20/16 disjuntas, dirección jugada
+  intacta y save/load bit a bit. OJO harness: la memoria syn de
+  referencia es la PRE-rotación capturada (la del payload nuevo ya
+  incluye a los recién llegados, generados después por diseño); la
+  arcada varía entre corridas porque la temporada simulada es
+  aleatoria — las aserciones de clase cubren ambas configuraciones.
 - `node tools/visual/smoke-cesiones.mjs` — e2e de las CESIONES IA
   intra-liga (slice 13 de entre-temporadas, 2026-12-12): volumen en
   banda, escalón abajo estricto, cuarentena del usuario, determinismo
