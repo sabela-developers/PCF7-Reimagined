@@ -330,10 +330,15 @@ PCF.packboot = (() => {
     TUR: 'Turquía', UKR: 'Ucrania'
   };
 
-  function deriveSegunda(pack, sel, entry) {
+  function deriveSegunda(pack, sel, entry, strVivaOf) {
+    /* strVivaOf (slice 19): la misma disponibilidad honesta del derive —
+       en la bolsa sin plantilla del mundo cae al descriptor bit a bit
+       como siempre; en la de liga cerrada (el fondo de la propia tabla)
+       los clubes reales miden su plantilla evolucionada. */
+    const strOf = (id, fallback) => (typeof strVivaOf === 'function' ? strVivaOf(id, fallback) : fallback);
     if (Array.isArray(pack.segunda) && pack.segunda.length) {
       return pack.segunda.map(r => ({
-        id: r.id, name: aliasClub(r.name), short: r.short, strength: r.strength,
+        id: r.id, name: aliasClub(r.name), short: r.short, strength: strOf(r.id, r.strength),
         colors: r.colors, pattern: r.pattern, league: r.league || '', coach: '', stadium: ''
       }));
     }
@@ -344,7 +349,7 @@ PCF.packboot = (() => {
       .sort((a, b) => a.strength - b.strength)
       .slice(0, 8)
       .map(t => ({
-        id: t.id, name: aliasClub(t.name), short: t.short, strength: t.strength,
+        id: t.id, name: aliasClub(t.name), short: t.short, strength: strOf(t.id, t.strength),
         colors: t.colors, pattern: t.pattern, league: entry.name || '', coach: '', stadium: ''
       }));
   }
@@ -408,12 +413,37 @@ PCF.packboot = (() => {
     const clubs = {};
     (pack.clubs || []).forEach(c => { clubs[c.club_qid || c.club_wikipedia_title] = c; });
 
+    /* Fuerza VIVA de arranque (slice 19 — la división jugada evoluciona,
+       diseño cerrado en ENTRE-TEMPORADAS §6): la fuerza de partido del
+       payload es la de la plantilla que de verdad salta al campo — la
+       misma medida strengthOfSquad de los slices 11/15/18, misma escala
+       [52,95]. Disponibilidad honesta en el orden del slice 18: plantilla
+       compuesta del pack → memoria sintética de la bolsa ajena (viaja en
+       xray.synStr) → descriptor estático como red. En T0 es bit a bit la
+       del descriptor (la fórmula de export es la misma — control medido
+       en las tres eras), así que el arranque de fábrica no se mueve y la
+       divergencia entra solo con el mundo. La economía NO se alimenta de
+       ella (userStrength sigue leyendo el descriptor intacto de
+       compTeams — decisión cerrada: la escala comercial no es la medida
+       deportiva y el estadio no encoge con la plantilla). */
+    const EVPS = PCF.evolution && PCF.evolution.pack;
+    const strVivaOf = (id, fallback) => {
+      const c = clubs[id];
+      if (c && Array.isArray(c.squad) && c.squad.length
+          && EVPS && typeof EVPS.strengthOfSquad === 'function') {
+        return EVPS.strengthOfSquad(c.squad);
+      }
+      const synStr = xray && xray.synStr;
+      if (synStr && typeof synStr[id] === 'number' && isFinite(synStr[id])) return synStr[id];
+      return fallback;
+    };
+
     // Equipos: el registro es la fuente autorizada (pares, ordenados, con kit)
     // — salvo que la carrera traiga su propia verdad divergente.
     const compTeams = (xray && xray.teams) || entry.teams;
     const teams = compTeams.map(rt => ({
       id: rt.id, name: aliasClub(rt.name), short: rt.short, coach: '', stadium: rt.stadium || '',
-      strength: rt.strength, colors: rt.colors, pattern: rt.pattern
+      strength: strVivaOf(rt.id, rt.strength), colors: rt.colors, pattern: rt.pattern
     }));
 
     // Plantilla del equipo elegido: jugadores reales con dorsal, posición y media.
@@ -854,10 +884,10 @@ PCF.packboot = (() => {
       leaguePlayers,
       segundaTeams: (xray && xray.copaBag)
         ? xray.copaBag.map(t => ({
-            id: t.id, name: aliasClub(t.name), short: t.short, strength: t.strength,
+            id: t.id, name: aliasClub(t.name), short: t.short, strength: strVivaOf(t.id, t.strength),
             colors: t.colors, pattern: t.pattern, league: t.league || '', coach: '', stadium: ''
           }))
-        : deriveSegunda(pack, sel, entry),
+        : deriveSegunda(pack, sel, entry, strVivaOf),
       uefaTeams: deriveUefa(sel)
     };
     if (winter) out.winter = winter;
@@ -1445,6 +1475,16 @@ PCF.packboot = (() => {
         name: (PCF.DATA && (PCF.DATA.userManager || PCF.DATA.manager)) || ''
       };
       const segundaName = ((pack.segunda || [])[0] || {}).league || '';
+      /* La fuerza viva de la memoria sintética para el derive (slice 19):
+         los sintéticos de la OTRA división no están inyectados en el pack
+         (solo entran los de la liga del usuario) y sin este mapa la bolsa
+         ajena de copa caería al descriptor fósil de la semilla. Se computa
+         tras la generación de las plantillas nuevas: la medida es la del
+         verano exacto, como en la rotación del slice 18. */
+      const synStr = {};
+      Object.keys(syn).forEach(id => {
+        if (syn[id] && syn[id].length) synStr[id] = EVP.strengthOfSquad(syn[id]);
+      });
       const xray = rot.closed ? null : {
         teams: leagueIds.map(id => descMap[id]).filter(Boolean),
         /* La división de la temporada NUEVA (tras la rotación): la economía
@@ -1460,6 +1500,7 @@ PCF.packboot = (() => {
            Segunda se invierte — los clubes de Primera son los rivales
            ajenos de la copa, la abstracción espejo de la de siempre. */
         copaBag: (rot.div === 1 ? rot.segunda : rot.primera).map(id => descMap[id]).filter(Boolean),
+        synStr,
       };
       const payload = derive(packFinal, sel, entry, intl, xray, {
         intl: intlByYear[targetYear] || null,

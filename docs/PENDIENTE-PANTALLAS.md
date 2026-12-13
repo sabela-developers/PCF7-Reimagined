@@ -1,3 +1,153 @@
+## RELEVO — SLICE 19 IMPLEMENTADO Y VERIFICADO (2026-12-13 tarde III)
+
+ESTADO EN UNA LÍNEA: el slice 19 del tronco mundo-vivo —la fuerza de
+partido de la división JUGADA evoluciona, la deuda separada preexistente
+de la misma familia que el slice 18 dejó explícita— está IMPLEMENTADO
+al pie de la letra del diseño cerrado en §6 de docs/ENTRE-TEMPORADAS.md,
+verificado end-to-end con la batería completa en verde SIN ADAPTAR NI UN
+SOLO ORÁCLO y documentado en el epílogo §7. Los rivales que el usuario
+SÍ juega miden ya la plantilla que salta al campo y no la foto de la
+semilla: el grande desplumado cae de verdad en la tabla del usuario y el
+ascendido compite con la fuerza real de su plantilla generada. El commit
+va en esta misma tanda (cabeza nueva tras 4eada4b; ver
+`git log --oneline -3` al relevar).
+
+LO QUE QUEDA HECHO (protocolo completo del tronco: medición ejecutada
+primero —tools/visual/mide-fuerza-jugada.mjs, log en
+artifacts/mide-fuerza-jugada.log—, diseño cerrado en §6 ANTES de tocar
+motor, implementación literal después):
+1. **La medición condenó la deuda como la más clara del tronco**:
+   divergencia media |d| 1.9 ya en T+1 (máx 5 en un solo verano,
+   Villarreal 56→61), 4.4 y 15/19 clubes movidos a T+10 (máx 12, las
+   dos direcciones), era-robusta en 2010/11 y 2024/25; el Monte Carlo
+   de la tabla jugada con la gramática exacta del motor (1500 reps por
+   brazo, lente-usuario constante): bolsa de descenso distinta en 89.6%
+   de las reps ya en T+1 y 99.7% a T+5 — la foto fosilizada decidía la
+   tabla entera contra la verdad de las plantillas.
+2. **La fuerza de arranque del payload es la de la plantilla VIVA** en
+   packboot.js (strVivaOf): strengthOfSquad de la plantilla compuesta si
+   el club la tiene, memoria sintética de la bolsa ajena via xray.synStr
+   (computado en continueSeason tras evolucionar las plantillas),
+   descriptor estático como red. La bolsa de copa recibe el mismo
+   tratamiento en las dos vías (xray.copaBag y deriveSegunda). En T0 es
+   bit a bit el arranque de fábrica — la fórmula de export es la misma
+   medida, control exacto medido en las tres eras — así que la
+   divergencia entra solo con el mundo y ninguna regresión de una
+   temporada se mueve por construcción.
+3. **La textura intra-temporada entra por la ventana de invierno** en
+   league.js: copia prístina BASE_TEAM_STR capturada al evaluarse el
+   motor, restauración siempre al inicio de syncWinterRoster y
+   re-derivación del índice ligero mutado solo si winterCrossed() —
+   cero estado nuevo, save/load idempotente en las dos direcciones. El
+   club usuario queda cubierto por el mismo bucle como no-op exacto: la
+   cuarentena del winterPass nunca muta su índice y los fichajes
+   interiores no lo tocan (invariante medida bit a bit).
+4. **La economía NO sigue la fuerza viva** — decisión cerrada y
+   verificada al decimal: el estadio no encoge con la plantilla.
+   userStrength del derive sigue leyendo el descriptor estático de
+   compTeams. Los uefaTeams quedan estáticos para siempre (degradación
+   honesta: no hay plantillas de clubes extranjeros en el mundo).
+
+VERIFICACIÓN DE CIERRE (batería completa en verde):
+- Harness propio `tools/visual/smoke-fuerza-jugada.mjs` — **23/23, 0
+  errores JS** en la corrida final. Verificación pre-registrada entera:
+  arranque T0 bit a bit (los 20 de Primera y la bolsa de Segunda),
+  invariante índice/fuerza exacta, textura invernal reproducida contra
+  la oráculo node club a club (5 clubes se mueven en la ventana
+  determinista de la era casa — Villarreal +3, Valladolid/Racing +2 —;
+  los no tocados no se mueven bit a bit), save/load base/restore en las
+  dos direcciones, resultados ya jugados intactos, y en la T+1 la
+  divergencia entrando en la liga jugada: 15 rivales reales movidos de
+  la foto (13 suben / 2 bajan — el signo es el de la verdad), cada
+  fuerza exactamente strengthOfSquad de su índice vivo, los ascendidos
+  sintéticos midiendo su plantilla real y no el fósil (Sevilla 54→52,
+  Betis 51→52, Recreativo 47→52) y la economía anclada al descriptor
+  estático al decimal.
+- Regresiones del área TODAS verdes SIN ADAPTAR NI UN SOLO ORÁCLO — como
+  predijo el diseño: las aserciones de los harnesses de transición ya
+  medían la composición viva desde el slice 18 y el no-op de fábrica
+  protege las de una sola temporada. smoke-invierno **50/50**,
+  smoke-mercado **51/51**, smoke-yoyo **39/39**, smoke-entretemporada
+  **13/13**, smoke-entretemporada-multiple **28/28**,
+  smoke-entretemporada-ascensos **40/40**, smoke-permanencia-segunda
+  **54/54**, smoke-cesiones **43/43**, smoke-cesiones-usuario **64/64**,
+  smoke-cesiones-entrantes **56/56**, smoke-grabacion verde.
+- `npm test` **18/18**, `npm run build` OK, `node
+  tools/_orphan-i18n.mjs` sin hallazgos (el slice no toca UI).
+
+CONOCIMIENTO SISTÉMICO NUEVO (registrado también en AGENTS.md):
+- El no-op exacto de fábrica es la propiedad que hace seguro este tipo
+  de cambio de fuente: cuando la fórmula nueva coincide bit a bit con la
+  vieja en el arranque semilla (medido como control antes de implementar),
+  toda la batería de una temporada queda protegida por construcción y la
+  verificación se concentra en las transiciones y la ventana.
+- El club usuario NO necesita exclusión del bucle de re-derivación
+  invernal: la cuarentena del winterPass garantiza que su índice no se
+  muta jamás dentro de la temporada (los fichajes interiores van a la
+  plantilla runtime, no al índice), así que la re-derivación es un no-op
+  bit a bit para él por la misma invariante — más simple y correcto.
+
+ARCHIVOS DE LA TANDA (commit selectivo, nunca arrastrar el scratch ni el
+trabajo vivo de la sesión paralela de alineación/nombres reales):
+`public/js/packboot.js` (SOLO los hunks del slice 19: strVivaOf en
+derive, deriveSegunda con el cuarto argumento, la bolsa de copa y
+xray.synStr en continueSeason — el archivo lleva TAMBIÉN el trabajo
+ajeno del sistema de nombres reales: LEGACY_CLUB_NAMES,
+restoreLegacyClubNames y el comentario de shortName, que NO va en este
+commit), `public/js/league.js` (entero del slice: BASE_TEAM_STR y las
+dos piezas de syncWinterRoster), `tools/visual/mide-fuerza-jugada.mjs`,
+`tools/visual/smoke-fuerza-jugada.mjs`, `docs/ENTRE-TEMPORADAS.md`,
+`docs/PENDIENTE-PANTALLAS.md` (solo esta cabecera — el documento lleva
+la ACTUALIZACIÓN ajena de alineación encima), `AGENTS.md` (solo el hun
+del harness — el resto de cambios son ajenos).
+
+DROPS DEL USUARIO: comprobado C:/Users/jquin/Downloads al abrir la
+tanda madre. Nada nuevo de material del juego posterior a las láminas
+webp de staff del 2026-12-12 22:50-23:02.
+
+COLA EN ORDEN ESTRICTO PARA LA PRÓXIMA SESIÓN:
+1. **El tronco mundo-vivo queda SIN deuda de calidad acotada registrada
+   en este frente** — los slices 18 y 19 cerraron la familia de la
+   fuerza congelada en las dos divisiones. Las vías documentadas como
+   no-v1/pendientes por orden de naturalidad:
+   a. Ofertas de cesión con el usuario en Segunda (las dos direcciones
+      comparten la misma degradación — saldarla es una sola pieza de
+      censo), fees y opciones de compra (espejo compartido), v2 de
+      cesiones intra-liga visibles del slice 13 (ortogonal).
+   b. La escala comercial creciendo con el éxito sostenido — candidato
+      de cola documentado en el diseño del slice 19, NO deuda: la
+      economía anclada al estático es la decisión cerrada y correcta en
+      v1, pero un club que compite años en la élite debería ver crecer
+      su escala comercial algún día (pieza de diseño nuevo que exige
+      medición propia: cuánto tarda el estadio real en llenarse).
+   c. Refuerzo discriminado del ascendido SOLO si la medición futura lo
+      exige (límite honesto aceptado del slice 18, no deuda).
+   d. El coeficiente entre ligas de la bolsa europea (deuda ya
+      documentada del analista de mercado).
+2. Las líneas grandes paralelas del ROADMAP del usuario siguen
+   gobernadas por este relevo: leer siempre primero la cabecera viva.
+
+OJO OPERATIVO:
+- El vite de 5194 respondió sano toda la tanda.
+- Scratch propio de la tanda borrado al cerrar (tools/_epilogo19.py,
+  tools/_relevo19.py, tools/_insert_slice19.py de la tanda madre).
+  El resto de scratch (`tools/_*`, `tools/visual/_probe_*`,
+  `public/_preview_nuevo.html`, `nul`) sigue sin ser nuestro — no borrar
+  ni commitear. Los logs (`artifacts/mide-fuerza-jugada.log`,
+  `artifacts/regslice19/`) son evidencia local, no se commitean.
+- La sesión paralela de alineación/nombres reales tiene trabajo vivo sin
+  commitear MUY extendido por el árbol (alipro.html, app.js, data.js,
+  database.js, evolution.js —displayName trivial—, graphics.js,
+  launcher.js, staffface.js, styles.css, index.html, packboot.js —el
+  sistema LEGACY_CLUB_NAMES— y una veintena de harnesses adaptados a los
+  nombres oficiales): NO arrastrar nada en commits del tronco —
+  escenificación selectiva por hun, patrón backup/versión-HEAD+mis-hunks
+  /stage/restaurar ya practicado en el slice 18.
+- Los harnesses de temporada completa son 6+ minutos; la batería en
+  paralelo de 5 procesos corrió sana.
+
+---
+
 ## RELEVO — SLICE 18 IMPLEMENTADO Y VERIFICADO (2026-12-13 tarde, ~12:30)
 
 ESTADO EN UNA LÍNEA: el slice 18 del tronco mundo-vivo —el yo-yo

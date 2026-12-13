@@ -729,6 +729,42 @@ en  — leerlo antes de tocar el manager.
   incluye a los recién llegados, generados después por diseño); la
   arcada varía entre corridas porque la temporada simulada es
   aleatoria — las aserciones de clase cubren ambas configuraciones.
+- `node tools/visual/smoke-fuerza-jugada.mjs` — e2e del SLICE 19 de
+  ENTRE-TEMPORADAS (la fuerza de partido de la división JUGADA evoluciona,
+  2026-12-13 tarde III — medición y diseño en §6 del documento, con el
+  instrumento mide-fuerza-jugada.mjs): la fuerza de arranque del payload
+  es strengthOfSquad de la plantilla viva compuesta (disponibilidad
+  honesta del slice 18: plantilla del pack, memoria syn vía xray.synStr,
+  descriptor como red) y al cruzar la ventana de invierno se re-deriva
+  del índice ligero mutado con el patrón base/restore (BASE_TEAM_STR,
+  cero estado nuevo). Carrera Madrid 2000/01: arranque T0 bit a bit del
+  descriptor en los 20 de Primera y la bolsa de Segunda (control del
+  no-op de fábrica — la fórmula de export ES la misma medida),
+  invariante índice/fuerza exacta, textura invernal reproducida contra
+  la oráculo node club a club (los clubes no tocados no se mueven bit a
+  bit), save/load base/restore en las dos direcciones, resultados ya
+  jugados intactos, y en la T+1 la divergencia entrando en la liga
+  jugada (rivales reales movidos de la foto, signo no uniforme, cada
+  fuerza exactamente strengthOfSquad de su índice vivo, ascendidos
+  sintéticos midiendo su plantilla generada y no el fósil) con la
+  economía anclada al descriptor estático al decimal (decisión cerrada:
+  el estadio no encoge con la plantilla). OJO harness: la oráculo de la
+  ventana se computa aplicando los movimientos del winterPass node a un
+  índice espejo en forma ligera (s/pos/med) — la medida solo depende del
+  multiset de medias, así que el espejo es exacto sin duplicar la
+  cadena de evolución; la economía de la T+1 lleva el factor de mérito
+  de la directiva en startBudget pero NO en startMoney/baseWages/
+  tvIncome/stadiumCapacity, que son la verificación del ancla estática.
+- `node tools/visual/mide-fuerza-jugada.mjs` — instrumento de medición
+  del slice 19 (node sobre la evolution.js viva; NO es un smoke):
+  divergencia de la fuerza viva contra la estática en T+1/3/5/10 con la
+  cadena fiel del mundo compuesto (digests intl reales, mercado
+  interior, cesiones, ventanas), Monte Carlo de la tabla jugada con la
+  gramática exacta del motor comparando fuerzas estáticas vs vivas
+  (lente-usuario constante — su fuerza ya es viva y se cancela de la
+  comparación), textura de la ventana de invierno y robustez de era.
+  Es la evidencia del diseño de §6: bolsa de descenso distinta en 89.6%
+  ya en T+1.
 - `node tools/visual/smoke-cesiones.mjs` — e2e de las CESIONES IA
   intra-liga (slice 13 de entre-temporadas, 2026-12-12): volumen en
   banda, escalón abajo estricto, cuarentena del usuario, determinismo

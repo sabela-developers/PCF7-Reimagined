@@ -20,6 +20,13 @@ PCF.league = (() => {
      base y se reaplican los mismos movimientos tras cada load. */
   const WINTER_ROUND = Math.ceil(ROUNDS / 2);
   const BASE_LEAGUE_PLAYERS = JSON.parse(JSON.stringify(D.leaguePlayers || {}));
+  /* Fuerzas de arranque prístinas (slice 19): la foto del payload tal como
+     lo inyectó packboot — ya viva del mundo compuesto. La ventana de
+     invierno re-deriva la fuerza de los rivales del índice mutado al
+     cruzar la jornada mitad; esta base se restaura siempre antes, con el
+     mismo patrón del índice — save/load idempotente sin estado nuevo. */
+  const BASE_TEAM_STR = {};
+  Object.keys(TEAM).forEach(id => { BASE_TEAM_STR[id] = TEAM[id] && TEAM[id].strength; });
   const EVENTS = buildEvents();
   let S = null;
 
@@ -763,6 +770,15 @@ PCF.league = (() => {
   function syncWinterRoster(withNews) {
     if (!D.leaguePlayers || !D.winter || !Array.isArray(D.winter.moves)) return false;
     D.leaguePlayers = JSON.parse(JSON.stringify(BASE_LEAGUE_PLAYERS));
+    /* La fuerza de partido de los rivales es derivación pura (slice 19):
+       se restaura siempre la del arranque y, solo si la temporada cruzó la
+       ventana, se re-deriva del índice mutado — la plantilla que salta al
+       campo en la segunda vuelta es la post-ventana. La invariante está
+       medida bit a bit: strengthOfSquad del índice ligero produce la misma
+       medida que la de la plantilla compuesta, así que el club sin
+       movimientos no se mueve y cargar una grabación anterior a la ventana
+       desaplica limpio aunque en esta sesión ya se hubiera cruzado. */
+    Object.keys(BASE_TEAM_STR).forEach(id => { if (TEAM[id]) TEAM[id].strength = BASE_TEAM_STR[id]; });
     /* Los cedidos entrantes aceptados (slice 17) vuelven a salir del
        índice tras cada restauración de la base — la extracción es parte
        del estado materializado de la cesión, no un accidente de sesión. */
@@ -803,6 +819,18 @@ PCF.league = (() => {
         changed = true;
       }
     });
+    /* Re-derivación de la fuerza de partido tras la ventana (slice 19):
+       el índice ya mutado es la plantilla real de la segunda vuelta. Los
+       clubes sin movimientos miden exactamente lo mismo que en el
+       arranque (invariante medida) — el gesto es un no-op para ellos. */
+    const EVPW = window.PCF && PCF.evolution && PCF.evolution.pack;
+    if (EVPW && typeof EVPW.strengthOfSquad === 'function') {
+      Object.keys(D.leaguePlayers).forEach(id => {
+        if (TEAM[id] && Array.isArray(D.leaguePlayers[id]) && D.leaguePlayers[id].length) {
+          TEAM[id].strength = EVPW.strengthOfSquad(D.leaguePlayers[id]);
+        }
+      });
+    }
     if (withNews) ensureWinterNews();
     return changed;
   }

@@ -4291,6 +4291,179 @@ quiera jugar sueltas.
     smoke-invierno, smoke-mercado, smoke-grabacion; (8) npm test,
     build y orphan-i18n como siempre.
 
+- **Slice 19 — La fuerza de partido de la división JUGADA evoluciona:
+  MEDICIÓN EJECUTADA Y DISEÑO CERRADO (2026-12-13 tarde II, la deuda
+  separada preexistente de la misma familia que el slice 18 dejó
+  explícita en su diseño). MEDICIÓN PRIMERO ejecutada con el instrumento
+  versionado `tools/visual/mide-fuerza-jugada.mjs` — log íntegro en
+  artifacts/mide-fuerza-jugada.log. DISEÑO CERRADO documentado aquí
+  ANTES de implementar, según el protocolo del tronco. La deuda: en
+  league.js la fuerza de partido de los rivales es TEAM[id].strength +
+  rand(-2,2), donde TEAM se construye en el arranque desde la fuerza
+  estática del descriptor de semilla — y esa foto no cambia jamás aunque
+  el mundo diverja. El hueco de honestidad crece cuanto más diverge el
+  mundo: a T+5 la composición puede ser irreconocible y las fuerzas de
+  partido son las de la foto de 2000/01. La fuerza del USUARIO ya es
+  viva en partido (userStrength() deriva de la plantilla runtime) — la
+  deuda es solo la de los rivales.
+
+  Medición F1 — la divergencia (bloque A: cadena fiel del mundo
+  compuesto con digests intl reales, mercado interior, cesiones y
+  ventanas — no la recortada de mide-yoyo—, 10 pasos, era casa; el
+  ruido de partido del motor es ±2 por equipo, la escala de referencia):
+  · control T0 EXACTO en las tres eras medidas: la fuerza viva del
+    arranque semilla es bit a bit la del descriptor en los 20 clubes
+    (la fórmula de export es la misma strengthOfSquad — la medida del
+    slice 11). El cambio es un no-op exacto en el arranque de fábrica.
+  · T+1 ya diverge: media|d| 1.9, 8/19 clubes con |d|≥2, máx 5
+    (Villarreal 56→61 en UN verano). T+5: media 3.6, p90 9, máx 11.
+    T+10: media 4.4, 15/19 con |d|≥2, máx 12 (Málaga 64→52, Deportivo
+    78→68, Athletic 63→53; Villarreal 56→63 al alza — las dos
+    direcciones).
+  · era-robusto (bloque D): T+5 media 2.8 en 2010/11 y 4.1 en 2024/25,
+    14-16/19 clubes con |d|≥2 — estructural, no de la era casa.
+  · el hueco INSTANTÁNEO del ascendido sintético: el descriptor de la
+    bolsa de Segunda dice 44-47 pero la plantilla generada que de
+    verdad salta al campo mide 52 siempre (el suelo de strengthOfSquad)
+    — hueco +5..+8 desde el primer partido: el ascendido juega hoy
+    sistemáticamente más débil que su plantilla real.
+
+  Medición F2 — el efecto en el balance de la liga jugada (bloque B,
+  Monte Carlo de la tabla de Primera semilla con la gramática EXACTA del
+  motor, 1500 reps por brazo, misma serie de semillas, lente-usuario de
+  fuerza CONSTANTE en ambos brazos — su fuerza ya es viva por
+  userStrength() y se cancela de la comparación):
+  · T+1: desplazamiento medio de posición esperada 1.27 (máx 3.55),
+    campeón distinto en 62.0% de las reps, **bolsa de descenso distinta
+    en 89.6%** — ya en la primera transición la tabla honesta es OTRA.
+    Villarreal (56→61): P(descenso) 37.6%→3.8% — el juego de hoy lo
+    manda a Segunda con la foto fosilizada y con la plantilla real se
+    salva cómodo. La lente (Espanyol constante): P(desc) 1.7%→6.1% —
+    el usuario sufre el mundo honesto.
+  · T+5: desplazamiento 2.82 (máx 6.59), bolsa distinta **99.7%** —
+    siempre es otra. Alavés (59→52): P(desc) 4.4%→81.1%. Racing
+    (58→67): posición esperada 14.1→7.5.
+  · T+10: desplazamiento 3.29 (máx 9.60 posiciones), campeón distinto
+    75.1%. La lente mueve ±10 puntos esperados según el signo de la
+    divergencia de sus rivales — la experiencia jugable entera es otra.
+  · VEREDICTO: la deuda es de magnitud enorme, la más clara de todos
+    los slices medidos del tronco. No hay lectura alternativa: la foto
+    fosilizada decide descensos, campeonatos y la tabla entera contra
+    la verdad de las plantillas que saltan al campo.
+
+  Medición F3 — la ventana de invierno (bloque C, winterPass real con
+  digest intl sobre el mundo del arranque, fuerza por club antes/después):
+  · media|d| 0.3, p50 0, máx 3, solo 2/20 clubes con |d|≥2 en una
+    ventana (tanto en la era casa de 7 movimientos como en la de 15 de
+    T+5 — mismo perfil). La textura intra-temporada es REAL pero
+    PEQUEÑA y concentrada: 1-2 clubes por ventana, típicamente +2/+3
+    (el club que recibe al crack sube lo medible).
+  · veredicto del diseño: entra en v1 — es la MISMA pieza conceptual
+    (la fuerza de partido honesta es la de la plantilla que salta al
+    campo, y en la segunda vuelta esa plantilla es la post-ventana), la
+    implementación es derivada sin estado nuevo y consistente por
+    construcción (el índice ligero se reconstruye bit a bit tras cada
+    load — la fuerza re-derivada de él hereda la misma consistencia
+    gratis), y el coste marginal es mínimo sobre la pieza principal.
+
+  DISEÑO CERRADO v1 (la mecánica exacta a implementar):
+  · **La fuerza de arranque es la de la plantilla VIVA** en el derive
+    de packboot: `teams[].strength` del payload deja de copiar el
+    descriptor de semilla y pasa a ser strengthOfSquad de la plantilla
+    compuesta en el pack evolucionado — la misma medida exacta de los
+    slices 11/15/18, misma escala [52,95]. Disponibilidad honesta en el
+    mismo orden del slice 18: (1) plantilla compuesta del pack si el
+    club la tiene (todos los clubes reales, estén en la división que
+    estén — el pack las carga siempre; los sintéticos de la liga del
+    usuario van inyectados en ella), (2) la memoria sintética para los
+    clubes de la bolsa ajena que la tienen y no están en el pack (los
+    sintéticos de la OTRA división — viaja en `xray.synStr` computado
+    en continueSeason tras evolucionarlas), (3) el descriptor estático
+    como red para clubes sin plantilla en el mundo (la Segunda que
+    nunca entró — misma red del slice 18). En T0 el arranque es bit a
+    bit idéntico al de hoy en las tres eras (control medido) — las
+    regresiones de una sola temporada no se mueven por construcción.
+    La bolsa de copa (`segundaTeams` del payload) recibe exactamente el
+    mismo tratamiento en las dos vías (xray.copaBag y deriveSegunda):
+    los clubes reales de la otra división miden su plantilla
+    evolucionada también en las copas.
+  · **La propagación es total y gratis**: todos los consumidores leen
+    TEAM[].strength — el partido (simMatch), el ojeador de rivales
+    (rivalScout), el ránking europeo del arranque (userEuroComp: el
+    grande desplomado deja de colarse en Champions por la foto — la
+    textura honesta aceptada y coherente), las líneas de prensa y la
+    posesión estimada, la bolsa de destinos de cesión (loanPoolFor) y
+    las eliminatorias de copa (convO). Ninguno se toca: la corrección
+    es en la fuente única.
+  · **La economía NO sigue la fuerza viva en v1** — decisión cerrada:
+    userStrength del derive sigue leyendo el descriptor estático de
+    compTeams (que no se toca). El argumento decisivo es físico:
+    stadiumCapacity deriva de esa fuerza y un estadio no encoge porque
+    tu plantilla empeore ni crece 10.000 localidades porque fichaste
+    bien en verano. La escala comercial del club es inercial por
+    naturaleza — y la pieza «la escala comercial crece con el éxito
+    sostenido» es diseño nuevo separado que la evidencia no exige aquí
+    (candidato de cola documentado, no deuda de este slice). Coherente
+    con lo ya hecho: la reputación deportiva (slice 15) sí usa la viva
+    — deporte y negocio son dos escalas.
+  · **Los uefaTeams quedan estáticos para siempre** — degradación
+    honesta documentada: no existen plantillas de clubes extranjeros en
+    el mundo (solo el digest de mercado, que no censita a los clubes de
+    la bolsa europea). No hay evidencia que medir — inventar su
+    evolución sería deshonesto por construcción.
+  · **La textura intra-temporada entra por la ventana de invierno** en
+    league.js: al cruzar WINTER_ROUND la fuerza de partido de los
+    rivales se re-deriva del índice ligero mutado — strengthOfSquad
+    admite la forma runtime (.med) desde el slice 15 y la invariante
+    está medida bit a bit: el índice ligero produce exactamente la
+    misma medida que la plantilla compuesta (0/20 clubes con dif en la
+    medición T+5 — las medias no salen de [40,99]). Implementación con
+    el patrón exacto del propio índice: copia prístina BASE_TEAM_STR
+    capturada al evaluarse el motor, restauración siempre al inicio de
+    syncWinterRoster y re-derivación solo si winterCrossed() — save/load
+    es idempotente incluso cargando una grabación anterior a la ventana
+    (la fuerza vuelve a la del arranque sola, como el índice). Cero
+    estado nuevo: la fuerza es derivación pura del índice, que ya es
+    derivación pura del payload + la ventana. La extracción de los
+    cedidos entrantes (slice 17) queda capturada por el mismo mecanismo
+    en la segunda vuelta — el propietario que cedió a su chico mide sin
+    él tras enero; antes del cruce manda la fuerza del arranque porque
+    la cesión es decisión del usuario posterior al derive — la
+    disponibilidad honesta de la información, documentada.
+  · **Lo que NO es v1** (documentado, no implementar): la economía
+    viva (arriba), la evolución de uefaTeams (sin evidencia),
+    fluctuación intra-temporada por forma/moral de rivales (no existe
+    ese estado para la IA — inventarlo es otro juego), la publicación
+    de la fuerza en UI (el ojeador ya la lee con su ruido — ese es el
+    canal honesto de siempre), y el coeficiente entre ligas de la bolsa
+    europea (deuda ya documentada del analista de mercado).
+  · **Verificación pre-registrada para el harness** (harness propio
+    `tools/visual/smoke-fuerza-jugada.mjs`): (1) arranque T0 bit a bit
+    — cada strength del payload es exactamente el del descriptor del
+    registro (control del no-op de fábrica); (2) invariante
+    índice/fuerza en el arranque: strengthOfSquad del índice ligero es
+    exactamente la fuerza del payload para cada club con índice; (3)
+    tras la primera transición la fuerza de al menos un rival difiere
+    de la foto de semilla Y cada fuerza es exactamente strengthOfSquad
+    de su índice vivo — la verificación exacta sin recomputar la cadena
+    (el índice ES la plantilla que salta al campo); (4) el signo es el
+    de la verdad: las fuerzas vivas no son un offset uniforme — al
+    menos un club sube y al menos uno baja respecto a la foto en el
+    arco medido (si el mundo las moviera todas en la misma dirección
+    sería sospechoso de artefacto); (5) la textura invernal: tras
+    cruzar la ventana, el club con movimientos mide exactamente
+    strengthOfSquad del índice mutado, el club sin movimientos no se
+    mueve, y save/load pre-ventana restaura las fuerzas del arranque
+    (el patrón base/restore); (6) los partidos ya jugados no cambian
+    retroactivamente — los resultados cerrados son hechos; (7)
+    regresiones del área verdes — smoke-yoyo, smoke-permanencia-segunda,
+    smoke-entretemporada familia, smoke-cesiones familia, smoke-invierno,
+    smoke-mercado, smoke-grabacion — con la adaptación sistémica
+    documentada donde la textura lo exija (los resultados de las
+    temporadas T+1+ se juegan ahora con las fuerzas honestas: las
+    aserciones de texto específicas de club pueden moverse, la
+    estructura no); (8) npm test, build y orphan-i18n como siempre.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -4462,7 +4635,73 @@ la rotación: smoke-entretemporada-ascensos (oráculo de ascendidos por
 la tabla simulada estática de la primera transición en vez de la cola
 FIFO) y smoke-entretemporada-multiple (captura de entradas exactas +
 recomputación independiente + cruce de fuerzas vivas contra la oráculo
-del mundo compuesto — la exactitud se mantiene bit a bit).
+del mundo compuesto — la exactitud se mantiene bit a bit). La fuerza de partido de la división JUGADA quedó IMPLEMENTADA el
+2026-12-13 tarde III con el slice 19 — la deuda separada preexistente
+de la misma familia que el slice 18 dejó explícita en §6 y §8, cerrada
+al pie de la letra del diseño de §6 tras la medición que la condenó
+como la más clara de todas las medidas del tronco
+(tools/visual/mide-fuerza-jugada.mjs, log en artifacts/: divergencia
+media |d| 1.9 ya en T+1 con máx 5 en un solo verano —Villarreal
+56→61—, media 4.4 y 15/19 clubes movidos a T+10 con máx 12 en las dos
+direcciones, era-robusta en 2010/11 y 2024/25; y el Monte Carlo de la
+tabla jugada con la gramática exacta del motor, 1500 repeticiones por
+brazo con lente-usuario constante: bolsa de descenso distinta en
+89.6% de las repeticiones ya en T+1 y 99.7% a T+5, desplazamiento
+medio de posición esperada 3.29 a T+10 — la foto fosilizada decidía
+descensos, campeonatos y la tabla entera contra la verdad de las
+plantillas que saltan al campo). La fuerza de arranque del payload es
+ahora strengthOfSquad de la plantilla viva compuesta, en la
+disponibilidad honesta del slice 18 — plantilla real del pack si el
+club la tiene, memoria sintética de la bolsa ajena via xray.synStr
+computado en la transición tras evolucionar las plantillas, descriptor
+estático como red para los que nunca pasaron por el mundo — y la
+propagación es total y gratis por la fuente única de TEAM[].strength:
+partido, ojeador, ránking europeo del arranque, prensa, posesión
+estimada, bolsa de destinos de cesión y copas miden al club que es,
+no al que fue. En T0 el arranque es bit a bit el de fábrica — la
+fórmula de export es la misma medida, control exacto en las tres eras
+—, así que ninguna regresión de una temporada se mueve por
+construcción y la divergencia entra solo con el mundo. La textura
+intra-temporada entra por la ventana de invierno: al cruzar la jornada
+mitad la fuerza de partido se re-deriva del índice ligero mutado con
+el patrón base/restore del propio índice (copia prístina BASE_TEAM_STR
+capturada al evaluarse el motor, cero estado nuevo, save/load
+idempotente en las dos direcciones — cargar una grabación anterior a
+la ventana desaplica limpio), y la invariante medida bit a bit hace
+que el club sin movimientos no se mueva; la extracción de los cedidos
+entrantes queda capturada por el mismo mecanismo como disponibilidad
+honesta de la información, documentada en el diseño. La economía NO
+sigue la fuerza viva por decisión cerrada — el estadio no encoge
+porque la plantilla empeore ni crece por fichar bien en verano:
+deporte y negocio son dos escalas, coherente con la reputación
+deportiva del slice 15 — y los uefaTeams quedan estáticos para
+siempre como degradación honesta documentada: no existen plantillas
+de clubes extranjeros en el mundo. Harness propio
+tools/visual/smoke-fuerza-jugada.mjs 23/23 con la verificación
+pre-registrada entera: arranque T0 bit a bit en los 20 de Primera y
+la bolsa de Segunda, invariante índice/fuerza exacta en el arranque,
+textura invernal reproducida contra la oráculo node club a club — 5
+clubes se mueven en la ventana determinista de la era casa
+(Villarreal +3, Valladolid y Racing +2) y los no tocados por ningún
+movimiento no se mueven bit a bit —, save/load base/restore en las
+dos direcciones, resultados ya jugados intactos, y en la transición
+T+1 la divergencia entrando en la liga jugada: 15 rivales reales
+movidos de la foto de semilla (en este mundo al alza los grandes —
+Deportivo 78→80, Barcelona 78→80, Valencia 75→77—; 13 suben y 2
+bajan: el signo es el de la verdad, no un artefacto uniforme), cada
+fuerza exactamente strengthOfSquad de su índice vivo, los ascendidos
+sintéticos midiendo su plantilla generada real y no el fósil de la
+bolsa (Sevilla 54→52, Betis 51→52, Recreativo 47→52) y la economía
+anclada al descriptor estático al decimal. Regresiones del área TODAS
+verdes sin necesidad de adaptar ni un solo oráculo — como predijo el
+diseño, las aserciones de los harnesses de transición ya medían la
+composición viva desde el slice 18 y el no-op de fábrica protege las
+de una sola temporada: smoke-invierno 50/50, smoke-mercado 51/51,
+smoke-yoyo 39/39, smoke-entretemporada 13/13,
+smoke-entretemporada-multiple 28/28, smoke-entretemporada-ascensos
+40/40, smoke-permanencia-segunda 54/54, smoke-cesiones 43/43,
+smoke-cesiones-usuario 64/64, smoke-cesiones-entrantes 56/56 y
+smoke-grabacion verde; npm test 18/18, build y orphan-i18n limpios.
 
 ## 8. Riesgos y límites conocidos
 
