@@ -786,6 +786,28 @@ en  — leerlo antes de tocar el manager.
   a caso; y el jugador de salida NO puede ser veterano de verdad (34+)
   porque la retirada del verano manda sobre el contrato y la salida
   nunca se produciría — precedencia por diseño.
+- `node tools/visual/smoke-renovaciones.mjs` — e2e de la RENOVACIÓN DE
+  CONTRATOS COMO DECISIÓN DEL JUGADOR (slice 14 de entre-temporadas,
+  2026-12-13 madrugada III; diseño en docs/ENTRE-TEMPORADAS.md): control
+  negativo fuera de último año, columna Contrato y noticia factual de
+  pretemporada, vista previa exacta con decimales de duración/sueldo/
+  delta, firma EN VIVO con nómina movida, aceptación y rechazo por
+  nombres sintéticos elegidos con la tirada `|rnw-dec|`, rechazo sparse
+  `contractRefusal` que FUERZA la salida libre en la transición aunque
+  `|ctrx|` renueve, no-ofertado pasivo revaluado como en el slice 9,
+  empleados con renovación manual exacta (la extensión empieza tras el
+  año en curso), «no renovar» reversible con salida libre sin
+  indemnización y vacante, automática determinista `|ernw|` revaluada,
+  save/load bit a bit e i18n vivo en los 7 idiomas. Incluye el control
+  fino de transporte de potencial: Carles Puyol 2000/01 (22 años, med
+  83/pot 88) debe llegar del mercado a la plantilla con el techo real y
+  previsualizar la misma duración que la gramática del verano. OJO
+  harness: el verano 1 no produce volumen natural — cirugía de
+  contractEnd/contractYears como smoke-contratos; el exitPct pasivo tiene
+  un 2% irreducible, así que «el veredicto renueva» se controla por la
+  tirada `|ctrx|` reproducida, no exigiendo pct 0; y hay que fijar
+  age/retireAt de los empleados quirúrgicos o una retirada legítima puede
+  preceder a la renovación y hacer flaky la prueba.
 - `node tools/visual/smoke-mercado.mjs` — e2e del MERCADO de fichajes
   vivo (reescritura 2026-12-13 de la deuda de harness preexistente: el
   contrato viejo esperaba 12 fichas de fábrica y dinero exacto de lista,

@@ -38,6 +38,14 @@
     try { return new Intl.NumberFormat(loc, { minimumFractionDigits: 0, maximumFractionDigits: 1, useGrouping: 'always' }).format(n); }
     catch (e) { return String(Math.round(n * 10) / 10); }
   };
+  /* Variante decimal de mMoney para las cantidades de contrato: la vista
+     previa de una renovación no puede redondear 4.8 a 5 — el coste que se
+     muestra es el coste que se firma. */
+  const mMoney1 = n => {
+    const v = n * eraK();
+    const x = useEuros() ? v / PTA_EURO : v;
+    return `${numDec1(x)} ${unitM()}`;
+  };
 
   const Sound = PCF.audio.fx;
   const SET = PCF.settings;
@@ -1941,6 +1949,19 @@
         const spec = def && def.specs[emp.spec];
         const yearsLeft = emp.retireAt - emp.age;
         const sev = window.STAFF ? STAFF.severance(emp) : 0;
+        const rinfo = L.staffRenewalInfo ? L.staffRenewalInfo(e.id) : null;
+        const moneyDelta = n => (n >= 0 ? '+' : '-') + mMoney1(Math.abs(n));
+        const renewHtml = rinfo && rinfo.lastYear ? `<div class="emp__renew${rinfo.noRenew ? ' emp__renew--off' : ''}">
+          <div class="emp__renewinfo"><span class="emp__renewtag">${t('Último año')}</span>
+            ${rinfo.noRenew
+              ? `<span class="emp__renewstate">${t('se marchará libre al terminar contrato')}</span>`
+              : `<span class="emp__renewterms">${rinfo.years} ${t('años')} · ${mMoney1(rinfo.salary)}/${t('año')} (${moneyDelta(rinfo.delta)}/${t('año')})</span>`}
+          </div>
+          <div class="emp__renewactions">
+            <button class="btn btn--go btn--small" data-action="renew-staff" data-arg="${e.id}">${t('Renovar')}</button>
+            <button class="btn btn--ghost btn--small${rinfo.noRenew ? ' is-on' : ''}" data-action="toggle-norenew-staff" data-arg="${e.id}" aria-pressed="${rinfo.noRenew ? 'true' : 'false'}">${t('No renovar')}</button>
+          </div>
+        </div>` : '';
         return `<div class="emp">
           <div class="emp__head"><span class="emp__avatar">${G.portrait({ look: emp.look, photo: staffPhotoFor(emp, e.id) })}</span>
             <div class="emp__id"><div class="emp__name">${esc(emp.name)}</div>
@@ -1952,6 +1973,7 @@
           ${spec ? `<div class="emp__spec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
           <div class="emp__attrs">${attrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>
           ${cursosHtml(e, emp)}
+          ${renewHtml}
           <div class="emp__foot">
             <button class="btn btn--danger" data-action="fire-staff" data-arg="${e.id}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')} · ${mMoney(sev)}</button>
           </div>
@@ -2007,14 +2029,22 @@
       const xi = new Set(s.xi);
       const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
       const rows = [...s.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
+      const targetYear = L.contractTargetYear ? L.contractTargetYear() : null;
+      const contractCell = p => {
+        const end = (typeof p.contractEnd === 'number' && isFinite(p.contractEnd)) ? p.contractEnd : null;
+        const last = end != null && end === targetYear;
+        const refused = last && p.contractRefusal === targetYear;
+        return `<td class="num ctr"><span class="ctr__year">${end || '—'}</span>${last ? `<span class="ctr__tag${refused ? ' ctr__tag--refused' : ''}">${t(refused ? 'No renueva' : 'Último año')}</span>` : ''}</td>`;
+      };
       return {
         tag: t('Plantilla'), title: `${t('Plantilla')} · ${L.team(U).name} ${D.season}`,
-        html: `<div class="plantilla__bar"><p class="note">${t('Pulsa un jugador para ver su ficha.')}</p><button class="btn btn--ghost" data-open="filial">${t('Ver filial')}</button></div><table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th>${t('Estado')}</th></tr></thead>
+        html: `<div class="plantilla__bar"><p class="note">${t('Pulsa un jugador para ver su ficha.')}</p><button class="btn btn--ghost" data-open="filial">${t('Ver filial')}</button></div><table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th class="num">${t('Contrato')}</th><th>${t('Estado')}</th></tr></thead>
           <tbody>${rows.map(p => `<tr class="is-click" data-action="open-ficha" data-arg="${p.id}">
             <td class="num">${p.num}</td>
             <td><strong>${esc(p.name)}</strong>${p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}</td>
             <td><span class="tag pos-${p.pos}">${t(POS[p.pos])}</span></td>
             <td class="num med">${p.med}</td><td>${meter(p.moral)}</td><td>${meter(p.form)}</td>
+            ${contractCell(p)}
             <td>${p.injured ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>` : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>` : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`}</td>
           </tr>`).join('')}</tbody></table>`
       };
@@ -2030,6 +2060,28 @@
         : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>`
         : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`;
       const chip = (k, v) => `<div class="ficha__chip"><span class="ficha__k">${k}</span><b>${v}</b></div>`;
+      const ri = L.renewalInfo ? L.renewalInfo(id) : null;
+      const moneyDelta = n => (n >= 0 ? '+' : '-') + mMoney1(Math.abs(n));
+      const contractTxt = ri && ri.contractEnd
+        ? `${ri.contractEnd}${ri.lastYear ? ' · ' + t('Último año') : ''}`
+        : '—';
+      const renewalHtml = ri && ri.lastYear ? (ri.refused
+        ? `<div class="renew renew--refused"><strong>${t('No quiere renovar')}</strong><span>${t('se marchará libre al terminar contrato')}</span></div>`
+        : ri.renewable ? `<div class="renew">
+            <button class="btn btn--go" data-action="renew-preview" data-arg="${p.id}">${t('Renovar contrato')}</button>
+            <div class="renew__box" data-renewbox hidden>
+              <div class="renew__title">${t('Oferta de renovación')}</div>
+              <p class="renew__terms">${t('{n} años más, hasta {y}', { n: ri.years, y: ri.contractEndNew })}</p>
+              <div class="renew__facts">
+                ${chip(t('Nuevo sueldo'), `${mMoney1(ri.wage)}/${t('semana')}`)}
+                ${chip(t('Diferencia salarial'), `${moneyDelta(ri.delta)}/${t('semana')}`)}
+              </div>
+              <div class="renew__actions">
+                <button class="btn btn--go" data-action="renew-confirm" data-arg="${p.id}">${t('Confirmar renovación')}</button>
+                <button class="btn btn--ghost" data-action="renew-cancel" data-arg="${p.id}">${t('Cancelar')}</button>
+              </div>
+            </div>
+          </div>` : '') : '';
       return {
         tag: t('Ficha de jugador'), title: `${p.num}. ${p.name}`,
         html: `<div class="ficha">
@@ -2040,9 +2092,11 @@
               ${chip(t('Edad'), p.age != null ? t('{n} años', { n: p.age }) : '—')}
               ${chip(t('Nacionalidad'), esc(p.nat || '—'))}
               ${chip(t('Media'), p.med)}
+              ${chip(t('Contrato'), contractTxt)}
               ${chip(t('Estado'), status)}
             </div>
           </div>
+          ${renewalHtml}
           <div class="ficha__bio">${bio.map(sent => `<p>${sent}</p>`).join('')}</div>
           <div class="ficha__meters">
             <div class="ficha__meter"><span class="ficha__k">${t('Moral')}</span>${meter(p.moral)}</div>
@@ -3473,6 +3527,37 @@
       if (L.promote(id)) { Sound.save(); toast(t('{name} ya es jugador del primer equipo', { name: y ? y.name : '' })); }
       refresh(); renderAll();
     },
+    'renew-preview'(id, el) {
+      const box = el && el.closest('.renew') ? el.closest('.renew').querySelector('[data-renewbox]') : null;
+      if (!box) return;
+      box.hidden = false;
+      el.hidden = true;
+      Sound.click();
+    },
+    'renew-cancel'(id, el) {
+      const wrap = el && el.closest('.renew');
+      const box = wrap ? wrap.querySelector('[data-renewbox]') : null;
+      const opener = wrap ? wrap.querySelector('[data-action="renew-preview"]') : null;
+      if (box) box.hidden = true;
+      if (opener) opener.hidden = false;
+      Sound.click();
+    },
+    'renew-confirm'(id) {
+      const p = L.player(id);
+      const res = L.renewPlayer(id);
+      if (res === true && p) {
+        Sound.save();
+        toast(t('{name} renueva su contrato con el club hasta {y}.', { name: p.name, y: p.contractEnd }));
+      } else if (res === 'refused' && p) {
+        Sound.click();
+        toast(t('{name} no quiere renovar: se marchará libre al terminar contrato.', { name: p.name }), false);
+      } else {
+        toast(t('No se pudo renovar el contrato'), false);
+      }
+      refresh(); renderAll();
+    },
+    'renew-staff'(id) { if (L.renewStaff(id)) Sound.save(); refresh(); renderAll(); },
+    'toggle-norenew-staff'(id) { if (L.toggleStaffNoRenew(id) !== null) Sound.click(); refresh(); renderAll(); },
     'fire-staff'(id) { if (L.fireStaff(id)) Sound.save(); refresh(); renderAll(); },
     'hire-staff'(arg) {
       const [role, idx] = arg.split(':');

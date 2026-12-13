@@ -441,6 +441,12 @@ PCF.packboot = (() => {
           entry.contractEnd = y0ctr + CTR.yearsFor(med, entry.age, pot, p.qid || p.name);
         }
         if (typeof p.wage === 'number' && isFinite(p.wage) && p.wage > 0) entry.wage = p.wage;
+        /* El techo real viaja como dato derivado (no como revelación de UI):
+           la vista previa de renovación del slice 14 necesita la misma
+           entrada `pot` que tendrá la gramática del verano en la forma de
+           pack, o los contratos de los protegidos jóvenes no serían exactos. */
+        const potMax = (p.pcf && p.pcf.potencial_max);
+        if (typeof potMax === 'number' && isFinite(potMax)) entry.potential = Math.max(med, Math.min(99, Math.round(potMax)));
         return entry;
       })
       .sort((a, b) => (POS_ORDER[a.pos] - POS_ORDER[b.pos]) || (b.med - a.med) || (a.num - b.num)));
@@ -510,14 +516,14 @@ PCF.packboot = (() => {
       if (inferior) {
         entry.youthId = 'x-' + qid;
         entry.potential = pot;
-      } else if (entry.age != null && entry.age <= 21) {
-        /* F3.5: el potencial REAL del joven profesional viaja en el payload
-           cuando el pack lo documenta (pcf.potencial_max del pipeline FIFA)
-           — es la materia prima de la lectura del ojeador juvenil. Si un
-           pack no trae el dato la entrada no lo lleva, y la lectura no sale
-           en ella (honestidad de datos). */
+      } else {
+        /* F3.5 + slice 14: el potencial REAL viaja siempre que el pack lo
+           documenta. La lectura del ojeador juvenil sigue acotada a ≤21 en
+           potReadEntry; aquí además es la entrada exacta de la gramática
+           contractual (un protegido de 22-23 años como Puyol no puede
+           firmar/previewar con pot=med por un recorte de transporte). */
         const potMax = m.p.pcf && m.p.pcf.potencial_max;
-        if (potMax) entry.potential = Math.max(med, Math.min(99, Math.round(potMax)));
+        if (typeof potMax === 'number' && isFinite(potMax)) entry.potential = Math.max(med, Math.min(99, Math.round(potMax)));
       }
       return entry;
     };
@@ -1196,7 +1202,11 @@ PCF.packboot = (() => {
             return;
           }
           if (p.contractEnd > targetYear) { kept.push(p); return; }  // contrato vivo: congelado bit a bit
-          if (CTR2.shouldExit(seed, targetYear, med, age, squadAvg)) {
+          /* Slice 14: la negativa del jugador manda sobre el veredicto
+             pasivo — si rechazó la oferta durante la temporada, el verano
+             lo deja marchar libre aunque la política institucional del club
+             hubiera renovado su contrato. */
+          if (p.contractRefusal === targetYear || CTR2.shouldExit(seed, targetYear, med, age, squadAvg)) {
             exits.push({ name: displayName(p.name), age });
             return;                                                  // salida libre honesta
           }
@@ -1403,7 +1413,7 @@ PCF.packboot = (() => {
         const cont = {};
         if (carry.staff2 && window.STAFF) {
           const st = JSON.parse(JSON.stringify(carry.staff2));
-          const stNews = { retired: [], warnings: [], renewed: [] };
+          const stNews = { retired: [], warnings: [], renewed: [], exits: [] };
           STAFF.ageSeason(st).forEach(n => {
             if (n.type === 'retire') {
               stNews.retired.push({ name: n.emp.name, role: n.role });
@@ -1412,15 +1422,24 @@ PCF.packboot = (() => {
               stNews.warnings.push({ name: n.emp.name, role: n.role, years: n.years });
             }
           });
-          /* Expiración de contrato — abstracción honesta v1: la directiva
-             no deja caducar la estructura; quien llega a 0 renueva a su
-             salario vivo (que ya se revalúa solo con el nivel) y sale en
-             el diario. La renovación negociada con decisión del jugador
-             es deuda viva documentada. */
+          /* Expiración de contrato (slice 14): el default pasivo sigue
+             siendo la renovación automática de la estructura, pero ahora la
+             duración es determinista por identidad+verano — la misma tirada
+             que la vista previa manual — y TODA renovación revalúa el
+             sueldo al nivel presente. La decisión marcada «no renovar» es
+             la primera salida sin indemnización: el contrato termina, el
+             profesional se marcha libre y el puesto queda vacante. */
           Object.keys(st).forEach(role => {
             const emp = st[role];
             if (emp && !(emp.contractYears > 0)) {
-              emp.contractYears = 2 + Math.floor(Math.random() * 2);
+              if (emp.noRenew) {
+                stNews.exits.push({ name: emp.name, role });
+                delete st[role];
+                return;
+              }
+              emp.contractYears = STAFF.renewalYears ? STAFF.renewalYears(emp, targetYear) : 2;
+              emp.salary = STAFF.salaryOf(emp);
+              delete emp.noRenew;
               stNews.renewed.push({ name: emp.name, role, years: emp.contractYears });
             }
           });

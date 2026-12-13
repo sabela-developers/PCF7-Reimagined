@@ -269,6 +269,18 @@
     return Math.round(Math.max(0.5, emp.contractYears * 0.5) * emp.salary * 10) / 10;
   }
 
+  /* Duración de una renovación de empleado (slice 14): 2-3 años,
+     determinista por identidad del profesional y verano de la firma. La
+     automática y la manual comparten tirada — la vista previa es la verdad
+     y el default pasivo deja de depender de Math.random. */
+  function renewalYears(emp, year) {
+    const src = String((emp && emp.id) || 'emp') + '|ernw|' + String(year || 0);
+    const h = window.PCF && PCF.evolution && PCF.evolution.hash
+      ? PCF.evolution.hash(src)
+      : (() => { let x = 2166136261; for (const c of src) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); } return x >>> 0; })();
+    return 2 + (h % 2);
+  }
+
   /* ---------- integración con el juego ---------- */
 
   /* Calidad de plantel del club a partir de la media de la plantilla:
@@ -349,6 +361,7 @@
     genEmployee: genEmployee, genMarket: genMarket, trainWeek: trainWeek,
     levelOf: levelOf, salaryOf: salaryOf, fxOf: fxOf,
     retirementNews: retirementNews, severance: severance, attrOfFx: attrOfFx,
+    renewalYears: renewalYears,
     ageEase: ageEase, qualityOf: qualityOf, migrateOrInit: migrateOrInit,
     genLook: genLook, lvl5: lvl5, ageSeason: ageSeason, GAME_ROLES: GAME_ROLES,
     activeCourse: activeCourse, canEnroll: canEnroll, enroll: enroll,

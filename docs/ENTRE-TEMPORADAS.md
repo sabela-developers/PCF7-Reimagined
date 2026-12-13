@@ -2910,12 +2910,12 @@ quiera jugar sueltas.
     confundirla con la ventana nueva.
 
 - **Slice 14 — La renovación de contratos como decisión del jugador
-  (superficie UI, no motor) — MEDICIÓN EJECUTADA Y DISEÑO CERRADO
-  (2026-12-13 madrugada II, la primera deuda viva del epílogo §7:
+  (superficie UI, no motor) — MEDICIÓN EJECUTADA, DISEÑO CERRADO E
+  IMPLEMENTACIÓN VERIFICADA — la primera deuda viva del epílogo §7:
   «la renovación de contratos de empleados como decisión del jugador —
   hoy es automática — y la misma decisión para JUGADORES al expirar su
   contrato — hoy la decide el veredicto determinista; el estado ya está
-  para cuando la UI la quiera consumir»). MEDICIÓN PRIMERO ejecutada con
+  para cuando la UI la quiera consumir». MEDICIÓN PRIMERO ejecutada con
   el instrumento versionado `tools/visual/mide-renovaciones.mjs` (sonda
   de la pipeline real de evolución — no toca el juego) + inventario
   honesto de las superficies verificado en el código. DISEÑO CERRADO
@@ -3115,9 +3115,49 @@ quiera jugar sueltas.
   revaluada igual que la manual, noticias en los idiomas vivos, save/
   load bit a bit del estado nuevo.
 
-  IMPLEMENTACIÓN: pendiente — superficie de UI, territorio compartido
-  con la línea de pantallas (la ficha del manager y Plantilla son de
-  app.js; coordinar con el repaso visual de alineación en curso).
+  IMPLEMENTACIÓN: HECHA y verificada end-to-end (2026-12-13 madrugada
+  III). Piezas vivas:
+  · **Jugadores.** En el último año (`contractEnd === targetYear`) la
+    ficha ofrece «Renovar contrato» con vista previa exacta de duración,
+    año final, sueldo nuevo y delta semanal en dinero decimal. La respuesta
+    del futbolista es la tirada determinista independiente `|rnw-dec|`;
+    si acepta, `contractEnd` y `wage` se firman en vivo y la nómina se
+    mueve desde esa semana. Si rechaza, `contractRefusal: targetYear`
+    queda persistido sparse, la ficha muestra «no quiere renovar» y
+    continueSeason fuerza la salida libre aunque el veredicto pasivo
+    hubiera renovado. El no-ofertado sigue el veredicto del slice 9 sin
+    una línea de cambio. Visibilidad pasiva: columna «Contrato» en
+    Plantilla, marca de último año/no renueva y noticia factual de
+    pretemporada.
+  · **Empleados.** En `contractYears === 1` la tarjeta muestra duración
+    y coste antes de firmar. La duración 2-3 es ahora determinista por
+    `hash(emp.id + '|ernw|' + targetYear)` y compartida por manual y
+    automática; TODA renovación revalúa el sueldo al nivel presente.
+    «No renovar» es toggle reversible y sparse: al expirar el empleado
+    se marcha libre, sin indemnización, y el puesto queda vacante con su
+    mercado de candidatos.
+  · **Transporte exacto del potencial.** La implementación destapó un
+    hueco fino: el mercado solo transportaba `potential` en profesionales
+    de ≤21 años, así que un protegido de 22-23 (control real: Carles
+    Puyol 2000/01, med 83/pot 88) podía firmar y previsualizar con
+    `pot=med` mientras el verano leía su `potencial_max` del pack. Ahora
+    el potencial documentado viaja en toda entrada profesional del
+    mercado y `sign()` lo copia a la plantilla. La lectura del ojeador
+    juvenil sigue acotada a ≤21: el transporte nuevo es estado contractual
+    exacto, no una revelación extra de UI.
+
+  Verificación final: `tools/visual/smoke-renovaciones.mjs` **64/64**
+  (control negativo fuera de último año, semilla runtime↔pack del
+  sin-qid, vista previa exacta con decimales, firma en vivo y nómina,
+  aceptación/rechazo reproducibles por cirugía, rechazo forzando salida
+  libre contra un veredicto pasivo renovador, no-ofertado pasivo,
+  empleados manual/automática/no-renovar sin indemnización, vacante,
+  save/load bit a bit, i18n vivo en los 7 idiomas y el control Puyol de
+  potencial 22-23); regresión `smoke-contratos` PASS TOTAL y
+  `smoke-entretemporada` 13/13; batería npm test 18/18, npm run build OK
+  y orphan-i18n sin hallazgos. La composición anual no cambia: el punto
+  de motor es solo respetar la decisión persistida dentro de
+  continueSeason.
 
 '''
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
@@ -3179,14 +3219,16 @@ para los ±2). Las cesiones IA intra-liga quedaron implementadas el
 minutos salen cedidos un año escalón abajo dentro de la liga, modulan
 donde juegan y vuelven solos — la conversión a traspaso emerge del
 mercado al 14.1% contra el 12.1% real; la pieza 2, la vía del usuario,
-queda diseñada y pendiente de superficie de decisión en UI). Deuda viva
-conocida: la renovación de contratos de empleados como decisión del
-jugador (hoy es automática, abstracción honesta — necesita consumidor
-de UI), la misma decisión para JUGADORES al expirar su contrato (hoy la
-decide el veredicto determinista — el estado ya está para cuando la UI
-la quiera consumir), las cesiones del y hacia el usuario (pieza 2 —
-mismo caso: diseño cerrado, espera superficie), la reputación sin
-consumidores reales. El mercado de invierno quedó IMPLEMENTADO el
+queda diseñada y pendiente de superficie de decisión en UI). La renovación
+de contratos como decisión del jugador quedó implementada el 2026-12-13
+madrugada III con el slice 14 (duración y coste exactos antes de firmar,
+respuesta player-side determinista, firma en vivo, rechazo persistido que
+fuerza la salida libre, empleados con «no renovar» sin indemnización y
+revalúo en toda renovación; harness propio 64/64). Deuda viva conocida:
+las cesiones del y hacia el usuario (pieza 2 — diseño cerrado, espera
+superficie y es la siguiente superficie natural porque consume este mismo
+estado contractual) y la reputación sin consumidores reales. El mercado de
+invierno quedó IMPLEMENTADO el
 2026-12-13 madrugada sobre la medición y el diseño cerrado de §6:
 `winterPass` en evolution.js como primer acto del paso anual, ventana
 viva re-derivada al cruzar la jornada mitad sin estado nuevo, llegadas

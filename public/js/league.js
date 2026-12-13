@@ -548,6 +548,10 @@ PCF.league = (() => {
         addNews('{name} ({role}) renueva su contrato con el club por {y} temporadas más.',
           { name: x.name, role: roleName(x.role), y: x.years }, 'Club');
       });
+      (stf.exits || []).forEach(x => {
+        addNews('{name} ({role}) no renueva su contrato y deja el club. El puesto queda vacante.',
+          { name: x.name, role: roleName(x.role) }, 'Club');
+      });
     }
     /* El verano contractual de la plantilla (slice 9): renovaciones con
        su año de fin nuevo y salidas libres honestas. Las salidas se
@@ -636,6 +640,17 @@ PCF.league = (() => {
        plantilla — firman «hoy» con las bandas. Idempotente: en carreras
        vivas todos vienen ya firmados del payload y no toca nada. */
     normalizeContracts();
+    /* Visibilidad pasiva de la renovación (slice 14): la pretemporada avisa
+       de quiénes entran en su último año — la decisión vive en las fichas,
+       no en un muro de verano inexistente. */
+    const expiraEn = contractTargetYear();
+    const nUltimo = S.squad.filter(p => p.contractEnd === expiraEn).length;
+    if (nUltimo) {
+      addNews(nUltimo === 1
+        ? '1 jugador entra en su último año de contrato: la renovación se decide desde su ficha.'
+        : '{n} jugadores entran en su último año de contrato: la renovación se decide desde sus fichas.',
+        { n: nUltimo }, 'Club');
+    }
     /* La partida recién creada es la referencia de «nada que perder»: salir
        sin haber tocado nada no pide confirmación aunque no exista grabación.
        La referencia se fija TRAS normalizar la táctica — los planes A/B/C
@@ -1449,6 +1464,68 @@ PCF.league = (() => {
         p.contractEnd = contractEndFor(p.med, p.age, p.potential || p.med, contractSeedOf(p));
       }
     });
+  }
+
+  /* ---------- renovación como decisión del jugador (slice 14) ----------
+     Un contrato es renovable durante su último año: en la temporada
+     YYYY/YYYY+1 expira en el junio de YYYY+1, que es exactamente el
+     targetYear de la transición. La semilla tiene que ser la misma que
+     verá el verano en la forma de pack (qid o nombre CRUDO con su
+     capitalización — no la clave estable en minúsculas de la continuidad),
+     o la vista previa mentiría en los sintéticos sin qid. */
+  function contractTargetYear() {
+    return (parseInt(D.season, 10) || 2000) + 1;
+  }
+  function contractPackSeedOf(p) {
+    const s = String((p && p.id) || '');
+    const m = /-[py]\d+$/.test(s) ? null : /Q\d+/.exec(s);
+    return (m && m[0]) || String((p && (p.raw || p.name)) || (p && p.id) || 'x');
+  }
+  function renewalInfo(id) {
+    const p = player(id);
+    if (!p) return null;
+    const targetYear = contractTargetYear();
+    const end = (typeof p.contractEnd === 'number' && isFinite(p.contractEnd)) ? p.contractEnd : null;
+    const out = {
+      targetYear,
+      contractEnd: end,
+      lastYear: end === targetYear,
+      refused: p.contractRefusal === targetYear,
+      renewable: false,
+    };
+    const CTR = window.PCF && PCF.evolution && PCF.evolution.contracts;
+    if (!out.lastYear || out.refused || !CTR) return out;
+    const seed = contractPackSeedOf(p);
+    const years = CTR.yearsFor(p.med, p.age, p.potential || p.med, seed + '|rnw|' + targetYear);
+    const wage = marketWage(p.med, p.age);
+    return {
+      ...out,
+      renewable: true,
+      seed,
+      years,
+      contractEndNew: targetYear + years,
+      wage,
+      delta: Math.round((wage - wageOf(p)) * 10) / 10,
+    };
+  }
+  /* Confirmar la oferta visible: primero habla el jugador (tirada
+     determinista independiente del verano) y solo si acepta se firma en
+     vivo — el sueldo nuevo entra en la nómina desde esta misma semana. */
+  function renewPlayer(id) {
+    const p = player(id);
+    const info = renewalInfo(id);
+    const CTR = window.PCF && PCF.evolution && PCF.evolution.contracts;
+    if (!p || !info || !info.renewable || !CTR) return false;
+    if (CTR.rejectsRenewal(info.seed, info.targetYear, p.age)) {
+      p.contractRefusal = info.targetYear;
+      addNews('{name} no quiere renovar: se marchará libre al terminar contrato.', { name: p.name }, 'Club');
+      return 'refused';
+    }
+    p.contractEnd = info.contractEndNew;
+    p.wage = info.wage;
+    delete p.contractRefusal;
+    addNews('{name} renueva su contrato con el club hasta {y}.', { name: p.name, y: p.contractEnd }, 'Club');
+    return true;
   }
 
   /* ---------- enfermería: lesiones, fisio y seguros ----------
@@ -3079,7 +3156,12 @@ PCF.league = (() => {
     const used = new Set(S.squad.map(p => p.num));
     let num = 22;
     while (used.has(num)) num++;
-    S.squad.push({ id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true, wage: marketWage(t.med, t.age), contractEnd: contractEndFor(t.med, t.age, t.potential || t.med, 'f' + id) });
+    const signing = { id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true, wage: marketWage(t.med, t.age), contractEnd: contractEndFor(t.med, t.age, t.potential || t.med, 'f' + id) };
+    /* El techo transportado del mercado entra también en la plantilla:
+       sin él la vista previa de renovación de un protegido joven usaría
+       pot=med mientras el verano lee su curva real del pack. */
+    if (typeof t.potential === 'number' && isFinite(t.potential)) signing.potential = t.potential;
+    S.squad.push(signing);
     /* El fichaje entra solo en la convocatoria si hay hueco; si está llena,
        el míster decide a quién deja fuera. */
     if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push('f' + id);
@@ -3128,6 +3210,54 @@ PCF.league = (() => {
     if (!S.staffMarket) S.staffMarket = {};
     if (!S.staffMarket[roleId]) S.staffMarket[roleId] = STAFF.genMarket(roleId);
     return S.staffMarket[roleId];
+  }
+
+  /* Renovación de empleados como decisión del míster (slice 14). El último
+     año es contractYears === 1: la tarjeta muestra la duración determinista
+     del verano y el sueldo revaluado a nivel presente antes de firmar. */
+  function staffRenewalInfo(roleId) {
+    if (!window.STAFF || !S.staff2 || !S.staff2[roleId]) return null;
+    const emp = S.staff2[roleId];
+    const targetYear = contractTargetYear();
+    const lastYear = emp.contractYears === 1;
+    const out = { targetYear, lastYear, refused: false, renewable: false, noRenew: !!emp.noRenew };
+    if (!lastYear) return out;
+    const years = STAFF.renewalYears(emp, targetYear);
+    const salary = STAFF.salaryOf(emp);
+    return {
+      ...out,
+      renewable: true,
+      years,
+      salary,
+      delta: Math.round((salary - emp.salary) * 10) / 10,
+    };
+  }
+  function renewStaff(roleId) {
+    if (!window.STAFF || !S.staff2 || !S.staff2[roleId]) return false;
+    const info = staffRenewalInfo(roleId);
+    if (!info || !info.renewable) return false;
+    const emp = S.staff2[roleId];
+    /* La renovación se firma DURANTE el último año: ese año en curso sigue
+       contando en contractYears y la extensión de 2-3 años empieza al
+       expirarlo — el mismo calendario absoluto que contractEnd=targetYear+n
+       en jugadores. En el verano, cuando el contador ya llegó a 0, la
+       automática escribe solo esos 2-3 años futuros. */
+    emp.contractYears = info.years + 1;
+    emp.salary = info.salary;
+    delete emp.noRenew;
+    addNews('{name} ({role}) renueva su contrato con el club por {y} temporadas más.',
+      { name: emp.name, role: '@' + (window.STAFFDEF ? STAFFDEF.ROLES[roleId].name : roleId), y: info.years }, 'Club');
+    return true;
+  }
+  /* «No renovar» es un toggle reversible y sparse: solo existe la marca
+     cuando el míster la ha activado; ausencia = mundo pasivo de siempre. */
+  function toggleStaffNoRenew(roleId) {
+    if (!window.STAFF || !S.staff2 || !S.staff2[roleId]) return null;
+    const emp = S.staff2[roleId];
+    if (emp.contractYears !== 1) return null;
+    if (emp.noRenew) delete emp.noRenew;
+    else emp.noRenew = true;
+    return !!emp.noRenew;
   }
 
   /* ---------- cursos de formación (F2) ----------
@@ -3369,6 +3499,8 @@ PCF.league = (() => {
     shootingOf, takersInXI, setTakers, proFactoryPositions,
     playNext, gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
+    renewalInfo, renewPlayer, contractTargetYear,
+    staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     courseCost, canEnrollCourse, enrollCourse, econCoef,
     visibleTransfers, scoutMed, scoutSpread, transferPrice, rivalScout, rivalSpread,
     potReadEntry, potReadYouth,

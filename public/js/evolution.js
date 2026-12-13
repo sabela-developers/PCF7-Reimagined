@@ -251,7 +251,26 @@ PCF.evolution.contracts = (() => {
     return roll < exitPct(med, age, squadAvg);
   }
 
-  return { yearsFor, exitPct, shouldExit };
+  /* Probabilidad de que el JUGADOR rechace una oferta de renovación que el
+     club sí le ha hecho (slice 14). Los factores club-side del veredicto
+     pasivo no aplican — aquí la oferta existe por definición — y queda solo
+     la voluntad del futbolista: base del que quiere aire nuevo, peso del
+     veterano que quiere elegir su final y descuento del joven atado al
+     proyecto. Determinista por identidad+año: una respuesta por temporada,
+     sin granja de re-tiradas. */
+  function refusalPct(age) {
+    let pct = 6;
+    if ((age || 25) >= 33) pct += 12;
+    else if ((age || 25) >= 30) pct += 6;
+    if ((age || 99) <= 24) pct -= 3;
+    return clamp(pct, 2, 30);
+  }
+  function rejectsRenewal(seed, targetYear, age) {
+    const roll = EV.hash(String(seed || 'x') + '|rnw-dec|' + targetYear) % 100;
+    return roll < refusalPct(age);
+  }
+
+  return { yearsFor, exitPct, shouldExit, refusalPct, rejectsRenewal };
 })();
 
 /* =========================================================================
@@ -339,6 +358,9 @@ PCF.evolution.pack = (() => {
        migración — aquí solo se transporta lo que existe, nunca se inventa. */
     if (typeof rp.contractEnd === 'number' && isFinite(rp.contractEnd)) shaped.contractEnd = rp.contractEnd;
     if (typeof rp.wage === 'number' && isFinite(rp.wage) && rp.wage > 0) shaped.wage = rp.wage;
+    /* La negativa de renovación (slice 14) también cruza: el verano la
+       respeta aunque el veredicto pasivo hubiera renovado. */
+    if (typeof rp.contractRefusal === 'number' && isFinite(rp.contractRefusal)) shaped.contractRefusal = rp.contractRefusal;
     return shaped;
   }
 
