@@ -34,6 +34,10 @@ public/data/
 # Media cosechado de Wikimedia Commons (estadios, fotos, escudos): patrimonio
 # local reproducible con tools/db/harvest_*.py, no distribuible de momento.
 public/media/
+# Los retratos de staff son arte aportado al proyecto y sí forman parte del juego.
+!public/media/
+public/media/*
+!public/media/staff/
 tools/db/youth_intake.json
 .devin/
 
