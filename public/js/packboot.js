@@ -1324,14 +1324,42 @@ PCF.packboot = (() => {
       let squadInput = runtimeSquad || [];
       let userAdjMerged = cosecha ? { ...cosecha.user } : null;
       const returning = [];
+      const loanSales = [];
       if (prevLoans.length) {
         const usedNums = new Set((runtimeSquad || []).map(pl => pl.num));
         prevLoans.forEach((e, i) => {
           if (!e || typeof e !== 'object') return;
           const cp = { ...e };
-          delete cp.loanTo; delete cp.loanToName; delete cp.loanToStr; delete cp.loanYear;
+          delete cp.loanTo; delete cp.loanToName; delete cp.loanToStr; delete cp.loanYear; delete cp.loanOpt;
           const mq = /-[py]\d+$/.test(String(cp.id || '')) ? null : /Q\d+/.exec(String(cp.id || ''));
           const qid = mq ? mq[0] : null;
+          /* ----------------------------------------------------------
+             EL EJERCICIO DE LA OPCIÓN DE COMPRA SALIENTE (slice 24 —
+             diseño cerrado en ENTRE-TEMPORADAS §6): el destino se
+             queda en propiedad al cedido que cuajó, en el verano del
+             fin del préstamo — el marco medido de la era (el 86% de
+             las conversiones arranca en 0-1 años). Regla cerrada por
+             la medición: loanfx = +1 (los minutos le sentaron bien —
+             la evidencia de la era: el convertido JUEGA) Y la puerta
+             del destino hash(seed + '|optex|' + añoDeLaCesión) < 40
+             (su voluntad y sus medios, deterministas, espacio de
+             tirada propio). Compuesta con la puerta de existencia de
+             la opción reproduce el 7.1% medido de la era en la
+             dirección de bajada sin un parámetro ajustado. El
+             ejercicio es la absorción espejo de la compra entrante del
+             slice 21: el jugador NO se re-injecta en la conciliación —
+             deja de ser del usuario por la vía arquitectónica de
+             siempre (fuera del input, fuera de mine)— y la venta viaja
+             al arranque en offseason.loanSales: el dinero aplica en
+             league.js, no aquí — la composición no sabe nada de
+             dinero. No ejercer es el default pasivo exacto: la vuelta
+             de siempre sin una coma tocada. */
+          const opt = (typeof e.loanOpt === 'number' && isFinite(e.loanOpt) && e.loanOpt > 0) ? e.loanOpt : 0;
+          if (opt && adj === 1 && PCF.evolution && typeof PCF.evolution.hash === 'function'
+              && PCF.evolution.hash(seed + '|optex|' + loanYear) % 100 < 40) {
+            loanSales.push({ name: e.name, toName: e.loanToName || '', price: opt });
+            return;
+          }
           if (!qid) cp.id = 'lr' + (targetYear || 0) + '-' + i;
           if (usedNums.has(cp.num)) { let nn = 23; while (usedNums.has(nn)) nn++; cp.num = nn; }
           usedNums.add(cp.num);
@@ -1587,6 +1615,12 @@ PCF.packboot = (() => {
               loanToName: mk.toName || '',
               loanToStr: (typeof mk.toStr === 'number' && isFinite(mk.toStr)) ? mk.toStr : 0,
               loanYear: (typeof mk.year === 'number' && isFinite(mk.year)) ? mk.year : targetYear,
+              /* La opción de compra saliente (slice 24) viaja en la
+                 misma marca de la cesión — el precio preacordado
+                 congelado en la aceptación, horneado en el payload:
+                 save/load gratis, cero estado paralelo. */
+              ...(typeof mk.loanOpt === 'number' && isFinite(mk.loanOpt) && mk.loanOpt > 0 ? { loanOpt: mk.loanOpt } : {}),
+
             });
           } else keptSq.push(entry);
         });
@@ -1683,6 +1717,13 @@ PCF.packboot = (() => {
          cuajó y el que se pudrió vuelven a su club — textura del desenlace
          sin números, espejo de la gramática saliente. */
       if (loanInReturning.length) payload.offseason.loanInReturns = loanInReturning;
+      /* Las ventas por opción de compra de los cedidos del usuario
+         (slice 24): el destino ejerció en el verano del fin del
+         préstamo — el diario del arranque lo anuncia con su precio y
+         league.js aplica el ingreso en la caja y la bolsa de fichajes.
+         La composición no sabe nada de dinero: aquí solo viaja el
+         hecho factual. */
+      if (loanSales.length) payload.offseason.loanSales = loanSales;
       /* El mercado interior del verano (slices 10-11): los traspasos IA
          entre clubes para el diario del arranque — los tres de mayor media
          individuales y la cifra agregada del mercado. Nombres displayName'd
@@ -1926,6 +1967,11 @@ PCF.packboot = (() => {
     continueSeason,
     feedDB,
     alias: aliasClub,
+    /* La gramática plana de precios de la casa expuesta para la capa
+       runtime (slice 24): la opción de compra saliente se tasa en la
+       ventana de league.js con la misma fórmula exacta que la entrante
+       y el mercado — cero réplicas en el motor. */
+    marketPriceFlat,
     booted: () => booted,
     active: () => !!booted
   };

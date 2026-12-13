@@ -976,6 +976,54 @@ en  — leerlo antes de tocar el manager.
   descriptor estático de la composición (que no comparece en DATA
   post-boot); su arreglo honesto queda registrado como candidato en la
   cola del relevo.
+- `node tools/visual/smoke-cesiones-compra-saliente.mjs` — e2e del
+  SLICE 24 de ENTRE-TEMPORADAS (la OPCIÓN DE COMPRA EN LAS CESIONES
+  SALIENTES del usuario, la dirección del propietario — la pieza más
+  invasiva documentada en §6 del slice 21, 2026-12-14; medición y
+  diseño en §6 del documento con los instrumentos
+  mide-cesiones-compra-saliente.mjs node sobre la evolution.js viva y
+  mide-cesiones-compra-saliente-real.py sobre pcf7.db en la
+  perspectiva del propietario; 49/49 PASS, dos corridas con los
+  valores de la pieza bit a bit): el destino ejerce la opción
+  preacordada sobre el cedido que cuajó (loanfx +1 Y puerta hash
+  |optex| al 40%), el jugador se queda en propiedad allí y el precio
+  congelado entra en caja y presupuesto en el arranque — espejo
+  simétrico de sign(). El arco se elige por ESCANEO PREVIO de
+  semillas en node (las tres puertas componen ~6% por jugador; no
+  todo club tiene sujeto natural): Real Zaragoza 2000/01 — Roberto
+  Acuña (Q353234: copts 34 · fx +1 · optex 11) ejerce y se queda en
+  el Real Murcia por 280; Gary Sundgren (Q1336530: copts 45 · fx −1 ·
+  optex 32) es el control «no cuajó» natural. Verificación
+  pre-registrada al pie de la letra: (1) la puerta hash |copts|
+  exacta en la ventana — la opción comparece en los candidatos que la
+  pasan y ninguno más— y el precio congelado exacto contra la
+  recomputación independiente (marketPriceFlat replicada con hashStr
+  *131, la gramática única expuesta en la API de packboot); (2) la
+  cláusula visible en la superficie ANTES de aceptar — la protección
+  es la decisión informada; (3) la marca loanOpt exacta en S.loanOut
+  y horneada en payload.userLoans; (4) el ejercicio exacto: fuera de
+  la plantilla y de userLoans, una sola venta factual en
+  offseason.loanSales con precio y club, caja = career.money + precio
+  al euro, presupuesto = startBudget + precio, línea de ledger
+  factual, noticia del diario con el precio en presentación de época
+  y la fila pintada con su signo en la vista de Caja; (5) los tres
+  controles negativos vuelven EXACTOS contra la oráculo loanfx — fx
+  −1 con opción (vuelve aunque el destino querría), fx +1 con puerta
+  optex fallida sintético (vuelve porque el destino no se mueve),
+  cesión seca sintética (el mundo pre-slice bit a bit)— y ningún
+  retornado arrastra metadatos transitorios; (6) save/load bit a bit
+  en los cuatro momentos; (7) i18n vivo de las cadenas en los 7
+  idiomas. OJO harness: (a) la oráculo de retorno replica toPackShape
+  y la career_phase del jugador real ES la del pack original cuando
+  existe — la cirugía de edad de la elegibilidad no la toca (Sundgren
+  veterano con edad operada desviaba 60 vs 66 hasta recomputar la
+  fase desde el origen; el hermano nunca lo veía porque Raúl es joven
+  natural); (b) los nombres sintéticos de los controles inyectados
+  deben ser únicos — la colisión los hace indistinguibles en la
+  conciliación; (c) la reproducibilidad es de la pieza, no de la caja
+  arrastrada: el motor simula resultados con Math.random y la
+  taquilla varía entre corridas — la exactitud se aserta por corrida
+  (caja = arrastrada + precio al euro), no entre corridas.
 - `node tools/visual/mide-cesiones-entrantes.mjs` — instrumento de
   medición del slice 17 (node sobre la evolution.js viva): para CADA
   club de la liga como usuario hipotético, la bolsa que comparecería

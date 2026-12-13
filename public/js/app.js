@@ -1649,7 +1649,9 @@
     if (!list.length) return '';
     const rows = list.map(x => `<div class="item"><div class="item__main">
       <div class="item__title">${esc(x.name)} · ${t(POS[x.pos] || x.pos)} · ${x.med}</div>
-      <div class="item__sub">${t('Cedido en el {club} — vuelve al final de la temporada', { club: x.loanToName || '' })}</div></div></div>`).join('');
+      <div class="item__sub">${(typeof x.loanOpt === 'number' && x.loanOpt > 0)
+        ? t('Cedido en el {club} — vuelve al final de la temporada; el destino tiene opción de compra de {n}', { club: x.loanToName || '', n: mMoney(x.loanOpt) })
+        : t('Cedido en el {club} — vuelve al final de la temporada', { club: x.loanToName || '' })}</div></div></div>`).join('');
     return `<div class="field" style="margin-top:14px"><span class="field__label">${t('Cedidos')}</span><div class="list">${rows}</div></div>`;
   }
 
@@ -2686,7 +2688,9 @@
       const rows = offers.map(o => {
         const pj = Math.round(o.share * (S().results || []).length);
         const fichaTxt = `${esc(o.name)} · ${t(POS[o.pos] || o.pos)} · ${o.med} · ${t('{n} años', { n: o.age })}`;
-        const destTxt = t('{pj} partidos esta temporada — destino: {club}', { pj, club: o.destName });
+        const destTxt = t('{pj} partidos esta temporada — destino: {club}', { pj, club: o.destName })
+          + (typeof o.optPrice === 'number' && o.optPrice > 0
+            ? ` · ${t('opción de compra de {n}', { n: mMoney(o.optPrice) })}` : '');
         const accion = o.refused
           ? `<span class="status status--bad">${t('No quiere salir cedido')}</span>`
           : o.accepted

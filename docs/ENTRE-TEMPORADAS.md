@@ -5183,6 +5183,202 @@ quiera jugar sueltas.
     magnitud menor que la TV en el modesto: no debería); (9) npm test,
     build, orphan-i18n.
 
+- **Slice 24 — La opción de compra en las cesiones SALIENTES del usuario
+  (la dirección del propietario que el slice 21 documentó como «la pieza
+  más invasiva»: canal de dinero hacia el usuario a través de la
+  transición más protección contra la herida pasiva — el Shawcross del
+  Manchester United, el Mikel San José del Liverpool): MEDICIÓN
+  EJECUTADA Y DISEÑO CERRADO (2026-12-14)**. Medición primero con el
+  instrumento versionado `tools/visual/mide-cesiones-compra-saliente.mjs`
+  — log íntegro en artifacts/mide-cesiones-compra-saliente.log; bloque A
+  de evidencia real vía `tools/visual/mide-cesiones-compra-saliente-real.py`
+  sobre pcf7.db en la PERSPECTIVA DEL PROPIETARIO (la pieza hermana del
+  bloque A del slice 21, que medía desde el receptor).
+
+  Medición real (bloque A — la era en pcf7.db):
+  · **QS1 — la conversión joven existe a magnitud EN LA DIRECCIÓN DEL
+    JUEGO**: las cesiones de ≤23 de la era convierten al 6.2% (1995-2004)
+    y 9.0% (2005-2014); por dirección: bajada de división 7.1%
+    (n=434/6148 — la dirección exacta del usuario de Primera, que cede a
+    la bolsa de plata), entre-no-primera 5.9% (la del grande en plata),
+    intra-primera 13.5%. El mecanismo es textura de la era, no rareza.
+  · **QS2 — la frecuencia honesta es la del verano excepcional**: el 86%
+    de los veranos-propietario con conversión tienen exactamente UNA, el
+    11% dos, el 3% tres o más (1291 conversiones en 1097 veranos). Con el
+    tope de dos cesiones del slice 16 la textura se acota sola: la
+    mayoría de los veranos nadie ejerce nada — el ejercicio es el
+    acontecimiento, no la exacción anual.
+  · **QS3 — la herida es real y es de futbolista, no de precio**: el
+    convertido juega mediana 23 partidos/temporada en la etapa en
+    propiedad (p25 14, p75 31), el 60% rinde de titular real (20+
+    partidos) y el 24% de las conversiones son la herida plena (titular
+    de primera perdido). Los casos de la era en la dirección del juego:
+    Shawcross 20 United→Stoke 2007 (375 partidos en propiedad), Ben Mee
+    22 City→Burnley 2011 (332), Mikel San José 20 Liverpool→Athletic
+    2009 (279), Nathan Dyer 22 Southampton→Swansea 2009 (281), Leon
+    Britton 20 West Ham→Swansea 2002 (270). El propietario perdía al
+    chico de verdad — y lo firmó en el contrato de cesión.
+  · **QS4 — el volumen de textura en La Liga**: 2.6 conversiones jóvenes
+    por verano sobre 26.3 cesiones (9.7%) — mecanismo de cada verano en
+    el mundo, raro para cada club.
+
+  Medición del mundo del juego (bloques B/C/D — semilla 2000/01, los 20
+  clubes como usuarios hipotéticos, gramática del slice 16 replicada):
+  · **El censo cedible estructural**: 79 jugadores ≤23 en rotación/vacío
+    con destino honesto (mediana med 65, pot 72, edad 21); el precio
+    preacordado congelado cae en el suelo 280 de la gramática plana en el
+    94.9% — exactamente la textura de la era ya medida en la dirección
+    entrante: la opción era modesta PORQUE el chico no estaba probado.
+    Las perlas (pot − med ≥ 10) son el 15.2% — la población de la herida.
+  · **La magnitud del canal**: un ejercicio al precio mediano 280
+    equivale al 40.7% del presupuesto de fichajes mediano del propietario
+    y a 0.41× la televisión de una temporada entera del modesto — canal
+    de magnitud cuando ocurre, raro por construcción (QS2): el premio
+    del verano excepcional, no un goteo.
+  · **La señal del que cuajó es el loanfx, no el gap de fuerza**: el gap
+    media-a-la-vuelta menos fuerza del destino es +21 de mediana y las
+    reglas de gap disparan al 100% — la bolsa de destinos es
+    estructuralmente mucho más débil que el cedido (el filtro del slice
+    16 lo garantiza: el destino encaja para que el chico JUEGUE). La
+    única señal honesta de la cesión que cuajó es el ajuste loanfx +1
+    (los minutos le sentaron bien) — la evidencia de la era dice lo
+    mismo: el convertido JUEGA (mediana 23 partidos).
+  · **La regla medida reproduce la era por construcción**: ejerce si
+    loanfx = +1 Y la puerta hash del destino al 40% — frecuencia
+    condicional medida 15.2% por cesión con opción; compuesta con la
+    puerta de existencia de la opción (50%, la mitad seca de la casa):
+    7.6% incondicional por cesión aceptada — contra el 7.1% medido de la
+    era en la dirección de bajada, reproducción casi exacta sin un solo
+    parámetro ajustado a posteriori (las puertas son las de la familia).
+  · **La herida económica es pequeña en unidades internas** (mediana 0,
+    p90 0, máx 80 — el suelo domina y el crecimiento joven no supera el
+    breakeven de la curva plana en un año): la herida real no es el
+    precio, es perder al futbolista que se hace titular — exactamente la
+    textura medida de la era (Shawcross), y la protección honesta es la
+    decisión informada al firmar la cesión, no un precio imposible.
+  · **El grande descendido tiene destinos intra-división honestos**
+    (bloque D: los 4 más fuertes de la semilla tienen pool completo) —
+    la pieza cubre la plata con la misma gramática, sin degradación.
+
+  DISEÑO CERRADO v1 — espejo exacto de la gramática entrante del slice
+  21 con la implementación minimalista de la casa (censo y estado en la
+  marca, cero gramática nueva en la transición; el dinero aplica en el
+  arranque, no en la composición):
+
+  · **La opción nace en la oferta saliente, congelada y visible — espejo
+    de la entrante**: en loanOffers() cada candidato que supera la
+    puerta hash `EV.hash(semilla + '|copts|' + añoDeLaCesión) % 100 < 50`
+    — semilla loanSeedOf(p), la disciplina de identidad de la casa;
+    añoDeLaCesión = contractTargetYear(), el año de la temporada cedida,
+    misma disciplina de año que la entrante; espacio de tirada propio
+    |copts| sin colisión con el |copt| entrante ni con ninguna otra
+    voluntad del mundo— transporta el precio preacordado congelado
+    `marketPriceFlat(med, qid||raw)` a la media de HOY del momento de la
+    oferta. Sin opción en la oferta no hay compra en v1: la cesión seca
+    es la mitad de la textura (el destino que no negocia salida existe —
+    espejo del dueño que no negociaba en la entrante).
+  · **La gramática de precio no se duplica**: marketPriceFlat vive en la
+    capa económica (packboot) y se expone en su API — league.js la
+    consume como consumen el mercado y la bolsa entrante, cero réplicas
+    en el motor.
+  · **LA PROTECCIÓN ES LA DECISIÓN INFORMADA — el centro del diseño**:
+    la fila de la ventana muestra la cláusula ANTES de aceptar — «opción
+    de compra de {n}» en la presentación de época, mismo patrón de
+    superficie que la entrante— de modo que el usuario sabe exactamente
+    a qué precio puede perder a la perla si explota: aceptar es firmar
+    la cláusula a sabiendas (el Shawcross de la era se firmó igual) y
+    pasar es quedarse al chico en el banquillo. La herida pasiva del
+    relevo queda cerrada por construcción: nada se pierde sin decisión
+    informada del usuario, y el ejercicio posterior es contractual —
+    como en la entrante, donde el propietario tampoco puede negarse.
+    No hay renegociación en v1: preacordado por construcción.
+  · **La marca viaja en la decisión persistida, cero estado paralelo**:
+    la entrada de S.loanOut transporta `loanOpt` con el precio congelado
+    cuando la hay — carry → desvío → payload.userLoans, horneado en el
+    payload: save/load gratis, ausencia en legados = cesión seca (el
+    mundo de hoy, migración cero). El bloque «Cedidos» de Plantilla lo
+    muestra durante la cesión — la sublínea honesta: el destino tiene
+    opción de compra de {n}.
+  · **El ejercicio vive en la transición de vuelta — el verano del fin
+    del préstamo** (el marco medido de la era: el 86% de las
+    conversiones arranca en 0-1 años). En el punto exacto del retorno de
+    prevLoans de la casa: para cada entrada con loanOpt, si
+    userLoanAdj(seed, loanYear) = +1 —los minutos le sentaron bien: la
+    señal medida— Y `EV.hash(seed + '|optex|' + loanYear) % 100 < 40`
+    —la voluntad y los medios del destino, deterministas, espacio
+    propio— el destino ejerce: el jugador NO se re-inyecta en la
+    conciliación (deja de ser del usuario por la vía arquitectónica de
+    siempre: fuera del input, fuera de mine — la absorción espejo de la
+    compra entrante) y la venta viaja al arranque en
+    payload.offseason.loanSales = [{name, toName, price}]. No ejercer es
+    el default pasivo exacto: la vuelta normal del slice 16 sin una coma
+    tocada — el loanfx se aplica igual porque la temporada cedida cuenta
+    lo que contó, ejerzan o no.
+  · **El canal de dinero aplica en el arranque, no en la transición —
+    la implementación minimalista**: la composición no sabe nada de
+    dinero (la economía es de la capa packboot/league por arquitectura)
+    y la gramática de la transición no se toca. En el arranque de la
+    temporada nueva league.js consume offseason.loanSales y por cada
+    venta: suma el precio al presupuesto de fichajes Y lo ingresa en la
+    caja por el ledger factual — espejo exacto y simétrico de sign(),
+    que descuenta los dos— con la línea «Traspaso de {name}» visible en
+    Caja con su signo positivo (la lección del slice 23: el canal
+    invisible en superficie sería una herida honesta) y la noticia
+    factual del diario con el precio en presentación de época: el
+    usuario se entera de todo, siempre — «{name} se queda en propiedad
+    en el {club}: ejercen la opción de compra y el club ingresa {n}
+    millones.» El total aplicado arrastra en career.money por la vía de
+    siempre: el snapshot del cierre ya lo recoge porque el dinero entró
+    en la caja viva durante la temporada.
+  · **La noticia del presupuesto no se toca** — la directiva aprueba lo
+    suyo y la venta comparece como lo que es, un ingreso por traspaso
+    con su línea propia: la disciplina factual de la casa, sin maquillar
+    agregados.
+  · **Lo que NO es v1** (documentado, no implementar): recompra del
+    usuario (volver a comprar a la perla vendida — mecánica de mercado
+    futura, no de esta pieza), negociación del precio o cesión sin
+    cláusula cuando el destino la exige (el take-it-or-leave-it es la
+    textura cerrada — la negociación es otra feature), recomposición del
+    vendido en la plantilla real del destino dentro de la composición
+    (el destino es abstracto para el usuario de Primera y en la plata la
+    visibilidad intra-liga se limpia sola en la rederivación —
+    degradación honesta: el vendido deja el mundo del usuario como
+    cualquier jugador del mundo no modelado), conversión de las cesiones
+    IA-IA (la textura invisible documentada del slice 21 — candidata
+    propia de la cola), ejercicio con loanfx 0 o −1 (la cesión de
+    rodaje no convence a nadie: v1 solo ejerce el que cuajó — la
+    mediana silenciosa de la era también volvía), y fee de cesión (sin
+    censo honesto en la fuente — Q0 del slice 21).
+  · **Verificación pre-registrada para el harness** (harness propio
+    `tools/visual/smoke-cesiones-compra-saliente.mjs`): (1) la ventana
+    transporta la opción exactamente en los candidatos que pasan la
+    puerta hash |copts| recomputada independientemente en node y ninguno
+    más — precio exacto marketPriceFlat(med, qid||raw) congelado; (2) la
+    superficie muestra la cláusula antes de aceptar y el control
+    negativo sin opción no la muestra; (3) la aceptación transporta
+    loanOpt exacto en S.loanOut y la ida lo hornea en payload.userLoans
+    — save/load bit a bit durante la cesión; (4) el bloque Cedidos de
+    Plantilla muestra la cláusula durante la cesión; (5) LA VUELTA CON
+    EJERCICIO — el candidato del harness elegido por las tres tiradas
+    recomputadas en node (puerta |copts|, loanfx +1, puerta |optex| —
+    cirugía de elegibilidad guiada por el oráculo de tiradas, sin
+    teatro): el jugador NO está en la plantilla nueva ni en userLoans,
+    la caja es exactamente la arrastrada + precio, el presupuesto es
+    exactamente el de partida + precio, la línea de ledger factual
+    comparece con su signo en la vista de Caja y la noticia lleva el
+    precio en presentación de época; (6) los controles negativos de la
+    vuelta: el cedido con loanfx ≠ +1 vuelve aunque la puerta |optex|
+    pase, el de puerta fallida vuelve aunque loanfx sea +1 y el de
+    cesión seca vuelve siempre — exactamente como antes del slice,
+    verificado bit a bit contra el oráculo de medias; (7) save/load bit
+    a bit post-ejercicio y cero metadatos transitorios en el save; (8)
+    reproducibilidad bit a bit entre dos corridas del harness propio
+    (la lección registrada del slice 23); (9) i18n vivo en los 7 idiomas
+    sin huérfanas; (10) regresiones del área verdes sin adaptar
+    oráculos: familia cesiones (6), invierno, mercado, yoyo,
+    permanencia, entretemporada (4), grabación, fuerza-jugada,
+    economia-segunda, economia-comercial; npm test, build, orphan-i18n.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -5695,6 +5891,124 @@ del oráculo exige reconstruir la cadena de composición (el descriptor
 no comparece en DATA post-boot) y queda registrado como candidato de
 higiene — precedente de casa: smoke-mediaflag documentado como
 desactualizado en AGENTS.md.
+
+ La opción de compra en las cesiones SALIENTES del
+usuario quedó IMPLEMENTADA el 2026-12-14 con el slice 24 — la primera
+pieza de la cola del relevo, la más invasiva documentada en §6 del
+slice 21: canal de dinero hacia el usuario a través de la transición
+más protección contra la herida pasiva. MEDICIÓN
+(tools/visual/mide-cesiones-compra-saliente-real.py sobre pcf7.db en
+la perspectiva del propietario — la pieza hermana del bloque A del
+slice 21, que medía desde el receptor— +
+tools/visual/mide-cesiones-compra-saliente.mjs sobre la evolution.js
+viva, logs en artifacts/): la conversión joven existe a magnitud en
+la dirección del juego (las cesiones de ≤23 de la era convierten al
+7.1% en la bajada de división — la dirección exacta del usuario de
+Primera, que cede a la bolsa de plata—, al 5.9% entre-no-primera y al
+13.5% intra-primera), la frecuencia honesta es la del verano
+excepcional (el 86% de los veranos-propietario con conversión tienen
+exactamente UNA, el 11% dos), la herida es de futbolista y no de
+precio (el convertido juega mediana 23 partidos por temporada en la
+etapa en propiedad; los casos de la era en la dirección del juego:
+Shawcross 20 United→Stoke 2007 —375 partidos en propiedad—, Ben Mee
+22 City→Burnley 2011 —332—, Mikel San José 20 Liverpool→Athletic
+2009 —279—: el propietario perdía al chico de verdad, y lo firmó en
+el contrato de cesión) y el volumen de textura en La Liga es de 2.6
+conversiones jóvenes por verano — mecanismo de cada verano en el
+mundo, raro para cada club. En el mundo del juego: el precio
+preacordado cae en el suelo 280 de la gramática plana en el 94.9% de
+los casos — exactamente la textura de la era: la opción era modesta
+PORQUE el chico no estaba probado—, la magnitud del canal es honesta
+(un ejercicio al precio mediano equivale al 40.7% del presupuesto de
+fichajes mediano del propietario — canal de magnitud cuando ocurre,
+raro por construcción: el premio del verano excepcional, no un
+goteo), la señal del que cuajó es el loanfx y no el gap de fuerza
+(la bolsa de destinos es estructuralmente más débil que el cedido por
+el filtro del slice 16 — el gap dispararía al 100%; la única señal
+honesta es que los minutos le sentaron bien, y la evidencia de la era
+dice lo mismo: el convertido JUEGA) y la regla medida reproduce la
+era por construcción sin un solo parámetro ajustado a posteriori:
+7.6% incondicional compuesto contra el 7.1% medido de la era en la
+dirección de bajada. IMPLEMENTACIÓN minimalista de la casa, espejo
+exacto de la gramática entrante del slice 21: la opción nace en la
+oferta saliente congelada y visible (puerta hash |copts| al 50% por
+identidad+año — la mitad seca de la casa—, precio marketPriceFlat(med
+de HOY, semilla) con la gramática expuesta en la API de packboot —
+cero réplicas en el motor—, y la cláusula comparece en la ventana
+ANTES de aceptar: la protección es la decisión informada, no el
+precio imposible — el usuario sabe exactamente a qué precio puede
+perder a la perla si explota, y aceptar es firmar la cláusula a
+sabiendas como se firmó el Shawcross de la era), la marca loanOpt
+viaja en la decisión persistida S.loanOut → carry → desvío →
+payload.userLoans (cero estado paralelo, save/load gratis, ausencia
+en legados = cesión seca, migración cero), el ejercicio vive en la
+transición de vuelta — el verano del fin del préstamo, el marco
+medido de la era: el 86% de las conversiones arranca en 0-1 años—
+(la entrada con loanOpt y loanfx +1 Y la puerta del destino hash
+|optex| al 40%: el jugador NO se re-inyecta en la conciliación — la
+absorción espejo de la compra entrante, fuera del input fuera de
+mine— y la venta viaja en offseason.loanSales), el dinero aplica en
+el arranque y nunca en la composición (suma al presupuesto de
+fichajes Y entra en la caja por el ledger factual — espejo exacto y
+simétrico de sign()—, con la línea visible en Caja con su signo
+positivo y la noticia factual del diario con el precio en
+presentación de época: el usuario se entera de todo, siempre) y no
+ejercer es el default pasivo exacto — la vuelta de siempre sin una
+coma tocada, el loanfx se aplica igual porque la temporada cedida
+cuenta lo que contó. Harness propio
+tools/visual/smoke-cesiones-compra-saliente.mjs — 49/49, 0 errores
+JS, dos corridas con los valores de la pieza bit a bit (la caja
+arrastrada varía entre corridas por el ruido de temporada
+preexistente del motor — los resultados se simulan con Math.random;
+la pieza en sí es exacta en cada corrida: la caja es career.money +
+precio al euro en ambas, el presupuesto startBudget + precio, las
+decisiones y los retornos idénticos): escaneo previo de semillas en
+node eligiendo el arco (Real Zaragoza 2000/01 — Roberto Acuña copts
+34 · fx +1 · optex 11 ejerce; Gary Sundgren copts 45 · fx −1 · optex
+32 es el control «no cuajó» natural), la puerta |copts| exacta en la
+ventana (la opción comparece en los candidatos que la pasan y ninguno
+más), el precio congelado exacto contra la recomputación independiente
+con hashStr *131 replicada, la cláusula visible antes de aceptar en
+la superficie, la marca exacta en S.loanOut y horneada en el payload,
+el bloque Cedidos mostrando la cláusula durante la cesión conservando
+el texto honesto de la vuelta, el ejercicio exacto (Acuña se queda
+en el Real Murcia por 280: fuera de la plantilla y de userLoans, una
+sola venta en offseason.loanSales con su precio y su club factual,
+caja y presupuesto exactos, línea de ledger factual con el importe,
+noticia con el precio en época y la fila pintada con su signo en la
+vista de Caja) y los tres controles negativos volviendo EXACTOS
+contra la oráculo loanfx (Sundgren fx −1 — vuelve aunque el destino
+querría—, el sintético con puerta optex fallida — vuelve porque el
+destino no se mueve—, el sintético sin cláusula — el mundo pre-slice
+bit a bit—), sin metadatos transitorios en los retornados (ni loanOpt
+ni loanTo sobreviven la re-inyección), save/load bit a bit en los
+cuatro momentos e i18n vivo de las cuatro cadenas en los 7 idiomas.
+Lecciones registradas del propio harness: la oráculo de retorno
+replica toPackShape y la career_phase del jugador real ES la del pack
+original cuando existe — la cirugía de edad de la elegibilidad no la
+toca (el harness hermano nunca lo veía porque Raúl es joven natural;
+descubierto al desviar Sundgren 60 vs 66 y corregido recomputando la
+fase desde el origen), y los nombres sintéticos de los controles
+inyectados deben ser únicos — la colisión los hace indistinguibles en
+la conciliación. Regresiones del área TODAS verdes sin adaptar
+oráculos: smoke-cesiones 43/43, smoke-cesiones-entrantes 56/56,
+smoke-cesiones-usuario 64/64 (su aceptador Raúl pasa la puerta copts
+pero tiene fx −1 — la vuelta es bit a bit la de antes por
+construcción; y la sublínea de la opción en el bloque Cedidos
+conserva el literal «vuelve al final de la temporada»: la vuelta es
+la norma, la opción la excepción — honesta y compatible con la
+aserción del hermano), smoke-cesiones-segunda 61/61,
+smoke-cesiones-compra 63/63 con la rama condicional verde (el conteo
+total varía en uno según la presencia del Málaga en la élite compuesta
+— artefacto de conteo del condicional ya documentado en el propio
+harness, ambas rutas verdes), smoke-cesiones-visibles 46/46,
+smoke-invierno 50/50, smoke-mercado 51/51, smoke-yoyo 39/39,
+smoke-permanencia-segunda 54/54, smoke-entretemporada 13/13,
+smoke-entretemporada-multiple 28/28, smoke-entretemporada-ascensos
+40/40, smoke-entretemporada-cantera 24/24, smoke-grabacion verde,
+smoke-fuerza-jugada 23/23, smoke-economia-segunda 25/25,
+smoke-economia-comercial 24/24 y smoke-i18n-economia verde; npm test
+18/18, build y orphan-i18n limpios.
 
 ## 8. Riesgos y límites conocidos
 

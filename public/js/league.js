@@ -719,6 +719,30 @@ PCF.league = (() => {
           { name: r.name, club: r.fromName }, 'Club');
       });
     }
+    /* Las ventas por opción de compra de los cedidos del usuario (slice
+       24): el destino ejerció en el verano del fin del préstamo y el
+       dinero aplica AQUÍ, en el arranque — la composición no sabe nada
+       de dinero y la gramática de la transición no se tocó. Espejo
+       exacto y simétrico de sign(): el precio suma al presupuesto de
+       fichajes Y entra en la caja por el ledger factual, visible en la
+       vista de Caja con su signo — el canal invisible sería una herida
+       honesta (la lección del slice 23). La noticia del diario lleva el
+       precio en presentación de época: el usuario se entera de todo,
+       siempre. La aplicación es parte de la construcción del estado
+       inicial de la temporada — determinista, una sola vez, save/load
+       gratis porque el dinero ya vive en el estado. */
+    if (D.offseason && Array.isArray(D.offseason.loanSales)) {
+      D.offseason.loanSales.forEach(x => {
+        if (!x || !(x.price > 0)) return;
+        S.budget += x.price;
+        ledger('Traspaso de {name} tras ejercerse la opción de compra', { name: x.name }, x.price);
+        const nprice = (window.PCF && PCF.mgr && PCF.mgr.get('euros'))
+          ? Math.round(x.price * PCF.moneyEraK() / 166.386 * 10) / 10
+          : fmt(Math.round(x.price * PCF.moneyEraK()));
+        addNews('{name} se queda en propiedad en el {club}: ejercen la opción de compra y el club ingresa {n} millones.',
+          { name: x.name, club: x.toName, n: nprice }, 'Club');
+      });
+    }
     if (Array.isArray(D.loanMarket) && D.loanMarket.length) {
       addNews(D.loanMarket.length === 1
         ? 'Un club ofrece un cedido al {u} para esta temporada: la oferta está en Decisiones hasta el mercado de invierno.'
@@ -1780,10 +1804,26 @@ PCF.league = (() => {
       if (!pool.length) return;
       const dest = loanDestFor(p, pool, seasonYear);
       if (!dest) return;
+      /* La opción de compra saliente (slice 24 — diseño cerrado en
+         ENTRE-TEMPORADAS §6, espejo exacto de la entrante del slice 21):
+         la mitad de las ofertas por puerta hash de identidad+año de la
+         cesión con semilla propia |copts| transporta el precio
+         preacordado congelado — marketPriceFlat a la media de HOY, la
+         gramática plana de la casa consumida de la capa económica sin
+         duplicarla. La cláusula comparece en la superficie ANTES de
+         aceptar: la protección contra la herida pasiva es la decisión
+         informada — aceptar es firmar la cláusula a sabiendas. Sin
+         opción en la oferta no hay compra en v1: la cesión seca es la
+         mitad de la textura (el destino que no negocia salida existe). */
+      const EVH = window.PCF && PCF.evolution && typeof PCF.evolution.hash === 'function' ? PCF.evolution.hash : null;
+      const MPF = window.PCF && PCF.packboot && typeof PCF.packboot.marketPriceFlat === 'function' ? PCF.packboot.marketPriceFlat : null;
+      const seed = loanSeedOf(p);
+      const conOpt = EVH && MPF && EVH(seed + '|copts|' + targetYear) % 100 < 50;
       out.push({
         id: p.id, key, name: p.name, pos: p.pos, med: p.med, age: p.age,
         pot: p.potential || p.med, share,
         destId: dest.id, destName: dest.name, destStr: dest.strength,
+        ...(conOpt ? { optPrice: MPF(p.med, seed) } : {}),
         accepted: S.loanOut.some(x => x.key === key),
         refused: S.loanRefused.includes(key),
       });
@@ -1828,6 +1868,11 @@ PCF.league = (() => {
       key: offer.key, name: offer.name,
       to: offer.destId, toName: offer.destName, toStr: offer.destStr,
       year: contractTargetYear(),
+      /* La cláusula firmada (slice 24): el precio preacordado congelado
+         viaja en la decisión persistida — cero estado paralelo, la
+         verdad única dentro del save, misma disciplina que la marca
+         loanOpt de la entrante. */
+      ...(typeof offer.optPrice === 'number' && isFinite(offer.optPrice) && offer.optPrice > 0 ? { loanOpt: offer.optPrice } : {}),
     });
     addNews('{name} saldrá cedido al {club} al final de la temporada en busca de los minutos que no tenía aquí.', { name: offer.name, club: offer.destName }, 'Club');
     return true;
