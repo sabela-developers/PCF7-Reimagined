@@ -1,3 +1,114 @@
+## RELEVO — SLICE 15 MEDIDO Y DISEÑO CERRADO, CERO MOTOR (2026-12-13 madrugada IV, ~03:55)
+
+ESTADO EN UNA LÍNEA: la tanda de reputación está TERMINADA según su
+mandato — medición con instrumento versionado + inventario honesto +
+diseño cerrado documentado en docs/ENTRE-TEMPORADAS.md (slice 15 en §6,
+epílogo §7 actualizado), sin UNA línea de motor. El cierre va en un
+commit atómico de esta misma tanda (la cabeza nueva tras `dc5b3c0`; ver
+`git log --oneline -3` al relevar). La sesión paralela de alineación
+sigue cerrada: no hubo edits frescos suyos (último mtime ~02:55, de la
+implementación del slice 14).
+
+LO QUE QUEDA HECHO, en orden:
+1. **Inventario honesto de superficies** (verificado en código):
+   fichajes (`sign()` transaccional pura — el Numancia puede fichar a
+   Figo hoy) y renovaciones (el `refusalPct(age)` del slice 14 solo mira
+   edad) son los únicos CONSUMIDORES REALES de v1. Empleados/ojeos son
+   aspiracionales menores; directiva y cambio de club del míster NO
+   existen como features; economía/taquilla/presupuesto YA derivan de
+   plantilla/resultados (doble conteo); Europa por nombre sería
+   anti-deportivo. Justificación de la asimetría usuario↔IA: la plantilla
+   del club IA ES su verdad completa; solo el usuario diverge de la suya
+   por la gestión del míster.
+2. **Instrumento versionado `tools/visual/mide-reputacion.mjs`** —
+   composición real de 10 años por evolveStep + oráculo intl, arquetipos
+   de carrera reproducibles, calibración sobre el mercado real 2000/01.
+   11/11 checks, 0 fallos. Resultados clave:
+   · Escala viva [52-84], mediana ~60. Regresión real del arranque
+     (pp × strength, 17 clubes): 0.45 posiciones/punto; fuerza implícita
+     pos 1→82.2, pos 9→64.3, pos 17→46.4; Segunda devalúa −13.
+   · La candidata de EXCESO condenada por la propia medición (penaliza
+     el techo: el campeón sostenido no puede superar pos 1). La de BLEND
+     es la implementación: `rep = 0.5·S + 0.5·(R_hist + bonusTitulos)`,
+     halflife 2.5, bonus liga +2/copa +1.5/europea +3/liga2 +1.
+   · Arquetipos tras 8 años: campeón 83.4, proyecto 77.1, irregular
+     77.1, yo-yo 59.8, menor 58.9. K1 (misma plantilla s68): separación
+     13.8 puntos mérito vs fracaso — la memoria es señal, no ruido.
+   · Arranque T0 sin estado nuevo (blend con pp real del pack):
+     Deportivo 80.1, Barcelona 79.0, Madrid 76.1, Málaga 60.8,
+     Numancia 49.2, ascendidos en su plantilla.
+   · Consumidor fichajes `pct = clamp(50 + 4·dif + nivel, 3, 97)`:
+     Madrid 69% / Málaga 11% / Numancia 3% en el top-12 real. LA
+     FANTASÍA MEDIDA: el Málaga tras proyecto coronado pasa 11% → 68%
+     (Figo 3% → 60%). Renovaciones: factor `clamp(1+(med−rep)/25,.5,2)` —
+     crack med 88 en rep 60 rechaza 12% vs 7% en rep 82; veterano 33%
+     vs 14%.
+3. **Diseño cerrado escrito en §6 antes de cualquier motor**: fórmula
+   exacta parametrizada, consumidores v1 acotados (voluntad en fichajes
+   con tirada `|sign-dec|` y repOrigen transportada en el derive;
+   modulación del refusalPct del slice 14), qué NO es v1 (directiva,
+   cambio de club, negociación salarial, caja IA, Europa por nombre…),
+   verificación futura con harness propio ya especificada.
+
+VERIFICACIÓN DE CIERRE (tanda sin runtime — no procedían harnesses visuales):
+- `node tools/visual/mide-reputacion.mjs` — **11/11, exit 0** (el log de
+  la pasada final quedó en tools/_mide-rep.log, scratch no commiteado).
+- `npm test` — **18/18**. `npm run build` — OK. `node tools/_orphan-i18n.mjs`
+  — sin hallazgos (1561 claves).
+- No se tocó public/ ni un solo archivo de runtime: el commit es
+  instrumento + documentación, como hizo 7d5e70e para el slice 14.
+
+ARCHIVOS DE LA TANDA (commit selectivo, nunca arrastrar el scratch):
+`tools/visual/mide-reputacion.mjs`, `docs/ENTRE-TEMPORADAS.md`,
+`docs/PENDIENTE-PANTALLAS.md`.
+
+DROPS DEL USUARIO: comprobado C:/Users/jquin/Downloads al cierre. Nada
+nuevo posterior a las láminas webp de staff del 2026-12-12 22:50-23:02;
+el CodeBridgeSender del 13/12 00:37 sigue siendo ajeno al juego.
+
+COLA EN ORDEN ESTRICTO PARA LA PRÓXIMA SESIÓN:
+1. **IMPLEMENTAR el slice 15 de reputación** — el diseño está cerrado
+   en ENTRE-TEMPORADAS.md §6 (leerlo entero antes de tocar nada). Piezas:
+   a) gramática de reputación derivada en evolution.js (o módulo propio:
+      la fórmula exacta está especificada, con la inversa de la regresión
+      medida 64.3/(9−pos)/0.45, halflife 2.5, DELTA2=13, bonus de títulos);
+   b) repOrigen transportada en las entradas del mercado en el derive de
+      packboot (strengthOfSquad del club vendedor en el pack vivo — mismo
+      patrón de derivación cableada del slice 11);
+   c) consumidor de fichajes: tirada `|sign-dec|` por identidad+temporada
+      con la UI del slice 14 como modelo (respuesta visible, rechazo
+      persistido sin re-intento);
+   d) consumidor de renovaciones: factor `clamp(1+(med−rep)/25,0.5,2)`
+      sobre el refusalPct existente — nada más cambia de la gramática;
+   e) visibilidad informativa del prestigio (recomendación del diseño:
+      pantalla de club con desglose plantilla/memoria/títulos — decidir
+      en la implementación);
+   f) harness propio `tools/visual/smoke-reputacion.mjs` con la batería
+      ya especificada en el diseño (T0 exacto contra oráculo,
+      determinismo, persistencia del rechazo, proyecto coronado abre el
+      mercado, save/load re-deriva idéntico, i18n vivo) + regresión con
+      smoke-renovaciones/contratos/entretemporada.
+   OJO: la oráculo node para los cables es la propia fórmula — el
+   instrumento mide-reputacion.mjs la tiene implementada tal cual.
+2. **Después, las cesiones del/hacia el usuario (pieza 2)**: releer el
+   diseño del slice 13 y reconciliarlo con el slice 14 (consume el mismo
+   estado contractual vivo) Y ahora con la voluntad de reputación del
+   slice 15 — el cedido también debería mirar el destino deportivo.
+3. El yo-yo estructural de división no observada sigue siendo deuda de
+   calidad acotada, solo cuando las superficies anteriores cierren.
+
+OJO OPERATIVO:
+- El vite de 5194 no se usó en esta tanda (cero runtime). Si al relevar
+  no responde o sirve media/staff como text/html, matar solo el node
+  vite DE ESTE proyecto y relanzar `npx vite --port 5194 --strictPort`.
+- Scratch sin commitear en el árbol (`tools/_*`, `public/_preview_nuevo.html`):
+  sigue sin ser nuestro — no borrar ni commitear.
+- La sesión paralela de alineación sigue cerrada; si resucita, su
+  territorio es alipro.html/visual de alineación. El slice 15 tocará
+  league.js/packboot/evolution — revisar mtimes antes de editar.
+
+---
+
 ## RELEVO — SLICE 14 IMPLEMENTADO Y VERIFICADO (2026-12-13 madrugada III, ~03:25)
 
 ESTADO EN UNA LÍNEA: el slice 14 del tronco mundo-vivo —la renovación de

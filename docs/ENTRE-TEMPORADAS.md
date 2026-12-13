@@ -3159,6 +3159,283 @@ quiera jugar sueltas.
   de motor es solo respetar la decisión persistida dentro de
   continueSeason.
 
+- **Slice 15 — Los consumidores reales de la reputación — MEDICIÓN
+  EJECUTADA Y DISEÑO CERRADO, SIN UNA LÍNEA DE MOTOR** — la segunda
+  deuda viva del epílogo §7: «la reputación sin consumidores reales».
+  La deuda nació de la decisión documentada en evolution.js al crear el
+  objeto career: «La reputación NO está: nada la consumiría aún y el
+  estado sin consumidor es mentira en reposo». MEDICIÓN PRIMERO con el
+  instrumento versionado `tools/visual/mide-reputacion.mjs` (composición
+  real de 10 años por evolveStep + arquetipos de carrera reproducibles —
+  no toca el juego) + inventario honesto de TODAS las superficies
+  verificado en el código. DISEÑO CERRADO documentado aquí ANTES de
+  implementar, según el protocolo del tronco: esta tanda no lleva NI
+  UNA línea de motor.
+
+  Inventario honesto de superficies (verificado en el código,
+  2026-12-13 madrugada IV):
+
+  · **Fichajes del usuario — CONSUMIDOR REAL principal.** `sign()` en
+    league.js es transaccional pura: precio, presupuesto/caja,
+    duplicado — no hay voluntad del futbolista ni del club vendedor.
+    Consecuencia medible en el arranque: el Numancia puede fichar a
+    Luís Figo del Real Madrid si le llega el dinero, algo imposible en
+    el fútbol real. Estado ya disponible: med/age del jugador, club de
+    origen identificable por la entrada del mercado (el pack vivo tiene
+    la plantilla de cada club IA — su fuerza es derivable con la misma
+    `strengthOfSquad` del slice 11, exacta contra el registro), la
+    plantilla viva del usuario en runtime y el career.history/palmares
+    persistido. Señal que falta: solo la regla de decisión. Nada de
+    estado nuevo.
+  · **Renovaciones de jugadores — CONSUMIDOR REAL.** El slice 14
+    introdujo la voluntad player-side determinista `|rnw-dec|`, pero su
+    `refusalPct(age)` depende SOLO de la edad: un crack de 26 años en el
+    colista tiene exactamente la misma voluntad de quedarse que en el
+    campeón — la mentira que la reputación cierra. Estado disponible:
+    med del jugador, reputación derivable del club. Señal que falta:
+    solo la modulación.
+  · **Empleados/candidatos — aspiracional menor.** El mercado de
+    candidatos se materializa al fichar sin voluntad del empleado.
+    Podría escalar la calidad de los candidatos con la reputación, pero
+    el impacto jugable es de segunda fila y los empleados no tienen
+    escala comparable (no hay med). NO es v1.
+  · **Ojeos/juveniles — aspiracional menor.** El juvenil de cantera
+    ajena entra por sign() sin voluntad. Mismo tratamiento que un
+    fichaje si acaso; no merece superficie propia en v1.
+  · **Directiva/confianza/empleo del míster — NO EXISTE la feature.**
+    No hay confianza, no hay despido del usuario, no hay expectativas.
+    La reputación sería input de esa feature entera — implementarla
+    «para la directiva» sin directiva sería otra mentira en reposo.
+    NO es v1; queda como la candidata natural a consumir reputación en
+    cuanto exista.
+  · **Economía/patrocinio/taquilla/presupuesto — PARCIALMENTE YA
+    EXISTE sin reputación.** El presupuesto del año siguiente escala
+    ×1.5/×1.25/×1.1/×1 por la posición final (packboot, memoria de una
+    temporada); la taquilla usa la posición viva en la tabla + appeal
+    del estadio + factor de división; tvIncome/startMoney/startBudget
+    del arranque YA derivan de la fuerza de la plantilla del club
+    elegido (`200 + userStrength·8` etc. — la economía inicial ES una
+    reputación implícita). Modularlas además por reputación sería doble
+    conteo de la misma señal. NO es v1.
+  · **Invitaciones europeas — NO es consumidor ni debe serlo.** La
+    clasificación europea es por mérito deportivo puro (1-4 ucl, 5-6
+    uefa). Europa por nombre sería anti-deportivo.
+  · **Cambio de club del míster — NO EXISTE nada.** Feature entera
+    propia (ofertas de otros clubes, carrera del míster multi-club).
+    Fuera de v1 salvo evidencia contraria — la medición no la aporta.
+  · **Mercado interior IA — YA TIENE su escala.** Los clubes IA usan
+    `strengthOfSquad` derivada del slice 11 para inquietud y casación.
+    El usuario está en cuarentena: no hay intersección.
+  · **Asimetría honesta usuario↔IA (justificación de diseño, no
+    defecto)**: los clubes IA se juzgan por su plantilla y les basta —
+    su plantilla ES su verdad completa porque no juegan partidos con
+    intención. El club del usuario es el único cuyos resultados divergen
+    de lo que su plantilla predice (por la gestión del míster — la
+    fantasía del juego), así que es el único que necesita memoria de
+    resultados. La memoria existe justo donde hace falta y en ningún
+    sitio más.
+
+  Medición ejecutada (cifras del instrumento, La Liga 2000/01 real):
+  · **Escala viva de comparación**: `strengthOfSquad` del mundo
+    compuesto a 10 años vive en [52, 84] — mediana 61→59, los grandes
+    76-84, los chicos pegados al suelo 52. El arranque separa 27 puntos
+    del Madrid (79) al Numancia/Oviedo (52). Es la regla de medir de
+    todas las comparaciones.
+  · **La evidencia fuerza↔posición es real pero rala**: regresión del
+    arranque (posición real T-1 del pack × strength del registro, 17
+    clubes — los ascendidos no tienen pp): pendiente 0.45 posiciones por
+    punto de fuerza, posMedia 9.0 en fuerzaMedia 64.3. La varianza es la
+    realidad (el 4º de verdad tenía s58 — Zaragoza; el 5º s79 — Madrid,
+    era la era pre-galáctica). La inversa da la FUERZA IMPLÍCITA de un
+    resultado: pos 1→82.2, pos 4→75.5, pos 9→64.3, pos 12→57.6,
+    pos 17→46.4, pos 20→39.7. En Segunda el mérito se devalúa −13
+    (calibrado con la diferencia de medias entre divisiones): pos 1
+    div2→69.2 — el campeón de Segunda rinde como un equipo medio-bajo
+    de la élite, exactamente lo que son los ascendidos reales (s52-57
+    cuando llegan).
+  · **La candidata de EXCESO quedó condenada por la propia medición**:
+    la primera aproximación (reputación = plantilla + exceso de
+    rendimiento sobre lo esperado) penaliza el techo — un club con
+    plantilla 84 no puede superar la posición 1, así que su exceso
+    máximo es cero y la memoria solo podía BAJARLE: el campeón sostenido
+    salía 0.2 puntos por debajo de su plantilla siendo campeón año tras
+    año. La candidata de BLEND no tiene esa asimetría: quedar 1º siempre
+    aporta la fuerza implícita alta de 82.2, no exceso cero. Contrastada
+    y descartada la de exceso, la blend es la implementación.
+  · **Separación entre arquetipos bajo la candidata final** (blend
+    w=0.5, memoria larga halflife 2.5, bonus de títulos — tras 8
+    temporadas): campeón sostenido **83.4** (plantilla 84 — el bonus de
+    títulos le devuelve casi entera la plantilla y es el único techo
+    del universo), grande irregular **77.1** (plantilla 80 — la
+    irregularidad le cuesta 3 puntos reales), proyecto ascendente
+    **77.1** (empatado con el irregular tras coronarse — correcto: dos
+    grandes a efectos de fichaje), yo-yo **59.8** ≈ plantilla 60, menor
+    sin títulos **58.9** (plantilla 61 — quedar 10º-15º todos los años
+    pesa). Jerarquía final: campeón ≫ proyecto ≈ irregular ≫ yo-yo ≈
+    menor. El campeón NO supera mucho a su plantilla porque la plantilla
+    ya es la consecuencia de ser grande — lo que la memoria impide es
+    que una plantilla heredada sin resultados mantenga la reputación
+    inflada: exactamente el comportamiento correcto.
+  · **La prueba de que la memoria es señal y no ruido (K1)**: misma
+    plantilla fija s=68, una trayectoria de mérito (pos 2º-4º ocho años)
+    contra una de fracaso (14º-17º): separación de **13.8 puntos** de
+    reputación — el control sin memoria da 0.0. 13.8 puntos es la
+    distancia Madrid-Málaga: una trayectoria de mérito sostenido
+    convierte a un club medio en destino de cracks, como en el fútbol
+    real.
+  · **La curva que el jugador sentiría (trayectoria del proyecto
+    ascendente)**: 56.5 → 60.1 → 63.4 → 66.8 → 69.2 → 71.7 → 74.3 →
+    77.1 en ocho temporadas — construir un club se nota año a año, no
+    de golpe. Convergencia de la memoria medida: la temporada pasada
+    pesa 24%, las últimas tres el 56%, el 90% del peso en 9 temporadas
+    — ni instantánea ni geológica.
+  · **Reputación inicial T0 sin estado nuevo** (blend de la plantilla
+    con la fuerza implícita de la pos_prev real del pack — una sola
+    temporada de memoria real, gratis): Deportivo **80.1** (campeón
+    vigente y por encima del Madrid — correcto en 2000), Barcelona 79.0,
+    Valencia 76.4, Madrid 76.1 (quedó 5º pre-galácticos), Málaga 60.8,
+    Osasuna 57.0 (ascendido: sin memoria, su plantilla — la honestidad
+    del recién llegado), Oviedo 50.3, Numancia 49.2.
+  · **Calibración del consumidor de fichajes sobre el mercado real
+    2000/01** (las 12 entradas top del arranque, regla candidata
+    `pct = clamp(50 + 4·(repUsu − repOrigen) + nivel, 3, 97)` con
+    `nivel = 2·max(0, med − repOrigen)` — el crack que se siente grande
+    para su club quiere salir): siendo Madrid (rep 76.1) aceptación
+    media **69%** — los cracks de Deportivo/Barcelona al 53-64% (la
+    puja entre grandes es moneda al aire: Luis Figo lo hizo esa misma
+    temporada real), los de clubes medianos al 97%; siendo Málaga (rep
+    60.8) media **11%** — el mercado de cracks se cierra salvo Nadal del
+    Mallorca (club mediano) al 55%; siendo Numancia **3%** — cerrado del
+    todo. La pendiente m=4 es la candidata: m=3 deja demasiado abierto
+    el mercado al chico (Nadal 28% al Numancia), m=6 lo vuelve binario.
+  · **La fantasía del manager medida de punta a punta (K5b)**: el mismo
+    Málaga tras 8 años de proyecto ascendente coronado (rep 77.1) pasa
+    del 11% al **68%** de aceptación media sobre el mismo mercado de
+    cracks — Figo 3% → 60%, Cañizares 17% → 82%. Construir compra
+    voluntad. Es exactamente la promesa del juego y ahora tiene cifra.
+  · **Calibración de renovaciones** (candidato: el refusalPct del
+    slice 14 × `clamp(1 + (med − rep)/25, 0.5, 2)`): crack de 26 años
+    med 88 en club rep 60 rechaza al **12%** (base 6% — el doble: se
+    quiere ir), el mismo crack en club rep 82 al 7%; el corriente en
+    club grande baja al 4% (se quiere quedar), en club chico sube al
+    10%; el veterano de 33 med 80 en club rep 60 se niega un **32%** de
+    las veces contra el 14% en un club rep 85; el joven protegido med 79
+    en rep 62 solo 5% — la juventud sigue atando como en el slice 14.
+
+  Diseño cerrado:
+
+  · **Cero estado nuevo — derivación determinista pura** (la regla de
+    oro del slice 11 aplicada otra vez). La reputación del club del
+    usuario NO se persiste: se deriva en el momento de consumirse de la
+    plantilla viva + career.history + career.palmares, que ya existen y
+    ya cruzan el save/load bit a bit. La de los clubes IA es
+    `strengthOfSquad` de su plantilla del pack vivo, ya exportada.
+  · **La fórmula (candidata final medida)**:
+    `rep = 0.5·S + 0.5·(R_hist + bonusTitulos)`, donde:
+    - `S` = strengthOfSquad de la plantilla viva del usuario en runtime
+      (media de los 14 mejores ×2 −84, acotada [52,95] — la misma
+      gramática del slice 11).
+    - `R_hist` = media ponderada temporal de la fuerza implícita de las
+      posiciones de career.history, decay exponencial halflife 2.5
+      temporadas: cada entrada aporta `impl(pos, div)` con
+      `impl(pos,1) = 64.3 + (9 − pos)/0.45` e `impl(pos,2) = impl(pos,1)
+      − 13` — la inversa de la regresión medida del arranque real. La
+      ponderación es `exp(−ln2/2.5 · edad)` normalizada por la suma de
+      pesos presentes (la primera temporada jugada pesa sola).
+    - `bonusTitulos` = misma ponderación temporal sobre las entradas de
+      career.palmares: liga +2, copa nacional +1.5, europea (ucl/uefa)
+      +3, liga2 +1 — los títulos pesan más que la posición ordinal que
+      los describe (el campeón real supera en reputación a la suma de
+      sus fichas y el techo implícito 82.2 de pos 1 no lo expresa solo).
+    - Parámetros medidos: w=0.5 (la memoria manda la mitad — K1
+      separación 13.8 puntos; w=0.3 la deja en ~8 y la construcción
+      apenas se siente), halflife 2.5 (50% del peso en 3 temporadas —
+      ni instantánea ni geológica), DELTA2=13 (la devaluación real de
+      Segunda por la diferencia de medias de las divisiones).
+  · **El arranque T0**: sin career todavía, la reputación inicial es el
+    mismo blend con una sola temporada de memoria real — la pos_prev
+    (pp) real del pack si existe: `rep0 = 0.5·S + 0.5·impl(pp)`; los
+    ascendidos sin pp arrancan en su plantilla — la honestidad del
+    recién llegado. Cuando el career tiene entradas propias, la pp del
+    pack ya no se usa: la memoria es SOLO de lo que el usuario jugó.
+  · **Consumidor v1 nº 1 — la voluntad del jugador en fichajes**: al
+    firmar, el futbolista responde con tirada determinista por
+    identidad+temporada (misma disciplina que `|rnw-dec|` — semilla
+    propia `|sign-dec|`, una respuesta por temporada, sin granja de
+    re-tiradas):
+    `pct = clamp(50 + 4·(repUsu − repOrigen) + 2·max(0, med − repOrigen), 3, 97)`.
+    `repOrigen` es strengthOfSquad de la plantilla del club vendedor en
+    el pack vivo — transportada en la entrada del mercado al derivarla
+    (el derive se regenera cada boot: no es estado nuevo, es derivación
+    cableada como la del slice 11). La UI muestra la respuesta como en
+    el slice 14 («no quiere venir» / acepta) y el rechazo persiste la
+    temporada — no hay re-intento infinito. Probabilístico, nunca una
+    prohibición: el 3% irreducible es el fichaje imposible que aun así
+    se da (existe en la realidad). Las entradas de ojeo inferior
+    (juveniles) usan la misma regla con la fuerza del club de la cantera
+    — documentado, sin trato especial.
+  · **Consumidor v1 nº 2 — la modulación de la renovación**: el
+    `refusalPct(age)` del slice 14 se multiplica por
+    `clamp(1 + (med − rep)/25, 0.5, 2)` — el crack en club pequeño se
+    quiere ir, el corriente en club grande se quiere quedar, con las
+    magnitudes medidas arriba. Nada más cambia en la gramática del
+    slice 14: misma tirada, mismo persistido, misma UI.
+  · **Visibilidad honesta**: la reputación es una vista derivada, no un
+    estado — y como tal puede mostrarse. Recomendación v1 (a decidir en
+    la implementación): lectura informativa del prestigio en la pantalla
+    de club con su desglose (plantilla/memoria/títulos) — el feedback
+    de construcción es la recompensa visible de la fantasía medida en
+    K5b. Lo que NO se muestra nunca: números de reputación de clubes IA
+    (no hay pantalla que los sostenga — la comparación la hace el
+    jugador al mirar plantillas, como siempre).
+  · **Determinismo total**: la fórmula es pura de la composición y del
+    career persistido; las decisiones llevan la semilla de siempre
+    (identidad + temporada); reproducible en node bit a bit contra la
+    evolution.js viva — el instrumento de esta medición ES la oráculo.
+  · **Compatibilidad**: las carreras legadas sin career funcionan con
+    memoria vacía — la reputación es su plantilla, degradación honesta
+    documentada, sin migración. El arranque de fábrica (data.js
+    inventado) no tiene pp ni pack: reputación = plantilla, igual que
+    siempre.
+  · **Lo que NO es v1 (documentado, no implementar)**: confianza de
+    directiva y despido del míster (feature entera propia — la
+    reputación es su input natural cuando exista), cambio de club del
+    míster y ofertas de otros clubes (feature entera propia), negociación
+    salarial en fichajes (la vía real de «convencer con dinero» — hoy
+    no existe palanca salarial y el precio va al club, no al jugador),
+    voluntad de empleados y candidatos (sin escala comparable), efecto
+    en patrocinio/taquilla/TV (doble conteo: la economía del arranque y
+    la prima de presupuesto ya derivan de plantilla/resultados),
+    reputación de clubes IA más allá de su plantilla (no se persisten
+    posiciones IA — sería estado nuevo para mentira en reposo),
+    invitaciones europeas por nombre (anti-deportivo), puja entre
+    clubes por el mismo jugador, ventas del usuario condicionadas por
+    reputación del comprador (no existe la vía de venta con voluntad).
+  · **Límites honestos conocidos**: la regresión fuerza↔posición tiene
+    la varianza de la realidad (pendiente 0.45 medida con 17 clubes de
+    una sola temporada real — recalibrable si entran más packs, la
+    gramática no cambia); la fuerza implícita capa el techo en 82.2 y
+    el bonus de títulos solo la compensa parcialmente (decisión
+    consciente: la plantilla del campeón ya es la consecuencia de ser
+    grande — la memoria existe para castigar la herencia sin mérito, no
+    para inflar al que ya tiene todo); el yo-yo vive la devaluación de
+    Segunda en las dos direcciones (el mérito Y el demérito de la plata
+    cuentan menos — abstracción medida); el usuario que juega la liga
+    inventada de fábrica no tiene pp ni escala de referencia real —
+    reputación de plantilla sola, como siempre.
+  · **Verificación cuando se implemente** (harness propio
+    `tools/visual/smoke-reputacion.mjs`, a escribir en esa tanda):
+    control negativo del arranque sin career (rep = plantilla), T0 con
+    pp real del pack exacta contra la oráculo (Deportivo 80.1 / Madrid
+    76.1 / Osasuna 57.0 en 2000/01), tirada determinista de fichaje por
+    identidad reproducible y sin granja, rechazo persistido sin
+    re-intento, la aceptación del crack del grande cerrada al chico y
+    abierta al proyecto coronado (oráculo node cableada), modulación de
+    renovación en los dos signos sin tocar la gramática del slice 14,
+    save/load bit a bit (la reputación no se persiste — se re-deriva
+    idéntica), i18n vivo de las cadenas nuevas y control de regresión
+    con smoke-renovaciones + smoke-contratos + smoke-entretemporada.
+
 '''
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
@@ -3224,10 +3501,18 @@ de contratos como decisión del jugador quedó implementada el 2026-12-13
 madrugada III con el slice 14 (duración y coste exactos antes de firmar,
 respuesta player-side determinista, firma en vivo, rechazo persistido que
 fuerza la salida libre, empleados con «no renovar» sin indemnización y
-revalúo en toda renovación; harness propio 64/64). Deuda viva conocida:
+revalúo en toda renovación; harness propio 64/64). Los consumidores
+reales de la reputación quedaron medidos y diseñados el 2026-12-13
+madrugada IV con el slice 15 (inventario honesto de superficies:
+fichajes y renovaciones son los únicos consumidores reales de v1; la
+fórmula es el blend plantilla/memoria derivado sin estado nuevo — la
+candidata de exceso quedó condenada por la propia medición al penalizar
+el techo; construir un proyecto coronado abre el mercado de cracks del
+11% al 68%; cero líneas de motor en la tanda). Deuda viva conocida:
 las cesiones del y hacia el usuario (pieza 2 — diseño cerrado, espera
 superficie y es la siguiente superficie natural porque consume este mismo
-estado contractual) y la reputación sin consumidores reales. El mercado de
+estado contractual) y la IMPLEMENTACIÓN del slice 15 de reputación
+(diseño cerrado en §6, pendiente de tanda propia con su harness). El mercado de
 invierno quedó IMPLEMENTADO el
 2026-12-13 madrugada sobre la medición y el diseño cerrado de §6:
 `winterPass` en evolution.js como primer acto del paso anual, ventana
