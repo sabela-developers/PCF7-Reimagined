@@ -11,7 +11,10 @@ para arrancar una liga, pero sí este digest de pocas decenas de KB.
 Por liga: hasta 8 profesionales con media >= 66, tope 3 por posición
 (POR 2), ordenados por media. La región (europa/sudamerica/africa/asia)
 se hornea aquí — el navegador nunca infiere geografía. Dedupe por qid en
-toda la temporada: un traspaso de invierno no aparece dos veces.
+toda la temporada: un traspaso de invierno no aparece dos veces. Cada
+entrada lleva `cs` — la fuerza de la plantilla del club vendedor con la
+fórmula exacta de strengthOfSquad (slice 15: es la reputación de origen
+en la voluntad de fichaje; dato congelado de la temporada, como la media).
 
 La tabla ISO-3 -> región es la misma gramática del plan (EMPLEADOS-PLAN
 §F3.4): europa = lista UEFA idéntica a la de packboot (ISR/KAZ dentro,
@@ -22,6 +25,7 @@ Uso: python tools/db/export_intl_market.py
 Re-ejecutable e idempotente: regenera los digests enteros (son pequeños).
 """
 import json
+import math
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -48,6 +52,28 @@ CAF = {
     'MWI', 'NAM', 'NER', 'NGA', 'RWA', 'SDN', 'SEN', 'SLE', 'SOM', 'SSD', 'STP',
     'SWZ', 'SYC', 'TCD', 'TGO', 'TUN', 'TZA', 'UGA', 'ZAF', 'ZMB', 'ZWE',
 }
+
+
+def round_half_up(x: float) -> int:
+    # Math.round de JS (mitad hacia arriba), no el round bancario de Python
+    return int(math.floor(x + 0.5))
+
+
+def strength_of_squad(squad) -> int:
+    """Replica exacta de la formula de packboot/evolution (slice 11):
+    media de los 14 mejores x2 -84, acotada [52, 95]. Viaja en el digest
+    como `cs` — la reputacion de origen del club vendedor (slice 15):
+    el digest es dato congelado de la temporada, como la media o la edad."""
+    meds = []
+    for p in squad or []:
+        med0 = (p.get('pcf') or {}).get('media') or 60
+        meds.append(round_half_up(float(med0)))
+    if not meds:
+        return 52
+    meds.sort(reverse=True)
+    top = meds[:14]
+    avg = sum(top) / len(top)
+    return max(52, min(95, round_half_up(2.0 * avg - 84.0)))
 
 
 def region_of(iso3: str) -> str:
@@ -94,6 +120,7 @@ def main() -> int:
             candidatos = []
             for c in pack.get('clubs', []):
                 cid = c.get('club_qid') or c.get('club_wikipedia_title') or ''
+                cs = strength_of_squad(c.get('squad', []))
                 for p in c.get('squad', []):
                     med = round((p.get('pcf') or {}).get('media') or 0)
                     if med < 66:
@@ -101,12 +128,12 @@ def main() -> int:
                     q = p.get('qid')
                     if not q or q in seen:
                         continue
-                    candidatos.append((med, p, c, cid))
+                    candidatos.append((med, p, c, cid, cs))
             candidatos.sort(key=lambda t: -t[0])
             tope = {'POR': 2, 'DEF': 3, 'MED': 3, 'DEL': 3}
             cuenta = defaultdict(int)
             cogidos = 0
-            for med, p, c, cid in candidatos:
+            for med, p, c, cid, cs in candidatos:
                 if cogidos >= 8:
                     break
                 pos = p.get('position') or 'MED'
@@ -124,6 +151,7 @@ def main() -> int:
                     'nat': p.get('nationality'),
                     'club': c.get('club_name') or '',
                     'cid': cid,
+                    'cs': cs,
                     'lg': lg.get('name') or '',
                     'ctry': lg.get('country') or '',
                     'iso3': iso3,

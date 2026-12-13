@@ -265,12 +265,142 @@ PCF.evolution.contracts = (() => {
     if ((age || 99) <= 24) pct -= 3;
     return clamp(pct, 2, 30);
   }
-  function rejectsRenewal(seed, targetYear, age) {
+  /* slice 15: el pct se modula por la reputación del club con el factor
+     clamp(1+(med−rep)/25, 0.5, 2) — el crack en club pequeño se quiere ir,
+     el corriente en club grande se quiere quedar. El resultado queda
+     redondeado y capado en 60 exactamente como midió la oráculo. Sin
+     factor (llamadas legadas y gramática pura del slice 14) el producto
+     es bit a bit el pct base — refusalPct ya es entero y 30·1 < 60. */
+  function rejectsRenewal(seed, targetYear, age, factor) {
     const roll = EV.hash(String(seed || 'x') + '|rnw-dec|' + targetYear) % 100;
-    return roll < refusalPct(age);
+    const f = typeof factor === 'number' && isFinite(factor) ? factor : 1;
+    return roll < Math.min(60, Math.round(refusalPct(age) * f));
   }
 
   return { yearsFor, exitPct, shouldExit, refusalPct, rejectsRenewal };
+})();
+
+/* =========================================================================
+   PARTE 1.9 — REPUTACIÓN DERIVADA (slice 15, diseño cerrado en
+   docs/ENTRE-TEMPORADAS.md §6 tras la medición de mide-reputacion.mjs).
+
+   CERO estado nuevo: la reputación del club del usuario NO se persiste —
+   se deriva en el momento de consumirse de la plantilla viva + la memoria
+   de career (history/palmares), que ya cruzan el save/load bit a bit. La
+   de los clubes IA es strengthOfSquad de su plantilla del pack vivo: su
+   plantilla ES su verdad completa porque no juegan partidos con intención;
+   solo el usuario diverge de la suya por la gestión del míster (la
+   fantasía del juego), así que solo él necesita memoria de resultados.
+
+   La fórmula final medida (blend w=0.5, memoria larga halflife 2.5, bonus
+   de títulos):  rep = 0.5·S + 0.5·(R_hist + bonusTitulos)
+   · S: strengthOfSquad de la plantilla viva (misma escala [52,95]).
+   · R_hist: media ponderada temporal de la FUERZA IMPLÍCITA de las
+     posiciones de career.history — la inversa de la regresión medida del
+     arranque real 2000/01 (posMedia 9.0 en fuerzaMedia 64.3, pendiente
+     0.45 posiciones/punto; en Segunda el mérito se devalúa DELTA2=13).
+   · bonusTitulos: misma ponderación sobre el palmarés — liga +2, copa
+     nacional +1.5, europea +3, liga2 +1. El campeón real supera en
+     reputación a la suma de sus fichas y el techo implícito de pos 1
+     no lo expresa solo.
+   Arranque T0 sin career: una sola temporada de memoria real gratis — la
+   pos_prev (pp) del pack cuando existe; los ascendidos sin pp arrancan en
+   su plantilla (la honestidad del recién llegado). Cuando el career tiene
+   entradas propias la pp ya no se usa: la memoria es SOLO de lo que el
+   usuario jugó. Carreras legadas sin career y arranque de fábrica:
+   reputación = plantilla, degradación honesta documentada.
+   ========================================================================= */
+PCF.evolution.reputation = (() => {
+  const EV = PCF.evolution;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* Parámetros clavados por la medición (no retocar sin volver a medir):
+     w=0.5 — la memoria manda la mitad (K1: separación de 13.8 puntos entre
+     mérito y fracaso con la misma plantilla; con w=0.3 apenas se siente);
+     halflife 2.5 — la temporada pasada pesa 24%, las últimas tres el 56%,
+     ni instantánea ni geológica; DELTA2=13 — la devaluación real de
+     Segunda por la diferencia de medias entre divisiones. */
+  const HALFLIFE = 2.5, W = 0.5, DELTA2 = 13;
+
+  /* Fuerza implícita de una posición: qué fuerza tendría el equipo que
+     rinde esa posición — la pieza central del modelo. En Primera pos 1
+     rinde ~82.1 (techo implícito: el campeón sostenido no puede superarlo
+     por posición — de ahí el bonus de títulos) y pos 20 ~39.9. */
+  function impl(pos, div) {
+    return 64.3 + (9 - pos) / 0.45 - (div === 2 ? DELTA2 : 0);
+  }
+
+  /* compute({ strength, career, pp, div }) → reputación derivada con su
+     desglose para la visibilidad honesta:
+       · strength — strengthOfSquad de la plantilla VIVA del usuario.
+       · career — el objeto persistido { history, palmares } o null.
+       · pp — pos_prev real del pack en el arranque (solo se consulta sin
+         memoria propia); div — la división de esa primera temporada.
+     Devuelve { rep, S, rhist, bonus, memory } — memory=false en el
+     arranque T0 (rhist lleva entonces la implícita de la pp, o null si
+     ni siquiera hay pp: rep = plantilla a pelo). */
+  function compute(opts) {
+    const S = typeof opts.strength === 'number' ? opts.strength : 60;
+    const career = opts.career && typeof opts.career === 'object' ? opts.career : null;
+    const history = (career && Array.isArray(career.history)) ? career.history : [];
+    const palmares = (career && Array.isArray(career.palmares)) ? career.palmares : [];
+    const lambda = Math.LN2 / HALFLIFE;
+    const t = history.length;
+    let acc = 0, accB = 0, wsum = 0;
+    history.forEach((h, i) => {
+      if (!h || typeof h.pos !== 'number') return;
+      const w = Math.exp(-lambda * (t - 1 - i));
+      acc += w * impl(h.pos, h.div);
+      let bb = 0;
+      palmares.forEach(palm => {
+        if (!palm || palm.season !== h.season) return;
+        if (palm.comp === 'ucl' || palm.comp === 'uefa') bb += 3;
+        else if (palm.comp === 'liga') bb += 2;
+        else if (palm.comp === 'liga2') bb += 1;
+        else bb += 1.5;   // copa nacional y cualquier otro título documentado
+      });
+      accB += w * bb;
+      wsum += w;
+    });
+    if (wsum > 0) {
+      const rhist = acc / wsum;
+      const bonus = accB / wsum;
+      return { rep: W * S + (1 - W) * (rhist + bonus), S, rhist, bonus, memory: true };
+    }
+    /* T0: sin memoria propia todavía. La pp del pack es una sola temporada
+       de memoria real — gratis, sin estado nuevo. */
+    if (typeof opts.pp === 'number' && isFinite(opts.pp)) {
+      const im = impl(opts.pp, opts.div || 1);
+      return { rep: 0.5 * S + 0.5 * im, S, rhist: im, bonus: 0, memory: false };
+    }
+    return { rep: S, S, rhist: null, bonus: 0, memory: false };
+  }
+
+  /* Consumidor de fichajes: probabilidad de que el jugador acepte venir.
+     pct = clamp(50 + 4·(repUsu − repOrigen) + 2·max(0, med − repOrigen), 3, 97)
+     — la puja entre grandes es moneda al aire (el Figo de verdad lo hizo),
+     el mercado de cracks se cierra al chico y se abre al proyecto coronado;
+     el término de nivel es la inquietud del que se siente grande para su
+     club. Probabilístico, nunca prohibición: el 3% irreducible es el
+     fichaje imposible que aun así se da (existe en la realidad). */
+  function signPct(repUsu, repOrigen, med) {
+    const nivel = med > repOrigen ? 2 * (med - repOrigen) : 0;
+    return clamp(50 + 4 * (repUsu - repOrigen) + nivel, 3, 97);
+  }
+  /* La tirada determinista por identidad+temporada — una respuesta por
+     temporada y jugador, sin granja de re-tiradas (misma disciplina que
+     |rnw-dec|). seasonYear es el año de inicio de la temporada en curso. */
+  function signRoll(seed, seasonYear) {
+    return EV.hash(String(seed || 'x') + '|sign-dec|' + seasonYear) % 100;
+  }
+
+  /* Consumidor de renovaciones: factor sobre el refusalPct del slice 14.
+     clamp(1 + (med − rep)/25, 0.5, 2) — el crack en club pequeño se quiere
+     ir (×2 techo), el corriente en club grande se quiere quedar (×0.5). */
+  function renewalFactor(med, rep) {
+    return clamp(1 + (med - rep) / 25, 0.5, 2);
+  }
+
+  return { impl, compute, signPct, signRoll, renewalFactor, HALFLIFE, DELTA2 };
 })();
 
 /* =========================================================================
@@ -429,8 +559,13 @@ PCF.evolution.pack = (() => {
      toca dinero — lo inclina: el chico vende más (el precio le transforma)
      y el grande compra más (puede pagarlo). Diseño y medición en
      docs/ENTRE-TEMPORADAS.md, slice 11. */
+  /* slice 15: la lectura admite también jugadores en forma de runtime
+     (`.med` en vez de `.pcf.media`) — es la entrada de la reputación del
+     club del usuario sobre su plantilla viva. Bit a bit idéntica en la
+     forma de pack de siempre: el fallback solo se alcanza cuando falta
+     pcf.media, que en el pack nunca falta. */
   function strengthOfSquad(squad) {
-    const meds = (squad || []).map(p => Math.round((p.pcf || {}).media || 60)).sort((a, b) => b - a);
+    const meds = (squad || []).map(p => Math.round((p.pcf || {}).media || p.med || 60)).sort((a, b) => b - a);
     if (!meds.length) return 52;
     const top = meds.slice(0, 14);
     const avg = top.reduce((a, b) => a + b, 0) / top.length;

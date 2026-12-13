@@ -348,6 +348,11 @@ PCF.league = (() => {
       upgrades: [],
       capacity: D.stadiumCapacity,
       signed: [],
+      /* Negativas de fichaje de la temporada (slice 15): una respuesta por
+         jugador y temporada — el rechazo persiste aunque la reputación
+         suba después, sin granja de re-intentos. Estado de temporada como
+         `signed`: nace vacío y cruza el save/load dentro de la temporada. */
+      signRefused: [],
       // juveniles de canteras ajenas fichados tras ojeo inferior — en la
       // primera temporada nace vacío; en las transiciones llega sembrado
       // por el payload (cruzaron el verano con el club, envejecidos +1)
@@ -1481,6 +1486,22 @@ PCF.league = (() => {
     const m = /-[py]\d+$/.test(s) ? null : /Q\d+/.exec(s);
     return (m && m[0]) || String((p && (p.raw || p.name)) || (p && p.id) || 'x');
   }
+  /* ---------- reputación derivada del club (slice 15) ----------
+     Cero estado nuevo: se deriva en el momento de consumirse de la
+     plantilla viva (strengthOfSquad admite la forma runtime desde este
+     mismo slice) + la memoria de career que ya cruza el save/load, con
+     la pos_prev real del pack como única memoria del arranque T0. El
+     discriminador de legados es el propio transporte: los payloads
+     anteriores al slice no traen posPrev y las carreras sin career
+     degradan a reputación = plantilla, exactamente lo documentado. */
+  function reputationInfo() {
+    const REP = window.PCF && PCF.evolution && PCF.evolution.reputation;
+    const EVP = window.PCF && PCF.evolution && PCF.evolution.pack;
+    if (!REP || !EVP || !S) return { rep: 60, S: 60, rhist: null, bonus: 0, memory: false };
+    const strength = EVP.strengthOfSquad(S.squad);
+    return REP.compute({ strength, career: S.career, pp: D.posPrev, div: D.div || 1 });
+  }
+
   function renewalInfo(id) {
     const p = player(id);
     if (!p) return null;
@@ -1498,6 +1519,13 @@ PCF.league = (() => {
     const seed = contractPackSeedOf(p);
     const years = CTR.yearsFor(p.med, p.age, p.potential || p.med, seed + '|rnw|' + targetYear);
     const wage = marketWage(p.med, p.age);
+    /* Modulación por reputación (slice 15): el crack en club pequeño se
+       quiere ir, el corriente en club grande se quiere quedar. El factor
+       viaja en la vista — la UI no lo muestra (la respuesta del jugador
+       es incertidumbre hasta confirmar, como en el slice 14) pero la
+       gramática exacta queda verificable desde el harness. */
+    const REP = window.PCF && PCF.evolution && PCF.evolution.reputation;
+    const factor = REP ? REP.renewalFactor(p.med, reputationInfo().rep) : 1;
     return {
       ...out,
       renewable: true,
@@ -1506,6 +1534,7 @@ PCF.league = (() => {
       contractEndNew: targetYear + years,
       wage,
       delta: Math.round((wage - wageOf(p)) * 10) / 10,
+      factor: Math.round(factor * 1000) / 1000,
     };
   }
   /* Confirmar la oferta visible: primero habla el jugador (tirada
@@ -1516,7 +1545,7 @@ PCF.league = (() => {
     const info = renewalInfo(id);
     const CTR = window.PCF && PCF.evolution && PCF.evolution.contracts;
     if (!p || !info || !info.renewable || !CTR) return false;
-    if (CTR.rejectsRenewal(info.seed, info.targetYear, p.age)) {
+    if (CTR.rejectsRenewal(info.seed, info.targetYear, p.age, info.factor)) {
       p.contractRefusal = info.targetYear;
       addNews('{name} no quiere renovar: se marchará libre al terminar contrato.', { name: p.name }, 'Club');
       return 'refused';
@@ -3131,6 +3160,29 @@ PCF.league = (() => {
     if (!t) return false;
     const price = transferPrice(t);
     if (S.signed.includes(id) || price > S.budget || price > S.money) return false;
+    if (!Array.isArray(S.signRefused)) S.signRefused = [];
+    if (S.signRefused.includes(id)) return 'refused';
+    /* La voluntad del futbolista (slice 15): el precio convence al club
+       vendedor, no al jugador. Tirada determinista por identidad+temporada
+       — una respuesta por temporada, sin granja de re-tiradas — contra el
+       pct de la gramática medida: la puja entre grandes es moneda al aire,
+       el mercado de cracks se cierra al chico y el proyecto coronado lo
+       abre. Solo entradas con reputación de origen transportada del pack
+       vivo (o del digest internacional); las que no la traen — arranque
+       de fábrica, digests legados — quedan en la transacción pura de
+       siempre, degradación honesta documentada. El rechazo no cobra nada
+       y persiste la temporada aunque la reputación suba después. */
+    const REP = window.PCF && PCF.evolution && PCF.evolution.reputation;
+    if (REP && typeof t.repOrigen === 'number' && isFinite(t.repOrigen)) {
+      const seasonYear = parseInt(D.season, 10) || 2000;
+      const roll = REP.signRoll(t.id, seasonYear);
+      const pct = REP.signPct(reputationInfo().rep, t.repOrigen, t.med);
+      if (roll >= pct) {
+        S.signRefused.push(id);
+        addNews('{name} no quiere fichar por el {u}: prefiere seguir en el {club}.', { name: t.name, u: TEAM[U].name, club: t.club }, 'Fichajes');
+        return 'refused';
+      }
+    }
     const nprice = (window.PCF && PCF.mgr && PCF.mgr.get('euros')) ? Math.round(price * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(price * PCF.moneyEraK()));
     S.budget -= price;
     ledger('Fichaje de {name}', { name: t.name }, -price);
@@ -3431,6 +3483,11 @@ PCF.league = (() => {
       normalizeContracts();
       normalizeRatings();
       if (!Array.isArray(S.youthPlus)) S.youthPlus = [];
+      /* Las negativas de fichaje (slice 15) son estado de temporada: los
+         saves anteriores al slice no las conocen y arrancan sin ellas —
+         como mucho se repite una tirada ya hecha, una sola vez y solo en
+         carreras grabadas antes de que existiera la voluntad. */
+      if (!Array.isArray(S.signRefused)) S.signRefused = [];
       /* Migración de la identidad de carrera: el save legado que se adopta
          queda estampado con la id del payload vivo; los saves sin career
          (primera temporada de una carrera pre-feature) lo normalizan a
@@ -3499,7 +3556,7 @@ PCF.league = (() => {
     shootingOf, takersInXI, setTakers, proFactoryPositions,
     playNext, gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
-    renewalInfo, renewPlayer, contractTargetYear,
+    renewalInfo, renewPlayer, contractTargetYear, reputationInfo,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     courseCost, canEnrollCourse, enrollCourse, econCoef,
     visibleTransfers, scoutMed, scoutSpread, transferPrice, rivalScout, rivalSpread,

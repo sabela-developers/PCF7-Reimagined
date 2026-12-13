@@ -202,18 +202,40 @@ else fail(`T+3 debuts ${t3 && debutCount(t3)} ≠ oráculo ${oraculo[2003]}`);
    real ha mordido): cualquier inferior del mercado lo es. Se elige el
    más veterano (su debut llega antes — la regla de oro se prueba en
    ventana) y se ficha por el camino real de sign. */
-const elegido = t3.inferiors
+let elegido = t3.inferiors
   .filter((inf) => !seedYouthNames.has(inf.name.toLowerCase()))
   .sort((a, b) => (b.age || 0) - (a.age || 0))[0];
 if (elegido) ok(`inferior sintético localizado en la bolsa de T+3: ${elegido.name} (${elegido.age} años) — su nombre no existe en la semilla`);
 else fail('no hay inferior sintético en la bolsa de T+3: ' + JSON.stringify(t3.inferiors));
 if (t3.inferiors.length && t3.inferiors.every((inf) => !seedYouthNames.has(inf.name.toLowerCase()))) ok('control del inventario: en T+3 TODOS los inferiores de la bolsa son sintéticos — las canteras reales se han consumido enteras');
-const fichaje = await page.evaluate((inf) => {
-  if (!inf) return { error: 'sin elegido' };
-  const L = PCF.league;
-  const okSign = L.sign(inf.id);
-  return { okSign, enFilial: L.youthPool().some((y) => y.id === (inf.youthId || ('x-' + inf.id))) };
-}, elegido || null);
+/* Desde el slice 15 el juvenil también ejerce su voluntad (misma regla que
+   los profesionales): si el más veterano dice que no, se baja por la lista
+   de veteranos contra la misma gramática determinista que consume sign()
+   — la regla de oro se sigue probando en ventana con el aceptado más
+   veterano posible. */
+const fichaje = await page.evaluate((cands) => {
+  if (!cands || !cands.length) return { error: 'sin elegido' };
+  const L = PCF.league, D = PCF.DATA;
+  const REP = PCF.evolution && PCF.evolution.reputation;
+  const seasonYear = parseInt(D.season, 10) || 2003;
+  const rep = L.reputationInfo ? L.reputationInfo().rep : 60;
+  const acepta = (x) => {
+    if (!REP || typeof x.repOrigen !== 'number' || !isFinite(x.repOrigen)) return true;
+    return REP.signRoll(x.id, seasonYear) < REP.signPct(rep, x.repOrigen, x.med);
+  };
+  let firmado = null;
+  for (const c of cands) {
+    const t = (D.transfers || []).find((x) => x.id === c.id);
+    if (t && acepta(t) && L.sign(t.id) === true) { firmado = t; break; }
+  }
+  if (!firmado) return { error: 'ningún inferior de la bolsa acepta' };
+  return {
+    okSign: true,
+    elegido: { id: firmado.id, youthId: firmado.youthId, name: firmado.name, age: firmado.age, price: firmado.price },
+    enFilial: L.youthPool().some((y) => y.id === (firmado.youthId || ('x-' + firmado.id))),
+  };
+}, t3.inferiors.filter((inf) => !seedYouthNames.has(inf.name.toLowerCase())).sort((a, b) => (b.age || 0) - (a.age || 0)));
+if (fichaje.elegido) elegido = fichaje.elegido;
 if (fichaje.okSign && fichaje.enFilial) ok(`sintético fichado para el filial por el camino real: ${elegido.name}`);
 else fail('no se pudo fichar al sintético: ' + JSON.stringify(fichaje));
 

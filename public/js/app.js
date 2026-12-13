@@ -1823,16 +1823,20 @@
           </div>
           <div class="list">${L.visibleTransfers().map(tr => {
             const done = s.signed.includes(tr.id);
+            /* La negativa del jugador (slice 15) queda visible el resto de
+               la temporada — no hay re-intento infinito: el futbolista ya
+               dijo que no y su respuesta es de la temporada, no del día. */
+            const refused = !done && Array.isArray(s.signRefused) && s.signRefused.includes(tr.id);
             const price = L.transferPrice(tr);
-            const can = !done && price <= s.budget && price <= s.money;
+            const can = !done && !refused && price <= s.budget && price <= s.money;
             const sm = L.scoutMed(tr);
             const pr = L.potReadEntry ? L.potReadEntry(tr) : null;
             const potTxt = pr ? ` · ${esc(t('Potencial {n}', { n: (pr.exact ? '' : '≈') + pr.pot }))}` : '';
             return `<div class="item${tr.scout ? ' item--scouted' : ''}"${tr.scout ? ` data-scout="${tr.scout}"` : ''}><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
               <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: (sm.exact ? '' : '≈') + sm.med })}</span></div>
-              <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${potTxt}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''}</div></div>
+              <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${potTxt}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''}${refused ? ` · <b class="item__refused">${esc(t('no quiere venir'))}</b>` : ''}</div></div>
               <span class="item__price">${mMoney(price)}</span>
-              <button class="btn${done ? '' : ' btn--go'}" data-action="sign" data-arg="${tr.id}" ${can ? '' : 'disabled'}>${t(done ? 'Fichado' : 'Fichar')}</button></div>`;
+              <button class="btn${done || refused ? '' : ' btn--go'}" data-action="sign" data-arg="${tr.id}" ${can ? '' : 'disabled'}>${t(done ? 'Fichado' : refused ? 'No quiere venir' : 'Fichar')}</button></div>`;
           }).join('')}</div>
           ${(() => {
             const ocultos = (D.transfers || []).filter(tr => tr.scout).length - L.visibleTransfers().filter(tr => tr.scout).length;
@@ -2596,6 +2600,50 @@
               <span class="item__price">${mMoney(u.cost)}</span>
               <button class="btn${done ? '' : ' btn--go'}" data-action="build" data-arg="${u.id}" ${done || u.cost > s.money ? 'disabled' : ''}>${t(done ? 'Hecho' : 'Construir')}</button></div>`;
           }).join('')}</div>`
+      };
+    },
+
+    /* Pantalla de club (slice 15): la lectura informativa del prestigio
+       con su desglose — plantilla / memoria / títulos — recomendada por el
+       diseño de la reputación como el feedback visible de la construcción.
+       La memoria que la alimenta (palmarés e historial de la carrera) se
+       muestra aquí también entre temporadas: es la única lectura viva de
+       ese pasado fuera del cierre anual. Lo que NO se muestra nunca:
+       números de otros clubes — la comparación la hace el jugador al mirar
+       plantillas, como siempre. */
+    club() {
+      const s = S();
+      const tm = L.team(U);
+      const info = L.reputationInfo ? L.reputationInfo() : { rep: 0, S: 0, rhist: null, bonus: 0, memory: false };
+      const memoriaTxt = info.rhist == null ? '—' : numDec1(info.rhist);
+      const notaArranque = info.memory ? ''
+        : info.rhist != null
+          ? `<p class="note">${t('Primera temporada al mando: la memoria arranca de lo que el club hizo de verdad el año pasado.')}</p>`
+          : `<p class="note">${t('Recién llegado sin historial que certificar: el prestigio es solo lo que la plantilla dice.')}</p>`;
+      const career = s.career;
+      const palmRows = career && career.palmares && career.palmares.length
+        ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu palmarés con el club')}</h4>` +
+          career.palmares.map(w => `<div class="fin__coparow"><span class="fin__copaname">${esc(tData(w.name))}</span>
+            <span class="fin__vs">${esc(w.season)}</span></div>`).join('') + '</section>'
+        : '';
+      const histRows = career && career.history && career.history.length
+        ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu historial en el club')}</h4>` +
+          career.history.map(hh => `<div class="fin__coparow"><span class="fin__copaname">${esc(hh.season)}${hh.league ? ' · ' + esc(tData(hh.league)) : ''}</span>
+            <span class="fin__vs">${hh.pos}º — ${t('{n} puntos', { n: hh.pts })} (${hh.pg}-${hh.pe}-${hh.pp})</span></div>`).join('') + '</section>'
+        : '';
+      const sinMemoria = !palmRows && !histRows
+        ? `<p class="note">${t('Aún no hay historial escrito: la primera temporada se está escribiendo.')}</p>` : '';
+      return {
+        tag: t('Club'), title: `${t('Club')} · ${tm.name} ${D.season}`,
+        html: `<div class="cards cards--3">
+            ${card(t('Prestigio deportivo'), numDec1(info.rep), t('lo que el club es a ojos de los futbolistas'))}
+            ${card(t('Plantilla actual'), numDec1(info.S), t('la mitad del prestigio'))}
+            ${card(t('Memoria y títulos'), memoriaTxt + (info.bonus ? ` <small>+${numDec1(info.bonus)}</small>` : ''), t('la otra mitad: resultados recientes'))}
+          </div>
+          <p class="note">${t('El prestigio pesa tanto lo que la plantilla dice como lo que la memoria certifica: los cracks quieren venir a los clubes grandes y se quedan en los proyectos que ganan. Construir compra voluntad.')}</p>
+          ${notaArranque}
+          <div class="fin__layout">${palmRows}${histRows}</div>
+          ${sinMemoria}`
       };
     },
 
@@ -3521,7 +3569,16 @@
     quick() { runMatch(true); },
     'res-week'(d) { resultsView += Number(d); Sound.click(); refresh(); },
     'view-week'(j) { S().view = Number(j); closeModal(); announceView(); },
-    sign(id) { if (L.sign(id)) { Sound.save(); toast(t('¡Fichaje cerrado!')); } refresh(); renderAll(); },
+    sign(id) {
+      const res = L.sign(id);
+      if (res === true) { Sound.save(); toast(t('¡Fichaje cerrado!')); }
+      else if (res === 'refused') {
+        const tr = (D.transfers || []).find(x => x.id === id);
+        Sound.click();
+        toast(t('{name} no quiere fichar por el {u}: prefiere seguir en el {club}.', { name: tr ? tr.name : '', u: L.team(U).name, club: tr ? tr.club : '' }), false);
+      }
+      refresh(); renderAll();
+    },
     promote(id) {
       const y = (D.youth || []).find(x => x.id === id);
       if (L.promote(id)) { Sound.save(); toast(t('{name} ya es jugador del primer equipo', { name: y ? y.name : '' })); }

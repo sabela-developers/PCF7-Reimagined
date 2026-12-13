@@ -70,12 +70,24 @@ if (boot.youth.length >= 4) ok('cantera T1 con ' + boot.youth.length + ' juvenil
 const raulT1 = boot.youth.find((y) => /raúl bravo/i.test(y.name));
 if (raulT1) ok(`Raúl Bravo en la cantera T1 con ${raulT1.age} años (debut ${raulT1.debut})`); else fail('Raúl Bravo no está en la cantera T1');
 
-/* --- fichar un inferior ajeno para el filial (camino real de sign) --- */
+/* --- fichar un inferior ajeno para el filial (camino real de sign) ---
+   Desde el slice 15 el juvenil ejerce su voluntad: se barre la bolsa por
+   precio ascendente contra la misma gramática determinista que consume
+   sign() y se ficha el primero que acepta. */
 const fichajeInf = await page.evaluate(() => {
-  const L = PCF.league, s = L.state;
-  const inf = (PCF.DATA.transfers || []).filter((t) => t.scout === 'inferior')
-    .slice().sort((a, b) => a.price - b.price)[0];
-  if (!inf) return { error: 'sin entrada inferior en la bolsa' };
+  const L = PCF.league, s = L.state, D = PCF.DATA;
+  const REP = PCF.evolution && PCF.evolution.reputation;
+  const seasonYear = parseInt(D.season, 10) || 2000;
+  const rep = L.reputationInfo ? L.reputationInfo().rep : 60;
+  const acepta = (x) => {
+    if (!REP || typeof x.repOrigen !== 'number' || !isFinite(x.repOrigen)) return true;
+    return REP.signRoll(x.id, seasonYear) < REP.signPct(rep, x.repOrigen, x.med);
+  };
+  const cands = (D.transfers || []).filter((t) => t.scout === 'inferior')
+    .slice().sort((a, b) => a.price - b.price);
+  if (!cands.length) return { error: 'sin entrada inferior en la bolsa' };
+  const inf = cands.find((t) => acepta(t) && t.price <= s.budget && t.price <= s.money);
+  if (!inf) return { error: 'ningún inferior asequible acepta' };
   const okSign = L.sign(inf.id);
   const yid = inf.youthId || ('x-' + inf.id);
   return {

@@ -314,14 +314,27 @@ const auditoriaMercado = () => {
   }
   await page.screenshot({ path: outDir + '/mercado-madrid-antes.png' });
 
-  /* --- FICHAJE REAL por la interfaz: economía exacta contra transferPrice --- */
+  /* --- FICHAJE REAL por la interfaz: economía exacta contra transferPrice ---
+     Desde el slice 15 la entrada puede no querer venir (voluntad del
+     jugador): la economía que aquí se mide es la del fichaje ACEPTADO —
+     se barren los botones habilitados contra la misma gramática
+     determinista que consume sign() y se elige el primero que acepta. */
   const objetivo = await page.evaluate(() => {
     const L = PCF.league, s = L.state;
-    const btn = document.querySelector('#modal [data-action="sign"]:not([disabled])');
-    if (!btn) return null;
-    const t = PCF.DATA.transfers.find((x) => x.id === btn.dataset.arg);
-    if (!t) return null;
-    return { id: t.id, name: t.name, price: t.price, real: L.transferPrice(t), med: t.med, budget: s.budget, money: s.money, plantilla: s.squad.length, scout: t.scout || null };
+    const REP = PCF.evolution && PCF.evolution.reputation;
+    const seasonYear = parseInt(PCF.DATA.season, 10) || 2000;
+    const rep = L.reputationInfo ? L.reputationInfo().rep : 60;
+    const acepta = (x) => {
+      if (!REP || typeof x.repOrigen !== 'number' || !isFinite(x.repOrigen)) return true;
+      return REP.signRoll(x.id, seasonYear) < REP.signPct(rep, x.repOrigen, x.med);
+    };
+    for (const btn of document.querySelectorAll('#modal [data-action="sign"]:not([disabled])')) {
+      const t = PCF.DATA.transfers.find((x) => x.id === btn.dataset.arg);
+      if (t && acepta(t)) {
+        return { id: t.id, name: t.name, price: t.price, real: L.transferPrice(t), med: t.med, budget: s.budget, money: s.money, plantilla: s.squad.length, scout: t.scout || null };
+      }
+    }
+    return null;
   });
   console.log('=== OBJETIVO DE FICHAJE ===');
   console.log(JSON.stringify(objetivo, null, 1));

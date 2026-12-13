@@ -130,12 +130,23 @@ await page.waitForTimeout(400);
 await page.locator('[data-action="close-screen"]').first().click().catch(() => {});
 await page.waitForTimeout(400);
 
-/* ---- fichaje y promoción firman en el acto ---- */
+/* ---- fichaje y promoción firman en el acto ----
+   Desde el slice 15 la entrada puede decir que no (voluntad del jugador):
+   el contrato que aquí se mide es el del fichaje ACEPTADO, así que se
+   barre la agenda contra la misma gramática determinista que consume
+   sign() — la pieza contractual no depende del azar de la primera fila. */
 const gestion = await page.evaluate(() => {
   const L = PCF.league;
   const out = { fichaje: null, promocion: null };
-  const t = (PCF.DATA.transfers || []).find(x => x.scout !== 'inferior' && x.price <= L.state.budget && x.price <= L.state.money);
-  if (t && L.sign(t.id)) {
+  const REP = PCF.evolution && PCF.evolution.reputation;
+  const seasonYear = parseInt(PCF.DATA.season, 10) || 2000;
+  const rep = L.reputationInfo ? L.reputationInfo().rep : 60;
+  const acepta = x => {
+    if (!REP || typeof x.repOrigen !== 'number' || !isFinite(x.repOrigen)) return true;
+    return REP.signRoll(x.id, seasonYear) < REP.signPct(rep, x.repOrigen, x.med);
+  };
+  const t = (PCF.DATA.transfers || []).find(x => x.scout !== 'inferior' && x.price <= L.state.budget && x.price <= L.state.money && acepta(x));
+  if (t && L.sign(t.id) === true) {
     const f = L.state.squad.find(p => p.id === 'f' + t.id);
     if (f) out.fichaje = { name: f.name, contractEnd: f.contractEnd || null, years: (f.contractEnd || 0) - 2000, med: f.med, age: f.age };
   }

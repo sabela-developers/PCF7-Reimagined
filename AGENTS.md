@@ -808,6 +808,41 @@ en  — leerlo antes de tocar el manager.
   tirada `|ctrx|` reproducida, no exigiendo pct 0; y hay que fijar
   age/retireAt de los empleados quirúrgicos o una retirada legítima puede
   preceder a la renovación y hacer flaky la prueba.
+- `node tools/visual/smoke-reputacion.mjs` — e2e del SLICE 15 de
+  ENTRE-TEMPORADAS: los consumidores reales de la reputación derivada
+  (2026-12-13 madrugada V). Oráculo node cableada al pack real (T0:
+  Deportivo 80.04 / Madrid 76.09 / Osasuna 57.00 — el ascendido sin pp
+  degrada a reputación = plantilla exacta), posPrev transportado al
+  payload síncrono, reputación viva T0 bit-exacta en el arranque real,
+  repOrigen en las cuatro especies del mercado (doméstica/scout/
+  inferior/internacional con la fuerza del digest regenerado), crack
+  cerrado al chico (pct 3) y abierto al proyecto coronado (pct 88),
+  tirada `|sign-dec|` determinista reproducible, fichajes sintéticos
+  barridos en los dos signos por la vía real de sign() con rechazo
+  persistido en signRefused sin re-intento ni cobro, ojeo inferior con
+  la misma regla, degradación honesta de la entrada sin repOrigen (med
+  99 que firma como siempre), memoria inyectada en runtime moviendo la
+  reputación en los dos signos (coronado 82.1 / fracaso 66.6, mercado
+  del crack 18%→81%) sin persistir nada nuevo, modulación de renovación
+  con flip conductual por semilla (acepta sin factor, rechaza con ×2),
+  renewalInfo integrando el factor vivo, retrocompatibilidad del slice
+  14 bit a bit sin factor (200/200), save/load re-derivado idéntico con
+  las negativas cruzando, UI de mercado con «no quiere venir» y botón
+  muerto, pantalla de club con desglose plantilla/memoria/títulos y
+  microcopia T0, i18n vivo de las 14 cadenas en los 7 idiomas. OJO —
+  PATRÓN SISTÉMICO desde este slice: el mercado ya no es un catálogo
+  mudo y cualquier harness que fiche puede cruzarse con una negativa
+  determinista; el patrón honesto es barrer la agenda contra la misma
+  gramática que consume sign() (`REP.signRoll(id, año) <
+  REP.signPct(rep, repOrigen, med)` — las entradas sin repOrigen
+  aceptan siempre) y fichar la entrada que ACEPTA, porque la pieza
+  medida en esos harnesses es la del fichaje aceptado, no la voluntad.
+  Aplicado en smoke-contratos/grabacion/mercado/staff-f33/staff-f34/
+  entretemporada-cantera/cantera-regen — copiarlo en todo harness
+  futuro que fiche. OJO harness: las entradas sintéticas del mercado se
+  barren por id contra la gramática con la reputación viva del momento
+  — los fichajes fuertes SUBEN la reputación (la plantilla manda) y la
+  T0 solo vale antes de fichar.
 - `node tools/visual/smoke-mercado.mjs` — e2e del MERCADO de fichajes
   vivo (reescritura 2026-12-13 de la deuda de harness preexistente: el
   contrato viejo esperaba 12 fichas de fábrica y dinero exacto de lista,

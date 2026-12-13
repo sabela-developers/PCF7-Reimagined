@@ -242,8 +242,19 @@ console.log(`UI mercado: ${uiMercado.inferiores} inferiores visibles, pie «${ui
    exacto, noticia propia y presencia en la ventana del filial */
 const fichaje = await page.evaluate(() => {
   const L = PCF.league, D = PCF.DATA, s = L.state;
+  /* Desde el slice 15 el juvenil ejerce su voluntad: se barre la bolsa
+     por precio ascendente contra la misma gramática determinista que
+     consume sign() y se ficha el primero que acepta. */
+  const REP = PCF.evolution && PCF.evolution.reputation;
+  const seasonYear = parseInt(D.season, 10) || 2000;
+  const rep = L.reputationInfo ? L.reputationInfo().rep : 60;
+  const acepta = (x) => {
+    if (!REP || typeof x.repOrigen !== 'number' || !isFinite(x.repOrigen)) return true;
+    return REP.signRoll(x.id, seasonYear) < REP.signPct(rep, x.repOrigen, x.med);
+  };
   const inf = (D.transfers || []).filter(t => t.scout === 'inferior')
-    .slice().sort((a, b) => a.price - b.price)[0];
+    .slice().sort((a, b) => a.price - b.price)
+    .find(acepta) || (D.transfers || []).filter(t => t.scout === 'inferior')[0];
   const antes = { money: s.money, budget: s.budget, squad: s.squad.length, youth: L.youthPool().length };
   const price = L.transferPrice(inf);
   const ok = L.sign(inf.id);

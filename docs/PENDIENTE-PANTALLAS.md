@@ -1,111 +1,130 @@
-## RELEVO — SLICE 15 MEDIDO Y DISEÑO CERRADO, CERO MOTOR (2026-12-13 madrugada IV, ~03:55)
+## RELEVO — SLICE 15 IMPLEMENTADO Y VERIFICADO (2026-12-13 madrugada V, ~04:45)
 
-ESTADO EN UNA LÍNEA: la tanda de reputación está TERMINADA según su
-mandato — medición con instrumento versionado + inventario honesto +
-diseño cerrado documentado en docs/ENTRE-TEMPORADAS.md (slice 15 en §6,
-epílogo §7 actualizado), sin UNA línea de motor. El cierre va en un
-commit atómico de esta misma tanda (la cabeza nueva tras `dc5b3c0`; ver
-`git log --oneline -3` al relevar). La sesión paralela de alineación
-sigue cerrada: no hubo edits frescos suyos (último mtime ~02:55, de la
-implementación del slice 14).
+ESTADO EN UNA LÍNEA: el slice 15 del tronco mundo-vivo —los consumidores
+reales de la reputación— está IMPLEMENTADO, verificado end-to-end y
+documentado en docs/ENTRE-TEMPORADAS.md §6 (registro completo de la
+implementación al final del bloque del slice, epílogo §7 actualizado).
+El cierre va en un commit atómico de esta misma tanda (la cabeza nueva
+tras `b10dcbe`; ver `git log --oneline -3` al relevar). La sesión
+paralela de alineación siguió cerrada toda la tanda: cero edits frescos
+suyos; no se tocó nada de su territorio.
 
-LO QUE QUEDA HECHO, en orden:
-1. **Inventario honesto de superficies** (verificado en código):
-   fichajes (`sign()` transaccional pura — el Numancia puede fichar a
-   Figo hoy) y renovaciones (el `refusalPct(age)` del slice 14 solo mira
-   edad) son los únicos CONSUMIDORES REALES de v1. Empleados/ojeos son
-   aspiracionales menores; directiva y cambio de club del míster NO
-   existen como features; economía/taquilla/presupuesto YA derivan de
-   plantilla/resultados (doble conteo); Europa por nombre sería
-   anti-deportivo. Justificación de la asimetría usuario↔IA: la plantilla
-   del club IA ES su verdad completa; solo el usuario diverge de la suya
-   por la gestión del míster.
-2. **Instrumento versionado `tools/visual/mide-reputacion.mjs`** —
-   composición real de 10 años por evolveStep + oráculo intl, arquetipos
-   de carrera reproducibles, calibración sobre el mercado real 2000/01.
-   11/11 checks, 0 fallos. Resultados clave:
-   · Escala viva [52-84], mediana ~60. Regresión real del arranque
-     (pp × strength, 17 clubes): 0.45 posiciones/punto; fuerza implícita
-     pos 1→82.2, pos 9→64.3, pos 17→46.4; Segunda devalúa −13.
-   · La candidata de EXCESO condenada por la propia medición (penaliza
-     el techo: el campeón sostenido no puede superar pos 1). La de BLEND
-     es la implementación: `rep = 0.5·S + 0.5·(R_hist + bonusTitulos)`,
-     halflife 2.5, bonus liga +2/copa +1.5/europea +3/liga2 +1.
-   · Arquetipos tras 8 años: campeón 83.4, proyecto 77.1, irregular
-     77.1, yo-yo 59.8, menor 58.9. K1 (misma plantilla s68): separación
-     13.8 puntos mérito vs fracaso — la memoria es señal, no ruido.
-   · Arranque T0 sin estado nuevo (blend con pp real del pack):
-     Deportivo 80.1, Barcelona 79.0, Madrid 76.1, Málaga 60.8,
-     Numancia 49.2, ascendidos en su plantilla.
-   · Consumidor fichajes `pct = clamp(50 + 4·dif + nivel, 3, 97)`:
-     Madrid 69% / Málaga 11% / Numancia 3% en el top-12 real. LA
-     FANTASÍA MEDIDA: el Málaga tras proyecto coronado pasa 11% → 68%
-     (Figo 3% → 60%). Renovaciones: factor `clamp(1+(med−rep)/25,.5,2)` —
-     crack med 88 en rep 60 rechaza 12% vs 7% en rep 82; veterano 33%
-     vs 14%.
-3. **Diseño cerrado escrito en §6 antes de cualquier motor**: fórmula
-   exacta parametrizada, consumidores v1 acotados (voluntad en fichajes
-   con tirada `|sign-dec|` y repOrigen transportada en el derive;
-   modulación del refusalPct del slice 14), qué NO es v1 (directiva,
-   cambio de club, negociación salarial, caja IA, Europa por nombre…),
-   verificación futura con harness propio ya especificada.
+LO QUE QUEDA HECHO — las seis piezas del diseño, sin desviarse de la
+gramática medida:
+1. **Gramática derivada** en `public/js/evolution.js`
+   (`PCF.evolution.reputation`): impl/compute/signPct/signRoll/
+   renewalFactor con los parámetros clavados (w=0.5, halflife 2.5,
+   DELTA2=13). `strengthOfSquad` acepta la forma runtime (`.med`) con
+   bit-exactitud preservada para la forma pack. `rejectsRenewal` gana
+   el cuarto argumento opcional — sin factor reproduce el slice 14 bit
+   a bit (verificado 200/200 semillas en el harness).
+2. **Transporte sin estado nuevo**: `cs` en los 27 digests
+   internacionales regenerados (réplica Python de strengthOfSquad
+   validada bit a bit contra JS en 20 clubes antes de exportar);
+   `repOrigen` en TODAS las entradas del derive de packboot (domésticas,
+   especies de ojeo, inferiores e internacionales); `posPrev` del club
+   del pack al payload síncrono. El discriminador de legados es el
+   propio transporte: payloads viejos sin posPrev degradan a
+   reputación = plantilla, sin migración.
+3. **Consumidor de fichajes** en `sign()`: la voluntad antes de cobrar,
+   tirada `|sign-dec|` por identidad+temporada, rechazo persistido en
+   `signRefused` (estado de temporada como `signed`) con cortocircuito
+   sin re-tirada, noticia factual, misma regla para el ojeo inferior.
+   Entradas sin repOrigen (fábrica/legados): transacción pura de
+   siempre.
+4. **Consumidor de renovaciones**: `renewalFactor(med, rep)` en
+   renewalInfo/renewPlayer. La UI NO muestra el factor — incertidumbre
+   honesta del slice 14.
+5. **Visibilidad**: pantalla de club nueva en el bloque Directiva (tras
+   Estadio, icono i3-shield) con el prestigio y su desglose
+   plantilla/memoria/títulos, microcopia honesta de los tres arranques
+   y la memoria viva (palmarés + historial — la única lectura del
+   pasado fuera del cierre anual). Nunca números de clubes IA. Las 14
+   cadenas nuevas viven en los 7 idiomas.
+6. **Harness propio `tools/visual/smoke-reputacion.mjs` — 51/51**:
+   oráculo node cableada al pack real (Deportivo 80.04 / Madrid 76.09 /
+   Osasuna 57.00 — el ascendido sin pp degrada a plantilla exacta),
+   reputación viva T0 bit-exacta en el arranque real, mercado
+   transportado en las cuatro especies, crack cerrado al chico (3%) y
+   abierto al coronado (88%), entradas sintéticas barridas en los dos
+   signos, inferior y legado sin repOrigen, memoria inyectada en
+   runtime (coronado 82.1 / fracaso 66.6, mercado del crack 18%→81%),
+   flip conductual de renovación por semilla, save/load re-derivado
+   idéntico con las negativas cruzando, UI de mercado y de club, i18n
+   en los 7 idiomas.
 
-VERIFICACIÓN DE CIERRE (tanda sin runtime — no procedían harnesses visuales):
-- `node tools/visual/mide-reputacion.mjs` — **11/11, exit 0** (el log de
-  la pasada final quedó en tools/_mide-rep.log, scratch no commiteado).
-- `npm test` — **18/18**. `npm run build` — OK. `node tools/_orphan-i18n.mjs`
-  — sin hallazgos (1561 claves).
-- No se tocó public/ ni un solo archivo de runtime: el commit es
-  instrumento + documentación, como hizo 7d5e70e para el slice 14.
+VERIFICACIÓN DE CIERRE (esta tanda SÍ tocó runtime — batería completa):
+- `node tools/visual/smoke-reputacion.mjs` — **51/51, 0 errores JS**.
+- Regresión obligada: smoke-renovaciones **64/64**, smoke-contratos
+  **PASS TOTAL**, smoke-entretemporada **13/13**.
+- Harnesses del efecto sistémico (ver abajo), re-verificados verdes:
+  smoke-grabacion, smoke-staff-f33, smoke-staff-f34,
+  smoke-entretemporada-cantera **24/24**, smoke-cantera-regen **24/24**.
+- `npm test` **18/18**, `npm run build` OK, `node tools/_orphan-i18n.mjs`
+  sin hallazgos (1575+14 claves nuevas).
+
+ADAPTACIÓN SISTÉMICA DE HARNESSES — leer antes de escribir harnesses
+que fichen: al nacer la voluntad, el mercado deja de ser un catálogo
+mudo y toda entrada puede decir que no (determinista por
+identidad+temporada). Los harnesses que fichaban la primera entrada
+disponible se cruzaron con negativas. Patrón honesto aplicado en los
+seis afectados: barrer la agenda contra la misma gramática que consume
+sign() (`REP.signRoll(id, año) < REP.signPct(rep, repOrigen, med)`,
+entradas sin repOrigen aceptan siempre) y fichar la entrada que ACEPTA
+— la pieza medida en esos harnesses (contrato/persistencia/scouting/
+regla de oro) es la del fichaje aceptado, no la voluntad. El patrón
+está copiado en smoke-contratos/grabacion/mercado/staff-f33/staff-f34/
+entretemporada-cantera/cantera-regen — reutilizarlo.
+
+HALLAZGO AJENO AL SLICE: **smoke-seguros está roto en el baseline
+b10dcbe sin una línea de esta tanda** (verificado empíricamente por
+stash acotado: mismas 0 filas/seps y mismo timeout). La causa apuntada
+es la familia unificada del trasplante de alineación (35c16ace): la
+entrada Seguros monta el iframe trasplantado y la implementación propia
+(la que el harness verifica: `.seg__table`, `ins-toggle`) quedó sin
+superficie. Territorio de la línea de alineación — no investigado a
+fondo aquí, registrado para quien la retome.
 
 ARCHIVOS DE LA TANDA (commit selectivo, nunca arrastrar el scratch):
-`tools/visual/mide-reputacion.mjs`, `docs/ENTRE-TEMPORADAS.md`,
-`docs/PENDIENTE-PANTALLAS.md`.
+`public/js/evolution.js`, `public/js/packboot.js`, `public/js/league.js`,
+`public/js/app.js`, `public/js/i18n.js`, `index.html`,
+`tools/db/export_intl_market.py`, `tools/visual/smoke-reputacion.mjs`,
+`tools/visual/smoke-contratos.mjs`, `tools/visual/smoke-grabacion.mjs`,
+`tools/visual/smoke-staff-f33.mjs`, `tools/visual/smoke-staff-f34.mjs`,
+`tools/visual/smoke-entretemporada-cantera.mjs`,
+`tools/visual/smoke-cantera-regen.mjs`, `tools/visual/smoke-mercado.mjs`,
+`AGENTS.md` (harness documentado + patrón sistémico),
+`docs/ENTRE-TEMPORADAS.md`, `docs/PENDIENTE-PANTALLAS.md`.
+OJO: los 27 digests de `public/data/intl/` regenerados con `cs` están
+en .gitignore como el resto de la base de datos (regenerables) — NO se
+commitean; lo versionado es el exportador, y cualquier entorno que
+regenere con `python tools/db/export_intl_market.py` produce el `cs`
+automáticamente. Los digests ya regenerados en este árbol quedan
+servidos al vite local sin paso extra.
 
 DROPS DEL USUARIO: comprobado C:/Users/jquin/Downloads al cierre. Nada
-nuevo posterior a las láminas webp de staff del 2026-12-12 22:50-23:02;
-el CodeBridgeSender del 13/12 00:37 sigue siendo ajeno al juego.
+nuevo posterior a las láminas webp de staff del 2026-12-12 22:50-23:02.
 
 COLA EN ORDEN ESTRICTO PARA LA PRÓXIMA SESIÓN:
-1. **IMPLEMENTAR el slice 15 de reputación** — el diseño está cerrado
-   en ENTRE-TEMPORADAS.md §6 (leerlo entero antes de tocar nada). Piezas:
-   a) gramática de reputación derivada en evolution.js (o módulo propio:
-      la fórmula exacta está especificada, con la inversa de la regresión
-      medida 64.3/(9−pos)/0.45, halflife 2.5, DELTA2=13, bonus de títulos);
-   b) repOrigen transportada en las entradas del mercado en el derive de
-      packboot (strengthOfSquad del club vendedor en el pack vivo — mismo
-      patrón de derivación cableada del slice 11);
-   c) consumidor de fichajes: tirada `|sign-dec|` por identidad+temporada
-      con la UI del slice 14 como modelo (respuesta visible, rechazo
-      persistido sin re-intento);
-   d) consumidor de renovaciones: factor `clamp(1+(med−rep)/25,0.5,2)`
-      sobre el refusalPct existente — nada más cambia de la gramática;
-   e) visibilidad informativa del prestigio (recomendación del diseño:
-      pantalla de club con desglose plantilla/memoria/títulos — decidir
-      en la implementación);
-   f) harness propio `tools/visual/smoke-reputacion.mjs` con la batería
-      ya especificada en el diseño (T0 exacto contra oráculo,
-      determinismo, persistencia del rechazo, proyecto coronado abre el
-      mercado, save/load re-deriva idéntico, i18n vivo) + regresión con
-      smoke-renovaciones/contratos/entretemporada.
-   OJO: la oráculo node para los cables es la propia fórmula — el
-   instrumento mide-reputacion.mjs la tiene implementada tal cual.
-2. **Después, las cesiones del/hacia el usuario (pieza 2)**: releer el
-   diseño del slice 13 y reconciliarlo con el slice 14 (consume el mismo
-   estado contractual vivo) Y ahora con la voluntad de reputación del
-   slice 15 — el cedido también debería mirar el destino deportivo.
-3. El yo-yo estructural de división no observada sigue siendo deuda de
+1. **Las cesiones del/hacia el usuario (pieza 2)**: el diseño está en
+   la parte del slice 13 de ENTRE-TEMPORADAS — releerlo entero y
+   reconciliarlo con el slice 14 (consume el mismo estado contractual
+   vivo) Y con la voluntad de reputación del slice 15 ya implementada
+   (el cedido también debería mirar el destino deportivo — la gramática
+   signPct/signRoll/renewalFactor está viva y es reutilizable; la
+   superficie natural del préstamo con voluntad es una variante del
+   consumidor de fichajes). Si la reconciliación exige re-medir, medir
+   primero como hicieron los slices 14 y 15.
+2. El yo-yo estructural de división no observada sigue siendo deuda de
    calidad acotada, solo cuando las superficies anteriores cierren.
 
 OJO OPERATIVO:
-- El vite de 5194 no se usó en esta tanda (cero runtime). Si al relevar
-  no responde o sirve media/staff como text/html, matar solo el node
-  vite DE ESTE proyecto y relanzar `npx vite --port 5194 --strictPort`.
+- El vite de 5194 respondió sano toda la tanda (200 en / y media/staff).
 - Scratch sin commitear en el árbol (`tools/_*`, `public/_preview_nuevo.html`):
   sigue sin ser nuestro — no borrar ni commitear.
 - La sesión paralela de alineación sigue cerrada; si resucita, su
-  territorio es alipro.html/visual de alineación. El slice 15 tocará
-  league.js/packboot/evolution — revisar mtimes antes de editar.
+  territorio es alipro.html/visual de alineación — incluido el hallazgo
+  de smoke-seguros de arriba.
 
 ---
 

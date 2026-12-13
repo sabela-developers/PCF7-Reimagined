@@ -128,6 +128,10 @@ PCF.packboot = (() => {
        mitad): 1 es la élite, 2 es el descenso. Sin la clave — arranques
        nuevos y carreras legadas — siempre es la élite. */
     D.div = (p.comp && Number(p.comp.div)) || 1;
+    /* pos_prev real del arranque (slice 15): dato derivado del pack vivo,
+       no estado — la reputación T0 lo consulta solo sin memoria de career.
+       Ausente en payloads legados y ascendidos: rep = plantilla, honesto. */
+    D.posPrev = typeof p.posPrev === 'number' ? p.posPrev : null;
     if (D.competitions && D.competitions.liga) {
       D.competitions.liga.name = D.leagueName || D.competitions.liga.name;
       D.competitions.liga.short = D.competitions.liga.name;
@@ -453,17 +457,30 @@ PCF.packboot = (() => {
 
     // Mercado de fichajes: los mejores jugadores de los otros equipos.
     const userStrength = (compTeams.find(t => t.id === sel.team) || {}).strength || 70;
+    /* Reputación de origen (slice 15): la fuerza de la plantilla del club
+       vendedor en el pack vivo, transportada en cada entrada del mercado.
+       El derive se regenera cada boot — no es estado nuevo, es derivación
+       cableada como la del slice 11, y co-evoluciona con el mundo: el club
+       que vende al crack se achica en la ventana siguiente y el que lo
+       compra se hace grande. */
+    const EVPB = PCF.evolution && PCF.evolution.pack;
+    const strengthOf = EVPB && typeof EVPB.strengthOfSquad === 'function'
+      ? c => EVPB.strengthOfSquad(c.squad)
+      : () => null;
     const market = [];
     const inferiorMarket = [];
     compTeams.forEach(rt => {
       if (rt.id === sel.team) return;
       const c = clubs[rt.id];
       if (!c) return;
-      c.squad.forEach(p => market.push({ p, clubName: rt.name }));
+      const cs = strengthOf(c);
+      c.squad.forEach(p => market.push({ p, clubName: rt.name, cs }));
       /* Categorías inferiores reales: los juveniles pre-debut que el pack
          documenta en las canteras ajenas. No se inventan futbolistas de
-         Segunda — si el pack no trae cantera, la especie inferior no existe. */
-      (c.youth || []).forEach(y => inferiorMarket.push({ p: y, clubName: rt.name, inferior: true }));
+         Segunda — si el pack no trae cantera, la especie inferior no existe.
+         La cantera se juzga con la fuerza del club que la cría: la misma
+         regla que un fichaje, sin trato especial (documentado en §6). */
+      (c.youth || []).forEach(y => inferiorMarket.push({ p: y, clubName: rt.name, inferior: true, cs }));
     });
     market.sort((a, b) => ((b.p.pcf && b.p.pcf.media) || 0) - ((a.p.pcf && a.p.pcf.media) || 0));
     const seenPos = { POR: 0, DEF: 0, MED: 0, DEL: 0 };
@@ -513,6 +530,11 @@ PCF.packboot = (() => {
         leagueCountry: sel.country,
         leagueTier: inferior ? 'inferiores' : 'primera'
       };
+      /* La reputación de origen solo viaja cuando es dato real del pack
+         vivo — sin ella la entrada no tiene voluntad medible y queda la
+         transacción pura de siempre (arranque de fábrica, degradación
+         honesta documentada). */
+      if (typeof m.cs === 'number' && isFinite(m.cs)) entry.repOrigen = m.cs;
       if (inferior) {
         entry.youthId = 'x-' + qid;
         entry.potential = pot;
@@ -643,7 +665,7 @@ PCF.packboot = (() => {
       for (const x of intlSel) {
         const h = hashStr(x.q) % 100;
         const base = (x.med - 60) * 40 - 380 + (x.med >= 90 ? (x.med - 89) * 60 : 0);
-        transfers.push({
+        const entry = {
           id: 't-' + x.q,
           name: displayName(x.n),
           short: shortName(x.n),
@@ -660,7 +682,14 @@ PCF.packboot = (() => {
           league: x.lg,
           region: x.reg,
           scout: 'intl_' + x.reg
-        });
+        };
+        /* Reputación de origen de la tanda extranjera (slice 15): el digest
+           la hornea offline como cs con la misma fórmula de strengthOfSquad
+           — dato congelado de la temporada, exactamente como la media o la
+           edad que ya viajan en el digest. Digests legados sin cs: la
+           entrada queda sin voluntad medible, transacción pura de siempre. */
+        if (typeof x.cs === 'number' && isFinite(x.cs)) entry.repOrigen = x.cs;
+        transfers.push(entry);
       }
     }
 
@@ -776,6 +805,13 @@ PCF.packboot = (() => {
       uefaTeams: deriveUefa(sel)
     };
     if (winter) out.winter = winter;
+    /* pos_prev real del club elegido (slice 15): la única memoria del
+       arranque T0 — una temporada de verdad gratis, sin estado nuevo.
+       El derive la regenera cada boot desde el pack vivo y la reputación
+       solo la consulta mientras el career no tiene entradas propias;
+       los ascendidos no la tienen (la honestidad del recién llegado:
+       su prestigio inicial es su plantilla a pelo). */
+    if (club && typeof club.pp === 'number') out.posPrev = club.pp;
     return out;
   }
 

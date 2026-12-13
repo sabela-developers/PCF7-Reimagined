@@ -266,7 +266,20 @@ console.log(`UI mercado: ${uiMercado.items} internacionales visibles, liga de pr
 const fichaje = await page.evaluate(() => {
   const L = PCF.league, D = PCF.DATA, s = L.state;
   const revelados = L.visibleTransfers().filter(t => t.scout === 'intl_europa');
-  const estrella = revelados.slice().sort((a, b) => b.med - a.med)[0];
+  /* Desde el slice 15 la estrella puede no querer venir (voluntad del
+     jugador, determinista por identidad+temporada): el flujo que aquí se
+     mide es el del fichaje internacional ACEPTADO, así que se barre la
+     tanda por media descendente contra la misma gramática que consume
+     sign() y se elige la mejor estrella que dice que sí. */
+  const REP = PCF.evolution && PCF.evolution.reputation;
+  const seasonYear = parseInt(D.season, 10) || 2000;
+  const rep = L.reputationInfo ? L.reputationInfo().rep : 60;
+  const acepta = x => {
+    if (!REP || typeof x.repOrigen !== 'number' || !isFinite(x.repOrigen)) return true;
+    return REP.signRoll(x.id, seasonYear) < REP.signPct(rep, x.repOrigen, x.med);
+  };
+  const estrella = revelados.slice().sort((a, b) => b.med - a.med).find(acepta)
+    || revelados.slice().sort((a, b) => b.med - a.med)[0];
   const price = L.transferPrice(estrella);
   const intentoSinPresupuesto = L.sign(estrella.id);
   const budgetInicial = s.budget;

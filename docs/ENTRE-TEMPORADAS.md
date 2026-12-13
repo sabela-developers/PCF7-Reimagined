@@ -3436,6 +3436,85 @@ quiera jugar sueltas.
     idéntica), i18n vivo de las cadenas nuevas y control de regresión
     con smoke-renovaciones + smoke-contratos + smoke-entretemporada.
 
+  · **IMPLEMENTADO 2026-12-13 madrugada V (commit propio, harness
+    `tools/visual/smoke-reputacion.mjs` 51/51)**: la pieza entera del
+    diseño, sin desviarse de la gramática medida:
+      — Gramática en `evolution.js` (`PCF.evolution.reputation`):
+        impl/compute/signPct/signRoll/renewalFactor con los parámetros
+        clavados (w=0.5, halflife 2.5, DELTA2=13). `strengthOfSquad`
+        acepta la forma runtime (`.med`) con bit-exactitud preservada
+        para la forma pack — el fallback solo se alcanza si falta
+        `pcf.media`. `rejectsRenewal` gana el cuarto argumento
+        opcional: sin factor reproduce el slice 14 bit a bit
+        (verificado 200/200 semillas).
+      — Transporte sin estado nuevo: `cs` (strengthOfSquad del club
+        vendedor) viaja en el digest internacional — réplica Python de
+        la gramática validada bit a bit contra JS en 20 clubes antes de
+        regenerar los 27 digests — y `repOrigen` en TODAS las entradas
+        del derive de packboot (domésticas 12/12, especies de ojeo
+        10/10, inferiores 2/2, internacionales 8/8 en La Liga 2000/01).
+        `posPrev` sale del club del pack al payload y entra síncrono en
+        D. El discriminador de legados es el propio transporte: los
+        payloads viejos no traen posPrev y las carreras sin career
+        degradan a reputación = plantilla, exactamente lo diseñado,
+        sin una línea de migración.
+      — Consumidor de fichajes en `sign()`: la voluntad se consulta
+        antes de cobrar; tirada `|sign-dec|` por identidad+temporada;
+        el rechazo persiste en `signRefused` (estado de temporada, como
+        `signed`) y cortocircuita el re-intento sin re-tirar ni cobrar;
+        noticia factual al diario; el ojeo inferior usa la misma regla.
+        Las entradas sin repOrigen (fábrica, digests legados) siguen la
+        transacción pura de siempre — verificado con una entrada med 99
+        que firma sin resistencia.
+      — Consumidor de renovaciones: `renewalFactor(med, rep)` dentro de
+        `renewalInfo`/`renewPlayer`. La UI NO muestra el factor — la
+        respuesta del jugador es incertidumbre hasta confirmar,
+        disciplina del slice 14; la gramática exacta queda verificable
+        desde el harness.
+      — Visibilidad: pantalla de club nueva en el bloque Directiva
+        (tras Estadio, icono i3-shield — el acento t-shield ya existía
+        en CSS del trasplante). Prestigio con desglose
+        plantilla/memoria/títulos, microcopia honesta de los tres
+        arranques (memoria propia / T0 con pp real / recién llegado sin
+        historial) y la memoria que la alimenta — palmarés e historial
+        de la carrera, la única lectura viva del pasado fuera del
+        cierre anual. Lo que NO se muestra, como mandaba el diseño:
+        números de clubes IA.
+      — Verificación cruzada: oráculo node cableada al pack real (las
+        tres anclas exactas — Deportivo 80.04/Madrid 76.09/Osasuna
+        57.00, el ascendido sin pp degradando a plantilla exacta) y la
+        reputación viva T0 bit-exacta contra ella en el arranque real;
+        memoria inyectada en runtime moviendo la reputación en los dos
+        signos (coronado 82.1 / fracaso 66.6 sobre el mismo arranque
+        82.0, mercado del crack 18%→81%); flip conductual de renovación
+        por semilla barrida; save/load re-derivado idéntico con las
+        negativas cruzando; UI de mercado con «no quiere venir» y
+        botón muerto; i18n vivo en los 7 idiomas.
+      — Regresión: smoke-renovaciones 64/64, smoke-contratos PASS
+        TOTAL, smoke-entretemporada 13/13, npm test 18/18, npm run
+        build OK, orphan-i18n limpio.
+      — ADAPTACIÓN SISTÉMICA DE HARNESSES (documentada porque es el
+        efecto de nacer la voluntad): todo harness que fichaba la
+        primera entrada disponible podía cruzarse con una negativa
+        determinista — el mercado ya no es un catálogo mudo. Patrón
+        honesto aplicado en todos: barrer la agenda contra la misma
+        gramática que consume sign() y fichar la entrada que ACEPTA,
+        porque la pieza que miden (contrato/persistencia/scouting/
+        regla de oro) es la del fichaje aceptado, no la voluntad.
+        Adaptados y re-verificados verdes: smoke-contratos,
+        smoke-grabacion, smoke-mercado, smoke-staff-f33, smoke-staff-f34,
+        smoke-entretemporada-cantera, smoke-cantera-regen. El patrón
+        quedó documentado en AGENTS.md para todo harness futuro que
+        fiche.
+      — HALLAZGO AJENO AL SLICE: smoke-seguros está roto en el baseline
+        anterior a esta tanda (verificado empíricamente por stash
+        acotado: mismas 0 filas y mismo timeout sin una línea del slice
+        en el árbol). La causa apuntada es la familia unificada del
+        trasplante de alineación (35c16ace), que monta la entrada
+        Seguros en el iframe y dejó la implementación propia sin
+        superficie — territorio de la línea de alineación, registrado
+        aquí para quien la retome.
+
 '''
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
@@ -3508,11 +3587,20 @@ fichajes y renovaciones son los únicos consumidores reales de v1; la
 fórmula es el blend plantilla/memoria derivado sin estado nuevo — la
 candidata de exceso quedó condenada por la propia medición al penalizar
 el techo; construir un proyecto coronado abre el mercado de cracks del
-11% al 68%; cero líneas de motor en la tanda). Deuda viva conocida:
+11% al 68%; cero líneas de motor en la tanda). Los consumidores reales
+de la reputación quedaron IMPLEMENTADOS el 2026-12-13 madrugada V con
+el slice 15 (gramática derivada sin estado nuevo en evolution.js,
+transporte de la fuerza del vendedor por el digest internacional y el
+derive del pack, voluntad del futbolista en fichajes con rechazo
+persistido la temporada, modulación de renovaciones en los dos signos
+y la pantalla de club con el desglose del prestigio; harness propio
+smoke-reputacion 51/51, regresión entera verde y adaptación sistémica
+de los seis harnesses que fichaban a ciegas — documentada en §6).
+Deuda viva conocida:
 las cesiones del y hacia el usuario (pieza 2 — diseño cerrado, espera
 superficie y es la siguiente superficie natural porque consume este mismo
-estado contractual) y la IMPLEMENTACIÓN del slice 15 de reputación
-(diseño cerrado en §6, pendiente de tanda propia con su harness). El mercado de
+estado contractual Y la voluntad de reputación del slice 15 — el cedido
+también debería mirar el destino deportivo). El mercado de
 invierno quedó IMPLEMENTADO el
 2026-12-13 madrugada sobre la medición y el diseño cerrado de §6:
 `winterPass` en evolution.js como primer acto del paso anual, ventana

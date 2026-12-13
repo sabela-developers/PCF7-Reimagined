@@ -153,8 +153,18 @@ const mut = await page.evaluate(() => {
   const L = PCF.league, s = L.state, D = PCF.DATA;
   const out = {};
   const vis = L.visibleTransfers().filter(tr => !s.signed.includes(tr.id) && tr.scout !== 'inferior');
-  const elegido = vis.find(tr => tr.price <= s.budget && tr.price <= s.money);
-  if (elegido) out.fichaje = { id: elegido.id, name: elegido.name, ok: L.sign(elegido.id) };
+  /* Desde el slice 15 la entrada puede no querer venir: la persistencia
+     que aquí se mide es la del fichaje ACEPTADO — barrido contra la misma
+     gramática determinista que consume sign(). */
+  const REP = PCF.evolution && PCF.evolution.reputation;
+  const seasonYear = parseInt(D.season, 10) || 2000;
+  const rep = L.reputationInfo ? L.reputationInfo().rep : 60;
+  const acepta = x => {
+    if (!REP || typeof x.repOrigen !== 'number' || !isFinite(x.repOrigen)) return true;
+    return REP.signRoll(x.id, seasonYear) < REP.signPct(rep, x.repOrigen, x.med);
+  };
+  const elegido = vis.find(tr => tr.price <= s.budget && tr.price <= s.money && acepta(tr));
+  if (elegido) out.fichaje = { id: elegido.id, name: elegido.name, ok: L.sign(elegido.id) === true };
   const y = (D.youth || [])[0];
   if (y) out.promocion = { id: y.id, name: y.name, ok: L.promote(y.id) };
   /* flecha pro de verdad (trasplante 3c paso 4: el modelo viejo murió —
