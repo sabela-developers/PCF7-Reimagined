@@ -4464,6 +4464,184 @@ quiera jugar sueltas.
     aserciones de texto específicas de club pueden moverse, la
     estructura no); (8) npm test, build y orphan-i18n como siempre.
 
+- **Slice 20 — Las cesiones con el usuario en Segunda (las dos
+  direcciones del préstamo en la división de plata — la degradación
+  compartida que los slices 16 y 17 dejaron documentada como no-v1):
+  MEDICIÓN EJECUTADA Y DISEÑO CERRADO (2026-12-13 tarde IV)**. Medición
+  primero con el instrumento versionado
+  `tools/visual/mide-cesiones-segunda.mjs` — log íntegro en
+  artifacts/mide-cesiones-segunda.log; bloque A de evidencia real vía
+  `tools/visual/mide-cesiones-segunda-real.py` sobre pcf7.db; bloques
+  B/C node sobre la evolution.js viva con el arco de composición fiel al
+  orquestador de packboot (memoria comp incremental, mundo recomputado
+  desde la semilla en los pasos exactos, Madrid farolillo forzado T0 y
+  permanencia mediatabla en Segunda T+1..T+3 — la misma arcada de los
+  harnesses smoke-yoyo/permanencia-segunda).
+
+  Medición real (bloque A — la era en pcf7.db, la familia de la medición
+  del slice 13):
+  · **La bajada Primera→inferior es EL GRUESO del flujo joven real**:
+    5.6/verano en 1995-2004 y 18.0/verano en 2005-2014 bajan de La Liga
+    a categoría inferior (contra ~3 intra-liga de la era 2000 — la
+    mayoría de la realidad, exactamente lo que el slice 13 dejó «fuera
+    del censo»). Mediana de edad 21, el 51% ≤21, y JUEGAN: mediana 25
+    partidos de liga en el destino — la condición de la cesión real se
+    cumple en el dato.
+  · **La textura del receptor medida en los 16 clubes reales de la bolsa
+    Segunda 2000/01** (identificación exacta por qid, años sin censo
+    ESP-LL): 175 etapas cedidas en 12 años ≈ 0.9 cedidos por club y
+    verano en bruto de base de datos, con la cola larga real — Eibar
+    2.6/verano, Elche 1.9, Recreativo 1.6. **El tope 2 de la casa ES la
+    textura real de un club de Segunda.** Los casos son los de la
+    memoria de la era: Xabi Alonso 19 Real Sociedad→Eibar 2000 (14
+    partidos), Juanjo Camacho 20 Zaragoza→Recreativo (31), César Caneda
+    22 Athletic→Sevilla (30), Míchel 23 Rayo→Sevilla (26), Barkero 22
+    Real Sociedad→Eibar 2001 (41) — y los formados Almunia 24
+    Celta→Eibar (35), Iván Pérez 25 Deportivo→Leganés (32), Curro
+    Torres 24 Valencia→Tenerife (39).
+  · **La saliente real de los clubes fuera de Primera** (n=6574 cesiones
+    dadas en 12 años, era 1995-2006): el 86% va a categorías INFERIORES
+    sin cobertura (Segunda B/Tercera — fuera del mundo modelado),
+    subida a una primera el 12% (textura mayoritariamente extranjera y
+    de jugadores formados, no la vía del chico español), intra
+    identificable 2%. Edad mediana 22, el 71% ≤23 — la vía EXISTE y es
+    corriente; lo que no existe es el destino modelado del grueso.
+  · **El caso canónico del grande descendido**: el Atlético en sus años
+    de Segunda dio 18 cesiones y recibió 2 — el grande de plata es
+    PRESTAMISTA, no receptor; el Sevilla en los suyos recibió 7 y dio
+    3 — el club normal de Segunda vive del cedido de Primera.
+
+  Medición del mundo del juego (bloques B/C — arco de composición,
+  gramática vigente de los slices 16/17 sin tocar una coma, leyendo el
+  censo que la composición YA tiene):
+  · **ENTRANTE — la disponibilidad que la degradación asumía inexistente
+    está entera**: los clubes reales de Primera se componen SIEMPRE en
+    el pack, estén en la división que estén — el censo de propietarios
+    es completo desde la primera temporada de plata. Para un usuario
+    típico de Segunda pasan el filtro de escalón 17-20 clubes reales de
+    los 20; las ofertas saturan el tope 2 en 15/16 usuarios hipotéticos
+    en T+1, T+2 y T+3 — la saturación es paridad de mundo documentada
+    (los débiles IA reciben hasta 2 por construcción del loanPass) y
+    textura real medida (0.9-2.6 por club y verano). Perfil honesto de
+    las ofertas: en T+1 jugadores formados del vacío estructural de la
+    semilla (med 73-76 — el patrón Almunia/Curro Torres de la
+    evidencia); en T+2/T+3 perlas al 93-97% (med 54-61, pot 70-88, edad
+    19-21 — el patrón Xabi Alonso/Eto'o). **El grande descendido
+    (Madrid str 82-84) recibe 0 ofertas porque ningún club real supera
+    el escalón sobre su media** — exactamente la textura real del
+    Atlético: prestamista, no receptor. El nivel no necesita techo
+    nuevo: la gramática intra-liga ya cede al vacío del grande en el
+    chico débil sin techo (la misma lectura un escalón más abajo) y la
+    realidad confirma que el cedido que baja es mejor que el nivel medio
+    del destino — por eso juega 25 partidos de mediana.
+  · **SALIENTE — la bolsa honesta de destinos es la propia división**
+    (los estrictamente más débiles con encaje para jugar — la lectura
+    espejo exacta del slice 16 sobre la bolsa correcta). El mundo
+    comprime las plantillas sintéticas a str 52 (propiedad medida del
+    generador, documentada en el slice 18), así que el escalón
+    intra-división solo existe para el club claramente más fuerte que
+    la división: el grande descendido (str 82-84 → 15/15 destinos
+    válidos con encaje para cualquier media) — exactamente el club que
+    la realidad dice que cede estando en Segunda. El club establecido
+    de plata (str 52) tiene 0 destinos honestos: su flujo real va a
+    categorías sin modelar (el 86% medido) — sin ofertas es la textura
+    honesta, no una degradación. Los candidatos existen en todas las
+    plantillas medidas (2-6 en vacío/rotación por club).
+  · **CONTROL de no-regresión**: la misma medida con el usuario en
+    Primera reproduce el censo del instrumento del slice 17 — abrir el
+    censo no toca nada cuando el usuario está arriba. El no-op de
+    fábrica es estructural: las dos piezas solo muerden cuando div===2,
+    así que la batería de una temporada queda protegida por
+    construcción.
+
+  DISEÑO CERRADO v1 (dos texturas separadas con decisiones distintas,
+  como manda la evidencia):
+
+  · **ENTRANTE — abrir el censo, sin tocar la gramática**: la bolsa de
+    cesiones hacia el usuario se deriva también con el usuario en
+    Segunda. La única línea que muere es la guarda `!segundaEco` del
+    derive de packboot — el censo ya son todos los clubes reales del
+    pack (las dos divisiones conviven en la composición desde el slice
+    3) y el filtro de escalón hace el trabajo solo: los propietarios de
+    Primera están un escalón arriba exacto por construcción, y los
+    clubes reales de la propia Segunda más fuertes que el usuario
+    también pueden ofrecer (la cesión intra-división de fuerte a débil
+    es el patrón dominante real en cualquier división — el filtro lee
+    fuerza, no etiqueta divisional, como en todo el tronco). Todo lo
+    demás es la gramática cerrada del slice 17 sin una coma: banda
+    vacío/rotación, encaje de nivel, hueco posicional, guarda de
+    rotación real, puerta hash 35%, selección por hash, tope 2,
+    exclusión de los cedidos del loanPass compuesto y voluntad del
+    cedido con REP.loanPct(fuerza viva del usuario) — que para un club
+    de Segunda (str ~52) cae en la banda alta honesta (~91%: el chico
+    de Primera baja a jugar y los minutos dominan — mediana real 25
+    partidos). La travesía, la vuelta con horneado por digest de
+    identidad, el veto invernal loanInBanned y la superficie de primera
+    vuelta son exactamente los mismos — la pieza es de censo, no de
+    mecánica. La limpieza del índice ligero del propietario solo
+    comparece cuando está en la liga del usuario (los propietarios de
+    Primera no están — correcto por construcción: el cedido tampoco
+    alimenta nada visible de esa liga abstracta). Texturas honestas que
+    emergen solas y quedan documentadas: el grande descendido no recibe
+    ofertas (nadie supera su escalón — es el prestamista real); el club
+    que sube a Primera deja de ser elegible como propietario al ritmo
+    del mundo, sin guardas.
+  · **SALIENTE — la bolsa correcta es la propia división, sin tocar la
+    gramática**: `loanPoolFor` lee con el usuario en Segunda los clubes
+    de su propia división (D.teams menos el propio usuario — misma
+    forma id/name/strength que la bolsa de copa, fuerzas vivas del
+    slice 19 incluidas) en vez de la bolsa invertida de Primera. El
+    filtro cerrado del slice 16 hace el resto sin una coma:
+    estrictamente más débil que el usuario y encaje para jugar
+    (repDest ≤ med+3). La consecuencia medida es la textura real: el
+    grande descendido recibe ofertas de cesión para sus chicos (el
+    Atlético que cede estando en Segunda — 18 en sus años de plata); el
+    club establecido no — su vía real es a categorías sin modelar y la
+    honestidad es no inventar destinos. Que el destino esté en la liga
+    del usuario es la abstracción externa ya aceptada explícitamente en
+    el diseño del slice 16 («no aparece en la liga que el usuario juega
+    aunque el destino fuera de ella»): la cesión intra-liga visible es
+    la v2 documentada del slice 13 — misma deuda, ninguna nueva.
+  · **Lo que NO es v1** (documentado, no implementar): cesiones a
+    categorías inferiores sin modelar con nombres inventados (prohibido
+    — nunca se inventan clubes), apertura del filtro de escalón a
+    destinos de fuerza similar o superior (rompería el 93% medido del
+    slice 13), propietarios sintéticos en la bolsa entrante (la
+    cuarentena espejo del slice 10/13 — su retorno no tendría canal de
+    horneado honesto en la composición), cesiones de invierno hacia el
+    usuario en cualquier división, la recesión en cadena explícita
+    (emerge sola, como en Primera) y la v2 intra-liga visible de los
+    cedidos del usuario.
+  · **Verificación pre-registrada para el harness** (harness propio
+    `tools/visual/smoke-cesiones-segunda.mjs`, arco Madrid farolillo
+    forzado del smoke-yoyo/permanencia-segunda reutilizado): (1)
+    control de fábrica — la bolsa entrante del usuario en Primera no
+    cambia bit a bit (misma derivación, control estructural); (2) con
+    el usuario en Segunda la bolsa entrante COMPARECE en la primera
+    vuelta de la temporada de plata — verificación contra recomputación
+    independiente in-page de la gramática exacta sobre el mundo servido
+    (escalón, encaje, banda, guarda de rotación, puerta 35%, selección
+    hash, tope 2) y origen de las ofertas en clubes un escalón arriba;
+    (3) la aceptación materializa igual que en Primera (marca de
+    cesión, dorsal honesto, sin contractEnd, wage de mercado) y la
+    extracción del índice ligero solo comparece para propietarios de la
+    liga del usuario — control intra-división y control de la otra
+    división; (4) la vuelta al cerrar la temporada de plata: fuera de
+    la plantilla nueva, reaparece en la composición con el horneado del
+    digest de identidad aunque el propietario esté en la otra división
+    — la media exacta de la oráculo node; (5) saliente con el usuario
+    fuerte en Segunda: ofertas al cerrar la temporada con destino en
+    clubes de la PROPIA división estrictamente más débiles —
+    verificación exacta de la gramática contra la bolsa D.teams;
+    control negativo de la textura honesta: el Madrid farolillo (str
+    82-84) sí las tiene; (6) save/load bit a bit en los momentos de
+    siempre (ventana entrante, cesión en curso, cierre); (7)
+    regresiones del área verdes — smoke-cesiones familia (3),
+    smoke-invierno, smoke-mercado, smoke-yoyo, smoke-permanencia-segunda,
+    smoke-entretemporada familia (3), smoke-grabacion,
+    smoke-fuerza-jugada; (8) npm test, build y orphan-i18n como
+    siempre.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -4702,6 +4880,62 @@ smoke-entretemporada-multiple 28/28, smoke-entretemporada-ascensos
 40/40, smoke-permanencia-segunda 54/54, smoke-cesiones 43/43,
 smoke-cesiones-usuario 64/64, smoke-cesiones-entrantes 56/56 y
 smoke-grabacion verde; npm test 18/18, build y orphan-i18n limpios.
+Las cesiones con el usuario en Segunda quedaron implementadas el
+2026-12-13 tarde V con el slice 20 — la degradación compartida de las
+dos direcciones del préstamo que los slices 16 y 17 dejaron documentada
+como no-v1, cerrada con medición previa en dos instrumentos
+(mide-cesiones-segunda.mjs node sobre la evolution.js viva con el arco
+de composición fiel al orquestador, y mide-cesiones-segunda-real.py
+sobre la era en pcf7.db) y diseño en §6. La medición real condenó la
+degradación como backwards: la bajada de división es EL GRUESO del
+flujo joven real de cesiones (5.6/verano en 1995-2004 bajando de
+Primera, mediana 21 años y 25 partidos jugados en destino — la
+condición de la cesión cumplida en el dato; los casos de la memoria:
+Xabi Alonso al Eibar, los formados Almunia/Curro Torres), el tope 2 de
+la casa ES la textura medida de un club de Segunda (0.9-2.6 por club y
+verano en los 16 reales de la bolsa 2000/01) y el grande descendido es
+prestamista y no receptor (el Atlético en sus años de plata: 18 dadas,
+2 recibidas). La implementación fue deliberadamente mínima — dos
+cirugías de censo y bolsa, cero gramática nueva: la entrante abre el
+censo al usuario en Segunda (muere la guarda !segundaEco del derive —
+el filtro de escalón selecciona solo a los propietarios de Primera, un
+escalón arriba exacto por construcción, y al real intra-división más
+fuerte cuando lo hay) y la saliente lee la bolsa correcta (la propia
+división menos el usuario en vez de la invertida de Primera), con la
+consecuencia medida de la realidad: el grande descendido tiene la bolsa
+entera de destinos y el club establecido comprimido a la fuerza
+sintética no tiene ninguno — su flujo real va a categorías sin modelar
+(el 86% medido) y aquí no se inventan clubes. Harness propio
+smoke-cesiones-segunda.mjs — 61/61, 0 errores JS en la corrida final:
+control de fábrica T0 bit a bit en Primera, la bolsa compareciendo en
+la plata exacta contra la recomputación independiente de la gramática
+sobre los inputs capturados de la derivación real (envoltorio del
+harness sobre EVP.loanMarket — Fábio Aurélio del Valencia y Scaloni
+del Deportivo para el Numancia farolillo, todo propietario fuera de la
+división del usuario y superando el escalón estricto medido sobre el
+censo), voluntad exacta de la gramática REP en las dos direcciones,
+materialización en caliente con wage de mercado al decimal y dorsal
+honesto, control de extracción cruzada sin índice del propietario, el
+cedido jugando la temporada de plata (19-20 partidos de 30 — la
+textura titular medida), la vuelta con la clave qid| del digest
+inyectada con el ajuste EXACTO de la escalera viva cruzando divisiones
+y la oráculo node del digest demostrando el canal en dos brazos (la
+modulación visible con −2 y la invariante del techo de potencial con
++2 — la saturación del jugador concreto es la curva, no un fallo), la
+saliente con destino en clubes de la PROPIA división verificado contra
+recomputación independiente (Cuéllar al Atlético de la plata — la
+textura casi poética del mundo comprimido), los controles de textura
+pre-registrados (str 82 → 15/15 destinos, str 52 → 0), el transporte
+userLoans con la metadata intra-división y la bolsa regenerándose en
+la segunda temporada de plata (Geremi del Madrid, Dani Güiza del
+Mallorca). Regresiones del área TODAS verdes sin adaptar oráculos:
+smoke-cesiones 43/43, smoke-cesiones-usuario 64/64,
+smoke-cesiones-entrantes 56/56, smoke-invierno 50/50, smoke-mercado
+51/51, smoke-yoyo 39/39, smoke-permanencia-segunda 54/54,
+smoke-entretemporada 13/13, smoke-entretemporada-multiple 28/28,
+smoke-entretemporada-ascensos 40/40, smoke-grabacion verde y
+smoke-fuerza-jugada 23/23; npm test 18/18, build y orphan-i18n
+limpios.
 
 ## 8. Riesgos y límites conocidos
 

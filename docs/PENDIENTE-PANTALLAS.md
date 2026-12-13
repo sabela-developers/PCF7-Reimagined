@@ -1,3 +1,106 @@
+## RELEVO — SLICE 20 IMPLEMENTADO Y VERIFICADO (2026-12-13 tarde V)
+
+ESTADO EN UNA LÍNEA: el slice 20 del tronco mundo-vivo —las cesiones
+con el usuario en Segunda, en las dos direcciones del préstamo, la
+degradación compartida que los slices 16 y 17 dejaron documentada como
+no-v1— está IMPLEMENTADO al pie de la letra del diseño cerrado en §6 de
+docs/ENTRE-TEMPORADAS.md, verificado end-to-end con la batería completa
+en verde SIN ADAPTAR NI UN SOLO ORÁCULO y documentado en el epílogo §7.
+El usuario en Segunda recibe ya las ofertas de cesión de los grandes —
+la textura mayoritaria real de la era medida en pcf7.db— y el club
+fuerte de la plata cede a los compañeros de división más débiles. El
+commit va en esta misma tanda (ver `git log --oneline -3` al relevar).
+
+LO QUE QUEDA HECHO (protocolo completo: medición ejecutada primero
+—tools/visual/mide-cesiones-segunda.mjs node con arco de composición
+fiel al orquestador + tools/visual/mide-cesiones-segunda-real.py sobre
+la era en pcf7.db, logs en artifacts/mide-cesiones-segunda*.log—,
+diseño cerrado en §6 ANTES de tocar motor, implementación deliberadamente
+mínima después):
+1. **La medición real condenó la degradación como backwards**: la bajada
+   de división es EL GRUESO del flujo joven real (5.6/verano en
+   1995-2004 bajando de Primera, mediana 21 años y 25 partidos jugados;
+   Xabi Alonso→Eibar el caso de la memoria; los formados Almunia/Curro
+   Torres la otra textura). El tope 2 de la casa ES la textura real de
+   un club de Segunda (0.9-2.6 por club/verano). El 86% del flujo
+   saliente real de los clubes fuera de Primera va a categorías SIN
+   modelar — no se inventan destinos. El Atlético en plata: 18 dadas,
+   2 recibidas — prestamista, no receptor.
+2. **ENTRANTE — se abrió el censo, gramática intacta**: muere la guarda
+   `!segundaEco` del derive de packboot y nada más. El filtro de escalón
+   selecciona solo a los propietarios de Primera (un escalón arriba
+   exacto) y al real intra-división más fuerte si lo hay. El grande
+   descendido no recibe ofertas porque nadie supera su media — la
+   textura real emergente sin una línea de teatro.
+3. **SALIENTE — la bolsa correcta es la propia división**: `loanPoolFor`
+   lee D.teams menos el usuario en Segunda (en Primera bit a bit igual).
+   Consecuencia medida y verificada: str 82 → 15/15 destinos, str 52
+   (la compresión sintética) → 0 honestos.
+
+VERIFICACIÓN DE CIERRE (todo verde):
+- Harness propio `tools/visual/smoke-cesiones-segunda.mjs` — **61/61,
+  0 errores JS**: control de fábrica T0 bit a bit, bolsa exacta contra
+  recomputación independiente sobre los inputs capturados de la
+  derivación real (Fábio Aurélio←Valencia, Scaloni←Deportivo para el
+  Numancia farolillo), escalón verificado sobre el censo capturado,
+  voluntad exacta REP en las dos direcciones, materialización con wage
+  de mercado al decimal, el cedido jugando 19-20/30 en la plata, la
+  vuelta con el digest de identidad cruzando divisiones (clave qid|
+  inyectada con el ajuste exacto +1), la saliente con destinos
+  intra-división exactos contra recomputación (Cuéllar→Atlético de la
+  plata), controles de textura pre-registrados, regeneración de la
+  bolsa en la segunda temporada de plata.
+- Regresiones del área TODAS verdes sin adaptar oráculos: smoke-cesiones
+  43/43, smoke-cesiones-usuario 64/64, smoke-cesiones-entrantes 56/56,
+  smoke-invierno 50/50, smoke-mercado 51/51, smoke-yoyo 39/39,
+  smoke-permanencia-segunda 54/54, smoke-entretemporada 13/13,
+  smoke-entretemporada-multiple 28/28, smoke-entretemporada-ascensos
+  40/40, smoke-grabacion verde, smoke-fuerza-jugada 23/23; npm test
+  18/18, build y orphan-i18n limpios.
+
+OJO OPERATIVO del slice (lecciones para el siguiente):
+- El harness de transición exige el clic de navegación a la pantalla de
+  partido antes de pulsar next-season (patrón smoke-permanencia-segunda)
+  — `PCF.app.open('partido')` por evaluate NO basta: el botón no
+  comparece y la transición muere en silencio.
+- La captura de la derivación entrante (envoltorio sobre EVP.loanMarket
+  persistiendo en localStorage) es el patrón para verificar bolsas
+  post-transición sin recomputar la composición entera en node.
+- Un jugador que satura su potencial por curva sola no muestra el ajuste
+  positivo del digest en la media — la oráculo del digest necesita el
+  brazo negativo para demostrar el canal (la saturación es la invariante
+  de la casa, no un fallo).
+- Las ofertas salientes naturales pueden no comparecer en un club chico
+  de plata sin cirugía: sus jóvenes juegan (share alto) — la textura
+  honesta medida, no un bug.
+
+LA COLA DEL TRONCO MUNDO-VIVO tras este slice (orden del relevo
+anterior, vía 1b — la familia de las cesiones queda cerrada en v1 en
+las dos divisiones y las dos direcciones):
+1. **Fees/opciones de compra en las cesiones** — la pieza económica del
+   préstamo que los slices 16/17/20 dejaron fuera (la cesión es talento
+   gratis un año en v1; la realidad de la era tiene fees modestos y la
+   opción de compra es el mecanismo de las perlas — el Eto'o del
+   Mallorca acabó en propiedad). Medir primero en pcf7.db la incidencia
+   real de fees/opciones en la era y el destino final de los cedidos
+   repetidos (¿qué fracción acaba fichada por el club receptor?).
+2. **v2 de cesiones intra-liga visibles** — los cedidos del usuario y
+   los cedidos IA compareciendo en la plantilla del destino dentro de la
+   liga jugada (la deuda documentada del slice 13, ahora más jugosa:
+   en Segunda los destinos salientes SON de la liga del usuario —
+   Cuéllar jugando en el Atlético de la plata contra el propio
+   Numancia). Pieza de composición y de superficie, no de gramática.
+3. **Escala comercial creciente** — la vía 1b del relevo anterior.
+OJO: la sesión paralela de alineación/nombres reales sigue teniendo
+trabajo sin commitear en el árbol (alipro.html, app.js, data.js,
+database.js, evolution.js, graphics.js, launcher.js, staffface.js,
+styles.css, index.html, parte de packboot.js —LEGACY_CLUB_NAMES,
+restoreLegacyClubNames y comentarios—, la veintena de harnesses
+adaptados y parte de AGENTS.md/este documento). La escenificación de
+cualquier commit sigue siendo selectiva por hunk.
+
+---
+
 ## RELEVO — SLICE 19 IMPLEMENTADO Y VERIFICADO (2026-12-13 tarde III)
 
 ESTADO EN UNA LÍNEA: el slice 19 del tronco mundo-vivo —la fuerza de

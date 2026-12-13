@@ -832,6 +832,41 @@ en  — leerlo antes de tocar el manager.
   loanMarket hay que añadirlo a la lista explícita de claves de la
   inyección síncrona de packboot — un derive perfecto no comparece en
   PCF.DATA sin esa línea.
+- `node tools/visual/smoke-cesiones-segunda.mjs` — e2e del SLICE 20 de
+  ENTRE-TEMPORADAS (las cesiones con el usuario en SEGUNDA en las dos
+  direcciones del préstamo, 2026-12-13 tarde V — medición y diseño en
+  §6 del documento con los instrumentos mide-cesiones-segunda.mjs node
+  y mide-cesiones-segunda-real.py sobre pcf7.db; 61/61 PASS): la arcada
+  Numancia 2000/01 farolillo forzado recorre el control de fábrica T0
+  bit a bit en Primera, la bolsa entrante compareciendo en la plata
+  exacta contra la recomputación independiente de la gramática sobre
+  los inputs capturados de la derivación real (envoltorio del harness
+  sobre EVP.loanMarket persistiendo inputs/resultado en localStorage —
+  instrumentación del harness, cero producción), la textura del escalón
+  medida sobre el censo capturado (todo propietario fuera de la
+  división del usuario y superando la media simple +1), la voluntad
+  REP exacta en las dos direcciones, la materialización en caliente
+  (id ln-, wage de mercado al decimal, dorsal honesto, sin contractEnd),
+  el control de extracción cruzada sin índice del propietario, el
+  cedido jugando la temporada de plata, la vuelta con la clave qid|
+  del digest inyectada con el ajuste exacto de la escalera viva
+  cruzando divisiones y la oráculo node de dos brazos (canal visible
+  con −2, invariante del techo de potencial con +2 — OJO: un jugador
+  que satura su potencial por curva sola no muestra el ajuste positivo
+  en la media y eso es la invariante de la casa, no un fallo del canal),
+  la saliente con cirugía de elegibilidad verificada contra
+  recomputación independiente in-page (destinos en la PROPIA división,
+  estrictamente más débiles, encaje med+3, hash |loandest| exacto), los
+  controles de textura pre-registrados (str 82 → bolsa entera, str 52
+  → cero destinos honestos), el transporte userLoans intra-división y
+  la regeneración de la bolsa en la segunda temporada de plata. OJO
+  harness: la simulación usa el azar vivo del motor — las aserciones
+  de minutos son de umbral, las de gramática exactas contra
+  recomputación; la transición exige el clic de navegación a la
+  pantalla de partido antes de next-season (patrón
+  smoke-permanencia-segunda, no basta PCF.app.open); las ofertas
+  salientes naturales pueden no comparecer sin cirugía en un club
+  chico (sus jóvenes juegan — share alto: la textura honesta medida).
 - `node tools/visual/mide-cesiones-entrantes.mjs` — instrumento de
   medición del slice 17 (node sobre la evolution.js viva): para CADA
   club de la liga como usuario hipotético, la bolsa que comparecería

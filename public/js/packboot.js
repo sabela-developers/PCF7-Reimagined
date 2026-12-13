@@ -126,9 +126,11 @@ PCF.packboot = (() => {
     /* Los cedidos del usuario en curso (slice 16): la forma derive más
        la metadata de la cesión — lectura en Plantilla, sin interacción. */
     if (Array.isArray(p.userLoans)) D.userLoans = p.userLoans;
-    /* La bolsa de cesiones hacia el usuario (slice 17): las ofertas de la
+    /* La bolsa de cesiones hacia el usuario (slice 17; censo de las dos
+       divisiones desde el slice 20 — en Segunda los propietarios de
+       Primera son el escalón arriba exacto): las ofertas de la
        pretemporada, congeladas como el mercado de fichajes. Vacía es dato
-       honesto (el grande no recibe, la Segunda no tiene censo); ausencia
+       honesto (el grande no recibe — nadie supera su escalón); ausencia
        en payloads legados = la feature no existía, sin bolsa inventada. */
     if (Array.isArray(p.loanMarket)) D.loanMarket = p.loanMarket;
     if (Array.isArray(p.uefaTeams)) D.uefaTeams = p.uefaTeams;
@@ -786,15 +788,22 @@ PCF.packboot = (() => {
        del encaje es la planificación del verano, antes de los fichajes
        del usuario. Cada entrada transporta todo lo necesario para
        materializar en caliente sin recomputar nada en runtime. Con el
-       usuario en Segunda no hay bolsa — degradación honesta documentada:
-       los propietarios naturales de esos cedidos están en Primera, fuera
-       del censo visible de la liga que juega. La exclusión de los
+       usuario en Segunda la bolsa se deriva igual (slice 20 — la
+       degradación documentada del slice 17 era backwards: la bajada de
+       división es el grueso del flujo joven real medido en pcf7.db).
+       El censo ya son todos los clubes reales del pack — las dos
+       divisiones conviven en la composición— y el filtro de escalón
+       hace el trabajo solo: los propietarios de Primera están un
+       escalón arriba exacto por construcción. Textura honesta emergente:
+       el grande descendido no recibe ofertas porque ningún club real
+       supera su media — el prestamista no es receptor, como el Atlético
+       real en sus años de plata. La exclusión de los
        cedidos que el loanPass compuesto ya movió este verano llega por
        argumento en las transiciones (en el arranque T0 no hay
        composición: nada que excluir). */
     let loanMarket = null;
     const EVLM = PCF.evolution && PCF.evolution.pack;
-    if (EVLM && typeof EVLM.loanMarket === 'function' && !segundaEco) {
+    if (EVLM && typeof EVLM.loanMarket === 'function') {
       const loanYear = parseInt(sel.season, 10) || null;
       const excl = new Set(((loanOpts && loanOpts.excluidos) || []).filter(Boolean));
       const usuEntries = (squad || []).map(pl => ({ pos: pl.pos, med: pl.med }));

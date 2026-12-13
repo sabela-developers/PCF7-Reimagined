@@ -1677,12 +1677,14 @@ PCF.league = (() => {
        margen cuando vuelva: el jugador en último año NO es cedible —
        primero se renueva con la superficie del slice 14, luego se cede);
      · máximo 2 ofertas por verano, ordenadas por potencial;
-     · un destino determinista por jugador de la bolsa de Segunda —
-       estrictamente más débil que el club del usuario y con encaje para
-       JUGAR (repDest ≤ med+3, la lectura espejo del slice 13). Con el
-       usuario en Segunda la bolsa se invierte (son clubes de Primera):
-       no hay destinos válidos ni ofertas — degradación honesta
-       documentada, como en la composición;
+     · un destino determinista por jugador de la bolsa de la división
+       de plata — estrictamente más débil que el club del usuario y con
+       encaje para JUGAR (repDest ≤ med+3, la lectura espejo del slice
+       13). Con el usuario en Segunda la bolsa es su propia división
+       menos él (slice 20): el escalón intra-división solo existe para
+       el grande descendido — la textura real medida del Atlético en
+       sus años de plata— y el club establecido no tiene destinos
+       honestos (su flujo real va a categorías sin modelar);
      · el cedido también decide (slice 15): tirada |loan-dec| contra
        REP.loanPct(repDest) — los minutos dominan, la calidad del
        destino modula. Una respuesta por jugador y temporada. */
@@ -1694,10 +1696,22 @@ PCF.league = (() => {
   function loanSeedOf(p) { return contractPackSeedOf(p); }
   /* La bolsa válida para un jugador concreto: la misma para todos salvo
      el encaje por media. El pool se ordena por id para que el índice del
-     hash sea estable contra cualquier reorden accidental del payload. */
+     hash sea estable contra cualquier reorden accidental del payload.
+     Con el usuario en Primera la bolsa es la división de plata (la otra
+     — externa y abstracta para él). Con el usuario en Segunda es su
+     PROPIA división menos él (slice 20 — medición y diseño en
+     ENTRE-TEMPORADAS §6): el escalón intra-división solo existe para el
+     club claramente más fuerte que la plata, exactamente el que la
+     realidad dice que cede estando abajo (el Atlético de los años de
+     Segunda); el club establecido no tiene destinos honestos porque su
+     flujo real va a categorías sin modelar (el 86% medido) y aquí no se
+     inventan clubes. La abstracción externa del destino es la misma
+     aceptada en el diseño del slice 16 — la cesión intra-liga visible
+     es la v2 documentada. */
   function loanPoolFor(p, userStr) {
-    if (Number(D.div || 1) !== 1) return [];
-    const bag = Array.isArray(D.segundaTeams) ? D.segundaTeams : [];
+    const bag = Number(D.div || 1) === 1
+      ? (Array.isArray(D.segundaTeams) ? D.segundaTeams : [])
+      : (Array.isArray(D.teams) ? D.teams.filter(tm => tm && tm.id !== U) : []);
     return bag
       .filter(tm => tm && typeof tm.strength === 'number' && tm.strength < userStr && tm.strength <= (p.med || 65) + 3)
       .sort((a, b) => String(a.id).localeCompare(String(b.id)));
