@@ -1,96 +1,99 @@
-## RELEVO — SLICE 20 IMPLEMENTADO Y VERIFICADO (2026-12-13 tarde V)
+## RELEVO — SLICE 21 IMPLEMENTADO Y VERIFICADO (2026-12-13 tarde VI)
 
-ESTADO EN UNA LÍNEA: el slice 20 del tronco mundo-vivo —las cesiones
-con el usuario en Segunda, en las dos direcciones del préstamo, la
-degradación compartida que los slices 16 y 17 dejaron documentada como
-no-v1— está IMPLEMENTADO al pie de la letra del diseño cerrado en §6 de
+ESTADO EN UNA LÍNEA: el slice 21 del tronco mundo-vivo —la opción de
+compra en las cesiones entrantes, la pieza económica del préstamo que
+los slices 16/17/20 dejaron fuera de v1, el mecanismo de las perlas—
+está IMPLEMENTADO al pie de la letra del diseño cerrado en §6 de
 docs/ENTRE-TEMPORADAS.md, verificado end-to-end con la batería completa
 en verde SIN ADAPTAR NI UN SOLO ORÁCULO y documentado en el epílogo §7.
-El usuario en Segunda recibe ya las ofertas de cesión de los grandes —
-la textura mayoritaria real de la era medida en pcf7.db— y el club
-fuerte de la plata cede a los compañeros de división más débiles. El
-commit va en esta misma tanda (ver `git log --oneline -3` al relevar).
+El usuario ES ya el Mallorca del patrón Eto'o: recibe la perla del
+grande con la opción preacordada congelada en la oferta, la prueba una
+temporada entera y decide en verano si la ficha en propiedad al precio
+de la media de entonces — modesto por construcción, porque el chico no
+estaba probado. El commit va en esta misma tanda (ver
+`git log --oneline -3` al relevar).
 
 LO QUE QUEDA HECHO (protocolo completo: medición ejecutada primero
-—tools/visual/mide-cesiones-segunda.mjs node con arco de composición
-fiel al orquestador + tools/visual/mide-cesiones-segunda-real.py sobre
-la era en pcf7.db, logs en artifacts/mide-cesiones-segunda*.log—,
+—tools/visual/mide-cesiones-compra.mjs node con la gramática loanMarket
+viva en el arco T0/T+1/T+3 + tools/visual/mide-cesiones-compra-real.py
+sobre la era en pcf7.db, logs en artifacts/mide-cesiones-compra*.log—,
 diseño cerrado en §6 ANTES de tocar motor, implementación deliberadamente
 mínima después):
-1. **La medición real condenó la degradación como backwards**: la bajada
-   de división es EL GRUESO del flujo joven real (5.6/verano en
-   1995-2004 bajando de Primera, mediana 21 años y 25 partidos jugados;
-   Xabi Alonso→Eibar el caso de la memoria; los formados Almunia/Curro
-   Torres la otra textura). El tope 2 de la casa ES la textura real de
-   un club de Segunda (0.9-2.6 por club/verano). El 86% del flujo
-   saliente real de los clubes fuera de Primera va a categorías SIN
-   modelar — no se inventan destinos. El Atlético en plata: 18 dadas,
-   2 recibidas — prestamista, no receptor.
-2. **ENTRANTE — se abrió el censo, gramática intacta**: muere la guarda
-   `!segundaEco` del derive de packboot y nada más. El filtro de escalón
-   selecciona solo a los propietarios de Primera (un escalón arriba
-   exacto) y al real intra-división más fuerte si lo hay. El grande
-   descendido no recibe ofertas porque nadie supera su media — la
-   textura real emergente sin una línea de teatro.
-3. **SALIENTE — la bolsa correcta es la propia división**: `loanPoolFor`
-   lee D.teams menos el usuario en Segunda (en Primera bit a bit igual).
-   Consecuencia medida y verificada: str 82 → 15/15 destinos, str 52
-   (la compresión sintética) → 0 honestos.
+1. **La medición decidió la pieza**: pcf7.db no tiene NI UNA columna
+   económica — el fee simple no es medible y quedó fuera de v1
+   documentado (Q0). La conversión sí existe a magnitud: 9.5-11.6% de
+   las cesiones acaba en propiedad en el receptor, 86% en 0-1 años (la
+   opción se ejerce en el verano del fin del préstamo), mediana 23
+   partidos del convertido — mecanismo, no papel— y las recesiones al
+   mismo club convierten al 30.9%. Eto'o→Mallorca verificado fila a
+   fila.
+2. **Implementación minimalista de la casa**: optPrice congelado en el
+   derive de packboot por puerta hash `|copt|` al 50% (la cesión seca
+   existe — el dueño que no negocia salida), la marca `loanOpt` viaja
+   en el propio jugador (cero estado paralelo), la ventana vive al
+   cerrar la temporada en Decisiones con la escasez visible en el botón
+   deshabilitado, y ejercer es sign() sin una coma — budget y money por
+   la vía del ledger, contractEndFor + marketWage del momento, sin
+   tirada del jugador (precomprometido en el contrato de cesión de la
+   era) y sin tag de «Nuevo». La transición no se tocó: la absorción es
+   la del mercado interior por construcción (mine/qid — el propietario
+   lo pierde sin digest de identidad).
 
 VERIFICACIÓN DE CIERRE (todo verde):
-- Harness propio `tools/visual/smoke-cesiones-segunda.mjs` — **61/61,
-  0 errores JS**: control de fábrica T0 bit a bit, bolsa exacta contra
-  recomputación independiente sobre los inputs capturados de la
-  derivación real (Fábio Aurélio←Valencia, Scaloni←Deportivo para el
-  Numancia farolillo), escalón verificado sobre el censo capturado,
-  voluntad exacta REP en las dos direcciones, materialización con wage
-  de mercado al decimal, el cedido jugando 19-20/30 en la plata, la
-  vuelta con el digest de identidad cruzando divisiones (clave qid|
-  inyectada con el ajuste exacto +1), la saliente con destinos
-  intra-división exactos contra recomputación (Cuéllar→Atlético de la
-  plata), controles de textura pre-registrados, regeneración de la
-  bolsa en la segunda temporada de plata.
+- Harness propio `tools/visual/smoke-cesiones-compra.mjs` — **63/63,
+  0 errores JS**: textura natural del Numancia T0 sin cirugía de bolsa
+  (Iván Alonso←Alavés con opción de 280 el ejercicio; Gonzalo de los
+  Santos←Málaga, seco, el control de textura y la regresión de la
+  vuelta en el mismo run), derive exacto contra puerta recomputada en
+  node, ventana dormida en primera vuelta y viva al cierre, control
+  negativo económico por cirugía con botón deshabilitado, ejercicio
+  exacto por clic real (budget/money al decimal, contractEnd exacto de
+  la gramática contractual, wage exacto, sin doble ejercicio),
+  absorción verificada por tid tras la transición y save/load bit a
+  bit en los tres momentos.
 - Regresiones del área TODAS verdes sin adaptar oráculos: smoke-cesiones
-  43/43, smoke-cesiones-usuario 64/64, smoke-cesiones-entrantes 56/56,
-  smoke-invierno 50/50, smoke-mercado 51/51, smoke-yoyo 39/39,
-  smoke-permanencia-segunda 54/54, smoke-entretemporada 13/13,
-  smoke-entretemporada-multiple 28/28, smoke-entretemporada-ascensos
-  40/40, smoke-grabacion verde, smoke-fuerza-jugada 23/23; npm test
+  43/43, smoke-cesiones-entrantes 56/56, smoke-cesiones-usuario 64/64,
+  smoke-cesiones-segunda 61/61, smoke-invierno 50/50, smoke-mercado
+  51/51, smoke-yoyo 39/39, smoke-permanencia-segunda 54/54,
+  smoke-entretemporada 13/13, smoke-entretemporada-multiple 28/28,
+  smoke-entretemporada-ascensos 40/40, smoke-entretemporada-cantera
+  24/24, smoke-grabacion verde, smoke-fuerza-jugada 23/23; npm test
   18/18, build y orphan-i18n limpios.
 
 OJO OPERATIVO del slice (lecciones para el siguiente):
-- El harness de transición exige el clic de navegación a la pantalla de
-  partido antes de pulsar next-season (patrón smoke-permanencia-segunda)
-  — `PCF.app.open('partido')` por evaluate NO basta: el botón no
-  comparece y la transición muere en silencio.
-- La captura de la derivación entrante (envoltorio sobre EVP.loanMarket
-  persistiendo en localStorage) es el patrón para verificar bolsas
-  post-transición sin recomputar la composición entera en node.
-- Un jugador que satura su potencial por curva sola no muestra el ajuste
-  positivo del digest en la media — la oráculo del digest necesita el
-  brazo negativo para demostrar el canal (la saturación es la invariante
-  de la casa, no un fallo).
-- Las ofertas salientes naturales pueden no comparecer en un club chico
-  de plata sin cirugía: sus jóvenes juegan (share alto) — la textura
-  honesta medida, no un bug.
+- El índice ligero leaguePlayers incluye la plantilla del PROPIO usuario
+  bajo su tid (los jugadores del usuario compiten en el Pichichi de la
+  casa): cualquier oráculo de «reaparición en la liga» de un jugador que
+  pueda quedar en la plantilla del usuario debe discriminar por tid —
+  comparecer bajo el club del usuario es legítimo y no significa que el
+  mundo no lo absorbiera.
+- La presencia de un devuelto en el índice es condicional a que su
+  propietario siga en la élite compuesta: si el club descendió en la
+  temporada simulada, el jugador juega en la Segunda no observada —
+  fuera del índice por construcción, no por fallo. El oráculo honesto
+  es adaptativo con dientes (verificado el tid del propietario en el
+  payload nuevo) más la noticia de vuelta, que es determinista.
+- El nombre del jugador en las noticias viaja en params.name, no en la
+  key — la atribución de noticias en harnesses es por parámetros.
 
 LA COLA DEL TRONCO MUNDO-VIVO tras este slice (orden del relevo
-anterior, vía 1b — la familia de las cesiones queda cerrada en v1 en
-las dos divisiones y las dos direcciones):
-1. **Fees/opciones de compra en las cesiones** — la pieza económica del
-   préstamo que los slices 16/17/20 dejaron fuera (la cesión es talento
-   gratis un año en v1; la realidad de la era tiene fees modestos y la
-   opción de compra es el mecanismo de las perlas — el Eto'o del
-   Mallorca acabó en propiedad). Medir primero en pcf7.db la incidencia
-   real de fees/opciones en la era y el destino final de los cedidos
-   repetidos (¿qué fracción acaba fichada por el club receptor?).
-2. **v2 de cesiones intra-liga visibles** — los cedidos del usuario y
+anterior, vía 1b — la pieza económica del préstamo queda cerrada en su
+dirección canónica):
+1. **v2 de cesiones intra-liga visibles** — los cedidos del usuario y
    los cedidos IA compareciendo en la plantilla del destino dentro de la
    liga jugada (la deuda documentada del slice 13, ahora más jugosa:
    en Segunda los destinos salientes SON de la liga del usuario —
    Cuéllar jugando en el Atlético de la plata contra el propio
-   Numancia). Pieza de composición y de superficie, no de gramática.
-3. **Escala comercial creciente** — la vía 1b del relevo anterior.
+   Numancia— y la opción de compra da más sentido aún a ver jugar al
+   cedido: la evaluación de la perla es la decisión de ejercicio).
+   Pieza de composición y de superficie, no de gramática. MEDIR primero
+   qué textura de visibilidad tiene censo honesto.
+2. **Escala comercial creciente** — la vía 1b del relevo anterior.
+3. Candidatas documentadas en §6 del slice 21 si la cola las pide:
+   opción de compra en las cesiones SALIENTES del usuario (exige canal
+   de dinero hacia el usuario a través de la transición — la pieza más
+   invasiva— y protección contra la herida pasiva), conversión de las
+   cesiones IA-IA de la composición (textura de verano invisible hoy).
 OJO: la sesión paralela de alineación/nombres reales sigue teniendo
 trabajo sin commitear en el árbol (alipro.html, app.js, data.js,
 database.js, evolution.js, graphics.js, launcher.js, staffface.js,

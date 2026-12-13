@@ -810,22 +810,40 @@ PCF.packboot = (() => {
       const clubesReales = (pack.clubs || []).filter(c => c.club_wikipedia_title);
       const bolsa = EVLM.loanMarket(clubesReales, sel.team, usuEntries, loanYear, excl);
       if (bolsa.length) {
-        loanMarket = bolsa.map(o => ({
-          id: 'lm-' + (o.qid || String(o.name).toLowerCase()),
-          qid: o.qid || null,
-          name: displayName(o.name),
-          raw: o.name,
-          short: shortName(o.name),
-          pos: o.pos,
-          med: o.med,
-          age: o.age,
-          potential: o.pot,
-          nat: o.nat || null,
-          f: o.f || null,
-          from: o.from,
-          fromName: aliasClub(o.fromName || ''),
-          repOrigen: o.repOrigen,
-        }));
+        loanMarket = bolsa.map(o => {
+          const entrada = {
+            id: 'lm-' + (o.qid || String(o.name).toLowerCase()),
+            qid: o.qid || null,
+            name: displayName(o.name),
+            raw: o.name,
+            short: shortName(o.name),
+            pos: o.pos,
+            med: o.med,
+            age: o.age,
+            potential: o.pot,
+            nat: o.nat || null,
+            f: o.f || null,
+            from: o.from,
+            fromName: aliasClub(o.fromName || ''),
+            repOrigen: o.repOrigen,
+          };
+          /* La opción de compra (slice 21 — diseño cerrado en
+             ENTRE-TEMPORADAS §6): la mitad de las ofertas por puerta hash
+             de identidad+año con semilla propia |copt| transporta el
+             precio preacordado congelado — marketPriceFlat a la media de
+             HOY, la gramática plana de la casa: la opción de la era era
+             modesta porque el chico no estaba probado, y lo que compra
+             es exclusividad sobre un jugador que nunca sale al mercado.
+             La bolsa de evolution.js queda intacta como gramática de
+             composición: el precio es de la capa económica, que es esta. */
+          if (PCF.evolution && typeof PCF.evolution.hash === 'function') {
+            const optSeed = o.qid || String(o.name || '').toLowerCase();
+            if (PCF.evolution.hash(optSeed + '|copt|' + loanYear) % 100 < 50) {
+              entrada.optPrice = marketPriceFlat(o.med, o.qid || o.name);
+            }
+          }
+          return entrada;
+        });
       }
     }
 

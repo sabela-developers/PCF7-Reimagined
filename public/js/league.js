@@ -1898,6 +1898,9 @@ PCF.league = (() => {
       loanFrom: offer.from, loanFromName: offer.fromName, loanYear: seasonYear,
     };
     if (typeof offer.potential === 'number' && isFinite(offer.potential)) signing.potential = offer.potential;
+    /* La opción de compra (slice 21) viaja en la propia marca — la verdad
+       única dentro del squad del save, cero estado paralelo. */
+    if (typeof offer.optPrice === 'number' && isFinite(offer.optPrice) && offer.optPrice > 0) signing.loanOpt = offer.optPrice;
     S.squad.push(signing);
     if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push(nid);
     /* Limpieza visible: el cedido sale del índice ligero del propietario —
@@ -1908,6 +1911,64 @@ PCF.league = (() => {
       if (ix >= 0) src.splice(ix, 1);
     }
     addNews('{name} llega cedido por una temporada procedente del {club}: el club de origen confía en que aquí tenga los minutos que no cabían allí.', { name: offer.name, club: offer.fromName }, 'Club');
+    return true;
+  }
+
+  /* ---------- la opción de compra del cedido entrante (slice 21) ----------
+     El mecanismo de las perlas medido en la era (la conversión existe al
+     9-12% y el convertido juega — diseño cerrado en ENTRE-TEMPORADAS §6):
+     el receptor puede quedarse en propiedad al cedido que le convenció
+     pagando el precio preacordado que la oferta transportaba congelado.
+     Reglas cerradas del diseño:
+     · la ventana vive AL CERRAR la temporada (copas incluidas) — la
+       opción de la era se ejercía en el verano del fin del préstamo (el
+       86% medido arranca en 0-1 años), mismo marco que las salientes;
+     · ejercer es el fichaje de verano de la casa con la gramática
+       existente sin una coma: el precio descuenta budget Y money como
+       sign() — sin descuento de empleados porque el precio es
+       preacordado contractual, no negociación—, ledger factual, contrato
+       con contractEndFor y wage marketWage del momento, y la marca de
+       cesión se borra EN CALIENTE: la transición no se toca porque el
+       jugador ya es uno más de la plantilla runtime — la composición lo
+       absorbe por mine/qid exactamente como un fichaje del mercado (el
+       propietario lo pierde, sin digest de identidad: ese canal es del
+       que VUELVE al mundo);
+     · no hay tirada del jugador: la opción de la era precomprometía la
+       voluntad en el contrato de cesión — el chico ya eligió venir;
+     · no ejercer es el default pasivo del principio rector: ignorar es
+       dejar volver al cedido — el mundo de hoy sin una línea tocada;
+     · sin opción en la oferta no hay compra en v1: la cesión seca existe
+       y acaba en junio (el dueño que no negocia la salida es textura
+       real — la mitad de las ofertas por puerta hash |copt|). */
+  /* La ventana viva: los cedidos en curso con opción, con la escasez
+     visible precalculada como el mercado (botón deshabilitado cuando no
+     alcanza — la planificación ES la textura medida del diseño). */
+  function loanOptOffers() {
+    if (!S || !(S.ev >= EVENTS.length)) return [];
+    return (S.squad || [])
+      .filter(p => p && p.loanFrom && typeof p.loanOpt === 'number' && isFinite(p.loanOpt) && p.loanOpt > 0)
+      .map(p => ({
+        id: p.id, name: p.name, pos: p.pos, med: p.med, age: p.age,
+        optPrice: p.loanOpt, fromName: p.loanFromName || '',
+        afford: p.loanOpt <= S.budget && p.loanOpt <= S.money,
+      }));
+  }
+  /* Ejercer la opción: el fichaje de verano sin negociación. Devuelve
+     true|false como sign() — no hay 'refused': el jugador ya está en el
+     vestuario y precomprometido por el contrato de cesión. */
+  function loanOptExercise(id) {
+    const p = player(id);
+    if (!p || !p.loanFrom || typeof p.loanOpt !== 'number' || !(p.loanOpt > 0)) return false;
+    if (!(S.ev >= EVENTS.length)) return false;
+    const price = p.loanOpt;
+    if (price > S.budget || price > S.money) return false;
+    const nprice = (window.PCF && PCF.mgr && PCF.mgr.get('euros')) ? Math.round(price * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(price * PCF.moneyEraK()));
+    S.budget -= price;
+    ledger('Fichaje en propiedad de {name}', { name: p.name }, -price);
+    delete p.loanFrom; delete p.loanFromName; delete p.loanYear; delete p.loanOpt;
+    p.contractEnd = contractEndFor(p.med, p.age, p.potential || p.med, String(p.id || 'x'));
+    p.wage = marketWage(p.med, p.age);
+    addNews('{name} se queda en propiedad: el club ejerce la opción de compra y lo ficha por {n} millones.', { name: p.name, n: nprice }, 'Club');
     return true;
   }
 
@@ -3913,6 +3974,7 @@ PCF.league = (() => {
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
     renewalInfo, renewPlayer, contractTargetYear, reputationInfo,
     loanOffers, loanToggle, userLoanList, loanInOffers, loanInAccept,
+    loanOptOffers, loanOptExercise,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     courseCost, canEnrollCourse, enrollCourse, econCoef,
     visibleTransfers, scoutMed, scoutSpread, transferPrice, rivalScout, rivalSpread,

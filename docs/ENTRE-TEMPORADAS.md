@@ -4642,6 +4642,211 @@ quiera jugar sueltas.
     smoke-fuerza-jugada; (8) npm test, build y orphan-i18n como
     siempre.
 
+- **Slice 21 — La opción de compra en las cesiones entrantes (la pieza
+  económica del préstamo que los slices 16/17/20 dejaron fuera de v1 —
+  el mecanismo de las perlas: el Eto'o del Mallorca acabó en propiedad):
+  MEDICIÓN EJECUTADA Y DISEÑO CERRADO (2026-12-13 tarde VI)**. Medición
+  primero con el instrumento versionado
+  `tools/visual/mide-cesiones-compra.mjs` — log íntegro en
+  artifacts/mide-cesiones-compra.log; bloque A de evidencia real vía
+  `tools/visual/mide-cesiones-compra-real.py` sobre pcf7.db (log en
+  artifacts/mide-cesiones-compra-real.log); bloques B/C node sobre la
+  evolution.js viva con la gramática loanMarket REAL (no copia) en el
+  arco de composición T0/T+1/T+3 de la semilla 2000/01.
+
+  Medición real (bloque A — la era en pcf7.db):
+  · **Q0 — el censo honesto de la fuente condena el fee simple**:
+    pcf7.db no tiene NI UNA sola columna económica en ninguna tabla
+    (verificado por censo de esquema) — la cesión se registra como
+    hecho deportivo sin rastro económico. La incidencia de fees NO es
+    medible en esta fuente y la memoria de la era ya documentada en el
+    slice 13 dice «rarísimo en la era para jugadores jóvenes». Sin
+    censo honesto no se inventan magnitudes: el fee simple queda
+    fuera de v1, documentado.
+  · **Q1 — la conversión existe a magnitud y es el mecanismo real de
+    la era**: el 9.5% (1995-2004) y 11.6% (2005-2014) de las cesiones
+    acaban en etapa PERMANENTE del jugador en el mismo club receptor;
+    en el censo joven del juego (<=23) el 6.2-9.0%. Dirección:
+    intra-primera 15.1%, bajada de división 8.6%. **El convertido
+    JUEGA**: mediana 23 partidos por temporada en la etapa en
+    propiedad (p25 13, p75 32) — mecanismo, no papel. El timing es el
+    fin de la cesión: el 86% de las conversiones arranca en 0-1 años
+    — la opción se ejerce cuando acaba el préstamo, como en la
+    realidad del contrato. Casos de la era: Hummels 20 Bayern→
+    Dortmund 2008 (212 partidos en propiedad), Shawcross 20
+    Manchester United→Stoke 2007 (375), Mandanda 22 Le Havre→
+    Marseille 2007 (300) — y el canónico español, Eto'o 19 Madrid→
+    Mallorca 2000 (120 en propiedad), verificado fila a fila en la
+    trayectoria.
+  · **Q2 — la cadena es la prueba antes de la compra**: las cesiones
+    repetidas al MISMO club convierten al 30.9% contra el 16.7% de la
+    cesión simple — la recesión es la prueba extendida y su destino
+    final es la propiedad en uno de cada tres casos (la pregunta
+    clave del relevo, respondida).
+  · **Q3 — la recompra del grande existe pero no es de esta familia**:
+    el 5.7% de las salidas en propiedad de <=23 desde clubes de
+    primera vuelve al origen en 1-4 años, pero la fuente no distingue
+    cláusula de refichaje simple — y en el juego el grande ya puede
+    refichar a sus ex por el mercado compuesto: la textura emerge sin
+    gramática. Además es mecánica de VENTAS, no de préstamos. Fuera
+    de v1, documentado.
+  · **Q4 — la frecuencia de textura**: 8.4 conversiones por verano en
+    el censo que toca La Liga (12.6% de las cesiones) — mecanismo
+    visible de cada verano, no rareza de museo.
+
+  Medición del mundo del juego (bloques B/C — gramática loanMarket
+  viva, arco T0/T+1/T+3, los 20 clubes como usuarios hipotéticos):
+  · **El suelo 280 de la gramática plana decide la escala**: el 94.2%
+    de las ofertas tasan en el suelo de marketPriceFlat — y es la
+    textura correcta de la era: la opción preacordada era modesta
+    PORQUE el chico no estaba probado. El precio de la opción es el
+    precio de mercado a la media de HOY, congelado en el momento de la
+    oferta: la curva de media es la realista, no la de potencial.
+  · **Ejercer es decisión, no trámite**: mediana 41.7% del
+    presupuesto de fichajes en Primera (p90 45.5%) y 83.3% en Segunda
+    — el Eto'o del Mallorca es la apuesta de la temporada en plata,
+    posible solo si se guarda bolsa (4.7% de las ofertas supera el
+    presupuesto íntegro de un club de Segunda: honesto, no bug). El
+    presupuesto es el recurso escaso por construcción de la economía
+    viva — planificar es el juego.
+  · **Las perlas llegan**: en T+3 el 41.7% de las ofertas tiene
+    pot − med ≥ 10 (Sergio García 66/88/20, Portillo 66/85/21, Raúl
+    Bravo 67/85/22 — el patrón medido de las hornadas); el techo NO
+    viaja a la superficie (la ficha muestra nombre/posición/media/
+    edad, nunca el potencial): la opción es una apuesta informada por
+    la temporada vista, no un arbitraje de números — la textura moral
+    del Eto'o se conserva por construcción.
+  · **La ganga del preacordado es el acceso, no el descuento**: el
+    delta de precio por crecimiento (+1/+2/+3) apenas mueve la curva
+    plana bajo el suelo (mediana 280→295) — lo que compra la opción
+    es EXCLUSIVIDAD: estas perlas nunca comparecen en el mercado de
+    fichajes (la composición no las vende) y la opción es la única
+    vía de quedárselas, más la certeza de haberlas visto jugar una
+    temporada entera.
+  · **Puerta de la opción**: el hash de la casa es uniforme por
+    deciles (verificado sobre 2000 qids); la dispersión del bloque C
+    en puerta baja es ruido de muestra pequeña (las ofertas se repiten
+    entre usuarios hipotéticos — misma identidad, mismo valor). Con
+    puerta 50% la textura comparece en aproximadamente la mitad de las
+    ofertas: ni todas (el dueño que no negocia salida existe) ni
+    ninguna.
+
+  DISEÑO CERRADO v1 (una sola dirección — la entrante, la del patrón
+  medido — con la implementación deliberadamente mínima del slice 20
+  como patrón: censo y estado en el jugador, cero gramática nueva en
+  la transición):
+
+  · **Qué es v1**: la opción de compra en las cesiones HACIA el
+    usuario — el receptor (el usuario) puede quedarse en propiedad al
+    cedido que le convenció, pagando el precio preacordado en la
+    oferta. Es el mecanismo medido de la era en su dirección canonica:
+    el club chico/mediano recibe la perla del grande, la prueba una
+    temporada y decide en verano — el usuario ES el Mallorca del
+    patrón Eto'o.
+  · **La opción nace en la oferta, congelada y visible**: en el
+    derive de packboot (la capa económica — marketPriceFlat vive allí;
+    la bolsa de evolution.js queda intacta como gramática de
+    composición), cada entrada de D.loanMarket que supera la puerta
+    hash `EV.hash(id + '|copt|' + año) % 100 < 50` — id: qid o nombre
+    crudo en minúsculas, la disciplina de identidad de la casa —
+    transporta `optPrice = marketPriceFlat(med, qid||raw)` congelado.
+    Sin opción en la oferta no hay compra en v1: la cesión seca existe
+    y acaba en junio como hasta hoy (el dueño que no negocia la
+    salida es textura real). La oferta muestra la opción en la
+    superficie de primera vuelta — es dato de la decisión de aceptar.
+  · **La marca viaja en el jugador, cero estado paralelo**: al
+    materializar, la marca de cesión transporta además `loanOpt` con
+    el precio congelado — la verdad única dentro del squad del save,
+    misma disciplina que loanFrom. Migración cero: ausencia en
+    legados = cesión sin opción, el mundo de hoy.
+  · **La ventana de ejercicio vive AL CERRAR la temporada** — copas
+    incluidas, el mismo momento y marco que las cesiones salientes
+    del slice 16: la decisión es de verano porque el jugador vuelve
+    en la transición y no hay margen después. Marco propio en la
+    vista de directiva con cada cedido en curso que lleve opción:
+    ficha (nombre/posición/media/edad), precio en la presentación de
+    época y la acción «Fichar en propiedad» — deshabilitada con la
+    escasez visible cuando budget/money no alcanzan, espejo del
+    mercado. Visibilidad: el aviso del cierre de temporada suma las
+    opciones sin decidir, mismo patrón que las salientes. Durante la
+    temporada el precio comparece en la entrada materializada de la
+    bolsa de primera vuelta — límite v1 documentado: no hay ficha
+    económica en Plantilla.
+  · **Ejercer es el fichaje de verano de la casa, con la gramática
+    existente sin una coma**: el precio descuenta budget Y money
+    exactamente como sign() — si no alcanza, no hay ejercicio (la
+    escasez es la textura medida: guardar bolsa para la perla ES la
+    planificación); ledger con la entrada factual; el jugador FIRMA
+    contrato con la gramática viva — contractEndFor(med, edad, pot,
+    semilla) y wage marketWage(med, edad) del momento, exactamente
+    como un fichaje— y la marca de cesión se borra en caliente:
+    loanFrom/loanFromName/loanYear/loanOpt fuera. No hay tirada del
+    jugador: la opción de la era precomprometía la voluntad en el
+    contrato de cesión — el chico ya eligió venir y jugar, ejercer es
+    una formalidad del verano (juicio documentado, no medible en la
+    fuente). Noticia factual con el precio en presentación de época.
+    NO lleva tag de «Nuevo» ni entra en S.signed: lleva toda la
+    temporada en el vestuario.
+  · **La transición no se toca — la absorción es la del mercado
+    interior por construcción**: con la marca borrada en caliente, el
+    jugador es uno más de la plantilla runtime en la conciliación de
+    evolvePack: su qid va en mine, la composición NO lo recompone en
+    el propietario (la vía arquitectónica de siempre para el fichaje
+    del usuario — el propietario lo pierde como en cualquier venta al
+    usuario), su ajuste de la escalera se aplica por el userAdj
+    normal de la cosecha (sin digest de identidad: ese canal es del
+    que VUELVE al mundo — sin doble conteo por construcción, la
+    higiene del slice 17 no se toca) y no comparece en las noticias
+    de vuelta. El no-ejercicio es el default pasivo exacto del
+    principio rector: ignorar es dejar volver al cedido — el mundo de
+    hoy sin una línea tocada.
+  · **Lo que NO es v1** (documentado, no implementar): fee de cesión
+    (sin censo honesto en la fuente — Q0— y rarísimo en la era para
+    jóvenes según la memoria documentada en el slice 13; no se
+    inventan magnitudes), opción de compra en las cesiones SALIENTES
+    del usuario (la dirección del vendedor arrepentido: el destino
+    abstracto comprando a la perla del usuario es herida pasiva
+    contra el principio rector del slice 14 — el usuario no podría
+    influir en perderla una vez aceptada— y exige canal de dinero
+    hacia el usuario a través de la transición, la pieza más
+    invasiva; candidata a su propio slice medido si la cola la pide),
+    recompra del grande (mecánica de ventas que no distingue la
+    fuente y cuya textura ya emerge por el mercado compuesto — Q3),
+    conversión de las cesiones IA-IA de la composición (textura
+    invisible para el usuario en v1: las noticias de verano ya dan el
+    volumen; el mercado interior mueve a los mismos jugadores al
+    verano siguiente — candidata medible aparte), ejercicio durante
+    la temporada (la opción de la era se ejercía en el verano del fin
+    del préstamo — el 86% medido en 0-1 años), negociación del precio
+    (preacordado por construcción: regatear es otra feature).
+  · **Verificación pre-registrada para el harness** (harness propio
+    `tools/visual/smoke-cesiones-compra.mjs`): (1) el derive
+    transporta optPrice exactamente en las entradas que pasan la
+    puerta hash 50% recomputada independientemente en node y ninguna
+    más — precio exacto marketPriceFlat(med, clave) congelado; (2) la
+    oferta muestra la opción en la superficie de primera vuelta; (3)
+    la materialización transporta loanOpt en la marca y el save/load
+    es bit a bit; (4) la ventana comparece SOLO al cerrar la
+    temporada — control negativo en primera vuelta— con el aviso en
+    la pantalla de cierre; (5) ejercicio exacto: budget y money
+    descontados al decimal como sign(), entrada de ledger, marca de
+    cesión borrada, contractEnd exacto de la gramática contractual
+    con la semilla del jugador, wage marketWage exacto, noticia
+    factual — y el control negativo económico: con budget/money por
+    debajo del precio no hay ejercicio (cirugía); (6) control
+    negativo de textura: el cedido sin opción no comparece en la
+    ventana; (7) LA TRANSICIÓN: el comprado sigue en la plantilla del
+    usuario en la temporada nueva, NO reaparece en el índice ligero
+    del propietario ni en las noticias de vuelta, su ajuste va por el
+    userAdj normal — verificado contra la oráculo node— mientras el
+    no ejercido vuelve exactamente como antes (regresión cubierta por
+    los harnesses hermanos sin adaptar oráculos); (8) save/load bit a
+    bit en los tres momentos (ventana de primera vuelta, cesión en
+    curso, post-ejercicio); (9) i18n vivo en los 7 idiomas sin
+    huérfanas; (10) regresiones del área verdes sin adaptar: familia
+    cesiones (4), invierno, mercado, yoyo, permanencia, entretemporada
+    (3), grabación, fuerza-jugada; npm test, build, orphan-i18n.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -4934,6 +5139,80 @@ smoke-cesiones-entrantes 56/56, smoke-invierno 50/50, smoke-mercado
 51/51, smoke-yoyo 39/39, smoke-permanencia-segunda 54/54,
 smoke-entretemporada 13/13, smoke-entretemporada-multiple 28/28,
 smoke-entretemporada-ascensos 40/40, smoke-grabacion verde y
+smoke-fuerza-jugada 23/23; npm test 18/18, build y orphan-i18n
+limpios.
+
+La opción de compra en las cesiones entrantes quedó IMPLEMENTADA el
+2026-12-13 tarde VI con el slice 21 — la pieza económica del préstamo
+que los slices 16/17/20 dejaron fuera de v1, cerrada al pie de la letra
+del diseño de §6 tras la medición que decidió la pieza
+(tools/visual/mide-cesiones-compra.mjs +
+tools/visual/mide-cesiones-compra-real.py, logs en artifacts/: pcf7.db
+no tiene NI UNA columna económica en ninguna tabla — el fee simple
+condenado por el censo honesto de la fuente, Q0— mientras la
+conversión existe a magnitud y es el mecanismo real de la era: el
+9.5-11.6% de las cesiones acaba en etapa permanente en el club
+receptor, el 86% de las conversiones arranca en 0-1 años — la opción
+se ejerce en el verano del fin del préstamo— y el convertido JUEGA,
+mediana 23 partidos por temporada; las cesiones repetidas al mismo
+club convierten al 30.9% — la cadena es la prueba antes de la compra;
+Eto'o 19 Madrid→Mallorca 2000 el caso canónico español, verificado
+fila a fila). La implementación es la minimalista de la casa — censo
+y estado en el jugador, cero gramática nueva en la transición: el
+derive de packboot transporta `optPrice` congelado al precio de
+mercado de época de la media de HOY en las ofertas que superan la
+puerta hash `|copt|` al 50% (la mitad de las ofertas — el dueño que
+no negocia la salida existe y es textura real); la marca viaja en el
+propio jugador como `loanOpt` dentro del squad del save (la verdad
+única, misma disciplina que loanFrom, migración cero); la ventana de
+ejercicio vive al cerrar la temporada en el marco de directiva con la
+escasez visible en el botón deshabilitado, espejo del mercado; y
+ejercer es el fichaje de verano de la casa con la gramática existente
+sin una coma — descuenta budget y money exactamente como sign() por
+la vía del ledger factual, contrato con contractEndFor y wage
+marketWage del momento, sin tirada del jugador porque la opción de la
+era precomprometía la voluntad en el contrato de cesión, sin tag de
+«Nuevo» porque lleva toda la temporada en el vestuario. La
+transición no se tocó: con la marca borrada en caliente el jugador es
+uno más de la plantilla runtime y la composición lo absorbe por
+mine/qid exactamente como un fichaje del mercado interior — el
+propietario lo pierde sin digest de identidad, que ese canal es del
+que VUELVE— mientras el no ejercido vuelve exactamente como antes, el
+default pasivo del principio rector. Lo que no es v1 queda
+documentado en §6 (fee de cesión sin censo honesto, opción en las
+cesiones salientes — la dirección del vendedor arrepentido es herida
+pasiva contra el principio rector y candidata a su propio slice
+medido—, recompra del grande, conversión de las cesiones IA-IA,
+ejercicio durante la temporada, negociación del precio). Harness
+propio `tools/visual/smoke-cesiones-compra.mjs` — 63/63, 0 errores
+JS, con la textura natural del Numancia T0 cubriendo las dos ramas sin
+cirugía de bolsa (Iván Alonso del Alavés con opción de 280 y acepta —
+el caso de ejercicio; Gonzalo de los Santos del Málaga, cesión seca
+que acepta — el control de textura y la regresión de la vuelta en el
+mismo run): derive exacto contra la puerta recomputada
+independientemente en node, superficie de primera vuelta con la opción
+visible solo donde la oferta la lleva, materialización con la marca
+loanOpt congelada y save/load bit a bit en los tres momentos, la
+ventana dormida a mitad de temporada y viva al cierre con el aviso en
+la pantalla de fin, el control negativo económico por cirugía (budget
+por debajo del precio: ejercicio false, afford false, botón
+deshabilitado), el ejercicio exacto por el clic real de la superficie
+— budget y money descontados al decimal, ledger factual, marca borrada
+en caliente, contractEnd exacto de la gramática contractual con la
+semilla del jugador, wage marketWage exacto, sin doble ejercicio y sin
+entrada en S.signed— y la transición con la absorción verificada por
+tid: el comprado sigue en la plantilla del usuario y comparece en el
+índice ligero SOLO bajo el club del usuario (el índice incluye al
+propio equipo por construcción del Pichichi — lección del harness),
+no reaparece en ningún club IA, no tiene clave qid| en el mdigest y no
+genera noticia de vuelta, mientras el seco vuelve al mundo con su
+noticia exactamente como antes. Regresiones del área TODAS verdes sin
+adaptar oráculos: smoke-cesiones 43/43, smoke-cesiones-entrantes
+56/56, smoke-cesiones-usuario 64/64, smoke-cesiones-segunda 61/61,
+smoke-invierno 50/50, smoke-mercado 51/51, smoke-yoyo 39/39,
+smoke-permanencia-segunda 54/54, smoke-entretemporada 13/13,
+smoke-entretemporada-multiple 28/28, smoke-entretemporada-ascensos
+40/40, smoke-entretemporada-cantera 24/24, smoke-grabacion verde y
 smoke-fuerza-jugada 23/23; npm test 18/18, build y orphan-i18n
 limpios.
 

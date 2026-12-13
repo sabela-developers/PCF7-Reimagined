@@ -867,6 +867,40 @@ en  — leerlo antes de tocar el manager.
   smoke-permanencia-segunda, no basta PCF.app.open); las ofertas
   salientes naturales pueden no comparecer sin cirugía en un club
   chico (sus jóvenes juegan — share alto: la textura honesta medida).
+- `node tools/visual/smoke-cesiones-compra.mjs` — e2e del SLICE 21 de
+  ENTRE-TEMPORADAS (la opción de compra en las cesiones HACIA el
+  usuario, 2026-12-13 tarde VI — medición y diseño en §6 del documento
+  con los instrumentos mide-cesiones-compra.mjs node y
+  mide-cesiones-compra-real.py sobre pcf7.db; 63/63 PASS): la arcada
+  Numancia 2000/01 recorre con la textura natural de su bolsa T0 —sin
+  cirugía— las dos ramas del mecanismo (Iván Alonso del Alavés con
+  opción preacordada de 280 y acepta, el caso de ejercicio; Gonzalo de
+  los Santos del Málaga en cesión seca y acepta, el control de textura
+  y la regresión de la vuelta en el mismo run): derive exacto de
+  optPrice contra la puerta hash |copt| y marketPriceFlat recomputados
+  independientemente en node, superficie de primera vuelta con la
+  opción visible solo en las ofertas que la llevan, materialización
+  con la marca loanOpt congelada en el jugador y save/load bit a bit
+  en los tres momentos, la ventana de ejercicio dormida a mitad de
+  temporada y viva solo al cierre con su aviso en la pantalla de fin,
+  el control negativo económico por cirugía de budget (ejercicio
+  false, afford false, botón deshabilitado en la superficie), el
+  ejercicio exacto por el clic real —budget y money descontados al
+  decimal como sign() por la vía del ledger, marca de cesión borrada
+  en caliente, contractEnd exacto de la gramática contractual con la
+  semilla del jugador vivo, wage marketWage exacto, sin doble ejercicio
+  y sin entrada en S.signed— y la transición con la absorción
+  verificada POR TID: el comprado sigue en la plantilla y comparece en
+  el índice ligero SOLO bajo el club del usuario, nunca en un club IA,
+  sin clave qid| en el mdigest ni noticia de vuelta, mientras el seco
+  vuelve al mundo con su noticia. OJO harness: el índice ligero
+  leaguePlayers incluye la plantilla del PROPIO usuario bajo su tid
+  (Pichichi de la casa) — la oráculo de reaparición discrimina por
+  tid; la presencia del devuelto en el índice es condicional a que su
+  propietario siga en la élite compuesta (si descendió, juega en la
+  Segunda no observada — fuera del índice por construcción, no por
+  fallo; el chequeo es adaptativo con dientes más la noticia, cuya
+  atribución es por params.name, no por la key).
 - `node tools/visual/mide-cesiones-entrantes.mjs` — instrumento de
   medición del slice 17 (node sobre la evolution.js viva): para CADA
   club de la liga como usuario hipotético, la bolsa que comparecería

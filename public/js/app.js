@@ -1660,8 +1660,11 @@
   function loansFinAviso() {
     if (!L.loanOffers) return '';
     const pendientes = L.loanOffers().filter(o => !o.accepted && !o.refused).length;
-    if (!pendientes) return '';
-    return `<p class="fin__next">${t('{n} jugadores podrían salir cedidos en busca de minutos: la ventana se cierra al pasar de temporada — decídelo en Decisiones.', { n: pendientes })}</p>`;
+    const opciones = L.loanOptOffers ? L.loanOptOffers().length : 0;
+    let out = '';
+    if (pendientes) out += `<p class="fin__next">${t('{n} jugadores podrían salir cedidos en busca de minutos: la ventana se cierra al pasar de temporada — decídelo en Decisiones.', { n: pendientes })}</p>`;
+    if (opciones) out += `<p class="fin__next">${t('{n} cedidos tienen opción de compra ejercitable este verano: si no decides, vuelven a su club al pasar de temporada.', { n: opciones })}</p>`;
+    return out;
   }
 
   const SECTIONS = {
@@ -2612,6 +2615,7 @@
             <div class="seg">${[0, 1, 2, 3].map(b => `<button class="${s.bonus === b ? 'is-on' : ''}" data-action="bonus" data-arg="${b}">${b ? b + ' M' : t('Sin prima')}</button>`).join('')}</div>
             <p class="note">${t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: s.bonus * 11 })}</p></div>
           ${SECTIONS.loanInOffersHtml ? SECTIONS.loanInOffersHtml() : ''}
+          ${SECTIONS.loanOptOffersHtml ? SECTIONS.loanOptOffersHtml() : ''}
           ${SECTIONS.loanOffersHtml ? SECTIONS.loanOffersHtml() : ''}`
       };
     },
@@ -2629,16 +2633,43 @@
       const rows = offers.map(o => {
         const fichaTxt = `${esc(o.name)} · ${t(POS[o.pos] || o.pos)} · ${o.med} · ${t('{n} años', { n: o.age })}`;
         const orgTxt = t('cedido por una temporada desde el {club}', { club: o.fromName });
+        const optTxt = (typeof o.optPrice === 'number' && o.optPrice > 0)
+          ? ` · ${t('opción de compra de {n}', { n: mMoney(o.optPrice) })}` : '';
         const accion = o.materializado
           ? `<span class="status">${t('En el club — cedido')}</span>`
           : o.refused
             ? `<span class="status status--bad">${t('No quiere venir cedido')}</span>`
             : `<button class="btn btn--go" data-action="loanin-accept" data-arg="${o.id}">${t('Aceptar cesión')}</button>`;
         return `<div class="item"><div class="item__main"><div class="item__title">${fichaTxt}</div>
-          <div class="item__sub">${esc(orgTxt)}</div></div>${accion}</div>`;
+          <div class="item__sub">${esc(orgTxt)}${esc(optTxt)}</div></div>${accion}</div>`;
       }).join('');
       return `<div class="field"><span class="field__label">${t('Cesiones ofrecidas al club')}</span>
         <p class="note">${t('Los clubes grandes ofrecen en pretemporada a las perlas que no caben en sus plantillas: juegan contigo una temporada, cobran de tu nómina y vuelven a su club al terminar el año. Las ofertas se retiran al llegar el mercado de invierno.')}</p>
+        <div class="list">${rows}</div></div>`;
+    },
+
+    /* La ventana de la opción de compra (slice 21): comparece en la vista
+       de directiva solo al cerrar la temporada — la opción de la era se
+       ejercía en el verano del fin del préstamo. Cada cedido en curso con
+       opción transporta su precio preacordado congelado; ejercer es el
+       fichaje de verano sin negociación (descuenta presupuesto y caja
+       como cualquier fichaje) y no ejercer es dejarlo volver, el default
+       pasivo de la casa. La escasez queda visible en el botón
+       deshabilitado, espejo del mercado. */
+    loanOptOffersHtml() {
+      if (!L.loanOptOffers) return '';
+      const offers = L.loanOptOffers();
+      if (!offers.length) return '';
+      const rows = offers.map(o => {
+        const fichaTxt = `${esc(o.name)} · ${t(POS[o.pos] || o.pos)} · ${o.med} · ${t('{n} años', { n: o.age })}`;
+        const subTxt = t('cedido desde el {club} — vuelve en verano si no se ejerce la opción', { club: o.fromName });
+        return `<div class="item"><div class="item__main"><div class="item__title">${fichaTxt}</div>
+          <div class="item__sub">${esc(subTxt)}</div></div>
+          <span class="item__price">${mMoney(o.optPrice)}</span>
+          <button class="btn btn--go" data-action="loanopt-exercise" data-arg="${o.id}" ${o.afford ? '' : 'disabled'}>${t('Fichar en propiedad')}</button></div>`;
+      }).join('');
+      return `<div class="field"><span class="field__label">${t('Opciones de compra de los cedidos')}</span>
+        <p class="note">${t('Los cedidos con opción pueden quedarse en propiedad al precio preacordado en el contrato de cesión. Si no ejerces, vuelven a su club al pasar de temporada.')}</p>
         <div class="list">${rows}</div></div>`;
     },
 
@@ -3732,6 +3763,15 @@
       else if (r === true) toast(t('Cedido incorporado a la plantilla.'));
       Sound.click();
       refresh();
+    },
+    /* Ejercer la opción de compra del cedido (slice 21): el fichaje de
+       verano sin negociación — la gramática viva decide dentro de
+       loanOptExercise y el toast narra lo que pasó de verdad. */
+    'loanopt-exercise'(id) {
+      const r = L.loanOptExercise ? L.loanOptExercise(id) : false;
+      if (r === true) { Sound.save(); toast(t('Fichado en propiedad: se queda en el club.')); }
+      else toast(t('No se puede ejercer la opción ahora mismo.'), false);
+      refresh(); renderAll();
     },
     formation(f) {
       L.setFormation(f); selSlot = null; Sound.click(); refresh(); renderInfo();
