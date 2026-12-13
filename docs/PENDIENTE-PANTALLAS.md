@@ -8240,3 +8240,49 @@ conservó la composición de la página descargada con la piel del manager.
 para caber en el alto; la tipografía física se reduce junto con el resto de la
 interfaz, igual que en las demás pantallas. La alineación mantiene scroll
 global cero y el contenido largo se desplaza dentro de su propio iframe.
+
+---
+
+## TRASPLANTE VISUAL Y FUNCIONAL DE LA PIZARRA TÁCTICA
+
+La pantalla Tácticas abre ahora directamente la pizarra avanzada del HTML de
+referencia; la pestaña General sigue disponible para los accesos del manager.
+La pizarra conserva su espacio de tres columnas, modos de ataque/defensa/dual,
+roles, áreas, instrucciones individuales, ajustes de equipo, jugadas, balón
+parado, dorsales, planes A/B/C, tácticas predefinidas, simulación y gestor de
+esquemas. Su piel usa la paleta y tipografía Rajdhani/Orbitron del manager,
+recibe cambios de color y velocidad en caliente, respeta `no-anim`, reproduce
+el sonido de acción configurado y aplica la cortinilla izquierda→derecha tanto
+al cambiar de pantalla como en sus pestañas internas.
+
+- La siembra usa once titulares y hasta cinco suplentes reales, sus nombres
+  completos, dorsales, atributos, banderas y retratos locales cuando están
+  publicados; el mapa de ids sintéticos se conserva solo dentro del iframe.
+  También se siembra el próximo rival con sus jugadores del pack. Sin carrera,
+  el HTML standalone mantiene su respaldo de demostración.
+- Los nombres completos aparecen en la lista y en las chapas; estas se
+  distribuyen automáticamente para no solaparse. El titular con foto local se
+  preselecciona al abrir. Las acciones de rol, posición/flechas, presión,
+  carriles, plan, preset, tiradores y dorsal se traducen al estado real.
+- Los esquemas guardados y preferencias adicionales del tablero viajan en
+  `tactics.pro` (`schemes`/`boardSlots`), sobreviven a salir/volver y save/load.
+  El motor de partido consume sus canales modelados (geometría, presión,
+  carriles, flechas y roles); los demás controles de estilo conservan su valor
+  para la pizarra y el simulador del propio tablero.
+- Al cerrar Tácticas, el dibujo se vuelca antes del barrido y el iframe se
+  desmonta al terminar la cortinilla, deteniendo su sondeo y liberando el
+  observador de tema.
+- `smoke-tacpro.mjs`: **PASS**, 0 fallos y 0 errores; comprueba standalone,
+  datos reales, nombres sin solapes, foto, tema/transiciones, interacciones,
+  esquema, tiradores, rival, navegación, scroll cero y persistencia save/load.
+- Regresiones compartidas: `smoke-alineacion-ds.mjs` **82/82 PASS**; el smoke
+  táctico del motor termina con **0 errores JS y 0 fallos funcionales**.
+  `npm test`: **18/18**; `npm run build`: correcto, con los avisos esperados
+  por scripts clásicos servidos sin bundlear.
+- En 1920×1080 y 1024×485 el tablero no genera scroll global. Capturas:
+  `artifacts/visual/tacpro-manager-1920x1080.png`,
+  `artifacts/visual/tacpro-manager-regreso-1920x1080.png` y
+  `artifacts/visual/tacpro-manager-1024x485.png`.
+
+No se hizo commit ni push. Los demás cambios y temporales preexistentes del
+árbol se conservaron.

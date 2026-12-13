@@ -16,51 +16,31 @@ window.PCF = window.PCF || {};
 window.PCF_EXTERNAL_DATA = 1; // world.js: no registrar datos de muestra
 
 PCF.packboot = (() => {
-  /* Alias ficticios de clubes (solo presentación; el dato real se conserva).
-     Generador determinista consonántico + overrides curados. Marca editorial:
-     propuestas pendientes de revisión antes de una edición pública. */
-  const CLUB_OVERRIDES = {
-    'Real Madrid CF': 'Real Madridejos', 'FC Barcelona': 'FC Barsalona',
-    'Club Atlético de Madrid': 'Atlético Madrilejos', 'Sevilla FC': 'Zevilla FC',
-    'Valencia CF': 'Valencina CF', 'Athletic Club': 'Athletic Basain',
-    'Real Sociedad': 'Real Donosti', 'Villarreal CF': 'Villarrial CF',
-    'Real Betis': 'Real Bettis',
-    /* Variantes de la tabla career (otras fuentes nombran distinto al pack):
-       el mismo club debe aliasear igual en las biografías que en la liga. */
-    'Real Madrid': 'Real Madridejos', 'Barcelona': 'FC Barsalona',
-    'Atlético Madrid': 'Atlético Madrilejos', 'Atlético de Madrid': 'Atlético Madrilejos',
-    'Sevilla': 'Zevilla FC', 'Valencia': 'Valencina CF',
-    'Athletic Bilbao': 'Athletic Basain', 'Villarreal': 'Villarrial CF',
-    'Betis': 'Real Bettis',
-  };
-  const STRUCT = new Set(['real', 'cf', 'fc', 'sc', 'ac', 'cd', 'rcd', 'ud', 'de', 'del', 'club', 'the', 'afc', 'fk', 'sk', 'bk', 'if', 'sv', 'vfl', 'ssc', 'as', 'ogc', 'rc', 'us', 'ss', 'calcio', 'deportivo', 'atletico', 'athletic', 'sporting', 'united', 'city', 'town', 'rovers', 'wanderers', 'fc.', 'ac.']);
-  const REPL = [['c', 'l'], ['k', 'g'], ['v', 'b'], ['b', 'v'], ['ll', 'y'], ['y', 'll'], ['rr', 'r'], ['r', 'rr'], ['s', 'z'], ['z', 's'], ['d', 't'], ['t', 'd'], ['m', 'n'], ['n', 'm'], ['f', 'v'], ['g', 'j']];
-  function morphWord(w) {
-    const lower = w.toLowerCase();
-    for (const [a, b] of REPL) {
-      /* Solo mutaciones interiores: tocar la primera o la última letra se
-         lee como errata («nálaga», «Santanderr», «billarreal») en vez de
-         nombre de fantasía — bug corregido por petición del usuario. */
-      let i = lower.indexOf(a);
-      while (i >= 0) {
-        const interior = i > 0 && i + a.length < w.length;
-        if (interior) return w.slice(0, i) + b + w.slice(i + a.length);
-        i = lower.indexOf(a, i + 1);
-      }
-    }
-    return w + (lower.endsWith('o') ? 'a' : 'o');
-  }
+  /* Los packs y la interfaz usan los nombres propios de su fuente. El mapa
+     solo migra partidas antiguas cuyo payload ya guardó los alias anteriores. */
+  const LEGACY_CLUB_NAMES = Object.freeze({
+    'Málaja CF': 'Málaga CF',
+    'Real Madridejos': 'Real Madrid CF',
+    'FC Barsalona': 'FC Barcelona',
+    'Barsalona': 'Barcelona',
+    'Atlético Madrilejos': 'Atlético de Madrid',
+    'Zevilla FC': 'Sevilla FC',
+    'Valencina CF': 'Valencia CF',
+    'Athletic Basain': 'Athletic Club',
+    'Real Donosti': 'Real Sociedad',
+    'Villarrial CF': 'Villarreal CF',
+    'Real Bettis': 'Real Betis',
+    'Numanlia': 'Numancia',
+    'Palmeirras': 'Palmeiras',
+    'Interr nilan': 'Inter Milan',
+  });
   function aliasClub(name) {
-    if (!name) return name;
-    if (CLUB_OVERRIDES[name]) return CLUB_OVERRIDES[name];
-    const words = name.split(/\s+/);
-    let done = 0;
-    const out = words.map(w => {
-      if (done >= 2 || w.length < 4 || STRUCT.has(w.toLowerCase().replace(/\./g, ''))) return w;
-      done++;
-      return morphWord(w);
-    }).join(' ');
-    return out === name ? name + ' CF' : out;
+    return LEGACY_CLUB_NAMES[name] || name;
+  }
+  function restoreLegacyClubNames(value) {
+    if (Array.isArray(value)) return value.map(restoreLegacyClubNames);
+    if (!value || typeof value !== 'object') return typeof value === 'string' ? aliasClub(value) : value;
+    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, restoreLegacyClubNames(child)]));
   }
 
 
@@ -84,12 +64,12 @@ PCF.packboot = (() => {
     D.season = p.season;
     if (p.country) D.country = p.country;
     if (p.seasonStart) D.seasonStart = p.seasonStart;
-    D.teams = p.teams;
+    D.teams = restoreLegacyClubNames(p.teams);
     D.userTeam = p.team;
     D.leagueName = p.leagueName || '';
     if (p.manager) D.userManager = p.manager;
-    if (p.squad && p.squad.length) D.squad = p.squad;
-    if (p.transfers && p.transfers.length) D.transfers = p.transfers;
+    if (p.squad && p.squad.length) D.squad = restoreLegacyClubNames(p.squad);
+    if (p.transfers && p.transfers.length) D.transfers = restoreLegacyClubNames(p.transfers);
     if (p.economy) {
       D.startMoney = p.economy.startMoney;
       D.startBudget = p.economy.startBudget;
@@ -246,11 +226,8 @@ PCF.packboot = (() => {
      El fallo de las reglas 2-3 siempre cae hacia el nombre completo, que
      nunca es incorrecto — solo más largo.
   --------------------------------------------------------------------- */
-  /* La gramática de nombres vive en evolution.js desde el slice 12 (verdad
-     única: la composición la necesita para resolver las claves club|short
-     del digest de rendimiento, y las oráculos en node solo evalúan
-     evolution.js). Aquí quedan los alias — mismo comportamiento bit a bit,
-     validado contra plantillas reales. */
+  /* La forma corta solo resuelve claves internas del digest; los textos que
+     ve el usuario conservan el nombre completo y la capitalización de origen. */
   const shortName = (PCF.evolution && PCF.evolution.shortName) || (n => String(n || '?'));
   const displayName = (PCF.evolution && PCF.evolution.displayName) || (n => String(n || '?'));
 

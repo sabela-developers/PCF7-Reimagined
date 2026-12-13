@@ -367,7 +367,7 @@
   const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1 };
   let screenName = null, screenArg = null, screenReturn = null, screenLeaving = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
-  let tacTab = 'general';    // pestaña de Tácticas: general (lo típico) | avanzadas (la pizarra pro)
+  let tacTab = 'avanzadas'; // la pizarra completa abre primero; General conserva accesos del manager
   let tacPhase = 'atk';   // fase editada en la pizarra simple: atk (con balón) | def (sin balón)
 
   function matchList(list) {
@@ -527,7 +527,7 @@
   function readTacProBlob(win) {
     const pro = win && win.PCFPRO;
     if (!pro || !pro.state || !Array.isArray(pro.state.slots) || pro.state.slots.length < 3) return null;
-    const st = pro.state;
+    const st = typeof pro.snapshot === 'function' ? pro.snapshot() : pro.state;
     const s = S();
     if (!s) return null;
     const realIds = win.__pcfRealIds || {};
@@ -549,11 +549,15 @@
       const rid = realIds[p.id];
       if (rid != null && pro.ROLES[p.role]) roles[rid] = p.role;
     });
+    const boardSlots = Array.isArray(st.boardSlots) ? JSON.parse(JSON.stringify(st.boardSlots.slice(0, 3))) : [];
+    const schemes = Array.isArray(st.schemes) ? JSON.parse(JSON.stringify(st.schemes.slice(0, 8))) : [];
     return {
       v: 1,
       activeSlot: clamp(Number(st.activeSlot) || 0, 0, 2),
       roles,
       slots,
+      boardSlots,
+      schemes,
       formSig: s.formation,
     };
   }
@@ -680,33 +684,58 @@
       } catch (e) { return 'ORG'; }
     };
 
-    /* Las fichas: ids numéricos locales 1-11 (los onclick inline de la página
-       interpolan el id pelado y no admiten cadenas) con el mapa de vuelta al
-       id real guardado en __pcfRealIds — lo necesitará el paso 3c para
-       volcar el dibujo al modelo. stats: VEL/RES/DEF/PAS/REG/REM se leen de
-       los params reales VE/RE/EN/PA/AG/TI (la correspondencia del propio
-       laboratorio); energy es la forma viva (55-100). */
+    /* La referencia presenta once titulares y cinco suplentes. Sus ids
+       numéricos locales se traducen a ids reales para roles, dorsales y
+       sustituciones; las fotos solo se enlazan si el índice local las publica. */
     const realIds = {};
-    st.players = xiPlayers.map(({ pl, sl }, i) => {
-      const h = sl ? v2h(sl.x, sl.y) : { x: 0.5, y: 0.5 };
-      const id = i + 1;
+    const flagEmoji = {
+      ESP: '🇪🇸', FRA: '🇫🇷', POR: '🇵🇹', ARG: '🇦🇷', BRA: '🇧🇷', ITA: '🇮🇹',
+      ALE: '🇩🇪', ING: '🇬🇧', HOL: '🇳🇱', BEL: '🇧🇪', CRO: '🇭🇷', DEN: '🇩🇰',
+      SWE: '🇸🇪', NOR: '🇳🇴', SUI: '🇨🇭', TUR: '🇹🇷', RUS: '🇷🇺', UKR: '🇺🇦',
+      NGA: '🇳🇬', CMR: '🇨🇲', SEN: '🇸🇳', MEX: '🇲🇽', URU: '🇺🇾', CHI: '🇨🇱',
+      PAR: '🇵🇾', COL: '🇨🇴', ECU: '🇪🇨', USA: '🇺🇸', JAP: '🇯🇵', POL: '🇵🇱',
+      BUL: '🇧🇬', ROM: '🇷🇴', SCG: '🇷🇸', CZE: '🇨🇿', AUT: '🇦🇹', GRE: '🇬🇷',
+      IRL: '🇮🇪', SCO: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', WAL: '🏴󠁧󠁢󠁷󠁬󠁳󠁿', ISL: '🇮🇸', MAR: '🇲🇦', ALG: '🇩🇿'
+    };
+    const qidOf = pl => {
+      const sid = String(pl && pl.id || '');
+      if (/-[py]\d+$/.test(sid)) return null;
+      return /Q\d+/.exec(sid)?.[0] || pl.qid || null;
+    };
+    const makePagePlayer = (pl, sl, id, bench = false) => {
+      const natural = { x: NATX[pl.pos] != null ? NATX[pl.pos] : 0.5, y: 0.5 };
+      const h = sl ? v2h(sl.x, sl.y) : natural;
       realIds[id] = pl.id;
+      const nat = natCanon(pl.nat);
+      const qid = qidOf(pl);
+      const photo = qid && aliPhotoIdx && aliPhotoIdx.has(qid) ? `media/jugadores/${qid}.webp` : null;
       return {
         id,
-        num: pl.num || (i + 1),
-        name: pl.short || pl.name,
+        num: pl.num || id,
+        name: pl.name || pl.short || `#${pl.num || id}`,
         posCode: posCodeOf(pl.pos, h),
         posGroup: POSG[pl.pos] || 'MF',
         naturalZone: { x: NATX[pl.pos] != null ? NATX[pl.pos] : h.x, y: cy(h.y) },
-        role: roleOfPage(pl, sl),
+        role: roleOfPage(pl, sl || null),
         baseOvr: clamp(Math.round(pl.med || 70), 40, 99),
         stats: {
           VEL: attrOf(pl, 'VE'), RES: attrOf(pl, 'RE'), DEF: attrOf(pl, 'EN'),
           PAS: attrOf(pl, 'PA'), REG: attrOf(pl, 'AG'), REM: attrOf(pl, 'TI')
         },
-        energy: clamp(Math.round(pl.form || 90), 5, 100)
+        energy: clamp(Math.round(pl.form || 90), 5, 100),
+        flag: nat ? `${flagEmoji[nat] || ''} ${nat}`.trim() : '',
+        photo,
+        bench
       };
-    });
+    };
+    const xiPagePlayers = xiPlayers.map(({ pl, sl }, i) => makePagePlayer(pl, sl, i + 1, false));
+    const benchPlayers = s.squad
+      .filter(pl => !used.has(pl.id) && L.isConvocado(pl.id) && !pl.injured && !pl.suspended)
+      .sort((a, b) => (b.med || 0) - (a.med || 0))
+      .slice(0, 5);
+    const benchPagePlayers = benchPlayers.map((pl, i) => makePagePlayer(pl, null, 12 + i, true));
+    st.players = [...xiPagePlayers, ...benchPagePlayers];
+    st.selectedPlayerId = (xiPagePlayers.find(player => player.photo) || xiPagePlayers[0] || {}).id || 1;
     win.__pcfRealIds = realIds;
 
     /* Paso 3c: si el save ya tiene dibujo propio (tactics.pro) manda él —
@@ -714,6 +743,18 @@
        el míster se aplican por id real sobre la inferencia de params. */
     const tc = s.tactics || {};
     const tpro = tc.pro && tc.pro.v === 1 && Array.isArray(tc.pro.slots) && tc.pro.slots.length === 3 ? tc.pro : null;
+    st.schemes = tpro && Array.isArray(tpro.schemes) ? JSON.parse(JSON.stringify(tpro.schemes.slice(0, 8))) : [];
+    st.boardSlots = tpro && Array.isArray(tpro.boardSlots) ? JSON.parse(JSON.stringify(tpro.boardSlots.slice(0, 3))) : [];
+    const pageIdFor = realId => {
+      const key = Object.keys(realIds).find(localId => realIds[localId] === realId);
+      return key == null ? null : Number(key);
+    };
+    const firstTaker = kind => {
+      const configured = (((s.tactics || {}).takers || {})[kind] || [])[0];
+      const resolved = configured || ((L.takersInXI && L.takersInXI(kind)[0]) || {}).id;
+      return resolved ? pageIdFor(resolved) : null;
+    };
+    st.takers = { fki: firstTaker('fki'), cki: firstTaker('cki'), pen: firstTaker('pen') };
     if (tpro && tpro.roles && typeof tpro.roles === 'object') {
       st.players.forEach(p => {
         const rid = realIds[p.id];
@@ -902,6 +943,88 @@
     if (typeof win.renderSquadUI === 'function') win.renderSquadUI();
     if (typeof win.updateTacticalMetricsAndAdvice === 'function') win.updateTacticalMetricsAndAdvice();
     if (typeof win.updatePressureLabel === 'function') win.updatePressureLabel();
+    if (typeof pro.applyManagerSeed === 'function') {
+      const setTaker = (kind, localId) => {
+        const realId = realIds[localId];
+        if (!realId || !L.player(realId)) return;
+        const twins = kind === 'fki' ? ['fki', 'fkd'] : kind === 'cki' ? ['cki', 'ckd'] : [kind];
+        twins.forEach(takerKind => {
+          const old = ((S().tactics || {}).takers || {})[takerKind] || [];
+          L.setTakers(takerKind, [realId, ...old.filter(id => id !== realId)]);
+        });
+      };
+      const syncNumbers = changes => {
+        (changes || []).forEach(change => {
+          const realId = realIds[change.id], player = realId && L.player(realId);
+          if (player) player.num = clamp(Math.round(Number(change.num) || player.num || 1), 1, 99);
+        });
+        L.save();
+        seedTacPro(win);
+      };
+      pro.onTakerChange = (kind, localId) => {
+        dumpTacPro();
+        setTaker(kind, localId);
+        L.save();
+        seedTacPro(win);
+      };
+      pro.onTakersChanged = selected => {
+        dumpTacPro();
+        Object.entries(selected || {}).forEach(([kind, localId]) => setTaker(kind, localId));
+        L.save();
+        seedTacPro(win);
+      };
+      pro.onApplyPredefined = (presetId, coords, presetName) => {
+        dumpTacPro();
+        if (!Array.isArray(coords) || coords.length < 22) return false;
+        const normalize = value => String(value || '').toLowerCase().normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+        const keys = Object.keys(D.formations || {});
+        const idNorm = normalize(presetId), nameNorm = normalize(presetName);
+        const idMatch = keys.find(key => normalize(key) === idNorm);
+        const nameMatch = keys.find(key => normalize(key) === nameNorm);
+        const code = normalize((String(presetId).match(/^\d+(?:-\d+)+/) || [])[0]);
+        const codeMatches = code ? keys.filter(key => normalize(key).startsWith(code)) : [];
+        const formation = idMatch || nameMatch
+          || codeMatches.find(key => normalize(key) === code)
+          || codeMatches.find(key => key === S().formation)
+          || codeMatches[0];
+        const proState = S().tactics && S().tactics.pro;
+        const activeSlot = clamp(Number(proState && proState.activeSlot) || 0, 0, 2);
+        const slot = proState && proState.slots && proState.slots[activeSlot];
+        if (!formation || !slot) return false;
+
+        L.setFormation(formation);
+        const attackPos = [];
+        for (let i = 0; i < 11; i++) {
+          attackPos.push({
+            x: cx(Number(coords[i * 2]) / 100),
+            y: cy(Number(coords[i * 2 + 1]) / 100),
+          });
+        }
+        slot.attackPos = attackPos;
+        slot.defensePos = attackPos.map((pos, i) => i === 0
+          ? { x: 0.05, y: pos.y }
+          : { x: cx(Math.max(0.14, pos.x * 0.72)), y: pos.y });
+        slot.formation = formation;
+        proState.formSig = formation;
+        L.save();
+        return seedTacPro(win);
+      };
+      pro.onStateChange = () => dumpTacPro();
+      pro.onSound = () => Sound.click();
+      pro.onPlayerNumber = (localId, num) => { dumpTacPro(); syncNumbers([{ id: localId, num }]); };
+      pro.onRenumber = changes => { dumpTacPro(); syncNumbers(changes); };
+      pro.onSwap = (starterLocalId, benchLocalId) => {
+        dumpTacPro();
+        const starterId = realIds[starterLocalId], incomingId = realIds[benchLocalId];
+        const at = S().xi.indexOf(starterId), incoming = incomingId && L.player(incomingId);
+        if (at < 0 || !incoming || incoming.injured || incoming.suspended || !L.isConvocado(incomingId)) return false;
+        if (!L.setSlot(at, incomingId)) return false;
+        L.save();
+        return seedTacPro(win);
+      };
+      pro.applyManagerSeed();
+    }
     /* La referencia del digest se fija TRAS sembrar: la siembra nunca cuenta
        como edición (regla de oro del vuelco — mirar la pizarra no ensucia
        el progreso sin grabar). Si la coherencia estructural reescribió el
@@ -927,6 +1050,7 @@
      (su lógica los coerciona con '+') y el puente traduce con aliIdMap. */
   let aliProDigest = null, aliProTimer = null, aliIdMap = null;
   let aliProThemeObserver = null, aliProThemeWindow = null;
+  let tacProThemeObserver = null, tacProThemeWindow = null;
 
   /* La página está en un iframe same-origin: comparte la paleta dinámica
      y el ritmo de movimiento del manager. El observador mantiene sincronía
@@ -966,6 +1090,48 @@
             aliProThemeObserver?.disconnect();
             aliProThemeObserver = null;
             aliProThemeWindow = null;
+          }
+        }, { once: true });
+      }
+    } catch (e) { /* el iframe puede no estar listo todavía */ }
+  }
+  function syncTacProTheme(win) {
+    try {
+      const parentRoot = document.documentElement;
+      const childRoot = win.document.documentElement;
+      const apply = () => {
+        const css = getComputedStyle(parentRoot);
+        ['tb', 'th'].forEach(prefix => {
+          for (let i = 0; i <= 164; i++) {
+            const key = `--${prefix}${i}-rgb`;
+            const value = css.getPropertyValue(key).trim();
+            if (value) childRoot.style.setProperty(key, value);
+          }
+        });
+        ['--font-sport', '--font-tech', '--font-ui', '--gold', '--gold-d'].forEach(key => {
+          const value = css.getPropertyValue(key).trim();
+          if (value) childRoot.style.setProperty(key, value);
+        });
+        const speed = css.getPropertyValue('--t-dur').trim() || '700ms';
+        const amount = parseFloat(speed) * (speed.endsWith('s') && !speed.endsWith('ms') ? 1000 : 1);
+        const motion = css.getPropertyValue('--manager-motion-duration').trim()
+          || `${Math.max(70, Math.min(280, amount * .22))}ms`;
+        childRoot.style.setProperty('--t-dur', speed);
+        childRoot.style.setProperty('--manager-transition-duration', `${Math.max(0, amount)}ms`);
+        childRoot.style.setProperty('--manager-motion-duration', motion);
+        childRoot.classList.toggle('no-anim', parentRoot.classList.contains('no-anim'));
+      };
+      apply();
+      if (tacProThemeWindow !== win) {
+        tacProThemeObserver?.disconnect();
+        tacProThemeWindow = win;
+        tacProThemeObserver = new MutationObserver(apply);
+        tacProThemeObserver.observe(parentRoot, { attributes: true, attributeFilter: ['style', 'class'] });
+        win.addEventListener('pagehide', () => {
+          if (tacProThemeWindow === win) {
+            tacProThemeObserver?.disconnect();
+            tacProThemeObserver = null;
+            tacProThemeWindow = null;
           }
         }, { once: true });
       }
@@ -1546,7 +1712,10 @@
     const frame = document.querySelector('#scr-body iframe[data-tacpro]');
     if (!frame) return;
     const trySeed = () => {
-      try { seedTacPro(frame.contentWindow); } catch (e) { console.warn('seedTacPro', e); }
+      try {
+        syncTacProTheme(frame.contentWindow);
+        seedTacPro(frame.contentWindow);
+      } catch (e) { console.warn('seedTacPro', e); }
     };
     /* OJO la carrera clásica del iframe: recién insertado, contentDocument es
        el documento inicial vacío (about:blank) — con readyState 'complete' —
@@ -3087,6 +3256,7 @@
 
   function closeScreen(instant) {
     const sc = $('#screen');
+    const screenBody = $('#scr-body');
     if (sc.hidden) return;
     /* El iframe sigue vivo detrás, pero no se debe depender del vigilante:
        cerrar y grabar en el mismo gesto conserva el último cambio. */
@@ -3106,10 +3276,12 @@
            diferido, no se toca: ocultarla ahora dejaría el escritorio
            colapsado (has-screen) sin pantalla visible. */
         if (!sc.classList.contains('is-leaving')) return;
+        if (screenBody) screenBody.replaceChildren();
         sc.classList.remove('is-leaving');
         sc.hidden = true;
       }, transitionMs() + 120);
     } else {
+      if (screenBody) screenBody.replaceChildren();
       sc.classList.remove('is-entering', 'is-leaving');
       sc.hidden = true;
     }
@@ -3875,6 +4047,11 @@
     root.classList.toggle('show-bg', !!SET.get('background') || !!(PCF.launcher && PCF.launcher.visible));
     root.classList.toggle('no-anim', !SET.get('transitions'));
     root.style.setProperty('--t-dur', `${transitionMs()}ms`);
+    root.style.setProperty('--manager-motion-duration', `${Math.max(70, Math.min(280, transitionMs() * .22))}ms`);
+    const tacticalFrame = tacProFrame();
+    if (tacticalFrame && tacticalFrame.contentWindow && tacticalFrame.contentWindow.PCFPRO) {
+      syncTacProTheme(tacticalFrame.contentWindow);
+    }
     const btn = $('.sound-btn');
     btn.setAttribute('aria-pressed', String(!!SET.get('sfx')));
     $('.sound-btn__label', btn).textContent = t(SET.get('sfx') ? 'FX on' : 'FX off');

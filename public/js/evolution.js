@@ -177,12 +177,7 @@ PCF.evolution = (() => {
   }
 
   function displayName(full) {
-    const a = analyzeName(full);
-    if (a.words.length < 2) return a.words.join(' ') || '?';
-    if (isCompound(a) || isCommonSurname(a)) return a.words.join(' ');
-    const head = a.words.slice(0, a.ci).join(' ');
-    const tail = a.words.slice(a.ci).join(' ').toUpperCase();
-    return head ? head + ' ' + tail : tail;
+    return String(full || '').trim() || '?';
   }
 
   return {
