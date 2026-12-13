@@ -943,6 +943,39 @@ en  — leerlo antes de tocar el manager.
   76-94) — sin teatro: la gramática decide, la cirugía solo elige a
   quién ofrecer; el diagnóstico de bolsa (userStr, fortalezas de la
   división, pool por candidato) se imprime siempre.
+- `node tools/visual/smoke-economia-comercial.mjs` — e2e del SLICE 23
+  de ENTRE-TEMPORADAS (la ESCALA COMERCIAL CRECIENTE, la vía 1b del
+  relevo, 2026-12-14 — medición y diseño en §6 del documento con los
+  instrumentos mide-comercial.mjs node sobre la evolution.js viva y
+  mide-comercial-real.py sobre pcf7.db; 24/24 PASS, reproducible bit a
+  bit entre corridas): el canal comercial del usuario crece con la
+  reputación viva y el efecto estrella por comparecencia —
+  commercialRound() = max(1, round((rep − 50) * 0.30 + n85 * 0.8 + n88
+  * 0.8)) derivado en cada jornada de liga junto a la TV, cero estado
+  nuevo. Verificación pre-registrada al pie de la letra: (1) exactitud
+  del oráculo contra la derivación viva 3/3 jornadas en la T0 de élite
+  — recomputando en vivo tras cada jornada porque el entrenamiento
+  puede mover `med` intra-temporada (lección registrada: el oráculo no
+  cachea expectativas); (2) suelo exacto de 1 por cirugía de club
+  hundido; (3) efecto estrella inmediato (+2/jornada al firmar el crack
+  de 90, control negativo con la media 84 bit a bit); (4) save/load bit
+  a bit con la gramática del harness de grabación (tras page.reload se
+  re-entra por [data-lmod="manager"] + [data-ps="load"]); (5) la arcada
+  Atlético completa — Madrid farolillo a la plata: el canal cae solo a
+  ×0.82 (11→9/jornada) mientras la TV se desploma a ×0.25 del slice 7,
+  la ratio comercial/TV se INVIERTE de 0.46 a 1.50 en Segunda (la marca
+  sostiene al grande cuando la élite se fue) y la vuelta en T+2 crece
+  con la memoria del título (9→13/jornada) normalizando la ratio a
+  0.54; (6) superficie: la línea «Ingresos comerciales» se pinta con su
+  signo en la vista de Caja ([data-open="caja"]). OJO higiene
+  documentada fuera del slice: smoke-carrera arrastra un FAIL
+  PREEXISTENTE en «presupuesto sin escalar correctamente» — verificado
+  en HEAD bit a bit idéntico (1248 con y sin el slice)— porque su
+  oráculo de la era del slice 4 lee la fuerza viva de DATA.teams cuando
+  el diseño cerrado del slice 19 manda que la economía se alimente del
+  descriptor estático de la composición (que no comparece en DATA
+  post-boot); su arreglo honesto queda registrado como candidato en la
+  cola del relevo.
 - `node tools/visual/mide-cesiones-entrantes.mjs` — instrumento de
   medición del slice 17 (node sobre la evolution.js viva): para CADA
   club de la liga como usuario hipotético, la bolsa que comparecería

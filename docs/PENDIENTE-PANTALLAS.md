@@ -1,107 +1,118 @@
-## RELEVO — SLICE 22 IMPLEMENTADO Y VERIFICADO (2026-12-13 noche)
+## RELEVO — SLICE 23 IMPLEMENTADO Y VERIFICADO (2026-12-14)
 
-ESTADO EN UNA LÍNEA: el slice 22 del tronco mundo-vivo —las cesiones
-intra-liga visibles, la v2 documentada del slice 13: el cedido del
-usuario comparece en la plantilla del destino dentro de la liga jugada—
-está IMPLEMENTADO al pie de la letra del diseño cerrado en §6 de
-docs/ENTRE-TEMPORADAS.md, verificado end-to-end con la batería completa
-en verde SIN ADAPTAR NI UN SOLO ORÁCULO y documentado en el epílogo §7.
-El Casillas cedido al Sporting de la plata juega ya contra el Madrid
-descendido: la evaluación de la perla en el campo es visible — y la
-opción de compra del slice 21 tiene por fin delante los partidos que la
-informan. El commit va en esta misma tanda (ver
-`git log --oneline -3` al relevar).
+ESTADO EN UNA LÍNEA: el slice 23 del tronco mundo-vivo —la escala
+comercial creciente, la vía 1b del relevo: los ingresos por
+patrocinio/merchandising del club del usuario crecen con la trayectoria
+de la carrera y el efecto estrella, y se sostienen por inercia de marca
+cuando la televisión se desploma en el descenso— está IMPLEMENTADO al
+pie de la letra del diseño cerrado en §6 de docs/ENTRE-TEMPORADAS.md,
+verificado end-to-end con la batería completa en verde SIN ADAPTAR NI
+UN SOLO ORÁCULO y documentado en el epílogo §7. El grande descendido
+vende ya camisetas como grande: la ratio comercial/TV se invierte en la
+plata (0.46 → 1.50) exactamente como el Atlético de la era. El commit
+va en esta misma tanda (ver `git log --oneline -3` al relevar).
 
 LO QUE QUEDA HECHO (protocolo completo: medición ejecutada primero
-—tools/visual/mide-cesiones-intraliga.mjs node sobre la evolution.js
-viva + tools/visual/mide-cesiones-intraliga-real.py sobre la era en
-pcf7.db, logs en artifacts/mide-cesiones-intraliga*.log—, diseño
-cerrado en §6 ANTES de tocar motor, implementación deliberadamente
-mínima después):
-1. **La medición decidió la pieza y ahorró la mitad del trabajo**: la
-   cesión intra-Primera es textura mayoritaria de la era (13.4/verano
-   en 1995-2004, 16 en 2000, 18 en 2001; 90% con 10+ partidos en
-   destino) y la mitad IA de la visibilidad YA EMERGE por construcción
-   desde el slice 13 (el loanPass mueve al cedido a la plantilla
-   compuesta del destino y derive construye el índice de esas
-   plantillas — 4.6 cedidos/temporada visibles en la Primera del
-   usuario, higiene perfecta en 8 veranos medidos). No se construyó
-   nada para la mitad IA. La pieza era solo la saliente del usuario.
-2. **Implementación minimalista de la casa**: en el mismo paso
-   post-derive de la transición que hace el desvío (slice 16), para
-   cada cedido cuyo `loanTo` sea clave del leaguePlayers de la
-   temporada nueva se añade su entrada ligera exacta `{s, pos, med,
-   q?}` — división-ciega por construcción (en Primera la bolsa de copa
-   nunca es clave: no-op sin guardas; si la rotación saca al destino,
-   degradación honesta). Más la media pieza que la verificación
-   pre-registrada descubrió: la EXTRACCIÓN de la entrada del propio
-   usuario en el mismo paso — el derive construye el índice con la
-   plantilla aún sin desviar, y la unicidad exigía que el cedido no
-   alimente la textura del club que lo cedió durante la cesión (espejo
-   exacto de la extracción del propietario del slice 17). Cero estado
-   nuevo, cero gramática nueva, cero superficie nueva: Pichichi,
-   espejo 4-4-2, gol al propio usuario, invierno y vuelta emergen
-   solos.
+—tools/visual/mide-comercial.mjs node sobre la evolution.js viva +
+tools/visual/mide-comercial-real.py sobre la era en pcf7.db, logs en
+artifacts/mide-comercial*.log—, diseño cerrado en §6 ANTES de tocar
+motor, implementación deliberadamente mínima después):
+1. **La medición decidió la pieza y la fórmula**: censo económico CERO
+   en el esquema de la era (ninguna columna de ingresos en las 10
+   tablas — misma conclusión que el slice 21) así que la textura se
+   midió por proxies reales y es rica: la curva galáctica es real en
+   el dato (Madrid 3/1 estrellas 85+/88+ en 2000-01 → 13/6 en 2024-25;
+   concentración top-2 del 50% al 93% ya en 2010-11), el éxito trae
+   refuerzo (+0.60 campeones vs −0.52 resto del top-4 a delta+2), el
+   grande descendido MANTIENE la estructura sin tele (−3.18 al volver
+   vs +0.03 del modesto — la inercia comercial en estado puro) y el
+   modesto ascendido crece +2.21. En el juego: canal comercial cero
+   absoluto, taquilla dominando 3-4× sobre TV, la reputación del slice
+   15 derivando sola con rango medido por arcos (9.8-14.4 puntos) y el
+   efecto estrella sin apenas señal deportiva (crack 90 en Numancia:
+   str 52→54 — la estrella tenía que entrar como sumando separado).
+   Ventana honesta: 5-15 unidades/jornada.
+2. **Implementación minimalista de la casa**: commercialRound() =
+   max(1, round((rep − 50) * 0.30 + n85 * 0.8 + n88 * 0.8)) — la
+   reputación de reputationInfo() (slice 15) más n85/n88 estrellas por
+   comparecencia en la plantilla viva— derivada en cada jornada de
+   liga con una línea de ledger «Ingresos comerciales {tag}» junto a la
+   TV en playLiga. Suelo de 1 por construcción, SIN factor de división
+   explícito (la devaluación de la plata ya entra por la reputación —
+   doble conteo prohibido), fila i18n en los 7 idiomas, CERO ESTADO
+   NUEVO: nada que persistir, nada que migrar, save/load gratis por
+   construcción.
 
 VERIFICACIÓN DE CIERRE (todo verde):
-- Harness propio `tools/visual/smoke-cesiones-visibles.mjs` — **46/46,
-  0 errores JS**, con la arcada del grande descendido (Real Madrid
-  farolillo, str 81 en la plata): doble texto completo — Raúl al
-  Sporting y Guti al Compostela cerrando T0 en Primera, ambos visibles
-  en la T+1 de plata con la forma ligera exacta, unicidad, nunca en la
-  entrada propia, no fichables, save/load bit a bit, invierno sin
-  pérdida— y la ventana intra-división pura alimentando la T+2
-  (Casillas al Sporting, Geremi al Albacete — la textura Cuéllar) con
-  la tabla controlada protegiendo al destino: todos visibles, y la
-  vuelta de los de T0 limpia por la rederivación natural.
-- Regresiones del área TODAS verdes sin adaptar oráculos: smoke-cesiones
-  43/43, smoke-cesiones-entrantes 56/56, smoke-cesiones-usuario 64/64,
+- Harness propio `tools/visual/smoke-economia-comercial.mjs` — **24/24,
+  0 errores JS, reproducible bit a bit entre corridas**: exactitud del
+  oráculo contra la derivación viva 3/3 jornadas en T0 (11/jornada con
+  rep 76.09, estrellas 3+1), posPrev del pack en T0, suelo exacto por
+  cirugía, efecto estrella inmediato con control negativo bit a bit,
+  save/load exacto y la arcada Atlético completa: ×0.82 vs ×0.25 de la
+  tele en la plata, ratio invertida 0.46→1.50→0.54 en la ida y vuelta,
+  crecimiento con la memoria del título (9→13). La superficie cierra el
+  círculo: la línea se pinta con su signo en la vista de Caja.
+- Regresiones del área TODAS verdes sin adaptar oráculos:
+  smoke-economia-segunda 25/25, smoke-cesiones 43/43,
+  smoke-cesiones-entrantes 56/56, smoke-cesiones-usuario 64/64,
   smoke-cesiones-segunda 61/61, smoke-cesiones-compra 64/64,
-  smoke-invierno 50/50, smoke-mercado 51/51, smoke-yoyo 39/39,
-  smoke-permanencia-segunda 54/54, smoke-entretemporada 13/13,
-  smoke-entretemporada-multiple 28/28, smoke-entretemporada-ascensos
-  40/40, smoke-entretemporada-cantera 24/24, smoke-grabacion verde,
-  smoke-fuerza-jugada 23/23; npm test 18/18, build y orphan-i18n
+  smoke-cesiones-visibles 46/46, smoke-invierno 50/50, smoke-mercado
+  51/51, smoke-yoyo 39/39, smoke-permanencia-segunda 54/54,
+  smoke-entretemporada 13/13, smoke-entretemporada-multiple 28/28,
+  smoke-entretemporada-ascensos 40/40, smoke-entretemporada-cantera
+  24/24, smoke-grabacion verde, smoke-fuerza-jugada 23/23,
+  smoke-i18n-economia verde; npm test 18/18, build y orphan-i18n
   limpios.
 
+HALLAZGO DE HIGIENE (documentado, NO del slice): smoke-carrera —fuera
+de la batería mandada, se añadió por área de economía— arrastra un FAIL
+PREEXISTENTE en «presupuesto sin escalar correctamente: 1248 vs
+esperado ×1.5». Verificado en HEAD con el motor bit a bit idéntico
+(1248 con y sin el slice): su oráculo es de la era del slice 4 y lee la
+fuerza viva de DATA.teams, cuando el diseño cerrado del slice 19 manda
+que la economía se alimente del DESCRIPTOR ESTÁTICO de la composición
+(«la escala comercial no es la medida deportiva y el estadio no encoge
+con la plantilla») — y ese descriptor no comparece en DATA post-boot,
+así que el arreglo honesto del oráculo exige reconstruir la cadena de
+composición (xray/descMap) o exponer el descriptor en el payload.
+Candidato de higiene registrado en la cola; precedente de casa:
+smoke-mediaflag documentado como desactualizado sin reabrir.
+
 OJO OPERATIVO del slice (lecciones para el siguiente):
-- **El grande descendido es la arcada honesta de las ventanas de la
-  plata**: el club comprimido a la fuerza sintética del mundo tiene
-  userStr 52 y CERO destinos honestos intra-división (textura medida
-  del slice 20 — con Numancia en Segunda la ventana saliente queda
-  vacía por construcción honesta, no por fallo). Madrid farolillo (str
-  81) tiene la bolsa entera. No forzar nunca la bolsa por cirugía.
-- La cirugía de elegibilidad de la familia puede guiarse por el oráculo
-  de tiradas (roll < 70 acepta contra casi cualquier destino de la
-  banda honesta 76-94) sin teatro: la gramática decide, la cirugía solo
-  elige a quién ofrecer. El diagnóstico de bolsa (userStr, fortalezas
-  de la división, pool por candidato) conviene imprimirlo siempre.
-- El índice ligero de la liga se construye con la plantilla del usuario
-  ANTES del desvío de cedidos: cualquier pieza que toque la presencia
-  de cedidos en el índice tiene que pensar en las DOS entradas (la del
-  destino y la propia) — la unicidad es la invariante.
-- La tabla forzada del harness controla la rotación: proteger al
-  destino fuera del ascenso garantiza la presencia en la transición —
-  oráculo exacto en vez de adaptativo cuando la rama lo permite.
+- **El entrenamiento puede mover `med` intra-temporada** (league.js
+  ~1483): cualquier oráculo de derivaciones por media/reputación tiene
+  que recomputar la expectativa EN VIVO tras cada jornada — cachearla
+  al arranque es una fuente de falsos rojos.
+- La reproducibilidad bit a bit entre corridas del harness (mismos
+  valores exactos 11→9→13, ratios 0.46→1.50→0.54) es evidencia fuerte
+  de que la derivación es pura — conviene re-correr el harness propio
+  una segunda vez antes de cerrar cualquier slice de economía.
+- La verificación de superficie de una línea de ledger es barata y
+  cierra el círculo: navegar [data-open="caja"] y buscar la fila con su
+  signo — el canal invisible en UI sería una herida honesta.
 
 LA COLA DEL TRONCO MUNDO-VIVO tras este slice (orden del relevo
 anterior, vía 1b):
-1. **Escala comercial creciente** — la vía 1b del relevo, ahora primera
-   de la cola. MEDIR primero qué censo honesto tiene la textura en la
-   era (ingresos comerciales por club/año en pcf7.db si existe la
-   tabla, o su proxy) y qué magnitud de presupuesto es honesta en el
-   juego.
-2. Candidatas documentadas en §6 del slice 21 si la cola las pide:
-   opción de compra en las cesiones SALIENTES del usuario (exige canal
-   de dinero hacia el usuario a través de la transición — la pieza más
-   invasiva— y protección contra la herida pasiva), conversión de las
-   cesiones IA-IA de la composición (textura de verano invisible hoy).
+1. **Opción de compra en las cesiones SALIENTES del usuario** — ahora
+   primera de la cola. La pieza más invasiva documentada en §6 del
+   slice 21: canal de dinero hacia el usuario a través de la transición
+   más protección contra la herida pasiva. MEDIR primero: cuántas
+   cesiones de la era llevaban opción y en qué bandas de precio, qué
+   censo honesto hay en pcf7.db y qué magnitud es honesta en la
+   economía viva (el slice 23 deja medida la escala de ingresos por
+   canal — reusar el instrumento).
+2. Conversión de las cesiones IA-IA de la composición (textura de
+   verano invisible hoy, documentada en §6 del slice 21).
 3. Candidatas documentadas en §6 del slice 22 si la cola las pide:
    evolución por el rendimiento visible de la cesión en vez del hash
    loanfx (la señal real de la temporada cedida ya está en el índice —
    gramática del slice 16, su propio slice medido), marca de «cedido»
    en la superficie de partido/ficha (territorio app.js de la sesión de
    pantallas).
+4. Higiene de oráculos (documentada en este relevo): smoke-carrera —
+   reconstruir el oráculo del presupuesto escalado contra el descriptor
+   estático de la composición, no contra la fuerza viva de DATA.
 OJO: la sesión paralela de alineación/nombres reales sigue teniendo
 trabajo sin commitear en el árbol (alipro.html, app.js, data.js,
 database.js, evolution.js, graphics.js, launcher.js, staffface.js,

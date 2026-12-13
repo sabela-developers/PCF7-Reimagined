@@ -5009,6 +5009,180 @@ quiera jugar sueltas.
     permanencia, entretemporada (4), grabación, fuerza-jugada; npm
     test, build, orphan-i18n.
 
+- **Slice 23 — La escala comercial creciente (el canal que hoy no
+  existe: patrocinio y merchandising que crecen con la trayectoria y se
+  sostienen con la inercia de la marca — la textura del Madrid de la era
+  casa quintuplicando ingresos no-TV en una década, el efecto estrella
+  Figo/Zidane, el modesto del año del ascenso): MEDICIÓN EJECUTADA Y
+  DISEÑO CERRADO (2026-12-13 noche II)**. Medición primero con dos
+  instrumentos versionados — `tools/visual/mide-comercial-real.py`
+  (sonda de era sobre pcf7.db, log en artifacts/mide-comercial-real.log)
+  y `tools/visual/mide-comercial.mjs` (node sobre la evolution.js viva,
+  log en artifacts/mide-comercial.log).
+
+  Medición real (bloque de era — pcf7.db):
+  · **CERO columnas económicas en las 10 tablas del censo de esquema** —
+    mismo hallazgo que el slice 21 para el fee: la fuente no sabe nada
+    de dinero y la textura comercial NO es censable directamente. Los
+    proxies medibles son plantilla/palmarés/trayectoria — y son exactamente
+    las entradas de la derivación candidata, así que la pieza NO queda
+    condenada: lo que hay que medir es si esas entradas tienen la
+    textura de la era en el dato, y la tienen.
+  · **La curva galáctica es real en el dato**: la concentración de
+    estrellas (media≥85) por club/temporada en las 27 temporadas de
+    ESP-LL muestra al Madrid pasando de 3 (2000/01) a 8 (2004/05) — el
+    pico galáctico— y al Barça hasta 12 (2011/12); la concentración en
+    los dos clubes top sube del 50% (2000/01) al 93-95% del duopolio
+    (2010-2015). La acumulación de estrellas en los clubes de éxito es
+    textura medida, no memoria romántica.
+  · **Éxito→refuerzo medido**: los campeones de liga crecen en fuerza
+    top-11 un +0.60 medio en las dos temporadas siguientes contra un
+    −0.52 de los clubes top4 sin título (n=25/75) — y eso con el techo
+    de media trabajando en contra del campeón. La cadena éxito →
+    crecimiento → capacidad de fichar está en el dato.
+  · **La plantilla del grande sobrevive al descenso**: los clubes que
+    bajaron con plantilla sobre la media de la liga vuelven apenas −3.2
+    de fuerza top-11 (n=3 — muestra pequeña, sesgo honesto) y el caso
+    canónico de la era lo completa la lectura del retorno: el Atlético
+    vuelve en 2002/03 con top-11 de 77.2 y crece +3.0 en dos
+    temporadas, cuando los ascendidos corrientes de la medición vuelven
+    en 70-75. La escala comercial sostiene la estructura cuando la
+    televisión ya se fue — la INERCIA es el hecho central de la pieza.
+  · **El modesto que se consolida crece**: los ascendidos que se
+    mantienen dos años ganan +2.21 de fuerza top-11 de media (n=11;
+    Sevilla +5.6 desde 2001/02, Eibar +4.0, Sporting +5.8) — el año del
+    ascenso multiplica la capacidad del emergente.
+
+  Medición del juego (bloques del instrumento node):
+  · **El canal comercial hoy es CERO ABSOLUTO** — los canales
+    estructurales son TV (plana por jornada, 722-950/temp por bandas de
+    fuerza) y taquilla (2100-2800/temp, el canal dominante, 3-4× la TV)
+    más premios y traspasos voluntarios. Y la estructura es PLANA en la
+    fuerza: de str 55 a str 85 los ingresos estructurales solo crecen un
+    33% — el canal que en la realidad separa al grande del modesto en
+    órdenes de magnitud es exactamente el que falta.
+  · **El rango dinámico de la derivación candidata está medido**: la
+    reputación del slice 15 (que YA EXISTE y se deriva sin estado nuevo
+    de plantilla viva + career) oscila 24 puntos entre el arco de
+    campeón sostenido (rep 77) y el de hundimiento en la plata (rep 53)
+    con plantilla constante — con la inercia exacta de la textura
+    comercial: el campeón nuevo tarda ~3 temporadas en madurar, el
+    descendido NO se desploma en el verano del descenso (rep 67→55 en
+    vez de caer a la mitad como la TV) y el hundimiento sostenido sí
+    acaba con ella.
+  · **El efecto estrella NO lo captura la fuerza de plantilla**: el
+    fichaje galáctico (media 90 por el peor del top-14 del Numancia)
+    mueve strengthOfSquad solo +2 — la explosión de camisetas del crack
+    exige señal propia de estrellas. La señal es redundante en estático
+    (r=0.88 con la fuerza en la semilla) pero no en dinámico: es la
+    respuesta al fichaje, no el censo.
+  · **La ventana de magnitud honesta**: un canal de 5-15 internos por
+    jornada mueve 190-570/temp — comparable a la TV (722-950) en el
+    grande desarrollado y muy inferior a la taquilla siempre; la
+    economía corre superávit estructural en todas las bandas antes de
+    fichajes, así que el canal se calibra en el extremo conservador de
+    la ventana.
+
+  DISEÑO CERRADO v1 — pieza de derivación pura, cero estado nuevo, cero
+  gramática nueva, cero superficie nueva (el patrón minimalista de los
+  slices 20/21/22):
+
+  · **El canal comercial se deriva EN VIVO en cada jornada de liga** —
+    misma cadencia semanal de la casa que la televisión y las nóminas:
+    una línea más del ledger factual, `Ingresos comerciales {tag}`,
+    junto a la de TV en playLiga. La fórmula cerrada por la medición
+    (candidata A del bloque F, el extremo conservador de la ventana
+    honesta):
+
+        ingreso/jornada = max(1, round((rep − 50) × 0.30
+                                       + n85 × 0.8 + n88 × 0.8))
+
+    · rep — la reputación derivada del slice 15 (reputationInfo(), la
+      misma entrada que ya consumen fichajes y renovaciones): plantilla
+      viva + memoria de career con halflife 2.5 + pos_prev del pack en
+      el arranque. CERO estado nuevo — todo es derivación de lo que ya
+      cruza el save/load bit a bit.
+    · n85 — jugadores de la plantilla viva con media ≥ 85; n88 — los de
+      media ≥ 88, ADITIVO (el supercrack cuenta 1.6 en total: la
+      explosión de camisetas del fichaje galáctico que la medida
+      deportiva no captura, medida en +2 de strengthOfSquad).
+    · El suelo 1 es el acuerdo de camiseta que todo club tiene — misma
+      disciplina que el max(1) de la TV.
+  · **La calibración medida T0 (candidata cerrada)**: Deportivo campeón
+    11/jornada (418/temp), Madrid 11, Barça 10, Valencia 10 — ratio
+    ~0.45 contra su TV, la textura del grande— contra Numancia y
+    Oviedo 1/jornada (38/temp) — el modesto vive de la tele, no de la
+    tienda. Media de liga 4.4/jornada. Los arcos de carrera con la
+    candidata: campeón sostenido 8→11/jornada madurando en dos
+    temporadas, mediocridad llana 5→4, grande descendido 7→3→7 (cae sin
+    desplomarse y se recupera — la inercia) y hundimiento en la plata
+    5→1 (la muerte comercial honesta del que no vuelve).
+  · **SIN factor de división — decisión cerrada por la medición**: la
+    televisión es dinero de la élite y se desploma ×0.25 en Segunda
+    (slice 7); el canal comercial es dinero de la MARCA y no lleva
+    factor ninguno — cae solo por la devaluación DELTA2 de la memoria
+    de posiciones en la propia reputación y por el declive deportivo de
+    la plantilla. El grande descendido mantiene el canal una temporada
+    (la textura Atlético medida: la plantilla sobrevive al descenso
+    porque la escala comercial la sostiene) y el modesto ascendido no
+    lo tiene — invertirlo sería backwards.
+  · **La viveza intra-temporada es la textura del merchandising**: al
+    derivarse en vivo, el fichaje del crack en invierno sube el canal
+    la misma semana que se anuncia (el efecto Zidane de la era — las
+    camisetas no esperan a la renovación del contrato de patrocinio) y
+    el declive de la estrella que envejece lo apaga solo cuando su
+    media cruza el 85. El patrocinio propiamente dicho — el componente
+    inercial— viaja en la memoria de la reputación por construcción.
+  · **Lo que emerge solo**: la línea aparece en la vista de economía
+    sin tocar una coma de app.js (el ledger es factual y se pinta
+    genérico), la presentación de época escala uniforme vía moneyEraK
+    como todo el dinero del juego, y el crecimiento comercial alimenta
+    el bucle del proyecto galáctico — fichar estrellas sube el canal
+    que paga sus nóminas exponenciales, la presión honesta en la otra
+    dirección.
+  · **Lo que NO es v1** (documentado, no implementar): superficie de
+    patrocinadores con nombres y negociación de contratos (diseño
+    nuevo de UI, no de economía), noticias de merchandising al fichar
+    el crack (territorio de superficie), el canal comercial de los
+    clubes IA (su economía no tiene estado de caja por el diseño del
+    slice 11 — no hay nada que alimentar), la dependencia de la
+    asistencia real al estadio (la taquilla ya la tiene), el desglose
+    patrocinio/merchandising/licensing en el ledger (una sola línea
+    factual es la disciplina de la casa), y cualquier efecto en las
+    copas más allá de la cadencia semanal (la TV y las nóminas ya son
+    así — la jornada de liga es la semana del juego).
+  · **Verificación pre-registrada para el harness** (harness propio
+    `tools/visual/smoke-economia-comercial.mjs`): (1) EXACTITUD T0 en
+    la primera jornada: la línea del ledger es exactamente la fórmula
+    recomputada en node desde la plantilla viva + pp real del pack —
+    dos clubes de espectro opuesto (Madrid con pp 5 y sus 3+1
+    estrellas, Numancia sin pp alta ni estrellas en el suelo); (2) la
+    línea EXISTE en el ledger y se pinta en la vista de economía con
+    su signo positivo, y la clave i18n tiene fila (orphan-i18n limpio);
+    (3) la INERCIA de la arcada del grande descendido (Madrid
+    farolillo): en la T+1 de plata la TV cae a ×0.25 y la taquilla se
+    degrada mientras el canal comercial se mantiene en la magnitud de
+    Primera — ratio comercial/TV invertida respecto a la élite, la
+    firma del slice— recomputado exacto contra la reputación viva; (4)
+    el crecimiento con el éxito sostenido en la misma arcada de vuelta:
+    campeón de Segunda y la T+2 de vuelta en la élite con la memoria
+    de dos temporadas buenas — el canal crece frente a la T+1 exacto
+    por recomputación; (5) el efecto estrella por cirugía directa:
+    inyectar un crack media 90 en la plantilla runtime sube el canal
+    en el término exacto de estrellas más el delta de reputación, y
+    retirarlo lo devuelve — control negativo con un jugador media 84
+    que NO mueve el término de estrellas; (6) save/load bit a bit: la
+    línea de la jornada siguiente a la carga es exactamente la misma
+    derivación — cero estado; (7) control de suelo: un club hundido por
+    cirugía de reputación cobra exactamente 1/jornada; (8) cero errores
+    JS y regresiones del área verdes — la familia cesiones (6),
+    invierno, mercado, yoyo, permanencia, entretemporada (4),
+    grabación, fuerza-jugada, economia-segunda — con la adaptación
+    sistémica documentada si el pequeño flujo extra de caja mueve
+    alguna aserción de dinero exacta (la medición dice que es de
+    magnitud menor que la TV en el modesto: no debería); (9) npm test,
+    build, orphan-i18n.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -5445,6 +5619,82 @@ smoke-yoyo 39/39, smoke-permanencia-segunda 54/54, smoke-entretemporada
 smoke-entretemporada-ascensos 40/40, smoke-entretemporada-cantera
 24/24, smoke-grabacion verde y smoke-fuerza-jugada 23/23; npm test
 18/18, build y orphan-i18n limpios.
+
+ La escala comercial
+creciente quedó IMPLEMENTADA el 2026-12-14 con el slice 23 — la vía 1b
+del relevo, primera de la cola desde el slice 20, cerrada al pie de la
+letra del diseño de §6 tras la medición doble que decidió la pieza.
+MEDICIÓN (tools/visual/mide-comercial-real.py sobre pcf7.db +
+tools/visual/mide-comercial.mjs sobre la evolution.js viva, logs en
+artifacts/): el censo económico de la era es CERO absoluto en el
+esquema — ninguna columna de ingresos en las 10 tablas, misma
+conclusión de censo que el slice 21— así que la textura se midió por
+proxies reales: la curva galáctica es real en el dato (estrellas 85+/88+
+del Madrid: 3/1 en 2000-01 a 13/6 en 2024-25; la concentración de la
+élite en el top-2 pasa del 50% al 93% ya en 2010-11), el éxito deportivo
+trae refuerzo medible (los campeones ganan +0.60 de fuerza top-11 a
+delta+2 frente al −0.52 del resto del top-4), el grande descendido
+MANTIENE la estructura sin la tele (−3.18 de delta al volver frente al
++0.03 del modesto — la inercia comercial sostiene la plantilla cuando
+la élite se fue: la textura Atlético) y el modesto ascendido crece
++2.21 consolidando. En el juego la medición fue tajante: canal
+comercial CERO absoluto (no existe rastro de patrocinio/merchandising),
+la taquilla domina 3-4× sobre la TV, la reputación del slice 15 ya
+deriva sola (rep = 0.5·S + 0.5·(memoria + bonus de título), halflife
+2.5, devaluación 13 en la plata) con rango medido por arcos de carrera
+(campeón +9.8, descendido-y-de-vuelta 13.8, hundiéndose en la plata
+14.4) y el efecto estrella apenas mueve la medida deportiva (el crack
+de 90 en el Numancia: str 52→54 — la señal estrella tenía que ser
+separada). Ventana honesta cerrada: 5-15 unidades internas por jornada
+(9-27 M€/temporada en términos de era). La fórmula implementada es la
+candidata A del diseño, verificada exacta por el oráculo del harness:
+commercialRound() = max(1, round((rep − 50) * 0.30 + n85 * 0.8 + n88 *
+0.8)) — la reputación de reputationInfo() más el efecto estrella por
+comparecencia (n85 jugadores con med>=85, n88 el exceso con med>=88),
+suelo de 1 por construcción (el club hundido en la plata sigue vendiendo
+camisetas), SIN factor de división explícito (la devaluación ya entra
+por la reputación del slice 15 — doble conteo prohibido) y CERO ESTADO
+NUEVO: derivación pura en cada jornada de liga, una línea de ledger
+«Ingresos comerciales {tag}» junto a la TV en playLiga, fila i18n en
+los 7 idiomas, nada que persistir ni migrar. Harness propio
+tools/visual/smoke-economia-comercial.mjs — 24/24, 0 errores JS,
+reproducible bit a bit entre corridas: exactitud del oráculo contra la
+derivación viva 3/3 jornadas en la T0 de élite (11/jornada con rep
+76.09, str 79, estrellas 3+1) recomputando tras cada jornada porque el
+entrenamiento puede mover med intra-temporada (lección registrada),
+posPrev del pack en T0 (Madrid pp=5), suelo exacto por cirugía (club
+hundido cobrando exactamente 1), efecto estrella inmediato (+2/jornada
+al firmar el crack de 90 con control negativo de la media 84 bit a
+bit), save/load bit a bit con la gramática del harness de grabación, y
+la arcada Atlético completa: el Madrid descendido ve caer el canal solo
+a ×0.82 (11→9/jornada) mientras la TV se desploma a ×0.25 — la ratio
+comercial/TV se INVIERTE de 0.46 a 1.50 en la plata, la marca sostiene
+al grande cuando la élite se fue— y la vuelta en T+2 crece con la
+memoria del título (9→13/jornada) normalizando la ratio a 0.54. La
+verificación de superficie cierra el círculo: la línea «Ingresos
+comerciales» se pinta con su signo en la vista de Caja. Regresiones del
+área TODAS verdes sin adaptar oráculos: smoke-economia-segunda 25/25,
+smoke-cesiones 43/43, smoke-cesiones-entrantes 56/56,
+smoke-cesiones-usuario 64/64, smoke-cesiones-segunda 61/61,
+smoke-cesiones-compra 64/64, smoke-cesiones-visibles 46/46,
+smoke-invierno 50/50, smoke-mercado 51/51, smoke-yoyo 39/39,
+smoke-permanencia-segunda 54/54, smoke-entretemporada 13/13,
+smoke-entretemporada-multiple 28/28, smoke-entretemporada-ascensos
+40/40, smoke-entretemporada-cantera 24/24, smoke-grabacion verde,
+smoke-fuerza-jugada 23/23 y smoke-i18n-economia verde; npm test 18/18,
+build y orphan-i18n limpios. HALLAZGO DE HIGIENE documentado, no del
+slice: smoke-carrera (fuera de la batería mandada, añadido por área)
+falla 29/30 en «presupuesto sin escalar correctamente: 1248 vs
+esperado ×1.5» de forma PREEXISTENTE — verificado en HEAD con el motor
+bit a bit idéntico (1248 con y sin el slice)— porque su oráculo de la
+era del slice 4 lee la fuerza viva de DATA.teams cuando el diseño
+cerrado del slice 19 manda que la economía se alimente del descriptor
+estático de la composición («la escala comercial no es la medida
+deportiva y el estadio no encoge con la plantilla»). El arreglo honesto
+del oráculo exige reconstruir la cadena de composición (el descriptor
+no comparece en DATA post-boot) y queda registrado como candidato de
+higiene — precedente de casa: smoke-mediaflag documentado como
+desactualizado en AGENTS.md.
 
 ## 8. Riesgos y límites conocidos
 

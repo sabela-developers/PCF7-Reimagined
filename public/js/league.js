@@ -1609,6 +1609,39 @@ PCF.league = (() => {
     return REP.compute({ strength, career: S.career, pp: D.posPrev, div: D.div || 1 });
   }
 
+  /* ---------- escala comercial creciente (slice 23) ----------
+     El canal estructural que faltaba: patrocinio y merchandising — la
+     medición lo encontró en CERO absoluto mientras la estructura es
+     plana en la fuerza (de str 55 a str 85 los ingresos solo crecen un
+     33%: el canal que en la realidad separa al grande del modesto en
+     órdenes de magnitud es exactamente este). Derivación pura en vivo,
+     cero estado nuevo: la reputación del slice 15 ya captura la
+     trayectoria con su inercia (memoria halflife 2.5 — el grande
+     descendido no se desploma en el verano, el campeón nuevo tarda ~3
+     temporadas en madurar, el hundimiento sostenido sí mata la marca)
+     y el término de estrellas es la explosión de camisetas que la
+     medida deportiva no ve (el fichaje galáctico mueve strengthOfSquad
+     solo +2 — medido en mide-comercial.mjs). SIN factor de división
+     por decisión cerrada: la televisión es dinero de la élite y se
+     desploma ×0.25 en Segunda (slice 7); la marca es inercial — cae
+     solo por la devaluación de la memoria (DELTA2) y el declive de la
+     plantilla, la textura Atlético medida en la era (la escala
+     comercial sostiene la estructura cuando la televisión ya se fue).
+     La viveza intra-temporada es el merchandising honesto: el crack
+     fichado en invierno sube el canal la misma semana. Calibración
+     cerrada por el bloque F de la medición (extremo conservador de la
+     ventana honesta 5-15/jornada): Deportivo campeón 11/jornada contra
+     Numancia 1 — el modesto vive de la tele, no de la tienda. */
+  function commercialRound() {
+    const rep = reputationInfo().rep;
+    let n85 = 0, n88 = 0;
+    S.squad.forEach(p => {
+      if ((p.med || 0) >= 85) n85++;
+      if ((p.med || 0) >= 88) n88++;
+    });
+    return Math.max(1, Math.round((rep - 50) * 0.30 + n85 * 0.8 + n88 * 0.8));
+  }
+
   function renewalInfo(id) {
     const p = player(id);
     if (!p) return null;
@@ -3446,6 +3479,10 @@ PCF.league = (() => {
     S.results.push(round);
     const um = round.find(m => m.h === U || m.a === U);
     ledger('Derechos de televisión {tag}', { tag }, D.tvIncome);
+    /* El canal comercial (slice 23): derivación pura de la reputación
+       viva y las estrellas de la plantilla — crece con la trayectoria,
+       no se desploma con el descenso como la tele. */
+    ledger('Ingresos comerciales {tag}', { tag }, commercialRound());
     ledger('Nóminas {tag}', { tag }, -weeklyWages());
     if (e.round >= 2) {
       const lead = standings()[0];
@@ -3972,7 +4009,7 @@ PCF.league = (() => {
     shootingOf, takersInXI, setTakers, proFactoryPositions,
     playNext, gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
-    renewalInfo, renewPlayer, contractTargetYear, reputationInfo,
+    renewalInfo, renewPlayer, contractTargetYear, reputationInfo, commercialRound,
     loanOffers, loanToggle, userLoanList, loanInOffers, loanInAccept,
     loanOptOffers, loanOptExercise,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,

@@ -632,6 +632,7 @@ PCF.i18n = (() => {
     "Taquilla {tag} · {n} espectadores": ["Incasso {tag} · {n} spettatori", "Recette {tag} · {n} spectateurs", "Einnahme {tag} · {n} Zuschauer", "Bilety {tag} · {n} widzów", "Выручка {tag} · {n} зрителей", "入場収入 {tag}・観客{n}人", "门票 {tag} · {n}名观众"],
     "Primas por victoria {tag}": ["Premi vittoria {tag}", "Primes de victoire {tag}", "Siegprämien {tag}", "Premie za zwycięstwo {tag}", "Премии за победу {tag}", "勝利ボーナス {tag}", "胜利奖金 {tag}"],
     "Derechos de televisión {tag}": ["Diritti TV {tag}", "Droits TV {tag}", "TV-Gelder {tag}", "Prawa telewizyjne {tag}", "Телеправа {tag}", "放映権料 {tag}", "电视转播费 {tag}"],
+    "Ingresos comerciales {tag}": ["Ricavi commerciali {tag}", "Revenus commerciaux {tag}", "Kommerzielle Einnahmen {tag}", "Przychody komercyjne {tag}", "Коммерческие доходы {tag}", "コマーシャル収入 {tag}", "商业收入 {tag}"],
     "Nóminas {tag}": ["Stipendi {tag}", "Salaires {tag}", "Gehälter {tag}", "Pensje {tag}", "Зарплаты {tag}", "人件費 {tag}", "工资 {tag}"],
     "Premio: campeón de la {comp}": ["Premio: vittoria in {comp}", "Prime : vainqueur de la {comp}", "Prämie: Sieger im Wettbewerb {comp}", "Premia: zwycięstwo w: {comp}", "Премия: победа в турнире «{comp}»", "賞金：{comp}優勝", "奖金：{comp}冠军"],
     "Premio: {comp} {round} superada": ["Premio: {comp} {round} superato", "Prime : {comp} {round} franchi", "Prämie: {comp} {round} überstanden", "Premia: {comp} {round} – awans", "Премия: {comp}, {round} пройден", "賞金：{comp} {round}突破", "奖金：{comp}{round}晋级"],
