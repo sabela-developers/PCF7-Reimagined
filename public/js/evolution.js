@@ -161,6 +161,10 @@ PCF.evolution = (() => {
     return { words, ci, last: (words[words.length - 1] || '').toLowerCase() };
   }
 
+  // "Júnior" forma parte del nombre reconocible: no debe quedarse solo.
+  GIVEN_LAST.add('júnior');
+  GIVEN_LAST.add('junior');
+
   const isCompound = a => a.words.length > 1 && GIVEN_LAST.has(a.last);
   const isCommonSurname = a => a.words.length === 2 && a.ci === 1 && COMMON_SURNAMES.has(a.last);
 

@@ -290,12 +290,12 @@ PCF.gfx = (() => {
     </svg>`;
   };
 
-  /* Retrato fotográfico; si la foto no carga queda la ilustración debajo. */
+  /* Retrato fotográfico; si la foto no carga recupera la ilustración de fondo. */
   function portrait(e, tight = false) {
     const img = e.photo
-      ? `<img class="portrait__photo" src="${e.photo}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
+      ? `<img class="portrait__photo" src="${e.photo}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.classList.remove('portrait--photo');this.remove()">`
       : '';
-    return `<span class="portrait">${avatar(e.look, tight)}${img}</span>`;
+    return `<span class="portrait${e.photo ? ' portrait--photo' : ''}">${avatar(e.look, tight)}${img}</span>`;
   }
 
 

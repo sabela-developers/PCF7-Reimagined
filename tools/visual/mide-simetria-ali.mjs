@@ -46,6 +46,23 @@ await page.waitForTimeout(2600);
 const medida = await page.evaluate(() => {
   const fr = document.querySelector('iframe[data-alipro]');
   if (!fr || !fr.contentWindow || !fr.contentWindow.document) return { error: 'sin iframe' };
+  const describe = selector => {
+    const el = document.querySelector(selector);
+    if (!el) return { selector, missing: true };
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    return {
+      selector,
+      x: Math.round(r.x), y: Math.round(r.y),
+      width: Math.round(r.width), height: Math.round(r.height),
+      clientHeight: el.clientHeight, scrollHeight: el.scrollHeight,
+      display: cs.display, flex: cs.flex, minHeight: cs.minHeight,
+      overflow: cs.overflow, transform: cs.transform,
+    };
+  };
+  const outerLayout = [
+    '.stage', '#app-main', '#screen', '.scr__head', '.scr__body',
+    '.toolbar--alifam', '.alipro-shell', '.alipro-frame', '.scr__foot', '.scr__back',
+  ].map(describe);
   const d = fr.contentWindow.document;
   const app = d.getElementById('app');
   const main = d.querySelector('.main');
@@ -82,6 +99,7 @@ const medida = await page.evaluate(() => {
     footVisible: fr2 ? fr2.bottom <= appR.bottom + 1 && fr2.height > 0 : false,
     iframeH: Math.round(fr.getBoundingClientRect().height),
     viewportIframe: fr.contentWindow.innerHeight,
+    outerLayout,
   };
 });
 console.log(JSON.stringify({ viewport: [W, H], ...medida, errores: errors.slice(0, 4) }));

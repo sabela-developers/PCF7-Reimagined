@@ -234,6 +234,11 @@
     const a = genEmployee(roleId, rnd(0.2, 0.45)); a.tag = 'joven';
     const b = genEmployee(roleId, rnd(0.5, 0.75)); b.tag = 'hecho';
     const c = genEmployee(roleId, rnd(0.75, 0.95)); c.tag = Math.random() < 0.3 ? 'elite' : 'hecho';
+    /* el look vectorial nace con el candidato y viaja en el mercado
+       persistido — su retrato es estable entre sesiones como el del
+       empleado contratado, y la foto de STAFFFACE lo cubre en cuanto
+       la lámina del rol existe */
+    [a, b, c].forEach(x => { if (!x.look) x.look = genLook(roleId); });
     return [a, b, c];
   }
 

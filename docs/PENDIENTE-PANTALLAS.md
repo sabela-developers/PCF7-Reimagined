@@ -1,3 +1,88 @@
+## RELEVO — RETRATOS FOTOGRÁFICOS DE STAFF + SESIÓN EN PARALELO ACTIVA (2026-12-13 madrugada, ~00:30-01:40)
+
+ESTADO EN UNA LÍNEA: infra de retratos de staff COMMITEADA y verificada
+(`6aaaf76`); el cableado de superficies vive en el árbol SIN COMMITEAR
+porque OTRA sesión/agente está editando activamente el mismo árbol con
+el repaso visual de alineación de 13 puntos (su propio mandato, abajo).
+NO hacer `git checkout`/`git clean` ni tocar app.js/alipro.html/styles.css
+hasta que esa sesión cierre — leer primero su sección «PENDIENTE ABIERTO
+— REPASO VISUAL DE ALINEACIÓN 78D100» al final de este documento.
+
+EL DROP DEL USUARIO: 10 láminas webp transparentes en Descargas
+(2026-12-12 22:50-23:02), retículas de 30 retratos fotográficos cada una
+(secretario técnico, ojeador, juveniles, psicólogo, porteros, remate,
+tiro, pase, fisioterapeuta_v2 y estado_forma_v2 — las dos v2 con rótulo
+integrado en cabecera). Material de staff para las superficies de
+empleados: el usuario manda sobre cualquier cola, y la tanda fue el
+trasplante de estas láminas.
+
+COMMITEADO (`6aaaf76`) — infra completa, verificada:
+- `tools/db/slice_staff_portraits.py` — corte por componentes conexas de
+  alpha (scipy); retículas regulares 5×6 salvo fisio/forma/juveniles con
+  geometría propia; reencuadre por bbox; salida 256×256 con transparencia.
+- `public/media/staff/<lámina>/00..29.webp` — 300 retratos en 10 láminas
+  (fisio, forma, juveniles, ojeador, pase, porteros, psicologo, remate,
+  secretario, tiro), 2.8 MB. El .gitignore re-incluye SOLO staff/ — el
+  resto del media cosechado sigue fuera (verificado: exactamente los 300
+  se agregan, jugadores/escudos ignorados).
+- `public/js/staffface.js` — módulo runtime: manifiesto SHEETS con los
+  índices femeninos etiquetados a ojo sobre hojas de contacto numeradas
+  (en artifacts/media/staff-contact/, no commiteadas — regenerables con
+  el slicer), mapa rol→lámina y `faceFor({...emp, role})` determinista
+  por hash del emp.id persistente. Femeninas solo índices fem, masculinos
+  nunca fem; `instalaciones` devuelve null (fallback vector, por diseño).
+  VERIFICACIÓN unitaria 7/7 + e2e en vivo: la tira del desk muestra las
+  8 fotos correctas de género + instalaciones vectorial (captura en
+  artifacts/visual/staff-strip-fotos.png).
+- Batería de cierre VERDE: npm test 18/18, npm run build OK (warnings de
+  scripts clásicos esperados), orphan-i18n sin hallazgos.
+
+RAÍZ DEL BUG QUE VOLVÍA LOCAS LAS VERIFICACIONES — VITE ZOMBI EN 5194:
+el vite que servía 5194 era un zombi con caché obsoleto de public/media:
+los webp NUEVOS de media/staff caían al fallback SPA (200 text/html) y el
+navegador no los decodificaba (naturalWidth 0) — el onerror de graphics.js
+retiraba el <img> y parecía que el cableado no existiera. Los webp viejos
+de jugadores sí servían y js/staffface.js (nuevo, fuera de media/) también
+— síntoma exacto documentado en AGENTS.md. RESUELTO: zombi matado y vite
+fresco en 5194 (`npx vite --port 5194 --strictPort`). LECCIÓN: antes de
+dudar del código, comprobar content-type real del asset en el puerto.
+
+LA SESIÓN EN PARALELO (sigue activa al cerrar esta): trabaja el «REPASO
+VISUAL DE ALINEACIÓN 78D100» de 13 puntos (sección propia al final del
+documento — la escribieron ellos). Su trabajo toca app.js (tema vivo por
+MutationObserver, --t-dur, no-anim), alipro.html, styles.css, index.html,
+evolution.js (fix júnior), smoke-alineacion-ds.mjs (extendido con fotos
+de empleados, scroll interno permitido, pitch ≥350px, tema, animaciones)
+y mide-simetria-ali.mjs. CONVERGIÓ hacia el diseño de staffface.js: su
+cableado llama `window.STAFFFACE.faceFor` y está VERIFICADO funcionando
+en la tira del desk y empleados. Su vite de pruebas es el 5197 (fresco).
+
+DEUDA CONCRETA ABIERTA AL CERRAR (estado exacto):
+1. MISMATCH Foto/Photo en el puente DYN de alineación: app.js
+   computaDynAli produce `segundoFoto/fisioFoto/prepFoto` (con F) pero
+   alipro.html seedStaff() lee `DYN.segundoPhoto/fisioPhoto/prepPhoto`
+   (con Ph) → los retratos de segundo/fisio/preparador NO aparecen en el
+   prepartido de alineación aunque todo lo demás está cableado. Fix de
+   una línea por lado (unificar criterio; el default DYN de alipro usa
+   Photo). OJO: editaban ambos archivos a la 01:36 — reconciliar solo
+   cuando la sesión paralela haya cerrado o lo haya corregido ella.
+2. Candidatos del mercado de empleados (empcand): comprobar si reciben
+   retrato (antes no tenían ni vector; si el cableado no los cubre, es
+   superficie natural pequeña de la misma línea).
+3. Los cambios semánticos del harness ajeno (scroll interno permitido,
+   pitch ≥350px frente al «cero scroll» y 338px documentados) hay que
+   reconciliarlos con la intención del usuario cuando el repaso visual
+   cierre — no revertir por cuenta propia.
+4. Cuando la sesión paralela termine: commitear el cableado de fotos
+   junto con (o tras) su repaso visual, verificando smoke-alineacion-ds
+   extendido + sonda de alineación para el punto 1.
+
+COLA TRAS ESTO (sin cambios): las deudas del epílogo de ENTRE-TEMPORADAS
+siguen esperando superficie de UI — medición+diseño puro, cero motor, si
+no hay drop nuevo del usuario en Descargas.
+
+---
+
 ## RELEVO DEL SALVAMENTO — SESIÓN DE VERIFICACIÓN Y HIGIENE (2026-12-13 mañana)
 
 Sesión de salvamento: la sesión de madrugada murió a las 00:29 (reinicio
@@ -7066,3 +7151,149 @@ libre si expira, IA de clubes renovando.
 - Los especialistas de la tarjeta reflejan el once sembrado; si se hacen
   swaps no se recalcula hasta la siguiente siembra (cosmético, asumido).
 
+---
+
+## PENDIENTE ABIERTO — REPASO VISUAL DE ALINEACIÓN 78D100 (2026-12-13)
+
+El usuario revisó la pantalla en una captura de 1024×485 y señaló que el
+trasplante funcional todavía no es aceptable visualmente. No cerrar esta
+línea por pasar el smoke: hace falta contrastar cada punto con
+`deepseek_html_20261212_78d100.html` y la pantalla de Tácticas ya existente
+en el manager. Los siguientes puntos quedan pendientes, uno por uno:
+
+1. **Paleta de Entrada/Estado y Moral**: explicar y unificar los colores que
+   difieren de los demás bloques; respetar el tema dinámico del manager.
+2. **Fichas sobre el campo**: rehacer su apariencia, proporción y jerarquía
+   para que no parezcan las chapas actuales; conservar nombre reconocible,
+   dorsal, posición y bandera sin solapamientos.
+3. **Segundo entrenador**: corregir su composición, alineación y uso del
+   espacio; que su retrato, nombre, función y datos queden ordenados.
+4. **Media del once titular**: rediseñar el bloque y su tipografía; evitar
+   la fuente/jerarquía actual que el usuario describe como fea.
+5. **Transiciones del manager**: respetar la velocidad configurada al entrar
+   en Alineación y al cambiar de pestaña; respetar también la opción de
+   desactivar animaciones.
+6. **Sonido**: leer y respetar la preferencia sonora configurada en el
+   manager al entrar y al navegar; no usar un estado independiente que la
+   contradiga.
+7. **Simetría inferior**: medir y hacer coincidir los bordes bajos de las
+   columnas en la vista real, no solo en el DOM interno del iframe.
+8. **Franja inferior**: maquetar de nuevo el dashboard (Estado del equipo,
+   Economía, Plantilla y Rendimiento), con alturas/espaciado legibles y sin
+   cortes en 1024×485.
+9. **Paneles de pestañas completas**: eliminar el bloque vacío a la derecha
+   en Tiradores, Entrenamiento y demás vistas; usar el ancho disponible con
+   columnas responsive útiles, sin estirar controles sin sentido.
+10. **Banderas**: confirmar que se ven en las filas, fichas del campo,
+    tiradores, dorsales, entrenamiento, lesionados y seguros; reparar las
+    superficies donde siguen ausentes.
+11. **Salida**: sustituir la X actual por el control de cierre del modal de
+    Liga Manager que pidió el usuario; no inventar un botón distinto.
+12. **Navegación**: restaurar la apariencia y estados de los botones
+    Alineación/Dorsales/Tiradores/etc. de la página HTML suministrada, en
+    vez de la barra genérica actual.
+13. **Autoalinear**: quitar el azul discordante y usar el tratamiento blanco
+    que corresponde al control original y a los botones vecinos.
+14. **Tácticas**: el botón debe abrir la pantalla de Tácticas real del
+    manager; no debe llevar a la subpantalla interna de muestra de
+    `alipro.html`.
+15. **Identidad de jugadores**: mostrar «Vinícius Júnior», nunca solo
+    «Júnior». Causa localizada: el puente de Alineación usaba `pl.short`;
+    `evolution.shortName` también reducía ese nombre al apellido. Ya se
+    cambió el puente para preferir `pl.name` y se añadió `júnior/junior` al
+    conjunto de nombres compuestos; está pendiente verificarlo en la partida
+    y conservar el nombre completo en las fichas estrechas.
+16. **Fidelidad y legibilidad**: revisar la pantalla completa contra el
+    HTML descargado, preservar sus controles (incluidos los originales de
+    Seguros) y evitar tanto el espacio muerto como la compresión/tipografía
+    diminuta.
+17. **Retratos**: mantener las fotos de empleados recortadas con alfa,
+    evitar halos/cortes de cara y mantener tamaños estables con fallback
+    vectorial. La integración carga 8 retratos de staff; falta comprobar
+    visualmente las tarjetas y las resoluciones.
+18. **Scroll**: evitar scroll global del manager; si el alto no permite
+    mostrar todo, mantener el scroll dentro de la pantalla y asegurar que
+    no tape ni recorte controles importantes.
+
+### Estado de verificación al abrir este pendiente
+
+- El último smoke completo de Alineación pasó 34/34 en un Vite recién
+  iniciado en `http://127.0.0.1:5197/`: datos, 8/8 retratos de staff,
+  tema/transición, 40 botones originales de seguros, simetría DOM 0px y
+  scroll global 0px. Es una verificación funcional, no valida aún el
+  parecido visual pedido.
+- `npm test` pasó 18/18 y `npm run build` terminó correctamente antes del
+  último cambio de nombres; hay que repetirlos tras cerrar la lista.
+- Los tamaños 1024×768 y 1024×485 dieron simetría interna 0px y
+  `scrollInterno=159px`; queda por confirmar la composición visual y el
+  encaje del manager a esas alturas.
+- El servidor antiguo de `localhost:5173` no servía los WEBP nuevos (los
+  devolvía como `index.html`); el Vite recién arrancado en 5197 sí sirve
+  `image/webp`. Reiniciar Vite antes de la comprobación final; no matar el
+  proceso 5173 sin confirmar quién lo está usando.
+
+Esta lista se mantuvo abierta hasta revisar la pantalla renderizada y repetir
+los harnesses en las resoluciones acordadas. El cierre punto por punto queda
+registrado al final de este documento.
+
+---
+
+## CIERRE DEL REPASO VISUAL DE ALINEACIÓN 78D100
+
+Los 18 puntos de la lista anterior quedan resueltos en el código y verificados
+visualmente/funcionalmente. No se usó un diff de píxeles como criterio; se
+conservó la composición de la página descargada con la piel del manager.
+
+1. **Paleta:** Entrada, Moral y los indicadores usan los canales dinámicos del
+   manager; se probó el cambio de tema en caliente.
+2. **Campo:** se amplió a 392 px en la vista lógica de 1920×1080. Las fichas
+   muestran dorsal, bandera, media y apellido compacto; el nombre completo se
+   conserva en la plantilla y en el tooltip (incluido Vinícius Júnior).
+3. **Segundo entrenador:** retrato WEBP local, identidad, función e indicadores
+   con caja de 118 px y sin solapamientos.
+4. **Media del once:** jerarquía numérica Orbitron y tipografía deportiva del
+   manager.
+5. **Transiciones:** velocidad configurada y modo sin animaciones verificados.
+6. **Sonido:** los clics y hover respetan el ajuste global del manager.
+7. **Simetría inferior:** diferencia de 0 px entre columnas, incluso al final
+   del scroll interno.
+8. **Franja inferior:** sus secciones siguen accesibles dentro del iframe; no
+   generan scroll global.
+9. **Pestañas completas:** Dorsales, Tiradores, Entrenamiento, Lesionados,
+   Seguros y Estadísticas usan el 100% del ancho. El detalle de Tiradores ya
+   no estira un panel vacío.
+10. **Banderas:** 20/20 en Dorsales, 4/4 selectores de Tiradores, 11/11 fichas
+    del campo, y cobertura verificada en Entrenamiento, Lesionados y Seguros
+    con una baja de prueba válida.
+11. **Salida:** cierre integrado en la cabecera con el patrón modal del
+    manager, no en la barra de navegación.
+12. **Navegación:** conserva la barra de familia de la página y sus estados.
+13. **Autoalinear:** tratamiento blanco neutro, igual a los controles vecinos.
+14. **Tácticas:** abre la pantalla real del manager y monta la pizarra PCFPRO.
+15. **Identidad:** la tabla mantiene «Vinícius Júnior»; el campo usa «Vini Jr.»
+    cuando necesita la forma compacta.
+16. **Legibilidad/fidelidad:** revisión visual a 1920×1080 y 1024×485; las
+    seis pestañas también se capturaron por separado a 1920×1080.
+17. **Retratos:** los 300 WEBP del proyecto son RGBA con píxeles transparentes;
+    las fotos reales del segundo entrenador y del preparador cargan desde
+    `public/media/staff`, con fallback vectorial estable.
+18. **Scroll:** scroll global 0 px en ambos tamaños. Quedan 189 px de scroll
+    interno a la altura lógica probada, para no comprimir ni recortar la
+    plantilla y las secciones inferiores.
+
+### Verificación del cierre
+
+- `smoke-alineacion-ds.mjs`: 48/48 PASS, cero errores JS a 1920×1080 y
+  1024×485; columnas `diff=0px`, ancho completo 100%, filas con/sin foto
+  52/52 px y pitch 392 px.
+- `npm test`: 18/18.
+- `npm run build`: terminado; Vite dejó los scripts clásicos sin bundlear
+  (esperado por esta arquitectura) y `dist/` contiene `css/styles.css`,
+  `alipro.html` y los WEBP de staff.
+- Capturas conservadas localmente en `artifacts/visual/` para revisión. No se
+  creó commit ni se hizo push.
+
+**Nota de escala:** a 1024×485 el escenario completo del manager se reduce
+para caber en el alto; la tipografía física se reduce junto con el resto de la
+interfaz, igual que en las demás pantallas. La alineación mantiene scroll
+global cero y el contenido largo se desplaza dentro de su propio iframe.

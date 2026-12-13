@@ -859,7 +859,8 @@ html.show-bg .backdrop {
 .staff-card__portrait { position: relative; display: block; height: 110px; overflow: hidden; }
 .portrait { position: relative; display: block; width: 100%; height: 100%; background: radial-gradient(circle at 50% 34%, rgba(var(--th7-rgb) / .34), rgb(var(--tb128-rgb) / 0.98) 78%); }
 .portrait > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.portrait__photo { object-fit: cover; object-position: center 22%; filter: contrast(1.06) saturate(.92); }
+.portrait--photo > .avatar { visibility: hidden; }
+.portrait__photo { object-fit: contain; object-position: center bottom; filter: drop-shadow(0 3px 5px rgba(0,0,0,.25)); }
 .staff-card .portrait { transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
 .staff-card:hover .portrait { transform: scale(1.06); }
 .staff-card__portrait::after {
@@ -3934,8 +3935,28 @@ html.no-anim .dbm__side.dbm-swap { animation: none; }
 
 /* ═══ Carreras Pichichi/Zamora en la clasificación + pestañas de competición ═══ */
 .toolbar--comptabs{margin:0 0 14px;display:flex;gap:8px}
-.toolbar--alifam{justify-content:flex-start;gap:10px}
-.toolbar--comptabs .btn[disabled]{opacity:1;background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.55);color:#fbbf24}
+.toolbar--alifam{
+  justify-content:flex-start;gap:3px;width:max-content;max-width:100%;overflow-x:auto;
+  padding:3px;border:1px solid rgba(var(--tb0-rgb)/.2);border-radius:10px;
+  background:rgba(var(--tb10-rgb)/.9);box-shadow:0 2px 8px rgba(0,0,0,.22)
+}
+.toolbar--alifam .btn{
+  flex:0 0 auto;min-height:30px;padding:7px 12px;border:0;border-radius:7px;
+  background:transparent;box-shadow:none;color:rgba(var(--tb8-rgb)/.78);
+  font:700 12px/1.1 var(--font-sport);letter-spacing:.06em;text-transform:uppercase;
+  transition:background .15s,color .15s
+}
+.toolbar--alifam .btn:not(:disabled):hover{background:rgba(var(--tb0-rgb)/.12);color:rgb(var(--tb8-rgb))}
+.toolbar--alifam .btn[disabled]{
+  opacity:1;background:rgb(var(--tb20-rgb));border-color:transparent;
+  color:rgb(var(--tb11-rgb));box-shadow:0 2px 8px rgba(var(--tb20-rgb)/.24)
+}
+.toolbar--alifam .alifam-close{margin-left:auto;flex:none;display:grid;place-items:center;padding:0;cursor:pointer}
+.scr:has(iframe[data-alipro]) .scr__foot{display:none}
+.scr:has(iframe[data-alipro]) .scr__head{padding-right:62px}
+.scr:has(iframe[data-alipro]) .toolbar--alifam .alifam-close{
+  position:absolute;top:22px;right:18px;z-index:5;margin:0
+}
 .trofeos-liga{
   display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px;
 }
@@ -5666,7 +5687,10 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 .empcand{border:1px solid rgba(120,150,220,.35);border-radius:8px;padding:8px 10px;
  background:rgba(6,18,50,.7);display:flex;flex-direction:column;gap:3px}
 .empcand--elite{border-color:rgba(212,175,55,.7);box-shadow:0 0 10px rgba(212,175,55,.2)}
-.empcand__top{display:flex;justify-content:space-between;font:700 12px 'Chakra Petch',sans-serif;color:#fff}
+.empcand__top{display:flex;justify-content:space-between;align-items:center;gap:7px;font:700 12px 'Chakra Petch',sans-serif;color:#fff}
+.empcand__top b{flex:1;min-width:0}
+.empcand__avatar{flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;border:2px solid rgba(120,150,220,.5)}
+.empcand__avatar .portrait{width:100%;height:100%;display:block}
 .empcand__top span{color:#8fa3d8;font:600 11px 'JetBrains Mono',monospace}
 .empcand__row{font:600 11px 'Chakra Petch',sans-serif;color:#b9c8ee}
 .empcand__row b{color:#ffe9b8}

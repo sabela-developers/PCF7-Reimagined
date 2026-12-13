@@ -310,12 +310,18 @@
   /* La persona real que ocupa cada puesto del club (sistema de empleados):
      fusiona al empleado generado con lo presentacional del rol de data.js
      para retratos y etiquetas. null si el puesto está vacante. */
+  function staffPhotoFor(emp, roleId) {
+    const faces = window.STAFFFACE;
+    if (!emp || !faces || typeof faces.faceFor !== 'function') return null;
+    return faces.faceFor({ ...emp, role: roleId }) || null;
+  }
+
   function staffPerson(roleId) {
     const base = D.staff.find(e => e.id === roleId);
     if (!base) return null;
     const emp = window.STAFF && S().staff2 ? S().staff2[roleId] : null;
     if (!emp) return { ...base, vacant: true, name: t('Vacante') };
-    return { ...base, ...{}, name: emp.name, look: emp.look || base.look, photo: null, emp };
+    return { ...base, name: emp.name, look: emp.look || base.look, photo: staffPhotoFor(emp, roleId), emp };
   }
 
   function renderStaff() {
@@ -912,22 +918,49 @@
      de vuelco cada 500 ms. Los ids de la página son numéricos sintéticos
      (su lógica los coerciona con '+') y el puente traduce con aliIdMap. */
   let aliProDigest = null, aliProTimer = null, aliIdMap = null;
+  let aliProThemeObserver = null, aliProThemeWindow = null;
 
   /* La página está en un iframe same-origin: comparte la paleta dinámica
-     del manager copiando sus canales de tema al documento hijo. Así los
-     cambios de color del juego no dejan Alineación con otra piel. */
+     y el ritmo de movimiento del manager. El observador mantiene sincronía
+     si cambia Opciones mientras la vista sigue montada. */
   function syncAliProTheme(win) {
     try {
       const parentRoot = document.documentElement;
       const childRoot = win.document.documentElement;
-      const css = getComputedStyle(parentRoot);
-      ['tb', 'th'].forEach(prefix => {
-        for (let i = 0; i <= 164; i++) {
-          const key = `--${prefix}${i}-rgb`;
+      const apply = () => {
+        const css = getComputedStyle(parentRoot);
+        ['tb', 'th'].forEach(prefix => {
+          for (let i = 0; i <= 164; i++) {
+            const key = `--${prefix}${i}-rgb`;
+            const value = css.getPropertyValue(key).trim();
+            if (value) childRoot.style.setProperty(key, value);
+          }
+        });
+        ['--font-sport', '--font-tech', '--font-ui', '--gold', '--gold-d'].forEach(key => {
           const value = css.getPropertyValue(key).trim();
           if (value) childRoot.style.setProperty(key, value);
-        }
-      });
+        });
+        const speed = css.getPropertyValue('--t-dur').trim() || '700ms';
+        const amount = parseFloat(speed) * (speed.endsWith('s') && !speed.endsWith('ms') ? 1000 : 1);
+        childRoot.style.setProperty('--t-dur', speed);
+        childRoot.style.setProperty('--manager-transition-duration', `${Math.max(0, amount)}ms`);
+        childRoot.style.setProperty('--manager-motion-duration', `${Math.max(70, Math.min(280, amount * .22))}ms`);
+        childRoot.classList.toggle('no-anim', parentRoot.classList.contains('no-anim'));
+      };
+      apply();
+      if (aliProThemeWindow !== win) {
+        aliProThemeObserver?.disconnect();
+        aliProThemeWindow = win;
+        aliProThemeObserver = new MutationObserver(apply);
+        aliProThemeObserver.observe(parentRoot, { attributes: true, attributeFilter: ['style', 'class'] });
+        win.addEventListener('pagehide', () => {
+          if (aliProThemeWindow === win) {
+            aliProThemeObserver?.disconnect();
+            aliProThemeObserver = null;
+            aliProThemeWindow = null;
+          }
+        }, { once: true });
+      }
     } catch (e) { /* el iframe puede no estar listo todavía */ }
   }
   const aliProFrame = () => document.querySelector('#scr-body iframe[data-alipro], #modal-body iframe[data-alipro]');
@@ -1022,6 +1055,7 @@
          honesto), foto cosechada cuando existe. */
       const stats = id => { try { return L.statsOf(id) || {}; } catch (e) { return {}; } };
       const POS_COARSE_FINE = { POR: 'POR', DEF: 'DFC', MED: 'MC', DEL: 'DC' };
+      const alignName = value => String(value || '').replace(/(^|\s)(\p{Lu}{2,})(?=\s|$)/gu, (_, gap, word) => gap + word[0] + word.slice(1).toLocaleLowerCase('es')).trim();
       const mapPlayer = pl => {
         const prm = pl.params || {};
         const g = (k, fb) => prm[k] != null ? prm[k] : clamp(Math.round((pl.med || 70) * 0.92), 40, 99);
@@ -1047,7 +1081,7 @@
           return mq ? mq[0] : (pl.qid || null);
         })();
         return {
-          id: pg(pl.id), num: pl.num, name: pl.short || pl.name,
+          id: pg(pl.id), num: pl.num, name: alignName(pl.name || pl.short),
           nat: natC, ex: natC && !ALI_EU.has(natC) ? 'EXT' : '', age: pl.age || 0,
           pos: posFine, sec, role: roleEs, media: pl.med || 65,
           vel: g('VE'), res: g('RE'), def: g('EN'), pa: g('PA'), rg: g('AG'), rm: g('FE'),
@@ -1139,6 +1173,15 @@
       })();
       const dynData = computaDynAli(s, titulares, banquillo);
       if (DYN) Object.keys(dynData).forEach(k => { DYN[k] = dynData[k]; });
+      win.PCFALI_STAFF_PHOTO = role => {
+        try {
+          const emp = (S().staff2 || {})[role];
+          const photo = emp ? staffPhotoFor(emp, role) : null;
+          const field = ({ segundo: 'segundoPhoto', medico: 'fisioPhoto', fisioterapeuta: 'fisioPhoto', preparador: 'prepPhoto' })[role];
+          if (photo && field && win.PCFALI_DYN && !win.PCFALI_DYN[field]) win.PCFALI_DYN[field] = photo;
+          return photo;
+        } catch (e) { return null; }
+      };
       if (typeof win.seedStaff === 'function') win.seedStaff();
 
       /* hooks inyectados: prima por jugador con la fórmula canónica del
@@ -1248,18 +1291,25 @@
     const ages = todos.filter(pl => pl.age).map(pl => pl.age);
     const nExt = todos.filter(pl => { const c = natCanon(pl.nat); return c && !ALI_EU.has(c); }).length;
     /* staff real del club: segundo, médico/fisio y preparador por nivel */
-    let segundoNombre = null, segundoDesc = null, fisioNombre = null, prepNivel = 0, prepNombre = null;
+    let segundoNombre = null, segundoDesc = null, segundoFoto = null, fisioNombre = null, fisioFoto = null, prepNivel = 0, prepNombre = null, prepFoto = null;
     try {
       if (s.staff2) {
         const seg = s.staff2.segundo;
         if (seg && seg.name) {
           segundoNombre = seg.name;
+          segundoFoto = staffPhotoFor(seg, 'segundo');
           segundoDesc = 'Analiza al rival y cubre las bajas del once antes de cada partido';
         }
         const prep = s.staff2.preparador;
-        if (prep && prep.name) prepNombre = prep.name;
+        if (prep && prep.name) {
+          prepNombre = prep.name;
+          prepFoto = staffPhotoFor(prep, 'preparador');
+        }
         const med = s.staff2.medico || s.staff2.fisioterapeuta;
-        if (med && med.name) fisioNombre = med.name;
+        if (med && med.name) {
+          fisioNombre = med.name;
+          fisioFoto = staffPhotoFor(med, s.staff2.medico ? 'medico' : 'fisioterapeuta');
+        }
       }
       prepNivel = L.level ? L.level('preparador') : 0;
     } catch (e) { /* sin staff */ }
@@ -1270,7 +1320,7 @@
       racha, moral: Math.round(todos.reduce((a, pl) => a + (pl.moral || 85), 0) / total),
       edadMedia: ages.length ? (Math.round(ages.reduce((a, x) => a + x, 0) / ages.length * 10) / 10).toFixed(1).replace('.', ',') : '—',
       ext: nExt + '/3',
-      fisioNombre, segundoNombre, segundoDesc, prepNivel, prepNombre,
+      fisioNombre, fisioFoto, segundoNombre, segundoDesc, segundoFoto, prepNivel, prepNombre, prepFoto,
       trainCount: Object.keys(s.training || {}).length, trainMax: 30,
       gf: (s.table && s.table[D.userTeam] && typeof s.table[D.userTeam].gf === 'number') ? s.table[D.userTeam].gf : null,
       gc: (s.table && s.table[D.userTeam] && typeof s.table[D.userTeam].gc === 'number') ? s.table[D.userTeam].gc : null,
@@ -1578,6 +1628,7 @@
       <button class="btn ${activa === 'seguros' ? '' : 'btn--ghost'}" data-open="seguros" ${activa === 'seguros' ? 'disabled' : ''}>${t('Seguros')}</button>
       <button class="btn ${activa === 'estadisticas' ? '' : 'btn--ghost'}" data-open="estadisticas" ${activa === 'estadisticas' ? 'disabled' : ''}>${t('Estadísticas')}</button>
       <button class="btn ${activa === 'calificacion' ? '' : 'btn--ghost'}" data-open="calificacion" ${activa === 'calificacion' ? 'disabled' : ''}>${t('Calificación')}</button>
+      <button class="modal__close alifam-close" data-action="close-screen" aria-label="${t('Cerrar')}" title="${t('Cerrar')}">×</button>
     </div>`;
 
   const SECTIONS = {
@@ -1891,7 +1942,7 @@
         const yearsLeft = emp.retireAt - emp.age;
         const sev = window.STAFF ? STAFF.severance(emp) : 0;
         return `<div class="emp">
-          <div class="emp__head"><span class="emp__avatar">${G.portrait({ look: emp.look, photo: null })}</span>
+          <div class="emp__head"><span class="emp__avatar">${G.portrait({ look: emp.look, photo: staffPhotoFor(emp, e.id) })}</span>
             <div class="emp__id"><div class="emp__name">${esc(emp.name)}</div>
               <div class="emp__role">${esc(t(e.role))} · ${t('Nivel')} <b>${emp.level}</b>/10</div>
               <div class="emp__meta">${emp.age} ${t('años')} · ${mMoney(emp.salary)}/${t('año')} · ${t('contrato')} ${emp.contractYears} ${t('años')}</div>
@@ -1920,8 +1971,9 @@
             const spec = def && def.specs[c.spec];
             const costeFirma = Math.round(c.salary * 0.5 * 10) / 10;
             const best = Object.entries(c.attrs).sort((a, b) => b[1].v - a[1].v)[0];
+            const cface = c.look ? `<span class="empcand__avatar">${G.portrait({ look: c.look, photo: staffPhotoFor(c, e.id) })}</span>` : '';
             return `<div class="empcand${c.tag === 'elite' ? ' empcand--elite' : ''}">
-              <div class="empcand__top"><b>${esc(c.name)}</b><span>${c.age} ${t('años')}</span></div>
+              <div class="empcand__top">${cface}<b>${esc(c.name)}</b><span>${c.age} ${t('años')}</span></div>
               <div class="empcand__row">${t('Nivel')} <b>${c.level}</b>/10 · ${spec ? esc(t(spec.name)) : ''}${c.tag === 'elite' ? ' · ' + t('Élite') : ''}</div>
               <div class="empcand__row">${esc(attrName(best[0]))} ${Math.round(best[1].v)}/${best[1].pot}</div>
               <div class="empcand__row">${mMoney(c.salary)}/${t('año')}</div>
@@ -2816,9 +2868,9 @@
   function closeScreen(instant) {
     const sc = $('#screen');
     if (sc.hidden) return;
-    /* closeScreen solo OCULTA (el iframe sigue vivo detrás y el vigilante
-       lo cubre), pero el flush aquí lo deja determinista: salir de la
-       pizarra y grabar en el mismo gesto no depende de los 500 ms. */
+    /* El iframe sigue vivo detrás, pero no se debe depender del vigilante:
+       cerrar y grabar en el mismo gesto conserva el último cambio. */
+    flushAliPro();
     flushTacPro();
     screenName = null; screenArg = null;
     selSlot = null;
@@ -3620,9 +3672,21 @@
       const el = e.target.closest('[data-open],[data-action],[data-staff]');
       if (!el || el.disabled) return;
       if (el.dataset.staff) { Sound.click(); open('staff', el.dataset.staff); return; }
-      if (el.dataset.open) { Sound.click(); open(el.dataset.open, el.dataset.arg || null); return; }
+      if (el.dataset.open) {
+        Sound.click();
+        open(el.dataset.open, el.dataset.arg || null);
+        return;
+      }
       const fn = ACTIONS[el.dataset.action];
       if (fn) fn(el.dataset.arg, el);
+    });
+
+    addEventListener('message', e => {
+      const frame = aliProFrame();
+      if (e.origin !== location.origin || !frame || e.source !== frame.contentWindow) return;
+      if (e.data?.type !== 'pcf7:navigate' || e.data.screen !== 'tacticas') return;
+      Sound.click();
+      open('tacticas');
     });
 
     $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
