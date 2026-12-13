@@ -12,8 +12,38 @@
    · la pantalla de cierre de la T+1 mostrando la memoria EN ALEMÁN sin
      fallback en las claves nuevas.
    OJO: el selector de temporada es un panel plegable — hay que pulsar
-   [data-ts="ypanel"] antes de elegir año. */
+   [data-ts="ypanel"] antes de elegir año.
+   HIGIENE 2026-12-13 (la deuda documentada desde el slice 23 en §7 y
+   AGENTS.md): el oráculo del presupuesto se reconstruye contra el
+   DESCRIPTOR ESTÁTICO de la composición, no contra la fuerza viva de
+   DATA.teams. El diseño cerrado del slice 19 manda que la economía se
+   alimente del descriptor («la escala comercial no es la medida
+   deportiva y el estadio no encoge con la plantilla») y la fuerza viva
+   diverge de él desde la primera transición — la lectura vieja
+   condenaba el harness a un FAIL permanente sin que el motor estuviera
+   mal. La reconstrucción no exige recomponer la cadena de composición
+   (el temor registrado en la deuda): el descriptor se congela en la
+   semilla por construcción —descMap se alimenta solo de entry.teams y
+   pack.segunda, ambos inmutables en la carrera— así que es una
+   constante legible del pack semilla en node. Verificado contra el
+   motor: Madrid descriptor 79 → base 832 → ×1.5 campeón = 1248, el
+   valor exacto que el derive produce y el oráculo viejo rechazaba. */
 import { chromium } from 'playwright-core';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const wr = require('../../public/data/world.json');
+const packSeed = require('../../public/data/seasons/ESP-LL-2000-01.json');
+const lgEntry = wr.leagues.find(l => l.pack === 'ESP-LL-2000-01');
+/* la fuerza del descriptor estático exactamente como la resuelve descMap
+   en packboot: entry.teams primero, pack.segunda de red — congelada en
+   la semilla para toda la carrera */
+function strEstaticoOf(teamId) {
+  const t = (lgEntry.teams || []).find(x => x.id === teamId);
+  if (t) return t.strength;
+  const s = (packSeed.segunda || []).find(x => x.id === teamId);
+  return (s && s.strength) || null;
+}
 
 const URL = process.argv[2] || 'http://127.0.0.1:5194/';
 const errors = [];
@@ -61,6 +91,7 @@ const arr0 = await page.evaluate(() => {
     careerIdPayload: p && p.careerId,
     careerIdState: PCF.league.state.careerId,
     budget: PCF.league.state.budget,
+    userTeam: PCF.DATA.userTeam,
     strength: (PCF.DATA.teams.find(t => t.id === PCF.DATA.userTeam) || {}).strength,
   };
 });
@@ -70,8 +101,10 @@ if (arr0.careerIdPayload && arr0.careerIdPayload.length > 3) ok('careerId acuña
 else fail('sin careerId en el payload');
 if (arr0.careerIdState === arr0.careerIdPayload) ok('la id está estampada en el estado vivo');
 else fail('careerId del estado no casa con el payload: ' + arr0.careerIdState + ' vs ' + arr0.careerIdPayload);
-const baseBudget = Math.round(200 + (arr0.strength || 70) * 8);
-if (arr0.budget === baseBudget) ok('presupuesto de la T1 al base de fuerza (' + baseBudget + ')');
+const strEstatico = strEstaticoOf(arr0.userTeam);
+if (strEstatico == null) fail('el club del usuario no tiene descriptor en la semilla: ' + arr0.userTeam);
+const baseBudget = Math.round(200 + (strEstatico == null ? 70 : strEstatico) * 8);
+if (arr0.budget === baseBudget) ok('presupuesto de la T1 al base de fuerza del descriptor (' + baseBudget + ', str ' + strEstatico + ')');
 else fail('presupuesto T1 inesperado: ' + arr0.budget + ' vs base ' + baseBudget);
 
 /* nombres CRUDOS de las competiciones de la T1 — la expectativa del
@@ -144,6 +177,7 @@ const t2 = await page.evaluate(() => {
     careerIdPayload: p && p.careerId,
     careerIdState: s.careerId,
     strength: (PCF.DATA.teams.find(t => t.id === PCF.DATA.userTeam) || {}).strength,
+    div: Number(PCF.DATA.div || 1),
     ledger0: s.ledger && s.ledger[0] ? s.ledger[0].key : null,
     ev: s.ev,
   };
@@ -157,10 +191,17 @@ else fail('la caja no cruza exacta: fin T1=' + fin.money + ' arranque T2=' + t2.
 if (/arrastrado/.test(t2.ledger0 || '')) ok('ledger honesto: «' + t2.ledger0 + '»');
 else fail('ledger de arranque inesperado: ' + t2.ledger0);
 
-/* presupuesto escalado por la posición final de la T1 */
+/* presupuesto escalado por la posición final de la T1 — oráculo contra
+   el descriptor estático de la composición (la higiene de cabecera), no
+   la fuerza viva de DATA.teams: la economía del derive se alimenta del
+   descriptor congelado en la semilla por decisión cerrada del slice 19.
+   La cadena exacta del motor: base del descriptor, degradación de
+   división si la hubiera dentro del primer redondeo, y el factor de
+   posición sobre ese base ya redondeado. */
 const factor = fin.pos === 1 ? 1.5 : fin.pos <= 4 ? 1.25 : fin.pos <= 8 ? 1.1 : 1;
-const esperadoBudget = Math.round(Math.round(200 + (t2.strength || 70) * 8) * factor);
-if (t2.budget === esperadoBudget) ok('presupuesto escalado por posición ' + fin.pos + 'º (×' + factor + '): ' + t2.budget);
+const ecoDiv = t2.div === 2 ? 0.5 : 1;
+const esperadoBudget = Math.round(Math.round((200 + (strEstatico == null ? 70 : strEstatico) * 8) * ecoDiv) * factor);
+if (t2.budget === esperadoBudget) ok('presupuesto escalado por posición ' + fin.pos + 'º (×' + factor + ') sobre descriptor ' + strEstatico + ': ' + t2.budget);
 else fail('presupuesto sin escalar correctamente: ' + t2.budget + ' vs esperado ' + esperadoBudget + ' (pos ' + fin.pos + ', ×' + factor + ')');
 
 /* identidad de carrera: la misma antes y después del verano */

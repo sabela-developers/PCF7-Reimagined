@@ -5562,6 +5562,91 @@ quiera jugar sueltas.
     reconocer la conversión explícita como desenlace legítimo — no se
     debilita la oráculo: sigue exigiendo el club exacto de la composición.
 
+- **Candidata post-slice-25 — La evolución de los cedidos por el rendimiento
+  visible en vez del hash loanfx (la primera de la cola del relevo del slice
+  25, documentada como medible en §6 del slice 22): MEDICIÓN EJECUTADA Y
+  PIEZA DESCARTADA POR MEDICIÓN (2026-12-13)**. Medición primero con el
+  instrumento versionado `tools/visual/mide-cesiones-rendimiento.mjs` — log
+  íntegro en artifacts/mide-cesiones-rendimiento.log; bloque A de evidencia
+  real vía `tools/visual/mide-cesiones-rendimiento-real.py` sobre pcf7.db
+  (41260 cesiones jóvenes de una temporada 1995-2024); bloques B/C/D node
+  sobre la evolution.js viva con arcos de composición fieles al orquestador
+  (Numancia mediatabla en Primera, Madrid farolillo→permanencia en Segunda)
+  y Monte Carlo de la temporada entera con la gramática EXACTA del motor —
+  lambdas por fuerza relativa de simMatch con poisson, attributeGoals por
+  pesos posición×media y el rivalDigest real de la casa, N=600 temporadas
+  por caso.
+
+  Medición real (bloque A — la era en pcf7.db):
+  · **Los minutos de la cesión SÍ predicen el desenlace** — gradiente
+    honesto y modesto: juega en primera del censo al año siguiente el 39%
+    de la banda 0-5 partidos cedido contra el 56% de la banda 25+, con
+    medianas de apps en primera año1 de 0.0→1.5 y % que sigue jugando algo
+    de 69%→82%. La causalidad de desarrollo que el slice 16 asumió al
+    calibrar el hash existe en la fuente.
+  · **Los goles NO añaden casi nada sobre los minutos**: dentro de la misma
+    banda de 10+ partidos, el que marca 0 goles juega en primera al año
+    siguiente el 55-56% y el que marca 4+ el 58% — medido en MED y DEL por
+    separado con posición declarada. La señal de goles es textura débil
+    para el cedido joven, no evidencia de desarrollo.
+  · La forma real de la señal es escasez: mediana 0 goles por cesión (el
+    52% no marca nada; DEF 66% en cero, MED 47%, DEL 32%) — y la media de
+    plantilla de la fuente NO sirve para deltas finos (mezcla de fallback
+    60, sofifa y curva: verificado Eto'o plano en 60 en toda su etapa
+    española pese a reinar en la época — documentado, no se usa).
+
+  Medición del mundo del juego (bloques B/C/D) — las tres sentencias:
+  · **El censo visible es minoritario por construcción**: en Primera los
+    destinos son la bolsa de copa (la otra división) y la cesión es
+    invisible salvo el borde raro del destino ascendido a la élite en la
+    rotación (1/4 en la muestra pequeña del arco Numancia, estructuralmente
+    infrecuente); solo en las temporadas de plata la visibilidad es lo
+    normal (4/4 en el arco Madrid). La mayoría de las carreras vive en
+    Primera — la pieza no tendría censo para sustituir nada entera.
+  · **El proxy de minutos no existe**: el único candidato (el rango dentro
+    de la demarcación en la plantilla ligera del destino — el espejo 4-4-2)
+    es estructuralmente CONSTANTE. El filtro de encaje de la ventana
+    (strength del destino ≤ med+3) ya horneó el encaje en la aceptación:
+    rango 1º en los 4 casos visibles del arco y barrido de robustez med
+    58-70 × str 45-55 con rango medio 1.0-1.3 y titularidad del espejo en
+    36/36 simulaciones. «El cedido juega» es una tautología de la gramática
+    de aceptación, no un resultado medido de la temporada: no hay varianza
+    que leer y la lectura sería circular (medir el encaje dos veces).
+  · **La señal de goles es ruido y con el signo perverso**: el digest de la
+    casa computado sobre la clave club|short del cedido visible da −1 con
+    probabilidad 39-48% al mediocentro fuerte cedido al club débil (med
+    76-78, titular del espejo, mediana 2 goles cosechados) — castiga
+    exactamente al que cuajó, porque la gramática digest penaliza al
+    MED/DEL de media alta que no marca y la atribución es ciega al uso:
+    el jugador fuerte en el club débil arrastra el reparto sin que los
+    goles sigan. La distribución marginal medida (−1 21.6% / 0 69.3% /
+    +1 8.9% / +2 0.3%) no reproduce la banda calibrada de la era (+1 30%
+    / 0 50% / −1 20%) y los defensas quedan invisibles en cualquier caso
+    (94-95% sin ajuste). La entrada del digest existe (inerte, como se
+    documentó en el slice 22) pero usarla sería INVENTAR contabilidad, no
+    recuperar señal real: ni una colisión de short medida (0/4) la salva.
+
+  VEREDICTO documentado (la pieza NO se implementa): la visibilidad es
+  ortogonal al éxito de la cesión — depende de la membresía de división
+  del destino en la rotación, no del encaje ni del rendimiento— así que
+  no añade información sobre lo bien que fue el préstamo; la única señal
+  dinámica disponible (los goles) es exactamente la que la era certifica
+  como casi inútil para el cedido joven y encima sale con el signo
+  perverso de una gramática pensada para otro contexto; y la señal que sí
+  importa en la realidad (los minutos) no existe en el mundo ligero ni
+  puede existir sin inventar un subsistema nuevo entero. El hash loanfx
+  del slice 16 ES el modelo honesto de la temporada cedida — también de
+  las visibles— porque marginaliza exactamente lo que el juego no puede
+  observar. La candidata queda descartada por medición, no pospuesta: si
+  algún día existe señal de minutos real en el índice ligero, esta
+  medición es la referencia para reabrirla. Lo que SÍ sobrevive de la
+  idea es el uso NARRATIVO de la cosecha visible — los goles del cedido
+  son verdad de la ficción aunque sean ruido para evolucionar—: la marca
+  de «cedido» en superficie y el bloque de cedidos con estadísticas son
+  textura de pantalla que vive en el territorio app.js de la sesión de
+  pantallas, documentada allí desde el slice 22 — no es pieza del tronco
+  y no se toca aquí.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -6284,6 +6369,79 @@ smoke-entretemporada-multiple 28/28, smoke-entretemporada-ascensos
 smoke-fuerza-jugada 23/23, smoke-economia-segunda 25/25,
 smoke-economia-comercial 24/24 y smoke-i18n-economia verde; npm test
 18/18, build y orphan-i18n limpios.
+
+ La evolución de los cedidos por el rendimiento visible —la primera
+candidata de la cola del relevo del slice 25, documentada como medible
+en §6 del slice 22— quedó MEDIDA Y DESCARTADA el 2026-12-13 sin tocar
+motor, con instrumento versionado
+tools/visual/mide-cesiones-rendimiento.mjs (log íntegro en
+artifacts/mide-cesiones-rendimiento.log; sonda real
+tools/visual/mide-cesiones-rendimiento-real.py sobre pcf7.db, 41260
+cesiones jóvenes de una temporada). La evidencia de la era dice que los
+minutos SÍ predicen el desenlace (39%→56% en primera al año siguiente
+de la banda 0-5 a la 25+) pero los goles casi no añaden (55-56%→58%
+dentro de la misma banda de partidos); y el mundo del juego sentencia
+la pieza por tres lados: el censo visible es minoritario por
+construcción (los destinos de Primera son la otra división; solo la
+plata y el borde del ascenso del destino dan visibilidad), el proxy de
+minutos no existe (el filtro de encaje de la ventana hornea el encaje
+en la aceptación: rango 1º del espejo siempre, 36/36 en el barrido de
+robustez — tautología, no medición) y la señal de goles es ruido con el
+signo perverso (el digest de la casa castiga con −1 al 39-48% al
+mediocentro fuerte cedido al club débil que cuajó, porque la atribución
+es ciega al uso; marginal −1 21.6%/0 69.3%/+1 8.9%/+2 0.3% contra la
+banda de la era +1 30%/0 50%/−1 20%). El hash loanfx del slice 16 es el
+modelo honesto también para las visibles: marginaliza exactamente lo
+que el juego no puede observar. Sobrevive el uso narrativo de la
+cosecha —los goles son verdad de la ficción aunque sean ruido para
+evolucionar—, que es territorio app.js de la sesión de pantallas y no
+se toca desde el tronco. Lección registrada: el digest de rendimiento
+de la casa no es una señal universalmente sana — está calibrado para el
+contexto de la composición (jugadores en su club, distribución de
+medias de la liga) y transportado fuera de contexto produce veredictos
+perversos; medir el signo en el contexto nuevo antes de reusar una
+gramática. En la misma tanda, HIGIENE de smoke-carrera saldada —la
+deuda documentada desde el slice 23—: el oráculo del presupuesto
+escalado se reconstruye contra el descriptor estático de la composición
+(leído del pack semilla en node, exactamente la resolución de descMap:
+entry.teams primero, pack.segunda de red) y no contra la fuerza viva de
+DATA.teams, cumpliendo el diseño cerrado del slice 19 («la escala
+comercial no es la medida deportiva»). El temor registrado de que
+exigiera recomponer la cadena de composición se disuelve: el descriptor
+se congela en la semilla por construcción y es una constante de la
+carrera. Verificado baseline 29/30 con el único FAIL documentado (1248
+del motor contra 1296 del oráculo viejo) y cadena exacta reconstruida:
+Madrid descriptor 79 → base 832 → ×1.5 campeón = 1248, el valor que el
+derive produce. smoke-carrera vuelve a la batería del tronco. En la misma tanda, HIGIENE del diario descubierta por la
+propia batería y cerrada con medición: smoke-entretemporada-multiple
+empezó a fallar en la frontera (26/28 y 27/28 en el árbol, 28/28 en otra
+corrida — flaky por censo vivo) con las noticias de debut de cantera del
+slice 2 ausentes. La mecánica: el tope del diario es de la integración
+original del motor (40 entradas, dimensionado para el verano quieto de
+entonces) y los slices 10-25 llenaron el arranque de textura honesta —
+censo estático de bloques 6..65 noticias por verano y medición viva con
+sonda del propio harness sobre el arco Madrid de doble temporada:
+total=50 en el arranque de la T+2 medida (staff 9, traspasos 4,
+conversiones 3, debuts 3+3+1, movimientos 2, el resto brotes/desenlaces/
+contratos). Las noticias se siembran por unshift y el diario conserva
+las últimas 40: los hitos de cantera, que el diseño manda anunciar uno a
+uno y se siembran de los primeros, caían truncados exactamente en los
+veranos ricos. Discriminación honesta de causa: el trabajo paralelo de
+nombres no puede cambiar el VOLUMEN (verificado cero addNews en sus
+hunks) — la regresión de frontera es del propio tronco. Fix minimalista
+en league.js: tope 80 (cubre el peor verano honesto medido con margen;
+la ventana rodante acotada y la pinta con scroll no cambian, y los
+arcos con menos de 40 noticias son bit a bit idénticos). Verificado:
+28/28 en la primera corrida post-fix y la familia entretemporada
+re-corrida. Lección operativa registrada: al montar el worktree prístino
+de verificación el vite propio no arrancó (vite.config.ts importa vitest
+— sin node_modules no hay config) y el puerto elegido resultó estar
+ocupado por un zombi vite preexistente del árbol principal: las dos
+primeras corridas «en HEAD» fueron en realidad contra el árbol vivo.
+Detectado porque la sonda midió 50 noticias con un código que debía
+capear a 40 — la contradicción destapó al zombi. Antes de fiar una
+verificación de worktree, comprobar el código servido con curl directo
+(una línea del fichero cambiado basta).
 
 ## 8. Riesgos y límites conocidos
 

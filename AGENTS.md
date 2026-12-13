@@ -974,8 +974,27 @@ en  — leerlo antes de tocar el manager.
   oráculo de la era del slice 4 lee la fuerza viva de DATA.teams cuando
   el diseño cerrado del slice 19 manda que la economía se alimente del
   descriptor estático de la composición (que no comparece en DATA
-  post-boot); su arreglo honesto queda registrado como candidato en la
-  cola del relevo.
+  post-boot); su arreglo honesto quedó SALDADO el 2026-12-13 — el oráculo
+  se reconstruyó contra el descriptor estático leído del pack
+  semilla y el harness volvió a la batería (entrada propia
+  abajo).
+- `node tools/visual/smoke-carrera.mjs` — e2e del SLICE 4 de
+  ENTRE-TEMPORADAS (el estado de carrera cruza la transición: caja
+  arrastrada exacta, presupuesto escalado por posición, historial y
+  palmarés con nombres crudos, careerId y anti-contaminación de saves,
+  cierre en alemán). HIGIENE 2026-12-13 — la deuda documentada desde el
+  slice 23 saldada: el oráculo del presupuesto escalado se reconstruyó
+  contra el DESCRIPTOR ESTÁTICO de la composición leído del pack
+  semilla en node (la resolución exacta de descMap: entry.teams
+  primero, pack.segunda de red — congelado en la semilla para toda la
+  carrera, no hace falta recomponer la cadena de composición) y no
+  contra la fuerza viva de DATA.teams, que diverge del descriptor desde
+  la primera transición por diseño cerrado del slice 19. Verificado el
+  baseline 29/30 con el único FAIL de la deuda (1248 del motor contra
+  1296 del oráculo viejo) y la cadena exacta: Madrid descriptor 79 →
+  base 832 → ×1.5 campeón = 1248. El harness vuelve a la batería del
+  tronco. OJO como siempre: el selector de temporada es un panel
+  plegable — pulsar [data-ts="ypanel"] antes de elegir año.
 - `node tools/visual/smoke-cesiones-compra-saliente.mjs` — e2e del
   SLICE 24 de ENTRE-TEMPORADAS (la OPCIÓN DE COMPRA EN LAS CESIONES
   SALIENTES del usuario, la dirección del propietario — la pieza más

@@ -1,3 +1,138 @@
+## RELEVO — CANDIDATA DE RENDIMIENTO VISIBLE MEDIDA Y DESCARTADA + HIGIENE SMOKE-CARRERA (2026-12-13 tarde)
+
+ESTADO EN UNA LÍNEA: la primera candidata de la cola del tronco —la
+evolución de los cedidos por el rendimiento visible en vez del hash
+loanfx— quedó MEDIDA con instrumento versionado y DESCARTADA por la
+propia medición, sin tocar una línea de motor; y la higiene de
+smoke-carrera (la deuda documentada desde el slice 23) quedó saldada y
+verificada 30/30: el harness vuelve a la batería. La cola registrada
+del tronco mundo-vivo queda CERRADA con esta tanda — lo que queda en
+pie es la marca de «cedido» en superficie, que es territorio app.js de
+la sesión de pantallas. El commit va en esta misma tanda (ver
+`git log --oneline -3` al relevar).
+
+LO QUE QUEDA HECHO:
+
+1. **La medición de la candidata (protocolo del tronco al pie de la
+   letra)** — instrumento versionado `tools/visual/mide-cesiones-rendimiento.mjs`
+   (log íntegro en artifacts/mide-cesiones-rendimiento.log) con sonda
+   real `tools/visual/mide-cesiones-rendimiento-real.py` sobre pcf7.db
+   (41260 cesiones jóvenes de una temporada 1995-2024) y bloques node
+   sobre la evolution.js viva: arcos de composición fieles al orquestador
+   + Monte Carlo de la temporada entera con la gramática EXACTA del motor
+   (lambdas de simMatch, poisson, attributeGoals y el rivalDigest real,
+   N=600 temporadas por caso). Resultado completo en §6 de
+   docs/ENTRE-TEMPORADAS.md — extracto:
+   · era: los minutos SÍ predicen el desenlace (39%→56% en primera al
+     año siguiente, de la banda 0-5 a la 25+) pero los goles NO añaden
+     casi nada sobre ellos (55-56%→58% dentro de la misma banda).
+   · censo: la visibilidad es minoritaria por construcción — en Primera
+     los destinos son la otra división (invisible salvo el borde raro
+     del ascenso del destino); solo la plata la hace normal.
+   · el proxy de minutos NO existe: el encaje de la ventana (str ≤ med+3)
+     hornea el encaje en la aceptación — rango 1º del espejo siempre,
+     36/36 en el barrido de robustez med 58-70 × str 45-55. Tautología,
+     no medición: no hay varianza que leer.
+   · la señal de goles es ruido con el signo perverso: el digest de la
+     casa castiga con −1 al 39-48% al mediocentro fuerte cedido al club
+     débil que cuajó (la atribución es ciega al uso); marginal
+     −1 21.6%/0 69.3%/+1 8.9%/+2 0.3% contra la banda era +1 30/0 50/−1 20.
+   · VEREDICTO: la visibilidad es ortogonal al éxito de la cesión
+     (depende de la rotación, no del rendimiento); el hash loanfx ES el
+     modelo honesto también para las visibles porque marginaliza
+     exactamente lo que el juego no puede observar. Descartada por
+     medición, no pospuesta — si algún día existe señal de minutos real
+     en el índice ligero, esta medición es la referencia para reabrirla.
+   · lección registrada: el digest de la casa no es una señal
+     universalmente sana — calibrado para el contexto de la composición,
+     transportado fuera de contexto produce veredictos perversos. Medir
+     el signo en el contexto nuevo antes de reusar una gramática.
+   · lo que SÍ sobrevive: el uso NARRATIVO de la cosecha visible (los
+     goles son verdad de la ficción aunque sean ruido para evolucionar)
+     — la marca de «cedido» en superficie y el bloque de cedidos con
+     estadísticas viven en el territorio app.js de la sesión de pantallas
+     y NO se tocan desde el tronco (coordinación documentada: la sesión
+     paralela está reestructurando esa misma zona de secciones ahora
+     mismo — les corresponde a ellos).
+
+2. **Higiene de smoke-carrera SALDADA** — el oráculo del presupuesto
+   escalado se reconstruyó contra el descriptor estático de la
+   composición leído del pack semilla en node (la resolución exacta de
+   descMap: entry.teams primero, pack.segunda de red — congelado en la
+   semilla para toda la carrera: el temor registrado de tener que
+   recomponer la cadena de composición se disuelve). Verificado:
+   baseline 29/30 con el único FAIL de la deuda (1248 del motor contra
+   1296 del oráculo viejo — la fuerza viva del Madrid crece a 83 en T+1
+   mientras el descriptor es 79), tras la higiene **30/30 PASS, 0 errores
+   JS** (artifacts/reg-carrera-fixed.log). Cadena exacta: descriptor 79
+   → base 832 → ×1.5 campeón = 1248, el valor que el derive produce.
+   El harness vuelve a la batería del tronco con entrada propia en
+   AGENTS.md.
+
+3. **Higiene del diario (tope 40→80) descubierta por la propia batería
+   y cerrada con medición** — smoke-entretemporada-multiple fallaba en la
+   frontera (26/28, 27/28, 28/28 según el censo vivo) sin las noticias de
+   debut de cantera. La causa es del propio tronco, no del trabajo
+   paralelo (verificado: cero addNews ajenos; los nombres no cambian
+   volúmenes): el tope de 40 es de la integración original y los slices
+   10-25 llenaron el verano de textura honesta — medición con sonda del
+   propio harness: total=50 noticias en el arranque T+2 del arco Madrid
+   (censo estático 6..65). Las retiradas y los debuts se siembran primeros
+   y caían truncados exactamente en los veranos ricos. Fix minimalista en
+   league.js: tope 80 con margen sobre el peor verano honesto medido;
+   ventana rodante acotada y pinta con scroll intactas; arcos <40 bit a
+   bit idénticos. Verificado 28/28 post-fix y familia re-corrida. OJO
+   lección operativa: el worktree prístino no sirvió nunca (vite.config.ts
+   importa vitest y sin node_modules no arranca) y el puerto 5197 estaba
+   ocupado por un zombi vite del árbol principal — las corridas «en HEAD»
+   eran contra el árbol vivo; lo destapó la contradicción de medir 50
+   noticias con código cap-40. Antes de fiar una verificación de worktree,
+   curl directo al fichero cambiado.
+
+LA COLA DEL TRONCO MUNDO-VIVO tras esta tanda: CERRADA. Las dos
+candidatas registradas quedaron resueltas en orden — la primera medida
+y descartada con instrumento versionado, la segunda (higiene) saldada.
+Lo único que queda en pie del relevo viejo es la marca de «cedido» en
+superficie, que es pieza de pantalla del trabajo paralelo, no del
+tronco. Si se abre una línea nueva de mundo vivo, las semillas de
+medición disponibles son: la señal de minutos real en el índice ligero
+(reabriría la candidata descartada — leer primero su veredicto en §6),
+la textura de los clubes sintéticos en el censo del loanPass (límite
+documentado del slice 22) o cualquier deuda nueva que apunte la sesión
+de pantallas.
+
+OJO operativo de la tanda:
+- El drop `deepseek_html_20261213_b24db1.html` de Downloads quedó
+  triagiado: es una «Pizarra Táctica de Nueva Generación» (mockup HTML
+  autónomo de alineación/táctica) — territorio de la sesión paralela de
+  pantallas, NO del tronco. Documentado aquí; no se procesa en esta
+  línea. Lo último procesado por el tronco sigue siendo el staff webp
+  del 2026-12-12 22:50-23:02.
+- La medición de composición de esta tanda NO necesitó la conciliación
+  de mine (no hay plantilla runtime en los arcos — la aproximación
+  documentada de los instrumentos), pero el Monte Carlo sí exigió la
+  gramática exacta del motor línea a línea: lambda 1.3·r³·1.1 /
+  1.2·(1/r)³·0.92 clampeada a [0.15,4] con poisson, tickets de
+  attributeGoals = max(1, round(weight[pos]·(0.6+med/100)·4)) con
+  weight POR 0.05/DEF 1/MED 3/DEL 6, y el rivalDigest real exportado
+  alimentado con la población entera de la liga simulada.
+- La plantilla.media de pcf7.db NO es evidencia de delta fino: mezcla
+  fallback 60 (48319 filas), sofifa y sofifa_curva, y los cracks de la
+  era 2000 salen planos en 60 por horneado de escaneo tardío (Eto'o
+  verificado). media_join tiene 1 sola fila — el join se horneó offline
+  en el ETL. Para desenlaces usar apps/goles/nivel de trayectoria, que
+  están completos.
+
+OJO trabajo paralelo sin commitear: la sesión de alineación/nombres
+reales SIGUE en el árbol (hunks ajenos en AGENTS.md, este documento,
+app.js, packboot.js, evolution.js, data.js, database.js, graphics.js,
+launcher.js, staffface.js, styles.css, index.html, alipro.html y la
+veintena de harnesses adaptados). La escenificación del commit sigue
+siendo selectiva por hunk; no arrastrar ni una línea ajena ni scratch
+(`tools/_*`, `nul`, `public/_preview_nuevo.html`).
+
+---
+
 ## RELEVO — SLICE 25 IMPLEMENTADO Y VERIFICADO (2026-12-13)
 
 ESTADO EN UNA LÍNEA: el slice 25 del tronco mundo-vivo —la conversión

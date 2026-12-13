@@ -779,10 +779,22 @@ PCF.league = (() => {
     return S;
   }
 
-  /* Noticias y movimientos se guardan como plantilla + datos y se traducen al mostrarlos. */
+  /* Noticias y movimientos se guardan como plantilla + datos y se traducen al mostrarlos.
+     El tope del diario es 80 desde la higiene de 2026-12-13: el 40 original
+     de la integración se dimensionó para el verano quieto de entonces y los
+     slices 10-25 llenaron el arranque de textura honesta (mercado interior,
+     cesiones y sus desenlaces, contratos, staff, brotes, conversiones) —
+     censo estático del verano completo 6..65 noticias y medición viva del
+     arco Madrid de doble temporada en tools/visual con la sonda del propio
+     harness. Con 40 las noticias sembradas primero (retiradas y debuts —
+     los hitos de cantera del slice 2, que el diseño manda anunciar uno a
+     uno) caían truncadas del diario exactamente en los veranos ricos, con
+     la frontera flaky según el censo vivo de la corrida. 80 cubre el peor
+     verano honesto con margen y el diario sigue siendo una ventana rodante
+     acotada; la pinta es una lista con scroll sin sensibilidad al largo. */
   function addNews(key, params = {}, cat = 'Liga') {
     S.news.unshift({ played: S.results.length, key, params, cat });
-    S.news = S.news.slice(0, 40);
+    S.news = S.news.slice(0, 80);
     S.unread++;
   }
 
