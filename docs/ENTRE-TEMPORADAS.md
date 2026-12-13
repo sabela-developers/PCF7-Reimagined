@@ -2909,6 +2909,217 @@ quiera jugar sueltas.
     anteriores apagan explícitamente `winterFn` para medir su slice sin
     confundirla con la ventana nueva.
 
+- **Slice 14 — La renovación de contratos como decisión del jugador
+  (superficie UI, no motor) — MEDICIÓN EJECUTADA Y DISEÑO CERRADO
+  (2026-12-13 madrugada II, la primera deuda viva del epílogo §7:
+  «la renovación de contratos de empleados como decisión del jugador —
+  hoy es automática — y la misma decisión para JUGADORES al expirar su
+  contrato — hoy la decide el veredicto determinista; el estado ya está
+  para cuando la UI la quiera consumir»). MEDICIÓN PRIMERO ejecutada con
+  el instrumento versionado `tools/visual/mide-renovaciones.mjs` (sonda
+  de la pipeline real de evolución — no toca el juego) + inventario
+  honesto de las superficies verificado en el código. DISEÑO CERRADO
+  documentado aquí ANTES de implementar, según el protocolo del tronco:
+  esta tanda no lleva NI UNA línea de motor.
+
+  Medición ejecutada (cifras del instrumento, La Liga 2000/01, 6 veranos
+  de carrera con la evolution.js viva — envejecer por curva, retiradas,
+  traspasos IA y cesiones reales; fichaje sintético de recambio solo para
+  no sesgar el volumen a la baja, simplificación documentada en la
+  cabecera de la sonda):
+  · **El volumen de decisiones es de ~7 contratos de jugador por
+    temporada** (44 en el Málaga y 42 en el Real Madrid en 6 veranos —
+    7.3 y 7.0/año), más **~2.7 contratos de empleado** (Monte Carlo de
+    300 carreras × 8 años sobre 8 puestos, arranque ri(2,4) y renovación
+    ri(2,3) como la automática actual: media global 2.73, p90 de 5-6 en
+    los años pico). Total: ~10 eventos contractuales/temporada — la
+    cifra que dimensiona la superficie: suficiente para que una pantalla
+    de verano tipo muro de decisiones fuera pesada, perfectamente
+    manejable repartida durante la temporada.
+  · **La distribución no es plana**: el verano 1 apenas tiene 1-2
+    expiraciones (los contratos mínimos son de 1-2 años y solo los
+    veteranos firman tan corto) y el grueso llega del verano 2 en
+    adelante (picos de 8-11). La superficie tiene una temporada entera
+    de rodaje antes de morder — textura amable de arranque, no muro.
+  · **Las salidas de frustración existen y son el corazón de la
+    feature**: el veredicto automático deja marchar libres a jugadores
+    que el usuario plausiblemente querría conservar — medido con nombre:
+    Pedro Munitis (med 81, 28 años) y Francisco Pavón (med 80, 23 años)
+    se marchan libres del Real Madrid en el verano 2003 sin que nadie
+    pregunte. Son 2 de 7 salidas en el Madrid en 6 años (el resto,
+    veteranos de final de ciclo y prescindibles — correcto) y 0 de 10
+    en el Málaga (plantilla más llana: el veredicto acierta más). La
+    frecuencia es baja pero el impacto es máximo: perder gratis al
+    canterano de 23 años que estás formando es exactamente la herida
+    que esta superficie existe para cerrar.
+  · **El coste de renovar es dinero real y creciente**: revalúo a
+    mercado medido — la renovación de Iker Casillas en 2004 cuesta
+    +5.4/sem (el juvenil que creció cobra su mejora de golpe), la media
+    de ese verano en el Madrid es +1.27/sem por renovación; los
+    veteranos en declive renuevan a la baja (deltas negativos en 2005-
+    2006 — honestidad simétrica). Consecuencia de diseño directa: el
+    botón de renovar TIENE que enseñar el sueldo nuevo antes de firmar
+    — ocultarlo sería la mentira de siempre.
+  · **Renovar pronto es más barato que renovar tarde** (emergente del
+    modelo, verificado en las cifras): el revalúo se hace con la media
+    del momento de la firma — el jugador en crecimiento firmado en
+    marzo cuesta menos que el mismo jugador firmado en junio tras su
+    temporada de desarrollo. Es la textura real de los clubes (atar
+    temprano al talento) y premia la atención del usuario sin regalar
+    nada: el sobrecoste se paga desde la semana de la firma.
+
+  Inventario honesto de superficies (verificado en el código):
+  · **Las fichas ya enseñan el contrato**: la ficha de la alineación
+    trasplantada pinta `contractEnd` y el sueldo real (app.js seedAliPro,
+    ladrillo del slice 9); la ficha del manager lee el mismo dato. La
+    tabla de Plantilla NO tiene columna de contrato — hueco exacto para
+    la visibilidad pasiva.
+  · **No existe NINGÚN precedente de decisión reactiva en el juego**:
+    las noticias del diario son lectura muerta (no accionables), las
+    superficies de decisión actuales son de exploración (mercado,
+    candidatos de empleados, promoción de perlas) — el usuario busca y
+    elige, nunca responde. La renovación es la primera superficie del
+    tipo «responder a una situación que madura» — el diseño ancla en la
+    exploración proactiva (ficha/plantilla), no inventa un buzón nuevo.
+  · **El veredicto del verano es consumido dentro de continueSeason**
+    (packboot, post-evolución): cualquier decisión del usuario tiene que
+    estar tomada y persistida en el save ANTES de pulsar «terminar
+    temporada» — la arquitectura empuja a decidir durante la temporada,
+    nunca en una pantalla intermedia de verano que no existe.
+  · **La renovación automática de empleados NO es determinista** (2 +
+    Math.floor(Math.random()*2) en packboot) y NO revalúa el sueldo —
+    el empleado cobra lo del día de su fichaje toda la vida (subvención
+    invisible, la misma mentira que el slice 9 cerró para jugadores).
+  · **Despedir a un empleado cuesta indemnización (severance) y hoy es
+    la ÚNICA vía de cambiar de profesional**: no existe dejar expirar
+    el contrato — la salida gratis al final de contrato, la textura
+    real más común del banquillo, no está en el juego.
+  · **El estado del slice 9 ya está para consumir**: contractEnd y wage
+    cruzan bit a bit, las noticias de renovación/salida libre existen
+    traducidas en 7 idiomas y la gramática de determinismo por
+    identidad+año (`|ctry` / `|ctrx` / `|rnw`) es la casa.
+
+  DISEÑO CERRADO:
+  · **PRINCIPIO RECTOR — el default pasivo es exactamente el mundo de
+    hoy**: una carrera que nunca toca la superficie se comporta bit a
+    bit como ahora (veredicto determinista del verano para jugadores,
+    renovación automática para empleados). La superficie solo AÑADE
+    control: cero regresión por omisión, cero migración obligada.
+  · **El momento es durante la temporada, en el último año de
+    contrato** — no hay pantalla de verano. Un jugador es renovable
+    cuando `contractEnd === añoInicioTemporada + 1` (expira en el junio
+    que cierra la temporada en curso). Renovar antes no se puede en v1
+    (volumen medido: abrir dos años duplicaría el ruido; el último año
+    es la textura real del drama contractual). La decisión se persiste
+    en el save en el momento de tomarla — nada queda pendiente para la
+    transición.
+  · **La oferta de renovación es un gesto único y honesto**: el usuario
+    pulsa «Renovar contrato» en la ficha, ve ANTES de confirmar la
+    duración exacta (determinista: `yearsFor(med, age, pot, seed +
+    '|rnw|' + targetYear)` — la misma tirada que el verano, así que la
+    vista previa es la verdad) y el sueldo nuevo (revalúo a mercado
+    con la media/edad actuales, delta contra el actual). Al confirmar:
+    1) tirada de aceptación del jugador (abajo), 2) si acepta, el
+    contrato se firma EN VIVO: nuevo `contractEnd = targetYear + años`
+    y `wage` revaluado con efecto inmediato — la nómina sube (o baja)
+    desde la semana de la firma, no en verano: renovar pronto al
+    talento es más barato en media pero se empieza a pagar antes —
+    esa tensión ES la decisión.
+  · **El jugador tiene palabra — la aceptación no es un derecho**:
+    tirada determinista por identidad+año (semilla propia `'|rnw-dec|'`,
+    independiente del veredicto de verano) con probabilidad de rechazo
+    honesta del lado del jugador SOLAMENTE — los factores club-side del
+    exitPct viejo (el club no ofrece al prescindible, el club se desvive
+    por su estrella) desaparecen porque el club SÍ está ofreciendo:
+    base 6% (el que quiere aire nuevo existe), +12 si edad ≥ 33, +6 si
+    edad 30-32 (el veterano quiere elegir su final), −3 si edad ≤ 24,
+    acotada a [2, 30]. El factor de minutos (el suplente quemado quiere
+    salir — la textura más real de todas) queda DOCUMENTADO como
+    refinamiento futuro: en septiembre no hay minutos que medir y la
+    señal rica del slice 12 se hornea al final de temporada — v1 no
+    miente con ella a medias.
+  · **El rechazo se recuerda y es coherente**: si el jugador rechaza,
+    el save lo persiste (`contractRefusal: targetYear` en la ficha del
+    jugador — estado nuevo mínimo), la superficie muestra «no quiere
+    renovar — se marchará libre al terminar contrato», no se puede
+    reintentar esa temporada (una respuesta por jugador y temporada:
+    nada de granja de re-tiradas) y el verano lo respeta: la salida
+    libre es FORZOSA para ese jugador en continueSeason aunque el
+    veredicto determinista general hubiera renovado. Narra igual en el
+    diario — la gramática de salida libre ya existe.
+  · **El no-ofertado sigue el cauce de hoy bit a bit**: quien llega al
+    verano sin oferta del usuario comparece al veredicto determinista
+    del slice 9 EXACTAMENTE como ahora (el exitPct completo, club-side
+    incluido — es la política institucional del club cuando el míster
+    no se involucra, abstracción documentada). No hay flag de «dejar
+    libre» activo en v1 para jugadores: no ofrecer ya es la vía pasiva
+    de soltar, y la venta/transfer-list es deuda mayor documentada (el
+    juego no tiene venta de jugadores en ninguna parte).
+  · **Empleados: la misma superficie en su pantalla, invirtiendo el
+    default**. El empleado en último año (`contractYears === 1`) muestra
+    en su tarjeta de Empleados las dos decisiones: «Renovar» (duración
+    2-3 años — ahora DETERMINISTA por `hash(emp.id + '|ernw|' + año)`,
+    corrigiendo la aleatoriedad medida del inventario — y sueldo
+    revaluado a su nivel actual con la vista previa del coste) y «No
+    renovar» (toggle reversible). El default sin intervención sigue
+    siendo la renovación automática al expirar — pero ahora TODA
+    renovación de empleado, automática o manual, revalúa el sueldo a
+    su nivel presente (cierre de la subvención invisible medida en el
+    inventario; corrección económica honesta y acotada — los sueldos
+    de staff son pequeños y el crecimiento por nivel es lo que cuesta
+    retener al maestro que formaste, simétrico al juvenil del slice 9).
+    «No renovar» marcado: al expirar se marcha libre, SIN indemnización
+    — la primera vía de salida sin coste, la textura real del banquillo
+    que hoy no existe; el puesto queda vacante y el mercado de
+    candidatos responde como siempre. Incentivo correcto verificado en
+    diseño: como la automática TAMBIÉN revalúa, no intervenir no es
+    más barato que intervenir — la pasividad no prima.
+  · **Visibilidad pasiva — la superficie se anuncia sola**: columna
+    «Contrato» en la tabla de Plantilla (el año, marcado cuando es el
+    último) + una noticia de pretemporada en el diario («N jugadores
+    entran en su último año de contrato» — factual, gramática de la
+    casa, 7 idiomas) + el estado visible en la ficha. La ficha de la
+    alineación trasplantada ya pinta el año — el control de renovación
+    vive en la ficha del manager y en Plantilla; la alineación es
+    territorio de la línea de pantallas y solo consume el mismo estado.
+  · **Determinismo total verificable**: duración, aceptación y coste son
+    funciones puras de identidad+año+estado — reproducibles desde el
+    harness con las mismas entradas, sin azar de sesión. El único
+    estado nuevo persistido es `contractRefusal` (jugador, sparse) y el
+    toggle `noRenew` (empleado, sparse) — migración cero: ausencia =
+    nunca intervenido.
+  · **Lo que NO es v1 (documentado, no implementar)**: factor de
+    minutos en la aceptación (necesita la señal de temporada jugada —
+    refinamiento futuro honesto), renovación anticipada a 2+ años,
+    negociación salarial con prima sobre mercado (el jugador difícil
+    que pide más — hoy la curva es la única gramática), cláusula de
+    rescisión (sigue el hueco de la ficha en guion), venta/
+    transfer-list de jugadores (deuda mayor), ofertas de renovación
+    DESDE la cantera o hacia cedidos (la pieza 2 de cesiones aún no
+    tiene superficie — cuando llegue, consume este mismo estado),
+    respuesta de empleados con rechazo (los profesionales del club no
+    se niegan a seguir en v1 — su mercado de candidatos ya modela la
+    rotación).
+
+  Verificación cuando se implemente (harness propio
+  `tools/visual/smoke-renovaciones.mjs`): arranque sin superficie en
+  jugadores no-renovables (control negativo — fuera de último año no
+  hay botón), vista previa exacta de duración+coste contra la gramática
+  determinista, firma en vivo con contractEnd/wage nuevos y nómina
+  movida en la semana, aceptación y rechazo forzados por cirugía de
+  semilla reproducibles, rechazo persistente que FUERZA la salida libre
+  en la transición aunque el veredicto general renueve (la pieza
+  delicada), no-ofertado con veredicto idéntico al mundo sin superficie
+  (regresión pasiva bit a bit), empleado renovado con revalúo, «no
+  renovar» con salida libre sin indemnización y vacante, automática
+  revaluada igual que la manual, noticias en los idiomas vivos, save/
+  load bit a bit del estado nuevo.
+
+  IMPLEMENTACIÓN: pendiente — superficie de UI, territorio compartido
+  con la línea de pantallas (la ficha del manager y Plantilla son de
+  app.js; coordinar con el repaso visual de alineación en curso).
+
+'''
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
