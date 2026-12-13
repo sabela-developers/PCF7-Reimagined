@@ -17,9 +17,9 @@
         mismas cesiones y misma firma del mundo
       · cuarentena del club del usuario en las dos direcciones (ni origen
         ni destino en 10 veranos)
-      · salud reportada: la conversión emergente a traspaso contra la
-        referencia real del 12.1% — el que vuelve y no cabe lo vende el
-        mercado del slice 10, sin modelar nada (EMERGE)
+      · salud reportada: la conversión a traspaso contra la referencia
+        real del 12.1% — desde el slice 25 combina la conversión explícita
+        del destino con la venta ordinaria del mercado interior
 
    B) CABLEADO END-TO-END (navegador — Madrid 2000/01, dos temporadas):
       · control negativo de arranque: sin cesiones en el payload inicial
@@ -157,12 +157,12 @@ const firma = r => JSON.stringify({
 });
 check(firma(R) === firma(R2), 'determinismo bit a bit en node: dos corridas de la misma oráculo, mismas cesiones y mismo mundo');
 
-/* salud: conversión emergente a traspaso (el que vuelve y no cabe lo vende
-   el mercado del slice 10 — sin modelar nada). Referencia real medida en
-   la SQLite: 12.1%. */
+/* salud: conversión a traspaso del que vuelve — desde el slice 25 la
+   pieza explícita del destino convive con la venta ordinaria del mercado
+   interior. Referencia real medida en la SQLite: 12.1%. */
 const tasa = R.conversiones.devueltos ? 100 * R.conversiones.vendidos / R.conversiones.devueltos : 0;
-console.log('  salud: ' + R.conversiones.vendidos + ' conversiones a traspaso de ' + R.conversiones.devueltos + ' devoluciones — tasa emergente ' + tasa.toFixed(1) + '% (referencia real 12.1%)');
-check(R.conversiones.vendidos > 0, 'la conversión a traspaso EXISTE como fenómeno emergente (' + R.conversiones.vendidos + ' casos — emerge del mercado, no se modela)');
+console.log('  salud: ' + R.conversiones.vendidos + ' conversiones a traspaso de ' + R.conversiones.devueltos + ' devoluciones — tasa compuesta ' + tasa.toFixed(1) + '% (referencia real 12.1%)');
+check(R.conversiones.vendidos > 0, 'la conversión a traspaso EXISTE como desenlace de la composición (' + R.conversiones.vendidos + ' casos — explícita del destino o venta ordinaria)');
 
 /* devolución verificada en la oráculo de un paso: el cedido del primer
    verano está en el destino en T+1 y vuelve al propietario en T+2 (o sale
@@ -180,7 +180,7 @@ if (prestamoControl) {
   const recedido = (oracle2pure.loans || []).some(m => (m.qid || m.name) === idCtl);
   const vendidoCtl = (oracle2pure.moves || []).some(m => (m.qid || m.name) === idCtl);
   check(k2 === prestamoControl.from || recedido || vendidoCtl || k2 !== prestamoControl.to,
-    'duración UNA temporada: en la T+2 el cedido ya NO está en el club de cesión (vuelve, se re-cede o se vende — ' + (k2 === prestamoControl.from ? 'de vuelta en el propietario' : recedido ? 're-cedido, la recesión en cadena emerge' : vendidoCtl ? 'vendido, la conversión emerge' : 'en ' + k2) + ')');
+    'duración UNA temporada: en la T+2 el cedido ya NO está en el club de cesión (vuelve, se re-cede o se vende — ' + (k2 === prestamoControl.from ? 'de vuelta en el propietario' : recedido ? 're-cedido, la recesión en cadena emerge' : vendidoCtl ? 'vendido o convertido en propiedad' : 'en ' + k2) + ')');
 }
 
 /* ================= B) cableado end-to-end ================= */
@@ -479,7 +479,8 @@ if (sujeto) {
     if (!(t3.teams || []).includes(clubEnOracle)) {
       ok('el club que la oráculo manda para el cedido está fuera de la liga viva de la T+2 (' + clubEnOracle + ') — rama invisible de la rotación, sin cicatriz en el índice');
     } else {
-      check(!!enGame, 'el cedido está en el club que la oráculo manda en la T+2 (' + clubEnOracle + (clubEnOracle === sujeto.from ? ' — DE VUELTA en el propietario tras la devolución' : clubEnOracle === sujeto.to ? ' — sigue en el destino??' : ' — movido por el mercado, la conversión emerge') + ')');
+      const convertidoSj = (oracle2.moves || []).some(m => (m.qid || m.name) === idSj && m.conversion);
+      check(!!enGame, 'el cedido está en el club que la oráculo manda en la T+2 (' + clubEnOracle + (clubEnOracle === sujeto.from ? ' — DE VUELTA en el propietario tras la devolución' : clubEnOracle === sujeto.to ? (convertidoSj ? ' — CONVERTIDO: el destino lo compra en propiedad (slice 25)' : ' — sigue en el destino??') : ' — movido por el mercado interior') + ')');
     }
     if (enGame) {
       check(enGame.med === enOr2.med,
@@ -494,8 +495,8 @@ if (sujeto) {
     /* el destino de la cesión era el club correcto en el momento de la
        modulación: control estructural del diseño — la devolución ocurre
        DESPUÉS de la modulación, así que en T+2 ya no está cedido */
-    check(clubEnOracle !== sujeto.to || (oracle2.loans || []).some(m => (m.qid || m.name) === idSj),
-      'la cesión duró UNA temporada: en la T+2 el jugador ya no está en el club de cesión salvo recesión en cadena (' + clubEnOracle + ')');
+    check(clubEnOracle !== sujeto.to || (oracle2.loans || []).some(m => (m.qid || m.name) === idSj) || (oracle2.moves || []).some(m => (m.qid || m.name) === idSj && m.conversion),
+      'la cesión duró UNA temporada: en la T+2 el jugador ya no está en el club de cesión salvo recesión en cadena o conversión explícita en propiedad (' + clubEnOracle + ')');
   }
 
   /* la memoria de rendimiento sigue viajando intacta con las dos temporadas */

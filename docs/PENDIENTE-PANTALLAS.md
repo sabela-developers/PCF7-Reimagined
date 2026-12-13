@@ -1,89 +1,89 @@
-## RELEVO — SLICE 24 IMPLEMENTADO Y VERIFICADO (2026-12-14)
+## RELEVO — SLICE 25 IMPLEMENTADO Y VERIFICADO (2026-12-13)
 
-ESTADO EN UNA LÍNEA: el slice 24 del tronco mundo-vivo —la opción de
-compra en las cesiones SALIENTES del usuario, primera de la cola del
-relevo y la pieza más invasiva documentada en §6 del slice 21: canal de
-dinero hacia el usuario a través de la transición más protección contra
-la herida pasiva— está IMPLEMENTADO al pie de la letra del diseño
-cerrado en §6 de docs/ENTRE-TEMPORADAS.md, verificado end-to-end con la
-batería completa en verde SIN ADAPTAR NI UN SOLO ORÁCULO y documentado
-en el epílogo §7. El Shawcross del mundo vivo ya existe: el destino se
-queda en propiedad al cedido que cuajó pagando el precio preacordado, y
-el usuario lo vio escrito en la cláusula antes de firmar la cesión. El
-commit va en esta misma tanda (ver `git log --oneline -3` al relevar).
+ESTADO EN UNA LÍNEA: el slice 25 del tronco mundo-vivo —la conversión
+de las cesiones IA-IA de la composición, la textura de verano invisible
+documentada en §6 del slice 21: el Eto'o/Hummels del mundo interior—
+está IMPLEMENTADO al pie de la letra del diseño cerrado en §6 de
+docs/ENTRE-TEMPORADAS.md, verificado end-to-end con la batería completa
+en verde SIN ADAPTAR NI UN SOLO ORÁCULO y documentado en el epílogo §7.
+El club destino ya se queda en propiedad al chico cedido que cuajó en
+el verano exacto del fin del préstamo; la operación es un movimiento
+real de la composición con precio informativo, nunca dinero IA-IA
+inventado. El commit va en esta misma tanda (ver `git log --oneline -3`
+al relevar).
 
 LO QUE QUEDA HECHO (protocolo completo: medición ejecutada primero
-—tools/visual/mide-cesiones-compra-saliente-real.py sobre pcf7.db en la
-perspectiva del propietario + tools/visual/mide-cesiones-compra-saliente.mjs
-node sobre la evolution.js viva, logs en artifacts/mide-cesiones-compra-saliente*.log—,
+—tools/visual/mide-cesiones-conversion-ia.mjs node sobre la evolution.js
+viva + evidencia real reutilizada de tools/visual/mide-cesiones-compra-saliente-real.py
+sobre pcf7.db, log final completo en artifacts/mide-cesiones-conversion-ia-finalmeasure.log—,
 diseño cerrado en §6 ANTES de tocar motor, implementación minimalista
 después):
-1. **La medición decidió la pieza y la regla**: la conversión joven
-   existe a magnitud EN LA DIRECCIÓN DEL JUEGO (las cesiones de ≤23 de
-   la era convierten al 7.1% en la bajada de división —la dirección
-   exacta del usuario de Primera—, 13.5% intra-primera), la frecuencia
-   honesta es la del verano excepcional (86% de los veranos con
-   conversión tienen exactamente una), la herida es de futbolista y no
-   de precio (el convertido juega mediana 23 partidos — Shawcross 20
-   United→Stoke 2007: 375 en propiedad; Ben Mee 332; Mikel San José
-   279) y la regla medida reproduce la era por construcción sin un
-   solo parámetro ajustado: 7.6% incondicional compuesto vs 7.1%
-   medido. La magnitud del canal es honesta: un ejercicio al precio
-   mediano 280 equivale al 40.7% del presupuesto mediano — el premio
-   del verano excepcional, no un goteo. El suelo 280 domina el 94.9%
-   — la opción era modesta porque el chico no estaba probado.
-2. **Implementación minimalista de la casa** — espejo exacto de la
-   gramática entrante del slice 21, cero gramática nueva en la
-   transición: (a) la opción nace en loanOffers() con la puerta hash
-   `|copts|` al 50% por identidad+año y el precio congelado
-   marketPriceFlat(med de HOY, semilla) — la gramática expuesta en la
-   API de packboot, cero réplicas; (b) LA PROTECCIÓN ES LA DECISIÓN
-   INFORMADA: la cláusula comparece en la ventana ANTES de aceptar —
-   aceptar es firmarla a sabiendas; (c) la marca loanOpt viaja en
-   S.loanOut → carry → desvío → payload.userLoans — cero estado
-   paralelo, save/load gratis, ausencia en legados = cesión seca;
-   (d) el ejercicio vive en la vuelta: loanfx +1 Y puerta hash del
-   destino `|optex|` al 40% — el jugador NO se re-injecta (la
-   absorción espejo de la compra entrante) y la venta viaja en
-   offseason.loanSales; (e) el dinero aplica en el arranque — suma al
-   presupuesto Y entra en caja por el ledger factual, espejo
-   simétrico de sign(), con la línea visible en Caja y la noticia del
-   diario con el precio en presentación de época; (f) no ejercer es
-   el default pasivo exacto: la vuelta de siempre sin una coma
-   tocada. 3 cadenas i18n nuevas en los 7 idiomas (la cuarta, la de
-   la ventana, ya existía del slice 21).
+1. **La medición decidió la pieza y corrigió su propio instrumento**:
+   la conversión joven existe a magnitud en la era (13.5% intra-primera,
+   7.1% en la bajada, 5.9% entre-no-primera; en el censo que toca La
+   Liga, 2.6 conversiones jóvenes/verano y 9.7% de las cesiones
+   jóvenes), el convertido juega mediana 23 partidos en la etapa en
+   propiedad y no hay columnas económicas: el precio solo puede ser la
+   tasación informativa de la casa. En la composición viva hay censo
+   honesto (8.3 cesiones IA-IA de verano/año con cuarentena de modesto,
+   8.6 con grande). El contrafactual pre-slice corregido deja la
+   conversión al destino en ruido o cero: 1/79 devoluciones (1.3%,
+   incidental) en Numancia y 0/83 (0%) en Madrid, frente a ventas a un
+   tercero del 10.1-10.8% y re-cesiones del 11.4-12.0%. OJO lección:
+   la primera versión del instrumento leía p.qid del runtime compacto,
+   pero el qid vive dentro de id; mine quedaba vacío y el invierno
+   medía un mundo demasiado permisivo. Todas las cifras del diseño son
+   las corregidas y el contrafactual se reconstruye con puerta 0/ganchos,
+   sin copia vieja del motor.
+2. **La puerta central es 12%, no una puerta inflada por ruido de
+   muestra**: los brazos 8/10/12/14/16/18% realizan 5.1/7.6/7.5/8.8/
+   8.5/13.4% en Numancia; con la cuarentena del grande la 12/14/16%
+   queda en 8.8/8.8/10.0%. El 12% implementado tiene tasa nominal dentro
+   del rango medido de la era y realiza una conversión cada verano o dos
+   (Numancia: 6 veranos sin ninguna, 2 con una, 2 con dos). El 18%
+   convertía casi todos los veranos y se leía como venta encubierta. La
+   textura deportiva sale correcta: rango mediano 2 en su demarcación,
+   100% de convertidos dentro de once+rotación del espejo, precio mediano
+   280 porque el chico no estaba probado al pactarse.
+3. **Implementación minimalista de la casa**: ctx.loans registra destino
+   además de propietario; en el verano del fin del préstamo, antes del
+   mercado ordinario, la puerta hash jugador+destino+año de la cesión
+   `|cnvia|` al 12% mueve físicamente al jugador al club de cesión con
+   dorsalHonesto si pasan las guardas posicionales del mercado. El
+   movimiento nace con conversion: 1, cuenta como venta real en
+   transfers.count/volume, sale del top ordinario para no duplicarse y
+   viaja en payload.offseason.loanConversions (count + hasta dos
+   individuales con precio marketPriceFlat). El convertido queda
+   protegido contra reventa y re-cesión solo en ese mismo verano. La
+   pieza forma parte del mercado interior de serie: apagar/sustituir
+   ctx.marketFn la apaga/sustituye completa; loanFn recibe convertedIds
+   como cuarto argumento opcional. league.js pinta la agregada y hasta
+   dos individuales con precio en presentación de época; dos cadenas
+   i18n nuevas en los 7 idiomas.
 
 VERIFICACIÓN DE CIERRE (todo verde):
-- Harness propio `tools/visual/smoke-cesiones-compra-saliente.mjs` —
-  **49/49, 0 errores JS, dos corridas con los valores de la pieza bit
-  a bit** (la caja arrastrada varía entre corridas por el ruido de
-  temporada preexistente del motor — los resultados se simulan con
-  Math.random—; la pieza es exacta en cada corrida: caja =
-  career.money + precio al euro, presupuesto = startBudget + precio).
-  Escaneo previo de semillas en node eligiendo el arco: Real Zaragoza
-  2000/01 — Roberto Acuña (copts 34 · fx +1 · optex 11) EJERCE y se
-  queda en el Real Murcia por 280; Gary Sundgren (copts 45 · fx −1 ·
-  optex 32) es el control «no cuajó» natural. Puerta |copts| exacta
-  en la ventana, precio congelado exacto contra la recomputación
-  independiente (hashStr *131 replicada), cláusula visible antes de
-  aceptar, marca exacta en S.loanOut y horneada en el payload,
-  ejercicio exacto (fuera de plantilla y userLoans, una sola venta
-  factual, línea de ledger, noticia en época, fila pintada en Caja),
-  tres controles negativos volviendo EXACTOS contra la oráculo loanfx
-  (fx −1 con opción, fx +1 con puerta optex fallida, cesión seca — el
-  mundo pre-slice bit a bit), sin metadatos transitorios en los
-  retornados, save/load bit a bit en los cuatro momentos, i18n vivo
-  en los 7 idiomas.
+- Harness propio `tools/visual/smoke-cesiones-conversion-ia.mjs` —
+  **67/67 y 60/60, 0 errores JS, en las dos corridas finales posteriores
+  a las aserciones de superficie**. La cohorte viva produjo 3 y 2
+  conversiones respectivamente y cada convertido añade sus aserciones
+  físicas; ambas corridas son exactas contra su propia oráculo viva.
+  Arco Real Madrid usuario 2000/01, dos temporadas jugadas. Escaneo
+  previo de semillas: Aldo Duscher (Deportivo→Villarreal, puerta 6) es
+  el sujeto robusto —conversión en 200/200 réplicas del estrés de
+  digest— y Yago Yao (puerta 17) el control negativo natural. Verificado:
+  conversión solo en el verano del fin del préstamo, count/top/precio
+  exactos del payload, transfers.count/volume la contabilizan sin
+  duplicar el top ordinario, presencia exactamente una vez en el índice
+  ligero del destino con pos/med correctas, dorsal no duplicado,
+  protección contra reventa y re-cesión, unicidad del mundo, control
+  negativo intacto, noticias en estado Y pintadas en la superficie real
+  del diario, save/load bit a bit, determinismo node bit a bit e i18n
+  vivo en los 7 idiomas.
 - Regresiones del área TODAS verdes sin adaptar oráculos:
   smoke-cesiones 43/43, smoke-cesiones-entrantes 56/56,
-  smoke-cesiones-usuario 64/64 (su aceptador Raúl pasa copts pero
-  tiene fx −1: vuelta bit a bit la de antes; la sublínea de la opción
-  en Cedidos conserva el literal «vuelve al final de la temporada» —
-  honesta y compatible con la aserción del hermano),
-  smoke-cesiones-segunda 61/61, smoke-cesiones-compra 63/63 con la
-  rama condicional verde (el conteo total varía en uno según la
-  presencia del Málaga en la élite — artefacto de conteo del
-  condicional documentado en el propio harness, ambas rutas verdes),
+  smoke-cesiones-usuario 64/64, smoke-cesiones-segunda 61/61,
+  smoke-cesiones-compra 63/63 con la rama condicional verde (artefacto
+  de conteo documentado intacto), smoke-cesiones-compra-saliente 49/49,
   smoke-cesiones-visibles 46/46, smoke-invierno 50/50, smoke-mercado
   51/51, smoke-yoyo 39/39, smoke-permanencia-segunda 54/54,
   smoke-entretemporada 13/13, smoke-entretemporada-multiple 28/28,
@@ -94,60 +94,46 @@ VERIFICACIÓN DE CIERRE (todo verde):
   limpios.
 
 OJO OPERATIVO del slice (lecciones para el siguiente):
-- **La oráculo de retorno replica toPackShape y la career_phase del
-  jugador real ES la del pack original cuando existe** — la cirugía
-  de edad de la elegibilidad no la toca. El harness hermano nunca lo
-  veía porque Raúl es joven natural (fase coincidente); aquí Sundgren
-  veterano con edad operada desviaba 60 vs 66 hasta recomputar la
-  fase desde el origen. Cualquier oráculo de evolución con sujetos de
-  edad operada tiene que mirar la fase del pack, no la edad viva.
-- **Los nombres sintéticos de los controles inyectados deben ser
-  únicos**: la búsqueda por tiradas sin exclusión encontró el mismo
-  nombre para dos controles (ambos predicados los cumplía el mismo
-  índice) y la conciliación los hizo indistinguibles — la premisa del
-  control seco falló en la primera corrida por colisión, no por el
-  motor.
-- **El escaneo previo de semillas en node elige el arco**: las tres
-  puertas (copts 50% × fx +1 30% × optex 40% ≈ 6% por jugador) hacen
-  que no todo club tenga sujeto de ejercicio natural; escanear la
-  semilla antes de escribir el harness ahorra el callejón. Zaragoza:
-  3 ejercicios + 6 controles naturales; Madrid: 1 ejercicio (César
-  Sánchez) pero su aceptador joven del harness hermano es Raúl —
-  fx −1, regresión bit a bit gratis por construcción.
-- La reproducibilidad bit a bit en harnesses de dos temporadas es de
-  LA PIEZA, no de la caja arrastrada: el motor simula resultados con
-  Math.random y la acumulación de taquilla/premios varía entre
-  corridas. La exactitud se aserta por corrida (caja = arrastrada +
-  precio al euro), no entre corridas — la familia entera de harnesses
-  de temporada convive así con el ruido.
+- **Los instrumentos de composición deben reproducir la conciliación
+  exacta de evolvePack**: el runtime compacto no lleva p.qid; hay que
+  extraer el qid de p.id. Un mine vacío no solo contamina la plantilla
+  manual — también vacía bannedIds del invierno y cambia el censo.
+- **Cuando la implementación ya está en producción, rule:null deja de
+  ser el mundo pre-slice**. El contrafactual honesto se reconstruye con
+  ganchos explícitos (puerta 0 + marketFn/loanFn sustitutos) porque la
+  semántica cerrada de los hooks apaga la conversión de serie.
+- **No calibrar la puerta nominal contra el ruido de una muestra hash
+  pequeña**: el censo de una década son ~80 devoluciones; la tasa
+  nominal tiene que vivir dentro de la banda medida de la era y la
+  realización se lee con frecuencia/textura, no como ajuste exacto de un
+  decimal.
+- **La cohorte del harness es viva**: las dos corridas finales produjeron
+  3 y 2 conversiones (67 y 60 PASS) porque el censo depende del digest y
+  de la composición exacta del checkout; la exactitud es contra la
+  oráculo de cada corrida, no un conteo fijo entre corridas.
 
 LA COLA DEL TRONCO MUNDO-VIVO tras este slice (orden del relevo):
-1. **Conversión de las cesiones IA-IA de la composición** — ahora
-   primera de la cola: la textura de verano invisible hoy documentada
-   en §6 del slice 21 (las cesiones entre clubes IA de la composición
-   no convierten nunca; en la era la conversión era el desenlace de
-   textura del mecanismo — la medición del slice 24 deja censo y
-   magnitud reutilizables: conversión joven 5.9-13.5% según dirección,
-   frecuencia de verano excepcional, la herida de futbolista). MEDIR
-   primero cuántas cesiones IA-IA salen en una composición viva y qué
-   textura honesta cabe sin inflar el payload.
-2. Candidatas documentadas en §6 del slice 22 si la cola las pide:
+1. **Candidatas documentadas en §6 del slice 22** — ahora primeras:
    evolución por el rendimiento visible de la cesión en vez del hash
-   loanfx (la señal real de la temporada cedida ya está en el índice —
-   gramática del slice 16, su propio slice medido), marca de «cedido»
-   en la superficie de partido/ficha (territorio app.js de la sesión
-   de pantallas).
-3. Higiene de oráculos (documentada desde el slice 23): smoke-carrera
-   — reconstruir el oráculo del presupuesto escalado contra el
-   descriptor estático de la composición, no contra la fuerza viva de
-   DATA.
-OJO: la sesión paralela de alineación/nombres reales sigue teniendo
-trabajo sin commitear en el árbol (alipro.html, app.js, data.js,
-database.js, evolution.js, graphics.js, launcher.js, staffface.js,
-styles.css, index.html, parte de packboot.js —LEGACY_CLUB_NAMES,
-restoreLegacyClubNames y comentarios—, la veintena de harnesses
-adaptados y parte de AGENTS.md/este documento). La escenificación de
-cualquier commit sigue siendo selectiva por hunk.
+   loanfx (la señal real de la temporada cedida ya está en el índice
+   ligero — gramática del slice 16, su propio slice medido) y la marca
+   de «cedido» en superficie (territorio app.js de la sesión de
+   pantallas). MEDIR primero si la evolución por rendimiento tiene censo
+   honesto y no duplica la modulación ya emergente.
+2. **Higiene de smoke-carrera** — reconstruir el oráculo del presupuesto
+   escalado contra el descriptor estático de la composición, no contra
+   la fuerza viva de DATA (documentada desde el slice 23). Cierra la
+   cola registrada del tronco.
+
+OJO trabajo paralelo sin commitear: la sesión de alineación/nombres
+reales SIGUE en el árbol (verificado al cerrar esta tanda: hunks ajenos
+en AGENTS.md, este documento, app.js, packboot.js, evolution.js,
+data.js, database.js, graphics.js, launcher.js, staffface.js, styles.css,
+index.html y la veintena de harnesses adaptados). La escenificación del
+commit del slice 25 sigue siendo selectiva por hunk; no arrastrar ni una
+línea ajena ni scratch (`tools/_*`, `nul`, `public/_preview_nuevo.html`).
+En Downloads sigue sin constar procesado el drop `deepseek_html_20261213_b24db1.html`
+detectado en la tanda anterior: revisarlo al abrir la siguiente sesión.
 
 ---
 

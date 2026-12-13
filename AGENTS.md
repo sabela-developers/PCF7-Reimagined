@@ -1024,6 +1024,39 @@ en  — leerlo antes de tocar el manager.
   arrastrada: el motor simula resultados con Math.random y la
   taquilla varía entre corridas — la exactitud se aserta por corrida
   (caja = arrastrada + precio al euro), no entre corridas.
+- `node tools/visual/smoke-cesiones-conversion-ia.mjs` — e2e del
+  SLICE 25 de ENTRE-TEMPORADAS (la CONVERSIÓN DE LAS CESIONES IA-IA
+  de la composición, 2026-12-13; medición y diseño en §6 del documento
+  con el instrumento `mide-cesiones-conversion-ia.mjs`; 67/67 y 60/60
+  PASS, 0 errores JS, en las dos corridas finales posteriores a las
+  aserciones de superficie — el conteo varía porque la cohorte viva de
+  la corrida produjo 3 y 2 conversiones y cada convertido añade sus
+  aserciones físicas; ambas son exactas contra la oráculo de su propia
+  corrida): el club destino se queda en propiedad al chico cedido que
+  cuajó mediante la puerta hash |cnvia| al 12% por jugador+destino+año
+  de la cesión, como primer acto del mercado interior del verano del fin
+  del préstamo. El arco es Real Madrid usuario 2000/01 con dos
+  temporadas jugadas; el escaneo previo de semillas fija a Aldo Duscher
+  (Deportivo→Villarreal, puerta 6) como sujeto robusto — comparece como
+  conversión en 200/200 réplicas del estrés de digest— y a Yago Yao
+  (puerta 17) como control negativo natural. Verificación
+  pre-registrada: la conversión solo comparece en el verano del fin del
+  préstamo (ausente en la T+1), count/top/precio exactos del payload
+  (`loanConversions` con hasta dos individuales y price
+  marketPriceFlat), transfers.count/volume la contabilizan como venta
+  real sin duplicarla en transfers.top, presencia exactamente una vez
+  en el índice ligero del destino con pos/med correctas, dorsal no
+  duplicado en la plantilla real compuesta, protección contra reventa
+  y re-cesión en el mismo verano, control negativo sin puerta intacto,
+  unicidad del mundo sin el duplicado preexistente de la semilla,
+  noticias agregada e individuales en el estado Y pintadas en la
+  superficie real del diario, save/load bit a bit, determinismo node
+  bit a bit e i18n vivo de las dos cadenas en los 7 idiomas. OJO
+  instrumento: el runtime compacto guarda el qid dentro de id, no en
+  p.qid; la primera versión del medidor dejaba mine vacío y el invierno
+  medía un mundo demasiado permisivo. Las cifras del diseño son las del
+  instrumento corregido, y el contrafactual pre-slice se reconstruye
+  con puerta 0/ganchos sin mantener una copia vieja del motor.
 - `node tools/visual/mide-cesiones-entrantes.mjs` — instrumento de
   medición del slice 17 (node sobre la evolution.js viva): para CADA
   club de la liga como usuario hipotético, la bolsa que comparecería

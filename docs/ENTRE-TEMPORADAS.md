@@ -5379,6 +5379,189 @@ quiera jugar sueltas.
     permanencia, entretemporada (4), grabación, fuerza-jugada,
     economia-segunda, economia-comercial; npm test, build, orphan-i18n.
 
+
+- **Slice 25 — La conversión de las cesiones IA-IA de la composición (la
+  textura de verano invisible documentada en el slice 21: las cesiones
+  entre clubes IA no tienen desenlace específico en el destino —
+  el Eto'o/Hummels del mundo interior): MEDICIÓN EJECUTADA Y DISEÑO
+  CERRADO (2026-12-13)**. Medición primero con el instrumento versionado
+  `tools/visual/mide-cesiones-conversion-ia.mjs` — log íntegro en
+  artifacts/mide-cesiones-conversion-ia-finalmeasure.log; bloque A de evidencia real
+  reutiliza la sonda versionada
+  `tools/visual/mide-cesiones-compra-saliente-real.py` sobre pcf7.db y
+  los bloques B/C/D recomputan la composición viva 2000/01→T+10 con la
+  evolution.js real, mercado de invierno incluido. La versión final del
+  instrumento corrige la conciliación del usuario en la composición manual:
+  el runtime compacto guarda el qid dentro de id, no en un campo qid; la
+  primera pasada lo dejaba fuera de mine y el invierno medía un mundo
+  demasiado permisivo. Las cifras de este diseño son las corregidas. El
+  contrafactual pre-slice se reconstruye con puerta 0 y los ganchos del
+  mercado —sin mantener una copia vieja del motor—.
+
+  Medición real (bloque A — la era en pcf7.db):
+  · **La conversión joven existe a magnitud en la dirección del mecanismo**:
+    intra-primera 13.5% (381/2815), bajada de división 7.1%, entre-no-
+    primera 5.9%; en el censo que toca La Liga, 46 conversiones jóvenes en
+    18 veranos (2.6/verano, 9.7% de 26.3 cesiones jóvenes/verano). El
+    convertido juega mediana 23 partidos/temporada en la etapa en propiedad
+    — mecanismo de futbolista, no papel.
+  · **La frecuencia es de textura, no de exacción**: en la perspectiva del
+    propietario el 86% de los veranos con conversión tienen exactamente una
+    y solo el 3% tres o más. En escala de liga la textura honesta es una
+    conversión de verano recurrente pero minoritaria: la mayoría de las
+    cesiones vuelven, algunas se re-ceden y unas pocas se quedan.
+  · La fuente no tiene columnas económicas (Q0 del slice 21), así que no
+    hay fee medible que replicar; el precio de la conversión solo puede ser
+    la tasación informativa de la casa, como en cualquier traspaso IA.
+
+  Medición del mundo del juego (bloques B/C — arcos Numancia y Real Madrid
+  como usuarios, la cuarentena en las dos direcciones):
+  · **Sí hay censo honesto**: en el contrafactual pre-slice corregido las
+    cesiones IA-IA de verano salen a 8.3 por año con la cuarentena de un
+    modesto y 8.6 con la de un grande (series 10/4/7/6/7/6/6/11/13/9/12 y
+    11/4/8/6/6/8/8/13/8/11/12), dentro de la banda ya cerrada del slice 13.
+    Son movimientos reales de la composición, no noticias huérfanas.
+  · **La conversión al club de cesión NO emerge a tasa honesta hoy**: solo
+    1/79 devoluciones (1.3%) acaba vendida incidentalmente al club de cesión
+    en el arco Numancia y 0/83 (0%) en el arco Madrid. Lo que sí emerge es
+    otra cosa: venta a un tercero en 10.1-10.8%, re-cesión en 11.4-12.0% y
+    vuelta al propietario en 75.9-77.2%. Es decir, el mercado interior ya
+    castiga al que vuelve sin hueco, pero el desenlace específico de la era
+    —el destino se queda al que cuajó— es cero o ruido.
+  · **El invierno no es censo de esta pieza**: 19-21 cesiones intra-liga y
+    27-33 externas de invierno en 11 pasos son sombra de media temporada y
+    vuelven dentro del mismo paso; no hay propiedad que convertir ni ventana
+    de verano posterior. Quedan fuera por construcción.
+  · **El mercado interior IA no mueve dinero real** — verificado en la
+    gramática viva: evolution.js mueve fichas; packboot tasa con
+    marketPriceFlat solo para noticias y volumen agregado. Ningún club IA
+    tiene caja, presupuesto ni ledger. Una conversión IA-IA honesta tiene
+    que seguir exactamente esa gramática: movimiento real en la composición
+    y precio informativo en superficie, nunca contabilidad inventada.
+
+  Medición de brazos (bloque D — puerta hash de conversión preacordada al
+  volver, con las guardas posicionales del mercado y protección contra
+  reventa/re-cesión en el mismo verano):
+  · La puerta 8/10/12/14/16/18% produce conversiones compuestas 5.1/7.6/
+    7.5/8.8/8.5/13.4% en el arco Numancia; con la cuarentena del grande la
+    puerta 12/14/16% queda en 8.8/8.8/10.0%. El valor central elegido es
+    **12%**: su tasa nominal vive dentro del rango medido de la era
+    (5.9-13.5% según dirección; 9.7% en el censo que toca La Liga) y su
+    realización de la primera década queda en 7.5-8.8% — textura honesta
+    sin perseguir el ruido de una muestra hash de 80 devoluciones. El 18%
+    llega al 13.4% realizado y convierte casi todos los veranos: ya se lee
+    como venta encubierta, no como el desenlace minoritario del préstamo.
+  · El volumen resultante es la textura buscada: una conversión cada
+    verano o dos de liga, no una exacción anual. En el arco Numancia de la
+    puerta 12% la distribución es 6 veranos sin ninguna, 2 con una y 2 con
+    dos; en el arco Madrid la conversión total incluye además las dos
+    incidentales del mercado ordinario y queda en 8.8%. Es visible en el
+    diario sin convertir la cesión en trampa.
+  · Las guardas del mercado no bloquearon ninguna puerta del brazo 12% en
+    el arco medido —el jugador ya había encajado para jugar en el destino—
+    y la textura deportiva es correcta: el 100% de los convertidos entraría
+    en once+rotación del espejo posicional del destino (rango mediano 2 en
+    su demarcación; 83.3% entraría incluso en el once). El precio tasado
+    mediano cae en el suelo 280 de la gramática plana, como en las opciones
+    del usuario: el chico no estaba probado cuando se pactó.
+  · Sin protección explícita aparece la contradicción de convertir y
+    re-ceder en el mismo verano; la medición la detectó en la primera pasada
+    de los brazos y el diseño la cierra. La reproducibilidad node del brazo
+    12% es bit a bit idéntica en dos corridas.
+
+  DISEÑO CERRADO v1 — implementación minimalista de la casa: cambiar el
+  desenlace dentro de la transición ya existente, nunca inventar una segunda
+  economía ni estado persistido:
+
+  · **El registro derivable de cedidos recuerda el destino, no solo el
+    propietario**: `ctx.loans` guarda `{ owner, to }` al crear cada cesión
+    de verano. Sigue siendo derivable bit a bit en cada recomposición y no
+    viaja al payload — cero estado nuevo, cero migración. Entradas de
+    instrumentos antiguos sin `to` degradan a no conversión, exactamente
+    como hoy.
+  · **La conversión vive en el verano del fin del préstamo, antes del
+    mercado interior ordinario**: cuando evolveStep devuelve los cedidos
+    del paso, cada identidad recuperada tiene su propietario y el club donde
+    jugó cedida. Si el destino existe en la composición y la puerta
+    `EV.hash(id + '|cnvia|' + destino + '|' + añoDeLaCesión) % 100 < 12`
+    —añoDeLaCesión = year−1 en el paso de vuelta; jugador+destino+verano,
+    espacio de tirada propio— ejerce la opción preacordada abstracta. La
+    decisión es determinista y recomponer n pasos la reproduce bit a bit.
+  · **El movimiento respeta las guardas físicas del mercado interior**: el
+    propietario no rompe su suelo posicional y el destino no supera el hueco
+    TARGET+2 de la demarcación; dorsal honesto al llegar. Si el usuario
+    fichó al jugador o la unicidad lo sacó del mundo, la conversión no
+    ocurre — la conciliación del usuario manda siempre.
+  · **Protección del desenlace, medida por la contradicción detectada**: el
+    convertido entra en el mismo conjunto de protegidos del verano que los
+    debutantes para el mercado interior —no puede ser revendido en el mismo
+    verano— y loanPass recibe esa misma protección para no re-cederlo en la
+    misma ventana. La protección dura solo ese verano: en invierno o en
+    veranos posteriores el jugador vive ya con la gramática normal de cualquier
+    futbolista en propiedad.
+  · **La conversión es un traspaso más de la composición**: se añade a la
+    lista `moves` del paso con marca factual `conversion: 1`, antes de los
+    movimientos del mercado ordinario. Cuenta en el volumen y en la tasación
+    agregada del mercado porque eso es exactamente lo que es —una venta—;
+    no tiene tratamiento económico especial. El dinero IA-IA sigue sin moverse:
+    marketPriceFlat es presentación para el diario, como en los slices 10-11.
+  · **Los ganchos de medición conservan su semántica**: la conversión forma
+    parte del mercado interior permanente de serie. Un `ctx.marketFn` nulo o
+    sustituto sigue apagando/sustituyendo ese mercado completo en instrumentos
+    históricos; un `ctx.loanFn` sustituto recibe la protección como cuarto
+    argumento opcional pero no se le impone. El juego real, que nunca usa
+    esos ganchos, corre la gramática completa.
+  · **La textura visible cabe sin inflar el payload**: no hay una segunda
+    bolsa ni un objeto por jugador persistido. `payload.offseason.loanConversions`
+    viaja solo cuando hubo conversiones, con `count` y hasta dos individuales
+    tasados (`name/from/to/med/price`) —la frecuencia medida hace innecesario
+    un canal mayor—. `payload.offseason.transfers.count/volume` las incluye
+    como ventas reales, pero `transfers.top` las excluye para no duplicar la
+    misma noticia con dos redacciones distintas.
+  · **El diario cuenta la conversión como lo que es**: una agregada de volumen
+    («{n} cedidos se quedan en propiedad…») y hasta dos individuales con
+    precio en presentación de época («{name} se queda en propiedad en el
+    {to} tras cuajar cedido: el club paga {p} millones al {from}.»), categoría
+    Liga. Dos cadenas nuevas en los 7 idiomas del patrón. Las devoluciones
+    simples siguen sin ser noticia, como la norma silenciosa de la casa.
+  · **Lo que NO es v1** (documentado, no implementar): conversión de cesiones
+    de invierno (son sombra intratemporada), conversión desde/hacia clubes
+    sintéticos de ascensos (no existen en la composición), opciones visibles
+    al concertar la cesión IA (la superficie no necesita esa carga: el mundo
+    la revela al ejercerse), dependencia del rendimiento medido en la liga del
+    usuario (la señal no existe para toda la composición y convertirla en
+    requisito rompería el censo; la gramática de encaje ya garantiza que el
+    chico fue a jugar), dinero real de clubes IA, fee de cesión (sin censo en
+    la fuente), protección eterna del convertido, y cualquier efecto sobre las
+    cesiones del usuario —sus opciones ya son las de los slices 21/24.
+  · **Verificación pre-registrada para el harness** (harness propio
+    `tools/visual/smoke-cesiones-conversion-ia.mjs`, dos temporadas jugadas
+    y dos transiciones): (1) exploración node de la evolution.js viva para
+    fijar el sujeto natural del arco elegido — la primera conversión de la
+    cohorte 2001 en 2002— y control negativo de una cesión sin puerta; (2)
+    en la transición a la T+1 la cesión existe y NO hay loanConversions en
+    el payload; (3) en la transición a la T+2 el sujeto está exactamente una
+    vez en el mundo y en la plantilla del club de cesión, nunca en la del
+    propietario, con dorsal no duplicado; (4) el movimiento comparece en
+    `moves`/mercado con `conversion: 1` y el convertido no aparece vendido
+    ni re-cedido de nuevo en ese mismo verano; (5) los controles negativos
+    reproducen el mundo anterior bit a bit: la cesión sin puerta vuelve o
+    sigue el desenlace de la oráculo sin conversión explícita; (6)
+    `payload.offseason.loanConversions` lleva count y hasta dos individuales
+    exactos contra la oráculo — nombre, clubes, media y price marketPriceFlat—,
+    `transfers.count/volume` las incluye y `transfers.top` no las duplica;
+    (7) el diario muestra la agregada y la individual con el precio en
+    presentación de época, categoría Liga; (8) save/load bit a bit durante la
+    temporada de la cesión y tras la conversión — cero estado transitorio en
+    el save; (9) unicidad del mundo compuesto intacta y determinismo bit a bit
+    en node; (10) i18n vivo de las dos cadenas en los 7 idiomas sin huérfanas;
+    (11) regresiones del área verdes: la familia completa de cesiones (las
+    7 previas más este harness), invierno, mercado, yoyo, permanencia,
+    entretemporada (4), grabación, fuerza-jugada, economia-segunda,
+    economia-comercial; npm test, build, orphan-i18n. smoke-cesiones debe
+    reconocer la conversión explícita como desenlace legítimo — no se
+    debilita la oráculo: sigue exigiendo el club exacto de la composición.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -6002,6 +6185,98 @@ smoke-cesiones-compra 63/63 con la rama condicional verde (el conteo
 total varía en uno según la presencia del Málaga en la élite compuesta
 — artefacto de conteo del condicional ya documentado en el propio
 harness, ambas rutas verdes), smoke-cesiones-visibles 46/46,
+smoke-invierno 50/50, smoke-mercado 51/51, smoke-yoyo 39/39,
+smoke-permanencia-segunda 54/54, smoke-entretemporada 13/13,
+smoke-entretemporada-multiple 28/28, smoke-entretemporada-ascensos
+40/40, smoke-entretemporada-cantera 24/24, smoke-grabacion verde,
+smoke-fuerza-jugada 23/23, smoke-economia-segunda 25/25,
+smoke-economia-comercial 24/24 y smoke-i18n-economia verde; npm test
+18/18, build y orphan-i18n limpios.
+
+
+ La conversión de las cesiones IA-IA de la composición
+quedó IMPLEMENTADA el 2026-12-13 con el slice 25 — la textura de
+verano invisible documentada en §6 del slice 21: el Eto'o/Hummels
+del mundo interior, el desenlace específico que el mercado ordinario
+no producía. MEDICIÓN (tools/visual/mide-cesiones-conversion-ia.mjs,
+log final completo en artifacts/mide-cesiones-conversion-ia-finalmeasure.log,
+reutilizando la sonda real del slice 24 sobre pcf7.db): la conversión
+joven existe a magnitud en la era —13.5% intra-primera, 7.1% en la
+bajada y 5.9% entre-no-primera; en el censo que toca La Liga, 2.6
+conversiones por verano y 9.7% de las cesiones jóvenes—, el convertido
+juega mediana 23 partidos en la etapa en propiedad (mecanismo de
+futbolista, no papel) y la fuente no tiene columnas económicas: no hay
+fee honesto que replicar. En la composición viva hay censo honesto —
+8.3 cesiones IA-IA de verano por año con la cuarentena de un modesto y
+8.6 con la de un grande— y el contrafactual pre-slice corregido deja la
+conversión al destino en ruido o cero: 1/79 devoluciones (1.3%, una
+venta incidental) en el arco Numancia y 0/83 (0%) en el arco Madrid,
+frente a ventas a un tercero del 10.1-10.8% y re-cesiones del
+11.4-12.0%. El mercado interior no mueve dinero real: solo mueve fichas
+y packboot las tasa para noticias/volumen, así que la conversión honesta
+tenía que ser movimiento real en la composición más precio informativo,
+nunca contabilidad IA inventada. La puerta 8/10/12/14/16/18% medida
+produce conversiones compuestas 5.1/7.6/7.5/8.8/8.5/13.4% en Numancia
+y la 12/14/16% queda en 8.8/8.8/10.0% con la cuarentena del grande; el
+valor implementado es el central 12%, cuya tasa nominal vive dentro del
+rango medido de la era sin perseguir el ruido de una muestra hash de 80
+devoluciones. En la primera década realiza una conversión cada verano o
+dos —distribución Numancia 6 veranos sin ninguna, 2 con una y 2 con
+dos— y la textura deportiva es correcta: rango mediano 2 en su
+demarcación, el 100% de los convertidos entraría en once+rotación del
+espejo del destino y el precio mediano cae en el suelo 280 porque el
+chico no estaba probado cuando se pactó. IMPLEMENTACIÓN minimalista de
+la casa, dentro de la transición ya existente y sin estado persistido:
+ctx.loans registra ahora destino además de propietario (derivable como
+todo el hilo), la conversión corre como primer acto del mercado
+interior del verano del fin del préstamo —solo cesiones de verano,
+destino distinto del propietario y jugador realmente de vuelta—, la
+puerta es hash jugador+destino+año de la cesión |cnvia| al 12%, las
+guardas posicionales del mercado protegen suelo del origen y hueco del
+destino, el dorsal se reasigna con dorsalHonesto, el movimiento nace
+con conversion: 1 y el convertido queda protegido contra reventa y
+re-cesión solo en ese mismo mercado. Forma parte del mercado interior
+de serie: un gancho que apaga o sustituye ctx.marketFn apaga/sustituye
+la conversión completa, y un loanFn sustituto recibe convertedIds como
+cuarto argumento opcional. En packboot las conversiones cuentan en
+transfers.count/volume porque son ventas reales, salen del top
+ordinario para no duplicarse y viajan en el payload pequeño
+offseason.loanConversions (count + hasta dos individuales con precio
+marketPriceFlat); league.js pinta la agregada y hasta dos individuales
+con precio en presentación de época, y las dos cadenas viven en los 7
+idiomas. Harness propio
+tools/visual/smoke-cesiones-conversion-ia.mjs — 67/67 y 60/60, 0
+errores JS, en las dos corridas finales posteriores a las aserciones
+de superficie: la cohorte viva produjo 3 y 2 conversiones
+respectivamente y cada convertido añade sus aserciones físicas, así
+que el conteo varía con el censo de la corrida; ambas corridas son
+exactas contra su propia oráculo viva. El escaneo previo de semillas
+fija el arco Real Madrid usuario 2000/01 y el sujeto robusto Aldo
+Duscher (Deportivo→Villarreal, puerta 6, conversión en 200/200
+réplicas del estrés de digest), con Yago Yao (puerta 17) de control
+negativo natural. Verificación pre-registrada entera: conversión solo
+en el verano del fin del préstamo, count/top/precio exactos del
+payload, contabilización como venta real sin duplicar el top ordinario,
+presencia exactamente una vez en el índice ligero del destino, dorsal
+honesto, protección contra reventa y re-cesión, unicidad del mundo,
+control negativo sin puerta intacto, noticias en estado Y pintadas en
+la superficie real del diario, save/load bit a bit, determinismo node
+bit a bit e i18n vivo. Lección registrada importante del instrumento:
+el runtime compacto guarda el qid dentro de id, no en un campo qid —
+la primera versión del medidor dejaba mine vacío, los jugadores reales
+del usuario seguían indebidamente en la composición manual y no
+alimentaban bannedIds del invierno; todas las cifras del diseño se
+corrigieron con la extracción exacta de evolvePack y el contrafactual
+pre-slice se reconstruyó con puerta 0/ganchos sin mantener una copia
+vieja del motor. Lección de calibración: no perseguir el ruido de la
+muestra hash de una década subiendo la puerta nominal — el 18% llegaba
+al 13.4% realizado y convertía casi todos los veranos, venta encubierta
+más que desenlace minoritario del préstamo. Regresiones del área TODAS
+verdes sin adaptar oráculos: smoke-cesiones 43/43,
+smoke-cesiones-entrantes 56/56, smoke-cesiones-usuario 64/64,
+smoke-cesiones-segunda 61/61, smoke-cesiones-compra 63/63 con la rama
+condicional verde (su artefacto de conteo documentado sigue intacto),
+smoke-cesiones-compra-saliente 49/49, smoke-cesiones-visibles 46/46,
 smoke-invierno 50/50, smoke-mercado 51/51, smoke-yoyo 39/39,
 smoke-permanencia-segunda 54/54, smoke-entretemporada 13/13,
 smoke-entretemporada-multiple 28/28, smoke-entretemporada-ascensos

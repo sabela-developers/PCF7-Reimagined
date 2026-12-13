@@ -646,6 +646,25 @@ PCF.league = (() => {
           { name: x.name, to: x.to, from: x.from }, 'Liga');
       });
     }
+    /* Las conversiones de cesiones IA-IA (slice 25): el destino se queda
+       en propiedad al chico que cuajó. Son ventas reales —ya están en el
+       volumen agregado del mercado— pero se cuentan con su redacción
+       propia para que la textura del préstamo convertido sea visible.
+       El precio es la tasación informativa de la casa en presentación de
+       época: ningún dinero IA-IA se mueve de verdad. */
+    if (D.offseason && D.offseason.loanConversions) {
+      const cv = D.offseason.loanConversions;
+      const moneyOf = v => (window.PCF && PCF.mgr && PCF.mgr.get('euros'))
+        ? Math.round(v * PCF.moneyEraK() / 166.386 * 10) / 10
+        : fmt(Math.round(v * PCF.moneyEraK()));
+      if (cv.count > 0) {
+        addNews('{n} cedidos se quedan en propiedad en los clubes donde jugaban.', { n: cv.count }, 'Liga');
+      }
+      (cv.top || []).slice().reverse().forEach(x => {
+        addNews('{name} se queda en propiedad en el {to} tras cuajar cedido: el club paga {p} millones al {from}.',
+          { name: x.name, to: x.to, from: x.from, p: moneyOf(x.price || 0) }, 'Liga');
+      });
+    }
     /* Los brotes y estancamientos del verano (slice 12): SOLO los ±2 —
          el grueso silencioso de la modulación por rendimiento se nota en
          las medias del mercado y de la base de datos, no en el diario.

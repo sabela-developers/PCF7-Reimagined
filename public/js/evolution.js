@@ -764,7 +764,7 @@ PCF.evolution.pack = (() => {
     return { ...p, shirt: libre };
   }
 
-  /* loanPass(clubs, year, userClubKey) — UN verano de cesiones nuevas,
+  /* loanPass(clubs, year, userClubKey, protIds) — UN verano de cesiones nuevas,
      último acto del paso (tras el mercado: la jerarquía real — el club
      primero vende al que no quiere y solo cede al que no cabe y no se
      vendió). Muta las plantillas in situ como transferMarket y devuelve
@@ -786,8 +786,11 @@ PCF.evolution.pack = (() => {
          su plantilla compuesta es irrelevante tras la conciliación y la
          vía del usuario es la pieza 2 (territorio de pantallas). Los
          clubes sintéticos de ascensos quedan fuera estructuralmente:
-         no existen dentro de la composición (viven en el payload). */
-  function loanPass(clubs, year, userClubKey) {
+         no existen dentro de la composición (viven en el payload).
+       protIds es opcional y solo muerde en el verano de una conversión
+       IA-IA: el convertido no puede salir re-cedido en la misma ventana
+       en que el destino lo compra (slice 25). */
+  function loanPass(clubs, year, userClubKey, protIds) {
     const keyOf = c => c.club_qid || c.club_wikipedia_title;
     const medOf = p => Math.round((p.pcf || {}).media || 60);
     const idOf = p => p.qid || p.name;
@@ -810,6 +813,7 @@ PCF.evolution.pack = (() => {
       (c.squad || []).forEach(p => {
         const edad = ageOf(p);
         if (edad < 18 || edad > 23) return;
+        if (protIds && protIds.has(idOf(p))) return;       // convertido este verano: el destino se lo queda en propiedad
         if (bandaCes(p, grupos[p.position] || [], medOf) === 'titular') return;   // el que juega no se cede
         const h = EV.hash(idOf(p) + '|ces|' + year) % 100;
         if (h < 35) cand.push({ p, from: key, med: medOf(p), ord: EV.hash(idOf(p) + '|ceo|' + year) });
@@ -1359,8 +1363,9 @@ PCF.evolution.pack = (() => {
        a mitad de temporada, legados) se caen honestas: sin señal, sin
        ajuste. Sin digest para el año: curva pura, exactamente el
        comportamiento de siempre.
-     · ctx.loans (slice 13): Map vivo del registro de cedidos —
-       id (qid||name) → { owner }. Lo crea evolvePack vacío al abrir la
+     · ctx.loans (slice 13; con destino desde el slice 25): Map vivo del
+       registro de cedidos — id (qid||name) → { owner, to }. Lo crea
+       evolvePack vacío al abrir la
        composición y el paso lo muta en sitio: las devoluciones lo
        vacían tras la modulación (antes del mercado) y las cesiones
        nuevas lo rellenan como último acto. Es derivable, nunca
@@ -1501,14 +1506,14 @@ PCF.evolution.pack = (() => {
        modulación es la pieza delicada: el digest se resuelve por clave
        club|short cuando el jugador aún está en el club donde jugó la
        temporada (arriba, en el envejecimiento) — el cedido modula en el
-       destino y vuelve al propietario a tiempo de ser elegible para el
-       mercado: la conversión a traspaso de la realidad (12.1% medido)
-       EMERGE sola, sin modelar nada. El registro vive en ctx.loans
-       (hilo de la composición — derivable, nunca persistido: como todo
-       es determinista bit a bit, las cesiones de cada paso se
+       destino y vuelve al propietario en el punto exacto del verano en
+       que la conversión y el mercado deciden su futuro. El registro vive
+       en ctx.loans (hilo de la composición — derivable, nunca persistido:
+       como todo es determinista bit a bit, las cesiones de cada paso se
        recomputan solas en cada recomposición). Duración UNA temporada:
        lo cedido en el paso anterior vuelve en este. */
     const loans = (ctx && ctx.loans) || new Map();
+    const returnedLoans = [];
     if (loans.size) {
       const porKey = {};
       clubs.forEach(c => { porKey[c.club_qid || c.club_wikipedia_title] = c; });
@@ -1520,6 +1525,7 @@ PCF.evolution.pack = (() => {
           const id = p.qid || p.name;
           const reg = loans.get(id);
           if (!reg) { quedan.push(p); return; }
+          returnedLoans.push({ id, owner: reg.owner, to: reg.to || null });
           if (reg.owner === key) { loans.delete(id); quedan.push(p); return; }  // ya en casa (defensivo): entrada limpia
           const owner = porKey[reg.owner];
           if (owner) owner.squad.push(dorsalHonesto(p, owner.squad));
@@ -1546,16 +1552,58 @@ PCF.evolution.pack = (() => {
        siendo exacta — iterar el paso n veces reproduce el mismo mercado
        bit a bit. */
     const clubsOut = clubs;
+    /* Conversiones de las cesiones IA-IA (slice 25): el destino se queda
+       en propiedad al chico que cuajó, en el verano exacto del fin del
+       préstamo. Es el primer acto del mercado de verano —antes del
+       traspaso ordinario— y forma parte del mercado interior de serie:
+       los ganchos de medición que apagan o sustituyen ese mercado lo
+       apagan/sustituyen completo. La puerta es jugador+destino+año de
+       la cesión, determinista y derivable: nada viaja al payload. */
+    const conversionMoves = [];
+    const convertedIds = new Set();
+    const defaultMarket = !(ctx && (ctx.marketFn === null || typeof ctx.marketFn === 'function'));
+    if (defaultMarket && year != null && returnedLoans.length) {
+      const porKey = {};
+      clubsOut.forEach(c => { porKey[c.club_qid || c.club_wikipedia_title] = c; });
+      const FLOORC = { POR: 1, DEF: 4, MED: 4, DEL: 2 };
+      const TARGETC = { POR: 3, DEF: 7, MED: 8, DEL: 4 };
+      returnedLoans.forEach(r => {
+        if (!r.to || r.to === r.owner) return;
+        if (EV.hash(r.id + '|cnvia|' + r.to + '|' + (year - 1)) % 100 >= 12) return;
+        const src = porKey[r.owner];
+        const dst = porKey[r.to];
+        if (!src || !dst) return;
+        const ix = (src.squad || []).findIndex(p => (p.qid || p.name) === r.id);
+        if (ix < 0) return;   // la unicidad del usuario manda: no hay conversión fuera del mundo
+        const p = src.squad[ix];
+        const cntSrc = (src.squad || []).filter(x => x.position === p.position).length;
+        const cntDst = (dst.squad || []).filter(x => x.position === p.position).length;
+        if (cntSrc - 1 < (FLOORC[p.position] || 0)) return;
+        if (cntDst >= (TARGETC[p.position] || 99) + 2) return;
+        src.squad = src.squad.filter((_, j) => j !== ix);
+        const placed = dorsalHonesto(p, dst.squad || []);
+        dst.squad.push(placed);
+        convertedIds.add(r.id);
+        conversionMoves.push({
+          name: p.name, qid: p.qid || null, med: Math.round((p.pcf || {}).media || 60), age: p.age_in_season, pos: p.position,
+          from: r.owner, to: r.to,
+          fromName: src.club_name || r.owner, toName: dst.club_name || r.to,
+          conversion: 1,
+        });
+      });
+    }
     const protIds = new Set(debuts.map(d => d.qid || d.name));
+    convertedIds.forEach(id => protIds.add(id));
     /* Gancho de medición (instrumentación de la línea, sin efecto en el
        juego): ctx.marketFn === null apaga el mercado del paso y una
        función lo sustituye — los instrumentos de tools/visual/ miden
        variantes del mercado interior sobre la evolución viva sin tocar
        el motor. Sin la clave (siempre en el juego) corre el de serie. */
-    const moves = (ctx && ctx.marketFn === null) ? []
+    const marketMoves = (ctx && ctx.marketFn === null) ? []
       : (ctx && typeof ctx.marketFn === 'function')
         ? ctx.marketFn(clubsOut, year, userClubKey, protIds)
         : transferMarket(clubsOut, year, userClubKey, protIds);
+    const moves = defaultMarket ? conversionMoves.concat(marketMoves) : marketMoves;
     /* Las cesiones nuevas del verano (slice 13): ÚLTIMO acto del paso —
        el mercado se queda primero con los vendibles y la cesión recoge
        al que no cabe y no se vendió, la jerarquía real. Los movimientos
@@ -1566,9 +1614,9 @@ PCF.evolution.pack = (() => {
        miden sin tocar el motor. */
     const loanMoves = (ctx && ctx.loanFn === null) ? []
       : (ctx && typeof ctx.loanFn === 'function')
-        ? ctx.loanFn(clubsOut, year, userClubKey)
-        : loanPass(clubsOut, year, userClubKey);
-    loanMoves.forEach(m => loans.set(m.qid || m.name, { owner: m.from }));
+        ? ctx.loanFn(clubsOut, year, userClubKey, convertedIds)
+        : loanPass(clubsOut, year, userClubKey, convertedIds);
+    loanMoves.forEach(m => loans.set(m.qid || m.name, { owner: m.from, to: m.to }));
     return { pack: { ...pack, clubs: clubsOut }, retired, debuts, winterMoves, moves, loanMoves, loans };
   }
 

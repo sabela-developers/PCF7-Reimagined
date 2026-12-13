@@ -1739,8 +1739,12 @@ PCF.packboot = (() => {
         const tasados = iaMoves.map(m => ({ m, price: marketPriceFlat(m.med, m.qid || m.name) }));
         const volumen = tasados.reduce((a, x) => a + x.price, 0);
         const ordenados = tasados.slice().sort((a, b) => (b.m.med - a.m.med) || String(a.m.name).localeCompare(String(b.m.name)));
+        /* Las conversiones de cesiones IA-IA (slice 25) cuentan en el
+           volumen porque son ventas reales, pero salen del top ordinario:
+           tienen su propia redacción en loanConversions y no se duplican. */
+        const ordenadosMercado = ordenados.filter(x => !x.m.conversion);
         payload.offseason.transfers = {
-          top: ordenados.slice(0, 3).map(x => ({ name: displayName(x.m.name), from: aliasClub(x.m.fromName || ''), to: aliasClub(x.m.toName || ''), med: x.m.med, price: x.price })),
+          top: ordenadosMercado.slice(0, 3).map(x => ({ name: displayName(x.m.name), from: aliasClub(x.m.fromName || ''), to: aliasClub(x.m.toName || ''), med: x.m.med, price: x.price })),
           count: iaMoves.length,
           volume: volumen,
         };
@@ -1757,6 +1761,23 @@ PCF.packboot = (() => {
         payload.offseason.loans = {
           top: ordenadasL.slice(0, 2).filter(x => x.med >= 70).map(x => ({ name: displayName(x.name), from: aliasClub(x.fromName || ''), to: aliasClub(x.toName || ''), med: x.med })),
           count: iaLoans.length,
+        };
+      }
+      /* Las conversiones de cesiones IA-IA (slice 25): el destino se
+         queda en propiedad al chico que cuajó. Son ventas reales —ya
+         cuentan en transfers.count/volume— pero viajan aquí con su
+         redacción propia para no inflar el payload ni duplicar el top
+         ordinario del mercado. Precio tasado con la gramática plana:
+         presentación informativa, nunca dinero real de clubes IA. */
+      const iaConversions = iaMoves.filter(m => m.conversion);
+      if (iaConversions.length) {
+        const ordenadasC = iaConversions.slice().sort((a, b) => (b.med - a.med) || String(a.name).localeCompare(String(b.name)));
+        payload.offseason.loanConversions = {
+          top: ordenadasC.slice(0, 2).map(x => ({
+            name: displayName(x.name), from: aliasClub(x.fromName || ''), to: aliasClub(x.toName || ''), med: x.med,
+            price: marketPriceFlat(x.med, x.qid || x.name),
+          })),
+          count: iaConversions.length,
         };
       }
       /* Las noticias de brote y estancamiento (slice 12): SOLO los ±2 —
