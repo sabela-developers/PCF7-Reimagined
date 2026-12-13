@@ -393,6 +393,32 @@ PCF.evolution.reputation = (() => {
     return EV.hash(String(seed || 'x') + '|sign-dec|' + seasonYear) % 100;
   }
 
+  /* Consumidor de cesiones (slice 16): la voluntad del cedido, variante
+     del consumidor de fichajes con la fuerza del club destino como
+     entrada. NO se trasplanta la forma literal de signPct porque la
+     cesión no es un fichaje: el jugador no cambia de club para siempre
+     y su alternativa no es «seguir como estaba» sino «seguir sin jugar»
+     — la oferta solo existe con share < 0.30 y la medición real certifica
+     que el 93% de las cesiones intra-liga BAJA escalón y se aceptan: los
+     minutos dominan cualquier cálculo de prestigio (Eto'o al Mallorca,
+     David Silva al Celta). Base alta del que quiere jugar, modulada por
+     la calidad del destino centrada en la Segunda media (50). La fuerza
+     del club del usuario no entra: caer desde un grande pesa menos que
+     no jugar nunca, y en el grande las opciones de abrirse paso son
+     menores — las dos direcciones del argumento se cancelan (juicio de
+     diseño documentado en ENTRE-TEMPORADAS §6, no medible: las cesiones
+     rechazadas no dejan rastro en el dato). */
+  function loanPct(repDest) {
+    return clamp(88 + 1.5 * (repDest - 50), 5, 97);
+  }
+  /* La tirada determinista por identidad+temporada — una respuesta por
+     jugador y temporada, sin granja de re-tiradas (la disciplina de
+     |sign-dec|/|rnw-dec|). seasonYear es el año de inicio de la
+     temporada que se cierra cuando la oferta comparece. */
+  function loanRoll(seed, seasonYear) {
+    return EV.hash(String(seed || 'x') + '|loan-dec|' + seasonYear) % 100;
+  }
+
   /* Consumidor de renovaciones: factor sobre el refusalPct del slice 14.
      clamp(1 + (med − rep)/25, 0.5, 2) — el crack en club pequeño se quiere
      ir (×2 techo), el corriente en club grande se quiere quedar (×0.5). */
@@ -400,7 +426,7 @@ PCF.evolution.reputation = (() => {
     return clamp(1 + (med - rep) / 25, 0.5, 2);
   }
 
-  return { impl, compute, signPct, signRoll, renewalFactor, HALFLIFE, DELTA2 };
+  return { impl, compute, signPct, signRoll, loanPct, loanRoll, renewalFactor, HALFLIFE, DELTA2 };
 })();
 
 /* =========================================================================
@@ -2084,10 +2110,27 @@ PCF.evolution.pack = (() => {
     return out;
   }
 
+  /* userLoanAdj(seed, loanYear) — el ajuste de crecimiento de UNA
+     temporada de cesión del usuario (slice 16), determinista por
+     identidad+temporada de cesión con los parámetros medidos del diseño
+     cerrado en ENTRE-TEMPORADAS §6: +1 con p=0.30 (el cuartil alto real:
+     22 partidos, escalón +1), 0 con p=0.50 (la mediana: 13 partidos,
+     rotación — la curva sola), −1 con p=0.20 (la cesión que falla
+     existe: p25 juega 6 o menos). Nunca −2 (una cesión nunca es un año
+     en blanco — el fit de la oferta garantiza minutos) ni +2 en v1 (la
+     explosión exige evidencia de excelencia que la abstracción externa
+     no ve — límite documentado). Se consume inyectado en el userAdj de
+     la conciliación al volver: el efecto queda horneado en la media por
+     la misma gramática del slice 12, sin memoria nueva. */
+  function userLoanAdj(seed, loanYear) {
+    const roll = EV.hash(String(seed || 'x') + '|loanfx|' + loanYear) % 100;
+    return roll < 30 ? 1 : roll < 80 ? 0 : -1;
+  }
+
   return {
     evolvePack, evolveStep, transferMarket, loanPass, winterPass, strengthOfSquad, nextSeasonLabel, qidOf, indexPack, debutMed,
     initComposition, rotateComposition, namePoolOf, genSyntheticSquad, evolveSynSquads,
-    regenYouth, leaguePlayersForDigest, rivalDigest, userAdjustments,
+    regenYouth, leaguePlayersForDigest, rivalDigest, userAdjustments, userLoanAdj,
   };
 })();
 

@@ -123,6 +123,9 @@ PCF.packboot = (() => {
        inventados del data.js de emergencia. Los payloads legados sin la
        clave siguen cayendo al default como hasta ahora. */
     if (Array.isArray(p.segundaTeams)) D.segundaTeams = p.segundaTeams;
+    /* Los cedidos del usuario en curso (slice 16): la forma derive más
+       la metadata de la cesión — lectura en Plantilla, sin interacción. */
+    if (Array.isArray(p.userLoans)) D.userLoans = p.userLoans;
     if (Array.isArray(p.uefaTeams)) D.uefaTeams = p.uefaTeams;
     /* La división que juega el usuario esta temporada (slice 3 segunda
        mitad): 1 es la élite, 2 es el descenso. Sin la clave — arranques
@@ -1145,10 +1148,55 @@ PCF.packboot = (() => {
       const cosecha = cosecharRendimiento();
       const mdigest = { ...(prevPayload.mdigest || {}) };
       if (cosecha && targetYear) mdigest[targetYear] = cosecha.rival;
-      const evolved = PCF.evolution.pack.evolvePack(pack, runtimeSquad, booted.team, targetYear, youthPlus, steps, {
+      /* --------------------------------------------------------------
+         VUELTA DE CESIONES DEL USUARIO (slice 16): los cedidos del payload
+         anterior regresan AHORA — la cesión duraba UNA temporada. Se
+         re-inyectan en la conciliación de evolvePack como un jugador más
+         de la plantilla runtime: la misma gramática de siempre
+         (toPackShape con su curva real del índice + evolvePlayer) con el
+         ajuste de la cesión inyectado en el userAdj por id — la entrada
+         exacta del diseño medido: hash(seed|loanfx|añoDeLaCesión) →
+         +1/0/−1 (0.30/0.50/0.20), nunca −2 ni +2 en v1. Higiene cerrada
+         en el diseño: el id posicional se re-acuña para no colisionar
+         con los ids runtime vivos dentro de la conciliación (los qid son
+         únicos por unicidad y se conservan — el qid alimenta la curva);
+         el dorsal se reasigna honesto si su número quedó ocupado; y al
+         entrar en el input quedan cubiertos por mine/mineNames/taken en
+         TODA la recomposición de n pasos — la unicidad no los puede
+         reencarnar en una hornada sintética mientras estaban fuera. */
+      const EVP3 = PCF.evolution.pack;
+      const keyOfPl = entry => {
+        const m = /-[py]\d+$/.test(String((entry && entry.id) || '')) ? null : /Q\d+/.exec(String((entry && entry.id) || ''));
+        return (m && m[0]) ? 'q:' + m[0] : 'n:' + String((entry && (entry.raw || entry.name)) || '').toLowerCase();
+      };
+      const prevLoans = Array.isArray(prevPayload.userLoans) ? prevPayload.userLoans : [];
+      let squadInput = runtimeSquad || [];
+      let userAdjMerged = cosecha ? { ...cosecha.user } : null;
+      const returning = [];
+      if (prevLoans.length) {
+        const usedNums = new Set((runtimeSquad || []).map(pl => pl.num));
+        prevLoans.forEach((e, i) => {
+          if (!e || typeof e !== 'object') return;
+          const cp = { ...e };
+          delete cp.loanTo; delete cp.loanToName; delete cp.loanToStr; delete cp.loanYear;
+          const mq = /-[py]\d+$/.test(String(cp.id || '')) ? null : /Q\d+/.exec(String(cp.id || ''));
+          const qid = mq ? mq[0] : null;
+          if (!qid) cp.id = 'lr' + (targetYear || 0) + '-' + i;
+          if (usedNums.has(cp.num)) { let nn = 23; while (usedNums.has(nn)) nn++; cp.num = nn; }
+          usedNums.add(cp.num);
+          const loanYear = (typeof e.loanYear === 'number' && isFinite(e.loanYear)) ? e.loanYear : ((targetYear || 2002) - 1);
+          const seed = qid || String(cp.raw || cp.name || 'x');
+          const adj = EVP3.userLoanAdj ? EVP3.userLoanAdj(seed, loanYear) : 0;
+          if (!userAdjMerged) userAdjMerged = {};
+          userAdjMerged[cp.id] = adj;
+          returning.push({ key: keyOfPl(e), adj, toName: e.loanToName || '' });
+          squadInput = squadInput.concat([cp]);
+        });
+      }
+      const evolved = PCF.evolution.pack.evolvePack(pack, squadInput, booted.team, targetYear, youthPlus, steps, {
         extraTaken,
         digests: Object.keys(mdigest).length ? mdigest : null,
-        userAdj: cosecha ? cosecha.user : null,
+        userAdj: userAdjMerged,
         intlByYear,
       });
 
@@ -1293,6 +1341,63 @@ PCF.packboot = (() => {
         intl: intlByYear[targetYear] || null,
         seen: evolved.winterSeen || [],
       });
+      /* --------------------------------------------------------------
+         CESIONES DEL USUARIO (slice 16) — desvío de salida y noticia de
+         vuelta, las dos post-derive:
+         · SALIDA: los aceptados de la ventana (carry.loanOut, claves
+           estables qid/nombre — la decisión no es derivable porque la
+           bolsa rota con los ascensos) se apartan del squad del payload
+           a payload.userLoans con la forma derive EXACTA más la metadata
+           de la cesión — misma forma, cero invención. Ya evolucionaron
+           con toda la plantilla en el paso de cierre: su temporada
+           cerrada cuenta lo que contaba (la cesión no borra lo jugado).
+           Fuera de la plantilla no cobran del usuario — el destino
+           cubre la ficha, la economía queda sola por construcción. La
+           ventana de invierno no necesita guarda extra: se derivó con
+           ellos todavía en el squad, así que su qid ya está en
+           bannedIds (el internacional fichado y luego cedido no puede
+           re-entrar por la ventana). Limpieza honesta: la entrada sin
+           vivo en la plantilla se cae sin ruido.
+         · VUELTA: los retornantes re-inyectados arriba se buscan en el
+           squad nuevo por la misma clave estable y se anuncian con la
+           textura del desenlace (sin números — la media se ve en la
+           plantilla). Si no comparecen (defensivo: jamás debería, no
+           hay retirada a esas edades) no hay noticia — honesto.
+         -------------------------------------------------------------- */
+      let loanRetNews = null;
+      if (returning.length) {
+        const porClave = {};
+        (payload.squad || []).forEach(entry => { porClave[keyOfPl(entry)] = entry; });
+        const lr = [];
+        returning.forEach(r => {
+          const hit = porClave[r.key];
+          if (!hit) return;
+          lr.push({ name: hit.name, toName: r.toName, adj: r.adj });
+        });
+        if (lr.length) loanRetNews = lr;
+      }
+      const loanOutArr = (carry && Array.isArray(carry.loanOut)) ? carry.loanOut : [];
+      if (loanOutArr.length && Array.isArray(payload.squad)) {
+        const metaOut = {};
+        loanOutArr.forEach(x => { if (x && x.key) metaOut[x.key] = x; });
+        const keptSq = [], diverted = [];
+        payload.squad.forEach(entry => {
+          const mk = metaOut[keyOfPl(entry)];
+          if (mk) {
+            diverted.push({
+              ...entry,
+              loanTo: mk.to || null,
+              loanToName: mk.toName || '',
+              loanToStr: (typeof mk.toStr === 'number' && isFinite(mk.toStr)) ? mk.toStr : 0,
+              loanYear: (typeof mk.year === 'number' && isFinite(mk.year)) ? mk.year : targetYear,
+            });
+          } else keptSq.push(entry);
+        });
+        if (diverted.length) {
+          payload.squad = keptSq;
+          payload.userLoans = diverted;
+        }
+      }
       /* La verdad divergente viaja en el payload: la composición de la
          próxima transición parte de aquí, no del registro. */
       payload.comp = { primera: rot.primera, segunda: rot.segunda, div: rot.div, syn };
@@ -1320,6 +1425,10 @@ PCF.packboot = (() => {
           count: db.rivals.length + db.mine.length
         }
       };
+      /* Las vueltas de las cesiones del usuario (slice 16) viajan con el
+         diario del verano: league.js las anuncia al arrancar con la
+         textura del desenlace. */
+      if (loanRetNews) payload.offseason.loanReturns = loanRetNews;
       /* El mercado interior del verano (slices 10-11): los traspasos IA
          entre clubes para el diario del arranque — los tres de mayor media
          individuales y la cifra agregada del mercado. Nombres displayName'd

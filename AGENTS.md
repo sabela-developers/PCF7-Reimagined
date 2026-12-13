@@ -714,6 +714,28 @@ en  — leerlo antes de tocar el manager.
   ya alcanza el pot (caso medido: Álvaro Novo, pot 75 en ambas
   oráculos) la modulación no tiene dónde morder y el control fino
   «media con digest difiere de curva pura» es vacío y falla en falso.
+- `node tools/visual/smoke-cesiones-usuario.mjs` — e2e de las CESIONES
+  DEL USUARIO (slice 16 de entre-temporadas, 2026-12-13; 64/64 PASS):
+  la ventana de verano al cerrar la temporada en la vista de directiva
+  (≤23 con share pj/jornadas < 0.30 y contrato con margen — el último
+  año NO es cedible), máximo 2 ofertas por potencial con destino
+  determinista de la bolsa real de Segunda, la voluntad del cedido con
+  la gramática loanPct/loanRoll (negativa persistida sin re-tirada),
+  toggle reversible, la ida fuera de plantilla y nómina en la
+  transición (payload.userLoans con la forma derive exacta + metadata),
+  la vuelta una temporada después con edad +2 y medias EXACTAS contra
+  la oráculo node con el ajuste loanfx inyectado en los tres signos
+  del hash (cirugía de semilla con retornantes sintéticos de nombre
+  controlado — ejercita el camino posicional sin qid), texturas del
+  desenlace, save/load bit a bit en los tres momentos e i18n vivo.
+  OJO harness: la ventana solo existe con la temporada terminada —
+  hay que simular completa antes (`while (!L.over) L.playNext()`); la
+  negativa es rara en grandes (pct 76-94%) — el escaneo de sujetos
+  cubre TODA la plantilla con cirugía de edad, no solo los jóvenes
+  naturales; el diario está capado a 40 entradas — las noticias se
+  verifican por la clave más reciente, no por el conteo; los dorsales
+  de la semilla no son únicos (Casillas/Ognjenović 25) — no exigir
+  unicidad global de dorsales.
 - `node tools/visual/smoke-invierno.mjs` — e2e del MERCADO DE INVIERNO
   (brazo C del §6 de ENTRE-TEMPORADAS implementado 2026-12-13
   madrugada; 50/50 PASS): ventana viva al cruzar la jornada

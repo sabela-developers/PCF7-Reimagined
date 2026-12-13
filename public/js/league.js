@@ -353,6 +353,18 @@ PCF.league = (() => {
          suba después, sin granja de re-intentos. Estado de temporada como
          `signed`: nace vacío y cruza el save/load dentro de la temporada. */
       signRefused: [],
+      /* Cesiones del usuario (slice 16): la ventana de decisión vive al
+         cerrar la temporada. loanOut son las cesiones ACEPTADAS — clave
+         estable + destino con nombre y fuerza + año — estado de verdad
+         porque la decisión no es derivable (la bolsa de destinos rota con
+         los ascensos); las consume packboot en la transición vía carry.
+         loanRefused son las negativas del jugador — sparse, una respuesta
+         por jugador y temporada como signRefused. Los dos nacen vacíos
+         cada temporada: la tirada lleva el año en la semilla y la ventana
+         anterior muere con su verano. Ausencia en legados = nunca
+         intervenido, migración cero. */
+      loanOut: [],
+      loanRefused: [],
       // juveniles de canteras ajenas fichados tras ojeo inferior — en la
       // primera temporada nace vacío; en las transiciones llega sembrado
       // por el payload (cruzaron el verano con el club, envejecidos +1)
@@ -655,6 +667,27 @@ PCF.league = (() => {
         ? '1 jugador entra en su último año de contrato: la renovación se decide desde su ficha.'
         : '{n} jugadores entran en su último año de contrato: la renovación se decide desde sus fichas.',
         { n: nUltimo }, 'Club');
+    }
+    /* Las cesiones del usuario (slice 16): la vuelta con la textura del
+       desenlace — sin números, la media ya se ve en la plantilla — y la
+       salida al arrancar la temporada de la cesión. Las devoluciones del
+       mundo no son noticia, pero estas son SUS jugadores: la casa cuenta
+       lo que al míster le importa. */
+    if (D.offseason && Array.isArray(D.offseason.loanReturns)) {
+      D.offseason.loanReturns.forEach(r => {
+        addNews(r.adj > 0
+          ? '{name} vuelve de su cesión en el {club} hecho un futbolista: los minutos le han sentado bien.'
+          : r.adj < 0
+            ? '{name} vuelve de su cesión en el {club} sin que la experiencia acabara de cuajar.'
+            : '{name} vuelve de su cesión en el {club} tras una temporada de rodaje.',
+          { name: r.name, club: r.toName }, 'Club');
+      });
+    }
+    if (Array.isArray(D.userLoans)) {
+      D.userLoans.forEach(x => {
+        addNews('{name} inicia su cesión en el {club}: el club confía en que vuelva hecho un futbolista.',
+          { name: x.name, club: x.loanToName }, 'Club');
+      });
     }
     /* La partida recién creada es la referencia de «nada que perder»: salir
        sin haber tocado nada no pide confirmación aunque no exista grabación.
@@ -1555,6 +1588,135 @@ PCF.league = (() => {
     delete p.contractRefusal;
     addNews('{name} renueva su contrato con el club hasta {y}.', { name: p.name, y: p.contractEnd }, 'Club');
     return true;
+  }
+
+  /* ---------- cesiones del usuario (slice 16) ----------
+     La pieza 2 del diseño de cesiones (ENTRE-TEMPORADAS §6): la vía de
+     minutos para las perlas que no caben. La ventana comparece AL CERRAR
+     la temporada (copas incluidas — el share de minutos ya es final) en
+     la vista de directiva; el destino es externo-abstracto con nombre
+     (la bolsa real de Segunda del payload) y la cesión dura UNA
+     temporada. Reglas cerradas del diseño reconciliado:
+     · candidato: ≤23 años, share pj/jornadas < 0.30 (las bandas −1/−2
+       de la escalera del slice 12 — el que objetivamente no juega),
+       contractEnd ≥ contractTargetYear()+2 (el contrato sigue vivo con
+       margen cuando vuelva: el jugador en último año NO es cedible —
+       primero se renueva con la superficie del slice 14, luego se cede);
+     · máximo 2 ofertas por verano, ordenadas por potencial;
+     · un destino determinista por jugador de la bolsa de Segunda —
+       estrictamente más débil que el club del usuario y con encaje para
+       JUGAR (repDest ≤ med+3, la lectura espejo del slice 13). Con el
+       usuario en Segunda la bolsa se invierte (son clubes de Primera):
+       no hay destinos válidos ni ofertas — degradación honesta
+       documentada, como en la composición;
+     · el cedido también decide (slice 15): tirada |loan-dec| contra
+       REP.loanPct(repDest) — los minutos dominan, la calidad del
+       destino modula. Una respuesta por jugador y temporada. */
+  function loanKeyOf(p) {
+    const s = String((p && p.id) || '');
+    const m = /-[py]\d+$/.test(s) ? null : /Q\d+/.exec(s);
+    return (m && m[0]) ? 'q:' + m[0] : 'n:' + String((p && (p.raw || p.name)) || '').toLowerCase();
+  }
+  function loanSeedOf(p) { return contractPackSeedOf(p); }
+  /* La bolsa válida para un jugador concreto: la misma para todos salvo
+     el encaje por media. El pool se ordena por id para que el índice del
+     hash sea estable contra cualquier reorden accidental del payload. */
+  function loanPoolFor(p, userStr) {
+    if (Number(D.div || 1) !== 1) return [];
+    const bag = Array.isArray(D.segundaTeams) ? D.segundaTeams : [];
+    return bag
+      .filter(tm => tm && typeof tm.strength === 'number' && tm.strength < userStr && tm.strength <= (p.med || 65) + 3)
+      .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  }
+  function loanDestFor(p, pool, seasonYear) {
+    if (!pool.length) return null;
+    const h = window.PCF && PCF.evolution ? PCF.evolution.hash : null;
+    const hv = h ? h(loanSeedOf(p) + '|loandest|' + seasonYear) : 0;
+    return pool[hv % pool.length];
+  }
+  /* Las ofertas vivas de la ventana. Solo comparecen con la temporada
+     terminada de verdad (L.over — copas incluidas) porque el share de
+     minutos es la señal y no es final antes. Cada entrada lleva el
+     estado de la decisión: pendiente, aceptada o negada por el jugador. */
+  function loanOffers() {
+    if (!S || !Array.isArray(S.squad) || !(S.ev >= EVENTS.length)) return [];
+    if (!Array.isArray(S.loanOut)) S.loanOut = [];
+    if (!Array.isArray(S.loanRefused)) S.loanRefused = [];
+    const jornadas = Math.max(1, (S.results || []).length);
+    const targetYear = contractTargetYear();
+    const seasonYear = parseInt(D.season, 10) || 2000;
+    const EVP = window.PCF && PCF.evolution && PCF.evolution.pack;
+    const userStr = EVP ? EVP.strengthOfSquad(S.squad) : 60;
+    const out = [];
+    S.squad.forEach(p => {
+      if (!p || p.age == null || p.age > 23) return;
+      const share = (statsOf(p.id).pj || 0) / jornadas;
+      if (share >= 0.30) return;
+      const end = (typeof p.contractEnd === 'number' && isFinite(p.contractEnd)) ? p.contractEnd : null;
+      if (end == null || end < targetYear + 2) return;   // último año o sin margen: no cedible
+      const key = loanKeyOf(p);
+      const pool = loanPoolFor(p, userStr);
+      if (!pool.length) return;
+      const dest = loanDestFor(p, pool, seasonYear);
+      if (!dest) return;
+      out.push({
+        id: p.id, key, name: p.name, pos: p.pos, med: p.med, age: p.age,
+        pot: p.potential || p.med, share,
+        destId: dest.id, destName: dest.name, destStr: dest.strength,
+        accepted: S.loanOut.some(x => x.key === key),
+        refused: S.loanRefused.includes(key),
+      });
+    });
+    /* Máximo 2 ofertas por verano, ordenadas por potencial — el juego
+       enseña la solución al estancamiento sin ahogar en ruido. Los
+       aceptados comparecen aunque se salgan del corte (su decisión ya
+       es verdad persistida). */
+    const aceptadas = out.filter(o => o.accepted);
+    const resto = out.filter(o => !o.accepted)
+      .sort((a, b) => (b.pot - a.pot) || (b.med - a.med) || String(a.name).localeCompare(String(b.name)));
+    return aceptadas.concat(resto.slice(0, Math.max(0, 2 - aceptadas.length)));
+  }
+  /* Aceptar o deshacer la cesión — toggle reversible mientras la ventana
+     está abierta (nada ha pasado todavía: el jugador sigue en la
+     plantilla hasta la transición). Al aceptar habla el jugador: tirada
+     determinista contra la gramática viva. Devuelve true|'refused'|false
+     como sign()/renewPlayer para que la UI narra lo que pasó. */
+  function loanToggle(id) {
+    if (!Array.isArray(S.loanOut)) S.loanOut = [];
+    if (!Array.isArray(S.loanRefused)) S.loanRefused = [];
+    const offer = loanOffers().find(o => o.id === id);
+    if (!offer) return false;
+    if (offer.accepted) {
+      S.loanOut = S.loanOut.filter(x => x.key !== offer.key);
+      return true;
+    }
+    if (offer.refused) return 'refused';
+    const REP = window.PCF && PCF.evolution && PCF.evolution.reputation;
+    if (REP) {
+      const seasonYear = parseInt(D.season, 10) || 2000;
+      const p = player(id);
+      const roll = REP.loanRoll(loanSeedOf(p), seasonYear);
+      const pct = REP.loanPct(offer.destStr);
+      if (roll >= pct) {
+        S.loanRefused.push(offer.key);
+        addNews('{name} no quiere salir cedido: prefiere quedarse a pelear por un puesto en el primer equipo.', { name: offer.name }, 'Club');
+        return 'refused';
+      }
+    }
+    S.loanOut.push({
+      key: offer.key, name: offer.name,
+      to: offer.destId, toName: offer.destName, toStr: offer.destStr,
+      year: contractTargetYear(),
+    });
+    addNews('{name} saldrá cedido al {club} al final de la temporada en busca de los minutos que no tenía aquí.', { name: offer.name, club: offer.destName }, 'Club');
+    return true;
+  }
+  /* Los cedidos en curso (lectura para la superficie): los transporta el
+     payload en D.userLoans durante la temporada de cesión — forma derive
+     más la metadata de la cesión. Fuera de esa temporada, vacío. Lectura
+     honesta sin estado: no hay interacción con ellos en v1. */
+  function userLoanList() {
+    return Array.isArray(D.userLoans) ? D.userLoans : [];
   }
 
   /* ---------- enfermería: lesiones, fisio y seguros ----------
@@ -3557,6 +3719,7 @@ PCF.league = (() => {
     playNext, gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
     renewalInfo, renewPlayer, contractTargetYear, reputationInfo,
+    loanOffers, loanToggle, userLoanList,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     courseCost, canEnrollCourse, enrollCourse, econCoef,
     visibleTransfers, scoutMed, scoutSpread, transferPrice, rivalScout, rivalSpread,

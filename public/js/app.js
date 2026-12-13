@@ -1639,6 +1639,31 @@
       <button class="modal__close alifam-close" data-action="close-screen" aria-label="${t('Cerrar')}" title="${t('Cerrar')}">×</button>
     </div>`;
 
+  /* El bloque de cedidos en curso en Plantilla (slice 16): lectura
+     honesta — nombre, destino y la vuelta segura al final de la
+     temporada. Sin ficha interactiva en v1: el cedido no entrena, no
+     juega y no cobra del club mientras está fuera. */
+  function cedidosHtml() {
+    if (!L.userLoanList) return '';
+    const list = L.userLoanList();
+    if (!list.length) return '';
+    const rows = list.map(x => `<div class="item"><div class="item__main">
+      <div class="item__title">${esc(x.name)} · ${t(POS[x.pos] || x.pos)} · ${x.med}</div>
+      <div class="item__sub">${t('Cedido en el {club} — vuelve al final de la temporada', { club: x.loanToName || '' })}</div></div></div>`).join('');
+    return `<div class="field" style="margin-top:14px"><span class="field__label">${t('Cedidos')}</span><div class="list">${rows}</div></div>`;
+  }
+
+  /* El aviso de la ventana de cesiones en el cierre (slice 16): nadie
+     pulsa «Jugar la temporada» sin saber que la ventana existe. Cuenta
+     las ofertas sin decidir — ni aceptadas ni negadas por el jugador —
+     porque ignorar es una decisión legítima (el default pasivo). */
+  function loansFinAviso() {
+    if (!L.loanOffers) return '';
+    const pendientes = L.loanOffers().filter(o => !o.accepted && !o.refused).length;
+    if (!pendientes) return '';
+    return `<p class="fin__next">${t('{n} jugadores podrían salir cedidos en busca de minutos: la ventana se cierra al pasar de temporada — decídelo en Decisiones.', { n: pendientes })}</p>`;
+  }
+
   const SECTIONS = {
     resultados() {
       const s = S();
@@ -2050,7 +2075,7 @@
             <td class="num med">${p.med}</td><td>${meter(p.moral)}</td><td>${meter(p.form)}</td>
             ${contractCell(p)}
             <td>${p.injured ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>` : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>` : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`}</td>
-          </tr>`).join('')}</tbody></table>`
+          </tr>`).join('')}</tbody></table>${cedidosHtml()}`
       };
     },
 
@@ -2583,8 +2608,36 @@
           </div>
           <div class="field"><span class="field__label">${t('Prima por victoria (por jugador)')}</span>
             <div class="seg">${[0, 1, 2, 3].map(b => `<button class="${s.bonus === b ? 'is-on' : ''}" data-action="bonus" data-arg="${b}">${b ? b + ' M' : t('Sin prima')}</button>`).join('')}</div>
-            <p class="note">${t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: s.bonus * 11 })}</p></div>`
+            <p class="note">${t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: s.bonus * 11 })}</p></div>
+          ${SECTIONS.loanOffersHtml ? SECTIONS.loanOffersHtml() : ''}`
       };
+    },
+
+    /* La ventana de cesiones del usuario (slice 16): comparece en la
+       vista de directiva solo al cerrar la temporada, cuando la
+       gramática viva ofrece salida a las perlas sin minutos. Aceptar es
+       toggle reversible mientras la ventana esta abierta; ignorar es
+       dejar morir la oferta — el default pasivo es el mundo de hoy. La
+       negativa del jugador se muestra con su textura, sin re-tirada. */
+    loanOffersHtml() {
+      if (!L.loanOffers) return '';
+      const offers = L.loanOffers();
+      if (!offers.length) return '';
+      const rows = offers.map(o => {
+        const pj = Math.round(o.share * (S().results || []).length);
+        const fichaTxt = `${esc(o.name)} · ${t(POS[o.pos] || o.pos)} · ${o.med} · ${t('{n} años', { n: o.age })}`;
+        const destTxt = t('{pj} partidos esta temporada — destino: {club}', { pj, club: o.destName });
+        const accion = o.refused
+          ? `<span class="status status--bad">${t('No quiere salir cedido')}</span>`
+          : o.accepted
+            ? `<button class="btn is-on" data-action="loan-toggle" data-arg="${o.id}">${t('Cedido — deshacer')}</button>`
+            : `<button class="btn btn--go" data-action="loan-toggle" data-arg="${o.id}">${t('Ceder')}</button>`;
+        return `<div class="item"><div class="item__main"><div class="item__title">${fichaTxt}</div>
+          <div class="item__sub">${esc(destTxt)}</div></div>${accion}</div>`;
+      }).join('');
+      return `<div class="field"><span class="field__label">${t('Cesiones de verano')}</span>
+        <p class="note">${t('Las perlas que no han tenido minutos pueden salir cedidas una temporada a un club donde sí jueguen. El destino cubre la ficha y el jugador vuelve al final de la próxima temporada.')}</p>
+        <div class="list">${rows}</div></div>`;
     },
 
     estadio() {
@@ -2768,6 +2821,7 @@
             <div class="match__actions"><button class="btn" data-open="clasificacion">${t('Ver clasificación')}</button>
             <button class="btn" data-action="next-season">${t('Jugar la {season}', { season: nextSeasonLabel() })}</button>
             <button class="btn btn--ghost" data-action="reset">${t('Repetir la temporada')}</button></div>
+            ${loansFinAviso()}
             <p class="fin__next">${t('El mundo seguirá girando: tu plantilla envejece un año, los veteranos cuelgan las botas y el mercado se regenera.')}</p></div>`
         };
       }
@@ -3424,7 +3478,11 @@
         tactics: s.tactics || null,
         formation: s.formation || null,
         xi: Array.isArray(s.xi) ? s.xi.slice() : null,
-        training: s.training || null
+        training: s.training || null,
+        /* Las cesiones aceptadas en la ventana de verano (slice 16):
+           claves estables + destino — el desvío del cedido fuera de la
+           plantilla corre en packboot con esta lista. */
+        loanOut: Array.isArray(s.loanOut) ? s.loanOut.slice() : null
       };
       PCF.packboot.continueSeason(L.state.squad, L.state.youthPlus, tablaFinal, snap, carry).then(ok => {
         if (!ok) toast(t('No se pudo cerrar la temporada — inténtalo de nuevo.'));
@@ -3627,6 +3685,15 @@
     },
     build(id) { if (L.buyUpgrade(id)) { Sound.save(); toast(t('Obras adjudicadas')); } refresh(); renderAll(); },
     bonus(b) { S().bonus = Number(b); Sound.click(); refresh(); },
+    /* El toggle de la cesión (slice 16): aceptar, deshacer o chocar con
+       la negativa del jugador — la gramática viva decide dentro de
+       loanToggle y el toast narra lo que pasó de verdad. */
+    'loan-toggle'(id) {
+      const r = L.loanToggle ? L.loanToggle(id) : false;
+      if (r === 'refused') toast(t('No quiere salir cedido: prefiere quedarse a pelear por un puesto.'));
+      Sound.click();
+      refresh();
+    },
     formation(f) {
       L.setFormation(f); selSlot = null; Sound.click(); refresh(); renderInfo();
     },

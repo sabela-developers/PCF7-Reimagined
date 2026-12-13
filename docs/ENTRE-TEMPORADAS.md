@@ -3515,7 +3515,232 @@ quiera jugar sueltas.
         superficie — territorio de la línea de alineación, registrado
         aquí para quien la retome.
 
-'''
+- **Slice 16 — Las cesiones del usuario (pieza 2 del diseño de cesiones)
+  — DISEÑO RECONCILIADO Y CERRADO (2026-12-13 madrugada VI)**. El modelo
+  quedó cerrado en el bloque del slice 13 («Pieza 2 — la vía del usuario»):
+  ofertas al cerrar la temporada para ≤23 con share < 0.30, máximo 2 por
+  verano ordenadas por potencial, destino externo-abstracto con nombre,
+  UNA temporada, crecimiento por hash +1/0/−1 (0.30/0.50/0.20) horneado
+  en rp.med por la gramática userAdjustments al volver, el destino cubre
+  la ficha, sin fee. Esta tanda lo RECONCILIA con las dos piezas que no
+  existían cuando se escribió y cierra los huecos que la reconciliación
+  deja — sin medición nueva porque los huecos no son de magnitud medible
+  (las tasas de negativa no existen en el dato real: las cesiones
+  rechazadas no dejan rastro en trayectoria; son juicio de diseño
+  documentado, exactamente como el refusalPct del slice 14):
+
+  · **Reconciliación con el slice 14 (contrato vivo del cedido)** —
+    REGLA CERRADA: el jugador en último año NO es cedible. La
+    elegibilidad exige `contractEnd ≥ contractTargetYear()+2` evaluada
+    en el momento de la oferta — el contrato tiene que seguir vivo con
+    margen cuando vuelva (el verano de vuelta es targetYear+1 y el
+    congelado exige contractEnd > targetYear+1). La respuesta del
+    diseño a «¿renueva antes de salir?» es la gramática viva, no otra
+    inventada: si el usuario quiere ceder a su perla en último año,
+    primero la renueva DURANTE la temporada con la superficie del slice
+    14 (que para eso existe) y entonces la oferta de cesión puede
+    llegar. El club no se expone a perderlo gratis en la cesión y el
+    jugador jamás vuelve con el contrato muerto a un veredicto pasivo
+    que el usuario no pudo influir — la herida que el slice 14 cerró
+    no se reabre por la puerta de atrás. Jugadores sin contractEnd
+    numérico (legados pre-slice 9 sin migrar): no elegibles —
+    conservador y honesto.
+  · **Reconciliación con el slice 15 (la voluntad del cedido)** —
+    CONSUMIDOR VARIANTE cerrado: el cedido también mira el destino
+    deportivo, con la fuerza del club destino como entrada — pero la
+    gramática de fichajes NO se puede trasplantar literal porque la
+    cesión no es un fichaje: el jugador no cambia de club para siempre
+    y su alternativa no es «seguir como estaba» sino «seguir sin
+    jugar» (la oferta solo existe con share < 0.30 — la escalera del
+    slice 12 ya certificó que se está pudriendo: −1/−2 por curva). La
+    medición real lo certifica: el 93% de las cesiones intra-liga
+    BAJA escalón y los jugadores las aceptan — los minutos dominan
+    cualquier cálculo de prestigio (Eto'o al Mallorca, David Silva al
+    Celta: nadie rechaza la vía de su carrera). Regla cerrada, juicio
+    documentado dentro de la forma de la casa:
+    `pctLoan = clamp(88 + 1.5·(repDest − 50), 5, 97)` — base alta del
+    que quiere jugar (la oferta solo existe porque no juega), modulada
+    por la calidad del destino centrada en la Segunda media (50): un
+    destino de Segunda fuerte (54) acepta al 94%, uno flojo (42) al
+    76%, la banda honesta 76-94% con la negativa de textura ~15%
+    determinista por identidad. La fuerza del club del usuario NO
+    entra: caer desde un grande pesa menos que no jugar nunca — y en
+    el grande sus opciones de abrirse paso son menores, así que las
+    dos direcciones del argumento se cancelan (documentado, no
+    escondido). El orgullo del crack tampoco castiga: la evidencia
+    dice que los Eto'o se van. Tirada `REP.loanRoll(seed, año)` con
+    semilla propia `|loan-dec|` — una respuesta por jugador y
+    temporada, sin granja de re-tiradas, misma disciplina que
+    |sign-dec|/|rnw-dec|. La negativa se persiste sparse en el save
+    (estado de temporada como signRefused) y mata la oferta de ese
+    verano — la superficie la muestra como «no quiere salir cedido».
+  · **Destinos — cerrado**: la bolsa real de Segunda del payload
+    (D.segundaTeams — clubes reales con nombre y fuerza, ya aliaseados
+    en pantalla), filtrada por encaje para JUGAR (repDest ≤ med+3 — la
+    lectura espejo del encaje del slice 13) y estrictamente más débil
+    que el club del usuario. Un solo destino determinista por jugador
+    (`hash(seed|loandest|año)` sobre el pool válido). CUARENTENA
+    ESPEJO de la realidad: cuando el usuario juega en Segunda la bolsa
+    se invierte (son clubes de Primera, más fuertes) — no hay destinos
+    válidos y no hay ofertas esa temporada. Es la degradación honesta
+    ya usada en la composición: un club de Segunda cedería a
+    categorías que el juego no modela. Ligas sin bolsa real de
+    Segunda (cerradas): igual, sin ofertas — documentado. Los
+    extranjeros abstractos quedan fuera de v1: la bolsa real nombrada
+    basta y en la era 2000 la cesión al extranjero del canterano
+    español era rareza, no textura.
+  · **Mecánica de ida y vuelta — cerrada contra la arquitectura viva**:
+    · *Ventana de decisión*: las ofertas comparecen al terminar la
+      temporada (L.over — copas incluidas: el share ya es final) en la
+      vista de directiva `decisiones()` — la opción (a) del diseño:
+      las cesiones son decisiones de verano de la casa. Aceptar es un
+      toggle reversible mientras la ventana está abierta (nada ha
+      pasado todavía); ignorar la oferta es dejarla morir — no hay
+      rechazo activo porque el default pasivo es exactamente el mundo
+      de hoy (principio rector del slice 14). Visibilidad: aviso en la
+      pantalla de cierre de temporada cuando hay ofertas sin decidir
+      — nadie pulsa «Nueva temporada» sin saber que la ventana existe.
+    · *Estado persistido, mínimo y honesto*: `S.loanOut` (las cesiones
+      aceptadas: clave estable qid/nombre + destino con nombre y
+      fuerza + año — la decisión no es derivable porque la bolsa rota
+      con los ascensos, así que es estado de verdad como la táctica)
+      y `S.loanRefused` (las negativas del jugador, sparse). Ausencia
+      = nunca intervenido: migración cero.
+    · *Ida en la transición*: el cedido evoluciona con TODA la
+      plantilla en el paso de cierre (su temporada T ya se jugó — su
+      ajuste de minutos de la cosecha le corresponde como a todos;
+      la cesión no borra lo que pasó) y DESPUÉS se desvía del squad
+      del payload a `payload.userLoans` (la forma derive exacta más la
+      metadata de la cesión — misma forma, cero invención). No está en
+      la plantilla de la temporada T+1: no cobra del usuario (el
+      destino cubre la ficha — la economía queda sola por
+      construcción), no juega, no entrena, no es convocable.
+    · *Vuelta en la transición siguiente*: los userLoans del payload
+      anterior se re-inyectan en la conciliación de evolvePack como un
+      jugador más de la plantilla runtime — la MISMA gramática de
+      siempre: toPackShape con su curva real del índice + evolvePlayer
+      con su ajuste — con el ajuste de la cesión inyectado en userAdj
+      por id: `hash(seed|loanfx|añoDeLaCesión) % 100` → <30: +1,
+      <80: 0, resto: −1 (los parámetros medidos del diseño: el cuartil
+      alto real juega 22 partidos y sube; la mediana rota; la cesión
+      que falla existe; nunca −2 — una cesión nunca es un año en
+      blanco — ni +2 en v1). El efecto queda horneado en la media como
+      cualquier ajuste del slice 12. Dorsal honesto al volver si su
+      número quedó ocupado. La unicidad de nombres queda cubierta en
+      TODA composición porque el retornante entra en el input de
+      evolvePack (mineNames/taken) — verificado en diseño contra la
+      recomposición de n pasos desde la semilla.
+    · *Durante la cesión*: bloque «cedidos» en Plantilla (nombre,
+      destino, vuelta al final de temporada) — lectura, sin ficha
+      interactiva en v1. Noticia factual al aceptar y al volver — la
+      de vuelta con textura del desenlace sin números (cuajó/no
+      cuajó). Los cedidos entran en bannedIds de la ventana de
+      invierno por qid: un internacional fichado y luego cedido no
+      puede re-entrar por la ventana mientras está fuera.
+    · *Lo que el cedido NO hace en v1 (documentado)*: no aparece en la
+      liga que el usuario juega aunque el destino fuera de ella (los
+      destinos son externos-abstractos por construcción — la cesión
+      intra-liga visible del usuario es la v2 documentada en el slice
+      13), no tiene ficha interactiva ni renovación durante la cesión
+      (la regla de elegibilidad contractual hace que nunca haga
+      falta), no re-cesa en cadena automáticamente (la recesión emerge
+      sola al volver: si sigue sin jugar, la oferta llegará otro
+      verano — la cadena real sin modelar nada).
+  · **Lo que NO es v1** (documentado, no implementar): cesiones hacia
+    el usuario (recibir cedidos — pieza hermana, otra superficie),
+    cesiones intra-liga del usuario visibles en la liga (v2 del slice
+    13), ofertas con el usuario en Segunda (degradación honesta
+    documentada arriba), destinos extranjeros, fees de cesión y
+    opciones de compra, cesiones de jugadores ≥24 (la vía de los
+    minutos es joven por diseño y por medición), renovación del cedido
+    durante la cesión (innecesaria por la regla de elegibilidad).
+  · **Verificación pre-registrada para el harness** (harness propio
+    `tools/visual/smoke-cesiones-usuario.mjs`): control negativo sin
+    ofertas con plantilla plena de minutos; ofertas al cerrar la
+    temporada exactas contra la gramática (≤23, share < 0.30,
+    contrato con margen, encaje) — incluido el control del último año
+    NO cedible y el renovado SÍ cedible; determinismo de destino y de
+    respuesta; negativa persistida sin re-tirada; aceptación con toggle
+    reversible; la transición saca al cedido de la plantilla (no cobra,
+    no convocable) con el resto intacto; la cesión no borra el ajuste
+    de minutos de la temporada cerrada; economía de ficha fuera de la
+    nómina; bloque de cedidos en Plantilla; la vuelta una temporada
+    después con la edad +2 y la media exacta de la oráculo node con el
+    ajuste loanfx inyectado (los tres signos del hash verificados por
+    cirugía de semilla); save/load bit a bit en los tres momentos
+    (ventana, cesión en curso, vuelta); bannedIds de invierno cubre al
+    cedido; noticias en diario; i18n vivo en los 7 idiomas; regresión
+    de los harnesses del área (renovaciones/contratos/entretemporada/
+    reputacion/cesiones) verde.
+
+  **REGISTRO DE IMPLEMENTACIÓN (2026-12-13 madrugada VII — IMPLEMENTADO
+  Y VERIFICADO end-to-end)**. La pieza 2 quedó implementada en la misma
+  tanda al pie del diseño cerrado arriba, sin desviación:
+
+  · *Gramática* (evolution.js): `loanPct(repDest) = clamp(88 +
+    1.5·(repDest − 50), 5, 97)` y `loanRoll(seed, seasonYear)` con la
+    semilla propia `|loan-dec|` en el objeto reputation, junto a los
+    consumidores de fichajes y renovaciones. `userLoanAdj(seed,
+    loanYear)` en la parte pack: `hash(seed|loanfx|loanYear) % 100` →
+    <30: +1, <80: 0, resto: −1 — horneado en la media por la entrada
+    userAdj de evolvePack, exactamente como los ajustes del slice 12.
+  · *Estado* (league.js): `S.loanOut` (aceptadas: clave estable
+    qid/nombre + destino con nombre y fuerza + año) y `S.loanRefused`
+    (negativas sparse) nacen vacíos por temporada en newState —
+    ausencia en legados = nunca intervenido, migración cero.
+    `loanOffers()` (la ventana: comparece solo con la temporada
+    terminada de verdad, L.over copas incluidas), `loanToggle()`
+    (aceptar/deshacer reversible, la tirada del jugador dentro con
+    noticia factual), `userLoanList()` (lectura de los cedidos en curso
+    desde D.userLoans).
+  · *Travesía* (packboot.js): la IDA — el cedido evoluciona con toda la
+    plantilla en el paso de cierre y DESPUÉS se desvía del squad del
+    payload a `payload.userLoans` con la forma derive exacta más la
+    metadata de la cesión (sin invención); fuera de la plantilla no
+    cobra del usuario — la economía queda sola por construcción. La
+    VUELTA — los userLoans del payload anterior se re-inyectan en la
+    conciliación de evolvePack como un jugador más del input runtime
+    (misma gramática de siempre, ajuste loanfx en userAdj por id; el id
+    posicional se re-acuña `lr<año>-<i>` para no colisionar dentro de
+    la conciliación, el dorsal se reasigna honesto si quedó ocupado).
+    Las vueltas viajan en `payload.offseason.loanReturns` con su
+    textura. app.js transporta la decisión en carry.loanOut.
+  · *Superficie* (app.js): la ventana comparece como marco propio en la
+    vista de directiva `decisiones()` («Cesiones de verano» — perla,
+    partidos jugados, destino con nombre, toggle Ceder/Cedido-deshacer,
+    textura «No quiere salir cedido»); aviso en la pantalla de cierre
+    cuando hay ofertas sin decidir (ni aceptadas ni negadas — ignorar
+    es decisión legítima, es el default pasivo); bloque «Cedidos» de
+    lectura en Plantilla durante la temporada de la cesión. Noticias:
+    salida al arrancar la cesión, vuelta con textura del desenlace sin
+    números (cuajó/no cuajó/rodaje).
+  · *i18n*: 16 cadenas nuevas vivas en los 7 idiomas (it/fr/de/pl/ru/
+    ja/zh), orphan-i18n limpio.
+  · *Verificación* — harness propio `tools/visual/smoke-cesiones-
+    usuario.mjs` **64/64**: ofertas exactas contra la recomputación
+    independiente in-page de la gramática (controles de último año NO
+    cedible y share ≥ 0.30 NO cedible verdes); destinos deterministas
+    exactos contra el hash; negativa persistida sin re-tirada; toggle
+    reversible; save/load bit a bit en los tres momentos (ventana,
+    cesión en curso, vuelta); la ida saca al cedido de la plantilla
+    (no convocable, fuera de nómina) con la media de la curva +
+    minutos de la temporada cerrada intacta; la vuelta una temporada
+    después con edad +2 y **medias EXACTAS contra la oráculo node con
+    el ajuste loanfx inyectado en los TRES signos del hash** (cirugía
+    de semilla con retornantes sintéticos de nombre controlado que
+    ejercitan además el camino posicional sin qid); texturas del
+    desenlace discriminadas por signo; sin colisión de dorsales;
+    regresiones del área TODAS verdes: smoke-renovaciones 64/64,
+    smoke-contratos PASS TOTAL, smoke-entretemporada 13/13,
+    smoke-reputacion 51/51, smoke-cesiones 43/43 (la composición del
+    mundo sigue bit a bit — la re-inyección es inerte sin cesiones del
+    usuario); npm test 18/18, npm run build OK.
+
+  Lo que NO es v1 quedó fuera exactamente como se documentó: cesiones
+  hacia el usuario, intra-liga visibles, ofertas con el usuario en
+  Segunda (la guarda `div !== 1` degrada honesta y silenciosamente),
+  destinos extranjeros, fees y opciones de compra.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
