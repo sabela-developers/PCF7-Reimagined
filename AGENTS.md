@@ -462,6 +462,28 @@ en  — leerlo antes de tocar el manager.
   entran solos en la convocatoria si hay hueco. RE/AG en tablas son
   Resistencia/Regate (antes ponía Remate/Agilidad, deshonesto con el modelo).
 
+- `node tools/visual/smoke-alineacion-ds.mjs` — e2e de la ALINEACIÓN
+  TRASPLANTADA 78d100 (la pantalla DeepSeek integrada en el manager,
+  iframe de public/alipro.html con puente app.js; 48/48 PASS al cierre
+  del repaso visual de 18 puntos, 2026-12-13): siembra real completa,
+  swaps y vuelco al modelo, formación/dorsales/tiradores/entrenamiento/
+  seguros persistentes, pestañas internas a ancho completo, simetría
+  inferior 0px incluso al final del scroll INTERNO, tema vivo del manager,
+  transiciones y sonido delegando en los ajustes, banderas 20/20,
+  retratos de staff y botón Tácticas abriendo la pantalla real del
+  manager. MÉTRICAS RECONCILIADAS 2026-12-13 (mandato del usuario, punto
+  18 del repaso — no revertir): el scroll GLOBAL del manager es 0 pero
+  el desplazamiento INTERNO de la página trasplantada es legítimo y
+  esperado (~189px a la altura lógica de referencia), y el campo mide
+  ≥350px (392px verificados — la altura recuperada de la base DeepSeek;
+  las cifras viejas de «cero scroll» absoluto y 338px quedaron superadas
+  por esa decisión). OJO: las fotos de staff son loading=lazy — los
+  harnesses que las verifiquen tienen que recorrer la pantalla con
+  scroll antes de medir naturalWidth o medirán ceros espurios. Sondas
+  versionadas de la misma línea: probe-staff-ali.mjs (retratos de
+  segundo/fisio/preparador en el puente DYN) y probe-empcand.mjs
+  (retratos de candidatos del mercado de empleados).
+
 - `node tools/visual/smoke-entrenamiento.mjs` — e2e de ENTRENAMIENTO
   (ladrillo 2026-12-09/10): pantalla propia en el stage con tabla por líneas
   y estrellas EF/ME, `state.training[id]={cat,pts,mp}` con UNA categoría por

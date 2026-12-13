@@ -1,3 +1,96 @@
+## RELEVO — RECONCILIACIÓN CERRADA Y COMMITEADA + SLICE 14 DISEÑADO (2026-12-13 madrugada II, ~02:30)
+
+ESTADO EN UNA LÍNEA: la sesión en paralelo CERRÓ su repaso visual de
+alineación (dejó escrita su propia sección de cierre, abajo, con «No se
+creó commit»), la reconciliación está hecha y commiteada (`2278dd3`) y el
+slice 14 del tronco mundo-vivo (renovación de contratos como decisión del
+jugador) quedó MEDIDO y con DISEÑO CERRADO en docs/ENTRE-TEMPORADAS.md
+(`7d5e70e`) — cero líneas de motor, como manda el protocolo.
+
+LO QUE PASÓ EN ESTA SESIÓN, en orden:
+1. La sesión paralela siguió activa hasta ~02:05 (último edit de fuentes
+   02:00:33, su nota de cierre en este documento 02:05:30). Mientras
+   tanto se hizo solo trabajo no colisionante: medición y diseño del
+   slice 14 y sondas de verificación propias.
+2. **El mismatch Foto/Photo del puente DYN ya estaba RESUELTO por la
+   propia sesión paralela** (convergente y mejor que el fix de una línea:
+   app.js expone `PCFALI_STAFF_PHOTO(role)` que consulta staffface y
+   rellena las claves Photo en el DYN del iframe; seedStaff de alipro usa
+   un helper `portrait()` con respaldo por rol). Verificado end-to-end
+   con la sonda versionada `tools/visual/probe-staff-ali.mjs` **9/9**:
+   segundo/fisio/preparador reciben la cara EXACTA del hash STAFFFACE en
+   el modelo de la página, decodifican en el prepartido y también en las
+   pestañas entrenamiento/lesionados.
+3. **Candidatos del mercado de empleados (empcand) cableados**: no tenían
+   ni vector — ahora el look nace persistido al generarse la bolsa
+   (staff.js genMarket) y la tarjeta muestra el retrato fotográfico del
+   hash (app.js cardVacant + CSS). Sonda versionada
+   `tools/visual/probe-empcand.mjs` **6/6**: 27/27 candidatos con foto
+   coherente STAFFFACE decodificando. LECCIÓN NUEVA documentada en
+   AGENTS.md: las fotos son `loading=lazy` — un harness que mida
+   naturalWidth sin recorrer la pantalla con scroll medirá ceros
+   espurios (la sonda hace scroll en pasos y entonces decodifican 27/27).
+4. **Repaso visual verificado por reproducción independiente** en el
+   puerto del usuario (5194): smoke-alineacion-ds.mjs **48/48** PASS,
+   cero errores JS. La afirmación del cierre de la sesión paralela no se
+   heredó: se reprodujo.
+5. **Métricas reconciliadas (deuda del relevo anterior)**: el scroll
+   INTERNO permitido y el pitch ≥350px del harness ajeno SON la intención
+   del usuario — el punto 18 de su propio mandato pedía scroll global
+   cero con el desplazamiento dentro de la pantalla, y el campo de 392px
+   es la altura recuperada de la base DeepSeek. No se revirtió nada;
+   quedó documentado como métrica vigente en AGENTS.md junto al harness,
+   que además no estaba ni listado allí (laguna cerrada).
+6. Batería de cierre VERDE: npm test 18/18, npm run build OK,
+   orphan-i18n sin hallazgos, smoke-filial limpio (control mundo-vivo
+   del fix júnior de evolution.js — +4 líneas en GIVEN_LAST).
+
+COMMITS DE LA SESIÓN:
+- `7d5e70e` slice 14 medido y diseño cerrado (ENTRE-TEMPORADAS.md +
+  instrumento versionado tools/visual/mide-renovaciones.mjs).
+- `2278dd3` repaso visual cerrado + retratos cableados en superficies
+  (el trabajo de la sesión paralela + empcand + sondas + docs).
+
+COLA EN ORDEN ESTRICTO PARA LA PRÓXIMA SESIÓN:
+1. **IMPLEMENTAR el slice 14** — el diseño está CERRADO en
+   docs/ENTRE-TEMPORADAS.md (buscar «Slice 14»): renovación de contratos
+   como decisión del jugador, superficie UI sin motor salvo lo que el
+   diseño detalla. Piezas: columna Contrato en Plantilla, botón Renovar
+   en la ficha del manager con vista previa exacta de duración+coste,
+   aceptación player-side determinista con rechazo persistido que fuerza
+   salida libre en verano, mismo tratamiento en Empleados con «no
+   renovar» sin indemnización y revalúo en toda renovación (automática
+   incluida — cierra la subvención invisible medida), noticia de
+   pretemporada. Harness propio smoke-renovaciones.mjs según la lista de
+   verificación del diseño. OJO: volumen medido ~7 jugadores + ~2.7
+   empleados por temporada; el verano 1 apenas tiene 1-2 — la feature se
+   ejerce de verdad en la temporada 2, el harness debe operar con
+   cirugía de contractEnd como smoke-contratos. COORDINACIÓN: si la
+   sesión paralela resucita para más repaso visual, la superficie de
+   renovación vive en Plantilla/ficha/empleados — zonas que NO toca su
+   mandato actual, pero revisar mtimes antes de editar app.js.
+2. Si la sesión paralela deja trabajo nuevo sin commitear, mismo
+   protocolo de siempre: verificar antes de commitear nada ajeno.
+3. Tras el slice 14: consumidores reales de reputación (medición+diseño;
+   inventario ya empezado — sign() es transaccional pura sin voluntad del
+   jugador, no existe confianza/directiva ni cambio de club; la
+   reputación puede DERIVARSE del career sin estado nuevo). El yo-yo de
+   división no observada sigue siendo la grande, solo si las otras
+   cierran.
+
+OJO OPERATIVO:
+- El vite de 5194 está SANO (sirve media/staff como image/webp — la
+  lección del content-type sigue vigente). El 5197 de la sesión paralela
+  puede quedar zombi: no usarlo.
+- La sesión paralela cerró limpio: si vuelve, su territorio es
+  alipro.html/visual de alineación; el slice 14 vive en otras zonas de
+  app.js, pero mtimes primero.
+- Scratch sin commitear en el árbol (tools/_*.js/html, _drop_check,
+  public/_preview_nuevo.html): es de sesiones anteriores/paralela — no
+  es nuestro, no borrar ni commitear.
+
+---
+
 ## RELEVO — RETRATOS FOTOGRÁFICOS DE STAFF + SESIÓN EN PARALELO ACTIVA (2026-12-13 madrugada, ~00:30-01:40)
 
 ESTADO EN UNA LÍNEA: infra de retratos de staff COMMITEADA y verificada
