@@ -1593,6 +1593,59 @@ PCF.packboot = (() => {
         if (diverted.length) {
           payload.squad = keptSq;
           payload.userLoans = diverted;
+          /* ----------------------------------------------------------
+             CESIONES INTRA-LIGA VISIBLES (slice 22 — diseño cerrado en
+             ENTRE-TEMPORADAS §6, la v2 documentada del slice 13): el
+             cedido del usuario comparece en la plantilla del destino
+             dentro de la liga jugada. La vía es el índice ligero y solo
+             él: si el loanTo es clave del leaguePlayers de la temporada
+             nueva —el destino está en la liga que el usuario va a
+             jugar— se añade la entrada ligera exacta de la casa con la
+             media ya evolucionada del paso de cierre. División-ciega
+             por construcción: en Primera los destinos son la bolsa de
+             copa (la otra división — nunca clave del índice) y esto es
+             no-op sin guardas; si la rotación sacó al destino de la
+             liga del usuario tampoco hay inyección — degradación
+             honesta documentada. Todo lo demás emerge solo: la
+             atribución posición×media del Pichichi, el espejo 4-4-2 del
+             partido y la limpieza de la vuelta por la rederivación
+             natural de la siguiente transición. No es fichable — el
+             mercado se deriva de las plantillas compuestas/sintéticas,
+             nunca del índice ligero— y la unicidad queda intacta (vive
+             en userLoans, fuera de la composición por el mecanismo mine
+             de siempre). Horneado en el payload: save/load bit a bit y
+             la restauración invernal lo preservan gratis, sin estado
+             nuevo. La medición (tools/visual/mide-cesiones-intraliga)
+             verificó que la mitad IA de la visibilidad ya emerge por
+             construcción desde el slice 13 — esto es la mitad del
+             usuario, la que no llegaba. */
+          if (payload.leaguePlayers) {
+            const miLp = payload.leaguePlayers[booted.team];
+            diverted.forEach(dv => {
+              const mq = /-[py]\d+$/.test(String(dv.id || '')) ? null : /Q\d+/.exec(String(dv.id || ''));
+              const medLig = Math.max(40, Math.min(99, Math.round(dv.med || 60)));
+              /* La otra mitad de la misma higiene: el cedido NO juega en
+                 el club del usuario durante la cesión — sale de su
+                 entrada del índice (el derive lo construyó con la
+                 plantilla aún sin desviar, porque el desvío es post-
+                 derive por construcción del slice 16). Espejo exacto de
+                 la extracción del propietario del slice 17: una liga,
+                 un club. */
+              if (Array.isArray(miLp)) {
+                const idx = miLp.findIndex(x => (mq && x.q === mq[0])
+                  || (x.s === dv.short && x.pos === dv.pos && x.med === medLig));
+                if (idx >= 0) miLp.splice(idx, 1);
+              }
+              const dstLp = payload.leaguePlayers[dv.loanTo];
+              if (!Array.isArray(dstLp)) return;
+              dstLp.push({
+                s: dv.short,
+                pos: dv.pos,
+                med: medLig,
+                ...(mq ? { q: mq[0] } : {})
+              });
+            });
+          }
         }
       }
       /* La verdad divergente viaja en el payload: la composición de la

@@ -901,6 +901,48 @@ en  — leerlo antes de tocar el manager.
   Segunda no observada — fuera del índice por construcción, no por
   fallo; el chequeo es adaptativo con dientes más la noticia, cuya
   atribución es por params.name, no por la key).
+- `node tools/visual/smoke-cesiones-visibles.mjs` — e2e del SLICE 22 de
+  ENTRE-TEMPORADAS (las cesiones INTRA-LIGA VISIBLES, la v2 documentada
+  del slice 13, 2026-12-13 noche — medición y diseño en §6 del documento
+  con los instrumentos mide-cesiones-intraliga.mjs node y
+  mide-cesiones-intraliga-real.py sobre pcf7.db; 46/46 PASS): la arcada
+  es la del GRANDE DESCENDIDO (Real Madrid 2000/01 farolillo forzado,
+  str 81 en la plata — el Atlético de los años de Segunda de la
+  medición; el club comprimido a la fuerza sintética tiene userStr 52
+  y CERO destinos honestos intra-división, textura medida del slice 20
+  que no se fuerza: con Numancia la ventana de la plata queda vacía por
+  construcción honesta, no por fallo). Verificación pre-registrada al
+  pie de la letra: (1) doble texto — aceptación al cerrar T0 en Primera
+  con destinos de la bolsa de copa (Raúl al Sporting, Guti al
+  Compostela en el run canónico) y verificación condicional EXACTA en
+  la T+1 de plata: si el loanTo es clave del índice comparece con la
+  forma ligera exacta s/pos/med/q contra la entrada userLoans y si no,
+  en ningún sitio; (2) unicidad: exactamente una comparecencia en todo
+  el índice y nunca en la entrada del propio usuario — la higiene
+  completa exige la EXTRACCIÓN de la entrada propia en el mismo paso
+  post-derive (el derive construye el índice con la plantilla aún sin
+  desviar; descubierto por la propia verificación pre-registrada y
+  documentado en el epílogo); (3) no fichable en el mercado entero;
+  (4) la ventana intra-división pura de la plata (Casillas al Sporting
+  — el Cuéllar en el Atlético de la textura—, Geremi al Albacete) con
+  la tabla forzada protegiendo al destino del ascenso: presencia
+  garantizada en T+2, todos visibles; (5) LA VUELTA en la misma arcada:
+  los cedidos de T0 regresan en la transición a T+2 — de vuelta en la
+  plantilla, compareciendo bajo el club del usuario en el índice (la
+  textura de la casa) y limpiados del índice del destino por la
+  rederivación natural; (6) save/load bit a bit en la temporada de la
+  cesión; (7) el cruce del invierno no pierde al inyectado
+  (syncWinterRoster lo preserva gratis vía BASE_LEAGUE_PLAYERS); (8)
+  la rama negativa no compareció en el run canónico (ambos destinos
+  quedaron dentro por rotación — ausencia documentada según lo
+  pre-registrado; el condicional exacto la fuerza por construcción y
+  el no-op en Primera es estructural: la bolsa de copa no es nunca
+  clave del índice de la élite). OJO harness: la cirugía de
+  elegibilidad es la del slice 16 guiada por el oráculo de tiradas
+  (roll < 70 acepta contra casi cualquier destino de la banda honesta
+  76-94) — sin teatro: la gramática decide, la cirugía solo elige a
+  quién ofrecer; el diagnóstico de bolsa (userStr, fortalezas de la
+  división, pool por candidato) se imprime siempre.
 - `node tools/visual/mide-cesiones-entrantes.mjs` — instrumento de
   medición del slice 17 (node sobre la evolution.js viva): para CADA
   club de la liga como usuario hipotético, la bolsa que comparecería

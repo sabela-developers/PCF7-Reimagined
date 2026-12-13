@@ -4847,6 +4847,168 @@ quiera jugar sueltas.
     cesiones (4), invierno, mercado, yoyo, permanencia, entretemporada
     (3), grabación, fuerza-jugada; npm test, build, orphan-i18n.
 
+- **Slice 22 — Las cesiones intra-liga visibles (la v2 documentada del
+  slice 13: los cedidos compareciendo en la plantilla del destino dentro
+  de la liga jugada): MEDICIÓN EJECUTADA Y DISEÑO CERRADO (2026-12-13
+  noche)**. Medición primero con el instrumento versionado
+  `tools/visual/mide-cesiones-intraliga.mjs` — log íntegro en
+  artifacts/mide-cesiones-intraliga.log; bloque A de evidencia real vía
+  `tools/visual/mide-cesiones-intraliga-real.py` sobre pcf7.db; bloques
+  B/C node sobre la evolution.js viva con los arcos de composición
+  fieles al orquestador de packboot (Numancia mediatabla 5 transiciones
+  en Primera, Madrid farolillo + permanencia en Segunda).
+
+  Medición real (bloque A — la era en pcf7.db):
+  · **La cesión intra-Primera es textura mayoritaria, no rareza**:
+    13.4/verano en 1995-2004 (la era casa — 16 en 2000, 18 en 2001),
+    22.3 en 2005-2014, 30.1 en 2015-2024; el 90% JUEGA 10+ partidos en
+    el destino. Los casos verificados fila a fila son los de la memoria
+    de la era: Eto'o 19 Madrid→Mallorca 2000 (13 partidos), Julio
+    Álvarez 19 Madrid→Racing 2000 (44), Aganzo encadenando Espanyol/
+    Valladolid/Levante, Munteanu Atlético→Espanyol/Albacete.
+  · **La plata recibe del grande y de los suyos**: los 16 clubes reales
+    de la bolsa Segunda 2000/01 reciben 12.3/verano desde Primera más
+    hasta 6.8/verano desde fuera del censo de primeras (cota superior
+    del intra-plata — el censo de plantilla no tiene membresía de
+    Segunda, sesgo documentado en el instrumento): Eto'o 16
+    Madrid→Leganés 1997 (28), Pablo Niño Betis B→Recreativo, Josetxo
+    Osasuna B→Eibar.
+
+  Medición del mundo del juego (bloques B/C) — LA RESPUESTA CLAVE:
+  · **La presencia del cedido IA YA EMERGE por construcción desde el
+    slice 13**: el loanPass mueve al jugador físicamente a la plantilla
+    compuesta del destino y derive construye el índice ligero de esas
+    plantillas — higiene perfecta en los 8 veranos medidos (0 ausentes
+    del destino, 0 duplicados en origen; la única repetición vista es
+    el duplicado preexistente documentado Q10547163 —los dos Jonathan
+    López—, conocido desde el slice 13). Magnitud honesta medida: 4.6
+    cedidos/temporada visibles en la Primera del usuario (serie
+    7/2/3/5/6 sobre totales 10/4/9/7/6 — el resto cae en clubes
+    descendidos, invisibles por la abstracción de siempre) y 2-4 en la
+    Segunda hacia los reales descendidos. Textura de partido: el
+    30-50% entraría en el once del espejo 4-4-2 rival y casi todos en
+    rotación — Xavi cedido a la Real Sociedad sale en el espejo,
+    Pavón en el Villarreal, Barkero en el Oviedo. CONCLUSIÓN del
+    protocolo: la mitad IA de la v2 ESTÁ YA HECHA — no se construye
+    nada, se documenta. Límite estructural honesto medido: los clubes
+    sintéticos de ascensos no existen en la composición y nunca reciben
+    cesiones IA (ni las dan) — es gramática del loanPass, fuera del
+    alcance de esta pieza por el principio del slice.
+  · **La cesión SALIENTE del usuario es la que no comparece**: el
+    cedido sale de la plantilla en la transición y vive en
+    payload.userLoans fuera del mundo hasta la vuelta — invisible en la
+    liga aunque el destino sea un compañero de división. La magnitud de
+    la pieza no es de censo sino de densidad emocional: son las perlas
+    del propio usuario (máximo 2 por verano y por decisión suya) — el
+    Cuéllar cedido al Atlético de la plata jugando CONTRA el Numancia,
+    exactamente el caso medido en la era (la bolsa real vive del
+    cedido: 0.77-2.6/club/verano).
+  · **Naturaleza de los destinos medida en el arco vivo**: en la
+    Segunda jugada 13 de 15 destinos válidos son sintéticos y 2 reales
+    compuestos (la división es 3 reales + 13 sintéticos tras la
+    rotación) — la pieza tiene que valer para los dos mundos, y vale
+    porque apunta al índice ligero, no a la plantilla compuesta.
+
+  DISEÑO CERRADO v1 — pieza de composición y de superficie, nunca de
+  gramática (la evolución loanfx, la bolsa de destinos y la ventana de
+  decisiones quedan intactas — el patrón minimalista de los slices
+  20/21: cambiar el censo/estado en el jugador, no la gramática de la
+  transición):
+
+  · **La inyección en el índice ligero, en el mismo paso post-derive de
+    la transición que ya hace el desvío (slice 16)**: para cada entrada
+    de payload.userLoans cuyo `loanTo` sea clave del leaguePlayers de
+    la temporada nueva — el destino está en la liga que el usuario va a
+    jugar— se añade la entrada ligera exacta de la casa
+    (`{s, pos, med, q?}`: el short ya normalizado de la entrada, la
+    media evolucionada con toda la plantilla en el paso de cierre, el
+    qid cuando existe — la misma forma que cualquier jugador del
+    índice, clamp [40,99] incluido). División-ciega por construcción:
+    con el usuario en Primera los destinos son la bolsa de copa (la
+    otra división — nunca clave del índice de la élite) y la pieza es
+    no-op sin una sola guarda; cuando el descenso del usuario lleva la
+    carrera a la plata, los destinos aceptados estando arriba comparecen
+    en la liga nueva si la rotación los deja dentro — la visibilidad es
+    sobre la liga JUGADA, sea cual sea, y eso es exactamente la
+    abstracción de la casa. Si la rotación saca al destino de la liga
+    del usuario esa temporada, no hay inyección — degradación honesta
+    documentada: la cesión siguió existiendo pero el usuario no la ve,
+    como cualquier jugador fuera de la liga jugada.
+  · **Horneado en el payload, cero estado nuevo**: la inyección se
+    escribe en el payload.leaguePlayers de la transición — derivable
+    por construcción porque solo depende de estado persistido (la
+    metadata userLoans ya viaja) y composición determinista. Save/load
+    bit a bit gratis; la restauración invernal syncWinterRoster la
+    preserva gratis porque BASE_LEAGUE_PLAYERS se captura del índice
+    ya horneado — la infraestructura de siempre, sin una línea.
+  · **Lo que emerge solo, sin tocar nada más**: la atribución de goles
+    posición×media del Pichichi alimenta al cedido como a cualquiera —
+    marca en el destino, comparece en la carrera de goleadores bajo el
+    club cedatario y puede hacerle gol al propio usuario; el espejo
+    4-4-2 del partido lo alinea si entra por media en su demarcación;
+    la limpieza de la vuelta es la rederivación natural de la siguiente
+    transición — al volver, el índice se reconstruye entero y el
+    cedido ya está en la plantilla del usuario (que alimenta su propia
+    entrada del índice por la vía de siempre). NO es fichable: el
+    mercado se deriva de las plantillas compuestas/sintéticas, nunca
+    del índice ligero — el cedido inyectado no comparece en el catálogo
+    y no hace falta ninguna guarda (no se puede fichar al propio
+    cedido, correcto por construcción). Unicidad intacta: el jugador no
+    existe en ningún otro sitio del mundo visible — está en userLoans,
+    fuera de la composición por el mecanismo mine de siempre.
+  · **Interacción con el digest, documentada**: los goles del cedido
+    inyectado entran en la cosecha bajo la clave club|short del destino
+    — entrada inerte por construcción (no está en la composición: nadie
+    la consume) y población honesta (jugó de verdad en la liga que se
+    cosecha — la autoadaptación de los cuantiles ya vive con los
+    sintéticos y los movidos de invierno en la misma forma). La
+    colisión con un homónimo corto compuesto es de la misma clase de
+    textura aceptada que la duplicación preexistente del mercado de
+    invierno — documentada allí, no se reabre.
+  · **Lo que NO es v1** (documentado, no implementar): la evolución por
+    el rendimiento visible en vez del hash loanfx (es gramática del
+    slice 16 — candidata medible a su propio slice si la cola la pide:
+    la señal real de la temporada cedida ya estaría en el índice),
+    cualquier marca de «cedido» en la superficie de partido o bloque
+    de cedidos con estadísticas (territorio app.js de la sesión de
+    pantallas — documentado, no escondido), extender el censo del
+    loanPass a los clubes sintéticos (gramática), superficie de la
+    cesión IA en la ficha del jugador (la mitad IA ya emerge — no hay
+    pieza), y la visibilidad de las salientes del usuario en Primera
+    (imposible por construcción de bolsa — los destinos son la otra
+    división; abrirlo sería cambiar la gramática de destinos del slice
+    16, no esta pieza).
+  · **Verificación pre-registrada para el harness** (harness propio
+    `tools/visual/smoke-cesiones-visibles.mjs`, arco Madrid farolillo
+    forzado de la familia — 2 temporadas jugadas + 2 transiciones):
+    (1) UNICO PACIENTE, DOBLE TEXTO — aceptación al cerrar T0 en
+    Primera (destinos de la bolsa de copa) y verificación exacta
+    CONDICIONAL en la T+1 de plata: para cada cedido desviado, si su
+    loanTo es clave del índice de la liga nueva comparece con la forma
+    ligera exacta (s/pos/med/q contra la entrada userLoans) y si no,
+    no comparece en ningún sitio — el oráculo adaptativo con dientes
+    de la casa, recomputado sobre el payload vivo sin asumir la
+    rotación; (2) unicidad: el cedido comparece exactamente una vez en
+    todo el índice de la liga y nunca en la entrada del propio usuario;
+    (3) no fichable: ausente del mercado D.transfers entero; (4) la
+    ventana saliente de la temporada de plata (intra-división pura, la
+    de la textura Cuéllar) alimenta la misma verificación en la
+    transición a T+2 — el destino es de D.teams por construcción del
+    slice 20; (5) LA VUELTA en la misma arcada: los cedidos de T0
+    regresan en la transición a T+2 y desaparecen del índice del
+    destino — fuera exactamente como estaban, en la plantilla del
+    usuario; (6) save/load bit a bit en la temporada de la cesión
+    visible (el índice horneado sobrevive la carga); (7) cruce del
+    invierno: syncWinterRoster no pierde al inyectado — sigue en el
+    índice del destino tras pasar WINTER_ROUND; (8) control negativo
+    estructural: ningún cedido comparece en una liga que no contiene a
+    su destino (el condicional exacto ya lo fuerza — se verifica la
+    rama negativa al menos en un caso o se documenta la ausencia);
+    (9) cero errores JS y regresiones del área verdes sin adaptar
+    oráculos: familia cesiones (5), invierno, mercado, yoyo,
+    permanencia, entretemporada (4), grabación, fuerza-jugada; npm
+    test, build, orphan-i18n.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)
@@ -5215,6 +5377,74 @@ smoke-entretemporada-multiple 28/28, smoke-entretemporada-ascensos
 40/40, smoke-entretemporada-cantera 24/24, smoke-grabacion verde y
 smoke-fuerza-jugada 23/23; npm test 18/18, build y orphan-i18n
 limpios.
+
+ Las cesiones
+intra-liga visibles quedaron IMPLEMENTADAS el 2026-12-13 noche con el
+slice 22 — la v2 documentada del slice 13, cerrada al pie de la letra
+del diseño de §6 tras la medición que decidió la pieza
+(tools/visual/mide-cesiones-intraliga.mjs +
+tools/visual/mide-cesiones-intraliga-real.py, logs en artifacts/: la
+cesión intra-Primera es textura mayoritaria de la era — 13.4/verano en
+1995-2004, 16 en 2000 y 18 en 2001, el 90% jugando 10+ partidos en el
+destino, Eto'o→Mallorca y Julio Álvarez→Racing verificados fila a
+fila— y la mitad IA de la visibilidad YA EMERGE por construcción desde
+el slice 13, medido con higiene perfecta en 8 veranos: 4.6
+cedidos/temporada visibles en la Primera del usuario, el 30-50%
+entrando en el once del espejo rival). La pieza construida es solo la
+mitad que faltaba — la del usuario, deliberadamente mínima: en el mismo
+paso post-derive de la transición que hace el desvío (slice 16), para
+cada cedido cuyo `loanTo` sea clave del leaguePlayers de la temporada
+nueva se añade su entrada ligera exacta de la casa (`{s, pos, med, q?}`,
+clamp incluido); división-ciega por construcción — en Primera la bolsa
+de copa nunca es clave del índice de la élite y la pieza es no-op sin
+una sola guarda; si la rotación saca al destino de la liga jugada, no
+hay inyección (degradación honesta documentada). La verificación
+pre-registrada descubrió la media pieza que el diseño no veía y que la
+unicidad exigía: el derive construye la entrada del PROPIO usuario en
+el índice con la plantilla aún sin desviar (el desvío es post-derive
+por construcción del slice 16), así que el cedido comparecía dos veces
+— la higiene completa es inyección en el destino más EXTRACCIÓN de la
+entrada propia en el mismo paso, espejo exacto de la extracción del
+propietario del slice 17: una liga, un club, y el cedido nunca alimenta
+la textura del club que lo cedió mientras dure la cesión. Todo lo demás
+emerge sin una línea más: el cedido marca por atribución posición×media
+en la carrera Pichichi bajo el club cedatario, entra en el espejo 4-4-2
+rival si su media lo pone en el once, puede hacerle gol al propio
+usuario, no es fichable (el mercado se deriva de plantillas compuestas,
+nunca del índice ligero), la restauración invernal lo preserva gratis
+vía BASE_LEAGUE_PLAYERS horneado y la vuelta es la rederivación natural
+de la siguiente transición — sin estado nuevo, sin gramática nueva, sin
+superficie nueva. Lo que no es v1 queda documentado en §6 (evolución
+por rendimiento visible sustituyendo al hash loanfx, marca de «cedido»
+en superficie, bloque con estadísticas, extensión del loanPass a los
+sintéticos, visibilidad de las salientes en Primera). Harness propio
+`tools/visual/smoke-cesiones-visibles.mjs` — 46/46, 0 errores JS, con
+la arcada del grande descendido (Real Madrid farolillo, str 81 en la
+plata — el Atlético de los años de Segunda de la era; lección registrada:
+el club comprimido a la fuerza sintética tiene userStr 52 y CERO
+destinos honestos intra-división — textura medida del slice 20, no se
+fuerza): doble texto completo en el run canónico — Raúl cedido al
+Sporting y Guti al Compostela cerrando la T0 en Primera, ambos
+compareciendo en la T+1 de plata con la forma ligera exacta, unicidad
+de una sola comparecencia y nunca en la entrada propia, no fichables,
+save/load bit a bit, invierno sin pérdida — y la ventana intra-división
+pura alimentando la T+2 (Casillas al Sporting — el Cuéllar en el
+Atlético de la textura—, Geremi al Albacete) con la tabla controlada
+protegiendo al destino: todos visibles, y la vuelta de los de T0 en la
+misma transición — de regreso en la plantilla, compareciendo bajo el
+club del usuario por la vía de siempre y limpiados del índice del
+destino. La rama negativa del condicional no compareció en el run
+(ambos destinos quedaron dentro por rotación — ausencia documentada
+según lo pre-registrado; el condicional exacto la fuerza por
+construcción). Regresiones del área TODAS verdes sin adaptar oráculos:
+smoke-cesiones 43/43, smoke-cesiones-entrantes 56/56,
+smoke-cesiones-usuario 64/64, smoke-cesiones-segunda 61/61,
+smoke-cesiones-compra 64/64, smoke-invierno 50/50, smoke-mercado 51/51,
+smoke-yoyo 39/39, smoke-permanencia-segunda 54/54, smoke-entretemporada
+13/13, smoke-entretemporada-multiple 28/28,
+smoke-entretemporada-ascensos 40/40, smoke-entretemporada-cantera
+24/24, smoke-grabacion verde y smoke-fuerza-jugada 23/23; npm test
+18/18, build y orphan-i18n limpios.
 
 ## 8. Riesgos y límites conocidos
 
