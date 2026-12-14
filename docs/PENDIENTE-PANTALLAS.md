@@ -8948,3 +8948,395 @@ anterior de la lista 11+5: Tácticas ya no sirve para editar la convocatoria.
 
 No se hizo commit ni push. Se conservaron los cambios locales ajenos a esta
 corrección.
+
+## Tácticas: marco y tabla coherentes con Alineación (2026-12-15)
+
+Tácticas abre directamente la pizarra PCFPRO; ya no existe el selector
+General/Avanzadas ni se construye la antigua pizarra simple. La cabecera y el
+pie exterior reutilizan las medidas, paleta y botón Volver de Alineación. En
+el iframe integrado se ocultan la cabecera de marca y el pie duplicados para
+dejar su altura al campo y a los paneles.
+
+- La tabla de Tácticas y Alineación cargan las mismas reglas desde
+  `public/css/manager-table.css`: cabecera, altura y separación de filas,
+  tipografía, banderas, demarcación y estado seleccionado. La ampliación de
+  atributos y los dos modos de lectura se detallan en la revisión siguiente.
+- Se retiró el gráfico de balance añadido bajo el once. Las filas conservan
+  los tintes POR/DEF/MED/DEL y la tira lateral de la tabla de Alineación; las
+  banderas SVG se dibujan junto al nombre, sin mostrar códigos de país. La
+  ficha del segundo entrenador reemplaza las tarjetas provisionales del pie
+  en la revisión siguiente.
+- Esta versión inicial enseñaba solo dos métricas a la vez. La revisión
+  siguiente amplía ese conjunto con dos modos para conservar el nombre completo
+  y la densidad común de Alineación.
+- Verificación: `smoke-tacpro.mjs` PASS, 0 fallos y 0 errores;
+  `smoke-tactica-general.mjs` PASS (entrada directa, marco, filas, colores y
+  scroll); `smoke-alineacion-ds.mjs` **82/82 PASS**; `npm test` **18/18**;
+  build correcto con los avisos esperados de scripts clásicos. Sin scroll
+  global en 1920×1080 ni 1024×485.
+- Capturas: `artifacts/visual/tacpro-manager-1920x1080.png`,
+  `artifacts/visual/tacpro-manager-1024x485.png` y
+  `artifacts/visual/tacticas-tab-unica.png`.
+
+No se hizo commit ni push; los temporales y cambios locales ajenos quedaron
+intactos.
+
+## Tácticas: atributos, segundo entrenador y controles (2026-12-15)
+
+Se atiende la última revisión visual del tablero. El resumen genérico bajo el
+once se sustituye por la ficha real del segundo entrenador; la franja superior
+de KPIs se convierte en tres tarjetas dinámicas y se retira el selector de
+balón parado/dorsales, que duplicaba las pantallas Tiradores y Dorsales.
+
+- La tabla mantiene la hoja compartida de Alineación y muestra dorsal, nombre
+  completo, demarcación y edad. `PARÁM.` expone media, velocidad, resistencia,
+  defensa, pase y regate; `CALIF.` expone calificación, pase, regate, remate,
+  energía y moral. Seis métricas por vista mantienen legibles los nombres sin
+  cambiar la densidad común de fila (30 px).
+- La banda superior muestra media del once, energía media y promedios POR/DEF/
+  MED/DEL, calculados con los titulares reales; desaparece el 95% de química
+  que estaba fijo. Simular y parar quedan como iconos SVG con `aria-label` y
+  `title`, conservando velocidad 1x/2x.
+- La ficha inferior usa nombre, foto local del empleado, especialidad y nivel
+  reales. Expone el efecto que ya tiene el motor: impacto del nivel en la
+  fuerza base (`(nivel − 3) × 0,6`) y margen del informe rival calculado con
+  las especialidades vivas del cuerpo técnico. No se añadió un bonus oculto.
+- La asesoría conversacional y la generación de jugadas por nivel se detallan
+  en «Asesor táctico interactivo» al final de este documento.
+- Siguiente evolución posible: enriquecer el informe del rival con tendencias
+  observadas durante partidos y sugerencias concretas basadas en esos hechos;
+  no inventar debilidades si el modelo no tiene datos para sostenerlas.
+- Al salir con Volver se fuerza el reinicio de la misma cortinilla `sweep` de
+  izquierda a derecha, se reproduce el sonido del manager y el iframe se
+  desmonta cuando termina. El smoke comprueba que la animación está activa.
+- Verificación: `smoke-tacpro.mjs` PASS, 0 fallos/errores; `smoke-tactica-
+  general.mjs` PASS; se comprueba el modo alternativo de atributos, ausencia de
+  la pestaña, foto del segundo entrenador, botones accesibles, nombres sin
+  recortar, KPIs dinámicos, transición al volver y scroll global 0.
+- Regresiones: `smoke-alineacion-ds.mjs` **82/82 PASS**, `npm test`
+  **18/18 PASS**, `npm run build` correcto con los avisos habituales de scripts
+  clásicos y `git diff --check` limpio.
+- Capturas actualizadas: `artifacts/visual/tacpro-manager-1920x1080.png`,
+  `artifacts/visual/tacpro-manager-1024x485.png` y
+  `artifacts/visual/tacpro-manager-regreso.png`.
+
+## Tácticas: pulido de indicadores y retratos (2026-12-15)
+
+Se suaviza la propuesta visual del encabezado y del segundo entrenador: menos
+altura, tintes y bordes; jerarquía sencilla y retrato del empleado contenido.
+Las fotos verticales de jugadores anclan el recorte arriba para llevar el
+rostro al centro del marco, y las horizontales conservan el centrado.
+
+- La banda interna queda en 50 px lógicos; conserva media, energía con un
+  indicador fino y medias por puesto en segmentos discretos.
+- La ficha del asistente reduce el retrato a 42×50 px lógicos, centrado en el
+  rostro; mantiene nivel, nombre y efectos sin distintivo duplicado ni tarjetas
+  recargadas.
+- Smokes tácticos y Alineación revisados a 1920×1080 y 1024×485; scroll
+  global 0.
+
+## Asesor táctico interactivo (2026-12-15)
+
+La ficha del segundo entrenador es clicable y abre un modal centrado con su
+retrato WEBP real, nivel, especialidad, lectura del once y un diálogo guiado.
+El modal muestra el sistema y plan activos, transición, presión, carriles,
+rival y pasos ya dibujados. Ofrece órdenes rápidas y una entrada de texto para
+pedir salida rápida, ataque por banda, presión, circulación, carril y jugadores
+concretos.
+
+- Las propuestas se construyen localmente, sin llamada a un modelo externo:
+  usan el nivel y especialidad reales del segundo entrenador, el sistema del
+  plan, los ajustes del equipo y atributos de pase, velocidad, defensa y remate
+  de los titulares. El nivel determina una secuencia de 3–5 acciones; la
+  especialidad «Analista táctico» mejora el detalle. Si no la tiene, el modal
+  avisa y limita la explicación a una propuesta base.
+- Cada orden se añade (no sustituye lo anterior) a la lista real de la pizarra:
+  desmarques, pases con receptor, tiros a puerta y presión coordinada. Las
+  órdenes de presión actualizan intensidad, altura y bloque; el simulador recorre
+  todos los pasos acumulados y acerca visualmente al rival a la zona de presión.
+- Se guarda el historial breve de conversación junto a `playSteps` en el
+  `boardSlot` activo. Cambiar plan, guardar/cargar táctica y guardar/recargar
+  partida conserva las acciones y el diálogo.
+- Límite explícito: el asesor es una heurística determinista y revisable, no un
+  chat generativo. Desmarques y pases producen flechas del modelo táctico; el
+  remate y la presión por zona se conservan y simulan en la pizarra, no se
+  convierten en eventos nuevos del motor de partido. La presión sí actualiza
+  sus ajustes tácticos existentes.
+- Verificación: `smoke-tacpro.mjs` prueba modal/foto, contexto, selección de
+  jugadores por nombre, diferencia de complejidad por nivel, acciones de
+  pase/desmarque/tiro/presión, simulación de los pasos acumulados y persistencia
+  save/load; modales centrados en 1920×1080 y 1024×485 sin scroll global.
+  `smoke-tactica-general.mjs` PASS, Alineación **82/82**, `npm test`
+  **18/18**, build correcto con avisos clásicos habituales y
+  `git diff --check` limpio.
+- Capturas: `artifacts/visual/tacpro-analista-modal-1920x1080.png`,
+  `artifacts/visual/tacpro-analista-modal-1024x485.png` y
+  `artifacts/visual/tacpro-manager-regreso-1920x1080.png`.
+
+## Asesor táctico: diagnóstico, temas y propuestas sin repetición
+
+La interacción del segundo entrenador ya no se limita a órdenes rápidas.
+El modal separa Diagnóstico, Ataque, Defensa, Dual, Jugadas y Roles; cada hilo
+conserva su propia apertura y sus mensajes recientes. La tarjeta principal
+indica explícitamente que abre una asesoría con órdenes y jugadas, y muestra
+avisos actuales del once cuando el análisis detecta incoherencias.
+
+- La asesoría deriva propuestas de formación, posiciones ofensivas/defensivas,
+  demarcación, rol, atributos, responsabilidades, anchura, carriles, transición,
+  presión, bloque, energía, pasos ya dibujados y nivel del segundo entrenador.
+  Detecta roles impropios, reparto de líneas inusual, distancias entre unidades,
+  superposición de pasillos, fatiga incompatible con alta intensidad, bloque y
+  altura de presión discordantes, anchura opuesta a los carriles y puntas sin
+  apoyo. Los avisos se distinguen de las variantes opcionales.
+- El nivel 0–5 amplía la tanda de dos a seis propuestas, desbloquea alternativas
+  de rol y permite secuencias más complejas. La especialidad de Analista
+  táctico añade una lectura limitada a datos reales del próximo rival (nombre y
+  valoración de su jugador mejor valorado); no se inventan tendencias ni
+  debilidades observadas.
+- Cada propuesta aplicada o descartada queda marcada por una firma semántica
+  estable, guardada por plan. Una recomendación ya presentada no vuelve a
+  generarse al cambiar ajustes; las colas pendientes se invalidan si cambió el
+  contexto y la conversación conserva una apertura por tema más los últimos
+  mensajes. Aplicar propuestas cambia carriles, presión, transición, fase,
+  roles o responsabilidades, o añade pasos editables a la pizarra. Las opciones
+  de rol también llegan al mapa de roles de la partida y sobreviven a guardar y
+  cargar.
+- La tarjeta y el modal usan texto y controles mayores, botones de aplicar y
+  descartar, pestañas con teclado/ARIA, foco restaurado y scroll local en
+  recomendaciones/conversación. Se conserva el escenario de manager fijo
+  1440×900 y su escala uniforme; no se introdujo scroll global ni una escala
+  distinta para ventanas pequeñas.
+- Límite: las combinaciones son muchas y contextuales, no infinitas. La
+  asesoría es heurística determinista local, no IA externa. Los remates y las
+  acciones de presión se representan en la simulación de la pizarra, no como
+  eventos nuevos del motor de partido.
+- Verificación final: `smoke-tacpro.mjs` PASS (0 fallos/errores), cubre los seis temas, nivel,
+  deduplicación, reapertura, órdenes con jugadores, diagnóstico de rol,
+  aplicación y persistencia de roles, cambio de plan, accesibilidad, modal en
+  ambas resoluciones y scroll global cero. `smoke-tactica-general.mjs` PASS,
+  `smoke-alineacion-ds.mjs` **82/82 PASS**, `npm test` **18/18 PASS**,
+  `npm run build` correcto con los avisos habituales de scripts clásicos y
+  `git diff --check` limpio.
+- No se hizo commit ni push. Queda como siguiente paso opcional conectar nuevos
+  eventos del motor de partido si se desea que tiros y presión simulados pasen
+  de representación táctica a consecuencias reales de partido.
+
+## Transiciones de navegación unificadas
+
+Se unifica la cortinilla de navegación para que use el mismo barrido de
+izquierda a derecha y la duración exacta de Opciones, tanto al entrar como al
+salir. El cambio urgente incluye el modal del asesor táctico:
+
+- El modal mantiene `open` durante la salida; `animationend` lo oculta al
+  terminar. Un temporizador de respaldo evita dejarlo abierto si el evento no
+  llega. La entrada y la salida usan el `--t-dur` sincronizado por el manager.
+- Al iniciar la simulación desde el modal, la acción espera a que termine la
+  cortinilla. También se mantiene la devolución del foco y el cierre inmediato
+  cuando `no-anim` está activo.
+- Se eliminaron los multiplicadores de duración en salidas y swaps de
+  pantallas, modales y pestañas; configuración/selección, Base de datos y las
+  vistas internas de Alineación y Tácticas usan la misma duración. Los efectos
+  pequeños de carga/hover no forman parte de la transición de navegación.
+- Los smokes comprueban nombre de animación, máscara y duración del modal del
+  asesor, del modal general y de la salida de Tácticas; también verifican el
+  caso `no-anim`.
+- Verificación: `smoke-tacpro.mjs` PASS; `smoke-tactica-general.mjs` PASS;
+  `smoke-alineacion-ds.mjs` **82/82 PASS**; `smoke-engine.mjs` sin errores de
+  consola ni URLs rotas; `npm test` **18/18 PASS**; `npm run build` correcto
+  con los avisos habituales de scripts clásicos.
+- El campo libre del asesor y la reorganización de su conversación siguen
+  pendientes; este cambio solo aborda el sistema de transiciones.
+- No se hizo commit ni push. Se conservaron las modificaciones y temporales
+  preexistentes del árbol.
+
+## Informe de opciones de Tácticas
+
+Se añadió `docs/INFORME-OPCIONES-TACTICAS.md` con el inventario de la pantalla
+Tácticas: fases, controles de equipo y jugador, dibujar/editar recorridos,
+zonas, mapas de calor, presets, gestor, simulación, asesor, persistencia y
+distinción entre estado de pizarra y efecto real en la liga. El informe está
+enlazado desde `docs/INFORME-TACTICAS-Y-ASESOR.md`.
+
+Hallazgos que conviene conservar para cualquier implementación posterior:
+
+- La barra actual dibuja desmarques y pases; no ofrece herramienta directa para
+  flecha defensiva `arrow_back` ni marcaje `arrow_mark`.
+- Un paso dibujado en fase Defensa se vuelca como flecha de ataque
+  (`arrow_run`/`arrow_cut`). Cada slot admite una sola flecha en el modelo de
+  partido, por lo que el último paso del jugador reemplaza los anteriores al
+  persistir.
+- El simulador visual conserva destino, receptor y remate; el motor de liga
+  recibe el vector, no el receptor ni un tiro/robo/gol. La lista animada y el
+  efecto de partido no son la misma cosa.
+- Varias opciones de equipo se guardan y alimentan el asesor o el simulador,
+  pero no son consumidas directamente por `tacticalReport()`. Las posiciones,
+  línea de presión, carriles, vectores tipados y roles sí tienen consumidores.
+- El campo libre del asesor y la conversación prefijada continúan pendientes.
+- Este trabajo solo documenta; no se cambió la lógica de la pantalla o del
+  motor ni se hizo commit/push.
+
+## Fases 1-2 del spec SEGUNDO-ENTRENADOR: coherencia pizarra↔motor (IMPLEMENTADO)
+
+El usuario eligió «Motor primero (Fases 1-2)» del paquete
+`artifacts/extract-segundo-entrenador/PCF7-Segundo-Entrenador-Documentacion/`,
+ya copiado a `docs/SEGUNDO-ENTRENADOR/` (11 documentos). Estado: las Fases
+1-2 quedan implementadas y verificadas.
+
+### Fase 1 — serialización completa y herramientas nuevas (tacpro.html, app.js)
+
+- Dos herramientas nuevas en la barra: `+ Repliegue` (clic jugador → zona o
+  compañero; dibuja desde la posición defensiva, línea cian discontinua,
+  serializa `arrow_back`) y `+ Marcaje` (clic jugador → chapa rival fantasma
+  `.ghost-opp` con dorsal/nombre del rival real; línea roja discontinua,
+  serializa `arrow_mark` con `targetOpponentId`).
+- `snapshot()` ya no deduplica por chapa: cada paso `run|pass|back|mark`
+  serializa su flecha. `arrow_cut` conserva `toPlayerId` (receptor) y
+  `shotX/shotY` (remate). `_markArrows` desaparece: el marcaje es un paso
+  más. `applyManagerSeed()` rehidrata los cuatro tipos con receptor y
+  remate; la ida y vuelta es completa.
+- `app.js`: `readTacProBlob` emite `toSlot`/`shotX/shotY` por flecha y
+  `normArrows` restaura `toPlayerId`/`shotX/shotY` sin el límite de «una
+  por chapa».
+- Simulador: el marcador sigue a su rival fantasma y el repliegue retrae
+  la chapa; pasos defensivos no mueven el balón.
+
+### Fase 2 — ajustes de equipo con efecto real (league.js)
+
+- `proAdvancedView()` fusiona flechas repetidas del mismo slot+fase en un
+  vector sumado (contribución firmada sigue capada a ±24/eje: apilar
+  compra caos, no efecto) y lee `pro.boardSlots[k]` a un objeto `team`
+  con neutro de fábrica (tempo 3, pressInt 3, build Asociativa,
+  Zonal Mixto, Medio Compacto, Contra Directa).
+- `tacticalReport()` aplica deltas acotados por ajuste: tempo ±0,8pp atk /
+  ±0,5pp con + desgaste; salida directa +atk modulado por VE de
+  delanteros (paceFactor) con coste de concesión; pressInt escala canales
+  de presión y carga ×0,6-1; Al Hombre ×1,15 marcaje + coste; Fuera de
+  Juego solo rinde con línea alta; Bloque Bajo residual −atk/−con;
+  Presión Alta +desgaste; 2v1 en Bandas ×1,15 canal de bandas; cada
+  transición con su delta. Con los valores de fábrica el informe queda
+  BIT A BIT igual (los bloques ya movían la línea: no se duplica efecto).
+- Los beneficios pasan por el canal `exec` (cohesión) como el resto.
+
+### Verificación
+
+- `smoke-tacpro.mjs` PASS — incluye la sección nueva «Fases 1-2»: dibuja
+  repliegue, marcaje sobre rival #7, pase con receptor y segunda
+  instrucción sobre el mismo slot; verifica vuelco a `tactics.pro`
+  (tipos, `opp`, `toSlot`, `shotX`, multiplicidad) y la ida y vuelta al
+  volver al plan A (11 rivales fantasma reaparecen, marcaje intacto).
+- `smoke-tactica-real.mjs` PASS — paridad causal intacta: control neutro
+  bit a bit, migración, dibujo de estrés, rupturas de cohesión y
+  desacople geométrico.
+- `smoke-tactica-general.mjs` PASS; `smoke-alineacion-ds.mjs` 82/82;
+  `npm test` 18/18; `npm run build` correcto; `git diff --check` limpio.
+- `docs/INFORME-OPCIONES-TACTICAS.md` actualizado (§3 herramientas, §6
+  tabla de consumo, §12/§13 límites reescritos).
+
+### Pendiente (siguientes fases del spec)
+
+- Fase 3+: roles, diagnóstico contextual, sinergias entre ajustes.
+- Fase del asesor: eliminar el campo de texto libre, conversación 100%
+  prefijada por las 10 categorías (Diagnóstico, Ataque, Defensa, Dual,
+  Jugadas, Roles, Asociaciones, Planes A/B/C, Rival, Energía), UI
+  minimalista por capas con tarjetas resumen + panel detalle con
+  mini-pizarra, acciones Aplicar/Ver en pizarra/Comparar/Guardar/Descartar.
+- Receptor/remate viajan en el modelo pero aún no crean sucesos de
+  partido (decisión pendiente del spec §03: queda como dato de jugada).
+- No se hizo commit ni push; se conservaron las modificaciones
+  preexistentes del árbol.
+
+## Fase 3 del spec SEGUNDO-ENTRENADOR: roles, comportamiento y apoyo (IMPLEMENTADO)
+
+- `league.js`: nuevo `ROLE_FX` (vocación ofensiva/defensiva por cada uno de
+  los 14 roles). El motor cobra solo la DESVIACIÓN del rol elegido frente
+  al inferido (`inferRole`): elegir el rol natural no regala efecto y
+  forzar uno contrario empuja canales en su dirección pero erosiona
+  cohesión (caos). ~±1 pp por jugador desviado, acotado.
+- `league.js`: `proAdvancedView()` lee `boardSlots[k].playerPrefs` como
+  `prefs` (duty/support por slot); `tacticalReport()` consume duty
+  (Subir al Ataque / Quedarse Atrás / Libertad Total) y support (Apoyo al
+  Creador solo si hay ORG/ENG/F9 efectivos, Desmarque Espalda modulado
+  por paceFactor, Cierre de Banda) con efectos acotados y costes.
+  Neutro: Equilibrado/Relevo Natural y rol inferido → informe bit a bit.
+- `league.js`: el informe expone `instr` (atk/def/rolesChanged/teamFx)
+  para observabilidad (§03.11 del spec).
+- `tacpro.html`: `PRO_ROLES` ganó `desc` y la ficha muestra la
+  descripción breve del rol seleccionado (`#role-desc`).
+- BUG REAL corregido: el botón de apoyo (`#support-grid`) nunca asignaba
+  `p.support` — el apoyo era cosmético y no persistía.
+- `smoke-tacpro.mjs`: nuevas aserciones — descripción de rol presente,
+  duty/support persisten en `playerPrefs`, el motor lee `prefs` del plan
+  activo, `instr` mueve canales y los multiplicadores/cohesión quedan en
+  límites.
+- Verificación: `smoke-tacpro` PASS; `smoke-tactica-real` PASS (control
+  neutro bit a bit 1/1/0); `npm test` 18/18; build OK; `diff --check`
+  limpio.
+
+### Pendiente (siguientes fases)
+
+- Fase 4: diagnóstico táctico — superioridades, contradicciones,
+  distancias entre líneas, coberturas, encaje de plantilla, confianza de
+  datos (hoy el asesor cubre una parte en su pestaña Diagnóstico).
+- Fase 5: asociaciones (parejas/triángulos), reconversión progresiva,
+  comparador de roles.
+- Fase 6: herramientas extra de pizarra (trampas, permutas, desdobles,
+  sobrecargas).
+- Fases 7-8: asesor 100% prefijado sin campo libre + rediseño visual en
+  capas con mini-pizarra.
+- Receptor/remate como suceso de partido sigue abierto (spec §03.9:
+  patrón probabilístico, no coreografía).
+- No se hizo commit ni push; se conservaron los temporales preexistentes.
+
+## Fase 4 del spec SEGUNDO-ENTRENADOR: diagnóstico táctico (IMPLEMENTADO)
+
+- `tacpro.html` `analystFindings()`: cinco detectores nuevos sobre el
+  estado real del plan — trampa de fuera de juego sin línea alta,
+  exposición en transición (pocos jugadores con apoyo defensivo y
+  transición directa), encaje posicional (jugador fuera de su
+  `naturalZone` según el puente del manager), cobertura de marcaje (modo
+  Al Hombre sin flechas `arrow_mark`) y confianza del dato rival
+  (honestidad explícita cuando no hay informe real del oponente).
+- Superficie de diagnóstico expuesta en `PCFPRO` para el harness;
+  `smoke-tacpro.mjs` verifica detección contextual.
+
+## Fases 5-8 del spec SEGUNDO-ENTRENADOR: asesor guiado (IMPLEMENTADO)
+
+- `tacpro.html`: la conversación con el analista ya NO admite texto
+  libre — se eliminaron `#analyst-order-form`, `normalizeAnalystOrder`,
+  `parseAnalystOrder` y `submitAnalystOrder`. La interacción es 100%
+  prefijada: categoría → pregunta guía → chips de opciones
+  contextuales (`#analyst-options`, `analyst-option-chip`) → tarjetas
+  resumen → panel de detalle (`#analyst-detail`) con mini-pizarra
+  (`#analyst-mini-board`) y acciones Aplicar / Ver en pizarra /
+  Comparar / Guardar / Descartar.
+- 10 categorías: Diagnóstico, Ataque, Defensa, Dual, Jugadas, Roles,
+  Asociaciones, Planes A/B/C, Rival, Energía (`analyst-topic-*`).
+- `advisorCard` extendido: tags, players, evidence, benefit, risk,
+  motor. `buildAdvisorCatalog` ganó generadores de asociaciones
+  (parejas/triángulos por proximidad y roles), comparador de planes
+  A/B/C, rival (estado honesto "sin datos" cuando falta informe),
+  energía (rotaciones y gestión de esfuerzo) y reconversión posicional
+  con datos (Fase 5).
+- `makeAnalystPlan` ganó intents: salida, enlace, trampa,
+  desdoblamiento, sobrecarga, centro; jugadas ganó combos
+  counter/finish.
+- `executeAdvisorAction` ganó kinds: mark (rivales fantasma OPP_COORDS),
+  permuta, reconversion, plan, none.
+- Estado nuevo `analystSelected/analystOption/analystSaved/
+  analystDismissed` integrado en pushHistory/applyUndo y persistido por
+  plan en snapshot()/applyManagerSeed().
+- Bugs corregidos: lectura de formación desde `state.slots` (no
+  boardSlots) en la comparativa de planes; doble-toggle de tarjeta por
+  bubbling de "Ver detalle"; accesos a `card.action` blindados para
+  avisos sin acción.
+- `smoke-tacpro.mjs` migrado al flujo guiado: 10 temas, chips de
+  opción, detalle con mini-pizarra y comparador, aplicación por panel
+  de detalle; la espera del plan activo usa waitForFunction sobre el
+  estado del puente (no tiempo fijo).
+- Verificación: `smoke-tacpro` PASS.
+
+### Pendiente
+
+- Receptor/remate como suceso de partido sigue abierto (spec §03.9).
+- Commit/push pendientes: la rama va por delante de origin/main con el
+  trabajo de esta línea; excluir temporales `tools/_*` y logs.

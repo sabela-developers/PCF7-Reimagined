@@ -1,0 +1,187 @@
+/* Tabla canónica compartida por Alineación y Tácticas. */
+.tbl {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.tbl th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card-soft);
+  color: var(--mu);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.tbl td {
+  height: clamp(24px, 3.5vh, 32px);
+  padding: 0 6px;
+  border-bottom: 1px solid var(--line-soft);
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+.tbl th:nth-child(2),
+.tbl td:nth-child(2) { text-align: left; }
+.tbl tbody tr { transition: background .12s; }
+.tbl tr[data-pid] { cursor: pointer; }
+.tbl tr[data-pid] td:first-child { position: relative; }
+.tbl tr[data-pid] td:first-child::before {
+  position: absolute;
+  top: 20%;
+  bottom: 20%;
+  left: 0;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--z);
+  content: "";
+}
+.tbl tr.z-POR { background: rgba(224, 181, 58, .1); }
+.tbl tr.z-DEF { background: rgba(91, 141, 239, .11); }
+.tbl tr.z-MED { background: rgba(62, 207, 148, .1); }
+.tbl tr.z-DEL { background: rgba(242, 140, 74, .1); }
+.z-POR { --z: var(--POR); }
+.z-DEF { --z: var(--DEF); }
+.z-MED { --z: var(--MED); }
+.z-DEL { --z: var(--DEL); }
+.tbl tbody tr.player-row { display: table-row; padding: 0; border: 0; border-radius: 0; }
+.tbl tr:hover { background: #2a364b; }
+.tbl tr.hl:not(.sel) { background: rgba(91, 141, 239, .17); }
+.tbl tr.sel { border-radius: 0; outline: 0; }
+.tbl tr.sel td {
+  border-top: 1px solid rgba(243, 199, 94, .34);
+  border-bottom: 1px solid rgba(243, 199, 94, .34);
+}
+.tbl tr.sel td:first-child { box-shadow: inset 3px 0 0 rgba(243, 199, 94, .8); }
+.tbl tr.sel td:first-child::before { width: 3px; background: var(--gold); }
+
+.tbl .tbl-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.tbl .tbl-player strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tbl .player-photo {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--avatar-size, 22px);
+  height: var(--avatar-size, 26px);
+  overflow: hidden;
+  border-radius: 4px;
+}
+.tbl .player-photo .av-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0%;
+}
+.tbl .flag {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 11px;
+  margin: 0 5px 0 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .34);
+  border-radius: 2px;
+  vertical-align: middle;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .65);
+}
+.tbl .flag svg { display: block; width: 100%; height: 100%; }
+.tbl .flag--unknown {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #7183a5, #263a60);
+}
+.tbl .flag--unknown::after {
+  color: #fff;
+  content: "?";
+  font: 800 8px/1 var(--font-tech);
+}
+.tbl .flag--unknown svg { opacity: .4; }
+.tbl .dem {
+  display: inline-block;
+  min-width: 60px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.tbl .dem.natural { background: var(--card-soft); color: var(--tx-soft); }
+.tbl .dem.secondary { background: #3a2e14; color: var(--amb); }
+.tbl .dem.out { background: #3d2027; color: var(--bad); }
+.tbl .hi { color: var(--gold-deep); font-weight: 700; }
+.tbl .lo { color: var(--mu); font-weight: 400; }
+
+body.integrado .tbl th,
+html.manager-integrated .tbl th {
+  padding: 4px;
+  background: linear-gradient(180deg, rgba(var(--tb13-rgb, 15 56 145) / .98), rgba(var(--tb12-rgb, 7 27 77) / .97));
+  color: var(--gold-deep);
+  font-family: var(--font-sport);
+  font-size: 11.5px;
+  letter-spacing: .07em;
+}
+body.integrado .tbl td,
+html.manager-integrated .tbl td {
+  height: 30px;
+  padding: 1px 3px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.05;
+}
+body.integrado .tbl tr:hover,
+html.manager-integrated .tbl tr:hover { filter: brightness(1.1); }
+body.integrado .tbl tr.hl:not(.sel) td,
+html.manager-integrated .tbl tr.hl:not(.sel) td {
+  box-shadow: inset 0 1px 0 rgba(var(--tb0-rgb, 156 195 255) / .5), inset 0 -1px 0 rgba(var(--tb0-rgb, 156 195 255) / .5);
+}
+body.integrado .tbl tr.z-POR,
+html.manager-integrated .tbl tr.z-POR { background-color: rgba(224, 181, 58, .17); }
+body.integrado .tbl tr.z-DEF,
+html.manager-integrated .tbl tr.z-DEF { background-color: rgba(var(--tb20-rgb, 36 88 230) / .22); }
+body.integrado .tbl tr.z-MED,
+html.manager-integrated .tbl tr.z-MED { background-color: rgba(62, 207, 148, .16); }
+body.integrado .tbl tr.z-DEL,
+html.manager-integrated .tbl tr.z-DEL { background-color: rgba(242, 140, 74, .16); }
+body.integrado .tbl tr.z-POR:hover,
+html.manager-integrated .tbl tr.z-POR:hover { background-color: rgba(224, 181, 58, .24); }
+body.integrado .tbl tr.z-DEF:hover,
+html.manager-integrated .tbl tr.z-DEF:hover { background-color: rgba(var(--tb20-rgb, 36 88 230) / .3); }
+body.integrado .tbl tr.z-MED:hover,
+html.manager-integrated .tbl tr.z-MED:hover { background-color: rgba(62, 207, 148, .23); }
+body.integrado .tbl tr.z-DEL:hover,
+html.manager-integrated .tbl tr.z-DEL:hover { background-color: rgba(242, 140, 74, .23); }
+body.integrado .tbl tr.sel td,
+html.manager-integrated .tbl tr.sel td {
+  border-top-color: rgba(243, 199, 94, .44);
+  border-bottom-color: rgba(243, 199, 94, .44);
+}
+body.integrado .tbl tr.sel td:first-child,
+html.manager-integrated .tbl tr.sel td:first-child { box-shadow: inset 3px 0 0 rgba(243, 199, 94, .86); }
+body.integrado .tbl tbody tr,
+html.manager-integrated .tbl tbody tr {
+  transition-property: background, color;
+  transition-duration: var(--ali-motion, var(--manager-motion-duration, 120ms));
+}
+body.integrado .tbl .player-photo,
+html.manager-integrated .tbl .player-photo { width: 22px; height: 26px; }
+body.integrado .tbl .tbl-player,
+html.manager-integrated .tbl .tbl-player { gap: 4px; }

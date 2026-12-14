@@ -1,0 +1,14 @@
+# Documentación del segundo entrenador
+
+Este directorio contiene la especificación integral. Empieza por `docs/README-SEGUNDO-ENTRENADOR.md`.
+
+- `docs/README-SEGUNDO-ENTRENADOR.md`
+- `docs/01-AUDITORIA-Y-PRINCIPIOS.md`
+- `docs/02-MEJORAS-TACTICAS-PISTARRA.md`
+- `docs/03-MOTOR-TACTICO-Y-EFECTOS-PARTIDO.md`
+- `docs/04-SEGUNDO-ENTRENADOR-CAPACIDADES.md`
+- `docs/05-CATALOGO-DE-CONVERSACION.md`
+- `docs/06-INTERFAZ-VISUAL-SEGUNDO-ENTRENADOR.md`
+- `docs/07-MOTOR-COMBINATORIO-Y-DATOS.md`
+- `docs/08-PLAN-DE-IMPLEMENTACION-Y-PRUEBAS.md`
+- `docs/09-EJEMPLOS-DE-SESIONES.md`

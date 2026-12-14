@@ -2652,8 +2652,33 @@ PCF.league = (() => {
       const dx = dyh * 100, dy = -dxh * 100;
       if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return; // micro-flecha — mismo umbral que la UI vieja
       const bag = a.type === 'arrow_back' ? 'defense' : 'attack';
-      if (!runs[bag][String(i)]) runs[bag][String(i)] = { dx: Math.round(dx), dy: Math.round(dy) };
+      /* Fase 1 (SEGUNDO-ENTRENADOR §03): un jugador puede acumular varias
+         instrucciones en la misma fase — el vector resultante es la suma
+         y la contribución firmada sigue capada a ±24 por eje en la
+         agregación, así que apilar flechas compra caos, no efecto. */
+      const acc = runs[bag][String(i)] || (runs[bag][String(i)] = { dx: 0, dy: 0 });
+      acc.dx += Math.round(dx); acc.dy += Math.round(dy);
     });
+
+    /* Ajustes de equipo del plan activo (boardSlots): la pizarra los
+       guardaba pero el motor no los leía — Fase 2 los hace llegar.
+       Neutro de fábrica documentado: un plan sin tocar produce exactamente
+       estos valores y el informe queda bit a bit como antes. */
+    const bs = (Array.isArray(pro.boardSlots) && pro.boardSlots[k]) || {};
+    const team = {
+      tempo: clamp(Math.round(Number(bs.teamTempo) || 3), 1, 4),
+      pressInt: clamp(Math.round(Number(bs.teamPressInt) || 3), 1, 3),
+      build: clamp(Math.round(Number(bs.teamBuild) || 1), 1, 3),
+      marking: typeof bs.teamMarking === 'string' ? bs.teamMarking : 'Zonal Mixto',
+      block: typeof bs.teamBlock === 'string' ? bs.teamBlock : 'Medio Compacto',
+      transition: typeof bs.teamTransition === 'string' ? bs.teamTransition : 'Contra Directa'
+    };
+    /* Comportamiento y apoyo por slot (Fase 3): la pizarra los guarda en
+       playerPrefs; sin ellos, Equilibrado/Relevo Natural — el neutro. */
+    const prefs = (Array.isArray(bs.playerPrefs) ? bs.playerPrefs : []).map(pref => ({
+      duty: typeof (pref && pref.duty) === 'string' ? pref.duty : 'Equilibrado',
+      support: typeof (pref && pref.support) === 'string' ? pref.support : 'Relevo Natural'
+    }));
 
     return {
       width, line, compact,
@@ -2662,7 +2687,9 @@ PCF.league = (() => {
       lanes,
       ball: { POR: 0, DEF: bf, MED: bf, DEL: bf },
       runs,
-      marking
+      marking,
+      team,
+      prefs
     };
   }
 
@@ -2677,7 +2704,9 @@ PCF.league = (() => {
      neutro documentado, nunca al modelo viejo (que ya no existe). */
   const NEUTRAL_ADV = {
     width: 0, line: 0, compact: 0, pressNorm: 0, blockDev: 0, focus: 1, lanes: [true, true, true],
-    ball: { POR: 0, DEF: 1, MED: 1, DEL: 1 }, runs: { attack: {}, defense: {} }, marking: {}
+    ball: { POR: 0, DEF: 1, MED: 1, DEL: 1 }, runs: { attack: {}, defense: {} }, marking: {},
+    team: { tempo: 3, pressInt: 3, build: 1, marking: 'Zonal Mixto', block: 'Medio Compacto', transition: 'Contra Directa' },
+    prefs: []
   };
   function tacticalReport() {
     const av = proAdvancedView() || NEUTRAL_ADV;
@@ -2704,6 +2733,12 @@ PCF.league = (() => {
     let sumW = 0, attackRuns = 0, defenseRuns = 0, chaos = 0, runLoad = 0;
     let pressing = 0, pressLoad = 0, marking = 0, markLoad = 0;
     let attackRunPos = 0, defenseRunPos = 0, pressingPos = 0, markingPos = 0;
+    /* Fase 3 (SEGUNDO-ENTRENADOR §04): rol elegido vs. inferido, duty y
+       apoyo por slot. Acumuladores en bruto ponderados por w×atributo; se
+       acotan y normalizan tras el bucle. */
+    let instrAtk = 0, instrDef = 0, instrChaos = 0, wearInstr = 0, supEspalda = 0, rolesChanged = 0;
+    const creatorCount = rows.reduce((n, r) =>
+      n + (['ORG', 'ENG', 'F9'].includes(proRoleOf(r.p, r.sl)) ? 1 : 0), 0);
     const attackActors = { run: [], pressure: [] };
     const defenseActors = { run: [], pressure: [], marking: [] };
     rows.forEach(({ sl, p, i }) => {
@@ -2768,6 +2803,30 @@ PCF.league = (() => {
       const markPositive = Math.max(0, markDelta) * w * qd;
       markingPos += markPositive;
       if (markPositive > 0) defenseActors.marking.push({ id: p.id, slot: i, weight: markPositive });
+
+      /* Fase 3: vocación del rol elegido frente al inferido — desviar al
+         jugador de su naturaleza mueve los canales en su dirección pero
+         erosiona la ejecución (instrChaos); sin elección explícita el
+         delta es exactamente cero. */
+      const pref = (av.prefs && av.prefs[i]) || {};
+      const inferredRole = inferRole(p, sl);
+      const chosenRole = proRoleOf(p, sl);
+      if (chosenRole !== inferredRole) {
+        rolesChanged += 1;
+        const fxC = ROLE_FX[chosenRole] || { a: 0, d: 0 };
+        const fxI = ROLE_FX[inferredRole] || { a: 0, d: 0 };
+        instrAtk += (fxC.a - fxI.a) * w * qa;
+        instrDef += (fxC.d - fxI.d) * w * qd;
+        instrChaos += Math.hypot(fxC.a - fxI.a, fxC.d - fxI.d) * 0.10 * w;
+      }
+      const duty = pref.duty || 'Equilibrado';
+      if (duty === 'Subir al Ataque') { instrAtk += 0.5 * w * qa; instrDef -= 0.35 * w * qd; wearInstr += 0.03 * w; }
+      else if (duty === 'Quedarse Atrás') { instrDef += 0.45 * w * qd; instrAtk -= 0.3 * w * qa; }
+      else if (duty === 'Libertad Total') { instrAtk += 0.4 * w * qa; instrChaos += 0.35 * w; wearInstr += 0.02 * w; }
+      const sup = pref.support || 'Relevo Natural';
+      if (sup === 'Apoyo al Creador' && creatorCount > 0) instrAtk += 0.35 * w * qa;
+      else if (sup === 'Desmarque Espalda') { supEspalda += w * qa; instrDef -= 0.15 * w * qd; }
+      else if (sup === 'Cierre de Banda') { instrDef += 0.35 * w * qd; instrAtk -= 0.15 * w * qa; }
     });
 
     attackRuns /= sumW;
@@ -2782,6 +2841,67 @@ PCF.league = (() => {
     defenseRunPos /= sumW;
     pressingPos /= sumW;
     markingPos /= sumW;
+
+    /* Semántica de equipo (Fase 2, SEGUNDO-ENTRENADOR §03/§08): los seis
+       ajustes de la pestaña Equipo del plan activo dejan de ser
+       decorativos. Deltas acotados respecto al neutro de fábrica
+       (tempo 3, pressInt 3, build Asociativa, Zonal Mixto, Medio
+       Compacto, Contra Directa): con esos valores cada término es cero
+       y el informe queda bit a bit como antes. Los bloques ya mueven la
+       línea de presión en la pizarra (Bajo 32, Medio 50, Alto 68) — ese
+       efecto geométrico ya entra por pressNorm; aquí solo va el
+       residual semántico, no se duplica. Los beneficios entran por el
+       mismo canal exec que el resto: una idea mal ejecutada tampoco
+       se cumple. */
+    const team = av.team || NEUTRAL_ADV.team;
+    const teamAtk = [], teamCon = [];
+    let wearTeam = 0;
+    const fwds = rows.filter(r => r.sl.pos === 'DEL');
+    const fwdVE = fwds.length ? fwds.reduce((s, r) => s + Number((r.p.params || {}).VE || r.p.med || 70), 0) / fwds.length : 70;
+    const paceFactor = clamp((fwdVE - 68) / 24, 0, 1);
+    /* Fase 3 — vocación de rol, comportamiento y apoyo: desmarque a la
+       espalda solo rinde si hay piernas rápidas delante (paceFactor);
+       los términos se acotan antes de entrar en la agregación y el caos
+       extra erosiona cohesión/ejecución, nunca es gratis. */
+    instrAtk += 0.35 * supEspalda * paceFactor;
+    const instrAtkTerm = clamp(instrAtk, -4, 4) * 0.016;
+    const instrDefTerm = clamp(instrDef, -4, 4) * 0.016;
+    if (instrAtkTerm) teamAtk.push(instrAtkTerm);
+    if (instrDefTerm) teamCon.push(-instrDefTerm);
+    chaos += clamp(instrChaos / sumW, 0, 0.25);
+    wearTeam += wearInstr / sumW;
+    const tempoDelta = team.tempo - 3;
+    if (tempoDelta) {
+      teamAtk.push(0.008 * tempoDelta);
+      teamCon.push(0.005 * tempoDelta);
+      if (tempoDelta > 0) wearTeam += 0.02 * tempoDelta;
+    }
+    const buildDelta = team.build - 1;
+    if (buildDelta) {
+      teamAtk.push(0.006 * buildDelta * paceFactor);
+      teamCon.push(0.005 * buildDelta);
+    }
+    const pressFx = 1 + (team.pressInt - 3) * 0.20;
+    if (pressFx !== 1) { pressing *= pressFx; pressingPos *= pressFx; pressLoad *= pressFx; }
+    if (team.marking === 'Al Hombre') {
+      marking *= 1.15; markingPos *= 1.15; markLoad *= 1.15;
+      teamCon.push(0.008); // la espalda queda vendida si el duelo se pierde
+    } else if (team.marking === 'Fuera de Juego') {
+      if (av.pressNorm > 0.25) { marking *= 1.15; markingPos *= 1.15; }
+      else teamCon.push(0.015); // trampa sin línea alta: pases a la espalda gratis
+    }
+    if (team.block === 'Bloque Bajo') {
+      teamCon.push(-0.010); teamAtk.push(-0.010);
+    } else if (team.block === 'Presión Alta') {
+      wearTeam += 0.02;
+    }
+    if (team.transition === 'Pausa y Control') {
+      teamAtk.push(-0.008); teamCon.push(-0.008);
+    } else if (team.transition === 'Balón al Espacio') {
+      teamAtk.push(0.010 * paceFactor); teamCon.push(0.006);
+    } else if (team.transition === 'Cobertura Escal.') {
+      teamAtk.push(-0.006); teamCon.push(-0.010);
+    }
 
     // Amplitud y foco se potencian o se contradicen: abrir el campo pide
     // bandas; cerrarlo da juego interior pero cede amplitud al rival.
@@ -2810,6 +2930,9 @@ PCF.league = (() => {
       pressure: pressingPos * 0.065,
       marking: markingPos * 0.060
     };
+    // "2v1 en Bandas" (Fase 2): el bloque promete superioridad en los
+    // carriles — potencia el canal de bandas un 15%, sin tocar el resto.
+    if (team.block === '2v1 en Bandas') attackChannels.lane *= 1.15;
     /* Cohesión real (diseño docs/TACTICA-COHESION.md §2 — leerlo antes de
        tocar esto): todo lo que el dibujo PROMETE solo se cumple si el equipo
        lo ejecuta cohesionado; todo lo que el dibujo CUESTA se paga siempre
@@ -2847,6 +2970,7 @@ PCF.league = (() => {
       -marking * 0.025,
       -chaos * 0.050
     ].forEach(v => { if (v > 0) atkPos += v; else atkNeg += v; });
+    teamAtk.forEach(v => { if (v > 0) atkPos += v; else atkNeg += v; });
     [
       av.line * 0.018,
       av.compact * 0.015,
@@ -2857,6 +2981,7 @@ PCF.league = (() => {
       -marking * 0.060,
       chaos * 0.045
     ].forEach(v => { if (v < 0) conBen += v; else conCost += v; });
+    teamCon.forEach(v => { if (v < 0) conBen += v; else conCost += v; });
     /* Los canales de influencia son las contribuciones positivas que la
        crónica narra: se escalan por el mismo exec para que sigan siendo la
        contribución EFECTIVA al multiplicador (el sorteo ponderado es
@@ -2871,7 +2996,7 @@ PCF.league = (() => {
 
     atkMul = clamp(atkMul, 0.86, 1.15);
     concedeMul = clamp(concedeMul, 0.84, 1.18);
-    const wear = clamp(runLoad * 0.75 + pressLoad * 0.75 + markLoad * 0.45 + Math.max(0, av.line) * 0.12, 0, 1.3);
+    const wear = clamp(runLoad * 0.75 + pressLoad * 0.75 + markLoad * 0.45 + Math.max(0, av.line) * 0.12 + wearTeam, 0, 1.3);
     /* Metadato INFORMATIVO del slice 3: multiplicador medio de desgaste por
        rol del once — visibilidad sin amplificación, no entra en ningún
        multiplicador (la distribución individual ocurre en afterMatch). */
@@ -2887,6 +3012,15 @@ PCF.league = (() => {
       },
       roleWearMul,
       exec, erosAtk, erosDef,
+      /* Observabilidad Fase 2-3 (SEGUNDO-ENTRENADOR §03.11): qué aportaron
+         los ajustes de equipo y las instrucciones individuales, y cuántos
+         roles se desviaron de su naturaleza. */
+      instr: {
+        atk: Math.round(instrAtkTerm * 10000) / 10000,
+        def: Math.round(instrDefTerm * 10000) / 10000,
+        rolesChanged,
+        teamFx: { tempo: team.tempo, pressInt: team.pressInt, build: team.build, marking: team.marking, block: team.block, transition: team.transition }
+      },
       _influence: { attackChannels, defenseChannels, attackActors, defenseActors }
     };
   }
@@ -2907,6 +3041,22 @@ PCF.league = (() => {
   const ROLE_DRAIN = {
     POR: 0.18, LIB: 0.30, MAR: 0.62, SAL: 0.68, CAR: 1.25, PIV: 0.85, TOD: 1.32,
     ORG: 0.78, EXA: 1.05, EXI: 1.00, ENG: 0.85, OBJ: 0.72, CAZ: 0.88, F9: 0.94
+  };
+  /* Comportamiento táctico por rol (Fase 3, SEGUNDO-ENTRENADOR §04/§08):
+     cada rol declara su vocación ofensiva (a) y defensiva (d) en una
+     escala −1..+1. El motor solo cobra la DESVIACIÓN respecto al rol que
+     el jugador jugaría por naturaleza (inferRole): elegir el rol que ya
+     le sale no regala nada — y forzar uno contrario erosiona cohesión.
+     El drenaje físico del rol sigue en ROLE_DRAIN; esto es el efecto
+     posicional, no el físico. */
+  const ROLE_FX = {
+    POR: { a: 0, d: 0 }, LIB: { a: 0.05, d: 0.15 },
+    MAR: { a: -0.10, d: 0.60 }, SAL: { a: 0.15, d: 0.40 },
+    CAR: { a: 0.45, d: -0.10 }, PIV: { a: -0.15, d: 0.70 },
+    TOD: { a: 0.35, d: 0.35 }, ORG: { a: 0.55, d: 0 },
+    EXA: { a: 0.60, d: -0.15 }, EXI: { a: 0.55, d: -0.10 },
+    ENG: { a: 0.65, d: -0.25 }, OBJ: { a: 0.60, d: -0.10 },
+    CAZ: { a: 0.60, d: -0.20 }, F9: { a: 0.50, d: -0.15 }
   };
   /* Referencia fija del multiplicador: centro práctico del catálogo y drain
      neutro de reserva que tacsim ya usaba. Un once tipo promedia drain ≈ 0.89

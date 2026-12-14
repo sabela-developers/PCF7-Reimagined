@@ -34,6 +34,10 @@ page.on('response', response => {
   }
 });
 const check = (condition, message) => { if (!condition) fails.push(message); };
+const durationMs = value => {
+  const amount = Number.parseFloat(value);
+  return Number.isFinite(amount) ? amount * (value.includes('ms') ? 1 : 1000) : 0;
+};
 const waitForTacticsFrame = async () => {
   await page.waitForFunction(() => !!document.querySelector('#scr-body iframe[data-tacpro]'), null, { timeout: 15000 });
   await page.waitForTimeout(700);
@@ -51,10 +55,6 @@ const clickVisible = async locator => {
 const openTactics = async () => {
   if (!await clickVisible(page.locator('[data-open="tacticas"]'))) throw new Error('no hay acceso visible a Tácticas');
   await page.waitForTimeout(700);
-  if (!await page.locator('#scr-body iframe[data-tacpro]').count()) {
-    const advanced = page.locator('[data-action="tac-tab"][data-arg="avanzadas"]').first();
-    if (await advanced.count()) await advanced.click();
-  }
   return waitForTacticsFrame();
 };
 
@@ -71,7 +71,13 @@ try {
     globalScroll: document.documentElement.scrollHeight - document.documentElement.clientHeight,
   }));
   check(standalone.api && standalone.slots === 3, 'standalone: no expone los tres planes PCFPRO');
-  check(standalone.players === 16 && standalone.rows === 16, `standalone: roster incompleto (${standalone.players}/${standalone.rows})`);
+  check(standalone.players === 11 && standalone.rows === 11, `standalone: debe mostrar solo el once titular (${standalone.players}/${standalone.rows})`);
+  const standaloneLineupControls = await page.evaluate(() => ({
+    benches: document.querySelectorAll('#squad-list .bench-row, #squad-list .bench-divider').length,
+    swapButtons: document.querySelectorAll('#squad-list .swap-btn').length,
+  }));
+  check(standaloneLineupControls.benches === 0 && standaloneLineupControls.swapButtons === 0,
+    'standalone: la pizarra todavía expone suplentes o botones de alineación');
   check(standalone.globalScroll <= 1, `standalone: scroll global ${standalone.globalScroll}px`);
   await page.locator('#btn-mode-calif').click();
   await page.locator('[data-phase="defense"]').click();
@@ -145,18 +151,23 @@ try {
     };
   });
   check(initial.pro, 'pizarra: no recibe el modelo manager');
-  check(initial.players.length === 16, `pizarra: debía recibir once titulares y cinco suplentes (${initial.players.length})`);
+  check(initial.players.length === 11, `pizarra: debía recibir solo el once titular (${initial.players.length})`);
   check(initial.slotCount === 3 && initial.slotSizes.every(size => size[0] === 11 && size[1] === 11), 'pizarra: slots A/B/C incompletos');
   check(initial.players.slice(0, 11).every((player, i) => player.name === initial.xi[i]?.name),
     'pizarra: el once no conserva nombres completos y orden del manager');
   check(initial.players.every(player => initial.rosterNames.includes(player.name)),
     'pizarra: aparece una identidad que no pertenece a la plantilla real');
-  check(Object.keys(initial.realIds).length === 16, `pizarra: mapa de ids reales incompleto (${Object.keys(initial.realIds).length})`);
+  check(Object.keys(initial.realIds).length === 11, `pizarra: mapa de ids reales incompleto (${Object.keys(initial.realIds).length})`);
   check(initial.rivalPlayers.length === 11 && initial.rivalPlayers.every(player => player.name),
     'pizarra: no recibe la plantilla real del próximo rival');
   check(initial.managerTheme === initial.iframeTheme, 'tema inicial del manager no se copia al iframe');
   check(initial.managerDuration === initial.iframeDuration, 'duración de transición no se copia al iframe');
   check(initial.soundBridge, 'la pizarra no tiene puente al sonido del manager');
+  await frame.waitForFunction(() => {
+    const photo = document.getElementById('assistant-photo');
+    return !!document.getElementById('assistant-name')?.textContent
+      && (!photo?.src || photo.complete);
+  }, null, { timeout: 10000 });
 
   const board = await frame.evaluate(() => {
     const names = PCFPRO.state.players.slice(0, 11).map(player => player.name);
@@ -172,6 +183,75 @@ try {
     const photo = PCFPRO.state.players.find(player => player.photo);
     return {
       rows: document.querySelectorAll('#squad-list .player-row').length,
+      benchRows: document.querySelectorAll('#squad-list .bench-row, #squad-list .bench-divider').length,
+      swapButtons: document.querySelectorAll('#squad-list .swap-btn').length,
+      rowFont: getComputedStyle(document.querySelector('#squad-list .player-row')).fontFamily,
+      rowPhotoSlots: document.querySelectorAll('#squad-list .player-photo').length,
+      flags: {
+        total: document.querySelectorAll('#squad-list .tbl-player .flag').length,
+        svg: document.querySelectorAll('#squad-list .tbl-player .flag svg').length,
+        unknown: document.querySelectorAll('#squad-list .tbl-player .flag--unknown').length,
+        codeText: [...document.querySelectorAll('#squad-list .tbl-player .flag')]
+          .filter(flag => /^[A-Z]{2,3}$/.test(flag.textContent.trim())).length,
+      },
+      tableClass: document.querySelector('#squad-list').closest('table')?.classList.contains('tbl') || false,
+      tableHeaderCells: document.querySelectorAll('.squad-table thead th').length,
+      tableHeaders: [...document.querySelectorAll('.squad-table thead th')].map(th => th.textContent.trim()),
+      rowNameOverflow: [...document.querySelectorAll('#squad-list .player-name strong')]
+        .filter(name => name.scrollWidth > name.clientWidth + 1)
+        .map(name => name.textContent),
+      cmdTabs: [...document.querySelectorAll('#cmd-tabs .ctab')].map(tab => tab.textContent.trim()),
+      hasSetPieceTab: !!document.querySelector('#cmd-tabs [data-tab="setpiece"], #tab-setpiece'),
+      iconControls: ['btn-sim-run', 'btn-sim-stop'].map(id => {
+        const button = document.getElementById(id);
+        return {
+          aria: button?.getAttribute('aria-label') || '',
+          icon: !!button?.querySelector('svg'),
+          text: button?.textContent.trim() || '',
+        };
+      }),
+      assistant: (() => {
+        const card = document.getElementById('assistant-card');
+        const photo = document.getElementById('assistant-photo');
+        return {
+          visible: !!card && !card.hidden,
+          name: document.getElementById('assistant-name')?.textContent.trim() || '',
+          level: document.getElementById('assistant-level-value')?.textContent.trim() || '',
+          photoLoaded: !!photo && photo.naturalWidth > 0,
+          photoUrl: photo?.currentSrc || '',
+          strength: document.getElementById('assistant-strength')?.textContent.trim() || '',
+          report: document.getElementById('assistant-report')?.textContent.trim() || '',
+          height: card?.getBoundingClientRect().height || 0,
+          nameFont: parseFloat(getComputedStyle(document.getElementById('assistant-name')).fontSize) || 0,
+          detailFont: parseFloat(getComputedStyle(document.getElementById('assistant-specialty')).fontSize) || 0,
+          signal: document.getElementById('assistant-signal')?.innerText || '',
+          cta: document.querySelector('.assistant-open-cta')?.innerText || '',
+        };
+      })(),
+      kpis: {
+        energy: document.getElementById('kpi-energy')?.textContent.trim() || '',
+        lineValues: [...document.querySelectorAll('[data-kpi-dem]')].map(node => node.textContent.trim()),
+        staticChemistry: !!document.getElementById('kpi-chem'),
+      },
+      positionalColor: getComputedStyle(document.querySelector('#squad-list .player-row td:first-child'), '::before').backgroundColor,
+      rowColors: ['por', 'def', 'med', 'del'].map(pos => {
+        const row = document.querySelector(`#squad-list .player-row.pos-${pos}`);
+        return row ? getComputedStyle(row).backgroundColor : null;
+      }),
+      demPillColors: ['por', 'def', 'med', 'del'].map(pos => {
+        const pill = document.querySelector(`#squad-list .player-row.pos-${pos} .dem.natural`);
+        return pill ? getComputedStyle(pill).backgroundColor : null;
+      }),
+      rightPanel: (() => {
+        const pane = document.querySelector('#tab-player');
+        return {
+          active: pane?.classList.contains('active') || false,
+          display: pane ? getComputedStyle(pane).display : 'missing',
+          height: pane?.getBoundingClientRect().height || 0,
+          scrollHeight: pane?.scrollHeight || 0,
+          text: (pane?.innerText || '').trim().slice(0, 70),
+        };
+      })(),
       fullNames: labels.length === 11 && labels.every(label => names.includes(label.name)),
       overlaps,
       photoId: photo?.id || null,
@@ -181,12 +261,72 @@ try {
       formations: PCFPRO.state.slots.map(slot => slot.formation),
     };
   });
-  check(board.rows === 16, `pizarra: faltan filas (${board.rows})`);
+  check(board.rows === 11, `pizarra: debería mostrar 11 filas titulares (${board.rows})`);
+  check(board.benchRows === 0 && board.swapButtons === 0, 'pizarra: aparecen suplentes o flechas para cambiar la alineación');
+  check(board.rowFont.toLowerCase().includes('rajdhani'), `pizarra: filas usan una fuente distinta a Alineación (${board.rowFont})`);
+  check(board.rowPhotoSlots === 11, `pizarra: las filas no reservan el mismo hueco para los retratos (${board.rowPhotoSlots})`);
+  check(board.flags.total === 11 && board.flags.svg === 11 && board.flags.codeText === 0,
+    `pizarra: las filas deben mostrar banderas dibujadas, no códigos (${JSON.stringify(board.flags)})`);
+  check(board.tableClass && board.tableHeaderCells === 10
+    && ['ED', 'MED', 'VEL', 'RES', 'DEF', 'PAS', 'REG'].every(header => board.tableHeaders.includes(header)),
+  `pizarra: faltan atributos respecto a Alineación (${JSON.stringify(board.tableHeaders)})`);
+  check(board.rowNameOverflow.length === 0,
+    `pizarra: se recortan nombres en la tabla (${JSON.stringify(board.rowNameOverflow)})`);
+  await frame.locator('#btn-mode-calif').click();
+  const califHeaders = await frame.locator('.squad-table thead th').allTextContents();
+  check(['CAL', 'PAS', 'REG', 'REM', 'EN', 'MO'].every(header => califHeaders.map(value => value.trim()).includes(header)),
+    `pizarra: el modo de calificación no muestra el segundo grupo de atributos (${JSON.stringify(califHeaders)})`);
+  await frame.locator('#btn-mode-param').click();
+  check(board.cmdTabs.length === 3 && !board.hasSetPieceTab,
+    `pizarra: la pestaña Balón P./Nº se retiró (${JSON.stringify(board.cmdTabs)})`);
+  check(board.iconControls.every(control => control.icon && !control.text && control.aria),
+    `simular/parar deben ser iconos accesibles sin texto (${JSON.stringify(board.iconControls)})`);
+  check(board.assistant.visible && board.assistant.name && board.assistant.level
+    && board.assistant.photoLoaded && board.assistant.height >= 110,
+  `pizarra: ficha real del segundo entrenador con retrato y nivel (${JSON.stringify(board.assistant)})`);
+  check(board.assistant.nameFont >= 24 && board.assistant.detailFont >= 14
+    && board.assistant.signal && board.assistant.cta.includes('ABRIR ASESORÍA'),
+  `pizarra: ficha del segundo entrenador demasiado pequeña o sin indicación de interacción (${JSON.stringify(board.assistant)})`);
+  check(!board.kpis.staticChemistry && board.kpis.energy.endsWith('%')
+    && board.kpis.lineValues.length === 4,
+  `pizarra: franja superior con métricas dinámicas por demarcación (${JSON.stringify(board.kpis)})`);
+  check(board.positionalColor !== 'rgba(0, 0, 0, 0)' && new Set(board.rowColors).size === 4
+    && new Set(board.demPillColors).size === 1,
+  `pizarra: colores de demarcación o etiqueta no coherentes con Alineación (${JSON.stringify({
+    stripe: board.positionalColor, rows: board.rowColors, tags: board.demPillColors,
+  })})`);
+  check(board.rightPanel.active && board.rightPanel.height > 100 && board.rightPanel.text,
+    `pizarra: el panel lateral debe llenar su altura y mostrar contenido (${JSON.stringify(board.rightPanel)})`);
   check(board.fullNames, 'pizarra: las chapas no muestran el nombre completo del jugador');
   check(board.overlaps.length === 0, `pizarra: se pisan nombres (${JSON.stringify(board.overlaps)})`);
   check(board.photoUrl, 'pizarra: el plantel real no aporta retratos locales');
   check(board.globalScroll <= 1 && board.bodyScroll <= 1,
     `pizarra: scroll global ${board.globalScroll}/${board.bodyScroll}px`);
+  await frame.locator('#cmd-tabs [data-tab="team"]').click();
+  const lowerPanel = await frame.evaluate(() => {
+    const panel = document.querySelector('#tab-team');
+    const extra = Array.from({ length: 8 }, () => {
+      const card = document.createElement('div');
+      card.className = 'setting-card';
+      card.textContent = 'Sonda de desplazamiento local';
+      return card;
+    });
+    extra.forEach(card => panel.appendChild(card));
+    const result = {
+      overflowY: getComputedStyle(panel).overflowY,
+      clientHeight: panel.clientHeight,
+      scrollHeight: panel.scrollHeight,
+    };
+    panel.scrollTop = panel.scrollHeight;
+    result.scrollTop = panel.scrollTop;
+    extra.forEach(card => card.remove());
+    panel.scrollTop = 0;
+    return result;
+  });
+  check(lowerPanel.overflowY === 'auto' && lowerPanel.scrollHeight > lowerPanel.clientHeight && lowerPanel.scrollTop > 0,
+    `pizarra: el panel derecho no permite scroll local (${JSON.stringify(lowerPanel)})`);
+  await frame.locator('#cmd-tabs [data-tab="player"]').click();
+  await frame.waitForTimeout(900);
   const managerScroll1920 = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
   check(managerScroll1920 <= 1, `manager a 1920x1080: scroll global ${managerScroll1920}px`);
   await page.screenshot({ path: `${outDir}/tacpro-manager-1920x1080.png` });
@@ -211,6 +351,20 @@ try {
   check(liveTheme.color === '211 93 68', `tema dinámico no se actualiza (${liveTheme.color})`);
   check(liveTheme.duration === '1234ms', `velocidad no se actualiza (${liveTheme.duration})`);
   check(liveTheme.noAnim, 'el ajuste de animaciones desactivadas no llega al iframe');
+  await frame.locator('#assistant-card').click();
+  const disabledModalEntry = await frame.evaluate(() => {
+    const modal = document.getElementById('modal-analyst');
+    return {
+      open: modal.classList.contains('open'),
+      entering: modal.classList.contains('is-entering'),
+      running: modal.getAnimations().some(animation => animation.animationName === 'tacpro-sweep'),
+    };
+  });
+  check(disabledModalEntry.open && !disabledModalEntry.entering && !disabledModalEntry.running,
+    `analista: la opción sin animaciones no se respeta al abrir (${JSON.stringify(disabledModalEntry)})`);
+  await frame.locator('[data-close="modal-analyst"]').first().click();
+  const disabledModalExit = await frame.evaluate(() => document.getElementById('modal-analyst')?.classList.contains('open'));
+  check(!disabledModalExit, 'analista: la opción sin animaciones no se respeta al cerrar');
   await page.evaluate(original => {
     const root = document.documentElement;
     if (original.color) root.style.setProperty('--tb0-rgb', original.color); else root.style.removeProperty('--tb0-rgb');
@@ -227,7 +381,7 @@ try {
   check(tabTransition.name === 'tacpro-sweep' && tabTransition.running,
     `pestaña interna: falta la cortinilla del manager (${JSON.stringify(tabTransition)})`);
   const transitionMs = Number.parseFloat(tabTransition.duration) * (tabTransition.duration.includes('ms') ? 1 : 1000);
-  check(Math.abs(transitionMs - Number.parseFloat(initial.managerDuration) * (initial.managerDuration.includes('ms') ? .75 : 750)) < 20,
+  check(Math.abs(transitionMs - durationMs(initial.managerDuration)) < 20,
     `pestaña interna: duración no sigue Opciones (${tabTransition.duration} frente a ${initial.managerDuration})`);
   await frame.waitForTimeout(Math.min(2200, transitionMs + 50));
   const originalSound = await frame.evaluate(() => {
@@ -241,6 +395,17 @@ try {
   check(originalSound > 0, 'los controles tácticos no delegan el sonido al manager');
   await frame.locator('#cmd-tabs [data-tab="player"]').click();
   await frame.waitForTimeout(Math.min(2200, transitionMs + 50));
+  await frame.locator('#btn-sim-run').click();
+  await frame.waitForTimeout(80);
+  const simText = await frame.locator('#sim-banner').evaluate(el => ({
+    whiteSpace: getComputedStyle(el).whiteSpace,
+    clientWidth: el.clientWidth,
+    scrollWidth: el.scrollWidth,
+    text: el.textContent,
+  }));
+  check(simText.whiteSpace === 'normal' && simText.scrollWidth <= simText.clientWidth,
+    `simulación: el texto se corta (${JSON.stringify(simText)})`);
+  await frame.locator('#btn-sim-stop').click();
 
   /* Interacciones reales del tablero: rol, flecha, presión, carril y planes. */
   await frame.locator('#squad-list .player-row').nth(1).click();
@@ -251,6 +416,10 @@ try {
   }));
   const newRole = roleTarget.role === 'PIV' ? 'ORG' : 'PIV';
   await frame.locator('#sel-pro-role').selectOption(newRole);
+  const roleDesc = await frame.locator('#role-desc').textContent();
+  check(typeof roleDesc === 'string' && roleDesc.length > 10, 'roles: falta la descripción breve del rol en la ficha');
+  await frame.locator('#duty-grid [data-duty="Subir al Ataque"]').click();
+  await frame.locator('#support-grid [data-sup="Cierre de Banda"]').click();
   const areaWidthAfter = await frame.locator('#rng-off-w').evaluate(el => {
     el.value = String(Math.min(46, Number(el.value) + 5));
     el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -265,6 +434,27 @@ try {
   });
   await frame.locator('#s-tempo').evaluate(el => {
     el.value = '4';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  /* Fase 4 — diagnóstico: la trampa de fuera de juego con línea baja debe
+     disparar un aviso crítico; al corregir la combinación desaparece. */
+  await frame.locator('[data-mk="Fuera de Juego"]').click();
+  const diagTrap = await frame.evaluate(() => {
+    const el = document.getElementById('rng-pressure');
+    el.value = '30';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return PCFPRO.analystFindings().map(f => f.id);
+  });
+  check(Array.isArray(diagTrap) && diagTrap.some(id => id.includes('marking:trap-low-line')),
+    `diagnóstico: no detecta la trampa de fuera de juego sin línea alta (${JSON.stringify(diagTrap && diagTrap.slice(0, 6))})`);
+  await frame.locator('[data-mk="Al Hombre"]').click();
+  const diagMark = await frame.evaluate(() => PCFPRO.analystFindings().map(f => f.id));
+  check(diagMark.some(id => id.includes('mark:coverage')),
+    'diagnóstico: no avisa del marcaje al hombre sin asignaciones');
+  await frame.locator('[data-mk="Zonal Mixto"]').click();
+  await frame.locator('#rng-pressure').evaluate(el => {
+    el.value = '50';
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
   const pressureBefore = await frame.locator('#rng-pressure').inputValue();
@@ -284,6 +474,38 @@ try {
     down(document.querySelectorAll('#pitch-field .player-pin')[1]);
     down(document.querySelectorAll('#pitch-field .player-pin')[7]);
   });
+
+  /* Fases 1-2 (SEGUNDO-ENTRENADOR §03): repliegue real, marcaje con
+     objetivo rival, pase con receptor+remate y varias instrucciones por
+     chapa — todo debe sobrevivir el vuelco pizarra→tactics.pro. */
+  await frame.evaluate(() => {
+    const pitch = document.getElementById('pitch-field');
+    const down = element => {
+      const rect = element.getBoundingClientRect();
+      element.dispatchEvent(new MouseEvent('mousedown', {
+        bubbles: true, button: 0, clientX: rect.x + rect.width / 2, clientY: rect.y + rect.height / 2,
+      }));
+    };
+    const clickPitch = (fx, fy) => {
+      const rect = pitch.getBoundingClientRect();
+      pitch.dispatchEvent(new MouseEvent('click', {
+        bubbles: true, clientX: rect.left + rect.width * fx, clientY: rect.top + rect.height * fy,
+      }));
+    };
+    const tool = t => document.querySelector(`#tool-group [data-tool="${t}"]`).click();
+    tool('back');
+    down(document.querySelectorAll('#pitch-field .player-pin')[8]);
+    clickPitch(0.30, 0.62);
+    tool('mark');
+    down(document.querySelectorAll('#pitch-field .player-pin')[4]);
+    down(document.querySelectorAll('#pitch-field .ghost-opp')[6]);
+    tool('pass');
+    down(document.querySelectorAll('#pitch-field .player-pin')[5]);
+    down(document.querySelectorAll('#pitch-field .player-pin')[9]);
+    tool('run');
+    down(document.querySelectorAll('#pitch-field .player-pin')[1]);
+    clickPitch(0.55, 0.30);
+  });
   await frame.locator('[data-manager-plan="1"]').click();
   await page.waitForTimeout(900);
   const edited = await page.evaluate(realId => {
@@ -300,6 +522,14 @@ try {
   check(edited.role === newRole, `pizarra: no persistió el rol por id real (${edited.role})`);
   check(edited.slot0.arrows.some(arrow => arrow.type === 'arrow_run' && arrow.slot === 1),
     'pizarra: la flecha no se volcó al slot real');
+  check(edited.slot0.arrows.some(arrow => arrow.type === 'arrow_back'),
+    'pizarra: el repliegue no se volcó al slot real');
+  check(edited.slot0.arrows.some(arrow => arrow.type === 'arrow_mark' && arrow.opp === 6),
+    'pizarra: el marcaje con objetivo rival no se volcó al slot real');
+  check(edited.slot0.arrows.some(arrow => arrow.type === 'arrow_cut' && arrow.toSlot === 9 && arrow.shotX != null),
+    'pizarra: el pase perdió el receptor o el remate al volcarse');
+  check(edited.slot0.arrows.filter(arrow => arrow.slot === 1).length >= 2,
+    'pizarra: no persisten varias instrucciones sobre la misma chapa');
   check(edited.slot0.pressureLineX >= Number(pressureBefore) / 100
     && edited.slot0.pressureLineX <= pressureAfter / 100 + 0.01,
   `pizarra: presión fuera del rango editado (${edited.slot0.pressureLineX})`);
@@ -308,30 +538,69 @@ try {
     'pizarra: no persistió la configuración de anchura/ritmo del equipo');
   check(edited.boardSlot0?.playerPrefs?.[1]?.offW === areaWidthAfter,
     'pizarra: no persistió el área individual del jugador');
+  check(edited.boardSlot0?.playerPrefs?.[1]?.duty === 'Subir al Ataque'
+    && edited.boardSlot0?.playerPrefs?.[1]?.support === 'Cierre de Banda',
+    'pizarra: no persistieron comportamiento y apoyo del jugador');
 
-  /* Esquema guardado en tactics.pro y asignación de balón parado al motor. */
+  /* Esquema guardado en tactics.pro; tiradores y dorsales pertenecen a sus
+     pantallas de gestión y ya no duplican controles dentro de Tácticas. */
   await frame.locator('[data-manager-plan="0"]').click();
+  /* El plan activo cruza al manager por el puente con su propio ritmo:
+     esperar el estado real, no un tiempo fijo. */
+  await page.waitForFunction(() => PCF.league.state.tactics.pro.activeSlot === 0, null, { timeout: 8000 });
+  const roundTrip = await frame.evaluate(() => {
+    const snap = PCFPRO.snapshot();
+    const slot = snap.slots[0];
+    return {
+      back: slot.arrows.filter(a => a.type === 'arrow_back').length,
+      mark: slot.arrows.filter(a => a.type === 'arrow_mark').length,
+      cutWithReceiver: slot.arrows.filter(a => a.type === 'arrow_cut' && a.toPlayerId).length,
+      slot1: slot.arrows.filter(a => (a.playerId - 1) === 1).length,
+      ghosts: document.querySelectorAll('#pitch-field .ghost-opp').length,
+      ghostsMarked: document.querySelectorAll('#pitch-field .ghost-opp.mark-target').length,
+    };
+  });
+  check(roundTrip.back === 1 && roundTrip.mark === 1 && roundTrip.cutWithReceiver >= 1,
+    `ida y vuelta: el plan perdió instrucciones al resembrarse (${JSON.stringify(roundTrip)})`);
+  check(roundTrip.slot1 >= 2, 'ida y vuelta: no sobrevivieron las instrucciones múltiples por chapa');
+  check(roundTrip.ghosts === 11 && roundTrip.ghostsMarked >= 1,
+    `ida y vuelta: los rivales fantasma no reaparecen con el marcaje (${JSON.stringify(roundTrip)})`);
+
+  /* Fase 3 — consumo del motor: con el plan A activo, tacticalReport debe
+     leer duty/support del slot y exponer el metadato de instrucciones con
+     efecto acotado (Subir al Ataque empuja el canal ofensivo). */
+  const engineFx = await page.evaluate(() => {
+    const rep = PCF.league.tacticalReport();
+    const av = PCF.league.proAdvancedView();
+    return {
+      instr: rep.instr,
+      atkMul: rep.atkMul, concedeMul: rep.concedeMul, wear: rep.wear, cohesion: rep.cohesion,
+      prefDuty: av.prefs && av.prefs[1] ? av.prefs[1].duty : null,
+      prefSupport: av.prefs && av.prefs[1] ? av.prefs[1].support : null,
+    };
+  });
+  check(engineFx.prefDuty === 'Subir al Ataque' && engineFx.prefSupport === 'Cierre de Banda',
+    `motor: no lee comportamiento/apoyo del plan activo (${JSON.stringify(engineFx)})`);
+  check(engineFx.instr && (Math.abs(engineFx.instr.atk) > 0 || Math.abs(engineFx.instr.def) > 0),
+    `motor: las instrucciones individuales no empujan ningún canal (${JSON.stringify(engineFx.instr)})`);
+  check(engineFx.atkMul >= 0.86 && engineFx.atkMul <= 1.15
+    && engineFx.concedeMul >= 0.84 && engineFx.concedeMul <= 1.18,
+    `motor: multiplicadores fuera de los límites documentados (${engineFx.atkMul}/${engineFx.concedeMul})`);
+  check(engineFx.cohesion >= 55 && engineFx.cohesion <= 100,
+    `motor: cohesión fuera de rango (${engineFx.cohesion})`);
   await frame.locator('#btn-open-saved').click();
   await frame.locator('#inp-slot-name').fill('Smoke manager');
   await frame.locator('#btn-save-slot').click();
   await frame.locator('#modal-saved [data-close="modal-saved"]').click();
-  await frame.locator('#cmd-tabs [data-tab="setpiece"]').click();
-  await frame.locator('#btn-auto-takers').click();
-  await page.waitForTimeout(900);
+  await frame.waitForFunction(() => !document.getElementById('modal-saved')?.classList.contains('open'));
   const savedAndTakers = await page.evaluate(() => {
     const s = PCF.league.state, pro = s.tactics.pro;
-    const takers = s.tactics.takers || {};
     return {
       schemes: (pro.schemes || []).map(scheme => scheme.name),
-      freeKick: takers.fki || [],
-      corner: takers.cki || [],
-      penalty: takers.pen || [],
       active: pro.activeSlot,
     };
   });
   check(savedAndTakers.schemes.includes('Smoke manager'), 'esquema de la pizarra no quedó en tactics.pro');
-  check(savedAndTakers.freeKick.length && savedAndTakers.corner.length && savedAndTakers.penalty.length,
-    'tiradores automáticos no escriben en el modelo del manager');
   await frame.locator('#btn-sim-run').click();
   await page.waitForTimeout(250);
   const simRival = await frame.locator('#pitch-field .sim-opp').evaluateAll(nodes => ({
@@ -356,18 +625,10 @@ try {
     || formationAfterPreset.planFormation === '4-3-3',
   `preset: no se aplicó al modelo real (${formationBeforePreset} -> ${JSON.stringify(formationAfterPreset)})`);
 
-  /* Navegación General y entrada/salida del marco, con persistencia al resembrar. */
-  await page.locator('[data-action="tac-tab"][data-arg="general"]').first().click();
+  /* Salir y volver al único tablero, con persistencia al resembrar. */
+  await page.locator('.scr__back').click();
   await page.waitForTimeout(700);
-  check(await page.locator('#scr-body [data-open="tiradorespro"]').count() > 0, 'General perdió el acceso a Tiradores');
-  await page.locator('#scr-body [data-open="tiradorespro"]').first().click();
-  await page.waitForTimeout(700);
-  check(await page.locator('.tir__table').count() > 0, 'Tiradores no abre desde General');
-  await clickVisible(page.locator('[data-open="tacticas"]'));
-  await page.waitForTimeout(700);
-  const advanced = page.locator('[data-action="tac-tab"][data-arg="avanzadas"]').first();
-  if (await advanced.count()) await advanced.click();
-  frame = await waitForTacticsFrame();
+  frame = await openTactics();
   const rehydrated = await frame.evaluate(() => ({
     ready: PCFPRO.managerReady,
     names: PCFPRO.state.players.slice(0, 11).map(player => player.name),
@@ -377,6 +638,243 @@ try {
   }));
   check(rehydrated.ready && rehydrated.names.length === 11, 'pizarra no rehidrata al volver desde otra pantalla');
   check(rehydrated.active === savedAndTakers.active, 'el plan activo se perdió al salir y volver');
+
+  /* El analista conversa con el míster, convierte órdenes en pasos reales y
+     la simulación recorre la secuencia acumulada del plan activo. */
+  await frame.locator('#assistant-card').click();
+  await frame.waitForFunction(() => document.querySelector('#modal-analyst')?.classList.contains('open'));
+  const analystEntryTransition = await frame.evaluate(() => {
+    const modal = document.getElementById('modal-analyst');
+    const duration = getComputedStyle(modal).animationDuration;
+    return {
+      entering: modal.classList.contains('is-entering'),
+      name: getComputedStyle(modal).animationName,
+      duration,
+      running: modal.getAnimations().some(animation => animation.animationName === 'tacpro-sweep'),
+    };
+  });
+  check(analystEntryTransition.entering && analystEntryTransition.name === 'tacpro-sweep'
+    && analystEntryTransition.running
+    && Math.abs(durationMs(analystEntryTransition.duration) - durationMs(initial.managerDuration)) < 20,
+  `analista: entrada sin cortinilla o con duración distinta (${JSON.stringify({ analystEntryTransition, configured: initial.managerDuration })})`);
+  await frame.waitForFunction(() => {
+    const photo = document.getElementById('analyst-modal-photo');
+    return !!photo?.src && photo.complete;
+  }, null, { timeout: 10000 });
+  const analystDialog = await frame.evaluate(() => ({
+    dialog: document.querySelector('#analyst-dialog')?.getAttribute('aria-modal') === 'true',
+    name: document.getElementById('analyst-modal-name')?.textContent.trim() || '',
+    face: document.getElementById('analyst-modal-photo')?.naturalWidth > 0,
+    context: document.getElementById('analyst-context')?.innerText || '',
+    question: document.getElementById('analyst-question')?.innerText || '',
+    options: document.querySelectorAll('#analyst-options .analyst-option-chip').length,
+    greeting: document.querySelectorAll('#analyst-chat-log .analyst-message').length,
+    topics: [...document.querySelectorAll('[data-advisor-topic]')].map(button => ({
+      id: button.dataset.advisorTopic,
+      selected: button.getAttribute('aria-selected') === 'true',
+      height: button.getBoundingClientRect().height,
+    })),
+    advice: document.querySelectorAll('#analyst-advice-list .analyst-advice-card').length,
+    adviceFont: parseFloat(getComputedStyle(document.querySelector('#analyst-advice-list .analyst-advice-card p') || document.body).fontSize),
+    bodyFont: parseFloat(getComputedStyle(document.querySelector('#analyst-chat-log .analyst-message') || document.body).fontSize),
+    actionHeight: document.querySelector('#analyst-advice-list [data-advisor-open]')?.getBoundingClientRect().height || 0,
+    freeInput: !!document.getElementById('analyst-order'),
+  }));
+  check(analystDialog.dialog && analystDialog.name && analystDialog.face,
+    `analista: modal accesible sin nombre/foto real (${JSON.stringify(analystDialog)})`);
+  check(analystDialog.context.includes('Sistema') && analystDialog.context.includes('Transición')
+    && analystDialog.question.length > 12 && analystDialog.options > 0
+    && analystDialog.greeting > 0 && !analystDialog.freeInput,
+  `analista: no lee el once, faltan opciones prefijadas o sigue el campo libre (${JSON.stringify(analystDialog)})`);
+  check(analystDialog.topics.length === 10 && analystDialog.topics.every(topic => topic.height >= 34)
+    && ['dual', 'asociaciones', 'planes', 'rival', 'energia'].every(id => analystDialog.topics.some(topic => topic.id === id))
+    && analystDialog.advice > 0 && analystDialog.adviceFont >= 12 && analystDialog.bodyFont >= 13
+    && analystDialog.actionHeight >= 30,
+  `analista: faltan temas, propuestas accionables o legibilidad (${JSON.stringify(analystDialog)})`);
+  await page.screenshot({ path: `${outDir}/tacpro-analista-modal-1920x1080.png` });
+  const beforeReopen = await frame.evaluate(() => ({
+    ids: [...document.querySelectorAll('#analyst-advice-list [data-advisor-open]')].map(button => button.dataset.advisorOpen),
+    messages: document.querySelectorAll('#analyst-chat-log .analyst-message').length,
+  }));
+  await frame.locator('[data-close="modal-analyst"]').first().click();
+  const analystExitTransition = await frame.evaluate(() => {
+    const modal = document.getElementById('modal-analyst');
+    const duration = getComputedStyle(modal).animationDuration;
+    return {
+      open: modal.classList.contains('open'),
+      leaving: modal.classList.contains('is-leaving'),
+      name: getComputedStyle(modal).animationName,
+      duration,
+      running: modal.getAnimations().some(animation => animation.animationName === 'tacpro-sweep'),
+    };
+  });
+  check(analystExitTransition.open && analystExitTransition.leaving
+    && analystExitTransition.name === 'tacpro-sweep'
+    && analystExitTransition.running
+    && Math.abs(durationMs(analystExitTransition.duration) - durationMs(initial.managerDuration)) < 20,
+  `analista: salida sin cortinilla o con duración distinta (${JSON.stringify({ analystExitTransition, configured: initial.managerDuration })})`);
+  await frame.waitForFunction(() => !document.getElementById('modal-analyst')?.classList.contains('open'));
+  await frame.locator('#assistant-card').click();
+  const afterReopen = await frame.evaluate(() => ({
+    ids: [...document.querySelectorAll('#analyst-advice-list [data-advisor-open]')].map(button => button.dataset.advisorOpen),
+    messages: document.querySelectorAll('#analyst-chat-log .analyst-message').length,
+  }));
+  check(JSON.stringify(beforeReopen) === JSON.stringify(afterReopen),
+    `analista: reabrir duplica o sustituye consejos/conversación (${JSON.stringify({ beforeReopen, afterReopen })})`);
+  await frame.evaluate(() => {
+    PCFPRO.state.assistant.level = 1;
+    PCFPRO.state.assistant.specialtyId = 'analista_tactico';
+    PCFPRO.state.assistant.hasTacticalAnalyst = true;
+  });
+  await frame.locator('[data-advisor-topic="ataque"]').click();
+  const lowBefore = await frame.evaluate(() => ({
+    steps: PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot]?.playSteps?.length || 0,
+    cards: document.querySelectorAll('#analyst-advice-list .analyst-advice-card').length,
+    ids: [...document.querySelectorAll('#analyst-advice-list [data-advisor-open]')].map(button => button.dataset.advisorOpen),
+  }));
+  await frame.locator('#analyst-advice-list [data-advisor-open]').first().click();
+  await frame.locator('#analyst-detail [data-advisor-apply]').click();
+  const lowAfter = await frame.evaluate(() => ({
+    steps: PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot]?.playSteps?.length || 0,
+    seen: PCFPRO.state.boardSlots[PCFPRO.state.activeSlot]?.analystSeen || [],
+  }));
+  const lowDelta = lowAfter.steps - lowBefore.steps;
+  await frame.locator('#analyst-more').click();
+  const nonRepeat = await frame.evaluate(previous => {
+    const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
+    const current = (board?.analystPending?.ataque || []).map(item => item.id);
+    return {
+      unique: new Set(current).size === current.length,
+      oldNotResurfaced: !current.some(id => previous.includes(id)),
+      hasShownHistory: Array.isArray(board?.analystSeen) && board.analystSeen.length > 0,
+    };
+  }, lowBefore.ids);
+  await frame.evaluate(() => { PCFPRO.state.assistant.level = 5; });
+  await frame.locator('[data-advisor-topic="defensa"]').click();
+  const highBefore = await frame.evaluate(() => ({
+    steps: PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot]?.playSteps?.length || 0,
+    cards: document.querySelectorAll('#analyst-advice-list .analyst-advice-card').length,
+  }));
+  await frame.locator('#analyst-advice-list [data-advisor-open]').first().click();
+  await frame.locator('#analyst-detail [data-advisor-apply]').click();
+  const analystPlans = await frame.evaluate(beforeSteps => {
+    const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
+    return {
+      before: beforeSteps.initialSteps,
+      lowDelta: beforeSteps.lowDelta,
+      highDelta: (board?.playSteps?.length || 0) - beforeSteps.highSteps,
+      types: (board?.playSteps || []).map(step => step.type),
+      realIds: (board?.playSteps || []).every(step => PCFPRO.state.players.some(player => player.id === step.fromId)),
+      pressure: board?.teamPressInt,
+      height: PCFPRO.state.slots[PCFPRO.state.activeSlot]?.pressureLineX,
+      chat: board?.analystChat || [],
+      topicHistory: (board?.analystChat || []).some(item => item.topic === 'ataque')
+        && (board?.analystChat || []).some(item => item.topic === 'defensa'),
+    };
+  }, { initialSteps: lowBefore.steps, lowDelta, highSteps: highBefore.steps });
+  check(lowBefore.cards === 2 && highBefore.cards > lowBefore.cards,
+    `analista: nivel no amplía el abanico de propuestas (${JSON.stringify({ low: lowBefore.cards, high: highBefore.cards })})`);
+  check(analystPlans.lowDelta === 3 && analystPlans.highDelta > analystPlans.lowDelta,
+    `analista: el nivel no cambia la complejidad de la jugada (${JSON.stringify(analystPlans)})`);
+  check(['pass', 'run', 'shot', 'press'].every(type => analystPlans.types.includes(type))
+    && analystPlans.realIds,
+  `analista: faltan acciones o usa jugadores que no son del once (${JSON.stringify(analystPlans)})`);
+  check(analystPlans.pressure >= 2 && analystPlans.height >= .6,
+    `analista: la orden de presión no llega a los ajustes tácticos (${JSON.stringify(analystPlans)})`);
+  check(analystPlans.chat.some(item => item.role === 'assistant') && analystPlans.topicHistory
+    && nonRepeat.unique && nonRepeat.oldNotResurfaced && nonRepeat.hasShownHistory,
+  `analista: consejo repetido o conversación sin tema/persistencia (${JSON.stringify({ analystPlans, nonRepeat })})`);
+  await frame.locator('[data-advisor-topic="roles"]').click();
+  const roleProposal = await frame.evaluate(() => {
+    const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
+    const card = (board?.analystPending?.roles || []).find(item => item.action?.kind === 'role');
+    const player = card && PCFPRO.state.players.find(item => item.id === card.action.playerId);
+    return card ? { id: card.id, playerId: card.action.playerId, role: card.action.role, name: player?.name || '' } : null;
+  });
+  if (roleProposal) {
+    const roleCardIndex = await frame.locator('#analyst-advice-list [data-advisor-open]')
+      .evaluateAll((buttons, id) => buttons.findIndex(button => button.dataset.advisorOpen === id), roleProposal.id);
+    if (roleCardIndex >= 0) {
+      await frame.locator('#analyst-advice-list [data-advisor-open]').nth(roleCardIndex).click();
+      await frame.locator('#analyst-detail [data-advisor-apply]').click();
+    }
+  }
+  const roleApplied = roleProposal && await frame.evaluate(({ playerId, role }) =>
+    PCFPRO.snapshot().players.find(player => player.id === playerId)?.role === role, roleProposal);
+  check(!!roleProposal && roleApplied,
+    `analista: la recomendación de rol no se aplica al jugador (${JSON.stringify(roleProposal)})`);
+  const beforePlanSwitch = await frame.evaluate(() => {
+    const active = PCFPRO.state.activeSlot;
+    const board = PCFPRO.snapshot().boardSlots[active];
+    return { active, seen: board.analystSeen.length, steps: board.playSteps.length, topic: board.analystTopic };
+  });
+  await frame.evaluate(active => {
+    PCFPRO.switchPlan((active + 1) % 3);
+    PCFPRO.switchPlan(active);
+  }, beforePlanSwitch.active);
+  const afterPlanSwitch = await frame.evaluate(() => {
+    const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
+    return { seen: board.analystSeen.length, steps: board.playSteps.length, topic: board.analystTopic };
+  });
+  check(JSON.stringify(beforePlanSwitch) === JSON.stringify({
+    active: beforePlanSwitch.active, ...afterPlanSwitch,
+  }), `analista: el asesor no persiste al cambiar plan (${JSON.stringify({ beforePlanSwitch, afterPlanSwitch })})`);
+  const simAllLabel = await frame.locator('#analyst-simulate').textContent();
+  check(simAllLabel.includes(String(analystPlans.before + analystPlans.lowDelta + analystPlans.highDelta)),
+    `analista: el botón no ofrece simular todos los pasos (${simAllLabel})`);
+  /* Conversación prefijada: elegir tipo de jugada por chips y aplicar una
+     propuesta concreta debe reflejar los jugadores reales en la pizarra. */
+  await frame.locator('[data-advisor-topic="jugadas"]').click();
+  await frame.locator('#analyst-options .analyst-option-chip', { hasText: 'Ruptura al espacio' }).first().click();
+  const namedChoice = await frame.evaluate(() => ({
+    cards: document.querySelectorAll('#analyst-advice-list .analyst-advice-card').length,
+    userMsg: [...document.querySelectorAll('#analyst-chat-log .analyst-message--user')].pop()?.textContent || '',
+    stepsBefore: PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot]?.playSteps?.length || 0,
+  }));
+  await frame.locator('#analyst-advice-list [data-advisor-open]').first().click();
+  const namedDetail = await frame.evaluate(() => ({
+    title: document.querySelector('#analyst-detail h3')?.textContent || '',
+    miniPitch: !!document.querySelector('#analyst-detail .advisor-mini-pitch'),
+    rows: document.querySelectorAll('#analyst-detail .analyst-detail-row').length,
+    compare: document.querySelectorAll('#analyst-detail .analyst-compare-row').length,
+  }));
+  await frame.locator('#analyst-detail [data-advisor-apply]').click();
+  const namedOrder = await frame.evaluate(before => ({
+    feed: document.getElementById('step-feed')?.innerText || '',
+    count: PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot]?.playSteps?.length || 0,
+    before,
+  }), namedChoice.stepsBefore);
+  check(namedChoice.cards > 0 && namedChoice.userMsg.includes('Ruptura')
+    && namedDetail.title.length > 4 && namedDetail.miniPitch
+    && namedDetail.rows >= 5 && namedDetail.compare > 0
+    && namedOrder.count > namedOrder.before && /[A-ZÁÉÍÓÚ]/.test(namedOrder.feed),
+  `analista: opción prefijada no genera jugada con jugadores reales ni detalle completo (${JSON.stringify({ namedChoice, namedDetail, namedOrder })})`);
+  await frame.locator('[data-close="modal-analyst"]').first().click();
+  await frame.waitForFunction(() => !document.getElementById('modal-analyst')?.classList.contains('open'));
+  await frame.locator('#cmd-tabs [data-tab="player"]').click();
+  const defender = frame.locator('#squad-list .player-row.pos-def').first();
+  const defenderName = await defender.locator('.player-name strong').textContent();
+  const defenderPageId = await defender.getAttribute('data-pid');
+  const anomalyRealId = await frame.evaluate(id => window.__pcfRealIds?.[id] || null, defenderPageId);
+  await defender.click();
+  await frame.locator('#sel-pro-role').selectOption('CAZ');
+  await frame.locator('#assistant-card').click();
+  await frame.locator('[data-advisor-topic="diagnostico"]').click();
+  const anomaly = await frame.locator('#analyst-advice-list').innerText();
+  check(anomaly.includes('Rol a revisar') && anomaly.includes((defenderName || '').trim()),
+    `analista: no detecta un rol incoherente para el jugador (${anomaly.slice(0, 260)})`);
+  await frame.locator('#analyst-simulate').click();
+  await frame.waitForFunction(() => !document.getElementById('modal-analyst')?.classList.contains('open')
+    && document.getElementById('sim-banner')?.textContent.includes('Jugada Ensayada'), null, { timeout: 10000 });
+  const analystSim = await frame.evaluate(() => ({
+    closed: !document.getElementById('modal-analyst').classList.contains('open'),
+    banner: document.getElementById('sim-banner')?.textContent || '',
+    opponents: document.querySelectorAll('#pitch-field .sim-opp').length,
+  }));
+  check(analystSim.closed && analystSim.banner.includes('Jugada Ensayada') && analystSim.opponents === 11,
+    `analista: no simula la secuencia completa con el rival (${JSON.stringify(analystSim)})`);
+  await frame.locator('#btn-sim-stop').click();
+  await page.waitForTimeout(700);
 
   /* Pantalla del manager fija 1440×900: el tablero nunca crea scroll global. */
   const metrics1920 = await frame.evaluate(() => ({
@@ -388,6 +886,36 @@ try {
   await page.screenshot({ path: `${outDir}/tacpro-manager-regreso-1920x1080.png` });
   await page.setViewportSize({ width: 1024, height: 485 });
   await page.waitForTimeout(450);
+  await frame.locator('#assistant-card').click();
+  const compactAnalystModal = await frame.evaluate(() => {
+    const modal = document.getElementById('analyst-dialog');
+    const rect = modal.getBoundingClientRect();
+    return {
+      open: document.getElementById('modal-analyst').classList.contains('open'),
+      rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+      viewport: { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
+      scroll: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+    };
+  });
+  check(compactAnalystModal.open && compactAnalystModal.rect.left >= 0
+    && compactAnalystModal.rect.top >= 0
+    && compactAnalystModal.rect.right <= compactAnalystModal.viewport.width + 1
+    && compactAnalystModal.rect.bottom <= compactAnalystModal.viewport.height + 1
+    && compactAnalystModal.scroll <= 1,
+  `analista: modal compacto centrado/sin scroll (${JSON.stringify(compactAnalystModal)})`);
+  await page.screenshot({ path: `${outDir}/tacpro-analista-modal-1024x485.png` });
+  await frame.locator('[data-advisor-topic="diagnostico"]').focus();
+  await frame.locator('[data-advisor-topic="diagnostico"]').press('ArrowRight');
+  const keyboardTopic = await frame.evaluate(() => ({
+    selected: document.querySelector('[data-advisor-topic="ataque"]')?.getAttribute('aria-selected'),
+    panelLabel: document.getElementById('analyst-advice-list')?.getAttribute('aria-labelledby'),
+  }));
+  check(keyboardTopic.selected === 'true' && keyboardTopic.panelLabel === 'advisor-tab-ataque',
+    `analista: navegación de temas por teclado/ARIA incorrecta (${JSON.stringify(keyboardTopic)})`);
+  await frame.locator('#analyst-dialog').press('Escape');
+  await frame.waitForFunction(() => !document.getElementById('modal-analyst')?.classList.contains('open'));
+  const restoredFocus = await frame.evaluate(() => document.activeElement?.id);
+  check(restoredFocus === 'assistant-card', `analista: foco no vuelve a la tarjeta (${restoredFocus})`);
   const metricsSmall = await frame.evaluate(() => ({
     doc: document.documentElement.scrollHeight - document.documentElement.clientHeight,
     body: document.body.scrollHeight - document.body.clientHeight,
@@ -417,15 +945,30 @@ try {
       scheme: (pro.schemes || []).some(item => item.name === 'Smoke manager'),
       slot0Arrow: pro.slots[0].arrows.some(arrow => arrow.type === 'arrow_run' && arrow.slot === 1),
       boardSlot0: pro.boardSlots?.[0],
+      roles: pro.roles || {},
+      advisorSeen: pro.boardSlots?.[0]?.analystSeen?.length || 0,
+      advisorPendingTopics: Object.keys(pro.boardSlots?.[0]?.analystPending || {}),
+      advisorChatTopics: [...new Set((pro.boardSlots?.[0]?.analystChat || []).map(item => item.topic).filter(Boolean))],
       roleKeys: Object.keys(pro.roles || {}).length,
       dirty: parent.PCF.league.unsavedProgress(),
     };
   });
   check(loaded.scheme, 'el esquema no sobrevive a save/load');
   check(loaded.slot0Arrow, 'la flecha no sobrevive a save/load');
+  check(anomalyRealId != null && loaded.roles?.[anomalyRealId] === 'CAZ',
+    `el rol recomendado no persiste sobre el jugador real (${anomalyRealId}: ${loaded.roles?.[anomalyRealId]})`);
   check(loaded.boardSlot0?.teamWidth === 3 && loaded.boardSlot0?.teamTempo === 4
     && loaded.boardSlot0?.playerPrefs?.[1]?.offW === areaWidthAfter,
   'las preferencias detalladas no sobreviven a save/load');
+  check(loaded.boardSlot0?.analystChat?.some(item => item.role === 'user')
+    && loaded.boardSlot0?.playSteps?.some(step => step.source === 'analyst' && step.type === 'press')
+    && loaded.boardSlot0?.playSteps?.some(step => step.source === 'analyst' && step.type === 'shot'),
+  'las órdenes conversacionales, la presión y los tiros del analista no sobreviven a save/load');
+  check(loaded.advisorSeen > 0 && loaded.advisorPendingTopics.includes('ataque')
+    && loaded.advisorChatTopics.includes('ataque') && loaded.advisorChatTopics.includes('defensa'),
+  `analista: temas y control anti-repetición no sobreviven a save/load (${JSON.stringify({
+    seen: loaded.advisorSeen, topics: loaded.advisorPendingTopics, chat: loaded.advisorChatTopics,
+  })})`);
   check(loaded.roleKeys > 0, 'los roles no sobreviven a save/load');
   check(loaded.active === savedAndTakers.active, 'el plan activo no sobrevive a save/load');
   check(!loaded.dirty, 'la siembra después de cargar ensucia la carrera');
@@ -433,9 +976,46 @@ try {
   const back = page.locator('.scr__back').filter({ hasText: 'Volver' }).first();
   if (await back.count()) {
     await back.click();
+    const curtain = await page.locator('#screen').evaluate(element => ({
+      leaving: element.classList.contains('is-leaving'),
+      animation: getComputedStyle(element).animationName,
+      duration: getComputedStyle(element).animationDuration,
+      mask: getComputedStyle(element).maskImage,
+      running: element.getAnimations().some(animation => animation.animationName === 'sweep'),
+    }));
+    check(curtain.leaving && curtain.animation === 'sweep' && curtain.running && curtain.mask !== 'none'
+      && Math.abs(durationMs(curtain.duration) - durationMs(initial.managerDuration)) < 20,
+    `Volver no ejecuta la cortinilla configurada (${JSON.stringify({ curtain, configured: initial.managerDuration })})`);
+    await page.screenshot({ path: `${outDir}/tacpro-manager-regreso.png` });
     await page.waitForFunction(() => document.querySelector('#screen')?.hidden, null, { timeout: 10000 });
     check(!await page.locator('#scr-body iframe[data-tacpro]').count(), 'Volver no sale de Tácticas');
   } else check(false, 'Tácticas no muestra Volver');
+
+  await page.locator('[data-open="opciones"]').first().click();
+  await page.waitForFunction(() => {
+    const modal = document.getElementById('modal');
+    return modal && !modal.hidden && modal.classList.contains('is-entering');
+  });
+  const managerModalEnter = await page.locator('#modal').evaluate(element => ({
+    animation: getComputedStyle(element).animationName,
+    duration: getComputedStyle(element).animationDuration,
+    mask: getComputedStyle(element).maskImage,
+  }));
+  check(managerModalEnter.animation === 'sweep' && managerModalEnter.mask !== 'none'
+    && Math.abs(durationMs(managerModalEnter.duration) - durationMs(initial.managerDuration)) < 20,
+  `modal general: entrada no coincide con la cortinilla configurada (${JSON.stringify({ managerModalEnter, configured: initial.managerDuration })})`);
+  await page.waitForFunction(() => !document.getElementById('modal')?.classList.contains('is-entering'));
+  await page.locator('#modal-close').click();
+  const managerModalExit = await page.locator('#modal').evaluate(element => ({
+    leaving: element.classList.contains('is-leaving'),
+    animation: getComputedStyle(element).animationName,
+    duration: getComputedStyle(element).animationDuration,
+    mask: getComputedStyle(element).maskImage,
+  }));
+  check(managerModalExit.leaving && managerModalExit.animation === 'sweep' && managerModalExit.mask !== 'none'
+    && Math.abs(durationMs(managerModalExit.duration) - durationMs(initial.managerDuration)) < 20,
+  `modal general: salida no coincide con la cortinilla configurada (${JSON.stringify({ managerModalExit, configured: initial.managerDuration })})`);
+  await page.waitForFunction(() => document.getElementById('modal')?.hidden);
 } catch (error) {
   errors.push(`HARNESS: ${error.stack || error.message}`);
 } finally {

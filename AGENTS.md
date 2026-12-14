@@ -273,13 +273,12 @@ en  — leerlo antes de tocar el manager.
   en docs/TACTICA-COHESION.md §7.4; el brazo queda fuera de la exigencia
   binaria de significancia porque su efecto esperado es pequeño por
   construcción y se documenta con error estándar.
-- `node tools/visual/smoke-tactica-general.mjs` — e2e de la TÁCTICA EN
-  DOS NIVELES (sesión paralela d24dd1f+7bd0124): GENERAL por defecto con
-  pizarra simple arrastrable (chapas attackPos/defensePos y línea dorada
-  pressureLineX sincronizada), rejilla de sistemas, predefinidas, esquemas
-  guardados y planes; AVANZADAS monta la pizarra pro en iframe. Todo debe
-  escribir el mismo tactics.pro. OJO convivencia: smoke-tacpro.mjs entra
-  por la pestaña AVANZADAS y usa GENERAL para Tiradores/Alineación.
+- `node tools/visual/smoke-tactica-general.mjs` — confirma que Tácticas abre
+  directamente la pizarra avanzada PCFPRO, sin selector General/Avanzadas,
+  con el once real y sin scroll global.
+- `node tools/visual/smoke-tacpro.mjs` — e2e completo de la pizarra:
+  edición, simulación, tema, transiciones, scroll local y persistencia.
+  Alineación y Tiradores siguen siendo pantallas separadas del manager.
 - `node tools/visual/smoke-i18n-competiciones.mjs` — e2e del i18n de
   COMPETICIONES/CLASIFICACIÓN/RESULTADOS (ladrillo 2026-12-09): inventario
   de 21 claves en los 7 idiomas y recorrido en it/fr/de con fallback=0 y

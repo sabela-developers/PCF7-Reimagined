@@ -1111,7 +1111,7 @@ const screenSwap = await page.evaluate(() => {
   const amount = Number.parseFloat(speed) * (speed.endsWith('s') && !speed.endsWith('ms') ? 1000 : 1);
   return {
     duration: sweep?.effect?.getComputedTiming().duration,
-    expected: amount * .75,
+    expected: amount,
     running: sweep?.playState === 'running',
     maskActive: !!body && getComputedStyle(body).maskImage !== 'none',
     curtainOnly: !!body && body.getAnimations().length === 1,
@@ -1125,13 +1125,14 @@ await page.waitForTimeout(950);
 const tacticsRoute = await page.evaluate(() => ({
   title: document.querySelector('#scr-title')?.textContent || '',
   tabs: !!document.querySelector('#scr-body .tac-tabs'),
+  directBoard: !!document.querySelector('#scr-body iframe[data-tacpro]'),
   alignmentFrame: !!document.querySelector('#scr-body iframe[data-alipro]'),
 }));
-check('tácticas: abre la pantalla del manager y no una sección de alipro', /Tácticas/.test(tacticsRoute.title) && tacticsRoute.tabs && !tacticsRoute.alignmentFrame, JSON.stringify(tacticsRoute));
-await page.locator('#scr-body [data-action="tac-tab"][data-arg="avanzadas"]').click();
+check('tácticas: abre directamente la única pizarra PCFPRO', /Tácticas/.test(tacticsRoute.title)
+  && !tacticsRoute.tabs && tacticsRoute.directBoard && !tacticsRoute.alignmentFrame, JSON.stringify(tacticsRoute));
 await page.waitForTimeout(1600);
 const tacticsAdvanced = await page.evaluate(() => !!document.querySelector('#scr-body iframe[data-tacpro]'));
-check('tácticas: Avanzadas monta la pizarra real PCFPRO', tacticsAdvanced, 'iframe=' + tacticsAdvanced);
+check('tácticas: la pizarra se monta sin selector General/Avanzadas', tacticsAdvanced, 'iframe=' + tacticsAdvanced);
 
 await page.evaluate(({ transitions, speed }) => {
   window.PCF.settings.set('transitions', transitions);
