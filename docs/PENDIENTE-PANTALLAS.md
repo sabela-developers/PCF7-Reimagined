@@ -9337,6 +9337,11 @@ ya copiado a `docs/SEGUNDO-ENTRENADOR/` (11 documentos). Estado: las Fases
 
 ### Pendiente
 
-- Receptor/remate como suceso de partido sigue abierto (spec §03.9).
-- Commit/push pendientes: la rama va por delante de origin/main con el
-  trabajo de esta línea; excluir temporales `tools/_*` y logs.
+- **Backlog ejecutable en `docs/PENDIENTE-SEGUNDO-ENTRENADOR.md`** —
+  8 tareas ordenadas (T1-T8) con archivos, spec y criterio de
+  aceptación: patrón de jugada probabilístico (§03.9), especialidades
+  por área (§04.7), estados mostrada/rechazada (§04.9), puntuación
+  explicable (§07.7), cobertura del catálogo (§07.11), alternativas
+  min/eq/max (§07.9), observabilidad agregada (§03.11) e higiene del
+  árbol.
+- Todo commiteado y subido: `origin/main` en `4e2d7a9`.
