@@ -14,7 +14,7 @@
    A) usuario en Primera NO descendido (Madrid forzado campeón):
       · los 3 últimos de la tabla forzada salen de la liga y los 3
         primeros de la cola de Segunda (Sevilla/Tenerife/Betis por fuerza)
-        entran con sus metadatos reales aliaseados
+        entran con sus metadatos reales y nombres oficiales
       · la liga sigue teniendo 20 equipos, disjuntos con la cola
       · los ascendidos tienen plantillas sintéticas en el índice ligero
         (21 jugadores, medias en banda honesta del nivel de su fuerza)
@@ -201,11 +201,11 @@ if (dentro.length === 3) ok('los tres primeros de la Segunda SIMULADA entran: ' 
 else fail('ascendidos que no entraron: ' + JSON.stringify({ SUBEN, dentro }));
 if (a.teamIds.length === 20) ok('la liga sigue teniendo 20 equipos'); else fail('la liga tiene ' + a.teamIds.length + ' equipos');
 
-/* metadatos reales aliaseados: el Sevilla es Zevilla FC por override */
+/* metadatos reales: el ascendido conserva el nombre oficial del Sevilla */
 const sevillaId = SUBEN[0];
-if ((a.teamNames[sevillaId] || '') !== (seed.segunda.find((s) => s.id === sevillaId) || {}).name) {
-  ok('el ascendido llega aliaseado: ' + a.teamNames[sevillaId] + ' (real: ' + nombreSegunda(sevillaId) + ')');
-} else fail('el nombre del ascendido no está aliaseado: ' + a.teamNames[sevillaId]);
+if ((a.teamNames[sevillaId] || '') === (seed.segunda.find((s) => s.id === sevillaId) || {}).name) {
+  ok('el ascendido conserva el nombre oficial: ' + a.teamNames[sevillaId]);
+} else fail('el nombre del ascendido está alterado: ' + a.teamNames[sevillaId]);
 
 /* memoria de composición coherente y disjunta */
 if (a.comp && a.comp.primera.length === 20 && a.comp.segunda.length === 16 && a.comp.div === 1) {
@@ -234,13 +234,13 @@ if (bolsaSinAscendidos && bolsaConDescendidos) ok('la bolsa de copa rota con el 
 else fail('bolsa de copa incoherente: ' + JSON.stringify({ bolsaSinAscendidos, bolsaConDescendidos }));
 
 /* mercado regenerado sin jugadores de clubes descendidos: se cruzan los
-   nombres ALIASEADOS de los farolillos (la bolsa internacional trae
+   nombres oficiales de los farolillos (la bolsa internacional trae
    clubes extranjeros por diseño — esos no son el control) */
-const nombresAliased = await page.evaluate((faros) => {
-  /* el alias es determinista y está expuesto en el puente */
+const nombresOficiales = await page.evaluate((faros) => {
+  /* la normalización de legado conserva los nombres oficiales */
   return faros.map((f) => PCF.packboot.alias(f.real));
 }, farolillosA.map((id) => ({ id, real: (seedEntry.teams.find((t) => t.id === id) || {}).name || '' })));
-const mercadoDescendidos = a.transferClubs.filter((c) => nombresAliased.includes(c));
+const mercadoDescendidos = a.transferClubs.filter((c) => nombresOficiales.includes(c));
 if (!mercadoDescendidos.length) ok('el mercado se regenera con la composición: ningún jugador de clubes descendidos');
 else fail('el mercado ofrece jugadores de clubes descendidos: ' + mercadoDescendidos.slice(0, 4).join(' | '));
 

@@ -1,7 +1,7 @@
 /* =========================================================================
    PC FÚTBOL 7 · REMAKE — GRÁFICOS VECTORIALES
-   Iconos de cada sección, escudos genéricos, trofeo y retratos ilustrados.
-   Todo es SVG: nítido a cualquier escala y sin depender de fotos externas.
+   Iconos de sección, escudos, trofeos y retratos de fallback.
+   Los escudos/fotos publicados se cargan localmente desde public/media.
    ========================================================================= */
 window.PCF = window.PCF || {};
 
@@ -14,9 +14,25 @@ PCF.gfx = (() => {
      renders posteriores usan la foto, y sin foto queda el escudo
      procedural de siempre. */
   const ESCUDOS = new Set();
+  function upgradePublishedCrests() {
+    document.querySelectorAll('svg[data-crest-qid]:not([data-crest-real])').forEach(svg => {
+      const qid = svg.getAttribute('data-crest-qid');
+      if (!ESCUDOS.has(qid)) return;
+      const image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+      image.setAttribute('href', `media/escudos/${qid}.webp`);
+      image.setAttribute('x', '4');
+      image.setAttribute('y', '4');
+      image.setAttribute('width', '92');
+      image.setAttribute('height', '106');
+      image.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      svg.replaceChildren(image);
+      svg.setAttribute('data-crest-real', '');
+    });
+  }
   fetch('media/escudos/indice.json').then(r => (r.ok ? r.json() : null)).then(idx => {
-    if (idx && idx.qids) idx.qids.forEach(q => ESCUDOS.add(q));
-  }).catch(() => { /* sin escudos publicados: todo procedural */ });
+    if (idx && Array.isArray(idx.qids)) idx.qids.forEach(q => ESCUDOS.add(q));
+    upgradePublishedCrests();
+  }).catch(() => { /* sin índice publicado: se conserva el escudo procedural */ });
 
   function shade(hex, pct) {
     const n = parseInt(hex.slice(1), 16);
@@ -76,10 +92,13 @@ PCF.gfx = (() => {
      ESCUDOS GENÉRICOS (colores del club + siglas)
   --------------------------------------------------------------------- */
   function crest(t, cls = '') {
+    const ids = [t && t.id, t && t.club_qid, t && t.qid]
+      .map(id => String(id || '').trim().toUpperCase()).filter(id => /^Q\d+$/.test(id));
+    const qid = ids.find(id => ESCUDOS.has(id)) || ids[0] || '';
     // Escudo real: va en <image> dentro del propio SVG para que TODOS los
     // selectores y dimensionados existentes (svg) sigan aplicando igual.
-    if (t && t.id && ESCUDOS.has(t.id)) {
-      return `<svg viewBox="0 0 100 114" class="${cls}" aria-hidden="true" focusable="false"><image href="media/escudos/${t.id}.webp" x="4" y="4" width="92" height="106" preserveAspectRatio="xMidYMid meet"/></svg>`;
+    if (qid && ESCUDOS.has(qid)) {
+      return `<svg viewBox="0 0 100 114" class="${cls}" data-crest-qid="${qid}" data-crest-real aria-hidden="true" focusable="false"><image href="media/escudos/${qid}.webp" x="4" y="4" width="92" height="106" preserveAspectRatio="xMidYMid meet"/></svg>`;
     }
     const id = nextId('cr');
     const [c1, c2] = t.colors;
@@ -105,7 +124,7 @@ PCF.gfx = (() => {
         pat = `<rect width="100" height="114" fill="${c1}"/><path d="M18 14 H82 V58 C82 80 50 96 50 96 C50 96 18 80 18 58 Z" fill="none" stroke="${c2}" stroke-width="3"/>`;
     }
     const rim = t.id === PCF.DATA.userTeam ? '#facc15' : '#e2e8f0';
-    return `<svg viewBox="0 0 100 114" class="${cls}" aria-hidden="true" focusable="false">
+    return `<svg viewBox="0 0 100 114" class="${cls}" data-crest-qid="${qid}" aria-hidden="true" focusable="false">
       <defs><clipPath id="${id}"><path d="${shield}"/></clipPath></defs>
       <path d="${shield}" fill="#0f172a" stroke="#0f172a" stroke-width="9" stroke-linejoin="round"/>
       <g clip-path="url(#${id})">
@@ -119,7 +138,7 @@ PCF.gfx = (() => {
   }
 
   /* ---------------------------------------------------------------------
-     RETRATOS ILUSTRADOS DEL CUERPO TÉCNICO
+     AVATARES VECTORIALES DE FALLBACK (JUGADORES)
   --------------------------------------------------------------------- */
   function grad(id, stops) {
     return `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
@@ -290,12 +309,17 @@ PCF.gfx = (() => {
     </svg>`;
   };
 
-  /* Retrato fotográfico; si la foto no carga recupera la ilustración de fondo. */
+  /* Los empleados usan las caras aportadas; sin foto, solo iniciales, nunca siluetas. */
   function portrait(e, tight = false) {
-    const img = e.photo
-      ? `<img class="portrait__photo" src="${e.photo}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.classList.remove('portrait--photo');this.remove()">`
+    const initials = String(e.name || '').trim().split(/\s+/).slice(0, 2)
+      .map(part => part.charAt(0)).join('').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/gi, '').toUpperCase() || '?';
+    const photo = typeof e.photo === 'string' && /^media\/staff\/[a-z0-9_-]+\/\d{2}\.webp$/i.test(e.photo)
+      ? e.photo : '';
+    const img = photo
+      ? `<img class="portrait__photo" src="${photo}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.classList.remove('portrait--photo');this.remove()">`
       : '';
-    return `<span class="portrait${e.photo ? ' portrait--photo' : ''}">${avatar(e.look, tight)}${img}</span>`;
+    return `<span class="portrait${photo ? ' portrait--photo' : ''}"><span class="portrait__initials" aria-hidden="true">${initials}</span>${img}</span>`;
   }
 
 

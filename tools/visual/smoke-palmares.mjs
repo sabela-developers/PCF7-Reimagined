@@ -5,11 +5,11 @@
    · auditoría en vivo: el slot de la temporada trae pal en la DB alimentada
    · Raúl: exactamente sus 4 títulos reales — Champions 1997/98 y 1999/00
      (pintadas «Liga de Campeones» por nombreComp/compT) y ligas 1994/95 y
-     1996/97 — reciente primero, club aliaseado (Real Madridejos, nunca el
-     nombre real), sin spoilers ni huecos de plantilla
-   · Figo: las ligas del Barsalona 1997/98 y 1998/99 cuentan (estaba en la
+     1996/97 — reciente primero, nombre oficial del club, sin spoilers ni
+     huecos de plantilla
+   · Figo: las ligas del Barcelona 1997/98 y 1998/99 cuentan (estaba en la
      plantilla culé) y la Champions 1999/00 del Madrid NO — el anti-
-     anacronismo de la membresía; nunca «Real Madrid» crudo en su tabla
+     anacronismo de la membresía
    · caso honesto vacío: un canterano sin títulos muestra el empty, no
      invención
    · año natural: en la auditoría, la fila del Brasileirao de Djalminha
@@ -118,7 +118,7 @@ else {
   const primera = tablaR[0];
   if (!/1999\/00/.test(primera[0])) errors.push('la primera fila no es la temporada 1999/00: ' + primera[0]);
   if (!/Liga de Campeones/.test(primera[1])) errors.push('la Champions no se flexiona a «Liga de Campeones»: ' + primera[1]);
-  if (!/Madridejos/.test(primera[2])) errors.push('el club campeón no está aliaseado: ' + primera[2]);
+  if (!/Real Madrid/.test(primera[2])) errors.push('el club campeón no conserva el nombre oficial: ' + primera[2]);
   // exactitud histórica de las cuatro filas
   const plano = tablaR.map((r) => r.join(' ')).join('\n');
   if (!/1997\/98/.test(plano)) errors.push('falta la Champions 1997/98 en el palmarés de Raúl');
@@ -127,7 +127,7 @@ else {
   // sin spoilers ni huecos de plantilla ni nombres reales
   const yy = tablaR.map((r) => parseInt(r[0], 10)).filter((n) => Number.isFinite(n));
   if (yy.some((y) => y > 1999)) errors.push('SPOILER en palmarés: filas futuras');
-  if (/Real Madrid(?!ejos)/.test(plano)) errors.push('el palmarés deja escapar el nombre REAL del club');
+  if (!/Real Madrid/.test(plano) || /Madridejos/.test(plano)) errors.push('el palmarés no conserva el nombre oficial del club');
   if (/\{[a-z]+\}/.test(plano)) errors.push('el palmarés contiene huecos de plantilla sin rellenar');
 }
 
@@ -150,12 +150,11 @@ else {
   await page.screenshot({ path: `${outDir}/palmares-figo.png` });
   const planoF = tabF.map((r) => r.join(' ')).join('\n');
   if (!/1997\/98/.test(planoF) || !/1998\/99/.test(planoF)) errors.push('las ligas del Barça 1997/98 y 1998/99 no están en el palmarés de Figo');
-  if (!/Barsalona/.test(planoF)) errors.push('el Barça no aparece aliaseado en el palmarés de Figo');
+  if (!/Barcelona/.test(planoF)) errors.push('el Barça no aparece con nombre oficial en el palmarés de Figo');
   // anti-anacronismo: Figo NO ganó la Champions 1999/00 — fichó en 2000
   const ucl99 = tabF.filter((r) => /1999\/00/.test(r[0]) && /Campeones/.test(r[1]));
   if (ucl99.length) errors.push('ANACRONISMO: Figo lleva la Champions 1999/00 del Madrid: ' + JSON.stringify(ucl99));
-  if (/Real Madrid(?!ejos)|Madridejos/.test(planoF)) errors.push('el Madrid no debería aparecer en el palmarés de Figo en 2000/01');
-  if (/([^s]|^)Barcelona/.test(planoF)) errors.push('el palmarés de Figo escapa el nombre REAL del Barcelona');
+  if (/Real Madrid/.test(planoF)) errors.push('el Madrid no debería aparecer en el palmarés de Figo en 2000/01');
 }
 
 // ---- caso honesto vacío: jugador sin títulos previos ----

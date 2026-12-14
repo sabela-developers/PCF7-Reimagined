@@ -7,7 +7,7 @@
    · la cantera propia cruza envejecida +1 exacto (Raúl Bravo 19→20…)
    · el youthPlus fichado cruza también (+1) y NO debuta en su club de origen
    · noticia de debut propia (Raúl Bravo, debut_year 2001) en el diario
-   · noticia de liga de las perlas grandes (Saviola/Thiago Motta, Barsalona)
+   · noticia de liga de las perlas grandes (Saviola/Thiago Motta, Barcelona)
    · noticia agregada del salto generacional
    · los debutantes rivales entran en el índice de la liga (Saviola sí,
      Iniesta NO — control negativo: su debut es 2002)
@@ -161,7 +161,7 @@ const newsPortillo = t2.news.find((n) => n.key.includes('está listo: esta tempo
 if (!newsPortillo) ok('control negativo: Portillo (debut 2002) NO se anuncia todavía'); else fail('Portillo anunciado antes de tiempo');
 const newsPerlas = t2.news.filter((n) => n.key.includes('la perla más esperada de su cantera debutará'));
 const nombresPerlas = newsPerlas.map((n) => (n.params.name || '') + '@' + (n.params.club || '')).join(' · ');
-if (newsPerlas.length >= 1 && /saviola/i.test(nombresPerlas) && /Barsalona/.test(nombresPerlas)) ok('perlas grandes de liga anunciadas: ' + nombresPerlas);
+if (newsPerlas.length >= 1 && /saviola/i.test(nombresPerlas) && /Barcelona/.test(nombresPerlas)) ok('perlas grandes de liga anunciadas: ' + nombresPerlas);
 else fail('noticias de perlas rivales incorrectas: ' + nombresPerlas);
 const newsSalto = t2.news.find((n) => n.key.includes('dan el salto al fútbol profesional'));
 if (newsSalto && newsSalto.params.n === 15) ok(`noticia agregada del salto generacional (n=${newsSalto.params.n})`);
@@ -169,7 +169,7 @@ else fail('noticia agregada incorrecta: ' + JSON.stringify(newsSalto || null));
 
 /* debutantes rivales en el índice de la liga */
 const todosLosNombres = t2.leaguePlayers.flatMap((x) => x.names);
-if (todosLosNombres.includes('Saviola')) ok('Saviola ya está en el índice de la liga (debutó en el Barsalona)');
+if (todosLosNombres.includes('Saviola')) ok('Saviola ya está en el índice de la liga (debutó en el Barcelona)');
 else fail('Saviola no aparece en leaguePlayers');
 if (todosLosNombres.includes('Motta')) ok('Thiago Motta también en el índice'); else fail('Thiago Motta no aparece en leaguePlayers');
 if (!todosLosNombres.includes('Iniesta')) ok('control negativo: Iniesta (debut 2002) NO está todavía en el índice');

@@ -209,25 +209,25 @@ PCF.DATA = {
     ]
   },
 
-  /* photo: retrato (Unsplash / Pexels). look: ilustración de respaldo si la foto no carga. */
+  /* Empleados base; los retratos vienen de STAFFFACE y las láminas locales. */
   staff: [
-    { id: 'secretario', photo: 'https://images.unsplash.com/photo-1758599543230-652cc6831d69?auto=format&fit=crop&crop=faces&w=420&h=320&q=80', role: 'Secretario técnico', tag: 'Sec. técnico', name: 'Andrés Lucena', level: 4, salary: 48, link: 'fichar',
+    { id: 'secretario', role: 'Secretario técnico', tag: 'Sec. técnico', name: 'Andrés Lucena', level: 4, salary: 48, link: 'fichar',
       look: { scene: 'office', skin: '#e8b48f', hair: 'side', hairColor: '#4a2f1d', outfit: 'suit', color: '#1e2f5c', tie: '#c8102e', acc: ['glasses'] } },
-    { id: 'segundo', photo: 'https://images.unsplash.com/photo-1788055650503-84b6361002d3?auto=format&fit=crop&crop=faces&w=420&h=320&q=80', role: 'Segundo entrenador', tag: 'Segundo ent.', name: 'Ramón Heredia', level: 4, salary: 42, link: 'tacticas',
+    { id: 'segundo', role: 'Segundo entrenador', tag: 'Segundo ent.', name: 'Ramón Heredia', level: 4, salary: 42, link: 'tacticas',
       look: { scene: 'pitch', skin: '#d39b76', hair: 'short', hairColor: '#1f1a17', outfit: 'tracksuit', color: '#b91c1c', acc: ['mustache', 'whistle'] } },
-    { id: 'medico', photo: 'https://images.unsplash.com/photo-1758691461513-88a0aef72160?auto=format&fit=crop&crop=faces&w=420&h=320&q=80', role: 'Médico', tag: 'Médico', name: 'Dr. Villalón', level: 5, salary: 45, link: 'plantilla',
+    { id: 'medico', role: 'Médico', tag: 'Médico', name: 'Dr. Villalón', level: 5, salary: 45, link: 'plantilla',
       look: { scene: 'clinic', skin: '#f1c6a6', hair: 'short', hairColor: '#5a3420', outfit: 'coat', color: '#f1f5f9', acc: ['glasses', 'stethoscope'] } },
-    { id: 'financiero', photo: 'https://images.unsplash.com/photo-1780733058106-1126f2c42c0d?auto=format&fit=crop&crop=faces&w=420&h=320&q=80', role: 'Director financiero', tag: 'Financiero', name: 'Manuel Ruiz', level: 4, salary: 52, link: 'caja',
+    { id: 'financiero', role: 'Director financiero', tag: 'Financiero', name: 'Manuel Ruiz', level: 4, salary: 52, link: 'caja',
       look: { scene: 'office', skin: '#e9b995', hair: 'bald', hairColor: '#9ca3af', outfit: 'suit', color: '#4b5563', tie: '#1d4ed8', acc: ['glasses', 'mustache'] } },
-    { id: 'ojeador', photo: 'https://images.unsplash.com/photo-1665822814047-6ef8249da90e?auto=format&fit=crop&crop=faces&w=420&h=320&q=80', role: 'Ojeador jefe', tag: 'Ojeador', name: 'Pepe Navarro', level: 4, salary: 35, link: 'rival',
+    { id: 'ojeador', role: 'Ojeador jefe', tag: 'Ojeador', name: 'Pepe Navarro', level: 4, salary: 35, link: 'rival',
       look: { scene: 'stadium', skin: '#c98d68', hair: 'short', hairColor: '#2b2118', outfit: 'sweater', color: '#7c4a1e', acc: ['cap', 'beard'] } },
-    { id: 'preparador', photo: 'https://images.unsplash.com/photo-1758875568932-0eefd3e60090?auto=format&fit=crop&crop=faces&w=420&h=320&q=80', role: 'Preparador físico', tag: 'Prep. físico', name: 'Carlos Menéndez', level: 5, salary: 38, link: 'plantilla',
+    { id: 'preparador', role: 'Preparador físico', tag: 'Prep. físico', name: 'Carlos Menéndez', level: 5, salary: 38, link: 'plantilla',
       look: { scene: 'gym', skin: '#e0a882', hair: 'buzz', hairColor: '#3b2a1e', outfit: 'tracksuit', color: '#1d4ed8', acc: ['whistle'] } },
-    { id: 'director', photo: 'https://images.unsplash.com/photo-1764084052708-c3c0611d89e7?auto=format&fit=crop&crop=faces&w=420&h=320&q=80', role: 'Director deportivo', tag: 'Dir. deportivo', name: 'Miguel Bastón', level: 3, salary: 60, link: 'fichar',
+    { id: 'director', role: 'Director deportivo', tag: 'Dir. deportivo', name: 'Miguel Bastón', level: 3, salary: 60, link: 'fichar',
       look: { scene: 'office', skin: '#e4ad87', hair: 'side', hairColor: '#b8bcc4', outfit: 'suit', color: '#111827', tie: '#dc2626', acc: [] } },
-    { id: 'instalaciones', photo: 'https://images.unsplash.com/photo-1787672357491-d43acdf974cb?auto=format&fit=crop&crop=faces&w=420&h=320&q=80', role: 'Jefe de instalaciones', tag: 'Instalaciones', name: 'Fermín Zambrano', level: 4, salary: 28, link: 'estadio',
+    { id: 'instalaciones', role: 'Jefe de instalaciones', tag: 'Instalaciones', name: 'Fermín Zambrano', level: 4, salary: 28, link: 'estadio',
       look: { scene: 'stadium', skin: '#cf9570', hair: 'short', hairColor: '#4b3621', outfit: 'polo', color: '#ea580c', acc: ['helmet', 'mustache'] } },
-    { id: 'cantera', photo: 'https://images.unsplash.com/photo-1762746301772-dc80ac6beffe?auto=format&fit=crop&crop=faces&w=420&h=320&q=80', role: 'Coordinador de cantera', tag: 'Cantera', name: 'Jorge Morales', level: 3, salary: 30, link: 'filial',
+    { id: 'cantera', role: 'Coordinador de cantera', tag: 'Cantera', name: 'Jorge Morales', level: 3, salary: 30, link: 'filial',
       look: { scene: 'pitch', skin: '#b97a56', hair: 'short', hairColor: '#1c1410', outfit: 'tracksuit', color: '#dc2626', acc: ['headset'] } }
   ],
 

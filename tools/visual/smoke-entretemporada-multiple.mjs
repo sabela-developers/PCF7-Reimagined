@@ -24,7 +24,7 @@
         node con la propia evolution.js — age == semilla+2, med == curva
         determinista aplicada dos veces
       · supervivientes de la plantilla del usuario con +2 exacto
-      · debuts de 2002: Iniesta profesional en el índice del Barsalona con
+      · debuts de 2002: Iniesta profesional en el índice del Barcelona con
         su noticia de perla; Portillo sigue en la cantera con noticia
         propia; Saviola (debut 2001) NO se reanuncia
    B) la carrera NO muere sin pack de la temporada siguiente: arranque en
@@ -412,8 +412,8 @@ else fail('edades de la plantilla incorrectas: ' + (malEdadMia.join(' | ') || 's
 
 /* debuts de 2002 */
 const iniEntry = t2.leagueIndex.find((x) => x.team === BAR_QID);
-if (iniEntry && iniEntry.names.includes('Iniesta')) ok('Iniesta ya es profesional: está en el índice del Barsalona en 2002/03');
-else fail('Iniesta no aparece en el índice del Barsalona');
+if (iniEntry && iniEntry.names.includes('Iniesta')) ok('Iniesta ya es profesional: está en el índice del Barcelona en 2002/03');
+else fail('Iniesta no aparece en el índice del Barcelona');
 const todosLosNombres = t2.leagueIndex.flatMap((x) => x.names);
 if (!todosLosNombres.includes('Portillo')) ok('control: Portillo NO debutó solo — sigue en la cantera, fuera del índice');
 else fail('Portillo aparece en el índice sin promoción del míster');

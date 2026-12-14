@@ -79,6 +79,10 @@ const medida = await page.evaluate(() => {
   const pr = pitch ? pitch.getBoundingClientRect() : null;
   const foot = d.querySelector('.foot');
   const fr2 = foot ? foot.getBoundingClientRect() : null;
+  const summary = d.querySelector('.summary-dashboard');
+  const playerCard = d.querySelector('.pc');
+  const summaryR = summary ? summary.getBoundingClientRect() : null;
+  const playerCardR = playerCard ? playerCard.getBoundingClientRect() : null;
   const mainR = main.getBoundingClientRect();
   const appR = app.getBoundingClientRect();
   const pc = d.querySelector('.pc');
@@ -91,6 +95,9 @@ const medida = await page.evaluate(() => {
     children,
     profileParts,
     diffBordes: cols.length === 2 ? Math.abs(cols[0].bottom - cols[1].bottom) : -1,
+    diffPanelesInferiores: summaryR && playerCardR
+      ? Math.abs(Math.round(summaryR.bottom) - Math.round(playerCardR.bottom))
+      : -1,
     scrollInterno: app.scrollHeight - app.clientHeight,
     appH: app.clientHeight,
     mainBottom: Math.round(mainR.bottom),

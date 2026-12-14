@@ -4,7 +4,7 @@
    genéricos de data.js) → jugar evento a evento hasta la primera
    eliminatoria de UEFA (1ª ronda, semana 3-5) y la primera de Copa
    (dieciseisavos, semana 12) → el rival de copa debe ser un club REAL de
-   la Segunda División 2000/01 (Atlético Madrilejos, Zevilla, Real Bettis…)
+   la Segunda División 2000/01 (Atlético de Madrid, Sevilla, Betis…)
    y el de UEFA un club real de otra liga europea del registro.
    Capturas en artifacts/visual/copa-*.png. Sale con código 1 si hay errores.
    Uso: node tools/visual/smoke-copa.mjs [url] */
@@ -70,8 +70,8 @@ boot.uefa.forEach((s) => console.log('  ', s));
 check(boot.booted, 'packboot arrancó con payload real');
 // Genéricos de data.js: 8 de segunda y 11 de UEFA con ids fijos ANK/AMI/WOB…
 check(boot.segunda.length > 8, `segundaTeams trae ${boot.segunda.length} reales (genéricos serían 8)`);
-check(boot.segunda.some((s) => s.includes('Atlético Madrilejos')), 'la bolsa de copa trae al Atlético Madrilejos (el Atlético real jugaba Segunda en 2000/01)');
-check(boot.segunda.some((s) => s.includes('Zevilla')), 'la bolsa de copa trae al Zevilla FC (Sevilla real, Segunda 2000/01)');
+check(boot.segunda.some((s) => s.includes('Atlético')), 'la bolsa de copa trae al Atlético real (jugaba Segunda en 2000/01)');
+check(boot.segunda.some((s) => s.includes('Sevilla')), 'la bolsa de copa trae al Sevilla real (Segunda 2000/01)');
 check(!boot.segunda.some((s) => s.includes('Salamanca')), 'la bolsa de copa no trae genéricos de data.js (Salamanca)');
 check(boot.uefa.length > 11, `uefaTeams trae ${boot.uefa.length} reales (genéricos serían 11)`);
 check(!boot.uefa.some((s) => s.includes('Ankaragücü') || s.includes('Amica')), 'la bolsa de UEFA no trae genéricos de data.js (Ankaragücü/Amica)');

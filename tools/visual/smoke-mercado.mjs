@@ -15,7 +15,7 @@
       · unicidad club-agnóstica: ningún qid repetido en todo el mercado
       · el club del usuario queda fuera del mercado (nadie se vende a sí
         mismo) y todo club doméstico referenciado resuelve a un equipo
-        aliaseado de la liga
+        oficial de la liga
       · precios dentro de la banda determinista de la fórmula plana
         ((med-60)*40-380, prima de galáctico 90+, suelo 280, ruido hash
         ≤118.8; curva propia por potencial para inferiores con suelo 180)
@@ -49,8 +49,8 @@
 
    OJO harness: el selector de temporada es un panel plegable — pulsar
    [data-ts="ypanel"] antes de elegir año. El overlay .pb-busy puede
-   sobrevivir unos instantes al arranque. Los clubes van aliaseados
-   ('Real Madridejos', 'Numanlia') — se eligen por prefijo estable. La
+   sobrevivir unos instantes al arranque. Los clubes usan sus nombres
+   oficiales — se eligen por prefijo estable. La
    oráculo se computa en node con la misma evolution.js del juego y la
    plantilla semilla del Madrid como proxy del runtime — exacta para
    rivales porque aquí el usuario NO ficha en la sección C.
@@ -279,7 +279,7 @@ const auditoriaMercado = () => {
   /* unicidad club-agnóstica y cuarentena del club del usuario */
   check(a.qidsRepetidos === 0, `unicidad club-agnóstica: ningún qid repetido en el mercado (${a.qidsRepetidos} repetidos)`);
   check(a.entradasClubUser === 0, `el club del usuario queda fuera del mercado (${a.entradasClubUser} entradas del «${a.clubUser}»)`);
-  check(a.clubesSinResolver.length === 0, `todo club doméstico resuelve a un equipo aliaseado de la liga${a.clubesSinResolver.length ? ' — sin resolver: ' + a.clubesSinResolver.join(', ') : ''}`);
+  check(a.clubesSinResolver.length === 0, `todo club doméstico resuelve al nombre oficial de la liga${a.clubesSinResolver.length ? ' — sin resolver: ' + a.clubesSinResolver.join(', ') : ''}`);
   /* precios dentro de la banda de la fórmula */
   check(a.fueraBanda.length === 0, `las 32 entradas dentro de la banda determinista de la fórmula${a.fueraBanda.length ? ' — fuera: ' + JSON.stringify(a.fueraBanda.slice(0, 3)) : ''}`);
   /* visibilidad: la agenda base la conoce cualquier club de oficio */
@@ -508,7 +508,7 @@ let horquillaMadrid = null;
 
   const t1 = await page.evaluate(() => {
     if (!window.PCF || !PCF.league) return null;
-    /* mapa nombre aliaseado → qid del equipo, con los equipos vivos de la liga */
+    /* mapa nombre oficial → qid del equipo, con los equipos vivos de la liga */
     const teamPorNombre = {};
     (PCF.DATA.teams || []).forEach((tm) => { teamPorNombre[tm.name] = tm.id; });
     const trs = PCF.DATA.transfers || [];
@@ -553,7 +553,7 @@ let horquillaMadrid = null;
   if (malClub.length) console.log('MAL CLUB:', JSON.stringify(malClub.slice(0, 5)));
   if (malMedPos.length) console.log('MAL MED/POS:', JSON.stringify(malMedPos.slice(0, 5)));
   check(profes.length >= 15, `la auditoría cubre una porción seria del mercado (${profes.length} entradas reales de campo)`);
-  check(sinResolver.length === 0, `toda entrada doméstica real resuelve su club aliaseado (${sinResolver.length} sin resolver)`);
+  check(sinResolver.length === 0, `toda entrada doméstica real resuelve su club oficial (${sinResolver.length} sin resolver)`);
   check(malClub.length === 0, `PERTENENCIA CABLEADA: ningún jugador en el mercado como si siguiera en su club viejo — todos en el club de la oráculo (${malClub.length} violaciones)`);
   check(malMedPos.length === 0, `media y posición exactas contra la composición (${malMedPos.length} desviaciones)`);
 

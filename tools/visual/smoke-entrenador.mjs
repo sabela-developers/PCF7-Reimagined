@@ -19,7 +19,7 @@ const executablePath = [
 ].filter(Boolean).find((c) => existsSync(c));
 if (!executablePath) throw new Error('No Chrome/Edge');
 
-const url = process.argv[2] || 'http://127.0.0.1:5194/';
+const url = process.argv[2] || 'http://127.0.0.1:5173/';
 const outDir = 'artifacts/visual';
 await mkdir(outDir, { recursive: true });
 
@@ -51,23 +51,23 @@ check(season === '2000/2001', 'navegado a 2000/2001 en la base de datos');
 await page.waitForTimeout(2500); // carga perezosa del pack
 
 /* --- Real Madrid: Vicente del Bosque --- */
-async function verEntrenador(clubFrag, esperado) {
-  let btn = page.locator('.db-reg, .db-club', { hasText: clubFrag }).first();
+async function verEntrenador(clubQid, clubFrag, esperado) {
+  const btn = page.locator(`[data-db="club:${clubQid}"]:visible`).first();
   if (!(await btn.count())) { errors.push('no aparece ' + clubFrag + ' en 2000/2001'); return; }
   await btn.click();
   await page.waitForTimeout(1300);
   // entrar en la plantilla
-  const sq = page.locator('[data-db="squad"]').first();
+  const sq = page.locator('[data-db="squad"]:visible').first();
   if (!(await sq.count())) { errors.push('no está el botón Plantilla de ' + clubFrag); return; }
   await sq.click();
   await page.waitForTimeout(1300);
-  const coachName = await page.evaluate(() => document.querySelector('.db-coachbox button')?.textContent || '');
+  const coachName = await page.evaluate(() => document.querySelector('.db-coachcard__n')?.textContent || '');
   console.log(`  entrenador de ${clubFrag}: "${coachName}"`);
   check(coachName.includes(esperado), `${clubFrag}: el cuadro de entrenador dice "${coachName}", esperaba "${esperado}"`);
   check(!/texto de ejemplo/i.test(coachName), clubFrag + ': el entrenador no es el texto de ejemplo inventado');
 
   // ficha del entrenador
-  const cbtn = page.locator('.db-coachbox button').first();
+  const cbtn = page.locator('[data-db="coach"]:visible').first();
   if (await cbtn.count()) {
     await cbtn.click();
     await page.waitForTimeout(1100);
@@ -81,8 +81,8 @@ async function verEntrenador(clubFrag, esperado) {
   }
   // volver a la lista de clubes: atrás en bucle hasta ver la rejilla
   for (let k = 0; k < 5; k++) {
-    if (await page.locator('.db-reg').count()) break;
-    const back = page.locator('[data-db="back"]').first();
+    if (await page.locator('[data-db^="club:"]:visible').count()) break;
+    const back = page.locator('[data-db="back"]:visible').first();
     if (!(await back.count())) break;
     await back.click().catch(() => {});
     await page.waitForTimeout(600);
@@ -90,10 +90,10 @@ async function verEntrenador(clubFrag, esperado) {
 }
 
 console.log('=== ENTRENADORES REALES 2000/01 ===');
-// los nombres van aliaseados en la DB: 'Real Madridejos', 'FC Barsalona', 'Valencina CF'
-await verEntrenador('Real Madrid', 'Vicente del Bosque');
-await verEntrenador('Barsalona', 'Serra Ferrer');
-await verEntrenador('Valencina', 'Cúper');
+// la DB presenta los nombres oficiales de los clubes
+await verEntrenador('Q8682', 'Real Madrid', 'Vicente del Bosque');
+await verEntrenador('Q7156', 'Barcelona', 'Serra Ferrer');
+await verEntrenador('Q10333', 'Valencia', 'Cúper');
 
 console.log('=== ERRORES (' + errors.length + ') ===');
 errors.slice(0, 8).forEach((e) => console.log(' ·', e));

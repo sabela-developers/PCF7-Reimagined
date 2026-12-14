@@ -119,18 +119,16 @@ else console.log('candidato UI:', cand.name, '| pf:', cand.pf, '| pf2:', cand.pf
 
 // ---- prueba de UI: abrir el club del candidato y su ficha ----
 if (cand) {
-  // los clubes se listan aliaseados; se entra por el botón del club que
-  // contiene al jugador — se localiza por posición en la rejilla usando el
-  // orden de la propia DB: más robusto entrar por texto parcial del nombre
-  // del club real no aliaseado NO sirve, así que se usa la ficha directa:
+  // se entra por el botón oficial del club que contiene al jugador — se
+  // localiza por posición en la rejilla usando el orden de la propia DB:
   // primero abrir el club desde la rejilla visible
   const clubName = await page.evaluate((cid) => {
     const c = PCF.world.db().clubs[cid];
     return c ? c.name : '';
   }, cand.club);
-  console.log('club aliaseado en UI:', clubName);
+  console.log('club oficial en UI:', clubName);
   // la rejilla actual son filas .db-reg con data-db="club:<id>": se pincha
-  // por id directo, sin depender del aliasing de nombres
+  // por id directo
   const clubBtn = page.locator(`[data-db="club:${cand.club}"]`).first();
   if (!(await clubBtn.count())) errors.push('no aparece el club ' + clubName + ' (' + cand.club + ') en la rejilla de 2000/2001');
   else {

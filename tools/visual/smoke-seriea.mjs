@@ -145,7 +145,7 @@ if (await selectItaly()) {
   grid.slice(0, 6).forEach((g, i) => console.log(`  ${String(i + 1).padStart(2)}. [${g.pos ?? '—'}] ${g.name}`));
   checkPositions(grid, '2002/2003');
   // la campeona de 01/02 fue la Juventus: el club con insignia 1 debe ser ella.
-  // El nombre visible va aliaseado, pero el join de posiciones es por datos:
+  // El nombre visible es oficial, pero el join de posiciones es por datos:
   // verificamos contra el pack servido.
   const packCheck = await page.evaluate(async () => {
     try {

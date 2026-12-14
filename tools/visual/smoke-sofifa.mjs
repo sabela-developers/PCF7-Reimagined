@@ -40,7 +40,7 @@ if (await yr.count()) { await yr.click(); await page.waitForTimeout(900); }
 else errors.push('no existe el botón de temporada 2018/2019');
 await page.screenshot({ path: `${outDir}/sofifa-teamsel.png` });
 
-let club = page.locator('.ts-club', { hasText: 'Barsalona' }).first();
+let club = page.locator('.ts-club', { hasText: 'Barcelona' }).first();
 if (!(await club.count())) club = page.locator('.ts-club').first();
 await club.click();
 await page.waitForTimeout(500);

@@ -1,3 +1,84 @@
+## RELEVO — CONSOLIDACIÓN DEL TRABAJO VERIFICADO DE LA SESIÓN DE PANTALLAS + PLAN DEL BUCLE COMPLETO (2026-12-14 mañana)
+
+ESTADO EN UNA LÍNEA: las ~2068 líneas verificadas que la sesión de
+pantallas dejó sin commitear en el árbol (Alineación renovada con su
+familia de pestañas, Lesionados/Seguros, medios locales en todas las
+superficies, retirada del aliasing de clubes y de las fotos Unsplash de
+empleados, cabecera de videojuego y densidad) quedan CONSOLIDADAS en un
+commit atómico selectivo tras re-verificarlas en el propio árbol, y el
+plan de cinco bloques del bucle automatizado queda COMPLETO en su
+totalidad — no queda ningún item pendiente de esa lista ni ninguna
+semilla registrada del tronco. La sesión de pantallas ya no corre como
+proceso vivo: su último trabajo quedó verificado end-to-end por ella
+misma (82/82, npm test, build) con la nota repetida «No se hizo commit
+ni push», y el precedente de la casa es la consolidación manual (Javier
+commiteó la pizarra táctica en 3532aa5). Sin este commit el trabajo
+verificado seguía expuesto a pérdida y mezcla perpetua, y bloqueaba
+cualquier tanda futura sobre app.js/packboot.js.
+
+LO QUE SE HIZO EN ESTA TANDA (higiene y cierre, cero líneas de motor):
+
+1. **Inventario del estado real del plan del bucle** — los cinco bloques
+   del prompt automatizado están TODOS cerrados, verificado en los
+   documentos y el historial:
+   · Bloque 1 (composición panorámica): RECHAZADA por el usuario
+     2026-12-11 («en ningún sitio»), línea cerrada expresamente en
+     docs/PANORAMICA.md — «no reabrirla salvo petición nueva».
+   · Bloque 2 (mundo vivo: regla de oro + entretemporadas): COMPLETO —
+     arco entero slices 0-25, regla de oro implementada desde el slice 5.
+   · Bloque 3 (medias FIFA/FC SoFIFA): COMPLETO — slices I.1 a I.11
+     implementados, regenerados y verificados (smoke-sofifa/2010/2024).
+   · Bloque 4 (harvester webp + perfiles por hechos): COMPLETO — cosecha
+     terminada al 99.8% del techo de Commons; perfiles implementados
+     (smoke-ficha/smoke-club).
+   · Bloque 5 (i18n de personalización): SALDADO — registrado en
+     docs/ROADMAP.md («Deuda i18n saldada»).
+   Consecuencia: se escribe `.devin/COMPLETADO.txt` — el bucle no tiene
+   siguiente item que tomar. Las direcciones nuevas (Fase 3 partido
+   visual, otras) son decisión del usuario, no del bucle.
+2. **Re-verificación del árbol antes de consolidar** (nada se commitea
+   sin evidencia propia, no solo la del documento):
+   · `npm test`: 18/18.
+   · `npm run build`: correcto (warnings esperados de scripts clásicos).
+   · `smoke-alineacion-ds.mjs`: 82/82 PASS (el contrato principal del
+     trabajo sin commitear).
+   · `smoke-media-db.mjs`: OK (crest positivo/negativo, fotos de
+     jugador, índices completos).
+   · `smoke-tacpro.mjs`: PASS, 0 fallos, 0 errores.
+   · `smoke-carrera.mjs`: 30/30 PASS, 0 errores JS — la regresión grande
+     del tronco sobre el mismo árbol.
+3. **Commit atómico selectivo** con exactamente los 33 archivos de la
+   unidad verificada (motor de pantallas, alipro.html, retirada de
+   alias, medios, documentación y la batería de smokes adaptada a los
+   nombres oficiales). FUERA del commit, como siempre: el scratch
+   (`tools/_*`, `tools/visual/_*`, `tools/db/_*`, `nul`,
+   `public/_preview_nuevo.html`, logs de vite/cosecha) y las piezas de
+   la línea de datos que no son de esta unidad (`tools/relaunch_all.bat`
+   y los artefactos del harvester quedan como estaban, sin seguimiento).
+
+ESTADO DEL ÁRBOL TRAS EL COMMIT: working tree limpio de trabajo real —
+solo quedan los temporales y scratch de siempre. Cualquier tanda futura
+(de pantallas o de tronco) parte de un HEAD consolidado y puede commitear
+sin escenificación quirúrgica.
+
+QUÉ TOCA A CONTINUACIÓN: nada en automático — el bucle queda cerrado
+con COMPLETADO.txt. Si el usuario abre arco nuevo, protocolo completo de
+la casa. Las direcciones posibles registradas (sin preferencia):
+· Fase 3 del ROADMAP original — partido visual (nunca abierta).
+· Lo que el usuario decida probando en 5194: el juego es hoy el más
+  completo que ha sido nunca, con el mundo vivo entero y las pantallas
+  del manager renovadas.
+· Deuda fría documentada en §8 de ENTRE-TEMPORADAS.md — OJO: releerla
+  antes de abrirla; la composición año a año del slice 3 la cubre en
+  gran parte de facto (el mundo rival evoluciona desde la semilla con
+  edades reales, no desde el índice ligero).
+
+OJO operativo heredado (sigue vigente): zombis vite en 5173/5197/5198;
+el usuario prueba en 5194 (vivo y sirviendo el árbol actual). Scratch
+ajeno que no se toca: `tools/_*`, `nul`, `public/_preview_nuevo.html`.
+
+---
+
 ## RELEVO — SEMILLA 2 MEDIDA Y DESCARTADA: EL ARCO DE CESIONES DEL TRONCO CIERRA COMPLETO (2026-12-14)
 
 ESTADO EN UNA LÍNEA: la única semilla viva que quedaba del tronco
@@ -497,6 +578,30 @@ detectado en la tanda anterior: revisarlo al abrir la siguiente sesión.
 
 ---
 
+## Alineación: transiciones y salida (2026-12-13)
+
+El usuario volvió a reportar que no percibía las transiciones al abrir
+Alineación ni al cambiar de pestaña. El problema era doble: la pantalla
+integrada solo tenía un desplazamiento vertical discreto y la sustitución
+de una pantalla viva con `.scr__body.is-swap` no tenía una regla de animación.
+El smoke anterior medía duración, pero no que el barrido estuviera activo y
+visible.
+
+- Entrada/salida del manager, reemplazo de pantallas y navegación de las
+  pestañas de Alineación usan ahora la misma cortinilla `sweep` de izquierda
+  a derecha que el resto del manager, como efecto único (sin desplazamiento
+  vertical ni fundido añadido), con `--t-dur`/`--manager-transition-duration`
+  y el mismo comportamiento instantáneo al desactivar las transiciones.
+- «Volver» permanece en el pie del contenedor, ahora como una franja inset con
+  margen inferior y lateral. El pie conserva la altura previa del layout para
+  no quitarle espacio a la plantilla.
+- Smokes actualizados para comprobar que solo corre la cortinilla, que su
+  máscara está activa y que la velocidad coincide con Opciones; comprueban
+  también el margen del pie. Resultado: **77/77** en 1920×1080 y 1024×485,
+  simetría de paneles **0 px** y scroll global/interno **0 px**.
+- `npm test`: **18/18**. `npm run build`: correcto; mantiene los warnings ya
+  conocidos de scripts clásicos y de `css/styles.css` resuelto en runtime.
+
 ## RELEVO — SLICE 19 IMPLEMENTADO Y VERIFICADO (2026-12-13 tarde III)
 
 ESTADO EN UNA LÍNEA: el slice 19 del tronco mundo-vivo —la fuerza de
@@ -646,6 +751,42 @@ OJO OPERATIVO:
   paralelo de 5 procesos corrió sana.
 
 ---
+
+# ACTUALIZACIÓN — ALINEACIÓN Y NOMBRES REALES (2026-12-13)
+
+ESTADO: la tanda visual de Alineación queda verificada. La página mantiene
+el layout de la familia y el tema del manager, el pitch horizontal queda en
+258 px, la media del once en 57 px, la ficha del jugador en 225 px y la
+ficha del empleado en 139 px. Los bordes inferiores del dashboard y del
+empleado coinciden (0 px), sin scroll global ni interno en 1920×1080 y
+1024×485. El botón «Volver» queda al extremo derecho.
+
+- La entrada, navegación y selección de ficha respetan el ajuste de velocidad;
+  la opción de desactivar animaciones y el sonido también quedan verificados.
+- El iframe comparte tipografía/tema del manager. Los nombres nuevos conservan
+  escritura y acentos completos (`Vinícius Júnior`); el campo los muestra sin
+  cajas ni banderas, y no tiene solapes. No se reescriben nombres oficiales
+  con alias nuevos.
+- Los retratos WEBP locales de empleados cargan en 9/9 tarjetas; las fotos de
+  jugadores siguen cargando. El Vite viejo de `5173` devolvía HTML para una
+  solicitud WEBP; se reinició desde este repo y ahora devuelve `200
+  image/webp` en el mismo puerto.
+- `packboot.alias` conserva compatibilidad de lectura y normaliza alias
+  conocidos guardados por versiones anteriores. Un alias de una partida vieja
+  que no esté en `LEGACY_CLUB_NAMES` no puede invertirse con seguridad solo
+  desde el texto; requeriría migrarlo por QID usando el SeasonPack de origen.
+  Las partidas nuevas usan los nombres oficiales de los packs.
+
+VERIFICACIÓN:
+- `smoke-alineacion-ds.mjs`: **76/76** a 1920×1080 y 1024×485; cero errores
+  JS, simetría 0 px y scroll 0 px.
+- `smoke-ficha`, `smoke-trayectoria`, `smoke-palmares`, `smoke-club`,
+  `smoke-entrenador` y `smoke-copa`: verdes con nombres oficiales.
+- `npm test`: **18/18**. `npm run build`: correcto; conserva los warnings
+  esperados de scripts clásicos.
+- El smoke histórico `smoke-mediaflag.mjs` sigue desactualizado: espera que
+  `mediaflag.js` no esté enlazado ni activo, pero el `index.html` actual sí
+  lo enlaza. No se alteró esa función ajena a Alineación.
 
 ## RELEVO — SLICE 18 IMPLEMENTADO Y VERIFICADO (2026-12-13 tarde, ~12:30)
 
@@ -8549,17 +8690,20 @@ conservó la composición de la página descargada con la piel del manager.
 
 1. **Paleta:** Entrada, Moral y los indicadores usan los canales dinámicos del
    manager; se probó el cambio de tema en caliente.
-2. **Campo:** se amplió a 392 px en la vista lógica de 1920×1080. Las fichas
-   muestran dorsal, bandera, media y apellido compacto; el nombre completo se
-   conserva en la plantilla y en el tooltip (incluido Vinícius Júnior).
+2. **Campo:** las etiquetas de jugador son texto plano, sin caja, bandera ni
+   media; las banderas permanecen en las filas de la plantilla. Se usa apellido
+   compacto en la pizarra y el nombre completo queda en la tabla/tooltip
+   (incluido Vinícius Júnior). El smoke mide cero colisiones entre etiquetas.
 3. **Segundo entrenador:** retrato WEBP local, identidad, función e indicadores
    con caja de 118 px y sin solapamientos.
 4. **Media del once:** jerarquía numérica Orbitron y tipografía deportiva del
    manager.
 5. **Transiciones:** velocidad configurada y modo sin animaciones verificados.
 6. **Sonido:** los clics y hover respetan el ajuste global del manager.
-7. **Simetría inferior:** diferencia de 0 px entre columnas, incluso al final
-   del scroll interno.
+7. **Simetría inferior:** el borde del dashboard izquierdo coincide con el de
+   la ficha derecha (0 px), también al final del scroll interno. La captura
+   reveló que la comprobación anterior solo comparaba las cajas de columna;
+   se cambió el layout para que el contenido real comparta altura.
 8. **Franja inferior:** sus secciones siguen accesibles dentro del iframe; no
    generan scroll global.
 9. **Pestañas completas:** Dorsales, Tiradores, Entrenamiento, Lesionados,
@@ -8575,20 +8719,23 @@ conservó la composición de la página descargada con la piel del manager.
 14. **Tácticas:** abre la pantalla real del manager y monta la pizarra PCFPRO.
 15. **Identidad:** la tabla mantiene «Vinícius Júnior»; el campo usa «Vini Jr.»
     cuando necesita la forma compacta.
-16. **Legibilidad/fidelidad:** revisión visual a 1920×1080 y 1024×485; las
-    seis pestañas también se capturaron por separado a 1920×1080.
+16. **Legibilidad/fidelidad:** la tipografía de texto del iframe usa Rajdhani,
+    la misma familia que la navegación del menú manager; las cifras técnicas
+    mantienen Orbitron como en el manager. Revisión visual a 1920×1080 y
+    1024×626; las seis pestañas también se capturaron por separado.
 17. **Retratos:** los 300 WEBP del proyecto son RGBA con píxeles transparentes;
     las fotos reales del segundo entrenador y del preparador cargan desde
     `public/media/staff`, con fallback vectorial estable.
-18. **Scroll:** scroll global 0 px en ambos tamaños. Quedan 189 px de scroll
-    interno a la altura lógica probada, para no comprimir ni recortar la
-    plantilla y las secciones inferiores.
+18. **Scroll:** scroll global 0 px. Quedan 240 px de scroll interno en la
+    vista lógica probada, para no comprimir ni recortar la plantilla y las
+    secciones inferiores.
 
 ### Verificación del cierre
 
-- `smoke-alineacion-ds.mjs`: 48/48 PASS, cero errores JS a 1920×1080 y
-  1024×485; columnas `diff=0px`, ancho completo 100%, filas con/sin foto
-  52/52 px y pitch 392 px.
+- `smoke-alineacion-ds.mjs`: 49/49 PASS, cero errores JS a 1920×1080,
+  1024×626 y 1024×485; columnas y paneles inferiores `diff=0px`, pestañas
+  completas 100%, filas con/sin foto 52/52 px, pitch 446 px, etiquetas del
+  campo sin colisión, transiciones comprobadas en ejecución (400 ms).
 - `npm test`: 18/18.
 - `npm run build`: terminado; Vite dejó los scripts clásicos sin bundlear
   (esperado por esta arquitectura) y `dist/` contiene `css/styles.css`,
@@ -8600,6 +8747,135 @@ conservó la composición de la página descargada con la piel del manager.
 para caber en el alto; la tipografía física se reduce junto con el resto de la
 interfaz, igual que en las demás pantallas. La alineación mantiene scroll
 global cero y el contenido largo se desplaza dentro de su propio iframe.
+
+### Seguimiento de la captura posterior
+
+La captura del usuario reabrió tres detalles que la verificación de columnas
+no cubría: la fuente real del menú no estaba aplicada a todo el iframe, las
+etiquetas del campo aún llevaban caja/bandera y se comparaban los bordes de
+las columnas en vez de los dos paneles inferiores visibles. Corregido y medido:
+
+- Fuente de contenido del iframe igual a la del menú (Rajdhani), con Orbitron
+  reservado a las cifras técnicas. El cambio de pestaña anima realmente a la
+  duración configurada; desactivar transiciones la cancela.
+- Nombres de campo en texto plano, sin banderas ni recuadros, abreviados por
+  apellido y sin solapes en las capturas.
+- La cuadrícula de alineación toma altura de su contenido en vez de dejar que
+  ambas columnas desborden una fila artificial de 760 px. Dashboard y ficha
+  terminan al mismo nivel; el scroll adicional se queda en el iframe.
+- Nuevas capturas: `artifacts/visual/alipro-feedback-1920x1080/` y
+  `artifacts/visual/alipro-feedback-1024x626-v2/`.
+
+---
+
+## SEGUIMIENTO DE BANDERAS, ESCUDOS Y CIERRE VISUAL
+
+Tras el último comentario del usuario, se reabrieron los detalles siguientes
+y se verificaron por separado para no confundir banderas de nacionalidad con
+escudos de clubes:
+
+1. **Banderas de jugadores**: la normalización de nacionalidades acepta
+   alias/localizaciones y quita diacríticos antes de resolver el código.
+   Resultado en la plantilla de prueba: 19/19 nacionalidades resueltas; las
+   banderas también aparecen en Dorsales, Tiradores, Entrenamiento,
+   Lesionados y Seguros. No se reemplaza una nacionalidad desconocida por
+   España.
+2. **Escudos de clubes**: `graphics.js` resuelve el identificador desde
+   `id`, `club_qid` o `qid`; si el índice de medios termina de cargar después
+   del primer render, transforma el procedural de los QIDs disponibles en
+   el WebP publicado. El smoke de medios comprobó Celta de Vigo
+   (`Q8749`) cargado como WebP, control negativo sin imagen y respuesta
+   `image/webp`; los 2140 QIDs publicados tienen un fichero válido.
+3. **Límite real de cobertura**: en La Liga 2000/01 solo hay 1/20 escudos
+   publicados desde Commons (Celta). Málaga (`Q8687`) no tiene asset en el
+   índice; Real Madrid, Atlético, Sevilla y Valencia están sujetos a la
+   limitación Fair Use documentada en `AGENTS.md`. Por tanto, el resto debe
+   usar el escudo procedural de colores/siglas y no se puede afirmar que
+   tenga el escudo oficial. La ampliación a un asset oficial/licenciado fuera
+   de Commons queda pendiente de una fuente autorizada; no se inventan logos.
+4. **Empleados**: eliminadas las nueve URLs de Unsplash de los datos base y
+   restringido `G.portrait` a WebP locales de `media/staff`. Las fotos
+   aportadas siguen siendo la presentación normal; si una carga falla,
+   aparece iniciales, nunca la ilustración de empleado.
+5. **Salida y campo**: Alineación usa el botón `Cerrar` con la clase visual
+   `.btn` del manager, no el botón rojo `×`; las etiquetas del campo siguen
+   sin caja ni bandera y se desplazan ligeramente hacia fuera en las plazas
+   interiores para separar nombres vecinos.
+6. **Verificación final**: `smoke-alineacion-ds.mjs` 57/57 a 1920×1080 y
+   1024×485; `smoke-media-db.mjs` OK (índices completos, crest positivo y
+   negativo, fotos de jugador); `npm test` 18/18; `npm run build` correcto.
+   Geometría: simetría 0px, pitch 392px, scroll global 0px y 186px interno.
+   Captura actual: `artifacts/visual/alipro-final-1920x1080.png`; captura de
+   la rejilla de medios: `artifacts/visual/crest-check-2026-12-13-v1/media-rejilla.png`.
+
+No se hizo commit ni push. Se preservaron las modificaciones y temporales
+preexistentes del resto del árbol de trabajo.
+
+---
+
+## AJUSTE POSTERIOR: CABECERA Y DENSIDAD DE ALINEACIÓN
+
+La captura más reciente del usuario motivó un último ajuste del encaje:
+
+- Cabecera de videojuego con escudo, etiqueta de Plantilla, sección activa,
+  sistema, nombre del club, temporada y contexto de jornada; `Volver` queda
+  pegado al extremo derecho de esa cabecera.
+- Para evitar el amontonamiento, la pizarra integrada muestra solo dorsales.
+  Cada chapa conserva `title` y `aria-label`; el nombre completo y la bandera
+  permanecen en la fila de titulares.
+- La tabla muestra los 11 titulares completos. Banquillo y no convocados usan
+  listas compactas en paralelo; con hasta seis no convocados, ese bloque usa
+  una sola columna para conservar nombres legibles.
+- Energía y moral de jugador usan la escala común de atributos; el anillo de
+  Moral y el estado físico comparten el color de las demás cifras del panel.
+  Se añadió también el conteo modelado de bajas al resumen de Plantilla.
+- A 1920×1080: tablero horizontal de 396×240 px, scroll global/interno 0 px,
+  simetría inferior 0 px y 11/11 titulares visibles. A 1024×485 se mantienen
+  los mismos invariantes; el escenario fijo del manager se escala junto con
+  el resto de la interfaz.
+- `smoke-alineacion-ds.mjs`: 73/73 PASS en 1920×1080 y 1024×485; fotos
+  locales de jugadores 5/5 detectadas, empleados 9/9, 20/20 banderas en
+  Dorsales, seis columnas y cuatro filas de Entrenamiento sin scroll, tema,
+  sonidos, transiciones, botones, navegación y modales centrados verificados.
+- `npm test`: 18/18. `npm run build`: correcto; las advertencias sobre scripts
+  clásicos y CSS en `public/` son las esperadas por la arquitectura actual.
+- Capturas: `artifacts/visual/alipro-final-header/alineacion.png` y
+  `artifacts/visual/alipro-final-header-1024/alineacion.png`.
+
+No se hizo commit ni push. Los archivos y temporales no relacionados que ya
+estaban modificados o sin seguimiento permanecen intactos.
+
+---
+
+## CIERRE — LESIONADOS Y SEGUROS (2026-12-13)
+
+Se renovaron las dos pestañas integradas de Alineación, manteniendo el tema
+azul/dorado, Rajdhani, el marco fijo del manager y la transición de cortinilla.
+
+- **Lesionados** ahora es un parte médico pasivo: retrato del profesional,
+  bajas, semanas pendientes, disponibles, coste real por jornada, gravedad,
+  progreso estimado, coste y póliza vigente. Se eliminaron el presupuesto
+  estático de fisioterapia y los botones mágicos de alta/tratamiento; la
+  evolución sigue gobernada por el modelo al pasar jornada.
+- **Seguros** conserva los controles originales anterior/siguiente y sus
+  acciones persistentes. Cada jugador enseña nivel, cobertura y prima
+  calculada por el modelo; los lesionados conservan la póliza, pero no pueden
+  contratar ni cambiar nivel durante la baja. Se resumen asegurados, prima
+  semanal y jugadores de alto valor sin cubrir.
+- El smoke usa cuatro lesiones de muestra (sobrecarga, esguince, menisco y
+  ligamentos) solo en el estado temporal del iframe. No las escribe en la
+  partida ni cambia el modelo de una carrera real.
+- Verificado a **1920×1080** y **1024×485**: `smoke-alineacion-ds.mjs`
+  **82/82 PASS** en ambas; scroll global de Lesionados y Seguros **0 px**,
+  roster de Seguros sin scroll interno para 20 jugadores, tarjetas sin
+  recortes y sin errores JS.
+- `npm test`: **18/18**. `npm run build`: correcto; warnings de scripts
+  clásicos y CSS en `public/` esperados por la arquitectura.
+- Capturas: `artifacts/visual/enfermeria-seguros-final/alineacion-lesionados.png`
+  y `artifacts/visual/enfermeria-seguros-final/alineacion-seguros.png`.
+
+No se hizo commit ni push. Se conservaron los cambios preexistentes ajenos a
+esta tarea.
 
 ---
 
@@ -8646,3 +8922,29 @@ al cambiar de pantalla como en sus pestañas internas.
 
 No se hizo commit ni push. Los demás cambios y temporales preexistentes del
 árbol se conservaron.
+
+## Corrección visual de Tácticas (2026-12-14)
+
+La revisión posterior de la captura ajusta la pizarra para que comparta de
+verdad la familia visual de Alineación. Esta entrada sustituye la descripción
+anterior de la lista 11+5: Tácticas ya no sirve para editar la convocatoria.
+
+- El puente siembra solo los once titulares y la pizarra deja de mostrar
+  suplentes y flechas de intercambio. Las filas adoptan retrato local, bandera,
+  demarcación coloreada, dorsal y tipografía Rajdhani/Orbitron como Alineación.
+- Botones, pestañas y planes A/B/C usan el azul dinámico del manager; se quitó
+  el tratamiento dorado/multicolor de estados activos. Se mantienen los
+  colores semánticos POR/DEF/MED/DEL de Alineación.
+- Los mensajes de jugada y los pasos admiten varias líneas; el panel derecho
+  tiene scroll local cuando su contenido excede la altura disponible. La
+  pantalla conserva scroll global cero y la sincronización de tema, duración,
+  sonido y `no-anim`.
+- Verificación: `smoke-tacpro.mjs` PASS, 0 fallos y 0 errores; scroll local
+  del panel derecho y texto de simulación comprobados. `smoke-alineacion-ds.mjs`
+  **82/82 PASS**, `npm test` **18/18**, `npm run build` correcto con los
+  avisos habituales de scripts clásicos.
+- Capturas actualizadas: `artifacts/visual/tacpro-manager-1920x1080.png` y
+  `artifacts/visual/tacpro-manager-1024x485.png`.
+
+No se hizo commit ni push. Se conservaron los cambios locales ajenos a esta
+corrección.

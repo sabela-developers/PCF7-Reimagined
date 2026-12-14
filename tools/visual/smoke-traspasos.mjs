@@ -227,7 +227,7 @@ if (t2.transfers) {
   const conPrecio = (t2.transfers.top || []).every(x => typeof x.price === 'number' && x.price >= 280);
   check(conPrecio, 'los movimientos IA viajan CON precio tasado (slice 11 — la economía del mercado interior existe)');
   const clubesRellenos = (t2.transfers.top || []).every(x => x.from && x.to && x.from !== x.to);
-  check(clubesRellenos, 'origen y destino informados y distintos en el top (aliaseados para pantalla)');
+  check(clubesRellenos, 'origen y destino informados y distintos en el top (nombres oficiales)');
 }
 
 /* noticias del mercado en el diario */

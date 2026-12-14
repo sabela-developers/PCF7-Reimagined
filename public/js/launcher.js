@@ -262,7 +262,7 @@ PCF.launcher = (() => {
     root.querySelectorAll('.lp-card').forEach(c => c.classList.toggle('is-sel', Number(c.dataset.idx) === sel));
     const panel = root.querySelector('.lp-panel');
     if (panel) panel.innerHTML = panelHtml();
-    if (fromKey) { root.querySelector(`.lp-card[data-idx="${sel}"]`).focus({ preventScroll: false }); api.Sound.hover(); }
+    if (fromKey) { root.querySelector(`.lp-card[data-idx="${sel}"]`).focus({ preventScroll: true }); api.Sound.hover(); }
   }
 
   function render() {

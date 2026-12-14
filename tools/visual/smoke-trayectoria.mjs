@@ -4,13 +4,13 @@
    ficha de Raúl. Comprueba:
    · el slot de la temporada trae tr (trayectoria compacta) en la DB viva
    · datos: bloque «Su historia» con hechos reales (cantera, debut 1994),
-     club aliaseado, sin spoilers ni huecos de plantilla
-   · trayectoria: filas reales — 1999/00 Real Madridejos La Liga 34/17 la
-     más reciente, reciente primero, sin filas futuras, clubes aliaseados
-     (nunca «Real Madrid» crudo) y división real
+     nombres oficiales, sin spoilers ni huecos de plantilla
+   · trayectoria: filas reales — 1999/00 Real Madrid La Liga 34/17 la
+     más reciente, reciente primero, sin filas futuras, nombres oficiales
+     y división real
    · Roberto Carlos: filas de presencia con '—' honestas en sus años del
      Madrid (stat_club no trae su etapa europea) y filas exactas de Brasil
-   · Figo: procedencia aliaseada («FC Barsalona», nunca el nombre real)
+   · Figo: procedencia con el nombre oficial («FC Barcelona»)
    · cambio de idioma en caliente (es → de) sin huecos {…}
    Capturas en artifacts/visual/trayectoria-*.png */
 import { existsSync } from 'node:fs';
@@ -100,8 +100,8 @@ const joined = bio.join(' ');
 if (!bio.length) errors.push('no se generó la bio de Raúl en la ficha de la base de datos');
 if (joined && !/cantera/.test(joined)) errors.push('la bio de Raúl no cuenta su origen de canterano');
 if (joined && !joined.includes('1994')) errors.push('la bio de Raúl no menciona su debut en 1994');
-if (joined && !/Madridejos/.test(joined)) errors.push('la bio no usa el club aliaseado (Madridejos)');
-if (/Real Madrid(?!ejos)/.test(joined)) errors.push('la bio deja escapar el nombre REAL del club (sin aliasear)');
+if (joined && !/Real Madrid/.test(joined)) errors.push('la bio no conserva el nombre oficial del Real Madrid');
+if (/Madridejos/.test(joined)) errors.push('la bio conserva un alias antiguo del club');
 if (joined && !/216/.test(joined)) errors.push('la bio no suma los partidos con esta camiseta (216)');
 const yearsBio = (joined.match(/\b(19|20)\d{2}\b/g) || []).map(Number);
 if (yearsBio.some((y) => y > 2000)) errors.push('SPOILER en la bio: ' + yearsBio.filter((y) => y > 2000).join(','));
@@ -125,7 +125,7 @@ else {
   const primera = tabla[0];
   // reciente primero: la última temporada cerrada antes de 2000/01 es 1999/00
   if (!/1999\/00/.test(primera[0])) errors.push('la primera fila no es la temporada 1999/00: ' + primera[0]);
-  if (!/Madridejos/.test(primera[1])) errors.push('el club de la primera fila no está aliaseado: ' + primera[1]);
+  if (!/Real Madrid/.test(primera[1])) errors.push('el club de la primera fila no conserva su nombre oficial: ' + primera[1]);
   if (!/La Liga/.test(primera[2])) errors.push('la división de la primera fila no es La Liga: ' + primera[2]);
   if (primera[3] !== '34' || primera[4] !== '17') errors.push(`los números de 1999/00 no son los reales (34/17): ${primera[3]}/${primera[4]}`);
   // sin spoilers: ninguna fila de una temporada posterior a 1999/00
@@ -133,9 +133,9 @@ else {
   if (yy.some((y) => y > 1999)) errors.push('SPOILER en trayectoria: filas futuras');
   // orden reciente primero
   if (yy.length > 1 && yy[0] < yy[yy.length - 1]) errors.push('la trayectoria no va reciente primero');
-  // nunca el nombre real del club
+  // el nombre oficial del club sí es visible
   const plano = tabla.flat().join(' ');
-  if (/Real Madrid(?!ejos)/.test(plano)) errors.push('la trayectoria deja escapar el nombre REAL del club');
+  if (!/Real Madrid/.test(plano) || /Madridejos/.test(plano)) errors.push('la trayectoria no usa el nombre oficial del club');
   // Raúl 2000/01: solo conoce el Madrid — una sola camiseta en toda la tabla
   const clubes = new Set(tabla.map((r) => r[1]));
   if (clubes.size !== 1) errors.push('Raúl no debería tener más de un club en 2000/01: ' + [...clubes].join(','));
@@ -160,7 +160,7 @@ else {
   await page.screenshot({ path: `${outDir}/trayectoria-roberto-carlos.png` });
   if (tabRC.length < 6) errors.push('trayectoria de Roberto Carlos demasiado corta: ' + tabRC.length);
   // honestidad: los años del Madrid sin stat_club muestran '—', no ceros inventados
-  const madridRows = tabRC.filter((r) => /Madridejos/.test(r[1]));
+  const madridRows = tabRC.filter((r) => /Real Madrid/.test(r[1]));
   if (!madridRows.length) errors.push('Roberto Carlos no muestra sus años del Madrid (la presencia de etapas no llegó)');
   if (madridRows.length && !madridRows.every((r) => r[3] === '—')) errors.push('los años del Madrid deberían ser presencia sin números (—): ' + JSON.stringify(madridRows[0]));
   // las filas de Brasil sí traen números exactos
@@ -171,7 +171,7 @@ else {
   if (yy2.some((y) => y > 1999)) errors.push('SPOILER en la trayectoria de Roberto Carlos');
 }
 
-// ---- Figo: procedencia aliaseada en datos ----
+// ---- Figo: procedencia oficial en datos ----
 await page.locator('[data-db="back"]').first().click();
 await page.waitForTimeout(700);
 const figoBtn = page.locator('[data-db="player:Q483145"]').first();
@@ -183,8 +183,7 @@ else {
   console.log('\n-- procedencia de Figo visible en datos --');
   const mProc = datos.match(/procedente del ([^.]+)/i) || [];
   console.log('   bio dice:', mProc[0] || '(sin frase de procedencia en bio)');
-  if (/Barcelona/.test(datos) && !/Barsalona/.test(datos)) errors.push('la procedencia de Figo escapa el nombre REAL del Barcelona');
-  if (!/Barsalona/.test(datos)) errors.push('la procedencia aliaseada (Barsalona) no aparece en la ficha de Figo');
+  if (!/Barcelona/.test(datos) || /Barsalona/.test(datos)) errors.push('la procedencia de Figo no conserva el nombre oficial del Barcelona');
   await page.screenshot({ path: `${outDir}/trayectoria-figo.png` });
 }
 

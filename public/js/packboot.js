@@ -1310,6 +1310,9 @@ PCF.packboot = (() => {
           delete cp.loanTo; delete cp.loanToName; delete cp.loanToStr; delete cp.loanYear; delete cp.loanOpt;
           const mq = /-[py]\d+$/.test(String(cp.id || '')) ? null : /Q\d+/.exec(String(cp.id || ''));
           const qid = mq ? mq[0] : null;
+          const loanYear = (typeof e.loanYear === 'number' && isFinite(e.loanYear)) ? e.loanYear : ((targetYear || 2002) - 1);
+          const seed = qid || String(cp.raw || cp.name || 'x');
+          const adj = EVP3.userLoanAdj ? EVP3.userLoanAdj(seed, loanYear) : 0;
           /* ----------------------------------------------------------
              EL EJERCICIO DE LA OPCIÓN DE COMPRA SALIENTE (slice 24 —
              diseño cerrado en ENTRE-TEMPORADAS §6): el destino se
@@ -1340,9 +1343,6 @@ PCF.packboot = (() => {
           if (!qid) cp.id = 'lr' + (targetYear || 0) + '-' + i;
           if (usedNums.has(cp.num)) { let nn = 23; while (usedNums.has(nn)) nn++; cp.num = nn; }
           usedNums.add(cp.num);
-          const loanYear = (typeof e.loanYear === 'number' && isFinite(e.loanYear)) ? e.loanYear : ((targetYear || 2002) - 1);
-          const seed = qid || String(cp.raw || cp.name || 'x');
-          const adj = EVP3.userLoanAdj ? EVP3.userLoanAdj(seed, loanYear) : 0;
           if (!userAdjMerged) userAdjMerged = {};
           userAdjMerged[cp.id] = adj;
           returning.push({ key: keyOfPl(e), adj, toName: e.loanToName || '' });
@@ -1597,7 +1597,6 @@ PCF.packboot = (() => {
                  congelado en la aceptación, horneado en el payload:
                  save/load gratis, cero estado paralelo. */
               ...(typeof mk.loanOpt === 'number' && isFinite(mk.loanOpt) && mk.loanOpt > 0 ? { loanOpt: mk.loanOpt } : {}),
-
             });
           } else keptSq.push(entry);
         });
@@ -1703,8 +1702,8 @@ PCF.packboot = (() => {
       if (loanSales.length) payload.offseason.loanSales = loanSales;
       /* El mercado interior del verano (slices 10-11): los traspasos IA
          entre clubes para el diario del arranque — los tres de mayor media
-         individuales y la cifra agregada del mercado. Nombres displayName'd
-         y clubes aliaseados como todo el mundo en pantalla. CON precio
+         individuales y la cifra agregada del mercado. Nombres completos y
+         nombres oficiales de club. CON precio
          desde el slice 11: cada movimiento se tasa con la fórmula plana
          única del juego (la misma que el catálogo del usuario, sin el
          descuento del director — el usuario contrasta lo que él paga con
@@ -1729,8 +1728,8 @@ PCF.packboot = (() => {
       /* Las cesiones del verano (slice 13): la línea agregada del volumen
          más las DOS de mayor media individuales, solo si med ≥ 70 — el
          Eto'o al Mallorca de la ficción. Las devoluciones NO son noticia
-         (la norma silenciosa, como en la realidad). Nombres displayName'd
-         y clubes aliaseados, patrón exacto de los traspasos del slice 10.
+         (la norma silenciosa, como en la realidad). Nombres completos y
+         nombres oficiales de club, patrón exacto de los traspasos del slice 10.
          Sin precio: la cesión es talento gratis un año, no hay fee en v1. */
       const iaLoans = evolved.loans || [];
       if (iaLoans.length) {
@@ -1801,7 +1800,7 @@ PCF.packboot = (() => {
          el diario del arranque — league.js las convierte en noticias. */
       if (contractNews) payload.offseason.contracts = contractNews;
       /* Los movimientos del verano (ascensos/descensos) para el diario del
-         arranque: nombres aliased como el resto del mundo en pantalla. */
+         arranque, con los nombres oficiales. */
       if (!rot.closed && (rot.down.length || rot.up.length)) {
         const nameOf = id => aliasClub((descMap[id] || {}).name || id);
         payload.offseason.moves = {

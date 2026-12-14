@@ -309,7 +309,7 @@ if (t2.loans) {
   check(cruzan.length === esperadasTop.length,
     'el top de cesiones cruza con la oráculo (' + esperadasTop.map(x => x.name).join(', ') + ')');
   check((t2.loans.top || []).every(x => x.med >= 70 && x.from && x.to && x.from !== x.to),
-    'las individuales llevan med ≥ 70 y clubes origen/destino aliaseados y distintos');
+    'las individuales llevan med ≥ 70 y clubes origen/destino oficiales y distintos');
 }
 
 /* noticias de cesiones en el diario */

@@ -231,7 +231,7 @@
     $('#budget-head').textContent = `${mMoney(s.budget)} ${t('para fichar')}`;
     $('#position-head').textContent = s.results.length ? t('{n}º en Liga', { n: L.positionOf(U) }) : (D.leagueName || t('1ª División'));
     $('#money-display').textContent = `${t('Caja')}: ${fmtMoney(s.money)} ${unitM()}`;
-    $('#caption-club').textContent = t('{stadium} · {n} plazas', { stadium: L.team(U).stadium, n: fmt(s.capacity) });
+    $('#caption-stadium').textContent = t('{stadium} · {n} plazas', { stadium: L.team(U).stadium, n: fmt(s.capacity) });
 
     const badge = $('#news-badge');
     badge.hidden = !s.unread;
@@ -684,9 +684,8 @@
       } catch (e) { return 'ORG'; }
     };
 
-    /* La referencia presenta once titulares y cinco suplentes. Sus ids
-       numéricos locales se traducen a ids reales para roles, dorsales y
-       sustituciones; las fotos solo se enlazan si el índice local las publica. */
+    /* Tácticas edita el dibujo del once, no la convocatoria. Solo se exponen
+       los once slots titulares; las fotos enlazan únicamente medios locales. */
     const realIds = {};
     const flagEmoji = {
       ESP: '🇪🇸', FRA: '🇫🇷', POR: '🇵🇹', ARG: '🇦🇷', BRA: '🇧🇷', ITA: '🇮🇹',
@@ -702,7 +701,7 @@
       if (/-[py]\d+$/.test(sid)) return null;
       return /Q\d+/.exec(sid)?.[0] || pl.qid || null;
     };
-    const makePagePlayer = (pl, sl, id, bench = false) => {
+    const makePagePlayer = (pl, sl, id) => {
       const natural = { x: NATX[pl.pos] != null ? NATX[pl.pos] : 0.5, y: 0.5 };
       const h = sl ? v2h(sl.x, sl.y) : natural;
       realIds[id] = pl.id;
@@ -724,17 +723,11 @@
         },
         energy: clamp(Math.round(pl.form || 90), 5, 100),
         flag: nat ? `${flagEmoji[nat] || ''} ${nat}`.trim() : '',
-        photo,
-        bench
+        photo
       };
     };
-    const xiPagePlayers = xiPlayers.map(({ pl, sl }, i) => makePagePlayer(pl, sl, i + 1, false));
-    const benchPlayers = s.squad
-      .filter(pl => !used.has(pl.id) && L.isConvocado(pl.id) && !pl.injured && !pl.suspended)
-      .sort((a, b) => (b.med || 0) - (a.med || 0))
-      .slice(0, 5);
-    const benchPagePlayers = benchPlayers.map((pl, i) => makePagePlayer(pl, null, 12 + i, true));
-    st.players = [...xiPagePlayers, ...benchPagePlayers];
+    const xiPagePlayers = xiPlayers.map(({ pl, sl }, i) => makePagePlayer(pl, sl, i + 1));
+    st.players = xiPagePlayers;
     st.selectedPlayerId = (xiPagePlayers.find(player => player.photo) || xiPagePlayers[0] || {}).id || 1;
     win.__pcfRealIds = realIds;
 
@@ -1074,9 +1067,11 @@
         });
         const speed = css.getPropertyValue('--t-dur').trim() || '700ms';
         const amount = parseFloat(speed) * (speed.endsWith('s') && !speed.endsWith('ms') ? 1000 : 1);
+        const motion = css.getPropertyValue('--manager-motion-duration').trim()
+          || `${Math.max(70, Math.min(280, amount * .22))}ms`;
         childRoot.style.setProperty('--t-dur', speed);
         childRoot.style.setProperty('--manager-transition-duration', `${Math.max(0, amount)}ms`);
-        childRoot.style.setProperty('--manager-motion-duration', `${Math.max(70, Math.min(280, amount * .22))}ms`);
+        childRoot.style.setProperty('--manager-motion-duration', motion);
         childRoot.classList.toggle('no-anim', parentRoot.classList.contains('no-anim'));
       };
       apply();
@@ -1164,12 +1159,31 @@
     'South Africa': 'RSA', Peru: 'PER', Bolivia: 'BOL', Ecuador: 'ECU',
     Venezuela: 'VEN', Paraguay: 'PAR', Iceland: 'ISL', Wales: 'WAL',
     'Bosnia and Herzegovina': 'BIH', 'Bosnia-Herzegovina': 'BIH',
+    ESPANA: 'ESP', BRASIL: 'BRA', BELGICA: 'BEL', FRANCIA: 'FRA',
+    ALEMANIA: 'ALE', INGLATERRA: 'ING', PAISESBAJOS: 'HOL', HOLANDA: 'HOL',
+    TURQUIA: 'TUR', UCRANIA: 'UCR', MARRUECOS: 'MAR', COSTADEMARFIL: 'CIV',
+    CAMERUN: 'CMR', ARGELIA: 'ALG', CABOVERDE: 'CPV', GUINEABISAU: 'GNB',
+    ESLOVENIA: 'SLO', ESLOVAQUIA: 'SVK', MACEDONIADELNORTE: 'MKD',
+    REPUBLICADOMINICANA: 'DOM', INDONESIA: 'IDN', KENIA: 'KEN',
+    ITALIA: 'ITA', CROACIA: 'CRO', GRECIA: 'GRE', IRLANDA: 'IRL',
+    ESCOCIA: 'SCO', GALES: 'WAL', SUIZA: 'SUI', POLONIA: 'POL',
+    NORUEGA: 'NOR', SUECIA: 'SWE', DINAMARCA: 'DEN', FINLANDIA: 'FIN',
+    ISLANDIA: 'ISL', RUMANIA: 'ROM', BULGARIA: 'BUL', HUNGRIA: 'HUN',
+    ALBANIA: 'ALB', CHEQUIA: 'CZE', AUSTRIA: 'AUT', ESTADOSUNIDOS: 'USA',
+    COREADELSUR: 'KOR', SUDAFRICA: 'RSA', JAPON: 'JPN', CANADA: 'CAN',
+    MEXICO: 'MEX',
+    'SLOVENIA': 'SLO', 'SLOVAKIA': 'SVK', 'CAPE VERDE': 'CPV',
+    'GUINEA-BISSAU': 'GNB', 'DOMINICAN REPUBLIC': 'DOM',
+    SVN: 'SLO', DZA: 'ALG', GLP: 'FRA',
   };
+  const natKey = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const ALI_NAT_NORMALIZED = Object.fromEntries(
+    Object.entries(ALI_NAT_MAP).map(([name, code]) => [natKey(name), code])
+  );
   const natCanon = n => {
-    n = String(n || '').trim();
-    if (!n) return '';
-    const up = n.toUpperCase();
-    return ALI_NAT_MAP[n] || ALI_NAT_MAP[up] || up;
+    const raw = String(n || '').trim();
+    return raw ? (ALI_NAT_NORMALIZED[natKey(raw)] || raw.toUpperCase()) : '';
   };
   /* Países de la UE/EEE a efectos de plazas de extranjeros (EXT) — lista
      razonable era-agnóstica documentada; la doble nacionalidad no existe
@@ -1627,7 +1641,11 @@
     const frame = aliProFrame();
     if (!frame) return;
     const trySeed = () => {
-      try { seedAliPro(frame.contentWindow); } catch (e) { console.warn('seedAliPro', e); }
+      try {
+        if (!seedAliPro(frame.contentWindow) || frame.dataset.aliEntryPlayed === 'true') return;
+        frame.dataset.aliEntryPlayed = 'true';
+        frame.contentWindow.requestAnimationFrame(() => frame.contentWindow.PCFALI?.playEntry?.());
+      } catch (e) { console.warn('seedAliPro', e); }
     };
     frame.addEventListener('load', trySeed);
     if (frame.contentWindow && frame.contentWindow.PCFALI) trySeed();
@@ -1804,8 +1822,6 @@
       <button class="btn ${activa === 'lesionados' ? '' : 'btn--ghost'}" data-open="lesionados" ${activa === 'lesionados' ? 'disabled' : ''}>${t('Lesionados')}</button>
       <button class="btn ${activa === 'seguros' ? '' : 'btn--ghost'}" data-open="seguros" ${activa === 'seguros' ? 'disabled' : ''}>${t('Seguros')}</button>
       <button class="btn ${activa === 'estadisticas' ? '' : 'btn--ghost'}" data-open="estadisticas" ${activa === 'estadisticas' ? 'disabled' : ''}>${t('Estadísticas')}</button>
-      <button class="btn ${activa === 'calificacion' ? '' : 'btn--ghost'}" data-open="calificacion" ${activa === 'calificacion' ? 'disabled' : ''}>${t('Calificación')}</button>
-      <button class="modal__close alifam-close" data-action="close-screen" aria-label="${t('Cerrar')}" title="${t('Cerrar')}">×</button>
     </div>`;
 
   /* El bloque de cedidos en curso en Plantilla (slice 16): lectura
@@ -2350,7 +2366,7 @@
        (intercepción en open()). */
     aliProShell(activa, tabPagina, titulo) {
       return {
-        tag: titulo, title: `${titulo} · ${L.team(U).name} ${D.season}`,
+        tag: t('Plantilla'), title: titulo,
         html: `${alifamTabs(activa)}<div class="alipro-shell">
           <iframe class="alipro-frame" data-alipro data-alitab="${tabPagina}" src="/alipro.html" title="${esc(titulo)}"></iframe>
         </div>`
@@ -2372,7 +2388,7 @@
          Lesionados, Seguros, Estadísticas y Calificación siguen siendo
          las nuestras — solo Alineación (y Dorsales dentro de la página)
          es la página trasplantada. */
-      return SECTIONS.aliProShell('alineacion', 'alineacion', `${t('Alineación y convocatoria')} · ${fName(s.formation)}`);
+      return SECTIONS.aliProShell('alineacion', 'alineacion', t('Alineación y convocatoria'));
     },
     dorsales() {
       return SECTIONS.aliProShell('dorsales', 'dorsales', t('Dorsales'));
@@ -3198,13 +3214,37 @@
     });
   };
 
+  const SQUAD_HEADER_SCREENS = new Set([
+    'alineacion', 'dorsales', 'tiradores', 'entrenamiento',
+    'lesionados', 'seguros', 'estadisticas'
+  ]);
+  function paintScreenHeader(name, cfg) {
+    const inSquadFamily = SQUAD_HEADER_SCREENS.has(name);
+    const tag = $('#scr-tag');
+    if (tag) {
+      tag.hidden = !inSquadFamily;
+      tag.textContent = inSquadFamily ? t('Plantilla') : cfg.tag;
+    }
+    const title = $('#scr-title');
+    if (title) title.textContent = cfg.title;
+    const formation = $('#scr-formation');
+    if (formation) {
+      formation.hidden = name !== 'alineacion';
+      formation.textContent = name === 'alineacion' ? fName(S().formation) : '';
+    }
+    const club = $('#scr-club');
+    if (club) {
+      club.hidden = !inSquadFamily;
+      club.textContent = inSquadFamily ? L.team(U).name : '';
+    }
+  }
+
   function showScreen(name, arg) {
     /* La selección de jugador/slot no viaja entre pantallas: cada una empieza
        limpia; dentro de la misma se conserva al refrescar. */
     if (name !== screenName) selSlot = null;
     const cfg = SECTIONS[name](arg);
     const sc = $('#screen'), body = $('#scr-body');
-    $('#scr-tag').textContent = cfg.tag;
     const scrCrest = $('#scr-crest');
     if (scrCrest) scrCrest.innerHTML = G.crest(L.team(U));
     /* cabecera de pantalla: fecha del evento y semana en la barra secundaria */
@@ -3215,7 +3255,7 @@
       const ev = L.eventAt(S().ev);
       sw.textContent = ev && ev.comp === 'liga' ? t('Semana {n}', { n: ev.week + 1 }) : '';
     }
-    $('#scr-title').textContent = cfg.title;
+    paintScreenHeader(name, cfg);
     $('#scr-cap-comp').textContent = D.leagueName || t('Primera división');
     $('#scr-cap-season').textContent = D.season;
     flushTacPro();
@@ -3323,8 +3363,7 @@
       const w = fr && fr.contentWindow;
       if (w && w.PCFALI && w.PCFALI.state) {
         flushAliPro();
-        w.PCFALI.key('tab', ALI_FAM_TAB[name]);
-        w.PCFALI.render();
+        w.PCFALI.switchTab(ALI_FAM_TAB[name]);
         screenName = name; screenArg = arg || null;
         /* cromo: la barra de familia refleja la entrada activa y la
            cabecera de la pantalla toma el título de la sección nueva */
@@ -3334,8 +3373,7 @@
           b.classList.toggle('btn--ghost', !act);
         });
         const cfg = SECTIONS[name](arg);
-        $('#scr-tag').textContent = cfg.tag;
-        $('#scr-title').textContent = cfg.title;
+        paintScreenHeader(name, cfg);
         return;
       }
     }
@@ -3368,7 +3406,7 @@
       const body = $('#scr-body');
       const st = body.scrollTop;
       const cfg = SECTIONS[screenName](screenArg);
-      $('#scr-tag').textContent = cfg.tag;
+      paintScreenHeader(screenName, cfg);
     const scrCrest = $('#scr-crest');
     if (scrCrest) scrCrest.innerHTML = G.crest(L.team(U));
     /* cabecera de pantalla: fecha del evento y semana en la barra secundaria */
@@ -3379,7 +3417,6 @@
       const ev = L.eventAt(S().ev);
       sw.textContent = ev && ev.comp === 'liga' ? t('Semana {n}', { n: ev.week + 1 }) : '';
     }
-      $('#scr-title').textContent = cfg.title;
       flushTacPro();
       body.innerHTML = cfg.html;
       body.scrollTop = st;
@@ -4102,6 +4139,8 @@
      ARRANQUE
   --------------------------------------------------------------------- */
   function init() {
+    document.addEventListener('pointerdown', () => document.documentElement.classList.add('pointer-mode'), true);
+    document.addEventListener('keydown', () => document.documentElement.classList.remove('pointer-mode'), true);
     G.injectSprite();
     PCF.icons3d.inject();
     const sw = G.swoosh();

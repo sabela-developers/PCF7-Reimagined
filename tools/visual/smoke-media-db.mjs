@@ -28,7 +28,7 @@ const executablePath = [
 if (!executablePath) throw new Error('No Chrome/Edge');
 
 const url = process.argv[2] || 'http://127.0.0.1:5194/';
-const outDir = 'artifacts/visual';
+const outDir = process.env.SMOKE_MEDIA_OUT || 'artifacts/visual';
 await mkdir(outDir, { recursive: true });
 
 const errors = [];
@@ -66,6 +66,7 @@ console.log('control positivo foto:', jugadorConFoto ? `${jugadorConFoto.nombre}
 console.log('control negativo foto:', jugadorSinFoto ? `${jugadorSinFoto.nombre} (${jugadorSinFoto.qid}, ${jugadorSinFoto.clubNombre})` : 'NINGUNO');
 console.log('control positivo escudo:', clubConEscudo ? `${clubConEscudo.nombre} (${clubConEscudo.qid})` : 'NINGUNO');
 console.log('control negativo escudo:', clubSinEscudo ? `${clubSinEscudo.nombre} (${clubSinEscudo.qid})` : 'NINGUNO');
+console.log('cobertura real La Liga 2000/01:', `${pack.clubs.filter(c => enIndiceE.has(c.club_qid)).length}/${pack.clubs.length} escudos publicados en Commons`);
 if (!jugadorConFoto) errors.push('ningún jugador de 2000/01 tiene foto publicada: la cosecha/publicación no llega al juego');
 if (!jugadorSinFoto) errors.push('todos los jugadores de 2000/01 tienen foto (sospechoso: el techo Commons es ~50%)');
 if (!clubConEscudo) errors.push('ningún club de 2000/01 tiene escudo publicado: la cosecha/publicación no llega al juego');
@@ -78,6 +79,21 @@ page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favi
 
 await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
 await page.waitForTimeout(1000);
+const crestAlias = await page.evaluate((qid) => {
+  const html = window.PCF.gfx.crest({
+    id: 'legacy-local-id', club_qid: qid, name: 'Escudo de prueba',
+    short: 'PRB', colors: ['#123456', '#abcdef'], pattern: 'stripes',
+  });
+  const box = document.createElement('div');
+  box.innerHTML = html;
+  const svg = box.querySelector('svg');
+  const image = svg && svg.querySelector('image');
+  return { qid: svg && svg.getAttribute('data-crest-qid'), real: !!image, href: image && image.getAttribute('href') };
+}, clubConEscudo?.qid || '');
+console.log('resolver de escudo por club_qid:', JSON.stringify(crestAlias));
+if (!crestAlias.real || crestAlias.qid !== clubConEscudo?.qid || !crestAlias.href?.includes(`${clubConEscudo.qid}.webp`)) {
+  errors.push('G.crest no resuelve el asset por club_qid: ' + JSON.stringify(crestAlias));
+}
 
 // launcher → Base de datos
 await page.locator('[data-lmod="basedatos"]').first().click();

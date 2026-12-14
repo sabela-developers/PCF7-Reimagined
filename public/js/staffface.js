@@ -12,8 +12,9 @@
    - El género se lee del nombre de pila (la bolsa de nombres de staff.js
      tiene 10 femeninos conocidos) y el retrato sale del subconjunto
      etiquetado de la lámina — nunca una cara masculina para una Elena.
-   - Rol sin lámina (instalaciones y operaciones) → null: queda el avatar
-     vectorial de siempre, como las fotos de jugador sin cosecha.
+   - Todo empleado activo recibe una cara de las láminas aportadas. Si su
+     rol aún no tiene una lámina específica, se usa el conjunto completo de
+     retratos en lugar de volver al monigote vectorial.
 
    Mapa rol → lámina (decisión documentada del trasplante):
      secretario/director/dirección/administración → secretario (chaqueta)
@@ -37,7 +38,8 @@
                                                      especialistas por
                                                      demarcación, cada uno
                                                      ya tiene su lámina)
-     instalaciones/estadio/mantenimiento/cesped/seguridad → null
+     cualquier otro rol                                  → conjunto completo
+                                                         de retratos locales
 
    El etiquetado de género (fem) es VISUAL sobre las hojas de contacto
    numeradas de artifacts/media/staff-contact/ y vale para el orden de corte
@@ -79,7 +81,7 @@
   const FEMENINOS = ['Elena', 'Carmen', 'Marta', 'Isabel', 'Lucia', 'Ana', 'Teresa', 'Rosa', 'Pilar', 'Silvia'];
 
   function esFemenino(name) {
-    const first = String(name || '').split(' ')[0];
+    const first = String(name || '').split(' ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return FEMENINOS.indexOf(first) >= 0;
   }
 
@@ -113,14 +115,16 @@
     return out;
   }
 
-  /* Ruta del retrato del empleado o null si el rol no tiene lámina. */
+  const DEFAULT_SHEETS = Object.keys(SHEETS);
+
+  /* Ruta local estable para cualquier empleado activo. */
   function faceFor(emp) {
-    if (!emp || !emp.role || !emp.id) return null;
-    const sheets = ROLE_SHEETS[emp.role];
-    if (!sheets || !sheets.length) return null;
+    if (!emp || !emp.name) return null;
+    const role = String(emp.role || '');
+    const sheets = ROLE_SHEETS[role] || DEFAULT_SHEETS;
     const pool = espacio(sheets, esFemenino(emp.name));
     if (!pool.length) return null;
-    const pickIdx = hash(String(emp.id)) % pool.length;
+    const pickIdx = hash(String(emp.id || role + ':' + emp.name)) % pool.length;
     return 'media/staff/' + pool[pickIdx] + '.webp';
   }
 

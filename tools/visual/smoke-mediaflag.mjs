@@ -58,7 +58,7 @@ while (season !== '2000/2001' && guard-- > 0) {
 if (season !== '2000/2001') errors.push('no se pudo navegar a 2000/2001');
 await page.waitForTimeout(2500);
 
-const clubBtn = page.locator('[data-db^="club:"]', { hasText: 'Madridejos' }).first();
+const clubBtn = page.locator('[data-db^="club:"]', { hasText: 'Real Madrid' }).first();
 if (!(await clubBtn.count())) errors.push('no aparece el Real Madrid en la rejilla');
 else {
   await clubBtn.click();
@@ -134,7 +134,7 @@ while (season !== '2000/2001' && guard-- > 0) {
   season = await seasonLabel();
 }
 await page.waitForTimeout(2000);
-const clubBtn2 = page.locator('[data-db^="club:"]', { hasText: 'Madridejos' }).first();
+const clubBtn2 = page.locator('[data-db^="club:"]', { hasText: 'Real Madrid' }).first();
 if (await clubBtn2.count()) {
   await clubBtn2.click();
   await page.waitForTimeout(2000);

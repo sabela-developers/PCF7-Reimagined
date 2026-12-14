@@ -5,7 +5,7 @@
    · los clubes con posición salen primero, con insignia 1, 2, 3… monótona
    · los recién ascendidos (sin pp) van al final y sin insignia
    · el primero de La Liga 2000/2001 lleva la insignia «1» (Deportivo,
-     campeón 99/00 — el nombre visible va aliaseado, se verifica el dato)
+     campeón 99/00 — se verifica con el nombre oficial)
    · cruzado con el pack: el orden de insignias coincide con club.pp
    Capturas en artifacts/visual/posiciones-*.png */
 import { existsSync, readFileSync } from 'node:fs';

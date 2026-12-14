@@ -62,7 +62,7 @@ const userStr = EVP.strengthOfSquad(runtimeProxy);
 
 /* La bolsa de Segunda del payload inicial: copaBag en primera = los
    clubes de segunda división del pack (deriveSegunda si no hay xray —
-   la composición del arranque tiene xray; los nombres aliaseados no
+   la composición del arranque tiene xray; los nombres oficiales no
    importan al harness, solo fuerzas e ids). */
 const segBag = (seed.segunda || []).map(t => ({
   id: t.club_qid || t.club_wikipedia_title || t.club_name,

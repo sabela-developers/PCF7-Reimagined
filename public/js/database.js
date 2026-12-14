@@ -170,9 +170,8 @@ PCF.database = (() => {
     };
   }
 
-  /* Nombre de club real aliaseado al modo anonimizado del juego: la
-     trayectoria y la procedencia llegan con el nombre REAL en el pack
-     (son hechos) y se aliasean al pintar, igual que la bio del perfil. */
+  /* Conserva los nombres oficiales de trayectoria y procedencia; packboot
+     solo normaliza alias que quedaron guardados en partidas antiguas. */
   const aliasClubName = n => (PCF.packboot && PCF.packboot.alias ? PCF.packboot.alias(n) : n);
   const fmtSeason = yy => (PCF.perfil && PCF.perfil.seasonFmt ? PCF.perfil.seasonFmt(yy) : String(yy));
 
@@ -197,7 +196,7 @@ PCF.database = (() => {
      el jugador estaba — sin umbral de partidos, stat_club tiene huecos
      sistemáticos y la membresía es la verdad disponible. Resuelve las
      filas compactas [año, comp, idxClub, cat, cal?] contra los diccionarios
-     del propio jugador; clubes aliaseados al pintar, reciente primero. */
+     del propio jugador; nombres oficiales, reciente primero. */
   function palRowsOf(p) {
     const pal = p.pal;
     if (!pal || !Array.isArray(pal.t) || !Array.isArray(pal.c)) return [];

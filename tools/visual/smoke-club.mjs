@@ -57,8 +57,8 @@ await page.waitForTimeout(2500); // el pack se carga perezoso al llegar
 await page.screenshot({ path: `${outDir}/club-clubs.png` });
 
 // Entrar en el Real Madrid: la rejilla actual son filas .db-reg con
-// data-db="club:<qid>" — se pincha por id directo, sin depender del
-// aliasing de nombres (el Madrid sale como 'Real Madridejos')
+// data-db="club:<qid>" — se pincha por id directo; la UI conserva el
+// nombre oficial del club
 let clubBtn = page.locator('[data-db="club:Q8682"]').first();
 if (!(await clubBtn.count())) errors.push('no aparece el Real Madrid (Q8682) en la lista de clubes de 2000/2001');
 else {
@@ -165,7 +165,7 @@ await page.screenshot({ path: `${outDir}/club-madrid-de.png` });
 await page.evaluate(() => PCF.i18n.setLang('es'));
 await page.locator('[data-db="back"]').first().click();
 await page.waitForTimeout(600);
-// Barcelona por id directo (Q7156) — aliaseado como 'FC Barsalona' en la UI
+// Barcelona por id directo (Q7156) — nombre oficial visible en la UI
 let barsaBtn = page.locator('[data-db="club:Q7156"]').first();
 if (!(await barsaBtn.count())) errors.push('no aparece el Barcelona (Q7156) en la lista');
 else {

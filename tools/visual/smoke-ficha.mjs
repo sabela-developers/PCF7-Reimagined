@@ -2,7 +2,7 @@
    Flujo: launcher → setup → teamsel → año 2000/2001 → Real Madrid → SEGUIR →
    Plantilla → ficha de Raúl. Comprueba:
    · la descripción se genera y menciona la edad correcta de ESA temporada
-   · cita el club correcto (aliaseado) y hechos reales (cantera, 1994)
+   · cita el club oficial y hechos reales (cantera, 1994)
    · no contiene spoilers: ningún año posterior al inicio de la temporada
    · cambia de idioma al conmutar el i18n (es → de) sin dejar huecos {…}
    · Figo (fichaje del Barcelona en 2000) cuenta su procedencia
@@ -106,7 +106,7 @@ if (years.some((y) => y > 2000)) errors.push('SPOILER: la bio de Raúl menciona 
 // 5) sin huecos sin rellenar
 if (/\{[a-z]+\}/.test(joined)) errors.push('la bio contiene huecos de plantilla sin rellenar');
 
-// Figo: llegó en 2000 procedente del Barcelona (aliaseado)
+// Figo: llegó en 2000 procedente del Barcelona (nombre oficial)
 await page.locator('#modal-close').first().click().catch(() => {});
 await page.waitForTimeout(400);
 await page.locator('[data-open="plantilla"]').first().click();
@@ -121,7 +121,7 @@ else {
   console.log('  bio:', bioFigo);
   if (!/2000/.test(bioFigo)) errors.push('la bio de Figo no menciona su llegada en 2000');
   if (!/procedente/.test(bioFigo)) errors.push('la bio de Figo no menciona su procedencia');
-  if (/Barcelona/.test(bioFigo)) errors.push('la bio de Figo muestra el nombre REAL del Barcelona (debe ir aliaseado)');
+  if (!/Barcelona/.test(bioFigo) || /Barsalona/.test(bioFigo)) errors.push('la bio de Figo no conserva el nombre oficial del Barcelona');
   const yearsF = (bioFigo.match(/\b(19|20)\d{2}\b/g) || []).map(Number);
   if (yearsF.some((y) => y > 2000)) errors.push('SPOILER en la bio de Figo: ' + yearsF.filter((y) => y > 2000).join(','));
 }

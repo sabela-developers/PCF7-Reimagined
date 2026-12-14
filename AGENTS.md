@@ -40,6 +40,18 @@ propio motor, copiando el estilo del `pcf7-remake` original en Descargas.
 - Al portar futuras mejoras del usuario desde Descargas, reaplicar estos
   parches (diff corto, buscar PCF_EXTERNAL_DATA / packboot).
 
+## Nombres propios (2026-12-13)
+
+- Los SeasonPacks y la interfaz muestran los nombres oficiales completos de
+  jugadores, empleados y clubes. No reintroducir pseudónimos ni reformatear
+  `displayName`; `shortName` queda para claves internas compactas.
+- `PCF.packboot.alias` conserva el nombre histórico por compatibilidad, pero
+  ya no genera alias. `restoreLegacyClubNames` normaliza los alias conocidos
+  que quedaron horneados en payloads antiguos; entradas no incluidas en su
+  mapa necesitan resolverse con el SeasonPack de origen.
+- Las notas históricas posteriores que describen clubes “aliaseados” reflejan
+  el comportamiento antiguo y no son una especificación vigente.
+
 ## Medios: fotos de jugadores en la Base de datos (2026-12-07, pipeline reparado 2026-12-10, COSECHA TERMINADA 2026-12-10)
 
 **La cosecha inicial está TERMINADA y verificada**: los 4 shards llegaron a
@@ -89,6 +101,10 @@ Pipeline completo (2026-12-10, sesión de la línea de datos):
   Valencia…) NO están en Commons — nunca tendrán escudo real; el negativo
   del harness los usa de control permanente. Techo medido 2026-12-10: ~50%
   de jugadores 2000/01 y ~59% de 2026/27 tienen photo_url en Commons.
+  Verificación visual posterior: 2140 QIDs publicados, todos con WebP válido;
+  en La Liga 2000/01 solo 1/20 clubes tiene asset Commons (Celta de Vigo).
+  Un escudo procedural en otro club no es un fallo de carga: el asset no
+  existe en esta fuente.
 
 ## Relevo entre sesiones (regla permanente)
 
@@ -168,22 +184,20 @@ en  — leerlo antes de tocar el manager.
   lentes .ts-reg; el clic en país iluminado va por onPick -> act(country).
 - `node tools/visual/smoke-copa.mjs` — e2e de COPAS REALES (verificado
   2026-12-06): la bolsa de copa son los 16 clubes reales de Segunda 2000/01
-  (Atlético Madrilejos incluido) y la de UEFA los mejores reales de otras
+  (Atlético Madrid incluido) y la de UEFA los mejores reales de otras
   ligas europeas del registro; juega ~18 eventos hasta la primera
   eliminatoria de cada competición y valida tier/pool/sede. OJO: el
   titular del partido vive fuera del contenedor principal (document.body).
 - `node tools/visual/smoke-entrenador.mjs` — e2e de ENTRENADORES REALES en
   la Base de datos: cuadro de entrenador en Plantilla (Del Bosque/Serra
   Ferrer/Cúper en 2000/01) y ficha sin texto de ejemplo. OJO: la cabecera
-  de la ficha pinta el nombre en mayúsculas (comparar insensible a caso) y
-  los clubes de la rejilla van aliaseados ('Barsalona', 'Valencina').
-- `node tools/visual/smoke-mediaflag.mjs` — e2e del FLAG EXPERIMENTAL de
-  fotos reales de estadio (ladrillo mediaflag 2026-12-06, DESACTIVADO):
-  baseline sin enlazar, regla dura con flag ausente (resolver null, DOM
-  intacto), resolución Bernabéu con flag, fallback de inventado y
-  auto-arranque por localStorage. OJO: mediaflag.js se inyecta con
-  addScriptTag porque NO está enlazado en index.html a propósito; los
-  clubes van aliaseados ('Real Madridejos').
+  de la ficha pinta el nombre en mayúsculas (comparar insensible a caso);
+  los clubes muestran el nombre oficial.
+- `node tools/visual/smoke-mediaflag.mjs` — contrato histórico del FLAG
+  EXPERIMENTAL de fotos de estadio. Está desactualizado: el último run de
+  2026-12-13 encontró `mediaflag.js` enlazado en index y contradijo sus
+  aserciones de “desactivado/no enlazado”; no usarlo como verificación de
+  Alineación ni cambiar esa feature sin reabrir su alcance.
 - `node tools/visual/smoke-pf2.mjs` — e2e de POSICIONES ALTERNATIVAS pf2 y
   HONESTIDAD de pf (ladrillos 2026-12-06/07): auditoría en vivo del slot
   2000/2001 (array ≤3 — el máximo real de FC26 —, vocabulario fino,
@@ -464,14 +478,17 @@ en  — leerlo antes de tocar el manager.
 
 - `node tools/visual/smoke-alineacion-ds.mjs` — e2e de la ALINEACIÓN
   TRASPLANTADA 78d100 (la pantalla DeepSeek integrada en el manager,
-  iframe de public/alipro.html con puente app.js; 48/48 PASS al cierre
-  del repaso visual de 18 puntos, 2026-12-13): siembra real completa,
+  iframe de public/alipro.html con puente app.js; 57/57 PASS tras el
+  seguimiento visual, 2026-12-13): siembra real completa,
   swaps y vuelco al modelo, formación/dorsales/tiradores/entrenamiento/
   seguros persistentes, pestañas internas a ancho completo, simetría
   inferior 0px incluso al final del scroll INTERNO, tema vivo del manager,
-  transiciones y sonido delegando en los ajustes, banderas 20/20,
-  retratos de staff y botón Tácticas abriendo la pantalla real del
-  manager. MÉTRICAS RECONCILIADAS 2026-12-13 (mandato del usuario, punto
+  transiciones y sonido delegando en los ajustes, nacionalidades localizadas
+  19/19 y banderas visibles en todas las superficies, retratos locales de
+  staff y botón Cerrar con el estilo de botón del manager (sin X). También
+  verifica la guía modal de demarcaciones, centrales/interiores por lado,
+  hover enlazado tabla-campo, cursor estándar y colores de línea contenidos.
+  MÉTRICAS RECONCILIADAS 2026-12-13 (mandato del usuario, punto
   18 del repaso — no revertir): el scroll GLOBAL del manager es 0 pero
   el desplazamiento INTERNO de la página trasplantada es legítimo y
   esperado (~189px a la altura lógica de referencia), y el campo mide
