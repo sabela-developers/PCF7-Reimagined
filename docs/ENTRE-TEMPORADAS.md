@@ -5777,6 +5777,164 @@ quiera jugar sueltas.
   medición, y se registra como la pregunta de apertura de cualquier
   candidata futura de señal dinámica en el índice ligero.
 
+- **Semilla 2 del relevo — La TEXTURA DE LOS CLUBES SINTÉTICOS en el censo
+  del loanPass (el límite documentado del slice 22: los sintéticos de
+  ascensos no existen en la composición y nunca reciben ni dan cesiones
+  IA): MEDICIÓN EJECUTADA Y PIEZA DESCARTADA (2026-12-14)**. Medición
+  primero con el instrumento versionado
+  `tools/visual/mide-cesiones-sinteticos.mjs` — log íntegro en
+  artifacts/mide-cesiones-sinteticos.log; bloque A de evidencia real vía
+  `tools/visual/mide-cesiones-sinteticos-real.py` sobre pcf7.db (censo
+  plantilla ESP-LL completo 2000-01 a 2026-27, 20 clubes cada temporada,
+  1321 cesiones con destino en Primera 2001-2024 clasificables); bloques
+  B/C node sobre la evolution.js viva con los arcos de la familia
+  (Numancia mediatabla 5 transiciones en Primera, Madrid farolillo +
+  permanencia en Segunda), réplica exacta del loanPass validada BIT A BIT
+  contra los movimientos reales del arco en los 8 veranos medidos (la
+  foto exacta del estado pre-loanPass capturada con el gancho ctx.loanFn
+  de la propia evolution.js). La pregunta de apertura fue la lección
+  registrada: no «¿cuánto cuesta?» sino «¿qué textura honesta falta y
+  qué rompería incluirlos?» — y la medición responde las dos mitades con
+  números.
+
+  Medición real (bloque A — la era en pcf7.db):
+  · **La textura que falta EXISTE y es fuerte**: el recién ascendido real
+    —el equivalente de la era del club sintético de ascensos— recibe
+    **4.72 cesiones/club/verano contra 2.40 del establecido** (el doble;
+    mediana 4 contra 2 por club-temporada con cesiones) y solo el 4% de
+    sus club-temporada pasan el verano sin una sola cesión (25% en
+    establecidos). La DEPENDENCIA del cedido en la construcción de la
+    plantilla es mediana 30% de los movimientos entrantes contra 17% del
+    establecido. Y es textura creciente: 2.88 → 5.17 → 6.12/club/verano
+    por era dentro de la ventana (establecido 1.43 → 2.75 → 3.03).
+  · **El perfil es el de la gramática del juego**: 40% en banda 18-23,
+    el 78% JUEGA 10+ partidos de liga en el destino (mediana 20) — el
+    ascendido no almacena cedidos, los alinea. Casos verificados fila a
+    fila de la era casa: Coloccini 20 Milan→Atlético 2002 (27 partidos),
+    Munitis Madrid→Racing 2002 (30), Javi Venta/Xisco Muñoz al Tenerife
+    2001, Almunia/Dani Güiza/Antoñito al Recreativo 2002.
+  · **La dirección contraria también existe pero menor**: el ascendido
+    DA 3.26 cesiones/club/verano contra 5.03 del establecido — cede,
+    pero menos. Corrección arrastrada del artefacto de etapas en curso:
+    apps capados al máximo de liga 38 (49 atribuciones capadas,
+    contabilizadas en el log).
+  · Sesgo documentado del censo: la clasificación de ascendido exige
+    censo del año Y y del Y-1, así que la temporada 2000-01 no se
+    clasifica (no hay censo 1999-2000 en plantilla) y las promociones de
+    cantera propia no se distinguen de fichajes en trayectoria — inflan
+    el denominador de la dependencia en los dos brazos por igual.
+
+  Medición del mundo del juego (bloques B/C) — lo comprado y lo roto:
+  · **El censo de la división jugada**: en Primera la rotación deja 17-19
+    reales y 1-3 sintéticos por temporada (las cesiones visibles del
+    censo actual son 2-7 de 4-10 por verano); en Segunda la división es
+    2-3 reales + 13-14 sintéticos de 16 y las visibles caen a 2-4 — el
+    adelgazamiento de la textura es sobre todo un fenómeno de la carrera
+    de plata y de la carrera larga.
+  · **El filtro de encaje OPERA mecánicamente sobre la plantilla
+    sintética sin gramática nueva** (bloque B2b — la pregunta cerrada
+    del relevo): misma forma de pack, media simple computable (muestra
+    Q216661: 21 jugadores, media 47.4), bandas del censo reproducibles
+    (11 titular / 6 rotación / 4 vacío, 5 candidatos propios 18-23 no
+    titulares). La media del sintético lo deja por debajo de casi toda
+    la composición real: es destino natural del escalón abajo, como el
+    ascendido real. El coste NO es de gramática de encaje.
+  · **Lo comprado, medido con las dos variantes acotadas**: V1-memoria
+    (solo plantillas ya memorizadas — lo máximo que la arquitectura
+    actual podría ver) añade en Primera 10 cesiones visibles en 5
+    veranos de las cuales solo **5 son jugadores REALES con qid** (1 por
+    verano — textura marginal); en Segunda 35 visibles en 3 veranos, 17
+    reales (~5-6/verano desde T+2 — textura significativa), PERO **cero
+    en T+1**: la primera temporada en plata, exactamente la más
+    sintética de la carrera (13 de 16), no puede tener ni una cesión a
+    sintéticos porque la memoria aún no existe — y ese es el verano en
+    que la era mide el grueso de la textura (el ascendido vive del
+    cedido DESDE su primer verano). V2-total (plantillas inventadas para
+    TODA la bolsa desde el arranque — lo que la pieza exigiría de
+    verdad) cubre ese hueco (23-26 cesiones de primer verano en el arco
+    de Segunda) a costa de inventar composición para los 16 clubes
+    abstractos desde la primera transición.
+  · **El ruido de fábrica contamina lo comprado**: una fracción grande
+    de las cesiones visibles a sintéticos son jugadores INVENTADOS
+    moviéndose entre clubes inventados (med 40-46, los rellenos
+    abstractos de genSyntheticSquad/evolveSynSquads — Manuel Salgado,
+    Kily Cota, Boudewijn Nagore en el log), no la textura de la era (el
+    Barkero/Bertrán/Iniesta real cedido al modesto). Y el volumen se
+    multiplica por el artefacto de la construcción de plantillas (los
+    sintéticos están llenos de jóvenes de relleno por diseño de números,
+    no por planificación real): el censo casi se dobla en Primera
+    (36→62) y casi se triplica en Segunda (22→57), con 7 cesiones de
+    clubes reales reasignadas de destino en cada arco.
+  · **Lo que rompería — el inventario verificado en el código (bloque
+    B3), la respuesta decisiva**:
+    1. DERIVABILIDAD, la invariante fundacional del tronco: el registro
+       de cesiones se recompone bit a bit desde la semilla en cada
+       transición; las plantillas sintéticas son memoria incremental
+       persistida porque su existencia depende de la rotación, que
+       depende de los resultados del usuario — irreproducible por
+       construcción. Toda cesión que toque un sintético exige persistir
+       estado no derivable (primera grieta de la invariante) o acepta
+       que el mundo recomputado diverja del jugado (roto el save/load
+       bit a bit).
+    2. ORDEN DE GENERACIÓN: la plantilla del ascendido se genera DESPUÉS
+       del loanPass de su primer verano (tras evolvePack y tras la
+       rotación, que usa la fuerza de las plantillas ya evolucionadas) —
+       la textura del primer verano es estructuralmente imposible sin
+       cirugía del pipeline entero, y es exactamente el verano que la
+       era marca como el fuerte.
+    3. DEVOLUCIÓN: la vuelta escanea solo los clubes de la composición;
+       el cedido en un sintético sería invisible para la devolución —
+       se pierde del mundo o evolveStep deja de ser puro del mundo real
+       acoplándose a la memoria del payload.
+    4. GRAMÁTICA DE EVOLUCIÓN PARTIDA: el real cedido al sintético
+       envejecería con evolveSynSquads (sin digest, sin invierno, sin
+       cantera) perdiendo la modulación de su temporada cedida —justo
+       lo contrario de la línea de coherencia del tronco— y el
+       sintético cedido a un real probaría la gramática rica un año
+       para volver a la pobre: doble estándar visible en la misma
+       carrera.
+    5. CONVERSIÓN IA-IA (slice 25): la puerta del 12% convertiría reales
+       en propiedad del sintético — el canon de jugadores reales se
+       vacía por una vía invisible— o habría que exceptuarla: otra
+       inconsistencia dentro de la misma gramática.
+    6. ASIMETRÍA NUEVA imposible de sostener: hoy los sintéticos no
+       están en el loanPass NI en el transferMarket IA-IA (la misma
+       cuarentena abstracta). Incluirlos solo en cesiones deja la
+       pregunta sin respuesta honesta — ¿por qué el grande cede al
+       ascendido pero jamás le vende?— y la pieza honesta sería el
+       mercado entero, multiplicando todas las roturas anteriores.
+
+  VEREDICTO documentado (pieza medida y cerrada — resultado completo):
+  la textura honesta EXISTE en la era (el ascendido modesto vive del
+  cedido: el doble de recibidas, 30% de dependencia, perfil joven que
+  juega) y el filtro de encaje del loanPass podría operar sobre la
+  plantilla sintética sin gramática nueva — pero lo comprado sería
+  marginal en Primera (1 cesión real visible/verano) o significativo
+  solo en la carrera de plata y desde la segunda temporada, y el coste
+  es exactamente el que el relevo marcaba como condición de descarte:
+  **inventar interacción de composición para clubes que el juego trata
+  como abstractos, rompiendo la invariante de derivabilidad que sostiene
+  el tronco entero** (recomposición bit a bit, save/load exacto), más la
+  cirugía del orden de generación, la devolución acoplada al payload, la
+  evolución partida en dos gramáticas, la conversión vaciando el canon
+  real y la asimetría nueva con el mercado de traspasos. No hay versión
+  cosmética honesta: inyectar la textura en el derive sin respaldo de
+  composición sería ruido inventado sin ancla causal — la clase de
+  textura que el proyecto rechaza por principio— y rompería la
+  coherencia del digest/Pichichi sin comprar verdad. La cuarentena del
+  slice 13/22 queda como el modelo DEFINITIVO de la abstracción: los
+  sintéticos viven fuera del censo de movimientos IA como viven fuera
+  del mercado — la abstracción es coherente entera o no es. Condición
+  de reapertura registrada: solo si algún día los clubes sintéticos se
+  convierten en ciudadanos de composición de primera clase con memoria
+  persistente propia (otra capa de abstracción — los segundas con
+  plantilla persistente y gramática rica—, no un slice del tronco), esta
+  medición es la referencia para reevaluar; la magnitud honesta que
+  compraría está censada aquí. Con este cierre la cola del tronco
+  mundo-vivo queda VACÍA del todo: el arco de cesiones (slices 10-25) y
+  sus tres candidatas medidas (rendimiento visible, minutos en el índice
+  ligero, sintéticos en el censo) cierran el arco completo de la línea.
+
 Cada slice es una tanda o dos, con harness propio en tools/visual/.
 
 ## 7. Decisiones del usuario (RESPONDIDAS 2026-12-10 noche)

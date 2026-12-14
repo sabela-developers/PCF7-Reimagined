@@ -1,3 +1,108 @@
+## RELEVO — SEMILLA 2 MEDIDA Y DESCARTADA: EL ARCO DE CESIONES DEL TRONCO CIERRA COMPLETO (2026-12-14)
+
+ESTADO EN UNA LÍNEA: la única semilla viva que quedaba del tronco
+mundo-vivo —la textura de los clubes sintéticos en el censo del loanPass,
+límite documentado del slice 22— quedó MEDIDA con instrumento versionado
+y DESCARTADA por la propia medición, sin tocar una línea de motor. El
+veredicto completo está en §6 de docs/ENTRE-TEMPORADAS.md (viñeta
+«Semilla 2 del relevo»): la textura honesta EXISTE en la era (el recién
+ascendido recibe el DOBLE de cesiones que el establecido —4.72 contra
+2.40/club/verano—, 30% de dependencia en la construcción de la plantilla,
+perfil joven que juega: Coloccini/Munitis/Almunia verificados) y el
+filtro de encaje del loanPass operaría sobre la plantilla sintética sin
+gramática nueva — pero lo comprado sería marginal en Primera (1 cesión
+real visible/verano) o significativo solo en la carrera de plata y desde
+la SEGUNDA temporada (en la primera, la más sintética de todas, es
+estructuralmente imposible por orden de generación), y el coste es el
+que el relevo anterior marcó como condición de descarte: inventar
+interacción de composición para clubes abstractos rompiendo la
+invariante de derivabilidad del tronco (más cirugía de pipeline,
+devolución acoplada, evolución partida, conversión vaciando el canon y
+asimetría nueva con el mercado). La cuarentena del slice 13/22 es el
+modelo DEFINITIVO de la abstracción. Condición de reapertura registrada:
+solo si los sintéticos se convierten en ciudadanos de composición de
+primera clase (otra capa de abstracción, no un slice del tronco).
+
+CONSECUENCIA ESTRUCTURAL — LA COLA DEL TRONCO MUNDO-VIVO QUEDA VACÍA DEL
+TODO: el arco de cesiones (slices 10-25) y sus TRES candidatas medidas y
+cerradas (evolución por rendimiento visible, minutos en el índice ligero,
+sintéticos en el censo del loanPass) completan la línea entera del mundo
+vivo tal como quedó diseñada en ENTRE-TEMPORADAS.md. Ya no hay semillas
+registradas: si el usuario dice «adelante» sin más, NO hay trabajo de
+tronco heredado que continuar — hay que decidir con él dirección nueva
+(ver más abajo).
+
+LO QUE QUEDA HECHO en esta tanda (medición pura, sin motor):
+
+1. **Instrumentos versionados nuevos**:
+   `tools/visual/mide-cesiones-sinteticos.mjs` (bloques B/C node sobre la
+   evolution.js viva — arcos de la familia, censo temporada a temporada,
+   contrafactual de bolsa ensanchada V1-memoria/V2-total con réplica del
+   loanPass validada BIT A BIT en los 8 veranos medidos gracias a la
+   foto exacta del estado pre-loanPass capturada con el gancho ctx.loanFn,
+   operatividad mecánica del filtro, inventario de roturas verificado en
+   el código) y `tools/visual/mide-cesiones-sinteticos-real.py` (bloque A
+   sobre pcf7.db: el recién ascendido de la era — recibidas/dadas/perfil/
+   dependencia/control de era, con la corrección del artefacto de etapas
+   en curso arrastrada: cap de liga 38, 49 atribuciones capadas). Log
+   íntegro en artifacts/mide-cesiones-sinteticos.log (gitignored).
+2. **Veredicto documentado en §6** con todas las magnitudes y el
+   inventario de las seis roturas arquitectónicas (derivabilidad, orden
+   de generación, devolución, gramática partida, conversión, asimetría).
+3. **Técnicas nuevas del instrumento que la familia puede reusar**: el
+   gancho ctx.loanFn como fotógrafo del estado pre-loanPass SIN perturbar
+   el mundo (la foto por año es exacta porque la recomposición es
+   determinista — sirve para cualquier contrafactual futuro del mercado
+   o las cesiones) y la validación de réplica bit a bit como oráculo de
+   instrumento antes de creerse ninguna magnitud.
+
+VERIFICACIÓN de esta tanda (medición pura, sin motor): npm test 18/18,
+build limpio, orphan-i18n sin hallazgos. No se corrió la batería de
+smokes porque no cambió ni una línea de motor ni de public/.
+
+QUÉ TOCA A CONTINUACIÓN, en orden:
+
+1. Lo primero al abrir: `git log --oneline -5` y `git status` (la sesión
+   paralela SIGUE con trabajo sin commitear en app.js/packboot.js/etc —
+   escenificación selectiva obligatoria; el HEAD pudo moverse) y la
+   revisión de C:/Users/jquin/Downloads (lo último triagiado: los drops
+   de pizarra táctica del 2026-12-13, territorio de la sesión paralela).
+2. PRESENTAR AL USUARIO EL CIERRE DEL ARCO COMPLETO DEL TRONCO en una
+   línea y no abrir trabajo nuevo en automático: el diseño de
+   ENTRE-TEMPORADAS.md quedó ejecutado entero (slices 0-25 más las
+   candidatas) y no queda ni una semilla registrada. Las direcciones
+   posibles a valorar CON ÉL, sin preferencia del tronco:
+   · la sesión de pantallas sigue viva en paralelo (su trabajo sin
+     commitear en app.js/packboot.js/styles.css + el spec de
+     PENDIENTE-PANTALLAS — táctica grande, composición interior de
+     Clasificación/Resultados): territorio de ELLA, no invadir.
+   · deuda fría registrada en §8 de ENTRE-TEMPORADAS.md (la edad en el
+     índice ligero de rivales — propuesta apuntada: re-descargar el pack
+     en la transición en vez de inflar el payload).
+   · líneas nuevas posibles que el usuario ha mencionado o quedan
+     sueltas en el repo: revisar el propio PENDIENTE-PANTALLAS bajo este
+     relevo (es un documento vivo de 8000+ líneas con historia de la
+     sesión de pantallas — no reabrir nada cerrado sin leerlo entero).
+   · ninguna de las anteriores: preguntar. Un cierre de arco limpio es
+     un buen punto para que el usuario decida el siguiente arco.
+3. Si el usuario abre línea nueva: protocolo completo de la casa —
+   medición primero con instrumento versionado, diseño cerrado en el
+   documento que corresponda ANTES de tocar motor, implementación
+   minimalista, harness propio, batería completa (que INCLUYE
+   smoke-carrera 30/30 y toda la familia), commit atómico selectivo y
+   relevo.
+4. Commit atómico selectivo SIN arrastrar el trabajo ajeno ni el scratch
+   (tools/_*, nul, public/_preview_nuevo.html): verificar post-commit
+   que el diff contra el padre es exactamente tus fragmentos.
+
+OJO operativo heredado (sigue vigente): zombis vite en puertos
+5187-5197 del árbol principal; el usuario prueba en 5194. Scratch ajeno
+que no se toca: tools/_*, nul, public/_preview_nuevo.html. El harness
+de la familia de cesiones y entretemporada sigue verde de la tanda del
+slice 25 en el mismo árbol.
+
+---
+
 ## RELEVO — LÍNEA DE MINUTOS EN EL ÍNDICE LIGERO MEDIDA Y CERRADA EN LAS DOS DIRECCIONES (2026-12-13 noche)
 
 ESTADO EN UNA LÍNEA: la primera semilla del relevo anterior —la señal de
