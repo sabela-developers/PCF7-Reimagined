@@ -849,6 +849,53 @@ try {
     && namedDetail.rows >= 5 && namedDetail.compare > 0
     && namedOrder.count > namedOrder.before && /[A-ZÁÉÍÓÚ]/.test(namedOrder.feed),
   `analista: opción prefijada no genera jugada con jugadores reales ni detalle completo (${JSON.stringify({ namedChoice, namedDetail, namedOrder })})`);
+
+  /* Fusión de patrones T1 (docs/TACTICA-PATRONES.md §6): las secuencias del
+     asesor llevan el remate en un paso shot separado del pase; el vuelco a
+     tactics.pro debe fundirlo en el último pase que habilita al rematador,
+     o el motor nunca vería la jugada ensayada completa. Se aplica «Centro y
+     remate» (cadena pase→rematador→tiro) y se exige que cada pareja
+     pase+remate serialice el shotX en la flecha del pase. */
+  await frame.locator('#analyst-options .analyst-option-chip', { hasText: 'Centro y remate' }).first().click();
+  await frame.locator('#analyst-advice-list [data-advisor-open]').first().click();
+  await frame.locator('#analyst-detail [data-advisor-apply]').click();
+  const mergeProbe = await frame.evaluate(() => {
+    const snap = PCFPRO.snapshot();
+    const active = snap.activeSlot;
+    const xi = PCFPRO.state.players.filter(p => !p.bench).slice(0, 11);
+    const slotOf = id => xi.findIndex(p => p.id === id) + 1;
+    const steps = snap.boardSlots[active]?.playSteps || [];
+    const arrows = snap.slots[active]?.arrows || [];
+    /* réplica de la fusión del snapshot: último pase por receptor */
+    const lastPassTo = new Map();
+    const feeding = new Map();
+    steps.forEach(st => {
+      if (st.type === 'pass' && st.toId != null) lastPassTo.set(st.toId, st);
+      else if (st.type === 'shot' && st.fromId != null) {
+        const feeder = lastPassTo.get(st.fromId);
+        if (feeder && !feeding.has(feeder)) feeding.set(feeder, st);
+      }
+    });
+    const mergedProofs = [];
+    const missing = [];
+    feeding.forEach((shot, pass) => {
+      const arrow = arrows.find(a => a.type === 'arrow_cut'
+        && a.playerId === slotOf(pass.fromId) && a.toPlayerId === slotOf(pass.toId));
+      if (arrow && arrow.shotX != null && pass.shotX == null) mergedProofs.push({ shooter: pass.toId });
+      if (!arrow || arrow.shotX == null) {
+        missing.push({ hasArrow: !!arrow, arrowShot: arrow ? arrow.shotX : null, passInline: pass.shotX != null });
+      }
+    });
+    return {
+      shots: steps.filter(st => st.type === 'shot').length,
+      feedingPairs: feeding.size,
+      mergedProofs: mergedProofs.length,
+      missing,
+    };
+  });
+  check(mergeProbe.shots > 0 && mergeProbe.feedingPairs > 0
+    && mergeProbe.mergedProofs > 0 && mergeProbe.missing.length === 0,
+  `asesor: el remate no se funde en el pase que habilita al rematador (${JSON.stringify(mergeProbe)})`);
   await frame.locator('[data-close="modal-analyst"]').first().click();
   await frame.waitForFunction(() => !document.getElementById('modal-analyst')?.classList.contains('open'));
   await frame.locator('#cmd-tabs [data-tab="player"]').click();

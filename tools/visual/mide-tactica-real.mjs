@@ -91,6 +91,25 @@ const arms = [
       pressureLineX: 0.72, blockDown: 0.12,
     },
   },
+  /* Patrones de jugada (T1, docs/TACTICA-PATRONES.md §7): la medida del
+     canal nuevo. patron = fábrica + jugada ensayada completa por dentro
+     (desmarque del nueve + pase con receptor + remate); sinremate = las
+     MISMAS flechas sin receptor ni remate — el mundo anterior a T1, así la
+     diferencia aísla el automatismo de la preferencia direccional;
+     patron-geo = el patrón con el desacople geométrico encima — la erosión
+     debe bajar el efecto sin apagarlo. */
+  {
+    id: 'patron', label: 'Jugada ensayada completa (T1)',
+    spec: { pattern: true },
+  },
+  {
+    id: 'sinremate', label: 'Mismas flechas sin receptor/remate (pre-T1)',
+    spec: { patternBare: true },
+  },
+  {
+    id: 'patron-geo', label: 'Jugada ensayada + desacople geométrico',
+    spec: { pattern: true, pressureLineX: 0.72, blockDown: 0.12 },
+  },
 ];
 
 /* Constructor del blob pro de cada brazo: parte de la misma síntesis de
@@ -123,6 +142,17 @@ const buildProSrc = `function buildPro(L, opts) {
     else if (backLen) arrows.push({ slot: i, type: 'arrow_back', toX: cx(def[i].x - backLen), toY: def[i].y });
     else if (opts.markDel && sl.pos === 'DEL') arrows.push({ slot: i, type: 'arrow_mark', opp: 5 });
   });
+  if (opts.pattern || opts.patternBare) {
+    const xiPos = L.state.xi.map((id, i) => { const p = L.player(id); return p ? { i, pos: p.pos } : null; });
+    const medI = xiPos.findIndex(x => x && x.pos === 'MED');
+    const delI = xiPos.findIndex(x => x && x.pos === 'DEL');
+    const delP = atk[delI];
+    const zone = { x: cx(delP.x + 0.18), y: 0.5 };
+    arrows.push({ slot: delI, type: 'arrow_run', toX: zone.x, toY: zone.y });
+    const pass = { slot: medI, type: 'arrow_cut', toX: zone.x, toY: zone.y };
+    if (opts.pattern) { pass.toSlot = delI; pass.shotX = 0.96; pass.shotY = 0.5; }
+    arrows.push(pass);
+  }
   const mkSlot = () => ({
     formation: L.state.formation,
     attackPos: atk.map(p => ({ ...p })), defensePos: def.map(p => ({ ...p })),
@@ -202,6 +232,7 @@ for (const arm of arms) {
       atkMul: rep0.atkMul, concedeMul: rep0.concedeMul, wear: rep0.wear, cohesion: rep0.cohesion,
       exec: rep0.exec, pressBlock: rep0.pressBlock, geomPenalty: rep0.geomPenalty,
       erosAtk: rep0.erosAtk, erosDef: rep0.erosDef,
+      patterns: rep0.instr ? rep0.instr.patterns : 0, patternAtk: rep0.instr ? rep0.instr.patternAtk : 0,
     };
     const baseForm = {};
     xiBase.forEach(x => { baseForm[x.id] = x.form; });
@@ -209,7 +240,7 @@ for (const arm of arms) {
       n, loadFails: 0,
       sumUG: 0, sumRG: 0, sumsqUG: 0, sumsqRG: 0,
       histUG: [0, 0, 0, 0, 0, 0, 0], histRG: [0, 0, 0, 0, 0, 0, 0],
-      firmaOf: 0, firmaDef: 0, ambas: 0, golesTacticos: 0, paradas: 0,
+      firmaOf: 0, firmaDef: 0, ambas: 0, golesTacticos: 0, paradas: 0, golesPatron: 0,
       victorias: 0, empates: 0, derrotas: 0,
       sumFormDelta: 0, partidosConLesion: 0, semanasLesion: 0,
     };
@@ -235,6 +266,7 @@ for (const arm of arms) {
       if (tg.length && st.length) acc.ambas++;
       acc.golesTacticos += tg.length;
       acc.paradas += st.length;
+      acc.golesPatron += ev.filter(e => e.type === 'goal' && e.pattern).length;
       /* Coste en forma: delta neto medio de los titulares del snapshot
          (negativo = pérdida). Lesiones: algún titular de baja tras el
          partido y semanas acumuladas. */
@@ -311,6 +343,8 @@ for (let i = 1; i < resultados.length; i++) {
     forma_extra: (s.formDelta - ctl.formDelta).toFixed(2),
     lesion_pp: ((s.pLesion - ctl.pLesion) * 100).toFixed(1),
     firmaOf: (100 * s.fOf).toFixed(1) + '%', firmaDef: (100 * s.fDef).toFixed(1) + '%',
+    golesPatron_cada1000: (r.golesPatron / r.n * 1000).toFixed(1),
+    patronesInforme: r.informe.patterns, patternAtk: r.informe.patternAtk,
     histUG_control: resultados[0].histUG, histUG_brazo: r.histUG,
   };
   detalles.push({ r, s, dUG, seDifUG, dRG, seDifRG, ratio });
@@ -339,11 +373,30 @@ check(mur.informe.atkMul < 1, `muro sin coste ofensivo (${mur.informe.atkMul})`)
    son coherentes en presión/bloque y no pueden pagar nada — invariante de
    no-regresión bit a bit del slice. El brazo de desacople es la medida
    permanente del exploit: presión máxima con el bloque hundido. */
-['control', 'moderado', 'extremo', 'muro'].forEach(id => {
+['control', 'moderado', 'extremo', 'muro', 'patron', 'sinremate'].forEach(id => {
   const r = resultados.find(x => x.arm === id);
   check(Math.abs((r.informe.pressBlock || 0)) < 1e-9 && Math.abs((r.informe.geomPenalty || 0)) < 1e-9,
     `${id}: paga cohesión geométrica pese a ser coherente (pressBlock ${r.informe.pressBlock}, penalty ${r.informe.geomPenalty})`);
 });
+/* Patrones de jugada (T1): coherencia del canal nuevo. patron detecta el
+   automatismo y produce goles de jugada ensayada con frecuencia honesta;
+   sinremate —las mismas flechas sin receptor ni remate— no produce NI
+   detecta nada (el mundo pre-T1 intacto) y su ataque queda por debajo del
+   patrón; patron-geo erosiona sin apagar. */
+const pat = resultados.find(r => r.arm === 'patron');
+const bare = resultados.find(r => r.arm === 'sinremate');
+const patgeo = resultados.find(r => r.arm === 'patron-geo');
+check(pat.informe.patterns === 1 && pat.informe.patternAtk > 0.005,
+  `patron sin automatismo detectado en el informe (${pat.informe.patterns}/${pat.informe.patternAtk})`);
+check(pat.golesPatron > 0, 'patron no produce ningún gol de jugada ensayada en el Monte Carlo');
+check(pat.golesPatron / pat.n < 0.5, `el gol de jugada ensayada es machacón (${pat.golesPatron}/${pat.n})`);
+check(bare.informe.patterns === 0 && bare.golesPatron === 0,
+  `sinremate produce patrones fantasma (${bare.informe.patterns}/${bare.golesPatron}) — el mundo pre-T1 no está intacto`);
+check(bare.informe.atkMul < pat.informe.atkMul,
+  `las flechas sin remate atacan tanto como la jugada ensayada (${bare.informe.atkMul} vs ${pat.informe.atkMul}) — el automatismo no aporta`);
+check(patgeo.informe.patterns === 1, 'el desacople borra el patrón del informe — debe erosionarlo, no borrarlo');
+check(patgeo.informe.atkMul < pat.informe.atkMul && patgeo.informe.exec < pat.informe.exec,
+  `la erosión no baja el efecto del patrón (${patgeo.informe.atkMul} vs ${pat.informe.atkMul})`);
 const des = resultados.find(r => r.arm === 'desacople');
 check(des.informe.cohesion === 70, `desacople sin la cohesión terminal predicha (${des.informe.cohesion})`);
 check(Math.abs(des.informe.pressBlock - 1) < 1e-9, `desacople sin pressBlock terminal (${des.informe.pressBlock})`);
@@ -356,8 +409,12 @@ detalles.forEach(({ r, dUG, seDifUG, dRG, seDifRG, ratio }) => {
      1 con claridad, y solo falla si el IC95 entero cae al lado contrario.
      El desacople queda fuera de esta exigencia estadística: su efecto
      esperado sobre un rival de λ≈0.6 es pequeño por construcción y el
-     diseño lo mide como dato, no como umbral binario (TACTICA-COHESION §6). */
-  const exigirSigno = r.arm !== 'desacople';
+     diseño lo mide como dato, no como umbral binario (TACTICA-COHESION §6).
+     patron-geo comparte la misma naturaleza (efecto erosionado pequeño por
+     construcción) y sinremate es un brazo de aislamiento — su atkMul puede
+     quedar por debajo del umbral de exigencia; lo que se mide en él es la
+     diferencia contra patron, no el signo contra control. */
+  const exigirSigno = r.arm !== 'desacople' && r.arm !== 'patron-geo' && r.arm !== 'sinremate';
   if (exigirSigno && r.informe.atkMul > 1.01) check(dUG + 1.96 * seDifUG > 0,
     `${r.arm}: el efecto ofensivo es significativamente NEGATIVO con atkMul ${r.informe.atkMul} (${dUG.toFixed(3)} ±${seDifUG.toFixed(3)})`);
   if (exigirSigno && r.informe.atkMul < 0.99) check(dUG - 1.96 * seDifUG < 0,

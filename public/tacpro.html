@@ -6814,6 +6814,20 @@
           });
           slot.pressureLineX = bounded(pressHeight / 100, .24, .72);
           slot.attackLanes = attackLanes.slice(0, 3);
+          /* Enriquecimiento de patrones (T1, docs/TACTICA-PATRONES.md §6):
+             los pasos shot no tienen flecha propia, pero el motor lee el
+             remate en el pase que habilita al rematador. Cada shot alimenta
+             el ÚLTIMO pase anterior cuyo receptor es quien remata — así las
+             secuencias del asesor llegan al motor como patrón completo. */
+          const shotEnrich = new Map();
+          const lastPassTo = new Map();
+          playSteps.forEach(step => {
+            if (step.type === "pass" && step.toId != null) lastPassTo.set(step.toId, step);
+            else if (step.type === "shot" && step.fromId != null) {
+              const feeder = lastPassTo.get(step.fromId);
+              if (feeder && !shotEnrich.has(feeder)) shotEnrich.set(feeder, step);
+            }
+          });
           const arrows = [];
           playSteps.forEach(step => {
             const slotIndex = xi.findIndex(player => player.id === step.fromId);
@@ -6835,9 +6849,13 @@
             };
             const receiverIndex = step.toId == null ? -1 : xi.findIndex(player => player.id === step.toId);
             if (receiverIndex >= 0) arrow.toPlayerId = receiverIndex + 1;
-            if (step.type === "pass" && step.shotX != null) {
-              arrow.shotX = bounded((Number(step.shotX) || 96) / 100, .03, .97);
-              arrow.shotY = bounded((Number(step.shotY) || 50) / 100, .05, .95);
+            const feed = step.type === "pass" ? shotEnrich.get(step) : null;
+            const shotSrc = step.type === "pass"
+              ? (step.shotX != null ? step : (feed && feed.shotX != null ? feed : null))
+              : null;
+            if (shotSrc) {
+              arrow.shotX = bounded((Number(shotSrc.shotX) || 96) / 100, .03, .97);
+              arrow.shotY = bounded((Number(shotSrc.shotY) || 50) / 100, .05, .95);
             }
             arrows.push(arrow);
           });

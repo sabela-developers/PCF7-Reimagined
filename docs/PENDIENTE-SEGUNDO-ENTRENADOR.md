@@ -5,7 +5,9 @@ incluye archivos, referencia al spec y criterio de aceptación verificable.
 Ordenadas por impacto; ejecutar de arriba abajo.
 
 **Spec de referencia:** `docs/SEGUNDO-ENTRENADOR/` (01-09).
-**Estado actual:** fases 1-8 implementadas y verificadas (commit 4e2d7a9).
+**Estado actual:** fases 1-8 implementadas y verificadas (commit 4e2d7a9);
+**T1 hecha** (patrones de jugada como suceso probabilístico — ver
+`docs/TACTICA-PATRONES.md` con la medición Monte Carlo en su §7).
 Pizarra↔motor coherentes, asesor 100% prefijado en 10 categorías, panel de
 detalle con mini-pizarra, estados guardada/descartada, no-repetición por
 `analystSeen` (tope 2000, persistente por plan).
@@ -33,32 +35,30 @@ npm test && npm run build && git diff --check
 
 ---
 
-## T1. Patrones de jugada como suceso probabilístico del partido — spec §03.9
+## T1. Patrones de jugada como suceso probabilístico del partido — spec §03.9 — **HECHA**
 
-**Pendiente honesto:** el receptor (`toPlayerId`/`toSlot`) y el remate
-(`shotX`/`shotY`) ya viajan en `tactics.pro.slots[k].arrows` pero
-`league.js` no los consume — `proAdvancedView()` solo mide vectores
-(dx/dy) por slot. La jugada dibujada es hoy preferencia direccional, no
-patrón.
+**Resultado:** implementada y verificada end-to-end. Diseño y medición en
+`docs/TACTICA-PATRONES.md` (§7 tabla Monte Carlo N=4000/brazo):
+brazo patrón atkMul 1.0250, +0.071±0.037 GF contra control (z=1.9),
+firma ofensiva 7.0%, 40.3 goles de patrón/1000 partidos; brazo sinremate
+(mismo dibujo sin receptor ni remate, el mundo pre-T1) atkMul 1.0081 y
+0 patrones — el consumo nuevo solo nace de la jugada completa; brazo
+patrón+desacople erosiona la frecuencia a 21.3/1000 sin apagarla.
+Control neutro bit a bit intacto (atkMul=1, concedeMul=1, wear=0).
 
-**Qué hacer:** interpretar cada paso encadenado (run→pass→shot con
-receptor) como *patrón*: condición de inicio, zona objetivo,
-participantes, requisito de atributo del finalizador, resultado
-probabilístico. Que alimente `tacticalReport()` de forma acotada y,
-calibrado, pueda producir un suceso de partido del tipo existente
-(canal `run`/`lane`) — nunca gol garantizado ni coreografía rígida.
-La animación de pizarra sigue siendo solo didáctica.
+Piezas: `proAdvancedView()` detecta cadenas run→pass→shot con receptor;
+`tacticalReport()` las consume acotado (canal del desmarque cargado,
+actor del carril, coste de caos, topes 0.86-1.15 intactos);
+`matchEvents()` narra el gol de jugada ensayada con flag `pattern` y
+clave i18n propia traducida a los 7 idiomas; la serialización de
+`tacpro.html` funde el paso `shot` en el pase que habilita al rematador,
+de modo que las secuencias del asesor llegan al motor completas
+(verificado en smoke-tacpro con réplica exacta de la fusión).
 
-**Archivos:** `public/js/league.js` (`proAdvancedView`, `tacticalReport`,
-narración de eventos), `public/tacpro.html` (serialización si hace
-falta enriquecer el paso), `tools/visual/smoke-tactica-real.mjs` y
-`tools/visual/mide-tactica-real.mjs` (medición Monte Carlo del canal
-nuevo).
-
-**Aceptación:** un plan con jugada ensayada completa produce más
-sucesos del canal asociado que el control neutro en el barrido de
-semillas; el efecto queda dentro de los topes documentados; la cohesión
-baja erosiona la probabilidad (patrón falla honestamente, no desaparece).
+Verificación: smoke-tactica-real (erosión exacta ratio 0.7954 = execRatio,
+actor correcto 43/43, gol de patrón narrado en partido real vía UI),
+smoke-tacpro, smoke-tactica-general, smoke-alineacion-ds 82/82,
+npm test 18/18, build y diff --check limpios.
 
 ## T2. Especialidades del segundo entrenador — spec §04.7
 

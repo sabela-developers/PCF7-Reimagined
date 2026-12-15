@@ -2638,11 +2638,26 @@ PCF.league = (() => {
     const lanes = (Array.isArray(ps.attackLanes) && ps.attackLanes.length === 3 ? ps.attackLanes : [true, true, true]).map(v => !!v);
     const runs = { attack: {}, defense: {} };
     const marking = {};
-    (Array.isArray(ps.arrows) ? ps.arrows : []).forEach(a => {
+    const rawArrows = Array.isArray(ps.arrows) ? ps.arrows : [];
+    const passCands = [];
+    rawArrows.forEach(a => {
       if (!a || typeof a.slot !== 'number' || a.slot < 0 || a.slot > 10) return;
       const i = a.slot;
       if (a.type === 'arrow_mark') { marking[String(i)] = 2; return; }
       if (!/^arrow_(run|cut|back)$/.test(a.type || '')) return;
+      /* Patrones de jugada (T1, diseño docs/TACTICA-PATRONES.md §2): un pase
+         con receptor identificado Y remate dibujado es candidato a patrón de
+         finalización — la candidatura es geométrica y NO depende del umbral
+         de micro-flecha del vector (un pase corto en el área es jugada, no
+         preferencia direccional). */
+      if (a.type === 'arrow_cut' && typeof a.toSlot === 'number' && a.toSlot >= 0 && a.toSlot <= 10 && a.toSlot !== i
+        && a.shotX != null && a.shotY != null) {
+        passCands.push({
+          passer: i, receiver: a.toSlot,
+          toX: cx(Number(a.toX) || 0), toY: cy(Number(a.toY) || 0.5),
+          shotX: cx(Number(a.shotX) || 0.96), shotY: cy(Number(a.shotY) || 0.5)
+        });
+      }
       /* El origen honesto es la posición de la fase en que se dibuja:
          desmarques desde attackPos, repliegues desde defensePos. */
       const o = posOf(a.type === 'arrow_back' ? ps.defensePos : ps.attackPos, i) || refAtk[i];
@@ -2658,6 +2673,21 @@ PCF.league = (() => {
          agregación, así que apilar flechas compra caos, no efecto. */
       const acc = runs[bag][String(i)] || (runs[bag][String(i)] = { dx: 0, dy: 0 });
       acc.dx += Math.round(dx); acc.dy += Math.round(dy);
+    });
+
+    /* Encadenado y orientación de los patrones candidatos (§2 del diseño):
+       la jugada es run→pass→shot completa si el receptor tiene además una
+       carrera que termina cerca del punto de recepción — el desmarque
+       temporiza la llegada. El canal lo manda la geometría del remate y la
+       recepción: abierto → bandas, por dentro → desmarque. */
+    const patterns = passCands.map(cand => {
+      let chained = false;
+      rawArrows.forEach(b => {
+        if (!b || b.type !== 'arrow_run' || b.slot !== cand.receiver) return;
+        if (Math.hypot((Number(b.toX) || 0) - cand.toX, (Number(b.toY) || 0) - cand.toY) <= 0.14) chained = true;
+      });
+      const wide = Math.abs(cand.toY - 0.5) > 0.17 || Math.abs(cand.shotY - 0.5) > 0.17;
+      return { ...cand, chained, channel: wide ? 'lane' : 'run' };
     });
 
     /* Ajustes de equipo del plan activo (boardSlots): la pizarra los
@@ -2689,7 +2719,8 @@ PCF.league = (() => {
       runs,
       marking,
       team,
-      prefs
+      prefs,
+      patterns
     };
   }
 
@@ -2706,7 +2737,7 @@ PCF.league = (() => {
     width: 0, line: 0, compact: 0, pressNorm: 0, blockDev: 0, focus: 1, lanes: [true, true, true],
     ball: { POR: 0, DEF: 1, MED: 1, DEL: 1 }, runs: { attack: {}, defense: {} }, marking: {},
     team: { tempo: 3, pressInt: 3, build: 1, marking: 'Zonal Mixto', block: 'Medio Compacto', transition: 'Contra Directa' },
-    prefs: []
+    prefs: [], patterns: []
   };
   function tacticalReport() {
     const av = proAdvancedView() || NEUTRAL_ADV;
@@ -2716,8 +2747,9 @@ PCF.league = (() => {
     const emptyInfluence = () => ({
       attackChannels: { run: 0, pressure: 0, lane: 0, shape: 0 },
       defenseChannels: { run: 0, pressure: 0, marking: 0 },
-      attackActors: { run: [], pressure: [] },
-      defenseActors: { run: [], pressure: [], marking: [] }
+      attackActors: { run: [], pressure: [], lane: [] },
+      defenseActors: { run: [], pressure: [], marking: [] },
+      patterns: []
     });
     const neutral = {
       atkMul: 1, concedeMul: 1, wear: 0, cohesion: 100,
@@ -2739,7 +2771,7 @@ PCF.league = (() => {
     let instrAtk = 0, instrDef = 0, instrChaos = 0, wearInstr = 0, supEspalda = 0, rolesChanged = 0;
     const creatorCount = rows.reduce((n, r) =>
       n + (['ORG', 'ENG', 'F9'].includes(proRoleOf(r.p, r.sl)) ? 1 : 0), 0);
-    const attackActors = { run: [], pressure: [] };
+    const attackActors = { run: [], pressure: [], lane: [] };
     const defenseActors = { run: [], pressure: [], marking: [] };
     rows.forEach(({ sl, p, i }) => {
       const w = sl.pos === 'DEL' ? 1.05 : sl.pos === 'MED' ? 1 : 0.85;
@@ -2903,6 +2935,56 @@ PCF.league = (() => {
       teamAtk.push(-0.006); teamCon.push(-0.010);
     }
 
+    /* Patrones de jugada (T1, diseño docs/TACTICA-PATRONES.md — leerlo antes
+       de tocar esto): el paso encadenado run→pass→shot con receptor deja de
+       ser preferencia direccional y cobra como automatismo ensayado. La
+       fuerza exige zona de recepción real (profundidad), remate por dentro,
+       desmarque temporizado y los atributos del pasador (PA) y el
+       finalizador (TI) que OCUPAN los slots hoy — una sustitución cambia la
+       ejecución, el patrón no queda esclavizado al titular de verano.
+       Reglas anti-spam: un finalizador no culmina dos jugadas a la vez
+       (dedupe por receptor quedándose el más fuerte), tope por patrón 0.9
+       y agregado 1.8, y cada patrón suma complejidad de coordinación al
+       caos — entra en cohesión por la fórmula intacta, sin canal nuevo.
+       El beneficio entra por atkPos como todo lo demás: exec lo erosiona
+       con la cohesión (falla honestamente, no desaparece) y el dibujo de
+       fábrica —sin flechas— produce exactamente cero. */
+    const patternRows = [];
+    (Array.isArray(av.patterns) ? av.patterns : []).forEach(pt => {
+      if (!pt || typeof pt.passer !== 'number' || typeof pt.receiver !== 'number') return;
+      const passerP = player(S.xi[pt.passer]);
+      const finP = player(S.xi[pt.receiver]);
+      if (!passerP || !finP) return;
+      const pa = Number((passerP.params || {}).PA || passerP.med || 70);
+      const ti = Number((finP.params || {}).TI || finP.med || 70);
+      const depth = clamp((pt.toX - 0.55) / 0.30, 0, 1);
+      if (depth <= 0) return; // recepción en campo propio: circulación, no patrón
+      const centrality = clamp(1 - Math.abs(pt.shotY - 0.5) * 2.5, 0.25, 1);
+      const strength = Math.min(0.9,
+        depth * (0.5 + 0.5 * centrality) * (pt.chained ? 1 : 0.55)
+        * clamp(pa / 78, 0.72, 1.18) * clamp(ti / 78, 0.72, 1.18));
+      if (strength <= 0.01) return;
+      patternRows.push({
+        passerSlot: pt.passer, finisherSlot: pt.receiver,
+        passerId: passerP.id, finisherId: finP.id,
+        channel: pt.channel === 'lane' ? 'lane' : 'run',
+        chained: !!pt.chained, strength
+      });
+    });
+    const byFinisher = {};
+    patternRows.forEach(r => {
+      if (!byFinisher[r.finisherSlot] || byFinisher[r.finisherSlot].strength < r.strength) byFinisher[r.finisherSlot] = r;
+    });
+    const patternList = Object.values(byFinisher);
+    const patternRaw = patternList.reduce((s, r) => s + r.strength, 0);
+    const patternScale = patternRaw > 1.8 ? 1.8 / patternRaw : 1;
+    let patternAtk = 0;
+    patternList.forEach(r => {
+      r.weight = r.strength * patternScale * 0.022;
+      patternAtk += r.weight;
+    });
+    if (patternList.length) chaos += 0.008 * patternList.length;
+
     // Amplitud y foco se potencian o se contradicen: abrir el campo pide
     // bandas; cerrarlo da juego interior pero cede amplitud al rival.
     const widthFocus = av.focus === 2 ? av.width * 0.018 : av.focus === 1 ? av.width * 0.008 : -av.width * 0.008;
@@ -2933,6 +3015,20 @@ PCF.league = (() => {
     // "2v1 en Bandas" (Fase 2): el bloque promete superioridad en los
     // carriles — potencia el canal de bandas un 15%, sin tocar el resto.
     if (team.block === '2v1 en Bandas') attackChannels.lane *= 1.15;
+    /* Los patrones cargan su canal con la MISMA unidad de multiplicador
+       (son contribución real, la escala exec de más abajo los alcanza como
+       a todo lo demás) y el finalizador entra en la bolsa de actores con
+       peso comparable a una carrera máxima — si ya estaba por su propio
+       desmarque, los pesos se suman: la jugada ensayada lo convierte en
+       el endpoint probable del canal. */
+    patternList.forEach(r => {
+      attackChannels[r.channel] += r.weight;
+      const bag = attackActors[r.channel];
+      const prev = bag.find(a => a.id === r.finisherId);
+      const wActor = r.strength * patternScale * 0.8;
+      if (prev) prev.weight += wActor;
+      else bag.push({ id: r.finisherId, slot: r.finisherSlot, weight: wActor });
+    });
     /* Cohesión real (diseño docs/TACTICA-COHESION.md §2 — leerlo antes de
        tocar esto): todo lo que el dibujo PROMETE solo se cumple si el equipo
        lo ejecuta cohesionado; todo lo que el dibujo CUESTA se paga siempre
@@ -2971,6 +3067,11 @@ PCF.league = (() => {
       -chaos * 0.050
     ].forEach(v => { if (v > 0) atkPos += v; else atkNeg += v; });
     teamAtk.forEach(v => { if (v > 0) atkPos += v; else atkNeg += v; });
+    /* El beneficio de los patrones es siempre positivo y entra aquí — así
+       exec lo erosiona exactamente como al resto de lo prometido y erosAtk
+       recoge la parte que la ejecución no convierte (las rupturas narradas
+       la cobran con la frecuencia contrafactual de siempre). */
+    if (patternAtk > 0) atkPos += patternAtk;
     [
       av.line * 0.018,
       av.compact * 0.015,
@@ -3019,9 +3120,11 @@ PCF.league = (() => {
         atk: Math.round(instrAtkTerm * 10000) / 10000,
         def: Math.round(instrDefTerm * 10000) / 10000,
         rolesChanged,
+        patterns: patternList.length,
+        patternAtk: Math.round(patternAtk * 10000) / 10000,
         teamFx: { tempo: team.tempo, pressInt: team.pressInt, build: team.build, marking: team.marking, block: team.block, transition: team.transition }
       },
-      _influence: { attackChannels, defenseChannels, attackActors, defenseActors }
+      _influence: { attackChannels, defenseChannels, attackActors, defenseActors, patterns: patternList }
     };
   }
 
@@ -3475,13 +3578,25 @@ PCF.league = (() => {
       let p = null;
       if (channel === 'run') p = pickActor(influence && influence.attackActors.run);
       if (channel === 'pressure') p = pickActor(influence && influence.attackActors.pressure);
+      if (channel === 'lane') p = pickActor(influence && influence.attackActors.lane);
       if ((channel === 'run' || channel === 'pressure') && !p) channel = 'shape';
       if (!p) p = scorer();
-      const key = channel === 'run' ? '¡Gol de {p}! El desmarque dibujado rompe la primera línea.'
+      /* Patrones de jugada (T1, docs/TACTICA-PATRONES.md §5): cuando el actor
+         elegido es el finalizador de un automatismo ensayado EN ESE canal, la
+         crónica lo narra como lo que es — el suceso sigue siendo del tipo de
+         siempre (goal táctico run/lane) y el flag pattern es solo el metadato
+         de observabilidad del §03.11. */
+      const patList = (influence && influence.patterns) || [];
+      const pat = p ? patList.find(r => r.finisherId === p.id && r.channel === channel) : null;
+      const passer = pat ? player(pat.passerId) : null;
+      const key = pat ? '¡Gol de {p}! La jugada ensayada sale como en la pizarra: {q} habilita en la zona dibujada.'
+        : channel === 'run' ? '¡Gol de {p}! El desmarque dibujado rompe la primera línea.'
         : channel === 'pressure' ? '¡Gol de {p}! La presión pautada roba y castiga.'
         : channel === 'lane' ? '¡Gol de {p}! La amplitud por bandas abre la defensa.'
         : '¡Gol de {p}! La estructura del dibujo abre la defensa.';
-      ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: p.short, pid: p.id, tactical: channel, key, params: { p: p.short } });
+      const evt = { min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: p.short, pid: p.id, tactical: channel, key, params: { p: p.short, q: passer ? passer.short : '' } };
+      if (pat) evt.pattern = true;
+      ev.push(evt);
     }
     if (penTaker && ug === 0 && Math.random() < 0.12) {
       ev.push({ min: randInt(10, 85), type: 'info', pid: penTaker.id, key: '¡{p} falla un penalti!', params: { p: penTaker.short } });

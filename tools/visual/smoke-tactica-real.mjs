@@ -590,6 +590,216 @@ if (geoScan.firstSeed != null) {
   await page.screenshot({ path: `${outDir}/tactica-real-desacople.png` });
 }
 
+/* ---------- PATRONES DE JUGADA (T1, docs/TACTICA-PATRONES.md): el paso
+   encadenado run→pass→shot con receptor cobra como automatismo ensayado.
+   Verificación aislada al final del harness: se cierra el partido anterior,
+   se opera tactics.pro a fábrica + una jugada ensayada completa por dentro
+   (desmarque del nueve temporizado + pase con receptor + remate) y se mide
+   el informe, la erosión por desacople, el barrido de semillas y el partido
+   real por la vía UI. Control negativo ya cubierto arriba: la táctica
+   neutra produce cero sucesos de canal — cualquier firma de patrón es
+   estrictamente más que el control. ---------- */
+const continuarGeo = page.locator('#match-actions [data-action="close"]').first();
+if (await continuarGeo.count()) {
+  await continuarGeo.click();
+  await page.waitForTimeout(650);
+}
+
+const patronSetup = await page.evaluate(() => {
+  const L = PCF.league;
+  const pos = L.proFactoryPositions ? L.proFactoryPositions(L.state.formation) : null;
+  if (!pos) return { factory: false };
+  const cx = v => Math.max(0.03, Math.min(0.97, v));
+  const xiPos = L.state.xi.map((id, i) => { const p = L.player(id); return p ? { i, pos: p.pos } : null; });
+  const medI = xiPos.findIndex(x => x && x.pos === 'MED');
+  const delI = xiPos.findIndex(x => x && x.pos === 'DEL');
+  if (medI < 0 || delI < 0) return { factory: true, slots: false };
+  const delP = pos.attackPos[delI];
+  const zone = { x: cx(delP.x + 0.18), y: 0.5 };
+  const arrows = [
+    { slot: delI, type: 'arrow_run', toX: zone.x, toY: zone.y },
+    { slot: medI, type: 'arrow_cut', toX: zone.x, toY: zone.y, toSlot: delI, shotX: 0.96, shotY: 0.5 },
+  ];
+  const mkSlot = () => ({
+    formation: L.state.formation,
+    attackPos: pos.attackPos.map(p => ({ x: p.x, y: p.y })),
+    defensePos: pos.defensePos.map(p => ({ x: p.x, y: p.y })),
+    pressureLineX: 0.48,
+    attackLanes: [true, true, true],
+    arrows: arrows.map(a => ({ ...a })),
+  });
+  const s0 = mkSlot();
+  L.state.tactics.pro = { v: 1, activeSlot: 0, roles: {}, slots: [s0, mkSlot(), mkSlot()], formSig: L.state.formation };
+  const r = L.tacticalReport();
+  const finisher = L.player(L.state.xi[delI]);
+  const passer = L.player(L.state.xi[medI]);
+  return {
+    factory: true, slots: true, medI, delI,
+    finisher: finisher ? { id: finisher.id, short: finisher.short } : null,
+    passer: passer ? { id: passer.id, short: passer.short } : null,
+    atkMul: r.atkMul, concedeMul: r.concedeMul, cohesion: r.cohesion, exec: r.exec,
+    patterns: r._influence.patterns,
+    patternInstr: { n: r.instr.patterns, atk: r.instr.patternAtk },
+    channelRun: r._influence.attackChannels.run,
+    runActors: (r._influence.attackActors.run || []).map(a => a.id),
+  };
+});
+console.log('=== PATRÓN ENSAYADO — INFORME ===');
+console.log(JSON.stringify(patronSetup, null, 1));
+check(patronSetup.factory && patronSetup.slots, 'no se pudo construir el dibujo del patrón (fábrica o slots)');
+check(patronSetup.patterns && patronSetup.patterns.length === 1 && patronSetup.patterns[0].chained,
+  `el patrón encadenado no se detecta (${JSON.stringify(patronSetup.patterns)})`);
+check(patronSetup.patterns && patronSetup.patterns[0].channel === 'run', 'el patrón por dentro no cae al canal run');
+check(patronSetup.atkMul > 1.005, `el patrón ensayado no levanta el ataque (${patronSetup.atkMul})`);
+check(patronSetup.atkMul < 1.10, `el patrón ensayado se sale de los topes documentados (${patronSetup.atkMul})`);
+check(patronSetup.channelRun > 0, 'el canal run no queda cargado por el patrón');
+check(patronSetup.finisher && patronSetup.runActors.includes(patronSetup.finisher.id),
+  'el finalizador no es actor del canal del patrón');
+
+/* Erosión honesta (§4 del diseño): el mismo dibujo con el desacople
+   geométrico encima baja la ejecución y el peso del canal del patrón cae en
+   la proporción exacta del exec — sin desaparecer. */
+const patronErosion = await page.evaluate(() => {
+  const L = PCF.league;
+  const r1 = L.tacticalReport();
+  const ch = r1._influence.patterns[0].channel;
+  const w1 = r1._influence.attackChannels[ch];
+  const cx = v => Math.max(0.03, Math.min(0.97, v));
+  L.state.tactics.pro.slots.forEach(s0 => {
+    s0.pressureLineX = 0.72;
+    for (let i = 1; i < 11; i++) s0.defensePos[i] = { x: cx(Math.max(0.14, s0.defensePos[i].x - 0.12)), y: s0.defensePos[i].y };
+  });
+  const r2 = L.tacticalReport();
+  const w2 = r2._influence.attackChannels[ch];
+  return {
+    ch, w1, w2, exec1: r1.exec, exec2: r2.exec, cohesion1: r1.cohesion, cohesion2: r2.cohesion,
+    ratio: w1 > 0 ? w2 / w1 : null, execRatio: r1.exec > 0 ? r2.exec / r1.exec : null,
+    patterns2: r2._influence.patterns.length,
+  };
+});
+console.log('=== PATRÓN — EROSIÓN POR DESACOPLE ===');
+console.log(JSON.stringify(patronErosion, null, 1));
+check(patronErosion.exec2 < patronErosion.exec1, 'el desacople no erosiona la ejecución del dibujo con patrón');
+check(patronErosion.w2 < patronErosion.w1 && patronErosion.w2 > 0,
+  `el canal del patrón no se erosiona honestamente (w ${patronErosion.w1} → ${patronErosion.w2}) — o no baja o desaparece`);
+check(patronErosion.patterns2 === 1, 'el patrón desaparece del informe con el desacople — debe erosionarse, no borrarse');
+check(Math.abs(patronErosion.ratio - patronErosion.execRatio) < 0.02,
+  `la erosión del canal no sigue la proporción del exec (${patronErosion.ratio} vs ${patronErosion.execRatio})`);
+
+/* Restaurar el dibujo limpio del patrón (sin el desacople) para el barrido
+   y el partido real. */
+const patronScan = await page.evaluate((prng) => {
+  eval(prng);
+  const L = PCF.league;
+  const pos = L.proFactoryPositions(L.state.formation);
+  const cx = v => Math.max(0.03, Math.min(0.97, v));
+  const xiPos = L.state.xi.map((id, i) => { const p = L.player(id); return p ? { i, pos: p.pos } : null; });
+  const medI = xiPos.findIndex(x => x && x.pos === 'MED');
+  const delI = xiPos.findIndex(x => x && x.pos === 'DEL');
+  const delP = pos.attackPos[delI];
+  const zone = { x: cx(delP.x + 0.18), y: 0.5 };
+  const arrows = [
+    { slot: delI, type: 'arrow_run', toX: zone.x, toY: zone.y },
+    { slot: medI, type: 'arrow_cut', toX: zone.x, toY: zone.y, toSlot: delI, shotX: 0.96, shotY: 0.5 },
+  ];
+  const mkSlot = () => ({
+    formation: L.state.formation,
+    attackPos: pos.attackPos.map(p => ({ x: p.x, y: p.y })),
+    defensePos: pos.defensePos.map(p => ({ x: p.x, y: p.y })),
+    pressureLineX: 0.48,
+    attackLanes: [true, true, true],
+    arrows: arrows.map(a => ({ ...a })),
+  });
+  const s0 = mkSlot();
+  L.state.tactics.pro = { v: 1, activeSlot: 0, roles: {}, slots: [s0, mkSlot(), mkSlot()], formSig: L.state.formation };
+  L.save();
+  const realRandom = Math.random;
+  const finisherId = L.player(L.state.xi[delI]).id;
+  const out = { seeds: 1500, matches: 0, events: 0, firstSeed: null, sample: null, actorOkCount: 0, actorBadCount: 0, canalEvents: 0 };
+  for (let seed = 1; seed <= out.seeds; seed++) {
+    L.load();
+    Math.random = mulberry32(seed);
+    const m = L.playNext();
+    const ev = m ? m.events : [];
+    const canal = ev.filter(e => e.type === 'goal' && (e.tactical === 'run' || e.tactical === 'lane'));
+    const pat = ev.filter(e => e.type === 'goal' && e.pattern);
+    out.canalEvents += canal.length;
+    if (pat.length) {
+      out.matches++;
+      out.events += pat.length;
+      pat.forEach(e => { if (e.pid === finisherId) out.actorOkCount++; else out.actorBadCount++; });
+      if (out.firstSeed == null) {
+        out.firstSeed = seed;
+        out.sample = {
+          score: `${m.hg}-${m.ag}`,
+          events: pat.map(e => ({ min: e.min, pid: e.pid, channel: e.tactical, key: e.key, q: e.params && e.params.q })),
+        };
+      }
+    }
+  }
+  L.load();
+  Math.random = realRandom;
+  return out;
+}, prngSrc);
+console.log('=== PATRÓN — BARRIDO DE SEMILLAS ===');
+console.log(JSON.stringify(patronScan, null, 1));
+check(patronScan.canalEvents > 0, 'el barrido del patrón no produce sucesos del canal asociado (el control neutro produce exactamente cero)');
+check(patronScan.firstSeed != null, `ninguna semilla de ${patronScan.seeds} produce gol de jugada ensayada — la frecuencia honesta no se sostiene`);
+check(patronScan.actorBadCount === 0, `un gol de jugada ensayada no lo firma el finalizador (${patronScan.actorBadCount}/${patronScan.events})`);
+check(patronScan.events > 0 && patronScan.matches / patronScan.seeds < 0.5,
+  `el gol de jugada ensayada es o inexistente o machacón (${patronScan.matches}/${patronScan.seeds} partidos)`);
+
+if (patronScan.firstSeed != null) {
+  await page.locator('#btn-play').first().click();
+  await page.waitForTimeout(900);
+  check(await page.locator('[data-action="quick"]').count() > 0, 'no se abrió la previa del partido del patrón');
+  /* El Pichichi acumula los partidos de la sesión del harness — el contrato
+     es el DELTA del partido, no el total. */
+  const pichichiBase = await page.evaluate(([seed, prng]) => {
+    eval(prng);
+    const base = Object.values(PCF.league.state.pstats || {}).filter(p => p.team === PCF.league.U).reduce((a, p) => a + p.g, 0);
+    const realRandom = Math.random;
+    Math.random = mulberry32(seed);
+    document.querySelector('[data-action="quick"]').click();
+    Math.random = realRandom;
+    return base;
+  }, [patronScan.firstSeed, prngSrc]);
+  await page.waitForTimeout(1000);
+
+  const patronMatch = await page.evaluate(() => {
+    const L = PCF.league;
+    const m = L.state.lastMatch;
+    const ev = m ? m.events : [];
+    const pat = ev.filter(e => e.type === 'goal' && e.pattern);
+    const rep = L.tacticalReport();
+    const logText = document.querySelector('#match-log') ? document.querySelector('#match-log').innerText : '';
+    const textos = pat.map(e => PCF.i18n.t(e.key, e.params));
+    const userHome = m && m.h === L.U;
+    const ug = m ? (userHome ? m.hg : m.ag) : -1;
+    const pstatsU = Object.values(L.state.pstats || {}).filter(p => p.team === L.U).reduce((a, p) => a + p.g, 0);
+    return {
+      score: m ? `${m.hg}-${m.ag}` : null, ug, pstatsU,
+      patrones: rep._influence.patterns.map(r => ({ finisherId: r.finisherId, passerId: r.passerId, channel: r.channel })),
+      goles: pat.map(e => ({
+        min: e.min, pid: e.pid, channel: e.tactical, pattern: !!e.pattern,
+        text: PCF.i18n.t(e.key, e.params),
+      })),
+      missingDom: textos.filter(x => x && !logText.includes(x)),
+      domTactic: document.querySelectorAll('#match-log .ev--tactic').length,
+    };
+  });
+  console.log('=== PARTIDO REAL CON JUGADA ENSAYADA ===');
+  console.log(JSON.stringify(patronMatch, null, 1));
+  check(patronMatch.goles.length >= 1, 'el partido sembrado con jugada ensayada no la narra');
+  check(patronMatch.goles.every(e => patronMatch.patrones.some(r => r.finisherId === e.pid)),
+    'un gol de jugada ensayada del partido real no lo firma el finalizador del patrón');
+  check(patronMatch.goles.every(e => e.text.includes('jugada ensayada') && !e.text.includes('{q}')),
+    'la narración de la jugada ensayada no interpola el pasador');
+  check(patronMatch.pstatsU - pichichiBase === patronMatch.ug, `el Pichichi del partido (${patronMatch.pstatsU - pichichiBase}) diverge de los goles narrados (${patronMatch.ug})`);
+  check(patronMatch.missingDom.length === 0, `la jugada ensayada no llega al DOM: ${patronMatch.missingDom.slice(0, 1).join(' | ')}`);
+  await page.screenshot({ path: `${outDir}/tactica-real-patron.png` });
+}
+
 console.log('=== ERRORES JS (' + errors.length + ') ===');
 errors.slice(0, 10).forEach((e) => console.log(' ·', e));
 console.log('=== FALLOS FUNCIONALES (' + fails.length + ') ===');
