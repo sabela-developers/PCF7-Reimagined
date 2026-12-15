@@ -1925,6 +1925,22 @@ PCF.packboot = (() => {
           });
           if (Object.keys(tr).length) cont.training = tr;
         }
+        if (carry.positionTraining && typeof carry.positionTraining === 'object') {
+          const positionTraining = {};
+          Object.keys(carry.positionTraining).forEach(id => {
+            const k = keyById[id];
+            const e = carry.positionTraining[id];
+            if (!k || !e || !['DEF', 'MED', 'DEL'].includes(e.target)) return;
+            positionTraining[k] = {
+              target: e.target,
+              pts: Math.max(0, Math.min(100, Number(e.pts) || 0)),
+              complete: !!e.complete,
+              primary: ['DEF', 'MED', 'DEL'].includes(e.primary) ? e.primary : (e.complete ? e.target : null),
+              evidence: ['primary', 'secondary', 'unsupported'].includes(e.evidence) ? e.evidence : null
+            };
+          });
+          if (Object.keys(positionTraining).length) cont.positionTraining = positionTraining;
+        }
         if (Object.keys(cont).length) payload.continuity = cont;
       }
       /* Estado de carrera (slice 4): la memoria que cruza las temporadas.

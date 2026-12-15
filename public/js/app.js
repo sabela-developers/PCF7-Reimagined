@@ -757,6 +757,8 @@
         moral: clamp(Math.round(Number(pl.moral) || 85), 1, 100),
         posCode: posCodeOf(pl.pos, h),
         posGroup: POSG[pl.pos] || 'MF',
+        primaryPosition: pl.pos,
+        positionTraining: L.positionTrainingOf ? L.positionTrainingOf(pl.id) : null,
         naturalZone: { x: NATX[pl.pos] != null ? NATX[pl.pos] : h.x, y: cy(h.y) },
         role: roleOfPage(pl, sl || null),
         baseOvr: clamp(Math.round(pl.med || 70), 40, 99),
@@ -771,6 +773,21 @@
     };
     const xiPagePlayers = xiPlayers.map(({ pl, sl }, i) => makePagePlayer(pl, sl, i + 1));
     st.players = xiPagePlayers;
+    pro.startPositionTraining = (pageId, target) => {
+      const id = realIds[Number(pageId)];
+      if (!id || !L.setPositionTraining) return 'jugador-no-disponible';
+      const result = L.setPositionTraining(id, target);
+      if (result === true) L.save();
+      return result;
+    };
+    pro.positionTrainingOf = pageId => {
+      const id = realIds[Number(pageId)];
+      return id && L.positionTrainingOf ? L.positionTrainingOf(id) : null;
+    };
+    pro.positionEvidenceOf = (pageId, target) => {
+      const id = realIds[Number(pageId)];
+      return id && L.positionEvidenceOf ? L.positionEvidenceOf(id, target) : null;
+    };
     st.selectedPlayerId = (xiPagePlayers.find(player => player.photo) || xiPagePlayers[0] || {}).id || 1;
     win.__pcfRealIds = realIds;
 
@@ -1294,8 +1311,16 @@
       const mapPlayer = pl => {
         const prm = pl.params || {};
         const g = (k, fb) => prm[k] != null ? prm[k] : clamp(Math.round((pl.med || 70) * 0.92), 40, 99);
-        const posFine = (pl.pf && ALI_POS_MAP[pl.pf]) || POS_COARSE_FINE[pl.pos] || 'MC';
+        const learning = L.positionTrainingOf ? L.positionTrainingOf(pl.id) : null;
+        const evidenceFine = (pl.pf && ALI_POS_MAP[pl.pf]) || POS_COARSE_FINE[pl.pos] || 'MC';
+        const evidenceGroup = ['LD', 'DFC', 'LI', 'DEF'].includes(evidenceFine) ? 'DEF'
+          : ['ED', 'DC', 'EI', 'DEL'].includes(evidenceFine) ? 'DEL' : 'MED';
+        const learnedFine = (learning && learning.completed) || evidenceGroup !== pl.pos
+          ? ({ DEF: 'DFC', MED: 'MC', DEL: 'DC' }[pl.pos] || null)
+          : null;
+        const posFine = learnedFine || evidenceFine;
         const sec = (Array.isArray(pl.pf2) ? pl.pf2 : []).map(x => ALI_POS_MAP[x]).filter(x => x && x !== posFine);
+        if (learnedFine && evidenceFine !== learnedFine && !sec.includes(evidenceFine)) sec.unshift(evidenceFine);
         let role = '';
         try { const r = L.inferRole(pl, null); role = typeof r === 'string' ? r : ((r && r.name) || ''); } catch (e) { role = ''; }
         const ROLE_ES = { LIB: 'Portero ágil', POR: 'Portero seguro', CAR: 'Carrilero', SAL: 'Central con salida', MAR: 'Central marcador', PIV: 'Pivote', TOD: 'Todoterreno', ORG: 'Organizador', ENG: 'Enganche', EXA: 'Extremo abierto', EXI: 'Extremo interior', OBJ: 'Delantero referencia', CAZ: 'Cazagoles', F9: 'Falso nueve' };
@@ -3687,6 +3712,7 @@
         formation: s.formation || null,
         xi: Array.isArray(s.xi) ? s.xi.slice() : null,
         training: s.training || null,
+        positionTraining: s.positionTraining || null,
         /* Las cesiones aceptadas en la ventana de verano (slice 16):
            claves estables + destino — el desvío del cedido fuera de la
            plantilla corre en packboot con esta lista. */

@@ -292,6 +292,9 @@ en  — leerlo antes de tocar el manager.
 - `node tools/visual/smoke-tacpro.mjs` — e2e completo de la pizarra:
   edición, simulación, tema, transiciones, scroll local y persistencia.
   Alineación y Tiradores siguen siendo pantallas separadas del manager.
+- `node tools/visual/smoke-position-training.mjs [url]` — entrenamiento
+  posicional desde Tácticas: evidencia `pf`/`pf2`, progreso por jornadas,
+  reducción de merma, promoción a primaria y persistencia save/load.
 - `node tools/visual/smoke-i18n-competiciones.mjs` — e2e del i18n de
   COMPETICIONES/CLASIFICACIÓN/RESULTADOS (ladrillo 2026-12-09): inventario
   de 21 claves en los 7 idiomas y recorrido en it/fr/de con fallback=0 y

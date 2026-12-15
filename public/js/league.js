@@ -346,6 +346,7 @@ PCF.league = (() => {
       xi: [],
       tactics: defaultTactics(),
       training: {},
+      positionTraining: {},
       insurance: {},
       stats: {},            // contadores de temporada por id de jugador (equipo del usuario)
       matchStats: {},       // índice de evento -> líneas por jugador; materia prima de CALIFICACIÓN
@@ -492,6 +493,25 @@ PCF.league = (() => {
           const e = cont.training[k];
           if (!id || !e || TRAIN_CATS.indexOf(e.cat) < 0) return;
           S.training[id] = { cat: e.cat, pts: Number(e.pts) || 0, mp: Number(e.mp) || 0 };
+        });
+      }
+      if (cont.positionTraining && typeof cont.positionTraining === 'object') {
+        Object.keys(cont.positionTraining).forEach(k => {
+          const id = resolveKey(k);
+          const e = cont.positionTraining[k];
+          if (!id || !e || !POSITION_TARGETS.includes(e.target)) return;
+          S.positionTraining[id] = {
+            target: e.target,
+            pts: clamp(Number(e.pts) || 0, 0, 100),
+            complete: !!e.complete,
+            primary: POSITION_TARGETS.includes(e.primary) ? e.primary : (e.complete ? e.target : null),
+            evidence: ['primary', 'secondary', 'unsupported'].includes(e.evidence)
+              ? e.evidence : positionEvidenceOf(id, e.target).kind
+          };
+          if (S.positionTraining[id].primary) {
+            const p = player(id);
+            if (p) p.pos = S.positionTraining[id].primary;
+          }
         });
       }
     }
@@ -1383,6 +1403,16 @@ PCF.league = (() => {
      reduce el desgaste de los titulares en afterMatch.
      Los lesionados no progresan mientras dure la baja. */
   const MAX_TRAIN = 30;
+  const POSITION_TARGETS = ['DEF', 'MED', 'DEL'];
+  const POSITION_GROUP_BY_FINE = {
+    POR: 'POR', GK: 'POR',
+    LD: 'DEF', RB: 'DEF', LI: 'DEF', LB: 'DEF', DFC: 'DEF', CB: 'DEF',
+    CAD: 'DEF', CAI: 'DEF', RWB: 'DEF', LWB: 'DEF',
+    MCD: 'MED', CDM: 'MED', MC: 'MED', CM: 'MED', MD: 'MED', RM: 'MED',
+    MI: 'MED', LM: 'MED', MP: 'MED', CAM: 'MED',
+    ED: 'DEL', RW: 'DEL', EI: 'DEL', LW: 'DEL', DC: 'DEL', ST: 'DEL',
+    CF: 'DEL', LF: 'DEL', RF: 'DEL'
+  };
   const TRAIN_ATTR_CATS = ['VE', 'RE', 'CA', 'PO', 'PA', 'AG', 'FE', 'EN', 'TI'];
   const TRAIN_CATS = ['GEN', 'VE', 'RE', 'CA', 'EF', 'PO', 'PA', 'AG', 'FE', 'EN', 'TI'];
   /* Peso de cada atributo entrenable en la media de la demarcación: es la
@@ -1461,6 +1491,71 @@ PCF.league = (() => {
     return true;
   }
 
+  /* Desarrollo de demarcación: progreso separado del trabajo de atributos,
+     persistente por jugador. La familiaridad parcial ya reduce la merma
+     posicional; al 100% la nueva zona pasa a ser su primaria efectiva. */
+  function setPositionTraining(id, target) {
+    const p = player(id);
+    if (!p) return 'no-esta';
+    if (!POSITION_TARGETS.includes(target)) return 'demarcacion';
+    if (p.pos === 'POR') return 'portero';
+    if (p.pos === target) return 'ya-es-su-posicion';
+    if (!S.positionTraining) S.positionTraining = {};
+    const current = S.positionTraining[id];
+    if (current && current.target === target) return true;
+    const evidence = positionEvidenceOf(id, target);
+    S.positionTraining[id] = { target, pts: 0, complete: false, primary: p.pos, evidence: evidence.kind };
+    return true;
+  }
+
+  function positionEvidenceOf(id, target) {
+    const p = player(id);
+    if (!p) return null;
+    const groupOf = value => POSITION_GROUP_BY_FINE[String(value || '').toUpperCase()] || null;
+    const primaryGroup = groupOf(p.pf);
+    const secondaryGroups = (Array.isArray(p.pf2) ? p.pf2 : []).map(groupOf).filter(Boolean);
+    const kind = primaryGroup === target ? 'primary'
+      : secondaryGroups.includes(target) ? 'secondary' : 'unsupported';
+    return { kind, primary: p.pf || null, secondary: Array.isArray(p.pf2) ? p.pf2.slice(0, 3) : [] };
+  }
+
+  function positionTrainingOf(id) {
+    const p = player(id);
+    const item = S.positionTraining && S.positionTraining[id];
+    if (!p || !item) return null;
+    return {
+      target: item.target,
+      progress: item.complete ? 100 : clamp(Number(item.pts) || 0, 0, 100),
+      completed: !!item.complete,
+      primary: item.primary || p.pos,
+      evidence: item.evidence || positionEvidenceOf(id, item.target)?.kind || 'unsupported'
+    };
+  }
+
+  function normalizePositionTraining() {
+    if (!S.positionTraining || typeof S.positionTraining !== 'object') S.positionTraining = {};
+    Object.keys(S.positionTraining).forEach(id => {
+      const item = S.positionTraining[id];
+      const p = player(id);
+      if (!p || !item || !POSITION_TARGETS.includes(item.target) || p.pos === 'POR') {
+        delete S.positionTraining[id];
+        return;
+      }
+      item.pts = clamp(Number(item.pts) || 0, 0, 100);
+      item.complete = !!item.complete;
+      if (!POSITION_TARGETS.includes(item.primary)) item.primary = item.complete ? item.target : p.pos;
+      if (!['primary', 'secondary', 'unsupported'].includes(item.evidence)) {
+        item.evidence = positionEvidenceOf(id, item.target)?.kind || 'unsupported';
+      }
+      p.pos = item.primary;
+      if (item.complete) {
+        item.pts = 100;
+        p.pos = item.target;
+        item.primary = item.target;
+      }
+    });
+  }
+
   /* Plan semanal sensato del preparador: porteros a portero, veteranos de
      30+ al estado de forma y el resto a su atributo clave más flojo. Solo
      rellena huecos: las decisiones del míster no se tocan. */
@@ -1506,6 +1601,22 @@ PCF.league = (() => {
     const porteroBoost = 1 + fxMax(['por_reflejos', 'por_aereo', 'por_colocacion', 'por_pies']) * 0.35;
     const coordFx = fxMax(['coord_tecnica', 'coord_equipos', 'coord_seguimiento']);
     const filialBoost = 1 + staffFx('filial_evolucion') * 0.3 + coordFx * 0.25;
+    Object.keys(S.positionTraining || {}).forEach(id => {
+      const item = S.positionTraining[id];
+      const p = player(id);
+      if (!p || !item || item.complete || p.injured) return;
+      const age = p.age == null ? 24 : p.age;
+      const ageMul = age <= 18 ? 1.6 : age <= 21 ? 1.3 : age <= 24 ? 1 : age <= 27 ? 0.7 : age <= 30 ? 0.45 : 0.25;
+      const evidenceMul = item.evidence === 'primary' ? 1.25 : item.evidence === 'secondary' ? 1 : 0.75;
+      item.pts = Math.min(100, (Number(item.pts) || 0)
+        + 10 * ageMul * prep * evidenceMul * (age < 21 ? filialBoost : 1) * rand(0.85, 1.15));
+      if (item.pts < 100) return;
+      item.complete = true;
+      p.pos = item.target;
+      item.primary = item.target;
+      addNews('{p} ya domina su nueva demarcación: {pos} pasa a ser su posición principal.',
+        { p: p.name, pos: item.target === 'DEF' ? 'defensa' : item.target === 'MED' ? 'centrocampo' : 'delantera' }, 'Entrenamiento');
+    });
     Object.keys(S.training).forEach(id => {
       const tr = S.training[id];
       const p = player(id);
@@ -3256,7 +3367,11 @@ PCF.league = (() => {
       const pos = ps.attackPos[i];
       if (!p || !sl || !pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') continue;
       const h = v2h(sl.x, sl.y);
-      const nzX = ROLE_NATX[p.pos] != null ? ROLE_NATX[p.pos] : h.x;
+      const currentX = ROLE_NATX[p.pos] != null ? ROLE_NATX[p.pos] : h.x;
+      const learning = S.positionTraining && S.positionTraining[p.id];
+      const targetX = learning && ROLE_NATX[learning.target];
+      const progress = learning ? clamp((Number(learning.pts) || 0) / 100, 0, 1) : 0;
+      const nzX = targetX == null ? currentX : currentX * (1 - progress) + targetX * progress;
       const nzY = cy(h.y);
       const dist = Math.hypot(nzX - pos.x, nzY - pos.y);
       let penalty = 0, affinity = 'green';
@@ -4270,6 +4385,7 @@ PCF.league = (() => {
       normalizeTactics(true);
       normalizeSquad18();
       normalizeTraining();
+      normalizePositionTraining();
       normalizeInjuries();
       normalizeStats();
       normalizeWages();
@@ -4325,6 +4441,7 @@ PCF.league = (() => {
        tácticas los lee directamente de tactics.plans y no debe encontrar
        la casilla vacía en una partida recién creada. */
     normalizeTactics(true);
+    normalizePositionTraining();
     return { loaded };
   }
 
@@ -4341,6 +4458,7 @@ PCF.league = (() => {
     player, level, autoPick, setSlot, setFormation, userStrength,
     isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
+    setPositionTraining, positionTrainingOf, positionEvidenceOf, POSITION_TARGETS,
     INJURY_TYPES, injuryInfo, insurePremium, isInsured, toggleInsurance, setInsuranceTier, insuranceTier,
     injuriesWeek, scopedRecovery,
     wageOf, marketWage,

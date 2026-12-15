@@ -1068,9 +1068,9 @@
 
     .analyst-modal {
       width: 1240px;
-      height: 820px;
+      height: 880px;
       max-width: 94vw;
-      max-height: 92vh;
+      max-height: 95vh;
       grid-template-rows: 56px minmax(0, 1fr);
     }
     .analyst-modal .modal-hdr { color: #edf4ff; }
@@ -1084,18 +1084,21 @@
     .analyst-profile {
       display: flex;
       min-width: 0;
+      min-height: 0;
       flex-direction: column;
       align-items: center;
       gap: 12px;
-      padding: 24px 18px;
+      padding: 20px 16px;
       border-right: 1px solid var(--border-subtle);
       background: rgba(6, 11, 22, .48);
       text-align: center;
+      overflow-y: auto;
+      scrollbar-width: thin;
     }
     .analyst-face {
       display: grid;
-      width: 112px;
-      height: 136px;
+      width: 96px;
+      height: 116px;
       place-items: center;
       overflow: hidden;
       border: 1px solid rgba(var(--tb0-rgb, 156 195 255) / .28);
@@ -1111,57 +1114,139 @@
     }
     .analyst-face img[hidden] { display: none; }
     .analyst-face-fallback { color: #dce8fa; font: 700 24px/1 var(--font-sport); }
-    .analyst-profile-name { color: #fff; font: 700 24px/1.08 var(--font-sport); }
-    .analyst-profile-role { color: #b7c8df; font-size: 17px; line-height: 1.3; }
-    .analyst-level-meter { width: 100%; display: grid; gap: 8px; margin-top: 8px; }
-    .analyst-level-meter > span { display: flex; justify-content: space-between; gap: 8px; color: var(--text-muted); font-size: 14px; }
-    .analyst-level-meter b { color: #fff; font: 700 15px/1 var(--font-tech); }
-    .analyst-level-track { height: 9px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.12); }
+    .analyst-profile-name { color: #fff; font: 700 22px/1.08 var(--font-sport); }
+    .analyst-profile-role { color: #b7c8df; font-size: 15px; line-height: 1.3; }
+    .analyst-level-meter { width: 100%; display: grid; gap: 6px; margin-top: 4px; }
+    .analyst-level-meter > span { display: flex; justify-content: space-between; gap: 8px; color: var(--text-muted); font-size: 13px; }
+    .analyst-level-meter b { color: #fff; font: 700 14px/1 var(--font-tech); }
+    .analyst-level-track { height: 8px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.12); }
     .analyst-level-track i { display: block; height: 100%; border-radius: inherit; background: #7295cf; }
-    .analyst-profile-note { margin: 8px 0 0; color: rgba(220,232,250,.8); font-size: 15px; line-height: 1.42; }
+    .analyst-profile-note { margin: 0; color: rgba(220,232,250,.75); font-size: 13px; line-height: 1.38; }
+    .analyst-position-training-btn {
+      width: 100%;
+      min-height: 39px;
+      padding: 8px 10px;
+      border: 1px solid rgba(250, 204, 21, .38);
+      border-radius: 7px;
+      color: #ffe9a8;
+      background: linear-gradient(135deg, rgba(109, 79, 21, .5), rgba(40, 33, 18, .7));
+      font: 700 13px/1.2 var(--font-sport);
+      cursor: pointer;
+    }
+    .analyst-position-training-btn:hover { border-color: var(--gold); background: rgba(109, 79, 21, .65); }
+    .analyst-position-training-btn[aria-pressed="true"] { color: #101828; background: var(--gold); }
     .analyst-workspace {
       display: grid;
       min-width: 0;
       min-height: 0;
-      grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto;
-      gap: 9px;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 11px;
       padding: 18px;
     }
     .analyst-workspace > * { min-height: 0; }
-    .analyst-question { color: #f2f7ff; font: 700 19px/1.3 var(--font-sport); }
-    .analyst-options { display: grid; gap: 7px; }
+    /* Conversación: chat arriba, "tu respuesta" (pregunta + chips) abajo,
+       como una app de mensajes — la conversación es el eje del modal. */
+    .analyst-main {
+      display: grid;
+      min-height: 0;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+      gap: 12px;
+    }
+    .analyst-talk {
+      display: grid;
+      min-height: 0;
+      grid-template-rows: minmax(0, 1.25fr) minmax(0, .75fr);
+      gap: 0;
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      background: rgba(5, 10, 20, .55);
+    }
+    .analyst-talk .analyst-chat-log {
+      border: 0;
+      border-radius: 9px 9px 0 0;
+      background: transparent;
+      padding: 14px 14px 10px;
+    }
+    .analyst-reply-box {
+      display: grid;
+      min-height: 0;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 10px;
+      padding: 12px 14px 14px;
+      border-top: 1px solid var(--border-subtle);
+      border-radius: 0 0 9px 9px;
+      background: rgba(10, 20, 38, .55);
+    }
+    .analyst-question { color: #f2f7ff; font: 700 21px/1.3 var(--font-sport); }
+    .analyst-options {
+      display: grid;
+      align-content: start;
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
+    }
+    .analyst-options::-webkit-scrollbar { width: 7px; }
+    .analyst-options::-webkit-scrollbar-thumb { border-radius: 99px; background: rgba(var(--tb0-rgb, 156 195 255) / .3); }
     .analyst-option-group { display: flex; align-items: baseline; gap: 10px; }
-    .analyst-option-label { flex: none; min-width: 210px; color: var(--text-muted); font: 700 13px/1.25 var(--font-tech); }
-    .analyst-option-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .analyst-option-label { flex: none; min-width: 150px; color: var(--text-muted); font: 700 13px/1.25 var(--font-tech); }
+    .analyst-option-chips { display: flex; flex-wrap: wrap; gap: 7px; }
     .analyst-option-chip {
-      min-height: 36px;
-      padding: 7px 13px;
-      border: 1px solid rgba(var(--tb0-rgb, 156 195 255) / .22);
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 1px solid rgba(var(--tb0-rgb, 156 195 255) / .26);
       border-radius: 99px;
       color: #d3e0f3;
       background: rgba(10, 22, 42, .72);
-      font: 600 14px/1 var(--font-ui);
+      font: 600 16px/1 var(--font-ui);
       cursor: pointer;
     }
-    .analyst-option-chip:hover { border-color: rgba(var(--tb0-rgb, 156 195 255) / .5); }
+    .analyst-option-chip:hover { border-color: rgba(var(--tb0-rgb, 156 195 255) / .55); background: rgba(var(--tb20-rgb, 36 88 230) / .25); }
     .analyst-option-chip.active {
       color: #fff;
       border-color: var(--gold);
       background: rgba(var(--tb20-rgb, 36 88 230) / .42);
     }
-    .analyst-main {
+    .analyst-position-training {
+      display: grid;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid rgba(250, 204, 21, .25);
+      border-radius: 8px;
+      background: rgba(10, 20, 38, .72);
+    }
+    .analyst-position-training label { display: grid; gap: 5px; color: #aebed4; font: 700 12px/1.2 var(--font-tech); }
+    .analyst-position-training select {
+      width: 100%;
+      min-height: 38px;
+      padding: 7px 9px;
+      border: 1px solid rgba(var(--tb0-rgb, 156 195 255) / .3);
+      border-radius: 6px;
+      color: #edf4ff;
+      background: #101b30;
+      font: 600 14px/1.2 var(--font-ui);
+    }
+    .analyst-position-training-note { margin: 0; color: #bdcce0; font-size: 12px; line-height: 1.4; }
+    .analyst-position-training-progress { height: 8px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.12); }
+    .analyst-position-training-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #eab308, #4ade80); }
+    .analyst-results {
       display: grid;
       min-height: 0;
-      grid-template-columns: minmax(0, 1.5fr) minmax(290px, .9fr);
+      grid-template-rows: minmax(110px, .68fr) minmax(0, 1.32fr);
       gap: 10px;
     }
+    .analyst-results.has-selection { grid-template-rows: minmax(0, 1fr); }
+    .analyst-results.has-selection .analyst-advice-list { display: none; }
+    .analyst-main.analyst-position-mode { grid-template-columns: minmax(0, 1fr); }
+    .analyst-main.analyst-position-mode .analyst-results { display: none; }
     .analyst-detail {
       display: grid;
       min-height: 0;
       align-content: start;
       gap: 9px;
       overflow-y: auto;
-      padding: 12px;
+      scrollbar-width: thin;
+      padding: 13px;
       border: 1px solid var(--border-subtle);
       border-left: 2px solid rgba(var(--tb20-rgb, 36 88 230) / .55);
       border-radius: 7px;
@@ -1176,7 +1261,7 @@
     .analyst-detail-row { display: grid; gap: 3px; padding: 7px 9px; border-left: 2px solid rgba(var(--tb0-rgb, 156 195 255) / .25); }
     .analyst-detail-row b { color: #9db6d7; font: 700 11px/1 var(--font-tech); letter-spacing: .03em; }
     .analyst-detail-row span { color: #dbe6f4; font-size: 14px; line-height: 1.42; }
-    .advisor-mini-pitch { display: block; width: 100%; aspect-ratio: 100 / 72; border-radius: 5px; background: linear-gradient(180deg, rgba(18, 44, 30, .85), rgba(10, 28, 20, .85)); }
+    .advisor-mini-pitch { display: block; width: auto; height: 168px; max-width: 100%; justify-self: center; border-radius: 5px; background: linear-gradient(180deg, rgba(18, 44, 30, .85), rgba(10, 28, 20, .85)); }
     .advisor-mini-pitch rect { fill: none; stroke: rgba(255,255,255,.28); stroke-width: .5; }
     .advisor-mini-pitch .amp-line { fill: none; stroke: rgba(255,255,255,.22); stroke-width: .5; }
     .advisor-mini-pitch .amp-dot { fill: rgba(220, 235, 255, .38); }
@@ -1208,45 +1293,64 @@
     .analyst-alt-row .btn-top { min-height: 30px; padding: 4px 10px; font-size: 11px; }
     .analyst-detail-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .analyst-detail-actions .btn-top { flex: 1 1 45%; min-height: 40px; padding: 8px 10px; font-size: 13px; }
-    .analyst-history summary { color: #8ea5c4; font: 700 12px/1 var(--font-tech); cursor: pointer; }
-    .analyst-history summary:hover { color: #c6d6ee; }
-    .analyst-history .analyst-chat-log { max-height: 130px; margin-top: 6px; }
     .analyst-advice-card.is-selected { border-color: var(--gold); border-left-color: var(--gold); box-shadow: 0 0 0 1px rgba(250, 204, 21, .35); }
     .analyst-advice-card { cursor: pointer; }
     .analyst-context {
-      display: flex;
+      display: grid;
       min-width: 0;
-      flex-wrap: wrap;
-      gap: 7px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px 7px;
     }
     .analyst-context span {
-      padding: 7px 10px;
+      min-width: 0;
+      padding: 6px 9px;
       border: 1px solid rgba(var(--tb0-rgb, 156 195 255) / .16);
       border-radius: 4px;
       color: #d7e2f2;
       background: rgba(6, 11, 22, .45);
-      font-size: 15px;
-      white-space: nowrap;
+      font-size: 13px;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
     }
     .analyst-context b { color: var(--gold); font-weight: 700; }
-    .analyst-topic-nav { display: flex; flex-wrap: wrap; gap: 7px; }
+    /* Los temas viven en la barra lateral bajo el perfil — lista vertical
+       como los canales de una app de mensajería; el ancho del workspace
+       queda entero para la conversación. */
+    .analyst-topic-nav {
+      display: grid;
+      width: 100%;
+      flex: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+      gap: 5px;
+      margin-top: 2px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border-subtle);
+    }
     .analyst-topic-tab {
-      min-height: 44px;
-      padding: 9px 16px;
-      border: 1px solid rgba(var(--tb0-rgb, 156 195 255) / .22);
-      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+      min-width: 0;
+      min-height: 34px;
+      padding: 7px 8px;
+      border: 1px solid rgba(var(--tb0-rgb, 156 195 255) / .18);
+      border-radius: 7px;
       color: #cbd9ef;
-      background: rgba(12, 25, 46, .82);
-      font: 700 15px/1 var(--font-sport);
+      background: rgba(12, 25, 46, .66);
+      font: 700 13px/1.1 var(--font-sport);
+      text-align: left;
       cursor: pointer;
     }
+    .analyst-topic-tab:hover { border-color: rgba(var(--tb0-rgb, 156 195 255) / .45); background: rgba(18, 36, 66, .8); }
     .analyst-topic-tab[aria-selected="true"] {
       color: #fff;
       border-color: rgba(var(--tb0-rgb, 156 195 255) / .72);
       background: rgba(var(--tb20-rgb, 36 88 230) / .34);
-      box-shadow: inset 0 -2px rgba(var(--tb0-rgb, 156 195 255) / .8);
+      box-shadow: inset 0 -2px rgba(var(--tb0-rgb, 156 195 255) / .85);
     }
-    .analyst-topic-tab small { margin-left: 6px; color: #9db6d7; font: 700 12px/1 var(--font-tech); }
+    .analyst-topic-tab small { flex: none; color: #9db6d7; font: 700 11px/1 var(--font-tech); }
     .analyst-reading {
       display: grid;
       max-height: 132px;
@@ -1302,9 +1406,11 @@
     .analyst-advice-card .analyst-dismiss { color: #aebed4; background: rgba(9, 18, 34, .62); }
     .analyst-empty { grid-column: 1 / -1; align-self: center; padding: 24px; color: #b9c9df; font-size: 14px; text-align: center; }
     .analyst-advice-list::-webkit-scrollbar,
-    .analyst-chat-log::-webkit-scrollbar { width: 8px; }
+    .analyst-chat-log::-webkit-scrollbar,
+    .analyst-detail::-webkit-scrollbar { width: 7px; }
     .analyst-advice-list::-webkit-scrollbar-thumb,
-    .analyst-chat-log::-webkit-scrollbar-thumb { border-radius: 99px; background: rgba(var(--tb0-rgb, 156 195 255) / .36); }
+    .analyst-chat-log::-webkit-scrollbar-thumb,
+    .analyst-detail::-webkit-scrollbar-thumb { border-radius: 99px; background: rgba(var(--tb0-rgb, 156 195 255) / .36); }
     .analyst-chat-log {
       display: flex;
       min-height: 0;
@@ -1318,23 +1424,45 @@
     }
     .analyst-chat-log:empty { display: none; }
     .analyst-message {
-      max-width: 88%;
-      padding: 7px 10px;
-      border: 1px solid rgba(var(--tb0-rgb, 156 195 255) / .16);
-      border-radius: 8px 8px 8px 2px;
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 10px;
+      max-width: 94%;
+      padding: 9px 12px;
+      border: 1px solid rgba(var(--tb0-rgb, 156 195 255) / .2);
+      border-radius: 4px 13px 13px 13px;
       color: #e7eef8;
-      background: rgba(18, 32, 58, .82);
-      font-size: 16px;
-      line-height: 1.45;
+      background: linear-gradient(160deg, rgba(30, 52, 92, .94), rgba(15, 28, 52, .94));
+      box-shadow: 0 3px 10px rgba(0, 0, 0, .35);
+      font-size: 14px;
+      line-height: 1.38;
       overflow-wrap: anywhere;
+      align-self: flex-start;
     }
+    .analyst-message-avatar {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid rgba(var(--tb0-rgb, 156 195 255) / .3);
+      border-radius: 50%;
+      background: rgba(15, 28, 50, .9);
+      color: #dce8fa;
+      font: 700 13px/1 var(--font-sport);
+      flex: none;
+    }
+    .analyst-message-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 16%; }
     .analyst-message-meta { display: block; margin-bottom: 5px; color: #9bb2d1; font: 700 12px/1 var(--font-tech); letter-spacing: .035em; }
     .analyst-message--user {
+      grid-template-columns: minmax(0, 1fr);
       align-self: flex-end;
-      border-color: rgba(62, 207, 148, .2);
-      border-radius: 8px 8px 2px 8px;
-      background: rgba(17, 67, 58, .38);
+      border-color: rgba(62, 207, 148, .34);
+      border-radius: 13px 4px 13px 13px;
+      background: linear-gradient(160deg, rgba(22, 88, 76, .78), rgba(12, 50, 44, .78));
+      box-shadow: 0 3px 10px rgba(0, 0, 0, .3);
     }
+    .analyst-message--user .analyst-message-meta { color: #8fd8bd; }
     .analyst-quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     .analyst-choice {
       min-height: 42px;
@@ -1371,20 +1499,110 @@
       .analyst-profile-name { font-size: 16px; }
       .analyst-profile-role, .analyst-profile-note { font-size: 12px; }
       .analyst-workspace { gap: 7px; padding: 10px; }
-      .analyst-topic-nav { gap: 5px; }
-      .analyst-topic-tab { flex: 1 1 28%; min-height: 38px; padding: 7px; font-size: 12px; }
-      .analyst-question { font-size: 15px; }
+      .analyst-topic-nav { gap: 4px; padding-top: 6px; }
+      .analyst-topic-tab { min-height: 32px; padding: 6px; font-size: 11px; }
+      .analyst-question { font-size: 16px; }
       .analyst-option-label { min-width: 0; font-size: 11px; }
-      .analyst-option-chip { min-height: 32px; padding: 5px 10px; font-size: 12px; }
-      .analyst-main { grid-template-columns: 1fr; }
-      .analyst-detail { max-height: 260px; }
+      .analyst-option-chip { min-height: 34px; padding: 6px 11px; font-size: 13px; }
+      .analyst-main { grid-template-columns: 1fr; grid-template-rows: minmax(240px, .9fr) minmax(260px, 1fr); overflow-y: auto; }
+      .analyst-talk { grid-template-rows: minmax(120px, 1fr) minmax(0, 1fr); }
+      .analyst-results { grid-template-rows: minmax(0, 1.2fr) auto; }
+      .analyst-detail { max-height: 220px; }
       .analyst-advice-card h3 { font-size: 16px; }
       .analyst-advice-card p { font-size: 13px; }
-      .analyst-message { max-width: 96%; font-size: 13px; }
+      .analyst-message { max-width: 96%; font-size: 13px; grid-template-columns: 28px minmax(0, 1fr); }
+      .analyst-message-avatar { width: 28px; height: 28px; font-size: 10px; }
       .analyst-choice { min-height: 40px; font-size: 12px; }
       .analyst-footer { align-items: flex-start; flex-direction: column; }
       .analyst-footer-actions { width: 100%; }
     }
+    @media (max-width: 1100px) {
+      .analyst-modal { width: 97vw; max-width: 97vw; height: 96vh; max-height: 96vh; }
+      .analyst-layout { grid-template-columns: 150px minmax(0, 1fr); }
+      .analyst-profile { gap: 6px; padding: 10px 8px; }
+      .analyst-face { width: 66px; height: 78px; }
+      .analyst-profile-name { font-size: 17px; }
+      .analyst-profile-role { font-size: 12px; }
+      .analyst-profile-note { display: none; }
+      .analyst-level-meter { gap: 4px; margin-top: 0; }
+      .analyst-level-meter > span { font-size: 11px; }
+      .analyst-workspace { gap: 7px; padding: 9px; }
+      .analyst-context { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+      .analyst-context span { padding: 5px 7px; font-size: 11px; }
+      .analyst-main { gap: 7px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .analyst-talk .analyst-chat-log { padding: 8px; }
+      .analyst-reply-box { gap: 6px; padding: 8px; }
+      .analyst-question { font-size: 16px; }
+      .analyst-option-group { align-items: stretch; flex-direction: column; gap: 4px; }
+      .analyst-option-label { min-width: 0; font-size: 10px; }
+      .analyst-option-chips { gap: 4px; }
+      .analyst-option-chip { min-height: 32px; padding: 6px 9px; font-size: 12px; }
+      .analyst-advice-card { gap: 5px; padding: 9px; }
+      .analyst-advice-card h3 { font-size: 16px; }
+      .analyst-advice-card p { font-size: 12px; line-height: 1.32; }
+      .analyst-detail { gap: 6px; padding: 8px; }
+      .analyst-detail-row span { font-size: 12px; }
+      .advisor-mini-pitch { height: 110px; }
+      .analyst-results { grid-template-rows: minmax(90px, .55fr) minmax(0, 1.45fr); }
+      .analyst-footer { gap: 4px; }
+      .analyst-footer > span { font-size: 11px; }
+      .analyst-footer .btn-top { min-height: 32px; padding: 6px 8px; font-size: 11px; }
+    }
+    @media (max-width: 760px) {
+      .analyst-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+      .analyst-profile { display: grid; grid-template-columns: 1fr; padding: 7px 9px; }
+      .analyst-face, .analyst-profile-role, .analyst-level-meter { display: none; }
+      .analyst-profile-name { display: none; }
+      .analyst-topic-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); padding-top: 0; border-top: 0; }
+      .analyst-topic-tab { justify-content: center; padding: 5px 3px; font-size: 10px; }
+      .analyst-topic-tab small { display: none; }
+      .analyst-context { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .analyst-main { grid-template-columns: 1fr; grid-template-rows: minmax(250px, .9fr) minmax(280px, 1fr); }
+      .analyst-footer-actions { flex-wrap: wrap; }
+    }
+    @media (max-height: 650px) and (min-width: 761px) {
+      .analyst-context span:nth-child(n+5) { display: none; }
+      .analyst-profile { padding-block: 7px; }
+      .analyst-face { width: 54px; height: 64px; }
+      .analyst-profile-note { display: none; }
+      .analyst-topic-tab { min-height: 29px; padding: 5px 7px; font-size: 11px; }
+      .analyst-main { min-height: 0; }
+      .analyst-talk { grid-template-rows: minmax(0, 1.2fr) minmax(0, .8fr); }
+      .analyst-message { padding: 7px 9px; font-size: 13px; line-height: 1.35; }
+      .analyst-message-avatar { width: 28px; height: 28px; }
+    }
+    .analyst-modal.analyst-compact { width: 97vw; max-width: 97vw; height: 96vh; max-height: 96vh; }
+    .analyst-modal.analyst-compact .analyst-profile { gap: 6px; padding: 10px 8px; }
+    .analyst-modal.analyst-compact .analyst-face { width: 66px; height: 78px; }
+    .analyst-modal.analyst-compact .analyst-profile-note { display: none; }
+    .analyst-modal.analyst-compact .analyst-position-training-btn { min-height: 42px; font-size: 15px; }
+    .analyst-modal.analyst-compact .analyst-topic-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding-top: 6px; }
+    .analyst-modal.analyst-compact .analyst-topic-tab { min-height: 32px; padding: 5px 7px; font-size: 13px; }
+    .analyst-modal.analyst-compact .analyst-workspace { gap: 7px; padding: 9px; }
+    .analyst-modal.analyst-compact .analyst-context span { padding: 5px 7px; font-size: 13px; }
+    .analyst-modal.analyst-compact .analyst-main { gap: 7px; }
+    .analyst-modal.analyst-compact .analyst-question { font-size: 19px; }
+    .analyst-modal.analyst-compact .analyst-option-group { align-items: stretch; flex-direction: column; gap: 4px; }
+    .analyst-modal.analyst-compact .analyst-option-label { min-width: 0; font-size: 12px; }
+    .analyst-modal.analyst-compact .analyst-option-chip { min-height: 35px; padding: 6px 9px; font-size: 14px; }
+    .analyst-modal.analyst-compact .analyst-advice-card { gap: 5px; padding: 9px; }
+    .analyst-modal.analyst-compact .analyst-advice-card h3 { font-size: 18px; }
+    .analyst-modal.analyst-compact .analyst-advice-card p { font-size: 14px; line-height: 1.32; }
+    .analyst-modal.analyst-compact .analyst-detail { gap: 6px; padding: 8px; }
+    .analyst-modal.analyst-compact .analyst-detail-row span { font-size: 14px; }
+    .analyst-modal.analyst-compact .advisor-mini-pitch { height: 110px; }
+    .analyst-modal.analyst-compact .analyst-position-training { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 8px; }
+    .analyst-modal.analyst-compact .analyst-position-training label { font-size: 13px; }
+    .analyst-modal.analyst-compact .analyst-position-training > p,
+    .analyst-modal.analyst-compact .analyst-position-training-progress { grid-column: 1 / -1; }
+    .analyst-modal.analyst-compact .analyst-position-training-note { font-size: 13px; }
+    .analyst-modal.analyst-compact .analyst-position-training select { min-height: 36px; padding: 5px 7px; font-size: 14px; }
+    .analyst-modal.analyst-compact .analyst-message { font-size: 16px; line-height: 1.34; }
+    .analyst-modal.analyst-compact .analyst-talk.analyst-position-mode { grid-template-rows: minmax(0, 1fr); }
+    .analyst-modal.analyst-compact .analyst-talk.analyst-position-mode .analyst-chat-log { display: none; }
+    .analyst-modal.analyst-compact .analyst-footer { gap: 4px; }
+    .analyst-modal.analyst-compact .analyst-footer > span { font-size: 11px; }
+    .analyst-modal.analyst-compact .analyst-footer .btn-top { min-height: 32px; padding: 6px 8px; font-size: 11px; }
 
     .modal-hdr {
       display: flex;
@@ -2534,9 +2752,9 @@
             <div class="analyst-level-track"><i id="analyst-modal-level-fill"></i></div>
           </div>
           <p class="analyst-profile-note" id="analyst-modal-quality"></p>
-        </aside>
-        <div class="analyst-workspace">
-          <div class="analyst-context" id="analyst-context" aria-label="Contexto del equipo"></div>
+          <button class="analyst-position-training-btn" type="button" id="analyst-position-training">
+            Entrenar otra demarcación
+          </button>
           <nav class="analyst-topic-nav" id="analyst-topic-nav" role="tablist" aria-label="Temas de asesoría">
             <button class="analyst-topic-tab" type="button" role="tab" data-advisor-topic="diagnostico">Diagnóstico</button>
             <button class="analyst-topic-tab" type="button" role="tab" data-advisor-topic="ataque">Ataque</button>
@@ -2549,16 +2767,22 @@
             <button class="analyst-topic-tab" type="button" role="tab" data-advisor-topic="rival">Rival</button>
             <button class="analyst-topic-tab" type="button" role="tab" data-advisor-topic="energia">Energía</button>
           </nav>
-          <div class="analyst-question" id="analyst-question" aria-live="polite"></div>
-          <div class="analyst-options" id="analyst-options" aria-label="Opciones de consulta"></div>
+        </aside>
+        <div class="analyst-workspace">
+          <div class="analyst-context" id="analyst-context" aria-label="Contexto del equipo"></div>
           <div class="analyst-main">
-            <div class="analyst-advice-list" id="analyst-advice-list" role="tabpanel" aria-live="polite" aria-label="Propuestas de la sección"></div>
-            <aside class="analyst-detail" id="analyst-detail" aria-label="Detalle de la propuesta seleccionada"></aside>
+            <section class="analyst-talk" aria-label="Conversación con el segundo entrenador">
+              <div class="analyst-chat-log" id="analyst-chat-log" role="log" aria-live="polite" aria-relevant="additions"></div>
+              <div class="analyst-reply-box">
+                <div class="analyst-question" id="analyst-question" aria-live="polite"></div>
+                <div class="analyst-options" id="analyst-options" aria-label="Opciones de consulta"></div>
+              </div>
+            </section>
+            <section class="analyst-results" aria-label="Propuestas del tema">
+              <div class="analyst-advice-list" id="analyst-advice-list" role="tabpanel" aria-live="polite" aria-label="Propuestas de la sección"></div>
+              <aside class="analyst-detail" id="analyst-detail" aria-label="Detalle de la propuesta seleccionada"></aside>
+            </section>
           </div>
-          <details class="analyst-history" id="analyst-history">
-            <summary>Conversación del tema</summary>
-            <div class="analyst-chat-log" id="analyst-chat-log" role="log" aria-live="polite" aria-relevant="additions"></div>
-          </details>
           <footer class="analyst-footer">
             <span id="analyst-step-count">0 pasos · 0 propuestas vistas</span>
             <div class="analyst-footer-actions">
@@ -2660,6 +2884,9 @@
       let analystSaved = [];
       let analystSelected = null;
       let analystSavedView = false;
+      let analystPositionTraining = false;
+      let analystTrainingPlayerId = null;
+      let analystTrainingTarget = "MED";
       let advisorPreview = null;
       let analystSummaryQueued = false;
       let trapZones = [];
@@ -4075,6 +4302,7 @@
 
       // MODALS
       let analystReturnFocus = null;
+      let analystAvatar = { photo: "", initials: "SE" };
       const modalCloseTimers = new WeakMap();
       const modalCloseCallbacks = new WeakMap();
       const modalMotionEnabled = () => !document.documentElement.classList.contains("no-anim");
@@ -4200,7 +4428,8 @@
         const saved = document.getElementById("analyst-saved");
         if (!count || !simulate) return;
         const userChoices = analystChat.filter(item => item.role === "user").length;
-        count.textContent = `${playSteps.length} pasos · ${Object.keys(analystCardState).length} propuestas vistas · ${userChoices} elecciones`;
+        const seen = Object.keys(analystCardState).length;
+        count.textContent = `${playSteps.length} ${playSteps.length === 1 ? "paso" : "pasos"} · ${seen} ${seen === 1 ? "propuesta vista" : "propuestas vistas"} · ${userChoices} ${userChoices === 1 ? "elección" : "elecciones"}`;
         if (saved) {
           saved.textContent = analystSavedView ? "← Propuestas" : `Guardadas (${analystSaved.length})`;
           saved.classList.toggle("gold", analystSavedView);
@@ -4213,23 +4442,50 @@
         if (window.PCFPRO && typeof window.PCFPRO.snapshot === "function") window.PCFPRO.snapshot();
       }
 
+      function syncAnalystViewportMode() {
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        try {
+          width = Math.min(width, window.parent.innerWidth || width);
+          height = Math.min(height, window.parent.innerHeight || height);
+        } catch (error) { /* el modo independiente usa el viewport local */ }
+        const compact = width <= 1100 || height <= 650;
+        document.getElementById("analyst-dialog")?.classList.toggle("analyst-compact", compact);
+        return compact;
+      }
+
       function renderAnalystChat() {
         const log = document.getElementById("analyst-chat-log");
         if (!log) return;
         log.replaceChildren();
         const thread = analystChat.filter(item => (item.topic || "diagnostico") === analystTopic);
         const opening = thread.find(item => item.meta === "LECTURA INICIAL");
-        const recent = thread.filter(item => item !== opening).slice(-(opening ? 7 : 8));
-        const messages = opening ? [opening, ...recent] : recent;
+        const compact = syncAnalystViewportMode();
+        const recent = thread.filter(item => item !== opening).slice(-2);
+        const messages = compact ? recent : opening ? [opening, ...recent] : recent;
         messages.forEach(item => {
           const bubble = document.createElement("div");
           bubble.className = `analyst-message${item.role === "user" ? " analyst-message--user" : ""}`;
+          if (item.role !== "user") {
+            const avatar = document.createElement("span");
+            avatar.className = "analyst-message-avatar";
+            avatar.setAttribute("aria-hidden", "true");
+            if (analystAvatar.photo) {
+              const img = document.createElement("img");
+              img.src = analystAvatar.photo;
+              img.alt = "";
+              avatar.appendChild(img);
+            } else avatar.textContent = analystAvatar.initials;
+            bubble.appendChild(avatar);
+          }
+          const column = document.createElement("span");
           const meta = document.createElement("span");
           meta.className = "analyst-message-meta";
-          meta.textContent = item.role === "user" ? "TU ORDEN" : item.meta || "LECTURA DEL SEGUNDO ENTRENADOR";
+          meta.textContent = item.role === "user" ? "TÚ" : item.meta || (analystAvatar.name || "SEGUNDO ENTRENADOR");
           const body = document.createElement("span");
           body.textContent = item.text;
-          bubble.append(meta, body);
+          column.append(meta, body);
+          bubble.appendChild(column);
           log.appendChild(bubble);
         });
         log.scrollTop = log.scrollHeight;
@@ -4303,16 +4559,9 @@
         const items = [
           ["Sistema", context.formation],
           ["Plan", context.plan],
-          ["Transición", context.transition],
           ["Presión", `${context.pressure}% · ${context.intensity}/3`],
-          ["Bloque", context.block],
-          ["Anchura", context.width],
-          ["Salida", context.build],
-          ["Zonas", context.lanes],
-          ["Pizarra", `${playSteps.length} pasos`]
+          ["Transición", context.transition]
         ];
-        if (context.rival) items.splice(2, 0, ["Próximo rival", context.rival]);
-        if (context.rivalStar) items.splice(context.rival ? 3 : 2, 0, ["Referencia rival", `#${context.rivalStar.num} ${context.rivalStar.name} · ${context.rivalStar.ovr}`]);
         host.replaceChildren();
         items.forEach(([label, value]) => {
           const chip = document.createElement("span");
@@ -5083,17 +5332,17 @@
                 const est = Math.max(40, Math.round((Number(player.me) || 0) - 6 + ((Number(player[target.dem === "DEL" ? "rm" : target.dem === "DEF" ? "de" : "pa"]) || 0) - 70) * .3));
                 const key = `retrain:${player.id}:${target.dem}:${Math.round(player.me || 0)}`;
                 add(advisorCard(topic, "retrain", [player.id, target.dem],
-                  `Reconvertir a ${player.name} como ${target.name}`,
+                  `Entrenar a ${player.name} para ${target.name}`,
                   batchVoice(key,
-                    `${player.name} (media ${Math.round(Number(player.me) || 0)}) tiene el perfil de un ${target.name}; estimo ~${est} de rendimiento allí.`,
-                    `La adaptación le costaría unos puntos al principio; si no encaja, se revierte con Deshacer.`),
+                    `${player.name} (media ${Math.round(Number(player.me) || 0)}) tiene atributos compatibles con ${target.name}; estimación orientativa de encaje: ~${est}.`,
+                    `El entrenamiento es gradual. Al completar la adaptación, ${target.name} será su demarcación principal.`),
                   { kind: "retrain", playerId: player.id, dem: target.dem, mentionedIds: [player.id] },
                   { tags: ["retrain"],
                     players: [player.id],
                     evidence: `${player.dem} actual · PAS ${Math.round(Number(player.pa) || 0)} · DEF ${Math.round(Number(player.de) || 0)} · REM ${Math.round(Number(player.rm) || 0)} · VEL ${Math.round(Number(player.ve) || 0)}.`,
-                    benefit: `Un perfil con mejor encaje estimado (~${est} de media).`,
-                    risk: "Adaptación temporal: baja algunos puntos mientras se asienta en la nueva demarcación.",
-                    motor: "Cambia su demarcación y posición del dibujo; el motor la consume.",
+                    benefit: `Perfil compatible con ${target.name}; encaje orientativo ~${est}.`,
+                    risk: "Necesita varias jornadas; la familiaridad parcial reduce poco a poco la penalización posicional.",
+                    motor: "Asigna entrenamiento semanal persistente; al completar, cambia la posición principal que usa el motor.",
                     level: 3,
                     basis: "Reconversión · atributos" }));
               }
@@ -5226,17 +5475,18 @@
                 motor: "Cambia el plan activo que lee el motor al simular.",
                 basis: "Comparativa A/B/C" }));
           });
+          const review = buildAdvisorCatalog("diagnostico").find(card => card.kind === "finding");
           add(advisorCard(topic, "plan", ["active", "review"],
             `Revisar coherencia del plan ${analystContextData().plan}`,
             batchVoice(`plan:review:${analystContextData().plan}`,
               `El plan activo es ${analystContextData().plan} con ${playSteps.length} pasos dibujados y bloque ${teamBlock.toLowerCase()}.`,
               `Antes de cambiar de plan, asegúrate de que los avisos del diagnóstico están resueltos o asumidos.`),
-            { kind: "phase", value: "dual" },
+            { kind: "review", cardId: review && review.id },
             { tags: ["plan", "revision"],
               evidence: `${playSteps.length} pasos y ${analystFindings().length} avisos en el plan activo.`,
               benefit: "Confirmar que el plan que se activa es el que quieres jugar.",
-              risk: "Ninguno: solo cambia la vista de la pizarra.",
-              motor: "No altera el modelo; es una revisión visual.",
+              risk: "No cambia la táctica: abre el diagnóstico para que elijas qué aviso resolver.",
+              motor: "Abre el diagnóstico del plan activo y señala el primer aviso disponible.",
               basis: "Comparativa A/B/C" }));
         }
 
@@ -6178,7 +6428,7 @@
         }
         if (topic === "asociaciones" && q.pair && q.pair !== "any" && !tags.includes(q.pair)) return false;
         if (topic === "planes" && q.cmp && q.cmp !== "any") {
-          if (q.cmp === "review" && kind !== "phase") return false;
+          if (q.cmp === "review" && kind !== "review") return false;
           if ((q.cmp === "b" || q.cmp === "c")) {
             if (kind === "phase") return false;
             if (kind === "plan" && card.action.value !== { b: 1, c: 2 }[q.cmp]) return false;
@@ -6263,9 +6513,11 @@
           button.setAttribute("aria-selected", String(selected));
           button.tabIndex = selected ? 0 : -1;
           const remaining = pendingAdvisorIds(topic).length + unseenAdvisorCatalog(topic).length;
+          const batch = Math.min(advisorBatchSize(topic), remaining);
           button.replaceChildren(document.createTextNode(ADVISOR_TOPICS.find(item => item.id === topic)?.label || topic));
           const badge = document.createElement("small");
-          badge.textContent = String(Math.min(99, remaining));
+          badge.textContent = `${batch}${remaining > batch ? "+" : ""}`;
+          badge.title = remaining > batch ? `Tanda de ${batch}; hay más propuestas si pides otra.` : `${batch} propuestas disponibles.`;
           button.appendChild(badge);
         });
         const panel = document.getElementById("analyst-advice-list");
@@ -6275,6 +6527,10 @@
       function renderAnalystQuestion() {
         const host = document.getElementById("analyst-question");
         if (!host) return;
+        if (analystPositionTraining) {
+          host.textContent = "¿A quién preparamos para jugar en otra demarcación?";
+          return;
+        }
         const context = analystContextData();
         const questions = {
           diagnostico: `He revisado el plan ${context.plan}: ${analystFindings().length} avisos en la mesa. ¿Qué quieres resolver primero?`,
@@ -6294,7 +6550,13 @@
       function renderAnalystOptions() {
         const host = document.getElementById("analyst-options");
         if (!host) return;
+        document.querySelector(".analyst-talk")?.classList.toggle("analyst-position-mode", analystPositionTraining);
+        document.querySelector(".analyst-main")?.classList.toggle("analyst-position-mode", analystPositionTraining);
         host.replaceChildren();
+        if (analystPositionTraining) {
+          renderPositionTrainingOptions(host);
+          return;
+        }
         const groups = advisorOptions(analystTopic);
         if (analystSavedView) {
           const back = document.createElement("button");
@@ -6329,11 +6591,13 @@
             chip.setAttribute("aria-pressed", String(active));
             chip.textContent = option.t;
             chip.addEventListener("click", () => {
+              if (option.v === (q[group.group] || group.options[0].v)) return;
               q[group.group] = option.v;
               advisorApplyOptionSideEffect(analystTopic, group.group, option.v);
-              addAnalystMessage("user", `${ADVISOR_TOPICS.find(item => item.id === analystTopic)?.label} · ${option.t}`, analystTopic);
+              addAnalystMessage("user", `${group.label}: ${option.t}`, analystTopic);
               renderAnalystOptions();
               renderAnalystAdvice();
+              addAnalystMessage("assistant", analystOptionReply(analystTopic, group.label, option.t), analystTopic);
               persistAnalystChat();
             });
             chips.appendChild(chip);
@@ -6341,6 +6605,164 @@
           wrap.appendChild(chips);
           host.appendChild(wrap);
         });
+      }
+
+      function renderPositionTrainingOptions(host) {
+        host.replaceChildren();
+        const players = squad.filter(player => player.dem !== "POR");
+        const panel = document.createElement("div");
+        panel.className = "analyst-position-training";
+        if (!players.length) {
+          const empty = document.createElement("p");
+          empty.className = "analyst-position-training-note";
+          empty.textContent = "No hay jugadores de campo disponibles para asignar este trabajo.";
+          panel.appendChild(empty);
+          host.appendChild(panel);
+          return;
+        }
+        if (!players.some(player => Number(player.id) === Number(analystTrainingPlayerId))) {
+          analystTrainingPlayerId = players[0].id;
+        }
+        const playerSelect = document.createElement("select");
+        playerSelect.id = "analyst-training-player";
+        players.forEach(player => {
+          const option = document.createElement("option");
+          option.value = String(player.id);
+          option.textContent = `${player.name} · ${player.dem}`;
+          playerSelect.appendChild(option);
+        });
+        playerSelect.value = String(analystTrainingPlayerId);
+        const playerLabel = document.createElement("label");
+        playerLabel.textContent = "Jugador";
+        playerLabel.appendChild(playerSelect);
+
+        const player = players.find(item => Number(item.id) === Number(analystTrainingPlayerId)) || players[0];
+        const targetSelect = document.createElement("select");
+        targetSelect.id = "analyst-training-target";
+        const positions = [["DEF", "Defensa"], ["MED", "Centrocampo"], ["DEL", "Delantera"]]
+          .filter(([value]) => value !== player.dem);
+        const evidenceOf = target => typeof window.PCFPRO?.positionEvidenceOf === "function"
+          ? window.PCFPRO.positionEvidenceOf(player.id, target)?.kind || "unsupported"
+          : "unsupported";
+        const evidenceLabel = kind => kind === "primary" ? "natural documentada"
+          : kind === "secondary" ? "secundaria registrada" : "sin evidencia";
+        positions.forEach(([value, label]) => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = `${label} · ${evidenceLabel(evidenceOf(value))}`;
+          targetSelect.appendChild(option);
+        });
+        if (!positions.some(([value]) => value === analystTrainingTarget)) analystTrainingTarget = positions[0]?.[0] || "";
+        targetSelect.value = analystTrainingTarget;
+        const targetLabel = document.createElement("label");
+        targetLabel.textContent = "Nueva demarcación";
+        targetLabel.appendChild(targetSelect);
+
+        const status = typeof window.PCFPRO?.positionTrainingOf === "function"
+          ? window.PCFPRO.positionTrainingOf(player.id)
+          : player.positionTraining || null;
+        const note = document.createElement("p");
+        note.className = "analyst-position-training-note";
+        if (status && status.target) {
+          const targetName = { DEF: "Defensa", MED: "Centrocampo", DEL: "Delantera" }[status.target] || status.target;
+          const source = evidenceLabel(status.evidence || evidenceOf(status.target));
+          note.textContent = status.completed
+            ? `${player.name} ya ha aprendido ${targetName}; esa demarcación cuenta ahora como principal (${source}).`
+            : `Trabajo activo: ${targetName} · ${Math.round(status.progress || 0)}% · ${source}. La familiaridad reduce la penalización posicional.`;
+          const progress = document.createElement("div");
+          progress.className = "analyst-position-training-progress";
+          const fill = document.createElement("i");
+          fill.style.width = `${Math.max(0, Math.min(100, Number(status.progress) || 0))}%`;
+          progress.appendChild(fill);
+          panel.append(playerLabel, targetLabel, note, progress);
+        } else {
+          const evidence = evidenceOf(analystTrainingTarget);
+          const explanation = evidence === "secondary"
+            ? "Hay evidencia secundaria; el aprendizaje progresa con esa referencia."
+            : evidence === "primary"
+              ? "La posición natural está documentada y se puede recuperar."
+              : "No hay evidencia natural ni secundaria; el aprendizaje es más lento y no inventa datos de ficha.";
+          note.textContent = `${explanation} El progreso es gradual; al completar, pasa a ser la posición principal.`;
+          panel.append(playerLabel, targetLabel, note);
+        }
+
+        const assign = document.createElement("button");
+        assign.type = "button";
+        assign.className = "analyst-option-chip active";
+        assign.textContent = status && status.target === analystTrainingTarget && !status.completed
+          ? "Continuar entrenamiento" : "Asignar entrenamiento";
+        assign.addEventListener("click", () => {
+          const target = targetSelect.value;
+          const setter = window.PCFPRO && window.PCFPRO.startPositionTraining;
+          if (typeof setter !== "function") {
+            addAnalystMessage("assistant", "No puedo asignarlo porque no hay una carrera cargada en el motor.", analystTopic);
+            return;
+          }
+          const targetName = { DEF: "Defensa", MED: "Centrocampo", DEL: "Delantera" }[target] || target;
+          const result = setter(player.id, target);
+          if (result !== true) {
+            const reasons = {
+              "ya-es-su-posicion": `${player.name} ya tiene esa demarcación como principal.`,
+              portero: "El portero no puede reconvertirse a una posición de campo.",
+              demarcacion: "Esa demarcación no está disponible para entrenamiento."
+            };
+            addAnalystMessage("assistant", reasons[result] || "No se pudo asignar el entrenamiento.", analystTopic);
+            return;
+          }
+          player.positionTraining = typeof window.PCFPRO.positionTrainingOf === "function"
+            ? window.PCFPRO.positionTrainingOf(player.id)
+            : { target, progress: 0, completed: false };
+          addAnalystMessage("user", `Quiero preparar a ${player.name} para ${targetName}.`, analystTopic);
+          addAnalystMessage("assistant", `He asignado el trabajo de ${targetName} para ${player.name}. La familiaridad subirá jornada a jornada; cuando llegue al 100%, esa será su demarcación principal.`, analystTopic);
+          renderAnalystOptions();
+        });
+        panel.appendChild(assign);
+        const back = document.createElement("button");
+        back.type = "button";
+        back.className = "btn-top";
+        back.textContent = "Volver a la conversación";
+        back.addEventListener("click", () => {
+          analystPositionTraining = false;
+          document.getElementById("analyst-position-training")?.setAttribute("aria-pressed", "false");
+          renderAnalystQuestion();
+          renderAnalystOptions();
+        });
+        panel.appendChild(back);
+        playerSelect.addEventListener("change", () => {
+          analystTrainingPlayerId = Number(playerSelect.value);
+          renderPositionTrainingOptions(host);
+        });
+        targetSelect.addEventListener("change", () => {
+          analystTrainingTarget = targetSelect.value;
+          renderPositionTrainingOptions(host);
+        });
+        host.appendChild(panel);
+      }
+
+      /* Respuesta del entrenador a cada opción elegida: reconoce la
+         elección, dice cuántas propuestas quedan en la mesa y nombra la
+         primera — la conversación siempre avanza con el filtro. */
+      function analystOptionReply(topic, groupLabel, optionText) {
+        const cards = advisorCardSource();
+        const first = cards[0];
+        const key = `reply:${topic}:${groupLabel}:${optionText}:${cards.length}`;
+        const leads = advisorPick([
+          "De acuerdo.", "Anotado.", "Vamos a ello.", "Bien, así lo veo yo.", "Me cuadra."
+        ], key);
+        if (!cards.length) {
+          const empty = advisorPick([
+            `con «${optionText}» no me queda ninguna propuesta útil ahora mismo; cambia otra variable o pide más opciones.`,
+            `ese filtro agota lo que tengo preparado en esta situación; mueve otra pieza y miro de nuevo.`
+          ], `${key}:empty`);
+          return `${leads} ${empty}`;
+        }
+        const countText = cards.length === 1 ? "una propuesta" : `${cards.length} propuestas`;
+        const tail = advisorPick([
+          `te dejo ${countText} en la mesa — la primera es «${first.title}».`,
+          `con eso se quedan ${countText}; empezaría por «${first.title}».`,
+          `me quedan ${countText} que encajan, y la más limpia es «${first.title}».`
+        ], `${key}:tail`);
+        return `${leads} ${tail}`;
       }
 
       function advisorCardSource() {
@@ -6352,6 +6774,7 @@
       function renderAnalystAdvice() {
         const host = document.getElementById("analyst-advice-list");
         if (!host) return;
+        document.querySelector(".analyst-results")?.classList.toggle("has-selection", !!analystSelected);
         if (!analystSavedView) fillAdvisorQueue(analystTopic);
         host.replaceChildren();
         const cards = advisorCardSource();
@@ -6393,6 +6816,8 @@
             const actionKind = card.action ? card.action.kind : "none";
             hint.textContent = actionKind === "sequence" ? `${card.players?.length || card.action.mentionedIds?.length || 2} jugadores`
               : actionKind === "role" ? "Rol editable"
+                : actionKind === "retrain" ? "Entrenamiento semanal"
+                  : actionKind === "review" ? "Abrir avisos"
                 : actionKind === "none" ? "Solo lectura"
                   : "Cambio reversible";
             const open = document.createElement("button");
@@ -6400,6 +6825,10 @@
             open.className = "btn-top";
             open.dataset.advisorOpen = card.id;
             open.textContent = analystSelected === card.id ? "Seleccionada" : "Ver detalle";
+            open.addEventListener("click", event => {
+              event.stopPropagation();
+              selectAdvisorCard(card.id);
+            });
             footer.append(hint, open);
             article.append(header, title, body, footer);
             article.addEventListener("click", event => {
@@ -6428,9 +6857,19 @@
       }
 
       function selectAdvisorCard(id) {
-        analystSelected = analystSelected === id ? null : id;
+        if (analystSelected === id) return;
+        analystSelected = id;
         renderAnalystAdvice();
         renderAnalystDetail();
+        const card = advisorCardById(id);
+        if (card) {
+          const explanation = card.benefit || "Te dejo la evidencia y el efecto detallados en el panel.";
+          addAnalystMessage("assistant",
+            `${card.title}: ${explanation}`,
+            analystTopic, "PROPUESTA EXPLICADA");
+          const detail = document.getElementById("analyst-detail");
+          if (detail) detail.scrollTop = 0;
+        }
       }
 
       /* Mini-pizarra contextual (spec §06.9): solo resalta implicados. */
@@ -6536,7 +6975,12 @@
           rows.push(["Permuta", `${pa ? pa.name : "?"} ↔ ${pb ? pb.name : "?"}`, "zonas intercambiadas"]);
         } else if (a.kind === "retrain") {
           const player = squad.find(item => item.id === a.playerId);
-          rows.push(["Demarcación", player ? player.dem : "—", a.dem]);
+          const status = player && window.PCFPRO && window.PCFPRO.positionTrainingOf
+            ? window.PCFPRO.positionTrainingOf(player.id) : player && player.positionTraining;
+          const current = status && status.target
+            ? `${status.target} · ${Math.round(status.progress || 0)}%`
+            : "Sin entrenamiento asignado";
+          rows.push(["Trabajo posicional", current, `${a.dem} al completar`]);
         } else if (a.kind === "plan") {
           rows.push(["Plan activo", analystContextData().plan, ["A", "B", "C"][a.value] || "—"]);
         } else if (a.kind === "mark") {
@@ -6581,7 +7025,18 @@
           host.appendChild(empty);
           return;
         }
+        document.querySelector(".analyst-results")?.classList.add("has-selection");
         const actionKind = card.action ? card.action.kind : "none";
+        const back = document.createElement("button");
+        back.type = "button";
+        back.className = "btn-top";
+        back.textContent = "Volver a propuestas";
+        back.addEventListener("click", () => {
+          analystSelected = null;
+          renderAnalystAdvice();
+          renderAnalystDetail();
+        });
+        host.appendChild(back);
         const head = document.createElement("header");
         head.className = "analyst-detail-head";
         const title = document.createElement("h3");
@@ -6611,7 +7066,6 @@
           row.append(key, text);
           host.appendChild(row);
         });
-        host.appendChild(advisorMiniPitch(card));
         advisorDetailFields(card).forEach(([label, value]) => {
           const row = document.createElement("div");
           row.className = "analyst-detail-row";
@@ -6622,6 +7076,7 @@
           row.append(key, text);
           host.appendChild(row);
         });
+        host.appendChild(advisorMiniPitch(card));
         const compare = document.createElement("div");
         compare.className = "analyst-compare";
         const compareHead = document.createElement("b");
@@ -6711,8 +7166,14 @@
           btn.addEventListener("click", fn);
           return btn;
         };
-        const applyBtn = mk(actionKind === "sequence" ? "Añadir jugada" : actionKind === "none" ? "Anotar" : "Aplicar", "gold", () => applyAdvisorCard(card.id), "Aplica la propuesta al plan", "data-advisor-apply");
-        const boardBtn = mk("Ver en pizarra", "", () => viewAdvisorOnBoard(card.id), "Muestra la propuesta en la pizarra sin aplicarla");
+        const applyLabel = actionKind === "sequence" ? "Añadir jugada"
+          : actionKind === "retrain" ? "Asignar entrenamiento"
+            : actionKind === "none" ? "Anotar" : "Aplicar";
+        const applyBtn = mk(applyLabel, "gold", () => applyAdvisorCard(card.id),
+          actionKind === "retrain" ? "Asigna un plan de trabajo semanal en la carrera" : "Aplica la propuesta al plan", "data-advisor-apply");
+        const boardBtn = mk(actionKind === "review" ? "Abrir diagnóstico" : "Ver en pizarra", "",
+          () => viewAdvisorOnBoard(card.id),
+          actionKind === "review" ? "Abre los avisos del plan activo" : "Muestra la propuesta en la pizarra sin aplicarla");
         if (invalidReason) {
           /* T3: la incompatible nunca se aplica en silencio — botones
              apagados con el motivo en el tooltip; queda Descartar. */
@@ -6751,6 +7212,13 @@
         const card = advisorCardById(id);
         if (!card) return;
         const actionKind = card.action ? card.action.kind : "none";
+        if (actionKind === "review") {
+          const first = card.action.cardId || buildAdvisorCatalog("diagnostico").find(item => item.kind === "finding")?.id;
+          switchAnalystTopic("diagnostico");
+          if (first && advisorCardById(first)) selectAdvisorCard(first);
+          else addAnalystMessage("assistant", "He revisado el plan: no quedan avisos activos.", "diagnostico");
+          return;
+        }
         if (actionKind === "sequence") {
           const plan = makeAnalystPlan(card.action.intent, card.action.lane, card.action.mentionedIds || []);
           advisorPreview = plan ? plan.steps : null;
@@ -6774,6 +7242,8 @@
 
       function switchAnalystTopic(topic) {
         if (!ADVISOR_TOPICS.some(item => item.id === topic)) return;
+        analystPositionTraining = false;
+        document.getElementById("analyst-position-training")?.setAttribute("aria-pressed", "false");
         analystTopic = topic;
         analystSelected = null;
         analystSavedView = false;
@@ -6868,6 +7338,17 @@
           renderPitch();
           return { ok: true, result: `Cambio la vista a ${pitchPhase === "dual" ? "Dual" : pitchPhase === "defense" ? "Defensa" : "Ataque"} para que compares las posiciones.` };
         }
+        if (action.kind === "review") {
+          const findings = buildAdvisorCatalog("diagnostico").filter(card => card.kind === "finding");
+          return findings.length
+            ? {
+              ok: true,
+              result: `Abro Diagnóstico: hay ${findings.length} avisos. Te señalo «${findings[0].title}» para empezar.`,
+              nextTopic: "diagnostico",
+              nextCardId: action.cardId || findings[0].id
+            }
+            : { ok: true, result: "Reviso el plan: no encuentro avisos activos. Puedes pasar a Jugadas o comparar los planes A/B/C." };
+        }
         if (action.kind === "role") {
           const player = squad.find(item => item.id === action.playerId);
           if (!player || !PRO_ROLES[action.role]) return { ok: false, result: "El jugador ya no está disponible en este once." };
@@ -6925,18 +7406,15 @@
         if (action.kind === "retrain") {
           const player = squad.find(item => item.id === action.playerId);
           if (!player || !["DEF", "MED", "DEL"].includes(action.dem)) return { ok: false, result: "El jugador ya no está en el once." };
-          const targetX = action.dem === "DEF" ? 24 : action.dem === "MED" ? 46 : 76;
-          const targetDefX = action.dem === "DEF" ? 20 : action.dem === "MED" ? 38 : 56;
-          player.dem = action.dem;
-          player.role = suggestedRole(player);
-          player.roleName = PRO_ROLES[player.role] ? PRO_ROLES[player.role].name : player.roleName;
-          player.offX = targetX;
-          player.baseDefX = targetDefX;
+          if (!window.PCFPRO || typeof window.PCFPRO.startPositionTraining !== "function") {
+            return { ok: false, result: "La partida actual no permite asignar entrenamiento posicional." };
+          }
+          const assigned = window.PCFPRO.startPositionTraining(player.id, action.dem);
+          if (assigned !== true) return { ok: false, result: `No se pudo iniciar el entrenamiento (${assigned}).` };
+          player.positionTraining = window.PCFPRO.positionTrainingOf
+            ? window.PCFPRO.positionTrainingOf(player.id) : { target: action.dem, progress: 0, completed: false };
           selectedPlayerId = player.id;
-          renderSquad();
-          syncPlayerPanel();
-          renderPitch();
-          return { ok: true, result: `${player.name} pasa a ${action.dem === "DEL" ? "delantero" : action.dem === "DEF" ? "defensa" : "centrocampista"}; recolocar su dibujo fino queda en tu mano.` };
+          return { ok: true, result: `Asigno a ${player.name} entrenamiento para ${action.dem === "DEL" ? "delantera" : action.dem === "DEF" ? "defensa" : "centrocampo"}. Su puesto no cambia de golpe: acumula familiaridad cada jornada y la nueva posición principal se activa al completar el proceso.` };
         }
         if (action.kind === "plan") {
           const target = Math.max(0, Math.min(2, Number(action.value) || 0));
@@ -6959,7 +7437,8 @@
         advisorSetState(card.id, applied ? "aplicada" : "descartada", { sig: advisorCardSignature(card) });
         analystPending[analystTopic] = (analystPending[analystTopic] || []).filter(item => item.id !== card.id);
         analystSaved = analystSaved.filter(item => item.id !== card.id);
-        const status = applied ? "APLICADA A LA PIZARRA" : "DESCARTADA POR EL MÍSTER";
+        const status = !applied ? "DESCARTADA POR EL MÍSTER"
+          : card.action?.kind === "retrain" ? "ENTRENAMIENTO ASIGNADO" : "APLICADA A LA PIZARRA";
         const wrap = advisorPick([
           "Anotado en el plan.",
           "Queda registrado para esta táctica.",
@@ -6993,13 +7472,19 @@
       }
 
       function applyAdvisorActionFlow(card, action, resultPrefix = "") {
-        pushHistory();
+        if (!action || action.kind !== "retrain") pushHistory();
         const outcome = executeAdvisorAction(action);
         if (!outcome.ok) {
           addAnalystMessage("assistant", advisorCopy(`${card.id}:blocked`, outcome.result), analystTopic, "REVISIÓN");
           return;
         }
         recordAdvisorDecision(card, true, `${resultPrefix}${outcome.result}`);
+        if (outcome.nextTopic) {
+          switchAnalystTopic(outcome.nextTopic);
+          if (outcome.nextCardId && advisorCardById(outcome.nextCardId)) {
+            selectAdvisorCard(outcome.nextCardId);
+          }
+        }
         /* la aplicación puede invalidar o reactivar otras guardadas
            (el rol o la demarcación de un jugador clave acaba de cambiar). */
         revalidateSavedCards();
@@ -7070,9 +7555,12 @@
       function openAnalystModal() {
         const person = analystPerson();
         if (!person) return;
+        syncAnalystViewportMode();
         analystReturnFocus = document.getElementById("assistant-card");
         analystSelected = null;
         analystSavedView = false;
+        analystPositionTraining = false;
+        document.getElementById("analyst-position-training")?.setAttribute("aria-pressed", "false");
         const name = person.name || "Segundo entrenador";
         const level = analystLevel();
         const coverage = analystCoverage();
@@ -7111,6 +7599,7 @@
         photo.onerror = () => { photo.hidden = true; fallback.hidden = false; };
         if (person.photo) photo.src = person.photo;
         else photo.removeAttribute("src");
+        analystAvatar = { photo: person.photo || "", initials: fallback.textContent, name: name.toUpperCase() };
 
         renderAnalystContext();
         fillAdvisorQueue(analystTopic);
@@ -7338,6 +7827,18 @@
           openAnalystModal();
         }
       });
+      document.getElementById("analyst-position-training").addEventListener("click", () => {
+        switchAnalystTopic("roles");
+        analystPositionTraining = true;
+        analystSavedView = false;
+        analystSelected = null;
+        document.getElementById("analyst-position-training").setAttribute("aria-pressed", "true");
+        renderAnalystQuestion();
+        renderAnalystOptions();
+        renderAnalystAdvice();
+        renderAnalystDetail();
+        addAnalystMessage("assistant", "Claro. Vamos a asignarle un trabajo de posición; no le cambio el puesto de golpe. Elige al jugador y la zona que quieres que aprenda.", analystTopic, "DESARROLLO POSICIONAL");
+      });
       document.querySelectorAll("[data-advisor-topic]").forEach(button => {
         button.addEventListener("click", () => switchAnalystTopic(button.dataset.advisorTopic));
         button.addEventListener("keydown", event => {
@@ -7351,12 +7852,11 @@
         });
       });
       document.getElementById("analyst-more").addEventListener("click", () => {
+        const before = (analystPending[analystTopic] || []).length;
         fillAdvisorQueue(analystTopic, true);
         renderAnalystAdvice();
-      });
-      document.getElementById("analyst-advice-list").addEventListener("click", event => {
-        const open = event.target.closest("[data-advisor-open]");
-        if (open) selectAdvisorCard(open.dataset.advisorOpen);
+        const added = (analystPending[analystTopic] || []).length - before;
+        if (added > 0) addAnalystMessage("assistant", `Te abro ${added === 1 ? "una propuesta más" : `${added} propuestas más`} de ${ADVISOR_TOPICS.find(item => item.id === analystTopic)?.label.toLowerCase()} — elige la que mejor te encaje.`, analystTopic);
       });
       document.getElementById("analyst-saved").addEventListener("click", () => {
         analystSavedView = !analystSavedView;

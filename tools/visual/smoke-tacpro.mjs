@@ -673,6 +673,7 @@ try {
       id: button.dataset.advisorTopic,
       selected: button.getAttribute('aria-selected') === 'true',
       height: button.getBoundingClientRect().height,
+      badge: button.querySelector('small')?.textContent || '',
     })),
     advice: document.querySelectorAll('#analyst-advice-list .analyst-advice-card').length,
     adviceFont: parseFloat(getComputedStyle(document.querySelector('#analyst-advice-list .analyst-advice-card p') || document.body).fontSize),
@@ -687,6 +688,7 @@ try {
     && analystDialog.greeting > 0 && !analystDialog.freeInput,
   `analista: no lee el once, faltan opciones prefijadas o sigue el campo libre (${JSON.stringify(analystDialog)})`);
   check(analystDialog.topics.length === 10 && analystDialog.topics.every(topic => topic.height >= 34)
+    && analystDialog.topics.every(topic => /^\d+\+?$/.test(topic.badge) && Number.parseInt(topic.badge, 10) <= 7)
     && ['dual', 'asociaciones', 'planes', 'rival', 'energia'].every(id => analystDialog.topics.some(topic => topic.id === id))
     && analystDialog.advice > 0 && analystDialog.adviceFont >= 12 && analystDialog.bodyFont >= 13
     && analystDialog.actionHeight >= 30,
@@ -1371,6 +1373,9 @@ try {
       const first = (board?.analystPending?.jugadas || [])[0];
       if (!first) return { missing: true };
       document.querySelector(`#analyst-advice-list [data-advisor-open="${first.id}"]`)?.click();
+      const selectedTitle = document.querySelector('#analyst-detail .analyst-detail-head h3')?.textContent || '';
+      const explained = [...document.querySelectorAll('#analyst-chat-log .analyst-message')]
+        .some(message => message.querySelector('.analyst-message-meta')?.textContent === 'PROPUESTA EXPLICADA');
       const row = [...document.querySelectorAll('#analyst-detail .analyst-detail-row')]
         .find(item => item.querySelector('b')?.textContent === 'Cómo la puntúo');
       const shown = row?.querySelector('span')?.textContent || '';
@@ -1380,11 +1385,15 @@ try {
         value: first.score[key] || 0,
       })).sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution) || a.order - b.order);
       const expected = contributions.slice(0, 3).map(item => spec.labels[item.key][item.value]).join(' · ');
-      return { shown, expected, segments: shown.split(' · ').filter(Boolean).length, hasDigits: /\d/.test(shown) };
+      return {
+        shown, expected, segments: shown.split(' · ').filter(Boolean).length,
+        hasDigits: /\d/.test(shown), selectedTitle, expectedTitle: first.title, explained
+      };
     });
     check(!t4detail.missing && t4detail.shown.length > 8 && t4detail.segments >= 2 && !t4detail.hasDigits
+      && t4detail.selectedTitle === t4detail.expectedTitle && t4detail.explained
       && t4detail.shown === t4detail.expected,
-    `T4: la fila «Cómo la puntúo» no coincide con los criterios de mayor contribución (${JSON.stringify(t4detail)})`);
+    `T4: «Ver detalle» no abre ni explica la propuesta (${JSON.stringify(t4detail)})`);
 
     /* 3. Brazo incompatible: cirugía que saca del once a un participante
        de la primera tarjeta de secuencia. Capa 1: la combinación exacta
@@ -1728,6 +1737,48 @@ try {
       [...document.querySelectorAll('#analyst-options .analyst-option-chip')].map(chip => chip.textContent));
     check(!t6chips.some(text => ['Cambio mínimo', 'Más agresivo'].includes(text)),
       `T6: los chips decorativos min/eq/max siguen en diagnóstico (${JSON.stringify(t6chips)})`);
+    const contextOverflow = await frame.evaluate(() => {
+      const context = document.getElementById('analyst-context');
+      return context ? context.scrollWidth > context.clientWidth : true;
+    });
+    check(!contextOverflow, 'El contexto del asesor vuelve a necesitar scroll horizontal');
+
+    await frame.locator('#analyst-position-training').click();
+    const positionFormReady = await frame.evaluate(() =>
+      !!document.querySelector('#analyst-training-player')
+      && !!document.querySelector('#analyst-training-target')
+      && !!document.querySelector('.analyst-position-training button'));
+    check(positionFormReady, 'No aparece la opción táctica para entrenar una nueva demarcación');
+    if (positionFormReady) {
+      await frame.locator('.analyst-position-training button').filter({ hasText: 'Asignar entrenamiento' }).click();
+      const positionTrainingState = await frame.evaluate(() => {
+        const playerId = Number(document.querySelector('#analyst-training-player')?.value);
+        const target = document.querySelector('#analyst-training-target')?.value;
+        const status = PCFPRO.positionTrainingOf && PCFPRO.positionTrainingOf(playerId);
+        return { playerId, target, status };
+      });
+      check(positionTrainingState.status?.target === positionTrainingState.target
+        && Number(positionTrainingState.status?.progress) === 0
+        && !positionTrainingState.status?.completed,
+      `La asignación no inicia entrenamiento persistente (${JSON.stringify(positionTrainingState)})`);
+    }
+    await frame.locator('[data-advisor-topic="planes"]').click();
+    const reviewFilter = frame.locator('#analyst-options .analyst-option-chip').filter({ hasText: 'Plan actual' });
+    if (await reviewFilter.count()) await reviewFilter.click();
+    const reviewCard = frame.locator('#analyst-advice-list .analyst-advice-card').filter({ hasText: 'Revisar coherencia del plan' }).first();
+    const reviewAvailable = await reviewCard.count() > 0;
+    if (reviewAvailable) {
+      await reviewCard.locator('[data-advisor-open]').click();
+      await frame.locator('#analyst-detail button').filter({ hasText: 'Abrir diagnóstico' }).click();
+    }
+    const reviewOpened = await frame.evaluate(() => ({
+      topic: PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot]?.analystTopic,
+      chat: document.getElementById('analyst-chat-log')?.textContent || '',
+      selected: document.querySelector('.analyst-results')?.classList.contains('has-selection')
+    }));
+    check(reviewAvailable && reviewOpened.topic === 'diagnostico'
+      && /PROPUESTA EXPLICADA|revisado el plan/i.test(reviewOpened.chat),
+    `«Revisar coherencia del plan» no abre una respuesta visible (${JSON.stringify({ reviewAvailable, ...reviewOpened })})`);
 
     if (await frame.evaluate(() => document.getElementById('modal-analyst')?.classList.contains('open'))) {
       await frame.locator('[data-close="modal-analyst"]').first().click();

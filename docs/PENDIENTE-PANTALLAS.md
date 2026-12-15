@@ -9345,3 +9345,72 @@ ya copiado a `docs/SEGUNDO-ENTRENADOR/` (11 documentos). Estado: las Fases
   min/eq/max (§07.9), observabilidad agregada (§03.11) e higiene del
   árbol.
 - Todo commiteado y subido: `origin/main` en `4e2d7a9`.
+
+## Rediseño conversacional del modal del asesor (2026-12-15 noche)
+
+Queja del usuario: al elegir una opción la conversación no cambiaba, las
+cajas eran pequeñas y el chat era plano. Diagnóstico real medido: el chat
+vivía colapsado en un `<details>` al fondo (opción → mensaje oculto, el
+entrenador no contestaba nunca), y dentro del workspace el contexto (77px)
++ la nav envuelta en varias filas (95px) + el footer (41px) dejaban solo
+369px al área principal — chat real de 130px.
+
+Cambios en `tacpro.html`:
+
+- Los 10 temas pasan a una rejilla compacta de dos columnas en la barra
+  lateral bajo el perfil; no se envuelven en una nav horizontal larga.
+- `.analyst-workspace` pasa a 3 filas: contexto / main / footer. El
+  contexto se reparte en rejilla y no tiene scroll horizontal.
+- `.analyst-talk` reparte chat/respuesta en `1.25fr/.75fr` fijos — el
+  chat ya no puede ser aplastado por la caja de opciones; las opciones
+  se desplazan dentro de su zona (`.analyst-options` overflow-y).
+- Cada clic en chip produce: burbuja de usuario (verde, derecha, meta
+  "TÚ") + respuesta contextual del entrenador `analystOptionReply()`
+  (reconoce la elección, dice cuántas propuestas quedan y nombra la
+  primera). "Más propuestas" también deja respuesta.
+- Burbujas con avatar real del entrenador (`analystAvatar` = foto de
+  `analystPerson()`), esquinas asimétricas, sombra; cuando un mensaje
+  no lleva meta propio firma con el nombre real (no "SEGUNDO
+  ENTRENADOR" genérico).
+- Bugs visuales corregidos: la mini-pizarra `.advisor-mini-pitch` con
+  `aspect-ratio` desbordaba su fila de grid y el texto de evidencia se
+  pintaba encima — altura fija 168px centrada; el footer decía "1
+  elecciones" — plurales correctos.
+- Modal 880px/95vh (antes 820/92vh), resultados reparten lista/detalle
+  con más espacio para el detalle y scroll vertical visible.
+- CSS muerto detectado: `.analyst-reading*` ya no tiene elemento.
+
+El feedback posterior del usuario detectó que el contexto horizontal
+seguía siendo inaceptable, la revisión del plan parecía inerte y el
+detalle se cortaba. La corrección actual añade:
+
+- Contexto en cuatro celdas (sistema, plan, presión y transición), sin
+  scroll horizontal; rejilla adaptativa para ventanas compactas.
+- Las categorías muestran el tamaño de la tanda (máximo 7, `+` si hay
+  más para pedir) en vez de alarmar con contadores de hasta 99.
+- Handler directo de «Ver detalle», sin doble selección. Al seleccionar
+  una propuesta se actualiza el panel y el entrenador la explica en el
+  chat. El registro visible se limita a los mensajes recientes para no
+  mostrar burbujas partidas.
+- «Revisar coherencia del plan» abre Diagnóstico y selecciona un aviso;
+  si no hay avisos, el entrenador lo explica. «Abrir diagnóstico» hace
+  lo mismo sin aplicar cambios.
+- Botón «Entrenar otra demarcación» en Tácticas: asigna un trabajo
+  persistente por jugador; el progreso semanal reduce gradualmente la
+  penalización posicional y al 100% la demarcación pasa a principal.
+  Las posiciones naturales/secundarias se identifican desde `pf`/`pf2`;
+  sin evidencia se permite el aprendizaje, pero progresa más despacio.
+  Persiste en save/load y cruza el verano por clave estable. La evidencia
+  original `pf`/`pf2` se conserva; la posición aprendida se refleja como
+  principal y la original sigue visible como secundaria.
+- Las propuestas de reconversión del asesor usan el mismo entrenamiento;
+  ya no cambian el dibujo de golpe ni prometen una reversión con Deshacer.
+
+Verificación: `smoke-tacpro` PASS (0 fallos, 0 errores; selección explicada,
+badges de tanda acotados, cero overflow horizontal y revisión del plan),
+`smoke-position-training` PASS (secundaria real → familiaridad semanal →
+merma 12→0 → primaria; save/load), `smoke-tactica-general` PASS,
+`smoke-tactica-real` PASS, `smoke-pf2` PASS, `npm test` 18/18 y build OK.
+Capturas medidas a 1920×1080 y 1024×480: el contexto no desborda y el panel
+de entrenamiento compacto cabe completo. Los warnings de scripts clásicos
+y CSS runtime del build son los ya conocidos. Sin commit/push.
