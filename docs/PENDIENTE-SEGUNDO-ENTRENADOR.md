@@ -163,23 +163,42 @@ spec viva, incompatible por cirugía en dos capas, determinismo bit a
 bit, diversidad) — PASS completo; tactica-real 0/0 con control neutro
 intacto, general PASS, alineacion-ds 82/82, npm test 18/18.
 
-## T5. Cobertura del catálogo — spec §07.11 (objetivo 100/celda)
+## T5. Cobertura del catálogo — spec §07.11 (objetivo 100/celda) — **HECHA**
 
-**Pendiente:** no existe medición de cuántas combinaciones válidas y
-distintas produce el catálogo por celda nivel × perfil × familia.
+**Resultado:** medición implementada y documentada. Instrumento nuevo
+`tools/visual/audita-asesor.mjs` (medición, no smoke): 480 celdas
+(nivel 0-5 × 10 temas × formación {4-4-2, 3-5-2 por la vía real del
+puente — `autoPick` repesca el once — × presión {30/68%} × rival
+{con/sin datos}) más brazo auxiliar de energía con estrés físico ×
+preparador. Superficie `advisorAudit` extendida con `detail` (mecanismo
+real, participantes, viabilidad) y `context` (procedencia verificable).
+Análisis completo en `docs/TACTICA-COBERTURA.md`:
 
-**Qué hacer:** harness de auditoría (script `tools/`) que itere
-nivel 0-5 × temas × contextos de plantilla variados (formaciones 3/4
-defensas, presión alta/baja, con y sin datos de rival), invoque el
-catálogo vía `PCFPRO` y cuente combinaciones válidas deduplicadas por
-firma. Registrar déficits por celda sin inflar el contador.
+- Integridad limpia: 0 inviables en 480 celdas, monotonía de nivel
+  exacta, verificación cruzada intención↔medida (formación, presión,
+  rival Y nivel) en todas las celdas, 0 errores de página.
+- DÉFICITS (bloque del propio output): mecanismos reales 480/480 celdas
+  por debajo del objetivo 100 — máximo medido 15 (roles n3+); brutas
+  384/480 por debajo — solo ataque/jugadas las superan pero con densidad
+  de renombrado 44/19 combinaciones por mecanismo.
+- Hallazgos estructurales: niveles 4-5 sin apertura propia en ningún
+  tema (techo de puerta del catálogo es 3, verificado en fuente);
+  ataque con techo estructural de 3 mecanismos; las familias avanzadas
+  de nivel 3 (sobrecarga/trampa/permuta) tienen una sola combinación
+  cada una; casos mark/duty/dual donde el participante es constitutivo
+  pero colapsa a un mecanismo.
+- §07.10 confirmado: ataque repite a la estrella en 60.3% media (máx
+  61.8%, 24/48 celdas >60%) y jugadas 59.2% — el disparador del backlog
+  para la penalización de participante en T4 queda DOCUMENTADO como
+  tarea posterior propuesta (no cerrado en T5, que era medición).
+- OJO operativo descubierto: la siembra del puente RECREA el objeto
+  `state.assistant` en cada reseed — la cirugía debe releer el objeto
+  vivo (la primera versión del harness medía con una referencia
+  huérfana y la verificación cruzada lo detectó).
 
-**Archivos:** nuevo `tools/visual/audita-asesor.mjs` (o similar),
-`public/tacpro.html` (exponer catálogo crudo si hace falta en `PCFPRO`).
-
-**Aceptación:** el informe muestra por celda nº de combinaciones
-distintas por mecanismo real (no por renombrado — spec §07.8);
-deficits documentados en el propio output.
+Verificación: los 4 smokes en verde, npm test 18/18, build y diff
+--check limpios. El instrumento queda para re-medir tras cualquier
+ampliación de generadores: `node tools/visual/audita-asesor.mjs <url>`.
 
 ## T6. Alternativas conservadora/equilibrada/agresiva — spec §07.9
 
@@ -219,7 +238,10 @@ No hacer push de ninguno.
 - **Tamaño tipográfico global**: el escenario fijo 1440×900 es decisión
   del proyecto; solo cabe aumentar fuentes internas del modal si el
   usuario lo pide, sin tocar el marco.
-- **No repetir siempre a la estrella** (§07.10): verificar en T5 que la
-  medición muestra variedad de participantes; si una celda repite al
-  mismo jugador en >60% de propuestas, añadir penalización de
-  diversidad en T4.
+- **No repetir siempre a la estrella** (§07.10): MEDIDO en T5 — el
+  umbral se supera (ataque 60.3% media, 24/48 celdas >60%; jugadas
+  59.2%). Corresponde añadir penalización de concentración de
+  participante en la puntuación de T4: candidata a tarea nueva (ver
+  docs/TACTICA-COBERTURA.md §8, con el resto de trabajo posterior
+  propuesto: niveles 4-5 sin contenido, profundidad de mecanismos,
+  resolución de mark/duty/dual).

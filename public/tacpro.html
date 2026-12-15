@@ -7759,6 +7759,29 @@
               acc[kind] = (acc[kind] || 0) + 1;
               return acc;
             }, {}),
+            /* Cobertura del catálogo (T5, docs/TACTICA-COBERTURA.md):
+               detalle por tarjeta para deduplicar por mecanismo real
+               (spec §07.8 — nunca por renombrado), medir concentración
+               de participantes (spec §07.10) y contar inviables.
+               Solo lectura; lo consume tools/visual/audita-asesor.mjs. */
+            detail: catalog.map(item => ({
+              id: item.id,
+              mech: advisorMechanismKey(item),
+              parts: advisorScoreParticipants(item),
+              viable: advisorPlayerViable(item),
+              kind: item.action && item.action.kind || "none",
+              level: item.level || 0
+            })),
+            /* Procedencia del contexto vivo en el momento de la medición
+               (spec §07.3): lo que la auditoría registra por celda. */
+            context: {
+              formation: String((managerState.slots[managerState.activeSlot] || {}).formation || selectedPredefId || ""),
+              pressHeight,
+              block: teamBlock,
+              intensity: teamPressInt,
+              width: teamWidth,
+              rival: !!analystContextData().rivalStar
+            },
             evidenceSample: catalog.filter(item => item.id.includes("energy:pace") || item.id.includes("energy:rest"))
               .slice(0, 4).map(item => ({ id: item.id, evidence: item.evidence }))
           };
