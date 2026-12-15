@@ -4124,6 +4124,54 @@
         return !!(person && (person.hasTacticalAnalyst || person.specialtyId === "analista_tactico" || person.specialty === "Analista táctico"));
       }
 
+      function fitnessCoachPerson() {
+        return window.PCFPRO && window.PCFPRO.state ? window.PCFPRO.state.fitnessCoach || null : null;
+      }
+
+      /* Especialidades por área (T2, docs/TACTICA-ESPECIALIDADES.md):
+         reconciliación del spec §04.7 con los ids reales de staffdef.
+         analista_tactico cubre estructura (defensiva) y rival (analisis);
+         estratega la creación ofensiva; ayudante el desarrollo; la física
+         depende del preparador contratado — staff complementario, no el
+         segundo. motivador no tiene área de catálogo: su efecto real es
+         la moral del vestuario y fingirla aquí sería decorativo. */
+      const ADVISOR_AREA_BY_TOPIC = {
+        ataque: "ofensiva", jugadas: "ofensiva", asociaciones: "ofensiva",
+        defensa: "defensiva", dual: "defensiva",
+        energia: "fisica",
+        roles: "desarrollo",
+        rival: "analisis"
+      };
+
+      function analystCoverage() {
+        const person = analystPerson();
+        const spec = person && person.specialtyId || "";
+        const legacy = !!analystHasSpecialty();
+        return {
+          analisis: legacy,
+          defensiva: legacy,
+          ofensiva: spec === "estratega",
+          desarrollo: spec === "ayudante",
+          fisica: !!fitnessCoachPerson()
+        };
+      }
+
+      function analystAreaCovered(topic) {
+        const area = ADVISOR_AREA_BY_TOPIC[topic];
+        return !!(area && analystCoverage()[area]);
+      }
+
+      /* Nivel efectivo por tema: en el área cubierta el especialista lee
+         como si tuviera un nivel más (tope 5). Nunca cierra acceso por
+         debajo — sin cobertura el nivel es exactamente el real. */
+      function analystEffectiveLevel(topic) {
+        return Math.min(5, analystLevel() + (topic && analystAreaCovered(topic) ? 1 : 0));
+      }
+
+      function advisorIntentArea(intent) {
+        return intent === "press" || intent === "press-band" || intent === "trap" ? "defensiva" : "ofensiva";
+      }
+
       function updateAnalystStepCount() {
         const count = document.getElementById("analyst-step-count");
         const simulate = document.getElementById("analyst-simulate");
@@ -4566,9 +4614,13 @@
         }
 
         if (topic === "ataque" || topic === "jugadas") {
-          const passers = (midfield.length ? midfield : xi).slice(0, 4);
-          const finishers = (forwards.length ? forwards : runners).slice(0, 4);
-          const runOptions = runners.slice(0, 7);
+          /* Pool ampliado en área cubierta (T2 §3.3): más combinaciones
+             distintas de pasador/corredor/finalizador — variedad real, no
+             renombrado. */
+          const deepPool = analystAreaCovered(topic);
+          const passers = (midfield.length ? midfield : xi).slice(0, deepPool ? 6 : 4);
+          const finishers = (forwards.length ? forwards : runners).slice(0, deepPool ? 5 : 4);
+          const runOptions = runners.slice(0, deepPool ? 9 : 7);
           const selectedLanes = topic === "jugadas" ? lanes : lanes.filter(hasLane);
           selectedLanes.forEach(lane => passers.forEach((passer, pi) => {
             runOptions.forEach((runner, ri) => {
@@ -4592,9 +4644,10 @@
         }
 
         if (topic === "jugadas") {
-          const passersJ = (midfield.length ? midfield : xi).slice(0, 4);
-          const finishersJ = (forwards.length ? forwards : runners).slice(0, 4);
-          const runOptionsJ = runners.slice(0, 7);
+          const deepPoolJ = analystAreaCovered(topic);
+          const passersJ = (midfield.length ? midfield : xi).slice(0, deepPoolJ ? 6 : 4);
+          const finishersJ = (forwards.length ? forwards : runners).slice(0, deepPoolJ ? 5 : 4);
+          const runOptionsJ = runners.slice(0, deepPoolJ ? 9 : 7);
           passersJ.forEach((passer, pi) => {
             runOptionsJ.forEach((runner, ri) => {
               if (runner.id === passer.id) return;
@@ -4623,8 +4676,9 @@
         }
 
         if (topic === "defensa") {
+          const deepPoolD = analystAreaCovered(topic);
           const pressureLanes = lanes.filter(lane => lane.enabled || !attackLanes.some(Boolean));
-          const pressers = defenders.slice(0, 6);
+          const pressers = defenders.slice(0, deepPoolD ? 8 : 6);
           pressureLanes.forEach(lane => pressers.forEach((player, index) => {
             const key = `press:${player.id}:${lane.index}:${teamBlock}:${pressHeight}`;
             const text = batchVoice(key,
@@ -4652,7 +4706,11 @@
           });
           const rivalStar = analystContextData().rivalStar;
           const presser = defenders[0];
-          if (rivalStar && presser && analystHasSpecialty() && analystLevel() >= 3) {
+          /* La vigilancia de la estrella nace de la lectura de rival: es
+             terreno del analista (T2 §2). La puerta de nivel la pone la
+             propia tarjeta (nivel 3) con el nivel efectivo del tema —
+             el analista la ve un nivel antes por la vía del +1. */
+          if (rivalStar && presser && analystCoverage().analisis) {
             const key = `rival-focus:${rivalStar.num}:${rivalStar.ovr}:${presser.id}`;
             add(advisorCard(topic, "rival", [rivalStar.num, rivalStar.ovr, presser.id],
               `Preparar la vigilancia sobre ${rivalStar.name}`,
@@ -4669,7 +4727,7 @@
             player,
             distance: Math.hypot(getOffPos(player).x - getDefPos(player).x, (getOffPos(player).y - getDefPos(player).y) * .72)
           })).sort((a, b) => b.distance - a.distance);
-          separated.slice(0, 8).forEach(({ player, distance }, index) => {
+          separated.slice(0, analystAreaCovered(topic) ? 11 : 8).forEach(({ player, distance }, index) => {
             const key = `dual:${player.id}:${pitchPhase}`;
             add(advisorCard(topic, "phase", [player.id, Math.round(distance), pitchPhase],
               `${player.name} · comprobar ida y vuelta`,
@@ -4721,15 +4779,20 @@
                 { level: index > 5 ? 3 : 1, basis: `${player.dem} · responsabilidad` }));
             }
             /* Reconversión posicional (spec §04.5): solo a partir de datos
-               de atributos; estimación, coste de adaptación y reversión. */
-            if (analystLevel() >= 3 && player.dem !== "POR") {
-              const target = player.dem === "MED" && (Number(player.rm) || 0) >= 80 && (Number(player.rm) - Number(player.pa)) >= 6
+               de atributos; estimación, coste de adaptación y reversión.
+               T2: la puerta usa el nivel efectivo del tema y el ayudante
+               (área de desarrollo cubierta) relaja un punto los umbrales —
+               en el entreno diario detecta también los casos frontera. */
+            const deepDev = analystAreaCovered("roles");
+            if (analystEffectiveLevel("roles") >= 3 && player.dem !== "POR") {
+              const rmNeed = deepDev ? 77 : 80;
+              const target = player.dem === "MED" && (Number(player.rm) || 0) >= rmNeed && (Number(player.rm) - Number(player.pa)) >= (deepDev ? 3 : 6)
                 ? { dem: "DEL", name: "delantero" }
-                : player.dem === "MED" && (Number(player.de) || 0) >= 82 && (Number(player.ve) || 0) >= 78
+                : player.dem === "MED" && (Number(player.de) || 0) >= (deepDev ? 79 : 82) && (Number(player.ve) || 0) >= (deepDev ? 75 : 78)
                   ? { dem: "DEF", name: "lateral/carrilero" }
-                  : player.dem === "DEF" && (Number(player.pa) || 0) >= 80
+                  : player.dem === "DEF" && (Number(player.pa) || 0) >= (deepDev ? 77 : 80)
                     ? { dem: "MED", name: "medio de salida" }
-                    : player.dem === "DEL" && (Number(player.pa) || 0) >= 80 && (Number(player.rm) || 0) < 78
+                    : player.dem === "DEL" && (Number(player.pa) || 0) >= (deepDev ? 77 : 80) && (Number(player.rm) || 0) < 78
                       ? { dem: "MED", name: "mediapunta" }
                       : null;
               if (target) {
@@ -4910,7 +4973,9 @@
             const rivalPlayers = (window.PCFPRO && Array.isArray(window.PCFPRO.opponentPlayers)
               ? window.PCFPRO.opponentPlayers.filter(player => player && Number(player.id) !== 101) : [])
               .slice().sort((a, b) => (Number(b.ovr) || 0) - (Number(a.ovr) || 0));
-            const rivals = rivalPlayers.slice(0, 3);
+            /* El analista amplía la vigilancia a más referencias cuando
+               hay datos (T2 §3.3): mismas tarjetas, más objetivos reales. */
+            const rivals = rivalPlayers.slice(0, analystAreaCovered(topic) ? 5 : 3);
             const markers = xi.filter(player => player.dem === "DEF" || player.dem === "MED")
               .sort((a, b) => (Number(b.de) || 0) - (Number(a.de) || 0));
             rivals.forEach((rival, index) => {
@@ -4973,11 +5038,20 @@
         }
 
         if (topic === "energia") {
+          /* Área física (T2 §4): la lectura fina del esfuerzo existe solo
+             con preparador físico contratado — staff complementario, no la
+             especialidad del segundo. Sin él la categoría sigue accesible
+             con su lectura base; con él ganan población nueva (gestión
+             anticipada) y evidencia de las carreras reales del dibujo. */
+          const deepFit = analystAreaCovered(topic);
+          const drawnRuns = player => playSteps.filter(step => step.type === "run" && step.fromId === player.id).length;
+          const totalRuns = playSteps.filter(step => step.type === "run").length;
           const tired = xi.filter(player => Number(player.en) > 0 && Number(player.en) < 72)
             .sort((a, b) => (Number(a.en) || 0) - (Number(b.en) || 0));
           const loaded = xi.filter(player => player.duty === "Subir al Ataque" || player.duty === "Libertad Total");
           tired.slice(0, 6).forEach(player => {
             const key = `energy:rest:${player.id}:${Math.round(player.en)}`;
+            const runs = deepFit ? drawnRuns(player) : 0;
             add(advisorCard(topic, "energy", [player.id, Math.round(player.en)],
               `${player.name} · ${Math.round(Number(player.en))}% de energía`,
               batchVoice(key,
@@ -4986,7 +5060,7 @@
               { kind: "duty", playerId: player.id, value: "Quedarse Atrás" },
               { tags: ["descanso", "reparto"],
                 players: [player.id],
-                evidence: `Energía ${Math.round(Number(player.en))}% registrada en la plantilla.`,
+                evidence: `Energía ${Math.round(Number(player.en))}% registrada en la plantilla.${runs ? ` La pizarra ya le pide ${runs} ${runs === 1 ? "carrera" : "carreras"} de máximo esfuerzo.` : ""}`,
                 benefit: "Llega con más fuelle al tramo final del partido.",
                 risk: "El equipo pierde una salida ofensiva de ese carril.",
                 motor: "La responsabilidad se guarda en el modelo y modera su desgaste.",
@@ -5025,6 +5099,56 @@
                 motor: "Solo revisión visual; el cambio se decide por jugador.",
                 severity: "warning",
                 basis: "Gestión física" }));
+          }
+          if (deepFit) {
+            /* Recorrido a medida (familia exclusiva del preparador):
+               población NUEVA y disjunta de la de descanso — energía
+               72-81% con responsabilidad ofensiva (por debajo del punto
+               fresco de 85 pero aún lejos del cansado; un fresco no
+               necesita que le dosifiquen — sería ruido). El gestor fino
+               reparte antes de que el jugador llegue roto; el duty
+               «Equilibrado» modera su desgaste en el informe — consumidor
+               real. */
+            xi.filter(player => Number(player.en) >= 72 && Number(player.en) < 82
+              && (player.duty === "Subir al Ataque" || player.duty === "Libertad Total"))
+              .slice(0, 5).forEach(player => {
+                const runs = drawnRuns(player);
+                const key = `energy:pace:${player.id}:${Math.round(player.en)}:${player.duty}`;
+                add(advisorCard(topic, "energy", ["pace", player.id, Math.round(player.en)],
+                  `${player.name} · recorrido a medida`,
+                  batchVoice(key,
+                    `${player.name} llega al ${Math.round(Number(player.en))}% con «${player.duty}»${runs ? ` y la pizarra ya le dibuja ${runs} ${runs === 1 ? "carrera" : "carreras"}` : ""}.`,
+                    `Pasándole a «Equilibrado» llega entero al tramo que decide sin desmontar el dibujo.`),
+                  { kind: "duty", playerId: player.id, value: "Equilibrado" },
+                  { tags: ["reparto", "anticipación"],
+                    players: [player.id],
+                    evidence: `Energía ${Math.round(Number(player.en))}% · duty «${player.duty}» · ${runs} ${runs === 1 ? "carrera" : "carreras"} dibujadas en la pizarra.`,
+                    benefit: "Sostiene su rendimiento en la segunda parte sin perderlo del todo en ataque.",
+                    risk: "Su carril llega con menos frecuencia; el desmarque largo pesa menos.",
+                    motor: "La responsabilidad se guarda en el modelo y modera su desgaste.",
+                    level: 1,
+                    basis: "Gestión física fina" }));
+              });
+            /* Carga colectiva de la pizarra: el preparador lee el dibujo,
+               no solo el parte médico — avisa antes de que haya cansados
+               cuando las carreras dibujadas y la intensidad se suman. Sin
+               duplicar el consejo de presión por cansancio. */
+            if (totalRuns >= 6 && teamPressInt >= 2 && !(teamPressInt === 3 && tired.length >= 3)) {
+              const key = `energy:collective:${totalRuns}:${teamPressInt}`;
+              add(advisorCard(topic, "energy", ["collective", totalRuns, teamPressInt],
+                "La pizarra y la presión suman demasiado recorrido",
+                batchVoice(key,
+                  `El dibujo exige ${totalRuns} carreras ofensivas y la intensidad está en ${teamPressInt}/3 aunque nadie llegue fundido hoy.`,
+                  `Bajar un punto la intensidad recorta el gasto colectivo sin tocar ni una flecha.`),
+                { kind: "pressure", block: teamBlock, height: pressHeight, intensity: teamPressInt - 1 },
+                { tags: ["presión", "sostenibilidad", "anticipación"],
+                  evidence: `${totalRuns} carreras dibujadas en la pizarra con intensidad ${teamPressInt}/3.`,
+                  benefit: "La misma idea táctica se sostiene más minutos.",
+                  risk: "El rival sale con un paso más de margen desde atrás.",
+                  motor: "La intensidad es un canal real del informe táctico.",
+                  level: 1,
+                  basis: "Gestión física fina" }));
+            }
           }
           if (!tired.length && !loaded.length) {
             add(advisorCard(topic, "info", ["fresh"],
@@ -5084,7 +5208,9 @@
                 basis: "Jugada · sobrecarga" }));
           });
           const trappers = defenders.slice(0, 3);
-          if (trappers.length >= 2 && analystLevel() >= 3) {
+          /* La trampa se abre con el nivel efectivo del tema (T2): el
+             estratega la prepara un nivel antes en su área. */
+          if (trappers.length >= 2 && analystEffectiveLevel("jugadas") >= 3) {
             const key = `play:trap:${trappers.map(p => p.id).join("-")}`;
             add(advisorCard(topic, "combination", ["trap", ...trappers.map(p => p.id)],
               `Trampa de presión ${trappers[0].name}+${trappers[1].name}`,
@@ -5120,7 +5246,10 @@
           }
         }
 
-        const minLevel = analystLevel();
+        /* Puerta de nivel por tema (T2): en el área cubierta por la
+           especialidad el nivel efectivo sube +1 — el especialista ve
+           antes lo que otro segundo vería un nivel más arriba. */
+        const minLevel = analystEffectiveLevel(topic);
         return out.filter(card => (card.level || 0) <= minLevel);
       }
 
@@ -5299,14 +5428,19 @@
         return true;
       }
 
-      function advisorBatchSize() {
-        return Math.min(7, 2 + Math.floor(analystLevel() * .8));
+      /* Tanda por tema (T2 §3.2): usa el nivel efectivo — en el área de la
+         especialidad se muestran más alternativas por tanda sin cerrar
+         nada al resto. La capacidad de cola (24) no se infla: la amplitud
+         honesta está en el pool y la tanda, no en el almacén. */
+      function advisorBatchSize(topic) {
+        const level = topic ? analystEffectiveLevel(topic) : analystLevel();
+        return Math.min(7, 2 + Math.floor(level * .8));
       }
 
       function pendingAdvisorIds(topic) {
         const contextKey = advisorHash(advisorContextKey());
         analystPending[topic] = (analystPending[topic] || []).filter(item =>
-          item.contextKey === contextKey && (item.level || 0) <= analystLevel());
+          item.contextKey === contextKey && (item.level || 0) <= analystEffectiveLevel(topic));
         return (analystPending[topic] || []).map(item => item.id);
       }
 
@@ -5324,7 +5458,7 @@
         pendingAdvisorIds(topic);
         if (!append && analystPending[topic].length) return;
         const capacity = Math.max(0, 24 - analystPending[topic].length);
-        const next = unseenAdvisorCatalog(topic).slice(0, Math.min(capacity, advisorBatchSize()));
+        const next = unseenAdvisorCatalog(topic).slice(0, Math.min(capacity, advisorBatchSize(topic)));
         analystPending[topic].push(...next);
         next.forEach(item => {
           if (!analystSeen.includes(item.id)) analystSeen.push(item.id);
@@ -5813,10 +5947,14 @@
         if (action.kind === "sequence") {
           const plan = makeAnalystPlan(action.intent, action.lane, action.mentionedIds || []);
           if (!plan) return { ok: false, result: "Necesito un once titular para convertir esta idea en jugada." };
+          /* La coordinación de la presión aplicada también usa el nivel
+             efectivo del área de la jugada (T2): el especialista la deja
+             mejor ajustada en su terreno. */
+          const pressLevel = Math.min(5, analystLevel() + (analystCoverage()[advisorIntentArea(action.intent)] ? 1 : 0));
           if (plan.pressing) setAdvisorPressure({
             block: "Presión Alta",
-            intensity: analystLevel() >= 3 ? 3 : 2,
-            height: Math.max(pressHeight, analystLevel() >= 4 ? 68 : 62)
+            intensity: pressLevel >= 3 ? 3 : 2,
+            height: Math.max(pressHeight, pressLevel >= 4 ? 68 : 62)
           });
           playSteps.push(...plan.steps);
           setPlaysPanelActive();
@@ -6021,7 +6159,8 @@
         analystSavedView = false;
         const name = person.name || "Segundo entrenador";
         const level = analystLevel();
-        const hasSpecialty = analystHasSpecialty();
+        const coverage = analystCoverage();
+        const specId = person.specialtyId || "";
         const modalName = document.getElementById("analyst-modal-name");
         modalName.textContent = name;
         document.getElementById("analyst-modal-role").textContent = person.specialty || person.role || "Segundo entrenador";
@@ -6032,10 +6171,20 @@
           : level >= 2
             ? `Nivel ${String(level).replace(".", ",")}: ${advisorBatchSize()} propuestas por tema y más variantes de jugada.`
             : `Lectura inicial: ${advisorBatchSize()} propuestas por tema; gana detalle y opciones al subir de nivel.`;
-        if (!hasSpecialty) {
-          document.getElementById("analyst-modal-quality").textContent += " La lectura se basa en tu equipo; no invento tendencias rivales.";
-        } else {
-          document.getElementById("analyst-modal-quality").textContent += " Su especialidad añade contexto del rival cuando hay datos reales.";
+        /* Línea de especialidad honesta (T2 §5): cada cubierta anuncia solo
+           lo implementado; motivador declara su no-efecto en vez de fingir
+           profundidad táctica. */
+        document.getElementById("analyst-modal-quality").textContent += coverage.analisis
+          ? " Su especialidad afina la lectura de estructura y añade contexto del rival cuando hay datos reales."
+          : specId === "estratega"
+            ? " Su especialidad amplía las variantes ofensivas: más combinaciones de jugada en cada tanda."
+            : specId === "ayudante"
+              ? " Su ojo de entrenamiento amplía roles y reconversiones, también en casos frontera."
+              : specId === "motivador"
+                ? " Su terreno es el vestuario: la lectura táctica no cambia y no finjo profundidad donde no la hay."
+                : " La lectura se basa en tu equipo; no invento tendencias rivales.";
+        if (coverage.fisica) {
+          document.getElementById("analyst-modal-quality").textContent += " El preparador físico suma el coste de esfuerzo en Energía.";
         }
         const photo = document.getElementById("analyst-modal-photo");
         const fallback = document.getElementById("analyst-face-fallback");
@@ -6103,9 +6252,14 @@
         const receiver = mentioned.find(player => player.id !== passer.id && player.dem === "MED") || profiles.receiver;
         const overlap = mentioned.find(player => (!runner || player.id !== runner.id) && player.dem === "DEF") || profiles.overlap;
         if (!xi.length || !passer || !runner || !shooter) return null;
+        /* Tope de pasos por nivel efectivo del área de la jugada (T2 §3.1):
+           la presión se construye con más detalle si la defensiva está
+           cubierta, el ataque si lo está la ofensiva. El viejo +1 global
+           del analista queda absorbido aquí — la especialización es real
+           y el bonus deja de ser universal. */
         const level = analystLevel();
-        const hasSpecialty = analystHasSpecialty();
-        const cap = Math.min(5, (level >= 4 ? 5 : level >= 2 ? 4 : 3) + (hasSpecialty && level >= 3 ? 1 : 0));
+        const effLevel = Math.min(5, level + (analystCoverage()[advisorIntentArea(intent)] ? 1 : 0));
+        const cap = effLevel >= 4 ? 5 : effLevel >= 2 ? 4 : 3;
         const enabledLanes = attackLanes.map((enabled, index) => enabled ? index : -1).filter(index => index >= 0);
         let laneIndex = laneOverride == null
           ? (enabledLanes.find(index => index !== 1) ?? enabledLanes[0] ?? 2)
@@ -6229,10 +6383,10 @@
                 ? `${runner.name} fija la última línea para liberar a ${shooter.name}; ${passer.name} tiene el pase de entrada.`
                 : `${passer.name} inicia con ${["", "construcción asociativa", "construcción mixta", "salida directa"][teamBuild]}, ${runner.name} ataca el intervalo y ${shooter.name} termina la secuencia.`;
         let reply = advisorCopy(key, `${fact} He añadido ${selectedMoves.length} acciones a la pizarra.`);
-        if (hasSpecialty && context.rival) reply += ` El próximo rival es ${context.rival}; no atribuyo tendencias que aún no estén registradas.`;
+        if (analystCoverage().analisis && context.rival) reply += ` El próximo rival es ${context.rival}; no atribuyo tendencias que aún no estén registradas.`;
         if (level <= 1) reply += " Empiezo con una secuencia corta; al subir de nivel ampliaré apoyos y variantes.";
         else if (level >= 4) reply += " Por mi nivel puedo encadenar apoyos y una segunda solución si se cierra la primera.";
-        if (!hasSpecialty) reply += " Es una lectura del equipo; no tengo datos suficientes para afirmar debilidades del rival.";
+        if (!analystCoverage().analisis) reply += " Es una lectura del equipo; no tengo datos suficientes para afirmar debilidades del rival.";
         reply += " Puedes añadir más órdenes y simular todos los pasos acumulados.";
         return { steps: selectedMoves, reply, laneName, pressing };
       }
@@ -6890,7 +7044,30 @@
         },
         /* Superficie de diagnóstico (Fase 4): la misma lista que alimenta
            la pestaña Diagnóstico del asesor, expuesta para verificación. */
-        analystFindings() { return analystFindings(); }
+        analystFindings() { return analystFindings(); },
+        /* Medición de amplitud por especialidad (T2, harness): pool crudo
+           del catálogo para el contexto vivo — tras la puerta de nivel
+           efectivo, antes de chips y de anti-repetición. Solo lectura. */
+        advisorAudit(topic) {
+          const catalog = ADVISOR_TOPICS.some(item => item.id === topic) ? buildAdvisorCatalog(topic) : [];
+          return {
+            topic,
+            area: ADVISOR_AREA_BY_TOPIC[topic] || null,
+            covered: analystAreaCovered(topic),
+            level: analystLevel(),
+            effectiveLevel: analystEffectiveLevel(topic),
+            batch: advisorBatchSize(topic),
+            pool: catalog.length,
+            ids: catalog.map(item => item.id),
+            kinds: catalog.reduce((acc, item) => {
+              const kind = item.action && item.action.kind || "none";
+              acc[kind] = (acc[kind] || 0) + 1;
+              return acc;
+            }, {}),
+            evidenceSample: catalog.filter(item => item.id.includes("energy:pace") || item.id.includes("energy:rest"))
+              .slice(0, 4).map(item => ({ id: item.id, evidence: item.evidence }))
+          };
+        }
       };
       window.PCFPRO = pcFPro;
       document.addEventListener("click", event => {

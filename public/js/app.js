@@ -650,6 +650,18 @@
       hasRivalAnalysis: (staffFx.info_rival || 0) > 0,
       hasTacticalAnalyst: !!(assistant && assistant.spec === 'analista_tactico')
     };
+    /* Preparador físico como staff complementario del asesor (T2,
+       docs/TACTICA-ESPECIALIDADES.md §2/§6): la lectura fina del esfuerzo
+       en la categoría Energía depende de que el club tenga la plaza
+       cubierta, no de la especialidad del segundo. Se re-siembra en cada
+       carga del iframe igual que el asistente; no viaja al save. */
+    const fitnessCoach = s.staff2 && s.staff2.preparador;
+    st.fitnessCoach = fitnessCoach ? {
+      name: fitnessCoach.name || 'Preparador físico',
+      role: 'Preparador físico',
+      level: clamp(Number(L.level ? L.level('preparador') : fitnessCoach.level / 2) || 0, 0, 5),
+      photo: staffPhotoFor(fitnessCoach, 'preparador')
+    } : null;
 
     /* Geometría: la página es horizontal normalizada (x: 0 portería propia →
        1 la rival; y: 0 banda superior → 1 inferior); el juego guarda el

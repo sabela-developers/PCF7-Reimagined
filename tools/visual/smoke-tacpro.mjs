@@ -923,6 +923,124 @@ try {
   await frame.locator('#btn-sim-stop').click();
   await page.waitForTimeout(700);
 
+  /* T2 — Especialidades del segundo entrenador por área
+     (docs/TACTICA-ESPECIALIDADES.md §7): la amplitud del catálogo se mide
+     con PCFPRO.advisorAudit a igualdad de contexto, cambiando solo la
+     especialidad/preparador en vivo. Control de neutralidad: sin área
+     (motivador o sin espec) los pools son idénticos en los 10 temas. */
+  const specMeasure = await frame.evaluate(() => {
+    const audit = topic => PCFPRO.advisorAudit(topic);
+    const topics = ['diagnostico', 'ataque', 'defensa', 'dual', 'jugadas', 'roles', 'asociaciones', 'planes', 'rival', 'energia'];
+    const assistant = PCFPRO.state.assistant;
+    const original = {
+      spec: assistant.specialtyId, legacy: assistant.hasTacticalAnalyst,
+      level: assistant.level, fitness: PCFPRO.state.fitnessCoach,
+      specName: assistant.specialty,
+    };
+    const players = PCFPRO.state.players.filter(p => !p.bench).slice(0, 11);
+    const surgery = [];
+    const setSpec = (spec, level) => {
+      assistant.specialtyId = spec;
+      assistant.hasTacticalAnalyst = false;
+      assistant.specialty = '';
+      assistant.level = level;
+    };
+    const out = {};
+    /* ofensiva: estratega vs motivador a nivel 2 — la palanca robusta es
+       la puerta de nivel efectivo (las jugadas de nivel 3: sobrecarga,
+       trampa, permuta, se abren solo en el área cubierta); el widening de
+       pool depende de lo poblada que esté la plantilla y no se exige. */
+    PCFPRO.state.fitnessCoach = null;
+    setSpec('estratega', 2);
+    out.jugadasEstratega = audit('jugadas');
+    out.ataqueEstratega = audit('ataque');
+    setSpec('motivador', 2);
+    out.jugadasMotivador = audit('jugadas');
+    out.ataqueMotivador = audit('ataque');
+    /* desarrollo: ayudante vs motivador a nivel 2 */
+    setSpec('ayudante', 2);
+    out.rolesAyudante = audit('roles');
+    setSpec('motivador', 2);
+    out.rolesMotivador = audit('roles');
+    /* defensiva: analista vs motivador a nivel 1 */
+    setSpec('analista_tactico', 1);
+    out.defensaAnalista = audit('defensa');
+    setSpec('motivador', 1);
+    out.defensaMotivador = audit('defensa');
+    /* física: cirugía de contexto — dos titulares al 76-78% con duty
+       ofensivo y uno cansado al 65%; medir con y sin preparador */
+    const xi = players.filter(p => p.dem === 'MED' || p.dem === 'DEL');
+    out.tiredId = xi[2] ? xi[2].id : null;
+    [xi[0], xi[1], xi[2]].filter(Boolean).forEach((p, i) => {
+      surgery.push({ p, en: p.en, duty: p.duty });
+      if (i < 2) { p.en = 78 - i * 2; p.duty = i ? 'Libertad Total' : 'Subir al Ataque'; }
+      else { p.en = 65; }
+    });
+    setSpec('motivador', 3);
+    PCFPRO.state.fitnessCoach = null;
+    out.energiaSin = audit('energia');
+    PCFPRO.state.fitnessCoach = { name: 'Preparador Prueba', level: 3, role: 'Preparador físico' };
+    out.energiaCon = audit('energia');
+    out.otrosAccesibles = Object.fromEntries(topics.filter(t => t !== 'energia')
+      .map(t => [t, audit(t).pool]));
+    /* control de neutralidad: sin especialidad vs motivador, idéntico */
+    PCFPRO.state.fitnessCoach = null;
+    setSpec('', 3);
+    out.neutroVacio = Object.fromEntries(topics.map(t => [t, audit(t).pool]));
+    setSpec('motivador', 3);
+    out.neutroMotivador = Object.fromEntries(topics.map(t => [t, audit(t).pool]));
+    /* restaurar */
+    surgery.forEach(({ p, en, duty }) => { p.en = en; p.duty = duty; });
+    assistant.specialtyId = original.spec;
+    assistant.hasTacticalAnalyst = original.legacy;
+    assistant.specialty = original.specName;
+    assistant.level = original.level;
+    PCFPRO.state.fitnessCoach = original.fitness;
+    return out;
+  });
+  check(specMeasure.jugadasEstratega.covered && !specMeasure.jugadasMotivador.covered
+    && specMeasure.jugadasEstratega.pool > specMeasure.jugadasMotivador.pool
+    && specMeasure.jugadasEstratega.effectiveLevel === 3 && specMeasure.jugadasMotivador.effectiveLevel === 2
+    && specMeasure.jugadasEstratega.ids.some(id => id.includes('overload') || id.includes('trap') || id.includes('swap'))
+    && !specMeasure.jugadasMotivador.ids.some(id => id.includes('overload') || id.includes('trap') || id.includes('swap'))
+    && specMeasure.ataqueEstratega.batch > specMeasure.ataqueMotivador.batch,
+  `T2 ofensiva: estratega no abre las jugadas de nivel 3 ni amplía la tanda (${JSON.stringify({
+    estratega: { pool: specMeasure.jugadasEstratega.pool, eff: specMeasure.jugadasEstratega.effectiveLevel, batch: specMeasure.ataqueEstratega.batch },
+    motivador: { pool: specMeasure.jugadasMotivador.pool, eff: specMeasure.jugadasMotivador.effectiveLevel, batch: specMeasure.ataqueMotivador.batch },
+  })})`);
+  check(specMeasure.rolesAyudante.covered && specMeasure.rolesAyudante.pool > specMeasure.rolesMotivador.pool
+    && specMeasure.rolesAyudante.effectiveLevel === 3 && specMeasure.rolesMotivador.effectiveLevel === 2,
+  `T2 desarrollo: ayudante nivel 2 no abre la puerta de roles (${JSON.stringify({
+    ayudante: { pool: specMeasure.rolesAyudante.pool, eff: specMeasure.rolesAyudante.effectiveLevel },
+    motivador: { pool: specMeasure.rolesMotivador.pool, eff: specMeasure.rolesMotivador.effectiveLevel },
+  })})`);
+  check(specMeasure.defensaAnalista.covered && specMeasure.defensaAnalista.pool > specMeasure.defensaMotivador.pool,
+  `T2 defensiva: analista nivel 1 no amplía defensa (${JSON.stringify({
+    analista: { pool: specMeasure.defensaAnalista.pool, eff: specMeasure.defensaAnalista.effectiveLevel },
+    motivador: { pool: specMeasure.defensaMotivador.pool, eff: specMeasure.defensaMotivador.effectiveLevel },
+  })})`);
+  const paceCards = specMeasure.energiaCon.ids.filter(id => id.includes('energy:pace'));
+  const restCardId = `energia:energy:${specMeasure.tiredId}:65`;
+  check(specMeasure.energiaCon.covered && !specMeasure.energiaSin.covered
+    && specMeasure.energiaCon.pool > specMeasure.energiaSin.pool
+    && paceCards.length >= 2 && !specMeasure.energiaSin.ids.some(id => id.includes('energy:pace'))
+    && specMeasure.energiaCon.ids.includes(restCardId) && specMeasure.energiaSin.ids.includes(restCardId)
+    && paceCards.some(id => {
+      const sample = specMeasure.energiaCon.evidenceSample.find(item => item.id === id);
+      return sample && /duty|carrera/.test(sample.evidence);
+    }),
+  `T2 física: el preparador no amplía Energía con recorrido a medida ni evidencia rica (${JSON.stringify({
+    sin: specMeasure.energiaSin.pool, con: specMeasure.energiaCon.pool,
+    pace: paceCards.length, rest: restCardId, conIds: specMeasure.energiaCon.ids,
+    sample: specMeasure.energiaCon.evidenceSample,
+  })})`);
+  check(Object.values(specMeasure.otrosAccesibles).every(pool => pool > 0),
+  `T2 física: con preparador alguna categoría quedó inaccesible (${JSON.stringify(specMeasure.otrosAccesibles)})`);
+  check(JSON.stringify(specMeasure.neutroVacio) === JSON.stringify(specMeasure.neutroMotivador),
+  `T2 neutralidad: motivador o vacante deberían dar pools idénticos (${JSON.stringify({
+    vacio: specMeasure.neutroVacio, motivador: specMeasure.neutroMotivador,
+  })})`);
+
   /* Pantalla del manager fija 1440×900: el tablero nunca crea scroll global. */
   const metrics1920 = await frame.evaluate(() => ({
     doc: document.documentElement.scrollHeight - document.documentElement.clientHeight,

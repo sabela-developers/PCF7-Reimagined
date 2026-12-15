@@ -7,7 +7,9 @@ Ordenadas por impacto; ejecutar de arriba abajo.
 **Spec de referencia:** `docs/SEGUNDO-ENTRENADOR/` (01-09).
 **Estado actual:** fases 1-8 implementadas y verificadas (commit 4e2d7a9);
 **T1 hecha** (patrones de jugada como suceso probabilístico — ver
-`docs/TACTICA-PATRONES.md` con la medición Monte Carlo en su §7).
+`docs/TACTICA-PATRONES.md` con la medición Monte Carlo en su §7);
+**T2 hecha** (especialidades del segundo entrenador por área — ver
+`docs/TACTICA-ESPECIALIDADES.md` con la medición del harness en su §8).
 Pizarra↔motor coherentes, asesor 100% prefijado en 10 categorías, panel de
 detalle con mini-pizarra, estados guardada/descartada, no-repetición por
 `analystSeen` (tope 2000, persistente por plan).
@@ -60,28 +62,37 @@ actor correcto 43/43, gol de patrón narrado en partido real vía UI),
 smoke-tacpro, smoke-tactica-general, smoke-alineacion-ds 82/82,
 npm test 18/18, build y diff --check limpios.
 
-## T2. Especialidades del segundo entrenador — spec §04.7
+## T2. Especialidades del segundo entrenador — spec §04.7 — **HECHA**
 
-**Pendiente:** solo `analista_tactico` modula comportamiento
-(`analystHasSpecialty()` en `tacpro.html` ~4122). Las otras cuatro
-especialidades del juego no añaden profundidad en su área.
+**Resultado:** implementada y verificada end-to-end. Diseño y medición en
+`docs/TACTICA-ESPECIALIDADES.md`. Reconciliación spec ↔ ids reales:
+`estratega`→ofensiva, `analista_tactico`→defensiva+análisis,
+`ayudante`→desarrollo; el área física depende del PREPARADOR FÍSICO como
+staff complementario (`st.fitnessCoach` sembrado por el puente en
+`app.js`); `motivador` no finge profundidad táctica (su efecto real es la
+moral). Mecánicas: nivel efectivo +1 (máx 5) en el área cubierta, tanda
++1 en los temas del área, pools más amplios, evidencia más rica y la
+familia exclusiva `energia:pace` con preparador. Nada se bloquea sin
+cobertura.
 
-**Qué hacer:** mapear cada especialidad real del staff (revisar
-`public/js/staffdef.js` para los ids vigentes) a su área del catálogo:
-- Ofensivo → más/profundidad en Ataque, Jugadas, Asociaciones.
-- Defensivo → Defensa, Dual, marcajes y coberturas.
-- Preparador → Energía, costes físicos en benefit/risk.
-- Desarrollo → Roles y reconversión posicional.
-Sin bloquear categorías: la especialidad mejora calidad/detalle
-(más candidatos, mejor evidence), nunca cierra el acceso.
+Medición del harness (smoke-tacpro, sección T2, a igualdad de contexto):
+jugadas estratega n2 pool 208 vs motivador n2 173, con las familias de
+nivel 3 (sobrecarga/trampa/permuta) solo abiertas en el área cubierta
+(5 vs 0 especiales, nivel efectivo 3 vs 2, tanda de ataque 4 vs 3);
+roles ayudante n2 43 vs 11; defensa analista n1 26 vs 13; energía con
+preparador ofrece tarjetas de coste de esfuerzo exclusivas (pool 1→3 en
+el contexto de estrés del harness) con evidencia de duty y carreras, y
+el descanso base sigue accesible en ambos brazos. Neutralidad verificada:
+los pools de motivador son idénticos a los de vacante (JSON exacto) y
+todos los temas conservan pool > 0 con preparador.
 
-**Archivos:** `public/tacpro.html` (`analystHasSpecialty` → función por
-área, `buildAdvisorCatalog`, `advisorQueueLimit`), `public/js/app.js`
-(puente del staff si hace falta exponer specialtyId), smoke.
-
-**Aceptación:** con un preparador, la categoría Energía ofrece al menos
-una propuesta más o evidencia más rica que con otra especialidad, a
-igualdad de contexto; el resto de categorías sigue accesible.
+Verificación: smoke-tacpro PASS (0 fallos), smoke-tactica-real control
+neutro bit a bit intacto (atkMul=1, concedeMul=1, wear=0),
+smoke-tactica-general TODO PASS, smoke-alineacion-ds 82/82, npm test
+18/18, build y diff --check limpios. Sondeo adicional del modal: la
+línea de calidad es honesta por especialidad (estratega/ayudante/
+analista describen su área; motivador declara «no finjo profundidad
+donde no la hay»).
 
 ## T3. Estados de propuesta completos — spec §04.9
 
