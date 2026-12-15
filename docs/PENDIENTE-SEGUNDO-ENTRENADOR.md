@@ -251,15 +251,60 @@ PASS completo en dos pasadas; tactica-real 0/0 con control neutro bit a
 bit intacto, general PASS, alineacion-ds 82/82, npm test 18/18, build y
 diff --check limpios.
 
-## T7. Observabilidad agregada y balance — spec §03.11
+## T7. Observabilidad agregada y balance — spec §03.11 — **HECHA**
 
-**Pendiente parcial:** `instr` existe en `tacticalReport()`;
-`mide-tactica-real.mjs` mide brazos fijos. Falta extender la medición a
-los canales nuevos (marcaje con objetivo, repliegue, duty/support,
-patrón de jugada de T1) y confirmar que ninguna táctica domina a todas.
+**Resultado:** medición extendida y documentada en
+`docs/TACTICA-OBSERVABILIDAD.md`. Piezas:
 
-**Aceptación:** tabla Monte Carlo con brazos incluyendo las
-instrucciones nuevas; ningún brazo gana siempre; costes observables.
+- **Auditoría canal→efecto completa** del modelo rico (§2 del doc):
+  cada canal de `tactics.pro` con su consumidor real, su efecto y el
+  brazo que lo ejerce — incluidos los canales sin consumidor
+  diferencial confirmados con evidencia (el objetivo del `arrow_mark`
+  no se lee en el partido real — mismo informe bit a bit con objetivos
+  absurdos; `trapZones` sin consumidor ni en partido ni en sim;
+  `teamWidth` indirecto por geometría; `teamPressInt` modulador vacío
+  por construcción con presión neutra) y lo que la observabilidad de
+  desarrollo no expone hoy (instrucciones ignoradas, desglose numérico
+  de ajustes de equipo).
+- **Instrumento extendido** `mide-tactica-real.mjs`: seis brazos nuevos
+  que aíslan las instrucciones de fase 2-3 (repliegue, marcaje
+  individual con objetivo, duty-ataque/duty-atras, apoyo-espalda,
+  equipo-directa — geometría de fábrica + solo la instrucción del
+  brazo), constructor de blobs con `boardSlots` por la vía real, y el
+  **segundo escenario desigual** que el spec exige: sondeo determinista
+  del calendario → Jornada 33, Real Madrid (79) vs Málaga (64), misma
+  plantilla y estado base — solo cambia rival y sede. OJO: la doc
+  histórica dice Zaragoza pero el pack actual empareja J1 con Racing
+  de Santander — el instrumento imprime el rival real.
+- **Resultado Monte Carlo** (N=4000 × 14 brazos × 2 escenarios, ~100 s,
+  0 errores, 0 fallos de coherencia): **ninguna táctica domina** — la
+  evidencia cruzada es que los brazos defensivos son el fondo de la
+  tabla en el escenario de favorito (repliegue 0.000, marcaje −0.002,
+  duty-atras −0.006, muro −0.010 pts extra) y los de instrucción
+  ofensiva son el fondo en el desigual (equipo-directa +0.012,
+  apoyo-espalda/duty-ataque +0.018) mientras los defensivos trepan
+  (muro +0.042, mejor difG −0.97). Costes observables en todos los
+  brazos: forma (extremo −1.05/p), cohesión (patron-geo 55%),
+  exposición medida en goles (duty-ataque en B) o ataque cedido (muro
+  −0.152 GF en A). Razón empírica≈atkMul con desvíos 0.0004-0.006 en
+  ambos escenarios.
+- **Hallazgos de balance documentados sin retocar el motor** (T7 es
+  observabilidad): el canal duty está barato en su nicho (+4.7% ataque
+  por wear 0.02 — candidato a revisión de costes si el usuario lo
+  decide); el desacople geométrico no es perdedor en partido aislado
+  (su precio real es la reverberación crónica); espalda rinde poco con
+  los delanteros del Málaga (paceFactor honesto); la ventana de un
+  partido favorece estructuralmente a las tácticas caras — limitación
+  heredada de c2, vigente, con la medición de rachas encadenadas como
+  trabajo posterior propuesto.
+- **Auditoría determinista** (sin Monte Carlo): trampa de fuera de
+  juego cobra su condicional en las dos caras (concedeMul 0.969 con
+  línea alta, 1.024 sin ella); roles forzados erosionan cohesión de
+  verdad (10 desviados → cohesión 95).
+
+Verificación: los 4 smokes en verde, npm test 18/18, build y diff
+--check limpios. El instrumento queda como la medida permanente de la
+línea: `node tools/visual/mide-tactica-real.mjs <url> [N]`.
 
 ## T8. Higiene del árbol
 

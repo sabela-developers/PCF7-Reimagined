@@ -273,6 +273,19 @@ en  — leerlo antes de tocar el manager.
   en docs/TACTICA-COHESION.md §7.4; el brazo queda fuera de la exigencia
   binaria de significancia porque su efecto esperado es pequeño por
   construcción y se documenta con error estándar.
+  ACTUALIZADO 2026-12-15 (T7, docs/TACTICA-OBSERVABILIDAD.md): el
+  instrumento mide en DOS escenarios — el banco histórico de favorito y
+  el desplazamiento de liga al rival más fuerte del pack (sondeo
+  determinista de EVENTOS; hoy J33 Real Madrid 79 vs Málaga 64) — y
+  suma seis brazos de instrucción aislada (repliegue, marcaje con
+  objetivo, duty-ataque/duty-atras, apoyo-espalda, equipo-directa)
+  más la auditoría determinista de canales (el objetivo del marcaje no
+  se consume — invariante bit a bit —, la trampa condicional, los
+  roles forzados). OJO: el pack actual empareja la J1 con el Racing de
+  Santander, no con el Zaragoza que dice la documentación vieja — el
+  instrumento imprime el rival real en cabecera. Los chequeos de signo
+  solo se exigen en el escenario A; la razón≈atkMul en los dos. La
+  pasada completa (14 brazos × 2 escenarios × N=4000) cuesta ~2 min.
 - `node tools/visual/smoke-tactica-general.mjs` — confirma que Tácticas abre
   directamente la pizarra avanzada PCFPRO, sin selector General/Avanzadas,
   con el once real y sin scroll global.
