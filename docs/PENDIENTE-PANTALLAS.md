@@ -9413,4 +9413,5 @@ merma 12→0 → primaria; save/load), `smoke-tactica-general` PASS,
 `smoke-tactica-real` PASS, `smoke-pf2` PASS, `npm test` 18/18 y build OK.
 Capturas medidas a 1920×1080 y 1024×480: el contexto no desborda y el panel
 de entrenamiento compacto cabe completo. Los warnings de scripts clásicos
-y CSS runtime del build son los ya conocidos. Sin commit/push.
+y CSS runtime del build son los ya conocidos. Implementación subida a
+`origin/main` en `af7c8c0`.
