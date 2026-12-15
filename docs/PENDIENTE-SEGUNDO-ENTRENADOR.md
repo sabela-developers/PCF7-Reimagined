@@ -9,10 +9,13 @@ Ordenadas por impacto; ejecutar de arriba abajo.
 **T1 hecha** (patrones de jugada como suceso probabilístico — ver
 `docs/TACTICA-PATRONES.md` con la medición Monte Carlo en su §7);
 **T2 hecha** (especialidades del segundo entrenador por área — ver
-`docs/TACTICA-ESPECIALIDADES.md` con la medición del harness en su §8).
+`docs/TACTICA-ESPECIALIDADES.md` con la medición del harness en su §8);
+**T3 hecha** (estados de propuesta completos — ver `docs/TACTICA-ESTADOS.md`:
+mapa `analystCardState` con seis estados, firma de contexto por propuesta,
+regreso contextual explicado e incompatibilidad reevaluable de guardadas).
 Pizarra↔motor coherentes, asesor 100% prefijado en 10 categorías, panel de
-detalle con mini-pizarra, estados guardada/descartada, no-repetición por
-`analystSeen` (tope 2000, persistente por plan).
+detalle con mini-pizarra, ciclo de vida completo de propuestas persistente
+por plan.
 
 **Reglas duras (no negociables):**
 - El dibujo de fábrica (plan sin tocar) debe seguir produciendo un informe
@@ -94,25 +97,43 @@ línea de calidad es honesta por especialidad (estratega/ayudante/
 analista describen su área; motivador declara «no finjo profundidad
 donde no la hay»).
 
-## T3. Estados de propuesta completos — spec §04.9
+## T3. Estados de propuesta completos — spec §04.9 — **HECHA**
 
-**Pendiente:** existen nueva/guardada/aplicada/descartada. Faltan:
-- **Mostrada** registrada como estado propio (hoy `analystSeen` mezcla
-  "vista en cola" con "rechazada implícita").
-- **Rechazada por incompatibilidad**: cuando el contexto cambia y una
-  propuesta guardada deja de tener sentido, debe marcarse como tal con
-  explicación, no reaparecer ni aplicarse en silencio.
-- Regla de repetición con cambio de contexto: una descartada puede
-  volver solo si la firma de contexto cambió materialmente (spec §09:
-  "salvo que cambie materialmente el contexto").
+**Resultado:** implementada y verificada end-to-end. Diseño completo en
+`docs/TACTICA-ESTADOS.md`. `analystSeen` (lista plana que mezclaba
+mostradas, aplicadas y descartadas) queda sustituido por el mapa
+`analystCardState` id → `{state, sig?, reason?, seq}` con los seis
+estados del spec; `analystSeen` se serializa derivado solo por
+compatibilidad. Piezas:
 
-**Archivos:** `public/tacpro.html` (`analystSaved`, `analystDismissed`,
-`fillAdvisorQueue`, firma de contexto por propuesta — hoy
-`contextKey` global por tema).
+- **Firma de contexto por propuesta** (`advisorCardSignature`): solo lo
+  que motiva cada tarjeta (jugador clave con dem/rol/duty + cubos de
+  atributos, titulares, energía en cubos, sistema, rival, ajuste…). Se
+  archiva al decidir y **sobrevive al ciclo mostrada**: una descartada
+  no reaparece en la situación en que se descartó aunque el usuario no
+  la decidiera en un regreso intermedio.
+- **Regreso contextual** (spec §09 sesión 7): si la firma difiere, la
+  combinación puede volver — marcada «VUELVE · CONTEXTO NUEVO» con causa
+  prefijada del diff de firmas y anuncio único en el chat al abrir.
+- **Incompatibilidad de guardadas**: ancla de rol/demarcación en las
+  tarjetas de jugador clave; `revalidateSavedCards()` al abrir el modal,
+  al entrar en Guardadas y tras cada aplicación. La incompatible se
+  muestra atenuada con motivo prefijado («X ya no juega con el rol…»),
+  botones apagados y guardia interna en `applyAdvisorCard` — nunca se
+  aplica ni desaparece en silencio; reversible si la causa desaparece.
+- **Mostradas no decididas** pueden reaparecer (el spec solo prohíbe
+  repetir descartadas) — red de seguridad de «no perder por cerrar».
+- **Migración legado**: saves pre-T3 importan `analystSeen` como
+  `descartada`+`legacy` con `sig: null` — bloqueo heredado permanente,
+  exactamente el comportamiento que el usuario vivía.
 
-**Aceptación:** guardar una propuesta, cambiar el rol del jugador clave
-y reabrir: la guardada aparece como inaplicable con motivo; una
-descartada solo vuelve si el contexto relevante cambió.
+Verificación (smoke-tacpro sección T3): guardada que se vuelve
+inaplicable con motivo al cambiar el rol del jugador clave y se
+reactiva al revertir; descartada bloqueada en la misma situación y
+regreso marcado con causa tras cirugía de contexto; control de save
+legado migrado sin romper; el mapa de estados sobrevive a save/load
+real. Control neutro bit a bit intacto, los 4 smokes en verde,
+npm test 18/18, build y diff --check limpios.
 
 ## T4. Puntuación explicable de propuestas — spec §07.7
 

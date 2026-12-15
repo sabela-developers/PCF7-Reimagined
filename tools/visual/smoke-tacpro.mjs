@@ -732,6 +732,7 @@ try {
     cards: document.querySelectorAll('#analyst-advice-list .analyst-advice-card').length,
     ids: [...document.querySelectorAll('#analyst-advice-list [data-advisor-open]')].map(button => button.dataset.advisorOpen),
   }));
+  const appliedAttackId = await frame.locator('#analyst-advice-list [data-advisor-open]').first().getAttribute('data-advisor-open');
   await frame.locator('#analyst-advice-list [data-advisor-open]').first().click();
   await frame.locator('#analyst-detail [data-advisor-apply]').click();
   const lowAfter = await frame.evaluate(() => ({
@@ -740,15 +741,20 @@ try {
   }));
   const lowDelta = lowAfter.steps - lowBefore.steps;
   await frame.locator('#analyst-more').click();
-  const nonRepeat = await frame.evaluate(previous => {
+  /* T3: la no-repetición exacta es sobre DECIDIDAS (aplicada/descartada)
+     con el mismo contexto — las mostradas no decididas pueden reaparecer
+     tras una purga de contexto sin violar el spec §04.9 (no se pierden
+     propuestas). Lo que nunca vale es duplicar en cola ni resucitar la
+     combinación aplicada mientras su firma no cambie. */
+  const nonRepeat = await frame.evaluate(appliedId => {
     const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
     const current = (board?.analystPending?.ataque || []).map(item => item.id);
     return {
       unique: new Set(current).size === current.length,
-      oldNotResurfaced: !current.some(id => previous.includes(id)),
+      appliedNotResurfaced: !current.includes(appliedId),
       hasShownHistory: Array.isArray(board?.analystSeen) && board.analystSeen.length > 0,
     };
-  }, lowBefore.ids);
+  }, appliedAttackId);
   await frame.evaluate(() => { PCFPRO.state.assistant.level = 5; });
   await frame.locator('[data-advisor-topic="defensa"]').click();
   const highBefore = await frame.evaluate(() => ({
@@ -782,7 +788,7 @@ try {
   check(analystPlans.pressure >= 2 && analystPlans.height >= .6,
     `analista: la orden de presión no llega a los ajustes tácticos (${JSON.stringify(analystPlans)})`);
   check(analystPlans.chat.some(item => item.role === 'assistant') && analystPlans.topicHistory
-    && nonRepeat.unique && nonRepeat.oldNotResurfaced && nonRepeat.hasShownHistory,
+    && nonRepeat.unique && nonRepeat.appliedNotResurfaced && nonRepeat.hasShownHistory,
   `analista: consejo repetido o conversación sin tema/persistencia (${JSON.stringify({ analystPlans, nonRepeat })})`);
   await frame.locator('[data-advisor-topic="roles"]').click();
   const roleProposal = await frame.evaluate(() => {
@@ -1041,6 +1047,228 @@ try {
     vacio: specMeasure.neutroVacio, motivador: specMeasure.neutroMotivador,
   })})`);
 
+  /* T3 — Estados de propuesta completos (docs/TACTICA-ESTADOS.md §7):
+     guardada que se vuelve inaplicable con motivo al cambiar el contexto
+     del jugador clave (y se reactiva al revertir), descartada que solo
+     regresa cuando la firma de contexto cambia materialmente, y control
+     de migración de save legado sin analystCardState. */
+  const t3 = { failures: 0 };
+  const t3Level = await frame.evaluate(() => {
+    const level = PCFPRO.state.assistant?.level ?? 0;
+    PCFPRO.state.assistant.level = 5;
+    return level;
+  });
+  const t3SurgeryRole = async (playerId, excludeRoles) => frame.evaluate(({ playerId, excludeRoles }) => {
+    const player = PCFPRO.state.players.find(item => item.id === playerId);
+    if (!player) return null;
+    const byDem = { DEF: ['SAL', 'MAR', 'CAR'], MED: ['PIV', 'ORG', 'TOD', 'ENG'], DEL: ['CAZ', 'EXA', 'EXI', 'F9', 'OBJ'], POR: ['POR'] };
+    const original = { role: player.role, dem: player.dem, duty: player.duty, roleName: player.roleName };
+    const next = (byDem[player.dem] || []).find(role => role !== player.role && !excludeRoles.includes(role));
+    if (!next) return null;
+    player.role = next;
+    player.roleName = PCFPRO.ROLES[next] ? PCFPRO.ROLES[next].name : next;
+    return { original, next };
+  }, { playerId, excludeRoles });
+  const t3Restore = async (playerId, original) => frame.evaluate(({ playerId, original }) => {
+    const player = PCFPRO.state.players.find(item => item.id === playerId);
+    if (player && original) {
+      player.role = original.role;
+      player.roleName = original.roleName;
+      player.dem = original.dem;
+      player.duty = original.duty;
+    }
+  }, { playerId, original });
+  const t3CloseModal = async () => {
+    await frame.locator('[data-close="modal-analyst"]').first().click();
+    await frame.waitForFunction(() => !document.getElementById('modal-analyst')?.classList.contains('open'));
+  };
+  try {
+    /* — Guardar una tarjeta de rol vía UI — */
+    await frame.locator('#assistant-card').click();
+    await frame.waitForFunction(() => document.querySelector('#modal-analyst')?.classList.contains('open'));
+    await frame.locator('[data-advisor-topic="roles"]').click();
+    await frame.waitForTimeout(250);
+    const savedPick = await frame.evaluate(() => {
+      const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
+      const card = (board?.analystPending?.roles || []).find(item => item.action?.kind === 'role');
+      return card ? { id: card.id, playerId: card.action.playerId, role: card.action.role } : null;
+    });
+    check(!!savedPick, 'T3: no hay tarjeta de rol en la cola para guardar');
+    if (savedPick) {
+      await frame.locator(`#analyst-advice-list [data-advisor-open="${savedPick.id}"]`).first().click();
+      await frame.locator('#analyst-detail .analyst-detail-actions button', { hasText: 'Guardar' }).first().click();
+      const afterSave = await frame.evaluate(() => ({
+        saved: PCFPRO.advisorSavedIds(),
+        states: PCFPRO.advisorCardStates(),
+      }));
+      check(afterSave.saved.includes(savedPick.id) && afterSave.states[savedPick.id]?.state === 'guardada',
+        `T3: la tarjeta no queda guardada con estado propio (${JSON.stringify({ id: savedPick.id, saved: afterSave.saved, state: afterSave.states[savedPick.id] })})`);
+
+      /* — Cirugía: cambiar el rol del jugador clave y reabrir — */
+      const surgeryA = await t3SurgeryRole(savedPick.playerId, [savedPick.role]);
+      check(!!surgeryA, 'T3: la cirugía de rol no encontró alternativa');
+      await t3CloseModal();
+      await frame.locator('#assistant-card').click();
+      await frame.waitForFunction(() => document.querySelector('#modal-analyst')?.classList.contains('open'));
+      await frame.locator('#analyst-saved').click();
+      await frame.waitForTimeout(200);
+      const incompatDom = await frame.evaluate(id => {
+        const card = [...document.querySelectorAll('#analyst-advice-list .analyst-advice-card')]
+          .find(item => item.querySelector('[data-advisor-open]')?.dataset.advisorOpen === id);
+        return card ? {
+          incompatible: card.classList.contains('is-incompatible'),
+          label: card.querySelector('header span:last-child')?.textContent || '',
+        } : null;
+      }, savedPick.id);
+      check(incompatDom && incompatDom.incompatible && incompatDom.label === 'INAPLICABLE',
+        `T3: la guardada no se muestra inaplicable tras cambiar el rol (${JSON.stringify(incompatDom)})`);
+      await frame.locator(`#analyst-advice-list [data-advisor-open="${savedPick.id}"]`).first().click();
+      const incompatDetail = await frame.evaluate(() => ({
+        stateRow: [...document.querySelectorAll('#analyst-detail .analyst-detail-row')]
+          .map(row => row.textContent).find(text => text.includes('ya no aplica')) || '',
+        applyDisabled: document.querySelector('#analyst-detail [data-advisor-apply]')?.disabled,
+        reason: (() => {
+          const id = document.querySelector('#analyst-detail [data-advisor-apply]')?.dataset.advisorApply;
+          return id ? PCFPRO.advisorInvalidReason(id) : null;
+        })(),
+        states: PCFPRO.advisorCardStates(),
+      }));
+      check(incompatDetail.stateRow.length > 10 && /rol|demarcación/.test(incompatDetail.stateRow)
+        && incompatDetail.applyDisabled === true
+        && incompatDetail.reason?.key === 'role'
+        && incompatDetail.states[savedPick.id]?.state === 'incompatible',
+      `T3: detalle sin motivo de incompatibilidad o aplicar activo (${JSON.stringify(incompatDetail)})`);
+
+      /* — Reactivación honesta: revertir la cirugía devuelve la guardada — */
+      if (surgeryA) await t3Restore(savedPick.playerId, surgeryA.original);
+      await frame.locator('#analyst-saved').click();
+      await frame.waitForTimeout(150);
+      await frame.locator('#analyst-saved').click();
+      await frame.waitForTimeout(200);
+      const reactivated = await frame.evaluate(id => {
+        const card = [...document.querySelectorAll('#analyst-advice-list .analyst-advice-card')]
+          .find(item => item.querySelector('[data-advisor-open]')?.dataset.advisorOpen === id);
+        return {
+          stillIncompatible: card ? card.classList.contains('is-incompatible') : null,
+          state: PCFPRO.advisorCardStates()[id]?.state || null,
+        };
+      }, savedPick.id);
+      check(reactivated.stillIncompatible === false && reactivated.state === 'guardada',
+        `T3: la guardada no se reactiva al revertir el contexto (${JSON.stringify(reactivated)})`);
+
+      /* — Limpieza: descartarla desde el detalle — */
+      await frame.locator(`#analyst-advice-list [data-advisor-open="${savedPick.id}"]`).first().click();
+      await frame.locator('#analyst-detail .analyst-detail-actions button', { hasText: 'Descartar' }).first().click();
+    }
+
+    /* — Descartada: misma firma bloquea, firma cambiada deja volver — */
+    await frame.locator('[data-advisor-topic="roles"]').click();
+    await frame.waitForTimeout(250);
+    const dismissPick = await frame.evaluate(excludeId => {
+      const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
+      const card = (board?.analystPending?.roles || []).find(item => item.action?.kind === 'role' && item.id !== excludeId);
+      return card ? { id: card.id, playerId: card.action.playerId, role: card.action.role } : null;
+    }, savedPick ? savedPick.id : '');
+    check(!!dismissPick, 'T3: no hay segunda tarjeta de rol para el brazo de descarte');
+    let surgeryB = null;
+    if (dismissPick) {
+      await frame.locator(`#analyst-advice-list [data-advisor-open="${dismissPick.id}"]`).first().click();
+      await frame.locator('#analyst-detail .analyst-detail-actions button', { hasText: 'Descartar' }).first().click();
+      const afterDismiss = await frame.evaluate(id => ({
+        entry: PCFPRO.advisorCardStates()[id] || null,
+        unseen: PCFPRO.advisorUnseen('roles'),
+        id,
+      }), dismissPick.id);
+      check(afterDismiss.entry?.state === 'descartada' && afterDismiss.entry?.sig && typeof afterDismiss.entry.sig === 'object'
+        && !afterDismiss.unseen.includes(dismissPick.id) && afterDismiss.unseen.length > 0,
+      `T3: la descartada no queda bloqueada en la misma situación (${JSON.stringify({
+        state: afterDismiss.entry?.state, sig: !!afterDismiss.entry?.sig,
+        enUnseen: afterDismiss.unseen.includes(dismissPick.id), pool: afterDismiss.unseen.length,
+      })})`);
+
+      /* cambio material de contexto: el jugador clave cambia de rol — la
+         misma combinación puede volver, marcada como regreso con causa */
+      surgeryB = await t3SurgeryRole(dismissPick.playerId, [dismissPick.role]);
+      check(!!surgeryB, 'T3: la cirugía de contexto del descarte no encontró alternativa');
+      const unblocked = await frame.evaluate(id => ({
+        unseen: PCFPRO.advisorUnseen('roles'),
+        id,
+      }), dismissPick.id);
+      check(unblocked.unseen.includes(dismissPick.id),
+        'T3: la descartada no vuelve a ser admisible tras cambiar el contexto relevante');
+      /* rellenar cola: purgada por el propio cambio de contexto, la tarjeta
+         debe entrar con marca de regreso y causa prefijada */
+      await frame.locator('[data-advisor-topic="ataque"]').click();
+      await frame.waitForTimeout(150);
+      await frame.locator('[data-advisor-topic="roles"]').click();
+      await frame.waitForTimeout(250);
+      for (let i = 0; i < 5; i++) {
+        const found = await frame.evaluate(id =>
+          (PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot]?.analystPending?.roles || [])
+            .some(item => item.id === id), dismissPick.id);
+        if (found) break;
+        const more = frame.locator('#analyst-more');
+        if (await more.isDisabled()) break;
+        await more.click();
+        await frame.waitForTimeout(120);
+      }
+      const returningCheck = await frame.evaluate(id => {
+        const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
+        const pending = board?.analystPending?.roles || [];
+        const card = pending.find(item => item.id === id);
+        const dom = [...document.querySelectorAll('#analyst-advice-list .analyst-advice-card')]
+          .find(item => item.querySelector('[data-advisor-open]')?.dataset.advisorOpen === id);
+        return {
+          inQueue: !!card,
+          returning: card?.returning === true,
+          cause: card?.returnCause || '',
+          domLabel: dom ? dom.querySelector('header span:last-child')?.textContent || '' : '',
+          unique: new Set(pending.map(item => item.id)).size === pending.length,
+        };
+      }, dismissPick.id);
+      check(returningCheck.inQueue && returningCheck.returning && returningCheck.cause.length > 4
+        && returningCheck.domLabel.includes('VUELVE') && returningCheck.unique,
+      `T3: el regreso no entra marcado con causa o se duplica en cola (${JSON.stringify(returningCheck)})`);
+
+      /* — Control de save legado: snapshot sin analystCardState —
+         las pendientes se vacían en la copia inyectada para que
+         advisorUnseen mida solo el bloqueo heredado, no la cola viva. */
+      const legacy = await frame.evaluate(id => {
+        const active = PCFPRO.state.activeSlot;
+        const snap = PCFPRO.snapshot();
+        delete snap.boardSlots[active].analystCardState;
+        snap.boardSlots[active].analystPending = {};
+        if (!snap.boardSlots[active].analystSeen.includes(id)) snap.boardSlots[active].analystSeen.push(id);
+        snap.boardSlots[active].analystSeen.push('tema:legado:sintetica');
+        PCFPRO.applyManagerSeed();
+        return {
+          entry: PCFPRO.advisorCardStates()[id] || null,
+          synthetic: PCFPRO.advisorCardStates()['tema:legado:sintetica'] || null,
+          unseen: PCFPRO.advisorUnseen('roles'),
+          id,
+          alive: !!PCFPRO.state.players.length,
+        };
+      }, dismissPick.id);
+      check(legacy.alive && legacy.entry?.state === 'descartada' && legacy.entry?.legacy === true
+        && legacy.synthetic?.state === 'descartada' && legacy.synthetic?.legacy === true,
+      `T3: la migración de save legado no importa como descartada heredada (${JSON.stringify({ entry: legacy.entry, synthetic: legacy.synthetic })})`);
+      check(!legacy.unseen.includes(dismissPick.id),
+        'T3: el bloqueo heredado legado debe ser permanente aunque el contexto cambie');
+      if (surgeryB) await t3Restore(dismissPick.playerId, surgeryB.original);
+    }
+    if (await frame.evaluate(() => document.getElementById('modal-analyst')?.classList.contains('open'))) {
+      await t3CloseModal();
+    }
+  } catch (error) {
+    fails.push(`T3 harness: ${error.message}`);
+    try {
+      if (await frame.evaluate(() => document.getElementById('modal-analyst')?.classList.contains('open'))) {
+        await t3CloseModal();
+      }
+    } catch { /* cierre best-effort: el fallo primario ya quedó registrado */ }
+  }
+  await frame.evaluate(level => { PCFPRO.state.assistant.level = level; }, t3Level);
+
   /* Pantalla del manager fija 1440×900: el tablero nunca crea scroll global. */
   const metrics1920 = await frame.evaluate(() => ({
     doc: document.documentElement.scrollHeight - document.documentElement.clientHeight,
@@ -1112,6 +1340,8 @@ try {
       boardSlot0: pro.boardSlots?.[0],
       roles: pro.roles || {},
       advisorSeen: pro.boardSlots?.[0]?.analystSeen?.length || 0,
+      advisorStateKeys: Object.keys(pro.boardSlots?.[0]?.analystCardState || {}).length,
+      advisorStateValues: Object.values(pro.boardSlots?.[0]?.analystCardState || {}).map(entry => entry.state),
       advisorPendingTopics: Object.keys(pro.boardSlots?.[0]?.analystPending || {}),
       advisorChatTopics: [...new Set((pro.boardSlots?.[0]?.analystChat || []).map(item => item.topic).filter(Boolean))],
       roleKeys: Object.keys(pro.roles || {}).length,
@@ -1133,6 +1363,10 @@ try {
     && loaded.advisorChatTopics.includes('ataque') && loaded.advisorChatTopics.includes('defensa'),
   `analista: temas y control anti-repetición no sobreviven a save/load (${JSON.stringify({
     seen: loaded.advisorSeen, topics: loaded.advisorPendingTopics, chat: loaded.advisorChatTopics,
+  })})`);
+  check(loaded.advisorStateKeys > 0 && loaded.advisorStateValues.includes('descartada'),
+  `T3: el mapa de estados por propuesta no sobrevive a save/load (${JSON.stringify({
+    keys: loaded.advisorStateKeys, values: loaded.advisorStateValues,
   })})`);
   check(loaded.roleKeys > 0, 'los roles no sobreviven a save/load');
   check(loaded.active === savedAndTakers.active, 'el plan activo no sobrevive a save/load');

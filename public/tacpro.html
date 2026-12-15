@@ -1276,6 +1276,11 @@
     }
     .analyst-advice-card[data-severity="warning"] { border-left-color: #e9ae58; }
     .analyst-advice-card[data-severity="critical"] { border-left-color: #e76f72; }
+    /* T3: la guardada incompatible se muestra atenuada — visible con su
+       motivo, nunca desaparece en silencio (docs/TACTICA-ESTADOS.md §5). */
+    .analyst-advice-card.is-incompatible { opacity: .55; border-left-color: #7c8aa0; border-style: dashed; }
+    .analyst-advice-card.is-incompatible h3,
+    .analyst-advice-card.is-incompatible p { color: #9fb0c6; }
     .analyst-advice-card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #9fb4d0; font: 700 12px/1.1 var(--font-tech); }
     .analyst-advice-card h3 { margin: 0; color: #fff; font: 700 21px/1.1 var(--font-sport); }
     .analyst-advice-card p { margin: 0; color: #c5d2e5; font-size: 17px; line-height: 1.42; }
@@ -2631,7 +2636,13 @@
       let simTimer = null;
       let playSteps = [];
       let analystChat = [];
-      let analystSeen = [];
+      /* Estados de propuesta (T3, docs/TACTICA-ESTADOS.md): mapa
+         id → { state, sig?, reason?, seq }. Los seis estados del spec
+         §04.9; "nueva" es la ausencia de registro. analystSeen deja de
+         ser fuente de verdad: se serializa derivado del mapa solo por
+         compatibilidad con saves y harness anteriores. */
+      let analystCardState = {};
+      let analystStateSeq = 0;
       let analystPending = {};
       let analystTopic = "diagnostico";
       let analystQuery = {};
@@ -2693,7 +2704,7 @@
           playSteps: JSON.parse(JSON.stringify(playSteps)),
           trapZones: JSON.parse(JSON.stringify(trapZones)),
           analystChat: JSON.parse(JSON.stringify(analystChat)),
-          analystSeen: JSON.parse(JSON.stringify(analystSeen)),
+          analystCardState: JSON.parse(JSON.stringify(analystCardState)),
           analystPending: JSON.parse(JSON.stringify(analystPending)),
           analystSaved: JSON.parse(JSON.stringify(analystSaved)),
           analystTopic,
@@ -2713,7 +2724,7 @@
         playSteps = JSON.parse(JSON.stringify(snap.playSteps || []));
         trapZones = JSON.parse(JSON.stringify(snap.trapZones || []));
         analystChat = JSON.parse(JSON.stringify(snap.analystChat || []));
-        analystSeen = JSON.parse(JSON.stringify(snap.analystSeen || []));
+        analystCardState = JSON.parse(JSON.stringify(snap.analystCardState || {}));
         analystPending = JSON.parse(JSON.stringify(snap.analystPending || {}));
         analystSaved = JSON.parse(JSON.stringify(snap.analystSaved || []));
         analystTopic = snap.analystTopic || "diagnostico";
@@ -4178,7 +4189,7 @@
         const saved = document.getElementById("analyst-saved");
         if (!count || !simulate) return;
         const userChoices = analystChat.filter(item => item.role === "user").length;
-        count.textContent = `${playSteps.length} pasos · ${analystSeen.length} propuestas vistas · ${userChoices} elecciones`;
+        count.textContent = `${playSteps.length} pasos · ${Object.keys(analystCardState).length} propuestas vistas · ${userChoices} elecciones`;
         if (saved) {
           saved.textContent = analystSavedView ? "← Propuestas" : `Guardadas (${analystSaved.length})`;
           saved.classList.toggle("gold", analystSavedView);
@@ -4355,6 +4366,7 @@
           severity: options.severity || "normal",
           level: options.level || 0,
           basis: options.basis || "Lectura del equipo",
+          anchor: advisorAnchorFor(action),
           contextKey: advisorHash(advisorContextKey())
         };
       }
@@ -4578,6 +4590,267 @@
         return `${advisorPick(starts, key)} ${fact} ${advisorPick(reasons, `${key}:reason`)}`;
       }
 
+      /* ————— Estados de propuesta (T3, docs/TACTICA-ESTADOS.md) —————
+         Ciclo de vida del spec §04.9: nueva (sin registro) → mostrada →
+         guardada/aplicada/descartada, con incompatibilidad reevaluable
+         de las guardadas y regreso contextual de las decididas. */
+
+      function advisorSetState(id, state, extra = {}) {
+        analystCardState[id] = { state, seq: ++analystStateSeq, ...extra };
+        const keys = Object.keys(analystCardState);
+        if (keys.length > 2000) {
+          const entries = keys.map(key => [key, analystCardState[key]]);
+          const bySeq = (a, b) => a[1].seq - b[1].seq;
+          const shown = entries.filter(([, entry]) => entry.state === "mostrada").sort(bySeq);
+          const decided = entries.filter(([, entry]) => entry.state === "aplicada" || entry.state === "descartada").sort(bySeq);
+          /* nunca se purga una guardada/incompatible viva: primero las
+             mostradas más viejas, después las decisiones más viejas. */
+          shown.concat(decided).slice(0, keys.length - 2000).forEach(([key]) => { delete analystCardState[key]; });
+        }
+      }
+
+      function advisorBucket(value, size) {
+        return String(Math.round((Number(value) || 0) / size));
+      }
+
+      function advisorPlayerBits(id) {
+        const player = squad.find(item => item.id === id);
+        if (!player || player.bench) return `${id}:out`;
+        return `${id}:xi:${player.dem}:${player.role}:${player.duty}`;
+      }
+
+      function advisorAttrBits(ids) {
+        return ids.map(id => {
+          const player = squad.find(item => item.id === id);
+          if (!player || player.bench) return "out";
+          return [player.pa, player.de, player.rm, player.ve].map(value => advisorBucket(value, 4)).join("/");
+        }).join(",");
+      }
+
+      /* Firma del contexto RELEVANTE de cada propuesta — no la global:
+         solo lo que la motiva. Se archiva en la decisión y se compara
+         con la viva al regenerarse la combinación; si difiere, el
+         contexto cambió materialmente y la tarjeta puede volver. */
+      function advisorCardSignature(card) {
+        const a = card.action || { kind: "none" };
+        const sig = {};
+        if (a.kind === "role" || a.kind === "retrain" || a.kind === "duty") {
+          sig.jugador = advisorPlayerBits(a.playerId);
+          sig.atributos = advisorAttrBits([a.playerId]);
+          if (card.topic === "energia") {
+            const player = squad.find(item => item.id === a.playerId);
+            sig.energia = advisorBucket(player ? player.en : 0, 5);
+          }
+        } else if (a.kind === "sequence") {
+          const ids = Array.isArray(a.mentionedIds) ? a.mentionedIds : [];
+          sig.jugadores = ids.map(id => advisorPlayerBits(id)).join(",");
+          sig.atributos = advisorAttrBits(ids);
+          const manager = window.PCFPRO && window.PCFPRO.state || {};
+          const slot = manager.slots && manager.slots[Number(manager.activeSlot) || 0] || {};
+          sig.sistema = String(slot.formation || selectedPredefId);
+        } else if (a.kind === "swap") {
+          sig.jugadores = [a.playerId, a.otherId].map(id => advisorPlayerBits(id)).join(",");
+        } else if (a.kind === "mark") {
+          sig.jugador = advisorPlayerBits(a.playerId);
+        } else if (a.kind === "pressure") {
+          const xi = starters();
+          sig.titulares = xi.map(player => player.id).join(",");
+          const avg = xi.length ? xi.reduce((sum, player) => sum + (Number(player.en) || 0), 0) / xi.length : 0;
+          sig.energia = advisorBucket(avg, 5);
+          sig.ajuste = `${teamBlock}:${advisorBucket(pressHeight, 5)}:${teamPressInt}`;
+        } else if (a.kind === "lane") {
+          sig.ajuste = attackLanes.map(on => on ? 1 : 0).join("");
+        } else if (a.kind === "width") {
+          sig.ajuste = String(teamWidth);
+        } else if (a.kind === "transition") {
+          sig.ajuste = teamTransition;
+        } else if (a.kind === "plan") {
+          const manager = window.PCFPRO && window.PCFPRO.state || {};
+          const board = manager.boardSlots && manager.boardSlots[a.value] || {};
+          const slot = manager.slots && manager.slots[a.value] || {};
+          sig.plan = `${manager.activeSlot}:${slot.formation || ""}:${board.teamBlock || ""}:${(board.playSteps || []).length}`;
+        } else if (a.kind === "phase" && a.playerId != null) {
+          sig.jugador = advisorPlayerBits(a.playerId);
+        }
+        if (card.topic === "rival" && sig.rival == null) {
+          sig.rival = analystContextData().rival || "sin-rival";
+        }
+        if (!Object.keys(sig).length) sig.f = "f";
+        return sig;
+      }
+
+      function advisorSigDiff(before, after) {
+        if (!before || typeof before !== "object") return [];
+        const keys = new Set([...Object.keys(before), ...Object.keys(after || {})]);
+        return [...keys].filter(key => String(before[key]) !== String((after || {})[key]));
+      }
+
+      const ADVISOR_RETURN_CAUSES = {
+        titulares: "cambiaron los titulares",
+        jugador: "cambió el once en los puestos de la jugada",
+        jugadores: "cambió el once en los puestos de la jugada",
+        atributos: "cambiaron los atributos que la sustentaban",
+        energia: "cambió la energía del grupo",
+        ajuste: "cambiaste tú mismo ese ajuste desde entonces",
+        sistema: "cambiaste de sistema",
+        rival: "el próximo rival ya es otro",
+        plan: "los planes guardados cambiaron"
+      };
+
+      function advisorReturnCause(before, after) {
+        const diff = advisorSigDiff(before, after);
+        const key = diff.find(item => ADVISOR_RETURN_CAUSES[item]);
+        return key ? ADVISOR_RETURN_CAUSES[key] : "el contexto ya no es el mismo";
+      }
+
+      /* Bloqueo de cola: guardadas presentes (no duplicar) y cualquier
+         tarjeta con firma de decisión archivada que siga coincidiendo —
+         la firma sobrevive al ciclo mostrada (spec §04.9: una descartada
+         no vuelve en la misma situación aunque el usuario no la decidiera
+         en su regreso). sig null = legado pre-T3, bloqueo heredado
+         permanente (no sabemos el contexto de aquella decisión; se
+         conserva el comportamiento que el usuario vivía). */
+      function advisorBlockedFromQueue(card) {
+        if (analystSaved.some(item => item.id === card.id)) return true;
+        const entry = analystCardState[card.id];
+        if (!entry) return false;
+        if (entry.sig != null) {
+          return advisorSigDiff(entry.sig, advisorCardSignature(card)).length === 0;
+        }
+        if (entry.state === "aplicada" || entry.state === "descartada") return true;
+        return false;
+      }
+
+      const ADVISOR_ROLES_BY_DEM = {
+        POR: ["POR", "LIB"], DEF: ["MAR", "SAL", "CAR"],
+        MED: ["PIV", "TOD", "ORG", "ENG"], DEL: ["EXA", "EXI", "OBJ", "CAZ", "F9"]
+      };
+
+      function advisorPlayerInXi(id) {
+        const player = squad.find(item => item.id === id);
+        return player && !player.bench ? player : null;
+      }
+
+      /* Ancla contextual de las tarjetas con jugador clave: su cuerpo y
+         su evidencia describen la lectura de ESTE rol/demarcación/duty;
+         si el jugador deja de ser el de la lectura, la guardada no puede
+         aplicarse como si nada. */
+      function advisorAnchorFor(action) {
+        if (!action || action.playerId == null) return null;
+        if (action.kind !== "role" && action.kind !== "duty" && action.kind !== "retrain") return null;
+        const player = squad.find(item => item.id === action.playerId);
+        if (!player) return null;
+        return {
+          playerId: player.id,
+          role: player.role,
+          dem: player.dem,
+          duty: player.duty,
+          enBucket: Math.round((Number(player.en) || 0) / 5)
+        };
+      }
+
+      /* Revalidación de guardadas: null si la propuesta sigue aplicable
+         o {key, name?} con la clave de motivo prefijada. Nunca invalida
+         por mejoras del contexto — solo por pérdida de sentido. */
+      function advisorCardInvalidReason(card) {
+        const a = card.action || { kind: "none" };
+        const nameOf = id => {
+          const player = squad.find(item => item.id === id);
+          return player ? player.name : "";
+        };
+        if (card.kind === "finding") {
+          return analystFindings().some(item => item.id === card.id) ? null : { key: "solved" };
+        }
+        if (a.kind === "role") {
+          const player = squad.find(item => item.id === a.playerId);
+          if (!advisorPlayerInXi(a.playerId)) return { key: "gone", name: nameOf(a.playerId) || card.title };
+          if (player.role === a.role) return { key: "done" };
+          if (!(ADVISOR_ROLES_BY_DEM[player.dem] || []).includes(a.role)) return { key: "role", name: player.name };
+          if (card.anchor && (card.anchor.role !== player.role || card.anchor.dem !== player.dem)) return { key: "role", name: player.name };
+          return null;
+        }
+        if (a.kind === "duty") {
+          const player = squad.find(item => item.id === a.playerId);
+          if (!advisorPlayerInXi(a.playerId)) return { key: "gone", name: nameOf(a.playerId) || card.title };
+          if (player.duty === a.value) return { key: "done" };
+          if (card.topic === "energia" && card.anchor) {
+            const energy = Number(player.en) || 0;
+            if (a.value === "Quedarse Atrás" && energy >= 72) return { key: "energy", name: player.name };
+            if (a.value === "Equilibrado" && (energy >= 82 || energy < 72)) return { key: "energy", name: player.name };
+          }
+          return null;
+        }
+        if (a.kind === "retrain") {
+          const player = squad.find(item => item.id === a.playerId);
+          if (!advisorPlayerInXi(a.playerId)) return { key: "gone", name: nameOf(a.playerId) || card.title };
+          if (player.dem === a.dem) return { key: "done" };
+          if (card.anchor && card.anchor.dem !== player.dem) return { key: "role", name: player.name };
+          return null;
+        }
+        if (a.kind === "sequence" || a.kind === "swap") {
+          const ids = a.kind === "swap" ? [a.playerId, a.otherId] : (Array.isArray(a.mentionedIds) ? a.mentionedIds : []);
+          const missing = ids.find(id => !advisorPlayerInXi(id));
+          if (missing != null) return { key: "gone", name: nameOf(missing) || card.title };
+          if (a.rivalName && analystContextData().rival !== a.rivalName) return { key: "rival" };
+          return null;
+        }
+        if (a.kind === "mark") {
+          if (!advisorPlayerInXi(a.playerId)) return { key: "gone", name: nameOf(a.playerId) || card.title };
+          if (a.rivalName && analystContextData().rival !== a.rivalName) return { key: "rival" };
+          return null;
+        }
+        if (a.kind === "pressure") {
+          const sameBlock = (a.block || teamBlock) === teamBlock;
+          const sameHeight = Math.abs((a.height ?? pressHeight) - pressHeight) < 1;
+          const sameIntensity = (a.intensity ?? teamPressInt) === teamPressInt;
+          return sameBlock && sameHeight && sameIntensity ? { key: "done" } : null;
+        }
+        if (a.kind === "lane") {
+          const lanes = [false, false, false];
+          lanes[Math.max(0, Math.min(2, Number(a.lane) || 0))] = true;
+          return lanes.every((on, index) => on === !!attackLanes[index]) ? { key: "done" } : null;
+        }
+        if (a.kind === "width") {
+          return Math.max(1, Math.min(3, Number(a.value) || 2)) === teamWidth ? { key: "done" } : null;
+        }
+        if (a.kind === "transition") {
+          return teamTransition === a.value ? { key: "done" } : null;
+        }
+        if (a.kind === "plan") {
+          const manager = window.PCFPRO && window.PCFPRO.state || {};
+          return (Number(manager.activeSlot) || 0) === (Number(a.value) || 0) ? { key: "done" } : null;
+        }
+        return null;
+      }
+
+      function advisorInvalidText(reason) {
+        if (!reason) return "";
+        const name = reason.name || "El jugador clave";
+        if (reason.key === "gone") return `${name} ya no está en el once titular: la idea nació de su concurso.`;
+        if (reason.key === "role") return `${name} ya no juega con el rol o la demarcación que motivó la lectura.`;
+        if (reason.key === "done") return "El cambio ya está en la pizarra: aplicarlo de nuevo no sumaría nada.";
+        if (reason.key === "energy") return `${name} ya no está en la energía que motivó la propuesta.`;
+        if (reason.key === "rival") return "El próximo rival ya es otro: esta preparación era para aquel partido.";
+        if (reason.key === "solved") return "Ese aviso ya no está en la mesa: la situación que lo motivó se resolvió.";
+        return "El contexto que la motivó ya no es el mismo.";
+      }
+
+      /* Revalidación de la carpeta (spec §04.9): al abrir el modal, al
+         entrar en Guardadas y tras cada aplicación. La incompatibilidad
+         se reevalúa — si la causa desaparece, la tarjeta vuelve a estar
+         disponible; nunca desaparece ni se aplica en silencio. */
+      function revalidateSavedCards() {
+        analystSaved.forEach(card => {
+          const reason = advisorCardInvalidReason(card);
+          const entry = analystCardState[card.id];
+          if (reason) {
+            advisorSetState(card.id, "incompatible", { reason: reason.key });
+          } else if (!entry || entry.state === "incompatible") {
+            advisorSetState(card.id, "guardada");
+          }
+        });
+      }
+
       function buildAdvisorCatalog(topic) {
         const xi = starters().filter(player => player.dem !== "POR");
         const ranked = (list, metric) => list.slice().sort((a, b) => (Number(b[metric]) || 0) - (Number(a[metric]) || 0));
@@ -4717,7 +4990,7 @@
               batchVoice(key,
                 `Es la referencia de mayor valoración del rival (${rivalStar.ovr}); ${presser.name} puede iniciar la presión cuando reciba.`,
                 `Es un dato de plantilla, no una debilidad observada. Coordina la ayuda para no abrir el pasillo central.`),
-              { kind: "sequence", intent: "press", lane: 1, mentionedIds: [presser.id] },
+              { kind: "sequence", intent: "press", lane: 1, mentionedIds: [presser.id], rivalName: analystContextData().rival || "" },
               { level: 3, basis: "Informe rival · dato real" }));
           }
         }
@@ -4988,7 +5261,7 @@
                 batchVoice(key,
                   `${rival.name} es ${index === 0 ? "la principal referencia" : "de las referencias"} de ${context.rival} (valoración ${rival.ovr}); ${marker.name} puede tomar la referencia al saltar.`,
                   `Es un dato de plantilla rival, no una tendencia observada: coordina la ayuda del compañero cercano.`),
-                { kind: "mark", playerId: marker.id, oppIndex, mentionedIds: [marker.id] },
+                { kind: "mark", playerId: marker.id, oppIndex, mentionedIds: [marker.id], rivalName: context.rival },
                 { tags: ["marcaje", "estrella", "emparejamiento"],
                   players: [marker.id],
                   evidence: `${rival.name} figura con valoración ${rival.ovr} en la plantilla de ${context.rival}.`,
@@ -5008,7 +5281,7 @@
                 batchVoice(key,
                   `Contra ${context.rival}, el primer ensayo puede buscar a ${runner.name} por ${lane.name} antes de complicar el dibujo.`,
                   `Sin tendencias registradas del rival, la idea se apoya en tus atributos: VEL ${Math.round(Number(runner.ve) || 0)}.`),
-                { kind: "sequence", intent: "counter", lane: lane.index, mentionedIds: [runner.id] },
+                { kind: "sequence", intent: "counter", lane: lane.index, mentionedIds: [runner.id], rivalName: context.rival },
                 { tags: ["ataque", lane.name, "espacio"],
                   players: [runner.id],
                   evidence: `No hay debilidad rival observada; la apuesta es por tu velocidad.`,
@@ -5445,8 +5718,9 @@
       }
 
       function unseenAdvisorCatalog(topic) {
-        const blocked = new Set([...analystSeen, ...pendingAdvisorIds(topic)]);
-        return buildAdvisorCatalog(topic).filter(item => !blocked.has(item.id) && advisorFilter(topic, item));
+        const pending = new Set(pendingAdvisorIds(topic));
+        return buildAdvisorCatalog(topic).filter(item =>
+          !pending.has(item.id) && !advisorBlockedFromQueue(item) && advisorFilter(topic, item));
       }
 
       function advisorTopicPoolSize(topic) {
@@ -5460,10 +5734,23 @@
         const capacity = Math.max(0, 24 - analystPending[topic].length);
         const next = unseenAdvisorCatalog(topic).slice(0, Math.min(capacity, advisorBatchSize(topic)));
         analystPending[topic].push(...next);
+        /* Ciclo de vida T3: entrar en cola marca "mostrada" — nunca una
+           decisión, pero la firma archivada de la última decisión se
+           conserva en la entrada para que el bloqueo siga reconociendo
+           la situación en que se descartó. Una decidida cuya firma ya no
+           coincide regresa marcada con la causa prefijada del cambio
+           (spec §09 sesión 7): el asesor explica qué cambió, no la
+           presenta como nueva. */
         next.forEach(item => {
-          if (!analystSeen.includes(item.id)) analystSeen.push(item.id);
+          const entry = analystCardState[item.id];
+          const keepSig = entry && entry.sig != null ? entry.sig : null;
+          if (entry && (entry.state === "aplicada" || entry.state === "descartada") && keepSig) {
+            item.returning = true;
+            item.returnFrom = entry.state;
+            item.returnCause = advisorReturnCause(entry.sig, advisorCardSignature(item));
+          }
+          advisorSetState(item.id, "mostrada", keepSig ? { sig: keepSig } : {});
         });
-        analystSeen = analystSeen.slice(-2000);
       }
 
       function renderAnalystTopics() {
@@ -5576,8 +5863,14 @@
           host.appendChild(empty);
         } else {
           cards.forEach(card => {
+            /* T3: en la vista Guardadas la tarjeta incompatible se muestra
+               como tal — atenuada y etiquetada, nunca desaparece en
+               silencio; en la cola, un regreso contextual va etiquetado
+               para no presentarse como novedad. */
+            const invalid = analystSavedView ? advisorCardInvalidReason(card) : null;
             const article = document.createElement("article");
-            article.className = "analyst-advice-card" + (analystSelected === card.id ? " is-selected" : "");
+            article.className = "analyst-advice-card" + (analystSelected === card.id ? " is-selected" : "")
+              + (invalid ? " is-incompatible" : "");
             article.dataset.severity = card.severity || "normal";
             article.tabIndex = 0;
             article.setAttribute("role", "button");
@@ -5586,7 +5879,9 @@
             const tag = document.createElement("span");
             tag.textContent = card.kind === "finding" ? "AVISO · REVISAR" : `${card.basis || "LECTURA"} · NIVEL ${card.level || 0}`;
             const rank = document.createElement("span");
-            rank.textContent = card.severity === "critical" ? "PRIORIDAD" : card.severity === "warning" ? "ATENCIÓN" : "PROPUESTA";
+            rank.textContent = invalid ? "INAPLICABLE"
+              : card.returning ? "VUELVE · CONTEXTO NUEVO"
+                : card.severity === "critical" ? "PRIORIDAD" : card.severity === "warning" ? "ATENCIÓN" : "PROPUESTA";
             header.append(tag, rank);
             const title = document.createElement("h3");
             title.textContent = card.title;
@@ -5793,6 +6088,25 @@
         sev.textContent = card.severity === "critical" ? "Prioridad" : card.severity === "warning" ? "Atención" : "Propuesta";
         head.append(title, sev);
         host.appendChild(head);
+        /* T3: el detalle abre con el estado cuando no es el natural —
+           motivo de incompatibilidad de una guardada o causa del regreso
+           contextual de una decidida (spec §09: explicar qué cambió). */
+        const invalidReason = analystSaved.some(item => item.id === card.id) ? advisorCardInvalidReason(card) : null;
+        const stateRows = [];
+        if (invalidReason) stateRows.push(["Por qué ya no aplica", advisorInvalidText(invalidReason)]);
+        else if (card.returning && card.returnCause) {
+          stateRows.push(["Por qué regresa", `${card.returnFrom === "aplicada" ? "La aplicaste en su momento" : "La descartaste en su momento"}; vuelve porque ${card.returnCause}.`]);
+        }
+        stateRows.forEach(([label, value]) => {
+          const row = document.createElement("div");
+          row.className = "analyst-detail-row analyst-detail-row--state";
+          const key = document.createElement("b");
+          key.textContent = label;
+          const text = document.createElement("span");
+          text.textContent = value;
+          row.append(key, text);
+          host.appendChild(row);
+        });
         host.appendChild(advisorMiniPitch(card));
         advisorDetailFields(card).forEach(([label, value]) => {
           const row = document.createElement("div");
@@ -5841,9 +6155,19 @@
           btn.addEventListener("click", fn);
           return btn;
         };
+        const applyBtn = mk(actionKind === "sequence" ? "Añadir jugada" : actionKind === "none" ? "Anotar" : "Aplicar", "gold", () => applyAdvisorCard(card.id), "Aplica la propuesta al plan", "data-advisor-apply");
+        const boardBtn = mk("Ver en pizarra", "", () => viewAdvisorOnBoard(card.id), "Muestra la propuesta en la pizarra sin aplicarla");
+        if (invalidReason) {
+          /* T3: la incompatible nunca se aplica en silencio — botones
+             apagados con el motivo en el tooltip; queda Descartar. */
+          applyBtn.disabled = true;
+          applyBtn.title = advisorInvalidText(invalidReason);
+          boardBtn.disabled = true;
+          boardBtn.title = advisorInvalidText(invalidReason);
+        }
         actions.append(
-          mk(actionKind === "sequence" ? "Añadir jugada" : actionKind === "none" ? "Anotar" : "Aplicar", "gold", () => applyAdvisorCard(card.id), "Aplica la propuesta al plan", "data-advisor-apply"),
-          mk("Ver en pizarra", "", () => viewAdvisorOnBoard(card.id), "Muestra la propuesta en la pizarra sin aplicarla"),
+          applyBtn,
+          boardBtn,
           mk("Guardar", "", () => saveAdvisorCard(card.id), "Conserva la propuesta para después"),
           mk("Descartar", "analyst-dismiss", () => dismissAdvisorCard(card.id), "Oculta la propuesta y registra la decisión")
         );
@@ -5858,6 +6182,7 @@
           analystSaved.push(card);
           analystSaved = analystSaved.slice(-24);
         }
+        advisorSetState(card.id, "guardada");
         addAnalystMessage("assistant", advisorCopy(`saved:${card.id}`, `Guardo «${card.title}» en tu carpeta; puedes recuperarla desde el botón Guardadas.`), analystTopic, "GUARDADA PARA DESPUÉS");
         analystSelected = null;
         renderAnalystAdvice();
@@ -6073,8 +6398,9 @@
       }
 
       function recordAdvisorDecision(card, applied, result = "") {
-        if (!analystSeen.includes(card.id)) analystSeen.push(card.id);
-        analystSeen = analystSeen.slice(-2000);
+        /* T3: la decisión archiva la firma del contexto relevante — solo
+           así el regreso sabe si la situación sigue siendo la misma. */
+        advisorSetState(card.id, applied ? "aplicada" : "descartada", { sig: advisorCardSignature(card) });
         analystPending[analystTopic] = (analystPending[analystTopic] || []).filter(item => item.id !== card.id);
         analystSaved = analystSaved.filter(item => item.id !== card.id);
         const status = applied ? "APLICADA A LA PIZARRA" : "DESCARTADA POR EL MÍSTER";
@@ -6082,8 +6408,8 @@
           "Anotado en el plan.",
           "Queda registrado para esta táctica.",
           "Lo incorporo a la conversación del equipo.",
-          "Tomo nota; no volveré a ofrecer esta misma combinación."
-        ], `${card.id}:${analystSeen.length}`);
+          "Tomo nota; no volveré a ofrecer esta misma combinación mientras nada cambie."
+        ], `${card.id}:${Object.keys(analystCardState).length}`);
         const detail = applied ? result : `Dejo fuera «${card.title}» y paso a otra alternativa del tema.`;
         addAnalystMessage("assistant", `${wrap} ${detail}`, analystTopic, status);
         if (analystSelected === card.id) analystSelected = null;
@@ -6098,6 +6424,19 @@
       function applyAdvisorCard(id) {
         const card = advisorCardById(id);
         if (!card) return;
+        /* T3: una guardada incompatible nunca se aplica en silencio,
+           ni siquiera por una vía distinta del botón deshabilitado. */
+        if (analystSaved.some(item => item.id === card.id)) {
+          const invalid = advisorCardInvalidReason(card);
+          if (invalid) {
+            advisorSetState(card.id, "incompatible", { reason: invalid.key });
+            addAnalystMessage("assistant", advisorCopy(`${card.id}:incompatible`, advisorInvalidText(invalid)), analystTopic, "INAPLICABLE");
+            renderAnalystAdvice();
+            renderAnalystDetail();
+            persistAnalystChat();
+            return;
+          }
+        }
         pushHistory();
         const outcome = executeAdvisorAction(card.action);
         if (!outcome.ok) {
@@ -6105,6 +6444,9 @@
           return;
         }
         recordAdvisorDecision(card, true, outcome.result);
+        /* la aplicación puede invalidar o reactivar otras guardadas
+           (el rol o la demarcación de un jugador clave acaba de cambiar). */
+        revalidateSavedCards();
       }
 
       function dismissAdvisorCard(id) {
@@ -6198,6 +6540,9 @@
 
         renderAnalystContext();
         fillAdvisorQueue(analystTopic);
+        /* T3: al abrir se reevalúa la carpeta — la incompatibilidad se
+           muestra al entrar, nunca se descubre al aplicar. */
+        revalidateSavedCards();
         renderAnalystQuestion();
         renderAnalystOptions();
         renderAnalystTopics();
@@ -6206,6 +6551,14 @@
         renderAnalystChat();
         if (!analystChat.some(item => (item.topic || "diagnostico") === analystTopic)) {
           addAnalystMessage("assistant", analystOpeningLine(analystTopic), analystTopic, "LECTURA INICIAL");
+        }
+        /* T3 (spec §09 sesión 7): un regreso contextual se anuncia una
+           sola vez — la primera tarjeta regresada aún no anunciada de la
+           cola viva; nunca por tanda, para que no se convierta en spam. */
+        const returningCard = (analystPending[analystTopic] || []).find(item => item.returning && !item.returnAnnounced);
+        if (returningCard) {
+          returningCard.returnAnnounced = true;
+          addAnalystMessage("assistant", `«${returningCard.title}» vuelve a la mesa: ${returningCard.returnCause}. Revísala con los datos de hoy si quieres.`, analystTopic, "VUELVE CON CONTEXTO NUEVO");
         }
         updateAnalystStepCount();
         persistAnalystChat();
@@ -6434,6 +6787,9 @@
       document.getElementById("analyst-saved").addEventListener("click", () => {
         analystSavedView = !analystSavedView;
         analystSelected = null;
+        /* T3: entrar en la carpeta reevalúa cada guardada contra el
+           contexto vivo — la incompatible se muestra con su motivo. */
+        if (analystSavedView) revalidateSavedCards();
         renderAnalystOptions();
         renderAnalystAdvice();
         renderAnalystDetail();
@@ -6811,7 +7167,30 @@
           analystChat = Array.isArray(board.analystChat)
             ? board.analystChat.filter(item => item && (item.role === "assistant" || item.role === "user") && typeof item.text === "string").slice(-36)
             : [];
-          analystSeen = Array.isArray(board.analystSeen) ? board.analystSeen.filter(id => typeof id === "string").slice(-2000) : [];
+          /* Estados de propuesta (T3): el mapa es la fuente de verdad.
+             Migración legado pre-T3 (docs/TACTICA-ESTADOS.md §6): las ids
+             del viejo analystSeen se importan como descartadas con
+             sig null — bloqueo heredado permanente, porque no sabemos en
+             qué contexto se decidieron y así se conserva exactamente el
+             comportamiento que el usuario vivía. */
+          analystCardState = {};
+          if (board.analystCardState && typeof board.analystCardState === "object" && !Array.isArray(board.analystCardState)) {
+            Object.entries(board.analystCardState).slice(-2000).forEach(([id, entry]) => {
+              if (!entry || typeof entry.state !== "string") return;
+              analystCardState[id] = {
+                state: entry.state,
+                seq: Number(entry.seq) || 0,
+                ...(entry.sig && typeof entry.sig === "object" ? { sig: entry.sig } : {}),
+                ...(typeof entry.reason === "string" ? { reason: entry.reason } : {}),
+                ...(entry.legacy ? { legacy: true } : {})
+              };
+            });
+          } else if (Array.isArray(board.analystSeen)) {
+            board.analystSeen.filter(id => typeof id === "string").slice(-2000).forEach(id => {
+              analystCardState[id] = { state: "descartada", sig: null, legacy: true, seq: 0 };
+            });
+          }
+          analystStateSeq = Object.values(analystCardState).reduce((max, entry) => Math.max(max, Number(entry.seq) || 0), analystStateSeq);
           analystPending = board.analystPending && typeof board.analystPending === "object" && !Array.isArray(board.analystPending)
             ? clone(board.analystPending) : {};
           analystSaved = Array.isArray(board.analystSaved)
@@ -7027,7 +7406,11 @@
             playSteps: clone(playSteps),
             trapZones: clone(trapZones),
             analystChat: clone(analystChat.slice(-36)),
-            analystSeen: clone(analystSeen.slice(-2000)),
+            /* T3: el mapa de estados viaja como fuente de verdad;
+               analystSeen se sigue escribiendo derivado (las ids
+               registradas) por compatibilidad con saves y harness. */
+            analystCardState: clone(analystCardState),
+            analystSeen: clone(Object.keys(analystCardState).slice(-2000)),
             analystPending: clone(analystPending),
             analystSaved: clone(analystSaved.slice(0, 24)),
             analystQuery: clone(analystQuery),
@@ -7067,6 +7450,22 @@
             evidenceSample: catalog.filter(item => item.id.includes("energy:pace") || item.id.includes("energy:rest"))
               .slice(0, 4).map(item => ({ id: item.id, evidence: item.evidence }))
           };
+        },
+        /* Superficie de diagnóstico de estados (T3, harness): la cola
+           admisible tras el bloqueo contextual, el mapa de estados vivo
+           y la carpeta — solo lectura. */
+        advisorUnseen(topic) {
+          return ADVISOR_TOPICS.some(item => item.id === topic) ? unseenAdvisorCatalog(topic).map(item => item.id) : [];
+        },
+        advisorCardStates() {
+          return clone(analystCardState);
+        },
+        advisorSavedIds() {
+          return analystSaved.map(item => item.id);
+        },
+        advisorInvalidReason(id) {
+          const card = analystSaved.find(item => item.id === id);
+          return card ? advisorCardInvalidReason(card) : null;
         }
       };
       window.PCFPRO = pcFPro;
