@@ -1,0 +1,6714 @@
+{
+ "ALB-L1-2015-16|Q124428908": {
+  "name": "Albin Berisha",
+  "antes": 63,
+  "despues": 65,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ALB-L1-2015-16|Q39944869": {
+  "name": "Redon Xhixha",
+  "antes": 65,
+  "despues": 66,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARE-L1-2011-12|Q24054035": {
+  "name": "Saeed Musabbeh",
+  "antes": null,
+  "despues": 62,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "ARE-L1-2012-13|Q24054035": {
+  "name": "Saeed Musabbeh",
+  "antes": null,
+  "despues": 62,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "ARE-L1-2013-14|Q24054035": {
+  "name": "Saeed Musabbeh",
+  "antes": null,
+  "despues": 62,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "ARE-L1-2014-15|Q53534984": {
+  "name": "Ali Saleh",
+  "antes": 64,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "ARG-PD-2013-14|Q55367323": {
+  "name": "Joel Martínez",
+  "antes": 66,
+  "despues": 72,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ARG-PD-2013-14|Q24006157": {
+  "name": "Joaquín Pereyra",
+  "antes": 73,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2014-15|Q25935564": {
+  "name": "Esequiel Barco",
+  "antes": null,
+  "despues": 77,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ARG-PD-2014-15|Q55367323": {
+  "name": "Joel Martínez",
+  "antes": 66,
+  "despues": 72,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ARG-PD-2014-15|Q24006157": {
+  "name": "Joaquín Pereyra",
+  "antes": 73,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2015-16|Q25935564": {
+  "name": "Esequiel Barco",
+  "antes": null,
+  "despues": 77,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ARG-PD-2015-16|Q62391661": {
+  "name": "Tomás Verón Lupi",
+  "antes": 71,
+  "despues": 73,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ARG-PD-2015-16|Q24006157": {
+  "name": "Joaquín Pereyra",
+  "antes": 73,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2016-17|Q55375268": {
+  "name": "Santiago López",
+  "antes": 81,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2016-17|Q72981067": {
+  "name": "Juan Miritello",
+  "antes": 67,
+  "despues": 70,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ARG-PD-2016-17|Q62391661": {
+  "name": "Tomás Verón Lupi",
+  "antes": 71,
+  "despues": 73,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ARG-PD-2017-18|Q103884659": {
+  "name": "Tomás Cavanagh",
+  "antes": 70,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2017-18|Q72981067": {
+  "name": "Juan Miritello",
+  "antes": 67,
+  "despues": 70,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ARG-PD-2017-18|Q61745498": {
+  "name": "Juan Pablo Freytes",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "ARG-PD-2018-19|Q114049453": {
+  "name": "Román Vega",
+  "antes": 76,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2018-19|Q103884659": {
+  "name": "Tomás Cavanagh",
+  "antes": 70,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2018-19|Q72981067": {
+  "name": "Juan Miritello",
+  "antes": 67,
+  "despues": 70,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ARG-PD-2018-19|Q109822107": {
+  "name": "Ignacio Galván",
+  "antes": 69,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2019-20|Q114049453": {
+  "name": "Román Vega",
+  "antes": 76,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2019-20|Q116196701": {
+  "name": "Lautaro Di Lollo",
+  "antes": 81,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2019-20|Q109822107": {
+  "name": "Ignacio Galván",
+  "antes": 69,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2020-21|Q114049453": {
+  "name": "Román Vega",
+  "antes": 76,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2020-21|Q116196701": {
+  "name": "Lautaro Di Lollo",
+  "antes": 81,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2020-21|Q107649595": {
+  "name": "Gabriel Vega",
+  "antes": 72,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "ARG-PD-2020-21|Q121360825": {
+  "name": "Santiago López",
+  "antes": 81,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2020-21|Q109822107": {
+  "name": "Ignacio Galván",
+  "antes": 69,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2021-22|Q116196701": {
+  "name": "Lautaro Di Lollo",
+  "antes": 81,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2021-22|Q126672677": {
+  "name": "Milton Delgado",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2021-22|Q121360825": {
+  "name": "Santiago López",
+  "antes": 81,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2021-22|Q123469504": {
+  "name": "Ian Subiabre",
+  "antes": 85,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2021-22|Q123470286": {
+  "name": "Maher Carrizo",
+  "antes": 86,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2021-22|Q130452980": {
+  "name": "Román Gómez",
+  "antes": 74,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2022-23|Q126672677": {
+  "name": "Milton Delgado",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2022-23|Q121360825": {
+  "name": "Santiago López",
+  "antes": 81,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2022-23|Q120833852": {
+  "name": "Lucas Lavagnino",
+  "antes": 74,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2022-23|Q123469504": {
+  "name": "Ian Subiabre",
+  "antes": 85,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2022-23|Q123470286": {
+  "name": "Maher Carrizo",
+  "antes": 86,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2022-23|Q130452980": {
+  "name": "Román Gómez",
+  "antes": 74,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2023-24|Q126672677": {
+  "name": "Milton Delgado",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2023-24|Q120833852": {
+  "name": "Lucas Lavagnino",
+  "antes": 74,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2023-24|Q123469504": {
+  "name": "Ian Subiabre",
+  "antes": 85,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2023-24|Q123470286": {
+  "name": "Maher Carrizo",
+  "antes": 86,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ARG-PD-2023-24|Q130452980": {
+  "name": "Román Gómez",
+  "antes": 74,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUS-L1-2020-21|Q124288596": {
+  "name": "Giuseppe Bovalina",
+  "antes": 74,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUS-L1-2020-21|Q125973758": {
+  "name": "Matthew Sheridan",
+  "antes": 67,
+  "despues": 69,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "AUS-L1-2020-21|Q130949291": {
+  "name": "Matthew Grimaldi",
+  "antes": 66,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUS-L1-2022-23|Q124288596": {
+  "name": "Giuseppe Bovalina",
+  "antes": 74,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUS-L1-2022-23|Q132176782": {
+  "name": "Alby Kelly-Heald",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUS-L1-2023-24|Q132176782": {
+  "name": "Alby Kelly-Heald",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2018-19|Q105706809": {
+  "name": "Hong Yun-sang",
+  "antes": 71,
+  "despues": 74,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "AUT-L1-2019-20|Q105706809": {
+  "name": "Hong Yun-sang",
+  "antes": 71,
+  "despues": 74,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "AUT-L1-2020-21|Q121029121": {
+  "name": "Amady Camara",
+  "antes": 77,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2020-21|Q105706809": {
+  "name": "Hong Yun-sang",
+  "antes": 71,
+  "despues": 74,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "AUT-L1-2021-22|Q124649290": {
+  "name": "Sanel Šaljić",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2021-22|Q116889140": {
+  "name": "Furkan Dursun",
+  "antes": 69,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2021-22|Q121029121": {
+  "name": "Amady Camara",
+  "antes": 77,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2021-22|Q123507794": {
+  "name": "Martin Kern",
+  "antes": 70,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2021-22|Q128424232": {
+  "name": "Erik Kojzek",
+  "antes": 81,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2021-22|Q128153382": {
+  "name": "Emmanuel Agyemang",
+  "antes": 75,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2022-23|Q124649290": {
+  "name": "Sanel Šaljić",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2022-23|Q116889140": {
+  "name": "Furkan Dursun",
+  "antes": 69,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2022-23|Q121029121": {
+  "name": "Amady Camara",
+  "antes": 77,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2022-23|Q123507794": {
+  "name": "Martin Kern",
+  "antes": 70,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2022-23|Q128424232": {
+  "name": "Erik Kojzek",
+  "antes": 81,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2022-23|Q128153382": {
+  "name": "Emmanuel Agyemang",
+  "antes": 75,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2023-24|Q124649290": {
+  "name": "Sanel Šaljić",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2023-24|Q123507794": {
+  "name": "Martin Kern",
+  "antes": 70,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2023-24|Q128424232": {
+  "name": "Erik Kojzek",
+  "antes": 81,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "AUT-L1-2023-24|Q128153382": {
+  "name": "Emmanuel Agyemang",
+  "antes": 75,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2018-19|Q107695097": {
+  "name": "Jesaja Herrmann",
+  "antes": null,
+  "despues": 75,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "BEL-PL-2018-19|Q109196443": {
+  "name": "Fabio Ferraro",
+  "antes": 76,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2018-19|Q108169785": {
+  "name": "Noam Mayoka-Tika",
+  "antes": 70,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2019-20|Q105955340": {
+  "name": "Kamiel Van de Perre",
+  "antes": 74,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2019-20|Q107695097": {
+  "name": "Jesaja Herrmann",
+  "antes": null,
+  "despues": 75,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "BEL-PL-2019-20|Q109196443": {
+  "name": "Fabio Ferraro",
+  "antes": 76,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2019-20|Q108169785": {
+  "name": "Noam Mayoka-Tika",
+  "antes": 70,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2020-21|Q113976796": {
+  "name": "Víctor Barberà",
+  "antes": 72,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2020-21|Q110288848": {
+  "name": "Ilias Sebaoui",
+  "antes": 73,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2020-21|Q105955340": {
+  "name": "Kamiel Van de Perre",
+  "antes": 74,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2020-21|Q107695097": {
+  "name": "Jesaja Herrmann",
+  "antes": null,
+  "despues": 75,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "BEL-PL-2020-21|Q98400383": {
+  "name": "Isaac Asante",
+  "antes": 62,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2020-21|Q109196443": {
+  "name": "Fabio Ferraro",
+  "antes": 76,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2020-21|Q108169785": {
+  "name": "Noam Mayoka-Tika",
+  "antes": 70,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2021-22|Q113976796": {
+  "name": "Víctor Barberà",
+  "antes": 72,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2021-22|Q113515002": {
+  "name": "Mike Penders",
+  "antes": 84,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2021-22|Q121746392": {
+  "name": "Noah Adedeji-Sternberg",
+  "antes": 83,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2021-22|Q105955340": {
+  "name": "Kamiel Van de Perre",
+  "antes": 74,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2021-22|Q98400383": {
+  "name": "Isaac Asante",
+  "antes": 62,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2022-23|Q113976796": {
+  "name": "Víctor Barberà",
+  "antes": 72,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2022-23|Q121746392": {
+  "name": "Noah Adedeji-Sternberg",
+  "antes": 83,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2022-23|Q117211881": {
+  "name": "Arthur Piedfort",
+  "antes": 78,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BEL-PL-2023-24|Q121746392": {
+  "name": "Noah Adedeji-Sternberg",
+  "antes": 83,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BGR-L1-2013-14|Q27107142": {
+  "name": "Andrea Hristov",
+  "antes": 63,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BGR-L1-2014-15|Q27107142": {
+  "name": "Andrea Hristov",
+  "antes": 63,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BGR-L1-2015-16|Q53371630": {
+  "name": "Dominik Yankov",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "BGR-L1-2016-17|Q53371630": {
+  "name": "Dominik Yankov",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "BOL-L1-2014-15|Q64010695": {
+  "name": "Daniel Camacho",
+  "antes": 64,
+  "despues": 66,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2010-11|Q17385691": {
+  "name": "Bruno Oliveira",
+  "antes": 64,
+  "despues": 65,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2012-13|Q55759804": {
+  "name": "Adryelson",
+  "antes": 75,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2014-15|Q55759804": {
+  "name": "Adryelson",
+  "antes": 75,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2016-17|Q66563856": {
+  "name": "Darlan",
+  "antes": 65,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2016-17|Q72219351": {
+  "name": "Johnny Cardoso",
+  "antes": 87,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2017-18|Q68224438": {
+  "name": "Gabriel Pec",
+  "antes": 77,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2017-18|Q66563856": {
+  "name": "Darlan",
+  "antes": 65,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2017-18|Q98534760": {
+  "name": "Marcos Leonardo",
+  "antes": 85,
+  "despues": 86,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2018-19|Q68224438": {
+  "name": "Gabriel Pec",
+  "antes": 77,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2018-19|Q72219351": {
+  "name": "Johnny Cardoso",
+  "antes": 87,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2018-19|Q98534760": {
+  "name": "Marcos Leonardo",
+  "antes": 85,
+  "despues": 86,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2019-20|Q111192857": {
+  "name": "John Mercado",
+  "antes": 79,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2019-20|Q111016177": {
+  "name": "Vitor Roque",
+  "antes": 87,
+  "despues": 88,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2019-20|Q98534760": {
+  "name": "Marcos Leonardo",
+  "antes": 85,
+  "despues": 86,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2020-21|Q114825343": {
+  "name": "Luis Guilherme",
+  "antes": 85,
+  "despues": 86,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2021-22|Q141321261": {
+  "name": "Lucas Furtado",
+  "antes": null,
+  "despues": 72,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "BRA-SA-2021-22|Q114825343": {
+  "name": "Luis Guilherme",
+  "antes": 85,
+  "despues": 86,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2022-23|Q141321261": {
+  "name": "Lucas Furtado",
+  "antes": null,
+  "despues": 72,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "BRA-SA-2022-23|Q114825343": {
+  "name": "Luis Guilherme",
+  "antes": 85,
+  "despues": 86,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "BRA-SA-2023-24|Q141321261": {
+  "name": "Lucas Furtado",
+  "antes": null,
+  "despues": 72,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "CHE-L1-2014-15|Q38053896": {
+  "name": "Rubén Vargas",
+  "antes": 72,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "CHE-L1-2015-16|Q38053896": {
+  "name": "Rubén Vargas",
+  "antes": 72,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "CHE-L1-2016-17|Q124078051": {
+  "name": "Loris Mettler",
+  "antes": 62,
+  "despues": 65,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHE-L1-2016-17|Q38053896": {
+  "name": "Rubén Vargas",
+  "antes": 72,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "CHE-L1-2018-19|Q107986757": {
+  "name": "Théo Berdayes",
+  "antes": 72,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHE-L1-2018-19|Q113543719": {
+  "name": "Simone Stroscio",
+  "antes": 66,
+  "despues": 65,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHE-L1-2018-19|Q124364897": {
+  "name": "Franck Surdez",
+  "antes": 76,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHE-L1-2019-20|Q107986757": {
+  "name": "Théo Berdayes",
+  "antes": 72,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHE-L1-2020-21|Q124045019": {
+  "name": "Jonas Adjetey",
+  "antes": 82,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHE-L1-2020-21|Q107986757": {
+  "name": "Théo Berdayes",
+  "antes": 72,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHE-L1-2021-22|Q124045019": {
+  "name": "Jonas Adjetey",
+  "antes": 82,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHE-L1-2021-22|Q133500275": {
+  "name": "Cheveyo Tsawa",
+  "antes": 75,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHE-L1-2022-23|Q127691491": {
+  "name": "Jeremy Agbonifo",
+  "antes": 78,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHE-L1-2022-23|Q133500275": {
+  "name": "Cheveyo Tsawa",
+  "antes": 75,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHE-L1-2023-24|Q127691491": {
+  "name": "Jeremy Agbonifo",
+  "antes": 78,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHE-L1-2023-24|Q133500275": {
+  "name": "Cheveyo Tsawa",
+  "antes": 75,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHE-L1-2024-25|Q127691491": {
+  "name": "Jeremy Agbonifo",
+  "antes": 78,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2013-14|Q30142331": {
+  "name": "Ignacio Tapia",
+  "antes": 74,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2014-15|Q30142331": {
+  "name": "Ignacio Tapia",
+  "antes": 74,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2017-18|Q121016559": {
+  "name": "Felipe Loyola",
+  "antes": 72,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2018-19|Q121016559": {
+  "name": "Felipe Loyola",
+  "antes": 72,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2019-20|Q121016559": {
+  "name": "Felipe Loyola",
+  "antes": 72,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2019-20|Q114337849": {
+  "name": "Dylan Escobar",
+  "antes": 66,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2019-20|Q121518173": {
+  "name": "Benjamín Chandía",
+  "antes": 66,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2019-20|Q123591430": {
+  "name": "Maximiliano Gutiérrez",
+  "antes": 73,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2020-21|Q114337849": {
+  "name": "Dylan Escobar",
+  "antes": 66,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2020-21|Q132124785": {
+  "name": "Emiliano Ramos",
+  "antes": 68,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2020-21|Q123591430": {
+  "name": "Maximiliano Gutiérrez",
+  "antes": 73,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2021-22|Q122387410": {
+  "name": "Iván Román",
+  "antes": 74,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2021-22|Q132124785": {
+  "name": "Emiliano Ramos",
+  "antes": 68,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2021-22|Q123591430": {
+  "name": "Maximiliano Gutiérrez",
+  "antes": 73,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2021-22|Q137382433": {
+  "name": "Sebastián Mella",
+  "antes": 63,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2022-23|Q137382433": {
+  "name": "Sebastián Mella",
+  "antes": 63,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CHL-L1-2023-24|Q137382433": {
+  "name": "Sebastián Mella",
+  "antes": 63,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "COL-L1-2019-20|Q120686643": {
+  "name": "Pedro Bravo",
+  "antes": 77,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "COL-L1-2020-21|Q120686643": {
+  "name": "Pedro Bravo",
+  "antes": 77,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "COL-L1-2020-21|Q124538153": {
+  "name": "Emilio Aristizábal",
+  "antes": 72,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "COL-L1-2020-21|Q123631428": {
+  "name": "Jhoan Hernández",
+  "antes": 73,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "COL-L1-2020-21|Q125933501": {
+  "name": "Nicolás Arévalo",
+  "antes": 65,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "COL-L1-2021-22|Q124538153": {
+  "name": "Emilio Aristizábal",
+  "antes": 72,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "COL-L1-2021-22|Q123631428": {
+  "name": "Jhoan Hernández",
+  "antes": 73,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "COL-L1-2021-22|Q125933501": {
+  "name": "Nicolás Arévalo",
+  "antes": 65,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "COL-L1-2022-23|Q124538153": {
+  "name": "Emilio Aristizábal",
+  "antes": 72,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CZE-L1-2015-16|Q60595505": {
+  "name": "Filip Kaloč",
+  "antes": 70,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CZE-L1-2016-17|Q97312966": {
+  "name": "Lukáš Červ",
+  "antes": 75,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CZE-L1-2017-18|Q97312966": {
+  "name": "Lukáš Červ",
+  "antes": 75,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CZE-L1-2018-19|Q106832036": {
+  "name": "Ivan Zhelizko",
+  "antes": 67,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "CZE-L1-2018-19|Q97312966": {
+  "name": "Lukáš Červ",
+  "antes": 75,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2008-09|Q348543": {
+  "name": "Koo Ja-cheol",
+  "antes": null,
+  "despues": 72,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DEU-BL-2009-10|Q348543": {
+  "name": "Koo Ja-cheol",
+  "antes": null,
+  "despues": 72,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DEU-BL-2010-11|Q6426085": {
+  "name": "Max Meyer",
+  "antes": 69,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2010-11|Q348543": {
+  "name": "Koo Ja-cheol",
+  "antes": null,
+  "despues": 72,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DEU-BL-2011-12|Q6426085": {
+  "name": "Max Meyer",
+  "antes": 69,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2018-19|Q128871829": {
+  "name": "Moussa Cissé",
+  "antes": 75,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2019-20|Q116294228": {
+  "name": "Justin Diehl",
+  "antes": 81,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2019-20|Q110463649": {
+  "name": "Lucas Copado",
+  "antes": 76,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2020-21|Q116294228": {
+  "name": "Justin Diehl",
+  "antes": 81,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2020-21|Q123390886": {
+  "name": "Elias Baum",
+  "antes": 84,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2020-21|Q112570858": {
+  "name": "Noël Aséko Nkili",
+  "antes": null,
+  "despues": 79,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DEU-BL-2020-21|Q110463649": {
+  "name": "Lucas Copado",
+  "antes": 76,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2020-21|Q124365457": {
+  "name": "Samuele Di Benedetto",
+  "antes": 76,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2020-21|Q128871829": {
+  "name": "Moussa Cissé",
+  "antes": 75,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2020-21|Q118874365": {
+  "name": "David Odogu",
+  "antes": 83,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2020-21|Q123913081": {
+  "name": "Kofi Amoako",
+  "antes": 81,
+  "despues": 79,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DEU-BL-2021-22|Q116294228": {
+  "name": "Justin Diehl",
+  "antes": 81,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2021-22|Q130729966": {
+  "name": "Francis Onyeka",
+  "antes": null,
+  "despues": 83,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DEU-BL-2021-22|Q123390886": {
+  "name": "Elias Baum",
+  "antes": 84,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2021-22|Q112570858": {
+  "name": "Noël Aséko Nkili",
+  "antes": null,
+  "despues": 79,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DEU-BL-2021-22|Q110463649": {
+  "name": "Lucas Copado",
+  "antes": 76,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2021-22|Q133299248": {
+  "name": "Reno Münz",
+  "antes": 75,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2021-22|Q113510031": {
+  "name": "Max Moerstedt",
+  "antes": 81,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2021-22|Q128404569": {
+  "name": "Benjamin Boakye",
+  "antes": 76,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2021-22|Q124365457": {
+  "name": "Samuele Di Benedetto",
+  "antes": 76,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2021-22|Q118874365": {
+  "name": "David Odogu",
+  "antes": 83,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2021-22|Q123913081": {
+  "name": "Kofi Amoako",
+  "antes": 81,
+  "despues": 79,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DEU-BL-2022-23|Q130729966": {
+  "name": "Francis Onyeka",
+  "antes": null,
+  "despues": 83,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DEU-BL-2022-23|Q123390886": {
+  "name": "Elias Baum",
+  "antes": 84,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2022-23|Q112570858": {
+  "name": "Noël Aséko Nkili",
+  "antes": null,
+  "despues": 79,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DEU-BL-2022-23|Q118873004": {
+  "name": "Taylan Bulut",
+  "antes": 78,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2022-23|Q135554272": {
+  "name": "Vitalie Becker",
+  "antes": 74,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2022-23|Q113510031": {
+  "name": "Max Moerstedt",
+  "antes": 81,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2022-23|Q128404569": {
+  "name": "Benjamin Boakye",
+  "antes": 76,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2022-23|Q124365457": {
+  "name": "Samuele Di Benedetto",
+  "antes": 76,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2022-23|Q118874365": {
+  "name": "David Odogu",
+  "antes": 83,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2022-23|Q123913081": {
+  "name": "Kofi Amoako",
+  "antes": 81,
+  "despues": 79,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DEU-BL-2023-24|Q130729966": {
+  "name": "Francis Onyeka",
+  "antes": null,
+  "despues": 83,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DEU-BL-2023-24|Q128797454": {
+  "name": "Danylo Krevsun",
+  "antes": 69,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2023-24|Q113510031": {
+  "name": "Max Moerstedt",
+  "antes": 81,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2023-24|Q128404569": {
+  "name": "Benjamin Boakye",
+  "antes": 76,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2024-25|Q128797454": {
+  "name": "Danylo Krevsun",
+  "antes": 69,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DEU-BL-2025-26|Q128797454": {
+  "name": "Danylo Krevsun",
+  "antes": 69,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2017-18|Q97119942": {
+  "name": "Frederik Ihler",
+  "antes": 74,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2018-19|Q97119942": {
+  "name": "Frederik Ihler",
+  "antes": 74,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2019-20|Q97119942": {
+  "name": "Frederik Ihler",
+  "antes": 74,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2019-20|Q115803687": {
+  "name": "Gustav Christensen",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2019-20|Q110073796": {
+  "name": "Frederik Carstensen",
+  "antes": 73,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2019-20|Q128005404": {
+  "name": "Lukas Björklund",
+  "antes": 76,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2020-21|Q127717903": {
+  "name": "Kasper Davidsen",
+  "antes": 77,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2020-21|Q128034743": {
+  "name": "Mads Bomholt",
+  "antes": 66,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2020-21|Q125092501": {
+  "name": "Clement Bischoff",
+  "antes": 81,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2020-21|Q135617450": {
+  "name": "Ludwig Vraa",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DNK-L1-2020-21|Q127260116": {
+  "name": "Thomas Jørgensen",
+  "antes": 82,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2020-21|Q115803687": {
+  "name": "Gustav Christensen",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2020-21|Q128005404": {
+  "name": "Lukas Björklund",
+  "antes": 76,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q127717903": {
+  "name": "Kasper Davidsen",
+  "antes": 77,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q128034743": {
+  "name": "Mads Bomholt",
+  "antes": 66,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q106702271": {
+  "name": "Mylian Jimenez",
+  "antes": 65,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q124980282": {
+  "name": "Noah Nartey",
+  "antes": 82,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q125092501": {
+  "name": "Clement Bischoff",
+  "antes": 81,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q135617450": {
+  "name": "Ludwig Vraa",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q127260116": {
+  "name": "Thomas Jørgensen",
+  "antes": 82,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q126082751": {
+  "name": "Amin Chiakha",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q127692431": {
+  "name": "Oliver Højer",
+  "antes": 75,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q115803687": {
+  "name": "Gustav Christensen",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q130341114": {
+  "name": "Araphat Mohammed",
+  "antes": 80,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q127919470": {
+  "name": "Levy Nene",
+  "antes": 77,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q125907172": {
+  "name": "Mike Themsen",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q128005404": {
+  "name": "Lukas Björklund",
+  "antes": 76,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2021-22|Q133861531": {
+  "name": "Lukas Kirkegaard",
+  "antes": 71,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q127717903": {
+  "name": "Kasper Davidsen",
+  "antes": 77,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q128034743": {
+  "name": "Mads Bomholt",
+  "antes": 66,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q106702271": {
+  "name": "Mylian Jimenez",
+  "antes": 65,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q124980282": {
+  "name": "Noah Nartey",
+  "antes": 82,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q125092501": {
+  "name": "Clement Bischoff",
+  "antes": 81,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q135617450": {
+  "name": "Ludwig Vraa",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q127260116": {
+  "name": "Thomas Jørgensen",
+  "antes": 82,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q126082751": {
+  "name": "Amin Chiakha",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q127692431": {
+  "name": "Oliver Højer",
+  "antes": 75,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q130341114": {
+  "name": "Araphat Mohammed",
+  "antes": 80,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q127919470": {
+  "name": "Levy Nene",
+  "antes": 77,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q130858546": {
+  "name": "Enock Otoo",
+  "antes": 67,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q125907172": {
+  "name": "Mike Themsen",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2022-23|Q133861531": {
+  "name": "Lukas Kirkegaard",
+  "antes": 71,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2023-24|Q129782573": {
+  "name": "Christopher Olivier",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2023-24|Q126082751": {
+  "name": "Amin Chiakha",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2023-24|Q127692431": {
+  "name": "Oliver Højer",
+  "antes": 75,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2023-24|Q130341114": {
+  "name": "Araphat Mohammed",
+  "antes": 80,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2023-24|Q127919470": {
+  "name": "Levy Nene",
+  "antes": 77,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2023-24|Q130858546": {
+  "name": "Enock Otoo",
+  "antes": 67,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2023-24|Q125907172": {
+  "name": "Mike Themsen",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2023-24|Q133861531": {
+  "name": "Lukas Kirkegaard",
+  "antes": 71,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2024-25|Q129782573": {
+  "name": "Christopher Olivier",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DNK-L1-2025-26|Q129782573": {
+  "name": "Christopher Olivier",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DZA-L1-2016-17|Q100273072": {
+  "name": "Zineddine Belaïd",
+  "antes": 68,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DZA-L1-2017-18|Q100273072": {
+  "name": "Zineddine Belaïd",
+  "antes": 68,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DZA-L1-2018-19|Q109986890": {
+  "name": "Yacine Titraoui",
+  "antes": 78,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "DZA-L1-2019-20|Q109986890": {
+  "name": "Yacine Titraoui",
+  "antes": 78,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ECU-L1-2013-14|Q60841099": {
+  "name": "Alexander Alvarado",
+  "antes": 73,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "ECU-L1-2020-21|Q117441033": {
+  "name": "Allen Obando",
+  "antes": 80,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ECU-L1-2020-21|Q123488359": {
+  "name": "Keny Arroyo",
+  "antes": 72,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ECU-L1-2020-21|Q123495854": {
+  "name": "Cristhian Loor",
+  "antes": 72,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ECU-L1-2021-22|Q117441033": {
+  "name": "Allen Obando",
+  "antes": 80,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ECU-L1-2021-22|Q123488359": {
+  "name": "Keny Arroyo",
+  "antes": 72,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ECU-L1-2021-22|Q123495854": {
+  "name": "Cristhian Loor",
+  "antes": 72,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ECU-L1-2022-23|Q123488359": {
+  "name": "Keny Arroyo",
+  "antes": 72,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ECU-L1-2022-23|Q123495854": {
+  "name": "Cristhian Loor",
+  "antes": 72,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2000-01|Q4796062": {
+  "name": "Arron Davies",
+  "antes": 68,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2001-02|Q4796062": {
+  "name": "Arron Davies",
+  "antes": 68,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2007-08|Q6530495": {
+  "name": "Rob Lainton",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2008-09|Q6530495": {
+  "name": "Rob Lainton",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2008-09|Q5218551": {
+  "name": "Daniel Redmond",
+  "antes": 65,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "ENG-PL-2009-10|Q6530495": {
+  "name": "Rob Lainton",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2009-10|Q18206461": {
+  "name": "Jordy Hiwula",
+  "antes": null,
+  "despues": 77,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2009-10|Q5218551": {
+  "name": "Daniel Redmond",
+  "antes": 65,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "ENG-PL-2010-11|Q18206461": {
+  "name": "Jordy Hiwula",
+  "antes": null,
+  "despues": 77,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2010-11|Q5218551": {
+  "name": "Daniel Redmond",
+  "antes": 65,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "ENG-PL-2011-12|Q44952975": {
+  "name": "Harry Charsley",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2011-12|Q18206461": {
+  "name": "Jordy Hiwula",
+  "antes": null,
+  "despues": 77,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2012-13|Q44952975": {
+  "name": "Harry Charsley",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2013-14|Q44952975": {
+  "name": "Harry Charsley",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2016-17|Q68603852": {
+  "name": "Tino Anjorin",
+  "antes": null,
+  "despues": 80,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2016-17|Q66685214": {
+  "name": "Jordan Garrick",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2017-18|Q68603852": {
+  "name": "Tino Anjorin",
+  "antes": null,
+  "despues": 80,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2017-18|Q66685214": {
+  "name": "Jordan Garrick",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2018-19|Q68603852": {
+  "name": "Tino Anjorin",
+  "antes": null,
+  "despues": 80,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2018-19|Q106619977": {
+  "name": "Jamie Pardington",
+  "antes": 62,
+  "despues": 63,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2019-20|Q132132455": {
+  "name": "Jadan Raymond",
+  "antes": 67,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2019-20|Q139892632": {
+  "name": "Joe Wormleighton",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2019-20|Q117706310": {
+  "name": "Maxi Oyedele",
+  "antes": 79,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2019-20|Q130614557": {
+  "name": "Oscar Thorn",
+  "antes": 67,
+  "despues": 66,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2019-20|Q114564282": {
+  "name": "Sai Sachdev",
+  "antes": 65,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q120397722": {
+  "name": "Alfie Gilchrist",
+  "antes": 80,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q132132455": {
+  "name": "Jadan Raymond",
+  "antes": 67,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q121829403": {
+  "name": "Luc de Fougerolles",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q139892632": {
+  "name": "Joe Wormleighton",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q118725657": {
+  "name": "Lewis Koumas",
+  "antes": 83,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q118767830": {
+  "name": "James McConnell",
+  "antes": 79,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q118724922": {
+  "name": "Jayden Danns",
+  "antes": 77,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q123785557": {
+  "name": "Micah Hamilton",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q123785598": {
+  "name": "Mahamadou Susoho",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q116821409": {
+  "name": "Willy Kambwala",
+  "antes": 83,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q117706310": {
+  "name": "Maxi Oyedele",
+  "antes": 79,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q114564282": {
+  "name": "Sai Sachdev",
+  "antes": 65,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q115973966": {
+  "name": "Tyler Dibling",
+  "antes": 85,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2020-21|Q121307507": {
+  "name": "Jayden Meghoma",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q118571844": {
+  "name": "Myles Lewis-Skelly",
+  "antes": 87,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q118870489": {
+  "name": "Kadan Young",
+  "antes": 71,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q123411792": {
+  "name": "Josh Acheampong",
+  "antes": null,
+  "despues": 85,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q120397722": {
+  "name": "Alfie Gilchrist",
+  "antes": 80,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q131109014": {
+  "name": "Caleb Kporha",
+  "antes": 78,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q132132455": {
+  "name": "Jadan Raymond",
+  "antes": 67,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q139892632": {
+  "name": "Joe Wormleighton",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q118725657": {
+  "name": "Lewis Koumas",
+  "antes": 83,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q118767830": {
+  "name": "James McConnell",
+  "antes": 79,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q118724922": {
+  "name": "Jayden Danns",
+  "antes": 77,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q124691152": {
+  "name": "Amara Nallo",
+  "antes": 76,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q110492013": {
+  "name": "Melkamu Frauendorf",
+  "antes": 70,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q118725094": {
+  "name": "Calum Scanlon",
+  "antes": 70,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q123785557": {
+  "name": "Micah Hamilton",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q123785598": {
+  "name": "Mahamadou Susoho",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q116821409": {
+  "name": "Willy Kambwala",
+  "antes": 83,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q125585047": {
+  "name": "Ethan Wheatley",
+  "antes": 81,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q117706310": {
+  "name": "Maxi Oyedele",
+  "antes": 79,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q121437419": {
+  "name": "Toby Collyer",
+  "antes": 78,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q131583623": {
+  "name": "Louis Jackson",
+  "antes": 73,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q110449473": {
+  "name": "Marc Jurado",
+  "antes": 70,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q115973966": {
+  "name": "Tyler Dibling",
+  "antes": 85,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2021-22|Q121307507": {
+  "name": "Jayden Meghoma",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q118571844": {
+  "name": "Myles Lewis-Skelly",
+  "antes": 87,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q122842417": {
+  "name": "Charles Sagoe Jr.",
+  "antes": 64,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q118870489": {
+  "name": "Kadan Young",
+  "antes": 71,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q123411792": {
+  "name": "Josh Acheampong",
+  "antes": null,
+  "despues": 85,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q120397722": {
+  "name": "Alfie Gilchrist",
+  "antes": 80,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q131109014": {
+  "name": "Caleb Kporha",
+  "antes": 78,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q121829403": {
+  "name": "Luc de Fougerolles",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q123015778": {
+  "name": "Matt Dibley-Dias",
+  "antes": 72,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q118725657": {
+  "name": "Lewis Koumas",
+  "antes": 83,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q118767830": {
+  "name": "James McConnell",
+  "antes": 79,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q118724922": {
+  "name": "Jayden Danns",
+  "antes": 77,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q124691152": {
+  "name": "Amara Nallo",
+  "antes": 76,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q118725094": {
+  "name": "Calum Scanlon",
+  "antes": 70,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q123785557": {
+  "name": "Micah Hamilton",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q123785598": {
+  "name": "Mahamadou Susoho",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q116821409": {
+  "name": "Willy Kambwala",
+  "antes": 83,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q125585047": {
+  "name": "Ethan Wheatley",
+  "antes": 81,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q121437419": {
+  "name": "Toby Collyer",
+  "antes": 78,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q116607965": {
+  "name": "Detlef Esapa Osong",
+  "antes": 70,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q115973966": {
+  "name": "Tyler Dibling",
+  "antes": 85,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2022-23|Q121307507": {
+  "name": "Jayden Meghoma",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2023-24|Q118571844": {
+  "name": "Myles Lewis-Skelly",
+  "antes": 87,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2023-24|Q118870489": {
+  "name": "Kadan Young",
+  "antes": 71,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2023-24|Q131109014": {
+  "name": "Caleb Kporha",
+  "antes": 78,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2023-24|Q124691152": {
+  "name": "Amara Nallo",
+  "antes": 76,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2023-24|Q125585047": {
+  "name": "Ethan Wheatley",
+  "antes": 81,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2023-24|Q121437419": {
+  "name": "Toby Collyer",
+  "antes": 78,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ENG-PL-2023-24|Q131583623": {
+  "name": "Louis Jackson",
+  "antes": 73,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ESP-LL-2009-10|Q5932780": {
+  "name": "Joel Valencia",
+  "antes": 81,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "ESP-LL-2010-11|Q5932780": {
+  "name": "Joel Valencia",
+  "antes": 81,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "ESP-LL-2019-20|Q112042175": {
+  "name": "Mario Domínguez",
+  "antes": null,
+  "despues": 74,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "ESP-LL-2020-21|Q122910207": {
+  "name": "Rodrigo Mendoza",
+  "antes": 83,
+  "despues": 81,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ESP-LL-2020-21|Q121767983": {
+  "name": "Gorka Rivera",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "ESP-LL-2020-21|Q114270349": {
+  "name": "Yarek",
+  "antes": 85,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ESP-LL-2020-21|Q112042175": {
+  "name": "Mario Domínguez",
+  "antes": null,
+  "despues": 74,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "ESP-LL-2021-22|Q122910207": {
+  "name": "Rodrigo Mendoza",
+  "antes": 83,
+  "despues": 81,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ESP-LL-2021-22|Q125661552": {
+  "name": "Alberto Risco",
+  "antes": 75,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ESP-LL-2021-22|Q121767983": {
+  "name": "Gorka Rivera",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "ESP-LL-2021-22|Q140643854": {
+  "name": "José Luis Catalá",
+  "antes": null,
+  "despues": 77,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "ESP-LL-2021-22|Q121817143": {
+  "name": "Jacobo Ramón",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ESP-LL-2021-22|Q118876123": {
+  "name": "Jon Martín",
+  "antes": 84,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ESP-LL-2021-22|Q114270349": {
+  "name": "Yarek",
+  "antes": 85,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ESP-LL-2021-22|Q112042175": {
+  "name": "Mario Domínguez",
+  "antes": null,
+  "despues": 74,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "ESP-LL-2022-23|Q125661552": {
+  "name": "Alberto Risco",
+  "antes": 75,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ESP-LL-2022-23|Q121767983": {
+  "name": "Gorka Rivera",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "ESP-LL-2022-23|Q124312643": {
+  "name": "Antal Yaakobishvili",
+  "antes": 80,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ESP-LL-2022-23|Q140643854": {
+  "name": "José Luis Catalá",
+  "antes": null,
+  "despues": 77,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "ESP-LL-2022-23|Q121817143": {
+  "name": "Jacobo Ramón",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ESP-LL-2022-23|Q118876123": {
+  "name": "Jon Martín",
+  "antes": 84,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ESP-LL-2022-23|Q114270349": {
+  "name": "Yarek",
+  "antes": 85,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ESP-LL-2023-24|Q125661552": {
+  "name": "Alberto Risco",
+  "antes": 75,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ESP-LL-2023-24|Q124312643": {
+  "name": "Antal Yaakobishvili",
+  "antes": 80,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ESP-LL-2023-24|Q121817143": {
+  "name": "Jacobo Ramón",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ESP-LL-2023-24|Q118876123": {
+  "name": "Jon Martín",
+  "antes": 84,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FIN-L1-2018-19|Q111359108": {
+  "name": "Miska Ylitolva",
+  "antes": 73,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FIN-L1-2019-20|Q111359108": {
+  "name": "Miska Ylitolva",
+  "antes": 73,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2011-12|Q22963474": {
+  "name": "Moïse Adilèhou",
+  "antes": 63,
+  "despues": 64,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2014-15|Q30092677": {
+  "name": "Durel Avounou",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "FRA-L1-2015-16|Q30092677": {
+  "name": "Durel Avounou",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "FRA-L1-2016-17|Q30092677": {
+  "name": "Durel Avounou",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "FRA-L1-2018-19|Q106318532": {
+  "name": "Blondon Meyapya Fongain",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "FRA-L1-2019-20|Q106318532": {
+  "name": "Blondon Meyapya Fongain",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "FRA-L1-2019-20|Q134576566": {
+  "name": "Tom Moustier",
+  "antes": 72,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2020-21|Q121437938": {
+  "name": "Jordan Semedo Varela",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "FRA-L1-2020-21|Q106318532": {
+  "name": "Blondon Meyapya Fongain",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "FRA-L1-2020-21|Q118876868": {
+  "name": "Bastien Meupiyou",
+  "antes": 76,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2020-21|Q123126188": {
+  "name": "Mahamadou Diawara",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2020-21|Q134576566": {
+  "name": "Tom Moustier",
+  "antes": 72,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2020-21|Q121946144": {
+  "name": "Anis Hadj Moussa",
+  "antes": 82,
+  "despues": 79,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "FRA-L1-2020-21|Q123598126": {
+  "name": "Amadou Koné",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2021-22|Q121437938": {
+  "name": "Jordan Semedo Varela",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "FRA-L1-2021-22|Q125723291": {
+  "name": "Marius Courcoul",
+  "antes": 82,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2021-22|Q124219755": {
+  "name": "Sidiki Cherif",
+  "antes": 79,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2021-22|Q124283398": {
+  "name": "Jérémy Jacquet",
+  "antes": 84,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2021-22|Q118876868": {
+  "name": "Bastien Meupiyou",
+  "antes": 76,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2021-22|Q123126188": {
+  "name": "Mahamadou Diawara",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2021-22|Q134576566": {
+  "name": "Tom Moustier",
+  "antes": 72,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2021-22|Q124175192": {
+  "name": "Senny Mayulu",
+  "antes": 85,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2021-22|Q110995393": {
+  "name": "Ethan Mbappé",
+  "antes": 80,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2021-22|Q123598126": {
+  "name": "Amadou Koné",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2022-23|Q116762364": {
+  "name": "Mehdi Puch-Herrantz",
+  "antes": null,
+  "despues": 74,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "FRA-L1-2022-23|Q121437938": {
+  "name": "Jordan Semedo Varela",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "FRA-L1-2022-23|Q125723291": {
+  "name": "Marius Courcoul",
+  "antes": 82,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2022-23|Q124219755": {
+  "name": "Sidiki Cherif",
+  "antes": 79,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2022-23|Q118876868": {
+  "name": "Bastien Meupiyou",
+  "antes": 76,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2022-23|Q123126188": {
+  "name": "Mahamadou Diawara",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2022-23|Q124175192": {
+  "name": "Senny Mayulu",
+  "antes": 85,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2022-23|Q110995393": {
+  "name": "Ethan Mbappé",
+  "antes": 80,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2022-23|Q123598126": {
+  "name": "Amadou Koné",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2022-23|Q118900557": {
+  "name": "Mathys Niflore",
+  "antes": 81,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2023-24|Q118900557": {
+  "name": "Mathys Niflore",
+  "antes": 81,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "FRA-L1-2024-25|Q118900557": {
+  "name": "Mathys Niflore",
+  "antes": 81,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2015-16|Q60691983": {
+  "name": "Lefteris Lyratzis",
+  "antes": null,
+  "despues": 72,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "GRC-L1-2015-16|Q60677640": {
+  "name": "Konstantinos Thymianis",
+  "antes": 71,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2016-17|Q94581487": {
+  "name": "Kristijan Belić",
+  "antes": 75,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2016-17|Q60691983": {
+  "name": "Lefteris Lyratzis",
+  "antes": null,
+  "despues": 72,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "GRC-L1-2016-17|Q88225845": {
+  "name": "Stavros Pilios",
+  "antes": 72,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2016-17|Q60677640": {
+  "name": "Konstantinos Thymianis",
+  "antes": 71,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2017-18|Q94581487": {
+  "name": "Kristijan Belić",
+  "antes": 75,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2017-18|Q60691983": {
+  "name": "Lefteris Lyratzis",
+  "antes": null,
+  "despues": 72,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "GRC-L1-2017-18|Q88225845": {
+  "name": "Stavros Pilios",
+  "antes": 72,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2018-19|Q94581487": {
+  "name": "Kristijan Belić",
+  "antes": 75,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2018-19|Q109471039": {
+  "name": "Algassime Bah",
+  "antes": 68,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2019-20|Q109497193": {
+  "name": "Andreas Ntoi",
+  "antes": 79,
+  "despues": 78,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "GRC-L1-2019-20|Q109521994": {
+  "name": "Doron Leidner",
+  "antes": 71,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2019-20|Q109471039": {
+  "name": "Algassime Bah",
+  "antes": 68,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2020-21|Q109497193": {
+  "name": "Andreas Ntoi",
+  "antes": 79,
+  "despues": 78,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "GRC-L1-2020-21|Q109521994": {
+  "name": "Doron Leidner",
+  "antes": 71,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2020-21|Q109471039": {
+  "name": "Algassime Bah",
+  "antes": 68,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2021-22|Q126031006": {
+  "name": "Christos Mouzakitis",
+  "antes": 86,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2021-22|Q117360254": {
+  "name": "Charalampos Kostoulas",
+  "antes": 85,
+  "despues": 87,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2021-22|Q109497193": {
+  "name": "Andreas Ntoi",
+  "antes": 79,
+  "despues": 78,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "GRC-L1-2021-22|Q109521994": {
+  "name": "Doron Leidner",
+  "antes": 71,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2022-23|Q126031006": {
+  "name": "Christos Mouzakitis",
+  "antes": 86,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2022-23|Q117360254": {
+  "name": "Charalampos Kostoulas",
+  "antes": 85,
+  "despues": 87,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2023-24|Q126031006": {
+  "name": "Christos Mouzakitis",
+  "antes": 86,
+  "despues": 85,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "GRC-L1-2023-24|Q117360254": {
+  "name": "Charalampos Kostoulas",
+  "antes": 85,
+  "despues": 87,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2011-12|Q17524991": {
+  "name": "Ivan Brkić",
+  "antes": 66,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2012-13|Q22342678": {
+  "name": "Darick Kobie Morris",
+  "antes": 65,
+  "despues": 66,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2012-13|Q17524991": {
+  "name": "Ivan Brkić",
+  "antes": 66,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2014-15|Q98016055": {
+  "name": "Luka Hujber",
+  "antes": 62,
+  "despues": 63,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2015-16|Q106664459": {
+  "name": "Raul Gustavo",
+  "antes": 70,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2015-16|Q98016055": {
+  "name": "Luka Hujber",
+  "antes": 62,
+  "despues": 63,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2016-17|Q106664459": {
+  "name": "Raul Gustavo",
+  "antes": 70,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2016-17|Q98016055": {
+  "name": "Luka Hujber",
+  "antes": 62,
+  "despues": 63,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2017-18|Q106664459": {
+  "name": "Raul Gustavo",
+  "antes": 70,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2018-19|Q109517316": {
+  "name": "Luka Stojković",
+  "antes": 80,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2019-20|Q115182910": {
+  "name": "Vicko Ševelj",
+  "antes": 65,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2019-20|Q125152368": {
+  "name": "Marin Šotiček",
+  "antes": 81,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2019-20|Q109517316": {
+  "name": "Luka Stojković",
+  "antes": 80,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2019-20|Q106962979": {
+  "name": "Lovro Zvonarek",
+  "antes": 77,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2020-21|Q125337993": {
+  "name": "Šimun Hrgović",
+  "antes": 82,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2020-21|Q115182910": {
+  "name": "Vicko Ševelj",
+  "antes": 65,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2020-21|Q125152368": {
+  "name": "Marin Šotiček",
+  "antes": 81,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2020-21|Q109517316": {
+  "name": "Luka Stojković",
+  "antes": 80,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2021-22|Q125337993": {
+  "name": "Šimun Hrgović",
+  "antes": 82,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2021-22|Q125152368": {
+  "name": "Marin Šotiček",
+  "antes": 81,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HRV-L1-2022-23|Q125337993": {
+  "name": "Šimun Hrgović",
+  "antes": 82,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HUN-L1-2017-18|Q118792901": {
+  "name": "Bálint Katona",
+  "antes": 68,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HUN-L1-2018-19|Q118792901": {
+  "name": "Bálint Katona",
+  "antes": 68,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "HUN-L1-2019-20|Q118792901": {
+  "name": "Bálint Katona",
+  "antes": 68,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "IRL-L1-2017-18|Q100272021": {
+  "name": "Jimmy Corcoran",
+  "antes": null,
+  "despues": 63,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "IRL-L1-2018-19|Q100272021": {
+  "name": "Jimmy Corcoran",
+  "antes": null,
+  "despues": 63,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "IRL-L1-2019-20|Q121463467": {
+  "name": "Mark O'Mahony",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "IRL-L1-2019-20|Q100272021": {
+  "name": "Jimmy Corcoran",
+  "antes": null,
+  "despues": 63,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "IRL-L1-2020-21|Q121463467": {
+  "name": "Mark O'Mahony",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ISL-L1-2021-22|Q123905951": {
+  "name": "Hlynur Freyr Karlsson",
+  "antes": 74,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ISR-L1-2014-15|Q126073751": {
+  "name": "Tomer Haran",
+  "antes": 64,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ISR-L1-2015-16|Q126073751": {
+  "name": "Tomer Haran",
+  "antes": 64,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ISR-L1-2020-21|Q118206666": {
+  "name": "Anan Khalaili",
+  "antes": 84,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ISR-L1-2021-22|Q118206666": {
+  "name": "Anan Khalaili",
+  "antes": 84,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ISR-L1-2022-23|Q118206666": {
+  "name": "Anan Khalaili",
+  "antes": 84,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2017-18|Q58973794": {
+  "name": "Cy Goddard",
+  "antes": null,
+  "despues": 66,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "ITA-SA-2017-18|Q108730927": {
+  "name": "Lorenzo Sgarbi",
+  "antes": 67,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2018-19|Q113971462": {
+  "name": "Emmanuel Ekong",
+  "antes": 73,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2018-19|Q130545737": {
+  "name": "Alessio Furlanetto",
+  "antes": 66,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2018-19|Q108730927": {
+  "name": "Lorenzo Sgarbi",
+  "antes": 67,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2019-20|Q124167179": {
+  "name": "Giovanni Bonfanti",
+  "antes": 76,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2019-20|Q130545737": {
+  "name": "Alessio Furlanetto",
+  "antes": 66,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2019-20|Q108730927": {
+  "name": "Lorenzo Sgarbi",
+  "antes": 67,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2020-21|Q123594749": {
+  "name": "Jan-Carlo Simić",
+  "antes": 85,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2020-21|Q122750669": {
+  "name": "Kevin Zeroli",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2020-21|Q122979479": {
+  "name": "Pietro Comuzzo",
+  "antes": 86,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2020-21|Q123116392": {
+  "name": "Tommaso Martinelli",
+  "antes": 79,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2020-21|Q124167179": {
+  "name": "Giovanni Bonfanti",
+  "antes": 76,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2020-21|Q112184628": {
+  "name": "Dean Huijsen",
+  "antes": 89,
+  "despues": 87,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2020-21|Q130545737": {
+  "name": "Alessio Furlanetto",
+  "antes": 66,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2021-22|Q123594749": {
+  "name": "Jan-Carlo Simić",
+  "antes": 85,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2021-22|Q122750669": {
+  "name": "Kevin Zeroli",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2021-22|Q122979479": {
+  "name": "Pietro Comuzzo",
+  "antes": 86,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2021-22|Q123116392": {
+  "name": "Tommaso Martinelli",
+  "antes": 79,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2021-22|Q124167179": {
+  "name": "Giovanni Bonfanti",
+  "antes": 76,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2021-22|Q118779405": {
+  "name": "Mihajlo Ilić",
+  "antes": 81,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2021-22|Q112184628": {
+  "name": "Dean Huijsen",
+  "antes": 89,
+  "despues": 87,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2022-23|Q123594749": {
+  "name": "Jan-Carlo Simić",
+  "antes": 85,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2022-23|Q122750669": {
+  "name": "Kevin Zeroli",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2022-23|Q122979479": {
+  "name": "Pietro Comuzzo",
+  "antes": 86,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2022-23|Q123116392": {
+  "name": "Tommaso Martinelli",
+  "antes": 79,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2022-23|Q118779405": {
+  "name": "Mihajlo Ilić",
+  "antes": 81,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2022-23|Q112184628": {
+  "name": "Dean Huijsen",
+  "antes": 89,
+  "despues": 87,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ITA-SA-2023-24|Q118779405": {
+  "name": "Mihajlo Ilić",
+  "antes": 81,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "JPN-L1-2012-13|Q16980008": {
+  "name": "Kim Min-hyeok",
+  "antes": null,
+  "despues": 69,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2013-14|Q27917585": {
+  "name": "Ahn Joon-Soo",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2013-14|Q24870389": {
+  "name": "Yūta Kamiya",
+  "antes": null,
+  "despues": 75,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2014-15|Q27917585": {
+  "name": "Ahn Joon-Soo",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2014-15|Q29016779": {
+  "name": "Kyosuke Tagawa",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2015-16|Q39126822": {
+  "name": "Shion Homma",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2015-16|Q56349145": {
+  "name": "Yuki Soma",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2015-16|Q29016779": {
+  "name": "Kyosuke Tagawa",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2016-17|Q64747270": {
+  "name": "Shuto Abe",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2016-17|Q56349145": {
+  "name": "Yuki Soma",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2016-17|Q66828592": {
+  "name": "Daichi Hayashi",
+  "antes": null,
+  "despues": 66,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2017-18|Q64747270": {
+  "name": "Shuto Abe",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2017-18|Q85585129": {
+  "name": "Ayumu Ōhata",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2017-18|Q66828592": {
+  "name": "Daichi Hayashi",
+  "antes": null,
+  "despues": 66,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "JPN-L1-2018-19|Q85585129": {
+  "name": "Ayumu Ōhata",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KAZ-L1-2015-16|Q61996994": {
+  "name": "Ramazan Orazov",
+  "antes": 62,
+  "despues": 63,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "KAZ-L1-2016-17|Q61996994": {
+  "name": "Ramazan Orazov",
+  "antes": 62,
+  "despues": 63,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "KOR-L1-2010-11|Q19939935": {
+  "name": "Park Ji-soo",
+  "antes": null,
+  "despues": 66,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "KOR-L1-2010-11|Q31179871": {
+  "name": "Yoon Pyeong-gook",
+  "antes": null,
+  "despues": 62,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2010-11|Q6514627": {
+  "name": "Lee Myung-joo",
+  "antes": null,
+  "despues": 69,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2010-11|Q12585526": {
+  "name": "Ku Ja-ryong",
+  "antes": null,
+  "despues": 62,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2011-12|Q19939935": {
+  "name": "Park Ji-soo",
+  "antes": null,
+  "despues": 66,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "KOR-L1-2011-12|Q31179871": {
+  "name": "Yoon Pyeong-gook",
+  "antes": null,
+  "despues": 62,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2011-12|Q18534429": {
+  "name": "Lee Ju-yong",
+  "antes": null,
+  "despues": 69,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2011-12|Q6514627": {
+  "name": "Lee Myung-joo",
+  "antes": null,
+  "despues": 69,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2011-12|Q16219589": {
+  "name": "Son Jun-ho",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2012-13|Q18534429": {
+  "name": "Lee Ju-yong",
+  "antes": null,
+  "despues": 69,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2012-13|Q16219589": {
+  "name": "Son Jun-ho",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2013-14|Q18534429": {
+  "name": "Lee Ju-yong",
+  "antes": null,
+  "despues": 69,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2013-14|Q16219589": {
+  "name": "Son Jun-ho",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2013-14|Q18229771": {
+  "name": "Kim Gun-hee",
+  "antes": 69,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "KOR-L1-2014-15|Q28701009": {
+  "name": "Lee Sang-gi",
+  "antes": null,
+  "despues": 77,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2014-15|Q18229771": {
+  "name": "Kim Gun-hee",
+  "antes": 69,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "KOR-L1-2014-15|Q28937744": {
+  "name": "Han Seung-gyu",
+  "antes": null,
+  "despues": 72,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2015-16|Q28701009": {
+  "name": "Lee Sang-gi",
+  "antes": null,
+  "despues": 77,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2015-16|Q18229771": {
+  "name": "Kim Gun-hee",
+  "antes": 69,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "KOR-L1-2015-16|Q28937744": {
+  "name": "Han Seung-gyu",
+  "antes": null,
+  "despues": 72,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2015-16|Q60989772": {
+  "name": "Lee Sang-min",
+  "antes": 71,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "KOR-L1-2015-16|Q105947567": {
+  "name": "Kim Gyu-hyeong",
+  "antes": null,
+  "despues": 67,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2016-17|Q64576508": {
+  "name": "Kim Ju-sung",
+  "antes": null,
+  "despues": 76,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2016-17|Q119028895": {
+  "name": "Kim Dong-heon",
+  "antes": null,
+  "despues": 63,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2016-17|Q78796147": {
+  "name": "Lee Dong-ryul",
+  "antes": null,
+  "despues": 71,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2016-17|Q28701009": {
+  "name": "Lee Sang-gi",
+  "antes": null,
+  "despues": 77,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2016-17|Q60989772": {
+  "name": "Lee Sang-min",
+  "antes": 71,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "KOR-L1-2016-17|Q105947567": {
+  "name": "Kim Gyu-hyeong",
+  "antes": null,
+  "despues": 67,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2017-18|Q64576508": {
+  "name": "Kim Ju-sung",
+  "antes": null,
+  "despues": 76,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2017-18|Q119028895": {
+  "name": "Kim Dong-heon",
+  "antes": null,
+  "despues": 63,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2017-18|Q78796147": {
+  "name": "Lee Dong-ryul",
+  "antes": null,
+  "despues": 71,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2017-18|Q99844671": {
+  "name": "Kim Ju-hwan",
+  "antes": null,
+  "despues": 67,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2017-18|Q115774000": {
+  "name": "Hwang Jae-hwan",
+  "antes": null,
+  "despues": 74,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2017-18|Q60989772": {
+  "name": "Lee Sang-min",
+  "antes": 71,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "KOR-L1-2017-18|Q105947567": {
+  "name": "Kim Gyu-hyeong",
+  "antes": null,
+  "despues": 67,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2018-19|Q105856564": {
+  "name": "Kang Seong-jin",
+  "antes": null,
+  "despues": 83,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2018-19|Q64576508": {
+  "name": "Kim Ju-sung",
+  "antes": null,
+  "despues": 76,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2018-19|Q107092536": {
+  "name": "Paik Sang-hoon",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2018-19|Q119432401": {
+  "name": "Song Jun-seok",
+  "antes": 62,
+  "despues": 66,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2018-19|Q99844671": {
+  "name": "Kim Ju-hwan",
+  "antes": null,
+  "despues": 67,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2018-19|Q109835457": {
+  "name": "Roh Kyung-ho",
+  "antes": 62,
+  "despues": 68,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2018-19|Q115774000": {
+  "name": "Hwang Jae-hwan",
+  "antes": null,
+  "despues": 74,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2019-20|Q105856564": {
+  "name": "Kang Seong-jin",
+  "antes": null,
+  "despues": 83,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2019-20|Q107092536": {
+  "name": "Paik Sang-hoon",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2019-20|Q119432401": {
+  "name": "Song Jun-seok",
+  "antes": 62,
+  "despues": 66,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2019-20|Q99844671": {
+  "name": "Kim Ju-hwan",
+  "antes": null,
+  "despues": 67,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2019-20|Q109835457": {
+  "name": "Roh Kyung-ho",
+  "antes": 62,
+  "despues": 68,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2019-20|Q115774000": {
+  "name": "Hwang Jae-hwan",
+  "antes": null,
+  "despues": 74,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2020-21|Q105856564": {
+  "name": "Kang Seong-jin",
+  "antes": null,
+  "despues": 83,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2020-21|Q107092536": {
+  "name": "Paik Sang-hoon",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2020-21|Q119083660": {
+  "name": "Lee Seung-won",
+  "antes": 74,
+  "despues": 64,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2020-21|Q119432401": {
+  "name": "Song Jun-seok",
+  "antes": 62,
+  "despues": 66,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2020-21|Q109835457": {
+  "name": "Roh Kyung-ho",
+  "antes": 62,
+  "despues": 68,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2021-22|Q130539491": {
+  "name": "Shin Min-ha",
+  "antes": 80,
+  "despues": 71,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2021-22|Q119083660": {
+  "name": "Lee Seung-won",
+  "antes": 74,
+  "despues": 64,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2021-22|Q126684311": {
+  "name": "Kang Min-woo",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "KOR-L1-2022-23|Q130539491": {
+  "name": "Shin Min-ha",
+  "antes": 80,
+  "despues": 71,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2022-23|Q119083660": {
+  "name": "Lee Seung-won",
+  "antes": 74,
+  "despues": 64,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2022-23|Q126684311": {
+  "name": "Kang Min-woo",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "KOR-L1-2023-24|Q130539491": {
+  "name": "Shin Min-ha",
+  "antes": 80,
+  "despues": 71,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "KOR-L1-2023-24|Q126684311": {
+  "name": "Kang Min-woo",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "MKD-L1-2017-18|Q97171734": {
+  "name": "David Toshevski",
+  "antes": 64,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2015-16|Q56787768": {
+  "name": "Roshon van Eijma",
+  "antes": 64,
+  "despues": 66,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2016-17|Q56787768": {
+  "name": "Roshon van Eijma",
+  "antes": 64,
+  "despues": 66,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2017-18|Q56787768": {
+  "name": "Roshon van Eijma",
+  "antes": 64,
+  "despues": 66,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2018-19|Q108169782": {
+  "name": "Ayouba Kosiah",
+  "antes": 62,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2018-19|Q108128947": {
+  "name": "Levi Smans",
+  "antes": 77,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2019-20|Q112193624": {
+  "name": "Thijmen Blokzijl",
+  "antes": 79,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2019-20|Q121368406": {
+  "name": "Fofin Turay",
+  "antes": 69,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2019-20|Q108128947": {
+  "name": "Levi Smans",
+  "antes": 77,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2020-21|Q112193624": {
+  "name": "Thijmen Blokzijl",
+  "antes": 79,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2020-21|Q123140685": {
+  "name": "Wouter Prins",
+  "antes": 74,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2020-21|Q121368406": {
+  "name": "Fofin Turay",
+  "antes": 69,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2020-21|Q106766053": {
+  "name": "Jimmy Kaparos",
+  "antes": 65,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2020-21|Q108128947": {
+  "name": "Levi Smans",
+  "antes": 77,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2021-22|Q117317225": {
+  "name": "Kees Smit",
+  "antes": 87,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2021-22|Q123140685": {
+  "name": "Wouter Prins",
+  "antes": 74,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2021-22|Q121368406": {
+  "name": "Fofin Turay",
+  "antes": 69,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2021-22|Q113368873": {
+  "name": "Finn Stam",
+  "antes": 66,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2021-22|Q106766053": {
+  "name": "Jimmy Kaparos",
+  "antes": 65,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2021-22|Q113513038": {
+  "name": "Mateja Milovanović",
+  "antes": 69,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2022-23|Q117317225": {
+  "name": "Kees Smit",
+  "antes": 87,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2022-23|Q123140685": {
+  "name": "Wouter Prins",
+  "antes": 74,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2022-23|Q113368873": {
+  "name": "Finn Stam",
+  "antes": 66,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2022-23|Q113513038": {
+  "name": "Mateja Milovanović",
+  "antes": 69,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2023-24|Q117317225": {
+  "name": "Kees Smit",
+  "antes": 87,
+  "despues": 84,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NLD-ED-2023-24|Q113513038": {
+  "name": "Mateja Milovanović",
+  "antes": 69,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2011-12|Q113574735": {
+  "name": "Håvar Jenssen",
+  "antes": 62,
+  "despues": 63,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "NOR-L1-2019-20|Q122203638": {
+  "name": "Sander Innvær",
+  "antes": 77,
+  "despues": 75,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "NOR-L1-2019-20|Q97096825": {
+  "name": "Isak Hansen-Aarøen",
+  "antes": 76,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2020-21|Q122203638": {
+  "name": "Sander Innvær",
+  "antes": 77,
+  "despues": 75,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "NOR-L1-2020-21|Q123479067": {
+  "name": "Leander Alvheim",
+  "antes": 71,
+  "despues": 72,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "NOR-L1-2020-21|Q134443511": {
+  "name": "Mamour Ndiaye",
+  "antes": 79,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2020-21|Q116845050": {
+  "name": "Aleksander Hammer Kjelsen",
+  "antes": null,
+  "despues": 79,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "NOR-L1-2021-22|Q125298811": {
+  "name": "Villads Nielsen",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2021-22|Q123479067": {
+  "name": "Leander Alvheim",
+  "antes": 71,
+  "despues": 72,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "NOR-L1-2021-22|Q115106256": {
+  "name": "Sverre Nypan",
+  "antes": 86,
+  "despues": 87,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "NOR-L1-2021-22|Q125255974": {
+  "name": "Jesper Reitan-Sunde",
+  "antes": 80,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2021-22|Q125377801": {
+  "name": "Håkon Volden",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2021-22|Q134464409": {
+  "name": "Martin Gjone",
+  "antes": 77,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2021-22|Q134443511": {
+  "name": "Mamour Ndiaye",
+  "antes": 79,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2021-22|Q134460074": {
+  "name": "Daniel Job",
+  "antes": 76,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2022-23|Q125298811": {
+  "name": "Villads Nielsen",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2022-23|Q125255974": {
+  "name": "Jesper Reitan-Sunde",
+  "antes": 80,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2022-23|Q125377801": {
+  "name": "Håkon Volden",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2022-23|Q134464409": {
+  "name": "Martin Gjone",
+  "antes": 77,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2022-23|Q134443511": {
+  "name": "Mamour Ndiaye",
+  "antes": 79,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2022-23|Q134460074": {
+  "name": "Daniel Job",
+  "antes": 76,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2023-24|Q125298811": {
+  "name": "Villads Nielsen",
+  "antes": 80,
+  "despues": 78,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2023-24|Q125255974": {
+  "name": "Jesper Reitan-Sunde",
+  "antes": 80,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2023-24|Q125377801": {
+  "name": "Håkon Volden",
+  "antes": 78,
+  "despues": 79,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "NOR-L1-2023-24|Q134460074": {
+  "name": "Daniel Job",
+  "antes": 76,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "POL-L1-2016-17|Q132802210": {
+  "name": "Oskar Repka",
+  "antes": 63,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "POL-L1-2018-19|Q64875585": {
+  "name": "Godfrey Stephen",
+  "antes": 62,
+  "despues": 63,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "POL-L1-2019-20|Q64875585": {
+  "name": "Godfrey Stephen",
+  "antes": 62,
+  "despues": 63,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "POL-L1-2020-21|Q64875585": {
+  "name": "Godfrey Stephen",
+  "antes": 62,
+  "despues": 63,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "POL-L1-2021-22|Q122114003": {
+  "name": "Jan Ziółkowski",
+  "antes": 79,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "POL-L1-2021-22|Q130300411": {
+  "name": "Wojciech Urbański",
+  "antes": 77,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "POL-L1-2021-22|Q121499625": {
+  "name": "Tommaso Guercio",
+  "antes": 70,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "POL-L1-2022-23|Q122114003": {
+  "name": "Jan Ziółkowski",
+  "antes": 79,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "POL-L1-2022-23|Q130300411": {
+  "name": "Wojciech Urbański",
+  "antes": 77,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "POL-L1-2022-23|Q121499625": {
+  "name": "Tommaso Guercio",
+  "antes": 70,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "POL-L1-2023-24|Q130300411": {
+  "name": "Wojciech Urbański",
+  "antes": 77,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "POL-L1-2023-24|Q121499625": {
+  "name": "Tommaso Guercio",
+  "antes": 70,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2017-18|Q63243660": {
+  "name": "Zié Ouattara",
+  "antes": 67,
+  "despues": 69,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "PRT-PL-2018-19|Q63243660": {
+  "name": "Zié Ouattara",
+  "antes": 67,
+  "despues": 69,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "PRT-PL-2018-19|Q111365608": {
+  "name": "Iuri Tavares",
+  "antes": 67,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2020-21|Q118858754": {
+  "name": "Martim Fernandes",
+  "antes": 85,
+  "despues": 86,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2020-21|Q115721632": {
+  "name": "Kim Yong-hak",
+  "antes": null,
+  "despues": 75,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "PRT-PL-2020-21|Q111365608": {
+  "name": "Iuri Tavares",
+  "antes": 67,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2021-22|Q66859295": {
+  "name": "Rodrigo Pinheiro",
+  "antes": 79,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2021-22|Q122733082": {
+  "name": "Rodrigo Mora",
+  "antes": 89,
+  "despues": 88,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2021-22|Q118858754": {
+  "name": "Martim Fernandes",
+  "antes": 85,
+  "despues": 86,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2021-22|Q115721632": {
+  "name": "Kim Yong-hak",
+  "antes": null,
+  "despues": 75,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "PRT-PL-2021-22|Q123274546": {
+  "name": "João Rego",
+  "antes": 81,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2021-22|Q123499230": {
+  "name": "Geovany Quenda",
+  "antes": 88,
+  "despues": 87,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2021-22|Q130443234": {
+  "name": "Rafael Nel",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2022-23|Q105095068": {
+  "name": "Henrique Pereira",
+  "antes": 72,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2022-23|Q66859295": {
+  "name": "Rodrigo Pinheiro",
+  "antes": 79,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2022-23|Q122733082": {
+  "name": "Rodrigo Mora",
+  "antes": 89,
+  "despues": 88,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2022-23|Q118858754": {
+  "name": "Martim Fernandes",
+  "antes": 85,
+  "despues": 86,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2022-23|Q115721632": {
+  "name": "Kim Yong-hak",
+  "antes": null,
+  "despues": 75,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "PRT-PL-2022-23|Q113535241": {
+  "name": "João Tomé",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2022-23|Q123274546": {
+  "name": "João Rego",
+  "antes": 81,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2022-23|Q123499230": {
+  "name": "Geovany Quenda",
+  "antes": 88,
+  "despues": 87,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2022-23|Q130443234": {
+  "name": "Rafael Nel",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2023-24|Q130442684": {
+  "name": "Diogo Travassos",
+  "antes": 80,
+  "despues": 83,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2023-24|Q105095068": {
+  "name": "Henrique Pereira",
+  "antes": 72,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2023-24|Q66859295": {
+  "name": "Rodrigo Pinheiro",
+  "antes": 79,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2023-24|Q122733082": {
+  "name": "Rodrigo Mora",
+  "antes": 89,
+  "despues": 88,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2023-24|Q113535241": {
+  "name": "João Tomé",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2023-24|Q123274546": {
+  "name": "João Rego",
+  "antes": 81,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2023-24|Q123499230": {
+  "name": "Geovany Quenda",
+  "antes": 88,
+  "despues": 87,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRT-PL-2023-24|Q130443234": {
+  "name": "Rafael Nel",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2012-13|Q16297740": {
+  "name": "Alan Benítez",
+  "antes": 71,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "PRY-L1-2014-15|Q60842098": {
+  "name": "Lucas Sanabria",
+  "antes": 80,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2015-16|Q60842098": {
+  "name": "Lucas Sanabria",
+  "antes": 80,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2016-17|Q127179158": {
+  "name": "Gustavo Caballero",
+  "antes": 69,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2017-18|Q127179158": {
+  "name": "Gustavo Caballero",
+  "antes": 69,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2017-18|Q78651341": {
+  "name": "Matías Segovia",
+  "antes": 68,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2018-19|Q78651341": {
+  "name": "Matías Segovia",
+  "antes": 68,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2019-20|Q139946026": {
+  "name": "Alcides Benítez",
+  "antes": 71,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2020-21|Q132158122": {
+  "name": "Víctor Cabañas",
+  "antes": 65,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2020-21|Q139946026": {
+  "name": "Alcides Benítez",
+  "antes": 71,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2021-22|Q125975871": {
+  "name": "Gabriel Aguayo",
+  "antes": 78,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2021-22|Q132158122": {
+  "name": "Víctor Cabañas",
+  "antes": 65,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2022-23|Q125975871": {
+  "name": "Gabriel Aguayo",
+  "antes": 78,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2022-23|Q132158122": {
+  "name": "Víctor Cabañas",
+  "antes": 65,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "PRY-L1-2023-24|Q125975871": {
+  "name": "Gabriel Aguayo",
+  "antes": 78,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ROU-L1-2017-18|Q126393427": {
+  "name": "Cristian Chira",
+  "antes": 62,
+  "despues": 64,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ROU-L1-2017-18|Q81987960": {
+  "name": "Adi Chică-Roșă",
+  "antes": 62,
+  "despues": 64,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ROU-L1-2018-19|Q126393427": {
+  "name": "Cristian Chira",
+  "antes": 62,
+  "despues": 64,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ROU-L1-2018-19|Q81987960": {
+  "name": "Adi Chică-Roșă",
+  "antes": 62,
+  "despues": 64,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ROU-L1-2019-20|Q126393427": {
+  "name": "Cristian Chira",
+  "antes": 62,
+  "despues": 64,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ROU-L1-2019-20|Q81987960": {
+  "name": "Adi Chică-Roșă",
+  "antes": 62,
+  "despues": 64,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ROU-L1-2021-22|Q114579919": {
+  "name": "Cătălin Vulturar",
+  "antes": 72,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ROU-L1-2021-22|Q116701998": {
+  "name": "Ionuț Cojocaru",
+  "antes": 67,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ROU-L1-2022-23|Q114579919": {
+  "name": "Cătălin Vulturar",
+  "antes": 72,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ROU-L1-2023-24|Q114579919": {
+  "name": "Cătălin Vulturar",
+  "antes": 72,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SAU-PL-2010-11|Q16117733": {
+  "name": "Abdulrahman Al-Ghamdi",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2010-11|Q22677970": {
+  "name": "Mohammed Al-Owais",
+  "antes": null,
+  "despues": 67,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "SAU-PL-2010-11|Q3860128": {
+  "name": "Mohammed Al-Fatil",
+  "antes": null,
+  "despues": 62,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2010-11|Q22257344": {
+  "name": "Raed Al-Ghamdi",
+  "antes": null,
+  "despues": 62,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2011-12|Q16117733": {
+  "name": "Abdulrahman Al-Ghamdi",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2014-15|Q28076030": {
+  "name": "Ibrahim Al-Nakhli",
+  "antes": null,
+  "despues": 65,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2015-16|Q54862097": {
+  "name": "Abdulelah Al-Shammeri",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2015-16|Q61950900": {
+  "name": "Firas Al-Ghamdi",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2016-17|Q61950900": {
+  "name": "Firas Al-Ghamdi",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2017-18|Q98191389": {
+  "name": "Ziyad Al-Johani",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2017-18|Q61950900": {
+  "name": "Firas Al-Ghamdi",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2018-19|Q99581718": {
+  "name": "Hassan Al-Ali",
+  "antes": null,
+  "despues": 71,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2018-19|Q98191389": {
+  "name": "Ziyad Al-Johani",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2019-20|Q99581718": {
+  "name": "Hassan Al-Ali",
+  "antes": null,
+  "despues": 71,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2019-20|Q98191389": {
+  "name": "Ziyad Al-Johani",
+  "antes": null,
+  "despues": 70,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2019-20|Q113113706": {
+  "name": "Majed Qasheesh",
+  "antes": 62,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SAU-PL-2020-21|Q99581718": {
+  "name": "Hassan Al-Ali",
+  "antes": null,
+  "despues": 71,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SAU-PL-2020-21|Q135434633": {
+  "name": "Ayman Fallatah",
+  "antes": 71,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SAU-PL-2020-21|Q113113706": {
+  "name": "Majed Qasheesh",
+  "antes": 62,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SAU-PL-2021-22|Q135434633": {
+  "name": "Ayman Fallatah",
+  "antes": 71,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SAU-PL-2021-22|Q113113706": {
+  "name": "Majed Qasheesh",
+  "antes": 62,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SCO-L1-2010-11|Q10535519": {
+  "name": "Cammy Smith",
+  "antes": null,
+  "despues": 75,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SCO-L1-2012-13|Q24084224": {
+  "name": "Joe Nuttall",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SCO-L1-2013-14|Q24084224": {
+  "name": "Joe Nuttall",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SCO-L1-2014-15|Q24084224": {
+  "name": "Joe Nuttall",
+  "antes": null,
+  "despues": 68,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "SCO-L1-2017-18|Q111995879": {
+  "name": "Cole McKinnon",
+  "antes": 63,
+  "despues": 68,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SCO-L1-2018-19|Q122089959": {
+  "name": "Justin Devenny",
+  "antes": 79,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SCO-L1-2018-19|Q111995879": {
+  "name": "Cole McKinnon",
+  "antes": 63,
+  "despues": 68,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SCO-L1-2019-20|Q122089959": {
+  "name": "Justin Devenny",
+  "antes": 79,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SCO-L1-2019-20|Q111995879": {
+  "name": "Cole McKinnon",
+  "antes": 63,
+  "despues": 68,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SCO-L1-2020-21|Q122089959": {
+  "name": "Justin Devenny",
+  "antes": 79,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SCO-L1-2021-22|Q125973211": {
+  "name": "Robbie Fraser",
+  "antes": 63,
+  "despues": 68,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SCO-L1-2022-23|Q125973211": {
+  "name": "Robbie Fraser",
+  "antes": 63,
+  "despues": 68,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SCO-L1-2023-24|Q125973211": {
+  "name": "Robbie Fraser",
+  "antes": 63,
+  "despues": 68,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SRB-L1-2016-17|Q98594886": {
+  "name": "Dimitrije Kamenović",
+  "antes": 65,
+  "despues": 68,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SRB-L1-2017-18|Q98594886": {
+  "name": "Dimitrije Kamenović",
+  "antes": 65,
+  "despues": 68,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SRB-L1-2018-19|Q98594886": {
+  "name": "Dimitrije Kamenović",
+  "antes": 65,
+  "despues": 68,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SVK-L1-2013-14|Q23007898": {
+  "name": "Samuel Kalu",
+  "antes": 77,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "SVK-L1-2014-15|Q23007898": {
+  "name": "Samuel Kalu",
+  "antes": 77,
+  "despues": null,
+  "match_antes": "nombre_subset",
+  "match_despues": "ambiguo_nombre",
+  "src": "sofifa"
+ },
+ "SVK-L1-2016-17|Q64929968": {
+  "name": "Tomáš Bobček",
+  "antes": 71,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SVN-L1-2017-18|Q107119271": {
+  "name": "Michael Pavlović",
+  "antes": 63,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SWE-L1-2016-17|Q101002675": {
+  "name": "Axel Norén",
+  "antes": 63,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SWE-L1-2018-19|Q107505758": {
+  "name": "Axel Henriksson",
+  "antes": 75,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SWE-L1-2018-19|Q42097529": {
+  "name": "Koen Kostons",
+  "antes": 68,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SWE-L1-2019-20|Q107505758": {
+  "name": "Axel Henriksson",
+  "antes": 75,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SWE-L1-2019-20|Q108043464": {
+  "name": "Adam Kaied",
+  "antes": 66,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SWE-L1-2020-21|Q107505758": {
+  "name": "Axel Henriksson",
+  "antes": 75,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SWE-L1-2021-22|Q120979706": {
+  "name": "Isak Brusberg",
+  "antes": 76,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SWE-L1-2021-22|Q115115158": {
+  "name": "Isak Alemayehu",
+  "antes": 74,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SWE-L1-2021-22|Q125709370": {
+  "name": "Bleon Kurtulus",
+  "antes": 80,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SWE-L1-2021-22|Q124850137": {
+  "name": "Nils Zätterström",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SWE-L1-2022-23|Q120979706": {
+  "name": "Isak Brusberg",
+  "antes": 76,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SWE-L1-2022-23|Q124850137": {
+  "name": "Nils Zätterström",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "SWE-L1-2023-24|Q124850137": {
+  "name": "Nils Zätterström",
+  "antes": 78,
+  "despues": 81,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "TUR-SL-2014-15|Q47015494": {
+  "name": "Ozan Kökçü",
+  "antes": 65,
+  "despues": 67,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "TUR-SL-2015-16|Q47015494": {
+  "name": "Ozan Kökçü",
+  "antes": 65,
+  "despues": 67,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "TUR-SL-2016-17|Q47015494": {
+  "name": "Ozan Kökçü",
+  "antes": 65,
+  "despues": 67,
+  "match_antes": "nombre_subset",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "TUR-SL-2020-21|Q123249696": {
+  "name": "Yakup Arda Kılıç",
+  "antes": 68,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "TUR-SL-2021-22|Q123249696": {
+  "name": "Yakup Arda Kılıç",
+  "antes": 68,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "TUR-SL-2022-23|Q123249696": {
+  "name": "Yakup Arda Kılıç",
+  "antes": 68,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "UKR-L1-2012-13|Q20036987": {
+  "name": "Danylo Ihnatenko",
+  "antes": null,
+  "despues": 75,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "UKR-L1-2013-14|Q64015184": {
+  "name": "Serhiy Buletsa",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "UKR-L1-2013-14|Q20036987": {
+  "name": "Danylo Ihnatenko",
+  "antes": null,
+  "despues": 75,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "UKR-L1-2014-15|Q64015184": {
+  "name": "Serhiy Buletsa",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "UKR-L1-2015-16|Q64015184": {
+  "name": "Serhiy Buletsa",
+  "antes": null,
+  "despues": 73,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "sofifa"
+ },
+ "UKR-L1-2021-22|Q122705737": {
+  "name": "Viktor Tsukanov",
+  "antes": 83,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "UKR-L1-2022-23|Q122705737": {
+  "name": "Viktor Tsukanov",
+  "antes": 83,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "UKR-L1-2023-24|Q122705737": {
+  "name": "Viktor Tsukanov",
+  "antes": 83,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2011-12|Q18624653": {
+  "name": "Diego Gonzalo Vega",
+  "antes": null,
+  "despues": 69,
+  "match_antes": "sin_match",
+  "match_despues": "nombre_subset",
+  "src": "heuristica"
+ },
+ "URY-L1-2013-14|Q27955441": {
+  "name": "José Alberti",
+  "antes": 68,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2013-14|Q20180631": {
+  "name": "Joaquín Pereyra",
+  "antes": 73,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2014-15|Q27955441": {
+  "name": "José Alberti",
+  "antes": 68,
+  "despues": 69,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2015-16|Q88096922": {
+  "name": "Joaquín Fernández",
+  "antes": 68,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2016-17|Q88096922": {
+  "name": "Joaquín Fernández",
+  "antes": 68,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2016-17|Q60842050": {
+  "name": "Erik De Los Santos",
+  "antes": 68,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2017-18|Q88096922": {
+  "name": "Joaquín Fernández",
+  "antes": 68,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2017-18|Q60842050": {
+  "name": "Erik De Los Santos",
+  "antes": 68,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2017-18|Q99485576": {
+  "name": "Sergio Núñez",
+  "antes": 68,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2018-19|Q105823480": {
+  "name": "Dylan Nandín",
+  "antes": 77,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2018-19|Q60842050": {
+  "name": "Erik De Los Santos",
+  "antes": 68,
+  "despues": 70,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2018-19|Q99485576": {
+  "name": "Sergio Núñez",
+  "antes": 68,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2019-20|Q105823480": {
+  "name": "Dylan Nandín",
+  "antes": 77,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2019-20|Q116790173": {
+  "name": "Sebastián Boselli",
+  "antes": 81,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2019-20|Q99485576": {
+  "name": "Sergio Núñez",
+  "antes": 68,
+  "despues": 72,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2020-21|Q124286804": {
+  "name": "Jeremía Recoba",
+  "antes": 82,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2020-21|Q116790173": {
+  "name": "Sebastián Boselli",
+  "antes": 81,
+  "despues": 82,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2020-21|Q123675877": {
+  "name": "Agustin Albarracin",
+  "antes": 77,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2021-22|Q124286804": {
+  "name": "Jeremía Recoba",
+  "antes": 82,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2021-22|Q124633047": {
+  "name": "Lucas Sanabria",
+  "antes": 80,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2021-22|Q123675877": {
+  "name": "Agustin Albarracin",
+  "antes": 77,
+  "despues": 76,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2021-22|Q125889932": {
+  "name": "Esteban Crucci",
+  "antes": 74,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2022-23|Q124286804": {
+  "name": "Jeremía Recoba",
+  "antes": 82,
+  "despues": 80,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2022-23|Q124633047": {
+  "name": "Lucas Sanabria",
+  "antes": 80,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2022-23|Q125889932": {
+  "name": "Esteban Crucci",
+  "antes": 74,
+  "despues": 75,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "URY-L1-2023-24|Q124633047": {
+  "name": "Lucas Sanabria",
+  "antes": 80,
+  "despues": 71,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2020-21|Q122413395": {
+  "name": "Tyler Hall",
+  "antes": 75,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2021-22|Q119860598": {
+  "name": "Luke Brennan",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2021-22|Q123466007": {
+  "name": "Adam Beaudry",
+  "antes": 67,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2021-22|Q122413395": {
+  "name": "Tyler Hall",
+  "antes": 75,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2021-22|Q119985116": {
+  "name": "Israel Boatwright",
+  "antes": 71,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2021-22|Q65770511": {
+  "name": "Tucker Lepley",
+  "antes": 67,
+  "despues": 62,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2021-22|Q120723517": {
+  "name": "Lorenzo Dellavalle",
+  "antes": 69,
+  "despues": 68,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2021-22|Q132862630": {
+  "name": "Jonathan Shore",
+  "antes": 68,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2021-22|Q111612205": {
+  "name": "Adam Pearlman",
+  "antes": 62,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2022-23|Q119860598": {
+  "name": "Luke Brennan",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2022-23|Q123466007": {
+  "name": "Adam Beaudry",
+  "antes": 67,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2022-23|Q122413395": {
+  "name": "Tyler Hall",
+  "antes": 75,
+  "despues": 77,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2022-23|Q119985116": {
+  "name": "Israel Boatwright",
+  "antes": 71,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2022-23|Q65770511": {
+  "name": "Tucker Lepley",
+  "antes": 67,
+  "despues": 62,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2022-23|Q120723517": {
+  "name": "Lorenzo Dellavalle",
+  "antes": 69,
+  "despues": 68,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2022-23|Q132862630": {
+  "name": "Jonathan Shore",
+  "antes": 68,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2022-23|Q111612205": {
+  "name": "Adam Pearlman",
+  "antes": 62,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2023-24|Q119860598": {
+  "name": "Luke Brennan",
+  "antes": 74,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2023-24|Q123466007": {
+  "name": "Adam Beaudry",
+  "antes": 67,
+  "despues": 73,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2023-24|Q119985116": {
+  "name": "Israel Boatwright",
+  "antes": 71,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2023-24|Q65770511": {
+  "name": "Tucker Lepley",
+  "antes": 67,
+  "despues": 62,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2023-24|Q120723517": {
+  "name": "Lorenzo Dellavalle",
+  "antes": 69,
+  "despues": 68,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2023-24|Q132862630": {
+  "name": "Jonathan Shore",
+  "antes": 68,
+  "despues": 74,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "USA-MLS-2023-24|Q111612205": {
+  "name": "Adam Pearlman",
+  "antes": 62,
+  "despues": 67,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ZAF-L1-2019-20|Q122207713": {
+  "name": "Olwethu Makhanya",
+  "antes": 69,
+  "despues": 66,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ },
+ "ZAF-L1-2020-21|Q122207713": {
+  "name": "Olwethu Makhanya",
+  "antes": 69,
+  "despues": 66,
+  "match_antes": "nombre_exacto",
+  "match_despues": "nombre_exacto",
+  "src": "sofifa"
+ }
+}

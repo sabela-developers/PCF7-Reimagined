@@ -1,0 +1,122 @@
+[inventario] cargando índice SoFIFA...
+[inventario] índice: 78288 jugadores, 324447 mediciones
+[inventario] A: cobertura por era en packs servidos...
+[inventario] B: holdout de extrapolación (puede tardar 1-2 min)...
+[inventario] C: jugadores reconocibles...
+[inventario] D: riesgos contados...
+[inventario] E: higiene pipeline...
+[inventario] JSON completo -> C:\Proyectos personales\PCF7-Reimagined\tools\db\inventario_sofifa.json
+
+===== A. COBERTURA POR ERA (packs servidos) =====
+era        grupo    total  sofifa   curva    heur  %dir  %cur  %heu
+2000-2003  total    20998       0   16070    4928  0.0% 76.5% 23.5%
+2004-2013  total   110549   54383   37302   18864 49.2% 33.7% 17.1%
+2014-2022  total   167688   90559   46291   30838 54.0% 27.6% 18.4%
+2023-2025  total    61274   31197   16798   13279 50.9% 27.4% 21.7%
+2026       total    21819       0   12730    9089  0.0% 58.3% 41.7%
+
+-- split big5/resto (% directa / % curva / % heurística) --
+2000-2003  big5    n=  9128   0.0% / 85.6% / 14.4%
+2000-2003  resto   n= 11870   0.0% / 69.6% / 30.4%
+2004-2013  big5    n= 24485  89.3% /  8.8% /  1.9%
+2004-2013  resto   n= 86064  37.8% / 40.8% / 21.4%
+2014-2022  big5    n= 22270  95.5% /  3.5% /  1.0%
+2014-2022  resto   n=145418  47.6% / 31.3% / 21.1%
+2023-2025  big5    n=  7295  94.7% /  3.8% /  1.5%
+2023-2025  resto   n= 53979  45.0% / 30.6% / 24.4%
+2026       big5    n=  2214   0.0% / 95.4% /  4.6%
+2026       resto   n= 19605   0.0% / 54.2% / 45.8%
+
+-- cola heurística por era (contrato: max <= 80) --
+  2000-2003: max=84 p95=75 n=4928
+  2004-2013: max=87 p95=74 n=18864
+  2014-2022: max=88 p95=75 n=30838
+  2023-2025: max=86 p95=76 n=13279
+  2026: max=89 p95=73 n=9089
+
+===== B. ERROR DE EXTRAPOLACIÓN (holdout era densa FIFA 15-23) =====
+estimaciones: 15596 (saltadas: 0)
+  dist1|campo    n=13409  MAE=1.63  sesgo=  0.0  p90abs=   3
+  dist1|gk       n= 1765  MAE=1.54  sesgo= 0.07  p90abs=   3
+  dist2|campo    n=  241  MAE=2.67  sesgo= 1.16  p90abs=   6
+  dist2|gk       n=   38  MAE=2.87  sesgo= 0.66  p90abs=   6
+  dist3|campo    n=   81  MAE= 3.8  sesgo= 1.41  p90abs=   7
+  dist3|gk       n=   15  MAE= 4.2  sesgo= 3.93  p90abs=  11
+  dist4|campo    n=   29  MAE=3.21  sesgo=  1.9  p90abs=   8
+  dist4|gk       n=    3  MAE=3.33  sesgo=-2.67  p90abs=   6
+  dist5|campo    n=   13  MAE=3.46  sesgo= 0.85  p90abs=   6
+  dist5|gk       n=    2  MAE= 0.5  sesgo=  0.5  p90abs=   1
+
+===== C. JUGADORES RECONOCIBLES (pack servido) =====
+  2000/01  Raúl Gañán                   Deportivo Alavés         edad=25 media=62 pot=64 src=sofifa_curva
+  2000/01  Raúl Tamudo                  RCD Espanyol             edad=22 media=77 pot=82 src=sofifa_curva
+  2000/01  Luís Figo                    Real Madrid CF           edad=27 media=88 pot=89 src=sofifa_curva
+  2000/01  Iker Casillas                Real Madrid CF           edad=19 media=79 pot=92 src=sofifa_curva
+  2000/01  Roberto Carlos               Real Madrid CF           edad=27 media=85 pot=85 src=sofifa_curva
+  2000/01  Claude Makélélé              Real Madrid CF           edad=27 media=86 pot=86 src=sofifa_curva
+  2000/01  Gianluigi Buffon             Parma FC                 edad=22 media=84 pot=91 src=sofifa_curva
+  2000/01  Gabriel Batistuta            AS Roma                  edad=31 media=64 pot=64 src=heuristica
+  2000/01  Francesco Totti              AS Roma                  edad=23 media=85 pot=88 src=sofifa_curva
+  2000/01  Paolo Maldini                AC Milan                 edad=32 media=90 pot=93 src=sofifa_curva
+  2000/01  Ronaldo                      Inter Milan              edad=23 media=74 pot=74 src=heuristica
+  2010/11  Lionel Messi                 FC Barcelona             edad=23 media=90 pot=94 src=sofifa
+  2010/11  Cristiano Ronaldo            Real Madrid CF           edad=25 media=89 pot=89 src=sofifa
+  2010/11  Xavi                         FC Barcelona             edad=30 media=87 pot=87 src=sofifa
+  2010/11  Xavi Torres                  Levante UD               edad=23 media=69 pot=76 src=sofifa
+  2010/11  Andrés Iniesta               FC Barcelona             edad=26 media=87 pot=87 src=sofifa
+  2010/11  Iker Casillas                Real Madrid CF           edad=29 media=89 pot=89 src=sofifa
+  2018/19  Lionel Messi                 FC Barcelona             edad=31 media=94 pot=94 src=sofifa
+  2024/25  Kylian Mbappé                Real Madrid CF           edad=25 media=91 pot=91 src=sofifa
+  2024/25  Lamine Yamal                 FC Barcelona             edad=16 media=81 pot=89 src=sofifa
+  2024/25  Jude Bellingham              Real Madrid CF           edad=21 media=90 pot=90 src=sofifa
+  2024/25  Vinícius Júnior              Real Madrid CF           edad=23 media=90 pot=90 src=sofifa
+  2024/25  Thibaut Courtois             Real Madrid CF           edad=32 media=89 pot=89 src=sofifa
+
+  top medias ESP-LL-2026-27.json:
+    92 Kylian Mbappé (edad 27, sofifa_curva)
+    91 Jude Bellingham (edad 23, sofifa_curva)
+    90 Vinícius Júnior (edad 25, sofifa_curva)
+    90 Pedri (edad 23, sofifa_curva)
+    90 Lamine Yamal (edad 18, sofifa_curva)
+    89 Thibaut Courtois (edad 34, sofifa_curva)
+    89 Jan Oblak (edad 33, sofifa_curva)
+    89 Fede Valverde (edad 27, sofifa_curva)
+    88 Trent Alexander-Arnold (edad 27, sofifa_curva)
+    88 Rodrigo Hernández (edad 30, sofifa_curva)
+
+  top medias ENG-PL-2026-27.json:
+    91 Gianluigi Donnarumma (edad 27, sofifa_curva)
+    91 Erling Haaland (edad 25, sofifa_curva)
+    90 Florian Wirtz (edad 23, sofifa_curva)
+    89 Alisson (edad 33, sofifa_curva)
+    88 Martin Ødegaard (edad 27, sofifa_curva)
+    88 Bukayo Saka (edad 24, sofifa_curva)
+    87 William Saliba (edad 25, sofifa_curva)
+    87 Virgil van Dijk (edad 34, sofifa_curva)
+    87 Rúben Dias (edad 29, sofifa_curva)
+    87 Phil Foden (edad 26, sofifa_curva)
+
+===== D. RIESGOS =====
+distancias pre-2004: 1057 curva, histograma {'4': 964, '5': 48, '6': 8, '7': 10, '8': 27}, sin rematch 0
+  dist>=7: Francisco Lima media=82 edad=29 (ITA-SA-2000-01.json)
+  dist>=5: Mark Iuliano media=81 edad=26 (ITA-SA-2000-01.json)
+  dist>=5: Sabri Lamouchi media=81 edad=28 (ITA-SA-2000-01.json)
+  dist>=5: Paolo Poggi media=79 edad=29 (ITA-SA-2000-01.json)
+  dist>=5: Stefano Torrisi media=79 edad=29 (ITA-SA-2000-01.json)
+  dist>=9: Dmitri Khokhlov media=78 edad=24 (ESP-LL-2000-01.json)
+FC25: 16161/16161 mediciones sin potential; diff real(FC26)-asignado media = 3.83 en 11659 comparables
+  Zavier Gozo: asignado 55 vs real FC26 79 (ovr25 49, edad 17)
+  Bailey Rice: asignado 61 vs real FC26 83 (ovr25 59, edad 17)
+  Gabriel Sloane-Rodrigues: asignado 56 vs real FC26 77 (ovr25 53, edad 17)
+  Caden Glover: asignado 51 vs real FC26 72 (ovr25 51, edad 17)
+  Trey Nyoni: asignado 64 vs real FC26 84 (ovr25 61, edad 17)
+residuo solo-FC25 sin dob: 857 — ejemplos: Vitor Roque, Daniel Felipe Ruiz, Muhammed Cham, Adryelson, Carlos Miguel, Kristijan Beli?
+deriva 2026/27 vs FC26: n=419 diff media 0.03
+  mayores subidas:
+Traceback (most recent call last):
+  File "C:\Proyectos personales\PCF7-Reimagined\tools\db\inventario_sofifa.py", line 463, in <module>
+    main()
+  File "C:\Proyectos personales\PCF7-Reimagined\tools\db\inventario_sofifa.py", line 448, in main
+    print(f"    +{x['diff']} {x['jugador']} pack={x['media']} fc26={x['ovr_fc26']} edad={x['edad']}")
+                                                  ~^^^^^^^^^
+KeyError: 'media'

@@ -1,0 +1,140 @@
+cargando índice sofifa…
+índice: 78288 jugadores
+parte 1: validación hide-and-estimate del techo de cantera…
+parte 1b: validación de la regla final acotada (censura+distancia)…
+parte 2: impacto de la unión incondicional en youth_intake.json…
+parte 2b: impacto de la regla final V1 + diagnóstico FIFA Index…
+parte 3: impacto en los packs servidos (regla final V1)…
+materialidad: first-v25 en canteras de packs…
+
+== PARTE 1 — validación (error estimador - pot real ocultado) ==
+población: 43226 primeras mediciones con pot (26020 con vecino fwd)
+  R0: MAE  3.06 sesgo -1.33 (n=43226)
+     por distancia: d1:3.0/-1.5(n19703) d2:3.2/-1.9(n3995) d3+:2.9/-1.2(n2322) sin_vecino:3.1/-1.1(n17206)
+     por edad:      20-23:3.2/-2.4 24+:2.6/+0.5 <=19:3.2/-1.3
+     por compl:     censurada:3.2/-1.8 completa:2.9/-0.8
+  R1: MAE  3.02 sesgo +0.41 (n=43226)
+     por distancia: d1:2.8/+1.6(n19703) d2:3.3/+1.0(n3995) d3+:3.9/+0.1(n2322) sin_vecino:3.1/-1.1(n17206)
+     por edad:      20-23:3.1/-0.0 24+:2.6/+1.3 <=19:3.1/+0.3
+     por compl:     censurada:3.0/-0.7 completa:3.0/+1.5
+  R2: MAE  3.02 sesgo +0.64 (n=43226)
+     por distancia: d1:2.9/+1.9(n19703) d2:3.2/+1.4(n3995) d3+:3.3/+1.0(n2322) sin_vecino:3.1/-1.1(n17206)
+     por edad:      20-23:3.1/+0.1 24+:2.7/+1.5 <=19:3.1/+0.8
+     por compl:     censurada:3.0/-0.5 completa:3.0/+1.8
+  cruce distancia x completitud (pregunta FIFA Index):
+    censurada|d1: R0 MAE 3.18 sesgo -1.84 (n6529) R1 MAE 2.46 sesgo +0.75 (n6529) R2 MAE 2.54 sesgo +1.22 (n6529)
+    censurada|d2: R0 MAE 3.43 sesgo -2.33 (n2002) R1 MAE 3.40 sesgo +0.66 (n2002) R2 MAE 3.20 sesgo +1.21 (n2002)
+    censurada|d3+: R0 MAE 3.14 sesgo -1.26 (n494) R1 MAE 3.98 sesgo -0.26 (n494) R2 MAE 3.34 sesgo +0.97 (n494)
+    completa|d1: R0 MAE 2.98 sesgo -1.29 (n13174) R1 MAE 3.00 sesgo +2.03 (n13174) R2 MAE 3.11 sesgo +2.27 (n13174)
+    completa|d2: R0 MAE 3.03 sesgo -1.46 (n1993) R1 MAE 3.18 sesgo +1.30 (n1993) R2 MAE 3.15 sesgo +1.59 (n1993)
+    completa|d3+: R0 MAE 2.78 sesgo -1.17 (n1828) R1 MAE 3.82 sesgo +0.23 (n1828) R2 MAE 3.32 sesgo +1.01 (n1828)
+  diagnóstico pico realizado - pot EA (carreras completas):
+    20-23: media -1.64 mae 4.65 (n7731)
+    24+: media -0.29 mae 2.53 (n10137)
+    <=19: media -2.25 mae 5.82 (n3924)
+
+== PARTE 1b — validación de la regla FINAL (V0 producción / V1 final /
+   V2 sin cap distancia / V3 sin gate censura) ==
+  V0: MAE  3.06 sesgo -1.33 — unión muerde en 0
+     por distancia: d1:3.0/-1.5 d2:3.2/-1.9 d3+:2.9/-1.2 sin_vecino:3.1/-1.1
+     por edad:      20-23:3.2/-2.4 24+:2.6/+0.5 <=19:3.2/-1.3
+  V1: MAE  2.95 sesgo -0.71 — unión muerde en 6092
+     por distancia: d1:2.8/-0.5 d2:3.1/-0.1 d3+:2.9/-1.2 sin_vecino:3.1/-1.1
+     por edad:      20-23:3.1/-1.8 24+:2.6/+0.5 <=19:3.0/-0.2
+  V2: MAE  2.96 sesgo -0.68 — unión muerde en 6350
+     por distancia: d1:2.8/-0.5 d2:3.1/-0.1 d3+:2.9/-0.7 sin_vecino:3.1/-1.1
+     por edad:      20-23:3.1/-1.8 24+:2.6/+0.5 <=19:3.0/-0.2
+  V3: MAE  3.00 sesgo +0.52 — unión muerde en 17112
+     por distancia: d1:2.9/+1.9 d2:3.2/+1.4 d3+:2.9/-1.2 sin_vecino:3.1/-1.1
+     por edad:      20-23:3.1/-0.1 24+:2.7/+1.4 <=19:3.1/+0.6
+
+== PARTE 2 — impacto en youth_intake.json (unión incondicional, RECHAZADA) ==
+  reproducción del techo actual: 0/44333 divergencias (debe ser 0)
+  qids sofifa en intake: 44333; cambian con R2: 6466
+    con_pot_primera: 0/23503 cambian, diff media +0.00
+    fifaindex_v5_14: 4965/18736 cambian, diff media +4.40
+    v15_20_sinpot: 866/1134 cambian, diff media +4.27
+    v25: 635/960 cambian, diff media +5.86
+  control con-pot-primera: 0/23503 cambian (debe ser 0)
+  control sin-vecino: 0/8906 cambian (debe ser 0)
+  techo 95 alcanzado en 1 casos; suelo 62 en 0
+  top subidas v25:
+    Sydie Peck                   first v25 edad 20 ovr 53 techo 62 -> 82 (vecino 82 a dist 1)
+    Javi Rodríguez               first v25 edad 21 ovr 57 techo 63 -> 82 (vecino 82 a dist 1)
+    Marino Hinestroza            first v25 edad 22 ovr 60 techo 65 -> 81 (vecino 81 a dist 1)
+    Mikel Jauregizar             first v25 edad 20 ovr 64 techo 72 -> 88 (vecino 88 a dist 1)
+    Pietro Comuzzo               first v25 edad 19 ovr 60 techo 71 -> 86 (vecino 86 a dist 1)
+    Erik Kojzek                  first v25 edad 18 ovr 52 techo 66 -> 81 (vecino 81 a dist 1)
+    Federico Bonini              first v25 edad 23 ovr 53 techo 62 -> 76 (vecino 76 a dist 1)
+    Luca Sirch                   first v25 edad 25 ovr 59 techo 62 -> 76 (vecino 76 a dist 1)
+    Promise David                first v25 edad 23 ovr 63 techo 66 -> 80 (vecino 80 a dist 1)
+    Šimun Hrgović                first v25 edad 20 ovr 60 techo 68 -> 82 (vecino 82 a dist 1)
+  top subidas FIFA Index:
+    Nicolas N'Koulou             first v10 edad 19 ovr 39 techo 62 -> 85 (vecino 85 a dist 5) completa:True
+    M'Baye Niang                 first v12 edad 17 ovr 39 techo 62 -> 84 (vecino 84 a dist 3) completa:True
+    Aitor Seguín                 first v6 edad 22 ovr 53 techo 62 -> 83 (vecino 83 a dist 10) completa:False
+    Sergio Busquets              first v9 edad 20 ovr 60 techo 68 -> 89 (vecino 89 a dist 6) completa:True
+    Jefferson Farfán             first v5 edad 19 ovr 52 techo 63 -> 83 (vecino 83 a dist 10) completa:True
+    Yann M'Vila                  first v11 edad 20 ovr 39 techo 62 -> 81 (vecino 81 a dist 4) completa:True
+    José Callejón                first v9 edad 21 ovr 58 techo 64 -> 83 (vecino 83 a dist 6) completa:True
+    Salvatore Sirigu             first v9 edad 21 ovr 60 techo 66 -> 85 (vecino 85 a dist 6) completa:True
+
+== PARTE 2b — impacto de la REGLA FINAL V1 en youth_intake.json ==
+  qids: 44333; cambian con V1: 674
+    con_pot_primera: 0/23503 cambian, diff media +0.00
+    fifaindex_v5_14: 75/18736 cambian, diff media +3.33
+    v15_20_sinpot: 91/1134 cambian, diff media +4.02
+    v25: 508/960 cambian, diff media +6.17
+  control con_pot_primera: 0/23503 cambian (debe ser 0)
+  control sin_vecino: 0/8906 cambian (debe ser 0)
+  control completa_cerca: 0/3089 cambian (debe ser 0)
+  control censurada_lejos: 0/128 cambian (debe ser 0)
+  top subidas V1:
+    Sydie Peck                   first v25 edad 20 ovr 53 techo 62 -> 82 (vecino 82 a dist 1)
+    Javi Rodríguez               first v25 edad 21 ovr 57 techo 63 -> 82 (vecino 82 a dist 1)
+    Marino Hinestroza            first v25 edad 22 ovr 60 techo 65 -> 81 (vecino 81 a dist 1)
+    Mikel Jauregizar             first v25 edad 20 ovr 64 techo 72 -> 88 (vecino 88 a dist 1)
+    Pietro Comuzzo               first v25 edad 19 ovr 60 techo 71 -> 86 (vecino 86 a dist 1)
+    Erik Kojzek                  first v25 edad 18 ovr 52 techo 66 -> 81 (vecino 81 a dist 1)
+    Federico Bonini              first v25 edad 23 ovr 53 techo 62 -> 76 (vecino 76 a dist 1)
+    Promise David                first v25 edad 23 ovr 63 techo 66 -> 80 (vecino 80 a dist 1)
+    Šimun Hrgović                first v25 edad 20 ovr 60 techo 68 -> 82 (vecino 82 a dist 1)
+    Gora Diouf                   first v25 edad 20 ovr 55 techo 63 -> 77 (vecino 77 a dist 1)
+    Joaquin Seys                 first v25 edad 19 ovr 62 techo 73 -> 86 (vecino 86 a dist 1)
+    Jovan Mijatović              first v25 edad 19 ovr 50 techo 62 -> 75 (vecino 75 a dist 1)
+  diagnóstico FIFA Index completo (pico realizado - techo actual): n=16913 gap medio +0.90 | <=0: 8856 1-3: 3221 4-6: 2275 7-10: 1710 >10: 851
+  top infravalorados FIFA Index (pico realizado muy por encima del techo):
+    N'Golo Kanté                 first v14 edad 23 ovr 39 techo 62 vs pico real 90 (gap +28)
+    Federico Marchetti           first v5 edad 21 ovr 56 techo 62 vs pico real 84 (gap +22)
+    John Mensah                  first v5 edad 26 ovr 61 techo 62 vs pico real 84 (gap +22)
+    Sergio Busquets              first v9 edad 20 ovr 60 techo 68 vs pico real 89 (gap +21)
+    Steven Nzonzi                first v10 edad 20 ovr 39 techo 62 vs pico real 83 (gap +21)
+    Jefferson Farfán             first v5 edad 19 ovr 52 techo 63 vs pico real 84 (gap +21)
+    Steve Mandanda               first v5 edad 19 ovr 53 techo 64 vs pico real 85 (gap +21)
+    Danny                        first v5 edad 21 ovr 57 techo 63 vs pico real 84 (gap +21)
+
+== PARTE 3 — impacto en packs servidos (regla final V1) ==
+  entradas youth: 49822; cambian: 950
+    2004-2013: 151 entradas, diff media +3.34, +6 o más: 20
+    2014-2022: 709 entradas, diff media +5.89, +6 o más: 369
+    2023-2025: 90 entradas, diff media +6.06, +6 o más: 45
+  reconocibles (subida >= 6):
+    AUT-L1-2021-22.json      Erik Kojzek                edad 15 pot 66 -> 81
+    AUT-L1-2022-23.json      Erik Kojzek                edad 16 pot 66 -> 81
+    AUT-L1-2023-24.json      Erik Kojzek                edad 17 pot 66 -> 81
+    ITA-SA-2020-21.json      Pietro Comuzzo             edad 15 pot 71 -> 86
+    ITA-SA-2021-22.json      Pietro Comuzzo             edad 16 pot 71 -> 86
+    ITA-SA-2022-23.json      Pietro Comuzzo             edad 17 pot 71 -> 86
+    HRV-L1-2020-21.json      Šimun Hrgović              edad 16 pot 68 -> 82
+    HRV-L1-2021-22.json      Šimun Hrgović              edad 17 pot 68 -> 82
+    HRV-L1-2022-23.json      Šimun Hrgović              edad 18 pot 68 -> 82
+    AUT-L1-2021-22.json      Emmanuel Agyemang          edad 17 pot 62 -> 75
+    AUT-L1-2022-23.json      Emmanuel Agyemang          edad 18 pot 62 -> 75
+    AUT-L1-2023-24.json      Emmanuel Agyemang          edad 19 pot 62 -> 75
+    KOR-L1-2021-22.json      Shin Min-ha                edad 15 pot 67 -> 80
+    KOR-L1-2022-23.json      Shin Min-ha                edad 16 pot 67 -> 80
+    KOR-L1-2023-24.json      Shin Min-ha                edad 17 pot 67 -> 80
+
+== MATERIALIDAD first-v25 ==
+  first-v25 en índice: 1986; en cantera de packs: 505
+  por temporada: {"2008-09": 3, "2009-10": 5, "2010-11": 5, "2011-12": 6, "2012-13": 9, "2013-14": 9, "2014-15": 13, "2015-16": 19, "2016-17": 34, "2017-18": 48, "2018-19": 80, "2019-20": 116, "2020-21": 196, "2021-22": 287, "2022-23": 226, "2023-24": 111, "2024-25": 8, "2025-26": 2}

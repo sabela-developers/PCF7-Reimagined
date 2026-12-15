@@ -44,3 +44,34 @@ tools/db/youth_intake.json
 # Python cache
 __pycache__/
 pcf7.db
+
+# --- Higiene del árbol (T8, 2026-12-15) ---
+
+# Artefacto de Windows: redirecciones 2>nul en git bash crean un fichero
+# literal llamado "nul" en la raíz.
+nul
+
+# Scratch de sondas de una pasada (convención del proyecto: no se commitea).
+# Existen ficheros históricos ya trackeados bajo tools/_* de sesiones antiguas;
+# el ignore no los afecta, pero ninguno nuevo debe entrar en git.
+tools/_*
+tools/visual/_*
+tools/db/_*
+# Excepciones trackeadas: capturas únicas pre-regeneración de cantera,
+# entrada irreproducible de los verificadores verificar_cantera_i8/i9.py.
+!tools/db/_baseline_youth_preregen.json
+!tools/db/_baseline_i9_youth_flat.json
+
+# Logs de ejecución local: servidores vite y cosechas en curso. OJO: hay
+# logs .log trackeados en tools/db/ que son evidencia deliberada de cosechas
+# y regeneraciones cerradas; solo se ignoran los patrones de ruido recurrente.
+tools/vite*.log
+tools/*.err
+tools/db/harvest_escudos*.log
+tools/db/harvest_final_shard*.log
+
+# Preview scratch de sesiones de frontend.
+public/_*
+
+# Cache regenerable (lenta) del script trackeado medir_identidades_duplicadas.py.
+tools/db/medir_identidades_duplicadas_evidencia.json
