@@ -761,7 +761,27 @@ try {
     steps: PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot]?.playSteps?.length || 0,
     cards: document.querySelectorAll('#analyst-advice-list .analyst-advice-card').length,
   }));
-  await frame.locator('#analyst-advice-list [data-advisor-open]').first().click();
+  /* T4: la cola entra ordenada por puntuación, no por orden de generación.
+     La aserción mide que una orden de presión del asesor llega a los
+     ajustes tácticos y suma pasos al nivel alto — se elige la primera
+     tarjeta de presión disponible en la cola (bombeando «Más propuestas»
+     si hiciera falta), que es exactamente lo que la sección siempre midió. */
+  let pressCardId = null;
+  for (let i = 0; i < 5 && !pressCardId; i++) {
+    pressCardId = await frame.evaluate(() => {
+      const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
+      const card = (board?.analystPending?.defensa || []).find(item =>
+        item.action?.kind === 'sequence' && item.action?.intent === 'press');
+      return card ? card.id : null;
+    });
+    if (pressCardId) break;
+    const moreBtn = frame.locator('#analyst-more');
+    if (await moreBtn.isDisabled()) break;
+    await moreBtn.click();
+    await frame.waitForTimeout(150);
+  }
+  if (pressCardId) await frame.locator(`#analyst-advice-list [data-advisor-open="${pressCardId}"]`).first().click();
+  else await frame.locator('#analyst-advice-list [data-advisor-open]').first().click();
   await frame.locator('#analyst-detail [data-advisor-apply]').click();
   const analystPlans = await frame.evaluate(beforeSteps => {
     const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
@@ -1268,6 +1288,196 @@ try {
     } catch { /* cierre best-effort: el fallo primario ya quedó registrado */ }
   }
   await frame.evaluate(level => { PCFPRO.state.assistant.level = level; }, t3Level);
+
+  /* T4 — Puntuación explicable de propuestas (docs/TACTICA-PUNTUACION.md §9):
+     la cola entra ordenada por el desglose estampado (total desc, id asc),
+     la fila «Cómo la puntúo» nombra los criterios de mayor contribución,
+     ninguna inviable supera a una viable (capa regeneración + suelo duro),
+     la superficie de diagnóstico es determinista y la primera tanda no
+     está dominada por un único mecanismo. */
+  const t4Context = await frame.evaluate(() => {
+    const original = {
+      level: PCFPRO.state.assistant?.level ?? 0,
+      spec: PCFPRO.state.assistant?.specialtyId || '',
+    };
+    PCFPRO.state.assistant.level = 5;
+    PCFPRO.state.assistant.specialtyId = 'estratega';
+    return original;
+  });
+  try {
+    /* Las secciones anteriores del recorrido dejan chips de filtro
+       activos en jugadas («Centro y remate»): con una preferencia
+       explícita del míster la homogeneidad de la tanda es legítima —
+       el filtro manda sobre la variedad (T4 §5). La medición honesta
+       de diversidad se hace con la preferencia limpia: cirugía de
+       reseed (mismo patrón que el control legado de T3) que vacía las
+       colas y los chips sin tocar nada más del contexto. */
+    await frame.evaluate(() => {
+      const snap = PCFPRO.snapshot();
+      const active = snap.activeSlot;
+      snap.boardSlots[active].analystQuery = {};
+      snap.boardSlots[active].analystPending = {};
+      PCFPRO.applyManagerSeed();
+    });
+    await frame.locator('#assistant-card').click();
+    await frame.waitForFunction(() => document.querySelector('#modal-analyst')?.classList.contains('open'));
+    await frame.locator('[data-advisor-topic="jugadas"]').click();
+    await frame.waitForTimeout(300);
+
+    /* 1. Orden explicable: desglose completo estampado, total consistente
+       con los pesos vivos, monotonía (total desc, id asc) par a par. */
+    const t4order = await frame.evaluate(() => {
+      const spec = PCFPRO.advisorScoreSpec();
+      const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
+      const items = board?.analystPending?.jugadas || [];
+      const weighted = score => spec.order.reduce((acc, key) => acc + (score[key] || 0) * spec.weights[key], 0);
+      return {
+        count: items.length,
+        rows: items.map(item => ({
+          id: item.id,
+          total: item.score?.total,
+          hasAll: !!(item.score && spec.order.every(key => typeof item.score[key] === 'number')),
+          sumOk: !!(item.score && weighted(item.score) === item.score.total),
+          viable: item.score?.viable,
+          parts: spec.order.map(key => item.score?.[key]),
+          mechanism: `${item.action?.intent || item.action?.kind}:${item.action?.lane ?? 'x'}`,
+        })),
+      };
+    });
+    check(t4order.count >= 4 && t4order.rows.every(row => row.hasAll && row.sumOk && row.viable === true),
+      `T4: la tanda no lleva el desglose completo y consistente (${JSON.stringify(t4order.rows.slice(0, 3))})`);
+    let orderedPairwise = true;
+    for (let i = 0; i + 1 < t4order.rows.length; i++) {
+      const a = t4order.rows[i], b = t4order.rows[i + 1];
+      if (!(a.total > b.total || (a.total === b.total && a.id < b.id))) orderedPairwise = false;
+    }
+    check(orderedPairwise,
+      `T4: la tanda no está ordenada por (total desc, id asc) (${JSON.stringify(t4order.rows.map(row => [row.total, row.id.slice(0, 40)]))})`);
+    check(t4order.rows.length >= 2 && t4order.rows[0].parts.some((value, index) => value !== t4order.rows[1].parts[index]),
+      `T4: las dos primeras pendientes no se distinguen por el desglose (${JSON.stringify(t4order.rows.slice(0, 2).map(row => row.parts))})`);
+
+    /* 5. Diversidad de mecanismos en la primera tanda: variedad real de
+       intents/carril, no un único mecanismo repetido con otro jugador. */
+    const distinctMechs = new Set(t4order.rows.map(row => row.mechanism));
+    check(t4order.count < 5 || distinctMechs.size >= 3,
+      `T4: la primera tanda está dominada por un mecanismo repetido (${JSON.stringify([...distinctMechs])} en ${t4order.count})`);
+
+    /* 2. Fila visible: «Cómo la puntúo» en texto prefijado, sin números,
+       nombrando exactamente los criterios de mayor contribución del
+       desglose estampado — recomputado con la spec viva del motor. */
+    const t4detail = await frame.evaluate(() => {
+      const spec = PCFPRO.advisorScoreSpec();
+      const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
+      const first = (board?.analystPending?.jugadas || [])[0];
+      if (!first) return { missing: true };
+      document.querySelector(`#analyst-advice-list [data-advisor-open="${first.id}"]`)?.click();
+      const row = [...document.querySelectorAll('#analyst-detail .analyst-detail-row')]
+        .find(item => item.querySelector('b')?.textContent === 'Cómo la puntúo');
+      const shown = row?.querySelector('span')?.textContent || '';
+      const contributions = spec.order.map((key, order) => ({
+        key, order,
+        contribution: ((first.score[key] || 0) - 1) * spec.weights[key],
+        value: first.score[key] || 0,
+      })).sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution) || a.order - b.order);
+      const expected = contributions.slice(0, 3).map(item => spec.labels[item.key][item.value]).join(' · ');
+      return { shown, expected, segments: shown.split(' · ').filter(Boolean).length, hasDigits: /\d/.test(shown) };
+    });
+    check(!t4detail.missing && t4detail.shown.length > 8 && t4detail.segments >= 2 && !t4detail.hasDigits
+      && t4detail.shown === t4detail.expected,
+    `T4: la fila «Cómo la puntúo» no coincide con los criterios de mayor contribución (${JSON.stringify(t4detail)})`);
+
+    /* 3. Brazo incompatible: cirugía que saca del once a un participante
+       de la primera tarjeta de secuencia. Capa 1: la combinación exacta
+       no se regenera en el catálogo. Capa 2: la tarjeta revalidada queda
+       no viable con el suelo duro por debajo de cualquier viable. */
+    const t4arm = await frame.evaluate(() => {
+      const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
+      const first = (board?.analystPending?.jugadas || []).find(item => item.action?.kind === 'sequence'
+        && Array.isArray(item.action.mentionedIds) && item.action.mentionedIds.length);
+      if (!first) return { missing: true };
+      const participant = first.action.mentionedIds[0];
+      return {
+        id: first.id,
+        participant,
+        cardCopy: JSON.parse(JSON.stringify({ ...first, score: undefined })),
+      };
+    });
+    if (t4arm && !t4arm.missing) {
+      const t4invalid = await frame.evaluate(({ participant, cardCopy, id }) => {
+        const player = PCFPRO.state.players.find(item => item.id === participant);
+        if (!player) return { missingPlayer: true };
+        const benchBefore = player.bench;
+        try {
+          player.bench = true;
+          const catalog = PCFPRO.advisorAudit('jugadas').ids;
+          const gone = !catalog.includes(id);
+          const rescored = PCFPRO.advisorScoreCard(cardCopy);
+          const viableTotals = catalog.slice(0, 60).map(cardId => PCFPRO.advisorScore(cardId))
+            .filter(score => score && score.viable).map(score => score.total);
+          const minViable = viableTotals.length ? Math.min(...viableTotals) : null;
+          return {
+            gone, rescoredTotal: rescored?.total, rescoredViable: rescored?.viable,
+            minViable, viableCount: viableTotals.length,
+          };
+        } finally {
+          player.bench = benchBefore;
+        }
+      }, { participant: t4arm.participant, cardCopy: t4arm.cardCopy, id: t4arm.id });
+      check(t4invalid.gone === true,
+        `T4: la combinación con participante fuera del once sigue regenerándose (${JSON.stringify(t4invalid)})`);
+      check(t4invalid.rescoredViable === false && t4invalid.minViable != null
+        && t4invalid.rescoredTotal < t4invalid.minViable && t4invalid.rescoredTotal < 0,
+      `T4: la inviable supera a alguna compatible tras el suelo duro (${JSON.stringify(t4invalid)})`);
+    } else {
+      check(false, 'T4: no hay tarjeta de secuencia en la tanda para el brazo incompatible');
+    }
+
+    /* 4. Determinismo: mismo contexto, mismo desglose bit a bit; la cola
+       no cambia de orden al rerenderizar en el mismo contexto. */
+    const t4determinism = await frame.evaluate(() => {
+      const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
+      const first = (board?.analystPending?.jugadas || [])[0];
+      if (!first) return { missing: true };
+      const a = PCFPRO.advisorScore(first.id);
+      const b = PCFPRO.advisorScore(first.id);
+      return {
+        sameScore: JSON.stringify(a) === JSON.stringify(b),
+        live: a,
+      };
+    });
+    check(!t4determinism.missing && t4determinism.sameScore,
+      `T4: la puntuación no es determinista en el mismo contexto (${JSON.stringify(t4determinism)})`);
+
+    /* rerender real por tema de ida y vuelta: el orden de la cola vivo no
+       se reordena solo (solo entra si falta capacidad y por el final). */
+    const t4idsBefore = await frame.evaluate(() =>
+      (PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot]?.analystPending?.jugadas || []).map(item => item.id));
+    await frame.locator('[data-advisor-topic="ataque"]').click();
+    await frame.waitForTimeout(150);
+    await frame.locator('[data-advisor-topic="jugadas"]').click();
+    await frame.waitForTimeout(250);
+    const t4idsAfter = await frame.evaluate(() =>
+      (PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot]?.analystPending?.jugadas || []).map(item => item.id));
+    check(JSON.stringify(t4idsBefore) === JSON.stringify(t4idsAfter),
+      `T4: la cola viva cambió de orden al rerenderizar en el mismo contexto (${JSON.stringify({ before: t4idsBefore, after: t4idsAfter })})`);
+
+    if (await frame.evaluate(() => document.getElementById('modal-analyst')?.classList.contains('open'))) {
+      await frame.locator('[data-close="modal-analyst"]').first().click();
+      await frame.waitForFunction(() => !document.getElementById('modal-analyst')?.classList.contains('open'));
+    }
+  } catch (error) {
+    fails.push(`T4 harness: ${error.message}`);
+    try {
+      if (await frame.evaluate(() => document.getElementById('modal-analyst')?.classList.contains('open'))) {
+        await frame.locator('[data-close="modal-analyst"]').first().click();
+        await frame.waitForFunction(() => !document.getElementById('modal-analyst')?.classList.contains('open'));
+      }
+    } catch { /* cierre best-effort: el fallo primario ya quedó registrado */ }
+  }
+  await frame.evaluate(({ level, spec }) => {
+    PCFPRO.state.assistant.level = level;
+    PCFPRO.state.assistant.specialtyId = spec;
+  }, t4Context);
 
   /* Pantalla del manager fija 1440×900: el tablero nunca crea scroll global. */
   const metrics1920 = await frame.evaluate(() => ({

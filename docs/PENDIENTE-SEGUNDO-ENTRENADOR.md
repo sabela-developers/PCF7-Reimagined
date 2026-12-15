@@ -12,7 +12,12 @@ Ordenadas por impacto; ejecutar de arriba abajo.
 `docs/TACTICA-ESPECIALIDADES.md` con la medición del harness en su §8);
 **T3 hecha** (estados de propuesta completos — ver `docs/TACTICA-ESTADOS.md`:
 mapa `analystCardState` con seis estados, firma de contexto por propuesta,
-regreso contextual explicado e incompatibilidad reevaluable de guardadas).
+regreso contextual explicado e incompatibilidad reevaluable de guardadas);
+**T4 hecha** (puntuación explicable de propuestas — ver
+`docs/TACTICA-PUNTUACION.md`: nueve criterios en escala 0-2 con pesos
+explícitos, selección greedy con diversidad real de mecanismos, suelo duro
+de incompatibles, fila «Cómo la puntúo» en el detalle y medida de diversidad
+en su §5).
 Pizarra↔motor coherentes, asesor 100% prefijado en 10 categorías, panel de
 detalle con mini-pizarra, ciclo de vida completo de propuestas persistente
 por plan.
@@ -135,26 +140,28 @@ legado migrado sin romper; el mapa de estados sobrevive a save/load
 real. Control neutro bit a bit intacto, los 4 smokes en verde,
 npm test 18/18, build y diff --check limpios.
 
-## T4. Puntuación explicable de propuestas — spec §07.7
+## T4. Puntuación explicable de propuestas — spec §07.7 — **HECHA**
 
-**Pendiente:** las tarjetas tienen evidence/benefit/risk/motor en texto,
-pero no hay desglose de puntuación. El spec pide que la selección sea
-explicable con criterios internos (relevancia, encaje de atributos,
-encaje posicional, beneficio, coste físico, riesgo, confianza del dato,
-complejidad, diversidad).
-
-**Qué hacer:** dotar a `advisorCard` de un `score` con desglose
-(`{relevance, fit, position, benefit, cost, risk, confidence, complexity,
-diversity}`), usarlo para ordenar la cola en vez del orden de
-generación, y mostrar el desglose top-3 en el panel de detalle como
-texto breve ("Encaje alto · coste físico medio · confianza plena").
-
-**Archivos:** `public/tacpro.html` (`advisorCard`, `fillAdvisorQueue`,
-panel `#analyst-detail`).
-
-**Aceptación:** dos propuestas del mismo tema con distinto orden se
-explican por el desglose visible; ninguna propuesta incompatible (sin
-jugadores válidos) supera a una compatible.
+**Resultado:** implementada y verificada end-to-end. Diseño, pesos,
+reglas por familia, suelo de incompatibles y medida de diversidad en
+`docs/TACTICA-PUNTUACION.md`. Cada tarjeta recibe al entrar en cola el
+desglose estampado de los nueve criterios (escala 0-2, total ponderado
+explícito, flag `viable`); la tanda se selecciona greedy por (total
+descendente, id ascendente) con la diversidad evaluada contra lo ya
+mostrado; las inviables quedan bajo suelo duro (−100) por debajo de
+cualquier viable y además no se regeneran si el participante sale del
+once (capa 1 verificada). El detalle muestra la fila «Cómo la puntúo»
+con los tres criterios de mayor contribución en texto prefijado, sin
+números. Medida de diversidad real: seis mecanismos distintos en la
+tanda de seis de jugadas (cuatro familias de intent), frente al orden
+de generación anterior que arrancaba con el mismo mecanismo repetido.
+Superficie de diagnóstico `PCFPRO.advisorScore/advisorScoreCard/
+advisorScoreSpec` con semántica documentada (estampada en cola, viva en
+catálogo). Harness: sección T4 de smoke-tacpro con cinco brazos (orden
+par a par y consistencia del total, fila visible recomputada contra la
+spec viva, incompatible por cirugía en dos capas, determinismo bit a
+bit, diversidad) — PASS completo; tactica-real 0/0 con control neutro
+intacto, general PASS, alineacion-ds 82/82, npm test 18/18.
 
 ## T5. Cobertura del catálogo — spec §07.11 (objetivo 100/celda)
 

@@ -5526,6 +5526,312 @@
         return out.filter(card => (card.level || 0) <= minLevel);
       }
 
+      /* ————— Puntuación explicable de propuestas (T4,
+         docs/TACTICA-PUNTUACION.md) —————
+         Nueve criterios en escala 0-2 (más alto = más favorable; en
+         coste/riesgo/complejidad la escala es de virtud: 2 = coste
+         bajo, riesgo bajo, manejo simple). Total = suma ponderada con
+         pesos fijos; empates exactos por id ascendente, nunca azar.
+         Función pura y determinista (spec §07.13). */
+
+      const ADVISOR_SCORE_ORDER = ["relevance", "fit", "position", "benefit", "cost", "risk", "confidence", "complexity", "diversity"];
+      const ADVISOR_SCORE_WEIGHTS = { relevance: 3, fit: 2, position: 1, benefit: 2, cost: 1, risk: 1, confidence: 2, complexity: 1, diversity: 2 };
+      const ADVISOR_SCORE_LABELS = {
+        relevance: ["Relevancia baja", "Relevancia media", "Relevancia alta"],
+        fit: ["Encaje bajo", "Encaje medio", "Encaje alto"],
+        position: ["Encaje posicional bajo", "Encaje posicional medio", "Encaje posicional alto"],
+        benefit: ["Beneficio bajo", "Beneficio medio", "Beneficio alto"],
+        cost: ["Coste físico alto", "Coste físico medio", "Coste físico bajo"],
+        risk: ["Riesgo alto", "Riesgo medio", "Riesgo bajo"],
+        confidence: ["Confianza baja", "Confianza media", "Confianza plena"],
+        complexity: ["Manejo complejo", "Manejo medio", "Manejo simple"],
+        diversity: ["Variedad baja", "Variedad media", "Variedad alta"]
+      };
+      /* Zona de diagnóstico que cada tema responde (coherente con
+         findingZone): un tema con aviso activo en su zona hace sus
+         propuestas más relevantes — responden a un problema detectado. */
+      const ADVISOR_SCORE_ZONE = {
+        ataque: "att", jugadas: "att", asociaciones: "att",
+        defensa: "def", dual: "def", energia: "fis",
+        roles: "mid", planes: "mid"
+      };
+
+      function advisorAttrLevel(value) {
+        const amount = Number(value) || 0;
+        return amount >= 80 ? 2 : amount >= 68 ? 1 : 0;
+      }
+
+      function advisorScoreParticipants(card) {
+        const action = card.action || {};
+        const ids = new Set();
+        (card.players || []).forEach(id => ids.add(id));
+        (Array.isArray(action.mentionedIds) ? action.mentionedIds : []).forEach(id => ids.add(id));
+        if (action.playerId != null) ids.add(action.playerId);
+        if (action.otherId != null) ids.add(action.otherId);
+        return [...ids];
+      }
+
+      /* Suelo de incompatibles (T4 §6 capa 2): una tarjeta con algún
+         participante fuera del once vivo no puede superar a ninguna
+         viable. La capa 1 es la regeneración misma del catálogo. */
+      function advisorPlayerViable(card) {
+        return advisorScoreParticipants(card).every(id => advisorPlayerInXi(id));
+      }
+
+      function advisorRelevanceScore(card) {
+        const action = card.action || {};
+        if (action.kind === "none" || card.kind === "info") return 0;
+        if (card.kind === "finding") return card.severity === "critical" ? 2 : 1;
+        if (card.topic === "energia") return card.severity === "critical" ? 2 : 1;
+        const zone = ADVISOR_SCORE_ZONE[card.topic];
+        if (zone && analystFindings().some(finding =>
+          findingZone(String(finding.id).replace(/^finding:/, "")) === zone)) return 2;
+        return 1;
+      }
+
+      function advisorFitScore(card) {
+        const action = card.action || {};
+        const ids = Array.isArray(action.mentionedIds) ? action.mentionedIds : [];
+        const playerOf = id => squad.find(item => item.id === id);
+        const attrOf = (id, metric) => {
+          const player = playerOf(id);
+          return player ? Number(player[metric]) || 0 : 0;
+        };
+        if (action.kind === "sequence") {
+          if (!ids.length) return 1;
+          const intent = action.intent || "control";
+          let metrics;
+          if (intent === "press" || intent === "press-band" || intent === "trap") metrics = ids.map(() => "de");
+          else if (intent === "overlap") metrics = ids.length >= 2 ? ["pa", "ve"] : ["ve"];
+          else if (intent === "overload") metrics = ids.map(() => "pa");
+          else if (intent === "exit") metrics = ids.map(() => "pa");
+          else if (intent === "link") metrics = ids.map((id, index) => index === 0 ? "de" : "pa");
+          else metrics = ["pa", "ve", "rm"];
+          /* Aproximación documentada (T4 §3): la métrica se elige por la
+             posición de la mención en la cadena; si sobran menciones
+             repite la última. Lo que importa es la diferenciación real. */
+          const levels = ids.map((id, index) =>
+            advisorAttrLevel(attrOf(id, metrics[Math.min(index, metrics.length - 1)])));
+          return Math.round(levels.reduce((sum, level) => sum + level, 0) / levels.length);
+        }
+        if (action.kind === "mark") return advisorAttrLevel(attrOf(action.playerId, "de"));
+        if (action.kind === "role") {
+          const player = playerOf(action.playerId);
+          if (!player) return 1;
+          const best = player.dem === "DEF" ? Math.max(Number(player.pa) || 0, Number(player.ve) || 0)
+            : player.dem === "MED" ? Math.max(Number(player.de) || 0, Number(player.pa) || 0)
+              : Math.max(Number(player.rm) || 0, Number(player.ve) || 0);
+          return advisorAttrLevel(best);
+        }
+        if (action.kind === "retrain") {
+          const metric = action.dem === "DEL" ? "rm" : action.dem === "DEF" ? "de" : "pa";
+          return advisorAttrLevel(attrOf(action.playerId, metric));
+        }
+        return 1;
+      }
+
+      function advisorPositionScore(card) {
+        const action = card.action || {};
+        /* La reconversión propone salir de la demarcación natural por
+           definición: encaje posicional bajo y la tarjeta lo explica. */
+        if (action.kind === "retrain") return 0;
+        if (action.kind === "role") {
+          const player = squad.find(item => item.id === action.playerId);
+          return player && (ADVISOR_ROLES_BY_DEM[player.dem] || []).includes(action.role) ? 2 : 0;
+        }
+        if (action.kind === "sequence" && (action.lane === 0 || action.lane === 2)) {
+          const ids = Array.isArray(action.mentionedIds) ? action.mentionedIds : [];
+          const keyId = ["control", "band", "counter", "finish"].includes(action.intent) && ids[1] != null ? ids[1] : ids[0];
+          const player = squad.find(item => item.id === keyId);
+          if (!player) return 1;
+          const y = getActivePos(player).y;
+          const lane = y < 44 ? 0 : y > 56 ? 2 : 1;
+          return lane === action.lane ? 2 : lane === 1 ? 1 : 0;
+        }
+        return 1;
+      }
+
+      function advisorBenefitScore(card) {
+        const action = card.action || {};
+        if (card.kind === "finding") return card.severity === "critical" ? 2 : 1;
+        /* sequence y pressure son los canales con efecto medido en el
+           motor (T1 patrones, mide-tactica-real); el beneficio no
+           depende de la combinación concreta — eso lo gradúan fit y
+           diversity, no se fabrica aquí. */
+        if (action.kind === "sequence" || action.kind === "pressure") return 2;
+        if (action.kind === "retrain") {
+          const player = squad.find(item => item.id === action.playerId);
+          if (!player) return 1;
+          const metric = action.dem === "DEL" ? "rm" : action.dem === "DEF" ? "de" : "pa";
+          const est = Math.max(40, Math.round((Number(player.me) || 0) - 6 + ((Number(player[metric]) || 0) - 70) * .3));
+          const me = Number(player.me) || 0;
+          return est >= me ? 2 : est >= me - 4 ? 1 : 0;
+        }
+        if (action.kind === "phase" || action.kind === "none") return 0;
+        return 1;
+      }
+
+      function advisorCostScore(card) {
+        const action = card.action || {};
+        if (action.kind === "sequence") {
+          let score = ["trap", "press", "press-band", "overload"].includes(action.intent) ? 0
+            : ["counter", "band", "overlap", "finish"].includes(action.intent) ? 1 : 2;
+          const tiredInvolved = advisorScoreParticipants(card).some(id => {
+            const player = squad.find(item => item.id === id);
+            return player && Number(player.en) > 0 && Number(player.en) < 68;
+          });
+          if (tiredInvolved) score = Math.max(0, score - 1);
+          return score;
+        }
+        if (action.kind === "pressure") {
+          const intensity = Math.max(1, Math.min(3, Number(action.intensity) || teamPressInt));
+          let score = intensity >= 3 ? 0 : intensity === 2 ? 1 : 2;
+          const xi = starters();
+          const avg = xi.length ? xi.reduce((sum, player) => sum + (Number(player.en) || 0), 0) / xi.length : 100;
+          if (avg < 70 && intensity >= 2) score = Math.max(0, score - 1);
+          return score;
+        }
+        if (action.kind === "duty") return action.value === "Subir al Ataque" ? 1 : 2;
+        if (action.kind === "phase" || action.kind === "none") return 2;
+        return 1;
+      }
+
+      function advisorRiskScore(card) {
+        const action = card.action || {};
+        if (action.kind === "sequence") {
+          if (action.intent === "trap") return 0;
+          return ["counter", "overload", "press", "press-band", "overlap"].includes(action.intent) ? 1 : 2;
+        }
+        if (action.kind === "pressure") {
+          const height = Number(action.height) || pressHeight;
+          return height >= 64 ? 0 : height >= 45 ? 1 : 2;
+        }
+        if (action.kind === "retrain") return 1;
+        if (action.kind === "duty") return action.value === "Subir al Ataque" ? 1 : 2;
+        if (action.kind === "mark" || action.kind === "swap" || action.kind === "plan"
+          || action.kind === "lane" || action.kind === "width" || action.kind === "transition") return 1;
+        return 2;
+      }
+
+      function advisorConfidenceScore(card) {
+        const action = card.action || {};
+        if (card.kind === "finding") return 2;
+        /* Rival: dato de plantilla, no tendencia observada — lo dice la
+           propia tarjeta. La cobertura de análisis levanta un punto. */
+        if (card.topic === "rival" || action.rivalName) return analystCoverage().analisis ? 1 : 0;
+        const effective = analystEffectiveLevel(card.topic);
+        let score = effective >= 4 ? 2 : effective >= 2 ? 1 : 0;
+        if (card.topic === "energia" && fitnessCoachPerson()) score = Math.min(2, score + 1);
+        return score;
+      }
+
+      function advisorComplexityScore(card) {
+        const action = card.action || {};
+        if (action.kind === "retrain" || action.kind === "swap") return 0;
+        if (action.kind === "sequence" && (action.intent === "trap" || action.intent === "overload")) return 0;
+        if (action.kind === "none" || action.kind === "phase" || action.kind === "lane"
+          || action.kind === "width" || action.kind === "transition" || action.kind === "duty"
+          || action.kind === "role") return 2;
+        return 1;
+      }
+
+      /* Clave de mecanismo (spec §07.8): cuándo dos propuestas son la
+         misma idea con otro jugador. El carril cuenta como variación de
+         zona — el spec la admite como eje de distinción. */
+      function advisorMechanismKey(card) {
+        const action = card.action || {};
+        if (card.kind === "finding") return `finding:${card.id}`;
+        if (action.kind === "sequence") return `seq:${action.intent || "control"}:${action.lane == null ? "x" : action.lane}`;
+        if (action.kind === "role") return `role:${action.role}`;
+        if (action.kind === "duty") return `duty:${action.value}`;
+        if (action.kind === "retrain") return `retrain:${action.dem}`;
+        if (action.kind === "pressure") return `press:${action.block}:${action.height}`;
+        if (action.kind === "mark") return "mark";
+        if (action.kind === "swap") return "swap";
+        if (action.kind === "plan") return `plan:${action.value}`;
+        if (action.kind === "phase") return `phase:${action.value}`;
+        if (action.kind === "lane") return "lane";
+        if (action.kind === "width") return "width";
+        if (action.kind === "transition") return `transition:${action.value}`;
+        return `info:${action.kind || card.kind}`;
+      }
+
+      /* Puntuación completa y determinista. counts = recuento de
+         mecanismos ya presentes en la mesa (la diversidad es el único
+         criterio contextual: mide contra lo ya mostrado, spec §07.7). */
+      function advisorScore(card, counts = {}) {
+        const parts = {
+          relevance: advisorRelevanceScore(card),
+          fit: advisorFitScore(card),
+          position: advisorPositionScore(card),
+          benefit: advisorBenefitScore(card),
+          cost: advisorCostScore(card),
+          risk: advisorRiskScore(card),
+          confidence: advisorConfidenceScore(card),
+          complexity: advisorComplexityScore(card)
+        };
+        const seen = counts[advisorMechanismKey(card)] || 0;
+        parts.diversity = seen === 0 ? 2 : seen === 1 ? 1 : 0;
+        const viable = advisorPlayerViable(card);
+        let total = ADVISOR_SCORE_ORDER.reduce((sum, key) => sum + (parts[key] || 0) * ADVISOR_SCORE_WEIGHTS[key], 0);
+        if (!viable) total -= 100;
+        return { ...parts, total, viable };
+      }
+
+      function advisorTopicCounts(topic) {
+        const counts = {};
+        (analystPending[topic] || []).forEach(item => {
+          const key = advisorMechanismKey(item);
+          counts[key] = (counts[key] || 0) + 1;
+        });
+        return counts;
+      }
+
+      /* Selección greedy determinista (T4 §4): la puntuación ES la
+         ordenación de la cola — su consumidor real, nada decorativo.
+         En cada paso se toma el máximo total con el recuento vivo de
+         mecanismos (empate exacto → id ascendente) y se estampa el
+         desglose en la tarjeta: la puntuación con la que entró en la
+         mesa. Los totales estampados quedan monótonos no crecientes —
+         la diversidad solo puede decrecer cuando el recuento crece. */
+      function advisorRankedCandidates(topic, take) {
+        const pool = unseenAdvisorCatalog(topic);
+        const counts = advisorTopicCounts(topic);
+        const picked = [];
+        while (picked.length < take && pool.length) {
+          let bestIndex = -1, bestScore = null;
+          for (let index = 0; index < pool.length; index++) {
+            const score = advisorScore(pool[index], counts);
+            if (!bestScore || score.total > bestScore.total
+              || (score.total === bestScore.total && pool[index].id < pool[bestIndex].id)) {
+              bestScore = score;
+              bestIndex = index;
+            }
+          }
+          const winner = pool.splice(bestIndex, 1)[0];
+          winner.score = bestScore;
+          const key = advisorMechanismKey(winner);
+          counts[key] = (counts[key] || 0) + 1;
+          picked.push(winner);
+        }
+        return picked;
+      }
+
+      /* Fila visible del desglose (spec §07.7: explicable, sin nota
+         cruda): los tres criterios de mayor contribución centrada
+         |(puntuación − 1) × peso| — lo que empuja la tarjeta arriba o
+         la sostiene abajo — traducidos por plantilla fija criterio×
+         nivel. Cero composición libre, cero números. */
+      function advisorScoreText(card) {
+        const score = card.score || advisorScore(card, advisorTopicCounts(card.topic));
+        const rankedKeys = ADVISOR_SCORE_ORDER.map((key, order) => ({
+          key, order,
+          contribution: ((score[key] || 0) - 1) * ADVISOR_SCORE_WEIGHTS[key],
+          value: score[key] || 0
+        })).sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution) || a.order - b.order);
+        return rankedKeys.slice(0, 3).map(item => ADVISOR_SCORE_LABELS[item.key][item.value]).join(" · ");
+      }
+
       /* Opciones prefijadas por tema (spec §05.4): cada grupo filtra o
          reordena el catálogo; ninguna opción es texto libre. */
       function advisorOptions(topic) {
@@ -5732,7 +6038,10 @@
         pendingAdvisorIds(topic);
         if (!append && analystPending[topic].length) return;
         const capacity = Math.max(0, 24 - analystPending[topic].length);
-        const next = unseenAdvisorCatalog(topic).slice(0, Math.min(capacity, advisorBatchSize(topic)));
+        /* T4: la cola entra ordenada por la puntuación explicable —
+           selección greedy determinista con diversidad contra lo ya
+           mostrado; el desglose queda estampado en cada tarjeta. */
+        const next = advisorRankedCandidates(topic, Math.min(capacity, advisorBatchSize(topic)));
         analystPending[topic].push(...next);
         /* Ciclo de vida T3: entrar en cola marca "mostrada" — nunca una
            decisión, pero la firma archivada de la última decisión se
@@ -6061,7 +6370,10 @@
           ["Quién participa", names],
           ["Beneficio previsto", card.benefit || "Una vía táctica adicional concreta."],
           ["Riesgo / coste", card.risk || (a.kind === "none" ? "Ninguno." : "Coste bajo; revísalo en la pizarra.")],
-          ["Efecto en el motor", effect]
+          ["Efecto en el motor", effect],
+          /* T4: el desglose visible de la puntuación — los tres criterios
+             que más contribuyen, en texto prefijado; nunca números. */
+          ["Cómo la puntúo", advisorScoreText(card)]
         ];
       }
 
@@ -7466,6 +7778,36 @@
         advisorInvalidReason(id) {
           const card = analystSaved.find(item => item.id === id);
           return card ? advisorCardInvalidReason(card) : null;
+        },
+        /* Superficie de diagnóstico de puntuación (T4, harness): el
+           desglose vivo completo — nueve criterios, total y viabilidad.
+           Determinista (spec §07.13): mismo contexto, mismo resultado. */
+        advisorScore(id) {
+          let card = null;
+          Object.keys(analystPending).some(topic => {
+            card = (analystPending[topic] || []).find(item => item.id === id) || null;
+            return !!card;
+          });
+          if (!card) card = analystSaved.find(item => item.id === id) || null;
+          if (!card) {
+            const first = String(id).split(":")[0];
+            const topic = ADVISOR_TOPICS.some(item => item.id === first) ? first : "diagnostico";
+            card = buildAdvisorCatalog(topic).find(item => item.id === id) || null;
+          }
+          return card ? clone(advisorScore(card, advisorTopicCounts(card.topic))) : null;
+        },
+        /* Sonda de unidad para el suelo de incompatibles: puntúa un
+           objeto de tarjeta arbitrario contra el estado vivo. */
+        advisorScoreCard(card) {
+          return card && typeof card === "object"
+            ? clone(advisorScore(card, advisorTopicCounts(card.topic))) : null;
+        },
+        advisorScoreSpec() {
+          return clone({
+            order: ADVISOR_SCORE_ORDER,
+            weights: ADVISOR_SCORE_WEIGHTS,
+            labels: ADVISOR_SCORE_LABELS
+          });
         }
       };
       window.PCFPRO = pcFPro;
