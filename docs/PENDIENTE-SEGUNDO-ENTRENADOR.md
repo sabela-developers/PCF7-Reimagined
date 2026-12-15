@@ -23,7 +23,12 @@ en su §5);
 `docs/TACTICA-ALTERNATIVAS.md`: marco de intensidad solo donde el gradiente
 es real — presión y duty —, comparación apoyada en los criterios T4,
 variantes aplicables de verdad dentro del detalle sin inflar el catálogo,
-sin fabricar tres cuando solo hay una opción sensata).
+sin fabricar tres cuando solo hay una opción sensata);
+**T7 hecha** (observabilidad agregada y balance — ver
+`docs/TACTICA-OBSERVABILIDAD.md`);
+**T8 hecha** (higiene del árbol con las decisiones del usuario — ver la
+sección T8 más abajo).
+**BACKLOG COMPLETO (T1-T8, 2026-12-15).**
 Pizarra↔motor coherentes, asesor 100% prefijado en 10 categorías, panel de
 detalle con mini-pizarra, ciclo de vida completo de propuestas persistente
 por plan.
@@ -306,13 +311,48 @@ Verificación: los 4 smokes en verde, npm test 18/18, build y diff
 --check limpios. El instrumento queda como la medida permanente de la
 línea: `node tools/visual/mide-tactica-real.mjs <url> [N]`.
 
-## T8. Higiene del árbol
+## T8. Higiene del árbol — **HECHA**
 
-269 archivos untracked acumulados (`tools/_*`, `_probe*`, `_shot*`,
-`nul`, `*.err`, `*_out.txt`, `_preview_nuevo.html`, baselines/JSONs de
-medición). Decidir con el usuario: añadir patrón a `.gitignore`
-(`tools/_*`, `public/_*`, `nul`, `*.err`, `*_out.txt`) o borrarlos.
-No hacer push de ninguno.
+**Resultado:** ejecutada con las decisiones del usuario (2026-12-15,
+commit `0251059`). El inventario real era de 318 entradas untracked
+(~360 ficheros individuales), no 269. Decisiones tomadas por el usuario
+tras presentar el análisis por categorías:
+
+- **Borrado físico** del scratch untracked: ~279 sondas de una pasada en
+  `tools/_*` / `tools/visual/_*` / duplicados `_medir_*.py`, el arte
+  intermedio `tools/_drop_check/` (21 MB), `nul`, `public/_preview_nuevo.html`
+  y los logs untracked de vite/harvest/smoke. OJO: los **89 scripts
+  históricos trackeados** bajo `tools/_*` (utilidades i18n/parches de
+  sesiones antiguas) no se tocaron — el borrado fue solo de untracked,
+  construido con `git ls-files --others`.
+- **`.gitignore` ampliado** con bloques comentados: `nul`, patrones de
+  scratch (`tools/_*`, `tools/visual/_*`, `tools/db/_*` — no afectan a
+  los trackeados históricos), logs de ruido recurrente (vite, harvest en
+  curso — NO un `*.log` amplio porque hay logs `.log` trackeados que son
+  evidencia deliberada), `public/_*` y la cache regenerable de 21 MB
+  `medir_identidades_duplicadas_evidencia.json` (conservada en disco).
+- **Commiteada evidencia pequeña** siguiendo el precedente del repo:
+  `medir_cantera_vecinos_out.txt`, `inventario_sofifa_out.txt` y
+  `verificar_cantera_i9_prediccion.json` (~180 KB en total).
+- **Commiteadas las dos capturas baseline irreproducibles** que son
+  ENTRADA de los verificadores trackeados `verificar_cantera_i8.py` /
+  `verificar_cantera_i9.py` (`_baseline_youth_preregen.json` +
+  `_baseline_i9_youth_flat.json`, 6.3 MB — con excepciones explícitas
+  en el gitignore). El resto de baselines (~11.7 MB, solo leídos por
+  scratch) quedan en disco gitignored junto a sus scripts generadores.
+- **Untrackeados 6 `.pyc`** de `tools/db/__pycache__/` que estaban
+  commiteados pese a la regla `__pycache__/` del gitignore (siguen en
+  disco y en la historia; higiene de índice sin pérdida).
+
+Matiz descubierto en la verificación del inventario: los docs citan los
+scripts y JSONs trackeados (`medir_cantera_vecinos.py` + JSON homónimo),
+no los volcados `_out.txt` — estos últimos son redundantes pero el
+usuario decidió commitearlos por el precedente. Aceptación cumplida:
+`git status` queda con **0 entradas** untracked.
+
+Verificación: smoke-tacpro PASS, smoke-tactica-real 0 fallos/0 errores,
+smoke-tactica-general TODO PASS, smoke-alineacion-ds 82/82, npm test
+18/18, build y diff --check limpios.
 
 ---
 
