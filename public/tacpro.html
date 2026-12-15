@@ -1195,6 +1195,17 @@
     .analyst-compare-row { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr); gap: 7px; align-items: baseline; }
     .analyst-compare-row span { overflow: hidden; color: #a9bcd4; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
     .analyst-compare-row b { overflow: hidden; color: #ffe9a8; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .analyst-alts { display: grid; gap: 5px; padding: 9px; border-radius: 5px; background: rgba(4, 10, 20, .55); }
+    .analyst-alts > b { color: #9db6d7; font: 700 11px/1 var(--font-tech); }
+    .analyst-alt-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 7px; align-items: center; padding: 5px 6px; border-radius: 4px; background: rgba(255, 255, 255, .03); }
+    .analyst-alt-row.is-own { background: rgba(250, 204, 21, .06); box-shadow: inset 2px 0 0 rgba(250, 204, 21, .55); }
+    .analyst-alt-stance { padding: 2px 8px; border-radius: 99px; color: #bfd0e8; background: rgba(var(--tb0-rgb, 156 195 255) / .14); font: 700 10px/1.6 var(--font-tech); white-space: nowrap; }
+    .analyst-alt-row.is-own .analyst-alt-stance { color: #ffe9a8; background: rgba(250, 204, 21, .16); }
+    .analyst-alt-text { display: grid; min-width: 0; gap: 1px; }
+    .analyst-alt-main { color: #dbe6f4; font-size: 12px; line-height: 1.35; }
+    .analyst-alt-sub { color: #8fa5c2; font-size: 11px; line-height: 1.3; }
+    .analyst-alt-own { color: #ffe9a8; font: 700 10px/1 var(--font-tech); white-space: nowrap; }
+    .analyst-alt-row .btn-top { min-height: 30px; padding: 4px 10px; font-size: 11px; }
     .analyst-detail-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .analyst-detail-actions .btn-top { flex: 1 1 45%; min-height: 40px; padding: 8px 10px; font-size: 13px; }
     .analyst-history summary { color: #8ea5c4; font: 700 12px/1 var(--font-tech); cursor: pointer; }
@@ -4963,15 +4974,15 @@
               { kind: "sequence", intent: "press", lane: lane.index, mentionedIds: [player.id] },
               { level: index > 3 ? 2 : 0, basis: `Bloque ${teamBlock} · altura ${pressHeight}%` }));
           }));
-          [
-            { block: "Medio Compacto", height: 50, intensity: 2, label: "Replegar y cerrar el centro" },
-            { block: "Presión Alta", height: 68, intensity: 3, label: "Saltar tras pérdida" },
-            { block: "Bloque Bajo", height: 34, intensity: 1, label: "Proteger la espalda" }
-          ].forEach(option => {
+          /* Las tres formas de bloque son los anclajes canónicos de la
+             escalera T6 (ADVISOR_PRESSURE_LADDER, fuente única): ya se
+             ofrecen juntas en la cola; el marco de alternativas las
+             hace comparables en el detalle. */
+          ADVISOR_PRESSURE_LADDER.forEach(option => {
             if (option.block === teamBlock && Math.abs(pressHeight - option.height) < 8) return;
             const key = `defense-shape:${option.block}:${option.height}`;
             add(advisorCard(topic, "shape", [option.block, option.height],
-              option.label,
+              option.intent,
               batchVoice(key, `Ajustaría el bloque a ${option.block.toLowerCase()} con la línea en ${option.height}%.`,
                 `La presión actual es ${teamPressInt}/3; el ajuste acompasa altura y esfuerzo colectivo.`),
               { kind: "pressure", block: option.block, height: option.height, intensity: option.intensity },
@@ -5832,17 +5843,198 @@
         return rankedKeys.slice(0, 3).map(item => ADVISOR_SCORE_LABELS[item.key][item.value]).join(" · ");
       }
 
+      /* ————— Alternativas comparables de intensidad (T6,
+         docs/TACTICA-ALTERNATIVAS.md) —————
+         spec §07.9: cuando una propuesta tiene un gradiente de
+         intensidad REAL en el motor, la misma idea se ofrece en dosis
+         conservadora/equilibrada/agresiva comparadas — coste, riesgo y
+         cambios concretos —; cuando solo hay una opción sensata no se
+         fabrican tres. El gradiente es real solo donde el motor lo
+         consume: presión (bloque/altura/intensidad son canales del
+         informe táctico) y responsabilidad (duty mueve desgaste y
+         balance por jugador). Las secuencias no lo tienen: son patrones
+         aditivos, no ajustes excluyentes, y la agresividad entre intents
+         pertenece a mecanismos distintos que ya compiten en la cola
+         (spec §07.8) — ofrecerlas como dosis de una misma idea sería
+         renombrado. «2v1 en Bandas» queda fuera del eje: es una
+         variante de foco, no de intensidad. */
+
+      const ADVISOR_PRESSURE_LADDER = [
+        { block: "Bloque Bajo", height: 34, intensity: 1, intent: "Proteger la espalda" },
+        { block: "Medio Compacto", height: 50, intensity: 2, intent: "Replegar y cerrar el centro" },
+        { block: "Presión Alta", height: 68, intensity: 3, intent: "Saltar tras pérdida" }
+      ];
+      const ADVISOR_ALT_STANCES = ["Conservadora", "Equilibrada", "Más agresiva"];
+      const ADVISOR_DUTY_LADDER = ["Quedarse Atrás", "Equilibrado", "Subir al Ataque"];
+
+      function advisorPressureRank(block) {
+        const index = ADVISOR_PRESSURE_LADDER.findIndex(item => item.block === block);
+        return index < 0 ? 1 : index;
+      }
+
+      /* Orden de agresividad del ajuste de presión: primero el bloque,
+         después la intensidad, al final la altura fina. Solo sirve para
+         ordenar y filtrar la escalera — nunca se muestra como número. */
+      function advisorPressureAggression(point) {
+        return advisorPressureRank(point.block) * 100
+          + Math.max(1, Math.min(3, Number(point.intensity) || 2)) * 10
+          + (Number(point.height) || 50) / 10;
+      }
+
+      /* Misma tolerancia que el propio generador de formas de bloque:
+         un peldaño dentro de ella respecto al ajuste vivo no es un
+         cambio — ofrecerlo sería fabricar una alternativa vacía. */
+      function advisorPressureSamePoint(a, b) {
+        return a && b && a.block === b.block
+          && Math.abs((Number(a.height) || 50) - (Number(b.height) || 50)) < 8
+          && Math.max(1, Math.min(3, Number(a.intensity) || 2)) === Math.max(1, Math.min(3, Number(b.intensity) || 2));
+      }
+
+      function advisorDutyAggression(value) {
+        const index = ADVISOR_DUTY_LADDER.indexOf(value);
+        /* Libertad Total queda por encima de la escalera (el asesor no
+           la propone, pero puede ser la responsabilidad actual). */
+        return index < 0 ? 3 : index;
+      }
+
+      /* Comparación medible de cada fila con el vocabulario ya
+         explicable de T4 (spec §07.9: comparar beneficio y riesgo sin
+         números crudos). El beneficio de los ajustes de presión/duty es
+         plano por familia en la puntuación (T4 §3) — lo que diferencia
+         las dosis es coste y riesgo, y eso es lo que la fila enseña. */
+      function advisorAltCompare(card, action) {
+        const probe = { ...card, action };
+        return `${ADVISOR_SCORE_LABELS.cost[advisorCostScore(probe)]} · ${ADVISOR_SCORE_LABELS.risk[advisorRiskScore(probe)]}`;
+      }
+
+      function advisorPressureRowMain(action, intent) {
+        const params = `${action.block} · altura ${Math.round(Number(action.height) || 0)}% · intensidad ${Math.max(1, Math.min(3, Number(action.intensity) || 2))}/3`;
+        return intent ? `${intent} — ${params}` : params;
+      }
+
+      /* Escalera de presión. Dos ejes honestos según lo que la acción
+         modula: si cambia el bloque (o solo la altura dentro del mismo
+         bloque) los peldaños son los tres anclajes canónicos — las
+         posturas que el propio juego nombra —; si solo modula la
+         intensidad dentro del bloque actual, la escala ordinal 1-3 con
+         bloque y altura fijos en los de la propuesta. Filtros de no
+         fabricación: nunca un peldaño que ya es el ajuste actual
+         (no-op), nunca la propia propuesta duplicada, y en modulación
+         de intensidad nada que sobrepase el ajuste vivo en la dirección
+         contraria a la de la propuesta (una dosis que baja no ofrece
+         subir: eso es rechazar la idea, no una variante de ella). */
+      function advisorPressureAlternatives(card) {
+        const a = card.action;
+        const current = { block: teamBlock, height: pressHeight, intensity: teamPressInt };
+        const own = {
+          block: a.block || teamBlock,
+          height: Math.max(24, Math.min(72, Number(a.height) || pressHeight)),
+          intensity: Math.max(1, Math.min(3, Number(a.intensity) || teamPressInt))
+        };
+        const structural = own.block !== teamBlock;
+        const intensityModulation = !structural && own.intensity !== teamPressInt;
+        const ladder = [];
+        if (!intensityModulation) {
+          ADVISOR_PRESSURE_LADDER.forEach((item, rung) => ladder.push({
+            action: { kind: "pressure", block: item.block, height: item.height, intensity: item.intensity },
+            rung, intent: item.intent
+          }));
+        } else {
+          [1, 2, 3].forEach(intensity => ladder.push({
+            action: { kind: "pressure", block: own.block, height: own.height, intensity },
+            rung: intensity - 1, intent: null
+          }));
+        }
+        const ownAction = { kind: "pressure", ...own };
+        const matched = ladder.find(point => advisorPressureSamePoint(point.action, ownAction));
+        const ownRung = matched ? matched.rung
+          : intensityModulation ? own.intensity - 1 : advisorPressureRank(own.block);
+        const ownAgg = advisorPressureAggression(ownAction);
+        const curAgg = advisorPressureAggression(current);
+        const rows = [];
+        const pushRow = (action, rung, intent, isOwn) => rows.push({
+          stance: ADVISOR_ALT_STANCES[Math.max(0, Math.min(2, rung))],
+          own: !!isOwn,
+          action,
+          aggression: advisorPressureAggression(action),
+          main: advisorPressureRowMain(action, isOwn && !matched ? null : intent),
+          compare: advisorAltCompare(card, action)
+        });
+        ladder.forEach(point => {
+          if (matched === point) return;
+          if (advisorPressureSamePoint(point.action, current)) return;
+          if (intensityModulation) {
+            const agg = advisorPressureAggression(point.action);
+            if (ownAgg < curAgg && agg >= curAgg) return;
+            if (ownAgg > curAgg && agg <= curAgg) return;
+          }
+          pushRow(point.action, point.rung, point.intent, false);
+        });
+        if (!rows.length) return null;
+        pushRow(ownAction, ownRung, matched ? matched.intent : null, true);
+        rows.sort((x, y) => x.aggression - y.aggression);
+        return { axis: "pressure", rows };
+      }
+
+      /* Escalera de responsabilidad: ordinal y consumida por el motor
+         (desgaste y balance ataque/defensa por jugador). En el tema de
+         energía la propuesta existe para conservar — nunca ofrece
+       escalar el esfuerzo por encima de lo que el jugador ya tiene. */
+      function advisorDutyAlternatives(card) {
+        const a = card.action;
+        const player = squad.find(item => item.id === a.playerId);
+        if (!player) return null;
+        const currentDuty = player.duty || "Equilibrado";
+        const curAgg = advisorDutyAggression(currentDuty);
+        const ownRung = ADVISOR_DUTY_LADDER.indexOf(a.value);
+        if (ownRung < 0) return null;
+        const rows = [];
+        const pushRow = (value, rung, isOwn) => rows.push({
+          stance: ADVISOR_ALT_STANCES[rung],
+          own: !!isOwn,
+          action: { kind: "duty", playerId: a.playerId, value },
+          aggression: rung,
+          main: `«${value}» para ${player.name}`,
+          compare: advisorAltCompare(card, { kind: "duty", playerId: a.playerId, value })
+        });
+        ADVISOR_DUTY_LADDER.forEach((value, rung) => {
+          if (value === a.value || value === currentDuty) return;
+          if (card.topic === "energia") {
+            if (ownRung < curAgg && rung >= curAgg) return;
+            if (ownRung > curAgg && rung <= curAgg) return;
+          }
+          pushRow(value, rung, false);
+        });
+        if (!rows.length) return null;
+        pushRow(a.value, ownRung, true);
+        rows.sort((x, y) => x.aggression - y.aggression);
+        return { axis: "duty", rows };
+      }
+
+      /* Marco de alternativas por propuesta: null donde no existe
+         gradiente real — secuencias, roles, marcajes, planes y demás
+         familias discretas o aditivas quedan fuera por diseño, y el
+         detalle no muestra nada (spec §07.9: no forzar tres). */
+      function advisorAlternatives(card) {
+        if (!card || !card.action) return null;
+        if (card.action.kind === "pressure") return advisorPressureAlternatives(card);
+        if (card.action.kind === "duty") return advisorDutyAlternatives(card);
+        return null;
+      }
+
       /* Opciones prefijadas por tema (spec §05.4): cada grupo filtra o
-         reordena el catálogo; ninguna opción es texto libre. */
+         reordena el catálogo; ninguna opción es texto libre. T6: el
+         grupo «¿Cómo lo resolvemos?» (min/eq/max) se retira — no tenía
+         consumidor en advisorFilter y era decorativo (violación de
+         spec §03.12); la implementación honesta de §07.9 es el marco
+         de alternativas por propuesta (advisorAlternatives). */
       function advisorOptions(topic) {
         const lanes = [["izquierda", 0], ["centro", 1], ["derecha", 2]];
         const opts = {
           diagnostico: [
             { group: "zone", label: "¿Qué zona revisamos?", options: [
               { v: "all", t: "Todos los avisos" }, { v: "def", t: "Defensa" },
-              { v: "mid", t: "Medio" }, { v: "att", t: "Ataque" }, { v: "fis", t: "Estado físico" }] },
-            { group: "solve", label: "¿Cómo lo resolvemos?", options: [
-              { v: "min", t: "Cambio mínimo" }, { v: "eq", t: "Equilibrado" }, { v: "max", t: "Más agresivo" }] }
+              { v: "mid", t: "Medio" }, { v: "att", t: "Ataque" }, { v: "fis", t: "Estado físico" }] }
           ],
           ataque: [
             { group: "goal", label: "¿Qué quieres mejorar?", options: [
@@ -6455,6 +6647,58 @@
           });
         }
         host.appendChild(compare);
+        /* T6: alternativas comparables de intensidad (spec §07.9) —
+           solo donde el gradiente es real en el motor (presión, duty);
+           en el resto de familias el bloque no existe y nada se
+           fabrica. Cada variante se aplica de verdad por la misma vía
+           que la propuesta. */
+        const alternatives = advisorAlternatives(card);
+        if (alternatives && alternatives.rows.length > 1) {
+          const altsBlock = document.createElement("div");
+          altsBlock.className = "analyst-alts";
+          const altsHead = document.createElement("b");
+          altsHead.textContent = "Alternativas de intensidad";
+          altsBlock.appendChild(altsHead);
+          alternatives.rows.forEach(row => {
+            const line = document.createElement("div");
+            line.className = `analyst-alt-row${row.own ? " is-own" : ""}`;
+            const stance = document.createElement("span");
+            stance.className = "analyst-alt-stance";
+            stance.textContent = row.stance;
+            const body = document.createElement("div");
+            body.className = "analyst-alt-text";
+            const main = document.createElement("span");
+            main.className = "analyst-alt-main";
+            main.textContent = row.main;
+            const sub = document.createElement("span");
+            sub.className = "analyst-alt-sub";
+            sub.textContent = row.compare;
+            body.append(main, sub);
+            line.append(stance, body);
+            if (row.own) {
+              const badge = document.createElement("span");
+              badge.className = "analyst-alt-own";
+              badge.textContent = "la propuesta";
+              line.appendChild(badge);
+            } else {
+              const variantBtn = document.createElement("button");
+              variantBtn.type = "button";
+              variantBtn.className = "btn-top";
+              variantBtn.textContent = "Aplicar";
+              variantBtn.title = `${row.stance}: aplica esta variante en lugar de la propuesta`;
+              variantBtn.setAttribute("data-advisor-variant", card.id);
+              if (invalidReason) {
+                variantBtn.disabled = true;
+                variantBtn.title = advisorInvalidText(invalidReason);
+              } else {
+                variantBtn.addEventListener("click", () => applyAdvisorVariant(card.id, row.action, row.stance));
+              }
+              line.appendChild(variantBtn);
+            }
+            altsBlock.appendChild(line);
+          });
+          host.appendChild(altsBlock);
+        }
         const actions = document.createElement("div");
         actions.className = "analyst-detail-actions";
         const mk = (label, cls, fn, title, attr) => {
@@ -6733,32 +6977,50 @@
         persistAnalystChat();
       }
 
-      function applyAdvisorCard(id) {
-        const card = advisorCardById(id);
-        if (!card) return;
-        /* T3: una guardada incompatible nunca se aplica en silencio,
-           ni siquiera por una vía distinta del botón deshabilitado. */
-        if (analystSaved.some(item => item.id === card.id)) {
-          const invalid = advisorCardInvalidReason(card);
-          if (invalid) {
-            advisorSetState(card.id, "incompatible", { reason: invalid.key });
-            addAnalystMessage("assistant", advisorCopy(`${card.id}:incompatible`, advisorInvalidText(invalid)), analystTopic, "INAPLICABLE");
-            renderAnalystAdvice();
-            renderAnalystDetail();
-            persistAnalystChat();
-            return;
-          }
-        }
+      /* T3: una guardada incompatible nunca se aplica en silencio,
+         ni siquiera por una vía distinta del botón deshabilitado —
+         vale igual para la propuesta que para sus variantes T6. */
+      function advisorApplyBlocked(card) {
+        if (!analystSaved.some(item => item.id === card.id)) return false;
+        const invalid = advisorCardInvalidReason(card);
+        if (!invalid) return false;
+        advisorSetState(card.id, "incompatible", { reason: invalid.key });
+        addAnalystMessage("assistant", advisorCopy(`${card.id}:incompatible`, advisorInvalidText(invalid)), analystTopic, "INAPLICABLE");
+        renderAnalystAdvice();
+        renderAnalystDetail();
+        persistAnalystChat();
+        return true;
+      }
+
+      function applyAdvisorActionFlow(card, action, resultPrefix = "") {
         pushHistory();
-        const outcome = executeAdvisorAction(card.action);
+        const outcome = executeAdvisorAction(action);
         if (!outcome.ok) {
           addAnalystMessage("assistant", advisorCopy(`${card.id}:blocked`, outcome.result), analystTopic, "REVISIÓN");
           return;
         }
-        recordAdvisorDecision(card, true, outcome.result);
+        recordAdvisorDecision(card, true, `${resultPrefix}${outcome.result}`);
         /* la aplicación puede invalidar o reactivar otras guardadas
            (el rol o la demarcación de un jugador clave acaba de cambiar). */
         revalidateSavedCards();
+      }
+
+      function applyAdvisorCard(id) {
+        const card = advisorCardById(id);
+        if (!card) return;
+        if (advisorApplyBlocked(card)) return;
+        applyAdvisorActionFlow(card, card.action);
+      }
+
+      /* T6: aplicar una variante de intensidad en lugar de la propuesta
+         (spec §07.9). La decisión se registra sobre la tarjeta — la idea
+         aplicada es la suya, en la dosis elegida — y el resultado nombra
+         la variante para que el chat cuente exactamente qué se aplicó. */
+      function applyAdvisorVariant(id, action, stance) {
+        const card = advisorCardById(id);
+        if (!card || !action) return;
+        if (advisorApplyBlocked(card)) return;
+        applyAdvisorActionFlow(card, action, `Opción ${String(stance || "").toLowerCase()}: `);
       }
 
       function dismissAdvisorCard(id) {
@@ -7831,6 +8093,26 @@
             weights: ADVISOR_SCORE_WEIGHTS,
             labels: ADVISOR_SCORE_LABELS
           });
+        },
+        /* Superficie de diagnóstico de alternativas (T6, harness): las
+           filas comparables que el detalle muestra para la tarjeta —
+           peldaños de la escalera real con su postura, acción concreta y
+           comparación coste/riesgo — o null si la familia no tiene
+           gradiente real en el motor. Determinista y de solo lectura. */
+        advisorAlternatives(id) {
+          let card = null;
+          Object.keys(analystPending).some(topic => {
+            card = (analystPending[topic] || []).find(item => item.id === id) || null;
+            return !!card;
+          });
+          if (!card) card = analystSaved.find(item => item.id === id) || null;
+          if (!card) {
+            const first = String(id).split(":")[0];
+            const topic = ADVISOR_TOPICS.some(item => item.id === first) ? first : "diagnostico";
+            card = buildAdvisorCatalog(topic).find(item => item.id === id) || null;
+          }
+          const alts = card ? advisorAlternatives(card) : null;
+          return alts ? clone(alts) : null;
         }
       };
       window.PCFPRO = pcFPro;

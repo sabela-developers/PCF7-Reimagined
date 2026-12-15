@@ -1479,6 +1479,274 @@ try {
     PCFPRO.state.assistant.specialtyId = spec;
   }, t4Context);
 
+  /* T6 — Alternativas conservadora/equilibrada/agresiva
+     (docs/TACTICA-ALTERNATIVAS.md, spec §07.9): el marco de intensidad
+     existe solo donde el gradiente es real en el motor (presión, duty),
+     las variantes se comparan con el vocabulario explicable de T4, se
+     aplican de verdad por la vía de la propuesta, y no se fabrican tres
+     cuando solo hay una opción sensata (controles negativos de
+     secuencias y de duty sin alternativa). */
+  const t6Context = await frame.evaluate(() => {
+    const original = {
+      level: PCFPRO.state.assistant?.level ?? 0,
+      spec: PCFPRO.state.assistant?.specialtyId || '',
+    };
+    PCFPRO.state.assistant.level = 5;
+    PCFPRO.state.assistant.specialtyId = 'estratega';
+    /* Contexto fijado por cirugía de reseed (patrón documentado de T3-T5):
+       bloque Medio Compacto, línea 50%, intensidad 2 — así la forma Medio
+       queda no-op y la escalera canónica tiene contenido verificable. */
+    const snap = PCFPRO.snapshot();
+    const active = snap.activeSlot;
+    snap.boardSlots[active].teamBlock = 'Medio Compacto';
+    snap.boardSlots[active].teamPressInt = 2;
+    if (snap.slots && snap.slots[active]) snap.slots[active].pressureLineX = 0.5;
+    snap.boardSlots[active].analystQuery = {};
+    snap.boardSlots[active].analystPending = {};
+    PCFPRO.applyManagerSeed();
+    return original;
+  });
+  try {
+    await frame.locator('#assistant-card').click();
+    await frame.waitForFunction(() => document.querySelector('#modal-analyst')?.classList.contains('open'));
+    await frame.locator('[data-advisor-topic="defensa"]').click();
+    await frame.waitForTimeout(300);
+
+    /* 1. Lógica de la escalera estructural: la tarjeta de forma Bloque
+       Bajo ofrece exactamente dos filas (la propuesta conservadora y la
+       variante agresiva — la equilibrada ya es el ajuste actual y no se
+       fabrica como alternativa vacía). */
+    const t6shape = await frame.evaluate(() => {
+      const audit = PCFPRO.advisorAudit('defensa');
+      const lowId = 'defensa:shape:Bloque Bajo:34';
+      const highId = 'defensa:shape:Presión Alta:68';
+      const samePoint = (a, cur) => a && cur && a.block === cur.block
+        && Math.abs((a.height || 50) - cur.pressHeight) < 8
+        && (a.intensity || 2) === cur.intensity;
+      const read = id => {
+        const alts = PCFPRO.advisorAlternatives(id);
+        return alts ? {
+          axis: alts.axis,
+          rows: alts.rows.map(row => ({
+            stance: row.stance, own: row.own, main: row.main, compare: row.compare,
+            aggression: row.aggression,
+            noop: samePoint(row.action, audit.context),
+            action: { block: row.action.block, height: row.action.height, intensity: row.action.intensity },
+          })),
+        } : null;
+      };
+      return {
+        context: audit.context,
+        hasLow: audit.ids.includes(lowId),
+        hasHigh: audit.ids.includes(highId),
+        low: read(lowId),
+        high: read(highId),
+      };
+    });
+    const t6compareRe = /^Coste físico (alto|medio|bajo) · Riesgo (alto|medio|bajo)$/;
+    const t6stancesOk = rows => rows.every(row => ['Conservadora', 'Equilibrada', 'Más agresiva'].includes(row.stance));
+    const t6sortedOk = rows => rows.every((row, index) => index === 0 || rows[index - 1].aggression <= row.aggression);
+    check(t6shape.context.block === 'Medio Compacto' && t6shape.context.pressHeight === 50 && t6shape.context.intensity === 2,
+      `T6: la cirugía de contexto no fijó el escenario (${JSON.stringify(t6shape.context)})`);
+    check(t6shape.hasLow && t6shape.hasHigh,
+      `T6: las formas de bloque Bajo/Alta no están en el catálogo de defensa (${JSON.stringify({ low: t6shape.hasLow, high: t6shape.hasHigh })})`);
+    check(!!t6shape.low && t6shape.low.axis === 'pressure'
+      && t6shape.low.rows.length === 2
+      && t6shape.low.rows[0].own === true && t6shape.low.rows[0].stance === 'Conservadora'
+      && t6shape.low.rows[1].own === false && t6shape.low.rows[1].stance === 'Más agresiva'
+      && t6shape.low.rows[1].action.block === 'Presión Alta'
+      && t6shape.low.rows.every(row => !row.noop)
+      && t6shape.low.rows.every(row => t6compareRe.test(row.compare))
+      && t6shape.low.rows[0].compare !== t6shape.low.rows[1].compare
+      && t6stancesOk(t6shape.low.rows) && t6sortedOk(t6shape.low.rows),
+    `T6: la escalera del Bloque Bajo no es la esperada (${JSON.stringify(t6shape.low)})`);
+    check(!!t6shape.high && t6shape.high.rows.length === 2
+      && t6shape.high.rows[0].own === false && t6shape.high.rows[0].stance === 'Conservadora'
+      && t6shape.high.rows[1].own === true && t6shape.high.rows[1].stance === 'Más agresiva',
+    `T6: la escalera de la Presión Alta no es la esperada (${JSON.stringify(t6shape.high)})`);
+
+    /* 2. DOM: al abrir la tarjeta el detalle muestra el bloque
+       «Alternativas de intensidad» con las mismas filas que la
+       superficie, una marcada «la propuesta» y un botón Aplicar por
+       variante. La tarjeta de forma llega a la cola aunque haga falta
+       ampliar la tanda (la capacidad total supera el catálogo). */
+    let t6shapeInQueue = await frame.evaluate(() =>
+      (PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot]?.analystPending?.defensa || [])
+        .map(item => item.id).find(id => id.startsWith('defensa:shape:')) || null);
+    for (let attempt = 0; attempt < 3 && !t6shapeInQueue; attempt++) {
+      const more = frame.locator('#analyst-more');
+      if (!await more.count()) break;
+      await more.click();
+      await frame.waitForTimeout(250);
+      t6shapeInQueue = await frame.evaluate(() =>
+        (PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot]?.analystPending?.defensa || [])
+          .map(item => item.id).find(id => id.startsWith('defensa:shape:')) || null);
+    }
+    check(!!t6shapeInQueue, 'T6: ninguna forma de bloque llegó a la cola de defensa');
+    let t6variantTarget = null;
+    if (t6shapeInQueue) {
+      const t6dom = await frame.evaluate(id => {
+        document.querySelector(`#analyst-advice-list [data-advisor-open="${id}"]`)?.click();
+        const block = document.querySelector('#analyst-detail .analyst-alts');
+        if (!block) return { missing: true };
+        const rows = [...block.querySelectorAll('.analyst-alt-row')].map(line => ({
+          own: line.classList.contains('is-own'),
+          stance: line.querySelector('.analyst-alt-stance')?.textContent || '',
+          main: line.querySelector('.analyst-alt-main')?.textContent || '',
+          compare: line.querySelector('.analyst-alt-sub')?.textContent || '',
+          badge: line.querySelector('.analyst-alt-own')?.textContent || '',
+          hasButton: !!line.querySelector('[data-advisor-variant]'),
+        }));
+        return {
+          head: block.querySelector('b')?.textContent || '',
+          rows,
+          buttons: block.querySelectorAll('[data-advisor-variant]').length,
+          surfaceRows: (PCFPRO.advisorAlternatives(id) || { rows: [] }).rows.length,
+        };
+      }, t6shapeInQueue);
+      check(!t6dom.missing && t6dom.head === 'Alternativas de intensidad'
+        && t6dom.rows.length === t6dom.surfaceRows
+        && t6dom.rows.filter(row => row.own).length === 1
+        && t6dom.rows.find(row => row.own)?.badge === 'la propuesta'
+        && t6dom.rows.every(row => row.own ? !row.hasButton : row.hasButton)
+        && t6dom.buttons === t6dom.rows.length - 1
+        && t6dom.rows.every(row => row.main.length > 6 && row.compare.includes('Coste físico')),
+      `T6: el detalle no muestra el marco de alternativas completo (${JSON.stringify(t6dom)})`);
+
+      /* 3. Aplicación real de una variante: el botón de la variante
+         agresiva aplica SUS valores concretos (no los de la propuesta),
+         la decisión queda registrada sobre la tarjeta y el chat nombra
+         la opción elegida. */
+      t6variantTarget = await frame.evaluate(id => {
+        const alts = PCFPRO.advisorAlternatives(id);
+        const variant = alts ? alts.rows.find(row => !row.own) : null;
+        return variant ? { stance: variant.stance, action: variant.action } : null;
+      }, t6shapeInQueue);
+    }
+    if (t6variantTarget) {
+      await frame.locator('#analyst-detail [data-advisor-variant]').first().click();
+      await frame.waitForTimeout(350);
+      const t6applied = await frame.evaluate(({ id, action, stance }) => {
+        const context = PCFPRO.advisorAudit('defensa').context;
+        const states = PCFPRO.advisorCardStates();
+        const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot] || {};
+        const chat = (board.analystChat || []).map(item => item.text || '').join('\n');
+        return {
+          context,
+          state: states[id]?.state || '',
+          chatHasVariant: chat.includes(`Opción ${stance.toLowerCase()}`),
+          expected: action,
+        };
+      }, { id: t6shapeInQueue, action: t6variantTarget.action, stance: t6variantTarget.stance });
+      check(t6applied.context.block === t6applied.expected.block
+        && t6applied.context.pressHeight === t6applied.expected.height
+        && t6applied.context.intensity === t6applied.expected.intensity
+        && t6applied.state === 'aplicada'
+        && t6applied.chatHasVariant,
+      `T6: la variante no se aplicó con sus valores ni quedó registrada (${JSON.stringify(t6applied)})`);
+    } else {
+      check(false, 'T6: no hay variante aplicable en la tarjeta de forma');
+    }
+
+    /* 4. Control negativo de secuencias: ni la superficie devuelve filas
+       ni el detalle fabrica el bloque — las secuencias son patrones
+       aditivos sin eje de intensidad excluyente (spec §07.8/§07.9). */
+    await frame.locator('[data-advisor-topic="jugadas"]').click();
+    await frame.waitForTimeout(300);
+    const t6seq = await frame.evaluate(() => {
+      const audit = PCFPRO.advisorAudit('jugadas');
+      const seqId = audit.detail.find(item => item.kind === 'sequence')?.id || null;
+      if (!seqId) return { missing: true };
+      const surfaceNull = PCFPRO.advisorAlternatives(seqId) === null;
+      const board = PCFPRO.snapshot().boardSlots[PCFPRO.state.activeSlot];
+      const pending = (board?.analystPending?.jugadas || []).find(item => item.action?.kind === 'sequence');
+      let domRows = -1;
+      if (pending) {
+        document.querySelector(`#analyst-advice-list [data-advisor-open="${pending.id}"]`)?.click();
+        domRows = document.querySelectorAll('#analyst-detail .analyst-alts .analyst-alt-row').length;
+      }
+      return { seqId, surfaceNull, domRows, hadPending: !!pending };
+    });
+    check(!t6seq.missing && t6seq.surfaceNull === true && t6seq.hadPending && t6seq.domRows === 0,
+      `T6: las secuencias fabrican alternativas de intensidad (${JSON.stringify(t6seq)})`);
+
+    /* 5. No forzar tres: la escalera de duty en energía solo ofrece lo
+       sensato. Con el jugador cansado en «Subir al Ataque» la propuesta
+       conservadora tiene exactamente una alternativa (la equilibrada);
+       con el jugador en «Equilibrado» no hay alternativa sensata y el
+       marco no existe. */
+    const t6duty = await frame.evaluate(() => {
+      const xi = PCFPRO.state.players.filter(p => !p.bench && (p.dem === 'MED' || p.dem === 'DEL'));
+      const attackers = xi[0], mids = xi[1];
+      if (!attackers || !mids) return { missing: true };
+      const surgery = [
+        { p: attackers, en: attackers.en, duty: attackers.duty },
+        { p: mids, en: mids.en, duty: mids.duty },
+      ];
+      try {
+        attackers.en = 65; attackers.duty = 'Subir al Ataque';
+        mids.en = 60; mids.duty = 'Equilibrado';
+        const readDuty = id => {
+          const alts = PCFPRO.advisorAlternatives(id);
+          return alts ? alts.rows.map(row => ({ stance: row.stance, own: row.own, main: row.main })) : null;
+        };
+        return {
+          surgery,
+          restId: `energia:energy:${attackers.id}:65`,
+          restEqId: `energia:energy:${mids.id}:60`,
+          audit: PCFPRO.advisorAudit('energia').ids,
+          attacking: readDuty(`energia:energy:${attackers.id}:65`),
+          balanced: readDuty(`energia:energy:${mids.id}:60`),
+        };
+      } catch (error) {
+        surgery.forEach(({ p, en, duty }) => { p.en = en; p.duty = duty; });
+        return { failed: error.message };
+      }
+    });
+    check(Array.isArray(t6duty.audit) && t6duty.audit.includes(t6duty.restId) && t6duty.audit.includes(t6duty.restEqId),
+      `T6: las cartas de descanso de la cirugía no están en el catálogo (${JSON.stringify({ rest: t6duty.restId, eq: t6duty.restEqId })})`);
+    check(Array.isArray(t6duty.attacking) && t6duty.attacking.length === 2
+      && t6duty.attacking[0].own === true && t6duty.attacking[0].stance === 'Conservadora'
+      && t6duty.attacking[1].own === false && t6duty.attacking[1].stance === 'Equilibrada'
+      && !t6duty.attacking.some(row => row.stance === 'Más agresiva'),
+    `T6: el descanso desde «Subir al Ataque» no ofrece exactamente la alternativa equilibrada (${JSON.stringify(t6duty.attacking)})`);
+    check(t6duty.balanced === null,
+      `T6: el descanso desde «Equilibrado» fabrica alternativas sin sentido (${JSON.stringify(t6duty.balanced)})`);
+    /* restaurar la cirugía física sobre el estado vivo */
+    await frame.evaluate(data => {
+      data.forEach(({ id, en, duty }) => {
+        const player = PCFPRO.state.players.find(item => item.id === id);
+        if (player) { player.en = en; player.duty = duty; }
+      });
+    }, (t6duty.surgery || []).map(({ p, en, duty }) => ({ id: p.id, en, duty })));
+
+    /* 6. Los chips decorativos «¿Cómo lo resolvemos?» ya no existen en
+       diagnóstico: su consumidor real es el marco por propuesta. */
+    await frame.locator('[data-advisor-topic="diagnostico"]').click();
+    await frame.waitForTimeout(250);
+    const t6chips = await frame.evaluate(() =>
+      [...document.querySelectorAll('#analyst-options .analyst-option-chip')].map(chip => chip.textContent));
+    check(!t6chips.some(text => ['Cambio mínimo', 'Más agresivo'].includes(text)),
+      `T6: los chips decorativos min/eq/max siguen en diagnóstico (${JSON.stringify(t6chips)})`);
+
+    if (await frame.evaluate(() => document.getElementById('modal-analyst')?.classList.contains('open'))) {
+      await frame.locator('[data-close="modal-analyst"]').first().click();
+      await frame.waitForFunction(() => !document.getElementById('modal-analyst')?.classList.contains('open'));
+    }
+  } catch (error) {
+    fails.push(`T6 harness: ${error.message}`);
+    try {
+      if (await frame.evaluate(() => document.getElementById('modal-analyst')?.classList.contains('open'))) {
+        await frame.locator('[data-close="modal-analyst"]').first().click();
+        await frame.waitForFunction(() => !document.getElementById('modal-analyst')?.classList.contains('open'));
+      }
+    } catch { /* cierre best-effort: el fallo primario ya quedó registrado */ }
+  }
+  await frame.evaluate(({ level, spec }) => {
+    PCFPRO.state.assistant.level = level;
+    PCFPRO.state.assistant.specialtyId = spec;
+  }, t6Context);
+
   /* Pantalla del manager fija 1440×900: el tablero nunca crea scroll global. */
   const metrics1920 = await frame.evaluate(() => ({
     doc: document.documentElement.scrollHeight - document.documentElement.clientHeight,

@@ -17,7 +17,13 @@ regreso contextual explicado e incompatibilidad reevaluable de guardadas);
 `docs/TACTICA-PUNTUACION.md`: nueve criterios en escala 0-2 con pesos
 explícitos, selección greedy con diversidad real de mecanismos, suelo duro
 de incompatibles, fila «Cómo la puntúo» en el detalle y medida de diversidad
-en su §5).
+en su §5);
+**T5 hecha** (cobertura del catálogo medida — ver `docs/TACTICA-COBERTURA.md`);
+**T6 hecha** (alternativas conservadora/equilibrada/agresiva — ver
+`docs/TACTICA-ALTERNATIVAS.md`: marco de intensidad solo donde el gradiente
+es real — presión y duty —, comparación apoyada en los criterios T4,
+variantes aplicables de verdad dentro del detalle sin inflar el catálogo,
+sin fabricar tres cuando solo hay una opción sensata).
 Pizarra↔motor coherentes, asesor 100% prefijado en 10 categorías, panel de
 detalle con mini-pizarra, ciclo de vida completo de propuestas persistente
 por plan.
@@ -200,16 +206,50 @@ Verificación: los 4 smokes en verde, npm test 18/18, build y diff
 --check limpios. El instrumento queda para re-medir tras cualquier
 ampliación de generadores: `node tools/visual/audita-asesor.mjs <url>`.
 
-## T6. Alternativas conservadora/equilibrada/agresiva — spec §07.9
+## T6. Alternativas conservadora/equilibrada/agresiva — spec §07.9 — **HECHA**
 
-**Pendiente parcial:** existe el patrón `{v:"min"/"eq"/"max"}` en al
-menos un generador (~línea 5137 de `tacpro.html`). Auditar que toda
-propuesta aplicable a gradiente lo ofrezca y que no se fuercen tres
-cuando solo hay una válida.
+**Resultado:** implementada y verificada end-to-end. Diseño completo en
+`docs/TACTICA-ALTERNATIVAS.md`. Hallazgo de la auditoría inicial: el
+patrón `{v:"min"/"eq"/"max"}` no estaba en ningún generador — era un
+grupo de chips de diagnóstico sin consumidor en `advisorFilter`
+(decorativo puro, retirado; su vía honesta es el marco por propuesta).
+La decisión central, medida contra el motor: solo **presión** (bloque/
+altura/intensidad consumidos por `league.js`) y **duty** (ordinal con
+efecto en balance/caos/desgaste) tienen gradiente real; las secuencias
+son patrones aditivos sin eje excluyente y no reciben variantes — su
+diversidad ya compite en la cola T4. Marco implementado:
 
-**Aceptación:** en Ataque/Defensa/Jugadas, cuando existen variantes de
-intensidad reales se muestran comparables; cuando solo hay una opción
-sensata no aparecen alternativas fabricadas.
+- `ADVISOR_PRESSURE_LADDER` única fuente de la escalera (el generador
+  de formas de defensa la consume directamente — antes duplicaba los
+  valores) y `advisorAlternatives` como dispatcher por familia.
+- Filas filtradas por contexto: no-ops contra el ajuste actual fuera
+  (misma tolerancia que el generador), la propia propuesta insertada en
+  orden con insignia «la propuesta», modulaciones de intensidad sin
+  rebote a la escalera estructural y sin cruzar la dirección que la
+  tarjeta corrige, duty de energía sin alternativas contra el descanso.
+  Nunca se fuerzan tres.
+- Comparación visible apoyada en T4: coste/riesgo de cada variante con
+  las mismas etiquetas explicables, sin números en UI; las posturas se
+  ordenan por un índice interno que nunca se muestra.
+- Las variantes no son tarjetas: no entran en catálogo/cola, no alteran
+  dedupe/diversidad T4 ni cobertura T5. `applyAdvisorVariant` comparte
+  con la propuesta la vía completa (guarda T3, deshacer, ejecución por
+  el canal real con los valores de la variante, ciclo de vida sobre la
+  tarjeta, chat prefijado «Opción …», revalidación de guardadas).
+- Superficie de diagnóstico `PCFPRO.advisorAlternatives(id)` para el
+  harness — determinista y de solo lectura.
+
+Harness: sección T6 de smoke-tacpro con seis brazos — escalera
+estructural exacta en el escenario fijado por cirugía (dos filas sin la
+equilibrada que ya es el ajuste actual, orden, formato de comparación,
+imagen especular en la forma agresiva), DOM del detalle espejo de la
+superficie, aplicación real de la variante con sus valores concretos y
+registro correcto, control negativo de secuencias sin marco, no forzar
+tres en duty (descanso desde «Subir al Ataque» ofrece exactamente la
+equilibrada; desde «Equilibrado» no existe el bloque), chips retirados.
+PASS completo en dos pasadas; tactica-real 0/0 con control neutro bit a
+bit intacto, general PASS, alineacion-ds 82/82, npm test 18/18, build y
+diff --check limpios.
 
 ## T7. Observabilidad agregada y balance — spec §03.11
 
