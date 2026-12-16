@@ -5,8 +5,8 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F1.3, 2026-12-16 tarde):** F0
-(auditoría) completada. F1 en ejecución — tandas 1, 2 y 3 commiteadas y
+**Estado de la línea (actualizado al cerrar F1.4, 2026-12-16 noche):** F0
+(auditoría) completada. F1 en ejecución — tandas 1, 2, 3 y 4 commiteadas y
 verificadas:
 
 - **F1.1 CATÁLOGO** — commit `544849b`. `public/js/stafftree.js` con STAFFTREE
@@ -35,13 +35,35 @@ verificadas:
   recarga) y API de investigación viva en la liga. La cirugía de league.js se
   commiteó por hunks sin tocar la línea ajena de entrenamiento posicional
   (26 menciones intactas verificadas tras el commit).
-- **Estado conocido de harness tras F1.2:** `smoke-staff.mjs` falla en 5
-  aserciones de cirugía de `spec` obsoleta (el modelo gobierna por `knowledge`
-  — se reescribe con cirugía de knowledge en la tanda de harness) y en 3 de
-  tarjetas de entrenamiento rotas desde el commit ajeno `35c16ac` (familia
-  unificada — preexistente, no de esta línea). `smoke-cursos.mjs` muere por
-  diseño (los cursos ya no existen) y se retira con justificación en la tanda
-  de harness, no antes.
+- **F1.4 HARNESS + NORMALIZACIÓN** — commit `617a9e9`. Harness permanente
+  `tools/visual/smoke-staff-tree.mjs` (646 líneas, verde entero): A) catálogo
+  válido en vivo y contrato de los 22 huérfanos documentados §B4; B) una sola
+  investigación activa por UI y motor; C) cancelación voluntaria con pérdida
+  (cero asientos nuevos, caja intacta, historial con importe); D) cuotas
+  semanales reales en ledger con plantilla traducida y caja exacta;
+  E) completado con chip, historial fechado y total asentado; F) efecto vivo
+  `informes_precisos` apareciendo/desapareciendo con el empleado (horquilla de
+  scouting medida); G) persistencia save+reload+cargar con research a mitad
+  idéntico; H) migración extrema effect-neutral bit a bit con compensaciones
+  asentadas e idempotencia; I) pausa por fondos y reanudación noticiadas.
+  **Pieza de contrato implementada en la tanda:** la normalización de saves
+  ya arbóreos contra catálogo nuevo — `migrateNodeId` sigue cadenas de
+  `nodeMigrations` con guarda, knowledge se reescribe/deduplica/limpia de ids
+  muertos, research migrado conserva intacto su contrato económico y research
+  en nodo extinguido se cancela CON reembolso (el club retira el plan; la
+  cancelación voluntaria del jugador sí pierde lo invertido — asimetría de
+  diseño deliberada). league.js asienta «Compensación de investigación:
+  {name}» (un hunk, cirugía verificada sin mezcla ajena); staff.js nunca toca
+  caja. `smoke-staff.mjs` reparado y verde: cirugía de ojeo traducida de spec
+  a knowledge y tarjetas leídas dentro del iframe alipro (deuda ajena del
+  trasplante 35c16ac documentada en el código). `smoke-cursos.mjs` RETIRADO:
+  sistema muerto; su única invariante viva (compensación de cursos en
+  migración) ya cubierta por tests y sección H. `smoke-i18n-staff.mjs`
+  ampliado y verde: 294 claves en inventario×7 idiomas, recorrido vivo de la
+  investigación en it/fr/de con armado de cancelación en el idioma; bloque
+  de enfermería retirado con justificación (alipro.html es español duro sin
+  i18n — deuda de la línea táctica). Verificado: tres harness verdes contra
+  http://127.0.0.1:5194/, npm test 39/39, build y diff-check limpios.
 - **F1.3 SLICE UI** — commit `ef0c45b`. La ficha de empleados muestra el
   sistema vivo de aprendizaje: investigación activa con progreso «semana X
   de Y», cuota e invertido reales, pausa por fondos visible y cancelación
@@ -65,10 +87,13 @@ verificadas:
   2000/01): quote idéntico al vivo, investigar/progreso/cancelar con
   pérdida sin reembolso e historial fechado. npm test 38/38, build,
   diff-check limpios; cirugía de app.js por hunks (21 ajenos fuera).
-- **Sigue:** F1.4 harness — `tools/visual/smoke-staff-tree.mjs` nuevo,
-  reescritura de `smoke-staff.mjs` con cirugía de knowledge, retirada de
-  `smoke-cursos.mjs` con justificación y ampliación de `smoke-i18n-staff`
-  con los literales de F1.3. Detalle en `.devin/next_prompt.txt`.
+- **Sigue:** F1.5 offseason del árbol — la investigación cruza el verano
+  (prueba obligatoria 10 del doc 12: «progresa correctamente al avanzar
+  semanas Y TEMPORADAS», contrato §E6), la jubilación/salida libre con
+  investigación activa la documenta en noticia en vez de morir en silencio
+  y la lógica duplicada de fin de temporada (packboot inline vs
+  `staffSeasonEnd` de league.js) se alinea. Después viene F2 (rejilla
+  EMPLEADOS estilo referencia). Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,
