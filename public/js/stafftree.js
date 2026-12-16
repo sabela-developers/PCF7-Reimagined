@@ -29,6 +29,7 @@
      EXACTAMENTE la misma característica (preservación bit a bit). */
   const FX_ATTR = {
     informes_rapidos: 'investigacion', mejores_condiciones: 'negociacion',
+    condiciones_renovacion: 'negociacion',
     informes_precisos: 'analisis', hallazgos: 'descubrimiento',
     info_rival: 'observacion', entreno_plus: 'entrenamiento',
     moral_plus: 'motivacion', variantes: 'asistencia_tactica',
@@ -68,6 +69,7 @@
   const CONSUMER_OF_FX = {
     fichajes_mas_baratos: 'transferPrice',
     mejores_condiciones: 'transferPrice',
+    condiciones_renovacion: 'renewalInfo',
     red_eficiente: 'visibleTransfers', jovenes_mercado: 'visibleTransfers',
     mercado_raro: 'visibleTransfers', hallazgos: 'visibleTransfers',
     sc_primera: 'visibleTransfers', sc_inferiores: 'visibleTransfers',
@@ -97,7 +99,7 @@
      extensibilidad del doc 01. */
   const CONSUMERS = ['transferPrice', 'visibleTransfers', 'scoutSpread', 'potReadEntry',
     'potReadYouth', 'rivalSpread', 'trainWeek', 'promote', 'scopedRecovery',
-    'weeklyWages', 'buyUpgrade'];
+    'weeklyWages', 'buyUpgrade', 'renewalInfo'];
 
   /* Grupos de cap conocidos. La regla anti-exploit vigente: mismo fx key no
      se apila — manda el máximo; la combinación ENTRE claves la hace el
@@ -106,9 +108,10 @@
      techo a la que pertenece cada efecto. */
   const CAPGROUPS = ['fichajes-precio', 'scouting-cobertura', 'scouting-precision',
     'scouting-potencial', 'rival-info', 'porteros-entreno', 'cantera-progresion',
-    'juvenil-debut', 'recuperacion', 'economia-gastos', 'obras'];
+    'juvenil-debut', 'recuperacion', 'economia-gastos', 'obras', 'renovaciones-sueldo'];
   const CAPGROUP_OF_FX = {
     fichajes_mas_baratos: 'fichajes-precio', mejores_condiciones: 'fichajes-precio',
+    condiciones_renovacion: 'renovaciones-sueldo',
     red_eficiente: 'scouting-cobertura', jovenes_mercado: 'scouting-cobertura',
     mercado_raro: 'scouting-cobertura', hallazgos: 'scouting-cobertura',
     sc_primera: 'scouting-cobertura', sc_inferiores: 'scouting-cobertura',
@@ -182,7 +185,86 @@
         desc: 'Preparación de operaciones con margen: mejores condiciones al cerrar fichajes.',
         cost: 16, durationWeeks: 8, affinityAttr: 'negociacion',
         requires: { all: [], any: ['sec.mercado.investigacion', 'sec.mercado.rastreo'] },
-        effects: [{ key: 'mejores_condiciones', magnitude: 0.5, scaling: 'quality', scalingAttr: 'negociacion' }] }
+        effects: [{ key: 'mejores_condiciones', magnitude: 0.5, scaling: 'quality', scalingAttr: 'negociacion' }] },
+      /* ---------- profundidad real de F3.1: la rama crece por encima de los
+         pilotos. Los efectos profundos ALIMENTAN LAS MISMAS CLAVES que los
+         fundamentos — el máximo manda en effectsOf (nunca se apilan) y el
+         tope del consumidor no se mueve: la profundidad acerca al techo,
+         no lo rompe. La escala coste/duración sigue el horizonte del doc 09:
+         intermedio ~12 semanas (meses), avanzado ~22 (media temporada larga),
+         experto ~40 (una temporada entera de liga) — y el camino encadenado
+         completo es multi-temporada porque solo hay una investigación activa
+         por empleado (medido en el commit de F3.1). ---------- */
+      { id: 'sec.mercado.metodologia', name: 'Metodología de análisis', tier: 'intermedio',
+        desc: 'Criterios homogéneos y plantillas de informe: la horquilla de las medias se cierra mucho más.',
+        cost: 24, durationWeeks: 12, affinityAttr: 'analisis',
+        requires: { all: ['sec.mercado.fundamentos', 'sec.mercado.investigacion'], any: [] },
+        effects: [{ key: 'informes_precisos', magnitude: 0.7, scaling: 'quality', scalingAttr: 'analisis' }] },
+      { id: 'sec.mercado.red_informadores', name: 'Red de informadores', tier: 'intermedio',
+        desc: 'Contactos permanentes en clubes y campos: la información del mercado llega sola y mucho antes.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'investigacion',
+        requires: { all: ['sec.mercado.investigacion'], any: [] },
+        effects: [{ key: 'informes_rapidos', magnitude: 0.7, scaling: 'quality', scalingAttr: 'investigacion' }] },
+      { id: 'sec.mercado.prospeccion', name: 'Prospección sistemática', tier: 'intermedio',
+        desc: 'Barrido ordenado de categorías y territorios: los desconocidos aparecen semana a semana.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'descubrimiento',
+        requires: { all: ['sec.mercado.rastreo'], any: [] },
+        effects: [{ key: 'hallazgos', magnitude: 0.65, scaling: 'quality', scalingAttr: 'descubrimiento' }] },
+      { id: 'sec.mercado.direccion_analisis', name: 'Dirección de análisis', tier: 'avanzado',
+        desc: 'El departamento de análisis trabaja como un reloj: la horquilla de los informes queda casi cerrada.',
+        cost: 46, durationWeeks: 22, affinityAttr: 'analisis',
+        requires: { all: ['sec.mercado.metodologia', 'sec.mercado.red_informadores'], any: [] },
+        effects: [{ key: 'informes_precisos', magnitude: 0.85, scaling: 'quality', scalingAttr: 'analisis' }] }
+    ]
+  });
+
+  /* ---------- F3.1: las dos ramas nuevas del secretario con consumidor real ----------
+     Negociación avanzada (familia 12 del doc 05 §5): profundiza el precio de
+     fichaje sobre el MISMO consumidor de los fundamentos (transferPrice, tope
+     intacto). Contratos y renovaciones (familia 3): efecto NUEVO
+     condiciones_renovacion con consumidor renewalInfo — la renovación manual
+     del slice 14, mecánica que ya existía; la extensión se mide en el harness.
+     Lo que NO entra y por qué queda documentado en PENDIENTE-EMPLEADOS:
+     gestión de salidas (no hay mecánica de ventas), agentes, planificación,
+     dirección deportiva y las maestrías excluyentes (multi-temporada de F7). */
+  defBranch({
+    id: 'sec.negociacion', role: 'secretario', name: 'Negociación avanzada',
+    nodes: [
+      { id: 'sec.negociacion.cierre', name: 'Cierre de operaciones', tier: 'intermedio',
+        desc: 'Preparación del cierre con margen real: los fichajes salen mejor de precio.',
+        cost: 26, durationWeeks: 14, affinityAttr: 'negociacion',
+        requires: { all: ['sec.mercado.negociacion'], any: [] },
+        effects: [{ key: 'mejores_condiciones', magnitude: 0.7, scaling: 'quality', scalingAttr: 'negociacion' }] },
+      { id: 'sec.negociacion.variables', name: 'Variables y plazos', tier: 'avanzado',
+        desc: 'Pagos aplazados, variables y contrapesos: la negociación se gana en los detalles.',
+        cost: 44, durationWeeks: 22, affinityAttr: 'negociacion',
+        requires: { all: ['sec.negociacion.cierre'], any: [] },
+        effects: [{ key: 'mejores_condiciones', magnitude: 0.8, scaling: 'quality', scalingAttr: 'negociacion' }] },
+      { id: 'sec.negociacion.maestro', name: 'Maestro negociador', tier: 'experto',
+        desc: 'La mesa de negociación se mueve a su ritmo: las condiciones de fichaje rozan el límite posible.',
+        cost: 100, durationWeeks: 40, affinityAttr: 'negociacion',
+        requires: { all: ['sec.negociacion.variables'], any: ['sec.mercado.direccion_analisis', 'sec.contratos.clausulas'] },
+        effects: [{ key: 'mejores_condiciones', magnitude: 0.92, scaling: 'quality', scalingAttr: 'negociacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'sec.contratos', role: 'secretario', name: 'Contratos y renovaciones',
+    nodes: [
+      { id: 'sec.contratos.gestion', name: 'Gestión de contratos', tier: 'fundamentos',
+        desc: 'Control ordenado de vencimientos y compromisos: las renovaciones se negocian con margen.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'negociacion',
+        effects: [{ key: 'condiciones_renovacion', magnitude: 0.5, scaling: 'quality', scalingAttr: 'negociacion' }] },
+      { id: 'sec.contratos.renovaciones', name: 'Renovaciones planificadas', tier: 'intermedio',
+        desc: 'La renovación se prepara con tiempo y alternativas: el sueldo firmado mejora para el club.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'negociacion',
+        requires: { all: ['sec.contratos.gestion'], any: [] },
+        effects: [{ key: 'condiciones_renovacion', magnitude: 0.7, scaling: 'quality', scalingAttr: 'negociacion' }] },
+      { id: 'sec.contratos.clausulas', name: 'Cláusulas y compromisos', tier: 'avanzado',
+        desc: 'Letra fina dominada: las renovaciones salen notablemente más baratas para el club.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'negociacion',
+        requires: { all: ['sec.contratos.renovaciones'], any: [] },
+        effects: [{ key: 'condiciones_renovacion', magnitude: 0.85, scaling: 'quality', scalingAttr: 'negociacion' }] }
     ]
   });
 

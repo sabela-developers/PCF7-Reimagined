@@ -1825,7 +1825,20 @@ PCF.league = (() => {
     if (!out.lastYear || out.refused || !CTR) return out;
     const seed = contractPackSeedOf(p);
     const years = CTR.yearsFor(p.med, p.age, p.potential || p.med, seed + '|rnw|' + targetYear);
-    const wage = marketWage(p.med, p.age);
+    /* Negociación de la renovación por el cuerpo técnico (F3.1 del árbol de
+       empleados): el efecto condiciones_renovacion del secretario recorta el
+       sueldo firmado hasta un −4% en el mejor caso — el mismo techo de
+       familia que los fichajes (capGroup renovaciones-sueldo, el consumidor es
+       quien fija el límite y no se mueve por mucho nodos que lo alimenten).
+       Solo la vía manual del slice 14: la renovación pasiva del verano es la
+       política institucional del club y re-deriva a mercado sin negociador
+       (packboot) — quien quiera el margen de su secretario renueva en
+       temporada con él en la mesa. Como todo efecto de empleados, muere con
+       el profesional: se lee en vivo en cada consulta. */
+    const fxRenov = staffFx('condiciones_renovacion');
+    const wage = fxRenov
+      ? Math.max(0.3, Math.round(marketWage(p.med, p.age) * (1 - fxRenov * 0.04) * 10) / 10)
+      : marketWage(p.med, p.age);
     /* Modulación por reputación (slice 15): el crack en club pequeño se
        quiere ir, el corriente en club grande se quiere quedar. El factor
        viaja en la vista — la UI no lo muestra (la respuesta del jugador

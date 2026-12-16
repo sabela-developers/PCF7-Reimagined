@@ -129,7 +129,51 @@ describe('catálogo STAFFTREE (F1)', () => {
     expect(T.roles.secretario.branches).toContain('sec.mercado');
     expect(T.roles.fisioterapeuta.branches).toContain('fisio.recuperacion');
     expect(T.roles.ojeador.branches).toContain('oje.red');
-    expect(T.branches['sec.mercado'].nodes).toHaveLength(4);
+    // F3.1: la rama de mercado creció con la profundidad real (4 pilotos + 4)
+    expect(T.branches['sec.mercado'].nodes).toHaveLength(8);
+  });
+
+  it('F3.1: el árbol real del secretario tiene tres ramas con tiers crecientes y todo cableado', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.secretario.branches).toEqual(['sec.mercado', 'sec.negociacion', 'sec.contratos']);
+    expect(T.branches['sec.negociacion'].nodes).toHaveLength(3);
+    expect(T.branches['sec.contratos'].nodes).toHaveLength(3);
+    // los pilotos NO se tocaron: mismos ids, mismo tier y mismas magnitudes
+    expect(T.nodes['sec.mercado.fundamentos'].effects[0].magnitude).toBe(0.5);
+    expect(T.nodes['sec.mercado.negociacion'].tier).toBe('fundamentos');
+    // tiers por profundidad: los intermedios cuestan más semanas que los fundamentos
+    const tiers: Record<string, string> = {
+      'sec.mercado.metodologia': 'intermedio', 'sec.mercado.red_informadores': 'intermedio',
+      'sec.mercado.prospeccion': 'intermedio', 'sec.mercado.direccion_analisis': 'avanzado',
+      'sec.negociacion.cierre': 'intermedio', 'sec.negociacion.variables': 'avanzado',
+      'sec.negociacion.maestro': 'experto',
+      'sec.contratos.gestion': 'fundamentos', 'sec.contratos.renovaciones': 'intermedio',
+      'sec.contratos.clausulas': 'avanzado',
+    };
+    for (const [id, tier] of Object.entries(tiers)) {
+      const n = T.nodes[id];
+      expect(n, id).toBeTruthy();
+      expect(n.tier).toBe(tier);
+      expect(n.role).toBe('secretario');
+      expect(n.legacy).toBe(false);
+    }
+    expect(T.nodes['sec.mercado.metodologia'].durationWeeks).toBeGreaterThan(T.nodes['sec.mercado.fundamentos'].durationWeeks);
+    expect(T.nodes['sec.negociacion.maestro'].durationWeeks).toBeGreaterThanOrEqual(38);
+    // requisitos all/any reales: el experto exige la cadena propia Y un apoyo de otra rama
+    expect(T.nodes['sec.negociacion.maestro'].requires.all).toEqual(['sec.negociacion.variables']);
+    expect(T.nodes['sec.negociacion.maestro'].requires.any).toEqual(['sec.mercado.direccion_analisis', 'sec.contratos.clausulas']);
+    expect(T.nodes['sec.mercado.direccion_analisis'].requires.all).toHaveLength(2);
+    // la profundidad alimenta las MISMAS claves con consumidor — anti-apilamiento
+    // por máximo y el consumidor no se mueve
+    expect(T.nodes['sec.negociacion.cierre'].effects[0].key).toBe('mejores_condiciones');
+    expect(T.nodes['sec.negociacion.cierre'].effects[0].consumer).toBe('transferPrice');
+    expect(T.nodes['sec.contratos.gestion'].effects[0].key).toBe('condiciones_renovacion');
+    expect(T.nodes['sec.contratos.gestion'].effects[0].consumer).toBe('renewalInfo');
+    expect(T.CONSUMER_OF_FX.condiciones_renovacion).toBe('renewalInfo');
+    expect(T.CONSUMERS).toContain('renewalInfo');
+    // ninguna magnitud supera 1 y las profundas crecen sobre los fundamentos
+    expect(T.nodes['sec.negociacion.maestro'].effects[0].magnitude).toBeLessThanOrEqual(1);
+    expect(T.nodes['sec.negociacion.variables'].effects[0].magnitude).toBeGreaterThan(T.nodes['sec.mercado.negociacion'].effects[0].magnitude);
   });
 
   it('el motor arranca con el catálogo validado y FX_ATTR unificado', () => {

@@ -5,9 +5,10 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F2, 2026-12-16 noche III):** F0
-(auditoría) completada. F1 cerrada (tandas 1-5) y **F2 commiteada y
-verificada** — la pantalla de empleados ya es el hogar real del sistema:
+**Estado de la línea (actualizado al cerrar F3.1, 2026-12-16 noche IV):** F0
+(auditoría) completada. F1 cerrada (tandas 1-5), **F2 commiteada** (`a014325`)
+y **F3.1 commiteada y verificada** — el secretario técnico tiene el primer
+árbol real completo de la línea, patrón del resto de roles:
 
 - **F1.1 CATÁLOGO** — commit `544849b`. `public/js/stafftree.js` con STAFFTREE
   (version/nodes/branches/roles/legacyMap/nodeMigrations/FX_ATTR/CONSUMER_OF_FX),
@@ -130,8 +131,8 @@ verificada** — la pantalla de empleados ya es el hogar real del sistema:
   rediseña las acciones del empleado: la confirmación previa con efectos,
   costes y bloqueos (despedir/renovar/contratar según doc 10
   «Confirmaciones») entra en esa tanda como parte nativa del diseño.
-- **F2 LA REJILLA EMPLEADOS + CONFIRMACIÓN PREVIA** — commit de esta misma
-  tanda (el hash se anota al abrir la siguiente sesión). Salda la deuda
+- **F2 LA REJILLA EMPLEADOS + CONFIRMACIÓN PREVIA** — commit `a014325`.
+  Salda la deuda
   documentada en F1.5 (prueba 13 del doc 12: la UI explica efectos, costes
   y bloqueos ANTES de confirmar). Lo construido:
   **(1) `empleados` entra en `SCREEN_VIEWS`** — pantalla completa con
@@ -202,9 +203,89 @@ verificada** — la pantalla de empleados ya es el hogar real del sistema:
   investigar (vive en la ficha); la rejilla es auto-fit responsiva, no las
   12 fichas literales del PCF; la barra inferior mantiene la gramática
   VOLVER/título/CONTRATAR de las pantallas del motor.
-- **Sigue:** F3 — los árboles reales de los roles con consumidores ya
-  cableados (matriz C entera: leer la entrada F3 de §F y la matriz antes de
-  tocar nada). Detalle en `.devin/next_prompt.txt`.
+- **F3.1 EL ÁRBOL REAL DEL SECRETARIO TÉCNICO** — commit de esta misma
+  tanda (el hash se anota al abrir la siguiente sesión). La primera rama
+  vertical de contenido de F3 y patrón para el resto de roles: diseño del
+  doc 05 §5 + matriz C7 con la regla de oro intacta — nunca un nodo sin
+  consumidor real localizado. Lo construido:
+  **(1) Tres ramas cableadas, 14 nodos investigables** (los 4 pilotos de
+  F1 intactos bit a bit — la compatibilidad de saves es sagrada y no hizo
+  falta `nodeMigrations`): `sec.mercado` crece con la profundidad real
+  (metodología/red de informadores/prospección intermedios → dirección de
+  análisis avanzado con requisito all doble de verdad) alimentando LAS
+  MISMAS claves de efecto con consumidor de los pilotos; `sec.negociacion`
+  nueva (cierre intermedio → variables avanzado → maestro negociador
+  experto con requisito any cruzado de verdad: la cadena propia Y un apoyo
+  de análisis o contratos) sobre el mismo consumidor `transferPrice`;
+  `sec.contratos` nueva (gestión → renovaciones planificadas → cláusulas)
+  con el efecto NUEVO `condiciones_renovacion`. Escala de tiers justificada
+  por el horizonte del doc 09: fundamentos 6-8 semanas, intermedios 12-14,
+  avanzados 20-22, experto 40 — el camino encadenado completo al experto
+  son ~122 semanas de liga (>3 temporadas: multi-temporada de verdad
+  porque solo hay una investigación activa por empleado).
+  **(2) Consumidor extendido con honestidad: `renewalInfo`** — la
+  renovación manual de jugadores del slice 14 (mecánica que YA existía:
+  `renewPlayer` firma `info.wage` y la vista previa lo muestra). El efecto
+  nuevo recorta el sueldo firmado con coeficiente 0.04 — el mismo techo de
+  familia que los fichajes, capGroup `renovaciones-sueldo` propio. Frontera
+  deliberada documentada en el código: la renovación PASIVA del verano
+  (packboot) sigue re-derivando a mercado sin negociador — es la política
+  institucional del club; quien quiera el margen de su secretario renueva
+  en temporada con él en la mesa. Reparación de honestidad heredada: la
+  spec legada `negociador` decía «en fichajes y renovaciones» sin haberlo
+  cableado jamás — su descripción queda honesta («en los fichajes») y las
+  renovaciones reales son el efecto nuevo del árbol.
+  **(3) Anti-apilamiento §G2 verificado por máximo contra suma:** la
+  profundidad acerca al techo, nunca lo multiplica ni mueve el coeficiente
+  del consumidor. Medido en las dos mesas con TODA la familia concedida:
+  renovación fx 0.63 = máximo de 3 contribuciones (suma 1.52 jamás) y
+  fichaje fx 0.68 = máximo de 4, ambos al céntimo de la gramática exacta
+  del consumidor (100M → 93.3M con el director presente). La escalera de
+  la migración queda protegida por construcción: las cadenas de requisitos
+  vetan todo reconocimiento nuevo y la guarda effect-neutral bloquea
+  `condiciones_renovacion` por ser capacidad que el sistema anterior no
+  producía — el test de migración 50/50 lo certifica sin un solo retoque.
+  **Verificado TODO verde** contra http://127.0.0.1:5194/:
+  `smoke-staff-tree.mjs` verde entero con la sección K nueva — requisitos
+  all/any reales bloqueando/desbloqueando en stateOf (las DOS alternativas
+  del any ejercitadas) y en UI (12 bloqueados nombrando el requisito que
+  falta), camino encadenado fundamentos→intermedio completado por la vía
+  REAL de investigación con el efecto medido en el consumidor (renovación
+  de Luís Figo 6.5M → 6.4M con fx 0.52, gramática exacta al céntimo),
+  anti-apilamiento en las dos mesas y la profundidad de informes cerrando
+  la horquilla real del mercado 4.00 → 2.60 → 1.64 sin cruzar claves —;
+  `smoke-empleados-grid.mjs` y `smoke-staff.mjs` verdes SIN TOCARLOS (la
+  rejilla y la ficha escalaron solas como se predijo: estrellas derivadas
+  sobre el máximo que creció, ramas y chips vivos);
+  `smoke-i18n-staff.mjs` verde con inventario 346 claves × 7 idiomas (22
+  filas nuevas: 2 ramas, 10 nombres, 10 descripciones, descripción honesta
+  de la spec) y positivos vivos del árbol nuevo en it/fr/de (rama
+  «Contratos y renovaciones» en la tarjeta de la rejilla, chip del nodo
+  aprendido en la ficha); npm test 50/50 (un test de catálogo nuevo:
+  tres ramas, tiers crecientes, requisitos reales, pilotos intactos);
+  build y diff-check limpios. Cirugía por hunks en league.js: 1 de 15
+  (solo la extensión de renewalInfo), verificado cero PositionTraining/
+  fineTarget en lo indexado; stafftree/staffdef/i18n/tests/harnesses iban
+  limpios de mezcla.
+  **Ramas de la matriz C7 que quedaron FUERA documentadas (honestidad
+  antes que catálogo inflado):** gestión de salidas (no existe mecánica de
+  ventas con negociación de precio — los jugadores salen libres o renuevan,
+  no hay mercado de salidas que alimentar); agentes (no existe mecánica de
+  agentes en absoluto); planificación de plantilla / análisis de
+  necesidades / dirección deportiva / planificación generacional (no hay
+  superficie de decisión de planificación que las consuma — las alertas de
+  vencimiento de jugadores ya existen por oficio y duplicarlas sería
+  inflado; los fx huérfanos `alertas_plantilla`/`coherencia` del director
+  siguen en el contrato §B4 de 22 intacto); economía deportiva (territorio
+  del financiero, `weeklyWages` ya tiene su familia allí); red profesional
+  (cubierta de facto por la profundidad de mercado — la red de informadores
+  ES esa rama rendida sobre consumidores reales). **Las maestrías
+  excluyentes** (negociador/arquitecto/gestor/director deportivo del
+  diseño) quedan para F7 con las exclusividades por grados del doc 04:
+  el experto de F3.1 es el techo honesto de hoy.
+- **Sigue:** F3.2 — el ojeador y sus especializados (nacional/
+  internacional/juvenil): leer la matriz C4 ENTERA y el doc 05 §2 antes de
+  tocar nada. Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

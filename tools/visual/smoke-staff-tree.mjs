@@ -19,6 +19,15 @@
    Determinista por cirugía salvo en el avance de semanas, que usa la
    simulación real de jornada (playNext) — las cuotas de investigación no
    dependen del azar del partido.
+   EXTENDIDO F3.1 árbol (2026-12-16): sección K — el árbol real del
+   secretario técnico con sus consumidores cableados. Requisitos all/any
+   reales (bloqueo/desbloqueo en stateOf y en UI), camino encadenado
+   fundamentos→intermedio completado por la vía real de investigación con
+   el efecto nuevo condiciones_renovacion medido al céntimo en su
+   consumidor extendido renewalInfo (gramática exacta), anti-apilamiento
+   §G2 verificado por máximo contra suma en las dos familias y coeficientes
+   del consumidor intactos, y la profundidad de informes cerrando más la
+   horquilla real del mercado sin cruzar claves.
    Uso: node tools/visual/smoke-staff-tree.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -855,6 +864,287 @@ check(completoT1.knowledge.includes(completoT1.nodo),
   `J) el nodo completado en T+1 no entró en knowledge: ${completoT1.knowledge.join(',')}`);
 check(completoT1.noticia, 'J) falta la noticia de completado en la temporada nueva');
 console.log(`J) offseason verificado end-to-end: cruce bit a bit, reanudación exacta y completado honesto en la 2ª jornada de T+1 («${completoT1.nodo}»)`);
+
+/* ========== K) EL ÁRBOL REAL DEL SECRETARIO (F3.1) ==========
+   La primera rama vertical de contenido de F3, patrón del resto de roles:
+   · requisitos all/any REALES bloqueando y desbloqueando (stateOf por
+     cirugía coherente + la UI honesta nombrando el requisito que falta);
+   · un camino encadenado fundamentos→intermedio completado por la vía REAL
+     de investigación (startResearch + cuotas + completado en jornada), con
+     el efecto NUEVO condiciones_renovacion medido en su consumidor
+     extendido renewalInfo — la renovación manual del slice 14, mecánica
+     que ya existía y que la spec legada anunciaba sin cablear jamás;
+   · el contrato anti-apilamiento §G2: los nodos de una misma familia
+     alimentan la MISMA clave compartiendo el tope del consumidor por
+     máximo — nunca se apilan ni mueven el coeficiente del consumidor,
+     medido en las dos mesas (renovaciones y precio de fichaje). */
+console.log('\nK) árbol real del secretario (F3.1)');
+
+/* K0) reset quirúrgico coherente del secretario: tras la migración extrema
+   de H y el offseason de J su knowledge es el de aquellas verificaciones —
+   K quiere un profesional limpio para medir el árbol desde cero. El estado
+   resultante es perfectamente alcanzable en juego real (un fichaje nuevo
+   sin profundidad investigada). */
+const k0 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.secretario;
+  emp.knowledge = [];
+  emp.research = null;
+  if (s.money < 400) s.money = 500;
+  return {
+    nodosSecretario: STAFF.nodesForRole('secretario').map(n => n.id),
+    tiers: STAFF.nodesForRole('secretario').map(n => n.tier),
+  };
+});
+/* el catálogo en la página viva: 14 nodos investigables del secretario
+   (los 4 pilotos intactos + los 10 nuevos de las tres ramas) */
+check(k0.nodosSecretario.length === 14,
+  `K) el secretario debería tener 14 nodos investigables (4 pilotos + 10 nuevos): ${k0.nodosSecretario.length} — ${k0.nodosSecretario.join(',')}`);
+check(k0.nodosSecretario.includes('sec.negociacion.maestro') && k0.nodosSecretario.includes('sec.contratos.gestion'),
+  'K) faltan los nodos de las ramas nuevas en nodesForRole');
+console.log(`K) catálogo vivo: ${k0.nodosSecretario.length} nodos investigables del secretario (${k0.tiers.filter(t => t === 'fundamentos').length} fundamentos, ${k0.tiers.filter(t => t === 'intermedio').length} intermedios, ${k0.tiers.filter(t => t === 'avanzado').length} avanzados, ${k0.tiers.filter(t => t === 'experto').length} experto)`);
+
+/* K1) requisitos all/any REALES: direccion_analisis exige los DOS
+   intermedios (all de verdad, no decorativo); maestro exige la cadena
+   propia Y un apoyo de otra rama (any de verdad, con las dos alternativas
+   ejercitadas por separado). */
+const reqs = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  emp.knowledge = [];
+  const st = id => STAFF.stateOf(emp, id);
+  const out = {};
+  out.direccionVacio = st('sec.mercado.direccion_analisis');
+  emp.knowledge = ['sec.mercado.metodologia'];
+  out.direccionSoloUno = st('sec.mercado.direccion_analisis');
+  emp.knowledge = ['sec.mercado.metodologia', 'sec.mercado.red_informadores'];
+  out.direccionConAmbos = st('sec.mercado.direccion_analisis');
+  emp.knowledge = ['sec.negociacion.variables'];
+  out.maestroSinApoyo = st('sec.negociacion.maestro');
+  emp.knowledge = ['sec.negociacion.variables', 'sec.contratos.clausulas'];
+  out.maestroConClausulas = st('sec.negociacion.maestro');
+  emp.knowledge = ['sec.negociacion.variables', 'sec.mercado.direccion_analisis'];
+  out.maestroConDireccion = st('sec.negociacion.maestro');
+  emp.knowledge = [];
+  return out;
+});
+check(reqs.direccionVacio === 'blocked', `K1) direccion_analisis vacío debería ser blocked: ${reqs.direccionVacio}`);
+check(reqs.direccionSoloUno === 'blocked',
+  `K1) direccion_analisis con UNO de los dos requisitos all sigue bloqueado (all de verdad): ${reqs.direccionSoloUno}`);
+check(reqs.direccionConAmbos === 'available',
+  `K1) direccion_analisis con los dos requisitos all debería desbloquear: ${reqs.direccionConAmbos}`);
+check(reqs.maestroSinApoyo === 'blocked',
+  `K1) maestro con la cadena pero sin apoyo any debería ser blocked: ${reqs.maestroSinApoyo}`);
+check(reqs.maestroConClausulas === 'available',
+  `K1) maestro con apoyo de contratos debería desbloquear: ${reqs.maestroConClausulas}`);
+check(reqs.maestroConDireccion === 'available',
+  `K1) maestro con apoyo de análisis debería desbloquear: ${reqs.maestroConDireccion}`);
+/* la UI honesta: con knowledge vacío la ficha muestra el avanzado bloqueado
+   nombrando el requisito que falta (el primero del all), y el fundamentos
+   de contratos disponible con su presupuesto real */
+await abrirEmpleados();
+const uiReqs = await page.evaluate(() => {
+  const body = document.querySelector('#modal-body');
+  if (!body) return null;
+  const blq = body.querySelector('.empinv--blocked[data-node="sec.mercado.direccion_analisis"]');
+  const bloqueados = body.querySelectorAll('.empinv--blocked').length;
+  const gestion = body.querySelector('.empinv[data-node="sec.contratos.gestion"]');
+  const btnGestion = gestion && gestion.querySelector('[data-action="start-research"]');
+  return {
+    blqTxt: blq ? blq.textContent : '',
+    bloqueados,
+    gestionTxt: gestion ? gestion.textContent : '',
+    gestionOperativo: btnGestion ? !btnGestion.disabled : false,
+  };
+});
+check(uiReqs && uiReqs.blqTxt.includes('requiere') && uiReqs.blqTxt.includes('Metodología de análisis'),
+  `K1) la ficha no nombra el requisito que falta del avanzado: «${uiReqs && uiReqs.blqTxt.slice(0, 110)}»`);
+check(uiReqs && uiReqs.bloqueados >= 6,
+  `K1) con knowledge vacío debería haber muchos bloqueados visibles (los dos tiers altos): ${uiReqs && uiReqs.bloqueados}`);
+check(uiReqs && uiReqs.gestionOperativo && /\d+ semanas/.test(uiReqs.gestionTxt),
+  `K1) gestión de contratos debería estar disponible con presupuesto real: «${uiReqs && uiReqs.gestionTxt.slice(0, 110)}»`);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+console.log(`K1) requisitos all/any verificados en stateOf y en UI (${uiReqs && uiReqs.bloqueados} bloqueados nombrando requisito)`);
+
+/* K2) el camino encadenado fundamentos→intermedio por la vía REAL, con el
+   efecto nuevo medido en el consumidor extendido. Referencia: el jugador
+   de mayor media de la plantilla forzado a último año de contrato — con
+   knowledge vacío el fx no existe y la renovación sale a mercado puro. */
+const renov0 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.secretario;
+  emp.knowledge = [];
+  emp.research = null;
+  const p = s.squad.slice().sort((a, b) => b.med - a.med)[0];
+  p.contractEnd = L.contractTargetYear();
+  delete p.contractRefusal;
+  const info = L.renewalInfo(p.id);
+  return {
+    pid: p.id, nombre: p.name, med: p.med,
+    fx: STAFF.effectsOf(s.staff2).condiciones_renovacion || 0,
+    wage: info && info.wage, renewable: info && info.renewable,
+    mercado: L.marketWage(p.med, p.age),
+  };
+});
+check(renov0.renewable === true, `K2) el jugador de referencia no es renovable: ${renov0.nombre}`);
+check(renov0.fx === 0 && Math.abs(renov0.wage - renov0.mercado) < 0.001,
+  `K2) sin árbol la renovación debería salir a mercado puro: wage ${renov0.wage} vs mercado ${renov0.mercado} (fx ${renov0.fx})`);
+/* fundamentos por la vía real: startResearch + cirugía coherente de
+   progreso (mismo patrón de C/E/G) + jornada real de liga */
+const arranqueGestion = await page.evaluate(() => {
+  const L = PCF.league;
+  const ok = L.startResearch('secretario', 'sec.contratos.gestion');
+  const emp = L.state.staff2.secretario;
+  if (!ok || !emp.research) return { ok };
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+  return { ok, nodeId: emp.research.nodeId };
+});
+check(arranqueGestion.ok && arranqueGestion.nodeId === 'sec.contratos.gestion',
+  'K2) no arrancó la investigación real de gestión de contratos');
+await avanzarJornadaLiga();
+const trasGestion = await page.evaluate((pid) => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.secretario;
+  return {
+    completado: emp.knowledge.includes('sec.contratos.gestion'),
+    renovacionesDesbloqueada: STAFF.stateOf(emp, 'sec.contratos.renovaciones'),
+    clausulasBloqueada: STAFF.stateOf(emp, 'sec.contratos.clausulas'),
+    fx: STAFF.effectsOf(s.staff2).condiciones_renovacion || 0,
+    wage: L.renewalInfo(pid).wage,
+  };
+}, renov0.pid);
+check(trasGestion.completado, 'K2) gestión de contratos no completó por la vía real');
+check(trasGestion.renovacionesDesbloqueada === 'available',
+  `K2) el intermedio no se desbloqueó al completar el fundamentos (desbloqueo real): ${trasGestion.renovacionesDesbloqueada}`);
+check(trasGestion.clausulasBloqueada === 'blocked',
+  `K2) el avanzado no debería desbloquearse aún: ${trasGestion.clausulasBloqueada}`);
+check(trasGestion.fx > 0, `K2) el efecto nuevo no rinde tras completar: ${trasGestion.fx}`);
+check(trasGestion.wage < renov0.wage,
+  `K2) el consumidor no lo nota tras el fundamentos: renovación ${renov0.wage} -> ${trasGestion.wage}`);
+/* intermedio encadenado por la vía real: SOLO se pudo arrancar porque el
+   fundamentos completó antes — la cadena es real, no simultánea */
+const arranqueRenov = await page.evaluate(() => {
+  const L = PCF.league;
+  const ok = L.startResearch('secretario', 'sec.contratos.renovaciones');
+  const emp = L.state.staff2.secretario;
+  if (!ok || !emp.research) return { ok };
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+  return { ok };
+});
+check(arranqueRenov.ok, 'K2) no arrancó la investigación del intermedio encadenado');
+await avanzarJornadaLiga();
+const renov2 = await page.evaluate((pid) => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.secretario;
+  const fx = STAFF.effectsOf(s.staff2).condiciones_renovacion || 0;
+  const trace = STAFF.effectsTrace(s.staff2).condiciones_renovacion || [];
+  const info = L.renewalInfo(pid);
+  const p = s.squad.find(x => x.id === pid);
+  return {
+    knowledge: emp.knowledge.slice(),
+    fx, trace: trace.map(t => ({ node: t.node, contribution: t.contribution })),
+    wage: info.wage,
+    esperado: Math.max(0.3, Math.round(L.marketWage(p.med, p.age) * (1 - fx * 0.04) * 10) / 10),
+    mercado: L.marketWage(p.med, p.age),
+  };
+}, renov0.pid);
+check(renov2.knowledge.includes('sec.contratos.renovaciones'),
+  `K2) el intermedio no entró en knowledge: ${renov2.knowledge.join(',')}`);
+check(renov2.fx > trasGestion.fx,
+  `K2) el intermedio (magnitud mayor) no supera al fundamentos en el máximo: ${trasGestion.fx} -> ${renov2.fx}`);
+check(Math.abs(renov2.wage - renov2.esperado) < 0.001,
+  `K2) la renovación no sigue la gramática exacta del consumidor: wage ${renov2.wage} vs esperado ${renov2.esperado} (fx ${renov2.fx})`);
+check(renov2.wage < renov0.wage,
+  `K2) la renovación no mejora para el club con el árbol: ${renov0.wage} -> ${renov2.wage}`);
+console.log(`K2) camino encadenado real: gestión→renovaciones completados, renovación de ${renov0.nombre} ${renov0.mercado}M → ${renov2.wage}M (fx ${renov2.fx})`);
+
+/* K3) ANTI-APILAMIENTO §G2 — la familia comparte el tope por máximo, nunca
+   lo multiplica, y el coeficiente del consumidor no se mueve. Medido en las
+   dos mesas con TODA la profundidad concedida:
+   · condiciones_renovacion: gestion+renovaciones+clausulas (0.5/0.7/0.85
+     de magnitud) — la fuerza es la contribución del máximo, no la suma;
+   · mejores_condiciones: los 4 nodos de la familia (0.5/0.7/0.8/0.92) —
+     idem en transferPrice, coeficiente 0.04 intacto. */
+const anti = await page.evaluate((pid) => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.secretario;
+  emp.knowledge = [
+    'sec.contratos.gestion', 'sec.contratos.renovaciones', 'sec.contratos.clausulas',
+    'sec.mercado.negociacion', 'sec.negociacion.cierre', 'sec.negociacion.variables', 'sec.negociacion.maestro',
+  ];
+  const fxR = STAFF.effectsOf(s.staff2).condiciones_renovacion || 0;
+  const trR = STAFF.effectsTrace(s.staff2).condiciones_renovacion || [];
+  const fxM = STAFF.effectsOf(s.staff2).mejores_condiciones || 0;
+  const trM = STAFF.effectsTrace(s.staff2).mejores_condiciones || [];
+  const fmb = STAFF.effectsOf(s.staff2).fichajes_mas_baratos || 0;
+  const p = s.squad.find(x => x.id === pid);
+  const wage = L.renewalInfo(pid).wage;
+  const esperadoWage = Math.max(0.3, Math.round(L.marketWage(p.med, p.age) * (1 - fxR * 0.04) * 10) / 10);
+  const precio = L.transferPrice({ price: 100 });
+  const esperadoPrecio = Math.round(100 * (1 - fmb * 0.10 - fxM * 0.04) * 10) / 10;
+  return {
+    fxR, trR: trR.map(t => ({ node: t.node, contribution: t.contribution })),
+    fxM, trM: trM.map(t => ({ node: t.node, contribution: t.contribution })),
+    maxR: trR.length ? trR[0].contribution : 0, sumaR: trR.reduce((a, t) => a + t.contribution, 0),
+    maxM: trM.length ? trM[0].contribution : 0, sumaM: trM.reduce((a, t) => a + t.contribution, 0),
+    wage, esperadoWage, precio, esperadoPrecio, fmb,
+  };
+}, renov0.pid);
+/* el máximo manda y la traza lo demuestra contribución a contribución */
+check(anti.trR.length === 3, `K3) la traza de renovación no tiene las 3 contribuciones: ${JSON.stringify(anti.trR)}`);
+check(Math.abs(anti.fxR - anti.maxR) < 0.001,
+  `K3) la fuerza de renovación no es exactamente el máximo: fx ${anti.fxR} vs max ${anti.maxR}`);
+check(anti.fxR < anti.sumaR - 0.001,
+  `K3) ANTI-APILAMIENTO ROTO en renovaciones: fx ${anti.fxR} debería ser < suma ${anti.sumaR} (manda el máximo, no se apila)`);
+check(anti.trR[0].node === 'sec.contratos.clausulas',
+  `K3) la mayor contribución debería ser el avanzado cláusulas: ${anti.trR[0].node}`);
+check(anti.trM.length === 4, `K3) la traza de fichajes no tiene las 4 contribuciones: ${JSON.stringify(anti.trM)}`);
+check(Math.abs(anti.fxM - anti.maxM) < 0.001 && anti.fxM < anti.sumaM - 0.001,
+  `K3) ANTI-APILAMIENTO ROTO en fichajes: fx ${anti.fxM}, max ${anti.maxM}, suma ${anti.sumaM}`);
+check(anti.trM[0].node === 'sec.negociacion.maestro',
+  `K3) la mayor contribución debería ser el experto maestro: ${anti.trM[0].node}`);
+/* y el TOPE DEL CONSUMIDOR NO SE MUEVE: los coeficientes 0.04/0.10 de las
+   fórmulas son los de siempre — la gramática exacta cuadra al céntimo con
+   el máximo aplicado, no con otra cosa */
+check(Math.abs(anti.wage - anti.esperadoWage) < 0.001,
+  `K3) la renovación con toda la profundidad no cuadra con el coeficiente intacto: ${anti.wage} vs ${anti.esperadoWage}`);
+check(Math.abs(anti.precio - anti.esperadoPrecio) < 0.001,
+  `K3) el precio de fichaje no cuadra con los coeficientes intactos: ${anti.precio} vs ${anti.esperadoPrecio}`);
+check(anti.wage >= Math.round(renov0.mercado * 0.95 * 10) / 10 - 0.05,
+  `K3) la renovación no debería bajar más allá del ~4-5% ni con toda la familia: ${anti.wage} desde ${renov0.mercado}`);
+console.log(`K3) anti-apilamiento verificado: renovación fx ${anti.fxR} = máximo de ${anti.trR.length} (suma ${anti.sumaR.toFixed(2)} jamás), fichaje fx ${anti.fxM} = máximo de ${anti.trM.length}; topes intactos (100M → ${anti.precio}M con director fx ${anti.fmb})`);
+
+/* K4) los efectos de la familia de informes llegan a su consumidor real con
+   la profundidad puesta: la horquilla del mercado se cierra más con el
+   avanzado que con el fundamentos solo — misma clave informes_precisos,
+   mismo consumidor scoutSpread, combinación complementaria intacta. */
+const precision = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.secretario;
+  const guardar = emp.knowledge.slice();
+  emp.knowledge = [];
+  const sin = { fx: STAFF.effectsOf(s.staff2).informes_precisos || 0, spread: L.scoutSpread() };
+  emp.knowledge = ['sec.mercado.fundamentos'];
+  const fund = { fx: STAFF.effectsOf(s.staff2).informes_precisos || 0, spread: L.scoutSpread() };
+  emp.knowledge = ['sec.mercado.fundamentos', 'sec.mercado.metodologia', 'sec.mercado.direccion_analisis'];
+  const prof = {
+    fx: STAFF.effectsOf(s.staff2).informes_precisos || 0, spread: L.scoutSpread(),
+    rapido: STAFF.effectsOf(s.staff2).informes_rapidos || 0,
+  };
+  emp.knowledge = ['sec.mercado.red_informadores'];
+  prof.rapidoRed = STAFF.effectsOf(s.staff2).informes_rapidos || 0;
+  emp.knowledge = guardar;
+  return { sin, fund, prof };
+});
+check(precision.prof.fx > precision.fund.fx && precision.fund.fx > precision.sin.fx,
+  `K4) la profundidad de informes no crece en el máximo: sin ${precision.sin.fx} / fundamentos ${precision.fund.fx} / avanzado ${precision.prof.fx}`);
+check(precision.prof.spread < precision.fund.spread && precision.fund.spread < precision.sin.spread,
+  `K4) el consumidor real no cierra más la horquilla con la profundidad: sin ${precision.sin.spread.toFixed(2)} / fundamentos ${precision.fund.spread.toFixed(2)} / avanzado ${precision.prof.spread.toFixed(2)}`);
+check(precision.prof.rapidoRed > 0 && precision.prof.rapido === 0,
+  `K4) informes_rapidos pertenece a su propia clave (red de informadores la enciende sola): ${precision.prof.rapidoRed}`);
+console.log(`K4) informes con profundidad real: horquilla ${precision.sin.spread.toFixed(2)} → ${precision.fund.spread.toFixed(2)} → ${precision.prof.spread.toFixed(2)}; claves independientes sin cruzarse`);
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');

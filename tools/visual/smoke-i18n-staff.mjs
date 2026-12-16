@@ -56,6 +56,12 @@
    nada que verificar en it/fr/de hasta que esa línea internacionalice la
    página (deuda documentada, no nuestra). Los positivos del cuerpo médico
    en la pantalla de empleados (rol/attr/especialidad) siguen cubiertos.
+   EXTENDIDO F3.1 árbol (2026-12-16): el lote suma las 23 claves del árbol
+   real del secretario (2 ramas, 10 nodos con sus descripciones y la
+   descripción honesta de la especialidad negociador — la antigua anunciaba
+   renovaciones sin consumidor) y el recorrido ejercita positivos vivos del
+   árbol nuevo: la rama «Contratos y renovaciones» en la tarjeta de la
+   rejilla y el chip del nodo aprendido en la ficha, ambos traducidos.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -99,7 +105,7 @@ const LOTE = [
   'Planificación de mejoras',
   // especialidades (descripción del efecto medible)
   'Reduce el tiempo de obtención de información de jugadores.',
-  'Mejores condiciones en fichajes y renovaciones.',
+  'Mejores condiciones en los fichajes.',
   'Informes de jugadores más precisos (menos horquilla).',
   'Más posibilidades de encontrar jugadores desconocidos.',
   'Mejora el conocimiento del rival antes del partido.',
@@ -292,6 +298,25 @@ const LOTE = [
   'Criterio homogéneo de evaluación: las medias estimadas del mercado son más fiables.',
   'Ojo entrenado para el jugador joven: más y mejores promesas llegan a la agenda.',
   'Contactos fuera de los circuitos habituales: aparecen jugadores que nadie sigue.',
+  // ----- Empleados F3.1 árbol: el árbol real del secretario -----
+  // ramas nuevas («Mercado e informes» ya está inventariada en el lote F2)
+  'Negociación avanzada', 'Contratos y renovaciones',
+  // nodos nuevos (nombres)
+  'Metodología de análisis', 'Red de informadores', 'Prospección sistemática',
+  'Dirección de análisis', 'Cierre de operaciones', 'Variables y plazos',
+  'Maestro negociador', 'Gestión de contratos', 'Renovaciones planificadas',
+  'Cláusulas y compromisos',
+  // nodos nuevos (descripciones cortas del catálogo)
+  'Criterios homogéneos y plantillas de informe: la horquilla de las medias se cierra mucho más.',
+  'Contactos permanentes en clubes y campos: la información del mercado llega sola y mucho antes.',
+  'Barrido ordenado de categorías y territorios: los desconocidos aparecen semana a semana.',
+  'El departamento de análisis trabaja como un reloj: la horquilla de los informes queda casi cerrada.',
+  'Preparación del cierre con margen real: los fichajes salen mejor de precio.',
+  'Pagos aplazados, variables y contrapesos: la negociación se gana en los detalles.',
+  'La mesa de negociación se mueve a su ritmo: las condiciones de fichaje rozan el límite posible.',
+  'Control ordenado de vencimientos y compromisos: las renovaciones se negocian con margen.',
+  'La renovación se prepara con tiempo y alternativas: el sueldo firmado mejora para el club.',
+  'Letra fina dominada: las renovaciones salen notablemente más baratas para el club.',
   // noticias y asientos de la investigación (motor F1.2) y de la migración
   '{name} comienza a investigar «{node}». El club destina {n} millones por semana a su formación.',
   '{name} abandona la investigación «{node}». Lo invertido ({n} millones) no se recupera.',
@@ -420,6 +445,15 @@ await forzarEstado();
    nodos disponibles/bloqueados en cada idioma. No se juegan jornadas en
    este harness: la investigación no avanza ni termina. */
 await page.evaluate(() => PCF.league.startResearch('secretario', 'sec.mercado.fundamentos'));
+/* F3.1 árbol: el secretario trae aprendido «Gestión de contratos» (fundamentos
+   sin requisitos de la rama nueva — estado coherente, pudo ser su primera
+   investigación). El chip se lee en su ficha y la rama «Contratos y
+   renovaciones» en la tarjeta de la rejilla, en el idioma de cada pasada:
+   son los positivos vivos del árbol nuevo. */
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  if (emp && !emp.knowledge.includes('sec.contratos.gestion')) emp.knowledge.push('sec.contratos.gestion');
+});
 
 /* F3.1: el entrenador de porteros contratado una vez con especialidad
    determinista — su ficha ejercita en pantalla los positivos de la hornada
@@ -627,6 +661,7 @@ const FRAG = {
     requiere: 'richiede', armado: 'clicca di nuovo', totalFrag: 'totale',
     nodoOje: 'Fondamenti di osservazione', descOje: 'rete degli osservatori',
     nodoFisio: 'Fondamenti di recupero',
+    ramaContratos: 'Contratti e rinnovi', nodoContratos: 'Gestione dei contratti',
     indem: 'Indennizzo', confDespido: 'Confermare il licenziamento',
     costeFirma: 'Costo della firma', confFichaje: "Confermare l'ingaggio",
     sinCrear: 'Posizione non creata', porteros: 'Allenatore dei portieri',
@@ -649,6 +684,7 @@ const FRAG = {
     requiere: 'nécessite', armado: 'clique encore', totalFrag: 'total',
     nodoOje: "Fondamentaux de l'observation", descOje: 'réseau de recruteurs',
     nodoFisio: 'Fondamentaux de la récupération',
+    ramaContratos: 'Contrats et prolongations', nodoContratos: 'Gestion des contrats',
     indem: 'Indemnité', confDespido: 'Confirmer le licenciement',
     costeFirma: 'Coût de la signature', confFichaje: 'Confirmer la signature',
     sinCrear: 'Poste non créé', porteros: 'Entraîneur des gardiens',
@@ -671,6 +707,7 @@ const FRAG = {
     requiere: 'erfordert', armado: 'erneut klicken', totalFrag: 'gesamt',
     nodoOje: 'Grundlagen der Beobachtung', descOje: 'Scoutnetz deckt mehr Markt',
     nodoFisio: 'Grundlagen der Genesung',
+    ramaContratos: 'Verträge und Verlängerungen', nodoContratos: 'Vertragsmanagement',
     indem: 'Abfindung', confDespido: 'Entlassung bestätigen',
     costeFirma: 'Kosten der Verpflichtung', confFichaje: 'Verpflichtung bestätigen',
     sinCrear: 'Position nicht geschaffen', porteros: 'Torwarttrainer',
@@ -718,6 +755,7 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, frag.ojNac), `${lang}/empleados: no se ve la banda del rol «${frag.ojNac}»`);
   check(visibleIncludes(txt, frag.ojInt), `${lang}/empleados: no se ve la banda del rol «${frag.ojInt}»`);
   check(visibleIncludes(txt, frag.ojJuv), `${lang}/empleados: no se ve la banda del rol «${frag.ojJuv}»`);
+  check(visibleIncludes(txt, frag.ramaContratos), `${lang}/empleados: no se ve la rama «${frag.ramaContratos}» en la tarjeta del secretario`);
   check(!/\{(name|role|n|y|course|node|x|lista)\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
   await page.screenshot({ path: `${outDir}/i18n-staff-${lang}.png` });
 
@@ -739,6 +777,7 @@ for (const lang of ['it', 'fr', 'de']) {
      ficha del fisio, que no tiene activa */
   await enFicha('secretario', [
     [frag.invertidos, 'los invertidos de la activa'],
+    [frag.nodoContratos, 'el chip del aprendizaje de la rama nueva'],
   ], 'secretario');
   /* médico: el homónimo clínico en las barras y el vacío honesto sin plan */
   await enFicha('medico', [

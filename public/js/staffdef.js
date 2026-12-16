@@ -26,7 +26,7 @@
       attrs: ['investigacion', 'analisis', 'negociacion', 'descubrimiento'],
       specs: {
         investigador: { name: 'Investigador', fx: 'informes_rapidos', desc: 'Reduce el tiempo de obtención de información de jugadores.' },
-        negociador: { name: 'Negociador', fx: 'mejores_condiciones', desc: 'Mejores condiciones en fichajes y renovaciones.' },
+        negociador: { name: 'Negociador', fx: 'mejores_condiciones', desc: 'Mejores condiciones en los fichajes.' },
         analista: { name: 'Analista', fx: 'informes_precisos', desc: 'Informes de jugadores más precisos (menos horquilla).' },
         descubridor: { name: 'Descubridor', fx: 'hallazgos', desc: 'Más posibilidades de encontrar jugadores desconocidos.' }
       },
