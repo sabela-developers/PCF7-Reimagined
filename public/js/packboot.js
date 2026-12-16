@@ -1851,35 +1851,29 @@ PCF.packboot = (() => {
         if (carry.staff2 && window.STAFF) {
           const st = JSON.parse(JSON.stringify(carry.staff2));
           const stNews = { retired: [], warnings: [], renewed: [], exits: [] };
-          STAFF.ageSeason(st).forEach(n => {
-            if (n.type === 'retire') {
-              stNews.retired.push({ name: n.emp.name, role: n.role });
-              delete st[n.role];
-            } else if (n.type === 'warn') {
-              stNews.warnings.push({ name: n.emp.name, role: n.role, years: n.years });
-            }
-          });
-          /* Expiración de contrato (slice 14): el default pasivo sigue
-             siendo la renovación automática de la estructura, pero ahora la
-             duración es determinista por identidad+verano — la misma tirada
-             que la vista previa manual — y TODA renovación revalúa el
-             sueldo al nivel presente. La decisión marcada «no renovar» es
-             la primera salida sin indemnización: el contrato termina, el
-             profesional se marcha libre y el puesto queda vacante. */
-          Object.keys(st).forEach(role => {
-            const emp = st[role];
-            if (emp && !(emp.contractYears > 0)) {
-              if (emp.noRenew) {
-                stNews.exits.push({ name: emp.name, role });
-                delete st[role];
-                return;
-              }
-              emp.contractYears = STAFF.renewalYears ? STAFF.renewalYears(emp, targetYear) : 2;
-              emp.salary = STAFF.salaryOf(emp);
-              delete emp.noRenew;
-              stNews.renewed.push({ name: emp.name, role, years: emp.contractYears });
-            }
-          });
+          /* El verano del banquillo es la implementación compartida
+             STAFF.seasonPass (F1.5) — la misma que staffSeasonEnd de
+             league.js, una sola lógica en vez de las dos copias de antes:
+             envejecer +1, contrato −1, jubilados fuera (vacante honesta),
+             avisos 5/3/2/1, expiración con salida libre por «no renovar»
+             o renovación automática determinista (la misma tirada que la
+             vista previa manual) con revalúo al nivel presente.
+             El árbol cruza intacto: la investigación viva del que sigue
+             no pierde ni una semana en el verano; la del que sale muere
+             con él y viaja en el informe (nodo + lo invertido) para que
+             el arranque la documente en el diario — nunca en silencio.
+             Sin reembolso: lo pagado se consumió semana a semana en su
+             trabajo. */
+          const res = STAFF.seasonPass(st, targetYear);
+          const salida = x => {
+            const e = { name: x.emp.name, role: x.role };
+            if (x.emp.research) e.research = { node: x.emp.research.nodeId, paid: x.emp.research.paid };
+            return e;
+          };
+          res.retired.forEach(x => stNews.retired.push(salida(x)));
+          res.warnings.forEach(x => stNews.warnings.push({ name: x.emp.name, role: x.role, years: x.years }));
+          res.renewed.forEach(x => stNews.renewed.push({ name: x.emp.name, role: x.role, years: x.years }));
+          res.exits.forEach(x => stNews.exits.push(salida(x)));
           cont.staff2 = st;
           payload.offseason.staff = stNews;
         }

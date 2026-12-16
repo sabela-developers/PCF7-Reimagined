@@ -8,6 +8,14 @@
    migración effect-neutral extrema (legados exóticos + knowledge híbrido con
    ids muertos/duplicados + research migrado por nodeMigrations o cancelado
    con compensación) y pausa/reanudación por falta de fondos.
+   EXTENDIDO F1.5 (2026-12-16 noche): sección J) offseason del árbol — la
+   prueba obligatoria 10 del doc 12 por la vía real de producción (temporada
+   completa simulada + botón next-season): la investigación a mitad cruza
+   el verano BIT A BIT (el reloj es el calendario de liga; el verano no
+   consume semanas), las cuotas se reanudan exactas en T+1 y el completado
+   cae en la fecha honesta; la retirada y la salida libre con research
+   activo documentan su muerte en el diario del arranque con lo invertido
+   y sin reembolso jamás.
    Determinista por cirugía salvo en el avance de semanas, que usa la
    simulación real de jornada (playNext) — las cuotas de investigación no
    dependen del azar del partido.
@@ -638,6 +646,190 @@ check(Math.abs(idem.money - moneyIdem) < 0.001,
   `H) idempotencia rota: la recarga compensó dos veces (${moneyIdem} -> ${idem.money})`);
 check(idem.ojeResearch === 'oje.red.evaluacion', 'H) el research migrado no sobrevive a la recarga completa');
 console.log('H) idempotencia tras recarga completa verificada');
+
+/* ========== J) OFFSEASON DEL ÁRBOL — la investigación cruza el verano ==========
+   Prueba obligatoria 10 del doc 12 («progresa correctamente al avanzar
+   semanas Y TEMPORADAS», contrato §E6). La vía es la REAL de producción —
+   simulación de la temporada completa y clic en el propio botón
+   «next-season» del juego: carry, STAFF.seasonPass y arranque se ejercitan
+   tal como los vive el jugador (medido en la sonda efímera de F1.5: la
+   temporada entera simula en décimas y la transición en ~8 s, coste
+   asumible para la invariante de tiempo del árbol).
+   Diseño de la verificación, todo con la API real + cirugía coherente:
+   · secretario — continuidad: investigación a mitad (2 semanas al final)
+     que debe cruzar el verano BIT A BIT y completarse en la fecha honesta
+     de la temporada nueva (exactamente 2 jornadas de liga de T+1);
+   · fisioterapeuta — retirada: retireAt a un año con investigación viva —
+     vacante + noticia de retirada + noticia de muerte documentada con el
+     nodo y lo invertido, SIN reembolso;
+   · ojeador — salida libre: contrato a 1 con «no renovar» marcado e
+     investigación viva — misma documentación por la otra vía de salida. */
+const prepVerano = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  /* el secretario no puede jubilarse este verano ni el ojeador tampoco
+     (queremos la salida libre pura, no la retirada) — el fisio sí */
+  s.staff2.secretario.retireAt = 99;
+  /* +7: tras el envejecer del verano quedan 6 — fuera de los avisos 5/3/2/1,
+     para que la única noticia del ojeador sea su salida libre */
+  s.staff2.ojeador.retireAt = s.staff2.ojeador.age + 7;
+  s.staff2.fisioterapeuta.retireAt = s.staff2.fisioterapeuta.age + 1;
+  s.staff2.ojeador.contractYears = 1;
+  s.staff2.ojeador.noRenew = true;
+  return { ok: true };
+});
+check(prepVerano.ok, 'J) no se pudo preparar la cirugía previa a la simulación');
+await page.evaluate(() => {
+  const L = PCF.league;
+  let guard = 400;
+  while (!L.over && guard-- > 0) L.playNext();
+});
+const preVerano = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const primerDisponible = role => {
+    const emp = s.staff2[role];
+    const nodo = STAFF.nodesForRole(role).find(n => STAFF.stateOf(emp, n.id) === 'available');
+    return nodo ? nodo.id : null;
+  };
+  const arrancar = (role, semanasRestantes) => {
+    const emp0 = s.staff2[role];
+    /* si la simulación dejó una investigación viva (la migrada del ojeador
+       pudo no completar si hubo pausa por fondos), se cancela por la vía
+       real — queremos una investigación fresca de contrato conocido */
+    if (emp0.research) L.cancelResearch(role);
+    const nodoId = primerDisponible(role);
+    if (!nodoId) return { role, error: 'sin nodo disponible' };
+    if (!L.startResearch(role, nodoId)) return { role, error: 'startResearch rechazado en ' + nodoId };
+    const r = s.staff2[role].research;
+    /* cirugía coherente con el contrato del motor: como si ya hubieran
+       corrido todas las semanas menos las que quedan — mismo patrón de
+       las secciones C/G, verificada por las cuotas reales después */
+    r.leftWeeks = Math.min(semanasRestantes, r.totalWeeks);
+    r.paid = Math.round(r.weeklyCost * (r.totalWeeks - r.leftWeeks) * 10) / 10;
+    return { role, research: JSON.parse(JSON.stringify(r)) };
+  };
+  const sec = arrancar('secretario', 2);
+  const fis = arrancar('fisioterapeuta', 2);
+  const oje = arrancar('ojeador', 2);
+  return {
+    sec, fis, oje,
+    nombres: {
+      fisio: s.staff2.fisioterapeuta.name,
+      ojeador: s.staff2.ojeador.name,
+    },
+    over: L.over,
+  };
+});
+check(preVerano.over === true, 'J) la temporada no llegó a su fin');
+check(preVerano.sec.research && preVerano.sec.research.leftWeeks === 2,
+  `J) la investigación del secretario no quedó a 2 semanas del final: ${JSON.stringify(preVerano.sec)}`);
+check(preVerano.fis.research && preVerano.oje.research,
+  `J) fisio/ojeador sin investigación arrancada: ${JSON.stringify(preVerano.fis)} | ${JSON.stringify(preVerano.oje)}`);
+console.log(`J) pre-verano: secretario «${preVerano.sec.research && preVerano.sec.research.nodeId}» a 2 semanas, fisio y ojeador investigando con salida marcada`);
+
+/* la transición real — la página recarga sola */
+await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
+await page.waitForTimeout(600);
+await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
+await page.waitForTimeout(800);
+await Promise.all([
+  page.waitForLoadState('domcontentloaded'),
+  page.locator('[data-action="next-season"]').first().click(),
+]).catch(() => {});
+await page.waitForTimeout(6000);
+await page.waitForFunction(() => window.PCF && PCF.league && PCF.league.state, { timeout: 25000 }).catch(() => {});
+await page.waitForTimeout(1200);
+
+const t1 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const sec = s.staff2 && s.staff2.secretario;
+  return {
+    season: PCF.DATA.season,
+    secResearch: sec && sec.research ? JSON.parse(JSON.stringify(sec.research)) : null,
+    fisioPresente: !!(s.staff2 && s.staff2.fisioterapeuta),
+    ojeadorPresente: !!(s.staff2 && s.staff2.ojeador),
+    news: s.news.map(n => ({ key: n.key, params: n.params || {}, texto: PCF.i18n.t(n.key, n.params || {}) })),
+    compensaciones: s.ledger.filter(l => l.key.indexOf('Compensación') >= 0).map(l => l.key + ':' + l.amount),
+  };
+});
+check(t1.season === '2001/2002', `J) la temporada nueva no es 2001/2002: ${t1.season}`);
+/* bit a bit: el verano no consumió ni una semana ni un céntimo — el reloj
+   de la investigación es el calendario de liga y en el verano no hay
+   jornadas (decisión de diseño §E6/doc 03: atraviesa temporadas y el
+   tiempo del calendario nuevo la sigue consumiendo, verificado abajo) */
+const esperadoSec = preVerano.sec.research;
+check(t1.secResearch && esperadoSec &&
+  t1.secResearch.nodeId === esperadoSec.nodeId &&
+  t1.secResearch.totalWeeks === esperadoSec.totalWeeks &&
+  t1.secResearch.leftWeeks === esperadoSec.leftWeeks &&
+  t1.secResearch.weeklyCost === esperadoSec.weeklyCost &&
+  t1.secResearch.costTotal === esperadoSec.costTotal &&
+  t1.secResearch.paid === esperadoSec.paid &&
+  t1.secResearch.pausedByFunds === esperadoSec.pausedByFunds,
+  `J) el research no cruzó el verano bit a bit: ${JSON.stringify(t1.secResearch)} vs ${JSON.stringify(esperadoSec)}`);
+check(!t1.fisioPresente, 'J) el fisioterapeuta jubilado sigue en plantilla en T+1');
+check(!t1.ojeadorPresente, 'J) el ojeador «no renovar» sigue en plantilla en T+1');
+/* las dos muertes documentadas: retirada y salida libre, cada una con su
+   noticia de salida y su noticia de investigación interpolada y traducida */
+const muerteKey = 'La investigación «{node}» de {name} muere con su salida del club: los {n} millones invertidos no se recuperan.';
+const muertesInv = t1.news.filter(n => n.key === muerteKey);
+const muerteFisio = muertesInv.find(n => n.params.name === preVerano.nombres.fisio);
+const muerteOje = muertesInv.find(n => n.params.name === preVerano.nombres.ojeador);
+check(t1.news.some(n => n.key === '{name} se retira del fútbol y deja vacante el puesto de {role}. Toca buscar sustituto.' && n.params.name === preVerano.nombres.fisio),
+  'J) falta la noticia de retirada del fisioterapeuta en el diario del arranque');
+check(t1.news.some(n => n.key === '{name} ({role}) no renueva su contrato y deja el club. El puesto queda vacante.' && n.params.name === preVerano.nombres.ojeador),
+  'J) falta la noticia de salida libre del ojeador en el diario del arranque');
+check(muerteFisio && Math.abs(muerteFisio.params.n - preVerano.fis.research.paid) < 0.001,
+  `J) la muerte del research del fisio no documenta lo invertido (${preVerano.fis.research && preVerano.fis.research.paid}): ${JSON.stringify(muerteFisio)}`);
+check(muerteOje && Math.abs(muerteOje.params.n - preVerano.oje.research.paid) < 0.001,
+  `J) la muerte del research del ojeador no documenta lo invertido (${preVerano.oje.research && preVerano.oje.research.paid}): ${JSON.stringify(muerteOje)}`);
+check(muerteFisio && String(muerteFisio.params.node).indexOf('@') === 0 && !/\{|\}/.test(muerteFisio.texto) && muerteFisio.texto.includes('«'),
+  `J) la noticia de muerte del fisio tiene huecos o no resuelve el nodo: «${muerteFisio && muerteFisio.texto}»`);
+check(muertesInv.length === 2, `J) debería haber exactamente 2 noticias de muerte de investigación, hay ${muertesInv.length}`);
+check(t1.compensaciones.length === 0,
+  `J) la muerte por salida NUNCA reembolsa y hay asientos de compensación: ${t1.compensaciones.join(' | ')}`);
+console.log(`J) T+1: research bit a bit, dos salidas documentadas con lo invertido, cero reembolsos — «${(muerteFisio && muerteFisio.texto || '').slice(0, 80)}»`);
+
+/* reanudación natural en la temporada nueva: exactamente una cuota por
+   jornada de liga y completado en la fecha honesta (2 semanas restantes
+   = 2 jornadas de T+1) */
+const cuota0 = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const emp = s.staff2.secretario;
+  return { money: s.money, ledgerLen: s.ledger.length, paid: emp.research ? emp.research.paid : -1, weekly: emp.research ? emp.research.weeklyCost : -1, left: emp.research ? emp.research.leftWeeks : -1 };
+});
+await avanzarJornadaLiga();
+const cuota1 = await page.evaluate((lenAntes) => {
+  const s = PCF.league.state;
+  const emp = s.staff2.secretario;
+  const nuevos = s.ledger.slice(0, s.ledger.length - lenAntes);
+  return {
+    paid: emp.research ? emp.research.paid : -1,
+    left: emp.research ? emp.research.leftWeeks : -1,
+    asientosInv: nuevos.filter(l => l.key === 'Investigación: {node}').map(l => l.amount),
+  };
+}, cuota0.ledgerLen);
+check(cuota1.left === cuota0.left - 1,
+  `J) la primera jornada de T+1 no descontó exactamente una semana: ${cuota0.left} -> ${cuota1.left}`);
+check(cuota1.asientosInv.length === 1 && Math.abs(cuota1.asientosInv[0] + cuota0.weekly) < 0.001,
+  `J) la cuota de T+1 no es exactamente una de weeklyCost: ${JSON.stringify(cuota1.asientosInv)} vs ${-cuota0.weekly}`);
+check(Math.abs(cuota1.paid - (cuota0.paid + cuota0.weekly)) < 0.001,
+  `J) paid no creció la cuota exacta en T+1: ${cuota0.paid} -> ${cuota1.paid} (weekly ${cuota0.weekly})`);
+await avanzarJornadaLiga();
+const completoT1 = await page.evaluate((nodo) => {
+  const s = PCF.league.state;
+  const emp = s.staff2.secretario;
+  return {
+    research: emp.research,
+    knowledge: (emp.knowledge || []).slice(),
+    noticia: s.news.some(n => n.key === '{name} ha completado la investigación «{node}». Lo aprendido ya rinde en su trabajo diario.'),
+    nodo,
+  };
+}, esperadoSec.nodeId);
+check(completoT1.research === null, 'J) el research no se cerró tras la segunda jornada de T+1');
+check(completoT1.knowledge.includes(completoT1.nodo),
+  `J) el nodo completado en T+1 no entró en knowledge: ${completoT1.knowledge.join(',')}`);
+check(completoT1.noticia, 'J) falta la noticia de completado en la temporada nueva');
+console.log(`J) offseason verificado end-to-end: cruce bit a bit, reanudación exacta y completado honesto en la 2ª jornada de T+1 («${completoT1.nodo}»)`);
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');

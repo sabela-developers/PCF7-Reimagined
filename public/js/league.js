@@ -590,6 +590,7 @@ PCF.league = (() => {
       (stf.retired || []).forEach(x => {
         addNews('{name} se retira del fútbol y deja vacante el puesto de {role}. Toca buscar sustituto.',
           { name: x.name, role: roleName(x.role) }, 'Club');
+        if (x.research) researchDeathNews(x.name, x.research.node, x.research.paid);
       });
       (stf.warnings || []).forEach(x => {
         addNews(x.years === 1
@@ -604,6 +605,9 @@ PCF.league = (() => {
       (stf.exits || []).forEach(x => {
         addNews('{name} ({role}) no renueva su contrato y deja el club. El puesto queda vacante.',
           { name: x.name, role: roleName(x.role) }, 'Club');
+        /* la investigación viva del retirado murió con él en el verano —
+           documentada en el diario, nunca en silencio (F1.5) */
+        if (x.research) researchDeathNews(x.name, x.research.node, x.research.paid);
       });
     }
     /* El verano contractual de la plantilla (slice 9): renovaciones con
@@ -4309,6 +4313,28 @@ PCF.league = (() => {
       {}, 'Club');
   }
 
+  /* Muerte documentada de la investigación en la salida del empleado
+     (F1.5, §E6): la investigación muere con él y la noticia lo dice con lo
+     invertido que no se recupera — NUNCA hay reembolso, porque ese dinero
+     se consumió semana a semana en su trabajo (distinto de la extinción
+     por catálogo de F1.4, donde el club retira el plan y sí compensa).
+     Vale para despido, retirada y salida libre; el arranque de temporada
+     la reemite desde el payload con el trío nombre/nodo/pagado serializado.
+     Con paid 0 la pérdida es el plan, no el dinero — plantilla propia que
+     no finge una pérdida económica inexistente. */
+  function researchDeathNews(name, nodeId, paid) {
+    if (!nodeId) return;
+    const node = window.STAFFTREE && STAFFTREE.nodes[nodeId];
+    const nname = node ? '@' + node.name : nodeId;
+    if (paid > 0) {
+      addNews('La investigación «{node}» de {name} muere con su salida del club: los {n} millones invertidos no se recuperan.',
+        { name: name, node: nname, n: paid }, 'Club');
+    } else {
+      addNews('La investigación «{node}» de {name} muere con su salida del club; aún no se había invertido en ella.',
+        { name: name, node: nname }, 'Club');
+    }
+  }
+
   function fireStaff(roleId) {
     if (!window.STAFF || !S.staff2 || !S.staff2[roleId]) return false;
     const emp = S.staff2[roleId];
@@ -4317,6 +4343,7 @@ PCF.league = (() => {
     ledger('Indemnización: {role}', { role: '@' + (window.STAFFDEF ? STAFFDEF.ROLES[roleId].name : roleId) }, -coste);
     addNews('{name} deja de ser el {role} del club tras su despido. La indemnización asciende a {n} millones.',
       { name: emp.name, role: '@' + (window.STAFFDEF ? STAFFDEF.ROLES[roleId].name : roleId), n: coste }, 'Club');
+    if (emp.research) researchDeathNews(emp.name, emp.research.nodeId, emp.research.paid);
     delete S.staff2[roleId];
     if (S.staffMarket) delete S.staffMarket[roleId];
     return true;
@@ -4339,26 +4366,41 @@ PCF.league = (() => {
     return true;
   }
 
-  /* Paso de temporada para los empleados: envejecer, avisos de jubilación
-     5/3/2/1 y retiradas. Hoy lo invoca el harness y lo cableará la
-     entre-temporadas cuando llegue; los avisos ya se ven en la ficha. */
+  /* Paso de temporada para los empleados (F1.5): la misma implementación
+     compartida que el offseason real de packboot — STAFF.seasonPass, una
+     sola lógica de envejecer/avisos/retiradas/expiración/renovaciones en
+     vez de las dos copias divergentes de antes. La producción real pasa por
+     packboot en la transición; esto es la viva equivalente que invoca el
+     harness, con las mismas plantillas de noticia que el diario del
+     arranque. La investigación viva de quien sale queda documentada en
+     noticia — nunca muere en silencio — y la de quien sigue cruza intacta
+     (seasonPass no toca el árbol). */
   function staffSeasonEnd() {
-    if (!window.STAFF || !S.staff2) return [];
-    const news = STAFF.ageSeason(S.staff2);
-    news.forEach(n => {
-      const roleName = window.STAFFDEF ? STAFFDEF.ROLES[n.role].name : n.role;
-      if (n.type === 'retire') {
-        addNews('{name} se retira del fútbol y deja vacante el puesto de {role}. Toca buscar sustituto.',
-          { name: n.emp.name, role: '@' + roleName }, 'Club');
-        delete S.staff2[n.role];
-      } else {
-        addNews(n.years === 1
-          ? '{name} ({role}) se jubila al final de la próxima temporada. Hay que planificar la sucesión ya.'
-          : '{name} ({role}) tiene previsto jubilarse en {y} temporadas.',
-          { name: n.emp.name, role: '@' + roleName, y: n.years }, 'Club');
-      }
+    const vacio = { retired: [], warnings: [], renewed: [], exits: [] };
+    if (!window.STAFF || !S.staff2 || !STAFF.seasonPass) return vacio;
+    const res = STAFF.seasonPass(S.staff2, contractTargetYear());
+    const roleName = r => (window.STAFFDEF && STAFFDEF.ROLES[r]) ? '@' + STAFFDEF.ROLES[r].name : r;
+    res.retired.forEach(x => {
+      addNews('{name} se retira del fútbol y deja vacante el puesto de {role}. Toca buscar sustituto.',
+        { name: x.emp.name, role: roleName(x.role) }, 'Club');
+      if (x.emp.research) researchDeathNews(x.emp.name, x.emp.research.nodeId, x.emp.research.paid);
     });
-    return news;
+    res.warnings.forEach(x => {
+      addNews(x.years === 1
+        ? '{name} ({role}) se jubila al final de la próxima temporada. Hay que planificar la sucesión ya.'
+        : '{name} ({role}) tiene previsto jubilarse en {y} temporadas.',
+        { name: x.emp.name, role: roleName(x.role), y: x.years }, 'Club');
+    });
+    res.renewed.forEach(x => {
+      addNews('{name} ({role}) renueva su contrato con el club por {y} temporadas más.',
+        { name: x.emp.name, role: roleName(x.role), y: x.years }, 'Club');
+    });
+    res.exits.forEach(x => {
+      addNews('{name} ({role}) no renueva su contrato y deja el club. El puesto queda vacante.',
+        { name: x.emp.name, role: roleName(x.role) }, 'Club');
+      if (x.emp.research) researchDeathNews(x.emp.name, x.emp.research.nodeId, x.emp.research.paid);
+    });
+    return res;
   }
 
   function buyUpgrade(id) {

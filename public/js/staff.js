@@ -712,7 +712,9 @@
   }
 
   /* Envejecimiento al pasar de temporada: +1 año, contrato -1, y las
-     noticias de jubilación que toca emitir (avisos 5/3/2/1 y retirada). */
+     noticias de jubilación que toca emitir (avisos 5/3/2/1 y retirada).
+     No toca knowledge/research/history: los aprendizajes nunca se oxidan
+     y la investigación viva cruza el verano con su empleado (§E6). */
   function ageSeason(empleados) {
     const news = [];
     for (const [roleId, emp] of Object.entries(empleados || {})) {
@@ -726,13 +728,57 @@
     return news;
   }
 
+  /* Paso de temporada COMPARTIDO del banquillo (§E6, F1.5): una sola
+     implementación del verano de los empleados — la usa el offseason real
+     de packboot (que serializa el informe para el diario del arranque) y
+     el staffSeasonEnd de league.js (que emite las noticias en vivo con las
+     mismas plantillas). Envejecer +1 / contrato −1 / retirada al llegar a
+     la edad / avisos 5/3/2/1 / expiración: salida libre si el míster marcó
+     «no renovar» o renovación automática de 2-3 años (la misma tirada
+     determinista de la vista previa manual) con revalúo al nivel presente.
+     Lo que NO toca es el árbol: knowledge/research/history cruzan intactos
+     — la investigación sigue su curso en la temporada nueva y el verano no
+     consume sus semanas (el reloj de la investigación es el calendario de
+     liga y en el verano no hay jornadas). Las entradas de retirada y
+     salida libre traen el emp vivo: su research sigue accesible para que
+     el emisor documente la muerte de la investigación en noticia — lo
+     invertido no se reembolsa porque se consumió semana a semana en su
+     trabajo (distinto de la extinción por catálogo, donde el club retira
+     el plan y sí compensa). */
+  function seasonPass(empleados, year) {
+    const out = { retired: [], warnings: [], renewed: [], exits: [] };
+    if (!empleados) return out;
+    ageSeason(empleados).forEach(n => {
+      if (n.type === 'retire') {
+        out.retired.push({ role: n.role, emp: n.emp });
+        delete empleados[n.role];
+      } else {
+        out.warnings.push({ role: n.role, emp: n.emp, years: n.years });
+      }
+    });
+    Object.keys(empleados).forEach(role => {
+      const emp = empleados[role];
+      if (!emp || (emp.contractYears > 0)) return;
+      if (emp.noRenew) {
+        out.exits.push({ role: role, emp: emp });
+        delete empleados[role];
+        return;
+      }
+      emp.contractYears = renewalYears(emp, year);
+      emp.salary = salaryOf(emp);
+      delete emp.noRenew;
+      out.renewed.push({ role: role, emp: emp, years: emp.contractYears });
+    });
+    return out;
+  }
+
   window.STAFF = {
     genEmployee: genEmployee, genMarket: genMarket, trainWeek: trainWeek,
     levelOf: levelOf, salaryOf: salaryOf, fxOf: fxOf,
     retirementNews: retirementNews, severance: severance, attrOfFx: attrOfFx,
     renewalYears: renewalYears,
     ageEase: ageEase, qualityOf: qualityOf, migrateOrInit: migrateOrInit,
-    genLook: genLook, lvl5: lvl5, ageSeason: ageSeason, GAME_ROLES: GAME_ROLES,
+    genLook: genLook, lvl5: lvl5, ageSeason: ageSeason, seasonPass: seasonPass, GAME_ROLES: GAME_ROLES,
     /* árbol de aprendizajes (F1): motor de efectos tipados, motor de
        investigación y migración effect-neutral de legados */
     effectsOf: effectsOf, effectsTrace: effectsTrace,

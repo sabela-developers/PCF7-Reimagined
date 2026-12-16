@@ -290,6 +290,9 @@ const LOTE = [
   'Investigación: {node}',
   'Compensación de formación: {name}', 'Compensación de investigación: {name}',
   'El club reorganiza la formación de su estructura deportiva: la experiencia acumulada queda reconocida en el nuevo sistema de aprendizaje.',
+  // muerte documentada de la investigación en la salida del empleado (F1.5)
+  'La investigación «{node}» de {name} muere con su salida del club: los {n} millones invertidos no se recuperan.',
+  'La investigación «{node}» de {name} muere con su salida del club; aún no se había invertido en ella.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -332,6 +335,10 @@ const PLANTILLAS = {
   'Investigación: {node}': { node: '@Fundamentos de recuperación' },
   'Compensación de formación: {name}': { name: 'X' },
   'Compensación de investigación: {name}': { name: 'X' },
+  /* muerte documentada de la investigación (F1.5): con pérdida económica
+     y sin inversión aún — ambas interpoladas con el nodo '@' flexionado */
+  'La investigación «{node}» de {name} muere con su salida del club: los {n} millones invertidos no se recuperan.': { name: 'X', node: '@Fundamentos de mercado', n: 6.6 },
+  'La investigación «{node}» de {name} muere con su salida del club; aún no se había invertido en ella.': { name: 'X', node: '@Rastreo de desconocidos' },
 };
 
 const browser = await chromium.launch({ executablePath, headless: true });
