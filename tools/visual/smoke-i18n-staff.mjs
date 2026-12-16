@@ -39,6 +39,17 @@
    honesto sin plan y armado de cancelación en el idioma). Las filas de
    cursos permanecen en el inventario estático porque los saves legados las
    referencian en noticias/historial al migrar — son compat, no sistema vivo.
+   ADAPTADO F2 (2026-12-16): empleados es pantalla-rejilla en SCREEN_VIEWS.
+   El recorrido se reorganiza por contenedores honestos: la rejilla ejercita
+   lo que ella muestra (roles en las bandas, sueldo, investigación con
+   progreso, alertas, vacantes, la síntesis de coste anual de la barra
+   inferior) y el resto (características, especialidades con descripción,
+   presupuestos, vacíos honestos, homónimo clínico) se verifica abriendo
+   las fichas individuales de verdad. Los armados de despido/fichaje suman
+   positivos nuevos: el panel de la confirmación se lee EN EL IDIOMA antes
+   de consumir. Los departamentos dejan de ser positivo vivo — la rejilla
+   ordena por ellos sin rotularlos (diseño de la referencia); las filas
+   siguen en el inventario estático.
    RETIRADO el bloque de la enfermería: desde el trasplante de la familia
    unificada (commit ajeno 35c16ac, línea táctica) lesionados es la página
    alipro.html en iframe, español duro sin una sola llamada a i18n — no hay
@@ -293,6 +304,19 @@ const LOTE = [
   // muerte documentada de la investigación en la salida del empleado (F1.5)
   'La investigación «{node}» de {name} muere con su salida del club: los {n} millones invertidos no se recuperan.',
   'La investigación «{node}» de {name} muere con su salida del club; aún no se había invertido en ella.',
+  // ----- Empleados F2: pantalla-rejilla, submodales y confirmaciones -----
+  'Ficha', 'Contratar', 'temporadas', 'Indemnización', 'Duración',
+  'Las estrellas reflejan el aprendizaje acumulado en el árbol de su puesto',
+  '{n} aprendizajes', '1 aprendizaje', 'último año de contrato', 'no renovará',
+  'Mercado e informes', 'Recuperación física', 'Red de observación',
+  'Dejan de rendir en el club', 'Sin efectos activos que perder',
+  'Tiene una investigación en curso («{node}») que morirá con su salida: los {n} invertidos no se recuperan.',
+  'Tiene una investigación en curso («{node}») que morirá con su salida; aún no se había invertido en ella.',
+  'Sueldo nuevo', 'Tenías marcada la decisión de no renovar: firmar la deshace.',
+  'Coste de la firma', 'Su especialidad ya rinde al fichar',
+  'Confirmar despido', 'Confirmar renovación', 'Confirmar fichaje',
+  'Puesto desconocido.', 'El puesto está vacante.', 'El puesto ya está ocupado.',
+  'Tres profesionales libres esperan una llamada. La firma cuesta media año de contrato y el puesto no se puede cubrir dos veces.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -339,6 +363,11 @@ const PLANTILLAS = {
      y sin inversión aún — ambas interpoladas con el nodo '@' flexionado */
   'La investigación «{node}» de {name} muere con su salida del club: los {n} millones invertidos no se recuperan.': { name: 'X', node: '@Fundamentos de mercado', n: 6.6 },
   'La investigación «{node}» de {name} muere con su salida del club; aún no se había invertido en ella.': { name: 'X', node: '@Rastreo de desconocidos' },
+  /* confirmaciones previas de la rejilla (F2): contador de aprendizajes y
+     la muerte de la investigación anunciada ANTES de confirmar el despido */
+  '{n} aprendizajes': { n: 3 },
+  'Tiene una investigación en curso («{node}») que morirá con su salida: los {n} invertidos no se recuperan.': { node: '@Fundamentos de mercado', n: '4,4' },
+  'Tiene una investigación en curso («{node}») que morirá con su salida; aún no se había invertido en ella.': { node: '@Rastreo de desconocidos' },
 };
 
 const browser = await chromium.launch({ executablePath, headless: true });
@@ -546,11 +575,44 @@ async function abrirModal(nombre) {
   throw new Error('no se pudo abrir ' + nombre);
 }
 
+/* F2: la superficie viva puede ser la pantalla (empleados) o un modal
+   encima de ella — la lectura honesta es la del contenedor SUPERIOR
+   visible: el modal manda cuando está abierto, si no la pantalla */
 const medirXModal = () => page.evaluate(() => {
-  const el = document.querySelector('#modal-body');
-  return el ? el.scrollWidth - el.clientWidth : -999;
+  const md = document.querySelector('#modal');
+  if (md && !md.hidden) {
+    const el = document.querySelector('#modal-body');
+    return el ? el.scrollWidth - el.clientWidth : -999;
+  }
+  const sc = document.querySelector('#screen');
+  if (sc && !sc.hidden) {
+    const el = document.querySelector('#scr-body');
+    return el ? el.scrollWidth - el.clientWidth : -999;
+  }
+  return -999;
 });
-const textoModal = () => page.evaluate(() => document.querySelector('#modal')?.innerText || '');
+const textoModal = () => page.evaluate(() => {
+  const md = document.querySelector('#modal');
+  if (md && !md.hidden) return md.innerText || '';
+  const sc = document.querySelector('#screen');
+  if (sc && !sc.hidden) return (document.querySelector('#scr-body')?.innerText) || '';
+  return '';
+});
+/* abre el submodal de la ficha individual de un rol desde la rejilla,
+   garantizando antes la pantalla de empleados visible debajo */
+const abrirFicha = async (role) => {
+  const pantalla = await page.evaluate(() =>
+    !document.querySelector('#screen').hidden && !!document.querySelector('#scr-body .empg'));
+  if (!pantalla) { await abrirModal('empleados'); await page.waitForTimeout(500); }
+  const modalAbierto = await page.evaluate(() => !document.querySelector('#modal').hidden);
+  if (modalAbierto) { await page.keyboard.press('Escape'); await page.waitForTimeout(450); }
+  await page.locator(`.empcard[data-role="${role}"] [data-open="empleado"]`).first().click();
+  await page.waitForTimeout(700);
+};
+const cerrarSubmodal = async () => {
+  const modalAbierto = await page.evaluate(() => !document.querySelector('#modal').hidden);
+  if (modalAbierto) { await page.keyboard.press('Escape'); await page.waitForTimeout(450); }
+};
 /* Las etiquetas de esta pantalla llevan text-transform: uppercase en CSS y
    innerText lo refleja: los positivos se comparan insensibles a caso. */
 const visibleIncludes = (txt, needle) => txt.toLowerCase().includes(needle.toLowerCase());
@@ -565,6 +627,8 @@ const FRAG = {
     requiere: 'richiede', armado: 'clicca di nuovo', totalFrag: 'totale',
     nodoOje: 'Fondamenti di osservazione', descOje: 'rete degli osservatori',
     nodoFisio: 'Fondamenti di recupero',
+    indem: 'Indennizzo', confDespido: 'Confermare il licenziamento',
+    costeFirma: 'Costo della firma', confFichaje: "Confermare l'ingaggio",
     sinCrear: 'Posizione non creata', porteros: 'Allenatore dei portieri',
     porAttr: 'Riflessi', porSpec: 'si allenano più in fretta',
     fisio: 'Fisioterapista', fisioAttr: 'Riabilitazione', fisioSpec: 'Lesioni articolari',
@@ -585,6 +649,8 @@ const FRAG = {
     requiere: 'nécessite', armado: 'clique encore', totalFrag: 'total',
     nodoOje: "Fondamentaux de l'observation", descOje: 'réseau de recruteurs',
     nodoFisio: 'Fondamentaux de la récupération',
+    indem: 'Indemnité', confDespido: 'Confirmer le licenciement',
+    costeFirma: 'Coût de la signature', confFichaje: 'Confirmer la signature',
     sinCrear: 'Poste non créé', porteros: 'Entraîneur des gardiens',
     porAttr: 'Réflexes', porSpec: "s'entraînent plus vite",
     fisio: 'Kinésithérapeute', fisioAttr: 'Rééducation', fisioSpec: 'Blessures articulaires',
@@ -605,6 +671,8 @@ const FRAG = {
     requiere: 'erfordert', armado: 'erneut klicken', totalFrag: 'gesamt',
     nodoOje: 'Grundlagen der Beobachtung', descOje: 'Scoutnetz deckt mehr Markt',
     nodoFisio: 'Grundlagen der Genesung',
+    indem: 'Abfindung', confDespido: 'Entlassung bestätigen',
+    costeFirma: 'Kosten der Verpflichtung', confFichaje: 'Verpflichtung bestätigen',
     sinCrear: 'Position nicht geschaffen', porteros: 'Torwarttrainer',
     porAttr: 'Reflexe', porSpec: 'trainieren mit seiner Methode schneller',
     fisio: 'Physiotherapeut', fisioAttr: 'Rehabilitation', fisioSpec: 'Gelenkverletzungen',
@@ -634,103 +702,144 @@ for (const lang of ['it', 'fr', 'de']) {
   console.log(`  ${lang}/empleados: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/empleados: fallback español: ${miss.slice(0, 5).join(' | ')}`);
   check(ox <= 0, `${lang}/empleados: rebosado lateral de ${ox}px`);
-  check(visibleIncludes(txt, frag.dept), `${lang}/empleados: no se ve el departamento «${frag.dept}»`);
+  /* la REJILLA ejercita lo que ella muestra de un vistazo: acciones en
+     píldoras, síntesis de coste anual en la barra inferior, alertas de
+     jubilación, progreso de la investigación activa en la tarjeta del
+     secretario, vacantes sin crear y los roles de los contratados en las
+     bandas-pestaña. Los departamentos no se rotulan en la rejilla (diseño
+     de la referencia): dejan de ser positivo vivo y siguen en el inventario */
   check(visibleIncludes(txt, frag.despedir), `${lang}/empleados: no se ve el botón «${frag.despedir}»`);
-  check(visibleIncludes(txt, frag.coste), `${lang}/empleados: no se ve «${frag.coste}» en la barra`);
-  check(visibleIncludes(txt, frag.jubila), `${lang}/empleados: no se ve el aviso de jubilación «${frag.jubila}»`);
-  check(visibleIncludes(txt, frag.medAttr), `${lang}/empleados: no se ve el atributo clínico «${frag.medAttr}» (homónimo)`);
-  /* F1.3: la investigación del árbol — activa en el secretario con progreso
-     (semana x de y, invertidos), botón Investigar y presupuesto con duración
-     y total en los disponibles del ojeador/fisio, requisito en los bloqueados,
-     vacío honesto en los puestos sin árbol y nombres/descripciones de nodos */
-  check(visibleIncludes(txt, frag.investigar), `${lang}/empleados: no se ve el botón «${frag.investigar}»`);
-  check(visibleIncludes(txt, frag.progreso), `${lang}/empleados: no se ve el progreso «${frag.progreso}» de la investigación activa`);
-  check(visibleIncludes(txt, frag.invertidos), `${lang}/empleados: no se ven los «${frag.invertidos}» de la activa`);
-  check(visibleIncludes(txt, frag.semanas), `${lang}/empleados: no se ven las duraciones en «${frag.semanas}» del presupuesto`);
-  check(visibleIncludes(txt, frag.totalFrag), `${lang}/empleados: no se ve el «${frag.totalFrag}» del presupuesto`);
-  check(visibleIncludes(txt, frag.sinPlan), `${lang}/empleados: no se ve el vacío honesto «${frag.sinPlan}» en los puestos sin árbol`);
-  check(visibleIncludes(txt, frag.requiere), `${lang}/empleados: no se ve el requisito «${frag.requiere}» de los nodos bloqueados`);
-  check(visibleIncludes(txt, frag.nodoOje), `${lang}/empleados: no se ve el nodo piloto «${frag.nodoOje}»`);
-  check(visibleIncludes(txt, frag.descOje), `${lang}/empleados: no se ve la descripción del nodo «${frag.descOje}»`);
-  check(visibleIncludes(txt, frag.nodoFisio), `${lang}/empleados: no se ve el nodo piloto del fisio «${frag.nodoFisio}»`);
-  /* F3.1: la bolsa de empleo — literal de puesto sin crear, ficha del
-     entrenador de porteros contratado (rol, característica, descripción del
-     efecto de su especialidad) y su curso nuevo en el catálogo */
+  check(visibleIncludes(txt, frag.coste), `${lang}/empleados: no se ve «${frag.coste}» en la barra inferior`);
+  check(visibleIncludes(txt, frag.jubila), `${lang}/empleados: no se ve el aviso de jubilación «${frag.jubila}» en la tarjeta`);
+  check(visibleIncludes(txt, frag.progreso), `${lang}/empleados: no se ve el progreso «${frag.progreso}» de la investigación en la tarjeta`);
   check(visibleIncludes(txt, frag.sinCrear), `${lang}/empleados: no se ve el puesto sin crear «${frag.sinCrear}»`);
-  check(visibleIncludes(txt, frag.porteros), `${lang}/empleados: no se ve el rol «${frag.porteros}»`);
-  check(visibleIncludes(txt, frag.porAttr), `${lang}/empleados: no se ve la característica «${frag.porAttr}»`);
-  check(visibleIncludes(txt, frag.porSpec), `${lang}/empleados: no se ve el efecto de la especialidad «${frag.porSpec}»`);
-  /* F3.2: el cuerpo médico — rol, característica nueva, nombre y efecto de
-     la especialidad del fisio contratado y su curso nuevo en la ficha */
-  check(visibleIncludes(txt, frag.fisio), `${lang}/empleados: no se ve el rol «${frag.fisio}»`);
-  check(visibleIncludes(txt, frag.fisioAttr), `${lang}/empleados: no se ve la característica «${frag.fisioAttr}»`);
-  check(visibleIncludes(txt, frag.fisioSpec), `${lang}/empleados: no se ve la especialidad «${frag.fisioSpec}»`);
-  check(visibleIncludes(txt, frag.fisioDesc), `${lang}/empleados: no se ve el efecto «${frag.fisioDesc}»`);
-  /* F3.3: el scouting nacional — rol, característica nueva, nombre y efecto
-     de la especialidad de inferiores del ojeador contratado y su curso */
-  check(visibleIncludes(txt, frag.ojNac), `${lang}/empleados: no se ve el rol «${frag.ojNac}»`);
-  check(visibleIncludes(txt, frag.ojAttr), `${lang}/empleados: no se ve la característica «${frag.ojAttr}»`);
-  check(visibleIncludes(txt, frag.ojSpec), `${lang}/empleados: no se ve la especialidad «${frag.ojSpec}»`);
-  check(visibleIncludes(txt, frag.ojDesc), `${lang}/empleados: no se ve el efecto «${frag.ojDesc}»`);
-  /* F3.4: el scouting internacional — rol, característica nueva, nombre de
-     la especialidad de región (fila geográfica reutilizada), efecto y curso */
-  check(visibleIncludes(txt, frag.ojInt), `${lang}/empleados: no se ve el rol «${frag.ojInt}»`);
-  check(visibleIncludes(txt, frag.ojIntAttr), `${lang}/empleados: no se ve la característica «${frag.ojIntAttr}»`);
-  check(visibleIncludes(txt, frag.ojIntSpec), `${lang}/empleados: no se ve la especialidad «${frag.ojIntSpec}»`);
-  check(visibleIncludes(txt, frag.ojIntDesc), `${lang}/empleados: no se ve el efecto «${frag.ojIntDesc}»`);
-  /* F3.5: el scouting juvenil — rol, característica nueva, nombre y efecto
-     de la especialidad de proyección de mercado y su curso nuevo */
-  check(visibleIncludes(txt, frag.ojJuv), `${lang}/empleados: no se ve el rol «${frag.ojJuv}»`);
-  check(visibleIncludes(txt, frag.ojJuvAttr), `${lang}/empleados: no se ve la característica «${frag.ojJuvAttr}»`);
-  check(visibleIncludes(txt, frag.ojJuvSpec), `${lang}/empleados: no se ve la especialidad «${frag.ojJuvSpec}»`);
-  check(visibleIncludes(txt, frag.ojJuvDesc), `${lang}/empleados: no se ve el efecto «${frag.ojJuvDesc}»`);
+  check(visibleIncludes(txt, frag.porteros), `${lang}/empleados: no se ve la banda del rol «${frag.porteros}»`);
+  check(visibleIncludes(txt, frag.fisio), `${lang}/empleados: no se ve la banda del rol «${frag.fisio}»`);
+  check(visibleIncludes(txt, frag.ojNac), `${lang}/empleados: no se ve la banda del rol «${frag.ojNac}»`);
+  check(visibleIncludes(txt, frag.ojInt), `${lang}/empleados: no se ve la banda del rol «${frag.ojInt}»`);
+  check(visibleIncludes(txt, frag.ojJuv), `${lang}/empleados: no se ve la banda del rol «${frag.ojJuv}»`);
   check(!/\{(name|role|n|y|course|node|x|lista)\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
   await page.screenshot({ path: `${outDir}/i18n-staff-${lang}.png` });
 
+  /* las FICHAS INDIVIDUALES ejercitan lo suyo, abiertas de verdad desde la
+     rejilla — la complejidad no se esconde (doc 10): cada submodal se lee
+     en el idioma con sus características, especialidades y descripciones */
+  const enFicha = async (role, pares, etiqueta) => {
+    await abrirFicha(role);
+    const txtF = await textoModal();
+    for (const [frag2, que] of pares) {
+      check(visibleIncludes(txtF, frag2), `${lang}/ficha-${etiqueta}: no se ve ${que} «${frag2}»`);
+    }
+    check(!/\{(name|role|n|y|course|node|x|lista)\}/.test(txtF), `${lang}/ficha-${etiqueta}: huecos sin rellenar visibles`);
+    await cerrarSubmodal();
+  };
+  /* secretario: la activa con lo invertido — con una investigación en curso
+     la ficha muestra SOLO la activa (verdad de la superficie desde F1.3):
+     los disponibles con botón Investigar y presupuesto se ejercitan en la
+     ficha del fisio, que no tiene activa */
+  await enFicha('secretario', [
+    [frag.invertidos, 'los invertidos de la activa'],
+  ], 'secretario');
+  /* médico: el homónimo clínico en las barras y el vacío honesto sin plan */
+  await enFicha('medico', [
+    [frag.medAttr, 'el atributo clínico (homónimo)'], [frag.sinPlan, 'el vacío honesto'],
+  ], 'medico');
+  /* ojeador: nodos piloto con nombre, descripción y requisito de bloqueado */
+  await enFicha('ojeador', [
+    [frag.nodoOje, 'el nodo piloto'], [frag.descOje, 'la descripción del nodo'], [frag.requiere, 'el requisito de bloqueado'],
+  ], 'ojeador');
+  /* fisio: sin investigación activa — aquí viven los disponibles reales:
+     botón Investigar traducido, duraciones y total del presupuesto, más el
+     nodo piloto propio, la característica nueva, especialidad y efecto */
+  await enFicha('fisioterapeuta', [
+    [frag.investigar, 'el botón Investigar'], [frag.semanas, 'las duraciones del presupuesto'],
+    [frag.totalFrag, 'el total del presupuesto'],
+    [frag.nodoFisio, 'el nodo piloto del fisio'], [frag.fisioAttr, 'la característica'],
+    [frag.fisioSpec, 'la especialidad'], [frag.fisioDesc, 'el efecto'],
+  ], 'fisio');
+  /* porteros: característica y descripción del efecto de la especialidad */
+  await enFicha('porteros', [
+    [frag.porAttr, 'la característica'], [frag.porSpec, 'el efecto de la especialidad'],
+  ], 'porteros');
+  /* scouting nacional / internacional / juvenil: característica, nombre y
+     efecto de la especialidad en cada ficha contratada */
+  await enFicha('oj_nacional', [
+    [frag.ojAttr, 'la característica'], [frag.ojSpec, 'la especialidad'], [frag.ojDesc, 'el efecto'],
+  ], 'oj-nacional');
+  await enFicha('oj_internacional', [
+    [frag.ojIntAttr, 'la característica'], [frag.ojIntSpec, 'la especialidad'], [frag.ojIntDesc, 'el efecto'],
+  ], 'oj-internacional');
+  await enFicha('oj_juvenil', [
+    [frag.ojJuvAttr, 'la característica'], [frag.ojJuvSpec, 'la especialidad'], [frag.ojJuvDesc, 'el efecto'],
+  ], 'oj-juvenil');
+
   /* F1.3: el armado de la cancelación en el idioma — el primer clic no
-     cancela, solo nombra la pérdida; tras comprobarlo se reabre la ficha
+     cancela, solo nombra la pérdida; tras comprobarlo se cierra la ficha
      (el re-render desarma) y la investigación sigue viva para el idioma
-     siguiente */
+     siguiente. F2: el botón vive en el submodal de la ficha individual —
+     se abre de verdad desde la rejilla */
   /* el data-arg es el ROL (la ranura del staffdef), no el id personal del
      empleado — así lo monta la ficha y así lo consume el handler */
-  await page.locator('[data-action="cancel-research"][data-arg="secretario"]').first().click();
+  await abrirFicha('secretario');
+  await page.locator('#modal-body [data-action="cancel-research"][data-arg="secretario"]').first().click();
   await page.waitForTimeout(500);
   const txtArmado = await page.evaluate(() => {
-    const b = document.querySelector('[data-action="cancel-research"][data-arg="secretario"]');
+    const b = document.querySelector('#modal-body [data-action="cancel-research"][data-arg="secretario"]');
     return b ? b.textContent : '';
   });
   check(txtArmado.toLowerCase().includes(frag.armado.toLowerCase()),
     `${lang}/empleados: el armado de cancelación no se lee en el idioma («${txtArmado}» sin «${frag.armado}»)`);
+  await cerrarSubmodal();
   /* (el bloque de la enfermería se retiró en F1.4: lesionados es ahora la
      página trasplantada alipro.html en iframe, español duro sin i18n —
      deuda de la línea táctica, documentada en la cabecera del harness) */
 
-  /* despedir al preparador: la vacante y el mercado de candidatos (la
-     pantalla de empleados se reabre tras el armado) */
+  /* despedir al preparador CON CONFIRMACIÓN PREVIA en el idioma (F2, la
+     deuda de la prueba 13): el primer clic arma y despliega el panel de la
+     verdad dentro de la tarjeta — indemnización y botón de confirmar se
+     leen traducidos; el segundo ejecuta */
   await abrirModal('empleados');
   await page.waitForTimeout(600);
   await clearMissing();
-  await page.locator('[data-action="fire-staff"][data-arg="preparador"]').first().click();
+  const firePrep = page.locator('.empcard[data-role="preparador"] [data-action="fire-staff"]');
+  await firePrep.first().click();
+  await page.waitForTimeout(550);
+  miss = await missingNow();
+  txt = await textoModal();
+  check(miss.length === 0, `${lang}/confirmacion-despido: fallback español: ${miss.slice(0, 5).join(' | ')}`);
+  check(visibleIncludes(txt, frag.indem), `${lang}/confirmacion-despido: no se ve la indemnización «${frag.indem}» en el panel`);
+  check(visibleIncludes(txt, frag.confDespido), `${lang}/confirmacion-despido: el botón armado no se lee «${frag.confDespido}»`);
+  const aunVivo = await page.evaluate(() => !!PCF.league.state.staff2.preparador);
+  check(aunVivo, `${lang}/confirmacion-despido: el primer clic consumió el despido (no debería)`);
+  await firePrep.first().click();
   await page.waitForTimeout(900);
   miss = await missingNow();
   txt = await textoModal();
   ox = await medirXModal();
-  /* los puestos sin crear de las hornadas muestran siempre su mercado: la
-     cuenta de la vacante del preparador se mide por rol */
-  const nCands = await page.evaluate(() =>
-    document.querySelectorAll('[data-action="hire-staff"][data-arg^="preparador:"]').length);
-  console.log(`  ${lang}/vacante: fallback=${miss.length} overflowX=${ox} candidatos=${nCands}`);
+  console.log(`  ${lang}/vacante: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/vacante: fallback español: ${miss.slice(0, 5).join(' | ')}`);
   check(ox <= 0, `${lang}/vacante: rebosado lateral de ${ox}px`);
-  check(nCands === 3, `${lang}/vacante: candidatos del mercado: ${nCands}`);
-  check(visibleIncludes(txt, frag.vacante), `${lang}/vacante: no se ve «${frag.vacante}»`);
+  check(visibleIncludes(txt, frag.vacante), `${lang}/vacante: no se ve «${frag.vacante}» en la tarjeta atenuada`);
   check(!/\{(name|role|n|y)\}/.test(txt), `${lang}/vacante: huecos sin rellenar visibles`);
   await page.screenshot({ path: `${outDir}/i18n-staff-vacante-${lang}.png` });
 
-  /* fichar de vuelta al primer candidato del preparador para dejar la
-     plantilla entera (selector explícito: la bolsa de la hornada también
-     muestra botones de fichar de otros puestos sin crear) */
-  await page.locator('[data-action="hire-staff"][data-arg="preparador:0"]').first().click();
+  /* la bolsa de la vacante en el idioma: 3 candidatos y la confirmación del
+     fichaje — el primer clic arma explicando el coste de la firma traducido,
+     el segundo devuelve al preparador a la plantilla */
+  await page.locator('.empcard--vacant[data-role="preparador"] [data-open="contratar"]').first().click();
+  await page.waitForTimeout(800);
+  const nCands = await page.evaluate(() =>
+    document.querySelectorAll('#modal-body [data-action="hire-staff"][data-arg^="preparador:"]').length);
+  check(nCands === 3, `${lang}/vacante: candidatos del mercado en la bolsa: ${nCands}`);
+  const hirePrep = page.locator('#modal-body [data-action="hire-staff"][data-arg="preparador:0"]');
+  await hirePrep.first().click();
+  await page.waitForTimeout(500);
+  miss = await missingNow();
+  txt = await textoModal();
+  check(miss.length === 0, `${lang}/confirmacion-fichaje: fallback español: ${miss.slice(0, 5).join(' | ')}`);
+  check(visibleIncludes(txt, frag.costeFirma), `${lang}/confirmacion-fichaje: no se ve el coste «${frag.costeFirma}» en el panel`);
+  check(visibleIncludes(txt, frag.confFichaje), `${lang}/confirmacion-fichaje: el botón armado no se lee «${frag.confFichaje}»`);
+  await hirePrep.first().click();
   await page.waitForTimeout(800);
 
   /* el diario: la noticia de arranque y las del despido/fichaje, traducidas */

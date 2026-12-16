@@ -5,9 +5,9 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F1.4, 2026-12-16 noche):** F0
-(auditoría) completada. F1 en ejecución — tandas 1, 2, 3 y 4 commiteadas y
-verificadas:
+**Estado de la línea (actualizado al cerrar F2, 2026-12-16 noche III):** F0
+(auditoría) completada. F1 cerrada (tandas 1-5) y **F2 commiteada y
+verificada** — la pantalla de empleados ya es el hogar real del sistema:
 
 - **F1.1 CATÁLOGO** — commit `544849b`. `public/js/stafftree.js` con STAFFTREE
   (version/nodes/branches/roles/legacyMap/nodeMigrations/FX_ATTR/CONSUMER_OF_FX),
@@ -87,13 +87,124 @@ verificadas:
   2000/01): quote idéntico al vivo, investigar/progreso/cancelar con
   pérdida sin reembolso e historial fechado. npm test 38/38, build,
   diff-check limpios; cirugía de app.js por hunks (21 ajenos fuera).
-- **Sigue:** F1.5 offseason del árbol — la investigación cruza el verano
-  (prueba obligatoria 10 del doc 12: «progresa correctamente al avanzar
-  semanas Y TEMPORADAS», contrato §E6), la jubilación/salida libre con
-  investigación activa la documenta en noticia en vez de morir en silencio
-  y la lógica duplicada de fin de temporada (packboot inline vs
-  `staffSeasonEnd` de league.js) se alinea. Después viene F2 (rejilla
-  EMPLEADOS estilo referencia). Detalle en `.devin/next_prompt.txt`.
+- **F1.5 OFFSEASON DEL ÁRBOL** — commit `93e2e1e`. La prueba obligatoria 10
+  del doc 12 verificada por la vía real de producción. **Medición previa con
+  sonda efímera (borrada tras medir):** la investigación ya cruzaba el verano
+  bit a bit por el clonado del carry; el verano consume **0 semanas** porque
+  el reloj de la investigación es el calendario de liga (`trainWeek`) y en
+  verano no hay jornadas — la pausa natural ya era honesta —; y la retirada
+  con research activo moría en silencio (solo noticia de retirada). Lo que
+  se implementó encima de esa verdad medida:
+  **(1) Muerte documentada en toda salida** — despido, retirada y salida
+  libre con research activo emiten noticia propia con el nodo y lo invertido
+  que no se recupera (plantilla distinta con paid 0 para no fingir una
+  pérdida económica inexistente). **Sin reembolso jamás**: lo pagado se
+  consumió semana a semana en su trabajo — asimetría deliberada con la
+  extinción por catálogo de F1.4, donde el club retira el plan y sí
+  compensa. El arranque reemite la noticia desde el payload del offseason
+  (trío nombre/nodo/pagado serializado en `offseason.staff`); `fireStaff` y
+  `staffSeasonEnd` la emiten en vivo. **(2) Una sola lógica de fin de
+  temporada**: `STAFF.seasonPass` compartido (envejecer +1, contrato −1,
+  retiradas con vacante, avisos 5/3/2/1, expiración con salida libre por
+  «no renovar» o renovación determinista — la misma tirada que la vista
+  previa manual — con revalúo al nivel presente); packboot delega su copia
+  inline y `staffSeasonEnd` la suya — adiós a las dos implementaciones
+  divergentes del mismo contrato. `ageSeason`/`seasonPass` nunca tocan
+  knowledge ni research: el árbol no envejece. Verificado: harness
+  `smoke-staff-tree.mjs` verde entero **A–J** — la sección J nueva simula
+  la temporada completa real jornada a jornada y pulsa el botón de temporada
+  siguiente de verdad: cruce bit a bit (`leftWeeks`/`paid`/`startedEv`
+  idénticos en T+1), reanudación exacta de cuotas, completado honesto en la
+  2ª jornada de T+1, dos muertes documentadas con importes exactos en el
+  diario del arranque y cero asientos de reembolso —; smoke-staff y
+  smoke-i18n-staff verdes (296 claves × 7 idiomas, las dos plantillas
+  nuevas incluidas); npm test 49/49 (10 nuevos: seasonPass, carry íntegro,
+  ageSeason sin knowledge); build y diff-check limpios. Cirugía por hunks:
+  5 de 17 en league.js y 1 de 3 en packboot.js, cero menciones del
+  entrenamiento posicional ajeno en lo indexado, commit validado
+  sintácticamente de forma independiente. **Deuda documentada (prueba 13
+  del doc 12):** el despido no tiene patrón de confirmación en la UI actual
+  (un clic en la acción y se consume) — no hay superficie honesta donde
+  anunciar «tiene una investigación en curso que se perderá con X
+  invertidos» antes de confirmar, y no se inventó uno. La rejilla de F2
+  rediseña las acciones del empleado: la confirmación previa con efectos,
+  costes y bloqueos (despedir/renovar/contratar según doc 10
+  «Confirmaciones») entra en esa tanda como parte nativa del diseño.
+- **F2 LA REJILLA EMPLEADOS + CONFIRMACIÓN PREVIA** — commit de esta misma
+  tanda (el hash se anota al abrir la siguiente sesión). Salda la deuda
+  documentada en F1.5 (prueba 13 del doc 12: la UI explica efectos, costes
+  y bloqueos ANTES de confirmar). Lo construido:
+  **(1) `empleados` entra en `SCREEN_VIEWS`** — pantalla completa con
+  rejilla auto-fit en lectura de tres columnas (verificada a 1440×900 y
+  1920×1080), orden determinista documentado (núcleo GAME_ROLES en orden
+  staffdef, luego open por departamento), 18 fichas = 9 núcleo + 9 open.
+  Trasplante de la referencia (§B8) medido y refinado en vivo: banda-pestaña
+  clara con el rótulo en versalitas que nace del avatar circular solapado
+  (el texto oscuro del tema sobre el acento claro), cuerpo oscuro
+  translúcido, nombre completo visible, estrellas ★0-5 derivadas del árbol
+  — **visualización honesta documentada en el código: puntos de knowledge
+  investigable sobre el máximo alcanzable del rol, nunca mecánica nueva** —,
+  sueldo, rama principal/especialidad, contador de aprendizajes con plural
+  correcto y chips SOLO de formación investigada (la ancla ya la nombra la
+  rama), investigación activa con «semana X de Y» y aviso de pausa,
+  alertas reales (último año de contrato, jubilación próxima, no renovará),
+  acciones en píldoras FICHA/RENOVAR/DESPEDIR (el MEJORAR de la referencia
+  se adapta: la mejora real es investigar y vive en la ficha). Vacantes
+  atenuadas con borde discontinuo y CONTRATAR; gramática distinta para
+  «sin crear» (nunca cubierto) y «vacante» (despedido/retirado). Barra
+  inferior VOLVER (close-screen nativo) / EMPLEADOS con síntesis de coste
+  anual y jubilaciones cercanas / CONTRATAR a la primera vacante. TODO con
+  variables --th*/--tb* del tema y fuentes registradas — la deuda de fuentes
+  duras `.emp*` (Chakra Petch/JetBrains Mono detectada en §B5) saldada en
+  la migración: cero hex sueltos y cero fuentes duras en el bloque,
+  verificado por sonda computed-style en el harness.
+  **(2) Submodales nativos**: `empleado` (la ficha viva F1.3 trasplantada
+  sin rehacer — barras valor/potencial, investigación con iniciar/cancelar,
+  renovación con vista previa) y `contratar` (la bolsa de 3 candidatos del
+  puesto). Los data-arg de las acciones siguen siendo el ROL — regla
+  permanente.
+  **(3) Confirmación previa armada** (patrón de doble activación de F1.3,
+  no inventado): DESPEDIR explica en un panel dentro de la propia tarjeta
+  la indemnización exacta, los efectos que dejan de rendir (effectsTrace
+  real con su descripción — nunca genérico inventado; «Sin efectos activos
+  que perder» si no los hay) y la investigación en curso que morirá con lo
+  invertido sin reembolso — la confirmación la anuncia y la noticia de F1.5
+  la certifica (verificado: ambas llegan). RENOVAR muestra duración/sueldo
+  deterministas antes de confirmar y avisa si deshace un «no renovar»
+  marcado. CONTRATAR muestra coste de la firma, duración y la especialidad
+  que ya rinde al fichar. Un solo armado de personal a la vez (arar otro
+  desarma el anterior); se desarma al cerrar o re-renderizar. Sinergias:
+  hueco honesto vacío — no existen hasta F7, no se fingen.
+  **Verificado TODO verde** contra http://127.0.0.1:5194/: harness nuevo
+  `smoke-empleados-grid.mjs` (pantalla-no-modal por el acceso real del desk,
+  18 fichas en orden, geometría trasplantada, ficha ocupada con datos
+  verdaderos e investigación quirúrgica real, vacante atenuada, barra
+  completa, cero colores sueltos por sonda computed-style, despido armado
+  con panel explicado — captura `artifacts/visual/empleados-grid-
+  confirmacion.png` —, contratación end-to-end, VOLVER nativo; capturas
+  1920×1080 y 1440×900 para comparación visual del usuario, nunca diff de
+  píxeles contra el PCF original); `smoke-staff.mjs`, `smoke-staff-tree.mjs`
+  (A-J) y `smoke-i18n-staff.mjs` adaptados y verdes — el recorrido i18n se
+  reorganizó por contenedores honestos (la rejilla ejercita lo que ella
+  muestra; características/especialidades/descripciones/presupuestos se
+  verifican abriendo cada ficha individual de verdad en it/fr/de) y suma
+  positivos nuevos del panel de confirmación leído en el idioma; inventario
+  324 claves × 7 idiomas sin fallback; npm test 49/49, build y diff-check
+  limpios. i18n: 28 claves nuevas F2 en 7 idiomas (rejilla, ramas piloto,
+  confirmaciones, estados y vacíos). Cirugía por hunks en app.js: solo 5
+  de 26 (SCREEN_VIEWS + helpers + secciones + acciones), verificado cero
+  PositionTraining/fineTarget en lo indexado y sintaxis independiente del
+  contenido staged; styles.css e i18n.js iban limpios de mezcla. **Hallazgo
+  de superficie (verdad, no defecto):** con investigación activa la ficha
+  muestra SOLO la activa — los disponibles con presupuesto viven en las
+  fichas sin activa; los harnesses miden cada cosa donde existe.
+  **Adaptaciones documentadas de la referencia:** MEJORAR→la mejora real es
+  investigar (vive en la ficha); la rejilla es auto-fit responsiva, no las
+  12 fichas literales del PCF; la barra inferior mantiene la gramática
+  VOLVER/título/CONTRATAR de las pantallas del motor.
+- **Sigue:** F3 — los árboles reales de los roles con consumidores ya
+  cableados (matriz C entera: leer la entrada F3 de §F y la matriz antes de
+  tocar nada). Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

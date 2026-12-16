@@ -364,7 +364,7 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1 };
   let screenName = null, screenArg = null, screenReturn = null, screenLeaving = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
   let tacPhase = 'atk';   // fase editada en la pizarra simple: atk (con balón) | def (sin balón)
@@ -1926,6 +1926,309 @@
     return out;
   }
 
+  /* ---------------------------------------------------------------------
+     EMPLEADOS — helpers de la pantalla-rejilla y sus submodales (F2,
+     línea del árbol de aprendizajes, 2026-12-16; contrato en
+     docs/sistema empleados/10-INTERFAZ-Y-EXPERIENCIA.md y el análisis de
+     la referencia visual en docs/PENDIENTE-EMPLEADOS §B8).
+
+     La pantalla EMPLEADOS es el hogar real del sistema (entra en
+     SCREEN_VIEWS: todos los data-open="empleados" aterrizan aquí sin
+     tocar los emisores). La geometría trasplanta la referencia: rejilla
+     de fichas en lectura de columnas, banda-pestaña clara con el rótulo
+     del puesto naciendo del avatar circular solapado, cuerpo oscuro
+     translúcido y barra inferior VOLVER / EMPLEADOS / CONTRATAR. Todo se
+     pinta con las variables de tema del motor (--panel, --th…-rgb, --tb…-rgb)
+     y las fuentes registradas — nada de colores sueltos.
+
+     Adaptaciones documentadas (no simulaciones):
+     · La referencia dice MEJORAR; nuestra acción real de mejora es
+       INVESTIGAR y vive en la ficha individual del empleado (submodal
+       `empleado`, la ficha viva trasplantada de F1.3 — no se rehace;
+       el visor de seis pestañas es trabajo de F4).
+     · CONTRATAR de la barra inferior abre la bolsa de la primera vacante
+       en el orden de la rejilla (la acción más útil: un clic menos); si
+       no hay vacantes queda deshabilitado.
+     · El hueco de «indicador de sinergias» del doc 10 se omite: las
+       sinergias entre empleados no existen hasta F7 — no se fingen.
+
+     Orden determinista de la rejilla (documentado): primero los puestos
+     del núcleo en el orden de GAME_ROLES del catálogo staffdef; después
+     los puestos open ordenados por departamento (A→H) y, dentro de cada
+     uno, por orden de declaración en el catálogo. La rejilla fluye por
+     filas de tres columnas — la lectura es la del organigrama del club.
+     En ventanas estrechas auto-fit deja caer a dos/una columnas; el
+     ancho máximo del contenedor mantiene la lectura de tres en el
+     escenario fijo del proyecto (1440×900 y 1920×1080).
+     --------------------------------------------------------------------- */
+  const EMP_ATTR_ES = { investigacion: 'Investigación', analisis: 'Análisis', negociacion: 'Negociación', descubrimiento: 'Descubrimiento',
+    asistencia_tactica: 'Asistencia táctica', observacion: 'Observación', entrenamiento: 'Entrenamiento', motivacion: 'Motivación',
+    diagnostico: 'Diagnóstico', prevencion: 'Prevención', evaluacion: 'Evaluación', seguimiento: 'Seguimiento::medico',
+    planificacion: 'Planificación', control_gastos: 'Control de gastos', financiacion: 'Financiación', inversiones: 'Inversiones',
+    organizacion: 'Organización', deteccion: 'Detección', resistencia: 'Resistencia', fuerza: 'Fuerza', velocidad: 'Velocidad',
+    recuperacion: 'Recuperación', gestion: 'Gestión', mantenimiento: 'Mantenimiento', recursos: 'Recursos',
+    organizacion_cantera: 'Org. cantera', formacion: 'Formación', planificacion_juvenil: 'Planif. juvenil',
+    reflejos: 'Reflejos', colocacion: 'Colocación', juego_aereo: 'Juego aéreo', tecnica: 'Técnica',
+    analisis_partidos: 'Análisis de partidos', debilidades: 'Debilidades', interpretacion: 'Interpretación', informes: 'Informes',
+    tactica: 'Táctica', desarrollo: 'Desarrollo', evaluacion_juvenil: 'Evaluación juvenil',
+    seguimiento_juvenil: 'Seguimiento juvenil',
+    rehabilitacion: 'Rehabilitación', tratamiento: 'Tratamiento',
+    recuperacion_funcional: 'Recuperación funcional', readaptacion: 'Readaptación',
+    conocimiento: 'Conocimiento', evaluacion_tecnica: 'Evaluación técnica',
+    evaluacion_potencial: 'Evaluación de potencial',
+    conocimiento_int: 'Conocimiento internacional', oportunidades: 'Oportunidades',
+    habilidades: 'Habilidades', proyeccion: 'Proyección' };
+  const empAttrName = k => t(EMP_ATTR_ES[k] || k);
+
+  /* Las estrellas de la ficha son VISUALIZACIÓN honesta derivada del árbol
+     — nunca mecánica nueva ni puntuación universal (regla 7 del paquete).
+     Derivación documentada: cada aprendizaje del empleado en knowledge
+     puntúa por su tier — las anclas del oficio (nodos legacy) y los
+     fundamentos valen 1, intermedio 2, avanzado 3, experto 4 y maestría
+     5 — y la suma se lee en una escala ABSOLUTA conservadora:
+     0 pts 0 estrellas · 1 pt 1 · 2-3 pts 2 · 4-6 pts 3 · 7-9 pts 4 ·
+     10 o más 5. No se normaliza por rol porque la profundidad alcanzable
+     depende del contenido implementado de cada puesto (los árboles
+     completos llegan en F3): las 4-5 estrellas quedan reservadas a quien
+     invierte en formación por encima de los fundamentos, y un puesto sin
+     árbol implementado no puede pasar de la primera — la verdad de hoy,
+     no un déficit del profesional. */
+  const EMP_TIER_PTS = { fundamentos: 1, intermedio: 2, avanzado: 3, experto: 4, maestria: 5 };
+  function empTreeStars(emp) {
+    if (!window.STAFFTREE) return 0;
+    let pts = 0;
+    (emp.knowledge || []).forEach(nid => {
+      const n = window.STAFFTREE.nodes[nid];
+      if (!n) return;
+      pts += n.legacy ? 1 : (EMP_TIER_PTS[n.tier] || 1);
+    });
+    return pts >= 10 ? 5 : pts >= 7 ? 4 : pts >= 4 ? 3 : pts >= 2 ? 2 : pts >= 1 ? 1 : 0;
+  }
+
+  /* La rama principal del empleado: la rama del árbol con más aprendizajes
+     adquiridos (solo cuentan los nodos de rama — las anclas del oficio no
+     tienen rama). Sin conocimiento de rama devuelve null y la ficha nombra
+     el ancla de su oficio (su especialidad de nacimiento). */
+  function empMainBranch(emp) {
+    if (!window.STAFFTREE) return null;
+    const T = window.STAFFTREE;
+    const count = {};
+    (emp.knowledge || []).forEach(nid => {
+      const n = T.nodes[nid];
+      if (n && n.branch) count[n.branch] = (count[n.branch] || 0) + 1;
+    });
+    const top = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
+    return top && T.branches[top[0]] ? T.branches[top[0]].name : null;
+  }
+
+  /* Barras valor/potencial de las tres mejores características — viven en
+     la ficha individual (submodal), la rejilla solo muestra las cifras. */
+  function empAttrBars(emp) {
+    const top = Object.entries(emp.attrs).sort((a, b) => b[1].v - a[1].v).slice(0, 3);
+    return top.map(([k, a]) => `<div class="emp__attr"><span class="emp__attrk">${esc(empAttrName(k))}</span>
+      <span class="emp__attrbar"><i style="width:${Math.round(a.v)}%"></i><u style="width:${Math.round(a.pot)}%"></u></span>
+      <b>${Math.round(a.v)}</b><small>${a.pot}</small></div>`).join('');
+  }
+
+  /* Investigación en el árbol de aprendizajes (trasplante intacto de la
+     ficha viva de F1.3 — los cursos del sistema anterior murieron con la
+     migración de F1.2): una sola investigación activa con progreso real,
+     cuota y lo ya pagado, pausa visible por fondos y cancelación armada;
+     sin investigar, los fundamentos disponibles de su rol con el
+     presupuesto REAL del profesional (su afinidad ya modula semanas y
+     coste — nunca números genéricos) y los bloqueados compactos con el
+     requisito que falta, para decidir ANTES de invertir. Los nodos
+     compat del oficio de origen no son formación visible: son su oficio.
+     El puesto sin árbol lo dice honesto en vez de esconder la sección. */
+  function empResearchHtml(roleId, emp) {
+    if (!window.STAFF || !window.STAFFTREE || !L.canStartResearch) return '';
+    const T = window.STAFFTREE;
+    const coef = L.econCoef ? L.econCoef() : 1;
+    const nodos = STAFF.nodesForRole(roleId);
+    let html = `<div class="emp__learn"><div class="emp__learnt">${t('Investigación')}</div>`;
+    const r = emp.research;
+    if (r && T.nodes[r.nodeId]) {
+      const n = T.nodes[r.nodeId];
+      const pct = Math.round((r.totalWeeks - r.leftWeeks) / r.totalWeeks * 100);
+      html += `<div class="empinv empinv--active" data-node="${r.nodeId}">
+        <div class="empinv__info"><b>${esc(t(n.name))}</b>
+          <span>${t('semana {x} de {y}', { x: r.totalWeeks - r.leftWeeks + 1, y: r.totalWeeks })} · ${mMoney1(r.weeklyCost)}/${t('semana')} · ${t('{n} invertidos', { n: mMoney1(r.paid) })}</span>
+          ${r.pausedByFunds ? `<span class="empinv__paused">${t('pausada por falta de fondos')}</span>` : ''}
+        </div>
+        <div class="empinv__bar"><i style="width:${pct}%"></i></div>
+        <button class="btn btn--ghost empinv__cancel" data-action="cancel-research" data-arg="${roleId}">${t('Cancelar')}</button>
+      </div>`;
+    } else if (!nodos.length) {
+      html += `<div class="empinv__empty">${t('sin plan de formación en este puesto')}</div>`;
+    } else {
+      const avail = [], blocked = [];
+      nodos.forEach(n => {
+        const st = STAFF.stateOf(emp, n.id);
+        if (st === 'available') avail.push(n);
+        else if (st === 'blocked') blocked.push(n);
+      });
+      html += avail.map(n => {
+        const q = STAFF.researchQuote(emp, n.id, coef);
+        if (!q) return '';
+        const why = L.canStartResearch(roleId, n.id);
+        const poor = why === 'dinero';
+        return `<div class="empinv" data-node="${n.id}">
+          <div class="empinv__info"><b>${esc(t(n.name))}</b>
+            ${n.desc ? `<span class="empinv__desc">${esc(t(n.desc))}</span>` : ''}
+            <span>${t('{n} semanas', { n: q.weeks })} · ${mMoney1(q.weekly)}/${t('semana')} · ${mMoney1(q.total)} ${t('total')}</span>
+          </div>
+          <div class="empinv__act">
+            <button class="btn btn--ghost" data-action="start-research" data-arg="${roleId}:${n.id}" ${why ? 'disabled' : ''}>${t('Investigar')}</button>
+            ${poor ? `<span class="empinv__why">${t('fondos insuficientes')}</span>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+      html += blocked.map(n => {
+        const k = emp.knowledge || [];
+        const allMiss = ((n.requires && n.requires.all) || []).filter(x => k.indexOf(x) < 0);
+        let reqTxt = '';
+        if (allMiss.length) {
+          const rn = T.nodes[allMiss[0]];
+          reqTxt = t('requiere {name}', { name: rn ? '@' + rn.name : allMiss[0] });
+        } else {
+          const any = (n.requires && n.requires.any) || [];
+          if (any.length && !any.some(x => k.indexOf(x) >= 0)) {
+            const lista = any.map(x => { const rn = T.nodes[x]; return rn ? t(rn.name) : x; }).join(' / ');
+            reqTxt = t('requiere uno de: {lista}', { lista });
+          }
+        }
+        return `<div class="empinv empinv--blocked" data-node="${n.id}">
+          <div class="empinv__info"><b>${esc(t(n.name))}</b>
+            ${reqTxt ? `<span class="empinv__req">${esc(reqTxt)}</span>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+    const learnt = (emp.knowledge || []).filter(nid => {
+      const n = T.nodes[nid];
+      return n && !n.legacy;
+    });
+    if (learnt.length) {
+      html += `<div class="empinv__done">${learnt.map(nid => {
+        const n = T.nodes[nid];
+        return `<span class="empinv__chip">${esc(t(n.name))}</span>`;
+      }).join('')}</div>`;
+    }
+    return html + '</div>';
+  }
+
+  /* Los puestos de la rejilla en su orden determinista documentado:
+     núcleo GAME_ROLES en orden de catálogo, luego los open por
+     departamento (A→H) conservando el orden de declaración en staffdef
+     dentro de cada departamento. */
+  function empGridSlots() {
+    const ROLES = window.STAFFDEF ? STAFFDEF.ROLES : {};
+    const slots = (window.STAFFDEF && STAFFDEF.GAME_ROLES ? STAFFDEF.GAME_ROLES : []).slice();
+    Object.entries(ROLES).filter(([, def]) => def.open)
+      .sort((a, b) => (a[1].dept < b[1].dept ? -1 : a[1].dept > b[1].dept ? 1 : 0))
+      .forEach(([id]) => slots.push(id));
+    return slots;
+  }
+
+  /* Armado de doble activación con panel de la verdad (F2): el primer
+     clic desarma la familia fire/renew/hire (solo una decisión de
+     personal armada a la vez), oculta los paneles abiertos, convierte el
+     botón en su confirmación y despliega la explicación dentro de la
+     tarjeta — el panel vive en el .empcf de la tarjeta/candidato/ficha
+     del propio botón, nunca en otra superficie. Devuelve siempre true:
+     aunque el panel no existiera en la superficie, el armado textual del
+     botón sigue exigiendo el segundo clic. */
+  function empArmExplain(el, html, armText) {
+    document.querySelectorAll('[data-action="fire-staff"].is-armed, [data-action="renew-staff"].is-armed, [data-action="hire-staff"].is-armed').forEach(b => {
+      b.classList.remove('is-armed');
+      if (b.dataset.label) { b.textContent = b.dataset.label; delete b.dataset.label; }
+    });
+    document.querySelectorAll('.empcf').forEach(b => { b.hidden = true; b.replaceChildren(); });
+    if (!el.dataset.label) el.dataset.label = el.textContent;
+    el.classList.add('is-armed');
+    el.textContent = armText;
+    const scope = el.closest('.empcard') || el.closest('.empcand') || el.closest('.emp') || null;
+    const box = scope ? scope.querySelector('.empcf') : null;
+    if (box) { box.innerHTML = html; box.hidden = false; }
+    return true;
+  }
+
+  /* La verdad ANTES de despedir (prueba 13 del doc 12, deuda saldada en
+     F2): coste de la indemnización, los efectos reales que dejan de
+     rendir en el club y la investigación en curso que muere con lo
+     invertido — sin reembolso jamás (contrato de F1.5). Los efectos se
+     nombran por trazabilidad real (STAFF.effectsTrace): solo se lista lo
+     que desaparece del club con su salida — el efecto que otro
+     profesional también aporta NO se pierde y no se nombra —, con la
+     descripción honesta de cada nodo, nunca texto genérico inventado.
+     Las sinergias no se mencionan: no existen hasta F7 (omitido
+     deliberadamente, no simulado). */
+  function empFireExplainHtml(roleId) {
+    const s = S();
+    const emp = s.staff2 && s.staff2[roleId];
+    if (!emp || !window.STAFF) return '';
+    const sev = STAFF.severance(emp);
+    let html = `<div class="empcf__row"><span>${t('Indemnización')}</span><b>${mMoney(sev)}</b></div>`;
+    const perdidas = [];
+    if (window.STAFFTREE) {
+      const T = window.STAFFTREE;
+      const trace = STAFF.effectsTrace(s.staff2);
+      const muere = fx => {
+        const lista = trace[fx] || [];
+        return lista.length === 1 && lista[0].emp === emp.id;
+      };
+      (emp.knowledge || []).forEach(nid => {
+        const n = T.nodes[nid];
+        if (!n) return;
+        if ((n.effects || []).some(fx => muere(fx.key))) perdidas.push({ name: t(n.name), desc: n.desc ? t(n.desc) : '' });
+      });
+    }
+    if (perdidas.length) {
+      html += `<div class="empcf__row empcf__row--fx"><span>${t('Dejan de rendir en el club')}</span></div>`
+        + perdidas.map(p => `<div class="empcf__fx"><b>${esc(p.name)}</b>${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div>`).join('');
+    } else {
+      html += `<div class="empcf__row"><span>${t('Sin efectos activos que perder')}</span></div>`;
+    }
+    const r = emp.research;
+    if (r && window.STAFFTREE && STAFFTREE.nodes[r.nodeId]) {
+      const nname = t(STAFFTREE.nodes[r.nodeId].name);
+      html += `<div class="empcf__row empcf__row--warn"><span>${r.paid > 0
+        ? t('Tiene una investigación en curso («{node}») que morirá con su salida: los {n} invertidos no se recuperan.', { node: nname, n: mMoney1(r.paid) })
+        : t('Tiene una investigación en curso («{node}») que morirá con su salida; aún no se había invertido en ella.', { node: nname })}</span></div>`;
+    }
+    return html;
+  }
+
+  /* La verdad ANTES de renovar: duración determinista (la misma tirada
+     que firmará — renewalYears compartido con la automática del verano)
+     y sueldo revaluado al nivel presente con su delta. */
+  function empRenewExplainHtml(roleId) {
+    const rinfo = L.staffRenewalInfo ? L.staffRenewalInfo(roleId) : null;
+    if (!rinfo || !rinfo.renewable) return '';
+    const moneyDelta = n => (n >= 0 ? '+' : '-') + mMoney1(Math.abs(n));
+    return `<div class="empcf__row"><span>${t('Duración')}</span><b>${rinfo.years} ${t('años')}</b></div>
+      <div class="empcf__row"><span>${t('Sueldo nuevo')}</span><b>${mMoney1(rinfo.salary)}/${t('año')} (${moneyDelta(rinfo.delta)}/${t('año')})</b></div>
+      ${rinfo.noRenew ? `<div class="empcf__row empcf__row--warn"><span>${t('Tenías marcada la decisión de no renovar: firmar la deshace.')}</span></div>` : ''}`;
+  }
+
+  /* La verdad ANTES de contratar (doc 10 «Confirmaciones»): coste total
+     — la firma de media año ahora y el sueldo por temporada —, la duración
+     del contrato y los efectos que se ganan, que son los del ancla de su
+     oficio (su especialidad de nacimiento se convierte en nodo al
+     fichar — la misma verdad que rinde en el motor). */
+  function empHireExplainHtml(roleId, idx) {
+    const cands = L.staffMarket(roleId);
+    const c = cands && cands[idx];
+    if (!c || !window.STAFFDEF) return '';
+    const def = STAFFDEF.ROLES[roleId];
+    const spec = def && def.specs[c.spec];
+    const costeFirma = Math.round(c.salary * 0.5 * 10) / 10;
+    return `<div class="empcf__row"><span>${t('Coste de la firma')}</span><b>${mMoney(costeFirma)}</b></div>
+      <div class="empcf__row"><span>${t('Sueldo')}</span><b>${mMoney(c.salary)}/${t('año')} · 3 ${t('temporadas')}</b></div>
+      ${spec ? `<div class="empcf__row empcf__row--fx"><span>${t('Su especialidad ya rinde al fichar')}</span></div>
+        <div class="empcf__fx"><b>${esc(t(spec.name))}</b><small>${esc(t(spec.desc))}</small></div>` : ''}`;
+  }
+
   const SECTIONS = {
     resultados() {
       const s = S();
@@ -2135,221 +2438,211 @@
     empleados() {
       const s = S();
       const ROLES = window.STAFFDEF ? STAFFDEF.ROLES : {};
-      const DEPTS = window.STAFFDEF ? STAFFDEF.DEPTS : {};
       const useStaff = window.STAFF && s.staff2;
-      const ATTR_ES = { investigacion: 'Investigación', analisis: 'Análisis', negociacion: 'Negociación', descubrimiento: 'Descubrimiento',
-        asistencia_tactica: 'Asistencia táctica', observacion: 'Observación', entrenamiento: 'Entrenamiento', motivacion: 'Motivación',
-        diagnostico: 'Diagnóstico', prevencion: 'Prevención', evaluacion: 'Evaluación', seguimiento: 'Seguimiento::medico',
-        planificacion: 'Planificación', control_gastos: 'Control de gastos', financiacion: 'Financiación', inversiones: 'Inversiones',
-        organizacion: 'Organización', deteccion: 'Detección', resistencia: 'Resistencia', fuerza: 'Fuerza', velocidad: 'Velocidad',
-        recuperacion: 'Recuperación', gestion: 'Gestión', mantenimiento: 'Mantenimiento', recursos: 'Recursos',
-        organizacion_cantera: 'Org. cantera', formacion: 'Formación', planificacion_juvenil: 'Planif. juvenil',
-        /* hornada F3.1: porteros, analista, coordinador de inferiores y entrenador juvenil */
-        reflejos: 'Reflejos', colocacion: 'Colocación', juego_aereo: 'Juego aéreo', tecnica: 'Técnica',
-        analisis_partidos: 'Análisis de partidos', debilidades: 'Debilidades', interpretacion: 'Interpretación', informes: 'Informes',
-        tactica: 'Táctica', desarrollo: 'Desarrollo', evaluacion_juvenil: 'Evaluación juvenil',
-        seguimiento_juvenil: 'Seguimiento juvenil',
-        /* hornada F3.2: cuerpo médico (seguimiento del rehabilitador reutiliza
-           la acepción clínica 'Seguimiento::medico', ya mapeada arriba) */
-        rehabilitacion: 'Rehabilitación', tratamiento: 'Tratamiento',
-        recuperacion_funcional: 'Recuperación funcional', readaptacion: 'Readaptación',
-        /* hornada F3.3: scouting nacional (deteccion ya está mapeada arriba) */
-        conocimiento: 'Conocimiento', evaluacion_tecnica: 'Evaluación técnica',
-        evaluacion_potencial: 'Evaluación de potencial',
-        /* hornada F3.4: scouting internacional (investigacion/evaluacion ya mapeadas) */
-        conocimiento_int: 'Conocimiento internacional', oportunidades: 'Oportunidades',
-        /* hornada F3.5: scouting juvenil (deteccion/evaluacion_potencial ya mapeados) */
-        habilidades: 'Habilidades', proyeccion: 'Proyección' };
-      const attrName = k => t(ATTR_ES[k] || k);
-      const deptOrder = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-      const byDept = {};
-      D.staff.forEach(e => {
-        const def = ROLES[e.id];
-        if (!def) return;
-        (byDept[def.dept] = byDept[def.dept] || []).push(e);
-      });
-      /* Bolsa de empleo (empleados F3.1): los puestos de la hornada marcados
-         open en staffdef aparecen en su departamento aunque el club nunca los
-         haya tenido — sin empleado son «puesto sin crear» y ofrecen el mercado
-         de tres candidatos como cualquier vacante. */
-      if (useStaff) Object.entries(ROLES).forEach(([id, def]) => {
-        if (!def.open) return;
-        (byDept[def.dept] = byDept[def.dept] || []).push({ id, role: def.name, tag: def.name, open: true });
-      });
+
+      /* Ficha OCUPADA de la rejilla (doc 10 + §B8): nombre, estrellas
+         derivadas del árbol (visualización documentada en empTreeStars —
+         nunca mecánica), sueldo, especialización/rama principal (la rama
+         con más conocimiento; si no tiene, el ancla de su oficio), las
+         dos fortalezas visibles del doc 10, aprendizajes de un vistazo,
+         investigación activa con su progreso real y las alertas de
+         contrato/jubilación/decisión. Las acciones viven en píldoras:
+         FICHA abre el submodal individual, RENOVAR solo se activa en el
+         último año de contrato (la verdad del sistema: no hay otra
+         ventana) y DESPEDIR pide confirmación armada. */
+      const gridCard = (roleId, emp) => {
+        const def = ROLES[roleId];
+        const spec = def && def.specs[emp.spec];
+        const T = window.STAFFTREE;
+        const stars = empTreeStars(emp);
+        const rama = empMainBranch(emp);
+        const ramaTxt = rama ? t(rama) : (spec ? t(spec.name) : '');
+        const knowledge = (emp.knowledge || []).filter(nid => T && T.nodes[nid]);
+        const realNodes = knowledge.filter(nid => !T.nodes[nid].legacy);
+        /* chips de la formación investigada (nunca la ancla: el oficio de
+           nacimiento ya lo nombra la línea de rama/especialidad — repetirlo
+           sería ruido, no información) */
+        const chips = realNodes.slice(0, 2);
+        const fuer = Object.entries(emp.attrs).sort((a, b) => b[1].v - a[1].v).slice(0, 2);
+        const yearsLeft = emp.retireAt - emp.age;
+        const rinfo = L.staffRenewalInfo ? L.staffRenewalInfo(roleId) : null;
+        const sev = STAFF.severance(emp);
+        const r = emp.research;
+        const researchRow = r && T && T.nodes[r.nodeId] ? (() => {
+          const pct = Math.round((r.totalWeeks - r.leftWeeks) / r.totalWeeks * 100);
+          return `<div class="empcard__research${r.pausedByFunds ? ' is-paused' : ''}" data-node="${r.nodeId}">
+            <div class="empcard__restext"><b>${esc(t(T.nodes[r.nodeId].name))}</b>
+              <span>${t('semana {x} de {y}', { x: r.totalWeeks - r.leftWeeks + 1, y: r.totalWeeks })}${r.pausedByFunds ? ` · ${t('pausada por falta de fondos')}` : ''}</span></div>
+            <div class="empcard__resbar"><i style="width:${pct}%"></i></div>
+          </div>`;
+        })() : '';
+        const alerts = [];
+        if (emp.contractYears <= 1) alerts.push(t('último año de contrato'));
+        if (yearsLeft <= 5) alerts.push(t(yearsLeft <= 1 ? 'se jubila al final de la próxima temporada' : 'se jubila en {n} temporadas', { n: yearsLeft }));
+        if (emp.noRenew) alerts.push(t('no renovará'));
+        return `<article class="empcard" data-role="${roleId}">
+          <span class="empcard__avatar">${G.portrait({ look: emp.look, photo: staffPhotoFor(emp, roleId) })}</span>
+          <span class="empcard__tab">${esc(t(def.name))}</span>
+          <div class="empcard__body">
+            <div class="empcard__head">
+              <div class="empcard__who">
+                <div class="empcard__name">${esc(emp.name)}</div>
+                ${ramaTxt ? `<div class="empcard__branch">${esc(ramaTxt)}</div>` : ''}
+              </div>
+              <span class="empcard__stars" data-tip="${esc(t('Las estrellas reflejan el aprendizaje acumulado en el árbol de su puesto'))}">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span>
+            </div>
+            <div class="empcard__meta">
+              <span class="empcard__wage"><small>${t('Sueldo')}</small> <b>${mMoney(emp.salary)}/${t('año')}</b></span>
+              <span class="empcard__fuerzas">${fuer.map(([k, a]) => `${esc(empAttrName(k))} <b>${Math.round(a.v)}</b>`).join(' · ')}</span>
+            </div>
+            <div class="empcard__learn">
+              <span class="empcard__count">${knowledge.length === 1 ? t('1 aprendizaje') : t('{n} aprendizajes', { n: knowledge.length })}</span>
+              ${chips.map(nid => `<span class="empcard__chip">${esc(t(T.nodes[nid].name))}</span>`).join('')}
+            </div>
+            ${researchRow}
+            ${alerts.length ? `<div class="empcard__alerts">${alerts.map(a => `<span class="empcard__alert">${esc(a)}</span>`).join('')}</div>` : ''}
+            <div class="empcard__actions">
+              <button class="empg-btn" data-open="empleado" data-arg="${roleId}">${t('Ficha')}</button>
+              <button class="empg-btn" data-action="renew-staff" data-arg="${roleId}" ${rinfo && rinfo.renewable ? '' : 'disabled'}>${t('Renovar')}</button>
+              <button class="empg-btn empg-btn--danger" data-action="fire-staff" data-arg="${roleId}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')}</button>
+            </div>
+            <div class="empcf" data-cfbox hidden></div>
+          </div>
+        </article>`;
+      };
+
+      /* Ficha VACANTE: misma geometría atenuada, sin cara — el vacío lo
+         da la ausencia de datos (§B8: la repetición de avatar de la
+         referencia es de mockup, no se copia). CONTRATAR abre la bolsa
+         del puesto en el submodal. */
+      const gridVacant = roleId => {
+        const def = ROLES[roleId];
+        const open = !STAFFDEF.GAME_ROLES.includes(roleId);
+        return `<article class="empcard empcard--vacant" data-role="${roleId}">
+          <span class="empcard__avatar empcard__avatar--vacant"></span>
+          <span class="empcard__tab">${esc(t(def.name))}</span>
+          <div class="empcard__body">
+            <div class="empcard__vacantxt">${t(open ? 'Puesto sin crear — el club no da cobertura a esta función' : 'Puesto vacante — el club no disfruta de sus ventajas')}</div>
+            <div class="empcard__actions">
+              <button class="empg-btn empg-btn--hire" data-open="contratar" data-arg="${roleId}">${t('Contratar')}</button>
+            </div>
+          </div>
+        </article>`;
+      };
+
+      const slots = empGridSlots();
+      const firstVacant = slots.find(id => !(useStaff && s.staff2[id]));
+      /* la síntesis económica que la barra vieja daba de un vistazo — «no
+         esconder complejidad» (doc 10): el coste de la estructura y las
+         jubilaciones cercanas se leen sin abrir ninguna ficha */
       const empCost = useStaff ? Object.values(s.staff2).reduce((a, x) => a + (x ? x.salary : 0), 0) : 0;
       const jubilaciones = useStaff ? Object.values(s.staff2).filter(x => x && x.retireAt - x.age <= 5).length : 0;
-
-      const attrBars = emp => {
-        const top = Object.entries(emp.attrs).sort((a, b) => b[1].v - a[1].v).slice(0, 3);
-        return top.map(([k, a]) => `<div class="emp__attr"><span class="emp__attrk">${esc(attrName(k))}</span>
-          <span class="emp__attrbar"><i style="width:${Math.round(a.v)}%"></i><u style="width:${Math.round(a.pot)}%"></u></span>
-          <b>${Math.round(a.v)}</b><small>${a.pot}</small></div>`).join('');
-      };
-
-      /* Investigación en el árbol de aprendizajes (F1.3 — los cursos del
-         sistema anterior murieron con la migración de F1.2): la formación
-         viva del empleado. Una sola investigación activa con progreso real,
-         cuota y lo ya pagado, pausa visible por fondos y cancelación armada;
-         sin investigar, los fundamentos disponibles de su rol con el
-         presupuesto REAL del profesional (su afinidad ya modula semanas y
-         coste — nunca números genéricos) y los bloqueados compactos con el
-         requisito que falta, para decidir ANTES de invertir. Los nodos
-         compat del oficio de origen no son formación visible: son su oficio.
-         El puesto sin árbol lo dice honesto en vez de esconder la sección. */
-      const researchHtml = (e, emp) => {
-        if (!window.STAFF || !window.STAFFTREE || !L.canStartResearch) return '';
-        const T = window.STAFFTREE;
-        const coef = L.econCoef ? L.econCoef() : 1;
-        const nodos = STAFF.nodesForRole(e.id);
-        let html = `<div class="emp__learn"><div class="emp__learnt">${t('Investigación')}</div>`;
-        const r = emp.research;
-        if (r && T.nodes[r.nodeId]) {
-          const n = T.nodes[r.nodeId];
-          const pct = Math.round((r.totalWeeks - r.leftWeeks) / r.totalWeeks * 100);
-          html += `<div class="empinv empinv--active" data-node="${r.nodeId}">
-            <div class="empinv__info"><b>${esc(t(n.name))}</b>
-              <span>${t('semana {x} de {y}', { x: r.totalWeeks - r.leftWeeks + 1, y: r.totalWeeks })} · ${mMoney1(r.weeklyCost)}/${t('semana')} · ${t('{n} invertidos', { n: mMoney1(r.paid) })}</span>
-              ${r.pausedByFunds ? `<span class="empinv__paused">${t('pausada por falta de fondos')}</span>` : ''}
-            </div>
-            <div class="empinv__bar"><i style="width:${pct}%"></i></div>
-            <button class="btn btn--ghost empinv__cancel" data-action="cancel-research" data-arg="${e.id}">${t('Cancelar')}</button>
-          </div>`;
-        } else if (!nodos.length) {
-          html += `<div class="empinv__empty">${t('sin plan de formación en este puesto')}</div>`;
-        } else {
-          const avail = [], blocked = [];
-          nodos.forEach(n => {
-            const st = STAFF.stateOf(emp, n.id);
-            if (st === 'available') avail.push(n);
-            else if (st === 'blocked') blocked.push(n);
-          });
-          html += avail.map(n => {
-            const q = STAFF.researchQuote(emp, n.id, coef);
-            if (!q) return '';
-            const why = L.canStartResearch(e.id, n.id);
-            const poor = why === 'dinero';
-            return `<div class="empinv" data-node="${n.id}">
-              <div class="empinv__info"><b>${esc(t(n.name))}</b>
-                ${n.desc ? `<span class="empinv__desc">${esc(t(n.desc))}</span>` : ''}
-                <span>${t('{n} semanas', { n: q.weeks })} · ${mMoney1(q.weekly)}/${t('semana')} · ${mMoney1(q.total)} ${t('total')}</span>
-              </div>
-              <div class="empinv__act">
-                <button class="btn btn--ghost" data-action="start-research" data-arg="${e.id}:${n.id}" ${why ? 'disabled' : ''}>${t('Investigar')}</button>
-                ${poor ? `<span class="empinv__why">${t('fondos insuficientes')}</span>` : ''}
-              </div>
-            </div>`;
-          }).join('');
-          html += blocked.map(n => {
-            const k = emp.knowledge || [];
-            const allMiss = ((n.requires && n.requires.all) || []).filter(x => k.indexOf(x) < 0);
-            let reqTxt = '';
-            if (allMiss.length) {
-              const rn = T.nodes[allMiss[0]];
-              reqTxt = t('requiere {name}', { name: rn ? '@' + rn.name : allMiss[0] });
-            } else {
-              const any = (n.requires && n.requires.any) || [];
-              if (any.length && !any.some(x => k.indexOf(x) >= 0)) {
-                const lista = any.map(x => { const rn = T.nodes[x]; return rn ? t(rn.name) : x; }).join(' / ');
-                reqTxt = t('requiere uno de: {lista}', { lista });
-              }
-            }
-            return `<div class="empinv empinv--blocked" data-node="${n.id}">
-              <div class="empinv__info"><b>${esc(t(n.name))}</b>
-                ${reqTxt ? `<span class="empinv__req">${esc(reqTxt)}</span>` : ''}
-              </div>
-            </div>`;
-          }).join('');
-        }
-        const learnt = (emp.knowledge || []).filter(nid => {
-          const n = T.nodes[nid];
-          return n && !n.legacy;
-        });
-        if (learnt.length) {
-          html += `<div class="empinv__done">${learnt.map(nid => {
-            const n = T.nodes[nid];
-            return `<span class="empinv__chip">${esc(t(n.name))}</span>`;
-          }).join('')}</div>`;
-        }
-        return html + '</div>';
-      };
-
-      const cardEmp = (e, emp) => {
-        const def = ROLES[e.id];
-        const spec = def && def.specs[emp.spec];
-        const yearsLeft = emp.retireAt - emp.age;
-        const sev = window.STAFF ? STAFF.severance(emp) : 0;
-        const rinfo = L.staffRenewalInfo ? L.staffRenewalInfo(e.id) : null;
-        const moneyDelta = n => (n >= 0 ? '+' : '-') + mMoney1(Math.abs(n));
-        const renewHtml = rinfo && rinfo.lastYear ? `<div class="emp__renew${rinfo.noRenew ? ' emp__renew--off' : ''}">
-          <div class="emp__renewinfo"><span class="emp__renewtag">${t('Último año')}</span>
-            ${rinfo.noRenew
-              ? `<span class="emp__renewstate">${t('se marchará libre al terminar contrato')}</span>`
-              : `<span class="emp__renewterms">${rinfo.years} ${t('años')} · ${mMoney1(rinfo.salary)}/${t('año')} (${moneyDelta(rinfo.delta)}/${t('año')})</span>`}
+      return {
+        tag: t('Empleados'), title: t('Empleados'),
+        html: `<div class="empg">
+          <div class="empg__grid">${slots.map(id => {
+            const emp = useStaff ? s.staff2[id] : null;
+            return emp ? gridCard(id, emp) : gridVacant(id);
+          }).join('')}</div>
+          <div class="empg-bottom">
+            <button class="empg-pill empg-pill--back" data-action="close-screen">${t('Volver')}</button>
+            <span class="empg-bottom__mid">
+              <span class="empg-bottom__title">${t('Empleados')}</span>
+              <span class="empg-bottom__meta">${t('coste anual')} <b>${mMoney(Math.round(empCost))}</b>${jubilaciones ? ` · <em class="empg-bottom__warn">${t('{n} cerca de jubilarse', { n: jubilaciones })}</em>` : ''}</span>
+            </span>
+            <button class="empg-pill empg-pill--hire" data-action="emp-firstvacancy" ${firstVacant ? '' : 'disabled'}>${t('Contratar')}</button>
           </div>
-          <div class="emp__renewactions">
-            <button class="btn btn--go btn--small" data-action="renew-staff" data-arg="${e.id}">${t('Renovar')}</button>
-            <button class="btn btn--ghost btn--small${rinfo.noRenew ? ' is-on' : ''}" data-action="toggle-norenew-staff" data-arg="${e.id}" aria-pressed="${rinfo.noRenew ? 'true' : 'false'}">${t('No renovar')}</button>
-          </div>
-        </div>` : '';
-        return `<div class="emp">
-          <div class="emp__head"><span class="emp__avatar">${G.portrait({ look: emp.look, photo: staffPhotoFor(emp, e.id) })}</span>
+        </div>`
+      };
+    },
+
+    /* La ficha individual del empleado (submodal de la rejilla): la ficha
+       viva trasplantada de F1.3 — desarrollo completo del profesional con
+       sus características valor/potencial, la investigación del árbol con
+       iniciar/cancelar, la renovación con su vista previa determinista y
+       el despido con confirmación explicada. El visor de árboles en
+       diagrama y las seis pestañas del doc 10 son trabajo de F4: esta
+       superficie NO se rehace aquí, se conserva la que rinde. Los
+       data-arg de las acciones son el ROL (la ranura del staffdef), no el
+       id personal — regla permanente de la línea. */
+    empleado(roleId) {
+      const s = S();
+      const ROLES = window.STAFFDEF ? STAFFDEF.ROLES : {};
+      const def = ROLES[roleId];
+      const emp = window.STAFF && s.staff2 ? s.staff2[roleId] : null;
+      if (!def) return { tag: t('Empleado'), title: t('Empleados'), html: `<p class="note">${t('Puesto desconocido.')}</p>` };
+      if (!emp) return { tag: t('Empleado'), title: def ? t(def.name) : t('Empleados'), html: `<p class="note">${t('El puesto está vacante.')}</p>` };
+      const spec = def.specs[emp.spec];
+      const yearsLeft = emp.retireAt - emp.age;
+      const sev = STAFF.severance(emp);
+      const rinfo = L.staffRenewalInfo ? L.staffRenewalInfo(roleId) : null;
+      const moneyDelta = n => (n >= 0 ? '+' : '-') + mMoney1(Math.abs(n));
+      const renewHtml = rinfo && rinfo.lastYear ? `<div class="emp__renew${rinfo.noRenew ? ' emp__renew--off' : ''}">
+        <div class="emp__renewinfo"><span class="emp__renewtag">${t('Último año')}</span>
+          ${rinfo.noRenew
+            ? `<span class="emp__renewstate">${t('se marchará libre al terminar contrato')}</span>`
+            : `<span class="emp__renewterms">${rinfo.years} ${t('años')} · ${mMoney1(rinfo.salary)}/${t('año')} (${moneyDelta(rinfo.delta)}/${t('año')})</span>`}
+        </div>
+        <div class="emp__renewactions">
+          <button class="btn btn--go btn--small" data-action="renew-staff" data-arg="${roleId}">${t('Renovar')}</button>
+          <button class="btn btn--ghost btn--small${rinfo.noRenew ? ' is-on' : ''}" data-action="toggle-norenew-staff" data-arg="${roleId}" aria-pressed="${rinfo.noRenew ? 'true' : 'false'}">${t('No renovar')}</button>
+        </div>
+      </div>` : '';
+      return {
+        tag: t('Empleado'), title: `${t(def.name)} · ${emp.name}`,
+        html: `<div class="emp">
+          <div class="emp__head"><span class="emp__avatar">${G.portrait({ look: emp.look, photo: staffPhotoFor(emp, roleId) })}</span>
             <div class="emp__id"><div class="emp__name">${esc(emp.name)}</div>
-              <div class="emp__role">${esc(t(e.role))} · ${t('Nivel')} <b>${emp.level}</b>/10</div>
+              <div class="emp__role">${esc(t(def.name))} · ${t('Nivel')} <b>${emp.level}</b>/10</div>
               <div class="emp__meta">${emp.age} ${t('años')} · ${mMoney(emp.salary)}/${t('año')} · ${t('contrato')} ${emp.contractYears} ${t('años')}</div>
             </div>
             ${yearsLeft <= 5 ? `<span class="emp__retire${yearsLeft <= 2 ? ' emp__retire--soon' : ''}">${t(yearsLeft <= 1 ? 'se jubila al final de la próxima temporada' : 'se jubila en {n} temporadas', { n: yearsLeft })}</span>` : ''}
           </div>
           ${spec ? `<div class="emp__spec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
-          <div class="emp__attrs">${attrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>
-          ${researchHtml(e, emp)}
+          <div class="emp__attrs">${empAttrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>
+          ${empResearchHtml(roleId, emp)}
           ${renewHtml}
           <div class="emp__foot">
-            <button class="btn btn--danger" data-action="fire-staff" data-arg="${e.id}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')} · ${mMoney(sev)}</button>
+            <button class="btn btn--danger" data-action="fire-staff" data-arg="${roleId}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')} · ${mMoney(sev)}</button>
           </div>
-        </div>`;
+          <div class="empcf" data-cfbox hidden></div>
+        </div>`
       };
+    },
 
-      const cardVacant = e => {
-        const cands = L.staffMarket(e.id);
-        return `<div class="emp emp--vacant">
-          <div class="emp__head"><span class="emp__avatar emp__avatar--vacant"></span>
-            <div class="emp__id"><div class="emp__name">${esc(t(e.role))}</div>
-              <div class="emp__role emp__vacantxt">${t(e.open ? 'Puesto sin crear — el club no da cobertura a esta función' : 'Puesto vacante — el club no disfruta de sus ventajas')}</div>
-            </div>
-          </div>
-          <div class="emp__cands">${cands.map((c, i) => {
-            const def = ROLES[e.id];
-            const spec = def && def.specs[c.spec];
-            const costeFirma = Math.round(c.salary * 0.5 * 10) / 10;
-            const best = Object.entries(c.attrs).sort((a, b) => b[1].v - a[1].v)[0];
-            const cface = c.look ? `<span class="empcand__avatar">${G.portrait({ look: c.look, photo: staffPhotoFor(c, e.id) })}</span>` : '';
-            return `<div class="empcand${c.tag === 'elite' ? ' empcand--elite' : ''}">
-              <div class="empcand__top">${cface}<b>${esc(c.name)}</b><span>${c.age} ${t('años')}</span></div>
-              <div class="empcand__row">${t('Nivel')} <b>${c.level}</b>/10 · ${spec ? esc(t(spec.name)) : ''}${c.tag === 'elite' ? ' · ' + t('Élite') : ''}</div>
-              <div class="empcand__row">${esc(attrName(best[0]))} ${Math.round(best[1].v)}/${best[1].pot}</div>
-              <div class="empcand__row">${mMoney(c.salary)}/${t('año')}</div>
-              <button class="btn" data-action="hire-staff" data-arg="${e.id}:${i}" ${costeFirma > s.money ? 'disabled' : ''}>${t('Fichar')} · ${mMoney(costeFirma)}</button>
-            </div>`;
-          }).join('')}</div>
+    /* La bolsa de empleo de un puesto (submodal de la vacante): los tres
+       candidatos reales de S.staffMarket con su especialidad, mejor
+       característica y precio. FICHAR pide confirmación armada con la
+       verdad de la operación — coste total y efectos que se ganan — antes
+       de consumirla; al fichar, la bolsa queda consumida y el submodal se
+       cierra solo: la rejilla ya muestra al profesional en su puesto. */
+    contratar(roleId) {
+      const s = S();
+      const ROLES = window.STAFFDEF ? STAFFDEF.ROLES : {};
+      const def = ROLES[roleId];
+      if (!def) return { tag: t('Contratar'), title: t('Empleados'), html: `<p class="note">${t('Puesto desconocido.')}</p>` };
+      if (window.STAFF && s.staff2 && s.staff2[roleId]) {
+        return { tag: t('Contratar'), title: t(def.name), html: `<p class="note">${t('El puesto ya está ocupado.')}</p>` };
+      }
+      const cands = L.staffMarket(roleId);
+      const rows = cands.map((c, i) => {
+        const spec = def.specs[c.spec];
+        const costeFirma = Math.round(c.salary * 0.5 * 10) / 10;
+        const best = Object.entries(c.attrs).sort((a, b) => b[1].v - a[1].v)[0];
+        const cface = c.look ? `<span class="empcand__avatar">${G.portrait({ look: c.look, photo: staffPhotoFor(c, roleId) })}</span>` : '';
+        return `<div class="empcand${c.tag === 'elite' ? ' empcand--elite' : ''}">
+          <div class="empcand__top">${cface}<b>${esc(c.name)}</b><span>${c.age} ${t('años')}</span></div>
+          <div class="empcand__row">${t('Nivel')} <b>${c.level}</b>/10 · ${spec ? esc(t(spec.name)) : ''}${c.tag === 'elite' ? ' · ' + t('Élite') : ''}</div>
+          <div class="empcand__row">${esc(empAttrName(best[0]))} ${Math.round(best[1].v)}/${best[1].pot}</div>
+          <div class="empcand__row">${mMoney(c.salary)}/${t('año')}</div>
+          <button class="btn" data-action="hire-staff" data-arg="${roleId}:${i}" ${costeFirma > s.money ? 'disabled' : ''}>${t('Fichar')} · ${mMoney(costeFirma)}</button>
+          <div class="empcf" data-cfbox hidden></div>
         </div>`;
-      };
-
-      const sections = deptOrder.filter(d => byDept[d]).map(d => `
-        <div class="empdept"><div class="empdept__name">${esc(t(DEPTS[d] || d))}</div>
-          ${byDept[d].map(e => {
-            const emp = useStaff ? s.staff2[e.id] : null;
-            return emp ? cardEmp(e, emp) : cardVacant(e);
-          }).join('')}
-        </div>`).join('');
-
+      }).join('');
       return {
-        tag: t('Empleados'), title: t('Cuerpo técnico y empleados'),
-        html: `<div class="empbar"><span>${useStaff ? Object.values(s.staff2).filter(Boolean).length : 0} ${t('empleados')}</span>
-            <span>${t('coste anual')} <b>${mMoney(Math.round(empCost))}</b></span>
-            ${jubilaciones ? `<span class="empbar__warn">${t('{n} cerca de jubilarse', { n: jubilaciones })}</span>` : ''}
-          </div>
-          <p class="note">${t('Los profesionales del club aprenden trabajando: sus características crecen con las semanas hacia su potencial, y sus ventajas desaparecen si se marchan.')}</p>
-          ${sections}`
+        tag: t('Contratar'), title: t(def.name),
+        html: `<p class="note">${t('Tres profesionales libres esperan una llamada. La firma cuesta media año de contrato y el puesto no se puede cubrir dos veces.')}</p>
+          <div class="emp__cands">${rows}</div>`
       };
     },
 
@@ -3942,12 +4235,57 @@
       }
       refresh(); renderAll();
     },
-    'renew-staff'(id) { if (L.renewStaff(id)) Sound.save(); refresh(); renderAll(); },
+    /* Confirmaciones previas de la prueba 13 del doc 12 (F2 — salda la
+       deuda documentada en F1.5: el despido se consumía en un clic sin
+       superficie honesta donde anunciar lo que se pierde). El patrón es
+       el armado de doble activación que F1.3 usa en «Cancelar
+       investigación» — primer clic arma, segundo confirma, se desarma al
+       salir — extendido con el panel de la verdad dentro de la propia
+       tarjeta: el despido es irreversible y el texto de un botón no basta
+       para explicar coste, efectos que se pierden e investigación que
+       muere. La familia fire/renew/hire se desarma cruzada: solo una
+       decisión de personal puede estar armada a la vez. El armado muere
+       con cualquier re-render, como el de cancelar investigación. */
+    'renew-staff'(id, el) {
+      if (el && !el.classList.contains('is-armed')) {
+        empArmExplain(el, empRenewExplainHtml(id), t('Confirmar renovación'));
+        Sound.click();
+        return;
+      }
+      if (L.renewStaff(id)) Sound.save(); refresh(); renderAll();
+    },
     'toggle-norenew-staff'(id) { if (L.toggleStaffNoRenew(id) !== null) Sound.click(); refresh(); renderAll(); },
-    'fire-staff'(id) { if (L.fireStaff(id)) Sound.save(); refresh(); renderAll(); },
-    'hire-staff'(arg) {
+    'fire-staff'(id, el) {
+      if (el && !el.classList.contains('is-armed')) {
+        empArmExplain(el, empFireExplainHtml(id), t('Confirmar despido'));
+        Sound.click();
+        return;
+      }
+      if (L.fireStaff(id)) Sound.save(); refresh(); renderAll();
+    },
+    'hire-staff'(arg, el) {
       const [role, idx] = arg.split(':');
-      if (L.hireStaff(role, +idx)) Sound.save(); refresh(); renderAll();
+      if (el && !el.classList.contains('is-armed')) {
+        empArmExplain(el, empHireExplainHtml(role, +idx), t('Confirmar fichaje'));
+        Sound.click();
+        return;
+      }
+      if (L.hireStaff(role, +idx)) {
+        Sound.save();
+        /* la bolsa del puesto queda consumida al fichar: el submodal se
+           cierra solo y la rejilla ya muestra al profesional en su
+           puesto — quedarse en la bolsa vacía sería mentir el estado. */
+        if (current === 'contratar') closeModal();
+      }
+      refresh(); renderAll();
+    },
+    /* CONTRATAR de la barra inferior: abre la bolsa de la primera vacante
+       en el orden de la rejilla (adaptación documentada — la acción más
+       útil: un clic menos que buscar la tarjeta). */
+    'emp-firstvacancy'() {
+      const s = S();
+      const first = empGridSlots().find(rid => !(window.STAFF && s.staff2 && s.staff2[rid]));
+      if (first) { Sound.click(); open('contratar', first); }
     },
     /* Investigación en el árbol de aprendizajes (F1.3): iniciar es directo
        (la cuota semanal se cobra sola en la semana de la liga); cancelar usa

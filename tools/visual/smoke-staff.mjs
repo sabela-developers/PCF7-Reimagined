@@ -1,12 +1,17 @@
 /* Verificación end-to-end del SISTEMA DE EMPLEADOS (F1, 2026-12-10):
    las ocho profesiones+nueve roles son personas con talento, especialidad y
-   fecha de jubilación; la pantalla por departamentos muestra ficha completa,
-   despedir con indemnización y mercado de 3 candidatos en vacante; los fx
+   fecha de jubilación; la pantalla-rejilla muestra las fichas con acciones,
+   despedir/fichar exigen confirmación armada que explica antes de consumir
+   y la bolsa de 3 candidatos vive en el submodal de la vacante; los fx
    vivos reaccionan a la plantilla.
    REPARADO F1.4 (2026-12-16): la cirugía de cobertura de ojeo se hace sobre
    knowledge (el árbol gobierna los efectos desde F1.2 — spec solo vive como
    ancla de migración) y las tarjetas de entrenamiento/enfermería se leen en
    el iframe alipro de la familia unificada (trasplante ajeno 35c16ac).
+   ADAPTADO F2 (2026-12-16): empleados es pantalla-rejilla en SCREEN_VIEWS
+   (la ficha completa con barras de atributos y especialidad vive en el
+   submodal individual), el despido/fichaje se arma en el primer clic y se
+   ejecuta en el segundo, y el mercado de la vacante se abre con CONTRATAR.
    Uso: node tools/visual/smoke-staff.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -81,18 +86,29 @@ const navEmp = page.locator('[data-nav="empleados"], .row', { hasText: /Empleado
 if (await navEmp.count()) await navEmp.click(); else errors.push('no se encontró la navegación a empleados');
 await page.waitForTimeout(900);
 const pantalla = await page.evaluate(() => ({
-  depts: document.querySelectorAll('.empdept').length,
-  emps: document.querySelectorAll('.emp').length,
-  attrs: document.querySelectorAll('.emp__attrbar').length,
-  specs: document.querySelectorAll('.emp__spec').length,
-  despidos: document.querySelectorAll('[data-action="fire-staff"]').length,
-  barra: !!document.querySelector('.empbar'),
+  esPantalla: !document.querySelector('#screen').hidden && !!document.querySelector('#scr-body .empg'),
+  emps: document.querySelectorAll('.empcard:not(.empcard--vacant)').length,
+  despidos: document.querySelectorAll('#scr-body [data-action="fire-staff"]').length,
+  fichas: document.querySelectorAll('#scr-body [data-open="empleado"]').length,
 }));
-check(pantalla.depts >= 5, `departamentos visibles: ${pantalla.depts}`);
-check(pantalla.emps >= 9, `tarjetas de empleado: ${pantalla.emps}`);
-check(pantalla.attrs >= 20, `barras de atributos pintadas: ${pantalla.attrs}`);
-check(pantalla.specs >= 9, `especialidades mostradas: ${pantalla.specs}`);
+check(pantalla.esPantalla, 'empleados es pantalla-rejilla en SCREEN_VIEWS');
+check(pantalla.emps >= 9, `fichas ocupadas en la rejilla: ${pantalla.emps}`);
 check(pantalla.despidos >= 9, `botones de despido: ${pantalla.despidos}`);
+check(pantalla.fichas >= 9, `accesos a la ficha individual: ${pantalla.fichas}`);
+/* la ficha completa (barras de atributos, especialidad) vive en el submodal
+   individual trasplantado de F1.3 — se verifica abriéndola de verdad */
+await page.locator('.empcard[data-role="preparador"] [data-open="empleado"]').first().click();
+await page.waitForTimeout(800);
+const fichaInd = await page.evaluate(() => ({
+  modal: !document.querySelector('#modal').hidden,
+  attrs: document.querySelectorAll('#modal-body .emp__attrbar').length,
+  specs: document.querySelectorAll('#modal-body .emp__spec').length,
+}));
+check(fichaInd.modal, 'la ficha individual se abre como submodal');
+check(fichaInd.attrs >= 2, `barras de atributos pintadas en la ficha: ${fichaInd.attrs}`);
+check(fichaInd.specs >= 1, `especialidad mostrada en la ficha: ${fichaInd.specs}`);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(600);
 await page.screenshot({ path: outDir + '/staff-pantalla.png' });
 
 /* 3) despedir: fx caen, indemnización se cobra, aparece el mercado */
@@ -100,8 +116,16 @@ const antes = await page.evaluate(() => {
   const s = PCF.league.state;
   return { money: s.money, fxPrep: STAFF.fxOf(s.staff2).form || 0, n: Object.keys(s.staff2).length };
 });
-const btnFire = page.locator('[data-action="fire-staff"][data-arg="preparador"]').first();
+const btnFire = page.locator('.empcard[data-role="preparador"] [data-action="fire-staff"]').first();
 if (await btnFire.count()) {
+  /* F2: el primer clic arma la confirmación explicada; el segundo consume */
+  await btnFire.click();
+  await page.waitForTimeout(500);
+  const armado = await page.evaluate(() => ({
+    armed: !!document.querySelector('.empcard[data-role="preparador"] [data-action="fire-staff"].is-armed'),
+    vivo: !!PCF.league.state.staff2.preparador,
+  }));
+  check(armado.armed && armado.vivo, 'el despido se arma sin consumirse en el primer clic');
   await btnFire.click();
   await page.waitForTimeout(800);
 } else errors.push('botón despedir preparador no encontrado');
@@ -110,22 +134,28 @@ const despues = await page.evaluate(() => {
   return {
     money: s.money, fxPrep: STAFF.fxOf(s.staff2).form || 0,
     prepVivo: !!s.staff2.preparador,
-    /* empleados F3.1: los 4 puestos sin crear de la bolsa muestran siempre
-       su mercado — la vacante del preparador se mide acotada por rol */
-    cands: document.querySelectorAll('[data-action="hire-staff"][data-arg^="preparador:"]').length,
-    ficharBtns: document.querySelectorAll('[data-action="hire-staff"][data-arg^="preparador:"]').length,
+    vacante: !!document.querySelector('.empcard--vacant[data-role="preparador"]'),
   };
 });
 check(!despues.prepVivo, 'preparador despedido ya no está en la plantilla');
 check(despues.fxPrep === 0, `fx de forma cae a 0 sin preparador: ${despues.fxPrep} (antes ${antes.fxPrep})`);
 check(despues.money < antes.money, `indemnización cobrada: ${antes.money} -> ${despues.money}`);
-check(despues.cands === 3, `mercado con 3 candidatos: ${despues.cands}`);
-check(despues.ficharBtns === 3, `botones fichar: ${despues.ficharBtns}`);
+check(despues.vacante, 'la ficha del preparador pasa a vacante en la rejilla');
+/* F2: la bolsa de la vacante se abre con CONTRATAR (submodal de 3 candidatos) */
+await page.locator('.empcard--vacant[data-role="preparador"] [data-open="contratar"]').first().click();
+await page.waitForTimeout(800);
+const bolsa = await page.evaluate(() => ({
+  cands: document.querySelectorAll('#modal-body [data-action="hire-staff"][data-arg^="preparador:"]').length,
+  modal: !document.querySelector('#modal').hidden,
+}));
+check(bolsa.modal && bolsa.cands === 3, `mercado con 3 candidatos en la bolsa: ${bolsa.cands}`);
 await page.screenshot({ path: outDir + '/staff-mercado.png' });
 
-/* 4) fichar al primer candidato devuelve al preparador vivo */
-const btnHire = page.locator('[data-action="hire-staff"][data-arg="preparador:0"]').first();
+/* 4) fichar al primer candidato devuelve al preparador vivo (armado doble) */
+const btnHire = page.locator('#modal-body [data-action="hire-staff"][data-arg="preparador:0"]').first();
 if (await btnHire.count()) {
+  await btnHire.click();
+  await page.waitForTimeout(400);
   await btnHire.click();
   await page.waitForTimeout(800);
 } else errors.push('botón fichar no encontrado');
@@ -160,10 +190,13 @@ console.log('tira:', strip.join(' | '));
    muestra .clinic__subtitle con el médico real. La verificación es la misma
    de siempre (persona real, multiplicadora employee-driven) leída en el
    documento del iframe, que es donde el usuario la ve. */
+/* F2: empleados es pantalla — el cierre antes de navegar tiene que soltar
+   tanto el modal como la pantalla, o el desk queda tapado */
 for (let i = 0; i < 4; i++) {
   const cerrado = await page.evaluate(() => {
     const md = document.querySelector('#modal');
-    return !md || md.hidden;
+    const sc = document.querySelector('#screen');
+    return (!md || md.hidden) && (!sc || sc.hidden);
   });
   if (cerrado) break;
   await page.keyboard.press('Escape');
@@ -347,23 +380,44 @@ await page.evaluate(() => {
   s.staff2.ojeador.knowledge = [STAFFTREE.legacyMap['ojeador.coordinador']];
   s.staff2.ojeador.attrs.organizacion.v = 90;
 });
+/* F2: empleados es pantalla y la ficha un submodal apilado — antes de
+   navegar hay que soltar las dos capas o el acceso del desk no es visible */
+const cerrarCapas = async () => {
+  for (let i = 0; i < 4; i++) {
+    const limpio = await page.evaluate(() => {
+      const sc = document.querySelector('#screen');
+      const md = document.querySelector('#modal');
+      return (!sc || sc.hidden) && (!md || md.hidden);
+    });
+    if (limpio) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(450);
+  }
+};
 const abrirEmpleados = async () => {
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(500);
+  await cerrarCapas();
   await page.locator('[data-nav="empleados"], .row', { hasText: /Empleados|empleados/ }).first().click();
   await page.waitForTimeout(900);
 };
 await abrirEmpleados();
-const btnFireOj = page.locator('[data-action="fire-staff"][data-arg="ojeador"]').first();
-if (await btnFireOj.count()) { await btnFireOj.click(); await page.waitForTimeout(800); }
+const btnFireOj = page.locator('.empcard[data-role="ojeador"] [data-action="fire-staff"]').first();
+if (await btnFireOj.count()) {
+  await btnFireOj.click(); await page.waitForTimeout(350);
+  await btnFireOj.click(); await page.waitForTimeout(800);
+}
 else errors.push('botón despedir ojeador no encontrado');
 await reclickFichar();
 const sinOjeador = await medirMercado();
 check(sinOjeador.domScouted === 0, `ojeador despedido: la cobertura muere (scouted=${sinOjeador.domScouted})`);
 check(sinOjeador.domItems === mercadoInfo.base, `ojeador despedido: la agenda vuelve a la base (${sinOjeador.domItems})`);
 await abrirEmpleados();
-const btnHireOj = page.locator('[data-action="hire-staff"][data-arg="ojeador:0"]').first();
-if (await btnHireOj.count()) { await btnHireOj.click(); await page.waitForTimeout(800); }
+await page.locator('.empcard--vacant[data-role="ojeador"] [data-open="contratar"]').first().click();
+await page.waitForTimeout(700);
+const btnHireOj = page.locator('#modal-body [data-action="hire-staff"][data-arg="ojeador:0"]').first();
+if (await btnHireOj.count()) {
+  await btnHireOj.click(); await page.waitForTimeout(350);
+  await btnHireOj.click(); await page.waitForTimeout(800);
+}
 else errors.push('botón fichar ojeador no encontrado');
 await page.evaluate(() => {
   const o = PCF.league.state.staff2.ojeador;

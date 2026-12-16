@@ -67,11 +67,26 @@ await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
 await page.waitForTimeout(1200);
 
 /* ---------- utilidades ---------- */
+/* F2: empleados es pantalla-rejilla; la superficie de investigación vive en
+   el submodal de la ficha individual — la apertura de trabajo es pantalla +
+   ficha del secretario (el empleado de casi todas las cirugías del harness) */
 const abrirEmpleados = async () => {
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(450);
+  /* F2: dos capas apiladas (submodal sobre pantalla) — se sueltan las dos
+     antes de navegar o el acceso del desk no es visible */
+  for (let i = 0; i < 4; i++) {
+    const limpio = await page.evaluate(() => {
+      const sc = document.querySelector('#screen');
+      const md = document.querySelector('#modal');
+      return (!sc || sc.hidden) && (!md || md.hidden);
+    });
+    if (limpio) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(450);
+  }
   await page.locator('[data-open="empleados"]:visible').first().click();
   await page.waitForTimeout(900);
+  await page.locator('.empcard[data-role="secretario"] [data-open="empleado"]').first().click();
+  await page.waitForTimeout(700);
 };
 /* Avanza la simulación real hasta completar UNA jornada de liga (las cuotas
    de investigación se cobran en trainWeek, que solo corre en jornada de
@@ -173,12 +188,23 @@ check(trasInicio.noticia, 'B) falta la noticia de inicio de investigación');
 check(trasInicio.activoUi === 1, `B) la ficha no muestra la investigación activa: ${trasInicio.activoUi}`);
 const botonesSecretario = await page.evaluate(() => ({
   operativos: Array.from(document.querySelectorAll('[data-action="start-research"][data-arg^="secretario:"]')).filter(b => !b.disabled).length,
-  ojeadorOperativos: Array.from(document.querySelectorAll('[data-action="start-research"][data-arg^="ojeador:"]')).filter(b => !b.disabled).length,
 }));
 check(botonesSecretario.operativos === 0,
   `B) quedan ${botonesSecretario.operativos} botones Investigar operativos en el secretario con una activa`);
-check(botonesSecretario.ojeadorOperativos >= 1,
+/* la invariante es por empleado, no global: la ficha del ojeador (submodal
+   propio) conserva sus botones Investigar operativos */
+await page.keyboard.press('Escape');
+await page.waitForTimeout(500);
+await page.locator('.empcard[data-role="ojeador"] [data-open="empleado"]').first().click();
+await page.waitForTimeout(700);
+const ojeadorOperativos = await page.evaluate(() =>
+  Array.from(document.querySelectorAll('#modal-body [data-action="start-research"][data-arg^="ojeador:"]')).filter(b => !b.disabled).length);
+check(ojeadorOperativos >= 1,
   'B) la invariante es por empleado: el ojeador debería conservar sus botones Investigar');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.locator('.empcard[data-role="secretario"] [data-open="empleado"]').first().click();
+await page.waitForTimeout(700);
 const rechazo = await page.evaluate(() => {
   const emp = PCF.league.state.staff2.secretario;
   const antes = emp.research && emp.research.nodeId;
@@ -329,9 +355,8 @@ check(completado0 && Math.abs(completado.totalAsentado - completado0.costTotal) 
   `E) lo asentado total (${completado.totalAsentado}) no es exactamente costTotal (${completado0 && completado0.costTotal}) — la última cuota no ajustó al céntimo`);
 await abrirEmpleados();
 const uiCompletado = await page.evaluate(() => {
-  const cards = Array.from(document.querySelectorAll('.emp'));
-  const sec = cards.find(c => c.querySelector('[data-action="fire-staff"][data-arg="secretario"]'));
-  if (!sec) return null;
+  const sec = document.querySelector('#modal-body');
+  if (!sec || document.querySelector('#modal').hidden) return null;
   return {
     chips: Array.from(sec.querySelectorAll('.empinv__done .empinv__chip')).map(x => x.textContent.trim()),
     activos: sec.querySelectorAll('.empinv--active').length,
