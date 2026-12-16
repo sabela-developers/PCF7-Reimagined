@@ -15,54 +15,13 @@
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  /* Qué característica alimenta cada efecto (tabla explícita). */
-  const FX_ATTR = {
-    informes_rapidos: 'investigacion', mejores_condiciones: 'negociacion',
-    informes_precisos: 'analisis', hallazgos: 'descubrimiento',
-    info_rival: 'observacion', entreno_plus: 'entrenamiento',
-    moral_plus: 'motivacion', variantes: 'asistencia_tactica',
-    lesiones_precisas: 'diagnostico', gestion_medica: 'evaluacion',
-    menos_lesiones: 'prevencion', musculares_cortas: 'seguimiento',
-    gastos_menores: 'control_gastos', inversiones_rentables: 'inversiones',
-    credito_mejor: 'financiacion', prevision: 'planificacion',
-    red_eficiente: 'organizacion', mercado_raro: 'deteccion',
-    jovenes_mercado: 'evaluacion', medias_precisas: 'evaluacion',
-    resistencia_plus: 'resistencia', fuerza_plus: 'fuerza',
-    velocidad_plus: 'velocidad', forma_recupera: 'recuperacion',
-    fisico_equilibrado: 'resistencia',
-    fichajes_mas_baratos: 'negociacion', alertas_plantilla: 'planificacion',
-    coherencia: 'evaluacion',
-    estadio_mejor: 'organizacion', mantenimiento_barato: 'recursos', obras_eficientes: 'planificacion',
-    /* hornada F3.1: porteros, analista de rivales, coordinador de inferiores
-       y entrenador juvenil */
-    por_reflejos: 'reflejos', por_aereo: 'juego_aereo', por_colocacion: 'colocacion',
-    por_pies: 'tecnica', debilidades_rival: 'debilidades',
-    coord_tecnica: 'organizacion', coord_equipos: 'organizacion', coord_seguimiento: 'seguimiento_juvenil',
-    juv_tecnica: 'tecnica', juv_tactica: 'tactica', juv_fisica: 'desarrollo', juv_equilibrada: 'desarrollo',
-    /* hornada F3.2: cuerpo médico. fisio_avanzada comparte rehabilitacion con
-       fisio_articular (en empate de potencial manda el orden de tuplas — sesgo
-       inmaterial documentado en el plan); prevencion del fisio y
-       readaptacion/recuperacion_funcional del rehabilitador alimentan solo el
-       nivel, como interpretacion/informes del analista */
-    fisio_rapida: 'recuperacion', fisio_muscular: 'tratamiento',
-    fisio_articular: 'rehabilitacion', fisio_avanzada: 'rehabilitacion',
-    graves_menores: 'rehabilitacion', articular_plus: 'seguimiento',
-    /* hornada F3.3: scouting nacional */
-    sc_primera: 'conocimiento', sc_inferiores: 'deteccion',
-    sc_promesas: 'evaluacion_potencial', sc_veteranos: 'evaluacion_tecnica',
-    /* hornada F3.4: scouting internacional — europa es el mercado de
-       conocimiento directo, Sudamérica la tierra de las oportunidades,
-       África la red de investigación profunda y Asia la evaluación fina */
-    sc_europa: 'conocimiento_int', sc_sudamerica: 'oportunidades',
-    sc_africa: 'investigacion', sc_asia: 'evaluacion',
-    /* hornada F3.5: scouting juvenil — cobertura por deteccion, lectura del
-       filial por evaluacion_potencial (compartida con el nacional) y lectura
-       de mercado por proyeccion; habilidades alimenta solo el nivel */
-    cantera_desconocidos: 'deteccion', potencial_preciso: 'evaluacion_potencial',
-    potencial_mercado: 'proyeccion'
-  };
+  /* Qué característica alimenta cada efecto: la tabla vive en el catálogo
+     del árbol (stafftree.js, cargado antes) desde F1 — es dato de diseño,
+     y los nodos compat de migración escalan sobre exactamente la misma
+     característica para preservar el efecto bit a bit. */
+  const FX_ATTR = () => (window.STAFFTREE ? window.STAFFTREE.FX_ATTR : {});
   function attrOfFx(fx, def) {
-    return FX_ATTR[fx] || def.attrs[0];
+    return FX_ATTR()[fx] || def.attrs[0];
   }
 
   /* ---------- generación de individuos ----------
@@ -290,8 +249,10 @@
     return clamp((teamAvg - 60) / 30, 0.1, 0.95);
   }
 
-  /* Los 9 roles que el juego usa hoy (data.js). F1 = uno por rol. */
-  const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
+  /* Los 9 roles que el juego usa hoy (data.js): la lista vive en el
+     catálogo (STAFFDEF.GAME_ROLES) desde F1 del árbol — aquí se reexporta
+     para no romper consumidores. */
+  const GAME_ROLES = (DEF().GAME_ROLES || []).slice();
 
   /* migrateOrInit: si el save no tiene staff2, genera la plantilla inicial
      de empleados con calidad según el club. Vale para partidas nuevas y para
@@ -367,4 +328,12 @@
     activeCourse: activeCourse, canEnroll: canEnroll, enroll: enroll,
     coursesForRole: coursesForRole, courseAttrsFor: courseAttrsFor, courseBoost: courseBoost
   };
+
+  /* El catálogo del árbol se valida al arrancar (y en tests): si una
+     edición futura rompe referencias, ciclos o consumidores, el error sale
+     en consola en cuanto carga el motor — nunca en silencio. */
+  if (window.STAFFTREE) {
+    const errsCat = window.STAFFTREE.validate(window.STAFFDEF);
+    if (errsCat.length) console.error('STAFFTREE inválido:\n- ' + errsCat.join('\n- '));
+  }
 })();

@@ -403,5 +403,10 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     formacion_elite: { name: 'Formación de élite', attrs: ['*'], weeks: 24, cost: 75, tier: 'elite', minLevel: 7 }
   };
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS };
+  /* Los 9 roles que el juego usa como estructura base del club (los de
+     data.js). Es dato de catálogo desde F1 del árbol de aprendizajes: lo
+     consultan la generación de compat de stafftree.js y el motor staff.js. */
+  const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
+
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES };
 })();

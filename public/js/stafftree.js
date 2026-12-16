@@ -1,0 +1,412 @@
+/* =========================================================================
+   STAFFTREE — catálogo del árbol de aprendizajes de empleados (línea
+   «sistema de empleados con árbol de aprendizajes», F1 2026-12-16; contrato
+   en docs/PENDIENTE-EMPLEADOS §E1). Estático, versionado y separado del
+   save: el estado vivo (knowledge/research/history) viaja en el empleado.
+
+   Contenido del catálogo en F1:
+   · FX_ATTR — qué característica alimenta cada efecto (es dato de diseño;
+     staff.js lo consume de aquí, no hay copia duplicada).
+   · CONSUMER_OF_FX — el consumidor real de cada fx cableado (tabla B3 del
+     documento: verificado línea a línea en league.js). Un fx sin entrada
+     aquí es HUÉRFANO: no genera nodo compat ni puede aparecer en effects.
+   · Capa 1 — nodos compat `legacy.<role>.<spec>`: generados PROGRAMÁTICAMENTE
+     desde STAFFDEF para cada rol activo/open y cada spec con consumidor,
+     con el mismo fx key, scaling legacyAttr sobre la misma característica
+     y magnitud 1.0. Son el puente bit a bit de la migración effect-neutral.
+     No se ofrecen para investigar: solo existen como legado migrado.
+   · Primeros nodos reales investigables (tier fundamentos) de los tres
+     roles piloto de F1: secretario, fisioterapeuta y ojeador. Reusan fx
+     keys ya cableados — ningún nodo existe sin consumidor real.
+   · validate(): referencias, ciclos, exclusividades, effects con consumer/
+     capGroup conocidos. Lo ejecutan los tests (tests/staffTree.test.ts) y
+     staff.js al arrancar.
+   ========================================================================= */
+(function () {
+  /* Qué característica alimenta cada efecto (tabla explícita). Vive aquí
+     desde F1: es dato de catálogo — la misma tabla que alimentaba el fxOf
+     del sistema anterior, necesaria para que los nodos compat escalen sobre
+     EXACTAMENTE la misma característica (preservación bit a bit). */
+  const FX_ATTR = {
+    informes_rapidos: 'investigacion', mejores_condiciones: 'negociacion',
+    informes_precisos: 'analisis', hallazgos: 'descubrimiento',
+    info_rival: 'observacion', entreno_plus: 'entrenamiento',
+    moral_plus: 'motivacion', variantes: 'asistencia_tactica',
+    lesiones_precisas: 'diagnostico', gestion_medica: 'evaluacion',
+    menos_lesiones: 'prevencion', musculares_cortas: 'seguimiento',
+    gastos_menores: 'control_gastos', inversiones_rentables: 'inversiones',
+    credito_mejor: 'financiacion', prevision: 'planificacion',
+    red_eficiente: 'organizacion', mercado_raro: 'deteccion',
+    jovenes_mercado: 'evaluacion', medias_precisas: 'evaluacion',
+    resistencia_plus: 'resistencia', fuerza_plus: 'fuerza',
+    velocidad_plus: 'velocidad', forma_recupera: 'recuperacion',
+    fisico_equilibrado: 'resistencia',
+    fichajes_mas_baratos: 'negociacion', alertas_plantilla: 'planificacion',
+    coherencia: 'evaluacion',
+    estadio_mejor: 'organizacion', mantenimiento_barato: 'recursos', obras_eficientes: 'planificacion',
+    por_reflejos: 'reflejos', por_aereo: 'juego_aereo', por_colocacion: 'colocacion',
+    por_pies: 'tecnica', debilidades_rival: 'debilidades',
+    coord_tecnica: 'organizacion', coord_equipos: 'organizacion', coord_seguimiento: 'seguimiento_juvenil',
+    juv_tecnica: 'tecnica', juv_tactica: 'tactica', juv_fisica: 'desarrollo', juv_equilibrada: 'desarrollo',
+    fisio_rapida: 'recuperacion', fisio_muscular: 'tratamiento',
+    fisio_articular: 'rehabilitacion', fisio_avanzada: 'rehabilitacion',
+    graves_menores: 'rehabilitacion', articular_plus: 'seguimiento',
+    sc_primera: 'conocimiento', sc_inferiores: 'deteccion',
+    sc_promesas: 'evaluacion_potencial', sc_veteranos: 'evaluacion_tecnica',
+    sc_europa: 'conocimiento_int', sc_sudamerica: 'oportunidades',
+    sc_africa: 'investigacion', sc_asia: 'evaluacion',
+    cantera_desconocidos: 'deteccion', potencial_preciso: 'evaluacion_potencial',
+    potencial_mercado: 'proyeccion'
+  };
+
+  /* El consumidor REAL de cada fx cableado (docs/PENDIENTE-EMPLEADOS §B3,
+     verificado línea a línea en league.js). Los nombres son las funciones
+     reales del motor que leen el efecto — el contrato conceptual del doc 01
+     mapeado al repositorio. Un fx sin entrada aquí es huérfano: el sistema
+     anterior lo producía pero nada lo consumía, así que la migración lo
+     documenta en legacy.untranslated en vez de inventarle efecto. */
+  const CONSUMER_OF_FX = {
+    fichajes_mas_baratos: 'transferPrice',
+    mejores_condiciones: 'transferPrice',
+    red_eficiente: 'visibleTransfers', jovenes_mercado: 'visibleTransfers',
+    mercado_raro: 'visibleTransfers', hallazgos: 'visibleTransfers',
+    sc_primera: 'visibleTransfers', sc_inferiores: 'visibleTransfers',
+    sc_promesas: 'visibleTransfers', sc_veteranos: 'visibleTransfers',
+    sc_europa: 'visibleTransfers', sc_sudamerica: 'visibleTransfers',
+    sc_africa: 'visibleTransfers', sc_asia: 'visibleTransfers',
+    cantera_desconocidos: 'visibleTransfers',
+    medias_precisas: 'scoutSpread', informes_precisos: 'scoutSpread',
+    informes_rapidos: 'scoutSpread',
+    potencial_mercado: 'potReadEntry', potencial_preciso: 'potReadYouth',
+    debilidades_rival: 'rivalSpread', info_rival: 'rivalSpread',
+    por_reflejos: 'trainWeek', por_aereo: 'trainWeek',
+    por_colocacion: 'trainWeek', por_pies: 'trainWeek',
+    filial_evolucion: 'trainWeek',
+    coord_tecnica: 'trainWeek', coord_equipos: 'trainWeek', coord_seguimiento: 'trainWeek',
+    juv_tecnica: 'promote', juv_tactica: 'promote',
+    juv_fisica: 'promote', juv_equilibrada: 'promote',
+    fisio_rapida: 'scopedRecovery', fisio_muscular: 'scopedRecovery',
+    fisio_articular: 'scopedRecovery', fisio_avanzada: 'scopedRecovery',
+    graves_menores: 'scopedRecovery', articular_plus: 'scopedRecovery',
+    gastos_menores: 'weeklyWages',
+    obras_eficientes: 'buyUpgrade'
+  };
+
+  /* Consumidores conocidos del motor (validador). Son las funciones reales
+     de league.js que leen fx — ampliar aquí es el paso 1 del contrato de
+     extensibilidad del doc 01. */
+  const CONSUMERS = ['transferPrice', 'visibleTransfers', 'scoutSpread', 'potReadEntry',
+    'potReadYouth', 'rivalSpread', 'trainWeek', 'promote', 'scopedRecovery',
+    'weeklyWages', 'buyUpgrade'];
+
+  /* Grupos de cap conocidos. La regla anti-exploit vigente: mismo fx key no
+     se apila — manda el máximo; la combinación ENTRE claves la hace el
+     consumidor con su propio tope (p. ej. scopedRecovery combina familias
+     con tope 0.5, ya implementado). El capGroup documenta la familia de
+     techo a la que pertenece cada efecto. */
+  const CAPGROUPS = ['fichajes-precio', 'scouting-cobertura', 'scouting-precision',
+    'scouting-potencial', 'rival-info', 'porteros-entreno', 'cantera-progresion',
+    'juvenil-debut', 'recuperacion', 'economia-gastos', 'obras'];
+  const CAPGROUP_OF_FX = {
+    fichajes_mas_baratos: 'fichajes-precio', mejores_condiciones: 'fichajes-precio',
+    red_eficiente: 'scouting-cobertura', jovenes_mercado: 'scouting-cobertura',
+    mercado_raro: 'scouting-cobertura', hallazgos: 'scouting-cobertura',
+    sc_primera: 'scouting-cobertura', sc_inferiores: 'scouting-cobertura',
+    sc_promesas: 'scouting-cobertura', sc_veteranos: 'scouting-cobertura',
+    sc_europa: 'scouting-cobertura', sc_sudamerica: 'scouting-cobertura',
+    sc_africa: 'scouting-cobertura', sc_asia: 'scouting-cobertura',
+    cantera_desconocidos: 'scouting-cobertura',
+    medias_precisas: 'scouting-precision', informes_precisos: 'scouting-precision',
+    informes_rapidos: 'scouting-precision',
+    potencial_mercado: 'scouting-potencial', potencial_preciso: 'scouting-potencial',
+    debilidades_rival: 'rival-info', info_rival: 'rival-info',
+    por_reflejos: 'porteros-entreno', por_aereo: 'porteros-entreno',
+    por_colocacion: 'porteros-entreno', por_pies: 'porteros-entreno',
+    filial_evolucion: 'cantera-progresion',
+    coord_tecnica: 'cantera-progresion', coord_equipos: 'cantera-progresion',
+    coord_seguimiento: 'cantera-progresion',
+    juv_tecnica: 'juvenil-debut', juv_tactica: 'juvenil-debut',
+    juv_fisica: 'juvenil-debut', juv_equilibrada: 'juvenil-debut',
+    fisio_rapida: 'recuperacion', fisio_muscular: 'recuperacion',
+    fisio_articular: 'recuperacion', fisio_avanzada: 'recuperacion',
+    graves_menores: 'recuperacion', articular_plus: 'recuperacion',
+    gastos_menores: 'economia-gastos', obras_eficientes: 'obras'
+  };
+
+  const TIERS = ['fundamentos', 'intermedio', 'avanzado', 'experto', 'maestria'];
+
+  const nodes = {};
+  const branches = {};
+  const roles = {};
+  const legacyMap = {};
+  const nodeMigrations = {};
+
+  function defBranch(b) {
+    branches[b.id] = { id: b.id, role: b.role, name: b.name, nodes: b.nodes.map(n => n.id) };
+    b.nodes.forEach(n => {
+      nodes[n.id] = Object.assign({
+        requires: { all: [], any: [] }, exclusiveGroup: null, exclusiveScope: null,
+        synergyWith: [], hidden: null, unlocks: [], legacy: false
+      }, n, { branch: b.id, role: b.role });
+    });
+    (roles[b.role] = roles[b.role] || { branches: [] }).branches.push(b.id);
+  }
+
+  /* ---------- roles piloto de F1: fundamentos investigables ----------
+     Gramática común: la rama inicial de cada rol encadena sus nodos del
+     efecto más general al más específico; los fx son los YA cableados del
+     sistema anterior (misma llave, mismo consumidor) a magnitud de
+     fundamentos — la mitad del oficio de un especialista de nacimiento; la
+     profundidad real llega con los árboles completos de F3. El coste base
+     es en M pts y se escala por econCoef; la duración base en semanas se
+     modula por la afinidad del empleado con la característica del nodo. */
+
+  defBranch({
+    id: 'sec.mercado', role: 'secretario', name: 'Mercado e informes',
+    nodes: [
+      { id: 'sec.mercado.fundamentos', name: 'Fundamentos de mercado', tier: 'fundamentos',
+        desc: 'Método de trabajo para leer el mercado: los informes de jugadores salen más precisos.',
+        cost: 10, durationWeeks: 5, affinityAttr: 'analisis',
+        effects: [{ key: 'informes_precisos', magnitude: 0.5, scaling: 'quality', scalingAttr: 'analisis' }] },
+      { id: 'sec.mercado.investigacion', name: 'Investigación de mercado', tier: 'fundamentos',
+        desc: 'Técnicas de obtención rápida de información: los informes afinan solos con las semanas.',
+        cost: 14, durationWeeks: 7, affinityAttr: 'investigacion',
+        requires: { all: ['sec.mercado.fundamentos'], any: [] },
+        effects: [{ key: 'informes_rapidos', magnitude: 0.5, scaling: 'quality', scalingAttr: 'investigacion' }] },
+      { id: 'sec.mercado.rastreo', name: 'Rastreo de desconocidos', tier: 'fundamentos',
+        desc: 'Búsqueda sistemática fuera de los circuitos conocidos: aparecen jugadores que nadie sigue.',
+        cost: 14, durationWeeks: 7, affinityAttr: 'descubrimiento',
+        requires: { all: ['sec.mercado.fundamentos'], any: [] },
+        effects: [{ key: 'hallazgos', magnitude: 0.45, scaling: 'quality', scalingAttr: 'descubrimiento' }] },
+      { id: 'sec.mercado.negociacion', name: 'Negociación de fichajes', tier: 'fundamentos',
+        desc: 'Preparación de operaciones con margen: mejores condiciones al cerrar fichajes.',
+        cost: 16, durationWeeks: 8, affinityAttr: 'negociacion',
+        requires: { all: [], any: ['sec.mercado.investigacion', 'sec.mercado.rastreo'] },
+        effects: [{ key: 'mejores_condiciones', magnitude: 0.5, scaling: 'quality', scalingAttr: 'negociacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'fisio.recuperacion', role: 'fisioterapeuta', name: 'Recuperación física',
+    nodes: [
+      { id: 'fisio.recuperacion.fundamentos', name: 'Fundamentos de recuperación', tier: 'fundamentos',
+        desc: 'Método de trabajo de recuperaciones: la vuelta de cualquier lesión se acorta.',
+        cost: 10, durationWeeks: 5, affinityAttr: 'recuperacion',
+        effects: [{ key: 'fisio_rapida', magnitude: 0.5, scaling: 'quality', scalingAttr: 'recuperacion' }] },
+      { id: 'fisio.recuperacion.muscular', name: 'Recuperación muscular', tier: 'fundamentos',
+        desc: 'Protocolos específicos para la familia muscular, la más común del día a día.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'tratamiento',
+        requires: { all: ['fisio.recuperacion.fundamentos'], any: [] },
+        effects: [{ key: 'fisio_muscular', magnitude: 0.55, scaling: 'quality', scalingAttr: 'tratamiento' }] },
+      { id: 'fisio.recuperacion.articular', name: 'Recuperación articular', tier: 'fundamentos',
+        desc: 'Protocolos específicos para la familia articular, la más delicada de la enfermería.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'rehabilitacion',
+        requires: { all: ['fisio.recuperacion.fundamentos'], any: [] },
+        effects: [{ key: 'fisio_articular', magnitude: 0.55, scaling: 'quality', scalingAttr: 'rehabilitacion' }] },
+      { id: 'fisio.recuperacion.graves', name: 'Rehabilitación de lesiones graves', tier: 'fundamentos',
+        desc: 'Trabajo avanzado de rehabilitación: las lesiones graves acortan su camino de vuelta.',
+        cost: 18, durationWeeks: 9, affinityAttr: 'rehabilitacion',
+        requires: { all: ['fisio.recuperacion.muscular', 'fisio.recuperacion.articular'], any: [] },
+        effects: [{ key: 'fisio_avanzada', magnitude: 0.6, scaling: 'quality', scalingAttr: 'rehabilitacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'oje.red', role: 'ojeador', name: 'Red de observación',
+    nodes: [
+      { id: 'oje.red.fundamentos', name: 'Fundamentos de observación', tier: 'fundamentos',
+        desc: 'Organización del trabajo de campo: la red de ojeadores cubre más mercado.',
+        cost: 10, durationWeeks: 5, affinityAttr: 'organizacion',
+        effects: [{ key: 'red_eficiente', magnitude: 0.5, scaling: 'quality', scalingAttr: 'organizacion' }] },
+      { id: 'oje.red.evaluacion', name: 'Evaluación de futbolistas', tier: 'fundamentos',
+        desc: 'Criterio homogéneo de evaluación: las medias estimadas del mercado son más fiables.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'evaluacion',
+        requires: { all: ['oje.red.fundamentos'], any: [] },
+        effects: [{ key: 'medias_precisas', magnitude: 0.5, scaling: 'quality', scalingAttr: 'evaluacion' }] },
+      { id: 'oje.red.promesas', name: 'Seguimiento de promesas', tier: 'fundamentos',
+        desc: 'Ojo entrenado para el jugador joven: más y mejores promesas llegan a la agenda.',
+        cost: 14, durationWeeks: 7, affinityAttr: 'deteccion',
+        requires: { all: ['oje.red.fundamentos'], any: [] },
+        effects: [{ key: 'jovenes_mercado', magnitude: 0.5, scaling: 'quality', scalingAttr: 'deteccion' }] },
+      { id: 'oje.red.desconocidos', name: 'Mercados desconocidos', tier: 'fundamentos',
+        desc: 'Contactos fuera de los circuitos habituales: aparecen jugadores que nadie sigue.',
+        cost: 16, durationWeeks: 8, affinityAttr: 'deteccion',
+        requires: { all: [], any: ['oje.red.evaluacion', 'oje.red.promesas'] },
+        effects: [{ key: 'mercado_raro', magnitude: 0.5, scaling: 'quality', scalingAttr: 'deteccion' }] }
+    ]
+  });
+
+  /* ---------- capa 1: nodos compat de migración ----------
+     Generados PROGRAMÁTICAMENTE desde STAFFDEF — no pueden derivarse del
+     catálogo viejo porque nacen de él. Para cada rol activo (GAME_ROLES) u
+     open y cada spec cuyo fx tiene consumidor: nodo `legacy.<role>.<spec>`
+     con el mismo fx key, magnitud 1.0 y scaling legacyAttr sobre la misma
+     característica que lo alimentaba (FX_ATTR) → la migración preserva el
+     efecto bit a bit. NO se ofrecen para investigar (legacy: true). Las
+     specs huérfanas (fx sin consumidor) no generan nodo: se documentan en
+     la migración, no se fingen. */
+  function buildLegacyNodes(def) {
+    if (!def || !def.ROLES) return;
+    const activos = def.GAME_ROLES || [];
+    for (const [roleId, rol] of Object.entries(def.ROLES)) {
+      const cubierto = activos.includes(roleId) || !!rol.open;
+      if (!cubierto) continue;
+      for (const [specId, spec] of Object.entries(rol.specs || {})) {
+        const fx = spec.fx;
+        if (!CONSUMER_OF_FX[fx]) continue; // huérfano: no hay efecto que preservar
+        const id = 'legacy.' + roleId + '.' + specId;
+        if (nodes[id]) continue;
+        nodes[id] = {
+          id: id, role: roleId, branch: null,
+          name: spec.name, desc: spec.desc, tier: 'fundamentos',
+          requires: { all: [], any: [] }, exclusiveGroup: null, exclusiveScope: null,
+          synergyWith: [], hidden: null, unlocks: [],
+          cost: 0, durationWeeks: 0, affinityAttr: FX_ATTR[fx] || rol.attrs[0],
+          effects: [{
+            key: fx, consumer: CONSUMER_OF_FX[fx], magnitude: 1,
+            scaling: 'legacyAttr', scalingAttr: FX_ATTR[fx] || rol.attrs[0],
+            capGroup: CAPGROUP_OF_FX[fx]
+          }],
+          legacy: true
+        };
+        legacyMap[roleId + '.' + specId] = id;
+      }
+    }
+  }
+
+  /* Los nodos nuevos declarados arriba completan sus effects con consumer y
+     capGroup derivados del fx — una sola fuente de verdad, imposible que
+     diverjan. */
+  function completeEffects() {
+    for (const n of Object.values(nodes)) {
+      for (const fx of n.effects) {
+        if (!fx.consumer) fx.consumer = CONSUMER_OF_FX[fx.key] || null;
+        if (!fx.capGroup) fx.capGroup = CAPGROUP_OF_FX[fx.key] || null;
+        if (!fx.scalingAttr) fx.scalingAttr = n.affinityAttr;
+      }
+    }
+  }
+
+  /* ---------- validador de catálogo ----------
+     Contrato del doc 11 y §E1: referencias existentes, ausencia de ciclos,
+     exclusividades bien formadas, todo effect con consumer/capGroup
+     conocidos, ningún nodo implementado sin consumidor. Devuelve la lista
+     de errores (vacía = catálogo válido). */
+  function validate(def) {
+    const errs = [];
+    const e = m => errs.push(m);
+    const roleDef = r => def && def.ROLES && def.ROLES[r];
+
+    for (const [bid, b] of Object.entries(branches)) {
+      if (!roleDef(b.role)) e('rama ' + bid + ': rol desconocido ' + b.role);
+      if (!b.nodes.length) e('rama ' + bid + ': sin nodos');
+      for (const nid of b.nodes) {
+        if (!nodes[nid]) e('rama ' + bid + ': nodo inexistente ' + nid);
+        else if (nodes[nid].branch !== bid) e('rama ' + bid + ': nodo ' + nid + ' declara otra rama');
+      }
+    }
+    for (const [rid, r] of Object.entries(roles)) {
+      if (!r.branches.length) e('rol ' + rid + ': sin ramas');
+      for (const bid of r.branches) if (!branches[bid]) e('rol ' + rid + ': rama inexistente ' + bid);
+    }
+
+    for (const [nid, n] of Object.entries(nodes)) {
+      if (!roleDef(n.role)) e(nid + ': rol desconocido ' + n.role);
+      if (TIERS.indexOf(n.tier) < 0) e(nid + ': tier desconocido ' + n.tier);
+      if (!n.legacy) {
+        if (!n.branch || !branches[n.branch]) e(nid + ': nodo investigable sin rama válida');
+        if (!(n.cost > 0)) e(nid + ': coste no positivo');
+        if (!(n.durationWeeks >= 1)) e(nid + ': duración inválida');
+      } else if (n.branch !== null) {
+        e(nid + ': nodo compat con rama (los compat no cuelgan del árbol real)');
+      }
+      const attrs = roleDef(n.role) ? roleDef(n.role).attrs : [];
+      if (n.affinityAttr && attrs.indexOf(n.affinityAttr) < 0) {
+        e(nid + ': affinityAttr ' + n.affinityAttr + ' no es característica del rol ' + n.role);
+      }
+      const reqs = (n.requires && n.requires.all || []).concat(n.requires && n.requires.any || []);
+      for (const r2 of reqs) if (!nodes[r2]) e(nid + ': requisito inexistente ' + r2);
+      for (const u of n.unlocks || []) if (!nodes[u]) e(nid + ': unlock inexistente ' + u);
+      if (!n.effects.length) e(nid + ': nodo sin effects — prohibido implementar sin consumidor');
+      for (const fx of n.effects) {
+        if (!fx.consumer || CONSUMERS.indexOf(fx.consumer) < 0) {
+          e(nid + ': effect ' + fx.key + ' sin consumer conocido (' + fx.consumer + ')');
+        }
+        if (CONSUMER_OF_FX[fx.key] !== fx.consumer) {
+          e(nid + ': effect ' + fx.key + ' con consumer que no es el cableado (' + fx.consumer + ' vs ' + CONSUMER_OF_FX[fx.key] + ')');
+        }
+        if (!fx.capGroup || CAPGROUPS.indexOf(fx.capGroup) < 0) {
+          e(nid + ': effect ' + fx.key + ' sin capGroup conocido (' + fx.capGroup + ')');
+        }
+        if (!(fx.magnitude > 0 && fx.magnitude <= 1)) e(nid + ': magnitud fuera de rango en ' + fx.key);
+        if (['legacyAttr', 'quality', 'flat'].indexOf(fx.scaling) < 0) e(nid + ': scaling desconocido ' + fx.scaling);
+        if (fx.scaling !== 'flat' && attrs.indexOf(fx.scalingAttr) < 0) {
+          e(nid + ': scalingAttr ' + fx.scalingAttr + ' no es característica del rol ' + n.role);
+        }
+        if (fx.scaling === 'legacyAttr' && !n.legacy) {
+          e(nid + ': scaling legacyAttr fuera de nodo compat — la escala de calidad de los nodos nuevos es quality/flat');
+        }
+      }
+      if (n.exclusiveGroup && ['especializacion', 'maestria'].indexOf(n.exclusiveScope) < 0) {
+        e(nid + ': exclusiveScope inválido ' + n.exclusiveScope);
+      }
+    }
+
+    /* ciclos en requires/unlocks: DFS con pila de recorrido */
+    const grafo = {};
+    for (const [nid, n] of Object.entries(nodes)) {
+      grafo[nid] = ((n.requires && n.requires.all) || []).concat((n.requires && n.requires.any) || [], n.unlocks || [])
+        .filter(x => nodes[x]);
+    }
+    const estado = {}; // 0 sin visitar, 1 en pila, 2 cerrado
+    const ciclo = [];
+    const dfs = x => {
+      estado[x] = 1; ciclo.push(x);
+      for (const y of grafo[x] || []) {
+        if (estado[y] === 1) { e('ciclo en requisitos: ' + ciclo.concat(y).join(' -> ')); return true; }
+        if (!estado[y] && dfs(y)) return true;
+      }
+      ciclo.pop(); estado[x] = 2; return false;
+    };
+    for (const nid of Object.keys(nodes)) if (!estado[nid] && dfs(nid)) break;
+
+    /* legacyMap: cada entrada apunta a un nodo compat existente y coherente */
+    for (const [clave, nid] of Object.entries(legacyMap)) {
+      const n = nodes[nid];
+      if (!n) { e('legacyMap ' + clave + ': nodo inexistente ' + nid); continue; }
+      if (!n.legacy) e('legacyMap ' + clave + ': el nodo no es compat');
+      const partes = clave.split('.');
+      if (n.role !== partes[0]) e('legacyMap ' + clave + ': rol incoherente');
+    }
+    /* cobertura de la capa compat: toda spec con consumidor de rol activo/
+       open tiene su nodo (si STAFFDEF está disponible para comprobarlo) */
+    if (def && def.ROLES) {
+      const activos = def.GAME_ROLES || [];
+      for (const [rid, rol] of Object.entries(def.ROLES)) {
+        if (!activos.includes(rid) && !rol.open) continue;
+        for (const [sid, spec] of Object.entries(rol.specs || {})) {
+          if (!CONSUMER_OF_FX[spec.fx]) continue;
+          if (!legacyMap[rid + '.' + sid]) e('spec con consumidor sin nodo compat: ' + rid + '.' + sid);
+        }
+      }
+    }
+    for (const [viejo, nuevo] of Object.entries(nodeMigrations)) {
+      if (!nodes[nuevo]) e('nodeMigrations: destino inexistente ' + viejo + ' -> ' + nuevo);
+    }
+    return errs;
+  }
+
+  /* construcción: los nodos nuevos se declaran arriba; los compat nacen del
+     STAFFDEF ya cargado (orden de scripts: staffdef antes que stafftree) */
+  buildLegacyNodes(window.STAFFDEF);
+  completeEffects();
+
+  window.STAFFTREE = {
+    version: 1,
+    nodes: nodes, branches: branches, roles: roles,
+    legacyMap: legacyMap, nodeMigrations: nodeMigrations,
+    FX_ATTR: FX_ATTR, CONSUMER_OF_FX: CONSUMER_OF_FX, CAPGROUP_OF_FX: CAPGROUP_OF_FX,
+    CONSUMERS: CONSUMERS, CAPGROUPS: CAPGROUPS, TIERS: TIERS,
+    validate: validate
+  };
+})();
