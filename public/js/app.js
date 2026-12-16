@@ -2186,51 +2186,89 @@
           <b>${Math.round(a.v)}</b><small>${a.pot}</small></div>`).join('');
       };
 
-      /* Formación (F2): un curso por empleado — guía el aprendizaje, no lo
-         compra. El en curso muestra progreso; los completados quedan de
-         insignia y no se pueden repetir; el resto se puede inscribir si el
-         club puede pagarlo y se cumplen los requisitos del curso. */
-      const cursosHtml = (e, emp) => {
-        if (!window.STAFF || !window.STAFFDEF || !L.canEnrollCourse) return '';
-        const active = STAFF.activeCourse(emp);
-        const doneIds = (emp.courses || []).filter(c => c.done);
-        let html = `<div class="emp__courses"><div class="emp__coursest">${t('Formación')}</div>`;
-        if (active) {
-          const c = STAFFDEF.COURSES[active.id];
-          if (c) {
-            const pct = Math.round((active.total - active.left) / active.total * 100);
-            html += `<div class="empcurso empcurso--active" data-curso="${active.id}">
-              <div class="empcurso__info"><b>${esc(t(c.name))}</b>
-                <span>${t('{n} semanas restantes', { n: active.left })}</span></div>
-              <div class="empcurso__bar"><i style="width:${pct}%"></i></div>
+      /* Investigación en el árbol de aprendizajes (F1.3 — los cursos del
+         sistema anterior murieron con la migración de F1.2): la formación
+         viva del empleado. Una sola investigación activa con progreso real,
+         cuota y lo ya pagado, pausa visible por fondos y cancelación armada;
+         sin investigar, los fundamentos disponibles de su rol con el
+         presupuesto REAL del profesional (su afinidad ya modula semanas y
+         coste — nunca números genéricos) y los bloqueados compactos con el
+         requisito que falta, para decidir ANTES de invertir. Los nodos
+         compat del oficio de origen no son formación visible: son su oficio.
+         El puesto sin árbol lo dice honesto en vez de esconder la sección. */
+      const researchHtml = (e, emp) => {
+        if (!window.STAFF || !window.STAFFTREE || !L.canStartResearch) return '';
+        const T = window.STAFFTREE;
+        const coef = L.econCoef ? L.econCoef() : 1;
+        const nodos = STAFF.nodesForRole(e.id);
+        let html = `<div class="emp__learn"><div class="emp__learnt">${t('Investigación')}</div>`;
+        const r = emp.research;
+        if (r && T.nodes[r.nodeId]) {
+          const n = T.nodes[r.nodeId];
+          const pct = Math.round((r.totalWeeks - r.leftWeeks) / r.totalWeeks * 100);
+          html += `<div class="empinv empinv--active" data-node="${r.nodeId}">
+            <div class="empinv__info"><b>${esc(t(n.name))}</b>
+              <span>${t('semana {x} de {y}', { x: r.totalWeeks - r.leftWeeks + 1, y: r.totalWeeks })} · ${mMoney1(r.weeklyCost)}/${t('semana')} · ${t('{n} invertidos', { n: mMoney1(r.paid) })}</span>
+              ${r.pausedByFunds ? `<span class="empinv__paused">${t('pausada por falta de fondos')}</span>` : ''}
+            </div>
+            <div class="empinv__bar"><i style="width:${pct}%"></i></div>
+            <button class="btn btn--ghost empinv__cancel" data-action="cancel-research" data-arg="${e.id}">${t('Cancelar')}</button>
+          </div>`;
+        } else if (!nodos.length) {
+          html += `<div class="empinv__empty">${t('sin plan de formación en este puesto')}</div>`;
+        } else {
+          const avail = [], blocked = [];
+          nodos.forEach(n => {
+            const st = STAFF.stateOf(emp, n.id);
+            if (st === 'available') avail.push(n);
+            else if (st === 'blocked') blocked.push(n);
+          });
+          html += avail.map(n => {
+            const q = STAFF.researchQuote(emp, n.id, coef);
+            if (!q) return '';
+            const why = L.canStartResearch(e.id, n.id);
+            const poor = why === 'dinero';
+            return `<div class="empinv" data-node="${n.id}">
+              <div class="empinv__info"><b>${esc(t(n.name))}</b>
+                ${n.desc ? `<span class="empinv__desc">${esc(t(n.desc))}</span>` : ''}
+                <span>${t('{n} semanas', { n: q.weeks })} · ${mMoney1(q.weekly)}/${t('semana')} · ${mMoney1(q.total)} ${t('total')}</span>
+              </div>
+              <div class="empinv__act">
+                <button class="btn btn--ghost" data-action="start-research" data-arg="${e.id}:${n.id}" ${why ? 'disabled' : ''}>${t('Investigar')}</button>
+                ${poor ? `<span class="empinv__why">${t('fondos insuficientes')}</span>` : ''}
+              </div>
             </div>`;
-          }
+          }).join('');
+          html += blocked.map(n => {
+            const k = emp.knowledge || [];
+            const allMiss = ((n.requires && n.requires.all) || []).filter(x => k.indexOf(x) < 0);
+            let reqTxt = '';
+            if (allMiss.length) {
+              const rn = T.nodes[allMiss[0]];
+              reqTxt = t('requiere {name}', { name: rn ? '@' + rn.name : allMiss[0] });
+            } else {
+              const any = (n.requires && n.requires.any) || [];
+              if (any.length && !any.some(x => k.indexOf(x) >= 0)) {
+                const lista = any.map(x => { const rn = T.nodes[x]; return rn ? t(rn.name) : x; }).join(' / ');
+                reqTxt = t('requiere uno de: {lista}', { lista });
+              }
+            }
+            return `<div class="empinv empinv--blocked" data-node="${n.id}">
+              <div class="empinv__info"><b>${esc(t(n.name))}</b>
+                ${reqTxt ? `<span class="empinv__req">${esc(reqTxt)}</span>` : ''}
+              </div>
+            </div>`;
+          }).join('');
         }
-        if (doneIds.length) {
-          html += `<div class="empcurso__done">${doneIds.map(c => {
-            const c2 = STAFFDEF.COURSES[c.id];
-            return c2 ? `<span class="empcurso__chip">${esc(t(c2.name))}</span>` : '';
+        const learnt = (emp.knowledge || []).filter(nid => {
+          const n = T.nodes[nid];
+          return n && !n.legacy;
+        });
+        if (learnt.length) {
+          html += `<div class="empinv__done">${learnt.map(nid => {
+            const n = T.nodes[nid];
+            return `<span class="empinv__chip">${esc(t(n.name))}</span>`;
           }).join('')}</div>`;
-        }
-        if (!active) {
-          const rows = [];
-          for (const cid of STAFF.coursesForRole(e.id)) {
-            if (doneIds.some(c => c.id === cid)) continue;
-            const c = STAFFDEF.COURSES[cid];
-            if (!c) continue;
-            const why = L.canEnrollCourse(e.id, cid);
-            const coste = L.courseCost(cid);
-            const temario = c.attrs[0] === '*' ? t('todas las características') : c.attrs.map(a => esc(attrName(a))).join(' · ');
-            let btn;
-            if (why === 'nivel') btn = `<button class="btn btn--ghost" disabled>${t('requiere nivel {n}', { n: c.minLevel })}</button>`;
-            else btn = `<button class="btn btn--ghost" data-action="enroll-course" data-arg="${e.id}:${cid}" ${why ? 'disabled' : ''}>${t('Inscribir')} · ${mMoney(coste)}</button>`;
-            rows.push(`<div class="empcurso" data-curso="${cid}">
-              <div class="empcurso__info"><b>${esc(t(c.name))}</b>
-                <span>${t('{n} semanas', { n: c.weeks })} · ${temario}</span></div>
-              ${btn}
-            </div>`);
-          }
-          html += rows.join('');
         }
         return html + '</div>';
       };
@@ -2263,7 +2301,7 @@
           </div>
           ${spec ? `<div class="emp__spec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
           <div class="emp__attrs">${attrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>
-          ${cursosHtml(e, emp)}
+          ${researchHtml(e, emp)}
           ${renewHtml}
           <div class="emp__foot">
             <button class="btn btn--danger" data-action="fire-staff" data-arg="${e.id}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')} · ${mMoney(sev)}</button>
@@ -3911,9 +3949,27 @@
       const [role, idx] = arg.split(':');
       if (L.hireStaff(role, +idx)) Sound.save(); refresh(); renderAll();
     },
-    'enroll-course'(arg) {
-      const [role, cid] = arg.split(':');
-      if (L.enrollCourse(role, cid)) Sound.save();
+    /* Investigación en el árbol de aprendizajes (F1.3): iniciar es directo
+       (la cuota semanal se cobra sola en la semana de la liga); cancelar usa
+       el doble clic armado del modal-training — el primer clic nombra lo que
+       se pierde, el segundo ejecuta. El armado muere con el re-render. */
+    'start-research'(arg) {
+      const i = arg.indexOf(':');
+      if (L.startResearch(arg.slice(0, i), arg.slice(i + 1))) Sound.save();
+      refresh(); renderAll();
+    },
+    'cancel-research'(arg, el) {
+      if (el && !el.classList.contains('is-armed')) {
+        const emp = S().staff2 && S().staff2[arg];
+        const paid = emp && emp.research ? emp.research.paid : 0;
+        el.classList.add('is-armed');
+        el.textContent = paid > 0
+          ? t('¿Seguro? Se pierden los {n} invertidos — pulsa otra vez', { n: mMoney1(paid) })
+          : t('¿Seguro? Se pierde el progreso — pulsa otra vez');
+        Sound.click();
+        return;
+      }
+      if (L.cancelResearch(arg)) Sound.save();
       refresh(); renderAll();
     },
     build(id) { if (L.buyUpgrade(id)) { Sound.save(); toast(t('Obras adjudicadas')); } refresh(); renderAll(); },

@@ -220,9 +220,17 @@ describe('motor de investigación (§E2)', () => {
     expect(window.STAFF.stateOf(emp, 'sec.mercado.fundamentos')).toBe('available');
     expect(window.STAFF.canStart(emp, 'sec.mercado.fundamentos')).toBeNull();
     expect(window.STAFF.startResearch(emp, 'sec.mercado.fundamentos', ECON, 3)).toBe(true);
-    // una sola activa: la segunda es in-progress… no, es otra — blocked por activa
+    // una sola activa: el propio nodo es in-progress…
     expect(window.STAFF.canStart(emp, 'sec.mercado.fundamentos')).toBe('in-progress');
     expect(emp.research.leftWeeks).toBe(emp.research.totalWeeks);
+    // …y cualquier OTRO nodo investigable queda vetado mientras haya una
+    // activa (invariante dura del doc 03): la vía honesta es cancelar primero
+    emp.knowledge.push('sec.mercado.fundamentos');
+    emp.research.nodeId = 'sec.mercado.investigacion';
+    expect(window.STAFF.stateOf(emp, 'sec.mercado.rastreo')).toBe('available');
+    expect(window.STAFF.canStart(emp, 'sec.mercado.rastreo')).toBe('in-progress');
+    expect(window.STAFF.startResearch(emp, 'sec.mercado.rastreo', ECON, 4)).toBe(false);
+    expect(emp.research.nodeId).toBe('sec.mercado.investigacion');
     // los compat no se ofrecen para investigar
     expect(window.STAFF.canStart(emp, 'legacy.secretario.analista')).not.toBeNull();
   });

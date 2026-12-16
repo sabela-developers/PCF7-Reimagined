@@ -310,9 +310,13 @@
     if (!reqsMet(emp, n)) return 'blocked';
     return 'available';
   }
-  /* null = investigable ahora; si no, el motivo de estado */
+  /* null = investigable ahora; si no, el motivo de estado. Una sola
+     investigación activa por empleado es invariante dura (doc 03): con otra
+     en curso el motivo es 'in-progress' — la vía honesta es cancelar la
+     activa (con pérdida) y empezar la nueva, nunca dos a la vez. */
   function canStart(emp, nodeId) {
     if (!window.STAFFTREE || !window.STAFFTREE.nodes[nodeId]) return 'unknown';
+    if (emp.research && emp.research.nodeId !== nodeId) return 'in-progress';
     const st = stateOf(emp, nodeId);
     return st === 'available' ? null : st;
   }
