@@ -1,0 +1,988 @@
+# PENDIENTE-EMPLEADOS — auditoría y plan del trasplante al árbol de aprendizajes
+
+Documento de relevo de la línea «sistema de empleados con árbol de aprendizajes».
+Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditoría
+y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
+en orden y actualizan este archivo al cerrar cada tanda.
+
+**Estado de la línea (actualizado al cerrar F1.3, 2026-12-16 tarde):** F0
+(auditoría) completada. F1 en ejecución — tandas 1, 2 y 3 commiteadas y
+verificadas:
+
+- **F1.1 CATÁLOGO** — commit `544849b`. `public/js/stafftree.js` con STAFFTREE
+  (version/nodes/branches/roles/legacyMap/nodeMigrations/FX_ATTR/CONSUMER_OF_FX),
+  capa compat `legacy.<rol>.<spec>` (un nodo por spec con consumidor real, mismo
+  fx key, scaling legacyAttr, magnitud 1.0, no investigable), pilotos
+  investigables de secretario/fisioterapeuta/ojeador, validador en tests y en
+  arranque. `STAFFDEF.GAME_ROLES` exportado; `index.html` carga stafftree.js
+  entre staffdef y staff. 25 tests verdes. Hallazgo: `filial_evolucion` no
+  tenía entrada en FX_ATTR — el fxOf viejo caía al fallback `attrs[0]` del rol
+  y la migración replica exactamente esa resolución.
+- **F1.2 MOTOR + MIGRACIÓN** — commit `28ea234`. Estado del modelo destino por
+  empleado (knowledge/research/exclusiveChoices/history/legacy); `effectsOf`/
+  `effectsTrace` con scaling tipado (`fxOf` queda adaptador compatible);
+  motor de investigación (una sola activa, requisitos all/any, afinidad ±25%
+  modulando semanas, cancelar con pérdida total, completado con historial
+  fechado); alta de empleado con ancla de su oficio y sin profundidad regalada.
+  `STAFF.migrateTreeLegacy` idempotente enchufado en arranque y load() sin
+  bump de VERSION; cursos muertos en el modelo vivo (enroll/canEnroll/courseCost
+  eliminados de staff.js y league.js — `STAFFDEF.COURSES` solo vive como dato
+  de la compensación). Verificado: 38/38 tests (13 nuevos con la referencia
+  del fxOf anterior como vara de medir), build verde, **invariante
+  effect-neutral end-to-end en navegador con save/load real** (cirugía de
+  legados extremos: fx con consumidor idénticos bit a bit, compensación
+  41.6 M asentada en ledger, huérfanos documentados, idempotencia en segunda
+  recarga) y API de investigación viva en la liga. La cirugía de league.js se
+  commiteó por hunks sin tocar la línea ajena de entrenamiento posicional
+  (26 menciones intactas verificadas tras el commit).
+- **Estado conocido de harness tras F1.2:** `smoke-staff.mjs` falla en 5
+  aserciones de cirugía de `spec` obsoleta (el modelo gobierna por `knowledge`
+  — se reescribe con cirugía de knowledge en la tanda de harness) y en 3 de
+  tarjetas de entrenamiento rotas desde el commit ajeno `35c16ac` (familia
+  unificada — preexistente, no de esta línea). `smoke-cursos.mjs` muere por
+  diseño (los cursos ya no existen) y se retira con justificación en la tanda
+  de harness, no antes.
+- **F1.3 SLICE UI** — commit `ef0c45b`. La ficha de empleados muestra el
+  sistema vivo de aprendizaje: investigación activa con progreso «semana X
+  de Y», cuota e invertido reales, pausa por fondos visible y cancelación
+  con doble clic armado (el primer clic nombra la pérdida con su importe,
+  el segundo ejecuta — patrón modal-training); fundamentos disponibles con
+  el presupuesto REAL del profesional (researchQuote con afinidad aplicada,
+  nunca números genéricos), descripción corta, botón deshabilitado con
+  motivo si no hay fondos, bloqueados compactos con el requisito que falta
+  y línea honesta «sin plan de formación en este puesto» en los roles sin
+  árbol; aprendizajes adquiridos en chips (los compat del oficio no son
+  formación visible). Los cursos muertos salen del todo de la UI
+  (cursosHtml/enroll-course/empcurso borrados — CERO rastro verificado).
+  **Reparación de invariante descubierta en la tanda:** `canStart` no vetaba
+  iniciar un segundo nodo teniendo otra investigación activa (se podía
+  sobrescribir sin cancelar); ahora devuelve 'in-progress' para cualquier
+  otro nodo — invariante dura del doc 03 con test nuevo (38/38). i18n: 41
+  claves nuevas en 7 idiomas (UI + 12 nodos piloto + las plantillas de
+  noticias/ledger de F1.2 que aún no tenían fila). CSS: empcurso→empinv,
+  check de chips reparado (muere el `content:"¹3"` corrupto de la auditoría
+  §B5). Verificado end-to-end en navegador con script efímero (Real Madrid
+  2000/01): quote idéntico al vivo, investigar/progreso/cancelar con
+  pérdida sin reembolso e historial fechado. npm test 38/38, build,
+  diff-check limpios; cirugía de app.js por hunks (21 ajenos fuera).
+- **Sigue:** F1.4 harness — `tools/visual/smoke-staff-tree.mjs` nuevo,
+  reescritura de `smoke-staff.mjs` con cirugía de knowledge, retirada de
+  `smoke-cursos.mjs` con justificación y ampliación de `smoke-i18n-staff`
+  con los literales de F1.3. Detalle en `.devin/next_prompt.txt`.
+
+**ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
+documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,
+`public/js/app.js`, `public/js/packboot.js`, `public/tacpro.html`,
+`tools/visual/audita-asesor.mjs`, `tools/visual/smoke-position-training.mjs`,
+`tools/visual/smoke-tacpro.mjs` y tres docs de la línea táctica. Son el trabajo
+en curso de la línea de entrenamiento posicional fino (demarcaciones RB/CB/LB…,
+pausa/cancelación de trabajos). **No son de esta línea: no mezclarlos en commits
+de empleados ni revertirlos.** La auditoría de abajo describe el código tal como
+está en disco, que ya incluye ese trabajo.
+
+---
+
+## A. Inventario de archivos leídos
+
+Paquete de especificación vigente (`docs/sistema empleados/`), leído íntegro:
+
+| Archivo | Confirmado | Contenido esencial |
+|---|---|---|
+| `00-VISION-Y-PRINCIPIOS.md` | ✅ | Sin nivel global gobernante; progresión por grafo; 14 puestos; dinero ≠ talento |
+| `01-ARQUITECTURA-COMUN.md` | ✅ | DAG con tiers; efecto→consumidor tipado; separación catálogo/estado; anti-exploit |
+| `02-ROLES-Y-CONTRATACION.md` | ✅ | Mercado por tramos; sin puntuación universal; rasgos innatos; duplicidad de puestos |
+| `03-REGLAS-DE-APRENDIZAJE.md` | ✅ | Una investigación activa; cancelación con pérdida; nunca se desaprende; coste en tiempo y dinero |
+| `04-COMPATIBILIDAD-EXCLUSIVIDADES-Y-SINERGIAS.md` | ✅ | Cinco relaciones; exclusividad por grados (fundamentos compartidos); sinergias internas/entre empleados con reglas anti-rotura |
+| `05-CATALOGO-DE-ARBOLES-POR-EMPLEADO.md` | ✅ | Ramas por puesto (base extensa de diseño, no implementación) |
+| `06-SEGUNDO-ENTRENADOR.md` | ✅ | 15 árboles principales; 4 pares de maestrías excluyentes; contrato de recomendación; conservar TODO lo ya diseñado del asesor |
+| `07-ASISTENTE.md` | ✅ | Puesto independiente del segundo; 15 árboles; consejo transversal sin ejecutar decisiones ni duplicar al secretario |
+| `08-EFECTOS-EN-LA-SIMULACION.md` | ✅ | Matriz de impacto; efectos acotados; trazabilidad; no duplicación; honestidad ante datos insuficientes |
+| `09-ECONOMIA-TIEMPOS-Y-EQUILIBRIO.md` | ✅ | Horizontes de progresión; maestrías multi-temporada; balance de plantilla técnica |
+| `10-INTERFAZ-Y-EXPERIENCIA.md` | ✅ | Pantalla de empleados; ficha; vista de árbol; comparación de candidatos; confirmaciones; no esconder complejidad |
+| `11-DATOS-Y-EJEMPLO-JSON.md` | ✅ | Contratos JSON de ejemplo: nodo, exclusividad de maestría, sinergia entre empleados, estado del empleado; IDs versionados; registro de nodos sustituidos |
+| `12-PLAN-DE-IMPLEMENTACION-Y-PRUEBAS.md` | ✅ | Fases 0-5 de la spec y pruebas obligatorias |
+| `13-CATALOGO-DE-EJEMPLOS-Y-SINERGIAS.md` | ✅ | Rutas de ejemplo y sinergias entre departamentos |
+
+Material de contraste y contexto:
+
+| Archivo | Confirmado | Uso |
+|---|---|---|
+| `docs/EMPLEADOS-PLAN.md` | ✅ | Histórico F1–F3.5 del sistema vigente; decisiones duras (scouting doméstico/internacional, poda de specs sin mecánica) |
+| `docs/PENDIENTE-SEGUNDO-ENTRENADOR.md` | ✅ | Backlog T1–T8 **completo** del asesor táctico — el árbol del segundo entrenador se construye SOBRE ese asesor, no en paralelo |
+| `docs/SEGUNDO-ENTRENADOR/*.md` | ✅ | Spec del asesor (consumidor principal del puesto segundo entrenador) |
+| `docs/referencias/empleados-pcf.png` | ✅ | Referencia visual obligatoria — análisis directo en §B8 |
+| `AGENTS.md` | ✅ | Reglas del proyecto: español, vertical slice, relevo, verificación |
+
+Código inspeccionado directamente (sin asumir nada): `public/js/staff.js`
+(íntegro), `public/js/staffdef.js` (íntegro), `public/js/staffface.js`,
+`public/js/league.js` (estado inicial, consumidores, entrenamiento, lesiones,
+scouting, economía, contratos, save/load), `public/js/app.js` (pantalla/modal de
+empleados, infraestructura de pantallas y modales, puente con el asesor),
+`public/js/packboot.js` (continuidad entre temporadas), `public/js/data.js`
+(lista legacy), `public/tacpro.html` (modal-analyst/modal-training, cobertura del
+asesor), `public/css/styles.css` (estilos `.emp*`, variables de tema),
+`tools/visual/smoke-cursos.mjs` y el resto de harness `smoke-staff*`.
+
+### Reglas no negociables destiladas del paquete
+
+1. No existe nivel global que gobierne al empleado; la progresión es un DAG de
+   conocimientos con tiers (fundamentos → maestría).
+2. Una sola investigación activa por empleado; cancelar pierde progreso y dinero
+   invertido; **nunca se desaprende** lo adquirido.
+3. Cinco relaciones entre aprendizajes (compatible/excluyente/condicionado/
+   alternativo/sinérgico); la exclusividad recae en especializaciones y
+   maestrías, no en fundamentos.
+4. Cada aprendizaje implementado tiene efecto real, medible, acotado y probado;
+   sin consumidor real no se implementa (y menos aún se simula).
+5. Efectos con límites (cap groups), no acumulación infinita, evaluación
+   determinista y trazabilidad («qué empleado/nodo produce qué»).
+6. El dinero no sustituye talento, experiencia ni requisitos; las maestrías
+   exigen varias temporadas en condiciones normales.
+7. Sin puntuación universal: el valor depende de puesto, talento, conocimientos,
+   necesidades del club y sinergias.
+8. El segundo entrenador conserva íntegra su spec táctica (T1–T8); el asistente
+   es un puesto separado de consejo general, que no duplica al secretario ni
+   ejecuta decisiones.
+9. Saves antiguos migrados con seguridad; lo que no tenga equivalente se
+   documenta, no se inventa; historial reconstruible honesto o vacío honesto.
+
+**Contradicciones internas detectadas en el paquete (menores):**
+- El ejemplo JSON de `11` usa coste en unidades tipo euro (180000) mientras la
+  economía real del juego opera en M pts escalados por categoría (`econCoef`).
+  Resolución propuesta en §E2: el catálogo define coste base en M pts y se
+  escala como hacen los cursos actuales.
+- `03` admite aceleración por medios extraordinarios pero no define ninguno;
+  se deja fuera del alcance hasta que exista un mecanismo honesto.
+- La spec nombra «cuidador del césped» y el catálogo actual tiene «Encargado
+  del césped» (`cesped`) sin mecánica alguna de terreno de juego: no es una
+  contradicción documental pero sí el mayor hueco mecánico (ver §D-11).
+
+---
+
+## B. Auditoría del estado actual del repositorio
+
+### B1. Arquitectura vigente (verificada en disco)
+
+```
+data.js      → D.staff: 9 empleados legacy nombre/level/salary fijos → S.staffLevels (casi muerto)
+staffdef.js  → catálogo: DEPTS A-H, ROLES (9 activos + hornadas F3 + roles inertes), COURSES planos
+staff.js     → genEmployee/levelOf/salaryOf/trainWeek/fxOf/cursos/mercado/jubilación/migrateOrInit
+staffface.js → retratos deterministas por emp.id + lámina por rol
+league.js    → consumidores staffFx/level(), economía, contratos, save/load, normalize*
+packboot.js  → continuidad entre temporadas (carry.staff2, ageSeason, renovaciones)
+app.js       → UI: modal empleados agrupado por departamentos + modal pequeño staff(id)
+tacpro.html  → asesor táctico (consume segundo entrenador y preparador)
+```
+
+Flujo semanal real: cada evento jugado llama `trainWeek` por jugador y por
+empleado (`STAFF.trainWeek` crece aptitudes pasivamente y cuenta semanas de
+curso), luego lesiones/economía. Los efectos se leen siempre en vivo con
+`STAFF.fxOf(S.staff2)` — si el empleado se va, el efecto muere solo. Ese
+principio es correcto y se conserva en el modelo destino.
+
+### B2. Modelo de datos actual del empleado
+
+```js
+emp = {
+  id, role, name, age,
+  univ: { profesionalidad, experiencia, liderazgo, potencial, lealtad },  // 15-95 abstractos
+  attrs: { <attr>: { v, pot, ease } },   // talento innato por característica
+  spec,                                  // UNA especialidad, elegida por max potencial al generarse
+  spec2: null,                           // nunca se asigna en la práctica
+  salary, contractYears, retireAt, hiredWeek,
+  courses: [{ id, left, total, done }],  // a lo sumo uno activo
+  level,                                 // 1-10 derivado de top-2 attrs + experiencia + profesionalidad
+  look                                   // retrato procedural
+}
+```
+
+Hechos clave verificados:
+
+- `levelOf` no es media aritmética: pesan las dos mejores características
+  (0.6/0.4) ×0.7 + experiencia ×0.18 + profesionalidad ×0.12, /10 → 1-10.
+  `lvl5(emp) = level/2` alimenta la escala histórica 1-5.
+- `fxOf`: fuerza del efecto = `attrs[attrQueLoAlimenta].v / 100`; el más fuerte
+  manda por clave; `spec2` está muerto (0 usos fuera de staff.js).
+- `trainWeek`: crecimiento pasivo de TODAS las aptitudes cada semana
+  (`ease × ageFactor × 0.2 × (1 − v/pot)`), con o sin curso; el curso solo
+  multiplica (×2-4 según tier) las aptitudes que trabaja. La experiencia sube
+  +0.15/semana. Si el nivel cambia, el salario se recalcula solo.
+- La especialidad NUNCA es una decisión: se fija al generarse por la
+  característica con más potencial y no cambia en toda la vida del empleado.
+- Salario: ancla por rol de nivel 4 (`SALARY4`), escala `(level/4)^1.5`.
+- Generación NO determinista (Math.random); el mercado de candidatos se
+  persiste en `S.staffMarket` por rol.
+- VERSION de save = 3 y `load()` **rechaza saves con version distinta**
+  (`league.js:4581`) antes de cualquier normalización. Las migraciones del
+  repo se hacen SIN tocar VERSION: normalizadores al cargar
+  (`normalizeTactics(true)`, `normalizeSquad18`, `normalizeTraining`…,
+  precedente explícito «los guardados anteriores no conocen X: se deriva sin
+  invalidar la partida»). La migración al árbol seguirá ese patrón (§E4).
+- Hooks vivos de migración: `STAFF.migrateOrInit(S, avg)` se invoca tanto en
+  `load()` como en el arranque con continuity (`league.js:539`). Ahí se
+  enchufará la migración al árbol.
+- Entre temporadas: `packboot.js` clona `carry.staff2` íntegro (los campos
+  nuevos cruzarán solos), aplica `ageSeason`, jubilaciones, expira contratos,
+  respeta `noRenew` y renueva con `renewalYears` determinista + revalúo
+  `salaryOf`. El revalúo salarial tendrá que adaptarse al modelo nuevo (§E5).
+
+### B3. Consumidores REALES de efectos (verificado línea a línea)
+
+| fx | consumidor real | dónde |
+|---|---|---|
+| `fichajes_mas_baratos` | precio de fichaje −0..10% | `transferPrice` |
+| `mejores_condiciones` | precio de fichaje −0..4% adicional | `transferPrice` |
+| `red_eficiente` `jovenes_mercado` `mercado_raro` `hallazgos` | revelado de entradas ojeadas **solo domésticas** | `visibleTransfers` |
+| `sc_primera` `sc_inferiores` `sc_promesas` `sc_veteranos` | beats territoriales/segmento nacionales por cuota propia | `visibleTransfers` |
+| `sc_europa` `sc_sudamerica` `sc_africa` `sc_asia` | beats regionales internacionales | `visibleTransfers` |
+| `cantera_desconocidos` | beat inferior+joven por potencial real | `visibleTransfers` |
+| `medias_precisas` `informes_precisos` + beats | cierre de horquilla de media estimada (combinación complementaria) | `scoutSpread` |
+| `informes_rapidos` | la estimación afina sola con las semanas | `scoutSpread` |
+| `potencial_mercado` | lectura de techo de jóvenes del mercado doméstico | `potReadEntry` |
+| `potencial_preciso` | lectura de techo de perlas del filial | `potReadYouth` |
+| `debilidades_rival` `info_rival` | cierre de la niebla de fuerza del rival (complementario) | `rivalSpread` (`league.js:1154`) |
+| `por_reflejos` `por_aereo` `por_colocacion` `por_pies` | aceleración del entrenamiento de porteros | `trainWeek` |
+| `filial_evolucion` | progresión sub-21 (incl. entrenamiento posicional ×1+fx·0.3) | `trainWeek` / `positionTrainingEstimate` (`league.js:1689`) |
+| `coord_tecnica` `coord_equipos` `coord_seguimiento` | progresión sub-21 (max ×0.25) | idem |
+| `juv_tecnica` `juv_tactica` `juv_fisica` `juv_equilibrada` | media de debut al promocionar (max, hasta +3) | `promote` (`league.js:4358`) |
+| `fisio_rapida` `fisio_muscular` `fisio_articular` `fisio_avanzada` `graves_menores` `articular_plus` | aceleración de recuperación por familia de lesión, con tope combinado | `scopedRecovery`/`injuriesWeek` |
+| `gastos_menores` | −0..6% de salarios de staff en economía semanal | `weeklyWages` (`league.js:4026`) |
+| `obras_eficientes` | −0..15% coste de mejoras | `buyUpgrade` (`league.js:4522`) |
+
+Consumidores de NIVEL (no de fx) que el árbol debe sustituir o traducir:
+
+- `level('preparador')` gobierna el ritmo del entrenamiento de categorías
+  (`trainWeek`, ×0.7+0.15·lvl) **y** del entrenamiento posicional fino
+  (`league.js:1683/1699`).
+- `level('medico')` gobierna la probabilidad de lesión postpartido — **aunque
+  existe el fx `menos_lesiones`, nunca se cableó**: la discrepancia más clara
+  del sistema vigente.
+- `level('segundo')` → `assistantLevel` del asesor en `seedTacPro` (app.js)
+  y `analystLevel()` en tacpro.html: gobierna puertas de catálogo, nivel
+  efectivo por área y tandas de propuestas.
+- `salaryOf`/`SALARY4` dependen de level para nómina y renovaciones.
+- `formacion_elite` exige `minLevel: 7` (desaparece con los cursos).
+
+### B4. Efectos definidos SIN consumidor (huérfanos verificados)
+
+Buscar un identificador no basta: el barrido se hizo con comillas/`fx.` y se
+descartaron falsos positivos léxicos («coherencia», «variantes», «libres»,
+«aforo» aparecen en texto ordinario). Huérfanos de roles ACTIVOS u OPEN:
+
+- segundo: `entreno_plus`, `moral_plus`, `variantes` (los 3 sin consumidor; el
+  motivador no tiene efecto real alguno hoy — en tacpro se documenta que «su
+  efecto real es la moral» pero **la moral nunca lo lee**).
+- medico: `lesiones_precisas`, `gestion_medica`, `menos_lesiones`,
+  `musculares_cortas` — **los cuatro huérfanos**: el médico actual solo existe
+  mecánicamente vía `level('medico')`.
+- financiero: `inversiones_rentables`, `credito_mejor`, `prevision` huérfanos
+  (solo `gastos_menores` cableado).
+- preparador: `resistencia_plus`, `fuerza_plus`, `velocidad_plus`,
+  `forma_recupera`, `fisico_equilibrado` — **los cinco huérfanos**: el
+  preparador entero funciona por nivel, no por fx.
+- director: `alertas_plantilla`, `coherencia` huérfanos
+  (`fichajes_mas_baratos` sí cableado).
+- cantera: `filial_calidad`, `filial_eficiencia`, `filial_tecnica` huérfanos
+  (**tres de cuatro**; solo `filial_evolucion` cableado).
+- instalaciones: `estadio_mejor`, `mantenimiento_barato` huérfanos (solo
+  `obras_eficientes` cableado).
+- Roles de catálogo jamás contratables (inertes totales): `entrenador`
+  (residuo de diseño — el mánager ES el usuario), `analista_mercado` (bloqueado
+  documentado), `contable`, `estadio`, `mantenimiento`, `cesped`, `seguridad`,
+  `director_general`, `administracion` y los de comunicación/marketing: todos
+  sus fx (`cesped_*`, `contable_*`, `matchday`, `aforo`, `operativa`,
+  `mant_*`, `seg_*`, `dg_*`, `adm_*`, `gangas`, `libres`, `mercados_int`,
+  `valor_preciso`, `adaptacion_sistema`, `ataque_plus`, `defensa_plus`,
+  `moral_alta`, `jovenes_evolucion`) carecen de consumidor.
+
+Conclusión dura: de los ~65 fx de `FX_ATTR`, ** menos de la mitad tienen
+consumidor**. El sistema vigente ya viola el principio que la spec exige; el
+trasplante no puede arrastrar esa deuda como «aprendido»: los huérfanos se
+documentan en migración, no se convierten en nodos con efecto fingido (§E4).
+
+### B5. UI actual de empleados
+
+- `empleados` **no está en `SCREEN_VIEWS`**: hoy es un modal, no una pantalla.
+  Agrupa por departamentos A-H; roles `open` aparecen como vacantes con bolsa
+  de 3 candidatos (`S.staffMarket`).
+- `cardEmp`: retrato, nombre, nivel x/5, especialidad, barras de atributos
+  valor/potencial, cursos (activo con barra + completados chips), renovación
+  y despido. Sin rótulo de puesto en banda, sin rejilla de tres columnas, sin
+  investigación en el sentido nuevo.
+- `staff(id)`: modal pequeño tipo «report» con cita y enlace a sección — no es
+  el panel de desarrollo pedido.
+- Patrones reutilizables verificados: `modal-analyst`/`modal-training` de
+  `tacpro.html` (backdrop fijo, blur, `role="dialog"`, foco atrapado, doble
+  clic armado en «Cancelar trabajo»); `showModal` del motor con clases extra y
+  Escape/backdrop; `.modal-training` ya resuelve «lista a la izquierda +
+  detalle amplio a la derecha»; variables de tema `--th*-rgb`, `--panel`,
+  fuentes Rajdhani/Orbitron/Inter registradas (OJO: los estilos `.emp*`
+  actuales referencian 'Chakra Petch'/'JetBrains Mono' que no son las fuentes
+  del sistema de tema — corregir al migrar la UI).
+- Bug latente detectado: `.empcurso__chip::before{content:"¹3"}` parece un
+  checkmark corrupto por encoding en styles.css:5859 (heredado; revisar al
+  rehacer esa zona).
+
+### B6. El asesor táctico (consumidor crítico del segundo entrenador)
+
+Verificado en `tacpro.html` (T1–T8 completos): `analystCoverage()` mapea la
+especialidad vigente a áreas — `analista_tactico`→estructura+análisis,
+`estratega`→ofensiva, `ayudante`→desarrollo, física→**preparador contratado**,
+motivador→**nada** (documentado: «fingirla aquí sería decorativo»).
+`analystEffectiveLevel(topic) = min(5, nivel + 1 si área cubierta)`. El árbol
+del segundo entrenador debe alimentar exactamente este contrato: cobertura por
+área pasará a depender de conocimientos adquiridos y el «nivel» del asesor
+pasará a ser profundidad derivada del árbol (§E5). El preparador físico como
+staff complementario del área de energía es un precedente de sinergia entre
+empleados ya implementado en la práctica.
+
+### B7. Puestos: spec vs realidad
+
+Obligatorios por la spec (14): segundo entrenador, asistente, fisioterapeuta,
+ojeador, psicólogo deportivo, cuidador del césped, secretario técnico,
+entrenador de juveniles, entrenador de porteros, entrenador de pase, entradas,
+remate, regate y tiro.
+
+| Puesto spec | Estado en código |
+|---|---|
+| segundo entrenador | existe (`segundo`), consumidor rico vía asesor; nombre UI «Analista táctico» en la pizarra — mapear y separar del asistente |
+| secretario técnico | existe (`secretario`) con 2/4 specs cableadas |
+| fisioterapeuta | existe open (`fisioterapeuta`), bien cableado en recuperación |
+| ojeador | existe (`ojeador` jefe + nacionales/internacional/juvenil especializados open) — la spec habla de UN ojeador con árbol amplio; la duplicidad de puestos está permitida por la spec: mantener especializados como plazas adicionales que comparten árbol base |
+| entrenador de juveniles | existe open (`entrenador_juvenil`), consumidor solo en `promote` |
+| entrenador de porteros | existe open (`porteros`), consumidor real pero las 4 specs producen el MISMO efecto mecánico (acelerar entrenamiento de porteros) — viola «amplitud sin renombrado» |
+| cuidador del césped | catálogo inerte (`cesped`), sin mecánica de terreno en el juego — hueco grande |
+| asistente | **no existe** |
+| psicólogo deportivo | **no existe** (moral de jugadores sí existe como mecánica: `p.moral` modula `score` y evoluciona postpartido) |
+| entrenadores de pase/entradas/remate/regate/tiro | **no existen** — pero las categorías de entrenamiento PA/EN/FE/AG/TI sí existen con consumidor real (`trainWeek`+`TRAIN_W`): el cableado honesto es directo |
+| —no en spec— médico, preparador, financiero, director, instalaciones, cantera, analista, coord_inferiores, rehabilitador | existen con consumidores parciales; la regla 8 prohíbe eliminarlos: se conservan como catálogo extendido (§C-ANX) |
+
+### B8. Referencia visual `empleados-pcf.png` — análisis directo y rasgos a trasplantar
+
+Abierta y analizada a tamaño completo (1024×576). Composición real:
+
+- **Marco superior** propio del PCF (bandera de competición, «1ª División /
+  Jornada 19», escudos y «VS» central, calendario arriba a la derecha). Ese
+  marco es del juego original; en nuestro motor el equivalente es la cabecera
+  de pantalla `scr` — no se copia el marco de partido.
+- **Chip del mánager** arriba a la izquierda («MARC» con avatar circular).
+- **Rejilla 3 columnas × 4 filas = 12 fichas**. Columna izquierda: DOCTOR,
+  PSICÓLOGO, FISIOTERAPEUTA, ABOGADO; central: ENTRENADOR, ENTRENADOR DE
+  JUVENILES, ENTRENADOR DE PORTEROS, DELEGADO DEL CLUB; derecha: JARDINERO,
+  OBSERVADOR, OJEADOR, SECRETARIO TÉCNICO. (Adaptamos la lista a nuestros
+  roles; no es literal.)
+- **Cada ficha**: banda-pestaña clara con el rótulo del puesto en versalitas
+  itálicas condensadas, que nace del avatar circular y sobresale por encima
+  del cuerpo; **avatar circular solapado al borde superior izquierdo** de la
+  tarjeta; cuerpo rectangular verde-azulado muy oscuro translúcido con borde
+  fino claro.
+- **Ficha ocupada** (única de ejemplo: DOCTOR «Dr. Martin Serbaski»): nombre
+  en itálica condensada blanca; cinco estrellas doradas a la derecha; etiqueta
+  «SUELDO» pequeña y «40 millones»; fila inferior de **tres botones píldora
+  oscuros** con texto ámbar y chevrones: ‹MEJORAR› ‹RENOVAR› ‹DESPEDIR›.
+- **Fichas vacías**: misma geometría, cuerpo vacío oscuro (en la captura todas
+  repiten el mismo avatar placeholder — es un mockup; el vacío real lo da la
+  ausencia de datos/acciones, no la cara).
+- **Barra inferior**: píldora «← VOLVER» a la izquierda, título «EMPLEADOS»
+  centrado en versalitas, píldora «CONTRATAR» a la derecha con extremos en
+  cheurón.
+- **Paleta**: fondo de estadio con veladura teal/verde azulada; paneles casi
+  negros verdosos translúcidos; acentos dorado/ámbar; texto blanco hueso.
+- **Tipografía**: deportiva condensada itálica en mayúsculas para rótulos.
+
+Rasgos concretos que se trasplantan (adaptados al sistema de tema `var(--*)`,
+fuentes registradas Rajdhani/Orbitron — nada de colores sueltos):
+
+1. Rejilla de fichas en tres columnas (auto-fit responsivo manteniendo la
+   lectura de columnas a 1440×900, escenario fijo del proyecto).
+2. Rótulo del puesto en banda clara tipo pestaña sobre cada ficha.
+3. Avatar circular grande solapado al borde superior izquierdo de la tarjeta.
+4. Tarjeta ocupada: nombre, estrellas **derivadas del árbol** (visualización,
+   nunca mecánica — §E5), especialización/rama principal, aprendizajes
+   visibles de un vistazo (contador + primeros nombres), investigación actual
+   con progreso, y acciones reales en píldoras: INVESTIGAR/FICHA, RENOVAR,
+   DESPEDIR (la referencia dice MEJORAR; nuestra acción real de mejora es
+   investigar — se adapta, no se simula).
+5. Tarjeta vacante: misma geometría atenuada (borde discontinuo/dimas), rótulo
+   del puesto, botón CONTRATAR que abre la bolsa de ese puesto.
+6. Barra inferior: VOLVER izquierda / EMPLEADOS centrado / CONTRATAR derecha
+   (CONTRATAR abre la vista de bolsa global o lleva a la primera vacante).
+7. Panel oscuro verdoso-azulado translúcido sobre fondo de estadio, usando las
+   variables `--panel`/`--th*` del motor.
+
+### B9. Harnesses existentes que esta línea debe respetar/actualizar
+
+`tools/visual/`: `smoke-staff.mjs`, `smoke-staff-f3.mjs`, `f33/f34/f35/f3b`,
+`smoke-cursos.mjs` (el mejor patrón: catálogo, coste escalado+ledger, una
+formación activa, no repetición, aceleración real sin superar potencial,
+noticia al completar, persistencia save/load, pérdida al despedir),
+`probe-staff-ali.mjs`, `smoke-i18n-staff.mjs`. Todos quedan acoplados a cursos
+planos/niveles/especialidades viejas: se reescriben en las fases, no se
+borran sin sustituto. `smoke-cursos.mjs` quedará obsoleto por diseño cuando
+muera el sistema de cursos — su sucesor es `smoke-staff-tree.mjs` (F1).
+
+---
+
+## C. Matriz puesto / árbol / rama / exclusividad / sinergia / consumidor
+
+Convención: **consumidor real** = existe hoy o se propone con mecánica ya
+existente; **[pendiente mecánica]** = requiere crear primero la mecánica que lo
+consume (sin ella el nodo NO se implementa). Las ramas son las del doc 05/06/07
+resumidas; el detalle de nodos se diseña en cada fase de contenido.
+
+### C1. Segundo entrenador (`segundo` — existe)
+
+- **Ramas (15)**: análisis táctico, ataque organizado, organización defensiva,
+  transiciones, balón parado, análisis del rival, roles individuales,
+  asociaciones, desarrollo posicional, preparación de partidos, inteligencia
+  táctica, análisis histórico, comunicación táctica, metodología, innovación.
+- **Exclusividades (maestría)**: arquitecto ofensivo/defensivo; analista de
+  rival/diseñador de sistemas; balón parado/juego dinámico; innovador/metodólogo.
+- **Sinergias**: internas (transiciones+análisis rival → planes de presión
+  contextual; roles+asociaciones → compatibilidades finas); con preparador
+  (energía — YA existe en la práctica vía `fitnessCoach`), con entrenadores
+  técnicos (desarrollo posicional), con ojeador/secretario (datos del rival).
+- **Consumidor real**: el asesor T1–T8 (`analystCoverage`, nivel efectivo,
+  puertas de catálogo, tandas), `rivalSpread`, estimaciones de reconversión
+  posicional (`positionTrainingEstimate`).
+- **Migración de specs**: `analista_tactico`→nodo de análisis del rival/
+  organización defensiva que preserva `info_rival`+cobertura defensiva/análisis;
+  `estratega`→ataque organizado (cobertura ofensiva; `variantes` era huérfano:
+  se documenta); `ayudante`→desarrollo posicional (cobertura desarrollo;
+  `entreno_plus` huérfano documentado); `motivador`→**sin equivalente en el
+  árbol del segundo** (nunca tuvo efecto; la motivación es del psicólogo/
+  asistente — documentado, no se inventa). Generación futura ya no produce
+  motivador en este puesto.
+
+### C2. Asistente (nuevo puesto)
+
+- **Ramas (15)**: gestión de plantilla, vestuario, motivación, comunicación,
+  crisis, economía cotidiana, planificación de temporada, relaciones con
+  empleados, cantera y futuro, expectativas, inteligencia del club, gestión
+  del tiempo, comunicación con el mánager, memoria de decisiones, reputación.
+- **Exclusividades**: gestor de vestuario/analista global; consejero económico/
+  relaciones humanas; planificador/gestor de crisis; confidente/coordinador.
+- **Sinergias**: con psicólogo (vestuario), con secretario (datos de contratos/
+  mercado — sin duplicar: el asistente avisa, el secretario actúa).
+- **Consumidor real**: motor de consejos con hechos YA existentes (minutos/
+  contratos/moral/calendario/economía/cantera) — consejería informativa es
+  consumidor real si alimenta UI/noticias con datos verdaderos y sin repetición.
+  Las ramas de vestuario/conflicto/relaciones **[pendiente mecánica]** de
+  cohesión/vestuario: solo se implementan nodos de lectura de hechos existentes
+  hasta que exista esa mecánica.
+- **Migración**: no aplica (puesto nuevo).
+
+### C3. Fisioterapeuta (`fisioterapeuta` — existe open)
+
+- **Ramas (8)**: recuperación física, prevención, rehabilitación, diagnóstico,
+  readaptación, control de cargas, medicina deportiva, optimización de procesos.
+- **Exclusividades**: recuperación avanzada/prevención avanzada/rehabilitación
+  de larga duración.
+- **Sinergias**: con psicólogo (retorno competitivo — ejemplo del doc 11), con
+  preparador (cargas), con entrenador de porteros/técnicos (trabajo individual).
+- **Consumidor real**: `scopedRecovery`/`injuriesWeek` por familias (ya cableado
+  para las 4 specs actuales). Prevención **[pendiente mecánica parcial]**: la
+  probabilidad de lesión existe (hoy la modula `level('medico')`) — cableable
+  de inmediato. Recaídas, readaptación parcial, fatiga acumulada como estado:
+  **[pendiente mecánica]** (no existen; el rehabilitador actual ya documentó la
+  poda de `sin_recaidas` por esto mismo).
+- **Migración de specs**: `rapida`/`muscular`/`articular`/`avanzada` → nodos de
+  recuperación/rehabilitación con el mismo fx y magnitud (effect-neutral).
+- **Rol hermano `rehabilitador`**: se conserva; comparte subárbol de
+  rehabilitación/readaptación con cap compartido (ya existe tope combinado 0.5).
+
+### C4. Ojeador (`ojeador` jefe + `oj_nacional`/`oj_internacional`/`oj_juvenil`)
+
+- **Ramas (12)**: observación técnica, física, táctica, potencial, análisis
+  estadístico, mercado nacional, mercado internacional, red de contactos,
+  seguimiento, oportunidades, especialización regional, evaluación de encaje.
+- **Exclusividades**: jóvenes promesas/contrastados/analista estadístico/
+  especialista regional.
+- **Sinergias**: con secretario técnico (negociación informada), con segundo
+  (encaje táctico), internas (estadística+potencial → proyección ajustada).
+- **Consumidor real**: el pipeline completo F1.5-F3.5 ya cableado
+  (`visibleTransfers`, `scoutSpread`, `potRead*`) — el más rico del sistema.
+  Observación técnica/física/táctica por separado **[pendiente mecánica]**:
+  el mercado no transporta atributos parciales, solo media/potencial.
+- **Migración**: jefe de ojeadores (coordinador/descubridor/juvenil/analista)
+  y los especializados conservan sus beats; los roles especializados pasan a
+  compartir el árbol base con afinidades de rama distintas (plazas adicionales,
+  no puestos aislados). Decisión coherente con la duplicidad de puestos del
+  doc 02.
+
+### C5. Psicólogo deportivo (nuevo puesto)
+
+- **Ramas (10)**: motivación individual, presión competitiva, cohesión,
+  liderazgo, conflictos, resiliencia, concentración, adaptación, comunicación,
+  cultura de vestuario.
+- **Exclusividades**: rendimiento individual/cohesión grupal/presión/mediación.
+- **Sinergias**: con fisioterapeuta (retorno), con asistente (vestuario), con
+  entrenador de juveniles (protección de perlas).
+- **Consumidor real**: `p.moral` existe y modula `score` (±rendimiento) y se
+  mueve postpartido — nodos de motivación/resiliencia/adaptación cableables
+  sobre recuperación y caídas de moral, acotados. Cohesión/conflicto/liderazgo/
+  cultura **[pendiente mecánica]** de vestuario.
+- **Migración**: no aplica. Nota: aquí vive la casa natural del efecto que el
+  viejo `motivador` del segundo nunca tuvo; no se traslada nada, se diseña nuevo.
+
+### C6. Cuidador del césped (`cesped` — catálogo inerte, renombrar)
+
+- **Ramas (10)**: mantenimiento, riego, drenaje, salud del césped, superficies,
+  preparación de campo, tecnología, recuperación, sostenibilidad, clima.
+- **Exclusividades**: conservación premium/superficies y tecnología/eficiencia.
+- **Sinergias**: con segundo entrenador (preparación del campo a medida),
+  con instalaciones (obras).
+- **Consumidor**: HOY solo existe la mejora `drenaje` del estadio (−lesiones en
+  lluvia según data.js; en el motor actual es un factor plano en
+  probabilidad de lesión). **No hay estado de terreno de juego ni clima
+  simulado**. Fase dedicada: crear `S.pitch` honesto (estado 0-100, desgaste
+  por uso, recuperación semanal, efecto acotado en lesiones y quizá en
+  ejecución táctica de pase — medido) antes de implementar nodos. Todo el
+  árbol: **[pendiente mecánica]** salvo drenaje.
+- **Migración**: rol nunca contratable → nada que migrar.
+
+### C7. Secretario técnico (`secretario` — existe)
+
+- **Ramas (12)**: planificación de plantilla, mercado, contratos, economía
+  deportiva, agentes, estrategia de fichajes, análisis de necesidades, red
+  profesional, gestión de salidas, dirección deportiva, planificación
+  generacional, negociación avanzada.
+- **Exclusividades**: negociador/arquitecto de plantilla/gestor económico/
+  director deportivo.
+- **Sinergias**: con ojeador (informes+negociación), con financiero/director
+  (economía), con asistente (avisos de vencimientos).
+- **Consumidor real**: `mejores_condiciones`/`informes_precisos`/
+  `informes_rapidos`/`hallazgos` cableados; renovaciones/contratos/mercado de
+  salidas existen como mecánicas — expansión honesta posible (alertas de
+  vencimiento ya existen para jugadores; el asistente no debe duplicarlas).
+- **Migración**: specs actuales → nodos equivalentes effect-neutral.
+
+### C8. Entrenador de juveniles (`entrenador_juvenil` — existe open)
+
+- **Ramas (12)**: formación técnica/física/táctica/mental, detección,
+  adaptación posicional, formación específica, metodología, transición,
+  protección, tutoría, cantera táctica.
+- **Exclusividades**: desarrollo técnico/físico/táctica/integrador.
+- **Sinergias**: con coord_inferiores/cantera (estructura), con psicólogo
+  (protección), con segundo (cantera táctica/sistema del primer equipo).
+- **Consumidor real**: `promote` (media de debut) y la progresión sub-21 vía
+  `filialBoost` (hoy alimentada por cantera/coord, no por él — expansión
+  honesta directa); adaptación posicional de juveniles sobre
+  `positionTraining` ya existente. Tutoría/minutos/integración **[pendiente
+  mecánica]** (no hay modelo de minutos mentales ni integración).
+- **Migración**: `juv_*` → nodos de formación que HOY difieren solo en nombre
+  (mismo efecto mecánico, max de los cuatro): la fase de contenido debe
+  diferenciarlos de verdad o fundirlos — prohibido renombrar el mismo efecto.
+
+### C9. Entrenador de porteros (`porteros` — existe open)
+
+- **Ramas (12)**: reflejos, colocación, blocaje, desvíos, juego aéreo, uno
+  contra uno, juego con los pies, distribución, anticipación, comunicación,
+  concentración, estilos.
+- **Exclusividades**: guardameta clásico/portero-líbero/distribuidor.
+- **Sinergias**: con entrenador de entradas (defensa de área), con segundo
+  (salida de balón), con juveniles (porteros del filial).
+- **Consumidor real**: aceleración del entrenamiento de porteros ya cableada;
+  el parámetro `PO` alimenta `paradas` y valoración de portero en el motor
+  (statAttr PO en stats/Zamora). PROBLEMA honesto: solo existe UN atributo de
+  portero (`PO`) — las ramas reflejos/aéreo/colocación/pies no tienen
+  dimensiones separadas que mejorar. Opciones documentadas en §D-8.
+- **Migración**: las 4 specs actuales producen el mismo efecto mecánico;
+  se funden en nodos de «método de entrenamiento de porteros» effect-neutral
+  y la diferenciación real llega solo cuando existan dimensiones honestas.
+
+### C10-C14. Entrenadores técnicos (pase, entradas, remate, regate, tiro — nuevos)
+
+- **Ramas**: las 12 de cada uno en doc 05 §8-12.
+- **Exclusividades**: por puesto según spec (organizador/vertical/largo;
+  agresivo/posicional/anticipación; cazagoles/aéreo/movimientos; extremo/
+  conductor/espacios reducidos; larga distancia/precisión/balón parado).
+- **Sinergias**: remate↔pase (sincronización con centros), regate↔tiro
+  (desborde y disparo), entradas↔porteros (juego aéreo defensivo), todos↔
+  segundo entrenador (asociaciones/roles).
+- **Consumidor real directo**: las categorías de entrenamiento PA/EN/FE/AG/TI
+  existen y mejoran atributos que pesan en la media vía `TRAIN_W` y rinden en
+  el motor. Efecto honesto de cada entrenador: acelerar/profundizar el
+  entrenamiento de SU categoría (tope acotado, cap compartido entre los cinco
+  para no apilar) y desbloquear matices (p. ej. que la mejora rinda más en la
+  demarcación correcta). Efectos sobre faltas directas/balón parado:
+  takers existen — **[evaluar en fase]**.
+- **Restricción anti-renombrado**: los cinco comparten patrón mecánico pero NO
+  son el mismo efecto: cada uno mueve un atributo distinto con consumidores
+  distintos en la simulación (PA pesa en MED, EN en DEF, FE/TI en DEL, AG en
+  regate/uno contra uno). Aun así, el diseño de nodos debe aportar decisiones
+  diferentes por puesto (perfiles de jugador a los que más rinden, sinergias
+  cruzadas, límites de cupo de entrenamiento), no solo el multiplicador.
+- **Migración**: no aplica. Las láminas de retrato `pase`/`tiro`/`remate` ya
+  existen como recurso — reusar.
+
+### C-ANX. Roles existentes fuera de la lista obligatoria (se conservan)
+
+| Rol | Decisión | Consumidor hoy |
+|---|---|---|
+| `medico` | conservar; árbol propio de medicina (diagnóstico/prevención/cuerpo médico); cablear por fin `menos_lesiones` sustituyendo el puente de nivel | probabilidad de lesión vía `level()` (a migrar) |
+| `preparador` | conservar; árbol de preparación física (cargas/resistencia/recuperación); sus fx actuales eran huérfanos: se diseñan de verdad sobre entrenamiento/forma | ritmo de entrenamiento vía `level()` (a migrar); área energía del asesor |
+| `director` | conservar como puesto alto caro (mercado/negociación/planificación) | `fichajes_mas_baratos` |
+| `financiero` | conservar | `gastos_menores` |
+| `instalaciones` | conservar | `obras_eficientes` |
+| `cantera` | conservar; 3 de 4 fx huérfanos → rediseño honesto | `filial_evolucion` |
+| `analista` | fusionar criterio con árbol de scouting/segundo: su único fx (`debilidades_rival`) ya convive con `info_rival`; candidato a plaza adicional de scouting o a quedar absorbido — decisión en fase de contenido, documentada | `debilidades_rival` |
+| `coord_inferiores` | conservar como plaza adicional de cantera | `coord_*` |
+| `rehabilitador` | conservar como plaza adicional médica compartiendo subárbol de rehabilitación | `graves_menores`/`articular_plus` |
+| `oj_nacional/internacional/juvenil` | plazas adicionales compartiendo árbol de scouting | beats cableados |
+| `entrenador` (catálogo inerte) | **eliminar del catálogo** en la limpieza: el primer entrenador es el usuario; nunca fue contratable ni tenía consumidor | — |
+| `analista_mercado`, `contable`, `estadio`, `mantenimiento`, `seguridad`, `director_general`, `administracion`, comunicación/marketing | catálogo inerte sin mecánica: se retiran del catálogo visible en la limpieza (quedan en el histórico git). Si alguna mecánica honesta llega (matchday, seguridad…), se reintroducen con árbol propio | — |
+
+---
+
+## D. Discrepancias spec ↔ código (resueltas con propuesta)
+
+1. **Nivel lineal 1-10/1-5 gobernante** → el árbol es la progresión; los
+   consumidores de `level()` se recablean a efectos o a profundidad derivada
+   documentada (§E5). Las estrellas de la referencia visual se conservan como
+   visualización derivada, nunca como mecánica.
+2. **Cursos planos con coste en dinero** → desaparecen como sistema. Traducción
+   honesta en migración (§E4): los completados ya rindieron en aptitudes; el
+   activo se compensa, no se convierte en conocimiento fingido.
+3. **No existe cancelación con pérdida** → la añade el motor de investigación
+   (doble clic armado, patrón modal-training).
+4. **«Analista táctico» en la UI de la pizarra es el segundo entrenador** →
+   mapear nombre vigente→puesto spec; el puesto `analista` independiente queda
+   como candidato a plaza de scouting (C-ANX); el asistente es un puesto nuevo
+   separado.
+5. **Puestos sin rol**: asistente, psicólogo y los cinco técnicos no existen;
+   césped existe solo en catálogo inerte → creación en fases con consumidor
+   real primero.
+6. **El dinero compra cursos** → en el modelo destino el dinero paga tiempo de
+   estudio (cuotas semanales escaladas por economía), nunca acelera por encima
+   del talento ni salta requisitos. La aceleración «extraordinaria» del doc 03
+   queda fuera hasta tener mecanismo honesto.
+7. **No existe historial** → `emp.history` persistente (§E1); migración con
+   reconstrucción honesta acotada (§E4).
+8. **Porteros: una sola dimensión `PO` para 12 ramas** → sin dimensiones
+   separadas, las ramas de técnica específica no pueden diferenciarse sin
+   mentir. Propuesta: fase de contenido decide entre (a) ampliar honestamente
+   el modelo de portero (2-3 sub-atributos con consumidor en simulación —
+   coste alto, medir) o (b) mantener PO único y diseñar el árbol sobre lo que
+   sí existe (velocidad de formación, consistencia/forma, distribución con los
+   pies como apoyo al juego de salida vía PA del portero, comunicación
+   defensiva como efecto acotado en defensa de área). Prohibido renombrar el
+   mismo efecto 12 veces.
+9. **Especialidad fija de nacimiento** → desaparece como concepto gobernante:
+   las afinidades innatas (attrs pot/ease, ya existentes) sesgan coste/tiempo
+   de investigación por rama; la especialización la construye el jugador con
+   decisiones en el árbol. El `spec` viejo solo vive como dato de migración.
+10. **`spec2` muerto, crecimiento pasivo universal** → el crecimiento pasivo de
+    aptitudes se conserva como maduración profesional (modula calidad, no
+    otorga capacidades), pero deja de alimentar efectos por sí solo: los fx
+    nacen de nodos adquiridos. `spec2` se elimina del modelo.
+11. **Césped/clima/vestuario/recaídas/cohesión no existen como mecánicas** →
+    los árboles que dependen de ellas se implementan solo tras crear la
+    mecánica (fases dedicadas); mientras tanto ni nodos ni simulaciones.
+12. **`staffLevels`/`data.js` legacy** → muerto de facto tras la migración
+    (solo era fallback cuando no hay `staff2`); limpieza en fase final.
+13. **Salarios revaluados por nivel** → al migrar se congela el salario en
+    curso (santidad del contrato); renovaciones y mercado nuevo usan la
+    valoración por conocimientos+experiencia+reputación (§E5).
+14. **Médico/preparador enteros colgados del nivel** → es la mayor deuda de
+    efectos del sistema viejo: sus árboles del catálogo extendido se priorizan
+    en la misma tanda que sus consumidores se recablean, para no dejarlos
+    nunca sin efecto.
+
+---
+
+## E. Arquitectura de datos y plan de migración
+
+### E1. Modelo destino
+
+**Catálogo (estático, versionado, separado del save)** — nuevo
+`public/js/stafftree.js` cargado antes de `staff.js`:
+
+```js
+STAFFTREE = {
+  version: 1,
+  roles: { <roleId>: { branches: [branchIds], affinities: {...} } },
+  branches: { <branchId>: { role, name, nodes: [nodeIds] } },
+  nodes: {
+    <nodeId>: {
+      id, role, branch, name, tier,            // fundamentos|intermedio|avanzado|experto|maestria
+      requires: { all: [ids], any: [ids] },
+      exclusiveGroup, exclusiveScope,          // null o 'especializacion'|'maestria'
+      synergyWith: [ids], hidden: null|{...},
+      cost,              // M pts base, se escala con econCoef
+      durationWeeks,     // maestrías: multi-temporada
+      affinityAttr,      // attr del rol que modula tiempo/coste
+      effects: [{ key, consumer, magnitude, scaling, capGroup, cap }],
+      unlocks: [ids]
+    }
+  },
+  synergies: { <id>: { participants:[{role, nodes}], effect, capGroup } },
+  legacyMap: { '<role>.<spec>': '<nodeId>', ... },     // anclajes de migración
+  nodeMigrations: { '<oldNodeId>': '<newNodeId>' }     // registro doc 11
+}
+```
+
+Validador de catálogo al arrancar (y en tests): referencias existentes, sin
+ciclos en `requires`/`unlocks`, exclusividades bien formadas, todo effect con
+consumer/capGroup conocidos, ningún nodo implementado sin consumidor.
+
+**Estado por empleado (dentro de `S.staff2[role]`, viaja en el save y cruza el
+verano por clonado íntegro en packboot)**:
+
+```js
+emp.knowledge = [nodeIds]                 // adquiridos, orden de adquisición
+emp.research = null | { nodeId, totalWeeks, leftWeeks, costTotal, paid,
+                        startedEv, pausedByFunds }
+emp.exclusiveChoices = [groupIds elegidos]
+emp.traits = [traitIds]                   // rasgos innatos explícitos (nuevos)
+emp.history = [{ ev, type, nodeId?, detail?, amount? }]   // cronología real
+emp.legacy = { spec, level, coursesDone:[], coursesRefunded?, untranslated:[] }
+```
+
+`univ` y `attrs` se conservan tal cual: son el modelo de talento/experiencia
+que modula calidad y tiempos. `level`/`lvl5` dejan de calcularse como gobierno
+(se conserva el valor congelado solo para auditoría de migración).
+`courses` desaparece del modelo vivo tras la migración (§E4).
+
+**Estado global**: `S.staffTree = { v: 1, migratedAtEv, report: {...} }` —
+marca de migración aplicada + informe agregado consultable para tests.
+
+### E2. Motor de investigación (reglas exactas)
+
+API en `staff.js` (o `stafflearn.js` si crece): `nodesForRole`, `stateOf(emp,
+nodeId, staff)` → `acquired|available|blocked|excluded|alternative|hidden|
+in-progress`, `canStart`, `start`, `cancel`, `weekTick`, `effectsOf(staff)`.
+
+- Una sola investigación activa por empleado (invariante dura).
+- `start`: valida requisitos all/any sobre knowledge, exclusividades por
+  alcance (fundamentos del grupo contrario siguen abiertos si
+  `allowSharedFundamentals`), disponibilidad de fondos para la primera cuota.
+- **Coste**: cuota semanal escalada por `econCoef` — patrón recomendado del
+  doc 03 y más honesto para maestrías multi-temporada que el pago único.
+  `costTotal = cost × econCoef`; `weekly = costTotal/durationWeeks` con la
+  última cuota ajustada al céntimo. Asiento en ledger cada semana.
+- Si no hay fondos una semana: la investigación **se pausa** (`pausedByFunds`)
+  sin cobrar ni avanzar; reanuda sola cuando hay dinero. No se cancela sola —
+  cancelar es decisión del usuario.
+- `cancel` (doble clic armado en UI): pierde progreso y lo ya pagado; el nodo
+  queda disponible de nuevo desde cero; asiento en `history`.
+- Completar: el nodo entra en `knowledge` con `history` fechado (ev/semana),
+  noticia en el panel, efectos vivos desde esa semana.
+- Tiempo modulado por afinidad: `durationWeeks × (1 − affinityMod)` acotado
+  (p. ej. ±25%), donde `affinityMod` sale del attr de afinidad del nodo
+  (`pot`/`ease` del empleado). El dinero NUNCA reduce semanas.
+- Maestrías: `durationWeeks` de 60-120 en adelante (varias temporadas),
+  requisitos de experto en la rama y exclusividad de maestría.
+
+### E3. Motor de efectos tipados con trazabilidad
+
+`STAFF.effectsOf(S.staff2)` sustituye internamente a `fxOf` manteniendo la
+firma externa (`fxKey → fuerza 0..1`) para no reescribir todos los consumidores
+de golpe:
+
+- Cada nodo aporta contribuciones `{key, magnitude, scaling, capGroup}`.
+- `scaling`: `legacyAttr` (attr.v/100 — SOLO nodos compat de migración, para
+  preservación bit a bit), `quality` (0.45+0.4·attr+0.15·experiencia, acotado)
+  o `flat`.
+- Cap por grupo: mismo key no se apila — máximo, salvo que el consumidor ya
+  combine complementario (se mantiene el criterio del consumidor actual).
+- Trazabilidad: superficie de diagnóstico `STAFF.effectsTrace(S.staff2)` →
+  por fx key, lista de (empleado, nodo, contribución). La UI la usa en la
+  pestaña Sinergias/talento; los harness la verifican.
+
+### E4. Migración de saves legados (la pieza más delicada)
+
+**Invariante de aceptación: la migración es effect-neutral.** Para cualquier
+save legado, `fxOf` antes de migrar == `effectsOf` después de migrar (mismas
+claves, mismas magnitudes ±redondeo), y `level()` no cambia de signo en sus
+consumidores durante la transición. Harness: cirugía de save legado + save/load
+real, comparando mapas completos.
+
+**Dónde se engancha**: `STAFF.migrateOrInit` se extiende (o nuevo
+`STAFF.migrateTreeLegacy(S)`) invocado en los mismos dos puntos de hoy
+(`load()` y arranque con continuity). VERSION se queda en 3: la migración es
+normalización al cargar, precedente del repo. `S.staffTree.migratedAtEv` hace
+la migración idempotente.
+
+**Traducción por empleado, en orden determinista:**
+
+1. **Ancla de especialidad**: `legacyMap[role.spec]` → nodo compat (capa 1 del
+   catálogo, ver abajo) con cierre de requisitos si los tuviera. Esto preserva
+   EXACTAMENTE el efecto que el empleado producía, con `scaling: legacyAttr`
+   sobre la misma característica → misma magnitud. Specs cuyo fx era huérfano:
+   NO se convierten en nodo (no hay efecto que preservar); se anotan en
+   `legacy.untranslated` con motivo («sin consumidor en el sistema anterior»).
+2. **Escalera de nivel** (aproximación documentada, nunca inventada a
+   espuertas): el nivel viejo era agregado de aptitud+experiencia, no
+   conocimiento. Traducción conservadora a fundamentos/intermedios:
+   nivel 1-2 nada; 3-4 +1 fundamentos de la rama del ancla; 5-6 +1 fundamentos
+   de una segunda rama; 7-8 +1 intermedio en la rama del ancla; 9-10 +1
+   intermedio adicional. Nunca avanzado/experto/maestría por nivel. Elección
+   determinista por orden de rama declarado en `legacyMap`. Cada entrada lleva
+   `history` tipo `migrado-nivel` con la explicación honesta.
+3. **Cursos completados**: su efecto real (acelerar aptitudes) ya está
+   consolidado en `attrs.v` — no traducen a nodos porque nunca fueron
+   conocimiento con efecto. Se listan en `legacy.coursesDone` y en una entrada
+   de historial («formación legada consolidada en aptitudes»). Documentado,
+   no inventado.
+4. **Curso activo al migrar**: se cancela compensando `coste × left/total`
+   re-estimado con `econCoef` vigente (el importe exacto pagado no se guardaba;
+   aproximación documentada en la entrada de historial y en el informe de
+   migración). Lo ya crecido en aptitudes se queda — fue ganado semana a
+   semana. Esta vía permite BORRAR el sistema de cursos entero sin artefactos
+   paralelos.
+5. **Historial**: se siembra con `fichaje-legado` (fecha desconocida, así se
+   dice) + `migracion` (con listas de traducido/no traducido/compensado).
+   Nunca se inventan fechas de aprendizajes pasados.
+6. **Rasgos innatos**: los empleados legados no tienen `traits`; la UI muestra
+   sus afinidades reales (pot/ease por attr) — que es información verdadera ya
+   existente. Los rasgos con nombre solo nacen en generaciones nuevas (fase de
+   contenido); migrar no inventa rasgos.
+7. **Salario/contrato**: congelados tal cual. `salaryOf` viejo deja de
+   recalcularse por nivel (ese revalúo automático desaparece con el nivel).
+
+**Capa 1 del catálogo — nodos compat**: para cada rol activo/open y cada spec
+con consumidor existe un nodo `legacy.<role>.<spec>` con el mismo fx key,
+mismo attr de scaling y magnitud 1.0. Son el puente que hace la migración
+effect-neutral y jugable desde el primer día. Cuando la fase de contenido de
+un rol entrega su árbol real, cada nodo compat se mapea a un nodo real en
+`nodeMigrations` (típicamente el fundamentos/especialización equivalente) y
+los saves se reescriben al cargar con entrada de historial. Los nodos compat
+no se ofrecen para investigar: solo existen como legado migrado.
+
+### E5. Contratos de transición de los consumidores de nivel
+
+| Consumidor actual | Transición |
+|---|---|
+| `level('preparador')` ritmo entrenamiento | F-preparador: recablear a fx de nodos de metodología de cargas; hasta entonces, rating derivado documentado `treeRating(role)` = f(profundidad media ponderada de knowledge, attrs top) con el mismo rango 0-5 para no romper calibración |
+| `level('medico')` prob. lesión | recablear a `menos_lesiones` real en la fase médica — arregla de paso el huérfano histórico |
+| `assistantLevel` del asesor | `analystLevel()` pasa a derivarse de profundidad en ramas de inteligencia táctica/análisis; la cobertura por área pasa de `specialtyId` a conocimientos concretos. Contrato T2 intacto: mismas áreas, mismas puertas |
+| `salaryOf` por nivel | nueva valoración: base por rol + suma ponderada por tiers de conocimiento + experiencia; los contratos en curso no se tocan |
+| Estrellas UI | visualización derivada del árbol (p. ej. ★ por cada maestría/experto + medio por profundidad total), fórmula documentada en la propia UI con tooltip — nunca alimenta mecánica |
+
+### E6. Offseason / packboot
+
+`carry.staff2` se clona íntegro: `knowledge`, `research` (la investigación
+cruza el verano en curso — el tiempo del calendario nuevo la sigue consumiendo;
+verificar en harness), `history` y `legacy` cruzan solos. `ageSeason` no toca
+conocimientos. Renóvalos: `salaryOf` nuevo solo aplica a renovaciones futuras.
+Jubilación con investigación activa: la investigación muere con el empleado
+(documentado en historial y noticia). `staffSeasonEnd()` de league.js (hoy solo
+lo usa el harness) se alinea con la misma lógica.
+
+---
+
+## F. Plan de implementación por fases
+
+Criterio general: cada fase termina jugable y verificada (vertical slice), con
+harness propio + `npm test` + `npm run build` + `git diff --check`. Nada se
+marca completado sin prueba. Las fases de contenido de árboles incluyen sus
+consumidores — nunca un árbol sin cablear.
+
+- **F0 — Auditoría y plan (ESTA SESIÓN, completada)**: este documento +
+  `.devin/next_prompt.txt`.
+- **F1 — Motor común + migración effect-neutral + slice jugable mínimo**:
+  `stafftree.js` con validador; capa 1 de nodos compat para todos los roles
+  activos/open con consumidor; motor de investigación completo (start/cancel/
+  pausa por fondos/completar/cuotas ledger); `emp.knowledge/research/history/
+  legacy`; migración en load+arranque con invariante effect-neutral medido;
+  `effectsOf`+`effectsTrace`; integración UI MÍNIMA en la ficha actual
+  (iniciar/cancelar investigación sobre el árbol compat del rol — aunque el
+  árbol compat no se ofrezca para investigar, F1 sí ofrece los primeros nodos
+  fundamentos reales de 2-3 roles piloto: secretario, fisioterapeuta, ojeador);
+  noticias al completar; harness `smoke-staff-tree.mjs` (patrón de
+  `smoke-cursos.mjs`: catálogo válido, una sola activa, cancelación con pérdida,
+  cuotas ledger, persistencia save/load real, migración de save legado por
+  cirugía, efectos idénticos antes/después). Cursos: dejan de poder inscribirse
+  desde esta fase (la UI los retira); el sistema muere con la migración.
+- **F2 — Rejilla EMPLEADOS estilo referencia**: pantalla completa (entra en
+  `SCREEN_VIEWS`), tres columnas, rótulos en banda, avatar solapado, tarjeta
+  ocupada con aprendizajes/investigación/acciones reales, vacante atenuada con
+  contratación, barra inferior VOLVER/EMPLEADOS/CONTRATAR, tema por variables.
+  Harness visual con capturas en `artifacts/visual/` comparadas contra la
+  referencia. Retira el modal-listado viejo (conservar accesos desde desk).
+- **F3 — Árboles reales de los roles con consumidores ya cableados**:
+  secretario, ojeador (+especializados), fisioterapeuta+rehabilitador,
+  porteros, juveniles+coord+cantera, segundo entrenador (recableando
+  `analystCoverage`/`analystLevel` a conocimientos — contrato T2 intacto),
+  preparador y médico (recableando los puentes de nivel — cierra la deuda de
+  huérfanos de C-ANX/medico). `nodeMigrations` para reescribir nodos compat de
+  saves ya migrados. Diferenciación real de porteros/juveniles o fusión
+  documentada — prohibido renombrado.
+- **F4 — Modal de empleado de seis pestañas + comparador**: cabecera KPI;
+  resumen por rama; árboles con visor de diagrama (zoom/scroll interno,
+  estados de nodo, filtros, advertencias previas a invertir); investigación
+  siempre visible con cancelar armado; talento sin puntuación universal;
+  sinergias (estado honesto aunque esté vacío); historial cronológico real.
+  Comparador titular↔candidato/empleado del mismo puesto. Patrón
+  modal-analyst/modal-training (accesibilidad incluida).
+- **F5 — Puestos nuevos con mecánica ya existente**: los cinco entrenadores
+  técnicos (consumidor: categorías PA/EN/FE/AG/TI con cap compartido y
+  decisiones diferenciadas por puesto), psicólogo (moral real acotada),
+  asistente (motor de consejos sobre hechos existentes, sin duplicar al
+  secretario ni al segundo, sin inventar datos).
+- **F6 — Mecánicas nuevas honestas + sus árboles**: estado de terreno de juego
+  (`S.pitch`) → cuidador del césped; vestuario/cohesión si se aborda → nodos
+  pendientes de psicólogo/asistente; recaídas/readaptación si se aborda →
+  ramas médicas pendientes. Cada mecánica con su medición Monte Carlo propia
+  antes de colgar nodos de ella.
+- **F7 — Sinergias, descubrimientos y equilibrio fino**: sinergias internas y
+  entre empleados con caps; aprendizajes ocultos descubribles; maestrías
+  multi-temporada ajustadas; medición agregada de balance (patrón
+  TACTICA-OBSERVABILIDAD); limpieza final (`staffLevels`, catálogo inerte,
+  `spec2`, restos de cursos) y reescritura definitiva de los harness viejos.
+
+Orden razonado: motor antes que UI grande (F1→F2) porque la rejilla necesita
+datos verdaderos que mostrar; contenido cableado antes que el modal (F3→F4)
+porque el visor de árboles necesita árboles reales; puestos nuevos antes que
+mecánicas nuevas porque reutilizan lo que ya rinde. El orden puede ajustarse
+si una fase crece demasiado — partiendo por rama vertical, nunca en horizontal.
+
+---
+
+## G. Riesgos de equilibrio y pruebas necesarias
+
+1. **Migración no neutral** (el mayor): mitigada por el invariante medido de
+   F1 con save/load real y cirugía de legados (empleados con spec/level/cursos
+   activos/completados extremos: nivel 10 con curso elite activo, nivel 1 sin
+   nada, empleado sin spec traducible, médico con todos los huérfanos).
+2. **Apilamiento de efectos** entre plazas duplicadas (dos fisios, fisio+
+   rehabilitador): caps por grupo verificados con contratos duplicados en
+   harness; el tope combinado actual de recuperación (0.5) se preserva.
+3. **Economía**: cuotas semanales escaladas por `econCoef`; riesgo de
+   investigaciones eternas en clubes pobres — la pausa por fondos es visible y
+   noticiada, nunca silenciosa. Pruebas de horizonte: maestría en condiciones
+   normales ≥ 2 temporadas medido en simulación de calendario.
+4. **Inflación salarial** al revaluar por conocimiento: renovaciones de
+   empleados muy formados deben doler; medir contra `weeklyWages` en harness.
+5. **Regresión del asesor táctico**: el recableado de cobertura/nivel debe
+   pasar `smoke-tacpro.mjs`, `smoke-tactica-real.mjs` (control neutro bit a
+   bit INTACTO — regla dura de la línea táctica), `smoke-tactica-general.mjs`
+   y `smoke-alineacion-ds.mjs` en cada fase que lo toque.
+6. **Tamaño del save**: `history` acotada por empleado (rotación con resumen,
+   p. ej. 200 entradas) sin perder la cronología significativa.
+7. **Determinismo**: la investigación no introduce azar nuevo en la simulación
+   de partidos; la generación de empleados ya era no determinista y se mantiene
+   acotada a mercado/arranque.
+8. **Zombis vite en 5187-5194**: verificar siempre que el servidor sirve el
+   archivo modificado antes de dar por buena una pasada visual (puerto de
+   referencia 5194).
+9. **i18n**: cero literales nuevos sin clave; `smoke-i18n-staff.mjs` extendido
+   al árbol/modal/rejilla.
+10. **Accesibilidad del modal grande**: foco atrapado, Escape, `role="dialog"`
+    — copiar el patrón verificado de tacpro, no improvisarlo.
+
+---
+
+## H. Relevo — qué toca a continuación
+
+1. Ejecutar **F1** tal como se desglosa en `.devin/next_prompt.txt` (generado
+   en esta misma sesión).
+2. Antes de escribir código, releer: este documento, `docs/sistema empleados/`
+   01/03/04/11, y los harness `smoke-cursos.mjs` + `smoke-staff.mjs` como
+   patrón de verificación.
+3. No tocar los archivos con cambios ajenos sin commit listados en la
+   advertencia de cabecera; los commits de esta línea solo incluyen archivos
+   propios verificados.
+4. Al cerrar cada tanda: actualizar este documento (qué quedó commiteado y
+   verificado, qué quedó a medias, qué sigue) y reescribir `.devin/next_prompt.txt`.
