@@ -1,0 +1,293 @@
+/* Contrato de la migración al árbol de aprendizajes (F1, 2026-12-16;
+   docs/PENDIENTE-EMPLEADOS §E4): invariante EFFECT-NEUTRAL medido con la
+   referencia del fxOf anterior implementada aquí mismo, cirugía de legados
+   extremos (nivel 10 con formación de élite activa, nivel 1 pelado, médico
+   con specs huérfanos, secretario con todo cableado), compensación del
+   curso activo, historial sembrado honesto, idempotencia y motor de
+   investigación (una sola activa, cuota con afinidad acotada, cancelación
+   con pérdida, completado con historial fechado). */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+declare global {
+  interface Window {
+    STAFFDEF: any;
+    STAFFTREE: any;
+    STAFF: any;
+  }
+}
+
+function loadScript(rel: string) {
+  const code = readFileSync(resolve(__dirname, '..', rel), 'utf8');
+  (0, eval)(code);
+}
+
+beforeAll(() => {
+  loadScript('public/js/staffdef.js');
+  loadScript('public/js/stafftree.js');
+  loadScript('public/js/staff.js');
+});
+
+/* Referencia del fxOf ANTERIOR al árbol (spec × característica, máximo por
+   clave) implementada tal como estaba — es la vara de medir del invariante:
+   lo que el save legado producía antes de migrar. */
+function legacyFxOf(empleados: Record<string, any>) {
+  const out: Record<string, number> = {};
+  for (const emp of Object.values(empleados)) {
+    if (!emp) continue;
+    const def = window.STAFFDEF.ROLES[emp.role];
+    if (!def) continue;
+    for (const specId of [emp.spec, emp.spec2].filter(Boolean)) {
+      const spec = def.specs[specId as string];
+      if (!spec) continue;
+      const rel = window.STAFFTREE.FX_ATTR[spec.fx] || def.attrs[0];
+      const strength = emp.attrs[rel] ? emp.attrs[rel].v / 100 : 0.5;
+      out[spec.fx] = Math.max(out[spec.fx] || 0, Math.round(strength * 100) / 100);
+    }
+  }
+  return out;
+}
+
+/* Un empleado en formato LEGADO: se genera con el motor y se le despoja del
+   modelo del árbol (knowledge/research/exclusiveChoices/history) — exactamente
+   lo que trae un save anterior a F1. */
+function legacyEmployee(role: string, spec: string, levelPatch?: number, attrsPatch?: Record<string, number>) {
+  const emp = window.STAFF.genEmployee(role, 0.7);
+  delete emp.knowledge;
+  delete emp.research;
+  delete emp.exclusiveChoices;
+  delete emp.history;
+  delete emp.legacy;
+  emp.spec = spec;
+  if (levelPatch != null) emp.level = levelPatch;
+  if (attrsPatch) {
+    for (const [k, v] of Object.entries(attrsPatch)) {
+      if (emp.attrs[k]) emp.attrs[k].v = v;
+    }
+  }
+  emp.courses = [];
+  return emp;
+}
+
+const ECON = 1.2;
+
+function migrar(staff2: Record<string, any>, market?: any) {
+  const S: any = { staff2, ev: 7, staffMarket: market || {} };
+  const report = window.STAFF.migrateTreeLegacy(S, ECON);
+  return { S, report };
+}
+
+function fxConConsumidor(map: Record<string, number>) {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(map)) {
+    if (window.STAFFTREE.CONSUMER_OF_FX[k]) out[k] = v;
+  }
+  return out;
+}
+
+describe('migración al árbol — invariante effect-neutral (§E4)', () => {
+  it('secretario con todo cableado: fx con consumidor idénticos bit a bit', () => {
+    for (const spec of ['investigador', 'negociador', 'analista', 'descubridor']) {
+      const emp = legacyEmployee('secretario', spec, 6);
+      const antes = legacyFxOf({ secretario: emp });
+      const { report } = migrar({ secretario: emp });
+      const despues = window.STAFF.effectsOf({ secretario: emp });
+      expect(report.translated).toBe(1);
+      expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+      // el ancla es el nodo compat de su especialidad
+      expect(emp.knowledge).toContain(`legacy.secretario.${spec}`);
+      // la escalera nunca regala claves nuevas: las del después son las de antes
+      expect(Object.keys(despues).sort()).toEqual(Object.keys(antes).sort());
+    }
+  });
+
+  it('nivel 10 con formación de élite activa: compensación coste×left/total escalada y documentada', () => {
+    const emp = legacyEmployee('secretario', 'negociador', 10);
+    // formacion_elite: coste 75 base, 24 semanas — activo con 12 restantes
+    emp.courses = [
+      { id: 'formacion_elite', left: 12, total: 24, done: false },
+      { id: 'investigacion_basica', left: 0, total: 2, done: true },
+    ];
+    const { S, report } = migrar({ secretario: emp });
+    const esperado = Math.round(75 * ECON * (12 / 24) * 10) / 10;
+    expect(report.refundTotal).toBeCloseTo(esperado, 5);
+    expect(emp.legacy.coursesRefunded).toEqual([{ id: 'formacion_elite', amount: esperado }]);
+    expect(emp.legacy.coursesDone).toEqual(['investigacion_basica']);
+    expect(emp.courses).toBeUndefined();
+    // historial: fichaje-legado honesto + migración con listas
+    const tipos = emp.history.map((h: any) => h.type);
+    expect(tipos).toContain('fichaje-legado');
+    expect(tipos).toContain('migracion');
+    expect(emp.history[0].ev).toBeNull(); // fecha desconocida declarada, no inventada
+    // salario y contrato congelados: el objeto no los toca en absoluto
+    expect(typeof emp.salary).toBe('number');
+    expect(S.staffTree.v).toBe(1);
+  });
+
+  it('nivel 1 pelado: ancla sin escalera, fx preservado exacto', () => {
+    const emp = legacyEmployee('ojeador', 'coordinador', 1);
+    emp.attrs.organizacion.v = 41;
+    const antes = legacyFxOf({ ojeador: emp });
+    migrar({ ojeador: emp });
+    const despues = window.STAFF.effectsOf({ ojeador: emp });
+    expect(despues.red_eficiente).toBeCloseTo(antes.red_eficiente, 10);
+    // nivel 1-2: la escalera no reconoce nada
+    expect(emp.knowledge).toEqual(['legacy.ojeador.coordinador']);
+    expect(emp.history.filter((h: any) => h.type === 'migrado-nivel')).toHaveLength(0);
+  });
+
+  it('escalera conservadora: reconoce fundamentos del propio oficio sin fx nuevos', () => {
+    // secretario analista nivel 8: su oficio es informes_precisos — la
+    // escalera puede reconocer sec.mercado.fundamentos (mismo fx, capado por
+    // máximo: el mapa no cambia) pero jamás investigacion/rastreo/negociacion
+    const emp = legacyEmployee('secretario', 'analista', 8);
+    const antes = legacyFxOf({ secretario: emp });
+    migrar({ secretario: emp });
+    expect(emp.knowledge).toContain('sec.mercado.fundamentos');
+    expect(emp.knowledge).not.toContain('sec.mercado.investigacion');
+    expect(emp.knowledge).not.toContain('sec.mercado.rastreo');
+    expect(emp.knowledge).not.toContain('sec.mercado.negociacion');
+    const despues = window.STAFF.effectsOf({ secretario: emp });
+    expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    const migradoNivel = emp.history.filter((h: any) => h.type === 'migrado-nivel');
+    expect(migradoNivel.length).toBeGreaterThanOrEqual(1);
+    // secretario NEGOCIADOR nivel 8: ningún nodo piloto cubre solo
+    // mejores_condiciones sin regalar otra capacidad → no reconoce nada
+    const emp2 = legacyEmployee('secretario', 'negociador', 8);
+    migrar({ secretario: emp2 });
+    expect(emp2.knowledge).toEqual(['legacy.secretario.negociador']);
+  });
+
+  it('médico con specs huérfanos: documentados con motivo, nunca fingidos', () => {
+    const emp = legacyEmployee('medico', 'prevencion', 7);
+    const antes = legacyFxOf({ medico: emp });
+    // en el sistema anterior el fx huérfano aparecía en el mapa pero nada lo consumía
+    expect(antes.menos_lesiones).toBeGreaterThan(0);
+    const { report } = migrar({ medico: emp });
+    const despues = window.STAFF.effectsOf({ medico: emp });
+    // no hay efecto que preservar: desaparece del mapa y queda documentado
+    expect(despues.menos_lesiones).toBeUndefined();
+    expect(emp.legacy.untranslated).toEqual([
+      { spec: 'prevencion', fx: 'menos_lesiones', reason: 'sin consumidor en el sistema anterior' },
+    ]);
+    expect(report.untranslated).toBe(1);
+    expect(emp.knowledge).toEqual([]);
+    // y el juego no cambia: las claves con consumidor (ninguna) son idénticas
+    expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+  });
+
+  it('idempotencia: la segunda pasada no traduce ni compensa de nuevo', () => {
+    const emp = legacyEmployee('secretario', 'negociador', 5);
+    emp.courses = [{ id: 'negociacion_profesional', left: 2, total: 4, done: false }];
+    const S: any = { staff2: { secretario: emp }, ev: 3 };
+    const r1 = window.STAFF.migrateTreeLegacy(S, ECON);
+    expect(r1.translated).toBe(1);
+    const r2 = window.STAFF.migrateTreeLegacy(S, ECON);
+    expect(r2).toBeNull();
+    // y aunque la marca desaparezca (verano entre temporadas), la persona ya
+    // traducida no se retraduce — la compensación no puede duplicarse
+    delete S.staffTree;
+    const r3 = window.STAFF.migrateTreeLegacy(S, ECON);
+    expect(r3.translated).toBe(0);
+    expect(r3.refundTotal).toBe(0);
+  });
+
+  it('la bolsa de candidatos persistida también se traduce', () => {
+    const cand = legacyEmployee('oj_nacional', 'inferiores', 5);
+    const { report } = migrar({}, { oj_nacional: [cand] });
+    expect(report.translated).toBe(1);
+    expect(cand.knowledge).toContain('legacy.oj_nacional.inferiores');
+  });
+
+  it('los empleados nacidos en el modelo nuevo ya traen su oficio (ancla) y no se retraducen', () => {
+    const emp = window.STAFF.genEmployee('ojeador', 0.7);
+    expect(Array.isArray(emp.knowledge)).toBe(true);
+    const esperado = window.STAFFTREE.legacyMap[`ojeador.${emp.spec}`];
+    if (esperado) expect(emp.knowledge).toContain(esperado);
+    else expect(emp.knowledge).toEqual([]); // spec huérfana: sin efecto que preservar
+    const S: any = { staff2: { ojeador: emp }, ev: 0 };
+    const r = window.STAFF.migrateTreeLegacy(S, ECON);
+    expect(r.translated).toBe(0);
+  });
+});
+
+describe('motor de investigación (§E2)', () => {
+  it('una sola activa, requisitos y estados honestos', () => {
+    const emp = window.STAFF.genEmployee('secretario', 0.7);
+    // sin fundamentos no se puede investigar la segunda capa
+    expect(window.STAFF.stateOf(emp, 'sec.mercado.investigacion')).toBe('blocked');
+    expect(window.STAFF.stateOf(emp, 'sec.mercado.fundamentos')).toBe('available');
+    expect(window.STAFF.canStart(emp, 'sec.mercado.fundamentos')).toBeNull();
+    expect(window.STAFF.startResearch(emp, 'sec.mercado.fundamentos', ECON, 3)).toBe(true);
+    // una sola activa: la segunda es in-progress… no, es otra — blocked por activa
+    expect(window.STAFF.canStart(emp, 'sec.mercado.fundamentos')).toBe('in-progress');
+    expect(emp.research.leftWeeks).toBe(emp.research.totalWeeks);
+    // los compat no se ofrecen para investigar
+    expect(window.STAFF.canStart(emp, 'legacy.secretario.analista')).not.toBeNull();
+  });
+
+  it('la afinidad modula las semanas acotada al ±25% y el dinero nunca las reduce', () => {
+    const emp = window.STAFF.genEmployee('secretario', 0.7);
+    emp.attrs.analisis = { v: 50, pot: 99, ease: 1.4 };
+    const qMax = window.STAFF.researchQuote(emp, 'sec.mercado.fundamentos', 1);
+    emp.attrs.analisis = { v: 50, pot: 40, ease: 0.6 };
+    const qMin = window.STAFF.researchQuote(emp, 'sec.mercado.fundamentos', 1);
+    expect(qMax.mod).toBeCloseTo(0.25, 5);
+    expect(qMin.mod).toBeCloseTo(-0.25, 5);
+    expect(qMax.weeks).toBeLessThan(qMin.weeks);
+    // la cuota semanal no depende de la afinidad: el tiempo es el dinero
+    expect(qMax.weekly).toBeCloseTo(qMin.weekly, 5);
+    expect(qMax.total).toBeLessThan(qMin.total);
+  });
+
+  it('completar entrega el nodo con historial fechado y desbloquea la cadena', () => {
+    const emp = window.STAFF.genEmployee('secretario', 0.7);
+    window.STAFF.startResearch(emp, 'sec.mercado.fundamentos', ECON, 3);
+    let fin = null;
+    for (let i = 0; i < 20 && !fin; i++) fin = window.STAFF.researchAdvance(emp, 4 + i);
+    expect(fin).toBe('sec.mercado.fundamentos');
+    expect(emp.knowledge).toContain('sec.mercado.fundamentos');
+    expect(emp.research).toBeNull();
+    expect(window.STAFF.stateOf(emp, 'sec.mercado.investigacion')).toBe('available');
+    const aprendizaje = emp.history.find((h: any) => h.type === 'aprendizaje');
+    expect(aprendizaje.nodeId).toBe('sec.mercado.fundamentos');
+    expect(typeof aprendizaje.ev).toBe('number');
+    // nunca se desaprende: completado no se puede volver a investigar
+    expect(window.STAFF.canStart(emp, 'sec.mercado.fundamentos')).toBe('acquired');
+    // y el efecto aparece en vivo en el mapa
+    const fx = window.STAFF.effectsOf({ secretario: emp });
+    expect(fx.informes_precisos).toBeGreaterThan(0);
+    const trace = window.STAFF.effectsTrace({ secretario: emp });
+    expect(trace.informes_precisos.some((t: any) => t.node === 'sec.mercado.fundamentos')).toBe(true);
+  });
+
+  it('cancelar pierde progreso y lo pagado, y el nodo vuelve a estar disponible', () => {
+    const emp = window.STAFF.genEmployee('secretario', 0.7);
+    window.STAFF.startResearch(emp, 'sec.mercado.fundamentos', ECON, 3);
+    emp.research.paid = 6.5;
+    window.STAFF.researchAdvance(emp, 4);
+    const out = window.STAFF.cancelResearch(emp, 5);
+    expect(out.nodeId).toBe('sec.mercado.fundamentos');
+    expect(out.paid).toBe(6.5);
+    expect(emp.research).toBeNull();
+    expect(emp.knowledge).not.toContain('sec.mercado.fundamentos');
+    expect(window.STAFF.canStart(emp, 'sec.mercado.fundamentos')).toBeNull();
+    const cancelada = emp.history.find((h: any) => h.type === 'investigacion-cancelada');
+    expect(cancelada.amount).toBe(6.5);
+  });
+
+  it('la magnitud de un nodo investigado escala por calidad, nunca por legacyAttr', () => {
+    const emp = window.STAFF.genEmployee('secretario', 0.7);
+    emp.knowledge = [];
+    window.STAFF.startResearch(emp, 'sec.mercado.fundamentos', ECON, 0);
+    let fin = null;
+    for (let i = 0; i < 20 && !fin; i++) fin = window.STAFF.researchAdvance(emp, i);
+    const fx = window.STAFF.effectsOf({ secretario: emp });
+    // quality = 0.45+0.4·attr+0.15·experiencia acotado — magnitud 0.5 × quality
+    const a = emp.attrs.analisis;
+    const esperado = Math.round(0.5 * Math.min(1, 0.45 + 0.4 * (a.v / 100) + 0.15 * (emp.univ.experiencia / 100)) * 100) / 100;
+    expect(fx.informes_precisos).toBeCloseTo(esperado, 5);
+    expect(fx.informes_precisos).toBeLessThanOrEqual(0.5);
+  });
+});

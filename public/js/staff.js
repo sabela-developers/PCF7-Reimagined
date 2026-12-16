@@ -63,12 +63,49 @@
       salary: 0,
       contractYears: ri(2, 4),
       retireAt: def.retire + ri(-2, 2),
-      hiredWeek: 0,
-      courses: []
+      hiredWeek: 0
     };
     emp.level = levelOf(emp);
     emp.salary = salaryOf(emp);
+    seedBirthTree(emp);
     return emp;
+  }
+
+  /* ---------- estado del árbol de aprendizajes (F1) ----------
+     knowledge/research/exclusiveChoices/history son el estado vivo del
+     empleado en el modelo destino (docs/PENDIENTE-EMPLEADOS §E1). `spec`
+     queda como dato de identidad de origen: ya no produce efectos por sí
+     mismo — los efectos nacen de los nodos adquiridos (D10). */
+
+  /* Alta de un nodo en el conocimiento con cierre de requisitos: la base
+     implícita queda reconocida por orden (la vía any se cierra por la
+     primera opción — determinista). */
+  function pushKnowledge(emp, nodeId) {
+    if (!window.STAFFTREE) return;
+    if (!Array.isArray(emp.knowledge)) emp.knowledge = [];
+    if (emp.knowledge.includes(nodeId)) return;
+    const n = window.STAFFTREE.nodes[nodeId];
+    if (!n) return;
+    ((n.requires && n.requires.all) || []).forEach(r => pushKnowledge(emp, r));
+    const any = (n.requires && n.requires.any) || [];
+    if (any.length && !any.some(r => emp.knowledge.includes(r))) pushKnowledge(emp, any[0]);
+    if (!emp.knowledge.includes(nodeId)) emp.knowledge.push(nodeId);
+  }
+
+  /* El profesional llega al club sabiendo su oficio: el nodo compat de su
+     especialidad de origen — exactamente el mismo efecto que producía en
+     el sistema anterior. Lo que el modelo no regala en el alta es
+     profundidad extra de árbol: esa es la escalera, exclusiva de la
+     traducción de legados (§E4) — un fichaje nuevo empieza su camino de
+     investigación desde su oficio, no desde la cumbre. */
+  function seedBirthTree(emp) {
+    emp.knowledge = [];
+    emp.research = null;
+    emp.exclusiveChoices = [];
+    emp.history = [];
+    if (!window.STAFFTREE) return;
+    const anchor = window.STAFFTREE.legacyMap[emp.role + '.' + emp.spec];
+    if (anchor) pushKnowledge(emp, anchor);
   }
 
   /* ---------- nivel profesional: NO media aritmética ----------
@@ -106,76 +143,28 @@
     return 0.15;
   }
 
-  /* ---------- cursos de formación (F2) ----------
-     El curso GUÍA el crecimiento: multiplica el dv natural de las
-     características que trabaja mientras dura — nunca inyecta puntos
-     planos (el dinero no compra experiencia) y el techo sigue siendo el
-     potencial individual (sin mejoras infinitas). Un curso por empleado;
-     uno ya completado no se puede repetir (sin explotar acumulación:
-     lo que el curso enseñaba ya está aprendido). */
-  function activeCourse(emp) {
-    return (emp.courses || []).find(c => !c.done) || null;
-  }
-  function courseBoost(course) {
-    const tiers = DEF().COURSE_TIERS || {};
-    return (tiers[course.tier] || {}).boost || 2;
-  }
-  function courseAttrsFor(course, emp) {
-    return course.attrs[0] === '*' ? Object.keys(emp.attrs) : course.attrs;
-  }
-  /* Cursos compatibles con un rol: los de su lista más la formación de
-     élite, abierta a todas las profesiones con requisito de nivel. */
-  function coursesForRole(roleId) {
-    const def = DEF().ROLES[roleId];
-    if (!def) return [];
-    const list = (def.courses || []).slice();
-    if (!list.includes('formacion_elite') && DEF().COURSES.formacion_elite) list.push('formacion_elite');
-    return list;
-  }
-  /* null = inscribible; si no, el motivo: 'en-curso' | 'repetido' | 'nivel' | 'incompatible' */
-  function canEnroll(emp, courseId) {
-    const def = DEF().ROLES[emp.role];
-    const course = DEF().COURSES[courseId];
-    if (!def || !course) return 'incompatible';
-    if (!coursesForRole(emp.role).includes(courseId)) return 'incompatible';
-    if ((emp.courses || []).some(c => c.id === courseId && c.done)) return 'repetido';
-    if (activeCourse(emp)) return 'en-curso';
-    if (course.minLevel && emp.level < course.minLevel) return 'nivel';
-    return null;
-  }
-  function enroll(emp, courseId) {
-    const course = DEF().COURSES[courseId];
-    if (!course) return false;
-    if (!emp.courses) emp.courses = [];
-    emp.courses.push({ id: courseId, left: course.weeks, total: course.weeks, done: false });
-    return true;
-  }
-
+  /* ---------- progresión semanal ----------
+     El crecimiento pasivo de aptitudes se conserva como maduración
+     profesional (§D10): modula la CALIDAD de aplicación de los
+     conocimientos vía scaling, nunca otorga capacidades por sí solo —
+     los efectos nacen de nodos adquiridos. El sistema de cursos murió con
+     la migración al árbol (F1): lo que enseñaban ya rindió en su día semana
+     a semana y el activo se compensó; STAFFDEF.COURSES solo vive como dato
+     de referencia para esa compensación.
+     El nivel sigue derivándose en vivo como VALORACIÓN profesional para
+     los consumidores de transición (§E5), pero el revalúo automático del
+     salario desaparece: el contrato en curso es sagrado y la valoración
+     nueva solo se negocia en renovaciones (§E4.7). */
   function trainWeek(emp) {
     const af = ageEase(emp.age);
-    const ac = activeCourse(emp);
-    const cdef = ac ? DEF().COURSES[ac.id] : null;
-    const cattrs = cdef ? courseAttrsFor(cdef, emp) : null;
-    const boost = cdef ? courseBoost(cdef) : 1;
     for (const [k, a] of Object.entries(emp.attrs)) {
       if (a.v >= a.pot) continue;
-      const guided = cattrs && cattrs.indexOf(k) >= 0 ? boost : 1;
-      const dv = a.ease * af * 0.2 * (1 - a.v / a.pot) * guided * rnd(0.7, 1.3);
+      const dv = a.ease * af * 0.2 * (1 - a.v / a.pot) * rnd(0.7, 1.3);
       a.v = Math.round(clamp(a.v + dv, 0, a.pot) * 10) / 10;
     }
     const u = emp.univ;
     if (u.experiencia < 95) u.experiencia = Math.round((u.experiencia + 0.15 * af) * 10) / 10;
-    const nl = levelOf(emp);
-    if (nl !== emp.level) {
-      emp.level = nl;
-      emp.salary = salaryOf(emp);
-    }
-    /* La semana cuenta para el curso en curso; al agotarse queda completado
-       y se devuelve su id para que la integración emita la noticia. */
-    if (ac && cdef) {
-      ac.left -= 1;
-      if (ac.left <= 0) { ac.done = true; return ac.id; }
-    }
+    emp.level = levelOf(emp);
     return null;
   }
 
@@ -201,25 +190,347 @@
     return [a, b, c];
   }
 
-  /* ---------- efectos vivos sobre el juego ----------
-     Mapa fxKey → fuerza 0..1 según la característica que lo alimenta.
-     Se recalcula de la plantilla activa: si el empleado se va, el efecto
-     desaparece solo. El más fuerte manda; no se apilan en el mismo fx. */
-  function fxOf(empleados) {
+  /* ---------- efectos vivos sobre el juego (motor tipado, §E3) ----------
+     Mapa fxKey → fuerza 0..1 calculado de los NODOS adquiridos por la
+     plantilla activa. Se recalcula siempre en vivo: si el empleado se va,
+     el efecto desaparece solo. El más fuerte manda por clave; no se apilan
+     en el mismo fx — la combinación entre claves la hace el consumidor con
+     su propio tope, como en el sistema anterior.
+     scaling:
+       · legacyAttr — attr.v/100: SOLO nodos compat de migración (la
+         preservación bit a bit del efecto legado);
+       · quality — 0.45 + 0.4·attr + 0.15·experiencia acotado a 1: la calidad
+         de aplicación del profesional para los nodos investigados;
+       · flat — magnitud fija. */
+  function scaleOf(fx, emp) {
+    if (fx.scaling === 'flat') return 1;
+    const a = emp.attrs && emp.attrs[fx.scalingAttr];
+    if (fx.scaling === 'legacyAttr') return a ? a.v / 100 : 0.5;
+    const av = a ? a.v / 100 : 0.5;
+    const ex = (emp.univ && typeof emp.univ.experiencia === 'number' ? emp.univ.experiencia : 50) / 100;
+    return clamp(0.45 + 0.4 * av + 0.15 * ex, 0, 1);
+  }
+  function contribOf(fx, emp) {
+    return Math.round(fx.magnitude * scaleOf(fx, emp) * 100) / 100;
+  }
+  function effectsOf(empleados) {
     const out = {};
+    const T = window.STAFFTREE;
+    if (!T) return out;
     for (const emp of Object.values(empleados || {})) {
       if (!emp) continue;
-      const def = DEF().ROLES[emp.role];
-      if (!def) continue;
-      for (const specId of [emp.spec, emp.spec2].filter(Boolean)) {
-        const spec = def.specs[specId];
-        if (!spec) continue;
-        const rel = attrOfFx(spec.fx, def);
-        const strength = emp.attrs[rel] ? emp.attrs[rel].v / 100 : 0.5;
-        out[spec.fx] = Math.max(out[spec.fx] || 0, Math.round(strength * 100) / 100);
+      for (const nid of emp.knowledge || []) {
+        const n = T.nodes[nid];
+        if (!n) continue;
+        for (const fx of n.effects) {
+          out[fx.key] = Math.max(out[fx.key] || 0, contribOf(fx, emp));
+        }
       }
     }
     return out;
+  }
+  /* Trazabilidad («qué empleado/nodo produce qué», regla anti-exploit del
+     doc 01): por fx key, la lista de contribuciones ordenada de mayor a
+     menor. La usa el diagnóstico y la verifican los harness. */
+  function effectsTrace(empleados) {
+    const out = {};
+    const T = window.STAFFTREE;
+    if (!T) return out;
+    for (const emp of Object.values(empleados || {})) {
+      if (!emp) continue;
+      for (const nid of emp.knowledge || []) {
+        const n = T.nodes[nid];
+        if (!n) continue;
+        for (const fx of n.effects) {
+          (out[fx.key] = out[fx.key] || []).push({
+            emp: emp.id, name: emp.name, role: emp.role, node: nid,
+            contribution: contribOf(fx, emp), scaling: fx.scaling
+          });
+        }
+      }
+    }
+    Object.values(out).forEach(list => list.sort((a, b) => b.contribution - a.contribution));
+    return out;
+  }
+  /* fxOf queda como adaptador de compatibilidad con la firma histórica
+     (fxKey → 0..1): los consumidores no se reescriben de golpe. Internamente
+     todo nace del árbol. */
+  function fxOf(empleados) {
+    return effectsOf(empleados);
+  }
+
+  /* ---------- motor de investigación (§E2) ----------
+     Una sola investigación activa por empleado; cancelar pierde progreso y
+     dinero pagado; nunca se desaprende lo completado. La parte económica
+     (cuotas semanales con asiento en ledger, pausa por fondos) la orquesta
+     league.js — aquí va el estado puro. */
+
+  /* Nodos investigables del rol en orden determinista de catálogo (ramas en
+     orden declarado, nodos en orden de rama). Los compat no se ofrecen. */
+  function nodesForRole(roleId) {
+    const T = window.STAFFTREE;
+    if (!T || !T.roles[roleId]) return [];
+    const out = [];
+    T.roles[roleId].branches.forEach(bid => {
+      (T.branches[bid] ? T.branches[bid].nodes : []).forEach(nid => {
+        const n = T.nodes[nid];
+        if (n && !n.legacy) out.push(n);
+      });
+    });
+    return out;
+  }
+  function knowsNode(emp, nodeId) {
+    return (emp.knowledge || []).indexOf(nodeId) >= 0;
+  }
+  function reqsMet(emp, node) {
+    const k = emp.knowledge || [];
+    const all = (node.requires && node.requires.all) || [];
+    const any = (node.requires && node.requires.any) || [];
+    if (!all.every(x => k.indexOf(x) >= 0)) return false;
+    if (any.length && !any.some(x => k.indexOf(x) >= 0)) return false;
+    return true;
+  }
+  /* Exclusividad por grados (doc 04): adquirir un nodo de un grupo excluye
+     a sus rivales del mismo grupo; los fundamentos compartidos siguen
+     abiertos (en F1 no hay nodos excluyentes — la maquinaria queda lista). */
+  function isExcluded(emp, node) {
+    if (!node.exclusiveGroup) return false;
+    if (knowsNode(emp, node.id)) return false;
+    return (emp.exclusiveChoices || []).indexOf(node.exclusiveGroup) >= 0;
+  }
+  /* acquired|available|blocked|excluded|in-progress|legacy|unknown */
+  function stateOf(emp, nodeId) {
+    const T = window.STAFFTREE;
+    const n = T && T.nodes[nodeId];
+    if (!n) return 'unknown';
+    if (knowsNode(emp, nodeId)) return 'acquired';
+    if (emp.research && emp.research.nodeId === nodeId) return 'in-progress';
+    if (n.legacy) return 'legacy';
+    if (isExcluded(emp, n)) return 'excluded';
+    if (!reqsMet(emp, n)) return 'blocked';
+    return 'available';
+  }
+  /* null = investigable ahora; si no, el motivo de estado */
+  function canStart(emp, nodeId) {
+    if (!window.STAFFTREE || !window.STAFFTREE.nodes[nodeId]) return 'unknown';
+    const st = stateOf(emp, nodeId);
+    return st === 'available' ? null : st;
+  }
+  /* Afinidad innata (§E2/D9): pot/ease de la característica de afinidad del
+     nodo sesgan el tiempo de investigación ±25%. El dinero NUNCA reduce
+     semanas; como el coste se paga por cuota semanal, menos semanas es
+     también menos coste total — el tiempo es el dinero, no un atajo. */
+  function affinityMod(emp, node) {
+    const a = emp.attrs && emp.attrs[node.affinityAttr];
+    if (!a) return 0;
+    return clamp((a.ease - 1) * 0.5 + (a.pot - 70) / 200, -0.25, 0.25);
+  }
+  /* Presupuesto de una investigación antes de invertir (lo mismo que verá
+     el jugador en la ficha): semanas moduladas, cuota semanal escalada por
+     econCoef y coste total derivado. */
+  function researchQuote(emp, nodeId, econCoef) {
+    const T = window.STAFFTREE;
+    const n = T && T.nodes[nodeId];
+    if (!n || n.legacy) return null;
+    const mod = affinityMod(emp, n);
+    const weeks = Math.max(1, Math.round(n.durationWeeks * (1 - mod)));
+    const weekly = Math.max(0.1, Math.round(n.cost * (econCoef || 1) / n.durationWeeks * 10) / 10);
+    return { weeks: weeks, weekly: weekly, total: Math.round(weekly * weeks * 10) / 10, mod: mod };
+  }
+  function startResearch(emp, nodeId, econCoef, ev) {
+    if (canStart(emp, nodeId)) return false;
+    const q = researchQuote(emp, nodeId, econCoef);
+    if (!q) return false;
+    emp.research = {
+      nodeId: nodeId, totalWeeks: q.weeks, leftWeeks: q.weeks,
+      weeklyCost: q.weekly, costTotal: q.total, paid: 0,
+      startedEv: ev == null ? 0 : ev, pausedByFunds: false
+    };
+    if (!Array.isArray(emp.history)) emp.history = [];
+    emp.history.push({ ev: emp.research.startedEv, type: 'investigacion-iniciada', nodeId: nodeId });
+    return true;
+  }
+  /* Cancelar: se pierde el progreso y todo lo pagado; el nodo queda
+     disponible de nuevo desde cero. Devuelve lo perdido para la noticia. */
+  function cancelResearch(emp, ev) {
+    const r = emp.research;
+    if (!r) return null;
+    emp.research = null;
+    if (!Array.isArray(emp.history)) emp.history = [];
+    emp.history.push({ ev: ev == null ? 0 : ev, type: 'investigacion-cancelada', nodeId: r.nodeId, amount: r.paid });
+    return { nodeId: r.nodeId, paid: r.paid, weeksDone: r.totalWeeks - r.leftWeeks };
+  }
+  /* Avance de una semana YA PAGADA (el cobro y la pausa son de league.js).
+     Al completarse: el nodo entra en knowledge con historial fechado, el
+     grupo exclusivo queda elegido si lo tiene, y se devuelve el nodeId. */
+  function researchAdvance(emp, ev) {
+    const r = emp.research;
+    if (!r) return null;
+    r.leftWeeks -= 1;
+    if (r.leftWeeks > 0) return null;
+    const nodeId = r.nodeId;
+    emp.research = null;
+    pushKnowledge(emp, nodeId);
+    const T = window.STAFFTREE;
+    const n = T && T.nodes[nodeId];
+    if (n && n.exclusiveGroup) {
+      if (!Array.isArray(emp.exclusiveChoices)) emp.exclusiveChoices = [];
+      if (emp.exclusiveChoices.indexOf(n.exclusiveGroup) < 0) emp.exclusiveChoices.push(n.exclusiveGroup);
+    }
+    if (!Array.isArray(emp.history)) emp.history = [];
+    emp.history.push({ ev: ev == null ? 0 : ev, type: 'aprendizaje', nodeId: nodeId });
+    return nodeId;
+  }
+
+  /* ---------- migración de saves legados al árbol (§E4) ----------
+     Invariante de aceptación: EFFECT-NEUTRAL. La ancla de especialidad
+     preserva bit a bit el efecto que el empleado producía; la escalera de
+     nivel reconoce profundidad SOLO en el propio oficio (guarda estricta:
+     todos los efectos del nodo reconocido ya los cubre el ancla — jamás
+     regala capacidades nuevas); las specs huérfanas no tenían efecto que
+     preservar y se documentan en vez de fingirse; los cursos completados
+     ya rindieron en aptitudes y el activo se cancela compensado. */
+
+  /* Escalera de nivel, conservadora y determinista: nivel 1-2 nada;
+     3-4 una pieza; 5-6 dos; 7-8 tres; 9-10 cuatro. En F1 el catálogo real
+     solo tiene fundamentos piloto — la profundidad adicional espera a los
+     árboles completos de F3 y así queda documentado en el informe. */
+  function escaleraCount(level) {
+    if (level >= 9) return 4;
+    if (level >= 7) return 3;
+    if (level >= 5) return 2;
+    if (level >= 3) return 1;
+    return 0;
+  }
+  function escaleraGrant(emp, nMax) {
+    const T = window.STAFFTREE;
+    const granted = [];
+    if (!T || !T.roles[emp.role] || nMax <= 0) return granted;
+    const anchorFx = {};
+    (emp.knowledge || []).forEach(nid => {
+      const n = T.nodes[nid];
+      if (n) n.effects.forEach(fx => { anchorFx[fx.key] = true; });
+    });
+    for (const bid of T.roles[emp.role].branches) {
+      if (granted.length >= nMax) break;
+      for (const nid of T.branches[bid].nodes) {
+        if (granted.length >= nMax) break;
+        const n = T.nodes[nid];
+        if (!n || n.legacy) continue;
+        if (emp.knowledge.indexOf(nid) >= 0) continue;
+        // guarda de effect-neutral: todos los efectos del nodo ya los cubre
+        // el ancla — la escalera reconoce oficio, nunca regala capacidades
+        if (!n.effects.every(fx => anchorFx[fx.key])) continue;
+        if (!reqsMet(emp, n)) continue;
+        emp.knowledge.push(nid);
+        granted.push(nid);
+      }
+    }
+    return granted;
+  }
+
+  /* Traducción de UN empleado legado (spec/cursos, sin knowledge). Devuelve
+     el informe parcial o null si el empleado ya está en el modelo del árbol
+     (idempotencia por persona: knowledge array presente = traducido). */
+  function translateLegacyEmployee(emp, econCoef, ev) {
+    if (!emp || Array.isArray(emp.knowledge)) return null;
+    const T = window.STAFFTREE;
+    const def = DEF().ROLES[emp.role];
+    const rep = { role: emp.role, name: emp.name, anchor: null, escalera: [], untranslated: [], coursesDone: [], refund: 0 };
+    emp.knowledge = [];
+    if (typeof emp.research === 'undefined') emp.research = null;
+    if (!Array.isArray(emp.exclusiveChoices)) emp.exclusiveChoices = [];
+    emp.history = [];
+    emp.legacy = { spec: emp.spec || null, level: emp.level, coursesDone: [], untranslated: [] };
+
+    /* 1. ancla de especialidad con cierre de requisitos: preserva
+       EXACTAMENTE el efecto que el empleado producía (mismo fx, mismo attr
+     de scaling, magnitud 1.0). Las specs huérfanas no se convierten:
+       no hay efecto que preservar — se documentan con motivo. */
+    [emp.spec, emp.spec2].filter(Boolean).forEach(specId => {
+      const spec = def && def.specs && def.specs[specId];
+      const nodeId = T && T.legacyMap[emp.role + '.' + specId];
+      if (spec && nodeId) {
+        pushKnowledge(emp, nodeId);
+        if (!rep.anchor) rep.anchor = nodeId;
+      } else {
+        const motivo = !spec ? 'especialidad desconocida en el catálogo' : 'sin consumidor en el sistema anterior';
+        emp.legacy.untranslated.push({ spec: specId, fx: spec ? spec.fx : null, reason: motivo });
+        rep.untranslated.push(specId);
+      }
+    });
+
+    /* 2. escalera de nivel (guarda de effect-neutral arriba) con entrada de
+       historial honesta por pieza reconocida */
+    const piezas = escaleraGrant(emp, escaleraCount(emp.level));
+    rep.escalera = piezas.slice();
+    piezas.forEach(nid => {
+      emp.history.push({
+        ev: ev, type: 'migrado-nivel', nodeId: nid,
+        detail: 'nivel ' + emp.level + ' del sistema anterior reconocido como fundamentos del propio oficio'
+      });
+    });
+
+    /* 3. cursos: los completados ya rindieron en aptitudes (documentado, no
+       traducido a nodos); el activo se cancela compensando coste×left/total
+       re-estimado con el econCoef vigente — aproximación documentada, el
+       importe exacto pagado no se guardaba. */
+    (emp.courses || []).forEach(c => {
+      const cdef = DEF().COURSES && DEF().COURSES[c.id];
+      if (c.done) {
+        emp.legacy.coursesDone.push(c.id);
+        rep.coursesDone.push(c.id);
+      } else if (cdef && c.total > 0) {
+        const refund = Math.round(cdef.cost * (econCoef || 1) * (c.left / c.total) * 10) / 10;
+        rep.refund = Math.round((rep.refund + refund) * 10) / 10;
+        if (!emp.legacy.coursesRefunded) emp.legacy.coursesRefunded = [];
+        emp.legacy.coursesRefunded.push({ id: c.id, amount: refund });
+      }
+    });
+    delete emp.courses;
+
+    /* 4. historial sembrado honesto: fichaje de fecha desconocida (así se
+       dice, nunca se inventan fechas) y la migración con sus listas */
+    emp.history.unshift(
+      { ev: null, type: 'fichaje-legado', detail: 'fichaje anterior al registro del club' },
+      { ev: ev, type: 'migracion', detail: {
+        anchor: rep.anchor, escalera: rep.escalera.slice(),
+        untranslated: rep.untranslated.slice(), coursesDone: rep.coursesDone.slice(),
+        refund: rep.refund
+      } }
+    );
+    /* 5. salario y contrato: congelados tal cual — no se tocan aquí. */
+    return rep;
+  }
+
+  /* Migración global idempotente (S.staffTree.v es la marca; la persona ya
+     traducida se salta sola, así el verano entre temporadas — que reconstruye
+     el estado sin la marca — no duplica nada). La compensación económica NO
+     se aplica aquí: se devuelve en el informe y la asienta league.js, que es
+     quien posee el ledger. Cubre staff2 y la bolsa de candidatos persistida. */
+  function migrateTreeLegacy(S, econCoef) {
+    if (!S || !S.staff2 || !window.STAFFTREE) return null;
+    if (S.staffTree && S.staffTree.v === 1) return null;
+    const ev = typeof S.ev === 'number' ? S.ev : 0;
+    const report = { employees: [], translated: 0, untranslated: 0, escaleraNodes: 0, coursesCompensated: 0, refundTotal: 0 };
+    const process = emp => {
+      const rep = translateLegacyEmployee(emp, econCoef, ev);
+      if (!rep) return;
+      report.employees.push(rep);
+      report.translated++;
+      report.untranslated += rep.untranslated.length;
+      report.escaleraNodes += rep.escalera.length;
+      if (rep.refund > 0) {
+        report.coursesCompensated++;
+        report.refundTotal = Math.round((report.refundTotal + rep.refund) * 10) / 10;
+      }
+    };
+    Object.values(S.staff2).forEach(emp => { if (emp) process(emp); });
+    if (S.staffMarket) Object.values(S.staffMarket).forEach(list => {
+      (list || []).forEach(emp => { if (emp) process(emp); });
+    });
+    S.staffTree = { v: 1, migratedAtEv: ev, report: report };
+    return report;
   }
 
   /* Indemnización por despido: medio año de salario por cada año de contrato
@@ -325,8 +636,13 @@
     renewalYears: renewalYears,
     ageEase: ageEase, qualityOf: qualityOf, migrateOrInit: migrateOrInit,
     genLook: genLook, lvl5: lvl5, ageSeason: ageSeason, GAME_ROLES: GAME_ROLES,
-    activeCourse: activeCourse, canEnroll: canEnroll, enroll: enroll,
-    coursesForRole: coursesForRole, courseAttrsFor: courseAttrsFor, courseBoost: courseBoost
+    /* árbol de aprendizajes (F1): motor de efectos tipados, motor de
+       investigación y migración effect-neutral de legados */
+    effectsOf: effectsOf, effectsTrace: effectsTrace,
+    nodesForRole: nodesForRole, stateOf: stateOf, canStart: canStart,
+    researchQuote: researchQuote, startResearch: startResearch,
+    cancelResearch: cancelResearch, researchAdvance: researchAdvance,
+    migrateTreeLegacy: migrateTreeLegacy
   };
 
   /* El catálogo del árbol se valida al arrancar (y en tests): si una

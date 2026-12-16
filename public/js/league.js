@@ -528,6 +528,7 @@ PCF.league = (() => {
       if (STAFF.migrateOrInit(S, Math.round(avg))) {
         addNews('El club presenta a su estructura deportiva para la temporada. Revisa el cuerpo técnico en Empleados.', {}, 'Club');
       }
+      migrateTreeHook();
     }
     /* Verano del entre-temporadas (slice 1): las retiradas de tus veteranos
        y el balance del mundo se lloran en el arranque de la temporada nueva. */
@@ -1582,12 +1583,8 @@ PCF.league = (() => {
   function trainWeek() {
     if (window.STAFF && S.staff2) Object.values(S.staff2).forEach(e => {
       if (!e) return;
-      const fin = STAFF.trainWeek(e);
-      if (fin) {
-        const cname = window.STAFFDEF && STAFFDEF.COURSES[fin] ? STAFFDEF.COURSES[fin].name : fin;
-        addNews('{name} ha completado el curso «{course}». Lo aprendido ya rinde en su trabajo diario.',
-          { name: e.name, course: '@' + cname }, 'Club');
-      }
+      STAFF.trainWeek(e);
+      researchWeekFor(e);
     });
     if (!S.training) return;
     const prep = 0.7 + 0.15 * level('preparador');
@@ -4220,38 +4217,95 @@ PCF.league = (() => {
     return !!emp.noRenew;
   }
 
-  /* ---------- cursos de formación (F2) ----------
-     El coste base del catálogo se escala por la categoría económica del club,
-     como el resto de la economía del juego: el coeficiente es el mismo que
-     dimensiona el patrimonio inicial del pack (un grande paga más por la
-     misma formación — y le pesa igual). Inscribir cuesta el dinero por
-     adelantado y no se devuelve: si el empleado se marcha, el curso muere
-     con él (principio 4). */
+  /* ---------- investigación del árbol de aprendizajes (empleados F1) ----------
+     El sistema de cursos planos murió con la migración al árbol (§E4): ya
+     no se inscriben cursos — el dinero paga tiempo de estudio en cuotas
+     semanales escaladas por la categoría económica del club (el mismo
+     coeficiente que dimensiona el patrimonio del pack), nunca compra el
+     aprendizaje ni salta requisitos. La pausa por falta de fondos es
+     visible y noticiada, nunca silenciosa; cancelar pierde el progreso y
+     todo lo pagado (decisión del usuario, doble clic armado en la ficha). */
   function econCoef() {
     return clamp((D.startMoney || 1500) / 1500, 0.75, 1.5);
   }
-  function courseCost(courseId) {
-    const c = window.STAFFDEF && STAFFDEF.COURSES[courseId];
-    if (!c) return 0;
-    return Math.round(c.cost * econCoef() * 10) / 10;
-  }
-  /* null = inscribible; si no, motivo de staff.js o 'dinero' */
-  function canEnrollCourse(roleId, courseId) {
+
+  /* null = investigable; si no, el motivo de staff.js o 'dinero' (la primera
+     cuota tiene que ser asumible para empezar — después la pausa es honesta) */
+  function canStartResearch(roleId, nodeId) {
     if (!window.STAFF || !S.staff2 || !S.staff2[roleId]) return 'incompatible';
-    const why = STAFF.canEnroll(S.staff2[roleId], courseId);
-    if (why) return why;
-    return courseCost(courseId) > S.money ? 'dinero' : null;
-  }
-  function enrollCourse(roleId, courseId) {
-    if (canEnrollCourse(roleId, courseId)) return false;
     const emp = S.staff2[roleId];
-    const coste = courseCost(courseId);
-    const cname = STAFFDEF.COURSES[courseId].name;
-    STAFF.enroll(emp, courseId);
-    ledger('Formación: {course}', { course: '@' + cname }, -coste);
-    addNews('{name} se inscribe en el curso «{course}». El club paga {n} millones por su formación.',
-      { name: emp.name, course: '@' + cname, n: coste }, 'Club');
+    const why = STAFF.canStart(emp, nodeId);
+    if (why) return why;
+    const q = STAFF.researchQuote(emp, nodeId, econCoef());
+    return q && q.weekly > S.money ? 'dinero' : null;
+  }
+  function startResearch(roleId, nodeId) {
+    if (canStartResearch(roleId, nodeId)) return false;
+    const emp = S.staff2[roleId];
+    if (!STAFF.startResearch(emp, nodeId, econCoef(), S.ev)) return false;
+    const node = window.STAFFTREE && STAFFTREE.nodes[nodeId];
+    addNews('{name} comienza a investigar «{node}». El club destina {n} millones por semana a su formación.',
+      { name: emp.name, node: node ? '@' + node.name : nodeId, n: emp.research.weeklyCost }, 'Club');
     return true;
+  }
+  function cancelResearch(roleId) {
+    if (!window.STAFF || !S.staff2 || !S.staff2[roleId]) return false;
+    const emp = S.staff2[roleId];
+    const out = STAFF.cancelResearch(emp, S.ev);
+    if (!out) return false;
+    const node = window.STAFFTREE && STAFFTREE.nodes[out.nodeId];
+    addNews('{name} abandona la investigación «{node}». Lo invertido ({n} millones) no se recupera.',
+      { name: emp.name, node: node ? '@' + node.name : out.nodeId, n: out.paid }, 'Club');
+    return true;
+  }
+
+  /* Semana de investigación de un empleado: cuota escalada con asiento en
+     ledger, pausa visible si no hay fondos (reanuda sola cuando los hay) y
+     completado con noticia. La última cuota se ajusta al céntimo. */
+  function researchWeekFor(e) {
+    const r = e.research;
+    if (!r) return;
+    const node = window.STAFFTREE && STAFFTREE.nodes[r.nodeId];
+    if (!node) { e.research = null; return; }
+    const nname = '@' + node.name;
+    const quota = r.leftWeeks <= 1 ? Math.round((r.costTotal - r.paid) * 10) / 10 : r.weeklyCost;
+    if (S.money < quota) {
+      if (!r.pausedByFunds) {
+        r.pausedByFunds = true;
+        addNews('La investigación «{node}» de {name} se pausa por falta de fondos. El club no puede pagar la cuota semanal.',
+          { node: nname, name: e.name }, 'Club');
+      }
+      return;
+    }
+    if (r.pausedByFunds) {
+      r.pausedByFunds = false;
+      addNews('La investigación «{node}» de {name} se reanuda tras la pausa por falta de fondos.',
+        { node: nname, name: e.name }, 'Club');
+    }
+    ledger('Investigación: {node}', { node: nname }, -quota);
+    r.paid = Math.round((r.paid + quota) * 10) / 10;
+    const fin = STAFF.researchAdvance(e, S.ev);
+    if (fin) {
+      addNews('{name} ha completado la investigación «{node}». Lo aprendido ya rinde en su trabajo diario.',
+        { name: e.name, node: nname }, 'Club');
+    }
+  }
+
+  /* Migración al árbol de aprendizajes (§E4): normalización al cargar sin
+     subir VERSION — el precedente del repo. El informe trae las
+     compensaciones de los cursos activos cancelados y se asientan aquí,
+     que el ledger es de la liga. La noticia agregada solo sale cuando la
+     partida traía de verdad algo que traducir; la reentrada idempotente
+     (verano entre temporadas, saves ya migrados) es muda. */
+  function migrateTreeHook() {
+    if (!window.STAFF || !STAFF.migrateTreeLegacy) return;
+    const rep = STAFF.migrateTreeLegacy(S, econCoef());
+    if (!rep || !rep.translated) return;
+    rep.employees.forEach(re => {
+      if (re.refund > 0) ledger('Compensación de formación: {name}', { name: re.name }, re.refund);
+    });
+    addNews('El club reorganiza la formación de su estructura deportiva: la experiencia acumulada queda reconocida en el nuevo sistema de aprendizaje.',
+      {}, 'Club');
   }
 
   function fireStaff(roleId) {
@@ -4381,6 +4435,7 @@ PCF.league = (() => {
       if (window.STAFF) {
         const avg = S.squad.reduce((a, p) => a + p.med, 0) / Math.max(1, S.squad.length);
         STAFF.migrateOrInit(S, Math.round(avg));
+        migrateTreeHook();
       }
       normalizeTactics(true);
       normalizeSquad18();
@@ -4472,7 +4527,7 @@ PCF.league = (() => {
     loanOffers, loanToggle, userLoanList, loanInOffers, loanInAccept,
     loanOptOffers, loanOptExercise,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
-    courseCost, canEnrollCourse, enrollCourse, econCoef,
+    econCoef, canStartResearch, startResearch, cancelResearch,
     visibleTransfers, scoutMed, scoutSpread, transferPrice, rivalScout, rivalSpread,
     potReadEntry, potReadYouth,
     youthPool,
