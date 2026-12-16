@@ -52,6 +52,9 @@
     fisio_rapida: 'recuperacion', fisio_muscular: 'tratamiento',
     fisio_articular: 'rehabilitacion', fisio_avanzada: 'rehabilitacion',
     graves_menores: 'rehabilitacion', articular_plus: 'seguimiento',
+    control_cargas: 'prevencion', prevencion_muscular: 'prevencion',
+    prevencion_articular: 'prevencion',
+    rehab_articular: 'rehabilitacion', rehab_grave: 'rehabilitacion',
     sc_primera: 'conocimiento', sc_inferiores: 'deteccion',
     sc_promesas: 'evaluacion_potencial', sc_veteranos: 'evaluacion_tecnica',
     sc_europa: 'conocimiento_int', sc_sudamerica: 'oportunidades',
@@ -90,6 +93,9 @@
     fisio_rapida: 'scopedRecovery', fisio_muscular: 'scopedRecovery',
     fisio_articular: 'scopedRecovery', fisio_avanzada: 'scopedRecovery',
     graves_menores: 'scopedRecovery', articular_plus: 'scopedRecovery',
+    menos_lesiones: 'injuryChance', control_cargas: 'injuryChance',
+    prevencion_muscular: 'injuryPrevention', prevencion_articular: 'injuryPrevention',
+    rehab_articular: 'scopedRecovery', rehab_grave: 'scopedRecovery',
     gastos_menores: 'weeklyWages',
     obras_eficientes: 'buyUpgrade'
   };
@@ -99,7 +105,7 @@
      extensibilidad del doc 01. */
   const CONSUMERS = ['transferPrice', 'visibleTransfers', 'scoutSpread', 'potReadEntry',
     'potReadYouth', 'rivalSpread', 'trainWeek', 'promote', 'scopedRecovery',
-    'weeklyWages', 'buyUpgrade', 'renewalInfo'];
+    'weeklyWages', 'buyUpgrade', 'renewalInfo', 'injuryChance', 'injuryPrevention'];
 
   /* Grupos de cap conocidos. La regla anti-exploit vigente: mismo fx key no
      se apila — manda el máximo; la combinación ENTRE claves la hace el
@@ -108,7 +114,8 @@
      techo a la que pertenece cada efecto. */
   const CAPGROUPS = ['fichajes-precio', 'scouting-cobertura', 'scouting-precision',
     'scouting-potencial', 'rival-info', 'porteros-entreno', 'cantera-progresion',
-    'juvenil-debut', 'recuperacion', 'economia-gastos', 'obras', 'renovaciones-sueldo'];
+    'juvenil-debut', 'recuperacion', 'economia-gastos', 'obras', 'renovaciones-sueldo',
+    'prevencion-general', 'prevencion-familias', 'control-cargas'];
   const CAPGROUP_OF_FX = {
     fichajes_mas_baratos: 'fichajes-precio', mejores_condiciones: 'fichajes-precio',
     condiciones_renovacion: 'renovaciones-sueldo',
@@ -133,6 +140,10 @@
     fisio_rapida: 'recuperacion', fisio_muscular: 'recuperacion',
     fisio_articular: 'recuperacion', fisio_avanzada: 'recuperacion',
     graves_menores: 'recuperacion', articular_plus: 'recuperacion',
+    rehab_articular: 'recuperacion', rehab_grave: 'recuperacion',
+    menos_lesiones: 'prevencion-general',
+    prevencion_muscular: 'prevencion-familias', prevencion_articular: 'prevencion-familias',
+    control_cargas: 'control-cargas',
     gastos_menores: 'economia-gastos', obras_eficientes: 'obras'
   };
 
@@ -304,7 +315,158 @@
         desc: 'Trabajo avanzado de rehabilitación: las lesiones graves acortan su camino de vuelta.',
         cost: 18, durationWeeks: 9, affinityAttr: 'rehabilitacion',
         requires: { all: ['fisio.recuperacion.muscular', 'fisio.recuperacion.articular'], any: [] },
-        effects: [{ key: 'fisio_avanzada', magnitude: 0.6, scaling: 'quality', scalingAttr: 'rehabilitacion' }] }
+        effects: [{ key: 'fisio_avanzada', magnitude: 0.6, scaling: 'quality', scalingAttr: 'rehabilitacion' }] },
+      /* ---------- profundidad real de F3.3: la rama crece por encima de los
+         pilotos (intactos bit a bit — compatibilidad de saves sagrada). Los
+         efectos profundos alimentan las MISMAS claves cableadas — el máximo
+         manda en effectsOf y el tope 0.5 del consumidor no se mueve: la
+         profundidad acerca al techo, no lo rompe. ---------- */
+      { id: 'fisio.recuperacion.postpartido', name: 'Recuperación entre partidos', tier: 'intermedio',
+        desc: 'Trabajo regenerativo el día después: la vuelta de cualquier lesión se acorta todavía más.',
+        cost: 24, durationWeeks: 12, affinityAttr: 'recuperacion',
+        requires: { all: ['fisio.recuperacion.fundamentos'], any: [] },
+        effects: [{ key: 'fisio_rapida', magnitude: 0.7, scaling: 'quality', scalingAttr: 'recuperacion' }] },
+      { id: 'fisio.recuperacion.muscular_profunda', name: 'Tratamiento muscular avanzado', tier: 'intermedio',
+        desc: 'Lectura fina de la fibra y protocolos de carga específicos: las lesiones musculares recuperan mucho más rápido.',
+        cost: 26, durationWeeks: 13, affinityAttr: 'tratamiento',
+        requires: { all: ['fisio.recuperacion.muscular'], any: [] },
+        effects: [{ key: 'fisio_muscular', magnitude: 0.75, scaling: 'quality', scalingAttr: 'tratamiento' }] },
+      { id: 'fisio.recuperacion.direccion', name: 'Dirección de la recuperación', tier: 'avanzado',
+        desc: 'El servicio de recuperación trabaja como un solo mecanismo: las bajas se acortan al máximo que el oficio permite.',
+        cost: 44, durationWeeks: 21, affinityAttr: 'recuperacion',
+        requires: { all: ['fisio.recuperacion.postpartido'], any: ['fisio.recuperacion.muscular_profunda', 'fisio.recuperacion.graves'] },
+        effects: [{ key: 'fisio_rapida', magnitude: 0.85, scaling: 'quality', scalingAttr: 'recuperacion' }] }
+    ]
+  });
+
+  /* ---------- F3.3: el árbol real del fisioterapeuta y el rehabilitador
+     (matriz C3 de docs/PENDIENTE-EMPLEADOS) ----------
+     Tres consumidores gobiernan todo lo cableado: scopedRecovery (acortar
+     bajas por familias, tope combinado 0.5 — contrato §G2 intacto),
+     injuryChance (probabilidad de lesionarse — territorio compartido con
+     el médico, hoy modulado por su nivel) e injuryPrevention (la lesión
+     evitada por completo, visible por noticia). Regla de oro intacta: lo
+     que no tiene mecánica queda FUERA y documentado en la matriz —
+     diagnóstico in vivo (sin decisiones de incertidumbre), recaídas (no
+     existen como estado), readaptación parcial (los jugadores no vuelven
+     a medio rendir) y medicina deportiva/optimización de procesos (son
+     el oficio entero del médico y el perfil del empleado, no mecánicas
+     separadas). La profundidad de recuperación alimenta las claves de los
+     pilotos; la rehabilitación/readaptación es la RAMA COMPARTIDA con el
+     especialista en rehabilitación — rol hermano conservado, mismo patrón
+     de plazas que estrenó F3.2 con el ojeo: cada profesional modula con
+     las características innatas de su plaza y escala neutro en las que no
+     tiene (el mosaico de afinidades se mide en el harness). ---------- */
+  const PLAZAS_REHAB = ['fisioterapeuta', 'rehabilitador'];
+
+  defBranch({
+    id: 'fisio.rehabilitacion', role: 'fisioterapeuta', roles: PLAZAS_REHAB, name: 'Rehabilitación y readaptación',
+    nodes: [
+      /* la rama de los procesos largos: alimenta claves NUEVAS de familia
+         (rehab_articular/rehab_grave) que el consumidor suma con las del
+         oficio de cada plaza — articular_plus/graves_menores del
+         rehabilitador y fisio_articular/fisio_avanzada del fisio — dentro
+         del mismo tope 0.5: dos profesionales en la misma recuperación no
+         hacen milagros, pero el club que cubre ambos puestos llega más
+         hondo en la familia */
+      { id: 'fisio.rehabilitacion.articular', name: 'Rehabilitación articular', tier: 'fundamentos',
+        desc: 'Movilización progresiva y control del rango articular: la familia articular acorta su rehabilitación.',
+        cost: 12, durationWeeks: 7, affinityAttr: 'rehabilitacion',
+        effects: [{ key: 'rehab_articular', magnitude: 0.5, scaling: 'quality', scalingAttr: 'rehabilitacion' }] },
+      { id: 'fisio.rehabilitacion.prolongada', name: 'Recuperación prolongada', tier: 'intermedio',
+        desc: 'Gestión de las bajas largas semana a semana: las lesiones graves sostienen el progreso y recuperan antes.',
+        cost: 20, durationWeeks: 12, affinityAttr: 'recuperacion_funcional',
+        requires: { all: ['fisio.rehabilitacion.articular'], any: [] },
+        effects: [{ key: 'rehab_grave', magnitude: 0.55, scaling: 'quality', scalingAttr: 'recuperacion_funcional' }] },
+      { id: 'fisio.rehabilitacion.carga', name: 'Carga progresiva', tier: 'intermedio',
+        desc: 'La vuelta a los gestos se dosifica con precisión: la rehabilitación articular rinde mucho más.',
+        cost: 22, durationWeeks: 13, affinityAttr: 'tratamiento',
+        requires: { all: ['fisio.rehabilitacion.articular'], any: [] },
+        effects: [{ key: 'rehab_articular', magnitude: 0.7, scaling: 'quality', scalingAttr: 'tratamiento' }] },
+      { id: 'fisio.rehabilitacion.retorno', name: 'Retorno competitivo', tier: 'avanzado',
+        desc: 'El último tramo se trabaja con controles de gesto y esfuerzo: las lesiones graves acortan de verdad su camino.',
+        cost: 38, durationWeeks: 20, affinityAttr: 'seguimiento',
+        requires: { all: ['fisio.rehabilitacion.prolongada', 'fisio.rehabilitacion.carga'], any: [] },
+        effects: [{ key: 'rehab_grave', magnitude: 0.75, scaling: 'quality', scalingAttr: 'seguimiento' }] },
+      { id: 'fisio.rehabilitacion.larga_duracion', name: 'Rehabilitación de larga duración', tier: 'experto',
+        desc: 'Maestría de las bajas que se miden en meses: la rehabilitación, articular o grave, roza el techo que el oficio permite.',
+        cost: 90, durationWeeks: 38, affinityAttr: 'rehabilitacion',
+        requires: { all: ['fisio.rehabilitacion.retorno'], any: [] },
+        effects: [
+          { key: 'rehab_articular', magnitude: 0.85, scaling: 'quality', scalingAttr: 'rehabilitacion' },
+          { key: 'rehab_grave', magnitude: 0.88, scaling: 'quality', scalingAttr: 'rehabilitacion' }
+        ] }
+    ]
+  });
+
+  defBranch({
+    id: 'fisio.prevencion', role: 'fisioterapeuta', name: 'Prevención',
+    nodes: [
+      /* la prevención general comparte consumidor con el médico
+         (injuryChance): su especie «menos lesiones» estaba huérfana desde
+         el sistema anterior y este árbol es quien la cablea por fin — el
+         efecto compone sumando en el mismo término del nivel del médico
+         (coef ×0.10, tope compartido del conjunto: la probabilidad nunca
+         baja de cero por causa médica) */
+      { id: 'fisio.prevencion.sobrecargas', name: 'Detección de sobrecargas', tier: 'fundamentos',
+        desc: 'Las señales de fatiga se leen antes del partido: el equipo se lesiona menos.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'prevencion',
+        effects: [{ key: 'menos_lesiones', magnitude: 0.5, scaling: 'quality', scalingAttr: 'prevencion' }] },
+      { id: 'fisio.prevencion.muscular', name: 'Prevención muscular', tier: 'fundamentos',
+        desc: 'Trabajo específico de la familia muscular: muchas de esas lesiones ni siquiera llegan.',
+        cost: 14, durationWeeks: 7, affinityAttr: 'prevencion',
+        requires: { all: ['fisio.prevencion.sobrecargas'], any: [] },
+        effects: [{ key: 'prevencion_muscular', magnitude: 0.5, scaling: 'quality', scalingAttr: 'prevencion' }] },
+      { id: 'fisio.prevencion.articular', name: 'Prevención articular', tier: 'fundamentos',
+        desc: 'Protección específica de la familia articular: muchas de esas lesiones ni siquiera llegan.',
+        cost: 14, durationWeeks: 7, affinityAttr: 'prevencion',
+        requires: { all: ['fisio.prevencion.sobrecargas'], any: [] },
+        effects: [{ key: 'prevencion_articular', magnitude: 0.5, scaling: 'quality', scalingAttr: 'prevencion' }] },
+      { id: 'fisio.prevencion.muscular_avanzada', name: 'Protección muscular', tier: 'intermedio',
+        desc: 'Cadenas musculares fortalecidas con método: las lesiones musculares se evitan mucho más a menudo.',
+        cost: 24, durationWeeks: 12, affinityAttr: 'prevencion',
+        requires: { all: ['fisio.prevencion.muscular'], any: [] },
+        effects: [{ key: 'prevencion_muscular', magnitude: 0.7, scaling: 'quality', scalingAttr: 'prevencion' }] },
+      { id: 'fisio.prevencion.articular_avanzada', name: 'Protección articular', tier: 'intermedio',
+        desc: 'Estabilidad y control articular trabajados a diario: las lesiones articulares se evitan mucho más a menudo.',
+        cost: 24, durationWeeks: 12, affinityAttr: 'prevencion',
+        requires: { all: ['fisio.prevencion.articular'], any: [] },
+        effects: [{ key: 'prevencion_articular', magnitude: 0.7, scaling: 'quality', scalingAttr: 'prevencion' }] },
+      { id: 'fisio.prevencion.protocolos', name: 'Protocolos preventivos', tier: 'intermedio',
+        desc: 'Rutinas de prevención para toda la plantilla: el equipo se lesiona claramente menos.',
+        cost: 26, durationWeeks: 13, affinityAttr: 'prevencion',
+        requires: { all: ['fisio.prevencion.sobrecargas'], any: [] },
+        effects: [{ key: 'menos_lesiones', magnitude: 0.7, scaling: 'quality', scalingAttr: 'prevencion' }] },
+      { id: 'fisio.prevencion.integral', name: 'Prevención integral', tier: 'experto',
+        desc: 'La prevención forma parte de cada entrenamiento: la probabilidad de lesión roza el mínimo que el fútbol permite.',
+        cost: 84, durationWeeks: 36, affinityAttr: 'prevencion',
+        requires: { all: ['fisio.prevencion.protocolos'], any: ['fisio.prevencion.muscular_avanzada', 'fisio.prevencion.articular_avanzada'] },
+        effects: [{ key: 'menos_lesiones', magnitude: 0.9, scaling: 'quality', scalingAttr: 'prevencion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'fisio.cargas', role: 'fisioterapeuta', name: 'Control de cargas',
+    nodes: [
+      /* control de cargas: NO mitiga la base del riesgo (eso es la
+         prevención) sino los factores de desgaste — la presión táctica y
+         el cansancio acumulado del rival/parte pesado — que el partido
+         impone. Mitigación multiplicativa con tope propio del consumidor:
+         el fútbol exigente siempre pasa factura, pero cada vez menos */
+      { id: 'fisio.cargas.esfuerzo', name: 'Distribución de esfuerzo', tier: 'fundamentos',
+        desc: 'Las cargas se reparten con criterio: el desgaste de la presión y el cansancio lesiona menos.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'prevencion',
+        effects: [{ key: 'control_cargas', magnitude: 0.5, scaling: 'quality', scalingAttr: 'prevencion' }] },
+      { id: 'fisio.cargas.rotacion', name: 'Rotación preventiva', tier: 'intermedio',
+        desc: 'Nadie acumula minutos de más sin vigilancia: el precio físico de presionar y del cansancio se mitiga de verdad.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'prevencion',
+        requires: { all: ['fisio.cargas.esfuerzo'], any: [] },
+        effects: [{ key: 'control_cargas', magnitude: 0.7, scaling: 'quality', scalingAttr: 'prevencion' }] },
+      { id: 'fisio.cargas.congestion', name: 'Congestión de calendario', tier: 'avanzado',
+        desc: 'Los tramos de partidos apiñados se gestionan como una ciencia: el desgaste apenas aumenta el riesgo de lesión.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'recuperacion',
+        requires: { all: ['fisio.cargas.rotacion'], any: [] },
+        effects: [{ key: 'control_cargas', magnitude: 0.85, scaling: 'quality', scalingAttr: 'recuperacion' }] }
     ]
   });
 

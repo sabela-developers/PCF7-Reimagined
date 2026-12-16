@@ -5,12 +5,14 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F3.2, 2026-12-16 noche V):** F0
+**Estado de la línea (actualizado al cerrar F3.3, 2026-12-18):** F0
 (auditoría) completada. F1 cerrada (tandas 1-5), **F2 commiteada** (`a014325`),
-**F3.1 commiteada** (`ed5dd7c`) y **F3.2 commiteada y verificada** — el ojeo
-tiene su árbol real compartido por las cuatro plazas y el invariante
-effect-neutral de la migración quedó reforzado contra un bug latente de la
-escalera. Resumen de tandas:
+**F3.1 commiteada** (`ed5dd7c`), **F3.2 commiteada y verificada** y **F3.3
+commiteada y verificada** — el fisioterapeuta y el rehabilitador tienen su
+árbol real con la rama de rehabilitación compartida, la especie huérfana
+histórica del médico (`menos_lesiones`) cableada por fin en la probabilidad
+de lesión y la prevención de familia evitando lesiones enteras en partido
+real. Resumen de tandas:
 
 - **F1.1 CATÁLOGO** — commit `544849b`. `public/js/stafftree.js` con STAFFTREE
   (version/nodes/branches/roles/legacyMap/nodeMigrations/FX_ATTR/CONSUMER_OF_FX),
@@ -375,8 +377,125 @@ escalera. Resumen de tandas:
   mecánica, no se finge); las exclusividades (jóvenes promesas/contrastados/
   analista estadístico/especialista regional) esperan a F7 como el resto
   de maestrías excluyentes.
-- **Sigue:** F3.3 — el fisioterapeuta y el rehabilitador: leer la matriz
-  C3 ENTERA y el doc 05 §3 antes de tocar nada. Detalle en
+- **F3.3 EL ÁRBOL REAL DEL FISIOTERAPEUTA Y EL REHABILITADOR** — commit
+  de esta misma tanda (el hash se anota al abrir la siguiente sesión). La
+  matriz C3 entera + doc 05 §3 con la regla de oro intacta — nunca un nodo
+  sin consumidor real localizado. Lo construido:
+  **(1) El árbol del fisio en cuatro ramas, 22 nodos investigables:**
+  `fisio.recuperacion` crece con la profundidad de la referencia
+  (postpartido/muscular_profunda/direccion) manteniendo los 4 pilotos
+  INTACTOS bit a bit (compatibilidad de saves sagrada — ni nodeMigrations
+  hizo falta); `fisio.prevencion` nace entera (detección de sobrecargas,
+  las dos familias con su protección avanzada, protocolos y la prevención
+  integral de experto) y `fisio.cargas` completa el oficio (distribución
+  de esfuerzo/rotación/congestión). La cuarta rama es la compartida.
+  **(2) `fisio.rehabilitacion` — la rama compartida con el hermano,
+  reutilizando la mecánica estrenada en F3.2** (`roles` en defBranch,
+  validador por unión de características, afinidad neutra para quien no la
+  tiene — nada nuevo inventado): 5 nodos (articular/prolongada/carga/
+  retorno/larga_duracion) alimentando las claves NUEVAS `rehab_articular`
+  y `rehab_grave`. El rehabilitador ve exactamente esos 5 nodos y jamás
+  las ramas propias del fisio — la compartición honesta verificada en su
+  ficha real y en el recorrido i18n. El mosaico de afinidades quedó
+  medido en researchQuote cruzado: tratamiento es fisio puro,
+  recuperacion_funcional es del hermano y rehabilitacion modula en los
+  dos — el mismo nodo cuesta distinto según quién lo investiga, y el
+  neutro paga el catálogo exacto.
+  **(3) Tres consumidores gobernando todo, con gramática exacta medida:**
+  · `scopedRecovery` histórico suma `rehab_articular`/`rehab_grave` en sus
+    familias dentro del tope combinado 0.5 — contrato §G2 intacto verificado
+    AL LÍMITE (composición bruta 0.79 capada exactamente a 0.5 con el cuerpo
+    médico galáctico). El camino encadenado articular→prolongada se completó
+    por la vía REAL de investigación en manos del rehabilitador: esguince
+    0.176/semana con la primera pieza, menisco 0.376 componiendo las dos
+    familias, muscular a cero como control negativo.
+  · `injuryChance` extraída del guion postpartido para verificación
+    determinista: gramática anterior INTACTA (nivel del médico, césped,
+    presión, desgaste) con `menos_lesiones` — **la especie huérfana
+    histórica del médico cableada por fin** — sumando en el mismo signo
+    que el nivel (coef ×0.10, territorio compartido honesto: ni la
+    prevención ni el médico llevan solos la probabilidad a cero) y
+    `control_cargas` mitigando MULTIPLICATIVAMENTE el desgaste
+    (coef ×0.75 con tope 0.75 — el gesto futbolístico no se previene
+    entero). Medida bit a bit contra la fórmula replicada.
+  · `injuryPrevention` nueva: sorteado el tipo de lesión, la prevención
+    de familia puede frenarla ENTERA — el jugador se retira con molestias
+    y la noticia lo cuenta («El trabajo preventivo detecta a tiempo las
+    molestias de {p}: no pasará de un susto.»). Probabilidad fx×0.5 con
+    tope, máximo entre claves nunca suma, menisco/ligamentos valen la
+    articular por solape familiar. Verificado EN PARTIDO REAL con azar
+    sembrado: con la pieza viva la lesión se frena (noticia de molestias,
+    ninguna baja nueva) y sin ella se consuma con su noticia de siempre.
+  **(4) La migración cambia de contrato en una especie y se pinea:** el
+  médico legado de prevención ya NO es huérfano documentado — su especie
+  se ancla bit a bit como cualquier otra (`legacy.medico.prevencion`,
+  medido 0.48 con attr 48) y `diagnostico` queda como la huérfana que
+  sigue sin consumidor. La sección H del harness migra un médico con el
+  DOBLE contrato en un solo profesional (spec prevencion anclada + spec2
+  diagnostico documentada). Las escaleras de nivel del fisio/rehabilitador
+  pineadas en tests: el fisio rapida fuerte reconoce fundamentos+
+  postpartido; las specs de familia y las del hermano solo anclan (sus
+  claves de nacimiento no las refuerza ninguna pieza del árbol — la
+  escalera queda inerte como manda la guarda estricta).
+  **(5) Anti-apilamiento §G2 por identidad bit a bit y principio 4:**
+  la pieza profunda carga (0.7) y la entrada articular (0.5) — portada
+  por los DOS profesionales a la vez — alimentan la misma clave
+  rehab_articular: la traza muestra las 3 contribuciones, manda el máximo
+  y la aceleración del consumidor es BIT A BIT idéntica con la pareja que
+  con el dominante solo. Principio 4 al despedir: recuperación, prevención
+  y cargas mueren con el cuerpo médico — menos_lesiones vuelve exactamente
+  a la base del médico (que sigue en la plantilla con la prevención de su
+  oficio de nacimiento: la traza la alimenta solo su ancla).
+  **Bitrot de medición cazado en la propia tanda (lecciones F3.2 aplicadas
+  y ampliadas):** el nivel del consumidor es `STAFF.lvl5` (level/2), no el
+  level crudo — la replicación con el input correcto es bit-exacta; la
+  base de menos_lesiones no es cero porque el médico migrado compone la
+  suya de nacimiento en el mismo término — el delta del nodo se mide sobre
+  el máximo combinado; la plantilla arrastra lesionados de secciones
+  anteriores — la baja evitada se verifica en lesionados NUEVOS; las
+  características del staff maduran con las jornadas — la base del médico
+  se calcula con su attr vivo, no con la foto del arranque. Y bitrot de
+  aleatoriedad heredado reparado en L3: la especialidad de nacimiento del
+  internacional se sortea en cada partida y cuando casaba con una especie
+  de la bolsa contaminaba la aserción de especies del beat del nacional —
+  el aislamiento retira ahora las DOS anclas, como siempre debió.
+  **Verificado TODO verde** contra http://127.0.0.1:5194/:
+  `smoke-staff-tree.mjs` verde entero con la sección M nueva — catálogo
+  vivo (22 nodos fisio / 5 del hermano en la compartida), ficha real del
+  rehabilitador mostrando solo la rama compartida con requisitos nombrados,
+  mosaico de afinidades, camino encadenado real del hermano con gramática
+  exacta y controles negativos, prevención y cargas medidas bit a bit,
+  anti-apilamiento por identidad con tope al límite, la lesión evitada en
+  partido real con azar sembrado y el principio 4 — y las secciones A-L
+  intactas con la H en su doble contrato nuevo y la L3 determinista —;
+  `smoke-empleados-grid.mjs` y `smoke-staff.mjs` verdes SIN TOCARLOS;
+  `smoke-i18n-staff.mjs` verde con 39 filas nuevas en el inventario × 7
+  idiomas (2 ramas, 18 nombres, 18 descripciones y la noticia de la lesión
+  evitada interpolada) y el recorrido contratando al rehabilitador — su
+  ficha ejercita la rama compartida en it/fr/de y se verifica que jamás
+  muestra las propias del fisio; npm test 70/70 (24 en el contrato del
+  árbol con el bloque F3.3 + 18 en migración con las escaleras pineadas);
+  fuzz effect-neutral 54500 casos 0 violaciones; build limpio. Cirugía por
+  hunks en league.js: indexados solo los hunks de scopedRecovery/
+  injuryChance/injuryPrevention/afterMatch y la línea de export dividida a
+  mano — la línea de entrenamiento posicional sigue intacta en el working
+  tree (10 hunks ajenos verificados fuera del commit).
+  **Ramas candidatas de la matriz C3 que quedaron FUERA documentadas:**
+  diagnóstico (la especie existe pero no hay decisiones de incertidumbre
+  en vivo que la consuman — sigue huérfana documentada en migración, jamás
+  fingida); recaídas (no existen como estado del jugador — pendiente de
+  mecánica en F6, misma poda que ya documentó el rehabilitador actual con
+  `sin_recaidas`); readaptación parcial (no hay vuelta a medio rendir en
+  el motor — la readaptación real es la rama compartida misma); medicina
+  deportiva y optimización de procesos (oficio/perfil del profesional, no
+  mecánicas separadas con consumidor — lo cableable de verdad, el control
+  de cargas, vive como rama propia del fisio).
+- **Sigue:** F3.4 — el entrenador de porteros: leer la matriz C9 ENTERA y
+  el doc 05 con la especificación de su árbol antes de tocar nada. Ojo al
+  hallazgo de la auditoría (B7): las cuatro especies actuales producen el
+  MISMO efecto mecánico (acelerar el entrenamiento de porteros) — viola
+  «amplitud sin renombrado» y el árbol debe construir diferenciación real
+  sobre consumidores localizados o documentar la fusión. Detalle en
   `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
@@ -565,7 +684,9 @@ Consumidores de NIVEL (no de fx) que el árbol debe sustituir o traducir:
   (`league.js:1683/1699`).
 - `level('medico')` gobierna la probabilidad de lesión postpartido — **aunque
   existe el fx `menos_lesiones`, nunca se cableó**: la discrepancia más clara
-  del sistema vigente.
+  del sistema vigente. (RESUELTO en F3.3: `injuryChance` compone el nivel del
+  médico Y `menos_lesiones` real en el mismo signo — el puente de nivel queda
+  como territorio compartido honesto, ver el cierre de F3.3.)
 - `level('segundo')` → `assistantLevel` del asesor en `seedTacPro` (app.js)
   y `analystLevel()` en tacpro.html: gobierna puertas de catálogo, nivel
   efectivo por área y tandas de propuestas.
@@ -581,9 +702,10 @@ descartaron falsos positivos léxicos («coherencia», «variantes», «libres»
 - segundo: `entreno_plus`, `moral_plus`, `variantes` (los 3 sin consumidor; el
   motivador no tiene efecto real alguno hoy — en tacpro se documenta que «su
   efecto real es la moral» pero **la moral nunca lo lee**).
-- medico: `lesiones_precisas`, `gestion_medica`, `menos_lesiones`,
-  `musculares_cortas` — **los cuatro huérfanos**: el médico actual solo existe
-  mecánicamente vía `level('medico')`.
+- medico: `lesiones_precisas`, `gestion_medica`, `musculares_cortas`
+  huérfanos — **tres de cuatro** (ACTUALIZADO F3.3 2026-12-18: `menos_lesiones`
+  dejó de ser huérfana — el árbol del fisioterapeuta cableó `injuryChance` y
+  la prevención general rinde en ella sumando en el signo del nivel del médico).
 - financiero: `inversiones_rentables`, `credito_mejor`, `prevision` huérfanos
   (solo `gastos_menores` cableado).
 - preparador: `resistencia_plus`, `fuerza_plus`, `velocidad_plus`,

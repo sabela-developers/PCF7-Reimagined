@@ -41,6 +41,21 @@
    §G2 verificado por máximo contra suma en las dos familias y coeficientes
    del consumidor intactos, y la profundidad de informes cerrando más la
    horquilla real del mercado sin cruzar claves.
+   EXTENDIDO F3.3 árbol (2026-12-18): sección M — el árbol real del
+   fisioterapeuta y el rehabilitador (matriz C3). Catálogo vivo de 22
+   nodos del fisio / 5 del hermano (solo la rama compartida, verificado
+   en su ficha real), mosaico de afinidades cruzado en researchQuote,
+   camino encadenado REAL del hermano con scopedRecovery en gramática
+   exacta por familias (y control negativo muscular), prevención medida
+   en los consumidores NUEVOS injuryChance/injuryPrevention (menos_lesiones
+   —la especie del médico huérfana cableada por fin— sumando en el
+   término del nivel del médico, control_cargas mitigando el desgaste
+   multiplicativamente), anti-apilamiento §G2 por identidad bit a bit y
+   tope 0.5 al límite, la lesión evitada en partido REAL con azar
+   sembrado (noticia de molestias sin baja, y la consumación sin la
+   pieza) y el principio 4 al despedir. La sección H migra el médico
+   con el doble contrato nuevo: prevencion anclada bit a bit (ya no
+   huérfana) + diagnostico documentada (sigue sin consumidor).
    Uso: node tools/visual/smoke-staff-tree.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -131,8 +146,9 @@ const avanzarJornadaLiga = () => page.evaluate(() => {
 const HUERFANOS_DOCUMENTADOS = [
   // segundo (3)
   'entreno_plus', 'moral_plus', 'variantes',
-  // medico (4)
-  'lesiones_precisas', 'gestion_medica', 'menos_lesiones', 'musculares_cortas',
+  // medico (3 — la cuarta, menos_lesiones, dejó de ser huérfana en F3.3:
+  // el árbol del fisioterapeuta cableó injuryChance y su efecto es real)
+  'lesiones_precisas', 'gestion_medica', 'musculares_cortas',
   // financiero (3)
   'inversiones_rentables', 'credito_mejor', 'prevision',
   // preparador (5)
@@ -573,10 +589,13 @@ const preMigracion = await page.evaluate(() => {
     { id: 'formacion_elite', left: 12, total: 24, done: false },
     { id: 'investigacion_basica', left: 0, total: 2, done: true },
   ];
-  /* médico legado: spec huérfana de prevención */
+  /* médico legado: doble contrato de F3.3 en un solo profesional — spec
+     prevencion (ya NO huérfana: injuryChance la cableó, se ancla bit a bit
+     como cualquier especie viva) y spec2 diagnostico (sigue huérfana: no
+     hay decisiones de incertidumbre en vivo — se documenta, jamás se finge) */
   const med = s.staff2.medico;
   despojar(med);
-  med.spec = 'prevencion'; med.spec2 = null; med.level = 7;
+  med.spec = 'prevencion'; med.spec2 = 'diagnostico'; med.level = 7;
   med.courses = [];
   /* ojeador híbrido: knowledge con muertos/duplicados + research migrable */
   const oje = s.staff2.ojeador;
@@ -655,10 +674,12 @@ check(postMigracion.secRefunded && postMigracion.secRefunded.length === 1 && pos
   `H) compensación de cursos no documentada en legacy: ${JSON.stringify(postMigracion.secRefunded)}`);
 check(postMigracion.secCoursesDone && postMigracion.secCoursesDone.includes('investigacion_basica'),
   'H) el curso completado no quedó en coursesDone');
-check(postMigracion.medKnowledge.length === 0,
-  `H) el médico huérfano debería quedar sin nodos: ${postMigracion.medKnowledge.join(',')}`);
-check(postMigracion.medUntranslated && postMigracion.medUntranslated.some(u => u.fx === 'menos_lesiones'),
-  'H) la spec huérfana del médico no quedó documentada con motivo');
+check(postMigracion.medKnowledge.length === 1 && postMigracion.medKnowledge[0] === 'legacy.medico.prevencion',
+  `H) el médico de prevención debería anclar su especie cableada: ${postMigracion.medKnowledge.join(',')}`);
+check(postMigracion.medUntranslated && postMigracion.medUntranslated.length === 1 && postMigracion.medUntranslated[0].fx === 'lesiones_precisas',
+  `H) la spec2 huérfana del médico no quedó documentada con motivo: ${JSON.stringify(postMigracion.medUntranslated)}`);
+check(postMigracion.fxConConsumidor.menos_lesiones === preMigracion.fxAntes.menos_lesiones && preMigracion.fxAntes.menos_lesiones > 0,
+  `H) la prevención del médico legado no se preservó bit a bit: ${preMigracion.fxAntes.menos_lesiones} -> ${postMigracion.fxConConsumidor.menos_lesiones}`);
 /* híbridos normalizados */
 check(JSON.stringify(postMigracion.ojeKnowledge) === JSON.stringify(['legacy.ojeador.coordinador']),
   `H) knowledge no normalizado (muertos/duplicados): ${postMigracion.ojeKnowledge.join(',')}`);
@@ -1324,6 +1345,13 @@ const l3arranque = await page.evaluate(() => {
   const L = PCF.league;
   const emp = L.state.staff2.oj_nacional;
   emp.knowledge = emp.knowledge.filter(k => k.indexOf('legacy.') !== 0);
+  /* el internacional conserva el suyo por accidente de medición: si su
+     especialidad de nacimiento casa con una especie de la bolsa, la revela
+     y contamina la aserción de especies del beat del nacional (bitrot de
+     aleatoriedad cazado en F3.3 — la especialidad se sortea en cada
+     partida). Su contrato de nacimiento no se mide aquí: se retira igual */
+  const intl = L.state.staff2.oj_internacional;
+  if (intl) intl.knowledge = intl.knowledge.filter(k => k.indexOf('legacy.') !== 0);
   // la pieza de Primera comparte investigación con nadie: el empleado debe
   // estar libre de research previo (lo está — jamás investigó)
   const ok = L.startResearch('oj_nacional', 'oje.nacional.primera');
@@ -1524,6 +1552,552 @@ check((l6.fx.sc_primera || 0) === 0 && (l6.fx.potencial_mercado || 0) === 0,
   `L6) los fx investigados no mueren con el empleado: ${JSON.stringify({ p: l6.fx.sc_primera, m: l6.fx.potencial_mercado })}`);
 check(l6.visibles === 0, `L6) la bolsa debería quedar oculta entera tras los despidos: ${l6.visibles} visibles`);
 console.log('L6) principio 4 intacto: los beats investigados mueren con el especialista — bolsa oculta entera');
+
+/* ========== M) EL ÁRBOL REAL DEL FISIOTERAPEUTA Y EL REHABILITADOR (F3.3) ==========
+   La matriz C3 jugable: cuatro ramas para el fisio (recuperación con
+   profundidad, la rehabilitación COMPARTIDA con el hermano, prevención y
+   control de cargas) y tres consumidores gobernando todo — scopedRecovery
+   histórico con las claves nuevas de familia sumadas dentro del tope 0.5
+   (contrato §G2 intacto), injuryChance extraído con menos_lesiones (la
+   especie del médico huérfana cableada por fin) y control_cargas mitigando
+   el desgaste multiplicativamente, e injuryPrevention evitando la lesión
+   entera con noticia visible en partido real.
+   · catálogo vivo: 22 nodos del fisio / 5 del hermano (solo la compartida);
+   · mosaico de afinidades medido en researchQuote cruzado — cada plaza
+     modula con las características innatas suyas y va neutra en las ajenas;
+   · camino encadenado REAL del rehabilitador (articular→prolongada) con
+     scopedRecovery medido en gramática exacta y control negativo muscular;
+   · prevención medida en injuryChance/injuryPrevention con gramática
+     exacta, mitigación de cargas y control negativo de familia;
+   · anti-apilamiento §G2 por identidad bit a bit (pieza absorbida ≡ solo
+     dominante) y tope 0.5 del consumidor al límite;
+   · la lesión evitada en partido REAL con random sembrado — noticia de
+     molestias sin baja — y el principio 4 apagando todo al despedir. */
+console.log('\nM) árbol real del fisioterapeuta y el rehabilitador (F3.3)');
+
+/* M0) catálogo vivo y contratación de las dos plazas con fixtures
+   deterministas (las características y la experiencia son aleatorias en
+   cada partida — lección de medición de F3.2: se fijan antes de medir).
+   La plaza del fisio quedó vacante tras la retirada documentada de J. */
+await page.evaluate(() => { PCF.league.state.money = 4000; });
+const m0 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  if (s.staff2.fisioterapeuta) L.fireStaff('fisioterapeuta');
+  if (s.staff2.rehabilitador) L.fireStaff('rehabilitador');
+  L.hireStaff('fisioterapeuta', 0);
+  L.hireStaff('rehabilitador', 0);
+  const fis = s.staff2.fisioterapeuta, reh = s.staff2.rehabilitador;
+  if (!fis || !reh) return { falta: !fis ? 'fisioterapeuta' : 'rehabilitador' };
+  /* fixtures deterministas: el fisio fuerte en tratamiento/prevención, el
+     hermano fuerte en recuperacion_funcional — el mosaico se mide después */
+  fis.attrs.tratamiento = { v: 90, pot: 92, ease: 1.3 };
+  fis.attrs.prevencion = { v: 88, pot: 90, ease: 1.3 };
+  fis.attrs.rehabilitacion = { v: 80, pot: 85, ease: 1.2 };
+  fis.univ.experiencia = 60;
+  reh.attrs.rehabilitacion = { v: 85, pot: 88, ease: 1.3 };
+  reh.attrs.recuperacion_funcional = { v: 90, pot: 92, ease: 1.3 };
+  reh.univ.experiencia = 60;
+  /* el médico migrado de H convive en la plantilla con su ancla de
+     prevención — SU menos_lesiones es legítimo y compone en el mismo
+     consumidor (territorio compartido honesto). Se fija determinista
+     igual que los demás: nivel y attr bajos para que el fisio investigado
+     domine el máximo con claridad y el delta sea medible */
+  if (s.staff2.medico) {
+    s.staff2.medico.level = 7;
+    if (s.staff2.medico.attrs && s.staff2.medico.attrs.prevencion) s.staff2.medico.attrs.prevencion.v = 30;
+  }
+  const ids = r => STAFF.nodesForRole(r).map(n => n.id);
+  return {
+    nombreFis: fis.name, nombreReh: reh.name,
+    nodosFisio: ids('fisioterapeuta'), nodosRehab: ids('rehabilitador'),
+    ramasFisio: (STAFFTREE.roles.fisioterapeuta || { branches: [] }).branches,
+    ramasRehab: (STAFFTREE.roles.rehabilitador || { branches: [] }).branches,
+    anclasRehab: reh.knowledge.filter(k => k.indexOf('legacy.') === 0).length,
+    nivelMedico: s.staff2.medico ? s.staff2.medico.level : 0,
+    menosBaseMedico: STAFF.effectsOf(s.staff2).menos_lesiones || 0,
+  };
+});
+check(!m0.falta, `M0) falta la plaza ${m0.falta} para la verificación`);
+check(m0.nodosFisio.length === 22, `M0) el fisio debería ver 22 nodos investigables: ${m0.nodosFisio.length}`);
+check(m0.nodosRehab.length === 5, `M0) el rehabilitador debería ver exactamente los 5 de la rama compartida: ${m0.nodosRehab.length}`);
+check(m0.nodosRehab.every(id => m0.nodosFisio.indexOf(id) >= 0) && m0.nodosRehab.every(id => id.indexOf('fisio.rehabilitacion.') === 0),
+  `M0) el árbol del hermano no es exactamente la rama compartida: ${m0.nodosRehab.join(',')}`);
+check(JSON.stringify(m0.ramasRehab) === JSON.stringify(['fisio.rehabilitacion']),
+  `M0) las ramas del hermano deberían ser solo la compartida: ${m0.ramasRehab.join(',')}`);
+check(m0.anclasRehab === 1, `M0) el rehabilitador debería nacer con exactamente su ancla legacy: ${m0.anclasRehab}`);
+console.log(`M0) catálogo vivo: fisio ${m0.nodosFisio.length} nodos en ${m0.ramasFisio.length} ramas, hermano ${m0.nodosRehab.length} en la compartida — ${m0.nombreFis} y ${m0.nombreReh} contratados`);
+
+/* la ficha real del rehabilitador por la vía UI: solo la rama compartida,
+   nunca las propias del fisio — la compartición honesta en pantalla */
+for (let i = 0; i < 4; i++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen');
+    const md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
+await page.locator('[data-open="empleados"]:visible').first().click();
+await page.waitForTimeout(900);
+await page.locator('.empcard[data-role="rehabilitador"] [data-open="empleado"]').first().click();
+await page.waitForTimeout(700);
+const uiRehab = await page.evaluate(() => {
+  const body = document.querySelector('#modal-body');
+  if (!body) return null;
+  const txt = body.innerText;
+  const fila = sel => {
+    const el = body.querySelector(sel);
+    return el ? el.textContent : '';
+  };
+  return {
+    txt,
+    articularTxt: fila('.empinv[data-node="fisio.rehabilitacion.articular"]'),
+    retornoTxt: fila('.empinv--blocked[data-node="fisio.rehabilitacion.retorno"]'),
+    nadaPrevencion: !/Detección de sobrecargas/.test(txt),
+    nadaRecuperacion: !/Recuperación entre partidos/.test(txt),
+    nadaCargas: !/Distribución de esfuerzo/.test(txt),
+    largaVisible: /Rehabilitación de larga duración/.test(txt),
+  };
+});
+check(uiRehab && /semanas/.test(uiRehab.articularTxt),
+  `M0) la entrada de la rama compartida no aparece disponible en la ficha del hermano: «${uiRehab && uiRehab.articularTxt.slice(0, 110)}»`);
+check(uiRehab && uiRehab.retornoTxt.includes('requiere') && uiRehab.retornoTxt.includes('Recuperación prolongada'),
+  `M0) el retorno bloqueado no nombra el requisito en la ficha del hermano: «${uiRehab && uiRehab.retornoTxt.slice(0, 110)}»`);
+check(uiRehab && uiRehab.nadaPrevencion && uiRehab.nadaRecuperacion && uiRehab.nadaCargas,
+  'M0) la ficha del hermano muestra ramas PROPIAS del fisio — la compartición no es honesta');
+check(uiRehab && uiRehab.largaVisible, 'M0) la ficha del hermano no muestra la maestría de la rama compartida');
+await page.screenshot({ path: outDir + '/staff-tree-m-rehab.png' });
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+console.log('M0b) ficha del hermano: solo la rama compartida con sus requisitos nombrados, jamás las ramas propias del fisio');
+
+/* M1) mosaico de afinidades medido en researchQuote cruzado: tratamiento es
+   fisio puro, recuperacion_funcional es del hermano, rehabilitacion es la
+   característica compartida exacta del oficio — sin mecánica nueva, la
+   misma regla de siempre sobre dos plazas distintas. */
+const m1 = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const fis = s.staff2.fisioterapeuta, reh = s.staff2.rehabilitador;
+  const q = (emp, nid) => STAFF.researchQuote(emp, nid, 1);
+  return {
+    fisCarga: q(fis, 'fisio.rehabilitacion.carga'),
+    fisProlongada: q(fis, 'fisio.rehabilitacion.prolongada'),
+    fisArticular: q(fis, 'fisio.rehabilitacion.articular'),
+    rehCarga: q(reh, 'fisio.rehabilitacion.carga'),
+    rehProlongada: q(reh, 'fisio.rehabilitacion.prolongada'),
+    rehArticular: q(reh, 'fisio.rehabilitacion.articular'),
+    baseCarga: STAFFTREE.nodes['fisio.rehabilitacion.carga'].durationWeeks,
+    baseProlongada: STAFFTREE.nodes['fisio.rehabilitacion.prolongada'].durationWeeks,
+  };
+});
+check(m1.fisCarga.mod > 0 && m1.fisCarga.weeks < m1.baseCarga,
+  `M1) el fisio debería modular en carga (tratamiento es suyo): ${JSON.stringify(m1.fisCarga)}`);
+check(m1.fisProlongada.mod === 0 && m1.fisProlongada.weeks === m1.baseProlongada,
+  `M1) el fisio en prolongada debería ir neutro al coste exacto del catálogo: ${JSON.stringify(m1.fisProlongada)}`);
+check(m1.rehProlongada.mod > 0 && m1.rehProlongada.weeks < m1.baseProlongada,
+  `M1) el hermano debería modular en prolongada (recuperacion_funcional es suya): ${JSON.stringify(m1.rehProlongada)}`);
+check(m1.rehCarga.mod === 0 && m1.rehCarga.weeks === m1.baseCarga,
+  `M1) el hermano en carga debería ir neutro al coste exacto del catálogo: ${JSON.stringify(m1.rehCarga)}`);
+check(m1.fisArticular.mod > 0 && m1.rehArticular.mod > 0,
+  `M1) la entrada compartida (rehabilitacion) debería modular en los dos: fis ${m1.fisArticular.mod} reh ${m1.rehArticular.mod}`);
+console.log(`M1) mosaico medido: carga cuesta al fisio ${m1.fisCarga.weeks} semanas y al hermano ${m1.rehCarga.weeks} (neutro); prolongada al revés (${m1.rehProlongada.weeks} vs ${m1.fisProlongada.weeks}) — el mismo nodo, distinto profesional`);
+
+/* M2) camino encadenado REAL del rehabilitador: articular→prolongada por la
+   vía de investigación con scopedRecovery medido en gramática exacta.
+   Aislamiento (lección F3.2): las anclas legacy de nacimiento se retiran
+   antes de medir — su contrato ya quedó verificado en M0 y lo que aquí se
+   mide es exclusivamente el efecto del nodo investigado. La gramática del
+   consumidor, replicada pieza a pieza:
+     s = fisio_rapida×0.20 + [familia] claves×0.40, redondeado a 1e-3 y
+     capado a 0.5 — con solo rehab_articular vivo y la familia articular. */
+const m2aislar = await page.evaluate(() => {
+  const s = PCF.league.state;
+  for (const rol of ['fisioterapeuta', 'rehabilitador']) {
+    const emp = s.staff2[rol];
+    emp.knowledge = emp.knowledge.filter(k => k.indexOf('legacy.') !== 0);
+    if (emp.knowledge.length) return { error: rol + ' conserva nodos: ' + emp.knowledge.join(',') };
+    emp.research = null;
+  }
+  return { ok: true, baseEsguince: PCF.league.scopedRecovery('esguince') };
+});
+check(m2aislar.ok && m2aislar.baseEsguince === 0,
+  `M2) el aislamiento debería dejar scopedRecovery a cero: ${JSON.stringify(m2aislar)}`);
+const m2arranque = await page.evaluate(() => {
+  const L = PCF.league;
+  const emp = L.state.staff2.rehabilitador;
+  const bloqueadaAntes = STAFF.canStart(emp, 'fisio.rehabilitacion.prolongada');
+  const ok = L.startResearch('rehabilitador', 'fisio.rehabilitacion.articular');
+  if (!ok || !emp.research) return { ok, bloqueadaAntes };
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+  return { ok, nodeId: emp.research.nodeId, bloqueadaAntes };
+});
+check(m2arranque.ok && m2arranque.nodeId === 'fisio.rehabilitacion.articular',
+  'M2) no arrancó la investigación real de Rehabilitación articular en manos del hermano');
+check(m2arranque.bloqueadaAntes !== null,
+  `M2) prolongada debería estar vetada antes de completar la entrada (cadena real): ${m2arranque.bloqueadaAntes}`);
+await avanzarJornadaLiga();
+const m2 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.rehabilitador;
+  const fx = STAFF.effectsOf(s.staff2);
+  const fxArt = fx.rehab_articular || 0;
+  /* gramática exacta replicada en el harness: solo articular vivo, la
+     familia articular compone fx×0.40 y la muscular queda a cero */
+  const esperadoEsguince = Math.min(Math.round(fxArt * 0.40 * 1000) / 1000, 0.5);
+  return {
+    completado: emp.knowledge.includes('fisio.rehabilitacion.articular'),
+    prolongadaDesbloqueada: STAFF.canStart(emp, 'fisio.rehabilitacion.prolongada'),
+    fxArt,
+    esperadoFx: Math.round(0.5 * Math.min(1, 0.45 + 0.4 * 0.85 + 0.15 * 0.6) * 100) / 100,
+    esguince: L.scopedRecovery('esguince'), esperadoEsguince,
+    sobrecarga: L.scopedRecovery('sobrecarga'),
+    menisco: L.scopedRecovery('menisco'),
+  };
+});
+check(m2.completado, 'M2) Rehabilitación articular no completó por la vía real en manos del hermano');
+check(m2.prolongadaDesbloqueada === null,
+  `M2) prolongada debería quedar disponible tras completar la entrada (desbloqueo real): ${m2.prolongadaDesbloqueada}`);
+check(Math.abs(m2.fxArt - m2.esperadoFx) < 0.001,
+  `M2) el fx investigado no cuadra con la calidad fijada del fixture: ${m2.fxArt} vs ${m2.esperadoFx}`);
+check(Math.abs(m2.esguince - m2.esperadoEsguince) < 0.001,
+  `M2) scopedRecovery no sigue la gramática exacta (esguince): ${m2.esguince} vs ${m2.esperadoEsguince} (fx ${m2.fxArt})`);
+check(m2.sobrecarga === 0,
+  `M2) control negativo roto: la familia muscular no debería acelerar con la pieza articular: ${m2.sobrecarga}`);
+check(Math.abs(m2.menisco - m2.esguince) < 1e-9,
+  `M2) el menisco (articular+grave) debería componer igual que el esguince sin rehab_grave vivo: ${m2.menisco} vs ${m2.esguince}`);
+console.log(`M2) investigación real del hermano: rehab_articular fx ${m2.fxArt} — esguince acelera ${m2.esguince}/semana (gramática exacta), muscular a ${m2.sobrecarga} (control negativo)`);
+
+/* segundo eslabón encadenado: prolongada (rehab_grave) — SOLO arrancable
+   porque la entrada completó antes; el menisco compone las dos familias */
+const m2barranque = await page.evaluate(() => {
+  const L = PCF.league;
+  const emp = L.state.staff2.rehabilitador;
+  const ok = L.startResearch('rehabilitador', 'fisio.rehabilitacion.prolongada');
+  if (!ok || !emp.research) return { ok };
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+  return { ok, nodeId: emp.research.nodeId };
+});
+check(m2barranque.ok && m2barranque.nodeId === 'fisio.rehabilitacion.prolongada',
+  'M2b) no arrancó la investigación encadenada de Recuperación prolongada');
+await avanzarJornadaLiga();
+const m2b = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const fx = STAFF.effectsOf(s.staff2);
+  const fxArt = fx.rehab_articular || 0, fxGrave = fx.rehab_grave || 0;
+  /* menisco: casa articular Y grave — compone las dos claves sumadas, cada
+     una con su coeficiente de familia; ligamentos igual; esguince solo la
+     articular; sobrecarga sigue a cero */
+  const esperadoMenisco = Math.min(Math.round((fxArt * 0.40 + fxGrave * 0.40) * 1000) / 1000, 0.5);
+  const esperadoFxGrave = Math.round(0.55 * Math.min(1, 0.45 + 0.4 * 0.90 + 0.15 * 0.6) * 100) / 100;
+  return {
+    completado: s.staff2.rehabilitador.knowledge.includes('fisio.rehabilitacion.prolongada'),
+    fxArt, fxGrave, esperadoFxGrave,
+    menisco: L.scopedRecovery('menisco'), esperadoMenisco,
+    ligamentos: L.scopedRecovery('ligamentos'),
+    esguince: L.scopedRecovery('esguince'),
+    sobrecarga: L.scopedRecovery('sobrecarga'),
+  };
+});
+check(m2b.completado, 'M2b) Recuperación prolongada no completó por la vía real encadenada');
+check(Math.abs(m2b.fxGrave - m2b.esperadoFxGrave) < 0.001,
+  `M2b) el fx de graves no cuadra con la calidad del fixture: ${m2b.fxGrave} vs ${m2b.esperadoFxGrave}`);
+check(Math.abs(m2b.menisco - m2b.esperadoMenisco) < 0.001,
+  `M2b) el menisco no compone las dos familias con gramática exacta: ${m2b.menisco} vs ${m2b.esperadoMenisco}`);
+check(Math.abs(m2b.ligamentos - m2b.menisco) < 1e-9,
+  `M2b) ligamentos y menisco comparten familias — misma aceleración: ${m2b.ligamentos} vs ${m2b.menisco}`);
+check(m2b.esguince < m2b.menisco && m2b.sobrecarga === 0,
+  `M2b) la composición por familias no se respeta: esguince ${m2b.esguince} < menisco ${m2b.menisco}, sobrecarga ${m2b.sobrecarga}`);
+console.log(`M2b) cadena completada: rehab_grave fx ${m2b.fxGrave} — menisco acelera ${m2b.menisco}/semana componiendo las dos familias (esguince ${m2b.esguince}, muscular ${m2b.sobrecarga})`);
+
+/* M3) la prevención del fisio medida en sus dos consumidores: injuryChance
+   (menos_lesiones sumando en el término del médico, control_cargas mitigando
+   el desgaste multiplicativamente) e injuryPrevention (la lesión evitada
+   por familia). Camino real de entrada + cirugía coherente de profundidad. */
+const m3arranque = await page.evaluate(() => {
+  const L = PCF.league;
+  const emp = L.state.staff2.fisioterapeuta;
+  const ok = L.startResearch('fisioterapeuta', 'fisio.prevencion.sobrecargas');
+  if (!ok || !emp.research) return { ok };
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+  return { ok, nodeId: emp.research.nodeId };
+});
+check(m3arranque.ok && m3arranque.nodeId === 'fisio.prevencion.sobrecargas',
+  'M3) no arrancó la investigación real de Detección de sobrecargas');
+/* referencia base: la probabilidad sin la pieza, con presión fijada en
+   cirugía determinista — injuryChance es exportada para esto. OJO con la
+   medición: el médico migrado compone SU menos_lesiones de nacimiento en
+   el mismo término (territorio compartido honesto) — la base no es cero
+   y el delta del nodo investigado se mide sobre el máximo combinado */
+const m3base = await page.evaluate(() => {
+  const s = PCF.league.state;
+  s.tactics.pressure = 6;
+  return {
+    base0: PCF.league.injuryChance(0),
+    base4: PCF.league.injuryChance(4),
+    cesped: s.upgrades.includes('cesped'),
+    menosAntes: STAFF.effectsOf(s.staff2).menos_lesiones || 0,
+    nivelMedico: s.staff2.medico ? STAFF.lvl5(s.staff2.medico) : 0,
+  };
+});
+await avanzarJornadaLiga();
+const m3 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.fisioterapeuta;
+  const fx = STAFF.effectsOf(s.staff2);
+  const menos = fx.menos_lesiones || 0;
+  /* gramática exacta replicada: 0.2 - (nivel-3)*0.04 - menos*0.10 - drainage
+     + (pressure*0.02 + wear*0.012) * (1 - cargas*0.75) — cargas aún a cero.
+     El nivel del médico es el lvl5 de la escala viva (level/2), no el
+     level crudo — bitrot de medición cazado en la propia tanda */
+  const replicar = (wear) => {
+    const drainage = s.upgrades.includes('cesped') ? 0.03 : 0;
+    const nivel = STAFF.lvl5(s.staff2.medico);
+    return 0.2 - (nivel - 3) * 0.04 - menos * 0.10 - drainage + (s.tactics.pressure * 0.02 + wear * 0.012) * (1 - 0);
+  };
+  return {
+    completado: emp.knowledge.includes('fisio.prevencion.sobrecargas'),
+    menos,
+    esperadoMenos: Math.round(0.5 * Math.min(1, 0.45 + 0.4 * 0.88 + 0.15 * 0.6) * 100) / 100,
+    con0: L.injuryChance(0), con4: L.injuryChance(4),
+    esp0: replicar(0), esp4: replicar(4),
+    prevFibrilar: L.injuryPrevention('fibrilar'),
+    prevEsguince: L.injuryPrevention('esguince'),
+  };
+});
+check(m3.completado, 'M3) Detección de sobrecargas no completó por la vía real');
+check(Math.abs(m3.menos - Math.max(m3.esperadoMenos, m3base.menosAntes)) < 0.001,
+  `M3) menos_lesiones no cuadra con el máximo entre el fixture y la base del médico: ${m3.menos} vs max(${m3.esperadoMenos}, ${m3base.menosAntes})`);
+check(Math.abs(m3.con0 - m3.esp0) < 1e-9 && Math.abs(m3.con4 - m3.esp4) < 1e-9,
+  `M3) injuryChance no sigue la gramática exacta: ${m3.con0}/${m3.con4} vs ${m3.esp0}/${m3.esp4}`);
+check(Math.abs((m3base.base0 - m3.con0) - (m3.menos - m3base.menosAntes) * 0.10) < 1e-9,
+  `M3) la prevención general no compone exactamente Δmenos×0.10 sobre el máximo: base ${m3base.base0} -> ${m3.con0} con fx ${m3base.menosAntes} -> ${m3.menos}`);
+check(m3.prevFibrilar === 0 && m3.prevEsguince === 0,
+  `M3) control negativo roto: sin piezas de familia no debería evitarse nada: ${m3.prevFibrilar}/${m3.prevEsguince}`);
+console.log(`M3) prevención general real: menos_lesiones fx ${m3.menos} — probabilidad base ${m3base.base0.toFixed(4)} → ${m3.con0.toFixed(4)} (delta exacto ${(m3base.base0 - m3.con0).toFixed(4)} = fx×0.10), familias aún a cero`);
+
+/* profundidad de familias y control de cargas por cirugía coherente: los
+   requisitos previos están completados de verdad (sobrecargas es la entrada
+   de todas las piezas) — estados perfectamente alcanzables investigando */
+const m3b = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.fisioterapeuta;
+  emp.knowledge = emp.knowledge.concat(['fisio.prevencion.muscular', 'fisio.prevencion.muscular_avanzada']);
+  const fx = STAFF.effectsOf(s.staff2);
+  const fxMusc = fx.prevencion_muscular || 0;
+  const fibrilar = L.injuryPrevention('fibrilar');
+  const sobrecarga = L.injuryPrevention('sobrecarga');
+  const esguinceAntes = L.injuryPrevention('esguince');
+  emp.knowledge = emp.knowledge.concat(['fisio.prevencion.articular', 'fisio.prevencion.articular_avanzada']);
+  const fx2 = STAFF.effectsOf(s.staff2);
+  const fxArt = fx2.prevencion_articular || 0;
+  const esguince = L.injuryPrevention('esguince');
+  const menisco = L.injuryPrevention('menisco');
+  /* control de cargas: mitigación multiplicativa del término táctico con
+     tope — la base (nivel médico, prevención general, césped) NO se toca */
+  emp.knowledge = emp.knowledge.concat(['fisio.cargas.esfuerzo', 'fisio.cargas.rotacion', 'fisio.cargas.congestion']);
+  const fx3 = STAFF.effectsOf(s.staff2);
+  const cargas = fx3.control_cargas || 0;
+  const replicar = (wear) => {
+    const drainage = s.upgrades.includes('cesped') ? 0.03 : 0;
+    const nivel = STAFF.lvl5(s.staff2.medico);
+    const menos = fx3.menos_lesiones || 0;
+    const mitig = Math.min(cargas * 0.75, 0.75);
+    return 0.2 - (nivel - 3) * 0.04 - menos * 0.10 - drainage + (s.tactics.pressure * 0.02 + wear * 0.012) * (1 - mitig);
+  };
+  return {
+    fxMusc, fibrilar, sobrecarga, esguinceAntes,
+    esperadoMusc: Math.round(Math.min(fxMusc * 0.5, 0.5) * 1000) / 1000,
+    fxArt, esguince, menisco,
+    esperadoArt: Math.round(Math.min(fxArt * 0.5, 0.5) * 1000) / 1000,
+    cargas, con0: L.injuryChance(0), con4: L.injuryChance(4), esp0: replicar(0), esp4: replicar(4),
+  };
+});
+check(Math.abs(m3b.fibrilar - m3b.esperadoMusc) < 0.001 && m3b.fibrilar > 0,
+  `M3b) la prevención muscular no sigue la gramática exacta: ${m3b.fibrilar} vs ${m3b.esperadoMusc} (fx ${m3b.fxMusc})`);
+check(Math.abs(m3b.sobrecarga - m3b.fibrilar) < 1e-9,
+  `M3b) sobrecarga y fibrilar comparten familia muscular — misma evitación: ${m3b.sobrecarga} vs ${m3b.fibrilar}`);
+check(m3b.esguinceAntes === 0,
+  `M3b) control negativo roto: la articular no debería evitarse sin su pieza: ${m3b.esguinceAntes}`);
+check(Math.abs(m3b.esguince - m3b.esperadoArt) < 0.001 && m3b.esguince > 0,
+  `M3b) la prevención articular no sigue la gramática exacta: ${m3b.esguince} vs ${m3b.esperadoArt}`);
+check(Math.abs(m3b.menisco - m3b.esguince) < 1e-9,
+  `M3b) el menisco vale la articular por solape de familias: ${m3b.menisco} vs ${m3b.esguince}`);
+check(Math.abs(m3b.con0 - m3b.esp0) < 1e-9 && Math.abs(m3b.con4 - m3b.esp4) < 1e-9,
+  `M3b) injuryChance con cargas no sigue la gramática exacta: ${m3b.con0}/${m3b.con4} vs ${m3b.esp0}/${m3b.esp4}`);
+check(m3b.con4 - m3b.con0 < (4 * 0.012) * (1 - Math.min(m3b.cargas * 0.75, 0.75)) + 1e-9 &&
+  Math.abs((m3b.con4 - m3b.con0) - (4 * 0.012) * (1 - Math.min(m3b.cargas * 0.75, 0.75))) < 1e-9,
+  `M3b) la mitigación del desgaste no es exactamente multiplicativa: delta ${(m3b.con4 - m3b.con0).toFixed(5)} con cargas fx ${m3b.cargas}`);
+console.log(`M3b) familias y cargas medidas: evita muscular ${m3b.fibrilar} y articular ${m3b.esguince} por familia (máximo, jamás suma); cargas fx ${m3b.cargas} mitiga el desgaste al ×${(1 - Math.min(m3b.cargas * 0.75, 0.75)).toFixed(3)} exacto`);
+
+/* M4) anti-apilamiento §G2 en la familia articular de scopedRecovery: el
+   fisio con la pieza profunda (carga 0.7) y el hermano con la entrada (0.5)
+   alimentan la MISMA clave rehab_articular — manda el máximo, jamás la
+   suma. La verificación del consumidor es la IDENTIDAD bit a bit: con los
+   dos profesionales la aceleración debe ser exactamente la del dominante
+   solo, porque la pieza menor queda absorbida en la clave. Y el tope 0.5
+   del consumidor se verifica al límite con las características bombeadas:
+   la composición honesta de profesionales suma claves distintas, pero ni
+   con el cuerpo médico galáctico se supera el tope — contrato intacto. */
+const m4 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const fis = s.staff2.fisioterapeuta, reh = s.staff2.rehabilitador;
+  const guardarFis = fis.knowledge.slice(), guardarReh = reh.knowledge.slice();
+  const guardarAttrs = {
+    fisT: fis.attrs.tratamiento.v, rehR: reh.attrs.rehabilitacion.v,
+  };
+  fis.knowledge = ['fisio.rehabilitacion.articular', 'fisio.rehabilitacion.carga'];
+  reh.knowledge = ['fisio.rehabilitacion.articular'];
+  const tr = (STAFF.effectsTrace(s.staff2).rehab_articular || []).map(t => ({ node: t.node, contribution: t.contribution }));
+  const fxReal = STAFF.effectsOf(s.staff2).rehab_articular || 0;
+  const ambos = L.scopedRecovery('esguince');
+  reh.knowledge = [];
+  const soloDominante = L.scopedRecovery('esguince');
+  /* al límite: todo a 99/99 — la composición sumaría mucho más del tope */
+  fis.attrs.tratamiento.v = 99; reh.attrs.rehabilitacion.v = 99;
+  fis.univ.experiencia = 99; reh.univ.experiencia = 99;
+  fis.knowledge = ['fisio.rehabilitacion.articular', 'fisio.rehabilitacion.carga', 'fisio.rehabilitacion.larga_duracion', 'fisio.recuperacion.articular', 'fisio.recuperacion.fundamentos', 'fisio.recuperacion.postpartido', 'fisio.recuperacion.direccion'];
+  reh.knowledge = ['legacy.rehabilitador.articular', 'fisio.rehabilitacion.articular', 'fisio.rehabilitacion.larga_duracion'];
+  const alLimite = L.scopedRecovery('esguince');
+  const composicionBruta = (() => {
+    const fxm = STAFF.effectsOf(s.staff2);
+    return (fxm.fisio_rapida || 0) * 0.20 + ((fxm.fisio_articular || 0) + (fxm.articular_plus || 0) + (fxm.rehab_articular || 0)) * 0.40;
+  })();
+  fis.knowledge = guardarFis; reh.knowledge = guardarReh;
+  fis.attrs.tratamiento.v = guardarAttrs.fisT; reh.attrs.rehabilitacion.v = guardarAttrs.rehR;
+  fis.univ.experiencia = 60; reh.univ.experiencia = 60;
+  const maxC = tr.length ? tr[0].contribution : 0;
+  const suma = tr.reduce((a, t) => a + t.contribution, 0);
+  return { tr, nTr: tr.length, fxReal, maxC, suma, ambos, soloDominante, alLimite, composicionBruta };
+});
+/* la traza tiene TRES contribuciones y no dos: la entrada articular la
+   portan los DOS profesionales (el fisio como requisito de la cadena de
+   carga, el hermano como su pieza investigada) — la traza es por empleado
+   y eso la hace todavía más elocuente: dos aportaciones de la misma pieza
+   en distintas manos y ni siquiera ellas se suman */
+check(m4.nTr === 3, `M4) la traza de rehab_articular no tiene las 3 contribuciones (carga + entrada ×2 profesionales): ${JSON.stringify(m4.tr)}`);
+check(Math.abs(m4.fxReal - m4.maxC) < 0.001 && m4.fxReal < m4.suma - 0.001,
+  `M4) ANTI-APILAMIENTO ROTO en rehab_articular: fx ${m4.fxReal}, máximo ${m4.maxC}, suma ${m4.suma}`);
+check(m4.tr[0] && m4.tr[0].node === 'fisio.rehabilitacion.carga',
+  `M4) la mayor contribución debería ser la pieza profunda carga: ${m4.tr[0] && m4.tr[0].node}`);
+check(Math.abs(m4.ambos - m4.soloDominante) < 1e-9,
+  `M4) la pieza absorbida no puede mover el consumidor: con hermano ${m4.ambos} vs dominante solo ${m4.soloDominante} (identidad bit a bit)`);
+check(m4.alLimite === 0.5 && m4.composicionBruta > 0.5,
+  `M4) el tope 0.5 del consumidor no se respeta al límite: bruto ${m4.composicionBruta.toFixed(3)} capado a ${m4.alLimite} — contrato §G2`);
+console.log(`M4) anti-apilamiento: fx ${m4.fxReal} = máximo de ${m4.nTr} (suma ${m4.suma.toFixed(2)} jamás) — aceleración idéntica con la pieza absorbida; al límite bruto ${m4.composicionBruta.toFixed(2)} capado exactamente a ${m4.alLimite}`);
+
+/* M5) la lesión evitada en partido REAL: con la prevención muscular viva y
+   el azar sembrado bajo, la lesión se sortea, el tipo sale muscular y el
+   trabajo preventivo la frena — noticia de molestias y nadie de baja. La
+   vuelta de tuerca honesta: sin la pieza de familia el mismo guion acaba
+   en lesión real con su noticia de siempre. */
+const m5positivo = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.fisioterapeuta;
+  /* estado vivo: la prevención muscular investigada en M3 sigue en knowledge.
+     OJO: la plantilla arrastra lesionados de las secciones anteriores del
+     harness — lo que se verifica es que NADIE NUEVO cae de baja, no el
+     vacío absoluto de la enfermería (bitrot de medición cazado en la tanda) */
+  const probMusc = L.injuryPrevention('fibrilar');
+  const lesionadosAntes = s.squad.filter(p => p.injured).map(p => p.id);
+  const prev = Math.random;
+  Math.random = () => 0.005;
+  let err = null;
+  try { L.playNext(); } catch (e) { err = String(e); }
+  Math.random = prev;
+  const lesionadosDespues = s.squad.filter(p => p.injured).map(p => p.id);
+  return {
+    err, probMusc,
+    molestias: s.news.filter(n => n.key.indexOf('molestias') >= 0).length,
+    nuevos: lesionadosDespues.filter(id => lesionadosAntes.indexOf(id) < 0).length,
+    chance: L.injuryChance(0),
+  };
+});
+check(!m5positivo.err, `M5) el partido real con azar sembrado lanzó error: ${m5positivo.err}`);
+check(m5positivo.probMusc > 0.005,
+  `M5) la prevención muscular debería superar la semilla 0.005: ${m5positivo.probMusc}`);
+check(m5positivo.molestias >= 1,
+  `M5) no apareció la noticia de molestias frenadas en el partido real: ${m5positivo.molestias}`);
+check(m5positivo.nuevos === 0,
+  `M5) con la lesión frenada nadie NUEVO debería caer de baja: ${m5positivo.nuevos}`);
+const m5negativo = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.fisioterapeuta;
+  /* sin las piezas de familia el mismo guion acaba en baja real — de nuevo
+     midiendo lesionados NUEVOS, no el absoluto de la enfermería */
+  const guardar = emp.knowledge.slice();
+  emp.knowledge = guardar.filter(k => k.indexOf('prevencion') < 0);
+  const lesionadosAntes = s.squad.filter(p => p.injured).map(p => p.id);
+  const bajasAntes = s.news.filter(n => n.key.indexOf('se retira lesionado') >= 0).length;
+  const prev = Math.random;
+  Math.random = () => 0.005;
+  let err = null;
+  try { L.playNext(); } catch (e) { err = String(e); }
+  Math.random = prev;
+  const recien = s.squad.filter(p => p.injured && lesionadosAntes.indexOf(p.id) < 0);
+  const out = {
+    err,
+    nuevos: recien.length,
+    tipo: recien[0] && recien[0].injury && recien[0].injury.type,
+    bajasNuevas: s.news.filter(n => n.key.indexOf('se retira lesionado') >= 0).length - bajasAntes,
+  };
+  emp.knowledge = guardar;
+  return out;
+});
+check(!m5negativo.err, `M5b) el control sin prevención lanzó error: ${m5negativo.err}`);
+check(m5negativo.nuevos >= 1 && m5negativo.bajasNuevas >= 1,
+  `M5b) sin la pieza de familia la lesión debería consumarse con su noticia: ${m5negativo.nuevos} lesionados nuevos, ${m5negativo.bajasNuevas} noticias`);
+console.log(`M5) partido real con azar sembrado: con prevención viva la lesión se frena (noticia de molestias, ${m5positivo.nuevos} bajas nuevas); sin ella se consuma (${m5negativo.nuevos} lesionado nuevo tipo ${m5negativo.tipo})`);
+
+/* M6) principio 4: despedir a las dos plazas apaga todo — recuperación,
+   prevención y cargas vuelven a su base sin el cuerpo médico de la hornada */
+await page.evaluate(() => {
+  const L = PCF.league;
+  L.fireStaff('fisioterapeuta');
+  L.fireStaff('rehabilitador');
+  /* los lesionados del control negativo no dependen del staff: se curan
+     para no arrastrar ruido fuera del harness */
+  L.state.squad.forEach(p => { p.injured = 0; p.injury = null; });
+});
+await page.waitForTimeout(300);
+const m6 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const fx = STAFF.effectsOf(s.staff2);
+  const trMenos = (STAFF.effectsTrace(s.staff2).menos_lesiones || []).map(t => t.node);
+  /* la base esperada del médico se calcula con su attr VIVO: las
+     características del staff maduran con las jornadas y la ancla es
+     attr/100 exacto (scaling legacyAttr) — comparar contra la foto de M0
+     sería medir la deriva, no el efecto */
+  const med = s.staff2.medico;
+  const esperadoMenos = med && med.attrs && med.attrs.prevencion
+    ? Math.round(med.attrs.prevencion.v) / 100 : 0;
+  return {
+    fxArt: fx.rehab_articular || 0, fxGrave: fx.rehab_grave || 0,
+    menos: fx.menos_lesiones || 0, cargas: fx.control_cargas || 0,
+    prevMusc: fx.prevencion_muscular || 0, prevArt: fx.prevencion_articular || 0,
+    esguince: L.scopedRecovery('esguince'),
+    prevFibrilar: L.injuryPrevention('fibrilar'),
+    trMenos, esperadoMenos, attrVivo: med && med.attrs.prevencion && med.attrs.prevencion.v,
+  };
+});
+check(m6.fxArt === 0 && m6.fxGrave === 0 && m6.cargas === 0 && m6.prevMusc === 0 && m6.prevArt === 0,
+  `M6) los fx del cuerpo médico no mueren con los despidos: ${JSON.stringify(m6)}`);
+/* menos_lesiones NO cae a cero — y no debe: el médico migrado sigue en la
+   plantilla con la prevención de su oficio de nacimiento, que este mismo
+   árbol cableó. Lo que muere es la aportación del fisio: el fx vuelve
+   exactamente a la base del médico (su attr vivo/100) y la traza solo la
+   alimenta su ancla */
+check(Math.abs(m6.menos - m6.esperadoMenos) < 0.001,
+  `M6) menos_lesiones debería volver exactamente a la base del médico (attr vivo ${m6.attrVivo} -> ${m6.esperadoMenos}): ${m6.menos}`);
+check(m6.trMenos.length === 1 && m6.trMenos[0] === 'legacy.medico.prevencion',
+  `M6) la única aportación viva de menos_lesiones debería ser el ancla del médico: ${JSON.stringify(m6.trMenos)}`);
+check(m6.esguince === 0 && m6.prevFibrilar === 0,
+  `M6) los consumidores deberían volver a su base sin el staff: scopedRecovery ${m6.esguince}, prevention ${m6.prevFibrilar}`);
+console.log(`M6) principio 4 intacto: recuperación, prevención y cargas mueren con el cuerpo médico — menos_lesiones vuelve a la base del médico (${m6.menos}) alimentada solo por su ancla`);
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');

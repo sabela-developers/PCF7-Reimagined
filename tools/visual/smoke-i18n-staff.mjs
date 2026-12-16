@@ -67,6 +67,15 @@
    renovaciones sin consumidor) y el recorrido ejercita positivos vivos del
    árbol nuevo: la rama «Contratos y renovaciones» en la tarjeta de la
    rejilla y el chip del nodo aprendido en la ficha, ambos traducidos.
+   EXTENDIDO F3.3 árbol (2026-12-18): el lote suma las 39 claves del árbol
+   real del fisioterapeuta y el rehabilitador (2 ramas nuevas, 18 nodos
+   con sus descripciones y la noticia de la lesión evitada por el trabajo
+   preventivo, interpolada con el nombre del jugador en los 7 idiomas) y
+   el recorrido contrata al especialista en rehabilitación con spec y
+   attr deterministas: su ficha ejercita la rama compartida del oficio
+   (nombre y descripción del nodo de entrada traducidos) y se verifica la
+   compartición honesta en el idioma — jamás muestra las ramas propias
+   del fisio.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -375,6 +384,51 @@ const LOTE = [
   'Los campos de África entran en el mapa del club: su talento aparece en la agenda y los informes afinan.',
   'Asia y los mercados lejanos dejan de ser terra incognita: aparece su talento y afinan los informes.',
   'Contactos permanentes en todos los continentes: la cobertura internacional roza el techo posible.',
+  // ----- Empleados F3.3 árbol: el árbol real del fisioterapeuta y el rehabilitador -----
+  // ramas nuevas («Recuperación física» ya inventariada; «Prevención» reutiliza
+  // la fila de la característica por misma acepción exacta — no se duplica)
+  'Rehabilitación y readaptación',
+  'Control de cargas',
+  // nodos nuevos (nombres)
+  'Recuperación entre partidos',
+  'Tratamiento muscular avanzado',
+  'Dirección de la recuperación',
+  'Rehabilitación articular',
+  'Recuperación prolongada',
+  'Carga progresiva',
+  'Retorno competitivo',
+  'Rehabilitación de larga duración',
+  'Detección de sobrecargas',
+  'Prevención muscular',
+  'Prevención articular',
+  'Protección muscular',
+  'Protección articular',
+  'Protocolos preventivos',
+  'Prevención integral',
+  'Distribución de esfuerzo',
+  'Rotación preventiva',
+  'Congestión de calendario',
+  // nodos nuevos (descripciones cortas del catálogo)
+  'Trabajo regenerativo el día después: la vuelta de cualquier lesión se acorta todavía más.',
+  'Lectura fina de la fibra y protocolos de carga específicos: las lesiones musculares recuperan mucho más rápido.',
+  'El servicio de recuperación trabaja como un solo mecanismo: las bajas se acortan al máximo que el oficio permite.',
+  'Movilización progresiva y control del rango articular: la familia articular acorta su rehabilitación.',
+  'Gestión de las bajas largas semana a semana: las lesiones graves sostienen el progreso y recuperan antes.',
+  'La vuelta a los gestos se dosifica con precisión: la rehabilitación articular rinde mucho más.',
+  'El último tramo se trabaja con controles de gesto y esfuerzo: las lesiones graves acortan de verdad su camino.',
+  'Maestría de las bajas que se miden en meses: la rehabilitación, articular o grave, roza el techo que el oficio permite.',
+  'Las señales de fatiga se leen antes del partido: el equipo se lesiona menos.',
+  'Trabajo específico de la familia muscular: muchas de esas lesiones ni siquiera llegan.',
+  'Protección específica de la familia articular: muchas de esas lesiones ni siquiera llegan.',
+  'Cadenas musculares fortalecidas con método: las lesiones musculares se evitan mucho más a menudo.',
+  'Estabilidad y control articular trabajados a diario: las lesiones articulares se evitan mucho más a menudo.',
+  'Rutinas de prevención para toda la plantilla: el equipo se lesiona claramente menos.',
+  'La prevención forma parte de cada entrenamiento: la probabilidad de lesión roza el mínimo que el fútbol permite.',
+  'Las cargas se reparten con criterio: el desgaste de la presión y el cansancio lesiona menos.',
+  'Nadie acumula minutos de más sin vigilancia: el precio físico de presionar y del cansancio se mitiga de verdad.',
+  'Los tramos de partidos apiñados se gestionan como una ciencia: el desgaste apenas aumenta el riesgo de lesión.',
+  // noticia de la lesión evitada por el trabajo preventivo (injuryPrevention)
+  'El trabajo preventivo detecta a tiempo las molestias de {p}: no pasará de un susto.',
   // noticias y asientos de la investigación (motor F1.2) y de la migración
   '{name} comienza a investigar «{node}». El club destina {n} millones por semana a su formación.',
   '{name} abandona la investigación «{node}». Lo invertido ({n} millones) no se recupera.',
@@ -446,6 +500,9 @@ const PLANTILLAS = {
      y sin inversión aún — ambas interpoladas con el nodo '@' flexionado */
   'La investigación «{node}» de {name} muere con su salida del club: los {n} millones invertidos no se recuperan.': { name: 'X', node: '@Fundamentos de mercado', n: 6.6 },
   'La investigación «{node}» de {name} muere con su salida del club; aún no se había invertido en ella.': { name: 'X', node: '@Rastreo de desconocidos' },
+  /* la lesión evitada por el trabajo preventivo (F3.3): interpolada con
+     el nombre del jugador en los 7 idiomas */
+  'El trabajo preventivo detecta a tiempo las molestias de {p}: no pasará de un susto.': { p: 'X' },
   /* confirmaciones previas de la rejilla (F2): contador de aprendizajes y
      la muerte de la investigación anunciada ANTES de confirmar el despido */
   '{n} aprendizajes': { n: 3 },
@@ -533,6 +590,19 @@ await page.evaluate(() => {
   if (emp) {
     emp.spec = 'articular';
     emp.attrs.rehabilitacion.v = 99;
+  }
+});
+
+/* F3.3 árbol: el especialista en rehabilitación contratado con especialidad
+   y attr deterministas — su ficha ejercita el rol, la característica propia
+   y la RAMA COMPARTIDA del árbol (la entrada con su nombre y descripción
+   traducidos se lee en la ficha, en el idioma de cada pasada). */
+await page.evaluate(() => {
+  PCF.league.hireStaff('rehabilitador', 0);
+  const emp = PCF.league.state.staff2.rehabilitador;
+  if (emp) {
+    emp.spec = 'graves';
+    if (emp.attrs.recuperacion_funcional) emp.attrs.recuperacion_funcional.v = 99;
   }
 });
 
@@ -726,6 +796,9 @@ const FRAG = {
     porAttr: 'Riflessi', porSpec: 'si allenano più in fretta',
     fisio: 'Fisioterapista', fisioAttr: 'Riabilitazione', fisioSpec: 'Lesioni articolari',
     fisioDesc: 'articolari guariscono',
+    rehab: 'Specialista in riabilitazione', rehabAttr: 'Recupero funzionale',
+    nodoRehab: 'Riabilitazione articolare', descRehab: 'Mobilizzazione progressiva',
+    nodoSoloFisio: 'Rilevamento dei sovraccarichi',
     ojNac: 'Osservatore nazionale', ojAttr: 'Conoscenza', ojSpec: 'Categorie inferiori',
     ojDesc: 'giovanili altrui',
     ojInt: 'Osservatore internazionale', ojIntAttr: 'Conoscenza internazionale', ojIntSpec: 'Europa',
@@ -749,6 +822,9 @@ const FRAG = {
     porAttr: 'Réflexes', porSpec: "s'entraînent plus vite",
     fisio: 'Kinésithérapeute', fisioAttr: 'Rééducation', fisioSpec: 'Blessures articulaires',
     fisioDesc: 'articulaires guérissent',
+    rehab: 'Spécialiste en rééducation', rehabAttr: 'Récupération fonctionnelle',
+    nodoRehab: 'Rééducation articulaire', descRehab: 'Mobilisation progressive',
+    nodoSoloFisio: 'Détection des surcharges',
     ojNac: 'Recruteur national', ojAttr: 'Connaissance', ojSpec: 'Catégories inférieures',
     ojDesc: 'centres de formation adverses',
     ojInt: 'Recruteur international', ojIntAttr: 'Connaissance internationale', ojIntSpec: 'Europe',
@@ -772,6 +848,9 @@ const FRAG = {
     porAttr: 'Reflexe', porSpec: 'trainieren mit seiner Methode schneller',
     fisio: 'Physiotherapeut', fisioAttr: 'Rehabilitation', fisioSpec: 'Gelenkverletzungen',
     fisioDesc: 'Gelenkverletzungen heilen schneller',
+    rehab: 'Rehabilitationsspezialist', rehabAttr: 'Funktionelle Genesung',
+    nodoRehab: 'Gelenkrehabilitation', descRehab: 'Progressive Mobilisierung',
+    nodoSoloFisio: 'Erkennung von Überlastungen',
     ojNac: 'Nationalscout', ojAttr: 'Kenntnis', ojSpec: 'Untere Ligen',
     ojDesc: 'fremden Akademien',
     ojInt: 'Internationaler Scout', ojIntAttr: 'Internationale Kenntnis', ojIntSpec: 'Europa',
@@ -810,6 +889,7 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, frag.sinCrear), `${lang}/empleados: no se ve el puesto sin crear «${frag.sinCrear}»`);
   check(visibleIncludes(txt, frag.porteros), `${lang}/empleados: no se ve la banda del rol «${frag.porteros}»`);
   check(visibleIncludes(txt, frag.fisio), `${lang}/empleados: no se ve la banda del rol «${frag.fisio}»`);
+  check(visibleIncludes(txt, frag.rehab), `${lang}/empleados: no se ve la banda del rol «${frag.rehab}»`);
   check(visibleIncludes(txt, frag.ojNac), `${lang}/empleados: no se ve la banda del rol «${frag.ojNac}»`);
   check(visibleIncludes(txt, frag.ojInt), `${lang}/empleados: no se ve la banda del rol «${frag.ojInt}»`);
   check(visibleIncludes(txt, frag.ojJuv), `${lang}/empleados: no se ve la banda del rol «${frag.ojJuv}»`);
@@ -854,6 +934,18 @@ for (const lang of ['it', 'fr', 'de']) {
     [frag.nodoFisio, 'el nodo piloto del fisio'], [frag.fisioAttr, 'la característica'],
     [frag.fisioSpec, 'la especialidad'], [frag.fisioDesc, 'el efecto'],
   ], 'fisio');
+  /* rehabilitador: la ficha del hermano ejercita la RAMA COMPARTIDA del
+     árbol — la entrada con su nombre y descripción traducidos — y jamás
+     muestra las ramas propias del fisio (la compartición honesta también
+     en el idioma) */
+  await abrirFicha('rehabilitador');
+  const txtRehab = await textoModal();
+  check(visibleIncludes(txtRehab, frag.rehabAttr), `${lang}/ficha-rehab: no se ve la característica «${frag.rehabAttr}»`);
+  check(visibleIncludes(txtRehab, frag.nodoRehab), `${lang}/ficha-rehab: no se ve el nodo de la rama compartida «${frag.nodoRehab}»`);
+  check(visibleIncludes(txtRehab, frag.descRehab), `${lang}/ficha-rehab: no se ve la descripción del nodo «${frag.descRehab}»`);
+  check(!visibleIncludes(txtRehab, frag.nodoSoloFisio), `${lang}/ficha-rehab: la ficha del hermano muestra un nodo PROPIO del fisio «${frag.nodoSoloFisio}» — la compartición no es honesta`);
+  check(!/\{(name|role|n|y|course|node|x|lista)\}/.test(txtRehab), `${lang}/ficha-rehab: huecos sin rellenar visibles`);
+  await cerrarSubmodal();
   /* porteros: característica y descripción del efecto de la especialidad */
   await enFicha('porteros', [
     [frag.porAttr, 'la característica'], [frag.porSpec, 'el efecto de la especialidad'],

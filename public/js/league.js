@@ -2356,9 +2356,46 @@ PCF.league = (() => {
     const fam = INJURY_FAM[type] || [];
     let s = (fxm.fisio_rapida || 0) * 0.20;
     if (fam.indexOf('muscular') >= 0) s += (fxm.fisio_muscular || 0) * 0.40;
-    if (fam.indexOf('articular') >= 0) s += ((fxm.fisio_articular || 0) + (fxm.articular_plus || 0)) * 0.40;
-    if (fam.indexOf('grave') >= 0) s += ((fxm.fisio_avanzada || 0) + (fxm.graves_menores || 0)) * 0.40;
+    if (fam.indexOf('articular') >= 0) s += ((fxm.fisio_articular || 0) + (fxm.articular_plus || 0) + (fxm.rehab_articular || 0)) * 0.40;
+    if (fam.indexOf('grave') >= 0) s += ((fxm.fisio_avanzada || 0) + (fxm.graves_menores || 0) + (fxm.rehab_grave || 0)) * 0.40;
     return Math.min(Math.round(s * 1000) / 1000, 0.5);
+  }
+  /* Probabilidad de lesión post-partido (empleados F3.3): extraída del
+     guion para verificación determinista y extendida con el cuerpo médico.
+     Gramática del sistema anterior INTACTA — nivel del médico, césped
+     mejorado, presión propia y desgaste rival componen igual — con dos
+     términos nuevos:
+       · menos_lesiones (prevención general del fisio, la especie del
+         médico huérfana que este árbol cablea por fin): compone SUMANDO en
+         el mismo signo que el nivel del médico, coef ×0.10 — territorio
+         compartido honesto: el médico organiza la medicina y el fisio
+         trabaja la prevención diaria, y el conjunto nunca lleva la
+         probabilidad a cero porque presión y desgaste siempre suman.
+       · control_cargas: mitiga MULTIPLICATIVAMENTE los factores de
+         desgaste (presión y wear) con coef ×0.75 y tope 0.75 — el gesto
+         futbolístico no se puede prevenir entero, así que ni el mejor
+         control de cargas anula el precio de jugar exigido. */
+  function injuryChance(advWear) {
+    const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const drainage = S.upgrades.includes('cesped') ? 0.03 : 0;
+    const cargas = Math.min((fxm.control_cargas || 0) * 0.75, 0.75);
+    const tactico = (S.tactics.pressure * 0.02 + (advWear || 0) * 0.012) * (1 - cargas);
+    return 0.2 - (level('medico') - 3) * 0.04 - (fxm.menos_lesiones || 0) * 0.10 - drainage + tactico;
+  }
+  /* La lesión evitada por completo (empleados F3.3): una vez sorteado el
+     tipo, el trabajo preventivo de familia puede frenarla a tiempo — el
+     jugador se retira con molestias y la noticia lo cuenta, en vez de
+     arrancar semanas de baja. Probabilidad = fx de la familia ×0.5 con
+     tope 0.5 (menisco/ligamentos casan articular Y grave pero aquí solo
+     hay familia muscular/articular: valen la articular por solape). El
+     máximo manda entre claves como siempre — nunca se apilan. */
+  function injuryPrevention(type) {
+    const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const fam = INJURY_FAM[type] || [];
+    let prob = 0;
+    if (fam.indexOf('muscular') >= 0) prob = Math.max(prob, fxm.prevencion_muscular || 0);
+    if (fam.indexOf('articular') >= 0) prob = Math.max(prob, fxm.prevencion_articular || 0);
+    return Math.round(Math.min(prob * 0.5, 0.5) * 1000) / 1000;
   }
   function injuriesWeek(tag) {
     if (!S.insurance) S.insurance = {};
@@ -3894,15 +3931,22 @@ PCF.league = (() => {
       }
     });
 
-    const drainage = S.upgrades.includes('cesped') ? 0.03 : 0;
-    const chance = 0.2 - (level('medico') - 3) * 0.04 - drainage + S.tactics.pressure * 0.02 + advWear * 0.012;
+    const chance = injuryChance(advWear);
     if (Math.random() < chance) {
       const p = player(pick(S.xi.filter(Boolean)));
       if (p) {
         const inj = rollInjury();
-        p.injured = inj.weeks;
-        p.injury = { type: inj.type, total: inj.weeks };
-        addNews(p.injured === 1 ? '{p} se retira lesionado: estará 1 semana de baja.' : '{p} se retira lesionado: estará {n} semanas de baja.', { p: p.name, n: p.injured }, 'Enfermería');
+        /* El trabajo preventivo de familia (empleados F3.3) puede frenar
+           la lesión a tiempo: el jugador se retira con molestias y no
+           pasa de un susto — visible por noticia, honesto en frecuencia
+           (el sorteo es uno por lesión evitable). */
+        if (Math.random() < injuryPrevention(inj.type)) {
+          addNews('El trabajo preventivo detecta a tiempo las molestias de {p}: no pasará de un susto.', { p: p.name }, 'Enfermería');
+        } else {
+          p.injured = inj.weeks;
+          p.injury = { type: inj.type, total: inj.weeks };
+          addNews(p.injured === 1 ? '{p} se retira lesionado: estará 1 semana de baja.' : '{p} se retira lesionado: estará {n} semanas de baja.', { p: p.name, n: p.injured }, 'Enfermería');
+        }
       }
     }
 
@@ -4571,7 +4615,7 @@ PCF.league = (() => {
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
     setPositionTraining, positionTrainingOf, positionEvidenceOf, POSITION_TARGETS,
     INJURY_TYPES, injuryInfo, insurePremium, isInsured, toggleInsurance, setInsuranceTier, insuranceTier,
-    injuriesWeek, scopedRecovery,
+    injuriesWeek, scopedRecovery, injuryChance, injuryPrevention,
     wageOf, marketWage,
     statsOf, ratingsOf,
     lanesForFocus, focusForLanes, tacticalReport,

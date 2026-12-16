@@ -68,11 +68,18 @@ describe('catálogo STAFFTREE (F1)', () => {
 
   it('las specs huérfanas NO tienen nodo compat (documentadas, no fingidas)', () => {
     const T = window.STAFFTREE;
-    // médico: las cuatro specs eran huérfanas en el sistema anterior
-    for (const sid of ['diagnostico', 'deportiva', 'prevencion', 'muscular']) {
+    // médico: tres specs siguen huérfanas (diagnóstico in vivo, gestión
+    // médica y musculares cortas no tienen mecánica que las consuma). La
+    // cuarta — prevención — DEJÓ de ser huérfana en F3.3: el árbol del
+    // fisioterapeuta cableó injuryChance y su especie tiene efecto real
+    // que preservar, así que la migración la ancla bit a bit como a todas
+    for (const sid of ['diagnostico', 'deportiva', 'muscular']) {
       expect(T.legacyMap[`medico.${sid}`]).toBeUndefined();
       expect(T.nodes[`legacy.medico.${sid}`]).toBeUndefined();
     }
+    expect(T.legacyMap['medico.prevencion']).toBe('legacy.medico.prevencion');
+    expect(T.nodes['legacy.medico.prevencion'].effects[0].key).toBe('menos_lesiones');
+    expect(T.nodes['legacy.medico.prevencion'].effects[0].consumer).toBe('injuryChance');
     // preparador: las cinco huérfanas
     for (const sid of ['resistencia', 'fuerza', 'velocidad', 'recuperacion', 'integral']) {
       expect(T.legacyMap[`preparador.${sid}`]).toBeUndefined();
@@ -377,5 +384,177 @@ describe('F3.2 — el árbol real del ojeo compartido por las cuatro plazas (mat
     const fx3 = window.STAFF.effectsOf({ c: emp3 });
     expect(fx3.sc_primera).toBeLessThanOrEqual(0.85);
     expect(fx3.sc_primera).toBeGreaterThan(0.55);
+  });
+});
+
+describe('F3.3 — el árbol real del fisioterapeuta y el rehabilitador (matriz C3)', () => {
+  it('el fisio registra cuatro ramas en orden y el rehabilitador solo la compartida', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.fisioterapeuta.branches).toEqual(['fisio.recuperacion', 'fisio.rehabilitacion', 'fisio.prevencion', 'fisio.cargas']);
+    expect(T.roles.rehabilitador.branches).toEqual(['fisio.rehabilitacion']);
+    // la compartición es de catálogo: la rama declara las dos plazas
+    expect(T.branches['fisio.rehabilitacion'].roles).toEqual(['fisioterapeuta', 'rehabilitador']);
+    // y las ramas propias NO se registran en el hermano
+    expect(T.branches['fisio.recuperacion'].roles).toEqual(['fisioterapeuta']);
+    expect(T.branches['fisio.prevencion'].roles).toEqual(['fisioterapeuta']);
+    expect(T.branches['fisio.cargas'].roles).toEqual(['fisioterapeuta']);
+    // tamaños: 7 + 5 + 7 + 3 = 22 nodos investigables para el fisio, 5 para el rehabilitador
+    expect(window.STAFF.nodesForRole('fisioterapeuta')).toHaveLength(22);
+    expect(window.STAFF.nodesForRole('rehabilitador')).toHaveLength(5);
+    expect(window.STAFF.nodesForRole('rehabilitador').map((n: any) => n.id)).toEqual(
+      window.STAFF.nodesForRole('fisioterapeuta').filter((n: any) => n.branch === 'fisio.rehabilitacion').map((n: any) => n.id));
+  });
+
+  it('los cuatro pilotos de fisio.recuperacion quedaron intactos bit a bit', () => {
+    const T = window.STAFFTREE;
+    const pilotos: Record<string, [string, number, number, number, string]> = {
+      'fisio.recuperacion.fundamentos': ['fisio_rapida', 0.5, 10, 5, 'recuperacion'],
+      'fisio.recuperacion.muscular': ['fisio_muscular', 0.55, 12, 6, 'tratamiento'],
+      'fisio.recuperacion.articular': ['fisio_articular', 0.55, 12, 6, 'rehabilitacion'],
+      'fisio.recuperacion.graves': ['fisio_avanzada', 0.6, 18, 9, 'rehabilitacion'],
+    };
+    for (const [id, [fx, mag, coste, semanas, attr]] of Object.entries(pilotos)) {
+      const n = T.nodes[id];
+      expect(n, id).toBeTruthy();
+      expect(n.tier).toBe('fundamentos');
+      expect(n.effects[0].key).toBe(fx);
+      expect(n.effects[0].magnitude).toBe(mag);
+      expect(n.cost).toBe(coste);
+      expect(n.durationWeeks).toBe(semanas);
+      expect(n.affinityAttr).toBe(attr);
+    }
+    expect(T.nodes['fisio.recuperacion.graves'].requires.all).toEqual(['fisio.recuperacion.muscular', 'fisio.recuperacion.articular']);
+  });
+
+  it('efectos y consumidores: las claves nuevas apuntan a su consumidor cableado F3.3', () => {
+    const T = window.STAFFTREE;
+    const esperado: Record<string, string> = {
+      fisio_rapida: 'scopedRecovery', fisio_muscular: 'scopedRecovery',
+      fisio_articular: 'scopedRecovery', fisio_avanzada: 'scopedRecovery',
+      rehab_articular: 'scopedRecovery', rehab_grave: 'scopedRecovery',
+      menos_lesiones: 'injuryChance', control_cargas: 'injuryChance',
+      prevencion_muscular: 'injuryPrevention', prevencion_articular: 'injuryPrevention',
+    };
+    for (const bid of T.roles.fisioterapeuta.branches) {
+      for (const nid of T.branches[bid].nodes) {
+        for (const fx of T.nodes[nid].effects) {
+          expect(esperado[fx.key], `${nid}: consumidor de ${fx.key}`).toBeTruthy();
+          expect(fx.consumer).toBe(esperado[fx.key]);
+          expect(T.CONSUMER_OF_FX[fx.key]).toBe(esperado[fx.key]);
+          expect(fx.magnitude).toBeGreaterThan(0);
+          expect(fx.magnitude).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+    expect(T.CONSUMERS).toContain('injuryChance');
+    expect(T.CONSUMERS).toContain('injuryPrevention');
+    // grupos de cap documentados: la recuperación comparte el suyo histórico
+    // (tope 0.5 del consumidor, contrato §G2) y las prevenciones tienen los suyos
+    expect(T.CAPGROUP_OF_FX.rehab_articular).toBe('recuperacion');
+    expect(T.CAPGROUP_OF_FX.rehab_grave).toBe('recuperacion');
+    expect(T.CAPGROUP_OF_FX.menos_lesiones).toBe('prevencion-general');
+    expect(T.CAPGROUP_OF_FX.control_cargas).toBe('control-cargas');
+    expect(T.CAPGROUP_OF_FX.prevencion_muscular).toBe('prevencion-familias');
+  });
+
+  it('requisitos: cadenas encadenadas, cruce entre ramas y el multi-efecto experto', () => {
+    const T = window.STAFFTREE;
+    // recuperación: la dirección exige el postpartido Y un apoyo especializado (any)
+    expect(T.nodes['fisio.recuperacion.postpartido'].requires.all).toEqual(['fisio.recuperacion.fundamentos']);
+    expect(T.nodes['fisio.recuperacion.direccion'].requires.all).toEqual(['fisio.recuperacion.postpartido']);
+    expect(T.nodes['fisio.recuperacion.direccion'].requires.any).toEqual(['fisio.recuperacion.muscular_profunda', 'fisio.recuperacion.graves']);
+    // rehabilitación compartida: retorno exige las dos vías intermedias y
+    // la larga duración corona la cadena con DOS efectos de familia
+    expect(T.nodes['fisio.rehabilitacion.retorno'].requires.all).toEqual(['fisio.rehabilitacion.prolongada', 'fisio.rehabilitacion.carga']);
+    const larga = T.nodes['fisio.rehabilitacion.larga_duracion'];
+    expect(larga.requires.all).toEqual(['fisio.rehabilitacion.retorno']);
+    expect(larga.tier).toBe('experto');
+    expect(larga.effects.map((f: any) => f.key).sort()).toEqual(['rehab_articular', 'rehab_grave']);
+    // prevención: el experto exige protocolos Y una protección de familia (any)
+    expect(T.nodes['fisio.prevencion.integral'].requires.all).toEqual(['fisio.prevencion.protocolos']);
+    expect(T.nodes['fisio.prevencion.integral'].requires.any).toEqual(['fisio.prevencion.muscular_avanzada', 'fisio.prevencion.articular_avanzada']);
+    expect(T.nodes['fisio.prevencion.integral'].tier).toBe('experto');
+    // control de cargas: cadena limpia de tres eslabones
+    expect(T.nodes['fisio.cargas.rotacion'].requires.all).toEqual(['fisio.cargas.esfuerzo']);
+    expect(T.nodes['fisio.cargas.congestion'].requires.all).toEqual(['fisio.cargas.rotacion']);
+    // escala del doc 09: fundamentos 6-8, intermedios 12-14, avanzados 20-22, experto ~40
+    for (const nid of T.branches['fisio.rehabilitacion'].nodes.concat(T.branches['fisio.prevencion'].nodes, T.branches['fisio.cargas'].nodes)) {
+      const n = T.nodes[nid];
+      if (n.tier === 'fundamentos') expect(n.durationWeeks, nid).toBeLessThanOrEqual(9);
+      if (n.tier === 'intermedio') { expect(n.durationWeeks, nid).toBeGreaterThanOrEqual(12); expect(n.durationWeeks, nid).toBeLessThanOrEqual(14); }
+      if (n.tier === 'avanzado') { expect(n.durationWeeks, nid).toBeGreaterThanOrEqual(20); expect(n.durationWeeks, nid).toBeLessThanOrEqual(22); }
+      if (n.tier === 'experto') expect(n.durationWeeks, nid).toBeGreaterThanOrEqual(36);
+    }
+    // el camino entero de la rama compartida es multi-temporada real
+    const cadenaCompartida = ['articular', 'prolongada', 'carga', 'retorno', 'larga_duracion']
+      .reduce((s, x) => s + T.nodes['fisio.rehabilitacion.' + x].durationWeeks, 0);
+    expect(cadenaCompartida).toBeGreaterThanOrEqual(80);
+  });
+
+  it('el mosaico de afinidades de la rama compartida: cada plaza modula con las suyas', () => {
+    const T = window.STAFFTREE;
+    const attrsDe = (rid: string) => window.STAFFDEF.ROLES[rid].attrs;
+    // «rehabilitacion» es la característica compartida exacta del oficio
+    expect(attrsDe('fisioterapeuta')).toContain('rehabilitacion');
+    expect(attrsDe('rehabilitador')).toContain('rehabilitacion');
+    // tratamiento es fisio puro; readaptacion/recuperacion_funcional/seguimiento son del hermano
+    expect(attrsDe('fisioterapeuta')).toContain('tratamiento');
+    expect(attrsDe('rehabilitador')).not.toContain('tratamiento');
+    for (const a of ['readaptacion', 'recuperacion_funcional', 'seguimiento']) {
+      expect(attrsDe('rehabilitador')).toContain(a);
+      expect(attrsDe('fisioterapeuta')).not.toContain(a);
+    }
+    // el reparto del catálogo: entrada y maestría compartidas, profundidad en mosaico
+    expect(T.nodes['fisio.rehabilitacion.articular'].affinityAttr).toBe('rehabilitacion');
+    expect(T.nodes['fisio.rehabilitacion.larga_duracion'].affinityAttr).toBe('rehabilitacion');
+    expect(T.nodes['fisio.rehabilitacion.carga'].affinityAttr).toBe('tratamiento');
+    expect(T.nodes['fisio.rehabilitacion.prolongada'].affinityAttr).toBe('recuperacion_funcional');
+    expect(T.nodes['fisio.rehabilitacion.retorno'].affinityAttr).toBe('seguimiento');
+    // medido en researchQuote: el fisio va neutro en prolongada (no tiene la
+    // característica) y modula en carga (tratamiento es suyo); el hermano al revés
+    const fisio = { attrs: { tratamiento: { v: 85, pot: 90, ease: 1.3 } } };
+    expect(window.STAFF.researchQuote(fisio, 'fisio.rehabilitacion.prolongada', 1).mod).toBe(0);
+    expect(window.STAFF.researchQuote(fisio, 'fisio.rehabilitacion.carga', 1).mod).toBeGreaterThan(0);
+    const rehab = { attrs: { recuperacion_funcional: { v: 85, pot: 90, ease: 1.3 } } };
+    expect(window.STAFF.researchQuote(rehab, 'fisio.rehabilitacion.carga', 1).mod).toBe(0);
+    expect(window.STAFF.researchQuote(rehab, 'fisio.rehabilitacion.prolongada', 1).mod).toBeGreaterThan(0);
+    // y cualquiera de los dos modula en la entrada compartida si tiene la característica
+    const fisioAmbos = { attrs: { rehabilitacion: { v: 85, pot: 90, ease: 1.3 } } };
+    expect(window.STAFF.researchQuote(fisioAmbos, 'fisio.rehabilitacion.articular', 1).mod).toBeGreaterThan(0);
+  });
+
+  it('anti-apilamiento por máximo: las claves crecen en profundidad y el consumidor no se mueve', () => {
+    const T = window.STAFFTREE;
+    // fisio_rapida: fundamentos 0.5 → postpartido 0.7 → dirección 0.85
+    expect(T.nodes['fisio.recuperacion.postpartido'].effects[0].key).toBe('fisio_rapida');
+    expect(T.nodes['fisio.recuperacion.direccion'].effects[0].key).toBe('fisio_rapida');
+    expect(T.nodes['fisio.recuperacion.postpartido'].effects[0].magnitude).toBeGreaterThan(T.nodes['fisio.recuperacion.fundamentos'].effects[0].magnitude);
+    expect(T.nodes['fisio.recuperacion.direccion'].effects[0].magnitude).toBeGreaterThan(T.nodes['fisio.recuperacion.postpartido'].effects[0].magnitude);
+    // menos_lesiones: 0.5 → 0.7 → 0.9 en tres eslabones
+    expect(T.nodes['fisio.prevencion.sobrecargas'].effects[0].magnitude).toBe(0.5);
+    expect(T.nodes['fisio.prevencion.protocolos'].effects[0].magnitude).toBe(0.7);
+    expect(T.nodes['fisio.prevencion.integral'].effects[0].magnitude).toBe(0.9);
+    // las familias de prevención crecen en su pareja intermedia
+    expect(T.nodes['fisio.prevencion.muscular_avanzada'].effects[0].magnitude).toBeGreaterThan(T.nodes['fisio.prevencion.muscular'].effects[0].magnitude);
+    // y effectsOf entrega el máximo con dos profesionales en la misma clave
+    const a: any = { attrs: { rehabilitacion: { v: 90, pot: 90, ease: 1 } }, knowledge: ['fisio.rehabilitacion.articular'] };
+    const b: any = { attrs: { rehabilitacion: { v: 40, pot: 50, ease: 1 } }, knowledge: ['fisio.rehabilitacion.articular'] };
+    const fx = window.STAFF.effectsOf({ x: a, y: b });
+    expect(fx.rehab_articular).toBeLessThanOrEqual(0.5);
+    expect(fx.rehab_articular).toBeCloseTo(window.STAFF.effectsOf({ x: a }).rehab_articular, 5);
+  });
+
+  it('motor: stateOf desbloquea la cadena compartida y el cruce any de la dirección', () => {
+    const emp: any = { attrs: {}, knowledge: [] };
+    expect(window.STAFF.stateOf(emp, 'fisio.rehabilitacion.retorno')).toBe('blocked');
+    emp.knowledge = ['fisio.rehabilitacion.prolongada'];
+    expect(window.STAFF.stateOf(emp, 'fisio.rehabilitacion.retorno')).toBe('blocked');
+    emp.knowledge.push('fisio.rehabilitacion.carga');
+    expect(window.STAFF.stateOf(emp, 'fisio.rehabilitacion.retorno')).toBe('available');
+    // la dirección de la recuperación: all obligatorio + any flexible
+    const emp2: any = { attrs: {}, knowledge: ['fisio.recuperacion.postpartido'] };
+    expect(window.STAFF.stateOf(emp2, 'fisio.recuperacion.direccion')).toBe('blocked');
+    emp2.knowledge.push('fisio.recuperacion.graves');
+    expect(window.STAFF.stateOf(emp2, 'fisio.recuperacion.direccion')).toBe('available');
   });
 });

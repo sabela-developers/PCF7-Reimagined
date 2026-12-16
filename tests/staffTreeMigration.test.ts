@@ -196,21 +196,92 @@ describe('migración al árbol — invariante effect-neutral (§E4)', () => {
   });
 
   it('médico con specs huérfanos: documentados con motivo, nunca fingidos', () => {
-    const emp = legacyEmployee('medico', 'prevencion', 7);
+    // diagnóstico sigue huérfano tras F3.3 (no hay decisiones de incertidumbre
+    // en vivo que consuman lesiones_precisas): el contrato de la huérfana se
+    // pinea con ella — la de prevención dejó de serlo al cablear injuryChance
+    const emp = legacyEmployee('medico', 'diagnostico', 7);
     const antes = legacyFxOf({ medico: emp });
     // en el sistema anterior el fx huérfano aparecía en el mapa pero nada lo consumía
-    expect(antes.menos_lesiones).toBeGreaterThan(0);
+    expect(antes.lesiones_precisas).toBeGreaterThan(0);
     const { report } = migrar({ medico: emp });
     const despues = window.STAFF.effectsOf({ medico: emp });
     // no hay efecto que preservar: desaparece del mapa y queda documentado
-    expect(despues.menos_lesiones).toBeUndefined();
+    expect(despues.lesiones_precisas).toBeUndefined();
     expect(emp.legacy.untranslated).toEqual([
-      { spec: 'prevencion', fx: 'menos_lesiones', reason: 'sin consumidor en el sistema anterior' },
+      { spec: 'diagnostico', fx: 'lesiones_precisas', reason: 'sin consumidor en el sistema anterior' },
     ]);
     expect(report.untranslated).toBe(1);
     expect(emp.knowledge).toEqual([]);
     // y el juego no cambia: las claves con consumidor (ninguna) son idénticas
     expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+  });
+
+  it('médico de prevención legado: la especie cableada en F3.3 se ancla bit a bit', () => {
+    // menos_lesiones era huérfana en el sistema anterior y el árbol del
+    // fisioterapeuta cableó injuryChance — la migración de un médico de
+    // prevención YA NO documenta una huérfana: ancla el efecto como a
+    // cualquier especie viva y el juego no se mueve ni un decimal
+    const emp = legacyEmployee('medico', 'prevencion', 7, { prevencion: 62 });
+    const antes = legacyFxOf({ medico: emp });
+    expect(antes.menos_lesiones).toBeCloseTo(0.62, 10);
+    const { report } = migrar({ medico: emp });
+    const despues = window.STAFF.effectsOf({ medico: emp });
+    expect(emp.knowledge).toEqual(['legacy.medico.prevencion']);
+    expect(report.untranslated).toBe(0);
+    expect(emp.legacy.untranslated).toEqual([]);
+    expect(despues.menos_lesiones).toBeCloseTo(0.62, 10);
+    expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    // el médico no tiene árbol propio todavía: la escalera no reconoce nada más
+    expect(emp.history.filter((h: any) => h.type === 'migrado-nivel')).toHaveLength(0);
+  });
+
+  it('escalera del fisio legado: reconoce la cadena de su oficio, jamás claves ajenas', () => {
+    // rapida con recuperacion alta nivel 8: el ancla cubre fisio_rapida y la
+    // escalera concede fundamentos Y postpartido (la cadena se reconoce en la
+    // misma pasada porque el requisito acaba de quedar cubierto) — nunca la
+    // dirección, cuyo any exige piezas de claves que el oficio rapida no cubre
+    const emp = legacyEmployee('fisioterapeuta', 'rapida', 8, { recuperacion: 70 });
+    emp.univ.experiencia = 50;
+    const antes = legacyFxOf({ fisioterapeuta: emp });
+    migrar({ fisioterapeuta: emp });
+    expect(emp.knowledge).toEqual([
+      'legacy.fisioterapeuta.rapida',
+      'fisio.recuperacion.fundamentos',
+      'fisio.recuperacion.postpartido',
+    ]);
+    const despues = window.STAFF.effectsOf({ fisioterapeuta: emp });
+    expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    // rapida débil: el postpartido ya no entra — su contribución superaría la
+    // cobertura del ancla y reconocerlo reforzaría el máximo (regresión F3.2)
+    const debil = legacyEmployee('fisioterapeuta', 'rapida', 8, { recuperacion: 40 });
+    debil.univ.experiencia = 50;
+    migrar({ fisioterapeuta: debil });
+    expect(debil.knowledge).toEqual(['legacy.fisioterapeuta.rapida', 'fisio.recuperacion.fundamentos']);
+    // especialista muscular/articular/avanzada nivel alto: la escalera queda
+    // INERTE — su primera pieza (el piloto de familia) exige fundamentos, que
+    // no puede reconocerse porque fisio_rapida no es clave de su oficio
+    for (const spec of ['muscular', 'articular', 'avanzada']) {
+      const esp = legacyEmployee('fisioterapeuta', spec, 9);
+      esp.univ.experiencia = 80;
+      migrar({ fisioterapeuta: esp });
+      expect(esp.knowledge, spec).toEqual([`legacy.fisioterapeuta.${spec}`]);
+    }
+  });
+
+  it('escalera del rehabilitador legado: inerte — ninguna pieza del árbol alimenta sus claves de nacimiento', () => {
+    // graves_menores/articular_plus las producen solo los nodos compat: la
+    // rama compartida alimenta rehab_grave/rehab_articular, claves que el
+    // rehabilitador de nacimiento NO cubre — la guarda estricta no reconoce
+    // nada ni concede capacidades que el legado no tenía
+    for (const spec of ['graves', 'articular']) {
+      const emp = legacyEmployee('rehabilitador', spec, 10);
+      emp.univ.experiencia = 90;
+      const antes = legacyFxOf({ rehabilitador: emp });
+      migrar({ rehabilitador: emp });
+      expect(emp.knowledge, spec).toEqual([`legacy.rehabilitador.${spec}`]);
+      const despues = window.STAFF.effectsOf({ rehabilitador: emp });
+      expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    }
   });
 
   it('idempotencia: la segunda pasada no traduce ni compensa de nuevo', () => {
