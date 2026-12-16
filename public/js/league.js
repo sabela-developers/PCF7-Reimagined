@@ -4300,9 +4300,10 @@ PCF.league = (() => {
   function migrateTreeHook() {
     if (!window.STAFF || !STAFF.migrateTreeLegacy) return;
     const rep = STAFF.migrateTreeLegacy(S, econCoef());
-    if (!rep || !rep.translated) return;
+    if (!rep || !(rep.translated || rep.normalized)) return;
     rep.employees.forEach(re => {
       if (re.refund > 0) ledger('Compensación de formación: {name}', { name: re.name }, re.refund);
+      if (re.researchRefund > 0) ledger('Compensación de investigación: {name}', { name: re.name }, re.researchRefund);
     });
     addNews('El club reorganiza la formación de su estructura deportiva: la experiencia acumulada queda reconocida en el nuevo sistema de aprendizaje.',
       {}, 'Club');

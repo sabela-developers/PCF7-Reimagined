@@ -1,0 +1,646 @@
+/* Verificación end-to-end permanente del ÁRBOL DE APRENDIZAJES de empleados
+   (F1.4, 2026-12-16; docs/PENDIENTE-EMPLEADOS §E1-E5 y docs/sistema empleados
+   03/12): catálogo válido en página viva con los huérfanos documentados como
+   contrato, invariante de una sola investigación activa por empleado,
+   cancelación por UI con pérdida y sin reembolso, cuotas semanales asentadas
+   en ledger con la caja cuadrada al céntimo, completado con chip en la ficha,
+   efecto vivo que nace y muere con el empleado, persistencia real save/load,
+   migración effect-neutral extrema (legados exóticos + knowledge híbrido con
+   ids muertos/duplicados + research migrado por nodeMigrations o cancelado
+   con compensación) y pausa/reanudación por falta de fondos.
+   Determinista por cirugía salvo en el avance de semanas, que usa la
+   simulación real de jornada (playNext) — las cuotas de investigación no
+   dependen del azar del partido.
+   Uso: node tools/visual/smoke-staff-tree.mjs [url] */
+import { existsSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
+import { chromium } from 'playwright-core';
+
+const executablePath = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+].filter(Boolean).find((c) => existsSync(c));
+if (!executablePath) throw new Error('No Chrome/Edge');
+
+const url = process.argv[2] || 'http://127.0.0.1:5194/';
+const outDir = 'artifacts/visual';
+await mkdir(outDir, { recursive: true });
+
+const browser = await chromium.launch({ executablePath, headless: true });
+const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+const errors = [];
+const fails = [];
+page.on('pageerror', (err) => errors.push('PAGEERROR: ' + err.message));
+page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text().slice(0, 180)); });
+const check = (cond, msg) => { if (!cond) fails.push(msg); };
+
+await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+await page.waitForFunction(() => window.PCF && PCF.league, { timeout: 20000 });
+await page.waitForTimeout(1000);
+
+/* flujo al despacho con Real Madrid 2000/01 */
+await page.locator('[data-lmod="manager"]').first().click();
+await page.waitForTimeout(900);
+await page.locator('.ps-btn--go, [data-ps="go"]').first().click();
+await page.waitForTimeout(2000);
+const ypanel = page.locator('[data-ts="ypanel"]').first();
+if (await ypanel.count()) { await ypanel.click(); await page.waitForTimeout(600); }
+const yr = page.locator('[data-ts="year:2000/2001"]').first();
+if (await yr.count()) { await yr.click(); await page.waitForTimeout(900); }
+let club = page.locator('.ts-club', { hasText: 'Real Madrid' }).first();
+if (!(await club.count())) club = page.locator('.ts-club').first();
+await club.click();
+await page.waitForTimeout(500);
+await page.locator('[data-ts="go"]').first().click();
+await page.waitForTimeout(7000);
+await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+await page.waitForTimeout(1200);
+
+/* ---------- utilidades ---------- */
+const abrirEmpleados = async () => {
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+  await page.locator('[data-open="empleados"]:visible').first().click();
+  await page.waitForTimeout(900);
+};
+/* Avanza la simulación real hasta completar UNA jornada de liga (las cuotas
+   de investigación se cobran en trainWeek, que solo corre en jornada de
+   liga — las copas no pagan ni avanzan investigación). Devuelve los eventos
+   consumidos. */
+const avanzarJornadaLiga = () => page.evaluate(() => {
+  const L = PCF.league, antes = L.state.results.length;
+  let evs = 0;
+  while (L.state.results.length === antes && evs < 8) {
+    if (L.playNext() === null) break;
+    evs++;
+  }
+  return { evs, rondas: L.state.results.length - antes };
+});
+
+/* ========== A) CATÁLOGO VÁLIDO EN PÁGINA VIVA ==========
+   validate() sin errores; todo efecto del catálogo tiene consumidor real
+   cableado; los huérfanos de specs (sin consumidor en el sistema anterior)
+   son exactamente los documentados en §B4 — contrato, no fallo. */
+const HUERFANOS_DOCUMENTADOS = [
+  // segundo (3)
+  'entreno_plus', 'moral_plus', 'variantes',
+  // medico (4)
+  'lesiones_precisas', 'gestion_medica', 'menos_lesiones', 'musculares_cortas',
+  // financiero (3)
+  'inversiones_rentables', 'credito_mejor', 'prevision',
+  // preparador (5)
+  'resistencia_plus', 'fuerza_plus', 'velocidad_plus', 'forma_recupera', 'fisico_equilibrado',
+  // director (2)
+  'alertas_plantilla', 'coherencia',
+  // cantera (3)
+  'filial_calidad', 'filial_eficiencia', 'filial_tecnica',
+  // instalaciones (2)
+  'estadio_mejor', 'mantenimiento_barato',
+];
+const catalogo = await page.evaluate((huerfanosDoc) => {
+  const T = window.STAFFTREE, D = window.STAFFDEF;
+  const errs = T.validate(D);
+  const sinConsumidorEnCatalogo = [];
+  let efectosTotal = 0;
+  for (const [nid, n] of Object.entries(T.nodes)) {
+    for (const fx of n.effects || []) {
+      efectosTotal++;
+      const consum = T.CONSUMER_OF_FX[fx.key];
+      if (!consum || T.CONSUMERS.indexOf(consum) < 0) sinConsumidorEnCatalogo.push(nid + ':' + fx.key);
+    }
+  }
+  /* huérfanos reales de las specs de roles activos/open: fx sin consumidor */
+  const activos = new Set(D.GAME_ROLES || []);
+  const huerfanosReales = new Set();
+  for (const [rid, rol] of Object.entries(D.ROLES)) {
+    if (!activos.has(rid) && !rol.open) continue;
+    for (const spec of Object.values(rol.specs || {})) {
+      if (!T.CONSUMER_OF_FX[spec.fx]) huerfanosReales.add(spec.fx);
+    }
+  }
+  const docset = new Set(huerfanosDoc);
+  const nuevos = [...huerfanosReales].filter(f => !docset.has(f));
+  const resueltos = huerfanosDoc.filter(f => huerfanosReales.has(f) === false);
+  return {
+    errs, sinConsumidorEnCatalogo, efectosTotal,
+    nHuerfanos: huerfanosReales.size, nuevos, resueltos,
+    nNodos: Object.keys(T.nodes).length,
+  };
+}, HUERFANOS_DOCUMENTADOS);
+check(catalogo.errs.length === 0, 'catálogo inválido en página viva: ' + catalogo.errs.slice(0, 4).join(' | '));
+check(catalogo.sinConsumidorEnCatalogo.length === 0,
+  'efectos del catálogo sin consumidor real: ' + catalogo.sinConsumidorEnCatalogo.slice(0, 4).join(' | '));
+check(catalogo.nuevos.length === 0,
+  `huérfanos NUEVOS no documentados en §B4: ${catalogo.nuevos.join(', ')} — cablear o documentar`);
+check(catalogo.resueltos.length === 0,
+  `huérfanos documentados que ya no existen en el catálogo (actualizar contrato): ${catalogo.resueltos.join(', ')}`);
+console.log(`A) catálogo: ${catalogo.nNodos} nodos, ${catalogo.efectosTotal} efectos cableados, ${catalogo.nHuerfanos} huérfanos documentados (contrato §B4)`);
+
+/* ========== B) UNA SOLA INVESTIGACIÓN ACTIVA POR EMPLEADO ==========
+   Iniciar en el secretario por UI; no quedan botones Investigar operativos
+   para ese empleado; startResearch de otro nodo devuelve false sin
+   reemplazar la activa; el ojeador conserva los suyos (invariante por
+   empleado, no global). */
+await abrirEmpleados();
+const btnIni = page.locator('[data-action="start-research"][data-arg="secretario:sec.mercado.fundamentos"]').first();
+check(await btnIni.count() === 1, 'B) no existe el botón Investigar de sec.mercado.fundamentos');
+const iniDeshabilitado = await btnIni.evaluate(el => el.disabled).catch(() => true);
+check(!iniDeshabilitado, 'B) el botón Investigar de fundamentos nace deshabilitado (¿dinero?)');
+await btnIni.click();
+await page.waitForTimeout(900);
+const trasInicio = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const emp = s.staff2.secretario;
+  return {
+    research: emp.research && { nodeId: emp.research.nodeId, leftWeeks: emp.research.leftWeeks, totalWeeks: emp.research.totalWeeks, weeklyCost: emp.research.weeklyCost, paid: emp.research.paid },
+    noticia: s.news.some(n => n.key === '{name} comienza a investigar «{node}». El club destina {n} millones por semana a su formación.'),
+    activoUi: document.querySelectorAll('.empinv--active[data-node="sec.mercado.fundamentos"]').length,
+  };
+});
+check(trasInicio.research && trasInicio.research.nodeId === 'sec.mercado.fundamentos',
+  `B) la investigación no arrancó por UI: ${JSON.stringify(trasInicio.research)}`);
+check(trasInicio.noticia, 'B) falta la noticia de inicio de investigación');
+check(trasInicio.activoUi === 1, `B) la ficha no muestra la investigación activa: ${trasInicio.activoUi}`);
+const botonesSecretario = await page.evaluate(() => ({
+  operativos: Array.from(document.querySelectorAll('[data-action="start-research"][data-arg^="secretario:"]')).filter(b => !b.disabled).length,
+  ojeadorOperativos: Array.from(document.querySelectorAll('[data-action="start-research"][data-arg^="ojeador:"]')).filter(b => !b.disabled).length,
+}));
+check(botonesSecretario.operativos === 0,
+  `B) quedan ${botonesSecretario.operativos} botones Investigar operativos en el secretario con una activa`);
+check(botonesSecretario.ojeadorOperativos >= 1,
+  'B) la invariante es por empleado: el ojeador debería conservar sus botones Investigar');
+const rechazo = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  const antes = emp.research && emp.research.nodeId;
+  const ok = PCF.league.startResearch('secretario', 'sec.mercado.investigacion');
+  return { ok, antes, despues: emp.research && emp.research.nodeId, why: PCF.league.canStartResearch('secretario', 'sec.mercado.investigacion') };
+});
+check(rechazo.ok === false && rechazo.despues === rechazo.antes,
+  `B) startResearch reemplazó la activa (ok=${rechazo.ok}, ${rechazo.antes} -> ${rechazo.despues})`);
+check(rechazo.why === 'in-progress', `B) canStartResearch con activa debería ser 'in-progress': ${rechazo.why}`);
+console.log('B) invariante una sola activa verificada (activa: ' + (trasInicio.research && trasInicio.research.nodeId) + ')');
+
+/* ========== C) CANCELACIÓN CON PÉRDIDA POR UI (DOBLE CLIC ARMADO) ==========
+   Cirugía de progreso (leftWeeks/paid coherentes), cancelar con dos clics:
+   el primero arma y nombra la pérdida, el segundo ejecuta. research null,
+   caja sin reembolso, historial con amount == paid, noticia de abandono. */
+const cirugiaC = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  const r = emp.research;
+  r.leftWeeks = Math.max(1, r.totalWeeks - 2);
+  r.paid = Math.round(r.weeklyCost * (r.totalWeeks - r.leftWeeks) * 10) / 10;
+  return { paid: r.paid, money: PCF.league.state.money, ledgerLen: PCF.league.state.ledger.length };
+});
+await abrirEmpleados();
+const btnCancel = page.locator('[data-action="cancel-research"][data-arg="secretario"]').first();
+check(await btnCancel.count() === 1, 'C) no existe el botón cancelar de la investigación activa');
+await btnCancel.click();
+await page.waitForTimeout(500);
+const armado = await page.evaluate(() => {
+  const b = document.querySelector('[data-action="cancel-research"][data-arg="secretario"]');
+  return b ? { armed: b.classList.contains('is-armed'), txt: b.textContent } : null;
+});
+check(armado && armado.armed, 'C) el primer clic no arma el botón de cancelar');
+check(armado && armado.txt.includes('invertidos'), `C) el armado no nombra lo invertido: «${armado && armado.txt}»`);
+await btnCancel.click();
+await page.waitForTimeout(900);
+const trasCancel = await page.evaluate((lenAntes) => {
+  const s = PCF.league.state;
+  const emp = s.staff2.secretario;
+  const cancelada = (emp.history || []).find(h => h.type === 'investigacion-cancelada');
+  return {
+    research: emp.research,
+    money: s.money,
+    cancelada: cancelada && { amount: cancelada.amount, nodeId: cancelada.nodeId, ev: cancelada.ev },
+    noticia: s.news.some(n => n.key === '{name} abandona la investigación «{node}». Lo invertido ({n} millones) no se recupera.'),
+    /* la cancelación no toca la caja: ni reembolso ni cargo — no debe
+       aparecer NINGÚN asiento nuevo por la acción */
+    nuevosAsientos: s.ledger.slice(0, Math.max(0, s.ledger.length - lenAntes)).map(l => l.key + ':' + l.amount),
+    activoUi: document.querySelectorAll('.empinv--active').length,
+    btnInvestigar: Array.from(document.querySelectorAll('[data-action="start-research"][data-arg^="secretario:"]')).filter(b => !b.disabled).length,
+  };
+}, cirugiaC.ledgerLen);
+check(trasCancel.research === null, 'C) research no quedó a null tras cancelar');
+check(Math.abs(trasCancel.money - cirugiaC.money) < 0.001,
+  `C) la caja se movió al cancelar: ${cirugiaC.money} -> ${trasCancel.money} (no hay reembolso ni cargo)`);
+check(trasCancel.cancelada && Math.abs(trasCancel.cancelada.amount - cirugiaC.paid) < 0.001,
+  `C) historial investigacion-cancelada con amount ${cirugiaC.paid}: ${JSON.stringify(trasCancel.cancelada)}`);
+check(trasCancel.cancelada && trasCancel.cancelada.nodeId === 'sec.mercado.fundamentos', 'C) el historial no nombra el nodo cancelado');
+check(trasCancel.noticia, 'C) falta la noticia de abandono en el diario');
+check(trasCancel.nuevosAsientos.length === 0,
+  `C) la cancelación generó asientos en ledger y no debía: ${trasCancel.nuevosAsientos.join(' | ')}`);
+check(trasCancel.activoUi === 0 && trasCancel.btnInvestigar >= 1,
+  `C) la ficha tras cancelar: activos=${trasCancel.activoUi} botones=${trasCancel.btnInvestigar}`);
+console.log(`C) cancelación con pérdida verificada (perdidos ${cirugiaC.paid}M, caja intacta)`);
+
+/* ========== D) CUOTAS SEMANALES EN LEDGER CON CAJA CUADRADA ==========
+   Reiniciar por UI y avanzar dos jornadas reales de liga: paid crece en
+   weeklyCost por semana, hay un asiento por cuota con la plantilla
+   traducida sin huecos, y la caja baja exactamente lo asentado en la
+   jornada (todo movimiento de dinero pasa por el ledger). */
+const btnReiniciar = page.locator('[data-action="start-research"][data-arg="secretario:sec.mercado.fundamentos"]').first();
+await btnReiniciar.click();
+await page.waitForTimeout(800);
+const cuotas = [];
+for (let sem = 0; sem < 2; sem++) {
+  const antes = await page.evaluate(() => {
+    const s = PCF.league.state;
+    const emp = s.staff2.secretario;
+    return {
+      money: s.money, ledgerLen: s.ledger.length,
+      paid: emp.research ? emp.research.paid : -1,
+      weekly: emp.research ? emp.research.weeklyCost : -1,
+    };
+  });
+  const avance = await avanzarJornadaLiga();
+  check(avance.rondas === 1, `D) no se completó una jornada de liga (eventos consumidos: ${avance.evs})`);
+  const despues = await page.evaluate((lenAntes) => {
+    const s = PCF.league.state;
+    const emp = s.staff2.secretario;
+    const nuevos = s.ledger.slice(0, s.ledger.length - lenAntes);
+    return {
+      money: s.money,
+      paid: emp.research ? emp.research.paid : -1,
+      weekly: emp.research ? emp.research.weeklyCost : -1,
+      nuevos: nuevos.map(l => ({ key: l.key, amount: l.amount, texto: PCF.i18n.t(l.key, l.params || {}) })),
+    };
+  }, antes.ledgerLen);
+  const deltaPaid = Math.round((despues.paid - antes.paid) * 10) / 10;
+  const asientosInv = despues.nuevos.filter(l => l.key === 'Investigación: {node}');
+  const sumaAsientos = Math.round(despues.nuevos.reduce((a, l) => a + l.amount, 0) * 10) / 10;
+  const deltaCaja = Math.round((despues.money - antes.money) * 10) / 10;
+  check(Math.abs(deltaPaid - antes.weekly) < 0.001,
+    `D) semana ${sem + 1}: paid creció ${deltaPaid}, esperado weeklyCost ${antes.weekly}`);
+  check(asientosInv.length === 1,
+    `D) semana ${sem + 1}: asientos de investigación en la jornada: ${asientosInv.length} (${despues.nuevos.map(l => l.key.slice(0, 20)).join(' | ')})`);
+  check(asientosInv.length === 1 && Math.abs(asientosInv[0].amount + antes.weekly) < 0.001,
+    `D) semana ${sem + 1}: el asiento no es -weeklyCost (${asientosInv[0] && asientosInv[0].amount} vs ${-antes.weekly})`);
+  check(asientosInv.length === 1 && !/\{|\}/.test(asientosInv[0].texto) && asientosInv[0].texto.includes('Fundamentos de mercado'),
+    `D) semana ${sem + 1}: plantilla traducida con huecos o sin nodo: «${asientosInv[0] && asientosInv[0].texto}»`);
+  check(Math.abs(sumaAsientos - deltaCaja) < 0.001,
+    `D) semana ${sem + 1}: la caja no cuadra con lo asentado (delta ${deltaCaja} vs asientos ${sumaAsientos})`);
+  cuotas.push({ deltaPaid, asiento: asientosInv[0] && asientosInv[0].texto });
+}
+console.log('D) cuotas semanales: paid +' + cuotas.map(c => c.deltaPaid).join('/+') + ', asiento «' + (cuotas[0].asiento || '').slice(0, 60) + '»');
+
+/* ========== E) COMPLETADO: knowledge, noticia y chip sin sección activa ==========
+   Cirugía leftWeeks=1; la última cuota se ajusta al céntimo hasta costTotal.
+   Al avanzar una jornada: el nodo entra en knowledge, research null, noticia
+   de completado, la tarjeta muestra el chip sin sección activa y el total
+   pagado es exactamente costTotal. */
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  if (emp.research) emp.research.leftWeeks = 1;
+});
+const completado0 = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  return emp.research ? { costTotal: emp.research.costTotal, paid: emp.research.paid } : null;
+});
+await avanzarJornadaLiga();
+const completado = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const emp = s.staff2.secretario;
+  const aprendizaje = (emp.history || []).find(h => h.type === 'aprendizaje' && h.nodeId === 'sec.mercado.fundamentos');
+  const totalAsentado = s.ledger.filter(l => l.key === 'Investigación: {node}').reduce((a, l) => a - l.amount, 0);
+  return {
+    knowledge: (emp.knowledge || []).slice(),
+    research: emp.research,
+    noticia: s.news.some(n => n.key === '{name} ha completado la investigación «{node}». Lo aprendido ya rinde en su trabajo diario.'),
+    aprendizaje: aprendizaje && { ev: aprendizaje.ev },
+    totalAsentado: Math.round(totalAsentado * 10) / 10,
+  };
+});
+check(completado.knowledge.includes('sec.mercado.fundamentos'),
+  `E) el nodo no entró en knowledge: ${completado.knowledge.join(',')}`);
+check(completado.research === null, 'E) research no quedó a null tras completar');
+check(completado.noticia, 'E) falta la noticia de investigación completada');
+check(completado.aprendizaje && typeof completado.aprendizaje.ev === 'number', 'E) el aprendizaje no quedó fechado en el historial');
+check(completado0 && Math.abs(completado.totalAsentado - completado0.costTotal) < 0.001,
+  `E) lo asentado total (${completado.totalAsentado}) no es exactamente costTotal (${completado0 && completado0.costTotal}) — la última cuota no ajustó al céntimo`);
+await abrirEmpleados();
+const uiCompletado = await page.evaluate(() => {
+  const cards = Array.from(document.querySelectorAll('.emp'));
+  const sec = cards.find(c => c.querySelector('[data-action="fire-staff"][data-arg="secretario"]'));
+  if (!sec) return null;
+  return {
+    chips: Array.from(sec.querySelectorAll('.empinv__done .empinv__chip')).map(x => x.textContent.trim()),
+    activos: sec.querySelectorAll('.empinv--active').length,
+  };
+});
+check(uiCompletado && uiCompletado.chips.some(t => t.includes('Fundamentos de mercado')),
+  `E) la tarjeta no muestra el chip del aprendizaje: ${uiCompletado && uiCompletado.chips.join(' | ')}`);
+check(uiCompletado && uiCompletado.activos === 0, 'E) la tarjeta sigue mostrando sección activa tras completar');
+await page.screenshot({ path: outDir + '/staff-tree-completado.png' });
+console.log('E) completado: chip en ficha, historial fechado, total asentado ' + completado.totalAsentado + 'M');
+
+/* ========== F) EFECTO VIVO APARECE Y DESAPARECE CON EL EMPLEADO ==========
+   sec.mercado.fundamentos -> informes_precisos, consumidor REAL scoutSpread
+   (la horquilla de las medias estimadas del mercado). Con el secretario en
+   plantilla tras completar el nodo, el agregado sube y la horquilla baja;
+   al quitarlo (cirugía de staff2, reversada) el efecto desaparece y la
+   horquilla vuelve. */
+const efecto = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const conEmp = {
+    fx: STAFF.effectsOf(s.staff2).informes_precisos || 0,
+    trace: STAFF.effectsTrace(s.staff2).informes_precisos || [],
+    spread: L.scoutSpread(),
+  };
+  const guardado = s.staff2.secretario;
+  delete s.staff2.secretario;
+  const sinEmp = {
+    fx: STAFF.effectsOf(s.staff2).informes_precisos || 0,
+    spread: L.scoutSpread(),
+  };
+  s.staff2.secretario = guardado;
+  return {
+    conEmp, sinEmp,
+    delNodo: conEmp.trace.filter(t => t.node === 'sec.mercado.fundamentos').length,
+    restaurado: STAFF.effectsOf(s.staff2).informes_precisos || 0,
+  };
+});
+check(efecto.conEmp.fx > efecto.sinEmp.fx,
+  `F) el efecto no cae al quitar al empleado: con ${efecto.conEmp.fx} vs sin ${efecto.sinEmp.fx}`);
+check(efecto.delNodo >= 1, 'F) el trace no atribuye el efecto al nodo completado sec.mercado.fundamentos');
+check(efecto.conEmp.spread < efecto.sinEmp.spread,
+  `F) el consumidor real no lo nota: horquilla con ${efecto.conEmp.spread.toFixed(2)} vs sin ${efecto.sinEmp.spread.toFixed(2)}`);
+check(Math.abs(efecto.restaurado - efecto.conEmp.fx) < 0.001, 'F) la cirugía no se revirtió limpia');
+console.log(`F) efecto vivo: informes_precisos ${efecto.sinEmp.fx} -> ${efecto.conEmp.fx} al estar contratado; horquilla ${efecto.sinEmp.spread.toFixed(2)} -> ${efecto.conEmp.spread.toFixed(2)}`);
+
+/* ========== G) PERSISTENCIA SAVE/LOAD REAL CON INVESTIGACIÓN A MITAD ==========
+   Arranca la segunda investigación del secretario (ya desbloqueada), cirugía
+   de progreso a mitad, grabar y recargar por la vía real (manager → Cargar
+   liga): emp.research idéntico y la tarjeta en la misma semana. */
+const arranqueG = await page.evaluate(() => {
+  const ok = PCF.league.startResearch('secretario', 'sec.mercado.investigacion');
+  const emp = PCF.league.state.staff2.secretario;
+  if (!ok || !emp.research) return { ok, research: null };
+  const r = emp.research;
+  r.leftWeeks = r.totalWeeks - 1;
+  r.paid = r.weeklyCost;
+  return {
+    ok,
+    research: { nodeId: r.nodeId, totalWeeks: r.totalWeeks, leftWeeks: r.leftWeeks, weeklyCost: r.weeklyCost, costTotal: r.costTotal, paid: r.paid },
+  };
+});
+check(arranqueG.ok && arranqueG.research && arranqueG.research.nodeId === 'sec.mercado.investigacion',
+  'G) no arrancó la segunda investigación (¿se desbloqueó tras completar fundamentos?)');
+await page.evaluate(() => PCF.league.save());
+await page.reload({ waitUntil: 'networkidle', timeout: 30000 }).catch(() => {});
+await page.waitForTimeout(1000);
+await page.locator('[data-lmod="manager"]').first().click();
+await page.waitForTimeout(900);
+const loadBtn = page.locator('[data-ps="load"]').first();
+check(await loadBtn.count() > 0, 'G) la vía real de reentrada no ofrece «Cargar liga»');
+if (await loadBtn.count()) { await loadBtn.click(); await page.waitForTimeout(1500); }
+const persistido = await page.evaluate(() => {
+  const emp = PCF.league.state && PCF.league.state.staff2 && PCF.league.state.staff2.secretario;
+  const r = emp && emp.research;
+  return r ? { nodeId: r.nodeId, totalWeeks: r.totalWeeks, leftWeeks: r.leftWeeks, weeklyCost: r.weeklyCost, costTotal: r.costTotal, paid: r.paid } : null;
+});
+const esperadoG = arranqueG.research;
+check(persistido && esperadoG &&
+  persistido.nodeId === esperadoG.nodeId && persistido.leftWeeks === esperadoG.leftWeeks &&
+  persistido.paid === esperadoG.paid && persistido.weeklyCost === esperadoG.weeklyCost &&
+  persistido.totalWeeks === esperadoG.totalWeeks && persistido.costTotal === esperadoG.costTotal,
+  `G) research no persistió idéntico: ${JSON.stringify(persistido)} vs ${JSON.stringify(esperadoG)}`);
+await abrirEmpleados();
+const semanaUi = await page.evaluate(() => {
+  const activo = document.querySelector('.empinv--active[data-node="sec.mercado.investigacion"]');
+  return activo ? activo.textContent : '';
+});
+const esperadaSemanaTxt = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  const r = emp.research;
+  return PCF.i18n.t('semana {x} de {y}', { x: r.totalWeeks - r.leftWeeks + 1, y: r.totalWeeks });
+});
+check(semanaUi.includes(esperadaSemanaTxt),
+  `G) la tarjeta no muestra la misma semana tras cargar (esperada «${esperadaSemanaTxt}» en «${semanaUi.slice(0, 90)}»)`);
+console.log(`G) persistencia: research a mitad sobrevive a save+reload+cargar («${esperadaSemanaTxt}»)`);
+
+/* ========== I) PAUSA POR FONDOS Y REANUDACIÓN NOTICIADA ==========
+   Caja a cero con investigación activa: la cuota no se puede pagar al
+   arrancar la jornada (antes de los ingresos) — pausedByFunds, noticia de
+   pausa, aviso traducido en la tarjeta, paid congelado. Reponer caja:
+   reanudación noticiada y la cuota vuelve a cobrarse. */
+await page.evaluate(() => { PCF.league.state.money = 0; });
+const pausa0 = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  return { paid: emp.research.paid, leftWeeks: emp.research.leftWeeks };
+});
+await avanzarJornadaLiga();
+const pausa = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const emp = s.staff2.secretario;
+  return {
+    paused: emp.research ? emp.research.pausedByFunds : null,
+    paid: emp.research ? emp.research.paid : -1,
+    leftWeeks: emp.research ? emp.research.leftWeeks : -1,
+    noticia: s.news.some(n => n.key === 'La investigación «{node}» de {name} se pausa por falta de fondos. El club no puede pagar la cuota semanal.'),
+  };
+});
+check(pausa.paused === true, `I) la investigación no quedó pausada por fondos: ${pausa.paused}`);
+check(pausa.paid === pausa0.paid && pausa.leftWeeks === pausa0.leftWeeks,
+  `I) la investigación pausada avanzó o cobró: paid ${pausa0.paid} -> ${pausa.paid}, left ${pausa0.leftWeeks} -> ${pausa.leftWeeks}`);
+check(pausa.noticia, 'I) falta la noticia de pausa por falta de fondos');
+await abrirEmpleados();
+const avisoPausa = await page.evaluate(() => {
+  const el = document.querySelector('.empinv--active .empinv__paused');
+  return el ? el.textContent : '';
+});
+check(avisoPausa.includes('pausada por falta de fondos'), `I) la tarjeta no muestra el aviso de pausa: «${avisoPausa}»`);
+await page.screenshot({ path: outDir + '/staff-tree-pausa.png' });
+await page.evaluate(() => { PCF.league.state.money = 500; });
+await avanzarJornadaLiga();
+const reanuda = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const emp = s.staff2.secretario;
+  return {
+    paused: emp.research ? emp.research.pausedByFunds : null,
+    paid: emp.research ? emp.research.paid : -1,
+    noticia: s.news.some(n => n.key === 'La investigación «{node}» de {name} se reanuda tras la pausa por falta de fondos.'),
+  };
+});
+check(reanuda.paused === false, `I) la investigación no se reanudó al reponer caja: ${reanuda.paused}`);
+check(reanuda.noticia, 'I) falta la noticia de reanudación');
+check(reanuda.paid > pausa0.paid, `I) tras reanudar no se cobró la cuota: paid ${pausa0.paid} -> ${reanuda.paid}`);
+console.log('I) pausa por fondos y reanudación noticiadas y cobradas correctamente');
+
+/* ========== H) MIGRACIÓN EFFECT-NEUTRAL EXTREMA (save+load REAL) ==========
+   Save legado quirúrgico con cuatro casas exóticas:
+   · secretario LEGADO puro (sin knowledge): analista nivel 8, un curso de
+     élite a la mitad y otro completado — traducción con compensación.
+   · médico LEGADO con spec huérfana — documentada, jamás fingida.
+   · ojeador HÍBRIDO v1: knowledge con ids muertos y duplicados + research
+     en un nodo sustituido por nodeMigrations (catalogo evolucionado) —
+     normalización y migración preservando el contrato económico.
+   · fisioterapeuta HÍBRIDO con research en nodo extinto sin sustituto —
+     cancelación con compensación documentada en ledger.
+   La vía es el load() real del motor sobre la grabación en localStorage;
+   después se recarga la página entera para verificar idempotencia. */
+const preMigracion = await page.evaluate(() => {
+  const L = PCF.league, s = L.state, T = window.STAFFTREE;
+  const coef = L.econCoef();
+  /* referencia del fxOf ANTERIOR al árbol (spec × característica) — la vara
+     de medir del invariante effect-neutral, igual que en el test unitario */
+  const legacyFxOf = (empleados) => {
+    const out = {};
+    for (const emp of Object.values(empleados)) {
+      if (!emp) continue;
+      const def = window.STAFFDEF.ROLES[emp.role];
+      if (!def) continue;
+      for (const specId of [emp.spec, emp.spec2].filter(Boolean)) {
+        const spec = def.specs[specId];
+        if (!spec) continue;
+        const rel = window.STAFFTREE.FX_ATTR[spec.fx] || def.attrs[0];
+        const strength = emp.attrs[rel] ? emp.attrs[rel].v / 100 : 0.5;
+        out[spec.fx] = Math.max(out[spec.fx] || 0, Math.round(strength * 100) / 100);
+      }
+    }
+    return out;
+  };
+  const despojar = (emp) => {
+    delete emp.knowledge; delete emp.research; delete emp.exclusiveChoices;
+    delete emp.history; delete emp.legacy;
+  };
+  /* secretario legado: analista nivel 8, élite a medias + curso completado */
+  const sec = s.staff2.secretario;
+  despojar(sec);
+  sec.spec = 'analista'; sec.spec2 = null; sec.level = 8;
+  sec.courses = [
+    { id: 'formacion_elite', left: 12, total: 24, done: false },
+    { id: 'investigacion_basica', left: 0, total: 2, done: true },
+  ];
+  /* médico legado: spec huérfana de prevención */
+  const med = s.staff2.medico;
+  despojar(med);
+  med.spec = 'prevencion'; med.spec2 = null; med.level = 7;
+  med.courses = [];
+  /* ojeador híbrido: knowledge con muertos/duplicados + research migrable */
+  const oje = s.staff2.ojeador;
+  T.nodeMigrations['viejo.oje.evaluacion'] = 'oje.red.evaluacion';
+  oje.knowledge = ['legacy.ojeador.coordinador', 'nodo.muerto.alfa', 'legacy.ojeador.coordinador', 'nodo.muerto.beta'];
+  oje.research = { nodeId: 'viejo.oje.evaluacion', totalWeeks: 6, leftWeeks: 4, weeklyCost: 2, costTotal: 12, paid: 4, startedEv: 0, pausedByFunds: false };
+  /* fisioterapeuta híbrido insertado: research en nodo extinto sin sustituto */
+  const fisio = STAFF.genEmployee('fisioterapeuta', 0.7);
+  fisio.knowledge = ['fisio.recuperacion.fundamentos'];
+  fisio.research = { nodeId: 'nodo.extinto.sin.sustituto', totalWeeks: 5, leftWeeks: 3, weeklyCost: 3, costTotal: 15, paid: 6, startedEv: 0, pausedByFunds: false };
+  s.staff2.fisioterapeuta = fisio;
+  /* effect-neutral: solo los legados puros se miden con la vara antigua */
+  const fxAntes = {};
+  const ref = legacyFxOf({ secretario: sec, medico: med });
+  for (const [k, v] of Object.entries(ref)) if (T.CONSUMER_OF_FX[k]) fxAntes[k] = v;
+  /* compensaciones esperadas, calculadas independientemente en el harness */
+  const refundCurso = Math.round(75 * coef * (12 / 24) * 10) / 10;
+  const refundResearch = 6;
+  const out = {
+    coef, fxAntes, refundCurso, refundResearch,
+    money: s.money, ledgerLen: s.ledger.length,
+  };
+  delete s.staffTree; // la marca desaparece: la migración debe correr en load()
+  L.save();
+  return out;
+});
+const cargadaMigracion = await page.evaluate(() => PCF.league.load());
+check(cargadaMigracion === true, 'H) el load() real rechazó la grabación quirúrgica');
+const postMigracion = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const sec = s.staff2.secretario, med = s.staff2.medico, oje = s.staff2.ojeador, fis = s.staff2.fisioterapeuta;
+  const fxConConsumidor = {};
+  const fxMap = STAFF.effectsOf({ secretario: sec, medico: med });
+  for (const [k, v] of Object.entries(fxMap)) if (window.STAFFTREE.CONSUMER_OF_FX[k]) fxConConsumidor[k] = v;
+  const compensaciones = s.ledger.filter(l =>
+    l.key === 'Compensación de formación: {name}' || l.key === 'Compensación de investigación: {name}');
+  return {
+    money: s.money,
+    staffTree: s.staffTree && { v: s.staffTree.v, translated: s.staffTree.report.translated, normalized: s.staffTree.report.normalized },
+    secKnowledge: (sec.knowledge || []).slice(),
+    secCourses: typeof sec.courses === 'undefined' ? null : sec.courses,
+    secRefunded: sec.legacy && sec.legacy.coursesRefunded,
+    secCoursesDone: sec.legacy && sec.legacy.coursesDone,
+    medKnowledge: (med.knowledge || []).slice(),
+    medUntranslated: med.legacy && med.legacy.untranslated,
+    ojeKnowledge: (oje.knowledge || []).slice(),
+    ojeResearch: oje.research && { nodeId: oje.research.nodeId, leftWeeks: oje.research.leftWeeks, paid: oje.research.paid, weeklyCost: oje.research.weeklyCost, costTotal: oje.research.costTotal },
+    fisResearchNull: fis.research === null,
+    fisCancelada: (fis.history || []).find(h => h.type === 'investigacion-cancelada'),
+    fxConConsumidor,
+    compensaciones: compensaciones.map(l => ({ key: l.key, amount: l.amount, texto: PCF.i18n.t(l.key, l.params || {}) })),
+    noticia: s.news.some(n => n.key.includes('reorganiza la formación')),
+  };
+});
+/* effect-neutral bit a bit con la referencia antigua (solo consumibles) */
+const fxIguales = JSON.stringify(Object.keys(postMigracion.fxConConsumidor).sort()) === JSON.stringify(Object.keys(preMigracion.fxAntes).sort())
+  && Object.entries(preMigracion.fxAntes).every(([k, v]) => Math.abs((postMigracion.fxConConsumidor[k] || 0) - v) < 0.001);
+check(fxIguales, `H) effect-neutral roto: antes ${JSON.stringify(preMigracion.fxAntes)} vs después ${JSON.stringify(postMigracion.fxConConsumidor)}`);
+/* economía: misma caja salvo compensaciones documentadas con asiento */
+const esperadaCaja = Math.round((preMigracion.money + preMigracion.refundCurso + preMigracion.refundResearch) * 10) / 10;
+check(Math.abs(postMigracion.money - esperadaCaja) < 0.001,
+  `H) la caja no cuadra: ${preMigracion.money} + compensaciones ${preMigracion.refundCurso}+${preMigracion.refundResearch} = ${esperadaCaja}, hay ${postMigracion.money}`);
+check(postMigracion.compensaciones.some(c => c.key === 'Compensación de formación: {name}' && Math.abs(c.amount - preMigracion.refundCurso) < 0.001),
+  `H) falta el asiento de compensación del curso activo (${preMigracion.refundCurso}): ${JSON.stringify(postMigracion.compensaciones)}`);
+check(postMigracion.compensaciones.some(c => c.key === 'Compensación de investigación: {name}' && Math.abs(c.amount - preMigracion.refundResearch) < 0.001),
+  `H) falta el asiento de compensación de la investigación cancelada (${preMigracion.refundResearch})`);
+check(postMigracion.compensaciones.every(c => !/\{|\}/.test(c.texto)),
+  'H) compensaciones con huecos sin rellenar: ' + postMigracion.compensaciones.map(c => c.texto.slice(0, 40)).join(' | '));
+/* legados traducidos */
+check(postMigracion.secKnowledge.includes('legacy.secretario.analista'),
+  `H) el secretario legado no recibió su ancla: ${postMigracion.secKnowledge.join(',')}`);
+check(postMigracion.secKnowledge.includes('sec.mercado.fundamentos'),
+  'H) la escalera de nivel no reconoció fundamentos del oficio del analista');
+check(postMigracion.secCourses === null, 'H) los cursos legados no se consumieron');
+check(postMigracion.secRefunded && postMigracion.secRefunded.length === 1 && postMigracion.secRefunded[0].id === 'formacion_elite',
+  `H) compensación de cursos no documentada en legacy: ${JSON.stringify(postMigracion.secRefunded)}`);
+check(postMigracion.secCoursesDone && postMigracion.secCoursesDone.includes('investigacion_basica'),
+  'H) el curso completado no quedó en coursesDone');
+check(postMigracion.medKnowledge.length === 0,
+  `H) el médico huérfano debería quedar sin nodos: ${postMigracion.medKnowledge.join(',')}`);
+check(postMigracion.medUntranslated && postMigracion.medUntranslated.some(u => u.fx === 'menos_lesiones'),
+  'H) la spec huérfana del médico no quedó documentada con motivo');
+/* híbridos normalizados */
+check(JSON.stringify(postMigracion.ojeKnowledge) === JSON.stringify(['legacy.ojeador.coordinador']),
+  `H) knowledge no normalizado (muertos/duplicados): ${postMigracion.ojeKnowledge.join(',')}`);
+check(postMigracion.ojeResearch && postMigracion.ojeResearch.nodeId === 'oje.red.evaluacion',
+  `H) el research no migró por nodeMigrations: ${JSON.stringify(postMigracion.ojeResearch)}`);
+check(postMigracion.ojeResearch && postMigracion.ojeResearch.paid === 4 && postMigracion.ojeResearch.leftWeeks === 4 &&
+  postMigracion.ojeResearch.weeklyCost === 2 && postMigracion.ojeResearch.costTotal === 12,
+  'H) la migración del research no preservó el contrato económico (paid/weeks/coste)');
+check(postMigracion.fisResearchNull, 'H) el research en nodo extinto no se canceló');
+check(postMigracion.fisCancelada && postMigracion.fisCancelada.amount === preMigracion.refundResearch,
+  `H) la cancelación por nodo extinto no quedó en historial con el reembolso: ${JSON.stringify(postMigracion.fisCancelada)}`);
+check(postMigracion.staffTree && postMigracion.staffTree.translated === 2 && postMigracion.staffTree.normalized === 2,
+  `H) informe de migración inesperado: ${JSON.stringify(postMigracion.staffTree)}`);
+check(postMigracion.noticia, 'H) falta la noticia agregada de la migración en el diario');
+console.log(`H) migración extrema: effect-neutral bit a bit, caja ${preMigracion.money} -> ${postMigracion.money} (compensaciones asentadas), knowledge normalizado, research migrado/cancelado según contrato`);
+
+/* idempotencia tras recarga completa de página: la segunda carga no
+   retraduce ni compensa de nuevo */
+await page.evaluate(() => PCF.league.save());
+const moneyIdem = postMigracion.money;
+await page.reload({ waitUntil: 'networkidle', timeout: 30000 }).catch(() => {});
+await page.waitForTimeout(1000);
+await page.locator('[data-lmod="manager"]').first().click();
+await page.waitForTimeout(900);
+const loadBtn2 = page.locator('[data-ps="load"]').first();
+if (await loadBtn2.count()) { await loadBtn2.click(); await page.waitForTimeout(1500); }
+const idem = await page.evaluate(() => {
+  const s = PCF.league.state;
+  return {
+    money: s.money,
+    compensaciones: s.ledger.filter(l => l.key === 'Compensación de formación: {name}' || l.key === 'Compensación de investigación: {name}').length,
+    secKnowledge: (s.staff2.secretario.knowledge || []).length,
+    ojeResearch: s.staff2.ojeador.research && s.staff2.ojeador.research.nodeId,
+  };
+});
+check(Math.abs(idem.money - moneyIdem) < 0.001,
+  `H) idempotencia rota: la recarga compensó dos veces (${moneyIdem} -> ${idem.money})`);
+check(idem.ojeResearch === 'oje.red.evaluacion', 'H) el research migrado no sobrevive a la recarga completa');
+console.log('H) idempotencia tras recarga completa verificada');
+
+await browser.close();
+console.log('\n--- smoke-staff-tree ---');
+if (errors.length) console.log('ERRORES de página:\n' + errors.join('\n'));
+if (fails.length) { console.log('FALLOS:\n- ' + fails.join('\n- ')); process.exit(1); }
+console.log(errors.length ? 'OK con errores de página (arriba)' : 'OK — árbol de aprendizajes verificado end-to-end');

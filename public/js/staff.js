@@ -433,6 +433,76 @@
     return granted;
   }
 
+  /* Normalización de un empleado YA en el modelo del árbol al cargar contra
+     un catálogo nuevo (doc 11: registro de nodos eliminados o sustituidos).
+     No es la traducción de legados — no reconoce ni regala nada: reescribe
+     ids sustituidos por nodeMigrations, retira ids muertos, deduplica y
+     resuelve la investigación viva. La investigación migrada conserva su
+     contrato económico exacto (semanas/cuotas/pagado); la que apunta a un
+     nodo extinto no puede completarse jamás, así que se cancela devolviendo
+     lo pagado — una cancelación forzada por el catálogo no puede costarle
+     al jugador el trabajo ya financiado. No cierra requisitos a posteriori:
+     hacerlo otorgaría conocimiento nuevo y rompería la economía de efectos. */
+  function migrateNodeId(nodeId) {
+    const T = window.STAFFTREE;
+    let cur = nodeId, guard = 0;
+    while (T && T.nodeMigrations && T.nodeMigrations[cur] && guard++ < 20) {
+      cur = T.nodeMigrations[cur];
+    }
+    return cur;
+  }
+  function normalizeTreeEmployee(emp, ev) {
+    const rep = {
+      migratedNodes: [], deadNodes: [], duplicateNodes: 0,
+      researchMigrated: null, researchCancelled: null, researchRefund: 0
+    };
+    const T = window.STAFFTREE;
+    if (!emp || !T) return rep;
+    if (Array.isArray(emp.knowledge)) {
+      const seen = {};
+      const clean = [];
+      emp.knowledge.forEach(orig => {
+        const nid = migrateNodeId(orig);
+        if (!T.nodes[nid]) { rep.deadNodes.push(orig); return; }
+        if (nid !== orig) rep.migratedNodes.push({ from: orig, to: nid });
+        if (seen[nid]) { rep.duplicateNodes++; return; }
+        seen[nid] = true;
+        clean.push(nid);
+      });
+      emp.knowledge = clean;
+    }
+    const r = emp.research;
+    if (r && r.nodeId) {
+      const from = r.nodeId;
+      const nid = migrateNodeId(from);
+      if (!Array.isArray(emp.history)) emp.history = [];
+      if (T.nodes[nid]) {
+        if (nid !== from) {
+          r.nodeId = nid;
+          rep.researchMigrated = { from: from, to: nid };
+          emp.history.push({
+            ev: ev == null ? 0 : ev, type: 'investigacion-migrada', nodeId: nid,
+            detail: 'el nodo ' + from + ' fue sustituido en el catálogo'
+          });
+        }
+      } else {
+        const refund = Math.round((Number(r.paid) || 0) * 10) / 10;
+        rep.researchCancelled = { nodeId: from, refund: refund };
+        rep.researchRefund = refund;
+        emp.research = null;
+        emp.history.push({
+          ev: ev == null ? 0 : ev, type: 'investigacion-cancelada', nodeId: from,
+          amount: refund, detail: 'el nodo desapareció del catálogo sin sustituto registrado'
+        });
+      }
+    }
+    return rep;
+  }
+  function normalizationTouched(rep) {
+    return !!(rep.migratedNodes.length || rep.deadNodes.length || rep.duplicateNodes ||
+      rep.researchMigrated || rep.researchCancelled);
+  }
+
   /* Traducción de UN empleado legado (spec/cursos, sin knowledge). Devuelve
      el informe parcial o null si el empleado ya está en el modelo del árbol
      (idempotencia por persona: knowledge array presente = traducido). */
@@ -516,17 +586,40 @@
     if (!S || !S.staff2 || !window.STAFFTREE) return null;
     if (S.staffTree && S.staffTree.v === 1) return null;
     const ev = typeof S.ev === 'number' ? S.ev : 0;
-    const report = { employees: [], translated: 0, untranslated: 0, escaleraNodes: 0, coursesCompensated: 0, refundTotal: 0 };
+    const report = {
+      employees: [], translated: 0, untranslated: 0, escaleraNodes: 0,
+      coursesCompensated: 0, refundTotal: 0,
+      normalized: 0, nodesMigrated: 0, deadNodesRemoved: 0, duplicateNodesRemoved: 0,
+      researchMigrated: 0, researchCancelled: 0, researchRefundTotal: 0
+    };
     const process = emp => {
       const rep = translateLegacyEmployee(emp, econCoef, ev);
-      if (!rep) return;
-      report.employees.push(rep);
-      report.translated++;
-      report.untranslated += rep.untranslated.length;
-      report.escaleraNodes += rep.escalera.length;
-      if (rep.refund > 0) {
-        report.coursesCompensated++;
-        report.refundTotal = Math.round((report.refundTotal + rep.refund) * 10) / 10;
+      const norm = normalizeTreeEmployee(emp, ev);
+      if (!rep && !normalizationTouched(norm)) return;
+      const out = rep || {
+        role: emp.role, name: emp.name, anchor: null, escalera: [],
+        untranslated: [], coursesDone: [], refund: 0
+      };
+      out.normalization = norm;
+      out.researchRefund = norm.researchRefund;
+      report.employees.push(out);
+      if (rep) {
+        report.translated++;
+        report.untranslated += rep.untranslated.length;
+        report.escaleraNodes += rep.escalera.length;
+        if (rep.refund > 0) {
+          report.coursesCompensated++;
+          report.refundTotal = Math.round((report.refundTotal + rep.refund) * 10) / 10;
+        }
+      }
+      if (normalizationTouched(norm)) report.normalized++;
+      report.nodesMigrated += norm.migratedNodes.length;
+      report.deadNodesRemoved += norm.deadNodes.length;
+      report.duplicateNodesRemoved += norm.duplicateNodes;
+      if (norm.researchMigrated) report.researchMigrated++;
+      if (norm.researchCancelled) {
+        report.researchCancelled++;
+        report.researchRefundTotal = Math.round((report.researchRefundTotal + norm.researchRefund) * 10) / 10;
       }
     };
     Object.values(S.staff2).forEach(emp => { if (emp) process(emp); });

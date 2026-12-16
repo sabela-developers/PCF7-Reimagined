@@ -2,7 +2,12 @@
    las ocho profesiones+nueve roles son personas con talento, especialidad y
    fecha de jubilación; la pantalla por departamentos muestra ficha completa,
    despedir con indemnización y mercado de 3 candidatos en vacante; los fx
-   vivos reaccionan a la plantilla. Uso: node tools/visual/smoke-staff.mjs [url] */
+   vivos reaccionan a la plantilla.
+   REPARADO F1.4 (2026-12-16): la cirugía de cobertura de ojeo se hace sobre
+   knowledge (el árbol gobierna los efectos desde F1.2 — spec solo vive como
+   ancla de migración) y las tarjetas de entrenamiento/enfermería se leen en
+   el iframe alipro de la familia unificada (trasplante ajeno 35c16ac).
+   Uso: node tools/visual/smoke-staff.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
@@ -146,7 +151,15 @@ console.log('tira:', strip.join(' | '));
 /* 6) las tarjetas de preparador/médico en entrenamiento y enfermería muestran
    a la PERSONA REAL (deuda F1 cerrada 2026-12-10): antes enseñaban los
    nombres de ficción de data.js (Carlos Menéndez / Dr. Villalón) y el nivel
-   plano obsoleto de staffLevels. */
+   plano obsoleto de staffLevels.
+   ADAPTADO F1.4 (2026-12-16): desde el trasplante de la familia unificada
+   (commit ajeno 35c16ac, línea táctica) estas pantallas son la página
+   alipro.html montada en iframe same-origin — las tarjetas viven DENTRO del
+   iframe: entrenamiento muestra .coach-card con el preparador real y el
+   ritmo ×(0.7+0.15·nivel) alimentado por DYN.prepNivel; la enfermería
+   muestra .clinic__subtitle con el médico real. La verificación es la misma
+   de siempre (persona real, multiplicadora employee-driven) leída en el
+   documento del iframe, que es donde el usuario la ve. */
 for (let i = 0; i < 4; i++) {
   const cerrado = await page.evaluate(() => {
     const md = document.querySelector('#modal');
@@ -157,36 +170,39 @@ for (let i = 0; i < 4; i++) {
   await page.waitForTimeout(500);
 }
 await page.locator('[data-open="alineacion"]:visible').first().click();
-await page.waitForTimeout(900);
+await page.waitForTimeout(1500);
+const aliFrame = page.frameLocator('iframe[data-alipro]').first();
 await page.locator('#screen [data-open="entrenamiento"]').first().click();
-await page.waitForTimeout(900);
+await page.waitForTimeout(1200);
+const coachB = aliFrame.locator('.coach-card .coach-info b').first();
+await coachB.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 const cardEnt = await page.evaluate(() => {
   const s = PCF.league.state;
   const lvl = PCF.league.level('preparador');
   return {
-    nombre: document.querySelector('.ent__coachname')?.textContent || '',
     esperado: s.staff2.preparador ? s.staff2.preparador.name : null,
-    efecto: document.querySelector('.ent__coacheff')?.textContent || '',
     mulEsperada: '×' + (0.7 + 0.15 * lvl).toFixed(2),
   };
 });
+cardEnt.nombre = (await coachB.textContent().catch(() => '')) || '';
+cardEnt.efecto = (await aliFrame.locator('.coach-card .coach-info small').first().textContent().catch(() => '')) || '';
 check(cardEnt.esperado && cardEnt.nombre === cardEnt.esperado,
   `entrenamiento: la tarjeta muestra al preparador real «${cardEnt.esperado}» (se lee «${cardEnt.nombre}»)`);
 check(cardEnt.nombre !== 'Carlos Menéndez', 'entrenamiento: sigue el nombre de ficción de data.js');
 check(cardEnt.efecto.includes(cardEnt.mulEsperada),
   `entrenamiento: ritmo mostrado «${cardEnt.efecto}» sin la multiplicadora employee-driven ${cardEnt.mulEsperada}`);
 await page.locator('#screen [data-open="lesionados"]').first().click();
-await page.waitForTimeout(900);
+await page.waitForTimeout(1200);
+const clinicSub = aliFrame.locator('.clinic__subtitle').first();
+await clinicSub.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 const cardLes = await page.evaluate(() => {
   const s = PCF.league.state;
-  return {
-    nombre: document.querySelector('.ent__coachname')?.textContent || '',
-    esperado: s.staff2.medico ? s.staff2.medico.name : null,
-  };
+  return { esperado: s.staff2.medico ? s.staff2.medico.name : null };
 });
-check(cardLes.esperado && cardLes.nombre === cardLes.esperado,
+cardLes.nombre = (await clinicSub.textContent().catch(() => '')) || '';
+check(cardLes.esperado && cardLes.nombre.includes(cardLes.esperado),
   `enfermería: la tarjeta muestra al médico real «${cardLes.esperado}» (se lee «${cardLes.nombre}»)`);
-check(cardLes.nombre !== 'Dr. Villalón', 'enfermería: sigue el nombre de ficción de data.js');
+check(!cardLes.nombre.includes('Dr. Villalón'), 'enfermería: sigue el nombre de ficción de data.js');
 console.log('tarjetas reales: entrenamiento=' + cardEnt.nombre + ' enfermería=' + cardLes.nombre);
 await page.keyboard.press('Escape');
 await page.waitForTimeout(600);
@@ -238,17 +254,20 @@ const medirMercado = () => page.evaluate(() => {
   };
 });
 
-/* — neutro: sin specs en ojeador/secretario, la agenda es solo la base y
-     las medias salen estimadas con horquilla — */
+/* — neutro: sin conocimiento en ojeador/secretario, la agenda es solo la
+     base y las medias salen estimadas con horquilla —
+     (F1.4: la cirugía se hace sobre knowledge, no sobre spec — desde F1.2
+     el efecto lo gobierna el árbol de aprendizajes y spec es solo el ancla
+     de migración; vaciar knowledge equivale al neutro de antes) */
 await page.evaluate(() => {
   const s = PCF.league.state;
   for (const rol of ['ojeador', 'secretario']) {
-    if (s.staff2[rol]) { s.staff2[rol].spec = null; s.staff2[rol].spec2 = null; }
+    if (s.staff2[rol]) s.staff2[rol].knowledge = [];
   }
 });
 await reclickFichar();
 const neutro = await medirMercado();
-check(neutro.domScouted === 0, `ojeo neutro: sin specs no se asoma la bolsa (scouted=${neutro.domScouted})`);
+check(neutro.domScouted === 0, `ojeo neutro: sin knowledge no se asoma la bolsa (scouted=${neutro.domScouted})`);
 check(neutro.domItems === mercadoInfo.base, `ojeo neutro: la agenda es la base (${neutro.domItems} vs ${mercadoInfo.base})`);
 check(neutro.domTildes > 0, `precisión neutra: medias estimadas con «~» en pantalla (${neutro.domTildes})`);
 check(neutro.pie.includes('sin rastrear'), `aviso de bolsa sin rastrear visible: «${neutro.pie.slice(0, 50)}»`);
@@ -259,7 +278,7 @@ const esperado90 = Math.round(mercadoInfo.poolDom * 0.9);
 const esperado45 = Math.round(mercadoInfo.poolDom * 0.45);
 await page.evaluate(() => {
   const o = PCF.league.state.staff2.ojeador;
-  o.spec = 'coordinador';
+  o.knowledge = [STAFFTREE.legacyMap['ojeador.coordinador']];
   o.attrs.organizacion.v = 90;
 });
 await reclickFichar();
@@ -282,7 +301,7 @@ await page.screenshot({ path: outDir + '/staff-ojeo-mercado.png' });
      la afina con las semanas (informes_rapidos) — */
 await page.evaluate(() => {
   const s = PCF.league.state.staff2.secretario;
-  s.spec = 'analista';
+  s.knowledge = [STAFFTREE.legacyMap['secretario.analista']];
   s.attrs.analisis.v = 95;
 });
 await reclickFichar();
@@ -290,14 +309,14 @@ const preciso = await medirMercado();
 check(preciso.domTildes === 0, `analista de élite: medias exactas sin «~» (quedan ${preciso.domTildes}; spread ${preciso.spread.toFixed(2)})`);
 const decay = await page.evaluate(() => {
   const L = PCF.league, s = L.state;
-  s.staff2.secretario.spec = 'investigador';
+  s.staff2.secretario.knowledge = [STAFFTREE.legacyMap['secretario.investigador']];
   s.staff2.secretario.attrs.investigacion.v = 90;
   const antes = L.scoutSpread();
   const real = s.results;
   s.results = new Array(10).fill(0);
   const despues = L.scoutSpread();
   s.results = real;
-  s.staff2.secretario.spec = null;
+  s.staff2.secretario.knowledge = [];
   return { antes, despues };
 });
 check(decay.despues < decay.antes, `informes_rapidos: la horquilla afina con las semanas (${decay.antes.toFixed(2)} -> ${decay.despues.toFixed(2)})`);
@@ -310,8 +329,8 @@ check(decay.despues < decay.antes, `informes_rapidos: la horquilla afina con las
 const esperadoHz = Math.round(mercadoInfo.poolDom * 0.45);
 await page.evaluate(() => {
   const s = PCF.league.state;
-  s.staff2.ojeador.spec = null;
-  s.staff2.secretario.spec = 'descubridor';
+  s.staff2.ojeador.knowledge = [];
+  s.staff2.secretario.knowledge = [STAFFTREE.legacyMap['secretario.descubridor']];
   s.staff2.secretario.attrs.descubrimiento.v = 45;
 });
 await reclickFichar();
@@ -324,8 +343,8 @@ check(hz.domRaros === Math.min(mercadoInfo.raros, esperadoHz),
      apaga su rastreo; fichar candidato lo devuelve — */
 await page.evaluate(() => {
   const s = PCF.league.state;
-  s.staff2.secretario.spec = null;
-  s.staff2.ojeador.spec = 'coordinador';
+  s.staff2.secretario.knowledge = [];
+  s.staff2.ojeador.knowledge = [STAFFTREE.legacyMap['ojeador.coordinador']];
   s.staff2.ojeador.attrs.organizacion.v = 90;
 });
 const abrirEmpleados = async () => {
@@ -348,7 +367,7 @@ if (await btnHireOj.count()) { await btnHireOj.click(); await page.waitForTimeou
 else errors.push('botón fichar ojeador no encontrado');
 await page.evaluate(() => {
   const o = PCF.league.state.staff2.ojeador;
-  if (o) { o.spec = 'coordinador'; o.attrs.organizacion.v = 90; }
+  if (o) { o.knowledge = [STAFFTREE.legacyMap['ojeador.coordinador']]; o.attrs.organizacion.v = 90; }
 });
 await reclickFichar();
 const recontratadoOj = await medirMercado();

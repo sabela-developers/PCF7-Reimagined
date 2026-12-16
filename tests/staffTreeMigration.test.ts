@@ -210,6 +210,44 @@ describe('migración al árbol — invariante effect-neutral (§E4)', () => {
     const r = window.STAFF.migrateTreeLegacy(S, ECON);
     expect(r.translated).toBe(0);
   });
+
+  it('normaliza el estado vivo contra el catálogo: nodeMigrations, ids muertos, duplicados y research', () => {
+    const T = window.STAFFTREE;
+    T.nodeMigrations['viejo.conocimiento'] = 'oje.red.evaluacion';
+    T.nodeMigrations['viejo.research'] = 'oje.red.promesas';
+    try {
+      const emp = window.STAFF.genEmployee('ojeador', 0.7);
+      emp.knowledge = ['oje.red.fundamentos', 'viejo.conocimiento', 'oje.red.fundamentos', 'fantasma.inexistente', 'viejo.conocimiento'];
+      emp.research = {
+        nodeId: 'viejo.research', totalWeeks: 6, leftWeeks: 4,
+        weeklyCost: 2, costTotal: 12, paid: 4, startedEv: 1, pausedByFunds: false
+      };
+      const sinDestino = window.STAFF.genEmployee('fisioterapeuta', 0.7);
+      sinDestino.knowledge = ['fisio.recuperacion.fundamentos'];
+      sinDestino.research = {
+        nodeId: 'nodo.extinto.sin.sustituto', totalWeeks: 5, leftWeeks: 3,
+        weeklyCost: 3, costTotal: 15, paid: 6, startedEv: 1, pausedByFunds: false
+      };
+      const { report } = migrar({ ojeador: emp, fisioterapeuta: sinDestino });
+      expect(report.translated).toBe(0); // no hay retraducción: esto es normalización de saves del árbol
+      expect(report.normalized).toBe(2);
+      expect(emp.knowledge).toEqual(['oje.red.fundamentos', 'oje.red.evaluacion']);
+      expect(emp.research.nodeId).toBe('oje.red.promesas');
+      expect(emp.research.paid).toBe(4); // contrato económico intacto
+      expect(report.nodesMigrated).toBe(2); // una entrada migrada y su duplicado retirado
+      expect(report.deadNodesRemoved).toBe(1);
+      expect(report.duplicateNodesRemoved).toBe(2);
+      expect(report.researchMigrated).toBe(1);
+      expect(sinDestino.research).toBeNull();
+      expect(report.researchRefundTotal).toBe(6);
+      const cancelada = sinDestino.history.find((h: any) => h.type === 'investigacion-cancelada');
+      expect(cancelada.amount).toBe(6);
+      expect(cancelada.detail).toContain('sin sustituto');
+    } finally {
+      delete T.nodeMigrations['viejo.conocimiento'];
+      delete T.nodeMigrations['viejo.research'];
+    }
+  });
 });
 
 describe('motor de investigación (§E2)', () => {

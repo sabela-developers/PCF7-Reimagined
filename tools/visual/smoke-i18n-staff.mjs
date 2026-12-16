@@ -32,6 +32,19 @@
    · las plantillas con huecos se resuelven interpoladas en los 7 idiomas:
      no queda ningún {name}/{role}/{n}/{y} sin rellenar y los roles '@' del
      catálogo staffdef flexionan dentro de la frase.
+   ADAPTADO F1.4 (2026-12-16): los cursos muertos (F1.2/F1.3) dejan de ser
+   positivos vivos — el recorrido ejercita ahora la INVESTIGACIÓN del árbol
+   de aprendizajes (botón Investigar, progreso con semana/invertidos/cuota,
+   nodos piloto con nombre y descripción, requisito de bloqueado, vacío
+   honesto sin plan y armado de cancelación en el idioma). Las filas de
+   cursos permanecen en el inventario estático porque los saves legados las
+   referencian en noticias/historial al migrar — son compat, no sistema vivo.
+   RETIRADO el bloque de la enfermería: desde el trasplante de la familia
+   unificada (commit ajeno 35c16ac, línea táctica) lesionados es la página
+   alipro.html en iframe, español duro sin una sola llamada a i18n — no hay
+   nada que verificar en it/fr/de hasta que esa línea internacionalice la
+   página (deuda documentada, no nuestra). Los positivos del cuerpo médico
+   en la pantalla de empleados (rol/attr/especialidad) siguen cubiertos.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -243,6 +256,40 @@ const LOTE = [
   'Scouting juvenil',
   // la lectura de potencial visible (mercado y filial, misma acepción)
   'Potencial {n}',
+  // ----- Empleados F1.3: árbol de aprendizajes — investigación en la ficha -----
+  'Investigar', 'semana {x} de {y}', '{n} invertidos', 'pausada por falta de fondos',
+  'sin plan de formación en este puesto', 'requiere {name}', 'requiere uno de: {lista}',
+  'fondos insuficientes', 'total', 'semana',
+  '¿Seguro? Se pierden los {n} invertidos — pulsa otra vez',
+  '¿Seguro? Se pierde el progreso — pulsa otra vez',
+  // nodos piloto (nombres) — «Recuperación articular» y «Evaluación de
+  // futbolistas» reutilizan filas ya inventariadas arriba, no se duplican
+  'Fundamentos de mercado', 'Investigación de mercado', 'Rastreo de desconocidos',
+  'Negociación de fichajes', 'Fundamentos de recuperación', 'Recuperación muscular',
+  'Rehabilitación de lesiones graves', 'Fundamentos de observación',
+  'Seguimiento de promesas', 'Mercados desconocidos',
+  // nodos piloto (descripciones cortas del catálogo)
+  'Método de trabajo para leer el mercado: los informes de jugadores salen más precisos.',
+  'Técnicas de obtención rápida de información: los informes afinan solos con las semanas.',
+  'Búsqueda sistemática fuera de los circuitos conocidos: aparecen jugadores que nadie sigue.',
+  'Preparación de operaciones con margen: mejores condiciones al cerrar fichajes.',
+  'Método de trabajo de recuperaciones: la vuelta de cualquier lesión se acorta.',
+  'Protocolos específicos para la familia muscular, la más común del día a día.',
+  'Protocolos específicos para la familia articular, la más delicada de la enfermería.',
+  'Trabajo avanzado de rehabilitación: las lesiones graves acortan su camino de vuelta.',
+  'Organización del trabajo de campo: la red de ojeadores cubre más mercado.',
+  'Criterio homogéneo de evaluación: las medias estimadas del mercado son más fiables.',
+  'Ojo entrenado para el jugador joven: más y mejores promesas llegan a la agenda.',
+  'Contactos fuera de los circuitos habituales: aparecen jugadores que nadie sigue.',
+  // noticias y asientos de la investigación (motor F1.2) y de la migración
+  '{name} comienza a investigar «{node}». El club destina {n} millones por semana a su formación.',
+  '{name} abandona la investigación «{node}». Lo invertido ({n} millones) no se recupera.',
+  'La investigación «{node}» de {name} se pausa por falta de fondos. El club no puede pagar la cuota semanal.',
+  'La investigación «{node}» de {name} se reanuda tras la pausa por falta de fondos.',
+  '{name} ha completado la investigación «{node}». Lo aprendido ya rinde en su trabajo diario.',
+  'Investigación: {node}',
+  'Compensación de formación: {name}', 'Compensación de investigación: {name}',
+  'El club reorganiza la formación de su estructura deportiva: la experiencia acumulada queda reconocida en el nuevo sistema de aprendizaje.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -270,6 +317,21 @@ const PLANTILLAS = {
   '{name} ha completado el curso «{course}». Lo aprendido ya rinde en su trabajo diario.': { name: 'X', course: '@Dirección deportiva' },
   '{name} ficha para la cantera del {u} procedente del {club} por {n} millones.': { name: 'X', u: 'Y', club: 'Z', n: 1.5 },
   'Potencial {n}': { n: '≈82' },
+  /* investigación del árbol (F1.3): progreso, requisitos con nodo '@'
+     flexionado, armado de cancelación, noticias y asientos */
+  'semana {x} de {y}': { x: 2, y: 5 },
+  '{n} invertidos': { n: '4,4' },
+  'requiere {name}': { name: '@Fundamentos de mercado' },
+  'requiere uno de: {lista}': { lista: 'A / B' },
+  '¿Seguro? Se pierden los {n} invertidos — pulsa otra vez': { n: '4,4' },
+  '{name} comienza a investigar «{node}». El club destina {n} millones por semana a su formación.': { name: 'X', node: '@Fundamentos de mercado', n: 2.2 },
+  '{name} abandona la investigación «{node}». Lo invertido ({n} millones) no se recupera.': { name: 'X', node: '@Fundamentos de mercado', n: 4.4 },
+  'La investigación «{node}» de {name} se pausa por falta de fondos. El club no puede pagar la cuota semanal.': { name: 'X', node: '@Fundamentos de mercado' },
+  'La investigación «{node}» de {name} se reanuda tras la pausa por falta de fondos.': { name: 'X', node: '@Fundamentos de mercado' },
+  '{name} ha completado la investigación «{node}». Lo aprendido ya rinde en su trabajo diario.': { name: 'X', node: '@Fundamentos de observación' },
+  'Investigación: {node}': { node: '@Fundamentos de recuperación' },
+  'Compensación de formación: {name}': { name: 'X' },
+  'Compensación de investigación: {name}': { name: 'X' },
 };
 
 const browser = await chromium.launch({ executablePath, headless: true });
@@ -317,10 +379,11 @@ const forzarEstado = () => page.evaluate(() => {
   if (st.medico && st.medico.attrs.seguimiento) st.medico.attrs.seguimiento.v = 99;
 });
 await forzarEstado();
-/* F2: un curso en curso durante todo el recorrido — la ficha muestra el
-   progreso traducido (semanas restantes) y el catálogo inscribible en cada
-   idioma. No se juegan jornadas en este harness: el curso no termina. */
-await page.evaluate(() => PCF.league.enrollCourse('secretario', 'investigacion_basica'));
+/* F1.3: una investigación en curso durante todo el recorrido — la ficha
+   muestra el progreso traducido (semana x de y, cuota, invertidos) y los
+   nodos disponibles/bloqueados en cada idioma. No se juegan jornadas en
+   este harness: la investigación no avanza ni termina. */
+await page.evaluate(() => PCF.league.startResearch('secretario', 'sec.mercado.fundamentos'));
 
 /* F3.1: el entrenador de porteros contratado una vez con especialidad
    determinista — su ficha ejercita en pantalla los positivos de la hornada
@@ -401,7 +464,7 @@ const direct = await page.evaluate(({ keys, plantillas }) => {
     const pendientes = [];
     for (const [k, p] of Object.entries(plantillas)) {
       const res = PCF.i18n.t(k, p);
-      if (/\{(name|role|n|y|u|club|course)\}/.test(res)) pendientes.push(k.slice(0, 50) + ' -> ' + res.slice(0, 60));
+      if (/\{(name|role|n|y|u|club|course|node|x|lista)\}/.test(res)) pendientes.push(k.slice(0, 50) + ' -> ' + res.slice(0, 60));
     }
     salida[lang] = [...PCF.i18n.missing];
     huecos[lang] = pendientes;
@@ -490,55 +553,61 @@ const FRAG = {
     dept: 'Direzione del club', despedir: 'Licenzia', jubila: 'va in pensione alla fine della prossima stagione',
     vacante: 'Posto vacante', coste: 'costo annuale', noticia: 'struttura sportiva', despido: 'licenziamento',
     medAttr: 'Monitoraggio',
-    cursoElite: "Formazione d'élite", inscribir: 'Iscrivi', semanas: 'settimane',
-    cursoActivo: 'Ricerca di base', restantes: 'settimane restanti',
+    investigar: 'Ricercare', semanas: 'settimane', progreso: 'settimana 1 di',
+    invertidos: 'investiti', sinPlan: 'nessun piano di formazione',
+    requiere: 'richiede', armado: 'clicca di nuovo', totalFrag: 'totale',
+    nodoOje: 'Fondamenti di osservazione', descOje: 'rete degli osservatori',
+    nodoFisio: 'Fondamenti di recupero',
     sinCrear: 'Posizione non creata', porteros: 'Allenatore dei portieri',
-    porAttr: 'Riflessi', porSpec: 'si allenano più in fretta', cursoPorteros: 'Scuola portieri',
+    porAttr: 'Riflessi', porSpec: 'si allenano più in fretta',
     fisio: 'Fisioterapista', fisioAttr: 'Riabilitazione', fisioSpec: 'Lesioni articolari',
-    fisioDesc: 'articolari guariscono', cursoFisio: 'Tecniche di riabilitazione',
-    notaEnf: 'accorciano le assenze',
+    fisioDesc: 'articolari guariscono',
     ojNac: 'Osservatore nazionale', ojAttr: 'Conoscenza', ojSpec: 'Categorie inferiori',
-    ojDesc: 'giovanili altrui', cursoOj: 'Scouting nazionale',
+    ojDesc: 'giovanili altrui',
     ojInt: 'Osservatore internazionale', ojIntAttr: 'Conoscenza internazionale', ojIntSpec: 'Europa',
-    ojIntDesc: 'campionati europei', cursoOjInt: 'Scouting internazionale',
+    ojIntDesc: 'campionati europei',
     ojJuv: 'Osservatore giovanile', ojJuvAttr: 'Proiezione', ojJuvSpec: 'Proiezione tecnica',
-    ojJuvDesc: 'mercato nazionale', cursoOjJuv: 'Scouting giovanile',
+    ojJuvDesc: 'mercato nazionale',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
     vacante: 'Poste vacant', coste: 'coût annuel', noticia: 'structure sportive', despido: 'licenciement',
     medAttr: 'Suivi médical',
-    cursoElite: "Formation d'élite", inscribir: 'Inscrire', semanas: 'semaines',
-    cursoActivo: 'Recherche de base', restantes: 'semaines restantes',
+    investigar: 'Rechercher', semanas: 'semaines', progreso: 'semaine 1 sur',
+    invertidos: 'investis', sinPlan: 'pas de plan de formation',
+    requiere: 'nécessite', armado: 'clique encore', totalFrag: 'total',
+    nodoOje: "Fondamentaux de l'observation", descOje: 'réseau de recruteurs',
+    nodoFisio: 'Fondamentaux de la récupération',
     sinCrear: 'Poste non créé', porteros: 'Entraîneur des gardiens',
-    porAttr: 'Réflexes', porSpec: "s'entraînent plus vite", cursoPorteros: 'École des gardiens',
+    porAttr: 'Réflexes', porSpec: "s'entraînent plus vite",
     fisio: 'Kinésithérapeute', fisioAttr: 'Rééducation', fisioSpec: 'Blessures articulaires',
-    fisioDesc: 'articulaires guérissent', cursoFisio: 'Techniques de rééducation',
-    notaEnf: 'raccourcissent les absences',
+    fisioDesc: 'articulaires guérissent',
     ojNac: 'Recruteur national', ojAttr: 'Connaissance', ojSpec: 'Catégories inférieures',
-    ojDesc: 'centres de formation adverses', cursoOj: 'Scouting national',
+    ojDesc: 'centres de formation adverses',
     ojInt: 'Recruteur international', ojIntAttr: 'Connaissance internationale', ojIntSpec: 'Europe',
-    ojIntDesc: 'championnats européens', cursoOjInt: 'Scouting international',
+    ojIntDesc: 'championnats européens',
     ojJuv: 'Recruteur junior', ojJuvAttr: 'Projection', ojJuvSpec: 'Projection technique',
-    ojJuvDesc: 'marché national', cursoOjJuv: 'Scouting junior',
+    ojJuvDesc: 'marché national',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
     vacante: 'Vakante Stelle', coste: 'Jahreskosten', noticia: 'sportliche Struktur', despido: 'Entlassung',
     medAttr: 'Nachsorge',
-    cursoElite: 'Elite-Ausbildung', inscribir: 'Einschreiben', semanas: 'Wochen',
-    cursoActivo: 'Grundlegende Recherche', restantes: 'Wochen verbleibend',
+    investigar: 'Erforschen', semanas: 'Wochen', progreso: 'Woche 1 von',
+    invertidos: 'investiert', sinPlan: 'kein Ausbildungsplan',
+    requiere: 'erfordert', armado: 'erneut klicken', totalFrag: 'gesamt',
+    nodoOje: 'Grundlagen der Beobachtung', descOje: 'Scoutnetz deckt mehr Markt',
+    nodoFisio: 'Grundlagen der Genesung',
     sinCrear: 'Position nicht geschaffen', porteros: 'Torwarttrainer',
-    porAttr: 'Reflexe', porSpec: 'trainieren mit seiner Methode schneller', cursoPorteros: 'Torwartschule',
+    porAttr: 'Reflexe', porSpec: 'trainieren mit seiner Methode schneller',
     fisio: 'Physiotherapeut', fisioAttr: 'Rehabilitation', fisioSpec: 'Gelenkverletzungen',
-    fisioDesc: 'Gelenkverletzungen heilen schneller', cursoFisio: 'Rehabilitationstechniken',
-    notaEnf: 'die Ausfälle ihrer Familie',
+    fisioDesc: 'Gelenkverletzungen heilen schneller',
     ojNac: 'Nationalscout', ojAttr: 'Kenntnis', ojSpec: 'Untere Ligen',
-    ojDesc: 'fremden Akademien', cursoOj: 'Nationales Scouting',
+    ojDesc: 'fremden Akademien',
     ojInt: 'Internationaler Scout', ojIntAttr: 'Internationale Kenntnis', ojIntSpec: 'Europa',
-    ojIntDesc: 'europäischen Ligen', cursoOjInt: 'Internationales Scouting',
+    ojIntDesc: 'europäischen Ligen',
     ojJuv: 'Jugendscout', ojJuvAttr: 'Projektion', ojJuvSpec: 'Technische Projektion',
-    ojJuvDesc: 'nationalen Markt', cursoOjJuv: 'Jugend-Scouting',
+    ojJuvDesc: 'nationalen Markt',
   },
 };
 
@@ -563,13 +632,20 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, frag.coste), `${lang}/empleados: no se ve «${frag.coste}» en la barra`);
   check(visibleIncludes(txt, frag.jubila), `${lang}/empleados: no se ve el aviso de jubilación «${frag.jubila}»`);
   check(visibleIncludes(txt, frag.medAttr), `${lang}/empleados: no se ve el atributo clínico «${frag.medAttr}» (homónimo)`);
-  /* F2: formación — curso de élite en el catálogo, botón de inscribir,
-     duración en semanas y el curso en curso con sus semanas restantes */
-  check(visibleIncludes(txt, frag.cursoElite), `${lang}/empleados: no se ve el curso «${frag.cursoElite}»`);
-  check(visibleIncludes(txt, frag.inscribir), `${lang}/empleados: no se ve el botón «${frag.inscribir}»`);
-  check(visibleIncludes(txt, frag.semanas), `${lang}/empleados: no se ven las duraciones en «${frag.semanas}»`);
-  check(visibleIncludes(txt, frag.cursoActivo), `${lang}/empleados: no se ve el curso en curso «${frag.cursoActivo}»`);
-  check(visibleIncludes(txt, frag.restantes), `${lang}/empleados: no se ven las «${frag.restantes}» del curso en curso`);
+  /* F1.3: la investigación del árbol — activa en el secretario con progreso
+     (semana x de y, invertidos), botón Investigar y presupuesto con duración
+     y total en los disponibles del ojeador/fisio, requisito en los bloqueados,
+     vacío honesto en los puestos sin árbol y nombres/descripciones de nodos */
+  check(visibleIncludes(txt, frag.investigar), `${lang}/empleados: no se ve el botón «${frag.investigar}»`);
+  check(visibleIncludes(txt, frag.progreso), `${lang}/empleados: no se ve el progreso «${frag.progreso}» de la investigación activa`);
+  check(visibleIncludes(txt, frag.invertidos), `${lang}/empleados: no se ven los «${frag.invertidos}» de la activa`);
+  check(visibleIncludes(txt, frag.semanas), `${lang}/empleados: no se ven las duraciones en «${frag.semanas}» del presupuesto`);
+  check(visibleIncludes(txt, frag.totalFrag), `${lang}/empleados: no se ve el «${frag.totalFrag}» del presupuesto`);
+  check(visibleIncludes(txt, frag.sinPlan), `${lang}/empleados: no se ve el vacío honesto «${frag.sinPlan}» en los puestos sin árbol`);
+  check(visibleIncludes(txt, frag.requiere), `${lang}/empleados: no se ve el requisito «${frag.requiere}» de los nodos bloqueados`);
+  check(visibleIncludes(txt, frag.nodoOje), `${lang}/empleados: no se ve el nodo piloto «${frag.nodoOje}»`);
+  check(visibleIncludes(txt, frag.descOje), `${lang}/empleados: no se ve la descripción del nodo «${frag.descOje}»`);
+  check(visibleIncludes(txt, frag.nodoFisio), `${lang}/empleados: no se ve el nodo piloto del fisio «${frag.nodoFisio}»`);
   /* F3.1: la bolsa de empleo — literal de puesto sin crear, ficha del
      entrenador de porteros contratado (rol, característica, descripción del
      efecto de su especialidad) y su curso nuevo en el catálogo */
@@ -577,65 +653,53 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, frag.porteros), `${lang}/empleados: no se ve el rol «${frag.porteros}»`);
   check(visibleIncludes(txt, frag.porAttr), `${lang}/empleados: no se ve la característica «${frag.porAttr}»`);
   check(visibleIncludes(txt, frag.porSpec), `${lang}/empleados: no se ve el efecto de la especialidad «${frag.porSpec}»`);
-  check(visibleIncludes(txt, frag.cursoPorteros), `${lang}/empleados: no se ve el curso nuevo «${frag.cursoPorteros}»`);
   /* F3.2: el cuerpo médico — rol, característica nueva, nombre y efecto de
      la especialidad del fisio contratado y su curso nuevo en la ficha */
   check(visibleIncludes(txt, frag.fisio), `${lang}/empleados: no se ve el rol «${frag.fisio}»`);
   check(visibleIncludes(txt, frag.fisioAttr), `${lang}/empleados: no se ve la característica «${frag.fisioAttr}»`);
   check(visibleIncludes(txt, frag.fisioSpec), `${lang}/empleados: no se ve la especialidad «${frag.fisioSpec}»`);
   check(visibleIncludes(txt, frag.fisioDesc), `${lang}/empleados: no se ve el efecto «${frag.fisioDesc}»`);
-  check(visibleIncludes(txt, frag.cursoFisio), `${lang}/empleados: no se ve el curso «${frag.cursoFisio}»`);
   /* F3.3: el scouting nacional — rol, característica nueva, nombre y efecto
      de la especialidad de inferiores del ojeador contratado y su curso */
   check(visibleIncludes(txt, frag.ojNac), `${lang}/empleados: no se ve el rol «${frag.ojNac}»`);
   check(visibleIncludes(txt, frag.ojAttr), `${lang}/empleados: no se ve la característica «${frag.ojAttr}»`);
   check(visibleIncludes(txt, frag.ojSpec), `${lang}/empleados: no se ve la especialidad «${frag.ojSpec}»`);
   check(visibleIncludes(txt, frag.ojDesc), `${lang}/empleados: no se ve el efecto «${frag.ojDesc}»`);
-  check(visibleIncludes(txt, frag.cursoOj), `${lang}/empleados: no se ve el curso «${frag.cursoOj}»`);
   /* F3.4: el scouting internacional — rol, característica nueva, nombre de
      la especialidad de región (fila geográfica reutilizada), efecto y curso */
   check(visibleIncludes(txt, frag.ojInt), `${lang}/empleados: no se ve el rol «${frag.ojInt}»`);
   check(visibleIncludes(txt, frag.ojIntAttr), `${lang}/empleados: no se ve la característica «${frag.ojIntAttr}»`);
   check(visibleIncludes(txt, frag.ojIntSpec), `${lang}/empleados: no se ve la especialidad «${frag.ojIntSpec}»`);
   check(visibleIncludes(txt, frag.ojIntDesc), `${lang}/empleados: no se ve el efecto «${frag.ojIntDesc}»`);
-  check(visibleIncludes(txt, frag.cursoOjInt), `${lang}/empleados: no se ve el curso «${frag.cursoOjInt}»`);
   /* F3.5: el scouting juvenil — rol, característica nueva, nombre y efecto
      de la especialidad de proyección de mercado y su curso nuevo */
   check(visibleIncludes(txt, frag.ojJuv), `${lang}/empleados: no se ve el rol «${frag.ojJuv}»`);
   check(visibleIncludes(txt, frag.ojJuvAttr), `${lang}/empleados: no se ve la característica «${frag.ojJuvAttr}»`);
   check(visibleIncludes(txt, frag.ojJuvSpec), `${lang}/empleados: no se ve la especialidad «${frag.ojJuvSpec}»`);
   check(visibleIncludes(txt, frag.ojJuvDesc), `${lang}/empleados: no se ve el efecto «${frag.ojJuvDesc}»`);
-  check(visibleIncludes(txt, frag.cursoOjJuv), `${lang}/empleados: no se ve el curso «${frag.cursoOjJuv}»`);
-  check(!/\{(name|role|n|y|course)\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
+  check(!/\{(name|role|n|y|course|node|x|lista)\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
   await page.screenshot({ path: `${outDir}/i18n-staff-${lang}.png` });
 
-  /* F3.2: la enfermería — la nota de la gramática del cuerpo médico y la
-     tarjeta del fisio contratado, traducidas en vivo. OJO deuda descubierta
-     de OTRA zona: las descripciones de FORMATION_INFO (alineación) nunca
-     tuvieron fila en T — son invisibles al extractor estático al pasar por
-     variable. No son de esta hornada: se aísla la medición entrando por
-     entrenamiento y limpiando antes de renderizar lesionados, para medir
-     solo el render de la enfermería. Queda anotada en PENDIENTE-PANTALLAS. */
-  await clearMissing();
-  await cerrarTodo();
-  await abrirModal('alineacion');
-  await page.locator('#screen [data-open="entrenamiento"]').first().click();
-  await page.waitForTimeout(700);
-  await clearMissing();
-  await page.locator('#screen [data-open="lesionados"]').first().click();
-  await page.waitForTimeout(800);
-  miss = await missingNow();
-  txt = await page.evaluate(() => document.querySelector('#screen')?.innerText || '');
-  const nMedic = await page.evaluate(() => document.querySelectorAll('.les__medic').length);
-  console.log(`  ${lang}/lesionados: fallback=${miss.length} tarjetas médicas=${nMedic}`);
-  check(miss.length === 0, `${lang}/lesionados: fallback español: ${miss.slice(0, 5).join(' | ')}`);
-  check(visibleIncludes(txt, frag.notaEnf), `${lang}/lesionados: no se ve la nota del cuerpo médico «${frag.notaEnf}»`);
-  check(nMedic === 1, `${lang}/lesionados: tarjeta del fisio contratado en enfermería: ${nMedic}`);
-  check(visibleIncludes(txt, frag.fisio), `${lang}/lesionados: no se ve el rol del fisio «${frag.fisio}» en la tarjeta`);
-  await cerrarTodo();
+  /* F1.3: el armado de la cancelación en el idioma — el primer clic no
+     cancela, solo nombra la pérdida; tras comprobarlo se reabre la ficha
+     (el re-render desarma) y la investigación sigue viva para el idioma
+     siguiente */
+  /* el data-arg es el ROL (la ranura del staffdef), no el id personal del
+     empleado — así lo monta la ficha y así lo consume el handler */
+  await page.locator('[data-action="cancel-research"][data-arg="secretario"]').first().click();
+  await page.waitForTimeout(500);
+  const txtArmado = await page.evaluate(() => {
+    const b = document.querySelector('[data-action="cancel-research"][data-arg="secretario"]');
+    return b ? b.textContent : '';
+  });
+  check(txtArmado.toLowerCase().includes(frag.armado.toLowerCase()),
+    `${lang}/empleados: el armado de cancelación no se lee en el idioma («${txtArmado}» sin «${frag.armado}»)`);
+  /* (el bloque de la enfermería se retiró en F1.4: lesionados es ahora la
+     página trasplantada alipro.html en iframe, español duro sin i18n —
+     deuda de la línea táctica, documentada en la cabecera del harness) */
 
   /* despedir al preparador: la vacante y el mercado de candidatos (la
-     pantalla de empleados se reabre: el bloque de la enfermería la cerró) */
+     pantalla de empleados se reabre tras el armado) */
   await abrirModal('empleados');
   await page.waitForTimeout(600);
   await clearMissing();
