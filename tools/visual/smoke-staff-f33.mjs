@@ -18,6 +18,12 @@
    regiones documentadas). Las especies domésticas y los beats del nacional
    no cambian: el nacional sigue sin revelar internacionales — esa es la
    ventana del especialista, verificada en smoke-staff-f34.
+   REPARADO 2026-12-17 (línea empleados-árbol): la cirugía del harness se
+   hace sobre KNOWLEDGE, no sobre spec — desde F1.2 el árbol gobierna los
+   efectos y spec solo vive como dato de migración. El nodo compat
+   `legacy.oj_nacional.<spec>` reproduce bit a bit el efecto del sistema
+   anterior (magnitud 1.0, scaling legacyAttr attr.v/100), así que las
+   expectativas numéricas originales se mantienen exactas.
    Uso: node tools/visual/smoke-staff-f33.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -70,8 +76,11 @@ await page.waitForTimeout(1200);
    durante el harness para medir solo al ojeador nacional */
 const mercado = await page.evaluate(() => {
   const D = PCF.DATA, s = PCF.league.state;
+  /* los efectos broad de F1.5 se anulan durante el harness para medir solo
+     al ojeador nacional: desde F1.2 la cirugía se hace sobre knowledge
+     (el árbol gobierna; vaciar knowledge equivale al neutro de antes) */
   for (const rol of ['ojeador', 'secretario']) {
-    if (s.staff2[rol]) { s.staff2[rol].spec = null; s.staff2[rol].spec2 = null; }
+    if (s.staff2[rol]) s.staff2[rol].knowledge = [];
   }
   const pool = (D.transfers || []).filter(t => t.scout);
   const species = {};
@@ -132,7 +141,9 @@ const beats = await page.evaluate(() => {
   const inferior = pool.find(t => t.scout === 'inferior');
   const veterano = pool.find(t => t.scout === 'veterano');
   const medir = (spec, attr, val) => {
-    emp.spec = spec;
+    /* el nodo compat de la especialidad reproduce bit a bit el fx anterior:
+       magnitud 1.0 escalando por legacyAttr (attr.v/100) — attr 90 = fx 0.9 */
+    emp.knowledge = [STAFFTREE.legacyMap['oj_nacional.' + spec]];
     for (const a of Object.values(emp.attrs)) a.v = 0;
     emp.attrs[attr].v = val;
     const vis = L.visibleTransfers().filter(t => t.scout);
@@ -184,21 +195,21 @@ const complementaria = await page.evaluate(() => {
   const L = PCF.league, D = PCF.DATA, s = L.state;
   const emp = s.staff2.oj_nacional;
   const inferior = (D.transfers || []).find(t => t.scout === 'inferior');
-  emp.spec = 'inferiores';
+  emp.knowledge = [STAFFTREE.legacyMap['oj_nacional.inferiores']];
   for (const a of Object.values(emp.attrs)) a.v = 0;
   emp.attrs.deteccion.v = 90; // beat 0.9 -> horquilla 0.4
   const soloBeat = L.scoutSpread(inferior);
-  /* la vía broad informes_precisos es del secretario (spec analista, attr
+  /* la vía broad informes_precisos es del secretario (ancla analista, attr
      analisis) con fuerza 0.5: combinación complementaria
      1-(1-0.9)(1-0.5)=0.95 -> horquilla 0.2, sin pasar de la exactitud */
   const sec = s.staff2.secretario;
-  const specAntes = sec ? sec.spec : null;
+  const knowledgeAntes = sec ? sec.knowledge : null;
   if (sec) {
-    sec.spec = 'analista';
+    sec.knowledge = [STAFFTREE.legacyMap['secretario.analista']];
     sec.attrs.analisis.v = 50;
   }
   const conBroad = L.scoutSpread(inferior);
-  if (sec) sec.spec = specAntes;
+  if (sec) sec.knowledge = knowledgeAntes;
   return { soloBeat, conBroad, haySec: !!sec };
 });
 check(Math.abs(complementaria.soloBeat - 0.4) < 0.01, `beat solo: horquilla ${complementaria.soloBeat}`);
@@ -211,7 +222,7 @@ console.log(`complementaria: beat solo ${complementaria.soloBeat} -> con broad $
    lo que queda oculto */
 await page.evaluate(() => {
   const emp = PCF.league.state.staff2.oj_nacional;
-  emp.spec = 'inferiores';
+  emp.knowledge = [STAFFTREE.legacyMap['oj_nacional.inferiores']];
   for (const a of Object.values(emp.attrs)) a.v = 0;
   emp.attrs.deteccion.v = 90;
 });

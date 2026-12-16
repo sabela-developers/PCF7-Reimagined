@@ -144,15 +144,30 @@
   const legacyMap = {};
   const nodeMigrations = {};
 
+  /* Declaración de rama. `role` es el hogar natural de la rama (su plaza
+     principal — dato de validador y de lectura); `roles`, opcional, es la
+     lista completa de plazas que la comparten (F3.2: la matriz C4 decide
+     que los cuatro puestos de ojeo — el jefe y los tres especializados —
+     comparten UN árbol base como plazas adicionales del mismo oficio, no
+     puestos aislados). La rama se registra en la lista de cada plaza en
+     orden de declaración; la «afinidad de rama distinta» de la matriz NO
+     es una mecánica nueva: emerge sola porque cada plaza tiene
+     características innatas distintas y quien investiga fuera de su fuerte
+     escala neutro (sin la característica no hay modulación ni colchón de
+     calidad — la misma regla de siempre aplicada a profesionales
+     distintos). */
   function defBranch(b) {
-    branches[b.id] = { id: b.id, role: b.role, name: b.name, nodes: b.nodes.map(n => n.id) };
+    const plazas = (b.roles && b.roles.length ? b.roles : [b.role]).slice();
+    branches[b.id] = { id: b.id, role: b.role, roles: plazas.slice(), name: b.name, nodes: b.nodes.map(n => n.id) };
     b.nodes.forEach(n => {
       nodes[n.id] = Object.assign({
         requires: { all: [], any: [] }, exclusiveGroup: null, exclusiveScope: null,
         synergyWith: [], hidden: null, unlocks: [], legacy: false
       }, n, { branch: b.id, role: b.role });
     });
-    (roles[b.role] = roles[b.role] || { branches: [] }).branches.push(b.id);
+    plazas.forEach(rid => {
+      (roles[rid] = roles[rid] || { branches: [] }).branches.push(b.id);
+    });
   }
 
   /* ---------- roles piloto de F1: fundamentos investigables ----------
@@ -293,8 +308,31 @@
     ]
   });
 
+  /* ---------- F3.2: el árbol real del ojeo, compartido por las cuatro
+     plazas (matriz C4 de docs/PENDIENTE-EMPLEADOS) ----------
+     El jefe de ojeadores y los tres especializados (nacional/internacional/
+     juvenil) comparten UN árbol base — plazas adicionales del mismo oficio,
+     no puestos aislados. Lo que los diferencia nace fuera del catálogo: el
+     ancla de nacimiento (cada especialidad legada cubre su beat desde el
+     alta) y las características innatas de cada plaza, que hacen que cada
+     profesional sea fuerte investigando unas ramas y neutro en otras.
+     Regla de oro intacta: todos los efectos alimentan claves YA cableadas
+     del pipeline F1.5-F3.5 (visibleTransfers/scoutSpread/potRead*) — el más
+     rico del sistema, no hizo falta ni un consumidor nuevo. Las ramas del
+     doc 05 §2 que quedan FUERA (honestidad antes que catálogo inflado):
+     observación técnica/física/táctica por separado — el mercado no
+     transporta atributos parciales, solo media y potencial — y evaluación
+     de encaje — no existe mecánica de encaje al estilo/rol que la consuma.
+     Las escala coste/duración es la del doc 09 ya aplicada en F3.1:
+     fundamentos 6-8 semanas, intermedios 12, avanzados 20-22 — y el camino
+     completo es multi-temporada porque solo hay una investigación activa
+     por empleado. Las magnitudes escalan sobre la MISMA característica que
+     alimentaba la especialidad legada de cada beat (FX_ATTR): quien nació
+     para un territorio es también quien mejor lo investiga. */
+  const PLAZAS_OJEO = ['ojeador', 'oj_nacional', 'oj_internacional', 'oj_juvenil'];
+
   defBranch({
-    id: 'oje.red', role: 'ojeador', name: 'Red de observación',
+    id: 'oje.red', role: 'ojeador', roles: PLAZAS_OJEO, name: 'Red de observación',
     nodes: [
       { id: 'oje.red.fundamentos', name: 'Fundamentos de observación', tier: 'fundamentos',
         desc: 'Organización del trabajo de campo: la red de ojeadores cubre más mercado.',
@@ -314,7 +352,169 @@
         desc: 'Contactos fuera de los circuitos habituales: aparecen jugadores que nadie sigue.',
         cost: 16, durationWeeks: 8, affinityAttr: 'deteccion',
         requires: { all: [], any: ['oje.red.evaluacion', 'oje.red.promesas'] },
-        effects: [{ key: 'mercado_raro', magnitude: 0.5, scaling: 'quality', scalingAttr: 'deteccion' }] }
+        effects: [{ key: 'mercado_raro', magnitude: 0.5, scaling: 'quality', scalingAttr: 'deteccion' }] },
+      /* profundidad F3.2 sobre las mismas claves broad — el máximo manda,
+         el consumidor no se mueve: la red generalista cubre más mercado
+         doméstico, nunca por encima de su tope */
+      { id: 'oje.red.coordinacion', name: 'Coordinación de la red', tier: 'intermedio',
+        desc: 'Territorios repartidos y criterios compartidos: la red de observación cubre mucho más mercado.',
+        cost: 20, durationWeeks: 12, affinityAttr: 'organizacion',
+        requires: { all: ['oje.red.fundamentos'], any: [] },
+        effects: [{ key: 'red_eficiente', magnitude: 0.7, scaling: 'quality', scalingAttr: 'organizacion' }] },
+      { id: 'oje.red.direccion', name: 'Dirección de la observación', tier: 'avanzado',
+        desc: 'La red trabaja como un solo ojo: la cobertura del mercado doméstico roza el techo posible.',
+        cost: 38, durationWeeks: 20, affinityAttr: 'planificacion',
+        requires: { all: ['oje.red.coordinacion'], any: ['oje.red.evaluacion', 'oje.red.desconocidos'] },
+        effects: [{ key: 'red_eficiente', magnitude: 0.85, scaling: 'quality', scalingAttr: 'planificacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'oje.analisis', role: 'ojeador', roles: PLAZAS_OJEO, name: 'Análisis y evaluación',
+    nodes: [
+      { id: 'oje.analisis.metodologia', name: 'Metodología de evaluación', tier: 'intermedio',
+        desc: 'Plantillas de informe y métricas por posición: las medias estimadas del mercado son mucho más fiables.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'evaluacion',
+        requires: { all: ['oje.red.evaluacion'], any: [] },
+        effects: [{ key: 'medias_precisas', magnitude: 0.7, scaling: 'quality', scalingAttr: 'evaluacion' }] },
+      { id: 'oje.analisis.contexto', name: 'Contexto competitivo', tier: 'avanzado',
+        desc: 'Comparación ajustada al nivel de cada competición: la horquilla de las medias queda casi cerrada.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'evaluacion',
+        requires: { all: ['oje.analisis.metodologia'], any: [] },
+        effects: [{ key: 'medias_precisas', magnitude: 0.85, scaling: 'quality', scalingAttr: 'evaluacion' }] }
+    ]
+  });
+
+  /* Seguimiento continuado (familia 9 del doc 05 §2): los informes
+     periódicos y la comparación histórica alimentan la MISMA clave que la
+     investigación de mercado del secretario — el consumidor la aplica como
+     cierre de la horquilla con el paso de las semanas. No se apila con la
+     del secretario (manda el máximo): son dos caminos profesionales al
+     mismo oficio, y el del ojeo llega más hondo porque el seguimiento de
+     jugadores ES su trabajo diario. */
+  defBranch({
+    id: 'oje.seguimiento', role: 'oj_internacional', roles: PLAZAS_OJEO, name: 'Seguimiento continuado',
+    nodes: [
+      { id: 'oje.seguimiento.periodicos', name: 'Informes periódicos', tier: 'fundamentos',
+        desc: 'Revisitas sistemáticas a los jugadores seguidos: la estimación del mercado afina sola con las semanas.',
+        cost: 14, durationWeeks: 7, affinityAttr: 'investigacion',
+        effects: [{ key: 'informes_rapidos', magnitude: 0.5, scaling: 'quality', scalingAttr: 'investigacion' }] },
+      { id: 'oje.seguimiento.evolucion', name: 'Seguimiento de evolución', tier: 'intermedio',
+        desc: 'La curva de cada jugador se compara consigo misma: la información del mercado llega mucho antes.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'investigacion',
+        requires: { all: ['oje.seguimiento.periodicos'], any: [] },
+        effects: [{ key: 'informes_rapidos', magnitude: 0.7, scaling: 'quality', scalingAttr: 'investigacion' }] },
+      { id: 'oje.seguimiento.historico', name: 'Archivo histórico de seguimiento', tier: 'avanzado',
+        desc: 'Años de informes cruzados: casi ninguna progresión del mercado se escapa al archivo.',
+        cost: 38, durationWeeks: 20, affinityAttr: 'investigacion',
+        requires: { all: ['oje.seguimiento.evolucion'], any: [] },
+        effects: [{ key: 'informes_rapidos', magnitude: 0.85, scaling: 'quality', scalingAttr: 'investigacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'oje.potencial', role: 'oj_juvenil', roles: PLAZAS_OJEO, name: 'Potencial y proyección',
+    nodes: [
+      { id: 'oje.potencial.deteccion', name: 'Detección de perlas', tier: 'fundamentos',
+        desc: 'Los campos de categorías inferiores se peinan con método: aparecen los jóvenes que nadie conoce.',
+        cost: 16, durationWeeks: 8, affinityAttr: 'deteccion',
+        effects: [{ key: 'cantera_desconocidos', magnitude: 0.55, scaling: 'quality', scalingAttr: 'deteccion' }] },
+      { id: 'oje.potencial.proyeccion', name: 'Proyección de jóvenes', tier: 'fundamentos',
+        desc: 'Lectura del techo y no solo del presente: el potencial de los jóvenes del mercado empieza a estimarse.',
+        cost: 14, durationWeeks: 7, affinityAttr: 'proyeccion',
+        requires: { all: ['oje.potencial.deteccion'], any: [] },
+        effects: [{ key: 'potencial_mercado', magnitude: 0.5, scaling: 'quality', scalingAttr: 'proyeccion' }] },
+      { id: 'oje.potencial.margen', name: 'Margen de mejora', tier: 'intermedio',
+        desc: 'Cuánto puede crecer cada joven y en qué le queda camino: la estimación del techo del mercado se afina.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'proyeccion',
+        requires: { all: ['oje.potencial.proyeccion'], any: [] },
+        effects: [{ key: 'potencial_mercado', magnitude: 0.7, scaling: 'quality', scalingAttr: 'proyeccion' }] },
+      { id: 'oje.potencial.lectura_filial', name: 'Lectura de la cantera propia', tier: 'intermedio',
+        desc: 'Las perlas del filial se ven entrenar cada semana: su techo se estima con mucha más precisión.',
+        cost: 20, durationWeeks: 12, affinityAttr: 'evaluacion_potencial',
+        requires: { all: ['oje.potencial.proyeccion'], any: [] },
+        effects: [{ key: 'potencial_preciso', magnitude: 0.65, scaling: 'quality', scalingAttr: 'evaluacion_potencial' }] },
+      { id: 'oje.potencial.incertidumbre', name: 'Incertidumbre de proyección', tier: 'avanzado',
+        desc: 'El futuro engaña menos: la horquilla del potencial, en el mercado y en el filial, queda casi cerrada.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'proyeccion',
+        requires: { all: ['oje.potencial.margen', 'oje.potencial.lectura_filial'], any: [] },
+        effects: [
+          { key: 'potencial_mercado', magnitude: 0.85, scaling: 'quality', scalingAttr: 'proyeccion' },
+          { key: 'potencial_preciso', magnitude: 0.85, scaling: 'quality', scalingAttr: 'evaluacion_potencial' }
+        ] }
+    ]
+  });
+
+  /* Las dos ramas territoriales: cada especie/región es un fundamentos
+     independiente (cobertura de su beat por cuota propia y cierre de la
+     horquilla en su territorio — la clave sc_* hace las dos cosas en el
+     consumidor desde F3.3/F3.4) y el dominio completo es el avanzado
+     multi-efecto que exige las cuatro piezas — el camino entero de una
+     territorial son ~54 semanas de investigación, más de una temporada de
+     liga solo para esa rama. Quien nació con el beat ya lo cubre: la
+     investigación es para ampliar territorio o para profundizar por
+     encima del oficio de nacimiento. */
+  defBranch({
+    id: 'oje.nacional', role: 'oj_nacional', roles: PLAZAS_OJEO, name: 'Mercado nacional',
+    nodes: [
+      { id: 'oje.nacional.primera', name: 'Conocimiento de Primera', tier: 'fundamentos',
+        desc: 'La primera categoría del país, campo a campo: su talento oculto sale en la agenda y los informes de la liga afinan.',
+        cost: 16, durationWeeks: 8, affinityAttr: 'conocimiento',
+        effects: [{ key: 'sc_primera', magnitude: 0.55, scaling: 'quality', scalingAttr: 'conocimiento' }] },
+      { id: 'oje.nacional.inferiores', name: 'Conocimiento de inferiores', tier: 'fundamentos',
+        desc: 'Las categorías inferiores nacionales no tienen secretos: sus juveniles aparecen en la agenda y los informes afinan.',
+        cost: 16, durationWeeks: 8, affinityAttr: 'deteccion',
+        effects: [{ key: 'sc_inferiores', magnitude: 0.55, scaling: 'quality', scalingAttr: 'deteccion' }] },
+      { id: 'oje.nacional.promesas', name: 'Radar de promesas nacionales', tier: 'fundamentos',
+        desc: 'Las promesas del fútbol nacional se detectan antes que nadie y se leen con menos niebla.',
+        cost: 16, durationWeeks: 8, affinityAttr: 'evaluacion_potencial',
+        effects: [{ key: 'sc_promesas', magnitude: 0.55, scaling: 'quality', scalingAttr: 'evaluacion_potencial' }] },
+      { id: 'oje.nacional.veteranos', name: 'Ojo para veteranos', tier: 'fundamentos',
+        desc: 'Las oportunidades veteranas del país se encuentran antes y se evalúan con criterio.',
+        cost: 16, durationWeeks: 8, affinityAttr: 'evaluacion_tecnica',
+        effects: [{ key: 'sc_veteranos', magnitude: 0.55, scaling: 'quality', scalingAttr: 'evaluacion_tecnica' }] },
+      { id: 'oje.nacional.dominio', name: 'Dominio del fútbol nacional', tier: 'avanzado',
+        desc: 'Todas las categorías del país peinadas a fondo: la cobertura nacional roza el techo y los informes casi no mienten.',
+        cost: 44, durationWeeks: 22, affinityAttr: 'conocimiento',
+        requires: { all: ['oje.nacional.primera', 'oje.nacional.inferiores', 'oje.nacional.promesas', 'oje.nacional.veteranos'], any: [] },
+        effects: [
+          { key: 'sc_primera', magnitude: 0.85, scaling: 'quality', scalingAttr: 'conocimiento' },
+          { key: 'sc_inferiores', magnitude: 0.85, scaling: 'quality', scalingAttr: 'deteccion' },
+          { key: 'sc_promesas', magnitude: 0.85, scaling: 'quality', scalingAttr: 'evaluacion_potencial' },
+          { key: 'sc_veteranos', magnitude: 0.85, scaling: 'quality', scalingAttr: 'evaluacion_tecnica' }
+        ] }
+    ]
+  });
+
+  defBranch({
+    id: 'oje.internacional', role: 'oj_internacional', roles: PLAZAS_OJEO, name: 'Mercado internacional',
+    nodes: [
+      { id: 'oje.internacional.europa', name: 'Mercado europeo', tier: 'fundamentos',
+        desc: 'Las ligas europeas se siguen de cerca: su talento aparece en la agenda y los informes de ese mercado afinan.',
+        cost: 16, durationWeeks: 8, affinityAttr: 'conocimiento_int',
+        effects: [{ key: 'sc_europa', magnitude: 0.55, scaling: 'quality', scalingAttr: 'conocimiento_int' }] },
+      { id: 'oje.internacional.sudamerica', name: 'Mercado sudamericano', tier: 'fundamentos',
+        desc: 'La red de contactos cruza el charco: el talento sudamericano aparece en la agenda y se lee con menos niebla.',
+        cost: 16, durationWeeks: 8, affinityAttr: 'oportunidades',
+        effects: [{ key: 'sc_sudamerica', magnitude: 0.55, scaling: 'quality', scalingAttr: 'oportunidades' }] },
+      { id: 'oje.internacional.africa', name: 'Mercado africano', tier: 'fundamentos',
+        desc: 'Los campos de África entran en el mapa del club: su talento aparece en la agenda y los informes afinan.',
+        cost: 16, durationWeeks: 8, affinityAttr: 'investigacion',
+        effects: [{ key: 'sc_africa', magnitude: 0.55, scaling: 'quality', scalingAttr: 'investigacion' }] },
+      { id: 'oje.internacional.asia', name: 'Mercado asiático y otros', tier: 'fundamentos',
+        desc: 'Asia y los mercados lejanos dejan de ser terra incognita: aparece su talento y afinan los informes.',
+        cost: 16, durationWeeks: 8, affinityAttr: 'evaluacion',
+        effects: [{ key: 'sc_asia', magnitude: 0.55, scaling: 'quality', scalingAttr: 'evaluacion' }] },
+      { id: 'oje.internacional.red_global', name: 'Red global de observación', tier: 'avanzado',
+        desc: 'Contactos permanentes en todos los continentes: la cobertura internacional roza el techo posible.',
+        cost: 44, durationWeeks: 22, affinityAttr: 'conocimiento_int',
+        requires: { all: ['oje.internacional.europa', 'oje.internacional.sudamerica', 'oje.internacional.africa', 'oje.internacional.asia'], any: [] },
+        effects: [
+          { key: 'sc_europa', magnitude: 0.85, scaling: 'quality', scalingAttr: 'conocimiento_int' },
+          { key: 'sc_sudamerica', magnitude: 0.85, scaling: 'quality', scalingAttr: 'oportunidades' },
+          { key: 'sc_africa', magnitude: 0.85, scaling: 'quality', scalingAttr: 'investigacion' },
+          { key: 'sc_asia', magnitude: 0.85, scaling: 'quality', scalingAttr: 'evaluacion' }
+        ] }
     ]
   });
 
@@ -381,6 +581,12 @@
 
     for (const [bid, b] of Object.entries(branches)) {
       if (!roleDef(b.role)) e('rama ' + bid + ': rol desconocido ' + b.role);
+      (b.roles || []).forEach(rid => {
+        if (!roleDef(rid)) e('rama ' + bid + ': plaza compartida desconocida ' + rid);
+        if (rid !== b.role && roles[rid] && roles[rid].branches.indexOf(bid) < 0) {
+          e('rama ' + bid + ': la plaza ' + rid + ' no la tiene registrada');
+        }
+      });
       if (!b.nodes.length) e('rama ' + bid + ': sin nodos');
       for (const nid of b.nodes) {
         if (!nodes[nid]) e('rama ' + bid + ': nodo inexistente ' + nid);
@@ -390,6 +596,9 @@
     for (const [rid, r] of Object.entries(roles)) {
       if (!r.branches.length) e('rol ' + rid + ': sin ramas');
       for (const bid of r.branches) if (!branches[bid]) e('rol ' + rid + ': rama inexistente ' + bid);
+      /* una rama nunca se repite en la lista de una plaza (la compartición
+         se declara una sola vez en la rama) */
+      if (r.branches.length !== new Set(r.branches).size) e('rol ' + rid + ': ramas repetidas en su lista');
     }
 
     for (const [nid, n] of Object.entries(nodes)) {
@@ -402,9 +611,22 @@
       } else if (n.branch !== null) {
         e(nid + ': nodo compat con rama (los compat no cuelgan del árbol real)');
       }
-      const attrs = roleDef(n.role) ? roleDef(n.role).attrs : [];
+      /* características válidas para afinidad/escalado: en una rama
+         compartida la unión de las de TODAS las plazas que la comparten
+         (cada profesional modula con las suyas — quien no la tiene va
+         neutro, nunca es error); en nodo compat o rama simple, las de su
+         propio rol como siempre */
+      let attrs = roleDef(n.role) ? roleDef(n.role).attrs : [];
+      const br = n.branch && branches[n.branch];
+      if (!n.legacy && br && br.roles) {
+        const union = {};
+        br.roles.forEach(rid => {
+          (roleDef(rid) ? roleDef(rid).attrs : []).forEach(a => { union[a] = true; });
+        });
+        attrs = Object.keys(union);
+      }
       if (n.affinityAttr && attrs.indexOf(n.affinityAttr) < 0) {
-        e(nid + ': affinityAttr ' + n.affinityAttr + ' no es característica del rol ' + n.role);
+        e(nid + ': affinityAttr ' + n.affinityAttr + ' no es característica del rol ' + n.role + ' ni de ninguna plaza de su rama');
       }
       const reqs = (n.requires && n.requires.all || []).concat(n.requires && n.requires.any || []);
       for (const r2 of reqs) if (!nodes[r2]) e(nid + ': requisito inexistente ' + r2);

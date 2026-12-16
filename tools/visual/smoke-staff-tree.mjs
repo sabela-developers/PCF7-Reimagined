@@ -19,6 +19,19 @@
    Determinista por cirugía salvo en el avance de semanas, que usa la
    simulación real de jornada (playNext) — las cuotas de investigación no
    dependen del azar del partido.
+   EXTENDIDO F3.2 árbol (2026-12-17): sección L — el árbol real del ojeo
+   COMPARTIDO por las cuatro plazas (matriz C4): catálogo idéntico de 26
+   nodos en las mismas 6 ramas vía nodesForRole, ficha del especialista con
+   el árbol entero del oficio (ramas ajenas incluidas) y el dominio
+   multi-pieza bloqueado nombrando requisito, afinidad/neutralidad emergente
+   medida en researchQuote real (el mismo nodo cuesta distinto según la
+   plaza, el neutro paga el catálogo exacto), investigación real completada
+   por jornadas con el beat territorial medido por cuota exacta en
+   visibleTransfers y horquilla cerrada solo en su territorio,
+   anti-apilamiento §G2 por máximo en la familia territorial, lectura de
+   potencial en los dos consumidores disjuntos (potReadEntry/potReadYouth)
+   investigada por el NACIONAL en rama hogar del juvenil — la prueba de
+   fuego de la compartición — y principio 4 intacto al despedir.
    EXTENDIDO F3.1 árbol (2026-12-16): sección K — el árbol real del
    secretario técnico con sus consumidores cableados. Requisitos all/any
    reales (bloqueo/desbloqueo en stateOf y en UI), camino encadenado
@@ -547,10 +560,15 @@ const preMigracion = await page.evaluate(() => {
     delete emp.knowledge; delete emp.research; delete emp.exclusiveChoices;
     delete emp.history; delete emp.legacy;
   };
-  /* secretario legado: analista nivel 8, élite a medias + curso completado */
+  /* secretario legado: analista nivel 8, élite a medias + curso completado.
+     analisis fijado ALTO: la escalera reconoce fundamentos solo cuando el
+     ancla domina su contribución (guarda estricta de magnitudes, contrato
+     pineado en staffTreeMigration) — con attrs aleatorios la aserción del
+     reconocimiento sería una lotería, no una verificación */
   const sec = s.staff2.secretario;
   despojar(sec);
   sec.spec = 'analista'; sec.spec2 = null; sec.level = 8;
+  if (sec.attrs && sec.attrs.analisis) sec.attrs.analisis.v = 70;
   sec.courses = [
     { id: 'formacion_elite', left: 12, total: 24, done: false },
     { id: 'investigacion_basica', left: 0, total: 2, done: true },
@@ -1145,6 +1163,367 @@ check(precision.prof.spread < precision.fund.spread && precision.fund.spread < p
 check(precision.prof.rapidoRed > 0 && precision.prof.rapido === 0,
   `K4) informes_rapidos pertenece a su propia clave (red de informadores la enciende sola): ${precision.prof.rapidoRed}`);
 console.log(`K4) informes con profundidad real: horquilla ${precision.sin.spread.toFixed(2)} → ${precision.fund.spread.toFixed(2)} → ${precision.prof.spread.toFixed(2)}; claves independientes sin cruzarse`);
+
+/* ========== L) EL ÁRBOL REAL DEL OJEO COMPARTIDO (F3.2) ==========
+   La matriz C4 jugable: el jefe de ojeadores y los tres especializados
+   comparten UN árbol base como plazas adicionales del mismo oficio.
+   · catálogo compartido en página viva: las cuatro plazas ven los mismos
+     26 nodos en las mismas 6 ramas (nodesForRole idéntico);
+   · la UI del especialista muestra el árbol entero de su oficio — ramas
+     ajenas incluidas — con el avanzado multi-pieza bloqueado nombrando el
+     requisito que falta;
+   · afinidad/neutralidad emergente medida en researchQuote real: cada
+     profesional modula solo donde tiene la característica innata y va
+     neutro en el territorio de los demás (sin mecánica nueva — la misma
+     regla de siempre sobre plazas distintas);
+   · camino de investigación REAL completado por jornadas con el beat
+     territorial medido en su consumidor (visibleTransfers por cuota exacta
+     y scoutSpread cerrando la horquilla del territorio);
+   · anti-apilamiento §G2 por máximo en la familia territorial (pieza +
+     dominio jamás se suman) y lectura de potencial cerrando su horquilla
+     en potReadEntry/potReadYouth con la profundidad;
+   · el efecto muere con el empleado (principio 4): despedir apaga el beat. */
+console.log('\nL) árbol real del ojeo compartido (F3.2)');
+
+/* L0) catálogo compartido en página viva + aislamiento de medición: como en
+   f33/f34, los broad del secretario/ojeador se vacían para que la única
+   cobertura viva sea la del especialista que se mide. El secretario ya no
+   necesita su profundidad: K la midió entera. */
+const l0 = await page.evaluate(() => {
+  const s = PCF.league.state;
+  for (const rol of ['ojeador', 'secretario']) {
+    if (s.staff2[rol]) { s.staff2[rol].knowledge = []; s.staff2[rol].research = null; }
+  }
+  const ids = r => STAFF.nodesForRole(r).map(n => n.id);
+  const ref = ids('ojeador');
+  return {
+    ref,
+    iguales: ['oj_nacional', 'oj_internacional', 'oj_juvenil'].every(r => JSON.stringify(ids(r)) === JSON.stringify(ref)),
+    ramas: ['ojeador', 'oj_nacional', 'oj_internacional', 'oj_juvenil'].map(r => (STAFFTREE.roles[r] || { branches: [] }).branches.join(',')),
+    visibles: PCF.league.visibleTransfers().filter(t => t.scout).length,
+  };
+});
+check(l0.ref.length === 26, `L0) el árbol del ojeo debería tener 26 nodos investigables: ${l0.ref.length}`);
+check(l0.iguales, 'L0) las cuatro plazas no ven exactamente el mismo árbol (nodesForRole)');
+check(new Set(l0.ramas).size === 1 && l0.ramas[0].split(',').length === 6,
+  `L0) las cuatro plazas no registran las mismas 6 ramas: ${JSON.stringify(l0.ramas)}`);
+check(l0.visibles === 0, `L0) la bolsa debería quedar oculta tras aislar broad: ${l0.visibles} visibles`);
+console.log(`L0) catálogo compartido vivo: 26 nodos × 4 plazas en las mismas 6 ramas — ${l0.ramas[0]}`);
+
+/* L1) contratación del ojeador nacional: nace con el ancla de su
+   especialidad (un solo nodo legacy en knowledge, el árbol por investigar)
+   y su ficha muestra el árbol entero del oficio — las ramas ajenas
+   incluidas, con el dominio bloqueado nombrando la pieza que falta. */
+await page.evaluate(() => { PCF.league.state.money = 4000; });
+const l1 = await page.evaluate(() => {
+  const L = PCF.league;
+  const ok = L.hireStaff('oj_nacional', 0);
+  const emp = L.state.staff2.oj_nacional;
+  return {
+    ok,
+    nombre: emp && emp.name,
+    knowledge: emp ? emp.knowledge.slice() : [],
+    anclasLegacy: emp ? emp.knowledge.filter(k => k.indexOf('legacy.') === 0).length : 0,
+    investigables: emp ? emp.knowledge.filter(k => k.indexOf('legacy.') !== 0).length : 0,
+  };
+});
+check(l1.ok && l1.nombre, 'L1) no se pudo contratar al ojeador nacional');
+check(l1.anclasLegacy === 1 && l1.investigables === 0,
+  `L1) el especialista debería nacer con exactamente su ancla legacy y el árbol virgen: ${JSON.stringify(l1.knowledge)}`);
+/* la ficha real del especialista por la vía UI */
+for (let i = 0; i < 4; i++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen');
+    const md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
+await page.locator('[data-open="empleados"]:visible').first().click();
+await page.waitForTimeout(900);
+await page.locator('.empcard[data-role="oj_nacional"] [data-open="empleado"]').first().click();
+await page.waitForTimeout(700);
+const uiOjeo = await page.evaluate(() => {
+  const body = document.querySelector('#modal-body');
+  if (!body) return null;
+  const txt = body.innerText;
+  const fila = sel => {
+    const el = body.querySelector(sel);
+    return el ? el.textContent : '';
+  };
+  return {
+    txt,
+    disponibles: body.querySelectorAll('.empinv:not(.empinv--blocked):not(.empinv--active)').length,
+    bloqueados: body.querySelectorAll('.empinv--blocked').length,
+    europa: /Mercado europeo/.test(txt),
+    potencial: /Proyección de jóvenes/.test(txt),
+    dominioTxt: fila('.empinv--blocked[data-node="oje.nacional.dominio"]'),
+    primeraTxt: fila('.empinv[data-node="oje.nacional.primera"]'),
+    seguimientoVisible: /Informes periódicos/.test(txt),
+  };
+});
+check(uiOjeo && uiOjeo.europa,
+  'L1) la ficha del nacional no muestra la rama internacional del árbol compartido (Mercado europeo)');
+check(uiOjeo && uiOjeo.potencial && uiOjeo.seguimientoVisible,
+  'L1) la ficha del nacional no muestra las ramas de potencial/seguimiento del árbol compartido');
+check(uiOjeo && uiOjeo.dominioTxt.includes('requiere') && uiOjeo.dominioTxt.includes('Conocimiento de Primera'),
+  `L1) el dominio bloqueado no nombra la pieza que falta: «${uiOjeo && uiOjeo.dominioTxt.slice(0, 110)}»`);
+check(uiOjeo && /semanas/.test(uiOjeo.primeraTxt),
+  `L1) la pieza de Primera no aparece disponible con su presupuesto: «${uiOjeo && uiOjeo.primeraTxt.slice(0, 110)}»`);
+check(uiOjeo && uiOjeo.bloqueados >= 8,
+  `L1) con el árbol virgen debería haber muchos bloqueados (cadenas y dominios): ${uiOjeo && uiOjeo.bloqueados}`);
+await page.screenshot({ path: outDir + '/staff-tree-l-ojeo.png' });
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+console.log(`L1) ${l1.nombre} contratado con su ancla «${(l1.knowledge[0] || '').replace('legacy.oj_nacional.', '')}»: la ficha muestra el árbol entero del oficio (${uiOjeo && uiOjeo.disponibles} disponibles, ${uiOjeo && uiOjeo.bloqueados} bloqueados, dominio nombrando su requisito)`);
+
+/* L2) afinidad/neutralidad emergente medida en researchQuote real: no hay
+   mecánica nueva — cada profesional modula solo donde tiene la
+   característica innata. Cirugía determinista de características: el
+   nacional fuerte en conocimiento, sin conocimiento_int; el internacional
+   (segunda contratación) al revés. El MISMO nodo cuesta distinto según
+   quién lo investiga — y el neutro paga exactamente el catálogo. */
+const l2 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  L.hireStaff('oj_internacional', 0);
+  const nac = s.staff2.oj_nacional, intl = s.staff2.oj_internacional;
+  if (!nac || !intl) return { falta: !nac ? 'oj_nacional' : 'oj_internacional' };
+  // cirugía determinista de características innatas
+  nac.attrs.conocimiento = { v: 90, pot: 92, ease: 1.3 };
+  delete nac.attrs.conocimiento_int;
+  intl.attrs.conocimiento_int = { v: 90, pot: 92, ease: 1.3 };
+  delete intl.attrs.conocimiento;
+  const qNacPrimera = STAFF.researchQuote(nac, 'oje.nacional.primera', 1);
+  const qNacEuropa = STAFF.researchQuote(nac, 'oje.internacional.europa', 1);
+  const qIntlEuropa = STAFF.researchQuote(intl, 'oje.internacional.europa', 1);
+  const qIntlPrimera = STAFF.researchQuote(intl, 'oje.nacional.primera', 1);
+  const base = STAFFTREE.nodes['oje.internacional.europa'].durationWeeks;
+  return { qNacPrimera, qNacEuropa, qIntlEuropa, qIntlPrimera, base };
+});
+check(!l2.falta, `L2) falta el especialista ${l2.falta} para la medición cruzada`);
+check(l2.qNacPrimera && l2.qNacPrimera.mod > 0 && l2.qNacPrimera.weeks < 8,
+  `L2) el nacional debería modular fuerte en su territorio: ${JSON.stringify(l2.qNacPrimera)}`);
+check(l2.qNacEuropa && l2.qNacEuropa.mod === 0 && l2.qNacEuropa.weeks === l2.base,
+  `L2) el nacional en territorio internacional debería ir neutro al coste exacto del catálogo: ${JSON.stringify(l2.qNacEuropa)} vs base ${l2.base}`);
+check(l2.qIntlEuropa && l2.qIntlEuropa.mod > 0 && l2.qIntlEuropa.weeks < l2.qNacEuropa.weeks,
+  `L2) el internacional debería investigar su territorio más barato que el nacional: ${JSON.stringify(l2.qIntlEuropa)} vs ${JSON.stringify(l2.qNacEuropa)}`);
+check(l2.qIntlPrimera && l2.qIntlPrimera.mod === 0,
+  `L2) el internacional en territorio nacional debería ir neutro: ${JSON.stringify(l2.qIntlPrimera)}`);
+console.log(`L2) afinidad emergente medida: europa cuesta al nacional ${l2.qNacEuropa && l2.qNacEuropa.weeks} semanas (neutro, catálogo) y al internacional ${l2.qIntlEuropa && l2.qIntlEuropa.weeks} (afinidad ${l2.qIntlEuropa && Math.round(l2.qIntlEuropa.mod * 100)}%) — el mismo nodo, distinto profesional`);
+
+/* L3) camino de investigación REAL del nacional: la pieza de Primera se
+   completa por jornadas y el beat se mide en su consumidor — cuota exacta
+   de extras revelados y horquilla cerrada en su territorio solamente.
+   Aislamiento de la medición (mismo patrón que f33/f34): el ancla de
+   nacimiento se retira antes de medir — el contrato del ancla ya quedó
+   verificado en L1 y lo que aquí se mide es exclusivamente el efecto del
+   NODO INVESTIGADO del árbol, no el oficio de nacimiento. */
+const l3arranque = await page.evaluate(() => {
+  const L = PCF.league;
+  const emp = L.state.staff2.oj_nacional;
+  emp.knowledge = emp.knowledge.filter(k => k.indexOf('legacy.') !== 0);
+  // la pieza de Primera comparte investigación con nadie: el empleado debe
+  // estar libre de research previo (lo está — jamás investigó)
+  const ok = L.startResearch('oj_nacional', 'oje.nacional.primera');
+  if (!ok || !emp.research) return { ok };
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+  return { ok, nodeId: emp.research.nodeId };
+});
+check(l3arranque.ok && l3arranque.nodeId === 'oje.nacional.primera',
+  'L3) no arrancó la investigación real de Conocimiento de Primera');
+await avanzarJornadaLiga();
+const l3 = await page.evaluate(() => {
+  const L = PCF.league, D = PCF.DATA, s = L.state;
+  const emp = s.staff2.oj_nacional;
+  const fx = STAFF.effectsOf(s.staff2);
+  const str = fx.sc_primera || 0;
+  const pool = (D.transfers || []).filter(t => t.scout);
+  const extras = pool.filter(t => t.scout === 'extra');
+  const vis = L.visibleTransfers().filter(t => t.scout);
+  const counts = {};
+  for (const t of vis) counts[t.scout] = (counts[t.scout] || 0) + 1;
+  return {
+    completado: emp.knowledge.includes('oje.nacional.primera'),
+    str,
+    esperadoExtras: Math.round(extras.length * str),
+    counts,
+    spreadExtra: L.scoutSpread(extras[0]),
+    spreadInferior: L.scoutSpread(pool.find(t => t.scout === 'inferior')),
+    // la horquilla esperada del beat en su territorio: 4·(1-str) sin más precisiones vivas
+    esperadoSpread: 4 * (1 - str),
+  };
+});
+check(l3.completado, 'L3) Conocimiento de Primera no completó por la vía real');
+check(l3.str > 0, `L3) el fx sc_primera no rinde tras completar: ${l3.str}`);
+check(l3.counts.extra === l3.esperadoExtras && l3.counts.extra > 0,
+  `L3) el beat no revela la cuota exacta de extras: ${l3.counts.extra} visibles vs ${l3.esperadoExtras} esperados (fx ${l3.str})`);
+check(Object.keys(l3.counts).every(k => k === 'extra'),
+  `L3) el beat de Primera no debería revelar otras especies: ${JSON.stringify(l3.counts)}`);
+check(Math.abs(l3.spreadExtra - l3.esperadoSpread) < 0.02,
+  `L3) la horquilla del territorio no cuadra con el beat medido: ${l3.spreadExtra} vs ${l3.esperadoSpread}`);
+check(l3.spreadInferior > l3.spreadExtra + 0.5,
+  `L3) la horquilla fuera del territorio debería quedar abierta: inferior ${l3.spreadInferior} vs extra ${l3.spreadExtra}`);
+console.log(`L3) investigación real completada: beat primera fx ${l3.str} revela ${l3.counts.extra}/3 extras por cuota exacta, horquilla ${l3.spreadExtra.toFixed(2)} en su territorio vs ${l3.spreadInferior.toFixed(2)} fuera`);
+
+/* L4) anti-apilamiento §G2 en la familia territorial: la pieza (0.55) y el
+   dominio (0.85) alimentan la MISMA clave sc_primera — manda el máximo,
+   jamás la suma; y la traza lo demuestra contribución a contribución.
+   La verificación del consumidor es la IDENTIDAD exacta: con la pareja
+   [primera+dominio] la cuota y la horquilla deben ser BIT A BIT las de
+   [dominio] solo, porque el máximo manda en cada clave y la pieza queda
+   absorbida. No se mide contra la fórmula de una sola clave: el dominio
+   alimenta las CUATRO claves territoriales y un jugador joven compone
+   sc_primera con sc_promesas de forma complementaria en scoutBeatPrec —
+   la horquilla resultante es más cerrada que 4·(1-sc_primera) y depende
+   de la edad aleatoria del extra medido (bitrot de medición cazado en
+   la propia tanda: extras[0] joven descomponía la expectativa naive). */
+const l4 = await page.evaluate(() => {
+  const L = PCF.league, D = PCF.DATA, s = L.state;
+  const emp = s.staff2.oj_nacional;
+  const guardar = emp.knowledge.slice();
+  const extras = (D.transfers || []).filter(t => t.scout === 'extra');
+  const medir = (know) => {
+    emp.knowledge = know;
+    return {
+      fxReal: STAFF.effectsOf(s.staff2).sc_primera || 0,
+      visibles: L.visibleTransfers().filter(t => t.scout === 'extra').length,
+      spread: L.scoutSpread(extras[0]),
+    };
+  };
+  emp.knowledge = ['oje.nacional.primera', 'oje.nacional.dominio'];
+  const tr = (STAFF.effectsTrace(s.staff2).sc_primera || []).map(t => ({ node: t.node, contribution: t.contribution }));
+  const ambos = medir(['oje.nacional.primera', 'oje.nacional.dominio']);
+  const soloDominio = medir(['oje.nacional.dominio']);
+  const sinBeat = medir([]);
+  emp.knowledge = guardar;
+  const maxC = tr.length ? tr[0].contribution : 0;
+  const suma = tr.reduce((a, t) => a + t.contribution, 0);
+  const fxDbg = STAFF.effectsOf(s.staff2);
+  return {
+    tr, nTr: tr.length, maxC, suma,
+    fxReal: ambos.fxReal, esperadoVisibles: Math.round(extras.length * ambos.fxReal),
+    ambos, soloDominio, sinBeat,
+    edadExtra: extras[0] && extras[0].age,
+    dbg: {
+      informes_precisos: fxDbg.informes_precisos || 0, medias_precisas: fxDbg.medias_precisas || 0,
+      informes_rapidos: fxDbg.informes_rapidos || 0, weeks: s.results ? s.results.length : 0,
+      sc_promesas: fxDbg.sc_promesas || 0, secPresente: !!s.staff2.secretario,
+    },
+  };
+});
+check(l4.nTr === 2, `L4) la traza de sc_primera no tiene las 2 contribuciones (pieza+dominio): ${JSON.stringify(l4.tr)}`);
+check(Math.abs(l4.fxReal - l4.maxC) < 0.001 && l4.fxReal < l4.suma - 0.001,
+  `L4) ANTI-APILAMIENTO ROTO en sc_primera: fx ${l4.fxReal}, máximo ${l4.maxC}, suma ${l4.suma}`);
+check(l4.tr[0] && l4.tr[0].node === 'oje.nacional.dominio',
+  `L4) la mayor contribución debería ser el dominio: ${l4.tr[0] && l4.tr[0].node}`);
+check(l4.ambos.visibles === l4.esperadoVisibles,
+  `L4) la cuota del consumidor no cuadra con el máximo aplicado: ${l4.ambos.visibles} vs ${l4.esperadoVisibles}`);
+check(l4.ambos.visibles === l4.soloDominio.visibles && Math.abs(l4.ambos.spread - l4.soloDominio.spread) < 1e-9,
+  `L4) la pieza absorbida no puede mover el consumidor: pareja visibles ${l4.ambos.visibles}/horquilla ${l4.ambos.spread} vs dominio solo ${l4.soloDominio.visibles}/${l4.soloDominio.spread}`);
+check(l4.sinBeat.spread > l4.ambos.spread + 0.3,
+  `L4) la horquilla debería cerrarse con el beat frente a no tenerlo: ${l4.ambos.spread} vs ${l4.sinBeat.spread}`);
+console.log(`L4) anti-apilamiento territorial: fx ${l4.fxReal} = máximo de ${l4.nTr} contribuciones (suma ${l4.suma.toFixed(2)} jamás) — cuota y horquilla idénticas con la pieza absorbida (extra de ${l4.edadExtra} años)`);
+console.log(`L4-dbg) composición viva: informes_precisos ${l4.dbg.informes_precisos} medias_precisas ${l4.dbg.medias_precisas} informes_rapidos ${l4.dbg.informes_rapidos} semanas ${l4.dbg.weeks} secretario ${l4.dbg.secPresente ? 'presente' : 'AUSENTE'}`);
+
+/* L5) la rama de potencial cierra su propia horquilla en los dos
+   consumidores disjuntos: potencial_mercado (jóvenes del mercado doméstico,
+   potReadEntry) y potencial_preciso (perlas del filial, potReadYouth).
+   Lo investiga el NACIONAL — la prueba de fuego de la compartición: la
+   rama del juvenil rinde en manos de otra plaza del oficio. */
+const l5arranque = await page.evaluate(() => {
+  const L = PCF.league;
+  const emp = L.state.staff2.oj_nacional;
+  // cadena real: detección (fundamentos sin requisitos) y luego proyección
+  emp.knowledge.push('oje.potencial.deteccion'); // cirugía coherente del eslabón previo (mismo patrón K)
+  const ok = L.startResearch('oj_nacional', 'oje.potencial.proyeccion');
+  if (!ok || !emp.research) return { ok };
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+  return { ok, nodeId: emp.research.nodeId };
+});
+check(l5arranque.ok && l5arranque.nodeId === 'oje.potencial.proyeccion',
+  'L5) no arrancó la investigación de Proyección de jóvenes en manos del nacional');
+await avanzarJornadaLiga();
+const l5 = await page.evaluate(() => {
+  const L = PCF.league, D = PCF.DATA, s = L.state;
+  const emp = s.staff2.oj_nacional;
+  const fx = STAFF.effectsOf(s.staff2);
+  const joven = (D.transfers || []).find(t => t.scout === 'inferior' && t.potential != null)
+    || (D.transfers || []).find(t => t.scout === 'joven' && t.potential != null);
+  const perla = L.youthPool().find(y => y.potential != null);
+  const medida = {
+    completado: emp.knowledge.includes('oje.potencial.proyeccion'),
+    fxMercado: fx.potencial_mercado || 0,
+    fxFilialAntes: fx.potencial_preciso || 0,
+    entrada: null, filial: null,
+  };
+  if (joven) {
+    const r = L.potReadEntry(joven);
+    medida.entrada = r && {
+      nombre: joven.name, real: joven.potential, estimado: r.pot, exact: r.exact,
+      amp: 6 * (1 - (fx.potencial_mercado || 0)),
+    };
+  }
+  if (perla) {
+    medida.perlaNombre = perla.name;
+    medida.sinLecturaFilial = !L.potReadYouth(perla);
+  }
+  // profundidad por cirugía coherente: incertidumbre cierra las dos lecturas
+  const guardar = emp.knowledge.slice();
+  emp.knowledge = guardar.concat(['oje.potencial.margen', 'oje.potencial.lectura_filial', 'oje.potencial.incertidumbre']);
+  const fx2 = STAFF.effectsOf(s.staff2);
+  medida.fxMercadoProfundo = fx2.potencial_mercado || 0;
+  medida.fxFilialProfundo = fx2.potencial_preciso || 0;
+  if (joven) {
+    const r = L.potReadEntry(joven);
+    medida.entradaProfunda = r && { estimado: r.pot, exact: r.exact, amp: 6 * (1 - medida.fxMercadoProfundo) };
+  }
+  if (perla) {
+    const r = L.potReadYouth(perla);
+    medida.filial = r && {
+      real: perla.potential, estimado: r.pot, exact: r.exact,
+      amp: 6 * (1 - medida.fxFilialProfundo),
+    };
+  }
+  emp.knowledge = guardar;
+  return medida;
+});
+check(l5.completado, 'L5) Proyección de jóvenes no completó por la vía real en manos del nacional');
+check(l5.fxMercado > 0, `L5) potencial_mercado no rinde tras completar la proyección: ${l5.fxMercado}`);
+check(l5.entrada && l5.entrada.estimado != null,
+  'L5) potReadEntry no devuelve lectura del joven de mercado con el fx vivo');
+check(l5.entrada && Math.abs(l5.entrada.estimado - l5.entrada.real) <= l5.entrada.amp + 1,
+  `L5) la estimación de mercado se sale de la horquilla del fx: real ${l5.entrada && l5.entrada.real} estimado ${l5.entrada && l5.entrada.estimado} amp ${l5.entrada && l5.entrada.amp}`);
+check(l5.sinLecturaFilial === true,
+  'L5) potReadYouth no debería leer nada sin potencial_preciso vivo (territorios disjuntos)');
+check(l5.fxMercadoProfundo > l5.fxMercado,
+  `L5) la profundidad no supera al fundamentos en el máximo: ${l5.fxMercado} -> ${l5.fxMercadoProfundo}`);
+check(l5.fxFilialProfundo > 0 && l5.filial && l5.filial.estimado != null,
+  'L5) la lectura del filial no se enciende con la profundidad (potencial_preciso)');
+check(l5.filial && Math.abs(l5.filial.estimado - l5.filial.real) <= l5.filial.amp + 1,
+  `L5) la estimación del filial se sale de su horquilla: real ${l5.filial && l5.filial.real} estimado ${l5.filial && l5.filial.estimado} amp ${l5.filial && l5.filial.amp}`);
+check(l5.entradaProfunda && l5.entradaProfunda.amp < (l5.entrada ? l5.entrada.amp : 99),
+  `L5) la horquilla de potencial no se cierra con la profundidad: ${l5.entrada && l5.entrada.amp} -> ${l5.entradaProfunda && l5.entradaProfunda.amp}`);
+console.log(`L5) potencial medido en los dos consumidores: mercado amp ${l5.entrada && l5.entrada.amp.toFixed(2)} → ${l5.entradaProfunda && l5.entradaProfunda.amp.toFixed(2)} con la profundidad; filial «${l5.perlaNombre || '?'}» solo se lee con potencial_preciso vivo (amp ${l5.filial && l5.filial.amp.toFixed(2)}) — todo investigado por el NACIONAL, rama hogar del juvenil`);
+
+/* L6) el efecto muere con el empleado (principio 4): despedir al nacional
+   apaga sus beats investigados — la bolsa vuelve a ocultarse entera. */
+await page.evaluate(() => { PCF.league.fireStaff('oj_nacional'); PCF.league.fireStaff('oj_internacional'); });
+await page.waitForTimeout(300);
+const l6 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  return {
+    fx: STAFF.effectsOf(s.staff2),
+    visibles: L.visibleTransfers().filter(t => t.scout).length,
+  };
+});
+check((l6.fx.sc_primera || 0) === 0 && (l6.fx.potencial_mercado || 0) === 0,
+  `L6) los fx investigados no mueren con el empleado: ${JSON.stringify({ p: l6.fx.sc_primera, m: l6.fx.potencial_mercado })}`);
+check(l6.visibles === 0, `L6) la bolsa debería quedar oculta entera tras los despidos: ${l6.visibles} visibles`);
+console.log('L6) principio 4 intacto: los beats investigados mueren con el especialista — bolsa oculta entera');
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');

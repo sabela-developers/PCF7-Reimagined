@@ -140,8 +140,10 @@ describe('migración al árbol — invariante effect-neutral (§E4)', () => {
   it('escalera conservadora: reconoce fundamentos del propio oficio sin fx nuevos', () => {
     // secretario analista nivel 8: su oficio es informes_precisos — la
     // escalera puede reconocer sec.mercado.fundamentos (mismo fx, capado por
-    // máximo: el mapa no cambia) pero jamás investigacion/rastreo/negociacion
-    const emp = legacyEmployee('secretario', 'analista', 8);
+    // máximo: el mapa no cambia) pero jamás investigacion/rastreo/negociacion.
+    // analisis alto fijado: el ancla (0.70) domina siempre la contribución
+    // máxima del fundamentos (0.5) y el reconocimiento es determinista
+    const emp = legacyEmployee('secretario', 'analista', 8, { analisis: 70 });
     const antes = legacyFxOf({ secretario: emp });
     migrar({ secretario: emp });
     expect(emp.knowledge).toContain('sec.mercado.fundamentos');
@@ -157,6 +159,40 @@ describe('migración al árbol — invariante effect-neutral (§E4)', () => {
     const emp2 = legacyEmployee('secretario', 'negociador', 8);
     migrar({ secretario: emp2 });
     expect(emp2.knowledge).toEqual(['legacy.secretario.negociador']);
+  });
+
+  it('effect-neutral con especialidad débil: la escalera jamás refuerza el máximo', () => {
+    // regresión medida en smoke-staff-tree H (F3.2): analista con analisis
+    // bajo pero experiencia alta — la contribución quality del fundamentos
+    // (0.5·calidad) supera al ancla legada (v/100) y el máximo elevaba el
+    // efecto 0.29 → 0.30, rompiendo el invariante bit a bit. Con analisis
+    // 25 la contribución del fundamentos jamás llega al ancla ni en el
+    // peor caso de experiencia: la escalera no reconoce nada y el fx se
+    // preserva exacto — reconocer oficio nunca puede reforzarlo
+    for (const experiencia of [15, 50, 95]) {
+      const emp = legacyEmployee('secretario', 'analista', 8, { analisis: 25 });
+      emp.univ.experiencia = experiencia;
+      const antes = legacyFxOf({ secretario: emp });
+      migrar({ secretario: emp });
+      expect(emp.knowledge).toEqual(['legacy.secretario.analista']);
+      const despues = window.STAFF.effectsOf({ secretario: emp });
+      expect(despues.informes_precisos).toBeCloseTo(0.25, 10);
+      expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    }
+    // frontera exacta documentada: la contribución del fundamentos es
+    // 0.5·(0.45+0.4·attr+0.15·exp) — con analisis 38 ni en el peor caso de
+    // experiencia (0.37 redondeado) alcanza al ancla (0.38), así que el
+    // reconocimiento vuelve a cualquier experiencia y el mapa no se mueve
+    for (const experiencia of [15, 95]) {
+      const emp = legacyEmployee('secretario', 'analista', 8, { analisis: 38 });
+      emp.univ.experiencia = experiencia;
+      const antes = legacyFxOf({ secretario: emp });
+      migrar({ secretario: emp });
+      expect(emp.knowledge).toContain('sec.mercado.fundamentos');
+      const despues = window.STAFF.effectsOf({ secretario: emp });
+      expect(despues.informes_precisos).toBeCloseTo(0.38, 10);
+      expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    }
   });
 
   it('médico con specs huérfanos: documentados con motivo, nunca fingidos', () => {

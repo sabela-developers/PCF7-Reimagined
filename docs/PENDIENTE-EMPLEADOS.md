@@ -5,10 +5,12 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F3.1, 2026-12-16 noche IV):** F0
-(auditoría) completada. F1 cerrada (tandas 1-5), **F2 commiteada** (`a014325`)
-y **F3.1 commiteada y verificada** — el secretario técnico tiene el primer
-árbol real completo de la línea, patrón del resto de roles:
+**Estado de la línea (actualizado al cerrar F3.2, 2026-12-16 noche V):** F0
+(auditoría) completada. F1 cerrada (tandas 1-5), **F2 commiteada** (`a014325`),
+**F3.1 commiteada** (`ed5dd7c`) y **F3.2 commiteada y verificada** — el ojeo
+tiene su árbol real compartido por las cuatro plazas y el invariante
+effect-neutral de la migración quedó reforzado contra un bug latente de la
+escalera. Resumen de tandas:
 
 - **F1.1 CATÁLOGO** — commit `544849b`. `public/js/stafftree.js` con STAFFTREE
   (version/nodes/branches/roles/legacyMap/nodeMigrations/FX_ATTR/CONSUMER_OF_FX),
@@ -203,8 +205,8 @@ y **F3.1 commiteada y verificada** — el secretario técnico tiene el primer
   investigar (vive en la ficha); la rejilla es auto-fit responsiva, no las
   12 fichas literales del PCF; la barra inferior mantiene la gramática
   VOLVER/título/CONTRATAR de las pantallas del motor.
-- **F3.1 EL ÁRBOL REAL DEL SECRETARIO TÉCNICO** — commit de esta misma
-  tanda (el hash se anota al abrir la siguiente sesión). La primera rama
+- **F3.1 EL ÁRBOL REAL DEL SECRETARIO TÉCNICO** — commit `ed5dd7c`.
+  La primera rama
   vertical de contenido de F3 y patrón para el resto de roles: diseño del
   doc 05 §5 + matriz C7 con la regla de oro intacta — nunca un nodo sin
   consumidor real localizado. Lo construido:
@@ -283,9 +285,99 @@ y **F3.1 commiteada y verificada** — el secretario técnico tiene el primer
   excluyentes** (negociador/arquitecto/gestor/director deportivo del
   diseño) quedan para F7 con las exclusividades por grados del doc 04:
   el experto de F3.1 es el techo honesto de hoy.
-- **Sigue:** F3.2 — el ojeador y sus especializados (nacional/
-  internacional/juvenil): leer la matriz C4 ENTERA y el doc 05 §2 antes de
-  tocar nada. Detalle en `.devin/next_prompt.txt`.
+- **F3.2 EL ÁRBOL REAL DEL OJEO COMPARTIDO POR LAS CUATRO PLAZAS** — commit
+  de esta misma tanda (el hash se anota al abrir la siguiente sesión). La
+  matriz C4 entera + doc 05 §2 con la regla de oro intacta — nunca un nodo
+  sin consumidor real localizado. Lo construido:
+  **(1) UN árbol base para las cuatro plazas del oficio** — el jefe de
+  ojeadores y los tres especializados (nacional/internacional/juvenil)
+  comparten el mismo catálogo como plazas adicionales del mismo oficio,
+  no puestos aislados (decisión de la matriz C4 coherente con la duplicidad
+  del doc 02): la mecánica nueva es la rama compartida (`roles` en vez de
+  `role` en defBranch) con el validador admitiendo características por la
+  UNIÓN de las plazas — quien no tiene la característica del nodo modula
+  neutro, jamás error. Seis ramas compartidas, 26 nodos investigables por
+  plaza (mismo árbol verificado bit a bit en las cuatro): `oje.red` crece
+  (coordinación/red amplia/dirección de la observación) y nacen
+  `oje.analisis`, `oje.seguimiento`, `oje.potencial`, `oje.nacional` y
+  `oje.internacional`. Todos los efectos alimentan claves YA cableadas de
+  F1.5-F3.5 (`red_eficiente/medias_precisas/jovenes_mercado/mercado_raro/
+  sc_*/cantera_desconocidos/potencial_*`) con sus consumidores vivos
+  (`visibleTransfers/scoutSpread/potReadEntry/potReadYouth`) — ningún
+  consumidor nuevo, ninguna capacidad huérfana.
+  **(2) La diferenciación nace fuera del catálogo, como manda el diseño:**
+  el ancla de nacimiento (cada especialidad legada cubre su beat desde el
+  alta — contrato verificado en la contratación real del nacional) y las
+  características innatas de cada plaza, que hacen fuerte a cada
+  profesional en unas ramas y neutro en otras: medido con el nodo Europa
+  costando 8 semanas (neutro, catálogo exacto) al nacional y 6 al
+  internacional (afinidad 25%) — el mismo nodo, distinto profesional.
+  **(3) Anti-apilamiento territorial §G2 verificado por identidad exacta:**
+  la pieza de Primera (0.55) y el dominio nacional (0.85) alimentan la
+  misma clave sc_primera — el máximo manda en la traza (suma jamás) y el
+  consumidor queda BIT A BIT idéntico con la pareja que con el dominio
+  solo (cuota y horquilla). La verificación de horquilla contra la fórmula
+  de una sola clave era incorrecta de diseño y quedó reemplazada por la
+  identidad: el dominio alimenta las CUATRO claves territoriales y un
+  jugador joven compone sc_primera con sc_promesas complementariamente en
+  `scoutBeatPrec` — la horquilla depende de la edad aleatoria del extra
+  medido (bitrot de medición cazado en la propia tanda).
+  **(4) Potencial en los dos consumidores disjuntos, investigado por el
+  NACIONAL en la rama hogar del juvenil** — la prueba de fuego de la
+  compartición: proyección completada por la vía real enciende
+  potencial_mercado (jóvenes del mercado, amp 3.96 → 2.46 con la
+  profundidad) y la lectura del filial solo existe con potencial_preciso
+  vivo (territorios disjuntos verificados: sin el fx no hay lectura).
+  **(5) Principio 4 intacto:** los beats investigados mueren con el
+  especialista — la bolsa entera se oculta al irse.
+  **Reparación de harnesses de scouting heredados (bitrot de F1.2/F1.4):**
+  smoke-staff-f33/f34 operaban con la cirugía `spec` muerta — los efectos
+  nacen del knowledge desde F1.2 — y medían nombres en mayúsculas cuando
+  la línea de nombres propios (2026-12-13) ya muestra caso normal. Misma
+  cirugía knowledge del smoke-staff F1.4 + comparación insensible a caso:
+  los dos VERDES end-to-end.
+  **BUG LATENTE CAZADO EN LA VERIFICACIÓN — la escalera de nivel podía
+  violar el invariante effect-neutral (§E4):** la guarda exigía cobertura
+  de CLAVES pero no de MAGNITUDES — un legado con especialidad débil
+  (analisis 29) y experiencia alta veía su efecto reforzado por la pieza
+  reconocida (informes_precisos 0.29 → 0.30 por el máximo) en vez de
+  preservado bit a bit. Aleatorio y raro (36 violaciones en 54500 casos
+  del fuzz de control contra el código anterior, ~0.07%), verde en el
+  commit de F3.1 por la suerte del sorteo. Guarda estricta reescrita: la
+  escalera solo reconoce piezas cuya contribución no supera lo ya cubierto
+  en clave Y magnitud — reconocer oficio nunca refuerza. Fuzz posterior:
+  54500 casos, 0 violaciones. Tests frontera pineados (analisis 25 nunca
+  reconoce a cualquier experiencia; analisis 38 siempre absorbe; el caso
+  fuerte del test original queda determinista con attr fijado) y el
+  harness fija analisis 70 en la cirugía del legado — la aserción del
+  reconocimiento ya no es una lotería.
+  **Verificado TODO verde** contra http://127.0.0.1:5194/:
+  `smoke-staff-tree.mjs` verde entero con la sección L nueva — catálogo
+  compartido vivo (26 nodos × 4 plazas en las mismas 6 ramas), contratación
+  del nacional con ancla y ficha mostrando el árbol entero del oficio (11
+  disponibles/15 bloqueados con requisito nombrado), afinidad emergente
+  medida, investigación real completada por jornadas con cuota y horquilla
+  exactas, anti-apilamiento por identidad, potencial en los dos
+  consumidores, principio 4 — y las secciones A-K intactas con la H
+  migración ahora determinista —; `smoke-empleados-grid.mjs` y
+  `smoke-staff.mjs` verdes SIN TOCARLOS; `smoke-i18n-staff.mjs` verde con
+  inventario 395 claves × 7 idiomas (49 filas nuevas: 5 ramas, 22 nombres,
+  22 descripciones — la corrida ya ejercitaba las fichas de los tres
+  especialistas en vivo); `smoke-staff-f33.mjs` y `smoke-staff-f34.mjs`
+  verdes tras la reparación; npm test 60/60 (17 en el contrato del árbol
+  con 8 nuevos de F3.2 + el test de regresión effect-neutral en migración);
+  build limpio. Cirugía por hunks: stafftree/staff/i18n/tests/harnesses
+  iban limpios de mezcla con la línea de entrenamiento posicional, que
+  sigue intacta en el working tree.
+  **Ramas de la matriz C4 que quedaron FUERA documentadas:** observación
+  técnica/física/táctica por separado y evaluación de encaje (el mercado
+  no transporta atributos parciales, solo media/potencial — pendiente de
+  mecánica, no se finge); las exclusividades (jóvenes promesas/contrastados/
+  analista estadístico/especialista regional) esperan a F7 como el resto
+  de maestrías excluyentes.
+- **Sigue:** F3.3 — el fisioterapeuta y el rehabilitador: leer la matriz
+  C3 ENTERA y el doc 05 §3 antes de tocar nada. Detalle en
+  `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

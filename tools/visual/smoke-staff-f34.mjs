@@ -24,6 +24,11 @@
        roturas y persistencia tras recarga;
      · federación multi-temporada: La Liga 2024/25 trae las cuatro regiones
        en la tanda (europa/sudamérica/áfrica/asia) sumando 8.
+   REPARADO 2026-12-17 (línea empleados-árbol): la cirugía del harness se
+   hace sobre KNOWLEDGE, no sobre spec — desde F1.2 el árbol gobierna los
+   efectos y spec solo vive como dato de migración. El nodo compat
+   `legacy.<rol>.<spec>` reproduce bit a bit el efecto anterior (magnitud
+   1.0, scaling legacyAttr attr.v/100): expectativas numéricas intactas.
    Uso: node tools/visual/smoke-staff-f34.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -78,8 +83,10 @@ await arrancar('2000/2001', 'Real Madrid');
    internacional bien marcada; broad anulados para medir solo al especialista */
 const mercado = await page.evaluate(() => {
   const D = PCF.DATA, s = PCF.league.state;
+  /* broad anulados sobre knowledge (desde F1.2 el árbol gobierna los
+     efectos; vaciar knowledge equivale al neutro de antes) */
   for (const rol of ['ojeador', 'secretario']) {
-    if (s.staff2[rol]) { s.staff2[rol].spec = null; s.staff2[rol].spec2 = null; }
+    if (s.staff2[rol]) s.staff2[rol].knowledge = [];
   }
   const pool = (D.transfers || []).filter(t => t.scout);
   const intl = pool.filter(t => t.scout.indexOf('intl_') === 0);
@@ -123,13 +130,13 @@ const broad = await page.evaluate(() => {
   const L = PCF.league, s = L.state;
   const oj = s.staff2.ojeador;
   if (!oj) return { sinOjeador: true };
-  oj.spec = 'coordinador';
+  oj.knowledge = [STAFFTREE.legacyMap['ojeador.coordinador']];
   oj.attrs.organizacion.v = 99; // fx red_eficiente 0.99 -> toda la bolsa doméstica
   const vis = L.visibleTransfers().filter(t => t.scout);
   const dom = vis.filter(t => t.scout.indexOf('intl_') !== 0).length;
   const intl = vis.filter(t => t.scout.indexOf('intl_') === 0).length;
   const fx = STAFF.fxOf(s.staff2).red_eficiente || 0;
-  oj.spec = null;
+  oj.knowledge = [];
   for (const a of Object.values(oj.attrs)) a.v = 0;
   return { dom, intl, fx };
 });
@@ -171,7 +178,9 @@ const beats = await page.evaluate(() => {
   const intl = pool.filter(t => t.scout === 'intl_europa');
   const extra = pool.find(t => t.scout === 'extra');
   const medir = (spec, attr, val) => {
-    emp.spec = spec;
+    /* el nodo compat de la especialidad reproduce bit a bit el fx anterior:
+       magnitud 1.0 escalando por legacyAttr (attr.v/100) — attr 90 = fx 0.9 */
+    emp.knowledge = [STAFFTREE.legacyMap['oj_internacional.' + spec]];
     for (const a of Object.values(emp.attrs)) a.v = 0;
     emp.attrs[attr].v = val;
     const vis = L.visibleTransfers().filter(t => t.scout);
@@ -208,18 +217,18 @@ const complementaria = await page.evaluate(() => {
   const L = PCF.league, D = PCF.DATA, s = L.state;
   const emp = s.staff2.oj_internacional;
   const intl = (D.transfers || []).find(t => t.scout === 'intl_europa');
-  emp.spec = 'europa';
+  emp.knowledge = [STAFFTREE.legacyMap['oj_internacional.europa']];
   for (const a of Object.values(emp.attrs)) a.v = 0;
   emp.attrs.conocimiento_int.v = 90; // beat 0.9 -> horquilla 0.4
   const soloBeat = L.scoutSpread(intl);
   const sec = s.staff2.secretario;
-  const specAntes = sec ? sec.spec : null;
+  const knowledgeAntes = sec ? sec.knowledge : null;
   if (sec) {
-    sec.spec = 'analista';
+    sec.knowledge = [STAFFTREE.legacyMap['secretario.analista']];
     sec.attrs.analisis.v = 50;
   }
   const conBroad = L.scoutSpread(intl);
-  if (sec) sec.spec = specAntes;
+  if (sec) sec.knowledge = knowledgeAntes;
   return { soloBeat, conBroad, haySec: !!sec };
 });
 check(Math.abs(complementaria.soloBeat - 0.4) < 0.01, `beat solo: horquilla ${complementaria.soloBeat}`);
@@ -231,7 +240,7 @@ console.log(`complementaria: beat solo ${complementaria.soloBeat} -> con broad $
    muestran su liga de procedencia y el pie cuenta lo que queda oculto */
 await page.evaluate(() => {
   const emp = PCF.league.state.staff2.oj_internacional;
-  emp.spec = 'europa';
+  emp.knowledge = [STAFFTREE.legacyMap['oj_internacional.europa']];
   for (const a of Object.values(emp.attrs)) a.v = 0;
   emp.attrs.conocimiento_int.v = 90;
 });
@@ -247,7 +256,10 @@ const uiMercado = await page.evaluate(() => {
     serieA: txt.includes('Serie A'),
     pie: /jugadores sin rastrear/.test(txt),
     nPie: (txt.match(/(\d+) jugadores sin rastrear/) || [])[1],
-    zidane: txt.includes('ZIDANE'),
+    /* la interfaz muestra el nombre oficial completo (sin mayúsculas en el
+       mercado — la línea de nombres propios 2026-12-13): comparación
+       insensible a caso, mismo patrón que smoke-entrenador */
+    zidane: /zidane/i.test(txt),
   };
 });
 check(uiMercado.items === 7, `UI: las 7 entradas internacionales visibles con la insignia: ${uiMercado.items}`);
@@ -321,7 +333,9 @@ await page.waitForTimeout(900);
 const fichaIntl = await page.evaluate((nombre) => {
   const sc = ['#screen', '#modal'].map(q => document.querySelector(q)).find(el => el && !el.hidden);
   const txt = sc ? sc.innerText : '';
-  return { abierto: txt.includes(nombre), txt: txt.slice(0, 200) };
+  /* la cabecera de la ficha pinta el nombre en mayúsculas (comparación
+     insensible a caso, mismo patrón que smoke-entrenador) */
+  return { abierto: txt.toLowerCase().includes(String(nombre).toLowerCase()), txt: txt.slice(0, 200) };
 }, fichaje.nombre.split(' ').pop());
 check(fichaIntl.abierto, `la ficha del internacional abre sin romperse: ${fichaje.nombre}`);
 check(errors.length === antesError, 'sin errores de página al abrir la ficha internacional');

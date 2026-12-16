@@ -56,6 +56,11 @@
    nada que verificar en it/fr/de hasta que esa línea internacionalice la
    página (deuda documentada, no nuestra). Los positivos del cuerpo médico
    en la pantalla de empleados (rol/attr/especialidad) siguen cubiertos.
+   EXTENDIDO F3.2 árbol (2026-12-17): el lote suma las 49 claves del árbol
+   real del ojeo compartido (5 ramas, 22 nodos con sus descripciones) y el
+   recorrido las ejercita en vivo gratis: la ficha de cada especialista
+   contratado muestra el árbol entero del oficio con nombres y
+   descripciones en el idioma de la pasada.
    EXTENDIDO F3.1 árbol (2026-12-16): el lote suma las 23 claves del árbol
    real del secretario (2 ramas, 10 nodos con sus descripciones y la
    descripción honesta de la especialidad negociador — la antigua anunciaba
@@ -317,6 +322,59 @@ const LOTE = [
   'Control ordenado de vencimientos y compromisos: las renovaciones se negocian con margen.',
   'La renovación se prepara con tiempo y alternativas: el sueldo firmado mejora para el club.',
   'Letra fina dominada: las renovaciones salen notablemente más baratas para el club.',
+  // ----- Empleados F3.2 árbol: el árbol real del ojeo compartido por las cuatro plazas -----
+  // ramas nuevas («Red de observación» ya está inventariada en el lote F2)
+  'Análisis y evaluación',
+  'Seguimiento continuado',
+  'Potencial y proyección',
+  'Mercado nacional',
+  'Mercado internacional',
+  // nodos nuevos (nombres)
+  'Coordinación de la red',
+  'Dirección de la observación',
+  'Metodología de evaluación',
+  'Contexto competitivo',
+  'Informes periódicos',
+  'Seguimiento de evolución',
+  'Archivo histórico de seguimiento',
+  'Detección de perlas',
+  'Proyección de jóvenes',
+  'Margen de mejora',
+  'Lectura de la cantera propia',
+  'Incertidumbre de proyección',
+  'Conocimiento de Primera',
+  'Conocimiento de inferiores',
+  'Radar de promesas nacionales',
+  'Ojo para veteranos',
+  'Dominio del fútbol nacional',
+  'Mercado europeo',
+  'Mercado sudamericano',
+  'Mercado africano',
+  'Mercado asiático y otros',
+  'Red global de observación',
+  // nodos nuevos (descripciones cortas del catálogo)
+  'Territorios repartidos y criterios compartidos: la red de observación cubre mucho más mercado.',
+  'La red trabaja como un solo ojo: la cobertura del mercado doméstico roza el techo posible.',
+  'Plantillas de informe y métricas por posición: las medias estimadas del mercado son mucho más fiables.',
+  'Comparación ajustada al nivel de cada competición: la horquilla de las medias queda casi cerrada.',
+  'Revisitas sistemáticas a los jugadores seguidos: la estimación del mercado afina sola con las semanas.',
+  'La curva de cada jugador se compara consigo misma: la información del mercado llega mucho antes.',
+  'Años de informes cruzados: casi ninguna progresión del mercado se escapa al archivo.',
+  'Los campos de categorías inferiores se peinan con método: aparecen los jóvenes que nadie conoce.',
+  'Lectura del techo y no solo del presente: el potencial de los jóvenes del mercado empieza a estimarse.',
+  'Cuánto puede crecer cada joven y en qué le queda camino: la estimación del techo del mercado se afina.',
+  'Las perlas del filial se ven entrenar cada semana: su techo se estima con mucha más precisión.',
+  'El futuro engaña menos: la horquilla del potencial, en el mercado y en el filial, queda casi cerrada.',
+  'La primera categoría del país, campo a campo: su talento oculto sale en la agenda y los informes de la liga afinan.',
+  'Las categorías inferiores nacionales no tienen secretos: sus juveniles aparecen en la agenda y los informes afinan.',
+  'Las promesas del fútbol nacional se detectan antes que nadie y se leen con menos niebla.',
+  'Las oportunidades veteranas del país se encuentran antes y se evalúan con criterio.',
+  'Todas las categorías del país peinadas a fondo: la cobertura nacional roza el techo y los informes casi no mienten.',
+  'Las ligas europeas se siguen de cerca: su talento aparece en la agenda y los informes de ese mercado afinan.',
+  'La red de contactos cruza el charco: el talento sudamericano aparece en la agenda y se lee con menos niebla.',
+  'Los campos de África entran en el mapa del club: su talento aparece en la agenda y los informes afinan.',
+  'Asia y los mercados lejanos dejan de ser terra incognita: aparece su talento y afinan los informes.',
+  'Contactos permanentes en todos los continentes: la cobertura internacional roza el techo posible.',
   // noticias y asientos de la investigación (motor F1.2) y de la migración
   '{name} comienza a investigar «{node}». El club destina {n} millones por semana a su formación.',
   '{name} abandona la investigación «{node}». Lo invertido ({n} millones) no se recupera.',

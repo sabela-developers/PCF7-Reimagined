@@ -410,10 +410,22 @@
     const T = window.STAFFTREE;
     const granted = [];
     if (!T || !T.roles[emp.role] || nMax <= 0) return granted;
-    const anchorFx = {};
+    /* cobertura viva por clave: la contribución máxima que el conocimiento
+       ya presente produce en ESTE profesional. La guarda exige las dos cosas
+       — clave ya cubierta (nunca capacidades nuevas) y contribución que no
+       supera lo cubierto (nunca refuerzo encubierto: effectsOf manda por
+       máximo y una pieza reconocida por encima del ancla legada elevaría el
+       efecto, rompiendo el invariante bit a bit con una especialidad débil
+       pero experiencia alta — medido en smoke-staff-tree H con analisis 29:
+       informes_precisos 0.29 saltaba a 0.30). Como la pieza concedida nunca
+       supera la cobertura, el mapa no cambia al conceder y no hace falta
+       recomputarlo dentro del bucle. */
+    const cobertura = {};
     (emp.knowledge || []).forEach(nid => {
       const n = T.nodes[nid];
-      if (n) n.effects.forEach(fx => { anchorFx[fx.key] = true; });
+      if (n) n.effects.forEach(fx => {
+        cobertura[fx.key] = Math.max(typeof cobertura[fx.key] === 'number' ? cobertura[fx.key] : 0, contribOf(fx, emp));
+      });
     });
     for (const bid of T.roles[emp.role].branches) {
       if (granted.length >= nMax) break;
@@ -422,9 +434,11 @@
         const n = T.nodes[nid];
         if (!n || n.legacy) continue;
         if (emp.knowledge.indexOf(nid) >= 0) continue;
-        // guarda de effect-neutral: todos los efectos del nodo ya los cubre
-        // el ancla — la escalera reconoce oficio, nunca regala capacidades
-        if (!n.effects.every(fx => anchorFx[fx.key])) continue;
+        // guarda de effect-neutral estricta: todos los efectos del nodo ya
+        // los cubre el conocimiento presente en clave Y en magnitud — la
+        // escalera reconoce oficio, nunca regala capacidades ni refuerza
+        if (!n.effects.every(fx => typeof cobertura[fx.key] === 'number')) continue;
+        if (!n.effects.every(fx => contribOf(fx, emp) <= cobertura[fx.key] + 1e-9)) continue;
         if (!reqsMet(emp, n)) continue;
         emp.knowledge.push(nid);
         granted.push(nid);
