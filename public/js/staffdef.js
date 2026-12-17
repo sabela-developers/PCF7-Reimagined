@@ -183,16 +183,33 @@
       ]),
     /* dir_cantera RETIRADO del catálogo F3 (2026-12-10): duplicaba exactamente
        al rol activo 'cantera' de F1 (mismo nombre, attrs y specs). Redundante. */
+    /* F3.5: descripciones honestas tras la fusión effect-neutral — las tres
+       especies producen el MISMO efecto mecánico (la clave unificada
+       coord_estructura: los menores de 21 entrenan más rápido) y la
+       descripción ya no puede sugerir una especialización mecánica que no
+       existe en la especie. La diferencia es la identidad del profesional
+       — en qué escuela se forjó su estructura —; la adaptación posicional
+       y la profundidad de la estructura llegan por el conocimiento
+       investigable del árbol, nunca por la especie de nacimiento
+       (precedente de porteros en F3.4). */
     coord_inferiores: rol('D', 'Coordinador de inferiores', 67, 'organizacion,seguimiento_juvenil,planificacion,evaluacion_juvenil', [
-        ['tecnica', 'Coordinación técnica', 'coord_tecnica', 'Los menores de 21 entrenan más rápido con la estructura bien coordinada.'],
-        ['equipos', 'Organización de equipos', 'coord_equipos', 'Los equipos juveniles funcionan mejor y la progresión sub-21 rinde más.'],
-        ['seguimiento', 'Seguimiento juvenil', 'coord_seguimiento', 'La progresión de los jóvenes se aprovecha mejor al entrenar.']
+        ['tecnica', 'Coordinación técnica', 'coord_tecnica', 'Los menores de 21 entrenan más rápido con su estructura, forjada en la coordinación técnica.'],
+        ['equipos', 'Organización de equipos', 'coord_equipos', 'Los menores de 21 entrenan más rápido con su estructura, forjada en la organización de equipos.'],
+        ['seguimiento', 'Seguimiento juvenil', 'coord_seguimiento', 'Los menores de 21 entrenan más rápido con su estructura, forjada en el seguimiento de los jóvenes.']
       ]),
+    /* F3.5: descripciones honestas tras la fusión effect-neutral — las
+       cuatro especies producen el MISMO efecto mecánico (la clave unificada
+       juvenil_metodo: las perlas debutan más formadas) y la descripción ya
+       no puede prometer una especialización mecánica que no existe en la
+       especie. La diferencia es la identidad del profesional — en qué
+       escuela se forjó su método —; la formación técnica/física/posicional
+       de verdad llega por el conocimiento investigable del árbol, nunca por
+       la especie de nacimiento (precedente de porteros en F3.4). */
     entrenador_juvenil: rol('D', 'Entrenador juvenil', 65, 'tecnica,tactica,motivacion,desarrollo', [
-        ['tecnica', 'Técnica', 'juv_tecnica', 'Las perlas suben al primer equipo más formadas técnicamente.'],
-        ['tactica', 'Táctica', 'juv_tactica', 'Las perlas suben al primer equipo con mejor comprensión del juego.'],
-        ['fisica', 'Física', 'juv_fisica', 'Las perlas suben al primer equipo con mejor evolución física.'],
-        ['formativa', 'Formativa', 'juv_equilibrada', 'Las perlas suben al primer equipo más formadas en conjunto.']
+        ['tecnica', 'Técnica', 'juv_tecnica', 'Las perlas suben al primer equipo más formadas con su método, forjado en la escuela técnica.'],
+        ['tactica', 'Táctica', 'juv_tactica', 'Las perlas suben al primer equipo más formadas con su método, forjado en la lectura del juego.'],
+        ['fisica', 'Física', 'juv_fisica', 'Las perlas suben al primer equipo más formadas con su método, forjado en el desarrollo físico.'],
+        ['formativa', 'Formativa', 'juv_equilibrada', 'Las perlas suben al primer equipo más formadas con su método, forjado en la formación integral.']
       ]),
 fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,tratamiento,prevencion', [
         ['rapida', 'Recuperación rápida', 'fisio_rapida', 'Las recuperaciones se acortan.'],

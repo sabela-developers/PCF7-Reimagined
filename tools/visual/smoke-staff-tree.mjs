@@ -56,6 +56,14 @@
    pieza) y el principio 4 al despedir. La sección H migra el médico
    con el doble contrato nuevo: prevencion anclada bit a bit (ya no
    huérfana) + diagnostico documentada (sigue sin consumidor).
+   EXTENDIDO F3.5 árbol (2026-12-18): sección O — los árboles reales de
+   la cantera (juvenil+coordinador+director) con las dos fusiones nuevas
+   medidas en la migración extrema de H (doble especie, escalera en vivo),
+   la composición por dimensión en trainWeek con gramática exacta y sin
+   fuga cruzada, la suma aditiva de dos plazas en la misma dimensión y en
+   la base común, la conversión posicional con su término propio, el tope
+   combinado 0.8 al límite exactamente ×1.8, promote +3 exacto y el
+   principio 4 con las siete claves muriendo a la vez.
    EXTENDIDO F3.4 árbol (2026-12-18): sección N — el árbol real del
    entrenador de porteros (matriz C9, decisión (b) de §D-8: el motor tiene
    UNA sola dimensión de portero y el árbol rinde sobre lo que existe —
@@ -173,8 +181,12 @@ const HUERFANOS_DOCUMENTADOS = [
   'resistencia_plus', 'fuerza_plus', 'velocidad_plus', 'forma_recupera', 'fisico_equilibrado',
   // director (2)
   'alertas_plantilla', 'coherencia',
-  // cantera (3)
-  'filial_calidad', 'filial_eficiencia', 'filial_tecnica',
+  // cantera (2 — la tercera, filial_tecnica, dejó de ser huérfana en F3.5:
+  // el desarrollo técnico de los sub-21 es consumidor real en trainWeek.
+  // calidad queda huérfana para siempre: regenYouth recompone el mundo bit
+  // a bit desde la semilla — cablearla rompe ese contrato; eficiencia es
+  // semánticamente idéntica a evolución: cablearla sería renombrar)
+  'filial_calidad', 'filial_eficiencia',
   // instalaciones (2)
   'estadio_mejor', 'mantenimiento_barato',
 ];
@@ -640,9 +652,34 @@ const preMigracion = await page.evaluate(() => {
   por.univ.experiencia = 60;
   por.courses = [];
   s.staff2.porteros = por;
+  /* F3.5 — entrenador juvenil y coordinador de inferiores LEGADOS insertados
+     (las dos plazas son de bolsa y no existen en el arranque): los casos
+     exoticos de las dos fusiones nuevas. Juvenil de doble especie (tecnica
+     fuerte + fisica debil — dos anclas que se funden en la misma clave
+     unificada) y coordinador de doble especie (tecnica + seguimiento), los
+     dos nivel 8 con las caracteristicas exactas de los casos pineados en
+     staffTreeMigration: la escalera les reconoce el tronco de su metodo/
+     estructura EN VIVO porque sus anclas fusionadas ya cubren la clave
+     unificada por debajo del maximo — y jamas una clave de dimension nueva
+     (juvenil_tecnica/juvenil_fisica/adaptacion_posicional no existen en el
+     conocimiento legado: la guarda estricta no puede cubrirlas) */
+  const juv = STAFF.genEmployee('entrenador_juvenil', 0.7);
+  despojar(juv);
+  juv.spec = 'tecnica'; juv.spec2 = 'fisica'; juv.level = 8;
+  juv.attrs.tecnica.v = 75; juv.attrs.desarrollo.v = 55; juv.attrs.tactica.v = 65;
+  juv.univ.experiencia = 60;
+  juv.courses = [];
+  s.staff2.entrenador_juvenil = juv;
+  const coo = STAFF.genEmployee('coord_inferiores', 0.7);
+  despojar(coo);
+  coo.spec = 'tecnica'; coo.spec2 = 'seguimiento'; coo.level = 8;
+  coo.attrs.organizacion.v = 80; coo.attrs.seguimiento_juvenil.v = 55; coo.attrs.planificacion.v = 65;
+  coo.univ.experiencia = 60;
+  coo.courses = [];
+  s.staff2.coord_inferiores = coo;
   /* effect-neutral: solo los legados puros se miden con la vara antigua */
   const fxAntes = {};
-  const ref = legacyFxOf({ secretario: sec, medico: med, porteros: por });
+  const ref = legacyFxOf({ secretario: sec, medico: med, porteros: por, entrenador_juvenil: juv, coord_inferiores: coo });
   for (const [k, v] of Object.entries(ref)) if (T.CONSUMER_OF_FX[k]) fxAntes[k] = v;
   /* compensaciones esperadas, calculadas independientemente en el harness */
   const refundCurso = Math.round(75 * coef * (12 / 24) * 10) / 10;
@@ -660,8 +697,9 @@ check(cargadaMigracion === true, 'H) el load() real rechazó la grabación quir�
 const postMigracion = await page.evaluate(() => {
   const s = PCF.league.state;
   const sec = s.staff2.secretario, med = s.staff2.medico, oje = s.staff2.ojeador, fis = s.staff2.fisioterapeuta, por = s.staff2.porteros;
+  const juv = s.staff2.entrenador_juvenil, coo = s.staff2.coord_inferiores;
   const fxConConsumidor = {};
-  const fxMap = STAFF.effectsOf({ secretario: sec, medico: med, porteros: por });
+  const fxMap = STAFF.effectsOf({ secretario: sec, medico: med, porteros: por, entrenador_juvenil: juv, coord_inferiores: coo });
   for (const [k, v] of Object.entries(fxMap)) if (window.STAFFTREE.CONSUMER_OF_FX[k]) fxConConsumidor[k] = v;
   const compensaciones = s.ledger.filter(l =>
     l.key === 'Compensación de formación: {name}' || l.key === 'Compensación de investigación: {name}');
@@ -676,6 +714,8 @@ const postMigracion = await page.evaluate(() => {
     medUntranslated: med.legacy && med.legacy.untranslated,
     porKnowledge: por ? (por.knowledge || []).slice() : null,
     porLegacy: por && por.legacy ? { spec: por.legacy.spec, untranslated: por.legacy.untranslated } : null,
+    juvKnowledge: juv ? (juv.knowledge || []).slice() : null,
+    cooKnowledge: coo ? (coo.knowledge || []).slice() : null,
     ojeKnowledge: (oje.knowledge || []).slice(),
     ojeResearch: oje.research && { nodeId: oje.research.nodeId, leftWeeks: oje.research.leftWeeks, paid: oje.research.paid, weeklyCost: oje.research.weeklyCost, costTotal: oje.research.costTotal },
     fisResearchNull: fis.research === null,
@@ -686,23 +726,31 @@ const postMigracion = await page.evaluate(() => {
   };
 });
 /* effect-neutral bit a bit con la referencia antigua (solo consumibles).
-   F3.4 — canonicalización documentada de la familia de porteros: las claves
-   históricas por_reflejos/por_aereo/por_colocacion/por_pies y la unificada
-   portero_metodo componen TODAS por máximo en el mismo consumidor desde
-   siempre — el invariante se mide donde el juego lee el efecto: el máximo
-   de la familia, que es exactamente lo que trainWeek computa. La fusión no
-   mueve ese número ni un decimal (la misma vara del fuzz effect-neutral) */
-const canonPorteros = (map) => {
-  const fam = ['portero_metodo', 'por_reflejos', 'por_aereo', 'por_colocacion', 'por_pies'];
+   F3.4/F3.5 — canonicalización documentada de las familias fusionadas: las
+   claves históricas de porteros/juvenil/coordinador y sus unificadas
+   componen TODAS por máximo en el mismo consumidor desde siempre — el
+   invariante se mide donde el juego lee el efecto: el máximo de cada
+   familia, que es exactamente lo que trainWeek/promote computan. La fusión
+   no mueve ese número ni un decimal (la misma vara del fuzz effect-neutral) */
+const canonFamilias = (map) => {
+  const fams = [
+    ['portero_metodo', ['portero_metodo', 'por_reflejos', 'por_aereo', 'por_colocacion', 'por_pies']],
+    ['juvenil_metodo', ['juvenil_metodo', 'juv_tecnica', 'juv_tactica', 'juv_fisica', 'juv_equilibrada']],
+    ['coord_estructura', ['coord_estructura', 'coord_tecnica', 'coord_equipos', 'coord_seguimiento']],
+  ];
   const out = {};
-  for (const [k, v] of Object.entries(map)) if (fam.indexOf(k) < 0) out[k] = v;
-  let mx = 0, any = false;
-  for (const k of fam) if (typeof map[k] === 'number') { mx = Math.max(mx, map[k]); any = true; }
-  if (any) out.portero_metodo = mx;
+  for (const [k, v] of Object.entries(map)) {
+    if (!fams.some(([, keys]) => keys.indexOf(k) >= 0)) out[k] = v;
+  }
+  for (const [canon, keys] of fams) {
+    let mx = 0, any = false;
+    for (const k of keys) if (typeof map[k] === 'number') { mx = Math.max(mx, map[k]); any = true; }
+    if (any) out[canon] = mx;
+  }
   return out;
 };
-const antesCanon = canonPorteros(preMigracion.fxAntes);
-const despuesCanon = canonPorteros(postMigracion.fxConConsumidor);
+const antesCanon = canonFamilias(preMigracion.fxAntes);
+const despuesCanon = canonFamilias(postMigracion.fxConConsumidor);
 const fxIguales = JSON.stringify(Object.keys(despuesCanon).sort()) === JSON.stringify(Object.keys(antesCanon).sort())
   && Object.entries(antesCanon).every(([k, v]) => Math.abs((despuesCanon[k] || 0) - v) < 0.001);
 check(fxIguales, `H) effect-neutral roto: antes ${JSON.stringify(antesCanon)} vs después ${JSON.stringify(despuesCanon)} (crudo ${JSON.stringify(postMigracion.fxConConsumidor)})`);
@@ -752,6 +800,35 @@ check(Math.abs((postMigracion.fxConConsumidor.portero_metodo || 0) - 0.75) < 0.0
   `H) la clave unificada no carga el máximo exacto del legado doble: ${postMigracion.fxConConsumidor.portero_metodo} (esperado 0.75 = max(0.75 reflejos, 0.70 pies))`);
 check(postMigracion.fxConConsumidor.por_reflejos === undefined && postMigracion.fxConConsumidor.por_pies === undefined,
   `H) las claves históricas de porteros no deben sobrevivir a la fusión: ${JSON.stringify(postMigracion.fxConConsumidor)}`);
+/* las fusiones del juvenil y el coordinador EN VIVO: las cuatro/tres
+   anclas viejas se funden en los nodos metodo de sus especies, la
+   unificada carga el maximo exacto de antes (0.75 del ancla fuerte en
+   ambos) y la escalera reconoce el tronco — jamas la direccion ni una
+   sola clave de dimension nueva */
+check(postMigracion.juvKnowledge && postMigracion.juvKnowledge.indexOf('legacy.entrenador_juvenil.metodo_tecnica') === 0
+  && postMigracion.juvKnowledge.indexOf('legacy.entrenador_juvenil.metodo_fisica') === 1,
+  `H) las dos especies del juvenil no se fundieron en orden: ${(postMigracion.juvKnowledge || []).join(',')}`);
+check(postMigracion.juvKnowledge && ['juv.metodo.fundamentos', 'juv.metodo.sesiones', 'juv.metodo.planificacion'].every(id => postMigracion.juvKnowledge.indexOf(id) >= 0),
+  `H) la escalera no reconoció el tronco del método juvenil en vivo: ${(postMigracion.juvKnowledge || []).join(',')}`);
+check(postMigracion.juvKnowledge && postMigracion.juvKnowledge.indexOf('juv.metodo.direccion') < 0
+  && !postMigracion.juvKnowledge.some(id => id.indexOf('juv.tecnica.') === 0 || id.indexOf('juv.fisica.') === 0 || id.indexOf('juv.posicional.') === 0),
+  `H) la escalera del juvenil regaló profundidad de claves nuevas — guarda rota: ${(postMigracion.juvKnowledge || []).join(',')}`);
+check(Math.abs((postMigracion.fxConConsumidor.juvenil_metodo || 0) - 0.75) < 0.001,
+  `H) juvenil_metodo no carga el máximo exacto del legado doble: ${postMigracion.fxConConsumidor.juvenil_metodo} (esperado 0.75 = max(0.75 tecnica, 0.55 fisica))`);
+check(postMigracion.fxConConsumidor.juv_tecnica === undefined && postMigracion.fxConConsumidor.juv_fisica === undefined,
+  `H) las claves históricas del juvenil no deben sobrevivir a la fusión: ${JSON.stringify(postMigracion.fxConConsumidor)}`);
+check(postMigracion.cooKnowledge && postMigracion.cooKnowledge.indexOf('legacy.coord_inferiores.metodo_tecnica') === 0
+  && postMigracion.cooKnowledge.indexOf('legacy.coord_inferiores.metodo_seguimiento') === 1,
+  `H) las dos especies del coordinador no se fundieron en orden: ${(postMigracion.cooKnowledge || []).join(',')}`);
+check(postMigracion.cooKnowledge && ['coord.estructura.fundamentos', 'coord.estructura.transiciones', 'coord.estructura.planificacion'].every(id => postMigracion.cooKnowledge.indexOf(id) >= 0),
+  `H) la escalera no reconoció el tronco de la estructura en vivo: ${(postMigracion.cooKnowledge || []).join(',')}`);
+check(postMigracion.cooKnowledge && postMigracion.cooKnowledge.indexOf('coord.estructura.direccion') < 0
+  && !postMigracion.cooKnowledge.some(id => id.indexOf('juv.posicional.') === 0),
+  `H) la escalera del coordinador regaló profundidad de claves nuevas — guarda rota: ${(postMigracion.cooKnowledge || []).join(',')}`);
+check(Math.abs((postMigracion.fxConConsumidor.coord_estructura || 0) - 0.8) < 0.001,
+  `H) coord_estructura no carga el máximo exacto del legado doble: ${postMigracion.fxConConsumidor.coord_estructura} (esperado 0.8 = max(0.8 tecnica, 0.55 seguimiento))`);
+check(postMigracion.fxConConsumidor.coord_tecnica === undefined && postMigracion.fxConConsumidor.coord_seguimiento === undefined,
+  `H) las claves históricas del coordinador no deben sobrevivir a la fusión: ${JSON.stringify(postMigracion.fxConConsumidor)}`);
 /* híbridos normalizados */
 check(JSON.stringify(postMigracion.ojeKnowledge) === JSON.stringify(['legacy.ojeador.coordinador']),
   `H) knowledge no normalizado (muertos/duplicados): ${postMigracion.ojeKnowledge.join(',')}`);
@@ -763,7 +840,7 @@ check(postMigracion.ojeResearch && postMigracion.ojeResearch.paid === 4 && postM
 check(postMigracion.fisResearchNull, 'H) el research en nodo extinto no se canceló');
 check(postMigracion.fisCancelada && postMigracion.fisCancelada.amount === preMigracion.refundResearch,
   `H) la cancelación por nodo extinto no quedó en historial con el reembolso: ${JSON.stringify(postMigracion.fisCancelada)}`);
-check(postMigracion.staffTree && postMigracion.staffTree.translated === 3 && postMigracion.staffTree.normalized === 2,
+check(postMigracion.staffTree && postMigracion.staffTree.translated === 5 && postMigracion.staffTree.normalized === 2,
   `H) informe de migración inesperado: ${JSON.stringify(postMigracion.staffTree)}`);
 check(postMigracion.noticia, 'H) falta la noticia agregada de la migración en el diario');
 console.log(`H) migración extrema: effect-neutral bit a bit, caja ${preMigracion.money} -> ${postMigracion.money} (compensaciones asentadas), knowledge normalizado, research migrado/cancelado según contrato`);
@@ -2623,6 +2700,467 @@ check(n6.metodo === 0 && n6.po === 0 && n6.pies === 0 && n6.cons === 0 && n6.tra
 check(n6.mul === 1,
   `N6) keeperFormMul debería volver exactamente a 1 sin el entrenador: ${n6.mul}`);
 console.log('N6) principio 4 intacto: método, técnica, pies y consistencia mueren con el despido — keeperFormMul vuelve a ×1 exacto');
+
+
+/* ========== O) LOS ÁRBOLES REALES DE LA CANTERA (F3.5) ==========
+   La matriz C8/C-ANX con las tres plazas de la cantera: el entrenador
+   juvenil (fusión effect-neutral de sus cuatro especies en juvenil_metodo,
+   consumidor promote), el coordinador de inferiores (fusión de las tres
+   suyas en coord_estructura, consumidor trainWeek) y el director de
+   cantera (sin fusión — sus especies no eran el mismo efecto: formador y
+   tecnico conservan ancla propia y la del tecnico se cablea por fin con
+   consumidor real en el desarrollo técnico de los sub-21).
+   · catálogo vivo: 12+6+7 nodos, la rama posicional COMPARTIDA visible en
+     las dos fichas (juventud y coordinador) por la vía UI;
+   · camino encadenado REAL por la vía de investigación en las tres plazas,
+     en paralelo honesto (cada empleado tiene su propia investigación —
+     5 jornadas para 8 completados);
+   · composición por dimensión con gramática exacta y sin fuga cruzada
+     medida en UNA sola fase con expectaciones exactas distintas por
+     dimensión — cualquier fuga rompe al menos una;
+   · la gramática aditiva de dos plazas medida exacta: filial_tecnica suma
+     con juvenil_tecnica en la misma dimensión y la base del director con
+     la del coordinador en todas;
+   · la conversión posicional en positionTraining con su propio término;
+   · anti-apilamiento §G2 por traza y el tope combinado 0.8 al límite;
+   · promote +3 exacto con la clave unificada;
+   · el principio 4 apagando todo al despedir.
+   LECCIÓN DE MEDICIÓN de la propia tanda (cazada en el primer pase): la
+   temporada solo tiene ~38 jornadas de liga y trainWeek corre EXCLUSIVAMENTE
+   en ellas — las secciones hermanas ya consumieron la primera y parte de
+   la segunda. Las fases miden UNA jornada en vez de dos: la gramática del
+   consumidor es exacta y lineal con el azar clavado, así que el ratio no
+   depende del número de jornadas y una basta — medir dos sería pagar el
+   doble por la misma verdad. */
+console.log('\nO) árboles reales de la cantera (F3.5)');
+
+/* O0) catálogo vivo y fixtures deterministas. El juvenil y el coordinador
+   migrados en H siguen en la plaza — su contrato de fusión y escalera
+   quedó verificado allí; aquí se aisla el knowledge de las tres plazas
+   para medir exclusivamente lo investigado (lección de medición vigente:
+   aislamiento de anclas antes de medir, attrs y experiencia fijados porque
+   son aleatorios en cada partida). El director de cantera del arranque
+   también se aísla: su especie de nacimiento es aleatoria entre cuatro. */
+await page.evaluate(() => { PCF.league.state.money = 4000; });
+const o0 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const juv = s.staff2.entrenador_juvenil, coo = s.staff2.coord_inferiores, cant = s.staff2.cantera;
+  if (!juv || !coo) return { falta: 'el juvenil o el coordinador migrados de H no están en la plaza' };
+  if (!cant) return { falta: 'el director de cantera no está en la plaza (rol base)' };
+  for (const emp of [juv, coo, cant]) { emp.knowledge = []; emp.research = null; }
+  juv.attrs.tecnica = { v: 80, pot: 85, ease: 1.3 };
+  juv.attrs.tactica = { v: 75, pot: 80, ease: 1.3 };
+  juv.attrs.desarrollo = { v: 95, pot: 97, ease: 1.3 };
+  juv.attrs.motivacion = { v: 60, pot: 65, ease: 1.1 };
+  juv.univ.experiencia = 60;
+  coo.attrs.organizacion = { v: 80, pot: 85, ease: 1.3 };
+  coo.attrs.seguimiento_juvenil = { v: 70, pot: 75, ease: 1.2 };
+  coo.attrs.planificacion = { v: 65, pot: 70, ease: 1.2 };
+  coo.attrs.evaluacion_juvenil = { v: 82, pot: 88, ease: 1.3 };
+  coo.univ.experiencia = 60;
+  cant.attrs.organizacion_cantera = { v: 76, pot: 82, ease: 1.2 };
+  cant.attrs.formacion = { v: 80, pot: 86, ease: 1.3 };
+  cant.attrs.deteccion = { v: 60, pot: 66, ease: 1.1 };
+  cant.attrs.planificacion_juvenil = { v: 70, pot: 76, ease: 1.2 };
+  cant.univ.experiencia = 60;
+  /* sujetos de la medición: tres sub-21 de campo (edad pinchada si hace
+     falta, precedente de smoke-staff-f3 — la regla mecánica es la misma)
+     más un adulto de control; todos sanos y lejos de los umbrales de dim */
+  const campo = s.squad.filter(p => p.pos !== 'POR' && !p.injured);
+  const pinchados = [];
+  const sub21 = campo.filter(p => p.age != null && p.age < 21);
+  while (sub21.length < 3 && campo.length) {
+    const cand = campo.find(p => sub21.indexOf(p) < 0 && pinchados.indexOf(p) < 0);
+    if (!cand) break;
+    pinchados.push(cand);
+    cand.__edadOriginal = cand.age == null ? 24 : cand.age;
+    cand.age = 20;
+    sub21.push(cand);
+  }
+  const adulto = campo.find(p => sub21.indexOf(p) < 0 && (p.age == null || p.age >= 21));
+  sub21.forEach(p => { p.injured = 0; p.injury = null; });
+  if (adulto) { adulto.injured = 0; adulto.injury = null; }
+  const ids = r => STAFF.nodesForRole(r).map(n => n.id);
+  return {
+    falta: sub21.length < 3 || !adulto ? 'faltan sujetos sub-21 o adulto de control' : null,
+    nombres: { juv: juv.name, coo: coo.name, cant: cant.name },
+    nodosJuv: ids('entrenador_juvenil'), nodosCoo: ids('coord_inferiores'), nodosCant: ids('cantera'),
+    ramasJuv: (STAFFTREE.roles.entrenador_juvenil || { branches: [] }).branches,
+    ramasCoo: (STAFFTREE.roles.coord_inferiores || { branches: [] }).branches,
+    ramasCant: (STAFFTREE.roles.cantera || { branches: [] }).branches,
+    sujetos: sub21.map(p => ({ id: p.id, name: p.name, pos: p.pos, age: p.age })),
+    adulto: adulto && { id: adulto.id, name: adulto.name, age: adulto.age },
+    pinchados: pinchados.length,
+    bloqueadaSesiones: STAFF.canStart(juv, 'juv.metodo.sesiones'),
+    entradaTecnica: STAFF.canStart(juv, 'juv.tecnica.fundamentos'),
+    entradaPosicionalJuv: STAFF.canStart(juv, 'juv.posicional.fundamentos'),
+    entradaPosicionalCoo: STAFF.canStart(coo, 'juv.posicional.fundamentos'),
+  };
+});
+check(!o0.falta, `O0) ${o0.falta || 'plazas y sujetos verificados'}`);
+check(o0.nodosJuv.length === 12, `O0) el juvenil debería ver 12 nodos investigables: ${o0.nodosJuv.length}`);
+check(o0.nodosCoo.length === 6, `O0) el coordinador debería ver 6 nodos (4 tronco + 2 posicional compartida): ${o0.nodosCoo.length}`);
+check(o0.nodosCant.length === 7, `O0) el director debería ver 7 nodos: ${o0.nodosCant.length}`);
+check(JSON.stringify(o0.ramasJuv) === JSON.stringify(['juv.metodo', 'juv.tecnica', 'juv.fisica', 'juv.posicional']),
+  `O0) ramas del juvenil inesperadas: ${o0.ramasJuv.join(',')}`);
+check(JSON.stringify(o0.ramasCoo) === JSON.stringify(['juv.posicional', 'coord.estructura']),
+  `O0) ramas del coordinador inesperadas: ${o0.ramasCoo.join(',')}`);
+check(JSON.stringify(o0.ramasCant) === JSON.stringify(['cant.evolucion', 'cant.tecnica']),
+  `O0) ramas del director inesperadas: ${o0.ramasCant.join(',')}`);
+check(o0.bloqueadaSesiones !== null,
+  `O0) sesiones del método debería estar vetada sin fundamentos: ${o0.bloqueadaSesiones}`);
+check(o0.entradaTecnica === null && o0.entradaPosicionalJuv === null && o0.entradaPosicionalCoo === null,
+  'O0) las entradas de técnica y de la posicional compartida deberían ser investigables desde el arranque en AMBAS plazas');
+console.log(`O0) catálogo vivo: 12+6+7 nodos — ${o0.nombres.juv}, ${o0.nombres.coo} y ${o0.nombres.cant} aislados con fixtures; sujetos ${o0.sujetos.map(p => p.name).join(', ')} (${o0.pinchados} pinchados) y control ${o0.adulto && o0.adulto.name}`);
+
+/* la posicional compartida en las dos fichas por la vía UI — la rejilla se
+   reabre para cada ficha (Escape cierra la pantalla entera, no solo el
+   modal: la lección del primer pase) */
+const abrirRejillaO = async () => {
+  for (let i = 0; i < 4; i++) {
+    const limpio = await page.evaluate(() => {
+      const sc = document.querySelector('#screen');
+      const md = document.querySelector('#modal');
+      return (!sc || sc.hidden) && (!md || md.hidden);
+    });
+    if (limpio) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(450);
+  }
+  await page.locator('[data-open="empleados"]:visible').first().click();
+  await page.waitForTimeout(900);
+};
+const fichaTxt = async (rol) => {
+  await abrirRejillaO();
+  const card = page.locator(`.empcard[data-role="${rol}"] [data-open="empleado"]`).first();
+  check(await card.count() === 1, `O0b) no existe la tarjeta de ${rol} en la rejilla`);
+  await card.click();
+  await page.waitForTimeout(700);
+  const txt = await page.evaluate(() => {
+    const body = document.querySelector('#modal-body');
+    return body ? body.innerText : '';
+  });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+  return txt;
+};
+const txtJuv = await fichaTxt('entrenador_juvenil');
+const txtCoo = await fichaTxt('coord_inferiores');
+/* la ficha pinta nombres de NODOS, no de ramas (empResearchHtml es lista
+   plana de piezas disponibles/bloqueadas — lección del primer pase: medir
+   la sustancia, no el nombre del agrupador) */
+check(/Adaptación posicional juvenil/.test(txtJuv),
+  'O0b) la ficha del juvenil no muestra la pieza de la rama compartida de adaptación posicional');
+check(/Adaptación posicional juvenil/.test(txtCoo),
+  'O0b) la ficha del coordinador no muestra la pieza de la rama compartida de adaptación posicional');
+check(/Reconversión de demarcaciones/.test(txtJuv) && /Reconversión de demarcaciones/.test(txtCoo),
+  'O0b) la reconversión (segunda pieza de la compartida) debería aparecer en ambas fichas');
+check(/Organización de categorías inferiores/.test(txtCoo) && !/Organización de categorías inferiores/.test(txtJuv),
+  'O0b) el tronco de la estructura es del coordinador y no se muestra en el juvenil');
+check(/Técnica individual juvenil/.test(txtJuv) && !/Técnica individual juvenil/.test(txtCoo),
+  'O0b) la formación técnica es del juvenil y no se muestra en el coordinador');
+await page.screenshot({ path: outDir + '/staff-tree-o-cantera.png' });
+console.log('O0b) fichas reales: la posicional compartida visible en las dos plazas, las ramas propias jamás cruzadas');
+
+/* la medición de trabajo acumulado por gramática exacta (patrón heredado
+   de fasePor, compactada a UNA jornada de liga por fase — la gramática es
+   lineal y el azar está clavado, así que el ratio es independiente del
+   número de jornadas): sub1 entrena PA, sub2 VE, sub3 EN + la conversión
+   posicional y el adulto PA de control. El trabajo acumulado es
+   pasos×100+pts en atributos y pts crudos en la conversión; el ratio
+   contra la fase de control es el boost EXACTO del consumidor porque todo
+   lo demás (ageMul/prep/dim/evidence) es constante entre fases. */
+const faseCantera = async (etiqueta) => {
+  return await page.evaluate((eti) => {
+    const L = PCF.league, s = L.state;
+    const ids = window.__oCan;
+    for (const [id, cat] of [[ids.sub1, 'PA'], [ids.sub2, 'VE'], [ids.sub3, 'EN'], [ids.adulto, 'PA']]) {
+      const pl = L.player(id);
+      pl.injured = 0; pl.injury = null;
+      s.training[id] = { cat, pts: 0, mp: 0 };
+      const prm = L.ensureParams(pl);
+      prm[cat] = 70;
+    }
+    /* la entrada de conversión posicional del sub3: progreso fresco en cada
+       fase, evidencia fijada — nunca completa dentro de la ventana */
+    s.positionTraining = s.positionTraining || {};
+    s.positionTraining[ids.sub3] = {
+      target: ids.posTarget, pts: 0, complete: false,
+      primary: L.player(ids.sub3).pos, evidence: 'secondary'
+    };
+    const antesRondas = s.results.length;
+    window.__rnd = window.__rnd || Math.random;
+    Math.random = () => 0.5;
+    let guard = 0, err = null;
+    try {
+      while (s.results.length < antesRondas + 1 && guard++ < 6) L.playNext();
+    } catch (e) { err = String(e); }
+    Math.random = window.__rnd;
+    const out = { err, rondas: s.results.length - antesRondas, etiqueta: eti };
+    for (const [id, cat, key] of [[ids.sub1, 'PA', 'pa'], [ids.sub2, 'VE', 've'], [ids.sub3, 'EN', 'en'], [ids.adulto, 'PA', 'adulto']]) {
+      const prm = L.player(id).params;
+      const tr = s.training[id];
+      out[key] = (prm[cat] - 70) * 100 + (tr ? tr.pts : 0);
+    }
+    const item = s.positionTraining[ids.sub3];
+    out.posicional = item && !item.complete ? item.pts : (item ? 100 : 0);
+    delete s.positionTraining[ids.sub3];
+    return out;
+  }, etiqueta);
+};
+await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const campo = s.squad.filter(p => p.pos !== 'POR');
+  const subs = campo.filter(p => p.age != null && p.age < 21);
+  const adulto = campo.find(p => subs.indexOf(p) < 0 && (p.age == null || p.age >= 21));
+  const s3 = subs[2];
+  window.__oCan = {
+    sub1: subs[0].id, sub2: subs[1].id, sub3: s3.id, adulto: adulto.id,
+    posTarget: s3.pos === 'DEL' ? 'MED' : 'DEL'
+  };
+  s.tactics.pressure = 6;
+  s.squad.forEach(p => { p.injured = 0; p.injury = null; });
+});
+const o1control = await faseCantera('control');
+check(!o1control.err && o1control.rondas === 1, `O1) la fase de control no jugó su jornada: ${JSON.stringify(o1control)}`);
+check(o1control.pa > 5 && o1control.ve > 5 && o1control.posicional > 3,
+  `O1) el trabajo de control debería acumular en los cuatro frentes: PA ${o1control.pa} VE ${o1control.ve} pos ${o1control.posicional}`);
+console.log(`O1) control sin fx: PA ${o1control.pa.toFixed(1)} VE ${o1control.ve.toFixed(1)} EN ${o1control.en.toFixed(1)} posicional ${o1control.posicional.toFixed(1)} adulto ${o1control.adulto.toFixed(1)} en 1 jornada`);
+
+/* la vía REAL de investigación encadenada, en paralelo honesto por empleado
+   (cada plaza tiene su propia investigación activa — el invariante es por
+   profesional, no global): el arranque múltiple se hace en una sola pasada
+   y cada avance de jornada completa la tanda entera */
+const arrancaReal = async (rol, nid, etiqueta) => {
+  const arr = await page.evaluate(([r, nodo]) => {
+    const L = PCF.league;
+    const emp = L.state.staff2[r];
+    const ok = L.startResearch(r, nodo);
+    if (!ok || !emp.research) return { ok, nodeId: nodo };
+    emp.research.leftWeeks = 1;
+    emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+    return { ok, nodeId: nodo };
+  }, [rol, nid]);
+  check(arr.ok, `O) no arrancó la investigación real de ${nid} (${etiqueta})`);
+};
+const completaReal = async (rol, nid, etiqueta) => {
+  const fin = await page.evaluate(([r, nodo]) => PCF.league.state.staff2[r].knowledge.includes(nodo), [rol, nid]);
+  check(fin, `O) ${nid} no completó por la vía real (${etiqueta})`);
+};
+const fxVivos = async () => await page.evaluate(() => {
+  const s = PCF.league.state;
+  return STAFF.effectsOf(s.staff2);
+});
+const calidadViva = async (rol, attr) => await page.evaluate(([r, a]) => {
+  const emp = PCF.league.state.staff2[r];
+  const av = emp.attrs[a] ? emp.attrs[a].v / 100 : 0.5;
+  return Math.min(1, 0.45 + 0.4 * av + 0.15 * emp.univ.experiencia / 100);
+}, [rol, attr]);
+
+/* O2) la ráfaga de investigación real en las tres plazas — camino encadenado
+   verificado en la rama técnica (fundamentos antes que perfeccionamiento,
+   vetado sin la pieza previa) y las piezas de las otras ramas en paralelo:
+   · jornada A: método(juv) + currículum(cant) + estructura(coord)
+   · jornada B: técnica 1(juv) + modelo(cant)
+   · jornada C: técnica 2(juv) — el eslabón encadenado real
+   · jornada D: física(juv)
+   · jornada E: posicional compartida(juv) */
+const o2bloqueo = await page.evaluate(() => {
+  const juv = PCF.league.state.staff2.entrenador_juvenil;
+  return STAFF.canStart(juv, 'juv.tecnica.perfeccionamiento');
+});
+check(o2bloqueo !== null,
+  `O2) perfeccionamiento debería estar vetado sin fundamentos (cadena real): ${o2bloqueo}`);
+await arrancaReal('entrenador_juvenil', 'juv.metodo.fundamentos', 'método');
+await arrancaReal('cantera', 'cant.tecnica.curriculum', 'currículum');
+await arrancaReal('coord_inferiores', 'coord.estructura.fundamentos', 'estructura');
+await avanzarJornadaLiga();
+await completaReal('entrenador_juvenil', 'juv.metodo.fundamentos', 'método');
+await completaReal('cantera', 'cant.tecnica.curriculum', 'currículum');
+await completaReal('coord_inferiores', 'coord.estructura.fundamentos', 'estructura');
+await arrancaReal('entrenador_juvenil', 'juv.tecnica.fundamentos', 'técnica 1');
+await arrancaReal('cantera', 'cant.evolucion.fundamentos', 'modelo');
+await avanzarJornadaLiga();
+await completaReal('entrenador_juvenil', 'juv.tecnica.fundamentos', 'técnica 1');
+await completaReal('cantera', 'cant.evolucion.fundamentos', 'modelo');
+await arrancaReal('entrenador_juvenil', 'juv.tecnica.perfeccionamiento', 'técnica 2');
+await avanzarJornadaLiga();
+await completaReal('entrenador_juvenil', 'juv.tecnica.perfeccionamiento', 'técnica 2');
+await arrancaReal('entrenador_juvenil', 'juv.fisica.fundamentos', 'física');
+await avanzarJornadaLiga();
+await completaReal('entrenador_juvenil', 'juv.fisica.fundamentos', 'física');
+await arrancaReal('entrenador_juvenil', 'juv.posicional.fundamentos', 'posicional');
+await avanzarJornadaLiga();
+await completaReal('entrenador_juvenil', 'juv.posicional.fundamentos', 'posicional');
+console.log('O2) camino encadenado real en las tres plazas: 8 piezas completadas en 5 jornadas de paralelismo honesto — la cadena técnica vetó su segundo eslabón sin el primero');
+
+/* O3) LA medición de la composición: una sola fase con todo vivo y
+   expectaciones exactas DISTINTAS por dimensión — la técnica acelera PA
+   sumando juvenil_tecnica+filial_tecnica (dos plazas en la misma dimensión),
+   la física acelera VE, la base aditiva del director y el coordinador
+   acelera las tres, EN lleva solo la base (dimensión sin rama documentada),
+   la conversión su término propio y el adulto no se mueve. Si la técnica
+   se colara en VE o la física en PA, al menos una expectativa exacta
+   saltaría — la fuga cruzada no necesita fases separadas cuando la
+   gramática es exacta. juvenil_metodo está vivo en esta fase y ninguna
+   expectativa lo incluye: la disciplina de consumidores queda medida en
+   el mismo paso (su consumidor es promote, jamás trainWeek). */
+const o3fx = await fxVivos();
+const o3base = (o3fx.filial_evolucion || 0) * 0.3 + (o3fx.coord_estructura || 0) * 0.25;
+const o3espPA = 1 + Math.min(o3base + ((o3fx.juvenil_tecnica || 0) + (o3fx.filial_tecnica || 0)) * 0.25, 0.8);
+const o3espVE = 1 + Math.min(o3base + (o3fx.juvenil_fisica || 0) * 0.25, 0.8);
+const o3espEN = 1 + Math.min(o3base, 0.8);
+const o3espPos = 1 + Math.min(o3base + (o3fx.adaptacion_posicional || 0) * 0.3, 0.8);
+check((o3fx.juvenil_tecnica || 0) > 0.3 && (o3fx.juvenil_fisica || 0) > 0.2 && (o3fx.filial_tecnica || 0) > 0.2
+  && (o3fx.filial_evolucion || 0) > 0.2 && (o3fx.coord_estructura || 0) > 0.2 && (o3fx.adaptacion_posicional || 0) > 0.2
+  && (o3fx.juvenil_metodo || 0) > 0.2,
+  `O3) las siete claves deberían estar vivas tras la ráfaga real: ${JSON.stringify(o3fx)}`);
+const o3exper = await faseCantera('composición');
+check(!o3exper.err && o3exper.rondas === 1, `O3) la fase de composición no jugó su jornada: ${JSON.stringify(o3exper)}`);
+const o3r = {};
+for (const key of ['pa', 've', 'en', 'posicional', 'adulto']) o3r[key] = o3exper[key] / Math.max(1, o1control[key]);
+check(Math.abs(o3r.pa - o3espPA) < 0.02,
+  `O3) PA no sigue la gramática exacta 1+min(base+(tec+filial)×0.25): ratio ${o3r.pa.toFixed(4)} vs ${o3espPA.toFixed(4)}`);
+check(Math.abs(o3r.ve - o3espVE) < 0.02,
+  `O3) VE no sigue la gramática exacta 1+min(base+fisica×0.25) — ¿fuga de la técnica?: ratio ${o3r.ve.toFixed(4)} vs ${o3espVE.toFixed(4)}`);
+check(Math.abs(o3r.en - o3espEN) < 0.02,
+  `O3) EN (dimensión sin rama) debería llevar exactamente la base: ratio ${o3r.en.toFixed(4)} vs ${o3espEN.toFixed(4)} — si juvenil_metodo se colara en trainWeek saltaría aquí`);
+check(Math.abs(o3r.posicional - o3espPos) < 0.02,
+  `O3) la conversión no sigue la gramática exacta 1+min(base+pos×0.3): ratio ${o3r.posicional.toFixed(4)} vs ${o3espPos.toFixed(4)}`);
+check(o3r.adulto > 0.97 && o3r.adulto < 1.03,
+  `O3) control negativo roto: el adulto no debería verse afectado — ratio ${o3r.adulto.toFixed(3)}`);
+/* la discriminación de la gramática: las expectativas son distintas entre
+   sí — si no lo fueran, la fase no mediría la composición sino un plano */
+check(Math.abs(o3espPA - o3espVE) > 0.03 && Math.abs(o3espPA - o3espEN) > 0.03,
+  `O3) las expectativas por dimensión deberían ser distintas para discriminar la composición: PA ${o3espPA.toFixed(3)} VE ${o3espVE.toFixed(3)} EN ${o3espEN.toFixed(3)}`);
+console.log(`O3) composición exacta en una fase: PA ×${o3r.pa.toFixed(4)} (esp ${o3espPA.toFixed(4)}, dos plazas sumando) — VE ×${o3r.ve.toFixed(4)} (esp ${o3espVE.toFixed(4)}) — EN ×${o3r.en.toFixed(4)} (esp ${o3espEN.toFixed(4)}, solo base) — conversión ×${o3r.posicional.toFixed(4)} (esp ${o3espPos.toFixed(4)}) — adulto ×${o3r.adulto.toFixed(3)}`);
+
+/* O4) anti-apilamiento §G2 y el tope combinado 0.8 al límite. Cirugía
+   coherente de profundidad: las cadenas completadas cuelgan de las piezas
+   reales investigadas (la dirección del método es coherente porque su any
+   lo cubre el perfeccionamiento técnico real de la ráfaga; la del modelo
+   porque su any lo cubre la identidad del currículum, que aquí se añade
+   con su cadena) — estados perfectamente alcanzables investigando. El
+   techo 0.8 exige fx profundos Y profesional fuerte por diseño (el máximo
+   legado era ≤0.5445): los attrs se pinean altos en la misma cirugía,
+   documentado — lo que se mide es el mecanismo del tope, no la maduración. */
+const o4 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const juv = s.staff2.entrenador_juvenil, coo = s.staff2.coord_inferiores, cant = s.staff2.cantera;
+  juv.knowledge = juv.knowledge.concat(['juv.tecnica.escuela', 'juv.metodo.sesiones', 'juv.metodo.planificacion', 'juv.metodo.direccion']);
+  coo.knowledge = coo.knowledge.concat(['coord.estructura.transiciones', 'coord.estructura.planificacion']);
+  coo.attrs.organizacion.v = 97; coo.attrs.planificacion.v = 95;
+  cant.knowledge = cant.knowledge.concat(['cant.evolucion.plan', 'cant.evolucion.planificacion', 'cant.tecnica.identidad', 'cant.tecnica.sello', 'cant.evolucion.direccion']);
+  cant.attrs.formacion.v = 97; cant.attrs.organizacion_cantera.v = 96;
+  juv.attrs.tecnica.v = 96;
+  const fx = STAFF.effectsOf(s.staff2);
+  const tr = (STAFF.effectsTrace(s.staff2).juvenil_tecnica || []).map(t => ({ node: t.node, contribution: t.contribution }));
+  const base = (fx.filial_evolucion || 0) * 0.3 + (fx.coord_estructura || 0) * 0.25;
+  const brutoPA = base + ((fx.juvenil_tecnica || 0) + (fx.filial_tecnica || 0)) * 0.25;
+  return {
+    tr, fxTecnica: fx.juvenil_tecnica || 0, base, brutoPA,
+    maxTraz: tr.length ? tr[0].contribution : 0,
+    sumaTraz: tr.reduce((a, t) => a + t.contribution, 0),
+  };
+});
+check(o4.tr.length >= 3,
+  `O4) la traza de juvenil_tecnica debería juntar las tres piezas de la rama: ${JSON.stringify(o4.tr)}`);
+check(Math.abs(o4.fxTecnica - o4.maxTraz) < 0.001 && o4.fxTecnica < o4.sumaTraz - 0.001,
+  `O4) ANTI-APILAMIENTO ROTO en juvenil_tecnica: fx ${o4.fxTecnica}, máximo ${o4.maxTraz}, suma ${o4.sumaTraz}`);
+check(o4.brutoPA > 0.8,
+  `O4) la composición bruta debería superar el tope para verificarlo al límite: base ${o4.base.toFixed(3)} + dimensión = ${o4.brutoPA.toFixed(3)}`);
+const o4exper = await faseCantera('al límite');
+check(!o4exper.err && o4exper.rondas === 1, `O4) la fase al límite no jugó su jornada: ${JSON.stringify(o4exper)}`);
+const o4ratioPA = o4exper.pa / Math.max(1, o1control.pa);
+check(Math.abs(o4ratioPA - 1.8) < 0.02,
+  `O4) el tope combinado 0.8 del consumidor no se respeta: ratio PA ${o4ratioPA.toFixed(4)} — esperado exactamente ×1.8 = 1+0.8 con bruto ${o4.brutoPA.toFixed(3)} capado`);
+console.log(`O4) anti-apilamiento y tope: juvenil_tecnica fx ${o4.fxTecnica} = máximo de ${o4.tr.length} piezas (suma ${o4.sumaTraz.toFixed(2)} jamás) — bruto ${o4.brutoPA.toFixed(3)} capado a 0.8: boost PA medido ×${o4ratioPA.toFixed(3)} exactamente ×1.8`);
+
+/* O5) promote con la clave unificada: la perla idónea debuta exactamente +3
+   con el método completo — medición determinista por id (h%3) con el
+   control de conocimiento aislado. La perla se elige por IDONEIDAD y no
+   solo por potencial mínimo (lección del primer pase): la media de debut
+   se clampa a [50,70] y una perla muy baja choca con el SUELO exactamente
+   igual que una alta choca con el techo — hay que mirar round(pot×0.75) y
+   el hash del id a la vez para que las dos mediciones caigan dentro. */
+const o5 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state, D = PCF.DATA;
+  const juv = s.staff2.entrenador_juvenil;
+  const hashId = (id) => {
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 131 + id.charCodeAt(i)) & 0x7fffffff;
+    return h % 3;
+  };
+  /* idónea: base−4+h ≥ 50 y base−1+h ≤ 70 — las dos mediciones dentro del
+     clamp y la diferencia exactamente visible */
+  const ys = (D.youth || []).map(y => {
+    const base = Math.round(y.potential * 0.75);
+    const h = hashId(y.id);
+    return { y, base, h, ok: base - 4 + h >= 50 && base - 1 + h <= 70 };
+  }).filter(x => x.ok).sort((a, b) => a.y.potential - b.y.potential);
+  const sel = ys[0];
+  if (!sel) return { error: 'sin perla idónea en el pack (clamp 50/70)' };
+  const y = sel.y;
+  const medir = () => {
+    const ok = L.promote(y.id);
+    if (!ok) return null;
+    const pl = s.squad.find(x => x.id === 'y' + y.id);
+    const med = pl.med;
+    s.squad = s.squad.filter(x => x.id !== 'y' + y.id);
+    if (Array.isArray(s.squad18)) s.squad18 = s.squad18.filter(x => x !== 'y' + y.id);
+    return med;
+  };
+  const knowledgeGuardado = juv.knowledge.slice();
+  const fx = STAFF.effectsOf(s.staff2);
+  const fxMetodo = fx.juvenil_metodo || 0;
+  const con = medir();
+  juv.knowledge = [];
+  const sin = medir();
+  juv.knowledge = knowledgeGuardado;
+  return { sin, con, perla: y.name, pot: y.potential, fxMetodo };
+});
+check(!o5.error, `O5) debut de perlas: ${o5.error || 'OK'}`);
+check(Math.round(o5.fxMetodo * 3) === 3,
+  `O5) el fixture debería llevar el método al máximo del redondeo (fx ${o5.fxMetodo} — la dirección con desarrollo 95)`);
+check(o5.con - o5.sin === 3,
+  `O5) la perla debuta exactamente +3 con la formación completa: ${o5.sin} -> ${o5.con}`);
+console.log(`O5) promote: ${o5.perla} (pot ${o5.pot}) debuta con ${o5.sin} sin método y ${o5.con} con la escuela completa (+3 exacto, h%3 constante por id)`);
+
+/* O6) principio 4: despedir a las tres plazas apaga todo — las siete
+   claves de la cantera vuelven a cero de golpe */
+await page.evaluate(() => {
+  const L = PCF.league;
+  L.state.money = 4000;
+  L.fireStaff('entrenador_juvenil');
+  L.fireStaff('coord_inferiores');
+  L.fireStaff('cantera');
+  L.state.squad.forEach(p => { p.injured = 0; p.injury = null; });
+});
+await page.waitForTimeout(300);
+const o6 = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const fx = STAFF.effectsOf(s.staff2);
+  return {
+    vivos: !!s.staff2.entrenador_juvenil || !!s.staff2.coord_inferiores || !!s.staff2.cantera,
+    metodo: fx.juvenil_metodo || 0, tecnica: fx.juvenil_tecnica || 0,
+    fisica: fx.juvenil_fisica || 0, posicional: fx.adaptacion_posicional || 0,
+    estructura: fx.coord_estructura || 0, evolucion: fx.filial_evolucion || 0,
+    filialTecnica: fx.filial_tecnica || 0,
+  };
+});
+check(!o6.vivos, 'O6) las tres plazas no murieron con el despido');
+check(o6.metodo === 0 && o6.tecnica === 0 && o6.fisica === 0 && o6.posicional === 0
+  && o6.estructura === 0 && o6.evolucion === 0 && o6.filialTecnica === 0,
+  `O6) las claves de la cantera no mueren con el despido: ${JSON.stringify(o6)}`);
+console.log('O6) principio 4 intacto: las siete claves de la cantera mueren con el despido de las tres plazas');
+
+/* limpieza honesta de los sujetos pinchados: la edad vuelve a su ser */
+await page.evaluate(() => {
+  const s = PCF.league.state;
+  s.squad.forEach(p => {
+    if (typeof p.__edadOriginal === 'number') { p.age = p.__edadOriginal; delete p.__edadOriginal; }
+  });
+});
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');

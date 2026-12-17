@@ -122,8 +122,8 @@ describe('migración al árbol — invariante effect-neutral (§E4)', () => {
     expect(emp.history[0].ev).toBeNull(); // fecha desconocida declarada, no inventada
     // salario y contrato congelados: el objeto no los toca en absoluto
     expect(typeof emp.salary).toBe('number');
-    // la marca es v2 desde F3.4: la fusión de porteros reescribe anclas
-    expect(S.staffTree.v).toBe(2);
+    // la marca es v3 desde F3.5: las fusiones de juvenil/coordinador reescriben anclas
+    expect(S.staffTree.v).toBe(3);
   });
 
   it('nivel 1 pelado: ancla sin escalera, fx preservado exacto', () => {
@@ -463,8 +463,8 @@ describe('F3.4 — fusión effect-neutral de las cuatro especies de porteros (ma
     expect(rep.normalized).toBe(1);
     expect(rep.nodesMigrated).toBe(2);
     expect(emp.knowledge.sort()).toEqual(['legacy.porteros.metodo_pies', 'legacy.porteros.metodo_reflejos'].sort());
-    expect(S.staffTree.v).toBe(2);
-    // la segunda pasada ya no corre: la marca v2 es la frontera
+    expect(S.staffTree.v).toBe(3);
+    // la segunda pasada ya no corre: la marca v3 es la frontera
     expect(window.STAFF.migrateTreeLegacy(S, 1.2)).toBeNull();
     // y un save v1 sin entrenador de porteros no se entera: nada que reescribir
     const quieto = window.STAFF.genEmployee('secretario', 0.7);
@@ -473,7 +473,7 @@ describe('F3.4 — fusión effect-neutral de las cuatro especies de porteros (ma
     expect(rep2.translated).toBe(0);
     expect(rep2.normalized).toBe(0);
     expect(rep2.employees).toHaveLength(0);
-    expect(S2.staffTree.v).toBe(2);
+    expect(S2.staffTree.v).toBe(3);
   });
 
   it('el fx del entrenador fusionado se preserva tras la reescritura: mismo número exacto', () => {
@@ -489,6 +489,272 @@ describe('F3.4 — fusión effect-neutral de las cuatro especies de porteros (ma
     window.STAFF.migrateTreeLegacy(S, 1.2);
     const despues = window.STAFF.effectsOf({ porteros: emp });
     expect(despues.portero_metodo).toBeCloseTo(0.71, 10);
+  });
+});
+
+describe('F3.5 — fusiones effect-neutral de juvenil y coordinador + cableado de la especie tecnico (matriz C8/C-ANX)', () => {
+  /* Las familias componen por máximo en el mismo consumidor desde siempre —
+     la vara de medir honesta del invariante es el máximo canonicalizado a
+     la clave unificada, exactamente como en porteros: antes podían coexistir
+     varias claves (spec y spec2), después todas alimentan la unificada. */
+  function canonJuvenil(map: Record<string, number>) {
+    const fam = ['juvenil_metodo', 'juv_tecnica', 'juv_tactica', 'juv_fisica', 'juv_equilibrada'];
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(map)) {
+      if (fam.indexOf(k) < 0) out[k] = v;
+    }
+    let max = 0, any = false;
+    for (const k of fam) {
+      if (typeof map[k] === 'number') { max = Math.max(max, map[k]); any = true; }
+    }
+    if (any) out.juvenil_metodo = max;
+    return out;
+  }
+  function canonCoord(map: Record<string, number>) {
+    const fam = ['coord_estructura', 'coord_tecnica', 'coord_equipos', 'coord_seguimiento'];
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(map)) {
+      if (fam.indexOf(k) < 0) out[k] = v;
+    }
+    let max = 0, any = false;
+    for (const k of fam) {
+      if (typeof map[k] === 'number') { max = Math.max(max, map[k]); any = true; }
+    }
+    if (any) out.coord_estructura = max;
+    return out;
+  }
+
+  it('entrenador_juvenil: cada especie migra a su nodo fusionado con el efecto intacto bit a bit en promote', () => {
+    const attrsDeSpec: Record<string, string> = {
+      tecnica: 'tecnica', tactica: 'tactica', fisica: 'desarrollo', formativa: 'desarrollo',
+    };
+    for (const [spec, attr] of Object.entries(attrsDeSpec)) {
+      const emp = legacyEmployee('entrenador_juvenil', spec, 2, { [attr]: 63 }); // nivel 2: escalera inerte — fusión pura del ancla
+      const antes = legacyFxOf({ entrenador_juvenil: emp });
+      expect(antes[window.STAFFDEF.ROLES.entrenador_juvenil.specs[spec].fx], spec).toBeCloseTo(0.63, 10);
+      migrar({ entrenador_juvenil: emp });
+      expect(emp.knowledge, spec).toEqual([`legacy.entrenador_juvenil.metodo_${spec}`]);
+      const despues = window.STAFF.effectsOf({ entrenador_juvenil: emp });
+      // las claves viejas no sobreviven y la unificada carga el mismo número
+      expect(despues.juv_tecnica).toBeUndefined();
+      expect(despues.juv_tactica).toBeUndefined();
+      expect(despues.juv_fisica).toBeUndefined();
+      expect(despues.juv_equilibrada).toBeUndefined();
+      expect(despues.juvenil_metodo).toBeCloseTo(0.63, 10);
+      expect(canonJuvenil(fxConConsumidor(despues))).toEqual(canonJuvenil(fxConConsumidor(antes)));
+    }
+  });
+
+  it('entrenador_juvenil doble especie (tecnica + formativa): las dos anclas fusionadas componen por máximo igual que antes', () => {
+    const emp = legacyEmployee('entrenador_juvenil', 'tecnica', 2, { tecnica: 80, desarrollo: 55 }); // nivel 2: escalera inerte
+    emp.spec2 = 'formativa';
+    const antes = legacyFxOf({ entrenador_juvenil: emp });
+    expect(antes.juv_tecnica).toBeCloseTo(0.8, 10);
+    expect(antes.juv_equilibrada).toBeCloseTo(0.55, 10);
+    migrar({ entrenador_juvenil: emp });
+    expect(emp.knowledge.sort()).toEqual(['legacy.entrenador_juvenil.metodo_formativa', 'legacy.entrenador_juvenil.metodo_tecnica'].sort());
+    const despues = window.STAFF.effectsOf({ entrenador_juvenil: emp });
+    expect(despues.juvenil_metodo).toBeCloseTo(0.8, 10);
+    const trace = window.STAFF.effectsTrace({ entrenador_juvenil: emp });
+    expect((trace.juvenil_metodo || []).length).toBe(2);
+    expect(canonJuvenil(fxConConsumidor(despues))).toEqual(canonJuvenil(fxConConsumidor(antes)));
+  });
+
+  it('escalera del juvenil: el tronco del método se reconoce por la clave unificada, jamás las ramas de dimensión', () => {
+    // especialista fuerte nivel 8: tecnica 75 (ancla 0.75), desarrollo 75,
+    // tactica 65, experiencia 60 — fundamentos (0.42), sesiones (0.59) y
+    // planificación (0.68 con táctica) quedan por debajo del ancla y la
+    // cadena se reconoce entera en la misma pasada; la dirección jamás:
+    // su any exige un apoyo intermedio de rama de dimensión (claves nuevas,
+    // territorio F3.5 — nunca cubierto por un legado)
+    const emp = legacyEmployee('entrenador_juvenil', 'tecnica', 8, { tecnica: 75, desarrollo: 75, tactica: 65 });
+    emp.univ.experiencia = 60;
+    const antes = legacyFxOf({ entrenador_juvenil: emp });
+    migrar({ entrenador_juvenil: emp });
+    expect(emp.knowledge).toEqual([
+      'legacy.entrenador_juvenil.metodo_tecnica',
+      'juv.metodo.fundamentos',
+      'juv.metodo.sesiones',
+      'juv.metodo.planificacion',
+    ]);
+    const despues = window.STAFF.effectsOf({ entrenador_juvenil: emp });
+    expect(canonJuvenil(fxConConsumidor(despues))).toEqual(canonJuvenil(fxConConsumidor(antes)));
+    expect(Object.keys(despues).sort()).toEqual(['juvenil_metodo']);
+    // especialista débil nivel 8: sesiones ya superaría el ancla — solo fundamentos
+    const debil = legacyEmployee('entrenador_juvenil', 'tecnica', 8, { tecnica: 45, desarrollo: 45, tactica: 45 });
+    debil.univ.experiencia = 50;
+    migrar({ entrenador_juvenil: debil });
+    expect(debil.knowledge).toEqual(['legacy.entrenador_juvenil.metodo_tecnica', 'juv.metodo.fundamentos']);
+    const fxDebil = window.STAFF.effectsOf({ entrenador_juvenil: debil });
+    expect(fxDebil.juvenil_metodo).toBeCloseTo(0.45, 10);
+  });
+
+  it('coord_inferiores: cada especie migra a su nodo fusionado con el efecto intacto bit a bit en trainWeek', () => {
+    const attrsDeSpec: Record<string, string> = {
+      tecnica: 'organizacion', equipos: 'organizacion', seguimiento: 'seguimiento_juvenil',
+    };
+    for (const [spec, attr] of Object.entries(attrsDeSpec)) {
+      const emp = legacyEmployee('coord_inferiores', spec, 2, { [attr]: 63 }); // nivel 2: escalera inerte
+      const antes = legacyFxOf({ coord_inferiores: emp });
+      expect(antes['coord_' + spec], spec).toBeCloseTo(0.63, 10);
+      migrar({ coord_inferiores: emp });
+      expect(emp.knowledge, spec).toEqual([`legacy.coord_inferiores.metodo_${spec}`]);
+      const despues = window.STAFF.effectsOf({ coord_inferiores: emp });
+      expect(despues.coord_tecnica).toBeUndefined();
+      expect(despues.coord_equipos).toBeUndefined();
+      expect(despues.coord_seguimiento).toBeUndefined();
+      expect(despues.coord_estructura).toBeCloseTo(0.63, 10);
+      expect(canonCoord(fxConConsumidor(despues))).toEqual(canonCoord(fxConConsumidor(antes)));
+    }
+  });
+
+  it('coord_inferiores doble especie (tecnica + seguimiento): máximo exacto en la clave unificada', () => {
+    const emp = legacyEmployee('coord_inferiores', 'tecnica', 2, { organizacion: 80, seguimiento_juvenil: 55 }); // nivel 2: escalera inerte
+    emp.spec2 = 'seguimiento';
+    const antes = legacyFxOf({ coord_inferiores: emp });
+    expect(antes.coord_tecnica).toBeCloseTo(0.8, 10);
+    expect(antes.coord_seguimiento).toBeCloseTo(0.55, 10);
+    migrar({ coord_inferiores: emp });
+    expect(emp.knowledge.sort()).toEqual(['legacy.coord_inferiores.metodo_seguimiento', 'legacy.coord_inferiores.metodo_tecnica'].sort());
+    const despues = window.STAFF.effectsOf({ coord_inferiores: emp });
+    expect(despues.coord_estructura).toBeCloseTo(0.8, 10);
+    expect(canonCoord(fxConConsumidor(despues))).toEqual(canonCoord(fxConConsumidor(antes)));
+  });
+
+  it('escalera del coordinador: el tronco de la estructura se reconoce por la clave unificada', () => {
+    // fuerte nivel 8: seguimiento 75 (ancla), organizacion 75, planificacion
+    // 65, experiencia 60 — fundamentos (0.42), transiciones (0.59) y
+    // planificación (0.68) entran; la dirección jamás (0.76 > 0.75 y su any
+    // exige la posicional compartida — clave nueva)
+    const emp = legacyEmployee('coord_inferiores', 'seguimiento', 8, { seguimiento_juvenil: 75, organizacion: 75, planificacion: 65 });
+    emp.univ.experiencia = 60;
+    const antes = legacyFxOf({ coord_inferiores: emp });
+    migrar({ coord_inferiores: emp });
+    expect(emp.knowledge).toEqual([
+      'legacy.coord_inferiores.metodo_seguimiento',
+      'coord.estructura.fundamentos',
+      'coord.estructura.transiciones',
+      'coord.estructura.planificacion',
+    ]);
+    const despues = window.STAFF.effectsOf({ coord_inferiores: emp });
+    expect(canonCoord(fxConConsumidor(despues))).toEqual(canonCoord(fxConConsumidor(antes)));
+    expect(Object.keys(despues).sort()).toEqual(['coord_estructura']);
+  });
+
+  it('cantera: la especie tecnico se ancla bit a bit con filial_tecnica cableada (precedente medico.prevencion)', () => {
+    // en el sistema anterior el fx se producía escalando sobre el fallback
+    // attrs[0] (organizacion_cantera — filial_tecnica no tenía entrada en
+    // FX_ATTR) aunque nada lo consumiera; ahora que tiene consumidor real la
+    // migración lo preserva con exactamente esa resolución
+    const emp = legacyEmployee('cantera', 'tecnico', 2, { organizacion_cantera: 68 }); // nivel 2: escalera inerte
+    const antes = legacyFxOf({ cantera: emp });
+    expect(antes.filial_tecnica).toBeCloseTo(0.68, 10);
+    migrar({ cantera: emp });
+    expect(emp.knowledge).toEqual(['legacy.cantera.tecnico']);
+    const despues = window.STAFF.effectsOf({ cantera: emp });
+    expect(despues.filial_tecnica).toBeCloseTo(0.68, 10);
+    expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+  });
+
+  it('cantera: descubridor y organizador siguen huérfanos documentados — no se fingen', () => {
+    for (const spec of ['descubridor', 'organizador']) {
+      const emp = legacyEmployee('cantera', spec, 2);
+      migrar({ cantera: emp });
+      // sin ancla: no hay efecto honesto que preservar — composición para
+      // calidad (territorio bit a bit del mundo) y eficiencia es el mismo
+      // efecto que evolución con otro nombre (renombrar, prohibido)
+      expect(emp.knowledge).toEqual([]);
+      expect(emp.legacy.untranslated).toHaveLength(1);
+      expect(emp.legacy.untranslated[0].spec).toBe(spec);
+      expect(emp.legacy.untranslated[0].reason).toContain('sin consumidor');
+    }
+  });
+
+  it('escalera de la cantera: formador reconoce el tronco de evolución y tecnico el de currículum, con guarda estricta', () => {
+    // formador fuerte nivel 8: organizacion_cantera 80 (ancla 0.80 — el
+    // fallback attrs[0] documentado de filial_evolucion), formacion 75,
+    // planificacion_juvenil 65, experiencia 60 — fundamentos (0.42), plan
+    // (0.56) y planificación (0.68 con org) entran; la dirección jamás
+    const emp = legacyEmployee('cantera', 'formador', 8, { organizacion_cantera: 80, formacion: 75, planificacion_juvenil: 65 });
+    emp.univ.experiencia = 60;
+    const antes = legacyFxOf({ cantera: emp });
+    migrar({ cantera: emp });
+    expect(emp.knowledge).toEqual([
+      'legacy.cantera.formador',
+      'cant.evolucion.fundamentos',
+      'cant.evolucion.plan',
+      'cant.evolucion.planificacion',
+    ]);
+    const despues = window.STAFF.effectsOf({ cantera: emp });
+    expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    expect(Object.keys(despues).sort()).toEqual(['filial_evolucion']);
+    // tecnico fuerte nivel 8: la rama de currículum se reconoce ENTERA por
+    // filial_tecnica — con formacion 78 las tres piezas quedan por debajo
+    // del ancla 0.80 (curriculum 0.43, identidad 0.60, sello 0.68) y las
+    // tres entran en la misma pasada (tres piezas a nivel 8)
+    const tec = legacyEmployee('cantera', 'tecnico', 8, { organizacion_cantera: 80, formacion: 78 });
+    tec.univ.experiencia = 60;
+    migrar({ cantera: tec });
+    expect(tec.knowledge).toEqual([
+      'legacy.cantera.tecnico',
+      'cant.tecnica.curriculum',
+      'cant.tecnica.identidad',
+      'cant.tecnica.sello',
+    ]);
+    const fxTec = window.STAFF.effectsOf({ cantera: tec });
+    expect(fxTec.filial_tecnica).toBeCloseTo(0.8, 10);
+    // tecnico débil nivel 8: identidad ya superaría el ancla — solo curriculum
+    const debil = legacyEmployee('cantera', 'tecnico', 8, { organizacion_cantera: 50, formacion: 50 });
+    debil.univ.experiencia = 50;
+    migrar({ cantera: debil });
+    expect(debil.knowledge).toEqual(['legacy.cantera.tecnico', 'cant.tecnica.curriculum']);
+    const fxDebil = window.STAFF.effectsOf({ cantera: debil });
+    expect(fxDebil.filial_tecnica).toBeCloseTo(0.5, 10);
+  });
+
+  it('la reescritura de anclas corre en saves v1/v2 sin retraducir ni compensar (marca v3)', () => {
+    // save migrado en la era v2: juvenil y coordinador ya traducidos con los
+    // ids compat HISTÓRICOS (muertos en el catálogo de F3.5) — la v3 recorre
+    // la normalización sin tocar la traducción
+    const juv = window.STAFF.genEmployee('entrenador_juvenil', 0.7);
+    juv.spec = 'fisica';
+    juv.attrs.desarrollo.v = 71;
+    juv.knowledge = ['legacy.entrenador_juvenil.fisica'];
+    juv.research = null;
+    const coord = window.STAFF.genEmployee('coord_inferiores', 0.7);
+    coord.knowledge = ['legacy.coord_inferiores.equipos'];
+    coord.research = null;
+    const S: any = { staff2: { entrenador_juvenil: juv, coord_inferiores: coord }, ev: 9, staffMarket: {}, staffTree: { v: 2, migratedAtEv: 2, report: {} } };
+    const rep = window.STAFF.migrateTreeLegacy(S, 1.2);
+    expect(rep).toBeTruthy();
+    expect(rep.translated).toBe(0); // nadie se retraduce: normalización pura
+    expect(rep.refundTotal).toBe(0);
+    expect(rep.nodesMigrated).toBe(2);
+    expect(juv.knowledge).toEqual(['legacy.entrenador_juvenil.metodo_fisica']);
+    expect(coord.knowledge).toEqual(['legacy.coord_inferiores.metodo_equipos']);
+    expect(S.staffTree.v).toBe(3);
+    // el efecto rescatado es el número exacto de siempre
+    const despues = window.STAFF.effectsOf({ entrenador_juvenil: juv });
+    expect(despues.juvenil_metodo).toBeCloseTo(0.71, 10);
+    // la segunda pasada ya no corre: la marca v3 es la frontera
+    expect(window.STAFF.migrateTreeLegacy(S, 1.2)).toBeNull();
+  });
+
+  it('la especie tecnico NO se reancla retroactivamente en quien ya estaba traducido (contrato del momento)', () => {
+    // director tecnico ya traducido en la era v2: su especie era huérfana
+    // entonces y quedó documentada — la v3 cablea el consumidor pero la
+    // traducción es reconocimiento del momento, nunca retroactivo
+    const emp = window.STAFF.genEmployee('cantera', 0.7);
+    emp.spec = 'tecnico';
+    emp.knowledge = []; // traducido sin ancla: la especie no tenía consumidor
+    emp.legacy = { spec: 'tecnico', level: 5, coursesDone: [], untranslated: [{ spec: 'tecnico', fx: 'filial_tecnica', reason: 'sin consumidor en el sistema anterior' }] };
+    emp.research = null;
+    const S: any = { staff2: { cantera: emp }, ev: 9, staffMarket: {}, staffTree: { v: 2, migratedAtEv: 2, report: {} } };
+    const rep = window.STAFF.migrateTreeLegacy(S, 1.2);
+    expect(rep.translated).toBe(0);
+    expect(emp.knowledge).toEqual([]); // jamás regalado a posteriori
+    const despues = window.STAFF.effectsOf({ cantera: emp });
+    expect(despues.filial_tecnica).toBeUndefined();
   });
 });
 

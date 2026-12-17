@@ -43,17 +43,21 @@ describe('catálogo STAFFTREE (F1)', () => {
         if (!T.CONSUMER_OF_FX[spec.fx]) continue;
         cubiertas++;
         const id = T.legacyMap[`${rid}.${sid}`];
-        /* F3.4 — la excepción documentada de la fusión effect-neutral del
-           entrenador de porteros (matriz C9, §D-8): las cuatro especies
-           producían el MISMO efecto mecánico componiendo por máximo en el
-           único consumidor, así que sus nodos compat se FUNDIRON en
-           `legacy.porteros.metodo_<spec>` alimentando la clave unificada
-           portero_metodo. La preservación bit a bit se mantiene en todo lo
+        /* F3.4/F3.5 — la excepción documentada de las fusiones
+           effect-neutral (matrices C8/C9, §D-8): las especies de porteros,
+           entrenador juvenil y coordinador de inferiores producían el MISMO
+           efecto mecánico componiendo por máximo en el único consumidor de
+           su plaza, así que sus nodos compat se FUNDIRON en
+           `legacy.<rol>.metodo_<spec>` alimentando la clave unificada de la
+           familia. La preservación bit a bit se mantiene en todo lo
            mecánico — magnitud 1.0, scaling legacyAttr, la característica
            ORIGINAL de la especie y el consumidor — y la equivalencia en el
            consumidor se pinea en staffTreeMigration.test.ts y en el fuzz. */
-        const fusion = rid === 'porteros';
-        const idEsperado = fusion ? `legacy.porteros.metodo_${sid}` : `legacy.${rid}.${sid}`;
+        const CLAVE_FUSION: Record<string, string> = {
+          porteros: 'portero_metodo', entrenador_juvenil: 'juvenil_metodo', coord_inferiores: 'coord_estructura',
+        };
+        const fusion = CLAVE_FUSION[rid] || null;
+        const idEsperado = fusion ? `legacy.${rid}.metodo_${sid}` : `legacy.${rid}.${sid}`;
         expect(id, `${rid}.${sid} en legacyMap`).toBe(idEsperado);
         const n = T.nodes[id];
         expect(n, `nodo ${id}`).toBeTruthy();
@@ -62,14 +66,14 @@ describe('catálogo STAFFTREE (F1)', () => {
         // misma característica que alimentaba el efecto — en la fusión la
         // clave es la unificada, en el resto la de la propia especie
         expect(n.effects).toHaveLength(1);
-        expect(n.effects[0].key).toBe(fusion ? 'portero_metodo' : spec.fx);
+        expect(n.effects[0].key).toBe(fusion || spec.fx);
         expect(n.effects[0].magnitude).toBe(1);
         expect(n.effects[0].scaling).toBe('legacyAttr');
         // el fxOf viejo caía al primer attr del rol cuando el fx no tenía
         // entrada explícita en FX_ATTR (p. ej. filial_evolucion): la misma
         // resolución exacta, nunca otra
         expect(n.effects[0].scalingAttr).toBe(T.FX_ATTR[spec.fx] || rol.attrs[0]);
-        expect(n.effects[0].consumer).toBe(T.CONSUMER_OF_FX[fusion ? 'portero_metodo' : spec.fx]);
+        expect(n.effects[0].consumer).toBe(T.CONSUMER_OF_FX[fusion || spec.fx]);
         if (fusion) {
           // la ancla vieja muere del catálogo y su reescritura queda registrada
           expect(T.nodes[`legacy.${rid}.${sid}`], `la ancla vieja ${rid}.${sid} no existe`).toBeUndefined();
@@ -106,6 +110,20 @@ describe('catálogo STAFFTREE (F1)', () => {
     expect(T.legacyMap['segundo.motivador']).toBeUndefined();
     expect(T.legacyMap['segundo.ayudante']).toBeUndefined();
     expect(T.legacyMap['segundo.estratega']).toBeUndefined();
+    // cantera (F3.5): tecnico DEJÓ de ser huérfana — el desarrollo técnico
+    // de los sub-21 es un consumidor real medible en trainWeek (precedente
+    // de menos_lesiones en F3.3) y su especie se ancla bit a bit. Quedan
+    // dos huérfanas documentadas: calidad (regenYouth recompone el mundo
+    // bit a bit desde la semilla — cablearla rompe ese contrato) y
+    // eficiencia (semánticamente idéntica a evolución: cablearla sería
+    // renombrar, prohibido)
+    expect(T.legacyMap['cantera.tecnico']).toBe('legacy.cantera.tecnico');
+    expect(T.nodes['legacy.cantera.tecnico'].effects[0].key).toBe('filial_tecnica');
+    expect(T.nodes['legacy.cantera.tecnico'].effects[0].consumer).toBe('trainWeek');
+    expect(T.legacyMap['cantera.descubridor']).toBeUndefined();
+    expect(T.legacyMap['cantera.organizador']).toBeUndefined();
+    expect(T.nodes['legacy.cantera.descubridor']).toBeUndefined();
+    expect(T.nodes['legacy.cantera.organizador']).toBeUndefined();
   });
 
   it('los roles inertes del catálogo viejo no generan nodos compat', () => {
@@ -710,5 +728,214 @@ describe('F3.4 — el árbol real del entrenador de porteros (matriz C9, decisi�
     expect(window.STAFF.stateOf(emp, 'por.metodo.direccion')).toBe('available');
     // los compat fusionados no se ofrecen para investigar
     expect(window.STAFF.canStart(emp, 'legacy.porteros.metodo_reflejos')).not.toBeNull();
+  });
+});
+
+
+describe('F3.5 — los árboles reales de la cantera: juvenil, coordinador y director (matriz C8/C-ANX)', () => {
+  it('juvenil: cuatro ramas en orden con 12 nodos y la fusión compat registrada', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.entrenador_juvenil.branches).toEqual(['juv.metodo', 'juv.tecnica', 'juv.fisica', 'juv.posicional']);
+    expect(window.STAFF.nodesForRole('entrenador_juvenil')).toHaveLength(12);
+    expect(T.branches['juv.metodo'].nodes).toHaveLength(4);
+    expect(T.branches['juv.tecnica'].nodes).toHaveLength(3);
+    expect(T.branches['juv.fisica'].nodes).toHaveLength(3);
+    expect(T.branches['juv.posicional'].nodes).toHaveLength(2);
+    // la fusión: las cuatro especies comparten juvenil_metodo escalando
+    // cada una sobre SU característica original — bit a bit en promote
+    const esperado: Record<string, string> = {
+      tecnica: 'tecnica', tactica: 'tactica', fisica: 'desarrollo', formativa: 'desarrollo',
+    };
+    for (const [spec, attr] of Object.entries(esperado)) {
+      const n = T.nodes[`legacy.entrenador_juvenil.metodo_${spec}`];
+      expect(n, spec).toBeTruthy();
+      expect(n.effects[0].key).toBe('juvenil_metodo');
+      expect(n.effects[0].scalingAttr).toBe(attr);
+      expect(n.effects[0].magnitude).toBe(1);
+      expect(n.effects[0].scaling).toBe('legacyAttr');
+      expect(n.effects[0].consumer).toBe('promote');
+      expect(T.legacyMap[`entrenador_juvenil.${spec}`]).toBe(`legacy.entrenador_juvenil.metodo_${spec}`);
+      expect(T.nodeMigrations[`legacy.entrenador_juvenil.${spec}`]).toBe(`legacy.entrenador_juvenil.metodo_${spec}`);
+    }
+  });
+
+  it('coordinador: la posicional compartida primero y el tronco de estructura, con la fusión registrada', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.coord_inferiores.branches).toEqual(['juv.posicional', 'coord.estructura']);
+    expect(window.STAFF.nodesForRole('coord_inferiores')).toHaveLength(6);
+    expect(T.branches['coord.estructura'].nodes).toHaveLength(4);
+    // la rama posicional es COMPARTIDA entre las dos plazas (precedente de
+    // la rehabilitación de F3.3): el mismo nodo, investigado por cualquiera
+    // de los dos, rinde en el consumidor de conversión
+    expect(T.branches['juv.posicional'].roles).toEqual(['entrenador_juvenil', 'coord_inferiores']);
+    const esperado: Record<string, string> = {
+      tecnica: 'organizacion', equipos: 'organizacion', seguimiento: 'seguimiento_juvenil',
+    };
+    for (const [spec, attr] of Object.entries(esperado)) {
+      const n = T.nodes[`legacy.coord_inferiores.metodo_${spec}`];
+      expect(n, spec).toBeTruthy();
+      expect(n.effects[0].key).toBe('coord_estructura');
+      expect(n.effects[0].scalingAttr).toBe(attr);
+      expect(n.effects[0].consumer).toBe('trainWeek');
+      expect(T.legacyMap[`coord_inferiores.${spec}`]).toBe(`legacy.coord_inferiores.metodo_${spec}`);
+      expect(T.nodeMigrations[`legacy.coord_inferiores.${spec}`]).toBe(`legacy.coord_inferiores.metodo_${spec}`);
+    }
+  });
+
+  it('cantera: dos ramas con 7 nodos — evolución y currículum, sin fusión (las especies no eran el mismo efecto)', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.cantera.branches).toEqual(['cant.evolucion', 'cant.tecnica']);
+    expect(window.STAFF.nodesForRole('cantera')).toHaveLength(7);
+    expect(T.branches['cant.evolucion'].nodes).toHaveLength(4);
+    expect(T.branches['cant.tecnica'].nodes).toHaveLength(3);
+    // las dos especies cableadas conservan su nodo compat PROPIO — jamás se
+    // funden: producen efectos distintos en consumidores distintos
+    expect(T.legacyMap['cantera.formador']).toBe('legacy.cantera.formador');
+    expect(T.nodes['legacy.cantera.formador'].effects[0].key).toBe('filial_evolucion');
+    expect(T.legacyMap['cantera.tecnico']).toBe('legacy.cantera.tecnico');
+    expect(T.nodes['legacy.cantera.tecnico'].effects[0].key).toBe('filial_tecnica');
+    // las dos anclas escalan sobre el fallback attrs[0] del sistema anterior
+    // (organizacion_cantera — ni filial_evolucion ni filial_tecnica tenían
+    // entrada en FX_ATTR: la misma resolución exacta, hallazgo de F1.1)
+    expect(T.nodes['legacy.cantera.formador'].effects[0].scalingAttr).toBe('organizacion_cantera');
+    expect(T.nodes['legacy.cantera.tecnico'].effects[0].scalingAttr).toBe('organizacion_cantera');
+    expect(T.FX_ATTR['filial_tecnica']).toBeUndefined();
+    expect(T.FX_ATTR['filial_evolucion']).toBeUndefined();
+  });
+
+  it('efectos y consumidores: metodo a promote, dimensiones y posicional a trainWeek, capGroups documentados', () => {
+    const T = window.STAFFTREE;
+    const esperado: Record<string, string> = {
+      juvenil_metodo: 'promote', juvenil_tecnica: 'trainWeek', juvenil_fisica: 'trainWeek',
+      adaptacion_posicional: 'trainWeek', coord_estructura: 'trainWeek',
+      filial_evolucion: 'trainWeek', filial_tecnica: 'trainWeek',
+    };
+    const vistos = new Set<string>();
+    for (const rol of ['entrenador_juvenil', 'coord_inferiores', 'cantera']) {
+      for (const bid of T.roles[rol].branches) {
+        for (const nid of T.branches[bid].nodes) {
+          for (const fx of T.nodes[nid].effects) {
+            vistos.add(fx.key);
+            expect(esperado[fx.key], `${nid}: consumidor de ${fx.key}`).toBeTruthy();
+            expect(fx.consumer).toBe(esperado[fx.key]);
+            expect(T.CONSUMER_OF_FX[fx.key]).toBe(esperado[fx.key]);
+            expect(fx.magnitude).toBeGreaterThan(0);
+            expect(fx.magnitude).toBeLessThanOrEqual(1);
+          }
+        }
+      }
+    }
+    expect([...vistos].sort()).toEqual(['adaptacion_posicional', 'coord_estructura', 'filial_evolucion', 'filial_tecnica', 'juvenil_fisica', 'juvenil_metodo', 'juvenil_tecnica'].sort());
+    // las familias de techo: la progresión comparte el capGroup histórico
+    // (0.8 documentado en trainWeek) y el debut tiene el suyo propio
+    expect(T.CAPGROUP_OF_FX.filial_evolucion).toBe('cantera-progresion');
+    expect(T.CAPGROUP_OF_FX.filial_tecnica).toBe('cantera-progresion');
+    expect(T.CAPGROUP_OF_FX.coord_estructura).toBe('cantera-progresion');
+    expect(T.CAPGROUP_OF_FX.juvenil_tecnica).toBe('cantera-progresion');
+    expect(T.CAPGROUP_OF_FX.juvenil_fisica).toBe('cantera-progresion');
+    expect(T.CAPGROUP_OF_FX.adaptacion_posicional).toBe('cantera-progresion');
+    expect(T.CAPGROUP_OF_FX.juvenil_metodo).toBe('juvenil-debut');
+  });
+
+  it('requisitos: cadenas encadenadas, expertos con cruce any y la posicional compartida', () => {
+    const T = window.STAFFTREE;
+    // método juvenil: cadena de cuatro, el experto exige un apoyo intermedio
+    // de cualquiera de las tres ramas de dimensión/posicional
+    expect(T.nodes['juv.metodo.sesiones'].requires.all).toEqual(['juv.metodo.fundamentos']);
+    expect(T.nodes['juv.metodo.planificacion'].requires.all).toEqual(['juv.metodo.sesiones']);
+    expect(T.nodes['juv.metodo.direccion'].requires.all).toEqual(['juv.metodo.planificacion']);
+    expect(T.nodes['juv.metodo.direccion'].requires.any).toEqual(['juv.tecnica.perfeccionamiento', 'juv.fisica.potenciacion', 'juv.posicional.reconversion']);
+    expect(T.nodes['juv.metodo.direccion'].tier).toBe('experto');
+    // técnica y física: cadenas de tres eslabones
+    expect(T.nodes['juv.tecnica.perfeccionamiento'].requires.all).toEqual(['juv.tecnica.fundamentos']);
+    expect(T.nodes['juv.tecnica.escuela'].requires.all).toEqual(['juv.tecnica.perfeccionamiento']);
+    expect(T.nodes['juv.fisica.potenciacion'].requires.all).toEqual(['juv.fisica.fundamentos']);
+    expect(T.nodes['juv.fisica.maduracion'].requires.all).toEqual(['juv.fisica.potenciacion']);
+    // posicional: dos eslabones
+    expect(T.nodes['juv.posicional.reconversion'].requires.all).toEqual(['juv.posicional.fundamentos']);
+    // las entradas de las ramas son independientes del tronco (patrón fisio)
+    expect(T.nodes['juv.tecnica.fundamentos'].requires.all).toEqual([]);
+    expect(T.nodes['juv.fisica.fundamentos'].requires.all).toEqual([]);
+    expect(T.nodes['juv.posicional.fundamentos'].requires.all).toEqual([]);
+    // estructura del coordinador: cadena de cuatro, el experto exige la
+    // posicional compartida (el único cruce any entre plazas de la línea)
+    expect(T.nodes['coord.estructura.transiciones'].requires.all).toEqual(['coord.estructura.fundamentos']);
+    expect(T.nodes['coord.estructura.planificacion'].requires.all).toEqual(['coord.estructura.transiciones']);
+    expect(T.nodes['coord.estructura.direccion'].requires.all).toEqual(['coord.estructura.planificacion']);
+    expect(T.nodes['coord.estructura.direccion'].requires.any).toEqual(['juv.posicional.reconversion']);
+    // cantera: evolución cadena de cuatro con el currículum como apoyo any,
+    // currículum cadena de tres
+    expect(T.nodes['cant.evolucion.plan'].requires.all).toEqual(['cant.evolucion.fundamentos']);
+    expect(T.nodes['cant.evolucion.planificacion'].requires.all).toEqual(['cant.evolucion.plan']);
+    expect(T.nodes['cant.evolucion.direccion'].requires.any).toEqual(['cant.tecnica.identidad']);
+    expect(T.nodes['cant.tecnica.identidad'].requires.all).toEqual(['cant.tecnica.curriculum']);
+    expect(T.nodes['cant.tecnica.sello'].requires.all).toEqual(['cant.tecnica.identidad']);
+  });
+
+  it('anti-apilamiento por máximo: la profundidad crece dentro de cada clave sin mover el consumidor', () => {
+    const T = window.STAFFTREE;
+    expect(T.nodes['juv.metodo.direccion'].effects[0].magnitude).toBeGreaterThan(T.nodes['juv.metodo.planificacion'].effects[0].magnitude);
+    expect(T.nodes['juv.metodo.direccion'].effects[0].magnitude).toBeLessThanOrEqual(1);
+    expect(T.nodes['juv.tecnica.escuela'].effects[0].magnitude).toBeGreaterThan(T.nodes['juv.tecnica.perfeccionamiento'].effects[0].magnitude);
+    expect(T.nodes['juv.fisica.maduracion'].effects[0].magnitude).toBeGreaterThan(T.nodes['juv.fisica.potenciacion'].effects[0].magnitude);
+    expect(T.nodes['juv.posicional.reconversion'].effects[0].magnitude).toBeGreaterThan(T.nodes['juv.posicional.fundamentos'].effects[0].magnitude);
+    expect(T.nodes['coord.estructura.direccion'].effects[0].magnitude).toBeGreaterThan(T.nodes['coord.estructura.planificacion'].effects[0].magnitude);
+    expect(T.nodes['cant.evolucion.direccion'].effects[0].magnitude).toBeGreaterThan(T.nodes['cant.evolucion.planificacion'].effects[0].magnitude);
+    expect(T.nodes['cant.tecnica.sello'].effects[0].magnitude).toBeGreaterThan(T.nodes['cant.tecnica.identidad'].effects[0].magnitude);
+    // effectsOf entrega el máximo con dos piezas de la misma clave
+    const emp: any = {
+      attrs: { tecnica: { v: 80, pot: 90, ease: 1 }, desarrollo: { v: 90, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['legacy.entrenador_juvenil.metodo_tecnica', 'juv.metodo.fundamentos'],
+    };
+    const fx = window.STAFF.effectsOf({ entrenador_juvenil: emp });
+    expect(fx.juvenil_metodo).toBeLessThanOrEqual(0.85);
+    const soloAncla: any = {
+      attrs: { tecnica: { v: 80, pot: 90, ease: 1 }, desarrollo: { v: 90, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['legacy.entrenador_juvenil.metodo_tecnica'],
+    };
+    expect(window.STAFF.effectsOf({ entrenador_juvenil: soloAncla }).juvenil_metodo).toBeCloseTo(0.8, 5);
+  });
+
+  it('motor: el experto del juvenil exige tronco Y apoyo de dimensión; el del coordinador exige la posicional compartida', () => {
+    const emp: any = { attrs: {}, knowledge: [] };
+    expect(window.STAFF.stateOf(emp, 'juv.metodo.direccion')).toBe('blocked');
+    emp.knowledge = ['juv.metodo.fundamentos', 'juv.metodo.sesiones', 'juv.metodo.planificacion'];
+    expect(window.STAFF.stateOf(emp, 'juv.metodo.direccion')).toBe('blocked');
+    emp.knowledge.push('juv.posicional.reconversion');
+    expect(window.STAFF.stateOf(emp, 'juv.metodo.direccion')).toBe('available');
+    const coord: any = { attrs: {}, knowledge: ['coord.estructura.fundamentos', 'coord.estructura.transiciones', 'coord.estructura.planificacion'] };
+    expect(window.STAFF.stateOf(coord, 'coord.estructura.direccion')).toBe('blocked');
+    coord.knowledge.push('juv.posicional.reconversion');
+    expect(window.STAFF.stateOf(coord, 'coord.estructura.direccion')).toBe('available');
+    // los compat fusionados no se ofrecen para investigar
+    expect(window.STAFF.canStart(emp, 'legacy.entrenador_juvenil.metodo_tecnica')).not.toBeNull();
+    expect(window.STAFF.canStart(coord, 'legacy.coord_inferiores.metodo_tecnica')).not.toBeNull();
+  });
+
+  it('la afinidad de la posicional compartida modula por plaza: el coordinador la investiga con su evaluación, el juvenil escala neutro en reconversión', () => {
+    // mosaico de afinidades del precedente F3.3: cada profesional modula con
+    // las características innatas de su plaza y escala neutro en las que no
+    // tiene — reconversión escala sobre evaluacion_juvenil, que solo existe
+    // en la plaza del coordinador
+    const coord: any = {
+      role: 'coord_inferiores',
+      attrs: { evaluacion_juvenil: { v: 90, pot: 99, ease: 1.4 }, organizacion: { v: 50, pot: 99, ease: 1 } },
+      univ: { experiencia: 80 }, knowledge: [],
+    };
+    const juv: any = {
+      role: 'entrenador_juvenil',
+      attrs: { tactica: { v: 90, pot: 99, ease: 1.4 }, desarrollo: { v: 50, pot: 99, ease: 1 } },
+      univ: { experiencia: 80 }, knowledge: [],
+    };
+    coord.knowledge = ['juv.posicional.reconversion'];
+    juv.knowledge = ['juv.posicional.reconversion'];
+    const fxCoord = window.STAFF.effectsOf({ coord_inferiores: coord });
+    const fxJuv = window.STAFF.effectsOf({ entrenador_juvenil: juv });
+    // el coordinador aplica con su evaluación viva; el juvenil, sin esa
+    // característica en su plaza, escala neutro (0.5 de base de calidad)
+    expect(fxCoord.adaptacion_posicional).toBeGreaterThan(fxJuv.adaptacion_posicional);
+    expect(fxJuv.adaptacion_posicional).toBeCloseTo(Math.round(0.7 * Math.min(1, 0.45 + 0.4 * 0.5 + 0.15 * 0.8) * 100) / 100, 10);
   });
 });

@@ -62,7 +62,16 @@
     cantera_desconocidos: 'deteccion', potencial_preciso: 'evaluacion_potencial',
     potencial_mercado: 'proyeccion',
     portero_metodo: 'tecnica', portero_po: 'reflejos',
-    portero_pies: 'tecnica', portero_consistencia: 'colocacion'
+    portero_pies: 'tecnica', portero_consistencia: 'colocacion',
+    /* F3.5 — las claves unificadas de las dos fusiones nuevas y las claves
+       de formación por dimensión. OJO: filial_tecnica NO tiene entrada a
+       propósito — en el sistema anterior no tenía entrada en esta tabla y
+       el fx caía al fallback attrs[0] del rol (organizacion_cantera); la
+       migración replica exactamente esa resolución, igual que el hallazgo
+       de filial_evolucion en F1.1 */
+    juvenil_metodo: 'desarrollo', coord_estructura: 'organizacion',
+    juvenil_tecnica: 'tecnica', juvenil_fisica: 'desarrollo',
+    adaptacion_posicional: 'tactica'
   };
 
   /* El consumidor REAL de cada fx cableado (docs/PENDIENTE-EMPLEADOS §B3,
@@ -92,6 +101,16 @@
     coord_tecnica: 'trainWeek', coord_equipos: 'trainWeek', coord_seguimiento: 'trainWeek',
     juv_tecnica: 'promote', juv_tactica: 'promote',
     juv_fisica: 'promote', juv_equilibrada: 'promote',
+    /* F3.5 — claves unificadas de las fusiones y formación por dimensión.
+       filial_tecnica deja de ser huérfana: el desarrollo técnico de los
+       jóvenes es un consumidor REAL medible (las dimensiones técnicas
+       PA/AG/TI de los sub-21 en trainWeek) — el mismo precedente que
+       menos_lesiones en F3.3 */
+    filial_tecnica: 'trainWeek',
+    coord_estructura: 'trainWeek',
+    juvenil_metodo: 'promote',
+    juvenil_tecnica: 'trainWeek', juvenil_fisica: 'trainWeek',
+    adaptacion_posicional: 'trainWeek',
     fisio_rapida: 'scopedRecovery', fisio_muscular: 'scopedRecovery',
     fisio_articular: 'scopedRecovery', fisio_avanzada: 'scopedRecovery',
     graves_menores: 'scopedRecovery', articular_plus: 'scopedRecovery',
@@ -143,6 +162,13 @@
     coord_seguimiento: 'cantera-progresion',
     juv_tecnica: 'juvenil-debut', juv_tactica: 'juvenil-debut',
     juv_fisica: 'juvenil-debut', juv_equilibrada: 'juvenil-debut',
+    /* F3.5 — la progresión sub-21 es UNA familia de techo compartido: el
+       consumidor trainWeek compone todos sus términos aditivamente dentro
+       del tope combinado documentado 0.8 (league.js) */
+    filial_tecnica: 'cantera-progresion', coord_estructura: 'cantera-progresion',
+    juvenil_metodo: 'juvenil-debut',
+    juvenil_tecnica: 'cantera-progresion', juvenil_fisica: 'cantera-progresion',
+    adaptacion_posicional: 'cantera-progresion',
     fisio_rapida: 'recuperacion', fisio_muscular: 'recuperacion',
     fisio_articular: 'recuperacion', fisio_avanzada: 'recuperacion',
     graves_menores: 'recuperacion', articular_plus: 'recuperacion',
@@ -809,6 +835,233 @@
     ]
   });
 
+  /* ---------- F3.5: los árboles reales de la cantera — entrenador juvenil,
+     coordinador de inferiores y director de cantera (matriz C8 y C-ANX) ----------
+
+     La medición de consumidores reales que gobierna el diseño:
+     · trainWeek (atributos): los sub-21 de la plantilla entrenan con
+       filialBoost = 1 + filial_evolucion×0.3 + coordFx×0.25 — las DOS plazas
+       suman ADITIVAMENTE en el mismo multiplicador, cada una con su
+       coeficiente. Las dimensiones entrenadas son reales y distinguibles:
+       VE/RE/CA/PA/AG/FE/EN/TI según la categoría de trabajo del jugador.
+     · trainWeek (conversión posicional): el mismo filialBoost multiplica los
+       puntos de la adaptación a la nueva posición de los sub-21.
+     · promote: la media de debut de una perla es
+       clamp(round(pot×0.75) - (4 - round(juvFx×3)) + (h%3), 50, 70) — juvFx
+       era el máximo de cuatro claves con exactamente el mismo efecto.
+     · la regeneración de la cantera entre temporadas (regenYouth) es
+       territorio de composición: el mundo se recalcula bit a bit desde la
+       semilla en cada transición y ningún efecto del usuario puede entrar
+       ahí sin romper ese contrato — por eso filial_calidad NO se cablea
+       jamás (documentado, no fingido).
+
+     Las decisiones de fusión/diferenciación, plaza a plaza:
+     · entrenador_juvenil — FUSIÓN: sus cuatro especies producían el mismo
+       efecto mecánico en promote componiendo por máximo — mismo problema que
+       porteros, mismo remedio: clave unificada juvenil_metodo con anclas
+       legacy.entrenador_juvenil.metodo_<spec> sobre la característica
+       original de cada especie. La diferenciación real llega por el
+       CONOCIMIENTO investigable, no por la especie de nacimiento: la
+       formación técnica y física de los jóvenes rinde por dimensión
+       entrenada (PA/AG/TI vs VE/RE/FE — territorio real medible) y la
+       adaptación posicional acelera la conversión de demarcación.
+     · coord_inferiores — FUSIÓN: tres especies, un solo efecto en trainWeek
+       componiendo por máximo. Clave unificada coord_estructura. Su árbol es
+       honestamente una sola rama troncal profunda — su oficio ES la
+       estructura — más la rama posicional compartida con el juvenil.
+     · cantera — NO HAY FUSIÓN porque no hay nada que fundir: solo la especie
+       formador producía efecto (filial_evolucion, cableado desde siempre).
+       La tecnico se cablea AHORA con consumidor real nuevo (el desarrollo
+       técnico de los jóvenes en trainWeek — precedente menos_lesiones de
+       F3.3) y las otras dos quedan huérfanas documentadas: filial_calidad es
+       territorio de composición (arriba) y filial_eficiencia es
+       semánticamente el mismo efecto que filial_evolucion — cablearla sería
+       renombrar, exactamente lo que esta línea prohíbe. */
+
+  /* El método de formación de juveniles: la casa de la fusión y la rama
+     troncal — las perlas suben al primer equipo más formadas (media de
+     debut en promote). La escalera de nivel de un entrenador legado la
+     reconoce porque su ancla fusionada ya alimenta juvenil_metodo (§E4). */
+  defBranch({
+    id: 'juv.metodo', role: 'entrenador_juvenil', name: 'Método de formación de juveniles',
+    nodes: [
+      { id: 'juv.metodo.fundamentos', name: 'Fundamentos de formación de juveniles', tier: 'fundamentos',
+        desc: 'Método de trabajo con las perlas: los debutantes suben al primer equipo más formados.',
+        cost: 10, durationWeeks: 5, affinityAttr: 'desarrollo',
+        effects: [{ key: 'juvenil_metodo', magnitude: 0.5, scaling: 'quality', scalingAttr: 'desarrollo' }] },
+      { id: 'juv.metodo.sesiones', name: 'Sesiones individualizadas de perlas', tier: 'intermedio',
+        desc: 'Trabajo individual con cada perla según su proyección: los debutantes suben mucho más formados.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'desarrollo',
+        requires: { all: ['juv.metodo.fundamentos'], any: [] },
+        effects: [{ key: 'juvenil_metodo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'desarrollo' }] },
+      { id: 'juv.metodo.planificacion', name: 'Planificación del desarrollo juvenil', tier: 'avanzado',
+        desc: 'Cada juvenil tiene su hoja de ruta hacia el primer equipo: el debut llega con la formación casi completa.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'tactica',
+        requires: { all: ['juv.metodo.sesiones'], any: [] },
+        effects: [{ key: 'juvenil_metodo', magnitude: 0.85, scaling: 'quality', scalingAttr: 'tactica' }] },
+      { id: 'juv.metodo.direccion', name: 'Dirección de la formación juvenil', tier: 'experto',
+        desc: 'La escuela de juveniles del club se convierte en referencia: las perlas debutan en el techo de formación que el trabajo permite.',
+        cost: 84, durationWeeks: 36, affinityAttr: 'desarrollo',
+        requires: { all: ['juv.metodo.planificacion'], any: ['juv.tecnica.perfeccionamiento', 'juv.fisica.potenciacion', 'juv.posicional.reconversion'] },
+        effects: [{ key: 'juvenil_metodo', magnitude: 0.92, scaling: 'quality', scalingAttr: 'desarrollo' }] }
+    ]
+  });
+
+  /* Formación técnica de los jóvenes: el pase, el regate y el tiro son
+     dimensiones entrenables REALES del motor (PA/AG/TI en TRAIN_CATS) — la
+     rama acelera su formación en los sub-21, consumidor trainWeek con
+     composición acotada junto al resto de la estructura. */
+  defBranch({
+    id: 'juv.tecnica', role: 'entrenador_juvenil', name: 'Formación técnica juvenil',
+    nodes: [
+      { id: 'juv.tecnica.fundamentos', name: 'Técnica individual juvenil', tier: 'fundamentos',
+        desc: 'El balón se trata con mimo a diario: la formación técnica de los jóvenes — pase, regate y tiro — rinde más.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'tecnica',
+        effects: [{ key: 'juvenil_tecnica', magnitude: 0.5, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'juv.tecnica.perfeccionamiento', name: 'Perfeccionamiento técnico', tier: 'intermedio',
+        desc: 'El detalle técnico se pule con repetición y criterio: la formación técnica de los jóvenes rinde mucho más.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'tecnica',
+        requires: { all: ['juv.tecnica.fundamentos'], any: [] },
+        effects: [{ key: 'juvenil_tecnica', magnitude: 0.7, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'juv.tecnica.escuela', name: 'Escuela de técnica juvenil', tier: 'avanzado',
+        desc: 'La técnica individual se convierte en seña de identidad: la formación técnica de los jóvenes roza su techo de rendimiento.',
+        cost: 38, durationWeeks: 20, affinityAttr: 'tecnica',
+        requires: { all: ['juv.tecnica.perfeccionamiento'], any: [] },
+        effects: [{ key: 'juvenil_tecnica', magnitude: 0.8, scaling: 'quality', scalingAttr: 'tecnica' }] }
+    ]
+  });
+
+  /* Formación física de los jóvenes: velocidad, resistencia y fuerza son
+     dimensiones entrenables reales (VE/RE/FE). El cuerpo del juvenil se
+     forma en sus años de cantera — consumidor trainWeek, misma composición
+     acotada. */
+  defBranch({
+    id: 'juv.fisica', role: 'entrenador_juvenil', name: 'Formación física juvenil',
+    nodes: [
+      { id: 'juv.fisica.fundamentos', name: 'Desarrollo físico juvenil', tier: 'fundamentos',
+        desc: 'El cuerpo del juvenil se forma sin atajos: la evolución física — velocidad, resistencia y fuerza — rinde más.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'desarrollo',
+        effects: [{ key: 'juvenil_fisica', magnitude: 0.5, scaling: 'quality', scalingAttr: 'desarrollo' }] },
+      { id: 'juv.fisica.potenciacion', name: 'Potenciación física juvenil', tier: 'intermedio',
+        desc: 'La potencia y el motor se trabajan con medida: la evolución física de los jóvenes rinde mucho más.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'desarrollo',
+        requires: { all: ['juv.fisica.fundamentos'], any: [] },
+        effects: [{ key: 'juvenil_fisica', magnitude: 0.7, scaling: 'quality', scalingAttr: 'desarrollo' }] },
+      { id: 'juv.fisica.maduracion', name: 'Maduración física integral', tier: 'avanzado',
+        desc: 'El juvenil llega al primer equipo con el cuerpo hecho: la evolución física roza su techo de rendimiento.',
+        cost: 38, durationWeeks: 20, affinityAttr: 'desarrollo',
+        requires: { all: ['juv.fisica.potenciacion'], any: [] },
+        effects: [{ key: 'juvenil_fisica', magnitude: 0.8, scaling: 'quality', scalingAttr: 'desarrollo' }] }
+    ]
+  });
+
+  /* Adaptación posicional de los jóvenes — rama COMPARTIDA entre el
+     entrenador juvenil y el coordinador de inferiores (la conversión de
+     demarcación es trabajo de las dos plazas: quien la entrena a diario y
+     quien organiza los equipos donde se aprende). La conversión posicional
+     es un consumidor real separado del entrenamiento de atributos: los
+     puntos de adaptación de los sub-21 en positionTraining. Honestamente
+     más corta — es una faceta acotada del oficio, como el juego con los
+     pies en porteros. */
+  defBranch({
+    id: 'juv.posicional', role: 'entrenador_juvenil', roles: ['entrenador_juvenil', 'coord_inferiores'],
+    name: 'Adaptación posicional',
+    nodes: [
+      { id: 'juv.posicional.fundamentos', name: 'Adaptación posicional juvenil', tier: 'fundamentos',
+        desc: 'Los jóvenes aprenden demarcaciones nuevas con criterio: la conversión posicional de los sub-21 rinde más.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'tactica',
+        effects: [{ key: 'adaptacion_posicional', magnitude: 0.5, scaling: 'quality', scalingAttr: 'tactica' }] },
+      { id: 'juv.posicional.reconversion', name: 'Reconversión de demarcaciones', tier: 'intermedio',
+        desc: 'Las reconversiones se planifican como proyectos de formación: la conversión posicional de los sub-21 rinde mucho más.',
+        cost: 20, durationWeeks: 12, affinityAttr: 'evaluacion_juvenil',
+        requires: { all: ['juv.posicional.fundamentos'], any: [] },
+        effects: [{ key: 'adaptacion_posicional', magnitude: 0.7, scaling: 'quality', scalingAttr: 'evaluacion_juvenil' }] }
+    ]
+  });
+
+  /* La estructura de las inferiores: el oficio del coordinador ES una sola
+     cosa — que la máquina de las categorías inferiores no pierda desarrollo
+     por fricción — y su árbol no finge otra: una rama troncal profunda que
+     alimenta la clave unificada de su fusión (la escalera del coordinador
+     legado la reconoce porque su ancla ya alimenta coord_estructura) más la
+     rama posicional compartida de arriba. Renombrar el mismo efecto en
+     ramas separadas es exactamente lo que esta línea prohíbe. */
+  defBranch({
+    id: 'coord.estructura', role: 'coord_inferiores', name: 'Estructura de las inferiores',
+    nodes: [
+      { id: 'coord.estructura.fundamentos', name: 'Organización de categorías inferiores', tier: 'fundamentos',
+        desc: 'Las categorías inferiores funcionan como una sola escalera: los menores de 21 entrenan más rápido.',
+        cost: 10, durationWeeks: 5, affinityAttr: 'organizacion',
+        effects: [{ key: 'coord_estructura', magnitude: 0.5, scaling: 'quality', scalingAttr: 'organizacion' }] },
+      { id: 'coord.estructura.transiciones', name: 'Transiciones entre categorías', tier: 'intermedio',
+        desc: 'El salto entre categorías no frena a nadie: los menores de 21 entrenan mucho más rápido.',
+        cost: 20, durationWeeks: 12, affinityAttr: 'organizacion',
+        requires: { all: ['coord.estructura.fundamentos'], any: [] },
+        effects: [{ key: 'coord_estructura', magnitude: 0.7, scaling: 'quality', scalingAttr: 'organizacion' }] },
+      { id: 'coord.estructura.planificacion', name: 'Planificación de las inferiores', tier: 'avanzado',
+        desc: 'La estructura entera se planifica como una línea propia del club: la progresión sub-21 rinde al máximo.',
+        cost: 38, durationWeeks: 20, affinityAttr: 'planificacion',
+        requires: { all: ['coord.estructura.transiciones'], any: [] },
+        effects: [{ key: 'coord_estructura', magnitude: 0.85, scaling: 'quality', scalingAttr: 'planificacion' }] },
+      { id: 'coord.estructura.direccion', name: 'Dirección de la estructura juvenil', tier: 'experto',
+        desc: 'La estructura de las inferiores se convierte en referencia: la progresión sub-21 roza el techo que el trabajo permite.',
+        cost: 80, durationWeeks: 34, affinityAttr: 'organizacion',
+        requires: { all: ['coord.estructura.planificacion'], any: ['juv.posicional.reconversion'] },
+        effects: [{ key: 'coord_estructura', magnitude: 0.9, scaling: 'quality', scalingAttr: 'organizacion' }] }
+    ]
+  });
+
+  /* El modelo de formación de la cantera: la rama troncal del director —
+     su casa de escalera desde la especie formador — y el currículum técnico
+     de la casa, que cablea por fin la especie tecnico con consumidor real.
+     El director no entrena a diario: su efecto es el MODELO — por eso su
+     coeficiente en el consumidor es el general histórico y el técnico suma
+     aparte, documentado en trainWeek. */
+  defBranch({
+    id: 'cant.evolucion', role: 'cantera', name: 'Modelo de formación de cantera',
+    nodes: [
+      { id: 'cant.evolucion.fundamentos', name: 'Modelo de formación propio', tier: 'fundamentos',
+        desc: 'La cantera tiene un modelo de formación común: los juveniles del filial evolucionan más rápido.',
+        cost: 10, durationWeeks: 5, affinityAttr: 'formacion',
+        effects: [{ key: 'filial_evolucion', magnitude: 0.5, scaling: 'quality', scalingAttr: 'formacion' }] },
+      { id: 'cant.evolucion.plan', name: 'Plan de formación del filial', tier: 'intermedio',
+        desc: 'Cada etapa del filial tiene su plan de formación: los juveniles evolucionan mucho más rápido.',
+        cost: 20, durationWeeks: 12, affinityAttr: 'planificacion_juvenil',
+        requires: { all: ['cant.evolucion.fundamentos'], any: [] },
+        effects: [{ key: 'filial_evolucion', magnitude: 0.7, scaling: 'quality', scalingAttr: 'planificacion_juvenil' }] },
+      { id: 'cant.evolucion.planificacion', name: 'Planificación de la cantera', tier: 'avanzado',
+        desc: 'El modelo se planifica como una línea propia del club: la evolución de los juveniles rinde al máximo.',
+        cost: 38, durationWeeks: 20, affinityAttr: 'organizacion_cantera',
+        requires: { all: ['cant.evolucion.plan'], any: [] },
+        effects: [{ key: 'filial_evolucion', magnitude: 0.85, scaling: 'quality', scalingAttr: 'organizacion_cantera' }] },
+      { id: 'cant.evolucion.direccion', name: 'Dirección del modelo de cantera', tier: 'experto',
+        desc: 'El modelo de cantera del club se convierte en referencia: la evolución de los juveniles roza el techo que el trabajo permite.',
+        cost: 80, durationWeeks: 34, affinityAttr: 'formacion',
+        requires: { all: ['cant.evolucion.planificacion'], any: ['cant.tecnica.identidad'] },
+        effects: [{ key: 'filial_evolucion', magnitude: 0.9, scaling: 'quality', scalingAttr: 'formacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'cant.tecnica', role: 'cantera', name: 'Currículum técnico de cantera',
+    nodes: [
+      { id: 'cant.tecnica.curriculum', name: 'Currículum técnico de la casa', tier: 'fundamentos',
+        desc: 'El modelo de la casa mima el balón: el desarrollo técnico de los jóvenes — pase, regate y tiro — mejora.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'formacion',
+        effects: [{ key: 'filial_tecnica', magnitude: 0.5, scaling: 'quality', scalingAttr: 'formacion' }] },
+      { id: 'cant.tecnica.identidad', name: 'Identidad técnica del filial', tier: 'intermedio',
+        desc: 'La técnica se convierte en identidad de la casa: el desarrollo técnico de los jóvenes mejora mucho más.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'formacion',
+        requires: { all: ['cant.tecnica.curriculum'], any: [] },
+        effects: [{ key: 'filial_tecnica', magnitude: 0.7, scaling: 'quality', scalingAttr: 'formacion' }] },
+      { id: 'cant.tecnica.sello', name: 'Sello técnico de la cantera', tier: 'avanzado',
+        desc: 'El sello técnico de la cantera es referencia: el desarrollo técnico de los jóvenes roza su techo.',
+        cost: 38, durationWeeks: 20, affinityAttr: 'formacion',
+        requires: { all: ['cant.tecnica.identidad'], any: [] },
+        effects: [{ key: 'filial_tecnica', magnitude: 0.8, scaling: 'quality', scalingAttr: 'formacion' }] }
+    ]
+  });
+
   /* ---------- capa 1: nodos compat de migración ----------
      Generados PROGRAMÁTICAMENTE desde STAFFDEF — no pueden derivarse del
      catálogo viejo porque nacen de él. Para cada rol activo (GAME_ROLES) u
@@ -827,26 +1080,37 @@
       for (const [specId, spec] of Object.entries(rol.specs || {})) {
         const fx = spec.fx;
         if (!CONSUMER_OF_FX[fx]) continue; // huérfano: no hay efecto que preservar
-        /* F3.4 — la FUSIÓN effect-neutral del entrenador de porteros (matriz
-           C9, discrepancia §D-8): las cuatro especies históricas (reflejos,
-           juego aéreo, colocación, juego con los pies) producían el MISMO
-           efecto mecánico — los cuatro fx keys se componían por máximo en el
-           único consumidor de trainWeek, así que la clave era decorativa y
-           mantenerlas separadas era renombrar el mismo efecto cuatro veces.
-           La fusión las reconoce como lo que son — métodos del mismo oficio:
-           cada spec genera el nodo `legacy.porteros.metodo_<spec>` que
-           alimenta la clave UNIFICADA portero_metodo escalando sobre la
-           característica ORIGINAL de su especie (bit a bit en el consumidor:
-           misma magnitud 1.0, mismo scaling legacyAttr, misma composición
-           por máximo — la contribución que antes llegaba por por_reflejos
-           llega ahora por portero_metodo con el mismo número exacto). El
-           nombre y la descripción de la especie se conservan: son la
-           identidad del profesional, no una promesa mecánica distinta. Las
-           anclas viejas de los saves (`legacy.porteros.<spec>`) se reescriben
-           a las fusionadas por nodeMigrations en la normalización. */
-        const fusion = roleId === 'porteros';
-        const fxKey = fusion ? 'portero_metodo' : fx;
-        const id = fusion ? 'legacy.porteros.metodo_' + specId : 'legacy.' + roleId + '.' + specId;
+        /* FUSIONES EFFECT-NEUTRAL de la línea (matriz C8/C9, discrepancia
+           §D-8 y su eco exacto en juveniles/coordinador): cuando TODAS las
+           especies de una plaza producen el MISMO efecto mecánico — sus fx
+           keys se componen por máximo en el mismo consumidor, así que la
+           clave es decorativa y mantenerlas separadas es renombrar el mismo
+           efecto varias veces — la fusión las reconoce como lo que son:
+           métodos del mismo oficio. Cada spec genera el nodo
+           `legacy.<rol>.metodo_<spec>` que alimenta la clave UNIFICADA de
+           la plaza escalando sobre la característica ORIGINAL de su especie
+           (bit a bit en el consumidor: misma magnitud 1.0, mismo scaling
+           legacyAttr, misma composición por máximo — la contribución que
+           antes llegaba por la clave histórica llega ahora por la unificada
+           con el mismo número exacto). El nombre y la descripción de la
+           especie se conservan: son la identidad del profesional, no una
+           promesa mecánica distinta. Las anclas viejas de los saves
+           (`legacy.<rol>.<spec>`) se reescriben a las fusionadas por
+           nodeMigrations en la normalización.
+           · F3.4 — porteros: cuatro especies → portero_metodo (trainWeek).
+           · F3.5 — entrenador_juvenil: cuatro especies → juvenil_metodo
+             (promote). coord_inferiores: tres especies → coord_estructura
+             (trainWeek). La cantera NO se funde: solo el formador producía
+             efecto y el técnico se cablea como especie distinta con
+             consumidor propio — ahí las especies sí difieren de verdad. */
+        const FUSION_CLAVE = {
+          porteros: 'portero_metodo',
+          entrenador_juvenil: 'juvenil_metodo',
+          coord_inferiores: 'coord_estructura'
+        };
+        const fusion = FUSION_CLAVE[roleId] || null;
+        const fxKey = fusion || fx;
+        const id = fusion ? 'legacy.' + roleId + '.metodo_' + specId : 'legacy.' + roleId + '.' + specId;
         if (nodes[id]) continue;
         nodes[id] = {
           id: id, role: roleId, branch: null,

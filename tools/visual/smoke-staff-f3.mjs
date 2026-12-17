@@ -251,11 +251,12 @@ const medirSub21 = async (fxValor) => {
   return await page.evaluate((fxv) => {
     const L = PCF.league, s = L.state;
     const emp = s.staff2.coord_inferiores;
-    /* F3.4: el efecto vive en knowledge — la especie de nacimiento es
+    /* F3.4/F3.5: el efecto vive en knowledge — la especie de nacimiento es
        aleatoria entre tres y la medición clava seguimiento_juvenil. Se fija
-       el ancla legacy de la especie medida: mismo número bit a bit que el
-       sistema anterior (magnitud 1, scaling attr/100 exacto) */
-    emp.knowledge = ['legacy.coord_inferiores.seguimiento'];
+       el ancla FUSIONADA de la especie medida: mismo número bit a bit que
+       el sistema anterior (magnitud 1, scaling attr/100 exacto — la fusión
+       solo unifica la clave, nunca la fuerza) */
+    emp.knowledge = ['legacy.coord_inferiores.metodo_seguimiento'];
     emp.attrs.seguimiento_juvenil.v = fxv;
     /* jugador sub-21 real si lo hay; si no, se pincha la edad de uno para la
        medición (la regla mecánica es la misma) */
@@ -301,9 +302,10 @@ const debut = await page.evaluate(() => {
   const L = PCF.league, s = L.state, D = PCF.DATA;
   const emp = s.staff2.entrenador_juvenil;
   if (!emp) return { error: 'entrenador juvenil no contratado' };
-  /* F3.4: ancla legacy de la especie medida — la de nacimiento es aleatoria
-     entre cuatro y la medición clava tecnica */
-  emp.knowledge = ['legacy.entrenador_juvenil.tecnica'];
+  /* F3.4/F3.5: ancla FUSIONADA de la especie medida — la de nacimiento es
+     aleatoria entre cuatro y la medición clava tecnica (mismo número bit a
+     bit: la fusión unifica la clave, nunca la fuerza) */
+  emp.knowledge = ['legacy.entrenador_juvenil.metodo_tecnica'];
   /* la perla de menos potencial es la medición segura: con potencial alto el
      techo de 70 de la media de debut podría recortar la diferencia exacta */
   const ys = (D.youth || []).slice().sort((a, b) => a.potential - b.potential);

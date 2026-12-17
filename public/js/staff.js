@@ -599,8 +599,16 @@
      traducción por persona se salta sola por idempotencia (la escalera de
      nivel es reconocimiento del momento de la traducción, nunca retroactiva
      — precedente vigente desde F3.2: los árboles nuevos no regalan
-     profundidad a profesionales ya traducidos). */
-  const TREE_MIGRATION_VERSION = 2;
+     profundidad a profesionales ya traducidos).
+     v3 (F3.5): el mismo recorrido para las fusiones del entrenador juvenil
+     y el coordinador de inferiores — los `legacy.entrenador_juvenil.<spec>`
+     y `legacy.coord_inferiores.<spec>` de los saves v1/v2 se reescriben a
+     sus nodos metodo_<spec> fusionados vivos. La especie tecnico de la
+     cantera cableada en esta tanda NO se reancla retroactivamente: quien ya
+     estaba traducido la conserva documentada en legacy.untranslated (la
+     traducción es reconocimiento del momento, nunca retroactiva); los
+     directores tecnico que migren por primera vez sí la anclan bit a bit. */
+  const TREE_MIGRATION_VERSION = 3;
 
   /* Migración global idempotente (S.staffTree.v es la marca; la persona ya
      traducida se salta sola, así el verano entre temporadas — que reconstruye

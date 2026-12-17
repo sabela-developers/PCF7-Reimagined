@@ -5,16 +5,19 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F3.4, 2026-12-18):** F0
+**Estado de la línea (actualizado al cerrar F3.5, 2026-12-18):** F0
 (auditoría) completada. F1 cerrada (tandas 1-5), **F2 commiteada** (`a014325`),
 **F3.1 commiteada** (`ed5dd7c`), **F3.2 commiteada** (`551abc1`), **F3.3
-commiteada** (`05ac069`) y **F3.4 commiteada y verificada** — el entrenador
-de porteros tiene su árbol real con la decisión (b) de §D-8 medida y
-documentada: formación de porteros por dimensión entrenada con tope
-combinado, consistencia con el desgaste cableada en la pérdida de forma del
-partido, la primera fusión effect-neutral con reescritura de anclas de
-saves vivos (migración v2) y smoke-staff-f3 reparado de su bitrot
-heredado. Resumen de tandas:
+commiteada** (`05ac069`), **F3.4 commiteada** (`9c78d78`) y **F3.5
+commiteada y verificada** — las tres plazas de la cantera tienen sus
+árboles reales: la fusión effect-neutral de las cuatro especies del
+juvenil y las tres del coordinador (migración v3 con reescritura de
+anclas, segunda y tercera fusiones de la línea), la especie tecnico del
+director cableada por fin con consumidor real en el desarrollo técnico
+de los sub-21, la rama posicional compartida entre juvenil y coordinador
+(precedente de la rehabilitación), la gramática aditiva de dos plazas en
+el mismo multiplicador medida exacta al cuarto decimal y el tope
+combinado 0.8 verificado al límite exactamente ×1.8. Resumen de tandas:
 
 - **F1.1 CATÁLOGO** — commit `544849b`. `public/js/stafftree.js` con STAFFTREE
   (version/nodes/branches/roles/legacyMap/nodeMigrations/FX_ATTR/CONSUMER_OF_FX),
@@ -492,8 +495,8 @@ heredado. Resumen de tandas:
   deportiva y optimización de procesos (oficio/perfil del profesional, no
   mecánicas separadas con consumidor — lo cableable de verdad, el control
   de cargas, vive como rama propia del fisio).
-- **F3.4 EL ÁRBOL REAL DEL ENTRENADOR DE PORTEROS** — commit de esta
-  misma tanda (el hash se anota al abrir la siguiente sesión). La matriz
+- **F3.4 EL ÁRBOL REAL DEL ENTRENADOR DE PORTEROS** — commit `9c78d78`.
+  La matriz
   C9 entera + doc 05 §7 con la regla de oro intacta — nunca un nodo sin
   consumidor real localizado — y la discrepancia §D-8 resuelta con medición
   previa, no con intuición.
@@ -628,14 +631,150 @@ heredado. Resumen de tandas:
   acierto de pase); las exclusividades guardameta clásico/portero-líbero/
   distribuidor y las sinergias con entradas/segundo/juveniles esperan a F7
   como todas las maestrías excluyentes y sinergias de la línea.
-- **Sigue:** F3.5 — juveniles + coordinador + cantera (el siguiente rol del
-  plan F3: leer las matrices C8/C-ANX y el doc 05 correspondientes antes de
-  tocar nada; la cantera tiene tres plazas conviviendo — director, coordinador
-  de inferiores y entrenador juvenil — con consumidores ya cableados en
-  trainWeek/filialBoost/promote/youthPool que la auditoría B7 tiene medidos).
-  Después el segundo entrenador (recableando analystCoverage/analystLevel —
-  contrato T2 intacto) y por último preparador y médico (cerrando la deuda
-  de huérfanos de C-ANX/medico). Detalle en `.devin/next_prompt.txt`.
+- **F3.5 LOS ÁRBOLES REALES DE LA CANTERA** — commit de esta misma tanda
+  (el hash se anota al abrir la siguiente sesión). La matriz C8 entera + la
+  fila C-ANX de cantera/coord_inferiores + doc 05 §juveniles con la regla de
+  oro intacta — nunca un nodo sin consumidor real localizado. Las tres plazas
+  de la cantera medidas primero en los consumidores reales (promote,
+  filialBoost de trainWeek por dimensión, positionTraining, youthPool,
+  regenYouth) antes de diseñar nada.
+  **LA DECISIÓN DE CADA PLAZA, con su justificación medida.**
+  · *entrenador_juvenil — FUSIÓN effect-neutral de sus cuatro especies.*
+    Las cuatro especies legacy (tecnica/tactica/fisica/formativa →
+    juv_tecnica/juv_tactica/juv_fisica/juv_equilibrada) producían el mismo
+    efecto mecánico en `promote` componiendo por máximo — la medición del
+    consumidor lo confirmó bit a bit: mismo clamp, mismo redondeo, mismo
+    hash. Renombrarlas en cuatro ramas sería el mismo nodo cuatro veces,
+    prohibido por la matriz. Se funden en los nodos «método»
+    (`legacy.entrenador_juvenil.metodo_<spec>`) con clave unificada
+    `juvenil_metodo`, magnitud 1 y scaling legacyAttr sobre SU
+    característica original (tecnica→tecnica, tactica→tactica,
+    fisica/formativa→desarrollo). La gramática del consumidor no se mueve:
+    `med_debut = clamp(round(pot×0.75) − (4 − round(juvFx×3)) + (h%3), 50, 70)`
+    con `juvFx = max(juvenil_metodo, defensas históricas)`.
+  · *coord_inferiores — FUSIÓN effect-neutral de sus tres especies.* Mismo
+    diagnóstico en trainWeek: coord_tecnica/coord_equipos/coord_seguimiento
+    componían por máximo en el mismo coeficiente ×0.25 de la base del
+    filial. Fusión en `legacy.coord_inferiores.metodo_<spec>` con clave
+    unificada `coord_estructura` y scaling sobre la característica original
+    (tecnica/equipos→organizacion, seguimiento→seguimiento_juvenil).
+  · *cantera — SIN FUSIÓN, porque sus especies no eran el mismo efecto.*
+    `formador` ya tenía consumidor real (filial_evolucion ×0.3 en la base)
+    y `tecnico` (filial_tecnica) era huérfano cableable con consumidor
+    honesto localizado: el desarrollo TÉCNICO de los sub-21 en trainWeek,
+    dimensión medible que la rama técnica del juvenil ya distinguía — se
+    cablea por primera vez sumando con juvenil_tecnica (trabajo distinto de
+    dos plazas en la misma dimensión: la gramática aditiva que este
+    consumidor ya tenía entre director y coordinador). `descubridor`
+    (filial_calidad) queda huérfano documentado: regenYouth recompone la
+    cantera bit a bit desde la semilla del pack y cablearlo reescribiría la
+    generación del mundo — territorio de otra línea. `organizador`
+    (filial_eficiencia) queda huérfano documentado: es semánticamente el
+    mismo efecto que filial_evolucion y cablearlo sería un renombrado
+    prohibido. El contrato §B4 baja de 22 a 20 huérfanos (cantera 3→2) —
+    el harness A lo tiene actualizado.
+  **LA GRAMÁTICA NUEVA DEL CONSUMIDOR compartido.** trainWeek compone por
+  dimensión entrenada dentro del tope combinado documentado 0.8 sobre el
+  ritmo base: la base aditiva `filial_evolucion×0.3 + coord_estructura×0.25`
+  no se mueve ni un decimal; la formación técnica de los jóvenes
+  `(juvenil_tecnica + filial_tecnica)×0.25` acelera PA/AG/TI y la física
+  `juvenil_fisica×0.25` acelera VE/RE/FE. Las dimensiones CA/EN/PO no
+  tienen rama de formación juvenil: no hay dimensión honesta que las
+  distinga — documentado en el propio comentario del consumidor, jamás
+  renombrado. La conversión posicional en positionTraining tiene su propio
+  término `adaptacion_posicional×0.3` dentro del mismo tope, y la
+  estimación de la pizarra replica la gramática exacta (su función vive en
+  la línea de entrenamiento fino — ver la nota de cirugía de abajo). El
+  máximo legado jamás alcanza el tope (≤0.5445: ancla 1×calidad≤1 ×0.3+0.25
+  en la base más el término nulo de las claves nuevas): con fx 0 el cálculo
+  es exactamente el de antes, y solo la profundidad real de los árboles con
+  profesional fuerte acerca al techo sin romperlo jamás.
+  **LOS ÁRBOLES.** 7 ramas / 23 nodos investigables: `juv.metodo` (troncal
+  de 4, magnitudes 0.5/0.7/0.85/0.92, el experto exige tronco+apoyo
+  intermedio por any — precedente porteros), `juv.tecnica` (3, 0.5/0.7/0.8),
+  `juv.fisica` (3, misma forma), `juv.posicional` (2, COMPARTIDA entre
+  juvenil y coordinador por defBranch con roles — el precedente de
+  rehabilitación de F3.3: cada profesional escala con sus attrs innatos,
+  tactica en el juvenil y evaluacion_juvenil en el coordinador),
+  `coord.estructura` (troncal de 4, 0.5/0.7/0.85/0.9), `cant.evolucion`
+  (troncal de 4, 0.5/0.7/0.85/0.9) y `cant.tecnica` (3, 0.5/0.7/0.8).
+  `filial_tecnica` NO tiene entrada en FX_ATTR deliberadamente: el sistema
+  viejo caía al fallback del primer attr del rol (organizacion_cantera) y
+  la migración replica exactamente esa resolución — añadirla sería
+  «arreglar» el legado cambiando el número, prohibido.
+  **MIGRACIÓN v3.** Las anclas viejas de las dos fusiones se reescriben en
+  saves vivos por nodeMigrations (`legacy.entrenador_juvenil.tecnica` →
+  `metodo_tecnica`, etc. — ocho ids muertos mapeados) y el versionado sube
+  a `staffTree.v = 3`: los saves v1/v2 reentran solo en normalización y
+  reescritura de anclas, sin retraducir ni compensar dos veces (el
+  contrato de idempotencia medido en la sección H del harness, ahora con
+  los casos exóticos de las dos fusiones nuevas: doble especie componiendo
+  por máximo exacto, escalera reconociendo el tronco con guarda estricta —
+  jamás la dirección ni una sola pieza de las claves de dimensión nuevas).
+  El fuzz effect-neutral (54500 casos) canonicaliza las dos familias
+  nuevas: cero violaciones.
+  **VERIFICACIÓN COMPLETA.** npm test 99/99 (34 migración + 37 catálogo,
+  con la matriz C8/C-ANX pineada bit a bit: fusión exacta 0.63→0.63,
+  composición por máximo de doble especie, escalera con guarda estricta en
+  profesional fuerte y débil, el tecnico de cantera reconociendo su rama
+  entera con formación 78). smoke-staff-tree ENTERO verde en una corrida:
+  sección O nueva con la gramática medida exacta al cuarto decimal —
+  composición en una sola fase con expectaciones distintas por dimensión
+  (PA ×1.4940 = 1+min(base+(tec+filial)×0.25) exacto, VE ×1.3515 exacto,
+  EN ×1.2365 solo base, conversión ×1.3625 con su término propio, adulto
+  ×1.000 de control negativo — cualquier fuga cruzada rompe al menos una
+  expectativa exacta), camino encadenado real en las tres plazas con
+  paralelismo honesto (8 piezas en 5 jornadas, la cadena técnica vetando
+  su segundo eslabón sin el primero), anti-apilamiento por traza (fx
+  0.74 = máximo de 3 piezas, suma 1.85 jamás), tope capado exactamente
+  ×1.8 con bruto 0.817, promote +3 exacto con la clave unificada y el
+  principio 4 apagando las siete claves con el despido de las tres plazas.
+  smoke-staff, smoke-empleados-grid, smoke-i18n-staff (514 claves del LOTE
+  × 7 idiomas con las 53 claves de árbol y las 7 descripciones honestas
+  nuevas — las descripciones viejas deshonestas de las especies fusionadas
+  retiradas del inventario), smoke-staff-f3 (sus cirugías de anclas legacy
+  actualizadas a los ids fusionados: coord ×1.240 y debut +3 exactos
+  siguen midiendo lo mismo), npm run build y git diff --check verdes.
+  **LECCIONES DE MEDICIÓN nuevas de esta tanda** (documentadas en el propio
+  harness): (h) trainWeek corre EXCLUSIVAMENTE en jornadas de liga — las
+  secciones hermanas ya consumieron la primera temporada y parte de la
+  segunda, así que las fases miden UNA jornada: la gramática es exacta y
+  lineal con el azar clavado, el ratio no depende del número de jornadas;
+  (i) la media de debut se clampa a [50,70] por LOS DOS lados — la perla
+  se elige por idoneidad (potencial Y hash del id a la vez), no solo por
+  potencial mínimo: una perla muy baja choca con el suelo exactamente
+  igual que una alta con el techo; (j) la ficha del empleado pinta nombres
+  de NODOS en lista plana, nunca nombres de rama — la verificación UI de
+  ramas compartidas se mide por las piezas, no por el agrupador; (k) la
+  composición por dimensión no necesita fases separadas cuando las
+  expectaciones exactas son distintas entre sí — una sola fase mide todo y
+  cualquier fuga rompe al menos una.
+  **CIRUGÍA del commit:** league.js lleva hunks ajenos de la línea de
+  entrenamiento posicional fino — el commit se hizo por hunks con el patrón
+  probado (artifacts/f35_stage_league.py: HEAD + solo las cuatro ediciones
+  F3.5 por string replacement, node --check, barrido anti-mezcla de
+  POSITION_FINE/targetFine/item.paused intacto, indexación por
+  hash-object+update-index). OJO documentado: la ESTIMACIÓN de la pizarra
+  posicional replica la gramática nueva del consumidor, pero su función
+  entera no existe en HEAD — pertenece a la línea de entrenamiento fino y
+  queda en el working tree para que esa línea la recoja; el repo nunca la
+  tuvo, así que no hay inconsistencia en lo commiteado.
+  **Quedó fuera y por qué:** las exclusividades (desarrollo técnico/físico/
+  táctica/integrador) y las sinergias con coord/cantera/psicólogo/segundo
+  esperan a F7 como todas las maestrías excluyentes y sinergias de la
+  línea; la tutoría/minutos/integración de la matriz sigue siendo
+  [pendiente mecánica] documentada — no hay consumidor real que la
+  distinga hoy; filial_calidad y filial_eficiencia quedan huérfanos
+  documentados por las razones de arriba (el primero requeriría reescribir
+  la generación del mundo juvenil, el segundo sería un renombrado).
+- **Sigue:** F3.6 — el segundo entrenador (la tanda más grande de la fase
+  F3: leer doc 06 ENTERO antes de diseñar — 15 árboles principales y 4 pares
+  de maestrías excluyentes de diseño, con el contrato de recomendación y la
+  regla de conservar TODO lo ya diseñado del asesor — y recablear
+  analystCoverage/analystLevel con el contrato T2 intacto: mismas áreas,
+  mismas puertas; plantearse partirla por rama vertical si crece). Después
+  preparador y médico (cerrando la deuda de huérfanos de C-ANX/medico).
+  Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

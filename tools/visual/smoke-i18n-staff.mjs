@@ -67,6 +67,11 @@
    renovaciones sin consumidor) y el recorrido ejercita positivos vivos del
    árbol nuevo: la rama «Contratos y renovaciones» en la tarjeta de la
    rejilla y el chip del nodo aprendido en la ficha, ambos traducidos.
+   EXTENDIDO F3.5 árbol (2026-12-18): el lote suma las 53 claves de los
+   árboles de la cantera (7 ramas + 23 nodos con nombre y descripción) y
+   REEMPLAZA las 7 descripciones de especies de juvenil/coordinador por las
+   honestas de la fusión effect-neutral (las viejas prometían dimensión
+   mecánica inexistente y están muertas en el inventario).
    EXTENDIDO F3.3 árbol (2026-12-18): el lote suma las 39 claves del árbol
    real del fisioterapeuta y el rehabilitador (2 ramas nuevas, 18 nodos
    con sus descripciones y la noticia de la lesión evitada por el trabajo
@@ -207,13 +212,13 @@ const LOTE = [
   'Los porteros del club entrenan más rápido con su método, forjado en la colocación y la anticipación.',
   'Los porteros del club entrenan más rápido con su método, forjado en el juego con los pies.',
   'Descubre debilidades del adversario: el informe del próximo rival es más fiable.',
-  'Los menores de 21 entrenan más rápido con la estructura bien coordinada.',
-  'Los equipos juveniles funcionan mejor y la progresión sub-21 rinde más.',
-  'La progresión de los jóvenes se aprovecha mejor al entrenar.',
-  'Las perlas suben al primer equipo más formadas técnicamente.',
-  'Las perlas suben al primer equipo con mejor comprensión del juego.',
-  'Las perlas suben al primer equipo con mejor evolución física.',
-  'Las perlas suben al primer equipo más formadas en conjunto.',
+  'Los menores de 21 entrenan más rápido con su estructura, forjada en la coordinación técnica.',
+  'Los menores de 21 entrenan más rápido con su estructura, forjada en la organización de equipos.',
+  'Los menores de 21 entrenan más rápido con su estructura, forjada en el seguimiento de los jóvenes.',
+  'Las perlas suben al primer equipo más formadas con su método, forjado en la escuela técnica.',
+  'Las perlas suben al primer equipo más formadas con su método, forjado en la lectura del juego.',
+  'Las perlas suben al primer equipo más formadas con su método, forjado en el desarrollo físico.',
+  'Las perlas suben al primer equipo más formadas con su método, forjado en la formación integral.',
   // pantalla: la bolsa de empleo
   'Puesto sin crear — el club no da cobertura a esta función',
   // cursos de la hornada
@@ -462,6 +467,46 @@ const LOTE = [
   'Rutinas de concentración antes y durante el partido: el portero pierde menos forma con el desgaste.',
   'El partido se prepara con vídeo y ritual propio: la forma del portero se resiente mucho menos con el desgaste.',
   'La regularidad se convierte en oficio: el portero apenas pierde forma con el desgaste de la temporada.',
+  // ----- Empleados F3.5 árbol: los árboles reales de la cantera -----
+  // ramas nuevas
+  'Método de formación de juveniles', 'Formación técnica juvenil', 'Formación física juvenil',
+  'Adaptación posicional', 'Estructura de las inferiores', 'Modelo de formación de cantera',
+  'Currículum técnico de cantera',
+  // nodos nuevos (nombres)
+  'Fundamentos de formación de juveniles', 'Sesiones individualizadas de perlas',
+  'Planificación del desarrollo juvenil', 'Dirección de la formación juvenil',
+  'Técnica individual juvenil', 'Perfeccionamiento técnico', 'Escuela de técnica juvenil',
+  'Desarrollo físico juvenil', 'Potenciación física juvenil', 'Maduración física integral',
+  'Adaptación posicional juvenil', 'Reconversión de demarcaciones',
+  'Organización de categorías inferiores', 'Transiciones entre categorías',
+  'Planificación de las inferiores', 'Dirección de la estructura juvenil',
+  'Modelo de formación propio', 'Plan de formación del filial', 'Planificación de la cantera',
+  'Dirección del modelo de cantera', 'Currículum técnico de la casa', 'Identidad técnica del filial',
+  'Sello técnico de la cantera',
+  // nodos nuevos (descripciones cortas del catálogo)
+  'Método de trabajo con las perlas: los debutantes suben al primer equipo más formados.',
+  'Trabajo individual con cada perla según su proyección: los debutantes suben mucho más formados.',
+  'Cada juvenil tiene su hoja de ruta hacia el primer equipo: el debut llega con la formación casi completa.',
+  'La escuela de juveniles del club se convierte en referencia: las perlas debutan en el techo de formación que el trabajo permite.',
+  'El balón se trata con mimo a diario: la formación técnica de los jóvenes — pase, regate y tiro — rinde más.',
+  'El detalle técnico se pule con repetición y criterio: la formación técnica de los jóvenes rinde mucho más.',
+  'La técnica individual se convierte en seña de identidad: la formación técnica de los jóvenes roza su techo de rendimiento.',
+  'El cuerpo del juvenil se forma sin atajos: la evolución física — velocidad, resistencia y fuerza — rinde más.',
+  'La potencia y el motor se trabajan con medida: la evolución física de los jóvenes rinde mucho más.',
+  'El juvenil llega al primer equipo con el cuerpo hecho: la evolución física roza su techo de rendimiento.',
+  'Los jóvenes aprenden demarcaciones nuevas con criterio: la conversión posicional de los sub-21 rinde más.',
+  'Las reconversiones se planifican como proyectos de formación: la conversión posicional de los sub-21 rinde mucho más.',
+  'Las categorías inferiores funcionan como una sola escalera: los menores de 21 entrenan más rápido.',
+  'El salto entre categorías no frena a nadie: los menores de 21 entrenan mucho más rápido.',
+  'La estructura entera se planifica como una línea propia del club: la progresión sub-21 rinde al máximo.',
+  'La estructura de las inferiores se convierte en referencia: la progresión sub-21 roza el techo que el trabajo permite.',
+  'La cantera tiene un modelo de formación común: los juveniles del filial evolucionan más rápido.',
+  'Cada etapa del filial tiene su plan de formación: los juveniles evolucionan mucho más rápido.',
+  'El modelo se planifica como una línea propia del club: la evolución de los juveniles rinde al máximo.',
+  'El modelo de cantera del club se convierte en referencia: la evolución de los juveniles roza el techo que el trabajo permite.',
+  'El modelo de la casa mima el balón: el desarrollo técnico de los jóvenes — pase, regate y tiro — mejora.',
+  'La técnica se convierte en identidad de la casa: el desarrollo técnico de los jóvenes mejora mucho más.',
+  'El sello técnico de la cantera es referencia: el desarrollo técnico de los jóvenes roza su techo.',
   // ----- Empleados F2: pantalla-rejilla, submodales y confirmaciones -----
   'Ficha', 'Contratar', 'temporadas', 'Indemnización', 'Duración',
   'Las estrellas reflejan el aprendizaje acumulado en el árbol de su puesto',

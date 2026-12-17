@@ -1607,8 +1607,34 @@ PCF.league = (() => {
        específico por dimensión entrenada se compone por jugador dentro del
        bucle de entrenamiento. */
     const porteroMetodoFx = fxMax(['portero_metodo', 'por_reflejos', 'por_aereo', 'por_colocacion', 'por_pies']);
-    const coordFx = fxMax(['coord_tecnica', 'coord_equipos', 'coord_seguimiento']);
-    const filialBoost = 1 + staffFx('filial_evolucion') * 0.3 + coordFx * 0.25;
+    /* Empleados F3.5 — la estructura de la cantera al completo. El
+       coordinador lee su clave unificada de la fusión con las históricas
+       como defensa documentada (mismo contrato que portero_metodo). La base
+       aditiva del director y el coordinador NO se mueve ni un decimal; lo
+       nuevo son los términos por dimensión entrenada: la formación técnica
+       de los jóvenes (juvenil_tecnica ejecutando + filial_tecnica como
+       currículum del director — trabajo distinto que suma, la gramática de
+       siempre de este consumidor) acelera PA/AG/TI y la física
+       (juvenil_fisica) acelera VE/RE/FE. La conversión posicional tiene su
+       propio término con la adaptación compartida. El tope combinado
+       documentado del conjunto es 0.8 sobre el ritmo base — el máximo
+       legado jamás lo alcanza (≤0.5445), así que con fx 0 en las claves
+       nuevas el cálculo es exactamente el de antes; la profundidad de los
+       árboles acerca al techo, nunca lo rompe. Las dimensiones CA/EN/PO no
+       tienen rama de formación juvenil: no hay dimensión honesta que las
+       distinga (documentado, jamás renombrado). */
+    const coordFx = fxMax(['coord_estructura', 'coord_tecnica', 'coord_equipos', 'coord_seguimiento']);
+    const filialBase = staffFx('filial_evolucion') * 0.3 + coordFx * 0.25;
+    const filialTecnicaFx = fxm.filial_tecnica || 0;
+    const juvTecnicaFx = fxm.juvenil_tecnica || 0;
+    const juvFisicaFx = fxm.juvenil_fisica || 0;
+    const DIM_TECNICA = ['PA', 'AG', 'TI'];
+    const DIM_FISICA = ['VE', 'RE', 'FE'];
+    const FILIAL_TOPE = 0.8;
+    const dimFxOf = attr => DIM_TECNICA.indexOf(attr) >= 0 ? (juvTecnicaFx + filialTecnicaFx) * 0.25
+      : DIM_FISICA.indexOf(attr) >= 0 ? juvFisicaFx * 0.25 : 0;
+    const filialBoostPos = 1 + Math.min(filialBase + (fxm.adaptacion_posicional || 0) * 0.3, FILIAL_TOPE);
+    const filialBoostAttr = attr => 1 + Math.min(filialBase + dimFxOf(attr), FILIAL_TOPE);
     Object.keys(S.positionTraining || {}).forEach(id => {
       const item = S.positionTraining[id];
       const p = player(id);
@@ -1617,7 +1643,7 @@ PCF.league = (() => {
       const ageMul = age <= 18 ? 1.6 : age <= 21 ? 1.3 : age <= 24 ? 1 : age <= 27 ? 0.7 : age <= 30 ? 0.45 : 0.25;
       const evidenceMul = item.evidence === 'primary' ? 1.25 : item.evidence === 'secondary' ? 1 : 0.75;
       item.pts = Math.min(100, (Number(item.pts) || 0)
-        + 10 * ageMul * prep * evidenceMul * (age < 21 ? filialBoost : 1) * rand(0.85, 1.15));
+        + 10 * ageMul * prep * evidenceMul * (age < 21 ? filialBoostPos : 1) * rand(0.85, 1.15));
       if (item.pts < 100) return;
       item.complete = true;
       p.pos = item.target;
@@ -1652,7 +1678,7 @@ PCF.league = (() => {
          antes (el máximo legado nunca llega al tope: ≤0.99). */
       const porteroEspFx = p.pos === 'POR' ? (attr === 'PO' ? (fxm.portero_po || 0) : attr === 'PA' ? (fxm.portero_pies || 0) : 0) : 0;
       const porteroBoost = p.pos === 'POR' ? 1 + Math.min(porteroMetodoFx + porteroEspFx, 1.2) * 0.35 : 1;
-      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoost : 1) * porteroBoost * rand(0.8, 1.2);
+      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoostAttr(attr) : 1) * porteroBoost * rand(0.8, 1.2);
       if (tr.pts < 100) return;
       tr.pts -= 100;
       prm[attr] = clamp(cur + 1, 1, 97);
@@ -4231,7 +4257,10 @@ PCF.league = (() => {
     let h = 0;
     for (let i = 0; i < id.length; i++) h = (h * 131 + id.charCodeAt(i)) & 0x7fffffff;
     const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
-    const juvFx = Math.max(fxm.juv_tecnica || 0, fxm.juv_tactica || 0, fxm.juv_fisica || 0, fxm.juv_equilibrada || 0);
+    /* F3.5: la clave unificada de la fusión manda con las cuatro históricas
+       como defensa documentada — mismo número bit a bit que antes (las
+       históricas se componían por máximo en esta misma línea). */
+    const juvFx = Math.max(fxm.juvenil_metodo || 0, fxm.juv_tecnica || 0, fxm.juv_tactica || 0, fxm.juv_fisica || 0, fxm.juv_equilibrada || 0);
     const med = clamp(Math.round(y.potential * 0.75) - (4 - Math.round(juvFx * 3)) + (h % 3), 50, 70);
     S.squad.push({
       id: 'y' + id, num, name: y.name, short: y.short, pos: y.pos, med,
