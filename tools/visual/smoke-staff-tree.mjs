@@ -48,8 +48,8 @@
    camino encadenado REAL del hermano con scopedRecovery en gramática
    exacta por familias (y control negativo muscular), prevención medida
    en los consumidores NUEVOS injuryChance/injuryPrevention (menos_lesiones
-   —la especie del médico huérfana cableada por fin— sumando en el
-   término del nivel del médico, control_cargas mitigando el desgaste
+   —la especie del médico huérfana cableada por fin— restando en el signo
+   rector de la probabilidad, control_cargas mitigando el desgaste
    multiplicativamente), anti-apilamiento §G2 por identidad bit a bit y
    tope 0.5 al límite, la lesión evitada en partido REAL con azar
    sembrado (noticia de molestias sin baja, y la consumación sin la
@@ -82,7 +82,27 @@
    en keeperFormMul con gramática exacta y la pérdida de forma del partido
    real replicada coeficiente a coeficiente, el anti-apilamiento §G2 por
    traza y el tope combinado 1.2 del consumidor al límite, y el principio 4.
-   Uso: node tools/visual/smoke-staff-tree.mjs [url] */
+   EXTENDIDO F3.7 árbol (2026-12-18): sección Q — los árboles reales del
+   preparador físico y el médico, la mayor deuda de efectos del sistema
+   viejo saldada (matriz C-ANX, discrepancia §D-14: las dos plazas que
+   rendían ENTERAS por el puente de nivel). Ritmo de trainWeek gobernado
+   por fisico_equilibrado en gramática exacta ×(0.7+fx×0.75)/0.7 medida
+   en trabajo acumulado real, capacidades VE/FE con coef ×0.2 exacto y
+   controles negativos cruzados (PA quieto, EN sin acelerador por
+   decisión documentada), resistencia_plus mitigando el drenaje de forma
+   en partido REAL (enduranceFormMul), forma_recupera en la recuperación
+   de los no titulares con suelo 5 intacto y techo legado jamás roto,
+   gestion_medica acelerando bajas en injuriesWeek con el azar clavado
+   entre umbrales, musculares_cortas en la familia muscular de
+   scopedRecovery, el CONTROL NEGATIVO de la muerte del puente (nivel
+   8/7 → 1 no mueve ni un decimal de ningún consumidor) y la estimación
+   honesta de la pizarra (prepLevel derivado del fx, jamás del nivel).
+   La sección H migra además al preparador integral legado — la especie
+   huérfana de mayor calado, anclada bit a bit con la cadena de cargas
+   reconocida EN VIVO — y al médico con la guarda estricta cortando su
+   cadena exactamente donde la contribución superaría la cobertura.
+   Uso: node tools/visual/smoke-staff-tree.mjs [url]
+*/
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
@@ -172,13 +192,16 @@ const avanzarJornadaLiga = () => page.evaluate(() => {
 const HUERFANOS_DOCUMENTADOS = [
   // segundo (3)
   'entreno_plus', 'moral_plus', 'variantes',
-  // medico (3 — la cuarta, menos_lesiones, dejó de ser huérfana en F3.3:
-  // el árbol del fisioterapeuta cableó injuryChance y su efecto es real)
-  'lesiones_precisas', 'gestion_medica', 'musculares_cortas',
+  // medico (1 — prevención cableó en F3.3 con injuryChance; deportiva y
+  // muscular cablearon en F3.7 con injuriesWeek y scopedRecovery. Solo
+  // diagnóstico queda huérfano documentado PARA SIEMPRE mientras no
+  // existan decisiones de incertidumbre en vivo que lo consuman:
+  // doctrina F3.3, matriz C-ANX — jamás se finge)
+  'lesiones_precisas',
   // financiero (3)
   'inversiones_rentables', 'credito_mejor', 'prevision',
-  // preparador (5)
-  'resistencia_plus', 'fuerza_plus', 'velocidad_plus', 'forma_recupera', 'fisico_equilibrado',
+  // preparador (0 — las cinco especies cablearon en F3.7 con el árbol
+  // real: la mayor deuda de efectos del sistema viejo saldada)
   // director (2)
   'alertas_plantilla', 'coherencia',
   // cantera (2 — la tercera, filial_tecnica, dejó de ser huérfana en F3.5:
@@ -622,11 +645,32 @@ const preMigracion = await page.evaluate(() => {
   /* médico legado: doble contrato de F3.3 en un solo profesional — spec
      prevencion (ya NO huérfana: injuryChance la cableó, se ancla bit a bit
      como cualquier especie viva) y spec2 diagnostico (sigue huérfana: no
-     hay decisiones de incertidumbre en vivo — se documenta, jamás se finge) */
+     hay decisiones de incertidumbre en vivo — se documenta, jamás se finge).
+     F3.7: el médico tiene árbol propio y la escalera vive — attrs FIJADOS
+     en el caso de la guarda estricta (prevencion 40, experiencia 60 →
+     calidad 0.70): fundamentos entra porque su contribución 0.35 no supera
+     el ancla 0.40, y vigilancia se corta porque 0.49 la superaría —
+     reconocer oficio jamás puede reforzarlo (el invariante corona en vivo) */
   const med = s.staff2.medico;
   despojar(med);
   med.spec = 'prevencion'; med.spec2 = 'diagnostico'; med.level = 7;
+  med.attrs.prevencion.v = 40;
+  med.univ.experiencia = 60;
   med.courses = [];
+  /* F3.7 — preparador LEGADO con la especie que era la mayor deuda de
+     efectos del sistema viejo: integral (fisico_equilibrado huérfana desde
+     siempre, cableada por fin en el ritmo de trainWeek). Nivel 8 con los
+     attrs exactos del caso pineado en staffTreeMigration (resistencia 70,
+     experiencia 50 → calidad 0.805): la escalera reconoce la cadena de
+     cargas ENTERA en vivo porque las tres contribuciones quedan por debajo
+     del ancla 0.70 — y jamás una capacidad (velocidad_plus no la cubre el
+     ancla de un integral: la guarda de claves no regala oficios ajenos) */
+  const pre = s.staff2.preparador;
+  despojar(pre);
+  pre.spec = 'integral'; pre.spec2 = null; pre.level = 8;
+  pre.attrs.resistencia.v = 70;
+  pre.univ.experiencia = 50;
+  pre.courses = [];
   /* ojeador híbrido: knowledge con muertos/duplicados + research migrable */
   const oje = s.staff2.ojeador;
   T.nodeMigrations['viejo.oje.evaluacion'] = 'oje.red.evaluacion';
@@ -697,7 +741,7 @@ const preMigracion = await page.evaluate(() => {
   seg.courses = [];
   /* effect-neutral: solo los legados puros se miden con la vara antigua */
   const fxAntes = {};
-  const ref = legacyFxOf({ secretario: sec, medico: med, porteros: por, entrenador_juvenil: juv, coord_inferiores: coo, segundo: seg });
+  const ref = legacyFxOf({ secretario: sec, medico: med, porteros: por, entrenador_juvenil: juv, coord_inferiores: coo, segundo: seg, preparador: pre });
   for (const [k, v] of Object.entries(ref)) if (T.CONSUMER_OF_FX[k]) fxAntes[k] = v;
   /* compensaciones esperadas, calculadas independientemente en el harness */
   const refundCurso = Math.round(75 * coef * (12 / 24) * 10) / 10;
@@ -715,9 +759,9 @@ check(cargadaMigracion === true, 'H) el load() real rechazó la grabación quir�
 const postMigracion = await page.evaluate(() => {
   const s = PCF.league.state;
   const sec = s.staff2.secretario, med = s.staff2.medico, oje = s.staff2.ojeador, fis = s.staff2.fisioterapeuta, por = s.staff2.porteros;
-  const juv = s.staff2.entrenador_juvenil, coo = s.staff2.coord_inferiores, seg = s.staff2.segundo;
+  const juv = s.staff2.entrenador_juvenil, coo = s.staff2.coord_inferiores, seg = s.staff2.segundo, pre = s.staff2.preparador;
   const fxConConsumidor = {};
-  const fxMap = STAFF.effectsOf({ secretario: sec, medico: med, porteros: por, entrenador_juvenil: juv, coord_inferiores: coo, segundo: seg });
+  const fxMap = STAFF.effectsOf({ secretario: sec, medico: med, porteros: por, entrenador_juvenil: juv, coord_inferiores: coo, segundo: seg, preparador: pre });
   for (const [k, v] of Object.entries(fxMap)) if (window.STAFFTREE.CONSUMER_OF_FX[k]) fxConConsumidor[k] = v;
   const compensaciones = s.ledger.filter(l =>
     l.key === 'Compensación de formación: {name}' || l.key === 'Compensación de investigación: {name}');
@@ -733,6 +777,7 @@ const postMigracion = await page.evaluate(() => {
     secCoursesDone: sec.legacy && sec.legacy.coursesDone,
     medKnowledge: (med.knowledge || []).slice(),
     medUntranslated: med.legacy && med.legacy.untranslated,
+    preKnowledge: (pre.knowledge || []).slice(),
     porKnowledge: por ? (por.knowledge || []).slice() : null,
     porLegacy: por && por.legacy ? { spec: por.legacy.spec, untranslated: por.legacy.untranslated } : null,
     juvKnowledge: juv ? (juv.knowledge || []).slice() : null,
@@ -795,12 +840,30 @@ check(postMigracion.secRefunded && postMigracion.secRefunded.length === 1 && pos
   `H) compensación de cursos no documentada en legacy: ${JSON.stringify(postMigracion.secRefunded)}`);
 check(postMigracion.secCoursesDone && postMigracion.secCoursesDone.includes('investigacion_basica'),
   'H) el curso completado no quedó en coursesDone');
-check(postMigracion.medKnowledge.length === 1 && postMigracion.medKnowledge[0] === 'legacy.medico.prevencion',
-  `H) el médico de prevención debería anclar su especie cableada: ${postMigracion.medKnowledge.join(',')}`);
+/* el médico con la escalera VIVA de F3.7 en vivo: el ancla bit a bit y la
+   guarda estricta cortando la cadena exactamente donde la contribución
+   superaría la cobertura — fundamentos reconocido (0.35 ≤ 0.40), vigilancia
+   vetada (0.49 > 0.40). Reconocer oficio jamás lo refuerza: el máximo no
+   se mueve ni un decimal */
+check(JSON.stringify(postMigracion.medKnowledge) === JSON.stringify(['legacy.medico.prevencion', 'med.prevencion.fundamentos']),
+  `H) el médico debería anclar su especie y reconocer solo fundamentos (guarda estricta): ${postMigracion.medKnowledge.join(',')}`);
 check(postMigracion.medUntranslated && postMigracion.medUntranslated.length === 1 && postMigracion.medUntranslated[0].fx === 'lesiones_precisas',
   `H) la spec2 huérfana del médico no quedó documentada con motivo: ${JSON.stringify(postMigracion.medUntranslated)}`);
 check(postMigracion.fxConConsumidor.menos_lesiones === preMigracion.fxAntes.menos_lesiones && preMigracion.fxAntes.menos_lesiones > 0,
   `H) la prevención del médico legado no se preservó bit a bit: ${preMigracion.fxAntes.menos_lesiones} -> ${postMigracion.fxConConsumidor.menos_lesiones}`);
+/* el preparador integral EN VIVO (F3.7): la especie huérfana de siempre se
+   ancla bit a bit (fisico_equilibrado 0.70 exacto del resistencia fijado)
+   y la escalera reconoce la cadena de cargas ENTERA — fundamentos,
+   periodización y dirección en cadena — jamás una capacidad: velocidad_plus
+   no la cubre el ancla de un integral y la guarda de claves no regala
+   oficios ajenos */
+check(JSON.stringify(postMigracion.preKnowledge) === JSON.stringify([
+  'legacy.preparador.integral', 'prep.cargas.fundamentos', 'prep.cargas.periodizacion', 'prep.cargas.direccion']),
+  `H) el preparador integral debería anclar y reconocer la cadena de cargas entera: ${postMigracion.preKnowledge.join(',')}`);
+check(Math.abs((postMigracion.fxConConsumidor.fisico_equilibrado || 0) - 0.7) < 0.001,
+  `H) fisico_equilibrado no carga el máximo exacto del legado: ${postMigracion.fxConConsumidor.fisico_equilibrado} (esperado 0.70)`);
+check(postMigracion.fxConConsumidor.velocidad_plus === undefined && postMigracion.fxConConsumidor.forma_recupera === undefined,
+  `H) la escalera del preparador regaló capacidades ajenas — guarda rota: ${JSON.stringify(postMigracion.fxConConsumidor)}`);
 /* la fusión del entrenador de porteros EN VIVO: las dos anclas viejas se
    funden en los nodos método de sus especies, las claves históricas no
    sobreviven, la unificada carga el máximo exacto de antes (0.75 del
@@ -878,7 +941,12 @@ check(postMigracion.ojeResearch && postMigracion.ojeResearch.paid === 4 && postM
 check(postMigracion.fisResearchNull, 'H) el research en nodo extinto no se canceló');
 check(postMigracion.fisCancelada && postMigracion.fisCancelada.amount === preMigracion.refundResearch,
   `H) la cancelación por nodo extinto no quedó en historial con el reembolso: ${JSON.stringify(postMigracion.fisCancelada)}`);
-check(postMigracion.staffTree && postMigracion.staffTree.translated === 6 && postMigracion.staffTree.normalized === 2,
+/* el informe cuenta exactamente los SIETE legados traducidos de la cirugía
+   (secretario, médico, preparador — el séptimo, incorporado en F3.7 —,
+   porteros, juvenil, coordinador y segundo) más los dos híbridos
+   normalizados (ojeador y fisioterapeuta, que ya tenían knowledge y no se
+   traducen: se normalizan) */
+check(postMigracion.staffTree && postMigracion.staffTree.translated === 7 && postMigracion.staffTree.normalized === 2,
   `H) informe de migración inesperado: ${JSON.stringify(postMigracion.staffTree)}`);
 check(postMigracion.noticia, 'H) falta la noticia agregada de la migración en el diario');
 console.log(`H) migración extrema: effect-neutral bit a bit, caja ${preMigracion.money} -> ${postMigracion.money} (compensaciones asentadas), knowledge normalizado, research migrado/cancelado según contrato`);
@@ -2001,7 +2069,8 @@ check(m2b.esguince < m2b.menisco && m2b.sobrecarga === 0,
 console.log(`M2b) cadena completada: rehab_grave fx ${m2b.fxGrave} — menisco acelera ${m2b.menisco}/semana componiendo las dos familias (esguince ${m2b.esguince}, muscular ${m2b.sobrecarga})`);
 
 /* M3) la prevención del fisio medida en sus dos consumidores: injuryChance
-   (menos_lesiones sumando en el término del médico, control_cargas mitigando
+   (menos_lesiones sumando en el signo rector — F3.7: el término de nivel
+   del médico murió con el puente —, control_cargas mitigando
    el desgaste multiplicativamente) e injuryPrevention (la lesión evitada
    por familia). Camino real de entrada + cirugía coherente de profundidad. */
 const m3arranque = await page.evaluate(() => {
@@ -2037,14 +2106,13 @@ const m3 = await page.evaluate(() => {
   const emp = s.staff2.fisioterapeuta;
   const fx = STAFF.effectsOf(s.staff2);
   const menos = fx.menos_lesiones || 0;
-  /* gramática exacta replicada: 0.2 - (nivel-3)*0.04 - menos*0.10 - drainage
-     + (pressure*0.02 + wear*0.012) * (1 - cargas*0.75) — cargas aún a cero.
-     El nivel del médico es el lvl5 de la escala viva (level/2), no el
-     level crudo — bitrot de medición cazado en la propia tanda */
+  /* gramática exacta replicada (F3.7 — el término de NIVEL del médico
+     murió con el puente: la prevención es oficio investigado, nunca
+     veteranía): 0.2 - menos*0.10 - drainage
+     + (pressure*0.02 + wear*0.012) * (1 - cargas*0.75) — cargas aún a cero */
   const replicar = (wear) => {
     const drainage = s.upgrades.includes('cesped') ? 0.03 : 0;
-    const nivel = STAFF.lvl5(s.staff2.medico);
-    return 0.2 - (nivel - 3) * 0.04 - menos * 0.10 - drainage + (s.tactics.pressure * 0.02 + wear * 0.012) * (1 - 0);
+    return 0.2 - menos * 0.10 - drainage + (s.tactics.pressure * 0.02 + wear * 0.012) * (1 - 0);
   };
   return {
     completado: emp.knowledge.includes('fisio.prevencion.sobrecargas'),
@@ -2085,16 +2153,16 @@ const m3b = await page.evaluate(() => {
   const esguince = L.injuryPrevention('esguince');
   const menisco = L.injuryPrevention('menisco');
   /* control de cargas: mitigación multiplicativa del término táctico con
-     tope — la base (nivel médico, prevención general, césped) NO se toca */
+     tope — la base (prevención general, césped) NO se toca. F3.7: el
+     término de nivel del médico ya no existe en la gramática */
   emp.knowledge = emp.knowledge.concat(['fisio.cargas.esfuerzo', 'fisio.cargas.rotacion', 'fisio.cargas.congestion']);
   const fx3 = STAFF.effectsOf(s.staff2);
   const cargas = fx3.control_cargas || 0;
   const replicar = (wear) => {
     const drainage = s.upgrades.includes('cesped') ? 0.03 : 0;
-    const nivel = STAFF.lvl5(s.staff2.medico);
     const menos = fx3.menos_lesiones || 0;
     const mitig = Math.min(cargas * 0.75, 0.75);
-    return 0.2 - (nivel - 3) * 0.04 - menos * 0.10 - drainage + (s.tactics.pressure * 0.02 + wear * 0.012) * (1 - mitig);
+    return 0.2 - menos * 0.10 - drainage + (s.tactics.pressure * 0.02 + wear * 0.012) * (1 - mitig);
   };
   return {
     fxMusc, fibrilar, sobrecarga, esguinceAntes,
@@ -2255,36 +2323,43 @@ const m6 = await page.evaluate(() => {
   const L = PCF.league, s = L.state;
   const fx = STAFF.effectsOf(s.staff2);
   const trMenos = (STAFF.effectsTrace(s.staff2).menos_lesiones || []).map(t => t.node);
-  /* la base esperada del médico se calcula con su attr VIVO: las
-     características del staff maduran con las jornadas y la ancla es
-     attr/100 exacto (scaling legacyAttr) — comparar contra la foto de M0
-     sería medir la deriva, no el efecto */
+  /* la base honesta del médico es exactamente lo que produciría SOLO: la
+     composición por máximo de todas sus piezas vivas. F3.7 la cambió de
+     verdad — ya no es solo el ancla de su especie: la migración de la
+     sección H le reconoció med.prevencion.fundamentos por la escalera
+     viva (pineado allí bit a bit), y esa pieza investigable alimenta la
+     MISMA clave menos_lesiones componiendo por máximo con el ancla. La
+     medición contra effectsOf({medico}) es la única vara honesta: el
+     attr pelado de la ancla diría que el árbol no existe — mentiría */
   const med = s.staff2.medico;
-  const esperadoMenos = med && med.attrs && med.attrs.prevencion
-    ? Math.round(med.attrs.prevencion.v) / 100 : 0;
+  const baseSoloMedico = med ? (STAFF.effectsOf({ medico: med }).menos_lesiones || 0) : 0;
   return {
     fxArt: fx.rehab_articular || 0, fxGrave: fx.rehab_grave || 0,
     menos: fx.menos_lesiones || 0, cargas: fx.control_cargas || 0,
     prevMusc: fx.prevencion_muscular || 0, prevArt: fx.prevencion_articular || 0,
     esguince: L.scopedRecovery('esguince'),
     prevFibrilar: L.injuryPrevention('fibrilar'),
-    trMenos, esperadoMenos, attrVivo: med && med.attrs.prevencion && med.attrs.prevencion.v,
+    trMenos, baseSoloMedico,
+    medKnowledge: med ? (med.knowledge || []).slice() : [],
   };
 });
 check(m6.fxArt === 0 && m6.fxGrave === 0 && m6.cargas === 0 && m6.prevMusc === 0 && m6.prevArt === 0,
   `M6) los fx del cuerpo médico no mueren con los despidos: ${JSON.stringify(m6)}`);
 /* menos_lesiones NO cae a cero — y no debe: el médico migrado sigue en la
-   plantilla con la prevención de su oficio de nacimiento, que este mismo
-   árbol cableó. Lo que muere es la aportación del fisio: el fx vuelve
-   exactamente a la base del médico (su attr vivo/100) y la traza solo la
-   alimenta su ancla */
-check(Math.abs(m6.menos - m6.esperadoMenos) < 0.001,
-  `M6) menos_lesiones debería volver exactamente a la base del médico (attr vivo ${m6.attrVivo} -> ${m6.esperadoMenos}): ${m6.menos}`);
-check(m6.trMenos.length === 1 && m6.trMenos[0] === 'legacy.medico.prevencion',
-  `M6) la única aportación viva de menos_lesiones debería ser el ancla del médico: ${JSON.stringify(m6.trMenos)}`);
+   plantilla con la prevención de su oficio, que este mismo árbol cableó.
+   Lo que muere es la aportación del fisio y el rehabilitador: el fx vuelve
+   exactamente a lo que el médico solo produce con TODAS sus piezas vivas
+   (ancla + lo que la escalera le reconoció en migración, componiendo por
+   máximo como manda §G2) y la traza solo la alimentan piezas suyas */
+check(Math.abs(m6.menos - m6.baseSoloMedico) < 1e-9 && m6.baseSoloMedico > 0,
+  `M6) menos_lesiones debería volver exactamente a la base del médico solo (effectsOf de su plaza: ${m6.baseSoloMedico}): ${m6.menos}`);
+check(m6.trMenos.length >= 1 && m6.trMenos.every(n => m6.medKnowledge.indexOf(n) >= 0),
+  `M6) la traza de menos_lesiones debería alimentarse solo de piezas del médico: ${JSON.stringify(m6.trMenos)} (knowledge ${m6.medKnowledge.join(',')})`);
+check(!m6.trMenos.some(n => n.indexOf('fisio.') === 0 || n.indexOf('rehab') >= 0 || n.indexOf('legacy.fisioterapeuta') === 0 || n.indexOf('legacy.rehabilitador') === 0),
+  `M6) sobrevive una pieza del cuerpo médico despedido en la traza: ${JSON.stringify(m6.trMenos)}`);
 check(m6.esguince === 0 && m6.prevFibrilar === 0,
   `M6) los consumidores deberían volver a su base sin el staff: scopedRecovery ${m6.esguince}, prevention ${m6.prevFibrilar}`);
-console.log(`M6) principio 4 intacto: recuperación, prevención y cargas mueren con el cuerpo médico — menos_lesiones vuelve a la base del médico (${m6.menos}) alimentada solo por su ancla`);
+console.log(`M6) principio 4 intacto: recuperación, prevención y cargas mueren con el cuerpo médico — menos_lesiones vuelve a la base del médico solo (${m6.menos}, ancla + escalera reconocida componiendo por máximo)`);
 
 /* ========== N) EL ÁRBOL REAL DEL ENTRENADOR DE PORTEROS (F3.4) ==========
    La matriz C9 con la decisión (b) de §D-8: el motor solo tiene UNA
@@ -3576,6 +3651,487 @@ if (frameP) {
   console.log(`P5) principio 4 intacto: las cinco claves e info_rival mueren con el despido, la pizarra siembra la vacante honesta y la horquilla vuelve a ${p5.spread}`);
   await cerrarTacticasP();
 }
+
+
+/* ========== Q) LOS ÁRBOLES REALES DEL PREPARADOR Y EL MÉDICO (F3.7) ==========
+   La mayor deuda de efectos del sistema viejo saldada: las dos plazas que
+   rendían ENTERAS por el puente de nivel (matriz C-ANX, discrepancia §D-14)
+   gobiernan ahora por conocimiento investigado. Verificación en vivo de los
+   seis consumidores recableados con gramática exacta — ritmo de trainWeek,
+   boost dimensional VE/FE, drenaje de forma en partido real, recuperación
+   de los no titulares, aceleración de bajas en injuriesWeek y familia
+   muscular de scopedRecovery — más el control negativo de la muerte del
+   puente (el nivel ya no mueve NADA) y la conversión posicional.
+   La migración de las especies quedó verificada en la sección H. */
+
+/* Q0) camino REAL de investigación: la organización del cuerpo médico por
+   la vía de investigación (cuota, semanas, noticia). La entrada de
+   velocidad del preparador se investiga DESPUÉS de Q1 — medir el ritmo
+   puro exige que ninguna capacidad esté viva todavía */
+await arrancaReal('medico', 'med.cuerpo.organizacion', 'Q0');
+await avanzarJornadaLiga();
+await completaReal('medico', 'med.cuerpo.organizacion', 'Q0');
+console.log('Q0) camino real: organización del cuerpo médico completada por la vía de investigación');
+
+/* la medición de trabajo acumulado por gramática exacta (el patrón fasePor/
+   faseCantera, una jornada por fase): cuatro adultos de campo entrenan
+   PA/VE/FE/EN con el azar clavado y el atributo a 70, lejos de los umbrales
+   de dim. El ratio entre fases es EXACTAMENTE el término que cambia porque
+   todo lo demás (ageMul/prep/dim/filial) es constante — y los adultos no
+   leen filial ni portero, así que VE/FE solo se mueven por prepDimBoost */
+const fasePrep = async (etiqueta) => {
+  return await page.evaluate((eti) => {
+    const L = PCF.league, s = L.state;
+    const ids = window.__qPrep;
+    for (const [key, cat] of [['pa', 'PA'], ['ve', 'VE'], ['fe', 'FE'], ['en', 'EN']]) {
+      const id = ids[key];
+      const pl = L.player(id);
+      pl.injured = 0; pl.injury = null;
+      s.training[id] = { cat, pts: 0, mp: 0 };
+      const prm = L.ensureParams(pl);
+      prm[cat] = 70;
+    }
+    const antesRondas = s.results.length;
+    window.__rnd = window.__rnd || Math.random;
+    Math.random = () => 0.5;
+    let guard = 0, err = null;
+    try {
+      while (s.results.length < antesRondas + 1 && guard++ < 6) L.playNext();
+    } catch (e) { err = String(e); }
+    Math.random = window.__rnd;
+    const out = { err, rondas: s.results.length - antesRondas, etiqueta: eti };
+    for (const [key, cat] of [['pa', 'PA'], ['ve', 'VE'], ['fe', 'FE'], ['en', 'EN']]) {
+      const prm = L.player(ids[key]).params;
+      const tr = s.training[ids[key]];
+      out[key] = (prm[cat] - 70) * 100 + (tr ? tr.pts : 0);
+    }
+    return out;
+  }, etiqueta);
+};
+await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const adultos = s.squad.filter(p => p.pos !== 'POR' && (p.age == null || p.age >= 21) && !p.injured);
+  window.__qPrep = { pa: adultos[0].id, ve: adultos[1].id, fe: adultos[2].id, en: adultos[3].id };
+  s.tactics.pressure = 6;
+  /* attrs del preparador fijados para las piezas de capacidades: la afinidad
+     se mide con la característica viva, no con la lotería del arranque */
+  const pre = s.staff2.preparador;
+  pre.attrs.velocidad.v = 80; pre.attrs.fuerza.v = 75;
+});
+
+/* Q1) el ritmo de entrenamiento gobernado por fisico_equilibrado: la fase
+   de control borra el conocimiento del preparador (fx 0 → ritmo 0.7 del
+   suelo, la frontera del puesto vacante intacta) y la de experimento lo
+   restaura — el ratio es exactamente (0.7+min(fx,1)×0.75)/0.7 en las
+   cuatro dimensiones, porque el ritmo gobierna el trabajo entero */
+const q1wipe = await page.evaluate(() => {
+  const pre = PCF.league.state.staff2.preparador;
+  const guardado = pre.knowledge.slice();
+  pre.knowledge = [];
+  return { guardado };
+});
+const q1control = await fasePrep('q1-control');
+check(!q1control.err && q1control.rondas === 1, `Q1) la fase de control no jugó su jornada: ${JSON.stringify(q1control)}`);
+const q1restaura = await page.evaluate((guardado) => {
+  PCF.league.state.staff2.preparador.knowledge = guardado;
+}, q1wipe.guardado);
+const q1exper = await fasePrep('q1-experimento');
+const q1fx = await page.evaluate(() => {
+  const fx = STAFF.effectsOf(PCF.league.state.staff2);
+  return { fisico: fx.fisico_equilibrado || 0, vel: fx.velocidad_plus || 0 };
+});
+check(!q1exper.err && q1exper.rondas === 1, `Q1) la fase de experimento no jugó su jornada: ${JSON.stringify(q1exper)}`);
+check(q1fx.fisico > 0, 'Q1) el preparador restaurado debería producir fisico_equilibrado');
+const q1ritmoEsp = (0.7 + Math.min(q1fx.fisico, 1) * 0.75) / 0.7;
+for (const dim of ['pa', 've', 'fe', 'en']) {
+  const ratio = q1exper[dim] / Math.max(1, q1control[dim]);
+  check(Math.abs(ratio - q1ritmoEsp) < 0.02,
+    `Q1) el ritmo no sigue la gramática exacta en ${dim.toUpperCase()}: ratio ${ratio.toFixed(4)} vs ${q1ritmoEsp.toFixed(4)} (fx ${q1fx.fisico})`);
+}
+console.log(`Q1) ritmo gobernado por metodología: fisico_equilibrado fx ${q1fx.fisico} — ratio medido ×${(q1exper.pa / Math.max(1, q1control.pa)).toFixed(4)} exacto de (0.7+fx×0.75)/0.7 = ×${q1ritmoEsp.toFixed(4)} en las cuatro dimensiones`);
+
+/* la entrada de velocidad por la vía REAL — con el ritmo ya medido, la
+   capacidad puede nacer sin contaminar nada */
+await arrancaReal('preparador', 'prep.capacidades.velocidad', 'Q2');
+await avanzarJornadaLiga();
+await completaReal('preparador', 'prep.capacidades.velocidad', 'Q2');
+
+/* Q2) las capacidades por dimensión: velocidad_plus acelera VE y fuerza_plus
+   acelera FE con coef ×0.2 exacto — composición multiplicativa propia fuera
+   del tope filial (el preparador trabaja con TODA la plantilla). Controles
+   negativos cruzados: la velocidad no toca FE y EN no tiene acelerador de
+   gimnasio (decisión documentada de la matriz: la resistencia rinde en el
+   partido, que es lo que su especie siempre prometió). La entrada de
+   velocidad llegó por la vía REAL en Q0; la profundidad se injerta en
+   cirugía coherente (estados perfectamente investigables) */
+const q2injerta = await page.evaluate(() => {
+  const pre = PCF.league.state.staff2.preparador;
+  if (!pre.knowledge.includes('prep.capacidades.velocidad_explosiva')) pre.knowledge.push('prep.capacidades.velocidad_explosiva');
+  if (!pre.knowledge.includes('prep.capacidades.fuerza')) pre.knowledge.push('prep.capacidades.fuerza');
+  if (!pre.knowledge.includes('prep.capacidades.fuerza_maxima')) pre.knowledge.push('prep.capacidades.fuerza_maxima');
+  const fx = STAFF.effectsOf(PCF.league.state.staff2);
+  return { vel: fx.velocidad_plus || 0, fue: fx.fuerza_plus || 0 };
+});
+check(q2injerta.vel > 0 && q2injerta.fue > 0, `Q2) el injerto coherente no produjo las claves: ${JSON.stringify(q2injerta)}`);
+const q2exper = await fasePrep('q2-capacidades');
+const q2ratioVe = q2exper.ve / Math.max(1, q1exper.ve);
+const q2ratioFe = q2exper.fe / Math.max(1, q1exper.fe);
+const q2ratioPa = q2exper.pa / Math.max(1, q1exper.pa);
+const q2ratioEn = q2exper.en / Math.max(1, q1exper.en);
+const q2espVe = 1 + Math.min(q2injerta.vel, 1) * 0.2;
+const q2espFe = 1 + Math.min(q2injerta.fue, 1) * 0.2;
+check(Math.abs(q2ratioVe - q2espVe) < 0.02,
+  `Q2) el boost de VE no sigue la gramática exacta 1+fx×0.2: ratio ${q2ratioVe.toFixed(4)} vs ${q2espVe.toFixed(4)} (fx ${q2injerta.vel})`);
+check(Math.abs(q2ratioFe - q2espFe) < 0.02,
+  `Q2) el boost de FE no sigue la gramática exacta 1+fx×0.2: ratio ${q2ratioFe.toFixed(4)} vs ${q2espFe.toFixed(4)} (fx ${q2injerta.fue})`);
+check(q2ratioPa > 0.97 && q2ratioPa < 1.03,
+  `Q2) control negativo roto: PA no debería moverse con las capacidades físicas: ratio ${q2ratioPa.toFixed(3)}`);
+check(q2ratioEn > 0.97 && q2ratioEn < 1.03,
+  `Q2) la resistencia NO tiene acelerador de gimnasio (decisión matriz): EN debería quedar quieto, ratio ${q2ratioEn.toFixed(3)}`);
+console.log(`Q2) capacidades exactas: VE ×${q2ratioVe.toFixed(4)} (esperado ×${q2espVe.toFixed(4)}), FE ×${q2ratioFe.toFixed(4)} (esperado ×${q2espFe.toFixed(4)}), PA/EN quietos (controles negativos)`);
+
+/* Q3) la resistencia específica mitiga el coste de forma del partido REAL
+   (enduranceFormMul, coef ×0.5 tope 0.5 — exactamente lo que la especie
+   siempre prometió). Medición por RÉPLICA EXACTA por jornada — el patrón
+   probado de N4, nunca el ratio entre jornadas: el wear del informe
+   táctico es un agregado del once que sí cambia entre jornadas (el once se
+   rehace solo con el cansancio), así que comparar drenajes de dos jornadas
+   distintas mediría la deriva del once, no el efecto. En su lugar cada fase
+   replica la gramática documentada con los datos VIVOS de su propia
+   jornada — drenaje = (2+pressure×0.75+wear×0.85×roleMul)×endMul — y la
+   fase de experimento pincha la posición exacta de endMul en la fórmula:
+   si la resistencia mitigara solo una parte o no multiplicara, la réplica
+   del coste completo fallaría por mucho más que la tolerancia.
+   Diseño post-hoc N4: el sujeto se elige del once que REALMENTE jugó,
+   plantilla entera sana con la forma clavada a 95 y TODA la asignación de
+   entrenamiento borrada (sin EFORMA ni ruido cruzado) */
+const faseDrenaje = async (etiqueta) => {
+  return await page.evaluate((eti) => {
+    const L = PCF.league, s = L.state;
+    s.squad.forEach(p => { p.injured = 0; p.injury = null; p.suspended = 0; p.suspendedAt = null; p.form = 95; });
+    const guardarTraining = Object.assign({}, s.training);
+    s.training = {};
+    window.__rnd = window.__rnd || Math.random;
+    Math.random = () => 0.5;
+    let guard = 0, err = null;
+    const campoCayo = () => s.squad.some(p => p.pos !== 'POR' && p.form < 95);
+    try {
+      while (!campoCayo() && guard++ < 8) {
+        if (L.playNext() === null) break;
+      }
+    } catch (e) { err = String(e); }
+    Math.random = window.__rnd;
+    /* el once post-partido ES el once que jugó: de ahí sale el sujeto —
+       cualquier campista con forma perdida fue titular (los suplentes
+       recuperan, jamás pierden) */
+    const sujeto = s.xi.map(id => L.player(id)).find(p => p && p.pos !== 'POR' && p.form < 95);
+    const roles = {};
+    L.proXiRoles().forEach(x => { roles[x.id] = x.mul; });
+    const out = {
+      err, etiqueta: eti,
+      sinSujeto: !sujeto,
+      drain: sujeto ? 95 - sujeto.form : null,
+      sujetoId: sujeto && sujeto.id,
+      sujetoNombre: sujeto && sujeto.name,
+      roleMul: sujeto ? (roles[sujeto.id] || 1) : 1,
+      wear: L.tacticalReport().wear,
+      presion: s.tactics.pressure,
+      endMul: L.enduranceFormMul(),
+      efSujeto: !!(sujeto && s.training[sujeto.id] && s.training[sujeto.id].cat === 'EF'),
+    };
+    s.training = guardarTraining;
+    return out;
+  }, etiqueta);
+};
+/* control sin resistencia: la clave no existe todavía (Q1/Q2 midieron ritmo
+   y velocidad/fuerza — jamás resistencia), así que endMul es exactamente 1
+   y la réplica valida la base del coste */
+const q3sinRes = await page.evaluate(() => STAFF.effectsOf(PCF.league.state.staff2).resistencia_plus || 0);
+check(q3sinRes === 0, `Q3) la resistencia debería estar a cero antes del injerto: ${q3sinRes}`);
+const q3control = await faseDrenaje('q3-control');
+check(!q3control.err && !q3control.sinSujeto && q3control.drain > 0.5,
+  `Q3) el drenaje de control debería ser positivo con sujeto real: ${JSON.stringify(q3control)}`);
+check(!q3control.efSujeto, 'Q3) el sujeto de control no debería arrastrar EFORMA — la medición estaría contaminada');
+check(Math.abs(q3control.endMul - 1) < 1e-9,
+  `Q3) sin resistencia endMul debería ser exactamente 1: ${q3control.endMul}`);
+const q3injerta = await page.evaluate(() => {
+  const pre = PCF.league.state.staff2.preparador;
+  if (!pre.knowledge.includes('prep.capacidades.resistencia')) pre.knowledge.push('prep.capacidades.resistencia');
+  if (!pre.knowledge.includes('prep.capacidades.resistencia_especifica')) pre.knowledge.push('prep.capacidades.resistencia_especifica');
+  const fx = STAFF.effectsOf(PCF.league.state.staff2);
+  return { res: fx.resistencia_plus || 0, endMul: PCF.league.enduranceFormMul() };
+});
+check(q3injerta.res > 0, 'Q3) el injerto de resistencia no produjo la clave');
+const q3exper = await faseDrenaje('q3-resistencia');
+check(!q3exper.err && !q3exper.sinSujeto && q3exper.drain > 0.3,
+  `Q3) el drenaje de experimento debería ser positivo con sujeto real: ${JSON.stringify(q3exper)}`);
+check(!q3exper.efSujeto, 'Q3) el sujeto de experimento no debería arrastrar EFORMA');
+const q3espMul = 1 - Math.min(q3injerta.res * 0.5, 0.5);
+check(Math.abs(q3injerta.endMul - q3espMul) < 1e-9,
+  `Q3) enduranceFormMul no es la gramática exacta 1-min(fx×0.5,0.5): ${q3injerta.endMul} vs ${q3espMul}`);
+/* la réplica exacta de cada fase con los datos vivos de SU jornada:
+   drenaje = (2+pressure×0.75+wear×0.85×roleMul)×endMul — la tolerancia es
+   la probada de N4 porque la lectura del informe es post-partido (el once
+   ya no se rehace hasta la siguiente, así que es el que jugó) */
+const q3Replica = (f) => (2 + f.presion * 0.75 + f.wear * 0.85 * f.roleMul) * f.endMul;
+const q3espControl = q3Replica(q3control);
+const q3espExper = q3Replica(q3exper);
+check(Math.abs(q3control.drain - q3espControl) < 0.35,
+  `Q3) el drenaje de control no replica la gramática: real ${q3control.drain.toFixed(3)} vs ${q3espControl.toFixed(3)} (wear ${q3control.wear}, roleMul ${q3control.roleMul}, endMul ${q3control.endMul})`);
+check(Math.abs(q3exper.drain - q3espExper) < 0.35,
+  `Q3) el drenaje con resistencia no compone endMul sobre el coste completo: real ${q3exper.drain.toFixed(3)} vs ${q3espExper.toFixed(3)} — sin el factor sería ${(q3espExper / q3exper.endMul).toFixed(3)} (wear ${q3exper.wear}, roleMul ${q3exper.roleMul}, endMul ${q3exper.endMul})`);
+check(Math.abs(q3exper.endMul - q3espMul) < 1e-9 && q3exper.endMul < 1,
+  `Q3) endMul debería estar vivo en la jornada de experimento: ${q3exper.endMul} vs ${q3espMul}`);
+/* control negativo de posición: si endMul no estuviera en la fórmula el
+   drenaje real sería el coste pelado — la distancia al coste sin factor es
+   mucho mayor que la tolerancia, así que la composición queda pinchada */
+const q3sinFactor = q3espExper / q3exper.endMul;
+check(Math.abs(q3exper.drain - q3sinFactor) > 0.35 || q3exper.endMul > 0.995,
+  `Q3) el drenaje no distinguiría endMul de su ausencia — el efecto sería indemostrable: real ${q3exper.drain.toFixed(3)} vs sin factor ${q3sinFactor.toFixed(3)}`);
+console.log(`Q3) resistencia en partido real: resistencia_plus fx ${q3injerta.res} — ${q3exper.sujetoNombre} pierde ${q3exper.drain.toFixed(2)} con endMul ${q3exper.endMul.toFixed(4)} (réplica exacta ${q3espExper.toFixed(2)} del coste completo; control ${q3control.sujetoNombre} ${q3control.drain.toFixed(2)} con endMul 1)`);
+
+/* Q4) la recuperación de los NO titulares (formRecovery: suelo 5 intacto,
+   techo +5 del nivel-10 legado acercado por la profundidad, jamás roto):
+   un jugador fuera del once con forma 70 gana exactamente 5+min(fx,1)×5
+   por partido — medición directa de la gramática, no de ratios */
+const faseRecupera = async (etiqueta) => {
+  return await page.evaluate((eti) => {
+    const L = PCF.league, s = L.state;
+    const id = window.__qRec;
+    const p = L.player(id);
+    p.injured = 0; p.injury = null; p.suspended = 0; p.suspendedAt = null;
+    p.form = 70;
+    /* fuera del once por construcción del sujeto — el once no se toca */
+    if (s.xi.indexOf(id) >= 0) return { err: 'sujeto dentro del once' };
+    const antesRondas = s.results.length;
+    window.__rnd = window.__rnd || Math.random;
+    Math.random = () => 0.5;
+    let guard = 0, err = null;
+    try {
+      while (s.results.length < antesRondas + 1 && guard++ < 6) L.playNext();
+    } catch (e) { err = String(e); }
+    Math.random = window.__rnd;
+    return { err, rondas: s.results.length - antesRondas, gain: L.player(id).form - 70, etiqueta: eti };
+  }, etiqueta);
+};
+await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const fuera = s.squad.find(p => p.pos !== 'POR' && !p.injured && s.xi.indexOf(p.id) < 0);
+  window.__qRec = fuera.id;
+});
+/* control sin la cadena de recuperación: retirada quirúrgica temporal —
+   el suelo 5 de siempre, exactamente el del puesto vacante legado */
+const q4sinCadena = await page.evaluate(() => {
+  const pre = PCF.league.state.staff2.preparador;
+  const guardado = pre.knowledge.filter(id => id.indexOf('prep.recuperacion.') === 0);
+  pre.knowledge = pre.knowledge.filter(id => id.indexOf('prep.recuperacion.') !== 0);
+  return { guardado, fx: STAFF.effectsOf(PCF.league.state.staff2).forma_recupera || 0, rec: PCF.league.formRecovery() };
+});
+check(q4sinCadena.fx === 0 && q4sinCadena.rec === 5,
+  `Q4) sin la cadena de recuperación el suelo debería ser 5 exacto: fx ${q4sinCadena.fx}, rec ${q4sinCadena.rec}`);
+const q4control = await faseRecupera('q4-control');
+check(Math.abs(q4control.gain - 5) < 0.001,
+  `Q4) el suelo de recuperación no es exactamente 5: ${q4control.gain} — la frontera del puesto vacante se movió`);
+const q4injerta = await page.evaluate((guardado) => {
+  const pre = PCF.league.state.staff2.preparador;
+  pre.knowledge = pre.knowledge.concat(guardado);
+  if (!pre.knowledge.includes('prep.recuperacion.fundamentos')) pre.knowledge.push('prep.recuperacion.fundamentos');
+  if (!pre.knowledge.includes('prep.recuperacion.regeneracion')) pre.knowledge.push('prep.recuperacion.regeneracion');
+  const fx = STAFF.effectsOf(PCF.league.state.staff2);
+  return { forma: fx.forma_recupera || 0, rec: PCF.league.formRecovery() };
+}, q4sinCadena.guardado);
+check(q4injerta.forma > 0, 'Q4) el injerto de recuperación no produjo la clave');
+const q4exper = await faseRecupera('q4-recuperacion');
+const q4espGain = 5 + Math.min(q4injerta.forma, 1) * 5;
+check(Math.abs(q4injerta.rec - q4espGain) < 1e-9,
+  `Q4) formRecovery no es la gramática exacta 5+min(fx,1)×5: ${q4injerta.rec} vs ${q4espGain}`);
+check(Math.abs(q4exper.gain - q4espGain) < 0.001,
+  `Q4) la recuperación en partido real no es exacta: ${q4exper.gain} vs ${q4espGain} (fx ${q4injerta.forma})`);
+check(q4espGain <= 10.000001,
+  `Q4) el techo +5 del nivel-10 legado se rompió: gain ${q4espGain} — el tope jamás se supera`);
+console.log(`Q4) recuperación exacta: suelo ${q4control.gain} intacto — con forma_recupera fx ${q4injerta.forma} la subida es ${q4exper.gain} exacta de 5+fx×5 = ${q4espGain}`);
+
+/* Q5) la gestión del cuerpo médico en injuriesWeek (la organización llegó
+   por la vía REAL en Q0): la aceleración extra es min(gestion×0.5 +
+   scopedRecovery, 0.85) y el descuento de una semana adicional se sortea
+   contra ella — medición determinista con el azar clavado ENTRE los dos
+   valores: sin la clave extra no llega al umbral y con ella lo supera,
+   así que la misma lesión pierde exactamente una semana más */
+const q5 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const fx0 = STAFF.effectsOf(s.staff2).gestion_medica || 0;
+  const scoped = L.scopedRecovery('sobrecarga');
+  return { fx0, scoped, extra0: Math.min(fx0 * 0.5 + scoped, 0.85) };
+});
+/* profundidad quirúrgica coherente sobre la base investigada de verdad:
+   protocolos y dirección completan la cadena de gestión — estados
+   perfectamente alcanzables investigando */
+const q5injerta = await page.evaluate(() => {
+  const med = PCF.league.state.staff2.medico;
+  if (!med.knowledge.includes('med.cuerpo.protocolos')) med.knowledge.push('med.cuerpo.protocolos');
+  if (!med.knowledge.includes('med.cuerpo.direccion')) med.knowledge.push('med.cuerpo.direccion');
+  const fx = STAFF.effectsOf(PCF.league.state.staff2).gestion_medica || 0;
+  const scoped = PCF.league.scopedRecovery('sobrecarga');
+  return { fx, scoped, extra: Math.min(fx * 0.5 + scoped, 0.85) };
+});
+check(q5injerta.fx > q5.fx0, `Q5) la cadena de gestión no crece en profundidad: ${q5.fx0} -> ${q5injerta.fx}`);
+const q5mide = await page.evaluate(([fxA, fxB]) => {
+  const L = PCF.league, s = L.state;
+  const scoped = L.scopedRecovery('sobrecarga');
+  const extraSin = Math.min(fxA * 0.5 + scoped, 0.85);
+  const extraCon = Math.min(fxB * 0.5 + scoped, 0.85);
+  /* azar clavado ENTRE los dos umbrales: sin gestión no hay semana extra,
+     con ella sí — discriminación exacta de la gramática, nunca estadística */
+  const R = (extraSin + extraCon) / 2;
+  const p = s.squad.find(x => !x.injured);
+  const med = s.staff2.medico;
+  const medCon = med.knowledge.slice();
+  const medir = () => {
+    p.injured = 4; p.injury = { type: 'sobrecarga', total: 4 };
+    window.__rnd2 = window.__rnd2 || Math.random;
+    Math.random = () => R;
+    L.injuriesWeek('Q5');
+    Math.random = window.__rnd2;
+    const perdidas = 4 - p.injured;
+    p.injured = 0; p.injury = null;
+    return perdidas;
+  };
+  /* sin la cadena de gestión: solo la base investigada en Q0 — se retira
+     quirúrgicamente la profundidad injertada para las dos mediciones */
+  const sinGestion = medCon.filter(id => id !== 'med.cuerpo.protocolos' && id !== 'med.cuerpo.direccion' && id !== 'med.cuerpo.organizacion');
+  med.knowledge = sinGestion;
+  const fxSinReal = STAFF.effectsOf(s.staff2).gestion_medica || 0;
+  const perdiSin = medir();
+  med.knowledge = medCon;
+  const fxConReal = STAFF.effectsOf(s.staff2).gestion_medica || 0;
+  const perdiCon = medir();
+  return { R, extraSin, extraCon, fxSinReal, fxConReal, perdiSin, perdiCon };
+}, [0, q5injerta.fx]);
+check(Math.abs((q5injerta.fx * 0.5 + q5injerta.scoped) - q5mide.extraCon) < 1e-9 || q5mide.extraCon === 0.85,
+  `Q5) la aceleración no compone la gramática exacta gestion×0.5+scoped: ${q5mide.extraCon}`);
+check(q5mide.fxSinReal === 0 && q5mide.perdiSin === 1,
+  `Q5) sin gestión investigada la lesión debería perder exactamente 1 semana con azar ${q5mide.R.toFixed(3)}: perdió ${q5mide.perdiSin} (fx ${q5mide.fxSinReal})`);
+check(q5mide.fxConReal > 0 && q5mide.perdiCon === 2,
+  `Q5) con la gestión completa la lesión debería perder exactamente 2 semanas con azar ${q5mide.R.toFixed(3)}: perdió ${q5mide.perdiCon} (fx ${q5mide.fxConReal})`);
+console.log(`Q5) gestión médica exacta: gestion_medica fx ${q5mide.fxConReal} — la misma baja pierde ${q5mide.perdiSin} semana sin la clave y ${q5mide.perdiCon} con ella (azar ${q5mide.R.toFixed(3)} clavado entre los umbrales ${q5mide.extraSin.toFixed(3)}/${q5mide.extraCon.toFixed(3)})`);
+
+/* Q6) la medicina muscular en la familia de scopedRecovery: musculares_cortas
+   suma con coef propio ×0.25 dentro del tope combinado 0.5 intacto — el
+   médico dirige la medicina pero no es el especialista de la recuperación */
+const q6 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const med = s.staff2.medico;
+  const guardado = med.knowledge.slice();
+  const antes = L.scopedRecovery('sobrecarga');
+  const antesFibrilar = L.scopedRecovery('fibrilar');
+  const antesEsguince = L.scopedRecovery('esguince');
+  if (!med.knowledge.includes('med.cuerpo.muscular')) med.knowledge.push('med.cuerpo.muscular');
+  if (!med.knowledge.includes('med.cuerpo.muscular_profunda')) med.knowledge.push('med.cuerpo.muscular_profunda');
+  const fx = STAFF.effectsOf(s.staff2).musculares_cortas || 0;
+  const despues = L.scopedRecovery('sobrecarga');
+  const despuesFibrilar = L.scopedRecovery('fibrilar');
+  const despuesEsguince = L.scopedRecovery('esguince');
+  const esperado = Math.min(Math.round((antes + fx * 0.25) * 1000) / 1000, 0.5);
+  med.knowledge = guardado;
+  return { antes, despues, antesFibrilar, despuesFibrilar, antesEsguince, despuesEsguince, fx, esperado };
+});
+check(q6.fx > 0, 'Q6) el injerto muscular no produjo la clave');
+check(Math.abs(q6.despues - q6.esperado) < 0.001,
+  `Q6) musculares_cortas no compone exactamente ×0.25 en la familia: ${q6.antes} -> ${q6.despues}, esperado ${q6.esperado} (fx ${q6.fx})`);
+check(Math.abs(q6.despuesFibrilar - q6.despues) < 1e-9,
+  `Q6) sobrecarga y fibrilar comparten la familia muscular: ${q6.despuesFibrilar} vs ${q6.despues}`);
+check(Math.abs(q6.despuesEsguince - q6.antesEsguince) < 1e-9,
+  `Q6) control negativo roto: la medicina muscular no debería tocar la familia articular: ${q6.antesEsguince} -> ${q6.despuesEsguince}`);
+check(q6.despues <= 0.5,
+  `Q6) el tope combinado 0.5 se movió: ${q6.despues} — el techo del conjunto es el de siempre`);
+console.log(`Q6) medicina muscular exacta: musculares_cortas fx ${q6.fx} — familia muscular ${q6.antes} → ${q6.despues} (+${(q6.despues - q6.antes).toFixed(3)} exacto de fx×0.25), articular intacta (control negativo), tope 0.5 intacto`);
+
+/* Q7) EL CONTROL NEGATIVO DE LA MUERTE DEL PUENTE: el nivel profesional de
+   las dos plazas ya no gobierna NADA — cirugía de nivel 8/7 → 1 con todo lo
+   demás intacto y los cuatro consumidores tienen que quedar BIT A BIT
+   iguales. Antes de F3.7 esta misma cirugía movía el ritmo del
+   entrenamiento, la recuperación de forma y la probabilidad de lesión */
+const q7 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const med = s.staff2.medico, pre = s.staff2.preparador;
+  const niveles = { med: med.level, pre: pre.level };
+  const antes = {
+    chance0: L.injuryChance(0), chance4: L.injuryChance(4),
+    endMul: L.enduranceFormMul(), rec: L.formRecovery(),
+  };
+  med.level = 1; pre.level = 1;
+  const despues = {
+    chance0: L.injuryChance(0), chance4: L.injuryChance(4),
+    endMul: L.enduranceFormMul(), rec: L.formRecovery(),
+  };
+  med.level = niveles.med; pre.level = niveles.pre;
+  return { antes, despues };
+});
+check(Math.abs(q7.antes.chance0 - q7.despues.chance0) < 1e-12 && Math.abs(q7.antes.chance4 - q7.despues.chance4) < 1e-12,
+  `Q7) injuryChance se movió con el nivel — el puente sigue vivo: ${q7.antes.chance0} -> ${q7.despues.chance0}`);
+check(Math.abs(q7.antes.endMul - q7.despues.endMul) < 1e-12,
+  `Q7) enduranceFormMul se movió con el nivel — el puente sigue vivo: ${q7.antes.endMul} -> ${q7.despues.endMul}`);
+check(Math.abs(q7.antes.rec - q7.despues.rec) < 1e-12,
+  `Q7) formRecovery se movió con el nivel — el puente sigue vivo: ${q7.antes.rec} -> ${q7.despues.rec}`);
+console.log(`Q7) el puente de nivel está muerto: nivel 8/7 → 1 no mueve injuryChance (${q7.antes.chance0.toFixed(4)}), enduranceFormMul (${q7.antes.endMul.toFixed(4)}) ni formRecovery (${q7.antes.rec}) ni un decimal — el oficio investigado gobierna solo`);
+
+/* Q8) la conversión posicional lee la MISMA metodología: el ritmo de
+   trainWeek también gobierna la familiaridad con la demarcación nueva. La
+   medición es de núcleo (sin la superficie fina de la línea paralela):
+   un adulto con evidencia secundaria acumula pts en dos jornadas gemelas
+   — sin metodología y con ella — y el ratio es exactamente el término
+   (0.7+fx×0.75)/0.7 porque todo lo demás es constante. Esta es la parte
+   del consumidor que existía antes del trabajo fino ajeno; la estimación
+   visual de esa línea se integra en su propio commit, no aquí */
+const fasePosPrep = async (etiqueta) => {
+  return await page.evaluate((eti) => {
+    const L = PCF.league, s = L.state;
+    const id = window.__qPosPrep;
+    const p = L.player(id);
+    p.injured = 0; p.injury = null;
+    s.positionTraining[id] = {
+      target: p.pos === 'DEL' ? 'DEF' : 'DEL',
+      pts: 0, complete: false, primary: p.pos, evidence: 'secondary'
+    };
+    const antesRondas = s.results.length;
+    window.__rnd = window.__rnd || Math.random;
+    Math.random = () => 0.5;
+    let guard = 0, err = null;
+    try {
+      while (s.results.length < antesRondas + 1 && guard++ < 6) L.playNext();
+    } catch (e) { err = String(e); }
+    Math.random = window.__rnd;
+    const item = s.positionTraining[id];
+    return { err, rondas: s.results.length - antesRondas, pts: item ? item.pts : null, complete: item && item.complete, etiqueta: eti };
+  }, etiqueta);
+};
+await page.evaluate(() => {
+  const s = PCF.league.state;
+  const adulto = s.squad.find(p => p.pos !== 'POR' && (p.age == null || p.age >= 21) && !p.injured);
+  window.__qPosPrep = adulto.id;
+});
+const q8wipe = await page.evaluate(() => {
+  const pre = PCF.league.state.staff2.preparador;
+  const guardado = pre.knowledge.slice();
+  pre.knowledge = [];
+  return { guardado };
+});
+const q8control = await fasePosPrep('q8-control');
+check(!q8control.err && q8control.rondas === 1 && q8control.pts > 0,
+  `Q8) la fase posicional de control no jugó su jornada o no acumuló: ${JSON.stringify(q8control)}`);
+await page.evaluate((guardado) => {
+  PCF.league.state.staff2.preparador.knowledge = guardado;
+}, q8wipe.guardado);
+const q8exper = await fasePosPrep('q8-experimento');
+const q8fx = await page.evaluate(() => STAFF.effectsOf(PCF.league.state.staff2).fisico_equilibrado || 0);
+check(!q8exper.err && q8exper.rondas === 1 && q8exper.pts > 0,
+  `Q8) la fase posicional de experimento no jugó su jornada o no acumuló: ${JSON.stringify(q8exper)}`);
+const q8esp = (0.7 + Math.min(q8fx, 1) * 0.75) / 0.7;
+const q8ratio = q8exper.pts / Math.max(0.1, q8control.pts);
+check(q8fx > 0, 'Q8) el preparador restaurado debería producir fisico_equilibrado');
+check(Math.abs(q8ratio - q8esp) < 0.02,
+  `Q8) la conversión posicional no sigue la gramática exacta del ritmo: ratio ${q8ratio.toFixed(4)} vs ${q8esp.toFixed(4)} (control ${q8control.pts}, experimento ${q8exper.pts}, fx ${q8fx})`);
+console.log(`Q8) conversión posicional exacta: ${q8control.pts.toFixed(1)} → ${q8exper.pts.toFixed(1)} pts — ratio ×${q8ratio.toFixed(4)} de (0.7+fx×0.75)/0.7 = ×${q8esp.toFixed(4)} con fx ${q8fx}; la metodología gobierna también la reconversión de núcleo`);
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');

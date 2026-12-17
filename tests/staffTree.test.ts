@@ -89,21 +89,38 @@ describe('catálogo STAFFTREE (F1)', () => {
 
   it('las specs huérfanas NO tienen nodo compat (documentadas, no fingidas)', () => {
     const T = window.STAFFTREE;
-    // médico: tres specs siguen huérfanas (diagnóstico in vivo, gestión
-    // médica y musculares cortas no tienen mecánica que las consuma). La
-    // cuarta — prevención — DEJÓ de ser huérfana en F3.3: el árbol del
-    // fisioterapeuta cableó injuryChance y su especie tiene efecto real
-    // que preservar, así que la migración la ancla bit a bit como a todas
-    for (const sid of ['diagnostico', 'deportiva', 'muscular']) {
-      expect(T.legacyMap[`medico.${sid}`]).toBeUndefined();
-      expect(T.nodes[`legacy.medico.${sid}`]).toBeUndefined();
-    }
+    // médico (F3.7): solo diagnóstico sigue huérfano — no existen
+    // decisiones de incertidumbre en vivo que consuman lesiones_precisas
+    // (doctrina F3.3 intacta). Las otras tres especies tienen consumidor:
+    // prevención cableó injuryChance en F3.3, deportiva (gestion_medica)
+    // y muscular (musculares_cortas) cablearon en F3.7 con el árbol real
+    // — injuriesWeek y scopedRecovery respectivamente — así que la
+    // migración las ancla bit a bit como a todas las especies vivas
+    expect(T.legacyMap['medico.diagnostico']).toBeUndefined();
+    expect(T.nodes['legacy.medico.diagnostico']).toBeUndefined();
     expect(T.legacyMap['medico.prevencion']).toBe('legacy.medico.prevencion');
     expect(T.nodes['legacy.medico.prevencion'].effects[0].key).toBe('menos_lesiones');
     expect(T.nodes['legacy.medico.prevencion'].effects[0].consumer).toBe('injuryChance');
-    // preparador: las cinco huérfanas
-    for (const sid of ['resistencia', 'fuerza', 'velocidad', 'recuperacion', 'integral']) {
-      expect(T.legacyMap[`preparador.${sid}`]).toBeUndefined();
+    expect(T.legacyMap['medico.deportiva']).toBe('legacy.medico.deportiva');
+    expect(T.nodes['legacy.medico.deportiva'].effects[0].key).toBe('gestion_medica');
+    expect(T.nodes['legacy.medico.deportiva'].effects[0].consumer).toBe('injuriesWeek');
+    expect(T.legacyMap['medico.muscular']).toBe('legacy.medico.muscular');
+    expect(T.nodes['legacy.medico.muscular'].effects[0].key).toBe('musculares_cortas');
+    expect(T.nodes['legacy.medico.muscular'].effects[0].consumer).toBe('scopedRecovery');
+    // preparador (F3.7): las cinco especies cablearon con el árbol real —
+    // la mayor deuda de efectos del sistema viejo (matriz C-ANX) saldada.
+    // Cada ancla alimenta la clave de su especie con su consumidor nuevo
+    const PREP = {
+      resistencia: ['resistencia_plus', 'enduranceFormMul'],
+      fuerza: ['fuerza_plus', 'trainWeek'],
+      velocidad: ['velocidad_plus', 'trainWeek'],
+      recuperacion: ['forma_recupera', 'formRecovery'],
+      integral: ['fisico_equilibrado', 'trainWeek'],
+    };
+    for (const [sid, [fx, consumer]] of Object.entries(PREP)) {
+      expect(T.legacyMap[`preparador.${sid}`], `preparador.${sid} anclada`).toBe(`legacy.preparador.${sid}`);
+      expect(T.nodes[`legacy.preparador.${sid}`].effects[0].key).toBe(fx);
+      expect(T.nodes[`legacy.preparador.${sid}`].effects[0].consumer).toBe(consumer);
     }
     // segundo: solo analista_tactico tenía consumidor
     expect(T.legacyMap['segundo.analista_tactico']).toBe('legacy.segundo.analista_tactico');
@@ -1102,6 +1119,198 @@ describe('F3.6 — el árbol real del segundo entrenador (matriz C1, contrato T2
       const emp = window.STAFF.genEmployee('segundo', 0.7);
       expect(emp.spec).not.toBe('motivador');
       expect(['analista_tactico', 'ayudante', 'estratega']).toContain(emp.spec);
+    }
+  });
+});
+
+describe('F3.7 — los árboles reales del preparador físico y el médico (matriz C-ANX, discrepancia §D-14)', () => {
+  it('preparador: tres ramas en orden con 13 nodos investigables y las cinco especies ancladas', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.preparador.branches).toEqual(['prep.cargas', 'prep.capacidades', 'prep.recuperacion']);
+    expect(window.STAFF.nodesForRole('preparador')).toHaveLength(13);
+    expect(T.branches['prep.cargas'].nodes).toHaveLength(3);
+    expect(T.branches['prep.capacidades'].nodes).toHaveLength(7);
+    expect(T.branches['prep.recuperacion'].nodes).toHaveLength(3);
+    // las cinco especies legadas tenían efecto huérfano que el árbol cablea
+    // por fin: las cinco generan ancla compat bit a bit (la mayor deuda de
+    // efectos del sistema anterior saldada — ninguna huérfana queda)
+    for (const sid of ['resistencia', 'fuerza', 'velocidad', 'recuperacion', 'integral']) {
+      const ancla = T.nodes[`legacy.preparador.${sid}`];
+      expect(ancla, `ancla ${sid}`).toBeTruthy();
+      expect(ancla.legacy).toBe(true);
+      expect(ancla.effects[0].magnitude).toBe(1);
+      expect(ancla.effects[0].scaling).toBe('legacyAttr');
+    }
+    // todas las ramas son exclusivas de esta plaza: no hay compartidas
+    for (const bid of T.roles.preparador.branches) {
+      expect(T.branches[bid].roles).toEqual(['preparador']);
+    }
+  });
+
+  it('médico: dos ramas en orden con 8 nodos investigables y sin rama de diagnóstico (huérfana documentada)', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.medico.branches).toEqual(['med.prevencion', 'med.cuerpo']);
+    expect(window.STAFF.nodesForRole('medico')).toHaveLength(8);
+    expect(T.branches['med.prevencion'].nodes).toHaveLength(3);
+    expect(T.branches['med.cuerpo'].nodes).toHaveLength(5);
+    // la doctrina F3.3 intacta: no hay decisiones de incertidumbre en vivo
+    // que consuman lesiones_precisas, así que NO existe rama de diagnóstico
+    // ni nodo alguno que produzca la clave — fingirla sería decorativo
+    const claves = new Set<string>();
+    for (const bid of T.roles.medico.branches) {
+      for (const nid of T.branches[bid].nodes) {
+        T.nodes[nid].effects.forEach((fx: any) => claves.add(fx.key));
+      }
+    }
+    expect(claves.has('lesiones_precisas')).toBe(false);
+    expect([...claves].sort()).toEqual(['gestion_medica', 'menos_lesiones', 'musculares_cortas'].sort());
+    for (const bid of T.roles.medico.branches) {
+      expect(T.branches[bid].roles).toEqual(['medico']);
+    }
+  });
+
+  it('efectos y consumidores: las siete claves cableadas apuntan a su consumidor F3.7 con capgroups documentados', () => {
+    const T = window.STAFFTREE;
+    const esperado: Record<string, string> = {
+      fisico_equilibrado: 'trainWeek', velocidad_plus: 'trainWeek', fuerza_plus: 'trainWeek',
+      resistencia_plus: 'enduranceFormMul', forma_recupera: 'formRecovery',
+      gestion_medica: 'injuriesWeek', musculares_cortas: 'scopedRecovery',
+    };
+    const vistos = new Set<string>();
+    for (const role of ['preparador', 'medico']) {
+      for (const bid of T.roles[role].branches) {
+        for (const nid of T.branches[bid].nodes) {
+          for (const fx of T.nodes[nid].effects) {
+            vistos.add(fx.key);
+            expect(esperado[fx.key] || (fx.key === 'menos_lesiones' ? 'injuryChance' : ''), `${nid}: consumidor de ${fx.key}`).toBeTruthy();
+            expect(fx.consumer).toBe(T.CONSUMER_OF_FX[fx.key]);
+            expect(fx.magnitude).toBeGreaterThan(0);
+            expect(fx.magnitude).toBeLessThanOrEqual(1);
+          }
+        }
+      }
+    }
+    // las siete claves cableadas en F3.7 más la compartida de prevención
+    expect(vistos.has('fisico_equilibrado')).toBe(true);
+    expect(vistos.has('menos_lesiones')).toBe(true);
+    // capgroups: cada familia de techo documentada — musculares_cortas
+    // comparte la familia de recuperación del cuerpo médico (scopedRecovery)
+    expect(T.CAPGROUP_OF_FX.fisico_equilibrado).toBe('prep-ritmo');
+    expect(T.CAPGROUP_OF_FX.velocidad_plus).toBe('prep-capacidades');
+    expect(T.CAPGROUP_OF_FX.fuerza_plus).toBe('prep-capacidades');
+    expect(T.CAPGROUP_OF_FX.resistencia_plus).toBe('prep-resistencia');
+    expect(T.CAPGROUP_OF_FX.forma_recupera).toBe('prep-forma');
+    expect(T.CAPGROUP_OF_FX.gestion_medica).toBe('medicina-gestion');
+    expect(T.CAPGROUP_OF_FX.musculares_cortas).toBe('recuperacion');
+    // FX_ATTR: cada clave escala sobre la característica de su oficio
+    expect(T.FX_ATTR.fisico_equilibrado).toBe('resistencia');
+    expect(T.FX_ATTR.velocidad_plus).toBe('velocidad');
+    expect(T.FX_ATTR.fuerza_plus).toBe('fuerza');
+    expect(T.FX_ATTR.resistencia_plus).toBe('resistencia');
+    expect(T.FX_ATTR.forma_recupera).toBe('recuperacion');
+    expect(T.FX_ATTR.gestion_medica).toBe('evaluacion');
+    expect(T.FX_ATTR.musculares_cortas).toBe('seguimiento');
+  });
+
+  it('requisitos: cadenas de tres encadenadas, el integral multi-requisito y la subcadena muscular paralela', () => {
+    const T = window.STAFFTREE;
+    // cargas: cadena de tres
+    expect(T.nodes['prep.cargas.fundamentos'].requires.all).toEqual([]);
+    expect(T.nodes['prep.cargas.periodizacion'].requires.all).toEqual(['prep.cargas.fundamentos']);
+    expect(T.nodes['prep.cargas.direccion'].requires.all).toEqual(['prep.cargas.periodizacion']);
+    // capacidades: tres cadenas paralelas de dos y el integral experto que
+    // exige las TRES bases y cualquier intermedio (el multi-requisito)
+    expect(T.nodes['prep.capacidades.velocidad_explosiva'].requires.all).toEqual(['prep.capacidades.velocidad']);
+    expect(T.nodes['prep.capacidades.fuerza_maxima'].requires.all).toEqual(['prep.capacidades.fuerza']);
+    expect(T.nodes['prep.capacidades.resistencia_especifica'].requires.all).toEqual(['prep.capacidades.resistencia']);
+    expect(T.nodes['prep.capacidades.integral'].requires.all).toEqual(['prep.capacidades.velocidad', 'prep.capacidades.fuerza', 'prep.capacidades.resistencia']);
+    expect(T.nodes['prep.capacidades.integral'].requires.any).toEqual(['prep.capacidades.velocidad_explosiva', 'prep.capacidades.fuerza_maxima', 'prep.capacidades.resistencia_especifica']);
+    expect(T.nodes['prep.capacidades.integral'].tier).toBe('avanzado');
+    // el integral es multi-efecto sobre las tres capacidades con la misma magnitud
+    const fxInt = T.nodes['prep.capacidades.integral'].effects;
+    expect(fxInt).toHaveLength(3);
+    expect(fxInt.map((f: any) => f.key).sort()).toEqual(['fuerza_plus', 'resistencia_plus', 'velocidad_plus'].sort());
+    expect(fxInt[0].magnitude).toBe(fxInt[1].magnitude);
+    expect(fxInt[1].magnitude).toBe(fxInt[2].magnitude);
+    // recuperación: cadena de tres
+    expect(T.nodes['prep.recuperacion.regeneracion'].requires.all).toEqual(['prep.recuperacion.fundamentos']);
+    expect(T.nodes['prep.recuperacion.gestion_fatiga'].requires.all).toEqual(['prep.recuperacion.regeneracion']);
+    // médico: prevención en cadena de tres; el cuerpo médico con la cadena
+    // de gestión y la subcadena muscular paralela e independiente
+    expect(T.nodes['med.prevencion.vigilancia'].requires.all).toEqual(['med.prevencion.fundamentos']);
+    expect(T.nodes['med.prevencion.cultura'].requires.all).toEqual(['med.prevencion.vigilancia']);
+    expect(T.nodes['med.cuerpo.organizacion'].requires.all).toEqual([]);
+    expect(T.nodes['med.cuerpo.protocolos'].requires.all).toEqual(['med.cuerpo.organizacion']);
+    expect(T.nodes['med.cuerpo.direccion'].requires.all).toEqual(['med.cuerpo.protocolos']);
+    expect(T.nodes['med.cuerpo.muscular'].requires.all).toEqual([]);
+    expect(T.nodes['med.cuerpo.muscular_profunda'].requires.all).toEqual(['med.cuerpo.muscular']);
+  });
+
+  it('anti-apilamiento por máximo: la profundidad crece dentro de cada clave sin mover el consumidor', () => {
+    const T = window.STAFFTREE;
+    expect(T.nodes['prep.cargas.direccion'].effects[0].magnitude).toBeGreaterThan(T.nodes['prep.cargas.periodizacion'].effects[0].magnitude);
+    expect(T.nodes['prep.capacidades.velocidad_explosiva'].effects[0].magnitude).toBeGreaterThan(T.nodes['prep.capacidades.velocidad'].effects[0].magnitude);
+    expect(T.nodes['prep.recuperacion.gestion_fatiga'].effects[0].magnitude).toBeGreaterThan(T.nodes['prep.recuperacion.regeneracion'].effects[0].magnitude);
+    expect(T.nodes['med.prevencion.cultura'].effects[0].magnitude).toBeGreaterThan(T.nodes['med.prevencion.vigilancia'].effects[0].magnitude);
+    expect(T.nodes['med.cuerpo.direccion'].effects[0].magnitude).toBeGreaterThan(T.nodes['med.cuerpo.protocolos'].effects[0].magnitude);
+    expect(T.nodes['med.cuerpo.muscular_profunda'].effects[0].magnitude).toBeGreaterThan(T.nodes['med.cuerpo.muscular'].effects[0].magnitude);
+    // effectsOf compone por máximo con dos piezas de la misma clave: la
+    // profundidad nunca se suma consigo misma
+    const emp: any = {
+      attrs: { resistencia: { v: 80, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['prep.cargas.fundamentos', 'prep.cargas.periodizacion'],
+    };
+    const fx = window.STAFF.effectsOf({ preparador: emp });
+    const esperado = Math.round(0.7 * Math.min(1, 0.45 + 0.4 * 0.8 + 0.15 * 0.8) * 100) / 100;
+    expect(fx.fisico_equilibrado).toBeCloseTo(esperado, 10);
+    // la prevención del médico y la del fisio componen por máximo en la
+    // misma clave compartida: dos profesionales nunca se apilan
+    const medico: any = {
+      attrs: { prevencion: { v: 80, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['med.prevencion.fundamentos'],
+    };
+    const fisio: any = {
+      attrs: { prevencion: { v: 60, pot: 90, ease: 1 } },
+      univ: { experiencia: 50 },
+      knowledge: [],
+    };
+    const fxm = window.STAFF.effectsOf({ medico, fisioterapeuta: fisio });
+    const soloMed = window.STAFF.effectsOf({ medico });
+    expect(fxm.menos_lesiones).toBeCloseTo(soloMed.menos_lesiones, 10);
+  });
+
+  it('motor: el integral exige las tres bases Y un intermedio — stateOf honesto en cada frontera', () => {
+    const emp: any = { attrs: {}, knowledge: [] };
+    expect(window.STAFF.stateOf(emp, 'prep.capacidades.integral')).toBe('blocked');
+    // las tres bases sin intermedio: el any falta
+    emp.knowledge = ['prep.capacidades.velocidad', 'prep.capacidades.fuerza', 'prep.capacidades.resistencia'];
+    expect(window.STAFF.stateOf(emp, 'prep.capacidades.integral')).toBe('blocked');
+    // un solo intermedio abre el cruce
+    emp.knowledge.push('prep.capacidades.velocidad_explosiva');
+    expect(window.STAFF.stateOf(emp, 'prep.capacidades.integral')).toBe('available');
+    // con otra base en falta sigue vetado aunque el intermedio esté
+    const otro: any = { attrs: {}, knowledge: ['prep.capacidades.velocidad', 'prep.capacidades.fuerza', 'prep.capacidades.velocidad_explosiva'] };
+    expect(window.STAFF.stateOf(otro, 'prep.capacidades.integral')).toBe('blocked');
+    // los compat de las especies no se ofrecen para investigar
+    expect(window.STAFF.canStart(emp, 'legacy.preparador.integral')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.medico.deportiva')).not.toBeNull();
+  });
+
+  it('la resistencia NO tiene acelerador de gimnasio: ninguna pieza del árbol promete acelerar el entrenamiento de RE', () => {
+    // decisión documentada de la matriz C-ANX: la resistencia del preparador
+    // rinde en el partido (enduranceFormMul) — el consumidor único y honesto
+    // de su especie — y RE queda sin acelerador de entrenamiento porque la
+    // resistencia de partido y la de gimnasio son el mismo oficio con un
+    // solo consumidor honesto por clave. El pino lo verifica por construcción:
+    // resistencia_plus apunta a enduranceFormMul y ninguna clave de
+    // entrenamiento nace de la cadena de resistencia
+    const T = window.STAFFTREE;
+    expect(T.CONSUMER_OF_FX.resistencia_plus).toBe('enduranceFormMul');
+    for (const nid of ['prep.capacidades.resistencia', 'prep.capacidades.resistencia_especifica']) {
+      const claves = T.nodes[nid].effects.map((f: any) => f.key);
+      expect(claves).toEqual(['resistencia_plus']);
     }
   });
 });

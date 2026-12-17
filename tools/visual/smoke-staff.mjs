@@ -111,11 +111,17 @@ await page.keyboard.press('Escape');
 await page.waitForTimeout(600);
 await page.screenshot({ path: outDir + '/staff-pantalla.png' });
 
-/* 3) despedir: fx caen, indemnización se cobra, aparece el mercado */
+/* 3) despedir: fx caen, indemnización se cobra, aparece el mercado.
+   F3.7: el preparador produce alguna de sus cinco claves cableadas según
+   su oficio de nacimiento — la medida es su máximo real, jamás la clave
+   inexistente `form` que dejaba este control vacío */
+const PREP_FX_KEYS = ['resistencia_plus', 'fuerza_plus', 'velocidad_plus', 'forma_recupera', 'fisico_equilibrado'];
+const prepFxMax = fx => Math.max.apply(null, PREP_FX_KEYS.map(k => fx[k] || 0));
 const antes = await page.evaluate(() => {
   const s = PCF.league.state;
-  return { money: s.money, fxPrep: STAFF.fxOf(s.staff2).form || 0, n: Object.keys(s.staff2).length };
+  return { money: s.money, fx: STAFF.fxOf(s.staff2), n: Object.keys(s.staff2).length };
 });
+antes.fxPrep = prepFxMax(antes.fx);
 const btnFire = page.locator('.empcard[data-role="preparador"] [data-action="fire-staff"]').first();
 if (await btnFire.count()) {
   /* F2: el primer clic arma la confirmación explicada; el segundo consume */
@@ -132,13 +138,15 @@ if (await btnFire.count()) {
 const despues = await page.evaluate(() => {
   const s = PCF.league.state;
   return {
-    money: s.money, fxPrep: STAFF.fxOf(s.staff2).form || 0,
+    money: s.money, fx: STAFF.fxOf(s.staff2),
     prepVivo: !!s.staff2.preparador,
     vacante: !!document.querySelector('.empcard--vacant[data-role="preparador"]'),
   };
 });
+despues.fxPrep = prepFxMax(despues.fx);
 check(!despues.prepVivo, 'preparador despedido ya no está en la plantilla');
-check(despues.fxPrep === 0, `fx de forma cae a 0 sin preparador: ${despues.fxPrep} (antes ${antes.fxPrep})`);
+check(antes.fxPrep > 0, `el preparador inicial debería rendir alguna clave cableada de su oficio: ${JSON.stringify(antes.fx)}`);
+check(despues.fxPrep === 0, `fx del preparador cae a 0 sin preparador: ${despues.fxPrep} (antes ${antes.fxPrep})`);
 check(despues.money < antes.money, `indemnización cobrada: ${antes.money} -> ${despues.money}`);
 check(despues.vacante, 'la ficha del preparador pasa a vacante en la rejilla');
 /* F2: la bolsa de la vacante se abre con CONTRATAR (submodal de 3 candidatos) */
@@ -166,10 +174,12 @@ const recontratado = await page.evaluate(() => {
     vivo: !!s.staff2.preparador,
     spec: s.staff2.preparador && s.staff2.preparador.spec,
     fxKeys: Object.keys(fx),
+    fx,
   };
 });
+recontratado.fxPrep = prepFxMax(recontratado.fx);
 check(recontratado.vivo, 'preparador recontratado');
-check(recontratado.fxKeys.length > 0, `fx vivos tras recontratar (spec ${recontratado.spec}): ${recontratado.fxKeys.join(',')}`);
+check(recontratado.fxPrep > 0, `el preparador recontratado rinde la clave de su oficio (spec ${recontratado.spec}): ${recontratado.fxPrep}`);
 
 /* 5) la tira del escritorio muestra a las personas reales */
 await page.evaluate(() => window.dispatchEvent(new Event('resize')));
@@ -189,7 +199,14 @@ console.log('tira:', strip.join(' | '));
    ritmo ×(0.7+0.15·nivel) alimentado por DYN.prepNivel; la enfermería
    muestra .clinic__subtitle con el médico real. La verificación es la misma
    de siempre (persona real, multiplicadora employee-driven) leída en el
-   documento del iframe, que es donde el usuario la ve. */
+   documento del iframe, que es donde el usuario la ve.
+   ADAPTADO F3.7: el «nivel» de la tarjeta murió con el puente. La página
+   muestra la metodología investigada derivada de fisico_equilibrado en
+   escala 0-5 y la multiplicadora ×(0.7+0.15×metodología), que compone
+   exactamente la gramática nueva del ritmo ×(0.7+fx×0.75) porque
+   0.15×5=0.75. La cirugía fija el oficio integral para hacer el positivo
+   determinista — el spec de mercado es aleatorio y solo el integral
+   conoce cargas de nacimiento. */
 /* F2: empleados es pantalla — el cierre antes de navegar tiene que soltar
    tanto el modal como la pantalla, o el desk queda tapado */
 for (let i = 0; i < 4; i++) {
@@ -202,6 +219,12 @@ for (let i = 0; i < 4; i++) {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
 }
+/* la cirugía del positivo tiene que existir ANTES de sembrar el iframe:
+   alipro captura DYN al abrirse y no relee el staff al evaluar la tarjeta */
+await page.evaluate(() => {
+  const pre = PCF.league.state.staff2.preparador;
+  if (pre) pre.knowledge = ['legacy.preparador.integral'];
+});
 await page.locator('[data-open="alineacion"]:visible').first().click();
 await page.waitForTimeout(1500);
 const aliFrame = page.frameLocator('iframe[data-alipro]').first();
@@ -211,19 +234,28 @@ const coachB = aliFrame.locator('.coach-card .coach-info b').first();
 await coachB.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 const cardEnt = await page.evaluate(() => {
   const s = PCF.league.state;
-  const lvl = PCF.league.level('preparador');
+  const pre = s.staff2.preparador;
+  /* positivo determinista sembrado antes de abrir el iframe: el fx vivo
+     manda en la expectativa, nunca el nivel muerto */
+  const fx = STAFF.fxOf(s.staff2).fisico_equilibrado || 0;
+  const metodologia = Math.round(Math.min(fx, 1) * 5 * 10) / 10;
   return {
-    esperado: s.staff2.preparador ? s.staff2.preparador.name : null,
-    mulEsperada: '×' + (0.7 + 0.15 * lvl).toFixed(2),
+    esperado: pre ? pre.name : null,
+    fx, metodologia,
+    mulEsperada: '×' + (0.7 + 0.15 * metodologia).toFixed(2),
   };
 });
+check(cardEnt.fx > 0 && cardEnt.metodologia > 0,
+  `entrenamiento: la cirugía integral debería producir fisico_equilibrado vivo (fx ${cardEnt.fx})`);
 cardEnt.nombre = (await coachB.textContent().catch(() => '')) || '';
 cardEnt.efecto = (await aliFrame.locator('.coach-card .coach-info small').first().textContent().catch(() => '')) || '';
 check(cardEnt.esperado && cardEnt.nombre === cardEnt.esperado,
   `entrenamiento: la tarjeta muestra al preparador real «${cardEnt.esperado}» (se lee «${cardEnt.nombre}»)`);
 check(cardEnt.nombre !== 'Carlos Menéndez', 'entrenamiento: sigue el nombre de ficción de data.js');
 check(cardEnt.efecto.includes(cardEnt.mulEsperada),
-  `entrenamiento: ritmo mostrado «${cardEnt.efecto}» sin la multiplicadora employee-driven ${cardEnt.mulEsperada}`);
+  `entrenamiento: ritmo mostrado «${cardEnt.efecto}» sin la multiplicadora employee-driven ${cardEnt.mulEsperada} (metodología ${cardEnt.metodologia}, fx ${cardEnt.fx})`);
+check(cardEnt.efecto.toLowerCase().includes('metodología'),
+  `entrenamiento: la tarjeta debería nombrar la metodología investigada, no el nivel muerto: «${cardEnt.efecto}»`);
 await page.locator('#screen [data-open="lesionados"]').first().click();
 await page.waitForTimeout(1200);
 const clinicSub = aliFrame.locator('.clinic__subtitle').first();

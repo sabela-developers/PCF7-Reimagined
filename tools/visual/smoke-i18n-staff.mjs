@@ -81,6 +81,12 @@
    (nombre y descripción del nodo de entrada traducidos) y se verifica la
    compartición honesta en el idioma — jamás muestra las ramas propias
    del fisio.
+   EXTENDIDO F3.7 árbol (2026-12-18): el lote suma las 47 claves de los
+   árboles reales del preparador físico y el médico (5 ramas + 21 nodos
+   con nombre y descripción). El médico YA NO es el vacío honesto: su
+   ficha ejercita en el idioma la entrada viva del cuerpo médico con su
+   descripción — la mayor deuda de efectos del sistema viejo quedó
+   cerrada y la superficie lo cuenta traducido.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -559,6 +565,40 @@ const LOTE = [
   'El plan se adapta al rival de cada semana: la valoración previa queda casi exacta.',
   'Las reconversiones de demarcación se leen con criterio: el asesor detecta antes los perfiles reconvertibles.',
   'Las reconversiones se planifican como proyectos del primer equipo: el asesor detecta los casos frontera con mucha más precisión.',
+  // ----- Empleados F3.7 árbol: los árboles reales del preparador físico y el médico -----
+  // ramas nuevas
+  'Cargas y metodología', 'Capacidades físicas', 'Recuperación y forma',
+  'Prevención médica', 'Cuerpo médico',
+  // nodos nuevos (nombres)
+  'Fundamentos de cargas', 'Periodización del esfuerzo', 'Dirección de la preparación física',
+  'Trabajo de velocidad', 'Velocidad explosiva', 'Trabajo de fuerza', 'Fuerza máxima y potencia',
+  'Trabajo de resistencia', 'Resistencia específica', 'Preparación física integral',
+  'Fundamentos de recuperación atlética', 'Regeneración avanzada', 'Gestión integral de la fatiga',
+  'Fundamentos de prevención médica', 'Vigilancia de cargas médicas', 'Cultura de la prevención',
+  'Organización del servicio médico', 'Protocolos clínicos avanzados', 'Dirección del cuerpo médico',
+  'Patología muscular', 'Medicina muscular avanzada',
+  // nodos nuevos (descripciones cortas del catálogo)
+  'Método para repartir el esfuerzo semanal: el trabajo de entrenamiento de la plantilla rinde más.',
+  'El esfuerzo se planifica en ciclos sobre el calendario real: el rendimiento del entrenamiento sube de verdad.',
+  'La preparación física gobierna el rendimiento del club: el entrenamiento roza el máximo que el oficio permite.',
+  'Protocolos de velocidad con método: el trabajo de velocidad de la plantilla rinde más.',
+  'Gestos explosivos medidos y progresados: el trabajo de velocidad rinde mucho más.',
+  'Fuerza funcional aplicada al gesto futbolístico: el trabajo de fuerza de la plantilla rinde más.',
+  'Cargas de fuerza dosificadas con precisión: el trabajo de fuerza rinde mucho más.',
+  'Base aeróbica construida con método: el equipo mantiene mejor el esfuerzo en los partidos.',
+  'Resistencia al esfuerzo repetido del fútbol real: el equipo aguanta mucho mejor el precio de los partidos.',
+  'Las tres capacidades trabajadas como un solo sistema: velocidad, fuerza y resistencia rinden al máximo del oficio.',
+  'Protocolos de descarga y regeneración del jugador sano: la forma se recupera más rápido entre partidos.',
+  'Trabajo regenerativo individualizado por posición y edad: la forma vuelve mucho más rápido.',
+  'La fatiga se mide y se gestiona como una ciencia: la plantilla llega fresca a casi todos los partidos.',
+  'Vigilancia médica sistemática de la plantilla: el equipo se lesiona menos.',
+  'Controles médicos periódicos con lectura de fatiga: muchas lesiones se cortan antes de nacer.',
+  'La prevención es la doctrina del club entero: la probabilidad de lesión roza el mínimo que la medicina permite.',
+  'Historiales, protocolos y coordinación del servicio: las bajas se gestionan mejor y recuperan antes.',
+  'Protocolos de tratamiento homogéneos y medidos: la gestión médica de las bajas rinde mucho más.',
+  'El servicio médico trabaja como un solo organismo: las bajas recuperan al máximo que la medicina general permite.',
+  'Criterio clínico específico de la familia muscular, la más común de la enfermería: esas lesiones duran menos.',
+  'Lectura fina de la fibra y del parte de carga: las lesiones musculares acortan de verdad su duración.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -894,6 +934,7 @@ const FRAG = {
     requiere: 'richiede', armado: 'clicca di nuovo', totalFrag: 'totale',
     nodoOje: 'Fondamenti di osservazione', descOje: 'rete degli osservatori',
     nodoFisio: 'Fondamenti di recupero',
+    nodoMed: 'Organizzazione del servizio medico', descMed: 'Cartelle cliniche',
     ramaContratos: 'Contratti e rinnovi', nodoContratos: 'Gestione dei contratti',
     indem: 'Indennizzo', confDespido: 'Confermare il licenziamento',
     costeFirma: 'Costo della firma', confFichaje: "Confermare l'ingaggio",
@@ -922,6 +963,7 @@ const FRAG = {
     requiere: 'nécessite', armado: 'clique encore', totalFrag: 'total',
     nodoOje: "Fondamentaux de l'observation", descOje: 'réseau de recruteurs',
     nodoFisio: 'Fondamentaux de la récupération',
+    nodoMed: 'Organisation du service médical', descMed: 'Historiques, protocoles',
     ramaContratos: 'Contrats et prolongations', nodoContratos: 'Gestion des contrats',
     indem: 'Indemnité', confDespido: 'Confirmer le licenciement',
     costeFirma: 'Coût de la signature', confFichaje: 'Confirmer la signature',
@@ -950,6 +992,7 @@ const FRAG = {
     requiere: 'erfordert', armado: 'erneut klicken', totalFrag: 'gesamt',
     nodoOje: 'Grundlagen der Beobachtung', descOje: 'Scoutnetz deckt mehr Markt',
     nodoFisio: 'Grundlagen der Genesung',
+    nodoMed: 'Organisation des medizinischen Dienstes', descMed: 'Akten, Protokolle',
     ramaContratos: 'Verträge und Verlängerungen', nodoContratos: 'Vertragsmanagement',
     indem: 'Abfindung', confDespido: 'Entlassung bestätigen',
     costeFirma: 'Kosten der Verpflichtung', confFichaje: 'Verpflichtung bestätigen',
@@ -1028,9 +1071,13 @@ for (const lang of ['it', 'fr', 'de']) {
     [frag.invertidos, 'los invertidos de la activa'],
     [frag.nodoContratos, 'el chip del aprendizaje de la rama nueva'],
   ], 'secretario');
-  /* médico: el homónimo clínico en las barras y el vacío honesto sin plan */
+  /* médico (F3.7): el homónimo clínico en las barras y el ÁRBOL PROPIO
+     vivo — la entrada de organización del cuerpo médico con su descripción
+     traducida. El «sin plan» era el contrato anterior a F3.7 y quedó
+     enterrado con la mayor deuda de efectos del sistema viejo */
   await enFicha('medico', [
-    [frag.medAttr, 'el atributo clínico (homónimo)'], [frag.sinPlan, 'el vacío honesto'],
+    [frag.medAttr, 'el atributo clínico (homónimo)'],
+    [frag.nodoMed, 'el nodo del cuerpo médico'], [frag.descMed, 'la descripción del nodo'],
   ], 'medico');
   /* ojeador: nodos piloto con nombre, descripción y requisito de bloqueado */
   await enFicha('ojeador', [

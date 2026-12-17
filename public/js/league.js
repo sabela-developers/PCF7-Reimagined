@@ -1392,9 +1392,11 @@ PCF.league = (() => {
      el siguiente +1 del atributo trabajado, modulado por:
        · edad: los jóvenes aprenden rápido y los veteranos apenas (un juvenil
          progresa ~6 veces más rápido que un treintañero);
-       · nivel del preparador físico: es el único empleado que gobierna el
-         entrenamiento en este modelo (no hay un técnico por categoría como
-         en el PCF7 original — decisión documentada en el relevo);
+       · metodología de cargas del preparador físico: desde F3.7 el ritmo
+         lo gobierna su conocimiento investigado (fisico_equilibrado), nunca
+         su nivel profesional; sigue siendo el único empleado que gobierna
+         el entrenamiento en este modelo (no hay un técnico por categoría
+         como en el PCF7 original — decisión documentada en el relevo);
        · valor actual del atributo: pulir lo que ya es excelso cuesta mucho
          más (×0.8 desde 80, ×0.6 desde 85, ×0.4 desde 90; techo 97).
      La media NO es un param más: sube +1 por cada 3 puntos de mejora
@@ -1591,13 +1593,25 @@ PCF.league = (() => {
       researchWeekFor(e);
     });
     if (!S.training) return;
-    const prep = 0.7 + 0.15 * level('preparador');
     /* Empleados F3.1: el entrenador de porteros acelera el entrenamiento de
        los porteros (sus cuatro specs son sabores del mismo oficio — manda la
        más fuerte) y el coordinador de inferiores suma en la progresión de
        los menores de 21 junto al director de cantera (trabajo distinto,
        efecto aditivo acotado; cada bonificación muere con su empleado). */
     const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    /* Empleados F3.7 — el ritmo de entrenamiento ya no cuelga del NIVEL del
+       preparador (puente de nivel muerto, matriz C-ANX/discrepancia §D-14):
+       lo gobierna la metodología de cargas investigada por el profesional —
+       fisico_equilibrado, la especie integral huérfana cableada por fin.
+       Gramática calibrada y documentada: el suelo 0.7 del puesto vacante no
+       se mueve (continuidad exacta de la frontera inferior) y el coeficiente
+       ×0.75 acerca la profundidad experta al techo 1.45 del nivel-10 legado
+       sin romperlo jamás. Con fx 0 — sin preparador o sin metodología
+       investigada — el cálculo es exactamente el del club sin preparador del
+       sistema anterior. El mismo factor gobierna la conversión posicional
+       de núcleo; si una superficie de estimación existe, debe replicar esta
+       gramática o mentirá al míster. */
+    const prep = 0.7 + Math.min(fxm.fisico_equilibrado || 0, 1) * 0.75;
     const fxMax = keys => keys.reduce((m, k) => Math.max(m, fxm[k] || 0), 0);
     /* Empleados F3.4 — el método de entrenamiento de porteros: la clave
        unificada portero_metodo alimenta el MISMO efecto de siempre (las
@@ -1635,6 +1649,18 @@ PCF.league = (() => {
       : DIM_FISICA.indexOf(attr) >= 0 ? juvFisicaFx * 0.25 : 0;
     const filialBoostPos = 1 + Math.min(filialBase + (fxm.adaptacion_posicional || 0) * 0.3, FILIAL_TOPE);
     const filialBoostAttr = attr => 1 + Math.min(filialBase + dimFxOf(attr), FILIAL_TOPE);
+    /* Empleados F3.7 — las capacidades del preparador por dimensión:
+       velocidad_plus acelera el trabajo de VE y fuerza_plus el de FE con
+       coef ×0.2, composición multiplicativa propia acotada por la clave
+       (≤1 → nunca más de ×1.2). NO entra en el tope filial 0.8 porque el
+       preparador trabaja con TODA la plantilla, no con los sub-21 — son
+       trabajos distintos que componen multiplicativamente cuando coinciden
+       en un joven (la enseñanza del filial y la preparación física del
+       primer equipo). RE no tiene acelerador de gimnasio: la resistencia
+       del preparador rinde en el partido (enduranceFormMul), que es lo que
+       su especie siempre prometió — documentado en la matriz C-ANX. */
+    const prepDimFxOf = attr => attr === 'VE' ? (fxm.velocidad_plus || 0) : attr === 'FE' ? (fxm.fuerza_plus || 0) : 0;
+    const prepDimBoost = attr => 1 + Math.min(prepDimFxOf(attr), 1) * 0.2;
     Object.keys(S.positionTraining || {}).forEach(id => {
       const item = S.positionTraining[id];
       const p = player(id);
@@ -1678,7 +1704,7 @@ PCF.league = (() => {
          antes (el máximo legado nunca llega al tope: ≤0.99). */
       const porteroEspFx = p.pos === 'POR' ? (attr === 'PO' ? (fxm.portero_po || 0) : attr === 'PA' ? (fxm.portero_pies || 0) : 0) : 0;
       const porteroBoost = p.pos === 'POR' ? 1 + Math.min(porteroMetodoFx + porteroEspFx, 1.2) * 0.35 : 1;
-      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoostAttr(attr) : 1) * porteroBoost * rand(0.8, 1.2);
+      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoostAttr(attr) : 1) * porteroBoost * prepDimBoost(attr) * rand(0.8, 1.2);
       if (tr.pts < 100) return;
       tr.pts -= 100;
       prm[attr] = clamp(cur + 1, 1, 97);
@@ -2397,32 +2423,43 @@ PCF.league = (() => {
     const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
     const fam = INJURY_FAM[type] || [];
     let s = (fxm.fisio_rapida || 0) * 0.20;
-    if (fam.indexOf('muscular') >= 0) s += (fxm.fisio_muscular || 0) * 0.40;
+    /* F3.7: la medicina muscular del médico (musculares_cortas, la especie
+       huérfana cableada por fin) suma en la familia muscular con coef
+       propio ×0.25 — el médico dirige la medicina pero no es el
+       especialista de la recuperación. Personas distintas trabajando la
+       misma baja suman dentro del mismo tope combinado 0.5, que no se
+       mueve: el techo del conjunto es el de siempre. */
+    if (fam.indexOf('muscular') >= 0) s += (fxm.fisio_muscular || 0) * 0.40 + (fxm.musculares_cortas || 0) * 0.25;
     if (fam.indexOf('articular') >= 0) s += ((fxm.fisio_articular || 0) + (fxm.articular_plus || 0) + (fxm.rehab_articular || 0)) * 0.40;
     if (fam.indexOf('grave') >= 0) s += ((fxm.fisio_avanzada || 0) + (fxm.graves_menores || 0) + (fxm.rehab_grave || 0)) * 0.40;
     return Math.min(Math.round(s * 1000) / 1000, 0.5);
   }
-  /* Probabilidad de lesión post-partido (empleados F3.3): extraída del
-     guion para verificación determinista y extendida con el cuerpo médico.
-     Gramática del sistema anterior INTACTA — nivel del médico, césped
-     mejorado, presión propia y desgaste rival componen igual — con dos
-     términos nuevos:
-       · menos_lesiones (prevención general del fisio, la especie del
-         médico huérfana que este árbol cablea por fin): compone SUMANDO en
-         el mismo signo que el nivel del médico, coef ×0.10 — territorio
-         compartido honesto: el médico organiza la medicina y el fisio
-         trabaja la prevención diaria, y el conjunto nunca lleva la
+  /* Probabilidad de lesión post-partido (empleados F3.3, recableada F3.7):
+     extraída del guion para verificación determinista. El término de NIVEL
+     del médico murió en F3.7 con el resto del puente (matriz C-ANX /
+     discrepancia §D-14: la prevención es oficio investigado de la rama
+     med.prevencion y del fisio, nunca veteranía pelada). Gramática vigente:
+       · menos_lesiones: la prevención general compone SUMANDO en el signo
+         rector con coef ×0.10 — composición por máximo entre el médico y
+         el fisio como en toda la línea, y el conjunto nunca lleva la
          probabilidad a cero porque presión y desgaste siempre suman.
        · control_cargas: mitiga MULTIPLICATIVAMENTE los factores de
          desgaste (presión y wear) con coef ×0.75 y tope 0.75 — el gesto
          futbolístico no se puede prevenir entero, así que ni el mejor
-         control de cargas anula el precio de jugar exigido. */
+         control de cargas anula el precio de jugar exigido.
+       · césped mejorado y presión/wear componen intactos.
+     Recalibración documentada de la migración de puentes: la envolvente
+     histórica del término de nivel era ±0.08 en torno al punto neutro de
+     un médico nivel-6 (−0.06); la ancla de prevención típica (fx 0.5-0.7)
+     reproduce −0.05/−0.07 por la vía del oficio — la calibración se
+     conserva en rango y la cola penalizadora del médico novato muere con
+     la gramática que la inventó. */
   function injuryChance(advWear) {
     const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
     const drainage = S.upgrades.includes('cesped') ? 0.03 : 0;
     const cargas = Math.min((fxm.control_cargas || 0) * 0.75, 0.75);
     const tactico = (S.tactics.pressure * 0.02 + (advWear || 0) * 0.012) * (1 - cargas);
-    return 0.2 - (level('medico') - 3) * 0.04 - (fxm.menos_lesiones || 0) * 0.10 - drainage + tactico;
+    return 0.2 - (fxm.menos_lesiones || 0) * 0.10 - drainage + tactico;
   }
   /* La lesión evitada por completo (empleados F3.3): una vez sorteado el
      tipo, el trabajo preventivo de familia puede frenarla a tiempo — el
@@ -2444,6 +2481,35 @@ PCF.league = (() => {
     return 1 - Math.min((fxm.portero_consistencia || 0) * 0.5, 0.5);
   }
 
+  /* La resistencia específica del preparador (empleados F3.7): el trabajo de
+     capacidades sostiene la forma de todos los TITULARES con el desgaste
+     del partido — el portero incluido, que también carga con los noventa
+     minutos y multiplica además por su keeperFormMul de siempre (ambos
+     factores componen, ninguno sustituye). Mitigación multiplicativa
+     acotada con coef ×0.5 y tope 0.5, la misma doctrina que la
+     consistencia del portero (la resistencia se entrena, no se compra
+     entera). Es el consumidor único y honesto de resistencia_plus —
+     la especie siempre prometió aguantar el partido, nunca acelerar el
+     gimnasio (matriz C-ANX). Con fx 0 devuelve exactamente 1: el control
+     neutro queda bit a bit como antes. */
+  function enduranceFormMul() {
+    const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    return 1 - Math.min((fxm.resistencia_plus || 0) * 0.5, 0.5);
+  }
+
+  /* La recuperación de los que NO juegan (empleados F3.7): el trabajo de
+     recuperación del preparador devuelve la forma al grupo entre semana.
+     Sustituye al puente de nivel muerto con la gramática calibrada: suelo 5
+     del puesto vacante intacto y coef ×5 sobre el fx acotado a 1 — la
+     profundidad experta llega a +5, exactamente el techo del nivel-10
+     legado, sin romperlo jamás. Si otra profesión compartiera la clave
+     compondría por máximo automáticamente en fxOf — la gramática de
+     composición de toda la línea. */
+  function formRecovery() {
+    const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    return 5 + Math.min(fxm.forma_recupera || 0, 1) * 5;
+  }
+
   function injuryPrevention(type) {
     const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
     const fam = INJURY_FAM[type] || [];
@@ -2454,7 +2520,14 @@ PCF.league = (() => {
   }
   function injuriesWeek(tag) {
     if (!S.insurance) S.insurance = {};
-    const extraMedico = level('medico') * 0.10;
+    /* F3.7: la aceleración general de la baja ya no cuelga del NIVEL del
+       médico (puente muerto) sino de gestion_medica — la organización del
+       cuerpo médico investigada en su árbol, la especie huérfana cableada
+       por fin. Coef ×0.5 sobre el fx: la profundidad experta (fx 1) llega
+       al 0.5 que daba el nivel-5 legado, y el suelo 0 del puesto vacante o
+       del médico sin formación de gestión es exactamente el del nivel 0 de
+       antes — las dos fronteras del sistema anterior quedan intactas. */
+    const extraMedico = (window.STAFF && S.staff2 ? (STAFF.fxOf(S.staff2).gestion_medica || 0) : 0) * 0.5;
     let tratamiento = 0, cubierto = 0, primas = 0, nominasCubiertas = 0;
     S.squad.forEach(p => {
       if (S.insurance[p.id]) primas += insurePremium(p);
@@ -2467,9 +2540,10 @@ PCF.league = (() => {
         cubierto += info.cost * def.cover;
         if (def.wageCover) nominasCubiertas += wageOf(p);
       }
-      /* El médico acelera en general por nivel (como siempre); el cuerpo
-         médico de la hornada suma su término por familia. Tope 0.85: ni con
-         el staff galáctico una rotura de ligamentos se trivializa. */
+      /* La gestión del cuerpo médico acelera la baja en general (antes el
+         nivel; F3.7 la reorganización investigada) y la recuperación por
+         familia suma su término. Tope combinado 0.85: ni con el staff
+         galáctico una rotura de ligamentos se trivializa. */
       const extra = Math.min(extraMedico + scopedRecovery(info.type), 0.85);
       p.injured -= 1;
       if (p.injured > 0 && Math.random() < extra) p.injured -= 1;
@@ -3944,7 +4018,11 @@ PCF.league = (() => {
   function afterMatch(r) {
     const advWear = tacticalReport().wear;
     const xiSet = new Set(S.xi);
-    const recovery = 5 + level('preparador');
+    /* F3.7: la recuperación semanal de los no titulares ya no cuelga del
+       nivel del preparador (puente muerto) sino de su trabajo de
+       recuperación investigado — formRecovery documentada en su función. */
+    const recovery = formRecovery();
+    const endMul = enduranceFormMul();
     const moralDelta = r.outcome === 'V' ? 5 + S.bonus : r.outcome === 'E' ? 1 : -5;
     /* Desgaste por rol (trasplante 3c slice 3, diseño §8.3): el staminaDrain
        del rol efectivo modula SOLO el componente táctico del coste de forma
@@ -3963,7 +4041,12 @@ PCF.league = (() => {
          extra va en trainWeek, una vez por jornada de liga). */
       const ef = !!(S.training && S.training[p.id] && S.training[p.id].cat === 'EF');
       const roleMul = starter ? (wearMuls[p.id] || 1) : 1;
-      p.form = clamp(starter ? p.form - (2 + S.tactics.pressure * 0.75 + advWear * 0.85 * roleMul) * (ef ? 0.55 : 1) * keeperFormMul(p.pos) : p.form + recovery, 55, 100);
+      /* F3.7: la resistencia específica del preparador mitiga el coste
+         completo del partido (enduranceFormMul, ×0.5 acotada a 0.5) —
+         multiplica como EFORMA y la consistencia del portero, nunca las
+         sustituye. Con fx 0 el factor es 1 y el cálculo bit a bit el de
+         antes. */
+      p.form = clamp(starter ? p.form - (2 + S.tactics.pressure * 0.75 + advWear * 0.85 * roleMul) * (ef ? 0.55 : 1) * keeperFormMul(p.pos) * endMul : p.form + recovery, 55, 100);
       /* Efecto real de la CALIFICACIÓN de prensa: la nota mueve la moral del
          titular de forma individual, al margen del resultado colectivo — un
          crack puede salir en hombros de una derrota y un desastre personal
@@ -4674,6 +4757,7 @@ PCF.league = (() => {
     setPositionTraining, positionTrainingOf, positionEvidenceOf, POSITION_TARGETS,
     INJURY_TYPES, injuryInfo, insurePremium, isInsured, toggleInsurance, setInsuranceTier, insuranceTier,
     injuriesWeek, scopedRecovery, injuryChance, injuryPrevention, keeperFormMul,
+    enduranceFormMul, formRecovery,
     wageOf, marketWage,
     statsOf, ratingsOf,
     lanesForFocus, focusForLanes, tacticalReport,

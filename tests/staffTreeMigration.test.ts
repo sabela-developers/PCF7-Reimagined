@@ -217,23 +217,133 @@ describe('migración al árbol — invariante effect-neutral (§E4)', () => {
     expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
   });
 
-  it('médico de prevención legado: la especie cableada en F3.3 se ancla bit a bit', () => {
-    // menos_lesiones era huérfana en el sistema anterior y el árbol del
-    // fisioterapeuta cableó injuryChance — la migración de un médico de
-    // prevención YA NO documenta una huérfana: ancla el efecto como a
-    // cualquier especie viva y el juego no se mueve ni un decimal
-    const emp = legacyEmployee('medico', 'prevencion', 7, { prevencion: 62 });
+  it('médico de prevención legado: ancla bit a bit y escalera viva en su oficio (F3.7)', () => {
+    // menos_lesiones cableó injuryChance en F3.3 y en F3.7 el médico tiene
+    // árbol propio: la escalera reconoce la cadena de prevención con la
+    // misma gramática que la del fisio (guarda estricta — la contribución
+    // de cada pieza nunca supera la cobertura del ancla). Con prevencion 70
+    // y experiencia 50 la calidad es 0.805 y las tres piezas quedan por
+    // debajo del ancla 0.70: la cadena entera se reconoce en la pasada
+    const emp = legacyEmployee('medico', 'prevencion', 8, { prevencion: 70 });
+    emp.univ.experiencia = 50;
     const antes = legacyFxOf({ medico: emp });
-    expect(antes.menos_lesiones).toBeCloseTo(0.62, 10);
+    expect(antes.menos_lesiones).toBeCloseTo(0.70, 10);
     const { report } = migrar({ medico: emp });
     const despues = window.STAFF.effectsOf({ medico: emp });
-    expect(emp.knowledge).toEqual(['legacy.medico.prevencion']);
+    expect(emp.knowledge).toEqual([
+      'legacy.medico.prevencion',
+      'med.prevencion.fundamentos',
+      'med.prevencion.vigilancia',
+      'med.prevencion.cultura',
+    ]);
     expect(report.untranslated).toBe(0);
     expect(emp.legacy.untranslated).toEqual([]);
-    expect(despues.menos_lesiones).toBeCloseTo(0.62, 10);
+    expect(despues.menos_lesiones).toBeCloseTo(0.70, 10);
     expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
-    // el médico no tiene árbol propio todavía: la escalera no reconoce nada más
-    expect(emp.history.filter((h: any) => h.type === 'migrado-nivel')).toHaveLength(0);
+    // la cadena se reconoce como migrado-nivel, documentada en el historial
+    expect(emp.history.filter((h: any) => h.type === 'migrado-nivel')).toHaveLength(3);
+    // prevencionista débil: vigilancia ya superaría la cobertura del ancla
+    // (0.48 > 0.40) y reconocerla reforzaría el máximo — la cadena se corta
+    // en fundamentos, exactamente el precedente del fisio rapida débil
+    const debil = legacyEmployee('medico', 'prevencion', 8, { prevencion: 40 });
+    debil.univ.experiencia = 50;
+    migrar({ medico: debil });
+    expect(debil.knowledge).toEqual(['legacy.medico.prevencion', 'med.prevencion.fundamentos']);
+    const fxDebil = window.STAFF.effectsOf({ medico: debil });
+    expect(fxDebil.menos_lesiones).toBeCloseTo(0.40, 10);
+  });
+
+  it('médico deportiva y muscular legados: las especies cableadas en F3.7 se anclan bit a bit con su escalera', () => {
+    // deportiva: gestion_medica alimenta injuriesWeek — la cadena del
+    // cuerpo médico (organizacion/protocolos/direccion) se reconoce igual
+    // que la de prevención; la subcadena muscular JAMÁS entra porque
+    // musculares_cortas no es clave de su oficio (guarda de claves)
+    const dep = legacyEmployee('medico', 'deportiva', 8, { evaluacion: 70 });
+    dep.univ.experiencia = 50;
+    const antesDep = legacyFxOf({ medico: dep });
+    expect(antesDep.gestion_medica).toBeCloseTo(0.70, 10);
+    migrar({ medico: dep });
+    expect(dep.knowledge).toEqual([
+      'legacy.medico.deportiva',
+      'med.cuerpo.organizacion',
+      'med.cuerpo.protocolos',
+      'med.cuerpo.direccion',
+    ]);
+    const despuesDep = window.STAFF.effectsOf({ medico: dep });
+    expect(despuesDep.gestion_medica).toBeCloseTo(0.70, 10);
+    expect(despuesDep.musculares_cortas).toBeUndefined();
+    expect(fxConConsumidor(despuesDep)).toEqual(fxConConsumidor(antesDep));
+    // muscular: musculares_cortas alimenta scopedRecovery — la subcadena
+    // muscular se reconoce y la de gestión queda vetada por la guarda
+    const mus = legacyEmployee('medico', 'muscular', 8, { seguimiento: 70 });
+    mus.univ.experiencia = 50;
+    const antesMus = legacyFxOf({ medico: mus });
+    expect(antesMus.musculares_cortas).toBeCloseTo(0.70, 10);
+    migrar({ medico: mus });
+    expect(mus.knowledge).toEqual([
+      'legacy.medico.muscular',
+      'med.cuerpo.muscular',
+      'med.cuerpo.muscular_profunda',
+    ]);
+    const despuesMus = window.STAFF.effectsOf({ medico: mus });
+    expect(despuesMus.musculares_cortas).toBeCloseTo(0.70, 10);
+    expect(despuesMus.gestion_medica).toBeUndefined();
+    expect(fxConConsumidor(despuesMus)).toEqual(fxConConsumidor(antesMus));
+  });
+
+  it('preparador legado: las cinco especies se anclan bit a bit y la escalera reconoce su oficio (F3.7)', () => {
+    // integral fuerte: fisico_equilibrado alimenta el ritmo de trainWeek —
+    // la cadena de cargas se reconoce entera con la guarda estricta y las
+    // capacidades quedan vetadas por clave (velocidad_plus no la cubre el
+    // ancla de un integral: nunca regala capacidades ajenas)
+    const emp = legacyEmployee('preparador', 'integral', 8, { resistencia: 70 });
+    emp.univ.experiencia = 50;
+    const antes = legacyFxOf({ preparador: emp });
+    expect(antes.fisico_equilibrado).toBeCloseTo(0.70, 10);
+    const { report } = migrar({ preparador: emp });
+    expect(report.untranslated).toBe(0);
+    expect(emp.knowledge).toEqual([
+      'legacy.preparador.integral',
+      'prep.cargas.fundamentos',
+      'prep.cargas.periodizacion',
+      'prep.cargas.direccion',
+    ]);
+    const despues = window.STAFF.effectsOf({ preparador: emp });
+    expect(despues.fisico_equilibrado).toBeCloseTo(0.70, 10);
+    expect(despues.velocidad_plus).toBeUndefined();
+    expect(despues.fuerza_plus).toBeUndefined();
+    expect(despues.resistencia_plus).toBeUndefined();
+    expect(despues.forma_recupera).toBeUndefined();
+    expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    // velocidad fuerte: velocidad_plus cubre la cadena de velocidad; el
+    // nodo integral queda vetado — exige las tres capacidades de base y
+    // produciría claves que el ancla no cubre
+    const vel = legacyEmployee('preparador', 'velocidad', 9, { velocidad: 75 });
+    vel.univ.experiencia = 50;
+    migrar({ preparador: vel });
+    expect(vel.knowledge).toEqual([
+      'legacy.preparador.velocidad',
+      'prep.capacidades.velocidad',
+      'prep.capacidades.velocidad_explosiva',
+    ]);
+    // recuperacion: la cadena de forma se reconoce igual
+    const rec = legacyEmployee('preparador', 'recuperacion', 8, { recuperacion: 70 });
+    rec.univ.experiencia = 50;
+    migrar({ preparador: rec });
+    expect(rec.knowledge).toEqual([
+      'legacy.preparador.recuperacion',
+      'prep.recuperacion.fundamentos',
+      'prep.recuperacion.regeneracion',
+      'prep.recuperacion.gestion_fatiga',
+    ]);
+    // resistencia débil: resistencia_especifica superaría el ancla y la
+    // cadena se corta en la base — la guarda nunca refuerza el máximo
+    const debil = legacyEmployee('preparador', 'resistencia', 8, { resistencia: 40 });
+    debil.univ.experiencia = 50;
+    migrar({ preparador: debil });
+    expect(debil.knowledge).toEqual(['legacy.preparador.resistencia', 'prep.capacidades.resistencia']);
+    const fxDebil = window.STAFF.effectsOf({ preparador: debil });
+    expect(fxDebil.resistencia_plus).toBeCloseTo(0.40, 10);
   });
 
   it('escalera del fisio legado: reconoce la cadena de su oficio, jamás claves ajenas', () => {

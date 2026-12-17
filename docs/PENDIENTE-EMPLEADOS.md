@@ -5,25 +5,22 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F3.6, 2026-12-18):** F0
+**Estado de la línea (actualizado al cerrar F3.7, 2026-12-18):** F0
 (auditoría) completada. F1 cerrada (tandas 1-5), **F2 commiteada** (`a014325`),
 **F3.1 commiteada** (`ed5dd7c`), **F3.2 commiteada** (`551abc1`), **F3.3
 commiteada** (`05ac069`), **F3.4 commiteada** (`9c78d78`), **F3.5
-commiteada** (`10c89a5`) y **F3.6 commiteada y verificada** — el segundo
-entrenador tiene su árbol real: el nivel del asesor se deriva de la
-profundidad investigada con veteranía y estudio pesando igual, la
-cobertura se extiende por el árbol en unión con la escuela de nacimiento,
-la rama rival cierra la niebla de fuerza componiendo por máximo con la
-ancla y la tarjeta por fin es honesta sobre qué produce la veteranía y
-qué el estudio. F3.5 dejó — las tres plazas de la cantera tienen sus
-árboles reales: la fusión effect-neutral de las cuatro especies del
-juvenil y las tres del coordinador (migración v3 con reescritura de
-anclas, segunda y tercera fusiones de la línea), la especie tecnico del
-director cableada por fin con consumidor real en el desarrollo técnico
-de los sub-21, la rama posicional compartida entre juvenil y coordinador
-(precedente de la rehabilitación), la gramática aditiva de dos plazas en
-el mismo multiplicador medida exacta al cuarto decimal y el tope
-combinado 0.8 verificado al límite exactamente ×1.8. Resumen de tandas:
+commiteada** (`10c89a5`), **F3.6 commiteada** (`2720162`) y **F3.7
+commiteada y verificada en esta tanda** — el preparador físico y el médico
+tienen por fin sus árboles reales y los dos puentes de nivel que quedaban
+en los consumidores históricos han muerto: el ritmo de entrenamiento lo
+gobierna la metodología de cargas investigada, las capacidades físicas
+aceleran sus dimensiones honestas, la resistencia sostiene la forma en el
+partido, la recuperación devuelve forma a los no titulares, la gestión del
+cuerpo médico acelera las bajas y la medicina muscular acorta su familia.
+Las cinco especies huérfanas del preparador y las dos del médico que aún
+lo estaban se anclan bit a bit en la migración; solo `diagnostico` queda
+huérfano documentado porque no existe un consumidor honesto para la
+incertidumbre de lesiones. Resumen de tandas:
 
 - **F1.1 CATÁLOGO** — commit `544849b`. `public/js/stafftree.js` con STAFFTREE
   (version/nodes/branches/roles/legacyMap/nodeMigrations/FX_ATTR/CONSUMER_OF_FX),
@@ -880,23 +877,145 @@ combinado 0.8 verificado al límite exactamente ×1.8. Resumen de tandas:
   queda documentada en el propio comentario de la rama como territorio de
   la línea de entrenamiento posicional cuando esa mecánica exista —
   cablearla hoy sería inventar el consumidor.
-- **Sigue:** F3.7 — preparador físico y médico (cerrando la deuda de
-  huérfanos de C-ANX/medico: recablear `menos_lesiones` sustituyendo el
-  puente de nivel, árbol de medicina diagnóstico/prevención/cuerpo médico
-  y árbol de preparación física cargas/resistencia/recuperación sobre
-  entrenamiento/forma — leer la fila C-ANX entera y medir primero los
-  consumidores de `level()` de ambas plazas). Detalle en
-  `.devin/next_prompt.txt`.
+- **F3.7 LOS ÁRBOLES REALES DEL PREPARADOR FÍSICO Y EL MÉDICO** — commit
+  de esta misma tanda (el hash se anota al abrir la siguiente sesión). La
+  fila C-ANX entera y la discrepancia §D-14 saldada: eran las dos plazas
+  que rendían ENTERAS por el puente de nivel y concentraban la mayor
+  deuda de especies huérfanas del sistema viejo. Regla de oro intacta —
+  ningún nodo sin consumidor real localizado.
+  **LOS ÁRBOLES.** Preparador: 3 ramas / 13 nodos investigables.
+  `prep.cargas` es la cadena de la metodología (fundamentos 0.5 →
+  periodización 0.7 → dirección 0.85) alimentando `fisico_equilibrado`
+  con scaling `quality` sobre `resistencia`; `prep.capacidades` tiene las
+  tres subcadenas de velocidad/fuerza/resistencia (0.5→0.7 cada una) y
+  una pieza integral avanzada (0.85 en las TRES claves a la vez — el
+  multi-efecto honesto del trabajo físico completo) que exige las tres
+  especializaciones intermedias; `prep.recuperacion` es la cadena de
+  forma (0.5/0.7/0.85) alimentando `forma_recupera`. Médico: 2 ramas / 8
+  nodos. `med.prevencion` da profundidad real a `menos_lesiones`
+  (0.5/0.7/0.85 sobre `prevencion`); `med.cuerpo` separa la organización
+  del servicio (`gestion_medica`: organización 0.5 → protocolos 0.7 →
+  dirección 0.85 sobre `evaluacion`) de la patología muscular
+  (`musculares_cortas`: patología 0.5 → medicina muscular avanzada 0.7
+  sobre `seguimiento`). Costes y semanas en la gramática de la línea
+  (12-44 M de catálogo, 6-22 semanas, afinidad ±25%).
+  **LOS CONSUMIDORES — gramática exacta documentada en league.js.** El
+  ritmo de entrenamiento ya no usa `level('preparador')`:
+  `prep = 0.7 + min(fisico_equilibrado,1)×0.75` — el suelo 0.7 del puesto
+  vacante queda bit a bit y la profundidad experta llega al techo 1.45
+  del nivel-10 legado sin romperlo; el mismo factor gobierna la
+  conversión posicional de núcleo. Las capacidades aceleran dimensiones
+  honestas: `velocidad_plus` solo VE y `fuerza_plus` solo FE con coef
+  ×0.2 en composición multiplicativa propia (nunca dentro del tope
+  filial, porque el preparador trabaja con toda la plantilla); PA/EN/RE
+  quedan quietos por diseño. `enduranceFormMul =
+  1-min(resistencia_plus×0.5,0.5)` mitiga el coste completo de forma del
+  partido y compone con EFORMA y la consistencia del portero sin
+  sustituirlas. `formRecovery = 5+min(forma_recupera,1)×5` mantiene el
+  suelo 5 y llega exactamente al +10 del legado. En el cuerpo médico,
+  `injuriesWeek` sustituye `level('medico')×0.10` por
+  `gestion_medica×0.5` (el fx experto reproduce el 0.5 del nivel-5
+  legado) conservando el tope combinado 0.85; `musculares_cortas` suma en
+  la familia muscular de `scopedRecovery` con coef propio ×0.25 dentro
+  del tope 0.5 intacto. `injuryChance` pierde el término de nivel del
+  médico: quedan prevención investigada (`menos_lesiones`), césped,
+  presión/desgaste y mitigación por `control_cargas`; la recalibración
+  queda documentada en el propio comentario (la envolvente histórica se
+  conserva en rango por la vía del oficio, y muere la cola penalizadora
+  del novato que inventaba el puente).
+  **LA SUPERFICIE honesta.** La tarjeta de entrenamiento de alipro ya no
+  dice «nivel»: muestra «metodología X — ritmo ×...» derivando
+  `prepNivel` del fx en escala familiar 0-5. La coherencia numérica es
+  exacta y está documentada: `0.7+0.15×metodología` compone la gramática
+  nueva porque 0.15×5=0.75 — no es un puente escondido, es la misma
+  verdad en la escala que la pantalla ya entendía. La siembra del
+  preparador hacia el asesor (`fitnessCoach.level`) usa la misma
+  profundidad honesta.
+  **MIGRACIÓN pineada.** Las cinco especies del preparador y las especies
+  deportiva/muscular del médico dejan de ser huérfanas y se anclan bit a
+  bit por la vía genérica; la prevención ya estaba anclada desde F3.3.
+  La escalera reconoce oficio SIN regalar profundidad: el preparador
+  integral fuerte reconoce la cadena de cargas entera (fundamentos →
+  periodización → dirección) y reproduce su máximo legado exacto, pero no
+  concede `velocidad_plus` ni `forma_recupera`; el médico deportivo
+  reconoce organización/protocolos/dirección y el muscular su subcadena,
+  sin cruzar claves. `diagnostico` permanece sin ancla y documentado:
+  `lesiones_precisas` no tiene hoy decisiones de incertidumbre en vivo
+  que lo consuman y fingirlo sería renombrado.
+  **HARNESS adaptados a la verdad nueva (no al revés).** `smoke-staff`
+  medía el contrato muerto `0.7+0.15×level` y además leía el fx en una
+  clave inexistente (`form`) que dejaba el control vacío: ahora fija el
+  oficio integral ANTES de sembrar el iframe, espera la multiplicadora
+  exacta derivada del fx vivo, exige la palabra «metodología» y mide la
+  muerte del efecto sobre las cinco claves reales del preparador.
+  `smoke-i18n-staff` ejercitaba el «sin plan de formación» del médico,
+  que era cierto antes de F3.7 y ya no: la ficha ejercita ahora el nodo
+  vivo «Organización del servicio médico» y su descripción en it/fr/de,
+  y el inventario suma las 47 filas nuevas (5 ramas + 21 nombres + 21
+  descripciones) hasta 596 claves × 7 idiomas sin fallback.
+  **VERIFICACIÓN COMPLETA.** npm test 121/121; `smoke-staff-tree` verde
+  entero A-Q con la sección Q nueva: Q0 camino real de investigación de
+  `med.cuerpo.organizacion`; Q1 ratio exacto `(0.7+fx×0.75)/0.7` medido
+  en trabajo acumulado real en las cuatro dimensiones; Q2 boosts VE/FE
+  exactos con PA/EN de controles negativos; Q3 mitigación de forma en
+  partido real con réplica exacta del coste completo; Q4 recuperación
+  exacta `5+fx×5`; Q5 `gestion_medica` en `injuriesWeek` con RNG clavado
+  entre umbrales; Q6 `musculares_cortas` en la familia muscular con
+  articular intacta y tope 0.5; Q7 control negativo de la muerte del
+  puente (nivel 8/7→1 no mueve `injuryChance`, `enduranceFormMul` ni
+  `formRecovery` ni un decimal); Q8 conversión posicional de núcleo con
+  el mismo ratio exacto. Regresión: `smoke-staff` OK,
+  `smoke-i18n-staff` VERDE, `smoke-empleados-grid` TODO VERDE,
+  `smoke-alineacion-ds` 82/82, `smoke-carrera` 30/30, `smoke-tacpro`
+  PASS 0 fallos y `smoke-position-training` PASS en el working tree
+  mixto; npm run build verde y `git diff --check` limpio.
+  **CIRUGÍA del commit:** `league.js`, `app.js` y `alipro.html` llevan
+  trabajo ajeno de la línea de entrenamiento posicional fino — el commit
+  se hizo con `artifacts/f37_stage_mixtos.py` (HEAD + solo las ediciones
+  F3.7 por string replacement; `node --check` en app/league, parseo del
+  script inline de alipro, barrido anti-mezcla de `POSITION_FINE`/
+  `targetFine`/`fineTarget`/`positionTrainingEstimate`/
+  `setPositionTrainingPause`/`stopPositionTraining` intacto, e identidad
+  funcional verificada entre lo staged y las líneas ya medidas del
+  working tree). Los archivos propios van enteros: stafftree.js, i18n.js,
+  los dos tests, smoke-staff-tree, smoke-staff, smoke-i18n-staff y este
+  documento. OJO documentado: la adaptación de `positionTrainingEstimate`
+  (prepLevel/weekly replicando la gramática) permanece en el working tree
+  porque esa función ENTERA pertenece a la línea fina y no existe en
+  HEAD; la recogerá su propio commit. En este commit Q8 mide el
+  consumidor de núcleo que sí existe en HEAD — la conversión posicional
+  usa la misma variable `prep` — así que no hay inconsistencia en lo
+  commiteado.
+  **Quedó fuera y por qué:** `diagnostico` sigue huérfano documentado;
+  las maestrías/exclusividades y sinergias esperan a F7; las ramas de
+  diagnóstico, recaídas o readaptación exigen mecánica nueva honesta (F6)
+  antes de colgar nodos de ellas.
+- **Sigue:** F3.8 — los roles vivos restantes con consumidor cableado y
+  sin árbol real: director deportivo, director financiero, responsable de
+  instalaciones y analista táctico. Inventario medido al cerrar F3.7:
+  `director` rinde solo `fichajes_mas_baratos` (transferPrice) y tiene
+  `alertas_plantilla`/`coherencia` huérfanos; `financiero` rinde solo
+  `gastos_menores` (weeklyWages) y tiene `inversiones_rentables`/
+  `credito_mejor`/`prevision` huérfanos; `instalaciones` rinde solo
+  `obras_eficientes` (buyUpgrade) y tiene `estadio_mejor`/
+  `mantenimiento_barato` huérfanos; `analista` rinde `debilidades_rival`
+  y exige la decisión de la matriz C-ANX (compartir la rama rival del
+  segundo/scouting o quedar absorbido, documentado — nunca un árbol
+  clonado renombrado). Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,
 `public/js/app.js`, `public/js/packboot.js`, `public/tacpro.html`,
+`public/alipro.html`, `public/css/styles.css`,
 `tools/visual/audita-asesor.mjs`, `tools/visual/smoke-position-training.mjs`,
-`tools/visual/smoke-tacpro.mjs` y tres docs de la línea táctica. Son el trabajo
+`tools/visual/smoke-tacpro.mjs` y los docs de la línea táctica. Son el trabajo
 en curso de la línea de entrenamiento posicional fino (demarcaciones RB/CB/LB…,
 pausa/cancelación de trabajos). **No son de esta línea: no mezclarlos en commits
-de empleados ni revertirlos.** La auditoría de abajo describe el código tal como
-está en disco, que ya incluye ese trabajo.
+de empleados ni revertirlos.** Matiz F3.7: la adaptación de
+`positionTrainingEstimate` a la metodología nueva convive dentro de ese trabajo
+ajeno en el working tree; NO se indexó en F3.7 porque la función entera no
+existe en HEAD y pertenece a la línea fina. La auditoría de abajo describe el
+código tal como está en disco, que ya incluye ese trabajo.
 
 ---
 

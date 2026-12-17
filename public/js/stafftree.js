@@ -136,7 +136,21 @@
        advisorAudit en la sección P del harness */
     asesor_metodo: 'seedTacPro', asesor_ofensiva: 'seedTacPro',
     asesor_defensiva: 'seedTacPro', asesor_analisis: 'seedTacPro',
-    asesor_desarrollo: 'seedTacPro'
+    asesor_desarrollo: 'seedTacPro',
+    /* F3.7 — las cinco especies del preparador y las dos del médico
+       cableadas por fin (matriz C-ANX, cierre de la mayor deuda de
+       huérfanos del sistema viejo — discrepancia §D-14). Los puentes de
+       nivel mueren en la misma tanda: el ritmo de entrenamiento y la
+       recuperación de forma ya no leen level('preparador'), la aceleración
+       médica general ya no lee level('medico') — sus efectos nacen del
+       conocimiento del profesional, con la calibración documentada en
+       league.js. musculares_cortas se suma a la familia muscular de
+       scopedRecovery dentro del mismo tope 0.5 — la gramática de siempre:
+       personas distintas trabajando la misma baja suman, con techo. */
+    fisico_equilibrado: 'trainWeek',
+    velocidad_plus: 'trainWeek', fuerza_plus: 'trainWeek',
+    resistencia_plus: 'enduranceFormMul', forma_recupera: 'formRecovery',
+    gestion_medica: 'injuriesWeek', musculares_cortas: 'scopedRecovery'
   };
 
   /* Consumidores conocidos del motor (validador). Son las funciones reales
@@ -149,7 +163,14 @@
   const CONSUMERS = ['transferPrice', 'visibleTransfers', 'scoutSpread', 'potReadEntry',
     'potReadYouth', 'rivalSpread', 'trainWeek', 'promote', 'scopedRecovery',
     'weeklyWages', 'buyUpgrade', 'renewalInfo', 'injuryChance', 'injuryPrevention',
-    'keeperFormMul', 'seedTacPro'];
+    'keeperFormMul', 'seedTacPro',
+    /* F3.7 — los tres consumidores nuevos del preparador/médico, los dos
+       primeros extraídos como funciones exportadas de league.js para la
+       verificación determinista (patrón injuryChance/keeperFormMul):
+       enduranceFormMul mitiga el coste de forma del partido, formRecovery
+       es la recuperación semanal de los no titulares e injuriesWeek la
+       aceleración médica general de las bajas */
+    'enduranceFormMul', 'formRecovery', 'injuriesWeek'];
 
   /* Grupos de cap conocidos. La regla anti-exploit vigente: mismo fx key no
      se apila — manda el máximo; la combinación ENTRE claves la hace el
@@ -160,7 +181,13 @@
     'scouting-potencial', 'rival-info', 'porteros-entreno', 'cantera-progresion',
     'juvenil-debut', 'recuperacion', 'economia-gastos', 'obras', 'renovaciones-sueldo',
     'prevencion-general', 'prevencion-familias', 'control-cargas',
-    'porteros-consistencia', 'asesor-nivel'];
+    'porteros-consistencia', 'asesor-nivel',
+    /* F3.7 — las familias de techo del preparador y el médico: el ritmo de
+       entrenamiento, las capacidades por dimensión, la mitigación del
+       desgaste de forma, la recuperación de forma y la gestión médica
+       general tienen cada uno su coeficiente acotado en su consumidor */
+    'prep-ritmo', 'prep-capacidades', 'prep-resistencia', 'prep-forma',
+    'medicina-gestion'];
   const CAPGROUP_OF_FX = {
     fichajes_mas_baratos: 'fichajes-precio', mejores_condiciones: 'fichajes-precio',
     condiciones_renovacion: 'renovaciones-sueldo',
@@ -206,7 +233,15 @@
        manda como en toda la línea */
     asesor_metodo: 'asesor-nivel', asesor_ofensiva: 'asesor-nivel',
     asesor_defensiva: 'asesor-nivel', asesor_analisis: 'asesor-nivel',
-    asesor_desarrollo: 'asesor-nivel'
+    asesor_desarrollo: 'asesor-nivel',
+    /* F3.7 — cada clave del preparador/médico cuelga de la familia de su
+       consumidor: musculares_cortas comparte la familia recuperacion del
+       resto del cuerpo médico (el tope 0.5 de scopedRecovery es el techo
+       documentado del conjunto, no se mueve) */
+    fisico_equilibrado: 'prep-ritmo',
+    velocidad_plus: 'prep-capacidades', fuerza_plus: 'prep-capacidades',
+    resistencia_plus: 'prep-resistencia', forma_recupera: 'prep-forma',
+    gestion_medica: 'medicina-gestion', musculares_cortas: 'recuperacion'
   };
 
   const TIERS = ['fundamentos', 'intermedio', 'avanzado', 'experto', 'maestria'];
@@ -467,9 +502,10 @@
       /* la prevención general comparte consumidor con el médico
          (injuryChance): su especie «menos lesiones» estaba huérfana desde
          el sistema anterior y este árbol es quien la cablea por fin — el
-         efecto compone sumando en el mismo término del nivel del médico
+         efecto compone sumando en el término rector de la probabilidad
          (coef ×0.10, tope compartido del conjunto: la probabilidad nunca
-         baja de cero por causa médica) */
+         baja de cero por causa médica; el término de nivel del médico
+         murió en F3.7 con el puente) */
       { id: 'fisio.prevencion.sobrecargas', name: 'Detección de sobrecargas', tier: 'fundamentos',
         desc: 'Las señales de fatiga se leen antes del partido: el equipo se lesiona menos.',
         cost: 12, durationWeeks: 6, affinityAttr: 'prevencion',
@@ -1272,6 +1308,196 @@
         cost: 20, durationWeeks: 12, affinityAttr: 'entrenamiento',
         requires: { all: ['seg.desarrollo.fundamentos'], any: [] },
         effects: [{ key: 'asesor_desarrollo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'entrenamiento' }] }
+    ]
+  });
+
+  /* ---------- F3.7: los árboles reales del preparador físico y el médico
+     (matriz C-ANX de docs/PENDIENTE-EMPLEADOS, discrepancia §D-14: la
+     mayor deuda de efectos del sistema viejo — las dos plazas rendían
+     ENTERAS por el puente de nivel y sus cinco especies eran huérfanas)
+     ----------
+     La gramática de los consumidores recableados, medida en league.js:
+       · ritmo de entrenamiento: prep = 0.7 + min(fisico_equilibrado,1)×0.75
+         — el suelo 0.7 del puesto vacante NO se mueve (continuidad exacta
+         de la frontera inferior) y el techo 1.45 del nivel-10 legado se
+         acerca con la profundidad experta, nunca se rompe;
+       · capacidades por dimensión: velocidad_plus acelera el trabajo de VE
+         y fuerza_plus el de FE con coef ×0.2 (composición multiplicativa
+         propia, acotada por la propia clave ≤1 — nunca dentro del tope
+         filial porque el preparador trabaja con TODA la plantilla);
+       · resistencia_plus mitiga el coste de forma del partido en
+         enduranceFormMul (coef ×0.5, tope 0.5 — exactamente lo que su
+         especie prometía: «mantiene mejor el esfuerzo en los partidos»);
+       · forma_recupera alimenta la recuperación semanal de los no
+         titulares: 5 + min(forma_recupera,1)×5 — mismo suelo 5 de siempre,
+         mismo techo +5 del nivel-10 legado acercado por la profundidad;
+       · gestion_medica sustituye la aceleración general por nivel del
+         médico en injuriesWeek con coef ×0.5 (calibración: la ancla
+         típica 0.6 reproduce exactamente el 0.3 del nivel-6 legado) y
+         musculares_cortas suma en la familia muscular de scopedRecovery
+         con coef ×0.25 dentro del tope combinado 0.5 intacto;
+       · injuryChance pierde el término de nivel entero: la prevención es
+         oficio investigado (menos_lesiones), nunca veteranía pelada.
+     REGLA DE ORO intacta — lo que queda FUERA documentado en la matriz:
+     diagnóstico (no existen decisiones de incertidumbre en vivo que lo
+     consuman — doctrina F3.3; lesiones_precisas sigue huérfana
+     documentada en migración, jamás fingida) y la aceleración del
+     entrenamiento de RE (la resistencia de partido y la de gimnasio son
+     el mismo oficio con un solo consumidor honesto por clave: el partido,
+     que es lo que su especie siempre dijo). */
+  defBranch({
+    id: 'prep.cargas', role: 'preparador', name: 'Cargas y metodología',
+    nodes: [
+      /* la rama del ritmo de entrenamiento — el territorio del puente de
+         nivel muerto: la metodología de cargas es lo que hace rendir el
+         trabajo semanal de la plantilla entera. Alimenta la clave de la
+         especie integral (fisico_equilibrado), que era huérfana desde el
+         sistema anterior y aquí se cablea por fin */
+      { id: 'prep.cargas.fundamentos', name: 'Fundamentos de cargas', tier: 'fundamentos',
+        desc: 'Método para repartir el esfuerzo semanal: el trabajo de entrenamiento de la plantilla rinde más.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'resistencia',
+        effects: [{ key: 'fisico_equilibrado', magnitude: 0.5, scaling: 'quality', scalingAttr: 'resistencia' }] },
+      { id: 'prep.cargas.periodizacion', name: 'Periodización del esfuerzo', tier: 'intermedio',
+        desc: 'El esfuerzo se planifica en ciclos sobre el calendario real: el rendimiento del entrenamiento sube de verdad.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'resistencia',
+        requires: { all: ['prep.cargas.fundamentos'], any: [] },
+        effects: [{ key: 'fisico_equilibrado', magnitude: 0.7, scaling: 'quality', scalingAttr: 'resistencia' }] },
+      { id: 'prep.cargas.direccion', name: 'Dirección de la preparación física', tier: 'avanzado',
+        desc: 'La preparación física gobierna el rendimiento del club: el entrenamiento roza el máximo que el oficio permite.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'resistencia',
+        requires: { all: ['prep.cargas.periodizacion'], any: [] },
+        effects: [{ key: 'fisico_equilibrado', magnitude: 0.85, scaling: 'quality', scalingAttr: 'resistencia' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'prep.capacidades', role: 'preparador', name: 'Capacidades físicas',
+    nodes: [
+      /* las cadenas por dimensión: cada una acelera el entrenamiento de su
+         atributo (VE/FE) o mitiga el coste de forma del partido
+         (resistencia — exactamente lo que la especie siempre prometió).
+         La composición por máximo entre profesionales es la de siempre:
+         dos preparadores no se apilan en la misma clave */
+      { id: 'prep.capacidades.velocidad', name: 'Trabajo de velocidad', tier: 'fundamentos',
+        desc: 'Protocolos de velocidad con método: el trabajo de velocidad de la plantilla rinde más.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'velocidad',
+        effects: [{ key: 'velocidad_plus', magnitude: 0.5, scaling: 'quality', scalingAttr: 'velocidad' }] },
+      { id: 'prep.capacidades.velocidad_explosiva', name: 'Velocidad explosiva', tier: 'intermedio',
+        desc: 'Gestos explosivos medidos y progresados: el trabajo de velocidad rinde mucho más.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'velocidad',
+        requires: { all: ['prep.capacidades.velocidad'], any: [] },
+        effects: [{ key: 'velocidad_plus', magnitude: 0.7, scaling: 'quality', scalingAttr: 'velocidad' }] },
+      { id: 'prep.capacidades.fuerza', name: 'Trabajo de fuerza', tier: 'fundamentos',
+        desc: 'Fuerza funcional aplicada al gesto futbolístico: el trabajo de fuerza de la plantilla rinde más.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'fuerza',
+        effects: [{ key: 'fuerza_plus', magnitude: 0.5, scaling: 'quality', scalingAttr: 'fuerza' }] },
+      { id: 'prep.capacidades.fuerza_maxima', name: 'Fuerza máxima y potencia', tier: 'intermedio',
+        desc: 'Cargas de fuerza dosificadas con precisión: el trabajo de fuerza rinde mucho más.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'fuerza',
+        requires: { all: ['prep.capacidades.fuerza'], any: [] },
+        effects: [{ key: 'fuerza_plus', magnitude: 0.7, scaling: 'quality', scalingAttr: 'fuerza' }] },
+      { id: 'prep.capacidades.resistencia', name: 'Trabajo de resistencia', tier: 'fundamentos',
+        desc: 'Base aeróbica construida con método: el equipo mantiene mejor el esfuerzo en los partidos.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'resistencia',
+        effects: [{ key: 'resistencia_plus', magnitude: 0.5, scaling: 'quality', scalingAttr: 'resistencia' }] },
+      { id: 'prep.capacidades.resistencia_especifica', name: 'Resistencia específica', tier: 'intermedio',
+        desc: 'Resistencia al esfuerzo repetido del fútbol real: el equipo aguanta mucho mejor el precio de los partidos.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'resistencia',
+        requires: { all: ['prep.capacidades.resistencia'], any: [] },
+        effects: [{ key: 'resistencia_plus', magnitude: 0.7, scaling: 'quality', scalingAttr: 'resistencia' }] },
+      { id: 'prep.capacidades.integral', name: 'Preparación física integral', tier: 'avanzado',
+        desc: 'Las tres capacidades trabajadas como un solo sistema: velocidad, fuerza y resistencia rinden al máximo del oficio.',
+        cost: 44, durationWeeks: 22, affinityAttr: 'resistencia',
+        requires: { all: ['prep.capacidades.velocidad', 'prep.capacidades.fuerza', 'prep.capacidades.resistencia'],
+          any: ['prep.capacidades.velocidad_explosiva', 'prep.capacidades.fuerza_maxima', 'prep.capacidades.resistencia_especifica'] },
+        effects: [
+          { key: 'velocidad_plus', magnitude: 0.85, scaling: 'quality', scalingAttr: 'velocidad' },
+          { key: 'fuerza_plus', magnitude: 0.85, scaling: 'quality', scalingAttr: 'fuerza' },
+          { key: 'resistencia_plus', magnitude: 0.85, scaling: 'quality', scalingAttr: 'resistencia' }
+        ] }
+    ]
+  });
+
+  defBranch({
+    id: 'prep.recuperacion', role: 'preparador', name: 'Recuperación y forma',
+    nodes: [
+      /* la recuperación de forma ENTRE partidos de los jugadores sanos —
+         territorio distinto de la recuperación de lesiones del cuerpo
+         médico (scopedRecovery): aquí no hay baja, hay cansancio */
+      { id: 'prep.recuperacion.fundamentos', name: 'Fundamentos de recuperación atlética', tier: 'fundamentos',
+        desc: 'Protocolos de descarga y regeneración del jugador sano: la forma se recupera más rápido entre partidos.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'recuperacion',
+        effects: [{ key: 'forma_recupera', magnitude: 0.5, scaling: 'quality', scalingAttr: 'recuperacion' }] },
+      { id: 'prep.recuperacion.regeneracion', name: 'Regeneración avanzada', tier: 'intermedio',
+        desc: 'Trabajo regenerativo individualizado por posición y edad: la forma vuelve mucho más rápido.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'recuperacion',
+        requires: { all: ['prep.recuperacion.fundamentos'], any: [] },
+        effects: [{ key: 'forma_recupera', magnitude: 0.7, scaling: 'quality', scalingAttr: 'recuperacion' }] },
+      { id: 'prep.recuperacion.gestion_fatiga', name: 'Gestión integral de la fatiga', tier: 'avanzado',
+        desc: 'La fatiga se mide y se gestiona como una ciencia: la plantilla llega fresca a casi todos los partidos.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'recuperacion',
+        requires: { all: ['prep.recuperacion.regeneracion'], any: [] },
+        effects: [{ key: 'forma_recupera', magnitude: 0.85, scaling: 'quality', scalingAttr: 'recuperacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'med.prevencion', role: 'medico', name: 'Prevención médica',
+    nodes: [
+      /* la prevención del médico alimenta la MISMA clave que la del fisio
+         (menos_lesiones, composición por máximo — dos profesionales de la
+         prevención no se apilan): el médico organiza la vigilancia y el
+         fisio trabaja el día a día — territorio compartido honesto que
+         ya documentó F3.3 al cablear injuryChance */
+      { id: 'med.prevencion.fundamentos', name: 'Fundamentos de prevención médica', tier: 'fundamentos',
+        desc: 'Vigilancia médica sistemática de la plantilla: el equipo se lesiona menos.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'prevencion',
+        effects: [{ key: 'menos_lesiones', magnitude: 0.5, scaling: 'quality', scalingAttr: 'prevencion' }] },
+      { id: 'med.prevencion.vigilancia', name: 'Vigilancia de cargas médicas', tier: 'intermedio',
+        desc: 'Controles médicos periódicos con lectura de fatiga: muchas lesiones se cortan antes de nacer.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'prevencion',
+        requires: { all: ['med.prevencion.fundamentos'], any: [] },
+        effects: [{ key: 'menos_lesiones', magnitude: 0.7, scaling: 'quality', scalingAttr: 'prevencion' }] },
+      { id: 'med.prevencion.cultura', name: 'Cultura de la prevención', tier: 'avanzado',
+        desc: 'La prevención es la doctrina del club entero: la probabilidad de lesión roza el mínimo que la medicina permite.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'prevencion',
+        requires: { all: ['med.prevencion.vigilancia'], any: [] },
+        effects: [{ key: 'menos_lesiones', magnitude: 0.85, scaling: 'quality', scalingAttr: 'prevencion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'med.cuerpo', role: 'medico', name: 'Cuerpo médico',
+    nodes: [
+      /* la organización del servicio médico alimenta gestion_medica — la
+         especie deportiva cableada por fin — que sustituye la aceleración
+         por nivel en injuriesWeek; la subcadena muscular alimenta
+         musculares_cortas en la familia muscular de scopedRecovery (coef
+         propio ×0.25, tope combinado 0.5 intacto — el médico no es el
+         especialista de la recuperación, es quien dirige la medicina) */
+      { id: 'med.cuerpo.organizacion', name: 'Organización del servicio médico', tier: 'fundamentos',
+        desc: 'Historiales, protocolos y coordinación del servicio: las bajas se gestionan mejor y recuperan antes.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'evaluacion',
+        effects: [{ key: 'gestion_medica', magnitude: 0.5, scaling: 'quality', scalingAttr: 'evaluacion' }] },
+      { id: 'med.cuerpo.protocolos', name: 'Protocolos clínicos avanzados', tier: 'intermedio',
+        desc: 'Protocolos de tratamiento homogéneos y medidos: la gestión médica de las bajas rinde mucho más.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'evaluacion',
+        requires: { all: ['med.cuerpo.organizacion'], any: [] },
+        effects: [{ key: 'gestion_medica', magnitude: 0.7, scaling: 'quality', scalingAttr: 'evaluacion' }] },
+      { id: 'med.cuerpo.direccion', name: 'Dirección del cuerpo médico', tier: 'avanzado',
+        desc: 'El servicio médico trabaja como un solo organismo: las bajas recuperan al máximo que la medicina general permite.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'evaluacion',
+        requires: { all: ['med.cuerpo.protocolos'], any: [] },
+        effects: [{ key: 'gestion_medica', magnitude: 0.85, scaling: 'quality', scalingAttr: 'evaluacion' }] },
+      { id: 'med.cuerpo.muscular', name: 'Patología muscular', tier: 'fundamentos',
+        desc: 'Criterio clínico específico de la familia muscular, la más común de la enfermería: esas lesiones duran menos.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'seguimiento',
+        effects: [{ key: 'musculares_cortas', magnitude: 0.5, scaling: 'quality', scalingAttr: 'seguimiento' }] },
+      { id: 'med.cuerpo.muscular_profunda', name: 'Medicina muscular avanzada', tier: 'intermedio',
+        desc: 'Lectura fina de la fibra y del parte de carga: las lesiones musculares acortan de verdad su duración.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'seguimiento',
+        requires: { all: ['med.cuerpo.muscular'], any: [] },
+        effects: [{ key: 'musculares_cortas', magnitude: 0.7, scaling: 'quality', scalingAttr: 'seguimiento' }] }
     ]
   });
 

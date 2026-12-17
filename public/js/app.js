@@ -687,10 +687,16 @@
        cubierta, no de la especialidad del segundo. Se re-siembra en cada
        carga del iframe igual que el asistente; no viaja al save. */
     const fitnessCoach = s.staff2 && s.staff2.preparador;
+    /* Empleados F3.7: el nivel del puente murió — lo honesto es la
+       profundidad de la metodología investigada (fisico_equilibrado en la
+       escala familiar 0-5, la misma derivación que alimenta la tarjeta de
+       entrenamiento). Hoy la lectura fina del asesor solo exige la plaza
+       cubierta; el dato queda sembrado honesto para su contrato. */
+    const prepFxTac = window.STAFF && s.staff2 ? (STAFF.fxOf(s.staff2).fisico_equilibrado || 0) : 0;
     st.fitnessCoach = fitnessCoach ? {
       name: fitnessCoach.name || 'Preparador físico',
       role: 'Preparador físico',
-      level: clamp(Number(L.level ? L.level('preparador') : fitnessCoach.level / 2) || 0, 0, 5),
+      level: clamp(Math.round(Math.min(prepFxTac, 1) * 5 * 10) / 10, 0, 5),
       photo: staffPhotoFor(fitnessCoach, 'preparador')
     } : null;
 
@@ -1602,7 +1608,14 @@
           fisioFoto = staffPhotoFor(med, s.staff2.medico ? 'medico' : 'fisioterapeuta');
         }
       }
-      prepNivel = L.level ? L.level('preparador') : 0;
+      /* Empleados F3.7: prepNivel ya no es el nivel del puente (muerto)
+         sino la profundidad de la metodología de cargas en la escala
+         familiar 0-5. Coherencia numérica aprovechada y documentada: la
+         fórmula de la pizarra de alineación (0.7+0.15×prepNivel) compone
+         EXACTAMENTE la gramática nueva del ritmo (0.7 + min(fx,1)×0.75),
+         porque 0.15×5 = 0.75. */
+      const fxmPrep = window.STAFF && s.staff2 ? STAFF.fxOf(s.staff2) : {};
+      prepNivel = Math.round(Math.min(fxmPrep.fisico_equilibrado || 0, 1) * 5 * 10) / 10;
     } catch (e) { /* sin staff */ }
     return {
       club: (teamObj && teamObj.name) || '', crest: ((teamObj && teamObj.short) || (teamObj && teamObj.name) || '?').replace(/[^A-Za-zÁÉÍÓÚÜÑ]/g, '').slice(0, 2).toUpperCase() || '?',
