@@ -23,6 +23,17 @@
      usuario la compare visualmente con la referencia (la semejanza la
      juzga el usuario — prohibido medir diff de píxeles contra el PCF
      original como criterio de aceptación, regla del proyecto).
+   EXTENDIDO F4.1 (2026-12-17): la ficha individual es ahora el modal por
+   pestañas del doc 10 (SIETE — la matriz abreviaba seis). La sección 9b
+   verifica el esqueleto real: roles ARIA tablist/tab/tabpanel con sus
+   ids emparejados, las cinco pestañas sin implementar deshabilitadas
+   (aria-disabled) con tooltip honesto y SIN panel, navegación por
+   teclado con activación automática (las flechas saltan las
+   deshabilitadas, Home/End a los extremos, el foco sobrevive al
+   repintado), la cabecera KPI con estrellas por aprendizaje y sin el
+   «Nivel X/10» legado, el strip de la investigación siempre visible en
+   ambas pestañas, el contenido correcto en cada una y la cancelación
+   armada operativa end-to-end por el strip con reinicio real por UI.
    Uso: node tools/visual/smoke-empleados-grid.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -268,7 +279,9 @@ await page.setViewportSize({ width: 1920, height: 1080 });
 await page.waitForTimeout(500);
 console.log('capturas: empleados-grid-1920.png / empleados-grid-1440.png');
 
-/* ========== 9) el submodal FICHA conserva la superficie viva de F1.3 ========== */
+/* ========== 9) el submodal FICHA conserva la superficie viva de F1.3,
+   ahora dentro del modal por pestañas de F4.1: la investigación activa
+   vive en el strip siempre visible y las barras en la pestaña Resumen ========== */
 await page.locator('.empcard[data-role="secretario"] [data-open="empleado"]').first().click();
 await page.waitForTimeout(900);
 const fichaModal = await page.evaluate(() => ({
@@ -282,9 +295,154 @@ check(fichaModal.modalVisible, '9) el submodal de ficha individual se abre sobre
 check(fichaModal.activo === 1, `9) la investigación viva sigue en la ficha trasplantada: ${fichaModal.activo}`);
 check(fichaModal.attrs >= 3, `9) barras valor/potencial en la ficha: ${fichaModal.attrs}`);
 check(fichaModal.cancelar === 1, '9) cancelación armada disponible en la ficha');
+console.log('9) submodal ficha: investigación viva en el strip, attrs y cancelación trasplantados');
+
+/* ========== 9b) EL MODAL POR PESTAÑAS (F4.1) — esqueleto ARIA, teclado,
+   contenido por pestaña y cancelación armada end-to-end por el strip ========== */
+const esqueleto = await page.evaluate(() => {
+  const tabs = Array.from(document.querySelectorAll('#modal-body .emp__tab'));
+  const vivos = tabs.filter(b => b.getAttribute('aria-disabled') !== 'true');
+  const apagados = tabs.filter(b => b.getAttribute('aria-disabled') === 'true');
+  return {
+    tablist: !!document.querySelector('#modal-body [role="tablist"][aria-label]'),
+    total: tabs.length,
+    vivos: vivos.map(b => b.id),
+    apagados: apagados.map(b => b.id),
+    apagadosConTip: apagados.filter(b => (b.dataset.tip || '').length > 10).length,
+    apagadosSinControls: apagados.filter(b => !b.getAttribute('aria-controls')).length,
+    roles: tabs.every(b => b.getAttribute('role') === 'tab'),
+    seleccion: tabs.filter(b => b.getAttribute('aria-selected') === 'true').map(b => b.id),
+    paneles: Array.from(document.querySelectorAll('#modal-body [role="tabpanel"]')).map(p => ({
+      id: p.id, hidden: p.hidden, by: p.getAttribute('aria-labelledby'),
+      emparejado: !!document.getElementById(p.getAttribute('aria-labelledby')),
+    })),
+    empptyPanels: ['arboles', 'rasgos', 'sinergias', 'historial', 'contrato'].filter(k => document.getElementById('empp-' + k)),
+    stars: (document.querySelector('#modal-body .emp__stars') || {}).textContent || '',
+    starsTip: (document.querySelector('#modal-body .emp__stars') || {}).dataset ? (document.querySelector('#modal-body .emp__stars').dataset.tip || '') : '',
+    nivel: /Nivel/.test((document.querySelector('#modal-body .emp__role') || {}).textContent || ''),
+    specEnCabecera: (document.querySelector('#modal-body .emp__role') || {}).textContent || '',
+  };
+});
+check(esqueleto.tablist, '9b) el tablist existe con rol y aria-label');
+check(esqueleto.total === 7, `9b) la cuenta del doc 10 son SIETE pestañas: ${esqueleto.total}`);
+check(esqueleto.vivos.join(',') === 'empt-resumen,empt-investigacion',
+  `9b) las dos pestañas vivas de F4.1 son Resumen e Investigación activa: ${esqueleto.vivos.join(',')}`);
+check(esqueleto.apagados.length === 5 && esqueleto.apagadosConTip === 5,
+  `9b) cinco pestañas deshabilitadas con tooltip honesto: ${esqueleto.apagados.length} apagadas, ${esqueleto.apagadosConTip} con tip`);
+check(esqueleto.apagadosSinControls === 5, '9b) las deshabilitadas no apuntan a panel inexistente (sin aria-controls)');
+check(esqueleto.empptyPanels.length === 0, `9b) las pestañas en construcción no tienen panel (contenido falso): ${esqueleto.empptyPanels.join(',')}`);
+check(esqueleto.roles, '9b) todos los botones llevan role="tab"');
+check(esqueleto.seleccion.join(',') === 'empt-resumen', `9b) la ficha aterriza en Resumen: ${esqueleto.seleccion.join(',')}`);
+check(esqueleto.paneles.length === 2 && esqueleto.paneles.every(p => p.emparejado),
+  `9b) dos paneles vivos con ids emparejados tab↔tabpanel: ${JSON.stringify(esqueleto.paneles)}`);
+check(esqueleto.paneles.find(p => p.id === 'empp-resumen') && !esqueleto.paneles.find(p => p.id === 'empp-resumen').hidden
+  && esqueleto.paneles.find(p => p.id === 'empp-investigacion').hidden,
+  '9b) Resumen visible e Investigación oculta al aterrizar');
+check(/[★☆]/.test(esqueleto.stars) && esqueleto.stars.replace(/\s/g, '').length === 5,
+  `9b) cabecera KPI con estrellas por aprendizaje: «${esqueleto.stars}»`);
+check(esqueleto.starsTip.length > 10, '9b) el tooltip honesto de las estrellas explica qué reflejan');
+check(!esqueleto.nivel, '9b) el «Nivel X/10» legado congelado salió de la cabecera');
+check(/·/.test(esqueleto.specEnCabecera), `9b) la cabecera nombra puesto y especialidad: «${esqueleto.specEnCabecera.trim()}»`);
+console.log(`9b) esqueleto: 7 pestañas (2 vivas), aria completo, estrellas ${esqueleto.stars}`);
+
+/* contenido correcto en cada pestaña: Resumen lleva la especialidad con
+   efecto y las barras; Investigación el catálogo operativo con la nota
+   de la invariante y los disponibles deshabilitados por la activa */
+const contenido = await page.evaluate(() => ({
+  resumenAttrs: document.querySelectorAll('#empp-resumen .emp__attrbar').length,
+  resumenSpec: document.querySelectorAll('#empp-resumen .emp__spec').length,
+  invNota: (document.querySelector('#empp-investigacion .empinv__note') || {}).textContent || '',
+  invDeshabilitados: Array.from(document.querySelectorAll('#empp-investigacion [data-action^="start-research"]')).filter(b => b.disabled).length,
+  invOperativos: Array.from(document.querySelectorAll('#empp-investigacion [data-action^="start-research"]')).filter(b => !b.disabled).length,
+  stripEnResumen: !!(document.querySelector('.empinv--strip') && document.querySelector('.empinv--strip').offsetParent),
+}));
+check(contenido.resumenAttrs >= 3, `9b) Resumen: barras valor/potencial: ${contenido.resumenAttrs}`);
+check(contenido.resumenSpec === 1, '9b) Resumen: especialidad con efecto');
+check(/una sola investigación/i.test(contenido.invNota), `9b) Investigación: la nota de la invariante nombra la única activa: «${contenido.invNota.slice(0, 60)}…»`);
+check(contenido.invDeshabilitados >= 1 && contenido.invOperativos === 0,
+  `9b) con la activa los disponibles se muestran deshabilitados (planificar sin esconder): ${contenido.invDeshabilitados} deshabilitados, ${contenido.invOperativos} operativos`);
+check(contenido.stripEnResumen, '9b) el strip de la investigación es visible estando en Resumen');
+
+/* navegación por teclado end-to-end: ArrowRight desde Resumen salta la
+   deshabilitada Árboles y aterriza en Investigación con el foco devuelto;
+   el strip sigue visible; End/Left completan el recorrido */
+await page.locator('#empt-resumen').focus();
+await page.keyboard.press('ArrowRight');
+await page.waitForTimeout(650);
+const tec1 = await page.evaluate(() => ({
+  activa: (document.querySelector('.emp__tab.is-on') || {}).id,
+  foco: document.activeElement ? document.activeElement.id : '',
+  sel: document.querySelector('#empt-investigacion') && document.querySelector('#empt-investigacion').getAttribute('aria-selected'),
+  invVisible: !document.querySelector('#empp-investigacion').hidden,
+  resumenOculto: document.querySelector('#empp-resumen').hidden,
+  stripVisible: !!(document.querySelector('.empinv--strip') && document.querySelector('.empinv--strip').offsetParent),
+}));
+check(tec1.activa === 'empt-investigacion' && tec1.sel === 'true',
+  `9b) ArrowRight salta la deshabilitada y activa Investigación: ${tec1.activa} (aria-selected ${tec1.sel})`);
+check(tec1.foco === 'empt-investigacion', `9b) el foco sobrevive al repintado en la pestaña activa: ${tec1.foco}`);
+check(tec1.invVisible && tec1.resumenOculto, '9b) el panel correcto se muestra y el otro se oculta');
+check(tec1.stripVisible, '9b) el strip de la investigación sigue visible en la pestaña Investigación');
+await page.keyboard.press('End');
+await page.waitForTimeout(500);
+const tecEnd = await page.evaluate(() => ({ activa: (document.querySelector('.emp__tab.is-on') || {}).id }));
+check(tecEnd.activa === 'empt-investigacion',
+  `9b) End va a la última pestaña OPERATIVA (las deshabilitadas no cuentan): ${tecEnd.activa}`);
+await page.keyboard.press('ArrowRight');
+await page.waitForTimeout(500);
+const tecWrap = await page.evaluate(() => ({ activa: (document.querySelector('.emp__tab.is-on') || {}).id }));
+check(tecWrap.activa === 'empt-resumen', `9b) el recorrido es circular: ArrowRight al final vuelve a Resumen: ${tecWrap.activa}`);
+await page.keyboard.press('ArrowLeft');
+await page.waitForTimeout(500);
+const tecBack = await page.evaluate(() => ({ activa: (document.querySelector('.emp__tab.is-on') || {}).id, foco: document.activeElement ? document.activeElement.id : '' }));
+check(tecBack.activa === 'empt-investigacion' && tecBack.foco === 'empt-investigacion',
+  `9b) ArrowLeft vuelve a Investigación con foco: ${tecBack.activa}`);
+console.log('9b) teclado: flechas saltan deshabilitadas, activación automática, foco devuelto, recorrido circular');
+
+/* cancelación armada end-to-end POR EL STRIP con la pestaña Investigación
+   activa: el primer clic arma nombrando lo invertido sin cancelar, el
+   segundo ejecuta — research a null, el strip desaparece y los
+   disponibles vuelven operativos. Después se reinicia por UI de verdad
+   (clic en Investigar) y se rehace la cirugía de progreso para que la
+   sección 10 encuentre la investigación viva con lo invertido que su
+   panel de despido necesita. */
+const btnCancelStrip = page.locator('#modal-body .empinv--strip [data-action="cancel-research"][data-arg="secretario"]').first();
+check(await btnCancelStrip.count() === 1, '9b) el strip lleva el botón de cancelar');
+await btnCancelStrip.click();
+await page.waitForTimeout(500);
+const armadoT = await page.evaluate(() => {
+  const b = document.querySelector('.empinv--strip [data-action="cancel-research"][data-arg="secretario"]');
+  return { armed: b && b.classList.contains('is-armed'), txt: b ? b.textContent : '', vivo: !!PCF.league.state.staff2.secretario.research };
+});
+check(armadoT.armed && armadoT.vivo, '9b) el primer clic del strip arma sin cancelar');
+check(/invertidos/.test(armadoT.txt), `9b) el armado nombra lo invertido: «${armadoT.txt}»`);
+await btnCancelStrip.click();
+await page.waitForTimeout(800);
+const trasCancelT = await page.evaluate(() => ({
+  research: PCF.league.state.staff2.secretario.research,
+  strip: document.querySelectorAll('#modal-body .empinv--strip').length,
+  operativos: Array.from(document.querySelectorAll('#empp-investigacion [data-action^="start-research"]')).filter(b => !b.disabled).length,
+  nota: !!document.querySelector('#empp-investigacion .empinv__note'),
+}));
+check(trasCancelT.research === null, '9b) el segundo clic cancela: research a null');
+check(trasCancelT.strip === 0, '9b) el strip desaparece sin investigación activa');
+check(trasCancelT.operativos >= 1 && !trasCancelT.nota,
+  `9b) sin activa los disponibles vuelven operativos y la nota se retira: ${trasCancelT.operativos} operativos`);
+/* reinicio real por UI y cirugía de progreso para la sección 10 */
+await page.locator('#empp-investigacion [data-action="start-research"][data-arg="secretario:sec.mercado.fundamentos"]').first().click();
+await page.waitForTimeout(800);
+const reinicio = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  if (!emp.research) return { ok: false };
+  emp.research.leftWeeks = Math.max(1, emp.research.totalWeeks - 2);
+  emp.research.paid = Math.round(emp.research.weeklyCost * 2 * 10) / 10;
+  return { ok: true, node: emp.research.nodeId, strip: document.querySelectorAll('#modal-body .empinv--strip[data-node="sec.mercado.fundamentos"]').length };
+});
+check(reinicio.ok && reinicio.node === 'sec.mercado.fundamentos', '9b) la investigación se reinicia por UI tras cancelar (ciclo completo)');
+check(reinicio.strip === 1, '9b) el strip vuelve con la investigación reiniciada');
+await page.screenshot({ path: outDir + '/empleados-grid-ficha-tabs.png' });
 await page.keyboard.press('Escape');
 await page.waitForTimeout(700);
-console.log('9) submodal ficha: investigación viva, attrs y cancelación trasplantados');
+console.log('9b) cancelación armada end-to-end por el strip + reinicio real por UI — ciclo completo verificado');
 
 /* ========== 10) DESPEDIR armado: primer clic explica, segundo ejecuta ========== */
 const fireBtn = page.locator('.empcard[data-role="secretario"] [data-action="fire-staff"]').first();

@@ -367,6 +367,9 @@
   const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1 };
   let screenName = null, screenArg = null, screenReturn = null, screenLeaving = null;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
+  /* pestaña activa del modal de empleado (F4.1) — se reinicia al cerrar
+     el modal como la de opciones: cada apertura aterriza en Resumen */
+  let empTab = 'resumen';
   let tacPhase = 'atk';   // fase editada en la pizarra simple: atk (con balón) | def (sin balón)
 
   function matchList(list) {
@@ -2074,37 +2077,97 @@
       <b>${Math.round(a.v)}</b><small>${a.pot}</small></div>`).join('');
   }
 
-  /* Investigación en el árbol de aprendizajes (trasplante intacto de la
-     ficha viva de F1.3 — los cursos del sistema anterior murieron con la
-     migración de F1.2): una sola investigación activa con progreso real,
-     cuota y lo ya pagado, pausa visible por fondos y cancelación armada;
-     sin investigar, los fundamentos disponibles de su rol con el
-     presupuesto REAL del profesional (su afinidad ya modula semanas y
-     coste — nunca números genéricos) y los bloqueados compactos con el
-     requisito que falta, para decidir ANTES de invertir. Los nodos
-     compat del oficio de origen no son formación visible: son su oficio.
-     El puesto sin árbol lo dice honesto en vez de esconder la sección. */
-  function empResearchHtml(roleId, emp) {
+  /* ————— F4.1 · el modal de empleado por pestañas —————
+     La cuenta es la del doc 10 (SIETE pestañas: Resumen, Árboles,
+     Investigación activa, Rasgos y talento, Sinergias, Historial,
+     Contrato) — la matriz §F abreviaba «seis» y el doc 10 es la verdad
+     (reconciliación documentada en PENDIENTE-EMPLEADOS). En F4.1 viven
+     Resumen e Investigación activa; las demás se muestran deshabilitadas
+     (aria-disabled, fuera de la navegación por flechas) con un tooltip
+     honesto que nombra lo que alojarán — esqueleto real sin contenido
+     falso de relleno: las pestañas sin implementar no tienen panel. */
+  const EMP_TABS = [
+    ['resumen', 'Resumen', true],
+    ['arboles', 'Árboles', false],
+    ['investigacion', 'Investigación activa', true],
+    ['rasgos', 'Rasgos y talento', false],
+    ['sinergias', 'Sinergias', false],
+    ['historial', 'Historial', false],
+    ['contrato', 'Contrato', false],
+  ];
+  const EMP_TAB_TIPS = {
+    arboles: 'El visor del árbol de aprendizajes llega en una entrega próxima',
+    rasgos: 'La lectura de rasgos y talento llega en una entrega próxima',
+    sinergias: 'Las sinergias entre profesionales llegan en una entrega próxima',
+    historial: 'El historial cronológico del profesional llega en una entrega próxima',
+    contrato: 'La gestión del contrato llega en una entrega próxima',
+  };
+  /* Cambio de pestaña con repintado del modal y devolución del foco a la
+     pestaña activa cuando la activación vino del teclado (sin el foco la
+     navegación por flechas moriría en el primer repintado). */
+  function empTabGo(k, focus) {
+    const def = EMP_TABS.find(([id]) => id === k);
+    if (!def || !def[2] || empTab === k) return;
+    empTab = k;
+    Sound.click();
+    refresh();
+    swapAnim();
+    if (focus) {
+      const b = document.getElementById('empt-' + k);
+      if (b) b.focus({ preventScroll: true });
+    }
+  }
+
+  /* Strip de la investigación en curso, SIEMPRE visible en la ficha viva
+     cualquiera que sea la pestaña (matriz F4: «investigación siempre
+     visible con cancelar armado»): trasplante del .empinv--active de
+     F1.3 reubicado fuera de los paneles — progreso real, cuota y lo ya
+     pagado, pausa visible por fondos y cancelación armada. La pestaña
+     de investigación no lo duplica: ella es el catálogo operativo. */
+  function empResearchStripHtml(roleId, emp) {
+    if (!window.STAFF || !window.STAFFTREE) return '';
+    const T = window.STAFFTREE;
+    const r = emp.research;
+    if (!r || !T.nodes[r.nodeId]) return '';
+    const n = T.nodes[r.nodeId];
+    const pct = Math.round((r.totalWeeks - r.leftWeeks) / r.totalWeeks * 100);
+    return `<div class="empinv empinv--active empinv--strip" data-node="${r.nodeId}">
+      <div class="empinv__info"><b>${esc(t(n.name))}</b>
+        <span>${t('semana {x} de {y}', { x: r.totalWeeks - r.leftWeeks + 1, y: r.totalWeeks })} · ${mMoney1(r.weeklyCost)}/${t('semana')} · ${t('{n} invertidos', { n: mMoney1(r.paid) })}</span>
+        ${r.pausedByFunds ? `<span class="empinv__paused">${t('pausada por falta de fondos')}</span>` : ''}
+      </div>
+      <div class="empinv__bar"><i style="width:${pct}%"></i></div>
+      <button class="btn btn--ghost empinv__cancel" data-action="cancel-research" data-arg="${roleId}">${t('Cancelar')}</button>
+    </div>`;
+  }
+
+  /* Pestaña INVESTIGACIÓN ACTIVA: el catálogo operativo del árbol
+     (trasplante de la superficie viva de F1.3 — los cursos del sistema
+     anterior murieron con la migración de F1.2): los fundamentos
+     disponibles de su rol con el presupuesto REAL del profesional (su
+     afinidad ya modula semanas y coste — nunca números genéricos) y los
+     bloqueados compactos con el requisito que falta, para decidir ANTES
+     de invertir. Cambio honesto de F4.1 documentado: con una
+     investigación en curso los disponibles YA NO desaparecen — se
+     muestran deshabilitados con la nota de la invariante (una sola
+     activa por profesional), porque planificar la siguiente forma parte
+     de la decisión y esconder el catálogo era lo contrario de «no
+     esconder complejidad» (doc 10). Los nodos compat del oficio de
+     origen no son formación visible: son su oficio. El puesto sin árbol
+     lo dice honesto en vez de esconder la sección. */
+  function empResearchTabHtml(roleId, emp) {
     if (!window.STAFF || !window.STAFFTREE || !L.canStartResearch) return '';
     const T = window.STAFFTREE;
     const coef = L.econCoef ? L.econCoef() : 1;
     const nodos = STAFF.nodesForRole(roleId);
-    let html = `<div class="emp__learn"><div class="emp__learnt">${t('Investigación')}</div>`;
-    const r = emp.research;
-    if (r && T.nodes[r.nodeId]) {
-      const n = T.nodes[r.nodeId];
-      const pct = Math.round((r.totalWeeks - r.leftWeeks) / r.totalWeeks * 100);
-      html += `<div class="empinv empinv--active" data-node="${r.nodeId}">
-        <div class="empinv__info"><b>${esc(t(n.name))}</b>
-          <span>${t('semana {x} de {y}', { x: r.totalWeeks - r.leftWeeks + 1, y: r.totalWeeks })} · ${mMoney1(r.weeklyCost)}/${t('semana')} · ${t('{n} invertidos', { n: mMoney1(r.paid) })}</span>
-          ${r.pausedByFunds ? `<span class="empinv__paused">${t('pausada por falta de fondos')}</span>` : ''}
-        </div>
-        <div class="empinv__bar"><i style="width:${pct}%"></i></div>
-        <button class="btn btn--ghost empinv__cancel" data-action="cancel-research" data-arg="${roleId}">${t('Cancelar')}</button>
-      </div>`;
-    } else if (!nodos.length) {
+    let html = '<div class="emp__learn">';
+    const activa = emp.research && T.nodes[emp.research.nodeId];
+    if (!nodos.length) {
       html += `<div class="empinv__empty">${t('sin plan de formación en este puesto')}</div>`;
     } else {
+      if (activa) {
+        html += `<div class="empinv__note">${t('Una sola investigación activa por profesional — termina o cancela la actual para empezar otra.')}</div>`;
+      }
       const avail = [], blocked = [];
       nodos.forEach(n => {
         const st = STAFF.stateOf(emp, n.id);
@@ -2600,15 +2663,25 @@
       };
     },
 
-    /* La ficha individual del empleado (submodal de la rejilla): la ficha
-       viva trasplantada de F1.3 — desarrollo completo del profesional con
-       sus características valor/potencial, la investigación del árbol con
-       iniciar/cancelar, la renovación con su vista previa determinista y
-       el despido con confirmación explicada. El visor de árboles en
-       diagrama y las seis pestañas del doc 10 son trabajo de F4: esta
-       superficie NO se rehace aquí, se conserva la que rinde. Los
-       data-arg de las acciones son el ROL (la ranura del staffdef), no el
-       id personal — regla permanente de la línea. */
+    /* La ficha individual del empleado (submodal de la rejilla), POR
+       PESTAÑAS desde F4.1 — la cuenta del doc 10 es SIETE (la matriz §F
+       abreviaba «seis»): Resumen e Investigación activa viven ya con el
+       contenido real trasplantado; las demás se muestran deshabilitadas
+       con tooltip honesto hasta su tanda, sin contenido falso. Estructura:
+       · cabecera KPI siempre visible: puesto, nombre, especialidad,
+         estrellas actuales por aprendizaje (visualización documentada,
+         nunca mecánica — el «Nivel X/10» legado congelado sale de la
+         superficie: solo vive en el save para auditoría de migración, §E)
+         y estado de contrato con sus avisos;
+       · strip de la investigación en curso siempre visible con cancelar
+         armado (matriz F4), fuera de los paneles;
+       · pestañas con roles ARIA y navegación por teclado (flechas,
+         Home/End, activación automática, foco devuelto tras el repintado);
+       · renovación y despido FUERA de las pestañas: son operaciones del
+         ciclo de vida del profesional, no contenido de una sección — la
+         pestaña Contrato de F4.3 reorganizará esta zona;
+       · los data-arg de las acciones son el ROL (la ranura del staffdef),
+         no el id personal — regla permanente de la línea. */
     empleado(roleId) {
       const s = S();
       const ROLES = window.STAFFDEF ? STAFFDEF.ROLES : {};
@@ -2621,6 +2694,7 @@
       const sev = STAFF.severance(emp);
       const rinfo = L.staffRenewalInfo ? L.staffRenewalInfo(roleId) : null;
       const moneyDelta = n => (n >= 0 ? '+' : '-') + mMoney1(Math.abs(n));
+      const stars = empTreeStars(emp);
       const renewHtml = rinfo && rinfo.lastYear ? `<div class="emp__renew${rinfo.noRenew ? ' emp__renew--off' : ''}">
         <div class="emp__renewinfo"><span class="emp__renewtag">${t('Último año')}</span>
           ${rinfo.noRenew
@@ -2632,19 +2706,29 @@
           <button class="btn btn--ghost btn--small${rinfo.noRenew ? ' is-on' : ''}" data-action="toggle-norenew-staff" data-arg="${roleId}" aria-pressed="${rinfo.noRenew ? 'true' : 'false'}">${t('No renovar')}</button>
         </div>
       </div>` : '';
+      const tabsHtml = `<div class="emp__tabs" role="tablist" aria-label="${esc(t('Secciones de la ficha del empleado'))}">${EMP_TABS.map(([k, label, ready]) =>
+        `<button class="emp__tab${empTab === k ? ' is-on' : ''}" role="tab" id="empt-${k}" aria-selected="${empTab === k}"${ready ? ` aria-controls="empp-${k}" data-action="emp-tab" data-arg="${k}"` : ` aria-disabled="true" data-tip="${esc(t(EMP_TAB_TIPS[k]))}"`}>${t(label)}</button>`).join('')}</div>`;
+      const resumenPanel = `<div class="emp__panel" role="tabpanel" id="empp-resumen" aria-labelledby="empt-resumen"${empTab === 'resumen' ? '' : ' hidden'}>
+        ${spec ? `<div class="emp__spec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
+        <div class="emp__attrs">${empAttrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>
+      </div>`;
+      const invPanel = `<div class="emp__panel" role="tabpanel" id="empp-investigacion" aria-labelledby="empt-investigacion"${empTab === 'investigacion' ? '' : ' hidden'}>
+        ${empResearchTabHtml(roleId, emp)}
+      </div>`;
       return {
         tag: t('Empleado'), title: `${t(def.name)} · ${emp.name}`,
         html: `<div class="emp">
           <div class="emp__head"><span class="emp__avatar">${G.portrait({ look: emp.look, photo: staffPhotoFor(emp, roleId) })}</span>
             <div class="emp__id"><div class="emp__name">${esc(emp.name)}</div>
-              <div class="emp__role">${esc(t(def.name))} · ${t('Nivel')} <b>${emp.level}</b>/10</div>
+              <div class="emp__role">${esc(t(def.name))}${spec ? ` · ${esc(t(spec.name))}` : ''}</div>
               <div class="emp__meta">${emp.age} ${t('años')} · ${mMoney(emp.salary)}/${t('año')} · ${t('contrato')} ${emp.contractYears} ${t('años')}</div>
             </div>
+            <span class="emp__stars" data-tip="${esc(t('Las estrellas reflejan el aprendizaje acumulado en el árbol de su puesto'))}">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span>
             ${yearsLeft <= 5 ? `<span class="emp__retire${yearsLeft <= 2 ? ' emp__retire--soon' : ''}">${t(yearsLeft <= 1 ? 'se jubila al final de la próxima temporada' : 'se jubila en {n} temporadas', { n: yearsLeft })}</span>` : ''}
           </div>
-          ${spec ? `<div class="emp__spec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
-          <div class="emp__attrs">${empAttrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>
-          ${empResearchHtml(roleId, emp)}
+          ${empResearchStripHtml(roleId, emp)}
+          ${tabsHtml}
+          <div class="emp__panels">${resumenPanel}${invPanel}</div>
           ${renewHtml}
           <div class="emp__foot">
             <button class="btn btn--danger" data-action="fire-staff" data-arg="${roleId}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')} · ${mMoney(sev)}</button>
@@ -3798,6 +3882,9 @@
        abre siempre en Pantalla; solo el acceso directo de idioma del launcher
        abre en Idioma (la fija tras este reset). */
     optTab = 'pantalla';
+    /* la pestaña de la ficha de empleado tampoco persiste entre aperturas:
+       cada ficha aterriza en Resumen (F4.1) */
+    empTab = 'resumen';
     renderAll();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
     if (SET.get('transitions')) {
@@ -4103,6 +4190,10 @@
       refresh();
     },
     'opt-tab'(k) { optTab = k; Sound.click(); refresh(); swapAnim(); },
+    /* Pestaña del modal de empleado (F4.1): la activación por clic y la
+       del teclado comparten el mismo camino — la guarda de empTabGo
+       rechaza las deshabilitadas aunque el markup cambiara. */
+    'emp-tab'(k) { empTabGo(k, false); },
     /* ---------- táctica simple: todo escribe el modelo vivo tactics.pro ---------- */
     'tac-phase'(k) { tacPhase = k; Sound.click(); refresh(); },
     'pro-plan'(i) {
@@ -4648,7 +4739,25 @@
       const modalOpen = !$('#modal').hidden;
       if (e.key === 'Escape' && modalOpen) { e.preventDefault(); closeModal(); return; }
       if (e.key === 'Escape' && screenOpen()) { e.preventDefault(); closeScreen(); return; }
-
+      /* Navegación por teclado del tablist de la ficha de empleado (F4.1,
+         patrón WAI-ARIA de activación automática): las flechas recorren
+         las pestañas OPERATIVAS saltando las deshabilitadas, Home/End van
+         a los extremos y la pestaña se activa al recibir el foco — no es
+         improvisación añadida al modal, es el comportamiento que el rol
+         tablist exige para ser accesible de verdad. */
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') {
+        const tabEl = e.target && e.target.closest ? e.target.closest('.emp__tabs [role="tab"]') : null;
+        if (tabEl) {
+          e.preventDefault();
+          const vivos = EMP_TABS.filter(x => x[2]).map(x => x[0]);
+          let i = vivos.indexOf(empTab);
+          if (e.key === 'Home') i = 0;
+          else if (e.key === 'End') i = vivos.length - 1;
+          else i = (i + (e.key === 'ArrowRight' ? 1 : -1) + vivos.length) % vivos.length;
+          if (vivos[i] !== empTab) empTabGo(vivos[i], true);
+          return;
+        }
+      }
     });
   }
 

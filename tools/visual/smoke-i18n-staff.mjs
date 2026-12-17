@@ -95,6 +95,19 @@
    analista con attr determinista y las CUATRO fichas ejercitan la
    entrada de su cadena traducida: ya no queda ninguna plaza viva con
    consumidor cuya ficha diga «sin plan de formación».
+   ADAPTADO F4.1 (2026-12-17): la ficha individual es el modal por pestañas
+   del doc 10 — el texto visible lo reparten Resumen (características,
+   especialidad, efecto) e Investigación activa (catálogo, presupuestos,
+   chips de aprendizajes) y el recorrido lee las DOS de verdad con el clic
+   honesto en la pestaña, como el usuario. El strip de la investigación es
+   siempre visible y no depende de pestaña. El lote suma las 12 claves
+   nuevas (etiquetas de pestañas — «Historial» y «Contrato» reutilizan
+   filas ya inventariadas por misma acepción exacta —, el aria-label del
+   tablist, los cinco tooltips honestos de las en construcción y la nota
+   de la invariante) y el secretario ejerce positivos vivos de la tira de
+   pestañas y la nota traducidos. OJO: el comentario viejo de «con una
+   activa la ficha muestra SOLO la activa» quedó enterrado — ahora el
+   catálogo se muestra siempre con los disponibles deshabilitados.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -628,6 +641,20 @@ const LOTE = [
   'El adversario se estudia partido a partido en vídeo: el informe de debilidades afina la valoración previa del rival.',
   'Desmontar el sistema del adversario es el oficio: el informe de debilidades afina mucho más la valoración previa.',
   'El informe integral del adversario llega completo antes de cada partido: la valoración previa roza la exactitud que el estudio permite.',
+  // ----- Empleados F4.1: el modal de empleado por pestañas -----
+  // etiquetas de las pestañas («Historial» y «Contrato» reutilizan filas
+  // inventariadas fuera del lote por misma acepción exacta — no se duplican)
+  // y el aria-label del tablist
+  'Resumen', 'Árboles', 'Investigación activa', 'Rasgos y talento', 'Sinergias',
+  'Secciones de la ficha del empleado',
+  // tooltips honestos de las cinco pestañas en construcción
+  'El visor del árbol de aprendizajes llega en una entrega próxima',
+  'La lectura de rasgos y talento llega en una entrega próxima',
+  'Las sinergias entre profesionales llegan en una entrega próxima',
+  'El historial cronológico del profesional llega en una entrega próxima',
+  'La gestión del contrato llega en una entrega próxima',
+  // la nota de la invariante en la pestaña Investigación activa
+  'Una sola investigación activa por profesional — termina o cancela la actual para empezar otra.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -999,6 +1026,7 @@ const FRAG = {
     nodoFin: 'Ordinamento del bilancio', descFin: 'voci di spesa',
     nodoIns: 'Gestione dei progetti', descIns: 'voce per voce',
     nodoAna: 'Videoanalisi delle partite', descAna: 'partita per partita',
+    tabResumen: 'Riepilogo', tabInv: 'Ricerca attiva', notaInv: 'una sola ricerca attiva',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -1033,6 +1061,7 @@ const FRAG = {
     nodoFin: 'Ordonnancement du budget', descFin: 'postes de dépense',
     nodoIns: 'Gestion de projets', descIns: 'poste par poste',
     nodoAna: 'Vidéoanalyse des matches', descAna: 'match par match',
+    tabResumen: 'Résumé', tabInv: 'Recherche active', notaInv: 'une seule recherche active',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -1067,6 +1096,7 @@ const FRAG = {
     nodoFin: 'Ordnung des Budgets', descFin: 'Ausgabenposten',
     nodoIns: 'Projektmanagement', descIns: 'Posten für Posten',
     nodoAna: 'Videoanalyse der Spiele', descAna: 'Spiel für Spiel',
+    tabResumen: 'Übersicht', tabInv: 'Aktive Forschung', notaInv: 'nur eine aktive forschung',
   },
 };
 
@@ -1111,22 +1141,42 @@ for (const lang of ['it', 'fr', 'de']) {
   /* las FICHAS INDIVIDUALES ejercitan lo suyo, abiertas de verdad desde la
      rejilla — la complejidad no se esconde (doc 10): cada submodal se lee
      en el idioma con sus características, especialidades y descripciones */
+  /* F4.1: la ficha es el modal por pestañas — el texto visible lo reparten
+     Resumen (características, especialidad con efecto) e Investigación
+     activa (nodos, presupuestos, chips). El recorrido lee las dos de
+     verdad con el clic honesto en la pestaña, como haría el usuario. */
+  const leerFichaCompleta = async () => {
+    let txtF = await textoModal();
+    const tabInvBtn = page.locator('#modal-body #empt-investigacion');
+    if (await tabInvBtn.count()) {
+      await tabInvBtn.first().click();
+      await page.waitForTimeout(500);
+      txtF += '\n' + await textoModal();
+    }
+    return txtF;
+  };
   const enFicha = async (role, pares, etiqueta) => {
     await abrirFicha(role);
-    const txtF = await textoModal();
+    const txtF = await leerFichaCompleta();
     for (const [frag2, que] of pares) {
       check(visibleIncludes(txtF, frag2), `${lang}/ficha-${etiqueta}: no se ve ${que} «${frag2}»`);
     }
     check(!/\{(name|role|n|y|course|node|x|lista)\}/.test(txtF), `${lang}/ficha-${etiqueta}: huecos sin rellenar visibles`);
     await cerrarSubmodal();
   };
-  /* secretario: la activa con lo invertido — con una investigación en curso
-     la ficha muestra SOLO la activa (verdad de la superficie desde F1.3):
-     los disponibles con botón Investigar y presupuesto se ejercitan en la
-     ficha del fisio, que no tiene activa */
+  /* secretario: la activa con lo invertido en el strip siempre visible, el
+     chip del aprendizaje en la pestaña Investigación y los positivos F4.1
+     de la tira de pestañas — las dos vivas y la nota de la invariante en
+     el idioma. Los disponibles con botón Investigar operativo y
+     presupuesto se ejercitan en la ficha del fisio, que no tiene activa
+     (los del secretario se muestran deshabilitados por la invariante:
+     planificar sin esconder, verdad de la superficie desde F4.1) */
   await enFicha('secretario', [
     [frag.invertidos, 'los invertidos de la activa'],
     [frag.nodoContratos, 'el chip del aprendizaje de la rama nueva'],
+    [frag.tabResumen, 'la pestaña Resumen'],
+    [frag.tabInv, 'la pestaña Investigación activa'],
+    [frag.notaInv, 'la nota de la invariante'],
   ], 'secretario');
   /* médico (F3.7): el homónimo clínico en las barras y el ÁRBOL PROPIO
      vivo — la entrada de organización del cuerpo médico con su descripción
@@ -1154,7 +1204,7 @@ for (const lang of ['it', 'fr', 'de']) {
      muestra las ramas propias del fisio (la compartición honesta también
      en el idioma) */
   await abrirFicha('rehabilitador');
-  const txtRehab = await textoModal();
+  const txtRehab = await leerFichaCompleta();
   check(visibleIncludes(txtRehab, frag.rehabAttr), `${lang}/ficha-rehab: no se ve la característica «${frag.rehabAttr}»`);
   check(visibleIncludes(txtRehab, frag.nodoRehab), `${lang}/ficha-rehab: no se ve el nodo de la rama compartida «${frag.nodoRehab}»`);
   check(visibleIncludes(txtRehab, frag.descRehab), `${lang}/ficha-rehab: no se ve la descripción del nodo «${frag.descRehab}»`);

@@ -994,8 +994,8 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   diagnóstico, recaídas o readaptación exigen mecánica nueva honesta (F6)
   antes de colgar nodos de ellas.
 - **F3.8 LOS ÁRBOLES REALES DE DIRECCIÓN DEPORTIVA, ECONOMÍA, INSTALACIONES
-  Y ANÁLISIS DE RIVALES** — commit de esta misma tanda (el hash se anota
-  al abrir la siguiente sesión). Con ella **F3 queda cerrada**: todos los roles vivos
+  Y ANÁLISIS DE RIVALES** — commit `1697322` (anotado al abrir la sesión
+  de F4.1). Con ella **F3 queda cerrada**: todos los roles vivos
   con consumidor cableado tienen árbol real. Regla de oro intacta — ningún
   nodo sin consumidor real localizado, y una sola rama por plaza como
   inventario honesto de lo que rinde hoy (el rehabilitador ya era el
@@ -1118,9 +1118,100 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   `director_general`, `administracion`, `comunicacion`, `prensa`,
   `marketing`, `comercial`, `analista_mercado`) siguen sin árbol porque
   no son plazas vivas del juego — su destino es la limpieza final de F7.
-- **Sigue:** F4 — modal de empleado de seis pestañas + comparador. F3
-  queda cerrada entera: todos los roles vivos con consumidor cableado
-  tienen su árbol real. Detalle en `.devin/next_prompt.txt`.
+- **F4.1 EL MODAL DE EMPLEADO POR PESTAÑAS — esqueleto real, cabecera
+  KPI y las pestañas Resumen e Investigación activa vivas** — commit
+  `pendiente` (el hash se anota al abrir la siguiente sesión). Primera
+  tanda de F4, ejecutada vertical.
+  **LA CUENTA DE PESTAÑAS, reconciliada y documentada:** el doc 10
+  (`docs/sistema empleados/10-INTERFAZ-Y-EXPERIENCIA.md`) lista SIETE
+  pestañas — Resumen, Árboles, Investigación activa, Rasgos y talento,
+  Sinergias, Historial, Contrato — y la matriz §F de este documento
+  abreviaba «seis». Manda el doc 10: la ficha monta las siete, y la
+  matriz queda corregida en su fila F4. En F4.1 viven DOS con contenido
+  real trasplantado (Resumen e Investigación activa); las otras cinco se
+  muestran deshabilitadas (`aria-disabled`, fuera del recorrido por
+  flechas) con tooltip honesto que nombra lo que alojarán y SIN panel —
+  esqueleto real, jamás contenido falso de relleno. Decisión de
+  accesibilidad documentada: las deshabilitadas siguen enfocables para
+  que el tooltip sea descubrible también por teclado, y el recorrido de
+  flechas/Home/End salta solo por las operativas (patrón WAI-ARIA de
+  activación automática con el foco devuelto tras el repintado).
+  **EL TROCEADO DE F4 (vertical, una pieza completa por tanda):**
+  F4.1 esqueleto + cabecera KPI + strip + Resumen/Investigación (esta);
+  F4.2 pestaña Árboles con el visor de diagrama (zoom/scroll interno,
+  estados de nodo, filtros, advertencias antes de invertir); F4.3 Rasgos
+  y talento (sin puntuación universal, doc 10) + Sinergias en estado
+  honesto vacío documentado (la mecánica no existe — ver doc 04 — y la
+  pestaña lo dirá sin decoración) + Historial cronológico real + la
+  reorganización de la zona Contrato; F4.4 el comparador
+  titular↔candidato/empleado del mismo puesto.
+  **LO QUE SE MONTÓ.** Cabecera KPI siempre visible: avatar, nombre,
+  puesto, especialidad, edad/sueldo/años de contrato, las ESTRELLAS
+  derivadas del aprendizaje del árbol (visualización documentada ya
+  presente en la rejilla — nunca mecánica) y el aviso de jubilación; el
+  «Nivel X/10» legado congelado SALE de la superficie (solo vive en el
+  save para auditoría de migración, §E). El strip de la investigación en
+  curso queda SIEMPRE VISIBLE fuera de las pestañas (matriz F4) con
+  nodo, semana real, coste semanal, pagado, pausa por fondos, barra y
+  cancelación armada. Resumen trasplanta especialidad con efecto y
+  barras valor/potencial; Investigación activa trasplanta el catálogo
+  operativo entero y AÑADE la nota de la invariante («una sola
+  investigación activa por profesional — termina o cancela la actual
+  para empezar otra») — cambio de superficie honesto: con una activa los
+  disponibles ya no se esconden, se muestran deshabilitados para
+  planificar (antes la ficha mostraba solo la activa). Renovar/despedir
+  quedan fuera de las pestañas por ser operaciones del ciclo de vida; la
+  pestaña Contrato de F4.3 reorganizará esa zona.
+  **HARNESS adaptados a la verdad nueva, documentado en cada cabecera:**
+  `smoke-empleados-grid.mjs` suma la sección 9b permanente (esqueleto
+  ARIA con ids emparejados, siete pestañas con dos vivas y cinco
+  `aria-disabled` con tip y sin panel, teclado end-to-end con foco
+  devuelto y recorrido circular saltando deshabilitadas, contenido
+  correcto por pestaña, strip visible en ambas, cancelación armada
+  end-to-end por el strip con reinicio real por UI); `smoke-staff-tree.mjs`
+  activa la pestaña Investigación con el helper `tabInv()` antes de
+  ejercitar el catálogo (los clics en Investigar y las lecturas innerText
+  la necesitan visible; las sondas querySelector alcanzan el DOM entero
+  y no se tocan); `smoke-i18n-staff.mjs` lee las dos pestañas de verdad
+  y suma las 12 claves nuevas al lote (636 totales — «Historial» y
+  «Contrato» reutilizan filas ya inventariadas por misma acepción
+  exacta); `smoke-staff.mjs` no necesitó cambios (la superficie que
+  ejercita vive en Resumen, la pestaña por defecto).
+  **VERIFICACIÓN:** `npm test` 135/135; build verde;
+  `smoke-empleados-grid` TODO VERDE (9b incluida); `smoke-staff` OK;
+  `smoke-staff-tree` OK entero (A-R, las secciones de ficha adaptadas);
+  `smoke-i18n-staff` VERDE — 636 claves del lote ×7 idiomas sin
+  fallback, recorrido it/fr/de con la lectura por pestañas;
+  `smoke-carrera` PASS 30/30; `smoke-alineacion-ds` 82/82 PASS
+  (obligatorio al tocar app.js — lanza con `SMOKE_URL`, no argv).
+  **CIRUGÍA del commit:** `public/js/app.js` y `public/css/styles.css`
+  están MIXTOS con la línea ajena de entrenamiento posicional
+  fino/táctica — el índice se construyó con `artifacts/f41_stage_mixtos.py`
+  (conservado como evidencia; artifacts/ está gitignored): HEAD + solo
+  los nueve hunks propios de app.js (declaración de empTab, el bloque
+  F4.1 de helpers que sustituye a empResearchHtml, la reescritura de
+  SECTIONS.empleado en tres hunks, la estrella de cabecera, el reset en
+  closeModal, la acción emp-tab y la navegación por teclado) y el hunk
+  propio de styles.css (el bloque .emp__tabs/.emp__panel/.empinv--strip/
+  .emp__stars). El mini-aplicador exige contexto exacto de HEAD, node
+  --check valida el resultado y el barrido anti-mezcla (POSITION_FINE,
+  targetFine, fineTarget, positionTrainingEstimate,
+  setPositionTrainingPause, stopPositionTraining, flagEmoji,
+  reconversion, contextmenu, user-select, natCanon) sale vacío. Los
+  hunks ajenos identificados y dejados fuera: la canonización de
+  nacionalidades de los packs, el user-select/contextmenu anti-edición,
+  los positionTraining* y la retirada de L.save() redundantes del plan
+  pro. Staging normal del resto: `i18n.js`, los tres harnesses y este
+  documento.
+  **Quedó fuera y por qué:** el visor de diagrama (F4.2), las pestañas
+  Rasgos/Sinergias/Historial/Contrato (F4.3) y el comparador (F4.4) son
+  sus tandas del troceado; tabindex roving explícito no se implementó —
+  las dos operativas quedan ambas en el orden de tabulación y el
+  recorrido de flechas es el patrón exigido, comportamiento verificado
+  end-to-end en 9b.
+- **Sigue:** F4.2 — la pestaña Árboles con el visor de diagrama del
+  árbol de aprendizajes (zoom/scroll interno, estados de nodo, filtros,
+  advertencias antes de invertir). Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,
@@ -1968,13 +2059,19 @@ consumidores — nunca un árbol sin cablear.
   huérfanos de C-ANX/medico). `nodeMigrations` para reescribir nodos compat de
   saves ya migrados. Diferenciación real de porteros/juveniles o fusión
   documentada — prohibido renombrado.
-- **F4 — Modal de empleado de seis pestañas + comparador**: cabecera KPI;
-  resumen por rama; árboles con visor de diagrama (zoom/scroll interno,
-  estados de nodo, filtros, advertencias previas a invertir); investigación
-  siempre visible con cancelar armado; talento sin puntuación universal;
-  sinergias (estado honesto aunque esté vacío); historial cronológico real.
-  Comparador titular↔candidato/empleado del mismo puesto. Patrón
-  modal-analyst/modal-training (accesibilidad incluida).
+- **F4 — Modal de empleado por pestañas + comparador**: la cuenta real es
+  la del doc 10 — SIETE pestañas (Resumen, Árboles, Investigación activa,
+  Rasgos y talento, Sinergias, Historial, Contrato), no seis — reconciliado
+  y documentado en la entrada F4.1; esta fila quedó corregida entonces.
+  Cabecera KPI; resumen por rama; árboles con visor de diagrama (zoom/scroll
+  interno, estados de nodo, filtros, advertencias previas a invertir);
+  investigación siempre visible con cancelar armado; talento sin puntuación
+  universal; sinergias (estado honesto aunque esté vacío); historial
+  cronológico real. Comparador titular↔candidato/empleado del mismo puesto.
+  Patrón modal-analyst/modal-training (accesibilidad incluida). Troceado
+  vertical vigente: F4.1 esqueleto+cabecera+Resumen/Investigación
+  (commiteada), F4.2 visor de Árboles, F4.3 Rasgos+Sinergias+Historial+
+  Contrato, F4.4 comparador.
 - **F5 — Puestos nuevos con mecánica ya existente**: los cinco entrenadores
   técnicos (consumidor: categorías PA/EN/FE/AG/TI con cap compartido y
   decisiones diferenciadas por puesto), psicólogo (moral real acotada),

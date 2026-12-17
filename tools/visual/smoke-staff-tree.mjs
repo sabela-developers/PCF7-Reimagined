@@ -150,6 +150,18 @@ await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
 await page.waitForTimeout(1200);
 
 /* ---------- utilidades ---------- */
+/* F4.1: la ficha es el modal por pestañas — la superficie operativa de
+   investigación (botones Investigar, catálogo de nodos) vive en la
+   pestaña INVESTIGACIÓN ACTIVA y el harness la activa de verdad como
+   haría el usuario antes de ejercitarla. El strip de la investigación
+   en curso y su cancelación armada son siempre visibles y no lo
+   necesitan. Adaptación documentada: los textos leídos con innerText
+   exigen la pestaña visible; las sondas por querySelector alcanzan el
+   DOM entero y no se tocan. */
+const tabInv = async () => {
+  const b = page.locator('#modal-body #empt-investigacion');
+  if (await b.count()) { await b.click(); await page.waitForTimeout(500); }
+};
 /* F2: empleados es pantalla-rejilla; la superficie de investigación vive en
    el submodal de la ficha individual — la apertura de trabajo es pantalla +
    ficha del secretario (el empleado de casi todas las cirugías del harness) */
@@ -170,6 +182,7 @@ const abrirEmpleados = async () => {
   await page.waitForTimeout(900);
   await page.locator('.empcard[data-role="secretario"] [data-open="empleado"]').first().click();
   await page.waitForTimeout(700);
+  await tabInv();
 };
 /* Avanza la simulación real hasta completar UNA jornada de liga (las cuotas
    de investigación se cobran en trainWeek, que solo corre en jornada de
@@ -1521,6 +1534,7 @@ await page.locator('[data-open="empleados"]:visible').first().click();
 await page.waitForTimeout(900);
 await page.locator('.empcard[data-role="oj_nacional"] [data-open="empleado"]').first().click();
 await page.waitForTimeout(700);
+await tabInv();
 const uiOjeo = await page.evaluate(() => {
   const body = document.querySelector('#modal-body');
   if (!body) return null;
@@ -1898,6 +1912,7 @@ await page.locator('[data-open="empleados"]:visible').first().click();
 await page.waitForTimeout(900);
 await page.locator('.empcard[data-role="rehabilitador"] [data-open="empleado"]').first().click();
 await page.waitForTimeout(700);
+await tabInv();
 const uiRehab = await page.evaluate(() => {
   const body = document.querySelector('#modal-body');
   if (!body) return null;
@@ -2444,6 +2459,7 @@ await page.locator('[data-open="empleados"]:visible').first().click();
 await page.waitForTimeout(900);
 await page.locator('.empcard[data-role="porteros"] [data-open="empleado"]').first().click();
 await page.waitForTimeout(700);
+await tabInv();
 const uiPor = await page.evaluate(() => {
   const body = document.querySelector('#modal-body');
   if (!body) return null;
@@ -2949,6 +2965,7 @@ const fichaTxt = async (rol) => {
   check(await card.count() === 1, `O0b) no existe la tarjeta de ${rol} en la rejilla`);
   await card.click();
   await page.waitForTimeout(700);
+  await tabInv();
   const txt = await page.evaluate(() => {
     const body = document.querySelector('#modal-body');
     return body ? body.innerText : '';
@@ -4195,6 +4212,7 @@ for (const [rol, [nombre, nid]] of Object.entries(FICHA_R)) {
   check(txt.indexOf('sin plan de formación') < 0, `R0) la ficha de ${rol} sigue diciendo «sin plan de formación» — el árbol no llegó a la superficie`);
   await page.locator(`.empcard[data-role="${rol}"] [data-open="empleado"]`).first().click();
   await page.waitForTimeout(700);
+  await tabInv();
   const btn = page.locator(`#modal-body [data-action="start-research"][data-arg="${rol}:${nid}"]`).first();
   const cuenta = await btn.count();
   const habilitado = cuenta ? !(await btn.evaluate(el => el.disabled).catch(() => true)) : false;
@@ -4212,6 +4230,7 @@ console.log('R0) las cuatro fichas muestran su árbol investigable con el botón
    la contribución VIVA de la pieza investigada */
 await page.locator(`.empcard[data-role="director"] [data-open="empleado"]`).first().click();
 await page.waitForTimeout(700);
+await tabInv();
 await page.locator('#modal-body [data-action="start-research"][data-arg="director:dir.mercado.negociacion"]').first().click();
 await page.waitForTimeout(900);
 const r1ini = await page.evaluate(() => {

@@ -6014,6 +6014,30 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 .empinv__chip{font:700 10px var(--font-sport);color:#9fd8a8;border:1px solid rgba(120,200,140,.4);
  border-radius:20px;padding:2px 9px;background:rgba(10,40,20,.3)}
 .empinv__chip::before{content:"✓";margin-right:4px}
+
+/* ---------------- EMPLEADOS · ficha por pestañas (F4.1, 2026-12-17) ----------------
+   El tablist de la ficha individual copia la gramática de .opt-tabs del
+   modal de opciones a la escala compacta de la ficha: pestaña activa en
+   oro, deshabilitada atenuada con el tooltip honesto de su contenido
+   futuro (aria-disabled — sigue enfocable para descubrir el porqué),
+   foco visible siempre. Los paneles viven todos en el DOM y el inactivo
+   se oculta por [hidden]: la consulta completa no se recorta (doc 10). */
+.emp__tabs{display:flex;flex-wrap:wrap;gap:3px;margin:9px 0 0;border-bottom:2px solid rgba(var(--th9-rgb)/.45)}
+.emp__tab{position:relative;padding:6px 10px 5px;border:1px solid rgba(var(--th9-rgb)/.35);border-bottom:0;
+ border-radius:8px 8px 0 0;background:linear-gradient(180deg,rgb(var(--th2-rgb)),rgb(var(--th1-rgb)));
+ color:rgb(var(--th4-rgb));font:700 10.5px var(--font-sport);letter-spacing:.07em;text-transform:uppercase;
+ cursor:pointer;transition:color .15s,background .15s}
+.emp__tab:hover{color:#fff}
+.emp__tab.is-on{color:var(--ink);background:linear-gradient(180deg,#fef08a,var(--gold-d));
+ border-color:var(--gold);box-shadow:0 -4px 12px rgba(253,224,71,.22)}
+.emp__tab[aria-disabled="true"]{opacity:.42;cursor:default}
+.emp__tab[aria-disabled="true"]:hover{color:rgb(var(--th4-rgb))}
+.emp__tab:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.emp__panels{padding:7px 0 1px}
+.emp__panel[hidden]{display:none}
+.empinv--strip{margin:8px 0 2px}
+.empinv__note{font:600 10px var(--font-tech);color:#c9a45c;font-style:italic;padding:2px 0 4px}
+.emp__stars{flex:none;font-size:13px;letter-spacing:.08em;color:#ffd76a;text-shadow:0 0 7px rgba(255,215,106,.35);cursor:default}
 .staff-card.is-vacant{opacity:.55;filter:grayscale(.6)}
 
 /* Selector de planes tácticos A/B/C en la cabecera de tácticas */
