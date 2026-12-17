@@ -591,6 +591,17 @@
     return rep;
   }
 
+  /* Versión de la migración del árbol. v1: la traducción inicial de F1.
+     v2 (F3.4): la reescritura de anclas de la fusión effect-neutral del
+     entrenador de porteros — los saves ya migrados con v1 recorren de nuevo
+     la migración para que la NORMALIZACIÓN reescriba sus
+     `legacy.porteros.<spec>` muertos a los nodos fusionados vivos; la
+     traducción por persona se salta sola por idempotencia (la escalera de
+     nivel es reconocimiento del momento de la traducción, nunca retroactiva
+     — precedente vigente desde F3.2: los árboles nuevos no regalan
+     profundidad a profesionales ya traducidos). */
+  const TREE_MIGRATION_VERSION = 2;
+
   /* Migración global idempotente (S.staffTree.v es la marca; la persona ya
      traducida se salta sola, así el verano entre temporadas — que reconstruye
      el estado sin la marca — no duplica nada). La compensación económica NO
@@ -598,7 +609,7 @@
      quien posee el ledger. Cubre staff2 y la bolsa de candidatos persistida. */
   function migrateTreeLegacy(S, econCoef) {
     if (!S || !S.staff2 || !window.STAFFTREE) return null;
-    if (S.staffTree && S.staffTree.v === 1) return null;
+    if (S.staffTree && S.staffTree.v >= TREE_MIGRATION_VERSION) return null;
     const ev = typeof S.ev === 'number' ? S.ev : 0;
     const report = {
       employees: [], translated: 0, untranslated: 0, escaleraNodes: 0,
@@ -640,7 +651,7 @@
     if (S.staffMarket) Object.values(S.staffMarket).forEach(list => {
       (list || []).forEach(emp => { if (emp) process(emp); });
     });
-    S.staffTree = { v: 1, migratedAtEv: ev, report: report };
+    S.staffTree = { v: TREE_MIGRATION_VERSION, migratedAtEv: ev, report: report };
     return report;
   }
 

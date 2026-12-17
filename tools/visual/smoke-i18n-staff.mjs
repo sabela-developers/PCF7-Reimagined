@@ -203,9 +203,9 @@ const LOTE = [
   'Organización de equipos', 'Seguimiento juvenil', 'Física', 'Formativa',
   // especialidades (descripción del efecto medible)
   'Los porteros del club entrenan más rápido con su método.',
-  'Los porteros del club entrenan más rápido el juego aéreo.',
-  'Los porteros del club entrenan más rápido colocación y anticipación.',
-  'Los porteros del club entrenan más rápido el juego con los pies.',
+  'Los porteros del club entrenan más rápido con su método, forjado en el juego aéreo.',
+  'Los porteros del club entrenan más rápido con su método, forjado en la colocación y la anticipación.',
+  'Los porteros del club entrenan más rápido con su método, forjado en el juego con los pies.',
   'Descubre debilidades del adversario: el informe del próximo rival es más fiable.',
   'Los menores de 21 entrenan más rápido con la estructura bien coordinada.',
   'Los equipos juveniles funcionan mejor y la progresión sub-21 rinde más.',
@@ -441,6 +441,27 @@ const LOTE = [
   // muerte documentada de la investigación en la salida del empleado (F1.5)
   'La investigación «{node}» de {name} muere con su salida del club: los {n} millones invertidos no se recuperan.',
   'La investigación «{node}» de {name} muere con su salida del club; aún no se había invertido en ella.',
+  // ----- Empleados F3.4 árbol: el árbol real del entrenador de porteros -----
+  // ramas nuevas («Juego con los pies» reutiliza la fila de la especialidad)
+  'Método de entrenamiento de porteros', 'Técnica de portero', 'Juego con los pies y distribución',
+  'Concentración y consistencia',
+  // nodos nuevos (nombres)
+  'Fundamentos de formación de porteros', 'Sesiones específicas de porteros', 'Planificación de la portería',
+  'Dirección de la formación de porteros', 'Reflejos y reacción', 'Colocación y ángulos', 'Juego aéreo y salidas',
+  'Distribución corta y larga', 'Concentración del portero', 'Preparación del partido', 'Consistencia del guardameta',
+  // nodos nuevos (descripciones cortas del catálogo)
+  'Método de trabajo específico para guardametas: los porteros del club entrenan más rápido.',
+  'Trabajo diario separado del grupo: los porteros del club entrenan mucho más rápido.',
+  'La formación de los guardametas se planifica como una línea propia del club: su entrenamiento rinde al máximo.',
+  'La escuela de porteros del club se convierte en referencia: la formación de los guardametas roza el techo que el trabajo permite.',
+  'Los reflejos se entrenan con método propio: la formación específica del portero rinde más.',
+  'La colocación se convierte en ciencia: la formación específica del portero rinde mucho más.',
+  'El juego aéreo se trabaja con volumen y criterio: la formación específica del portero roza su techo de rendimiento.',
+  'El portero trabaja el balón en los pies: su formación del pase rinde más.',
+  'La salida del balón se entrena como una faceta más: la formación del pase del portero rinde mucho más.',
+  'Rutinas de concentración antes y durante el partido: el portero pierde menos forma con el desgaste.',
+  'El partido se prepara con vídeo y ritual propio: la forma del portero se resiente mucho menos con el desgaste.',
+  'La regularidad se convierte en oficio: el portero apenas pierde forma con el desgaste de la temporada.',
   // ----- Empleados F2: pantalla-rejilla, submodales y confirmaciones -----
   'Ficha', 'Contratar', 'temporadas', 'Indemnización', 'Duración',
   'Las estrellas reflejan el aprendizaje acumulado en el árbol de su puesto',
@@ -794,6 +815,8 @@ const FRAG = {
     costeFirma: 'Costo della firma', confFichaje: "Confermare l'ingaggio",
     sinCrear: 'Posizione non creata', porteros: 'Allenatore dei portieri',
     porAttr: 'Riflessi', porSpec: 'si allenano più in fretta',
+    nodoPor: 'Fondamenti di formazione dei portieri', descPor: 'Metodo di lavoro specifico',
+    nodoPorCons: 'Concentrazione del portiere',
     fisio: 'Fisioterapista', fisioAttr: 'Riabilitazione', fisioSpec: 'Lesioni articolari',
     fisioDesc: 'articolari guariscono',
     rehab: 'Specialista in riabilitazione', rehabAttr: 'Recupero funzionale',
@@ -820,6 +843,8 @@ const FRAG = {
     costeFirma: 'Coût de la signature', confFichaje: 'Confirmer la signature',
     sinCrear: 'Poste non créé', porteros: 'Entraîneur des gardiens',
     porAttr: 'Réflexes', porSpec: "s'entraînent plus vite",
+    nodoPor: 'Fondamentaux de la formation des gardiens', descPor: 'Méthode de travail spécifique',
+    nodoPorCons: 'Concentration du gardien',
     fisio: 'Kinésithérapeute', fisioAttr: 'Rééducation', fisioSpec: 'Blessures articulaires',
     fisioDesc: 'articulaires guérissent',
     rehab: 'Spécialiste en rééducation', rehabAttr: 'Récupération fonctionnelle',
@@ -846,6 +871,8 @@ const FRAG = {
     costeFirma: 'Kosten der Verpflichtung', confFichaje: 'Verpflichtung bestätigen',
     sinCrear: 'Position nicht geschaffen', porteros: 'Torwarttrainer',
     porAttr: 'Reflexe', porSpec: 'trainieren mit seiner Methode schneller',
+    nodoPor: 'Grundlagen der Torhüterausbildung', descPor: 'Spezifische Arbeitsmethode',
+    nodoPorCons: 'Konzentration des Torhüters',
     fisio: 'Physiotherapeut', fisioAttr: 'Rehabilitation', fisioSpec: 'Gelenkverletzungen',
     fisioDesc: 'Gelenkverletzungen heilen schneller',
     rehab: 'Rehabilitationsspezialist', rehabAttr: 'Funktionelle Genesung',
@@ -946,9 +973,15 @@ for (const lang of ['it', 'fr', 'de']) {
   check(!visibleIncludes(txtRehab, frag.nodoSoloFisio), `${lang}/ficha-rehab: la ficha del hermano muestra un nodo PROPIO del fisio «${frag.nodoSoloFisio}» — la compartición no es honesta`);
   check(!/\{(name|role|n|y|course|node|x|lista)\}/.test(txtRehab), `${lang}/ficha-rehab: huecos sin rellenar visibles`);
   await cerrarSubmodal();
-  /* porteros: característica y descripción del efecto de la especialidad */
+  /* porteros: característica, descripción del efecto de la especialidad y
+     el ÁRBOL NUEVO en su ficha — el fundamentos del método con su nombre y
+     descripción traducidos, y la entrada de la rama de consistencia como
+     segundo positivo vivo del catálogo (los cuatro fundamentos de rama son
+     investigables desde el arranque: no exigen nada) */
   await enFicha('porteros', [
     [frag.porAttr, 'la característica'], [frag.porSpec, 'el efecto de la especialidad'],
+    [frag.nodoPor, 'el nodo del método'], [frag.descPor, 'la descripción del nodo'],
+    [frag.nodoPorCons, 'el nodo de consistencia'],
   ], 'porteros');
   /* scouting nacional / internacional / juvenil: característica, nombre y
      efecto de la especialidad en cada ficha contratada */

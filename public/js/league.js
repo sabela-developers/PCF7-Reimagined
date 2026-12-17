@@ -1599,7 +1599,14 @@ PCF.league = (() => {
        efecto aditivo acotado; cada bonificación muere con su empleado). */
     const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
     const fxMax = keys => keys.reduce((m, k) => Math.max(m, fxm[k] || 0), 0);
-    const porteroBoost = 1 + fxMax(['por_reflejos', 'por_aereo', 'por_colocacion', 'por_pies']) * 0.35;
+    /* Empleados F3.4 — el método de entrenamiento de porteros: la clave
+       unificada portero_metodo alimenta el MISMO efecto de siempre (las
+       cuatro claves históricas quedan en la lectura por máximo como defensa
+       documentada — un conocimiento no reescrito nunca deja de rendir —
+       aunque la fusión del catálogo ya no las produce). El efecto
+       específico por dimensión entrenada se compone por jugador dentro del
+       bucle de entrenamiento. */
+    const porteroMetodoFx = fxMax(['portero_metodo', 'por_reflejos', 'por_aereo', 'por_colocacion', 'por_pies']);
     const coordFx = fxMax(['coord_tecnica', 'coord_equipos', 'coord_seguimiento']);
     const filialBoost = 1 + staffFx('filial_evolucion') * 0.3 + coordFx * 0.25;
     Object.keys(S.positionTraining || {}).forEach(id => {
@@ -1636,7 +1643,16 @@ PCF.league = (() => {
       const dim = cur >= 90 ? 0.4 : cur >= 85 ? 0.6 : cur >= 80 ? 0.8 : 1;
       const age = p.age == null ? 24 : p.age;
       const ageMul = age <= 18 ? 1.6 : age <= 21 ? 1.3 : age <= 24 ? 1 : age <= 27 ? 0.7 : age <= 30 ? 0.45 : 0.25;
-      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoost : 1) * (p.pos === 'POR' ? porteroBoost : 1) * rand(0.8, 1.2);
+      /* F3.4: la profundidad del árbol del entrenador de porteros. El método
+         acelera TODA la formación del portero y la especialización suma en
+         su dimensión — portero_po cuando trabaja PO, portero_pies cuando
+         trabaja PA — en composición aditiva acotada por el tope combinado
+         documentado del consumidor (1.2) antes del coeficiente histórico
+         ×0.35, que no se mueve. Con fx 0 el cálculo es exactamente el de
+         antes (el máximo legado nunca llega al tope: ≤0.99). */
+      const porteroEspFx = p.pos === 'POR' ? (attr === 'PO' ? (fxm.portero_po || 0) : attr === 'PA' ? (fxm.portero_pies || 0) : 0) : 0;
+      const porteroBoost = p.pos === 'POR' ? 1 + Math.min(porteroMetodoFx + porteroEspFx, 1.2) * 0.35 : 1;
+      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoost : 1) * porteroBoost * rand(0.8, 1.2);
       if (tr.pts < 100) return;
       tr.pts -= 100;
       prm[attr] = clamp(cur + 1, 1, 97);
@@ -2389,6 +2405,19 @@ PCF.league = (() => {
      tope 0.5 (menisco/ligamentos casan articular Y grave pero aquí solo
      hay familia muscular/articular: valen la articular por solape). El
      máximo manda entre claves como siempre — nunca se apilan. */
+  /* La consistencia del portero (empleados F3.4): el trabajo específico del
+     entrenador de porteros sostiene la forma del guardameta con el desgaste
+     del partido — mitigación multiplicativa acotada (el coste nunca baja de
+     la mitad: la regularidad se trabaja, no se compra entera) que compone
+     con EFORMA, que es trabajo individual de forma, y nunca la sustituye.
+     Con fx 0 — o sin portero en la posición — devuelve exactamente 1: el
+     control neutro queda bit a bit como antes. */
+  function keeperFormMul(pos) {
+    if (pos !== 'POR') return 1;
+    const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    return 1 - Math.min((fxm.portero_consistencia || 0) * 0.5, 0.5);
+  }
+
   function injuryPrevention(type) {
     const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
     const fam = INJURY_FAM[type] || [];
@@ -3908,7 +3937,7 @@ PCF.league = (() => {
          extra va en trainWeek, una vez por jornada de liga). */
       const ef = !!(S.training && S.training[p.id] && S.training[p.id].cat === 'EF');
       const roleMul = starter ? (wearMuls[p.id] || 1) : 1;
-      p.form = clamp(starter ? p.form - (2 + S.tactics.pressure * 0.75 + advWear * 0.85 * roleMul) * (ef ? 0.55 : 1) : p.form + recovery, 55, 100);
+      p.form = clamp(starter ? p.form - (2 + S.tactics.pressure * 0.75 + advWear * 0.85 * roleMul) * (ef ? 0.55 : 1) * keeperFormMul(p.pos) : p.form + recovery, 55, 100);
       /* Efecto real de la CALIFICACIÓN de prensa: la nota mueve la moral del
          titular de forma individual, al margen del resultado colectivo — un
          crack puede salir en hombros de una derrota y un desastre personal
@@ -4615,7 +4644,7 @@ PCF.league = (() => {
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
     setPositionTraining, positionTrainingOf, positionEvidenceOf, POSITION_TARGETS,
     INJURY_TYPES, injuryInfo, insurePremium, isInsured, toggleInsurance, setInsuranceTier, insuranceTier,
-    injuriesWeek, scopedRecovery, injuryChance, injuryPrevention,
+    injuriesWeek, scopedRecovery, injuryChance, injuryPrevention, keeperFormMul,
     wageOf, marketWage,
     statsOf, ratingsOf,
     lanesForFocus, focusForLanes, tacticalReport,

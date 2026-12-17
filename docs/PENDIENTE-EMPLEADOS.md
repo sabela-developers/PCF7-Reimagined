@@ -5,14 +5,16 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F3.3, 2026-12-18):** F0
+**Estado de la línea (actualizado al cerrar F3.4, 2026-12-18):** F0
 (auditoría) completada. F1 cerrada (tandas 1-5), **F2 commiteada** (`a014325`),
-**F3.1 commiteada** (`ed5dd7c`), **F3.2 commiteada y verificada** y **F3.3
-commiteada y verificada** — el fisioterapeuta y el rehabilitador tienen su
-árbol real con la rama de rehabilitación compartida, la especie huérfana
-histórica del médico (`menos_lesiones`) cableada por fin en la probabilidad
-de lesión y la prevención de familia evitando lesiones enteras en partido
-real. Resumen de tandas:
+**F3.1 commiteada** (`ed5dd7c`), **F3.2 commiteada** (`551abc1`), **F3.3
+commiteada** (`05ac069`) y **F3.4 commiteada y verificada** — el entrenador
+de porteros tiene su árbol real con la decisión (b) de §D-8 medida y
+documentada: formación de porteros por dimensión entrenada con tope
+combinado, consistencia con el desgaste cableada en la pérdida de forma del
+partido, la primera fusión effect-neutral con reescritura de anclas de
+saves vivos (migración v2) y smoke-staff-f3 reparado de su bitrot
+heredado. Resumen de tandas:
 
 - **F1.1 CATÁLOGO** — commit `544849b`. `public/js/stafftree.js` con STAFFTREE
   (version/nodes/branches/roles/legacyMap/nodeMigrations/FX_ATTR/CONSUMER_OF_FX),
@@ -288,7 +290,7 @@ real. Resumen de tandas:
   diseño) quedan para F7 con las exclusividades por grados del doc 04:
   el experto de F3.1 es el techo honesto de hoy.
 - **F3.2 EL ÁRBOL REAL DEL OJEO COMPARTIDO POR LAS CUATRO PLAZAS** — commit
-  de esta misma tanda (el hash se anota al abrir la siguiente sesión). La
+  `551abc1`. La
   matriz C4 entera + doc 05 §2 con la regla de oro intacta — nunca un nodo
   sin consumidor real localizado. Lo construido:
   **(1) UN árbol base para las cuatro plazas del oficio** — el jefe de
@@ -378,7 +380,7 @@ real. Resumen de tandas:
   analista estadístico/especialista regional) esperan a F7 como el resto
   de maestrías excluyentes.
 - **F3.3 EL ÁRBOL REAL DEL FISIOTERAPEUTA Y EL REHABILITADOR** — commit
-  de esta misma tanda (el hash se anota al abrir la siguiente sesión). La
+  `05ac069`. La
   matriz C3 entera + doc 05 §3 con la regla de oro intacta — nunca un nodo
   sin consumidor real localizado. Lo construido:
   **(1) El árbol del fisio en cuatro ramas, 22 nodos investigables:**
@@ -490,13 +492,150 @@ real. Resumen de tandas:
   deportiva y optimización de procesos (oficio/perfil del profesional, no
   mecánicas separadas con consumidor — lo cableable de verdad, el control
   de cargas, vive como rama propia del fisio).
-- **Sigue:** F3.4 — el entrenador de porteros: leer la matriz C9 ENTERA y
-  el doc 05 con la especificación de su árbol antes de tocar nada. Ojo al
-  hallazgo de la auditoría (B7): las cuatro especies actuales producen el
-  MISMO efecto mecánico (acelerar el entrenamiento de porteros) — viola
-  «amplitud sin renombrado» y el árbol debe construir diferenciación real
-  sobre consumidores localizados o documentar la fusión. Detalle en
-  `.devin/next_prompt.txt`.
+- **F3.4 EL ÁRBOL REAL DEL ENTRENADOR DE PORTEROS** — commit de esta
+  misma tanda (el hash se anota al abrir la siguiente sesión). La matriz
+  C9 entera + doc 05 §7 con la regla de oro intacta — nunca un nodo sin
+  consumidor real localizado — y la discrepancia §D-8 resuelta con medición
+  previa, no con intuición.
+  **LA DECISIÓN §D-8: (b), con la medición que la justifica.** Antes de
+  diseñar se midió cómo rinde `PO` hoy en la simulación: los goles nacen
+  de la ratio de fuerzas de `simMatch` y el portero solo aporta su `med`
+  como 1/11 de la media del once — **PO no toca el marcador** (los rivales
+  ni siquiera tienen portero como entidad). PO alimenta `paradas` como
+  volumen cosmético, `perf`→nota de prensa→moral como cadena débil y el
+  Zamora solo vía media. Ampliar el modelo de portero (opción a) exigiría
+  construir primero la mecánica de prevención de goles — que no existe ni
+  para `PO` — en territorio medido de la línea táctica (`concedeMul`,
+  control neutro bit a bit como regla dura de esa línea): es territorio
+  F6, no una tanda de contenido de empleados. Lo que SÍ existe y se
+  verificó con consumidor real: la velocidad de formación de porteros
+  (trainWeek, ya cableado), el PA del portero (acierte de pase estimado —
+  estadística honesta aunque no resultado directo) y la forma (cadena real
+  a `userStrength` vía media del once). Sobre eso se construyó.
+  **(1) El árbol en cuatro ramas, 12 nodos investigables:** `por.metodo`
+  (fundamentos/sesiones/planificación/dirección — la cadena troncal de 4,
+  con el experto exigiendo el tronco Y un apoyo intermedio de otra rama
+  por `any`), `por.tecnica` (reflejos/colocación/aéreo — formación
+  específica del portero), `por.pies` (fundamentos/distribución — la
+  dimensión PA del guardameta) y `por.consistencia` (concentración/
+  preparación/consistencia — la forma con el desgaste). Las claves nuevas:
+  `portero_metodo` y `portero_po`/`portero_pies`/`portero_consistencia`,
+  cada familia creciendo DENTRO de su propia clave — la misma gramática
+  anti-renombrado del resto de la línea. Duraciones pineadas: el experto
+  ≥36 semanas, el camino completo por encima de 80.
+  **(2) La fusión effect-neutral de las cuatro especies — la primera
+  REESCRITURA de anclas de saves vivos de la línea.** Las cuatro especies
+  históricas producían exactamente el mismo efecto mecánico: no se
+  conservan como cuatro efectos separados (eso sería el renombrado
+  prohibido) sino fundidas en nodos «método» effect-neutral — cada ancla
+  fusionada usa la clave unificada `portero_metodo` con magnitud 1 y
+  scaling legacyAttr sobre SU característica original (reflejos→reflejos,
+  aereo→juego_aereo, colocacion→colocacion, pies→tecnica): el efecto que
+  el jugador tenía contratado es bit a bit el mismo. `nodeMigrations`
+  reescribe los cuatro ids compat viejos a los nodos fusionados y la
+  migración se versiona a **v2** (`staffTree.v = 2`): los saves migrados
+  en v1 reentran en la normalización para reescribir las anclas viejas de
+  porteros sin retraducir empleados que ya vivían en el modelo del árbol.
+  Pineado en tests de migración: cada especie migra con el efecto intacto
+  bit a bit en el consumidor, la doble especialidad compone por máximo
+  igual que antes y la escalera reconoce el tronco del método solo cuando
+  la guarda estricta lo permite (el caso fuerte nivel 8 concede
+  fundamentos+sesiones+planificación — conceder piezas cubiertas NO es
+  violación del invariante, es la escalera actuando según su contrato).
+  Fuzz effect-neutral con la canonicalización documentada de la familia
+  (las cinco claves componen por máximo en el consumidor desde siempre —
+  se mide lo que trainWeek realmente computa): 54500 casos, 0 violaciones.
+  **(3) Dos consumidores gobernando, con gramática exacta medida:**
+  · `trainWeek` por atributo entrenado: el método acelera TODA la
+    formación del portero y la especialización suma en su dimensión —
+    `portero_po` cuando trabaja PO, `portero_pies` cuando trabaja PA — en
+    composición aditiva dentro del **tope combinado documentado 1.2** antes
+    del coeficiente histórico ×0.35, que no se mueve (con fx 0 el cálculo
+    es bit a bit el de antes: el máximo legado nunca llega al tope). Las
+    cuatro claves históricas quedan en la lectura por máximo como defensa
+    documentada — un conocimiento no reescrito nunca deja de rendir.
+  · `keeperFormMul` nuevo en `afterMatch`: la consistencia mitiga
+    multiplicativamente la pérdida de forma del portero (×[0.5—1]: la
+    regularidad se trabaja, no se compra entera) componiendo con EFORMA,
+    que es trabajo individual y nunca se sustituye. Con fx 0 — o en
+    jugadores de campo — el control neutro queda bit a bit intacto.
+  **(4) Descripciones honestas de las especies:** las cuatro fichas de
+  especialidad del porteros cuentan ahora el método forjado en su escuela
+  («Los porteros del club entrenan más rápido con su método, forjado en
+  el juego aéreo.») — la verdad mecánica de la fusión, no la mentira del
+  renombrado. Las viejas descripciones deshonestas están muertas (sonda
+  de cobertura: 30 filas nuevas × 7 idiomas, 7/7, cero restos).
+  **Reparación profunda de smoke-staff-f3 (bitrot heredado de F2/F1.2):**
+  el harness operaba con la navegación anterior a la pantalla-rejilla
+  (departamentos y candidatos en la tarjeta — la bolsa vive en el submodal
+  de CONTRATAR desde F2 con armado doble clic) y con cirugía `spec` muerta
+  en TODOS sus roles (los efectos nacen del knowledge desde F1.2). Reparado
+  entero: contratación por la vía real del submodal, cirugía knowledge con
+  las anclas legacy de cada especie medida en porteros/coordinador/juvenil/
+  analista/segundo, aislamiento del director de cantera por knowledge y
+  despido armado doble — VERDE end-to-end con la medición histórica
+  intacta (ratio ×1.333 exacto con reflejos 95, coord ×1.240, debut +3,
+  niebla 4→0.20 por las dos vías).
+  **Lección de medición nueva (cazada en la propia tanda):** el once se
+  rehace antes de cada partido (repairXI/autoConvocatoria — lesionados
+  arrastrados, convocatoria vieja, cansancio), así que medir «al titular»
+  eligiéndolo del once PREVIO es una lotería: el diseño honesto es post-hoc
+  — plantilla entera sana y forma clavada, y los sujetos se leen del once
+  que REALMENTE jugó el partido. La réplica coeficiente a coeficiente de la
+  pérdida de forma es entonces exacta (César Sánchez −5.14 = base×0.79,
+  Roberto Carlos −6.50 sin el factor, mismo partido).
+  **Verificado TODO verde** contra http://127.0.0.1:5194/:
+  `smoke-staff-tree.mjs` verde entero con la sección N nueva y la H
+  extendida — fusión en vivo del legado exótico (doble especie fundida en
+  orden, máximo exacto 0.75 preservado, escalera reconociendo el tronco del
+  método sin regalar profundidad de claves nuevas, informe 3 traducidos/2
+  normalizados), catálogo vivo de 12 nodos en 4 ramas, ficha real con las
+  cuatro entradas disponibles y la cadena bloqueada nombrando requisito,
+  camino encadenado fundamentos→sesiones por la vía REAL, boost medido en
+  trabajo acumulado ×1.1505 exacto, composición por dimensión sin fuga
+  cruzada (PO ×1.357 con técnica / PA ×1.3605 con pies), consistencia en
+  keeperFormMul ×0.79 exacto y en el partido real replicado, anti-apilamiento
+  por traza de 4 piezas con el máximo mandando, tope combinado 1.2 al
+  límite (bruto 1.43 capado: boost exactamente ×1.42) y principio 4 con las
+  cuatro claves muertas y keeperFormMul de vuelta a ×1 exacto — y las
+  secciones A-M intactas —; `smoke-staff.mjs` y `smoke-empleados-grid.mjs`
+  verdes SIN TOCARLOS; `smoke-i18n-staff.mjs` verde con inventario 461
+  claves × 7 idiomas (30 filas nuevas del árbol + las tres descripciones
+  honestas de especie reemplazando las viejas) y el recorrido ejercitando
+  la ficha del porteros con nodos y descripciones del árbol en it/fr/de;
+  `smoke-staff-f3.mjs` verde tras la reparación profunda; npm test 80/80
+  (29 en el contrato del árbol con el bloque F3.4 y la excepción documentada
+  de la fusión + 23 en migración con la fusión, la doble especie, la
+  escalera y la reescritura v2 pineadas); fuzz effect-neutral 54500 casos
+  0 violaciones; npm run build limpio; git diff --check limpio. Cirugía por
+  hunks en league.js: indexados solo los hunks del consumidor de
+  entrenamiento (método/específica/tope), la definición de keeperFormMul,
+  la línea de forma de afterMatch y la línea de export dividida a mano —
+  el hunk del arranque de trainWeek venía MEZCLADO con la pausa del
+  entrenamiento posicional ajeno y se partió con cirugía; barrido anti-mezcla
+  de POSITION_FINE/targetFine/PositionTraining/fineTarget en lo indexado:
+  cero. La línea de entrenamiento posicional sigue intacta en el working
+  tree.
+  **Ramas de la referencia que quedan FUERA documentadas (la poda honesta
+  de la decisión (b)):** blocaje/desvíos/uno contra uno/anticipación/
+  comunicación/estilos de juego y la profundidad de reflejos/aéreo como
+  dimensiones separadas del portero — no existen dimensiones de portero
+  separadas en el motor ni mecánica de prevención de goles que las consuma
+  (pendiente de F6 si se aborda el modelo de portero en la simulación, con
+  su medición Monte Carlo propia — ahí las ramas de la referencia tienen
+  hogar honesto); la distribución como MEcánica de salida de balón real
+  (hoy rinde sobre la única dimensión que existe, el PA del portero en el
+  acierto de pase); las exclusividades guardameta clásico/portero-líbero/
+  distribuidor y las sinergias con entradas/segundo/juveniles esperan a F7
+  como todas las maestrías excluyentes y sinergias de la línea.
+- **Sigue:** F3.5 — juveniles + coordinador + cantera (el siguiente rol del
+  plan F3: leer las matrices C8/C-ANX y el doc 05 correspondientes antes de
+  tocar nada; la cantera tiene tres plazas conviviendo — director, coordinador
+  de inferiores y entrenador juvenil — con consumidores ya cableados en
+  trainWeek/filialBoost/promote/youthPool que la auditoría B7 tiene medidos).
+  Después el segundo entrenador (recableando analystCoverage/analystLevel —
+  contrato T2 intacto) y por último preparador y médico (cerrando la deuda
+  de huérfanos de C-ANX/medico). Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

@@ -122,7 +122,8 @@ describe('migración al árbol — invariante effect-neutral (§E4)', () => {
     expect(emp.history[0].ev).toBeNull(); // fecha desconocida declarada, no inventada
     // salario y contrato congelados: el objeto no los toca en absoluto
     expect(typeof emp.salary).toBe('number');
-    expect(S.staffTree.v).toBe(1);
+    // la marca es v2 desde F3.4: la fusión de porteros reescribe anclas
+    expect(S.staffTree.v).toBe(2);
   });
 
   it('nivel 1 pelado: ancla sin escalera, fx preservado exacto', () => {
@@ -354,6 +355,140 @@ describe('migración al árbol — invariante effect-neutral (§E4)', () => {
       delete T.nodeMigrations['viejo.conocimiento'];
       delete T.nodeMigrations['viejo.research'];
     }
+  });
+});
+
+
+describe('F3.4 — fusión effect-neutral de las cuatro especies de porteros (matriz C9)', () => {
+  /* Las claves de la familia de porteros componen por máximo en el mismo
+     consumidor desde siempre: la vara de medir honesta del invariante es el
+     máximo de la familia canonicalizado a una sola clave — antes podían
+     coexistir varias (spec y spec2 con claves distintas), después todas
+     alimentan portero_metodo. El invariante se mide en el consumidor, que
+     es donde el juego lee el efecto: mismo número exacto, bit a bit. */
+  function canonPorteros(map: Record<string, number>) {
+    const fam = ['portero_metodo', 'por_reflejos', 'por_aereo', 'por_colocacion', 'por_pies'];
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(map)) {
+      if (fam.indexOf(k) < 0) out[k] = v;
+    }
+    let max = 0, any = false;
+    for (const k of fam) {
+      if (typeof map[k] === 'number') { max = Math.max(max, map[k]); any = true; }
+    }
+    if (any) out.portero_metodo = max;
+    return out;
+  }
+
+  it('cada especie migra a su nodo fusionado con el efecto intacto bit a bit en el consumidor', () => {
+    const attrsDeSpec: Record<string, string> = {
+      reflejos: 'reflejos', aereo: 'juego_aereo', colocacion: 'colocacion', pies: 'tecnica',
+    };
+    for (const [spec, attr] of Object.entries(attrsDeSpec)) {
+      const emp = legacyEmployee('porteros', spec, 2, { [attr]: 63 }); // nivel 2: escalera inerte — el test mide la fusión pura del ancla
+      const antes = legacyFxOf({ porteros: emp });
+      // la especie vieja existía con su clave propia en el sistema anterior
+      expect(antes['por_' + spec], spec).toBeCloseTo(0.63, 10);
+      migrar({ porteros: emp });
+      // la ancla es el nodo FUSIONADO de su especie, nunca el id histórico
+      expect(emp.knowledge, spec).toEqual([`legacy.porteros.metodo_${spec}`]);
+      const despues = window.STAFF.effectsOf({ porteros: emp });
+      // las claves viejas no sobreviven y la unificada carga el mismo número
+      expect(despues['por_' + spec]).toBeUndefined();
+      expect(despues.portero_metodo).toBeCloseTo(0.63, 10);
+      expect(canonPorteros(fxConConsumidor(despues))).toEqual(canonPorteros(fxConConsumidor(antes)));
+    }
+  });
+
+  it('doble especialidad (spec + spec2): las dos anclas fusionadas componen por máximo igual que antes', () => {
+    const emp = legacyEmployee('porteros', 'reflejos', 2, { reflejos: 80, tecnica: 55 }); // nivel 2: escalera inerte — el test mide la fusión, no el reconocimiento
+    emp.spec2 = 'pies';
+    const antes = legacyFxOf({ porteros: emp });
+    // antes convivían dos claves distintas con el máximo mecánico en 0.80
+    expect(antes.por_reflejos).toBeCloseTo(0.8, 10);
+    expect(antes.por_pies).toBeCloseTo(0.55, 10);
+    migrar({ porteros: emp });
+    expect(emp.knowledge.sort()).toEqual(['legacy.porteros.metodo_pies', 'legacy.porteros.metodo_reflejos'].sort());
+    const despues = window.STAFF.effectsOf({ porteros: emp });
+    // después hay UNA clave con el mismo máximo — las dos contribuciones
+    // componen exactamente como lo hacían antes en el consumidor
+    expect(despues.portero_metodo).toBeCloseTo(0.8, 10);
+    const trace = window.STAFF.effectsTrace({ porteros: emp });
+    expect((trace.portero_metodo || []).length).toBe(2);
+    expect(canonPorteros(fxConConsumidor(despues))).toEqual(canonPorteros(fxConConsumidor(antes)));
+  });
+
+  it('escalera del método: el tronco se reconoce por la clave unificada, jamás las especializaciones', () => {
+    // especialista fuerte nivel 8: reflejos 75 (ancla 0.75), tecnica 70,
+    // colocacion 65, experiencia 60 — fundamentos (0.41), sesiones (0.57) y
+    // planificación (0.68 con colocación) quedan por debajo del ancla y la
+    // cadena se reconoce entera en la misma pasada; la dirección jamás:
+    // su any exige una especialización intermedia que la escalera no puede
+    // reconocer (claves nuevas, territorio F3.4 — nunca cubiertas por un legado)
+    const emp = legacyEmployee('porteros', 'reflejos', 8, { reflejos: 75, tecnica: 70, colocacion: 65 });
+    emp.univ.experiencia = 60;
+    const antes = legacyFxOf({ porteros: emp });
+    migrar({ porteros: emp });
+    expect(emp.knowledge).toEqual([
+      'legacy.porteros.metodo_reflejos',
+      'por.metodo.fundamentos',
+      'por.metodo.sesiones',
+      'por.metodo.planificacion',
+    ]);
+    const despues = window.STAFF.effectsOf({ porteros: emp });
+    expect(canonPorteros(fxConConsumidor(despues))).toEqual(canonPorteros(fxConConsumidor(antes)));
+    expect(Object.keys(despues).sort()).toEqual(['portero_metodo']);
+    // especialista débil nivel 8: sesiones ya superaría el ancla (0.49 > 0.45)
+    // — reconocerla reforzaría el máximo, así que solo entra el fundamentos
+    const debil = legacyEmployee('porteros', 'reflejos', 8, { reflejos: 45, tecnica: 45, colocacion: 45 });
+    debil.univ.experiencia = 50;
+    migrar({ porteros: debil });
+    expect(debil.knowledge).toEqual(['legacy.porteros.metodo_reflejos', 'por.metodo.fundamentos']);
+    const fxDebil = window.STAFF.effectsOf({ porteros: debil });
+    expect(fxDebil.portero_metodo).toBeCloseTo(0.45, 10);
+  });
+
+  it('la reescritura de anclas corre en saves ya migrados (marca v1) sin retraducir ni compensar', () => {
+    // un save migrado en la era v1: el entrenador ya tiene knowledge con los
+    // ids compat HISTÓRICOS (muertos en el catálogo de F3.4) y la marca v1 —
+    // la v2 recorre la normalización sin tocar la traducción
+    const emp = window.STAFF.genEmployee('porteros', 0.7);
+    emp.knowledge = ['legacy.porteros.reflejos', 'legacy.porteros.pies'];
+    emp.research = null;
+    const S: any = { staff2: { porteros: emp }, ev: 9, staffMarket: {}, staffTree: { v: 1, migratedAtEv: 2, report: {} } };
+    const rep = window.STAFF.migrateTreeLegacy(S, 1.2);
+    expect(rep).toBeTruthy();
+    expect(rep.translated).toBe(0); // nadie se retraduce: esto es normalización pura
+    expect(rep.refundTotal).toBe(0); // y no hay compensación que duplicar
+    expect(rep.normalized).toBe(1);
+    expect(rep.nodesMigrated).toBe(2);
+    expect(emp.knowledge.sort()).toEqual(['legacy.porteros.metodo_pies', 'legacy.porteros.metodo_reflejos'].sort());
+    expect(S.staffTree.v).toBe(2);
+    // la segunda pasada ya no corre: la marca v2 es la frontera
+    expect(window.STAFF.migrateTreeLegacy(S, 1.2)).toBeNull();
+    // y un save v1 sin entrenador de porteros no se entera: nada que reescribir
+    const quieto = window.STAFF.genEmployee('secretario', 0.7);
+    const S2: any = { staff2: { secretario: quieto }, ev: 9, staffMarket: {}, staffTree: { v: 1, migratedAtEv: 2, report: {} } };
+    const rep2 = window.STAFF.migrateTreeLegacy(S2, 1.2);
+    expect(rep2.translated).toBe(0);
+    expect(rep2.normalized).toBe(0);
+    expect(rep2.employees).toHaveLength(0);
+    expect(S2.staffTree.v).toBe(2);
+  });
+
+  it('el fx del entrenador fusionado se preserva tras la reescritura: mismo número exacto', () => {
+    const emp = window.STAFF.genEmployee('porteros', 0.7);
+    emp.spec = 'aereo';
+    emp.attrs.juego_aereo.v = 71;
+    // knowledge como la escribió la migración v1: id histórico de su especie
+    emp.knowledge = ['legacy.porteros.aereo'];
+    const antes = window.STAFF.effectsOf({ porteros: emp });
+    // con el id muerto el efecto ya no se computa — la reescritura lo rescata
+    expect(antes.portero_metodo).toBeUndefined();
+    const S: any = { staff2: { porteros: emp }, ev: 9, staffMarket: {}, staffTree: { v: 1, migratedAtEv: 2, report: {} } };
+    window.STAFF.migrateTreeLegacy(S, 1.2);
+    const despues = window.STAFF.effectsOf({ porteros: emp });
+    expect(despues.portero_metodo).toBeCloseTo(0.71, 10);
   });
 });
 

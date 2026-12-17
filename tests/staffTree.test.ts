@@ -43,21 +43,38 @@ describe('catálogo STAFFTREE (F1)', () => {
         if (!T.CONSUMER_OF_FX[spec.fx]) continue;
         cubiertas++;
         const id = T.legacyMap[`${rid}.${sid}`];
-        expect(id, `${rid}.${sid} en legacyMap`).toBe(`legacy.${rid}.${sid}`);
+        /* F3.4 — la excepción documentada de la fusión effect-neutral del
+           entrenador de porteros (matriz C9, §D-8): las cuatro especies
+           producían el MISMO efecto mecánico componiendo por máximo en el
+           único consumidor, así que sus nodos compat se FUNDIRON en
+           `legacy.porteros.metodo_<spec>` alimentando la clave unificada
+           portero_metodo. La preservación bit a bit se mantiene en todo lo
+           mecánico — magnitud 1.0, scaling legacyAttr, la característica
+           ORIGINAL de la especie y el consumidor — y la equivalencia en el
+           consumidor se pinea en staffTreeMigration.test.ts y en el fuzz. */
+        const fusion = rid === 'porteros';
+        const idEsperado = fusion ? `legacy.porteros.metodo_${sid}` : `legacy.${rid}.${sid}`;
+        expect(id, `${rid}.${sid} en legacyMap`).toBe(idEsperado);
         const n = T.nodes[id];
         expect(n, `nodo ${id}`).toBeTruthy();
         expect(n.legacy).toBe(true);
-        // preservación exacta: mismo fx, magnitud 1.0 y scaling legacyAttr
-        // sobre la misma característica que alimentaba el efecto
+        // preservación exacta: magnitud 1.0 y scaling legacyAttr sobre la
+        // misma característica que alimentaba el efecto — en la fusión la
+        // clave es la unificada, en el resto la de la propia especie
         expect(n.effects).toHaveLength(1);
-        expect(n.effects[0].key).toBe(spec.fx);
+        expect(n.effects[0].key).toBe(fusion ? 'portero_metodo' : spec.fx);
         expect(n.effects[0].magnitude).toBe(1);
         expect(n.effects[0].scaling).toBe('legacyAttr');
         // el fxOf viejo caía al primer attr del rol cuando el fx no tenía
         // entrada explícita en FX_ATTR (p. ej. filial_evolucion): la misma
         // resolución exacta, nunca otra
         expect(n.effects[0].scalingAttr).toBe(T.FX_ATTR[spec.fx] || rol.attrs[0]);
-        expect(n.effects[0].consumer).toBe(T.CONSUMER_OF_FX[spec.fx]);
+        expect(n.effects[0].consumer).toBe(T.CONSUMER_OF_FX[fusion ? 'portero_metodo' : spec.fx]);
+        if (fusion) {
+          // la ancla vieja muere del catálogo y su reescritura queda registrada
+          expect(T.nodes[`legacy.${rid}.${sid}`], `la ancla vieja ${rid}.${sid} no existe`).toBeUndefined();
+          expect(T.nodeMigrations[`legacy.${rid}.${sid}`]).toBe(idEsperado);
+        }
         // los compat no se ofrecen para investigar: sin coste ni duración
         expect(n.cost).toBe(0);
         expect(n.durationWeeks).toBe(0);
@@ -556,5 +573,142 @@ describe('F3.3 — el árbol real del fisioterapeuta y el rehabilitador (matriz 
     expect(window.STAFF.stateOf(emp2, 'fisio.recuperacion.direccion')).toBe('blocked');
     emp2.knowledge.push('fisio.recuperacion.graves');
     expect(window.STAFF.stateOf(emp2, 'fisio.recuperacion.direccion')).toBe('available');
+  });
+});
+
+describe('F3.4 — el árbol real del entrenador de porteros (matriz C9, decisión (b) de §D-8)', () => {
+  const RAMAS = ['por.metodo', 'por.tecnica', 'por.pies', 'por.consistencia'];
+
+  it('cuatro ramas en orden con 12 nodos investigables y la fusión compat registrada', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.porteros.branches).toEqual(RAMAS);
+    expect(window.STAFF.nodesForRole('porteros')).toHaveLength(12);
+    // tamaños por rama: método 4, técnica 3, pies 2, consistencia 3
+    expect(T.branches['por.metodo'].nodes).toHaveLength(4);
+    expect(T.branches['por.tecnica'].nodes).toHaveLength(3);
+    expect(T.branches['por.pies'].nodes).toHaveLength(2);
+    expect(T.branches['por.consistencia'].nodes).toHaveLength(3);
+    // la fusión: las cuatro especies comparten la clave unificada escalando
+    // cada una sobre SU característica original — bit a bit en el consumidor
+    const esperado: Record<string, string> = {
+      reflejos: 'reflejos', aereo: 'juego_aereo', colocacion: 'colocacion', pies: 'tecnica',
+    };
+    for (const [spec, attr] of Object.entries(esperado)) {
+      const n = T.nodes[`legacy.porteros.metodo_${spec}`];
+      expect(n, spec).toBeTruthy();
+      expect(n.effects[0].key).toBe('portero_metodo');
+      expect(n.effects[0].scalingAttr).toBe(attr);
+      expect(n.effects[0].magnitude).toBe(1);
+      expect(n.effects[0].scaling).toBe('legacyAttr');
+      expect(T.legacyMap[`porteros.${spec}`]).toBe(`legacy.porteros.metodo_${spec}`);
+      expect(T.nodeMigrations[`legacy.porteros.${spec}`]).toBe(`legacy.porteros.metodo_${spec}`);
+    }
+  });
+
+  it('efectos y consumidores: método/técnica/pies a trainWeek, consistencia a keeperFormMul', () => {
+    const T = window.STAFFTREE;
+    const esperado: Record<string, string> = {
+      portero_metodo: 'trainWeek', portero_po: 'trainWeek',
+      portero_pies: 'trainWeek', portero_consistencia: 'keeperFormMul',
+    };
+    const vistos = new Set<string>();
+    for (const bid of RAMAS) {
+      for (const nid of T.branches[bid].nodes) {
+        for (const fx of T.nodes[nid].effects) {
+          vistos.add(fx.key);
+          expect(esperado[fx.key], `${nid}: consumidor de ${fx.key}`).toBeTruthy();
+          expect(fx.consumer).toBe(esperado[fx.key]);
+          expect(T.CONSUMER_OF_FX[fx.key]).toBe(esperado[fx.key]);
+          expect(fx.magnitude).toBeGreaterThan(0);
+          expect(fx.magnitude).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+    expect([...vistos].sort()).toEqual(['portero_consistencia', 'portero_metodo', 'portero_pies', 'portero_po']);
+    expect(T.CONSUMERS).toContain('keeperFormMul');
+    // los capGroups documentan las dos familias de techo: la formación
+    // comparte el suyo histórico y la consistencia tiene el propio
+    expect(T.CAPGROUP_OF_FX.portero_metodo).toBe('porteros-entreno');
+    expect(T.CAPGROUP_OF_FX.portero_po).toBe('porteros-entreno');
+    expect(T.CAPGROUP_OF_FX.portero_pies).toBe('porteros-entreno');
+    expect(T.CAPGROUP_OF_FX.portero_consistencia).toBe('porteros-consistencia');
+  });
+
+  it('requisitos: cadenas encadenadas y el cruce any del experto multi-rama', () => {
+    const T = window.STAFFTREE;
+    // método: cadena limpia de cuatro eslabones, el experto exige además una
+    // especialización intermedia de cualquiera de las otras tres ramas
+    expect(T.nodes['por.metodo.sesiones'].requires.all).toEqual(['por.metodo.fundamentos']);
+    expect(T.nodes['por.metodo.planificacion'].requires.all).toEqual(['por.metodo.sesiones']);
+    expect(T.nodes['por.metodo.direccion'].requires.all).toEqual(['por.metodo.planificacion']);
+    expect(T.nodes['por.metodo.direccion'].requires.any).toEqual(['por.tecnica.colocacion', 'por.pies.distribucion', 'por.consistencia.preparacion']);
+    expect(T.nodes['por.metodo.direccion'].tier).toBe('experto');
+    // técnica y consistencia: cadenas de tres; pies: dos eslabones
+    expect(T.nodes['por.tecnica.colocacion'].requires.all).toEqual(['por.tecnica.reflejos']);
+    expect(T.nodes['por.tecnica.aereo'].requires.all).toEqual(['por.tecnica.colocacion']);
+    expect(T.nodes['por.pies.distribucion'].requires.all).toEqual(['por.pies.fundamentos']);
+    expect(T.nodes['por.consistencia.preparacion'].requires.all).toEqual(['por.consistencia.concentracion']);
+    expect(T.nodes['por.consistencia.consistencia'].requires.all).toEqual(['por.consistencia.preparacion']);
+    // las entradas de las cuatro ramas son independientes (patrón fisio):
+    // la especialización no exige el tronco — el método es un camino, no un peaje
+    expect(T.nodes['por.tecnica.reflejos'].requires.all).toEqual([]);
+    expect(T.nodes['por.pies.fundamentos'].requires.all).toEqual([]);
+    expect(T.nodes['por.consistencia.concentracion'].requires.all).toEqual([]);
+    // escala del doc 09: fundamentos 5-7, intermedios 12, avanzados 20, experto 36
+    for (const bid of RAMAS) {
+      for (const nid of T.branches[bid].nodes) {
+        const n = T.nodes[nid];
+        if (n.tier === 'fundamentos') expect(n.durationWeeks, nid).toBeLessThanOrEqual(9);
+        if (n.tier === 'intermedio') { expect(n.durationWeeks, nid).toBeGreaterThanOrEqual(12); expect(n.durationWeeks, nid).toBeLessThanOrEqual(14); }
+        if (n.tier === 'avanzado') { expect(n.durationWeeks, nid).toBeGreaterThanOrEqual(20); expect(n.durationWeeks, nid).toBeLessThanOrEqual(22); }
+        if (n.tier === 'experto') expect(n.durationWeeks, nid).toBeGreaterThanOrEqual(36);
+      }
+    }
+    // el camino del experto es multi-temporada real: tronco + apoyo intermedio
+    const camino = ['por.metodo.fundamentos', 'por.metodo.sesiones', 'por.metodo.planificacion', 'por.metodo.direccion', 'por.tecnica.reflejos', 'por.tecnica.colocacion']
+      .reduce((s, id) => s + T.nodes[id].durationWeeks, 0);
+    expect(camino).toBeGreaterThanOrEqual(80);
+  });
+
+  it('anti-apilamiento por máximo: la profundidad alimenta las mismas claves y el consumidor no se mueve', () => {
+    const T = window.STAFFTREE;
+    // método: 0.5 → 0.7 → 0.85 → 0.92 en la misma clave
+    expect(T.nodes['por.metodo.sesiones'].effects[0].key).toBe('portero_metodo');
+    expect(T.nodes['por.metodo.sesiones'].effects[0].magnitude).toBeGreaterThan(T.nodes['por.metodo.fundamentos'].effects[0].magnitude);
+    expect(T.nodes['por.metodo.planificacion'].effects[0].magnitude).toBeGreaterThan(T.nodes['por.metodo.sesiones'].effects[0].magnitude);
+    expect(T.nodes['por.metodo.direccion'].effects[0].magnitude).toBeGreaterThan(T.nodes['por.metodo.planificacion'].effects[0].magnitude);
+    expect(T.nodes['por.metodo.direccion'].effects[0].magnitude).toBeLessThanOrEqual(1);
+    // técnica y consistencia crecen igual dentro de su clave
+    expect(T.nodes['por.tecnica.aereo'].effects[0].key).toBe('portero_po');
+    expect(T.nodes['por.tecnica.aereo'].effects[0].magnitude).toBeGreaterThan(T.nodes['por.tecnica.reflejos'].effects[0].magnitude);
+    expect(T.nodes['por.consistencia.consistencia'].effects[0].key).toBe('portero_consistencia');
+    expect(T.nodes['por.consistencia.consistencia'].effects[0].magnitude).toBeGreaterThan(T.nodes['por.consistencia.concentracion'].effects[0].magnitude);
+    // effectsOf entrega el máximo con dos piezas de la misma clave: el ancla
+    // fusionada y el método investigado no se apilan
+    const emp: any = {
+      attrs: { reflejos: { v: 80, pot: 90, ease: 1 }, tecnica: { v: 90, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['legacy.porteros.metodo_reflejos', 'por.metodo.fundamentos'],
+    };
+    const fx = window.STAFF.effectsOf({ porteros: emp });
+    // el máximo entre el ancla (0.80) y el fundamentos (0.5×calidad): jamás la suma
+    expect(fx.portero_metodo).toBeLessThanOrEqual(0.85);
+    const soloAncla: any = {
+      attrs: { reflejos: { v: 80, pot: 90, ease: 1 }, tecnica: { v: 90, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['legacy.porteros.metodo_reflejos'],
+    };
+    expect(window.STAFF.effectsOf({ porteros: soloAncla }).portero_metodo).toBeCloseTo(0.8, 5);
+  });
+
+  it('motor: stateOf desbloquea el experto solo con el tronco Y un apoyo intermedio', () => {
+    const emp: any = { attrs: {}, knowledge: [] };
+    expect(window.STAFF.stateOf(emp, 'por.metodo.direccion')).toBe('blocked');
+    emp.knowledge = ['por.metodo.fundamentos', 'por.metodo.sesiones', 'por.metodo.planificacion'];
+    expect(window.STAFF.stateOf(emp, 'por.metodo.direccion')).toBe('blocked');
+    emp.knowledge.push('por.tecnica.colocacion');
+    expect(window.STAFF.stateOf(emp, 'por.metodo.direccion')).toBe('available');
+    // los compat fusionados no se ofrecen para investigar
+    expect(window.STAFF.canStart(emp, 'legacy.porteros.metodo_reflejos')).not.toBeNull();
   });
 });

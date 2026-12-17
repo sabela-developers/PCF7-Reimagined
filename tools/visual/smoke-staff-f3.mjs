@@ -11,6 +11,13 @@
      · analista — la valoración del rival es estimación con niebla que cierran
        debilidades_rival e info_rival (segundo) en combinación complementaria.
    Despedir apaga el fx; todo persiste tras recargar.
+   REPARADO F3.4 (2026-12-18): la navegación sigue el patrón F2 de la
+   pantalla-rejilla (la bolsa vive en el submodal de CONTRATAR y los botones
+   se arman en el primer clic — los departamentos ya no existen como tales)
+   y la cirugía de medición fija KNOWLEDGE en vez de spec: los efectos
+   nacen de las anclas del árbol desde F1.2 y la especie es solo un dato
+   biográfico. En porteros la fusión effect-neutral ancla el método de la
+   especie medida; en el resto de la hornada el ancla legacy clásica.
    Uso: node tools/visual/smoke-staff-f3.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -58,6 +65,40 @@ await page.waitForTimeout(7000);
 await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
 await page.waitForTimeout(1200);
 
+/* ---------- utilidades F2 ----------
+   La contratación real es un submodal: la tarjeta vacante ofrece CONTRATAR,
+   la bolsa de tres candidatos vive en #modal-body y el botón se arma en el
+   primer clic y se consume en el segundo — la confirmación como verdad
+   antes de la decisión en todo el sistema de empleados */
+const abrirRejilla = async () => {
+  /* el contenido de #screen queda en el DOM aunque la pantalla se cierre
+     (las jornadas jugadas en las mediciones devuelven al desk) — la única
+     señal honesta es la visibilidad de la capa. Patrón calcado del harness
+     del árbol: soltar las dos capas y abrir siempre por el acceso real */
+  for (let i = 0; i < 4; i++) {
+    const limpio = await page.evaluate(() => {
+      const sc = document.querySelector('#screen');
+      const md = document.querySelector('#modal');
+      return (!sc || sc.hidden) && (!md || md.hidden);
+    });
+    if (limpio) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(450);
+  }
+  await page.locator('[data-open="empleados"]:visible').first().click();
+  await page.waitForTimeout(900);
+};
+const contratarPorUI = async (rol) => {
+  await abrirRejilla();
+  await page.locator(`.empcard--vacant[data-role="${rol}"] [data-open="contratar"]`).first().click();
+  await page.waitForTimeout(800);
+  const btn = page.locator(`#modal-body [data-action="hire-staff"][data-arg="${rol}:0"]`).first();
+  await btn.click();
+  await page.waitForTimeout(400);
+  await btn.click();
+  await page.waitForTimeout(800);
+};
+
 /* 1) arranque: los 9 roles de siempre y ninguno de la hornada; el catálogo
    marca exactamente esos cuatro como open */
 const arranque = await page.evaluate(() => {
@@ -76,40 +117,30 @@ check(arranque.open.join(',') === 'analista,coord_inferiores,entrenador_juvenil,
   `roles open en staffdef: ${arranque.open.join(',')}`);
 check(!arranque.dirCantera, 'dir_cantera retirado del catálogo por duplicar al rol cantera');
 
-/* 2) bolsa de empleo en la pantalla: los cuatro puestos sin crear con su
-   mercado de tres candidatos en sus departamentos (dinero alto de laboratorio
-   para que el coste nunca bloquee los botones en las pruebas) */
+/* 2) bolsa de empleo en la pantalla-rejilla F2: los nueve puestos sin
+   crear con su tarjeta atenuada y el botón CONTRATAR que abre la bolsa en
+   el submodal — los departamentos como contenedores murieron con la
+   rejilla, el orden de los puestos es el del catálogo (dinero alto de
+   laboratorio para que el coste nunca bloquee los botones en las pruebas) */
 await page.evaluate(() => { PCF.league.state.money = 6000; });
-await page.locator('[data-open="empleados"]').first().click();
-await page.waitForTimeout(900);
+await abrirRejilla();
 const pantalla = await page.evaluate(() => {
-  const depts = {};
-  document.querySelectorAll('.empdept').forEach(d => {
-    const name = (d.querySelector('.empdept__name') || {}).textContent || '?';
-    depts[name] = d.querySelectorAll('.emp').length;
-  });
   return {
-    tarjetas: document.querySelectorAll('.emp').length,
-    sinCrear: Array.from(document.querySelectorAll('.emp__vacantxt')).filter(x => x.textContent.includes('Puesto sin crear')).length,
-    cands: document.querySelectorAll('.empcand').length,
-    fichar: document.querySelectorAll('[data-action="hire-staff"]').length,
-    ficharHornada: ['porteros', 'analista', 'coord_inferiores', 'entrenador_juvenil']
-      .map(r => document.querySelectorAll(`[data-action="hire-staff"][data-arg^="${r}:"]`).length),
-    depts,
+    tarjetas: document.querySelectorAll('.empcard').length,
+    vacantes: document.querySelectorAll('.empcard--vacant').length,
+    sinCrear: Array.from(document.querySelectorAll('.empcard--vacant .empcard__vacantxt')).filter(x => x.textContent.includes('Puesto sin crear')).length,
+    contratar: document.querySelectorAll('.empcard--vacant [data-open="contratar"]').length,
+    rolesVacantes: Array.from(document.querySelectorAll('.empcard--vacant')).map(c => c.getAttribute('data-role')).sort(),
   };
 });
-/* F3.2+F3.3+F3.4+F3.5: la bolsa suma los 2 puestos del cuerpo médico, el
-   ojeador nacional, el internacional y el juvenil — 9 sin crear en total */
+/* la hornada completa de puestos abiertos: la primera de F3 (porteros,
+   analista, coordinador, juvenil), el cuerpo médico de F3.3 y los tres
+   especialistas del ojeo de F3.2 — 9 sin crear en total */
 check(pantalla.tarjetas === 18, `18 tarjetas (9 base + 9 sin crear): ${pantalla.tarjetas}`);
-check(pantalla.sinCrear === 9, `9 puestos sin crear: ${pantalla.sinCrear}`);
-check(pantalla.cands === 27, `mercado de 3 candidatos por puesto sin crear: ${pantalla.cands}`);
-check(pantalla.ficharHornada.every(n => n === 3), `3 botones de fichar por rol nuevo: ${pantalla.ficharHornada.join(',')}`);
-const deptB = Object.entries(pantalla.depts).find(([k]) => /Cuerpo técnico/i.test(k));
-const deptC = Object.entries(pantalla.depts).find(([k]) => /Scouting/i.test(k));
-const deptD = Object.entries(pantalla.depts).find(([k]) => /Cantera/i.test(k));
-check(deptB && deptB[1] === 4, `dept cuerpo técnico con 4 puestos (segundo+preparador+porteros+analista): ${deptB && deptB[1]}`);
-check(deptC && deptC[1] === 4, `dept scouting con 4 puestos (ojeador+nacional+internacional+juvenil): ${deptC && deptC[1]}`);
-check(deptD && deptD[1] === 3, `dept cantera con 3 puestos (director+coordinador+entrenador juvenil): ${deptD && deptD[1]}`);
+check(pantalla.vacantes === 9 && pantalla.sinCrear === 9, `9 puestos sin crear: ${pantalla.vacantes}/${pantalla.sinCrear}`);
+check(pantalla.contratar === 9, `cada vacante ofrece su botón CONTRATAR: ${pantalla.contratar}`);
+check(JSON.stringify(pantalla.rolesVacantes) === JSON.stringify(['analista', 'coord_inferiores', 'entrenador_juvenil', 'fisioterapeuta', 'oj_internacional', 'oj_juvenil', 'oj_nacional', 'porteros', 'rehabilitador']),
+  `las vacantes son las de la hornada completa: ${pantalla.rolesVacantes.join(',')}`);
 await page.screenshot({ path: outDir + '/staff-f3-bolsa.png' });
 
 /* 3) contratar al entrenador de porteros: cuesta la firma exacta, ocupa el
@@ -119,14 +150,21 @@ const firma = await page.evaluate(() => {
   const cand = PCF.league.staffMarket('porteros')[0];
   return { money: s.money, coste: Math.round(cand.salary * 0.5 * 10) / 10, nombre: cand.name };
 });
-await page.locator('[data-action="hire-staff"][data-arg="porteros:0"]').first().click();
+await page.locator('.empcard--vacant[data-role="porteros"] [data-open="contratar"]').first().click();
+await page.waitForTimeout(800);
+const bolsaPor = await page.evaluate(() => document.querySelectorAll('#modal-body [data-action="hire-staff"][data-arg^="porteros:"]').length);
+check(bolsaPor === 3, `la bolsa de porteros ofrece 3 candidatos en el submodal: ${bolsaPor}`);
+const btnHirePor = page.locator('#modal-body [data-action="hire-staff"][data-arg="porteros:0"]').first();
+await btnHirePor.click();
+await page.waitForTimeout(400);
+await btnHirePor.click();
 await page.waitForTimeout(800);
 const contratado = await page.evaluate(() => {
   const s = PCF.league.state;
   const emp = s.staff2.porteros;
   return {
     money: s.money, vivo: !!emp, nombre: emp && emp.name,
-    sinCrear: Array.from(document.querySelectorAll('.emp__vacantxt')).filter(x => x.textContent.includes('Puesto sin crear')).length,
+    sinCrear: Array.from(document.querySelectorAll('.empcard--vacant .empcard__vacantxt')).filter(x => x.textContent.includes('Puesto sin crear')).length,
     ledger: s.ledger.slice(0, 2).map(l => l.key),
     noticia: s.news.some(n => n.key.includes('es el nuevo {role} del club')),
   };
@@ -146,7 +184,12 @@ console.log(`contratado entrenador de porteros: ${contratado.nombre} (firma ${fi
 const prepPorteros = await page.evaluate(() => {
   const s = PCF.league.state;
   const emp = s.staff2.porteros;
+  /* F3.4: el efecto vive en knowledge, no en la especie — y la especie de
+     nacimiento es aleatoria. La fusión effect-neutral ancla el método
+     fusionado de reflejos, que escala sobre la característica que la
+     medición clava abajo: mismo número bit a bit que el sistema anterior. */
   emp.spec = 'reflejos';
+  emp.knowledge = ['legacy.porteros.metodo_reflejos'];
   const por = s.squad.find(p => p.pos === 'POR' && !p.injured);
   const campo = s.squad.find(p => p.pos !== 'POR' && (p.age == null || p.age >= 21) && !p.injured);
   if (!por || !campo) return { error: 'sin jugadores válidos' };
@@ -200,8 +243,7 @@ console.log(`porteros: control ${faseControl.por.toFixed(1)} -> experimento ${fa
 /* 5) contratar al coordinador de inferiores: los menores de 21 entrenan más
    rápido (término propio aditivo al del director de cantera — aquí aislado
    para la medición y restaurado después) */
-await page.locator('[data-action="hire-staff"][data-arg="coord_inferiores:0"]').first().click();
-await page.waitForTimeout(800);
+await contratarPorUI('coord_inferiores');
 const coordVivo = await page.evaluate(() => !!PCF.league.state.staff2.coord_inferiores);
 check(coordVivo, 'coordinador de inferiores contratado');
 
@@ -209,7 +251,11 @@ const medirSub21 = async (fxValor) => {
   return await page.evaluate((fxv) => {
     const L = PCF.league, s = L.state;
     const emp = s.staff2.coord_inferiores;
-    emp.spec = 'seguimiento';
+    /* F3.4: el efecto vive en knowledge — la especie de nacimiento es
+       aleatoria entre tres y la medición clava seguimiento_juvenil. Se fija
+       el ancla legacy de la especie medida: mismo número bit a bit que el
+       sistema anterior (magnitud 1, scaling attr/100 exacto) */
+    emp.knowledge = ['legacy.coord_inferiores.seguimiento'];
     emp.attrs.seguimiento_juvenil.v = fxv;
     /* jugador sub-21 real si lo hay; si no, se pincha la edad de uno para la
        medición (la regla mecánica es la misma) */
@@ -219,10 +265,11 @@ const medirSub21 = async (fxValor) => {
       p = s.squad.find(x => x.pos !== 'POR' && !x.injured);
       edadPinchada = p.age; p.age = 20;
     }
-    /* aislar el término del director de cantera durante la medición */
+    /* aislar el término del director de cantera durante la medición — su
+       efecto vive en knowledge desde el árbol, no en la especie */
     const cant = s.staff2.cantera;
-    const specCant = cant ? cant.spec : null;
-    if (cant) cant.spec = null;
+    const cantKnowledge = cant ? cant.knowledge.slice() : null;
+    if (cant) cant.knowledge = [];
     s.training[p.id] = { cat: 'VE', pts: 0, mp: 0 };
     const prm = L.ensureParams(p);
     prm.VE = 70;
@@ -232,7 +279,7 @@ const medirSub21 = async (fxValor) => {
     let guard = 0;
     while (s.results.length < antesRondas + 2 && guard++ < 4) L.playNext();
     Math.random = window.__rnd;
-    if (cant) cant.spec = specCant;
+    if (cant) cant.knowledge = cantKnowledge;
     const total = (prm.VE - 70) * 100 + (s.training[p.id] ? s.training[p.id].pts : 0);
     const out = { total, rondas: s.results.length - antesRondas, nombre: p.name, edadPinchada };
     if (edadPinchada != null) p.age = edadPinchada;
@@ -249,13 +296,14 @@ console.log(`coord: ${sub21Control.nombre} control ${sub21Control.total.toFixed(
 
 /* 6) contratar al entrenador juvenil: las perlas debutan más formadas
    (determinista por id — se sube, se deshace y se repite con el fx alto) */
-await page.locator('[data-action="hire-staff"][data-arg="entrenador_juvenil:0"]').first().click();
-await page.waitForTimeout(800);
+await contratarPorUI('entrenador_juvenil');
 const debut = await page.evaluate(() => {
   const L = PCF.league, s = L.state, D = PCF.DATA;
   const emp = s.staff2.entrenador_juvenil;
   if (!emp) return { error: 'entrenador juvenil no contratado' };
-  emp.spec = 'tecnica';
+  /* F3.4: ancla legacy de la especie medida — la de nacimiento es aleatoria
+     entre cuatro y la medición clava tecnica */
+  emp.knowledge = ['legacy.entrenador_juvenil.tecnica'];
   /* la perla de menos potencial es la medición segura: con potencial alto el
      techo de 70 de la media de debut podría recortar la diferencia exacta */
   const ys = (D.youth || []).slice().sort((a, b) => a.potential - b.potential);
@@ -284,16 +332,18 @@ console.log(`juvenil: ${debut.perla} (pot ${debut.pot}) debuta con ${debut.sin} 
 /* 7) contratar al analista táctico: la valoración del rival deja de ser
    niebla. Combinación complementaria con el segundo analista (info_rival) —
    se verifican las dos vías por separado. */
-await page.locator('[data-action="hire-staff"][data-arg="analista:0"]').first().click();
-await page.waitForTimeout(800);
+await contratarPorUI('analista');
 const precision = await page.evaluate(() => {
   const L = PCF.league, s = L.state, D = PCF.DATA;
   const emp = s.staff2.analista;
   if (!emp) return { error: 'analista no contratado' };
-  emp.spec = 'rivales';
+  /* F3.4: el analista tiene una sola especie y su ancla de nacimiento es ya
+     la medida — se fija explícita por determinismo. El segundo se aisla por
+     KNOWLEDGE (su especie es un dato biográfico sin efecto desde el árbol) */
+  emp.knowledge = ['legacy.analista.rivales'];
   const segundo = s.staff2.segundo;
-  const specSegundo = segundo ? segundo.spec : null;
-  if (segundo) segundo.spec = null; // control limpio
+  const segundoKnowledge = segundo ? segundo.knowledge.slice() : null;
+  if (segundo) segundo.knowledge = []; // control limpio
   emp.attrs.debilidades.v = 0;
   /* control: horquilla máxima y equipos con estimación desviada */
   const spread0 = L.rivalSpread();
@@ -308,10 +358,10 @@ const precision = await page.evaluate(() => {
   /* experimento 2: sin analista, el segundo analista táctico también cierra
      (la vía compartida — no se pisan) */
   emp.attrs.debilidades.v = 0;
-  if (segundo) { segundo.spec = 'analista_tactico'; segundo.attrs.observacion.v = 95; }
+  if (segundo) { segundo.knowledge = ['legacy.segundo.analista_tactico']; segundo.attrs.observacion.v = 95; }
   const spreadSegundo = L.rivalSpread();
   const exactosSegundo = D.teams.every(t => L.rivalScout(t).exact);
-  if (segundo) segundo.spec = specSegundo;
+  if (segundo) segundo.knowledge = segundoKnowledge;
   return { spread0, desviados, nTeams: D.teams.length, spreadAnalista, exactosAnalista, spreadSegundo, exactosSegundo };
 });
 check(!precision.error, `analista contratado: ${precision.error || 'OK'}`);
@@ -357,24 +407,34 @@ await page.screenshot({ path: outDir + '/staff-f3-rival.png' });
 
 /* 8) despedir al entrenador de porteros apaga su fx (principio 4) y el
    puesto vuelve a «sin crear» con mercado */
-await page.locator('[data-open="empleados"]:visible').first().click();
-await page.waitForTimeout(900);
-await page.locator('[data-action="fire-staff"][data-arg="porteros"]').first().click();
+await abrirRejilla();
+const btnFirePor = page.locator('[data-action="fire-staff"][data-arg="porteros"]').first();
+await btnFirePor.click();
+await page.waitForTimeout(400);
+await btnFirePor.click();
 await page.waitForTimeout(800);
 const apagado = await page.evaluate(() => {
   const s = PCF.league.state;
   const fx = STAFF.fxOf(s.staff2);
   return {
     vivo: !!s.staff2.porteros,
-    fxPor: Math.max(fx.por_reflejos || 0, fx.por_aereo || 0, fx.por_colocacion || 0, fx.por_pies || 0),
-    sinCrear: Array.from(document.querySelectorAll('.emp__vacantxt')).filter(x => x.textContent.includes('Puesto sin crear')).length,
-    candsPorteros: document.querySelectorAll('[data-action="hire-staff"][data-arg^="porteros:"]').length,
+    fxPor: Math.max(fx.portero_metodo || 0, fx.por_reflejos || 0, fx.por_aereo || 0, fx.por_colocacion || 0, fx.por_pies || 0),
+    sinCrear: Array.from(document.querySelectorAll('.empcard--vacant .empcard__vacantxt')).filter(x => x.textContent.includes('Puesto sin crear')).length,
+    vacantePor: !!document.querySelector('.empcard--vacant[data-role="porteros"]'),
   };
 });
 check(!apagado.vivo, 'porteros despedido');
 check(apagado.fxPor === 0, `el fx de porteros muere con el empleado: ${apagado.fxPor}`);
 check(apagado.sinCrear === 6, `el puesto vuelve a sin crear: ${apagado.sinCrear}`);
-check(apagado.candsPorteros === 3, `mercado de nuevo disponible: ${apagado.candsPorteros} candidatos`);
+check(apagado.vacantePor, 'la tarjeta de porteros vuelve a vacante en la rejilla');
+/* la bolsa se reabre por la vía real: CONTRATAR del vacante y los tres
+   candidatos vivos en el submodal */
+await page.locator('.empcard--vacant[data-role="porteros"] [data-open="contratar"]').first().click();
+await page.waitForTimeout(800);
+const bolsaReabierta = await page.evaluate(() => document.querySelectorAll('#modal-body [data-action="hire-staff"][data-arg^="porteros:"]').length);
+check(bolsaReabierta === 3, `mercado de nuevo disponible tras el despido: ${bolsaReabierta} candidatos`);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
 
 /* 9) persistencia tras recargar (sin autosave: save manual primero) */
 await page.evaluate(() => { PCF.league.save(); });

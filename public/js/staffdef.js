@@ -127,11 +127,18 @@
         ['motivador', 'Motivador', 'moral_alta', 'La moral se mantiene alta.'],
         ['formador', 'Formador', 'jovenes_evolucion', 'Los jóvenes evolucionan más rápido.']
       ]),
+    /* F3.4: descripciones honestas tras la fusión effect-neutral — las
+       cuatro especies producen el MISMO efecto mecánico (la clave unificada
+       portero_metodo) y la descripción ya no puede prometer una
+       especialización que no existe. La diferencia es la identidad del
+       profesional — en qué escuela se forjó su método — nunca un efecto
+       mecánico distinto (precedente del arreglo de la spec negociador en
+       F3.1). */
     porteros: rol('B', 'Entrenador de porteros', 66, 'reflejos,colocacion,juego_aereo,tecnica', [
         ['reflejos', 'Reflejos', 'por_reflejos', 'Los porteros del club entrenan más rápido con su método.'],
-        ['aereo', 'Juego aéreo', 'por_aereo', 'Los porteros del club entrenan más rápido el juego aéreo.'],
-        ['colocacion', 'Colocación', 'por_colocacion', 'Los porteros del club entrenan más rápido colocación y anticipación.'],
-        ['pies', 'Juego con los pies', 'por_pies', 'Los porteros del club entrenan más rápido el juego con los pies.']
+        ['aereo', 'Juego aéreo', 'por_aereo', 'Los porteros del club entrenan más rápido con su método, forjado en el juego aéreo.'],
+        ['colocacion', 'Colocación', 'por_colocacion', 'Los porteros del club entrenan más rápido con su método, forjado en la colocación y la anticipación.'],
+        ['pies', 'Juego con los pies', 'por_pies', 'Los porteros del club entrenan más rápido con su método, forjado en el juego con los pies.']
       ]),
     analista: rol('B', 'Analista táctico', 68, 'analisis_partidos,debilidades,interpretacion,informes', [
         ['rivales', 'Analista de rivales', 'debilidades_rival', 'Descubre debilidades del adversario: el informe del próximo rival es más fiable.']

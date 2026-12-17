@@ -60,7 +60,9 @@
     sc_europa: 'conocimiento_int', sc_sudamerica: 'oportunidades',
     sc_africa: 'investigacion', sc_asia: 'evaluacion',
     cantera_desconocidos: 'deteccion', potencial_preciso: 'evaluacion_potencial',
-    potencial_mercado: 'proyeccion'
+    potencial_mercado: 'proyeccion',
+    portero_metodo: 'tecnica', portero_po: 'reflejos',
+    portero_pies: 'tecnica', portero_consistencia: 'colocacion'
   };
 
   /* El consumidor REAL de cada fx cableado (docs/PENDIENTE-EMPLEADOS §B3,
@@ -96,6 +98,8 @@
     menos_lesiones: 'injuryChance', control_cargas: 'injuryChance',
     prevencion_muscular: 'injuryPrevention', prevencion_articular: 'injuryPrevention',
     rehab_articular: 'scopedRecovery', rehab_grave: 'scopedRecovery',
+    portero_metodo: 'trainWeek', portero_po: 'trainWeek',
+    portero_pies: 'trainWeek', portero_consistencia: 'keeperFormMul',
     gastos_menores: 'weeklyWages',
     obras_eficientes: 'buyUpgrade'
   };
@@ -105,7 +109,8 @@
      extensibilidad del doc 01. */
   const CONSUMERS = ['transferPrice', 'visibleTransfers', 'scoutSpread', 'potReadEntry',
     'potReadYouth', 'rivalSpread', 'trainWeek', 'promote', 'scopedRecovery',
-    'weeklyWages', 'buyUpgrade', 'renewalInfo', 'injuryChance', 'injuryPrevention'];
+    'weeklyWages', 'buyUpgrade', 'renewalInfo', 'injuryChance', 'injuryPrevention',
+    'keeperFormMul'];
 
   /* Grupos de cap conocidos. La regla anti-exploit vigente: mismo fx key no
      se apila — manda el máximo; la combinación ENTRE claves la hace el
@@ -115,7 +120,8 @@
   const CAPGROUPS = ['fichajes-precio', 'scouting-cobertura', 'scouting-precision',
     'scouting-potencial', 'rival-info', 'porteros-entreno', 'cantera-progresion',
     'juvenil-debut', 'recuperacion', 'economia-gastos', 'obras', 'renovaciones-sueldo',
-    'prevencion-general', 'prevencion-familias', 'control-cargas'];
+    'prevencion-general', 'prevencion-familias', 'control-cargas',
+    'porteros-consistencia'];
   const CAPGROUP_OF_FX = {
     fichajes_mas_baratos: 'fichajes-precio', mejores_condiciones: 'fichajes-precio',
     condiciones_renovacion: 'renovaciones-sueldo',
@@ -144,6 +150,8 @@
     menos_lesiones: 'prevencion-general',
     prevencion_muscular: 'prevencion-familias', prevencion_articular: 'prevencion-familias',
     control_cargas: 'control-cargas',
+    portero_metodo: 'porteros-entreno', portero_po: 'porteros-entreno',
+    portero_pies: 'porteros-entreno', portero_consistencia: 'porteros-consistencia',
     gastos_menores: 'economia-gastos', obras_eficientes: 'obras'
   };
 
@@ -680,6 +688,127 @@
     ]
   });
 
+  /* ---------- F3.4: el árbol real del entrenador de porteros (matriz C9,
+     discrepancia §D-8 — decisión (b) documentada en PENDIENTE-EMPLEADOS) ----------
+     El motor solo tiene UNA dimensión de portero (PO): las doce ramas de la
+     referencia no tienen atributos separados que mejorar, así que el árbol
+     se diseña sobre lo que sí existe — la velocidad de formación de los
+     porteros (trainWeek, consumidor cableado desde siempre), la formación
+     de su juego con los pies (PA del portero) y su consistencia con el
+     desgaste (keeperFormMul, consumidor nuevo de esta tanda). Lo que no
+     existe (comunicación defensiva, estilos de salida, uno contra uno como
+     mecánica separada) queda documentado como territorio F6.
+
+     La rama troncal es el MÉTODO de entrenamiento de porteros: la casa de
+     la fusión effect-neutral de las cuatro especies históricas — la
+     escalera de nivel de un entrenador legado la reconoce porque su ancla
+     ya alimenta la misma clave portero_metodo (§E4). Las tres ramas de
+     especialización profundizan por dimensión entrenada: la técnica de
+     portero acelera la formación de su faceta específica (PO), el juego
+     con los pies la distribución (PA) y la consistencia sostiene la forma
+     con el desgaste del partido. Anti-apilamiento vigente: el máximo manda
+     dentro de cada clave y el consumidor compone con su tope combinado
+     documentado — la profundidad acerca al techo, nunca lo rompe. */
+  defBranch({
+    id: 'por.metodo', role: 'porteros', name: 'Método de entrenamiento de porteros',
+    nodes: [
+      { id: 'por.metodo.fundamentos', name: 'Fundamentos de formación de porteros', tier: 'fundamentos',
+        desc: 'Método de trabajo específico para guardametas: los porteros del club entrenan más rápido.',
+        cost: 10, durationWeeks: 5, affinityAttr: 'tecnica',
+        effects: [{ key: 'portero_metodo', magnitude: 0.5, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'por.metodo.sesiones', name: 'Sesiones específicas de porteros', tier: 'intermedio',
+        desc: 'Trabajo diario separado del grupo: los porteros del club entrenan mucho más rápido.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'tecnica',
+        requires: { all: ['por.metodo.fundamentos'], any: [] },
+        effects: [{ key: 'portero_metodo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'por.metodo.planificacion', name: 'Planificación de la portería', tier: 'avanzado',
+        desc: 'La formación de los guardametas se planifica como una línea propia del club: su entrenamiento rinde al máximo.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'colocacion',
+        requires: { all: ['por.metodo.sesiones'], any: [] },
+        effects: [{ key: 'portero_metodo', magnitude: 0.85, scaling: 'quality', scalingAttr: 'colocacion' }] },
+      { id: 'por.metodo.direccion', name: 'Dirección de la formación de porteros', tier: 'experto',
+        desc: 'La escuela de porteros del club se convierte en referencia: la formación de los guardametas roza el techo que el trabajo permite.',
+        cost: 84, durationWeeks: 36, affinityAttr: 'tecnica',
+        requires: { all: ['por.metodo.planificacion'], any: ['por.tecnica.colocacion', 'por.pies.distribucion', 'por.consistencia.preparacion'] },
+        effects: [{ key: 'portero_metodo', magnitude: 0.92, scaling: 'quality', scalingAttr: 'tecnica' }] }
+    ]
+  });
+
+  /* Técnica específica de portero (familias 1-6 y 9 de la referencia,
+     colapsadas honestamente): reflejos, colocación, blocaje, desvíos,
+     juego aéreo, uno contra uno y anticipación son LA MISMA dimensión en
+     este motor — el atributo PO — así que la rama los nombra como lo que
+     son: capas de profundidad de un solo oficio. El efecto acelera la
+     formación del portero cuando trabaja su faceta específica (PO), con
+     consumidor trainWeek y composición acotada junto al método. */
+  defBranch({
+    id: 'por.tecnica', role: 'porteros', name: 'Técnica de portero',
+    nodes: [
+      { id: 'por.tecnica.reflejos', name: 'Reflejos y reacción', tier: 'fundamentos',
+        desc: 'Los reflejos se entrenan con método propio: la formación específica del portero rinde más.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'reflejos',
+        effects: [{ key: 'portero_po', magnitude: 0.5, scaling: 'quality', scalingAttr: 'reflejos' }] },
+      { id: 'por.tecnica.colocacion', name: 'Colocación y ángulos', tier: 'intermedio',
+        desc: 'La colocación se convierte en ciencia: la formación específica del portero rinde mucho más.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'colocacion',
+        requires: { all: ['por.tecnica.reflejos'], any: [] },
+        effects: [{ key: 'portero_po', magnitude: 0.65, scaling: 'quality', scalingAttr: 'colocacion' }] },
+      { id: 'por.tecnica.aereo', name: 'Juego aéreo y salidas', tier: 'avanzado',
+        desc: 'El juego aéreo se trabaja con volumen y criterio: la formación específica del portero roza su techo de rendimiento.',
+        cost: 38, durationWeeks: 20, affinityAttr: 'juego_aereo',
+        requires: { all: ['por.tecnica.colocacion'], any: [] },
+        effects: [{ key: 'portero_po', magnitude: 0.8, scaling: 'quality', scalingAttr: 'juego_aereo' }] }
+    ]
+  });
+
+  /* Juego con los pies y distribución (familias 7-8 de la referencia): la
+     salida del balón sí existe en el motor — el PA del portero es
+     entrenable y alimenta su acierto de pase en el partido — así que la
+     rama acelera su formación. Es honestamente más corta y más barata: su
+     peso en el modelo de partido es menor que el de la parada y el árbol
+     no finge otra cosa. */
+  defBranch({
+    id: 'por.pies', role: 'porteros', name: 'Juego con los pies y distribución',
+    nodes: [
+      { id: 'por.pies.fundamentos', name: 'Juego con los pies', tier: 'fundamentos',
+        desc: 'El portero trabaja el balón en los pies: su formación del pase rinde más.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'tecnica',
+        effects: [{ key: 'portero_pies', magnitude: 0.5, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'por.pies.distribucion', name: 'Distribución corta y larga', tier: 'intermedio',
+        desc: 'La salida del balón se entrena como una faceta más: la formación del pase del portero rinde mucho más.',
+        cost: 20, durationWeeks: 12, affinityAttr: 'tecnica',
+        requires: { all: ['por.pies.fundamentos'], any: [] },
+        effects: [{ key: 'portero_pies', magnitude: 0.7, scaling: 'quality', scalingAttr: 'tecnica' }] }
+    ]
+  });
+
+  /* Concentración y consistencia (familias 10-11 de la referencia): la
+     comunicación defensiva no existe como mecánica y no se finge — lo que
+     sí existe es la forma del jugador, que cae con el desgaste de cada
+     partido y modula la fuerza del equipo. La rama mitiga esa pérdida en
+     el portero con el consumidor nuevo keeperFormMul: efecto acotado,
+     multiplicativo y compuesto con el entrenamiento de forma, nunca
+     sustituto. */
+  defBranch({
+    id: 'por.consistencia', role: 'porteros', name: 'Concentración y consistencia',
+    nodes: [
+      { id: 'por.consistencia.concentracion', name: 'Concentración del portero', tier: 'fundamentos',
+        desc: 'Rutinas de concentración antes y durante el partido: el portero pierde menos forma con el desgaste.',
+        cost: 14, durationWeeks: 7, affinityAttr: 'colocacion',
+        effects: [{ key: 'portero_consistencia', magnitude: 0.5, scaling: 'quality', scalingAttr: 'colocacion' }] },
+      { id: 'por.consistencia.preparacion', name: 'Preparación del partido', tier: 'intermedio',
+        desc: 'El partido se prepara con vídeo y ritual propio: la forma del portero se resiente mucho menos con el desgaste.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'colocacion',
+        requires: { all: ['por.consistencia.concentracion'], any: [] },
+        effects: [{ key: 'portero_consistencia', magnitude: 0.7, scaling: 'quality', scalingAttr: 'colocacion' }] },
+      { id: 'por.consistencia.consistencia', name: 'Consistencia del guardameta', tier: 'avanzado',
+        desc: 'La regularidad se convierte en oficio: el portero apenas pierde forma con el desgaste de la temporada.',
+        cost: 38, durationWeeks: 20, affinityAttr: 'reflejos',
+        requires: { all: ['por.consistencia.preparacion'], any: [] },
+        effects: [{ key: 'portero_consistencia', magnitude: 0.85, scaling: 'quality', scalingAttr: 'reflejos' }] }
+    ]
+  });
+
   /* ---------- capa 1: nodos compat de migración ----------
      Generados PROGRAMÁTICAMENTE desde STAFFDEF — no pueden derivarse del
      catálogo viejo porque nacen de él. Para cada rol activo (GAME_ROLES) u
@@ -698,7 +827,26 @@
       for (const [specId, spec] of Object.entries(rol.specs || {})) {
         const fx = spec.fx;
         if (!CONSUMER_OF_FX[fx]) continue; // huérfano: no hay efecto que preservar
-        const id = 'legacy.' + roleId + '.' + specId;
+        /* F3.4 — la FUSIÓN effect-neutral del entrenador de porteros (matriz
+           C9, discrepancia §D-8): las cuatro especies históricas (reflejos,
+           juego aéreo, colocación, juego con los pies) producían el MISMO
+           efecto mecánico — los cuatro fx keys se componían por máximo en el
+           único consumidor de trainWeek, así que la clave era decorativa y
+           mantenerlas separadas era renombrar el mismo efecto cuatro veces.
+           La fusión las reconoce como lo que son — métodos del mismo oficio:
+           cada spec genera el nodo `legacy.porteros.metodo_<spec>` que
+           alimenta la clave UNIFICADA portero_metodo escalando sobre la
+           característica ORIGINAL de su especie (bit a bit en el consumidor:
+           misma magnitud 1.0, mismo scaling legacyAttr, misma composición
+           por máximo — la contribución que antes llegaba por por_reflejos
+           llega ahora por portero_metodo con el mismo número exacto). El
+           nombre y la descripción de la especie se conservan: son la
+           identidad del profesional, no una promesa mecánica distinta. Las
+           anclas viejas de los saves (`legacy.porteros.<spec>`) se reescriben
+           a las fusionadas por nodeMigrations en la normalización. */
+        const fusion = roleId === 'porteros';
+        const fxKey = fusion ? 'portero_metodo' : fx;
+        const id = fusion ? 'legacy.porteros.metodo_' + specId : 'legacy.' + roleId + '.' + specId;
         if (nodes[id]) continue;
         nodes[id] = {
           id: id, role: roleId, branch: null,
@@ -707,13 +855,14 @@
           synergyWith: [], hidden: null, unlocks: [],
           cost: 0, durationWeeks: 0, affinityAttr: FX_ATTR[fx] || rol.attrs[0],
           effects: [{
-            key: fx, consumer: CONSUMER_OF_FX[fx], magnitude: 1,
+            key: fxKey, consumer: CONSUMER_OF_FX[fxKey], magnitude: 1,
             scaling: 'legacyAttr', scalingAttr: FX_ATTR[fx] || rol.attrs[0],
-            capGroup: CAPGROUP_OF_FX[fx]
+            capGroup: CAPGROUP_OF_FX[fxKey]
           }],
           legacy: true
         };
         legacyMap[roleId + '.' + specId] = id;
+        if (fusion) nodeMigrations['legacy.' + roleId + '.' + specId] = id;
       }
     }
   }

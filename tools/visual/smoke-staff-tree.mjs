@@ -56,6 +56,24 @@
    pieza) y el principio 4 al despedir. La sección H migra el médico
    con el doble contrato nuevo: prevencion anclada bit a bit (ya no
    huérfana) + diagnostico documentada (sigue sin consumidor).
+   EXTENDIDO F3.4 árbol (2026-12-18): sección N — el árbol real del
+   entrenador de porteros (matriz C9, decisión (b) de §D-8: el motor tiene
+   UNA sola dimensión de portero y el árbol rinde sobre lo que existe —
+   formación de porteros y consistencia, nunca doce renombres del mismo
+   efecto). La sección H migra además al porteros legado exótico: doble
+   especie (reflejos+pies) fundida effect-neutral en los nodos método de
+   sus especies — la primera reescritura de anclas de la línea, medida bit
+   a bit con la canonicalización documentada de la familia (máximo de
+   portero_metodo, exactamente lo que trainWeek computaba con las cuatro
+   claves viejas) — y la escalera reconociendo el tronco del método EN
+   VIVO. La N verifica el catálogo vivo (12 nodos en 4 ramas), la ficha
+   real por UI, el camino encadenado del método por la vía REAL con la
+   aceleración medida en trabajo acumulado por gramática exacta (el patrón
+   heredado de smoke-staff-f3), la composición por dimensión entrenada
+   (técnica acelera PO, pies acelera PA, sin fuga cruzada), la consistencia
+   en keeperFormMul con gramática exacta y la pérdida de forma del partido
+   real replicada coeficiente a coeficiente, el anti-apilamiento §G2 por
+   traza y el tope combinado 1.2 del consumidor al límite, y el principio 4.
    Uso: node tools/visual/smoke-staff-tree.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -607,9 +625,24 @@ const preMigracion = await page.evaluate(() => {
   fisio.knowledge = ['fisio.recuperacion.fundamentos'];
   fisio.research = { nodeId: 'nodo.extinto.sin.sustituto', totalWeeks: 5, leftWeeks: 3, weeklyCost: 3, costTotal: 15, paid: 6, startedEv: 0, pausedByFunds: false };
   s.staff2.fisioterapeuta = fisio;
+  /* F3.4 — entrenador de porteros LEGADO insertado (la plaza es de bolsa y
+     no existe en el arranque): el caso más exótico de la fusión. Doble
+     especie (reflejos + pies — DOS anclas que se funden en la misma clave
+     unificada) y nivel 8 con las características exactas del caso pineado
+     en staffTreeMigration: la escalera le reconoce el tronco del método
+     EN VIVO porque su ancla fusionada ya cubre la clave portero_metodo por
+     debajo del máximo. Los attrs se fijan: la afinidad de cada pieza se
+     mide con la característica viva, no con la lotería del arranque */
+  const por = STAFF.genEmployee('porteros', 0.7);
+  despojar(por);
+  por.spec = 'reflejos'; por.spec2 = 'pies'; por.level = 8;
+  por.attrs.reflejos.v = 75; por.attrs.tecnica.v = 70; por.attrs.colocacion.v = 65;
+  por.univ.experiencia = 60;
+  por.courses = [];
+  s.staff2.porteros = por;
   /* effect-neutral: solo los legados puros se miden con la vara antigua */
   const fxAntes = {};
-  const ref = legacyFxOf({ secretario: sec, medico: med });
+  const ref = legacyFxOf({ secretario: sec, medico: med, porteros: por });
   for (const [k, v] of Object.entries(ref)) if (T.CONSUMER_OF_FX[k]) fxAntes[k] = v;
   /* compensaciones esperadas, calculadas independientemente en el harness */
   const refundCurso = Math.round(75 * coef * (12 / 24) * 10) / 10;
@@ -626,9 +659,9 @@ const cargadaMigracion = await page.evaluate(() => PCF.league.load());
 check(cargadaMigracion === true, 'H) el load() real rechazó la grabación quirúrgica');
 const postMigracion = await page.evaluate(() => {
   const s = PCF.league.state;
-  const sec = s.staff2.secretario, med = s.staff2.medico, oje = s.staff2.ojeador, fis = s.staff2.fisioterapeuta;
+  const sec = s.staff2.secretario, med = s.staff2.medico, oje = s.staff2.ojeador, fis = s.staff2.fisioterapeuta, por = s.staff2.porteros;
   const fxConConsumidor = {};
-  const fxMap = STAFF.effectsOf({ secretario: sec, medico: med });
+  const fxMap = STAFF.effectsOf({ secretario: sec, medico: med, porteros: por });
   for (const [k, v] of Object.entries(fxMap)) if (window.STAFFTREE.CONSUMER_OF_FX[k]) fxConConsumidor[k] = v;
   const compensaciones = s.ledger.filter(l =>
     l.key === 'Compensación de formación: {name}' || l.key === 'Compensación de investigación: {name}');
@@ -641,6 +674,8 @@ const postMigracion = await page.evaluate(() => {
     secCoursesDone: sec.legacy && sec.legacy.coursesDone,
     medKnowledge: (med.knowledge || []).slice(),
     medUntranslated: med.legacy && med.legacy.untranslated,
+    porKnowledge: por ? (por.knowledge || []).slice() : null,
+    porLegacy: por && por.legacy ? { spec: por.legacy.spec, untranslated: por.legacy.untranslated } : null,
     ojeKnowledge: (oje.knowledge || []).slice(),
     ojeResearch: oje.research && { nodeId: oje.research.nodeId, leftWeeks: oje.research.leftWeeks, paid: oje.research.paid, weeklyCost: oje.research.weeklyCost, costTotal: oje.research.costTotal },
     fisResearchNull: fis.research === null,
@@ -650,10 +685,27 @@ const postMigracion = await page.evaluate(() => {
     noticia: s.news.some(n => n.key.includes('reorganiza la formación')),
   };
 });
-/* effect-neutral bit a bit con la referencia antigua (solo consumibles) */
-const fxIguales = JSON.stringify(Object.keys(postMigracion.fxConConsumidor).sort()) === JSON.stringify(Object.keys(preMigracion.fxAntes).sort())
-  && Object.entries(preMigracion.fxAntes).every(([k, v]) => Math.abs((postMigracion.fxConConsumidor[k] || 0) - v) < 0.001);
-check(fxIguales, `H) effect-neutral roto: antes ${JSON.stringify(preMigracion.fxAntes)} vs después ${JSON.stringify(postMigracion.fxConConsumidor)}`);
+/* effect-neutral bit a bit con la referencia antigua (solo consumibles).
+   F3.4 — canonicalización documentada de la familia de porteros: las claves
+   históricas por_reflejos/por_aereo/por_colocacion/por_pies y la unificada
+   portero_metodo componen TODAS por máximo en el mismo consumidor desde
+   siempre — el invariante se mide donde el juego lee el efecto: el máximo
+   de la familia, que es exactamente lo que trainWeek computa. La fusión no
+   mueve ese número ni un decimal (la misma vara del fuzz effect-neutral) */
+const canonPorteros = (map) => {
+  const fam = ['portero_metodo', 'por_reflejos', 'por_aereo', 'por_colocacion', 'por_pies'];
+  const out = {};
+  for (const [k, v] of Object.entries(map)) if (fam.indexOf(k) < 0) out[k] = v;
+  let mx = 0, any = false;
+  for (const k of fam) if (typeof map[k] === 'number') { mx = Math.max(mx, map[k]); any = true; }
+  if (any) out.portero_metodo = mx;
+  return out;
+};
+const antesCanon = canonPorteros(preMigracion.fxAntes);
+const despuesCanon = canonPorteros(postMigracion.fxConConsumidor);
+const fxIguales = JSON.stringify(Object.keys(despuesCanon).sort()) === JSON.stringify(Object.keys(antesCanon).sort())
+  && Object.entries(antesCanon).every(([k, v]) => Math.abs((despuesCanon[k] || 0) - v) < 0.001);
+check(fxIguales, `H) effect-neutral roto: antes ${JSON.stringify(antesCanon)} vs después ${JSON.stringify(despuesCanon)} (crudo ${JSON.stringify(postMigracion.fxConConsumidor)})`);
 /* economía: misma caja salvo compensaciones documentadas con asiento */
 const esperadaCaja = Math.round((preMigracion.money + preMigracion.refundCurso + preMigracion.refundResearch) * 10) / 10;
 check(Math.abs(postMigracion.money - esperadaCaja) < 0.001,
@@ -680,6 +732,26 @@ check(postMigracion.medUntranslated && postMigracion.medUntranslated.length === 
   `H) la spec2 huérfana del médico no quedó documentada con motivo: ${JSON.stringify(postMigracion.medUntranslated)}`);
 check(postMigracion.fxConConsumidor.menos_lesiones === preMigracion.fxAntes.menos_lesiones && preMigracion.fxAntes.menos_lesiones > 0,
   `H) la prevención del médico legado no se preservó bit a bit: ${preMigracion.fxAntes.menos_lesiones} -> ${postMigracion.fxConConsumidor.menos_lesiones}`);
+/* la fusión del entrenador de porteros EN VIVO: las dos anclas viejas se
+   funden en los nodos método de sus especies, las claves históricas no
+   sobreviven, la unificada carga el máximo exacto de antes (0.75 del
+   ancla fuerte) y la escalera reconoce el tronco del método — fundamentos,
+   sesiones y planificación en cadena, jamás la dirección (su any exige una
+   especialización que el legado no puede cubrir) ni una sola clave nueva */
+check(postMigracion.porKnowledge && postMigracion.porKnowledge.indexOf('legacy.porteros.metodo_reflejos') === 0
+  && postMigracion.porKnowledge.indexOf('legacy.porteros.metodo_pies') === 1,
+  `H) las dos especies no se fundieron en sus nodos método en orden: ${(postMigracion.porKnowledge || []).join(',')}`);
+check(postMigracion.porKnowledge && !postMigracion.porKnowledge.some(id => /^legacy\.porteros\.(reflejos|aereo|colocacion|pies)$/.test(id)),
+  `H) sobrevive un id compat histórico muerto tras la fusión: ${(postMigracion.porKnowledge || []).join(',')}`);
+check(postMigracion.porKnowledge && ['por.metodo.fundamentos', 'por.metodo.sesiones', 'por.metodo.planificacion'].every(id => postMigracion.porKnowledge.indexOf(id) >= 0),
+  `H) la escalera no reconoció el tronco del método en vivo: ${(postMigracion.porKnowledge || []).join(',')}`);
+check(postMigracion.porKnowledge && postMigracion.porKnowledge.indexOf('por.metodo.direccion') < 0
+  && !postMigracion.porKnowledge.some(id => id.indexOf('por.tecnica.') === 0 || id.indexOf('por.pies.') === 0 || id.indexOf('por.consistencia.') === 0),
+  `H) la escalera regaló profundidad de claves nuevas — guarda rota: ${(postMigracion.porKnowledge || []).join(',')}`);
+check(Math.abs((postMigracion.fxConConsumidor.portero_metodo || 0) - 0.75) < 0.001,
+  `H) la clave unificada no carga el máximo exacto del legado doble: ${postMigracion.fxConConsumidor.portero_metodo} (esperado 0.75 = max(0.75 reflejos, 0.70 pies))`);
+check(postMigracion.fxConConsumidor.por_reflejos === undefined && postMigracion.fxConConsumidor.por_pies === undefined,
+  `H) las claves históricas de porteros no deben sobrevivir a la fusión: ${JSON.stringify(postMigracion.fxConConsumidor)}`);
 /* híbridos normalizados */
 check(JSON.stringify(postMigracion.ojeKnowledge) === JSON.stringify(['legacy.ojeador.coordinador']),
   `H) knowledge no normalizado (muertos/duplicados): ${postMigracion.ojeKnowledge.join(',')}`);
@@ -691,7 +763,7 @@ check(postMigracion.ojeResearch && postMigracion.ojeResearch.paid === 4 && postM
 check(postMigracion.fisResearchNull, 'H) el research en nodo extinto no se canceló');
 check(postMigracion.fisCancelada && postMigracion.fisCancelada.amount === preMigracion.refundResearch,
   `H) la cancelación por nodo extinto no quedó en historial con el reembolso: ${JSON.stringify(postMigracion.fisCancelada)}`);
-check(postMigracion.staffTree && postMigracion.staffTree.translated === 2 && postMigracion.staffTree.normalized === 2,
+check(postMigracion.staffTree && postMigracion.staffTree.translated === 3 && postMigracion.staffTree.normalized === 2,
   `H) informe de migración inesperado: ${JSON.stringify(postMigracion.staffTree)}`);
 check(postMigracion.noticia, 'H) falta la noticia agregada de la migración en el diario');
 console.log(`H) migración extrema: effect-neutral bit a bit, caja ${preMigracion.money} -> ${postMigracion.money} (compensaciones asentadas), knowledge normalizado, research migrado/cancelado según contrato`);
@@ -2098,6 +2170,459 @@ check(m6.trMenos.length === 1 && m6.trMenos[0] === 'legacy.medico.prevencion',
 check(m6.esguince === 0 && m6.prevFibrilar === 0,
   `M6) los consumidores deberían volver a su base sin el staff: scopedRecovery ${m6.esguince}, prevention ${m6.prevFibrilar}`);
 console.log(`M6) principio 4 intacto: recuperación, prevención y cargas mueren con el cuerpo médico — menos_lesiones vuelve a la base del médico (${m6.menos}) alimentada solo por su ancla`);
+
+/* ========== N) EL ÁRBOL REAL DEL ENTRENADOR DE PORTEROS (F3.4) ==========
+   La matriz C9 con la decisión (b) de §D-8: el motor solo tiene UNA
+   dimensión de portero, así que el árbol rinde sobre lo que existe —
+   velocidad de formación de porteros (trainWeek, consumidor cableado con
+   la clave unificada de la fusión y efecto específico por dimensión
+   entrenada con tope combinado documentado) y consistencia con el desgaste
+   (keeperFormMul, consumidor nuevo de la tanda, medido en partido real).
+   · catálogo vivo: 12 nodos en 4 ramas, ficha real por la vía UI;
+   · camino encadenado REAL del método (fundamentos→sesiones) con la
+     aceleración medida en trabajo acumulado por gramática exacta — ratio
+     bit a bit contra la fase de control, como la medición histórica de
+     smoke-staff-f3 que este árbol hereda;
+   · composición por dimensión: PO con técnica y PA con pies en la misma
+     fase, cada uno con su boost exacto y sin fuga cruzada;
+   · consistencia medida en keeperFormMul con gramática exacta y en la
+     pérdida de forma del partido real replicada coeficiente a coeficiente;
+   · anti-apilamiento §G2 por traza (cuatro piezas de la misma clave, manda
+     el máximo) y tope combinado 1.2 del consumidor al límite;
+   · el principio 4 apagando todo al despedir. */
+console.log('\nN) árbol real del entrenador de porteros (F3.4)');
+
+/* N0) catálogo vivo y fixtures deterministas. El entrenador migrado en H
+   sigue en la plaza — su contrato de fusión y escalera quedó verificado
+   allí; aquí se aísla su knowledge para medir exclusivamente lo investigado
+   (lección de medición de F3.2/F3.3: aislamiento de anclas antes de medir,
+   attrs y experiencia fijados porque son aleatorios en cada partida). */
+await page.evaluate(() => { PCF.league.state.money = 4000; });
+const n0 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.porteros;
+  if (!emp) return { falta: 'el entrenador migrado de H no está en la plaza' };
+  emp.knowledge = [];
+  emp.research = null;
+  emp.attrs.tecnica = { v: 80, pot: 85, ease: 1.3 };
+  emp.attrs.colocacion = { v: 75, pot: 80, ease: 1.3 };
+  emp.attrs.reflejos = { v: 70, pot: 75, ease: 1.2 };
+  emp.attrs.juego_aereo = { v: 65, pot: 70, ease: 1.2 };
+  emp.univ.experiencia = 60;
+  /* los porteros de la plantilla, sanos para la medición — la plantilla
+     arrastra lesiones de las secciones anteriores y la baja no entrena */
+  const porteros = s.squad.filter(p => p.pos === 'POR');
+  porteros.forEach(p => { p.injured = 0; p.injury = null; });
+  const campo = s.squad.find(p => p.pos !== 'POR' && (p.age == null || p.age >= 21) && !p.injured);
+  const ids = r => STAFF.nodesForRole(r).map(n => n.id);
+  return {
+    nombre: emp.name,
+    nodos: ids('porteros'),
+    ramas: (STAFFTREE.roles.porteros || { branches: [] }).branches,
+    nPorteros: porteros.length,
+    porteros: porteros.map(p => ({ id: p.id, name: p.name, age: p.age })),
+    campo: campo && { id: campo.id, name: campo.name, age: campo.age },
+    bloqueadaSesiones: STAFF.canStart(emp, 'por.metodo.sesiones'),
+    entradaTecnica: STAFF.canStart(emp, 'por.tecnica.reflejos'),
+  };
+});
+check(!n0.falta, `N0) ${n0.falta || 'plaza verificada'}`);
+check(n0.nodos.length === 12, `N0) el entrenador de porteros debería ver 12 nodos investigables: ${n0.nodos.length}`);
+check(JSON.stringify(n0.ramas) === JSON.stringify(['por.metodo', 'por.tecnica', 'por.pies', 'por.consistencia']),
+  `N0) las ramas del árbol no son las cuatro esperadas en orden: ${n0.ramas.join(',')}`);
+check(n0.bloqueadaSesiones !== null,
+  `N0) sesiones debería estar vetada sin fundamentos (cadena real): ${n0.bloqueadaSesiones}`);
+check(n0.entradaTecnica === null,
+  `N0) la entrada de técnica debería ser investigable desde el arranque (rama independiente): ${n0.entradaTecnica}`);
+check(n0.nPorteros >= 2 && n0.campo, `N0) hacen falta dos porteros y un control de campo sanos: ${n0.nPorteros} porteros`);
+console.log(`N0) catálogo vivo: 12 nodos en 4 ramas — ${n0.nombre} aislado con fixtures; porteros ${n0.porteros.map(p => p.name + ' (' + p.age + ')').join(', ')}`);
+
+/* la ficha real del entrenador por la vía UI: los cuatro fundamentos de rama
+   disponibles (ninguno exige nada), el segundo eslabón del método bloqueado
+   con su requisito nombrado y el experto con el suyo */
+for (let i = 0; i < 4; i++) {
+  const limpio = await page.evaluate(() => {
+    const sc = document.querySelector('#screen');
+    const md = document.querySelector('#modal');
+    return (!sc || sc.hidden) && (!md || md.hidden);
+  });
+  if (limpio) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
+await page.locator('[data-open="empleados"]:visible').first().click();
+await page.waitForTimeout(900);
+await page.locator('.empcard[data-role="porteros"] [data-open="empleado"]').first().click();
+await page.waitForTimeout(700);
+const uiPor = await page.evaluate(() => {
+  const body = document.querySelector('#modal-body');
+  if (!body) return null;
+  const txt = body.innerText;
+  const fila = sel => {
+    const el = body.querySelector(sel);
+    return el ? el.textContent : '';
+  };
+  return {
+    txt,
+    metodoTxt: fila('.empinv[data-node="por.metodo.fundamentos"]'),
+    sesionesTxt: fila('.empinv--blocked[data-node="por.metodo.sesiones"]'),
+    direccionVisible: /Dirección de la formación de porteros/.test(txt),
+    consistenciaTxt: fila('.empinv[data-node="por.consistencia.concentracion"]'),
+  };
+});
+check(uiPor && /semanas/.test(uiPor.metodoTxt) && /Fundamentos de formación de porteros/.test(uiPor.metodoTxt),
+  `N0b) el fundamentos del método no aparece disponible en la ficha: «${uiPor && uiPor.metodoTxt.slice(0, 110)}»`);
+check(uiPor && uiPor.sesionesTxt.includes('requiere') && uiPor.sesionesTxt.includes('Fundamentos de formación de porteros'),
+  `N0b) sesiones bloqueada no nombra su requisito en la ficha: «${uiPor && uiPor.sesionesTxt.slice(0, 110)}»`);
+check(uiPor && uiPor.direccionVisible, 'N0b) el experto del método no se muestra en la ficha');
+check(uiPor && /semanas/.test(uiPor.consistenciaTxt),
+  `N0b) la entrada de consistencia no aparece disponible (rama independiente): «${uiPor && uiPor.consistenciaTxt.slice(0, 110)}»`);
+await page.screenshot({ path: outDir + '/staff-tree-n-porteros.png' });
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+console.log('N0b) ficha real: cuatro entradas disponibles, sesiones bloqueada con requisito nombrado, experto visible');
+
+/* N1) la medición de trabajo acumulado por gramática exacta (el patrón de
+   smoke-staff-f3 heredado por este árbol): el portero 1 entrena PO, el
+   portero 2 PA y el control de campo VE — fases de dos jornadas de liga con
+   el azar clavado (rand(0.8,1.2)=1.0 y sin lesiones) y el atributo a 70,
+   lejos de los umbrales de dim. El trabajo acumulado es pasos×100 + pts;
+   el ratio contra la fase de control es el boost EXACTO del consumidor
+   porque todo lo demás (ageMul/prep/dim/filial) es constante entre fases. */
+const fasePor = async (etiqueta) => {
+  return await page.evaluate((eti) => {
+    const L = PCF.league, s = L.state;
+    const ids = window.__nPor;
+    const objetos = [[ids.por1, 'PO'], [ids.por2, 'PA'], [ids.campo, 'VE']];
+    for (const [id, cat] of objetos) {
+      const pl = L.player(id);
+      pl.injured = 0; pl.injury = null;
+      s.training[id] = { cat, pts: 0, mp: 0 };
+      const prm = L.ensureParams(pl);
+      prm[cat] = 70;
+    }
+    const antesRondas = s.results.length;
+    window.__rnd = window.__rnd || Math.random;
+    Math.random = () => 0.5;
+    let guard = 0, err = null;
+    try {
+      while (s.results.length < antesRondas + 2 && guard++ < 6) L.playNext();
+    } catch (e) { err = String(e); }
+    Math.random = window.__rnd;
+    const out = { err, rondas: s.results.length - antesRondas, etiqueta: eti };
+    for (const [id, cat, key] of [[ids.por1, 'PO', 'porPO'], [ids.por2, 'PA', 'porPA'], [ids.campo, 'VE', 'campo']]) {
+      const prm = L.player(id).params;
+      const tr = s.training[id];
+      out[key] = (prm[cat] - 70) * 100 + (tr ? tr.pts : 0);
+    }
+    return out;
+  }, etiqueta);
+};
+await page.evaluate(() => {
+  const s = PCF.league.state;
+  const porteros = s.squad.filter(p => p.pos === 'POR' && !p.injured);
+  const campo = s.squad.find(p => p.pos !== 'POR' && (p.age == null || p.age >= 21) && !p.injured);
+  window.__nPor = { por1: porteros[0].id, por2: porteros[1].id, campo: campo.id };
+  /* presión y estado deterministas para toda la sección */
+  s.tactics.pressure = 6;
+});
+const n1control = await fasePor('control');
+check(!n1control.err && n1control.rondas === 2, `N1) la fase de control no jugó sus 2 jornadas: ${JSON.stringify(n1control)}`);
+check(n1control.porPO > 10 && n1control.campo > 10,
+  `N1) el trabajo de control debería acumular en los tres sujetos: PO ${n1control.porPO} PA ${n1control.porPA} campo ${n1control.campo}`);
+console.log(`N1) control sin fx: PO ${n1control.porPO.toFixed(1)} PA ${n1control.porPA.toFixed(1)} campo ${n1control.campo.toFixed(1)} de trabajo en 2 jornadas`);
+
+/* camino encadenado REAL del método: fundamentos por la vía de investigación
+   (cuota cobrada, noticia) y medición del boost exacto en la misma gramática */
+const n1arranque = await page.evaluate(() => {
+  const L = PCF.league;
+  const emp = L.state.staff2.porteros;
+  const ok = L.startResearch('porteros', 'por.metodo.fundamentos');
+  if (!ok || !emp.research) return { ok };
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+  return { ok, nodeId: emp.research.nodeId };
+});
+check(n1arranque.ok && n1arranque.nodeId === 'por.metodo.fundamentos',
+  'N1) no arrancó la investigación real de Fundamentos de formación de porteros');
+await avanzarJornadaLiga();
+const n1 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.porteros;
+  const fx = STAFF.effectsOf(s.staff2);
+  /* calidad con la característica VIVA del fixture — los attrs del staff
+     maduran con las jornadas y la foto del arranque mediría la deriva */
+  const calidad = Math.min(1, 0.45 + 0.4 * emp.attrs.tecnica.v / 100 + 0.15 * emp.univ.experiencia / 100);
+  return {
+    completado: emp.knowledge.includes('por.metodo.fundamentos'),
+    fxMetodo: fx.portero_metodo || 0,
+    esperadoFx: Math.round(0.5 * calidad * 100) / 100,
+    sesionesAhora: STAFF.canStart(emp, 'por.metodo.sesiones'),
+    noticia: s.news.some(n => n.key === '{name} ha completado la investigación «{node}». Lo aprendido ya rinde en su trabajo diario.'),
+  };
+});
+check(n1.completado, 'N1) Fundamentos de formación de porteros no completó por la vía real');
+check(Math.abs(n1.fxMetodo - n1.esperadoFx) < 0.001,
+  `N1) el fx del método no cuadra con la calidad del fixture: ${n1.fxMetodo} vs ${n1.esperadoFx}`);
+check(n1.sesionesAhora === null,
+  `N1) sesiones debería quedar desbloqueada tras fundamentos (cadena real): ${n1.sesionesAhora}`);
+check(n1.noticia, 'N1) falta la noticia de investigación completada');
+/* el boost esperado con SOLO el método vivo: 1 + fx×0.35 exacto — sin
+   específica aún y lejos del tope combinado */
+const n1exper = await fasePor('fundamentos');
+const n1ratio = n1exper.porPO / Math.max(1, n1control.porPO);
+const n1ratioCampo = n1exper.campo / Math.max(1, n1control.campo);
+const n1boostEsperado = 1 + n1.fxMetodo * 0.35;
+check(!n1exper.err && n1exper.rondas === 2, `N1) la fase de experimento no jugó sus 2 jornadas: ${JSON.stringify(n1exper)}`);
+check(Math.abs(n1ratio - n1boostEsperado) < 0.02,
+  `N1) el boost del método no sigue la gramática exacta 1+fx×0.35: ratio ${n1ratio.toFixed(4)} vs ${n1boostEsperado.toFixed(4)} (fx ${n1.fxMetodo})`);
+check(n1ratioCampo > 0.97 && n1ratioCampo < 1.03,
+  `N1) control negativo roto: un jugador de campo no debería verse afectado: ratio ${n1ratioCampo.toFixed(3)}`);
+console.log(`N1) método real: portero_metodo fx ${n1.fxMetodo} — boost medido ×${n1ratio.toFixed(4)} (esperado ×${n1boostEsperado.toFixed(4)}), campo ×${n1ratioCampo.toFixed(3)} (control negativo)`);
+
+/* N2) segundo eslabón encadenado: sesiones por la vía REAL, solo arrancable
+   porque fundamentos completó antes — y la primera prueba de que la misma
+   clave no se apila: el fx pasa al máximo de las dos piezas, jamás a la suma */
+const n2arranque = await page.evaluate(() => {
+  const L = PCF.league;
+  const emp = L.state.staff2.porteros;
+  const ok = L.startResearch('porteros', 'por.metodo.sesiones');
+  if (!ok || !emp.research) return { ok };
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+  return { ok, nodeId: emp.research.nodeId };
+});
+check(n2arranque.ok && n2arranque.nodeId === 'por.metodo.sesiones',
+  'N2) no arrancó la investigación encadenada de Sesiones específicas de porteros');
+await avanzarJornadaLiga();
+const n2 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.porteros;
+  const fx = STAFF.effectsOf(s.staff2);
+  const tr = (STAFF.effectsTrace(s.staff2).portero_metodo || []).map(t => ({ node: t.node, contribution: t.contribution }));
+  const calidad = Math.min(1, 0.45 + 0.4 * emp.attrs.tecnica.v / 100 + 0.15 * emp.univ.experiencia / 100);
+  return {
+    completado: emp.knowledge.includes('por.metodo.sesiones'),
+    fxMetodo: fx.portero_metodo || 0,
+    esperadoFx: Math.round(0.7 * calidad * 100) / 100,
+    tr,
+  };
+});
+check(n2.completado, 'N2) Sesiones específicas no completó por la vía real encadenada');
+check(Math.abs(n2.fxMetodo - n2.esperadoFx) < 0.001,
+  `N2) el fx de sesiones no cuadra con la calidad del fixture: ${n2.fxMetodo} vs ${n2.esperadoFx}`);
+check(n2.tr.length === 2 && Math.abs(n2.tr[0].contribution - n2.fxMetodo) < 0.001
+  && n2.fxMetodo < (n2.tr[0].contribution + n2.tr[1].contribution) - 0.001,
+  `N2) la misma clave no se apila: fx ${n2.fxMetodo} = máximo de la traza (${JSON.stringify(n2.tr)}), jamás la suma`);
+console.log(`N2) cadena del método: fx ${n2.fxMetodo} = máximo de ${n2.tr.length} piezas (suma ${(n2.tr.reduce((a, t) => a + t.contribution, 0)).toFixed(2)} jamás) — el efecto sube por profundidad sin apilar`);
+
+/* N3) composición por dimensión entrenada: técnica acelera PO y pies acelera
+   PA, cada uno en la misma fase y sin fuga cruzada. Entradas por la vía REAL
+   (ramas independientes, no exigen el tronco) y gramática exacta del boost
+   combinado método+específica por debajo del tope: 1+(método+esp)×0.35. */
+const n3investiga = async (nid) => {
+  const arr = await page.evaluate((nodo) => {
+    const L = PCF.league;
+    const emp = L.state.staff2.porteros;
+    const ok = L.startResearch('porteros', nodo);
+    if (!ok || !emp.research) return { ok, nodeId: nodo };
+    emp.research.leftWeeks = 1;
+    emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+    return { ok, nodeId: nodo };
+  }, nid);
+  check(arr.ok, `N3) no arrancó la investigación real de ${nid}`);
+  await avanzarJornadaLiga();
+  const fin = await page.evaluate((nodo) => PCF.league.state.staff2.porteros.knowledge.includes(nodo), nid);
+  check(fin, `N3) ${nid} no completó por la vía real`);
+};
+await n3investiga('por.tecnica.reflejos');
+await n3investiga('por.pies.fundamentos');
+const n3fx = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const emp = s.staff2.porteros;
+  const fx = STAFF.effectsOf(s.staff2);
+  const cal = a => Math.min(1, 0.45 + 0.4 * emp.attrs[a].v / 100 + 0.15 * emp.univ.experiencia / 100);
+  return {
+    fxMetodo: fx.portero_metodo || 0,
+    fxPo: fx.portero_po || 0,
+    fxPies: fx.portero_pies || 0,
+    esperadoPo: Math.round(0.5 * cal('reflejos') * 100) / 100,
+    esperadoPies: Math.round(0.5 * cal('tecnica') * 100) / 100,
+  };
+});
+check(Math.abs(n3fx.fxPo - n3fx.esperadoPo) < 0.001,
+  `N3) el fx de técnica no cuadra (reflejos 70, exp 60): ${n3fx.fxPo} vs ${n3fx.esperadoPo}`);
+check(Math.abs(n3fx.fxPies - n3fx.esperadoPies) < 0.001,
+  `N3) el fx de pies no cuadra (tecnica 80, exp 60): ${n3fx.fxPies} vs ${n3fx.esperadoPies}`);
+const n3exper = await fasePor('tecnica+pies');
+const n3ratioPO = n3exper.porPO / Math.max(1, n1control.porPO);
+const n3ratioPA = n3exper.porPA / Math.max(1, n1control.porPA);
+const n3espPO = 1 + Math.min(n3fx.fxMetodo + n3fx.fxPo, 1.2) * 0.35;
+const n3espPA = 1 + Math.min(n3fx.fxMetodo + n3fx.fxPies, 1.2) * 0.35;
+check(!n3exper.err && n3exper.rondas === 2, `N3) la fase de composición no jugó sus 2 jornadas: ${JSON.stringify(n3exper)}`);
+check(Math.abs(n3ratioPO - n3espPO) < 0.02,
+  `N3) el boost de PO no sigue la gramática exacta 1+(método+po)×0.35: ratio ${n3ratioPO.toFixed(4)} vs ${n3espPO.toFixed(4)}`);
+check(Math.abs(n3ratioPA - n3espPA) < 0.02,
+  `N3) el boost de PA no sigue la gramática exacta 1+(método+pies)×0.35: ratio ${n3ratioPA.toFixed(4)} vs ${n3espPA.toFixed(4)}`);
+/* la fuga cruzada no existe: PO no suma pies ni PA suma técnica — si la
+   hubiera, los ratios medidos excederían el esperado exacto de arriba */
+check(Math.abs((n3exper.campo) / Math.max(1, n1control.campo) - 1) < 0.03,
+  `N3) control negativo de campo roto: ratio ${(n3exper.campo / Math.max(1, n1control.campo)).toFixed(3)}`);
+console.log(`N3) composición por dimensión: PO ×${n3ratioPO.toFixed(4)} (método ${n3fx.fxMetodo}+técnica ${n3fx.fxPo}, esperado ×${n3espPO.toFixed(4)}) — PA ×${n3ratioPA.toFixed(4)} (método+pies ${n3fx.fxPies}, esperado ×${n3espPA.toFixed(4)}) — sin fuga cruzada`);
+
+/* N4) consistencia: la entrada por la vía REAL y las dos mediciones del
+   consumidor nuevo — keeperFormMul con gramática exacta y la pérdida de
+   forma del portero en un partido real replicada coeficiente a coeficiente */
+await n3investiga('por.consistencia.concentracion');
+const n4 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const fx = STAFF.effectsOf(s.staff2);
+  const fxCons = fx.portero_consistencia || 0;
+  const emp = s.staff2.porteros;
+  const calidad = Math.min(1, 0.45 + 0.4 * emp.attrs.colocacion.v / 100 + 0.15 * emp.univ.experiencia / 100);
+  return {
+    fxCons,
+    esperadoFx: Math.round(0.5 * calidad * 100) / 100,
+    mulPOR: L.keeperFormMul('POR'),
+    mulDEF: L.keeperFormMul('DEF'),
+    mulMED: L.keeperFormMul('MED'),
+  };
+});
+check(Math.abs(n4.fxCons - n4.esperadoFx) < 0.001,
+  `N4) el fx de consistencia no cuadra (colocacion 75, exp 60): ${n4.fxCons} vs ${n4.esperadoFx}`);
+check(Math.abs(n4.mulPOR - (1 - Math.min(n4.fxCons * 0.5, 0.5))) < 1e-9,
+  `N4) keeperFormMul no sigue la gramática exacta 1-fx×0.5: ${n4.mulPOR} con fx ${n4.fxCons}`);
+check(n4.mulDEF === 1 && n4.mulMED === 1,
+  `N4) control negativo roto: la consistencia no debería tocar a los de campo: DEF ${n4.mulDEF} MED ${n4.mulMED}`);
+console.log(`N4) consistencia real: portero_consistencia fx ${n4.fxCons} — keeperFormMul ×${n4.mulPOR} exacto (campo ×${n4.mulDEF}, control negativo)`);
+
+/* el partido real: el portero titular pierde exactamente la forma que la
+   gramática replica — (2+pressure×0.75+wear×0.85×roleMul)×(ef?0.55:1)×mul —
+   y el compañero de campo titular la pierde sin el factor del portero. La
+   forma se fija a 90 antes de la jornada para medir lejos del clamp */
+const n4partido = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  /* diseño robusto post-hoc: el once se rehace antes de cada partido
+     (repairXI/autoConvocatoria — lesionados arrastrados de otras secciones,
+     convocatoria vieja, cansancio), así que los sujetos NO se eligen del
+     once previo sino del once que REALMENTE jugó. Con la plantilla entera
+     sana y la forma clavada a 90 en todos, cualquier portero/campista que
+     pierda forma es medible con réplica exacta — da igual quién alinee */
+  s.squad.forEach(p => { p.injured = 0; p.injury = null; p.suspended = 0; p.form = 90; });
+  const guardarTraining = Object.assign({}, s.training);
+  s.training = {};
+  const antesRondas = s.results.length;
+  let err = null, eventos = 0;
+  const porCayo = () => s.squad.some(p => p.pos === 'POR' && p.form < 90);
+  for (let i = 0; i < 8 && !porCayo(); i++) {
+    try { if (L.playNext() === null) break; } catch (e) { err = String(e); break; }
+    eventos++;
+  }
+  /* el once post-partido ES el once que jugó: de ahí salen los sujetos */
+  const keeper = s.xi.map(id => L.player(id)).find(p => p && p.pos === 'POR');
+  const defensa = s.xi.map(id => L.player(id)).find(p => p && p.pos !== 'POR' && p.form < 90);
+  const roles = {};
+  L.proXiRoles().forEach(x => { roles[x.id] = x.mul; });
+  const wear = L.tacticalReport().wear;
+  const out = {
+    err, eventos,
+    sinSujetos: !keeper || !defensa,
+    despues: { por: keeper ? keeper.form : null, def: defensa ? defensa.form : null },
+    wear, roles,
+    mulPorKeeper: L.keeperFormMul('POR'),
+    presion: s.tactics.pressure,
+    keeperId: keeper && keeper.id, defId: defensa && defensa.id,
+    keeperNombre: keeper && keeper.name, defNombre: defensa && defensa.name,
+  };
+  s.training = guardarTraining;
+  return out;
+});
+check(!n4partido.err && !n4partido.sinSujetos && n4partido.despues.por < 90 && n4partido.despues.def < 90,
+  `N4) el partido real no movió la forma de los titulares: ${JSON.stringify(n4partido)}`);
+/* la réplica exacta se hace en el harness de node con los datos devueltos:
+   pérdida = (2 + pressure×0.75 + wear×0.85×roleMul) × keeperFormMul — sin EF */
+const perdidaBase = (roleMul) => 2 + n4partido.presion * 0.75 + n4partido.wear * 0.85 * roleMul;
+const espPerdidaPor = perdidaBase(n4partido.roles[n4partido.keeperId] || 1) * n4partido.mulPorKeeper;
+const espPerdidaDef = perdidaBase(n4partido.roles[n4partido.defId] || 1) * 1;
+const realPerdidaPor = 90 - n4partido.despues.por;
+const realPerdidaDef = 90 - n4partido.despues.def;
+check(Math.abs(realPerdidaPor - espPerdidaPor) < 0.35,
+  `N4) la pérdida de forma del portero no replica la gramática exacta: real ${realPerdidaPor} vs ${espPerdidaPor} (base ${perdidaBase(n4partido.roles[n4partido.keeperId] || 1).toFixed(3)} × mul ${n4partido.mulPorKeeper})`);
+check(Math.abs(realPerdidaDef - espPerdidaDef) < 0.35,
+  `N4) control negativo roto: el defensa debería perder sin el factor del portero: real ${realPerdidaDef} vs ${espPerdidaDef}`);
+check(realPerdidaPor < realPerdidaDef || n4partido.mulPorKeeper < 1,
+  `N4) la consistencia debería mitigar la pérdida del portero frente a la base: portero ${realPerdidaPor} defensa ${realPerdidaDef}`);
+console.log(`N4) partido real: ${n4partido.keeperNombre} pierde ${realPerdidaPor.toFixed(2)} de forma (réplica exacta base×${n4partido.mulPorKeeper}) — ${n4partido.defNombre} ${realPerdidaDef.toFixed(2)} sin el factor (control negativo)`);
+
+/* N5) anti-apilamiento §G2 y el tope combinado del consumidor al límite.
+   Cirugía coherente de profundidad: planificación y dirección cuelgan de la
+   cadena real del método (fundamentos+sesiones completados de verdad) y
+   colocación/aéreo/distribución de las entradas reales — estados perfectamente
+   alcanzables investigando. La traza de portero_metodo junta cuatro piezas
+   de la misma clave y manda el máximo; la composición bruta método+específica
+   supera el tope documentado 1.2 del consumidor y el boost medido queda
+   exactamente en 1+1.2×0.35 = ×1.42 */
+const n5 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const emp = s.staff2.porteros;
+  emp.knowledge = emp.knowledge.concat([
+    'por.metodo.planificacion', 'por.metodo.direccion',
+    'por.tecnica.colocacion', 'por.tecnica.aereo', 'por.pies.distribucion',
+  ]);
+  const fx = STAFF.effectsOf(s.staff2);
+  const tr = (STAFF.effectsTrace(s.staff2).portero_metodo || []).map(t => ({ node: t.node, contribution: t.contribution }));
+  const fxMetodo = fx.portero_metodo || 0;
+  const fxPo = fx.portero_po || 0;
+  return {
+    tr, fxMetodo, fxPo,
+    combinadoBruto: fxMetodo + fxPo,
+    maxTraz: tr.length ? tr[0].contribution : 0,
+    sumaTraz: tr.reduce((a, t) => a + t.contribution, 0),
+  };
+});
+check(n5.tr.length >= 4,
+  `N5) la traza de portero_metodo debería juntar las cuatro piezas del método: ${JSON.stringify(n5.tr)}`);
+check(Math.abs(n5.fxMetodo - n5.maxTraz) < 0.001 && n5.fxMetodo < n5.sumaTraz - 0.001,
+  `N5) ANTI-APILAMIENTO ROTO en portero_metodo: fx ${n5.fxMetodo}, máximo ${n5.maxTraz}, suma ${n5.sumaTraz}`);
+check(n5.tr[0] && n5.tr[0].node === 'por.metodo.direccion',
+  `N5) la mayor contribución debería ser el experto dirección: ${n5.tr[0] && n5.tr[0].node}`);
+check(n5.combinadoBruto > 1.2,
+  `N5) la composición bruta debería superar el tope para verificarlo al límite: método ${n5.fxMetodo}+técnica ${n5.fxPo} = ${n5.combinadoBruto}`);
+const n5exper = await fasePor('al límite');
+const n5ratioPO = n5exper.porPO / Math.max(1, n1control.porPO);
+const n5ratioPA = n5exper.porPA / Math.max(1, n1control.porPA);
+check(!n5exper.err && n5exper.rondas === 2, `N5) la fase al límite no jugó sus 2 jornadas: ${JSON.stringify(n5exper)}`);
+check(Math.abs(n5ratioPO - 1.42) < 0.02,
+  `N5) el tope combinado 1.2 del consumidor no se respeta: ratio PO ${n5ratioPO.toFixed(4)} — esperado exactamente ×1.42 = 1+1.2×0.35 con bruto ${n5.combinadoBruto.toFixed(2)} capado`);
+check(Math.abs(n5ratioPA - 1.42) < 0.02,
+  `N5) el tope combinado tampoco se respeta en PA: ratio ${n5ratioPA.toFixed(4)} — la distribución sumada al método también supera el tope`);
+console.log(`N5) anti-apilamiento y tope: fx método ${n5.fxMetodo} = máximo de ${n5.tr.length} piezas (suma ${n5.sumaTraz.toFixed(2)} jamás) — bruto método+específica ${n5.combinadoBruto.toFixed(2)} capado a 1.2: boost medido ×${n5ratioPO.toFixed(3)}/×${n5ratioPA.toFixed(3)} exactamente ×1.42`);
+
+/* N6) principio 4: despedir al entrenador apaga todo — las claves de
+   porteros vuelven a cero y el consumidor de forma a su identidad exacta */
+await page.evaluate(() => {
+  const L = PCF.league;
+  L.fireStaff('porteros');
+  L.state.squad.forEach(p => { p.injured = 0; p.injury = null; });
+});
+await page.waitForTimeout(300);
+const n6 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const fx = STAFF.effectsOf(s.staff2);
+  return {
+    vivo: !!s.staff2.porteros,
+    metodo: fx.portero_metodo || 0, po: fx.portero_po || 0,
+    pies: fx.portero_pies || 0, cons: fx.portero_consistencia || 0,
+    mul: L.keeperFormMul('POR'),
+    traza: (STAFF.effectsTrace(s.staff2).portero_metodo || []).length,
+  };
+});
+check(!n6.vivo, 'N6) el entrenador no murió con el despido');
+check(n6.metodo === 0 && n6.po === 0 && n6.pies === 0 && n6.cons === 0 && n6.traza === 0,
+  `N6) las claves de porteros no mueren con el despido: ${JSON.stringify(n6)}`);
+check(n6.mul === 1,
+  `N6) keeperFormMul debería volver exactamente a 1 sin el entrenador: ${n6.mul}`);
+console.log('N6) principio 4 intacto: método, técnica, pies y consistencia mueren con el despido — keeperFormMul vuelve a ×1 exacto');
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');
