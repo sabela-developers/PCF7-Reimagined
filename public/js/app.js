@@ -627,17 +627,36 @@
     const st = pro.state;
     const doc = win.document;
     const assistant = s.staff2 && s.staff2.segundo;
-    const staffFx = window.STAFF && typeof window.STAFF.fxOf === 'function'
+    /* Empleados F3.6 — el nivel del asesor se deriva del árbol de
+       aprendizajes (matriz C1 y contrato E5 de docs/PENDIENTE-EMPLEADOS,
+       gramática documentada en stafftree.js): la veteranía profesional y
+       la profundidad investigada pesan IGUAL en el mismo rango 0-5 del
+       contrato T2 —
+         nivel = 0.6 × (lvl5 del profesional + Σ fx asesor_*)
+       Las cinco claves asesor_* solo las producen nodos del segundo en
+       composición por máximo (effectsOf), así que la lectura agregada del
+       plantel ES la del propio profesional: si el segundo se va, todo el
+       efecto muere solo (principio 4). La cobertura por área se sigue
+       sembrando como antes (la escuela de nacimiento viaja en specialtyId
+       y la vía spec de tacpro la lee); lo nuevo es coverageBoost — la
+       extensión del árbol: cada área investigada por el segundo queda
+       cubierta aunque no sea su escuela. En la partida fresca el boost
+       está vacío porque las anclas compat no producen estas claves. */
+    const staffFxSegundo = window.STAFF && typeof window.STAFF.fxOf === 'function'
       ? window.STAFF.fxOf(s.staff2 || {})
       : {};
-    const assistantLevel = clamp(
+    const senioritySegundo = clamp(
       Number(L.level ? L.level('segundo') : assistant && assistant.level / 2) || 0,
       0,
       5
     );
+    const treeFxSegundo = (staffFxSegundo.asesor_metodo || 0)
+      + (staffFxSegundo.asesor_ofensiva || 0) + (staffFxSegundo.asesor_defensiva || 0)
+      + (staffFxSegundo.asesor_analisis || 0) + (staffFxSegundo.asesor_desarrollo || 0);
+    const assistantLevel = clamp(Math.round((senioritySegundo + treeFxSegundo) * 0.6 * 100) / 100, 0, 5);
     const assistantRole = window.STAFFDEF && window.STAFFDEF.ROLES && window.STAFFDEF.ROLES.segundo;
     const assistantSpec = assistantRole && assistantRole.specs && assistant && assistantRole.specs[assistant.spec];
-    const rivalPrecision = 1 - (1 - (staffFx.debilidades_rival || 0)) * (1 - (staffFx.info_rival || 0));
+    const rivalPrecision = 1 - (1 - (staffFxSegundo.debilidades_rival || 0)) * (1 - (staffFxSegundo.info_rival || 0));
     st.assistant = {
       name: assistant && assistant.name || 'Vacante',
       role: 'Segundo entrenador',
@@ -645,10 +664,22 @@
       photo: assistant ? staffPhotoFor(assistant, 'segundo') : null,
       specialtyId: assistant && assistant.spec || '',
       specialty: assistantSpec ? assistantSpec.name : '',
-      strengthDelta: Math.round((assistantLevel - 3) * 6) / 10,
+      /* F3.6 — honestidad de la tarjeta: el ajuste de fuerza del partido
+         lo produce la VETERANÍA del profesional (el consumidor real es
+         (level('segundo') − 3) × 0.6 de league.js, que no se recablea —
+         el árbol nunca es multiplicador de partido). Derivarlo del nivel
+         del asesor inflado por la investigación mostraría un efecto en
+         el partido que no existe. */
+      strengthDelta: Math.round((senioritySegundo - 3) * 6) / 10,
       rivalMargin: Math.round(4 * (1 - rivalPrecision) * 10) / 10,
-      hasRivalAnalysis: (staffFx.info_rival || 0) > 0,
-      hasTacticalAnalyst: !!(assistant && assistant.spec === 'analista_tactico')
+      hasRivalAnalysis: (staffFxSegundo.info_rival || 0) > 0,
+      hasTacticalAnalyst: !!(assistant && assistant.spec === 'analista_tactico'),
+      coverageBoost: {
+        ofensiva: (staffFxSegundo.asesor_ofensiva || 0) > 0,
+        defensiva: (staffFxSegundo.asesor_defensiva || 0) > 0,
+        analisis: (staffFxSegundo.asesor_analisis || 0) > 0,
+        desarrollo: (staffFxSegundo.asesor_desarrollo || 0) > 0
+      }
     };
     /* Preparador físico como staff complementario del asesor (T2,
        docs/TACTICA-ESPECIALIDADES.md §2/§6): la lectura fina del esfuerzo

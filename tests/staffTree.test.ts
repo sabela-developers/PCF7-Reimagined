@@ -939,3 +939,169 @@ describe('F3.5 — los árboles reales de la cantera: juvenil, coordinador y dir
     expect(fxJuv.adaptacion_posicional).toBeCloseTo(Math.round(0.7 * Math.min(1, 0.45 + 0.4 * 0.5 + 0.15 * 0.8) * 100) / 100, 10);
   });
 });
+
+describe('F3.6 — el árbol real del segundo entrenador (matriz C1, contrato T2)', () => {
+  it('cinco ramas en orden con 15 nodos investigables y sin fusión (las especies no eran el mismo efecto)', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.segundo.branches).toEqual(['seg.metodo', 'seg.ataque', 'seg.defensa', 'seg.rival', 'seg.desarrollo']);
+    expect(window.STAFF.nodesForRole('segundo')).toHaveLength(15);
+    expect(T.branches['seg.metodo'].nodes).toHaveLength(4);
+    expect(T.branches['seg.ataque'].nodes).toHaveLength(3);
+    expect(T.branches['seg.defensa'].nodes).toHaveLength(3);
+    expect(T.branches['seg.rival'].nodes).toHaveLength(3);
+    expect(T.branches['seg.desarrollo'].nodes).toHaveLength(2);
+    // el analista táctico conserva su nodo compat PROPIO bit a bit: su fx
+    // info_rival tenía consumidor real desde siempre (rivalSpread) y convive
+    // con la rama del rival — no se funde con nada
+    expect(T.legacyMap['segundo.analista_tactico']).toBe('legacy.segundo.analista_tactico');
+    const ancla = T.nodes['legacy.segundo.analista_tactico'];
+    expect(ancla.effects[0].key).toBe('info_rival');
+    expect(ancla.effects[0].scaling).toBe('legacyAttr');
+    expect(ancla.effects[0].scalingAttr).toBe('observacion');
+    expect(ancla.effects[0].magnitude).toBe(1);
+    expect(ancla.effects[0].consumer).toBe('rivalSpread');
+    // las otras tres especies no generan nodo compat: sus fx eran huérfanos
+    // documentados (entreno_plus/variantes/moral_plus jamás tuvieron
+    // consumidor) — la migración los documenta, no los finge
+    expect(T.legacyMap['segundo.ayudante']).toBeUndefined();
+    expect(T.legacyMap['segundo.estratega']).toBeUndefined();
+    expect(T.legacyMap['segundo.motivador']).toBeUndefined();
+    // todas las ramas son exclusivas de esta plaza: no hay compartidas
+    for (const bid of T.roles.segundo.branches) {
+      expect(T.branches[bid].roles).toEqual(['segundo']);
+    }
+  });
+
+  it('efectos y consumidores: las cinco claves asesor a seedTacPro, info_rival a rivalSpread, capGroups documentados', () => {
+    const T = window.STAFFTREE;
+    const esperado: Record<string, string> = {
+      asesor_metodo: 'seedTacPro', asesor_ofensiva: 'seedTacPro', asesor_defensiva: 'seedTacPro',
+      asesor_analisis: 'seedTacPro', asesor_desarrollo: 'seedTacPro', info_rival: 'rivalSpread',
+    };
+    const vistos = new Set<string>();
+    for (const bid of T.roles.segundo.branches) {
+      for (const nid of T.branches[bid].nodes) {
+        for (const fx of T.nodes[nid].effects) {
+          vistos.add(fx.key);
+          expect(esperado[fx.key], `${nid}: consumidor de ${fx.key}`).toBeTruthy();
+          expect(fx.consumer).toBe(esperado[fx.key]);
+          expect(T.CONSUMER_OF_FX[fx.key]).toBe(esperado[fx.key]);
+          expect(fx.magnitude).toBeGreaterThan(0);
+          expect(fx.magnitude).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+    expect([...vistos].sort()).toEqual(['asesor_analisis', 'asesor_defensiva', 'asesor_desarrollo', 'asesor_metodo', 'asesor_ofensiva', 'info_rival'].sort());
+    // las cinco claves del nivel del asesor comparten su familia de techo;
+    // la niebla del rival conserva la suya histórica
+    expect(T.CAPGROUP_OF_FX.asesor_metodo).toBe('asesor-nivel');
+    expect(T.CAPGROUP_OF_FX.asesor_ofensiva).toBe('asesor-nivel');
+    expect(T.CAPGROUP_OF_FX.asesor_defensiva).toBe('asesor-nivel');
+    expect(T.CAPGROUP_OF_FX.asesor_analisis).toBe('asesor-nivel');
+    expect(T.CAPGROUP_OF_FX.asesor_desarrollo).toBe('asesor-nivel');
+    expect(T.CAPGROUP_OF_FX.info_rival).toBe('rival-info');
+    // FX_ATTR de las claves nuevas: cada una escala sobre la característica
+    // de su oficio (documentado en la gramática)
+    expect(T.FX_ATTR.asesor_metodo).toBe('asistencia_tactica');
+    expect(T.FX_ATTR.asesor_ofensiva).toBe('asistencia_tactica');
+    expect(T.FX_ATTR.asesor_defensiva).toBe('asistencia_tactica');
+    expect(T.FX_ATTR.asesor_analisis).toBe('observacion');
+    expect(T.FX_ATTR.asesor_desarrollo).toBe('entrenamiento');
+  });
+
+  it('requisitos: tronco de cuatro con cruce any multi-rama, cadenas de tres y la de dos, entradas independientes', () => {
+    const T = window.STAFFTREE;
+    // tronco del método: cadena de cuatro; la dirección exige un apoyo
+    // intermedio de cualquiera de las cuatro ramas de área (el cruce any)
+    expect(T.nodes['seg.metodo.modelos'].requires.all).toEqual(['seg.metodo.fundamentos']);
+    expect(T.nodes['seg.metodo.lectura'].requires.all).toEqual(['seg.metodo.modelos']);
+    expect(T.nodes['seg.metodo.direccion'].requires.all).toEqual(['seg.metodo.lectura']);
+    expect(T.nodes['seg.metodo.direccion'].requires.any).toEqual(['seg.ataque.progresion', 'seg.defensa.presion', 'seg.rival.patrones', 'seg.desarrollo.reconversion']);
+    expect(T.nodes['seg.metodo.direccion'].tier).toBe('experto');
+    // áreas: cadenas de tres eslabones encadenados
+    expect(T.nodes['seg.ataque.progresion'].requires.all).toEqual(['seg.ataque.fundamentos']);
+    expect(T.nodes['seg.ataque.diseno'].requires.all).toEqual(['seg.ataque.progresion']);
+    expect(T.nodes['seg.defensa.presion'].requires.all).toEqual(['seg.defensa.fundamentos']);
+    expect(T.nodes['seg.defensa.bloque'].requires.all).toEqual(['seg.defensa.presion']);
+    expect(T.nodes['seg.rival.patrones'].requires.all).toEqual(['seg.rival.fundamentos']);
+    expect(T.nodes['seg.rival.adaptacion'].requires.all).toEqual(['seg.rival.patrones']);
+    // desarrollo: dos eslabones
+    expect(T.nodes['seg.desarrollo.reconversion'].requires.all).toEqual(['seg.desarrollo.fundamentos']);
+    // las entradas de todas las ramas son independientes del tronco
+    for (const nid of ['seg.metodo.fundamentos', 'seg.ataque.fundamentos', 'seg.defensa.fundamentos', 'seg.rival.fundamentos', 'seg.desarrollo.fundamentos']) {
+      expect(T.nodes[nid].requires.all).toEqual([]);
+    }
+  });
+
+  it('la rama del rival es multi-efecto: cada pieza alimenta info_rival Y asesor_analisis con la misma magnitud', () => {
+    const T = window.STAFFTREE;
+    for (const nid of T.branches['seg.rival'].nodes) {
+      const fx = T.nodes[nid].effects;
+      expect(fx).toHaveLength(2);
+      expect(fx[0].key).toBe('info_rival');
+      expect(fx[1].key).toBe('asesor_analisis');
+      expect(fx[0].magnitude).toBe(fx[1].magnitude);
+      expect(fx[0].scalingAttr).toBe('observacion');
+      expect(fx[1].scalingAttr).toBe('observacion');
+    }
+    // el resto de ramas son mono-efecto sobre su clave
+    for (const nid of ['seg.metodo.fundamentos', 'seg.ataque.fundamentos', 'seg.defensa.fundamentos', 'seg.desarrollo.fundamentos']) {
+      expect(T.nodes[nid].effects).toHaveLength(1);
+    }
+  });
+
+  it('anti-apilamiento por máximo: la profundidad crece dentro de cada clave sin mover el consumidor', () => {
+    const T = window.STAFFTREE;
+    expect(T.nodes['seg.metodo.direccion'].effects[0].magnitude).toBeGreaterThan(T.nodes['seg.metodo.lectura'].effects[0].magnitude);
+    expect(T.nodes['seg.metodo.direccion'].effects[0].magnitude).toBeLessThanOrEqual(1);
+    expect(T.nodes['seg.ataque.diseno'].effects[0].magnitude).toBeGreaterThan(T.nodes['seg.ataque.progresion'].effects[0].magnitude);
+    expect(T.nodes['seg.defensa.bloque'].effects[0].magnitude).toBeGreaterThan(T.nodes['seg.defensa.presion'].effects[0].magnitude);
+    expect(T.nodes['seg.rival.adaptacion'].effects[0].magnitude).toBeGreaterThan(T.nodes['seg.rival.patrones'].effects[0].magnitude);
+    expect(T.nodes['seg.desarrollo.reconversion'].effects[0].magnitude).toBeGreaterThan(T.nodes['seg.desarrollo.fundamentos'].effects[0].magnitude);
+    // effectsOf compone por máximo con dos piezas de la misma clave: la
+    // profundidad nunca se suma consigo misma
+    const emp: any = {
+      attrs: { asistencia_tactica: { v: 80, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['seg.metodo.fundamentos', 'seg.metodo.modelos'],
+    };
+    const fx = window.STAFF.effectsOf({ segundo: emp });
+    const esperado = Math.round(0.7 * Math.min(1, 0.45 + 0.4 * 0.8 + 0.15 * 0.8) * 100) / 100;
+    expect(fx.asesor_metodo).toBeCloseTo(esperado, 10);
+    // la rama del rival convive con el ancla del analista por máximo en
+    // info_rival: un analista de nacimiento fuerte no mejora por investigar
+    // los fundamentos — la profundidad rinde cuando le supera
+    const analista: any = {
+      attrs: { observacion: { v: 80, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['legacy.segundo.analista_tactico', 'seg.rival.fundamentos'],
+    };
+    const fxAn = window.STAFF.effectsOf({ segundo: analista });
+    expect(fxAn.info_rival).toBeCloseTo(0.8, 10); // el ancla legacyAttr manda
+    expect(fxAn.asesor_analisis).toBeGreaterThan(0); // la clave nueva nace del nodo
+  });
+
+  it('motor: la dirección del método exige tronco Y apoyo intermedio de rama de área', () => {
+    const emp: any = { attrs: {}, knowledge: [] };
+    expect(window.STAFF.stateOf(emp, 'seg.metodo.direccion')).toBe('blocked');
+    emp.knowledge = ['seg.metodo.fundamentos', 'seg.metodo.modelos', 'seg.metodo.lectura'];
+    expect(window.STAFF.stateOf(emp, 'seg.metodo.direccion')).toBe('blocked');
+    emp.knowledge.push('seg.defensa.presion');
+    expect(window.STAFF.stateOf(emp, 'seg.metodo.direccion')).toBe('available');
+    // cualquiera de los cuatro apoyos abre el cruce any
+    const otro: any = { attrs: {}, knowledge: ['seg.metodo.fundamentos', 'seg.metodo.modelos', 'seg.metodo.lectura', 'seg.desarrollo.reconversion'] };
+    expect(window.STAFF.stateOf(otro, 'seg.metodo.direccion')).toBe('available');
+    // el compat del analista no se ofrece para investigar
+    expect(window.STAFF.canStart(emp, 'legacy.segundo.analista_tactico')).not.toBeNull();
+  });
+
+  it('la generación futura no produce motivadores (noGen) y el catálogo lo conserva para los legados', () => {
+    expect(window.STAFFDEF.ROLES.segundo.specs.motivador).toBeTruthy();
+    expect(window.STAFFDEF.ROLES.segundo.specs.motivador.noGen).toBe(true);
+    for (let i = 0; i < 300; i++) {
+      const emp = window.STAFF.genEmployee('segundo', 0.7);
+      expect(emp.spec).not.toBe('motivador');
+      expect(['analista_tactico', 'ayudante', 'estratega']).toContain(emp.spec);
+    }
+  });
+});

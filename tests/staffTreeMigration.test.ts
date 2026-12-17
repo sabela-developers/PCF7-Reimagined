@@ -845,3 +845,105 @@ describe('motor de investigación (§E2)', () => {
     expect(fx.informes_precisos).toBeLessThanOrEqual(0.5);
   });
 });
+
+describe('F3.6 — migración de las especies del segundo entrenador (matriz C1)', () => {
+  it('analista_tactico: ancla bit a bit con info_rival (consumidor real desde siempre), sin fusión', () => {
+    const emp = legacyEmployee('segundo', 'analista_tactico', 2, { observacion: 63 }); // nivel 2: escalera inerte
+    const antes = legacyFxOf({ segundo: emp });
+    expect(antes.info_rival).toBeCloseTo(0.63, 10);
+    migrar({ segundo: emp });
+    expect(emp.knowledge).toEqual(['legacy.segundo.analista_tactico']);
+    const despues = window.STAFF.effectsOf({ segundo: emp });
+    expect(despues.info_rival).toBeCloseTo(0.63, 10);
+    expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+  });
+
+  it('la escalera de nivel es INERTE en este árbol por construcción: ni el analista de élite reconoce piezas', () => {
+    // analista nivel 10 con todo fuerte: observacion 90 (ancla 0.90),
+    // asistencia/entrenamiento 85, experiencia 90. En las plazas anteriores
+    // la escalera reconocía los fundamentos por debajo del ancla — aquí
+    // JAMÁS: cada nodo del árbol produce una clave asesor_* que no existía
+    // en el sistema anterior, y la guarda estricta exige TODOS los efectos
+    // cubiertos en clave y magnitud. Incluso las piezas de seg.rival — que
+    // sí producen info_rival — llevan asesor_analisis de compañera y quedan
+    // vetadas por ella. El oficio del legado vive en su ancla y en la vía
+    // spec de la cobertura; la profundidad del árbol es territorio de
+    // investigación, nunca de regalo retroactivo (precedente F3.2-F3.5).
+    const emp = legacyEmployee('segundo', 'analista_tactico', 10, { observacion: 90, asistencia_tactica: 85, entrenamiento: 85 });
+    emp.univ.experiencia = 90;
+    const antes = legacyFxOf({ segundo: emp });
+    migrar({ segundo: emp });
+    expect(emp.knowledge).toEqual(['legacy.segundo.analista_tactico']);
+    const despues = window.STAFF.effectsOf({ segundo: emp });
+    expect(despues.asesor_metodo).toBeUndefined();
+    expect(despues.asesor_analisis).toBeUndefined();
+    expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    // la traza lo confirma: info_rival la produce solo el ancla
+    const trace = window.STAFF.effectsTrace({ segundo: emp });
+    expect((trace.info_rival || []).length).toBe(1);
+    expect(trace.info_rival[0].node).toBe('legacy.segundo.analista_tactico');
+  });
+
+  it('ayudante y estratega: huérfanos documentados sin ancla — su efecto real era la cobertura, que viaja en el spec', () => {
+    for (const spec of ['ayudante', 'estratega']) {
+      const emp = legacyEmployee('segundo', spec, 6);
+      const antes = legacyFxOf({ segundo: emp });
+      // en el sistema anterior su fx (entreno_plus/variantes) se producía
+      // pero NADA lo consumía — fxConConsumidor lo filtra en los dos lados
+      expect(fxConConsumidor(antes)).toEqual({});
+      migrar({ segundo: emp });
+      expect(emp.knowledge).toEqual([]);
+      expect(emp.legacy.untranslated).toHaveLength(1);
+      expect(emp.legacy.untranslated[0].spec).toBe(spec);
+      expect(emp.legacy.untranslated[0].reason).toContain('sin consumidor');
+      // la continuidad de cobertura del asesor: el spec sobrevive a la
+      // migración como identidad de origen — la vía de siempre sigue leyendo
+      // emp.spec en tacpro (ayudante→desarrollo, estratega→ofensiva)
+      expect(emp.spec).toBe(spec);
+      const despues = window.STAFF.effectsOf({ segundo: emp });
+      expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    }
+  });
+
+  it('motivador: huérfano documentado como los demás — nunca tuvo efecto alguno que preservar', () => {
+    const emp = legacyEmployee('segundo', 'motivador', 7);
+    migrar({ segundo: emp });
+    expect(emp.knowledge).toEqual([]);
+    expect(emp.legacy.untranslated).toHaveLength(1);
+    expect(emp.legacy.untranslated[0].spec).toBe('motivador');
+    expect(emp.legacy.untranslated[0].fx).toBe('moral_plus');
+    expect(emp.spec).toBe('motivador'); // la ficha legada sigue diciendo lo que era
+  });
+
+  it('el fichaje nuevo de analista nace con su ancla sembrada y produce info_rival desde el primer día', () => {
+    // seedBirthTree: el profesional llega sabiendo su oficio — mismo efecto
+    // que en el sistema anterior, ni una gota más de profundidad
+    for (let i = 0; i < 60; i++) {
+      const emp = window.STAFF.genEmployee('segundo', 0.8);
+      if (emp.spec !== 'analista_tactico') continue;
+      expect(emp.knowledge).toEqual(['legacy.segundo.analista_tactico']);
+      const fx = window.STAFF.effectsOf({ segundo: emp });
+      expect(fx.info_rival).toBeCloseTo(emp.attrs.observacion.v / 100, 10);
+      // y jamás nace con claves asesor_*: esas son solo de investigación
+      expect(fx.asesor_metodo).toBeUndefined();
+      expect(fx.asesor_analisis).toBeUndefined();
+      return; // un caso basta: el camino es determinista por construcción
+    }
+    throw new Error('la generación no produjo ningún analista en 60 intentos — sospechoso');
+  });
+
+  it('los fichajes nuevos de ayudante/estratega nacen sin conocimiento: su especie nunca tuvo efecto que sembrar', () => {
+    const vistos: Record<string, boolean> = {};
+    for (let i = 0; i < 200 && !(vistos.ayudante && vistos.estratega); i++) {
+      const emp = window.STAFF.genEmployee('segundo', 0.6);
+      if (emp.spec === 'ayudante' || emp.spec === 'estratega') {
+        vistos[emp.spec] = true;
+        expect(emp.knowledge).toEqual([]);
+        const fx = window.STAFF.effectsOf({ segundo: emp });
+        expect(Object.keys(fx)).toEqual([]);
+      }
+    }
+    expect(vistos.ayudante).toBe(true);
+    expect(vistos.estratega).toBe(true);
+  });
+});

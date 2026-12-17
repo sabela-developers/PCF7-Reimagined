@@ -37,9 +37,17 @@
       attrs: ['asistencia_tactica', 'observacion', 'entrenamiento', 'motivacion'],
       specs: {
         analista_tactico: { name: 'Analista táctico', fx: 'info_rival', desc: 'Mejora el conocimiento del rival antes del partido.' },
-        ayudante: { name: 'Ayudante de entrenamiento', fx: 'entreno_plus', desc: 'Las sesiones de entrenamiento rinden más.' },
-        motivador: { name: 'Motivador', fx: 'moral_plus', desc: 'La moral del vestuario se sostiene mejor.' },
-        estratega: { name: 'Estratega', fx: 'variantes', desc: 'Ayuda a preparar variantes tácticas.' }
+        /* F3.6 — descripciones honestas de las especies del segundo (matriz
+           C1): el efecto real de ayudante y estratega nunca fue su fx
+           (huérfanos documentados entreno_plus/variantes) sino la cobertura
+           de su área en el asesor — eso es lo que cuentan ahora. El
+           motivador nunca tuvo efecto alguno (la motivación es territorio
+           del psicólogo/asistente, puestos que no existen aún): la
+           generación futura ya no lo produce (noGen) y su ficha legada lo
+           dice sin fingir. */
+        ayudante: { name: 'Ayudante de entrenamiento', fx: 'entreno_plus', desc: 'Ve al jugador a diario en el entreno: el asesor lee mejor los roles y las reconversiones.' },
+        motivador: { name: 'Motivador', fx: 'moral_plus', desc: 'El trabajo de la motivación es oficio del psicólogo: en este sistema no tiene efecto medible.', noGen: true },
+        estratega: { name: 'Estratega', fx: 'variantes', desc: 'Prepara variantes de ataque con el míster: el asesor amplía su lectura ofensiva.' }
       },
       courses: ['analisis_tactico', 'metodologia_entrenamiento', 'direccion_grupos', 'observacion_rivales']
     },

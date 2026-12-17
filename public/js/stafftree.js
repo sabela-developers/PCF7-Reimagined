@@ -71,7 +71,15 @@
        de filial_evolucion en F1.1 */
     juvenil_metodo: 'desarrollo', coord_estructura: 'organizacion',
     juvenil_tecnica: 'tecnica', juvenil_fisica: 'desarrollo',
-    adaptacion_posicional: 'tactica'
+    adaptacion_posicional: 'tactica',
+    /* F3.6 — la familia del asesor del segundo entrenador: la profundidad
+       investigada en cada área del catálogo táctico y en la inteligencia
+       táctica transversal. Su consumidor es la derivación documentada del
+       nivel del asesor y la extensión de cobertura por área en seedTacPro
+       (app.js) — nunca multiplicadores de partido */
+    asesor_metodo: 'asistencia_tactica', asesor_ofensiva: 'asistencia_tactica',
+    asesor_defensiva: 'asistencia_tactica', asesor_analisis: 'observacion',
+    asesor_desarrollo: 'entrenamiento'
   };
 
   /* El consumidor REAL de cada fx cableado (docs/PENDIENTE-EMPLEADOS §B3,
@@ -120,16 +128,28 @@
     portero_metodo: 'trainWeek', portero_po: 'trainWeek',
     portero_pies: 'trainWeek', portero_consistencia: 'keeperFormMul',
     gastos_menores: 'weeklyWages',
-    obras_eficientes: 'buyUpgrade'
+    obras_eficientes: 'buyUpgrade',
+    /* F3.6 — la familia del asesor: el consumidor real es seedTacPro
+       (app.js), la siembra de la pizarra que deriva el nivel del asesor
+       de la profundidad del árbol y extiende la cobertura por área —
+       contrato T2 intacto (mismas áreas, mismas puertas), medido con
+       advisorAudit en la sección P del harness */
+    asesor_metodo: 'seedTacPro', asesor_ofensiva: 'seedTacPro',
+    asesor_defensiva: 'seedTacPro', asesor_analisis: 'seedTacPro',
+    asesor_desarrollo: 'seedTacPro'
   };
 
   /* Consumidores conocidos del motor (validador). Son las funciones reales
-     de league.js que leen fx — ampliar aquí es el paso 1 del contrato de
-     extensibilidad del doc 01. */
+     que leen fx — las de league.js y, desde F3.6, seedTacPro de app.js: la
+     siembra de la pizarra táctica que deriva el nivel del asesor y la
+     extensión de cobertura de las claves asesor_* (el asesor es consumidor
+     de efectos como cualquier otro — no vive en league.js porque la
+     pizarra es territorio del puente app/tacpro). Ampliar aquí es el paso
+     1 del contrato de extensibilidad del doc 01. */
   const CONSUMERS = ['transferPrice', 'visibleTransfers', 'scoutSpread', 'potReadEntry',
     'potReadYouth', 'rivalSpread', 'trainWeek', 'promote', 'scopedRecovery',
     'weeklyWages', 'buyUpgrade', 'renewalInfo', 'injuryChance', 'injuryPrevention',
-    'keeperFormMul'];
+    'keeperFormMul', 'seedTacPro'];
 
   /* Grupos de cap conocidos. La regla anti-exploit vigente: mismo fx key no
      se apila — manda el máximo; la combinación ENTRE claves la hace el
@@ -140,7 +160,7 @@
     'scouting-potencial', 'rival-info', 'porteros-entreno', 'cantera-progresion',
     'juvenil-debut', 'recuperacion', 'economia-gastos', 'obras', 'renovaciones-sueldo',
     'prevencion-general', 'prevencion-familias', 'control-cargas',
-    'porteros-consistencia'];
+    'porteros-consistencia', 'asesor-nivel'];
   const CAPGROUP_OF_FX = {
     fichajes_mas_baratos: 'fichajes-precio', mejores_condiciones: 'fichajes-precio',
     condiciones_renovacion: 'renovaciones-sueldo',
@@ -178,7 +198,15 @@
     control_cargas: 'control-cargas',
     portero_metodo: 'porteros-entreno', portero_po: 'porteros-entreno',
     portero_pies: 'porteros-entreno', portero_consistencia: 'porteros-consistencia',
-    gastos_menores: 'economia-gastos', obras_eficientes: 'obras'
+    gastos_menores: 'economia-gastos', obras_eficientes: 'obras',
+    /* F3.6 — las cinco claves del asesor comparten la familia de techo de
+       la derivación: el nivel del asesor se calcula sumándolas y queda
+       capado en el rango 0-5 del contrato T2; la cobertura es binaria por
+       área (conocido o no conocido). Misma clave nunca se apila: el máximo
+       manda como en toda la línea */
+    asesor_metodo: 'asesor-nivel', asesor_ofensiva: 'asesor-nivel',
+    asesor_defensiva: 'asesor-nivel', asesor_analisis: 'asesor-nivel',
+    asesor_desarrollo: 'asesor-nivel'
   };
 
   const TIERS = ['fundamentos', 'intermedio', 'avanzado', 'experto', 'maestria'];
@@ -1059,6 +1087,191 @@
         cost: 38, durationWeeks: 20, affinityAttr: 'formacion',
         requires: { all: ['cant.tecnica.identidad'], any: [] },
         effects: [{ key: 'filial_tecnica', magnitude: 0.8, scaling: 'quality', scalingAttr: 'formacion' }] }
+    ]
+  });
+
+  /* ---------- F3.6: el árbol real del segundo entrenador (matriz C1,
+     doc 06 entero y contrato T2 de docs/TACTICA-ESPECIALIDADES.md) ----------
+     El segundo no es un rol de multiplicadores de partido: su consumidor
+     principal es el ASESOR táctico. La medición previa (tacpro.html línea
+     a línea) fija lo que el árbol puede gobernar con honestidad:
+     · el NIVEL del asesor (0-5) — las puertas de catálogo son niveles
+       efectivos por tarjeta y las tandas crecen con él: medible al decimal
+       en PCFPRO.advisorAudit;
+     · la COBERTURA por área (ofensiva/defensiva/desarrollo/analisis —
+       binaria) — abre la puerta +1 del nivel efectivo, la vigilancia de
+       la estrella rival y los umbrales de reconversión: medible;
+     · la niebla de fuerza del rival (rivalSpread) — la clave info_rival
+       ya cableada desde siempre: medible en la horquilla exacta.
+     Lo que NO existe en el asesor no es rama: transiciones y balón parado
+     no tienen catálogo propio (la pestaña de balón parado fue retirada por
+     la línea táctica — verificado), roles individuales/asociaciones son
+     temas cuyas puertas pertenecen a su área (separarlos sería renombrar),
+     preparación de partidos vive dentro del análisis del rival, análisis
+     histórico/comunicación/innovación no tienen consumidor medible hoy
+     (documentado en PENDIENTE-EMPLEADOS, jamás fingido). Las cuatro parejas
+     de maestrías excluyentes del doc 06 esperan a F7 como toda la línea.
+
+     La gramática del consumidor (seedTacPro, contrato T2 intacto — mismas
+     áreas, mismas puertas):
+       nivel del asesor = 0.6 × (lvl5 del profesional + Σ fx asesor_*)
+       cobertura[área]  = cobertura de escuela (spec, la vía de siempre)
+                          O fx asesor_<área> > 0 (la extensión del árbol)
+     La veteranía y el conocimiento pesan IGUAL (×0.6): el profesional
+     senior rinde desde el primer día en su escuela — la cobertura +1 de
+     la vía spec preserva esa experiencia — y la profundidad investigada
+     es lo que lo acerca al techo. Las cinco claves solo las producen
+     nodos del segundo, así que la lectura agregada del plantel es la del
+     propio profesional: si se va, todo muere solo (principio 4).
+     La escalera de nivel del legado es INERTE en este árbol por
+     construcción documentada: las claves asesor_* no existían en el
+     sistema anterior y la guarda estricta jamás puede cubrirlas — igual
+     que las claves de dimensión de F3.5. La cobertura de escuela de los
+     legados se preserva bit a bit por la continuidad del spec (emp.spec
+     sobrevive a la migración como identidad de origen). */
+
+  /* Inteligencia táctica (doc 06 #1+#11+#14 — lectura de estructuras,
+     detección y método de análisis: una sola sustancia transversal, la
+     lectura base que el spec reserva al nivel). La rama troncal: alimenta
+     la clave asesor_metodo, el componente del nivel que gobierna los
+     temas sin área (diagnóstico, planes y esquemas nunca tienen cobertura
+     — su profundidad ES el nivel). */
+  defBranch({
+    id: 'seg.metodo', role: 'segundo', name: 'Inteligencia táctica',
+    nodes: [
+      { id: 'seg.metodo.fundamentos', name: 'Fundamentos de inteligencia táctica', tier: 'fundamentos',
+        desc: 'El método de lectura del juego ordena el análisis: las propuestas del asesor ganan en profundidad.',
+        cost: 10, durationWeeks: 5, affinityAttr: 'asistencia_tactica',
+        effects: [{ key: 'asesor_metodo', magnitude: 0.5, scaling: 'quality', scalingAttr: 'asistencia_tactica' }] },
+      { id: 'seg.metodo.modelos', name: 'Modelos de análisis de juego', tier: 'intermedio',
+        desc: 'Estructuras, espacios y superioridades leídos con modelo propio: el asesor diagnostica con mucho más recorrido.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'asistencia_tactica',
+        requires: { all: ['seg.metodo.fundamentos'], any: [] },
+        effects: [{ key: 'asesor_metodo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'asistencia_tactica' }] },
+      { id: 'seg.metodo.lectura', name: 'Lectura avanzada de estructuras', tier: 'avanzado',
+        desc: 'Las estructuras y las distancias entre líneas se leen de un vistazo: el nivel de análisis del asesor roza el techo.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'observacion',
+        requires: { all: ['seg.metodo.modelos'], any: [] },
+        effects: [{ key: 'asesor_metodo', magnitude: 0.85, scaling: 'quality', scalingAttr: 'observacion' }] },
+      { id: 'seg.metodo.direccion', name: 'Dirección de la inteligencia táctica', tier: 'experto',
+        desc: 'El análisis del cuerpo técnico trabaja como una sola mente: la inteligencia táctica del asesor roza el techo que el estudio permite.',
+        cost: 84, durationWeeks: 36, affinityAttr: 'asistencia_tactica',
+        requires: { all: ['seg.metodo.lectura'], any: ['seg.ataque.progresion', 'seg.defensa.presion', 'seg.rival.patrones', 'seg.desarrollo.reconversion'] },
+        effects: [{ key: 'asesor_metodo', magnitude: 0.92, scaling: 'quality', scalingAttr: 'asistencia_tactica' }] }
+    ]
+  });
+
+  /* Ataque organizado (doc 06 #2): salida, progresión, amplitud y
+     ocupación del área. Su consumidor medible: la cobertura ofensiva del
+     asesor (los temas ataque/jugadas/asociaciones) y el componente del
+     nivel — las jugadas de nivel 3 (sobrecarga, trampa, permuta) se abren
+     antes y la construcción de jugadas ofensivas se ajusta mejor. La casa
+     natural de la escuela estratega. */
+  defBranch({
+    id: 'seg.ataque', role: 'segundo', name: 'Ataque organizado',
+    nodes: [
+      { id: 'seg.ataque.fundamentos', name: 'Fundamentos de ataque organizado', tier: 'fundamentos',
+        desc: 'La salida, la progresión y la ocupación del área se estudian con método: el asesor amplía su lectura ofensiva.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'asistencia_tactica',
+        effects: [{ key: 'asesor_ofensiva', magnitude: 0.5, scaling: 'quality', scalingAttr: 'asistencia_tactica' }] },
+      { id: 'seg.ataque.progresion', name: 'Progresión y ocupación de espacios', tier: 'intermedio',
+        desc: 'La progresión y la ocupación del área se convierten en ciencia: el asesor lee el ataque con mucha más profundidad.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'asistencia_tactica',
+        requires: { all: ['seg.ataque.fundamentos'], any: [] },
+        effects: [{ key: 'asesor_ofensiva', magnitude: 0.7, scaling: 'quality', scalingAttr: 'asistencia_tactica' }] },
+      { id: 'seg.ataque.diseno', name: 'Diseño ofensivo integral', tier: 'avanzado',
+        desc: 'El ataque del equipo se diseña como una obra completa: la lectura ofensiva del asesor roza su techo.',
+        cost: 38, durationWeeks: 20, affinityAttr: 'asistencia_tactica',
+        requires: { all: ['seg.ataque.progresion'], any: [] },
+        effects: [{ key: 'asesor_ofensiva', magnitude: 0.8, scaling: 'quality', scalingAttr: 'asistencia_tactica' }] }
+    ]
+  });
+
+  /* Organización defensiva (doc 06 #3): bloque, presión, coberturas y
+     repliegue. Consumidor medible: la cobertura defensiva (los temas
+     defensa/dual — la vigilancia de la estrella es del análisis, no de
+     esta rama) y el componente del nivel; las jugadas de presión se
+     construyen con más detalle. */
+  defBranch({
+    id: 'seg.defensa', role: 'segundo', name: 'Organización defensiva',
+    nodes: [
+      { id: 'seg.defensa.fundamentos', name: 'Fundamentos de organización defensiva', tier: 'fundamentos',
+        desc: 'El bloque, la presión y las coberturas se estudian con método: el asesor amplía su lectura defensiva.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'asistencia_tactica',
+        effects: [{ key: 'asesor_defensiva', magnitude: 0.5, scaling: 'quality', scalingAttr: 'asistencia_tactica' }] },
+      { id: 'seg.defensa.presion', name: 'Presión y coberturas coordinadas', tier: 'intermedio',
+        desc: 'La presión tras pérdida y las coberturas se coordinan como un solo mecanismo: el asesor lee la defensa con mucha más profundidad.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'asistencia_tactica',
+        requires: { all: ['seg.defensa.fundamentos'], any: [] },
+        effects: [{ key: 'asesor_defensiva', magnitude: 0.7, scaling: 'quality', scalingAttr: 'asistencia_tactica' }] },
+      { id: 'seg.defensa.bloque', name: 'Dirección del bloque defensivo', tier: 'avanzado',
+        desc: 'El bloque defensivo se mueve como una unidad: la lectura defensiva del asesor roza su techo.',
+        cost: 38, durationWeeks: 20, affinityAttr: 'observacion',
+        requires: { all: ['seg.defensa.presion'], any: [] },
+        effects: [{ key: 'asesor_defensiva', magnitude: 0.8, scaling: 'quality', scalingAttr: 'observacion' }] }
+    ]
+  });
+
+  /* Análisis del rival (doc 06 #6+#10): patrones, jugadores clave,
+     debilidades y la preparación del plan — la rama más rica del puesto
+     porque tiene DOS consumidores reales medibles: la niebla de fuerza
+     del rival (rivalSpread, la clave info_rival cableada desde siempre —
+     la profundidad compone por máximo con la ancla del analista de
+     nacimiento, jamás se apila) y la cobertura de análisis del asesor
+     (el tema rival y la vigilancia de la estrella). La casa natural del
+     analista táctico: su ancla legacy ya alimenta info_rival — convive,
+     no se funde (las demás especies no eran el mismo efecto: no hay
+     fusión en esta plaza). */
+  defBranch({
+    id: 'seg.rival', role: 'segundo', name: 'Análisis del rival',
+    nodes: [
+      { id: 'seg.rival.fundamentos', name: 'Fundamentos de análisis del rival', tier: 'fundamentos',
+        desc: 'Los patrones del próximo rival se estudian con método: la valoración previa del equipo contrario afina.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'observacion',
+        effects: [
+          { key: 'info_rival', magnitude: 0.5, scaling: 'quality', scalingAttr: 'observacion' },
+          { key: 'asesor_analisis', magnitude: 0.5, scaling: 'quality', scalingAttr: 'observacion' }
+        ] },
+      { id: 'seg.rival.patrones', name: 'Patrones y jugadores clave', tier: 'intermedio',
+        desc: 'Los patrones y las referencias del rival no tienen secretos: la valoración previa afina mucho más.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'observacion',
+        requires: { all: ['seg.rival.fundamentos'], any: [] },
+        effects: [
+          { key: 'info_rival', magnitude: 0.7, scaling: 'quality', scalingAttr: 'observacion' },
+          { key: 'asesor_analisis', magnitude: 0.7, scaling: 'quality', scalingAttr: 'observacion' }
+        ] },
+      { id: 'seg.rival.adaptacion', name: 'Adaptación al rival', tier: 'avanzado',
+        desc: 'El plan se adapta al rival de cada semana: la valoración previa queda casi exacta.',
+        cost: 38, durationWeeks: 20, affinityAttr: 'observacion',
+        requires: { all: ['seg.rival.patrones'], any: [] },
+        effects: [
+          { key: 'info_rival', magnitude: 0.85, scaling: 'quality', scalingAttr: 'observacion' },
+          { key: 'asesor_analisis', magnitude: 0.85, scaling: 'quality', scalingAttr: 'observacion' }
+        ] }
+    ]
+  });
+
+  /* Desarrollo posicional (doc 06 #9): reconversión y aprendizaje de
+     demarcaciones de la plantilla ADULTA — territorio distinto de la rama
+     compartida de la cantera (juv.posicional trabaja los sub-21; aquí el
+     segundo lee a los mayores). Consumidor medible: la cobertura de
+     desarrollo del asesor — el tema roles abre sus puertas y el ayudante
+     detecta los perfiles reconvertibles en la frontera. La aceleración
+     del propio entrenamiento de reconversión adulto queda documentada
+     como candidata (su gramática vive en el entrenamiento posicional
+     fino, territorio de otra línea en el working tree). */
+  defBranch({
+    id: 'seg.desarrollo', role: 'segundo', name: 'Desarrollo posicional',
+    nodes: [
+      { id: 'seg.desarrollo.fundamentos', name: 'Fundamentos de desarrollo posicional', tier: 'fundamentos',
+        desc: 'Las reconversiones de demarcación se leen con criterio: el asesor detecta antes los perfiles reconvertibles.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'entrenamiento',
+        effects: [{ key: 'asesor_desarrollo', magnitude: 0.5, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'seg.desarrollo.reconversion', name: 'Reconversión posicional avanzada', tier: 'intermedio',
+        desc: 'Las reconversiones se planifican como proyectos del primer equipo: el asesor detecta los casos frontera con mucha más precisión.',
+        cost: 20, durationWeeks: 12, affinityAttr: 'entrenamiento',
+        requires: { all: ['seg.desarrollo.fundamentos'], any: [] },
+        effects: [{ key: 'asesor_desarrollo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'entrenamiento' }] }
     ]
   });
 

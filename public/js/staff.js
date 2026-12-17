@@ -39,6 +39,13 @@
     }
     let bestSpec = null, bestScore = -1;
     for (const entry of Object.entries(def.specs)) {
+      /* F3.6 — las especies marcadas noGen salen de la generación futura
+         (matriz C1: el motivador del segundo nunca tuvo efecto — la
+         motivación es territorio del psicólogo/asistente, documentado, no
+         se inventa). Siguen en el catálogo para la ficha de los legados
+         vivos y su continuidad de cobertura, pero ningún profesional nuevo
+         nace ya con ellas. */
+      if (entry[1].noGen) continue;
       const rel = attrOfFx(entry[1].fx, def);
       const score = attrs[rel] ? attrs[rel].pot : 50;
       if (score > bestScore) { bestScore = score; bestSpec = entry[0]; }

@@ -2410,7 +2410,7 @@
                 <b id="assistant-level-value">0 / 5</b>
               </div>
               <div class="assistant-effects">
-                <div><span>FUERZA BASE</span><strong id="assistant-strength">—</strong><small>ajuste por nivel</small></div>
+                <div><span>FUERZA BASE</span><strong id="assistant-strength">—</strong><small>ajuste por veteranía</small></div>
                 <div><span>LECTURA DEL RIVAL</span><strong id="assistant-report">—</strong><small>margen del informe</small></div>
               </div>
               <div class="assistant-signal" id="assistant-signal" data-severity="clear">
@@ -4397,11 +4397,20 @@
         const person = analystPerson();
         const spec = person && person.specialtyId || "";
         const legacy = !!analystHasSpecialty();
+        /* Empleados F3.6 — unión documentada (matriz C1): la cobertura de
+           escuela por la vía spec de siempre — el contrato T2 intacto que
+           sus harness ejercitan por cirugía de specialtyId — MÁS la
+           extensión del árbol de aprendizajes: los nodos investigados por
+           el segundo amplían su cobertura fuera de su escuela. El boost lo
+           siembra app.js desde las claves asesor_* del árbol y solo existe
+           con conocimiento investigado (las anclas compat no lo producen):
+           en la partida fresca la vía spec sigue mandando sola. */
+        const boost = person && person.coverageBoost || {};
         return {
-          analisis: legacy,
-          defensiva: legacy,
-          ofensiva: spec === "estratega",
-          desarrollo: spec === "ayudante",
+          analisis: legacy || !!boost.analisis,
+          defensiva: legacy || !!boost.defensiva,
+          ofensiva: spec === "estratega" || !!boost.ofensiva,
+          desarrollo: spec === "ayudante" || !!boost.desarrollo,
           fisica: !!fitnessCoachPerson()
         };
       }

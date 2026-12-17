@@ -5,11 +5,17 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F3.5, 2026-12-18):** F0
+**Estado de la línea (actualizado al cerrar F3.6, 2026-12-18):** F0
 (auditoría) completada. F1 cerrada (tandas 1-5), **F2 commiteada** (`a014325`),
 **F3.1 commiteada** (`ed5dd7c`), **F3.2 commiteada** (`551abc1`), **F3.3
-commiteada** (`05ac069`), **F3.4 commiteada** (`9c78d78`) y **F3.5
-commiteada y verificada** — las tres plazas de la cantera tienen sus
+commiteada** (`05ac069`), **F3.4 commiteada** (`9c78d78`), **F3.5
+commiteada** (`10c89a5`) y **F3.6 commiteada y verificada** — el segundo
+entrenador tiene su árbol real: el nivel del asesor se deriva de la
+profundidad investigada con veteranía y estudio pesando igual, la
+cobertura se extiende por el árbol en unión con la escuela de nacimiento,
+la rama rival cierra la niebla de fuerza componiendo por máximo con la
+ancla y la tarjeta por fin es honesta sobre qué produce la veteranía y
+qué el estudio. F3.5 dejó — las tres plazas de la cantera tienen sus
 árboles reales: la fusión effect-neutral de las cuatro especies del
 juvenil y las tres del coordinador (migración v3 con reescritura de
 anclas, segunda y tercera fusiones de la línea), la especie tecnico del
@@ -767,14 +773,120 @@ combinado 0.8 verificado al límite exactamente ×1.8. Resumen de tandas:
   distinga hoy; filial_calidad y filial_eficiencia quedan huérfanos
   documentados por las razones de arriba (el primero requeriría reescribir
   la generación del mundo juvenil, el segundo sería un renombrado).
-- **Sigue:** F3.6 — el segundo entrenador (la tanda más grande de la fase
-  F3: leer doc 06 ENTERO antes de diseñar — 15 árboles principales y 4 pares
-  de maestrías excluyentes de diseño, con el contrato de recomendación y la
-  regla de conservar TODO lo ya diseñado del asesor — y recablear
-  analystCoverage/analystLevel con el contrato T2 intacto: mismas áreas,
-  mismas puertas; plantearse partirla por rama vertical si crece). Después
-  preparador y médico (cerrando la deuda de huérfanos de C-ANX/medico).
-  Detalle en `.devin/next_prompt.txt`.
+- **F3.6 EL ÁRBOL REAL DEL SEGUNDO ENTRENADOR** — commit de esta misma
+  tanda (el hash se anota al abrir la siguiente sesión). La matriz C1
+  entera + doc 06 íntegro con su regla de conservar TODO lo ya diseñado
+  del asesor + el contrato T2 intacto (sus harness ejercitan la cobertura
+  por cirugía de specialtyId y miden el nivel directamente sobre el estado
+  — la derivación nueva no rompe ni una de sus aserciones, verificado).
+  **LA DECISIÓN DE DISEÑO central: los 15 «árboles principales» del doc 06
+  se consolidan en 5 ramas cableadas**, porque solo existen consumidores
+  medibles para la cobertura/nivel del asesor y la lectura del rival —
+  las transiciones, los roles y las asociaciones del doc son PUERTAS de
+  esas áreas (ya viven en el catálogo interno de la pizarra), la
+  preparación semanal vive dentro del análisis del rival, y el histórico/
+  comunicación/innovación quedan documentados como sin consumidor actual
+  (nunca un nodo sin consumidor real localizado — regla de oro). Los 4
+  pares de maestrías excluyentes esperan a F7 con todas las demás.
+  **EL CONSUMIDOR recableado (matriz C1).** El nivel del asesor ya no es
+  la veteranía pelada: se deriva del árbol con la gramática documentada
+  en app.js — `nivel = clamp(redondeo((lvl5 + Σ fx asesor_*) × 0.6), 0, 5)`
+  — veteranía y profundidad pesan IGUAL en el mismo rango 0-5 del
+  contrato T2, y la suma jamás se apila entre plazas porque las cinco
+  claves `asesor_*` solo las produce el segundo en composición por máximo:
+  la lectura agregada del plantel ES la del profesional, y si se despide
+  muere sola (principio 4 medido en P5). La cobertura por área se extiende
+  por el árbol: `analystCoverage()` de tacpro hace la UNIÓN entre la vía
+  spec de siempre (intacta — contrato T2) y el `coverageBoost` sembrado
+  desde las claves investigadas; en la partida fresca el boost está vacío
+  porque las anclas compat no producen esas claves, así que nada se mueve
+  sin investigación real. La rama rival tiene DOS consumidores reales:
+  alimenta `info_rival` (la niebla de fuerza de rivalSpread, componiendo
+  por máximo con la ancla del analista — §G2 medido: horquilla bit a bit
+  igual con las piezas investigadas que sin ellas mientras la ancla 0.9
+  domina) Y `asesor_analisis` (cobertura de análisis del asesor) con el
+  mismo estudio — el multi-efecto honesto del análisis.
+  **HONESTIDAD DE LA TARJETA — la corrección de la tanda.** El ajuste
+  FUERZA BASE de la tarjeta se derivaba del nivel del asesor; con la
+  derivación nueva eso mostraría un efecto en el partido que NO existe:
+  el consumidor real es `(level('segundo') − 3) × 0.6` de league.js — la
+  veteranía, que no se recablea porque el árbol nunca es multiplicador de
+  partido. La tarjeta siembra ahora `strengthDelta` desde la veteranía y
+  la etiqueta dice «ajuste por veteranía». Medido en el harness: 0.3 con
+  veteranía 2, 0.6 con veteranía 4, jamás movido por la investigación.
+  **MIGRACIÓN.** `analista_tactico` migra con su ancla preservando
+  `info_rival` bit a bit (scaling legacyAttr sobre observación — medido
+  0.70 exacto en la sección H extendida). La escalera es inerte por
+  diseño: ni un analista de élite reconoce piezas investigables porque
+  las claves `asesor_*` no existían en el legado — nada de profundidad
+  regalada. `ayudante` y `estratega` quedan huérfanos documentados con
+  descripciones honestas (su efecto real era la cobertura por la vía
+  spec, no sus fx); `motivador` nunca tuvo efecto medible: queda
+  `noGen: true` (sigue existiendo para legados, ya no se genera) con
+  descripción honesta y la generación futura salta esas specs.
+  **LOS ÁRBOLES.** 5 ramas / 15 nodos investigables: `seg.metodo` (troncal
+  de 4 — 0.5/0.7/0.85/0.92, el experto exige tronco + any de cuatro apoyos
+  multi-rama), `seg.ataque` (3 — 0.5/0.7/0.8), `seg.defensa` (3, misma
+  forma), `seg.rival` (3 multi-efecto — 0.5/0.7/0.85 en info_rival +
+  asesor_analisis a la vez) y `seg.desarrollo` (2 — 0.5/0.7). Costes y
+  semanas en la gramática de la línea (10-84 cuotas, 5-36 semanas,
+  afinidad por asistencia_tactica/observacion).
+  **VERIFICACIÓN COMPLETA.** npm test 112/112 (40 migración + 44 catálogo
+  — los 13 nuevos pinean las 5 ramas/15 nodos, los consumidores, la
+  cadena de requisitos, el multi-efecto rival, el anti-apilamiento, los
+  requisitos del experto y el noGen; más la ancla bit a bit, la escalera
+  inerte y los tres huérfanos). smoke-staff-tree ENTERO verde: sección H
+  extendida con el segundo de doble contrato legado (spec analista +
+  spec2 estratega: info_rival 0.70 preservado exacto, huérfano variantes
+  documentado, identidad intacta, contador de migración a 6) y sección P
+  nueva — catálogo vivo de 15 nodos con las cinco entradas abiertas y
+  las cadenas vetadas, camino encadenado real de 7 piezas en 7 jornadas
+  con el veto de cadena y la puerta any multi-rama verificados en su
+  orden exacto, nivel del asesor medido exacto con la fórmula viva (2.0
+  de veteranía pelada en P1, 3.5 con lvl5 4 + Σfx 1.83 en P3), cobertura
+  extendida a análisis/desarrollo por el árbol con defensiva virgen de
+  control, puertas y tandas exactas del advisorAudit en los cinco temas,
+  rivalSpread exacto 1.48 con la horquilla cerrada desde 4 y §G2 bit a
+  bit, y el principio 4 apagando las cinco claves + info_rival con el
+  despido mientras la pizarra siembra la vacante honesta. Batería de
+  regresión del riesgo G5 entera: smoke-tacpro PASS 0 fallos (contrato
+  T2 intacto — la línea táctica ajena no nota nada), smoke-tactica-general
+  TODO PASS, smoke-alineacion-ds 82/82, smoke-staff OK, smoke-empleados-grid
+  TODO VERDE, smoke-i18n-staff VERDE (las 41 filas nuevas × 7 idiomas —
+  ramas, nodos y descripciones honestas — con las viejas deshonestas
+  muertas), npm run build verde.
+  **DECISIÓN DOCUMENTADA sobre la lectura del rival en la tarjeta:** la
+  eliminación de `rivalMargin`/`hasRivalAnalysis` y de la fila LECTURA
+  DEL RIVAL NO es de esta línea — es doctrina de la línea de
+  entrenamiento posicional («el asesor visible no habla del próximo
+  rival», su INFORME-TACTICAS-Y-ASESOR y las aserciones de su
+  smoke-tacpro). El doc 06 manda conservar el análisis del rival cuando
+  existan datos, así que el commit F3.6 CONSERVA la semilla y la fila;
+  esa línea las retirará en su propio commit. Forense: la aserción
+  `!/próximo rival|lectura del rival/` la añade SU diff del harness.
+  **CIRUGÍA del commit:** app.js y tacpro.html llevan cientos de hunks
+  ajenos — el commit se hizo con artifacts/f36_stage_mixtos.py (HEAD +
+  solo las ediciones F3.6 por string replacement: la derivación del nivel,
+  la honestidad del strengthDelta, el coverageBoost y la unión de
+  cobertura + la etiqueta de veteranía; node --check, parseo de scripts
+  del html, barrido anti-mezcla de positionTraining/POSITION_FINE/
+  targetFine/fineTarget/flagEmoji intacto, indexación por
+  hash-object+update-index). Los archivos propios van enteros:
+  stafftree/staffdef/staff/i18n, los dos tests, los dos smoke de la
+  línea y este documento.
+  **Quedó fuera y por qué:** las 4 maestrías excluyentes del doc 06
+  esperan a F7 con todas las de la línea; la aceleración del entrenamiento
+  de reconversión adulto (posible consumidor fino de seg.desarrollo)
+  queda documentada en el propio comentario de la rama como territorio de
+  la línea de entrenamiento posicional cuando esa mecánica exista —
+  cablearla hoy sería inventar el consumidor.
+- **Sigue:** F3.7 — preparador físico y médico (cerrando la deuda de
+  huérfanos de C-ANX/medico: recablear `menos_lesiones` sustituyendo el
+  puente de nivel, árbol de medicina diagnóstico/prevención/cuerpo médico
+  y árbol de preparación física cargas/resistencia/recuperación sobre
+  entrenamiento/forma — leer la fila C-ANX entera y medir primero los
+  consumidores de `level()` de ambas plazas). Detalle en
+  `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

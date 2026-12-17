@@ -677,9 +677,27 @@ const preMigracion = await page.evaluate(() => {
   coo.univ.experiencia = 60;
   coo.courses = [];
   s.staff2.coord_inferiores = coo;
+  /* F3.6 — segundo entrenador LEGADO con el doble contrato de su plaza en
+     un solo profesional (el eco exacto del médico de F3.3): spec
+     analista_tactico — la única especie con efecto real en el sistema
+     anterior (info_rival tiene consumidor rivalSpread desde siempre), se
+     ancla bit a bit — y spec2 estratega, huérfana documentada (variantes
+     jamás tuvo consumidor: su efecto real era la cobertura de escuela,
+     que viaja en el spec y no es conocimiento). Nivel 8 con la escalera
+     en máximo presupuesto (3 piezas) para certificar la propiedad de
+     diseño de la matriz C1: la escalera es INERTE en este árbol por
+     construcción — toda pieza investigable produce claves asesor_* que
+     no existían en el sistema legado y la guarda estricta jamás puede
+     cubrirlas, así que ni el analista de élite reconoce una sola. */
+  const seg = s.staff2.segundo;
+  despojar(seg);
+  seg.spec = 'analista_tactico'; seg.spec2 = 'estratega'; seg.level = 8;
+  seg.attrs.observacion.v = 70; seg.attrs.asistencia_tactica.v = 65;
+  seg.univ.experiencia = 60;
+  seg.courses = [];
   /* effect-neutral: solo los legados puros se miden con la vara antigua */
   const fxAntes = {};
-  const ref = legacyFxOf({ secretario: sec, medico: med, porteros: por, entrenador_juvenil: juv, coord_inferiores: coo });
+  const ref = legacyFxOf({ secretario: sec, medico: med, porteros: por, entrenador_juvenil: juv, coord_inferiores: coo, segundo: seg });
   for (const [k, v] of Object.entries(ref)) if (T.CONSUMER_OF_FX[k]) fxAntes[k] = v;
   /* compensaciones esperadas, calculadas independientemente en el harness */
   const refundCurso = Math.round(75 * coef * (12 / 24) * 10) / 10;
@@ -697,14 +715,17 @@ check(cargadaMigracion === true, 'H) el load() real rechazó la grabación quir�
 const postMigracion = await page.evaluate(() => {
   const s = PCF.league.state;
   const sec = s.staff2.secretario, med = s.staff2.medico, oje = s.staff2.ojeador, fis = s.staff2.fisioterapeuta, por = s.staff2.porteros;
-  const juv = s.staff2.entrenador_juvenil, coo = s.staff2.coord_inferiores;
+  const juv = s.staff2.entrenador_juvenil, coo = s.staff2.coord_inferiores, seg = s.staff2.segundo;
   const fxConConsumidor = {};
-  const fxMap = STAFF.effectsOf({ secretario: sec, medico: med, porteros: por, entrenador_juvenil: juv, coord_inferiores: coo });
+  const fxMap = STAFF.effectsOf({ secretario: sec, medico: med, porteros: por, entrenador_juvenil: juv, coord_inferiores: coo, segundo: seg });
   for (const [k, v] of Object.entries(fxMap)) if (window.STAFFTREE.CONSUMER_OF_FX[k]) fxConConsumidor[k] = v;
   const compensaciones = s.ledger.filter(l =>
     l.key === 'Compensación de formación: {name}' || l.key === 'Compensación de investigación: {name}');
   return {
     money: s.money,
+    segKnowledge: (seg.knowledge || []).slice(),
+    segUntranslated: seg.legacy && seg.legacy.untranslated,
+    segSpec: seg.spec, segSpec2: seg.spec2,
     staffTree: s.staffTree && { v: s.staffTree.v, translated: s.staffTree.report.translated, normalized: s.staffTree.report.normalized },
     secKnowledge: (sec.knowledge || []).slice(),
     secCourses: typeof sec.courses === 'undefined' ? null : sec.courses,
@@ -829,6 +850,23 @@ check(Math.abs((postMigracion.fxConConsumidor.coord_estructura || 0) - 0.8) < 0.
   `H) coord_estructura no carga el máximo exacto del legado doble: ${postMigracion.fxConConsumidor.coord_estructura} (esperado 0.8 = max(0.8 tecnica, 0.55 seguimiento))`);
 check(postMigracion.fxConConsumidor.coord_tecnica === undefined && postMigracion.fxConConsumidor.coord_seguimiento === undefined,
   `H) las claves históricas del coordinador no deben sobrevivir a la fusión: ${JSON.stringify(postMigracion.fxConConsumidor)}`);
+/* el doble contrato del segundo entrenador EN VIVO (F3.6): el analista se
+   ancla bit a bit (info_rival 0.70 exacto del observacion fijado), el
+   estratega queda documentado sin ancla — su efecto real era la cobertura
+   de escuela, que sigue viajando en el spec — y la escalera es INERTE con
+   nivel 8 y tres piezas de presupuesto: knowledge es exactamente el ancla,
+   ni una sola pieza investigable reconocida (las claves asesor_* no
+   existían en el sistema legado y la guarda estricta jamás las cubre;
+   las piezas de seg.rival, que sí alimentan info_rival, son multi-efecto
+   y su segunda clave asesor_analisis queda igualmente fuera de cobertura) */
+check(JSON.stringify(postMigracion.segKnowledge) === JSON.stringify(['legacy.segundo.analista_tactico']),
+  `H) el segundo legado debería quedar exactamente con su ancla (escalera inerte): ${(postMigracion.segKnowledge || []).join(',')}`);
+check(Math.abs((postMigracion.fxConConsumidor.info_rival || 0) - 0.7) < 0.001,
+  `H) info_rival del analista no se preservó bit a bit: ${postMigracion.fxConConsumidor.info_rival} (esperado 0.70)`);
+check(postMigracion.segUntranslated && postMigracion.segUntranslated.length === 1 && postMigracion.segUntranslated[0].fx === 'variantes',
+  `H) la spec2 huérfana del estratega no quedó documentada: ${JSON.stringify(postMigracion.segUntranslated)}`);
+check(postMigracion.segSpec === 'analista_tactico' && postMigracion.segSpec2 === 'estratega',
+  `H) las especies del segundo no sobrevivieron como identidad: ${postMigracion.segSpec}/${postMigracion.segSpec2}`);
 /* híbridos normalizados */
 check(JSON.stringify(postMigracion.ojeKnowledge) === JSON.stringify(['legacy.ojeador.coordinador']),
   `H) knowledge no normalizado (muertos/duplicados): ${postMigracion.ojeKnowledge.join(',')}`);
@@ -840,7 +878,7 @@ check(postMigracion.ojeResearch && postMigracion.ojeResearch.paid === 4 && postM
 check(postMigracion.fisResearchNull, 'H) el research en nodo extinto no se canceló');
 check(postMigracion.fisCancelada && postMigracion.fisCancelada.amount === preMigracion.refundResearch,
   `H) la cancelación por nodo extinto no quedó en historial con el reembolso: ${JSON.stringify(postMigracion.fisCancelada)}`);
-check(postMigracion.staffTree && postMigracion.staffTree.translated === 5 && postMigracion.staffTree.normalized === 2,
+check(postMigracion.staffTree && postMigracion.staffTree.translated === 6 && postMigracion.staffTree.normalized === 2,
   `H) informe de migración inesperado: ${JSON.stringify(postMigracion.staffTree)}`);
 check(postMigracion.noticia, 'H) falta la noticia agregada de la migración en el diario');
 console.log(`H) migración extrema: effect-neutral bit a bit, caja ${preMigracion.money} -> ${postMigracion.money} (compensaciones asentadas), knowledge normalizado, research migrado/cancelado según contrato`);
@@ -3161,6 +3199,383 @@ await page.evaluate(() => {
     if (typeof p.__edadOriginal === 'number') { p.age = p.__edadOriginal; delete p.__edadOriginal; }
   });
 });
+
+console.log('\nP) árbol real del segundo entrenador (F3.6)');
+
+/* P0) catálogo vivo y fixtures deterministas. El segundo migrado en H sigue
+   en la plaza con su ancla del analista — aquí se aísla por completo para
+   medir exclusivamente lo investigado (misma lección de medición de todas
+   las secciones: knowledge vacío, attrs y experiencia fijados porque se
+   maduran con las jornadas). La especie se fija en estratega: su escuela
+   cubre lo ofensivo por la vía de siempre (contrato T2) y la EXTENSIÓN del
+   árbol se mide en las otras tres áreas — defensiva queda sin investigar
+   a propósito: es el control negativo permanente de la cobertura.
+   Contrato y jubilación blindados: la sección puede cruzar el verano si la
+   temporada se acaba a mitad (resiliencia de calendario, ver más abajo). */
+await page.evaluate(() => { PCF.league.state.money = 4000; });
+const p0 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const seg = s.staff2.segundo;
+  if (!seg) return { falta: 'el segundo migrado de H no está en la plaza' };
+  seg.knowledge = []; seg.research = null;
+  seg.spec = 'estratega'; seg.spec2 = null;
+  seg.attrs.asistencia_tactica = { v: 80, pot: 85, ease: 1.1 };
+  seg.attrs.observacion = { v: 90, pot: 94, ease: 1.0 };
+  seg.attrs.entrenamiento = { v: 70, pot: 76, ease: 1.1 };
+  seg.attrs.motivacion = { v: 60, pot: 66, ease: 1.0 };
+  seg.univ.experiencia = 60;
+  seg.retireAt = 99; seg.contractYears = 9; seg.noRenew = false;
+  return {
+    nombre: seg.name,
+    nodos: STAFF.nodesForRole('segundo').map(n => n.id),
+    ramas: (STAFFTREE.roles.segundo || { branches: [] }).branches,
+    entradas: ['seg.metodo.fundamentos', 'seg.ataque.fundamentos', 'seg.defensa.fundamentos',
+      'seg.rival.fundamentos', 'seg.desarrollo.fundamentos'].map(id => STAFF.canStart(seg, id)),
+    modelos: STAFF.canStart(seg, 'seg.metodo.modelos'),
+    direccion: STAFF.canStart(seg, 'seg.metodo.direccion'),
+    progresion: STAFF.canStart(seg, 'seg.ataque.progresion'),
+    reconversion: STAFF.canStart(seg, 'seg.desarrollo.reconversion'),
+  };
+});
+check(!p0.falta, `P0) ${p0.falta || 'plaza verificada'}`);
+check(p0.nodos.length === 15, `P0) el segundo debería ver 15 nodos investigables: ${p0.nodos.length}`);
+check(JSON.stringify(p0.ramas) === JSON.stringify(['seg.metodo', 'seg.ataque', 'seg.defensa', 'seg.rival', 'seg.desarrollo']),
+  `P0) ramas del segundo inesperadas: ${(p0.ramas || []).join(',')}`);
+check(p0.entradas && p0.entradas.every(x => x === null),
+  `P0) las cinco entradas independientes deberían ser investigables desde el arranque: ${JSON.stringify(p0.entradas)}`);
+check(p0.modelos !== null && p0.direccion !== null && p0.progresion !== null && p0.reconversion !== null,
+  'P0) los segundos eslabones y la dirección deberían estar vetados sin sus requisitos');
+console.log(`P0) catálogo vivo: 15 nodos en 5 ramas — ${p0.nombre} aislado como estratega con fixtures; cinco entradas abiertas, cadenas vetadas`);
+
+/* P0b) la ficha real por la vía UI: las piezas del árbol se ven con sus
+   nombres y los bloqueados nombran el requisito (la ficha pinta nodos en
+   lista plana, nunca nombres de rama — lección vigente de la línea) */
+const txtSeg = await fichaTxt('segundo');
+check(/Fundamentos de inteligencia táctica/.test(txtSeg),
+  'P0b) la ficha del segundo no muestra la entrada de la rama troncal');
+check(/Fundamentos de ataque organizado/.test(txtSeg) && /Fundamentos de análisis del rival/.test(txtSeg)
+  && /Fundamentos de desarrollo posicional/.test(txtSeg),
+  'P0b) la ficha no muestra las entradas de las ramas de área');
+check(/Modelos de análisis de juego/.test(txtSeg) && /Adaptación al rival/.test(txtSeg),
+  'P0b) los eslabones bloqueados deberían aparecer nombrando su camino');
+await page.screenshot({ path: outDir + '/staff-tree-p-segundo.png' });
+console.log('P0b) ficha real: las cinco entradas visibles y los eslabones bloqueados con su camino');
+
+/* avance de jornada resiliente al calendario: la sección consume ~7 jornadas
+   de liga y las anteriores ya gastaron la mayoría de T+1 — si la temporada
+   se acaba a mitad, se cruza el verano por la vía REAL del botón (el patrón
+   de la sección J) y la investigación continúa en T+2 bit a bit, que el
+   reloj del árbol es el calendario de liga y el verano no consume semanas */
+const cruzarVeranoP = async () => {
+  await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
+  await page.waitForTimeout(600);
+  await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
+  await page.waitForTimeout(800);
+  await Promise.all([
+    page.waitForLoadState('domcontentloaded'),
+    page.locator('[data-action="next-season"]').first().click(),
+  ]).catch(() => {});
+  await page.waitForTimeout(6000);
+  await page.waitForFunction(() => window.PCF && PCF.league && PCF.league.state, { timeout: 25000 }).catch(() => {});
+  await page.waitForTimeout(1200);
+};
+const avanzarJornadaLigaP = async () => {
+  const r = await avanzarJornadaLiga();
+  if (r.rondas > 0) return r;
+  await cruzarVeranoP();
+  return avanzarJornadaLiga();
+};
+
+/* apertura y medición del asesor en la pizarra REAL: seedTacPro siembra en
+   la carga del iframe, así que cada fase se mide cerrando y reabriendo la
+   pantalla — el camino del usuario, ningún atajo. Se mide advisorAudit por
+   tema (nivel/nivel efectivo/cobertura/tanda) y el estado sembrado del
+   asistente (la tarjeta honesta) */
+const abrirTacticasP = async () => {
+  for (let i = 0; i < 4; i++) {
+    const limpio = await page.evaluate(() => {
+      const sc = document.querySelector('#screen');
+      const md = document.querySelector('#modal');
+      return (!sc || sc.hidden) && (!md || md.hidden);
+    });
+    if (limpio) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(450);
+  }
+  const acceso = page.locator('[data-open="tacticas"]:visible').first();
+  const hay = await acceso.count();
+  check(hay === 1, 'P) no hay acceso visible a Tácticas desde el desk');
+  if (!hay) return null;
+  await acceso.click();
+  await page.waitForTimeout(2500);
+  const frame = page.frames().find(f => f.url().includes('tacpro.html'));
+  check(!!frame, 'P) no se encontró el iframe de la pizarra');
+  return frame || null;
+};
+const cerrarTacticasP = async () => {
+  await page.locator('.scr__back').first().click().catch(() => {});
+  await page.waitForTimeout(700);
+};
+const medirAsesor = async (frame) => {
+  return await frame.evaluate(() => {
+    const pro = window.PCFPRO;
+    const out = { assistant: JSON.parse(JSON.stringify(pro.state.assistant || {})), temas: {} };
+    for (const t of ['ataque', 'defensa', 'roles', 'rival', 'diagnostico']) {
+      const a = pro.advisorAudit(t);
+      out.temas[t] = { level: a.level, eff: a.effectiveLevel, covered: a.covered, batch: a.batch, pool: a.pool };
+    }
+    return out;
+  });
+};
+/* expectativa exacta computada en la página desde la verdad viva: la
+   gramática documentada del consumidor (seedTacPro) — nivel 0.6×(lvl5+Σfx)
+   con su redondeo, cobertura por unión escuela+árbol y la tanda del tema.
+   Medir contra lo vivo y no contra constantes es lo que hace la aserción
+   exacta aunque las jornadas maduren attrs y nivel profesional */
+const esperadoAsesor = async () => await page.evaluate(() => {
+  const s = PCF.league.state;
+  const seg = s.staff2.segundo;
+  const fx = STAFF.effectsOf(s.staff2);
+  const lvl5 = seg ? Math.min(5, Math.max(0, STAFF.lvl5(seg))) : 0;
+  const suma = (fx.asesor_metodo || 0) + (fx.asesor_ofensiva || 0) + (fx.asesor_defensiva || 0)
+    + (fx.asesor_analisis || 0) + (fx.asesor_desarrollo || 0);
+  const nivelSembrado = Math.min(5, Math.max(0, Math.round((lvl5 + suma) * 0.6 * 100) / 100));
+  const nivel = Math.max(0, Math.min(5, Math.round(nivelSembrado * 2) / 2));
+  const spec = seg && seg.spec || '';
+  const escuela = {
+    ofensiva: spec === 'estratega', desarrollo: spec === 'ayudante',
+    analisis: spec === 'analista_tactico', defensiva: spec === 'analista_tactico'
+  };
+  const cobertura = {
+    ofensiva: escuela.ofensiva || (fx.asesor_ofensiva || 0) > 0,
+    defensiva: escuela.defensiva || (fx.asesor_defensiva || 0) > 0,
+    analisis: escuela.analisis || (fx.asesor_analisis || 0) > 0,
+    desarrollo: escuela.desarrollo || (fx.asesor_desarrollo || 0) > 0
+  };
+  const eff = area => Math.min(5, nivel + (cobertura[area] ? 1 : 0));
+  const batch = e2 => Math.min(7, 2 + Math.floor(e2 * 0.8));
+  return {
+    lvl5, suma, nivelSembrado, nivel, cobertura, fx: {
+      metodo: fx.asesor_metodo || 0, ofensiva: fx.asesor_ofensiva || 0, defensiva: fx.asesor_defensiva || 0,
+      analisis: fx.asesor_analisis || 0, desarrollo: fx.asesor_desarrollo || 0, info_rival: fx.info_rival || 0
+    },
+    delta: Math.round((lvl5 - 3) * 6) / 10,
+    ataque: { covered: cobertura.ofensiva, eff: eff('ofensiva'), batch: batch(eff('ofensiva')) },
+    defensa: { covered: cobertura.defensiva, eff: eff('defensiva'), batch: batch(eff('defensiva')) },
+    roles: { covered: cobertura.desarrollo, eff: eff('desarrollo'), batch: batch(eff('desarrollo')) },
+    rival: { covered: cobertura.analisis, eff: eff('analisis'), batch: batch(eff('analisis')) },
+    diagnostico: { covered: false, eff: nivel, batch: batch(nivel) }
+  };
+});
+const comparaAsesor = (medido, esperado, etiqueta) => {
+  check(Math.abs(medido.temas.diagnostico.level - esperado.nivel) < 0.001,
+    `P${etiqueta}) el nivel del asesor no es la gramática exacta: medido ${medido.temas.diagnostico.level}, esperado ${esperado.nivel} (sembrado ${esperado.nivelSembrado}, lvl5 ${esperado.lvl5}, Σfx ${esperado.suma})`);
+  check(Math.abs(medido.assistant.level - esperado.nivelSembrado) < 0.001,
+    `P${etiqueta}) el nivel sembrado de la tarjeta no es exacto: ${medido.assistant.level} vs ${esperado.nivelSembrado}`);
+  for (const t of ['ataque', 'defensa', 'roles', 'rival', 'diagnostico']) {
+    check(medido.temas[t].covered === esperado[t].covered,
+      `P${etiqueta}) cobertura de ${t}: medida ${medido.temas[t].covered}, esperada ${esperado[t].covered}`);
+    check(Math.abs(medido.temas[t].eff - esperado[t].eff) < 0.001,
+      `P${etiqueta}) nivel efectivo de ${t}: medido ${medido.temas[t].eff}, esperado ${esperado[t].eff}`);
+    check(medido.temas[t].batch === esperado[t].batch,
+      `P${etiqueta}) tanda de ${t}: medida ${medido.temas[t].batch}, esperada ${esperado[t].batch}`);
+  }
+  check(Math.abs((medido.assistant.strengthDelta || 0) - esperado.delta) < 0.001,
+    `P${etiqueta}) FUERZA BASE deshonesta: la tarjeta muestra ${medido.assistant.strengthDelta} y el consumidor real del partido computa ${esperado.delta} de la veteranía — el árbol no es multiplicador de partido`);
+};
+
+/* P1) la lectura de arranque sin árbol: el nivel es exactamente la veteranía
+   reescalada, la cobertura es solo la de la escuela estratega (ofensiva) y
+   la tarjeta muestra la fuerza de la veteranía, no la del árbol */
+let frameP = await abrirTacticasP();
+if (frameP) {
+  const medido1 = await medirAsesor(frameP);
+  const esperado1 = await esperadoAsesor();
+  check(esperado1.suma === 0, `P1) el fixture debería arrancar sin fx de árbol: ${JSON.stringify(esperado1.fx)}`);
+  comparaAsesor(medido1, esperado1, '1');
+  check(medido1.assistant.specialtyId === 'estratega', `P1) la especie sembrada no es la del fixture: ${medido1.assistant.specialtyId}`);
+  console.log(`P1) arranque sin árbol: nivel ${medido1.temas.diagnostico.level} exacto de la veteranía, cobertura solo ofensiva de escuela, defensiva/roles/rival descubiertos, FUERZA BASE ${medido1.assistant.strengthDelta} de la veteranía`);
+  await cerrarTacticasP();
+}
+
+/* P2) la vía REAL de investigación encadenada en la rama troncal y la de
+   análisis — una sola investigación activa por profesional, piezas en
+   secuencia honesta de jornadas: el veto del segundo eslabón sin el primero,
+   la puerta any de la dirección cerrada con el tronco completo pero sin
+   intermedio de área, y su apertura exacta al completar patrones */
+const arrancaSeg = async (nid, etiqueta) => {
+  const arr = await page.evaluate(nodo => {
+    const L = PCF.league;
+    const emp = L.state.staff2.segundo;
+    const ok = L.startResearch('segundo', nodo);
+    if (!ok || !emp.research) return { ok, nodeId: nodo };
+    emp.research.leftWeeks = 1;
+    emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+    return { ok, nodeId: nodo };
+  }, nid);
+  check(arr.ok, `P2) no arrancó la investigación real de ${nid} (${etiqueta})`);
+};
+const completaSeg = async (nid, etiqueta) => {
+  const fin = await page.evaluate(nodo => PCF.league.state.staff2.segundo.knowledge.includes(nodo), nid);
+  check(fin, `P2) ${nid} no completó por la vía real (${etiqueta})`);
+};
+const vetoSeg = async (nid, deberia, etiqueta) => {
+  const v = await page.evaluate(nodo => STAFF.canStart(PCF.league.state.staff2.segundo, nodo), nid);
+  check((v === null) === deberia, `P2) ${nid} — ${etiqueta}: canStart ${v}`);
+};
+await vetoSeg('seg.metodo.modelos', false, 'vetado sin fundamentos');
+await arrancaSeg('seg.metodo.fundamentos', 'fundamentos del método');
+await avanzarJornadaLigaP();
+await completaSeg('seg.metodo.fundamentos', 'fundamentos del método');
+await arrancaSeg('seg.metodo.modelos', 'modelos');
+await avanzarJornadaLigaP();
+await completaSeg('seg.metodo.modelos', 'modelos');
+await arrancaSeg('seg.metodo.lectura', 'lectura');
+await avanzarJornadaLigaP();
+await completaSeg('seg.metodo.lectura', 'lectura');
+/* la puerta any de la dirección: con el tronco completo pero sin el apoyo
+   intermedio de área sigue cerrada — es la verificación del requisito
+   cruzado multi-rama del diseño */
+await vetoSeg('seg.metodo.direccion', false, 'vetada con tronco completo pero sin intermedio de área (puerta any)');
+await arrancaSeg('seg.rival.fundamentos', 'fundamentos del rival');
+await avanzarJornadaLigaP();
+await completaSeg('seg.rival.fundamentos', 'fundamentos del rival');
+await arrancaSeg('seg.rival.patrones', 'patrones');
+await avanzarJornadaLigaP();
+await completaSeg('seg.rival.patrones', 'patrones');
+await vetoSeg('seg.metodo.direccion', true, 'abierta con el intermedio de análisis — la puerta any cedió');
+await arrancaSeg('seg.metodo.direccion', 'dirección');
+await avanzarJornadaLigaP();
+await completaSeg('seg.metodo.direccion', 'dirección');
+await arrancaSeg('seg.desarrollo.fundamentos', 'desarrollo posicional');
+await avanzarJornadaLigaP();
+await completaSeg('seg.desarrollo.fundamentos', 'desarrollo posicional');
+console.log('P2) camino encadenado real: 7 piezas en 7 jornadas — el veto de cadena y la puerta any multi-rama verificados en su orden exacto');
+
+/* P3) el consumidor seedTacPro medido al decimal con el árbol profundo:
+   nivel exacto de la gramática, cobertura EXTENDIDA por el árbol fuera de
+   la escuela (análisis y desarrollo se suman a la ofensiva de nacimiento;
+   defensiva sigue descubierta — control negativo), puertas +1 y tandas
+   exactas por tema, anti-apilamiento por máximo en la clave troncal y la
+   tarjeta honesta (la fuerza sigue siendo la de la veteranía, no la del
+   árbol inflado) */
+const p3pre = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const seg = s.staff2.segundo;
+  const fx = STAFF.effectsOf(s.staff2);
+  const traza = STAFF.effectsTrace(s.staff2);
+  const calidad = (attr) => {
+    const a = seg.attrs[attr];
+    return Math.min(1, 0.45 + 0.4 * (a ? a.v / 100 : 0.5) + 0.15 * seg.univ.experiencia / 100);
+  };
+  return {
+    fxMetodo: fx.asesor_metodo || 0,
+    piezasMetodo: (traza.asesor_metodo || []).length,
+    contribuciones: (traza.asesor_metodo || []).map(x => x.contribution),
+    esperadoDireccion: Math.round(0.92 * calidad('asistencia_tactica') * 100) / 100,
+    sumaHipotetica: (traza.asesor_metodo || []).reduce((acc, x) => acc + x.contribution, 0),
+    fxInfo: fx.info_rival || 0,
+    esperadoPatrones: Math.round(0.7 * calidad('observacion') * 100) / 100,
+    piezasInfo: (traza.info_rival || []).length
+  };
+});
+check(p3pre.piezasMetodo === 4, `P3) la traza de asesor_metodo debería tener las 4 piezas del tronco: ${p3pre.piezasMetodo}`);
+check(Math.abs(p3pre.fxMetodo - p3pre.esperadoDireccion) < 0.001,
+  `P3) anti-apilamiento roto: asesor_metodo ${p3pre.fxMetodo} no es el máximo exacto de la dirección ${p3pre.esperadoDireccion} (contribuciones ${p3pre.contribuciones.join('/')}, suma ${Math.round(p3pre.sumaHipotetica * 100) / 100} jamás)`);
+check(p3pre.sumaHipotetica > p3pre.fxMetodo + 0.5,
+  `P3) el control de la suma debería desbordar el máximo con holgura: ${p3pre.sumaHipotetica}`);
+check(Math.abs(p3pre.fxInfo - p3pre.esperadoPatrones) < 0.001 && p3pre.piezasInfo === 2,
+  `P3) info_rival no compone por máximo exacto de patrones ${p3pre.esperadoPatrones}: ${p3pre.fxInfo} con ${p3pre.piezasInfo} piezas`);
+frameP = await abrirTacticasP();
+if (frameP) {
+  const medido3 = await medirAsesor(frameP);
+  const esperado3 = await esperadoAsesor();
+  comparaAsesor(medido3, esperado3, '3');
+  check(esperado3.cobertura.ofensiva && esperado3.cobertura.analisis && esperado3.cobertura.desarrollo && !esperado3.cobertura.defensiva,
+    `P3) el mapa de cobertura de la expectativa no es el diseño (ofensiva escuela + análisis/desarrollo de árbol, defensiva virgen): ${JSON.stringify(esperado3.cobertura)}`);
+  check(medido3.temas.diagnostico.level > medido3.temas.diagnostico.eff - 1 || medido3.temas.rival.eff === Math.min(5, medido3.temas.rival.level + 1),
+    'P3) la puerta +1 de la cobertura no se verifica en rival');
+  await page.screenshot({ path: outDir + '/staff-tree-p-asesor.png' });
+  console.log(`P3) asesor con árbol profundo: nivel ${medido3.temas.diagnostico.level} exacto (lvl5 ${esperado3.lvl5} + Σfx ${esperado3.suma}), cobertura extendida a análisis/desarrollo por el árbol, defensiva virgen de control, puertas y tandas exactas, FUERZA BASE ${medido3.assistant.strengthDelta} honesta de veteranía`);
+  await cerrarTacticasP();
+}
+
+/* P4) la niebla de fuerza del rival en su consumidor real rivalSpread:
+   gramática exacta de la combinación complementaria y §G2 por identidad
+   bit a bit — con el ancla del analista conviviendo, las piezas
+   investigadas de info_rival no mueven nada (el máximo manda) aunque su
+   otra clave asesor_analisis siga rindiendo en el asesor */
+const p4 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const seg = s.staff2.segundo;
+  const fx = STAFF.effectsOf(s.staff2);
+  const prec = 1 - (1 - (fx.debilidades_rival || 0)) * (1 - (fx.info_rival || 0));
+  const esperado = 4 * (1 - prec);
+  const real = L.rivalSpread();
+  const sinInfo = 4 * (1 - (fx.debilidades_rival || 0));
+  /* §G2: el ancla del analista entra en el conocimiento — su contribución
+     legacyAttr con observacion 90+ manda sobre los patrones investigados
+     y la horquilla queda BIT A BIT igual con las piezas que sin ellas */
+  const knowledgeGuardado = seg.knowledge.slice();
+  seg.knowledge = knowledgeGuardado.concat(['legacy.segundo.analista_tactico']);
+  const fxCon = STAFF.effectsOf(s.staff2);
+  const trazaCon = (STAFF.effectsTrace(s.staff2).info_rival || []).map(x => ({ node: x.node, c: x.contribution }));
+  const anclaContrib = Math.round((seg.attrs.observacion.v / 100) * 100) / 100;
+  const spreadCon = L.rivalSpread();
+  seg.knowledge = knowledgeGuardado.filter(id => id.indexOf('seg.rival.') !== 0).concat(['legacy.segundo.analista_tactico']);
+  const spreadSinPiezasRival = L.rivalSpread();
+  const fxSinPiezasRival = STAFF.effectsOf(s.staff2).info_rival || 0;
+  seg.knowledge = knowledgeGuardado;
+  return {
+    real, esperado, sinInfo, info: fx.info_rival || 0, debil: fx.debilidades_rival || 0,
+    fxCon: fxCon.info_rival || 0, trazaCon, anclaContrib, spreadCon, spreadSinPiezasRival, fxSinPiezasRival
+  };
+});
+check(Math.abs(p4.real - p4.esperado) < 0.000001,
+  `P4) rivalSpread no es la gramática exacta: ${p4.real} vs ${p4.esperado} (info_rival ${p4.info}, debilidades ${p4.debil})`);
+check(p4.real < p4.sinInfo,
+  `P4) la investigación del rival debería cerrar la horquilla frente a la ausencia de análisis: ${p4.real} vs ${p4.sinInfo}`);
+check(Math.abs(p4.fxCon - p4.anclaContrib) < 0.001,
+  `P4) §G2 roto: con el ancla viva info_rival debería ser exactamente su contribución ${p4.anclaContrib} (máximo), es ${p4.fxCon} — traza ${JSON.stringify(p4.trazaCon)}`);
+check(p4.trazaCon.length === 3,
+  `P4) la traza debería mostrar las tres contribuciones conviviendo (ancla + 2 piezas): ${JSON.stringify(p4.trazaCon)}`);
+check(Math.abs(p4.spreadCon - p4.spreadSinPiezasRival) < 0.000001 && Math.abs(p4.fxSinPiezasRival - p4.anclaContrib) < 0.001,
+  `P4) §G2 por identidad roto: retirar las piezas investigadas de rival no mueve la horquilla ni un decimal con el ancla dominante (${p4.spreadCon} vs ${p4.spreadSinPiezasRival})`);
+console.log(`P4) rivalSpread exacto ${p4.real} (horquilla cerrada desde ${p4.sinInfo}) — §G2: ancla ${p4.anclaContrib} dominante, las piezas investigadas conviven sin mover un decimal`);
+
+/* P5) principio 4 intacto: el despido del segundo apaga las cinco claves
+   del asesor y su info_rival de golpe, la pizarra reabierta siembra la
+   vacante honesta (nivel 0, sin cobertura alguna, sin especie) y la
+   horquilla del rival vuelve a abrirse a su base */
+await page.evaluate(() => {
+  const L = PCF.league;
+  L.state.money = 4000;
+  L.fireStaff('segundo');
+});
+await page.waitForTimeout(300);
+const p5 = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const fx = STAFF.effectsOf(s.staff2);
+  return {
+    vivo: !!s.staff2.segundo,
+    metodo: fx.asesor_metodo || 0, ofensiva: fx.asesor_ofensiva || 0, defensiva: fx.asesor_defensiva || 0,
+    analisis: fx.asesor_analisis || 0, desarrollo: fx.asesor_desarrollo || 0, info: fx.info_rival || 0,
+    spread: PCF.league.rivalSpread()
+  };
+});
+check(!p5.vivo, 'P5) la plaza del segundo no murió con el despido');
+check(p5.metodo === 0 && p5.ofensiva === 0 && p5.defensiva === 0 && p5.analisis === 0 && p5.desarrollo === 0 && p5.info === 0,
+  `P5) las claves del asesor no mueren con el despido: ${JSON.stringify(p5)}`);
+frameP = await abrirTacticasP();
+if (frameP) {
+  const medido5 = await medirAsesor(frameP);
+  check(medido5.assistant.name === 'Vacante' && medido5.temas.diagnostico.level === 0,
+    `P5) la vacante no siembra el nivel 0 honesto: ${medido5.assistant.name} nivel ${medido5.temas.diagnostico.level}`);
+  check(!medido5.temas.ataque.covered && !medido5.temas.defensa.covered && !medido5.temas.roles.covered && !medido5.temas.rival.covered,
+    'P5) la vacante no debería cubrir ninguna área del catálogo');
+  console.log(`P5) principio 4 intacto: las cinco claves e info_rival mueren con el despido, la pizarra siembra la vacante honesta y la horquilla vuelve a ${p5.spread}`);
+  await cerrarTacticasP();
+}
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');
