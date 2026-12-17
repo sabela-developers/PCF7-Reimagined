@@ -209,6 +209,11 @@
        · quality — 0.45 + 0.4·attr + 0.15·experiencia acotado a 1: la calidad
          de aplicación del profesional para los nodos investigados;
        · flat — magnitud fija. */
+  /* scaleOf queda exportado (F4.2): el detalle del árbol muestra el efecto
+     REAL del aprendizaje con este profesional — la fracción de la magnitud
+     de catálogo que rinde según su característica de escalado y su
+     experiencia — en vez de una cifra cruda sin significado fuera del
+     consumidor. Misma verdad, mismo cálculo: jamás duplicado fuera. */
   function scaleOf(fx, emp) {
     if (fx.scaling === 'flat') return 1;
     const a = emp.attrs && emp.attrs[fx.scalingAttr];
@@ -821,7 +826,7 @@
     genLook: genLook, lvl5: lvl5, ageSeason: ageSeason, seasonPass: seasonPass, GAME_ROLES: GAME_ROLES,
     /* árbol de aprendizajes (F1): motor de efectos tipados, motor de
        investigación y migración effect-neutral de legados */
-    effectsOf: effectsOf, effectsTrace: effectsTrace,
+    effectsOf: effectsOf, effectsTrace: effectsTrace, scaleOf: scaleOf,
     nodesForRole: nodesForRole, stateOf: stateOf, canStart: canStart,
     researchQuote: researchQuote, startResearch: startResearch,
     cancelResearch: cancelResearch, researchAdvance: researchAdvance,

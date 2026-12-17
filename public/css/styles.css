@@ -6040,6 +6040,104 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 .emp__stars{flex:none;font-size:13px;letter-spacing:.08em;color:#ffd76a;text-shadow:0 0 7px rgba(255,215,106,.35);cursor:default}
 .staff-card.is-vacant{opacity:.55;filter:grayscale(.6)}
 
+/* ---------------- EMPLEADOS · visor del árbol de aprendizajes (F4.2, 2026-12-19) ----------------
+   El diagrama del árbol del puesto: carriles por rama con profundidad
+   topológica de izquierda a derecha, nodos HTML accesibles sobre una capa
+   SVG de aristas (continua = obligatorio, discontinua = una de varias
+   vías), zoom por transform sobre el lienzo dentro de un sizer que da la
+   medida al scroll nativo del viewport — sin arrastre para pan, decisión
+   documentada en app.js. Los estados se distinguen por color Y etiqueta
+   textual, nunca solo por color. */
+.emptree{margin:6px 0 2px}
+.emptree__bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.emptree__filters{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
+.emptree__fchip{padding:3px 9px;border-radius:999px;border:1px solid rgba(var(--th9-rgb)/.4);
+ background:rgba(8,20,52,.6);color:#9fb0dd;font:700 9.5px var(--font-sport);letter-spacing:.06em;
+ text-transform:uppercase;cursor:pointer;transition:color .15s,border-color .15s}
+.emptree__fchip:hover{color:#fff}
+.emptree__fchip.is-on{color:var(--ink);background:linear-gradient(180deg,#fef08a,var(--gold-d));border-color:var(--gold)}
+.emptree__fchip:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.emptree__zoom{display:flex;align-items:center;gap:3px;flex:none}
+.emptree__zbtn{width:24px;height:22px;border-radius:5px;border:1px solid rgba(var(--th9-rgb)/.45);
+ background:rgba(8,20,52,.7);color:#cfe0ff;font:800 12px/1 var(--font-sport);cursor:pointer}
+.emptree__zbtn:hover{border-color:var(--gold);color:#fff}
+.emptree__zbtn--fit{font-size:10px}
+.emptree__zval{min-width:34px;text-align:center;font:700 10px var(--font-tech);color:#8fa3d8}
+.emptree__legend{display:flex;align-items:center;gap:5px;margin:4px 0 3px;
+ font:600 9.5px var(--font-tech);color:#8fa3d8}
+.emptree__sample{display:inline-block;width:22px;height:0;border-top:2px solid rgba(150,180,240,.75);vertical-align:middle;margin:0 2px}
+.emptree__sample--any{border-top-style:dashed}
+.emptree__viewport{position:relative;overflow:auto;max-height:340px;border:1px solid rgba(var(--th9-rgb)/.4);
+ border-radius:8px;background:linear-gradient(180deg,rgba(4,12,34,.85),rgba(3,9,26,.92));
+ scrollbar-width:thin}
+.emptree__viewport::-webkit-scrollbar{width:8px;height:8px}
+.emptree__viewport::-webkit-scrollbar-track{background:rgb(var(--tb50-rgb))}
+.emptree__viewport::-webkit-scrollbar-thumb{background:rgb(var(--th8-rgb));border-radius:999px}
+.emptree__sizer{position:relative}
+.emptree__canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+.emptree__edges{position:absolute;left:0;top:0;pointer-events:none}
+.emptree__edge{fill:none;stroke:rgba(150,180,240,.5);stroke-width:1.5}
+.emptree__edge--any{stroke-dasharray:5 4;stroke:rgba(150,180,240,.42)}
+.emptree__edge.is-hot{stroke:rgba(255,215,106,.85);stroke-width:2.2}
+.emptree__lane{position:absolute;font:800 8.5px var(--font-sport);letter-spacing:.12em;text-transform:uppercase;
+ color:rgba(159,176,221,.8);pointer-events:none;white-space:nowrap}
+.emptree__lanesep{position:absolute;left:8px;right:8px;height:1px;background:rgba(120,150,220,.14);pointer-events:none}
+.emptree__node{position:absolute;display:flex;flex-direction:column;justify-content:center;gap:1px;
+ padding:4px 8px 5px;border-radius:7px;border:1.5px solid rgba(120,150,220,.4);
+ background:linear-gradient(160deg,rgba(15,35,85,.92),rgba(6,18,50,.95));
+ color:#e8efff;font:600 10px var(--font-sport);text-align:left;cursor:pointer;
+ box-shadow:0 2px 6px rgba(0,0,0,.35);transition:opacity .15s,border-color .15s}
+.emptree__node:hover{border-color:rgba(200,220,255,.8)}
+.emptree__node:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.emptree__nname{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+ font:700 10.5px/1.2 var(--font-sport);color:#e8efff}
+.emptree__nstate{font:700 8px var(--font-tech);letter-spacing:.08em;text-transform:uppercase;color:#8fa3d8}
+.emptree__nprog{position:absolute;left:6px;right:6px;bottom:3px;height:3px;border-radius:2px;
+ background:rgba(2,6,23,.8);overflow:hidden}
+.emptree__nprog i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#38bdf8,#818cf8)}
+.emptree__node--acquired{border-color:rgba(212,175,55,.75);background:linear-gradient(160deg,rgba(66,52,8,.85),rgba(30,24,4,.92))}
+.emptree__node--acquired .emptree__nstate{color:#ffd76a}
+.emptree__node--in-progress{border-color:rgba(96,165,250,.9);box-shadow:0 0 10px rgba(96,165,250,.3)}
+.emptree__node--in-progress .emptree__nstate{color:#7dd3fc}
+.emptree__node--available{border-color:rgba(150,200,255,.65)}
+.emptree__node--available .emptree__nstate{color:#b8d4f5}
+.emptree__node--blocked{opacity:.62;border-style:dotted}
+.emptree__node--blocked .emptree__nstate{color:#c9a45c}
+.emptree__node--excluded{opacity:.5;border-color:rgba(248,113,113,.55)}
+.emptree__node--excluded .emptree__nstate{color:#fca5a5}
+.emptree__node.is-dim{opacity:.16}
+.emptree__node.is-sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,215,106,.35),0 0 14px rgba(255,215,106,.25)}
+.emptree__detail{margin-top:6px;padding:8px 10px;border:1px solid rgba(212,175,55,.4);border-radius:8px;
+ background:linear-gradient(160deg,rgba(15,35,85,.7),rgba(6,18,50,.85))}
+.emptree__detail--hint{border-color:rgba(120,150,220,.25);color:#6c7ea8;font:600 10px var(--font-tech);
+ font-style:italic;text-align:center;padding:7px}
+.emptree__dhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.emptree__dhead b{font:700 13px var(--font-sport);color:#e8efff}
+.emptree__chip{padding:2px 7px;border-radius:999px;font:700 8.5px var(--font-tech);letter-spacing:.07em;
+ text-transform:uppercase;border:1px solid rgba(120,150,220,.4);color:#9fb0dd}
+.emptree__chip--tier{border-color:rgba(150,200,255,.4);color:#b8d4f5}
+.emptree__chip--acquired{border-color:rgba(212,175,55,.6);color:#ffd76a}
+.emptree__chip--in-progress{border-color:rgba(96,165,250,.6);color:#7dd3fc}
+.emptree__chip--blocked,.emptree__chip--excluded{border-color:rgba(201,164,92,.5);color:#c9a45c}
+.emptree__desc{margin:4px 0 2px;font:600 10.5px var(--font-sport);color:#a9b8e6}
+.emptree__fx{margin:2px 0 4px;font:700 9.5px var(--font-tech);color:#ffd76a;letter-spacing:.02em}
+.emptree__reqs{margin:4px 0}
+.emptree__reqsh{font:800 9px var(--font-tech);letter-spacing:.1em;text-transform:uppercase;color:#8fa3d8}
+.emptree__reqs ul{list-style:none;margin:2px 0 0;padding:0}
+.emptree__reqs li{font:600 10px var(--font-sport);color:#a9b8e6;padding:1px 0}
+.emptree__reqs li i{font-style:normal;font-weight:800;margin-right:4px}
+.emptree__reqs li.is-ok i{color:#9fd8a8}
+.emptree__reqs li.is-miss{color:#c9a45c}
+.emptree__reqs li.is-miss i{color:#e2a24a}
+.emptree__reqs li.is-any{padding-left:14px}
+.emptree__reqs li.emptree__anyh{font:700 9px var(--font-tech);color:#8fa3d8;font-style:italic;padding-top:3px}
+.emptree__quote{margin-top:5px;font:700 11px var(--font-sport);color:#cfe0ff}
+.emptree__mod{display:block;font:600 9.5px var(--font-tech);color:#8fa3d8;font-style:italic;margin-top:1px}
+.emptree__warn{display:block;margin-top:4px;font:600 9.5px var(--font-tech);color:#c9a45c;font-style:italic}
+.emptree__invest{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.emptree__invest .btn{font-size:11px;padding:4px 12px}
+.emptree__curso{font:700 10.5px var(--font-sport);color:#7dd3fc}
+
 /* Selector de planes tácticos A/B/C en la cabecera de tácticas */
 .tac-plans { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding-left: 12px; border-left: 1px solid rgba(255,255,255,.14); }
 .tac-plans__label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: rgba(255,255,255,.55); margin-right: 2px; }

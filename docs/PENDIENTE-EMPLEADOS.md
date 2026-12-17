@@ -1120,7 +1120,7 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   no son plazas vivas del juego — su destino es la limpieza final de F7.
 - **F4.1 EL MODAL DE EMPLEADO POR PESTAÑAS — esqueleto real, cabecera
   KPI y las pestañas Resumen e Investigación activa vivas** — commit
-  `pendiente` (el hash se anota al abrir la siguiente sesión). Primera
+  `e7b1441` (anotado al abrir la sesión de F4.2). Primera
   tanda de F4, ejecutada vertical.
   **LA CUENTA DE PESTAÑAS, reconciliada y documentada:** el doc 10
   (`docs/sistema empleados/10-INTERFAZ-Y-EXPERIENCIA.md`) lista SIETE
@@ -1209,9 +1209,117 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   las dos operativas quedan ambas en el orden de tabulación y el
   recorrido de flechas es el patrón exigido, comportamiento verificado
   end-to-end en 9b.
-- **Sigue:** F4.2 — la pestaña Árboles con el visor de diagrama del
-  árbol de aprendizajes (zoom/scroll interno, estados de nodo, filtros,
-  advertencias antes de invertir). Detalle en `.devin/next_prompt.txt`.
+- **F4.2 LA PESTAÑA ÁRBOLES CON EL VISOR DE DIAGRAMA del árbol de
+  aprendizajes** — commit `pendiente` (el hash se anota al abrir la
+  siguiente sesión). Segunda tanda de F4, ejecutada vertical: la pestaña
+  cobra vida con el árbol COMPLETO del oficio en diagrama, y la cuenta de
+  pestañas vivas pasa a tres (Resumen, Árboles, Investigación activa) —
+  el tooltip honesto de «llega en una entrega próxima» muere con ella.
+  **LA FORMA DEL VISOR, validada contra el doc 10 y la verdad
+  estructural del catálogo:** las ramas son CARRILES HORIZONTALES
+  apilados en el orden de declaración del rol con su nombre en cabecera;
+  el eje X NO es el tier crudo sino la PROFUNDIDAD TOPOLÓGICA real del
+  DAG (dentro de un mismo tier hay cadenas — sec.mercado encadena tres
+  fundamentos —, así que la columna de un nodo es 1 + la máxima
+  profundidad de todos sus requisitos, alineada globalmente entre
+  carriles). El hueco vacío de una rama que arranca profunda (negociación
+  exige antes inversión en mercado) es la verdad del catálogo, no un
+  defecto de maquetación. Implementación híbrida HTML+SVG sin frameworks:
+  nodos como botones accesibles (foco, clic, tooltip) sobre una capa SVG
+  que solo dibuja aristas — continua = requisito obligatorio (all),
+  discontinua = puerta any (una de varias vías) —, con las aristas
+  cross-branch atravesando carriles cuando la dependencia cruza ramas
+  (16 puertas reales en el catálogo, incluidas direcciones que exigen una
+  de varias ramas). Los estados se distinguen por color Y etiqueta
+  textual, nunca solo color: aprendido (oro, ✓), en curso (borde vivo
+  con barra de progreso real), disponible, bloqueado (atenuado, tooltip
+  con el requisito que falta nombrado), excluido (rojizo — la maquinaria
+  existe aunque el catálogo aún no tenga grupos excluyentes: 0 nodos
+  exclusivos, 0 ocultos, 0 unlocks — no se inventan casos). El zoom es
+  auto-ajuste al ancho en la apertura (fit), con botones discretos +/−/fit
+  y ctrl+rueda sobre el lienzo como gesto estándar; el scroll interno es
+  el nativo del viewport (sin arrastre para pan, decisión documentada en
+  el bloque CSS — el lienzo no es un mapa infinito y el fit lo hace
+  innecesario). Los filtros por chips (todos/aprendidos/en curso/
+  disponibles/bloqueados/avanzados+) RESALTAN atenuando lo no coincidente
+  — jamás recortan: la cuenta de nodos no se mueve con ningún filtro,
+  como manda el doc 10 («no recortar el árbol completo»).
+  **EL DETALLE ANTES DE INVERTIR (doc 10: «descripción, requisitos,
+  coste, duración, efecto real y contrapartidas»):** chips de rama/tier/
+  estado, la descripción como narrativa honesta del efecto (la misma
+  representación que el panel de despido de F2 y la pestaña Investigación
+  — escrita en términos de juego con escalada cualitativa entre tiers) y,
+  cerrando la auditoría de la entrega, la línea de EFECTO REAL computada:
+  el porcentaje de la magnitud de catálogo que rinde con ESTE profesional
+  según su característica de escalado y su experiencia — `scaleOf` queda
+  exportado de staff.js (misma verdad, jamás duplicada) porque la
+  magnitud cruda («0.85») sin consumidor no significa nada para el
+  usuario y sería falsa precisión. Requisitos desglosados con marca de
+  cumplido/faltante y la puerta any explícita («al menos una de estas
+  vías»); presupuesto real modulado por afinidad con la nota del
+  atributo; las contrapartidas reales del sistema: la advertencia de la
+  activa nombrando lo ya invertido y la del grupo excluyente. La acción
+  Investigar se ofrece también desde el diagrama con el MISMO
+  data-action y la misma invariante — una sola verdad de estado,
+  verificada en las dos direcciones (deshabilitada con activa en 9c,
+  arranque real sin activa en 12b).
+  **HARNESS adaptados a la verdad nueva, documentado en cada cabecera:**
+  `smoke-empleados-grid.mjs` — la 9b pasa a la verdad de tres pestañas
+  vivas (cuatro deshabilitadas, el recorrido de teclado atraviesa
+  Árboles) y suma la 9c permanente: el diagrama monta TODOS los nodos
+  del catálogo del secretario (conteo contra STAFFTREE, jamás cifra
+  mágica), carriles = ramas, aristas continuas/discontinuas contadas
+  contra los requisitos all/any del catálogo, estados distinguibles (en
+  curso con barra real de la investigación reiniciada por UI en 9b,
+  aprendido dorado por cirugía honesta de knowledge con su dependiente
+  liberado), detalle del disponible con presupuesto real + advertencia
+  de la activa + efecto real computado, detalle del bloqueado con
+  requisitos desglosados y puerta any sin acción imposible, toggle de
+  deselección, filtros sin recorte, zoom completo y scroll interno con
+  reset determinista (los clics de playwright dejan el viewport
+  desplazado al máximo — la primera versión de la aserción medía mal);
+  y la 12b cierra el ciclo con el clic REAL de Investigar desde el
+  diagrama sobre el secretario recién contratado. `smoke-i18n-staff.mjs`
+  — la lectura de la ficha concatena las TRES pestañas vivas y en
+  Árboles pulsa un nodo de verdad para leer el detalle en el idioma;
+  el lote suma 29 claves y retira la fila muerta del tooltip (inventario
+  636 → 664). `smoke-staff-tree.mjs` no necesitó cambios (ejercita el
+  catálogo por la pestaña Investigación, que sigue viva).
+  **VERIFICACIÓN:** `npm test` 135/135; build verde;
+  `smoke-empleados-grid` TODO VERDE (9b adaptada, 9c y 12b incluidas);
+  `smoke-staff` OK; `smoke-staff-tree` OK entero (A-R);
+  `smoke-i18n-staff` VERDE — 664 claves del lote ×7 idiomas sin
+  fallback, recorrido it/fr/de con la lectura de tres pestañas (OJO:
+  la primera pasada cazó un fallo real de la entrega — la fila del
+  efecto real se insertó con seis traducciones, sin ruso, desplazando
+  ja/zh — reparada y re-verificada); `smoke-carrera` PASS 30/30;
+  `smoke-alineacion-ds` 82/82 PASS.
+  **CIRUGÍA del commit:** `public/js/app.js` y `public/css/styles.css`
+  siguen MIXTOS con la línea ajena de entrenamiento posicional
+  fino/táctica — el índice se construyó con
+  `artifacts/f42_stage_mixtos.py` (conservado como evidencia): HEAD +
+  solo los nueve hunks propios de app.js (estado del visor junto a
+  empTab, activación de EMP_TABS y retirada del tooltip muerto, el
+  bloque completo del visor, la inserción del panel y la composición de
+  los tres paneles, los resets en closeModal, las acciones del visor y
+  el listener ctrl+rueda) y el hunk propio de styles.css (el bloque
+  .emptree entero — el hunk del user-select anti-edición es ajeno y se
+  quedó fuera). Mini-aplicador con contexto exacto, node --check del
+  resultado, barrido anti-mezcla vacío. Staging normal del resto:
+  `public/js/staff.js` (scaleOf exportado — sin mezcla, verificado con
+  el mismo barrido), `public/js/i18n.js`, los dos harnesses y este
+  documento.
+  **Quedó fuera y por qué:** la navegación por familias no necesita
+  chrome adicional — los carriles SON las familias del catálogo real y
+  sus cabeceras las nombran; el arrastre para pan se descartó
+  documentadamente (el fit al ancho y el scroll nativo bastan para
+  lienzos de este tamaño: el mayor, los ojeos, cabe con fit ~55%); las
+  pistas de nodos ocultos no existen porque el catálogo no tiene nodos
+  ocultos — cuando entren, el visor los representará.
+- **Sigue:** F4.3 — Rasgos y talento (sin puntuación universal, doc 10)
+  + Sinergias en estado honesto vacío documentado (la mecánica no
+  existe — ver doc 04) + Historial cronológico real + la reorganización
+  de la zona Contrato. Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

@@ -370,6 +370,12 @@
   /* pestaña activa del modal de empleado (F4.1) — se reinicia al cerrar
      el modal como la de opciones: cada apertura aterriza en Resumen */
   let empTab = 'resumen';
+  /* Estado del visor del árbol (F4.2): zoom 0 = auto-ajuste al ancho del
+     panel (se calcula en cada construcción y se conserva en empTreeFitZ
+     para que los botones partan del zoom visible), nodo seleccionado y
+     filtro de resaltado. Los tres se reinician al cerrar el modal: cada
+     apertura aterriza en la vista de conjunto sin selección. */
+  let empTreeZoom = 0, empTreeFitZ = 1, empTreeSel = null, empTreeFilter = 'todos';
   let tacPhase = 'atk';   // fase editada en la pizarra simple: atk (con balón) | def (sin balón)
 
   function matchList(list) {
@@ -2081,14 +2087,15 @@
      La cuenta es la del doc 10 (SIETE pestañas: Resumen, Árboles,
      Investigación activa, Rasgos y talento, Sinergias, Historial,
      Contrato) — la matriz §F abreviaba «seis» y el doc 10 es la verdad
-     (reconciliación documentada en PENDIENTE-EMPLEADOS). En F4.1 viven
-     Resumen e Investigación activa; las demás se muestran deshabilitadas
-     (aria-disabled, fuera de la navegación por flechas) con un tooltip
-     honesto que nombra lo que alojarán — esqueleto real sin contenido
-     falso de relleno: las pestañas sin implementar no tienen panel. */
+     (reconciliación documentada en PENDIENTE-EMPLEADOS). Vivas: Resumen
+     e Investigación activa desde F4.1 y Árboles desde F4.2; las demás se
+     muestran deshabilitadas (aria-disabled, fuera de la navegación por
+     flechas) con un tooltip honesto que nombra lo que alojarán —
+     esqueleto real sin contenido falso de relleno: las pestañas sin
+     implementar no tienen panel. */
   const EMP_TABS = [
     ['resumen', 'Resumen', true],
-    ['arboles', 'Árboles', false],
+    ['arboles', 'Árboles', true],
     ['investigacion', 'Investigación activa', true],
     ['rasgos', 'Rasgos y talento', false],
     ['sinergias', 'Sinergias', false],
@@ -2096,7 +2103,6 @@
     ['contrato', 'Contrato', false],
   ];
   const EMP_TAB_TIPS = {
-    arboles: 'El visor del árbol de aprendizajes llega en una entrega próxima',
     rasgos: 'La lectura de rasgos y talento llega en una entrega próxima',
     sinergias: 'Las sinergias entre profesionales llegan en una entrega próxima',
     historial: 'El historial cronológico del profesional llega en una entrega próxima',
@@ -2222,6 +2228,360 @@
       }).join('')}</div>`;
     }
     return html + '</div>';
+  }
+
+  /* ————— F4.2 · pestaña ÁRBOLES: el visor de diagrama del árbol —————
+     Diseño validado contra el doc 10 («Vista de árbol») y la verdad
+     estructural del catálogo (doc 01/03/05, stafftree.js):
+     · LAS RAMAS SON CARRILES HORIZONTALES apilados en el orden de
+       declaración del rol, con su nombre en la cabecera del carril. El
+       eje X NO es el tier crudo: es la PROFUNDIDAD TOPOLÓGICA real del
+       DAG — dentro de un mismo tier hay cadenas (sec.mercado encadena
+       fundamentos→investigación→negociación, los tres tier fundamentos),
+       así que la columna de un nodo es 1 + la máxima profundidad de
+       TODOS sus requisitos (all y any). La profundidad se alinea
+       globalmente entre carriles: las aristas siempre fluyen de
+       izquierda a derecha y el hueco vacío de una rama que arranca
+       profunda (sec.negociacion exige antes inversión en mercado) es la
+       verdad del catálogo, no un defecto de maquetación. El tier se
+       muestra como etiqueta en el detalle. Los nodos de una misma
+       columna se apilan centrados en el carril.
+     · NODOS HTML (botones accesibles con foco, clic y tooltip) sobre una
+       capa SVG que solo dibuja aristas — la gramática del motor, sin
+       frameworks. Arista continua = requisito obligatorio (all);
+       discontinua = puerta any (una de varias vías, como la dirección
+       metodológica del segundo entrenador, que se abre desde cualquiera
+       de las cuatro ramas de área).
+     · ESTADOS DE UN VISTAZO, color + etiqueta textual (nunca solo
+       color): aprendido (oro, ✓), en curso (borde vivo con barra de
+       progreso real), disponible (borde luminoso), bloqueado (atenuado,
+       tooltip con el requisito que falta), excluido (rojizo — la
+       maquinaria de exclusividad existe aunque el catálogo aún no tenga
+       ningún grupo; se muestra honesto si llega). Los nodos compat del
+       oficio de origen NO están en el diagrama: son el oficio, no
+       formación — la misma regla de la pestaña Investigación.
+     · ZOOM/SCROLL INTERNO sin romper el modal: el viewport es un
+       overflow nativo (la rueda desplaza, shift+rueda en horizontal) y
+       el zoom va por botones +/−/fit y ctrl+rueda sobre el lienzo
+       (listener delegado no pasivo). Patrón elegido y documentado: NO
+       hay arrastre para pan — el scroll nativo con barras visibles es
+       más simple, accesible y honesto, y el ctrl+rueda es el gesto de
+       zoom estándar de los visores de diagrama. El zoom inicial ajusta
+       el ancho del lienzo al del panel (estimación documentada: el
+       panel del modal es min(980, vw−48) menos los paddings de body y
+       ficha), y los botones parten del zoom efectivamente visible.
+     · FILTROS REALES como RESALTADO que atenúa lo que no cumple — el
+       árbol completo jamás se recorta (doc 10: «No recortar nodos para
+       simplificar visualmente»): todos / aprendidos / en curso /
+       disponibles / bloqueados / avanzados+ (tier avanzado o superior).
+       Los filtros del doc 10 «excluyentes» y «sinergias» NO se
+       implementan porque no existen en el catálogo vivo (los grupos
+       excluyentes llegan con las maestrías de F7 y las sinergias son
+       mecánica futura del doc 04) — un filtro sin verdad sería
+       decoración, contra la regla de la línea.
+     · SELECCIÓN CON LA VERDAD ANTES DE INVERTIR (doc 10: «Al seleccionar
+       un nodo: descripción, requisitos, coste, duración, efecto real y
+       contrapartidas»): el panel de detalle bajo el visor muestra
+       nombre, rama, tier, estado, la descripción que narra el efecto,
+       los requisitos con marca de cumplido/pendiente (all y la puerta
+       any desglosada), el presupuesto REAL del profesional — las
+       semanas ya moduladas por su afinidad con researchQuote, la cuota
+       semanal escalada y el total — con nota honesta cuando la afinidad
+       modula, y las contrapartidas cuando existen (grupos excluyentes:
+       hoy ninguno). La acción de INVESTIGAR se ofrece también desde el
+       diagrama — decisión documentada: es el MISMO data-action con el
+       MISMO invariante (una sola investigación activa por profesional;
+       la verdad de estado es única en STAFF.canStart/L.canStartResearch,
+       ambas superficies solo la leen) y la advertencia nombra la activa
+       con lo ya invertido antes de dejar pulsar nada. */
+  const EMP_TREE_TIERS = ['fundamentos', 'intermedio', 'avanzado', 'experto', 'maestria'];
+  const EMP_TREE_FILTER_KEYS = ['todos', 'aprendidos', 'en curso', 'disponibles', 'bloqueados', 'avanzados+'];
+
+  /* Layout del DAG: carriles por rama, columnas por profundidad
+     topológica alineada globalmente. Devuelve posiciones, medidas del
+     lienzo y los carriles — puro, sin tocar el DOM. */
+  function empTreeLayout(roleId) {
+    const T = window.STAFFTREE;
+    const rd = T && T.roles[roleId];
+    if (!rd) return null;
+    const depthCache = {};
+    const depthOf = nid => {
+      if (depthCache[nid] != null) return depthCache[nid];
+      const n = T.nodes[nid];
+      if (!n) return 0;
+      const reqs = (n.requires && n.requires.all || []).concat(n.requires && n.requires.any || [])
+        .filter(x => T.nodes[x] && !T.nodes[x].legacy);
+      if (!reqs.length) return (depthCache[nid] = 0);
+      depthCache[nid] = 0; /* guarda de ciclo: el validador del catálogo
+                              prohíbe ciclos; esto solo evita un bucle si
+                              el catálogo estuviera roto */
+      return (depthCache[nid] = 1 + Math.max.apply(null, reqs.map(depthOf)));
+    };
+    const NW = 152, NH = 52, CW = 176, PADX = 14, GV = 10, LABELH = 20, LANEBOT = 12, LANEGAP = 8;
+    let maxDepth = 0;
+    const lanes = [];
+    rd.branches.forEach(bid => {
+      const b = T.branches[bid];
+      if (!b) return;
+      const items = b.nodes.map(nid => T.nodes[nid]).filter(n => n && !n.legacy);
+      if (!items.length) return;
+      const cols = {};
+      items.forEach(n => {
+        const d = depthOf(n.id);
+        if (d > maxDepth) maxDepth = d;
+        (cols[d] = cols[d] || []).push(n);
+      });
+      lanes.push({ id: bid, name: b.name, cols: cols, maxRows: Math.max.apply(null, Object.keys(cols).map(k => cols[k].length)) });
+    });
+    if (!lanes.length) return null;
+    const rowH = NH + GV;
+    const pos = {};
+    let y = 8;
+    lanes.forEach(lane => {
+      const rowsH = lane.maxRows * rowH - GV;
+      lane.h = LABELH + rowsH + LANEBOT;
+      lane.y = y;
+      Object.keys(lane.cols).forEach(dk => {
+        const col = lane.cols[dk];
+        const colH = col.length * rowH - GV;
+        col.forEach((n, i) => {
+          pos[n.id] = {
+            x: PADX + (+dk) * CW,
+            y: y + LABELH + (rowsH - colH) / 2 + i * rowH,
+            d: +dk
+          };
+        });
+      });
+      y += lane.h + LANEGAP;
+    });
+    return { lanes: lanes, pos: pos, W: PADX * 2 + maxDepth * CW + NW, H: y - LANEGAP + 8, NW: NW, NH: NH };
+  }
+
+  /* Zoom efectivo del visor: 0 = ajuste al ancho estimado del panel del
+     modal (min(980px, vw−48) según styles.css, menos los paddings del
+     body y la ficha). Se conserva en empTreeFitZ para que los botones y
+     el ctrl+rueda partan del zoom realmente visible. */
+  function empTreeZoomNow(canvasW) {
+    const avail = Math.min(980, window.innerWidth - 48) - 36 - 26;
+    empTreeFitZ = Math.max(0.4, Math.min(1, Math.floor(avail / canvasW * 20) / 20));
+    return empTreeZoom || empTreeFitZ;
+  }
+
+  function empTreeNodeTip(emp, n) {
+    const T = window.STAFFTREE;
+    const k = emp.knowledge || [];
+    const allMiss = ((n.requires && n.requires.all) || []).filter(x => k.indexOf(x) < 0);
+    if (allMiss.length) {
+      const rn = T.nodes[allMiss[0]];
+      return t('requiere {name}', { name: rn ? '@' + rn.name : allMiss[0] });
+    }
+    const any = (n.requires && n.requires.any) || [];
+    if (any.length && !any.some(x => k.indexOf(x) >= 0)) {
+      const lista = any.map(x => { const rn = T.nodes[x]; return rn ? t(rn.name) : x; }).join(' / ');
+      return t('requiere uno de: {lista}', { lista: lista });
+    }
+    return '';
+  }
+
+  /* Estado de un nodo para el filtro de resaltado: devuelve true si el
+     nodo cumple el filtro activo (el árbol nunca se recorta — solo se
+     atenúa lo que no cumple). */
+  function empTreeMatch(state, n) {
+    if (empTreeFilter === 'todos') return true;
+    if (empTreeFilter === 'aprendidos') return state === 'acquired';
+    if (empTreeFilter === 'en curso') return state === 'in-progress';
+    if (empTreeFilter === 'disponibles') return state === 'available';
+    if (empTreeFilter === 'bloqueados') return state === 'blocked';
+    if (empTreeFilter === 'avanzados+') return EMP_TREE_TIERS.indexOf(n.tier) >= 2;
+    return true;
+  }
+
+  /* Panel de detalle del nodo seleccionado: la verdad antes de invertir.
+     La acción de investigar es la misma de la pestaña Investigación —
+     mismo data-action, mismo invariante, una sola verdad de estado. */
+  function empTreeDetailHtml(roleId, emp, coef) {
+    const T = window.STAFFTREE;
+    const n = empTreeSel && T.nodes[empTreeSel];
+    if (!n) return `<div class="emptree__detail emptree__detail--hint">${t('pulsa un nodo para ver su detalle')}</div>`;
+    const st = STAFF.stateOf(emp, n.id);
+    const branch = T.branches[n.branch];
+    const k = emp.knowledge || [];
+    const tierKey = n.tier === 'maestria' ? 'maestría' : n.tier;
+    const q = STAFF.researchQuote(emp, n.id, coef);
+    const stateLabel = { acquired: 'aprendido', 'in-progress': 'en curso', available: 'disponible', blocked: 'bloqueado', excluded: 'excluido' }[st] || st;
+    let reqsHtml = '';
+    const all = (n.requires && n.requires.all) || [];
+    const any = (n.requires && n.requires.any) || [];
+    if (all.length || any.length) {
+      reqsHtml = `<div class="emptree__reqs"><span class="emptree__reqsh">${t('Requisitos')}</span><ul>` +
+        all.map(x => {
+          const rn = T.nodes[x];
+          const ok = k.indexOf(x) >= 0;
+          return `<li class="${ok ? 'is-ok' : 'is-miss'}"><i>${ok ? '✓' : '✗'}</i> ${rn ? esc(t(rn.name)) : esc(x)}</li>`;
+        }).join('') +
+        (any.length ? `<li class="emptree__anyh">${t('al menos una de estas vías')}:</li>` +
+          any.map(x => {
+            const rn = T.nodes[x];
+            const ok = k.indexOf(x) >= 0;
+            return `<li class="is-any ${ok ? 'is-ok' : 'is-miss'}"><i>${ok ? '✓' : '✗'}</i> ${rn ? esc(t(rn.name)) : esc(x)}</li>`;
+          }).join('') : '') +
+        `</ul></div>`;
+    }
+    let accion = '';
+    if (st === 'available' && q) {
+      const why = L.canStartResearch ? L.canStartResearch(roleId, n.id) : 'incompatible';
+      const activa = emp.research && T.nodes[emp.research.nodeId];
+      accion = `<div class="emptree__invest">
+        <button class="btn btn--go" data-action="start-research" data-arg="${roleId}:${n.id}" ${why ? 'disabled' : ''}>${t('Investigar')}</button>
+        ${why === 'dinero' ? `<span class="empinv__why">${t('fondos insuficientes')}</span>` : ''}
+        ${activa ? `<span class="emptree__warn">${t('Ya investiga «{node}» — lleva {n} invertidos. Termina o cancela la actual para empezar otra.', { node: '@' + T.nodes[emp.research.nodeId].name, n: mMoney1(emp.research.paid) })}</span>` : ''}
+      </div>`;
+    } else if (st === 'in-progress' && emp.research) {
+      const r = emp.research;
+      accion = `<div class="emptree__invest"><span class="emptree__curso">${t('semana {x} de {y}', { x: r.totalWeeks - r.leftWeeks + 1, y: r.totalWeeks })} · ${mMoney1(r.weeklyCost)}/${t('semana')} · ${t('{n} invertidos', { n: mMoney1(r.paid) })}</span></div>`;
+    }
+    /* efecto real (doc 10: «descripción, requisitos, coste, duración,
+       efecto real y contrapartidas»): la DESCRIPCIÓN del nodo es la
+       narrativa honesta del efecto — la misma representación que el panel
+       de despido de F2 y la pestaña Investigación, escrita en términos de
+       juego y con la escalada cualitativa entre tiers — y aquí se completa
+       con lo que solo este detalle puede computar: cuánto rinde con ESTE
+       profesional. La fracción de la magnitud de catálogo realizada es
+       STAFF.scaleOf (calidad en la característica de escalado +
+       experiencia), nunca la magnitud cruda — un «0.85» sin consumidor no
+       significa nada para el usuario y sería falsa precisión. Una línea
+       por característica de escalado distinta del nodo (el catálogo actual
+       siempre usa quality y una sola por nodo). Las contrapartidas viven
+       abajo: la advertencia de la activa con lo invertido y la del grupo
+       excluyente — son las únicas reales del sistema. */
+    const fxAttrs = [];
+    (n.effects || []).forEach(fx => {
+      if (fx.scaling === 'quality' && fxAttrs.indexOf(fx.scalingAttr) < 0) fxAttrs.push(fx.scalingAttr);
+    });
+    const fxHtml = window.STAFF && STAFF.scaleOf ? fxAttrs.map(sa => {
+      const fx0 = n.effects.find(fx => fx.scalingAttr === sa);
+      const pct = Math.round(STAFF.scaleOf(fx0, emp) * 100);
+      return `<div class="emptree__fx">${t('efecto real con este profesional: {pct}% — escala con su {attr} y su experiencia', { pct, attr: '@' + (EMP_ATTR_ES[sa] || sa) })}</div>`;
+    }).join('') : '';
+    return `<div class="emptree__detail" data-node="${n.id}">
+      <div class="emptree__dhead"><b>${esc(t(n.name))}</b>
+        <span class="emptree__chip emptree__chip--branch">${branch ? esc(t(branch.name)) : ''}</span>
+        <span class="emptree__chip emptree__chip--tier">${t(tierKey)}</span>
+        <span class="emptree__chip emptree__chip--st emptree__chip--${st}">${t(stateLabel)}</span>
+      </div>
+      ${n.desc ? `<p class="emptree__desc">${esc(t(n.desc))}</p>` : ''}
+      ${fxHtml}
+      ${reqsHtml}
+      ${q ? `<div class="emptree__quote">${t('{n} semanas', { n: q.weeks })} · ${mMoney1(q.weekly)}/${t('semana')} · ${mMoney1(q.total)} ${t('total')}${q.mod ? ` <span class="emptree__mod">${t('duración modulada por su afinidad con {attr}', { attr: '@' + (EMP_ATTR_ES[n.affinityAttr] || n.affinityAttr) })}</span>` : ''}</div>` : ''}
+      ${n.exclusiveGroup ? `<div class="emptree__warn">${t('al aprenderlo cierra las alternativas de su grupo excluyente')}</div>` : ''}
+      ${accion}
+    </div>`;
+  }
+
+  /* La pestaña completa: barra de filtros y zoom, leyenda honesta de
+     aristas, lienzo con scroll/zoom interno y el detalle del seleccionado. */
+  function empTreeTabHtml(roleId, emp) {
+    if (!window.STAFF || !window.STAFFTREE) return '';
+    const T = window.STAFFTREE;
+    const lay = empTreeLayout(roleId);
+    if (!lay) return `<div class="empinv__empty">${t('sin plan de formación en este puesto')}</div>`;
+    const coef = L.econCoef ? L.econCoef() : 1;
+    const z = empTreeZoomNow(lay.W);
+    /* aristas: continuas para los requisitos all, discontinuas para las
+       puertas any — la leyenda lo dice visible */
+    const edges = [];
+    Object.keys(lay.pos).forEach(nid => {
+      const n = T.nodes[nid];
+      const p2 = lay.pos[nid];
+      const draw = (src, isAny) => {
+        const p1 = lay.pos[src];
+        if (!p1) return;
+        const x1 = p1.x + lay.NW, y1 = p1.y + lay.NH / 2;
+        const x2 = p2.x, y2 = p2.y + lay.NH / 2;
+        const bend = Math.max(30, (x2 - x1) / 2);
+        const hot = empTreeSel && (empTreeSel === nid || empTreeSel === src);
+        edges.push(`<path class="emptree__edge${isAny ? ' emptree__edge--any' : ''}${hot ? ' is-hot' : ''}" d="M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}"/>`);
+      };
+      ((n.requires && n.requires.all) || []).forEach(x => draw(x, false));
+      ((n.requires && n.requires.any) || []).forEach(x => draw(x, true));
+    });
+    const lanesHtml = lay.lanes.map(lane =>
+      `<span class="emptree__lane" style="left:14px;top:${lane.y + 2}px">${esc(t(lane.name))}</span>
+       <i class="emptree__lanesep" style="top:${lane.y + lane.h + 4}px"></i>`
+    ).join('');
+    const nodosHtml = Object.keys(lay.pos).map(nid => {
+      const n = T.nodes[nid];
+      const p = lay.pos[nid];
+      const st = STAFF.stateOf(emp, nid);
+      const match = empTreeMatch(st, n);
+      const sel = empTreeSel === nid;
+      const r = emp.research && emp.research.nodeId === nid ? emp.research : null;
+      const pct = r ? Math.round((r.totalWeeks - r.leftWeeks) / r.totalWeeks * 100) : 0;
+      const tip = st === 'blocked' ? empTreeNodeTip(emp, n) : '';
+      const stateLabel = { acquired: 'aprendido', 'in-progress': 'en curso', available: 'disponible', blocked: 'bloqueado', excluded: 'excluido' }[st] || st;
+      return `<button class="emptree__node emptree__node--${st}${match ? '' : ' is-dim'}${sel ? ' is-sel' : ''}" style="left:${p.x}px;top:${p.y}px;width:${lay.NW}px;height:${lay.NH}px"
+        data-action="emp-tree-node" data-arg="${nid}"${tip ? ` data-tip="${esc(tip)}"` : ''} aria-pressed="${sel ? 'true' : 'false'}">
+        <span class="emptree__nname">${esc(t(n.name))}</span>
+        <span class="emptree__nstate">${st === 'acquired' ? '✓ ' : ''}${t(stateLabel)}</span>
+        ${r ? `<span class="emptree__nprog"><i style="width:${pct}%"></i></span>` : ''}
+      </button>`;
+    }).join('');
+    const chips = EMP_TREE_FILTER_KEYS.map(f =>
+      `<button class="emptree__fchip${empTreeFilter === f ? ' is-on' : ''}" data-action="emp-tree-filter" data-arg="${f}" aria-pressed="${empTreeFilter === f}">${t(f)}</button>`
+    ).join('');
+    return `<div class="emptree" data-role="${roleId}">
+      <div class="emptree__bar">
+        <div class="emptree__filters" role="group" aria-label="${esc(t('resaltar por estado'))}">${chips}</div>
+        <div class="emptree__zoom">
+          <button class="emptree__zbtn" data-action="emp-tree-zoom" data-arg="out" data-tip="${esc(t('Alejar'))}" aria-label="${esc(t('Alejar'))}">−</button>
+          <span class="emptree__zval">${Math.round(z * 100)}%</span>
+          <button class="emptree__zbtn" data-action="emp-tree-zoom" data-arg="in" data-tip="${esc(t('Acercar'))}" aria-label="${esc(t('Acercar'))}">+</button>
+          <button class="emptree__zbtn emptree__zbtn--fit" data-action="emp-tree-zoom" data-arg="fit" data-tip="${esc(t('Ajustar al ancho'))}" aria-label="${esc(t('Ajustar al ancho'))}">⇤⇥</button>
+        </div>
+      </div>
+      <div class="emptree__legend"><i class="emptree__sample"></i> ${t('requisito obligatorio')} · <i class="emptree__sample emptree__sample--any"></i> ${t('una de varias vías')}</div>
+      <div class="emptree__viewport" role="region" aria-label="${esc(t('Diagrama del árbol de aprendizajes'))}" data-zoom="${z}">
+        <div class="emptree__sizer" style="width:${Math.ceil(lay.W * z)}px;height:${Math.ceil(lay.H * z)}px">
+          <div class="emptree__canvas" style="width:${lay.W}px;height:${lay.H}px;transform:scale(${z})">
+            <svg class="emptree__edges" width="${lay.W}" height="${lay.H}" aria-hidden="true">${edges.join('')}</svg>
+            ${lanesHtml}
+            ${nodosHtml}
+          </div>
+        </div>
+      </div>
+      ${empTreeDetailHtml(roleId, emp, coef)}
+    </div>`;
+  }
+
+  /* Interacción del visor: el repintado del motor es completo (la
+     gramática del modal), así que el scroll INTERNO del viewport se
+     conserva a mano en las acciones del visor — en el zoom además se
+     escala por el ratio para que el punto del lienzo bajo el scroll
+     siga siendo el mismo. */
+  function empTreeRepaint(ratio) {
+    const vp = document.querySelector('.emptree__viewport');
+    const sx = vp ? vp.scrollLeft : 0, sy = vp ? vp.scrollTop : 0;
+    refresh();
+    swapAnim();
+    const vp2 = document.querySelector('.emptree__viewport');
+    if (vp2) { vp2.scrollLeft = sx * (ratio || 1); vp2.scrollTop = sy * (ratio || 1); }
+  }
+  /* Paso de zoom compartido por botones y ctrl+rueda: parte del zoom
+     efectivamente visible (empTreeFitZ cuando el modo es auto), en
+     pasos discretos de ±20% acotados — nunca tan pequeño que el texto
+     sea ilegible ni tan grande que el lienzo sea ingobernable. fit
+     devuelve el modo auto (0). */
+  function empTreeZoomStep(dir) {
+    const cur = empTreeZoom || empTreeFitZ || 1;
+    let z = empTreeZoom;
+    if (dir === 'in') z = Math.min(2, Math.round(cur * 1.2 * 100) / 100);
+    else if (dir === 'out') z = Math.max(0.4, Math.round(cur / 1.2 * 100) / 100);
+    else if (dir === 'fit') z = 0;
+    const next = z || empTreeFitZ || 1;
+    if (z === empTreeZoom) return;
+    empTreeZoom = z;
+    Sound.click();
+    empTreeRepaint(next / cur);
   }
 
   /* Los puestos de la rejilla en su orden determinista documentado:
@@ -2715,6 +3075,9 @@
       const invPanel = `<div class="emp__panel" role="tabpanel" id="empp-investigacion" aria-labelledby="empt-investigacion"${empTab === 'investigacion' ? '' : ' hidden'}>
         ${empResearchTabHtml(roleId, emp)}
       </div>`;
+      const arbolesPanel = `<div class="emp__panel" role="tabpanel" id="empp-arboles" aria-labelledby="empt-arboles"${empTab === 'arboles' ? '' : ' hidden'}>
+        ${empTreeTabHtml(roleId, emp)}
+      </div>`;
       return {
         tag: t('Empleado'), title: `${t(def.name)} · ${emp.name}`,
         html: `<div class="emp">
@@ -2728,7 +3091,7 @@
           </div>
           ${empResearchStripHtml(roleId, emp)}
           ${tabsHtml}
-          <div class="emp__panels">${resumenPanel}${invPanel}</div>
+          <div class="emp__panels">${resumenPanel}${arbolesPanel}${invPanel}</div>
           ${renewHtml}
           <div class="emp__foot">
             <button class="btn btn--danger" data-action="fire-staff" data-arg="${roleId}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')} · ${mMoney(sev)}</button>
@@ -3883,8 +4246,10 @@
        abre en Idioma (la fija tras este reset). */
     optTab = 'pantalla';
     /* la pestaña de la ficha de empleado tampoco persiste entre aperturas:
-       cada ficha aterriza en Resumen (F4.1) */
+       cada ficha aterriza en Resumen (F4.1), y el visor del árbol vuelve
+       a la vista de conjunto sin selección ni filtro (F4.2) */
     empTab = 'resumen';
+    empTreeZoom = 0; empTreeSel = null; empTreeFilter = 'todos';
     renderAll();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
     if (SET.get('transitions')) {
@@ -4194,6 +4559,21 @@
        del teclado comparten el mismo camino — la guarda de empTabGo
        rechaza las deshabilitadas aunque el markup cambiara. */
     'emp-tab'(k) { empTabGo(k, false); },
+    /* Visor del árbol (F4.2): selección de nodo (toggle — repetir el clic
+       lo deselecciona), zoom en pasos discretos y filtro de resaltado.
+       Los tres conservan el scroll interno del viewport en el repintado. */
+    'emp-tree-node'(nid) {
+      empTreeSel = empTreeSel === nid ? null : nid;
+      Sound.click();
+      empTreeRepaint(1);
+    },
+    'emp-tree-zoom'(dir) { empTreeZoomStep(dir); },
+    'emp-tree-filter'(f) {
+      if (EMP_TREE_FILTER_KEYS.indexOf(f) < 0 || empTreeFilter === f) return;
+      empTreeFilter = f;
+      Sound.click();
+      empTreeRepaint(1);
+    },
     /* ---------- táctica simple: todo escribe el modelo vivo tactics.pro ---------- */
     'tac-phase'(k) { tacPhase = k; Sound.click(); refresh(); },
     'pro-plan'(i) {
@@ -4734,6 +5114,19 @@
       });
     });
     document.addEventListener('focusin', onPoint);
+
+    /* Zoom del visor del árbol con ctrl+rueda (F4.2): el gesto estándar
+       de los visores de diagrama. Solo actúa sobre el viewport del
+       árbol y va en modo no pasivo para impedir que la rueda con ctrl
+       haga zoom de página o desplace el modal — sin ctrl la rueda es el
+       scroll nativo del lienzo y no se toca. */
+    document.addEventListener('wheel', e => {
+      if (!e.ctrlKey) return;
+      const vp = e.target && e.target.closest ? e.target.closest('.emptree__viewport') : null;
+      if (!vp) return;
+      e.preventDefault();
+      empTreeZoomStep(e.deltaY < 0 ? 'in' : 'out');
+    }, { passive: false });
 
     document.addEventListener('keydown', e => {
       const modalOpen = !$('#modal').hidden;

@@ -108,6 +108,17 @@
    pestañas y la nota traducidos. OJO: el comentario viejo de «con una
    activa la ficha muestra SOLO la activa» quedó enterrado — ahora el
    catálogo se muestra siempre con los disponibles deshabilitados.
+   ADAPTADO F4.2 (2026-12-19): la pestaña Árboles cobra vida con el visor
+   de diagrama del árbol de aprendizajes. El lote suma las 29 claves
+   nuevas (chrome del visor, filtros, estados, tiers, leyenda, requisitos,
+   modulación por afinidad, invitación, excluyente, resaltado y la
+   advertencia de la activa con lo invertido interpolada) y RETIRA la fila
+   muerta del tooltip de Árboles (era copy de superficie en construcción,
+   no compat: el inventario pasa de 636 a 664). El recorrido lee las TRES
+   pestañas vivas con el clic honesto y en Árboles pulsa un nodo de verdad
+   para que el detalle (chips, requisitos desglosados, cuota) también se
+   lea en el idioma; el secretario ejerce positivos vivos de la leyenda,
+   la marca dorada de aprendido y el desglose de requisitos traducidos.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -647,14 +658,27 @@ const LOTE = [
   // y el aria-label del tablist
   'Resumen', 'Árboles', 'Investigación activa', 'Rasgos y talento', 'Sinergias',
   'Secciones de la ficha del empleado',
-  // tooltips honestos de las cinco pestañas en construcción
-  'El visor del árbol de aprendizajes llega en una entrega próxima',
+  // tooltips honestos de las cuatro pestañas en construcción (el de
+  // Árboles murió en F4.2 al cobrar vida la pestaña — era copy de
+  // superficie, no compat: la fila se retiró del inventario y de i18n.js)
   'La lectura de rasgos y talento llega en una entrega próxima',
   'Las sinergias entre profesionales llegan en una entrega próxima',
   'El historial cronológico del profesional llega en una entrega próxima',
   'La gestión del contrato llega en una entrega próxima',
   // la nota de la invariante en la pestaña Investigación activa
   'Una sola investigación activa por profesional — termina o cancela la actual para empezar otra.',
+  // ----- Empleados F4.2: el visor del árbol de aprendizajes (29 claves) -----
+  'Diagrama del árbol de aprendizajes', 'Acercar', 'Alejar', 'Ajustar al ancho',
+  'todos', 'aprendidos', 'en curso', 'disponibles', 'bloqueados', 'avanzados+',
+  'aprendido', 'disponible', 'bloqueado', 'excluido',
+  'fundamentos', 'intermedio', 'avanzado', 'experto', 'maestría',
+  'requisito obligatorio', 'una de varias vías', 'Requisitos', 'al menos una de estas vías',
+  'duración modulada por su afinidad con {attr}',
+  'efecto real con este profesional: {pct}% — escala con su {attr} y su experiencia',
+  'pulsa un nodo para ver su detalle',
+  'al aprenderlo cierra las alternativas de su grupo excluyente',
+  'resaltar por estado',
+  'Ya investiga «{node}» — lleva {n} invertidos. Termina o cancela la actual para empezar otra.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -1027,6 +1051,7 @@ const FRAG = {
     nodoIns: 'Gestione dei progetti', descIns: 'voce per voce',
     nodoAna: 'Videoanalisi delle partite', descAna: 'partita per partita',
     tabResumen: 'Riepilogo', tabInv: 'Ricerca attiva', notaInv: 'una sola ricerca attiva',
+    leyendaArbol: 'requisito obbligatorio', nodoAprendido: 'appreso', reqDetalle: 'Requisiti',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -1062,6 +1087,7 @@ const FRAG = {
     nodoIns: 'Gestion de projets', descIns: 'poste par poste',
     nodoAna: 'Vidéoanalyse des matches', descAna: 'match par match',
     tabResumen: 'Résumé', tabInv: 'Recherche active', notaInv: 'une seule recherche active',
+    leyendaArbol: 'requis obligatoire', nodoAprendido: 'appris', reqDetalle: 'Prérequis',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -1097,6 +1123,7 @@ const FRAG = {
     nodoIns: 'Projektmanagement', descIns: 'Posten für Posten',
     nodoAna: 'Videoanalyse der Spiele', descAna: 'Spiel für Spiel',
     tabResumen: 'Übersicht', tabInv: 'Aktive Forschung', notaInv: 'nur eine aktive forschung',
+    leyendaArbol: 'erforderliche Voraussetzung', nodoAprendido: 'erlernt', reqDetalle: 'Voraussetzungen',
   },
 };
 
@@ -1145,8 +1172,23 @@ for (const lang of ['it', 'fr', 'de']) {
      Resumen (características, especialidad con efecto) e Investigación
      activa (nodos, presupuestos, chips). El recorrido lee las dos de
      verdad con el clic honesto en la pestaña, como haría el usuario. */
+  /* F4.2: la lectura suma la pestaña Árboles con un nodo pulsado de verdad
+     — el diagrama (filtros, leyenda, nodos con su estado) y el detalle del
+     seleccionado (chips de rama/tier/estado, requisitos desglosados, cuota)
+     también se leen en el idioma de la pasada */
   const leerFichaCompleta = async () => {
     let txtF = await textoModal();
+    const tabArbBtn = page.locator('#modal-body #empt-arboles');
+    if (await tabArbBtn.count()) {
+      await tabArbBtn.first().click();
+      await page.waitForTimeout(500);
+      const nodo = page.locator('#modal-body .emptree__node').nth(1);
+      if (await nodo.count()) {
+        await nodo.click();
+        await page.waitForTimeout(500);
+      }
+      txtF += '\n' + await textoModal();
+    }
     const tabInvBtn = page.locator('#modal-body #empt-investigacion');
     if (await tabInvBtn.count()) {
       await tabInvBtn.first().click();
@@ -1177,6 +1219,9 @@ for (const lang of ['it', 'fr', 'de']) {
     [frag.tabResumen, 'la pestaña Resumen'],
     [frag.tabInv, 'la pestaña Investigación activa'],
     [frag.notaInv, 'la nota de la invariante'],
+    [frag.leyendaArbol, 'la leyenda del visor de árboles'],
+    [frag.nodoAprendido, 'la marca de aprendido en el diagrama'],
+    [frag.reqDetalle, 'el desglose de requisitos del detalle'],
   ], 'secretario');
   /* médico (F3.7): el homónimo clínico en las barras y el ÁRBOL PROPIO
      vivo — la entrada de organización del cuerpo médico con su descripción

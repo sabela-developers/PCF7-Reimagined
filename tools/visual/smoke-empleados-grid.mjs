@@ -34,6 +34,28 @@
    «Nivel X/10» legado, el strip de la investigación siempre visible en
    ambas pestañas, el contenido correcto en cada una y la cancelación
    armada operativa end-to-end por el strip con reinicio real por UI.
+   EXTENDIDO F4.2 (2026-12-19): la pestaña Árboles cobra vida con el visor
+   de diagrama del árbol de aprendizajes. La 9b se adapta a la verdad
+   nueva — TRES pestañas vivas (Resumen/Árboles/Investigación), cuatro
+   deshabilitadas, el recorrido de teclado pasa por Árboles — y la 9c
+   permanente verifica el visor end-to-end: el diagrama monta TODOS los
+   nodos del catálogo del rol (conteo contra STAFFTREE, jamás cifra
+   mágica), un carril por rama, aristas continuas=all y discontinuas=any
+   contadas contra el catálogo (la puerta multi-rama incluida), estados
+   distinguibles (en curso con barra real, disponible, bloqueado con
+   tooltip de requisito, aprendido dorado por cirugía de knowledge), el
+   detalle con la verdad antes de invertir (presupuesto real, acción con
+   el MISMO data-action e invariante deshabilitada nombrando la activa y
+   lo invertido, bloqueado con requisitos desglosados y puerta any
+   explícita, toggle de deselección), los filtros como resaltado que
+   atenúa SIN recortar jamás la cuenta (doc 10), el zoom por botones con
+   fit automático y el ctrl+rueda estándar, y el scroll interno operativo.
+   La 12b cierra el ciclo con el clic REAL de Investigar desde el diagrama
+   sobre el secretario recién contratado (sin activa: el botón llega
+   habilitado y sin advertencia, arranca la investigación de verdad, el
+   visor repinta en curso y el strip recoge la misma verdad). Detalle doc
+   10 completo: la línea de efecto real computa el porcentaje que rinde
+   con ESTE profesional (STAFF.scaleOf, jamás la magnitud cruda).
    Uso: node tools/visual/smoke-empleados-grid.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -316,7 +338,7 @@ const esqueleto = await page.evaluate(() => {
       id: p.id, hidden: p.hidden, by: p.getAttribute('aria-labelledby'),
       emparejado: !!document.getElementById(p.getAttribute('aria-labelledby')),
     })),
-    empptyPanels: ['arboles', 'rasgos', 'sinergias', 'historial', 'contrato'].filter(k => document.getElementById('empp-' + k)),
+    empptyPanels: ['rasgos', 'sinergias', 'historial', 'contrato'].filter(k => document.getElementById('empp-' + k)),
     stars: (document.querySelector('#modal-body .emp__stars') || {}).textContent || '',
     starsTip: (document.querySelector('#modal-body .emp__stars') || {}).dataset ? (document.querySelector('#modal-body .emp__stars').dataset.tip || '') : '',
     nivel: /Nivel/.test((document.querySelector('#modal-body .emp__role') || {}).textContent || ''),
@@ -325,25 +347,26 @@ const esqueleto = await page.evaluate(() => {
 });
 check(esqueleto.tablist, '9b) el tablist existe con rol y aria-label');
 check(esqueleto.total === 7, `9b) la cuenta del doc 10 son SIETE pestañas: ${esqueleto.total}`);
-check(esqueleto.vivos.join(',') === 'empt-resumen,empt-investigacion',
-  `9b) las dos pestañas vivas de F4.1 son Resumen e Investigación activa: ${esqueleto.vivos.join(',')}`);
-check(esqueleto.apagados.length === 5 && esqueleto.apagadosConTip === 5,
-  `9b) cinco pestañas deshabilitadas con tooltip honesto: ${esqueleto.apagados.length} apagadas, ${esqueleto.apagadosConTip} con tip`);
-check(esqueleto.apagadosSinControls === 5, '9b) las deshabilitadas no apuntan a panel inexistente (sin aria-controls)');
+check(esqueleto.vivos.join(',') === 'empt-resumen,empt-arboles,empt-investigacion',
+  `9b) las tres pestañas vivas desde F4.2 son Resumen, Árboles e Investigación activa: ${esqueleto.vivos.join(',')}`);
+check(esqueleto.apagados.length === 4 && esqueleto.apagadosConTip === 4,
+  `9b) cuatro pestañas deshabilitadas con tooltip honesto: ${esqueleto.apagados.length} apagadas, ${esqueleto.apagadosConTip} con tip`);
+check(esqueleto.apagadosSinControls === 4, '9b) las deshabilitadas no apuntan a panel inexistente (sin aria-controls)');
 check(esqueleto.empptyPanels.length === 0, `9b) las pestañas en construcción no tienen panel (contenido falso): ${esqueleto.empptyPanels.join(',')}`);
 check(esqueleto.roles, '9b) todos los botones llevan role="tab"');
 check(esqueleto.seleccion.join(',') === 'empt-resumen', `9b) la ficha aterriza en Resumen: ${esqueleto.seleccion.join(',')}`);
-check(esqueleto.paneles.length === 2 && esqueleto.paneles.every(p => p.emparejado),
-  `9b) dos paneles vivos con ids emparejados tab↔tabpanel: ${JSON.stringify(esqueleto.paneles)}`);
+check(esqueleto.paneles.length === 3 && esqueleto.paneles.every(p => p.emparejado),
+  `9b) tres paneles vivos con ids emparejados tab↔tabpanel: ${JSON.stringify(esqueleto.paneles.map(p => p.id))}`);
 check(esqueleto.paneles.find(p => p.id === 'empp-resumen') && !esqueleto.paneles.find(p => p.id === 'empp-resumen').hidden
-  && esqueleto.paneles.find(p => p.id === 'empp-investigacion').hidden,
-  '9b) Resumen visible e Investigación oculta al aterrizar');
+  && esqueleto.paneles.find(p => p.id === 'empp-investigacion').hidden
+  && esqueleto.paneles.find(p => p.id === 'empp-arboles') && esqueleto.paneles.find(p => p.id === 'empp-arboles').hidden,
+  '9b) Resumen visible y Árboles/Investigación ocultos al aterrizar');
 check(/[★☆]/.test(esqueleto.stars) && esqueleto.stars.replace(/\s/g, '').length === 5,
   `9b) cabecera KPI con estrellas por aprendizaje: «${esqueleto.stars}»`);
 check(esqueleto.starsTip.length > 10, '9b) el tooltip honesto de las estrellas explica qué reflejan');
 check(!esqueleto.nivel, '9b) el «Nivel X/10» legado congelado salió de la cabecera');
 check(/·/.test(esqueleto.specEnCabecera), `9b) la cabecera nombra puesto y especialidad: «${esqueleto.specEnCabecera.trim()}»`);
-console.log(`9b) esqueleto: 7 pestañas (2 vivas), aria completo, estrellas ${esqueleto.stars}`);
+console.log(`9b) esqueleto: 7 pestañas (3 vivas), aria completo, estrellas ${esqueleto.stars}`);
 
 /* contenido correcto en cada pestaña: Resumen lleva la especialidad con
    efecto y las barras; Investigación el catálogo operativo con la nota
@@ -363,10 +386,22 @@ check(contenido.invDeshabilitados >= 1 && contenido.invOperativos === 0,
   `9b) con la activa los disponibles se muestran deshabilitados (planificar sin esconder): ${contenido.invDeshabilitados} deshabilitados, ${contenido.invOperativos} operativos`);
 check(contenido.stripEnResumen, '9b) el strip de la investigación es visible estando en Resumen');
 
-/* navegación por teclado end-to-end: ArrowRight desde Resumen salta la
-   deshabilitada Árboles y aterriza en Investigación con el foco devuelto;
-   el strip sigue visible; End/Left completan el recorrido */
+/* navegación por teclado end-to-end: ArrowRight desde Resumen activa
+   Árboles (viva desde F4.2) con el foco devuelto y el panel correcto;
+   otra ArrowRight llega a Investigación saltando nada — las vivas son
+   consecutivas — y End/Left completan el recorrido circular */
 await page.locator('#empt-resumen').focus();
+await page.keyboard.press('ArrowRight');
+await page.waitForTimeout(650);
+const tec0 = await page.evaluate(() => ({
+  activa: (document.querySelector('.emp__tab.is-on') || {}).id,
+  foco: document.activeElement ? document.activeElement.id : '',
+  arbolesVisible: !document.querySelector('#empp-arboles').hidden,
+  resumenOculto: document.querySelector('#empp-resumen').hidden,
+}));
+check(tec0.activa === 'empt-arboles' && tec0.foco === 'empt-arboles',
+  `9b) ArrowRight activa Árboles (viva en F4.2) con foco devuelto: ${tec0.activa}`);
+check(tec0.arbolesVisible && tec0.resumenOculto, '9b) el panel Árboles se muestra y Resumen se oculta');
 await page.keyboard.press('ArrowRight');
 await page.waitForTimeout(650);
 const tec1 = await page.evaluate(() => ({
@@ -374,13 +409,13 @@ const tec1 = await page.evaluate(() => ({
   foco: document.activeElement ? document.activeElement.id : '',
   sel: document.querySelector('#empt-investigacion') && document.querySelector('#empt-investigacion').getAttribute('aria-selected'),
   invVisible: !document.querySelector('#empp-investigacion').hidden,
-  resumenOculto: document.querySelector('#empp-resumen').hidden,
+  arbolesOculto: document.querySelector('#empp-arboles').hidden,
   stripVisible: !!(document.querySelector('.empinv--strip') && document.querySelector('.empinv--strip').offsetParent),
 }));
 check(tec1.activa === 'empt-investigacion' && tec1.sel === 'true',
-  `9b) ArrowRight salta la deshabilitada y activa Investigación: ${tec1.activa} (aria-selected ${tec1.sel})`);
+  `9b) la segunda ArrowRight activa Investigación: ${tec1.activa} (aria-selected ${tec1.sel})`);
 check(tec1.foco === 'empt-investigacion', `9b) el foco sobrevive al repintado en la pestaña activa: ${tec1.foco}`);
-check(tec1.invVisible && tec1.resumenOculto, '9b) el panel correcto se muestra y el otro se oculta');
+check(tec1.invVisible && tec1.arbolesOculto, '9b) el panel correcto se muestra y el otro se oculta');
 check(tec1.stripVisible, '9b) el strip de la investigación sigue visible en la pestaña Investigación');
 await page.keyboard.press('End');
 await page.waitForTimeout(500);
@@ -443,6 +478,218 @@ await page.screenshot({ path: outDir + '/empleados-grid-ficha-tabs.png' });
 await page.keyboard.press('Escape');
 await page.waitForTimeout(700);
 console.log('9b) cancelación armada end-to-end por el strip + reinicio real por UI — ciclo completo verificado');
+
+/* ========== 9c) EL VISOR DEL ÁRBOL (F4.2) — diagrama contra el catálogo
+   real, estados de un vistazo, detalle antes de invertir, filtros que
+   resaltan sin recortar, zoom operativo y aprendido por cirugía.
+   La 9b cerró el modal con Escape: la 9c reabre la ficha de verdad y la
+   devuelve cerrada para la sección 10. La investigación reiniciada por
+   UI en 9b sigue viva — el nodo en curso es real, no sembrado. ========== */
+await page.locator('.empcard[data-role="secretario"] [data-open="empleado"]').first().click();
+await page.waitForTimeout(900);
+await page.locator('#empt-arboles').click();
+await page.waitForTimeout(800);
+const visor = await page.evaluate(() => {
+  const T = window.STAFFTREE;
+  const enRol = [];
+  T.roles.secretario.branches.forEach(bid => T.branches[bid].nodes.forEach(nid => {
+    const n = T.nodes[nid]; if (n && !n.legacy) enRol.push(nid);
+  }));
+  const esperadas = { all: 0, any: 0 };
+  enRol.forEach(nid => {
+    const n = T.nodes[nid];
+    esperadas.all += ((n.requires && n.requires.all) || []).filter(x => T.nodes[x] && !T.nodes[x].legacy).length;
+    esperadas.any += ((n.requires && n.requires.any) || []).filter(x => T.nodes[x] && !T.nodes[x].legacy).length;
+  });
+  return {
+    catalogo: enRol.length,
+    dom: document.querySelectorAll('.emptree__node').length,
+    carriles: document.querySelectorAll('.emptree__lane').length,
+    ramasCatalogo: T.roles.secretario.branches.length,
+    aristas: document.querySelectorAll('.emptree__edge:not(.emptree__edge--any)').length,
+    aristasAny: document.querySelectorAll('.emptree__edge--any').length,
+    esperadas,
+    chips: Array.from(document.querySelectorAll('.emptree__fchip')).map(c => c.dataset.arg),
+    leyenda: (document.querySelector('.emptree__legend') || {}).textContent || '',
+    hint: !!document.querySelector('.emptree__detail--hint'),
+    zval: (document.querySelector('.emptree__zval') || {}).textContent || '',
+    transform: document.querySelector('.emptree__canvas') ? document.querySelector('.emptree__canvas').style.transform : '',
+    enCurso: document.querySelectorAll('.emptree__node--in-progress[data-arg="sec.mercado.fundamentos"]').length,
+    progEnCurso: document.querySelectorAll('.emptree__node--in-progress .emptree__nprog i').length,
+    disponibleGestion: document.querySelectorAll('.emptree__node--available[data-arg="sec.contratos.gestion"]').length,
+    bloqueados: document.querySelectorAll('.emptree__node--blocked').length,
+    tipBloqueado: (document.querySelector('.emptree__node--blocked[data-arg="sec.mercado.investigacion"]') || {}).dataset
+      ? document.querySelector('.emptree__node--blocked[data-arg="sec.mercado.investigacion"]').dataset.tip || '' : '',
+  };
+});
+check(visor.dom === visor.catalogo, `9c) el diagrama monta TODOS los nodos del catálogo del secretario: ${visor.dom}/${visor.catalogo}`);
+check(visor.carriles === visor.ramasCatalogo, `9c) un carril por rama del catálogo: ${visor.carriles}/${visor.ramasCatalogo}`);
+check(visor.aristas === visor.esperadas.all, `9c) aristas obligatorias = requisitos all del catálogo: ${visor.aristas}/${visor.esperadas.all}`);
+check(visor.aristasAny === visor.esperadas.any && visor.aristasAny >= 2,
+  `9c) aristas discontinuas = puertas any del catálogo (incluida la multi-rama): ${visor.aristasAny}/${visor.esperadas.any}`);
+check(visor.chips.join(',') === 'todos,aprendidos,en curso,disponibles,bloqueados,avanzados+',
+  `9c) los seis filtros reales en orden: ${visor.chips.join(',')}`);
+check(/requisito obligatorio/.test(visor.leyenda) && /una de varias vías/.test(visor.leyenda),
+  `9c) la leyenda honesta distingue obligatorio de puerta any: «${visor.leyenda.trim()}»`);
+check(visor.hint, '9c) sin selección el detalle es la invitación honesta, nunca contenido falso');
+check(visor.enCurso === 1 && visor.progEnCurso === 1,
+  `9c) el nodo en curso con barra de progreso real: ${visor.enCurso} nodo, ${visor.progEnCurso} barra`);
+check(visor.disponibleGestion === 1, '9c) la gestión de contratos (sin requisitos) está disponible');
+check(visor.bloqueados >= 10, `9c) los bloqueados se distinguen como tales: ${visor.bloqueados}`);
+check(/requiere/.test(visor.tipBloqueado), `9c) el bloqueado nombra el requisito que falta en su tooltip: «${visor.tipBloqueado}»`);
+check(/scale\(0\.[0-9]+\)/.test(visor.transform) && parseInt(visor.zval) < 100,
+  `9c) el zoom inicial ajusta al ancho (fit < 100% en el secretario): ${visor.zval} ${visor.transform}`);
+console.log(`9c) diagrama: ${visor.dom} nodos, ${visor.carriles} carriles, ${visor.aristas}+${visor.aristasAny} aristas, zoom fit ${visor.zval}`);
+
+/* detalle del disponible con la ADVERTENCIA previa a invertir: hay una
+   activa y la acción llega deshabilitada nombrando lo invertido — la
+   misma verdad de estado que la pestaña Investigación */
+await page.locator('.emptree__node[data-arg="sec.contratos.gestion"]').first().click();
+await page.waitForTimeout(650);
+const det = await page.evaluate(() => ({
+  sel: document.querySelectorAll('.emptree__node.is-sel[data-arg="sec.contratos.gestion"]').length,
+  detail: !!document.querySelector('.emptree__detail:not(.emptree__detail--hint)'),
+  txt: (document.querySelector('.emptree__detail') || {}).textContent || '',
+  btnDisabled: (document.querySelector('.emptree__detail [data-action="start-research"]') || {}).disabled,
+  btnArg: (document.querySelector('.emptree__detail [data-action="start-research"]') || {}).dataset
+    ? document.querySelector('.emptree__detail [data-action="start-research"]').dataset.arg : '',
+  chipsDetalle: document.querySelectorAll('.emptree__detail .emptree__chip').length,
+}));
+check(det.sel === 1 && det.detail, '9c) el clic selecciona el nodo y abre su detalle');
+check(/semanas/.test(det.txt) && /total/.test(det.txt),
+  `9c) el detalle muestra el presupuesto real (semanas · cuota · total): «${det.txt.replace(/\s+/g, ' ').slice(0, 170)}…»`);
+check(det.btnDisabled === true && det.btnArg === 'secretario:sec.contratos.gestion',
+  '9c) Investigar llega desde el diagrama con el MISMO data-action, deshabilitado por la invariante de la activa');
+check(/invertidos/.test(det.txt) && /Fundamentos de mercado/.test(det.txt),
+  `9c) la advertencia nombra la activa y lo ya invertido antes de invertir: «${det.txt.replace(/\s+/g, ' ').slice(-150)}»`);
+check(det.chipsDetalle >= 3, `9c) el detalle lleva chips de rama, tier y estado: ${det.chipsDetalle}`);
+check(/efecto real con este profesional: \d+%/.test(det.txt) && /escala con su/.test(det.txt),
+  `9c) el detalle computa el efecto real con este profesional (doc 10): «${(det.txt.match(/efecto real[^·]{0,90}/) || [''])[0].trim()}»`);
+console.log('9c) detalle del disponible: presupuesto real + advertencia de la activa con lo invertido');
+
+/* detalle del bloqueado multi-requisito: requisitos desglosados con sus
+   marcas y la puerta any explícita — la verdad de la puerta multi-rama */
+await page.locator('.emptree__node[data-arg="sec.negociacion.maestro"]').first().click();
+await page.waitForTimeout(650);
+const detB = await page.evaluate(() => ({
+  txt: (document.querySelector('.emptree__detail') || {}).textContent || '',
+  miss: document.querySelectorAll('.emptree__detail .emptree__reqs li.is-miss').length,
+  anyh: !!document.querySelector('.emptree__detail .emptree__anyh'),
+  anys: document.querySelectorAll('.emptree__detail .emptree__reqs li.is-any').length,
+  sinBoton: !document.querySelector('.emptree__detail [data-action="start-research"]'),
+}));
+check(/Requisitos/.test(detB.txt) && detB.miss >= 2,
+  `9c) el bloqueado desglosa sus requisitos pendientes: ${detB.miss} con marca de falta`);
+check(detB.anyh && detB.anys === 2,
+  `9c) la puerta any se muestra desglosada («al menos una de estas vías», dos opciones): ${detB.anys}`);
+check(detB.sinBoton, '9c) el bloqueado no ofrece investigar — no se puede invertir en lo bloqueado');
+console.log('9c) detalle del bloqueado: requisitos con marca + puerta any desglosada, sin acción imposible');
+
+/* deselección por toggle: repetir el clic devuelve la invitación */
+await page.locator('.emptree__node[data-arg="sec.negociacion.maestro"]').first().click();
+await page.waitForTimeout(600);
+const toggle = await page.evaluate(() => ({
+  sel: document.querySelectorAll('.emptree__node.is-sel').length,
+  hint: !!document.querySelector('.emptree__detail--hint'),
+}));
+check(toggle.sel === 0 && toggle.hint, '9c) repetir el clic deselecciona y el detalle vuelve a la invitación');
+
+/* filtros: resaltado que atenúa, NUNCA recorte — la cuenta de nodos no
+   se mueve con ningún filtro (doc 10: no recortar el árbol) */
+await page.locator('[data-action="emp-tree-filter"][data-arg="bloqueados"]').first().click();
+await page.waitForTimeout(600);
+const filtro = await page.evaluate(() => ({
+  total: document.querySelectorAll('.emptree__node').length,
+  dim: document.querySelectorAll('.emptree__node.is-dim').length,
+  noDimBloq: document.querySelectorAll('.emptree__node--blocked:not(.is-dim)').length,
+  chipOn: (document.querySelector('.emptree__fchip.is-on') || {}).dataset
+    ? document.querySelector('.emptree__fchip.is-on').dataset.arg : '',
+}));
+check(filtro.total === visor.catalogo, `9c) el filtro no recorta nodos: ${filtro.total}/${visor.catalogo} con «bloqueados»`);
+check(filtro.chipOn === 'bloqueados' && filtro.noDimBloq >= 10 && filtro.dim >= 2,
+  `9c) «bloqueados» resalta los suyos y atenúa el resto: ${filtro.noDimBloq} resaltados, ${filtro.dim} atenuados`);
+await page.locator('[data-action="emp-tree-filter"][data-arg="todos"]').first().click();
+await page.waitForTimeout(600);
+const filtroOff = await page.evaluate(() => ({
+  dim: document.querySelectorAll('.emptree__node.is-dim').length,
+  total: document.querySelectorAll('.emptree__node').length,
+}));
+check(filtroOff.dim === 0 && filtroOff.total === visor.catalogo, '9c) «todos» devuelve el árbol entero sin atenuar');
+console.log('9c) filtros: resaltado honesto sin recorte, la cuenta nunca se mueve');
+
+/* zoom operativo: los botones cambian la escala y el porcentaje, fit
+   devuelve el ajuste automático, y el ctrl+rueda sobre el lienzo actúa
+   como el gesto estándar de los visores */
+await page.locator('[data-action="emp-tree-zoom"][data-arg="in"]').first().click();
+await page.waitForTimeout(550);
+const zIn = await page.evaluate(() => ({
+  z: (document.querySelector('.emptree__zval') || {}).textContent,
+  tr: document.querySelector('.emptree__canvas').style.transform,
+}));
+check(parseInt(zIn.z) > parseInt(visor.zval), `9c) el botón + acerca: ${visor.zval} → ${zIn.z} (${zIn.tr})`);
+await page.locator('[data-action="emp-tree-zoom"][data-arg="fit"]').first().click();
+await page.waitForTimeout(550);
+const zFit = await page.evaluate(() => ({ z: (document.querySelector('.emptree__zval') || {}).textContent }));
+check(zFit.z === visor.zval, `9c) fit devuelve el ajuste automático: ${zFit.z} = ${visor.zval}`);
+/* ctrl+rueda sobre el viewport: el gesto estándar — subir acerca */
+const vpBox = await page.locator('.emptree__viewport').first().boundingBox();
+await page.mouse.move(vpBox.x + vpBox.width / 2, vpBox.y + vpBox.height / 2);
+await page.keyboard.down('Control');
+await page.mouse.wheel(0, -240);
+await page.keyboard.up('Control');
+await page.waitForTimeout(550);
+const zWheel = await page.evaluate(() => ({ z: (document.querySelector('.emptree__zval') || {}).textContent }));
+check(parseInt(zWheel.z) > parseInt(zFit.z), `9c) ctrl+rueda sobre el lienzo acerca como el gesto estándar: ${zFit.z} → ${zWheel.z}`);
+await page.locator('[data-action="emp-tree-zoom"][data-arg="fit"]').first().click();
+await page.waitForTimeout(500);
+console.log('9c) zoom: botones discretos, fit automático y ctrl+rueda operativos');
+
+/* scroll interno real: el viewport desplaza sin romper el modal — el
+   carril de contratos vive bajo el pliegue en el secretario */
+const scrollOk = await page.evaluate(() => {
+  const vp = document.querySelector('.emptree__viewport');
+  if (!vp) return { ok: false };
+  /* los clics previos de playwright pueden haber dejado el viewport ya
+     desplazado al máximo (auto-scroll al pulsar nodos): se resetea a 0
+     antes de medir el desplazamiento, honesto y determinista */
+  vp.scrollTop = 0;
+  const antes = vp.scrollTop;
+  vp.scrollTop = 220;
+  return { ok: vp.scrollTop > antes, scrollHeight: vp.scrollHeight, clientHeight: vp.clientHeight };
+});
+check(scrollOk.ok && scrollOk.scrollHeight > scrollOk.clientHeight,
+  `9c) scroll interno vertical operativo: lienzo ${scrollOk.scrollHeight}px en viewport ${scrollOk.clientHeight}px`);
+/* (horizontal no se ejerce aquí: al zoom fit el lienzo ajusta al ancho por
+   definición — la prueba honesta del gesto horizontal es el ctrl+rueda ya
+   verificado, y el vertical demuestra la mecánica de scroll interno) */
+
+/* el aprendido por cirugía honesta: la gestión de contratos entra en
+   knowledge y el diagrama lo pinta con la marca dorada, y su dependiente
+   se vuelve disponible — los estados reaccionan al conocimiento real */
+const cirugiaTree = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  if (emp.knowledge.indexOf('sec.contratos.gestion') < 0) emp.knowledge.push('sec.contratos.gestion');
+  return { ok: emp.knowledge.indexOf('sec.contratos.gestion') >= 0 };
+});
+check(cirugiaTree.ok, '9c) la cirugía de aprendizaje cuajó');
+await page.locator('#empt-resumen').click();
+await page.waitForTimeout(500);
+await page.locator('#empt-arboles').click();
+await page.waitForTimeout(700);
+const aprendido = await page.evaluate(() => ({
+  oro: document.querySelectorAll('.emptree__node--acquired[data-arg="sec.contratos.gestion"]').length,
+  marca: (document.querySelector('.emptree__node--acquired[data-arg="sec.contratos.gestion"] .emptree__nstate') || {}).textContent || '',
+  dependiente: document.querySelectorAll('.emptree__node--available[data-arg="sec.contratos.renovaciones"]').length,
+  enCursoSigue: document.querySelectorAll('.emptree__node--in-progress[data-arg="sec.mercado.fundamentos"]').length,
+}));
+check(aprendido.oro === 1 && /✓/.test(aprendido.marca),
+  `9c) el aprendido se distingue con su marca dorada: «${aprendido.marca.trim()}»`);
+check(aprendido.dependiente === 1, '9c) su dependiente pasa a disponible — el DAG reacciona al conocimiento real');
+check(aprendido.enCursoSigue === 1, '9c) la investigación activa sigue pintada en curso tras la cirugía');
+await page.screenshot({ path: outDir + '/empleados-grid-arboles.png' });
+console.log('9c) estados vivos: aprendido dorado, dependiente liberado, en curso intacto');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(700);
 
 /* ========== 10) DESPEDIR armado: primer clic explica, segundo ejecuta ========== */
 const fireBtn = page.locator('.empcard[data-role="secretario"] [data-action="fire-staff"]').first();
@@ -546,6 +793,50 @@ const vuelta = await page.evaluate(() => ({
 }));
 check(vuelta.screenHidden, '12) VOLVER cierra la pantalla y devuelve al desk');
 console.log('12) VOLVER nativo verificado');
+
+/* ========== 12b) INVESTIGAR DE VERDAD DESDE EL DIAGRAMA (F4.2): el
+   secretario recién contratado no tiene activa ni aprendizajes — el clic
+   en Investigar del detalle del árbol arranca la investigación real y el
+   visor repinta el nodo en curso. La acción duplicada comparte la misma
+   verdad de estado que la pestaña Investigación, verificado al revés:
+   aquí la invariante NO bloquea porque no hay activa. ========== */
+await page.locator('.row[data-open="empleados"]:visible').first().click();
+await page.waitForTimeout(1100);
+await page.locator('.empcard[data-role="secretario"] [data-open="empleado"]').first().click();
+await page.waitForTimeout(900);
+await page.locator('#empt-arboles').click();
+await page.waitForTimeout(700);
+await page.locator('.emptree__node[data-arg="sec.mercado.fundamentos"]').first().click();
+await page.waitForTimeout(600);
+const preInvest = await page.evaluate(() => ({
+  btnDisabled: (document.querySelector('.emptree__detail [data-action="start-research"]') || {}).disabled,
+  sinWarn: !document.querySelector('.emptree__detail .emptree__warn'),
+  activaAntes: !!(PCF.league.state.staff2.secretario || {}).research,
+}));
+check(preInvest.btnDisabled === false && !preInvest.activaAntes,
+  '12b) sin investigación activa el Investigar del diagrama llega habilitado');
+check(preInvest.sinWarn, '12b) sin activa no hay advertencia — la contrapartida solo se nombra cuando existe');
+await page.locator('.emptree__detail [data-action="start-research"][data-arg="secretario:sec.mercado.fundamentos"]').first().click();
+await page.waitForTimeout(800);
+const postInvest = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  return {
+    arrancada: emp && emp.research && emp.research.nodeId === 'sec.mercado.fundamentos',
+    nodeEnCurso: document.querySelectorAll('.emptree__node--in-progress[data-arg="sec.mercado.fundamentos"]').length,
+    stripEnModal: document.querySelectorAll('#modal-body .empinv--strip[data-node="sec.mercado.fundamentos"]').length,
+    detalleCurso: (document.querySelector('.emptree__detail .emptree__curso') || {}).textContent || '',
+  };
+});
+check(postInvest.arrancada, '12b) el clic en Investigar del diagrama arranca la investigación real');
+check(postInvest.nodeEnCurso === 1, '12b) el visor repinta el nodo en curso tras arrancar');
+check(postInvest.stripEnModal === 1, '12b) el strip siempre visible recoge la activa — una sola verdad de estado');
+check(/semana/.test(postInvest.detalleCurso) && /invertidos/.test(postInvest.detalleCurso),
+  `12b) el detalle del nodo en curso muestra el progreso real: «${postInvest.detalleCurso.trim()}»`);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(600);
+await page.locator('.empg-bottom [data-action="close-screen"]').first().click();
+await page.waitForTimeout(900);
+console.log('12b) Investigar desde el diagrama: arranque real, repintado en curso y strip coherente');
 
 /* ========== resultado ========== */
 console.log('');
