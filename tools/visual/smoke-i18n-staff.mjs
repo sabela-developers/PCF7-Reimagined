@@ -87,6 +87,14 @@
    ficha ejercita en el idioma la entrada viva del cuerpo médico con su
    descripción — la mayor deuda de efectos del sistema viejo quedó
    cerrada y la superficie lo cuenta traducido.
+   EXTENDIDO F3.8 árbol (2026-12-19): el lote suma las 28 claves de los
+   árboles reales de dirección deportiva, economía, instalaciones y
+   análisis de rivales (4 ramas + 12 nodos con nombre y descripción —
+   el rol, la característica y la especie del analista ya estaban
+   inventariados desde F3.1 y no se duplican). El recorrido contrata al
+   analista con attr determinista y las CUATRO fichas ejercitan la
+   entrada de su cadena traducida: ya no queda ninguna plaza viva con
+   consumidor cuya ficha diga «sin plan de formación».
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -599,6 +607,27 @@ const LOTE = [
   'El servicio médico trabaja como un solo organismo: las bajas recuperan al máximo que la medicina general permite.',
   'Criterio clínico específico de la familia muscular, la más común de la enfermería: esas lesiones duran menos.',
   'Lectura fina de la fibra y del parte de carga: las lesiones musculares acortan de verdad su duración.',
+  // ----- Empleados F3.8 árbol: dirección deportiva, economía, instalaciones y análisis de rivales -----
+  // ramas nuevas
+  'Mercado y fichajes', 'Control económico', 'Obras y proyectos', 'Estudio del adversario',
+  // nodos nuevos (nombres)
+  'Negociación de traspasos', 'Red de representantes', 'Dirección de mercado',
+  'Ordenación del presupuesto', 'Eficiencia operativa', 'Dirección económica',
+  'Gestión de proyectos', 'Ejecución de obras', 'Dirección de infraestructura',
+  'Videoanálisis de partidos', 'Patrones y debilidades', 'Informe integral del rival',
+  // nodos nuevos (descripciones cortas del catálogo)
+  'La operación de mercado se prepara con método propio: los traspasos del club salen mejor de precio.',
+  'Contactos vivos con representantes e intermediarios en todos los mercados: los traspasos salen mucho mejor de precio.',
+  'La dirección deportiva gobierna el mercado entero del club: los precios de fichaje rozan el mejor cierre que el oficio permite.',
+  'Las partidas del club se ordenan con método: la estructura cuesta menos cada semana.',
+  'Los procesos del club se revisan y se simplifican: la estructura cuesta mucho menos cada semana.',
+  'La economía del club se dirige como una sola pieza: el coste de la estructura roza el mínimo que el oficio permite.',
+  'Los proyectos de obra se preparan partida a partida: las mejoras de las instalaciones cuestan menos.',
+  'La ejecución se controla con plazos y certificaciones: las mejoras de las instalaciones cuestan mucho menos.',
+  'La infraestructura del club se dirige como una línea propia: las obras rozan el mejor precio que el oficio permite.',
+  'El adversario se estudia partido a partido en vídeo: el informe de debilidades afina la valoración previa del rival.',
+  'Desmontar el sistema del adversario es el oficio: el informe de debilidades afina mucho más la valoración previa.',
+  'El informe integral del adversario llega completo antes de cada partido: la valoración previa roza la exactitud que el estudio permite.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -790,6 +819,18 @@ await page.evaluate(() => {
   }
 });
 
+/* F3.8: el analista táctico contratado con attr determinista — su única
+   especie es rivales por construcción del puesto. Su ficha ejercita la
+   entrada del árbol del estudio del adversario (videoanálisis con su
+   descripción traducida) y las fichas de dirección deportiva, financiero
+   e instalaciones ejercitan las suyas: las cuatro plazas que cerraban el
+   inventario de la matriz C-ANX tienen árbol propio traducido. */
+await page.evaluate(() => {
+  PCF.league.hireStaff('analista', 0);
+  const emp = PCF.league.state.staff2.analista;
+  if (emp && emp.attrs.debilidades) emp.attrs.debilidades.v = 99;
+});
+
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
 const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
 
@@ -953,6 +994,11 @@ const FRAG = {
     ojIntDesc: 'campionati europei',
     ojJuv: 'Osservatore giovanile', ojJuvAttr: 'Proiezione', ojJuvSpec: 'Proiezione tecnica',
     ojJuvDesc: 'mercato nazionale',
+    ana: 'Analista tattico',
+    nodoDir: 'Negoziazione di trasferimenti', descDir: 'metodo proprio',
+    nodoFin: 'Ordinamento del bilancio', descFin: 'voci di spesa',
+    nodoIns: 'Gestione dei progetti', descIns: 'voce per voce',
+    nodoAna: 'Videoanalisi delle partite', descAna: 'partita per partita',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -982,6 +1028,11 @@ const FRAG = {
     ojIntDesc: 'championnats européens',
     ojJuv: 'Recruteur junior', ojJuvAttr: 'Projection', ojJuvSpec: 'Projection technique',
     ojJuvDesc: 'marché national',
+    ana: 'Analyste tactique',
+    nodoDir: 'Négociation de transferts', descDir: 'méthode propre',
+    nodoFin: 'Ordonnancement du budget', descFin: 'postes de dépense',
+    nodoIns: 'Gestion de projets', descIns: 'poste par poste',
+    nodoAna: 'Vidéoanalyse des matches', descAna: 'match par match',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -1011,6 +1062,11 @@ const FRAG = {
     ojIntDesc: 'europäischen Ligen',
     ojJuv: 'Jugendscout', ojJuvAttr: 'Projektion', ojJuvSpec: 'Technische Projektion',
     ojJuvDesc: 'nationalen Markt',
+    ana: 'Taktikanalytiker',
+    nodoDir: 'Verhandlung von Transfers', descDir: 'eigener Methode',
+    nodoFin: 'Ordnung des Budgets', descFin: 'Ausgabenposten',
+    nodoIns: 'Projektmanagement', descIns: 'Posten für Posten',
+    nodoAna: 'Videoanalyse der Spiele', descAna: 'Spiel für Spiel',
   },
 };
 
@@ -1047,6 +1103,7 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, frag.ojNac), `${lang}/empleados: no se ve la banda del rol «${frag.ojNac}»`);
   check(visibleIncludes(txt, frag.ojInt), `${lang}/empleados: no se ve la banda del rol «${frag.ojInt}»`);
   check(visibleIncludes(txt, frag.ojJuv), `${lang}/empleados: no se ve la banda del rol «${frag.ojJuv}»`);
+  check(visibleIncludes(txt, frag.ana), `${lang}/empleados: no se ve la banda del rol «${frag.ana}»`);
   check(visibleIncludes(txt, frag.ramaContratos), `${lang}/empleados: no se ve la rama «${frag.ramaContratos}» en la tarjeta del secretario`);
   check(!/\{(name|role|n|y|course|node|x|lista)\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
   await page.screenshot({ path: `${outDir}/i18n-staff-${lang}.png` });
@@ -1125,6 +1182,22 @@ for (const lang of ['it', 'fr', 'de']) {
   await enFicha('oj_juvenil', [
     [frag.ojJuvAttr, 'la característica'], [frag.ojJuvSpec, 'la especialidad'], [frag.ojJuvDesc, 'el efecto'],
   ], 'oj-juvenil');
+  /* F3.8: las cuatro plazas del inventario C-ANX ejercitan su árbol propio
+     en la ficha — la entrada de cada cadena con su nombre y descripción
+     traducidos, en el idioma de la pasada. Ya no queda ninguna plaza viva
+     con consumidor cuya ficha diga «sin plan de formación» */
+  await enFicha('director', [
+    [frag.nodoDir, 'el nodo de mercado'], [frag.descDir, 'la descripción del nodo'],
+  ], 'director');
+  await enFicha('financiero', [
+    [frag.nodoFin, 'el nodo del presupuesto'], [frag.descFin, 'la descripción del nodo'],
+  ], 'financiero');
+  await enFicha('instalaciones', [
+    [frag.nodoIns, 'el nodo de proyectos'], [frag.descIns, 'la descripción del nodo'],
+  ], 'instalaciones');
+  await enFicha('analista', [
+    [frag.nodoAna, 'el nodo del videoanálisis'], [frag.descAna, 'la descripción del nodo'],
+  ], 'analista');
 
   /* F1.3: el armado de la cancelación en el idioma — el primer clic no
      cancela, solo nombra la pérdida; tras comprobarlo se cierra la ficha

@@ -1057,3 +1057,189 @@ describe('F3.6 — migración de las especies del segundo entrenador (matriz C1)
     expect(vistos.estratega).toBe(true);
   });
 });
+
+describe('F3.8 — migración de dirección deportiva, economía, instalaciones y análisis de rivales', () => {
+  it('director negociador legado: ancla bit a bit y la escalera reconoce la cadena de mercado con guarda estricta', () => {
+    // negociacion 70, experiencia 50 → calidad 0.805: las tres piezas de la
+    // cadena (0.40/0.56/0.68 de contribución) quedan por debajo del ancla
+    // 0.70 y se reconocen en la misma pasada — el efecto no se mueve ni un
+    // decimal porque el máximo lo manda el ancla
+    const emp = legacyEmployee('director', 'negociador', 8, { negociacion: 70 });
+    emp.univ.experiencia = 50;
+    const antes = legacyFxOf({ director: emp });
+    expect(antes.fichajes_mas_baratos).toBeCloseTo(0.70, 10);
+    const { report } = migrar({ director: emp });
+    expect(report.untranslated).toBe(0);
+    expect(emp.knowledge).toEqual([
+      'legacy.director.negociador',
+      'dir.mercado.negociacion',
+      'dir.mercado.representantes',
+      'dir.mercado.direccion',
+    ]);
+    const despues = window.STAFF.effectsOf({ director: emp });
+    expect(despues.fichajes_mas_baratos).toBeCloseTo(0.70, 10);
+    expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    expect(emp.history.filter((h: any) => h.type === 'migrado-nivel')).toHaveLength(3);
+    // negociador débil: la contribución de representantes (0.56) superaría
+    // la cobertura del ancla (0.40) — la cadena se corta exactamente en el
+    // fundamentos, que empata al ancla en la frontera (0.40 ≤ 0.40)
+    const debil = legacyEmployee('director', 'negociador', 8, { negociacion: 40 });
+    debil.univ.experiencia = 50;
+    migrar({ director: debil });
+    expect(debil.knowledge).toEqual(['legacy.director.negociador', 'dir.mercado.negociacion']);
+    const fxDebil = window.STAFF.effectsOf({ director: debil });
+    expect(fxDebil.fichajes_mas_baratos).toBeCloseTo(0.40, 10);
+    // negociador nivel medio (5-6): la escalera concede solo dos piezas —
+    // la cadena se reconoce en orden, nunca salta al avanzado
+    const medio = legacyEmployee('director', 'negociador', 5, { negociacion: 70 });
+    medio.univ.experiencia = 50;
+    migrar({ director: medio });
+    expect(medio.knowledge).toEqual([
+      'legacy.director.negociador',
+      'dir.mercado.negociacion',
+      'dir.mercado.representantes',
+    ]);
+  });
+
+  it('director planificador/constructor legados: huérfanos documentados sin ancla y escalera inerte', () => {
+    // alertas_plantilla y coherencia no tienen consumidor honesto hoy: el
+    // legado se documenta, no se finge — y como fichajes_mas_baratos no es
+    // clave de su oficio, la guarda de claves veta la cadena de mercado
+    for (const spec of ['planificador', 'constructor']) {
+      const emp = legacyEmployee('director', spec, 9);
+      emp.univ.experiencia = 90;
+      const antes = legacyFxOf({ director: emp });
+      expect(fxConConsumidor(antes)).toEqual({});
+      migrar({ director: emp });
+      expect(emp.knowledge, spec).toEqual([]);
+      expect(emp.legacy.untranslated, spec).toHaveLength(1);
+      expect(emp.legacy.untranslated[0].spec).toBe(spec);
+      expect(emp.legacy.untranslated[0].reason).toContain('sin consumidor');
+      expect(emp.history.filter((h: any) => h.type === 'migrado-nivel')).toHaveLength(0);
+      const despues = window.STAFF.effectsOf({ director: emp });
+      expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    }
+  });
+
+  it('financiero ahorro legado: ancla bit a bit con gastos_menores y la escalera reconoce la cadena de control', () => {
+    const emp = legacyEmployee('financiero', 'ahorro', 8, { control_gastos: 70 });
+    emp.univ.experiencia = 50;
+    const antes = legacyFxOf({ financiero: emp });
+    expect(antes.gastos_menores).toBeCloseTo(0.70, 10);
+    migrar({ financiero: emp });
+    expect(emp.knowledge).toEqual([
+      'legacy.financiero.ahorro',
+      'fin.control.presupuesto',
+      'fin.control.eficiencia',
+      'fin.control.direccion',
+    ]);
+    const despues = window.STAFF.effectsOf({ financiero: emp });
+    expect(despues.gastos_menores).toBeCloseTo(0.70, 10);
+    expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    // ahorro débil: la cadena se corta en el fundamentos como en el director
+    const debil = legacyEmployee('financiero', 'ahorro', 8, { control_gastos: 40 });
+    debil.univ.experiencia = 50;
+    migrar({ financiero: debil });
+    expect(debil.knowledge).toEqual(['legacy.financiero.ahorro', 'fin.control.presupuesto']);
+    const fxDebil = window.STAFF.effectsOf({ financiero: debil });
+    expect(fxDebil.gastos_menores).toBeCloseTo(0.40, 10);
+  });
+
+  it('financiero inversiones/financiacion/planificador legados: huérfanos documentados — la economía nueva es territorio F6, no se inventa', () => {
+    for (const spec of ['inversiones', 'financiacion', 'planificador']) {
+      const emp = legacyEmployee('financiero', spec, 9);
+      emp.univ.experiencia = 90;
+      const antes = legacyFxOf({ financiero: emp });
+      expect(fxConConsumidor(antes)).toEqual({});
+      migrar({ financiero: emp });
+      expect(emp.knowledge, spec).toEqual([]);
+      expect(emp.legacy.untranslated, spec).toHaveLength(1);
+      expect(emp.legacy.untranslated[0].spec).toBe(spec);
+      expect(emp.legacy.untranslated[0].reason).toContain('sin consumidor');
+      // escalera inerte: gastos_menores no es clave de su oficio
+      expect(emp.history.filter((h: any) => h.type === 'migrado-nivel')).toHaveLength(0);
+      const despues = window.STAFF.effectsOf({ financiero: emp });
+      expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    }
+  });
+
+  it('instalaciones mejoras legado: ancla bit a bit con obras_eficientes y la escalera reconoce la cadena de obras', () => {
+    const emp = legacyEmployee('instalaciones', 'mejoras', 8, { planificacion: 70 });
+    emp.univ.experiencia = 50;
+    const antes = legacyFxOf({ instalaciones: emp });
+    expect(antes.obras_eficientes).toBeCloseTo(0.70, 10);
+    migrar({ instalaciones: emp });
+    expect(emp.knowledge).toEqual([
+      'legacy.instalaciones.mejoras',
+      'ins.obras.proyectos',
+      'ins.obras.ejecucion',
+      'ins.obras.direccion',
+    ]);
+    const despues = window.STAFF.effectsOf({ instalaciones: emp });
+    expect(despues.obras_eficientes).toBeCloseTo(0.70, 10);
+    expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    // débil: la cadena se corta en el fundamentos
+    const debil = legacyEmployee('instalaciones', 'mejoras', 8, { planificacion: 40 });
+    debil.univ.experiencia = 50;
+    migrar({ instalaciones: debil });
+    expect(debil.knowledge).toEqual(['legacy.instalaciones.mejoras', 'ins.obras.proyectos']);
+    const fxDebil = window.STAFF.effectsOf({ instalaciones: debil });
+    expect(fxDebil.obras_eficientes).toBeCloseTo(0.40, 10);
+  });
+
+  it('instalaciones deportivas/recursos legados: huérfanos documentados sin consumidor honesto de rendimiento ni mantenimiento', () => {
+    for (const spec of ['deportivas', 'recursos']) {
+      const emp = legacyEmployee('instalaciones', spec, 9);
+      emp.univ.experiencia = 90;
+      const antes = legacyFxOf({ instalaciones: emp });
+      expect(fxConConsumidor(antes)).toEqual({});
+      migrar({ instalaciones: emp });
+      expect(emp.knowledge, spec).toEqual([]);
+      expect(emp.legacy.untranslated, spec).toHaveLength(1);
+      expect(emp.legacy.untranslated[0].spec).toBe(spec);
+      expect(emp.history.filter((h: any) => h.type === 'migrado-nivel')).toHaveLength(0);
+      const despues = window.STAFF.effectsOf({ instalaciones: emp });
+      expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    }
+  });
+
+  it('analista rivales legado: ancla bit a bit con debilidades_rival y la escalera reconoce la cadena del estudio', () => {
+    // el analista es rol open pero la migración es la misma vía genérica:
+    // su única especie tiene consumidor real desde siempre (rivalSpread)
+    const emp = legacyEmployee('analista', 'rivales', 8, { debilidades: 70 });
+    emp.univ.experiencia = 50;
+    const antes = legacyFxOf({ analista: emp });
+    expect(antes.debilidades_rival).toBeCloseTo(0.70, 10);
+    migrar({ analista: emp });
+    expect(emp.knowledge).toEqual([
+      'legacy.analista.rivales',
+      'ana.rival.video',
+      'ana.rival.patrones',
+      'ana.rival.informe',
+    ]);
+    const despues = window.STAFF.effectsOf({ analista: emp });
+    expect(despues.debilidades_rival).toBeCloseTo(0.70, 10);
+    expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+    // y jamás reconoce ni produce la clave del segundo: info_rival es la
+    // integración táctica del estudio, no el oficio del analista
+    expect(despues.info_rival).toBeUndefined();
+    // débil: la cadena se corta en el videoanálisis
+    const debil = legacyEmployee('analista', 'rivales', 8, { debilidades: 40 });
+    debil.univ.experiencia = 50;
+    migrar({ analista: debil });
+    expect(debil.knowledge).toEqual(['legacy.analista.rivales', 'ana.rival.video']);
+    const fxDebil = window.STAFF.effectsOf({ analista: debil });
+    expect(fxDebil.debilidades_rival).toBeCloseTo(0.40, 10);
+  });
+
+  it('el fichaje nuevo de analista nace con su ancla sembrada y produce debilidades_rival desde el primer día', () => {
+    // la especie rivales es la única del puesto: la generación es
+    // determinista — todo analista nuevo llega sabiendo su oficio
+    const emp = window.STAFF.genEmployee('analista', 0.8);
+    expect(emp.spec).toBe('rivales');
+    expect(emp.knowledge).toEqual(['legacy.analista.rivales']);
+    const fx = window.STAFF.effectsOf({ analista: emp });
+    expect(fx.debilidades_rival).toBeCloseTo(emp.attrs.debilidades.v / 100, 10);
+    expect(fx.info_rival).toBeUndefined();
+  });
+});

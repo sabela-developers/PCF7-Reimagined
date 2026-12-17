@@ -4133,6 +4133,414 @@ check(Math.abs(q8ratio - q8esp) < 0.02,
   `Q8) la conversión posicional no sigue la gramática exacta del ritmo: ratio ${q8ratio.toFixed(4)} vs ${q8esp.toFixed(4)} (control ${q8control.pts}, experimento ${q8exper.pts}, fx ${q8fx})`);
 console.log(`Q8) conversión posicional exacta: ${q8control.pts.toFixed(1)} → ${q8exper.pts.toFixed(1)} pts — ratio ×${q8ratio.toFixed(4)} de (0.7+fx×0.75)/0.7 = ×${q8esp.toFixed(4)} con fx ${q8fx}; la metodología gobierna también la reconversión de núcleo`);
 
+/* ========== R) LOS ÁRBOLES REALES DE DIRECCIÓN, ECONOMÍA, INSTALACIONES Y
+   ANÁLISIS DE RIVALES (F3.8) ==========
+   Las cuatro plazas que quedaban rindiendo por la especie de nacimiento
+   sin árbol propio (matriz C-ANX). Medición de los cuatro consumidores
+   reales por las exportaciones ya existentes, sin tocar league.js:
+   · transferPrice: precio exacto con fx 0/0.5/1 del director, composición
+     honesta con mejores_condiciones del secretario y controles negativos;
+   · weeklyWages: coste operativo del staff exacto suma/38×(1-fx×0.06) con
+     las nóminas de los jugadores intactas como control;
+   · buyUpgrade: coste cobrado exacto u.cost×(1-fx×0.15) redondeado, con
+     ledger y caja coherentes en las dos compras reales y control sin fx;
+   · rivalSpread: horquilla exacta 4×(1-prec), composición complementaria
+     con info_rival del segundo y exactitud total con ambas claves en 1;
+   · un camino de investigación REAL por UI (clic en Investigar de la
+     ficha del director) completado por jornada y rindiendo en el precio;
+   · las cuatro fichas muestran su árbol investigable con botón operativo.
+   La migración de las cuatro especies quedó pineada en
+   tests/staffTreeMigration.test.ts (ancla bit a bit + escalera con guarda
+   estricta + huérfanos documentados). */
+console.log('\nR) árboles de dirección deportiva, economía, instalaciones y análisis de rivales (F3.8)');
+
+/* R0) arranque: caja sana, el analista contratado por la vía real de la
+   bolsa y el conocimiento de las cuatro plazas virgen de medición — cada
+   medición injerta su profundidad quirúrgica y la retira, sin que la
+   ancla aleatoria del arranque contamine la gramática */
+const r0 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  s.money = 9000;
+  for (const r of ['director', 'financiero', 'instalaciones']) {
+    if (s.staff2[r]) { s.staff2[r].knowledge = []; s.staff2[r].research = null; }
+  }
+  const contratado = !s.staff2.analista ? L.hireStaff('analista', 0) : true;
+  if (s.staff2.analista) {
+    s.staff2.analista.knowledge = [];
+    s.staff2.analista.research = null;
+  }
+  const catalogo = {};
+  for (const r of ['director', 'financiero', 'instalaciones', 'analista']) {
+    catalogo[r] = STAFF.nodesForRole(r).map(n => n.id);
+  }
+  return { contratado, analista: !!s.staff2.analista, specAnalista: s.staff2.analista ? s.staff2.analista.spec : null, catalogo };
+});
+check(r0.contratado && r0.analista, 'R0) el analista no se contrató por la vía real de la bolsa');
+check(r0.specAnalista === 'rivales', `R0) el analista de la bolsa debería nacer con su única especie: ${r0.specAnalista}`);
+for (const [rol, ids] of Object.entries(r0.catalogo)) {
+  check(ids.length === 3, `R0) el árbol de ${rol} debería tener exactamente 3 nodos investigables: ${ids.length}`);
+}
+/* las cuatro fichas reales muestran el fundamentos de su árbol con el
+   botón Investigar operativo — la superficie deja de decir «sin plan de
+   formación» en las cuatro plazas */
+const FICHA_R = {
+  director: ['Negociación de traspasos', 'dir.mercado.negociacion'],
+  financiero: ['Ordenación del presupuesto', 'fin.control.presupuesto'],
+  instalaciones: ['Gestión de proyectos', 'ins.obras.proyectos'],
+  analista: ['Videoanálisis de partidos', 'ana.rival.video'],
+};
+for (const [rol, [nombre, nid]] of Object.entries(FICHA_R)) {
+  const txt = await fichaTxt(rol);
+  check(txt.indexOf(nombre) >= 0, `R0) la ficha de ${rol} no muestra el fundamentos de su árbol «${nombre}»`);
+  check(txt.indexOf('sin plan de formación') < 0, `R0) la ficha de ${rol} sigue diciendo «sin plan de formación» — el árbol no llegó a la superficie`);
+  await page.locator(`.empcard[data-role="${rol}"] [data-open="empleado"]`).first().click();
+  await page.waitForTimeout(700);
+  const btn = page.locator(`#modal-body [data-action="start-research"][data-arg="${rol}:${nid}"]`).first();
+  const cuenta = await btn.count();
+  const habilitado = cuenta ? !(await btn.evaluate(el => el.disabled).catch(() => true)) : false;
+  check(cuenta === 1 && habilitado, `R0) el botón Investigar de ${nid} no existe o nace deshabilitado en la ficha de ${rol}`);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
+}
+await page.screenshot({ path: outDir + '/staff-tree-r-fichas.png' });
+console.log('R0) las cuatro fichas muestran su árbol investigable con el botón operativo — el analista contratado por la vía real de la bolsa');
+
+/* R1) camino de investigación REAL por UI: la negociación de traspasos del
+   director arrancada con el clic honesto del botón Investigar en su ficha,
+   completada por jornada real y rindiendo en el precio de fichaje desde
+   ese mismo instante — la gramática exacta del consumidor replicada con
+   la contribución VIVA de la pieza investigada */
+await page.locator(`.empcard[data-role="director"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+await page.locator('#modal-body [data-action="start-research"][data-arg="director:dir.mercado.negociacion"]').first().click();
+await page.waitForTimeout(900);
+const r1ini = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.director;
+  /* la duración real la modula la afinidad innata ±25% (gramática §E2/D9):
+     weeks = max(1, round(6×(1-mod))) con mod de pot/ease de la característica
+     de afinidad — se replica exacta, no se asume el catálogo en crudo */
+  const a = emp.attrs.negociacion;
+  const mod = Math.max(-0.25, Math.min(0.25, (a.ease - 1) * 0.5 + (a.pot - 70) / 200));
+  const esperado = Math.max(1, Math.round(6 * (1 - mod)));
+  return { nodeId: emp.research && emp.research.nodeId, total: emp.research && emp.research.totalWeeks, esperado, mod };
+});
+check(r1ini.nodeId === 'dir.mercado.negociacion', `R1) la investigación no arrancó por el clic de UI: ${r1ini.nodeId}`);
+check(r1ini.total === r1ini.esperado,
+  `R1) la duración real no es la gramática exacta de afinidad: ${r1ini.total} vs max(1, round(6×(1-${r1ini.mod.toFixed(3)}))) = ${r1ini.esperado} (catálogo 6, ±25%)`);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.director;
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+});
+await avanzarJornadaLiga();
+await completaReal('director', 'dir.mercado.negociacion', 'R1');
+const r1 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const fx = STAFF.effectsOf(s.staff2);
+  const fmb = fx.fichajes_mas_baratos || 0;
+  const precio = L.transferPrice({ price: 100 });
+  const esperado = Math.round(100 * (1 - fmb * 0.10 - (fx.mejores_condiciones || 0) * 0.04) * 10) / 10;
+  return { fmb, precio, esperado, mc: fx.mejores_condiciones || 0 };
+});
+check(r1.fmb > 0, 'R1) la pieza investigada por la vía real no produce fichajes_mas_baratos');
+check(Math.abs(r1.precio - r1.esperado) < 0.001,
+  `R1) el precio con la pieza real no cuadra la gramática exacta: ${r1.precio} vs ${r1.esperado} (fx ${r1.fmb})`);
+console.log(`R1) camino real por UI: «Negociación de traspasos» completada por jornada — fx vivo ${r1.fmb}, precio 100M → ${r1.precio}M exacto de la gramática`);
+
+/* R2) transferPrice con la gramática exacta coeficiente a coeficiente:
+   precio = round(price×(1-fmb×0.10-mc×0.04)×10)/10 — medido con el fx del
+   director en 0 / 0.5 / 1 exactos (ancla legacyAttr con la característica
+   fijada, estados perfectamente alcanzables), la composición honesta con
+   mejores_condiciones del secretario y los controles negativos */
+const r2 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const dir = s.staff2.director, sec = s.staff2.secretario;
+  const guardado = { dir: dir.knowledge.slice(), sec: sec ? sec.knowledge.slice() : [], neg: dir.attrs.negociacion.v, negSec: sec ? sec.attrs.negociacion.v : 0 };
+  const medir = () => {
+    const fx = STAFF.effectsOf(s.staff2);
+    const fmb = fx.fichajes_mas_baratos || 0, mc = fx.mejores_condiciones || 0;
+    const precio = L.transferPrice({ price: 100 });
+    const esperado = Math.round(100 * (1 - fmb * 0.10 - mc * 0.04) * 10) / 10;
+    return { fmb, mc, precio, esperado };
+  };
+  /* fx 0 exacto: sin una sola pieza viva en las dos plazas */
+  dir.knowledge = [];
+  if (sec) sec.knowledge = [];
+  const fx0 = medir();
+  /* fx 0.5 exacto: el ancla del negociador con la característica en 50 —
+     la mitad exacta del oficio de nacimiento */
+  dir.knowledge = ['legacy.director.negociador'];
+  dir.attrs.negociacion.v = 50;
+  const fx50 = medir();
+  /* fx 1 exacto: la característica en 100 — el techo del oficio */
+  dir.attrs.negociacion.v = 100;
+  const fx100 = medir();
+  /* composición honesta: el secretario negociador con el ancla al 80 —
+     las dos claves distintas se aplican con sus coeficientes propios en
+     la misma fórmula, jamás se mezclan */
+  if (sec) {
+    sec.knowledge = ['legacy.secretario.negociador'];
+    sec.attrs.negociacion.v = 80;
+  }
+  const compuesto = medir();
+  /* control negativo 1: retirar las piezas del director deja el precio
+     exacto del secretario solo — no queda residuo cruzado */
+  dir.knowledge = [];
+  const soloSec = medir();
+  /* control negativo 2: la profundidad de las OTRAS tres plazas no mueve
+     el precio un céntimo — sus claves no viven en esta fórmula. Se injertan
+     ancla y cadena para garantizar fx vivo en las tres y que el control
+     mida de verdad (no vacío disfrazado) */
+  s.staff2.financiero.knowledge = ['legacy.financiero.ahorro', 'fin.control.presupuesto', 'fin.control.eficiencia', 'fin.control.direccion'];
+  s.staff2.instalaciones.knowledge = ['legacy.instalaciones.mejoras', 'ins.obras.proyectos', 'ins.obras.ejecucion', 'ins.obras.direccion'];
+  s.staff2.analista.knowledge = ['legacy.analista.rivales', 'ana.rival.video', 'ana.rival.patrones', 'ana.rival.informe'];
+  const fxOtras = STAFF.effectsOf(s.staff2);
+  const conOtras = medir();
+  s.staff2.financiero.knowledge = [];
+  s.staff2.instalaciones.knowledge = [];
+  s.staff2.analista.knowledge = [];
+  /* restauración: el secretario queda como entró (virgen desde L0) y las
+     características retocadas vuelven a su verdad del arranque */
+  if (sec) { sec.knowledge = []; sec.attrs.negociacion.v = guardado.negSec; }
+  dir.attrs.negociacion.v = guardado.neg;
+  const fxOtrasVivas = { gastos: fxOtras.gastos_menores || 0, obras: fxOtras.obras_eficientes || 0, debilidades: fxOtras.debilidades_rival || 0 };
+  return { fx0, fx50, fx100, compuesto, soloSec, conOtras, fxOtrasVivas, guardado };
+});
+check(r2.fx0.fmb === 0 && r2.fx0.precio === 100,
+  `R2) fx 0: el precio sin director debería ser exactamente 100: ${r2.fx0.precio} (fmb ${r2.fx0.fmb})`);
+check(Math.abs(r2.fx50.fmb - 0.5) < 0.000001 && r2.fx50.precio === 95,
+  `R2) fx 0.5 exacto: el precio debería ser exactamente 95: ${r2.fx50.precio} (fmb ${r2.fx50.fmb})`);
+check(Math.abs(r2.fx100.fmb - 1) < 0.000001 && r2.fx100.precio === 90,
+  `R2) fx 1 exacto: el precio debería ser exactamente 90: ${r2.fx100.precio} (fmb ${r2.fx100.fmb})`);
+check(Math.abs(r2.compuesto.mc - 0.8) < 0.000001 && Math.abs(r2.compuesto.precio - 86.8) < 0.001,
+  `R2) la composición director 1 + secretario 0.8 debería dar exactamente 86.8: ${r2.compuesto.precio} (esperado ${r2.compuesto.esperado})`);
+check(Math.abs(r2.fx50.precio - r2.fx50.esperado) < 0.001 && Math.abs(r2.fx100.precio - r2.fx100.esperado) < 0.001 && Math.abs(r2.compuesto.precio - r2.compuesto.esperado) < 0.001,
+  'R2) la gramática replicada coeficiente a coeficiente no cuadra en todos los estados');
+check(Math.abs(r2.soloSec.precio - Math.round(100 * (1 - 0.8 * 0.04) * 10) / 10) < 0.001 && r2.soloSec.fmb === 0,
+  `R2) control negativo roto: sin el director el precio debería ser el del secretario solo (96.8): ${r2.soloSec.precio}`);
+check(r2.fxOtrasVivas.gastos > 0 && r2.fxOtrasVivas.obras > 0 && r2.fxOtrasVivas.debilidades > 0,
+  `R2) el control negativo no midió de verdad: las claves ajenas deberían estar vivas (gastos ${r2.fxOtrasVivas.gastos}, obras ${r2.fxOtrasVivas.obras}, debilidades ${r2.fxOtrasVivas.debilidades})`);
+check(Math.abs(r2.conOtras.precio - r2.soloSec.precio) < 0.000001,
+  `R2) control negativo roto: la profundidad de financiero/instalaciones/analista movió el precio: ${r2.soloSec.precio} -> ${r2.conOtras.precio}`);
+console.log(`R2) transferPrice exacto: fx 0/0.5/1 → 100/95/90 al céntimo; composición con mejores_condiciones 0.8 → ${r2.compuesto.precio}M exacta y controles negativos intactos`);
+
+/* R3) weeklyWages: la factura semanal es la suma REAL de contratos de la
+   plantilla más el coste operativo del staff — solo este último se
+   descuenta con gastos_menores ×(1-fx×0.06); las nóminas de los jugadores
+   jamás las toca el financiero (control intacto) */
+const r3 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const fin = s.staff2.financiero;
+  /* medición exacta sin acceso a wageOf (interno): cada ficha de jugador
+     redondea su contrato a un decimal, así que la parte de plantilla es
+     exactamente un decimal — poniendo los salarios del staff a cero un
+     instante, weeklyWages() devuelve ESA parte al céntimo y la gramática
+     se replica entera coeficiente a coeficiente */
+  const salarios = Object.entries(s.staff2).map(([r, e]) => [r, e ? e.salary : 0]);
+  for (const e of Object.values(s.staff2)) if (e) e.salary = 0;
+  const plantilla = L.weeklyWages();
+  for (const [r, sal] of salarios) if (s.staff2[r]) s.staff2[r].salary = sal;
+  const suma = salarios.reduce((x, [, sal]) => x + sal, 0);
+  const medir = () => {
+    const fx = STAFF.effectsOf(s.staff2).gastos_menores || 0;
+    const total = L.weeklyWages();
+    const esperado = Math.round((plantilla + (suma / 38) * (1 - fx * 0.06)) * 10) / 10;
+    return { fx, total, esperado };
+  };
+  fin.knowledge = [];
+  const sin = medir();
+  /* fx exacto por ancla: control_gastos en 60 → 0.60 de fuerza */
+  fin.knowledge = ['legacy.financiero.ahorro'];
+  fin.attrs.control_gastos.v = 60;
+  const con = medir();
+  /* la profundidad investigada compone por máximo con el ancla, nunca se
+     suma: la traza exacta manda — fx es idénticamente la contribución
+     mayor y estrictamente menor que la suma de las cuatro piezas vivas */
+  fin.knowledge = ['legacy.financiero.ahorro', 'fin.control.presupuesto', 'fin.control.eficiencia', 'fin.control.direccion'];
+  const traza = (STAFF.effectsTrace(s.staff2).gastos_menores || []);
+  const conCadena = medir();
+  const sumaContrib = traza.reduce((x, c) => x + c.contribution, 0);
+  const maxContrib = traza.length ? traza[0].contribution : 0;
+  fin.knowledge = [];
+  return { sin, con, conCadena, plantilla, suma, nContrib: traza.length, sumaContrib, maxContrib };
+});
+check(r3.sin.fx === 0 && Math.abs(r3.sin.total - r3.sin.esperado) < 0.001,
+  `R3) sin fx la factura no cuadra la gramática exacta: ${r3.sin.total} vs ${r3.sin.esperado}`);
+check(Math.abs(r3.con.fx - 0.6) < 0.000001 && Math.abs(r3.con.total - r3.con.esperado) < 0.001,
+  `R3) con fx 0.6 la factura no es exactamente plantilla + suma/38×(1-0.6×0.06): ${r3.con.total} vs ${r3.con.esperado}`);
+check(Math.abs(r3.sin.total - r3.con.total - (r3.suma / 38) * 0.6 * 0.06) < 0.15,
+  `R3) el descuento medido no es el de la parte operativa del staff: ${r3.sin.total} -> ${r3.con.total} (dto teórico ${((r3.suma / 38) * 0.6 * 0.06).toFixed(3)} con suma ${r3.suma}) — las nóminas de los jugadores son el control intacto: la diferencia entera sale del staff`);
+check(r3.nContrib === 4 && Math.abs(r3.conCadena.fx - r3.maxContrib) < 0.000001 && r3.conCadena.fx < r3.sumaContrib - 0.000001,
+  `R3) anti-apilamiento roto: fx debería ser exactamente el máximo de las ${r3.nContrib} contribuciones (${r3.maxContrib}) y jamás la suma (${r3.sumaContrib}): fx ${r3.conCadena.fx}`);
+check(Math.abs(r3.conCadena.total - r3.conCadena.esperado) < 0.001,
+  `R3) con la cadena completa la factura no cuadra la gramática exacta: ${r3.conCadena.total} vs ${r3.conCadena.esperado} (fx ${r3.conCadena.fx})`);
+console.log(`R3) weeklyWages exacto: plantilla ${r3.plantilla} intacta (control) — staff ${r3.suma}/38 sin fx total ${r3.sin.total}, con fx ${r3.con.fx} exactamente ${r3.con.total} de la gramática replicada coeficiente a coeficiente; el máximo jamás superado por la cadena`);
+
+/* R4) buyUpgrade: el coste real cobrado es exactamente
+   round(u.cost×(1-fx×0.15)×10)/10 — dos compras reales verificadas en
+   ledger y caja: el control sin fx cobra el catálogo entero y la compra
+   con la cadena investigada cobra el descuento exacto */
+const r4 = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const ins = s.staff2.instalaciones;
+  const D = PCF.DATA;
+  const libres = D.stadiumUpgrades.filter(u => !s.upgrades.includes(u.id)).sort((a, b) => a.cost - b.cost);
+  const uA = libres[0], uB = libres[1];
+  const comprar = (u) => {
+    const moneyAntes = s.money;
+    const capAntes = s.capacity;
+    const fx = STAFF.effectsOf(s.staff2).obras_eficientes || 0;
+    const esperado = Math.round(u.cost * (1 - fx * 0.15) * 10) / 10;
+    const ok = L.buyUpgrade(u.id);
+    /* el ledger apila al FRENTE (unshift): el asiento de la obra es el primero */
+    const asiento = ok && s.ledger[0] && (s.ledger[0].key || '').indexOf('Obras') >= 0 ? s.ledger[0] : null;
+    return {
+      ok, fx, esperado, moneyAntes, moneyDespues: s.money,
+      cobrado: moneyAntes - s.money,
+      asiento: asiento ? asiento.amount : null,
+      capAntes, capDespues: s.capacity, capacidadU: u.capacity || 0,
+      coste: u.cost, id: u.id
+    };
+  };
+  /* control sin fx: la primera obra cobra exactamente el catálogo */
+  ins.knowledge = [];
+  const control = comprar(libres[0]);
+  /* experimento: la cadena entera de obras investigada — fx vivo por
+     contribuciones quality del profesional real */
+  ins.knowledge = ['ins.obras.proyectos', 'ins.obras.ejecucion', 'ins.obras.direccion'];
+  const exper = comprar(libres[1]);
+  ins.knowledge = [];
+  return { control, exper, uA: uA.id, uB: uB.id };
+});
+check(r4.control.ok === true, `R4) la compra de control (${r4.uA}) no se consumó`);
+check(r4.control.fx === 0 && Math.abs(r4.control.cobrado - r4.control.coste) < 0.001,
+  `R4) control sin fx: el coste cobrado debería ser exactamente el catálogo ${r4.control.coste}: cobrado ${r4.control.cobrado}`);
+check(Math.abs(r4.control.asiento + r4.control.coste) < 0.001,
+  `R4) el asiento del ledger de control no es exactamente -coste: ${r4.control.asiento}`);
+check(r4.control.capDespues === r4.control.capAntes + r4.control.capacidadU,
+  `R4) la capacidad no creció exactamente lo de la mejora: ${r4.control.capAntes} -> ${r4.control.capDespues} (+${r4.control.capacidadU})`);
+check(r4.exper.ok === true && r4.exper.fx > 0,
+  `R4) la compra de experimento (${r4.uB}) no se consumó o no hay fx vivo: fx ${r4.exper.fx}`);
+check(Math.abs(r4.exper.cobrado - r4.exper.esperado) < 0.001,
+  `R4) el coste cobrado con fx no es exactamente u.cost×(1-fx×0.15) redondeado: cobrado ${r4.exper.cobrado} vs esperado ${r4.exper.esperado} (fx ${r4.exper.fx}, catálogo ${r4.exper.coste})`);
+check(Math.abs(r4.exper.asiento + r4.exper.esperado) < 0.001 && Math.abs((r4.exper.moneyAntes - r4.exper.moneyDespues) - r4.exper.esperado) < 0.001,
+  `R4) ledger/caja incoherentes en la compra con fx: asiento ${r4.exper.asiento}, caja ${r4.exper.moneyAntes} -> ${r4.exper.moneyDespues}`);
+check(r4.exper.cobrado < r4.exper.coste,
+  `R4) el descuento no se aplicó en la compra con fx: cobrado ${r4.exper.cobrado} de catálogo ${r4.exper.coste}`);
+console.log(`R4) buyUpgrade exacto: ${r4.uA} cobrada al catálogo ${r4.control.cobrado}M sin fx (control) — ${r4.uB} cobrada ${r4.exper.cobrado}M con fx ${r4.exper.fx} exacto de ×(1-fx×0.15) sobre ${r4.exper.coste}M; ledger y caja coherentes al céntimo`);
+
+/* R5) rivalSpread: la horquilla es exactamente 4×(1-precisión) con
+   precisión compuesta complementariamente 1-(1-debilidades)×(1-info) —
+   el informe del analista y la integración del segundo se necesitan
+   mutuamente: medición con las dos plazas vivas, exactitud total con
+   ambas en 1 y principio 4 al despedir al analista */
+const r5a = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  /* el segundo sigue despedido desde P5: se reincorpora por la vía real de
+     la bolsa para medir la composición de las dos plazas */
+  const reincorporado = !s.staff2.segundo ? L.hireStaff('segundo', 0) : true;
+  const medir = () => {
+    const fx = STAFF.effectsOf(s.staff2);
+    const deb = fx.debilidades_rival || 0, info = fx.info_rival || 0;
+    const prec = 1 - (1 - deb) * (1 - info);
+    const esperado = 4 * (1 - prec);
+    return { deb, info, prec, esperado, real: L.rivalSpread() };
+  };
+  /* base: las dos plazas sin una pieza viva — la horquilla entera abierta */
+  s.staff2.analista.knowledge = [];
+  if (s.staff2.segundo) s.staff2.segundo.knowledge = [];
+  const base = medir();
+  /* solo el analista: la cadena completa investigada cierra su parte */
+  s.staff2.analista.knowledge = ['ana.rival.video', 'ana.rival.patrones', 'ana.rival.informe'];
+  const soloAnalista = medir();
+  /* composición complementaria: el segundo integra el estudio con su ancla
+     — las dos claves se necesitan y componen multiplicando la ignorancia */
+  if (s.staff2.segundo) {
+    s.staff2.segundo.knowledge = ['legacy.segundo.analista_tactico'];
+    s.staff2.segundo.attrs.observacion.v = 90;
+  }
+  const compuesto = medir();
+  return { reincorporado, base, soloAnalista, compuesto, segundoVivo: !!s.staff2.segundo };
+});
+check(r5a.reincorporado && r5a.segundoVivo, 'R5) el segundo no se reincorporó por la vía real');
+check(r5a.base.deb === 0 && r5a.base.info === 0 && r5a.base.real === 4,
+  `R5) la horquilla sin las dos plazas debería abrirse entera a 4: ${r5a.base.real}`);
+check(Math.abs(r5a.soloAnalista.real - r5a.soloAnalista.esperado) < 0.000001,
+  `R5) rivalSpread con solo el analista no es la gramática exacta: ${r5a.soloAnalista.real} vs ${r5a.soloAnalista.esperado}`);
+check(r5a.soloAnalista.deb > 0 && r5a.soloAnalista.info === 0 && r5a.soloAnalista.real < 4,
+  `R5) la cadena del analista debería cerrar la horquilla desde 4 sin tocar info_rival: ${r5a.soloAnalista.real} (deb ${r5a.soloAnalista.deb}, info ${r5a.soloAnalista.info})`);
+check(Math.abs(r5a.compuesto.real - r5a.compuesto.esperado) < 0.000001,
+  `R5) la composición complementaria no es exacta: ${r5a.compuesto.real} vs ${r5a.compuesto.esperado} (deb ${r5a.compuesto.deb}, info ${r5a.compuesto.info})`);
+check(r5a.compuesto.real < r5a.soloAnalista.real,
+  `R5) la integración del segundo debería cerrar más la horquilla que el informe solo: ${r5a.compuesto.real} vs ${r5a.soloAnalista.real}`);
+console.log(`R5) rivalSpread exacto: base 4 abierta — informe del analista solo ${r5a.soloAnalista.real.toFixed(3)} (deb ${r5a.soloAnalista.deb}) — composición complementaria ${r5a.compuesto.real.toFixed(3)} exacta de 4×(1-prec)`);
+
+/* exactitud total con ambas claves en 1: la horquilla se cierra del todo y
+   la valoración del rival es exacta; y control negativo de la gramática
+   complementaria — quitar el informe del analista deja la integración del
+   segundo sola con su horquilla exacta */
+const r5b = await page.evaluate(() => {
+  const L = PCF.league, s = L.state;
+  const ana = s.staff2.analista, seg = s.staff2.segundo;
+  const guardadoAna = ana.knowledge.slice();
+  ana.knowledge = ['legacy.analista.rivales'];
+  ana.attrs.debilidades.v = 100;
+  if (seg) seg.attrs.observacion.v = 100;
+  const fx = STAFF.effectsOf(s.staff2);
+  const deb = fx.debilidades_rival || 0, info = fx.info_rival || 0;
+  const spread = L.rivalSpread();
+  const lectura = L.rivalScout({ id: 'control-r5', strength: 80 });
+  /* control negativo: sin el informe del analista la horquilla vuelve a
+     la gramática exacta del segundo solo — no queda residuo del informe.
+     La integración se mide a 0.9 (no al techo): con info 1 la horquilla
+     sería 0 hubiera residuo o no, y el control no mediría nada */
+  if (seg) seg.attrs.observacion.v = 90;
+  ana.knowledge = [];
+  const fx2 = STAFF.effectsOf(s.staff2);
+  const deb2 = fx2.debilidades_rival || 0, info2 = fx2.info_rival || 0;
+  const spread2 = L.rivalSpread();
+  /* la gramática exacta es de DOS pasos como en el consumidor:
+     prec = 1-(1-deb)×(1-info) y la horquilla 4×(1-prec) — que se simplifica
+     a 4×(1-deb)×(1-info), jamás al complemento */
+  const prec2 = 1 - (1 - deb2) * (1 - info2);
+  const esperado2 = 4 * (1 - prec2);
+  ana.knowledge = guardadoAna;
+  return { deb, info, spread, exacta: lectura.exact, est: lectura.est, spread2, esperado2, deb2 };
+});
+check(Math.abs(r5b.deb - 1) < 0.000001 && Math.abs(r5b.info - 1) < 0.000001,
+  `R5) las dos claves deberían estar en 1 exacto: deb ${r5b.deb}, info ${r5b.info}`);
+check(r5b.spread === 0 && r5b.exacta === true && r5b.est === 80,
+  `R5) exactitud total rota: con ambas en 1 la horquilla debería ser 0 y la valoración exacta 80: spread ${r5b.spread}, exact ${r5b.exacta}, est ${r5b.est}`);
+check(Math.abs(r5b.spread2 - r5b.esperado2) < 0.000001 && r5b.deb2 === 0,
+  `R5) control negativo roto: sin el informe la horquilla debería ser la gramática exacta del segundo solo: ${r5b.spread2} vs ${r5b.esperado2}`);
+console.log(`R5) exactitud total: debilidades_rival 1 + info_rival 1 → horquilla 0 y valoración exacta — sin el informe el segundo solo abre ${r5b.spread2.toFixed(3)} exacto`);
+
+/* principio 4: el despido del analista apaga su informe de golpe — la
+   horquilla vuelve a abrirse a la verdad del segundo solo. Se mide con la
+   integración a 0.9: la reapertura exacta a 4×(1-0.9) = 0.4 demuestra la
+   muerte del informe — al techo sería 0 con cualquier residuo */
+await page.evaluate(() => {
+  const s = PCF.league.state;
+  s.money = 9000;
+  if (s.staff2.segundo) s.staff2.segundo.attrs.observacion.v = 90;
+  PCF.league.fireStaff('analista');
+});
+await page.waitForTimeout(300);
+const r5c = await page.evaluate(() => {
+  const s = PCF.league.state;
+  const fx = STAFF.effectsOf(s.staff2);
+  const deb = fx.debilidades_rival || 0, info = fx.info_rival || 0;
+  const prec = 1 - (1 - deb) * (1 - info);
+  const esperado = 4 * (1 - prec);
+  return { vivo: !!s.staff2.analista, deb, info, real: PCF.league.rivalSpread(), esperado };
+});
+check(!r5c.vivo, 'R5) la plaza del analista no murió con el despido');
+check(r5c.deb === 0 && Math.abs(r5c.real - r5c.esperado) < 0.000001,
+  `R5) principio 4 roto: el despido del analista no apagó debilidades_rival: deb ${r5c.deb}, spread ${r5c.real} vs ${r5c.esperado}`);
+console.log(`R5) principio 4 intacto: el despido del analista apaga el informe y la horquilla queda en la verdad del segundo solo (${r5c.real.toFixed(3)})`);
+
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');
 if (errors.length) console.log('ERRORES de página:\n' + errors.join('\n'));

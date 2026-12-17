@@ -1314,3 +1314,215 @@ describe('F3.7 — los árboles reales del preparador físico y el médico (matr
     }
   });
 });
+
+describe('F3.8 — los árboles reales de dirección deportiva, economía, instalaciones y análisis de rivales (matriz C-ANX)', () => {
+  it('las cuatro plazas tienen UNA rama con la cadena de tres de su oficio, en la gramática de la línea', () => {
+    const T = window.STAFFTREE;
+    // una sola rama por plaza no es un defecto: es el inventario honesto de
+    // lo que rinde hoy (rehabilitador ya era el precedente) — la regla de
+    // oro prohíbe inflar el árbol con nodos decorativos
+    expect(T.roles.director.branches).toEqual(['dir.mercado']);
+    expect(T.roles.financiero.branches).toEqual(['fin.control']);
+    expect(T.roles.instalaciones.branches).toEqual(['ins.obras']);
+    expect(T.roles.analista.branches).toEqual(['ana.rival']);
+    for (const rol of ['director', 'financiero', 'instalaciones', 'analista']) {
+      expect(window.STAFF.nodesForRole(rol), rol).toHaveLength(3);
+      expect(T.branches[T.roles[rol].branches[0]].nodes).toHaveLength(3);
+      // cada rama es exclusiva de su plaza: nada de comparticiones forzadas
+      expect(T.branches[T.roles[rol].branches[0]].roles).toEqual([rol]);
+    }
+    // la gramática exacta de la cadena de la línea: magnitudes 0.5/0.7/0.85,
+    // costes 12/22/40 y 6/12/20 semanas, tiers fundamentos/intermedio/avanzado
+    const CADENAS: Record<string, [string, string, string]> = {
+      director: ['dir.mercado.negociacion', 'dir.mercado.representantes', 'dir.mercado.direccion'],
+      financiero: ['fin.control.presupuesto', 'fin.control.eficiencia', 'fin.control.direccion'],
+      instalaciones: ['ins.obras.proyectos', 'ins.obras.ejecucion', 'ins.obras.direccion'],
+      analista: ['ana.rival.video', 'ana.rival.patrones', 'ana.rival.informe'],
+    };
+    for (const [rol, [fund, inter, avanz]] of Object.entries(CADENAS)) {
+      const n1 = T.nodes[fund], n2 = T.nodes[inter], n3 = T.nodes[avanz];
+      expect(n1.tier, fund).toBe('fundamentos');
+      expect(n2.tier, inter).toBe('intermedio');
+      expect(n3.tier, avanz).toBe('avanzado');
+      expect(n1.effects[0].magnitude).toBe(0.5);
+      expect(n2.effects[0].magnitude).toBe(0.7);
+      expect(n3.effects[0].magnitude).toBe(0.85);
+      expect([n1.cost, n2.cost, n3.cost]).toEqual([12, 22, 40]);
+      expect([n1.durationWeeks, n2.durationWeeks, n3.durationWeeks]).toEqual([6, 12, 20]);
+      // la cadena encadenada con requisitos reales
+      expect(n1.requires.all).toEqual([]);
+      expect(n2.requires.all).toEqual([fund]);
+      expect(n3.requires.all).toEqual([inter]);
+      expect(n1.role).toBe(rol);
+      expect(n1.legacy).toBe(false);
+    }
+  });
+
+  it('efectos y consumidores: cada cadena alimenta la clave de su especie con el consumidor de siempre y escala por su FX_ATTR', () => {
+    const T = window.STAFFTREE;
+    const esperado: Record<string, [string, string, string, string]> = {
+      director: ['fichajes_mas_baratos', 'transferPrice', 'fichajes-precio', 'negociacion'],
+      financiero: ['gastos_menores', 'weeklyWages', 'economia-gastos', 'control_gastos'],
+      instalaciones: ['obras_eficientes', 'buyUpgrade', 'obras', 'planificacion'],
+      analista: ['debilidades_rival', 'rivalSpread', 'rival-info', 'debilidades'],
+    };
+    for (const [rol, [fxKey, consumer, capgroup, attr]] of Object.entries(esperado)) {
+      expect(T.CONSUMER_OF_FX[fxKey], `${rol}: consumidor de ${fxKey}`).toBe(consumer);
+      expect(T.CAPGROUP_OF_FX[fxKey], `${rol}: capgroup de ${fxKey}`).toBe(capgroup);
+      expect(T.FX_ATTR[fxKey], `${rol}: FX_ATTR de ${fxKey}`).toBe(attr);
+      for (const nid of T.branches[T.roles[rol].branches[0]].nodes) {
+        const n = T.nodes[nid];
+        // mono-clave: la cadena alimenta LA MISMA clave que la especie de
+        // nacimiento — la profundidad jamás renombra el efecto
+        expect(n.effects, nid).toHaveLength(1);
+        expect(n.effects[0].key, nid).toBe(fxKey);
+        expect(n.effects[0].consumer, nid).toBe(consumer);
+        expect(n.effects[0].scaling, nid).toBe('quality');
+        // invariante de la línea: la cadena mono-clave escala sobre la misma
+        // característica que alimenta el efecto (el FX_ATTR del ancla)
+        expect(n.effects[0].scalingAttr, nid).toBe(attr);
+      }
+      // el ancla de la especie con consumidor existe bit a bit
+      const specConConsumidor: Record<string, string> = {
+        director: 'negociador', financiero: 'ahorro', instalaciones: 'mejoras', analista: 'rivales',
+      };
+      const ancla = T.nodes[`legacy.${rol}.${specConConsumidor[rol]}`];
+      expect(ancla, `ancla de ${rol}`).toBeTruthy();
+      expect(ancla.legacy).toBe(true);
+      expect(ancla.effects[0].key).toBe(fxKey);
+      expect(ancla.effects[0].magnitude).toBe(1);
+      expect(ancla.effects[0].scaling).toBe('legacyAttr');
+      expect(ancla.effects[0].scalingAttr).toBe(attr);
+    }
+  });
+
+  it('las especies huérfanas documentadas NO generan nodo compat ni nodo investigable — no se fingen', () => {
+    const T = window.STAFFTREE;
+    // director: no existe hoy consumidor honesto de alertas ni de coherencia
+    // de plantilla — las dos especies quedan documentadas sin ancla
+    expect(T.legacyMap['director.planificador']).toBeUndefined();
+    expect(T.legacyMap['director.constructor']).toBeUndefined();
+    expect(T.nodes['legacy.director.planificador']).toBeUndefined();
+    expect(T.nodes['legacy.director.constructor']).toBeUndefined();
+    // financiero: inversiones/crédito/previsión son territorio económico de
+    // F6 si se aborda — no se inventa esa economía aquí
+    for (const sid of ['inversiones', 'financiacion', 'planificador']) {
+      expect(T.legacyMap[`financiero.${sid}`], `financiero.${sid}`).toBeUndefined();
+      expect(T.nodes[`legacy.financiero.${sid}`], `legacy.financiero.${sid}`).toBeUndefined();
+    }
+    // instalaciones: no hay consumidor honesto de rendimiento de
+    // instalaciones ni de mantenimiento semanal propio
+    expect(T.legacyMap['instalaciones.deportivas']).toBeUndefined();
+    expect(T.legacyMap['instalaciones.recursos']).toBeUndefined();
+    // y ningún nodo INVESTIGABLE produce las claves huérfanas: fingirlas
+    // sería la decoración prohibida por la regla de oro
+    const huerfanas = ['alertas_plantilla', 'coherencia', 'inversiones_rentables', 'credito_mejor', 'prevision', 'estadio_mejor', 'mantenimiento_barato'];
+    for (const n of Object.values<any>(T.nodes)) {
+      if (n.legacy) continue;
+      for (const fx of n.effects) {
+        expect(huerfanas.includes(fx.key), `${n.id} produce la huérfana ${fx.key}`).toBe(false);
+      }
+    }
+  });
+
+  it('la decisión del analista: plaza separada, jamás clon del segundo ni renombre de su rama', () => {
+    const T = window.STAFFTREE;
+    // la decisión documentada de la matriz C-ANX: el analista trabaja el
+    // informe/estudio del adversario (su cadena alimenta debilidades_rival)
+    // y el segundo lo integra en la preparación táctica (seg.rival alimenta
+    // info_rival Y asesor_analisis). Las dos claves son distintas y componen
+    // complementariamente en el consumidor — ninguna sustituye a la otra
+    expect(T.CONSUMER_OF_FX.debilidades_rival).toBe('rivalSpread');
+    expect(T.CONSUMER_OF_FX.info_rival).toBe('rivalSpread');
+    expect(T.CAPGROUP_OF_FX.debilidades_rival).toBe(T.CAPGROUP_OF_FX.info_rival);
+    // el árbol del analista NO comparte la rama del segundo ni la del
+    // scouting: su rama es propia y exclusiva de la plaza
+    expect(T.roles.analista.branches).toEqual(['ana.rival']);
+    expect(T.branches['ana.rival'].roles).toEqual(['analista']);
+    expect(T.roles.segundo.branches).not.toContain('ana.rival');
+    // los nodos del analista alimentan SOLO debilidades_rival — nunca la
+    // clave del segundo (eso sería el renombrado prohibido)
+    for (const nid of T.branches['ana.rival'].nodes) {
+      const claves = T.nodes[nid].effects.map((f: any) => f.key);
+      expect(claves, nid).toEqual(['debilidades_rival']);
+    }
+    // y los del segundo nunca producen la del analista
+    for (const bid of T.roles.segundo.branches) {
+      for (const nid of T.branches[bid].nodes) {
+        const claves = T.nodes[nid].effects.map((f: any) => f.key);
+        expect(claves.includes('debilidades_rival'), nid).toBe(false);
+      }
+    }
+    // los textos no se reutilizan: ningún nombre ni descripción del árbol
+    // del analista coincide con los del segundo
+    const textosAnalista = new Set<string>();
+    for (const nid of T.branches['ana.rival'].nodes) {
+      textosAnalista.add(T.nodes[nid].name);
+      textosAnalista.add(T.nodes[nid].desc);
+    }
+    for (const bid of T.roles.segundo.branches) {
+      for (const nid of T.branches[bid].nodes) {
+        expect(textosAnalista.has(T.nodes[nid].name), `nombre reutilizado: ${T.nodes[nid].name}`).toBe(false);
+        expect(textosAnalista.has(T.nodes[nid].desc), `descripción reutilizada en ${nid}`).toBe(false);
+      }
+    }
+  });
+
+  it('anti-apilamiento por máximo: la profundidad crece dentro de cada clave sin mover el consumidor', () => {
+    const T = window.STAFFTREE;
+    // dentro de cada cadena la magnitud crece con la profundidad
+    expect(T.nodes['dir.mercado.representantes'].effects[0].magnitude).toBeGreaterThan(T.nodes['dir.mercado.negociacion'].effects[0].magnitude);
+    expect(T.nodes['dir.mercado.direccion'].effects[0].magnitude).toBeGreaterThan(T.nodes['dir.mercado.representantes'].effects[0].magnitude);
+    expect(T.nodes['fin.control.direccion'].effects[0].magnitude).toBeGreaterThan(T.nodes['fin.control.eficiencia'].effects[0].magnitude);
+    expect(T.nodes['ins.obras.direccion'].effects[0].magnitude).toBeGreaterThan(T.nodes['ins.obras.ejecucion'].effects[0].magnitude);
+    expect(T.nodes['ana.rival.informe'].effects[0].magnitude).toBeGreaterThan(T.nodes['ana.rival.patrones'].effects[0].magnitude);
+    // effectsOf compone por máximo: dos piezas de la misma cadena nunca se
+    // suman — la profundidad acerca al techo, no lo rompe
+    const emp: any = {
+      attrs: { negociacion: { v: 80, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['dir.mercado.negociacion', 'dir.mercado.representantes'],
+    };
+    const fx = window.STAFF.effectsOf({ director: emp });
+    const esperado = Math.round(0.7 * Math.min(1, 0.45 + 0.4 * 0.8 + 0.15 * 0.8) * 100) / 100;
+    expect(fx.fichajes_mas_baratos).toBeCloseTo(esperado, 10);
+    // el director y el secretario alimentan claves DISTINTAS que componen
+    // en el consumidor: fichajes_mas_baratos y mejores_condiciones conviven
+    // sin mezclarse (transferPrice las aplica con coeficientes propios)
+    const fx2 = window.STAFF.effectsOf({
+      director: emp,
+      secretario: {
+        attrs: { negociacion: { v: 80, pot: 90, ease: 1 } },
+        univ: { experiencia: 80 },
+        knowledge: ['sec.negociacion.cierre'],
+      },
+    });
+    expect(fx2.fichajes_mas_baratos).toBeCloseTo(esperado, 10);
+    expect(fx2.mejores_condiciones).toBeGreaterThan(0);
+  });
+
+  it('motor: la cadena se investiga en orden — stateOf honesto en cada frontera', () => {
+    const emp: any = { attrs: {}, knowledge: [] };
+    // sin fundamentos el intermedio está vetado en las cuatro cadenas
+    expect(window.STAFF.stateOf(emp, 'dir.mercado.representantes')).toBe('blocked');
+    expect(window.STAFF.stateOf(emp, 'fin.control.eficiencia')).toBe('blocked');
+    expect(window.STAFF.stateOf(emp, 'ins.obras.ejecucion')).toBe('blocked');
+    expect(window.STAFF.stateOf(emp, 'ana.rival.patrones')).toBe('blocked');
+    // los fundamentos son investigables desde el arranque
+    expect(window.STAFF.stateOf(emp, 'dir.mercado.negociacion')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'fin.control.presupuesto')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'ins.obras.proyectos')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'ana.rival.video')).toBe('available');
+    // con el fundamentos aprendido el intermedio se abre y el avanzado sigue vetado
+    emp.knowledge = ['dir.mercado.negociacion'];
+    expect(window.STAFF.stateOf(emp, 'dir.mercado.representantes')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'dir.mercado.direccion')).toBe('blocked');
+    emp.knowledge.push('dir.mercado.representantes');
+    expect(window.STAFF.stateOf(emp, 'dir.mercado.direccion')).toBe('available');
+    // los compat de las especies no se ofrecen para investigar
+    expect(window.STAFF.canStart(emp, 'legacy.director.negociador')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.financiero.ahorro')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.instalaciones.mejoras')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.analista.rivales')).not.toBeNull();
+  });
+});

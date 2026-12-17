@@ -5,22 +5,25 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F3.7, 2026-12-18):** F0
+**Estado de la línea (actualizado al cerrar F3.8, 2026-12-19):** F0
 (auditoría) completada. F1 cerrada (tandas 1-5), **F2 commiteada** (`a014325`),
 **F3.1 commiteada** (`ed5dd7c`), **F3.2 commiteada** (`551abc1`), **F3.3
 commiteada** (`05ac069`), **F3.4 commiteada** (`9c78d78`), **F3.5
-commiteada** (`10c89a5`), **F3.6 commiteada** (`2720162`) y **F3.7
-commiteada y verificada en esta tanda** — el preparador físico y el médico
-tienen por fin sus árboles reales y los dos puentes de nivel que quedaban
-en los consumidores históricos han muerto: el ritmo de entrenamiento lo
-gobierna la metodología de cargas investigada, las capacidades físicas
-aceleran sus dimensiones honestas, la resistencia sostiene la forma en el
-partido, la recuperación devuelve forma a los no titulares, la gestión del
-cuerpo médico acelera las bajas y la medicina muscular acorta su familia.
-Las cinco especies huérfanas del preparador y las dos del médico que aún
-lo estaban se anclan bit a bit en la migración; solo `diagnostico` queda
-huérfano documentado porque no existe un consumidor honesto para la
-incertidumbre de lesiones. Resumen de tandas:
+commiteada** (`10c89a5`), **F3.6 commiteada** (`2720162`), **F3.7
+commiteada** (`477c38f`) y **F3.8 commiteada y verificada en esta tanda —
+F3 QUEDA CERRADA**: todos los roles vivos con consumidor cableado tienen
+su árbol real. El director deportivo negocia el precio de los fichajes
+con profundidad de mercado, el director financiero recorta el coste
+operativo de la estructura con su control económico, el responsable de
+instalaciones abarata las obras con la dirección de proyectos y el
+analista táctico cierra la horquilla del rival con el estudio del
+adversario — la plaza separada documentada, jamás un clon del segundo.
+Las cuatro especies con consumidor se anclan bit a bit en la migración y
+la escalera reconoce sus cadenas con la guarda estricta; las ocho especies
+huérfanas restantes (alertas/coherencia del director, inversiones/crédito/
+previsión del financiero, estadio/mantenimiento de instalaciones) quedan
+documentadas sin fingir: sus consumidores no existen hoy y la economía
+nueva es territorio de F6 si se aborda. Resumen de tandas:
 
 - **F1.1 CATÁLOGO** — commit `544849b`. `public/js/stafftree.js` con STAFFTREE
   (version/nodes/branches/roles/legacyMap/nodeMigrations/FX_ATTR/CONSUMER_OF_FX),
@@ -878,7 +881,7 @@ incertidumbre de lesiones. Resumen de tandas:
   la línea de entrenamiento posicional cuando esa mecánica exista —
   cablearla hoy sería inventar el consumidor.
 - **F3.7 LOS ÁRBOLES REALES DEL PREPARADOR FÍSICO Y EL MÉDICO** — commit
-  de esta misma tanda (el hash se anota al abrir la siguiente sesión). La
+  `477c38f` de la tanda anterior (hash anotado al abrir esta sesión). La
   fila C-ANX entera y la discrepancia §D-14 saldada: eran las dos plazas
   que rendían ENTERAS por el puente de nivel y concentraban la mayor
   deuda de especies huérfanas del sistema viejo. Regla de oro intacta —
@@ -990,18 +993,134 @@ incertidumbre de lesiones. Resumen de tandas:
   las maestrías/exclusividades y sinergias esperan a F7; las ramas de
   diagnóstico, recaídas o readaptación exigen mecánica nueva honesta (F6)
   antes de colgar nodos de ellas.
-- **Sigue:** F3.8 — los roles vivos restantes con consumidor cableado y
-  sin árbol real: director deportivo, director financiero, responsable de
-  instalaciones y analista táctico. Inventario medido al cerrar F3.7:
-  `director` rinde solo `fichajes_mas_baratos` (transferPrice) y tiene
-  `alertas_plantilla`/`coherencia` huérfanos; `financiero` rinde solo
-  `gastos_menores` (weeklyWages) y tiene `inversiones_rentables`/
-  `credito_mejor`/`prevision` huérfanos; `instalaciones` rinde solo
-  `obras_eficientes` (buyUpgrade) y tiene `estadio_mejor`/
-  `mantenimiento_barato` huérfanos; `analista` rinde `debilidades_rival`
-  y exige la decisión de la matriz C-ANX (compartir la rama rival del
-  segundo/scouting o quedar absorbido, documentado — nunca un árbol
-  clonado renombrado). Detalle en `.devin/next_prompt.txt`.
+- **F3.8 LOS ÁRBOLES REALES DE DIRECCIÓN DEPORTIVA, ECONOMÍA, INSTALACIONES
+  Y ANÁLISIS DE RIVALES** — commit de esta misma tanda (el hash se anota
+  al abrir la siguiente sesión). Con ella **F3 queda cerrada**: todos los roles vivos
+  con consumidor cableado tienen árbol real. Regla de oro intacta — ningún
+  nodo sin consumidor real localizado, y una sola rama por plaza como
+  inventario honesto de lo que rinde hoy (el rehabilitador ya era el
+  precedente: prohibido inflar el árbol con nodos decorativos).
+  **LOS ÁRBOLES.** Las cuatro plazas reciben UNA rama con la cadena de
+  tres de su oficio en la gramática de la línea (magnitudes 0.5/0.7/0.85,
+  costes 12/22/40 M, 6/12/20 semanas, tiers fundamentos/intermedio/
+  avanzado, scaling `quality` sobre la misma característica que alimenta
+  el efecto — el invariante de las cadenas mono-clave). `dir.mercado`
+  (Mercado y fichajes): negociación de traspasos → red de representantes
+  → dirección de mercado, alimentando `fichajes_mas_baratos` sobre
+  `negociacion`. `fin.control` (Control económico): ordenación del
+  presupuesto → eficiencia operativa → dirección económica, alimentando
+  `gastos_menores` sobre `control_gastos`. `ins.obras` (Obras y proyectos):
+  gestión de proyectos → ejecución de obras → dirección de infraestructura,
+  alimentando `obras_eficientes` sobre `planificacion`. `ana.rival`
+  (Estudio del adversario): videoanálisis de partidos → patrones y
+  debilidades → informe integral del rival, alimentando `debilidades_rival`
+  sobre `debilidades`.
+  **LA DECISIÓN DEL ANALISTA (matriz C-ANX).** La plaza queda separada y
+  documentada, jamás clon del segundo ni renombrado de `seg.rival`: el
+  analista trabaja el informe/estudio del adversario (su cadena produce
+  SOLO `debilidades_rival`) y el segundo lo integra en la preparación
+  táctica (`seg.rival` produce `info_rival` y `asesor_analisis`). Las dos
+  claves son distintas, comparten capgroup `rival-info` y componen
+  complementariamente en el consumidor: `prec = 1-(1-debilidades_rival)×
+  (1-info_rival)` — el informe y la integración se necesitan mutuamente y
+  ninguna sustituye a la otra. Los textos no se reutilizan: pino en tests
+  de que ningún nombre ni descripción del árbol del analista coincide con
+  los del segundo.
+  **LOS CONSUMIDORES — gramática exacta medida sin tocar league.js** (los
+  cuatro ya estaban cableados desde F1): `transferPrice` cobra
+  `round(precio×(1-fmb×0.10-mc×0.04)×10)/10` — el director y el secretario
+  alimentan claves DISTINTAS con coeficientes propios en la misma fórmula;
+  `weeklyWages` es la suma real de contratos de la plantilla más el coste
+  operativo del staff `suma/38×(1-fx×0.06)` — solo la parte operativa se
+  descuenta, las nóminas de los jugadores jamás las roza el financiero;
+  `buyUpgrade` cobra `round(u.cost×(1-fx×0.15)×10)/10` con ledger y caja
+  coherentes; `rivalSpread` abre la horquilla `4×(1-prec)` con la
+  composición complementaria — 4 abierta sin las plazas, exactitud total
+  (horquilla 0 y valoración exacta) con ambas claves en 1.
+  **MIGRACIÓN pineada (tests/staffTreeMigration).** Las cuatro especies
+  con consumidor (`director.negociador`, `financiero.ahorro`,
+  `instalaciones.mejoras`, `analista.rivales`) se anclan bit a bit por la
+  vía genérica y la escalera reconoce la cadena de su propia clave con la
+  guarda estricta: el negociador fuerte (negociación 70, experiencia 50)
+  reconoce las tres piezas enteras porque sus contribuciones 0.40/0.56/0.68
+  no superan el ancla 0.70, y el débil se corta exactamente en el
+  fundamentos que empata la frontera (0.40 ≤ 0.40) — reconocer oficio
+  jamás refuerza el máximo. El analista es rol open pero migra por la
+  misma vía genérica y jamás reconoce ni produce `info_rival`. Las ocho
+  especies huérfanas quedan documentadas sin ancla y con escalera inerte:
+  `alertas_plantilla`/`coherencia` (sin consumidor honesto de alertas ni
+  coherencia de plantilla hoy), `inversiones_rentables`/`credito_mejor`/
+  `prevision` (territorio económico de F6 si se aborda — no se inventa
+  aquí) y `estadio_mejor`/`mantenimiento_barato` (sin consumidor honesto
+  de rendimiento de instalaciones ni mantenimiento semanal propio).
+  `TREE_MIGRATION_VERSION` no se mueve de 3: no hay fusión ni reescritura
+  de anclas y la profundidad nueva no se regala retroactivamente a saves
+  ya traducidos, siguiendo el precedente documentado.
+  **HARNESS adaptados a la verdad nueva.** `smoke-staff-tree` suma la
+  sección R entera: R0 contratación real del analista por la bolsa y las
+  cuatro fichas mostrando su árbol investigable con el botón operativo
+  (ya no dicen «sin plan de formación en este puesto»); R1 camino de
+  investigación REAL POR UI — clic honesto en Investigar de la ficha del
+  director, completado por jornada y rindiendo en el precio con la
+  gramática replicada y la duración de afinidad exacta (±25%, no el
+  catálogo en crudo); R2 `transferPrice` al céntimo con fx 0/0.5/1 exactos
+  (100/95/90), composición con `mejores_condiciones` 0.8 del secretario
+  (86.8 exacto) y controles negativos con las otras tres claves vivas;
+  R3 `weeklyWages` con la plantilla aislada al céntimo poniendo los
+  salarios del staff a cero un instante (wageOf es interno) — gramática
+  replicada coeficiente a coeficiente y anti-apilamiento medido con la
+  TRAZA exacta (fx = máximo de las 4 contribuciones, jamás suma — la
+  primera redacción asumió que el ancla dominaba siempre y la medición
+  real demostró que la cadena puede superarla componiendo por máximo,
+  que es exactamente el comportamiento correcto); R4 dos compras reales
+  de obra (control al catálogo 60M sin fx, experimento 82.3M exacto de
+  ×(1-0.57×0.15) sobre 90M) con ledger y caja coherentes al céntimo;
+  R5 `rivalSpread` con la composición complementaria exacta, exactitud
+  total con ambas claves en 1 y principio 4 — la corrección fina de la
+  gramática replicada: la horquilla es `4×(1-prec)` con `prec` en dos
+  pasos como en el consumidor (se simplifica a `4×(1-deb)×(1-info)`,
+  jamás al complemento — la primera redacción colapsó la fórmula y los
+  controles la delataron) y la reapertura se mide con la integración a
+  0.9 porque al techo sería 0 con cualquier residuo.
+  `smoke-i18n-staff` suma las 28 filas nuevas (4 ramas + 12 nombres + 12
+  descripciones) hasta 624 claves × 7 idiomas sin fallback, contrata al
+  analista con attr determinista y las cuatro fichas ejercitan la entrada
+  de su cadena traducida en it/fr/de — el rol, la característica y la
+  especie del analista ya estaban inventariados desde F3.1 y no se
+  duplican. `smoke-staff`/`smoke-empleados-grid`/`smoke-carrera` no
+  necesitaron adaptación: ninguna expectativa suya dependía del vacío.
+  **VERIFICACIÓN COMPLETA.** npm test 135/135 (14 nuevos: gramática de
+  las cuatro cadenas, efectos/consumidores/capgroups/FX_ATTR, huérfanos
+  documentados sin fingir, decisión del analista pineada, anti-apilamiento
+  y stateOf honesto en catálogo; ancla bit a bit, escalera con guarda
+  estricta y cortes exactos, huérfanos inertes y fichaje nuevo sembrado
+  en migración); npm run build verde; `smoke-staff-tree` OK entero A-R;
+  `smoke-staff` OK; `smoke-i18n-staff` VERDE; `smoke-empleados-grid` TODO
+  VERDE; `smoke-carrera` 30/30. `smoke-alineacion-ds` no aplica: la tanda
+  no toca app.js, alipro ni nada del motor de partido — solo el catálogo
+  de stafftree, filas de datos i18n y harnesses/tests de la línea.
+  **CIRUGÍA del commit:** ninguna necesitada — la tanda toca solo archivos
+  propios de la línea (`stafftree.js`, `i18n.js`, los dos tests,
+  `smoke-staff-tree.mjs`, `smoke-i18n-staff.mjs` y este documento), cada
+  uno con hunks contiguos de esta sesión verificados uno a uno, y el
+  barrido anti-mezcla (`POSITION_FINE`/`targetFine`/`fineTarget`/
+  `positionTrainingEstimate`/`setPositionTrainingPause`/
+  `stopPositionTraining`/`flagEmoji`/`reconversion`) sale vacío en todos
+  los diffs staged. El trabajo ajeno de la línea de entrenamiento
+  posicional fino sigue intacto en el working tree sin arrastrar.
+  **Quedó fuera y por qué:** las ocho especies huérfanas enumeradas (sus
+  consumidores son territorio de F6: economía de inversión/crédito/
+  previsión, alertas y coherencia de plantilla, rendimiento y
+  mantenimiento de instalaciones — cada una exige mecánica nueva honesta
+  medida antes de colgar nodos); las maestrías/exclusividades y sinergias
+  esperan a F7; los roles inertes del catálogo viejo (`entrenador`,
+  `contable`, `estadio`, `mantenimiento`, `cesped`, `seguridad`,
+  `director_general`, `administracion`, `comunicacion`, `prensa`,
+  `marketing`, `comercial`, `analista_mercado`) siguen sin árbol porque
+  no son plazas vivas del juego — su destino es la limpieza final de F7.
+- **Sigue:** F4 — modal de empleado de seis pestañas + comparador. F3
+  queda cerrada entera: todos los roles vivos con consumidor cableado
+  tienen su árbol real. Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

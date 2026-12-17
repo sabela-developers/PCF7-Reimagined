@@ -1501,6 +1501,133 @@
     ]
   });
 
+  /* ---------- F3.8: los árboles reales de dirección deportiva, economía,
+     instalaciones y análisis de rivales (matriz C-ANX — las cuatro plazas
+     que quedaban rindiendo por la especie de nacimiento sin árbol propio).
+     Inventario medido al cerrar F3.7: cada una de estas plazas tiene UN
+     solo efecto con consumidor real hoy, así que cada árbol es UNA rama
+     con la cadena de ese oficio (0.5 → 0.7 → 0.85 en la gramática de la
+     línea, costes 12/22/40 y 6/12/20 semanas) — la regla de oro prohíbe
+     inflar el catálogo con nodos decorativos y el rehabilitador ya era
+     precedente de plaza de una sola rama. Cada cadena alimenta LA MISMA
+     clave que la especie de nacimiento y escala sobre LA MISMA
+     característica del FX_ATTR — la profundidad jamás renombra el efecto:
+     el máximo manda y los coeficientes del consumidor no se mueven.
+     Lo que NO entra (huérfanos documentados, no se fingen): las alertas y
+     la coherencia de plantilla del director (no existe hoy consumidor
+     honesto de composición de plantilla), las inversiones, el crédito y
+     la previsión del financiero (territorio económico de F6 si se aborda)
+     y el rendimiento de instalaciones y el mantenimiento semanal del
+     responsable (sin consumidor propio en el motor). ---------- */
+  defBranch({
+    id: 'dir.mercado', role: 'director', name: 'Mercado y fichajes',
+    nodes: [
+      /* el oficio del director deportivo medible hoy: cerrar operaciones de
+         mercado a mejor precio (transferPrice, coef ×0.10 intacto — compone
+         con el mejores_condiciones del secretario como siempre). La red de
+         representantes y la dirección del mercado son profundidad del MISMO
+         oficio sobre la misma clave, escalando por negociacion — la
+         característica que alimenta el efecto desde el sistema anterior */
+      { id: 'dir.mercado.negociacion', name: 'Negociación de traspasos', tier: 'fundamentos',
+        desc: 'La operación de mercado se prepara con método propio: los traspasos del club salen mejor de precio.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'negociacion',
+        effects: [{ key: 'fichajes_mas_baratos', magnitude: 0.5, scaling: 'quality', scalingAttr: 'negociacion' }] },
+      { id: 'dir.mercado.representantes', name: 'Red de representantes', tier: 'intermedio',
+        desc: 'Contactos vivos con representantes e intermediarios en todos los mercados: los traspasos salen mucho mejor de precio.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'negociacion',
+        requires: { all: ['dir.mercado.negociacion'], any: [] },
+        effects: [{ key: 'fichajes_mas_baratos', magnitude: 0.7, scaling: 'quality', scalingAttr: 'negociacion' }] },
+      { id: 'dir.mercado.direccion', name: 'Dirección de mercado', tier: 'avanzado',
+        desc: 'La dirección deportiva gobierna el mercado entero del club: los precios de fichaje rozan el mejor cierre que el oficio permite.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'negociacion',
+        requires: { all: ['dir.mercado.representantes'], any: [] },
+        effects: [{ key: 'fichajes_mas_baratos', magnitude: 0.85, scaling: 'quality', scalingAttr: 'negociacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'fin.control', role: 'financiero', name: 'Control económico',
+    nodes: [
+      /* el oficio del director financiero medible hoy: el coste operativo
+         del staff en las nóminas semanales (weeklyWages, coef ×0.06
+         intacto — las nóminas de los jugadores jamás las toca: el
+         financiero ordena la estructura, no los contratos deportivos) */
+      { id: 'fin.control.presupuesto', name: 'Ordenación del presupuesto', tier: 'fundamentos',
+        desc: 'Las partidas del club se ordenan con método: la estructura cuesta menos cada semana.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'control_gastos',
+        effects: [{ key: 'gastos_menores', magnitude: 0.5, scaling: 'quality', scalingAttr: 'control_gastos' }] },
+      { id: 'fin.control.eficiencia', name: 'Eficiencia operativa', tier: 'intermedio',
+        desc: 'Los procesos del club se revisan y se simplifican: la estructura cuesta mucho menos cada semana.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'control_gastos',
+        requires: { all: ['fin.control.presupuesto'], any: [] },
+        effects: [{ key: 'gastos_menores', magnitude: 0.7, scaling: 'quality', scalingAttr: 'control_gastos' }] },
+      { id: 'fin.control.direccion', name: 'Dirección económica', tier: 'avanzado',
+        desc: 'La economía del club se dirige como una sola pieza: el coste de la estructura roza el mínimo que el oficio permite.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'control_gastos',
+        requires: { all: ['fin.control.eficiencia'], any: [] },
+        effects: [{ key: 'gastos_menores', magnitude: 0.85, scaling: 'quality', scalingAttr: 'control_gastos' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'ins.obras', role: 'instalaciones', name: 'Obras y proyectos',
+    nodes: [
+      /* el oficio del responsable de instalaciones medible hoy: las obras
+         de las mejoras salen más a cuenta (buyUpgrade, coef ×0.15 intacto).
+         La gestión de proyectos, la ejecución y la dirección de la
+         infraestructura son la profundidad honesta del mismo oficio */
+      { id: 'ins.obras.proyectos', name: 'Gestión de proyectos', tier: 'fundamentos',
+        desc: 'Los proyectos de obra se preparan partida a partida: las mejoras de las instalaciones cuestan menos.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'planificacion',
+        effects: [{ key: 'obras_eficientes', magnitude: 0.5, scaling: 'quality', scalingAttr: 'planificacion' }] },
+      { id: 'ins.obras.ejecucion', name: 'Ejecución de obras', tier: 'intermedio',
+        desc: 'La ejecución se controla con plazos y certificaciones: las mejoras de las instalaciones cuestan mucho menos.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'planificacion',
+        requires: { all: ['ins.obras.proyectos'], any: [] },
+        effects: [{ key: 'obras_eficientes', magnitude: 0.7, scaling: 'quality', scalingAttr: 'planificacion' }] },
+      { id: 'ins.obras.direccion', name: 'Dirección de infraestructura', tier: 'avanzado',
+        desc: 'La infraestructura del club se dirige como una línea propia: las obras rozan el mejor precio que el oficio permite.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'planificacion',
+        requires: { all: ['ins.obras.ejecucion'], any: [] },
+        effects: [{ key: 'obras_eficientes', magnitude: 0.85, scaling: 'quality', scalingAttr: 'planificacion' }] }
+    ]
+  });
+
+  /* ---------- F3.8 — la decisión documentada del analista táctico (matriz
+     C-ANX): la plaza queda SEPARADA del segundo y del scouting porque no
+     es un clon de ninguno. El analista trabaja el informe/estudio del
+     adversario — vídeo, patrones, informe integral — mientras el segundo
+     integra ese estudio en la preparación táctica de la semana (su rama
+     seg.rival alimenta info_rival Y asesor_analisis: la aplicación al
+     plan). Las dos claves son distintas desde el sistema anterior y ya
+     componen complementariamente en rivalSpread
+     (prec = 1-(1-debilidades_rival)×(1-info_rival)): el informe del
+     analista y la integración del segundo se necesitan mutuamente para
+     cerrar la horquilla, ninguno sustituye al otro. El árbol NO comparte
+     la rama del scouting porque el scouting lee jugadores y mercados, no
+     adversarios de la próxima jornada; y NO reutiliza textos del segundo
+     porque el oficio es otro. Cadena mono-clave escalando por debilidades
+     — la característica que alimenta el efecto desde siempre ---------- */
+  defBranch({
+    id: 'ana.rival', role: 'analista', name: 'Estudio del adversario',
+    nodes: [
+      { id: 'ana.rival.video', name: 'Videoanálisis de partidos', tier: 'fundamentos',
+        desc: 'El adversario se estudia partido a partido en vídeo: el informe de debilidades afina la valoración previa del rival.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'debilidades',
+        effects: [{ key: 'debilidades_rival', magnitude: 0.5, scaling: 'quality', scalingAttr: 'debilidades' }] },
+      { id: 'ana.rival.patrones', name: 'Patrones y debilidades', tier: 'intermedio',
+        desc: 'Desmontar el sistema del adversario es el oficio: el informe de debilidades afina mucho más la valoración previa.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'debilidades',
+        requires: { all: ['ana.rival.video'], any: [] },
+        effects: [{ key: 'debilidades_rival', magnitude: 0.7, scaling: 'quality', scalingAttr: 'debilidades' }] },
+      { id: 'ana.rival.informe', name: 'Informe integral del rival', tier: 'avanzado',
+        desc: 'El informe integral del adversario llega completo antes de cada partido: la valoración previa roza la exactitud que el estudio permite.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'debilidades',
+        requires: { all: ['ana.rival.patrones'], any: [] },
+        effects: [{ key: 'debilidades_rival', magnitude: 0.85, scaling: 'quality', scalingAttr: 'debilidades' }] }
+    ]
+  });
+
   /* ---------- capa 1: nodos compat de migración ----------
      Generados PROGRAMÁTICAMENTE desde STAFFDEF — no pueden derivarse del
      catálogo viejo porque nacen de él. Para cada rol activo (GAME_ROLES) u
