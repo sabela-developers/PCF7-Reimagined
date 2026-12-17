@@ -1210,8 +1210,8 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   recorrido de flechas es el patrón exigido, comportamiento verificado
   end-to-end en 9b.
 - **F4.2 LA PESTAÑA ÁRBOLES CON EL VISOR DE DIAGRAMA del árbol de
-  aprendizajes** — commit `pendiente` (el hash se anota al abrir la
-  siguiente sesión). Segunda tanda de F4, ejecutada vertical: la pestaña
+  aprendizajes** — commit `3d94271` (anotado al abrir la sesión de
+  F4.3). Segunda tanda de F4, ejecutada vertical: la pestaña
   cobra vida con el árbol COMPLETO del oficio en diagrama, y la cuenta de
   pestañas vivas pasa a tres (Resumen, Árboles, Investigación activa) —
   el tooltip honesto de «llega en una entrega próxima» muere con ella.
@@ -1316,10 +1316,124 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   lienzos de este tamaño: el mayor, los ojeos, cabe con fit ~55%); las
   pistas de nodos ocultos no existen porque el catálogo no tiene nodos
   ocultos — cuando entren, el visor los representará.
-- **Sigue:** F4.3 — Rasgos y talento (sin puntuación universal, doc 10)
-  + Sinergias en estado honesto vacío documentado (la mecánica no
-  existe — ver doc 04) + Historial cronológico real + la reorganización
-  de la zona Contrato. Detalle en `.devin/next_prompt.txt`.
+- **F4.3 LAS CUATRO PESTAÑAS RESTANTES del modal de empleado** — commit
+  `pendiente` (el hash se anota al abrir la siguiente sesión). Tercera
+  tanda de F4, ejecutada vertical completa: Rasgos y talento, Sinergias,
+  Historial y Contrato cobran vida de una vez y el modal queda COMPLETO
+  en navegación — las siete pestañas vivas, cero deshabilitadas, el
+  recorrido de teclado circular atraviesa las siete y el tercer elemento
+  «ready» de EMP_TABS muere con EMP_TAB_TIPS y sus cuatro tooltips de
+  «entrega próxima» (copy de superficie en construcción, no compat —
+  mismo precedente que el tooltip de Árboles: las filas salen del
+  inventario y de i18n.js).
+  **LA FORMA DE CADA PESTAÑA, validada contra los docs 10/04 y la
+  verdad del motor:**
+  · **Historial — cronología real, nunca inventada.** Lee `emp.history`
+    reciente-primero con fecha legible (Jornada n + fecha larga vía
+    `L.eventAt`) y el tipo en lectura humana. La tanda empezó a apuntar
+    lo que el motor no apuntaba — cambio de motor pequeño y honesto
+    decidido documentadamente: fichaje real en `hireStaff`, renovación
+    manual en `renewStaff` (ambos en league.js con la fecha de la firma),
+    renovación automática en `seasonPass` (staff.js, `ev: null` — se lee
+    «entre temporadas» porque no hay jornada) y la semilla honesta de
+    «fichaje anterior al registro del club» para los titulares del
+    arranque, tanto en `migrateOrInit` como en `translateLegacyEmployee`
+    (los legados también ficharon antes del registro). Tipos en lectura:
+    fichaje/fichaje-legado/renovación (manual y automática
+    diferenciadas)/aprendizaje completado/investigación iniciada/
+    cancelada — la cancelación distingue la voluntaria (pérdida de lo
+    invertido) de la extinción de catálogo con devolución, por la
+    presencia del importe —/migraciones de saves legados. Los tipos
+    desconocidos se muestran en crudo sin inventar: la cronología es la
+    verdad o no es.
+  · **Contrato — lectura de la verdad contractual, sin trasplante de
+    acciones.** Sueldo e indemnización con `mMoney1` (decimales exactos
+    — el coste que se muestra es el coste que se firma, nada de 4.8
+    redondeado a 5), la indemnización recomputada con la fórmula real
+    (`Math.max(0.5, años×0.5)×sueldo`) y su regla explicada en lectura,
+    años restantes, la renovación determinista de `staffRenewalInfo`
+    cuando procede (último año), la advertencia de «no renovar» cuando
+    existe, la política de renovación automática al expirar, la
+    jubilación prevista con edad y el pie que conecta la lectura con las
+    decisiones del pie de ficha. DECISIÓN documentada: las acciones
+    (renovar/despedir) NO se trasplantan ni se duplican — siguen en el
+    pie con su armado explicado de doble activación y la pestaña es
+    lectura pura, porque dos superficies de activación para la misma
+    verdad serían dos verdades que mantener.
+  · **Rasgos y talento — dato innato real + cierre honesto, sin
+    puntuación universal (doc 10 explícito).** Lo que SÍ es verdad: la
+    especialidad de origen con su efecto, las características ordenadas
+    por techo con valor·potencial y la afinidad recomputada en vivo con
+    `STAFF.affinityMod` (exportado en la tanda — positivo = investiga
+    afín más rápido, «−N%» verde; negativo «+N%» rojo, clases semánticas
+    --fast/--slow), y las universales CON consumidor (experiencia —
+    calidad de aplicación — y profesionalidad — valoración —). Liderazgo
+    y lealtad NO se muestran deliberadamente: no tienen consumidor en el
+    motor y enseñarlos sería decoración fingiendo mecánica. El cierre
+    honesto nombra los rasgos de personalidad del diseño (aprendiz
+    veloz, innovador, meticuloso) y dice que no existen hoy como
+    mecánica.
+  · **Sinergias — estado honesto desnudo del doc 04, cero simulación.**
+    La mecánica no existe en el motor y la pestaña lo dice sin decoración
+    ni contenido falso de relleno: ningún efecto combinado se produce,
+    el catálogo no declara hoy ninguna combinación sinérgica (lectura
+    real del catálogo — si algún día declara, la pestaña lo cuenta sin
+    activar nada) y el diseño futuro se enlaza sin fingirlo presente.
+  **HARNESS adaptados, documentado en cada cabecera:**
+  `smoke-empleados-grid.mjs` — la 9b pasa a la verdad de SIETE pestañas
+  vivas (cero deshabilitadas, aria completo en las siete, recorrido de
+  teclado circular completo End→Contrato→wrap→Resumen) y suma la 9d
+  permanente: el historial del secretario con la cronología real que la
+  propia 9b produce (fichaje-legado + iniciada + cancelada + reiniciada
+  — conteo exacto de verdad del motor, jamás cifras mágicas), reciente-
+  primero, fechas legibles y la semilla honesta sin chip de fecha; los
+  rasgos recomputados en vivo contra `STAFF.affinityMod`; sinergias
+  honesta con cota de desnudez (<900 chars); el contrato verificado
+  contra el motor con `STAFF.severance` recomputado. OJO la trampa que
+  cazó la primera pasada: `mMoney1` escala por la era (`eraK` ×8 en
+  2000/01 — el sueldo 48 canónico se lee «384 M pts») y la recomputación
+  del harness replica la conversión de vista exacta, agrupación incluida
+  — comparar contra el número crudo del motor es comparar contra un
+  número que el usuario jamás ve. `smoke-i18n-staff.mjs` — la lectura
+  concatenada de la ficha suma las cuatro pestañas con el clic honesto;
+  el lote pasa de 664 a 695 (35 filas nuevas − 4 muertas), las
+  plantillas interpoladas suman los eventos del historial y la
+  jubilación («{age}» entra en la red de huecos sin rellenar) y el
+  secretario ejerce positivos nuevos en it/fr/de (especialidad de
+  origen, cierre honesto de rasgos, sinergias, fichaje anterior al
+  registro e inicio de investigación en la cronología, coste de despido).
+  **VERIFICACIÓN:** `npm test` 135/135; build verde;
+  `smoke-empleados-grid` TODO VERDE (9b de siete, 9d incluida);
+  `smoke-staff` OK; `smoke-staff-tree` OK entero (A-R);
+  `smoke-i18n-staff` VERDE — 695 claves ×7 idiomas sin fallback ni
+  huecos, recorrido it/fr/de con las siete pestañas concatenadas;
+  `smoke-carrera` PASS 30/30; `smoke-alineacion-ds` 82/82 PASS.
+  **CIRUGÍA del commit:** `public/js/app.js`, `public/css/styles.css` y
+  esta vez también `public/js/league.js` siguen MIXTOS con la línea
+  ajena de entrenamiento posicional fino/táctica — el índice se
+  construyó con `artifacts/f43_stage_mixtos.py` (conservado como
+  evidencia): HEAD + solo los seis hunks propios de app.js (EMP_TABS
+  simplificada con la muerte de EMP_TAB_TIPS, empTabGo, el bloque de los
+  cuatro builders con sus helpers, la composición de la tira y los
+  paneles con el helper `panel()`, la línea de composición de los siete
+  paneles y la navegación de teclado), los tres hunks propios de
+  styles.css (el comentario rector del tablist, la retirada de las reglas
+  muertas de aria-disabled y el bloque .emprt/.empsy/.emph/.empct) y los
+  dos hunks propios de league.js (el apunte de fichaje en hireStaff y el
+  de renovación en renewStaff). Mini-aplicador con contexto exacto,
+  node --check de los dos JS resultantes, barrido anti-mezcla vacío.
+  Staging normal del resto: `public/js/staff.js` (semillas de historial,
+  renovación automática y affinityMod exportado — sin mezcla, verificado
+  con el mismo barrido), `public/js/i18n.js`, los dos harnesses y este
+  documento.
+  **Quedó fuera y por qué:** los indicadores de sinergias en otras
+  superficies que el doc 10 menciona no se tocaron — no hay mecánica
+  que indicar; las acciones de contrato no se movieron del pie de ficha
+  (decisión documentada arriba); liderazgo/lealtad siguen sin
+  representación hasta que tengan consumidor real.
+- **Sigue:** F4.4 — el comparador titular↔candidato del mismo puesto
+  (doc 10, sección de comparación de candidatos), última pieza de F4.
+  Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

@@ -2088,32 +2088,31 @@
      Investigación activa, Rasgos y talento, Sinergias, Historial,
      Contrato) — la matriz §F abreviaba «seis» y el doc 10 es la verdad
      (reconciliación documentada en PENDIENTE-EMPLEADOS). Vivas: Resumen
-     e Investigación activa desde F4.1 y Árboles desde F4.2; las demás se
-     muestran deshabilitadas (aria-disabled, fuera de la navegación por
-     flechas) con un tooltip honesto que nombra lo que alojarán —
-     esqueleto real sin contenido falso de relleno: las pestañas sin
-     implementar no tienen panel. */
+     e Investigación activa desde F4.1, Árboles desde F4.2 y las cuatro
+     restantes desde F4.3 — el modal queda COMPLETO en navegación, sin
+     una sola pestaña deshabilitada: Rasgos y talento y Sinergias viven
+     en estado honesto documentado (su mecánica de diseño no existe en
+     el motor y la pestaña lo dice sin fingirla), Historial lee la
+     cronología real de emp.history y Contrato la verdad contractual
+     viva. Los tooltips honestos de «entrega próxima» murieron con la
+     tanda — eran copy de superficie en construcción, no compat — y con
+     ellos el tercer elemento «ready» de la tabla: ya no hay pestañas
+     deshabilitadas. */
   const EMP_TABS = [
-    ['resumen', 'Resumen', true],
-    ['arboles', 'Árboles', true],
-    ['investigacion', 'Investigación activa', true],
-    ['rasgos', 'Rasgos y talento', false],
-    ['sinergias', 'Sinergias', false],
-    ['historial', 'Historial', false],
-    ['contrato', 'Contrato', false],
+    ['resumen', 'Resumen'],
+    ['arboles', 'Árboles'],
+    ['investigacion', 'Investigación activa'],
+    ['rasgos', 'Rasgos y talento'],
+    ['sinergias', 'Sinergias'],
+    ['historial', 'Historial'],
+    ['contrato', 'Contrato'],
   ];
-  const EMP_TAB_TIPS = {
-    rasgos: 'La lectura de rasgos y talento llega en una entrega próxima',
-    sinergias: 'Las sinergias entre profesionales llegan en una entrega próxima',
-    historial: 'El historial cronológico del profesional llega en una entrega próxima',
-    contrato: 'La gestión del contrato llega en una entrega próxima',
-  };
   /* Cambio de pestaña con repintado del modal y devolución del foco a la
      pestaña activa cuando la activación vino del teclado (sin el foco la
      navegación por flechas moriría en el primer repintado). */
   function empTabGo(k, focus) {
     const def = EMP_TABS.find(([id]) => id === k);
-    if (!def || !def[2] || empTab === k) return;
+    if (!def || empTab === k) return;
     empTab = k;
     Sound.click();
     refresh();
@@ -2582,6 +2581,188 @@
     empTreeZoom = z;
     Sound.click();
     empTreeRepaint(next / cur);
+  }
+
+  /* ————— F4.3 · las cuatro pestañas restantes —————
+     Rasgos y talento y Sinergias viven en ESTADO HONESTO DOCUMENTADO: la
+     mecánica que el diseño les reserva no existe en el motor y la pestaña
+     lo dice sin fingirla ni decorarla — pero muestran todo lo que SÍ es
+     verdad hoy. Historial lee la cronología real de emp.history (los
+     eventos que el motor apunta de verdad: investigaciones y, desde esta
+     tanda, fichajes y renovaciones — nunca eventos inventados). Contrato
+     es la lectura contractual viva; las acciones del ciclo de vida NO se
+     trasplantan ni se duplican: siguen al pie de la ficha con su armado
+     explicado (la decisión de F4.1 se mantiene — una sola superficie de
+     confirmación, la pestaña informa la decisión y lo dice). */
+
+  /* RASGOS Y TALENTO: lo que el profesional trajo de nacimiento y lo que
+     el juego usa de verdad. Sin puntuación universal de talento (doc 10
+     explícito: los empleados no se comparan como una única cifra).
+     · Especialidad de origen con su efecto (spec y spec2 si la hubiera —
+       la secundaria solo existe en legados).
+     · El talento innato por característica: valor actual, techo (pot —
+       hasta dónde madura con la progresión semanal) y la AFINIDAD real
+       del motor — STAFF.affinityMod exportado en esta tanda, la misma
+       modulación ±25% de semanas que researchQuote aplica a los
+       aprendizajes afines a esa característica, jamás una copia del
+       cálculo. El signo se muestra como variación de semanas: −12% es
+       más rápido, +8% más lento.
+     · Las universales con consumidor real: experiencia (calidad de
+       aplicación de los aprendizajes vía scaling y valoración) y
+       profesionalidad (valoración). Liderazgo y lealtad NO se muestran:
+       se generan en el alta pero ninguna mecánica los consume — un
+       número sin efecto sería decoración que finge mecánica.
+     · El cierre honesto: los rasgos de personalidad nombrados del
+       diseño (doc 02) no existen hoy como mecánica. */
+  function empRasgosTabHtml(roleId, emp) {
+    const def = window.STAFFDEF ? STAFFDEF.ROLES[roleId] : null;
+    if (!def || !window.STAFF) return '';
+    const spec = def.specs[emp.spec];
+    const spec2 = emp.spec2 && def.specs[emp.spec2] ? def.specs[emp.spec2] : null;
+    const rows = Object.entries(emp.attrs).sort((a, b) => b[1].pot - a[1].pot).map(([k, a]) => {
+      const mod = STAFF.affinityMod ? STAFF.affinityMod(emp, { affinityAttr: k }) : 0;
+      const pct = Math.round(mod * 100);
+      /* el mod del motor descuenta semanas (weeks = base · (1 − mod)):
+         positivo es investigación más rápida y se lee «−N%», negativo es
+         más lenta y se lee «+N%» — variación de semanas, no de calidad */
+      const modTxt = pct === 0 ? '±0%' : (pct > 0 ? '−' : '+') + Math.abs(pct) + '%';
+      return `<div class="emprt__row">
+        <span class="emprt__attr">${esc(empAttrName(k))}</span>
+        <span class="emprt__nums"><b>${Math.round(a.v)}</b><small>/${a.pot}</small></span>
+        <span class="emprt__mod${pct > 0 ? ' emprt__mod--fast' : pct < 0 ? ' emprt__mod--slow' : ''}">${modTxt}</span>
+      </div>`;
+    }).join('');
+    const u = emp.univ || {};
+    return `<div class="emprt">
+      ${spec ? `<div class="emprt__spec"><span class="emprt__specTag">${t('Especialidad de origen')}</span><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}${spec2 ? `<br><b>${esc(t(spec2.name))}</b> — ${esc(t(spec2.desc))}` : ''}</div>` : ''}
+      <div class="emprt__head"><span>${t('característica')}</span><span>${t('valor · techo')}</span><span>${t('afinidad')}</span></div>
+      ${rows}
+      <p class="emprt__note">${t('El techo marca hasta dónde madura cada característica; la afinidad modula las semanas de las investigaciones afines (±25% como máximo).')}</p>
+      <div class="emprt__univ">
+        <span class="emprt__urow"><b>${t('Experiencia')}</b> ${Math.round(u.experiencia || 0)}</span>
+        <span class="emprt__urow"><b>${t('Profesionalidad')}</b> ${Math.round(u.profesionalidad || 0)}</span>
+      </div>
+      <p class="emprt__note">${t('La experiencia mejora la calidad de aplicación de sus aprendizajes; ambas alimentan su valoración profesional.')}</p>
+      <p class="emprt__honest">${t('Los rasgos de personalidad nombrados del diseño —aprendiz veloz, innovador, meticuloso— no existen hoy como mecánica: ningún profesional tiene rasgos con efectos propios más allá de lo que muestra esta ficha.')}</p>
+    </div>`;
+  }
+
+  /* SINERGIAS: estado honesto vacío documentado (doc 04 — la mecánica no
+     existe en el motor: nada la computa, nada la aplica y aquí no se
+     simula). La única cifra viva es la verdad del catálogo: cuántas
+     combinaciones sinérgicas declara hoy (ninguna — el campo synergyWith
+     del esquema está vacío en todos los nodos). Cuando la mecánica llegue,
+     la regla del doc 04 manda la superficie: explicar qué combinación la
+     activa y qué efecto aporta. */
+  function empSinergiasTabHtml(roleId, emp) {
+    const ncomb = window.STAFFTREE
+      ? Object.values(STAFFTREE.nodes).filter(n => (n.synergyWith || []).length).length : 0;
+    return `<div class="empsy">
+      <p class="empsy__truth">${t('La mecánica de sinergias no existe todavía en el juego: ningún efecto combinado se produce — ni dentro del aprendizaje de un profesional ni entre compañeros — y esta pestaña no simula ninguno.')}</p>
+      <p class="empsy__truth">${ncomb === 0
+        ? t('El catálogo de aprendizajes no declara hoy ninguna combinación sinérgica.')
+        : t('El catálogo declara {n} combinaciones sinérgicas, pero ninguna mecánica las activa todavía.', { n: ncomb })}</p>
+      <p class="empsy__future">${t('Cuando la mecánica exista, esta pestaña explicará qué combinación activa cada sinergia y qué efecto aporta — el diseño las recoge dentro del propio aprendizaje y entre profesionales.')}</p>
+    </div>`;
+  }
+
+  /* HISTORIAL: la cronología real del profesional desde emp.history,
+     reciente primero. Cada entrada se renderiza desde sus campos
+     estructurados (tipo, nodo, importe, fecha) con plantillas i18n — los
+     detail en español horneado que la migración guarda en saves antiguos
+     NO se leen como texto: son dato interno del motor. Tipos vivos:
+     fichaje/renovacion (fechados en esta tanda — la automática del verano
+     lleva ev null honesto: «entre temporadas»), investigacion-iniciada/
+     cancelada/aprendizaje del motor de investigación, y los de la
+     migración de legados (fichaje-legado/migracion/migrado-nivel/
+     investigacion-migrada) que los saves traducidos traen. El tipo
+     desconocido se muestra crudo, nunca inventado. La cancelación distingue
+     la voluntaria (lo invertido se pierde) de la extinción por catálogo
+     (el club devuelve lo pagado) por la presencia del detail — es la
+     asimetría de diseño de F1.4/F1.5. */
+  function empHistWhen(h) {
+    if (typeof h.ev !== 'number') return h.type === 'renovacion' ? t('entre temporadas') : '';
+    const e = L.eventAt(h.ev);
+    if (!e) return '';
+    const fecha = I.dateLong(e.date);
+    return e.comp === 'liga' ? esc(t('Jornada {n}', { n: e.round + 1 })) + ' · ' + fecha : fecha;
+  }
+  function empHistLine(h) {
+    const T = window.STAFFTREE;
+    /* el nodo vivo se interpola con '@' para que flexione en el idioma;
+       el id muerto de un save viejo se muestra crudo como texto plano —
+       prefijarlo con '@' lo anotaría como deuda i18n fantasma */
+    const node = h.nodeId ? (T && T.nodes[h.nodeId] ? '@' + T.nodes[h.nodeId].name : h.nodeId) : '';
+    switch (h.type) {
+      case 'fichaje': return t('Fichaje por el club · {n} temporadas de contrato', { n: h.years });
+      case 'fichaje-legado': return t('Fichaje anterior al registro del club');
+      case 'renovacion': return h.auto
+        ? t('Renovación automática al expirar el contrato · {n} temporadas', { n: h.years })
+        : t('Renovación de contrato · {n} temporadas más', { n: h.years });
+      case 'aprendizaje': return t('Completó la investigación «{node}»', { node });
+      case 'investigacion-iniciada': return t('Empezó a investigar «{node}»', { node });
+      case 'investigacion-cancelada':
+        if (h.detail) return t('La investigación «{node}» se canceló al desaparecer del catálogo — el club devolvió los {n} invertidos', { node, n: mMoney1(h.amount || 0) });
+        return h.amount > 0
+          ? t('Abandonó la investigación «{node}» — los {n} invertidos no se recuperaron', { node, n: mMoney1(h.amount) })
+          : t('Abandonó la investigación «{node}» antes de la primera cuota', { node });
+      case 'investigacion-migrada': return t('La investigación en curso se recondujo a «{node}» al actualizarse el catálogo', { node });
+      case 'migrado-nivel': return t('Su experiencia anterior quedó reconocida en «{node}»', { node });
+      case 'migracion': return t('Su experiencia anterior quedó reconocida en el sistema de aprendizaje');
+      default: return h.type;
+    }
+  }
+  function empHistorialTabHtml(roleId, emp) {
+    const hist = (emp.history || []).slice();
+    if (!hist.length) {
+      return `<div class="empinv__empty">${t('Sin eventos registrados todavía — el historial se llena con lo que ocurre de verdad: fichajes, investigaciones y renovaciones.')}</div>`;
+    }
+    return `<div class="emph">${hist.reverse().map(h => {
+      const when = empHistWhen(h);
+      return `<div class="emph__row emph__row--${h.type}">
+        ${when ? `<span class="emph__when">${when}</span>` : ''}
+        <span class="emph__txt">${esc(empHistLine(h))}</span>
+      </div>`;
+    }).join('')}</div>`;
+  }
+
+  /* CONTRATO: la verdad contractual viva en lectura — nada de esto es
+     copia de la lógica: sueldo y años del propio empleado, indemnización
+     de STAFF.severance (el mismo cálculo que cobra el despido), términos
+     de renovación de L.staffRenewalInfo (la misma tirada determinista que
+     firma el botón) y la política de expiración de STAFF.seasonPass (el
+     club renueva solo salvo «no renovar»). Las acciones NO viven aquí:
+     renovar/despedir siguen al pie de la ficha con su armado explicado
+     — la pestaña lo dice para que la lectura y la decisión queden
+     conectadas sin duplicar superficies de confirmación. */
+  function empContratoTabHtml(roleId, emp) {
+    if (!window.STAFF) return '';
+    const sev = STAFF.severance(emp);
+    const rinfo = L.staffRenewalInfo ? L.staffRenewalInfo(roleId) : null;
+    const yearsLeft = emp.retireAt - emp.age;
+    const moneyDelta = n => (n >= 0 ? '+' : '-') + mMoney1(Math.abs(n));
+    const fila = (k, v) => `<div class="empct__row"><span>${k}</span><b>${v}</b></div>`;
+    let renovar = '';
+    if (rinfo && rinfo.lastYear && rinfo.renewable) {
+      /* los términos deterministas siempre se leen — son los que firmaría
+         el botón — y si la decisión de no renovar está marcada se nombra
+         la verdad completa: se marcha libre salvo que se firme */
+      renovar = fila(t('Renovación'), `${rinfo.years} ${t('años')} · ${mMoney1(rinfo.salary)}/${t('año')} (${moneyDelta(rinfo.delta)}/${t('año')})`)
+        + (rinfo.noRenew ? `<div class="empct__row empct__row--warn"><span>${t('se marchará libre al terminar contrato')}</span></div>
+          <div class="empct__row empct__row--note"><span>${t('Tenías marcada la decisión de no renovar: firmar la deshace.')}</span></div>` : '');
+    } else {
+      renovar = `<div class="empct__row empct__row--note"><span>${t('La renovación se negocia en su último año de contrato.')}</span></div>`;
+    }
+    return `<div class="empct">
+      ${fila(t('Sueldo'), `${mMoney1(emp.salary)}/${t('año')}`)}
+      ${fila(t('contrato'), `${emp.contractYears} ${t('años')}`)}
+      ${fila(t('Coste de despido hoy'), mMoney1(sev))}
+      <div class="empct__row empct__row--note"><span>${t('Media temporada de sueldo por temporada restante, con un mínimo de media.')}</span></div>
+      ${renovar}
+      <div class="empct__row empct__row--note"><span>${t('Al expirar el contrato el club renueva automáticamente por dos o tres temporadas, salvo decisión de no renovar.')}</span></div>
+      ${fila(t('Jubilación prevista'), t('en {n} temporadas · a los {age} años', { n: yearsLeft, age: emp.retireAt }))}
+      <p class="empct__foot">${t('Las decisiones —renovar, despedir— se toman al pie de esta ficha, siempre con su explicación previa antes de confirmar.')}</p>
+    </div>`;
   }
 
   /* Los puestos de la rejilla en su orden determinista documentado:
@@ -3066,18 +3247,19 @@
           <button class="btn btn--ghost btn--small${rinfo.noRenew ? ' is-on' : ''}" data-action="toggle-norenew-staff" data-arg="${roleId}" aria-pressed="${rinfo.noRenew ? 'true' : 'false'}">${t('No renovar')}</button>
         </div>
       </div>` : '';
-      const tabsHtml = `<div class="emp__tabs" role="tablist" aria-label="${esc(t('Secciones de la ficha del empleado'))}">${EMP_TABS.map(([k, label, ready]) =>
-        `<button class="emp__tab${empTab === k ? ' is-on' : ''}" role="tab" id="empt-${k}" aria-selected="${empTab === k}"${ready ? ` aria-controls="empp-${k}" data-action="emp-tab" data-arg="${k}"` : ` aria-disabled="true" data-tip="${esc(t(EMP_TAB_TIPS[k]))}"`}>${t(label)}</button>`).join('')}</div>`;
-      const resumenPanel = `<div class="emp__panel" role="tabpanel" id="empp-resumen" aria-labelledby="empt-resumen"${empTab === 'resumen' ? '' : ' hidden'}>
-        ${spec ? `<div class="emp__spec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
-        <div class="emp__attrs">${empAttrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>
+      const tabsHtml = `<div class="emp__tabs" role="tablist" aria-label="${esc(t('Secciones de la ficha del empleado'))}">${EMP_TABS.map(([k, label]) =>
+        `<button class="emp__tab${empTab === k ? ' is-on' : ''}" role="tab" id="empt-${k}" aria-selected="${empTab === k}" aria-controls="empp-${k}" data-action="emp-tab" data-arg="${k}">${t(label)}</button>`).join('')}</div>`;
+      const panel = (k, inner) => `<div class="emp__panel" role="tabpanel" id="empp-${k}" aria-labelledby="empt-${k}"${empTab === k ? '' : ' hidden'}>
+        ${inner}
       </div>`;
-      const invPanel = `<div class="emp__panel" role="tabpanel" id="empp-investigacion" aria-labelledby="empt-investigacion"${empTab === 'investigacion' ? '' : ' hidden'}>
-        ${empResearchTabHtml(roleId, emp)}
-      </div>`;
-      const arbolesPanel = `<div class="emp__panel" role="tabpanel" id="empp-arboles" aria-labelledby="empt-arboles"${empTab === 'arboles' ? '' : ' hidden'}>
-        ${empTreeTabHtml(roleId, emp)}
-      </div>`;
+      const resumenPanel = panel('resumen', `${spec ? `<div class="emp__spec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
+        <div class="emp__attrs">${empAttrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>`);
+      const invPanel = panel('investigacion', empResearchTabHtml(roleId, emp));
+      const arbolesPanel = panel('arboles', empTreeTabHtml(roleId, emp));
+      const rasgosPanel = panel('rasgos', empRasgosTabHtml(roleId, emp));
+      const sinergiasPanel = panel('sinergias', empSinergiasTabHtml(roleId, emp));
+      const historialPanel = panel('historial', empHistorialTabHtml(roleId, emp));
+      const contratoPanel = panel('contrato', empContratoTabHtml(roleId, emp));
       return {
         tag: t('Empleado'), title: `${t(def.name)} · ${emp.name}`,
         html: `<div class="emp">
@@ -3091,7 +3273,7 @@
           </div>
           ${empResearchStripHtml(roleId, emp)}
           ${tabsHtml}
-          <div class="emp__panels">${resumenPanel}${arbolesPanel}${invPanel}</div>
+          <div class="emp__panels">${resumenPanel}${arbolesPanel}${invPanel}${rasgosPanel}${sinergiasPanel}${historialPanel}${contratoPanel}</div>
           ${renewHtml}
           <div class="emp__foot">
             <button class="btn btn--danger" data-action="fire-staff" data-arg="${roleId}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')} · ${mMoney(sev)}</button>
@@ -5134,15 +5316,15 @@
       if (e.key === 'Escape' && screenOpen()) { e.preventDefault(); closeScreen(); return; }
       /* Navegación por teclado del tablist de la ficha de empleado (F4.1,
          patrón WAI-ARIA de activación automática): las flechas recorren
-         las pestañas OPERATIVAS saltando las deshabilitadas, Home/End van
-         a los extremos y la pestaña se activa al recibir el foco — no es
-         improvisación añadida al modal, es el comportamiento que el rol
-         tablist exige para ser accesible de verdad. */
+         las siete pestañas — desde F4.3 no hay deshabilitadas que saltar —,
+         Home/End van a los extremos y la pestaña se activa al recibir el
+         foco — no es improvisación añadida al modal, es el comportamiento
+         que el rol tablist exige para ser accesible de verdad. */
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') {
         const tabEl = e.target && e.target.closest ? e.target.closest('.emp__tabs [role="tab"]') : null;
         if (tabEl) {
           e.preventDefault();
-          const vivos = EMP_TABS.filter(x => x[2]).map(x => x[0]);
+          const vivos = EMP_TABS.map(x => x[0]);
           let i = vivos.indexOf(empTab);
           if (e.key === 'Home') i = 0;
           else if (e.key === 'End') i = vivos.length - 1;

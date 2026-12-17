@@ -4404,6 +4404,11 @@ PCF.league = (() => {
     emp.contractYears = info.years + 1;
     emp.salary = info.salary;
     delete emp.noRenew;
+    /* La renovación firmada queda apuntada en el historial del profesional
+       (F4.3) con la fecha real de la firma — el verano automático apunta la
+       suya en seasonPass con ev null («entre temporadas», no hay jornada). */
+    if (!Array.isArray(emp.history)) emp.history = [];
+    emp.history.push({ ev: S.ev, type: 'renovacion', years: info.years, salary: info.salary });
     addNews('{name} ({role}) renueva su contrato con el club por {y} temporadas más.',
       { name: emp.name, role: '@' + (window.STAFFDEF ? STAFFDEF.ROLES[roleId].name : roleId), y: info.years }, 'Club');
     return true;
@@ -4557,6 +4562,12 @@ PCF.league = (() => {
     emp.look = STAFF.genLook(roleId);
     emp.contractYears = 3;
     S.staff2[roleId] = emp;
+    /* El fichaje queda apuntado en el historial del profesional con su
+       fecha real (F4.3): es el primer hito fechado de su cronología en el
+       club — los titulares del arranque llevan en cambio la entrada honesta
+       de «fichaje anterior al registro» que siembra migrateOrInit. */
+    if (!Array.isArray(emp.history)) emp.history = [];
+    emp.history.push({ ev: S.ev, type: 'fichaje', years: emp.contractYears });
     ledger('Fichaje de empleado: {role}', { role: '@' + (window.STAFFDEF ? STAFFDEF.ROLES[roleId].name : roleId) }, -costeFirma);
     addNews('{name} es el nuevo {role} del club. Firma por {y} temporadas.',
       { name: emp.name, role: '@' + (window.STAFFDEF ? STAFFDEF.ROLES[roleId].name : roleId), y: emp.contractYears }, 'Club');

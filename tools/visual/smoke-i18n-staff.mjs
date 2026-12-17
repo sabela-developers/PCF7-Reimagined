@@ -119,6 +119,25 @@
    para que el detalle (chips, requisitos desglosados, cuota) también se
    lea en el idioma; el secretario ejerce positivos vivos de la leyenda,
    la marca dorada de aprendido y el desglose de requisitos traducidos.
+   ADAPTADO F4.3 (2026-12-21): las cuatro pestañas restantes del modal
+   cobran vida — Rasgos y talento (el dato innato real y el cierre honesto
+   de la mecánica inexistente de rasgos nombrados), Sinergias (estado
+   honesto desnudo del doc 04, sin simulación), Historial (la cronología
+   real de emp.history interpolada con el nodo flexionado) y Contrato (la
+   lectura de la verdad contractual: sueldo, indemnización exacta,
+   jubilación y el pie de las decisiones). El lote suma las 35 claves
+   nuevas y RETIRA las cuatro filas muertas de los tooltips de «entrega
+   próxima» (era copy de superficie en construcción, no compat — mismo
+   precedente que el tooltip de Árboles en F4.2: el inventario pasa de
+   664 a 695). El recorrido lee las SIETE pestañas vivas concatenadas con
+   el clic honesto y el secretario ejerce positivos nuevos: la especialidad
+   de origen y el cierre honesto de rasgos, el estado honesto de sinergias,
+   el fichaje anterior al registro y el inicio de la investigación en la
+   cronología, y el coste de despido de la lectura contractual, todo en
+   el idioma de la pasada. Las plantillas interpoladas suman los eventos
+   del historial (fichaje, renovaciones, investigaciones, migraciones de
+   saves legados) y la jubilación con edad — «{age}» entra en la red de
+   huecos sin rellenar.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -658,13 +677,9 @@ const LOTE = [
   // y el aria-label del tablist
   'Resumen', 'Árboles', 'Investigación activa', 'Rasgos y talento', 'Sinergias',
   'Secciones de la ficha del empleado',
-  // tooltips honestos de las cuatro pestañas en construcción (el de
-  // Árboles murió en F4.2 al cobrar vida la pestaña — era copy de
-  // superficie, no compat: la fila se retiró del inventario y de i18n.js)
-  'La lectura de rasgos y talento llega en una entrega próxima',
-  'Las sinergias entre profesionales llegan en una entrega próxima',
-  'El historial cronológico del profesional llega en una entrega próxima',
-  'La gestión del contrato llega en una entrega próxima',
+  // (los cuatro tooltips honestos de «entrega próxima» murieron en F4.3 al
+  // cobrar vida las pestañas — eran copy de superficie en construcción, no
+  // compat: las filas se retiraron del inventario y de i18n.js)
   // la nota de la invariante en la pestaña Investigación activa
   'Una sola investigación activa por profesional — termina o cancela la actual para empezar otra.',
   // ----- Empleados F4.2: el visor del árbol de aprendizajes (29 claves) -----
@@ -679,6 +694,42 @@ const LOTE = [
   'al aprenderlo cierra las alternativas de su grupo excluyente',
   'resaltar por estado',
   'Ya investiga «{node}» — lleva {n} invertidos. Termina o cancela la actual para empezar otra.',
+  // ----- Empleados F4.3: las cuatro pestañas restantes (35 claves) -----
+  // Rasgos y talento: dato innato real + cierre honesto de la mecánica
+  'Especialidad de origen', 'característica', 'valor · techo', 'afinidad',
+  'El techo marca hasta dónde madura cada característica; la afinidad modula las semanas de las investigaciones afines (±25% como máximo).',
+  'Experiencia', 'Profesionalidad',
+  'La experiencia mejora la calidad de aplicación de sus aprendizajes; ambas alimentan su valoración profesional.',
+  'Los rasgos de personalidad nombrados del diseño —aprendiz veloz, innovador, meticuloso— no existen hoy como mecánica: ningún profesional tiene rasgos con efectos propios más allá de lo que muestra esta ficha.',
+  // Sinergias: estado honesto documentado del doc 04
+  'La mecánica de sinergias no existe todavía en el juego: ningún efecto combinado se produce — ni dentro del aprendizaje de un profesional ni entre compañeros — y esta pestaña no simula ninguno.',
+  'El catálogo de aprendizajes no declara hoy ninguna combinación sinérgica.',
+  'El catálogo declara {n} combinaciones sinérgicas, pero ninguna mecánica las activa todavía.',
+  'Cuando la mecánica exista, esta pestaña explicará qué combinación activa cada sinergia y qué efecto aporta — el diseño las recoge dentro del propio aprendizaje y entre profesionales.',
+  // Historial: la cronología real de emp.history
+  'entre temporadas',
+  'Fichaje por el club · {n} temporadas de contrato',
+  'Fichaje anterior al registro del club',
+  'Renovación automática al expirar el contrato · {n} temporadas',
+  'Renovación de contrato · {n} temporadas más',
+  'Completó la investigación «{node}»',
+  'Empezó a investigar «{node}»',
+  'La investigación «{node}» se canceló al desaparecer del catálogo — el club devolvió los {n} invertidos',
+  'Abandonó la investigación «{node}» — los {n} invertidos no se recuperaron',
+  'Abandonó la investigación «{node}» antes de la primera cuota',
+  'La investigación en curso se recondujo a «{node}» al actualizarse el catálogo',
+  'Su experiencia anterior quedó reconocida en «{node}»',
+  'Su experiencia anterior quedó reconocida en el sistema de aprendizaje',
+  'Sin eventos registrados todavía — el historial se llena con lo que ocurre de verdad: fichajes, investigaciones y renovaciones.',
+  // Contrato: la lectura de la verdad contractual
+  'Renovación',
+  'La renovación se negocia en su último año de contrato.',
+  'Coste de despido hoy',
+  'Media temporada de sueldo por temporada restante, con un mínimo de media.',
+  'Al expirar el contrato el club renueva automáticamente por dos o tres temporadas, salvo decisión de no renovar.',
+  'Jubilación prevista',
+  'en {n} temporadas · a los {age} años',
+  'Las decisiones —renovar, despedir— se toman al pie de esta ficha, siempre con su explicación previa antes de confirmar.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -733,6 +784,21 @@ const PLANTILLAS = {
   '{n} aprendizajes': { n: 3 },
   'Tiene una investigación en curso («{node}») que morirá con su salida: los {n} invertidos no se recuperan.': { node: '@Fundamentos de mercado', n: '4,4' },
   'Tiene una investigación en curso («{node}») que morirá con su salida; aún no se había invertido en ella.': { node: '@Rastreo de desconocidos' },
+  /* historial del profesional (F4.3): la cronología interpolada con el
+     nodo '@' flexionado, los importes y los años de contrato — fichaje,
+     renovaciones, investigaciones y migraciones de saves legados */
+  'Fichaje por el club · {n} temporadas de contrato': { n: 3 },
+  'Renovación automática al expirar el contrato · {n} temporadas': { n: 2 },
+  'Renovación de contrato · {n} temporadas más': { n: 3 },
+  'Completó la investigación «{node}»': { node: '@Fundamentos de mercado' },
+  'Empezó a investigar «{node}»': { node: '@Fundamentos de mercado' },
+  'La investigación «{node}» se canceló al desaparecer del catálogo — el club devolvió los {n} invertidos': { node: '@Fundamentos de observación', n: '2,2' },
+  'Abandonó la investigación «{node}» — los {n} invertidos no se recuperaron': { node: '@Fundamentos de mercado', n: '4,4' },
+  'Abandonó la investigación «{node}» antes de la primera cuota': { node: '@Rastreo de desconocidos' },
+  'La investigación en curso se recondujo a «{node}» al actualizarse el catálogo': { node: '@Fundamentos de mercado' },
+  'Su experiencia anterior quedó reconocida en «{node}»': { node: '@Fundamentos de observación' },
+  'en {n} temporadas · a los {age} años': { n: 4, age: 58 },
+  'El catálogo declara {n} combinaciones sinérgicas, pero ninguna mecánica las activa todavía.': { n: 2 },
 };
 
 const browser = await chromium.launch({ executablePath, headless: true });
@@ -899,7 +965,7 @@ const direct = await page.evaluate(({ keys, plantillas }) => {
     const pendientes = [];
     for (const [k, p] of Object.entries(plantillas)) {
       const res = PCF.i18n.t(k, p);
-      if (/\{(name|role|n|y|u|club|course|node|x|lista)\}/.test(res)) pendientes.push(k.slice(0, 50) + ' -> ' + res.slice(0, 60));
+      if (/\{(name|role|n|y|u|club|course|node|x|lista|age)\}/.test(res)) pendientes.push(k.slice(0, 50) + ' -> ' + res.slice(0, 60));
     }
     salida[lang] = [...PCF.i18n.missing];
     huecos[lang] = pendientes;
@@ -1052,6 +1118,9 @@ const FRAG = {
     nodoAna: 'Videoanalisi delle partite', descAna: 'partita per partita',
     tabResumen: 'Riepilogo', tabInv: 'Ricerca attiva', notaInv: 'una sola ricerca attiva',
     leyendaArbol: 'requisito obbligatorio', nodoAprendido: 'appreso', reqDetalle: 'Requisiti',
+    specOrigen: 'specialità di origine', rasgosHonest: 'non esistono oggi come meccanica',
+    sinergiaHonesta: 'non esiste ancora nel gioco', histIniciada: 'ha iniziato a studiare',
+    histLegado: 'anteriore al registro', costeDespido: 'costo del licenziamento oggi',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -1088,6 +1157,9 @@ const FRAG = {
     nodoAna: 'Vidéoanalyse des matches', descAna: 'match par match',
     tabResumen: 'Résumé', tabInv: 'Recherche active', notaInv: 'une seule recherche active',
     leyendaArbol: 'requis obligatoire', nodoAprendido: 'appris', reqDetalle: 'Prérequis',
+    specOrigen: "spécialité d'origine", rasgosHonest: "pas aujourd'hui comme mécanique",
+    sinergiaHonesta: 'existe pas encore dans le jeu', histIniciada: 'a commencé à étudier',
+    histLegado: 'antérieure au registre', costeDespido: 'coût du licenciement',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -1124,6 +1196,9 @@ const FRAG = {
     nodoAna: 'Videoanalyse der Spiele', descAna: 'Spiel für Spiel',
     tabResumen: 'Übersicht', tabInv: 'Aktive Forschung', notaInv: 'nur eine aktive forschung',
     leyendaArbol: 'erforderliche Voraussetzung', nodoAprendido: 'erlernt', reqDetalle: 'Voraussetzungen',
+    specOrigen: 'Ursprungsspezialität', rasgosHonest: 'existieren heute nicht als Mechanik',
+    sinergiaHonesta: 'Synergie-Mechanik', histIniciada: 'begann die Erforschung',
+    histLegado: 'vor der Vereinsaufzeichnung', costeDespido: 'Kosten einer Entlassung',
   },
 };
 
@@ -1162,7 +1237,7 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txt, frag.ojJuv), `${lang}/empleados: no se ve la banda del rol «${frag.ojJuv}»`);
   check(visibleIncludes(txt, frag.ana), `${lang}/empleados: no se ve la banda del rol «${frag.ana}»`);
   check(visibleIncludes(txt, frag.ramaContratos), `${lang}/empleados: no se ve la rama «${frag.ramaContratos}» en la tarjeta del secretario`);
-  check(!/\{(name|role|n|y|course|node|x|lista)\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
+  check(!/\{(name|role|n|y|course|node|x|lista|age)\}/.test(txt), `${lang}/empleados: huecos sin rellenar visibles`);
   await page.screenshot({ path: `${outDir}/i18n-staff-${lang}.png` });
 
   /* las FICHAS INDIVIDUALES ejercitan lo suyo, abiertas de verdad desde la
@@ -1176,6 +1251,12 @@ for (const lang of ['it', 'fr', 'de']) {
      — el diagrama (filtros, leyenda, nodos con su estado) y el detalle del
      seleccionado (chips de rama/tier/estado, requisitos desglosados, cuota)
      también se leen en el idioma de la pasada */
+  /* F4.3: la lectura concatenada suma las cuatro pestañas nuevas — rasgos
+     (especialidad de origen, afinidades y el cierre honesto), sinergias
+     (el estado honesto desnudo), historial (la cronología interpolada con
+     el nodo flexionado en el idioma) y contrato (coste de despido,
+     jubilación y el pie de las decisiones) — todas se leen en el idioma
+     de la pasada con el clic honesto, como el usuario. */
   const leerFichaCompleta = async () => {
     let txtF = await textoModal();
     const tabArbBtn = page.locator('#modal-body #empt-arboles');
@@ -1195,6 +1276,14 @@ for (const lang of ['it', 'fr', 'de']) {
       await page.waitForTimeout(500);
       txtF += '\n' + await textoModal();
     }
+    for (const tk of ['rasgos', 'sinergias', 'historial', 'contrato']) {
+      const tabBtn = page.locator('#modal-body #empt-' + tk);
+      if (await tabBtn.count()) {
+        await tabBtn.first().click();
+        await page.waitForTimeout(500);
+        txtF += '\n' + await textoModal();
+      }
+    }
     return txtF;
   };
   const enFicha = async (role, pares, etiqueta) => {
@@ -1203,16 +1292,21 @@ for (const lang of ['it', 'fr', 'de']) {
     for (const [frag2, que] of pares) {
       check(visibleIncludes(txtF, frag2), `${lang}/ficha-${etiqueta}: no se ve ${que} «${frag2}»`);
     }
-    check(!/\{(name|role|n|y|course|node|x|lista)\}/.test(txtF), `${lang}/ficha-${etiqueta}: huecos sin rellenar visibles`);
+    check(!/\{(name|role|n|y|course|node|x|lista|age)\}/.test(txtF), `${lang}/ficha-${etiqueta}: huecos sin rellenar visibles`);
     await cerrarSubmodal();
   };
   /* secretario: la activa con lo invertido en el strip siempre visible, el
      chip del aprendizaje en la pestaña Investigación y los positivos F4.1
-     de la tira de pestañas — las dos vivas y la nota de la invariante en
-     el idioma. Los disponibles con botón Investigar operativo y
-     presupuesto se ejercitan en la ficha del fisio, que no tiene activa
-     (los del secretario se muestran deshabilitados por la invariante:
-     planificar sin esconder, verdad de la superficie desde F4.1) */
+     de la tira de pestañas — las vivas y la nota de la invariante en
+     el idioma. F4.3 suma los positivos de las cuatro pestañas nuevas:
+     la especialidad de origen y el cierre honesto de rasgos, el estado
+     honesto de sinergias, la cronología con el fichaje anterior al
+     registro y el inicio de la investigación en curso, y el coste de
+     despido de la lectura contractual. Los disponibles con botón
+     Investigar operativo y presupuesto se ejercitan en la ficha del
+     fisio, que no tiene activa (los del secretario se muestran
+     deshabilitados por la invariante: planificar sin esconder, verdad
+     de la superficie desde F4.1) */
   await enFicha('secretario', [
     [frag.invertidos, 'los invertidos de la activa'],
     [frag.nodoContratos, 'el chip del aprendizaje de la rama nueva'],
@@ -1222,6 +1316,12 @@ for (const lang of ['it', 'fr', 'de']) {
     [frag.leyendaArbol, 'la leyenda del visor de árboles'],
     [frag.nodoAprendido, 'la marca de aprendido en el diagrama'],
     [frag.reqDetalle, 'el desglose de requisitos del detalle'],
+    [frag.specOrigen, 'la especialidad de origen en rasgos'],
+    [frag.rasgosHonest, 'el cierre honesto de los rasgos innatos'],
+    [frag.sinergiaHonesta, 'el estado honesto de sinergias'],
+    [frag.histIniciada, 'el inicio de la investigación en el historial'],
+    [frag.histLegado, 'el fichaje anterior al registro en el historial'],
+    [frag.costeDespido, 'el coste de despido en la lectura contractual'],
   ], 'secretario');
   /* médico (F3.7): el homónimo clínico en las barras y el ÁRBOL PROPIO
      vivo — la entrada de organización del cuerpo médico con su descripción
@@ -1254,7 +1354,7 @@ for (const lang of ['it', 'fr', 'de']) {
   check(visibleIncludes(txtRehab, frag.nodoRehab), `${lang}/ficha-rehab: no se ve el nodo de la rama compartida «${frag.nodoRehab}»`);
   check(visibleIncludes(txtRehab, frag.descRehab), `${lang}/ficha-rehab: no se ve la descripción del nodo «${frag.descRehab}»`);
   check(!visibleIncludes(txtRehab, frag.nodoSoloFisio), `${lang}/ficha-rehab: la ficha del hermano muestra un nodo PROPIO del fisio «${frag.nodoSoloFisio}» — la compartición no es honesta`);
-  check(!/\{(name|role|n|y|course|node|x|lista)\}/.test(txtRehab), `${lang}/ficha-rehab: huecos sin rellenar visibles`);
+  check(!/\{(name|role|n|y|course|node|x|lista|age)\}/.test(txtRehab), `${lang}/ficha-rehab: huecos sin rellenar visibles`);
   await cerrarSubmodal();
   /* porteros: característica, descripción del efecto de la especialidad y
      el ÁRBOL NUEVO en su ficha — el fundamentos del método con su nombre y

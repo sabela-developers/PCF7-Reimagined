@@ -56,6 +56,27 @@
    visor repinta en curso y el strip recoge la misma verdad). Detalle doc
    10 completo: la línea de efecto real computa el porcentaje que rinde
    con ESTE profesional (STAFF.scaleOf, jamás la magnitud cruda).
+   EXTENDIDO F4.3 (2026-12-20): las cuatro pestañas restantes cobran vida
+   — el modal queda COMPLETO con las siete del doc 10. La 9b se adapta a
+   la verdad nueva: SIETE pestañas vivas, CERO deshabilitadas (muertos
+   los tooltips de «entrega próxima» y el propio concepto de pestaña en
+   construcción), siete paneles emparejados, el recorrido de teclado
+   completo hasta Contrato. La sección 9d nueva verifica cada pestaña
+   contra la verdad del motor: Historial monta TODOS los eventos de
+   emp.history (conteo exacto, nunca cifra mágica) con la cronología real
+   que la propia sesión produce — iniciada/cancelada/reiniciada por UI
+   más la semilla honesta del fichaje previo al registro —, reciente
+   primero y con las fechas legibles del calendario; Rasgos y talento lee
+   las características reales ordenadas por techo con la AFINIDAD del
+   motor recomputada en vivo contra STAFF.affinityMod (jamás copia del
+   cálculo), las universales con consumidor y el cierre honesto de los
+   rasgos inexistentes; Sinergias es el estado honesto documentado del
+   doc 04 — la verdad sin decoración y cero contenido simulado —; y
+   Contrato lee sueldo, años, indemnización exacta recomputada con
+   STAFF.severance, nota de renovación y jubilación contra el empleado
+   real, con el pie que conecta la lectura con las decisiones del pie de
+   ficha. Las cantidades monetarias se contrastan en formato es-ES (el
+   harness corre siempre en español primero).
    Uso: node tools/visual/smoke-empleados-grid.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -323,22 +344,19 @@ console.log('9) submodal ficha: investigación viva en el strip, attrs y cancela
    contenido por pestaña y cancelación armada end-to-end por el strip ========== */
 const esqueleto = await page.evaluate(() => {
   const tabs = Array.from(document.querySelectorAll('#modal-body .emp__tab'));
-  const vivos = tabs.filter(b => b.getAttribute('aria-disabled') !== 'true');
   const apagados = tabs.filter(b => b.getAttribute('aria-disabled') === 'true');
   return {
     tablist: !!document.querySelector('#modal-body [role="tablist"][aria-label]'),
     total: tabs.length,
-    vivos: vivos.map(b => b.id),
-    apagados: apagados.map(b => b.id),
-    apagadosConTip: apagados.filter(b => (b.dataset.tip || '').length > 10).length,
-    apagadosSinControls: apagados.filter(b => !b.getAttribute('aria-controls')).length,
+    vivos: tabs.map(b => b.id),
+    apagados: apagados.length,
+    conControls: tabs.filter(b => b.getAttribute('aria-controls')).length,
     roles: tabs.every(b => b.getAttribute('role') === 'tab'),
     seleccion: tabs.filter(b => b.getAttribute('aria-selected') === 'true').map(b => b.id),
     paneles: Array.from(document.querySelectorAll('#modal-body [role="tabpanel"]')).map(p => ({
       id: p.id, hidden: p.hidden, by: p.getAttribute('aria-labelledby'),
       emparejado: !!document.getElementById(p.getAttribute('aria-labelledby')),
     })),
-    empptyPanels: ['rasgos', 'sinergias', 'historial', 'contrato'].filter(k => document.getElementById('empp-' + k)),
     stars: (document.querySelector('#modal-body .emp__stars') || {}).textContent || '',
     starsTip: (document.querySelector('#modal-body .emp__stars') || {}).dataset ? (document.querySelector('#modal-body .emp__stars').dataset.tip || '') : '',
     nivel: /Nivel/.test((document.querySelector('#modal-body .emp__role') || {}).textContent || ''),
@@ -347,26 +365,24 @@ const esqueleto = await page.evaluate(() => {
 });
 check(esqueleto.tablist, '9b) el tablist existe con rol y aria-label');
 check(esqueleto.total === 7, `9b) la cuenta del doc 10 son SIETE pestañas: ${esqueleto.total}`);
-check(esqueleto.vivos.join(',') === 'empt-resumen,empt-arboles,empt-investigacion',
-  `9b) las tres pestañas vivas desde F4.2 son Resumen, Árboles e Investigación activa: ${esqueleto.vivos.join(',')}`);
-check(esqueleto.apagados.length === 4 && esqueleto.apagadosConTip === 4,
-  `9b) cuatro pestañas deshabilitadas con tooltip honesto: ${esqueleto.apagados.length} apagadas, ${esqueleto.apagadosConTip} con tip`);
-check(esqueleto.apagadosSinControls === 4, '9b) las deshabilitadas no apuntan a panel inexistente (sin aria-controls)');
-check(esqueleto.empptyPanels.length === 0, `9b) las pestañas en construcción no tienen panel (contenido falso): ${esqueleto.empptyPanels.join(',')}`);
+check(esqueleto.apagados === 0,
+  `9b) CERO pestañas deshabilitadas desde F4.3 — muerto el concepto de pestaña en construcción: ${esqueleto.apagados}`);
+check(esqueleto.vivos.join(',') === 'empt-resumen,empt-arboles,empt-investigacion,empt-rasgos,empt-sinergias,empt-historial,empt-contrato',
+  `9b) las SIETE pestañas vivas en el orden del doc 10: ${esqueleto.vivos.join(',')}`);
+check(esqueleto.conControls === 7, `9b) las siete apuntan a su panel con aria-controls: ${esqueleto.conControls}`);
 check(esqueleto.roles, '9b) todos los botones llevan role="tab"');
 check(esqueleto.seleccion.join(',') === 'empt-resumen', `9b) la ficha aterriza en Resumen: ${esqueleto.seleccion.join(',')}`);
-check(esqueleto.paneles.length === 3 && esqueleto.paneles.every(p => p.emparejado),
-  `9b) tres paneles vivos con ids emparejados tab↔tabpanel: ${JSON.stringify(esqueleto.paneles.map(p => p.id))}`);
+check(esqueleto.paneles.length === 7 && esqueleto.paneles.every(p => p.emparejado),
+  `9b) SIETE paneles vivos con ids emparejados tab↔tabpanel: ${JSON.stringify(esqueleto.paneles.map(p => p.id))}`);
 check(esqueleto.paneles.find(p => p.id === 'empp-resumen') && !esqueleto.paneles.find(p => p.id === 'empp-resumen').hidden
-  && esqueleto.paneles.find(p => p.id === 'empp-investigacion').hidden
-  && esqueleto.paneles.find(p => p.id === 'empp-arboles') && esqueleto.paneles.find(p => p.id === 'empp-arboles').hidden,
-  '9b) Resumen visible y Árboles/Investigación ocultos al aterrizar');
+  && esqueleto.paneles.filter(p => p.id !== 'empp-resumen').every(p => p.hidden),
+  '9b) Resumen visible y los otros seis ocultos al aterrizar');
 check(/[★☆]/.test(esqueleto.stars) && esqueleto.stars.replace(/\s/g, '').length === 5,
   `9b) cabecera KPI con estrellas por aprendizaje: «${esqueleto.stars}»`);
 check(esqueleto.starsTip.length > 10, '9b) el tooltip honesto de las estrellas explica qué reflejan');
 check(!esqueleto.nivel, '9b) el «Nivel X/10» legado congelado salió de la cabecera');
 check(/·/.test(esqueleto.specEnCabecera), `9b) la cabecera nombra puesto y especialidad: «${esqueleto.specEnCabecera.trim()}»`);
-console.log(`9b) esqueleto: 7 pestañas (3 vivas), aria completo, estrellas ${esqueleto.stars}`);
+console.log(`9b) esqueleto: 7 pestañas TODAS vivas (F4.3), aria completo, estrellas ${esqueleto.stars}`);
 
 /* contenido correcto en cada pestaña: Resumen lleva la especialidad con
    efecto y las barras; Investigación el catálogo operativo con la nota
@@ -387,9 +403,12 @@ check(contenido.invDeshabilitados >= 1 && contenido.invOperativos === 0,
 check(contenido.stripEnResumen, '9b) el strip de la investigación es visible estando en Resumen');
 
 /* navegación por teclado end-to-end: ArrowRight desde Resumen activa
-   Árboles (viva desde F4.2) con el foco devuelto y el panel correcto;
-   otra ArrowRight llega a Investigación saltando nada — las vivas son
-   consecutivas — y End/Left completan el recorrido circular */
+   Árboles con el foco devuelto y el panel correcto; otra ArrowRight
+   llega a Investigación; desde F4.3 el recorrido es COMPLETO — End va a
+   Contrato (la última de verdad: ya no hay deshabilitadas que saltar),
+   el wrap vuelve a Resumen y ArrowLeft regresa a Contrato. El ciclo de
+   cancelación necesita el panel Investigación visible: se activa al
+   final del recorrido antes de operar. */
 await page.locator('#empt-resumen').focus();
 await page.keyboard.press('ArrowRight');
 await page.waitForTimeout(650);
@@ -400,7 +419,7 @@ const tec0 = await page.evaluate(() => ({
   resumenOculto: document.querySelector('#empp-resumen').hidden,
 }));
 check(tec0.activa === 'empt-arboles' && tec0.foco === 'empt-arboles',
-  `9b) ArrowRight activa Árboles (viva en F4.2) con foco devuelto: ${tec0.activa}`);
+  `9b) ArrowRight activa Árboles con foco devuelto: ${tec0.activa}`);
 check(tec0.arbolesVisible && tec0.resumenOculto, '9b) el panel Árboles se muestra y Resumen se oculta');
 await page.keyboard.press('ArrowRight');
 await page.waitForTimeout(650);
@@ -419,9 +438,12 @@ check(tec1.invVisible && tec1.arbolesOculto, '9b) el panel correcto se muestra y
 check(tec1.stripVisible, '9b) el strip de la investigación sigue visible en la pestaña Investigación');
 await page.keyboard.press('End');
 await page.waitForTimeout(500);
-const tecEnd = await page.evaluate(() => ({ activa: (document.querySelector('.emp__tab.is-on') || {}).id }));
-check(tecEnd.activa === 'empt-investigacion',
-  `9b) End va a la última pestaña OPERATIVA (las deshabilitadas no cuentan): ${tecEnd.activa}`);
+const tecEnd = await page.evaluate(() => ({
+  activa: (document.querySelector('.emp__tab.is-on') || {}).id,
+  ctVisible: !document.querySelector('#empp-contrato').hidden,
+}));
+check(tecEnd.activa === 'empt-contrato' && tecEnd.ctVisible,
+  `9b) End va a Contrato, la última pestaña de verdad (F4.3: ya no hay deshabilitadas): ${tecEnd.activa}`);
 await page.keyboard.press('ArrowRight');
 await page.waitForTimeout(500);
 const tecWrap = await page.evaluate(() => ({ activa: (document.querySelector('.emp__tab.is-on') || {}).id }));
@@ -429,9 +451,13 @@ check(tecWrap.activa === 'empt-resumen', `9b) el recorrido es circular: ArrowRig
 await page.keyboard.press('ArrowLeft');
 await page.waitForTimeout(500);
 const tecBack = await page.evaluate(() => ({ activa: (document.querySelector('.emp__tab.is-on') || {}).id, foco: document.activeElement ? document.activeElement.id : '' }));
-check(tecBack.activa === 'empt-investigacion' && tecBack.foco === 'empt-investigacion',
-  `9b) ArrowLeft vuelve a Investigación con foco: ${tecBack.activa}`);
-console.log('9b) teclado: flechas saltan deshabilitadas, activación automática, foco devuelto, recorrido circular');
+check(tecBack.activa === 'empt-contrato' && tecBack.foco === 'empt-contrato',
+  `9b) ArrowLeft desde Resumen regresa a Contrato con foco (el ciclo completo): ${tecBack.activa}`);
+console.log('9b) teclado: recorrido completo de las siete, activación automática, foco devuelto, circular');
+/* el ciclo de cancelación/reinicio opera sobre el panel Investigación:
+   se activa de verdad antes de operar (el recorrido terminó en Contrato) */
+await page.locator('#empt-investigacion').click();
+await page.waitForTimeout(600);
 
 /* cancelación armada end-to-end POR EL STRIP con la pestaña Investigación
    activa: el primer clic arma nombrando lo invertido sin cancelar, el
@@ -688,6 +714,171 @@ check(aprendido.dependiente === 1, '9c) su dependiente pasa a disponible — el 
 check(aprendido.enCursoSigue === 1, '9c) la investigación activa sigue pintada en curso tras la cirugía');
 await page.screenshot({ path: outDir + '/empleados-grid-arboles.png' });
 console.log('9c) estados vivos: aprendido dorado, dependiente liberado, en curso intacto');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(700);
+
+/* ========== 9d) LAS CUATRO PESTAÑAS DE F4.3 — Historial con la cronología
+   real que la propia sesión produjo (iniciada por cirugía de motor,
+   cancelada y reiniciada por UI en 9b, semilla del fichaje previo al
+   registro), Rasgos con el dato innato contra affinityMod del motor,
+   Sinergias en estado honesto y Contrato contra la verdad contractual.
+   El secretario sigue siendo el de la plantilla inicial — su historia es
+   rica y determinista por construcción del harness. ========== */
+await page.locator('.empcard[data-role="secretario"] [data-open="empleado"]').first().click();
+await page.waitForTimeout(900);
+
+/* — Historial: la cronología real, reciente primero — */
+await page.locator('#empt-historial').click();
+await page.waitForTimeout(650);
+const hist = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  const rows = Array.from(document.querySelectorAll('#empp-historial .emph__row'));
+  return {
+    motor: (emp.history || []).map(h => h.type),
+    dom: rows.length,
+    txts: rows.map(r => (r.querySelector('.emph__txt') || {}).textContent || ''),
+    whens: rows.map(r => (r.querySelector('.emph__when') || null) ? r.querySelector('.emph__when').textContent : null),
+    visible: !document.querySelector('#empp-historial').hidden,
+  };
+});
+check(hist.visible, '9d) la pestaña Historial se muestra al activarla');
+check(hist.dom === hist.motor.length && hist.dom === 4,
+  `9d) el historial monta TODOS los eventos del motor (conteo exacto): ${hist.dom}/${hist.motor.length}`);
+check(hist.motor.join(',') === 'fichaje-legado,investigacion-iniciada,investigacion-cancelada,investigacion-iniciada',
+  `9d) la cronología del motor es la que la sesión produjo de verdad: ${hist.motor.join(',')}`);
+check(/Empezó a investigar/.test(hist.txts[0]) && /Fundamentos de mercado/.test(hist.txts[0]),
+  `9d) reciente primero: el reinicio de 9b encabeza la cronología: «${hist.txts[0]}»`);
+check(/Jornada|Domingo|de 20\d\d/.test(hist.whens[0] || ''),
+  `9d) los eventos llevan fecha legible del calendario real: «${hist.whens[0]}»`);
+check(/no se recuperaron/.test(hist.txts[1]) && /\d/.test(hist.txts[1]),
+  `9d) la cancelación honesta nombra lo invertido que se pierde: «${hist.txts[1]}»`);
+check(/Empezó a investigar/.test(hist.txts[2]),
+  `9d) el arranque original (cirugía de motor) figura en su lugar: «${hist.txts[2]}»`);
+check(/Fichaje anterior al registro/.test(hist.txts[3]) && hist.whens[3] === null,
+  `9d) la semilla honesta del fichaje previo cierra la lista sin fecha inventada: «${hist.txts[3]}» (sin chip)`);
+console.log(`9d) historial: ${hist.dom} eventos reales, reciente primero, fechas legibles`);
+
+/* — Rasgos y talento: el dato innato real contra el motor — */
+await page.locator('#empt-rasgos').click();
+await page.waitForTimeout(650);
+const rasgos = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  /* recomputación en vivo de la verdad del motor, jamás copia del cálculo:
+     misma ordenación (pot desc), mismo formato de variación de semanas */
+  const esperado = Object.entries(emp.attrs).sort((a, b) => b[1].pot - a[1].pot).map(([k, a]) => {
+    const mod = STAFF.affinityMod(emp, { affinityAttr: k });
+    const pct = Math.round(mod * 100);
+    return { k, v: Math.round(a.v), pot: a.pot, modTxt: pct === 0 ? '±0%' : (pct > 0 ? '−' : '+') + Math.abs(pct) + '%' };
+  });
+  const rows = Array.from(document.querySelectorAll('#empp-rasgos .emprt__row')).map(r => ({
+    nums: (r.querySelector('.emprt__nums') || {}).textContent || '',
+    mod: (r.querySelector('.emprt__mod') || {}).textContent || '',
+  }));
+  const panelTxt = (document.querySelector('#empp-rasgos') || {}).textContent || '';
+  return {
+    esperado, rows,
+    filasDom: rows.length,
+    spec: !!document.querySelector('#empp-rasgos .emprt__spec'),
+    specTxt: (document.querySelector('#empp-rasgos .emprt__spec') || {}).textContent || '',
+    honest: (document.querySelector('#empp-rasgos .emprt__honest') || {}).textContent || '',
+    univTxt: (document.querySelector('#empp-rasgos .emprt__univ') || {}).textContent || '',
+    expMotor: Math.round((emp.univ || {}).experiencia || 0),
+    profMotor: Math.round((emp.univ || {}).profesionalidad || 0),
+    sinLiderazgo: !/Liderazgo/.test(panelTxt),
+    sinLealtad: !/Lealtad/.test(panelTxt),
+  };
+});
+check(rasgos.filasDom === rasgos.esperado.length && rasgos.filasDom >= 4,
+  `9d) Rasgos: una fila por característica del rol (${rasgos.filasDom}/${rasgos.esperado.length})`);
+check(rasgos.rows.every((r, i) => r.nums.replace(/\s/g, '').indexOf(rasgos.esperado[i].v + '/' + rasgos.esperado[i].pot) === 0),
+  `9d) Rasgos: valor actual y techo reales del empleado en orden de techo: ${rasgos.rows.map((r, i) => rasgos.esperado[i].v + '/' + rasgos.esperado[i].pot).join(' ')}`);
+check(rasgos.rows.every((r, i) => r.mod === rasgos.esperado[i].modTxt),
+  `9d) Rasgos: la afinidad de cada fila recomputada contra STAFF.affinityMod en vivo: ${rasgos.rows.map(r => r.mod).join(' ')}`);
+check(rasgos.spec && rasgos.specTxt.replace(/\s+/g, '').length > 25,
+  `9d) Rasgos: la especialidad de origen se muestra con su efecto: «${rasgos.specTxt.replace(/\s+/g, ' ').slice(0, 80)}…»`);
+check(/Experiencia/.test(rasgos.univTxt) && new RegExp('Experiencia\\s*' + rasgos.expMotor).test(rasgos.univTxt.replace(/\s+/g, ' ')),
+  `9d) Rasgos: experiencia universal real (${rasgos.expMotor}): «${rasgos.univTxt.replace(/\s+/g, ' ')}»`);
+check(/Profesionalidad/.test(rasgos.univTxt) && rasgos.univTxt.indexOf(String(rasgos.profMotor)) >= 0,
+  `9d) Rasgos: profesionalidad universal real (${rasgos.profMotor})`);
+check(rasgos.sinLiderazgo && rasgos.sinLealtad,
+  '9d) Rasgos: liderazgo y lealtad NO se muestran — número sin consumidor sería decoración que finge mecánica');
+check(/no existen hoy como mecánica/.test(rasgos.honest),
+  `9d) Rasgos: el cierre honesto nombra la mecánica inexistente: «${rasgos.honest.slice(0, 90)}…»`);
+console.log(`9d) rasgos: ${rasgos.filasDom} características reales con afinidad del motor, universales con consumidor, cierre honesto`);
+
+/* — Sinergias: estado honesto documentado, cero contenido simulado — */
+await page.locator('#empt-sinergias').click();
+await page.waitForTimeout(650);
+const siner = await page.evaluate(() => {
+  const p = document.querySelector('#empp-sinergias');
+  return {
+    txt: p ? p.textContent.replace(/\s+/g, ' ') : '',
+    caja: !!document.querySelector('#empp-sinergias .empsy'),
+    visible: p && !p.hidden,
+  };
+});
+check(siner.visible && siner.caja, '9d) la pestaña Sinergias se muestra con su caja honesta');
+check(/no existe todavía/.test(siner.txt) && /no simula ninguno/.test(siner.txt),
+  `9d) Sinergias nombra la mecánica inexistente sin simularla: «${siner.txt.slice(0, 120)}…»`);
+check(/no declara hoy ninguna combinación sinérgica/.test(siner.txt),
+  '9d) Sinergias lee la verdad del catálogo: cero combinaciones declaradas hoy');
+check(/Cuando la mecánica exista/.test(siner.txt),
+  '9d) Sinergias enlaza el diseño futuro sin fingirlo presente');
+check(siner.txt.length < 900,
+  `9d) Sinergias es verdad desnuda sin contenido de relleno (${siner.txt.length} chars)`);
+console.log('9d) sinergias: estado honesto documentado verificado');
+
+/* — Contrato: la verdad contractual del motor — */
+await page.locator('#empt-contrato').click();
+await page.waitForTimeout(650);
+const ctt = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.secretario;
+  const p = document.querySelector('#empp-contrato');
+  const filasTxt = Array.from(p.querySelectorAll('.empct__row')).map(r => r.textContent.replace(/\s+/g, ' '));
+  /* la conversión de vista es la verdad de mMoney1: las cantidades del
+     motor viven en unidades canónicas y la interfaz las escala por la era
+     (eraK — ×8 en 2000/01, por eso el sueldo 48 se lee 384 M pts) con la
+     misma gramática decimal de numDec1 (agrupación incluida). Recomputar
+     sin el escalado compararía contra un número que el usuario jamás ve */
+  const kEra = PCF.moneyEraK ? PCF.moneyEraK() : 1;
+  const euros = !!(PCF.mgr && PCF.mgr.get('euros'));
+  const dec1 = n => {
+    const x = euros ? (n * kEra) / 166.386 : n * kEra;
+    try { return new Intl.NumberFormat('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 1, useGrouping: 'always' }).format(x); }
+    catch (e) { return String(Math.round(x * 10) / 10); }
+  };
+  return {
+    txt: p.textContent.replace(/\s+/g, ' '),
+    filas: p.querySelectorAll('.empct__row').length,
+    sueldoEsperado: dec1(emp.salary),
+    sevEsperada: dec1(STAFF.severance(emp)),
+    years: emp.contractYears,
+    yearsLeft: emp.retireAt - emp.age,
+    retireAt: emp.retireAt,
+    foot: (p.querySelector('.empct__foot') || {}).textContent || '',
+    warnNoRenew: p.querySelectorAll('.empct__row--warn').length,
+  };
+});
+check(ctt.filas >= 6, `9d) Contrato: filas de la verdad contractual: ${ctt.filas}`);
+check(ctt.txt.indexOf(ctt.sueldoEsperado) >= 0,
+  `9d) Contrato: sueldo exacto del empleado (${ctt.sueldoEsperado} M/año)`);
+check(new RegExp('contrato\\s*' + ctt.years + '\\s*años').test(ctt.txt) || ctt.txt.indexOf(ctt.years + ' años') >= 0,
+  `9d) Contrato: años restantes reales (${ctt.years})`);
+check(ctt.txt.indexOf(ctt.sevEsperada) >= 0,
+  `9d) Contrato: indemnización recomputada con STAFF.severance en vivo (${ctt.sevEsperada} M)`);
+check(/Media temporada de sueldo por temporada restante/.test(ctt.txt),
+  '9d) Contrato: la regla de la indemnización se explica en lectura');
+check(/La renovación se negocia en su último año de contrato/.test(ctt.txt),
+  '9d) Contrato: sin último año la renovación se explica como futura (secretario recién firmado)');
+check(/renueva automáticamente por dos o tres temporadas/.test(ctt.txt),
+  '9d) Contrato: la política de expiración automática es lectura honesta');
+check(new RegExp('en ' + ctt.yearsLeft + ' temporadas').test(ctt.txt) && new RegExp('a los ' + ctt.retireAt + ' años').test(ctt.txt),
+  `9d) Contrato: jubilación real contra el empleado (en ${ctt.yearsLeft} · a los ${ctt.retireAt})`);
+check(ctt.warnNoRenew === 0, '9d) Contrato: sin «no renovar» marcada no hay advertencia — la contrapartida solo existe cuando es verdad');
+check(/al pie de esta ficha/.test(ctt.foot),
+  `9d) Contrato: el pie conecta la lectura con las decisiones armadas del pie de ficha: «${ctt.foot.slice(0, 90)}…»`);
+await page.screenshot({ path: outDir + '/empleados-grid-f43.png' });
+console.log('9d) contrato: verdad contractual viva verificada contra el motor');
 await page.keyboard.press('Escape');
 await page.waitForTimeout(700);
 

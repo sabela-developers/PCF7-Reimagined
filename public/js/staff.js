@@ -540,7 +540,11 @@
     emp.knowledge = [];
     if (typeof emp.research === 'undefined') emp.research = null;
     if (!Array.isArray(emp.exclusiveChoices)) emp.exclusiveChoices = [];
-    emp.history = [];
+    /* la primera entrada es la verdad cronológica más vieja: su fichaje
+       es anterior al registro del club — la misma semilla honesta que
+       migrateOrInit pone a la plantilla inicial (F4.3), aquí por delante
+       de los eventos de reconocimiento que la traducción apunta después */
+    emp.history = [{ ev: null, type: 'fichaje-legado', detail: 'fichaje anterior al registro del club' }];
     emp.legacy = { spec: emp.spec || null, level: emp.level, coursesDone: [], untranslated: [] };
 
     /* 1. ancla de especialidad con cierre de requisitos: preserva
@@ -709,7 +713,13 @@
 
   /* migrateOrInit: si el save no tiene staff2, genera la plantilla inicial
      de empleados con calidad según el club. Vale para partidas nuevas y para
-     saves antiguos del sistema plano (staffLevels queda obsoleto). */
+     saves antiguos del sistema plano (staffLevels queda obsoleto).
+     El historial de cada titular arranca con la misma entrada honesta que
+     la migración de legados siembra en los saves traducidos: su fichaje es
+     anterior al registro del club — es la verdad (ya formaban parte de la
+     estructura cuando empieza la partida) y la fecha se desconoce, nunca
+     se inventa una. Los fichajes posteriores sí quedan fechados en el
+     historial (hireStaff/renewStaff de league.js, F4.3). */
   function migrateOrInit(S, teamAvg) {
     if (S.staff2) return false;
     const q = qualityOf(teamAvg);
@@ -717,6 +727,7 @@
     for (const roleId of GAME_ROLES) {
       const emp = genEmployee(roleId, clamp(q + rnd(-0.12, 0.12), 0.05, 0.98));
       emp.look = genLook(roleId);
+      emp.history.push({ ev: null, type: 'fichaje-legado', detail: 'fichaje anterior al registro del club' });
       S.staff2[roleId] = emp;
     }
     return true;
@@ -812,6 +823,12 @@
       emp.contractYears = renewalYears(emp, year);
       emp.salary = salaryOf(emp);
       delete emp.noRenew;
+      /* La renovación automática queda apuntada en el historial del
+         profesional (F4.3): ocurre en el verano, fuera del calendario de
+         jornadas — ev null es la verdad, la pestaña Historial lo lee como
+         «entre temporadas» en vez de inventarle una fecha. */
+      if (!Array.isArray(emp.history)) emp.history = [];
+      emp.history.push({ ev: null, type: 'renovacion', years: emp.contractYears, salary: emp.salary, auto: true });
       out.renewed.push({ role: role, emp: emp, years: emp.contractYears });
     });
     return out;
@@ -827,6 +844,11 @@
     /* árbol de aprendizajes (F1): motor de efectos tipados, motor de
        investigación y migración effect-neutral de legados */
     effectsOf: effectsOf, effectsTrace: effectsTrace, scaleOf: scaleOf,
+    /* affinityMod queda exportado (F4.3): la pestaña Rasgos y talento
+       muestra la afinidad innata del profesional con cada característica
+       — la misma modulación ±25% de semanas que aplica researchQuote,
+       nunca una copia del cálculo */
+    affinityMod: affinityMod,
     nodesForRole: nodesForRole, stateOf: stateOf, canStart: canStart,
     researchQuote: researchQuote, startResearch: startResearch,
     cancelResearch: cancelResearch, researchAdvance: researchAdvance,
