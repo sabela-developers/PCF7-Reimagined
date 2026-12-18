@@ -26,8 +26,13 @@ asistente del mánager, la última plaza del plan y la primera de CONSEJO
 — sin efecto numérico: el generador de consejos adviceScan consume las
 siete claves cruzando hechos existentes con deduplicación por situación,
 cupo del método medido y las primeras exclusividades reales de la
-gramática. **EL PLAN DE EMPLEADOS QUEDA CERRADO EN SUS PLAZAS** — la
-decisión sobre F6/F7 queda documentada en la entrada F5.7. Nota histórica de F3.8: el director deportivo negocia el
+gramática. **EL PLAN DE EMPLEADOS QUEDA CERRADO EN SUS PLAZAS** y el
+usuario decidió el 2026-12-18 **dar la línea por CONCLUIDA**: F6/F7 no
+se abren — quedan presupuestados con verdad en la entrada F5.7 por si
+algún día se abordan como encargo nuevo con su instrumento Monte Carlo
+previo; el esfuerzo se mueve a otros frentes del juego. Este documento
+queda como memoria completa de la línea y `.devin/COMPLETADO.txt` como
+su resumen de cierre. Nota histórica de F3.8: el director deportivo negocia el
 precio de los fichajes con profundidad de mercado, el director financiero
 recorta el coste operativo de la estructura con su control económico, el
 responsable de instalaciones abarata las obras con la dirección de
@@ -2438,7 +2443,7 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   La guarda proactiva del tercer cruce de verano quedó de nuevo armada
   sin ejercitarse: la sección X cupo en la temporada en curso.
 - **F5.7 EL ASISTENTE DEL MÁNAGER, la última plaza del plan y la primera
-  de consejo** — commit `pendiente`.
+  de consejo** — commit `b1e62d3`.
   La tanda más distinta de todas: el asistente NO produce efecto
   numérico sobre el motor. La especie del doc 07 (15 áreas, cuatro
   parejas de especializaciones excluyentes, ejemplos de consejos y las
@@ -2664,9 +2669,11 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   commitear, que merece su propio cierre antes de mezclar frentes.
   Si el usuario dice «adelante» sin más, el relevo honesto es
   presentarle esta decisión, no cargar F6 por inercia.
-- **Sigue:** decisión del usuario — la línea de plazas está cerrada;
-  F6/F7 quedan presupuestados con verdad en la entrada F5.7. Detalle
-  en `.devin/next_prompt.txt`.
+- **Sigue:** LÍNEA CONCLUIDA por decisión del usuario (2026-12-18) —
+  nada sigue en esta línea: F6/F7 quedan presupuestados con verdad en
+  la entrada F5.7 sin abrir. Resumen de cierre en `.devin/COMPLETADO.txt`.
+  El working tree conserva la línea posicional fina/táctica/shadow-DOM/
+  saveui ajena sin commitear: su cierre es frente aparte.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,
