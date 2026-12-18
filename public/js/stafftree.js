@@ -78,6 +78,13 @@
        que elige la especie de nacimiento del profesional */
     pase_metodo: 'entrenamiento', pase_circulacion: 'tecnica',
     pase_distribucion: 'tactica', pase_vertical: 'vision',
+    /* F5.2 — la familia del entrenador de entradas: el método general y
+       las tres especializaciones por perfil. Cada clave alimenta la
+       característica del oficio que la trabaja: la contención es oficio
+       táctico, la entrada agresiva técnica del pie y el cuerpo, la
+       anticipación lectura del juego */
+    entradas_metodo: 'entrenamiento', entradas_posicional: 'tactica',
+    entradas_agresivo: 'tecnica', entradas_anticipacion: 'vision',
     /* F3.6 — la familia del asesor del segundo entrenador: la profundidad
        investigada en cada área del catálogo táctico y en la inteligencia
        táctica transversal. Su consumidor es la derivación documentada del
@@ -129,6 +136,11 @@
        la categoría PA existe desde siempre y alimenta la media vía TRAIN_W */
     pase_metodo: 'trainWeek', pase_circulacion: 'trainWeek',
     pase_distribucion: 'trainWeek', pase_vertical: 'trainWeek',
+    /* F5.2 — el consumidor directo del entrenador de entradas es trainWeek:
+       la categoría EN existe desde siempre (la más pesada de la zaga en
+       TRAIN_W) y alimenta la media */
+    entradas_metodo: 'trainWeek', entradas_posicional: 'trainWeek',
+    entradas_agresivo: 'trainWeek', entradas_anticipacion: 'trainWeek',
     fisio_rapida: 'scopedRecovery', fisio_muscular: 'scopedRecovery',
     fisio_articular: 'scopedRecovery', fisio_avanzada: 'scopedRecovery',
     graves_menores: 'scopedRecovery', articular_plus: 'scopedRecovery',
@@ -237,6 +249,12 @@
        sumar cobertura/profundidad, nunca por encima del tope */
     pase_metodo: 'tecnicos-entreno', pase_circulacion: 'tecnicos-entreno',
     pase_distribucion: 'tecnicos-entreno', pase_vertical: 'tecnicos-entreno',
+    /* F5.2 — las cuatro claves del entrenador de entradas en la misma
+       familia de techo compartido: un jugador entrena UNA categoría por
+       semana, así que un técnico de otra categoría jamás compite por el
+       mismo trabajo y el cap familiar queda garantizado estructuralmente */
+    entradas_metodo: 'tecnicos-entreno', entradas_posicional: 'tecnicos-entreno',
+    entradas_agresivo: 'tecnicos-entreno', entradas_anticipacion: 'tecnicos-entreno',
     fisio_rapida: 'recuperacion', fisio_muscular: 'recuperacion',
     fisio_articular: 'recuperacion', fisio_avanzada: 'recuperacion',
     graves_menores: 'recuperacion', articular_plus: 'recuperacion',
@@ -1756,6 +1774,122 @@
         cost: 40, durationWeeks: 20, affinityAttr: 'vision',
         requires: { all: ['pase.vertical.profundidad'], any: [] },
         effects: [{ key: 'pase_vertical', magnitude: 0.85, scaling: 'quality', scalingAttr: 'vision' }] }
+    ]
+  });
+
+  /* ---------- F5.2: el árbol real del entrenador de entradas (doc 05 §9,
+     segundo técnico de demarcación de F5) ----------
+     Misma verdad de consumidor que el técnico de pase: trainWeek trabaja
+     UNA categoría por jugador y semana y EN es una dimensión real — la más
+     pesada de la zaga en TRAIN_W (1.0), secundaria del medio (0.6) y
+     marginal en la delantera (0.2). El árbol NO inventa subatributos de
+     entrada — el motor no los tiene — así que cada rama rinde sobre el
+     mismo atributo EN pero en un perfil de jugador distinto, que es la
+     decisión real del doc: a quién dedicar la especialización del técnico.
+     · entradas_metodo — enseñanza general para todos los jugadores de
+       CAMPO. Los porteros quedan fuera por decisión documentada: la entrada
+       no es oficio de portero (su uno contra uno es otra faceta, del
+       entrenador de porteros) y su peso EN es testimonial.
+     · entradas_posicional — TODA la zaga (grueso DEF): contención,
+       marcaje individual y coberturas, el oficio universal de la línea
+       defensiva — laterales y carrileros incluidos.
+     · entradas_agresivo — centrales y pivotes (demarcación fina de
+       origen): la entrada frontal/lateral y el duelo físico viven en la
+       columna central; los laterales van mucho menos al suelo.
+     · entradas_anticipacion — pivotes y mediocentros (demarcación fina):
+       la lectura y la interceptación son oficio del medio defensivo. Los
+       centrales que salen al corte ya rinden por el duelo y la contención
+       — la anticipación como especialidad fina se entrena en el centro
+       del campo, y así ninguna pareja de especializaciones comparte la
+       misma matriz.
+     Los solapes son verdad futbolística deliberada (el central es zaguero
+       Y duelista; el pivote es duelista Y ladrón de líneas) y el cap
+       compartido de la familia impide que sean un exploit. La composición
+       exacta vive documentada en trainWeek. Las tres especializaciones del
+       doc viven como especies de origen del rol — la maquinaria de
+       maestrías excluyentes sigue reservada a F7 como en toda la línea. */
+  defBranch({
+    id: 'entradas.metodo', role: 'entrenador_entradas', name: 'Método de enseñanza de las entradas',
+    nodes: [
+      { id: 'entradas.metodo.temporizacion', name: 'Temporización y contención', tier: 'fundamentos',
+        desc: 'Saber cuándo entrar y cuándo aguantar se repite hasta que es oficio: los jugadores de campo mejoran más rápido sus entradas.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'entrenamiento',
+        effects: [{ key: 'entradas_metodo', magnitude: 0.5, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'entradas.metodo.sesiones', name: 'Sesiones específicas de entradas', tier: 'intermedio',
+        desc: 'La entrada se trabaja a diario separada por perfiles: los jugadores de campo mejoran mucho más rápido sus entradas.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'entrenamiento',
+        requires: { all: ['entradas.metodo.temporizacion'], any: [] },
+        effects: [{ key: 'entradas_metodo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'entradas.metodo.planificacion', name: 'Planificación de la escuela de defensa individual', tier: 'avanzado',
+        desc: 'La enseñanza de las entradas se planifica como una línea propia del club: su entrenamiento rinde al máximo.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'entrenamiento',
+        requires: { all: ['entradas.metodo.sesiones'], any: [] },
+        effects: [{ key: 'entradas_metodo', magnitude: 0.85, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'entradas.metodo.direccion', name: 'Dirección de la escuela de defensa individual', tier: 'experto',
+        desc: 'La escuela de defensa individual del club se convierte en referencia: el entrenamiento de las entradas de los jugadores de campo roza su techo.',
+        cost: 80, durationWeeks: 34, affinityAttr: 'entrenamiento',
+        requires: { all: ['entradas.metodo.planificacion'], any: ['entradas.posicional.zaguero', 'entradas.agresivo.duelo', 'entradas.anticipacion.maestro'] },
+        effects: [{ key: 'entradas_metodo', magnitude: 0.92, scaling: 'quality', scalingAttr: 'entrenamiento' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'entradas.posicional', role: 'entrenador_entradas', name: 'Marcaje y coberturas',
+    nodes: [
+      { id: 'entradas.posicional.marcaje', name: 'Marcaje individual', tier: 'fundamentos',
+        desc: 'El marcaje individual se trabaja con criterio de zaga: los defensas mejoran más rápido sus entradas.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'tactica',
+        effects: [{ key: 'entradas_posicional', magnitude: 0.5, scaling: 'quality', scalingAttr: 'tactica' }] },
+      { id: 'entradas.posicional.coberturas', name: 'Coberturas y ayudas', tier: 'intermedio',
+        desc: 'Las coberturas y las ayudas se coordinan como una línea: los defensas mejoran mucho más rápido sus entradas.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'tactica',
+        requires: { all: ['entradas.posicional.marcaje'], any: [] },
+        effects: [{ key: 'entradas_posicional', magnitude: 0.7, scaling: 'quality', scalingAttr: 'tactica' }] },
+      { id: 'entradas.posicional.zaguero', name: 'Defensor posicional completo', tier: 'avanzado',
+        desc: 'La contención, el marcaje y las coberturas se convierten en oficio: los defensas rozan el máximo rendimiento en el entrenamiento de las entradas.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'tactica',
+        requires: { all: ['entradas.posicional.coberturas'], any: [] },
+        effects: [{ key: 'entradas_posicional', magnitude: 0.85, scaling: 'quality', scalingAttr: 'tactica' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'entradas.agresivo', role: 'entrenador_entradas', name: 'Entrada y duelo físico',
+    nodes: [
+      { id: 'entradas.agresivo.frontal', name: 'Entrada frontal', tier: 'fundamentos',
+        desc: 'La entrada frontal se repite con el pie y el cuerpo bien puestos: los centrales y los pivotes mejoran más rápido sus entradas.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'tecnica',
+        effects: [{ key: 'entradas_agresivo', magnitude: 0.5, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'entradas.agresivo.lateral', name: 'Entrada lateral', tier: 'intermedio',
+        desc: 'La entrada lateral se entrena con el tiempo justo y sin regalar la falta: los centrales y los pivotes mejoran mucho más rápido sus entradas.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'tecnica',
+        requires: { all: ['entradas.agresivo.frontal'], any: [] },
+        effects: [{ key: 'entradas_agresivo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'entradas.agresivo.duelo', name: 'Dominio del duelo físico', tier: 'avanzado',
+        desc: 'El duelo físico se convierte en oficio: los centrales y los pivotes rozan el máximo rendimiento en el entrenamiento de las entradas.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'tecnica',
+        requires: { all: ['entradas.agresivo.lateral'], any: [] },
+        effects: [{ key: 'entradas_agresivo', magnitude: 0.85, scaling: 'quality', scalingAttr: 'tecnica' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'entradas.anticipacion', role: 'entrenador_entradas', name: 'Anticipación e interceptación',
+    nodes: [
+      { id: 'entradas.anticipacion.anticipar', name: 'Anticipación', tier: 'fundamentos',
+        desc: 'La lectura del pase rival y la salida al corte se entrenan a diario: los pivotes y los mediocentros mejoran más rápido sus entradas.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'vision',
+        effects: [{ key: 'entradas_anticipacion', magnitude: 0.5, scaling: 'quality', scalingAttr: 'vision' }] },
+      { id: 'entradas.anticipacion.interceptacion', name: 'Interceptación', tier: 'intermedio',
+        desc: 'La interceptación se repite con el cuerpo en la línea de pase: los pivotes y los mediocentros mejoran mucho más rápido sus entradas.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'vision',
+        requires: { all: ['entradas.anticipacion.anticipar'], any: [] },
+        effects: [{ key: 'entradas_anticipacion', magnitude: 0.7, scaling: 'quality', scalingAttr: 'vision' }] },
+      { id: 'entradas.anticipacion.maestro', name: 'Maestro de la anticipación', tier: 'avanzado',
+        desc: 'El corte de líneas se convierte en oficio: los pivotes y los mediocentros rozan el máximo rendimiento en el entrenamiento de las entradas.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'vision',
+        requires: { all: ['entradas.anticipacion.interceptacion'], any: [] },
+        effects: [{ key: 'entradas_anticipacion', magnitude: 0.85, scaling: 'quality', scalingAttr: 'vision' }] }
     ]
   });
 

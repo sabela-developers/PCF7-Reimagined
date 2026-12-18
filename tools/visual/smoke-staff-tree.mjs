@@ -3378,18 +3378,41 @@ console.log('P0b) ficha real: las cinco entradas visibles y los eslabones bloque
    se acaba a mitad, se cruza el verano por la vía REAL del botón (el patrón
    de la sección J) y la investigación continúa en T+2 bit a bit, que el
    reloj del árbol es el calendario de liga y el verano no consume semanas */
+/* ENDURECIDO F5.2 (2026-12-21, deuda residual de F5.1 §6): el clic de
+   next-season tragaba su fallo en el catch vacío y las mediciones de
+   calendario morían enmascaradas con trabajo cero cuando la temporada se
+   acababa a mitad de una fase. Ahora el cruce se VERIFICA post-clic — la
+   temporada nueva reinicia el contador de jornadas jugadas — con dos
+   reintentos por la vía real y fallo ruidoso con la evidencia si el
+   verano no cruza: un cruce fingido jamás vuelve a pasar por verde. */
 const cruzarVeranoP = async () => {
-  await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
-  await page.waitForTimeout(600);
-  await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
-  await page.waitForTimeout(800);
-  await Promise.all([
-    page.waitForLoadState('domcontentloaded'),
-    page.locator('[data-action="next-season"]').first().click(),
-  ]).catch(() => {});
-  await page.waitForTimeout(6000);
-  await page.waitForFunction(() => window.PCF && PCF.league && PCF.league.state, { timeout: 25000 }).catch(() => {});
-  await page.waitForTimeout(1200);
+  for (let intento = 1; intento <= 3; intento++) {
+    const antes = await page.evaluate(() => {
+      const st = PCF.league.state;
+      return { jugadas: st.results.length, ev: st.ev };
+    });
+    await page.evaluate(() => { PCF.app && PCF.app.open ? PCF.app.open('partido') : null; });
+    await page.waitForTimeout(600);
+    await page.locator('[data-open="partido"], [data-nav="partido"], button:has-text("Partido")').first().click().catch(() => {});
+    await page.waitForTimeout(800);
+    await Promise.all([
+      page.waitForLoadState('domcontentloaded'),
+      page.locator('[data-action="next-season"]').first().click(),
+    ]).catch(() => {});
+    await page.waitForTimeout(6000);
+    await page.waitForFunction(() => window.PCF && PCF.league && PCF.league.state, { timeout: 25000 }).catch(() => {});
+    await page.waitForTimeout(1200);
+    const despues = await page.evaluate(() => {
+      const st = PCF.league.state;
+      return { jugadas: st.results.length, ev: st.ev };
+    }).catch(() => null);
+    if (despues && despues.jugadas < antes.jugadas) {
+      if (intento > 1) console.log(`   cruce de verano verificado en el intento ${intento}: jornadas ${antes.jugadas}→${despues.jugadas}`);
+      return despues;
+    }
+    console.log(`   cruce de verano SIN EFECTO en el intento ${intento} (jornadas ${antes.jugadas}→${despues ? despues.jugadas : 'sin estado'}) — reintentando por la vía real`);
+  }
+  throw new Error('cruzarVeranoP: tres intentos sin cruce verificado — la temporada no cruzó el verano por la vía real');
 };
 const avanzarJornadaLigaP = async () => {
   const r = await avanzarJornadaLiga();
@@ -4944,6 +4967,347 @@ for (const key of ['med', 'pivote', 'mp', 'def', 'del']) {
 const s3vacante = await page.evaluate(() => !PCF.league.state.staff2.entrenador_pase);
 check(s3vacante, 'S3) la plaza debería quedar vacante tras el despido');
 console.log('S3) principio 4 intacto: el despido del técnico apaga las cuatro claves y el trabajo de PA vuelve bit a bit al control en los cinco perfiles — la plaza queda vacante');
+
+/* ========== T) F5.2 — EL ENTRENADOR DE ENTRADAS, SEGUNDO TÉCNICO DE DEMARCACIÓN ==========
+   Réplica exacta del patrón de la sección S sobre la categoría EN: alta
+   honesta, superficie real, camino encadenado por la vía real y la
+   medición exacta del consumidor con su matriz de elegibilidad de tres
+   perfiles solapados (zaga/columna/medio defensivo) — el lateral como
+   control negativo del duelo y la mediapunta como control del medio. */
+
+/* la sección consume ~7 jornadas entre investigación y medición DESPUÉS
+   de las ~7 de la S: guarda de calendario propia en la entrada — si la
+   temporada no las tiene se juega su final y se cruza el verano por la
+   vía real antes de contratar (misma red que en Q/R/S) */
+const t0cal = await page.evaluate(() => {
+  const st = PCF.league.state;
+  return { jugadas: st.results.length, ev: st.ev };
+});
+if (t0cal.jugadas > 38 - 12) {
+  await page.evaluate(() => {
+    const L = PCF.league;
+    let guard = 0;
+    while (L.playNext() !== null && guard++ < 220) { /* consumir el resto de la temporada */ }
+  });
+  await cruzarVeranoP();
+  console.log(`T0) la temporada iba por la jornada ${t0cal.jugadas} — final jugado y verano cruzado por la vía real antes de la medición de entradas (calendario fresco garantizado)`);
+}
+
+/* T0) alta honesta: la plaza nace vacante en la rejilla real y en el
+   estado; el fichaje por la vía real de la bolsa siembra exactamente el
+   ancla compat de la especie del profesional */
+await abrirRejillaO();
+const t0vacante = await page.evaluate(() => {
+  const card = document.querySelector('.empcard--vacant[data-role="entrenador_entradas"]');
+  return { vacante: !!card, enStaff: !!PCF.league.state.staff2.entrenador_entradas };
+});
+check(t0vacante.vacante && !t0vacante.enStaff,
+  `T0) la plaza del entrenador de entradas debería nacer vacante en la rejilla y ausente de staff2: ${JSON.stringify(t0vacante)}`);
+const t0 = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  st.money = 9000;
+  const contratado = L.hireStaff('entrenador_entradas', 0);
+  const emp = st.staff2.entrenador_entradas;
+  if (!emp) return { contratado, emp: false };
+  const anclaEsperada = 'legacy.entrenador_entradas.' + emp.spec;
+  const fxKey = { posicional: 'entradas_posicional', agresivo: 'entradas_agresivo', anticipacion: 'entradas_anticipacion' }[emp.spec];
+  const fx = STAFF.effectsOf(st.staff2);
+  return {
+    contratado, emp: true, spec: emp.spec,
+    knowledge: emp.knowledge.slice(), anclaEsperada,
+    fxKeyViva: fxKey ? (fx[fxKey] || 0) : -1,
+    fxOtrasTecnicas: (fx.entradas_metodo || 0) + (fx.entradas_posicional || 0) + (fx.entradas_agresivo || 0) + (fx.entradas_anticipacion || 0),
+    salario: emp.salary, nodos: STAFF.nodesForRole('entrenador_entradas').length,
+    ramas: window.STAFFTREE.roles.entrenador_entradas.branches.length,
+  };
+});
+check(t0.contratado === true && t0.emp, 'T0) el entrenador de entradas no se contrató por la vía real de la bolsa');
+check(['posicional', 'agresivo', 'anticipacion'].includes(t0.spec),
+  `T0) la especie del contratado no es una de las tres del oficio: ${t0.spec}`);
+check(t0.knowledge.length === 1 && t0.knowledge[0] === t0.anclaEsperada,
+  `T0) el conocimiento de origen debería ser exactamente el ancla de la especie: ${JSON.stringify(t0.knowledge)} vs ${t0.anclaEsperada}`);
+check(t0.fxKeyViva > 0 && Math.abs(t0.fxKeyViva - t0.fxOtrasTecnicas) < 0.000001,
+  `T0) la especie debería rendir al fichar por su clave y solo por ella: viva ${t0.fxKeyViva}, total técnico ${t0.fxOtrasTecnicas}`);
+check(t0.nodos === 13 && t0.ramas === 4,
+  `T0) el árbol debería tener 13 nodos en 4 ramas: ${t0.nodos} nodos, ${t0.ramas} ramas`);
+console.log(`T0) alta honesta: plaza vacante → fichaje real de la bolsa — especie ${t0.spec} rindiendo al fichar (fx ${t0.fxKeyViva}) con su ancla exacta`);
+
+/* la ficha real: el árbol visible con el botón Investigar operativo en la
+   entrada del método — jamás «sin plan de formación» en una plaza con
+   árbol propio */
+const txtEntradas = await fichaTxt('entrenador_entradas');
+check(/Temporización y contención/.test(txtEntradas),
+  'T0) la ficha del entrenador de entradas no muestra la entrada del método «Temporización y contención»');
+check(/Marcaje individual/.test(txtEntradas) && /Entrada frontal/.test(txtEntradas) && /Anticipación/.test(txtEntradas),
+  'T0) la ficha no muestra las entradas de las tres especializaciones');
+check(txtEntradas.indexOf('sin plan de formación') < 0,
+  'T0) la ficha del entrenador de entradas dice «sin plan de formación» — el árbol no llegó a la superficie');
+await page.locator(`.empcard[data-role="entrenador_entradas"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+await tabInv();
+const t0btn = await page.locator('#modal-body [data-action="start-research"][data-arg="entrenador_entradas:entradas.metodo.temporizacion"]').first();
+const t0btnOk = (await t0btn.count()) === 1 && !(await t0btn.evaluate(el => el.disabled).catch(() => true));
+check(t0btnOk, 'T0) el botón Investigar de entradas.metodo.temporizacion no existe o nace deshabilitado en la ficha');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.screenshot({ path: outDir + '/staff-tree-t-entradas.png' });
+console.log('T0) ficha real: el árbol técnico visible con las cuatro entradas y el botón Investigar operativo');
+
+/* T1) camino encadenado REAL: la cadena del método veta su segundo eslabón
+   sin el primero; el clic honesto arranca la investigación con la duración
+   modulada por la afinidad de entrenamiento replicada exacta; la dirección
+   experta exige además una de las tres especializaciones completadas */
+const t1veto = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_entradas;
+  return {
+    sesiones: STAFF.canStart(emp, 'entradas.metodo.sesiones'),
+    coberturas: STAFF.canStart(emp, 'entradas.posicional.coberturas'),
+    direccion: STAFF.canStart(emp, 'entradas.metodo.direccion'),
+  };
+});
+check(t1veto.sesiones !== null && t1veto.coberturas !== null && t1veto.direccion !== null,
+  `T1) los segundos eslabones y la experta deberían nacer vetados: ${JSON.stringify(t1veto)}`);
+await page.locator(`.empcard[data-role="entrenador_entradas"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+await tabInv();
+await page.locator('#modal-body [data-action="start-research"][data-arg="entrenador_entradas:entradas.metodo.temporizacion"]').first().click();
+await page.waitForTimeout(500);
+const t1ini = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_entradas;
+  const a = emp.attrs.entrenamiento;
+  const mod = Math.max(-0.25, Math.min(0.25, (a.ease - 1) * 0.5 + (a.pot - 70) / 200));
+  const esperado = Math.max(1, Math.round(6 * (1 - mod)));
+  return { nodeId: emp.research && emp.research.nodeId, total: emp.research && emp.research.totalWeeks, esperado, mod };
+});
+check(t1ini.nodeId === 'entradas.metodo.temporizacion', `T1) la investigación del método no arrancó por el clic de UI: ${t1ini.nodeId}`);
+check(t1ini.total === t1ini.esperado,
+  `T1) la duración real no es la gramática de afinidad: ${t1ini.total} vs max(1, round(6×(1-${t1ini.mod.toFixed(3)}))) = ${t1ini.esperado} (catálogo 6, ±25%)`);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_entradas;
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+});
+await avanzarJornadaLiga();
+await completaReal('entrenador_entradas', 'entradas.metodo.temporizacion', 'T1-método');
+const t1abre = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_entradas;
+  return { sesiones: STAFF.canStart(emp, 'entradas.metodo.sesiones'), direccion: STAFF.canStart(emp, 'entradas.metodo.direccion') };
+});
+check(t1abre.sesiones === null, `T1) sesiones debería abrirse tras completar temporización por la vía real: ${t1abre.sesiones}`);
+check(t1abre.direccion !== null, 'T1) la experta debería seguir vetada sin la cadena ni la especialización');
+await arrancaReal('entrenador_entradas', 'entradas.posicional.marcaje', 'T1-posicional');
+await avanzarJornadaLiga();
+await completaReal('entrenador_entradas', 'entradas.posicional.marcaje', 'T1-posicional');
+/* la doble condición de la experta, en vivo: la cadena del método al día
+   sin especialización sigue vetada; con una especialización completada se
+   abre — cirugía de conocimiento para no pagar 60 semanas de calendario */
+const t1exper = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_entradas;
+  const guardado = emp.knowledge.slice();
+  emp.knowledge = ['entradas.metodo.temporizacion', 'entradas.metodo.sesiones', 'entradas.metodo.planificacion'];
+  const sinEsp = STAFF.canStart(emp, 'entradas.metodo.direccion');
+  emp.knowledge.push('entradas.posicional.zaguero');
+  const conEsp = STAFF.canStart(emp, 'entradas.metodo.direccion');
+  emp.knowledge = guardado;
+  return { sinEsp, conEsp };
+});
+check(t1exper.sinEsp !== null && t1exper.conEsp === null,
+  `T1) la experta debería exigir la especialización completada además de la cadena: sin ${t1exper.sinEsp}, con ${t1exper.conEsp}`);
+console.log('T1) camino encadenado real: temporización completada por jornada con duración de afinidad exacta, sesiones abierta, marcaje completado — la experta veta sin especialización y abre con ella');
+
+/* T2) LA medición del consumidor: trabajo acumulado en EN por gramática
+   exacta con el azar clavado. Ocho perfiles de laboratorio — la
+   demarcación fina se controla como dato de evidencia porque lo que se
+   mide es la respuesta del consumidor al perfil:
+   central (CB), lateral (RB), pivote (CDM), mediocentro (CM), mediapunta
+   (CAM), delantero (ST), portero y un jugador de campo entrenando VE
+   (control de categoría). */
+const t2fix = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  const campo = st.squad.filter(p => p.pos !== 'POR');
+  const defs = campo.filter(p => p.pos === 'DEF');
+  const meds = campo.filter(p => p.pos === 'MED');
+  const del = campo.find(p => p.pos === 'DEL');
+  const por = st.squad.find(p => p.pos === 'POR');
+  const usados = [defs[0], defs[1], meds[0], meds[1], meds[2], del].filter(Boolean);
+  const veControl = campo.find(p => !usados.includes(p));
+  if (defs.length < 2 || meds.length < 3 || !del || !por || !veControl) {
+    return { error: `plantilla insuficiente para el laboratorio: DEF ${defs.length} MED ${meds.length}` };
+  }
+  const [central, lateral] = defs;
+  const [pivote, medio, mp] = meds;
+  central.pf = 'CB'; lateral.pf = 'RB';
+  pivote.pf = 'CDM'; medio.pf = 'CM'; mp.pf = 'CAM';
+  del.pf = 'ST';
+  window.__entradasIds = { central: central.id, lateral: lateral.id, pivote: pivote.id, medio: medio.id, mp: mp.id, del: del.id, por: por.id, controlVE: veControl.id };
+  return { ok: true, ids: window.__entradasIds };
+});
+check(t2fix.ok, `T2) no se fijaron los perfiles del laboratorio: ${JSON.stringify(t2fix)}`);
+
+const faseEntradas = async (etiqueta) => {
+  return await page.evaluate((eti) => {
+    const L = PCF.league, st = L.state;
+    const ids = window.__entradasIds;
+    const perfiles = [['central', 'EN'], ['lateral', 'EN'], ['pivote', 'EN'], ['medio', 'EN'], ['mp', 'EN'], ['del', 'EN'], ['por', 'EN'], ['controlVE', 'VE']];
+    for (const [key, cat] of perfiles) {
+      const pl = L.player(ids[key]);
+      pl.injured = 0; pl.injury = null;
+      st.training[ids[key]] = { cat, pts: 0, mp: 0 };
+      const prm = L.ensureParams(pl);
+      prm[cat] = 70;
+    }
+    const antesRondas = st.results.length;
+    window.__rnd = window.__rnd || Math.random;
+    Math.random = () => 0.5;
+    let guard = 0, err = null;
+    try {
+      while (st.results.length < antesRondas + 1 && guard++ < 6) L.playNext();
+    } catch (e) { err = String(e); }
+    Math.random = window.__rnd;
+    const out = { err, rondas: st.results.length - antesRondas, etiqueta: eti };
+    for (const [key, cat] of perfiles) {
+      const prm = L.player(ids[key]).params;
+      const tr = st.training[ids[key]];
+      out[key] = (prm[cat] - 70) * 100 + (tr ? tr.pts : 0);
+    }
+    return out;
+  }, etiqueta);
+};
+/* la gramática exacta del consumidor recomputada en Node: boost de cada
+   perfil = 1 + min(suma de claves elegibles, 1) × 0.3 — central y lateral
+   son DEF y llevan posicional; el central suma agresivo por su fina; el
+   pivote suma agresivo y anticipación por la suya; el mediocentro solo
+   anticipación; la mediapunta y el delantero solo el método; el portero
+   y la categoría VE jamás entran */
+const espEntradas = (fx) => {
+  const m = fx.entradas_metodo || 0, pos = fx.entradas_posicional || 0, agr = fx.entradas_agresivo || 0, ant = fx.entradas_anticipacion || 0;
+  const b = x => 1 + Math.min(x, 1) * 0.3;
+  return {
+    central: b(m + pos + agr), lateral: b(m + pos),
+    pivote: b(m + agr + ant), medio: b(m + ant),
+    mp: b(m), del: b(m), por: 1, controlVE: 1,
+  };
+};
+const medirEstadoEntradas = async (knowledge, attrsFijos, etiqueta) => {
+  const fx = await page.evaluate(([kn, af]) => {
+    const emp = PCF.league.state.staff2.entrenador_entradas;
+    emp.knowledge = kn.slice();
+    for (const [a, v] of Object.entries(af.attrs || {})) emp.attrs[a].v = v;
+    if (af.exp != null) emp.univ.experiencia = af.exp;
+    return STAFF.effectsOf(PCF.league.state.staff2);
+  }, [knowledge, attrsFijos]);
+  const fase = await faseEntradas(etiqueta);
+  return { fx, fase };
+};
+const comprobarFaseEntradas = (fase, control, fx, etiqueta) => {
+  check(!fase.err && fase.rondas === 1, `T2/${etiqueta}) la fase no jugó su jornada: ${JSON.stringify(fase)}`);
+  const esp = espEntradas(fx);
+  const r = {};
+  for (const key of ['central', 'lateral', 'pivote', 'medio', 'mp', 'del', 'por', 'controlVE']) {
+    r[key] = fase[key] / Math.max(1, control[key]);
+  }
+  for (const key of ['central', 'lateral', 'pivote', 'medio', 'mp', 'del']) {
+    check(Math.abs(r[key] - esp[key]) < 0.02,
+      `T2/${etiqueta}) ${key}: ratio ${r[key].toFixed(4)} vs gramática ${esp[key].toFixed(4)} — el consumidor no sigue la composición exacta`);
+  }
+  check(r.por > 0.97 && r.por < 1.03,
+    `T2/${etiqueta}) el portero no debería moverse jamás por el técnico de campo: ratio ${r.por.toFixed(4)}`);
+  check(r.controlVE > 0.97 && r.controlVE < 1.03,
+    `T2/${etiqueta}) la categoría VE no debería moverse jamás por el técnico de EN: ratio ${r.controlVE.toFixed(4)}`);
+  return { r, esp };
+};
+
+/* control sin una sola clave viva: el conocimiento se blanquea un instante
+   (el ancla de la especie rendía desde el fichaje — la línea base honesta
+   es el club sin trabajo técnico investigado) */
+const t2c0fx = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_entradas;
+  emp.knowledge = [];
+  return STAFF.effectsOf(PCF.league.state.staff2);
+});
+check(!(t2c0fx.entradas_metodo || t2c0fx.entradas_posicional || t2c0fx.entradas_agresivo || t2c0fx.entradas_anticipacion),
+  'T2/control) ninguna clave de entradas debería estar viva en la línea base');
+const t2c0 = await faseEntradas('control');
+check(!t2c0.err && t2c0.rondas === 1, `T2/control) la fase de control no jugó su jornada: ${JSON.stringify(t2c0)}`);
+check(t2c0.central > 5 && t2c0.por > 3 && t2c0.controlVE > 5,
+  `T2/control) el trabajo base debería acumular en EN y VE: central ${t2c0.central} por ${t2c0.por} ve ${t2c0.controlVE}`);
+console.log(`T2) control sin fx: central ${t2c0.central.toFixed(1)} lateral ${t2c0.lateral.toFixed(1)} pivote ${t2c0.pivote.toFixed(1)} medio ${t2c0.medio.toFixed(1)} mp ${t2c0.mp.toFixed(1)} del ${t2c0.del.toFixed(1)} por ${t2c0.por.toFixed(1)} VE ${t2c0.controlVE.toFixed(1)} en 1 jornada`);
+
+/* estado A — el ancla de la especie posicional al techo (táctica 100):
+   fx posicional exactamente 1 — los DEF (central y lateral) rinden 1.3
+   exactos y ni pivote ni mediocentro se mueven: la elegibilidad por
+   perfil grueso de zaga, medida — el pivote es medio defensivo pero NO
+   es zaga y no recibe la contención de línea */
+const t2a = await medirEstadoEntradas(['legacy.entrenador_entradas.posicional'], { attrs: { tactica: 100 } }, 'ancla-posicional');
+check(Math.abs((t2a.fx.entradas_posicional || 0) - 1) < 0.000001,
+  `T2/A) el ancla al techo debería dar fx exactamente 1: ${t2a.fx.entradas_posicional}`);
+const t2ar = comprobarFaseEntradas(t2a.fase, t2c0, t2a.fx, 'A');
+console.log(`T2/A) ancla posicional fx 1: central ${t2ar.r.central.toFixed(3)} lateral ${t2ar.r.lateral.toFixed(3)} vs 1.300 exactos — pivote ${t2ar.r.pivote.toFixed(3)} medio ${t2ar.r.medio.toFixed(3)} quietos`);
+
+/* estado B — LA PRUEBA DEL CAP: método (0.5 con calidad al techo) + ancla
+   posicional (1) suman 1.5 en los DEF — la medición debe dar exactamente
+   1.3 (cap en 1 antes del ×0.3), jamás 1.45; pivote y mediocentro llevan
+   solo el método: 1+0.5×0.3 = 1.15 exactos */
+const t2b = await medirEstadoEntradas(
+  ['legacy.entrenador_entradas.posicional', 'entradas.metodo.temporizacion'],
+  { attrs: { tactica: 100, entrenamiento: 100 }, exp: 100 }, 'cap-método+posicional');
+check(Math.abs((t2b.fx.entradas_metodo || 0) - 0.5) < 0.000001,
+  `T2/B) el método con calidad al techo debería dar fx exactamente 0.5: ${t2b.fx.entradas_metodo}`);
+const t2br = comprobarFaseEntradas(t2b.fase, t2c0, t2b.fx, 'B');
+check(Math.abs(t2br.r.central - 1.3) < 0.02 && t2br.r.central < 1.38,
+  `T2/B) EL CAP: la suma 1.5 debería medir exactamente 1.3 y jamás acercarse al 1.45 sin capar: central ${t2br.r.central.toFixed(4)}`);
+check(Math.abs(t2br.r.pivote - 1.15) < 0.02 && Math.abs(t2br.r.medio - 1.15) < 0.02,
+  `T2/B) pivote y mediocentro deberían llevar exactamente el método solo (1.15): pivote ${t2br.r.pivote.toFixed(4)} medio ${t2br.r.medio.toFixed(4)}`);
+console.log(`T2/B) CAP COMPARTIDO MEDIDO: suma fx 1.5 en DEF → ratio ${t2br.r.central.toFixed(3)} (cap 1.3, nunca 1.45) — pivote/medio con método solo ${t2br.r.pivote.toFixed(3)}/${t2br.r.medio.toFixed(3)} exactos de 1.15`);
+
+/* estado C — la matriz de elegibilidad fina: fundamentos de agresivo (0.5)
+   y anticipación (0.5) sin método ni posicional — el lateral NO se mueve
+   (control negativo del duelo: no es columna central), la mediapunta y el
+   delantero quietos (sin especialización de ataque), el central rinde por
+   agresivo, el mediocentro por anticipación y el pivote por AMBAS sumadas
+   hasta el borde del cap (1.0 exacto → 1.3): la composición de las dos
+   especializaciones finas medida en su perfil de solape */
+const t2c = await medirEstadoEntradas(
+  ['entradas.agresivo.frontal', 'entradas.anticipacion.anticipar'],
+  { attrs: { tecnica: 100, vision: 100 }, exp: 100 }, 'matriz-fina');
+const t2cr = comprobarFaseEntradas(t2c.fase, t2c0, t2c.fx, 'C');
+check(t2cr.r.lateral > 0.97 && t2cr.r.lateral < 1.03,
+  `T2/C) control negativo roto: el lateral no debería rendir ni por agresivo ni por anticipación: ${t2cr.r.lateral.toFixed(4)}`);
+check(Math.abs(t2cr.r.central - 1.15) < 0.02,
+  `T2/C) el central debería rendir exactamente por agresivo (1.15): ${t2cr.r.central.toFixed(4)}`);
+check(Math.abs(t2cr.r.medio - 1.15) < 0.02,
+  `T2/C) el mediocentro debería rendir exactamente por anticipación (1.15): ${t2cr.r.medio.toFixed(4)}`);
+check(Math.abs(t2cr.r.pivote - 1.3) < 0.02,
+  `T2/C) el pivote debería componer agresivo+anticipación hasta el borde del cap (1.3): ${t2cr.r.pivote.toFixed(4)}`);
+check(t2cr.r.mp > 0.97 && t2cr.r.mp < 1.03 && t2cr.r.del > 0.97 && t2cr.r.del < 1.03,
+  `T2/C) mediapunta y delantero no deberían moverse sin método: mp ${t2cr.r.mp.toFixed(4)} del ${t2cr.r.del.toFixed(4)}`);
+console.log(`T2/C) matriz fina exacta: lateral quieto ${t2cr.r.lateral.toFixed(3)} — central ${t2cr.r.central.toFixed(3)} medio ${t2cr.r.medio.toFixed(3)} pivote ${t2cr.r.pivote.toFixed(3)} en sus claves propias, mp/del quietos`);
+
+/* T3) principio 4: el despido apaga las cuatro claves de golpe — el trabajo
+   de EN vuelve bit a bit al control en todos los perfiles */
+await page.evaluate(() => {
+  const st = PCF.league.state;
+  st.money = 9000;
+  const emp = st.staff2.entrenador_entradas;
+  emp.knowledge = ['legacy.entrenador_entradas.posicional', 'entradas.metodo.temporizacion'];
+  PCF.league.fireStaff('entrenador_entradas');
+});
+await page.waitForTimeout(300);
+const t3fx = await fxVivos();
+check(!(t3fx.entradas_metodo || t3fx.entradas_posicional || t3fx.entradas_agresivo || t3fx.entradas_anticipacion),
+  `T3) principio 4 roto: las claves de entradas sobreviven al despido: ${JSON.stringify(t3fx)}`);
+const t3fase = await faseEntradas('principio-4');
+check(!t3fase.err && t3fase.rondas === 1, `T3) la fase del principio 4 no jugó su jornada: ${JSON.stringify(t3fase)}`);
+for (const key of ['central', 'lateral', 'pivote', 'medio', 'mp', 'del']) {
+  const r = t3fase[key] / Math.max(1, t2c0[key]);
+  check(r > 0.97 && r < 1.03,
+    `T3) principio 4 roto en ${key}: el trabajo no volvió al control tras el despido: ratio ${r.toFixed(4)}`);
+}
+const t3vacante = await page.evaluate(() => !PCF.league.state.staff2.entrenador_entradas);
+check(t3vacante, 'T3) la plaza debería quedar vacante tras el despido');
+console.log('T3) principio 4 intacto: el despido del técnico apaga las cuatro claves y el trabajo de EN vuelve bit a bit al control en los seis perfiles — la plaza queda vacante');
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');

@@ -1700,6 +1700,53 @@ PCF.league = (() => {
       if (p.pos === 'DEL' || fine === 'CAM' || fine === 'MP') fx += fxm.pase_vertical || 0;
       return 1 + Math.min(fx, 1) * 0.3;
     };
+    /* Empleados F5.2 — el entrenador de entradas, segundo técnico de
+       demarcación, replicando exactamente el patrón del de pase. Gobierna
+       SOLO la categoría EN de los jugadores de campo: los porteros quedan
+       fuera porque la entrada no es oficio de portero (su uno contra uno
+       pertenece al entrenador de porteros y su peso EN es testimonial).
+       El método general suma con las especializaciones elegibles del
+       jugador — cobertura y profundidad son trabajos distintos del mismo
+       técnico — pero el conjunto queda capado en 1 antes del coeficiente
+       ×0.3, el mismo tope compartido documentado de la familia
+       tecnicos-entreno; la misma clave ya compone por máximo en effectsOf.
+       Matriz de elegibilidad por perfil, diseñada con verdad futbolística
+       del doc 05 §9 y leída del motor, nunca inventada:
+         · posicional: TODA la zaga (grueso DEF) — la contención, el
+           marcaje y las coberturas son oficio universal de la línea
+           defensiva, de centrales, laterales y carrileros;
+         · agresivo: centrales y pivotes (fino CB/DFC y CDM/MCD) — la
+           entrada frontal/lateral y el duelo físico viven en la columna;
+           los laterales van mucho menos al suelo y no reciben esta sesión;
+         · anticipación: pivotes y mediocentros (fino CDM/MCD y CM/MC) —
+           la lectura y la interceptación se entrenan en el medio
+           defensivo; los centrales que salen al corte ya rinden por las
+           otras dos ramas, así que ninguna pareja de especializaciones
+           comparte matriz.
+       Los solapes son deliberados y verdaderos — el central es zaguero y
+       duelista, el pivote duelista y ladrón de líneas — y el cap los
+       doma. Los delanteros no reciben especialización: su presión es otro
+       oficio y el EN pesa 0.2 en su media; si el míster les pone a
+       entrenar entradas les llega solo el método general, como a las
+       mediapuntas. Un jugador entrena UNA sola categoría por semana, así
+       que este técnico jamás compite con el de pase por el mismo trabajo:
+       la garantía estructural del cap familiar, ya documentada en F5.1.
+       La demarcación fina se lee de p.pf directo (la de origen, que la
+       reconversión jamás reescribe) con tolerancia de alias legados —
+       independencia total de la línea posicional fina sin commitear. */
+    const entradasMetodoFx = fxm.entradas_metodo || 0;
+    const entradasBoostOf = (p, attr) => {
+      if (attr !== 'EN' || !p || p.pos === 'POR') return 1;
+      const fine = String(p.pf || '').toUpperCase();
+      const central = fine === 'CB' || fine === 'DFC';
+      const pivote = fine === 'CDM' || fine === 'MCD';
+      const medio = fine === 'CM' || fine === 'MC';
+      let fx = entradasMetodoFx;
+      if (p.pos === 'DEF') fx += fxm.entradas_posicional || 0;
+      if (central || pivote) fx += fxm.entradas_agresivo || 0;
+      if (pivote || medio) fx += fxm.entradas_anticipacion || 0;
+      return 1 + Math.min(fx, 1) * 0.3;
+    };
     Object.keys(S.positionTraining || {}).forEach(id => {
       const item = S.positionTraining[id];
       const p = player(id);
@@ -1743,7 +1790,7 @@ PCF.league = (() => {
          antes (el máximo legado nunca llega al tope: ≤0.99). */
       const porteroEspFx = p.pos === 'POR' ? (attr === 'PO' ? (fxm.portero_po || 0) : attr === 'PA' ? (fxm.portero_pies || 0) : 0) : 0;
       const porteroBoost = p.pos === 'POR' ? 1 + Math.min(porteroMetodoFx + porteroEspFx, 1.2) * 0.35 : 1;
-      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoostAttr(attr) : 1) * porteroBoost * prepDimBoost(attr) * paseBoostOf(p, attr) * rand(0.8, 1.2);
+      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoostAttr(attr) : 1) * porteroBoost * prepDimBoost(attr) * paseBoostOf(p, attr) * entradasBoostOf(p, attr) * rand(0.8, 1.2);
       if (tr.pts < 100) return;
       tr.pts -= 100;
       prm[attr] = clamp(cur + 1, 1, 97);

@@ -160,6 +160,24 @@
         ['pasador_vertical', 'Pasador vertical', 'pase_vertical', 'Los mediapuntas y los delanteros mejoran más rápido su pase.'],
         ['distribuidor_largo', 'Distribuidor largo', 'pase_distribucion', 'Los defensas y los pivotes mejoran más rápido su pase.']
       ]),
+    /* F5.2: el segundo entrenador técnico de la hornada F5 — el entrenador
+       de entradas (doc 05 §9). La categoría real que gobierna es EN, la más
+       pesada de la demarcación DEF en TRAIN_W y trabajo secundario de los
+       medios defensivos. Las tres especies del doc nacen con efecto
+       DISTINTO por perfil de jugador, jamás renombres del mismo
+       multiplicador: el defensor posicional trabaja la contención y las
+       coberturas de TODA la zaga, el defensor agresivo el duelo físico de
+       centrales y pivotes y el especialista en anticipación el corte de
+       líneas de pivotes y mediocentros. La rama general del método se
+       investiga después en el árbol. Las características del oficio:
+       el posicionamiento (tactica), la técnica de la entrada (tecnica),
+       la lectura del juego (vision) y el método de enseñanza
+       (entrenamiento). */
+    entrenador_entradas: rol('B', 'Entrenador de entradas', 65, 'tactica,tecnica,vision,entrenamiento', [
+        ['posicional', 'Defensor posicional', 'entradas_posicional', 'Los defensas mejoran más rápido sus entradas.'],
+        ['agresivo', 'Defensor agresivo', 'entradas_agresivo', 'Los centrales y los pivotes mejoran más rápido sus entradas.'],
+        ['anticipacion', 'Especialista en anticipación', 'entradas_anticipacion', 'Los pivotes y los mediocentros mejoran más rápido sus entradas.']
+      ]),
     analista: rol('B', 'Analista táctico', 68, 'analisis_partidos,debilidades,interpretacion,informes', [
         ['rivales', 'Analista de rivales', 'debilidades_rival', 'Descubre debilidades del adversario: el informe del próximo rival es más fiable.']
         /* propio/estrategico fuera esta hornada (documentado en EMPLEADOS-PLAN §F3):
@@ -366,6 +384,14 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
      Cursos: ninguno — el sistema de cursos murió en F1.2 y un rol que nace
      en era árbol no tiene activos legados que compensar. */
   ROLES.entrenador_pase.open = 1;
+
+  /* Hornada F5.2 (2026-12-21): el entrenador de entradas pasa a ser
+     CONTRATABLE como segundo técnico de demarcación, replicando el patrón
+     del de pase. Nace vacante en las partidas viejas — el puesto no
+     existía y nadie lo ocupaba: alta honesta sin migración. Cursos:
+     ninguno — el sistema de cursos murió en F1.2 y un rol que nace en era
+     árbol no tiene activos legados que compensar. */
+  ROLES.entrenador_entradas.open = 1;
 
   /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
   function rol(dept, name, retire, attrsCsv, specTuples) {

@@ -166,6 +166,13 @@
    pase con especie organizador y attr deterministas: su ficha ejercita rol,
    característica, efecto de la especialidad, rama y entrada del método en
    el idioma de la pasada.
+   EXTENDIDO F5.2 (2026-12-21): el lote suma las 37 claves del segundo
+   técnico (inventario 741→778): rol, tres especies —las cuatro
+   características del oficio reutilizan filas por misma acepción—, tres
+   descripciones de efecto por perfil y el árbol completo. El recorrido
+   contrata al entrenador de entradas con especie posicional y attr
+   deterministas: su ficha ejercita rol, característica, efecto de la
+   especialidad, rama y entrada del método en el idioma de la pasada.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -806,6 +813,46 @@ const LOTE = [
   'La visión y la selección del mejor pase se entrenan con método: los mediapuntas y los delanteros mejoran más rápido su pase.',
   'El pase en profundidad y el vertical entre líneas se repiten con lectura: los mediapuntas y los delanteros mejoran mucho más rápido su pase.',
   'La distribución creativa se convierte en oficio: los mediapuntas y los delanteros rozan el máximo rendimiento en el entrenamiento del pase.',
+  // ----- Empleados F5.2: el entrenador de entradas (37 claves) -----
+  // («Táctica», «Técnica», «Visión» y «Entrenamiento» reutilizan filas
+  // ya inventariadas por misma acepción exacta — no se duplican)
+  'Entrenador de entradas',
+  'Defensor posicional',
+  'Defensor agresivo',
+  'Especialista en anticipación',
+  'Los defensas mejoran más rápido sus entradas.',
+  'Los centrales y los pivotes mejoran más rápido sus entradas.',
+  'Los pivotes y los mediocentros mejoran más rápido sus entradas.',
+  'Método de enseñanza de las entradas',
+  'Marcaje y coberturas',
+  'Entrada y duelo físico',
+  'Anticipación e interceptación',
+  'Temporización y contención',
+  'Sesiones específicas de entradas',
+  'Planificación de la escuela de defensa individual',
+  'Dirección de la escuela de defensa individual',
+  'Marcaje individual',
+  'Coberturas y ayudas',
+  'Defensor posicional completo',
+  'Entrada frontal',
+  'Entrada lateral',
+  'Dominio del duelo físico',
+  'Anticipación',
+  'Interceptación',
+  'Maestro de la anticipación',
+  'Saber cuándo entrar y cuándo aguantar se repite hasta que es oficio: los jugadores de campo mejoran más rápido sus entradas.',
+  'La entrada se trabaja a diario separada por perfiles: los jugadores de campo mejoran mucho más rápido sus entradas.',
+  'La enseñanza de las entradas se planifica como una línea propia del club: su entrenamiento rinde al máximo.',
+  'La escuela de defensa individual del club se convierte en referencia: el entrenamiento de las entradas de los jugadores de campo roza su techo.',
+  'El marcaje individual se trabaja con criterio de zaga: los defensas mejoran más rápido sus entradas.',
+  'Las coberturas y las ayudas se coordinan como una línea: los defensas mejoran mucho más rápido sus entradas.',
+  'La contención, el marcaje y las coberturas se convierten en oficio: los defensas rozan el máximo rendimiento en el entrenamiento de las entradas.',
+  'La entrada frontal se repite con el pie y el cuerpo bien puestos: los centrales y los pivotes mejoran más rápido sus entradas.',
+  'La entrada lateral se entrena con el tiempo justo y sin regalar la falta: los centrales y los pivotes mejoran mucho más rápido sus entradas.',
+  'El duelo físico se convierte en oficio: los centrales y los pivotes rozan el máximo rendimiento en el entrenamiento de las entradas.',
+  'La lectura del pase rival y la salida al corte se entrenan a diario: los pivotes y los mediocentros mejoran más rápido sus entradas.',
+  'La interceptación se repite con el cuerpo en la línea de pase: los pivotes y los mediocentros mejoran mucho más rápido sus entradas.',
+  'El corte de líneas se convierte en oficio: los pivotes y los mediocentros rozan el máximo rendimiento en el entrenamiento de las entradas.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -1044,6 +1091,21 @@ await page.evaluate(() => {
   }
 });
 
+/* F5.2: el entrenador de entradas contratado con especie y attr
+   deterministas — su ficha ejercita el rol, la característica Táctica de
+   la especie posicional, el efecto real por perfil y el árbol técnico
+   traducido. La cirugía fija también el ancla coherente de su especie. */
+await page.evaluate(() => {
+  PCF.league.hireStaff('entrenador_entradas', 0);
+  const emp = PCF.league.state.staff2.entrenador_entradas;
+  if (emp) {
+    emp.spec = 'posicional';
+    emp.knowledge = ['legacy.entrenador_entradas.posicional'];
+    if (emp.attrs.tactica) emp.attrs.tactica.v = 99;
+    if (emp.attrs.tecnica) emp.attrs.tecnica.v = 92;
+  }
+});
+
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
 const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
 
@@ -1224,6 +1286,10 @@ const FRAG = {
     paseSpec: 'centrocampisti migliorano più in fretta il loro passaggio',
     paseRama: 'Circolazione e gioco associativo', paseNode: 'Passaggio corto',
     paseDesc: 'giocatori di campo migliorano più in fretta',
+    entradas: 'Allenatore dei contrasti', entradasAttr: 'Tattica',
+    entradasSpec: 'difensori migliorano più in fretta i loro contrasti',
+    entradasRama: 'Marcatura e coperture', entradasNode: 'Tempistica e contenimento',
+    entradasDesc: 'giocatori di campo migliorano più in fretta i loro contrasti',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -1270,6 +1336,10 @@ const FRAG = {
     paseSpec: 'milieux améliorent plus vite leur passe',
     paseRama: 'Circulation et jeu associatif', paseNode: 'Passe courte',
     paseDesc: 'joueurs de champ améliorent plus vite leur passe',
+    entradas: 'Entraîneur des tacles', entradasAttr: 'Tactique',
+    entradasSpec: 'défenseurs améliorent plus vite leurs tacles',
+    entradasRama: 'Marquage et couvertures', entradasNode: 'Temporisation et retenue',
+    entradasDesc: 'joueurs de champ améliorent plus vite leurs tacles',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -1316,6 +1386,10 @@ const FRAG = {
     paseSpec: 'Mittelfeldspieler verbessern ihren Pass schneller',
     paseRama: 'Zirkulation und Kombinationsspiel', paseNode: 'Kurzpass',
     paseDesc: 'Feldspieler verbessern ihren Pass schneller',
+    entradas: 'Zweikampftrainer', entradasAttr: 'Taktik',
+    entradasSpec: 'Verteidiger verbessern ihre Zweikämpfe schneller',
+    entradasRama: 'Deckung und Absicherung', entradasNode: 'Timing und Verzögerung',
+    entradasDesc: 'Feldspieler verbessern ihre Zweikämpfe schneller',
   },
 };
 
@@ -1492,6 +1566,16 @@ for (const lang of ['it', 'fr', 'de']) {
     [frag.paseRama, 'la rama de circulación'], [frag.paseNode, 'el nodo del método'],
     [frag.paseDesc, 'la descripción del nodo'],
   ], 'entrenador-pase');
+  /* F5.2: la ficha del entrenador de entradas ejercita rol, característica
+     de la especie posicional, efecto por perfil real y árbol técnico —
+     rama de coberturas y entrada del método con su descripción en el
+     idioma de la pasada */
+  await enFicha('entrenador_entradas', [
+    [frag.entradas, 'el rol'], [frag.entradasAttr, 'la característica Táctica'],
+    [frag.entradasSpec, 'el efecto de la especialidad'],
+    [frag.entradasRama, 'la rama de coberturas'], [frag.entradasNode, 'el nodo del método'],
+    [frag.entradasDesc, 'la descripción del nodo'],
+  ], 'entrenador-entradas');
   /* scouting nacional / internacional / juvenil: característica, nombre y
      efecto de la especialidad en cada ficha contratada */
   await enFicha('oj_nacional', [

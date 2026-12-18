@@ -1674,3 +1674,150 @@ describe('F5.1 — el entrenador de pase, primer técnico de demarcación', () =
   });
 });
 
+describe('F5.2 — el entrenador de entradas, segundo técnico de demarcación', () => {
+  it('alta honesta: rol open fuera del núcleo, vacante en saves viejos y candidatos que nacen con el ancla de su especie', () => {
+    const def = window.STAFFDEF.ROLES.entrenador_entradas;
+    expect(def).toBeTruthy();
+    expect(def.open).toBe(1);
+    expect(def.dept).toBe('B');
+    expect(def.attrs).toEqual(['tactica', 'tecnica', 'vision', 'entrenamiento']);
+    expect(Object.keys(def.specs)).toEqual(['posicional', 'agresivo', 'anticipacion']);
+    // fuera del núcleo estructural: no nace ocupado en el arranque ni en un
+    // save viejo — el puesto no existía y el alta honesta es la bolsa
+    expect(window.STAFFDEF.GAME_ROLES).not.toContain('entrenador_entradas');
+    const S: any = {};
+    window.STAFF.migrateOrInit(S, 80);
+    expect(S.staff2.entrenador_entradas).toBeUndefined();
+    // el mercado sí lo genera: tres candidatos y cada uno conoce el ancla
+    // compat de la especie con la que nace (su efecto de origen, no un regalo)
+    const market = window.STAFF.genMarket('entrenador_entradas');
+    expect(market).toHaveLength(3);
+    for (const emp of market) {
+      expect(Object.keys(def.specs)).toContain(emp.spec);
+      expect(emp.knowledge).toEqual([`legacy.entrenador_entradas.${emp.spec}`]);
+      expect(emp.salary).toBeGreaterThan(0);
+    }
+  });
+
+  it('estructura: cuatro ramas propias con la gramática de la línea y el experto del método detrás de una especialización', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.entrenador_entradas.branches).toEqual(['entradas.metodo', 'entradas.posicional', 'entradas.agresivo', 'entradas.anticipacion']);
+    for (const bid of T.roles.entrenador_entradas.branches) {
+      expect(T.branches[bid].roles).toEqual(['entrenador_entradas']);
+    }
+    expect(T.branches['entradas.metodo'].nodes).toEqual([
+      'entradas.metodo.temporizacion', 'entradas.metodo.sesiones', 'entradas.metodo.planificacion', 'entradas.metodo.direccion',
+    ]);
+    expect(T.branches['entradas.posicional'].nodes).toEqual([
+      'entradas.posicional.marcaje', 'entradas.posicional.coberturas', 'entradas.posicional.zaguero',
+    ]);
+    expect(T.branches['entradas.agresivo'].nodes).toEqual([
+      'entradas.agresivo.frontal', 'entradas.agresivo.lateral', 'entradas.agresivo.duelo',
+    ]);
+    expect(T.branches['entradas.anticipacion'].nodes).toEqual([
+      'entradas.anticipacion.anticipar', 'entradas.anticipacion.interceptacion', 'entradas.anticipacion.maestro',
+    ]);
+    expect(window.STAFF.nodesForRole('entrenador_entradas')).toHaveLength(13);
+
+    const metodo = T.branches['entradas.metodo'].nodes.map((nid: string) => T.nodes[nid]);
+    expect(metodo.map((n: any) => n.tier)).toEqual(['fundamentos', 'intermedio', 'avanzado', 'experto']);
+    expect(metodo.map((n: any) => n.cost)).toEqual([12, 22, 40, 80]);
+    expect(metodo.map((n: any) => n.durationWeeks)).toEqual([6, 12, 20, 34]);
+    expect(metodo.map((n: any) => n.effects[0].magnitude)).toEqual([0.5, 0.7, 0.85, 0.92]);
+    expect(T.nodes['entradas.metodo.direccion'].requires.all).toEqual(['entradas.metodo.planificacion']);
+    expect(T.nodes['entradas.metodo.direccion'].requires.any).toEqual([
+      'entradas.posicional.zaguero', 'entradas.agresivo.duelo', 'entradas.anticipacion.maestro',
+    ]);
+
+    for (const bid of ['entradas.posicional', 'entradas.agresivo', 'entradas.anticipacion']) {
+      const cadena = T.branches[bid].nodes.map((nid: string) => T.nodes[nid]);
+      expect(cadena.map((n: any) => n.tier)).toEqual(['fundamentos', 'intermedio', 'avanzado']);
+      expect(cadena.map((n: any) => n.cost)).toEqual([12, 22, 40]);
+      expect(cadena.map((n: any) => n.durationWeeks)).toEqual([6, 12, 20]);
+      expect(cadena.map((n: any) => n.effects[0].magnitude)).toEqual([0.5, 0.7, 0.85]);
+      expect(cadena[0].requires.all).toEqual([]);
+      expect(cadena[1].requires.all).toEqual([cadena[0].id]);
+      expect(cadena[2].requires.all).toEqual([cadena[1].id]);
+    }
+  });
+
+  it('efectos: cuatro claves distintas por perfil real, mismo consumidor y familia de techo compartido', () => {
+    const T = window.STAFFTREE;
+    const esperado: Record<string, [string, string]> = {
+      entradas_metodo: ['entrenamiento', 'entradas.metodo'],
+      entradas_posicional: ['tactica', 'entradas.posicional'],
+      entradas_agresivo: ['tecnica', 'entradas.agresivo'],
+      entradas_anticipacion: ['vision', 'entradas.anticipacion'],
+    };
+    for (const [fx, [attr, branch]] of Object.entries(esperado)) {
+      expect(T.FX_ATTR[fx], fx).toBe(attr);
+      expect(T.CONSUMER_OF_FX[fx], fx).toBe('trainWeek');
+      expect(T.CAPGROUP_OF_FX[fx], fx).toBe('tecnicos-entreno');
+      for (const nid of T.branches[branch].nodes) {
+        const n = T.nodes[nid];
+        expect(n.effects, nid).toHaveLength(1);
+        expect(n.effects[0].key, nid).toBe(fx);
+        expect(n.effects[0].consumer, nid).toBe('trainWeek');
+        expect(n.effects[0].capGroup, nid).toBe('tecnicos-entreno');
+        expect(n.effects[0].scaling, nid).toBe('quality');
+        expect(n.effects[0].scalingAttr, nid).toBe(attr);
+      }
+    }
+    // las especies NO son tres renombres: cada ancla alimenta su clave y
+    // escala sobre la característica de su oficio, sin fusión effect-neutral
+    const anclas: Record<string, [string, string]> = {
+      posicional: ['entradas_posicional', 'tactica'],
+      agresivo: ['entradas_agresivo', 'tecnica'],
+      anticipacion: ['entradas_anticipacion', 'vision'],
+    };
+    for (const [spec, [fx, attr]] of Object.entries(anclas)) {
+      const id = `legacy.entrenador_entradas.${spec}`;
+      expect(T.legacyMap[`entrenador_entradas.${spec}`], spec).toBe(id);
+      const n = T.nodes[id];
+      expect(n.legacy).toBe(true);
+      expect(n.effects[0].key).toBe(fx);
+      expect(n.effects[0].magnitude).toBe(1);
+      expect(n.effects[0].scaling).toBe('legacyAttr');
+      expect(n.effects[0].scalingAttr).toBe(attr);
+      expect(T.nodeMigrations[id], `${id} no es una fusión`).toBeUndefined();
+    }
+  });
+
+  it('anti-apilamiento interno: la misma clave compone por máximo y la profundidad no se suma consigo misma', () => {
+    const emp: any = {
+      attrs: { tactica: { v: 80, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['entradas.posicional.marcaje', 'entradas.posicional.coberturas'],
+    };
+    const fx = window.STAFF.effectsOf({ entrenador_entradas: emp });
+    const scale = Math.min(1, 0.45 + 0.4 * 0.8 + 0.15 * 0.8);
+    const esperado = Math.round(0.7 * scale * 100) / 100;
+    expect(fx.entradas_posicional).toBeCloseTo(esperado, 10);
+    const traza = window.STAFF.effectsTrace({ entrenador_entradas: emp }).entradas_posicional;
+    expect(traza).toHaveLength(2);
+    expect(fx.entradas_posicional).toBeCloseTo(traza[0].contribution, 10);
+    expect(fx.entradas_posicional).toBeLessThan(traza[0].contribution + traza[1].contribution);
+  });
+
+  it('motor: la cadena se investiga en orden y la dirección experta exige también una especialización completada', () => {
+    const emp: any = { attrs: {}, knowledge: [] };
+    expect(window.STAFF.stateOf(emp, 'entradas.metodo.temporizacion')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'entradas.metodo.sesiones')).toBe('blocked');
+    expect(window.STAFF.stateOf(emp, 'entradas.posicional.marcaje')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'entradas.posicional.coberturas')).toBe('blocked');
+    emp.knowledge = ['entradas.metodo.temporizacion'];
+    expect(window.STAFF.stateOf(emp, 'entradas.metodo.sesiones')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'entradas.metodo.planificacion')).toBe('blocked');
+    emp.knowledge.push('entradas.metodo.sesiones', 'entradas.metodo.planificacion');
+    // all cumplido pero any no: la dirección de la escuela no se abre sin
+    // una de las tres especializaciones reales completadas
+    expect(window.STAFF.stateOf(emp, 'entradas.metodo.direccion')).toBe('blocked');
+    emp.knowledge.push('entradas.posicional.zaguero');
+    expect(window.STAFF.stateOf(emp, 'entradas.metodo.direccion')).toBe('available');
+    // los compat del oficio nunca se ofrecen para investigar
+    expect(window.STAFF.canStart(emp, 'legacy.entrenador_entradas.posicional')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.entrenador_entradas.agresivo')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.entrenador_entradas.anticipacion')).not.toBeNull();
+  });
+});
+

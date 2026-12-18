@@ -5,7 +5,7 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F5.1, 2026-12-21):** F0
+**Estado de la línea (actualizado al cerrar F5.2, 2026-12-21):** F0
 (auditoría) completada. F1 cerrada (tandas 1-5), **F2 commiteada** (`a014325`),
 **F3 cerrada** (`ed5dd7c`/`551abc1`/`05ac069`/`9c78d78`/`10c89a5`/`2720162`/
 `477c38f`/`1697322`: todos los roles vivos con consumidor cableado tienen
@@ -15,8 +15,12 @@ su árbol real), **F4 CERRADA** (`e7b1441` esqueleto por pestañas,
 commiteado**: el entrenador de pase (F5.1) — el patrón de los entrenadores
 técnicos queda probado de punta a punta (alta vacante honesta, árbol real
 de 4 ramas, consumidor exacto en trainWeek con cap compartido medido,
-despido que apaga las cuatro claves). Siguen F5.2-F5.5 (los otros cuatro
-técnicos replicando el patrón), F5.6 psicólogo y F5.7 asistente. Nota histórica de F3.8: el director deportivo negocia el
+despido que apaga las cuatro claves) — **y F5.2 commiteada**: el entrenador
+de entradas replica el patrón íntegro sobre la categoría EN con su matriz
+de tres perfiles solapados medida al límite (zaga/columna/medio defensivo,
+el lateral como control negativo del duelo) y la deuda residual del cruce
+de verano saldada en el harness. Siguen F5.3-F5.5 (remate, regate y tiro
+replicando el patrón), F5.6 psicólogo y F5.7 asistente. Nota histórica de F3.8: el director deportivo negocia el
 precio de los fichajes con profundidad de mercado, el director financiero
 recorta el coste operativo de la estructura con su control económico, el
 responsable de instalaciones abarata las obras con la dirección de
@@ -1560,7 +1564,7 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   la secuencia explicada y la tabla nombra su coste total, nunca un
   atajo que esconda la indemnización.
 - **F5.1 EL ENTRENADOR DE PASE, primer técnico de demarcación** — commit
-  `pendiente` (el hash se anota al abrir la siguiente sesión). Primer
+  `918dd85`. Primer
   slice vertical de F5: UN solo puesto llevado de punta a punta para
   fijar el patrón que replican F5.2-F5.5. Lo construido:
   **(1) Alta honesta del puesto** (staffdef/staff/staffface): departamento
@@ -1675,8 +1679,128 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   documenta fuera); el asistente (F5.7 — doc 07). Ningún efecto sobre
   partidos: el técnico acelera el ENTRENAMIENTO, jamás toca la
   simulación — la decisión del doc 08 respetada.
-- **Sigue:** F5.2 — el segundo entrenador técnico replicando el patrón
-  de F5.1. Detalle en `.devin/next_prompt.txt`.
+- **F5.2 EL ENTRENADOR DE ENTRADAS, segundo técnico de demarcación** —
+  commit `pendiente` (el hash se anota al abrir la siguiente sesión).
+  Réplica íntegra del patrón de F5.1 sobre la categoría EN, con las
+  decisiones diferenciadas del doc 05 §9 verificadas antes de escribir
+  una línea: la REGLA DE ORO quedó medida — TRAIN_ATTR_CATS son
+  VE/RE/CA/PO/PA/AG/FE/EN/TI y TA/SL/CB/CO existen en ensureParams pero
+  NO son entrenables, así que «entradas» gobierna EN (la dimensión más
+  pesada de la zaga en TRAIN_W, 1.0; secundaria del medio, 0.6; marginal
+  en la delantera, 0.2) y los cuatro técnicos restantes tienen todos
+  categoría real (remate→FE, regate→AG, tiro→TI): ninguno queda fuera.
+  Se eligió entradas por ser el siguiente del doc y el de matriz más
+  rica. Lo construido:
+  **(1) Alta honesta del puesto** (staffdef/staff/staffface): departamento
+  B con jubilación a los 65, características del oficio
+  `tactica,tecnica,vision,entrenamiento` — el posicionamiento, la técnica
+  de la entrada, la lectura del juego y el método — y las tres especies
+  del doc 05 §9 con efecto DISTINTO por perfil de jugador: defensor
+  posicional (toda la zaga), defensor agresivo (centrales y pivotes) y
+  especialista en anticipación (pivotes y mediocentros). Nace vacante en
+  las partidas viejas sin migración y sin cursos. Salario base 32 en la
+  cuarta banda, escena de césped con chándal y lámina de campo propia
+  (tiro+remate: otro plumero de caras para no clonar al técnico de pase).
+  **(2) El árbol real** (stafftree, 13 nodos en 4 ramas): la rama general
+  del método (`entradas.metodo` — temporización/sesiones/planificación
+  con la experta `dirección` de capstone, doble condición medida en vivo)
+  y las tres ramas de especialización (`entradas.posicional` — marcaje,
+  coberturas y el zaguero completo —, `entradas.agresivo` — entrada
+  frontal, lateral y el dominio del duelo — y `entradas.anticipacion` —
+  anticipación, interceptación y el maestro). Las cuatro claves fx
+  (`entradas_metodo`/`entradas_posicional`/`entradas_agresivo`/
+  `entradas_anticipacion`) en FX_TO_ATTR, CONSUMER_OF_FX (las cuatro →
+  trainWeek) y la familia de cap `tecnicos-entreno` ya existente.
+  **(3) EL CONSUMIDOR en trainWeek** (league.js): misma composición
+  exacta que el técnico de pase — multiplicativo FUERA del cap compartido
+  del preparador y la cantera, coeficiente ×0.3 y cap min(fx,1). La
+  matriz de elegibilidad es la decisión de diseño documentada, leída del
+  motor con la demarcación fina de ORIGEN (p.pf directo con tolerancia
+  de alias CB/DFC, CDM/MCD, CM/MC — jamás positionPrimaryFine ni nada de
+  la línea posicional fina sin commitear):
+    · método: todo jugador de campo — los porteros fuera porque la
+      entrada no es oficio de portero (su uno contra uno pertenece al
+      entrenador de porteros y su peso EN es testimonial);
+    · posicional: TODA la zaga (grueso DEF) — contención, marcaje y
+      coberturas, el oficio universal de la línea con laterales y
+      carrileros incluidos;
+    · agresivo: centrales y pivotes finos — la entrada frontal/lateral y
+      el duelo físico viven en la columna; los laterales van mucho menos
+      al suelo y no reciben la sesión;
+    · anticipación: pivotes y mediocentros finos — la lectura y la
+      interceptación son oficio del medio defensivo; los centrales que
+      salen al corte ya rinden por las otras dos ramas, así que ninguna
+      pareja de especializaciones comparte matriz.
+  Los solapes son verdad futbolística deliberada (el central es zaguero
+  Y duelista; el pivote, duelista Y ladrón de líneas) y el cap compartido
+  los doma. Los delanteros no reciben especialización: si el míster les
+  pone a entrenar entradas les llega solo el método general, como a las
+  mediapuntas.
+  **(4) La medición exacta en vivo** (sección T nueva de
+  smoke-staff-tree, laboratorio de ocho perfiles — central CB, lateral
+  RB, pivote CDM, mediocentro CM, mediapunta CAM, delantero ST, portero
+  y control de categoría VE — con azar clavado y gramática recomputada
+  en Node): control sin fx acumulando la base; el ancla posicional al
+  techo da ratio ×1.300 exacto en central Y lateral con pivote y
+  mediocentro quietos en ×1.000 (la elegibilidad por grueso de zaga
+  medida); LA PRUEBA DEL CAP — método 0.5 + posicional 1.0 suman 1.5 en
+  los DEF y miden ×1.300 jamás ×1.45, con pivote y mediocentro llevando
+  solo el método a ×1.150 exactos; la matriz fina sin método ni
+  posicional — el LATERAL quieto en ×1.000 (control negativo del duelo:
+  no es columna), central ×1.150 por agresivo, mediocentro ×1.150 por
+  anticipación y EL PIVOTE componiendo agresivo+anticipación hasta el
+  borde exacto del cap (0.5+0.5=1.0 → ×1.300), mediapunta y delantero
+  quietos. Y el principio 4: el despido apaga las cuatro claves y el
+  trabajo de EN vuelve bit a bit al control en los seis perfiles.
+  **(5) i18n real**: 37 claves nuevas en los 7 idiomas (rol, las tres
+  especies con sus efectos, las 4 ramas, los 13 nodos con sus
+  descripciones) — «Táctica»/«Técnica»/«Visión»/«Entrenamiento»
+  reutilizadas por misma acepción exacta, inventariado en el harness.
+  **(6) DEUDA RESIDUAL SALDADA — el endurecimiento del cruce de verano:**
+  cruzarVeranoP verifica ahora post-clic que la temporada cruzó de verdad
+  (el contador de jornadas se reinicia), reintenta dos veces más por la
+  vía real si el clic no tuvo efecto y falla ruidoso con la evidencia en
+  el tercero — el catch vacío que tragaba el fallo y enmascaraba las
+  mediciones de calendario está muerto. La sección T lleva además su
+  propia guarda proactiva de calendario en la entrada (consume ~7
+  jornadas después de las ~7 de la S). Verificación verde a la primera
+  en esta sesión: el cruce endurecido se ejercitó de verdad en la sección
+  J (offseason bit a bit) sin necesidad de reintentos.
+  **VERIFICACIÓN:** `npm test` 145/145 (los 5 tests de catálogo nuevos:
+  alta vacante/estructura del árbol/claves y familia/anti-apilamiento/
+  fronteras de la experta); build verde; `smoke-empleados-grid.mjs` TODO
+  VERDE con 20 fichas (la rejilla escala sola); `smoke-staff.mjs` OK;
+  `smoke-staff-tree.mjs` OK entero (A–T); `smoke-i18n-staff.mjs` VERDE —
+  inventario 778 claves × 7 idiomas sin fallback ni huecos, recorrido
+  it/fr/de con la ficha del entrenador de entradas ejercitada de verdad
+  (rol, característica, efecto de la especialidad, rama y entrada del
+  método en el idioma de la pasada).
+  **CIRUGÍA del commit:** league.js es mixto — el consumidor
+  `entradasBoostOf` y la línea de multiplicación se indexaron con
+  `artifacts/f52_stage_league.py` (conservado) sobre HEAD exacto, con el
+  bloque extraído bit a bit del working tree verificado, barrido
+  anti-mezcla vacío y la línea de trabajo confirmada idéntica a lo
+  medido; el trabajo ajeno del entrenamiento posicional fino sigue sin
+  indexarse. `smoke-staff-tree.mjs` también es mixto: la versión staged
+  es el working tree con el hunk ajeno de `abrirTacticasP` (la migración
+  de la pizarra al shadow-DOM del trasplante) revertido al estado de HEAD
+  — `artifacts/f52_stage_tree.py`, diff staged-vs-HEAD exactamente de 2
+  hunks (cruce endurecido + sección T); la verificación verde corrió con
+  la versión del working tree contra el motor del working tree. Staging
+  normal de staffdef/staff/staffface/stafftree/i18n (hunks propios
+  puros), los tests, smoke-i18n-staff.mjs y este documento.
+  `smoke-staff.mjs` sigue fuera: su único hunk es ajeno (migración
+  alipro del shadow-DOM).
+  **Quedó fuera y por qué:** los otros tres técnicos (remate, regate y
+  tiro) — replican este patrón en F5.3-F5.5 con sus matrices propias del
+  doc 05 §10-§12; el psicólogo (F5.6 — leer antes cómo vive la moral en
+  el motor; sin consumidor real se documenta fuera); el asistente (F5.7
+  — doc 07). Ningún efecto sobre partidos: el técnico acelera el
+  ENTRENAMIENTO, jamás toca la simulación — la decisión del doc 08
+  respetada.
+- **Sigue:** F5.3 — el tercer entrenador técnico replicando el patrón
+  (remate, regate o tiro — decidir tras leer la matriz de cada uno).
+  Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

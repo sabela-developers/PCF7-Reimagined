@@ -71,6 +71,10 @@
     preparador: ['forma'],
     porteros: ['porteros'],
     entrenador_pase: ['pase'],
+    /* F5.2: el técnico defensivo retrata con las láminas de campo de tiro
+       y remate — mismo banquillo de entrenamiento, otro plumero de caras
+       para no clonar al técnico de pase. */
+    entrenador_entradas: ['tiro', 'remate'],
     ojeador: ['ojeador'], oj_nacional: ['ojeador'], oj_internacional: ['ojeador'],
     oj_juvenil: ['ojeador'], analista_mercado: ['ojeador'],
     cantera: ['juveniles'], coord_inferiores: ['juveniles'], entrenador_juvenil: ['juveniles'],
