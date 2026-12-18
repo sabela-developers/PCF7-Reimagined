@@ -1394,9 +1394,9 @@ PCF.league = (() => {
          progresa ~6 veces más rápido que un treintañero);
        · metodología de cargas del preparador físico: desde F3.7 el ritmo
          lo gobierna su conocimiento investigado (fisico_equilibrado), nunca
-         su nivel profesional; sigue siendo el único empleado que gobierna
-         el entrenamiento en este modelo (no hay un técnico por categoría
-         como en el PCF7 original — decisión documentada en el relevo);
+         su nivel profesional; desde F5.1 los técnicos de demarcación entran
+         por categoría — el primero es el entrenador de pase sobre PA, cada
+         uno gobierna SOLO la suya y jamás las cinco a la vez;
        · valor actual del atributo: pulir lo que ya es excelso cuesta mucho
          más (×0.8 desde 80, ×0.6 desde 85, ×0.4 desde 90; techo 97).
      La media NO es un param más: sube +1 por cada 3 puntos de mejora
@@ -1585,7 +1585,9 @@ PCF.league = (() => {
 
   /* Ciclo semanal de trabajo: se ejecuta una vez por jornada de liga. El
      ritmo base son 12 puntos por semana (100 puntos = +1 de atributo),
-     modulado por edad, preparador y lo alto que ya esté el atributo. */
+     modulado por edad, la metodología investigada del preparador, la
+     especialización técnica investigada por categoría y lo alto que ya
+     esté el atributo. */
   function trainWeek() {
     if (window.STAFF && S.staff2) Object.values(S.staff2).forEach(e => {
       if (!e) return;
@@ -1593,11 +1595,13 @@ PCF.league = (() => {
       researchWeekFor(e);
     });
     if (!S.training) return;
-    /* Empleados F3.1: el entrenador de porteros acelera el entrenamiento de
-       los porteros (sus cuatro specs son sabores del mismo oficio — manda la
-       más fuerte) y el coordinador de inferiores suma en la progresión de
-       los menores de 21 junto al director de cantera (trabajo distinto,
-       efecto aditivo acotado; cada bonificación muere con su empleado). */
+    /* Empleados F3.1/F5.1: el entrenador de porteros acelera el
+       entrenamiento de los porteros (manda la clave unificada de su método),
+       el entrenador de pase acelera SOLO la categoría PA de los jugadores
+       de campo según el perfil trabajado por su árbol, y el coordinador de
+       inferiores suma en la progresión de los menores de 21 junto al
+       director de cantera (trabajo distinto, efecto aditivo acotado; cada
+       bonificación muere con su empleado). */
     const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
     /* Empleados F3.7 — el ritmo de entrenamiento ya no cuelga del NIVEL del
        preparador (puente de nivel muerto, matriz C-ANX/discrepancia §D-14):
@@ -1661,6 +1665,41 @@ PCF.league = (() => {
        su especie siempre prometió — documentado en la matriz C-ANX. */
     const prepDimFxOf = attr => attr === 'VE' ? (fxm.velocidad_plus || 0) : attr === 'FE' ? (fxm.fuerza_plus || 0) : 0;
     const prepDimBoost = attr => 1 + Math.min(prepDimFxOf(attr), 1) * 0.2;
+    /* Empleados F5.1 — el entrenador de pase, primer técnico de demarcación.
+       Gobierna SOLO la categoría PA de los jugadores de campo: los porteros
+       quedan fuera porque su formación del pase ya pertenece a la rama de
+       juego con los pies del entrenador de porteros (no se solapan oficios).
+       El método general suma con la especialización elegible del jugador
+       porque son trabajos distintos del mismo técnico — cobertura y
+       profundidad — pero el conjunto queda capado en 1 antes del
+       coeficiente ×0.3 (tope compartido documentado de la familia
+       tecnicos-entreno). La misma clave ya compone por máximo en effectsOf.
+       Perfiles reales leídos del motor, nunca inventados:
+         · circulación: todos los centrocampistas;
+         · distribución: defensas y pivotes (la salida larga nace ahí);
+         · vertical: delanteros y mediapuntas (la distribución de ataque).
+       Las ramas pueden solapar en pivote/mediapunta a propósito; el cap
+       compartido impide que ese solape sea un exploit. La composición con
+       preparador y cantera es multiplicativa FUERA del cap, exactamente
+       como prepDimBoost: son trabajos distintos (cargas/formación general
+       contra técnica específica). Y dos técnicos de categorías distintas
+       jamás podrán apilarse sobre el mismo trabajo porque un jugador
+       entrena UNA sola categoría por semana — el cap compartido de la
+       familia queda así garantizado estructuralmente para F5.2-F5.5.
+       La demarcación fina se lee de p.pf directamente: en el motor de hoy
+       es la demarcación de origen del jugador y jamás se reescribe (la
+       reconversión posicional solo cambia la gruesa p.pos). Jugadores sin
+       evidencia fina no tienen pf — lectura honesta: solo cuenta la gruesa. */
+    const paseMetodoFx = fxm.pase_metodo || 0;
+    const paseBoostOf = (p, attr) => {
+      if (attr !== 'PA' || !p || p.pos === 'POR') return 1;
+      const fine = String(p.pf || '').toUpperCase();
+      let fx = paseMetodoFx;
+      if (p.pos === 'MED') fx += fxm.pase_circulacion || 0;
+      if (p.pos === 'DEF' || fine === 'CDM' || fine === 'MCD') fx += fxm.pase_distribucion || 0;
+      if (p.pos === 'DEL' || fine === 'CAM' || fine === 'MP') fx += fxm.pase_vertical || 0;
+      return 1 + Math.min(fx, 1) * 0.3;
+    };
     Object.keys(S.positionTraining || {}).forEach(id => {
       const item = S.positionTraining[id];
       const p = player(id);
@@ -1704,7 +1743,7 @@ PCF.league = (() => {
          antes (el máximo legado nunca llega al tope: ≤0.99). */
       const porteroEspFx = p.pos === 'POR' ? (attr === 'PO' ? (fxm.portero_po || 0) : attr === 'PA' ? (fxm.portero_pies || 0) : 0) : 0;
       const porteroBoost = p.pos === 'POR' ? 1 + Math.min(porteroMetodoFx + porteroEspFx, 1.2) * 0.35 : 1;
-      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoostAttr(attr) : 1) * porteroBoost * prepDimBoost(attr) * rand(0.8, 1.2);
+      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoostAttr(attr) : 1) * porteroBoost * prepDimBoost(attr) * paseBoostOf(p, attr) * rand(0.8, 1.2);
       if (tr.pts < 100) return;
       tr.pts -= 100;
       prm[attr] = clamp(cur + 1, 1, 97);

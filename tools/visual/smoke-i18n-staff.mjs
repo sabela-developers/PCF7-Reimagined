@@ -158,6 +158,14 @@
    «Experiencia», «Profesionalidad», «Jubilación prevista» y «Sueldo»
    ya estaban inventariadas por las confirmaciones y las pestañas — el
    comparador las reutiliza por misma acepción exacta y no se duplican.
+   EXTENDIDO F5.1 (2026-12-21): el lote suma las 37 claves del primer
+   técnico de demarcación (inventario 704→741): rol, característica Visión,
+   dos especies nuevas —«Organizador» reutiliza la fila por misma acepción—,
+   tres descripciones de efecto por perfil real y el árbol completo (4 ramas,
+   13 nodos con sus descripciones). El recorrido contrata al entrenador de
+   pase con especie organizador y attr deterministas: su ficha ejercita rol,
+   característica, efecto de la especialidad, rama y entrada del método en
+   el idioma de la pasada.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -758,6 +766,46 @@ const LOTE = [
   'Conocimientos que faltan', 'Coste total del cambio', 'a los {age} años',
   'Fichar a un candidato exige despedir antes al titular del puesto (indemnización de {n} hoy): el coste total del cambio suma esa indemnización y la firma, y lo aprendido por el titular no se transfiere al sustituto.',
   'El encaje con el club y las sinergias con la plantilla técnica no existen hoy como mecánica: la comparación se decide en las dimensiones visibles.',
+  // ----- Empleados F5.1: el entrenador de pase (37 claves) -----
+  // («Organizador», «Técnica», «Táctica» y «Entrenamiento» reutilizan filas
+  // ya inventariadas por misma acepción exacta — no se duplican)
+  'Entrenador de pase',
+  'Visión',
+  'Pasador vertical',
+  'Distribuidor largo',
+  'Los centrocampistas mejoran más rápido su pase.',
+  'Los mediapuntas y los delanteros mejoran más rápido su pase.',
+  'Los defensas y los pivotes mejoran más rápido su pase.',
+  'Método de enseñanza del pase',
+  'Circulación y juego asociativo',
+  'Salida y distribución',
+  'Visión y pase vertical',
+  'Pase corto',
+  'Sesiones específicas de pase',
+  'Planificación de la escuela de pase',
+  'Dirección de la escuela de pase',
+  'Primer toque y recepción',
+  'Pase bajo presión',
+  'Organizador de la circulación',
+  'Seguridad en salida',
+  'Pase largo y cambio de orientación',
+  'Distribuidor largo desde atrás',
+  'Visión y selección de pase',
+  'Pase en profundidad y vertical',
+  'Distribución creativa',
+  'El toque corto se repite con corrección técnica: los jugadores de campo mejoran más rápido su pase.',
+  'El pase se trabaja a diario separado por perfiles: los jugadores de campo mejoran mucho más rápido su pase.',
+  'La enseñanza del pase se planifica como una línea propia del club: el entrenamiento del pase rinde al máximo.',
+  'La escuela de pase del club se convierte en referencia: el entrenamiento del pase de los jugadores de campo roza su techo.',
+  'Recepción orientada y primer toque limpio: los centrocampistas mejoran más rápido su pase.',
+  'El balón sale limpio con el rival encima: los centrocampistas mejoran mucho más rápido su pase.',
+  'Ritmo, circulación y combinaciones se coordinan como un sistema: los centrocampistas rozan el máximo rendimiento en el entrenamiento del pase.',
+  'La salida del balón se construye sin regalarla: los defensas y los pivotes mejoran más rápido su pase.',
+  'El pase largo y el cambio de orientación se entrenan con criterio: los defensas y los pivotes mejoran mucho más rápido su pase.',
+  'La distribución desde atrás se convierte en oficio: los defensas y los pivotes rozan el máximo rendimiento en el entrenamiento del pase.',
+  'La visión y la selección del mejor pase se entrenan con método: los mediapuntas y los delanteros mejoran más rápido su pase.',
+  'El pase en profundidad y el vertical entre líneas se repiten con lectura: los mediapuntas y los delanteros mejoran mucho más rápido su pase.',
+  'La distribución creativa se convierte en oficio: los mediapuntas y los delanteros rozan el máximo rendimiento en el entrenamiento del pase.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -980,6 +1028,22 @@ await page.evaluate(() => {
   if (emp && emp.attrs.debilidades) emp.attrs.debilidades.v = 99;
 });
 
+/* F5.1: el entrenador de pase contratado con especie y attr deterministas —
+   su ficha ejercita el rol, la característica Visión que estrena el puesto,
+   el efecto real de la especie organizador y el árbol técnico traducido.
+   La cirugía fija también el ancla coherente de su especie: la identidad y
+   el conocimiento de origen cuentan el mismo profesional. */
+await page.evaluate(() => {
+  PCF.league.hireStaff('entrenador_pase', 0);
+  const emp = PCF.league.state.staff2.entrenador_pase;
+  if (emp) {
+    emp.spec = 'organizador';
+    emp.knowledge = ['legacy.entrenador_pase.organizador'];
+    if (emp.attrs.tecnica) emp.attrs.tecnica.v = 99;
+    if (emp.attrs.vision) emp.attrs.vision.v = 92;
+  }
+});
+
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
 const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
 
@@ -1156,6 +1220,10 @@ const FRAG = {
     tabComparacion: 'Confronto', cmpFaltan: 'Conoscenze mancanti', cmpHonesta: 'dimensioni visibili',
     cmpMercado: 'Confronta con il mercato', cmpEnPuesto: 'In carica',
     cmpCosteTotal: 'Costo totale del cambio', cmpNoTransfiere: 'non si trasferisce al sostituto',
+    pase: 'Allenatore del passaggio', paseAttr: 'Visione',
+    paseSpec: 'centrocampisti migliorano più in fretta il loro passaggio',
+    paseRama: 'Circolazione e gioco associativo', paseNode: 'Passaggio corto',
+    paseDesc: 'giocatori di campo migliorano più in fretta',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -1198,6 +1266,10 @@ const FRAG = {
     tabComparacion: 'Comparaison', cmpFaltan: 'Connaissances manquantes', cmpHonesta: 'dimensions visibles',
     cmpMercado: 'Comparer avec le marché', cmpEnPuesto: 'En poste',
     cmpCosteTotal: 'Coût total du changement', cmpNoTransfiere: 'ne se transfère pas au remplaçant',
+    pase: 'Entraîneur de la passe', paseAttr: 'Vision',
+    paseSpec: 'milieux améliorent plus vite leur passe',
+    paseRama: 'Circulation et jeu associatif', paseNode: 'Passe courte',
+    paseDesc: 'joueurs de champ améliorent plus vite leur passe',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -1240,6 +1312,10 @@ const FRAG = {
     tabComparacion: 'Vergleich', cmpFaltan: 'Fehlende Kenntnisse', cmpHonesta: 'sichtbaren Dimensionen',
     cmpMercado: 'Mit dem Markt vergleichen', cmpEnPuesto: 'Im Amt',
     cmpCosteTotal: 'Gesamtkosten des Wechsels', cmpNoTransfiere: 'geht nicht auf den Nachfolger über',
+    pase: 'Passtrainer', paseAttr: 'Übersicht',
+    paseSpec: 'Mittelfeldspieler verbessern ihren Pass schneller',
+    paseRama: 'Zirkulation und Kombinationsspiel', paseNode: 'Kurzpass',
+    paseDesc: 'Feldspieler verbessern ihren Pass schneller',
   },
 };
 
@@ -1407,6 +1483,15 @@ for (const lang of ['it', 'fr', 'de']) {
     [frag.nodoPor, 'el nodo del método'], [frag.descPor, 'la descripción del nodo'],
     [frag.nodoPorCons, 'el nodo de consistencia'],
   ], 'porteros');
+  /* F5.1: la ficha del entrenador de pase ejercita rol, característica nueva,
+     efecto de la especie por perfil real y árbol técnico — rama y entrada del
+     método con su descripción en el idioma de la pasada */
+  await enFicha('entrenador_pase', [
+    [frag.pase, 'el rol'], [frag.paseAttr, 'la característica Visión'],
+    [frag.paseSpec, 'el efecto de la especialidad'],
+    [frag.paseRama, 'la rama de circulación'], [frag.paseNode, 'el nodo del método'],
+    [frag.paseDesc, 'la descripción del nodo'],
+  ], 'entrenador-pase');
   /* scouting nacional / internacional / juvenil: característica, nombre y
      efecto de la especialidad en cada ficha contratada */
   await enFicha('oj_nacional', [

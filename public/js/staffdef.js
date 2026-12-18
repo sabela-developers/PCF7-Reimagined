@@ -148,6 +148,18 @@
         ['colocacion', 'Colocación', 'por_colocacion', 'Los porteros del club entrenan más rápido con su método, forjado en la colocación y la anticipación.'],
         ['pies', 'Juego con los pies', 'por_pies', 'Los porteros del club entrenan más rápido con su método, forjado en el juego con los pies.']
       ]),
+    /* F5.1: el primer entrenador técnico de la hornada F5. Las tres
+       especies son las del doc 05 §8 y cada una nace con un efecto DISTINTO
+       por perfil de jugador — nunca tres renombres del mismo multiplicador:
+       el organizador trabaja la circulación de los centrocampistas, el
+       distribuidor largo la salida de defensas y pivotes y el pasador
+       vertical la distribución de mediapuntas y delanteros. La rama general
+       del método se investiga después en el árbol. */
+    entrenador_pase: rol('B', 'Entrenador de pase', 65, 'tecnica,vision,entrenamiento,tactica', [
+        ['organizador', 'Organizador', 'pase_circulacion', 'Los centrocampistas mejoran más rápido su pase.'],
+        ['pasador_vertical', 'Pasador vertical', 'pase_vertical', 'Los mediapuntas y los delanteros mejoran más rápido su pase.'],
+        ['distribuidor_largo', 'Distribuidor largo', 'pase_distribucion', 'Los defensas y los pivotes mejoran más rápido su pase.']
+      ]),
     analista: rol('B', 'Analista táctico', 68, 'analisis_partidos,debilidades,interpretacion,informes', [
         ['rivales', 'Analista de rivales', 'debilidades_rival', 'Descubre debilidades del adversario: el informe del próximo rival es más fiable.']
         /* propio/estrategico fuera esta hornada (documentado en EMPLEADOS-PLAN §F3):
@@ -347,6 +359,13 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
      dos attrs que ningún curso trabajaba: proyeccion y habilidades. */
   ROLES.oj_juvenil.open = 1;
   ROLES.oj_juvenil.courses = ['deteccion_talento', 'evaluacion_promesas', 'scouting_juvenil'];
+
+  /* Hornada F5.1 (2026-12-21): el entrenador de pase pasa a ser CONTRATABLE
+     como primer técnico de demarcación. Nace vacante en las partidas viejas
+     — el puesto no existía y nadie lo ocupaba: alta honesta sin migración.
+     Cursos: ninguno — el sistema de cursos murió en F1.2 y un rol que nace
+     en era árbol no tiene activos legados que compensar. */
+  ROLES.entrenador_pase.open = 1;
 
   /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
   function rol(dept, name, retire, attrsCsv, specTuples) {

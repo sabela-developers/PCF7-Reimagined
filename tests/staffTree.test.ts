@@ -1526,3 +1526,151 @@ describe('F3.8 — los árboles reales de dirección deportiva, economía, insta
     expect(window.STAFF.canStart(emp, 'legacy.analista.rivales')).not.toBeNull();
   });
 });
+
+describe('F5.1 — el entrenador de pase, primer técnico de demarcación', () => {
+  it('alta honesta: rol open fuera del núcleo, vacante en saves viejos y candidatos que nacen con el ancla de su especie', () => {
+    const def = window.STAFFDEF.ROLES.entrenador_pase;
+    expect(def).toBeTruthy();
+    expect(def.open).toBe(1);
+    expect(def.dept).toBe('B');
+    expect(def.attrs).toEqual(['tecnica', 'vision', 'entrenamiento', 'tactica']);
+    expect(Object.keys(def.specs)).toEqual(['organizador', 'pasador_vertical', 'distribuidor_largo']);
+    // fuera del núcleo estructural: no nace ocupado en el arranque ni en un
+    // save viejo — el puesto no existía y el alta honesta es la bolsa
+    expect(window.STAFFDEF.GAME_ROLES).not.toContain('entrenador_pase');
+    const S: any = {};
+    window.STAFF.migrateOrInit(S, 80);
+    expect(S.staff2.entrenador_pase).toBeUndefined();
+    // el mercado sí lo genera: tres candidatos y cada uno conoce el ancla
+    // compat de la especie con la que nace (su efecto de origen, no un regalo)
+    const market = window.STAFF.genMarket('entrenador_pase');
+    expect(market).toHaveLength(3);
+    for (const emp of market) {
+      expect(Object.keys(def.specs)).toContain(emp.spec);
+      expect(emp.knowledge).toEqual([`legacy.entrenador_pase.${emp.spec}`]);
+      expect(emp.salary).toBeGreaterThan(0);
+    }
+  });
+
+  it('estructura: cuatro ramas propias con la gramática de la línea y el experto del método detrás de una especialización', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.entrenador_pase.branches).toEqual(['pase.metodo', 'pase.circulacion', 'pase.salida', 'pase.vertical']);
+    for (const bid of T.roles.entrenador_pase.branches) {
+      expect(T.branches[bid].roles).toEqual(['entrenador_pase']);
+    }
+    expect(T.branches['pase.metodo'].nodes).toEqual([
+      'pase.metodo.corto', 'pase.metodo.sesiones', 'pase.metodo.planificacion', 'pase.metodo.direccion',
+    ]);
+    expect(T.branches['pase.circulacion'].nodes).toEqual([
+      'pase.circulacion.recepcion', 'pase.circulacion.presion', 'pase.circulacion.organizador',
+    ]);
+    expect(T.branches['pase.salida'].nodes).toEqual([
+      'pase.salida.seguridad', 'pase.salida.largo', 'pase.salida.distribuidor',
+    ]);
+    expect(T.branches['pase.vertical'].nodes).toEqual([
+      'pase.vertical.vision', 'pase.vertical.profundidad', 'pase.vertical.creativa',
+    ]);
+    expect(window.STAFF.nodesForRole('entrenador_pase')).toHaveLength(13);
+
+    const metodo = T.branches['pase.metodo'].nodes.map((nid: string) => T.nodes[nid]);
+    expect(metodo.map((n: any) => n.tier)).toEqual(['fundamentos', 'intermedio', 'avanzado', 'experto']);
+    expect(metodo.map((n: any) => n.cost)).toEqual([12, 22, 40, 80]);
+    expect(metodo.map((n: any) => n.durationWeeks)).toEqual([6, 12, 20, 34]);
+    expect(metodo.map((n: any) => n.effects[0].magnitude)).toEqual([0.5, 0.7, 0.85, 0.92]);
+    expect(T.nodes['pase.metodo.direccion'].requires.all).toEqual(['pase.metodo.planificacion']);
+    expect(T.nodes['pase.metodo.direccion'].requires.any).toEqual([
+      'pase.circulacion.organizador', 'pase.salida.distribuidor', 'pase.vertical.creativa',
+    ]);
+
+    for (const bid of ['pase.circulacion', 'pase.salida', 'pase.vertical']) {
+      const cadena = T.branches[bid].nodes.map((nid: string) => T.nodes[nid]);
+      expect(cadena.map((n: any) => n.tier)).toEqual(['fundamentos', 'intermedio', 'avanzado']);
+      expect(cadena.map((n: any) => n.cost)).toEqual([12, 22, 40]);
+      expect(cadena.map((n: any) => n.durationWeeks)).toEqual([6, 12, 20]);
+      expect(cadena.map((n: any) => n.effects[0].magnitude)).toEqual([0.5, 0.7, 0.85]);
+      expect(cadena[0].requires.all).toEqual([]);
+      expect(cadena[1].requires.all).toEqual([cadena[0].id]);
+      expect(cadena[2].requires.all).toEqual([cadena[1].id]);
+    }
+  });
+
+  it('efectos: cuatro claves distintas por perfil real, mismo consumidor y familia de techo compartido', () => {
+    const T = window.STAFFTREE;
+    const esperado: Record<string, [string, string]> = {
+      pase_metodo: ['entrenamiento', 'pase.metodo'],
+      pase_circulacion: ['tecnica', 'pase.circulacion'],
+      pase_distribucion: ['tactica', 'pase.salida'],
+      pase_vertical: ['vision', 'pase.vertical'],
+    };
+    for (const [fx, [attr, branch]] of Object.entries(esperado)) {
+      expect(T.FX_ATTR[fx], fx).toBe(attr);
+      expect(T.CONSUMER_OF_FX[fx], fx).toBe('trainWeek');
+      expect(T.CAPGROUP_OF_FX[fx], fx).toBe('tecnicos-entreno');
+      for (const nid of T.branches[branch].nodes) {
+        const n = T.nodes[nid];
+        expect(n.effects, nid).toHaveLength(1);
+        expect(n.effects[0].key, nid).toBe(fx);
+        expect(n.effects[0].consumer, nid).toBe('trainWeek');
+        expect(n.effects[0].capGroup, nid).toBe('tecnicos-entreno');
+        expect(n.effects[0].scaling, nid).toBe('quality');
+        expect(n.effects[0].scalingAttr, nid).toBe(attr);
+      }
+    }
+    // las especies NO son tres renombres: cada ancla alimenta su clave y
+    // escala sobre la característica de su oficio, sin fusión effect-neutral
+    const anclas: Record<string, [string, string]> = {
+      organizador: ['pase_circulacion', 'tecnica'],
+      pasador_vertical: ['pase_vertical', 'vision'],
+      distribuidor_largo: ['pase_distribucion', 'tactica'],
+    };
+    for (const [spec, [fx, attr]] of Object.entries(anclas)) {
+      const id = `legacy.entrenador_pase.${spec}`;
+      expect(T.legacyMap[`entrenador_pase.${spec}`], spec).toBe(id);
+      const n = T.nodes[id];
+      expect(n.legacy).toBe(true);
+      expect(n.effects[0].key).toBe(fx);
+      expect(n.effects[0].magnitude).toBe(1);
+      expect(n.effects[0].scaling).toBe('legacyAttr');
+      expect(n.effects[0].scalingAttr).toBe(attr);
+      expect(T.nodeMigrations[id], `${id} no es una fusión`).toBeUndefined();
+    }
+  });
+
+  it('anti-apilamiento interno: la misma clave compone por máximo y la profundidad no se suma consigo misma', () => {
+    const emp: any = {
+      attrs: { tecnica: { v: 80, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['pase.circulacion.recepcion', 'pase.circulacion.presion'],
+    };
+    const fx = window.STAFF.effectsOf({ entrenador_pase: emp });
+    const scale = Math.min(1, 0.45 + 0.4 * 0.8 + 0.15 * 0.8);
+    const esperado = Math.round(0.7 * scale * 100) / 100;
+    expect(fx.pase_circulacion).toBeCloseTo(esperado, 10);
+    const traza = window.STAFF.effectsTrace({ entrenador_pase: emp }).pase_circulacion;
+    expect(traza).toHaveLength(2);
+    expect(fx.pase_circulacion).toBeCloseTo(traza[0].contribution, 10);
+    expect(fx.pase_circulacion).toBeLessThan(traza[0].contribution + traza[1].contribution);
+  });
+
+  it('motor: la cadena se investiga en orden y la dirección experta exige también una especialización completada', () => {
+    const emp: any = { attrs: {}, knowledge: [] };
+    expect(window.STAFF.stateOf(emp, 'pase.metodo.corto')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'pase.metodo.sesiones')).toBe('blocked');
+    expect(window.STAFF.stateOf(emp, 'pase.circulacion.recepcion')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'pase.circulacion.presion')).toBe('blocked');
+    emp.knowledge = ['pase.metodo.corto'];
+    expect(window.STAFF.stateOf(emp, 'pase.metodo.sesiones')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'pase.metodo.planificacion')).toBe('blocked');
+    emp.knowledge.push('pase.metodo.sesiones', 'pase.metodo.planificacion');
+    // all cumplido pero any no: la dirección de la escuela no se abre sin
+    // una de las tres especializaciones reales completadas
+    expect(window.STAFF.stateOf(emp, 'pase.metodo.direccion')).toBe('blocked');
+    emp.knowledge.push('pase.circulacion.organizador');
+    expect(window.STAFF.stateOf(emp, 'pase.metodo.direccion')).toBe('available');
+    // los compat del oficio nunca se ofrecen para investigar
+    expect(window.STAFF.canStart(emp, 'legacy.entrenador_pase.organizador')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.entrenador_pase.pasador_vertical')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.entrenador_pase.distribuidor_largo')).not.toBeNull();
+  });
+});
+

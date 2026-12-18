@@ -72,6 +72,12 @@
     juvenil_metodo: 'desarrollo', coord_estructura: 'organizacion',
     juvenil_tecnica: 'tecnica', juvenil_fisica: 'desarrollo',
     adaptacion_posicional: 'tactica',
+    /* F5.1 — la familia del primer entrenador técnico: el método general
+       del pase y sus tres especializaciones por perfil de jugador. Cada
+       clave alimenta la característica del oficio que la trabaja — la misma
+       que elige la especie de nacimiento del profesional */
+    pase_metodo: 'entrenamiento', pase_circulacion: 'tecnica',
+    pase_distribucion: 'tactica', pase_vertical: 'vision',
     /* F3.6 — la familia del asesor del segundo entrenador: la profundidad
        investigada en cada área del catálogo táctico y en la inteligencia
        táctica transversal. Su consumidor es la derivación documentada del
@@ -119,6 +125,10 @@
     juvenil_metodo: 'promote',
     juvenil_tecnica: 'trainWeek', juvenil_fisica: 'trainWeek',
     adaptacion_posicional: 'trainWeek',
+    /* F5.1 — el consumidor directo del entrenador de pase es trainWeek:
+       la categoría PA existe desde siempre y alimenta la media vía TRAIN_W */
+    pase_metodo: 'trainWeek', pase_circulacion: 'trainWeek',
+    pase_distribucion: 'trainWeek', pase_vertical: 'trainWeek',
     fisio_rapida: 'scopedRecovery', fisio_muscular: 'scopedRecovery',
     fisio_articular: 'scopedRecovery', fisio_avanzada: 'scopedRecovery',
     graves_menores: 'scopedRecovery', articular_plus: 'scopedRecovery',
@@ -182,6 +192,12 @@
     'juvenil-debut', 'recuperacion', 'economia-gastos', 'obras', 'renovaciones-sueldo',
     'prevencion-general', 'prevencion-familias', 'control-cargas',
     'porteros-consistencia', 'asesor-nivel',
+    /* F5.1 — la familia de techo de los entrenadores técnicos: dentro de
+       cada jugador las claves del especialista suman solo hasta el tope
+       compartido del consumidor (1 antes del coeficiente); como un jugador
+       entrena UNA sola categoría por semana, dos técnicos de categorías
+       distintas jamás se apilan en el mismo trabajo */
+    'tecnicos-entreno',
     /* F3.7 — las familias de techo del preparador y el médico: el ritmo de
        entrenamiento, las capacidades por dimensión, la mitigación del
        desgaste de forma, la recuperación de forma y la gestión médica
@@ -216,6 +232,11 @@
     juvenil_metodo: 'juvenil-debut',
     juvenil_tecnica: 'cantera-progresion', juvenil_fisica: 'cantera-progresion',
     adaptacion_posicional: 'cantera-progresion',
+    /* F5.1 — las cuatro claves del entrenador de pase comparten el techo
+       por jugador documentado en trainWeek: trabajo distinto que sí puede
+       sumar cobertura/profundidad, nunca por encima del tope */
+    pase_metodo: 'tecnicos-entreno', pase_circulacion: 'tecnicos-entreno',
+    pase_distribucion: 'tecnicos-entreno', pase_vertical: 'tecnicos-entreno',
     fisio_rapida: 'recuperacion', fisio_muscular: 'recuperacion',
     fisio_articular: 'recuperacion', fisio_avanzada: 'recuperacion',
     graves_menores: 'recuperacion', articular_plus: 'recuperacion',
@@ -1625,6 +1646,116 @@
         cost: 40, durationWeeks: 20, affinityAttr: 'debilidades',
         requires: { all: ['ana.rival.patrones'], any: [] },
         effects: [{ key: 'debilidades_rival', magnitude: 0.85, scaling: 'quality', scalingAttr: 'debilidades' }] }
+    ]
+  });
+
+  /* ---------- F5.1: el árbol real del entrenador de pase (doc 05 §8,
+     primer técnico de demarcación de F5) ----------
+     El consumidor medido gobierna el diseño: trainWeek trabaja UNA categoría
+     por jugador y semana y PA ya es una dimensión real que pesa en la media
+     (TRAIN_W) y rinde en la simulación. El árbol NO inventa subatributos de
+     pase — el motor no los tiene — así que cada rama rinde sobre el mismo
+     atributo PA pero en un perfil de jugador distinto, que es la decisión
+     real del doc: a quién dedicar la especialización del técnico.
+     · pase_metodo — enseñanza general para todos los jugadores de CAMPO.
+       Los porteros quedan fuera por decisión documentada: su formación del
+       pase ya la gobierna la rama de juego con los pies del entrenador de
+       porteros, y duplicarla aquí sería solapar dos oficios.
+     · pase_circulacion — centrocampistas (primer toque, pase bajo presión,
+       circulación y juego asociativo).
+     · pase_distribucion — defensas y pivotes (seguridad en salida, pase
+       largo y cambio de orientación).
+     · pase_vertical — mediapuntas y delanteros (visión, pase en profundidad,
+       pase vertical entre líneas y distribución creativa).
+     La composición exacta vive documentada en trainWeek: dentro de un
+     jugador las claves elegibles suman hasta un tope compartido de 1 antes
+     del coeficiente ×0.3; la misma clave nunca se apila (manda el máximo)
+     y preparador/cantera componen multiplicativamente fuera porque son
+     trabajos distintos. Las tres especializaciones del doc viven como
+     especies de origen del rol — la maquinaria de maestrías excluyentes
+     sigue reservada a F7 como en toda la línea. */
+  defBranch({
+    id: 'pase.metodo', role: 'entrenador_pase', name: 'Método de enseñanza del pase',
+    nodes: [
+      { id: 'pase.metodo.corto', name: 'Pase corto', tier: 'fundamentos',
+        desc: 'El toque corto se repite con corrección técnica: los jugadores de campo mejoran más rápido su pase.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'entrenamiento',
+        effects: [{ key: 'pase_metodo', magnitude: 0.5, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'pase.metodo.sesiones', name: 'Sesiones específicas de pase', tier: 'intermedio',
+        desc: 'El pase se trabaja a diario separado por perfiles: los jugadores de campo mejoran mucho más rápido su pase.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'entrenamiento',
+        requires: { all: ['pase.metodo.corto'], any: [] },
+        effects: [{ key: 'pase_metodo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'pase.metodo.planificacion', name: 'Planificación de la escuela de pase', tier: 'avanzado',
+        desc: 'La enseñanza del pase se planifica como una línea propia del club: el entrenamiento del pase rinde al máximo.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'entrenamiento',
+        requires: { all: ['pase.metodo.sesiones'], any: [] },
+        effects: [{ key: 'pase_metodo', magnitude: 0.85, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'pase.metodo.direccion', name: 'Dirección de la escuela de pase', tier: 'experto',
+        desc: 'La escuela de pase del club se convierte en referencia: el entrenamiento del pase de los jugadores de campo roza su techo.',
+        cost: 80, durationWeeks: 34, affinityAttr: 'entrenamiento',
+        requires: { all: ['pase.metodo.planificacion'], any: ['pase.circulacion.organizador', 'pase.salida.distribuidor', 'pase.vertical.creativa'] },
+        effects: [{ key: 'pase_metodo', magnitude: 0.92, scaling: 'quality', scalingAttr: 'entrenamiento' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'pase.circulacion', role: 'entrenador_pase', name: 'Circulación y juego asociativo',
+    nodes: [
+      { id: 'pase.circulacion.recepcion', name: 'Primer toque y recepción', tier: 'fundamentos',
+        desc: 'Recepción orientada y primer toque limpio: los centrocampistas mejoran más rápido su pase.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'tecnica',
+        effects: [{ key: 'pase_circulacion', magnitude: 0.5, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'pase.circulacion.presion', name: 'Pase bajo presión', tier: 'intermedio',
+        desc: 'El balón sale limpio con el rival encima: los centrocampistas mejoran mucho más rápido su pase.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'tecnica',
+        requires: { all: ['pase.circulacion.recepcion'], any: [] },
+        effects: [{ key: 'pase_circulacion', magnitude: 0.7, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'pase.circulacion.organizador', name: 'Organizador de la circulación', tier: 'avanzado',
+        desc: 'Ritmo, circulación y combinaciones se coordinan como un sistema: los centrocampistas rozan el máximo rendimiento en el entrenamiento del pase.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'tecnica',
+        requires: { all: ['pase.circulacion.presion'], any: [] },
+        effects: [{ key: 'pase_circulacion', magnitude: 0.85, scaling: 'quality', scalingAttr: 'tecnica' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'pase.salida', role: 'entrenador_pase', name: 'Salida y distribución',
+    nodes: [
+      { id: 'pase.salida.seguridad', name: 'Seguridad en salida', tier: 'fundamentos',
+        desc: 'La salida del balón se construye sin regalarla: los defensas y los pivotes mejoran más rápido su pase.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'tactica',
+        effects: [{ key: 'pase_distribucion', magnitude: 0.5, scaling: 'quality', scalingAttr: 'tactica' }] },
+      { id: 'pase.salida.largo', name: 'Pase largo y cambio de orientación', tier: 'intermedio',
+        desc: 'El pase largo y el cambio de orientación se entrenan con criterio: los defensas y los pivotes mejoran mucho más rápido su pase.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'tactica',
+        requires: { all: ['pase.salida.seguridad'], any: [] },
+        effects: [{ key: 'pase_distribucion', magnitude: 0.7, scaling: 'quality', scalingAttr: 'tactica' }] },
+      { id: 'pase.salida.distribuidor', name: 'Distribuidor largo desde atrás', tier: 'avanzado',
+        desc: 'La distribución desde atrás se convierte en oficio: los defensas y los pivotes rozan el máximo rendimiento en el entrenamiento del pase.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'tactica',
+        requires: { all: ['pase.salida.largo'], any: [] },
+        effects: [{ key: 'pase_distribucion', magnitude: 0.85, scaling: 'quality', scalingAttr: 'tactica' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'pase.vertical', role: 'entrenador_pase', name: 'Visión y pase vertical',
+    nodes: [
+      { id: 'pase.vertical.vision', name: 'Visión y selección de pase', tier: 'fundamentos',
+        desc: 'La visión y la selección del mejor pase se entrenan con método: los mediapuntas y los delanteros mejoran más rápido su pase.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'vision',
+        effects: [{ key: 'pase_vertical', magnitude: 0.5, scaling: 'quality', scalingAttr: 'vision' }] },
+      { id: 'pase.vertical.profundidad', name: 'Pase en profundidad y vertical', tier: 'intermedio',
+        desc: 'El pase en profundidad y el vertical entre líneas se repiten con lectura: los mediapuntas y los delanteros mejoran mucho más rápido su pase.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'vision',
+        requires: { all: ['pase.vertical.vision'], any: [] },
+        effects: [{ key: 'pase_vertical', magnitude: 0.7, scaling: 'quality', scalingAttr: 'vision' }] },
+      { id: 'pase.vertical.creativa', name: 'Distribución creativa', tier: 'avanzado',
+        desc: 'La distribución creativa se convierte en oficio: los mediapuntas y los delanteros rozan el máximo rendimiento en el entrenamiento del pase.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'vision',
+        requires: { all: ['pase.vertical.profundidad'], any: [] },
+        effects: [{ key: 'pase_vertical', magnitude: 0.85, scaling: 'quality', scalingAttr: 'vision' }] }
     ]
   });
 

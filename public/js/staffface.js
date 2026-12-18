@@ -28,16 +28,16 @@
      ojeadores de cualquier red y analista mercado → ojeador (chaqueta de
                                                      grada)
      cantera/inferiores/entrenador juvenil         → juveniles
+     entrenador de pase                            → pase (su especialista
+                                                     real desde F5.1)
      segundo/entrenador/analista                   → pase+tiro+remate
                                                      (técnico de campo en
                                                      chándal; las tres
                                                      láminas son la misma
                                                      bolsa de técnicos —
-                                                     si algún día existen
-                                                     entrenadores
-                                                     especialistas por
-                                                     demarcación, cada uno
-                                                     ya tiene su lámina)
+                                                     los especialistas por
+                                                     demarcación de F5 ya
+                                                     tienen cada uno la suya)
      cualquier otro rol                                  → conjunto completo
                                                          de retratos locales
 
@@ -70,6 +70,7 @@
     medico: ['fisio'], fisioterapeuta: ['fisio'], rehabilitador: ['fisio'],
     preparador: ['forma'],
     porteros: ['porteros'],
+    entrenador_pase: ['pase'],
     ojeador: ['ojeador'], oj_nacional: ['ojeador'], oj_internacional: ['ojeador'],
     oj_juvenil: ['ojeador'], analista_mercado: ['ojeador'],
     cantera: ['juveniles'], coord_inferiores: ['juveniles'], entrenador_juvenil: ['juveniles'],
