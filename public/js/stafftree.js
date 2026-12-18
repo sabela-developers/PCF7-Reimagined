@@ -92,6 +92,14 @@
        movimiento sin balón lectura táctica de la llegada */
     remate_metodo: 'entrenamiento', remate_cazador: 'vision',
     remate_aereo: 'tecnica', remate_movimientos: 'tactica',
+    /* F5.4 — la familia del entrenador de regate: el método general y las
+       tres especializaciones por perfil. Cada clave alimenta la
+       característica del oficio que la trabaja: el uno contra uno es
+       dominio técnico del cuero, la conducción interior es lectura
+       táctica del cuándo conducir y cuándo soltar, y el espacio reducido
+       es ver el hueco antes de recibir */
+    regate_metodo: 'entrenamiento', regate_desequilibrante: 'tecnica',
+    regate_conductor: 'tactica', regate_reducidos: 'vision',
     /* F3.6 — la familia del asesor del segundo entrenador: la profundidad
        investigada en cada área del catálogo táctico y en la inteligencia
        táctica transversal. Su consumidor es la derivación documentada del
@@ -153,6 +161,12 @@
        en TRAIN_W, 1.0) y alimenta la media */
     remate_metodo: 'trainWeek', remate_cazador: 'trainWeek',
     remate_aereo: 'trainWeek', remate_movimientos: 'trainWeek',
+    /* F5.4 — el consumidor directo del entrenador de regate es trainWeek:
+       la categoría AG existe desde siempre — la más cruzada de TRAIN_W
+       (MED 0.7, DEL 0.6, la única dimensión técnica que pesa alto en las
+       dos líneas de ataque) — y alimenta la media */
+    regate_metodo: 'trainWeek', regate_desequilibrante: 'trainWeek',
+    regate_conductor: 'trainWeek', regate_reducidos: 'trainWeek',
     fisio_rapida: 'scopedRecovery', fisio_muscular: 'scopedRecovery',
     fisio_articular: 'scopedRecovery', fisio_avanzada: 'scopedRecovery',
     graves_menores: 'scopedRecovery', articular_plus: 'scopedRecovery',
@@ -274,6 +288,13 @@
        estructuralmente */
     remate_metodo: 'tecnicos-entreno', remate_cazador: 'tecnicos-entreno',
     remate_aereo: 'tecnicos-entreno', remate_movimientos: 'tecnicos-entreno',
+    /* F5.4 — las cuatro claves del entrenador de regate en la misma
+       familia de techo compartido: un jugador entrena UNA categoría por
+       semana, así que el técnico del regate jamás compite con el de
+       pase, el de entradas o el de remate por el mismo trabajo — el cap
+       familiar queda garantizado estructuralmente */
+    regate_metodo: 'tecnicos-entreno', regate_desequilibrante: 'tecnicos-entreno',
+    regate_conductor: 'tecnicos-entreno', regate_reducidos: 'tecnicos-entreno',
     fisio_rapida: 'recuperacion', fisio_muscular: 'recuperacion',
     fisio_articular: 'recuperacion', fisio_avanzada: 'recuperacion',
     graves_menores: 'recuperacion', articular_plus: 'recuperacion',
@@ -2031,6 +2052,137 @@
         cost: 40, durationWeeks: 20, affinityAttr: 'tactica',
         requires: { all: ['remate.movimientos.carrera'], any: [] },
         effects: [{ key: 'remate_movimientos', magnitude: 0.85, scaling: 'quality', scalingAttr: 'tactica' }] }
+    ]
+  });
+
+  /* ---------- F5.4: el árbol real del entrenador de regate (doc 05 §11,
+     cuarto técnico de demarcación de F5) ----------
+     Misma verdad de consumidor que los técnicos de pase, entradas y
+     remate: trainWeek trabaja UNA categoría por jugador y semana y AG es
+     una dimensión real — la más cruzada de TRAIN_W (MED 0.7, DEL 0.6,
+     marginal en la zaga 0.3). El árbol NO inventa subatributos de
+     regate — el motor no los tiene — así que cada rama rinde sobre el
+     mismo atributo AG pero en un perfil de jugador distinto, que es la
+     decisión real del doc: a quién dedicar la especialización del
+     técnico.
+     · regate_metodo — enseñanza general para todos los jugadores de
+       CAMPO. Los porteros quedan fuera por decisión documentada: el
+       regate no es oficio de portero (AG pesa 0.05 residual en su media,
+       nadie entrena el regate de un guardameta) y su única faceta
+       técnica con el balón ya la gobierna el entrenador de porteros.
+     · regate_desequilibrante — extremos y segundos delanteros (fino
+       LW/RW/EI/ED y CF): el uno contra uno con el defensor delante y
+       campo por delante — finta, cambio de ritmo, desborde — es el
+       oficio compartido de la banda y de la segunda punta. «El
+       desequilibrante» del fútbol clásico ES el extremo o el segundo
+       delantero; el mediapunta y el nueve desequilibran de otra manera.
+     · regate_conductor — mediocentros, interiores y pivotes (fino CM/MC,
+       RM/MD/LM/MI y CDM/MCD): la conducción por dentro, la protección
+       del balón y la salida de presión son el oficio del medio que
+       recibe de la defensa. La verdad menos intuitiva de la matriz: la
+       salida de presión del pivote es REGATE — control orientado,
+       protección y giro —, no pase. El mediapunta no conduce desde
+       atrás: recibe ya entre líneas.
+     · regate_reducidos — mediapuntas, segundos delanteros y delanteros
+       centro (fino CAM/MP, CF y ST/DC): el regate corto del que recibe
+       en la zona más densa del campo — entre líneas o dentro del área
+       con la espalda a la portería, donde el control orientado y el
+       cambio de dirección son la única salida.
+     NINGUNA especie es de línea gruesa — decisión documentada frente al
+       precedente de pase/entradas/remate: el regate es el oficio más
+       posicional de todos (el regate del extremo y el del pivote son
+       casi deportes distintos) y sin evidencia fina no hay
+       especialización, solo el método general. El segundo delantero es
+       el ÚNICO perfil con dos especies — verdad futbolística deliberada:
+       es el único atacante cuya posición exige el uno contra uno en
+       campo abierto Y el regate corto entre líneas — y el cap
+       compartido de la familia doma el solape. La composición exacta
+       vive documentada en trainWeek. Las tres especializaciones del doc
+       viven como especies de origen del rol — la maquinaria de
+       maestrías excluyentes sigue reservada a F7 como en toda la
+       línea. */
+  defBranch({
+    id: 'regate.metodo', role: 'entrenador_regate', name: 'Método de enseñanza del regate',
+    nodes: [
+      { id: 'regate.metodo.control', name: 'Control orientado', tier: 'fundamentos',
+        desc: 'Recibir orientado hacia el siguiente gesto se repite hasta que es oficio: los jugadores de campo mejoran más rápido su regate.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'entrenamiento',
+        effects: [{ key: 'regate_metodo', magnitude: 0.5, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'regate.metodo.sesiones', name: 'Sesiones específicas de regate', tier: 'intermedio',
+        desc: 'El regate se trabaja a diario separado por perfiles: los jugadores de campo mejoran mucho más rápido su regate.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'entrenamiento',
+        requires: { all: ['regate.metodo.control'], any: [] },
+        effects: [{ key: 'regate_metodo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'regate.metodo.planificacion', name: 'Planificación de la escuela de regate', tier: 'avanzado',
+        desc: 'La enseñanza del regate se planifica como una línea propia del club: su entrenamiento rinde al máximo.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'entrenamiento',
+        requires: { all: ['regate.metodo.sesiones'], any: [] },
+        effects: [{ key: 'regate_metodo', magnitude: 0.85, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'regate.metodo.direccion', name: 'Dirección de la escuela de regate', tier: 'experto',
+        desc: 'La escuela de regate del club se convierte en referencia: el entrenamiento del regate de los jugadores de campo roza su techo.',
+        cost: 80, durationWeeks: 34, affinityAttr: 'entrenamiento',
+        requires: { all: ['regate.metodo.planificacion'], any: ['regate.desequilibrante.desborde', 'regate.conductor.transicion', 'regate.reducidos.creatividad'] },
+        effects: [{ key: 'regate_metodo', magnitude: 0.92, scaling: 'quality', scalingAttr: 'entrenamiento' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'regate.desequilibrante', role: 'entrenador_regate', name: 'Uno contra uno y desborde',
+    nodes: [
+      { id: 'regate.desequilibrante.fintas', name: 'Fintas y cambios de ritmo', tier: 'fundamentos',
+        desc: 'La finta y el cambio de ritmo se repiten hasta que el defensor llega tarde: los extremos y los segundos delanteros mejoran más rápido su regate.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'tecnica',
+        effects: [{ key: 'regate_desequilibrante', magnitude: 0.5, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'regate.desequilibrante.unocontrauno', name: 'Uno contra uno', tier: 'intermedio',
+        desc: 'El uno contra uno se entrena con el defensor delante y campo por delante: los extremos y los segundos delanteros mejoran mucho más rápido su regate.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'tecnica',
+        requires: { all: ['regate.desequilibrante.fintas'], any: [] },
+        effects: [{ key: 'regate_desequilibrante', magnitude: 0.7, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'regate.desequilibrante.desborde', name: 'Desborde exterior', tier: 'avanzado',
+        desc: 'El desborde exterior se convierte en oficio: los extremos y los segundos delanteros rozan el máximo rendimiento en el entrenamiento del regate.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'tecnica',
+        requires: { all: ['regate.desequilibrante.unocontrauno'], any: [] },
+        effects: [{ key: 'regate_desequilibrante', magnitude: 0.85, scaling: 'quality', scalingAttr: 'tecnica' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'regate.conductor', role: 'entrenador_regate', name: 'Conducción interior',
+    nodes: [
+      { id: 'regate.conductor.proteccion', name: 'Protección del balón', tier: 'fundamentos',
+        desc: 'El balón se protege con el cuerpo antes de conducir: los mediocentros, los interiores y los pivotes mejoran más rápido su regate.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'tactica',
+        effects: [{ key: 'regate_conductor', magnitude: 0.5, scaling: 'quality', scalingAttr: 'tactica' }] },
+      { id: 'regate.conductor.salida', name: 'Salida de presión con conducción', tier: 'intermedio',
+        desc: 'Salir de la presión conduciendo se repite con un rival encima: los mediocentros, los interiores y los pivotes mejoran mucho más rápido su regate.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'tactica',
+        requires: { all: ['regate.conductor.proteccion'], any: [] },
+        effects: [{ key: 'regate_conductor', magnitude: 0.7, scaling: 'quality', scalingAttr: 'tactica' }] },
+      { id: 'regate.conductor.transicion', name: 'Regate en transición', tier: 'avanzado',
+        desc: 'La conducción en transición se convierte en oficio: los mediocentros, los interiores y los pivotes rozan el máximo rendimiento en el entrenamiento del regate.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'tactica',
+        requires: { all: ['regate.conductor.salida'], any: [] },
+        effects: [{ key: 'regate_conductor', magnitude: 0.85, scaling: 'quality', scalingAttr: 'tactica' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'regate.reducidos', role: 'entrenador_regate', name: 'Espacios reducidos',
+    nodes: [
+      { id: 'regate.reducidos.corto', name: 'Regate corto', tier: 'fundamentos',
+        desc: 'El regate corto se trabaja en espacios del tamaño del área: los mediapuntas, los segundos delanteros y los delanteros centro mejoran más rápido su regate.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'vision',
+        effects: [{ key: 'regate_reducidos', magnitude: 0.5, scaling: 'quality', scalingAttr: 'vision' }] },
+      { id: 'regate.reducidos.giros', name: 'Cambios de dirección', tier: 'intermedio',
+        desc: 'El cambio de dirección en corto se repite hasta salir del cerco: los mediapuntas, los segundos delanteros y los delanteros centro mejoran mucho más rápido su regate.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'vision',
+        requires: { all: ['regate.reducidos.corto'], any: [] },
+        effects: [{ key: 'regate_reducidos', magnitude: 0.7, scaling: 'quality', scalingAttr: 'vision' }] },
+      { id: 'regate.reducidos.creatividad', name: 'Creatividad individual', tier: 'avanzado',
+        desc: 'La creatividad individual se convierte en oficio: los mediapuntas, los segundos delanteros y los delanteros centro rozan el máximo rendimiento en el entrenamiento del regate.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'vision',
+        requires: { all: ['regate.reducidos.giros'], any: [] },
+        effects: [{ key: 'regate_reducidos', magnitude: 0.85, scaling: 'quality', scalingAttr: 'vision' }] }
     ]
   });
 

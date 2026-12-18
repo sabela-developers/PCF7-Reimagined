@@ -134,6 +134,24 @@
    cazador+movimiento en el borde exacto del cap (0.5+0.5=1.0 → ×1.300).
    Y el principio 4: el despido apaga las cuatro claves y el trabajo de
    FE vuelve bit a bit al control.
+   EXTENDIDO F5.4 (2026-12-18): sección V — el entrenador de regate,
+   cuarto técnico de demarcación. Réplica íntegra del patrón S/T/U sobre
+   la categoría AG — la más cruzada de TRAIN_W (MED 0.7, DEL 0.6) — con
+   la matriz propia SIN línea gruesa (decisión documentada: el regate es
+   el oficio más posicional de todos y sin evidencia fina no hay
+   especialización): desequilibrante de extremos y segundos delanteros,
+   conductor de mediocentros/interiores/pivotes — la salida de presión
+   del pivote es regate, la verdad menos intuitiva de la matriz — y
+   espacios reducidos de mediapuntas/segundos delanteros/nueves. El
+   segundo delantero es el ÚNICO solape (desequilibrante+reducidos) y
+   compone el borde exacto del cap. La medición clava el azar y
+   recomputa la gramática: ancla al techo ×1.300 exacto en extremo y
+   segundo con el resto quieto, la prueba del cap (método 0.5 + ancla
+   1.0 miden 1.3 jamás 1.45), la matriz fina sin método — el delantero
+   sin evidencia fina Y el extremo quietos en ×1.000 (doble control
+   negativo), medio/pivote ×1.150 por la conducción — y los solapes en
+   el borde exacto del cap. Y el principio 4: el despido apaga las
+   cuatro claves y el trabajo de AG vuelve bit a bit al control.
    Uso: node tools/visual/smoke-staff-tree.mjs [url]
 */
 import { existsSync } from 'node:fs';
@@ -5712,6 +5730,382 @@ for (const key of ['nueve', 'segundo', 'extremo', 'delSinFina', 'mp', 'medio', '
 const u3vacante = await page.evaluate(() => !PCF.league.state.staff2.entrenador_remate);
 check(u3vacante, 'U3) la plaza debería quedar vacante tras el despido');
 console.log('U3) principio 4 intacto: el despido del técnico apaga las cuatro claves y el trabajo de FE vuelve bit a bit al control en los siete perfiles — la plaza queda vacante');
+
+/* ========== V) F5.4 — EL ENTRENADOR DE REGATE, CUARTO TÉCNICO DE DEMARCACIÓN ==========
+   Réplica exacta del patrón de las secciones S/T/U sobre la categoría AG:
+   alta honesta, superficie real, camino encadenado por la vía real y la
+   medición exacta del consumidor con su matriz de elegibilidad fina sin
+   grueso — el extremo como control negativo adicional (sin la especie
+   desequilibrante investigada no rinde ni por grueso ni por nada) y el
+   pivote como la verdad singular de la conducción bajo presión. */
+
+/* la sección consume ~8 jornadas entre investigación y medición DESPUÉS
+   de las ~8 de la U: guarda de calendario propia en la entrada — si la
+   temporada no las tiene se juega su final y se cruza el verano por la
+   vía real antes de contratar (misma red que en Q/R/S/T/U — el cruce ya
+   desbloquea las capas desde F5.3) */
+const v0cal = await page.evaluate(() => {
+  const st = PCF.league.state;
+  return { jugadas: st.results.length, ev: st.ev };
+});
+if (v0cal.jugadas > 38 - 13) {
+  await page.evaluate(() => {
+    const L = PCF.league;
+    let guard = 0;
+    while (L.playNext() !== null && guard++ < 220) { /* consumir el resto de la temporada */ }
+  });
+  await cruzarVeranoP();
+  console.log(`V0) la temporada iba por la jornada ${v0cal.jugadas} — final jugado y verano cruzado por la vía real antes de la medición de regate (calendario fresco garantizado)`);
+}
+
+/* V0) alta honesta: la plaza nace vacante en la rejilla real y en el
+   estado; el fichaje por la vía real de la bolsa siembra exactamente el
+   ancla compat de la especie del profesional */
+await abrirRejillaO();
+const v0vacante = await page.evaluate(() => {
+  const card = document.querySelector('.empcard--vacant[data-role="entrenador_regate"]');
+  return { vacante: !!card, enStaff: !!PCF.league.state.staff2.entrenador_regate };
+});
+check(v0vacante.vacante && !v0vacante.enStaff,
+  `V0) la plaza del entrenador de regate debería nacer vacante en la rejilla y ausente de staff2: ${JSON.stringify(v0vacante)}`);
+const v0 = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  st.money = 9000;
+  const contratado = L.hireStaff('entrenador_regate', 0);
+  const emp = st.staff2.entrenador_regate;
+  if (!emp) return { contratado, emp: false };
+  const anclaEsperada = 'legacy.entrenador_regate.' + emp.spec;
+  const fxKey = { desequilibrante: 'regate_desequilibrante', conductor: 'regate_conductor', reducidos: 'regate_reducidos' }[emp.spec];
+  const fx = STAFF.effectsOf(st.staff2);
+  return {
+    contratado, emp: true, spec: emp.spec,
+    knowledge: emp.knowledge.slice(), anclaEsperada,
+    fxKeyViva: fxKey ? (fx[fxKey] || 0) : -1,
+    fxOtrasTecnicas: (fx.regate_metodo || 0) + (fx.regate_desequilibrante || 0) + (fx.regate_conductor || 0) + (fx.regate_reducidos || 0),
+    salario: emp.salary, nodos: STAFF.nodesForRole('entrenador_regate').length,
+    ramas: window.STAFFTREE.roles.entrenador_regate.branches.length,
+  };
+});
+check(v0.contratado === true && v0.emp, 'V0) el entrenador de regate no se contrató por la vía real de la bolsa');
+check(['desequilibrante', 'conductor', 'reducidos'].includes(v0.spec),
+  `V0) la especie del contratado no es una de las tres del oficio: ${v0.spec}`);
+check(v0.knowledge.length === 1 && v0.knowledge[0] === v0.anclaEsperada,
+  `V0) el conocimiento de origen debería ser exactamente el ancla de la especie: ${JSON.stringify(v0.knowledge)} vs ${v0.anclaEsperada}`);
+check(v0.fxKeyViva > 0 && Math.abs(v0.fxKeyViva - v0.fxOtrasTecnicas) < 0.000001,
+  `V0) la especie debería rendir al fichar por su clave y solo por ella: viva ${v0.fxKeyViva}, total técnico ${v0.fxOtrasTecnicas}`);
+check(v0.nodos === 13 && v0.ramas === 4,
+  `V0) el árbol debería tener 13 nodos en 4 ramas: ${v0.nodos} nodos, ${v0.ramas} ramas`);
+console.log(`V0) alta honesta: plaza vacante → fichaje real de la bolsa — especie ${v0.spec} rindiendo al fichar (fx ${v0.fxKeyViva}) con su ancla exacta`);
+
+/* la ficha real: el árbol visible con el botón Investigar operativo en la
+   entrada del método — jamás «sin plan de formación» en una plaza con
+   árbol propio */
+const txtRegate = await fichaTxt('entrenador_regate');
+check(/Control orientado/.test(txtRegate),
+  'V0) la ficha del entrenador de regate no muestra la entrada del método «Control orientado»');
+check(/Fintas y cambios de ritmo/.test(txtRegate) && /Protección del balón/.test(txtRegate) && /Regate corto/.test(txtRegate),
+  'V0) la ficha no muestra las entradas de las tres especializaciones');
+check(txtRegate.indexOf('sin plan de formación') < 0,
+  'V0) la ficha del entrenador de regate dice «sin plan de formación» — el árbol no llegó a la superficie');
+await page.locator(`.empcard[data-role="entrenador_regate"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+await tabInv();
+const v0btn = await page.locator('#modal-body [data-action="start-research"][data-arg="entrenador_regate:regate.metodo.control"]').first();
+const v0btnOk = (await v0btn.count()) === 1 && !(await v0btn.evaluate(el => el.disabled).catch(() => true));
+check(v0btnOk, 'V0) el botón Investigar de regate.metodo.control no existe o nace deshabilitado en la ficha');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.screenshot({ path: outDir + '/staff-tree-v-regate.png' });
+console.log('V0) ficha real: el árbol técnico visible con las cuatro entradas y el botón Investigar operativo');
+
+/* V1) camino encadenado REAL: la cadena del método veta su segundo eslabón
+   sin el primero; el clic honesto arranca la investigación con la duración
+   modulada por la afinidad de entrenamiento replicada exacta; la dirección
+   experta exige además una de las tres especializaciones completadas */
+const v1veto = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_regate;
+  return {
+    sesiones: STAFF.canStart(emp, 'regate.metodo.sesiones'),
+    unocontrauno: STAFF.canStart(emp, 'regate.desequilibrante.unocontrauno'),
+    direccion: STAFF.canStart(emp, 'regate.metodo.direccion'),
+  };
+});
+check(v1veto.sesiones !== null && v1veto.unocontrauno !== null && v1veto.direccion !== null,
+  `V1) los segundos eslabones y la experta deberían nacer vetados: ${JSON.stringify(v1veto)}`);
+await page.locator(`.empcard[data-role="entrenador_regate"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+await tabInv();
+await page.locator('#modal-body [data-action="start-research"][data-arg="entrenador_regate:regate.metodo.control"]').first().click();
+await page.waitForTimeout(500);
+const v1ini = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_regate;
+  const a = emp.attrs.entrenamiento;
+  const mod = Math.max(-0.25, Math.min(0.25, (a.ease - 1) * 0.5 + (a.pot - 70) / 200));
+  const esperado = Math.max(1, Math.round(6 * (1 - mod)));
+  return { nodeId: emp.research && emp.research.nodeId, total: emp.research && emp.research.totalWeeks, esperado, mod };
+});
+check(v1ini.nodeId === 'regate.metodo.control', `V1) la investigación del método no arrancó por el clic de UI: ${v1ini.nodeId}`);
+check(v1ini.total === v1ini.esperado,
+  `V1) la duración real no es la gramática de afinidad: ${v1ini.total} vs max(1, round(6×(1-${v1ini.mod.toFixed(3)}))) = ${v1ini.esperado} (catálogo 6, ±25%)`);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_regate;
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+});
+await avanzarJornadaLiga();
+await completaReal('entrenador_regate', 'regate.metodo.control', 'V1-método');
+const v1abre = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_regate;
+  return { sesiones: STAFF.canStart(emp, 'regate.metodo.sesiones'), direccion: STAFF.canStart(emp, 'regate.metodo.direccion') };
+});
+check(v1abre.sesiones === null, `V1) sesiones debería abrirse tras completar control por la vía real: ${v1abre.sesiones}`);
+check(v1abre.direccion !== null, 'V1) la experta debería seguir vetada sin la cadena ni la especialización');
+await arrancaReal('entrenador_regate', 'regate.conductor.proteccion', 'V1-conductor');
+await avanzarJornadaLiga();
+await completaReal('entrenador_regate', 'regate.conductor.proteccion', 'V1-conductor');
+/* la doble condición de la experta, en vivo: la cadena del método al día
+   sin especialización sigue vetada; con una especialización completada se
+   abre — cirugía de conocimiento para no pagar 60 semanas de calendario */
+const v1exper = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_regate;
+  const guardado = emp.knowledge.slice();
+  emp.knowledge = ['regate.metodo.control', 'regate.metodo.sesiones', 'regate.metodo.planificacion'];
+  const sinEsp = STAFF.canStart(emp, 'regate.metodo.direccion');
+  emp.knowledge.push('regate.desequilibrante.desborde');
+  const conEsp = STAFF.canStart(emp, 'regate.metodo.direccion');
+  emp.knowledge = guardado;
+  return { sinEsp, conEsp };
+});
+check(v1exper.sinEsp !== null && v1exper.conEsp === null,
+  `V1) la experta debería exigir la especialización completada además de la cadena: sin ${v1exper.sinEsp}, con ${v1exper.conEsp}`);
+console.log('V1) camino encadenado real: control completado por jornada con duración de afinidad exacta, sesiones abierta, protección completada — la experta veta sin especialización y abre con ella');
+
+/* V2) LA medición del consumidor: trabajo acumulado en AG por gramática
+   exacta con el azar clavado. Diez perfiles de laboratorio — la
+   demarcación fina se controla como dato de evidencia porque lo que se
+   mide es la respuesta del consumidor al perfil:
+   extremo (LW), segundo delantero (CF — el único solape de la matriz),
+   nueve (ST), delantero SIN evidencia fina, mediapunta (CAM), mediocentro
+   (CM), pivote (CDM — la verdad singular de la salida de presión),
+   central (CB), portero y un jugador de campo entrenando VE (control de
+   categoría). */
+const v2fix = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  const campo = st.squad.filter(p => p.pos !== 'POR');
+  const defs = campo.filter(p => p.pos === 'DEF');
+  const meds = campo.filter(p => p.pos === 'MED');
+  const dels = campo.filter(p => p.pos === 'DEL');
+  const por = st.squad.find(p => p.pos === 'POR');
+  const usados = [defs[0], meds[0], meds[1], meds[2], dels[0], dels[1], dels[2], dels[3]].filter(Boolean);
+  const controlVE = campo.find(p => !usados.includes(p));
+  if (defs.length < 1 || meds.length < 3 || dels.length < 4 || !por || !controlVE) {
+    return { error: `plantilla insuficiente para el laboratorio: DEF ${defs.length} MED ${meds.length} DEL ${dels.length}` };
+  }
+  const central = defs[0];
+  const [mp, medio, pivote] = meds;
+  const [extremo, segundo, nueve, delSinFina] = dels;
+  extremo.pf = 'LW'; segundo.pf = 'CF'; nueve.pf = 'ST';
+  delete delSinFina.pf;
+  mp.pf = 'CAM'; medio.pf = 'CM'; pivote.pf = 'CDM'; central.pf = 'CB';
+  window.__regateIds = {
+    extremo: extremo.id, segundo: segundo.id, nueve: nueve.id, delSinFina: delSinFina.id,
+    mp: mp.id, medio: medio.id, pivote: pivote.id, central: central.id, por: por.id, controlVE: controlVE.id
+  };
+  return { ok: true, ids: window.__regateIds, meds: meds.length, dels: dels.length };
+});
+check(v2fix.ok, `V2) no se fijaron los perfiles del laboratorio: ${JSON.stringify(v2fix)}`);
+
+const faseRegate = async (etiqueta) => {
+  return await page.evaluate((eti) => {
+    const L = PCF.league, st = L.state;
+    const ids = window.__regateIds;
+    const perfiles = [['extremo', 'AG'], ['segundo', 'AG'], ['nueve', 'AG'], ['delSinFina', 'AG'], ['mp', 'AG'], ['medio', 'AG'], ['pivote', 'AG'], ['central', 'AG'], ['por', 'AG'], ['controlVE', 'VE']];
+    for (const [key, cat] of perfiles) {
+      const pl = L.player(ids[key]);
+      pl.injured = 0; pl.injury = null;
+      st.training[ids[key]] = { cat, pts: 0, mp: 0 };
+      const prm = L.ensureParams(pl);
+      prm[cat] = 70;
+    }
+    const antesRondas = st.results.length;
+    window.__rnd = window.__rnd || Math.random;
+    Math.random = () => 0.5;
+    let guard = 0, err = null;
+    try {
+      while (st.results.length < antesRondas + 1 && guard++ < 6) L.playNext();
+    } catch (e) { err = String(e); }
+    Math.random = window.__rnd;
+    const out = { err, rondas: st.results.length - antesRondas, etiqueta: eti };
+    for (const [key, cat] of perfiles) {
+      const prm = L.player(ids[key]).params;
+      const tr = st.training[ids[key]];
+      out[key] = (prm[cat] - 70) * 100 + (tr ? tr.pts : 0);
+    }
+    return out;
+  }, etiqueta);
+};
+/* la gramática exacta del consumidor recomputada en Node: boost de cada
+   perfil = 1 + min(suma de claves elegibles, 1) × 0.3 — sin línea gruesa:
+   el extremo solo desequilibrante; el segundo delantero desequilibrante
+   Y reducidos (el único solape de la matriz); el nueve y la mediapunta
+   solo reducidos; el mediocentro y el pivote solo conductor — la salida
+   de presión del pivote ES regate; el delantero sin evidencia fina, el
+   central, el portero y la categoría VE jamás entran en especialización */
+const espRegate = (fx) => {
+  const m = fx.regate_metodo || 0, des = fx.regate_desequilibrante || 0, con = fx.regate_conductor || 0, red = fx.regate_reducidos || 0;
+  const b = x => 1 + Math.min(x, 1) * 0.3;
+  return {
+    extremo: b(m + des), segundo: b(m + des + red), nueve: b(m + red),
+    delSinFina: b(m), mp: b(m + red), medio: b(m + con), pivote: b(m + con),
+    central: b(m), por: 1, controlVE: 1,
+  };
+};
+const medirEstadoRegate = async (knowledge, attrsFijos, etiqueta) => {
+  const fx = await page.evaluate(([kn, af]) => {
+    const emp = PCF.league.state.staff2.entrenador_regate;
+    emp.knowledge = kn.slice();
+    for (const [a, v] of Object.entries(af.attrs || {})) emp.attrs[a].v = v;
+    if (af.exp != null) emp.univ.experiencia = af.exp;
+    return STAFF.effectsOf(PCF.league.state.staff2);
+  }, [knowledge, attrsFijos]);
+  const fase = await faseRegate(etiqueta);
+  return { fx, fase };
+};
+const comprobarFaseRegate = (fase, control, fx, etiqueta) => {
+  check(!fase.err && fase.rondas === 1, `V2/${etiqueta}) la fase no jugó su jornada: ${JSON.stringify(fase)}`);
+  const esp = espRegate(fx);
+  const r = {};
+  for (const key of ['extremo', 'segundo', 'nueve', 'delSinFina', 'mp', 'medio', 'pivote', 'central', 'por', 'controlVE']) {
+    r[key] = fase[key] / Math.max(1, control[key]);
+  }
+  for (const key of ['extremo', 'segundo', 'nueve', 'delSinFina', 'mp', 'medio', 'pivote', 'central']) {
+    check(Math.abs(r[key] - esp[key]) < 0.02,
+      `V2/${etiqueta}) ${key}: ratio ${r[key].toFixed(4)} vs gramática ${esp[key].toFixed(4)} — el consumidor no sigue la composición exacta`);
+  }
+  check(r.por > 0.97 && r.por < 1.03,
+    `V2/${etiqueta}) el portero no debería moverse jamás por el técnico de campo: ratio ${r.por.toFixed(4)}`);
+  check(r.controlVE > 0.97 && r.controlVE < 1.03,
+    `V2/${etiqueta}) la categoría VE no debería moverse jamás por el técnico de AG: ratio ${r.controlVE.toFixed(4)}`);
+  return { r, esp };
+};
+
+/* control sin una sola clave viva: el conocimiento se blanquea un instante
+   (el ancla de la especie rendía desde el fichaje — la línea base honesta
+   es el club sin trabajo técnico investigado) */
+const v2c0fx = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_regate;
+  emp.knowledge = [];
+  return STAFF.effectsOf(PCF.league.state.staff2);
+});
+check(!(v2c0fx.regate_metodo || v2c0fx.regate_desequilibrante || v2c0fx.regate_conductor || v2c0fx.regate_reducidos),
+  'V2/control) ninguna clave de regate debería estar viva en la línea base');
+const v2c0 = await faseRegate('control');
+check(!v2c0.err && v2c0.rondas === 1, `V2/control) la fase de control no jugó su jornada: ${JSON.stringify(v2c0)}`);
+check(v2c0.extremo > 5 && v2c0.por > 3 && v2c0.controlVE > 5,
+  `V2/control) el trabajo base debería acumular en AG y VE: extremo ${v2c0.extremo} por ${v2c0.por} ve ${v2c0.controlVE}`);
+console.log(`V2) control sin fx: extremo ${v2c0.extremo.toFixed(1)} segundo ${v2c0.segundo.toFixed(1)} nueve ${v2c0.nueve.toFixed(1)} sinFina ${v2c0.delSinFina.toFixed(1)} mp ${v2c0.mp.toFixed(1)} medio ${v2c0.medio.toFixed(1)} pivote ${v2c0.pivote.toFixed(1)} central ${v2c0.central.toFixed(1)} por ${v2c0.por.toFixed(1)} VE ${v2c0.controlVE.toFixed(1)} en 1 jornada`);
+
+/* estado A — el ancla de la especie desequilibrante al techo (técnica
+   100): fx desequilibrante exactamente 1 — el extremo y el segundo
+   delantero rinden 1.3 exactos por su fina y ni el nueve ni la mediapunta
+   ni los medios ni el central se mueven: la elegibilidad fina medida — el
+   nueve desequilibra de otra manera (en corto) y no recibe el trabajo del
+   uno contra uno en campo abierto */
+const v2a = await medirEstadoRegate(['legacy.entrenador_regate.desequilibrante'], { attrs: { tecnica: 100 } }, 'ancla-desequilibrante');
+check(Math.abs((v2a.fx.regate_desequilibrante || 0) - 1) < 0.000001,
+  `V2/A) el ancla al techo debería dar fx exactamente 1: ${v2a.fx.regate_desequilibrante}`);
+const v2ar = comprobarFaseRegate(v2a.fase, v2c0, v2a.fx, 'A');
+console.log(`V2/A) ancla desequilibrante fx 1: extremo ${v2ar.r.extremo.toFixed(3)} segundo ${v2ar.r.segundo.toFixed(3)} vs 1.300 exactos — nueve ${v2ar.r.nueve.toFixed(3)} mp ${v2ar.r.mp.toFixed(3)} pivote ${v2ar.r.pivote.toFixed(3)} quietos`);
+
+/* estado B — LA PRUEBA DEL CAP: método (0.5 con calidad al techo) + ancla
+   desequilibrante (1) suman 1.5 en el extremo y el segundo — la medición
+   debe dar exactamente 1.3 (cap en 1 antes del ×0.3), jamás 1.45; nueve,
+   mediapunta, mediocentro, pivote, central y sinFina llevan solo el
+   método: 1+0.5×0.3 = 1.15 exactos */
+const v2b = await medirEstadoRegate(
+  ['legacy.entrenador_regate.desequilibrante', 'regate.metodo.control'],
+  { attrs: { tecnica: 100, entrenamiento: 100 }, exp: 100 }, 'cap-método+desequilibrante');
+check(Math.abs((v2b.fx.regate_metodo || 0) - 0.5) < 0.000001,
+  `V2/B) el método con calidad al techo debería dar fx exactamente 0.5: ${v2b.fx.regate_metodo}`);
+const v2br = comprobarFaseRegate(v2b.fase, v2c0, v2b.fx, 'B');
+check(Math.abs(v2br.r.extremo - 1.3) < 0.02 && v2br.r.extremo < 1.38,
+  `V2/B) EL CAP: la suma 1.5 debería medir exactamente 1.3 y jamás acercarse al 1.45 sin capar: extremo ${v2br.r.extremo.toFixed(4)}`);
+check(Math.abs(v2br.r.nueve - 1.15) < 0.02 && Math.abs(v2br.r.medio - 1.15) < 0.02 && Math.abs(v2br.r.central - 1.15) < 0.02,
+  `V2/B) nueve, mediocentro y central deberían llevar exactamente el método solo (1.15): nueve ${v2br.r.nueve.toFixed(4)} medio ${v2br.r.medio.toFixed(4)} central ${v2br.r.central.toFixed(4)}`);
+console.log(`V2/B) CAP COMPARTIDO MEDIDO: suma fx 1.5 en extremo → ratio ${v2br.r.extremo.toFixed(3)} (cap 1.3, nunca 1.45) — nueve/medio/central con método solo ${v2br.r.nueve.toFixed(3)}/${v2br.r.medio.toFixed(3)}/${v2br.r.central.toFixed(3)} exactos de 1.15`);
+
+/* estado C — la matriz de elegibilidad fina: fundamentos de conductor
+   (0.5) y reducidos (0.5) sin método ni desequilibrante — el delantero
+   SIN evidencia fina NO se mueve (control negativo: sin fina no hay
+   especialización jamás), EL EXTREMO TAMPOCO se mueve (control negativo
+   de la matriz sin grueso: ser delantera no gotea a las finas — sin su
+   especie investigada el extremo no rinde por nada), el central quieto,
+   el mediocentro y el pivote rinden por conductor — la salida de presión
+   del pivote ES regate, la verdad menos intuitiva de la matriz medida —
+   y el nueve, la mediapunta y el segundo rinden por reducidos */
+const v2c = await medirEstadoRegate(
+  ['regate.conductor.proteccion', 'regate.reducidos.corto'],
+  { attrs: { tactica: 100, vision: 100 }, exp: 100 }, 'matriz-fina');
+const v2cr = comprobarFaseRegate(v2c.fase, v2c0, v2c.fx, 'C');
+check(v2cr.r.delSinFina > 0.97 && v2cr.r.delSinFina < 1.03,
+  `V2/C) control negativo roto: el delantero sin evidencia fina no debería rendir por ninguna fina: ${v2cr.r.delSinFina.toFixed(4)}`);
+check(v2cr.r.extremo > 0.97 && v2cr.r.extremo < 1.03,
+  `V2/C) control negativo de la matriz sin grueso roto: el extremo no debería moverse sin su especie investigada: ${v2cr.r.extremo.toFixed(4)}`);
+check(v2cr.r.central > 0.97 && v2cr.r.central < 1.03,
+  `V2/C) el central no debería moverse sin método — la zaga no tiene especialización de regate: ${v2cr.r.central.toFixed(4)}`);
+check(Math.abs(v2cr.r.medio - 1.15) < 0.02 && Math.abs(v2cr.r.pivote - 1.15) < 0.02,
+  `V2/C) mediocentro y pivote deberían rendir exactamente por conductor (1.15): medio ${v2cr.r.medio.toFixed(4)} pivote ${v2cr.r.pivote.toFixed(4)}`);
+check(Math.abs(v2cr.r.nueve - 1.15) < 0.02 && Math.abs(v2cr.r.mp - 1.15) < 0.02 && Math.abs(v2cr.r.segundo - 1.15) < 0.02,
+  `V2/C) nueve, mediapunta y segundo deberían rendir exactamente por reducidos (1.15): ${v2cr.r.nueve.toFixed(4)} ${v2cr.r.mp.toFixed(4)} ${v2cr.r.segundo.toFixed(4)}`);
+console.log(`V2/C) matriz fina exacta: sinFina ${v2cr.r.delSinFina.toFixed(3)} extremo ${v2cr.r.extremo.toFixed(3)} central ${v2cr.r.central.toFixed(3)} quietos en triple control negativo — medio/pivote ${v2cr.r.medio.toFixed(3)}/${v2cr.r.pivote.toFixed(3)} por la conducción bajo presión, nueve/mp/segundo ${v2cr.r.nueve.toFixed(3)} por reducidos`);
+
+/* estado D — la composición de solapes en el borde del cap: fundamentos
+   de desequilibrante (0.5), conductor (0.5) y reducidos (0.5) a la vez —
+   el segundo delantero compone desequilibrante+reducidos hasta el borde
+   exacto (1.0 → 1.3, el único solape verdadero de la matriz medido en el
+   borde del cap compartido), el extremo lleva solo desequilibrante
+   (1.15), el nueve y la mediapunta solo reducidos (1.15), el mediocentro
+   y el pivote solo conductor (1.15) y el delantero sin fina y el central
+   siguen quietos */
+const v2d = await medirEstadoRegate(
+  ['regate.desequilibrante.fintas', 'regate.conductor.proteccion', 'regate.reducidos.corto'],
+  { attrs: { tecnica: 100, tactica: 100, vision: 100 }, exp: 100 }, 'solapes-borde-cap');
+const v2dr = comprobarFaseRegate(v2d.fase, v2c0, v2d.fx, 'D');
+check(Math.abs(v2dr.r.segundo - 1.3) < 0.02,
+  `V2/D) el segundo delantero debería componer desequilibrante+reducidos hasta el borde del cap (1.3): ${v2dr.r.segundo.toFixed(4)}`);
+check(Math.abs(v2dr.r.extremo - 1.15) < 0.02 && Math.abs(v2dr.r.nueve - 1.15) < 0.02 && Math.abs(v2dr.r.mp - 1.15) < 0.02,
+  `V2/D) extremo/nueve/mediapunta deberían llevar exactamente una clave cada uno (1.15): ${v2dr.r.extremo.toFixed(4)} ${v2dr.r.nueve.toFixed(4)} ${v2dr.r.mp.toFixed(4)}`);
+check(Math.abs(v2dr.r.medio - 1.15) < 0.02 && Math.abs(v2dr.r.pivote - 1.15) < 0.02,
+  `V2/D) mediocentro y pivote deberían llevar exactamente conductor (1.15): ${v2dr.r.medio.toFixed(4)} ${v2dr.r.pivote.toFixed(4)}`);
+check(v2dr.r.delSinFina > 0.97 && v2dr.r.delSinFina < 1.03 && v2dr.r.central > 0.97 && v2dr.r.central < 1.03,
+  `V2/D) sinFina y central no deberían moverse sin método ni especialización: ${v2dr.r.delSinFina.toFixed(4)} ${v2dr.r.central.toFixed(4)}`);
+console.log(`V2/D) solapes en el borde del cap: segundo ${v2dr.r.segundo.toFixed(3)} en 1.300 exacto por el único solape verdadero de la matriz — extremo/nueve/mp/medio/pivote en 1.15 con una clave cada uno, sinFina/central quietos`);
+
+/* V3) principio 4: el despido apaga las cuatro claves de golpe — el trabajo
+   de AG vuelve bit a bit al control en todos los perfiles */
+await page.evaluate(() => {
+  const st = PCF.league.state;
+  st.money = 9000;
+  const emp = st.staff2.entrenador_regate;
+  emp.knowledge = ['legacy.entrenador_regate.desequilibrante', 'regate.metodo.control'];
+  PCF.league.fireStaff('entrenador_regate');
+});
+await page.waitForTimeout(300);
+const v3fx = await fxVivos();
+check(!(v3fx.regate_metodo || v3fx.regate_desequilibrante || v3fx.regate_conductor || v3fx.regate_reducidos),
+  `V3) principio 4 roto: las claves de regate sobreviven al despido: ${JSON.stringify(v3fx)}`);
+const v3fase = await faseRegate('principio-4');
+check(!v3fase.err && v3fase.rondas === 1, `V3) la fase del principio 4 no jugó su jornada: ${JSON.stringify(v3fase)}`);
+for (const key of ['extremo', 'segundo', 'nueve', 'delSinFina', 'mp', 'medio', 'pivote', 'central']) {
+  const r = v3fase[key] / Math.max(1, v2c0[key]);
+  check(r > 0.97 && r < 1.03,
+    `V3) principio 4 roto en ${key}: el trabajo no volvió al control tras el despido: ratio ${r.toFixed(4)}`);
+}
+const v3vacante = await page.evaluate(() => !PCF.league.state.staff2.entrenador_regate);
+check(v3vacante, 'V3) la plaza debería quedar vacante tras el despido');
+console.log('V3) principio 4 intacto: el despido del técnico apaga las cuatro claves y el trabajo de AG vuelve bit a bit al control en los ocho perfiles — la plaza queda vacante');
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');

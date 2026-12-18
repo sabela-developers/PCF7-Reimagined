@@ -80,6 +80,11 @@
        clonar ni al técnico de pase (pase sola) ni al de entradas
        (tiro+remate). */
     entrenador_remate: ['remate', 'pase'],
+    /* F5.4: el técnico de regate retrata con las láminas de pase y tiro
+       — la misma bolsa de técnicos de campo en la permutación que queda,
+       para no clonar ni al técnico de pase (pase sola) ni al de entradas
+       (tiro+remate) ni al de remate (remate+pase). */
+    entrenador_regate: ['pase', 'tiro'],
     ojeador: ['ojeador'], oj_nacional: ['ojeador'], oj_internacional: ['ojeador'],
     oj_juvenil: ['ojeador'], analista_mercado: ['ojeador'],
     cantera: ['juveniles'], coord_inferiores: ['juveniles'], entrenador_juvenil: ['juveniles'],

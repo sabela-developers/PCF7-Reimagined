@@ -1968,3 +1968,150 @@ describe('F5.3 — el entrenador de remate, tercer técnico de demarcación', ()
   });
 });
 
+describe('F5.4 — el entrenador de regate, cuarto técnico de demarcación', () => {
+  it('alta honesta: rol open fuera del núcleo, vacante en saves viejos y candidatos que nacen con el ancla de su especie', () => {
+    const def = window.STAFFDEF.ROLES.entrenador_regate;
+    expect(def).toBeTruthy();
+    expect(def.open).toBe(1);
+    expect(def.dept).toBe('B');
+    expect(def.attrs).toEqual(['tecnica', 'tactica', 'vision', 'entrenamiento']);
+    expect(Object.keys(def.specs)).toEqual(['desequilibrante', 'conductor', 'reducidos']);
+    // fuera del núcleo estructural: no nace ocupado en el arranque ni en un
+    // save viejo — el puesto no existía y el alta honesta es la bolsa
+    expect(window.STAFFDEF.GAME_ROLES).not.toContain('entrenador_regate');
+    const S: any = {};
+    window.STAFF.migrateOrInit(S, 80);
+    expect(S.staff2.entrenador_regate).toBeUndefined();
+    // el mercado sí lo genera: tres candidatos y cada uno conoce el ancla
+    // compat de la especie con la que nace (su efecto de origen, no un regalo)
+    const market = window.STAFF.genMarket('entrenador_regate');
+    expect(market).toHaveLength(3);
+    for (const emp of market) {
+      expect(Object.keys(def.specs)).toContain(emp.spec);
+      expect(emp.knowledge).toEqual([`legacy.entrenador_regate.${emp.spec}`]);
+      expect(emp.salary).toBeGreaterThan(0);
+    }
+  });
+
+  it('estructura: cuatro ramas propias con la gramática de la línea y el experto del método detrás de una especialización', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.entrenador_regate.branches).toEqual(['regate.metodo', 'regate.desequilibrante', 'regate.conductor', 'regate.reducidos']);
+    for (const bid of T.roles.entrenador_regate.branches) {
+      expect(T.branches[bid].roles).toEqual(['entrenador_regate']);
+    }
+    expect(T.branches['regate.metodo'].nodes).toEqual([
+      'regate.metodo.control', 'regate.metodo.sesiones', 'regate.metodo.planificacion', 'regate.metodo.direccion',
+    ]);
+    expect(T.branches['regate.desequilibrante'].nodes).toEqual([
+      'regate.desequilibrante.fintas', 'regate.desequilibrante.unocontrauno', 'regate.desequilibrante.desborde',
+    ]);
+    expect(T.branches['regate.conductor'].nodes).toEqual([
+      'regate.conductor.proteccion', 'regate.conductor.salida', 'regate.conductor.transicion',
+    ]);
+    expect(T.branches['regate.reducidos'].nodes).toEqual([
+      'regate.reducidos.corto', 'regate.reducidos.giros', 'regate.reducidos.creatividad',
+    ]);
+    expect(window.STAFF.nodesForRole('entrenador_regate')).toHaveLength(13);
+
+    const metodo = T.branches['regate.metodo'].nodes.map((nid: string) => T.nodes[nid]);
+    expect(metodo.map((n: any) => n.tier)).toEqual(['fundamentos', 'intermedio', 'avanzado', 'experto']);
+    expect(metodo.map((n: any) => n.cost)).toEqual([12, 22, 40, 80]);
+    expect(metodo.map((n: any) => n.durationWeeks)).toEqual([6, 12, 20, 34]);
+    expect(metodo.map((n: any) => n.effects[0].magnitude)).toEqual([0.5, 0.7, 0.85, 0.92]);
+    expect(T.nodes['regate.metodo.direccion'].requires.all).toEqual(['regate.metodo.planificacion']);
+    expect(T.nodes['regate.metodo.direccion'].requires.any).toEqual([
+      'regate.desequilibrante.desborde', 'regate.conductor.transicion', 'regate.reducidos.creatividad',
+    ]);
+
+    for (const bid of ['regate.desequilibrante', 'regate.conductor', 'regate.reducidos']) {
+      const cadena = T.branches[bid].nodes.map((nid: string) => T.nodes[nid]);
+      expect(cadena.map((n: any) => n.tier)).toEqual(['fundamentos', 'intermedio', 'avanzado']);
+      expect(cadena.map((n: any) => n.cost)).toEqual([12, 22, 40]);
+      expect(cadena.map((n: any) => n.durationWeeks)).toEqual([6, 12, 20]);
+      expect(cadena.map((n: any) => n.effects[0].magnitude)).toEqual([0.5, 0.7, 0.85]);
+      expect(cadena[0].requires.all).toEqual([]);
+      expect(cadena[1].requires.all).toEqual([cadena[0].id]);
+      expect(cadena[2].requires.all).toEqual([cadena[1].id]);
+    }
+  });
+
+  it('efectos: cuatro claves distintas por perfil real, mismo consumidor y familia de techo compartido', () => {
+    const T = window.STAFFTREE;
+    const esperado: Record<string, [string, string]> = {
+      regate_metodo: ['entrenamiento', 'regate.metodo'],
+      regate_desequilibrante: ['tecnica', 'regate.desequilibrante'],
+      regate_conductor: ['tactica', 'regate.conductor'],
+      regate_reducidos: ['vision', 'regate.reducidos'],
+    };
+    for (const [fx, [attr, branch]] of Object.entries(esperado)) {
+      expect(T.FX_ATTR[fx], fx).toBe(attr);
+      expect(T.CONSUMER_OF_FX[fx], fx).toBe('trainWeek');
+      expect(T.CAPGROUP_OF_FX[fx], fx).toBe('tecnicos-entreno');
+      for (const nid of T.branches[branch].nodes) {
+        const n = T.nodes[nid];
+        expect(n.effects, nid).toHaveLength(1);
+        expect(n.effects[0].key, nid).toBe(fx);
+        expect(n.effects[0].consumer, nid).toBe('trainWeek');
+        expect(n.effects[0].capGroup, nid).toBe('tecnicos-entreno');
+        expect(n.effects[0].scaling, nid).toBe('quality');
+        expect(n.effects[0].scalingAttr, nid).toBe(attr);
+      }
+    }
+    // las especies NO son tres renombres: cada ancla alimenta su clave y
+    // escala sobre la característica de su oficio, sin fusión effect-neutral
+    const anclas: Record<string, [string, string]> = {
+      desequilibrante: ['regate_desequilibrante', 'tecnica'],
+      conductor: ['regate_conductor', 'tactica'],
+      reducidos: ['regate_reducidos', 'vision'],
+    };
+    for (const [spec, [fx, attr]] of Object.entries(anclas)) {
+      const id = `legacy.entrenador_regate.${spec}`;
+      expect(T.legacyMap[`entrenador_regate.${spec}`], spec).toBe(id);
+      const n = T.nodes[id];
+      expect(n.legacy).toBe(true);
+      expect(n.effects[0].key).toBe(fx);
+      expect(n.effects[0].magnitude).toBe(1);
+      expect(n.effects[0].scaling).toBe('legacyAttr');
+      expect(n.effects[0].scalingAttr).toBe(attr);
+      expect(T.nodeMigrations[id], `${id} no es una fusión`).toBeUndefined();
+    }
+  });
+
+  it('anti-apilamiento interno: la misma clave compone por máximo y la profundidad no se suma consigo misma', () => {
+    const emp: any = {
+      attrs: { tecnica: { v: 80, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['regate.desequilibrante.fintas', 'regate.desequilibrante.unocontrauno'],
+    };
+    const fx = window.STAFF.effectsOf({ entrenador_regate: emp });
+    const scale = Math.min(1, 0.45 + 0.4 * 0.8 + 0.15 * 0.8);
+    const esperado = Math.round(0.7 * scale * 100) / 100;
+    expect(fx.regate_desequilibrante).toBeCloseTo(esperado, 10);
+    const traza = window.STAFF.effectsTrace({ entrenador_regate: emp }).regate_desequilibrante;
+    expect(traza).toHaveLength(2);
+    expect(fx.regate_desequilibrante).toBeCloseTo(traza[0].contribution, 10);
+    expect(fx.regate_desequilibrante).toBeLessThan(traza[0].contribution + traza[1].contribution);
+  });
+
+  it('motor: la cadena se investiga en orden y la dirección experta exige también una especialización completada', () => {
+    const emp: any = { attrs: {}, knowledge: [] };
+    expect(window.STAFF.stateOf(emp, 'regate.metodo.control')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'regate.metodo.sesiones')).toBe('blocked');
+    expect(window.STAFF.stateOf(emp, 'regate.desequilibrante.fintas')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'regate.desequilibrante.unocontrauno')).toBe('blocked');
+    emp.knowledge = ['regate.metodo.control'];
+    expect(window.STAFF.stateOf(emp, 'regate.metodo.sesiones')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'regate.metodo.planificacion')).toBe('blocked');
+    emp.knowledge.push('regate.metodo.sesiones', 'regate.metodo.planificacion');
+    // all cumplido pero any no: la dirección de la escuela no se abre sin
+    // una de las tres especializaciones reales completadas
+    expect(window.STAFF.stateOf(emp, 'regate.metodo.direccion')).toBe('blocked');
+    emp.knowledge.push('regate.conductor.transicion');
+    expect(window.STAFF.stateOf(emp, 'regate.metodo.direccion')).toBe('available');
+    // los compat del oficio nunca se ofrecen para investigar
+    expect(window.STAFF.canStart(emp, 'legacy.entrenador_regate.desequilibrante')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.entrenador_regate.conductor')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.entrenador_regate.reducidos')).not.toBeNull();
+  });
+});
+

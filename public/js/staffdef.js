@@ -198,6 +198,51 @@
         ['aereo', 'Rematador aéreo', 'remate_aereo', 'Los delanteros centro y los centrales mejoran más rápido su remate.'],
         ['movimientos', 'Delantero de movimientos', 'remate_movimientos', 'Los extremos, los segundos delanteros y los mediapuntas mejoran más rápido su remate.']
       ]),
+    /* F5.4: el cuarto entrenador técnico de la hornada F5 — el entrenador
+       de regate (doc 05 §11), elegido sobre el de tiro por la riqueza de
+       su matriz medible: la categoría AG es la más cruzada de TRAIN_W
+       (MED 0.7 / DEL 0.6, la única dimensión técnica que pesa alto en dos
+       líneas) y las tres especies del doc tienen consumidor honesto en
+       trainWeek sin huecos que documentar — el balón parado del tiro se
+       resuelve en F5.5 con su diseño propio. Las tres especies nacen con
+       efecto DISTINTO por perfil de jugador, jamás renombres del mismo
+       multiplicador. La matriz se diseñó con verdad futbolística
+       documentada y NINGUNA especie es de línea gruesa — el regate es el
+       oficio más posicional de todos (el regate del extremo y el del
+       pivote son casi deportes distintos), así que sin evidencia fina no
+       hay especialización: solo el método general, decisión documentada
+       frente al grueso de pase/entradas/remate:
+       · extremo desequilibrante — extremos y segundos delanteros: el uno
+         contra uno con el defensor delante y campo por delante es el
+         oficio compartido de la banda y de la segunda punta — «el
+         desequilibrante» del fútbol clásico ES el extremo o el segundo
+         delantero; el mediapunta y el nueve desequilibran de otra manera
+         (en corto, en la zona densa);
+       · conductor interior — mediocentros, interiores y pivotes: la
+         conducción por dentro, la protección y la salida de presión con
+         balón son el oficio del medio que recibe de la defensa — la
+         salida de presión del pivote es regate, no pase, y es la verdad
+         futbolística menos intuitiva de la matriz (el mediocentro
+         defensivo también regatea); el mediapunta no conduce desde
+         atrás: recibe ya entre líneas;
+       · especialista en espacios reducidos — mediapuntas, segundos
+         delanteros y delanteros centro: el regate corto del que recibe
+         en la zona más densa del campo — entre líneas y dentro del área
+         con la espalda a la portería, donde el control orientado y el
+         giro son la única salida.
+       El segundo delantero es el ÚNICO perfil con dos especies — verdad
+       futbolística deliberada: es el único atacante cuya posición exige
+       el uno contra uno en campo abierto Y el regate en corto entre
+       líneas — y el cap compartido doma el solape. La rama general del
+       método se investiga después en el árbol. Las características del
+       oficio: la técnica del control y la finta (tecnica), el cuándo
+       conducir y cuándo soltar (tactica), la lectura del hueco antes de
+       recibir (vision) y el método de enseñanza (entrenamiento). */
+    entrenador_regate: rol('B', 'Entrenador de regate', 65, 'tecnica,tactica,vision,entrenamiento', [
+        ['desequilibrante', 'Extremo desequilibrante', 'regate_desequilibrante', 'Los extremos y los segundos delanteros mejoran más rápido su regate.'],
+        ['conductor', 'Conductor interior', 'regate_conductor', 'Los mediocentros, los interiores y los pivotes mejoran más rápido su regate.'],
+        ['reducidos', 'Especialista en espacios reducidos', 'regate_reducidos', 'Los mediapuntas, los segundos delanteros y los delanteros centro mejoran más rápido su regate.']
+      ]),
     analista: rol('B', 'Analista táctico', 68, 'analisis_partidos,debilidades,interpretacion,informes', [
         ['rivales', 'Analista de rivales', 'debilidades_rival', 'Descubre debilidades del adversario: el informe del próximo rival es más fiable.']
         /* propio/estrategico fuera esta hornada (documentado en EMPLEADOS-PLAN §F3):
@@ -420,6 +465,15 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
      Cursos: ninguno — el sistema de cursos murió en F1.2 y un rol que
      nace en era árbol no tiene activos legados que compensar. */
   ROLES.entrenador_remate.open = 1;
+
+  /* Hornada F5.4 (2026-12-18): el entrenador de regate pasa a ser
+     CONTRATABLE como cuarto técnico de demarcación, replicando el patrón
+     del de pase, el de entradas y el de remate. Nace vacante en las
+     partidas viejas — el puesto no existía y nadie lo ocupaba: alta
+     honesta sin migración. Cursos: ninguno — el sistema de cursos murió
+     en F1.2 y un rol que nace en era árbol no tiene activos legados que
+     compensar. */
+  ROLES.entrenador_regate.open = 1;
 
   /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
   function rol(dept, name, retire, attrsCsv, specTuples) {

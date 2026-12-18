@@ -180,6 +180,13 @@
    contrata al entrenador de remate con especie cazagoles y attr
    deterministas: su ficha ejercita rol, característica, efecto de la
    especialidad, rama y entrada del método en el idioma de la pasada.
+   EXTENDIDO F5.4 (2026-12-18): el lote suma las 37 claves del cuarto
+   técnico (inventario 815→852): rol, tres especies —las cuatro
+   características del oficio reutilizan filas por misma acepción—, tres
+   descripciones de efecto por perfil y el árbol completo. El recorrido
+   contrata al entrenador de regate con especie desequilibrante y attr
+   deterministas: su ficha ejercita rol, característica, efecto de la
+   especialidad, rama y entrada del método en el idioma de la pasada.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -900,6 +907,46 @@ const LOTE = [
   'El desmarque de finalización se trabaja con el tiempo del pase: los extremos, los segundos delanteros y los mediapuntas mejoran más rápido su remate.',
   'Rematar en carrera sin acomodar el balón se repite hasta que sale solo: los extremos, los segundos delanteros y los mediapuntas mejoran mucho más rápido su remate.',
   'El remate en ángulos cerrados se convierte en oficio: los extremos, los segundos delanteros y los mediapuntas rozan el máximo rendimiento en el entrenamiento del remate.',
+  // ----- Empleados F5.4: el entrenador de regate (37 claves) -----
+  // («Técnica», «Táctica», «Visión» y «Entrenamiento» reutilizan filas
+  // ya inventariadas por misma acepción exacta — no se duplican)
+  'Entrenador de regate',
+  'Extremo desequilibrante',
+  'Conductor interior',
+  'Especialista en espacios reducidos',
+  'Los extremos y los segundos delanteros mejoran más rápido su regate.',
+  'Los mediocentros, los interiores y los pivotes mejoran más rápido su regate.',
+  'Los mediapuntas, los segundos delanteros y los delanteros centro mejoran más rápido su regate.',
+  'Método de enseñanza del regate',
+  'Uno contra uno y desborde',
+  'Conducción interior',
+  'Espacios reducidos',
+  'Control orientado',
+  'Sesiones específicas de regate',
+  'Planificación de la escuela de regate',
+  'Dirección de la escuela de regate',
+  'Fintas y cambios de ritmo',
+  'Uno contra uno',
+  'Desborde exterior',
+  'Protección del balón',
+  'Salida de presión con conducción',
+  'Regate en transición',
+  'Regate corto',
+  'Cambios de dirección',
+  'Creatividad individual',
+  'Recibir orientado hacia el siguiente gesto se repite hasta que es oficio: los jugadores de campo mejoran más rápido su regate.',
+  'El regate se trabaja a diario separado por perfiles: los jugadores de campo mejoran mucho más rápido su regate.',
+  'La enseñanza del regate se planifica como una línea propia del club: su entrenamiento rinde al máximo.',
+  'La escuela de regate del club se convierte en referencia: el entrenamiento del regate de los jugadores de campo roza su techo.',
+  'La finta y el cambio de ritmo se repiten hasta que el defensor llega tarde: los extremos y los segundos delanteros mejoran más rápido su regate.',
+  'El uno contra uno se entrena con el defensor delante y campo por delante: los extremos y los segundos delanteros mejoran mucho más rápido su regate.',
+  'El desborde exterior se convierte en oficio: los extremos y los segundos delanteros rozan el máximo rendimiento en el entrenamiento del regate.',
+  'El balón se protege con el cuerpo antes de conducir: los mediocentros, los interiores y los pivotes mejoran más rápido su regate.',
+  'Salir de la presión conduciendo se repite con un rival encima: los mediocentros, los interiores y los pivotes mejoran mucho más rápido su regate.',
+  'La conducción en transición se convierte en oficio: los mediocentros, los interiores y los pivotes rozan el máximo rendimiento en el entrenamiento del regate.',
+  'El regate corto se trabaja en espacios del tamaño del área: los mediapuntas, los segundos delanteros y los delanteros centro mejoran más rápido su regate.',
+  'El cambio de dirección en corto se repite hasta salir del cerco: los mediapuntas, los segundos delanteros y los delanteros centro mejoran mucho más rápido su regate.',
+  'La creatividad individual se convierte en oficio: los mediapuntas, los segundos delanteros y los delanteros centro rozan el máximo rendimiento en el entrenamiento del regate.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -1168,6 +1215,22 @@ await page.evaluate(() => {
   }
 });
 
+/* F5.4: el entrenador de regate contratado con especie y attr
+   deterministas — su ficha ejercita el rol, la característica Técnica de
+   la especie desequilibrante, el efecto real por perfil y el árbol
+   técnico traducido. La cirugía fija también el ancla coherente de su
+   especie. */
+await page.evaluate(() => {
+  PCF.league.hireStaff('entrenador_regate', 0);
+  const emp = PCF.league.state.staff2.entrenador_regate;
+  if (emp) {
+    emp.spec = 'desequilibrante';
+    emp.knowledge = ['legacy.entrenador_regate.desequilibrante'];
+    if (emp.attrs.tecnica) emp.attrs.tecnica.v = 99;
+    if (emp.attrs.tactica) emp.attrs.tactica.v = 92;
+  }
+});
+
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
 const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
 
@@ -1356,6 +1419,10 @@ const FRAG = {
     remateSpec: 'attaccanti migliorano più in fretta la loro finalizzazione',
     remateRama: "Finalizzazione dentro l'area", remateNode: 'Finalizzazione sotto pressione',
     remateDesc: 'giocatori di campo migliorano più in fretta la loro finalizzazione',
+    regate: 'Allenatore del dribbling', regateAttr: 'Tecnica',
+    regateSpec: 'ali e le seconde punte migliorano più in fretta il loro dribbling',
+    regateRama: 'Uno contro uno e sfondamento', regateNode: 'Controllo orientato',
+    regateDesc: 'giocatori di campo migliorano più in fretta il loro dribbling',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -1410,6 +1477,10 @@ const FRAG = {
     remateSpec: 'attaquants améliorent plus vite leur finition',
     remateRama: 'Finition dans la surface', remateNode: 'Finition sous pression',
     remateDesc: 'joueurs de champ améliorent plus vite leur finition',
+    regate: 'Entraîneur du dribble', regateAttr: 'Technique',
+    regateSpec: 'ailiers et les seconds attaquants améliorent plus vite leur dribble',
+    regateRama: 'Un contre un et débordement', regateNode: 'Contrôle orienté',
+    regateDesc: 'joueurs de champ améliorent plus vite leur dribble',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -1464,6 +1535,10 @@ const FRAG = {
     remateSpec: 'Stürmer verbessern ihren Abschluss schneller',
     remateRama: 'Abschluss im Strafraum', remateNode: 'Abschluss unter Druck',
     remateDesc: 'Feldspieler verbessern ihren Abschluss schneller',
+    regate: 'Dribblingtrainer', regateAttr: 'Technik',
+    regateSpec: 'Flügelspieler und zweite Stürmer verbessern ihr Dribbling schneller',
+    regateRama: 'Eins-gegen-Eins und Durchbruch', regateNode: 'Gerichtete Ballannahme',
+    regateDesc: 'Feldspieler verbessern ihr Dribbling schneller',
   },
 };
 
@@ -1660,6 +1735,16 @@ for (const lang of ['it', 'fr', 'de']) {
     [frag.remateRama, 'la rama de finalización de área'], [frag.remateNode, 'el nodo del método'],
     [frag.remateDesc, 'la descripción del nodo'],
   ], 'entrenador-remate');
+  /* F5.4: la ficha del entrenador de regate ejercita rol, característica
+     de la especie desequilibrante, efecto por perfil real y árbol técnico
+     — rama de uno contra uno y entrada del método con su descripción en
+     el idioma de la pasada */
+  await enFicha('entrenador_regate', [
+    [frag.regate, 'el rol'], [frag.regateAttr, 'la característica Técnica'],
+    [frag.regateSpec, 'el efecto de la especialidad'],
+    [frag.regateRama, 'la rama de uno contra uno'], [frag.regateNode, 'el nodo del método'],
+    [frag.regateDesc, 'la descripción del nodo'],
+  ], 'entrenador-regate');
   /* scouting nacional / internacional / juvenil: característica, nombre y
      efecto de la especialidad en cada ficha contratada */
   await enFicha('oj_nacional', [

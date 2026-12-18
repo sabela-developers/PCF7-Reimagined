@@ -1798,6 +1798,73 @@ PCF.league = (() => {
       if (segundo || extremo || mediapunta) fx += fxm.remate_movimientos || 0;
       return 1 + Math.min(fx, 1) * 0.3;
     };
+    /* Empleados F5.4 — el entrenador de regate, cuarto técnico de
+       demarcación, replicando exactamente el patrón del de pase, el de
+       entradas y el de remate. Gobierna SOLO la categoría AG de los
+       jugadores de campo: los porteros quedan fuera porque el regate no
+       es oficio de portero (AG pesa 0.05 residual en su media y nadie
+       entrena el regate de un guardameta) y su única faceta técnica con
+       el balón ya pertenece al entrenador de porteros. El método general
+       suma con las especializaciones elegibles del jugador — cobertura
+       y profundidad son trabajos distintos del mismo técnico — pero el
+       conjunto queda capado en 1 antes del coeficiente ×0.3, el mismo
+       tope compartido documentado de la familia tecnicos-entreno; la
+       misma clave ya compone por máximo en effectsOf.
+       Matriz de elegibilidad por perfil, diseñada con verdad futbolística
+       del doc 05 §11 y leída del motor, nunca inventada. NINGUNA especie
+       es de línea gruesa — decisión documentada frente al precedente de
+       los tres técnicos anteriores: el regate es el oficio más
+       posicional de todos (el regate del extremo y el del pivote son
+       casi deportes distintos) y sin evidencia fina no hay
+       especialización, solo el método general:
+         · desequilibrante: extremos y segundos delanteros (fino
+           LW/RW/ED/EI y CF) — el uno contra uno con el defensor delante
+           y campo por delante es el oficio compartido de la banda y de
+           la segunda punta: «el desequilibrante» del fútbol clásico ES
+           el extremo o el segundo delantero. El mediapunta y el nueve
+           desequilibran de otra manera (en corto, en la zona densa);
+         · conductor: mediocentros, interiores y pivotes (fino CM/MC,
+           RM/MD/LM/MI y CDM/MCD) — la conducción por dentro, la
+           protección y la salida de presión son el oficio del medio que
+           recibe de la defensa. La verdad menos intuitiva de la matriz:
+           la salida de presión del pivote es REGATE — control orientado
+           y giro —, no pase. El mediapunta no conduce desde atrás:
+           recibe ya entre líneas;
+         · reducidos: mediapuntas, segundos delanteros y delanteros
+           centro (fino CAM/MP, CF y ST/DC) — el regate corto del que
+           recibe en la zona más densa del campo: entre líneas o dentro
+           del área con la espalda a la portería.
+       El segundo delantero es el ÚNICO perfil con dos especies — solape
+       deliberado y verdadero: es el único atacante cuya posición exige
+       el uno contra uno en campo abierto Y el regate corto entre
+       líneas — y el cap compartido lo doma. La zaga no recibe
+       especialización: el regate del central es salida de balón del
+       entrenador de pase, no oficio de desborde — contraste documentado
+       con la vía aérea del remate, que sí cruzaba la línea defensiva.
+       Un jugador entrena UNA sola categoría por semana, así que este
+       técnico jamás compite con el de pase, el de entradas o el de
+       remate por el mismo trabajo: la garantía estructural del cap
+       familiar, ya documentada en F5.1. La demarcación fina se lee de
+       p.pf directo (la de origen, que la reconversión jamás reescribe)
+       con tolerancia de alias legados — independencia total de la línea
+       posicional fina sin commitear. */
+    const regateMetodoFx = fxm.regate_metodo || 0;
+    const regateBoostOf = (p, attr) => {
+      if (attr !== 'AG' || !p || p.pos === 'POR') return 1;
+      const fine = String(p.pf || '').toUpperCase();
+      const extremo = fine === 'LW' || fine === 'RW' || fine === 'EI' || fine === 'ED';
+      const segundo = fine === 'CF';
+      const medio = fine === 'CM' || fine === 'MC';
+      const interior = fine === 'RM' || fine === 'LM' || fine === 'MD' || fine === 'MI';
+      const pivote = fine === 'CDM' || fine === 'MCD';
+      const mediapunta = fine === 'CAM' || fine === 'MP';
+      const nueve = fine === 'ST' || fine === 'DC';
+      let fx = regateMetodoFx;
+      if (extremo || segundo) fx += fxm.regate_desequilibrante || 0;
+      if (medio || interior || pivote) fx += fxm.regate_conductor || 0;
+      if (mediapunta || segundo || nueve) fx += fxm.regate_reducidos || 0;
+      return 1 + Math.min(fx, 1) * 0.3;
+    };
     Object.keys(S.positionTraining || {}).forEach(id => {
       const item = S.positionTraining[id];
       const p = player(id);
@@ -1841,7 +1908,7 @@ PCF.league = (() => {
          antes (el máximo legado nunca llega al tope: ≤0.99). */
       const porteroEspFx = p.pos === 'POR' ? (attr === 'PO' ? (fxm.portero_po || 0) : attr === 'PA' ? (fxm.portero_pies || 0) : 0) : 0;
       const porteroBoost = p.pos === 'POR' ? 1 + Math.min(porteroMetodoFx + porteroEspFx, 1.2) * 0.35 : 1;
-      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoostAttr(attr) : 1) * porteroBoost * prepDimBoost(attr) * paseBoostOf(p, attr) * entradasBoostOf(p, attr) * remateBoostOf(p, attr) * rand(0.8, 1.2);
+      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoostAttr(attr) : 1) * porteroBoost * prepDimBoost(attr) * paseBoostOf(p, attr) * entradasBoostOf(p, attr) * remateBoostOf(p, attr) * regateBoostOf(p, attr) * rand(0.8, 1.2);
       if (tr.pts < 100) return;
       tr.pts -= 100;
       prm[attr] = clamp(cur + 1, 1, 97);

@@ -1799,7 +1799,7 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   ENTRENAMIENTO, jamás toca la simulación — la decisión del doc 08
   respetada.
 - **F5.3 EL ENTRENADOR DE REMATE, tercer técnico de demarcación** —
-  commit `pendiente` (el hash se anota al abrir la siguiente sesión).
+  commit `8ca5d07`.
   Réplica íntegra del patrón de F5.1/F5.2 sobre la categoría FE — la
   dimensión más pesada de la delantera en TRAIN_W (1.0) y secundaria del
   medio (0.5) —, elegido por ser el siguiente del doc 05 (§10) y el de
@@ -1927,9 +1927,145 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   doc 07). Ningún efecto sobre partidos: el técnico acelera el
   ENTRENAMIENTO, jamás toca la simulación — la decisión del doc 08
   respetada.
-- **Sigue:** F5.4 — el cuarto entrenador técnico replicando el patrón
-  (regate o tiro — decidir tras leer la matriz de cada uno en el doc 05
-  §11-§12). Detalle en `.devin/next_prompt.txt`.
+- **F5.4 EL ENTRENADOR DE REGATE, cuarto técnico de demarcación** —
+  commit `pendiente` (el hash se anota al abrir la siguiente sesión).
+  Decisión explícita entre los dos que quedaban, tomada tras leer las
+  matrices del doc 05 §11 (regate) y §12 (tiro): **regate**, por riqueza
+  de matriz medible — la categoría AG es la más cruzada de TRAIN_W (MED
+  0.7 / DEL 0.6, la única dimensión técnica que pesa alto en las dos
+  líneas de ataque) y las tres especies tienen consumidor honesto en
+  trainWeek sin huecos que documentar. El tiro queda para F5.5 con su
+  deuda de diseño propia: la especie de balón parado (faltas directas)
+  no tiene consumidor honesto en el entrenamiento semanal corriente del
+  motor — hay que resolverla con verdad, jamás fingirla. Lo construido:
+  **(1) Alta honesta del puesto** (staffdef/staff/staffface):
+  departamento B con jubilación a los 65, características del oficio
+  `tecnica,tactica,vision,entrenamiento` — la técnica del control y la
+  finta, el cuándo conducir y cuándo soltar, la lectura del hueco antes
+  de recibir y el método — y las tres especies del doc 05 §11 con
+  efecto DISTINTO por perfil de jugador: extremo desequilibrante
+  (extremos y segundos delanteros), conductor interior (mediocentros,
+  interiores y pivotes) y especialista en espacios reducidos
+  (mediapuntas, segundos delanteros y delanteros centro). Nace vacante
+  en las partidas viejas sin migración inventada y sin cursos; los
+  candidatos del mercado traen únicamente el ancla
+  `legacy.entrenador_regate.<spec>` de su especie. Retratos:
+  `['pase', 'tiro']`, la permutación que quedaba sin clonar (pase sola,
+  tiro+remate, remate+pase ya asignadas).
+  **(2) Árbol real de 13 nodos en 4 ramas** (stafftree): la rama de
+  método con 4 piezas en cadena (Control orientado → Sesiones
+  específicas → Planificación → Dirección de la escuela, la experta con
+  la doble condición de cadena completa + una especialización terminada)
+  y tres especializaciones de 3 piezas cada una (uno contra uno y
+  desborde, conducción interior, espacios reducidos), escalando en ese
+  orden conceptual sobre entrenamiento/tecnica/tactica/vision —
+  desequilibrante alimenta tecnica (el uno contra uno es dominio del
+  cuero), conductor tactica (el cuándo conducir y cuándo soltar) y
+  reducidos vision (ver el hueco antes de recibir) —, consumidor
+  trainWeek, familia de cap tecnicos-entreno.
+  **(3) Consumidor exacto en trainWeek** (`regateBoostOf` en league.js):
+  solo la categoría AG de jugadores de campo — el portero fuera porque
+  el regate no es oficio de portero (AG pesa 0.05 residual en su media y
+  nadie entrena el regate de un guardameta) y su faceta técnica ya es
+  del entrenador de porteros. Matriz leída del motor, jamás inventada,
+  y NINGUNA especie de línea gruesa — decisión documentada frente al
+  precedente de los tres técnicos anteriores: el regate es el oficio
+  más posicional de todos (el regate del extremo y el del pivote son
+  casi deportes distintos) y sin evidencia fina no hay especialización,
+  solo el método general. Desequilibrante por fino LW/RW/EI/ED y CF
+  (el uno contra uno con el defensor delante y campo por delante es el
+  oficio compartido de la banda y de la segunda punta — «el
+  desequilibrante» del fútbol clásico ES el extremo o el segundo
+  delantero); conductor por fino CM/MC, RM/MD/LM/MI y CDM/MCD (la
+  conducción por dentro, la protección y la salida de presión son el
+  oficio del medio que recibe de la defensa — la verdad menos intuitiva
+  de la matriz: la salida de presión del pivote es REGATE, no pase);
+  reducidos por fino CAM/MP, CF y ST/DC (el regate corto del que recibe
+  en la zona más densa — entre líneas o dentro del área con la espalda
+  a la portería). El segundo delantero es el ÚNICO solape — verdad
+  futbolística deliberada: es el único atacante cuya posición exige el
+  uno contra uno en campo abierto Y el regate corto entre líneas — y
+  el cap compartido min(fx,1)×0.3 lo doma (máximo real ×1.3). La zaga
+  no recibe especialización — contraste documentado con la vía aérea
+  del remate, que sí cruzaba la línea defensiva: el regate del central
+  es salida de balón del entrenador de pase, no oficio de desborde. La
+  fina se lee de `p.pf` directo con tolerancia de alias — independencia
+  total de la línea posicional fina sin commitear.
+  **(4) Medición end-to-end exacta** (sección V de smoke-staff-tree):
+  laboratorio de diez perfiles — extremo LW, segundo delantero CF,
+  nueve ST, delantero SIN evidencia fina, mediapunta CAM, mediocentro
+  CM, pivote CDM, central CB, portero y control de categoría VE — con
+  azar clavado y gramática recomputada en Node. La guarda proactiva de
+  calendario quedó armada sin ejercitarse: U ya había cruzado el
+  SEGUNDO verano en la jornada 26 y la temporada nueva tenía margen de
+  sobra (no hubo tercer cruce — queda como territorio de F5.5).
+  Mediciones observadas: control sin fx acumulando la base; el ancla
+  desequilibrante al techo da ratio ×1.300 exacto en el extremo Y en el
+  segundo delantero con el nueve, la mediapunta y el pivote quietos en
+  ×1.000 (la elegibilidad fina medida — el nueve desequilibra de otra
+  manera y no recibe el trabajo del uno contra uno en campo abierto);
+  LA PRUEBA DEL CAP — método 0.5 + ancla 1.0 suman 1.5 en el extremo y
+  miden ×1.300 jamás ×1.45, con nueve, mediocentro y central llevando
+  solo el método a ×1.150 exactos; la matriz fina sin método — TRIPLE
+  control negativo en ×1.000: el delantero sin evidencia fina (sin fina
+  no hay especialización jamás), EL EXTREMO sin su especie investigada
+  (ser delantera no gotea a las finas — la matriz sin grueso medida en
+  su consecuencia) y el central (la zaga no tiene especialización de
+  regate) — con mediocentro y pivote ×1.150 por la conducción bajo
+  presión (la salida de presión del pivote ES regate, la verdad menos
+  intuitiva medida) y nueve/mediapunta/segundo ×1.150 por reducidos;
+  los solapes en el borde exacto del cap — el segundo delantero compone
+  desequilibrante+reducidos 0.5+0.5=1.0 y mide ×1.300 exactos (el único
+  solape verdadero de la matriz), con extremo/nueve/mediapunta/medio/
+  pivote llevando exactamente una clave cada uno (×1.150) y sinFina/
+  central quietos. Y el principio 4: el despido apaga las cuatro claves
+  y el trabajo de AG vuelve bit a bit al control en los ocho perfiles.
+  **(5) i18n real**: 37 claves nuevas en los 7 idiomas (rol, las tres
+  especies con sus efectos, las 4 ramas, los 13 nodos con sus
+  descripciones) — las cuatro características del oficio reutilizadas
+  por misma acepción exacta, inventariado en el harness.
+  **VERIFICACIÓN:** `npm test` 155/155 (los 5 tests de catálogo nuevos:
+  alta vacante/estructura del árbol/claves y familia/anti-apilamiento/
+  fronteras de la experta); build verde; `smoke-empleados-grid.mjs` TODO
+  VERDE con 22 fichas (la rejilla escala sola); `smoke-staff.mjs` OK;
+  `smoke-staff-tree.mjs` OK entero (A–V); `smoke-i18n-staff.mjs` VERDE —
+  inventario 852 claves × 7 idiomas sin fallback ni huecos, recorrido
+  it/fr/de con la ficha del entrenador de regate ejercitada de verdad
+  (rol, característica Técnica de la especie desequilibrante, efecto de
+  la especialidad, rama de uno contra uno y entrada del método en el
+  idioma de la pasada).
+  **CIRUGÍA del commit:** league.js es mixto — el consumidor
+  `regateBoostOf` y la línea de multiplicación se indexaron con
+  `artifacts/f54_stage_league.py` (conservado) sobre HEAD exacto, con el
+  bloque extraído bit a bit del working tree verificado (incluye la
+  declaración de regateMetodoFx, que viaja dentro), barrido anti-mezcla
+  vacío y la línea de trabajo confirmada idéntica a lo medido; el
+  trabajo ajeno del entrenamiento posicional fino sigue sin indexarse.
+  `smoke-staff-tree.mjs` también es mixto: la versión staged es el
+  working tree con el hunk ajeno de `abrirTacticasP` (la migración de la
+  pizarra al shadow-DOM del trasplante) revertido al estado de HEAD —
+  `artifacts/f54_stage_tree.py`, diff staged-vs-HEAD +394/-0 líneas sin
+  tocar lo ajeno (cabecera + sección V); la verificación verde corrió
+  con la versión del working tree contra el motor del working tree.
+  Staging normal de staffdef/staff/staffface/stafftree/i18n (hunks
+  propios puros, verificado sin línea fina), los tests,
+  smoke-i18n-staff.mjs y este documento. `smoke-staff.mjs` sigue fuera:
+  su único hunk es ajeno (migración alipro del shadow-DOM). Los scripts
+  de edición `artifacts/f54_edit_*.py` se conservan en disco como
+  evidencia fuera del índice (artifacts/ entero está en .gitignore —
+  la convención del proyecto, igual que los f52_*/f53_*).
+  **Quedó fuera y por qué:** el entrenador de tiro (F5.5 — el último
+  técnico de demarcación; leer antes el doc 05 §12 y resolver la deuda
+  honesta del balón parado: las faltas directas no son entrenamiento
+  semanal corriente del motor — si la especie no tiene consumidor
+  honesto en trainWeek hay que documentarlo y adaptar la especie con
+  verdad, jamás fingirla); el psicólogo (F5.6 — leer antes cómo vive la
+  moral en el motor; sin consumidor real se documenta fuera); el
+  asistente (F5.7 — doc 07). Ningún efecto sobre partidos: el técnico
+  acelera el ENTRENAMIENTO, jamás toca la simulación — la decisión del
+  doc 08 respetada.
+- **Sigue:** F5.5 — el entrenador de tiro, quinto y último técnico de
+  demarcación, replicando el patrón. Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,
