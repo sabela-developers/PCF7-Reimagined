@@ -5,19 +5,23 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F3.8, 2026-12-19):** F0
+**Estado de la línea (actualizado al cerrar F4.4, 2026-12-21):** F0
 (auditoría) completada. F1 cerrada (tandas 1-5), **F2 commiteada** (`a014325`),
-**F3.1 commiteada** (`ed5dd7c`), **F3.2 commiteada** (`551abc1`), **F3.3
-commiteada** (`05ac069`), **F3.4 commiteada** (`9c78d78`), **F3.5
-commiteada** (`10c89a5`), **F3.6 commiteada** (`2720162`), **F3.7
-commiteada** (`477c38f`) y **F3.8 commiteada y verificada en esta tanda —
-F3 QUEDA CERRADA**: todos los roles vivos con consumidor cableado tienen
-su árbol real. El director deportivo negocia el precio de los fichajes
-con profundidad de mercado, el director financiero recorta el coste
-operativo de la estructura con su control económico, el responsable de
-instalaciones abarata las obras con la dirección de proyectos y el
-analista táctico cierra la horquilla del rival con el estudio del
-adversario — la plaza separada documentada, jamás un clon del segundo.
+**F3 cerrada** (`ed5dd7c`/`551abc1`/`05ac069`/`9c78d78`/`10c89a5`/`2720162`/
+`477c38f`/`1697322`: todos los roles vivos con consumidor cableado tienen
+su árbol real) y **F4 CERRADA** (`e7b1441` esqueleto por pestañas,
+`3d94271` visor de Árboles, `ead47a4` Rasgos/Sinergias/Historial/Contrato
+y el comparador de F4.4): el modal de empleado queda completo con las
+siete pestañas vivas y la comparación titular↔candidato del doc 10 en la
+bolsa de empleo, dimensional y sin puntuación universal, con el mercado
+estable del motor. Lo que sigue es F5 (puestos nuevos con mecánica ya
+existente). Nota histórica de F3.8: el director deportivo negocia el
+precio de los fichajes con profundidad de mercado, el director financiero
+recorta el coste operativo de la estructura con su control económico, el
+responsable de instalaciones abarata las obras con la dirección de
+proyectos y el analista táctico cierra la horquilla del rival con el
+estudio del adversario — la plaza separada documentada, jamás un clon
+del segundo.
 Las cuatro especies con consumidor se anclan bit a bit en la migración y
 la escalera reconoce sus cadenas con la guarda estricta; las ocho especies
 huérfanas restantes (alertas/coherencia del director, inversiones/crédito/
@@ -1317,7 +1321,7 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   pistas de nodos ocultos no existen porque el catálogo no tiene nodos
   ocultos — cuando entren, el visor los representará.
 - **F4.3 LAS CUATRO PESTAÑAS RESTANTES del modal de empleado** — commit
-  `pendiente` (el hash se anota al abrir la siguiente sesión). Tercera
+  `ead47a4` (anotado al abrir la sesión de F4.4). Tercera
   tanda de F4, ejecutada vertical completa: Rasgos y talento, Sinergias,
   Historial y Contrato cobran vida de una vez y el modal queda COMPLETO
   en navegación — las siete pestañas vivas, cero deshabilitadas, el
@@ -1431,8 +1435,131 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   que indicar; las acciones de contrato no se movieron del pie de ficha
   (decisión documentada arriba); liderazgo/lealtad siguen sin
   representación hasta que tengan consumidor real.
-- **Sigue:** F4.4 — el comparador titular↔candidato del mismo puesto
-  (doc 10, sección de comparación de candidatos), última pieza de F4.
+- **F4.4 EL COMPARADOR titular↔candidato del mismo puesto** — commit
+  `pendiente` (el hash se anota al abrir la siguiente sesión). Cuarta y
+  última tanda de F4 — **F4 QUEDA CERRADA**. La sesión que la abrió
+  murió por rotación del bucle con la implementación aplicada en el
+  working tree pero sin verificar ni commitear; esta sesión la reconstruyó
+  desde los artifacts (`f44_edit_*.py`, `f44_hunks_*.txt`), encontró y
+  reparó el defecto que la tenía bloqueada (ver más abajo) y la cerró.
+  Lo construido:
+  **(1) La superficie del doc 10 («Comparación de candidatos») vive en la
+  bolsa de empleo, en dos lecturas:**
+  · **VACANTE** — la conmutación Tarjetas|Comparación con la gramática
+    nativa de las comptabs (la vista activa es la píldora deshabilitada,
+    la alternativa la ghost clicable — mismo patrón que
+    Clasificación/Resultados, nunca inventado). La tabla dimensional
+    enfrenta a los tres candidatos lado a lado y la acción de fichar
+    existe en las DOS vistas: misma operación, misma verdad armada de
+    doble activación (el cfbox es compartido por toda la tabla —
+    `armConfirm` aprendió a buscar el contenedor `.empcmp`).
+  · **OCUPADO** — la ficha del titular ofrece «Comparar con el mercado»
+    en su pie (junto a las acciones de ciclo de vida, que no se mueven:
+    una sola superficie de activación por verdad, decisión de F4.1
+    mantenida). El comparador enfrenta al profesional del club — primero,
+    con su marca «En el puesto» — con los tres candidatos. Lectura pura
+    para decidir ANTES de actuar: fichar en puesto ocupado no existe como
+    flujo y no se finge — la tabla nombra el coste total del cambio
+    (firma + indemnización recomputada con `STAFF.severance`) y la nota
+    explica la vía real con la indemnización exacta interpolada y lo que
+    no se transfiere (lo aprendido por el titular muere con él — doc 02).
+  **(2) La tabla es dimensional, JAMÁS puntuación universal** (doc 02/10
+  explícito): el «Nivel X/10» no aparece aunque las tarjetas lo sigan
+  mostrando como valoración. Dimensiones: especialidad de origen con su
+  efecto (las dos si la hay); características del oficio EN EL ORDEN
+  DECLARADO DEL ROL — homogéneo entre columnas, porque el orden por
+  techo de Rasgos es propio de cada profesional y aquí rompería la
+  lectura cruzada — con valor·techo y la afinidad real recomputada con
+  `STAFF.affinityMod` en variación de semanas («−N%» verde / «+N%»
+  rojo, mismas clases semánticas que Rasgos); las universales CON
+  consumidor (experiencia/profesionalidad — liderazgo/lealtad fuera,
+  coherente con la pestaña); una fila por rama del catálogo real del
+  oficio con los aprendizajes sobre los investigables — verdad del
+  knowledge contra STAFFTREE: el candidato llega con 0 en todo porque
+  su ancla de oficio no es formación (la verdad del alta hecha
+  visible)—; «Conocimientos que faltan» contra el catálogo; jubilación
+  prevista; sueldo con `mMoney1` (decimales exactos, eraK incluida);
+  coste de la firma y, en ocupado, el coste total del cambio. El pie
+  honesto nombra encaje/sinergias como mecánica inexistente hoy: la
+  comparación se decide en las dimensiones visibles. El candidato del
+  mercado ES un empleado completo del mismo modelo — no existe versión
+  empobrecida, la verdad es homogénea en los dos lados.
+  **(3) EL MERCADO ESTABLE — pieza de motor en league.js:** el borrado
+  de `S.staffMarket[roleId]` en `fireStaff` muere. En el flujo anterior
+  era código muerto (la bolsa solo se materializaba en vacante y fichar
+  la consumía); con el comparador se volvía dañino — el usuario examina
+  candidatos con el puesto aún ocupado y regenerar la bolsa tras el
+  despido sería una traición (los profesionales comparados
+  desaparecerían justo al ejecutar la decisión). Los que viste son los
+  que esperan: la bolsa solo se consume al fichar. Persistencia sin
+  tocarse y coherente: el save serializa S entero (el mercado cruza
+  save/load intacto); la huella de dirty-check ya lo excluía (mirar no
+  ensucia) y el carry del verano ya no lo arrastraba (mercado nuevo por
+  temporada — ambas decisiones preexistentes y correctas). Mini-higiene
+  incluida en el commit: el comentario de la muerte de investigaciones
+  (F1.5) se reubica del bloque de salidas libres al de retiradas, que
+  es del que habla.
+  **(4) EL DEFECTO QUE BLOQUEÓ LA SESIÓN ANTERIOR, documentado como
+  verdad de superficie:** la tira de empleados del desk NUNCA abre la
+  ficha por pestañas — abre el INFORME del asesor (`SECTIONS.staff`:
+  frase, nivel, «Ir a…»/«Ver todos los empleados»), superficie distinta
+  desde siempre. La adaptación del harness i18n asumió que la tira
+  abría la ficha y esperaba en vano el pie con «Comparar con el
+  mercado» — timeout eterno sin fallo de `check` registrado (los check
+  coleccionan, el timeout de playwright es fatal) y además leía el
+  botón sobre un `txt` obsoleto del modal anterior. Reparado por el
+  camino honesto de verdad: la tira abre el informe, su botón «Ver
+  todos los empleados» abre la rejilla, la FICHA del médico abre el
+  modal por pestañas y ahí el pie sí ofrece el comparador — ejercitado
+  en los tres idiomas. Nada que reparar en el motor: la navegación es
+  la diseñada desde F2.
+  **VERIFICACIÓN:** `npm test` 135/135; build verde;
+  `smoke-empleados-grid.mjs` TODO VERDE con las secciones nuevas —
+  11cmp (la bolsa de la vacante conmuta: tabla de 3 columnas con attr
+  recomputada contra el motor «36/75 +8%», firma exacta con eraK,
+  ramas contra el catálogo real, fichaje end-to-end consumido DESDE la
+  tabla con el armado explicado en el cfbox compartido; capturas
+  `empleados-grid-comparador-vacante.png`) y 13 (el modo ocupado sobre
+  el médico: cuatro columnas con el titular primero y su marca, sin
+  acciones de fichar ni conmutación, nota con la indemnización exacta
+  recomputada, coste total = firma+indemnización al céntimo de la
+  conversión de vista, y la INVARIANTE del mercado estable: comparar →
+  despedir → la bolsa ofrece a los MISMOS candidatos en el mismo orden;
+  captura `empleados-grid-comparador-ocupado.png`) —; `smoke-staff.mjs`
+  OK; `smoke-staff-tree.mjs` OK entero (A–R); `smoke-i18n-staff.mjs`
+  VERDE — inventario 704 claves × 7 idiomas sin fallback ni huecos
+  (las 9 claves nuevas: las dos etiquetas de la conmutación, «Comparar
+  con el mercado», «En el puesto», «Conocimientos que faltan», «Coste
+  total del cambio», «a los {age} años», la nota interpolada de la vía
+  real y el pie honesto — «Coste de la firma»/«Especialidad de
+  origen»/«Experiencia»/«Profesionalidad»/«Jubilación prevista»/«Sueldo»
+  reutilizadas por misma acepción exacta), recorrido it/fr/de con las
+  dos lecturas ejercitadas de verdad (conmutación traducida en la
+  vacante, comparador ocupado con marca/coste/no-transferible en el
+  idioma por el camino honesto de la tira→informe→rejilla→ficha);
+  smoke-carrera como regresión amplia. **CIRUGÍA del commit:** los
+  tres mixtos se indexaron con `artifacts/f44_stage_mixtos.py`
+  (conservado): app.js 10 hunks propios de 47 (estado `contratarCmp`,
+  `empComparatorHtml`, cfbox con `.empcmp`, los dos comentarios de
+  higiene de las pestañas, el botón del pie, la reescritura de
+  `contratar()` con su doc, el reset al cerrar y la acción
+  `emp-cmpmode`), league.js 3 hunks propios de 14 (mercado estable +
+  la reubicación del comentario F1.5), styles.css 1 hunk propio de 7
+  (el bloque `.empcmp` completo) — contexto exacto verificado línea a
+  línea contra HEAD, node --check de los dos JS resultantes, barrido
+  anti-mezcla vacío en los cuatro archivos propios y verificación de
+  dependencias en HEAD (`staffPhotoFor`/`empAttrName`/`mMoney1`/
+  `affinityMod`/`severance`/xcls genérico de showModal/`modal--comp`
+  preexistentes — cero dependencia de la línea táctica). Staging normal
+  de `public/js/i18n.js` (solo las 9 claves + cabecera), los dos
+  harnesses y este documento.
+  **Quedó fuera y por qué:** ninguna mecánica de encaje/sinergias — el
+  pie honesto la nombra sin simularla (territorio de F7); la acción de
+  «despedir y fichar» como operación atómica no existe — la vía real es
+  la secuencia explicada y la tabla nombra su coste total, nunca un
+  atajo que esconda la indemnización.
+- **Sigue:** F5 — los puestos nuevos con mecánica ya existente (los
+  cinco entrenadores técnicos, psicólogo y asistente del doc 02/05/07).
   Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este

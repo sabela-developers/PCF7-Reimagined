@@ -138,6 +138,26 @@
    del historial (fichaje, renovaciones, investigaciones, migraciones de
    saves legados) y la jubilación con edad — «{age}» entra en la red de
    huecos sin rellenar.
+   EXTENDIDO F4.4 (2026-12-21): el comparador titular↔candidato del doc
+   10 vive en la bolsa de empleo. El lote suma las 9 claves nuevas de la
+   superficie (el inventario pasa de 695 a 704): las etiquetas de la
+   conmutación Tarjetas|Comparación, el botón «Comparar con el mercado»
+   del pie de ficha, la marca «En el puesto», las dimensiones
+   «Conocimientos que faltan» y «Coste total del cambio», la jubilación
+   suelta «a los {age} años» de la tabla, la nota de la vía real en
+   puesto ocupado (indemnización interpolada) y el pie honesto de
+   encaje/sinergias. El recorrido ejercita las DOS lecturas en el idioma:
+   en la bolsa de la vacante conmuta a Comparación antes de fichar
+   (tabla dimensional traducida con su pie honesto) y en el puesto
+   ocupado alcanza la ficha del médico por el camino honesto de siempre
+   — la tira abre el INFORME del asesor, nunca la ficha; su botón «Ver
+   todos los empleados» lleva a la rejilla y su FICHA abre el modal por
+   pestañas — y desde el pie abre el comparador (marca del titular,
+   coste total del cambio y la nota con lo no transferible). «Coste de
+   la firma», «Especialidad de origen»,
+   «Experiencia», «Profesionalidad», «Jubilación prevista» y «Sueldo»
+   ya estaban inventariadas por las confirmaciones y las pestañas — el
+   comparador las reutiliza por misma acepción exacta y no se duplican.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -730,6 +750,14 @@ const LOTE = [
   'Jubilación prevista',
   'en {n} temporadas · a los {age} años',
   'Las decisiones —renovar, despedir— se toman al pie de esta ficha, siempre con su explicación previa antes de confirmar.',
+  // ----- Empleados F4.4: el comparador titular↔candidato (9 claves) -----
+  // («Coste de la firma», «Especialidad de origen», «Experiencia»,
+  // «Profesionalidad», «Jubilación prevista» ya estaban inventariadas —
+  // el comparador las reutiliza por misma acepción exacta)
+  'Tarjetas', 'Comparación', 'Comparar con el mercado', 'En el puesto',
+  'Conocimientos que faltan', 'Coste total del cambio', 'a los {age} años',
+  'Fichar a un candidato exige despedir antes al titular del puesto (indemnización de {n} hoy): el coste total del cambio suma esa indemnización y la firma, y lo aprendido por el titular no se transfiere al sustituto.',
+  'El encaje con el club y las sinergias con la plantilla técnica no existen hoy como mecánica: la comparación se decide en las dimensiones visibles.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -799,6 +827,10 @@ const PLANTILLAS = {
   'Su experiencia anterior quedó reconocida en «{node}»': { node: '@Fundamentos de observación' },
   'en {n} temporadas · a los {age} años': { n: 4, age: 58 },
   'El catálogo declara {n} combinaciones sinérgicas, pero ninguna mecánica las activa todavía.': { n: 2 },
+  /* el comparador (F4.4): la jubilación suelta de la tabla y la nota de
+     la vía real en puesto ocupado con la indemnización interpolada */
+  'a los {age} años': { age: 58 },
+  'Fichar a un candidato exige despedir antes al titular del puesto (indemnización de {n} hoy): el coste total del cambio suma esa indemnización y la firma, y lo aprendido por el titular no se transfiere al sustituto.': { n: '1.006,4' },
 };
 
 const browser = await chromium.launch({ executablePath, headless: true });
@@ -1121,6 +1153,9 @@ const FRAG = {
     specOrigen: 'specialità di origine', rasgosHonest: 'non esistono oggi come meccanica',
     sinergiaHonesta: 'non esiste ancora nel gioco', histIniciada: 'ha iniziato a studiare',
     histLegado: 'anteriore al registro', costeDespido: 'costo del licenziamento oggi',
+    tabComparacion: 'Confronto', cmpFaltan: 'Conoscenze mancanti', cmpHonesta: 'dimensioni visibili',
+    cmpMercado: 'Confronta con il mercato', cmpEnPuesto: 'In carica',
+    cmpCosteTotal: 'Costo totale del cambio', cmpNoTransfiere: 'non si trasferisce al sostituto',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -1160,6 +1195,9 @@ const FRAG = {
     specOrigen: "spécialité d'origine", rasgosHonest: "pas aujourd'hui comme mécanique",
     sinergiaHonesta: 'existe pas encore dans le jeu', histIniciada: 'a commencé à étudier',
     histLegado: 'antérieure au registre', costeDespido: 'coût du licenciement',
+    tabComparacion: 'Comparaison', cmpFaltan: 'Connaissances manquantes', cmpHonesta: 'dimensions visibles',
+    cmpMercado: 'Comparer avec le marché', cmpEnPuesto: 'En poste',
+    cmpCosteTotal: 'Coût total du changement', cmpNoTransfiere: 'ne se transfère pas au remplaçant',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -1199,6 +1237,9 @@ const FRAG = {
     specOrigen: 'Ursprungsspezialität', rasgosHonest: 'existieren heute nicht als Mechanik',
     sinergiaHonesta: 'Synergie-Mechanik', histIniciada: 'begann die Erforschung',
     histLegado: 'vor der Vereinsaufzeichnung', costeDespido: 'Kosten einer Entlassung',
+    tabComparacion: 'Vergleich', cmpFaltan: 'Fehlende Kenntnisse', cmpHonesta: 'sichtbaren Dimensionen',
+    cmpMercado: 'Mit dem Markt vergleichen', cmpEnPuesto: 'Im Amt',
+    cmpCosteTotal: 'Gesamtkosten des Wechsels', cmpNoTransfiere: 'geht nicht auf den Nachfolger über',
   },
 };
 
@@ -1452,6 +1493,21 @@ for (const lang of ['it', 'fr', 'de']) {
   const nCands = await page.evaluate(() =>
     document.querySelectorAll('#modal-body [data-action="hire-staff"][data-arg^="preparador:"]').length);
   check(nCands === 3, `${lang}/vacante: candidatos del mercado en la bolsa: ${nCands}`);
+  /* F4.4: la conmutación a la vista Comparación de la bolsa — la tabla
+     dimensional se lee en el idioma con su pie honesto antes de volver
+     a las tarjetas para el fichaje de siempre */
+  await page.locator('[data-action="emp-cmpmode"][data-arg="cmp"]').first().click();
+  await page.waitForTimeout(700);
+  miss = await missingNow();
+  txt = await textoModal();
+  console.log(`  ${lang}/comparador-vacante: fallback=${miss.length}`);
+  check(miss.length === 0, `${lang}/comparador-vacante: fallback español: ${miss.slice(0, 5).join(' | ')}`);
+  check(visibleIncludes(txt, frag.tabComparacion), `${lang}/comparador-vacante: no se ve la pestaña «${frag.tabComparacion}»`);
+  check(visibleIncludes(txt, frag.cmpFaltan), `${lang}/comparador-vacante: no se ve la dimensión «${frag.cmpFaltan}»`);
+  check(visibleIncludes(txt, frag.cmpHonesta), `${lang}/comparador-vacante: no se ve el pie honesto «${frag.cmpHonesta}»`);
+  check(!visibleIncludes(txt, frag.cmpCosteTotal), `${lang}/comparador-vacante: la vacante muestra coste total del cambio — no hay titular que indemnizar`);
+  await page.locator('[data-action="emp-cmpmode"][data-arg="cards"]').first().click();
+  await page.waitForTimeout(700);
   const hirePrep = page.locator('#modal-body [data-action="hire-staff"][data-arg="preparador:0"]');
   await hirePrep.first().click();
   await page.waitForTimeout(500);
@@ -1475,15 +1531,44 @@ for (const lang of ['it', 'fr', 'de']) {
   check(txt.toLowerCase().includes(frag.despido.toLowerCase()), `${lang}/noticias: no se ve la noticia del despido «${frag.despido}»`);
   check(!/\{(name|role|n|y)\}/.test(txt), `${lang}/noticias: huecos sin rellenar visibles`);
 
-  /* el modal de empleado desde la tira del escritorio */
+  /* el informe del asesor desde la tira del escritorio — ojo: la tira
+     NUNCA abre la ficha por pestañas, abre el informe con la frase del
+     profesional (superficie distinta desde siempre); la ficha viva se
+     alcanza por el camino honesto que el propio informe ofrece */
   await cerrarTodo();
   await clearMissing();
   await page.locator('.staff-card[data-staff="medico"]').first().click();
   await page.waitForTimeout(800);
   miss = await missingNow();
+  txt = await textoModal();
   const tituloMed = await page.evaluate(() => document.querySelector('#modal-title')?.textContent || '');
   console.log(`  ${lang}/modal-empleado: fallback=${miss.length} título=«${tituloMed}»`);
   check(miss.length === 0, `${lang}/modal-empleado: fallback español: ${miss.slice(0, 5).join(' | ')}`);
+  /* F4.4: el comparador del puesto OCUPADO desde el pie de la ficha —
+     el camino real del usuario se ejercita de verdad: «Ver todos los
+     empleados» del informe abre la rejilla, la FICHA del médico abre el
+     modal por pestañas y el botón se lee en el idioma antes de pulsarlo;
+     la tabla enfrenta al titular (con su marca) con el mercado: coste
+     total del cambio y la nota de lo no transferible, todo traducido */
+  await page.locator('#modal-body [data-open="empleados"]').first().click();
+  await page.waitForTimeout(1000);
+  await page.locator('.empcard[data-role="medico"] [data-open="empleado"]').first().click();
+  await page.waitForTimeout(800);
+  miss = await missingNow();
+  txt = await textoModal();
+  check(miss.length === 0, `${lang}/ficha-empleado: fallback español: ${miss.slice(0, 5).join(' | ')}`);
+  check(visibleIncludes(txt, frag.cmpMercado), `${lang}/ficha-empleado: no se ve el botón «${frag.cmpMercado}» en el pie de la ficha`);
+  await page.locator('.emp__foot [data-open="contratar"][data-arg="medico"]').first().click();
+  await page.waitForTimeout(800);
+  miss = await missingNow();
+  txt = await textoModal();
+  console.log(`  ${lang}/comparador-ocupado: fallback=${miss.length}`);
+  check(miss.length === 0, `${lang}/comparador-ocupado: fallback español: ${miss.slice(0, 5).join(' | ')}`);
+  check(visibleIncludes(txt, frag.cmpEnPuesto), `${lang}/comparador-ocupado: no se ve la marca del titular «${frag.cmpEnPuesto}»`);
+  check(visibleIncludes(txt, frag.cmpCosteTotal), `${lang}/comparador-ocupado: no se ve la dimensión «${frag.cmpCosteTotal}»`);
+  check(visibleIncludes(txt, frag.cmpNoTransfiere), `${lang}/comparador-ocupado: la nota no nombra lo no transferible «${frag.cmpNoTransfiere}»`);
+  check(visibleIncludes(txt, frag.cmpHonesta), `${lang}/comparador-ocupado: no se ve el pie honesto «${frag.cmpHonesta}»`);
+  check(!/\{(name|role|n|y|age)\}/.test(txt), `${lang}/comparador-ocupado: huecos sin rellenar visibles`);
   await cerrarTodo();
 }
 

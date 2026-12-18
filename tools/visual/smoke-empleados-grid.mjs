@@ -77,6 +77,27 @@
    real, con el pie que conecta la lectura con las decisiones del pie de
    ficha. Las cantidades monetarias se contrastan en formato es-ES (el
    harness corre siempre en español primero).
+   EXTENDIDO F4.4 (2026-12-21): el comparador titular↔candidato del doc
+   10 vive en la bolsa de empleo. La sección 11 ejercita la bolsa de la
+   vacante en sus DOS vistas: la conmutación Tarjetas|Comparación con la
+   gramática nativa de las comptabs (la activa es la píldora
+   deshabilitada), la tabla dimensional con la verdad homogénea del
+   primer candidato recomputada contra el motor (atributos valor·techo
+   con la afinidad de STAFF.affinityMod — jamás copia del cálculo —,
+   universales, cobertura de ramas contra el catálogo real del oficio,
+   conocimientos que faltan, jubilación, sueldo y coste de la firma con
+   la conversión de vista exacta de mMoney1 — eraK incluida —) y el
+   fichaje end-to-end consumido DESDE la tabla (armado explicado en el
+   cfbox compartido del comparador y segunda activación). La sección 13
+   nueva verifica el modo ocupado sobre el médico (que ninguna otra
+   sección toca): el comparador se abre desde el pie de la ficha con
+   cuatro columnas —titular primero con su marca, sin acciones de fichar
+   ni conmutación—, la nota con la indemnización exacta recomputada con
+   STAFF.severance y el coste total del cambio (firma+indemnización) al
+   céntimo por candidato; y la invariante de honestidad del mercado
+   estable: los candidatos comparados con el puesto ocupado son los
+   MISMOS que esperan en la bolsa tras despedir al titular (nombres en
+   orden idéntico — despedir ya no regenera la bolsa).
    Uso: node tools/visual/smoke-empleados-grid.mjs [url] */
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -929,7 +950,9 @@ check(despues.noticiaMuerte, '10) la muerte documentada de la investigación se 
 await page.screenshot({ path: outDir + '/empleados-grid-despido.png' });
 console.log('10) despido armado: explicado en el primer clic, ejecutado en el segundo, noticias certificadas');
 
-/* ========== 11) contratación end-to-end desde la vacante ========== */
+/* ========== 11) contratación end-to-end desde la vacante — F4.4: la
+   bolsa ejercita sus DOS vistas (tarjetas y comparación dimensional) y
+   el fichaje se consume DESDE la tabla comparativa ========== */
 await page.locator('.empcard--vacant[data-role="secretario"] [data-open="contratar"]').first().click();
 await page.waitForTimeout(900);
 const bolsa = await page.evaluate(() => ({
@@ -937,17 +960,133 @@ const bolsa = await page.evaluate(() => ({
   candidatos: document.querySelectorAll('#modal-body .empcand').length,
   fichar: document.querySelectorAll('#modal-body [data-action="hire-staff"]').length,
   titulo: (document.querySelector('#modal-title') || {}).textContent || '',
+  tabs: Array.from(document.querySelectorAll('#modal-body .empcmp__tabs button')).map(b => ({
+    arg: b.dataset.arg, disabled: b.disabled, ghost: b.classList.contains('btn--ghost'),
+  })),
+  tablaEnTarjetas: document.querySelectorAll('#modal-body .empcmp__tbl').length,
+  anchoNormal: !document.querySelector('#modal').classList.contains('modal--comp'),
 }));
 check(bolsa.modalVisible, '11) la bolsa se abre como submodal sobre la pantalla');
 check(bolsa.candidatos === 3, `11) tres candidatos reales en la bolsa: ${bolsa.candidatos}`);
 check(bolsa.fichar === 3, `11) un fichar por candidato: ${bolsa.fichar}`);
-const hireBtn = page.locator('#modal-body [data-action="hire-staff"][data-arg="secretario:0"]').first();
+check(bolsa.tabs.length === 2, '11) la conmutación Tarjetas|Comparación existe en la bolsa');
+check(bolsa.tabs[0] && bolsa.tabs[0].arg === 'cards' && bolsa.tabs[0].disabled === true && !bolsa.tabs[0].ghost,
+  '11) la vista activa al aterrizar es Tarjetas — píldora deshabilitada, gramática nativa de comptabs');
+check(bolsa.tabs[1] && bolsa.tabs[1].arg === 'cmp' && bolsa.tabs[1].disabled === false && bolsa.tabs[1].ghost,
+  '11) la alternativa Comparación es la ghost clicable');
+check(bolsa.tablaEnTarjetas === 0 && bolsa.anchoNormal,
+  '11) la vista Tarjetas no muestra la tabla ni el modal panorámico');
+
+/* — la conmutación a Comparación monta la tabla dimensional — */
+await page.locator('[data-action="emp-cmpmode"][data-arg="cmp"]').first().click();
+await page.waitForTimeout(800);
+const cmpV = await page.evaluate(() => {
+  const kEra = PCF.moneyEraK ? PCF.moneyEraK() : 1;
+  const euros = !!(PCF.mgr && PCF.mgr.get('euros'));
+  const dec1 = n => {
+    const x = euros ? (n * kEra) / 166.386 : n * kEra;
+    try { return new Intl.NumberFormat('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 1, useGrouping: 'always' }).format(x); }
+    catch (e) { return String(Math.round(x * 10) / 10); }
+  };
+  const T = window.STAFFTREE;
+  const def = STAFFDEF.ROLES.secretario;
+  const cands = PCF.league.staffMarket('secretario');
+  const c0 = cands[0];
+  /* cobertura de ramas y conocimientos del oficio recomputados del
+     catálogo real — misma lectura que la tabla, jamás cifras mágicas */
+  const ramas = [];
+  let invTotal = 0;
+  T.roles.secretario.branches.forEach(bid => {
+    const b = T.branches[bid];
+    const inv = b.nodes.filter(nid => T.nodes[nid] && !T.nodes[nid].legacy);
+    ramas.push({ nombre: b.name, total: inv.length, cubiertos: inv.filter(nid => (c0.knowledge || []).indexOf(nid) >= 0).length });
+    invTotal += inv.length;
+  });
+  const filas = Array.from(document.querySelectorAll('#modal-body .empcmp__tbl tbody tr'));
+  const filaPorRotulo = {};
+  filas.forEach(f => {
+    const th = f.querySelector('th[scope="row"]');
+    if (th) filaPorRotulo[th.textContent.trim()] = Array.from(f.querySelectorAll('td')).map(td => td.textContent.trim());
+  });
+  const rotulos = filas.map(f => { const th = f.querySelector('th[scope=row]'); return th ? th.textContent.trim() : ''; });
+  const attr0 = def.attrs[0];
+  const a0 = c0.attrs[attr0];
+  const mod0 = STAFF.affinityMod(c0, { affinityAttr: attr0 });
+  const pct0 = Math.round(mod0 * 100);
+  const affTxt0 = pct0 === 0 ? '±0%' : (pct0 > 0 ? '−' : '+') + Math.abs(pct0) + '%';
+  const firma0 = Math.round(c0.salary * 0.5 * 10) / 10;
+  return {
+    tbl: document.querySelectorAll('#modal-body .empcmp__tbl').length,
+    cols: document.querySelectorAll('#modal-body .empcmp__pro').length,
+    marcaTitular: document.querySelectorAll('#modal-body .empcmp__tag--titular').length,
+    tarjetasFuera: document.querySelectorAll('#modal-body .empcand').length,
+    ficharAcciones: document.querySelectorAll('#modal-body .empcmp__actions [data-action="hire-staff"]').length,
+    wide: document.querySelector('#modal').classList.contains('modal--comp'),
+    honest: !!document.querySelector('#modal-body .empcmp__honest'),
+    honestTxt: (document.querySelector('#modal-body .empcmp__honest') || {}).textContent || '',
+    rotulos, filaPorRotulo, ramas, invTotal,
+    attr0, attrNombre: attr0,
+    esperadoAttr0: Math.round(a0.v) + '/' + a0.pot,
+    esperadoAff0: affTxt0,
+    celdaAttr0: (filaPorRotulo[Object.keys(filaPorRotulo).find(r => r && filaPorRotulo[r].length === 3 && /\//.test((filaPorRotulo[r] || [])[0] || ''))] || [])[0] || '',
+    expEsperada: String(Math.round((c0.univ || {}).experiencia || 0)),
+    profEsperada: String(Math.round((c0.univ || {}).profesionalidad || 0)),
+    sueldoEsperado: dec1(c0.salary),
+    firmaEsperada: dec1(firma0),
+    firmaCruda: firma0,
+    jubilEsperada: String(c0.retireAt),
+    specNombre: (document.querySelector('#modal-body .empcmp__tbl tbody tr td.empcmp__spec b') || {}).textContent || '',
+    specMotor: def.specs[c0.spec] ? c0.spec : null,
+  };
+});
+check(cmpV.tbl === 1 && cmpV.cols === 3, `11cmp) la tabla monta las tres columnas de candidatos: ${cmpV.cols}`);
+check(cmpV.marcaTitular === 0, '11cmp) sin titular en vacante no hay marca «En el puesto»');
+check(cmpV.tarjetasFuera === 0, '11cmp) la vista Comparación retira las tarjetas — una sola lectura a la vez');
+check(cmpV.ficharAcciones === 3, `11cmp) la acción de fichar existe en la tabla (una por columna): ${cmpV.ficharAcciones}`);
+check(cmpV.wide, '11cmp) la comparación respira en el modal panorámico modal--comp');
+check(cmpV.honest && /no existen hoy como mecánica/.test(cmpV.honestTxt),
+  `11cmp) el pie honesto nombra encaje y sinergias sin fingirlos: «${cmpV.honestTxt.slice(0, 90)}…»`);
+check(cmpV.rotulos.filter(r => r === 'Conocimientos que faltan').length === 1, '11cmp) la dimensión «Conocimientos que faltan» existe');
+check(cmpV.rotulos.filter(r => r === 'Coste total del cambio').length === 0,
+  '11cmp) en vacante NO hay coste total del cambio — no hay titular que indemnizar');
+/* la verdad homogénea del primer candidato recomputada contra el motor */
+const celdaAttrReal = (cmpV.filaPorRotulo[cmpV.rotulos.find(r => /investigación/i.test(r))] || [])[0] || '';
+check(new RegExp('^' + cmpV.esperadoAttr0.replace('/', '\\/') + '\\s*' ).test(celdaAttrReal.replace('\u00a0', ' ')) || celdaAttrReal.replace(/\s+/g, '').indexOf(cmpV.esperadoAttr0.replace('/', '/')) === 0,
+  `11cmp) primera característica del candidato 1 recomputada (valor/techo): esperado ${cmpV.esperadoAttr0} en «${celdaAttrReal}»`);
+check(celdaAttrReal.indexOf(cmpV.esperadoAff0) >= 0,
+  `11cmp) la afinidad de la celda recomputada contra STAFF.affinityMod en vivo: ${cmpV.esperadoAff0} en «${celdaAttrReal}»`);
+const filaExp = cmpV.filaPorRotulo['Experiencia'] || [];
+check(filaExp[0] === cmpV.expEsperada, `11cmp) experiencia del candidato 1 contra el motor: ${filaExp[0]} vs ${cmpV.expEsperada}`);
+const filaProf = cmpV.filaPorRotulo['Profesionalidad'] || [];
+check(filaProf[0] === cmpV.profEsperada, `11cmp) profesionalidad del candidato 1 contra el motor: ${filaProf[0]} vs ${cmpV.profEsperada}`);
+/* cobertura de ramas contra el catálogo real — el candidato del mercado
+   llega con 0 en todo porque su ancla no es formación (verdad del alta) */
+const ramasOk = cmpV.ramas.every(br => (cmpV.filaPorRotulo[br.nombre] || [])[0] === br.cubiertos + '/' + br.total && br.cubiertos === 0);
+check(ramasOk, `11cmp) ramas útiles contra el catálogo real del oficio (0/N honesto del recién llegado): ${cmpV.ramas.map(br => br.nombre + '=' + ((cmpV.filaPorRotulo[br.nombre] || [])[0] || '?')).join(' ')}`);
+const filaFaltan = cmpV.filaPorRotulo['Conocimientos que faltan'] || [];
+check(filaFaltan[0] === cmpV.invTotal + '/' + cmpV.invTotal,
+  `11cmp) conocimientos que faltan contra el catálogo: ${filaFaltan[0]} vs ${cmpV.invTotal}/${cmpV.invTotal}`);
+const filaJub = cmpV.filaPorRotulo['Jubilación prevista'] || [];
+check((filaJub[0] || '').indexOf(cmpV.jubilEsperada) >= 0, `11cmp) jubilación real del candidato: «${filaJub[0]}» con ${cmpV.jubilEsperada}`);
+const filaSueldo = cmpV.filaPorRotulo['Sueldo'] || [];
+check((filaSueldo[0] || '').indexOf(cmpV.sueldoEsperado) === 0,
+  `11cmp) sueldo con conversión de vista exacta (eraK): ${cmpV.sueldoEsperado} en «${filaSueldo[0]}»`);
+const filaFirma = cmpV.filaPorRotulo['Coste de la firma'] || [];
+check((filaFirma[0] || '').indexOf(cmpV.firmaEsperada) === 0,
+  `11cmp) coste de la firma exacto (media año, decimal real): ${cmpV.firmaEsperada} en «${filaFirma[0]}»`);
+await page.screenshot({ path: outDir + '/empleados-grid-comparador-vacante.png' });
+console.log(`11cmp) tabla de la vacante: ${cmpV.cols} columnas, attr ${cmpV.esperadoAttr0} ${cmpV.esperadoAff0}, firma ${cmpV.firmaEsperada}, ramas ${cmpV.ramas.length} contra catálogo`);
+
+/* el fichaje end-to-end se consume DESDE la tabla: armado explicado en
+   el cfbox compartido del comparador y segunda activación */
+const hireBtn = page.locator('#modal-body .empcmp__actions [data-action="hire-staff"][data-arg="secretario:0"]').first();
+check(await hireBtn.count() === 1, '11) el botón de fichar del primer candidato existe en la fila de acciones de la tabla');
 await hireBtn.click();
 await page.waitForTimeout(600);
 const armadoHire = await page.evaluate(() => {
-  const b = document.querySelector('[data-action="hire-staff"][data-arg="secretario:0"]');
-  const cand = b && b.closest('.empcand');
-  const panel = cand && cand.querySelector('.empcf');
+  const b = document.querySelector('.empcmp__actions [data-action="hire-staff"][data-arg="secretario:0"]');
+  const cmp = b && b.closest('.empcmp');
+  const panel = cmp && cmp.querySelector('.empcf');
   return {
     armed: b && b.classList.contains('is-armed'),
     vivo: !!PCF.league.state.staff2.secretario,
@@ -957,7 +1096,7 @@ const armadoHire = await page.evaluate(() => {
 });
 check(armadoHire.armed && !armadoHire.vivo, '11) el primer clic de fichar arma sin consumir la operación');
 check(armadoHire.panelVisible && /Coste de la firma/.test(armadoHire.panelTxt),
-  `11) el panel de fichar explica el coste total: «${(armadoHire.panelTxt || '').slice(0, 90)}…»`);
+  `11) el panel de fichar explica el coste total en el cfbox compartido del comparador: «${(armadoHire.panelTxt || '').slice(0, 90)}…»`);
 check(armadoHire.panelVisible && /especialidad/.test(armadoHire.panelTxt),
   '11) el panel nombra la especialidad que rinde al fichar');
 await hireBtn.click();
@@ -1028,6 +1167,125 @@ await page.waitForTimeout(600);
 await page.locator('.empg-bottom [data-action="close-screen"]').first().click();
 await page.waitForTimeout(900);
 console.log('12b) Investigar desde el diagrama: arranque real, repintado en curso y strip coherente');
+
+/* ========== 13) COMPARADOR EN PUESTO OCUPADO (F4.4) + ESTABILIDAD DEL
+   MERCADO: el médico no lo toca ninguna otra sección. La comparación se
+   abre desde el pie de la ficha del titular — cuatro columnas, el
+   titular primero con su marca, sin acciones de fichar ni conmutación
+   (fichar en ocupado no existe como flujo y no se finge) — y la
+   invariante de honestidad: los candidatos comparados son los MISMOS
+   que esperan en la bolsa tras despedir al titular. ========== */
+await page.locator('.row[data-open="empleados"]:visible').first().click();
+await page.waitForTimeout(1100);
+await page.locator('.empcard[data-role="medico"] [data-open="empleado"]').first().click();
+await page.waitForTimeout(900);
+const pieCmp = await page.evaluate(() => ({
+  boton: document.querySelectorAll('.emp__foot [data-open="contratar"][data-arg="medico"]').length,
+  txt: (document.querySelector('.emp__foot [data-open="contratar"][data-arg="medico"]') || {}).textContent || '',
+}));
+check(pieCmp.boton === 1 && /Comparar/.test(pieCmp.txt), '13) la ficha del titular ofrece «Comparar con el mercado» en su pie');
+await page.locator('.emp__foot [data-open="contratar"][data-arg="medico"]').first().click();
+await page.waitForTimeout(900);
+const cmpO = await page.evaluate(() => {
+  const kEra = PCF.moneyEraK ? PCF.moneyEraK() : 1;
+  const euros = !!(PCF.mgr && PCF.mgr.get('euros'));
+  const dec1 = n => {
+    const x = euros ? (n * kEra) / 166.386 : n * kEra;
+    try { return new Intl.NumberFormat('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 1, useGrouping: 'always' }).format(x); }
+    catch (e) { return String(Math.round(x * 10) / 10); }
+  };
+  const tit = PCF.league.state.staff2.medico;
+  const sev = STAFF.severance(tit);
+  const cands = PCF.league.staffMarket('medico');
+  const filas = Array.from(document.querySelectorAll('#modal-body .empcmp__tbl tbody tr'));
+  const filaPorRotulo = {};
+  filas.forEach(f => {
+    const th = f.querySelector('th[scope="row"]');
+    if (th) filaPorRotulo[th.textContent.trim()] = Array.from(f.querySelectorAll('td')).map(td => td.textContent.trim());
+  });
+  const heads = Array.from(document.querySelectorAll('#modal-body .empcmp__pro')).map(h => ({
+    nombre: (h.querySelector('b') || {}).textContent || '',
+    titular: !!h.querySelector('.empcmp__tag--titular'),
+  }));
+  const c1 = cands[0];
+  const firma1 = Math.round(c1.salary * 0.5 * 10) / 10;
+  const total1 = Math.round((firma1 + sev) * 10) / 10;
+  const attr0 = STAFFDEF.ROLES.medico.attrs[0];
+  const aT = tit.attrs[attr0];
+  return {
+    cols: heads.length,
+    heads,
+    titularPrimero: heads.length > 0 && heads[0].titular && heads[0].nombre === tit.name,
+    candidatosTras: heads.slice(1).map(h => h.nombre),
+    ficharBtns: document.querySelectorAll('#modal-body [data-action="hire-staff"]').length,
+    tabs: document.querySelectorAll('#modal-body .empcmp__tabs').length,
+    wide: document.querySelector('#modal').classList.contains('modal--comp'),
+    nota: (document.querySelector('#modal-body .note') || {}).textContent || '',
+    sevEsperada: dec1(sev),
+    honest: (document.querySelector('#modal-body .empcmp__honest') || {}).textContent || '',
+    filaPorRotulo,
+    totalEsperado1: dec1(total1),
+    firmaEsperada1: dec1(firma1),
+    attrNombre: attr0,
+    titAttrEsperado: Math.round(aT.v) + '/' + aT.pot,
+    mercadoNombres: cands.map(c => c.name),
+    mercadoEdades: cands.map(c => c.age),
+  };
+});
+check(cmpO.cols === 4, `13) el comparador del ocupado enfrenta cuatro profesionales: ${cmpO.cols}`);
+check(cmpO.titularPrimero, `13) el titular abre la tabla con su marca «En el puesto»: ${cmpO.heads.map(h => h.nombre).join(' | ')}`);
+check(cmpO.ficharBtns === 0, '13) sin botones de fichar en puesto ocupado — la operación no existe y no se finge');
+check(cmpO.tabs === 0, '13) sin conmutación Tarjetas|Comparación en el modo ocupado — una sola lectura');
+check(cmpO.wide, '13) el modo ocupado también respira en el modal panorámico');
+check(cmpO.nota.indexOf(cmpO.sevEsperada) >= 0 && /no se transfiere/.test(cmpO.nota),
+  `13) la nota explica la vía real con la indemnización exacta de vista (${cmpO.sevEsperada}): «${cmpO.nota.slice(0, 110)}…»`);
+check(/no existen hoy como mecánica/.test(cmpO.honest), '13) el pie honesto de encaje/sinergias también en el modo ocupado');
+const filaTotalO = cmpO.filaPorRotulo['Coste total del cambio'] || [];
+check(filaTotalO.length === 4 && filaTotalO[0] === '—',
+  `13) la fila de coste total existe y el titular no se paga a sí mismo: «${filaTotalO.join(' | ')}»`);
+check((filaTotalO[1] || '').indexOf(cmpO.totalEsperado1) === 0,
+  `13) coste total del cambio del candidato 1 = firma+indemnización exactos (eraK): ${cmpO.totalEsperado1} en «${filaTotalO[1]}»`);
+const filaFirmaO = cmpO.filaPorRotulo['Coste de la firma'] || [];
+check((filaFirmaO[1] || '').indexOf(cmpO.firmaEsperada1) === 0 && filaFirmaO[0] === '—',
+  `13) la firma del candidato exacta y la del titular vacía: «${filaFirmaO.join(' | ')}»`);
+const rotuloAttrO = Object.keys(cmpO.filaPorRotulo).find(r => /^\d+\/\d+/.test((cmpO.filaPorRotulo[r] || [])[0] || ''));
+const filaAttrO = rotuloAttrO ? (cmpO.filaPorRotulo[rotuloAttrO] || [])[0] : '';
+check(filaAttrO.replace(/\s+/g, '').indexOf(cmpO.titAttrEsperado.replace('/', '/')) === 0,
+  `13) la columna del titular recompute su primera característica contra el motor: ${cmpO.titAttrEsperado} en «${filaAttrO}»`);
+await page.screenshot({ path: outDir + '/empleados-grid-comparador-ocupado.png' });
+console.log(`13) comparador ocupado: ${cmpO.cols} columnas, indemnización ${cmpO.sevEsperada}, total candidato 1: ${cmpO.totalEsperado1}`);
+
+/* — la invariante del mercado estable: cerrar, despedir al médico desde
+   la rejilla y comprobar que la bolsa ofrece a los MISMOS candidatos — */
+await page.keyboard.press('Escape');
+await page.waitForTimeout(700);
+const fireMed = page.locator('.empcard[data-role="medico"] [data-action="fire-staff"]').first();
+await fireMed.click();
+await page.waitForTimeout(500);
+await fireMed.click();
+await page.waitForTimeout(900);
+const trasFuego = await page.evaluate(() => ({
+  fuera: !PCF.league.state.staff2.medico,
+  vacante: !!document.querySelector('.empcard--vacant[data-role="medico"]'),
+}));
+check(trasFuego.fuera && trasFuego.vacante, '13) el médico despedido deja la vacante en la rejilla');
+await page.locator('.empcard--vacant[data-role="medico"] [data-open="contratar"]').first().click();
+await page.waitForTimeout(900);
+const bolsaEstable = await page.evaluate(() => ({
+  nombres: Array.from(document.querySelectorAll('#modal-body .empcand .empcand__top b')).map(b => b.textContent.trim()),
+  edadesMotor: PCF.league.staffMarket('medico').map(c => c.age),
+  fichar: document.querySelectorAll('#modal-body [data-action="hire-staff"]').length,
+}));
+check(bolsaEstable.nombres.join('|') === cmpO.mercadoNombres.join('|'),
+  `13) ESTABILIDAD del mercado: los comparados en ocupado son los mismos tras el despido — ${bolsaEstable.nombres.join(', ')}`);
+check(bolsaEstable.edadesMotor.join(',') === cmpO.mercadoEdades.join(','),
+  '13) la estabilidad es de verdad en el motor (mismas edades, mismo orden) — no una regeneración homónima');
+check(bolsaEstable.fichar === 3, '13) la bolsa del despido vuelve a ofrecer el fichaje — el ciclo no se rompe');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(600);
+await page.locator('.empg-bottom [data-action="close-screen"]').first().click();
+await page.waitForTimeout(900);
+console.log('13) mercado estable verificado: comparar → despedir → mismos candidatos en la bolsa');
 
 /* ========== resultado ========== */
 console.log('');

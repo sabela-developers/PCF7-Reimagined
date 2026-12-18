@@ -5986,6 +5986,51 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
 .empcand__row{font:600 11px var(--font-sport);color:#b9c8ee}
 .empcand__row b{color:#ffe9b8}
 .empcand .btn{margin-top:5px;align-self:stretch}
+
+/* ————— el comparador titular↔candidato del mismo puesto (F4.4) —————
+   Tabla dimensional lado a lado de la bolsa de empleo: cabeceras de
+   columna con el profesional (avatar, nombre, edad y marca), cabeceras
+   de fila con la dimensión y la acción de fichar en la última fila
+   cuando el puesto está vacante. Misma paleta y fuentes de la familia
+   del modal de empleados (empcand/emprt) — la lectura es la de una
+   tabla de verdad, nunca una puntuación total. */
+.empcmp__tabs{margin:6px 0 4px}
+.empcmp{margin-top:6px}
+.empcmp__tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.empcmp__tbl th,.empcmp__tbl td{padding:5px 8px;vertical-align:top;text-align:left}
+.empcmp__dim{width:128px}
+.empcmp__tbl thead th{border-bottom:2px solid rgba(120,150,220,.3);padding-bottom:8px}
+.empcmp__pro{font:700 12px var(--font-sport);color:#e8efff}
+.empcmp__avatar{display:block;width:38px;height:38px;border-radius:50%;overflow:hidden;
+ border:2px solid rgba(120,150,220,.5);margin-bottom:4px}
+.empcmp__avatar .portrait{width:100%;height:100%;display:block}
+.empcmp__id{display:flex;flex-direction:column;gap:1px;min-width:0}
+.empcmp__id b{font-size:12.5px;line-height:1.2}
+.empcmp__id small{font:600 10px var(--font-tech);color:#8fa3d8}
+.empcmp__tag{display:inline-block;align-self:flex-start;margin-top:3px;padding:1px 6px;border-radius:999px;
+ font:800 8.5px var(--font-sport);letter-spacing:.09em;text-transform:uppercase}
+.empcmp__tag--titular{border:1px solid rgba(159,216,168,.55);color:#9fd8a8}
+.empcmp__tag--elite{border:1px solid rgba(212,175,55,.6);color:#ffd76a}
+.empcmp__tbl tbody tr{border-top:1px solid rgba(120,150,220,.12)}
+.empcmp__tbl tbody th[scope=row]{font:700 10px var(--font-sport);letter-spacing:.07em;
+ text-transform:uppercase;color:#8fa3d8;line-height:1.35;padding-top:7px}
+.empcmp__tbl tbody td{font:600 11.5px var(--font-sport);color:#c7d4f5;line-height:1.35}
+.empcmp__spec b{display:block;font-size:11.5px;color:#ffe9b8}
+.empcmp__spec small{display:block;font:500 10px/1.35 var(--font-ui);color:#a9b8e6;margin-top:1px}
+.empcmp__spec b + small{margin-bottom:4px}
+.empcmp__attr b{color:#ffe9b8;font-family:var(--font-tech);font-size:11.5px}
+.empcmp__attr small{font-family:var(--font-tech);font-size:10px;color:#8fa3d8}
+.empcmp__aff{font:700 10px var(--font-tech);color:#8fa3d8;margin-left:3px}
+.empcmp__aff--fast{color:#9fd8a8}
+.empcmp__aff--slow{color:#fca5a5}
+.empcmp__r--branch td,.empcmp__r--total td{font-family:var(--font-tech);font-size:11px}
+.empcmp__r--total td{color:#ffe9b8}
+.empcmp__r--total th[scope=row]{color:#ffd76a}
+.empcmp__actions td{padding-top:9px}
+.empcmp__actions .btn{width:100%;font-size:11px;padding:5px 6px}
+.empcmp .empcf{margin:8px 0 2px}
+.empcmp__honest{margin:9px 2px 0;font:500 10.5px/1.5 var(--font-ui);color:#8fa3d8;font-style:italic;
+ border-top:1px dashed rgba(120,150,220,.22);padding-top:7px}
 .emp__learn{margin:6px 0 2px;border-top:1px dashed rgba(120,150,220,.25);padding-top:6px}
 .emp__learnt{font:800 10px var(--font-sport);letter-spacing:.12em;text-transform:uppercase;
  color:#8fa3d8;margin-bottom:5px}

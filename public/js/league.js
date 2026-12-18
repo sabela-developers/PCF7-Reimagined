@@ -590,6 +590,8 @@ PCF.league = (() => {
       (stf.retired || []).forEach(x => {
         addNews('{name} se retira del fútbol y deja vacante el puesto de {role}. Toca buscar sustituto.',
           { name: x.name, role: roleName(x.role) }, 'Club');
+        /* la investigación viva del retirado murió con él en el verano —
+           documentada en el diario, nunca en silencio (F1.5) */
         if (x.research) researchDeathNews(x.name, x.research.node, x.research.paid);
       });
       (stf.warnings || []).forEach(x => {
@@ -605,8 +607,6 @@ PCF.league = (() => {
       (stf.exits || []).forEach(x => {
         addNews('{name} ({role}) no renueva su contrato y deja el club. El puesto queda vacante.',
           { name: x.name, role: roleName(x.role) }, 'Club');
-        /* la investigación viva del retirado murió con él en el verano —
-           documentada en el diario, nunca en silencio (F1.5) */
         if (x.research) researchDeathNews(x.name, x.research.node, x.research.paid);
       });
     }
@@ -4548,7 +4548,15 @@ PCF.league = (() => {
       { name: emp.name, role: '@' + (window.STAFFDEF ? STAFFDEF.ROLES[roleId].name : roleId), n: coste }, 'Club');
     if (emp.research) researchDeathNews(emp.name, emp.research.nodeId, emp.research.paid);
     delete S.staff2[roleId];
-    if (S.staffMarket) delete S.staffMarket[roleId];
+    /* El mercado del puesto NO se regenera al despedir (F4.4): desde el
+       comparador el usuario examina candidatos con el puesto aún ocupado
+       y decide el reemplazo con esa verdad — regenerar la bolsa tras el
+       despido sería una traición (los profesionales comparados
+       desaparecerían justo al ejecutar la decisión). Los que viste son
+       los que esperan: la bolsa solo se consume al fichar (hireStaff la
+       borra, intacto). En el flujo anterior este borrado era código
+       muerto — la bolsa solo se materializaba en vacante y fichar la
+       consumía —; con el comparador se volvía dañino. */
     return true;
   }
 

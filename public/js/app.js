@@ -370,6 +370,10 @@
   /* pestaña activa del modal de empleado (F4.1) — se reinicia al cerrar
      el modal como la de opciones: cada apertura aterriza en Resumen */
   let empTab = 'resumen';
+  /* F4.4: la conmutación Tarjetas|Comparación de la bolsa de empleo —
+     estado de vista efímero, muere al cerrar el modal como la pestaña
+     de la ficha (cada apertura aterriza en Tarjetas). */
+  let contratarCmp = false;
   /* Estado del visor del árbol (F4.2): zoom 0 = auto-ajuste al ancho del
      panel (se calcula en cada construcción y se conserva en empTreeFitZ
      para que los botones partan del zoom visible), nodo seleccionado y
@@ -2795,7 +2799,7 @@
     if (!el.dataset.label) el.dataset.label = el.textContent;
     el.classList.add('is-armed');
     el.textContent = armText;
-    const scope = el.closest('.empcard') || el.closest('.empcand') || el.closest('.emp') || null;
+    const scope = el.closest('.empcard') || el.closest('.empcand') || el.closest('.emp') || el.closest('.empcmp') || null;
     const box = scope ? scope.querySelector('.empcf') : null;
     if (box) { box.innerHTML = html; box.hidden = false; }
     return true;
@@ -2875,6 +2879,117 @@
       <div class="empcf__row"><span>${t('Sueldo')}</span><b>${mMoney(c.salary)}/${t('año')} · 3 ${t('temporadas')}</b></div>
       ${spec ? `<div class="empcf__row empcf__row--fx"><span>${t('Su especialidad ya rinde al fichar')}</span></div>
         <div class="empcf__fx"><b>${esc(t(spec.name))}</b><small>${esc(t(spec.desc))}</small></div>` : ''}`;
+  }
+
+  /* ————— F4.4 · el comparador titular↔candidato del mismo puesto —————
+     La superficie de comparación del doc 10 («Comparación de candidatos»):
+     dimensiones homogéneas lado a lado, JAMÁS puntuación total — el
+     «Nivel X/10» no aparece aquí aunque las tarjetas lo sigan mostrando
+     como valoración: comparar es mirar las dimensiones, no una cifra
+     universal (doc 02/10 explícito). La verdad es homogénea en los dos
+     lados porque el candidato del mercado ES un empleado completo del
+     mismo modelo (genEmployee): mismas características con techo, misma
+     especialidad de origen, mismo árbol por delante — no existe versión
+     empobrecida. Toda cifra nace de los mismos helpers del motor que
+     usan las pestañas de la ficha (affinityMod, severance, el catálogo
+     STAFFTREE): misma verdad en varias columnas, nunca lógica duplicada.
+     Dimensiones: especialidad de origen con su efecto; características
+     del oficio en el orden declarado del rol — homogéneo entre columnas,
+     porque el orden por techo de Rasgos es propio de cada profesional y
+     aquí rompería la lectura cruzada — con valor·techo y la afinidad
+     real en variación de semanas; las universales con consumidor
+     (experiencia/profesionalidad — liderazgo/lealtad fuera, coherente
+     con la pestaña Rasgos); ramas útiles — una fila por rama del
+     catálogo del rol con los aprendizajes adquiridos sobre los
+     investigables, verdad del knowledge contra el catálogo: el candidato
+     llega con 0 en todo porque su ancla de oficio no es formación (la
+     verdad del alta de seedBirthTree hecha visible, y la del doc 02: lo
+     aprendido no se transfiere al sustituto) —; conocimientos que faltan
+     contra el catálogo real del oficio; jubilación prevista; sueldo;
+     coste de la firma y, en puesto ocupado, el coste total del cambio
+     (firma + indemnización del titular). Encaje con el club y sinergias
+     con la plantilla técnica se nombran en el pie honesto: no existen
+     hoy como mecánica y aquí no se simulan — la comparación se decide
+     en las dimensiones visibles. */
+  function empComparatorHtml(roleId, titular, cands, conAccion) {
+    const s = S();
+    const def = STAFFDEF.ROLES[roleId];
+    const T = window.STAFFTREE;
+    const cols = [];
+    if (titular) cols.push({ emp: titular, titular: true, idx: -1 });
+    (cands || []).forEach((c, i) => cols.push({ emp: c, titular: false, idx: i }));
+    /* cobertura de ramas contra el catálogo real del oficio: una entrada
+       por rama con sus nodos investigables (los compat del oficio no son
+       formación — mismo criterio que la ficha y la rejilla) */
+    const branchRows = [];
+    let invTotal = 0;
+    if (T && T.roles[roleId]) {
+      T.roles[roleId].branches.forEach(bid => {
+        const b = T.branches[bid];
+        if (!b) return;
+        const inv = b.nodes.filter(nid => T.nodes[nid] && !T.nodes[nid].legacy);
+        branchRows.push({ name: b.name, nodes: inv });
+        invTotal += inv.length;
+      });
+    }
+    const covered = (emp, nodes) => (emp.knowledge || []).filter(nid => nodes.indexOf(nid) >= 0).length;
+    const coveredTotal = emp => branchRows.reduce((n, br) => n + covered(emp, br.nodes), 0);
+    const affOf = (emp, k) => {
+      const mod = window.STAFF && STAFF.affinityMod ? STAFF.affinityMod(emp, { affinityAttr: k }) : 0;
+      const pct = Math.round(mod * 100);
+      return { txt: pct === 0 ? '±0%' : (pct > 0 ? '−' : '+') + Math.abs(pct) + '%',
+        cls: pct > 0 ? ' empcmp__aff--fast' : pct < 0 ? ' empcmp__aff--slow' : '' };
+    };
+    const sev = titular && window.STAFF ? STAFF.severance(titular) : 0;
+    const firma = emp => Math.round(emp.salary * 0.5 * 10) / 10;
+    const row = (label, cells, cls) => `<tr${cls ? ' class="' + cls + '"' : ''}><th scope="row">${label}</th>${cells.join('')}</tr>`;
+    const headCells = cols.map(c => {
+      const cara = c.emp.look ? `<span class="empcmp__avatar">${G.portrait({ look: c.emp.look, photo: staffPhotoFor(c.emp, roleId) })}</span>` : '';
+      const marca = c.titular ? `<span class="empcmp__tag empcmp__tag--titular">${t('En el puesto')}</span>`
+        : c.emp.tag === 'elite' ? `<span class="empcmp__tag empcmp__tag--elite">${t('Élite')}</span>` : '';
+      return `<th scope="col" class="empcmp__pro" data-idx="${c.idx}">${cara}<span class="empcmp__id"><b>${esc(c.emp.name)}</b><small>${c.emp.age} ${t('años')}</small>${marca}</span></th>`;
+    }).join('');
+    const rows = [];
+    rows.push(row(t('Especialidad de origen'), cols.map(c => {
+      const sp = def.specs[c.emp.spec];
+      const sp2 = c.emp.spec2 && def.specs[c.emp.spec2] ? def.specs[c.emp.spec2] : null;
+      return `<td class="empcmp__spec">${sp ? `<b>${esc(t(sp.name))}</b><small>${esc(t(sp.desc))}</small>` : '—'}${sp2 ? `<b>${esc(t(sp2.name))}</b><small>${esc(t(sp2.desc))}</small>` : ''}</td>`;
+    }), 'empcmp__r--spec'));
+    (def.attrs || []).forEach(k => {
+      rows.push(row(esc(empAttrName(k)), cols.map(c => {
+        const a = c.emp.attrs[k];
+        if (!a) return '<td>—</td>';
+        const af = affOf(c.emp, k);
+        return `<td class="empcmp__attr"><b>${Math.round(a.v)}</b><small>/${a.pot}</small> <span class="empcmp__aff${af.cls}">${af.txt}</span></td>`;
+      }), 'empcmp__r--attr'));
+    });
+    rows.push(row(t('Experiencia'), cols.map(c => `<td>${Math.round((c.emp.univ || {}).experiencia || 0)}</td>`)));
+    rows.push(row(t('Profesionalidad'), cols.map(c => `<td>${Math.round((c.emp.univ || {}).profesionalidad || 0)}</td>`)));
+    branchRows.forEach(br => {
+      rows.push(row(esc(t(br.name)), cols.map(c => `<td>${covered(c.emp, br.nodes)}/${br.nodes.length}</td>`), 'empcmp__r--branch'));
+    });
+    if (invTotal > 0) {
+      rows.push(row(t('Conocimientos que faltan'), cols.map(c => `<td>${invTotal - coveredTotal(c.emp)}/${invTotal}</td>`)));
+    }
+    rows.push(row(t('Jubilación prevista'), cols.map(c => `<td>${t('a los {age} años', { age: c.emp.retireAt })}</td>`)));
+    rows.push(row(t('Sueldo'), cols.map(c => `<td>${mMoney1(c.emp.salary)}/${t('año')}</td>`)));
+    rows.push(row(t('Coste de la firma'), cols.map(c => `<td>${c.titular ? '—' : mMoney1(firma(c.emp))}</td>`)));
+    if (titular) {
+      rows.push(row(t('Coste total del cambio'), cols.map(c => `<td>${c.titular ? '—' : mMoney1(Math.round((firma(c.emp) + sev) * 10) / 10)}</td>`), 'empcmp__r--total'));
+    }
+    const acciones = conAccion ? `<tr class="empcmp__actions"><th scope="row"></th>${cols.map(c => {
+      if (c.titular) return '<td></td>';
+      const coste = firma(c.emp);
+      return `<td><button class="btn" data-action="hire-staff" data-arg="${roleId}:${c.idx}" ${coste > s.money ? 'disabled' : ''}>${t('Fichar')} · ${mMoney1(coste)}</button></td>`;
+    }).join('')}</tr>` : '';
+    return `<div class="empcmp">
+      <table class="empcmp__tbl">
+        <thead><tr><th scope="col" class="empcmp__dim"></th>${headCells}</tr></thead>
+        <tbody>${rows.join('')}${acciones}</tbody>
+      </table>
+      <div class="empcf" data-cfbox hidden></div>
+      <p class="empcmp__honest">${t('El encaje con el club y las sinergias con la plantilla técnica no existen hoy como mecánica: la comparación se decide en las dimensiones visibles.')}</p>
+    </div>`;
   }
 
   const SECTIONS = {
@@ -3206,9 +3321,8 @@
 
     /* La ficha individual del empleado (submodal de la rejilla), POR
        PESTAÑAS desde F4.1 — la cuenta del doc 10 es SIETE (la matriz §F
-       abreviaba «seis»): Resumen e Investigación activa viven ya con el
-       contenido real trasplantado; las demás se muestran deshabilitadas
-       con tooltip honesto hasta su tanda, sin contenido falso. Estructura:
+       abreviaba «seis») y desde F4.3 las siete están vivas: el modal
+       queda completo en navegación. Estructura:
        · cabecera KPI siempre visible: puesto, nombre, especialidad,
          estrellas actuales por aprendizaje (visualización documentada,
          nunca mecánica — el «Nivel X/10» legado congelado sale de la
@@ -3220,7 +3334,10 @@
          Home/End, activación automática, foco devuelto tras el repintado);
        · renovación y despido FUERA de las pestañas: son operaciones del
          ciclo de vida del profesional, no contenido de una sección — la
-         pestaña Contrato de F4.3 reorganizará esta zona;
+         decisión de F4.1 se mantiene en F4.3 (una sola superficie de
+         confirmación armada) y la pestaña Contrato es su lectura
+         informada: misma verdad (staffRenewalInfo/severance/seasonPass),
+         jamás lógica duplicada;
        · los data-arg de las acciones son el ROL (la ranura del staffdef),
          no el id personal — regla permanente de la línea. */
     empleado(roleId) {
@@ -3276,6 +3393,7 @@
           <div class="emp__panels">${resumenPanel}${arbolesPanel}${invPanel}${rasgosPanel}${sinergiasPanel}${historialPanel}${contratoPanel}</div>
           ${renewHtml}
           <div class="emp__foot">
+            <button class="btn" data-open="contratar" data-arg="${roleId}">${t('Comparar con el mercado')}</button>
             <button class="btn btn--danger" data-action="fire-staff" data-arg="${roleId}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')} · ${mMoney(sev)}</button>
           </div>
           <div class="empcf" data-cfbox hidden></div>
@@ -3283,21 +3401,55 @@
       };
     },
 
-    /* La bolsa de empleo de un puesto (submodal de la vacante): los tres
-       candidatos reales de S.staffMarket con su especialidad, mejor
-       característica y precio. FICHAR pide confirmación armada con la
+    /* La bolsa de empleo de un puesto (submodal): los tres candidatos
+       reales de S.staffMarket. FICHAR pide confirmación armada con la
        verdad de la operación — coste total y efectos que se ganan — antes
        de consumirla; al fichar, la bolsa queda consumida y el submodal se
-       cierra solo: la rejilla ya muestra al profesional en su puesto. */
+       cierra solo: la rejilla ya muestra al profesional en su puesto.
+       F4.4 — el comparador del doc 10 vive aquí dentro, en dos lecturas:
+       · VACANTE: la conmutación Tarjetas|Comparación (patrón nativo de
+         comptabs) alterna las tarjetas de siempre con la tabla
+         dimensional lado a lado — la acción de fichar existe en las dos
+         (misma operación, misma verdad armada).
+       · OCUPADO: la bolsa se abre desde la ficha del titular («Comparar
+         con el mercado») y el comparador enfrenta al profesional del
+         club con los tres candidatos — lectura pura para decidir ANTES
+         de actuar (doc 10): fichar en puesto ocupado no existe como
+         flujo y no se finge — la tabla nombra el coste total del cambio
+         (firma + indemnización) y la nota explica la vía real. El
+         mercado que se materializa al consultarlo es ESTABLE: despedir
+         ya no lo regenera, los profesionales comparados son los que
+         esperan tras el despido. */
     contratar(roleId) {
       const s = S();
       const ROLES = window.STAFFDEF ? STAFFDEF.ROLES : {};
       const def = ROLES[roleId];
       if (!def) return { tag: t('Contratar'), title: t('Empleados'), html: `<p class="note">${t('Puesto desconocido.')}</p>` };
-      if (window.STAFF && s.staff2 && s.staff2[roleId]) {
-        return { tag: t('Contratar'), title: t(def.name), html: `<p class="note">${t('El puesto ya está ocupado.')}</p>` };
-      }
+      const titular = window.STAFF && s.staff2 && s.staff2[roleId] ? s.staff2[roleId] : null;
       const cands = L.staffMarket(roleId);
+      if (titular) {
+        const sev = window.STAFF ? STAFF.severance(titular) : 0;
+        return {
+          tag: t('Comparación'), title: `${t(def.name)} · ${titular.name}`, cls: 'modal--comp',
+          html: `<p class="note">${t('Fichar a un candidato exige despedir antes al titular del puesto (indemnización de {n} hoy): el coste total del cambio suma esa indemnización y la firma, y lo aprendido por el titular no se transfiere al sustituto.', { n: mMoney1(sev) })}</p>
+            ${empComparatorHtml(roleId, titular, cands, false)}`
+        };
+      }
+      /* la conmutación sigue la gramática nativa de las comptabs: la vista
+         activa es la píldora deshabilitada y la alternativa la ghost
+         clicable — mismo patrón que Clasificación/Resultados */
+      const toolbar = `<div class="toolbar toolbar--comptabs empcmp__tabs">
+          <button class="btn${contratarCmp ? ' btn--ghost' : ''}" data-action="emp-cmpmode" data-arg="cards" ${contratarCmp ? '' : 'disabled'}>${t('Tarjetas')}</button>
+          <button class="btn${contratarCmp ? '' : ' btn--ghost'}" data-action="emp-cmpmode" data-arg="cmp" ${contratarCmp ? 'disabled' : ''}>${t('Comparación')}</button>
+        </div>`;
+      if (contratarCmp) {
+        return {
+          tag: t('Contratar'), title: t(def.name), cls: 'modal--comp',
+          html: `<p class="note">${t('Tres profesionales libres esperan una llamada. La firma cuesta media año de contrato y el puesto no se puede cubrir dos veces.')}</p>
+            ${toolbar}
+            ${empComparatorHtml(roleId, null, cands, true)}`
+        };
+      }
       const rows = cands.map((c, i) => {
         const spec = def.specs[c.spec];
         const costeFirma = Math.round(c.salary * 0.5 * 10) / 10;
@@ -3315,6 +3467,7 @@
       return {
         tag: t('Contratar'), title: t(def.name),
         html: `<p class="note">${t('Tres profesionales libres esperan una llamada. La firma cuesta media año de contrato y el puesto no se puede cubrir dos veces.')}</p>
+          ${toolbar}
           <div class="emp__cands">${rows}</div>`
       };
     },
@@ -4432,6 +4585,7 @@
        a la vista de conjunto sin selección ni filtro (F4.2) */
     empTab = 'resumen';
     empTreeZoom = 0; empTreeSel = null; empTreeFilter = 'todos';
+    contratarCmp = false;
     renderAll();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
     if (SET.get('transitions')) {
@@ -4975,6 +5129,14 @@
         if (current === 'contratar') closeModal();
       }
       refresh(); renderAll();
+    },
+    /* F4.4: conmutación Tarjetas|Comparación dentro de la bolsa — estado
+       de vista efímero que repinta el mismo submodal (refresh vuelve a
+       invocar SECTIONS.contratar con el mismo puesto). */
+    'emp-cmpmode'(arg) {
+      contratarCmp = arg === 'cmp';
+      Sound.click();
+      refresh();
     },
     /* CONTRATAR de la barra inferior: abre la bolsa de la primera vacante
        en el orden de la rejilla (adaptación documentada — la acción más
