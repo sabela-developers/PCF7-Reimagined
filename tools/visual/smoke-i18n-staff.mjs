@@ -173,6 +173,13 @@
    contrata al entrenador de entradas con especie posicional y attr
    deterministas: su ficha ejercita rol, característica, efecto de la
    especialidad, rama y entrada del método en el idioma de la pasada.
+   EXTENDIDO F5.3 (2026-12-22): el lote suma las 37 claves del tercer
+   técnico (inventario 778→815): rol, tres especies —las cuatro
+   características del oficio reutilizan filas por misma acepción—, tres
+   descripciones de efecto por perfil y el árbol completo. El recorrido
+   contrata al entrenador de remate con especie cazagoles y attr
+   deterministas: su ficha ejercita rol, característica, efecto de la
+   especialidad, rama y entrada del método en el idioma de la pasada.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -853,6 +860,46 @@ const LOTE = [
   'La lectura del pase rival y la salida al corte se entrenan a diario: los pivotes y los mediocentros mejoran más rápido sus entradas.',
   'La interceptación se repite con el cuerpo en la línea de pase: los pivotes y los mediocentros mejoran mucho más rápido sus entradas.',
   'El corte de líneas se convierte en oficio: los pivotes y los mediocentros rozan el máximo rendimiento en el entrenamiento de las entradas.',
+  // ----- Empleados F5.3: el entrenador de remate (37 claves) -----
+  // («Técnica», «Visión», «Táctica» y «Entrenamiento» reutilizan filas
+  // ya inventariadas por misma acepción exacta — no se duplican)
+  'Entrenador de remate',
+  'Cazagoles',
+  'Rematador aéreo',
+  'Delantero de movimientos',
+  'Los delanteros mejoran más rápido su remate.',
+  'Los delanteros centro y los centrales mejoran más rápido su remate.',
+  'Los extremos, los segundos delanteros y los mediapuntas mejoran más rápido su remate.',
+  'Método de enseñanza del remate',
+  'Finalización dentro del área',
+  'Remate aéreo',
+  'Desmarques y movimiento',
+  'Finalización bajo presión',
+  'Sesiones específicas de remate',
+  'Planificación de la escuela de remate',
+  'Dirección de la escuela de remate',
+  'Remate a un toque',
+  'Posicionamiento en el área',
+  'Instinto y lectura del rebote',
+  'Remate de cabeza',
+  'Ataque del primer palo y segundo palo',
+  'Sincronización con centros y pases',
+  'Desmarques de finalización',
+  'Finalización en carrera',
+  'Remates en ángulos cerrados',
+  'Rematar con el defensor encima se repite hasta que es oficio: los jugadores de campo mejoran más rápido su remate.',
+  'El remate se trabaja a diario separado por perfiles: los jugadores de campo mejoran mucho más rápido su remate.',
+  'La enseñanza del remate se planifica como una línea propia del club: su entrenamiento rinde al máximo.',
+  'La escuela de remate del club se convierte en referencia: el entrenamiento del remate de los jugadores de campo roza su techo.',
+  'El remate a un toque se repite sin dejar que el balón se enfríe: los delanteros mejoran más rápido su remate.',
+  'La colocación en el área se trabaja hasta que el rematador está donde cae el balón: los delanteros mejoran mucho más rápido su remate.',
+  'El instinto y la lectura del rebote se convierten en oficio: los delanteros rozan el máximo rendimiento en el entrenamiento del remate.',
+  'El cabezazo se repite con el cuello y el tiempo bien puestos: los delanteros centro y los centrales mejoran más rápido su remate.',
+  'El ataque del primer palo y del segundo se coordina con el centro: los delanteros centro y los centrales mejoran mucho más rápido su remate.',
+  'La sincronización con los centros se convierte en oficio: los delanteros centro y los centrales rozan el máximo rendimiento en el entrenamiento del remate.',
+  'El desmarque de finalización se trabaja con el tiempo del pase: los extremos, los segundos delanteros y los mediapuntas mejoran más rápido su remate.',
+  'Rematar en carrera sin acomodar el balón se repite hasta que sale solo: los extremos, los segundos delanteros y los mediapuntas mejoran mucho más rápido su remate.',
+  'El remate en ángulos cerrados se convierte en oficio: los extremos, los segundos delanteros y los mediapuntas rozan el máximo rendimiento en el entrenamiento del remate.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -1106,6 +1153,21 @@ await page.evaluate(() => {
   }
 });
 
+/* F5.3: el entrenador de remate contratado con especie y attr
+   deterministas — su ficha ejercita el rol, la característica Visión de
+   la especie cazagoles, el efecto real por perfil y el árbol técnico
+   traducido. La cirugía fija también el ancla coherente de su especie. */
+await page.evaluate(() => {
+  PCF.league.hireStaff('entrenador_remate', 0);
+  const emp = PCF.league.state.staff2.entrenador_remate;
+  if (emp) {
+    emp.spec = 'cazagoles';
+    emp.knowledge = ['legacy.entrenador_remate.cazagoles'];
+    if (emp.attrs.vision) emp.attrs.vision.v = 99;
+    if (emp.attrs.tecnica) emp.attrs.tecnica.v = 92;
+  }
+});
+
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
 const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
 
@@ -1290,6 +1352,10 @@ const FRAG = {
     entradasSpec: 'difensori migliorano più in fretta i loro contrasti',
     entradasRama: 'Marcatura e coperture', entradasNode: 'Tempistica e contenimento',
     entradasDesc: 'giocatori di campo migliorano più in fretta i loro contrasti',
+    remate: 'Allenatore della finalizzazione', remateAttr: 'Visione',
+    remateSpec: 'attaccanti migliorano più in fretta la loro finalizzazione',
+    remateRama: "Finalizzazione dentro l'area", remateNode: 'Finalizzazione sotto pressione',
+    remateDesc: 'giocatori di campo migliorano più in fretta la loro finalizzazione',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -1340,6 +1406,10 @@ const FRAG = {
     entradasSpec: 'défenseurs améliorent plus vite leurs tacles',
     entradasRama: 'Marquage et couvertures', entradasNode: 'Temporisation et retenue',
     entradasDesc: 'joueurs de champ améliorent plus vite leurs tacles',
+    remate: 'Entraîneur de la finition', remateAttr: 'Vision',
+    remateSpec: 'attaquants améliorent plus vite leur finition',
+    remateRama: 'Finition dans la surface', remateNode: 'Finition sous pression',
+    remateDesc: 'joueurs de champ améliorent plus vite leur finition',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -1390,6 +1460,10 @@ const FRAG = {
     entradasSpec: 'Verteidiger verbessern ihre Zweikämpfe schneller',
     entradasRama: 'Deckung und Absicherung', entradasNode: 'Timing und Verzögerung',
     entradasDesc: 'Feldspieler verbessern ihre Zweikämpfe schneller',
+    remate: 'Abschlusstrainer', remateAttr: 'Übersicht',
+    remateSpec: 'Stürmer verbessern ihren Abschluss schneller',
+    remateRama: 'Abschluss im Strafraum', remateNode: 'Abschluss unter Druck',
+    remateDesc: 'Feldspieler verbessern ihren Abschluss schneller',
   },
 };
 
@@ -1576,6 +1650,16 @@ for (const lang of ['it', 'fr', 'de']) {
     [frag.entradasRama, 'la rama de coberturas'], [frag.entradasNode, 'el nodo del método'],
     [frag.entradasDesc, 'la descripción del nodo'],
   ], 'entrenador-entradas');
+  /* F5.3: la ficha del entrenador de remate ejercita rol, característica
+     de la especie cazagoles, efecto por perfil real y árbol técnico —
+     rama de finalización de área y entrada del método con su descripción
+     en el idioma de la pasada */
+  await enFicha('entrenador_remate', [
+    [frag.remate, 'el rol'], [frag.remateAttr, 'la característica Visión'],
+    [frag.remateSpec, 'el efecto de la especialidad'],
+    [frag.remateRama, 'la rama de finalización de área'], [frag.remateNode, 'el nodo del método'],
+    [frag.remateDesc, 'la descripción del nodo'],
+  ], 'entrenador-remate');
   /* scouting nacional / internacional / juvenil: característica, nombre y
      efecto de la especialidad en cada ficha contratada */
   await enFicha('oj_nacional', [

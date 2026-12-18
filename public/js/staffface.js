@@ -75,6 +75,11 @@
        y remate — mismo banquillo de entrenamiento, otro plumero de caras
        para no clonar al técnico de pase. */
     entrenador_entradas: ['tiro', 'remate'],
+    /* F5.3: el técnico de remate retrata con las láminas de remate y pase
+       — la misma bolsa de técnicos de campo en otra permutación, para no
+       clonar ni al técnico de pase (pase sola) ni al de entradas
+       (tiro+remate). */
+    entrenador_remate: ['remate', 'pase'],
     ojeador: ['ojeador'], oj_nacional: ['ojeador'], oj_internacional: ['ojeador'],
     oj_juvenil: ['ojeador'], analista_mercado: ['ojeador'],
     cantera: ['juveniles'], coord_inferiores: ['juveniles'], entrenador_juvenil: ['juveniles'],

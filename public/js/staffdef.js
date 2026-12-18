@@ -178,6 +178,26 @@
         ['agresivo', 'Defensor agresivo', 'entradas_agresivo', 'Los centrales y los pivotes mejoran más rápido sus entradas.'],
         ['anticipacion', 'Especialista en anticipación', 'entradas_anticipacion', 'Los pivotes y los mediocentros mejoran más rápido sus entradas.']
       ]),
+    /* F5.3: el tercer entrenador técnico de la hornada F5 — el entrenador
+       de remate (doc 05 §10). La categoría real que gobierna es FE, la más
+       pesada de la delantera en TRAIN_W (1.0) y secundaria del medio (0.5).
+       Las tres especies del doc nacen con efecto DISTINTO por perfil de
+       jugador, jamás renombres del mismo multiplicador: el cazagoles
+       trabaja la finalización de área de TODA la delantera — el oficio
+       universal del nueve, como la contención lo es de la zaga —, el
+       rematador aéreo el juego por alto de los delanteros centro y los
+       centrales que suben al balón parado — la única vía real de gol de
+       un zaguero — y el delantero de movimientos el remate en carrera y
+       la llegada de extremos, segundos delanteros y mediapuntas. La rama
+       general del método se investiga después en el árbol. Las
+       características del oficio: la técnica del golpeo (tecnica), el
+       instinto y la lectura del rebote (vision), el movimiento sin balón
+       y la llegada (tactica) y el método de enseñanza (entrenamiento). */
+    entrenador_remate: rol('B', 'Entrenador de remate', 65, 'tecnica,vision,tactica,entrenamiento', [
+        ['cazagoles', 'Cazagoles', 'remate_cazador', 'Los delanteros mejoran más rápido su remate.'],
+        ['aereo', 'Rematador aéreo', 'remate_aereo', 'Los delanteros centro y los centrales mejoran más rápido su remate.'],
+        ['movimientos', 'Delantero de movimientos', 'remate_movimientos', 'Los extremos, los segundos delanteros y los mediapuntas mejoran más rápido su remate.']
+      ]),
     analista: rol('B', 'Analista táctico', 68, 'analisis_partidos,debilidades,interpretacion,informes', [
         ['rivales', 'Analista de rivales', 'debilidades_rival', 'Descubre debilidades del adversario: el informe del próximo rival es más fiable.']
         /* propio/estrategico fuera esta hornada (documentado en EMPLEADOS-PLAN §F3):
@@ -392,6 +412,14 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
      ninguno — el sistema de cursos murió en F1.2 y un rol que nace en era
      árbol no tiene activos legados que compensar. */
   ROLES.entrenador_entradas.open = 1;
+
+  /* Hornada F5.3 (2026-12-22): el entrenador de remate pasa a ser
+     CONTRATABLE como tercer técnico de demarcación, replicando el patrón
+     del de pase y el de entradas. Nace vacante en las partidas viejas —
+     el puesto no existía y nadie lo ocupaba: alta honesta sin migración.
+     Cursos: ninguno — el sistema de cursos murió en F1.2 y un rol que
+     nace en era árbol no tiene activos legados que compensar. */
+  ROLES.entrenador_remate.open = 1;
 
   /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
   function rol(dept, name, retire, attrsCsv, specTuples) {

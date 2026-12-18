@@ -117,6 +117,23 @@
    porteros fuera por oficio del entrenador de porteros, las categorías
    no-PA intactas y el principio 4 al despedir — las cuatro claves
    mueren con el profesional y el trabajo vuelve bit a bit al control.
+   EXTENDIDO F5.3 (2026-12-22): sección U — el entrenador de remate,
+   tercer técnico de demarcación. Réplica íntegra del patrón S/T sobre la
+   categoría FE con la matriz propia de tres perfiles solapados: el
+   cazador de TODA la delantera (grueso), el juego aéreo de delanteros
+   centro y CENTRALES (la verdad futbolística singular de este técnico —
+   el zaguero que sube al balón parado) y el remate en movimiento de
+   extremos, segundos delanteros y mediapuntas. La medición clava el azar
+   y recomputa la gramática: ancla al techo ×1.300 exacto en los cuatro
+   delanteros con la mediapunta/central/medio quietos, la prueba del cap
+   (método 0.5 + cazador 1.0 miden 1.3 jamás 1.45), la matriz fina sin
+   método ni cazador — el delantero sin evidencia fina quieto en ×1.000
+   (control negativo del solape: el grueso no gotea a las finas), el
+   mediocentro quieto y el CENTRAL rindiendo ×1.150 por la vía aérea — y
+   la composición de solapes: el nueve cazador+aéreo y el extremo
+   cazador+movimiento en el borde exacto del cap (0.5+0.5=1.0 → ×1.300).
+   Y el principio 4: el despido apaga las cuatro claves y el trabajo de
+   FE vuelve bit a bit al control.
    Uso: node tools/visual/smoke-staff-tree.mjs [url]
 */
 import { existsSync } from 'node:fs';
@@ -3384,8 +3401,24 @@ console.log('P0b) ficha real: las cinco entradas visibles y los eslabones bloque
    acababa a mitad de una fase. Ahora el cruce se VERIFICA post-clic — la
    temporada nueva reinicia el contador de jornadas jugadas — con dos
    reintentos por la vía real y fallo ruidoso con la evidencia si el
-   verano no cruza: un cruce fingido jamás vuelve a pasar por verde. */
+   verano no cruza: un cruce fingido jamás vuelve a pasar por verde.
+   Adaptación F5.3 (medida con la sonda de la obstrucción): la navegación
+   al cierre exige el desk DESPEJADO — una pantalla de empleados abierta
+   (la que dejan las secciones de técnicos tras sus fichas) cubre el
+   acceso [data-open="partido"] del desk y el clic muere en timeout
+   tragado por el catch, imposible cruzar jamás. Se sueltan todas las
+   capas antes de navegar, mismo patrón probado de abrirEmpleados. */
 const cruzarVeranoP = async () => {
+  for (let i = 0; i < 4; i++) {
+    const limpio = await page.evaluate(() => {
+      const sc = document.querySelector('#screen');
+      const md = document.querySelector('#modal');
+      return (!sc || sc.hidden) && (!md || md.hidden);
+    });
+    if (limpio) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(450);
+  }
   for (let intento = 1; intento <= 3; intento++) {
     const antes = await page.evaluate(() => {
       const st = PCF.league.state;
@@ -5308,6 +5341,377 @@ for (const key of ['central', 'lateral', 'pivote', 'medio', 'mp', 'del']) {
 const t3vacante = await page.evaluate(() => !PCF.league.state.staff2.entrenador_entradas);
 check(t3vacante, 'T3) la plaza debería quedar vacante tras el despido');
 console.log('T3) principio 4 intacto: el despido del técnico apaga las cuatro claves y el trabajo de EN vuelve bit a bit al control en los seis perfiles — la plaza queda vacante');
+
+/* ========== U) F5.3 — EL ENTRENADOR DE REMATE, TERCER TÉCNICO DE DEMARCACIÓN ==========
+   Réplica exacta del patrón de las secciones S/T sobre la categoría FE:
+   alta honesta, superficie real, camino encadenado por la vía real y la
+   medición exacta del consumidor con su matriz de elegibilidad de tres
+   perfiles solapados (delantera/columna de ataque aéreo/ataque móvil) —
+   el delantero sin evidencia fina como control negativo del solape y el
+   mediocentro como control del interior. */
+
+/* la sección consume ~8 jornadas entre investigación y medición DESPUÉS
+   de las ~7 de la T: guarda de calendario propia en la entrada — si la
+   temporada no las tiene se juega su final y se cruza el verano por la
+   vía real antes de contratar (misma red que en Q/R/S/T) */
+const u0cal = await page.evaluate(() => {
+  const st = PCF.league.state;
+  return { jugadas: st.results.length, ev: st.ev };
+});
+if (u0cal.jugadas > 38 - 13) {
+  await page.evaluate(() => {
+    const L = PCF.league;
+    let guard = 0;
+    while (L.playNext() !== null && guard++ < 220) { /* consumir el resto de la temporada */ }
+  });
+  await cruzarVeranoP();
+  console.log(`U0) la temporada iba por la jornada ${u0cal.jugadas} — final jugado y verano cruzado por la vía real antes de la medición de remate (calendario fresco garantizado)`);
+}
+
+/* U0) alta honesta: la plaza nace vacante en la rejilla real y en el
+   estado; el fichaje por la vía real de la bolsa siembra exactamente el
+   ancla compat de la especie del profesional */
+await abrirRejillaO();
+const u0vacante = await page.evaluate(() => {
+  const card = document.querySelector('.empcard--vacant[data-role="entrenador_remate"]');
+  return { vacante: !!card, enStaff: !!PCF.league.state.staff2.entrenador_remate };
+});
+check(u0vacante.vacante && !u0vacante.enStaff,
+  `U0) la plaza del entrenador de remate debería nacer vacante en la rejilla y ausente de staff2: ${JSON.stringify(u0vacante)}`);
+const u0 = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  st.money = 9000;
+  const contratado = L.hireStaff('entrenador_remate', 0);
+  const emp = st.staff2.entrenador_remate;
+  if (!emp) return { contratado, emp: false };
+  const anclaEsperada = 'legacy.entrenador_remate.' + emp.spec;
+  const fxKey = { cazagoles: 'remate_cazador', aereo: 'remate_aereo', movimientos: 'remate_movimientos' }[emp.spec];
+  const fx = STAFF.effectsOf(st.staff2);
+  return {
+    contratado, emp: true, spec: emp.spec,
+    knowledge: emp.knowledge.slice(), anclaEsperada,
+    fxKeyViva: fxKey ? (fx[fxKey] || 0) : -1,
+    fxOtrasTecnicas: (fx.remate_metodo || 0) + (fx.remate_cazador || 0) + (fx.remate_aereo || 0) + (fx.remate_movimientos || 0),
+    salario: emp.salary, nodos: STAFF.nodesForRole('entrenador_remate').length,
+    ramas: window.STAFFTREE.roles.entrenador_remate.branches.length,
+  };
+});
+check(u0.contratado === true && u0.emp, 'U0) el entrenador de remate no se contrató por la vía real de la bolsa');
+check(['cazagoles', 'aereo', 'movimientos'].includes(u0.spec),
+  `U0) la especie del contratado no es una de las tres del oficio: ${u0.spec}`);
+check(u0.knowledge.length === 1 && u0.knowledge[0] === u0.anclaEsperada,
+  `U0) el conocimiento de origen debería ser exactamente el ancla de la especie: ${JSON.stringify(u0.knowledge)} vs ${u0.anclaEsperada}`);
+check(u0.fxKeyViva > 0 && Math.abs(u0.fxKeyViva - u0.fxOtrasTecnicas) < 0.000001,
+  `U0) la especie debería rendir al fichar por su clave y solo por ella: viva ${u0.fxKeyViva}, total técnico ${u0.fxOtrasTecnicas}`);
+check(u0.nodos === 13 && u0.ramas === 4,
+  `U0) el árbol debería tener 13 nodos en 4 ramas: ${u0.nodos} nodos, ${u0.ramas} ramas`);
+console.log(`U0) alta honesta: plaza vacante → fichaje real de la bolsa — especie ${u0.spec} rindiendo al fichar (fx ${u0.fxKeyViva}) con su ancla exacta`);
+
+/* la ficha real: el árbol visible con el botón Investigar operativo en la
+   entrada del método — jamás «sin plan de formación» en una plaza con
+   árbol propio */
+const txtRemate = await fichaTxt('entrenador_remate');
+check(/Finalización bajo presión/.test(txtRemate),
+  'U0) la ficha del entrenador de remate no muestra la entrada del método «Finalización bajo presión»');
+check(/Remate a un toque/.test(txtRemate) && /Remate de cabeza/.test(txtRemate) && /Desmarques de finalización/.test(txtRemate),
+  'U0) la ficha no muestra las entradas de las tres especializaciones');
+check(txtRemate.indexOf('sin plan de formación') < 0,
+  'U0) la ficha del entrenador de remate dice «sin plan de formación» — el árbol no llegó a la superficie');
+await page.locator(`.empcard[data-role="entrenador_remate"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+await tabInv();
+const u0btn = await page.locator('#modal-body [data-action="start-research"][data-arg="entrenador_remate:remate.metodo.presion"]').first();
+const u0btnOk = (await u0btn.count()) === 1 && !(await u0btn.evaluate(el => el.disabled).catch(() => true));
+check(u0btnOk, 'U0) el botón Investigar de remate.metodo.presion no existe o nace deshabilitado en la ficha');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.screenshot({ path: outDir + '/staff-tree-u-remate.png' });
+console.log('U0) ficha real: el árbol técnico visible con las cuatro entradas y el botón Investigar operativo');
+
+/* U1) camino encadenado REAL: la cadena del método veta su segundo eslabón
+   sin el primero; el clic honesto arranca la investigación con la duración
+   modulada por la afinidad de entrenamiento replicada exacta; la dirección
+   experta exige además una de las tres especializaciones completadas */
+const u1veto = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_remate;
+  return {
+    sesiones: STAFF.canStart(emp, 'remate.metodo.sesiones'),
+    posicionamiento: STAFF.canStart(emp, 'remate.cazador.posicionamiento'),
+    direccion: STAFF.canStart(emp, 'remate.metodo.direccion'),
+  };
+});
+check(u1veto.sesiones !== null && u1veto.posicionamiento !== null && u1veto.direccion !== null,
+  `U1) los segundos eslabones y la experta deberían nacer vetados: ${JSON.stringify(u1veto)}`);
+await page.locator(`.empcard[data-role="entrenador_remate"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+await tabInv();
+await page.locator('#modal-body [data-action="start-research"][data-arg="entrenador_remate:remate.metodo.presion"]').first().click();
+await page.waitForTimeout(500);
+const u1ini = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_remate;
+  const a = emp.attrs.entrenamiento;
+  const mod = Math.max(-0.25, Math.min(0.25, (a.ease - 1) * 0.5 + (a.pot - 70) / 200));
+  const esperado = Math.max(1, Math.round(6 * (1 - mod)));
+  return { nodeId: emp.research && emp.research.nodeId, total: emp.research && emp.research.totalWeeks, esperado, mod };
+});
+check(u1ini.nodeId === 'remate.metodo.presion', `U1) la investigación del método no arrancó por el clic de UI: ${u1ini.nodeId}`);
+check(u1ini.total === u1ini.esperado,
+  `U1) la duración real no es la gramática de afinidad: ${u1ini.total} vs max(1, round(6×(1-${u1ini.mod.toFixed(3)}))) = ${u1ini.esperado} (catálogo 6, ±25%)`);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_remate;
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+});
+await avanzarJornadaLiga();
+await completaReal('entrenador_remate', 'remate.metodo.presion', 'U1-método');
+const u1abre = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_remate;
+  return { sesiones: STAFF.canStart(emp, 'remate.metodo.sesiones'), direccion: STAFF.canStart(emp, 'remate.metodo.direccion') };
+});
+check(u1abre.sesiones === null, `U1) sesiones debería abrirse tras completar presión por la vía real: ${u1abre.sesiones}`);
+check(u1abre.direccion !== null, 'U1) la experta debería seguir vetada sin la cadena ni la especialización');
+await arrancaReal('entrenador_remate', 'remate.aereo.cabeza', 'U1-aéreo');
+await avanzarJornadaLiga();
+await completaReal('entrenador_remate', 'remate.aereo.cabeza', 'U1-aéreo');
+/* la doble condición de la experta, en vivo: la cadena del método al día
+   sin especialización sigue vetada; con una especialización completada se
+   abre — cirugía de conocimiento para no pagar 60 semanas de calendario */
+const u1exper = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_remate;
+  const guardado = emp.knowledge.slice();
+  emp.knowledge = ['remate.metodo.presion', 'remate.metodo.sesiones', 'remate.metodo.planificacion'];
+  const sinEsp = STAFF.canStart(emp, 'remate.metodo.direccion');
+  emp.knowledge.push('remate.cazador.instinto');
+  const conEsp = STAFF.canStart(emp, 'remate.metodo.direccion');
+  emp.knowledge = guardado;
+  return { sinEsp, conEsp };
+});
+check(u1exper.sinEsp !== null && u1exper.conEsp === null,
+  `U1) la experta debería exigir la especialización completada además de la cadena: sin ${u1exper.sinEsp}, con ${u1exper.conEsp}`);
+console.log('U1) camino encadenado real: presión completada por jornada con duración de afinidad exacta, sesiones abierta, cabeza completada — la experta veta sin especialización y abre con ella');
+
+/* U2) LA medición del consumidor: trabajo acumulado en FE por gramática
+   exacta con el azar clavado. Nueve perfiles de laboratorio — la
+   demarcación fina se controla como dato de evidencia porque lo que se
+   mide es la respuesta del consumidor al perfil:
+   nueve (ST), segundo delantero (CF), extremo (LW), delantero SIN
+   evidencia fina, mediapunta (CAM), mediocentro (CM), central (CB),
+   portero y un jugador de campo entrenando VE (control de categoría). */
+const u2fix = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  const campo = st.squad.filter(p => p.pos !== 'POR');
+  const defs = campo.filter(p => p.pos === 'DEF');
+  const meds = campo.filter(p => p.pos === 'MED');
+  const dels = campo.filter(p => p.pos === 'DEL');
+  const por = st.squad.find(p => p.pos === 'POR');
+  const usados = [defs[0], meds[0], meds[1], dels[0], dels[1], dels[2], dels[3]].filter(Boolean);
+  const controlVE = campo.find(p => !usados.includes(p));
+  if (defs.length < 1 || meds.length < 2 || dels.length < 4 || !por || !controlVE) {
+    return { error: `plantilla insuficiente para el laboratorio: DEF ${defs.length} MED ${meds.length} DEL ${dels.length}` };
+  }
+  const central = defs[0];
+  const [mp, medio] = meds;
+  const [nueve, segundo, extremo, delSinFina] = dels;
+  nueve.pf = 'ST'; segundo.pf = 'CF'; extremo.pf = 'LW';
+  delete delSinFina.pf;
+  mp.pf = 'CAM'; medio.pf = 'CM'; central.pf = 'CB';
+  window.__remateIds = {
+    nueve: nueve.id, segundo: segundo.id, extremo: extremo.id, delSinFina: delSinFina.id,
+    mp: mp.id, medio: medio.id, central: central.id, por: por.id, controlVE: controlVE.id
+  };
+  return { ok: true, ids: window.__remateIds };
+});
+check(u2fix.ok, `U2) no se fijaron los perfiles del laboratorio: ${JSON.stringify(u2fix)}`);
+
+const faseRemate = async (etiqueta) => {
+  return await page.evaluate((eti) => {
+    const L = PCF.league, st = L.state;
+    const ids = window.__remateIds;
+    const perfiles = [['nueve', 'FE'], ['segundo', 'FE'], ['extremo', 'FE'], ['delSinFina', 'FE'], ['mp', 'FE'], ['medio', 'FE'], ['central', 'FE'], ['por', 'FE'], ['controlVE', 'VE']];
+    for (const [key, cat] of perfiles) {
+      const pl = L.player(ids[key]);
+      pl.injured = 0; pl.injury = null;
+      st.training[ids[key]] = { cat, pts: 0, mp: 0 };
+      const prm = L.ensureParams(pl);
+      prm[cat] = 70;
+    }
+    const antesRondas = st.results.length;
+    window.__rnd = window.__rnd || Math.random;
+    Math.random = () => 0.5;
+    let guard = 0, err = null;
+    try {
+      while (st.results.length < antesRondas + 1 && guard++ < 6) L.playNext();
+    } catch (e) { err = String(e); }
+    Math.random = window.__rnd;
+    const out = { err, rondas: st.results.length - antesRondas, etiqueta: eti };
+    for (const [key, cat] of perfiles) {
+      const prm = L.player(ids[key]).params;
+      const tr = st.training[ids[key]];
+      out[key] = (prm[cat] - 70) * 100 + (tr ? tr.pts : 0);
+    }
+    return out;
+  }, etiqueta);
+};
+/* la gramática exacta del consumidor recomputada en Node: boost de cada
+   perfil = 1 + min(suma de claves elegibles, 1) × 0.3 — los cuatro
+   delanteros llevan cazador por su grueso; el nueve suma aéreo por su
+   fina; el segundo delantero y el extremo suman movimientos por la suya;
+   la mediapunta solo movimientos (no es delantera: nada de cazador); el
+   central solo aéreo (la vía del balón parado); el mediocentro solo el
+   método; el delantero sin evidencia fina solo el grueso; el portero y
+   la categoría VE jamás entran */
+const espRemate = (fx) => {
+  const m = fx.remate_metodo || 0, caz = fx.remate_cazador || 0, aer = fx.remate_aereo || 0, mov = fx.remate_movimientos || 0;
+  const b = x => 1 + Math.min(x, 1) * 0.3;
+  return {
+    nueve: b(m + caz + aer), segundo: b(m + caz + mov), extremo: b(m + caz + mov),
+    delSinFina: b(m + caz), mp: b(m + mov), medio: b(m), central: b(m + aer),
+    por: 1, controlVE: 1,
+  };
+};
+const medirEstadoRemate = async (knowledge, attrsFijos, etiqueta) => {
+  const fx = await page.evaluate(([kn, af]) => {
+    const emp = PCF.league.state.staff2.entrenador_remate;
+    emp.knowledge = kn.slice();
+    for (const [a, v] of Object.entries(af.attrs || {})) emp.attrs[a].v = v;
+    if (af.exp != null) emp.univ.experiencia = af.exp;
+    return STAFF.effectsOf(PCF.league.state.staff2);
+  }, [knowledge, attrsFijos]);
+  const fase = await faseRemate(etiqueta);
+  return { fx, fase };
+};
+const comprobarFaseRemate = (fase, control, fx, etiqueta) => {
+  check(!fase.err && fase.rondas === 1, `U2/${etiqueta}) la fase no jugó su jornada: ${JSON.stringify(fase)}`);
+  const esp = espRemate(fx);
+  const r = {};
+  for (const key of ['nueve', 'segundo', 'extremo', 'delSinFina', 'mp', 'medio', 'central', 'por', 'controlVE']) {
+    r[key] = fase[key] / Math.max(1, control[key]);
+  }
+  for (const key of ['nueve', 'segundo', 'extremo', 'delSinFina', 'mp', 'medio', 'central']) {
+    check(Math.abs(r[key] - esp[key]) < 0.02,
+      `U2/${etiqueta}) ${key}: ratio ${r[key].toFixed(4)} vs gramática ${esp[key].toFixed(4)} — el consumidor no sigue la composición exacta`);
+  }
+  check(r.por > 0.97 && r.por < 1.03,
+    `U2/${etiqueta}) el portero no debería moverse jamás por el técnico de campo: ratio ${r.por.toFixed(4)}`);
+  check(r.controlVE > 0.97 && r.controlVE < 1.03,
+    `U2/${etiqueta}) la categoría VE no debería moverse jamás por el técnico de FE: ratio ${r.controlVE.toFixed(4)}`);
+  return { r, esp };
+};
+
+/* control sin una sola clave viva: el conocimiento se blanquea un instante
+   (el ancla de la especie rendía desde el fichaje — la línea base honesta
+   es el club sin trabajo técnico investigado) */
+const u2c0fx = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_remate;
+  emp.knowledge = [];
+  return STAFF.effectsOf(PCF.league.state.staff2);
+});
+check(!(u2c0fx.remate_metodo || u2c0fx.remate_cazador || u2c0fx.remate_aereo || u2c0fx.remate_movimientos),
+  'U2/control) ninguna clave de remate debería estar viva en la línea base');
+const u2c0 = await faseRemate('control');
+check(!u2c0.err && u2c0.rondas === 1, `U2/control) la fase de control no jugó su jornada: ${JSON.stringify(u2c0)}`);
+check(u2c0.nueve > 5 && u2c0.por > 3 && u2c0.controlVE > 5,
+  `U2/control) el trabajo base debería acumular en FE y VE: nueve ${u2c0.nueve} por ${u2c0.por} ve ${u2c0.controlVE}`);
+console.log(`U2) control sin fx: nueve ${u2c0.nueve.toFixed(1)} segundo ${u2c0.segundo.toFixed(1)} extremo ${u2c0.extremo.toFixed(1)} sinFina ${u2c0.delSinFina.toFixed(1)} mp ${u2c0.mp.toFixed(1)} medio ${u2c0.medio.toFixed(1)} central ${u2c0.central.toFixed(1)} por ${u2c0.por.toFixed(1)} VE ${u2c0.controlVE.toFixed(1)} en 1 jornada`);
+
+/* estado A — el ancla de la especie cazagoles al techo (visión 100): fx
+   cazador exactamente 1 — los cuatro delanteros rinden 1.3 exactos por su
+   grueso y ni la mediapunta ni el central ni el mediocentro se mueven: la
+   elegibilidad por perfil grueso de delantera, medida — la mediapunta
+   llega al área pero NO es delantera y no recibe el trabajo de área */
+const u2a = await medirEstadoRemate(['legacy.entrenador_remate.cazagoles'], { attrs: { vision: 100 } }, 'ancla-cazador');
+check(Math.abs((u2a.fx.remate_cazador || 0) - 1) < 0.000001,
+  `U2/A) el ancla al techo debería dar fx exactamente 1: ${u2a.fx.remate_cazador}`);
+const u2ar = comprobarFaseRemate(u2a.fase, u2c0, u2a.fx, 'A');
+console.log(`U2/A) ancla cazador fx 1: nueve ${u2ar.r.nueve.toFixed(3)} sinFina ${u2ar.r.delSinFina.toFixed(3)} vs 1.300 exactos — mp ${u2ar.r.mp.toFixed(3)} central ${u2ar.r.central.toFixed(3)} quietos`);
+
+/* estado B — LA PRUEBA DEL CAP: método (0.5 con calidad al techo) + ancla
+   cazador (1) suman 1.5 en los delanteros — la medición debe dar
+   exactamente 1.3 (cap en 1 antes del ×0.3), jamás 1.45; mediapunta,
+   mediocentro y central llevan solo el método: 1+0.5×0.3 = 1.15 exactos */
+const u2b = await medirEstadoRemate(
+  ['legacy.entrenador_remate.cazagoles', 'remate.metodo.presion'],
+  { attrs: { vision: 100, entrenamiento: 100 }, exp: 100 }, 'cap-método+cazador');
+check(Math.abs((u2b.fx.remate_metodo || 0) - 0.5) < 0.000001,
+  `U2/B) el método con calidad al techo debería dar fx exactamente 0.5: ${u2b.fx.remate_metodo}`);
+const u2br = comprobarFaseRemate(u2b.fase, u2c0, u2b.fx, 'B');
+check(Math.abs(u2br.r.nueve - 1.3) < 0.02 && u2br.r.nueve < 1.38,
+  `U2/B) EL CAP: la suma 1.5 debería medir exactamente 1.3 y jamás acercarse al 1.45 sin capar: nueve ${u2br.r.nueve.toFixed(4)}`);
+check(Math.abs(u2br.r.mp - 1.15) < 0.02 && Math.abs(u2br.r.medio - 1.15) < 0.02 && Math.abs(u2br.r.central - 1.15) < 0.02,
+  `U2/B) mediapunta, mediocentro y central deberían llevar exactamente el método solo (1.15): mp ${u2br.r.mp.toFixed(4)} medio ${u2br.r.medio.toFixed(4)} central ${u2br.r.central.toFixed(4)}`);
+console.log(`U2/B) CAP COMPARTIDO MEDIDO: suma fx 1.5 en DEL → ratio ${u2br.r.nueve.toFixed(3)} (cap 1.3, nunca 1.45) — mp/medio/central con método solo ${u2br.r.mp.toFixed(3)}/${u2br.r.medio.toFixed(3)}/${u2br.r.central.toFixed(3)} exactos de 1.15`);
+
+/* estado C — la matriz de elegibilidad fina: fundamentos de aéreo (0.5) y
+   movimientos (0.5) sin método ni cazador — el delantero SIN evidencia
+   fina NO se mueve (control negativo del solape: el grueso no gotea a las
+   finas), el mediocentro quieto (sin especialización de interior), el
+   nueve rinde por aéreo, el segundo delantero y el extremo por
+   movimientos, la mediapunta por movimientos sin ser delantera y el
+   CENTRAL por la vía aérea del balón parado — la verdad futbolística
+   singular de este técnico, medida cruzando la línea defensiva */
+const u2c = await medirEstadoRemate(
+  ['remate.aereo.cabeza', 'remate.movimientos.desmarques'],
+  { attrs: { tecnica: 100, tactica: 100 }, exp: 100 }, 'matriz-fina');
+const u2cr = comprobarFaseRemate(u2c.fase, u2c0, u2c.fx, 'C');
+check(u2cr.r.delSinFina > 0.97 && u2cr.r.delSinFina < 1.03,
+  `U2/C) control negativo roto: el delantero sin evidencia fina no debería rendir ni por aéreo ni por movimientos: ${u2cr.r.delSinFina.toFixed(4)}`);
+check(u2cr.r.medio > 0.97 && u2cr.r.medio < 1.03,
+  `U2/C) el mediocentro no debería moverse sin método: ${u2cr.r.medio.toFixed(4)}`);
+check(Math.abs(u2cr.r.nueve - 1.15) < 0.02,
+  `U2/C) el nueve debería rendir exactamente por aéreo (1.15): ${u2cr.r.nueve.toFixed(4)}`);
+check(Math.abs(u2cr.r.central - 1.15) < 0.02,
+  `U2/C) el central debería rendir exactamente por la vía aérea (1.15): ${u2cr.r.central.toFixed(4)}`);
+check(Math.abs(u2cr.r.segundo - 1.15) < 0.02 && Math.abs(u2cr.r.extremo - 1.15) < 0.02 && Math.abs(u2cr.r.mp - 1.15) < 0.02,
+  `U2/C) segundo delantero, extremo y mediapunta deberían rendir exactamente por movimientos (1.15): ${u2cr.r.segundo.toFixed(4)} ${u2cr.r.extremo.toFixed(4)} ${u2cr.r.mp.toFixed(4)}`);
+console.log(`U2/C) matriz fina exacta: sinFina quieto ${u2cr.r.delSinFina.toFixed(3)} medio quieto ${u2cr.r.medio.toFixed(3)} — nueve ${u2cr.r.nueve.toFixed(3)} central ${u2cr.r.central.toFixed(3)} por la vía aérea, segundo/extremo/mp ${u2cr.r.segundo.toFixed(3)} por movimientos`);
+
+/* estado D — la composición de solapes en el borde del cap: fundamentos
+   de cazador (0.5), aéreo (0.5) y movimientos (0.5) a la vez — el nueve
+   compone cazador+aéreo hasta el borde exacto (1.0 → 1.3), el segundo
+   delantero y el extremo componen cazador+movimientos al mismo borde, el
+   delantero sin fina lleva solo el cazador (1.15), la mediapunta solo
+   movimientos (1.15), el central solo aéreo (1.15) y el mediocentro
+   sigue quieto: los solapes verdaderos de la matriz medidos en el borde
+   exacto del cap compartido */
+const u2d = await medirEstadoRemate(
+  ['remate.cazador.untoque', 'remate.aereo.cabeza', 'remate.movimientos.desmarques'],
+  { attrs: { vision: 100, tecnica: 100, tactica: 100 }, exp: 100 }, 'solapes-borde-cap');
+const u2dr = comprobarFaseRemate(u2d.fase, u2c0, u2d.fx, 'D');
+check(Math.abs(u2dr.r.nueve - 1.3) < 0.02,
+  `U2/D) el nueve debería componer cazador+aéreo hasta el borde del cap (1.3): ${u2dr.r.nueve.toFixed(4)}`);
+check(Math.abs(u2dr.r.segundo - 1.3) < 0.02 && Math.abs(u2dr.r.extremo - 1.3) < 0.02,
+  `U2/D) segundo delantero y extremo deberían componer cazador+movimientos hasta el borde (1.3): ${u2dr.r.segundo.toFixed(4)} ${u2dr.r.extremo.toFixed(4)}`);
+check(Math.abs(u2dr.r.delSinFina - 1.15) < 0.02 && Math.abs(u2dr.r.mp - 1.15) < 0.02 && Math.abs(u2dr.r.central - 1.15) < 0.02,
+  `U2/D) sinFina/mp/central deberían llevar exactamente una clave cada uno (1.15): ${u2dr.r.delSinFina.toFixed(4)} ${u2dr.r.mp.toFixed(4)} ${u2dr.r.central.toFixed(4)}`);
+check(u2dr.r.medio > 0.97 && u2dr.r.medio < 1.03,
+  `U2/D) el mediocentro no debería moverse sin método ni especialización: ${u2dr.r.medio.toFixed(4)}`);
+console.log(`U2/D) solapes en el borde del cap: nueve ${u2dr.r.nueve.toFixed(3)} segundo ${u2dr.r.segundo.toFixed(3)} extremo ${u2dr.r.extremo.toFixed(3)} en 1.300 exactos — sinFina/mp/central ${u2dr.r.delSinFina.toFixed(3)}/${u2dr.r.mp.toFixed(3)}/${u2dr.r.central.toFixed(3)} en 1.15, medio quieto`);
+
+/* U3) principio 4: el despido apaga las cuatro claves de golpe — el trabajo
+   de FE vuelve bit a bit al control en todos los perfiles */
+await page.evaluate(() => {
+  const st = PCF.league.state;
+  st.money = 9000;
+  const emp = st.staff2.entrenador_remate;
+  emp.knowledge = ['legacy.entrenador_remate.cazagoles', 'remate.metodo.presion'];
+  PCF.league.fireStaff('entrenador_remate');
+});
+await page.waitForTimeout(300);
+const u3fx = await fxVivos();
+check(!(u3fx.remate_metodo || u3fx.remate_cazador || u3fx.remate_aereo || u3fx.remate_movimientos),
+  `U3) principio 4 roto: las claves de remate sobreviven al despido: ${JSON.stringify(u3fx)}`);
+const u3fase = await faseRemate('principio-4');
+check(!u3fase.err && u3fase.rondas === 1, `U3) la fase del principio 4 no jugó su jornada: ${JSON.stringify(u3fase)}`);
+for (const key of ['nueve', 'segundo', 'extremo', 'delSinFina', 'mp', 'medio', 'central']) {
+  const r = u3fase[key] / Math.max(1, u2c0[key]);
+  check(r > 0.97 && r < 1.03,
+    `U3) principio 4 roto en ${key}: el trabajo no volvió al control tras el despido: ratio ${r.toFixed(4)}`);
+}
+const u3vacante = await page.evaluate(() => !PCF.league.state.staff2.entrenador_remate);
+check(u3vacante, 'U3) la plaza debería quedar vacante tras el despido');
+console.log('U3) principio 4 intacto: el despido del técnico apaga las cuatro claves y el trabajo de FE vuelve bit a bit al control en los siete perfiles — la plaza queda vacante');
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');

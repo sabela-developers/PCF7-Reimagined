@@ -1747,6 +1747,57 @@ PCF.league = (() => {
       if (pivote || medio) fx += fxm.entradas_anticipacion || 0;
       return 1 + Math.min(fx, 1) * 0.3;
     };
+    /* Empleados F5.3 — el entrenador de remate, tercer técnico de
+       demarcación, replicando exactamente el patrón del de pase y el de
+       entradas. Gobierna SOLO la categoría FE de los jugadores de campo:
+       los porteros quedan fuera porque el remate no es oficio de portero
+       (FE pesa 0 en su media) y su única faceta técnica con el balón ya
+       pertenece al entrenador de porteros. El método general suma con
+       las especializaciones elegibles del jugador — cobertura y
+       profundidad son trabajos distintos del mismo técnico — pero el
+       conjunto queda capado en 1 antes del coeficiente ×0.3, el mismo
+       tope compartido documentado de la familia tecnicos-entreno; la
+       misma clave ya compone por máximo en effectsOf.
+       Matriz de elegibilidad por perfil, diseñada con verdad futbolística
+       del doc 05 §10 y leída del motor, nunca inventada:
+         · cazador: TODA la delantera (grueso DEL) — la finalización
+           dentro del área es el oficio universal del delantero: un toque,
+           colocación, rebote. Como la contención de la zaga en F5.2;
+         · aéreo: delanteros centro y centrales (fino ST/DC y CB/DFC) —
+           el juego aéreo de ataque vive en el nueve de referencia y en
+           los zagueros que suben al balón parado, la única vía real de
+           gol de un central. Los extremos no son referencia aérea;
+         · movimientos: extremos, segundos delanteros y mediapuntas
+           (fino LW/RW/ED/EI, CF y CAM/MP) — el remate en movimiento:
+           desmarque, carrera, ángulo cerrado y llegada desde segunda
+           línea son el oficio del atacante móvil.
+       Los solapes son deliberados y verdaderos — el nueve es cazador y
+       referencia aérea, el extremo y el segundo delantero son cazadores
+       y móviles — y el cap los doma. Los mediocentros de oficio
+       posicional no reciben especialización: si el míster les pone a
+       entrenar remate les llega solo el método general, como a los
+       laterales. Un jugador entrena UNA sola categoría por semana, así
+       que este técnico jamás compite con el de pase o el de entradas
+       por el mismo trabajo: la garantía estructural del cap familiar,
+       ya documentada en F5.1. La demarcación fina se lee de p.pf
+       directo (la de origen, que la reconversión jamás reescribe) con
+       tolerancia de alias legados — independencia total de la línea
+       posicional fina sin commitear. */
+    const remateMetodoFx = fxm.remate_metodo || 0;
+    const remateBoostOf = (p, attr) => {
+      if (attr !== 'FE' || !p || p.pos === 'POR') return 1;
+      const fine = String(p.pf || '').toUpperCase();
+      const nueve = fine === 'ST' || fine === 'DC';
+      const central = fine === 'CB' || fine === 'DFC';
+      const segundo = fine === 'CF';
+      const extremo = fine === 'LW' || fine === 'RW' || fine === 'EI' || fine === 'ED';
+      const mediapunta = fine === 'CAM' || fine === 'MP';
+      let fx = remateMetodoFx;
+      if (p.pos === 'DEL') fx += fxm.remate_cazador || 0;
+      if (nueve || central) fx += fxm.remate_aereo || 0;
+      if (segundo || extremo || mediapunta) fx += fxm.remate_movimientos || 0;
+      return 1 + Math.min(fx, 1) * 0.3;
+    };
     Object.keys(S.positionTraining || {}).forEach(id => {
       const item = S.positionTraining[id];
       const p = player(id);
@@ -1790,7 +1841,7 @@ PCF.league = (() => {
          antes (el máximo legado nunca llega al tope: ≤0.99). */
       const porteroEspFx = p.pos === 'POR' ? (attr === 'PO' ? (fxm.portero_po || 0) : attr === 'PA' ? (fxm.portero_pies || 0) : 0) : 0;
       const porteroBoost = p.pos === 'POR' ? 1 + Math.min(porteroMetodoFx + porteroEspFx, 1.2) * 0.35 : 1;
-      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoostAttr(attr) : 1) * porteroBoost * prepDimBoost(attr) * paseBoostOf(p, attr) * entradasBoostOf(p, attr) * rand(0.8, 1.2);
+      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoostAttr(attr) : 1) * porteroBoost * prepDimBoost(attr) * paseBoostOf(p, attr) * entradasBoostOf(p, attr) * remateBoostOf(p, attr) * rand(0.8, 1.2);
       if (tr.pts < 100) return;
       tr.pts -= 100;
       prm[attr] = clamp(cur + 1, 1, 97);

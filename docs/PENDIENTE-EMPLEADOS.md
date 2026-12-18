@@ -1680,7 +1680,7 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   partidos: el técnico acelera el ENTRENAMIENTO, jamás toca la
   simulación — la decisión del doc 08 respetada.
 - **F5.2 EL ENTRENADOR DE ENTRADAS, segundo técnico de demarcación** —
-  commit `pendiente` (el hash se anota al abrir la siguiente sesión).
+  commit `0b65a6e`.
   Réplica íntegra del patrón de F5.1 sobre la categoría EN, con las
   decisiones diferenciadas del doc 05 §9 verificadas antes de escribir
   una línea: la REGLA DE ORO quedó medida — TRAIN_ATTR_CATS son
@@ -1798,9 +1798,138 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   — doc 07). Ningún efecto sobre partidos: el técnico acelera el
   ENTRENAMIENTO, jamás toca la simulación — la decisión del doc 08
   respetada.
-- **Sigue:** F5.3 — el tercer entrenador técnico replicando el patrón
-  (remate, regate o tiro — decidir tras leer la matriz de cada uno).
-  Detalle en `.devin/next_prompt.txt`.
+- **F5.3 EL ENTRENADOR DE REMATE, tercer técnico de demarcación** —
+  commit `pendiente` (el hash se anota al abrir la siguiente sesión).
+  Réplica íntegra del patrón de F5.1/F5.2 sobre la categoría FE — la
+  dimensión más pesada de la delantera en TRAIN_W (1.0) y secundaria del
+  medio (0.5) —, elegido por ser el siguiente del doc 05 (§10) y el de
+  matriz más rica de los tres que quedaban: la única con una verdad
+  futbolística que cruza la línea defensiva (la vía aérea de los
+  centrales en balón parado), medible como control cruzado frente a los
+  perfiles no elegibles. Lo construido:
+  **(1) Alta honesta del puesto** (staffdef/staff/staffface):
+  departamento B con jubilación a los 65, características del oficio
+  `tecnica,vision,tactica,entrenamiento` — la técnica del golpeo, la
+  lectura del área, el tiempo del desmarque y el método — y las tres
+  especies del doc 05 §10 con efecto DISTINTO por perfil de jugador:
+  cazagoles (toda la delantera), rematador aéreo (delanteros centro y
+  centrales) y delantero de movimientos (extremos, segundos delanteros
+  y mediapuntas). Nace vacante en las partidas viejas sin migración
+  inventada y sin cursos (murieron en F1.2); los candidatos del mercado
+  traen únicamente el ancla `legacy.entrenador_remate.<spec>` de su
+  especie. Retratos: `['remate', 'pase']`, permutación propia que no
+  clona al técnico de pase (pase sola) ni al de entradas (tiro/remate).
+  **(2) Árbol real de 13 nodos en 4 ramas** (stafftree): la rama de
+  método con 4 piezas en cadena (Finalización bajo presión → Sesiones
+  específicas → Planificación → Dirección de la escuela, la experta con
+  la doble condición de cadena completa + una especialización terminada)
+  y tres especializaciones de 3 piezas cada una (finalización de área,
+  remate aéreo, desmarques y movimiento), escalando en ese orden
+  conceptual sobre entrenamiento/vision/tecnica/tactica, consumidor
+  trainWeek, familia de cap tecnicos-entreno.
+  **(3) Consumidor exacto en trainWeek** (`remateBoostOf` en league.js):
+  solo la categoría FE de jugadores de campo — el portero fuera porque
+  FE pesa 0 en su media y su faceta técnica ya es del entrenador de
+  porteros. Matriz leída del motor, jamás inventada: cazador por el
+  grueso DEL (toda la delantera); aéreo por fino ST/DC y CB/DFC (el
+  nueve de referencia y el zaguero del balón parado); movimientos por
+  fino LW/RW/EI/ED, CF y CAM/MP. Los solapes son deliberados y
+  verdaderos (el nueve es cazador y referencia aérea, el extremo y el
+  segundo delantero cazadores y móviles) y el cap compartido los doma:
+  la suma de claves elegibles se capa en 1 antes del coeficiente ×0.3 —
+  el máximo real es ×1.3 — y el preparador/cantera componen fuera del
+  cap, multiplicativos. La fina se lee de `p.pf` directo (la de origen,
+  que la reconversión jamás reescribe) con tolerancia de alias —
+  independencia total de la línea posicional fina sin commitear. El
+  técnico acelera entrenamiento; jamás toca la simulación (doc 08).
+  **(4) Medición end-to-end exacta** (sección U de smoke-staff-tree):
+  laboratorio de nueve perfiles — nueve ST, segundo delantero CF,
+  extremo LW, delantero SIN evidencia fina, mediapunta CAM, mediocentro
+  CM, central CB, portero y control de categoría VE — con azar clavado
+  y gramática recomputada en Node. La guarda proactiva de calendario se
+  ejercitó de verdad: la temporada iba por la jornada 26, se jugó su
+  final y se cruzó el SEGUNDO verano del harness (2001/02→2002/03) por
+  la vía real antes de medir. Mediciones observadas: control sin fx
+  acumulando la base; el ancla cazador al techo da ratio ×1.300 exacto
+  en el nueve Y en el delantero sin fina con la mediapunta y el central
+  quietos en ×1.000 (la elegibilidad por grueso de delantera medida —
+  la mediapunta llega al área pero NO es delantera); LA PRUEBA DEL CAP —
+  método 0.5 + cazador 1.0 suman 1.5 en los DEL y miden ×1.300 jamás
+  ×1.45, con mediapunta, mediocentro y central llevando solo el método
+  a ×1.150 exactos; la matriz fina sin método ni cazador — el delantero
+  sin evidencia fina quieto en ×1.000 (control negativo del solape: el
+  grueso no gotea a las finas), el mediocentro quieto, el nueve ×1.150
+  por aéreo, el segundo delantero, el extremo y la mediapunta ×1.150
+  por movimientos y EL CENTRAL ×1.150 por la vía aérea del balón parado
+  — la verdad futbolística singular del técnico, medida cruzando la
+  línea defensiva; la composición de solapes en el borde exacto del cap
+  — cazador+aéreo en el nueve y cazador+movimientos en el segundo
+  delantero y el extremo miden ×1.300 exactos (0.5+0.5=1.0 en el borde),
+  con sinFina/mp/central llevando exactamente una clave cada uno
+  (×1.150) y el mediocentro quieto. Y el principio 4: el despido apaga
+  las cuatro claves y el trabajo de FE vuelve bit a bit al control en
+  los siete perfiles.
+  **(5) i18n real**: 37 claves nuevas en los 7 idiomas (rol, las tres
+  especies con sus efectos, las 4 ramas, los 13 nodos con sus
+  descripciones) — las cuatro características del oficio reutilizadas
+  por misma acepción exacta, inventariado en el harness.
+  **(6) DEUDA SALDADA EN PROPIEDAD — el desbloqueo de capas del cruce
+  de verano:** la primera pasada del harness descubrió un fallo LATENTE
+  de la infraestructura (no del motor): cruzarVeranoP navegaba al cierre
+  de temporada con las pantallas que las secciones de técnicos dejan
+  abiertas, y la pantalla de empleados cubre el acceso
+  [data-open="partido"] del desk — el clic moría en timeout tragado por
+  el catch y el cruce era imposible. Medido con dos sondas efímeras
+  (artifacts/probe_doble_verano.mjs, que cruzó los DOS veranos en estado
+  limpio sin un solo error — la transición multi-paso de packboot es
+  sana — y artifacts/probe_obstruccion.mjs, que reprodujo la obstrucción
+  bit a bit: nav en timeout con la pantalla abierta, 0.1 s con ella
+  cerrada). Reparación en propiedad en el propio cruzarVeranoP: suelta
+  todas las capas con Escape antes de navegar, el mismo patrón probado
+  de abrirEmpleados — beneficia a todas las secciones futuras. Verdad
+  incómoda registrada: era la primera vez que una guarda de calendario
+  intentaba cruzar el verano con UI residual — las de S/T nunca se
+  ejercitaron porque sus mediciones cabían en la temporada.
+  **VERIFICACIÓN:** `npm test` 150/150 (los 5 tests de catálogo nuevos:
+  alta vacante/estructura del árbol/claves y familia/anti-apilamiento/
+  fronteras de la experta); build verde; `smoke-empleados-grid.mjs` TODO
+  VERDE con 21 fichas (la rejilla escala sola); `smoke-staff.mjs` OK;
+  `smoke-staff-tree.mjs` OK entero (A–U); `smoke-i18n-staff.mjs` VERDE —
+  inventario ×7 idiomas sin fallback ni huecos, recorrido it/fr/de con
+  la ficha del entrenador de remate ejercitada de verdad (rol,
+  característica, efecto de la especialidad, rama y entrada del método
+  en el idioma de la pasada).
+  **CIRUGÍA del commit:** league.js es mixto — el consumidor
+  `remateBoostOf` y la línea de multiplicación se indexaron con
+  `artifacts/f53_stage_league.py` (conservado) sobre HEAD exacto, con el
+  bloque extraído bit a bit del working tree verificado (incluye la
+  declaración de remateMetodoFx, que viaja dentro), barrido anti-mezcla
+  vacío y la línea de trabajo confirmada idéntica a lo medido; el
+  trabajo ajeno del entrenamiento posicional fino sigue sin indexarse.
+  `smoke-staff-tree.mjs` también es mixto: la versión staged es el
+  working tree con el hunk ajeno de `abrirTacticasP` (la migración de la
+  pizarra al shadow-DOM del trasplante) revertido al estado de HEAD —
+  `artifacts/f53_stage_tree.py`, diff staged-vs-HEAD +405/-1 líneas sin
+  tocar lo ajeno (cabecera + desbloqueo del cruce + sección U); la
+  verificación verde corrió con la versión del working tree contra el
+  motor del working tree. Staging normal de
+  staffdef/staff/staffface/stafftree/i18n (hunks propios puros), los
+  tests, smoke-i18n-staff.mjs y este documento. `smoke-staff.mjs` sigue
+  fuera: su único hunk es ajeno (migración alipro del shadow-DOM). Los
+  scripts de edición `artifacts/f53_edit_*.py` y las sondas
+  `artifacts/probe_*.mjs` se conservan en disco como evidencia fuera del
+  índice (artifacts/ entero está en .gitignore — la convención del
+  proyecto, igual que los f52_*).
+  **Quedó fuera y por qué:** los otros dos técnicos (regate y tiro) —
+  replican este patrón en F5.4-F5.5 con sus matrices propias del doc 05
+  §11-§12; el psicólogo (F5.6 — leer antes cómo vive la moral en el
+  motor; sin consumidor real se documenta fuera); el asistente (F5.7 —
+  doc 07). Ningún efecto sobre partidos: el técnico acelera el
+  ENTRENAMIENTO, jamás toca la simulación — la decisión del doc 08
+  respetada.
+- **Sigue:** F5.4 — el cuarto entrenador técnico replicando el patrón
+  (regate o tiro — decidir tras leer la matriz de cada uno en el doc 05
+  §11-§12). Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

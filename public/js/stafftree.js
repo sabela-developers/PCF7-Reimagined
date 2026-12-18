@@ -85,6 +85,13 @@
        anticipación lectura del juego */
     entradas_metodo: 'entrenamiento', entradas_posicional: 'tactica',
     entradas_agresivo: 'tecnica', entradas_anticipacion: 'vision',
+    /* F5.3 — la familia del entrenador de remate: el método general y las
+       tres especializaciones por perfil. Cada clave alimenta la
+       característica del oficio que la trabaja: el instinto de área es
+       lectura del rebote, el juego aéreo técnica de golpeo de cabeza y el
+       movimiento sin balón lectura táctica de la llegada */
+    remate_metodo: 'entrenamiento', remate_cazador: 'vision',
+    remate_aereo: 'tecnica', remate_movimientos: 'tactica',
     /* F3.6 — la familia del asesor del segundo entrenador: la profundidad
        investigada en cada área del catálogo táctico y en la inteligencia
        táctica transversal. Su consumidor es la derivación documentada del
@@ -141,6 +148,11 @@
        TRAIN_W) y alimenta la media */
     entradas_metodo: 'trainWeek', entradas_posicional: 'trainWeek',
     entradas_agresivo: 'trainWeek', entradas_anticipacion: 'trainWeek',
+    /* F5.3 — el consumidor directo del entrenador de remate es trainWeek:
+       la categoría FE existe desde siempre (la más pesada de la delantera
+       en TRAIN_W, 1.0) y alimenta la media */
+    remate_metodo: 'trainWeek', remate_cazador: 'trainWeek',
+    remate_aereo: 'trainWeek', remate_movimientos: 'trainWeek',
     fisio_rapida: 'scopedRecovery', fisio_muscular: 'scopedRecovery',
     fisio_articular: 'scopedRecovery', fisio_avanzada: 'scopedRecovery',
     graves_menores: 'scopedRecovery', articular_plus: 'scopedRecovery',
@@ -255,6 +267,13 @@
        mismo trabajo y el cap familiar queda garantizado estructuralmente */
     entradas_metodo: 'tecnicos-entreno', entradas_posicional: 'tecnicos-entreno',
     entradas_agresivo: 'tecnicos-entreno', entradas_anticipacion: 'tecnicos-entreno',
+    /* F5.3 — las cuatro claves del entrenador de remate en la misma familia
+       de techo compartido: un jugador entrena UNA categoría por semana, así
+       que el técnico del remate jamás compite con el de pase o el de
+       entradas por el mismo trabajo — el cap familiar queda garantizado
+       estructuralmente */
+    remate_metodo: 'tecnicos-entreno', remate_cazador: 'tecnicos-entreno',
+    remate_aereo: 'tecnicos-entreno', remate_movimientos: 'tecnicos-entreno',
     fisio_rapida: 'recuperacion', fisio_muscular: 'recuperacion',
     fisio_articular: 'recuperacion', fisio_avanzada: 'recuperacion',
     graves_menores: 'recuperacion', articular_plus: 'recuperacion',
@@ -1890,6 +1909,128 @@
         cost: 40, durationWeeks: 20, affinityAttr: 'vision',
         requires: { all: ['entradas.anticipacion.interceptacion'], any: [] },
         effects: [{ key: 'entradas_anticipacion', magnitude: 0.85, scaling: 'quality', scalingAttr: 'vision' }] }
+    ]
+  });
+
+  /* ---------- F5.3: el árbol real del entrenador de remate (doc 05 §10,
+     tercer técnico de demarcación de F5) ----------
+     Misma verdad de consumidor que los técnicos de pase y entradas:
+     trainWeek trabaja UNA categoría por jugador y semana y FE es una
+     dimensión real — la más pesada de la delantera en TRAIN_W (1.0),
+     secundaria del medio (0.5) y marginal de la zaga (0.2). El árbol NO
+     inventa subatributos de remate — el motor no los tiene — así que cada
+     rama rinde sobre el mismo atributo FE pero en un perfil de jugador
+     distinto, que es la decisión real del doc: a quién dedicar la
+     especialización del técnico.
+     · remate_metodo — enseñanza general para todos los jugadores de
+       CAMPO. Los porteros quedan fuera por decisión documentada: el
+       remate no es oficio de portero (FE pesa 0 en su media) y su única
+       faceta técnica con el balón ya la gobierna el entrenador de
+       porteros.
+     · remate_cazador — TODA la delantera (grueso DEL): la finalización
+       dentro del área — un toque, posicionamiento, rebote — es el oficio
+       universal del delantero, como la contención lo es de la zaga.
+     · remate_aereo — delanteros centro y centrales (demarcación fina de
+       origen ST/DC y CB/DFC): el juego aéreo de ataque vive en el nueve
+       de referencia y en los zagueros que suben al balón parado — la
+       única vía real de gol de un central, verdad futbolística que
+       ningún otro técnico podía contar. Los extremos y los segundos
+       delanteros no son referencia aérea: su remate llega por las otras
+       dos ramas.
+     · remate_movimientos — extremos, segundos delanteros y mediapuntas
+       (fino CF, LW/RW/ED/EI y CAM/MP): el remate en movimiento —
+       desmarque, carrera, ángulo cerrado, llegada desde segunda línea —
+       es el oficio del atacante móvil. Los mediocentros de oficio más
+       posicional ya rinden por el método general.
+     Los solapes son verdad futbolística deliberada (el nueve es cazador
+       Y referencia aérea; el segundo delantero y el extremo son
+       cazadores Y móviles) y el cap compartido de la familia los doma.
+       La composición exacta vive documentada en trainWeek. Las tres
+       especializaciones del doc viven como especies de origen del rol —
+       la maquinaria de maestrías excluyentes sigue reservada a F7 como
+       en toda la línea. */
+  defBranch({
+    id: 'remate.metodo', role: 'entrenador_remate', name: 'Método de enseñanza del remate',
+    nodes: [
+      { id: 'remate.metodo.presion', name: 'Finalización bajo presión', tier: 'fundamentos',
+        desc: 'Rematar con el defensor encima se repite hasta que es oficio: los jugadores de campo mejoran más rápido su remate.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'entrenamiento',
+        effects: [{ key: 'remate_metodo', magnitude: 0.5, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'remate.metodo.sesiones', name: 'Sesiones específicas de remate', tier: 'intermedio',
+        desc: 'El remate se trabaja a diario separado por perfiles: los jugadores de campo mejoran mucho más rápido su remate.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'entrenamiento',
+        requires: { all: ['remate.metodo.presion'], any: [] },
+        effects: [{ key: 'remate_metodo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'remate.metodo.planificacion', name: 'Planificación de la escuela de remate', tier: 'avanzado',
+        desc: 'La enseñanza del remate se planifica como una línea propia del club: su entrenamiento rinde al máximo.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'entrenamiento',
+        requires: { all: ['remate.metodo.sesiones'], any: [] },
+        effects: [{ key: 'remate_metodo', magnitude: 0.85, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'remate.metodo.direccion', name: 'Dirección de la escuela de remate', tier: 'experto',
+        desc: 'La escuela de remate del club se convierte en referencia: el entrenamiento del remate de los jugadores de campo roza su techo.',
+        cost: 80, durationWeeks: 34, affinityAttr: 'entrenamiento',
+        requires: { all: ['remate.metodo.planificacion'], any: ['remate.cazador.instinto', 'remate.aereo.sincronizacion', 'remate.movimientos.angulos'] },
+        effects: [{ key: 'remate_metodo', magnitude: 0.92, scaling: 'quality', scalingAttr: 'entrenamiento' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'remate.cazador', role: 'entrenador_remate', name: 'Finalización dentro del área',
+    nodes: [
+      { id: 'remate.cazador.untoque', name: 'Remate a un toque', tier: 'fundamentos',
+        desc: 'El remate a un toque se repite sin dejar que el balón se enfríe: los delanteros mejoran más rápido su remate.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'vision',
+        effects: [{ key: 'remate_cazador', magnitude: 0.5, scaling: 'quality', scalingAttr: 'vision' }] },
+      { id: 'remate.cazador.posicionamiento', name: 'Posicionamiento en el área', tier: 'intermedio',
+        desc: 'La colocación en el área se trabaja hasta que el rematador está donde cae el balón: los delanteros mejoran mucho más rápido su remate.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'vision',
+        requires: { all: ['remate.cazador.untoque'], any: [] },
+        effects: [{ key: 'remate_cazador', magnitude: 0.7, scaling: 'quality', scalingAttr: 'vision' }] },
+      { id: 'remate.cazador.instinto', name: 'Instinto y lectura del rebote', tier: 'avanzado',
+        desc: 'El instinto y la lectura del rebote se convierten en oficio: los delanteros rozan el máximo rendimiento en el entrenamiento del remate.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'vision',
+        requires: { all: ['remate.cazador.posicionamiento'], any: [] },
+        effects: [{ key: 'remate_cazador', magnitude: 0.85, scaling: 'quality', scalingAttr: 'vision' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'remate.aereo', role: 'entrenador_remate', name: 'Remate aéreo',
+    nodes: [
+      { id: 'remate.aereo.cabeza', name: 'Remate de cabeza', tier: 'fundamentos',
+        desc: 'El cabezazo se repite con el cuello y el tiempo bien puestos: los delanteros centro y los centrales mejoran más rápido su remate.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'tecnica',
+        effects: [{ key: 'remate_aereo', magnitude: 0.5, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'remate.aereo.palos', name: 'Ataque del primer palo y segundo palo', tier: 'intermedio',
+        desc: 'El ataque del primer palo y del segundo se coordina con el centro: los delanteros centro y los centrales mejoran mucho más rápido su remate.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'tecnica',
+        requires: { all: ['remate.aereo.cabeza'], any: [] },
+        effects: [{ key: 'remate_aereo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'remate.aereo.sincronizacion', name: 'Sincronización con centros y pases', tier: 'avanzado',
+        desc: 'La sincronización con los centros se convierte en oficio: los delanteros centro y los centrales rozan el máximo rendimiento en el entrenamiento del remate.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'tecnica',
+        requires: { all: ['remate.aereo.palos'], any: [] },
+        effects: [{ key: 'remate_aereo', magnitude: 0.85, scaling: 'quality', scalingAttr: 'tecnica' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'remate.movimientos', role: 'entrenador_remate', name: 'Desmarques y movimiento',
+    nodes: [
+      { id: 'remate.movimientos.desmarques', name: 'Desmarques de finalización', tier: 'fundamentos',
+        desc: 'El desmarque de finalización se trabaja con el tiempo del pase: los extremos, los segundos delanteros y los mediapuntas mejoran más rápido su remate.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'tactica',
+        effects: [{ key: 'remate_movimientos', magnitude: 0.5, scaling: 'quality', scalingAttr: 'tactica' }] },
+      { id: 'remate.movimientos.carrera', name: 'Finalización en carrera', tier: 'intermedio',
+        desc: 'Rematar en carrera sin acomodar el balón se repite hasta que sale solo: los extremos, los segundos delanteros y los mediapuntas mejoran mucho más rápido su remate.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'tactica',
+        requires: { all: ['remate.movimientos.desmarques'], any: [] },
+        effects: [{ key: 'remate_movimientos', magnitude: 0.7, scaling: 'quality', scalingAttr: 'tactica' }] },
+      { id: 'remate.movimientos.angulos', name: 'Remates en ángulos cerrados', tier: 'avanzado',
+        desc: 'El remate en ángulos cerrados se convierte en oficio: los extremos, los segundos delanteros y los mediapuntas rozan el máximo rendimiento en el entrenamiento del remate.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'tactica',
+        requires: { all: ['remate.movimientos.carrera'], any: [] },
+        effects: [{ key: 'remate_movimientos', magnitude: 0.85, scaling: 'quality', scalingAttr: 'tactica' }] }
     ]
   });
 
