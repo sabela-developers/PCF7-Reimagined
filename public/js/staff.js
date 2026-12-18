@@ -132,7 +132,7 @@
      apuesta de futuro); élite de nivel 10 ≈ 4× el ancla (casi nadie puede
      mantenerlo mucho tiempo — decisión real, como pide el prompt). */
   const SALARY4 = { secretario: 48, segundo: 42, medico: 45, financiero: 52, ojeador: 35, preparador: 38, director: 60, instalaciones: 28, cantera: 30,
-    porteros: 32, entrenador_pase: 32, entrenador_entradas: 32, entrenador_remate: 32, entrenador_regate: 32, entrenador_tiro: 32, analista: 34, coord_inferiores: 26, entrenador_juvenil: 28,
+    porteros: 32, entrenador_pase: 32, entrenador_entradas: 32, entrenador_remate: 32, entrenador_regate: 32, entrenador_tiro: 32, psicologo: 32, analista: 34, coord_inferiores: 26, entrenador_juvenil: 28,
     fisioterapeuta: 30, rehabilitador: 28, oj_nacional: 30, oj_internacional: 34, oj_juvenil: 28 };
   function salaryOf(emp) {
     const anchor = SALARY4[emp.role] || 40;
@@ -742,6 +742,10 @@
     director: { scene: 'office', outfit: 'suit' }, instalaciones: { scene: 'stadium', outfit: 'polo' },
     cantera: { scene: 'pitch', outfit: 'tracksuit' },
     porteros: { scene: 'pitch', outfit: 'tracksuit' }, entrenador_pase: { scene: 'pitch', outfit: 'tracksuit' }, entrenador_entradas: { scene: 'pitch', outfit: 'tracksuit' }, entrenador_remate: { scene: 'pitch', outfit: 'tracksuit' }, entrenador_regate: { scene: 'pitch', outfit: 'tracksuit' }, entrenador_tiro: { scene: 'pitch', outfit: 'tracksuit' },
+    /* F5.6: el psicólogo trabaja en el despacho junto al vestuario, no en
+       el césped — la lectura honesta del oficio (entrevistas y consulta),
+       el mismo look de oficina técnica del analista. */
+    psicologo: { scene: 'office', outfit: 'sweater' },
     analista: { scene: 'office', outfit: 'sweater' },
     coord_inferiores: { scene: 'pitch', outfit: 'tracksuit' }, entrenador_juvenil: { scene: 'pitch', outfit: 'tracksuit' },
     fisioterapeuta: { scene: 'clinic', outfit: 'coat' }, rehabilitador: { scene: 'gym', outfit: 'tracksuit' },

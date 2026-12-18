@@ -4318,6 +4318,53 @@ PCF.league = (() => {
     const recovery = formRecovery();
     const endMul = enduranceFormMul();
     const moralDelta = r.outcome === 'V' ? 5 + S.bonus : r.outcome === 'E' ? 1 : -5;
+    /* Empleados F5.6 — el psicólogo deportivo, la primera plaza de la moral
+       y el vestuario. La verdad del motor, investigada antes de escribir
+       una línea: la moral EXISTE por jugador y tiene consumidor real —
+       alimenta la fuerza del equipo en userStrength y el orden de la
+       alineación automática en score() — pero NO tiene canal autónomo de
+       recuperación: solo vuelve ganando, así que la espiral de la mala
+       racha es real. El psicólogo trabaja en las cuatro superficies
+       honestas de esa dinámica, cada una acotada en su propio término
+       (la doctrina de las familias del preparador, F3.7: no comparten
+       techo porque no comparten trabajo) y leída en vivo en cada partido
+       — si el empleado se va o el conocimiento no está, no hay efecto:
+         · psico_metodo — la intervención semanal: el jugador que queda
+           por debajo de 88 (la referencia neutra del consumidor
+           userStrength, no un número inventado) recupera una fracción del
+           déficit tras el partido, coef ×0.05 acotada a fx 1 — con la
+           cadena experta completa es el ~5% del déficit semanal: una
+           crisis profunda tarda semanas en resolverse, nunca un día,
+           y la recuperación jamás sobrepasa el equilibrio (es proporcional
+           al déficit: se apaga sola al acercarse). El jugador contento no
+           recibe trabajo: no hay nada que curar.
+         · psico_resiliencia — el golpe colectivo de la derrota se mitiga
+           ×(1 − fx×0.4) antes de repartirse: el vestuario preparado se
+           hunde menos, titulares y banquillo a la vez (el banquillo hereda
+           la mitigación al compartir el delta — son el mismo grupo). La
+           victoria y el empate no se tocan: la alegría no se modera.
+         · psico_cohesion — la desconexión del que juega poco: el −1 del
+           reparto al no titular se desvanece con la profundidad de la
+           especie (×(1−fx), integración plena en el techo). Solo toca al
+           no titular — el titular ya está integrado por definición.
+         · psico_presion — la copa ante la crítica individual: el castigo
+           anímico de la mala nota de prensa se mitiga ×(1 − fx×0.5). Las
+           notas BUENAS no se tocan — la euforia del crack no se modera —
+           y la nota en sí jamás cambia: la prensa evalúa lo que ve, el
+           psicólogo trabaja cómo se digiere, no lo que se publica.
+       La cadencia es la del partido — los partidos son la unidad de
+       tiempo del motor, exactamente como la recuperación de forma del
+       preparador en esta misma función. Con las cuatro claves a 0 el
+       cálculo es bit a bit el de antes (mitigación ×1 exacta, malus −1
+       entero, recuperación +0). La composición entre especies no necesita
+       cap compartido: cada clave gobierna un término distinto y la moral
+       queda acotada por el clamp 40-100 de siempre. */
+    const psicoM = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const psicoMet = Math.min(psicoM.psico_metodo || 0, 1);
+    const psicoRes = Math.min(psicoM.psico_resiliencia || 0, 1);
+    const psicoCoh = Math.min(psicoM.psico_cohesion || 0, 1);
+    const psicoPre = Math.min(psicoM.psico_presion || 0, 1);
+    const moralDeltaFx = moralDelta < 0 ? moralDelta * (1 - psicoRes * 0.4) : moralDelta;
     /* Desgaste por rol (trasplante 3c slice 3, diseño §8.3): el staminaDrain
        del rol efectivo modula SOLO el componente táctico del coste de forma
        — nunca el base fisiológico, que lo pagan todos los profesionales por
@@ -4348,8 +4395,15 @@ PCF.league = (() => {
          las tablas: nota 10 → +4, 7 → +1, 5-6 → 0, 4 → −1, 1 → −4. */
       const msr = S.matchStats && S.matchStats[S.ev];
       const row = starter && msr && msr.rows ? msr.rows[p.id] : null;
-      const pressDelta = row && row.press ? Math.round((row.press - 5.5) * 0.9) : 0;
-      p.moral = clamp(p.moral + (starter ? moralDelta : Math.round(moralDelta / 2) - 1) + pressDelta, 40, 100);
+      const pressRaw = row && row.press ? Math.round((row.press - 5.5) * 0.9) : 0;
+      const pressDelta = pressRaw < 0 ? pressRaw * (1 - psicoPre * 0.5) : pressRaw;
+      p.moral = clamp(p.moral + (starter ? moralDeltaFx : Math.round(moralDeltaFx / 2) - (1 - psicoCoh)) + pressDelta, 40, 100);
+      /* La intervención semanal del psicólogo (psico_metodo): el jugador
+         que quedó bajo el equilibrio recibe su fracción del déficit —
+         después del resultado y la prensa, que es cuando el trabajo de la
+         semana empieza. Proporcional al déficit: se apaga sola al llegar
+         al equilibrio y nunca lo sobrepasa. */
+      if (p.moral < 88) p.moral = clamp(p.moral + psicoMet * 0.05 * (88 - p.moral), 40, 100);
     });
 
     S.squad.forEach(p => {

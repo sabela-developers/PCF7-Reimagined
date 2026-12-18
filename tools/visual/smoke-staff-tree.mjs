@@ -180,6 +180,35 @@
    pivote pierde su boost al retirarle la designación mientras los
    demás la conservan. Y el principio 4: el despido apaga las cuatro
    claves y el trabajo de TI vuelve bit a bit al control.
+   EXTENDIDO F5.6 (2026-12-18): sección X — el psicólogo deportivo,
+   la primera plaza que NO es técnica de demarcación. La especie del
+   catálogo se leyó con la regla madre en la mano y la investigación
+   previa del motor mandó: la moral EXISTE por jugador con consumidor
+   real (userStrength la pesa 0.12 sobre 88 y score() la pesa 0.15
+   sobre 85 en la alineación automática) pero NO tiene canal autónomo
+   de recuperación — solo vuelve ganando, la espiral de la mala racha
+   es real — y su único alimentador es afterMatch (resultado, prensa
+   individual y el −1 de desconexión del que no juega). El psicólogo
+   trabaja exactamente esas cuatro superficies, cada una acotada en su
+   propio término (doctrina F3.7: no comparten techo porque no
+   comparten trabajo): psico_metodo recupera una fracción del déficit
+   bajo 88 tras cada partido, psico_resiliencia mitiga el golpe
+   colectivo de la derrota ×(1−fx×0.4), psico_cohesion desvanece el −1
+   del no titular ×(1−fx) y psico_presion mitiga el castigo de la mala
+   nota ×(1−fx×0.5) — las alegrías y las buenas notas jamás se moderan.
+   Fuera con evidencia: la tanda de penaltis (la decide TI real —
+   territorio medido de F5.5, colgarla ahí sería duplicar superficie)
+   y la mediación/liderazgo/adaptación/cultura de vestuario (ninguna
+   mecánica honesta que consumir). La medición es distinta de las
+   demarcaciones por necesidad de verdad: la moral no se entrena, se
+   mueve por partido — así que la sección mide el recomputo EXACTO de
+   la gramática sobre partidos reales leyendo sus inputs vivos
+   (resultado, filas de prensa, titularidad), con control sin fx bit a
+   bit, techo de cada clave en el borde exacto (resiliencia −3 exactos
+   del −5, cohesión con el −1 desvanecido a 0, prensa a la mitad,
+   método 4.6% del déficit), segundo punto de pendiente a media
+   escala, la victoria como control negativo de lo positivo y la
+   evidencia dinámica del principio 4.
    Uso: node tools/visual/smoke-staff-tree.mjs [url]
 */
 import { existsSync } from 'node:fs';
@@ -6560,6 +6589,455 @@ for (const key of ['extremo', 'segundo', 'nueve', 'delSinFina', 'mp', 'medio', '
 const w3vacante = await page.evaluate(() => !PCF.league.state.staff2.entrenador_tiro);
 check(w3vacante, 'W3) la plaza debería quedar vacante tras el despido');
 console.log('W3) principio 4 intacto: el despido del técnico apaga las cuatro claves y el trabajo de TI vuelve bit a bit al control en los ocho perfiles — la plaza queda vacante');
+
+/* ========== X) F5.6 — EL PSICÓLOGO DEPORTIVO, LA PLAZA DE LA MORAL Y EL VESTUARIO ==========
+   Réplica del patrón S/T/U/V/W en la primera plaza que no es técnica de
+   demarcación: alta honesta, superficie real, camino encadenado por la
+   vía real y la medición exacta del consumidor. Aquí el consumidor no es
+   el trabajo semanal de una categoría sino la dinámica de la moral en
+   afterMatch — la medición es el recomputo exacto de la gramática con
+   los inputs reales de cada partido leídos en vivo: resultado, nota de
+   prensa individual, titularidad y moral de partida. No se clava el
+   azar porque no hace falta: la verificación es exacta para CUALQUIER
+   resultado — la cobertura de derrota/victoria se fuerza con cirugía de
+   laboratorio sobre forma y moral (el partido se simula de verdad) y se
+   mide lo que salga, reintentando solo por cobertura. */
+
+/* la sección consume ~2 jornadas de camino encadenado y ~4-12 de
+   medición según la cobertura de resultados (los partidos son la unidad
+   de tiempo de la moral): guarda de calendario propia en la entrada con
+   el mismo umbral de las secciones técnicas — si la temporada no las
+   tiene se juega su final y se cruza el verano por la vía real antes de
+   contratar. Este es el territorio del probable TERCER cruce de verano
+   del harness */
+const x0cal = await page.evaluate(() => {
+  const st = PCF.league.state;
+  return { jugadas: st.results.length, ev: st.ev };
+});
+if (x0cal.jugadas > 38 - 13) {
+  await page.evaluate(() => {
+    const L = PCF.league;
+    let guard = 0;
+    while (L.playNext() !== null && guard++ < 220) { /* consumir el resto de la temporada */ }
+  });
+  await cruzarVeranoP();
+  console.log(`X0) la temporada iba por la jornada ${x0cal.jugadas} — final jugado y verano cruzado por la vía real antes de la medición del psicólogo (calendario fresco garantizado)`);
+}
+
+/* X0) alta honesta: la plaza nace vacante en la rejilla real y en el
+   estado; el fichaje por la vía real de la bolsa siembra exactamente el
+   ancla compat de la especie del profesional */
+await abrirRejillaO();
+const x0vacante = await page.evaluate(() => {
+  const card = document.querySelector('.empcard--vacant[data-role="psicologo"]');
+  return { vacante: !!card, enStaff: !!PCF.league.state.staff2.psicologo };
+});
+check(x0vacante.vacante && !x0vacante.enStaff,
+  `X0) la plaza del psicólogo debería nacer vacante en la rejilla y ausente de staff2: ${JSON.stringify(x0vacante)}`);
+const x0 = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  st.money = 9000;
+  const contratado = L.hireStaff('psicologo', 0);
+  const emp = st.staff2.psicologo;
+  if (!emp) return { contratado, emp: false };
+  const anclaEsperada = 'legacy.psicologo.' + emp.spec;
+  const fxKey = { resiliencia: 'psico_resiliencia', cohesion: 'psico_cohesion', presion: 'psico_presion' }[emp.spec];
+  const fx = STAFF.effectsOf(st.staff2);
+  return {
+    contratado, emp: true, spec: emp.spec,
+    knowledge: emp.knowledge.slice(), anclaEsperada,
+    fxKeyViva: fxKey ? (fx[fxKey] || 0) : -1,
+    fxTodasPsico: (fx.psico_metodo || 0) + (fx.psico_resiliencia || 0) + (fx.psico_cohesion || 0) + (fx.psico_presion || 0),
+    salario: emp.salary, nodos: STAFF.nodesForRole('psicologo').length,
+    ramas: window.STAFFTREE.roles.psicologo.branches.length,
+  };
+});
+check(x0.contratado === true && x0.emp, 'X0) el psicólogo no se contrató por la vía real de la bolsa');
+check(['resiliencia', 'cohesion', 'presion'].includes(x0.spec),
+  `X0) la especie del contratado no es una de las tres del oficio: ${x0.spec}`);
+check(x0.knowledge.length === 1 && x0.knowledge[0] === x0.anclaEsperada,
+  `X0) el conocimiento de origen debería ser exactamente el ancla de la especie: ${JSON.stringify(x0.knowledge)} vs ${x0.anclaEsperada}`);
+check(x0.fxKeyViva > 0 && Math.abs(x0.fxKeyViva - x0.fxTodasPsico) < 0.000001,
+  `X0) la especie debería rendir al fichar por su clave y solo por ella: viva ${x0.fxKeyViva}, total psico ${x0.fxTodasPsico}`);
+check(x0.nodos === 13 && x0.ramas === 4,
+  `X0) el árbol debería tener 13 nodos en 4 ramas: ${x0.nodos} nodos, ${x0.ramas} ramas`);
+console.log(`X0) alta honesta: plaza vacante → fichaje real de la bolsa — especie ${x0.spec} rindiendo al fichar (fx ${x0.fxKeyViva}) con su ancla exacta`);
+
+/* la ficha real: el árbol visible con el botón Investigar operativo en la
+   entrada del método — jamás «sin plan de formación» en una plaza con
+   árbol propio */
+const txtPsico = await fichaTxt('psicologo');
+check(/Entrevistas individuales/.test(txtPsico),
+  'X0) la ficha del psicólogo no muestra la entrada del método «Entrevistas individuales»');
+check(/Recuperación emocional/.test(txtPsico) && /Integración/.test(txtPsico) && /Gestión del error/.test(txtPsico),
+  'X0) la ficha no muestra las entradas de las tres especializaciones');
+check(txtPsico.indexOf('sin plan de formación') < 0,
+  'X0) la ficha del psicólogo dice «sin plan de formación» — el árbol no llegó a la superficie');
+await page.locator(`.empcard[data-role="psicologo"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+await tabInv();
+const x0btn = await page.locator('#modal-body [data-action="start-research"][data-arg="psicologo:psico.metodo.entrevistas"]').first();
+const x0btnOk = (await x0btn.count()) === 1 && !(await x0btn.evaluate(el => el.disabled).catch(() => true));
+check(x0btnOk, 'X0) el botón Investigar de psico.metodo.entrevistas no existe o nace deshabilitado en la ficha');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.screenshot({ path: outDir + '/staff-tree-x-psicologo.png' });
+console.log('X0) ficha real: el árbol visible con las cuatro entradas y el botón Investigar operativo');
+
+/* X1) camino encadenado REAL: la cadena del método veta su segundo eslabón
+   sin el primero; el clic honesto arranca la investigación con la duración
+   modulada por la afinidad de comunicación replicada exacta; la dirección
+   experta exige además una de las tres especializaciones completadas */
+const x1veto = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.psicologo;
+  return {
+    planes: STAFF.canStart(emp, 'psico.metodo.planes'),
+    emocional: STAFF.canStart(emp, 'psico.resiliencia.rachas'),
+    direccion: STAFF.canStart(emp, 'psico.metodo.direccion'),
+  };
+});
+check(x1veto.planes !== null && x1veto.emocional !== null && x1veto.direccion !== null,
+  `X1) los segundos eslabones y la experta deberían nacer vetados: ${JSON.stringify(x1veto)}`);
+await page.locator(`.empcard[data-role="psicologo"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+await tabInv();
+await page.locator('#modal-body [data-action="start-research"][data-arg="psicologo:psico.metodo.entrevistas"]').first().click();
+await page.waitForTimeout(500);
+const x1ini = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.psicologo;
+  const a = emp.attrs.comunicacion;
+  const mod = Math.max(-0.25, Math.min(0.25, (a.ease - 1) * 0.5 + (a.pot - 70) / 200));
+  const esperado = Math.max(1, Math.round(6 * (1 - mod)));
+  return { nodeId: emp.research && emp.research.nodeId, total: emp.research && emp.research.totalWeeks, esperado, mod };
+});
+check(x1ini.nodeId === 'psico.metodo.entrevistas', `X1) la investigación del método no arrancó por el clic de UI: ${x1ini.nodeId}`);
+check(x1ini.total === x1ini.esperado,
+  `X1) la duración real no es la gramática de afinidad: ${x1ini.total} vs max(1, round(6×(1-${x1ini.mod.toFixed(3)}))) = ${x1ini.esperado} (catálogo 6, ±25%)`);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.psicologo;
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+});
+await avanzarJornadaLiga();
+await completaReal('psicologo', 'psico.metodo.entrevistas', 'X1-método');
+const x1abre = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.psicologo;
+  return { planes: STAFF.canStart(emp, 'psico.metodo.planes'), direccion: STAFF.canStart(emp, 'psico.metodo.direccion') };
+});
+check(x1abre.planes === null, `X1) planes debería abrirse tras completar entrevistas por la vía real: ${x1abre.planes}`);
+check(x1abre.direccion !== null, 'X1) la experta debería seguir vetada sin la cadena ni la especialización');
+await arrancaReal('psicologo', 'psico.presion.error', 'X1-presión');
+await avanzarJornadaLiga();
+await completaReal('psicologo', 'psico.presion.error', 'X1-presión');
+/* la doble condición de la experta, en vivo: la cadena del método al día
+   sin especialización sigue vetada; con una especialización completada se
+   abre — cirugía de conocimiento para no pagar 60 semanas de calendario */
+const x1exper = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.psicologo;
+  const guardado = emp.knowledge.slice();
+  emp.knowledge = ['psico.metodo.entrevistas', 'psico.metodo.planes', 'psico.metodo.programa'];
+  const sinEsp = STAFF.canStart(emp, 'psico.metodo.direccion');
+  emp.knowledge.push('psico.resiliencia.eliminacion');
+  const conEsp = STAFF.canStart(emp, 'psico.metodo.direccion');
+  emp.knowledge = guardado;
+  return { sinEsp, conEsp };
+});
+check(x1exper.sinEsp !== null && x1exper.conEsp === null,
+  `X1) la experta debería exigir la especialización completada además de la cadena: sin ${x1exper.sinEsp}, con ${x1exper.conEsp}`);
+console.log('X1) camino encadenado real: entrevistas completadas por jornada con duración de afinidad exacta, planes abierta, error completada — la experta veta sin especialización y abre con ella');
+
+/* X2) LA medición del consumidor: la moral se mueve en afterMatch por
+   partido — ni semana ni jornada: el partido es la unidad de tiempo del
+   motor y la medición respeta esa cadencia. El harness juega partidos
+   reales y verifica en cada uno el recomputo exacto de la gramática para
+   TODA la plantilla con los inputs leídos en vivo: resultado, bonus,
+   filas de prensa, titularidad y moral de partida. La cobertura de
+   resultados se fuerza con cirugía de laboratorio sobre forma/moral (el
+   once más flojo y el vestuario hundido invitan la derrota; el vestuario
+   en plenitud invita la victoria) — el partido se simula siempre de
+   verdad y se mide lo que salga; el reintento es solo por cobertura,
+   nunca por corrección. */
+const medirPartidoMoral = async () => await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  /* higiene de laboratorio: ninguna investigación en curso puede completar
+     en el trainWeek de esta misma jornada y cambiar el fx a mitad del
+     partido — el conocimiento de la medición se controla por cirugía */
+  if (st.staff2.psicologo) st.staff2.psicologo.research = null;
+  st.money = 9000;
+  const antes = {};
+  st.squad.forEach(p => { antes[p.id] = { moral: p.moral }; });
+  const fxVivos = STAFF.effectsOf(st.staff2);
+  const fx = {
+    met: Math.min(fxVivos.psico_metodo || 0, 1),
+    res: Math.min(fxVivos.psico_resiliencia || 0, 1),
+    coh: Math.min(fxVivos.psico_cohesion || 0, 1),
+    pre: Math.min(fxVivos.psico_presion || 0, 1)
+  };
+  const bonus = st.bonus;
+  const jugado = L.playNext();
+  if (!jugado) return { error: 'playNext devolvió null — el calendario se agotó en plena medición' };
+  /* la titularidad REAL del partido se lee después: playLiga corre
+     autoXI()→repairXI() antes de simular — si injuriesWeek lesionó a un
+     titular en esta misma jornada, el once que jugó de verdad no es el
+     que había al entrar. afterMatch usa el xi de ese momento, así que la
+     medición lee el mismo */
+  const xiReal = new Set(st.xi);
+  const msr = st.matchStats && st.matchStats[jugado.i];
+  const filas = msr && msr.rows ? msr.rows : {};
+  const despues = {};
+  st.squad.forEach(p => {
+    const row = filas[p.id] || null;
+    despues[p.id] = { moral: p.moral, press: row && typeof row.press === 'number' ? row.press : null };
+  });
+  return { outcome: jugado.outcome, comp: jugado.comp, bonus, fx, antes, despues, xiReal: [...xiReal] };
+});
+
+/* el recomputo exacto de la gramática en Node, espejo línea a línea del
+   consumidor de afterMatch: mismo orden de operaciones, mismo clamp, mismo
+   redondeo — la comparación es exacta con tolerancia de coma flotante */
+const recomputarMoral = (m) => {
+  const cl = v => Math.max(40, Math.min(100, v));
+  const moralDelta = m.outcome === 'V' ? 5 + m.bonus : m.outcome === 'E' ? 1 : -5;
+  const moralDeltaFx = moralDelta < 0 ? moralDelta * (1 - m.fx.res * 0.4) : moralDelta;
+  const porJugador = {};
+  const muestras = { titulares: 0, suplentes: 0, prensaNeg: 0, prensaPos: 0, bajos: 0, altos: 0, maxDiff: 0, peor: null };
+  const xiReal = new Set(m.xiReal || []);
+  for (const [id, a] of Object.entries(m.antes)) {
+    const d = m.despues[id];
+    if (!d) continue;
+    const titular = xiReal.has(id);
+    const pressRaw = titular && d.press != null ? Math.round((d.press - 5.5) * 0.9) : 0;
+    const pressDelta = pressRaw < 0 ? pressRaw * (1 - m.fx.pre * 0.5) : pressRaw;
+    const colectivo = titular ? moralDeltaFx : Math.round(moralDeltaFx / 2) - (1 - m.fx.coh);
+    let esperado = cl(a.moral + colectivo + pressDelta);
+    const bajoTrasGolpe = esperado < 88;
+    if (bajoTrasGolpe) esperado = cl(esperado + m.fx.met * 0.05 * (88 - esperado));
+    const diff = Math.abs(d.moral - esperado);
+    porJugador[id] = { esperado, real: d.moral, diff, titular, pressRaw, pressDelta, moralAntes: a.moral };
+    if (titular) { muestras.titulares++; if (pressRaw < 0) muestras.prensaNeg++; if (pressRaw > 0) muestras.prensaPos++; }
+    else muestras.suplentes++;
+    if (bajoTrasGolpe) muestras.bajos++; else muestras.altos++;
+    if (diff > muestras.maxDiff) { muestras.maxDiff = diff; muestras.peor = id; }
+  }
+  return { porJugador, muestras, moralDelta, moralDeltaFx };
+};
+const comprobarPartidoMoral = (m, etiqueta) => {
+  check(!m.error, `X2/${etiqueta}) ${m.error}`);
+  const r = recomputarMoral(m);
+  check(r.muestras.maxDiff < 0.001,
+    `X2/${etiqueta}) el consumidor no sigue la gramática exacta: peor diff ${r.muestras.maxDiff} en ${r.muestras.peor} (${JSON.stringify(r.porJugador[r.muestras.peor])})`);
+  check(r.muestras.titulares >= 8 && r.muestras.suplentes >= 5,
+    `X2/${etiqueta}) cobertura estructural rota: titulares ${r.muestras.titulares} suplentes ${r.muestras.suplentes}`);
+  return r;
+};
+
+/* cirugías de laboratorio para la cobertura de resultados: el vestuario
+   hundido (forma en el suelo, moral baja, el once de menor media con la
+   penalización de afinidad que eso arrastra) invita la derrota; la
+   plenitud invita la victoria. El partido se simula de verdad en ambos
+   casos — la cirugía solo prepara el escenario, jamás toca el consumidor */
+const hundirVestuario = () => page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  const ordenados = [...st.squad].sort((a, b) => a.med - b.med);
+  const xiFlojo = [];
+  const por = ordenados.find(p => p.pos === 'POR');
+  if (por) xiFlojo.push(por.id);
+  for (const p of ordenados) {
+    if (xiFlojo.length >= 11) break;
+    if (!xiFlojo.includes(p.id)) xiFlojo.push(p.id);
+  }
+  if (xiFlojo.length === 11) st.xi = xiFlojo;
+  st.squad.forEach((p, i) => { p.form = 55; p.moral = 62 + (i % 7); p.injured = 0; p.injury = null; });
+});
+const alzarVestuario = () => page.evaluate(() => {
+  const st = PCF.league.state;
+  st.squad.forEach((p, i) => { p.form = 100; p.moral = 94 + (i % 4); p.injured = 0; p.injury = null; });
+});
+
+/* la cobertura de prensa negativa se acumula a lo largo de TODA la
+   medición con fx vivo — la verdad del motor medida en el laboratorio:
+   0-4 notas negativas por derrota (media ~1.2) porque la nota nace del
+   rendimiento individual y no del resultado. Cada fila negativa medida
+   verifica el término exacto ×(1−pre×0.5) en el recomputo; el umbral
+   solo garantiza que la superficie se ejercitó de verdad */
+const x2prensaNeg = [];
+const acumulaPrensa = (m, r) => {
+  if (!(m.fx.pre > 0)) return;
+  for (const j of Object.values(r.porJugador)) {
+    if (j.titular && j.pressRaw < 0) x2prensaNeg.push({ raw: j.pressRaw, delta: j.pressDelta, pre: m.fx.pre });
+  }
+};
+
+/* control sin una sola clave viva: el conocimiento se blanquea un instante
+   (el ancla de la especie rendía desde el fichaje — la línea base honesta
+   es el club sin trabajo psicológico investigado) — el cálculo debe ser
+   bit a bit el de antes del alta: mitigación ×1 exacta, malus −1 entero,
+   recuperación +0 */
+const x2c0fx = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.psicologo;
+  emp.knowledge = [];
+  return STAFF.effectsOf(PCF.league.state.staff2);
+});
+check(!(x2c0fx.psico_metodo || x2c0fx.psico_resiliencia || x2c0fx.psico_cohesion || x2c0fx.psico_presion),
+  'X2/control) ninguna clave del psicólogo debería estar viva en la línea base');
+const x2c0 = await medirPartidoMoral();
+const x2c0r = comprobarPartidoMoral(x2c0, 'control');
+check(Math.abs(x2c0r.moralDeltaFx - x2c0r.moralDelta) < 0.000001,
+  `X2/control) sin fx no hay mitigación del golpe colectivo: delta ${x2c0r.moralDelta} vs fx ${x2c0r.moralDeltaFx}`);
+console.log(`X2) control sin fx: resultado ${x2c0.outcome} — recomputo exacto en los ${Object.keys(x2c0r.porJugador).length} jugadores (delta colectivo ${x2c0r.moralDelta}, bit a bit el de antes del alta)`);
+
+/* estado A — EL TECHO de las cuatro claves en una derrota real: los tres
+   anclas de especie al máximo de su característica (fx exactamente 1 en
+   resiliencia, cohesión y presión) y la dirección experta del método con
+   calidad al techo (fx 0.92). La derrota se invita con el vestuario
+   hundido y se reintenta solo por cobertura — midiendo cada partido,
+   porque el recomputo es exacto para cualquier resultado. En el borde
+   exacto de cada clave: el −5 de la derrota queda en −3 exactos, el −1
+   del no titular se desvanece a 0, la mala nota escuece exactamente la
+   mitad y la recuperación es el 4.6% del déficit */
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.psicologo;
+  emp.knowledge = ['legacy.psicologo.resiliencia', 'legacy.psicologo.cohesion', 'legacy.psicologo.presion', 'psico.metodo.direccion'];
+  emp.attrs.motivacion.v = 100; emp.attrs.empatia.v = 100; emp.attrs.observacion.v = 100; emp.attrs.comunicacion.v = 100;
+  emp.univ.experiencia = 100;
+});
+const x2afx = await fxVivos();
+check(Math.abs((x2afx.psico_resiliencia || 0) - 1) < 0.000001 && Math.abs((x2afx.psico_cohesion || 0) - 1) < 0.000001 && Math.abs((x2afx.psico_presion || 0) - 1) < 0.000001,
+  `X2/A) las tres especies al techo deberían dar fx exactamente 1: ${JSON.stringify(x2afx)}`);
+check(Math.abs((x2afx.psico_metodo || 0) - 0.92) < 0.000001,
+  `X2/A) la experta con calidad al techo debería dar fx exactamente 0.92: ${x2afx.psico_metodo}`);
+let x2a = null, x2ar = null, x2aintentos = 0;
+for (let intento = 1; intento <= 4 && !x2ar; intento++) {
+  await hundirVestuario();
+  const m = await medirPartidoMoral();
+  const r = comprobarPartidoMoral(m, 'techo-intento' + intento);
+  acumulaPrensa(m, r);
+  x2aintentos = intento;
+  if (m.outcome === 'D') { x2a = m; x2ar = r; }
+  else console.log(`X2/A) intento ${intento}: resultado ${m.outcome} medido y exacto — no era derrota, se reintenta por cobertura`);
+}
+check(!!x2ar, 'X2/A) no se consiguió la cobertura de derrota en 4 intentos con el vestuario hundido — el once del usuario gana hasta en el suelo, revisar la cirugía con verdad');
+check(Math.abs(x2ar.moralDeltaFx - (-3)) < 0.001,
+  `X2/A) EL TECHO DE RESILIENCIA: el −5 de la derrota debería quedar en exactamente −3 con fx 1: ${x2ar.moralDeltaFx}`);
+check(x2ar.muestras.bajos >= 5,
+  `X2/A) cobertura del método insuficiente: solo ${x2ar.muestras.bajos} jugadores bajo el equilibrio tras el golpe`);
+/* las lecturas singulares del techo, verificadas en los perfiles medidos:
+   la cohesión plena desvanece el −1 a 0 exactos — el no titular recibe
+   solo el reparto del resultado; la nota negativa escuece exactamente la
+   mitad; la recuperación es el 4.6% del déficit y jamás sobrepasa 88 */
+const x2asuplente = Object.values(x2ar.porJugador).find(j => !j.titular);
+check(x2asuplente && Math.abs(x2asuplente.pressRaw) < 0.000001,
+  'X2/A) el suplente no debería recibir nota de prensa jamás');
+const x2aprensa = x2prensaNeg.find(j => j.pre === 1);
+if (x2aprensa) {
+  check(Math.abs(x2aprensa.delta - x2aprensa.raw * 0.5) < 0.001,
+    `X2/A) EL TECHO DE PRESIÓN: la mala nota debería escocer exactamente la mitad: raw ${x2aprensa.raw} delta ${x2aprensa.delta}`);
+}
+const x2asobre88 = Object.values(x2ar.porJugador).filter(j => j.esperado > 88.0001);
+check(x2asobre88.length === 0,
+  `X2/A) la intervención sobrepasó el equilibrio en ${x2asobre88.length} jugadores — el método se apaga solo al llegar a 88`);
+console.log(`X2/A) TECHO medido en derrota real (intento ${x2aintentos}): el −5 queda en ${x2ar.moralDeltaFx.toFixed(3)} exactos, prensa negativa a la mitad en ${x2ar.muestras.prensaNeg} titulares, ${x2ar.muestras.bajos} jugadores reciben la recuperación del método al 4.6% del déficit — recomputo exacto en toda la plantilla`);
+
+/* estado B — la pendiente a media escala: mismos conocimientos con las
+   características a 50 y experiencia a 50 — las especies rinden fx 0.5
+   exactos por su ancla y el método queda en 0.67 por la calidad. La
+   derrota medida en el segundo punto de la recta: el −5 queda en −4
+   exactos (1−0.5×0.4), el malus del no titular se queda a medias (−0.5)
+   y la mala nota escuece tres cuartos */
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.psicologo;
+  emp.attrs.motivacion.v = 50; emp.attrs.empatia.v = 50; emp.attrs.observacion.v = 50; emp.attrs.comunicacion.v = 50;
+  emp.univ.experiencia = 50;
+});
+const x2bfx = await fxVivos();
+check(Math.abs((x2bfx.psico_resiliencia || 0) - 0.5) < 0.000001 && Math.abs((x2bfx.psico_cohesion || 0) - 0.5) < 0.000001 && Math.abs((x2bfx.psico_presion || 0) - 0.5) < 0.000001,
+  `X2/B) las especies a media escala deberían dar fx exactamente 0.5: ${JSON.stringify(x2bfx)}`);
+let x2b = null, x2br = null;
+for (let intento = 1; intento <= 4 && !x2br; intento++) {
+  await hundirVestuario();
+  const m = await medirPartidoMoral();
+  const r = comprobarPartidoMoral(m, 'media-intento' + intento);
+  acumulaPrensa(m, r);
+  if (m.outcome === 'D') { x2b = m; x2br = r; }
+  else console.log(`X2/B) intento ${intento}: resultado ${m.outcome} medido y exacto — no era derrota, se reintenta por cobertura`);
+}
+check(!!x2br, 'X2/B) no se consiguió la cobertura de derrota en 4 intentos a media escala');
+check(Math.abs(x2br.moralDeltaFx - (-4)) < 0.001,
+  `X2/B) LA PENDIENTE: el −5 con fx 0.5 debería quedar en exactamente −4: ${x2br.moralDeltaFx}`);
+console.log(`X2/B) pendiente medida en el segundo punto: fx 0.5 → el golpe queda en ${x2br.moralDeltaFx.toFixed(3)} exactos de −4 — la recta de la mitigación verificada en los dos extremos`);
+
+/* estado C — la victoria como control negativo de lo positivo: con las
+   cuatro claves vivas en el techo, la alegría NO se modera (el +(5+bonus)
+   entra entero) y las buenas notas tampoco — la euforia del crack no se
+   modera jamás. La cohesión sí sigue quitando el −1 del no titular en
+   victoria, porque la desconexión no es alegría: es la cuota de siempre */
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.psicologo;
+  emp.attrs.motivacion.v = 100; emp.attrs.empatia.v = 100; emp.attrs.observacion.v = 100; emp.attrs.comunicacion.v = 100;
+  emp.univ.experiencia = 100;
+});
+let x2c = null, x2cr = null;
+for (let intento = 1; intento <= 4 && !x2cr; intento++) {
+  await alzarVestuario();
+  const m = await medirPartidoMoral();
+  const r = comprobarPartidoMoral(m, 'victoria-intento' + intento);
+  acumulaPrensa(m, r);
+  if (m.outcome === 'V') { x2c = m; x2cr = r; }
+  else console.log(`X2/C) intento ${intento}: resultado ${m.outcome} medido y exacto — no era victoria, se reintenta por cobertura`);
+}
+check(!!x2cr, 'X2/C) no se consiguió la cobertura de victoria en 4 intentos con el vestuario en plenitud');
+check(Math.abs(x2cr.moralDeltaFx - x2cr.moralDelta) < 0.000001 && x2cr.moralDelta === 5 + x2c.bonus,
+  `X2/C) LA ALEGRÍA NO SE MODERA: la victoria debería sumar entera con fx en el techo: delta ${x2cr.moralDelta} fx ${x2cr.moralDeltaFx}`);
+check(x2cr.muestras.prensaPos >= 3,
+  `X2/C) cobertura de buenas notas insuficiente en una victoria real: solo ${x2cr.muestras.prensaPos} titulares con nota positiva`);
+const x2cpositiva = Object.values(x2cr.porJugador).find(j => j.titular && j.pressRaw > 0);
+check(x2cpositiva && Math.abs(x2cpositiva.pressDelta - x2cpositiva.pressRaw) < 0.000001,
+  `X2/C) la euforia del crack no se modera: la buena nota debería entrar entera: raw ${x2cpositiva && x2cpositiva.pressRaw} delta ${x2cpositiva && x2cpositiva.pressDelta}`);
+console.log(`X2/C) control negativo de lo positivo: victoria real con las cuatro claves en el techo — el +${x2cr.moralDelta} entra entero y las ${x2cr.muestras.prensaPos} buenas notas sin moderar`);
+
+/* cobertura de la superficie de presión: si las derrotas medidas no
+   dejaron suficientes notas negativas (la verdad del motor es escasa —
+   la nota nace del rendimiento individual), se juegan partidos extra con
+   el vestuario hundido y el techo vivo hasta ejercitar el término de
+   verdad — cada partido se mide exacto, se use o no para la cobertura */
+for (let extra = 1; extra <= 8 && x2prensaNeg.length < 3; extra++) {
+  await hundirVestuario();
+  const m = await medirPartidoMoral();
+  const r = comprobarPartidoMoral(m, 'cobertura-extra' + extra);
+  acumulaPrensa(m, r);
+  console.log(`X2/cobertura) partido extra ${extra}: resultado ${m.outcome} medido y exacto — ${x2prensaNeg.length} notas negativas acumuladas con fx vivo`);
+}
+check(x2prensaNeg.length >= 3,
+  `X2) cobertura de la superficie de presión insuficiente tras toda la medición: ${x2prensaNeg.length} notas negativas con fx vivo — la espiral individual no llegó a ejercitarse de verdad`);
+const x2mitad = x2prensaNeg.filter(j => j.pre === 1);
+check(x2mitad.length >= 1 && x2mitad.every(j => Math.abs(j.delta - j.raw * 0.5) < 0.001),
+  `X2) las notas negativas al techo deberían escocer exactamente la mitad: ${JSON.stringify(x2mitad.slice(0, 3))}`);
+console.log(`X2) superficie de presión ejercitada de verdad: ${x2prensaNeg.length} notas negativas medidas con fx vivo (${x2mitad.length} al techo ×0.5 exacto)`);
+
+/* X3) principio 4 y evidencia dinámica a la vez: el despido apaga las
+   cuatro claves y el siguiente partido vuelve bit a bit al control — la
+   elegibilidad se lee en vivo cada partido, jamás horneada en el
+   jugador */
+await page.evaluate(() => {
+  const st = PCF.league.state;
+  st.money = 9000;
+  const emp = st.staff2.psicologo;
+  emp.knowledge = ['legacy.psicologo.resiliencia', 'psico.metodo.entrevistas'];
+  PCF.league.fireStaff('psicologo');
+});
+await page.waitForTimeout(300);
+const x3fx = await fxVivos();
+check(!(x3fx.psico_metodo || x3fx.psico_resiliencia || x3fx.psico_cohesion || x3fx.psico_presion),
+  `X3) principio 4 roto: las claves del psicólogo sobreviven al despido: ${JSON.stringify(x3fx)}`);
+const x3m = await medirPartidoMoral();
+const x3r = comprobarPartidoMoral(x3m, 'principio-4');
+check(Math.abs(x3r.moralDeltaFx - x3r.moralDelta) < 0.000001,
+  `X3) tras el despido el golpe colectivo vuelve a entrar entero: delta ${x3r.moralDelta} fx ${x3r.moralDeltaFx}`);
+const x3vacante = await page.evaluate(() => !PCF.league.state.staff2.psicologo);
+check(x3vacante, 'X3) la plaza debería quedar vacante tras el despido');
+console.log(`X3) principio 4 intacto: el despido del psicólogo apaga las cuatro claves y la moral del partido siguiente (resultado ${x3m.outcome}) vuelve bit a bit al control — la plaza queda vacante`);
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');

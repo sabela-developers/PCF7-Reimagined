@@ -108,6 +108,14 @@
        franco repetido hasta la automatización */
     tiro_metodo: 'entrenamiento', tiro_lejana: 'fuerza',
     tiro_precision: 'vision', tiro_parado: 'tecnica',
+    /* F5.6 — la familia del psicólogo deportivo: el método de intervención
+       y las tres especializaciones. Cada clave alimenta la característica
+       del oficio que la trabaja: la entrevista es comunicación, la
+       resiliencia es la motivación de la recuperación anímica, la
+       integración del grupo es empatía y el trabajo de la presión empieza
+       por observar la grieta de cada jugador */
+    psico_metodo: 'comunicacion', psico_resiliencia: 'motivacion',
+    psico_cohesion: 'empatia', psico_presion: 'observacion',
     /* F3.6 — la familia del asesor del segundo entrenador: la profundidad
        investigada en cada área del catálogo táctico y en la inteligencia
        táctica transversal. Su consumidor es la derivación documentada del
@@ -182,6 +190,13 @@
        del balón parado documentada en el alta */
     tiro_metodo: 'trainWeek', tiro_lejana: 'trainWeek',
     tiro_precision: 'trainWeek', tiro_parado: 'trainWeek',
+    /* F5.6 — el consumidor directo del psicólogo es afterMatch: la moral
+       se mueve ahí (resultado, prensa y desconexión del no titular) y el
+       trabajo semanal del psicólogo se inserta en esa misma cadencia,
+       exactamente como la recuperación de forma del preparador — los
+       partidos son la unidad de tiempo del motor */
+    psico_metodo: 'afterMatch', psico_resiliencia: 'afterMatch',
+    psico_cohesion: 'afterMatch', psico_presion: 'afterMatch',
     fisio_rapida: 'scopedRecovery', fisio_muscular: 'scopedRecovery',
     fisio_articular: 'scopedRecovery', fisio_avanzada: 'scopedRecovery',
     graves_menores: 'scopedRecovery', articular_plus: 'scopedRecovery',
@@ -233,7 +248,12 @@
        enduranceFormMul mitiga el coste de forma del partido, formRecovery
        es la recuperación semanal de los no titulares e injuriesWeek la
        aceleración médica general de las bajas */
-    'enduranceFormMul', 'formRecovery', 'injuriesWeek'];
+    'enduranceFormMul', 'formRecovery', 'injuriesWeek',
+    /* F5.6 — el consumidor del psicólogo deportivo: la dinámica de moral
+       vive en afterMatch (el reparto por resultado, la nota de prensa y
+       la desconexión del no titular) — la moral misma alimenta
+       userStrength y el score() de la alineación automática */
+    'afterMatch'];
 
   /* Grupos de cap conocidos. La regla anti-exploit vigente: mismo fx key no
      se apila — manda el máximo; la combinación ENTRE claves la hace el
@@ -256,7 +276,14 @@
        desgaste de forma, la recuperación de forma y la gestión médica
        general tienen cada uno su coeficiente acotado en su consumidor */
     'prep-ritmo', 'prep-capacidades', 'prep-resistencia', 'prep-forma',
-    'medicina-gestion'];
+    'medicina-gestion',
+    /* F5.6 — las familias del psicólogo deportivo: cada clave tiene su
+       propia superficie acotada dentro de afterMatch (recuperación
+       semanal, mitigación de la derrota, integración del no titular y
+       copa ante la crítica individual) y ninguna comparte techo con las
+       demás — son trabajos distintos sobre términos distintos, como las
+       familias del preparador en F3.7 */
+    'psico-recuperacion', 'psico-resiliencia', 'psico-cohesion', 'psico-presion'];
   const CAPGROUP_OF_FX = {
     fichajes_mas_baratos: 'fichajes-precio', mejores_condiciones: 'fichajes-precio',
     condiciones_renovacion: 'renovaciones-sueldo',
@@ -317,6 +344,12 @@
        — el cap familiar queda garantizado estructuralmente */
     tiro_metodo: 'tecnicos-entreno', tiro_lejana: 'tecnicos-entreno',
     tiro_precision: 'tecnicos-entreno', tiro_parado: 'tecnicos-entreno',
+    /* F5.6 — cada clave del psicólogo cuelga de la familia de su propia
+       superficie acotada: no comparten techo porque no comparten término
+       (la recuperación es semanal, la mitigación es del resultado, la
+       integración es del no titular y la copa es de la crítica) */
+    psico_metodo: 'psico-recuperacion', psico_resiliencia: 'psico-resiliencia',
+    psico_cohesion: 'psico-cohesion', psico_presion: 'psico-presion',
     fisio_rapida: 'recuperacion', fisio_muscular: 'recuperacion',
     fisio_articular: 'recuperacion', fisio_avanzada: 'recuperacion',
     graves_menores: 'recuperacion', articular_plus: 'recuperacion',
@@ -2356,6 +2389,142 @@
         cost: 40, durationWeeks: 20, affinityAttr: 'tecnica',
         requires: { all: ['tiro.parado.faltas'], any: [] },
         effects: [{ key: 'tiro_parado', magnitude: 0.85, scaling: 'quality', scalingAttr: 'tecnica' }] }
+    ]
+  });
+
+  /* ---------- F5.6 — el árbol real del psicólogo deportivo ----------
+     La primera plaza de la moral y el vestuario, con la verdad del motor
+     investigada antes de escribir una línea (la deuda de diseño se resolvió
+     como en F5.5: lo que el motor tiene manda, lo que no tiene se documenta
+     fuera):
+       · LA MORAL EXISTE Y TIENE CONSUMIDOR REAL — p.moral alimenta la
+         fuerza del equipo en cada partido (userStrength la lee con peso
+         0.12 sobre su referencia 88) y el orden de la alineación
+         automática (score() la pesa 0.15 sobre 85): la moral decide
+         rendimiento y titularidad, no es decoración.
+       · SUS ALIMENTADORES son solo los resultados y la prensa: el reparto
+         de afterMatch (titular V+5+primas/E+1/D−5, no titular la mitad
+         redondeada menos uno) y la nota individual de prensa (±4). NO
+         existe canal autónomo de recuperación — la moral solo vuelve
+         ganando y la espiral de la mala racha es real: ese hueco es
+         exactamente el oficio del psicólogo.
+       · el −1 del término del no titular es la desconexión del que juega
+         poco — la cohesión trabaja ahí.
+       · la presión competitiva del doc 05 §3 (errores, presión externa)
+         existe como la nota de prensa individual que castiga al titular
+         al margen del resultado — presión externa literal. Los penaltis
+         de la misma rama del doc NO entran: la tanda la decide la
+         puntería TI y ya es territorio medido del entrenador de tiro
+         (F5.5) — colgar al psicólogo ahí sería duplicar la superficie,
+         no especializarla.
+       · FUERA por falta de mecánica honesta, documentado: mediación y
+         conflictos (no hay eventos de tensión en el motor), liderazgo y
+         capitanes (no existe la dimensión), adaptación de fichajes (los
+         recién llegados nacen con moral alta — no hay déficit de
+         integración que trabajar) y cultura de vestuario (abstracta sin
+         consumidor). El día que el motor tenga esas dimensiones, las
+         ramas tienen sitio natural.
+     Las cuatro claves rinden en cuatro superficies distintas de la misma
+     función (afterMatch), cada una acotada en su propio término — la
+     doctrina de las familias del preparador (F3.7): no comparten techo
+     porque no comparten trabajo. La cadencia es la del partido, como la
+     recuperación de forma: los partidos son la unidad de tiempo del motor.
+     El reparto del doc 05 §3 queda así: la motivación individual ES el
+     método troncal (entrevistas, planes y seguimiento — la recuperación
+     anímica semanal), la resiliencia/cohesión/presión son las tres
+     especializaciones con efecto distinto por superficie y mediación/
+     liderazgo/adaptación se documentan fuera. Las ramas:
+       · método — la intervención semanal: entrevistas, planes de apoyo,
+         programa del vestuario y la dirección experta del área (doble
+         condición: cadena completa + una especialización terminada).
+       · resiliencia — el trabajo del día después: las derrotas hunden
+         menos al vestuario entero.
+       · cohesión — la integración del que no juega: el no titular deja
+         de pagar la desconexión.
+       · presión — la gestión del error y la crítica: la mala nota
+         individual no se convierte en espiral. */
+  defBranch({
+    id: 'psico.metodo', role: 'psicologo', name: 'Método de intervención psicológica',
+    nodes: [
+      { id: 'psico.metodo.entrevistas', name: 'Entrevistas individuales', tier: 'fundamentos',
+        desc: 'La entrevista individual es la herramienta de cada semana: los jugadores con la moral por debajo de su equilibrio la recuperan más rápido.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'comunicacion',
+        effects: [{ key: 'psico_metodo', magnitude: 0.5, scaling: 'quality', scalingAttr: 'comunicacion' }] },
+      { id: 'psico.metodo.planes', name: 'Planes de apoyo', tier: 'intermedio',
+        desc: 'Cada jugador hundido recibe su plan de apoyo propio: la moral por debajo del equilibrio se recupera mucho más rápido semana a semana.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'comunicacion',
+        requires: { all: ['psico.metodo.entrevistas'], any: [] },
+        effects: [{ key: 'psico_metodo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'comunicacion' }] },
+      { id: 'psico.metodo.programa', name: 'Programa de bienestar del vestuario', tier: 'avanzado',
+        desc: 'El bienestar del vestuario se programa como una línea propia del club: la recuperación de la moral rinde al máximo.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'comunicacion',
+        requires: { all: ['psico.metodo.planes'], any: [] },
+        effects: [{ key: 'psico_metodo', magnitude: 0.85, scaling: 'quality', scalingAttr: 'comunicacion' }] },
+      { id: 'psico.metodo.direccion', name: 'Dirección del área de psicología', tier: 'experto',
+        desc: 'El área de psicología del club se convierte en referencia: la recuperación anímica de los jugadores roza su techo.',
+        cost: 80, durationWeeks: 34, affinityAttr: 'comunicacion',
+        requires: { all: ['psico.metodo.programa'], any: ['psico.resiliencia.eliminacion', 'psico.cohesion.unidad', 'psico.presion.decisivos'] },
+        effects: [{ key: 'psico_metodo', magnitude: 0.92, scaling: 'quality', scalingAttr: 'comunicacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'psico.resiliencia', role: 'psicologo', name: 'Resiliencia',
+    nodes: [
+      { id: 'psico.resiliencia.emocional', name: 'Recuperación emocional', tier: 'fundamentos',
+        desc: 'El trabajo emocional empieza el día después del partido: las derrotas hunden menos la moral del vestuario.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'motivacion',
+        effects: [{ key: 'psico_resiliencia', magnitude: 0.5, scaling: 'quality', scalingAttr: 'motivacion' }] },
+      { id: 'psico.resiliencia.rachas', name: 'Malas rachas', tier: 'intermedio',
+        desc: 'La mala racha se trabaja como un estado y no como un destino: las derrotas hunden mucho menos la moral del vestuario.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'motivacion',
+        requires: { all: ['psico.resiliencia.emocional'], any: [] },
+        effects: [{ key: 'psico_resiliencia', magnitude: 0.7, scaling: 'quality', scalingAttr: 'motivacion' }] },
+      { id: 'psico.resiliencia.eliminacion', name: 'Gestión de la eliminación', tier: 'avanzado',
+        desc: 'La eliminación y la derrota grande se digieren con protocolo propio: la moral del vestuario roza su máxima entereza ante la derrota.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'motivacion',
+        requires: { all: ['psico.resiliencia.rachas'], any: [] },
+        effects: [{ key: 'psico_resiliencia', magnitude: 0.85, scaling: 'quality', scalingAttr: 'motivacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'psico.cohesion', role: 'psicologo', name: 'Cohesión grupal',
+    nodes: [
+      { id: 'psico.cohesion.integracion', name: 'Integración', tier: 'fundamentos',
+        desc: 'El que llega y el que apenas juega se sienten parte del grupo: los no titulares mantienen mejor la moral.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'empatia',
+        effects: [{ key: 'psico_cohesion', magnitude: 0.5, scaling: 'quality', scalingAttr: 'empatia' }] },
+      { id: 'psico.cohesion.convivencia', name: 'Convivencia', tier: 'intermedio',
+        desc: 'La convivencia se trabaja como parte del rendimiento: los no titulares mantienen mucho mejor la moral.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'empatia',
+        requires: { all: ['psico.cohesion.integracion'], any: [] },
+        effects: [{ key: 'psico_cohesion', magnitude: 0.7, scaling: 'quality', scalingAttr: 'empatia' }] },
+      { id: 'psico.cohesion.unidad', name: 'Unidad de grupo', tier: 'avanzado',
+        desc: 'El vestuario es uno solo juegue quien juegue: los no titulares rozan la integración plena y apenas pierden moral por su desconexión.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'empatia',
+        requires: { all: ['psico.cohesion.convivencia'], any: [] },
+        effects: [{ key: 'psico_cohesion', magnitude: 0.85, scaling: 'quality', scalingAttr: 'empatia' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'psico.presion', role: 'psicologo', name: 'Presión competitiva',
+    nodes: [
+      { id: 'psico.presion.error', name: 'Gestión del error', tier: 'fundamentos',
+        desc: 'El error se trabaja como parte del juego: las malas notas y los fallos propios hunden menos la moral individual.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'observacion',
+        effects: [{ key: 'psico_presion', magnitude: 0.5, scaling: 'quality', scalingAttr: 'observacion' }] },
+      { id: 'psico.presion.externa', name: 'Presión externa', tier: 'intermedio',
+        desc: 'La presión de fuera se entrena como se entrena el físico: las críticas hunden mucho menos la moral individual.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'observacion',
+        requires: { all: ['psico.presion.error'], any: [] },
+        effects: [{ key: 'psico_presion', magnitude: 0.7, scaling: 'quality', scalingAttr: 'observacion' }] },
+      { id: 'psico.presion.decisivos', name: 'Partidos decisivos', tier: 'avanzado',
+        desc: 'La personalidad competitiva se completa para los partidos decisivos: las críticas y los errores apenas hunden la moral individual.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'observacion',
+        requires: { all: ['psico.presion.externa'], any: [] },
+        effects: [{ key: 'psico_presion', magnitude: 0.85, scaling: 'quality', scalingAttr: 'observacion' }] }
     ]
   });
 

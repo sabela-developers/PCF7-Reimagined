@@ -5,7 +5,7 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F5.2, 2026-12-21):** F0
+**Estado de la línea (actualizado al cerrar F5.6, 2026-12-18):** F0
 (auditoría) completada. F1 cerrada (tandas 1-5), **F2 commiteada** (`a014325`),
 **F3 cerrada** (`ed5dd7c`/`551abc1`/`05ac069`/`9c78d78`/`10c89a5`/`2720162`/
 `477c38f`/`1697322`: todos los roles vivos con consumidor cableado tienen
@@ -15,12 +15,14 @@ su árbol real), **F4 CERRADA** (`e7b1441` esqueleto por pestañas,
 commiteado**: el entrenador de pase (F5.1) — el patrón de los entrenadores
 técnicos queda probado de punta a punta (alta vacante honesta, árbol real
 de 4 ramas, consumidor exacto en trainWeek con cap compartido medido,
-despido que apaga las cuatro claves) — **y F5.2 commiteada**: el entrenador
-de entradas replica el patrón íntegro sobre la categoría EN con su matriz
-de tres perfiles solapados medida al límite (zaga/columna/medio defensivo,
-el lateral como control negativo del duelo) y la deuda residual del cruce
-de verano saldada en el harness. Siguen F5.3-F5.5 (remate, regate y tiro
-replicando el patrón), F5.6 psicólogo y F5.7 asistente. Nota histórica de F3.8: el director deportivo negocia el
+despido que apaga las cuatro claves) — **la familia de los cinco técnicos
+de demarcación CERRADA** (F5.2 entradas, F5.3 remate, F5.4 regate y F5.5
+tiro replicando el patrón sobre sus categorías con matrices propias
+medidas) **y F5.6 commiteada**: el psicólogo deportivo, la primera plaza
+que no es técnica de demarcación — cuatro superficies honestas de la
+moral (método/resiliencia/cohesión/presión) consumidas en afterMatch con
+recomputo exacto medido partido a partido. Sigue F5.7, el asistente del
+doc 07 — la última plaza del plan. Nota histórica de F3.8: el director deportivo negocia el
 precio de los fichajes con profundidad de mercado, el director financiero
 recorta el coste operativo de la estructura con su control económico, el
 responsable de instalaciones abarata las obras con la dirección de
@@ -2065,7 +2067,7 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   acelera el ENTRENAMIENTO, jamás toca la simulación — la decisión del
   doc 08 respetada.
 - **F5.5 EL ENTRENADOR DE TIRO, quinto y último técnico de demarcación** —
-  commit `pendiente`.
+  commit `ab9bf20`.
   El último de la familia, con la deuda de diseño más honda de las cinco
   tandas: la especie de balón parado del doc 05 §12 (faltas directas) NO
   es entrenamiento semanal corriente del motor — trainWeek trabaja las
@@ -2259,9 +2261,179 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   familia de los cinco técnicos de demarcación queda CERRADA con esta
   tanda: pase, entradas, remate, regate y tiro cubren las cinco
   categorías técnicas de campo del motor con matrices propias medidas.
-- **Sigue:** F5.6 — el psicólogo, investigando primero cómo vive la
-  moral en el motor (si no hay consumidor real se documenta fuera, como
-  manda la regla madre). Detalle en `.devin/next_prompt.txt`.
+- **F5.6 EL PSICÓLOGO DEPORTIVO, la primera plaza de la moral y el
+  vestuario** — commit `pendiente`.
+  La tanda distinta de las cinco anteriores: el psicólogo NO es un técnico
+  de demarcación y su especie del catálogo (doc 05 §3: diez áreas, cuatro
+  especializaciones) se leyó con la regla madre en la mano — la
+  investigación del motor mandó antes de escribir una línea, y la
+  evidencia es esta: **(a)** la moral EXISTE por jugador (clamp 40-100)
+  con consumidor real — userStrength la pesa 0.12 sobre la referencia
+  neutra 88 en la fuerza del equipo y score() la pesa 0.15 sobre 85 en la
+  alineación automática —; **(b)** su único alimentador es afterMatch:
+  el resultado colectivo (+5+bonus victoria, +1 empate, −5 derrota), el
+  reparto al no titular (la mitad menos 1 de desconexión) y la nota de
+  prensa individual del titular (round((press−5.5)×0.9), entera de 1 a
+  10); **(c)** NO existe canal autónomo de recuperación — la moral solo
+  vuelve ganando, así que la espiral de la mala racha es real en el
+  motor, no una metáfora —; **(d)** no hay eventos de vestuario, ni
+  capitanes mecánicos, ni dimensión de adaptación del recién llegado, ni
+  cultura: nada que consumir para la mediación, el liderazgo, la
+  adaptación o la cultura del catálogo; **(e)** la tanda de penaltis la
+  decide la puntería TI real — territorio medido del entrenador de tiro
+  de F5.5: colgar ahí la especie de presión sería duplicar superficie,
+  así que los penaltis del área 2 del catálogo quedan fuera con esa
+  evidencia. LA RESOLUCIÓN HONESTA: el psicólogo trabaja exactamente las
+  cuatro superficies vivas de la dinámica de moral, cada una acotada en
+  su propio término (la doctrina de las familias del preparador de F3.7:
+  no comparten techo porque no comparten trabajo) y leída en vivo en cada
+  partido — si el empleado se va o el conocimiento no está, no hay
+  efecto. Lo construido:
+  **(1) Alta honesta del puesto** (staffdef/staff/staffface):
+  departamento B con jubilación a los 67, salario 32 como los cinco
+  técnicos, características del oficio `comunicacion,empatia,observacion,
+  motivacion` — la comunicación de la entrevista (reutilizada del área
+  de comunicación por acepción exacta), la empatía de la integración
+  (la característica NUEVA del oficio), la observación del vestuario
+  (reutilizada del segundo) y la motivación de la recuperación anímica
+  (reutilizada del cuerpo técnico) — y las tres especies con consumidor
+  de las cuatro del catálogo: especialista en resiliencia, en cohesión
+  grupal y en presión competitiva — la cuarta del catálogo, mediación,
+  queda fuera sin mecánica honesta. Nace vacante en las partidas viejas
+  sin migración inventada y sin cursos; los candidatos del mercado traen
+  únicamente el ancla `legacy.psicologo.<spec>` de su especie. Retratos:
+  la lámina `psicologo` ya existía en staffface como bolsa compartida de
+  los oficinistas (financiero/contable/comunicación/prensa/marketing/
+  comercial cuelgan de ella) — la plaza usa escena office con outfit
+  sweater, el civil del club, sin clonar características.
+  **(2) Árbol real de 13 nodos en 4 ramas** (stafftree): la rama de
+  método con 4 piezas en cadena (Entrevistas individuales 12M/6w →
+  Planes de apoyo 22/12w → Programa de bienestar del vestuario 40/20w →
+  Dirección del área de psicología 80/34w, la experta con la doble
+  condición de cadena completa + una especialización terminada de
+  cualquiera de las tres ramas) y tres especializaciones de 3 piezas
+  cada una, magnitudes 0.5/0.7/0.85 con scaling quality y su
+  característica: resiliencia (Recuperación emocional → Malas rachas →
+  Gestión de la eliminación, motivacion), cohesión (Integración →
+  Convivencia → Unidad de grupo, empatia) y presión (Gestión del error
+  → Presión externa → Partidos decisivos, observacion). El método nace
+  de la fusión honesta de las áreas 1 y 9 del catálogo (motivación
+  individual y comunicación: la recuperación de la motivación ES la
+  entrevista y el plan de apoyo — la misma superficie de moral con dos
+  nombres en el doc). El reparto documentado: las áreas 4 (liderazgo),
+  5 (conflictos/mediación), 7 (concentración), 8 (adaptación) y 10
+  (cultura de vestuario) fuera por ausencia de mecánica consumible en el
+  motor — no hay capitanes, ni eventos de tensión, ni dimensión de
+  distracción, ni integración del recién llegado distinta del −1 del no
+  titular (que ya es superficie de cohesión). El tope mecánico por
+  clave es 0.92×calidad ≤ 1 y el consumidor capa igualmente en 1 por
+  doctrina — el min(fx,1) es cláusula defensiva, no ejercitable.
+  **(3) Consumidor exacto en afterMatch** (league.js, con el bloque de
+  diseño completo en el propio comentario): las cuatro claves capped
+  por separado — `psico_metodo`: el jugador que queda bajo 88 (la
+  referencia neutra de userStrength, no un número inventado) recupera
+  fx×5% del déficit tras el partido — proporcional, autoextinguible,
+  jamás sobrepasa el equilibrio y el contento no recibe trabajo;
+  `psico_resiliencia`: el golpe colectivo de la derrota se mitiga
+  ×(1−fx×0.4) antes de repartirse, titulares y banquillo a la vez — la
+  victoria y el empate jamás se tocan; `psico_cohesion`: el −1 de
+  desconexión del no titular se desvanece ×(1−fx) — integración plena
+  en el techo, solo no titulares; `psico_presion`: el castigo anímico
+  de la mala nota se mitiga ×(1−fx×0.5) — las buenas notas jamás se
+  moderan y la nota publicada no cambia: el psicólogo trabaja cómo se
+  digiere, no lo que se publica. La cadencia es la del partido — los
+  partidos son la unidad de tiempo del motor, exactamente como la
+  recuperación de forma del preparador en la misma función. Con las
+  cuatro claves a 0 el cálculo es bit a bit el de antes. La moral
+  fraccionaria que introduce el método sigue el precedente vivo del
+  motor: la forma ya es fraccionaria en juego (95.5 observado en la
+  depuración) — no se redondea nada. La composición entre especies no
+  necesita cap compartido: cada clave gobierna un término distinto y la
+  moral queda acotada por el clamp 40-100 de siempre.
+  **(4) Medición end-to-end exacta** (sección X de smoke-staff-tree) —
+  distinta de las demarcaciones por necesidad de verdad: la moral no se
+  entrena, se mueve por partido, así que la sección mide el recomputo
+  EXACTO de la gramática sobre partidos reales leyendo sus inputs vivos
+  (resultado, filas de prensa, titularidad) con espejo línea a línea en
+  Node — mismo orden de operaciones, mismo clamp, mismo redondeo,
+  tolerancia de coma flotante. Mediciones observadas: X0 alta honesta
+  (plaza vacante, fichaje real de la bolsa con la especie rindiendo al
+  fichar — fx 0.3 medido — y la ficha real con las cuatro entradas y el
+  botón Investigar operativo); X1 camino encadenado real (entrevistas
+  completadas por jornada con duración de afinidad exacta, planes
+  abierta, la experta vetando sin especialización y abriendo con ella);
+  X2 control sin fx bit a bit en los 19 jugadores; X2/A TECHO en
+  derrota real — el −5 queda en −3.000 exactos, la prensa negativa a la
+  mitad, los 19 jugadores reciben la recuperación del método al 4.6%
+  del déficit, recomputo exacto en toda la plantilla —; X2/B pendiente
+  en el segundo punto de la recta (fx 0.5 → −4.000 exactos del −4);
+  X2/C control negativo de lo positivo (victoria real con las cuatro
+  claves al techo: el +6 entra entero y las buenas notas sin moderar);
+  la superficie de presión ejercitada de verdad con acumulador de
+  cobertura sobre todos los partidos medidos con fx vivo (la verdad del
+  motor medida en laboratorio: 0-4 notas negativas por derrota, media
+  ~1.2 — la nota nace del rendimiento individual, no del resultado);
+  X3 principio 4 — el despido apaga las cuatro claves y el partido
+  siguiente vuelve bit a bit al control, la plaza queda vacante.
+  **(5) i18n real**: 39 filas nuevas en los 7 idiomas (sin reutilización
+  esta vez — ninguna acepción exacta preexistente), inventario
+  889→928 verificado sin duplicados ni huecos.
+  **VERIFICACIÓN:** `npm test` 165/165 (los 5 tests de catálogo nuevos);
+  build verde; `smoke-empleados-grid.mjs` TODO VERDE con 24 fichas;
+  `smoke-staff.mjs` OK; `smoke-staff-tree.mjs` OK entero (A–X);
+  `smoke-i18n-staff.mjs` VERDE — inventario 928 claves × 7 idiomas sin
+  fallback ni huecos, recorrido it/fr/de con la ficha del psicólogo
+  ejercitada de verdad.
+  INCIDENTE de verificación documentado como lección de laboratorio:
+  la primera medición de X2 coleccionó fallos de recomputo en TODOS los
+  partidos con un patrón aritméticamente imposible (la victoria entraba
+  por la rama de no titular +3 en jugadores marcados como titulares) —
+  la causa NO estaba en el consumidor sino en el laboratorio: al
+  reparar la titularidad para leerla post-partido (repairXI dentro de
+  playLiga puede cambiar el once en la misma jornada), el snapshot dejó
+  de guardar `titular` pero el recomputo siguió leyendo `a.titular`
+  indefinido — falsy — y TODOS los jugadores recomputaron por la rama
+  de suplente. Dos lecciones: **(1)** el recomputo espejo debe leer
+  exactamente las mismas variables que la medición — una refactorización
+  a medias del laboratorio produce falsos negativos indistinguibles de
+  un fallo del consumidor; **(2)** leer la lista FALLOS completa sin
+  filtrar — la primera lectura con grep de patrones vio solo los fallos
+  de cobertura y enmascaró que control/A/B/C también fallaban por la
+  misma causa, lo que habría llevado a depurar el motor en vez del
+  laboratorio. Corregido el espejo, el banco de 8 partidos frescos
+  recomputó bit a bit (diff 0.0000) y la sección pasó entera. La nota
+  de prensa, investigada con verdad antes de calibrar la cobertura:
+  press = clamp(round(perf + rand(−0.9..0.9)), 1, 10) nace del
+  rendimiento individual y no del resultado — 0-4 notas negativas por
+  derrota, media ~1.2 medida — así que la cobertura se acumula sobre
+  TODOS los partidos con fx vivo (hasta 8 extra) en vez de exigir un
+  número por partido.
+  **CIRUGÍA del commit:** league.js sigue mixto (línea posicional fina
+  ajena sin commitear) — el bloque del consumidor se indexó con
+  `artifacts/f56_stage_league.py` sobre HEAD exacto, extraído bit a bit
+  del working tree verificado, barrido anti-mezcla vacío; app.js igual
+  con `artifacts/f56_stage_app.py` (solo el mapeo EMP_ATTR_ES propio;
+  shadow-DOM ajeno fuera); `smoke-staff-tree.mjs` con
+  `artifacts/f56_stage_tree.py` (cabecera + sección X propios, hunks
+  ajenos del shadow-DOM revertidos al estado de HEAD). Staging normal
+  de staffdef/staff/staffface/stafftree/i18n, los tests,
+  smoke-i18n-staff.mjs y este documento. Los scripts de edición
+  `artifacts/f56_edit_*.py` se conservan en disco como evidencia fuera
+  del índice (artifacts/ entero está en .gitignore — la convención del
+  proyecto).
+  **Quedó fuera y por qué:** la mediación de conflictos, el liderazgo
+  de capitanes, la concentración, la adaptación del recién llegado y la
+  cultura de vestuario del catálogo — ninguna mecánica honesta que
+  consumir en el motor de hoy (sin eventos de vestuario ni dimensiones
+  de capitán/distracción/integración del nuevo); los penaltis del área
+  de presión — territorio TI medido de F5.5, duplicar superficie sería
+  fingir dos efectos sobre el mismo suceso; y cualquier efecto sobre la
+  simulación del partido — el psicólogo trabaja la moral, que es
+  superficie de fuerza y alineación, jamás un modificador de eventos.
+  La guarda proactiva del tercer cruce de verano quedó de nuevo armada
+  sin ejercitarse: la sección X cupo en la temporada en curso.
+- **Sigue:** F5.7 — el asistente del doc 07, última plaza del plan de
+  empleados. Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

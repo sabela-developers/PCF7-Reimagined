@@ -198,6 +198,16 @@
    técnicos, reutilizada del preparador por acepción exacta—, efecto de
    la especialidad, rama de larga distancia y entrada del método en el
    idioma de la pasada.
+   EXTENDIDO F5.6 (2026-12-18): el lote suma las 39 claves del
+   psicólogo deportivo (inventario 889→928): rol, las características
+   Comunicación y Empatía —nuevas como filas porque ningún oficio
+   abierto las había mostrado antes; Observación y Motivación reutilizan
+   las filas ya inventariadas del segundo entrenador por misma acepción
+   exacta—, tres especies con sus tres descripciones de efecto por
+   perfil y el árbol completo. El recorrido contrata al psicólogo con
+   especie resiliencia y attr deterministas: su ficha ejercita rol,
+   característica, efecto de la especialidad, rama de resiliencia y
+   entrada del método en el idioma de la pasada.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -1001,6 +1011,50 @@ const LOTE = [
   'La rosca y la trayectoria del golpeo franco se repiten contra el maniquí: los lanzadores designados mejoran más rápido su tiro.',
   'La falta directa se entrena con barrera y portero hasta clavarla: los lanzadores designados mejoran mucho más rápido su tiro.',
   'El penalti se ensaya como un gesto automático bajo presión: los lanzadores designados rozan el máximo rendimiento en el entrenamiento del tiro.',
+  // ----- Empleados F5.6: el psicólogo deportivo (39 claves) -----
+  // («Observación» y «Motivación» reutilizan filas ya inventariadas del
+  // segundo por misma acepción exacta —la capacidad es la misma en los
+  // dos oficios—, así que no se duplican en el lote; las filas NUEVAS
+  // en i18n.js y las entradas del lote son las mismas 39)
+  'Psicólogo deportivo',
+  'Comunicación',
+  'Empatía',
+  'Especialista en resiliencia',
+  'Especialista en cohesión grupal',
+  'Especialista en presión competitiva',
+  'Las derrotas hunden menos la moral del vestuario.',
+  'Los que juegan poco no se desconectan del grupo: mantienen mejor la moral.',
+  'Las críticas y los errores propios hunden menos la moral individual.',
+  'Método de intervención psicológica',
+  'Resiliencia',
+  'Cohesión grupal',
+  'Presión competitiva',
+  'Entrevistas individuales',
+  'Planes de apoyo',
+  'Programa de bienestar del vestuario',
+  'Dirección del área de psicología',
+  'Recuperación emocional',
+  'Malas rachas',
+  'Gestión de la eliminación',
+  'Integración',
+  'Convivencia',
+  'Unidad de grupo',
+  'Gestión del error',
+  'Presión externa',
+  'Partidos decisivos',
+  'La entrevista individual es la herramienta de cada semana: los jugadores con la moral por debajo de su equilibrio la recuperan más rápido.',
+  'Cada jugador hundido recibe su plan de apoyo propio: la moral por debajo del equilibrio se recupera mucho más rápido semana a semana.',
+  'El bienestar del vestuario se programa como una línea propia del club: la recuperación de la moral rinde al máximo.',
+  'El área de psicología del club se convierte en referencia: la recuperación anímica de los jugadores roza su techo.',
+  'El trabajo emocional empieza el día después del partido: las derrotas hunden menos la moral del vestuario.',
+  'La mala racha se trabaja como un estado y no como un destino: las derrotas hunden mucho menos la moral del vestuario.',
+  'La eliminación y la derrota grande se digieren con protocolo propio: la moral del vestuario roza su máxima entereza ante la derrota.',
+  'El que llega y el que apenas juega se sienten parte del grupo: los no titulares mantienen mejor la moral.',
+  'La convivencia se trabaja como parte del rendimiento: los no titulares mantienen mucho mejor la moral.',
+  'El vestuario es uno solo juegue quien juegue: los no titulares rozan la integración plena y apenas pierden moral por su desconexión.',
+  'El error se trabaja como parte del juego: las malas notas y los fallos propios hunden menos la moral individual.',
+  'La presión de fuera se entrena como se entrena el físico: las críticas hunden mucho menos la moral individual.',
+  'La personalidad competitiva se completa para los partidos decisivos: las críticas y los errores apenas hunden la moral individual.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -1298,6 +1352,22 @@ await page.evaluate(() => {
     emp.knowledge = ['legacy.entrenador_tiro.larga_distancia'];
     if (emp.attrs.fuerza) emp.attrs.fuerza.v = 99;
     if (emp.attrs.tecnica) emp.attrs.tecnica.v = 92;
+  }
+});
+
+/* F5.6: el psicólogo deportivo contratado con especie y attr
+   deterministas — su ficha ejercita el rol, la característica Motivación
+   de la especie de resiliencia (reutilizada del segundo por acepción
+   exacta), el efecto real por perfil y el árbol traducido. La cirugía
+   fija también el ancla coherente de su especie. */
+await page.evaluate(() => {
+  PCF.league.hireStaff('psicologo', 0);
+  const emp = PCF.league.state.staff2.psicologo;
+  if (emp) {
+    emp.spec = 'resiliencia';
+    emp.knowledge = ['legacy.psicologo.resiliencia'];
+    if (emp.attrs.motivacion) emp.attrs.motivacion.v = 99;
+    if (emp.attrs.comunicacion) emp.attrs.comunicacion.v = 92;
   }
 });
 

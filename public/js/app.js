@@ -2020,6 +2020,7 @@
      --------------------------------------------------------------------- */
   const EMP_ATTR_ES = { investigacion: 'Investigación', analisis: 'Análisis', negociacion: 'Negociación', descubrimiento: 'Descubrimiento',
     asistencia_tactica: 'Asistencia táctica', observacion: 'Observación', entrenamiento: 'Entrenamiento', motivacion: 'Motivación',
+    comunicacion: 'Comunicación', empatia: 'Empatía',
     diagnostico: 'Diagnóstico', prevencion: 'Prevención', evaluacion: 'Evaluación', seguimiento: 'Seguimiento::medico',
     planificacion: 'Planificación', control_gastos: 'Control de gastos', financiacion: 'Financiación', inversiones: 'Inversiones',
     organizacion: 'Organización', deteccion: 'Detección', resistencia: 'Resistencia', fuerza: 'Fuerza', velocidad: 'Velocidad',

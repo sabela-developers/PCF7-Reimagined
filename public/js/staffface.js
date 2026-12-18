@@ -91,6 +91,13 @@
        femenino propio) y no clona a nadie — entradas usa tiro+remate,
        remate remate+pase y regate pase+tiro. */
     entrenador_tiro: ['tiro'],
+    /* F5.6: el psicólogo deportivo retrata con la lámina que lleva su
+       nombre — casual de oficina, que es exactamente su look de consulta.
+       La comparte con la bolsa de oficinistas (financiero y oficina
+       comercial): son láminas de 30 caras y el reparto determinista por
+       id hace que las colisiones sean raras y rotativas, jamás clones
+       dentro de la misma plaza. */
+    psicologo: ['psicologo'],
     ojeador: ['ojeador'], oj_nacional: ['ojeador'], oj_internacional: ['ojeador'],
     oj_juvenil: ['ojeador'], analista_mercado: ['ojeador'],
     cantera: ['juveniles'], coord_inferiores: ['juveniles'], entrenador_juvenil: ['juveniles'],

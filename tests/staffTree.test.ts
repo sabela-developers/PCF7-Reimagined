@@ -2261,3 +2261,150 @@ describe('F5.5 — el entrenador de tiro, quinto y último técnico de demarcaci
     expect(window.STAFF.canStart(emp, 'legacy.entrenador_tiro.balon_parado')).not.toBeNull();
   });
 });
+
+describe('F5.6 — el psicólogo deportivo, la primera plaza de la moral y el vestuario', () => {
+  it('alta honesta: rol open fuera del núcleo, vacante en saves viejos y candidatos que nacen con el ancla de su especie', () => {
+    const def = window.STAFFDEF.ROLES.psicologo;
+    expect(def).toBeTruthy();
+    expect(def.open).toBe(1);
+    expect(def.dept).toBe('B');
+    expect(def.attrs).toEqual(['comunicacion', 'empatia', 'observacion', 'motivacion']);
+    expect(Object.keys(def.specs)).toEqual(['resiliencia', 'cohesion', 'presion']);
+    // fuera del núcleo estructural: no nace ocupado en el arranque ni en un
+    // save viejo — el puesto no existía y el alta honesta es la bolsa
+    expect(window.STAFFDEF.GAME_ROLES).not.toContain('psicologo');
+    const S: any = {};
+    window.STAFF.migrateOrInit(S, 80);
+    expect(S.staff2.psicologo).toBeUndefined();
+    // el mercado sí lo genera: tres candidatos y cada uno conoce el ancla
+    // compat de la especie con la que nace (su efecto de origen, no un regalo)
+    const market = window.STAFF.genMarket('psicologo');
+    expect(market).toHaveLength(3);
+    for (const emp of market) {
+      expect(Object.keys(def.specs)).toContain(emp.spec);
+      expect(emp.knowledge).toEqual([`legacy.psicologo.${emp.spec}`]);
+      expect(emp.salary).toBeGreaterThan(0);
+    }
+  });
+
+  it('estructura: cuatro ramas propias con la gramática de la línea y el experto del método detrás de una especialización', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.psicologo.branches).toEqual(['psico.metodo', 'psico.resiliencia', 'psico.cohesion', 'psico.presion']);
+    for (const bid of T.roles.psicologo.branches) {
+      expect(T.branches[bid].roles).toEqual(['psicologo']);
+    }
+    expect(T.branches['psico.metodo'].nodes).toEqual([
+      'psico.metodo.entrevistas', 'psico.metodo.planes', 'psico.metodo.programa', 'psico.metodo.direccion',
+    ]);
+    expect(T.branches['psico.resiliencia'].nodes).toEqual([
+      'psico.resiliencia.emocional', 'psico.resiliencia.rachas', 'psico.resiliencia.eliminacion',
+    ]);
+    expect(T.branches['psico.cohesion'].nodes).toEqual([
+      'psico.cohesion.integracion', 'psico.cohesion.convivencia', 'psico.cohesion.unidad',
+    ]);
+    expect(T.branches['psico.presion'].nodes).toEqual([
+      'psico.presion.error', 'psico.presion.externa', 'psico.presion.decisivos',
+    ]);
+    expect(window.STAFF.nodesForRole('psicologo')).toHaveLength(13);
+
+    const metodo = T.branches['psico.metodo'].nodes.map((nid: string) => T.nodes[nid]);
+    expect(metodo.map((n: any) => n.tier)).toEqual(['fundamentos', 'intermedio', 'avanzado', 'experto']);
+    expect(metodo.map((n: any) => n.cost)).toEqual([12, 22, 40, 80]);
+    expect(metodo.map((n: any) => n.durationWeeks)).toEqual([6, 12, 20, 34]);
+    expect(metodo.map((n: any) => n.effects[0].magnitude)).toEqual([0.5, 0.7, 0.85, 0.92]);
+    expect(T.nodes['psico.metodo.direccion'].requires.all).toEqual(['psico.metodo.programa']);
+    expect(T.nodes['psico.metodo.direccion'].requires.any).toEqual([
+      'psico.resiliencia.eliminacion', 'psico.cohesion.unidad', 'psico.presion.decisivos',
+    ]);
+
+    for (const bid of ['psico.resiliencia', 'psico.cohesion', 'psico.presion']) {
+      const cadena = T.branches[bid].nodes.map((nid: string) => T.nodes[nid]);
+      expect(cadena.map((n: any) => n.tier)).toEqual(['fundamentos', 'intermedio', 'avanzado']);
+      expect(cadena.map((n: any) => n.cost)).toEqual([12, 22, 40]);
+      expect(cadena.map((n: any) => n.durationWeeks)).toEqual([6, 12, 20]);
+      expect(cadena.map((n: any) => n.effects[0].magnitude)).toEqual([0.5, 0.7, 0.85]);
+      expect(cadena[0].requires.all).toEqual([]);
+      expect(cadena[1].requires.all).toEqual([cadena[0].id]);
+      expect(cadena[2].requires.all).toEqual([cadena[1].id]);
+    }
+  });
+
+  it('efectos: cuatro claves distintas por superficie real, mismo consumidor afterMatch y familias de techo propias', () => {
+    const T = window.STAFFTREE;
+    const esperado: Record<string, [string, string, string]> = {
+      psico_metodo: ['comunicacion', 'psico.metodo', 'psico-recuperacion'],
+      psico_resiliencia: ['motivacion', 'psico.resiliencia', 'psico-resiliencia'],
+      psico_cohesion: ['empatia', 'psico.cohesion', 'psico-cohesion'],
+      psico_presion: ['observacion', 'psico.presion', 'psico-presion'],
+    };
+    for (const [fx, [attr, branch, cap]] of Object.entries(esperado)) {
+      expect(T.FX_ATTR[fx], fx).toBe(attr);
+      expect(T.CONSUMER_OF_FX[fx], fx).toBe('afterMatch');
+      expect(T.CAPGROUP_OF_FX[fx], fx).toBe(cap);
+      for (const nid of T.branches[branch].nodes) {
+        const n = T.nodes[nid];
+        expect(n.effects, nid).toHaveLength(1);
+        expect(n.effects[0].key, nid).toBe(fx);
+        expect(n.effects[0].consumer, nid).toBe('afterMatch');
+        expect(n.effects[0].capGroup, nid).toBe(cap);
+        expect(n.effects[0].scaling, nid).toBe('quality');
+        expect(n.effects[0].scalingAttr, nid).toBe(attr);
+      }
+    }
+    // las especies NO son tres renombres: cada ancla alimenta su clave y
+    // escala sobre la característica de su oficio, sin fusión effect-neutral
+    const anclas: Record<string, [string, string]> = {
+      resiliencia: ['psico_resiliencia', 'motivacion'],
+      cohesion: ['psico_cohesion', 'empatia'],
+      presion: ['psico_presion', 'observacion'],
+    };
+    for (const [spec, [fx, attr]] of Object.entries(anclas)) {
+      const id = `legacy.psicologo.${spec}`;
+      expect(T.legacyMap[`psicologo.${spec}`], spec).toBe(id);
+      const n = T.nodes[id];
+      expect(n.legacy).toBe(true);
+      expect(n.effects[0].key).toBe(fx);
+      expect(n.effects[0].magnitude).toBe(1);
+      expect(n.effects[0].scaling).toBe('legacyAttr');
+      expect(n.effects[0].scalingAttr).toBe(attr);
+      expect(T.nodeMigrations[id], `${id} no es una fusión`).toBeUndefined();
+    }
+  });
+
+  it('anti-apilamiento interno: la misma clave compone por máximo y la profundidad no se suma consigo misma', () => {
+    const emp: any = {
+      attrs: { motivacion: { v: 80, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['psico.resiliencia.emocional', 'psico.resiliencia.rachas'],
+    };
+    const fx = window.STAFF.effectsOf({ psicologo: emp });
+    const scale = Math.min(1, 0.45 + 0.4 * 0.8 + 0.15 * 0.8);
+    const esperado = Math.round(0.7 * scale * 100) / 100;
+    expect(fx.psico_resiliencia).toBeCloseTo(esperado, 10);
+    const traza = window.STAFF.effectsTrace({ psicologo: emp }).psico_resiliencia;
+    expect(traza).toHaveLength(2);
+    expect(fx.psico_resiliencia).toBeCloseTo(traza[0].contribution, 10);
+    expect(fx.psico_resiliencia).toBeLessThan(traza[0].contribution + traza[1].contribution);
+  });
+
+  it('motor: la cadena se investiga en orden y la dirección experta exige también una especialización completada', () => {
+    const emp: any = { attrs: {}, knowledge: [] };
+    expect(window.STAFF.stateOf(emp, 'psico.metodo.entrevistas')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'psico.metodo.planes')).toBe('blocked');
+    expect(window.STAFF.stateOf(emp, 'psico.resiliencia.emocional')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'psico.resiliencia.rachas')).toBe('blocked');
+    emp.knowledge = ['psico.metodo.entrevistas'];
+    expect(window.STAFF.stateOf(emp, 'psico.metodo.planes')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'psico.metodo.programa')).toBe('blocked');
+    emp.knowledge.push('psico.metodo.planes', 'psico.metodo.programa');
+    // all cumplido pero any no: la dirección del área no se abre sin una
+    // de las tres especializaciones reales completadas
+    expect(window.STAFF.stateOf(emp, 'psico.metodo.direccion')).toBe('blocked');
+    emp.knowledge.push('psico.cohesion.unidad');
+    expect(window.STAFF.stateOf(emp, 'psico.metodo.direccion')).toBe('available');
+    // los compat del oficio nunca se ofrecen para investigar
+    expect(window.STAFF.canStart(emp, 'legacy.psicologo.resiliencia')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.psicologo.cohesion')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.psicologo.presion')).not.toBeNull();
+  });
+});

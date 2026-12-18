@@ -296,6 +296,28 @@
         ['precision', 'Especialista en precisión', 'tiro_precision', 'Los extremos, los segundos delanteros y los delanteros centro mejoran más rápido su tiro.'],
         ['balon_parado', 'Especialista en balón parado', 'tiro_parado', 'Los lanzadores designados de faltas y penaltis mejoran más rápido su tiro.']
       ]),
+    /* F5.6 — el psicólogo deportivo, sexta plaza del cuerpo técnico y la
+       primera que NO es un técnico de demarcación: su territorio es la moral
+       y el vestuario (matriz del doc 08), que en el motor existen de verdad
+       — p.moral alimenta userStrength en cada partido y el score() de la
+       alineación automática, y solo se recupera ganando (la espiral de la
+       mala racha es real). Las cuatro especies del doc 05 §3 se acotan a la
+       evidencia viva: resiliencia (las derrotas existen y hunden), cohesión
+       (el no titular pierde moral por desconexión: el −1 del reparto) y
+       presión competitiva (la nota de prensa individual castiga los errores
+       — presión externa literal). Mediación y liderazgo quedan fuera: no
+       hay conflictos ni capitanes en el motor — documentado, jamás fingido.
+       Las características del oficio: la comunicación de la entrevista (su
+       herramienta de cada semana, reutilizada del área de comunicación por
+       acepción exacta), la empatía de la integración, la observación del
+       vestuario (reutilizada del segundo) y la motivación de la recuperación
+       anímica (reutilizada del cuerpo técnico — la acepción es exactamente
+       la misma capacidad). */
+    psicologo: rol('B', 'Psicólogo deportivo', 67, 'comunicacion,empatia,observacion,motivacion', [
+        ['resiliencia', 'Especialista en resiliencia', 'psico_resiliencia', 'Las derrotas hunden menos la moral del vestuario.'],
+        ['cohesion', 'Especialista en cohesión grupal', 'psico_cohesion', 'Los que juegan poco no se desconectan del grupo: mantienen mejor la moral.'],
+        ['presion', 'Especialista en presión competitiva', 'psico_presion', 'Las críticas y los errores propios hunden menos la moral individual.']
+      ]),
     analista: rol('B', 'Analista táctico', 68, 'analisis_partidos,debilidades,interpretacion,informes', [
         ['rivales', 'Analista de rivales', 'debilidades_rival', 'Descubre debilidades del adversario: el informe del próximo rival es más fiable.']
         /* propio/estrategico fuera esta hornada (documentado en EMPLEADOS-PLAN §F3):
@@ -536,6 +558,15 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
      murió en F1.2 y un rol que nace en era árbol no tiene activos
      legados que compensar. */
   ROLES.entrenador_tiro.open = 1;
+
+  /* Hornada F5.6 (2026-12-18): el psicólogo deportivo pasa a ser
+     CONTRATABLE como primera plaza de la moral y el vestuario, replicando
+     el patrón de los cinco técnicos de demarcación. Nace vacante en las
+     partidas viejas — el puesto no existía y nadie lo ocupaba: alta
+     honesta sin migración. Cursos: ninguno — el sistema de cursos murió
+     en F1.2 y un rol que nace en era árbol no tiene activos legados que
+     compensar. */
+  ROLES.psicologo.open = 1;
 
   /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
   function rol(dept, name, retire, attrsCsv, specTuples) {
