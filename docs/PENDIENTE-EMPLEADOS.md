@@ -5,7 +5,7 @@ Creado en la primera sesión (2026-12-16) como exige el encargo: **solo auditor�
 y plan (A–H), sin implementación**. Las sesiones siguientes ejecutan las fases
 en orden y actualizan este archivo al cerrar cada tanda.
 
-**Estado de la línea (actualizado al cerrar F5.6, 2026-12-18):** F0
+**Estado de la línea (actualizado al cerrar F5.7, 2026-12-18):** F0
 (auditoría) completada. F1 cerrada (tandas 1-5), **F2 commiteada** (`a014325`),
 **F3 cerrada** (`ed5dd7c`/`551abc1`/`05ac069`/`9c78d78`/`10c89a5`/`2720162`/
 `477c38f`/`1697322`: todos los roles vivos con consumidor cableado tienen
@@ -21,8 +21,13 @@ tiro replicando el patrón sobre sus categorías con matrices propias
 medidas) **y F5.6 commiteada**: el psicólogo deportivo, la primera plaza
 que no es técnica de demarcación — cuatro superficies honestas de la
 moral (método/resiliencia/cohesión/presión) consumidas en afterMatch con
-recomputo exacto medido partido a partido. Sigue F5.7, el asistente del
-doc 07 — la última plaza del plan. Nota histórica de F3.8: el director deportivo negocia el
+recomputo exacto medido partido a partido — **y F5.7 commiteada**: el
+asistente del mánager, la última plaza del plan y la primera de CONSEJO
+— sin efecto numérico: el generador de consejos adviceScan consume las
+siete claves cruzando hechos existentes con deduplicación por situación,
+cupo del método medido y las primeras exclusividades reales de la
+gramática. **EL PLAN DE EMPLEADOS QUEDA CERRADO EN SUS PLAZAS** — la
+decisión sobre F6/F7 queda documentada en la entrada F5.7. Nota histórica de F3.8: el director deportivo negocia el
 precio de los fichajes con profundidad de mercado, el director financiero
 recorta el coste operativo de la estructura con su control económico, el
 responsable de instalaciones abarata las obras con la dirección de
@@ -2262,7 +2267,7 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   tanda: pase, entradas, remate, regate y tiro cubren las cinco
   categorías técnicas de campo del motor con matrices propias medidas.
 - **F5.6 EL PSICÓLOGO DEPORTIVO, la primera plaza de la moral y el
-  vestuario** — commit `pendiente`.
+  vestuario** — commit `028b96b`.
   La tanda distinta de las cinco anteriores: el psicólogo NO es un técnico
   de demarcación y su especie del catálogo (doc 05 §3: diez áreas, cuatro
   especializaciones) se leyó con la regla madre en la mano — la
@@ -2432,8 +2437,236 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   superficie de fuerza y alineación, jamás un modificador de eventos.
   La guarda proactiva del tercer cruce de verano quedó de nuevo armada
   sin ejercitarse: la sección X cupo en la temporada en curso.
-- **Sigue:** F5.7 — el asistente del doc 07, última plaza del plan de
-  empleados. Detalle en `.devin/next_prompt.txt`.
+- **F5.7 EL ASISTENTE DEL MÁNAGER, la última plaza del plan y la primera
+  de consejo** — commit `pendiente`.
+  La tanda más distinta de todas: el asistente NO produce efecto
+  numérico sobre el motor. La especie del doc 07 (15 áreas, cuatro
+  parejas de especializaciones excluyentes, ejemplos de consejos y las
+  tres reglas) se leyó entera y la investigación del motor mandó antes
+  de diseñar nada. La evidencia: **(a)** el panel de noticias existe
+  con cadencia de jornada y categorías — superficie de publicación
+  honesta que no hay que inventar —; **(b)** el secretario técnico
+  cubre renovaciones de JUGADORES en su superficie propia y el asesor
+  del segundo es territorio táctico — duplicarlos sería fingir —;
+  **(c)** los contratos del propio CUERPO TÉCNICO solo se superfician
+  en el último año y en mitad de temporada nadie los recuerda —
+  superficie honesta de relaciones humanas —; **(d)** la moral es
+  verdad viva medida desde F5.6, los minutos por jugador existen en
+  stats, la profundidad por demarcación se deriva del once real, la
+  masa salarial y los ingresos recurrentes existen en el ledger, el
+  calendario con la fuerza de los rivales es leíble por delante y la
+  cantera tiene potenciales medidos — los cruces del doc 07 tienen
+  hechos reales que cruzar HOY —; **(e)** no existe dimensión
+  institucional en el motor (ni directiva, ni afición, ni reputación
+  de vestuario como variable): la cuarta pareja del doc 07
+  (confidente/coordinador institucional) queda documentada fuera con
+  esa evidencia, junto con las jerarquías y los conflictos — nada que
+  cruzar sin fingir. LA RESOLUCIÓN HONESTA: el consumidor es
+  `adviceScan`, el generador de consejos — una pasada por jornada de
+  liga (la unidad de tiempo del motor) que lee hechos YA existentes,
+  los cruza y los ordena por relevancia, con las tres reglas del doc
+  cableadas: no duplicar (cada detector lee un cruce que nadie
+  superficia en mitad de temporada), no ejecutar decisiones (el
+  consejo informa, jamás actúa) y diferenciar hecho/inferencia/
+  advertencia impreso en el propio aviso. Lo construido:
+  **(1) Alta honesta del puesto** (staffdef/staff/staffface):
+  departamento B con jubilación a los 67, salario 32 como los cinco
+  técnicos, características del oficio `observacion,analisis,
+  comunicacion,planificacion` — la observación del vestuario y la
+  crisis, el análisis de los números, la comunicación del consejo y
+  la planificación del calendario — y las seis especies de las tres
+  parejas excluyentes del doc: gestor de vestuario / analista global
+  (g1), consejero económico / especialista en relaciones humanas (g2),
+  planificador de temporada / gestor de crisis (g3). Nace vacante en
+  las partidas viejas sin migración inventada y sin cursos; los
+  candidatos traen únicamente el ancla `legacy.asistente.<spec>` de
+  su especie. Retratos: la permutación cruzada de las dos bolsas de
+  oficina (secretario × psicólogo) — la figura transversal del club,
+  entre el despacho del míster y la oficina, sin clonar a nadie.
+  **(2) Árbol real de 22 nodos en 7 ramas** (stafftree): el tronco de
+  método en cadena de cuatro (Cuaderno del club 12M/6w → Cruces de
+  departamentos 22/12w → Informe semanal del club 40/20w → Dirección
+  del gabinete 80/34w, la experta con la doble condición de cadena
+  completa + una de las seis especializaciones terminada) y seis
+  especializaciones de tres piezas con magnitudes 0.5/0.7/0.85,
+  scaling quality y su característica. EL ESTRENO DE LA GRAMÁTICA:
+  las parejas excluyentes del doc 07 son el primer uso real de
+  exclusiveGroup/exclusiveScope nacida en F1 — la exclusividad
+  muerde en el intermedio que compromete el grupo y en la maestría,
+  jamás en los fundamentos (doc 04: la muestra del oficio rival
+  siempre abierta). La semántica quedó fijada con verdad en esta
+  tanda: la exclusividad es contra la rama RIVAL, nunca contra la
+  propia trayectoria — si algún nodo conocido del grupo vive en la
+  misma rama, la cadena propia sigue abierta (sin esta exención el
+  avanzado se autoexcluiría en el momento de completar el intermedio
+  y la maestría sería inalcanzable por construcción). Como ningún
+  nodo real la declaraba antes, exclusiveChoices está vacío en todas
+  las partidas y la semántica se fija sin migración. Los excluidos
+  se muestran en la pestaña de investigación con su verdad («excluido
+  por la especialización elegida») — no desaparecen en silencio.
+  **(3) Consumidor exacto: adviceScan** (league.js, con el bloque de
+  diseño y los umbrales documentados en el propio comentario). Nueve
+  detectores sobre hechos reales, cada uno gobernado por la clave
+  escalada de su familia: V1 moral hundida (umbral 60+round(fx·20) —
+  el ojo fino lee el malestar antes), V2 protagonismo perdido de los
+  importantes (puerta de jornadas 10−round(fx·4)), P1 profundidad
+  contra el sistema (el rojo —no completar el once con sanos— se
+  avisa siempre; el sin-recambio exige fx≥0.55), P2 minutos×contrato
+  de los importantes (horizonte 1 temporada o 2 con fx≥0.56 — el
+  ejemplo literal del doc), E1 masa salarial×ingresos recurrentes en
+  tendencia de 4+ semanas (margen de divergencia 0.15−fx·0.1 — el
+  ejemplo literal), R1 contratos del cuerpo técnico (último año
+  siempre; una temporada de antelación con fx≥0.56 — y el que marcó
+  noRenew o se jubila no es ruido), PL1 calendario exigente (margen
+  de fuerza 5+round(fx·7), 3+ partidos exigentes en los próximos 4
+  eventos — el ejemplo literal), C1 espiral resultados×moral (3+
+  jornadas sin ganar y la moral media del once bajo 65+round(fx·8) —
+  la espiral es real en el motor desde F5.6) y CT1 perla de la
+  cantera×demarcación sin fondo (potencial ≥ 88−round(fx·8) — el
+  ejemplo literal). LA MEMORIA de deduplicación por situación: cada
+  detector firma su situación y solo se publica cuando la firma
+  cambia — la misma situación no se repite (la regla del doc); si
+  empeora materialmente se reavisa; si el detector deja de disparar
+  la firma se olvida y el próximo episodio es noticia nueva. La
+  publicación ordena por relevancia (advertencias, inferencias,
+  hechos, con la magnitud del cruce como desempate) y sale al diario
+  hasta el cupo del método troncal: N = 1 + (fx≥0.40) + (fx≥0.68) —
+  el recién llegado trabaja su especialidad con un aviso por semana,
+  el gabinete maduro ordena tres. El informe completo de la semana
+  (publicados o no) queda en S.advice.report para la ficha: cada
+  aviso con su tipo visible y la marca «en el diario»/«solo en el
+  informe» — superficie propia en la pestaña Resumen, con los colores
+  del tipo (hecho verde, inferencia azul, advertencia naranja). La
+  memoria vive en S.advice y cruza el save/load como parte del
+  estado — la deduplicación es de la partida, no de la sesión.
+  **(4) Medición end-to-end exacta** (sección Y de smoke-staff-tree)
+  — distinta de todas por necesidad de verdad: adviceScan es función
+  pura del estado, así que la medición lo sondea directamente con
+  cirugía exacta de los hechos (los detectores son la gramática — el
+  sondeo es el espejo del recomputo de X) y la cadencia real se
+  verifica aparte en jornadas de liga jugadas de verdad. Mediciones
+  observadas: Y0 alta honesta (plaza vacante, fichaje real de la
+  bolsa con la especie rindiendo al fichar por su clave y solo por
+  ella, la ficha real con las entradas, la superficie del informe
+  leída en la pestaña Resumen activa y el botón Investigar
+  operativo); Y1 camino encadenado real con la duración de afinidad
+  exacta y LA EXCLUSIVIDAD END-TO-END — completado el intermedio del
+  vestuario por la vía real, researchAdvance escribe asist-g1 en
+  exclusiveChoices: el intermedio y la maestría rivales EXCLUIDOS,
+  la maestría propia ABIERTA, los fundamentos rivales intactos y el
+  excluido visible en la UI con su motivo; la experta del gabinete
+  vetada sin especialización y abierta con ella; Y2 control sin fx
+  (ni un aviso con el vestuario hundido), el umbral de moral hundida
+  medido EN LA FRONTERA (fx 0.5 → umbral 70: dos jugadores a 69
+  disparan, 70+69 no) y EN LA PENDIENTE (fx 1 → umbral 80: 2×79
+  dispara, 2×80 no), la deduplicación en los cinco movimientos
+  (publica, calla la copia idéntica, reavisa al empeorar, calla al
+  recuperar, avisa el episodio nuevo), el horizonte de contratos del
+  cuerpo técnico siguiendo la gramática del fx medido, el rojo de
+  profundidad avisado siempre con la puerta 0.55 del sin-recambio,
+  el cupo medido con tres situaciones simultáneas (N=1 con el método
+  muerto — solo la advertencia sale al diario y el informe guarda
+  las tres con su marca—; N=3 con el gabinete en el techo fx 0.92 —
+  las tres salen ordenadas por relevancia); Y3 la integración real:
+  la jornada jugada de verdad corre el scan en cadencia dentro de
+  playLiga; Y4 el save/load real: la memoria de deduplicación cruza
+  bit a bit y la situación repetida sigue callada tras cargar; Y5 el
+  principio 4 intacto: el despido apaga el consejo por completo y la
+  plaza queda vacante. Verificación completa en verde: npm test
+  170/170 (5 tests nuevos de catálogo — el cuarto es la exclusividad
+  end-to-end por la vía real de researchAdvance), build,
+  smoke-empleados-grid, smoke-staff, smoke-staff-tree A–Y entero,
+  smoke-i18n-staff (1016 claves × 7 idiomas — 88 filas nuevas con
+  reutilización por acepción exacta de «Masa salarial», «Observación»,
+  «Análisis», «Comunicación» y «Planificación»; las plantillas de
+  aviso interpoladas de verdad con el regex de huecos ampliado a
+  {pos}).
+  **LECCIONES DE LABORATORIO de F5.7:** (1) innerText solo lee lo
+  visible — la superficie del informe vive en la pestaña Resumen y
+  la primera pasada la verificó con la investigación activa (panel
+  oculto): falso negativo estructural que no era fallo del motor
+  sino del instrumento; la verificación honesta activa la pestaña
+  de verdad antes de leer. Y innerText aproxima el
+  texto RENDERIZADO, incluido el text-transform: el titular de la
+  superficie lleva uppercase por diseño (small-caps de sección en
+  toda la UI) y la primera corrección siguió fallando con el regex
+  sensible a caso — la pista definitiva fue la contradicción de
+  los dos checks sobre el mismo texto (el titular en small-caps no
+  se leía y la nota sin transform sí): la verificación honesta del
+  texto renderizado es insensible a caso cuando el caso es
+  presentación; (2) la higiene de laboratorio es parte
+  de la medición — los detectores de protagonismo (v2/p2) leen los
+  minutos reales de la temporada y contaminarían los conteos exactos
+  de los sondeos: la higiene infla los partidos jugados durante la
+  sonda y los restaura al salir, igual que las bajas reales se
+  aparcan en los probes de profundidad y los contratos del resto
+  del cuerpo técnico en los de R1; (3) el TERCER cruce de verano
+  del harness por fin se ejercitó de verdad: la guarda proactiva
+  armada desde F5.5 disparó en la entrada de la sección Y (la
+  temporada llegó a la jornada 38 tras la medición del psicólogo)
+  y el verano se cruzó por la vía real antes de contratar — la
+  infraestructura endurecida respondió cuando hizo falta; (4) un
+  resto de refactorización a medias del propio laboratorio (la
+  variable `lesiones` eliminada de la cirugía pero no de su
+  restauración) mató la primera ejecución en el cupo N=3 — la
+  lectura completa del log sin filtrar mostró que TODA la lógica
+  anterior había pasado y el fallo era trivial y local; (5) la
+  cobertura de resultados del laboratorio de la moral era una
+  lotería encubierta: la cirugía del once flojo NUNCA sobrevivía
+  a la jornada porque repairXI releva a todo titular con form<74
+  por cansancio (verdad del motor encontrada al morir la tercera
+  pasada con V,E,V,V en los cuatro intentos de derrota) — el lever
+  honesto que sí sobrevive es la media viva de la que se deriva la
+  fuerza, hundida/alzada con un delta exacto que la medición
+  devuelve tras playNext (afterMatch ya corrió dentro: la medición
+  lee filas de prensa y morales, jamás la media); el delta vive en
+  window, fuera del estado serializado, y con él la cobertura deja
+  de consumir jornadas de calendario a ciegas.
+  **CIRUGÍA del commit:** league.js, app.js, styles.css y
+  smoke-staff-tree.mjs siguen mixtos (línea posicional fina/táctica/
+  shadow-DOM/saveui ajena sin commitear) — el consumidor, las dos
+  superficies UI, el bloque CSS y la sección Y se indexaron con
+  `artifacts/f57_stage_league.py`, `f57_stage_app.py`,
+  `f57_stage_css.py` y `f57_stage_tree.py` sobre HEAD exacto,
+  extraídos bit a bit del working tree verificado, barrido
+  anti-mezcla vacío. Staging normal de staffdef/staff/staffface/
+  stafftree/i18n, los tests, smoke-i18n-staff.mjs y este documento.
+  Los scripts de edición `artifacts/f57_*.py` se conservan en disco
+  como evidencia fuera del índice (artifacts/ entero está en
+  .gitignore — la convención del proyecto).
+  **Quedó fuera y por qué:** la cuarta pareja de especializaciones
+  del doc 07 (confidente del mánager / coordinador institucional) —
+  no existe dimensión institucional en el motor (ni directiva, ni
+  afición, ni confianza como variable) y fingir el cruce sería
+  inventar los hechos que el doc prohíbe inventar; las jerarquías
+  de vestuario y los conflictos entre jugadores — sin mecánica
+  honesta que cruzar en el motor de hoy (documentado también en
+  F5.6); y cualquier efecto numérico — el asistente no mueve un
+  solo número por diseño: su valor es la lectura ordenada de lo
+  que el club ya sabe.
+  **LA DECISIÓN DE CIERRE, documentada con verdad:** con F5.7 el
+  plan de empleados queda CERRADO EN SUS PLAZAS — las once plazas
+  vivas tienen alta honesta, árbol real y consumidor medido
+  end-to-end. Lo que queda en la sección F no son plazas sino
+  expansión de motor: F6 (césped, eventos de vestuario, recaídas)
+  exige mecánicas NUEVAS de simulación — cada una una dimensión de
+  estado nueva con su instrumento Monte Carlo propio antes de
+  colgar un solo nodo, trabajo del tamaño de varias tandas por
+  mecánica y con riesgo real de desequilibrar un sistema ya
+  medido — y F7 (sinergias, descubrimientos, equilibrio fino,
+  limpieza) es pulido que solo tiene sentido sobre el conjunto
+  asentado. La decisión: **la línea no continúa en automático**.
+  El paso honesto siguiente es la validación del usuario en la UI
+  (la plaza del asistente se juega distinta: se contrata por lo
+  que lee, no por lo que mueve) y la decisión consciente de abrir
+  o no F6 como línea nueva con su propio encargo — además el
+  working tree tiene la línea posicional fina/táctica ajena sin
+  commitear, que merece su propio cierre antes de mezclar frentes.
+  Si el usuario dice «adelante» sin más, el relevo honesto es
+  presentarle esta decisión, no cargar F6 por inercia.
+- **Sigue:** decisión del usuario — la línea de plazas está cerrada;
+  F6/F7 quedan presupuestados con verdad en la entrada F5.7. Detalle
+  en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

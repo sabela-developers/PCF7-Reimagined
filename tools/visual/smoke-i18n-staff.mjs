@@ -208,6 +208,21 @@
    especie resiliencia y attr deterministas: su ficha ejercita rol,
    característica, efecto de la especialidad, rama de resiliencia y
    entrada del método en el idioma de la pasada.
+   EXTENDIDO F5.7 (2026-12-23): el lote suma las 88 claves del
+   asistente del mánager (inventario 928→1016), la última plaza y la
+   primera de consejo: rol —la misma fila sirve a la categoría de
+   noticias por acepción exacta—, seis especies con sus descripciones,
+   el árbol completo de siete ramas, las plantillas de aviso del
+   generador de consejos (hechos/inferencias/advertencias con sus
+   huecos interpolados de verdad, el regex de huecos ampliado a {pos}),
+   la superficie del informe semanal en la ficha, la marca del nodo
+   excluido por la especialización elegida y los plurales de demarcación.
+   «Masa salarial», «Observación», «Análisis», «Comunicación» y
+   «Planificación» reutilizan filas ya inventariadas por misma acepción
+   exacta. El recorrido contrata al asistente con especie
+   gestor_vestuario y attr deterministas: su ficha ejercita rol, la
+   superficie del informe, la entrada del método y la entrada del
+   vestuario en el idioma de la pasada.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -1055,6 +1070,97 @@ const LOTE = [
   'El error se trabaja como parte del juego: las malas notas y los fallos propios hunden menos la moral individual.',
   'La presión de fuera se entrena como se entrena el físico: las críticas hunden mucho menos la moral individual.',
   'La personalidad competitiva se completa para los partidos decisivos: las críticas y los errores apenas hunden la moral individual.',
+  // ----- Empleados F5.7: el asistente del mánager, la plaza de consejo (88 claves) -----
+  // («Masa salarial», «Observación», «Análisis», «Comunicación» y «Planificación»
+  // reutilizan filas ya inventariadas por misma acepción exacta — no se duplican)
+  'Asistente',
+  'Gestor de vestuario',
+  'Analista global',
+  'Consejero económico',
+  'Especialista en relaciones humanas',
+  'Planificador de temporada',
+  'Gestor de crisis',
+  'Detecta el malestar del vestuario y la pérdida de protagonismo antes de que estallen.',
+  'Cruza los números de la plantilla: profundidad por demarcación, minutos y contratos.',
+  'Vigila el pulso del gasto salarial frente a los ingresos recurrentes del club.',
+  'Lleva al día los contratos del propio cuerpo técnico y avisa antes de que el verano decida solo.',
+  'Lee el calendario por delante: las semanas que concentran partidos exigentes con la plantilla desgastada.',
+  'Detecta la espiral de resultados y moral antes de que la crisis se declare.',
+  'Método de consejo',
+  'Gestión del vestuario',
+  'Análisis global de la plantilla',
+  'Consejo económico',
+  'Relaciones humanas',
+  'Planificación de temporada',
+  'Gestión de crisis',
+  'Cuaderno del club',
+  'Cruces de departamentos',
+  'Informe semanal del club',
+  'Dirección del gabinete',
+  'El oficio empieza por apuntarlo todo: el consejo semanal cruza la cantera con la plantilla y el mánager recibe hasta dos avisos ordenados por relevancia.',
+  'La información de plantilla, economía, cantera y cuerpo técnico se cruza en un solo informe: la lectura de la cantera gana finura.',
+  'El informe del club se convierte en costumbre: el mánager recibe hasta tres avisos por semana y la cantera se lee con la máxima antelación.',
+  'El gabinete del mánager rinde como una dirección propia: la inteligencia del club roza su techo y nada relevante se queda fuera.',
+  'Lectura del vestuario',
+  'Pulsos del grupo',
+  'El vestuario se lee cada semana: la moral hundida de la plantilla y la desconexión de los importantes llegan al informe del mánager.',
+  'El grupo se mide en pulso y no en ruido: la pérdida de protagonismo se detecta semanas antes y la moral se lee con más finura. Compromete la vía del vestuario frente al análisis global.',
+  'El vestuario deja de tener rincones oscuros: el malestar y la desconexión llegan al mánager en cuanto asoman, con la máxima antelación.',
+  'Fondos de plantilla',
+  'Mapa de minutos',
+  'Diseño de plantilla',
+  'La plantilla se mide contra el sistema de juego: las demarcaciones que no pueden completar el once con sanos saltan al informe.',
+  'Los minutos se cruzan con los contratos: los importantes que apenas juegan con la renovación cerca llegan al mánager con antelación. Compromete la vía del análisis global frente a la gestión del vestuario.',
+  'La lectura de la plantilla roza su techo: ninguna demarcación se queda sin recambio ni ningún contrato se cruza con la grada sin que el mánager lo sepa a tiempo.',
+  'Cuentas del club',
+  'Vigilancia presupuestaria',
+  'El gasto salarial se vigila contra los ingresos recurrentes del club: cuando la brecha de crecimiento se abre, llega al informe.',
+  'La masa salarial se sigue semana a semana: la brecha contra los ingresos recurrentes se detecta con márgenes de crecimiento menores. Compromete la vía económica frente a las relaciones humanas.',
+  'La vigilancia económica roza su techo: cualquier desajuste entre salarios e ingresos llega al mánager en cuanto empieza a abrirse.',
+  'Contratos del cuerpo técnico',
+  'Gestión de personas',
+  'Consejo de personas',
+  'Los contratos de los propios empleados entran en la agenda: el que termina esta temporada sin decisión tomada llega al informe antes de que el verano decida solo.',
+  'Las personas del club se llevan al día: las renovaciones pendientes del cuerpo técnico se avisan con una temporada de antelación. Compromete la vía de las relaciones humanas frente al consejo económico.',
+  'El cuidado de las personas del club roza su techo: ningún contrato del cuerpo técnico se acerca a su fin sin aviso temprano.',
+  'Lectura del calendario',
+  'Cargas y prioridades',
+  'Plan de temporada',
+  'El calendario se lee por delante: las semanas que concentran partidos exigentes contra rivales fuertes llegan al informe antes de que aprieten.',
+  'La exigencia se mide con más finura: los tramos comprometidos del calendario se detectan antes y el consejo de rotaciones llega a tiempo. Compromete la vía de la planificación frente a la gestión de crisis.',
+  'La temporada se planifica como una hoja de ruta viva: ningún tramo exigente pilla al club desprevenido.',
+  'Señales de alarma',
+  'Lectura de la espiral',
+  'Gestión de la crisis',
+  'La crisis se huele antes de declararse: cuando los resultados sin victoria y la moral del vestuario empiezan a alimentarse en espiral, la alarma llega al mánager.',
+  'La espiral se lee en sus primeras vueltas: menos daño anímico basta para que la alarma llegue antes de que el club la sufra. Compromete la vía de la crisis frente a la planificación de temporada.',
+  'La gestión de crisis roza su techo: la dinámica peligrosa se detecta en cuanto se forma, antes de que la espiral se declare.',
+  'Hecho: {n} jugadores tienen la moral claramente baja — el vestuario empieza a resentirse.',
+  'Inferencia: {name} ha perdido protagonismo esta temporada siendo de los importantes — el vestuario lo nota aunque no lo diga.',
+  'Inferencia: {n} futbolistas importantes han perdido protagonismo esta temporada — el vestuario lo nota aunque no lo diga.',
+  'Advertencia: no hay suficientes {pos} sanos para completar el once — la demarcación está al descubierto ya.',
+  'Advertencia: la demarcación de {pos} se queda sin recambio sano — una sola baja la deja al descubierto.',
+  'Inferencia: {name} apenas está jugando y su contrato entra pronto en revisión — el malestar y el compromiso se cruzan.',
+  'Inferencia: {n} jugadores importantes apenas están jugando y su contrato entra pronto en revisión — el malestar y el compromiso se cruzan.',
+  'Advertencia: la masa salarial crece un {x}% en las últimas semanas y los ingresos recurrentes un {y}% — la brecha se abre.',
+  'Advertencia: el contrato de {name} ({role}) termina esta temporada y no se ha decidido su renovación — si llega el verano sin decisión, el club renueva en automático con el sueldo revaluado.',
+  'Advertencia: el contrato de {name} ({role}) entra en su último año la próxima temporada — conviene pensar su renovación con tiempo.',
+  'Advertencia: las próximas semanas concentran {n} partidos exigentes — conviene revisar la rotación y el orden de prioridades.',
+  'Inferencia: los resultados y la moral del vestuario se están alimentando en espiral — la crisis se declara sola si no cambia la dinámica.',
+  'Hecho: {name} brilla en el filial justo en la demarcación con menos fondo de la plantilla — puede ser solución y no solo futuro.',
+  'Informe de la semana',
+  'el primer informe llegará al pasar la próxima jornada',
+  'sin avisos esta semana — el club está en orden',
+  'hecho',
+  'inferencia',
+  'advertencia',
+  'en el diario',
+  'solo en el informe',
+  'excluido por la especialización elegida',
+  'porteros',
+  'defensas',
+  'centrocampistas',
+  'delanteros',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -1097,6 +1203,20 @@ const PLANTILLAS = {
   'Investigación: {node}': { node: '@Fundamentos de recuperación' },
   'Compensación de formación: {name}': { name: 'X' },
   'Compensación de investigación: {name}': { name: 'X' },
+  /* consejo del asistente (F5.7): las plantillas de aviso con sus huecos —
+     la demarcación llega como referencia '@' flexionada igual que el rol */
+  'Hecho: {n} jugadores tienen la moral claramente baja — el vestuario empieza a resentirse.': { n: 3 },
+  'Inferencia: {name} ha perdido protagonismo esta temporada siendo de los importantes — el vestuario lo nota aunque no lo diga.': { name: 'X' },
+  'Inferencia: {n} futbolistas importantes han perdido protagonismo esta temporada — el vestuario lo nota aunque no lo diga.': { n: 2 },
+  'Advertencia: no hay suficientes {pos} sanos para completar el once — la demarcación está al descubierto ya.': { pos: '@defensas' },
+  'Advertencia: la demarcación de {pos} se queda sin recambio sano — una sola baja la deja al descubierto.': { pos: '@centrocampistas' },
+  'Inferencia: {name} apenas está jugando y su contrato entra pronto en revisión — el malestar y el compromiso se cruzan.': { name: 'X' },
+  'Inferencia: {n} jugadores importantes apenas están jugando y su contrato entra pronto en revisión — el malestar y el compromiso se cruzan.': { n: 2 },
+  'Advertencia: la masa salarial crece un {x}% en las últimas semanas y los ingresos recurrentes un {y}% — la brecha se abre.': { x: 18, y: 2 },
+  'Advertencia: el contrato de {name} ({role}) termina esta temporada y no se ha decidido su renovación — si llega el verano sin decisión, el club renueva en automático con el sueldo revaluado.': { name: 'X', role: '@Secretario técnico' },
+  'Advertencia: el contrato de {name} ({role}) entra en su último año la próxima temporada — conviene pensar su renovación con tiempo.': { name: 'X', role: '@Secretario técnico' },
+  'Advertencia: las próximas semanas concentran {n} partidos exigentes — conviene revisar la rotación y el orden de prioridades.': { n: 3 },
+  'Hecho: {name} brilla en el filial justo en la demarcación con menos fondo de la plantilla — puede ser solución y no solo futuro.': { name: 'X' },
   /* muerte documentada de la investigación (F1.5): con pérdida económica
      y sin inversión aún — ambas interpoladas con el nodo '@' flexionado */
   'La investigación «{node}» de {name} muere con su salida del club: los {n} millones invertidos no se recuperan.': { name: 'X', node: '@Fundamentos de mercado', n: 6.6 },
@@ -1371,6 +1491,21 @@ await page.evaluate(() => {
   }
 });
 
+/* F5.7: el asistente del mánager contratado con especie y attr
+   deterministas — su ficha ejercita el rol, la superficie del informe
+   semanal y el árbol traducido. La cirugía fija el ancla coherente de
+   su especie. */
+await page.evaluate(() => {
+  PCF.league.hireStaff('asistente', 0);
+  const emp = PCF.league.state.staff2.asistente;
+  if (emp) {
+    emp.spec = 'gestor_vestuario';
+    emp.knowledge = ['legacy.asistente.gestor_vestuario'];
+    if (emp.attrs.observacion) emp.attrs.observacion.v = 99;
+    if (emp.attrs.comunicacion) emp.attrs.comunicacion.v = 92;
+  }
+});
+
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
 const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
 
@@ -1388,7 +1523,7 @@ const direct = await page.evaluate(({ keys, plantillas }) => {
     const pendientes = [];
     for (const [k, p] of Object.entries(plantillas)) {
       const res = PCF.i18n.t(k, p);
-      if (/\{(name|role|n|y|u|club|course|node|x|lista|age)\}/.test(res)) pendientes.push(k.slice(0, 50) + ' -> ' + res.slice(0, 60));
+      if (/\{(name|role|n|y|u|club|course|node|x|lista|age|pos)\}/.test(res)) pendientes.push(k.slice(0, 50) + ' -> ' + res.slice(0, 60));
     }
     salida[lang] = [...PCF.i18n.missing];
     huecos[lang] = pendientes;
@@ -1567,6 +1702,7 @@ const FRAG = {
     tiroSpec: 'centrocampisti centrali, le mezzali e i trequartisti migliorano più in fretta il loro tiro',
     tiroRama: 'Lunga distanza', tiroNode: 'Tecnica di tiro',
     tiroDesc: 'giocatori di campo migliorano più in fretta il loro tiro',
+    asistRol: 'Assistente', asistInforme: 'Rapporto della settimana', asistNodo: 'Taccuino del club', asistRama: 'Lettura dello spogliatoio',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -1629,6 +1765,7 @@ const FRAG = {
     tiroSpec: 'milieux centraux, les intérieurs et les meneurs améliorent plus vite leur tir',
     tiroRama: 'Longue distance', tiroNode: 'Technique de frappe',
     tiroDesc: 'joueurs de champ améliorent plus vite leur tir',
+    asistRol: 'Assistant', asistInforme: 'Rapport de la semaine', asistNodo: 'Carnet du club', asistRama: 'Lecture du vestiaire',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -1691,6 +1828,7 @@ const FRAG = {
     tiroSpec: 'Zentrale, innere und offensive Mittelfeldspieler verbessern ihren Schuss schneller',
     tiroRama: 'Lange Distanz', tiroNode: 'Schusstechnik',
     tiroDesc: 'Feldspieler verbessern ihren Schuss schneller',
+    asistRol: 'Assistent', asistInforme: 'Wochenbericht', asistNodo: 'Notizbuch des Klubs', asistRama: 'Lektüre der Kabine',
   },
 };
 
@@ -1908,6 +2046,14 @@ for (const lang of ['it', 'fr', 'de']) {
     [frag.tiroRama, 'la rama de larga distancia'], [frag.tiroNode, 'el nodo del método'],
     [frag.tiroDesc, 'la descripción del nodo'],
   ], 'entrenador-tiro');
+  /* F5.7: la ficha del asistente ejercita el rol, la superficie del
+     informe semanal en la pestaña Resumen —la plaza de consejo tiene su
+     sitio propio en la ficha—, la entrada del método y la entrada del
+     vestuario en el idioma de la pasada */
+  await enFicha('asistente', [
+    [frag.asistRol, 'el rol'], [frag.asistInforme, 'la superficie del informe'],
+    [frag.asistNodo, 'el nodo del método'], [frag.asistRama, 'la entrada del vestuario'],
+  ], 'asistente');
   /* scouting nacional / internacional / juvenil: característica, nombre y
      efecto de la especialidad en cada ficha contratada */
   await enFicha('oj_nacional', [

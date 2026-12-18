@@ -318,6 +318,52 @@
         ['cohesion', 'Especialista en cohesión grupal', 'psico_cohesion', 'Los que juegan poco no se desconectan del grupo: mantienen mejor la moral.'],
         ['presion', 'Especialista en presión competitiva', 'psico_presion', 'Las críticas y los errores propios hunden menos la moral individual.']
       ]),
+    /* F5.7 — el asistente del mánager, la última plaza del plan de empleados
+       y la más distinta de todas: NO produce efecto numérico sobre el motor
+       — es una plaza de CONSEJO (doc 07). Su consumidor es el generador de
+       consejos de league.js: un motor que lee hechos YA existentes (minutos,
+       contratos, moral, forma, economía, cantera, calendario y los contratos
+       del propio cuerpo técnico), los cruza y los ordena por relevancia sin
+       inventar datos ni ejecutar decisiones. Las seis especies nacen de las
+       cuatro parejas de especializaciones excluyentes del doc 07 cribadas
+       por la verdad del motor — la cuarta pareja (confidente del mánager /
+       coordinador institucional) queda fuera documentada: no existe dimensión
+       institucional que leer en el motor de hoy y el oficio del confidente
+       es el propio método troncal. Cada especie cubre la familia de
+       detectores de su superficie — jamás dos renombres del mismo aviso:
+         · gestor de vestuario — la lectura humana de la plantilla: la moral
+           hundida y el protagonismo perdido (la moral es verdad viva medida
+           de F5.6; el share de minutos es la gramática real de las cesiones);
+         · analista global — la lectura de los números de la plantilla:
+           profundidad por demarcación contra el sistema de juego y el cruce
+           minutos×importancia×contrato (el ejemplo literal del doc 07);
+         · consejero económico — el gasto salarial contra los ingresos
+           recurrentes en tendencia (memoria propia del asistente, ejemplo
+           literal del doc);
+         · especialista en relaciones humanas — las personas del propio
+           club más allá del vestuario: los contratos del cuerpo técnico,
+           decisión real del slice 14 que nadie superficia en mitad de
+           temporada (verdad investigada: solo el verano los resuelve en
+           pasivo);
+         · planificador de temporada — el calendario real leído por delante:
+           rivales exigentes concentrados cruzados con el desgaste de forma
+           (ejemplo literal del doc);
+         · gestor de crisis — la inferencia compuesta: la espiral de
+           resultados y moral que se alimentan (la espiral es real en el
+           motor — la moral solo vuelve ganando).
+       Las características del oficio, las cuatro reutilizadas por acepción
+       exacta: la observación de la lectura del vestuario (la del segundo y
+       el psicólogo), el análisis de los números del club (el del secretario),
+       la comunicación del consejo claro (la del psicólogo) y la
+       planificación de la temporada y los compromisos (la del financiero). */
+    asistente: rol('B', 'Asistente', 67, 'observacion,analisis,comunicacion,planificacion', [
+        ['gestor_vestuario', 'Gestor de vestuario', 'asist_vestuario', 'Detecta el malestar del vestuario y la pérdida de protagonismo antes de que estallen.'],
+        ['analista_global', 'Analista global', 'asist_plantilla', 'Cruza los números de la plantilla: profundidad por demarcación, minutos y contratos.'],
+        ['consejero_economico', 'Consejero económico', 'asist_economia', 'Vigila el pulso del gasto salarial frente a los ingresos recurrentes del club.'],
+        ['relaciones_humanas', 'Especialista en relaciones humanas', 'asist_relaciones', 'Lleva al día los contratos del propio cuerpo técnico y avisa antes de que el verano decida solo.'],
+        ['planificador', 'Planificador de temporada', 'asist_planificacion', 'Lee el calendario por delante: las semanas que concentran partidos exigentes con la plantilla desgastada.'],
+        ['gestor_crisis', 'Gestor de crisis', 'asist_crisis', 'Detecta la espiral de resultados y moral antes de que la crisis se declare.']
+      ]),
     analista: rol('B', 'Analista táctico', 68, 'analisis_partidos,debilidades,interpretacion,informes', [
         ['rivales', 'Analista de rivales', 'debilidades_rival', 'Descubre debilidades del adversario: el informe del próximo rival es más fiable.']
         /* propio/estrategico fuera esta hornada (documentado en EMPLEADOS-PLAN §F3):
@@ -567,6 +613,14 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
      en F1.2 y un rol que nace en era árbol no tiene activos legados que
      compensar. */
   ROLES.psicologo.open = 1;
+
+  /* Hornada F5.7 (2026-12-18): el asistente del mánager pasa a ser
+     CONTRATABLE como la última plaza del plan de empleados — la primera de
+     CONSEJO, sin efecto numérico sobre el motor. Nace vacante en las
+     partidas viejas — el puesto no existía y nadie lo ocupaba: alta honesta
+     sin migración. Cursos: ninguno — el sistema de cursos murió en F1.2 y
+     un rol que nace en era árbol no tiene activos legados que compensar. */
+  ROLES.asistente.open = 1;
 
   /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
   function rol(dept, name, retire, attrsCsv, specTuples) {

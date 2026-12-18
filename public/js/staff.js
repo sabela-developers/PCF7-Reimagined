@@ -132,7 +132,7 @@
      apuesta de futuro); élite de nivel 10 ≈ 4× el ancla (casi nadie puede
      mantenerlo mucho tiempo — decisión real, como pide el prompt). */
   const SALARY4 = { secretario: 48, segundo: 42, medico: 45, financiero: 52, ojeador: 35, preparador: 38, director: 60, instalaciones: 28, cantera: 30,
-    porteros: 32, entrenador_pase: 32, entrenador_entradas: 32, entrenador_remate: 32, entrenador_regate: 32, entrenador_tiro: 32, psicologo: 32, analista: 34, coord_inferiores: 26, entrenador_juvenil: 28,
+    porteros: 32, entrenador_pase: 32, entrenador_entradas: 32, entrenador_remate: 32, entrenador_regate: 32, entrenador_tiro: 32, psicologo: 32, asistente: 32, analista: 34, coord_inferiores: 26, entrenador_juvenil: 28,
     fisioterapeuta: 30, rehabilitador: 28, oj_nacional: 30, oj_internacional: 34, oj_juvenil: 28 };
   function salaryOf(emp) {
     const anchor = SALARY4[emp.role] || 40;
@@ -304,11 +304,28 @@
   }
   /* Exclusividad por grados (doc 04): adquirir un nodo de un grupo excluye
      a sus rivales del mismo grupo; los fundamentos compartidos siguen
-     abiertos (en F1 no hay nodos excluyentes — la maquinaria queda lista). */
+     abiertos. La maquinaria nació lista en F1 y estrena su primer uso real
+     en F5.7 con las parejas excluyentes del asistente. */
   function isExcluded(emp, node) {
     if (!node.exclusiveGroup) return false;
     if (knowsNode(emp, node.id)) return false;
-    return (emp.exclusiveChoices || []).indexOf(node.exclusiveGroup) >= 0;
+    if ((emp.exclusiveChoices || []).indexOf(node.exclusiveGroup) < 0) return false;
+    /* F5.7 — semántica fijada con el primer uso real de la gramática (las
+       parejas excluyentes del asistente): la exclusividad es CONTRA LA RAMA
+       RIVAL, nunca contra la propia trayectoria. Si el compromiso del grupo
+       nació en la misma rama que este nodo — algún nodo conocido del grupo
+       vive en ella — la cadena propia sigue abierta: sin esta exención el
+       propio avanzado se autoexcluiría en el momento de completar el
+       intermedio que compromete el grupo, y la maestría sería inalcanzable
+       por construcción. La gramática no tenía uso vivo antes de F5.7
+       (ningún nodo real la declaraba), así que exclusiveChoices está vacío
+       en todas las partidas reales y la semántica se fija sin migración. */
+    const T = window.STAFFTREE;
+    const compromisoEnRama = (emp.knowledge || []).some(nid => {
+      const kn = T && T.nodes[nid];
+      return kn && kn.exclusiveGroup === node.exclusiveGroup && kn.branch === node.branch;
+    });
+    return !compromisoEnRama;
   }
   /* acquired|available|blocked|excluded|in-progress|legacy|unknown */
   function stateOf(emp, nodeId) {

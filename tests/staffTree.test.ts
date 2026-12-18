@@ -2408,3 +2408,197 @@ describe('F5.6 — el psicólogo deportivo, la primera plaza de la moral y el ve
     expect(window.STAFF.canStart(emp, 'legacy.psicologo.presion')).not.toBeNull();
   });
 });
+
+describe('F5.7 — el asistente del mánager, la última plaza y la primera de consejo', () => {
+  it('alta honesta: rol open fuera del núcleo, vacante en saves viejos y candidatos que nacen con el ancla de su especie', () => {
+    const def = window.STAFFDEF.ROLES.asistente;
+    expect(def).toBeTruthy();
+    expect(def.open).toBe(1);
+    expect(def.dept).toBe('B');
+    expect(def.attrs).toEqual(['observacion', 'analisis', 'comunicacion', 'planificacion']);
+    expect(Object.keys(def.specs)).toEqual([
+      'gestor_vestuario', 'analista_global', 'consejero_economico',
+      'relaciones_humanas', 'planificador', 'gestor_crisis',
+    ]);
+    // fuera del núcleo estructural: no nace ocupado en el arranque ni en un
+    // save viejo — el puesto no existía y el alta honesta es la bolsa
+    expect(window.STAFFDEF.GAME_ROLES).not.toContain('asistente');
+    const S: any = {};
+    window.STAFF.migrateOrInit(S, 80);
+    expect(S.staff2.asistente).toBeUndefined();
+    const market = window.STAFF.genMarket('asistente');
+    expect(market).toHaveLength(3);
+    for (const emp of market) {
+      expect(Object.keys(def.specs)).toContain(emp.spec);
+      expect(emp.knowledge).toEqual([`legacy.asistente.${emp.spec}`]);
+      expect(emp.salary).toBeGreaterThan(0);
+    }
+  });
+
+  it('estructura: siete ramas propias — troncal de método en cadena de cuatro y seis especializaciones en tres parejas', () => {
+    const T = window.STAFFTREE;
+    expect(T.roles.asistente.branches).toEqual([
+      'asist.metodo', 'asist.vestuario', 'asist.plantilla', 'asist.economia',
+      'asist.relaciones', 'asist.planificacion', 'asist.crisis',
+    ]);
+    for (const bid of T.roles.asistente.branches) {
+      expect(T.branches[bid].roles).toEqual(['asistente']);
+    }
+    expect(T.branches['asist.metodo'].nodes).toEqual([
+      'asist.metodo.cuaderno', 'asist.metodo.cruces', 'asist.metodo.informe', 'asist.metodo.gabinete',
+    ]);
+    expect(window.STAFF.nodesForRole('asistente')).toHaveLength(22);
+
+    const metodo = T.branches['asist.metodo'].nodes.map((nid: string) => T.nodes[nid]);
+    expect(metodo.map((n: any) => n.tier)).toEqual(['fundamentos', 'intermedio', 'avanzado', 'experto']);
+    expect(metodo.map((n: any) => n.cost)).toEqual([12, 22, 40, 80]);
+    expect(metodo.map((n: any) => n.durationWeeks)).toEqual([6, 12, 20, 34]);
+    expect(metodo.map((n: any) => n.effects[0].magnitude)).toEqual([0.5, 0.7, 0.85, 0.92]);
+    // la dirección del gabinete exige la cadena completa y una de las seis
+    // especializaciones terminadas — la doble condición de los troncales
+    expect(T.nodes['asist.metodo.gabinete'].requires.all).toEqual(['asist.metodo.informe']);
+    expect(T.nodes['asist.metodo.gabinete'].requires.any).toEqual([
+      'asist.vestuario.gestion', 'asist.plantilla.diseno', 'asist.economia.vigilancia',
+      'asist.relaciones.consejo', 'asist.planificacion.plan', 'asist.crisis.gestion',
+    ]);
+
+    for (const bid of ['asist.vestuario', 'asist.plantilla', 'asist.economia', 'asist.relaciones', 'asist.planificacion', 'asist.crisis']) {
+      const cadena = T.branches[bid].nodes.map((nid: string) => T.nodes[nid]);
+      expect(cadena, bid).toHaveLength(3);
+      expect(cadena.map((n: any) => n.tier)).toEqual(['fundamentos', 'intermedio', 'avanzado']);
+      expect(cadena.map((n: any) => n.cost)).toEqual([12, 22, 40]);
+      expect(cadena.map((n: any) => n.durationWeeks)).toEqual([6, 12, 20]);
+      expect(cadena.map((n: any) => n.effects[0].magnitude)).toEqual([0.5, 0.7, 0.85]);
+      expect(cadena[0].requires.all).toEqual([]);
+      expect(cadena[1].requires.all).toEqual([cadena[0].id]);
+      expect(cadena[2].requires.all).toEqual([cadena[1].id]);
+    }
+  });
+
+  it('efectos: siete claves distintas por familia de detectores, mismo consumidor adviceScan y anclas sin fusión', () => {
+    const T = window.STAFFTREE;
+    const esperado: Record<string, [string, string, string]> = {
+      asist_metodo: ['comunicacion', 'asist.metodo', 'asist-metodo'],
+      asist_vestuario: ['observacion', 'asist.vestuario', 'asist-vestuario'],
+      asist_plantilla: ['analisis', 'asist.plantilla', 'asist-plantilla'],
+      asist_economia: ['analisis', 'asist.economia', 'asist-economia'],
+      asist_relaciones: ['comunicacion', 'asist.relaciones', 'asist-relaciones'],
+      asist_planificacion: ['planificacion', 'asist.planificacion', 'asist-planificacion'],
+      asist_crisis: ['observacion', 'asist.crisis', 'asist-crisis'],
+    };
+    for (const [fx, [attr, branch, cap]] of Object.entries(esperado)) {
+      expect(T.FX_ATTR[fx], fx).toBe(attr);
+      expect(T.CONSUMER_OF_FX[fx], fx).toBe('adviceScan');
+      expect(T.CAPGROUP_OF_FX[fx], fx).toBe(cap);
+      for (const nid of T.branches[branch].nodes) {
+        const n = T.nodes[nid];
+        expect(n.effects, nid).toHaveLength(1);
+        expect(n.effects[0].key, nid).toBe(fx);
+        expect(n.effects[0].consumer, nid).toBe('adviceScan');
+        expect(n.effects[0].capGroup, nid).toBe(cap);
+        expect(n.effects[0].scaling, nid).toBe('quality');
+        expect(n.effects[0].scalingAttr, nid).toBe(attr);
+      }
+    }
+    // las seis especies no son renombres: cada ancla alimenta la clave de su
+    // familia de detectores escalando sobre la característica de su oficio
+    const anclas: Record<string, [string, string]> = {
+      gestor_vestuario: ['asist_vestuario', 'observacion'],
+      analista_global: ['asist_plantilla', 'analisis'],
+      consejero_economico: ['asist_economia', 'analisis'],
+      relaciones_humanas: ['asist_relaciones', 'comunicacion'],
+      planificador: ['asist_planificacion', 'planificacion'],
+      gestor_crisis: ['asist_crisis', 'observacion'],
+    };
+    for (const [spec, [fx, attr]] of Object.entries(anclas)) {
+      const id = `legacy.asistente.${spec}`;
+      expect(T.legacyMap[`asistente.${spec}`], spec).toBe(id);
+      const n = T.nodes[id];
+      expect(n.legacy).toBe(true);
+      expect(n.effects[0].key).toBe(fx);
+      expect(n.effects[0].magnitude).toBe(1);
+      expect(n.effects[0].scaling).toBe('legacyAttr');
+      expect(n.effects[0].scalingAttr).toBe(attr);
+      expect(T.nodeMigrations[id], `${id} no es una fusión`).toBeUndefined();
+    }
+    // la misma clave compone por máximo: la profundidad no se suma consigo misma
+    const emp: any = {
+      attrs: { observacion: { v: 80, pot: 90, ease: 1 } },
+      univ: { experiencia: 80 },
+      knowledge: ['asist.vestuario.lectura', 'asist.vestuario.pulsos'],
+    };
+    const fx = window.STAFF.effectsOf({ asistente: emp });
+    const scale = Math.min(1, 0.45 + 0.4 * 0.8 + 0.15 * 0.8);
+    expect(fx.asist_vestuario).toBeCloseTo(Math.round(0.7 * scale * 100) / 100, 10);
+    const traza = window.STAFF.effectsTrace({ asistente: emp }).asist_vestuario;
+    expect(traza).toHaveLength(2);
+    expect(fx.asist_vestuario).toBeLessThan(traza[0].contribution + traza[1].contribution);
+  });
+
+  it('exclusividad end-to-end: completar el intermedio compromete el grupo, excluye al rival y respeta la propia rama y los fundamentos', () => {
+    const T = window.STAFFTREE;
+    // la gramática vive exactamente en los nodos del compromiso (intermedio)
+    // y la maestría (avanzado) de las seis especializaciones, en tres parejas
+    const parejas: Record<string, [string, string]> = {
+      'asist-g1': ['asist.vestuario', 'asist.plantilla'],
+      'asist-g2': ['asist.economia', 'asist.relaciones'],
+      'asist-g3': ['asist.planificacion', 'asist.crisis'],
+    };
+    for (const [grupo, [ramaA, ramaB]] of Object.entries(parejas)) {
+      for (const rama of [ramaA, ramaB]) {
+        const [fund, inter, avanz] = T.branches[rama].nodes.map((nid: string) => T.nodes[nid]);
+        // el builder normaliza la ausencia a null: el fundamentos nunca
+        // lleva grupo — la exclusividad muerde en el compromiso, no antes
+        expect(fund.exclusiveGroup, fund.id).toBeFalsy();
+        expect(inter.exclusiveGroup, inter.id).toBe(grupo);
+        expect(inter.exclusiveScope, inter.id).toBe('especializacion');
+        expect(avanz.exclusiveGroup, avanz.id).toBe(grupo);
+        expect(avanz.exclusiveScope, avanz.id).toBe('especializacion');
+      }
+    }
+    // el recorrido honesto: fundamentos de ambas ramas abiertos siempre
+    const emp: any = { attrs: {}, knowledge: ['asist.vestuario.lectura', 'asist.plantilla.fondos'], exclusiveChoices: [] };
+    expect(window.STAFF.stateOf(emp, 'asist.vestuario.pulsos')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'asist.plantilla.minutos')).toBe('available');
+    // completar el intermedio del vestuario compromete asist-g1 — por la vía
+    // real de researchAdvance: la última semana de la investigación escribe
+    // el grupo en exclusiveChoices del profesional
+    emp.research = { nodeId: 'asist.vestuario.pulsos', leftWeeks: 1, totalWeeks: 12, paid: 0 };
+    window.STAFF.researchAdvance(emp, 5);
+    expect(emp.exclusiveChoices).toEqual(['asist-g1']);
+    expect(emp.knowledge).toContain('asist.vestuario.pulsos');
+    // la rama rival queda excluida en su compromiso y su maestría…
+    expect(window.STAFF.stateOf(emp, 'asist.plantilla.minutos')).toBe('excluded');
+    expect(window.STAFF.stateOf(emp, 'asist.plantilla.diseno')).toBe('excluded');
+    // …pero los fundamentos rivales siguen abiertos (doc 04)…
+    expect(window.STAFF.stateOf(emp, 'asist.plantilla.fondos')).toBe('acquired');
+    const emp2: any = { attrs: {}, knowledge: ['asist.vestuario.lectura', 'asist.vestuario.pulsos'], exclusiveChoices: ['asist-g1'] };
+    expect(window.STAFF.stateOf(emp2, 'asist.plantilla.fondos')).toBe('available');
+    // …y la propia cadena NO se autoexcluye: el avanzado de la rama del
+    // compromiso sigue abierto — la semántica de rama propia de F5.7
+    expect(window.STAFF.stateOf(emp2, 'asist.vestuario.gestion')).toBe('available');
+    // las otras parejas no se ven afectadas: cada grupo vive su elección
+    expect(window.STAFF.stateOf(emp2, 'asist.economia.masa')).not.toBe('excluded');
+    expect(window.STAFF.stateOf(emp2, 'asist.crisis.espiral')).not.toBe('excluded');
+  });
+
+  it('motor: la cadena se investiga en orden, la dirección del gabinete exige especialización y los compat no se investigan', () => {
+    const emp: any = { attrs: {}, knowledge: [] };
+    expect(window.STAFF.stateOf(emp, 'asist.metodo.cuaderno')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'asist.metodo.cruces')).toBe('blocked');
+    expect(window.STAFF.stateOf(emp, 'asist.vestuario.lectura')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'asist.vestuario.pulsos')).toBe('blocked');
+    emp.knowledge = ['asist.metodo.cuaderno'];
+    expect(window.STAFF.stateOf(emp, 'asist.metodo.cruces')).toBe('available');
+    expect(window.STAFF.stateOf(emp, 'asist.metodo.informe')).toBe('blocked');
+    emp.knowledge.push('asist.metodo.cruces', 'asist.metodo.informe');
+    // all cumplido pero any no: el gabinete no se abre sin una especialización
+    expect(window.STAFF.stateOf(emp, 'asist.metodo.gabinete')).toBe('blocked');
+    emp.knowledge.push('asist.crisis.gestion');
+    expect(window.STAFF.stateOf(emp, 'asist.metodo.gabinete')).toBe('available');
+    // los compat del oficio nunca se ofrecen para investigar
+    expect(window.STAFF.canStart(emp, 'legacy.asistente.gestor_vestuario')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.asistente.analista_global')).not.toBeNull();
+    expect(window.STAFF.canStart(emp, 'legacy.asistente.gestor_crisis')).not.toBeNull();
+  });
+});

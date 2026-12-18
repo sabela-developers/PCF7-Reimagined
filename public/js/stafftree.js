@@ -116,6 +116,14 @@
        por observar la grieta de cada jugador */
     psico_metodo: 'comunicacion', psico_resiliencia: 'motivacion',
     psico_cohesion: 'empatia', psico_presion: 'observacion',
+    /* F5.7 — la familia del asistente: la profundidad de consejo en cada
+       familia de detectores y en el método transversal. Sus fx no tocan
+       NINGÚN número del motor — alimentan la cobertura, la antelación y
+       la finura del generador de consejos (adviceScan) */
+    asist_metodo: 'comunicacion', asist_vestuario: 'observacion',
+    asist_plantilla: 'analisis', asist_economia: 'analisis',
+    asist_relaciones: 'comunicacion', asist_planificacion: 'planificacion',
+    asist_crisis: 'observacion',
     /* F3.6 — la familia del asesor del segundo entrenador: la profundidad
        investigada en cada área del catálogo táctico y en la inteligencia
        táctica transversal. Su consumidor es la derivación documentada del
@@ -197,6 +205,16 @@
        partidos son la unidad de tiempo del motor */
     psico_metodo: 'afterMatch', psico_resiliencia: 'afterMatch',
     psico_cohesion: 'afterMatch', psico_presion: 'afterMatch',
+    /* F5.7 — el consumidor directo del asistente es adviceScan: el
+       generador de consejos que corre al pasar la jornada de liga, lee
+       hechos existentes (minutos, contratos, moral, forma, economía,
+       cantera, calendario, contratos del propio cuerpo técnico) y los
+       publica ordenados por relevancia sin inventar datos ni decidir
+       por el mánager */
+    asist_metodo: 'adviceScan', asist_vestuario: 'adviceScan',
+    asist_plantilla: 'adviceScan', asist_economia: 'adviceScan',
+    asist_relaciones: 'adviceScan', asist_planificacion: 'adviceScan',
+    asist_crisis: 'adviceScan',
     fisio_rapida: 'scopedRecovery', fisio_muscular: 'scopedRecovery',
     fisio_articular: 'scopedRecovery', fisio_avanzada: 'scopedRecovery',
     graves_menores: 'scopedRecovery', articular_plus: 'scopedRecovery',
@@ -253,7 +271,13 @@
        vive en afterMatch (el reparto por resultado, la nota de prensa y
        la desconexión del no titular) — la moral misma alimenta
        userStrength y el score() de la alineación automática */
-    'afterMatch'];
+    'afterMatch',
+    /* F5.7 — el consumidor del asistente: el generador de consejos de
+       league.js. Es el primer consumidor de la línea que no altera un
+       solo número del motor: su efecto medible es la cobertura, la
+       antelación y la finura de la lectura de hechos, publicada en el
+       panel de noticias con memoria de deduplicación */
+    'adviceScan'];
 
   /* Grupos de cap conocidos. La regla anti-exploit vigente: mismo fx key no
      se apila — manda el máximo; la combinación ENTRE claves la hace el
@@ -283,7 +307,15 @@
        copa ante la crítica individual) y ninguna comparte techo con las
        demás — son trabajos distintos sobre términos distintos, como las
        familias del preparador en F3.7 */
-    'psico-recuperacion', 'psico-resiliencia', 'psico-cohesion', 'psico-presion'];
+    'psico-recuperacion', 'psico-resiliencia', 'psico-cohesion', 'psico-presion',
+    /* F5.7 — las familias del asistente: cada clave gobierna los
+       umbrales de su propia familia de detectores en adviceScan y
+       ninguna comparte techo con las demás — leer el vestuario, cruzar
+       la plantilla, vigilar la economía, llevar los contratos del
+       cuerpo técnico, planificar el calendario, detectar la crisis y
+       cruzar la cantera son lecturas distintas sobre hechos distintos */
+    'asist-metodo', 'asist-vestuario', 'asist-plantilla', 'asist-economia',
+    'asist-relaciones', 'asist-planificacion', 'asist-crisis'];
   const CAPGROUP_OF_FX = {
     fichajes_mas_baratos: 'fichajes-precio', mejores_condiciones: 'fichajes-precio',
     condiciones_renovacion: 'renovaciones-sueldo',
@@ -350,6 +382,15 @@
        integración es del no titular y la copa es de la crítica) */
     psico_metodo: 'psico-recuperacion', psico_resiliencia: 'psico-resiliencia',
     psico_cohesion: 'psico-cohesion', psico_presion: 'psico-presion',
+    /* F5.7 — cada clave del asistente cuelga de la familia de sus propios
+       detectores: no comparten techo porque no comparten hechos — la
+       moral hundida no es la profundidad ni la masa salarial es el
+       calendario. El techo de cada lectura es el propio fx (0-1), que el
+       consumidor traduce a umbrales documentados en league.js */
+    asist_metodo: 'asist-metodo', asist_vestuario: 'asist-vestuario',
+    asist_plantilla: 'asist-plantilla', asist_economia: 'asist-economia',
+    asist_relaciones: 'asist-relaciones', asist_planificacion: 'asist-planificacion',
+    asist_crisis: 'asist-crisis',
     fisio_rapida: 'recuperacion', fisio_muscular: 'recuperacion',
     fisio_articular: 'recuperacion', fisio_avanzada: 'recuperacion',
     graves_menores: 'recuperacion', articular_plus: 'recuperacion',
@@ -2525,6 +2566,233 @@
         cost: 40, durationWeeks: 20, affinityAttr: 'observacion',
         requires: { all: ['psico.presion.externa'], any: [] },
         effects: [{ key: 'psico_presion', magnitude: 0.85, scaling: 'quality', scalingAttr: 'observacion' }] }
+    ]
+  });
+
+  /* ---------- F5.7 — el árbol real del asistente ----------
+     La última plaza del plan y la más distinta de todas: el asistente NO
+     produce efecto numérico sobre el motor — es una plaza de CONSEJO
+     (doc 07). La verdad del motor investigada antes de escribir una
+     línea:
+       · LOS HECHOS CRUZABLES EXISTEN Y SON RICOS — el share de minutos
+         por jugador (playerMinutes, la misma gramática de las cesiones),
+         contractEnd y contractTargetYear (la gramática de renovaciones),
+         la moral individual (verdad viva medida de F5.6), la forma, las
+         bajas, la masa salarial semanal (weeklyWages) contra los ingresos
+         recurrentes (tv + commercialRound), la cantera viva con su
+         potencial y demarcación, el calendario real (EVENTS ordenados con
+         su rival) y los contractYears del propio cuerpo técnico con su
+         renovación manual del slice 14 — verdad investigada: en mitad de
+         temporada NADIE superficia esas decisiones, el verano las
+         resuelve en pasivo.
+       · LO QUE YA ESTÁ CUBIERTO Y NO SE DUPLICA — el secretario siembra
+         en pretemporada el recuento de jugadores que entran en último año
+         (hecho pasivo de verano, no el cruce minutos×importancia×contrato
+         en mitad de temporada), las noticias de investigación ya narran
+         inicios/pausas/completados, el asesor del segundo es territorio
+         táctico (seedTacPro) y el psicólogo trabaja la moral como efecto
+         — el asistente la LEE como hecho, no la mueve.
+       · LAS TRES REGLAS DEL DOC 07 cableadas en el consumidor: no duplicar
+         (cada detector lee un cruce que nadie superficia), no ejecutar
+         decisiones (el consejo informa, jamás actúa) y diferenciar
+         hechos/inferencias/advertencias (el tipo va impreso en el propio
+         texto con memoria de deduplicación por situación — la misma
+         situación no se repite; si empeora materialmente, se vuelve a
+         avisar).
+       · FUERA por falta de hechos, documentado: la cuarta pareja del doc
+         (confidente del mánager / coordinador institucional) — no existe
+         dimensión institucional que leer en el motor (ni federación, ni
+         afición con consecuencias, reputación pública o expectativas de
+         directiva como mecánica viva); el oficio del confidente es el
+         propio método troncal (consejo breve, contextual y oportuno). Las
+         jerarquías, los conflictos personales y la memoria de
+         contradicciones del mánager tampoco existen como dimensiones —
+         el día que el motor las tenga, las ramas tienen sitio.
+     Las parejas excluyentes del doc 07 son el primer uso real de la
+     gramática exclusiveGroup/exclusiveScope nacida en F1 (la semántica de
+     rama propia se fija en staff.js — la exclusividad es contra la rama
+     rival, jamás contra la propia trayectoria). Siguiendo el doc 04, los
+     FUNDAMENTOS de ambas ramas rivales quedan abiertos siempre: la
+     exclusividad muerde en el intermedio — el nodo del compromiso — y
+     protege la maestría. Las tres parejas con superficie real:
+       · asist-g1: gestor de vestuario ↔ analista global — la lectura
+         humana de la plantilla contra la lectura de sus números.
+       · asist-g2: consejero económico ↔ especialista en relaciones
+         humanas — la vigilancia del dinero contra el cuidado de las
+         personas del propio club (los contratos del cuerpo técnico).
+       · asist-g3: planificador de temporada ↔ gestor de crisis — la
+         lectura del calendario por delante contra la detección de la
+         espiral en caliente.
+     Las ramas:
+       · método — el oficio transversal: cuaderno, cruces de departamentos,
+         informe semanal y la dirección del gabinete (doble condición:
+         cadena completa + una especialización terminada). Gobierna el
+         cruce cantera×plantilla y el número de avisos que el consejo
+         ordena por semana.
+       · vestuario — la moral hundida y el protagonismo perdido.
+       · plantilla — la profundidad por demarcación y el cruce
+         minutos×importancia×contrato (el ejemplo literal del doc 07).
+       · economía — la masa salarial contra los ingresos recurrentes en
+         tendencia (ejemplo literal del doc).
+       · relaciones — los contratos del cuerpo técnico antes de que el
+         verano decida solo.
+       · planificación — el calendario exigente leído por delante
+         (ejemplo literal del doc).
+       · crisis — la espiral de resultados y moral que se alimentan. */
+  defBranch({
+    id: 'asist.metodo', role: 'asistente', name: 'Método de consejo',
+    nodes: [
+      { id: 'asist.metodo.cuaderno', name: 'Cuaderno del club', tier: 'fundamentos',
+        desc: 'El oficio empieza por apuntarlo todo: el consejo semanal cruza la cantera con la plantilla y el mánager recibe hasta dos avisos ordenados por relevancia.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'comunicacion',
+        effects: [{ key: 'asist_metodo', magnitude: 0.5, scaling: 'quality', scalingAttr: 'comunicacion' }] },
+      { id: 'asist.metodo.cruces', name: 'Cruces de departamentos', tier: 'intermedio',
+        desc: 'La información de plantilla, economía, cantera y cuerpo técnico se cruza en un solo informe: la lectura de la cantera gana finura.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'comunicacion',
+        requires: { all: ['asist.metodo.cuaderno'], any: [] },
+        effects: [{ key: 'asist_metodo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'comunicacion' }] },
+      { id: 'asist.metodo.informe', name: 'Informe semanal del club', tier: 'avanzado',
+        desc: 'El informe del club se convierte en costumbre: el mánager recibe hasta tres avisos por semana y la cantera se lee con la máxima antelación.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'comunicacion',
+        requires: { all: ['asist.metodo.cruces'], any: [] },
+        effects: [{ key: 'asist_metodo', magnitude: 0.85, scaling: 'quality', scalingAttr: 'comunicacion' }] },
+      { id: 'asist.metodo.gabinete', name: 'Dirección del gabinete', tier: 'experto',
+        desc: 'El gabinete del mánager rinde como una dirección propia: la inteligencia del club roza su techo y nada relevante se queda fuera.',
+        cost: 80, durationWeeks: 34, affinityAttr: 'comunicacion',
+        requires: { all: ['asist.metodo.informe'], any: ['asist.vestuario.gestion', 'asist.plantilla.diseno', 'asist.economia.vigilancia', 'asist.relaciones.consejo', 'asist.planificacion.plan', 'asist.crisis.gestion'] },
+        effects: [{ key: 'asist_metodo', magnitude: 0.92, scaling: 'quality', scalingAttr: 'comunicacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'asist.vestuario', role: 'asistente', name: 'Gestión del vestuario',
+    nodes: [
+      { id: 'asist.vestuario.lectura', name: 'Lectura del vestuario', tier: 'fundamentos',
+        desc: 'El vestuario se lee cada semana: la moral hundida de la plantilla y la desconexión de los importantes llegan al informe del mánager.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'observacion',
+        effects: [{ key: 'asist_vestuario', magnitude: 0.5, scaling: 'quality', scalingAttr: 'observacion' }] },
+      { id: 'asist.vestuario.pulsos', name: 'Pulsos del grupo', tier: 'intermedio',
+        desc: 'El grupo se mide en pulso y no en ruido: la pérdida de protagonismo se detecta semanas antes y la moral se lee con más finura. Compromete la vía del vestuario frente al análisis global.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'observacion',
+        requires: { all: ['asist.vestuario.lectura'], any: [] },
+        exclusiveGroup: 'asist-g1', exclusiveScope: 'especializacion',
+        effects: [{ key: 'asist_vestuario', magnitude: 0.7, scaling: 'quality', scalingAttr: 'observacion' }] },
+      { id: 'asist.vestuario.gestion', name: 'Gestión del vestuario', tier: 'avanzado',
+        desc: 'El vestuario deja de tener rincones oscuros: el malestar y la desconexión llegan al mánager en cuanto asoman, con la máxima antelación.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'observacion',
+        requires: { all: ['asist.vestuario.pulsos'], any: [] },
+        exclusiveGroup: 'asist-g1', exclusiveScope: 'especializacion',
+        effects: [{ key: 'asist_vestuario', magnitude: 0.85, scaling: 'quality', scalingAttr: 'observacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'asist.plantilla', role: 'asistente', name: 'Análisis global de la plantilla',
+    nodes: [
+      { id: 'asist.plantilla.fondos', name: 'Fondos de plantilla', tier: 'fundamentos',
+        desc: 'La plantilla se mide contra el sistema de juego: las demarcaciones que no pueden completar el once con sanos saltan al informe.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'analisis',
+        effects: [{ key: 'asist_plantilla', magnitude: 0.5, scaling: 'quality', scalingAttr: 'analisis' }] },
+      { id: 'asist.plantilla.minutos', name: 'Mapa de minutos', tier: 'intermedio',
+        desc: 'Los minutos se cruzan con los contratos: los importantes que apenas juegan con la renovación cerca llegan al mánager con antelación. Compromete la vía del análisis global frente a la gestión del vestuario.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'analisis',
+        requires: { all: ['asist.plantilla.fondos'], any: [] },
+        exclusiveGroup: 'asist-g1', exclusiveScope: 'especializacion',
+        effects: [{ key: 'asist_plantilla', magnitude: 0.7, scaling: 'quality', scalingAttr: 'analisis' }] },
+      { id: 'asist.plantilla.diseno', name: 'Diseño de plantilla', tier: 'avanzado',
+        desc: 'La lectura de la plantilla roza su techo: ninguna demarcación se queda sin recambio ni ningún contrato se cruza con la grada sin que el mánager lo sepa a tiempo.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'analisis',
+        requires: { all: ['asist.plantilla.minutos'], any: [] },
+        exclusiveGroup: 'asist-g1', exclusiveScope: 'especializacion',
+        effects: [{ key: 'asist_plantilla', magnitude: 0.85, scaling: 'quality', scalingAttr: 'analisis' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'asist.economia', role: 'asistente', name: 'Consejo económico',
+    nodes: [
+      { id: 'asist.economia.cuentas', name: 'Cuentas del club', tier: 'fundamentos',
+        desc: 'El gasto salarial se vigila contra los ingresos recurrentes del club: cuando la brecha de crecimiento se abre, llega al informe.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'analisis',
+        effects: [{ key: 'asist_economia', magnitude: 0.5, scaling: 'quality', scalingAttr: 'analisis' }] },
+      { id: 'asist.economia.masa', name: 'Masa salarial', tier: 'intermedio',
+        desc: 'La masa salarial se sigue semana a semana: la brecha contra los ingresos recurrentes se detecta con márgenes de crecimiento menores. Compromete la vía económica frente a las relaciones humanas.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'analisis',
+        requires: { all: ['asist.economia.cuentas'], any: [] },
+        exclusiveGroup: 'asist-g2', exclusiveScope: 'especializacion',
+        effects: [{ key: 'asist_economia', magnitude: 0.7, scaling: 'quality', scalingAttr: 'analisis' }] },
+      { id: 'asist.economia.vigilancia', name: 'Vigilancia presupuestaria', tier: 'avanzado',
+        desc: 'La vigilancia económica roza su techo: cualquier desajuste entre salarios e ingresos llega al mánager en cuanto empieza a abrirse.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'analisis',
+        requires: { all: ['asist.economia.masa'], any: [] },
+        exclusiveGroup: 'asist-g2', exclusiveScope: 'especializacion',
+        effects: [{ key: 'asist_economia', magnitude: 0.85, scaling: 'quality', scalingAttr: 'analisis' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'asist.relaciones', role: 'asistente', name: 'Relaciones humanas',
+    nodes: [
+      { id: 'asist.relaciones.contratos', name: 'Contratos del cuerpo técnico', tier: 'fundamentos',
+        desc: 'Los contratos de los propios empleados entran en la agenda: el que termina esta temporada sin decisión tomada llega al informe antes de que el verano decida solo.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'comunicacion',
+        effects: [{ key: 'asist_relaciones', magnitude: 0.5, scaling: 'quality', scalingAttr: 'comunicacion' }] },
+      { id: 'asist.relaciones.personas', name: 'Gestión de personas', tier: 'intermedio',
+        desc: 'Las personas del club se llevan al día: las renovaciones pendientes del cuerpo técnico se avisan con una temporada de antelación. Compromete la vía de las relaciones humanas frente al consejo económico.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'comunicacion',
+        requires: { all: ['asist.relaciones.contratos'], any: [] },
+        exclusiveGroup: 'asist-g2', exclusiveScope: 'especializacion',
+        effects: [{ key: 'asist_relaciones', magnitude: 0.7, scaling: 'quality', scalingAttr: 'comunicacion' }] },
+      { id: 'asist.relaciones.consejo', name: 'Consejo de personas', tier: 'avanzado',
+        desc: 'El cuidado de las personas del club roza su techo: ningún contrato del cuerpo técnico se acerca a su fin sin aviso temprano.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'comunicacion',
+        requires: { all: ['asist.relaciones.personas'], any: [] },
+        exclusiveGroup: 'asist-g2', exclusiveScope: 'especializacion',
+        effects: [{ key: 'asist_relaciones', magnitude: 0.85, scaling: 'quality', scalingAttr: 'comunicacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'asist.planificacion', role: 'asistente', name: 'Planificación de temporada',
+    nodes: [
+      { id: 'asist.planificacion.calendario', name: 'Lectura del calendario', tier: 'fundamentos',
+        desc: 'El calendario se lee por delante: las semanas que concentran partidos exigentes contra rivales fuertes llegan al informe antes de que aprieten.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'planificacion',
+        effects: [{ key: 'asist_planificacion', magnitude: 0.5, scaling: 'quality', scalingAttr: 'planificacion' }] },
+      { id: 'asist.planificacion.cargas', name: 'Cargas y prioridades', tier: 'intermedio',
+        desc: 'La exigencia se mide con más finura: los tramos comprometidos del calendario se detectan antes y el consejo de rotaciones llega a tiempo. Compromete la vía de la planificación frente a la gestión de crisis.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'planificacion',
+        requires: { all: ['asist.planificacion.calendario'], any: [] },
+        exclusiveGroup: 'asist-g3', exclusiveScope: 'especializacion',
+        effects: [{ key: 'asist_planificacion', magnitude: 0.7, scaling: 'quality', scalingAttr: 'planificacion' }] },
+      { id: 'asist.planificacion.plan', name: 'Plan de temporada', tier: 'avanzado',
+        desc: 'La temporada se planifica como una hoja de ruta viva: ningún tramo exigente pilla al club desprevenido.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'planificacion',
+        requires: { all: ['asist.planificacion.cargas'], any: [] },
+        exclusiveGroup: 'asist-g3', exclusiveScope: 'especializacion',
+        effects: [{ key: 'asist_planificacion', magnitude: 0.85, scaling: 'quality', scalingAttr: 'planificacion' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'asist.crisis', role: 'asistente', name: 'Gestión de crisis',
+    nodes: [
+      { id: 'asist.crisis.senales', name: 'Señales de alarma', tier: 'fundamentos',
+        desc: 'La crisis se huele antes de declararse: cuando los resultados sin victoria y la moral del vestuario empiezan a alimentarse en espiral, la alarma llega al mánager.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'observacion',
+        effects: [{ key: 'asist_crisis', magnitude: 0.5, scaling: 'quality', scalingAttr: 'observacion' }] },
+      { id: 'asist.crisis.espiral', name: 'Lectura de la espiral', tier: 'intermedio',
+        desc: 'La espiral se lee en sus primeras vueltas: menos daño anímico basta para que la alarma llegue antes de que el club la sufra. Compromete la vía de la crisis frente a la planificación de temporada.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'observacion',
+        requires: { all: ['asist.crisis.senales'], any: [] },
+        exclusiveGroup: 'asist-g3', exclusiveScope: 'especializacion',
+        effects: [{ key: 'asist_crisis', magnitude: 0.7, scaling: 'quality', scalingAttr: 'observacion' }] },
+      { id: 'asist.crisis.gestion', name: 'Gestión de la crisis', tier: 'avanzado',
+        desc: 'La gestión de crisis roza su techo: la dinámica peligrosa se detecta en cuanto se forma, antes de que la espiral se declare.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'observacion',
+        requires: { all: ['asist.crisis.espiral'], any: [] },
+        exclusiveGroup: 'asist-g3', exclusiveScope: 'especializacion',
+        effects: [{ key: 'asist_crisis', magnitude: 0.85, scaling: 'quality', scalingAttr: 'observacion' }] }
     ]
   });
 

@@ -6060,6 +6060,22 @@ button.tac-plan.is-on{background:linear-gradient(180deg,rgba(56,189,248,.38),rgb
  border-radius:20px;padding:2px 9px;background:rgba(10,40,20,.3)}
 .empinv__chip::before{content:"✓";margin-right:4px}
 
+/* ---- F5.7 · el informe del asistente en la pestaña Resumen ----
+   La lectura de gabinete: cada aviso con su tipo (hecho/inferencia/
+   advertencia — la diferenciación del doc 07 hecha visible), el texto
+   completo y la marca de si salió al diario o se quedó en el informe. */
+.emp__advice{margin-top:10px;border-top:1px solid rgba(120,150,220,.18);padding-top:8px}
+.emp__advicetitle{font:800 11px var(--font-sport);color:#c8d6f5;letter-spacing:.04em;margin-bottom:6px;text-transform:uppercase}
+.emp__adviceitem{display:flex;align-items:baseline;gap:8px;padding:4px 0;border-bottom:1px dashed rgba(120,150,220,.12)}
+.emp__adviceitem:last-child{border-bottom:none}
+.emp__advicekind{flex:none;font:800 8px var(--font-sport);text-transform:uppercase;letter-spacing:.06em;
+ border-radius:3px;padding:1px 5px;border:1px solid transparent}
+.emp__advicekind--hecho{color:#9fd8a8;border-color:rgba(120,200,140,.45);background:rgba(10,40,20,.3)}
+.emp__advicekind--inferencia{color:#a8c8f8;border-color:rgba(120,160,240,.45);background:rgba(15,30,70,.3)}
+.emp__advicekind--advertencia{color:#f8c8a8;border-color:rgba(240,160,100,.45);background:rgba(70,30,10,.3)}
+.emp__advicetxt{flex:1;font:600 10.5px var(--font-tech);color:#dce6fb;line-height:1.35}
+.emp__advicepub{flex:none;font:600 8px var(--font-sport);color:#6c7ea8;font-style:italic}
+
 /* ---------------- EMPLEADOS · ficha por pestañas (F4.1, 2026-12-17) ----------------
    El tablist de la ficha individual copia la gramática de .opt-tabs del
    modal de opciones a la escala compacta de la ficha: pestaña activa en

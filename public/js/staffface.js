@@ -98,6 +98,13 @@
        id hace que las colisiones sean raras y rotativas, jamás clones
        dentro de la misma plaza. */
     psicologo: ['psicologo'],
+    /* F5.7: el asistente retrata con las dos bolsas de oficina juntas —
+       chaqueta de dirección y casual de consulta. Es la figura transversal
+       del club: vive entre el despacho del míster y la oficina, y la
+       permutación cruzada no clona a nadie (secretario/dirección usan
+       chaqueta sola; financiero/oficina comercial y psicólogo usan la
+       casual sola). */
+    asistente: ['secretario', 'psicologo'],
     ojeador: ['ojeador'], oj_nacional: ['ojeador'], oj_internacional: ['ojeador'],
     oj_juvenil: ['ojeador'], analista_mercado: ['ojeador'],
     cantera: ['juveniles'], coord_inferiores: ['juveniles'], entrenador_juvenil: ['juveniles'],

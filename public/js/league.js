@@ -4460,6 +4460,274 @@ PCF.league = (() => {
     return { key: 'Tropiezo del {u} ante el {rv} ({ug}-{rg}){where}.', params: p };
   }
 
+  /* ---------- F5.7 — el generador de consejos del asistente ----------
+     El consumidor honesto de la última plaza del plan de empleados. No
+     toca UN SOLO número del motor: lee hechos que YA existen, los cruza
+     y los ordena por relevancia — el doc 07 cableado regla a regla:
+       · NO DUPLICAR — cada detector lee un cruce que nadie superficia:
+         el secretario cuenta contratos en pretemporada (hecho pasivo de
+         verano), las noticias de investigación narran su propio ciclo y
+         el asesor del segundo es territorio táctico. Aquí viven los
+         cruces de mitad de temporada.
+       · NO DECIDIR — el consejo informa, jamás actúa: ninguna renovación,
+         alineación o fichaje se ejecuta desde aquí.
+       · DIFERENCIAR — hecho / inferencia / advertencia va impreso en el
+         propio texto (el prefijo es parte de la plantilla traducida).
+     CADENCIA honesta: una pasada por jornada de liga — la unidad de
+     tiempo del motor, la misma del entrenamiento y la economía. Las
+     copas no disparan pasada propia: sus hechos entran en la lectura de
+     la jornada siguiente.
+     MEMORIA de deduplicación por SITUACIÓN (la regla del doc: no repetir
+     si nada cambió): cada detector firma su situación; solo se publica
+     cuando la firma cambia respecto a la última publicación (empeora,
+     mejora o cambia de sujetos). Si el detector deja de disparar, la
+     firma se olvida — el próximo episodio vuelve a avisar, porque ese
+     episodio es noticia nueva. La memoria vive en S.advice y cruza el
+     save/load como parte del estado.
+     PUBLICACIÓN: los avisos se ordenan por relevancia (advertencias,
+     inferencias y hechos, con la magnitud del cruce como desempate) y se
+     publican en el panel de noticias con categoría 'Asistente' hasta el
+     cupo que gobierna el método troncal: N = 1 + (fx≥0.40) + (fx≥0.68) —
+     los umbrales son los rendimientos típicos de los nodos de fundamentos
+     y avanzado del método con la calidad habitual (0.5×0.8 y 0.85×0.8):
+     el recién llegado trabaja su especialidad con un aviso por semana;
+     el gabinete maduro ordena tres. El informe completo de la semana
+     (publicados o no) queda en S.advice.report para la ficha del
+     empleado.
+     UMBRALES documentados por detector (fx = la clave escalada 0-1; la
+     verdad del escalado en staff.js scaleOf — el ancla de nacimiento
+     rinde attr/100 y los nodos investigados magnitud×calidad):
+       · vestuario V1 moral hundida: umbral = 60+round(fx·20) — el ojo
+         fino lee el malestar antes (74-78 en la práctica).
+       · vestuario V2 protagonismo: puerta de jornadas = 10−round(fx·4) —
+         el ojo fino tarda menos en tener evidencia (6-8 jornadas).
+       · plantilla P1 profundidad: el rojo (no completa el once con
+         sanos) se avisa siempre; el sin-recambio exige fx≥0.55.
+       · plantilla P2 minutos×contrato: horizonte 1 temporada (entra en
+         último año) o 2 con fx≥0.56 — el ejemplo literal del doc 07.
+       · economía E1 salarios×ingresos: margen = 0.15−fx·0.1 de
+         divergencia de crecimiento en 4+ semanas — el ejemplo literal.
+       · relaciones R1 contratos del cuerpo técnico: último año siempre;
+         una temporada de antelación con fx≥0.56.
+       · planificación PL1 calendario: margen de exigencia =
+         5+round(fx·7) puntos de fuerza, 3+ partidos exigentes en los
+         próximos 4 eventos — el ejemplo literal.
+       · crisis C1 espiral: 3+ jornadas sin ganar y la moral media del
+         once bajo 65+round(fx·8) — la espiral es real en el motor: la
+         moral solo vuelve ganando.
+       · cantera CT1 perla×profundidad: potencial ≥ 88−round(fx·8) en una
+         demarcación sin recambio sano — el ejemplo literal. */
+  function adviceScan(e) {
+    if (!window.STAFF || !S.staff2) return;
+    const fxm = STAFF.fxOf(S.staff2);
+    const f = k => Math.min(fxm[k] || 0, 1);
+    const m = f('asist_metodo'), v = f('asist_vestuario'), p = f('asist_plantilla');
+    const ec = f('asist_economia'), r = f('asist_relaciones'), pl = f('asist_planificacion');
+    const c = f('asist_crisis');
+    if (!(m || v || p || ec || r || pl || c)) return;
+    if (!S.advice) S.advice = { mem: {}, econ: null, report: null };
+    const adv = S.advice;
+    const jornadas = Math.max(1, (S.results || []).length);
+    const shareOf = id => (statsOf(id).pj || 0) / jornadas;
+    const xi = S.xi.map(player).filter(Boolean);
+    const need = {};
+    xi.forEach(q => { need[q.pos] = (need[q.pos] || 0) + 1; });
+    const healthy = pos => S.squad.filter(q => q.pos === pos && !q.injured).length;
+    const porMed = [...S.squad].sort((a, b) => b.med - a.med);
+    const importantes = porMed.slice(0, 8);
+    const items = [];
+    const push = (det, kind, peso, sig, key, params) => {
+      items.push({ det, kind, peso, sig, key, params });
+    };
+
+    /* — vestuario: la lectura humana de la plantilla — */
+    if (v > 0) {
+      const umbral = 60 + Math.round(v * 20);
+      const hundidos = S.squad.filter(q => (q.moral || 0) < umbral).length;
+      if (hundidos >= 2) {
+        push('v1', 'hecho', 1 + hundidos / 10, 'n' + hundidos,
+          'Hecho: {n} jugadores tienen la moral claramente baja — el vestuario empieza a resentirse.',
+          { n: hundidos });
+      }
+      const gate = 10 - Math.round(v * 4);
+      if (jornadas >= gate) {
+        const cands = importantes.filter(q => shareOf(q.id) < 0.3);
+        if (cands.length) {
+          push('v2', 'inferencia', 2 + cands.length / 10, cands.map(q => q.id).sort().join('|'),
+            cands.length === 1
+              ? 'Inferencia: {name} ha perdido protagonismo esta temporada siendo de los importantes — el vestuario lo nota aunque no lo diga.'
+              : 'Inferencia: {n} futbolistas importantes han perdido protagonismo esta temporada — el vestuario lo nota aunque no lo diga.',
+            { n: cands.length, name: cands[0].name });
+        }
+      }
+    }
+
+    /* — plantilla: la lectura de los números del equipo — */
+    if (p > 0) {
+      /* El plural de la demarcación como clave de interfaz — la misma
+         convención '@' de siempre; las cuatro filas existen en i18n. */
+      const POS_PLURAL = { POR: 'porteros', DEF: 'defensas', MED: 'centrocampistas', DEL: 'delanteros' };
+      ['POR', 'DEF', 'MED', 'DEL'].forEach(pos => {
+        const margen = healthy(pos) - (need[pos] || 0);
+        if (margen < 0) {
+          push('p1', 'advertencia', 3.5, pos + ':rojo',
+            'Advertencia: no hay suficientes {pos} sanos para completar el once — la demarcación está al descubierto ya.',
+            { pos: '@' + POS_PLURAL[pos] });
+        } else if (margen === 0 && p >= 0.55) {
+          push('p1', 'advertencia', 3, pos + ':fino',
+            'Advertencia: la demarcación de {pos} se queda sin recambio sano — una sola baja la deja al descubierto.',
+            { pos: '@' + POS_PLURAL[pos] });
+        }
+      });
+      if (jornadas >= 6) {
+        const horizon = p >= 0.56 ? 2 : 1;
+        const targetYear = contractTargetYear();
+        const cands = importantes.filter(q => {
+          const end = (typeof q.contractEnd === 'number' && isFinite(q.contractEnd)) ? q.contractEnd : null;
+          return shareOf(q.id) < 0.3 && end != null && end - targetYear < horizon;
+        });
+        if (cands.length) {
+          push('p2', 'inferencia', 2.5 + cands.length / 10, cands.map(q => q.id).sort().join('|') + ':h' + horizon,
+            cands.length === 1
+              ? 'Inferencia: {name} apenas está jugando y su contrato entra pronto en revisión — el malestar y el compromiso se cruzan.'
+              : 'Inferencia: {n} jugadores importantes apenas están jugando y su contrato entra pronto en revisión — el malestar y el compromiso se cruzan.',
+            { n: cands.length, name: cands[0].name });
+        }
+      }
+    }
+
+    /* — economía: la masa salarial contra los ingresos en tendencia — */
+    if (ec > 0) {
+      const wNow = weeklyWages();
+      const iNow = D.tvIncome + commercialRound();
+      if (!adv.econ) adv.econ = { rounds: jornadas, w: wNow, i: iNow };
+      const semanas = jornadas - adv.econ.rounds;
+      if (semanas >= 4 && adv.econ.w > 0 && adv.econ.i > 0) {
+        const gw = wNow / adv.econ.w - 1;
+        const gi = iNow / adv.econ.i - 1;
+        const margenDivergencia = 0.15 - Math.min(ec, 1) * 0.1;
+        if (gw - gi > margenDivergencia) {
+          push('e1', 'advertencia', 3.2, 'div',
+            'Advertencia: la masa salarial crece un {x}% en las últimas semanas y los ingresos recurrentes un {y}% — la brecha se abre.',
+            { x: Math.round(gw * 100), y: Math.round(gi * 100) });
+          /* La referencia se rebasa al avisar: el siguiente aviso será por
+             una divergencia NUEVA — la regla de no repetir aplicada a una
+             tendencia: te lo dije, y si sigue creciendo te lo volveré a
+             decir con las cuentas nuevas. */
+          adv.econ = { rounds: jornadas, w: wNow, i: iNow };
+        }
+      }
+    }
+
+    /* — relaciones humanas: los contratos del propio cuerpo técnico — */
+    if (r > 0) {
+      const horizonY = r >= 0.56 ? 2 : 1;
+      Object.keys(S.staff2).forEach(roleId => {
+        const emp = S.staff2[roleId];
+        if (!emp || emp.noRenew) return;
+        if ((emp.contractYears || 0) < 1 || emp.contractYears > horizonY) return;
+        if (emp.retireAt - emp.age <= 1) return; // se jubila antes: no hay decisión que tomar
+        const rolDef = window.STAFFDEF && STAFFDEF.ROLES[roleId];
+        push('r1', 'advertencia', 3.1, roleId + ':' + emp.contractYears,
+          emp.contractYears === 1
+            ? 'Advertencia: el contrato de {name} ({role}) termina esta temporada y no se ha decidido su renovación — si llega el verano sin decisión, el club renueva en automático con el sueldo revaluado.'
+            : 'Advertencia: el contrato de {name} ({role}) entra en su último año la próxima temporada — conviene pensar su renovación con tiempo.',
+          { name: emp.name, role: rolDef ? '@' + rolDef.name : roleId });
+      });
+    }
+
+    /* — planificación: el calendario leído por delante — */
+    if (pl > 0) {
+      const margenFuerza = 5 + Math.round(pl * 7);
+      const EVP = window.PCF && PCF.evolution && PCF.evolution.pack;
+      const userStr = EVP ? EVP.strengthOfSquad(S.squad) : 60;
+      let exigentes = 0, primero = -1;
+      for (let i = e.i + 1; i < Math.min(e.i + 5, EVENTS.length); i++) {
+        const ev2 = EVENTS[i];
+        let opp = null;
+        if (ev2.comp === 'liga') {
+          const fx2 = SCHEDULE[ev2.round].find(x => x.h === U || x.a === U);
+          if (fx2) opp = fx2.h === U ? fx2.a : fx2.h;
+        } else {
+          const cup = S.cups[ev2.comp];
+          const tie = cup && cup.alive && cup.ties[ev2.round];
+          if (tie && playable(i)) opp = tie.opp;
+        }
+        if (opp != null && TEAM[opp] && TEAM[opp].strength >= userStr - margenFuerza) {
+          exigentes++;
+          if (primero < 0) primero = i;
+        }
+      }
+      if (exigentes >= 3 && primero >= 0) {
+        push('pl1', 'advertencia', 3.3, 'ev' + primero,
+          'Advertencia: las próximas semanas concentran {n} partidos exigentes — conviene revisar la rotación y el orden de prioridades.',
+          { n: exigentes });
+      }
+    }
+
+    /* — crisis: la espiral de resultados y moral — */
+    if (c > 0) {
+      let sinGanar = 0;
+      for (let j = S.results.length - 1; j >= 0; j--) {
+        const um = S.results[j].find(x => x.h === U || x.a === U);
+        if (!um) break;
+        const ganado = (um.h === U && um.hg > um.ag) || (um.a === U && um.ag > um.hg);
+        if (ganado) break;
+        sinGanar++;
+      }
+      const umbralMoral = 65 + Math.round(c * 8);
+      const moralXI = xi.length ? xi.reduce((s2, q) => s2 + (q.moral || 0), 0) / xi.length : 99;
+      if (sinGanar >= 3 && moralXI < umbralMoral) {
+        push('c1', 'inferencia', 2.8, 'espiral',
+          'Inferencia: los resultados y la moral del vestuario se están alimentando en espiral — la crisis se declara sola si no cambia la dinámica.',
+          {});
+      }
+    }
+
+    /* — cantera: el cruce transversal del método (perla×profundidad) — */
+    if (m > 0) {
+      const umbralPot = 88 - Math.round(m * 8);
+      let mejor = null;
+      youthPool().forEach(y => {
+        if ((y.potential || 0) < umbralPot) return;
+        if (S.squad.some(q => q.id === 'y' + y.id)) return; // ya subió: no es noticia
+        const margen = healthy(y.pos) - (need[y.pos] || 0);
+        if (margen >= 1) return;
+        if (!mejor || y.potential > mejor.potential) mejor = y;
+      });
+      if (mejor) {
+        push('ct1', 'hecho', 1.5, mejor.id,
+          'Hecho: {name} brilla en el filial justo en la demarcación con menos fondo de la plantilla — puede ser solución y no solo futuro.',
+          { name: mejor.name });
+      }
+    }
+
+    /* — deduplicación, orden y publicación — */
+    const activos = {};
+    items.forEach(it => {
+      const fp = it.det + '|' + it.sig;
+      activos[it.det] = true;
+      it.fresh = adv.mem[it.det] !== fp;
+      it.fp = fp;
+    });
+    /* Las firmas de detectores que ya no disparan se olvidan: el episodio
+       pasó y su próxima aparición es noticia nueva. */
+    Object.keys(adv.mem).forEach(det => { if (!activos[det]) delete adv.mem[det]; });
+    const pesoKind = { advertencia: 100, inferencia: 50, hecho: 0 };
+    const frescos = items.filter(it => it.fresh);
+    frescos.sort((a, b2) => (pesoKind[b2.kind] + b2.peso) - (pesoKind[a.kind] + a.peso));
+    const cupo = 1 + (m >= 0.40 ? 1 : 0) + (m >= 0.68 ? 1 : 0);
+    const publicados = frescos.slice(0, cupo);
+    publicados.forEach(it => {
+      addNews(it.key, it.params, 'Asistente');
+      adv.mem[it.det] = it.fp;
+    });
+    adv.report = {
+      ev: e.i,
+      items: items.map(it => ({ key: it.key, params: it.params, kind: it.kind, pub: publicados.indexOf(it) >= 0 }))
+    };
+  }
+
   function playLiga(e) {
     trainWeek();
     const tag = { key: 'J{n}', params: { n: e.round + 1 } };
@@ -4492,6 +4760,11 @@ PCF.league = (() => {
        se jugó con la composición de arranque y la segunda verá los mismos
        movimientos que la composición anual colocará en verano. */
     if (e.round + 1 === WINTER_ROUND) syncWinterRoster(true);
+    /* F5.7: la pasada de consejo del asistente cierra la jornada — lee
+       los hechos ya consolidados del partido (la moral movida, los
+       minutos sumados, las bajas confirmadas) y publica en el mismo
+       diario que el resto de noticias de la semana. */
+    adviceScan(e);
     return { m: um, tag };
   }
 
@@ -5136,7 +5409,7 @@ PCF.league = (() => {
     loanOffers, loanToggle, userLoanList, loanInOffers, loanInAccept,
     loanOptOffers, loanOptExercise,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
-    econCoef, canStartResearch, startResearch, cancelResearch,
+    econCoef, canStartResearch, startResearch, cancelResearch, adviceScan,
     visibleTransfers, scoutMed, scoutSpread, transferPrice, rivalScout, rivalSpread,
     potReadEntry, potReadYouth,
     youthPool,

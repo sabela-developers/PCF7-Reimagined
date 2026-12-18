@@ -2178,11 +2178,12 @@
       if (activa) {
         html += `<div class="empinv__note">${t('Una sola investigación activa por profesional — termina o cancela la actual para empezar otra.')}</div>`;
       }
-      const avail = [], blocked = [];
+      const avail = [], blocked = [], excluded = [];
       nodos.forEach(n => {
         const st = STAFF.stateOf(emp, n.id);
         if (st === 'available') avail.push(n);
         else if (st === 'blocked') blocked.push(n);
+        else if (st === 'excluded') excluded.push(n);
       });
       html += avail.map(n => {
         const q = STAFF.researchQuote(emp, n.id, coef);
@@ -2220,6 +2221,14 @@
           </div>
         </div>`;
       }).join('');
+      /* F5.7: los excluidos por la elección de especialización se muestran
+         compactos con su verdad — no desaparecen en silencio (doc 10: no
+         esconder complejidad). El grupo cerrado lo dice la propia fila. */
+      html += excluded.map(n => `<div class="empinv empinv--blocked" data-node="${n.id}">
+        <div class="empinv__info"><b>${esc(t(n.name))}</b>
+          <span class="empinv__req">${t('excluido por la especialización elegida')}</span>
+        </div>
+      </div>`).join('');
     }
     const learnt = (emp.knowledge || []).filter(nid => {
       const n = T.nodes[nid];
@@ -3370,8 +3379,27 @@
       const panel = (k, inner) => `<div class="emp__panel" role="tabpanel" id="empp-${k}" aria-labelledby="empt-${k}"${empTab === k ? '' : ' hidden'}>
         ${inner}
       </div>`;
+      /* F5.7 — la superficie propia del asistente: el informe completo de
+         la semana vive en su ficha (el diario solo publica los avisos que
+         caben en el cupo del método; el resto queda aquí, honesto y
+         ordenado, con la marca de cuáles salieron al diario). No es una
+         duplicación del panel de noticias: es la lectura de gabinete —
+         todo lo detectado, publicado o no, con su tipo visible. */
+      const adviceHtml = (() => {
+        if (roleId !== 'asistente') return '';
+        const rep = s.advice && s.advice.report;
+        if (!rep || !rep.items) return `<div class="emp__advice"><div class="emp__advicetitle">${t('Informe de la semana')}</div><p class="note">${t('el primer informe llegará al pasar la próxima jornada')}</p></div>`;
+        if (!rep.items.length) return `<div class="emp__advice"><div class="emp__advicetitle">${t('Informe de la semana')}</div><p class="note">${t('sin avisos esta semana — el club está en orden')}</p></div>`;
+        return `<div class="emp__advice"><div class="emp__advicetitle">${t('Informe de la semana')}</div>
+          ${rep.items.map(it => `<div class="emp__adviceitem">
+            <span class="emp__advicekind emp__advicekind--${it.kind}">${t(it.kind)}</span>
+            <span class="emp__advicetxt">${esc(t(it.key, it.params))}</span>
+            <span class="emp__advicepub">${t(it.pub ? 'en el diario' : 'solo en el informe')}</span>
+          </div>`).join('')}
+        </div>`;
+      })();
       const resumenPanel = panel('resumen', `${spec ? `<div class="emp__spec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
-        <div class="emp__attrs">${empAttrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>`);
+        <div class="emp__attrs">${empAttrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>${adviceHtml}`);
       const invPanel = panel('investigacion', empResearchTabHtml(roleId, emp));
       const arbolesPanel = panel('arboles', empTreeTabHtml(roleId, emp));
       const rasgosPanel = panel('rasgos', empRasgosTabHtml(roleId, emp));

@@ -209,6 +209,36 @@
    método 4.6% del déficit), segundo punto de pendiente a media
    escala, la victoria como control negativo de lo positivo y la
    evidencia dinámica del principio 4.
+   EXTENDIDO F5.7 (2026-12-23): sección Y — el asistente del mánager,
+   la última plaza del plan y la más distinta de todas: NO produce
+   efecto numérico sobre el motor. Es la plaza de CONSEJO del doc 07:
+   su consumidor es adviceScan, el generador de consejos que lee
+   hechos existentes (minutos, contratos, moral, forma, economía,
+   cantera, calendario y los contratos del propio cuerpo técnico),
+   los cruza y los ordena por relevancia — sin duplicar al secretario
+   ni al segundo, sin inventar datos, sin ejecutar decisiones y
+   diferenciando hecho/inferencia/advertencia en el propio aviso.
+   Estrena la gramática exclusiveGroup/exclusiveScope nacida en F1:
+   las tres parejas de especializaciones excluyentes del doc 07 son
+   el primer uso real — la exclusividad muerde contra la rama RIVAL
+   en el intermedio que compromete el grupo y la maestría, jamás
+   contra los fundamentos (doc 04) ni contra la propia trayectoria
+   (semántica de rama propia fijada en esta tanda: sin ella el
+   avanzado se autoexcluiría al completarse el intermedio). La
+   medición sondea adviceScan directamente con cirugía exacta de los
+   hechos — función pura del estado, espejo del recomputo de X—:
+   umbral de moral hundida medido en los dos lados de la frontera y
+   en los dos puntos de la pendiente del fx, rojo de profundidad y
+   puerta del sin-recambio, horizonte de contratos del cuerpo técnico,
+   deduplicación en los cinco movimientos (publica, calla la copia,
+   reavisa al empeorar, calla al recuperar, avisa el episodio nuevo),
+   cupo del método N=1/3 medido con tres situaciones simultáneas y el
+   orden por relevancia (la advertencia sale antes que el hecho),
+   save/load real de la memoria de deduplicación, integración en
+   jornada de liga jugada de verdad y principio 4 al despido. La
+   cuarta pareja del doc 07 (confidente/coordinador institucional)
+   queda documentada fuera: no existe dimensión institucional en el
+   motor de hoy.
    Uso: node tools/visual/smoke-staff-tree.mjs [url]
 */
 import { existsSync } from 'node:fs';
@@ -6777,6 +6807,14 @@ const medirPartidoMoral = async () => await page.evaluate(() => {
   };
   const bonus = st.bonus;
   const jugado = L.playNext();
+  /* restauración de laboratorio: el delta de media de la cirugía de
+     cobertura vuelve a su verdad en cuanto el partido termina — afterMatch
+     ya corrió dentro de playNext y la medición lee filas de prensa y
+     morales, jamás la media. Vive en window, fuera del estado serializado */
+  if (window.__x2medRestore) {
+    st.squad.forEach(p => { p.med += window.__x2medRestore; });
+    window.__x2medRestore = 0;
+  }
   if (!jugado) return { error: 'playNext devolvió null — el calendario se agotó en plena medición' };
   /* la titularidad REAL del partido se lee después: playLiga corre
      autoXI()→repairXI() antes de simular — si injuriesWeek lesionó a un
@@ -6850,10 +6888,26 @@ const hundirVestuario = () => page.evaluate(() => {
   }
   if (xiFlojo.length === 11) st.xi = xiFlojo;
   st.squad.forEach((p, i) => { p.form = 55; p.moral = 62 + (i % 7); p.injured = 0; p.injury = null; });
+  /* la media hundida es el lever de cobertura que repairXI no puede
+     deshacer — verdad del motor medida en la tercera pasada de F5.7:
+     repairXI releva a todo titular con form<74 por cansancio, así que el
+     once flojo de arriba nunca sobrevive a la jornada y la cobertura de
+     derrota era una lotería (V,E,V,V en cuatro intentos). La fuerza del
+     equipo se deriva de la media viva en el momento del partido, así que
+     la cirugía honesta la hunde con un delta exacto que la medición
+     devuelve tras playNext — el partido se simula de verdad con la
+     plantilla de verdad y el recomputo espejo mide lo que salga */
+  st.squad.forEach(p => { p.med -= 30; });
+  window.__x2medRestore = 30;
 });
 const alzarVestuario = () => page.evaluate(() => {
   const st = PCF.league.state;
   st.squad.forEach((p, i) => { p.form = 100; p.moral = 94 + (i % 4); p.injured = 0; p.injury = null; });
+  /* el lever simétrico para la cobertura de victoria: la media al alza
+     con el mismo delta exacto de ida y vuelta — la victoria se invita
+     con fuerza de laboratorio y el partido se simula de verdad */
+  st.squad.forEach(p => { p.med += 15; });
+  window.__x2medRestore = -15;
 });
 
 /* la cobertura de prensa negativa se acumula a lo largo de TODA la
@@ -7038,6 +7092,658 @@ check(Math.abs(x3r.moralDeltaFx - x3r.moralDelta) < 0.000001,
 const x3vacante = await page.evaluate(() => !PCF.league.state.staff2.psicologo);
 check(x3vacante, 'X3) la plaza debería quedar vacante tras el despido');
 console.log(`X3) principio 4 intacto: el despido del psicólogo apaga las cuatro claves y la moral del partido siguiente (resultado ${x3m.outcome}) vuelve bit a bit al control — la plaza queda vacante`);
+
+/* ========== Y) F5.7 — EL ASISTENTE DEL MÁNAGER, LA PLAZA DE CONSEJO ==========
+   Réplica del patrón X en la plaza más distinta de la línea: el asistente
+   NO produce efecto numérico — su consumidor es el generador de consejos
+   y la medición verifica con verdad exacta lo que el doc 07 manda:
+   cobertura de detectores sobre hechos reales, umbrales gobernados por la
+   profundidad del árbol, deduplicación por situación, cupo de publicación
+   del método troncal, orden por relevancia, diferenciación
+   hecho/inferencia/advertencia, persistencia y principio 4. El laboratorio
+   sondea adviceScan directamente con cirugía exacta de los hechos (los
+   detectores son funciones puras del estado — el sondeo es el espejo del
+   recomputo de X) y la integración se verifica en jornadas reales de liga,
+   la cadencia honesta del consumidor. */
+
+/* la sección consume ~3 jornadas de camino/exclusividad y ~4-6 de
+   integración real — el sondeo de laboratorio no consume calendario
+   (adviceScan es función pura del estado): misma guarda de entrada que X */
+const y0cal = await page.evaluate(() => {
+  const st = PCF.league.state;
+  return { jugadas: st.results.length, ev: st.ev };
+});
+if (y0cal.jugadas > 38 - 10) {
+  await page.evaluate(() => {
+    const L = PCF.league;
+    let guard = 0;
+    while (L.playNext() !== null && guard++ < 220) { /* consumir el resto de la temporada */ }
+  });
+  await cruzarVeranoP();
+  console.log(`Y0) la temporada iba por la jornada ${y0cal.jugadas} — final jugado y verano cruzado por la vía real antes de la medición del asistente (calendario fresco garantizado)`);
+}
+
+/* Y0) alta honesta: la plaza nace vacante en la rejilla real y en el
+   estado; el fichaje por la vía real de la bolsa siembra exactamente el
+   ancla compat de la especie del profesional */
+await abrirRejillaO();
+const y0vacante = await page.evaluate(() => {
+  const card = document.querySelector('.empcard--vacant[data-role="asistente"]');
+  return { vacante: !!card, enStaff: !!PCF.league.state.staff2.asistente };
+});
+check(y0vacante.vacante && !y0vacante.enStaff,
+  `Y0) la plaza del asistente debería nacer vacante en la rejilla y ausente de staff2: ${JSON.stringify(y0vacante)}`);
+const y0 = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  st.money = 9000;
+  const contratado = L.hireStaff('asistente', 0);
+  const emp = st.staff2.asistente;
+  if (!emp) return { contratado, emp: false };
+  const anclaEsperada = 'legacy.asistente.' + emp.spec;
+  const fxKey = {
+    gestor_vestuario: 'asist_vestuario', analista_global: 'asist_plantilla',
+    consejero_economico: 'asist_economia', relaciones_humanas: 'asist_relaciones',
+    planificador: 'asist_planificacion', gestor_crisis: 'asist_crisis'
+  }[emp.spec];
+  const fx = STAFF.effectsOf(st.staff2);
+  const totalAsist = ['asist_metodo', 'asist_vestuario', 'asist_plantilla', 'asist_economia', 'asist_relaciones', 'asist_planificacion', 'asist_crisis']
+    .reduce((sum, k) => sum + (fx[k] || 0), 0);
+  return {
+    contratado, emp: true, spec: emp.spec,
+    knowledge: emp.knowledge.slice(), anclaEsperada,
+    fxKeyViva: fxKey ? (fx[fxKey] || 0) : -1,
+    fxTodasAsist: totalAsist,
+    salario: emp.salary, nodos: STAFF.nodesForRole('asistente').length,
+    ramas: window.STAFFTREE.roles.asistente.branches.length,
+  };
+});
+check(y0.contratado === true && y0.emp, 'Y0) el asistente no se contrató por la vía real de la bolsa');
+check(['gestor_vestuario', 'analista_global', 'consejero_economico', 'relaciones_humanas', 'planificador', 'gestor_crisis'].includes(y0.spec),
+  `Y0) la especie del contratado no es una de las seis del oficio: ${y0.spec}`);
+check(y0.knowledge.length === 1 && y0.knowledge[0] === y0.anclaEsperada,
+  `Y0) el conocimiento de origen debería ser exactamente el ancla de la especie: ${JSON.stringify(y0.knowledge)} vs ${y0.anclaEsperada}`);
+check(y0.fxKeyViva > 0 && Math.abs(y0.fxKeyViva - y0.fxTodasAsist) < 0.000001,
+  `Y0) la especie debería rendir al fichar por su clave y solo por ella: viva ${y0.fxKeyViva}, total asist ${y0.fxTodasAsist}`);
+check(y0.nodos === 22 && y0.ramas === 7,
+  `Y0) el árbol debería tener 22 nodos en 7 ramas: ${y0.nodos} nodos, ${y0.ramas} ramas`);
+console.log(`Y0) alta honesta: plaza vacante → fichaje real de la bolsa — especie ${y0.spec} rindiendo al fichar (fx ${y0.fxKeyViva}) con su ancla exacta`);
+
+/* la ficha real: el árbol visible con la entrada del método y la
+   superficie del informe en la pestaña Resumen — jamás «sin plan de
+   formación» en la plaza de consejo */
+const txtAsist = await fichaTxt('asistente');
+check(/Cuaderno del club/.test(txtAsist),
+  'Y0) la ficha del asistente no muestra la entrada del método «Cuaderno del club»');
+check(/Lectura del vestuario/.test(txtAsist) && /Fondos de plantilla/.test(txtAsist) && /Señales de alarma/.test(txtAsist),
+  'Y0) la ficha no muestra las entradas de las especializaciones');
+check(txtAsist.indexOf('sin plan de formación') < 0,
+  'Y0) la ficha del asistente dice «sin plan de formación» — el árbol no llegó a la superficie');
+/* la superficie del informe vive en la pestaña RESUMEN — innerText solo lee
+   lo visible, así que la verificación honesta abre la ficha y activa el
+   Resumen de verdad antes de leer (lección de la primera pasada: leerla
+   con la investigación activa es leer el panel oculto y no vale) */
+await page.locator(`.empcard[data-role="asistente"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+const tabResumenAsist = page.locator('#modal-body #empt-resumen');
+if (await tabResumenAsist.count()) { await tabResumenAsist.click(); await page.waitForTimeout(450); }
+const txtResumenAsist = await page.evaluate(() => {
+  const body = document.querySelector('#modal-body');
+  return body ? body.innerText : '';
+});
+/* innerText aproxima el texto RENDERIZADO — incluido el text-transform:
+   el título lleva uppercase por diseño (los titulares de sección de la
+   ficha son small-caps en toda la UI) y se verifica insensible a caso */
+check(/Informe de la semana/i.test(txtResumenAsist),
+  'Y0) la ficha del asistente no muestra la superficie del informe semanal en su Resumen');
+check(/el primer informe llegará/.test(txtResumenAsist),
+  'Y0) la superficie vacía no es honesta — debería anunciar el primer informe antes del primer scan');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.locator(`.empcard[data-role="asistente"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+await tabInv();
+const y0btn = await page.locator('#modal-body [data-action="start-research"][data-arg="asistente:asist.metodo.cuaderno"]').first();
+const y0btnOk = (await y0btn.count()) === 1 && !(await y0btn.evaluate(el => el.disabled).catch(() => true));
+check(y0btnOk, 'Y0) el botón Investigar de asist.metodo.cuaderno no existe o nace deshabilitado en la ficha');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.screenshot({ path: outDir + '/staff-tree-y-asistente.png' });
+console.log('Y0) ficha real: el árbol visible con sus entradas, el informe en Resumen y el botón Investigar operativo');
+
+/* Y1) camino encadenado REAL + LA EXCLUSIVIDAD END-TO-END, el estreno de
+   la gramática nacida en F1: los segundos eslabones nacen vetados; el
+   cuaderno se completa por la vía real con la duración de afinidad exacta;
+   completado el intermedio del vestuario por la vía real, el grupo
+   asist-g1 queda comprometido — el intermedio rival EXCLUIDO, la maestría
+   propia ABIERTA (semántica de rama propia) y los fundamentos rivales
+   intactos (doc 04). La UI lo cuenta: el excluido aparece en la pestaña
+   de investigación con su verdad */
+const y1veto = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.asistente;
+  return {
+    cruces: STAFF.canStart(emp, 'asist.metodo.cruces'),
+    pulsos: STAFF.canStart(emp, 'asist.vestuario.pulsos'),
+    gabinete: STAFF.canStart(emp, 'asist.metodo.gabinete'),
+  };
+});
+check(y1veto.cruces !== null && y1veto.pulsos !== null && y1veto.gabinete !== null,
+  `Y1) los segundos eslabones y la experta deberían nacer vetados: ${JSON.stringify(y1veto)}`);
+await arrancaReal('asistente', 'asist.vestuario.lectura', 'Y1-vestuario');
+const y1dur = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.asistente;
+  const a = emp.attrs.observacion;
+  const mod = Math.max(-0.25, Math.min(0.25, (a.ease - 1) * 0.5 + (a.pot - 70) / 200));
+  return { total: emp.research && emp.research.totalWeeks, esperado: Math.max(1, Math.round(6 * (1 - mod))), mod };
+});
+check(y1dur.total === y1dur.esperado,
+  `Y1) la duración real no es la gramática de afinidad: ${y1dur.total} vs ${y1dur.esperado} (catálogo 6, ±25%)`);
+await avanzarJornadaLiga();
+await completaReal('asistente', 'asist.vestuario.lectura', 'Y1-vestuario');
+await arrancaReal('asistente', 'asist.vestuario.pulsos', 'Y1-pulsos');
+await avanzarJornadaLiga();
+await completaReal('asistente', 'asist.vestuario.pulsos', 'Y1-pulsos');
+const y1excl = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.asistente;
+  return {
+    choices: (emp.exclusiveChoices || []).slice(),
+    minutos: STAFF.stateOf(emp, 'asist.plantilla.minutos'),
+    diseno: STAFF.stateOf(emp, 'asist.plantilla.diseno'),
+    gestion: STAFF.stateOf(emp, 'asist.vestuario.gestion'),
+    fondos: STAFF.stateOf(emp, 'asist.plantilla.fondos'),
+    masa: STAFF.stateOf(emp, 'asist.economia.masa'),
+    gabinete: STAFF.canStart(emp, 'asist.metodo.gabinete'),
+  };
+});
+check(y1excl.choices.length === 1 && y1excl.choices[0] === 'asist-g1',
+  `Y1) completar pulsos por la vía real debería comprometer asist-g1: ${JSON.stringify(y1excl.choices)}`);
+check(y1excl.minutos === 'excluded' && y1excl.diseno === 'excluded',
+  `Y1) la rama rival debería quedar excluida en compromiso y maestría: ${y1excl.minutos}/${y1excl.diseno}`);
+check(y1excl.gestion === 'available',
+  `Y1) la maestría propia NO debería autoexcluirse (semántica de rama propia): ${y1excl.gestion}`);
+check(y1excl.fondos === 'available',
+  `Y1) los fundamentos rivales deberían seguir abiertos (doc 04): ${y1excl.fondos}`);
+check(y1excl.masa !== 'excluded',
+  `Y1) las otras parejas no deberían verse afectadas: economía ${y1excl.masa}`);
+console.log(`Y1) exclusividad end-to-end: pulsos completado por la vía real compromete asist-g1 — rival excluida, propia abierta, fundamentos intactos`);
+/* la UI lo cuenta: la pestaña de investigación muestra el excluido con su
+   verdad en vez de esconderlo */
+await page.locator(`.empcard[data-role="asistente"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+await tabInv();
+const y1ui = await page.evaluate(() => {
+  const txt = document.querySelector('#modal-body') ? document.querySelector('#modal-body').innerText : '';
+  return {
+    excluido: /excluido por la especialización elegida/.test(txt),
+    minutosEnLista: /Mapa de minutos/.test(txt),
+  };
+});
+check(y1ui.excluido && y1ui.minutosEnLista,
+  `Y1) la pestaña de investigación debería mostrar «Mapa de minutos» excluido con su verdad: ${JSON.stringify(y1ui)}`);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+console.log('Y1) UI honesta: el excluido se muestra con su motivo en la pestaña de investigación');
+/* la doble condición de la experta del gabinete en vivo */
+const y1exper = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.asistente;
+  const guardado = emp.knowledge.slice();
+  emp.knowledge = ['asist.metodo.cuaderno', 'asist.metodo.cruces', 'asist.metodo.informe'];
+  const sinEsp = STAFF.canStart(emp, 'asist.metodo.gabinete');
+  emp.knowledge.push('asist.vestuario.gestion');
+  const conEsp = STAFF.canStart(emp, 'asist.metodo.gabinete');
+  emp.knowledge = guardado;
+  return { sinEsp, conEsp };
+});
+check(y1exper.sinEsp !== null && y1exper.conEsp === null,
+  `Y1) el gabinete debería exigir la especialización completada además de la cadena: sin ${y1exper.sinEsp}, con ${y1exper.conEsp}`);
+console.log('Y1) camino real: lectura y pulsos completados por jornada — la experta del gabinete veta sin especialización y abre con ella');
+
+/* ————— el laboratorio del generador de consejos —————
+   adviceScan es función pura del estado: el sondeo inyecta los hechos con
+   cirugía exacta y lee lo publicado en S.news (cat 'Asistente'), el
+   informe y la memoria. Higiene documentada: cada sonda resetea S.advice
+   para que la deduplicación de una prueba no contamine la siguiente, y
+   restaura los hechos tocados. La cadencia REAL se verifica aparte en
+   jornadas de liga jugadas de verdad. */
+const sondaScan = (cirugia, opciones) => page.evaluate(([cirugiaSrc, ops]) => {
+  const L = PCF.league, st = L.state;
+  const restaurar = [];
+  const cir = eval('(' + cirugiaSrc + ')');
+  /* el evento de referencia es el próximo de liga real — el mismo que
+     verá el consumidor en cadencia */
+  let ev = null;
+  for (let i = st.ev; i < L.EVENTS.length; i++) { if (L.EVENTS[i].comp === 'liga') { ev = L.EVENTS[i]; break; } }
+  if (!ev) ev = L.EVENTS[Math.max(0, L.EVENTS.length - 1)];
+  st.advice = null;
+  const newsAntes = st.news.length;
+  /* higiene de laboratorio: los minutos reales de la temporada podrían
+     disparar los detectores de protagonismo (v2/p2) y contaminar los
+     conteos exactos — se inflan los partidos jugados de toda la plantilla
+     durante la sonda y se restauran al salir */
+  if (!st.stats) st.stats = {};
+  const pjBackup = {};
+  st.squad.forEach(q => {
+    pjBackup[q.id] = st.stats[q.id] && typeof st.stats[q.id].pj === 'number' ? st.stats[q.id].pj : null;
+    if (!st.stats[q.id]) st.stats[q.id] = {};
+    st.stats[q.id].pj = 99999;
+  });
+  const restauracion = cir(st, L, restaurar);
+  L.adviceScan(ev);
+  st.squad.forEach(q => {
+    if (pjBackup[q.id] === null) { if (st.stats[q.id]) delete st.stats[q.id].pj; }
+    else st.stats[q.id].pj = pjBackup[q.id];
+  });
+  const nuevas = st.news.slice(0, st.news.length - newsAntes).filter(n => n.cat === 'Asistente');
+  const rep = st.advice && st.advice.report;
+  const out = {
+    publicadas: nuevas.map(n => ({ key: n.key, params: n.params })),
+    informe: rep ? rep.items.map(it => ({ key: it.key, kind: it.kind, pub: it.pub })) : null,
+    mem: st.advice ? Object.assign({}, st.advice.mem) : null,
+    evUsado: ev.i,
+  };
+  if (restauracion) restauracion();
+  return out;
+}, [cirugia.toString(), opciones || {}]);
+
+/* Y2/control) sin fx vivas no hay consejo: el conocimiento se blanquea un
+   instante y la sonda con el vestuario hundido no produce nada */
+const y2base = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.asistente;
+  const guardado = emp.knowledge.slice();
+  emp.knowledge = [];
+  return { guardado };
+});
+const y2c0 = await sondaScan((st) => {
+  st.squad.forEach((p, i) => { p.moral = 55; });
+  return () => { st.squad.forEach((p) => { p.moral = 90; }); };
+});
+check(y2c0.publicadas.length === 0 && (!y2c0.informe || y2c0.informe.length === 0),
+  `Y2/control) sin fx no debería haber consejo ni siquiera con el vestuario hundido: ${JSON.stringify(y2c0)}`);
+console.log('Y2) control sin fx: el vestuario hundido no produce ni un aviso — el consumidor vive del conocimiento, no del aire');
+
+/* Y2/V1) el umbral exacto de la moral hundida: umbral = 60+round(fx×20).
+   Con fx 0.5 exactos (ancla a 50 de observación) el umbral es 70: dos
+   jugadores a 69 disparan, a 70 no — la frontera medida en los dos lados */
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.asistente;
+  emp.knowledge = ['legacy.asistente.gestor_vestuario'];
+  emp.attrs.observacion.v = 50;
+});
+const y2v1fx = await page.evaluate(() => Math.min(STAFF.effectsOf(PCF.league.state.staff2).asist_vestuario || 0, 1));
+check(Math.abs(y2v1fx - 0.5) < 0.000001, `Y2/V1) la cirugía debería dar fx exactamente 0.5: ${y2v1fx}`);
+const y2v1umbral = 60 + Math.round(y2v1fx * 20);
+const y2v1si = await sondaScan((st) => {
+  const orden = [...st.squad].sort((a, b) => a.id < b.id ? -1 : 1);
+  st.squad.forEach(p => { p.moral = 95; });
+  orden[0].moral = 69; orden[1].moral = 69;
+  return () => { st.squad.forEach(p => { p.moral = 90; }); };
+});
+const y2v1no = await sondaScan((st) => {
+  const orden = [...st.squad].sort((a, b) => a.id < b.id ? -1 : 1);
+  st.squad.forEach(p => { p.moral = 95; });
+  orden[0].moral = 70; orden[1].moral = 69;
+  return () => { st.squad.forEach(p => { p.moral = 90; }); };
+});
+check(y2v1si.publicadas.length === 1 && /Hecho: \{n\} jugadores/.test(y2v1si.publicadas[0].key) && y2v1si.publicadas[0].params.n === 2,
+  `Y2/V1) dos jugadores a 69 con umbral ${y2v1umbral} deberían disparar el hecho: ${JSON.stringify(y2v1si.publicadas)}`);
+check(y2v1no.publicadas.length === 0,
+  `Y2/V1) uno a 70 (EN el umbral) y otro a 69 no deberían disparar — la frontera es exacta: ${JSON.stringify(y2v1no.publicadas)}`);
+check(y2v1si.informe && y2v1si.informe[0] && y2v1si.informe[0].kind === 'hecho' && y2v1si.informe[0].pub === true,
+  `Y2/V1) el informe debería marcar el tipo hecho y la publicación: ${JSON.stringify(y2v1si.informe)}`);
+console.log(`Y2/V1) umbral exacto de moral hundida medido en la frontera (fx 0.5 → umbral ${y2v1umbral}): 2×69 dispara, 70+69 no — tipo «hecho» y publicación marcados en el informe`);
+
+/* la pendiente del umbral: con fx al techo (observación 100) el umbral
+   sube a 80 — el ojo fino lee el malestar antes: 2×79 dispara, 2×80 no */
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.asistente;
+  emp.attrs.observacion.v = 100;
+});
+const y2v1fx2 = await page.evaluate(() => Math.min(STAFF.effectsOf(PCF.league.state.staff2).asist_vestuario || 0, 1));
+const y2v1umbral2 = 60 + Math.round(y2v1fx2 * 20);
+check(y2v1umbral2 !== y2v1umbral, `Y2/V1) el umbral debería moverse con la profundidad: ${y2v1umbral} vs ${y2v1umbral2}`);
+const y2v1si2 = await sondaScan((st) => {
+  const orden = [...st.squad].sort((a, b) => a.id < b.id ? -1 : 1);
+  st.squad.forEach(p => { p.moral = 95; });
+  orden[0].moral = 79; orden[1].moral = 79;
+  return () => { st.squad.forEach(p => { p.moral = 90; }); };
+});
+const y2v1no2 = await sondaScan((st) => {
+  const orden = [...st.squad].sort((a, b) => a.id < b.id ? -1 : 1);
+  st.squad.forEach(p => { p.moral = 95; });
+  orden[0].moral = 80; orden[1].moral = 80;
+  return () => { st.squad.forEach(p => { p.moral = 90; }); };
+});
+check(y2v1si2.publicadas.length === 1, `Y2/V1) con fx ${y2v1fx2} (umbral ${y2v1umbral2}) dos jugadores a 79 deberían disparar`);
+check(y2v1no2.publicadas.length === 0, `Y2/V1) con umbral ${y2v1umbral2} dos jugadores a 80 no deberían disparar`);
+console.log(`Y2/V1) pendiente del umbral verificada en los dos puntos: fx 0.5→${y2v1umbral}, fx ${y2v1fx2}→${y2v1umbral2} — la profundidad lee antes`);
+
+/* Y2/dedupe) la regla madre del doc 07: la misma situación NO se repite.
+   Primera pasada publica; segunda pasada idéntica, silencio; la situación
+   empeora (tercer jugador hundido), vuelve a avisar; la situación pasa
+   (morales recuperadas) y vuelve — el episodio nuevo es noticia nueva */
+const y2dd = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  const emp = st.staff2.asistente;
+  emp.attrs.observacion.v = 100;
+  let ev = null;
+  for (let i = st.ev; i < L.EVENTS.length; i++) { if (L.EVENTS[i].comp === 'liga') { ev = L.EVENTS[i]; break; } }
+  const orden = [...st.squad].sort((a, b) => a.id < b.id ? -1 : 1);
+  const cuentaAsist = () => st.news.filter(n => n.cat === 'Asistente').length;
+  const pasadas = {};
+  st.advice = null;
+  /* higiene: sin minutos inflados el detector de protagonismo competiría
+     por el cupo único y la dedupe del v1 no se ejercitaría de verdad */
+  if (!st.stats) st.stats = {};
+  st.squad.forEach(q => { if (!st.stats[q.id]) st.stats[q.id] = {}; st.stats[q.id].pj = 99999; });
+  st.squad.forEach(p => { p.moral = 95; });
+  orden[0].moral = 70; orden[1].moral = 70;
+  const antes0 = cuentaAsist();
+  L.adviceScan(ev);
+  pasadas.primera = cuentaAsist() - antes0;
+  const antes1 = cuentaAsist();
+  L.adviceScan(ev);
+  pasadas.repetida = cuentaAsist() - antes1;
+  orden[2].moral = 70;
+  const antes2 = cuentaAsist();
+  L.adviceScan(ev);
+  pasadas.empeora = cuentaAsist() - antes2;
+  st.squad.forEach(p => { p.moral = 95; });
+  const antes3 = cuentaAsist();
+  L.adviceScan(ev);
+  pasadas.recuperada = cuentaAsist() - antes3;
+  orden[0].moral = 70; orden[1].moral = 70;
+  const antes4 = cuentaAsist();
+  L.adviceScan(ev);
+  pasadas.episodioNuevo = cuentaAsist() - antes4;
+  st.squad.forEach(p => { p.moral = 90; });
+  return pasadas;
+});
+check(y2dd.primera === 1, `Y2/dedupe) la primera pasada debería publicar: ${JSON.stringify(y2dd)}`);
+check(y2dd.repetida === 0, `Y2/dedupe) la misma situación NO debería repetirse: ${JSON.stringify(y2dd)}`);
+check(y2dd.empeora === 1, `Y2/dedupe) el empeoramiento material debería reavisar: ${JSON.stringify(y2dd)}`);
+check(y2dd.recuperada === 0, `Y2/dedupe) la recuperación no es noticia del asistente: ${JSON.stringify(y2dd)}`);
+check(y2dd.episodioNuevo === 1, `Y2/dedupe) el episodio nuevo tras la recuperación debería avisar de nuevo: ${JSON.stringify(y2dd)}`);
+console.log('Y2/dedupe) la regla de no repetir verificada en los cinco movimientos: publica, calla, reavisa al empeorar, calla al recuperar y avisa en el episodio nuevo');
+
+/* Y2/R1) los contratos del cuerpo técnico: horizonte exacto. Con fx bajo
+   solo avisa el último año; con fx≥0.56 avisa con una temporada de
+   antelación — y el que marcó noRenew o el que se jubila no son ruido */
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.asistente;
+  emp.knowledge = ['legacy.asistente.relaciones_humanas'];
+  emp.attrs.comunicacion.v = 50;
+});
+const y2r1 = await sondaScan((st) => {
+  const roles = Object.keys(st.staff2);
+  const anterior = {};
+  roles.forEach(r => { anterior[r] = { cy: st.staff2[r].contractYears, nr: st.staff2[r].noRenew, ra: st.staff2[r].retireAt }; });
+  const objetivo = roles.find(r => r !== 'asistente' && st.staff2[r]);
+  /* higiene: cualquier otro empleado en horizonte real avisaría también —
+     se aparca al resto fuera de horizonte durante la sonda */
+  roles.forEach(r => { if (r !== objetivo) st.staff2[r].contractYears = 5; });
+  st.staff2[objetivo].contractYears = 1;
+  delete st.staff2[objetivo].noRenew;
+  st.staff2[objetivo].retireAt = st.staff2[objetivo].age + 10;
+  return () => { roles.forEach(r => { st.staff2[r].contractYears = anterior[r].cy; st.staff2[r].noRenew = anterior[r].nr; st.staff2[r].retireAt = anterior[r].ra; }); };
+});
+check(y2r1.publicadas.length === 1 && /termina esta temporada/.test(y2r1.publicadas[0].key),
+  `Y2/R1) el empleado en último año sin decisión debería avisarse: ${JSON.stringify(y2r1.publicadas)}`);
+const y2r1fx = await page.evaluate(() => Math.min(STAFF.effectsOf(PCF.league.state.staff2).asist_relaciones || 0, 1));
+const y2r1anticip = await sondaScan((st) => {
+  const roles = Object.keys(st.staff2);
+  const anterior = {};
+  roles.forEach(r => { anterior[r] = st.staff2[r].contractYears; });
+  const objetivo = roles.find(r => r !== 'asistente' && st.staff2[r]);
+  roles.forEach(r => { if (r !== objetivo) st.staff2[r].contractYears = 5; });
+  st.staff2[objetivo].contractYears = 2;
+  st.staff2[objetivo].retireAt = st.staff2[objetivo].age + 10;
+  return () => { roles.forEach(r => { st.staff2[r].contractYears = anterior[r]; }); };
+});
+if (y2r1fx >= 0.56) {
+  check(y2r1anticip.publicadas.length === 1 && /próxima temporada/.test(y2r1anticip.publicadas[0].key),
+    `Y2/R1) con fx ${y2r1fx}≥0.56 la antelación debería avisar el contractYears 2: ${JSON.stringify(y2r1anticip.publicadas)}`);
+} else {
+  check(y2r1anticip.publicadas.length === 0,
+    `Y2/R1) con fx ${y2r1fx}<0.56 el contractYears 2 NO debería avisar todavía: ${JSON.stringify(y2r1anticip.publicadas)}`);
+}
+console.log(`Y2/R1) contratos del cuerpo técnico: último año avisado siempre — la antelación sigue la gramática del fx medido (${y2r1fx})`);
+
+/* Y2/P1) la profundidad exacta: el rojo (no completa el once) se avisa
+   siempre; el sin-recambio solo con fx≥0.55. Cirugía de bajas sobre la
+   demarcación medida con la verdad del once */
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.asistente;
+  emp.knowledge = ['legacy.asistente.analista_global'];
+  emp.attrs.analisis.v = 50;
+});
+const y2p1fx = await page.evaluate(() => Math.min(STAFF.effectsOf(PCF.league.state.staff2).asist_plantilla || 0, 1));
+const y2p1 = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  const xi = st.xi.map(id => st.squad.find(p => p.id === id)).filter(Boolean);
+  const need = {};
+  xi.forEach(q => { need[q.pos] = (need[q.pos] || 0) + 1; });
+  return { need, xiLen: xi.length };
+});
+const y2p1rojo = await sondaScan((st, L, restaurar) => {
+  const xi = st.xi.map(id => st.squad.find(p => p.id === id)).filter(Boolean);
+  const need = {};
+  xi.forEach(q => { need[q.pos] = (need[q.pos] || 0) + 1; });
+  /* higiene: las bajas reales de la temporada podrían dejar otras
+     demarcaciones en rojo o al filo — toda la plantilla sana de partida */
+  const anteriorTodos = st.squad.map(p => p.injured);
+  st.squad.forEach(p => { p.injured = 0; });
+  /* rojo en DEF: sanos = need−1 exactos */
+  const defs = st.squad.filter(p => p.pos === 'DEF');
+  const sanosQueridos = (need.DEF || 0) - 1;
+  defs.forEach((p, i) => { p.injured = i < sanosQueridos ? 0 : 1; });
+  return () => { st.squad.forEach((p, i) => { p.injured = anteriorTodos[i]; }); };
+});
+check(y2p1rojo.publicadas.length === 1 && /no hay suficientes/.test(y2p1rojo.publicadas[0].key),
+  `Y2/P1) el rojo de profundidad (sanos need−1) debería avisar siempre: ${JSON.stringify(y2p1rojo.publicadas)}`);
+const y2p1fino = await sondaScan((st) => {
+  const xi = st.xi.map(id => st.squad.find(p => p.id === id)).filter(Boolean);
+  const need = {};
+  xi.forEach(q => { need[q.pos] = (need[q.pos] || 0) + 1; });
+  const anteriorTodos = st.squad.map(p => p.injured);
+  st.squad.forEach(p => { p.injured = 0; });
+  const defs = st.squad.filter(p => p.pos === 'DEF');
+  defs.forEach((p, i) => { p.injured = i < (need.DEF || 0) ? 0 : 1; });
+  return () => { st.squad.forEach((p, i) => { p.injured = anteriorTodos[i]; }); };
+});
+if (y2p1fx >= 0.55) {
+  check(y2p1fino.publicadas.length === 1 && /sin recambio sano/.test(y2p1fino.publicadas[0].key),
+    `Y2/P1) con fx ${y2p1fx}≥0.55 el sin-recambio debería avisar: ${JSON.stringify(y2p1fino.publicadas)}`);
+} else {
+  check(y2p1fino.publicadas.length === 0,
+    `Y2/P1) con fx ${y2p1fx}<0.55 el sin-recambio NO debería avisar todavía: ${JSON.stringify(y2p1fino.publicadas)}`);
+}
+console.log(`Y2/P1) profundidad exacta: el rojo se avisa siempre — el sin-recambio sigue la puerta 0.55 con el fx medido (${y2p1fx})`);
+
+/* Y2/cupo) el método troncal gobierna cuántos avisos salen al diario:
+   N = 1 + (fx≥0.40) + (fx≥0.68). Con método muerto y varias familias
+   disparando a la vez sale UNO — el más relevante; con el método a
+   tope salen TRES y el informe guarda el resto con su marca */
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.asistente;
+  /* todas las familias vivas al techo por ancla, método muerto */
+  emp.knowledge = ['legacy.asistente.gestor_vestuario', 'legacy.asistente.analista_global', 'legacy.asistente.relaciones_humanas'];
+  emp.attrs.observacion.v = 100; emp.attrs.analisis.v = 100; emp.attrs.comunicacion.v = 100;
+});
+const y2cupo1 = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  let ev = null;
+  for (let i = st.ev; i < L.EVENTS.length; i++) { if (L.EVENTS[i].comp === 'liga') { ev = L.EVENTS[i]; break; } }
+  st.advice = null;
+  /* higiene: minutos inflados para que v2/p2 no compitan y plantilla
+     curada para que el único rojo sea el de la cirugía */
+  if (!st.stats) st.stats = {};
+  st.squad.forEach(q => { if (!st.stats[q.id]) st.stats[q.id] = {}; st.stats[q.id].pj = 99999; });
+  /* tres situaciones simultáneas: moral hundida (hecho) + rojo de
+     profundidad (advertencia) + contrato de empleado (advertencia) */
+  const orden = [...st.squad].sort((a, b) => a.id < b.id ? -1 : 1);
+  const morales = st.squad.map(p => p.moral);
+  st.squad.forEach(p => { p.moral = 95; });
+  orden[0].moral = 60; orden[1].moral = 60;
+  const anteriorTodos1 = st.squad.map(p => p.injured);
+  st.squad.forEach(p => { p.injured = 0; });
+  const defs = st.squad.filter(p => p.pos === 'DEF');
+  defs.forEach(p => { p.injured = 1; });
+  const roles = Object.keys(st.staff2);
+  const cys = {};
+  roles.forEach(r => { cys[r] = st.staff2[r].contractYears; if (r !== 'asistente') st.staff2[r].contractYears = 3; });
+  const objetivo = roles.find(r => r !== 'asistente' && st.staff2[r]);
+  st.staff2[objetivo].contractYears = 1;
+  st.staff2[objetivo].retireAt = st.staff2[objetivo].age + 10;
+  const antes = st.news.filter(n => n.cat === 'Asistente').length;
+  L.adviceScan(ev);
+  const publicadas = st.news.filter(n => n.cat === 'Asistente').length - antes;
+  const informe = st.advice.report.items.map(it => ({ kind: it.kind, pub: it.pub }));
+  st.squad.forEach((p, i) => { p.moral = morales[i]; });
+  st.squad.forEach((p, i) => { p.injured = anteriorTodos1[i]; });
+  roles.forEach(r => { st.staff2[r].contractYears = cys[r]; });
+  return { publicadas, informe };
+});
+check(y2cupo1.publicadas === 1,
+  `Y2/cupo) con método muerto solo UN aviso debería salir al diario aunque haya tres situaciones: ${y2cupo1.publicadas}`);
+check(y2cupo1.informe.length >= 3,
+  `Y2/cupo) el informe completo debería guardar todas las detecciones aunque no salgan: ${JSON.stringify(y2cupo1.informe)}`);
+check(y2cupo1.informe.filter(it => it.pub).length === 1 && y2cupo1.informe.filter(it => !it.pub).length >= 2,
+  `Y2/cupo) la marca publicado/informe debería distinguir los destinos: ${JSON.stringify(y2cupo1.informe)}`);
+/* el orden de relevancia: la advertencia sale antes que el hecho */
+const y2ordenPrimero = await page.evaluate(() => {
+  const st = PCF.league.state;
+  const primero = st.news.find(n => n.cat === 'Asistente');
+  return primero ? primero.key : null;
+});
+check(y2ordenPrimero && y2ordenPrimero.indexOf('Advertencia:') === 0,
+  `Y2/cupo) el aviso publicado debería ser una advertencia (la relevancia manda): ${y2ordenPrimero}`);
+console.log(`Y2/cupo) N=1 con método muerto: tres situaciones disparan y solo la advertencia sale al diario — el informe guarda las tres con su marca`);
+/* el techo del cupo: método al techo (experta con calidad plena) → N=3 */
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.asistente;
+  emp.knowledge.push('asist.metodo.gabinete');
+  emp.univ.experiencia = 100;
+  emp.attrs.comunicacion.v = 100;
+});
+const y2cupo3 = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  let ev = null;
+  for (let i = st.ev; i < L.EVENTS.length; i++) { if (L.EVENTS[i].comp === 'liga') { ev = L.EVENTS[i]; break; } }
+  st.advice = null;
+  if (!st.stats) st.stats = {};
+  st.squad.forEach(q => { if (!st.stats[q.id]) st.stats[q.id] = {}; st.stats[q.id].pj = 99999; });
+  const orden = [...st.squad].sort((a, b) => a.id < b.id ? -1 : 1);
+  const morales = st.squad.map(p => p.moral);
+  st.squad.forEach(p => { p.moral = 95; });
+  orden[0].moral = 60; orden[1].moral = 60;
+  const anteriorTodos = st.squad.map(p => p.injured);
+  st.squad.forEach(p => { p.injured = 0; });
+  const defs = st.squad.filter(p => p.pos === 'DEF');
+  defs.forEach(p => { p.injured = 1; });
+  const roles = Object.keys(st.staff2);
+  const cys = {};
+  roles.forEach(r => { cys[r] = st.staff2[r].contractYears; });
+  const objetivo = roles.find(r => r !== 'asistente' && st.staff2[r]);
+  st.staff2[objetivo].contractYears = 1;
+  st.staff2[objetivo].retireAt = st.staff2[objetivo].age + 10;
+  const antes = st.news.filter(n => n.cat === 'Asistente').length;
+  L.adviceScan(ev);
+  const fxm = STAFF.effectsOf(st.staff2).asist_metodo || 0;
+  const publicadas = st.news.filter(n => n.cat === 'Asistente').length - antes;
+  const informe = st.advice.report.items.length;
+  st.squad.forEach((p, i) => { p.moral = morales[i]; });
+  roles.forEach(r => { st.staff2[r].contractYears = cys[r]; });
+  st.squad.forEach((p, i) => { p.injured = anteriorTodos[i]; });
+  return { publicadas, informe, fxm };
+});
+check(y2cupo3.fxm >= 0.68, `Y2/cupo) la cirugía del gabinete debería dar fx método ≥0.68: ${y2cupo3.fxm}`);
+check(y2cupo3.publicadas === 3,
+  `Y2/cupo) con el método al techo deberían salir TRES avisos al diario: ${y2cupo3.publicadas}`);
+check(y2cupo3.informe >= 3,
+  `Y2/cupo) el informe debería seguir completo con el cupo abierto: ${y2cupo3.informe}`);
+console.log(`Y2/cupo) N=3 con el gabinete en el techo (fx ${y2cupo3.fxm}): las tres situaciones salen ordenadas al diario — el método gobierna la amplitud del consejo`);
+
+/* Y3) integración REAL en la cadencia: una jornada de liga jugada de
+   verdad con el vestuario hundido y fx vivas produce el consejo en el
+   diario — el consumidor corre dentro de playLiga, no en el laboratorio */
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.asistente;
+  emp.knowledge = ['legacy.asistente.gestor_vestuario'];
+  emp.attrs.observacion.v = 100;
+});
+const y3 = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  st.advice = null;
+  const orden = [...st.squad].sort((a, b) => a.id < b.id ? -1 : 1);
+  st.squad.forEach(p => { p.moral = 95; });
+  orden[0].moral = 60; orden[1].moral = 60;
+  const antes = st.news.filter(n => n.cat === 'Asistente').length;
+  const rondasAntes = st.results.length;
+  let guard = 0;
+  while (st.results.length === rondasAntes && guard++ < 8) { if (L.playNext() === null) break; }
+  /* las morales bajas se mueren con la victoria real — la situación la
+     siembra la cirugía DESPUÉS del partido jugado en la próxima sonda;
+     aquí lo que se verifica es que el scan corre en cadencia real: si el
+     partido de verdad deja dos hundidos, el consejo sale solo */
+  const despues = st.news.filter(n => n.cat === 'Asistente').length;
+  return { rondas: st.results.length - rondasAntes, consejos: despues - antes, scanCorrio: !!st.advice };
+});
+check(y3.rondas >= 1, `Y3) la integración no consiguió jugar una jornada real: ${JSON.stringify(y3)}`);
+check(y3.scanCorrio === true,
+  `Y3) el scan debería haber corrido en la jornada real — S.advice existe: ${JSON.stringify(y3)}`);
+console.log(`Y3) integración real: la jornada jugada de verdad corre el scan en cadencia (consejos publicados esta jornada: ${y3.consejos} — depende del daño real del partido)`);
+
+/* Y4) save/load REAL: la memoria del consejo cruza la grabación — la
+   deduplicación no se reinicia al cargar (la regla de no repetir es de
+   la partida, no de la sesión) */
+const y4 = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  let ev = null;
+  for (let i = st.ev; i < L.EVENTS.length; i++) { if (L.EVENTS[i].comp === 'liga') { ev = L.EVENTS[i]; break; } }
+  st.advice = null;
+  const orden = [...st.squad].sort((a, b) => a.id < b.id ? -1 : 1);
+  st.squad.forEach(p => { p.moral = 95; });
+  orden[0].moral = 60; orden[1].moral = 60;
+  L.adviceScan(ev);
+  const memAntes = JSON.stringify(st.advice.mem);
+  L.saveSlot(7, 'f57-y4');
+  L.loadSlot(7);
+  const st2 = L.state;
+  const memDespues = st2.advice ? JSON.stringify(st2.advice.mem) : null;
+  /* tras la carga, la misma situación sigue sin repetirse */
+  const antes = st2.news.filter(n => n.cat === 'Asistente').length;
+  let ev2 = null;
+  for (let i = st2.ev; i < L.EVENTS.length; i++) { if (L.EVENTS[i].comp === 'liga') { ev2 = L.EVENTS[i]; break; } }
+  const orden2 = [...st2.squad].sort((a, b) => a.id < b.id ? -1 : 1);
+  st2.squad.forEach(p => { p.moral = 95; });
+  orden2[0].moral = 60; orden2[1].moral = 60;
+  L.adviceScan(ev2);
+  const republicada = st2.news.filter(n => n.cat === 'Asistente').length - antes;
+  st2.squad.forEach(p => { p.moral = 90; });
+  L.deleteSlot(7);
+  return { memAntes, memDespues, republicada, igual: memAntes === memDespues };
+});
+check(y4.igual, `Y4) la memoria del consejo no cruzó el save/load bit a bit: ${y4.memAntes} vs ${y4.memDespues}`);
+check(y4.republicada === 0,
+  `Y4) tras cargar, la misma situación debería seguir sin repetirse — la dedupe es de la partida: ${y4.republicada}`);
+console.log('Y4) save/load real: la memoria de deduplicación cruza bit a bit — la situación repetida sigue callada tras cargar');
+
+/* Y5) principio 4: el despido apaga el consejo — ni un aviso más aunque
+   el vestuario arda, y la plaza queda vacante en la rejilla */
+await page.evaluate(() => {
+  const st = PCF.league.state;
+  st.money = 9000;
+  PCF.league.fireStaff('asistente');
+});
+await page.waitForTimeout(300);
+const y5 = await sondaScan((st) => {
+  st.squad.forEach(p => { p.moral = 50; });
+  return () => { st.squad.forEach(p => { p.moral = 90; }); };
+});
+check(y5.publicadas.length === 0 && (!y5.informe || y5.informe.length === 0),
+  `Y5) principio 4 roto: el consejo sobrevive al despido del asistente: ${JSON.stringify(y5)}`);
+const y5vacante = await page.evaluate(() => !PCF.league.state.staff2.asistente);
+check(y5vacante, 'Y5) la plaza debería quedar vacante tras el despido');
+console.log('Y5) principio 4 intacto: el despido del asistente apaga el consejo por completo — la plaza queda vacante');
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');
