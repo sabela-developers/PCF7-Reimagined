@@ -1928,7 +1928,7 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   ENTRENAMIENTO, jamás toca la simulación — la decisión del doc 08
   respetada.
 - **F5.4 EL ENTRENADOR DE REGATE, cuarto técnico de demarcación** —
-  commit `pendiente` (el hash se anota al abrir la siguiente sesión).
+  commit `77f77d3`.
   Decisión explícita entre los dos que quedaban, tomada tras leer las
   matrices del doc 05 §11 (regate) y §12 (tiro): **regate**, por riqueza
   de matriz medible — la categoría AG es la más cruzada de TRAIN_W (MED
@@ -2064,8 +2064,204 @@ nueva es territorio de F6 si se aborda. Resumen de tandas:
   asistente (F5.7 — doc 07). Ningún efecto sobre partidos: el técnico
   acelera el ENTRENAMIENTO, jamás toca la simulación — la decisión del
   doc 08 respetada.
-- **Sigue:** F5.5 — el entrenador de tiro, quinto y último técnico de
-  demarcación, replicando el patrón. Detalle en `.devin/next_prompt.txt`.
+- **F5.5 EL ENTRENADOR DE TIRO, quinto y último técnico de demarcación** —
+  commit `pendiente`.
+  El último de la familia, con la deuda de diseño más honda de las cinco
+  tandas: la especie de balón parado del doc 05 §12 (faltas directas) NO
+  es entrenamiento semanal corriente del motor — trainWeek trabaja las
+  categorías técnicas genéricas y no existe dimensión de faltas en el
+  entrenamiento. La tanda se abrió investigando la verdad del motor antes
+  de escribir una línea, y la evidencia es esta: **(a)** TRAIN_W da a TI
+  pesos DEL 0.6 / MED 0.4 / DEF 0.2 / POR 0.1 — el golpeo en juego es
+  categoría entrenable real que alimenta la media; **(b)** existen
+  lanzadores designados en `S.tactics.takers` para pen/fki/fkd/cki/ckd
+  configurables y ordenables por el míster desde la UI de táctica — y
+  ojo al vocabulario real del motor: `fki`/`fkd` no son indirectas y
+  directas sino **falta izquierda y falta derecha** (las dos son faltas
+  directas de golpeo, por lado del campo; etiquetas literales en la UI
+  de app.js); **(c)** las faltas NO existen en la simulación de
+  partidos: no hay evento de falta ni de córner, las listas se
+  configuran pero ningún suceso de juego las consume — y la ordenación
+  derivada de `takersInXI` NO es evidencia de especialista porque
+  completa con todo el once ordenado por TI (usarla haría la especie
+  universal, es decir fingida); **(d)** los PENALTIS sí existen y los
+  decide la puntería TI real: la tanda de `resolveTie` en eliminatorias
+  convierte con `clamp(0.55 + TI×0.0032, 0.5, 0.92)` sobre el
+  `shootingOf` del lanzador — y el penalti ES balón parado; **(e)** los
+  packs no traen estadística de especialista (ni FKAccuracy ni
+  Penalties — solo los 13 params del motor): la única evidencia de
+  lanzador disponible en el juego es la designación explícita del
+  míster. LA RESOLUCIÓN HONESTA, documentada también en el comentario
+  del consumidor: la especie de balón parado SE QUEDA, pero acotada a
+  su verdad — acelera el entrenamiento de TI solo de los jugadores con
+  evidencia explícita de lanzador designado en las listas de tiro
+  directo (pen/fkd/fki), leída en vivo cada semana. Los córneres fuera
+  a propósito: el córner es un centro — oficio del pase y del juego
+  aéreo del remate, no del tiro. El entrenamiento acelerado es real en
+  todos los casos (TI alimenta la media como toda categoría) y para el
+  lanzador de penaltis la cadena llega mecánicamente a las
+  eliminatorias; la narrativa jamás promete goles de falta que el motor
+  no simula. El capstone de la rama usa los penaltis porque son el
+  balón parado que el motor sí resuelve mecánicamente. Lo construido:
+  **(1) Alta honesta del puesto** (staffdef/staff/staffface):
+  departamento B con jubilación a los 65, características del oficio
+  `tecnica,fuerza,vision,entrenamiento` — la técnica del golpeo limpio,
+  la fuerza del disparo lejano (novedad de la familia: es la primera
+  vez que un técnico usa la Fuerza, reutilizada del preparador por
+  acepción exacta en i18n), la visión de la colocación y el método — y
+  las tres especies del doc 05 §12 con efecto DISTINTO por perfil de
+  jugador: especialista en larga distancia (mediocentros, interiores y
+  mediapuntas), especialista en precisión (extremos, segundos
+  delanteros y delanteros centro) y especialista en balón parado
+  (lanzadores designados de faltas y penaltis). Nace vacante en las
+  partidas viejas sin migración inventada y sin cursos; los candidatos
+  del mercado traen únicamente el ancla `legacy.entrenador_tiro.<spec>`
+  de su especie. Retratos: `['tiro']` sola, la permutación natural que
+  quedaba (simétrica con la de pase — verificado en la bolsa de
+  staffface).
+  **(2) Árbol real de 13 nodos en 4 ramas** (stafftree): la rama de
+  método con 4 piezas en cadena (Técnica de golpeo → Sesiones
+  específicas de tiro → Planificación → Dirección de la escuela de
+  tiro, la experta con la doble condición de cadena completa + una
+  especialización terminada) y tres especializaciones de 3 piezas cada
+  una: larga distancia (Potencia de golpeo → Disparo lejano → Golpeo de
+  primeras), precisión (Disparo colocado → Disparo bajo presión → Ambas
+  piernas) y balón parado (Efecto y trayectorias → Faltas directas →
+  Penaltis, el capstone del balón parado que el motor sí resuelve). El
+  reparto está documentado en el propio árbol: «selección de tiro» del
+  doc informa la visión de precisión y «disparo en movimiento» queda
+  fuera por frontera con el remate en movimiento de F5.3 — el tiro del
+  doc 05 §12 es el golpeo en juego, no el remate.
+  **(3) Consumidor exacto en trainWeek** (`tiroBoostOf` en league.js):
+  solo la categoría TI de jugadores de campo — el portero fuera por
+  decisión documentada: el tiro no es oficio de portero (TI pesa 0.1
+  residual en su media, la inversa de la derivación reparte restos, y
+  nadie entrena el disparo de un guardameta), el propio motor prefiere
+  jugadores de campo para los penaltis y su faceta de balón parado (el
+  saque de puerta) pertenece al juego con los pies del entrenador de
+  porteros; el caso extremo del portero lanzador queda deliberadamente
+  sin servir. Matriz leída del motor, jamás inventada, y NINGUNA
+  especie posicional de línea gruesa — el criterio del regate sostenido:
+  el tiro lejano y la colocación son oficios posicionales y sin
+  evidencia fina no hay especialización, solo el método general. Larga
+  distancia por fino CM/MC, RM/MD/LM/MI y CAM/MP — el disparo desde
+  fuera del área es el oficio del que llega a la frontal o recibe entre
+  líneas con el portero lejos — con **el pivote fuera por primera vez
+  en la familia**: sujetar la posición es su trabajo y su disparo
+  lejano es ocasional, no oficio (la exclusión documentada, medida en
+  el harness). Precisión por fino LW/RW/EI/ED, CF y ST/DC — la
+  colocación buscando la escuadra es el oficio universal del delantero
+  con evidencia fina. Las dos especies posicionales son DISJUNTAS por
+  línea — medio contra delantera, a diferencia del solape interno del
+  regate — y el solape verdadero de esta matriz es el lanzador
+  designado, que cruza las líneas: el mediapunta o el delantero que
+  lanza las faltas compone su especie posicional con la del balón
+  parado, domado por el cap compartido min(fx,1)×0.3. La zaga no recibe
+  especialización — contraste documentado: el gol de un central a balón
+  parado es sobre todo juego aéreo/remate, la vía del entrenador de
+  remate de F5.3, no tiro lejano. La elegibilidad del balón parado se
+  lee en vivo de `S.tactics.takers` (pen/fkd/fki) cada semana — jamás
+  horneada: si el míster cambia de lanzador, el trabajo sigue al
+  lanzador nuevo, que es exactamente el oficio real del especialista.
+  La fina se lee de `p.pf` directo con tolerancia de alias —
+  independencia total de la línea posicional fina sin commitear.
+  **(4) Medición end-to-end exacta** (sección W de smoke-staff-tree):
+  laboratorio de diez perfiles — extremo LW, segundo delantero CF,
+  nueve ST designado de penaltis, delantero SIN evidencia fina,
+  mediapunta CAM designada de la falta derecha, mediocentro CM, pivote
+  CDM designado de la falta izquierda, central CB, portero y control de
+  categoría VE — con azar clavado y gramática recomputada en Node, y
+  las designaciones sembradas por cirugía honesta en tactics.takers
+  (una por lista de tiro directo, córneres limpios a propósito).
+  Mediciones observadas: control sin fx acumulando la base; el ancla de
+  larga distancia al techo da ratio ×1.300 exacto en la mediapunta Y en
+  el mediocentro con **el pivote quieto en ×1.000 aunque sea medio — la
+  exclusión documentada medida** — y los delanteros quietos; LA PRUEBA
+  DEL CAP — método 0.5 + ancla 1.0 suman 1.5 en la mediapunta y miden
+  ×1.300 jamás ×1.45, con nueve/extremo/central/pivote llevando solo el
+  método a ×1.150 exactos; la matriz fina sin método — TRIPLE control
+  negativo en ×1.000: el delantero sin evidencia fina, el mediocentro
+  sin su especie investigada (ser del medio no gotea a las finas — la
+  matriz sin grueso medida en su consecuencia) y **el pivote designado
+  SIN la especie de balón parado investigada — la designación sola no
+  gotea: sin el fx no hay nada, medido en el único perfil que solo
+  puede rendir por ella** — con los tres delanteros de fina ×1.150 por
+  precisión; el solape por designación en el borde exacto del cap — el
+  nueve compone precisión+parado 0.5+0.5=1.0 y mide ×1.300 exactos, con
+  la unión de las tres listas medida de una vez: la mediapunta ×1.150
+  solo por parado (fkd) y el pivote ×1.150 solo por parado (fki) —
+  elegible SOLO por designación, la verdad singular de la especie:
+  posicionalmente excluido de todo, el lanzador de la falta izquierda
+  recibe el trabajo del especialista; y LA EVIDENCIA DINÁMICA — al
+  retirarle la designación por cirugía honesta el pivote cae de ×1.150
+  a ×1.000 exactos mientras el nueve conserva su ×1.300 y la mediapunta
+  su ×1.150: la elegibilidad se lee en vivo cada semana, jamás
+  horneada. Y el principio 4: el despido apaga las cuatro claves y el
+  trabajo de TI vuelve bit a bit al control en los ocho perfiles.
+  **(5) i18n real**: 37 conceptos en los 7 idiomas con una particularidad
+  documentada: **«Penaltis» reutiliza la fila ya existente de la UI de
+  lanzadores por misma acepción exacta** (el penalti del árbol es el
+  mismo penalti del juego — precedente de las características del
+  oficio), así que las filas NUEVAS insertadas en i18n.js son 36 y las
+  entradas verificadas del lote del harness 37 (el lote ejercita la
+  clave igualmente porque es superficie de contenido del árbol).
+  Inventario 852→889 verificado sin duplicados.
+  **VERIFICACIÓN:** `npm test` 160/160 (los 5 tests de catálogo nuevos:
+  alta vacante/estructura del árbol/claves y familia/anti-apilamiento/
+  fronteras de la experta); build verde; `smoke-empleados-grid.mjs` TODO
+  VERDE con 23 fichas (la rejilla escala sola); `smoke-staff.mjs` OK;
+  `smoke-staff-tree.mjs` OK entero (A–W); `smoke-i18n-staff.mjs` VERDE —
+  inventario 889 claves × 7 idiomas sin fallback ni huecos, recorrido
+  it/fr/de con la ficha del entrenador de tiro ejercitada de verdad
+  (rol, la característica Fuerza de la especie de larga distancia —
+  nueva en la familia de técnicos —, efecto de la especialidad, rama de
+  larga distancia y entrada del método en el idioma de la pasada).
+  INCIDENTE de verificación documentado como lección: la primera
+  ejecución del harness se arrastró 90 minutos sin pasar de la frontera
+  O/P — el working tree estaba a media migración shadow-DOM de la línea
+  táctica paralela (ediciones de app.js/tacpro.js a minutos del arranque)
+  y los selectores ausentes encadenaban timeouts tragados por los catch
+  — con la simulación costando milisegundos por jornada (medido con
+  sonda: 38 rondas en 40 ms) un harness sano NO puede tardar horas: el
+  CPU lineal del renderer no discrimina, los hitos sí. La salida se
+  perdió al matar el proceso porque iba por tubería de tail: REGLA —
+  lanzar el harness siempre con log a fichero (artifacts/f55_tree_run.log
+  queda de evidencia) y vigilar los hitos en vivo; una ejecución sana
+  completa A–W en minutos, no en horas. La segunda ejecución, con el
+  árbol quieto, pasó entera en minutos con cero fallos coleccionados.
+  El tercer cruce de verano no hizo falta: la guarda de W quedó armada
+  sin ejercitarse (V y W cupieron en la temporada T+2, como en F5.4).
+  **CIRUGÍA del commit:** league.js es mixto — el consumidor
+  `tiroBoostOf` y la línea de multiplicación se indexaron con
+  `artifacts/f55_stage_league.py` (conservado) sobre HEAD exacto, con el
+  bloque extraído bit a bit del working tree verificado (incluye la
+  declaración de tiroMetodoFx, que viaja dentro), barrido anti-mezcla
+  vacío y la línea de trabajo confirmada idéntica a lo medido; el
+  trabajo ajeno del entrenamiento posicional fino sigue sin indexarse.
+  `smoke-staff-tree.mjs` también es mixto: la versión staged es el
+  working tree con el hunk ajeno de `abrirTacticasP` (la migración de la
+  pizarra al shadow-DOM del trasplante) revertido al estado de HEAD —
+  `artifacts/f55_stage_tree.py`, diff staged-vs-HEAD sin tocar lo ajeno
+  (cabecera + sección W); la verificación verde corrió con la versión
+  del working tree contra el motor del working tree. Staging normal de
+  staffdef/staff/staffface/stafftree/i18n (hunks propios puros), los
+  tests, smoke-i18n-staff.mjs y este documento. `smoke-staff.mjs` sigue
+  fuera: su único hunk es ajeno (migración alipro del shadow-DOM). Los
+  scripts de edición `artifacts/f55_edit_*.py` y las sondas
+  `artifacts/f55_probe_*.py` se conservan en disco como evidencia fuera
+  del índice (artifacts/ entero está en .gitignore — la convención del
+  proyecto, igual que los f52_*/f53_*/f54_*).
+  **Quedó fuera y por qué:** el psicólogo (F5.6 — leer antes cómo vive
+  la moral en el motor; sin consumidor real se documenta fuera) y el
+  asistente (F5.7 — doc 07); después, los bloques generales del plan.
+  Ningún efecto sobre partidos: el técnico acelera el ENTRENAMIENTO,
+  jamás toca la simulación — la decisión del doc 08 respetada. La
+  familia de los cinco técnicos de demarcación queda CERRADA con esta
+  tanda: pase, entradas, remate, regate y tiro cubren las cinco
+  categorías técnicas de campo del motor con matrices propias medidas.
+- **Sigue:** F5.6 — el psicólogo, investigando primero cómo vive la
+  moral en el motor (si no hay consumidor real se documenta fuera, como
+  manda la regla madre). Detalle en `.devin/next_prompt.txt`.
 
 **ADVERTENCIA de working tree (leer antes de commitear nada):** al escribir este
 documento hay cambios sin commit **ajenos a esta línea** en `public/js/league.js`,

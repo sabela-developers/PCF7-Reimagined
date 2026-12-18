@@ -100,6 +100,14 @@
        es ver el hueco antes de recibir */
     regate_metodo: 'entrenamiento', regate_desequilibrante: 'tecnica',
     regate_conductor: 'tactica', regate_reducidos: 'vision',
+    /* F5.5 — la familia del entrenador de tiro: el método general y las
+       tres especializaciones. Cada clave alimenta la característica del
+       oficio que la trabaja: el tiro lejano es potencia de golpeo, la
+       colocación es leer al portero y elegir la escuadra (la selección
+       de tiro del doc 05) y el balón parado es la técnica del golpeo
+       franco repetido hasta la automatización */
+    tiro_metodo: 'entrenamiento', tiro_lejana: 'fuerza',
+    tiro_precision: 'vision', tiro_parado: 'tecnica',
     /* F3.6 — la familia del asesor del segundo entrenador: la profundidad
        investigada en cada área del catálogo táctico y en la inteligencia
        táctica transversal. Su consumidor es la derivación documentada del
@@ -167,6 +175,13 @@
        dos líneas de ataque) — y alimenta la media */
     regate_metodo: 'trainWeek', regate_desequilibrante: 'trainWeek',
     regate_conductor: 'trainWeek', regate_reducidos: 'trainWeek',
+    /* F5.5 — el consumidor directo del entrenador de tiro es trainWeek:
+       la categoría TI existe desde siempre (DEL 0.6 / MED 0.4 en
+       TRAIN_W), alimenta la media y decide además la puntería real de
+       los penaltis de las eliminatorias — la cadena mecánica honesta
+       del balón parado documentada en el alta */
+    tiro_metodo: 'trainWeek', tiro_lejana: 'trainWeek',
+    tiro_precision: 'trainWeek', tiro_parado: 'trainWeek',
     fisio_rapida: 'scopedRecovery', fisio_muscular: 'scopedRecovery',
     fisio_articular: 'scopedRecovery', fisio_avanzada: 'scopedRecovery',
     graves_menores: 'scopedRecovery', articular_plus: 'scopedRecovery',
@@ -295,6 +310,13 @@
        familiar queda garantizado estructuralmente */
     regate_metodo: 'tecnicos-entreno', regate_desequilibrante: 'tecnicos-entreno',
     regate_conductor: 'tecnicos-entreno', regate_reducidos: 'tecnicos-entreno',
+    /* F5.5 — las cuatro claves del entrenador de tiro en la misma
+       familia de techo compartido: un jugador entrena UNA categoría por
+       semana, así que el técnico del tiro jamás compite con el de pase,
+       el de entradas, el de remate o el de regate por el mismo trabajo
+       — el cap familiar queda garantizado estructuralmente */
+    tiro_metodo: 'tecnicos-entreno', tiro_lejana: 'tecnicos-entreno',
+    tiro_precision: 'tecnicos-entreno', tiro_parado: 'tecnicos-entreno',
     fisio_rapida: 'recuperacion', fisio_muscular: 'recuperacion',
     fisio_articular: 'recuperacion', fisio_avanzada: 'recuperacion',
     graves_menores: 'recuperacion', articular_plus: 'recuperacion',
@@ -2183,6 +2205,157 @@
         cost: 40, durationWeeks: 20, affinityAttr: 'vision',
         requires: { all: ['regate.reducidos.giros'], any: [] },
         effects: [{ key: 'regate_reducidos', magnitude: 0.85, scaling: 'quality', scalingAttr: 'vision' }] }
+    ]
+  });
+
+  /* ---------- F5.5: el árbol real del entrenador de tiro (doc 05 §12,
+     quinto y último técnico de demarcación de F5) ----------
+     Misma verdad de consumidor que los cuatro técnicos anteriores:
+     trainWeek trabaja UNA categoría por jugador y semana y TI es una
+     dimensión real (DEL 0.6 / MED 0.4 en TRAIN_W, marginal en la zaga
+     0.2). El árbol NO inventa subatributos de tiro — el motor no los
+     tiene — así que cada rama rinde sobre el mismo atributo TI pero en
+     un perfil de jugador distinto, que es la decisión real del doc: a
+     quién dedicar la especialización del técnico.
+     · tiro_metodo — enseñanza general para todos los jugadores de
+       CAMPO. Los porteros quedan fuera por decisión documentada: el
+       tiro no es oficio de portero (TI pesa 0.1 residual en su media —
+       el doble que el AG del regate pero residual igualmente: la
+       inversa de la derivación reparte restos — y nadie entrena el
+       disparo de un guardameta), el propio motor prefiere jugadores de
+       campo para los penaltis y su faceta de balón parado (el saque
+       de puerta) ya pertenece al juego con los pies del entrenador de
+       porteros. El caso extremo del portero lanzador (la excentricidad
+       tipo Chilavert) queda deliberadamente sin servir: ningún club
+       emplea un entrenador de tiro para su guardameta — documentado.
+     · tiro_lejana — mediocentros, interiores y mediapuntas (fino CM/MC,
+       RM/MD/LM/MI y CAM/MP): el disparo desde fuera del área es el
+       oficio del que llega a la frontal o recibe entre líneas con el
+       portero lejos. El pivote queda fuera: sujetar la posición es su
+       trabajo y su disparo es ocasional, no oficio.
+     · tiro_precision — extremos, segundos delanteros y delanteros
+       centro (fino LW/RW/EI/ED, CF y ST/DC): la colocación buscando la
+       escuadra es el oficio universal del delantero con evidencia
+       fina — las tres demarcaciones de ataque la ejercen dentro y
+       alrededor del área.
+     · tiro_parado — los lanzadores que el míster DESIGNA de verdad en
+       las listas de tiro directo (penaltis y faltas, pen/fkd/fki de
+       tactics.takers — los córneres fuera: el córner es un centro,
+       oficio del pase). LA RESOLUCIÓN HONESTA DE LA DEUDA: las faltas
+       no existen en la simulación de partidos, pero los penaltis sí y
+       los decide la puntería TI real — y el penalti ES balón parado.
+       La lista ordenada de takersInXI NO es evidencia (completa con
+       todo el once: usarla haría la especie universal, es decir
+       fingida); la designación explícita sí lo es — el entrenador de
+       balón parado trabaja con los lanzadores reales del equipo, que
+       es exactamente su oficio en el fútbol.
+     NINGUNA especie posicional es de línea gruesa — mismo criterio que
+     el regate: el tiro lejano y la colocación son oficios posicionales
+     y sin evidencia fina no hay especialización. Las dos especies
+     posicionales son disjuntas por línea (medio contra delantera); el
+     solape verdadero de esta matriz es el lanzador designado, que
+     cruza las dos líneas — y el cap compartido de la familia lo doma.
+     La zaga no recibe especialización: el gol del central a balón
+     parado es de cabeza — la vía aérea del remate, contraste
+     documentado. La composición exacta vive documentada en trainWeek.
+     Las tres especializaciones del doc viven como especies de origen
+     del rol — la maquinaria de maestrías excluyentes sigue reservada
+     a F7 como en toda la línea. Reparto de las piezas del doc 05 §12:
+     técnica de golpeo abre el método; potencia, disparo lejano y
+     golpeo de primeras (el golpeo sin acomodar del que no tiene tiempo
+     de controlar fuera del área) forman la larga distancia; disparo
+     colocado, disparo bajo presión y ambas piernas (el colocador
+     completo no necesita acomodar el balón a su pierna buena) forman
+     la precisión; efecto y trayectorias, faltas directas y los penaltis
+     — el capstone deliberado fuera de la lista del doc: el penalti es
+     el balón parado que el motor SÍ simula y decide con TI, la pieza
+     más honesta de la rama — forman el balón parado. La selección de
+     tiro del doc informa la característica de visión de la especie de
+     precisión y el disparo en movimiento quedó fuera por frontera con
+     el remate (la finalización en carrera ya es oficio del delantero
+     de movimientos de F5.3) — reparto documentado, jamás fingido. */
+  defBranch({
+    id: 'tiro.metodo', role: 'entrenador_tiro', name: 'Método de enseñanza del tiro',
+    nodes: [
+      { id: 'tiro.metodo.golpeo', name: 'Técnica de golpeo', tier: 'fundamentos',
+        desc: 'El golpeo limpio se repite hasta que es oficio: los jugadores de campo mejoran más rápido su tiro.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'entrenamiento',
+        effects: [{ key: 'tiro_metodo', magnitude: 0.5, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'tiro.metodo.sesiones', name: 'Sesiones específicas de tiro', tier: 'intermedio',
+        desc: 'El tiro se trabaja a diario separado por perfiles: los jugadores de campo mejoran mucho más rápido su tiro.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'entrenamiento',
+        requires: { all: ['tiro.metodo.golpeo'], any: [] },
+        effects: [{ key: 'tiro_metodo', magnitude: 0.7, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'tiro.metodo.planificacion', name: 'Planificación de la escuela de tiro', tier: 'avanzado',
+        desc: 'La enseñanza del tiro se planifica como una línea propia del club: su entrenamiento rinde al máximo.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'entrenamiento',
+        requires: { all: ['tiro.metodo.sesiones'], any: [] },
+        effects: [{ key: 'tiro_metodo', magnitude: 0.85, scaling: 'quality', scalingAttr: 'entrenamiento' }] },
+      { id: 'tiro.metodo.direccion', name: 'Dirección de la escuela de tiro', tier: 'experto',
+        desc: 'La escuela de tiro del club se convierte en referencia: el entrenamiento del tiro de los jugadores de campo roza su techo.',
+        cost: 80, durationWeeks: 34, affinityAttr: 'entrenamiento',
+        requires: { all: ['tiro.metodo.planificacion'], any: ['tiro.lejana.primeras', 'tiro.precision.piernas', 'tiro.parado.penaltis'] },
+        effects: [{ key: 'tiro_metodo', magnitude: 0.92, scaling: 'quality', scalingAttr: 'entrenamiento' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'tiro.lejana', role: 'entrenador_tiro', name: 'Larga distancia',
+    nodes: [
+      { id: 'tiro.lejana.potencia', name: 'Potencia de golpeo', tier: 'fundamentos',
+        desc: 'El golpeo potente se trabaja con la pierna cargada: los mediocentros, los interiores y los mediapuntas mejoran más rápido su tiro.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'fuerza',
+        effects: [{ key: 'tiro_lejana', magnitude: 0.5, scaling: 'quality', scalingAttr: 'fuerza' }] },
+      { id: 'tiro.lejana.lejano', name: 'Disparo lejano', tier: 'intermedio',
+        desc: 'El disparo desde fuera del área se repite hasta que el portero no llega: los mediocentros, los interiores y los mediapuntas mejoran mucho más rápido su tiro.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'fuerza',
+        requires: { all: ['tiro.lejana.potencia'], any: [] },
+        effects: [{ key: 'tiro_lejana', magnitude: 0.7, scaling: 'quality', scalingAttr: 'fuerza' }] },
+      { id: 'tiro.lejana.primeras', name: 'Golpeo de primeras', tier: 'avanzado',
+        desc: 'El golpeo de primeras desde la frontal se convierte en oficio: los mediocentros, los interiores y los mediapuntas rozan el máximo rendimiento en el entrenamiento del tiro.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'fuerza',
+        requires: { all: ['tiro.lejana.lejano'], any: [] },
+        effects: [{ key: 'tiro_lejana', magnitude: 0.85, scaling: 'quality', scalingAttr: 'fuerza' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'tiro.precision', role: 'entrenador_tiro', name: 'Precisión de golpeo',
+    nodes: [
+      { id: 'tiro.precision.colocado', name: 'Disparo colocado', tier: 'fundamentos',
+        desc: 'La colocación se trabaja buscando la escuadra lejos del portero: los extremos, los segundos delanteros y los delanteros centro mejoran más rápido su tiro.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'vision',
+        effects: [{ key: 'tiro_precision', magnitude: 0.5, scaling: 'quality', scalingAttr: 'vision' }] },
+      { id: 'tiro.precision.presion', name: 'Disparo bajo presión', tier: 'intermedio',
+        desc: 'Colocar el disparo con un rival encima se repite hasta que sale solo: los extremos, los segundos delanteros y los delanteros centro mejoran mucho más rápido su tiro.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'vision',
+        requires: { all: ['tiro.precision.colocado'], any: [] },
+        effects: [{ key: 'tiro_precision', magnitude: 0.7, scaling: 'quality', scalingAttr: 'vision' }] },
+      { id: 'tiro.precision.piernas', name: 'Ambas piernas', tier: 'avanzado',
+        desc: 'El golpeo con las dos piernas se convierte en oficio: los extremos, los segundos delanteros y los delanteros centro rozan el máximo rendimiento en el entrenamiento del tiro.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'vision',
+        requires: { all: ['tiro.precision.presion'], any: [] },
+        effects: [{ key: 'tiro_precision', magnitude: 0.85, scaling: 'quality', scalingAttr: 'vision' }] }
+    ]
+  });
+
+  defBranch({
+    id: 'tiro.parado', role: 'entrenador_tiro', name: 'Balón parado',
+    nodes: [
+      { id: 'tiro.parado.efecto', name: 'Efecto y trayectorias', tier: 'fundamentos',
+        desc: 'La rosca y la trayectoria del golpeo franco se repiten contra el maniquí: los lanzadores designados mejoran más rápido su tiro.',
+        cost: 12, durationWeeks: 6, affinityAttr: 'tecnica',
+        effects: [{ key: 'tiro_parado', magnitude: 0.5, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'tiro.parado.faltas', name: 'Faltas directas', tier: 'intermedio',
+        desc: 'La falta directa se entrena con barrera y portero hasta clavarla: los lanzadores designados mejoran mucho más rápido su tiro.',
+        cost: 22, durationWeeks: 12, affinityAttr: 'tecnica',
+        requires: { all: ['tiro.parado.efecto'], any: [] },
+        effects: [{ key: 'tiro_parado', magnitude: 0.7, scaling: 'quality', scalingAttr: 'tecnica' }] },
+      { id: 'tiro.parado.penaltis', name: 'Penaltis', tier: 'avanzado',
+        desc: 'El penalti se ensaya como un gesto automático bajo presión: los lanzadores designados rozan el máximo rendimiento en el entrenamiento del tiro.',
+        cost: 40, durationWeeks: 20, affinityAttr: 'tecnica',
+        requires: { all: ['tiro.parado.faltas'], any: [] },
+        effects: [{ key: 'tiro_parado', magnitude: 0.85, scaling: 'quality', scalingAttr: 'tecnica' }] }
     ]
   });
 

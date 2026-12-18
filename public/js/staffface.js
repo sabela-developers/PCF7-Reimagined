@@ -85,6 +85,12 @@
        para no clonar ni al técnico de pase (pase sola) ni al de entradas
        (tiro+remate) ni al de remate (remate+pase). */
     entrenador_regate: ['pase', 'tiro'],
+    /* F5.5: el técnico de tiro retrata con la lámina de tiro sola — la
+       permutación simétrica de la del técnico de pase (pase sola) que
+       quedaba libre: la bolsa la soporta (30 retratos con su etiquetado
+       femenino propio) y no clona a nadie — entradas usa tiro+remate,
+       remate remate+pase y regate pase+tiro. */
+    entrenador_tiro: ['tiro'],
     ojeador: ['ojeador'], oj_nacional: ['ojeador'], oj_internacional: ['ojeador'],
     oj_juvenil: ['ojeador'], analista_mercado: ['ojeador'],
     cantera: ['juveniles'], coord_inferiores: ['juveniles'], entrenador_juvenil: ['juveniles'],

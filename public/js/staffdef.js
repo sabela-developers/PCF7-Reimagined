@@ -243,6 +243,59 @@
         ['conductor', 'Conductor interior', 'regate_conductor', 'Los mediocentros, los interiores y los pivotes mejoran más rápido su regate.'],
         ['reducidos', 'Especialista en espacios reducidos', 'regate_reducidos', 'Los mediapuntas, los segundos delanteros y los delanteros centro mejoran más rápido su regate.']
       ]),
+    /* F5.5: el quinto y último entrenador técnico de la hornada F5 — el
+       entrenador de tiro (doc 05 §12). La categoría real que gobierna es
+       TI (DEL 0.6 / MED 0.4 en TRAIN_W — el golpeo en juego, distinto del
+       remate FE que es la finalización de área). Las tres especies del
+       doc nacen con efecto DISTINTO por perfil de jugador, jamás
+       renombres del mismo multiplicador. LA DEUDA DE DISEÑO DEL BALÓN
+       PARADO, resuelta con verdad tras investigar el motor (documentada
+       en docs/PENDIENTE-EMPLEADOS.md y en el commit): las faltas directas
+       NO existen en la simulación de partidos — no hay evento de falta ni
+       de córner — pero los PENALTIS sí, y los decide la puntería TI real
+       (tanda de las eliminatorias: conv 0.55+TI×0.0032) — y el penalti ES
+       balón parado. La especie se queda, por tanto, con evidencia honesta
+       y acotada: los lanzadores que el míster DESIGNA de verdad en las
+       listas de tiro directo (penaltis y faltas — los córneres fuera: el
+       córner es un centro, oficio del pase, no del tiro). El entrenamiento
+       acelerado es real en todos los casos (el TI alimenta la media como
+       toda categoría); la narrativa jamás promete goles de falta que el
+       motor no simula. Sin designación no hay especialización — la lista
+       ordenada de takersInXI NO es evidencia (completa con todo el once
+       por puntería: usarla haría la especie universal, es decir fingida).
+       Matriz de las otras dos especies, sin línea gruesa como en el
+       regate — el tiro lejano y la colocación son oficios posicionales
+       y sin evidencia fina no hay especialización, solo el método:
+       · especialista en larga distancia — mediocentros, interiores y
+         mediapuntas: el tiro desde fuera del área es el oficio del que
+         llega a la frontal o recibe entre líneas con el portero lejos.
+         El pivote queda fuera: sujetar la posición es su trabajo y su
+         disparo es ocasional, no oficio — si el míster le pone a
+         entrenar tiro le llega solo el método general;
+       · especialista en precisión — extremos, segundos delanteros y
+         delanteros centro: la colocación buscando la escuadra es el
+         oficio universal del delantero con evidencia fina — las tres
+         demarcaciones de ataque la ejercen dentro y alrededor del área.
+       Las dos especies posicionales son disjuntas por línea (medio
+       contra delantera) a diferencia del solape interno del regate: el
+       solape verdadero de esta matriz es el lanzador designado, que
+       cruza las dos líneas — el mediapunta o el delantero que lanza las
+       faltas compone su especie posicional con la del balón parado, y
+       el cap compartido lo doma. La zaga no recibe especialización: el
+       tiro del central es ocasional y su gol de verdad a balón parado
+       es de cabeza — la vía aérea del entrenador de remate, contraste
+       documentado. Las características del oficio, distintas de las de
+       los cuatro técnicos anteriores porque el oficio ES distinto: la
+       técnica del golpeo franco y repetido (tecnica), la potencia del
+       disparo lejano (fuerza — la característica del golpeo de potencia,
+       reutilizada por acepción exacta de fuerza aplicada), la lectura
+       del portero y la elección de la escuadra (vision — la selección
+       de tiro del doc) y el método de enseñanza (entrenamiento). */
+    entrenador_tiro: rol('B', 'Entrenador de tiro', 65, 'tecnica,fuerza,vision,entrenamiento', [
+        ['larga_distancia', 'Especialista en larga distancia', 'tiro_lejana', 'Los mediocentros, los interiores y los mediapuntas mejoran más rápido su tiro.'],
+        ['precision', 'Especialista en precisión', 'tiro_precision', 'Los extremos, los segundos delanteros y los delanteros centro mejoran más rápido su tiro.'],
+        ['balon_parado', 'Especialista en balón parado', 'tiro_parado', 'Los lanzadores designados de faltas y penaltis mejoran más rápido su tiro.']
+      ]),
     analista: rol('B', 'Analista táctico', 68, 'analisis_partidos,debilidades,interpretacion,informes', [
         ['rivales', 'Analista de rivales', 'debilidades_rival', 'Descubre debilidades del adversario: el informe del próximo rival es más fiable.']
         /* propio/estrategico fuera esta hornada (documentado en EMPLEADOS-PLAN §F3):
@@ -474,6 +527,15 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
      en F1.2 y un rol que nace en era árbol no tiene activos legados que
      compensar. */
   ROLES.entrenador_regate.open = 1;
+
+  /* Hornada F5.5 (2026-12-18): el entrenador de tiro pasa a ser
+     CONTRATABLE como quinto y último técnico de demarcación, replicando
+     el patrón de los de pase, entradas, remate y regate. Nace vacante
+     en las partidas viejas — el puesto no existía y nadie lo ocupaba:
+     alta honesta sin migración. Cursos: ninguno — el sistema de cursos
+     murió en F1.2 y un rol que nace en era árbol no tiene activos
+     legados que compensar. */
+  ROLES.entrenador_tiro.open = 1;
 
   /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
   function rol(dept, name, retire, attrsCsv, specTuples) {

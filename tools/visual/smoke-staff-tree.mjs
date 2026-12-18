@@ -152,6 +152,34 @@
    negativo), medio/pivote ×1.150 por la conducción — y los solapes en
    el borde exacto del cap. Y el principio 4: el despido apaga las
    cuatro claves y el trabajo de AG vuelve bit a bit al control.
+   EXTENDIDO F5.5 (2026-12-18): sección W — el entrenador de tiro,
+   quinto y último técnico de demarcación. Réplica íntegra del patrón
+   S/T/U/V sobre la categoría TI (DEL 0.6 / MED 0.4 en TRAIN_W — el
+   golpeo en juego, distinto del remate FE) con la matriz propia SIN
+   línea gruesa y las dos especies posicionales disjuntas por línea:
+   larga distancia de mediocentros/interiores/mediapuntas — el pivote
+   FUERA por primera vez como control negativo de la matriz (sujetar la
+   posición es su trabajo, su disparo es ocasional) — y precisión de
+   extremos/segundos delanteros/nueves. El solape verdadero de esta
+   matriz es el LANZADOR DESIGNADO: la especie de balón parado resuelve
+   la deuda honesta (las faltas no existen en la simulación pero los
+   penaltis sí y los decide la puntería TI real) con la evidencia viva
+   de la designación del míster en las listas pen/fkd/fki — nunca la
+   lista ordenada de takersInXI, que completaría con todo el once y
+   haría la especie universal, es decir fingida. La medición clava el
+   azar y recomputa la gramática: ancla de larga distancia ×1.300
+   exacto en mediapunta y mediocentro con el pivote quieto — la
+   exclusión documentada medida —, la prueba del cap (método 0.5 +
+   ancla 1.0 miden 1.3 jamás 1.45), la matriz fina con triple control
+   negativo — el delantero sin evidencia fina, el medio sin su especie
+   investigada y el pivote designado SIN la especie de balón parado
+   (la designación sola no gotea: sin el fx no hay nada) —, el solape
+   en el borde exacto del cap por designación (el nueve compone
+   precisión+parado 0.5+0.5=1.0 → ×1.300) con la unión de las tres
+   listas medida de una vez (pen/fkd/fki), y la evidencia DINÁMICA: el
+   pivote pierde su boost al retirarle la designación mientras los
+   demás la conservan. Y el principio 4: el despido apaga las cuatro
+   claves y el trabajo de TI vuelve bit a bit al control.
    Uso: node tools/visual/smoke-staff-tree.mjs [url]
 */
 import { existsSync } from 'node:fs';
@@ -6106,6 +6134,432 @@ for (const key of ['extremo', 'segundo', 'nueve', 'delSinFina', 'mp', 'medio', '
 const v3vacante = await page.evaluate(() => !PCF.league.state.staff2.entrenador_regate);
 check(v3vacante, 'V3) la plaza debería quedar vacante tras el despido');
 console.log('V3) principio 4 intacto: el despido del técnico apaga las cuatro claves y el trabajo de AG vuelve bit a bit al control en los ocho perfiles — la plaza queda vacante');
+
+/* ========== W) F5.5 — EL ENTRENADOR DE TIRO, QUINTO Y ÚLTIMO TÉCNICO DE DEMARCACIÓN ==========
+   Réplica exacta del patrón de las secciones S/T/U/V sobre la categoría
+   TI: alta honesta, superficie real, camino encadenado por la vía real
+   y la medición exacta del consumidor con su matriz de elegibilidad —
+   las especies posicionales disjuntas por línea, el pivote como control
+   negativo de la exclusión documentada y el balón parado por evidencia
+   viva de designación con su control dinámico. */
+
+/* la sección consume ~9 jornadas entre investigación y medición DESPUÉS
+   de las ~8 de la V: guarda de calendario propia en la entrada — si la
+   temporada no las tiene se juega su final y se cruza el verano por la
+   vía real antes de contratar (misma red que en Q/R/S/T/U/V — el cruce
+   ya desbloquea las capas desde F5.3). Este es el territorio del
+   probable TERCER cruce de verano del harness */
+const w0cal = await page.evaluate(() => {
+  const st = PCF.league.state;
+  return { jugadas: st.results.length, ev: st.ev };
+});
+if (w0cal.jugadas > 38 - 13) {
+  await page.evaluate(() => {
+    const L = PCF.league;
+    let guard = 0;
+    while (L.playNext() !== null && guard++ < 220) { /* consumir el resto de la temporada */ }
+  });
+  await cruzarVeranoP();
+  console.log(`W0) la temporada iba por la jornada ${w0cal.jugadas} — final jugado y verano cruzado por la vía real antes de la medición de tiro (calendario fresco garantizado)`);
+}
+
+/* W0) alta honesta: la plaza nace vacante en la rejilla real y en el
+   estado; el fichaje por la vía real de la bolsa siembra exactamente el
+   ancla compat de la especie del profesional */
+await abrirRejillaO();
+const w0vacante = await page.evaluate(() => {
+  const card = document.querySelector('.empcard--vacant[data-role="entrenador_tiro"]');
+  return { vacante: !!card, enStaff: !!PCF.league.state.staff2.entrenador_tiro };
+});
+check(w0vacante.vacante && !w0vacante.enStaff,
+  `W0) la plaza del entrenador de tiro debería nacer vacante en la rejilla y ausente de staff2: ${JSON.stringify(w0vacante)}`);
+const w0 = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  st.money = 9000;
+  const contratado = L.hireStaff('entrenador_tiro', 0);
+  const emp = st.staff2.entrenador_tiro;
+  if (!emp) return { contratado, emp: false };
+  const anclaEsperada = 'legacy.entrenador_tiro.' + emp.spec;
+  const fxKey = { larga_distancia: 'tiro_lejana', precision: 'tiro_precision', balon_parado: 'tiro_parado' }[emp.spec];
+  const fx = STAFF.effectsOf(st.staff2);
+  return {
+    contratado, emp: true, spec: emp.spec,
+    knowledge: emp.knowledge.slice(), anclaEsperada,
+    fxKeyViva: fxKey ? (fx[fxKey] || 0) : -1,
+    fxOtrasTecnicas: (fx.tiro_metodo || 0) + (fx.tiro_lejana || 0) + (fx.tiro_precision || 0) + (fx.tiro_parado || 0),
+    salario: emp.salary, nodos: STAFF.nodesForRole('entrenador_tiro').length,
+    ramas: window.STAFFTREE.roles.entrenador_tiro.branches.length,
+  };
+});
+check(w0.contratado === true && w0.emp, 'W0) el entrenador de tiro no se contrató por la vía real de la bolsa');
+check(['larga_distancia', 'precision', 'balon_parado'].includes(w0.spec),
+  `W0) la especie del contratado no es una de las tres del oficio: ${w0.spec}`);
+check(w0.knowledge.length === 1 && w0.knowledge[0] === w0.anclaEsperada,
+  `W0) el conocimiento de origen debería ser exactamente el ancla de la especie: ${JSON.stringify(w0.knowledge)} vs ${w0.anclaEsperada}`);
+check(w0.fxKeyViva > 0 && Math.abs(w0.fxKeyViva - w0.fxOtrasTecnicas) < 0.000001,
+  `W0) la especie debería rendir al fichar por su clave y solo por ella: viva ${w0.fxKeyViva}, total técnico ${w0.fxOtrasTecnicas}`);
+check(w0.nodos === 13 && w0.ramas === 4,
+  `W0) el árbol debería tener 13 nodos en 4 ramas: ${w0.nodos} nodos, ${w0.ramas} ramas`);
+console.log(`W0) alta honesta: plaza vacante → fichaje real de la bolsa — especie ${w0.spec} rindiendo al fichar (fx ${w0.fxKeyViva}) con su ancla exacta`);
+
+/* la ficha real: el árbol visible con el botón Investigar operativo en la
+   entrada del método — jamás «sin plan de formación» en una plaza con
+   árbol propio */
+const txtTiro = await fichaTxt('entrenador_tiro');
+check(/Técnica de golpeo/.test(txtTiro),
+  'W0) la ficha del entrenador de tiro no muestra la entrada del método «Técnica de golpeo»');
+check(/Potencia de golpeo/.test(txtTiro) && /Disparo colocado/.test(txtTiro) && /Efecto y trayectorias/.test(txtTiro),
+  'W0) la ficha no muestra las entradas de las tres especializaciones');
+check(txtTiro.indexOf('sin plan de formación') < 0,
+  'W0) la ficha del entrenador de tiro dice «sin plan de formación» — el árbol no llegó a la superficie');
+await page.locator(`.empcard[data-role="entrenador_tiro"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+await tabInv();
+const w0btn = await page.locator('#modal-body [data-action="start-research"][data-arg="entrenador_tiro:tiro.metodo.golpeo"]').first();
+const w0btnOk = (await w0btn.count()) === 1 && !(await w0btn.evaluate(el => el.disabled).catch(() => true));
+check(w0btnOk, 'W0) el botón Investigar de tiro.metodo.golpeo no existe o nace deshabilitado en la ficha');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.screenshot({ path: outDir + '/staff-tree-w-tiro.png' });
+console.log('W0) ficha real: el árbol técnico visible con las cuatro entradas y el botón Investigar operativo');
+
+/* W1) camino encadenado REAL: la cadena del método veta su segundo eslabón
+   sin el primero; el clic honesto arranca la investigación con la duración
+   modulada por la afinidad de entrenamiento replicada exacta; la dirección
+   experta exige además una de las tres especializaciones completadas */
+const w1veto = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_tiro;
+  return {
+    sesiones: STAFF.canStart(emp, 'tiro.metodo.sesiones'),
+    lejano: STAFF.canStart(emp, 'tiro.lejana.lejano'),
+    direccion: STAFF.canStart(emp, 'tiro.metodo.direccion'),
+  };
+});
+check(w1veto.sesiones !== null && w1veto.lejano !== null && w1veto.direccion !== null,
+  `W1) los segundos eslabones y la experta deberían nacer vetados: ${JSON.stringify(w1veto)}`);
+await page.locator(`.empcard[data-role="entrenador_tiro"] [data-open="empleado"]`).first().click();
+await page.waitForTimeout(700);
+await tabInv();
+await page.locator('#modal-body [data-action="start-research"][data-arg="entrenador_tiro:tiro.metodo.golpeo"]').first().click();
+await page.waitForTimeout(500);
+const w1ini = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_tiro;
+  const a = emp.attrs.entrenamiento;
+  const mod = Math.max(-0.25, Math.min(0.25, (a.ease - 1) * 0.5 + (a.pot - 70) / 200));
+  const esperado = Math.max(1, Math.round(6 * (1 - mod)));
+  return { nodeId: emp.research && emp.research.nodeId, total: emp.research && emp.research.totalWeeks, esperado, mod };
+});
+check(w1ini.nodeId === 'tiro.metodo.golpeo', `W1) la investigación del método no arrancó por el clic de UI: ${w1ini.nodeId}`);
+check(w1ini.total === w1ini.esperado,
+  `W1) la duración real no es la gramática de afinidad: ${w1ini.total} vs max(1, round(6×(1-${w1ini.mod.toFixed(3)}))) = ${w1ini.esperado} (catálogo 6, ±25%)`);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(450);
+await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_tiro;
+  emp.research.leftWeeks = 1;
+  emp.research.paid = Math.round(emp.research.weeklyCost * (emp.research.totalWeeks - 1) * 10) / 10;
+});
+await avanzarJornadaLiga();
+await completaReal('entrenador_tiro', 'tiro.metodo.golpeo', 'W1-método');
+const w1abre = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_tiro;
+  return { sesiones: STAFF.canStart(emp, 'tiro.metodo.sesiones'), direccion: STAFF.canStart(emp, 'tiro.metodo.direccion') };
+});
+check(w1abre.sesiones === null, `W1) sesiones debería abrirse tras completar golpeo por la vía real: ${w1abre.sesiones}`);
+check(w1abre.direccion !== null, 'W1) la experta debería seguir vetada sin la cadena ni la especialización');
+await arrancaReal('entrenador_tiro', 'tiro.parado.efecto', 'W1-parado');
+await avanzarJornadaLiga();
+await completaReal('entrenador_tiro', 'tiro.parado.efecto', 'W1-parado');
+/* la doble condición de la experta, en vivo: la cadena del método al día
+   sin especialización sigue vetada; con una especialización completada se
+   abre — cirugía de conocimiento para no pagar 60 semanas de calendario */
+const w1exper = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_tiro;
+  const guardado = emp.knowledge.slice();
+  emp.knowledge = ['tiro.metodo.golpeo', 'tiro.metodo.sesiones', 'tiro.metodo.planificacion'];
+  const sinEsp = STAFF.canStart(emp, 'tiro.metodo.direccion');
+  emp.knowledge.push('tiro.lejana.primeras');
+  const conEsp = STAFF.canStart(emp, 'tiro.metodo.direccion');
+  emp.knowledge = guardado;
+  return { sinEsp, conEsp };
+});
+check(w1exper.sinEsp !== null && w1exper.conEsp === null,
+  `W1) la experta debería exigir la especialización completada además de la cadena: sin ${w1exper.sinEsp}, con ${w1exper.conEsp}`);
+console.log('W1) camino encadenado real: golpeo completado por jornada con duración de afinidad exacta, sesiones abierta, efecto completada — la experta veta sin especialización y abre con ella');
+
+/* W2) LA medición del consumidor: trabajo acumulado en TI por gramática
+   exacta con el azar clavado. Diez perfiles de laboratorio — la
+   demarcación fina se controla como dato de evidencia porque lo que se
+   mide es la respuesta del consumidor al perfil:
+   extremo (LW — precisión), segundo delantero (CF — precisión), nueve
+   (ST — precisión Y lanzador designado de penaltis: el solape del borde
+   del cap), delantero SIN evidencia fina, mediapunta (CAM — lejana Y
+   lanzador designado de faltas directas: la unión de listas), mediocentro
+   (CM — lejana pura sin designación), pivote (CDM — excluido posicional
+   pero lanzador designado de la falta izquierda: la verdad singular de la
+   especie de balón parado, elegible SOLO por designación), central (CB),
+   portero y un jugador de campo entrenando VE (control de categoría).
+   Las designaciones se siembran por cirugía honesta en tactics.takers —
+   las tres listas de tiro directo (pen/fkd/fki), una por perfil, con los
+   córneres fuera a propósito — y se barajan limpias de serie. */
+const w2fix = await page.evaluate(() => {
+  const L = PCF.league, st = L.state;
+  const campo = st.squad.filter(p => p.pos !== 'POR');
+  const defs = campo.filter(p => p.pos === 'DEF');
+  const meds = campo.filter(p => p.pos === 'MED');
+  const dels = campo.filter(p => p.pos === 'DEL');
+  const por = st.squad.find(p => p.pos === 'POR');
+  const usados = [defs[0], meds[0], meds[1], meds[2], dels[0], dels[1], dels[2], dels[3]].filter(Boolean);
+  const controlVE = campo.find(p => !usados.includes(p));
+  if (defs.length < 1 || meds.length < 3 || dels.length < 4 || !por || !controlVE) {
+    return { error: `plantilla insuficiente para el laboratorio: DEF ${defs.length} MED ${meds.length} DEL ${dels.length}` };
+  }
+  const central = defs[0];
+  const [mp, medio, pivote] = meds;
+  const [extremo, segundo, nueve, delSinFina] = dels;
+  extremo.pf = 'LW'; segundo.pf = 'CF'; nueve.pf = 'ST';
+  delete delSinFina.pf;
+  mp.pf = 'CAM'; medio.pf = 'CM'; pivote.pf = 'CDM'; central.pf = 'CB';
+  /* las designaciones de balón parado: limpieza de las cinco listas y una
+     designación por lista de tiro directo — el nueve a penaltis, la
+     mediapunta a la falta derecha, el pivote a la izquierda. Los
+     córneres jamás: el centro es oficio del pase, no del tiro */
+  if (!st.tactics.takers) st.tactics.takers = { pen: [], fki: [], fkd: [], cki: [], ckd: [] };
+  st.tactics.takers.pen = [nueve.id];
+  st.tactics.takers.fkd = [mp.id];
+  st.tactics.takers.fki = [pivote.id];
+  st.tactics.takers.cki = [];
+  st.tactics.takers.ckd = [];
+  window.__tiroIds = {
+    extremo: extremo.id, segundo: segundo.id, nueve: nueve.id, delSinFina: delSinFina.id,
+    mp: mp.id, medio: medio.id, pivote: pivote.id, central: central.id, por: por.id, controlVE: controlVE.id
+  };
+  return { ok: true, ids: window.__tiroIds, meds: meds.length, dels: dels.length };
+});
+check(w2fix.ok, `W2) no se fijaron los perfiles del laboratorio: ${JSON.stringify(w2fix)}`);
+
+const faseTiro = async (etiqueta) => {
+  return await page.evaluate((eti) => {
+    const L = PCF.league, st = L.state;
+    const ids = window.__tiroIds;
+    const perfiles = [['extremo', 'TI'], ['segundo', 'TI'], ['nueve', 'TI'], ['delSinFina', 'TI'], ['mp', 'TI'], ['medio', 'TI'], ['pivote', 'TI'], ['central', 'TI'], ['por', 'TI'], ['controlVE', 'VE']];
+    for (const [key, cat] of perfiles) {
+      const pl = L.player(ids[key]);
+      pl.injured = 0; pl.injury = null;
+      st.training[ids[key]] = { cat, pts: 0, mp: 0 };
+      const prm = L.ensureParams(pl);
+      prm[cat] = 70;
+    }
+    const antesRondas = st.results.length;
+    window.__rnd = window.__rnd || Math.random;
+    Math.random = () => 0.5;
+    let guard = 0, err = null;
+    try {
+      while (st.results.length < antesRondas + 1 && guard++ < 6) L.playNext();
+    } catch (e) { err = String(e); }
+    Math.random = window.__rnd;
+    const out = { err, rondas: st.results.length - antesRondas, etiqueta: eti };
+    for (const [key, cat] of perfiles) {
+      const prm = L.player(ids[key]).params;
+      const tr = st.training[ids[key]];
+      out[key] = (prm[cat] - 70) * 100 + (tr ? tr.pts : 0);
+    }
+    return out;
+  }, etiqueta);
+};
+/* la gramática exacta del consumidor recomputada en Node: boost de cada
+   perfil = 1 + min(suma de claves elegibles, 1) × 0.3 — sin línea gruesa
+   y con las especies posicionales disjuntas por línea: el extremo, el
+   segundo y el nueve solo precisión; la mediapunta y el mediocentro solo
+   lejana; el pivote NUNCA lejana (la exclusión documentada: su disparo
+   es ocasional, no oficio) y solo parado mientras conserve la
+   designación; el balón parado cruza las líneas por la designación viva
+   — el nueve la tiene en pen, la mediapunta en fkd y el pivote en fki;
+   el delantero sin evidencia fina, el central, el portero y la categoría
+   VE jamás entran en especialización. El flag de designación del pivote
+   viaja porque la evidencia es DINÁMICA: se mide también su retirada */
+const espTiro = (fx, pivoteDesignado = true) => {
+  const m = fx.tiro_metodo || 0, lej = fx.tiro_lejana || 0, pre = fx.tiro_precision || 0, par = fx.tiro_parado || 0;
+  const b = x => 1 + Math.min(x, 1) * 0.3;
+  return {
+    extremo: b(m + pre), segundo: b(m + pre), nueve: b(m + pre + par),
+    delSinFina: b(m), mp: b(m + lej + par), medio: b(m + lej),
+    pivote: b(m + (pivoteDesignado ? par : 0)), central: b(m), por: 1, controlVE: 1,
+  };
+};
+const medirEstadoTiro = async (knowledge, attrsFijos, etiqueta) => {
+  const fx = await page.evaluate(([kn, af]) => {
+    const emp = PCF.league.state.staff2.entrenador_tiro;
+    emp.knowledge = kn.slice();
+    for (const [a, v] of Object.entries(af.attrs || {})) emp.attrs[a].v = v;
+    if (af.exp != null) emp.univ.experiencia = af.exp;
+    return STAFF.effectsOf(PCF.league.state.staff2);
+  }, [knowledge, attrsFijos]);
+  const fase = await faseTiro(etiqueta);
+  return { fx, fase };
+};
+const comprobarFaseTiro = (fase, control, fx, etiqueta, pivoteDesignado = true) => {
+  check(!fase.err && fase.rondas === 1, `W2/${etiqueta}) la fase no jugó su jornada: ${JSON.stringify(fase)}`);
+  const esp = espTiro(fx, pivoteDesignado);
+  const r = {};
+  for (const key of ['extremo', 'segundo', 'nueve', 'delSinFina', 'mp', 'medio', 'pivote', 'central', 'por', 'controlVE']) {
+    r[key] = fase[key] / Math.max(1, control[key]);
+  }
+  for (const key of ['extremo', 'segundo', 'nueve', 'delSinFina', 'mp', 'medio', 'pivote', 'central']) {
+    check(Math.abs(r[key] - esp[key]) < 0.02,
+      `W2/${etiqueta}) ${key}: ratio ${r[key].toFixed(4)} vs gramática ${esp[key].toFixed(4)} — el consumidor no sigue la composición exacta`);
+  }
+  check(r.por > 0.97 && r.por < 1.03,
+    `W2/${etiqueta}) el portero no debería moverse jamás por el técnico de campo: ratio ${r.por.toFixed(4)}`);
+  check(r.controlVE > 0.97 && r.controlVE < 1.03,
+    `W2/${etiqueta}) la categoría VE no debería moverse jamás por el técnico de TI: ratio ${r.controlVE.toFixed(4)}`);
+  return { r, esp };
+};
+
+/* control sin una sola clave viva: el conocimiento se blanquea un instante
+   (el ancla de la especie rendía desde el fichaje — la línea base honesta
+   es el club sin trabajo técnico investigado) */
+const w2c0fx = await page.evaluate(() => {
+  const emp = PCF.league.state.staff2.entrenador_tiro;
+  emp.knowledge = [];
+  return STAFF.effectsOf(PCF.league.state.staff2);
+});
+check(!(w2c0fx.tiro_metodo || w2c0fx.tiro_lejana || w2c0fx.tiro_precision || w2c0fx.tiro_parado),
+  'W2/control) ninguna clave de tiro debería estar viva en la línea base');
+const w2c0 = await faseTiro('control');
+check(!w2c0.err && w2c0.rondas === 1, `W2/control) la fase de control no jugó su jornada: ${JSON.stringify(w2c0)}`);
+check(w2c0.extremo > 5 && w2c0.por > 3 && w2c0.controlVE > 5,
+  `W2/control) el trabajo base debería acumular en TI y VE: extremo ${w2c0.extremo} por ${w2c0.por} ve ${w2c0.controlVE}`);
+console.log(`W2) control sin fx: extremo ${w2c0.extremo.toFixed(1)} segundo ${w2c0.segundo.toFixed(1)} nueve ${w2c0.nueve.toFixed(1)} sinFina ${w2c0.delSinFina.toFixed(1)} mp ${w2c0.mp.toFixed(1)} medio ${w2c0.medio.toFixed(1)} pivote ${w2c0.pivote.toFixed(1)} central ${w2c0.central.toFixed(1)} por ${w2c0.por.toFixed(1)} VE ${w2c0.controlVE.toFixed(1)} en 1 jornada`);
+
+/* estado A — el ancla de la especie de larga distancia al techo (fuerza
+   100): fx lejana exactamente 1 — la mediapunta y el mediocentro rinden
+   1.3 exactos por su fina y ni el pivote ni los delanteros ni el central
+   se mueven: la elegibilidad fina medida con la EXCLUSIÓN del pivote —
+   sujetar la posición es su trabajo y su disparo lejano es ocasional, no
+   oficio. La designación del pivote no gotea nada aquí porque el fx de
+   balón parado no existe en este estado */
+const w2a = await medirEstadoTiro(['legacy.entrenador_tiro.larga_distancia'], { attrs: { fuerza: 100 } }, 'ancla-lejana');
+check(Math.abs((w2a.fx.tiro_lejana || 0) - 1) < 0.000001,
+  `W2/A) el ancla al techo debería dar fx exactamente 1: ${w2a.fx.tiro_lejana}`);
+const w2ar = comprobarFaseTiro(w2a.fase, w2c0, w2a.fx, 'A');
+check(Math.abs(w2ar.r.mp - 1.3) < 0.02 && Math.abs(w2ar.r.medio - 1.3) < 0.02,
+  `W2/A) mediapunta y mediocentro deberían rendir exactamente 1.3 por lejana: mp ${w2ar.r.mp.toFixed(4)} medio ${w2ar.r.medio.toFixed(4)}`);
+check(w2ar.r.pivote > 0.97 && w2ar.r.pivote < 1.03,
+  `W2/A) LA EXCLUSIÓN DOCUMENTADA: el pivote no debería moverse por larga distancia aunque sea medio: ${w2ar.r.pivote.toFixed(4)}`);
+console.log(`W2/A) ancla lejana fx 1: mp ${w2ar.r.mp.toFixed(3)} medio ${w2ar.r.medio.toFixed(3)} vs 1.300 exactos — pivote ${w2ar.r.pivote.toFixed(3)} nueve ${w2ar.r.nueve.toFixed(3)} extremo ${w2ar.r.extremo.toFixed(3)} quietos (la exclusión del pivote medida)`);
+
+/* estado B — LA PRUEBA DEL CAP: método (0.5 con calidad al techo) + ancla
+   lejana (1) suman 1.5 en la mediapunta y el mediocentro — la medición
+   debe dar exactamente 1.3 (cap en 1 antes del ×0.3), jamás 1.45;
+   extremo, segundo, nueve, sinFina, central y el pivote llevan solo el
+   método: 1+0.5×0.3 = 1.15 exactos */
+const w2b = await medirEstadoTiro(
+  ['legacy.entrenador_tiro.larga_distancia', 'tiro.metodo.golpeo'],
+  { attrs: { fuerza: 100, entrenamiento: 100 }, exp: 100 }, 'cap-método+lejana');
+check(Math.abs((w2b.fx.tiro_metodo || 0) - 0.5) < 0.000001,
+  `W2/B) el método con calidad al techo debería dar fx exactamente 0.5: ${w2b.fx.tiro_metodo}`);
+const w2br = comprobarFaseTiro(w2b.fase, w2c0, w2b.fx, 'B');
+check(Math.abs(w2br.r.mp - 1.3) < 0.02 && w2br.r.mp < 1.38,
+  `W2/B) EL CAP: la suma 1.5 debería medir exactamente 1.3 y jamás acercarse al 1.45 sin capar: mp ${w2br.r.mp.toFixed(4)}`);
+check(Math.abs(w2br.r.nueve - 1.15) < 0.02 && Math.abs(w2br.r.extremo - 1.15) < 0.02 && Math.abs(w2br.r.central - 1.15) < 0.02 && Math.abs(w2br.r.pivote - 1.15) < 0.02,
+  `W2/B) nueve, extremo, central y pivote deberían llevar exactamente el método solo (1.15): nueve ${w2br.r.nueve.toFixed(4)} extremo ${w2br.r.extremo.toFixed(4)} central ${w2br.r.central.toFixed(4)} pivote ${w2br.r.pivote.toFixed(4)}`);
+console.log(`W2/B) CAP COMPARTIDO MEDIDO: suma fx 1.5 en mediapunta → ratio ${w2br.r.mp.toFixed(3)} (cap 1.3, nunca 1.45) — nueve/extremo/central/pivote con método solo ${w2br.r.nueve.toFixed(3)}/${w2br.r.extremo.toFixed(3)}/${w2br.r.central.toFixed(3)}/${w2br.r.pivote.toFixed(3)} exactos de 1.15`);
+
+/* estado C — la matriz fina sin método: fundamentos de precisión (0.5)
+   sola — los tres delanteros con fina rinden 1.15; TRIPLE control
+   negativo en ×1.000: el delantero SIN evidencia fina (sin fina no hay
+   especialización jamás), el MEDIOCENTRO sin su especie investigada
+   (ser del medio no gotea a las finas — la matriz sin grueso medida en
+   su consecuencia) y EL PIVOTE designado sin la especie de balón parado
+   investigada (la designación sola no gotea: la evidencia viva exige el
+   fx — sin la especie no hay nada, medido en el perfil que solo puede
+   rendir por ella) */
+const w2c = await medirEstadoTiro(
+  ['tiro.precision.colocado'],
+  { attrs: { vision: 100 }, exp: 100 }, 'matriz-fina');
+const w2cr = comprobarFaseTiro(w2c.fase, w2c0, w2c.fx, 'C');
+check(w2cr.r.delSinFina > 0.97 && w2cr.r.delSinFina < 1.03,
+  `W2/C) control negativo roto: el delantero sin evidencia fina no debería rendir por ninguna fina: ${w2cr.r.delSinFina.toFixed(4)}`);
+check(w2cr.r.medio > 0.97 && w2cr.r.medio < 1.03,
+  `W2/C) control negativo de la matriz sin grueso roto: el mediocentro no debería moverse sin su especie investigada: ${w2cr.r.medio.toFixed(4)}`);
+check(w2cr.r.pivote > 0.97 && w2cr.r.pivote < 1.03,
+  `W2/C) control negativo de la evidencia viva roto: el pivote designado no debería moverse sin la especie de balón parado — la designación sola no gotea: ${w2cr.r.pivote.toFixed(4)}`);
+check(Math.abs(w2cr.r.extremo - 1.15) < 0.02 && Math.abs(w2cr.r.segundo - 1.15) < 0.02 && Math.abs(w2cr.r.nueve - 1.15) < 0.02,
+  `W2/C) los tres delanteros con fina deberían rendir exactamente por precisión (1.15): ${w2cr.r.extremo.toFixed(4)} ${w2cr.r.segundo.toFixed(4)} ${w2cr.r.nueve.toFixed(4)}`);
+console.log(`W2/C) matriz fina exacta: sinFina ${w2cr.r.delSinFina.toFixed(3)} medio ${w2cr.r.medio.toFixed(3)} pivote-designado ${w2cr.r.pivote.toFixed(3)} quietos en triple control negativo — extremo/segundo/nueve ${w2cr.r.extremo.toFixed(3)} por precisión`);
+
+/* estado D — el solape por designación en el borde del cap y la unión de
+   las tres listas medida de una vez: fundamentos de precisión (0.5) y
+   parado (0.5) a la vez — el nueve compone precisión+parado hasta el
+   borde exacto (1.0 → 1.3, el solape verdadero de esta matriz: no hay
+   solape posicional interno como en el regate, el lanzador designado
+   cruza las líneas), la mediapunta rinde solo parado por su designación
+   en fkd (1.15 — lejana no está investigada en este estado), el pivote
+   rinde solo parado por la suya en fki (1.15 — elegible SOLO por
+   designación, la verdad singular de la especie medida: posicionalmente
+   excluido de todo, el lanzador de la falta izquierda recibe el trabajo
+   del especialista), extremo y segundo llevan solo precisión (1.15) y
+   el medio, sinFina y el central siguen quietos */
+const w2d = await medirEstadoTiro(
+  ['tiro.precision.colocado', 'tiro.parado.efecto'],
+  { attrs: { vision: 100, tecnica: 100 }, exp: 100 }, 'solape-designación');
+const w2dr = comprobarFaseTiro(w2d.fase, w2c0, w2d.fx, 'D');
+check(Math.abs(w2dr.r.nueve - 1.3) < 0.02,
+  `W2/D) el nueve debería componer precisión+parado hasta el borde del cap (1.3) por su designación en pen: ${w2dr.r.nueve.toFixed(4)}`);
+check(Math.abs(w2dr.r.mp - 1.15) < 0.02,
+  `W2/D) la mediapunta debería rendir solo por parado (1.15) por su designación en fkd: ${w2dr.r.mp.toFixed(4)}`);
+check(Math.abs(w2dr.r.pivote - 1.15) < 0.02,
+  `W2/D) el pivote debería rendir solo por parado (1.15) por su designación en fki — elegible SOLO por designación: ${w2dr.r.pivote.toFixed(4)}`);
+check(Math.abs(w2dr.r.extremo - 1.15) < 0.02 && Math.abs(w2dr.r.segundo - 1.15) < 0.02,
+  `W2/D) extremo y segundo deberían llevar exactamente precisión sola (1.15): ${w2dr.r.extremo.toFixed(4)} ${w2dr.r.segundo.toFixed(4)}`);
+check(w2dr.r.medio > 0.97 && w2dr.r.medio < 1.03 && w2dr.r.delSinFina > 0.97 && w2dr.r.delSinFina < 1.03 && w2dr.r.central > 0.97 && w2dr.r.central < 1.03,
+  `W2/D) medio, sinFina y central no deberían moverse sin método ni especialización: ${w2dr.r.medio.toFixed(4)} ${w2dr.r.delSinFina.toFixed(4)} ${w2dr.r.central.toFixed(4)}`);
+console.log(`W2/D) solape por designación en el borde del cap: nueve ${w2dr.r.nueve.toFixed(3)} en 1.300 exacto (precisión+parado) — mp ${w2dr.r.mp.toFixed(3)} y pivote ${w2dr.r.pivote.toFixed(3)} en 1.150 por la unión de las tres listas, medio/sinFina/central quietos`);
+
+/* estado E — LA EVIDENCIA DINÁMICA: mismo conocimiento que D pero el
+   pivote pierde su designación de fki por cirugía honesta (el míster
+   cambia de lanzador, como en el fútbol) — el pivote cae de 1.15 a
+   ×1.000 exactos mientras el nueve conserva su 1.300 por la designación
+   de pen intacta y la mediapunta su 1.150 por la de fkd: la elegibilidad
+   del balón parado se lee en vivo cada semana, jamás horneada */
+await page.evaluate(() => {
+  const st = PCF.league.state;
+  st.tactics.takers.fki = [];
+});
+const w2e = await medirEstadoTiro(
+  ['tiro.precision.colocado', 'tiro.parado.efecto'],
+  { attrs: { vision: 100, tecnica: 100 }, exp: 100 }, 'evidencia-dinámica');
+const w2er = comprobarFaseTiro(w2e.fase, w2c0, w2e.fx, 'E', false);
+check(w2er.r.pivote > 0.97 && w2er.r.pivote < 1.03,
+  `W2/E) LA EVIDENCIA DINÁMICA rota: el pivote debería perder todo el boost al perder la designación: ${w2er.r.pivote.toFixed(4)}`);
+check(Math.abs(w2er.r.nueve - 1.3) < 0.02 && Math.abs(w2er.r.mp - 1.15) < 0.02,
+  `W2/E) nueve y mediapunta deberían conservar su boost con la designación intacta: nueve ${w2er.r.nueve.toFixed(4)} mp ${w2er.r.mp.toFixed(4)}`);
+console.log(`W2/E) evidencia dinámica medida: el pivote cae a ${w2er.r.pivote.toFixed(3)} al perder la designación de fki mientras nueve ${w2er.r.nueve.toFixed(3)} y mp ${w2er.r.mp.toFixed(3)} la conservan — la elegibilidad del balón parado se lee en vivo, jamás horneada`);
+
+/* W3) principio 4: el despido apaga las cuatro claves de golpe — el trabajo
+   de TI vuelve bit a bit al control en todos los perfiles */
+await page.evaluate(() => {
+  const st = PCF.league.state;
+  st.money = 9000;
+  const emp = st.staff2.entrenador_tiro;
+  emp.knowledge = ['legacy.entrenador_tiro.larga_distancia', 'tiro.metodo.golpeo'];
+  PCF.league.fireStaff('entrenador_tiro');
+});
+await page.waitForTimeout(300);
+const w3fx = await fxVivos();
+check(!(w3fx.tiro_metodo || w3fx.tiro_lejana || w3fx.tiro_precision || w3fx.tiro_parado),
+  `W3) principio 4 roto: las claves de tiro sobreviven al despido: ${JSON.stringify(w3fx)}`);
+const w3fase = await faseTiro('principio-4');
+check(!w3fase.err && w3fase.rondas === 1, `W3) la fase del principio 4 no jugó su jornada: ${JSON.stringify(w3fase)}`);
+for (const key of ['extremo', 'segundo', 'nueve', 'delSinFina', 'mp', 'medio', 'pivote', 'central']) {
+  const r = w3fase[key] / Math.max(1, w2c0[key]);
+  check(r > 0.97 && r < 1.03,
+    `W3) principio 4 roto en ${key}: el trabajo no volvió al control tras el despido: ratio ${r.toFixed(4)}`);
+}
+const w3vacante = await page.evaluate(() => !PCF.league.state.staff2.entrenador_tiro);
+check(w3vacante, 'W3) la plaza debería quedar vacante tras el despido');
+console.log('W3) principio 4 intacto: el despido del técnico apaga las cuatro claves y el trabajo de TI vuelve bit a bit al control en los ocho perfiles — la plaza queda vacante');
 
 await browser.close();
 console.log('\n--- smoke-staff-tree ---');

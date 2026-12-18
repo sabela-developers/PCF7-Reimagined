@@ -1865,6 +1865,96 @@ PCF.league = (() => {
       if (mediapunta || segundo || nueve) fx += fxm.regate_reducidos || 0;
       return 1 + Math.min(fx, 1) * 0.3;
     };
+    /* Empleados F5.5 — el entrenador de tiro, quinto y último técnico
+       de demarcación, replicando exactamente el patrón de los cuatro
+       anteriores. Gobierna SOLO la categoría TI de los jugadores de
+       campo: los porteros quedan fuera por decisión documentada — el
+       tiro no es oficio de portero (TI pesa 0.1 residual en su media,
+       el doble que el AG del regate pero residual igualmente: la
+       inversa de la derivación reparte restos — y nadie entrena el
+       disparo de un guardameta), el propio motor prefiere jugadores de
+       campo para los penaltis y su faceta de balón parado (el saque
+       de puerta) pertenece al juego con los pies del entrenador de
+       porteros. El caso extremo del portero lanzador queda
+       deliberadamente sin servir: ningún club emplea un entrenador de
+       tiro para su guardameta. El método general suma con las
+       especializaciones elegibles del jugador — cobertura y profundidad
+       son trabajos distintos del mismo técnico — pero el conjunto
+       queda capado en 1 antes del coeficiente ×0.3, el mismo tope
+       compartido documentado de la familia tecnicos-entreno; la misma
+       clave ya compone por máximo en effectsOf.
+       Matriz de elegibilidad por perfil, diseñada con verdad
+       futbolística del doc 05 §12 y leída del motor, nunca inventada.
+       NINGUNA especie posicional es de línea gruesa — mismo criterio
+       que el regate: el tiro lejano y la colocación son oficios
+       posicionales y sin evidencia fina no hay especialización, solo
+       el método general:
+         · lejana: mediocentros, interiores y mediapuntas (fino CM/MC,
+           RM/MD/LM/MI y CAM/MP) — el disparo desde fuera del área es
+           el oficio del que llega a la frontal o recibe entre líneas
+           con el portero lejos. El pivote queda fuera: sujetar la
+           posición es su trabajo y su disparo es ocasional, no oficio;
+         · precision: extremos, segundos delanteros y delanteros centro
+           (fino LW/RW/EI/ED, CF y ST/DC) — la colocación buscando la
+           escuadra es el oficio universal del delantero con evidencia
+           fina: las tres demarcaciones de ataque la ejercen dentro y
+           alrededor del área;
+         · parado: los lanzadores que el míster DESIGNA de verdad en
+           las listas de tiro directo (pen/fkd/fki de tactics.takers —
+           los córneres fuera: el córner es un centro, oficio del
+           pase, no del tiro). LA RESOLUCIÓN HONESTA DE LA DEUDA DEL
+           BALÓN PARADO, investigada en el motor antes de escribir una
+           línea: las faltas directas NO existen en la simulación de
+           partidos (no hay evento de falta ni de córner — las listas
+           fkd/fki/cki/ckd se configuran pero ningún suceso las
+           consume), pero los PENALTIS sí existen y los decide la
+           puntería TI real del lanzador (la tanda de las eliminatorias
+           convierte con 0.55+TI×0.0032) — y el penalti ES balón
+           parado. La especie se queda con esa verdad acotada: el
+           entrenamiento acelerado es real en todos los casos (el TI
+           alimenta la media como toda categoría) y para el lanzador
+           de penaltis la cadena llega mecánicamente a las
+           eliminatorias; la narrativa jamás promete goles de falta
+           que el motor no simula. La lista ordenada de takersInXI NO
+           es evidencia — completa con todo el once por puntería:
+           usarla haría la especie universal, es decir fingida —; solo
+           cuenta la designación explícita del míster, leída en vivo
+           cada semana: el entrenador de balón parado trabaja con los
+           lanzadores reales del equipo, que es exactamente su oficio.
+       Las dos especies posicionales son disjuntas por línea (medio
+       contra delantera, a diferencia del solape interno del regate):
+       el solape verdadero de esta matriz es el lanzador designado,
+       que cruza las dos líneas — el mediapunta o el delantero que
+       lanza las faltas compone su especie posicional con la del balón
+       parado — y el cap compartido lo doma. La zaga no recibe
+       especialización: el tiro del central es ocasional y su gol de
+       verdad a balón parado es de cabeza — la vía aérea del entrenador
+       de remate, contraste documentado. Un jugador entrena UNA sola
+       categoría por semana, así que este técnico jamás compite con
+       los otros cuatro por el mismo trabajo: la garantía estructural
+       del cap familiar, ya documentada en F5.1. La demarcación fina
+       se lee de p.pf directo (la de origen, que la reconversión jamás
+       reescribe) con tolerancia de alias legados — independencia total
+       de la línea posicional fina sin commitear. */
+    const tiroMetodoFx = fxm.tiro_metodo || 0;
+    const tiroBoostOf = (p, attr) => {
+      if (attr !== 'TI' || !p || p.pos === 'POR') return 1;
+      const fine = String(p.pf || '').toUpperCase();
+      const medio = fine === 'CM' || fine === 'MC';
+      const interior = fine === 'RM' || fine === 'LM' || fine === 'MD' || fine === 'MI';
+      const mediapunta = fine === 'CAM' || fine === 'MP';
+      const extremo = fine === 'LW' || fine === 'RW' || fine === 'EI' || fine === 'ED';
+      const segundo = fine === 'CF';
+      const nueve = fine === 'ST' || fine === 'DC';
+      const tk = (S.tactics && S.tactics.takers) || {};
+      const pid = String(p.id);
+      const lanzador = ['pen', 'fkd', 'fki'].some(kind => (tk[kind] || []).some(id => String(id) === pid));
+      let fx = tiroMetodoFx;
+      if (medio || interior || mediapunta) fx += fxm.tiro_lejana || 0;
+      if (extremo || segundo || nueve) fx += fxm.tiro_precision || 0;
+      if (lanzador) fx += fxm.tiro_parado || 0;
+      return 1 + Math.min(fx, 1) * 0.3;
+    };
     Object.keys(S.positionTraining || {}).forEach(id => {
       const item = S.positionTraining[id];
       const p = player(id);
@@ -1908,7 +1998,7 @@ PCF.league = (() => {
          antes (el máximo legado nunca llega al tope: ≤0.99). */
       const porteroEspFx = p.pos === 'POR' ? (attr === 'PO' ? (fxm.portero_po || 0) : attr === 'PA' ? (fxm.portero_pies || 0) : 0) : 0;
       const porteroBoost = p.pos === 'POR' ? 1 + Math.min(porteroMetodoFx + porteroEspFx, 1.2) * 0.35 : 1;
-      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoostAttr(attr) : 1) * porteroBoost * prepDimBoost(attr) * paseBoostOf(p, attr) * entradasBoostOf(p, attr) * remateBoostOf(p, attr) * regateBoostOf(p, attr) * rand(0.8, 1.2);
+      tr.pts = (tr.pts || 0) + 12 * ageMul * prep * dim * (p.age != null && p.age < 21 ? filialBoostAttr(attr) : 1) * porteroBoost * prepDimBoost(attr) * paseBoostOf(p, attr) * entradasBoostOf(p, attr) * remateBoostOf(p, attr) * regateBoostOf(p, attr) * tiroBoostOf(p, attr) * rand(0.8, 1.2);
       if (tr.pts < 100) return;
       tr.pts -= 100;
       prm[attr] = clamp(cur + 1, 1, 97);

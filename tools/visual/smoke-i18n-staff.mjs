@@ -187,6 +187,17 @@
    contrata al entrenador de regate con especie desequilibrante y attr
    deterministas: su ficha ejercita rol, característica, efecto de la
    especialidad, rama y entrada del método en el idioma de la pasada.
+   EXTENDIDO F5.5 (2026-12-18): el lote suma las 37 claves del quinto y
+   último técnico (inventario 852→889): rol, tres especies —«Penaltis»
+   reutiliza la fila ya existente de la UI de lanzadores por misma
+   acepción exacta, así que las filas nuevas en i18n.js son 36 y las
+   entradas verificadas del lote 37—, tres descripciones de efecto por
+   perfil y el árbol completo. El recorrido contrata al entrenador de
+   tiro con especie larga_distancia y attr deterministas: su ficha
+   ejercita rol, la característica Fuerza —nueva en la familia de
+   técnicos, reutilizada del preparador por acepción exacta—, efecto de
+   la especialidad, rama de larga distancia y entrada del método en el
+   idioma de la pasada.
    Uso: node tools/visual/smoke-i18n-staff.mjs [url] */
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -947,6 +958,49 @@ const LOTE = [
   'El regate corto se trabaja en espacios del tamaño del área: los mediapuntas, los segundos delanteros y los delanteros centro mejoran más rápido su regate.',
   'El cambio de dirección en corto se repite hasta salir del cerco: los mediapuntas, los segundos delanteros y los delanteros centro mejoran mucho más rápido su regate.',
   'La creatividad individual se convierte en oficio: los mediapuntas, los segundos delanteros y los delanteros centro rozan el máximo rendimiento en el entrenamiento del regate.',
+  // ----- Empleados F5.5: el entrenador de tiro (37 claves) -----
+  // («Técnica», «Visión», «Entrenamiento» y «Fuerza» reutilizan filas ya
+  // inventariadas por misma acepción exacta; «Penaltis» reutiliza la fila
+  // de la UI de lanzadores — se verifica en el lote igualmente porque es
+  // clave de contenido del árbol — así que las filas NUEVAS en i18n.js
+  // son 36 y las entradas del lote 37)
+  'Entrenador de tiro',
+  'Especialista en larga distancia',
+  'Especialista en precisión',
+  'Especialista en balón parado',
+  'Los mediocentros, los interiores y los mediapuntas mejoran más rápido su tiro.',
+  'Los extremos, los segundos delanteros y los delanteros centro mejoran más rápido su tiro.',
+  'Los lanzadores designados de faltas y penaltis mejoran más rápido su tiro.',
+  'Método de enseñanza del tiro',
+  'Larga distancia',
+  'Precisión de golpeo',
+  'Balón parado',
+  'Técnica de golpeo',
+  'Sesiones específicas de tiro',
+  'Planificación de la escuela de tiro',
+  'Dirección de la escuela de tiro',
+  'Potencia de golpeo',
+  'Disparo lejano',
+  'Golpeo de primeras',
+  'Disparo colocado',
+  'Disparo bajo presión',
+  'Ambas piernas',
+  'Efecto y trayectorias',
+  'Faltas directas',
+  'Penaltis',
+  'El golpeo limpio se repite hasta que es oficio: los jugadores de campo mejoran más rápido su tiro.',
+  'El tiro se trabaja a diario separado por perfiles: los jugadores de campo mejoran mucho más rápido su tiro.',
+  'La enseñanza del tiro se planifica como una línea propia del club: su entrenamiento rinde al máximo.',
+  'La escuela de tiro del club se convierte en referencia: el entrenamiento del tiro de los jugadores de campo roza su techo.',
+  'El golpeo potente se trabaja con la pierna cargada: los mediocentros, los interiores y los mediapuntas mejoran más rápido su tiro.',
+  'El disparo desde fuera del área se repite hasta que el portero no llega: los mediocentros, los interiores y los mediapuntas mejoran mucho más rápido su tiro.',
+  'El golpeo de primeras desde la frontal se convierte en oficio: los mediocentros, los interiores y los mediapuntas rozan el máximo rendimiento en el entrenamiento del tiro.',
+  'La colocación se trabaja buscando la escuadra lejos del portero: los extremos, los segundos delanteros y los delanteros centro mejoran más rápido su tiro.',
+  'Colocar el disparo con un rival encima se repite hasta que sale solo: los extremos, los segundos delanteros y los delanteros centro mejoran mucho más rápido su tiro.',
+  'El golpeo con las dos piernas se convierte en oficio: los extremos, los segundos delanteros y los delanteros centro rozan el máximo rendimiento en el entrenamiento del tiro.',
+  'La rosca y la trayectoria del golpeo franco se repiten contra el maniquí: los lanzadores designados mejoran más rápido su tiro.',
+  'La falta directa se entrena con barrera y portero hasta clavarla: los lanzadores designados mejoran mucho más rápido su tiro.',
+  'El penalti se ensaya como un gesto automático bajo presión: los lanzadores designados rozan el máximo rendimiento en el entrenamiento del tiro.',
 ];
 const i18nSrc = readFileSync('public/js/i18n.js', 'utf8');
 for (const k of LOTE) {
@@ -1231,6 +1285,22 @@ await page.evaluate(() => {
   }
 });
 
+/* F5.5: el entrenador de tiro contratado con especie y attr
+   deterministas — su ficha ejercita el rol, la característica Fuerza de
+   la especie de larga distancia (nueva en la familia de técnicos), el
+   efecto real por perfil y el árbol técnico traducido. La cirugía fija
+   también el ancla coherente de su especie. */
+await page.evaluate(() => {
+  PCF.league.hireStaff('entrenador_tiro', 0);
+  const emp = PCF.league.state.staff2.entrenador_tiro;
+  if (emp) {
+    emp.spec = 'larga_distancia';
+    emp.knowledge = ['legacy.entrenador_tiro.larga_distancia'];
+    if (emp.attrs.fuerza) emp.attrs.fuerza.v = 99;
+    if (emp.attrs.tecnica) emp.attrs.tecnica.v = 92;
+  }
+});
+
 const missingNow = () => page.evaluate(() => [...PCF.i18n.missing]);
 const clearMissing = () => page.evaluate(() => PCF.i18n.missing.clear());
 
@@ -1423,6 +1493,10 @@ const FRAG = {
     regateSpec: 'ali e le seconde punte migliorano più in fretta il loro dribbling',
     regateRama: 'Uno contro uno e sfondamento', regateNode: 'Controllo orientato',
     regateDesc: 'giocatori di campo migliorano più in fretta il loro dribbling',
+    tiro: 'Allenatore del tiro', tiroAttr: 'Forza',
+    tiroSpec: 'centrocampisti centrali, le mezzali e i trequartisti migliorano più in fretta il loro tiro',
+    tiroRama: 'Lunga distanza', tiroNode: 'Tecnica di tiro',
+    tiroDesc: 'giocatori di campo migliorano più in fretta il loro tiro',
   },
   fr: {
     dept: 'Direction du club', despedir: 'Licencier', jubila: 'part à la retraite à la fin de la saison prochaine',
@@ -1481,6 +1555,10 @@ const FRAG = {
     regateSpec: 'ailiers et les seconds attaquants améliorent plus vite leur dribble',
     regateRama: 'Un contre un et débordement', regateNode: 'Contrôle orienté',
     regateDesc: 'joueurs de champ améliorent plus vite leur dribble',
+    tiro: 'Entraîneur du tir', tiroAttr: 'Force',
+    tiroSpec: 'milieux centraux, les intérieurs et les meneurs améliorent plus vite leur tir',
+    tiroRama: 'Longue distance', tiroNode: 'Technique de frappe',
+    tiroDesc: 'joueurs de champ améliorent plus vite leur tir',
   },
   de: {
     dept: 'Klubleitung', despedir: 'Entlassen', jubila: 'geht am Ende der nächsten Saison in den Ruhestand',
@@ -1539,6 +1617,10 @@ const FRAG = {
     regateSpec: 'Flügelspieler und zweite Stürmer verbessern ihr Dribbling schneller',
     regateRama: 'Eins-gegen-Eins und Durchbruch', regateNode: 'Gerichtete Ballannahme',
     regateDesc: 'Feldspieler verbessern ihr Dribbling schneller',
+    tiro: 'Schusstrainer', tiroAttr: 'Kraft',
+    tiroSpec: 'Zentrale, innere und offensive Mittelfeldspieler verbessern ihren Schuss schneller',
+    tiroRama: 'Lange Distanz', tiroNode: 'Schusstechnik',
+    tiroDesc: 'Feldspieler verbessern ihren Schuss schneller',
   },
 };
 
@@ -1745,6 +1827,17 @@ for (const lang of ['it', 'fr', 'de']) {
     [frag.regateRama, 'la rama de uno contra uno'], [frag.regateNode, 'el nodo del método'],
     [frag.regateDesc, 'la descripción del nodo'],
   ], 'entrenador-regate');
+  /* F5.5: la ficha del entrenador de tiro ejercita rol, la característica
+     Fuerza de la especie de larga distancia — nueva en la familia de
+     técnicos, reutilizada del preparador por acepción exacta —, efecto
+     por perfil real y árbol técnico: rama de larga distancia y entrada
+     del método con su descripción en el idioma de la pasada */
+  await enFicha('entrenador_tiro', [
+    [frag.tiro, 'el rol'], [frag.tiroAttr, 'la característica Fuerza'],
+    [frag.tiroSpec, 'el efecto de la especialidad'],
+    [frag.tiroRama, 'la rama de larga distancia'], [frag.tiroNode, 'el nodo del método'],
+    [frag.tiroDesc, 'la descripción del nodo'],
+  ], 'entrenador-tiro');
   /* scouting nacional / internacional / juvenil: característica, nombre y
      efecto de la especialidad en cada ficha contratada */
   await enFicha('oj_nacional', [
