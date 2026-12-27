@@ -1,5 +1,44 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-27 — F-06 contraofertas y cláusulas (sesión 7)
+
+**Hecho**: la otra mitad del mercado saliente (spec `mercado-ventas.md`).
+Contraoferta del míster: cada oferta abierta lleva input numérico +
+«Contraofertar» en Salidas. El comprador tiene una voluntad propia
+sembrada la primera vez que se negocia y grabada en la oferta — precio
+«justo» (valor·0.95-1.10) y techo (valor·1.05-1.20), ambos apretados
+por el secretario (+0% vacante → +8% top): contra ≤justo vende a tu
+cifra; dentro del techo mejora UNA vez cubriendo el 55-85% del hueco
+con plazo renovado («ya subió una vez») y la siguiente contra acepta;
+sobre el techo se retira y la oferta muere. El jugador habla antes de
+firmar, como siempre. Cláusula de rescisión: `wage·k·años restantes`
+(k=80) con suelo valor·1.15, visible como chip en la ficha; una vez por
+semana un club fuerte (str≥80) puede pagarla por un crack (med≥78) sin
+negociar ni veto — oferta «Cláusula ejecutada» sin caducidad, venta
+directa con noticia y feed urgente. Regla 6 de la spec: `clauseWeek`
+corre ANTES del corte de ventana — con el mercado cerrado solo entran
+cláusulas y cesiones.
+
+**Verificado**: `smoke-ventas.mjs` verde en el intento 2/3. El primero
+cazó un bug real (`cfg.clauseMinMed || 78` se tragaba el 0 de la
+cirugía — los filtros configurables usan `num()` explícito) y un test
+mal ordenado (oferta inyectada después de medir la UI). Contra: 5 casos
+de motor + contra real por la vía UI (fill+click). Cláusula: fórmula,
+cedido ajeno sin cláusula, clausulazo forzado con dinero exacto en
+ledger, regla 6 medida por nacimiento de oferta. Bug de presentación
+cazado en la captura de aprobación: el input estaba en la unidad
+canónica interna (369) mientras la fila mostraba M pts escalados por
+`eraK` (2.680) — ahora `moneyIn`/`moneyOut` convierten en ambos
+sentidos y el usuario negocia en la unidad que ve. `npm test` 170/170,
+build OK. Nota menor del run: el A/B del enfado (F-05) era flaky con
+moral cerca del techo — ahora se fija a 65 en cada pasada.
+
+**Capturas**: `capturas/f06-salidas-{1920,1440}.png` — pestaña Salidas
+con ofertas vivas y la contraoferta a medio teclear en M pts.
+
+**Espera aprobación del usuario** (capturas adjuntas). **Siguiente:
+F-07** — modal de negociación compartido (spec `negociacion.md`).
+
 ## 2026-12-27 — F-05 venta de jugadores (sesión 6)
 
 **Hecho**: el mercado saliente completo (spec `mercado-ventas.md`). El

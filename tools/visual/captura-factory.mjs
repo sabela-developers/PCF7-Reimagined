@@ -10,7 +10,10 @@
          abierto (la captura de F-04: «Función sin cubrir» + Contratar).
          'ventas' = 3 transferibles marcados + jornada con pct=100 para
          que lleguen ofertas, y Fichar abierto en la pestaña Salidas
-         (la captura de F-05: mercado saliente con ofertas vivas). */
+         (la captura de F-05: mercado saliente con ofertas vivas).
+         'contra' = mismo prep que 'ventas' pero rellena el input de
+         contraoferta de la primera oferta abierta (la captura de F-06:
+         Salidas con la contraoferta a medio escribir). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -63,7 +66,7 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(400);
   }
 
-  if (prep === 'ventas') {
+  if (prep === 'ventas' || prep === 'contra') {
     /* tres transferibles + jornada con probabilidad forzada para que el
        mercado conteste en la captura (cirugía de configuración, no de
        azar — la semilla fija la partida como en los smokes) */
@@ -86,6 +89,23 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForSelector('#modal-body .opt-tab[data-arg="salidas"]', { timeout: 10000 });
     await page.click('.opt-tab[data-arg="salidas"]');
     await page.waitForTimeout(500);
+    if (prep === 'contra') {
+      /* la primera oferta abierta con su contraoferta a medio teclear:
+         el input propone por encima de la cifra recibida */
+      const inp = page.locator('input[data-counter]').first();
+      if (await inp.count()) {
+        const oid = await inp.getAttribute('data-counter');
+        const pedida = await page.evaluate(id => {
+          const o = PCF.league.state.transfers.offers.find(x => x.id === id);
+          const eu = PCF.mgr && PCF.mgr.get('euros');
+          const k = PCF.moneyEraK ? PCF.moneyEraK() : 1;
+          const v = Math.round(o.amount * 1.15 / 5) * 5;
+          return eu ? Math.round(v * k / 166.386 * 10) / 10 : Math.round(v * k);
+        }, oid);
+        if (pedida) await inp.fill(String(pedida));
+      }
+      await page.waitForTimeout(250);
+    }
   }
 
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });

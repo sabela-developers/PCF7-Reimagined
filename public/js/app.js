@@ -33,6 +33,11 @@
   const fmtTicket = n => { const v = n * eraK(); return useEuros() ? I.number(Math.round(v / PTA_EURO)) + ' €' : fmt(Math.round(v)) + ' pts'; };
   /* Número con hasta un decimal (seca el ,0 cuando es entero): los sueldos y
      las primas viven en décimas de millón e I.number redondea a entero. */
+  /* Los inputs de dinero hablan en la unidad que VE el usuario (los
+     M pts o M € ya escalados por eraK); el motor negocia en su unidad
+     canónica interna — se convierte en ambos sentidos. */
+  const moneyIn = n => useEuros() ? n * PTA_EURO / eraK() : n / eraK();
+  const moneyOut = n => useEuros() ? Math.round(n * eraK() / PTA_EURO * 10) / 10 : Math.round(n * eraK());
   const numDec1 = n => {
     const loc = ((I.LANGS.find(l => l.code === I.lang)) || I.LANGS[0]).locale;
     try { return new Intl.NumberFormat(loc, { minimumFractionDigits: 0, maximumFractionDigits: 1, useGrouping: 'always' }).format(n); }
@@ -3621,7 +3626,7 @@
           ${card(t('Vendidos'), vendidos, t('esta temporada'))}
         </div>
         ${winOpen ? `<p class="note">${t('Los clubes de la liga pujan por los transferibles — y a veces preguntan por quien no está a la venta, pagando de más.')}</p>`
-          : `<p class="note">${t('El mercado está cerrado: a estas alturas de la temporada ya no llegan ofertas nuevas.')}</p>`}
+          : `<p class="note">${t('El mercado está cerrado: ya no llegan ofertas — solo un clausulazo puede llevarte a alguien sin preguntar.')}</p>`}
         ${SECTIONS.saleOffersHtml('sale')}
         ${listed.length ? `<div class="field"><span class="field__label">${t('Jugadores a la venta')}</span>
           <div class="list">${listed.map(pid => {
@@ -3645,21 +3650,27 @@
       if (!offers.length) return '';
       const week = (S().results || []).length;
       const estadoChip = o => o.status === 'sold' ? `<span class="status status--ok">${t('Vendido')}</span>`
+        : o.status === 'clause' ? `<span class="status status--bad">${t('Cláusula ejecutada')}</span>`
         : o.status === 'rejected' ? `<span class="status">${t('Rechazada')}</span>`
         : o.status === 'refused' ? `<span class="status status--bad">${t('El jugador dijo que no')}</span>`
+        : o.status === 'withdrawn' ? `<span class="status">${t('Retirada')}</span>`
         : o.status === 'closed' ? `<span class="status">${t('Cerrada')}</span>`
         : `<span class="status">${t('Caducada')}</span>`;
       const rows = offers.map(o => {
         const restan = Math.max(0, o.expires - week);
-        const sub = t('el {club} ofrece {n}', { club: o.clubName, n: mMoney(o.amount) })
-          + (o.listed ? '' : ` · ${t('no estaba en venta')}`)
-          + (o.status === 'open' ? ` · ${t(restan <= 1 ? 'caduca esta semana' : 'caduca en {n} semanas', { n: restan })}` : '');
+        const sub = (o.status === 'clause'
+          ? t('el {club} ejecutó la cláusula de rescisión', { club: o.clubName })
+          : t('el {club} ofrece {n}', { club: o.clubName, n: mMoney(o.amount) })
+            + (o.listed ? '' : ` · ${t('no estaba en venta')}`)
+            + (o.rounds ? ` · ${t('ya subió una vez')}` : '')
+            + (o.status === 'open' ? ` · ${t(restan <= 1 ? 'caduca esta semana' : 'caduca en {n} semanas', { n: restan })}` : ''));
         return `<div class="item" data-${anchor || 'sale'}="${o.id}"><span class="tag pos-${o.pos}">${t(POS_SHORT[o.pos] || o.pos)}</span>
           <div class="item__main"><div class="item__title">${esc(o.name)} <span class="item__media">${t('Media {n}', { n: o.med })}</span></div>
           <div class="item__sub">${esc(sub)}</div></div>
           <span class="item__price">${mMoney(o.amount)}</span>
           ${o.status === 'open'
-            ? `<button class="btn btn--go" data-action="sale-accept" data-arg="${o.id}">${t('Vender')}</button>
+            ? `<span class="sale-neg"><input class="sale-neg__in" type="number" min="${useEuros() ? '0.1' : '5'}" step="${useEuros() ? '0.1' : '5'}" data-counter="${o.id}" value="${moneyOut(Math.max(o.amount + 5, Math.round(o.amount * 1.1 / 5) * 5))}" aria-label="${esc(t('Tu contraoferta'))}"><button class="btn" data-action="sale-counter" data-arg="${o.id}">${t('Contraofertar')}</button></span>
+               <button class="btn btn--go" data-action="sale-accept" data-arg="${o.id}">${t('Vender')}</button>
                <button class="btn btn--ghost" data-action="sale-reject" data-arg="${o.id}">${t('Rechazar')}</button>`
             : estadoChip(o)}</div>`;
       }).join('');
@@ -4191,6 +4202,7 @@
               ${chip(t('Nacionalidad'), esc(p.nat || '—'))}
               ${chip(t('Media'), p.med)}
               ${chip(t('Contrato'), contractTxt)}
+              ${!p.loanFrom && L.clauseOf ? chip(t('Cláusula'), mMoney(L.clauseOf(p))) : ''}
               ${chip(t('Estado'), status)}
             </div>
           </div>
@@ -5903,6 +5915,22 @@
     },
     'sale-reject'(id) {
       if (L.transferReject && L.transferReject(id)) Sound.click();
+      refresh(); renderAll();
+    },
+    /* La contraoferta del míster (F-06): pedir más por la misma oferta.
+       El club acepta (venta a tu cifra), mejora una vez, o se retira si
+       pasas de su techo — y el jugador habla antes de firmar. El toast
+       narra lo que pasó de verdad leyendo la oferta tras la respuesta. */
+    'sale-counter'(id) {
+      const inp = document.querySelector(`input[data-counter="${CSS.escape(String(id))}"]`);
+      const n = inp ? moneyIn(Number(inp.value)) : NaN;
+      const r = (isFinite(n) && n > 0 && L.transferCounter) ? L.transferCounter(id, n) : false;
+      const oferta = (L.transferOffers ? L.transferOffers() : []).find(x => x.id === id);
+      if (r === true) { Sound.save(); toast(t('¡Traspaso cerrado por {n}!', { n: mMoney(n) })); }
+      else if (r === 'refused') { Sound.click(); toast(t('El jugador no quiere marcharse a ese club.'), false); }
+      else if (r === 'improved') { Sound.click(); toast(t('El {club} sube a {n}: su última palabra.', { club: oferta ? oferta.clubName : '', n: mMoney(oferta ? oferta.amount : n) })); }
+      else if (r === 'withdrawn') { Sound.click(); toast(t('El {club} se retira de la negociación.', { club: oferta ? oferta.clubName : '' }), false); }
+      else { Sound.click(); toast(t('La oferta ya no está disponible.'), false); }
       refresh(); renderAll();
     },
     /* Aceptar la cesión entrante (slice 17): el jugador habla primero —

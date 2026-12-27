@@ -736,6 +736,25 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     volume: { vac: 0.4, low: 0.7, mid: 1.0, top: 1.35 },
     anger: 5, angerTop: 2,
     winterWeeks: 3,
+    /* Contraoferta (factory F-06): una contra a «precio justo»
+       (≤ valor·acc del comprador, 0.95-1.10 por oferta) se acepta;
+       por encima el club mejora UNA vez cubriendo el 55-85% del hueco
+       hasta su techo (cap ≤ 1.20 — «mejora una vez hasta valor·1.2
+       máximo» de la spec); si la contra supera el techo se retira.
+       counterBoost = lo que el secretario aprieta la respuesta
+       aceptada/mejorada (+0% vacante → +8% top — tabla de la spec). */
+    counterAccLo: 0.95, counterAccHi: 1.10,
+    counterCapLo: 1.05, counterCapHi: 1.20,
+    counterCover: [0.55, 0.85],
+    counterBoost: { vac: 0, low: 0.02, mid: 0.05, top: 0.08 },
+    /* Cláusula de rescisión (factory F-06): cláusula = wage·clauseK·
+       años de contrato restantes con suelo valor·clauseFloor (la fórmula
+       de la spec; el suelo evita cláusulas de juvenil baratas bajo el
+       mercado). El clausulazo es rareza: clausePct% semanal por jugador
+       elegible (med ≥ clauseMinMed) y solo pagan grandes
+       (strength ≥ clauseMinStr). No hay veto y no respeta ventanas. */
+    clauseK: 80, clauseFloor: 1.15,
+    clausePct: 1, clauseMinMed: 78, clauseMinStr: 80,
   };
 
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];

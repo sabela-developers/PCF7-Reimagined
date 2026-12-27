@@ -26,6 +26,18 @@
       chip Transferible en Plantilla, acción en la ficha.
    9. PERSISTENCIA: grabarFixture → cargarFixture conserva lista y
       ofertas.
+   10. CONTRAOFERTA (F-06): contra a precio justo → venta a tu cifra;
+       contra en banda → mejora única (rounds=1) y la segunda dentro
+       del techo se acepta; contra sobre el techo → 'withdrawn' con
+       aviso; refused del jugador en contra; contra que baja la puja
+       se rechaza.
+   11. CLÁUSULA (F-06): clauseOf ≥ valor·1.15, cedido ajeno sin
+       cláusula, clausulazo forzado por cirugía de config (cobro
+       exacto en ledger, jugador fuera de plantilla y lista, índice
+       del comprador, noticia + feed urgente, sin veto) y la regla 6:
+       con el mercado cerrado no nacen ofertas pero el clausulazo sí.
+       UI: input+Contraofertar, chips Retirada/Cláusula ejecutada,
+       contra real por la vía UI, chip Cláusula en la ficha.
 
    Uso: node tools/visual/smoke-ventas.mjs [url] [seed] */
 
@@ -247,6 +259,12 @@ const cotilleo = await page.evaluate(([src, seed, ligaSrc]) => {
   sales.pct = 0; sales.pctNoList = 100; sales.minMedNoList = 0;
   const real = Math.random;
   const juega = () => {
+    /* la moral se fija lejos del techo: el enfado se aplica en
+       transferWeek y el afterMatch del mismo evento puede sumar moral
+       después — cerca de 100 el clamp del resultado tapa la resta y el
+       A/B mide 0. Con 65 el hueco del enfado sobrevive a la jornada. */
+    const q = L.state.squad.find(x => x.id === p.id);
+    if (q) q.moral = 65;
     Math.random = mulberry32(seed);
     try {
       let n = 0;
@@ -361,6 +379,184 @@ check(persist === persist2, 'transfers no sobrevivió al save/load');
 console.log('  persistencia byte-equal:', persist === persist2);
 await rm(FIXTURE_FILE, { force: true });
 
+/* ---------- 10. Contraoferta (F-06) ----------
+   Ofertas sintéticas con la voluntad fijada por cirugía (acc/cap en la
+   oferta, clubStr null para saltar el tramo jugador ya probado): contra
+   a precio justo → vende a TU cifra; contra dentro del techo → mejora
+   una vez y la segunda dentro del techo ya se acepta; contra sobre el
+   techo → retirada con aviso; y el jugador dice no como en una venta. */
+const contra = await page.evaluate(() => {
+  const L = PCF.league, s = L.state, T = s.transfers;
+  const out = {};
+  const club = (PCF.DATA.teams || []).find(tm => tm && tm.id !== L.U);
+  const propios = s.squad.filter(p => !p.loanFrom);
+  const mk = (p, acc, cap, k0) => {
+    T.seq = (T.seq || 0) + 1;
+    const valor = L.saleValueOf(p);
+    const o = { id: 'ct-' + T.seq, pid: p.id, name: p.name, short: p.short || p.name,
+      pos: p.pos, med: p.med, age: p.age, clubId: club.id, clubName: club.name,
+      clubStr: null, amount: Math.max(5, Math.round(valor * (k0 || 0.9) / 5) * 5), value: valor,
+      listed: true, week: (s.results || []).length, expires: (s.results || []).length + 5,
+      status: 'open', acc, cap };
+    T.offers.push(o);
+    return o;
+  };
+  /* A) contra ≤ precio justo → acepta y paga TU cifra, no la suya */
+  const pA = propios[0];
+  const oA = mk(pA, 1.0, 1.2);
+  const cifraA = Math.round(oA.value * 0.98 / 5) * 5;
+  const m0 = s.money;
+  out.a = { r: L.transferCounter(oA.id, cifraA), st: oA.status, delta: s.money - m0, cifra: cifraA,
+    fuera: !s.squad.some(x => x.id === pA.id), guardada: oA.acc === 1.0 && oA.cap === 1.2 };
+  /* B) contra entre justo y techo → mejora una vez; la segunda dentro
+        del techo ya se acepta sin regateo («mejora una vez») */
+  const pB = propios[1];
+  const oB = mk(pB, 0.95, 1.15);
+  const oldB = oB.amount;
+  const cifraB1 = Math.round(oB.value * 1.10 / 5) * 5;
+  const r1 = L.transferCounter(oB.id, cifraB1);
+  const mejora = oB.amount, st1 = oB.status;
+  const cifraB2 = Math.round(oB.value * 1.13 / 5) * 5;
+  const m1 = s.money;
+  const r2 = L.transferCounter(oB.id, cifraB2);
+  out.b = { r1, st1, rounds: oB.rounds,
+    old: oldB, mejora, pedida: cifraB1, r2, st2: oB.status, delta2: s.money - m1, cifra2: cifraB2,
+    feedMejora: L.deskFeed('secretario').some(a => String(a.key).indexOf('su última palabra') >= 0) };
+  /* C) contra sobre el techo → retirada con aviso, el jugador se queda */
+  const pC = propios[2];
+  const oC = mk(pC, 0.95, 1.10);
+  const rC = L.transferCounter(oC.id, Math.round(oC.value * 1.25 / 5) * 5);
+  out.c = { r: rC, st: oC.status, enSquad: !!s.squad.some(x => x.id === pC.id),
+    feed: L.deskFeed('secretario').some(a => String(a.key).indexOf('se retira tras la contra') >= 0) };
+  /* D) contra aceptable pero el jugador dice no (clubStr donde la
+        gramática da refused — la misma gramática que la venta) */
+  const REP = PCF.evolution && PCF.evolution.reputation;
+  const pD = propios[3];
+  const repUsu = L.reputationInfo().rep, year = parseInt(PCF.DATA.season, 10) || 2000;
+  let clubNo = null;
+  (PCF.DATA.teams || []).forEach(tm => {
+    if (clubNo || !tm || tm.id === L.U || typeof tm.strength !== 'number') return;
+    if (REP.signRoll(pD.id + '|sale|' + tm.id, year) >= REP.signPct(tm.strength, repUsu, pD.med)) clubNo = tm;
+  });
+  if (clubNo) {
+    T.seq = (T.seq || 0) + 1;
+    const valor = L.saleValueOf(pD);
+    const oD = { id: 'ct-' + T.seq, pid: pD.id, name: pD.name, short: pD.short || pD.name,
+      pos: pD.pos, med: pD.med, age: pD.age, clubId: clubNo.id, clubName: clubNo.name,
+      clubStr: clubNo.strength, amount: Math.round(valor * 0.9 / 5) * 5, value: valor,
+      listed: true, week: (s.results || []).length, expires: (s.results || []).length + 5,
+      status: 'open', acc: 1.0, cap: 1.2 };
+    T.offers.push(oD);
+    const rD = L.transferCounter(oD.id, Math.round(valor * 0.98 / 5) * 5);
+    out.d = { r: rD, st: oD.status, enSquad: !!s.squad.some(x => x.id === pD.id) };
+  } else out.d = { motivo: 'ningún destino produce negativa' };
+  /* contra que no sube la puja no vale */
+  const pE = propios[4];
+  if (pE) {
+    const oE = mk(pE, 1.0, 1.2);
+    out.e = { r: L.transferCounter(oE.id, oE.amount - 5), st: oE.status };
+  }
+  return out;
+});
+console.log('  contra:', JSON.stringify(contra));
+check(contra.a.r === true && contra.a.st === 'sold', `contra justa no cerró la venta (${contra.a.r}/${contra.a.st})`);
+check(Math.abs(contra.a.delta - contra.a.cifra) < 0.01, `la venta por contra cobró ${contra.a.delta} y no la contra ${contra.a.cifra}`);
+check(contra.a.fuera, 'el vendido por contra sigue en plantilla');
+check(contra.b.r1 === 'improved' && contra.b.st1 === 'open' && contra.b.rounds === 1,
+  `la contra en banda no mejoró (${contra.b.r1}/st=${contra.b.st1}/rounds=${contra.b.rounds})`);
+check(contra.b.mejora > contra.b.old && contra.b.mejora <= contra.b.pedida,
+  `mejora anómala (${contra.b.old}→${contra.b.mejora}, pedida ${contra.b.pedida})`);
+check(contra.b.feedMejora, 'la mejora del club no avisó por el feed del secretario');
+check(contra.b.r2 === true && contra.b.st2 === 'sold', `la segunda contra dentro del techo no cerró (${contra.b.r2}/${contra.b.st2})`);
+check(Math.abs(contra.b.delta2 - contra.b.cifra2) < 0.01, `la segunda contra cobró ${contra.b.delta2} ≠ ${contra.b.cifra2}`);
+check(contra.c.r === 'withdrawn' && contra.c.st === 'withdrawn' && contra.c.enSquad,
+  `la contra sobre el techo no retiró (${contra.c.r}/${contra.c.st})`);
+check(contra.c.feed, 'la retirada no avisó por el feed del secretario');
+if (contra.d.motivo) console.log('  (omitida negativa en contra:', contra.d.motivo + ')');
+else check(contra.d.r === 'refused' && contra.d.st === 'refused' && contra.d.enSquad,
+  `la contra con jugador negado no devolvió refused (${contra.d.r}/${contra.d.st})`);
+if (contra.e) check(contra.e.r === false && contra.e.st === 'open', `una contra que baja la puja no se rechazó (${contra.e.r})`);
+
+/* ---------- 11. Cláusula de rescisión (F-06) ----------
+   La fórmula (wage·k·años, suelo sobre el valor), la ejecución sin veto
+   por cirugía de configuración y la regla 6: con el mercado cerrado
+   solo se mueven jugadores por cláusula — las ofertas NO nacen. */
+const clausula = await page.evaluate(([src, seed, ligaSrc]) => {
+  eval(src); eval(ligaSrc);
+  const L = PCF.league, s = L.state, T = s.transfers;
+  const sales = STAFFDEF.SALES;
+  const bak = { pct: sales.pct, pctNoList: sales.pctNoList, minMedNoList: sales.minMedNoList,
+    clausePct: sales.clausePct, clauseMinMed: sales.clauseMinMed, clauseMinStr: sales.clauseMinStr };
+  const out = {};
+  const cedido = s.squad.find(p => p.loanFrom);
+  out.cedidoSinClausula = cedido ? L.clauseOf(cedido) === null : 'sin cedidos';
+  const p = s.squad.filter(x => !x.loanFrom).sort((a, b) => b.med - a.med)[0];
+  out.clausula = L.clauseOf(p);
+  out.valor = L.saleValueOf(p);
+  out.nombre = p.name;
+  L.transferList(p.id);
+  /* ejecución dentro de ventana, forzada por configuración: pct=100 con
+     filtros a 0 — no se toca el azar, se toca la regla */
+  sales.clausePct = 100; sales.clauseMinMed = 0; sales.clauseMinStr = 0;
+  sales.pct = 0; sales.pctNoList = 0;
+  const real = Math.random;
+  Math.random = mulberry32(seed);
+  try {
+    let n = 0;
+    while (n < 8 && !T.offers.some(o => o.status === 'clause')) { ligaWeek(L, 15); n++; }
+  } finally { Math.random = real; }
+  const ev = T.offers.filter(o => o.status === 'clause').pop();
+  out.ejecutada = ev ? { pid: ev.pid, clubId: ev.clubId, clubName: ev.clubName, amount: ev.amount } : null;
+  if (ev) {
+    out.fuera = !s.squad.some(x => x.id === ev.pid);
+    out.saleDeLista = !T.listed[ev.pid];
+    out.enComprador = (PCF.DATA.leaguePlayers[ev.clubId] || [])
+      .some(x => x.s === ev.short && x.pos === ev.pos);
+    out.ledgerExacto = (s.ledger || []).some(l => String(l.key).indexOf('Cláusula de rescisión') === 0 && Math.abs(l.amount - ev.amount) < 0.01);
+    out.noticia = (s.news || []).some(nv => String(nv.key).indexOf('cláusula de rescisión') >= 0);
+    out.feedUrgente = L.deskFeed('secretario').some(a => a.urg === 'urgent' && String(a.key).indexOf('cláusula') >= 0);
+    out.cerradas = T.offers.filter(o => o.pid === ev.pid && o !== ev && o.status === 'open').length;
+  }
+  /* fuera de ventana (regla 6): jornada ya cerrada — las ofertas NO
+     nacen pero el clausulazo SÍ corre */
+  const WR = L.WINTER_ROUND, semanas = sales.winterWeeks || 3;
+  const bakRes = s.results;
+  const semanaCerrada = WR + semanas;
+  s.results = new Array(semanaCerrada).fill(0).map(() => []);
+  out.ventanaCerrada = L.transferWindowOpen() === false;
+  sales.pct = 100; sales.pctNoList = 100; sales.minMedNoList = 0;
+  const nAntes = T.offers.length;
+  const real2 = Math.random;
+  Math.random = mulberry32(seed + 7);
+  try { ligaWeek(L, 15); } finally { Math.random = real2; }
+  /* lo nacido esta semana está al final del array: con el mercado
+     cerrado no debe nacer ninguna oferta, pero la cláusula sí corre */
+  const nacidas = T.offers.slice(nAntes);
+  out.nuevasAbiertas = nacidas.filter(o => o.status === 'open').length;
+  out.nuevaClausula = nacidas.filter(o => o.status === 'clause').length;
+  s.results = bakRes;
+  sales.pct = bak.pct; sales.pctNoList = bak.pctNoList; sales.minMedNoList = bak.minMedNoList;
+  sales.clausePct = bak.clausePct; sales.clauseMinMed = bak.clauseMinMed; sales.clauseMinStr = bak.clauseMinStr;
+  return out;
+}, [PRNG_SRC, SEED + 131, LIGA_WEEK_SRC]);
+console.log('  cláusula:', JSON.stringify(clausula));
+check(clausula.cedidoSinClausula !== false, 'el cedido ajeno tiene cláusula (no debería)');
+check(typeof clausula.clausula === 'number' && clausula.clausula >= clausula.valor * 1.15,
+  `cláusula ${clausula.clausula} por debajo del suelo (${clausula.valor}·1.15) sobre ${clausula.nombre}`);
+check(!!clausula.ejecutada, 'el clausulazo forzado no se ejecutó');
+if (clausula.ejecutada) {
+  check(clausula.fuera === true, 'el rescindido sigue en plantilla');
+  check(clausula.saleDeLista === true, 'el rescindido sigue en la lista de transferibles');
+  check(clausula.enComprador === true, 'el rescindido no entró en el índice del comprador');
+  check(clausula.ledgerExacto === true, `sin asiento de cláusula por ${clausula.ejecutada.amount}`);
+  check(clausula.noticia === true, 'el clausulazo no dejó noticia');
+  check(clausula.feedUrgente === true, 'el clausulazo no dejó aviso urgente del secretario');
+  check(clausula.cerradas === 0, 'quedó una oferta abierta por el rescindido');
+}
+check(clausula.ventanaCerrada === true, 'la cirugía de jornadas no cerró la ventana');
+check(clausula.nuevasAbiertas === 0, `nacieron ${clausula.nuevasAbiertas} ofertas con el mercado cerrado`);
+check(clausula.nuevaClausula >= 1, 'el clausulazo no corrió con el mercado cerrado (regla 6)');
+
 /* ---------- 9. UI ---------- */
 console.log('=== UI ===');
 await page.click('[data-open="fichar"]');
@@ -371,17 +567,64 @@ if (await tabSalidas.count()) {
   await tabSalidas.click();
   await page.waitForTimeout(500);
 }
+/* Oferta controlada para la contraoferta por UI (F-06): acc=1 → la
+   contra a ~valor se acepta. Inyectada ANTES de medir los controles
+   para que la fila abierta exista en la captura de inputs. */
+const contraUi = await page.evaluate(() => {
+  const L = PCF.league, s = L.state, T = s.transfers;
+  const p = s.squad.find(x => !x.loanFrom);
+  const club = (PCF.DATA.teams || []).find(tm => tm && tm.id !== L.U);
+  const valor = L.saleValueOf(p);
+  T.seq = (T.seq || 0) + 1;
+  const o = { id: 'ct-ui-' + T.seq, pid: p.id, name: p.name, short: p.short || p.name,
+    pos: p.pos, med: p.med, age: p.age, clubId: club.id, clubName: club.name,
+    clubStr: null, amount: Math.round(valor * 0.9 / 5) * 5, value: valor,
+    listed: false, week: (s.results || []).length, expires: (s.results || []).length + 5,
+    status: 'open', acc: 1.0, cap: 1.2 };
+  T.offers.push(o);
+  /* el input de la contra habla en la unidad que VE el usuario (M pts o
+     M € escalados por eraK) — la cifra de la vía UI se convierte igual */
+  const eu = PCF.mgr && PCF.mgr.get('euros');
+  const k = PCF.moneyEraK ? PCF.moneyEraK() : 1;
+  const askIn = Math.round(valor * 0.98 / 5) * 5;
+  return { oid: o.id, pid: p.id, ask: eu ? Math.round(askIn * k / 166.386 * 10) / 10 : Math.round(askIn * k) };
+});
+await page.click('.opt-tab[data-arg="entradas"]');
+await page.waitForTimeout(300);
+await page.click('.opt-tab[data-arg="salidas"]');
+await page.waitForTimeout(400);
 const uiSal = await page.evaluate(() => ({
   tabOn: !!document.querySelector('.opt-tab[data-arg="salidas"].is-on'),
   cards: document.querySelectorAll('#modal-body .card').length,
   saleRows: document.querySelectorAll('#modal-body [data-sale]').length,
   listedRows: document.querySelectorAll('#modal-body [data-action="transfer-unlist"]').length,
+  counterInputs: document.querySelectorAll('#modal-body input[data-counter]').length,
+  counterBtns: document.querySelectorAll('#modal-body [data-action="sale-counter"]').length,
+  chipsEstado: [...document.querySelectorAll('#modal-body .status')].map(x => x.textContent.trim()),
 }));
 console.log('  salidas UI:', JSON.stringify(uiSal));
 check(uiSal.tabOn, 'la pestaña Salidas no quedó activa');
 check(uiSal.saleRows >= 1, 'sin filas data-sale en Salidas');
 check(uiSal.cards >= 3, 'sin tarjetas de resumen en Salidas');
 check(uiSal.listedRows >= 1, 'la lista de transferibles no muestra filas accionables');
+check(uiSal.counterInputs >= 1 && uiSal.counterBtns >= 1, 'sin input ni botón de contraoferta en las ofertas abiertas');
+check(uiSal.chipsEstado.some(x => /Retirada|Cláusula ejecutada/.test(x)), 'sin chip de Retirada/Cláusula ejecutada en el historial');
+
+/* Contraoferta real por la vía UI: se escribe la cifra en el input y
+   se pulsa Contraofertar — con acc=1 el club acepta ~valor. */
+const inpSel = `input[data-counter="${contraUi.oid}"]`;
+check(await page.locator(inpSel).count() === 1, 'la oferta inyectada no pintó su input de contra');
+if (await page.locator(inpSel).count()) {
+  await page.fill(inpSel, String(contraUi.ask));
+  await page.click(`[data-action="sale-counter"][data-arg="${contraUi.oid}"]`);
+  await page.waitForTimeout(500);
+  const trasContra = await page.evaluate(([oid, pid]) => ({
+    st: (PCF.league.state.transfers.offers.find(x => x.id === oid) || {}).status,
+    fuera: !PCF.league.state.squad.some(x => x.id === pid),
+  }), [contraUi.oid, contraUi.pid]);
+  console.log('  contra UI:', JSON.stringify(trasContra));
+  check(trasContra.st === 'sold' && trasContra.fuera, `la contra por UI no cerró (${trasContra.st})`);
+}
 
 /* Plantilla: chip Transferible */
 await page.keyboard.press('Escape');
@@ -391,15 +634,20 @@ await page.waitForTimeout(600);
 const chip = await page.evaluate(() => document.querySelectorAll('#modal-body .tag--sale').length);
 check(chip >= 1, 'sin chip Transferible en Plantilla');
 
-/* Ficha: acción de marcar/quitar transferible */
-await page.locator('#modal-body tr.is-click[data-action="open-ficha"]').first().click();
+/* Ficha: acción de marcar/quitar transferible + chip de cláusula (F-06)
+   — abre un jugador en propiedad (el cedido ajeno no tiene cláusula). */
+const filaPropia = page.locator('#modal-body tr.is-click[data-action="open-ficha"]:not(:has(.tag--loan))').first();
+if (await filaPropia.count()) await filaPropia.click();
+else await page.locator('#modal-body tr.is-click[data-action="open-ficha"]').first().click();
 await page.waitForTimeout(500);
 const fichaUi = await page.evaluate(() => ({
   poner: document.querySelectorAll('#modal-body [data-action="transfer-list"]').length,
   quitar: document.querySelectorAll('#modal-body [data-action="transfer-unlist"]').length,
+  clausula: [...document.querySelectorAll('#modal-body .ficha__k')].some(x => /Cláusula/i.test(x.textContent)),
 }));
 console.log('  ficha UI:', JSON.stringify(fichaUi));
 check(fichaUi.poner + fichaUi.quitar >= 1, 'la ficha no ofrece marcar/quitar transferible');
+check(fichaUi.clausula, 'la ficha no muestra el chip de cláusula de rescisión');
 await page.keyboard.press('Escape');
 
 console.log('=== RESULTADO ===');

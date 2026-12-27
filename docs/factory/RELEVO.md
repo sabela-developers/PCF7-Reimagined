@@ -1,8 +1,68 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-27 (sesión 6, sexta ejecución del ciclo).
+Actualizado: 2026-12-27 (sesión 7, séptima ejecución del ciclo).
 
 ## Estado
+
+**F-06 POR APROBAR** — contraofertas y cláusulas de rescisión
+(spec `specs/mercado-ventas.md`, depende de F-05). Terminado y verde en
+el intento que cerró la sesión: `smoke-ventas.mjs` 0 fallos / 0 errores
+JS, `npm test` 170/170, build OK. Capturas para tu OK en
+`docs/factory/capturas/f06-salidas-{1920,1440}.png` (Salidas con 2
+ofertas vivas, input de contraoferta rellenado en M pts coherentes con
+la cifra mostrada, botones Contraofertar/Vender/Rechazar).
+
+- `staffdef.js`: `STAFFDEF.SALES` gana `counterAccLo/Hi` (0.95-1.10),
+  `counterCapLo/Hi` (1.05-1.20), `counterCover` (55-85% del hueco),
+  `counterBoost` por banda del secretario (vac 0 → top +0.08) y las del
+  clausulazo (`clauseK` 80, `clauseFloor` 1.15, `clausePct` 1%/sem,
+  `clauseMinMed` 78, `clauseMinStr` 80).
+- `league.js`: helpers compartidos `saleBuyers`/`salePickBuyer`/
+  `saleConsent`/`saleComplete` (el consentimiento y la ejecución se
+  factorizan fuera de `transferAccept` — la contra y el clausulazo los
+  reutilizan). `transferCounter(offerId, amount)`: voluntad `acc`/`cap`
+  sembrada UNA vez en la oferta (persistente), contra ≤justo → vende a
+  tu cifra; dentro del techo → `improved` mejora única al 55-85% del
+  hueco con plazo renovado y `rounds=1` («ya subió una vez»); >techo →
+  `withdrawn`; el jugador habla antes de firmar (`refused`). Contra por
+  debajo de la puja → `false`. `clauseOf(p)` = wage·clauseK·años
+  restantes con suelo `saleValueOf·clauseFloor` y `null` en cedidos
+  ajenos. `clauseWeek(cfg)` corre DENTRO de `transferWeek` ANTES del
+  corte `if (!transferWindowOpen())` — regla 6: fuera de ventana solo
+  cláusulas (y cesiones). Clausulazo: club de la liga str≥minStr paga la
+  cláusula de un med≥minMed sin negociar → oferta `cl-N` status
+  `clause` sin caducidad, venta directa con noticia + feed urgente del
+  secretario. OJO bug cazado: `cfg.clauseMinMed || 78` convertía el 0
+  quirúrgico del harness en 78 — los filtros configurables usan un
+  `num(v,d)` explícito, nunca `||`.
+- `app.js`: fila de oferta abierta con `input[data-counter]` + botón
+  «Contraofertar»; chips de estado «Retirada» y «Cláusula ejecutada» en
+  `saleOffersHtml`; chip «Cláusula {n}» en la ficha del jugador (valor
+  formateado `mMoney`, solo en propiedad); subtexto de la oferta narra
+  el clausulazo («el {club} ejecutó la cláusula de rescisión») y la
+  mejora única. OJO unidades: el input habla en lo que VE el usuario —
+  `moneyIn`/`moneyOut` convierten entre la unidad canónica interna y los
+  M pts/M € escalados por `eraK` (el primer corte mostraba 369 junto a
+  «2.680 M pts»: bug de presentación, no de motor).
+- `i18n.js`: ~15 claves ×7 idiomas.
+- `smoke-ventas.mjs`: sección 10 contra (aceptada/mejorada→segunda
+  contra aceptada/retirada sobre techo/refused del jugador/contra baja
+  rechazada) y 11 cláusula (clauseOf ≥valor·1.15, cedido sin cláusula,
+  clausulazo por cirugía `clausePct:100`+umbrales a 0 —dinero exacto en
+  ledger, sale de lista, índice comprador, feed urgente— y regla 6 con
+  mercado cerrado: `T.offers.slice(nAntes)` sin nuevas ofertas normales,
+  el clausulazo sí corre). UI: contra real por `page.fill`+click en la
+  unidad mostrada (`ask` × eraK), chips, chip Cláusula en ficha.
+  Detalle: el A/B del enfado del cotilleado (F-05) fija la moral a 65
+  antes de cada pasada — el afterMatch puede devolver la moral al techo
+  tras la resta y falsear el diff cerca de 100.
+- `captura-factory.mjs`: prep `contra` (mismo que `ventas` + rellena el
+  primer input en unidad de presentación).
+
+- **Siguiente: F-07** — modal de negociación compartido (rondas, tramo
+  jugador, plazos, % futura venta; spec `specs/negociacion.md`).
+
+## Estado anterior
 
 **F-05 POR APROBAR** — venta de jugadores (spec `specs/mercado-ventas.md`).
 Terminado y verde en el intento que cerró la sesión: `smoke-ventas.mjs`

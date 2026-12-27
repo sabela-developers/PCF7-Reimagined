@@ -1302,6 +1302,16 @@ html.show-bg .backdrop {
 .item__sub { font-size: 13px; color: var(--text-dim); }
 .item__media { font: 700 12px var(--font-tech); color: #6ee7b7; margin-left: 6px; }
 .item__price { font: 800 14px var(--font-tech); color: #fcd34d; white-space: nowrap; }
+/* Contraoferta de venta (F-06): input de cifra + botón dentro de la
+   fila de la oferta. */
+.sale-neg { display: flex; align-items: center; gap: 6px; }
+.sale-neg__in {
+  width: 84px; padding: 6px 8px; border-radius: 8px;
+  border: 1px solid rgba(var(--th6-rgb) / .5);
+  background: rgba(var(--th3-rgb) / .6);
+  color: rgb(var(--tb16-rgb));
+  font: 700 14px var(--font-tech);
+}
 .item--scouted { border-style: dashed; border-color: rgba(var(--th9-rgb) / .55); }
 .item__scouttag { color: #6ee7b7; font-weight: 700; }
 .list__foot { margin-top: 10px; font-size: 13px; color: var(--text-dim); font-style: italic; }

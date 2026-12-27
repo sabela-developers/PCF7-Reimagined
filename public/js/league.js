@@ -2934,6 +2934,12 @@ PCF.league = (() => {
     sugErr: { top: 0.05, mid: 0.10, low: 0.20, vac: 0.30 },
     volume: { vac: 0.4, low: 0.7, mid: 1.0, top: 1.35 },
     anger: 5, angerTop: 2, winterWeeks: 3,
+    counterAccLo: 0.95, counterAccHi: 1.10,
+    counterCapLo: 1.05, counterCapHi: 1.20,
+    counterCover: [0.55, 0.85],
+    counterBoost: { vac: 0, low: 0.02, mid: 0.05, top: 0.08 },
+    clauseK: 80, clauseFloor: 1.15,
+    clausePct: 1, clauseMinMed: 78, clauseMinStr: 80,
   };
   const transfers = () => {
     if (!S.transfers || typeof S.transfers !== 'object') S.transfers = { listed: {}, offers: [], seq: 0 };
@@ -2966,6 +2972,20 @@ PCF.league = (() => {
   function transferWindowOpen() {
     const w = (S.results || []).length;
     return w < WINTER_ROUND || w < WINTER_ROUND + (SALESCFG().winterWeeks || 3);
+  }
+  /* La cláusula de rescisión del contrato (F-06, spec mercado-ventas):
+     wage·k·años restantes con suelo sobre el valor de mercado — un
+     juvenil de salario bajo no se rescinde por debajo de su precio.
+     Deriva del contrato vivo: renovar largo sube la cláusula y dejarlo
+     acabar la hunde — cero estado nuevo. null para el cedido ajeno:
+     su contrato no vive aquí. */
+  function clauseOf(p) {
+    if (!p || p.loanFrom) return null;
+    const cfg = SALESCFG();
+    const y0 = parseInt(D.season, 10) || 2000;
+    const end = (typeof p.contractEnd === 'number' && isFinite(p.contractEnd) && p.contractEnd > y0) ? p.contractEnd : y0 + 1;
+    const bruto = wageOf(p) * (cfg.clauseK || 80) * Math.max(1, end - y0);
+    return Math.max(5, Math.round(Math.max(bruto, saleValueOf(p) * (cfg.clauseFloor || 1.15)) / 5) * 5);
   }
   /* Marca/quita de la lista de transferibles. El cedido ajeno no se
      vende — no es propiedad del club (prohibición de la spec). Marcar
@@ -3014,6 +3034,42 @@ PCF.league = (() => {
     for (let i = 0; i < list.length; i++) { if (r < pesos[i]) return list[i]; r -= pesos[i]; }
     return list[list.length - 1];
   }
+  /* El clausulazo (F-06, spec mercado-ventas §4 y §6): un grande paga
+     la cláusula de rescisión sin negociar — el club no tiene veto.
+     Corre todas las semanas, también con el mercado cerrado («fuera de
+     ventana solo cláusulas y cesiones»). Rareza honesta: ~1% semanal
+     por jugador elegible y solo cracks (med ≥ clauseMinMed) que un
+     grande (strength ≥ clauseMinStr) necesita. Uno por semana basta. */
+  function clauseWeek(cfg) {
+    const T = transfers();
+    const week = (S.results || []).length;
+    const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+    const minMed = num(cfg.clauseMinMed, 78), minStr = num(cfg.clauseMinStr, 80), pct = num(cfg.clausePct, 1);
+    for (const p of S.squad) {
+      if (!p || p.loanFrom || (p.med || 0) < minMed) continue;
+      if (Math.random() * 100 >= pct) continue;
+      const buyers = saleBuyers(p).filter(tm => (tm.strength || 0) >= minStr);
+      if (!buyers.length) continue;
+      const buyer = salePickBuyer(buyers);
+      const amount = clauseOf(p);
+      if (!(amount > 0)) continue;
+      T.seq = (T.seq || 0) + 1;
+      const o = {
+        id: 'cl-' + T.seq, pid: p.id, name: p.name, short: p.short || p.name,
+        pos: p.pos, med: p.med, age: p.age,
+        clubId: buyer.id, clubName: buyer.name, clubStr: buyer.strength,
+        amount, value: saleValueOf(p), listed: !!T.listed[p.id],
+        week, expires: week, status: 'clause'
+      };
+      T.offers.push(o);
+      saleComplete(o, p, amount, {
+        ledgerKey: 'Cláusula de rescisión de {name} ({club})',
+        newsKey: 'El {club} paga la cláusula de rescisión de {name}: {n} millones sin negociar — el club no podía impedirlo.',
+        urg: 'urgent'
+      });
+      break;
+    }
+  }
   /* El mercado llama a la puerta una vez por jornada con la ventana
      abierta: nace una oferta por transferible (probabilidad base
      modulada por el volumen que el secretario detecta y la reputación
@@ -3024,6 +3080,7 @@ PCF.league = (() => {
     const T = transfers(), cfg = SALESCFG();
     const week = (S.results || []).length;
     T.offers.forEach(o => { if (o.status === 'open' && o.expires <= week) o.status = 'expired'; });
+    clauseWeek(cfg);
     if (!transferWindowOpen()) return;
     const open = () => T.offers.filter(o => o.status === 'open');
     if (open().length >= cfg.maxOpen) return;
@@ -3097,6 +3154,48 @@ PCF.league = (() => {
     const tk = S.tactics && S.tactics.takers;
     if (tk) Object.keys(tk).forEach(k => { if (Array.isArray(tk[k])) tk[k] = tk[k].filter(x => x !== id); });
   }
+  /* El jugador habla antes de cualquier venta pactada: gramática del
+     rechazo en espejo — destino muy inferior a la reputación del club
+     le hace decir que no, una respuesta por jugador+comprador+
+     temporada. true si da el sí; si no, la oferta queda 'refused' con
+     noticia y feed del director. */
+  function saleConsent(o, p) {
+    const REP = window.PCF && PCF.evolution && PCF.evolution.reputation;
+    if (!(REP && typeof o.clubStr === 'number')) return true;
+    const seasonYear = parseInt(D.season, 10) || 2000;
+    const roll = REP.signRoll(p.id + '|sale|' + o.clubId, seasonYear);
+    const pct = REP.signPct(o.clubStr, reputationInfo().rep, p.med);
+    if (roll < pct) return true;
+    o.status = 'refused';
+    const key = '{name} no quiere marcharse al {club}: prefiere quedarse a pelear por un puesto aquí.';
+    addNews(key, { name: p.name, club: o.clubName }, 'Fichajes');
+    feed('director', key, { name: p.name, club: o.clubName }, 'warn', { open: 'salidas', arg: o.id });
+    return false;
+  }
+  /* La venta consumada (traspaso pactado o clausulazo — el clausulazo
+     llega con status 'clause' ya puesto y textos propios): el dinero
+     entra a caja (ledger), el jugador sale de la lista y cierra el
+     resto de ofertas abiertas por él, y entra en el índice ligero del
+     comprador en caliente — syncWinterRoster lo reinserta tras cada
+     restauración de la base, así que un save/load no lo pierde y
+     comparece contra ti el resto de la temporada. */
+  function saleComplete(o, p, amount, textos) {
+    const T = transfers();
+    if (o.status === 'open') o.status = 'sold';
+    delete T.listed[o.pid];
+    T.offers.forEach(x => { if (x !== o && x.pid === o.pid && x.status === 'open') x.status = 'closed'; });
+    ledger((textos && textos.ledgerKey) || 'Traspaso de {name} al {club}', { name: p.name, club: o.clubName }, amount);
+    removePlayer(p);
+    const dst = D.leaguePlayers && D.leaguePlayers[o.clubId];
+    if (Array.isArray(dst)) {
+      const mq = /Q\d+/.exec(String(o.pid || ''));
+      if (!(mq && dst.some(x => x.q === mq[0]))) dst.push({ s: o.short || o.name, pos: o.pos, med: o.med, ...(mq ? { q: mq[0] } : {}), _sold: true });
+    }
+    const n = moneyMillions(amount);
+    const key = (textos && textos.newsKey) || '{name} es traspasado al {club} por {n} millones.';
+    addNews(key, { name: o.name, club: o.clubName, n }, 'Fichajes');
+    feed('secretario', key, { name: o.name, club: o.clubName, n }, (textos && textos.urg) || 'info', { open: 'salidas', arg: o.id });
+  }
   /* Aceptar la oferta: primero habla el jugador (gramática del rechazo
      en espejo — destino muy inferior a la reputación del club le hace
      decir que no, una respuesta por jugador+comprador+temporada) y solo
@@ -3109,37 +3208,64 @@ PCF.league = (() => {
     const p = player(o.pid);
     if (!p) { o.status = 'expired'; return false; }
     if (o.expires <= (S.results || []).length) { o.status = 'expired'; return false; }
-    const REP = window.PCF && PCF.evolution && PCF.evolution.reputation;
-    if (REP && typeof o.clubStr === 'number') {
-      const seasonYear = parseInt(D.season, 10) || 2000;
-      const roll = REP.signRoll(p.id + '|sale|' + o.clubId, seasonYear);
-      const pct = REP.signPct(o.clubStr, reputationInfo().rep, p.med);
-      if (roll >= pct) {
-        o.status = 'refused';
-        const key = '{name} no quiere marcharse al {club}: prefiere quedarse a pelear por un puesto aquí.';
-        addNews(key, { name: p.name, club: o.clubName }, 'Fichajes');
-        feed('director', key, { name: p.name, club: o.clubName }, 'warn', { open: 'salidas', arg: o.id });
-        return 'refused';
-      }
-    }
-    o.status = 'sold';
-    delete T.listed[o.pid];
-    T.offers.forEach(x => { if (x !== o && x.pid === o.pid && x.status === 'open') x.status = 'closed'; });
-    ledger('Traspaso de {name} al {club}', { name: p.name, club: o.clubName }, o.amount);
-    removePlayer(p);
-    /* El traspasado juega YA en el comprador: entra en su índice ligero
-       en caliente (syncWinterRoster lo reinserta tras cada restauración
-       de la base, así que un save/load no lo pierde). */
-    const dst = D.leaguePlayers && D.leaguePlayers[o.clubId];
-    if (Array.isArray(dst)) {
-      const mq = /Q\d+/.exec(String(o.pid || ''));
-      if (!(mq && dst.some(x => x.q === mq[0]))) dst.push({ s: o.short || o.name, pos: o.pos, med: o.med, ...(mq ? { q: mq[0] } : {}), _sold: true });
-    }
-    const n = moneyMillions(o.amount);
-    const key = '{name} es traspasado al {club} por {n} millones.';
-    addNews(key, { name: o.name, club: o.clubName, n }, 'Fichajes');
-    feed('secretario', key, { name: o.name, club: o.clubName, n }, 'info', { open: 'salidas', arg: o.id });
+    if (!saleConsent(o, p)) return 'refused';
+    saleComplete(o, p, o.amount);
     return true;
+  }
+  /* La contraoferta del míster (F-06, spec mercado-ventas): pedir más
+     dinero por la misma oferta. El comprador tiene un precio «justo»
+     (acc) y un techo (cap) que se fijan la primera vez que se negocia
+     y quedan grabados en la oferta — su voluntad, no un azar nuevo por
+     clic. Respuestas:
+     · contra ≤ justo → la acepta: venta a ese precio (habla el
+       jugador, como siempre);
+     · justo < contra ≤ techo → mejora UNA vez cubriendo parte del
+       hueco pedido y la oferta sigue abierta a la nueva cifra — «su
+       última palabra»: la siguiente contra dentro del techo se acepta
+       sin más regateo («mejora una vez» de la spec);
+     · contra > techo → se retira y la oferta muere 'withdrawn'.
+     El secretario aprieta la respuesta (counterBoost, +0% vacante →
+     +8% top): el justo y el techo efectivos suben — la contra aceptada
+     sale más cara. Devuelve true|'refused'|'improved'|'withdrawn'|
+     false para que la UI narre lo que pasó. */
+  function transferCounter(offerId, amount) {
+    const T = transfers(), cfg = SALESCFG();
+    const o = T.offers.find(x => x.id === offerId);
+    if (!o || o.status !== 'open') return false;
+    const p = player(o.pid);
+    if (!p) { o.status = 'expired'; return false; }
+    const week = (S.results || []).length;
+    if (o.expires <= week) { o.status = 'expired'; return false; }
+    amount = Math.round(Number(amount));
+    if (!(amount > o.amount)) return false;   // una contra no baja la puja
+    const boost = (cfg.counterBoost || {})[feedLevel('secretario')] || 0;
+    if (typeof o.acc !== 'number') o.acc = cfg.counterAccLo + Math.random() * (cfg.counterAccHi - cfg.counterAccLo);
+    if (typeof o.cap !== 'number') o.cap = cfg.counterCapLo + Math.random() * (cfg.counterCapHi - cfg.counterCapLo);
+    if (o.cap < o.acc) o.cap = o.acc;
+    const justo = o.value * o.acc * (1 + boost);
+    const techo = o.value * o.cap * (1 + boost);
+    if (amount > techo) {
+      o.status = 'withdrawn';
+      feed('secretario', 'El {club} se retira tras la contra de {n} por {name}: no llega a tanto.',
+        { club: o.clubName, n: moneyMillions(amount), name: o.name }, 'warn', { open: 'salidas', arg: o.id });
+      return 'withdrawn';
+    }
+    if (amount <= justo || (o.rounds | 0) >= 1) {
+      if (!saleConsent(o, p)) return 'refused';
+      saleComplete(o, p, amount);
+      return true;
+    }
+    /* La mejora única: cubre parte del hueco sin llegar a lo pedido y
+       renueva su plazo — la contraoferta del club es una oferta nueva
+       que espera decisión. */
+    o.rounds = 1;
+    const cov = cfg.counterCover || [0.55, 0.85];
+    const j = cov[0] + Math.random() * (cov[1] - cov[0]);
+    o.amount = Math.min(amount, Math.max(o.amount + 5, Math.round((o.amount + (amount - o.amount) * j) / 5) * 5));
+    o.expires = Math.max(o.expires, week + (cfg.expires || [2])[0]);
+    feed('secretario', 'El {club} sube a {n} por {name}: dice que es su última palabra.',
+      { club: o.clubName, n: moneyMillions(o.amount), name: o.name }, 'info', { open: 'salidas', arg: o.id });
+    return 'improved';
   }
   function transferReject(offerId) {
     const o = transfers().offers.find(x => x.id === offerId);
@@ -6237,6 +6363,7 @@ PCF.league = (() => {
     loanOptOffers, loanOptExercise,
     transferList, transferUnlist, transferListed, transferSuggest,
     transferOffers, transferAccept, transferReject, transferWindowOpen,
+    transferCounter, clauseOf,
     saleValueOf,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     econCoef, canStartResearch, startResearch, cancelResearch, adviceScan,
