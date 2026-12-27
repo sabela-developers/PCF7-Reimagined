@@ -1,8 +1,55 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-27 (sesión 2, segunda ejecución del ciclo).
+Actualizado: 2026-12-27 (sesión 3, tercera ejecución del ciclo).
 
 ## Estado
+
+**F-02 HECHO** — feed de avisos por rol (`S.deskFeed` + generadores).
+Spec: `docs/factory/specs/paneles-desk.md`. Intento 1/3, a la primera.
+
+- `public/js/league.js`: modelo `S.deskFeed` (cola acotada de 8 por rol,
+  aviso `{ev,key,params,urg,act:{open,arg},unread,sig?}`), helpers
+  `feed/deskFeed/feedUnread/feedRead` exportados, `sig` para
+  deduplicación por firma, `moneyMillions` para el n en gramática de
+  época. La vacante no genera: `feed()` sale si `staff2[role]` no
+  existe — nadie informa de lo que nadie ve.
+- Generadores en los puntos donde nacen los hechos (~20): ofertas de
+  cesión entrantes al arranque (director→decisiones), lesión nueva
+  (warn/urgent ≥3 sem), susto preventivo y alta médica (médico→
+  lesionados, arg=id), titular fundido form<65 con sig por jugador
+  (preparador→entrenamiento), jornada en negativo y caja<300
+  (financiero→caja), findings publicados del asesor (segundo→
+  tacticas/avisos), cesiones salientes pendientes y opciones de compra
+  al cerrar temporada (director→decisiones), fichaje rechazado/
+  completado/juvenil (secretario→fichar), renovación rechazada
+  (director→plantilla), loanIn/loanOut aceptados y rechazados
+  (director→decisiones), investigación pausada por fondos (financiero→
+  caja) y completada (al rol del empleado→empleados, vía
+  `researchRoleOf`), obras de estadio (instalaciones→estadio), hitos de
+  entrenamiento: posición aprendida y med+1 (preparador→entrenamiento),
+  perlas del filial al arranque (cantera→filial), plantilla corta al
+  cierre (director→plantilla).
+- Persistencia gratis: `save()` serializa `S` entera; `adoptLoaded`
+  normaliza `deskFeed` en saves legados. `deskFeed` excluido del
+  `fingerprint()` (junto a view/unread/staffMarket): marcar leído no
+  ensucia la partida.
+- i18n: 8 claves nuevas en `public/js/i18n.js` × 7 idiomas (las que no
+  coinciden con keys existentes del diario); el resto reutiliza las
+  plantillas de `addNews`.
+- `tools/visual/smoke-desk-feed.mjs` — `node tools/visual/
+  smoke-desk-feed.mjs [url] [seed]`. Verifica: API y exports, 2 ofertas
+  de cesión → director→decisiones, vacante honesto (borrando
+  `staff2.medico` no genera), sig dedup, tope de cola, lesión real de
+  Rufete (seed 7) → médico con jugador exacto y acceso a lesionados,
+  alta médica, investigación completada → cola del rol (ojeador→
+  empleados), jornada en negativo → financiero, persistencia byte-equal
+  grabar→cargar. 0 fallos, 0 errores JS.
+- `npm test` verde (170 tests).
+- **Siguiente: F-03** — UI de paneles del desk (franja de aviso, badge,
+  popover, accesos que llaman `feedRead` al abrir). Es visual: terminará
+  en POR APROBAR con captura.
+
+## Estado anterior
 
 **F-01 HECHO** — simulador multi-temporada con detector de anomalías
 (intento 1/3, a la primera tras corregir un waitForFunction).

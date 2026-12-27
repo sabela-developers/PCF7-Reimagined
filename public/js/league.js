@@ -398,6 +398,10 @@ PCF.league = (() => {
       careerId: D.careerId || null,
       news: [],
       unread: 0,
+      /* Feed de avisos por rol (factory F-02): cola por empleado de lo que
+         le toca contar, apuntada donde nace cada hecho. La consume la
+         tarjeta del desk con su acceso directo. */
+      deskFeed: {},
       lastMatch: null,
       lastGate: null
     };
@@ -566,7 +570,9 @@ PCF.league = (() => {
         addNews('El filial del {club} anuncia a {name}: la perla más esperada de su cantera debutará esta temporada.', { club: d.club, name: d.name }, 'Liga');
       });
       (db.mine || []).forEach(d => {
-        addNews('El filial anuncia que {name} está listo: esta temporada puede debutar con el primer equipo.', { name: d.name }, 'Cantera');
+        const key = 'El filial anuncia que {name} está listo: esta temporada puede debutar con el primer equipo.';
+        addNews(key, { name: d.name }, 'Cantera');
+        feed('cantera', key, { name: d.name }, 'info', { open: 'filial', arg: d.id });
       });
     }
     /* Los movimientos del verano (slice 3, segunda mitad): la tabla final
@@ -733,10 +739,11 @@ PCF.league = (() => {
     const expiraEn = contractTargetYear();
     const nUltimo = S.squad.filter(p => p.contractEnd === expiraEn).length;
     if (nUltimo) {
-      addNews(nUltimo === 1
+      const key = nUltimo === 1
         ? '1 jugador entra en su último año de contrato: la renovación se decide desde su ficha.'
-        : '{n} jugadores entran en su último año de contrato: la renovación se decide desde sus fichas.',
-        { n: nUltimo }, 'Club');
+        : '{n} jugadores entran en su último año de contrato: la renovación se decide desde sus fichas.';
+      addNews(key, { n: nUltimo }, 'Club');
+      feed('director', key, { n: nUltimo }, 'warn', { open: 'plantilla' });
     }
     /* Las cesiones del usuario (slice 16): la vuelta con la textura del
        desenlace — sin números, la media ya se ve en la plantilla — y la
@@ -803,6 +810,12 @@ PCF.league = (() => {
         ? 'Un club ofrece un cedido al {u} para esta temporada: la oferta está en Decisiones hasta el mercado de invierno.'
         : '{n} clubes ofrecen cedidos al {u} para esta temporada: las ofertas están en Decisiones hasta el mercado de invierno.',
         { n: D.loanMarket.length, u: TEAM[U].name }, 'Club');
+      /* La oferta entrante la trae el director a su bandeja (F-02): una
+         línea por oferta con acceso directo a Decisiones. */
+      D.loanMarket.forEach(o => {
+        feed('director', '{club} ofrece a {name} en cesión para esta temporada.',
+          { club: o.fromName || '', name: o.name }, 'warn', { open: 'decisiones', arg: o.id });
+      });
     }
     /* La partida recién creada es la referencia de «nada que perder»: salir
        sin haber tocado nada no pide confirmación aunque no exista grabación.
@@ -838,6 +851,49 @@ PCF.league = (() => {
     S.ledger.unshift({ key, params, amount });
     S.ledger = S.ledger.slice(0, 40);
     S.money += amount;
+  }
+
+  /* ---------- feed de avisos por rol (factory F-02) ----------
+     La cola de lo que cada empleado tiene que contar, por rol: los hechos
+     se apuntan en el mismo sitio donde nacen (lesión en afterMatch,
+     oferta en el arranque, investigación al completarse) y la tarjeta del
+     desk los consume con su acceso directo. Misma disciplina que el
+     diario — plantilla+params guardadas, traducción al mostrar — y
+     ventana acotada por rol. Cada aviso: { ev, key, params,
+     urg:'info|warn|urgent', act:{open,arg}, unread, sig? }. `sig` marca
+     detecciones recurrentes (p.ej. jugador fundido): con la firma viva
+     en la cola no se duplica; si el aviso rueda fuera del tope, la
+     condición viva vuelve a generarlo. La vacante no genera: un puesto
+     sin cubrir no tiene a nadie que informe — la tarjeta muestra su
+     estado real, nunca datos fingidos. */
+  const FEED_MAX = 8;
+  function feed(role, key, params, urg, act, sig) {
+    if (!S || !role || !key) return;
+    if (S.staff2 && !S.staff2[role]) return;
+    if (!S.deskFeed) S.deskFeed = {};
+    const q = S.deskFeed[role] || (S.deskFeed[role] = []);
+    if (sig && q.some(a => a.sig === sig)) return;
+    const a = { ev: S.ev, key, params: params || {}, urg: urg || 'info', unread: true };
+    if (act) a.act = act;
+    if (sig) a.sig = sig;
+    q.unshift(a);
+    if (q.length > FEED_MAX) q.length = FEED_MAX;
+  }
+  function deskFeed(role) {
+    return (S.deskFeed && S.deskFeed[role]) || [];
+  }
+  function feedUnread(role) {
+    return deskFeed(role).reduce((n, a) => n + (a.unread ? 1 : 0), 0);
+  }
+  /* Marca leídos al abrir el panel o al ejecutar el acceso (lo usa F-03). */
+  function feedRead(role) {
+    deskFeed(role).forEach(a => { a.unread = false; });
+  }
+  /* La cantidad del aviso en la gramática de la casa: presentación de
+     época (pesetas/euros) como el nprice de las noticias de mercado. */
+  function moneyMillions(v) {
+    const eu = !!(window.PCF && PCF.mgr && PCF.mgr.get('euros'));
+    return eu ? Math.round(v * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(v * PCF.moneyEraK()));
   }
 
   /* ---------- mercado de invierno vivo ----------
@@ -2185,8 +2241,10 @@ PCF.league = (() => {
       const positionName = item.fineTarget
         ? (POSITION_FINE[item.targetFine]?.label || item.targetFine)
         : item.target === 'DEF' ? 'defensa' : item.target === 'MED' ? 'centrocampo' : 'delantera';
-      addNews('{p} ya domina su nueva demarcación: {pos} pasa a ser su posición principal.',
-        { p: p.name, pos: positionName }, 'Entrenamiento');
+      const key = '{p} ya domina su nueva demarcación: {pos} pasa a ser su posición principal.';
+      const params = { p: p.name, pos: positionName };
+      addNews(key, params, 'Entrenamiento');
+      feed('preparador', key, params, 'info', { open: 'entrenamiento' });
     });
     Object.keys(S.training).forEach(id => {
       const tr = S.training[id];
@@ -2228,7 +2286,9 @@ PCF.league = (() => {
       if (p.med >= techo) return;
       p.med += 1;
       prm.CA = Math.max(prm.CA || 0, clamp(p.med - 1, 1, 99));
-      addNews('{p} da un paso adelante: el trabajo específico de los entrenamientos empieza a notarse en su nivel.', { p: p.name }, 'Entrenamiento');
+      const key = '{p} da un paso adelante: el trabajo específico de los entrenamientos empieza a notarse en su nivel.';
+      addNews(key, { p: p.name }, 'Entrenamiento');
+      feed('preparador', key, { p: p.name }, 'info', { open: 'entrenamiento' });
     });
   }
 
@@ -2446,7 +2506,9 @@ PCF.league = (() => {
     if (!p || !info || !info.renewable || !CTR) return false;
     if (CTR.rejectsRenewal(info.seed, info.targetYear, p.age, info.factor)) {
       p.contractRefusal = info.targetYear;
-      addNews('{name} no quiere renovar: se marchará libre al terminar contrato.', { name: p.name }, 'Club');
+      const key = '{name} no quiere renovar: se marchará libre al terminar contrato.';
+      addNews(key, { name: p.name }, 'Club');
+      feed('director', key, { name: p.name }, 'warn', { open: 'plantilla', arg: id });
       return 'refused';
     }
     p.contractEnd = info.contractEndNew;
@@ -2595,7 +2657,9 @@ PCF.league = (() => {
       const pct = REP.loanPct(offer.destStr);
       if (roll >= pct) {
         S.loanRefused.push(offer.key);
-        addNews('{name} no quiere salir cedido: prefiere quedarse a pelear por un puesto en el primer equipo.', { name: offer.name }, 'Club');
+        const key = '{name} no quiere salir cedido: prefiere quedarse a pelear por un puesto en el primer equipo.';
+        addNews(key, { name: offer.name }, 'Club');
+        feed('director', key, { name: offer.name }, 'warn', { open: 'decisiones', arg: offer.id });
         return 'refused';
       }
     }
@@ -2609,7 +2673,9 @@ PCF.league = (() => {
          loanOpt de la entrante. */
       ...(typeof offer.optPrice === 'number' && isFinite(offer.optPrice) && offer.optPrice > 0 ? { loanOpt: offer.optPrice } : {}),
     });
-    addNews('{name} saldrá cedido al {club} al final de la temporada en busca de los minutos que no tenía aquí.', { name: offer.name, club: offer.destName }, 'Club');
+    const key = '{name} saldrá cedido al {club} al final de la temporada en busca de los minutos que no tenía aquí.';
+    addNews(key, { name: offer.name, club: offer.destName }, 'Club');
+    feed('director', key, { name: offer.name, club: offer.destName }, 'info', { open: 'decisiones', arg: offer.id });
     return true;
   }
   /* Los cedidos en curso (lectura para la superficie): los transporta el
@@ -2690,7 +2756,9 @@ PCF.league = (() => {
       const pct = REP.loanPct(userStr);
       if (rv >= pct) {
         S.loanInRefused.push(loanInKeyOf(offer));
-        addNews('{name} no quiere venir cedido: prefiere seguir peleando por un puesto en el {club}.', { name: offer.name, club: offer.fromName }, 'Club');
+        const key = '{name} no quiere venir cedido: prefiere seguir peleando por un puesto en el {club}.';
+        addNews(key, { name: offer.name, club: offer.fromName }, 'Club');
+        feed('director', key, { name: offer.name, club: offer.fromName }, 'warn', { open: 'decisiones', arg: offer.id });
         return 'refused';
       }
     }
@@ -2723,7 +2791,9 @@ PCF.league = (() => {
       const ix = src.findIndex(x => (offer.qid && x.q === offer.qid) || (!offer.qid && x.s === offer.short && x.pos === offer.pos && x.med === offer.med));
       if (ix >= 0) src.splice(ix, 1);
     }
-    addNews('{name} llega cedido por una temporada procedente del {club}: el club de origen confía en que aquí tenga los minutos que no cabían allí.', { name: offer.name, club: offer.fromName }, 'Club');
+    const key = '{name} llega cedido por una temporada procedente del {club}: el club de origen confía en que aquí tenga los minutos que no cabían allí.';
+    addNews(key, { name: offer.name, club: offer.fromName }, 'Club');
+    feed('director', key, { name: offer.name, club: offer.fromName }, 'info', { open: 'decisiones', arg: offer.id });
     return true;
   }
 
@@ -3061,7 +3131,9 @@ PCF.league = (() => {
       if (p.injured <= 0) {
         p.injured = 0;
         p.injury = null;
-        addNews('{p} recibe el alta médica y vuelve a estar disponible.', { p: p.name }, 'Enfermería');
+        const key = '{p} recibe el alta médica y vuelve a estar disponible.';
+        addNews(key, { p: p.name }, 'Enfermería');
+        feed('medico', key, { p: p.name }, 'info', { open: 'lesionados', arg: p.id });
       }
     });
     if (primas > 0) ledger('Primas de seguros {tag}', { tag }, -Math.round(primas * 10) / 10);
@@ -4628,6 +4700,18 @@ PCF.league = (() => {
       if (p.moral < 88) p.moral = clamp(p.moral + psicoMet * 0.05 * (88 - p.moral), 40, 100);
     });
 
+    /* El titular fundido lo firma el preparador (F-02): detección por
+       partido con firma por jugador — mientras siga bajo el umbral su
+       aviso no se duplica; si rueda fuera de la cola la condición viva lo
+       vuelve a levantar. */
+    S.xi.forEach(id => {
+      const p = player(id);
+      if (p && p.form < 65) {
+        feed('preparador', '{p} está fundido: forma al {n}%. Conviene rotarle o revisar su carga.',
+          { p: p.name, n: p.form }, 'warn', { open: 'entrenamiento' }, 'fund:' + p.id);
+      }
+    });
+
     S.squad.forEach(p => {
       if (p.suspended && p.suspendedAt !== S.ev) {
         p.suspended -= 1;
@@ -4649,11 +4733,16 @@ PCF.league = (() => {
            pasa de un susto — visible por noticia, honesto en frecuencia
            (el sorteo es uno por lesión evitable). */
         if (Math.random() < injuryPrevention(inj.type)) {
-          addNews('El trabajo preventivo detecta a tiempo las molestias de {p}: no pasará de un susto.', { p: p.name }, 'Enfermería');
+          const key = 'El trabajo preventivo detecta a tiempo las molestias de {p}: no pasará de un susto.';
+          addNews(key, { p: p.name }, 'Enfermería');
+          feed('medico', key, { p: p.name }, 'info', { open: 'lesionados', arg: p.id });
         } else {
           p.injured = inj.weeks;
           p.injury = { type: inj.type, total: inj.weeks };
-          addNews(p.injured === 1 ? '{p} se retira lesionado: estará 1 semana de baja.' : '{p} se retira lesionado: estará {n} semanas de baja.', { p: p.name, n: p.injured }, 'Enfermería');
+          const key = p.injured === 1 ? '{p} se retira lesionado: estará 1 semana de baja.' : '{p} se retira lesionado: estará {n} semanas de baja.';
+          const params = { p: p.name, n: p.injured };
+          addNews(key, params, 'Enfermería');
+          feed('medico', key, params, p.injured >= 3 ? 'urgent' : 'warn', { open: 'lesionados', arg: p.id });
         }
       }
     }
@@ -4942,6 +5031,9 @@ PCF.league = (() => {
     const publicados = frescos.slice(0, cupo);
     publicados.forEach(it => {
       addNews(it.key, it.params, 'Asistente');
+      /* El finding del asesor es también aviso del segundo (F-02): la
+         tarjeta táctica del desk lo lleva a la pestaña Avisos. */
+      feed('segundo', it.key, it.params, it.kind === 'advertencia' ? 'warn' : 'info', { open: 'tacticas', arg: 'avisos' });
       adv.mem[it.det] = it.fp;
     });
     adv.report = {
@@ -4974,6 +5066,16 @@ PCF.league = (() => {
        no se desploma con el descenso como la tele. */
     ledger('Ingresos comerciales {tag}', { tag }, commercialRound());
     ledger('Nóminas {tag}', { tag }, -weeklyWages());
+    /* La semana en números la firma el financiero (F-02): balance
+       negativo y caja bajo mínimos, con acceso directo a la Caja. */
+    if (D.tvIncome + commercialRound() - weeklyWages() < 0) {
+      feed('financiero', 'La jornada cierra en negativo: {n} millones menos en caja.',
+        { n: moneyMillions(weeklyWages() - D.tvIncome - commercialRound()) }, 'warn', { open: 'caja' });
+    }
+    if (S.money < 300) {
+      feed('financiero', 'Atención: la caja está bajo mínimos — quedan {n} millones para afrontar los gastos.',
+        { n: moneyMillions(S.money) }, 'urgent', { open: 'caja' });
+    }
     if (e.round >= 2) {
       const lead = standings()[0];
       addNews('El {team} lidera la clasificación con {n} puntos.', { team: lead.team.name, n: lead.pts }, 'Liga');
@@ -5092,6 +5194,25 @@ PCF.league = (() => {
     S.lastMatch = { i: S.ev, comp: e.comp, label: fx.label, h: m.h, a: m.a, hg: m.hg, ag: m.ag, events, outcome, tie: tieResult };
     S.ev = nextPlayable(S.ev + 1);
     S.view = Math.min(S.ev, EVENTS.length - 1);
+    /* Al cerrarse la temporada se abre la ventana de Decisiones (F-02):
+       las cesiones ofrecidas y las opciones de compra por ejercer las
+       trae el director — la decisión muere al pasar de temporada. */
+    if (S.ev >= EVENTS.length) {
+      const pendOut = loanOffers().filter(o => !o.accepted && !o.refused);
+      const pendOpt = loanOptOffers();
+      if (pendOut.length) {
+        feed('director', pendOut.length === 1
+          ? '{name} tiene una oferta de cesión sobre la mesa: se decide en Decisiones.'
+          : '{n} jugadores tienen oferta de cesión sobre la mesa: se decide en Decisiones.',
+          { n: pendOut.length, name: pendOut[0].name }, 'warn', { open: 'decisiones' });
+      }
+      if (pendOpt.length) {
+        feed('director', pendOpt.length === 1
+          ? '{name} termina su cesión con opción de compra por ejercer: se decide en Decisiones.'
+          : '{n} cedidos terminan con opción de compra por ejercer: se decide en Decisiones.',
+          { n: pendOpt.length, name: pendOpt[0].name }, 'warn', { open: 'decisiones' });
+      }
+    }
     return S.lastMatch;
   }
 
@@ -5126,7 +5247,9 @@ PCF.league = (() => {
       const pct = REP.signPct(reputationInfo().rep, t.repOrigen, t.med);
       if (roll >= pct) {
         S.signRefused.push(id);
-        addNews('{name} no quiere fichar por el {u}: prefiere seguir en el {club}.', { name: t.name, u: TEAM[U].name, club: t.club }, 'Fichajes');
+        const key = '{name} no quiere fichar por el {u}: prefiere seguir en el {club}.';
+        addNews(key, { name: t.name, u: TEAM[U].name, club: t.club }, 'Fichajes');
+        feed('secretario', key, { name: t.name, u: TEAM[U].name, club: t.club }, 'warn', { open: 'fichar', arg: id });
         return 'refused';
       }
     }
@@ -5148,7 +5271,9 @@ PCF.league = (() => {
           potential: t.potential || 70, club: t.club
         });
       }
-      addNews('{name} ficha para la cantera del {u} procedente del {club} por {n} millones.', { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'Fichajes');
+      const key = '{name} ficha para la cantera del {u} procedente del {club} por {n} millones.';
+      addNews(key, { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'Fichajes');
+      feed('secretario', key, { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'info', { open: 'fichar', arg: id });
       return true;
     }
 
@@ -5164,7 +5289,9 @@ PCF.league = (() => {
     /* El fichaje entra solo en la convocatoria si hay hueco; si está llena,
        el míster decide a quién deja fuera. */
     if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push('f' + id);
-    addNews('¡Bombazo! {name} ficha por el {u} procedente del {club} por {n} millones.', { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'Fichajes');
+    const key = '¡Bombazo! {name} ficha por el {u} procedente del {club} por {n} millones.';
+    addNews(key, { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'Fichajes');
+    feed('secretario', key, { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'info', { open: 'fichar', arg: id });
     return true;
   }
 
@@ -5312,6 +5439,12 @@ PCF.league = (() => {
   /* Semana de investigación de un empleado: cuota escalada con asiento en
      ledger, pausa visible si no hay fondos (reanuda sola cuando los hay) y
      completado con noticia. La última cuota se ajusta al céntimo. */
+  /* El rol del empleado en staff2 — researchWeekFor solo recibe la ficha;
+     el feed de la investigación va al panel de su puesto. */
+  function researchRoleOf(e) {
+    if (!S.staff2) return null;
+    return Object.keys(S.staff2).find(r => S.staff2[r] === e) || null;
+  }
   function researchWeekFor(e) {
     const r = e.research;
     if (!r) return;
@@ -5322,8 +5455,9 @@ PCF.league = (() => {
     if (S.money < quota) {
       if (!r.pausedByFunds) {
         r.pausedByFunds = true;
-        addNews('La investigación «{node}» de {name} se pausa por falta de fondos. El club no puede pagar la cuota semanal.',
-          { node: nname, name: e.name }, 'Club');
+        const key = 'La investigación «{node}» de {name} se pausa por falta de fondos. El club no puede pagar la cuota semanal.';
+        addNews(key, { node: nname, name: e.name }, 'Club');
+        feed('financiero', key, { node: nname, name: e.name }, 'warn', { open: 'caja' });
       }
       return;
     }
@@ -5336,8 +5470,10 @@ PCF.league = (() => {
     r.paid = Math.round((r.paid + quota) * 10) / 10;
     const fin = STAFF.researchAdvance(e, S.ev);
     if (fin) {
-      addNews('{name} ha completado la investigación «{node}». Lo aprendido ya rinde en su trabajo diario.',
-        { name: e.name, node: nname }, 'Club');
+      const key = '{name} ha completado la investigación «{node}». Lo aprendido ya rinde en su trabajo diario.';
+      addNews(key, { name: e.name, node: nname }, 'Club');
+      const role = researchRoleOf(e);
+      feed(role, key, { name: e.name, node: nname }, 'info', { open: 'empleados', arg: role });
     }
   }
 
@@ -5470,7 +5606,9 @@ PCF.league = (() => {
     ledger('Obras: {name}', { name: '@' + u.name }, -costeObra);
     S.upgrades.push(id);
     if (u.capacity) S.capacity += u.capacity;
-    addNews('Obras en el {stadium}: {name}.', { stadium: TEAM[U].stadium, name: '@' + u.name }, 'Club');
+    const key = 'Obras en el {stadium}: {name}.';
+    addNews(key, { stadium: TEAM[U].stadium, name: '@' + u.name }, 'Club');
+    feed('instalaciones', key, { stadium: TEAM[U].stadium, name: '@' + u.name }, 'info', { open: 'estadio' });
     return true;
   }
 
@@ -5487,7 +5625,11 @@ PCF.league = (() => {
   let savedFingerprint = null;
   function fingerprint() {
     const c = {};
-    Object.keys(S).forEach(k => { if (k !== 'view' && k !== 'unread' && k !== 'staffMarket') c[k] = S[k]; });
+    /* deskFeed queda fuera de la huella como view/unread/staffMarket: sus
+       avisos nacen de hechos que ya ensucian la partida por sí mismos, y
+       marcar leído un panel no es progreso que perder. El save serializa
+       S entera igualmente — el feed persiste siempre que el hecho se grabó. */
+    Object.keys(S).forEach(k => { if (k !== 'view' && k !== 'unread' && k !== 'staffMarket' && k !== 'deskFeed') c[k] = S[k]; });
     return JSON.stringify(c);
   }
   function unsavedProgress() {
@@ -5610,6 +5752,7 @@ PCF.league = (() => {
     if (!Array.isArray(S.youthPlus)) S.youthPlus = [];
     if (!Array.isArray(S.signRefused)) S.signRefused = [];
     if (!Array.isArray(S.loanInRefused)) S.loanInRefused = [];
+    if (!S.deskFeed || typeof S.deskFeed !== 'object') S.deskFeed = {};
     if (!S.careerId && D.careerId) S.careerId = D.careerId;
     if (typeof S.career === 'undefined') S.career = null;
     syncWinterRoster(true);
@@ -5742,6 +5885,7 @@ PCF.league = (() => {
     loanOptOffers, loanOptExercise,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     econCoef, canStartResearch, startResearch, cancelResearch, adviceScan,
+    feed, deskFeed, feedUnread, feedRead,
     visibleTransfers, scoutMed, scoutSpread, transferPrice, rivalScout, rivalSpread,
     potReadEntry, potReadYouth,
     youthPool,

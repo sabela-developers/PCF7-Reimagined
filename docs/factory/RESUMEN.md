@@ -1,5 +1,34 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-27 — F-02 feed de avisos por rol (sesión 3)
+
+**Hecho**: modelo `S.deskFeed` en `league.js` — cola acotada (8) por rol
+del desk con avisos `{ev,key,params,urg,act:{open,arg},unread,sig?}`
+guardados como plantilla+params (traducción al mostrar, como el
+diario). API exportada `feed/deskFeed/feedUnread/feedRead`, dedup por
+firma `sig` para detecciones recurrentes (jugador fundido) y vacante
+honesto: un puesto sin cubrir no genera avisos. ~20 puntos de
+generación en los sitios donde nacen los hechos cubriendo a los 9
+roles (lesiones y altas del médico, jornada negativa/caja baja del
+financiero, ofertas y cierres de mercado del director y el secretario,
+findings del segundo, obras del de instalaciones, hitos del preparador,
+perlas del cantero, investigación al rol que la completó). Persistencia
+gratis por el save integral y `deskFeed` fuera del fingerprint para que
+marcar leído no ensucie la partida. 8 claves i18n nuevas × 7 idiomas.
+
+**Verificado**: `smoke-desk-feed.mjs` verde a la primera — lesión real
+de Rufete con jugador exacto y acceso a lesionados, 2 ofertas de cesión
+del arranque → director→decisiones, investigación del ojeador → su
+cola→empleados, persistencia byte-equal tras grabar/cargar, vacante
+honesto y dedup por sig. `npm test` 170/170.
+
+**Capturas**: ninguna (modelo de datos; la franja/badge/popover es
+F-03).
+
+**Espera respuesta del usuario**: `PREGUNTAS.md` sigue abierto (13
+preguntas); F-03 (UI de paneles) es lo siguiente y es visual — saldrá
+POR APROBAR con captura.
+
 ## 2026-12-27 — F-01 simulador multi-temporada (sesión 2)
 
 **Hecho**: `tools/visual/sim-temporadas.mjs` — juega N temporadas

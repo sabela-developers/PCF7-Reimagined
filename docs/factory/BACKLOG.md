@@ -16,7 +16,7 @@ Estados: `PENDIENTE` / `EN CURSO` / `HECHO` / `BLOQUEADA` / `POR APROBAR`
 
 | # | Tarea | Spec | Dep | Criterios |
 |---|---|---|---|---|
-| F-02 | Feed de avisos por rol (`S.deskFeed` + generadores en los puntos donde nacen los hechos) | paneles-desk | — | Lesión/oferta/investigación generan avisos con acción; persiste en save |
+| ~~F-02~~ | Feed de avisos por rol (`S.deskFeed` + generadores en los puntos donde nacen los hechos) | paneles-desk | — | **HECHO** (2026-12-27): `S.deskFeed` + `feed/deskFeed/feedUnread/feedRead`, ~20 puntos de generación, vacante honesto, `smoke-desk-feed.mjs` verde |
 | F-03 | UI de paneles del desk: franja de aviso, badge, popover, accesos directos, estado en reposo | paneles-desk | F-02 | `smoke-desk-feed.mjs` verde; captura para aprobar |
 | F-04 | Paneles: efecto de calidad (antelación/precisión) y panel vacante honesto | paneles-desk | F-03 | Cirugía top vs base verificable; vacante sin inventar datos |
 | F-05 | Venta de jugadores: marcar transferible, pestaña Salidas, ofertas entrantes IA | mercado-ventas | — | `smoke-ventas.mjs` p1: marcar→oferta→vender→dinero/noticia |
