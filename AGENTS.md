@@ -1783,3 +1783,41 @@ database.js (bloque dbs3) + styles.css.
   y copiar el resultado a public/.
 - Cascada del frontend: foto de la competición -> GEN-<tipo> -> SVG procedural.
   Wikimedia devuelve 429 si coincide con otras cosechas: reintentos lentos.
+
+## Software factory (línea abierta 2026-12-27)
+
+El proyecto se completa por una "software factory" documentada en
+`docs/factory/`. Documentos vivos: `ESTADO.md` (auditoría), `INVENTARIO.md`
+(estado honesto de cada sistema/pantalla), `ESTILO.md` (patrón visual
+normativo extraído del desk/alineación/táctica), `BACKLOG.md` (cola por
+dependencias), `CICLO.md` (el bucle de ejecución), `PREGUNTAS.md` (dudas
+para el usuario), `RELEVO.md` (estado de la línea), `RESUMEN.md` (diario),
+`specs/` (una spec por sistema), `capturas/` (una por pantalla nueva,
+pendiente de aprobación del usuario).
+
+**Arranque de sesión de la factory**: leer AGENTS.md + CICLO.md + RELEVO.md
++ BACKLOG.md, revisar `git status`/`git log` de la rama `factory`. Si hay
+tarea EN CURSO a medias se continúa; si no, primera PENDIENTE sin bloqueos.
+Una sola tarea por ejecución; máximo 3 intentos antes de BLOQUEADA +
+revertir. Commits solo en la rama `factory`, nunca `git push`.
+
+**Roles de la factory** (con subagentes cuando la herramienta los tenga):
+- **analista** — specs a partir de PCF5: consulta `PCFutbol-preserve`
+  (sobre todo `docs/PCF5-log.md` y `~/pcf5-work/pcf5.db`) para reglas y
+  fórmulas; nunca copia código/textos, reimplementa desde especificación.
+- **programador** — implementa la tarea en el motor vanilla (`public/js`).
+- **diseñador-ui** — pantallas y componentes siguiendo `ESTILO.md`
+  (patrón: menú principal de mánager, alineación, tácticas; esas tres no
+  se rediseñan). Cada pantalla entrega captura a `docs/factory/capturas/`.
+- **tester** — compila, corre `npm test` y el harness propio de la
+  feature; verifica que un empleado de nivel alto rinde mejor que uno
+  bajo donde la spec lo exige.
+- **revisor** — solo lectura: compara lo hecho contra spec + ESTILO +
+  criterio de «hecho» del INVENTARIO.
+
+**Reglas de la factory**: la calidad del empleado determina la potencia de
+cada acción que depende de su rol (precisión, tiempo, alcance, éxito) —
+cada spec lleva tabla «rol, nivel, efecto» con valores configurables.
+«Hecho» exige: funcionalidad completa + datos reales + efecto de
+empleados + estilo + pruebas + captura aprobada por el usuario. Las dudas
+van a `PREGUNTAS.md`, nunca se inventan.

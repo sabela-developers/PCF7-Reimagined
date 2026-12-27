@@ -1,0 +1,64 @@
+# BACKLOG — cola de la software factory
+
+Orden por dependencias. Una tarea = una sesión; si una no cabe se divide.
+Cada tarea nombra su spec, sus dependencias y criterios comprobables.
+Estados: `PENDIENTE` / `EN CURSO` / `HECHO` / `BLOQUEADA` / `POR APROBAR`
+(pendiente de captura aceptada por el usuario).
+
+## Infra de control (antes de features)
+
+| # | Tarea | Spec | Dep | Criterios |
+|---|---|---|---|---|
+| F-00 | Partida de prueba fija: fixture de save con semilla/club/jornada fijos para pruebas y capturas comparables | — | — | `tools/visual/lib-fixture.mjs` o save documentado; 2 harnesses lo usan |
+| F-01 | Simulador multi-temporada con detector de anomalías (goleadas constantes, clubes arruinados, fichajes absurdos, inflación de medias) | — | F-00 | `tools/visual/sim-temporadas.mjs` corre N temporadas headless y lista anomalías con umbrales documentados |
+
+## Fase 1 — completar lo PCF5/lo a medias
+
+| # | Tarea | Spec | Dep | Criterios |
+|---|---|---|---|---|
+| F-02 | Feed de avisos por rol (`S.deskFeed` + generadores en los puntos donde nacen los hechos) | paneles-desk | — | Lesión/oferta/investigación generan avisos con acción; persiste en save |
+| F-03 | UI de paneles del desk: franja de aviso, badge, popover, accesos directos, estado en reposo | paneles-desk | F-02 | `smoke-desk-feed.mjs` verde; captura para aprobar |
+| F-04 | Paneles: efecto de calidad (antelación/precisión) y panel vacante honesto | paneles-desk | F-03 | Cirugía top vs base verificable; vacante sin inventar datos |
+| F-05 | Venta de jugadores: marcar transferible, pestaña Salidas, ofertas entrantes IA | mercado-ventas | — | `smoke-ventas.mjs` p1: marcar→oferta→vender→dinero/noticia |
+| F-06 | Contraofertas y cláusulas de rescisión | mercado-ventas | F-05 | Contra aceptada/retirada; clausulazo sin veto |
+| F-07 | Modal de negociación compartido (rondas, tramo jugador, plazos, % futura venta) | negociacion | F-05 | `smoke-negociacion.mjs`: aceptada/retirada/clausulazo/plazos en ledger |
+| F-08 | % futura venta cobrado al revender + ciclo completo | negociacion | F-06,F-07 | Reventa paga el % al club origen |
+| F-09 | Créditos e inversiones en Caja | finanzas | — | `smoke-finanzas.mjs`: cuotas, vencimiento, penalización anticipada |
+| F-10 | Previsión de caja por nivel del financiero | finanzas | F-09 | Banda de previsión; horquilla top vs base medida |
+| F-11 | Junta: objetivo de temporada + confianza visible | directiva | — | Objetivo coherente por plantilla/presupuesto; confianza se mueve |
+| F-12 | Cese: avisos, ultimátum, destitución (rendimiento/rojos/plantilla<16) | directiva | F-09,F-11 | `smoke-directiva.mjs` las 3 causas; game over suave |
+| F-13 | Ofertas de fin de temporada al mánager (renovación/cambio de club) | directiva | F-11 | Pantalla «Futuro del mánager»; cambio de club funcional |
+| F-14 | Estadio: obras con duración, merma de aforo, césped con efecto | estadio | — | `smoke-estadio.mjs`: obra/césped/tope/efecto instalaciones |
+| F-15 | Premios del mes y del año + historial | premios-ceremonias | — | `smoke-premios.mjs`; opción `awards` live |
+| F-16 | Escena de campeón + palmarés de carrera | premios-ceremonias | F-15 | Escena al ganar; opción `champion` live; captura para aprobar |
+| F-17 | Convocatorias internacionales | internacionales | — | `smoke-internacional.mjs`; opción `callUps` live |
+| F-18 | Pretemporada: amistosos + presentación | pretemporada | — | `smoke-pretemporada.mjs`; consume la transición existente |
+| F-19 | Mapa reutilizable en Fichar (filtro país/club) | mapa-componente | — | Fichar filtra por mapa; `smoke-posiciones`/`smoke-club` siguen verdes |
+| F-20 | Limpieza setup: cada opción no-live o se activa con su feature o se retira honestamente | — | F-15..F-18 | 0 casillas decorativas sin etiqueta honesta |
+| F-21 | Partido visual V1 (campo+puntos+eventos del sim) | partido-visual | — | `smoke-partido-visual.mjs` paridad de eventos |
+| F-22 | Partido visual V2 (cambios en vivo) | partido-visual | F-21 | Pausa+cambio aplica al sim |
+| F-23 | Partido visual V3 (recreación de jugadas firmadas) | partido-visual | F-22 | Canal táctico recreado visible |
+| F-24 | Fotos de estadio en Estadio/Base de datos (flag `mediaflag` → decisión) | estadio | F-14 + respuesta usuario | Foto real donde hay asset; procedural donde no |
+| F-25 | Filial real | filial-real | **respuesta usuario** | BLOQUEADA (ver spec) |
+| F-26 | Promanager / tarjetas apagadas del launcher | — | **respuesta usuario** | BLOQUEADA |
+
+## Fase 2 — ideas nuevas (specs propias en `specs/f2-*.md`)
+
+| # | Tarea | Spec | Dep |
+|---|---|---|---|
+| F2-1a | Ojeadores: media como rango por calidad/tiempo | f2-ojeadores | F-19 |
+| F2-1b | Expediciones de ojeo por zona del mapa | f2-ojeadores | F2-1a |
+| F2-2 | Bandeja de decisiones sobre el feed del desk | f2-bandeja | F-03 |
+| F2-3 | Carrera de empleados: mejora, subidas, pesca | f2-carrera-empleados | — |
+| F2-4 | Vestuario: promesas, capitanes, conflictos | f2-vestuario | — |
+| F2-5 | Prensa y afición: titulares, presión, taquilla | f2-prensa | F-15 |
+| F2-6 | Historia del club: récords, leyendas, títulos propios | f2-historia | F-16 |
+
+## Notas de orden
+
+- F-02→F-04 es la petición estrella del prompt: va primero tras la infra.
+- La cadena de mercado (F-05→F-08) es el hueco mayor: después de paneles.
+- F-11→F-13 comparten el sistema de confianza/junta.
+- Fase 2 no empieza hasta cerrar fase 1 (las bloqueadas/por aprobar no
+  frenan la fase 2, según el prompt).
+- Cualquier duda de diseño → `PREGUNTAS.md` y se sigue con otra tarea.

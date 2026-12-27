@@ -1,0 +1,57 @@
+# PREGUNTAS — dudas de diseño que necesitan tu respuesta
+
+Las respuestas desbloquean tareas marcadas en BACKLOG. Contesta por número.
+
+## Alcance
+
+1. **Filial**: hoy oculto por decisión tuya (datos vivos, código dormido).
+   ¿Lo reactivamos como está, lo convertimos en filial real con
+   competición (spec `filial-real.md`), o sigue dormido?
+2. **Promanager**: tarjeta del launcher sin modo real. ¿Entra en la
+   factory (versión simplificada vs IA/caliente) o se apaga la tarjeta?
+3. **Tarjetas cosméticas del launcher** (Historia, Seguimiento, Goles,
+   Mundial, Euro, Desafío): ¿se quedan apagadas visibles, se esconden, o
+   alguna entra en alcance? «Seguimiento» podría ser la jornada en vivo
+   con goles al minuto (pcf5 dbasewin lo tenía).
+4. **Partido visual**: la spec propone 2D sobre los eventos del sim (sin
+   física nueva). ¿En alcance y con qué ambición: solo V1 visualizado,
+   o hasta V3 con cambios en vivo? ¿O sigue siendo solo crónica?
+5. **Fotos de estadio**: cosecha patrimonial terminada (~1.000 webp),
+   flag `mediaflag` experimental enlazado pero apagado. ¿Las activamos
+   en Estadio/Base de datos?
+
+## Reglas de juego
+
+6. **Cese del mánager**: PCF5 cesaba por plantilla <16, números rojos o
+   rendimiento. ¿Quieres cese real (game over suave) o solo presión/
+   ultimátums sin despido?
+7. **Venta de jugadores**: con cláusulas de rescisión y contraofertas
+   (spec mercado-ventas/negociacion). ¿OK con el modelo? ¿Límite de
+   realismo: agentes, % futura venta, recompra — todos dentro o recorto?
+8. **Ofertas por no transferibles**: PCF5 dejaba pujar por cualquiera.
+   ¿Las permitimos encarecidas con enfado del jugador, o solo por
+   transferibles?
+9. **Valores económicos de PCF5** (crédito 50 M/20 sem +20%, remodelar
+   +1.000 asientos/5 M): ¿los adoptamos como base calibrable o diseñamos
+   importes propios para nuestra escala de pesetas?
+10. **Pretemporada**: ¿3-5 amistosos como PCF5 o más corta (2-3) para no
+    alargar el loop?
+
+## Mapa reutilizable
+
+11. Usos propuestos del mapa: filtrar la bolsa de fichajes (F-19) y
+    destino de expediciones de ojeo (F2-1). ¿Otros usos que quieras
+    (informes del dir. deportivo por mercado, historial de fichajes por
+    país)?
+
+## Estilo
+
+12. **Oro unificado**: hoy coexisten `#fde047` (desk), `#f3c75e`
+    (alineación), `#f5b942` (táctica). ¿Los unificamos al del desk en
+    pantallas nuevas, o cada dialecto mantiene el suyo?
+13. ¿Alguna pantalla a medias que te chirrie especialmente y quieras
+    subir en el orden del backlog?
+
+## Preguntas resueltas (histórico)
+
+- (vacío — las respuestas se archivan aquí con fecha)
