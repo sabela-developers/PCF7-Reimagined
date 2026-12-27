@@ -80,6 +80,11 @@ PCF.packboot = (() => {
          vacía aunque el aforo no encoja. Payloads legados sin la clave:
          demanda intacta, como siempre. */
       D.gateDemand = typeof p.economy.gateDemand === 'number' ? p.economy.gateDemand : 1;
+      /* Aforo real del recinto del pack (factory F-14): solo alimenta el
+         techo estructural de las ampliaciones — el stadiumCapacity
+         económico sigue intacto por decisión cerrada (smoke-fuerza-jugada). */
+      D.stadiumReal = (typeof p.economy.stadiumReal === 'number' && p.economy.stadiumReal >= 5000)
+        ? p.economy.stadiumReal : 0;
     }
     D.youth = Array.isArray(p.youth) ? p.youth : [];
     if (Array.isArray(p.youthPlus) && p.youthPlus.length) D.youthPlus = p.youthPlus;
@@ -737,7 +742,14 @@ PCF.packboot = (() => {
       baseWages: Math.round(20 + userStrength * 0.6),
       tvIncome: Math.max(1, Math.round((8 + userStrength * 0.2) * (segundaEco ? 0.25 : 1))),
       stadiumCapacity: Math.round((15000 + userStrength * 450) / 100) * 100,
-      gateDemand: segundaEco ? 0.65 : 1
+      gateDemand: segundaEco ? 0.65 : 1,
+      /* El aforo REAL del recinto documentado por el pack (factory F-14,
+         spec estadio regla 4): techo estructural de las ampliaciones.
+         La cifra económica queda intacta — ancla estática del descriptor.
+         Datos dudosos del pack (aforos truncados tipo «22») se filtran:
+         sin dato cuerdo no hay techo real, cae el margen estructural. */
+      stadiumReal: (club && Number(club.stadium_capacity) >= 5000)
+        ? Math.round(Number(club.stadium_capacity)) : 0
     };
 
     // Índice ligero de jugadores de TODA la liga para las carreras

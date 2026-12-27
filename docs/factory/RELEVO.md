@@ -1,8 +1,94 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-27 (sesión 13, decimotercera ejecución del ciclo).
+Actualizado: 2026-12-28 (sesión 14, decimocuarta ejecución del ciclo).
 
 ## Estado
+
+**F-14 POR APROBAR** — estadio: obras con duración, merma de aforo,
+césped vivo y gestión del recinto (spec `specs/estadio.md`; sin
+dependencias). Terminado y verde en el intento 1/3:
+`smoke-estadio.mjs` 0 fallos / 0 errores JS, `npm test` 170/170.
+Capturas para tu OK en
+`docs/factory/capturas/f14-estadio-{1920,1440}.png` (Estadio del
+Málaga CF: tarjetas «Aforo actual» 43.800 — con el aforo vendible
+mermado mientras dure la obra — y «Estado del césped» con meter al
+47%, la obra de ampliación en curso con cuenta atrás, cuota del
+financiero y el catálogo con horquillas de semanas).
+
+- `staffdef.js`: `STAFFDEF.STADIUM` — duraciones por clase (aforo
+  8-16, parking 4-8, césped 2-4, servicios 3-6), merma −10%, coste
+  por localidad escalado por reputación, techo estructural capMul
+  sobre max(real del pack, aforo base), 1 obra simultánea (2 con
+  instalaciones top), césped (desgaste 3 por partido en casa +2 en
+  lluvia por `rainPct` del pack, recuperación semanal, umbrales de
+  aviso warn 55 / bad 40, lesiones `pitchInj` +0.06 solo en casa),
+  plazos del financiero (mid/top, coste ≥40 M, 8 semanas).
+- `league.js`: `S.stadium = {works, debts, pitch, seq, capMax,
+  pitchWarned}` sembrado en newState y normalizado por `stadium()`
+  (migración cero, llamado en adoptLoaded). `stadiumCatalog()`
+  (tramos +1.000/+5.000 hasta el techo, renovación de césped,
+  one-shots de `D.stadiumUpgrades` menos 'gradas'; **vacante = solo
+  el primer tramo**), `workWeeksRange` (horquilla honesta en la
+  ficha; la tirada cae al adjudicar), `buyUpgrade(id, {terms})`
+  reescrito a obra con `weeksLeft` y deuda opcional en `st.debts`,
+  alerta del financiero si compromete el saldo (`cashForecast`),
+  `stadiumWeek` en playLiga (cuotas, cuenta atrás, `workFinish`
+  aplica seats/upId/renova con noticia+feed, avisos de césped con
+  sig `pitchWarned`), `stadiumMatchWear` en afterMatch (desgaste
+  solo en casa + lluvia determinista del clima del pack),
+  `effectiveCapacity` con la merma en `gateEstimate`, penalización
+  de césped en `simMatch` (solo en casa, sin campo neutral) y en
+  `injuryChance` (solo en casa). Exports: `stadium, stadiumState,
+  stadiumCatalog, effectiveCapacity`.
+- `stafftree.js`: CONSUMERS gana `gateEstimate` y `stadiumCatalog`;
+  CAPGROUPS `estadio-rendimiento` y `estadio-mantenimiento` — los
+  FX huérfanos `estadio_mejor` (deportivas, taquilla y desgaste
+  del césped) y `mantenimiento_barato` (recursos, coste de obras)
+  cableados con ancla compat: `legacy.instalaciones.deportivas` y
+  `.recursos` se generan solos en buildLegacyNodes. Comentario
+  F3.8 actualizado: la orfandad de instalaciones terminó.
+- `packboot.js`: `economy.stadiumReal` → aforo real del pack si
+  `club.stadium_capacity` ≥5000 (La Rosaleda: 30.778). OJO:
+  `stadiumCapacity` económico sintético INTACTO (decisión cerrada).
+- `app.js`: `SECTIONS.estadio` reescrito — tarjetas Aforo actual
+  (vendibles mermados durante obra, techo estructural) y Estado del
+  césped (meter + lectura en palabras), obras en curso con cuenta
+  atrás y merma, cuotas vivas, catálogo con rango de semanas +
+  botones Construir/«A plazos» (disabled por tope o precio), notas
+  de vacante y tope. Acción `build-terms` nueva. Claves
+  «Aforo actual»/«Construir»/«Hecho» conservadas (contrato
+  smoke-i18n-zonas).
+- `i18n.js`: ~32 claves ×7 idiomas (obras, noticias de inicio/fin,
+  cuotas, avisos de césped, etiquetas de la pantalla).
+- `smoke-estadio.mjs`: API + consumidores + nodos compat, catálogo
+  con horquillas, obra tarda sus semanas reales (aforo sin subir
+  durante, sube al cierre con noticia+feed), merma −10% aplicada a
+  gateEstimate, tope 1 obra (2 con instalaciones top), césped
+  (lesiones solo en casa, desgaste por partido en casa, renovación
+  lo devuelve al estado del pack, aviso <40), vacante honesta (solo
+  aforo1k, efectivo sin bajar), plazos del financiero (delta 0 al
+  firmar, cuota semanal, bloqueado a nivel 1 y bajo el mínimo),
+  persistencia byte-equal, UI real (clic en Construir).
+- `captura-factory.mjs`: prep `estadio` (3 jornadas + obra
+  adjudicada con plazos si hay financiero + pitch=47 + abre el
+  modal).
+- Tests actualizados: `staffTree.test.ts` documenta el fin de la
+  orfandad (anclas bit a bit de deportivas/recursos; `huerfanas`
+  quedan solo `alertas_plantilla` y `coherencia`) y
+  `staffTreeMigration.test.ts` reescrito al patrón de F-09.
+- OJO harness: `innerText` de los botones sale en MAYÚSCULAS
+  (`text-transform` de `.btn`) — comparar insensible a caso, como en
+  smoke-entrenador. Y la renovación del césped devuelve a
+  `pitch0`, pero si la jornada del cierre juega en casa el propio
+  partido ya descuenta su desgaste (honesto: comprobar dentro del
+  desgaste de una fecha).
+
+## Siguiente
+
+**F-15** — premios del mes y del año + historial (spec
+`specs/premios-ceremonias.md`; sin dependencias).
+
+## Estado anterior
 
 **F-13 POR APROBAR** — el futuro del mánager: la mesa de ofertas del
 verano, la renovación y el cambio de banquillo (spec `specs/directiva.md`

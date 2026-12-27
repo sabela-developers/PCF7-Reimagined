@@ -1192,19 +1192,28 @@ describe('F3.8 — migración de dirección deportiva, economía, instalaciones 
     expect(fxDebil.obras_eficientes).toBeCloseTo(0.40, 10);
   });
 
-  it('instalaciones deportivas/recursos legados: huérfanos documentados sin consumidor honesto de rendimiento ni mantenimiento', () => {
+  it('instalaciones deportivas/recursos legados: anclados bit a bit desde F-14 y la escalera sigue inerte', () => {
+    // la factory F-14 (spec estadio) les dio consumidor honesto:
+    // estadio_mejor lo lee la taquilla (gateEstimate) y el mantenimiento
+    // barato el catálogo de obras (stadiumCatalog) — como el financiero
+    // en F-09, ya no se documentan como untranslated: se anclan bit a bit.
+    // La escalera sigue inerte porque la única rama de la plaza produce
+    // obras_eficientes, clave que ninguna de las dos anclas cubre.
+    const fxDe = { deportivas: 'estadio_mejor', recursos: 'mantenimiento_barato' } as Record<string, string>;
+    const attrDe = { deportivas: 'organizacion', recursos: 'recursos' } as Record<string, string>;
     for (const spec of ['deportivas', 'recursos']) {
-      const emp = legacyEmployee('instalaciones', spec, 9);
+      const emp = legacyEmployee('instalaciones', spec, 9, { [attrDe[spec]]: 70 });
       emp.univ.experiencia = 90;
       const antes = legacyFxOf({ instalaciones: emp });
-      expect(fxConConsumidor(antes)).toEqual({});
+      expect(antes[fxDe[spec]]).toBeGreaterThan(0);
       migrar({ instalaciones: emp });
-      expect(emp.knowledge, spec).toEqual([]);
-      expect(emp.legacy.untranslated, spec).toHaveLength(1);
-      expect(emp.legacy.untranslated[0].spec).toBe(spec);
-      expect(emp.history.filter((h: any) => h.type === 'migrado-nivel')).toHaveLength(0);
+      expect(emp.knowledge, spec).toEqual([`legacy.instalaciones.${spec}`]);
+      expect(emp.legacy.untranslated, spec).toHaveLength(0);
       const despues = window.STAFF.effectsOf({ instalaciones: emp });
+      expect(despues[fxDe[spec]]).toBeCloseTo(antes[fxDe[spec]], 10);
       expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
+      // escalera inerte: obras_eficientes no es clave de su oficio
+      expect(emp.history.filter((h: any) => h.type === 'migrado-nivel')).toHaveLength(0);
     }
   });
 

@@ -1416,13 +1416,21 @@ describe('F3.8 — los árboles reales de dirección deportiva, economía, insta
       expect(ancla.effects[0].key).toBe(fx);
       expect(ancla.effects[0].consumer).toBe(consumer);
     }
-    // instalaciones: no hay consumidor honesto de rendimiento de
-    // instalaciones ni de mantenimiento semanal propio
-    expect(T.legacyMap['instalaciones.deportivas']).toBeUndefined();
-    expect(T.legacyMap['instalaciones.recursos']).toBeUndefined();
+    // instalaciones: las dos especies dejaron de ser huérfanas en la
+    // factory F-14 (spec estadio) — el rendimiento del recinto lo lee
+    // gateEstimate y la rebaja del mantenimiento el catálogo de obras,
+    // con ancla compat bit a bit como el financiero en F-09
+    for (const [sid, fx, consumer] of [['deportivas', 'estadio_mejor', 'gateEstimate'],
+      ['recursos', 'mantenimiento_barato', 'stadiumCatalog']]) {
+      const ancla = T.nodes[T.legacyMap[`instalaciones.${sid}`]];
+      expect(ancla, `instalaciones.${sid}`).toBeTruthy();
+      expect(ancla.legacy).toBe(true);
+      expect(ancla.effects[0].key).toBe(fx);
+      expect(ancla.effects[0].consumer).toBe(consumer);
+    }
     // y ningún nodo INVESTIGABLE produce las claves huérfanas: fingirlas
     // sería la decoración prohibida por la regla de oro
-    const huerfanas = ['alertas_plantilla', 'coherencia', 'estadio_mejor', 'mantenimiento_barato'];
+    const huerfanas = ['alertas_plantilla', 'coherencia'];
     for (const n of Object.values<any>(T.nodes)) {
       if (n.legacy) continue;
       for (const fx of n.effects) {

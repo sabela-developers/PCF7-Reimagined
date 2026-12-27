@@ -225,6 +225,15 @@
     portero_pies: 'trainWeek', portero_consistencia: 'keeperFormMul',
     gastos_menores: 'weeklyWages',
     obras_eficientes: 'buyUpgrade',
+    /* F-14 — el recinto: las dos especies huérfanas del instalaciones
+       por fin con consumidor honesto (spec estadio, tabla «rol, nivel,
+       efecto»): las instalaciones que rinden mejor su nivel pesan en la
+       demanda del aforo y frenan el desgaste del césped (gateEstimate /
+       stadiumWeek), y la optimización de recursos abarata la renovación
+       y el mantenimiento del recinto (stadiumCatalog). La gestión de
+       obras sigue anclada en buyUpgrade, que ahora también devora la
+       duración y la merma de la obra. */
+    estadio_mejor: 'gateEstimate', mantenimiento_barato: 'stadiumCatalog',
     /* F3.6 — la familia del asesor: el consumidor real es seedTacPro
        (app.js), la siembra de la pizarra que deriva el nivel del asesor
        de la profundidad del árbol y extiende la cobertura por área —
@@ -289,7 +298,11 @@
        condiciones del crédito y de la inversión a plazo se negocian en
        loanTerms/invTerms de league.js y la horquilla de la banda de
        previsión se estrecha en cashForecast */
-    'loanTerms', 'invTerms', 'cashForecast'];
+    'loanTerms', 'invTerms', 'cashForecast',
+    /* F-14 — los consumidores del recinto (spec estadio): el appeal de
+       las mejoras lo lee gateEstimate y el coste de renovación/
+       mantenimiento lo rebaja el propio catálogo de obras */
+    'gateEstimate', 'stadiumCatalog'];
 
   /* Grupos de cap conocidos. La regla anti-exploit vigente: mismo fx key no
      se apila — manda el máximo; la combinación ENTRE claves la hace el
@@ -331,7 +344,11 @@
     /* F-09 — la banca del club: cada producto financiero tiene su propio
        techo de condición dentro de su consumidor (loanTerms/invTerms/
        cashForecast) */
-    'economia-credito', 'economia-inversion', 'economia-prevision'];
+    'economia-credito', 'economia-inversion', 'economia-prevision',
+    /* F-14 — las familias del recinto: el atractivo que el encargado le
+       saca a las mejoras y la rebaja que consigue en la conservación
+       son trabajos distintos con techos distintos */
+    'estadio-rendimiento', 'estadio-mantenimiento'];
   const CAPGROUP_OF_FX = {
     fichajes_mas_baratos: 'fichajes-precio', mejores_condiciones: 'fichajes-precio',
     condiciones_renovacion: 'renovaciones-sueldo',
@@ -417,6 +434,11 @@
     portero_metodo: 'porteros-entreno', portero_po: 'porteros-entreno',
     portero_pies: 'porteros-entreno', portero_consistencia: 'porteros-consistencia',
     gastos_menores: 'economia-gastos', obras_eficientes: 'obras',
+    /* F-14 — familia de techo propia para cada consumidor del recinto:
+       el rendimiento de las instalaciones no comparte escala con la
+       rebaja del mantenimiento (la doctrina de las familias: no
+       comparten techo porque no comparten trabajo) */
+    estadio_mejor: 'estadio-rendimiento', mantenimiento_barato: 'estadio-mantenimiento',
     /* F-09 — banca del club: el financiero negocia cada producto dentro
        del techo de su consumidor (interés del crédito, rendimiento de la
        inversión, horquilla de la previsión) */
@@ -1711,10 +1733,13 @@
      el máximo manda y los coeficientes del consumidor no se mueven.
      Lo que NO entra (huérfanos documentados, no se fingen): las alertas y
      la coherencia de plantilla del director (no existe hoy consumidor
-     honesto de composición de plantilla), las inversiones, el crédito y
-     la previsión del financiero (territorio económico de F6 si se aborda)
-     y el rendimiento de instalaciones y el mantenimiento semanal del
-     responsable (sin consumidor propio en el motor). ---------- */
+     honesto de composición de plantilla) y las inversiones, el crédito y
+     la previsión del financiero (territorio económico de F6 si se
+     aborda). El rendimiento de instalaciones y la optimización de
+     recursos dejaron de ser huérfanos en F-14 (spec estadio: los leen
+     gateEstimate y stadiumCatalog) — sus especies ya generan ancla
+     compat y el árbol conserva su única rama de obras; ramas de
+     mantenimiento quedan para una tarea futura si hace falta. */
   defBranch({
     id: 'dir.mercado', role: 'director', name: 'Mercado y fichajes',
     nodes: [

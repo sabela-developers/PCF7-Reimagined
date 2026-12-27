@@ -395,6 +395,12 @@ PCF.league = (() => {
          bancarios y su calendario no son derivables. Vacío en legados =
          club que nunca pidió un crédito, migración cero. */
       finance: { loans: [], inv: [], seq: 0, red: 0 },
+      /* El recinto (factory F-14): obras adjudicadas con su cuenta atrás,
+         cuotas comprometidas del pago a plazos, estado del césped (0-100),
+         contador de obras, techo estructural memoizado y semáforo de los
+         avisos del panel. capMax 0 = se calcula al primer uso (necesita
+         S.capacity y el stadiumReal del payload ya sentados). */
+      stadium: { works: [], debts: [], pitch: 90, seq: 0, capMax: 0, pitchWarned: '' },
       /* Cesiones HACIA el usuario (slice 17): las negativas del cedido
          ofrecido — sparse, una respuesta por jugador y temporada como
          signRefused/loanRefused. Las ofertas aceptadas no necesitan
@@ -3933,6 +3939,270 @@ PCF.league = (() => {
     return { band: Math.round(band * 1000) / 10, margin, redIn, rows };
   }
 
+  /* ---------- el recinto: obras en el tiempo y césped vivo (factory F-14,
+     spec estadio) ----------
+     `S.stadium = { works:[{ uid, id, kind, name, params, upId, seats,
+     renova, weeksLeft, weeksTotal, merma }], debts:[{ name, weekly, left,
+     weeks }], pitch, seq, capMax, pitchWarned }`. Estado de verdad: las
+     obras adjudicadas con su plazo, las cuotas comprometidas y el estado
+     del terreno no son derivables. Vacío en saves legados = club que
+     nunca obró ni midió su césped, migración cero (normalizador).
+     `S.upgrades` sigue siendo el registro de mejoras TERMINADAS — los
+     saves anteriores a F-14 ya llevan ahí sus compras instantáneas con
+     el appeal y la capacidad aplicados; no hay migración que hacer. */
+  const STADCFG = () => (window.STAFFDEF && STAFFDEF.STADIUM) || {};
+  function stadium() {
+    const cfg = STADCFG();
+    if (!S.stadium || typeof S.stadium !== 'object') {
+      S.stadium = { works: [], debts: [], pitch: cfg.pitch0 != null ? cfg.pitch0 : 90, seq: 0, capMax: 0, pitchWarned: '' };
+    }
+    const st = S.stadium;
+    if (!Array.isArray(st.works)) st.works = [];
+    if (!Array.isArray(st.debts)) st.debts = [];
+    if (typeof st.pitch !== 'number' || !isFinite(st.pitch)) st.pitch = cfg.pitch0 != null ? cfg.pitch0 : 90;
+    if (typeof st.seq !== 'number') st.seq = st.works.length;
+    if (typeof st.pitchWarned !== 'string') st.pitchWarned = '';
+    if (typeof st.capMax !== 'number' || !st.capMax) {
+      /* Techo estructural (spec regla 4): el recinto real que el pack
+         documenta si lo hay, con el margen capMul sobre el aforo —
+         la grada puede crecer, el recinto no se dobla. */
+      const real = (typeof D.stadiumReal === 'number' && D.stadiumReal >= 5000) ? D.stadiumReal : 0;
+      const base = Math.max(real, S.capacity || D.stadiumCapacity || 30000);
+      st.capMax = Math.ceil(base * (cfg.capMul || 1.2) / 500) * 500;
+    }
+    return st;
+  }
+  /* Aforo útil (spec regla 1): las obras de grada en curso merman la
+     capacidad vendible mientras dura la obra — la taquilla y las
+     estimaciones leen este número, no el aforo oficial. */
+  function effectiveCapacity() {
+    const st = stadium();
+    const merma = st.works.reduce((s, w) => s + (w.kind === 'aforo' ? (w.merma || 0) : 0), 0);
+    return Math.round((S.capacity || 0) * (1 - Math.min(merma, 0.5)));
+  }
+  /* Clasificación de obras por familia de duración (spec tabla): la
+     ampliación clásica 'gradas' desaparece del catálogo — la grada crece
+     por tramos estructurales; el resto de mejoras del descriptor siguen
+     comprándose como obra. */
+  const WORK_KIND = { parking: 'parking', cesped: 'cesped', focos: 'servicios', marcador: 'servicios' };
+  /* Coste del asiento escalado por reputación (spec regla 4): el club
+     con nombre paga más por localidad que el modesto, dentro de la
+     horquilla de la spec. */
+  const seatCost = seats => {
+    const cfg = STADCFG();
+    const rep = reputationInfo().rep;
+    const mul = clamp(1 + (rep - 70) * (cfg.seatRepStep || 0.01), cfg.seatRepMin || 0.8, cfg.seatRepMax || 1.4);
+    return Math.round(seats * (cfg.seatCost || 0.15) * mul);
+  };
+  /* El oficio del encargado abarata la obra (obras_eficientes) y la
+     gestión de mantenimiento la rebaja aún más en lo que es conservación
+     pura (mantenimiento_barato → césped y parking). */
+  const workCost = (base, upkeep) => {
+    const cfg = STADCFG();
+    let c = base * (1 - staffFx('obras_eficientes') * (cfg.costFx || 0.15));
+    if (upkeep) c *= 1 - Math.min(staffFx('mantenimiento_barato'), 1) * (cfg.pitchCostFx || 0.25);
+    return Math.round(c * 10) / 10;
+  };
+  /* Plazo de obra: el rango configurado por familia, estrechado por el
+     oficio del encargado — el catálogo muestra la horquilla y la tirada
+     real cae dentro al adjudicar (spec regla 1). */
+  const workWeeksRange = kind => {
+    const cfg = STADCFG();
+    const r = (cfg.weeks && cfg.weeks[kind]) || [4, 8];
+    const f = 1 - staffFx('obras_eficientes') * (cfg.durFx || 0.25);
+    return [Math.max(1, Math.round(r[0] * f)), Math.max(1, Math.round(r[1] * f))];
+  };
+  const workWeeks = kind => { const r = workWeeksRange(kind); return randInt(r[0], r[1]); };
+  const workMerma = () =>
+    Math.round((STADCFG().merma || 0.10) * (1 - staffFx('obras_eficientes') * (STADCFG().mermaFx || 0.5)) * 1000) / 1000;
+  /* Una obra estructural simultánea; el encargado de nivel alto
+     coordina dos (spec tabla). */
+  const worksMax = () =>
+    feedLevel('instalaciones') === 'top' ? (STADCFG().worksMaxTop || 2) : (STADCFG().worksMax || 1);
+  /* Pagar a plazos (spec tabla): lo habilita el financiero medio/alto y
+     solo en obras que superan el umbral — el interesado vigila además el
+     saldo y alerta cuando una obra lo compromete (en buyUpgrade). */
+  const termsAllowed = item =>
+    ['mid', 'top'].includes(feedLevel('financiero')) && item.cost >= (STADCFG().termMin || 40);
+  /* Catálogo vivo de obras (spec regla 4): tramos de aforo hasta el
+     techo estructural, renovación del césped (repetible) y las mejoras
+     del descriptor que no son grada (one-shot, ya hechas → done). La
+     VACANTE (spec): sin instalaciones solo se ofrece la mejora básica
+     de aforo a coste máximo — trabajo de oficina sin quien lo gestione. */
+  function stadiumCatalog() {
+    const cfg = STADCFG(), st = stadium();
+    const vacant = !(S.staff2 && S.staff2.instalaciones);
+    const head = Math.max(0, st.capMax - (S.capacity || 0));
+    const out = [];
+    const tramo = (seats, id) => ({
+      id, kind: 'aforo', seats, repeat: true,
+      name: 'Ampliar la grada en {n} localidades', params: { n: fmt(seats) },
+      desc: 'La grada crece por tramos mientras la estructura del recinto lo admite',
+      cost: workCost(seatCost(seats), false),
+      weeks: workWeeksRange('aforo'),
+      merma: workMerma(),
+    });
+    if (head >= 1000) out.push(tramo(1000, 'aforo1k'));
+    if (head >= 5000) out.push(tramo(5000, 'aforo5k'));
+    if (vacant) return out.slice(0, 1);
+    out.push({ id: 'pitch', kind: 'cesped', repeat: true, renova: true,
+      name: 'Renovar el césped',
+      desc: 'Resiembra y drenaje nuevo: el terreno vuelve a su mejor estado',
+      cost: workCost(cfg.pitchCost || 55, true), weeks: workWeeksRange('cesped'),
+      merma: 0 });
+    (D.stadiumUpgrades || []).forEach(u => {
+      if (u.id === 'gradas') return;
+      const kind = WORK_KIND[u.id] || 'servicios';
+      out.push({ id: u.id, kind, repeat: false, upId: u.id,
+        name: u.name, desc: u.desc,
+        cost: workCost(u.cost, kind === 'cesped' || kind === 'parking'),
+        weeks: workWeeksRange(kind), merma: 0,
+        done: S.upgrades.includes(u.id) });
+    });
+    return out;
+  }
+  /* Lectura para la pantalla y los harness — el estado del recinto ya
+     digesto: obras con su cuenta atrás, cuotas vivas, césped, techos. */
+  function stadiumState() {
+    const st = stadium();
+    return {
+      pitch: st.pitch, works: st.works.slice(), debts: st.debts.slice(),
+      capMax: st.capMax, capacity: S.capacity, effective: effectiveCapacity(),
+      worksMax: worksMax(), vacant: !(S.staff2 && S.staff2.instalaciones),
+      terms: ['mid', 'top'].includes(feedLevel('financiero')),
+      real: (typeof D.stadiumReal === 'number' && D.stadiumReal >= 5000) ? D.stadiumReal : 0,
+    };
+  }
+  /* Adjudicar la obra (spec reglas 1, 3 y tabla): el encargado propone
+     plazos, obras simultáneas y coste; el financiero permite pagar a
+     cuotas y alerta si compromete el saldo. La obra no aplica nada al
+     firmar — el aforo, la mejora o el césped nuevo llegan cuando
+     termina (workFinish en stadiumWeek). `opts.terms` solo cuenta si el
+     financiero lo habilita. */
+  function buyUpgrade(id, opts) {
+    const st = stadium(), cfg = STADCFG();
+    const item = stadiumCatalog().find(x => x.id === id);
+    if (!item || item.done) return false;
+    if (st.works.length >= worksMax()) return false;
+    const terms = !!(opts && opts.terms) && termsAllowed(item);
+    if (!terms && item.cost > S.money) return false;
+    const weeks = workWeeks(item.kind);
+    const nameObj = item.upId ? '@' + item.name : { key: item.name, params: item.params || {} };
+    st.works.push({
+      uid: 'w' + (++st.seq), id: item.id, kind: item.kind,
+      name: item.name, params: item.params || null, upId: item.upId || null,
+      seats: item.seats || 0, renova: !!item.renova,
+      weeksLeft: weeks, weeksTotal: weeks,
+      merma: item.kind === 'aforo' ? workMerma() : 0,
+    });
+    if (terms) {
+      const n = cfg.termWeeks || 8;
+      st.debts.push({ name: nameObj, weekly: Math.round(item.cost / n * 10) / 10, left: item.cost, weeks: n });
+    } else {
+      ledger('Obras: {name}', { name: nameObj }, -item.cost);
+      const cf = cashForecast();
+      if (cf && cf.rows && cf.rows[0] && cf.rows[0].lo < 0) {
+        feed('financiero', 'La obra «{name}» compromete el saldo: la previsión de caja a 4 semanas queda en negativo.',
+          { name: nameObj }, 'warn', { open: 'caja' });
+      }
+    }
+    const key = 'Comienzan las obras del {stadium}: {name} — {n} semanas de plazo.';
+    const params = { stadium: TEAM[U].stadium, name: nameObj, n: weeks };
+    addNews(key, params, 'Club');
+    feed('instalaciones', key, params, 'info', { open: 'estadio' });
+    return true;
+  }
+  /* La obra que se cierra (spec regla 1): el aforo sube, la mejora pasa
+     al registro de hechas o el césped vuelve a su mejor estado. */
+  function workFinish(w) {
+    const st = stadium();
+    if (w.seats) S.capacity += w.seats;
+    if (w.upId && !S.upgrades.includes(w.upId)) S.upgrades.push(w.upId);
+    if (w.renova) st.pitch = STADCFG().pitch0 != null ? STADCFG().pitch0 : 90;
+    const name = w.params ? { key: w.name, params: w.params } : '@' + w.name;
+    const key = w.seats
+      ? 'Terminadas las obras del {stadium}: {name} — el aforo llega a {n} localidades.'
+      : w.renova
+        ? 'Terminadas las obras del {stadium}: {name} — el terreno vuelve a estar como nuevo.'
+        : 'Terminadas las obras del {stadium}: {name}.';
+    const params = { stadium: TEAM[U].stadium, name, n: fmt(S.capacity) };
+    addNews(key, params, 'Club');
+    feed('instalaciones', key, params, 'info', { open: 'estadio' });
+  }
+  /* El pulso semanal del recinto (spec regla 2): las cuotas de obra
+     golpean la caja, la cuenta atrás cierra obras y el césped respira —
+     recuperación natural acelerada por el encargado (cesped_recupera)
+     contra el desgaste ambiental que la conservación frena
+     (estadio_mejor). Avisa por el panel cuando el terreno se deteriora. */
+  function stadiumWeek(tag) {
+    const st = stadium(), cfg = STADCFG();
+    for (let i = st.debts.length - 1; i >= 0; i--) {
+      const d = st.debts[i];
+      const q = Math.min(d.weekly, d.left);
+      d.left = Math.round((d.left - q) * 10) / 10;
+      ledger('Cuota de obra: {name} {tag}', { name: d.name, tag }, -q);
+      if (d.left <= 0) {
+        st.debts.splice(i, 1);
+        feed('financiero', 'Obra saldada: {name} quedó pagada con la última cuota.',
+          { name: d.name }, 'info', { open: 'caja' });
+      }
+    }
+    const done = st.works.filter(w => --w.weeksLeft <= 0);
+    st.works = st.works.filter(w => w.weeksLeft > 0);
+    done.forEach(workFinish);
+    const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const ambiente = (cfg.pitchWeekWear || 0.4) * (1 - Math.min(fxm.estadio_mejor || 0, 1) * 0.5);
+    const recupera = (cfg.pitchRecover || 1.0) + (fxm.cesped_recupera || 0) * (cfg.pitchRecoverFx || 1.5);
+    st.pitch = clamp(Math.round((st.pitch + recupera - ambiente) * 10) / 10, 0, 100);
+    const warn = cfg.pitchWarn || 55, bad = cfg.pitchBad || 40;
+    if (st.pitch < bad) {
+      if (st.pitchWarned !== 'bad') {
+        st.pitchWarned = 'bad';
+        feed('instalaciones', 'El césped está muy deteriorado ({n}%): más lesiones y peor juego en casa — conviene renovarlo ya.',
+          { n: Math.round(st.pitch) }, 'urgent', { open: 'estadio' });
+      }
+    } else if (st.pitch < warn) {
+      if (!st.pitchWarned) {
+        st.pitchWarned = 'warn';
+        feed('instalaciones', 'El césped se está deteriorando ({n}%): una renovación lo devolvería a su estado.',
+          { n: Math.round(st.pitch) }, 'warn', { open: 'estadio' });
+      }
+    } else st.pitchWarned = '';
+  }
+  /* Lluvia del partido (spec regla 2): determinista por evento — no se
+     guarda, se deriva del hash de la fecha. El invierno (jornadas
+     rainFrom-rainTo) moja más que el resto de la temporada. */
+  function rainAt() {
+    const cfg = STADCFG();
+    const H = PCF.evolution && PCF.evolution.hash;
+    if (!H) return false;
+    const round = (S.results || []).length + 1;
+    const cold = round >= (cfg.rainFrom || 10) && round <= (cfg.rainTo || 26);
+    const pct = (cfg.rainPct || {})[cold ? 'cold' : 'warm'] || 0.2;
+    return (H((D.careerId || 'x') + '|' + (D.season || '') + '|rain|' + S.ev) % 100) < pct * 100;
+  }
+  /* El desgaste del terreno tras cada partido en casa (spec regla 2):
+     la partida misma le come al césped y la lluvia lo acelera; la
+     conservación del encargado frena la caída. Corre en afterMatch, ya
+     tiradas las lesiones de la fecha — el castigo es para lo que viene. */
+  function stadiumMatchWear(r) {
+    if (!r.userHome || r.neutral) return;
+    const st = stadium(), cfg = STADCFG();
+    const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const prot = 1 - Math.min(fxm.estadio_mejor || 0, 1) * 0.5;
+    const wear = ((cfg.pitchHomeWear || 3) + (rainAt() ? (cfg.pitchRainWear || 2) : 0)) * prot;
+    st.pitch = clamp(Math.round((st.pitch - wear) * 10) / 10, 0, 100);
+  }
+  /* El terreno castigado se nota en casa (spec regla 2): penalización
+     leve de fuerza solo cuando el usuario es local — el césped a medida
+     del encargado (cesped_superficie) la mitiga. */
+  function pitchPenalty() {
+    const cfg = STADCFG();
+    const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const sup = 1 - Math.min(fxm.cesped_superficie || 0, 1) * (cfg.pitchSurfFx || 0.5);
+    return (cfg.pitchStrPen || 1.5) * (1 - stadium().pitch / 100) * sup;
+  }
+
   /* ---------- la junta: objetivo de temporada y confianza (factory F-11,
      spec directiva reglas 1, 2 y 5) ----------
      `S.board = { objective, confidence, prev, notices[], trail[],
@@ -4708,12 +4978,16 @@ PCF.league = (() => {
      reproduce −0.05/−0.07 por la vía del oficio — la calibración se
      conserva en rango y la cola penalizadora del médico novato muere con
      la gramática que la inventó. */
-  function injuryChance(advWear) {
+  function injuryChance(advWear, enCasa) {
     const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
     const drainage = S.upgrades.includes('cesped') ? 0.03 : 0;
     const cargas = Math.min((fxm.control_cargas || 0) * 0.75, 0.75);
     const tactico = (S.tactics.pressure * 0.02 + (advWear || 0) * 0.012) * (1 - cargas);
-    return 0.2 - (fxm.menos_lesiones || 0) * 0.10 - drainage + tactico;
+    /* El césped castigado lesiona (factory F-14, spec estadio regla 2):
+       el déficit del terreno suma probabilidad solo en los partidos que
+       el usuario juega como local — el césped visitante no es suyo. */
+    const cesped = enCasa ? (STADCFG().pitchInj || 0.06) * (1 - stadium().pitch / 100) : 0;
+    return 0.2 - (fxm.menos_lesiones || 0) * 0.10 - drainage + tactico + cesped;
   }
   /* La lesión evitada por completo (empleados F3.3): una vez sorteado el
      tipo, el trabajo preventivo de familia puede frenarla a tiempo — el
@@ -5939,7 +6213,11 @@ PCF.league = (() => {
   const strength = id => (id === U ? userStrength() : TEAM[id].strength) + rand(-2, 2);
 
   function simMatch(h, a, neutral = false) {
-    const r = strength(h) / strength(a);
+    /* El césped castigado se nota en casa (factory F-14, spec estadio
+       regla 2): penalización leve de fuerza solo cuando el usuario es
+       local — la superficie a medida del encargado la mitiga. */
+    const penCasa = (h === U && !neutral) ? pitchPenalty() : 0;
+    const r = (strength(h) - penCasa) / strength(a);
     const homeAdv = neutral ? 1 : 1.1;
     const lh = 1.3 * Math.pow(r, 3) * homeAdv;
     const la = 1.2 * Math.pow(1 / r, 3) * (neutral ? 1 : 0.92);
@@ -6270,16 +6548,23 @@ PCF.league = (() => {
   }
 
   function gateEstimate(price = S.ticket, factor = 1) {
-    const appeal = S.upgrades.reduce((s, id) => s + (D.stadiumUpgrades.find(u => u.id === id)?.appeal || 0), 0);
+    const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    /* El appeal de las mejoras lo infla el atractivo que el encargado le
+       saca al recinto (estadio_mejor, factory F-14: fx hasta +50%). */
+    const appeal = S.upgrades.reduce((s, id) => s + (D.stadiumUpgrades.find(u => u.id === id)?.appeal || 0), 0)
+      * (1 + Math.min(fxm.estadio_mejor || 0, 1) * (STADCFG().appealFx || 0.5));
     const pos = S.results.length ? positionOf(U) : 8;
     /* La demanda lleva el factor de división del payload (slice 7): en
        Segunda la grada se vacía aunque el estadio sea el mismo — el aforo
        no encoge, la gente deja de ir. Sin la clave (partidas legadas o la
-       liga inventada de fábrica) el factor es 1, como siempre. */
+       liga inventada de fábrica) el factor es 1, como siempre.
+       Y la capacidad es la EFECTIVA (F-14): la grada en obras merma las
+       localidades vendibles mientras dura la obra. */
+    const cap = effectiveCapacity();
     const demand = (0.8 + appeal + (pos <= 4 ? 0.06 : pos >= 15 ? -0.08 : 0)) * factor * (D.gateDemand || 1);
     const priceFactor = Math.pow(3500 / price, 0.75);
-    const attendance = Math.round(Math.min(S.capacity, S.capacity * demand * priceFactor));
-    return { attendance, income: attendance * price / 1e6, fill: attendance / S.capacity };
+    const attendance = Math.round(Math.min(cap, cap * demand * priceFactor));
+    return { attendance, income: attendance * price / 1e6, fill: attendance / cap };
   }
 
   /* Efectos comunes tras cualquier partido del usuario: forma, moral, lesiones y taquilla. */
@@ -6407,7 +6692,7 @@ PCF.league = (() => {
       }
     });
 
-    const chance = injuryChance(advWear);
+    const chance = injuryChance(advWear, r.userHome && !r.neutral);
     if (Math.random() < chance) {
       const p = player(pick(S.xi.filter(Boolean)));
       if (p) {
@@ -6446,6 +6731,9 @@ PCF.league = (() => {
       S.lastGate = g;
       ledger('Taquilla {tag} · {n} espectadores', { tag: r.tag, n: fmt(g.attendance) }, Math.round(g.income));
     }
+    /* El partido le come al césped de casa (F-14): el castigo queda para
+       las fechas que vienen — corre después de lesiones y taquilla. */
+    stadiumMatchWear(r);
     if (r.outcome === 'V' && S.bonus) ledger('Primas por victoria {tag}', { tag: r.tag }, -S.bonus * 11);
   }
 
@@ -6796,6 +7084,9 @@ PCF.league = (() => {
     /* La banca del club cobra en la misma cadencia (F-09): cuotas de
        crédito, vencimientos de inversión y contador de números rojos. */
     financeWeek(tag);
+    /* El recinto respira en la misma cadencia (F-14): cuotas de obra,
+       cuenta atrás de plazos, césped y sus avisos por el panel. */
+    stadiumWeek(tag);
     /* La semana en números la firma el financiero (F-02): balance
        negativo y caja bajo mínimos, con acceso directo a la Caja.
        La calidad gobierna la precisión (F-04): el top da la cifra
@@ -7370,19 +7661,6 @@ PCF.league = (() => {
     return res;
   }
 
-  function buyUpgrade(id) {
-    const u = D.stadiumUpgrades.find(x => x.id === id);
-    const costeObra = Math.round(u.cost * (1 - staffFx('obras_eficientes') * 0.15) * 10) / 10;
-    if (!u || S.upgrades.includes(id) || costeObra > S.money) return false;
-    ledger('Obras: {name}', { name: '@' + u.name }, -costeObra);
-    S.upgrades.push(id);
-    if (u.capacity) S.capacity += u.capacity;
-    const key = 'Obras en el {stadium}: {name}.';
-    addNews(key, { stadium: TEAM[U].stadium, name: '@' + u.name }, 'Club');
-    feed('instalaciones', key, { stadium: TEAM[U].stadium, name: '@' + u.name }, 'info', { open: 'estadio' });
-    return true;
-  }
-
   /* ---------- guardado ---------- */
   /* Grabación real: la partida cubre TODO el progreso de la liga porque el
      estado entero vive en S y se serializa. Para saber si hay algo sin
@@ -7548,6 +7826,9 @@ PCF.league = (() => {
        partidas de una junta que nunca se reunió; se resiembra el
        objetivo y la confianza de apertura. */
     board();
+    /* El recinto (F-14): migración cero — el save sin la clave es un club
+       que nunca obró ni midió su césped; el normalizador lo siembra. */
+    stadium();
     syncWinterRoster(true);
     savedFingerprint = fingerprint();
   }
@@ -7673,6 +7954,7 @@ PCF.league = (() => {
     shootingOf, takersInXI, setTakers, proFactoryPositions,
     playNext, gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
+    stadium, stadiumState, stadiumCatalog, effectiveCapacity,
     renewalInfo, renewPlayer, contractTargetYear, reputationInfo, commercialRound,
     loanOffers, loanToggle, userLoanList, loanInOffers, loanInAccept,
     loanOptOffers, loanOptExercise,

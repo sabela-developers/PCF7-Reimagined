@@ -5179,19 +5179,70 @@
         <div class="list">${rows}</div></div>`;
     },
 
+    /* El recinto como obra viva (factory F-14, spec estadio): aforo con
+       su techo estructural y su merma mientras dura la obra de grada,
+       césped que se degrada con partidos y lluvia y se renueva, catálogo
+       de obras con plazo real — nada es instantáneo ya. El pago a plazos
+       lo habilita el financiero medio/alto y la vacante de instalaciones
+       deja solo la obra básica a precio de tarifa. */
     estadio() {
       const s = S();
       const tm = L.team(U);
+      const st = L.stadiumState();
+      const catalog = L.stadiumCatalog();
+      const cfg = (window.STAFFDEF && STAFFDEF.STADIUM) || {};
+      const obraName = w => (w.params ? t(w.name, w.params) : t(w.name));
+      const debtName = d => (d.name && typeof d.name === 'object')
+        ? t(d.name.key, d.name.params) : t(String(d.name).replace(/^@/, ''));
+      const merma = st.effective < st.capacity;
+      const pitchBad = st.pitch < (cfg.pitchBad || 40);
+      const pitchWarn = !pitchBad && st.pitch < (cfg.pitchWarn || 55);
+      const enCurso = st.works.length
+        ? `<div class="field"><span class="field__label">${t('Obras en curso ({n} de {m})', { n: st.works.length, m: st.worksMax })}</span><div class="list">${st.works.map(w =>
+            `<div class="item"><div class="item__main"><div class="item__title">${esc(obraName(w))}</div>
+              <div class="item__sub">${esc(w.merma
+                ? t('Quedan {n} semanas — la grada merma un {p}% el aforo vendible', { n: w.weeksLeft, p: Math.round(w.merma * 100) })
+                : t('Quedan {n} semanas', { n: w.weeksLeft }))}</div></div>
+              <span class="status">${w.weeksTotal - w.weeksLeft + 1}/${w.weeksTotal}</span></div>`).join('')}</div></div>` : '';
+      const cuotas = st.debts.length
+        ? `<div class="field"><span class="field__label">${t('Cuotas de obra vivas')}</span><div class="list">${st.debts.map(d =>
+            `<div class="item"><div class="item__main"><div class="item__title">${esc(debtName(d))}</div>
+              <div class="item__sub">${esc(t('{n} por jornada — quedan {m}', { n: mMoney(d.weekly), m: mMoney(d.left) }))}</div></div></div>`).join('')}</div></div>` : '';
+      const lleno = st.works.length >= st.worksMax;
+      const filas = catalog.map(it => {
+        const nm = it.params ? t(it.name, it.params) : t(it.name);
+        const plazo = it.weeks[0] === it.weeks[1]
+          ? t('{n} semanas de obra', { n: it.weeks[0] })
+          : t('{a}-{b} semanas de obra', { a: it.weeks[0], b: it.weeks[1] });
+        const extra = it.merma ? ' · ' + t('merma del {p}% mientras dure', { p: Math.round(it.merma * 100) }) : '';
+        const lado = it.done
+          ? `<span class="status">${t('Hecho')}</span>`
+          : `<span class="item__price">${mMoney(it.cost)}</span>
+             <button class="btn btn--go" data-action="build" data-arg="${it.id}" ${lleno || it.cost > s.money ? 'disabled' : ''}>${t('Construir')}</button>
+             ${st.terms && it.cost >= (cfg.termMin || 40)
+               ? `<button class="btn" data-action="build-terms" data-arg="${it.id}" ${lleno ? 'disabled' : ''}>${t('A plazos')}</button>` : ''}`;
+        return `<div class="item"><div class="item__main"><div class="item__title">${esc(nm)}</div>
+          <div class="item__sub">${esc(t(it.desc))} · ${esc(plazo)}${esc(extra)}</div></div>${lado}</div>`;
+      }).join('');
+      const vacante = st.vacant
+        ? `<p class="note">${t('Sin responsable de instalaciones solo se puede encargar la mejora básica de aforo, y a coste de tarifa.')}</p>` : '';
+      const tope = lleno
+        ? `<p class="note">${t(st.worksMax > 1
+            ? 'Ya hay {n} obras en marcha: es el máximo que el encargado coordina a la vez.'
+            : 'Ya hay una obra en marcha: es el máximo que el club coordina a la vez.', { n: st.worksMax })}</p>` : '';
       return {
         tag: t('Estadio'), title: `${t('Estadio')} ${tm.stadium}`,
         html: `<div class="stadium-hero"><span class="stadium-hero__art t-stadium">${G.icon('i-stadium')}</span>
-            <div>${card(t('Aforo actual'), fmt(s.capacity), t('Obras realizadas: {n} de {m}', { n: s.upgrades.length, m: D.stadiumUpgrades.length }))}</div></div>
-          <div class="list">${D.stadiumUpgrades.map(u => {
-            const done = s.upgrades.includes(u.id);
-            return `<div class="item"><div class="item__main"><div class="item__title">${esc(t(u.name))}</div><div class="item__sub">${esc(t(u.desc))}</div></div>
-              <span class="item__price">${mMoney(u.cost)}</span>
-              <button class="btn${done ? '' : ' btn--go'}" data-action="build" data-arg="${u.id}" ${done || u.cost > s.money ? 'disabled' : ''}>${t(done ? 'Hecho' : 'Construir')}</button></div>`;
-          }).join('')}</div>`
+            <div class="cards cards--2">
+              ${card(t('Aforo actual'), fmt(st.capacity),
+                merma ? t('{n} vendibles mientras duren las obras', { n: fmt(st.effective) }) : t('Techo estructural: {n}', { n: fmt(st.capMax) }))}
+              ${card(t('Estado del césped'), meter(Math.round(st.pitch)),
+                pitchBad ? t('Muy deteriorado: lesiona y estropea el juego en casa')
+                  : pitchWarn ? t('Deteriorado: conviene renovarlo')
+                  : t('El terreno está en buen estado'))}
+            </div></div>
+          ${enCurso}${cuotas}
+          <div class="list">${filas}</div>${vacante}${tope}`
       };
     },
 
@@ -6421,6 +6472,10 @@
         t('Cancelar investigación'), done);
     },
     build(id) { if (L.buyUpgrade(id)) { Sound.save(); toast(t('Obras adjudicadas')); } refresh(); renderAll(); },
+    /* El pago a plazos de la obra (F-14): solo aparece cuando el
+       financiero medio/alto lo habilita — dentro, buyUpgrade decide si
+       aplica de verdad. */
+    'build-terms'(id) { if (L.buyUpgrade(id, { terms: true })) { Sound.save(); toast(t('Obras adjudicadas a plazos')); } refresh(); renderAll(); },
     bonus(b) { S().bonus = Number(b); Sound.click(); refresh(); },
     /* El toggle de la cesión (slice 16): aceptar, deshacer o chocar con
        la negativa del jugador — la gramática viva decide dentro de

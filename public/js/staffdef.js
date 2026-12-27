@@ -858,7 +858,47 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     offerForeignMul: 0.6, offerMax: 4, offerMaxForeign: 3,
   };
 
+  /* El recinto (factory F-14, spec estadio): las obras son plazos, no
+     clic instantáneo — duraciones por clase de obra en semanas; la obra
+     de grada merma el aforo mientras se ejecuta (merma, mitigada hasta
+     mermaFx por el oficio del instalaciones, que también recorta la
+     duración hasta durFx y el coste hasta costFx — la tabla «rol,
+     nivel, efecto» de la spec cuelga entera de obras_eficientes). La
+     ampliación de aforo se vende por tramos con precio por localidad
+     corregido por la reputación (los recintos de los grandes salen más
+     caros) y techada por la estructura: capMul sobre el mayor de
+     (aforo real del pack, aforo base) — el recinto aguanta una
+     ampliación, no un estadio nuevo. Las obras compiten: worksMax
+     simultáneas, worksMaxTop con instalaciones de nivel alto.
+     El césped vive: pitch0 de partida, desgaste por partido en casa
+     (pitchHomeWear) más el extra de lluvia (pitchRainWear, con la
+     probabilidad por tramo de temporada rainPct) — el encargado lo
+     frena (estadio_mejor sobre el desgaste, cesped_drenaje sobre la
+     lluvia) y lo recupera entre partidos (pitchRecover +
+     cesped_recupera·pitchRecoverFx). Césped castigado = más lesiones
+     (pitchInj) y peor juego en casa (pitchStrPen, mitigable hasta
+     pitchSurfFx por la superficie a medida del encargado). Renovación
+     periódica a pitchCost (rebajada por mantenimiento_barato hasta
+     pitchCostFx). El financiero habilita el pago a plazos sin
+     penalización (termWeeks cuotas, mínimo termMin) y alerta cuando la
+     obra compromete el saldo. */
+  const STADIUM = {
+    weeks: { aforo: [8, 16], parking: [4, 8], cesped: [2, 4], servicios: [3, 6] },
+    merma: 0.10,
+    seatCost: 0.15, seatRepStep: 0.01, seatRepMin: 0.8, seatRepMax: 1.4,
+    capMul: 1.2,
+    worksMax: 1, worksMaxTop: 2,
+    costFx: 0.15, durFx: 0.25, mermaFx: 0.5,
+    pitch0: 90, pitchHomeWear: 3, pitchRainWear: 2,
+    pitchRecover: 1.0, pitchRecoverFx: 1.5, pitchWeekWear: 0.4,
+    rainPct: { cold: 0.5, warm: 0.15 },
+    pitchWarn: 55, pitchBad: 40,
+    pitchInj: 0.06, pitchStrPen: 1.5, pitchSurfFx: 0.5,
+    pitchCost: 55, pitchCostFx: 0.25, appealFx: 0.5,
+    termWeeks: 8, termMin: 40,
+  };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM };
 })();

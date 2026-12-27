@@ -31,7 +31,11 @@
          'futuro' = 5 jornadas sembradas + temporada cerrada por
          cirugía y la mesa de ofertas mezclada (renovación + llamadas
          de la liga y del extranjero): SEGUIR → fin → pantalla del
-         futuro del mánager (la captura de F-13). */
+         futuro del mánager (la captura de F-13).
+         'estadio' = 3 jornadas sembradas + una ampliación de grada
+         adjudicada (merma en la tarjeta), cuota viva si el financiero
+         la habilita y el césped castigado por cirugía: la pantalla
+         llega a la captura con todas sus piezas (la captura de F-14). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -221,6 +225,24 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.click('#modal-body [data-open="futuro"]');
     await page.waitForSelector('#screen .fut__card', { timeout: 10000 });
     await page.waitForTimeout(600);
+  }
+
+  if (prep === 'estadio') {
+    /* el recinto en movimiento: una ampliación de grada adjudicada
+       (la merma se lee en la tarjeta), cuota de obra viva si el
+       financiero medio/alto la habilita y el césped castigado para
+       que la lectura del terreno salga de la franja buena */
+    await avanzarJornadas(page, 3, { seed: 7 });
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      s.money = Math.max(s.money, 5000);
+      if (s.staff2 && s.staff2.financiero) s.staff2.financiero.level = Math.max(s.staff2.financiero.level, 6);
+      if (!L.stadium().works.length) L.buyUpgrade('aforo5k', { terms: true }) || L.buyUpgrade('aforo1k', { terms: true }) || L.buyUpgrade('aforo1k');
+      L.stadium().pitch = 47;
+    });
+    await page.click('[data-open="estadio"]');
+    await page.waitForSelector('#modal-body .stadium-hero', { timeout: 10000 });
+    await page.waitForTimeout(500);
   }
 
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });
