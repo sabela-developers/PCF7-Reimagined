@@ -23,7 +23,11 @@
          con vivos + la banda «Previsión de caja» con vencimientos).
          'junta' = 5 jornadas sembradas + Decisiones abierto (la
          captura de F-11: bloque «La Junta» con objetivo, barra de
-         confianza con lectura del asistente y comunicados). */
+         confianza con lectura del asistente y comunicados).
+         'cese' = 5 jornadas sembradas + cese por rendimiento en
+         cirugía: SEGUIR abre la pantalla propia con el comunicado de
+         la junta, el récord del mánager y la puerta a una carrera
+         nueva (la captura de F-12). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -177,6 +181,21 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await avanzarJornadas(page, 5, { seed: 11 });
     await page.click('[data-open="decisiones"]');
     await page.waitForSelector('#modal-body [data-board]', { timeout: 10000 });
+    await page.waitForTimeout(500);
+  }
+
+  if (prep === 'cese') {
+    /* cinco jornadas para un récord con historia y la destitución por
+       rendimiento ya consumada: SEGUIR ya no juega, abre la pantalla
+       del cese con el comunicado firmado por la causa */
+    await avanzarJornadas(page, 5, { seed: 11 });
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state, b = L.board();
+      b.confidence = 12; b.prev = 18; b.offTrack = 3;
+      b.fired = { kind: 'rendimiento', ev: s.ev, round: (s.results || []).length };
+    });
+    await page.click('#btn-play');
+    await page.waitForSelector('.cese', { timeout: 10000 });
     await page.waitForTimeout(500);
   }
 

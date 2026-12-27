@@ -1,5 +1,56 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-27 — F-12 el cese del mánager (sesión 12)
+
+**Hecho**: regla 3 de la spec `directiva.md` — el arco PCF5 de despido
+convertido en estado jugable (comunicado «preocupada» → ultimátum con
+plazo → destitución) sobre las tres causas medidas en el original:
+rendimiento (confianza <20 con el objetivo incumplido en el tramo —
+status risk/failed u offTrack), económico (≥4 semanas seguidas en
+números rojos, el contador `S.finance.red` de F-09) y plantilla (<16
+jugadores disponibles con la regla dura de `matchFit`: ni lesionados ni
+sancionados cuentan). `boardThreats()` fotografía las zonas de aviso —
+la «justa» deja el comunicado preocupada una vez por episodio
+(`sackWarn`) y la «amplia» solo la lee el asistente top (~2 jornadas de
+margen; el medio la justa; bajo y vacante se enteran por el comunicado),
+todo vía `feed` con sig `cese:<kind>` sin duplicar. `boardCese()` corre
+una vez por semana de calendario dentro de `boardWeek` y `boardCup`: con
+causa consumada fija el ultimátum `ultimWeeks` (4 base, 2 la plantilla,
+−0.4/nivel de dificultad, clamp 2-8) con comunicado y prensa; revertir
+la causa lo levanta con comunicado propio y morir el plazo dispara
+`boardFire`: `b.fired={kind,ev,round}` + comunicado oficial + noticia.
+La destitución es el «game over suave» del spec: `playNext` se niega,
+el save queda como testigo de la temporada y el repaso sigue abierto.
+UI: pantalla propia `SECTIONS.cese` (héroe con escudo, comunicado de la
+junta con la causa firmada, récord del mánager y las dos puertas —
+«Empezar una nueva carrera» al launcher, «Revisar la clasificación»),
+auto-apertura una vez por sesión, SEGUIR redirige a la pantalla con
+fired, chip «Ultimátum n semanas»/«Cesado» urgente y línea de ultimátum
+en «La Junta». Migración cero (normalización en `board()`); i18n ×7.
+
+**Verificado**: intento 1/3. `smoke-directiva.mjs` verde 0 fallos /
+0 errores JS — las secciones F-11 siguen verdes y la racha mala de la
+sección 8 ya activó la máquina de forma orgánica (ultimátum rendimiento
+en la semana 30); rendimiento e2e por jornadas reales: confianza 12 en
+cirugía + objetivo fracasado → cese en 5 semanas con comunicado y
+prensa; escalonado por pulso directo (aviso sin duplicar, feed del
+asistente en zona amplia, ultimátum económico, levantamiento al
+revertir y re-apriete); plantilla a 14 disponibles → ultimátum de 2
+semanas y cese por pésima gestión; `playNext` bloqueado; persistencia
+del fired byte-equal; UI real (línea de ultimátum en Decisiones, chip
+urgente, pantalla con los dos botones, play-meta «Cesado»).
+`npm test` 170/170, build OK.
+
+**Capturas**: `capturas/f12-cese-{1920,1440}.png` — la pantalla del
+cese: escudo del Málaga CF, «Cese del mánager · Tras la jornada 5»,
+comunicado de la junta por la pésima racha con la despedida del palco,
+récord (3º, 5 jornadas, confianza 12%, objetivo Copa) y las dos puertas
+(nueva carrera / repaso de la clasificación).
+
+**Espera aprobación del usuario** (capturas adjuntas). **Siguiente:
+F-13** — ofertas de fin de temporada al mánager (renovación o cambio de
+club); `boardStatus` done/failed y `board.fired` son su contexto.
+
 ## 2026-12-27 — F-11 la junta: objetivo de temporada y confianza visible (sesión 11)
 
 **Hecho**: reglas 1, 2 y 5 de la spec `directiva.md` (el cese queda para

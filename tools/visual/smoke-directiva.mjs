@@ -1,5 +1,5 @@
-/* smoke-directiva.mjs — e2e de LA JUNTA (factory F-11, spec
-   docs/factory/specs/directiva.md reglas 1, 2 y 5).
+/* smoke-directiva.mjs — e2e de LA JUNTA (factory F-11 y F-12, spec
+   docs/factory/specs/directiva.md reglas 1, 2, 3 y 5).
 
    Verifica el objetivo de temporada y la confianza del palco end-to-end
    sobre el fixture canónico (Málaga CF, La Liga 2000/2001):
@@ -23,6 +23,24 @@
    9. PERSISTENCIA: grabarFixture → cargarFixture conserva la junta.
   10. UI: bloque «La Junta» en Decisiones (objetivo, barra de confianza,
       comunicados) y chip junto al ticker del desk.
+
+   F-12 — el cese (avisos → ultimátum → destitución, regla 3):
+  11. API: exports boardCauses/boardCese/boardFired, campos
+      ultimatum/fired/sackWarn en S.board y en boardRead, claves
+      STAFFDEF.BOARD del cese.
+  12. RENDIMIENTO e2e: confianza hundida + objetivo fuera → las semanas
+      de liga reales terminan en el comunicado de cese y playNext
+      queda bloqueado.
+  13. ESCALONADO (pulso directo): comunicado «preocupada» una vez por
+      episodio, aviso temprano del asistente por banda, ultimátum por
+      números rojos y levantamiento al revertir.
+  14. PLANTILLA: <16 disponibles fija el ultimátum más corto y el cese
+      por pésima gestión bloquea la temporada.
+  15. PERSISTENCIA del cese: fired sobrevive al save/load y la partida
+      sigue bloqueada.
+  16. UI del cese: línea de ultimátum en Decisiones, chip urgente,
+      pantalla propia con comunicado + botón de nueva carrera y
+      play-meta «Cesado».
 
    Uso: node tools/visual/smoke-directiva.mjs [url] [seed] */
 
@@ -265,9 +283,14 @@ const racha = await page.evaluate(([src, seed, ligaSrc]) => {
   out.offTrack = s.board.offTrack;
   out.status = L.boardStatus();
   out.comunicados = s.board.notices.slice(0, 4).map(n => n.key);
+  /* F-12: la racha puede haber consumado el cese de forma orgánica —
+     solo se informa (el arco se verifica determinista más abajo). */
+  out.ultimatum = s.board.ultimatum;
+  out.fired = s.board.fired;
   return out;
 }, [PRNG_SRC, SEED + 9, LIGA_WEEK_SRC]);
 console.log('  racha mala:', JSON.stringify(racha));
+if (racha.fired || racha.ultimatum) console.log('  (la racha activó la máquina del cese:', JSON.stringify(racha.fired || racha.ultimatum) + ')');
 check(racha.conf < 50, `la racha mala no hundió la confianza (${racha.conf})`);
 check((racha.last || []).slice(-6).filter(r => r === 'D').length >= 3,
   `la cirugía de decadencia no produjo derrotas (${JSON.stringify(racha.last)})`);
@@ -305,6 +328,252 @@ check(uiJunta.chip && uiJunta.chip.hidden === false && /Objetivo/.test(uiJunta.c
   `chip del desk ausente u oculto (${JSON.stringify(uiJunta.chip)})`);
 await page.keyboard.press('Escape');
 await page.waitForTimeout(300);
+
+/* ============================================================
+   F-12 — el cese del mánager (regla 3 de la spec de directiva)
+   ============================================================ */
+console.log('=== F-12: el cese ===');
+
+/* Cirugía de reseteo entre secciones: la máquina vuelve a un palco
+   tranquilo sin tocar la temporada jugada. */
+const RESET_CESE_SRC = `function resetCese(L) {
+  const s = L.state, b = L.board();
+  b.ultimatum = null; b.fired = null; b.sackWarn = {};
+  b.confidence = 55; b.prev = 55; b.offTrack = 0;
+  if (s.finance) s.finance.red = 0;
+  (s.squad || []).forEach(p => { p.injured = 0; p.suspended = 0; });
+}`;
+await grabarFixture(page, FIXTURE_FILE);
+
+/* ---------- 11. API del cese ---------- */
+const apiCese = await page.evaluate(() => {
+  const L = PCF.league, b = L.board();
+  return {
+    fns: ['boardCauses', 'boardCese', 'boardFired'].every(k => typeof L[k] === 'function'),
+    cfg: ['fireConf', 'fireRed', 'fireSquad', 'warnMargin', 'warnWide', 'ultimWeeks', 'ultimSquad']
+      .every(k => STAFFDEF.BOARD[k] != null),
+    shape: 'ultimatum' in b && 'fired' in b && !!b.sackWarn && typeof b.sackWarn === 'object',
+    read: (() => {
+      const r = L.boardRead();
+      return 'ultimatum' in r && 'fired' in r && typeof r.disponibles === 'number';
+    })(),
+  };
+});
+console.log('  api cese:', JSON.stringify(apiCese));
+check(apiCese.fns, 'exports del cese incompletos');
+check(apiCese.cfg, 'STAFFDEF.BOARD sin las claves del cese');
+check(apiCese.shape, 'S.board sin ultimatum/fired/sackWarn');
+check(apiCese.read, 'boardRead sin ultimatum/fired/disponibles');
+
+/* ---------- 12. Rendimiento e2e: la temporada real destituye ----------
+   Confianza hundida en cirugía con el objetivo ya fuera de alcance (la
+   racha de la sección 8 dejó la tabla en barrena): cada jornada real de
+   liga alimenta el pulso boardWeek → boardCese hasta el comunicado. */
+const ceseRend = await page.evaluate(([src, seed, ligaSrc, resetSrc]) => {
+  eval(src); eval(ligaSrc); eval(resetSrc);
+  const L = PCF.league, s = L.state;
+  resetCese(L);
+  const real = Math.random;
+  Math.random = mulberry32(seed);
+  const out = { weeks: 0, status: L.boardStatus() };
+  try {
+    for (let i = 0; i < 10 && !s.board.fired; i++) {
+      s.board.confidence = 12; s.board.prev = 12;
+      ligaWeek(L, 15); out.weeks++;
+    }
+  } finally { Math.random = real; }
+  const b = s.board;
+  out.ultimatum = b.ultimatum ? { kind: b.ultimatum.kind, weeks: b.ultimatum.weeks } : null;
+  out.fired = b.fired ? { ...b.fired } : null;
+  out.fireNotice = b.notices.some(x => String(x.key).indexOf('cesar al mánager') >= 0);
+  out.fireNews = (s.news || []).some(n => String(n.key).indexOf('destituye al mánager') >= 0);
+  out.playBlocked = L.playNext() === null;
+  out.objMiss = L.boardCauses().length ? L.boardCauses() : null;
+  return out;
+}, [PRNG_SRC, SEED + 21, LIGA_WEEK_SRC, RESET_CESE_SRC]);
+console.log('  cese rendimiento:', JSON.stringify(ceseRend));
+check(ceseRend.fired && ceseRend.fired.kind === 'rendimiento',
+  `la racha con la confianza hundida no terminó en el cese (${JSON.stringify(ceseRend.fired || ceseRend.ultimatum)}, status ${ceseRend.status}, causas ${JSON.stringify(ceseRend.objMiss)})`);
+check(ceseRend.fireNotice, 'sin comunicado oficial del cese en la junta');
+check(ceseRend.fireNews, 'el cese no llegó a la prensa');
+check(ceseRend.playBlocked, 'playNext siguió jugando con la carrera muerta');
+await cargarFixture(page, FIXTURE_FILE);
+
+/* ---------- 13. Escalonado: aviso, aviso del asistente, ultimátum,
+   levantamiento al revertir (pulso directo de boardCese) ---------- */
+const ceseEsc = await page.evaluate(([resetSrc]) => {
+  eval(resetSrc);
+  const L = PCF.league, s = L.state, b = L.board();
+  resetCese(L);
+  const out = { hayAsistente: !!(s.staff2 && s.staff2.asistente) };
+  /* Zona justa de rendimiento sin causa todavía: el comunicado
+     «preocupada» sale una sola vez por episodio. */
+  b.confidence = 25; b.prev = 25; b.offTrack = 2;
+  L.boardCese();
+  out.warnRend = b.sackWarn.rendimiento === true;
+  out.warnNotice = b.notices.some(x => String(x.key).indexOf('preocupada: el rumbo deportivo') >= 0);
+  const nWarn = b.notices.length;
+  L.boardCese();
+  out.warnSinDuplicar = b.notices.length === nWarn;
+  /* Zona amplia de la cuenta (rojos 2 < 3): solo el asistente con
+     oficio avisa antes del martillo. */
+  if (s.finance) s.finance.red = 2;
+  L.boardCese();
+  const feedsEco = () => L.deskFeed('asistente').filter(a => a.sig === 'cese:economico');
+  out.feedEarly = out.hayAsistente ? feedsEco().some(a => a.urg === 'warn') : null;
+  out.feedDedup = feedsEco().length <= 1;
+  /* La causa consumada (4 semanas en rojo) fija el ultimátum con plazo
+     y aviso en prensa. */
+  if (s.finance) s.finance.red = 4;
+  L.boardCese();
+  out.ultim = b.ultimatum ? { kind: b.ultimatum.kind, weeks: b.ultimatum.weeks } : null;
+  out.ultNotice = b.notices.some(x => String(x.key).indexOf('Ultimátum de la junta') >= 0);
+  out.ultNews = (s.news || []).some(n => String(n.key).indexOf('fija un ultimátum') >= 0);
+  /* Revertir la causa levanta el ultimátum con comunicado propio. */
+  if (s.finance) s.finance.red = 0;
+  L.boardCese();
+  out.levantado = b.ultimatum === null;
+  out.levantaNotice = b.notices.some(x => String(x.key).indexOf('levanta el ultimátum') >= 0);
+  /* Si la causa retorna, la junta vuelve a apretar. */
+  if (s.finance) s.finance.red = 4;
+  L.boardCese();
+  out.ultim2 = b.ultimatum ? b.ultimatum.kind : null;
+  return out;
+}, [RESET_CESE_SRC]);
+console.log('  escalonado:', JSON.stringify(ceseEsc));
+check(ceseEsc.warnRend && ceseEsc.warnNotice, 'sin comunicado «preocupada» en la zona justa de rendimiento');
+check(ceseEsc.warnSinDuplicar, 'el comunicado «preocupada» se repitió dentro del mismo episodio');
+if (ceseEsc.hayAsistente) {
+  check(ceseEsc.feedEarly === true, 'el asistente no avisó en la zona amplia de la cuenta');
+  check(ceseEsc.feedDedup, 'el aviso del asistente se duplicó (sig)');
+} else console.log('  (omitido feed temprano: sin asistente en el fixture)');
+check(ceseEsc.ultim && ceseEsc.ultim.kind === 'economico' && ceseEsc.ultim.weeks >= 2,
+  `los números rojos no fijaron el ultimátum (${JSON.stringify(ceseEsc.ultim)})`);
+check(ceseEsc.ultNotice && ceseEsc.ultNews, 'el ultimátum no dejó comunicado/prensa');
+check(ceseEsc.levantado && ceseEsc.levantaNotice, 'revertir la causa no levantó el ultimátum');
+check(ceseEsc.ultim2 === 'economico', 'la junta no volvió a apretar al retornar la causa');
+await cargarFixture(page, FIXTURE_FILE);
+
+/* ---------- 14. Plantilla <16 disponibles: la regla dura ---------- */
+const cesePlant = await page.evaluate(([resetSrc]) => {
+  eval(resetSrc);
+  const L = PCF.league, s = L.state, b = L.board();
+  resetCese(L);
+  const out = { squad: s.squad.length, disp0: L.boardRead().disponibles };
+  /* La regla dura: los lesionados no cuentan — quedan 14 disponibles. */
+  s.squad.forEach((p, i) => { p.injured = i < 14 ? 0 : 2; });
+  out.disp = L.boardRead().disponibles;
+  L.boardCese();
+  out.ultim = b.ultimatum ? { kind: b.ultimatum.kind, weeks: b.ultimatum.weeks } : null;
+  out.ultSquad = STAFFDEF.BOARD.ultimSquad;
+  /* El plazo de la plantilla es el más corto; al morir cae el cese. */
+  if (b.ultimatum) b.ultimatum.weeks = 1;
+  L.boardCese();
+  out.fired = b.fired ? b.fired.kind : null;
+  out.comunicado = b.notices.some(x => String(x.key).indexOf('gestión de la plantilla') >= 0);
+  out.news = (s.news || []).some(n => String(n.key).indexOf('número mínimo de jugadores disponibles') >= 0);
+  out.playBlocked = L.playNext() === null;
+  return out;
+}, [RESET_CESE_SRC]);
+console.log('  cese plantilla:', JSON.stringify(cesePlant));
+check(cesePlant.disp === 14, `la cirugía de plantilla no dejó 14 disponibles (${cesePlant.disp})`);
+check(cesePlant.ultim && cesePlant.ultim.kind === 'plantilla',
+  `la plantilla <16 no fijó el ultimátum (${JSON.stringify(cesePlant.ultim)})`);
+check(cesePlant.ultim && cesePlant.ultim.weeks <= (cesePlant.ultSquad || 2),
+  `el plazo de plantilla no es el más corto (${cesePlant.ultim && cesePlant.ultim.weeks})`);
+check(cesePlant.fired === 'plantilla' && cesePlant.comunicado && cesePlant.news,
+  'el cese por plantilla no consumó su comunicado/prensa');
+check(cesePlant.playBlocked, 'playNext siguió jugando tras el cese por plantilla');
+await cargarFixture(page, FIXTURE_FILE);
+
+/* ---------- 15. Persistencia del cese ---------- */
+const firedMark = await page.evaluate(([resetSrc]) => {
+  eval(resetSrc);
+  const L = PCF.league, s = L.state;
+  resetCese(L);
+  L.board().fired = { kind: 'economico', ev: s.ev, round: (s.results || []).length };
+  return JSON.stringify(L.board().fired);
+}, [RESET_CESE_SRC]);
+await grabarFixture(page, FIXTURE_FILE);
+const okCeseLoad = await cargarFixture(page, FIXTURE_FILE);
+const firedBack = await page.evaluate(() => ({
+  fired: PCF.league.state.board && PCF.league.state.board.fired,
+  read: PCF.league.boardRead().fired,
+  blocked: PCF.league.playNext() === null,
+}));
+console.log('  persistencia del cese:', JSON.stringify(firedBack));
+check(okCeseLoad === true, 'la recarga del save con cese falló');
+check(firedBack.fired && firedBack.fired.kind === 'economico'
+  && JSON.stringify(firedBack.fired) === firedMark, 'fired no sobrevivió al save/load');
+check(firedBack.read && firedBack.read.kind === 'economico', 'boardRead no refleja el cese cargado');
+check(firedBack.blocked, 'playNext siguió jugando tras cargar el cese');
+
+/* ---------- 16. UI del cese ---------- */
+console.log('=== UI del cese ===');
+/* a) El ultimátum en Decisiones: línea propia dentro del bloque junta. */
+await page.evaluate(([resetSrc]) => {
+  eval(resetSrc);
+  const L = PCF.league;
+  resetCese(L);
+  L.board().ultimatum = { kind: 'economico', weeks: 3, at: L.state.ev };
+}, [RESET_CESE_SRC]);
+await page.click('[data-open="decisiones"]');
+await page.waitForTimeout(600);
+const uiUltim = await page.evaluate(() => ({
+  linea: (document.querySelector('#modal-body [data-boardult]') || {}).textContent || null,
+}));
+console.log('  ultimátum en Decisiones:', JSON.stringify(uiUltim));
+check(uiUltim.linea && /Ultimátum/.test(uiUltim.linea), 'sin línea de ultimátum en el bloque de la junta');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(500);
+const chipUltim = await page.evaluate(() => {
+  const c = document.querySelector('#board-chip');
+  return c ? { txt: c.textContent.trim(), urgent: c.classList.contains('is-urgent') } : null;
+});
+console.log('  chip con ultimátum:', JSON.stringify(chipUltim));
+check(chipUltim && /Ultimátum/.test(chipUltim.txt) && chipUltim.urgent,
+  `el chip no refleja el ultimátum (${JSON.stringify(chipUltim)})`);
+
+/* b) Carrera muerta: SEGUIR lleva a la pantalla de cese, no al partido. */
+await page.evaluate(([resetSrc]) => {
+  eval(resetSrc);
+  const L = PCF.league, s = L.state;
+  resetCese(L);
+  L.board().fired = { kind: 'rendimiento', ev: s.ev, round: (s.results || []).length };
+}, [RESET_CESE_SRC]);
+await page.click('#btn-play');
+await page.waitForTimeout(800);
+const uiCese = await page.evaluate(() => {
+  const cese = document.querySelector('#screen .cese, .cese');
+  return {
+    screen: !!cese, kind: cese ? cese.dataset.cese : null,
+    doc: !!document.querySelector('.cese__doc'),
+    texto: (document.querySelector('.cese__texto') || { textContent: '' }).textContent.trim(),
+    chips: document.querySelectorAll('.cese .cls-chipstat').length,
+    nueva: !!document.querySelector('[data-cese-new]'),
+    clasif: !!document.querySelector('.cese [data-open="clasificacion"]'),
+    titulo: (document.querySelector('#scr-title') || {}).textContent || null,
+  };
+});
+console.log('  pantalla de cese:', JSON.stringify(uiCese));
+check(uiCese.screen && uiCese.kind === 'rendimiento', `la pantalla de cese no se abrió (${JSON.stringify({ screen: uiCese.screen, kind: uiCese.kind })})`);
+check(uiCese.doc && /decidido cesar/.test(uiCese.texto), 'el comunicado de la junta no está en la pantalla');
+check(uiCese.chips >= 3, `el récord del mánager no se pinta (${uiCese.chips} chips)`);
+check(uiCese.nueva && uiCese.clasif, 'sin la puerta a una nueva carrera o al repaso');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(500);
+const uiFired = await page.evaluate(() => {
+  const c = document.querySelector('#board-chip');
+  return {
+    chip: c ? { txt: c.textContent.trim(), urgent: c.classList.contains('is-urgent') } : null,
+    meta: (document.querySelector('#play-meta') || { textContent: '' }).textContent.trim(),
+  };
+});
+console.log('  desk con la carrera muerta:', JSON.stringify(uiFired));
+check(uiFired.chip && /Cesado/.test(uiFired.chip.txt) && uiFired.chip.urgent,
+  `el chip no muestra el cese (${JSON.stringify(uiFired.chip)})`);
+check(/Cesado/.test(uiFired.meta), `play-meta sin «Cesado» (${uiFired.meta})`);
+await rm(FIXTURE_FILE, { force: true });
 
 /* ---------- Cierre ---------- */
 console.log(errors.length ? `errores de página: ${errors.join(' | ')}` : 'sin errores de página');

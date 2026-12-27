@@ -236,15 +236,19 @@
     $('#budget-head').textContent = `${mMoney(s.budget)} ${t('para fichar')}`;
     $('#position-head').textContent = s.results.length ? t('{n}º en Liga', { n: L.positionOf(U) }) : (D.leagueName || t('1ª División'));
     $('#money-display').textContent = `${t('Caja')}: ${fmtMoney(s.money)} ${unitM()}`;
-    /* El chip de la junta junto al ticker (factory F-11, spec directiva
-       §Flujo): objetivo + confianza a la vista en el desk; la urgencia
-       del ultimátum la colgará F-12 del mismo punto. */
+    /* El chip de la junta junto al ticker (factory F-11/F-12, spec
+       directiva §Flujo): objetivo + confianza a la vista en el desk;
+       urgente cuando hay ultimátum vivo o la carrera ya murió. */
     const chip = $('#board-chip');
     if (chip) {
       const b = L.boardRead ? L.boardRead() : null;
       if (b && b.objective) {
-        chip.innerHTML = `${esc(t('Objetivo'))}: <b>${esc(t(b.objective.label))}</b> · ${Math.round(b.confidence)}%`;
-        chip.classList.toggle('is-urgent', b.status === 'failed' || b.confidence < 25);
+        chip.innerHTML = b.fired
+          ? `${esc(t('La Junta'))}: <b>${esc(t('Cesado'))}</b>`
+          : b.ultimatum
+            ? `${esc(t('Ultimátum'))}: <b>${esc(t('{n} semanas', { n: b.ultimatum.weeks }))}</b> · ${Math.round(b.confidence)}%`
+            : `${esc(t('Objetivo'))}: <b>${esc(t(b.objective.label))}</b> · ${Math.round(b.confidence)}%`;
+        chip.classList.toggle('is-urgent', !!(b.fired || b.ultimatum || b.status === 'failed' || b.confidence < 25));
         chip.hidden = false;
       } else chip.hidden = true;
     }
@@ -255,7 +259,14 @@
     badge.textContent = s.unread;
 
     const play = $('#btn-play');
-    if (L.over) {
+    const fired = L.boardFired && L.boardFired();
+    if (fired) {
+      /* La carrera murió: SEGUIR ya no juega, lleva a la pantalla de
+         cese; el repaso de la temporada sigue abierto por el resto de
+         accesos (spec F-12: el save queda). */
+      play.dataset.tip = t('La junta te ha cesado: la carrera en este club ha terminado.');
+      $('#play-meta').textContent = t('Cesado');
+    } else if (L.over) {
       play.dataset.tip = t('Temporada terminada: consulta la clasificación final o empieza otra.');
       $('#play-meta').textContent = t('Fin de temporada');
     } else {
@@ -519,6 +530,12 @@
     renderHeader();
     renderInfo();
     renderStaff();
+    /* El cese abre su pantalla en cuanto el estado lo declara (una sola
+       vez por carga): tras cerrarla queda el desk congelado de repaso. */
+    if (!ceseShown && L.boardFired && L.boardFired()) {
+      ceseShown = true;
+      open('cese');
+    }
   }
 
   /* ---------------------------------------------------------------------
@@ -528,8 +545,12 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1 };
   let screenName = null, screenArg = null, screenReturn = null, screenLeaving = null;
+  /* El cese (F-12) abre su pantalla UNA vez por carga de la carrera:
+     al cerrarla queda el escritorio congelado para el repaso — el save
+     muere como carrera pero se conserva (spec directiva regla 3). */
+  let ceseShown = false;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen', ficharTab = 'entradas';
   /* pestaña activa del modal de empleado (F4.1) — se reinicia al cerrar
      el modal como la de opciones: cada apertura aterriza en Resumen */
@@ -4901,6 +4922,12 @@
           : t('Sin asistente, el palco solo susurra: nadie lee a la junta con precisión.');
       const rojos = (s.finance && s.finance.red > 0)
         ? `<p class="note">${t('La junta también lee la cuenta: {n} semanas en números rojos.', { n: s.finance.red })}</p>` : '';
+      /* El ultimátum vivo y el cese consumado (F-12) se leen también en
+         el bloque: el palco no esconde sus plazos ni sus decisiones. */
+      const ultimLine = b.ultimatum
+        ? `<p class="note cese-ult" data-boardult>${t('Ultimátum del palco por {causa}: quedan {n} semanas para revertir la situación.', { causa: t({ rendimiento: 'el rendimiento deportivo', economico: 'la economía del club', plantilla: 'la plantilla' }[b.ultimatum.kind] || b.ultimatum.kind), n: b.ultimatum.weeks })}</p>`
+        : b.fired
+          ? `<p class="note cese-ult" data-boardult>${t('La junta cesó al mánager: la carrera en el club ha terminado.')}</p>` : '';
       const comunicados = b.notices.length
         ? `<div class="list" data-boardnotices>${b.notices.slice(0, 4).map(n =>
             `<div class="item"><div class="item__main"><div class="item__title">${esc(t(n.key, n.params))}</div></div></div>`).join('')}</div>` : '';
@@ -4911,7 +4938,63 @@
           ${card(t('Lectura'), `<span class="status ${stCls}" data-boardstatus>${esc(t(stTxt))}</span>`,
             s.results.length ? t('{n}º en Liga', { n: b.pos }) : t('sin jornadas jugadas'))}
         </div>
-        ${rojos}${comunicados}</div>`;
+        ${rojos}${ultimLine}${comunicados}</div>`;
+    },
+
+    /* Pantalla del cese (factory F-12, spec directiva §Flujo): pantalla
+       propia, no modal — el comunicado de la junta con la causa firmada,
+       el récord del mánager en el club y la puerta a una carrera nueva.
+       La partida muere como carrera pero el save queda: «Volver»
+       devuelve al escritorio congelado para el repaso. */
+    cese() {
+      const s = S();
+      const b = L.boardRead ? L.boardRead() : null;
+      const f = b && b.fired;
+      if (!f) {
+        return {
+          tag: t('La Junta'), title: t('El palco'),
+          html: `<div class="field"><p class="note">${t('La junta siguió la temporada sin sobresaltos: no hay comunicado de cese que leer.')}</p></div>`
+        };
+      }
+      const tm = L.team(U) || {};
+      const mgrName = D.userManager || t('el mánager');
+      const causa = {
+        rendimiento: t('la pésima racha de resultados, que dejó el objetivo de la temporada fuera de alcance'),
+        economico: t('la situación económica del club, con demasiadas semanas seguidas en números rojos'),
+        plantilla: t('la pésima gestión de la plantilla, que se quedó por debajo del número mínimo de jugadores disponibles'),
+      }[f.kind] || '';
+      const chip = (k, v, cls = '') => `<div class="cls-chipstat"><span>${k}</span><b${cls ? ` class="${cls}"` : ''}>${v}</b></div>`;
+      return {
+        tag: t('La Junta'), title: t('Comunicado oficial del club'),
+        html: `<div class="cese" data-cese="${esc(f.kind)}">
+          <div class="fin__hero cese__hero">
+            ${G.crest(tm, 'mini-crest mini-crest--lg')}
+            <span class="fin__hero__id">
+              <span class="fin__hero__k">${t('Cese del mánager')}</span>
+              <span class="fin__hero__name">${esc(tm.name || '')}</span>
+              <span class="fin__hero__meta">${esc(D.season)} · ${f.round ? t('Tras la jornada {n}', { n: f.round }) : t('Pretemporada')}</span>
+            </span>
+          </div>
+          <div class="cese__doc">
+            <p class="cese__texto">${t('La junta directiva del {team} ha decidido cesar a {mgr} como entrenador del primer equipo, con efecto inmediato, debido a {causa}.', { team: tm.name, mgr: mgrName, causa })}</p>
+            <p class="note">${t('El palco agradece el trabajo realizado y desea al técnico la mejor de las suertes en su futuro profesional.')}</p>
+          </div>
+          <section class="fin__sec">
+            <h4 class="fin__sect">${t('Tu récord en el club')}</h4>
+            <div class="fin__chips">
+              ${chip(t('Posición'), s.results.length ? `${L.positionOf(U)}º` : '—')}
+              ${chip(t('Jornadas'), s.results.length)}
+              ${chip(t('Confianza'), `${Math.round(b.confidence)}%`, b.confidence < 40 ? 'neg' : 'pos')}
+              ${chip(t('Objetivo'), esc(t(b.objective.label)))}
+            </div>
+          </section>
+          <p class="note">${t('La carrera en este club ha terminado: la partida queda como testigo de la temporada. Puedes repasarla desde el escritorio o empezar de nuevo en otro banquillo.')}</p>
+          <div class="confirm__actions">
+            <button class="btn btn--go" data-action="to-launcher" data-cese-new>${t('Empezar una nueva carrera')}</button>
+            <button class="btn btn--ghost" data-open="clasificacion">${t('Revisar la clasificación')}</button>
+          </div>
+        </div>`
+      };
     },
 
     decisiones() {
@@ -5474,6 +5557,9 @@
 
   function open(name, arg = null) {
     if (!SECTIONS[name]) return;
+    /* Carrera muerta (F-12): SEGUIR ya no juega partidos — lleva a la
+       pantalla de cese. El resto de accesos sigue abierto al repaso. */
+    if (name === 'partido' && L.boardFired && L.boardFired()) name = 'cese';
     /* Grabación real: volver al menú principal solo pide confirmación cuando
        hay progreso sin grabar; sin nada que perder se va directo, sin modal. */
     if (name === 'abandonar' && !(L.unsavedProgress && L.unsavedProgress())) {

@@ -3947,8 +3947,8 @@ PCF.league = (() => {
      once). Estado de verdad: ni la exigencia fijada ni el ánimo del
      palco son derivables — vacío en saves legados = junta que nunca se
      reunió, migración cero (se resiembra el objetivo y la confianza de
-     apertura). El cese queda para la tarea siguiente (F-12): aquí los
-     umbrales solo producen comunicados y rumor en prensa. */
+     apertura). El cese (F-12) tiene su máquina propia justo debajo:
+     ultimátum y destitución por las tres causas de la spec. */
   const BOARD_CFG = () => (window.STAFFDEF && STAFFDEF.BOARD) || {};
   const BOARD_OBJ_LABEL = {
     campeon: 'Ser campeón de Liga',
@@ -4011,6 +4011,7 @@ PCF.league = (() => {
       objective: boardObjective(), confidence: c0, prev: c0,
       notices: [], trail: [], offTrack: 0, rumorAt: -99, done: null,
       warned: false, lowNoted: false, goodNoted: false,
+      ultimatum: null, fired: null, sackWarn: {},
     };
     /* La memoria del verano: ascender o acabar arriba llega respaldado,
        descender llega vigilado. career.history cruza la transición. */
@@ -4037,6 +4038,9 @@ PCF.league = (() => {
     if (typeof b.offTrack !== 'number') b.offTrack = 0;
     if (typeof b.rumorAt !== 'number') b.rumorAt = -99;
     if (typeof b.done === 'undefined') b.done = null;
+    if (typeof b.ultimatum === 'undefined') b.ultimatum = null;
+    if (typeof b.fired === 'undefined') b.fired = null;
+    if (!b.sackWarn || typeof b.sackWarn !== 'object') b.sackWarn = {};
     return b;
   }
   function boardNotice(key, params) {
@@ -4122,6 +4126,8 @@ PCF.league = (() => {
       pos: (S.results || []).length ? positionOf(U) : null,
       read: band === 'top' ? 'exact' : band === 'mid' ? 'range' : 'vague',
       band, notices: b.notices, done: b.done, offTrack: b.offTrack,
+      ultimatum: b.ultimatum, fired: b.fired,
+      disponibles: S.squad.filter(matchFit).length,
     };
   }
   /* El pulso semanal de la junta dentro del ciclo de liga: resultado de
@@ -4179,6 +4185,7 @@ PCF.league = (() => {
       b.done = 'failed';
       boardNotice('La junta asume que el objetivo de la temporada queda fuera de alcance.');
     }
+    boardCese();
   }
   /* Las copas también mueven el palco: el resultado con su atenuación,
      y el hito de la eliminatoria cuando la junta la pidió — la Copa del
@@ -4186,6 +4193,7 @@ PCF.league = (() => {
   function boardCup(m, comp, tieResult) {
     const b = board(), cfg = BOARD_CFG();
     boardMatch(m, comp);
+    boardCese();
     if (!tieResult) return;
     const relevante = (b.objective.key === 'copa' && comp === 'copa')
       || (b.objective.key === 'europa' && comp === S.euroComp);
@@ -4206,6 +4214,150 @@ PCF.league = (() => {
         b.done = 'failed';
         boardNotice('La junta asume que el objetivo de la temporada queda fuera de alcance.');
       }
+    }
+  }
+
+  /* ---------- el cese (factory F-12, spec directiva regla 3) ----------
+     El arco PCF5 (avisos de preocupación → urgencia → mensaje de cese por
+     causa) convertido en estado jugable: comunicado «preocupada» cuando
+     una causa entra en zona de aviso, ultimátum con plazo cuando la causa
+     se consuma y destitución si el plazo muere sin revertirla. Las tres
+     causas son las medidas en el original: rendimiento (confianza <20
+     con el objetivo incumplido en el tramo), económico (≥4 semanas
+     seguidas en números rojos — el contador de finance) y plantilla
+     (<16 jugadores disponibles, la regla dura: ni lesionados ni
+     sancionados cuentan). El asistente avisa antes del ultimátum según
+     su banda (la tabla de la spec): top lee la zona amplia (~2 jornadas
+     de margen), el medio la zona justa; bajo y vacante se enteran por el
+     comunicado, como todos. Con la carrera muerta (fired) la partida
+     queda para repaso — el save se conserva — pero la temporada ya no
+     avanza: playNext se niega. */
+  const CESE_KINDS = ['rendimiento', 'economico', 'plantilla'];
+  /* Fotografía del momento para las causas y las zonas de aviso: la zona
+     «justa» es el preámbulo inmediato de la causa (el comunicado de la
+     junta); la «amplia» es el margen que solo lee el asistente top. */
+  function boardThreats() {
+    const b = board(), cfg = BOARD_CFG();
+    const disp = S.squad.filter(matchFit).length;
+    const red = (S.finance && S.finance.red) || 0;
+    const st = boardStatus();
+    const objMiss = st === 'risk' || st === 'failed' || b.offTrack > 0;
+    const fireConf = cfg.fireConf != null ? cfg.fireConf : 20;
+    const fireRed = cfg.fireRed || 4;
+    const fireSquad = cfg.fireSquad || 16;
+    const margin = cfg.warnMargin != null ? cfg.warnMargin : 10;
+    const wide = cfg.warnWide != null ? cfg.warnWide : 8;
+    return {
+      disp, red, st, objMiss,
+      tight: {
+        rendimiento: b.confidence < fireConf + margin && objMiss,
+        economico: red >= fireRed - 1,
+        plantilla: disp <= fireSquad + 1,
+      },
+      wide: {
+        rendimiento: b.confidence < fireConf + margin + wide && objMiss,
+        economico: red >= Math.max(1, fireRed - 2),
+        plantilla: disp <= fireSquad + 2,
+      },
+    };
+  }
+  /* Las causas del cese tal cual la spec, en su orden. */
+  function boardCauses() {
+    const b = board(), cfg = BOARD_CFG(), th = boardThreats(), out = [];
+    if (b.confidence < (cfg.fireConf != null ? cfg.fireConf : 20) && th.objMiss) out.push('rendimiento');
+    if (th.red >= (cfg.fireRed || 4)) out.push('economico');
+    if (th.disp < (cfg.fireSquad || 16)) out.push('plantilla');
+    return out;
+  }
+  /* El plazo del ultimátum: base por causa (la regla dura de la plantilla
+     no admite esperas) acortado por la escalera de dificultad del setup —
+     a nivel 10 quedan ~2 semanas; a nivel 1, holgura. */
+  function ultimWeeks(kind) {
+    const cfg = BOARD_CFG();
+    const base = kind === 'plantilla'
+      ? (cfg.ultimSquad != null ? cfg.ultimSquad : 2)
+      : (cfg.ultimWeeks != null ? cfg.ultimWeeks : 4);
+    const d = mgr('difficulty', 5) - 5;
+    return clamp(Math.round(base - d * (cfg.diffUltimStep || 0.4)), 2, 8);
+  }
+  const CESE_WARN_NOTICE = {
+    rendimiento: 'La junta está preocupada: el rumbo deportivo se aleja del objetivo fijado.',
+    economico: 'La junta está preocupada por la cuenta: {n} semanas seguidas en números rojos.',
+    plantilla: 'La junta está preocupada por la plantilla: solo {n} jugadores disponibles.',
+  };
+  const CESE_WARN_FEED = {
+    rendimiento: 'El palco baraja un ultimátum si los resultados no cambian: la confianza está al límite.',
+    economico: 'Si la cuenta sigue en rojo un par de semanas más, la junta pondrá un ultimátum.',
+    plantilla: 'Con tan pocos jugadores disponibles, la junta está a un paso de exigir reacción.',
+  };
+  const CESE_ULT_NOTICE = {
+    rendimiento: 'Ultimátum de la junta: {n} semanas para sacar al equipo del pozo o habrá cambio de banquillo.',
+    economico: 'Ultimátum de la junta: {n} semanas para sacar la cuenta de los números rojos.',
+    plantilla: 'Ultimátum de la junta: {n} semanas para devolver la plantilla al mínimo de jugadores disponibles.',
+  };
+  const CESE_FIRE_NOTICE = {
+    rendimiento: 'Comunicado oficial: la junta ha decidido cesar al mánager — los resultados, lejos del objetivo, no daban para más.',
+    economico: 'Comunicado oficial: la junta ha decidido cesar al mánager — la cuenta no sale y el club no puede seguir así.',
+    plantilla: 'Comunicado oficial: la junta ha decidido cesar al mánager por la pésima gestión de la plantilla, que no cuenta con el número mínimo de jugadores.',
+  };
+  const CESE_FIRE_NEWS = {
+    rendimiento: 'La junta del {team} destituye al mánager: la racha de resultados se alejó demasiado del objetivo.',
+    economico: 'La junta del {team} destituye al mánager: las semanas en números rojos agotaron la paciencia del palco.',
+    plantilla: 'La junta del {team} destituye al mánager: la plantilla se quedó sin el número mínimo de jugadores disponibles.',
+  };
+  /* La destitución: la carrera muere en el club — el save queda para
+     repaso y la temporada ya no avanza; la pantalla de cese ofrece la
+     salida a una carrera nueva. */
+  function boardFire(kind) {
+    const b = board();
+    b.ultimatum = null;
+    b.fired = { kind, ev: S.ev, round: (S.results || []).length };
+    boardNotice(CESE_FIRE_NOTICE[kind]);
+    addNews(CESE_FIRE_NEWS[kind], { team: TEAM[U].name }, 'Club');
+  }
+  const boardFired = () => board().fired || null;
+  /* La máquina del cese, una vez por semana de calendario (jornada de
+     liga y eliminatoria de copa cuentan lo mismo para el palco): con
+     ultimátum vivo solo hay dos salidas — revertir la causa o morir en
+     el plazo; sin él, la zona de aviso deja el comunicado «preocupada»
+     una vez por episodio y el asistente con oficio avisa antes de que
+     caiga el martillo. */
+  function boardCese() {
+    const b = board();
+    if (b.fired) return;
+    const th = boardThreats();
+    const causes = boardCauses();
+    if (b.ultimatum) {
+      const u = b.ultimatum;
+      if (!causes.includes(u.kind)) {
+        b.ultimatum = null;
+        boardNotice('La junta levanta el ultimátum: la situación se ha revertido a tiempo.');
+      } else {
+        u.weeks--;
+        if (u.weeks <= 0) boardFire(u.kind);
+      }
+      return;
+    }
+    if (causes.length) {
+      const kind = causes[0];
+      b.ultimatum = { kind, weeks: ultimWeeks(kind), at: S.ev };
+      boardNotice(CESE_ULT_NOTICE[kind], { n: b.ultimatum.weeks });
+      addNews('La junta del {team} fija un ultimátum al banquillo: {n} semanas para revertir la situación.',
+        { team: TEAM[U].name, n: b.ultimatum.weeks }, 'Club');
+      return;
+    }
+    CESE_KINDS.forEach(kind => {
+      if (th.tight[kind] && !b.sackWarn[kind]) {
+        b.sackWarn[kind] = true;
+        boardNotice(CESE_WARN_NOTICE[kind], { n: kind === 'plantilla' ? th.disp : th.red });
+      } else if (!th.tight[kind]) b.sackWarn[kind] = false;
+    });
+    const band = feedLevel('asistente');
+    if (band === 'top' || band === 'mid') {
+      const zone = band === 'top' ? th.wide : th.tight;
+      CESE_KINDS.forEach(kind => {
+        if (zone[kind]) feed('asistente', CESE_WARN_FEED[kind], {}, 'warn', { open: 'decisiones' }, 'cese:' + kind);
+      });
     }
   }
 
@@ -6587,6 +6739,9 @@ PCF.league = (() => {
   }
 
   function playNext() {
+    /* Carrera muerta (F-12): la junta cesó al mánager — la temporada se
+       congela y la salida es la pantalla de cese / una carrera nueva. */
+    if (S.board && S.board.fired) return null;
     S.ev = nextPlayable(S.ev);
     if (S.ev >= EVENTS.length) return null;
     const e = EVENTS[S.ev];
@@ -7357,6 +7512,7 @@ PCF.league = (() => {
     finance, loanTerms, loanTake, loanPayoff, loanAmortize,
     invTerms, invMake, invCancel, cashForecast,
     board, boardRead, boardStatus, boardIsDerby,
+    boardCauses, boardCese, boardFired,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     econCoef, canStartResearch, startResearch, cancelResearch, adviceScan,
     feed, deskFeed, feedUnread, feedRead, feedLevel,

@@ -832,6 +832,17 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     psicoCushion: 0.5, diffDownStep: 0.06,
     warnBelow: 40, lowBelow: 25, goodAbove: 80,
     rumorBelow: 35, rumorEvery: 4, notices: 8,
+    /* El cese (factory F-12, spec directiva regla 3): las tres causas de
+       PCF5 con su escalonado — comunicado «preocupada» en la zona de
+       aviso (warn*), ultimátum con plazo en semanas al consumarse la
+       causa y destitución si el plazo muere sin revertirla. La regla
+       dura de la plantilla tiene plazo más corto (no se puede convocar
+       sin jugadores). La dificultad acorta los plazos diffUltimStep por
+       nivel sobre 5. La zona amplia (warnWide sobre la de aviso) es el
+       margen de ~2 jornadas que el asistente top lee antes del palco. */
+    fireConf: 20, fireRed: 4, fireSquad: 16,
+    warnMargin: 10, warnWide: 8,
+    ultimWeeks: 4, ultimSquad: 2, diffUltimStep: 0.4,
   };
 
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];

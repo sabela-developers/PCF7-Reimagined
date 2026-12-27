@@ -4386,6 +4386,24 @@ dialog[open]{
 .fin .match__actions { display: flex; justify-content: center; gap: 14px; margin-top: 4px; }
 @media (max-width:900px){ .fin__layout { grid-template-columns: 1fr; } }
 
+/* ── cese del mánager (factory F-12, spec directiva regla 3): la
+   pantalla propia del game over suave — mismo lenguaje navy/oro del
+   cierre de temporada con el acento rojo del palco que despide ── */
+.cese { display: flex; flex-direction: column; gap: 14px; max-width: 760px; margin: 0 auto; }
+.cese__hero {
+  background: linear-gradient(160deg, rgba(239, 68, 68, .16), rgba(var(--th4-rgb) / .06) 65%);
+  border-color: rgba(248, 113, 113, .4);
+}
+.cese__doc {
+  padding: 14px 18px; border-radius: 12px;
+  background: rgba(var(--tb132-rgb) / .55);
+  border: 1px solid rgba(var(--th4-rgb) / .13);
+  border-left: 3px solid rgba(248, 113, 113, .55);
+}
+.cese__texto { margin: 0 0 10px; font: 600 15px/1.5 var(--font-ui); color: rgb(var(--tb77-rgb)); }
+.cese-ult { color: #fca5a5; }
+.cese-ult::before { content: '▲ '; color: #f87171; }
+
 /* ── layout competicion estilo mockup: strip de liga, chips de zona y lateral de copas ── */
 .cls-layout {
   display: grid;

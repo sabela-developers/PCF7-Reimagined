@@ -1,8 +1,72 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-27 (sesión 11, undécima ejecución del ciclo).
+Actualizado: 2026-12-27 (sesión 12, duodécima ejecución del ciclo).
 
 ## Estado
+
+**F-12 POR APROBAR** — cese: avisos escalonados, ultimátum y destitución
+(spec `specs/directiva.md` regla 3; dep. F-09/F-11). Terminado y verde
+en el intento 1/3: `smoke-directiva.mjs` 0 fallos / 0 errores JS (las
+secciones F-11 siguen verdes y la racha mala orgánica ya activó la
+máquina — ultimátum rendimiento en la semana 30 del fixture),
+`npm test` 170/170, build OK. Capturas para tu OK en
+`docs/factory/capturas/f12-cese-{1920,1440}.png` (la pantalla del cese:
+escudo, «Cese del mánager · Tras la jornada 5», comunicado de la junta
+por la racha con la despedida del palco, récord 3º/5 jornadas/12% y las
+dos puertas — nueva carrera o repaso).
+
+- `staffdef.js`: `STAFFDEF.BOARD` gana las claves del cese — fireConf
+  20, fireRed 4, fireSquad 16 (umbrales de la spec), warnMargin 10 y
+  warnWide 8 (zonas justa/amplia del aviso), ultimWeeks 4 / ultimSquad 2
+  y diffUltimStep 0.4 (plazo acortado por la dificultad del setup).
+- `league.js`: `S.board` gana `ultimatum`/`fired`/`sackWarn`
+  (normalización en `board()` — migración cero). `boardThreats()`
+  fotografía disp/red/objMiss y las dos zonas por causa; `boardCauses()`
+  firma las tres causas de la spec: rendimiento (confianza <fireConf con
+  el objetivo incumplido — status risk/failed u offTrack), económico
+  (`S.finance.red` ≥fireRed — el contador de F-09) y plantilla
+  (disponibles `matchFit` <fireSquad: ni lesionados ni sancionados).
+  `boardCese()` corre en `boardWeek` y en `boardCup` — la semana de
+  calendario cuenta igual en liga y copa: sin ultimátum, la zona justa
+  deja el comunicado «preocupada» una vez por episodio (`sackWarn`) y el
+  asistente avisa por banda vía `feed` con sig `cese:<kind>` (top en la
+  zona amplia ≈2 jornadas de margen, mid en la justa, low/vac se enteran
+  por el comunicado); con causa consumada fija `ultimatum {kind, weeks}`
+  (plazo por `ultimWeeks`, clamp 2-8); con ultimátum vivo, revertir la
+  causa lo levanta con comunicado propio y morir el plazo llama a
+  `boardFire` — `b.fired={kind,ev,round}` + comunicado oficial + prensa.
+  `playNext` devuelve null con la carrera muerta (el save queda: game
+  over suave del spec). `boardRead` expone ultimatum/fired/disponibles.
+  Exports nuevos: `boardCauses, boardCese, boardFired`.
+- `app.js`/`styles.css`: `SCREEN_VIEWS.cese` + `SECTIONS.cese` —
+  pantalla propia (no modal) reutilizando `.fin__*`: héroe con escudo,
+  comunicado de la junta con la causa firmada (`.cese__doc`), récord del
+  mánager (posición/jornadas/confianza/objetivo) y botones «Empezar una
+  nueva carrera» (`data-action="to-launcher"`) y «Revisar la
+  clasificación». Auto-apertura una vez por sesión desde `renderAll`
+  (`ceseShown`); `open('partido')` redirige a 'cese' con fired, el resto
+  de accesos siguen abiertos al repaso; `#play-meta` «Cesado» + tip; el
+  chip `#board-chip` muestra «Ultimátum · n semanas»/«Cesado» con
+  `is-urgent`; `juntaHtml` gana la línea `data-boardult` (`.cese-ult`).
+- `i18n.js`: ~35 claves ×7 idiomas (avisos, ultimátum, comunicados de
+  cese por causa, prensa, pantalla completa).
+- `smoke-directiva.mjs`: secciones 11-16 — API del cese; rendimiento e2e
+  por jornadas reales (confianza 12 en cirugía + objetivo fracasado →
+  cese en 5 semanas, comunicado+prensa+playNext bloqueado); escalonado
+  por pulso directo (aviso sin duplicar, feed del asistente en zona
+  amplia, ultimátum económico, levantamiento al revertir, re-apriete);
+  plantilla 14 disponibles → ultimátum de 2 semanas y cese; persistencia
+  del fired; UI (línea de ultimátum en Decisiones, chip urgente,
+  pantalla con ambos botones, play-meta «Cesado»).
+- `captura-factory.mjs`: prep `cese` (jornadas + fired en cirugía →
+  SEGUIR abre la pantalla).
+
+Referencia PCF5 (logdraft/PCF5-log): el despacho del cese en el original
+posteaba el mensaje por causa tras preocupación→urgencia y devolvía al
+menú. Nuestro escalonado «preocupada → ultimátum con plazo → cese» es la
+versión jugable del mismo arco (fidelidad de espíritu, regla de la casa).
+
+## Estado anterior
 
 **F-11 POR APROBAR** — junta: objetivo de temporada + confianza
 visible (spec `specs/directiva.md` reglas 1, 2 y 5 — el cese es F-12
@@ -605,17 +669,17 @@ Spec: `docs/factory/specs/paneles-desk.md`. Intento 1/3, a la primera.
 
 ## Lo siguiente (en orden)
 
-1. **Tú**: revisar INVENTARIO/BACKLOG y responder PREGUNTAS.md
-   (sobre todo: filial, promanager, tarjetas del launcher, partido
-   visual, fotos de estadio, cese, modelo de ventas).
-2. Factory: F-00 (partida de prueba fija) → F-01 (simulador
-   multi-temporada) → F-02..F-04 (paneles de empleados del desk).
+1. **Tú**: aprobar F-12 (capturas adjuntas) — y las que sigan
+   pendientes en BACKLOG (F-03→F-09, F-11 también POR APROBAR).
+2. Factory: **F-13** — ofertas de fin de temporada al mánager
+   (renovación/cambio de club; spec `specs/directiva.md`). Ya tiene su
+   contexto: `boardStatus` done/failed, `board.fired` y la confianza
+   del palco como reputación de cara a las ofertas.
 
 ## Avisos
 
-- Rama de trabajo: `factory` (ya activa; el commit de esta preparación
-  es el primero de la línea).
-- No hay tarea EN CURSO: la próxima ejecución arranca limpia por F-00.
+- Rama de trabajo: `factory` (ya activa).
+- No hay tarea EN CURSO: la próxima ejecución arranca limpia por F-13.
 - ENTRE-TEMPORADAS sigue vetado a rediseño profundo (pendiente de tus 4
   respuestas en docs/ENTRE-TEMPORADAS.md): la pretemporada (F-18) solo
   consume su API existente, no la reabre.
