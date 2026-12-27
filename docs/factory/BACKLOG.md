@@ -18,7 +18,7 @@ Estados: `PENDIENTE` / `EN CURSO` / `HECHO` / `BLOQUEADA` / `POR APROBAR`
 |---|---|---|---|---|
 | ~~F-02~~ | Feed de avisos por rol (`S.deskFeed` + generadores en los puntos donde nacen los hechos) | paneles-desk | — | **HECHO** (2026-12-27): `S.deskFeed` + `feed/deskFeed/feedUnread/feedRead`, ~20 puntos de generación, vacante honesto, `smoke-desk-feed.mjs` verde |
 | F-03 | UI de paneles del desk: franja de aviso, badge, popover, accesos directos, estado en reposo | paneles-desk | F-02 | **POR APROBAR** (2026-12-27, sesión 4) — smoke verde, `npm test` 170/170; capturas en `capturas/f03-paneles-{1920,1440}.png` |
-| F-04 | Paneles: efecto de calidad (antelación/precisión) y panel vacante honesto | paneles-desk | F-03 | Cirugía top vs base verificable; vacante sin inventar datos |
+| F-04 | Paneles: efecto de calidad (antelación/precisión) y panel vacante honesto | paneles-desk | F-03 | **POR APROBAR** (2026-12-27, sesión 5): feedLevel con umbrales STAFFDEF.FEED, priorización de urgentes, antelación médico/financiero, precisión por banda, vacante «Función sin cubrir»+Contratar; smoke verde, capturas `capturas/f04-vacante-{1920,1440}.png` |
 | F-05 | Venta de jugadores: marcar transferible, pestaña Salidas, ofertas entrantes IA | mercado-ventas | — | `smoke-ventas.mjs` p1: marcar→oferta→vender→dinero/noticia |
 | F-06 | Contraofertas y cláusulas de rescisión | mercado-ventas | F-05 | Contra aceptada/retirada; clausulazo sin veto |
 | F-07 | Modal de negociación compartido (rondas, tramo jugador, plazos, % futura venta) | negociacion | F-05 | `smoke-negociacion.mjs`: aceptada/retirada/clausulazo/plazos en ledger |

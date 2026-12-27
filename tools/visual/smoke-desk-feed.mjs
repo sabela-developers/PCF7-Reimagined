@@ -223,6 +223,131 @@ if (lesion.financiero) console.log('  financiero:', lesion.financiero, 'avisos (
 if (lesion.preparador) console.log('  preparador:', lesion.preparador, 'avisos');
 if (lesion.segundo) console.log('  segundo:', lesion.segundo, 'avisos');
 
+/* ---------- 5c. CALIDAD DEL EMPLEADO (F-04) ----------
+   Cirugía top vs base como los smokes de staff: bandas de feedLevel,
+   priorización del urgente (el top no lo entierra), antelación del alta
+   médica (aviso previo solo con médico top), anticipación de la caja
+   justa (solo financiero top) y precisión del parte bajo mínimos
+   (exacta / horquilla / genérica). */
+console.log('=== CALIDAD ===');
+const calidad = await page.evaluate(([src, seed]) => {
+  eval(src);
+  const L = PCF.league, s = L.state, real = Math.random;
+  Math.random = mulberry32(seed);
+  const out = { feedLevel: typeof L.feedLevel };
+  const prep = s.staff2 && s.staff2.preparador;
+  const med = s.staff2 && s.staff2.medico;
+  const fin = s.staff2 && s.staff2.financiero;
+  out.roles = { prep: !!prep, med: !!med, fin: !!fin };
+  const juegaLiga = () => { let n = 0; while (n++ < 10) { if (!L.playNext()) return false; if (s.lastMatch && s.lastMatch.comp === 'liga') return true; } return false; };
+  /* La cirugía de nivel fija attrs+univ y no solo .level: el trainWeek
+     semanal recalcula levelOf() y pisaría el injerto. Con los valores
+     redondos la recomputación cae en la banda pedida (95→10, 60→6, 20→2). */
+  const fijaNivel = (emp, lvl) => {
+    const v = lvl === 10 ? 95 : lvl === 2 ? 20 : 60;
+    Object.values(emp.attrs || {}).forEach(a => { a.v = v; a.pot = Math.max(a.pot, v); });
+    if (emp.univ) { emp.univ.experiencia = v; emp.univ.profesionalidad = v; }
+    emp.level = lvl;
+  };
+  const clona = emp => JSON.parse(JSON.stringify({ attrs: emp.attrs, univ: emp.univ, level: emp.level }));
+  const restaura = (emp, c) => { emp.attrs = c.attrs; emp.univ = c.univ; emp.level = c.level; };
+  try {
+    /* bandas por cirugía de nivel (escala 1-10, umbrales STAFFDEF.FEED) */
+    if (prep) {
+      const copia = clona(prep);
+      fijaNivel(prep, 10); out.bTop = L.feedLevel('preparador');
+      fijaNivel(prep, 6); out.bMid = L.feedLevel('preparador');
+      fijaNivel(prep, 2); out.bLow = L.feedLevel('preparador');
+      restaura(prep, copia);
+    }
+    delete s.staff2.preparador;
+    out.bVac = L.feedLevel('preparador');
+    if (prep) s.staff2.preparador = prep;
+
+    /* priorización: el urgente del profesional top no se entierra */
+    if (prep) {
+      const copia = clona(prep);
+      const sondas = () => L.deskFeed('preparador').filter(a => String(a.key).indexOf('SONDA-PRIO') === 0).map(a => a.key);
+      const limpia = () => { s.deskFeed.preparador = L.deskFeed('preparador').filter(a => String(a.key).indexOf('SONDA-PRIO') !== 0); };
+      fijaNivel(prep, 10);
+      L.feed('preparador', 'SONDA-PRIO urgente', {}, 'urgent', null);
+      L.feed('preparador', 'SONDA-PRIO normal', {}, 'info', null);
+      out.prioTop = sondas()[0];
+      limpia();
+      fijaNivel(prep, 2);
+      L.feed('preparador', 'SONDA-PRIO urgente', {}, 'urgent', null);
+      L.feed('preparador', 'SONDA-PRIO normal', {}, 'info', null);
+      out.prioLow = sondas()[0];
+      limpia();
+      restaura(prep, copia);
+    }
+
+    /* antelación médica: con la baja en 1 semana restante, el médico top
+       ve el alta venir; el base solo la conoce cuando llega */
+    const medCopia = med ? clona(med) : null;
+    const pruebaAlta = (pid, lvl) => {
+      const p = s.squad.find(x => x.id === pid);
+      if (!p || !med) return null;
+      if (s.deskFeed.medico) s.deskFeed.medico = s.deskFeed.medico.filter(a => !(a.act && a.act.arg === p.id && String(a.key).indexOf('alta puede llegar') >= 0));
+      fijaNivel(med, lvl);
+      let vio = false, n = 0;
+      while (n < 14 && !vio) {
+        if (!p.injured) { p.injured = 3; p.injury = { type: 'sobrecarga', total: 3 }; }
+        if (!L.playNext()) break;
+        n++;
+        if (p.injured === 1) vio = true;
+      }
+      const av = L.deskFeed('medico').find(a => a.act && a.act.arg === p.id && String(a.key).indexOf('alta puede llegar') >= 0);
+      return { name: p.name, vio, n, aviso: av ? av.key : null };
+    };
+    out.altaTop = pruebaAlta(s.squad[s.squad.length - 1].id, 10);
+    out.altaLow = pruebaAlta(s.squad[s.squad.length - 2].id, 2);
+    if (med) restaura(med, medCopia);
+
+    /* financiero: caja de apertura 400 — la anticipación es solo del
+       top; la precisión del aviso bajo mínimos varía por banda */
+    if (fin) {
+      const money0 = s.money, copia = clona(fin);
+      const limpiaFin = () => { s.deskFeed.financiero = []; };
+      const keyFin = frag => L.deskFeed('financiero').map(a => a.key).find(k => k.indexOf(frag) >= 0) || null;
+      fijaNivel(fin, 10); limpiaFin(); s.money = 400; juegaLiga();
+      out.justaTop = keyFin('caja va justa');
+      fijaNivel(fin, 2); limpiaFin(); s.money = 400; juegaLiga();
+      out.justaLow = keyFin('caja va justa');
+      const bajoMin = lvl => { fijaNivel(fin, lvl); limpiaFin(); s.money = -5000; juegaLiga(); return keyFin('bajo mínimos'); };
+      out.bajoTop = bajoMin(10);
+      out.bajoMid = bajoMin(6);
+      out.bajoLow = bajoMin(2);
+      s.money = money0; restaura(fin, copia);
+    }
+  } finally { Math.random = real; }
+  return out;
+}, [PRNG_SRC, SEED + 211]);
+console.log('  calidad:', JSON.stringify(calidad));
+check(calidad.feedLevel === 'function', 'feedLevel no exportado');
+check(calidad.roles.prep && calidad.roles.med && calidad.roles.fin, 'la cirugía necesita preparador/médico/financiero en staff2');
+check(calidad.bTop === 'top' && calidad.bMid === 'mid' && calidad.bLow === 'low' && calidad.bVac === 'vac',
+  `bandas de feedLevel incorrectas: ${calidad.bTop}/${calidad.bMid}/${calidad.bLow}/${calidad.bVac}`);
+check(calidad.prioTop === 'SONDA-PRIO urgente', `top: el aviso normal enterró el urgente (${calidad.prioTop})`);
+check(calidad.prioLow === 'SONDA-PRIO normal', `base: el urgente no quedó enterrado por el último aviso (${calidad.prioLow})`);
+if (calidad.altaTop) {
+  check(calidad.altaTop.vio, `médico top: ${calidad.altaTop.name} no cruzó injured=1 en ${calidad.altaTop.n} eventos`);
+  check(!!calidad.altaTop.aviso, `médico top: sin aviso anticipado del alta de ${calidad.altaTop.name}`);
+  check(!calidad.altaTop.aviso || calidad.altaTop.aviso.indexOf('alta puede llegar') >= 0, 'aviso de alta anticipada con clave inesperada');
+} else check(false, 'sin médico para la cirugía de antelación');
+if (calidad.altaLow) {
+  check(!calidad.altaLow.aviso, `médico base generó anticipación del alta de ${calidad.altaLow.name}`);
+}
+check(calidad.justaTop === 'La caja va justa: quedan {n} millones — conviene vigilar los gastos de las próximas semanas.',
+  `financiero top no anticipó la caja justa (${calidad.justaTop})`);
+check(calidad.justaLow === null, `financiero base anticipó la caja justa (${calidad.justaLow})`);
+check(calidad.bajoTop === 'Atención: la caja está bajo mínimos — quedan {n} millones para afrontar los gastos.',
+  `bajo mínimos top sin cifra exacta (${calidad.bajoTop})`);
+check(calidad.bajoMid === 'Atención: la caja está bajo mínimos — quedan entre {a} y {b} millones para afrontar los gastos.',
+  `bajo mínimos medio sin horquilla (${calidad.bajoMid})`);
+check(calidad.bajoLow === 'Atención: la caja está bajo mínimos y los gastos no esperan.',
+  `bajo mínimos bajo no fue genérico (${calidad.bajoLow})`);
+
 /* ---------- 5b. UI DE PANELES (F-03) ----------
    Franja de aviso en la tarjeta, popover con la cola, marcar leídos al
    abrir, acceso directo al ítem exacto y vacante honesto. La simulación
@@ -271,11 +396,17 @@ if (ui0.dirCola) {
   check(popDir.rows === Math.min(8, popDir.cola), `popover director: ${popDir.rows} filas para ${popDir.cola} avisos`);
   check(popDir.unread === 0, 'abrir el panel no marcó leídos (director)');
   check(!popDir.dot, 'el punto de no leído sigue en la tarjeta del director');
-  /* acceso directo: primera oferta de cesión → Decisiones con la oferta exacta */
+  /* acceso directo: primera oferta de cesión → Decisiones con la oferta
+     exacta. OJO ciclo de vida: las ofertas de cesión se retiran al llegar
+     el mercado de invierno (loanInOffers devuelve [] pasada la jornada
+     mitad) — el aviso queda como registro histórico en la cola y el
+     destino honesto pasa a ser la sección, sin fila que destacar. Si la
+     oferta sigue viva, el aterrizaje en su fila es contractual. */
   const ofIdx = await page.evaluate(() => PCF.league.deskFeed('director').findIndex(a => a.act && a.act.open === 'decisiones' && a.act.arg));
   check(ofIdx >= 0, 'sin fila con acceso a Decisiones en el popover del director');
   if (ofIdx >= 0) {
     const offerId = await page.evaluate(i => PCF.league.deskFeed('director')[i].act.arg, ofIdx);
+    const viva = await page.evaluate(id => (PCF.league.loanInOffers() || []).some(o => o.id === id), offerId);
     await page.click(`#feedpop [data-feedi="${ofIdx}"]`);
     await page.waitForSelector('#modal:not([hidden])', { timeout: 8000 });
     const dec = await page.evaluate(id => ({
@@ -284,8 +415,13 @@ if (ui0.dirCola) {
       hl: !!document.querySelector(`#modal-body [data-offer="${id}"].feed-hl`),
       popClosed: !!document.querySelector('#feedpop[hidden]'),
     }), offerId);
-    console.log('  acceso oferta →', JSON.stringify(dec));
-    check(dec.offer, 'el acceso de la oferta no aterrizó en su fila de Decisiones');
+    console.log('  acceso oferta →', JSON.stringify(dec), viva ? '(viva)' : '(retirada al mercado de invierno)');
+    if (viva) {
+      check(dec.offer, 'el acceso de la oferta viva no aterrizó en su fila de Decisiones');
+      check(dec.hl, 'la oferta viva no quedó destacada (feed-hl)');
+    } else {
+      check(dec.title.indexOf('Decisiones') >= 0, 'el acceso de la oferta retirada no abrió Decisiones');
+    }
     check(dec.popClosed, 'el popover quedó abierto tras ejecutar el acceso');
     await page.click('#modal-close');
     await page.waitForSelector('#modal', { state: 'hidden', timeout: 8000 });
@@ -356,8 +492,9 @@ if (ui0.medCola) {
   }
 }
 
-/* vacante honesto: sin puesto no hay franja nueva y el panel muestra
-   el estado real (cita factual), nunca datos fingidos */
+/* vacante honesto: sin puesto no hay franja nueva y el panel dice
+   «Función sin cubrir» con acceso a Contratar (F-04), nunca datos
+   fingidos; los avisos conservados del titular anterior siguen en cola */
 const vacRole = await page.evaluate(() => {
   const L = PCF.league;
   const libre = PCF.DATA.staff.map(e => e.id).find(r => L.deskFeed(r).length === 0);
@@ -378,15 +515,29 @@ check(vac.cola > 0 || !vac.franja, 'el puesto vacante muestra franja de avisos s
 await page.click(`[data-staff="${vacRole}"]`);
 await page.waitForSelector('#feedpop:not([hidden])', { timeout: 5000 });
 const vacPop = await page.evaluate(() => ({
-  rest: (document.querySelector('#feedpop .feedpop__row--rest .feedpop__txt') || {}).textContent || '',
+  hire: (document.querySelector('#feedpop [data-feedhire]') || {}).textContent || '',
   rows: document.querySelectorAll('#feedpop .feedpop__row[data-feedi]').length,
   who: (document.querySelector('#feedpop .feedpop__who') || {}).textContent || '',
 }));
 console.log('  popover vacante:', JSON.stringify(vacPop));
-if (!vac.cola) check(vacPop.rest.length > 4, 'el panel vacante no muestra el estado factual');
-else check(vacPop.rows === Math.min(8, vac.cola), `popover vacante: ${vacPop.rows} filas para ${vac.cola} avisos conservados`);
+check(vacPop.hire.indexOf('Función sin cubrir') >= 0, 'el panel vacante no dice «Función sin cubrir»');
+check(vacPop.hire.indexOf('Contratar') >= 0, 'el panel vacante no ofrece el acceso a Contratar');
+check(vacPop.rows === Math.min(8, vac.cola), `popover vacante: ${vacPop.rows} filas para ${vac.cola} avisos conservados`);
 check(vacPop.who.indexOf('Vacante') >= 0, 'la cabecera del panel vacante no dice Vacante');
+/* el acceso de Contratar abre la bolsa del puesto */
+await page.click('#feedpop [data-feedhire]');
+await page.waitForSelector('#modal:not([hidden])', { timeout: 8000 });
+const bolsa = await page.evaluate(() => ({
+  title: (document.querySelector('#modal-title') || {}).textContent || '',
+  cands: document.querySelectorAll('#modal-body .empcand, #modal-body .empcmp, #modal-body .empg-hire').length,
+}));
+console.log('  bolsa del vacante:', JSON.stringify(bolsa));
+check(bolsa.cands > 0, '«Contratar» del vacante no abrió la bolsa del puesto');
+await page.click('#modal-close');
+await page.waitForSelector('#modal', { state: 'hidden', timeout: 8000 });
 /* el pie sigue llevando a la ficha del puesto */
+await page.click(`[data-staff="${vacRole}"]`);
+await page.waitForSelector('#feedpop:not([hidden])', { timeout: 5000 });
 await page.click('#feedpop [data-feedficha]');
 await page.waitForSelector('#modal:not([hidden])', { timeout: 8000 });
 await page.click('#modal-close');

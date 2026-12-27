@@ -867,6 +867,16 @@ PCF.league = (() => {
      sin cubrir no tiene a nadie que informe — la tarjeta muestra su
      estado real, nunca datos fingidos. */
   const FEED_MAX = 8;
+  /* Banda de calidad del empleado para el feed (F-04): gobierna la
+     antelación, la precisión de las cifras y la priorización de lo
+     urgente. Umbrales en STAFFDEF.FEED (escala 1-10); 'vac' sin empleado
+     — feed() ya no genera para él, la banda la usa la vista. */
+  function feedLevel(role) {
+    const emp = S.staff2 && S.staff2[role];
+    if (!emp) return 'vac';
+    const cfg = (window.STAFFDEF && STAFFDEF.FEED) || { top: 8, low: 4 };
+    return emp.level >= cfg.top ? 'top' : emp.level <= cfg.low ? 'low' : 'mid';
+  }
   function feed(role, key, params, urg, act, sig) {
     if (!S || !role || !key) return;
     if (S.staff2 && !S.staff2[role]) return;
@@ -876,7 +886,14 @@ PCF.league = (() => {
     const a = { ev: S.ev, key, params: params || {}, urg: urg || 'info', unread: true };
     if (act) a.act = act;
     if (sig) a.sig = sig;
-    q.unshift(a);
+    /* Priorización del profesional top (F-04): lo urgente nunca se
+       entierra — un aviso normal entra DESPUÉS del bloque de urgentes al
+       frente; el empleado base deja que lo último tape lo importante. */
+    if (feedLevel(role) === 'top' && a.urg !== 'urgent' && q.some(x => x.urg === 'urgent')) {
+      let i = 0;
+      while (i < q.length && q[i].urg === 'urgent') i++;
+      q.splice(i, 0, a);
+    } else q.unshift(a);
     if (q.length > FEED_MAX) q.length = FEED_MAX;
   }
   function deskFeed(role) {
@@ -3134,6 +3151,13 @@ PCF.league = (() => {
         const key = '{p} recibe el alta médica y vuelve a estar disponible.';
         addNews(key, { p: p.name }, 'Enfermería');
         feed('medico', key, { p: p.name }, 'info', { open: 'lesionados', arg: p.id });
+      } else if (p.injured === 1 && feedLevel('medico') === 'top') {
+        /* Antelación del médico top (F-04): ve el alta una semana antes
+           de que llegue — el aviso aterriza con la baja aún viva, el
+           parte definitivo la semana siguiente. Firma por jugador para
+           que no se repita si la cola ya lo guarda. */
+        feed('medico', 'La evolución de {p} es buena: el alta puede llegar la próxima semana.',
+          { p: p.name }, 'info', { open: 'lesionados', arg: p.id }, 'alta:' + p.id);
       }
     });
     if (primas > 0) ledger('Primas de seguros {tag}', { tag }, -Math.round(primas * 10) / 10);
@@ -4703,10 +4727,14 @@ PCF.league = (() => {
     /* El titular fundido lo firma el preparador (F-02): detección por
        partido con firma por jugador — mientras siga bajo el umbral su
        aviso no se duplica; si rueda fuera de la cola la condición viva lo
-       vuelve a levantar. */
+       vuelve a levantar. La calidad fija el umbral de la alarma (F-04):
+       el preparador top la ve venir a 70 de forma, el mediocre solo la
+       detecta cuando el jugador ya va arrastrándose a 55 — el aviso
+       tardío de la spec como retraso de verdad en la pendiente. */
+    const fundUmbral = { top: 70, mid: 65, low: 55 }[feedLevel('preparador')] || 65;
     S.xi.forEach(id => {
       const p = player(id);
-      if (p && p.form < 65) {
+      if (p && p.form < fundUmbral) {
         feed('preparador', '{p} está fundido: forma al {n}%. Conviene rotarle o revisar su carga.',
           { p: p.name, n: p.form }, 'warn', { open: 'entrenamiento' }, 'fund:' + p.id);
       }
@@ -4742,7 +4770,16 @@ PCF.league = (() => {
           const key = p.injured === 1 ? '{p} se retira lesionado: estará 1 semana de baja.' : '{p} se retira lesionado: estará {n} semanas de baja.';
           const params = { p: p.name, n: p.injured };
           addNews(key, params, 'Enfermería');
-          feed('medico', key, params, p.injured >= 3 ? 'urgent' : 'warn', { open: 'lesionados', arg: p.id });
+          /* Precisión del parte según la calidad del médico (F-04): el
+             top da la cifra exacta del diagnóstico, el medio un rango
+             honrado alrededor y el malo un parte sin cifras — el parte
+             oficial del club (addNews) siempre dice la verdad. */
+          const band = feedLevel('medico');
+          const fkey = band === 'low' ? '{p} se retira lesionado: el parte no concreta aún las semanas de baja.'
+            : band === 'mid' ? '{p} se retira lesionado: el parte habla de {a}-{b} semanas de baja.'
+            : key;
+          const fparams = band === 'mid' ? { p: p.name, a: p.injured, b: p.injured + 1 } : params;
+          feed('medico', fkey, fparams, p.injured >= 3 ? 'urgent' : 'warn', { open: 'lesionados', arg: p.id });
         }
       }
     }
@@ -5043,6 +5080,15 @@ PCF.league = (() => {
   }
 
   function playLiga(e) {
+    /* Antelación del financiero top (F-04): lee la caja DE APERTURA de la
+       semana — avisa antes de que el gasto de la jornada cruce la línea
+       roja, no después. Firma viva mientras la condición dure; el empleado
+       medio solo la ve cuando ya está bajo mínimos y el malo ni eso con
+       precisión. */
+    if (S.money >= 300 && S.money < 450 && feedLevel('financiero') === 'top') {
+      feed('financiero', 'La caja va justa: quedan {n} millones — conviene vigilar los gastos de las próximas semanas.',
+        { n: moneyMillions(S.money) }, 'warn', { open: 'caja' }, 'caja-justa');
+    }
     trainWeek();
     const tag = { key: 'J{n}', params: { n: e.round + 1 } };
     injuriesWeek(tag);
@@ -5067,14 +5113,34 @@ PCF.league = (() => {
     ledger('Ingresos comerciales {tag}', { tag }, commercialRound());
     ledger('Nóminas {tag}', { tag }, -weeklyWages());
     /* La semana en números la firma el financiero (F-02): balance
-       negativo y caja bajo mínimos, con acceso directo a la Caja. */
+       negativo y caja bajo mínimos, con acceso directo a la Caja.
+       La calidad gobierna la precisión (F-04): el top da la cifra
+       exacta, el medio un rango honrado, el malo un aviso sin cifras. */
+    const finBand = feedLevel('financiero');
     if (D.tvIncome + commercialRound() - weeklyWages() < 0) {
-      feed('financiero', 'La jornada cierra en negativo: {n} millones menos en caja.',
-        { n: moneyMillions(weeklyWages() - D.tvIncome - commercialRound()) }, 'warn', { open: 'caja' });
+      const def = weeklyWages() - D.tvIncome - commercialRound();
+      if (finBand === 'low') {
+        feed('financiero', 'La jornada cierra en negativo y la caja se resiente.', {}, 'warn', { open: 'caja' });
+      } else if (finBand === 'mid') {
+        const a = Math.floor(def / 10) * 10;
+        feed('financiero', 'La jornada cierra en negativo: entre {a} y {b} millones menos en caja.',
+          { a: moneyMillions(a), b: moneyMillions(a + 10) }, 'warn', { open: 'caja' });
+      } else {
+        feed('financiero', 'La jornada cierra en negativo: {n} millones menos en caja.',
+          { n: moneyMillions(def) }, 'warn', { open: 'caja' });
+      }
     }
     if (S.money < 300) {
-      feed('financiero', 'Atención: la caja está bajo mínimos — quedan {n} millones para afrontar los gastos.',
-        { n: moneyMillions(S.money) }, 'urgent', { open: 'caja' });
+      if (finBand === 'low') {
+        feed('financiero', 'Atención: la caja está bajo mínimos y los gastos no esperan.', {}, 'urgent', { open: 'caja' });
+      } else if (finBand === 'mid') {
+        const a = Math.floor(S.money / 50) * 50;
+        feed('financiero', 'Atención: la caja está bajo mínimos — quedan entre {a} y {b} millones para afrontar los gastos.',
+          { a: moneyMillions(a), b: moneyMillions(a + 50) }, 'urgent', { open: 'caja' });
+      } else {
+        feed('financiero', 'Atención: la caja está bajo mínimos — quedan {n} millones para afrontar los gastos.',
+          { n: moneyMillions(S.money) }, 'urgent', { open: 'caja' });
+      }
     }
     if (e.round >= 2) {
       const lead = standings()[0];
@@ -5885,7 +5951,7 @@ PCF.league = (() => {
     loanOptOffers, loanOptExercise,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     econCoef, canStartResearch, startResearch, cancelResearch, adviceScan,
-    feed, deskFeed, feedUnread, feedRead,
+    feed, deskFeed, feedUnread, feedRead, feedLevel,
     visibleTransfers, scoutMed, scoutSpread, transferPrice, rivalScout, rivalSpread,
     potReadEntry, potReadYouth,
     youthPool,

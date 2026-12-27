@@ -390,6 +390,10 @@
       $('.bottom').appendChild(p);
       p.addEventListener('click', ev => {
         if (ev.target.closest('[data-feedx]')) { Sound.click(); closeFeedPop(); return; }
+        if (ev.target.closest('[data-feedhire]')) {
+          const role = feedPopRole;
+          Sound.click(); closeFeedPop(); open('contratar', role); return;
+        }
         if (ev.target.closest('[data-feedficha]')) {
           const role = feedPopRole;
           Sound.click(); closeFeedPop(); open('staff', role); return;
@@ -459,13 +463,18 @@
         <span class="feedpop__who">${esc(t(e.role))} · <b>${esc(person.name)}</b></span>
         <button type="button" class="feedpop__x" data-feedx aria-label="${esc(t('Cerrar'))}">✕</button>
       </div>
-      <div class="feedpop__list">${q.length ? q.map((a, i) => `
+      <div class="feedpop__list">${person.vacant ? `
+        <button type="button" class="feedpop__row urg-warn feedpop__row--hire" data-feedhire>
+          ${G.icon('i3-staff', 'feedpop__ic', PCF.icons3d.viewBox('i3-staff'))}
+          <span class="feedpop__txt">${esc(t('Función sin cubrir: nadie vigila este frente del club.'))}</span>
+          <span class="feedpop__go">${esc(t('Contratar'))} ›</span>
+        </button>` : ''}${q.length ? q.map((a, i) => `
         <button type="button" class="feedpop__row urg-${a.urg}${a.unread ? ' is-unread' : ''}" data-feedi="${i}"${a.act ? '' : ' disabled'}>
           ${feedIcon(a)}
           <span class="feedpop__txt">${esc(t(a.key, a.params))}</span>
           ${a.act ? `<span class="feedpop__go">${esc(feedDest(a))} ›</span>` : ''}
         </button>`).join('')
-        : `<div class="feedpop__row feedpop__row--rest"><span class="feedpop__txt">${esc(r.quote)}</span></div>`}
+        : person.vacant ? '' : `<div class="feedpop__row feedpop__row--rest"><span class="feedpop__txt">${esc(r.quote)}</span></div>`}
       </div>
       <div class="feedpop__foot"><button type="button" class="feedpop__ficha" data-feedficha>${t('Ficha')} · ${esc(person.name)} ›</button></div>`;
     /* anclaje: .bottom es el contenedor posicionado; el strip está escalado

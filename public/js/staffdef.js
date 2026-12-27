@@ -712,7 +712,15 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
   /* Los 9 roles que el juego usa como estructura base del club (los de
      data.js). Es dato de catálogo desde F1 del árbol de aprendizajes: lo
      consultan la generación de compat de stafftree.js y el motor staff.js. */
+  /* Umbrales de calidad del feed de avisos del desk (factory F-04, spec
+     paneles-desk «Calidad del empleado → qué avisa»): el «~nivel ≥75» de la
+     spec en la escala 0-100 equivale a nivel 8 de la escala 1-10 actual.
+     top = antelación + cifra exacta + urgente siempre al frente;
+     mid = aviso a tiempo, sin antelación, cifra con horquilla;
+     low = aviso tardío (umbral más profundo) o genérico (sin cifra). */
+  const FEED = { top: 8, low: 4 };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED };
 })();

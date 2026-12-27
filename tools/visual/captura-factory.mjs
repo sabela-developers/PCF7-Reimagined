@@ -5,7 +5,9 @@
    Uso: node tools/visual/captura-factory.mjs <slug> [url] [prep]
    slug: etiqueta del archivo (f03-paneles → f03-paneles-1920.png).
    prep: 'feed' = 5 jornadas sembradas + popover del médico abierto
-         (la captura de F-03: franjas + popover con accesos). */
+         (la captura de F-03: franjas + popover con accesos).
+         'vacante' = segundo entrenador borrado en staff2 + popover
+         abierto (la captura de F-04: «Función sin cubrir» + Contratar). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -39,6 +41,21 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     const rol = await page.evaluate(() =>
       PCF.league.deskFeed('medico').length ? 'medico' : 'director');
     await page.click(`[data-staff="${rol}"]`);
+    await page.waitForSelector('#feedpop:not([hidden])', { timeout: 5000 });
+    await page.waitForTimeout(400);
+  }
+
+  if (prep === 'vacante') {
+    /* puesto sin cubrir por cirugía y re-render del strip */
+    await page.evaluate(() => { delete PCF.league.state.staff2.segundo; });
+    await page.click('[data-open="empleados"]');
+    await page.waitForSelector('#screen:not([hidden])', { timeout: 10000 });
+    const back = page.locator('.scr__foot .scr__back:visible');
+    if (await back.count()) await back.first().click();
+    else await page.keyboard.press('Escape');
+    await page.waitForSelector('#screen', { state: 'hidden', timeout: 10000 });
+    await page.waitForTimeout(300);
+    await page.click('[data-staff="segundo"]');
     await page.waitForSelector('#feedpop:not([hidden])', { timeout: 5000 });
     await page.waitForTimeout(400);
   }

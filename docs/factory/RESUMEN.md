@@ -1,5 +1,46 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-27 — F-04 calidad del empleado en el feed (sesión 5)
+
+**Hecho**: el nivel del profesional ya manda en lo que su panel cuenta
+(spec «Calidad del empleado → qué avisa»). `feedLevel(role)` bandea
+top/mid/low/vac con umbrales configurables en `STAFFDEF.FEED`
+({top:8, low:4}, escala 1-10). Efectos reales: priorización — el aviso
+no-urgente del top entra tras el bloque de urgentes (lo importante
+nunca se entierra; el base deja que lo último lo tape); antelación —
+el médico top ve el alta una semana antes («el alta puede llegar la
+próxima semana», sig por jugador) y el financiero top lee la caja de
+APERTURA de la semana («la caja va justa» 300-450, sig vivo); el
+preparador deja el umbral de fundido en 70/65/55 por banda (el aviso
+tardío del bajo es retraso de verdad en la pendiente de forma);
+precisión — el parte de lesión y los avisos de caja/jornada negativa
+van exactos (top), con horquilla honrada (medio) o sin cifras
+(bajo/genérico). El popover del puesto vacante dice «Función sin
+cubrir: nadie vigila este frente del club.» con acceso directo
+«Contratar ›» a la bolsa del puesto — los avisos heredados del
+titular anterior se conservan.
+
+**Verificado**: `smoke-desk-feed.mjs` verde a la 2.ª corrida — la 1.ª
+cayó por ciclo de vida honesto, no por bug: las ofertas de cesión se
+retiran al mercado de invierno (`loanInOffers` → [] en jornada ≥19) y
+el acceso probado quedó apuntando a una oferta histórica; el harness
+ahora distingue oferta viva (deep-link + feed-hl contractual) de
+retirada (abre la sección). La cirugía top vs base fija attrs+univ, no
+`.level` — `STAFF.trainWeek` recalcula `levelOf` cada jornada.
+Sección «CALIDAD»: bandas, priorización SONDA-PRIO, alta anticipada
+(2 jugadores, top sí / base no), caja justa (top sí / base no) y las
+3 variantes de precisión bajo mínimos. `npm test` 170/170, build ok,
+9 claves i18n ×7 idiomas. Bonus real: el médico del fixture resulta
+ser banda baja — sus partes en vivo ya salen sin cifras.
+
+**Capturas**: `docs/factory/capturas/f04-vacante-{1920,1440}.png` —
+popover del segundo entrenador vacante con «Función sin cubrir» y el
+acceso a Contratar (nuevo prep `vacante` en captura-factory.mjs).
+
+**Espera respuesta del usuario**: aprobación visual de F-03 y de la
+captura de F-04; `PREGUNTAS.md` sigue abierto. Lo siguiente es F-05
+(venta de jugadores — spec mercado-ventas).
+
 ## 2026-12-27 — F-03 paneles del desk (sesión 4)
 
 **Hecho**: las tarjetas de empleados del desk informan. Franja superior

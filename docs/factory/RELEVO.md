@@ -1,8 +1,50 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-27 (sesión 4, cuarta ejecución del ciclo).
+Actualizado: 2026-12-27 (sesión 5, quinta ejecución del ciclo).
 
 ## Estado
+
+**F-04 POR APROBAR** — efecto de calidad de empleados
+(antelación/precisión/priorización) y panel vacante honesto. Spec:
+`docs/factory/specs/paneles-desk.md` (§«Calidad del empleado → qué
+avisa»). Capturas para tu OK en `docs/factory/capturas/
+f04-vacante-{1920,1440}.png`. Intento 2/3, verde.
+
+- `staffdef.js`: `STAFFDEF.FEED = {top:8, low:4}` — umbrales
+  configurables (nivel 1-10; el «~≥75» de la spec ≈ 8).
+- `league.js`: `feedLevel(role)` exportado ('top'|'mid'|'low'|'vac').
+  En `feed()`, el aviso no-urgente del top entra TRAS el bloque de
+  urgentes — lo importante nunca se entierra; el base deja que lo
+  último lo tape. Preparador fundido con umbral por banda (70/65/55:
+  el aviso tardío del bajo es retraso de verdad en la pendiente de
+  forma). Médico: con `injured===1` y banda top genera «La evolución
+  de {p} es buena: el alta puede llegar la próxima semana» (sig
+  'alta:', acceso a la clínica); el parte de lesión va exacto (top),
+  con horquilla n-n+1 (medio) o sin cifras (bajo). Financiero: al
+  inicio de playLiga lee la caja DE APERTURA — «caja va justa»
+  300-450 solo con banda top (sig 'caja-justa'); bajo mínimos y
+  jornada negativa con precisión por banda (exacta/horquilla/
+  genérica).
+- `app.js`: popover vacante = fila «Función sin cubrir: nadie vigila
+  este frente del club.» + «Contratar ›» (`data-feedhire` →
+  `open('contratar', role)`); los avisos heredados del titular
+  anterior se conservan en la cola.
+- i18n: 9 claves nuevas ×7 idiomas.
+- Harness `smoke-desk-feed.mjs` sección «CALIDAD»: bandas por
+  cirugía, priorización SONDA-PRIO, alta anticipada (2 jugadores),
+  caja justa top/base, precisión bajo mínimos ×3 bandas; vacante
+  extendido con el acceso a la bolsa. OJO: la cirugía fija attrs+univ,
+  no `.level` — `STAFF.trainWeek` recalcula `levelOf` cada jornada y
+  pisaría el injerto. OJO2: la 1.ª corrida cayó porque las ofertas de
+  cesión se retiran al mercado de invierno (jornada ≥19) — el aviso
+  queda histórico y el acceso abre la sección; el harness distingue
+  oferta viva (deep-link contractual) de retirada.
+- `npm test` 170/170, build ok. Bonus medido: el médico del fixture es
+  banda baja — sus partes en vivo ya salen sin cifras.
+- **Siguiente: F-05** — venta de jugadores (spec mercado-ventas):
+  marcar transferible, pestaña Salidas, ofertas entrantes IA.
+
+## Estado anterior
 
 **F-03 POR APROBAR** — UI de paneles del desk (franja de aviso, badge,
 popover, accesos directos, estado en reposo). Spec:
