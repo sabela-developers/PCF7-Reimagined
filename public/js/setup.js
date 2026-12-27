@@ -19,7 +19,7 @@ PCF.mgr = (() => {
     { id: 'staffHired', label: 'Empleados contratados al inicio', desc: 'Empiezas con el cuerpo técnico completo en lugar de contratarlo tú.' },
     { id: 'betweenSeasons', label: 'Manager entre temporadas', desc: 'Gestiona el verano: pretemporada, renovaciones y mercado entre una liga y la siguiente.' },
     { id: 'reserves', label: 'Control del filial', desc: 'Dirige también al equipo filial y sube a sus mejores jugadores.' },
-    { id: 'awards', label: 'Premios del mes', desc: 'Cada mes se eligen el mejor jugador y el mejor entrenador de la Liga.' },
+    { id: 'awards', label: 'Premios del mes', live: true, desc: 'Cada mes se eligen el mejor jugador y el mejor entrenador de la Liga.' },
     { id: 'champion', label: 'Pantallas de campeón', desc: 'Celebración especial al ganar un título.' },
     { id: 'euros', label: 'Cantidades en euros', desc: 'Muestra el dinero en euros en lugar de pesetas.' },
     { id: 'staffAnim', label: 'Empleados animados', live: true, desc: 'El cuerpo técnico del despacho se mueve y te habla con bocadillos.' },

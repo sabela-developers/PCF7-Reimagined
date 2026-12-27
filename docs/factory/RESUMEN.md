@@ -1,5 +1,68 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-15 premios del mes y del año + historial (sesión 15)
+
+**Hecho**: la spec `premios-ceremonias.md` sin la escena de campeón
+(esa es F-16). `S.awards = {monthly, acc, accMgr, yearly}` se siembra
+en newState y se normaliza con migración cero. `awardLigaWeek` corre
+en `playLiga`: el acumulador de jugadores se alimenta de los hechos
+reales (goles de `pstats`, victorias del club y notas de prensa de
+`recordMatchStats`) y el de mánagers de los puntos del calendario;
+cada 4 jornadas (`AWARDS.monthLen`) publica en el diario (cat
+'Premios') el jugador del mes y el mánager del mes — el número de mes
+se deriva de la jornada, así apagar la opción a mitad de temporada no
+descuadra la numeración. Una jornada antes del cierre el asistente de
+banda media/alta anticipa al líder por el feed (sig `premio:<n>`, clic
+→ Clasificación). En la última jornada `awardYearly` firma el jugador
+del año, el mánager del año (ppg + superar la expectativa por fuerza
+de plantilla) y el XI ideal 1-4-4-2 con el portero del Zamora; los
+entrenadores salen del pack (`TEAM.coach`, `D.userManager` el del
+usuario). Historial: `snap.awardsWon` viaja en `next-season` y
+`closeSeason` lo vuelca al `palmares` de la carrera como
+`{comp:'award', name, n}` (nombres como claves de interfaz que `tData`
+traduce al pintar); la ficha del jugador gana `.ficha__premios` con
+chips dorados `.tag--award`. UI: bloque «Premios» con el historial
+del mes en `trofeosLiga` y la ceremonia del año (`.fin__sec--premios`)
+en la pantalla de fin de temporada. La opción `awards` del setup pasa
+a `live` y apaga todo el circuito.
+
+**Verificado**: intento 1/3. `smoke-premios.mjs` verde 0 fallos /
+0 errores JS — mes 1 coherente (Litmanen, 5 goles/4 victorias en el
+tramo, ≤ su Pichichi real; Serra Ferrer con 12 pts reales en la
+ventana); asistente baja en silencio y media anticipando en la
+penúltima jornada; opción OFF sin publicar nada y numeración intacta
+al reencender (mes 3 tras el tramo saltado); año completo
+(Ognjenović jugador del año con 14 goles, XI 1-4-4-2, del Bosque
+mánager); ficha del ganador con su línea; palmarés de carrera con
+comp 'award'; UI real en clasificación y en el fin; persistencia
+byte-equal tras save/load (9 meses + yearly). `npm test` 170/170.
+
+**Capturas**: `capturas/f15-premios-{1920,1440}.png` — la pantalla
+«Fin de la temporada 2000/2001» del Málaga CF: Real Madrid campeón
+con 96 pts y la sección «Premios del año» con Morientes (jugador),
+Vicente del Bosque (mánager) y el XI ideal con etiquetas por posición
+(Casillas; Naybet, Soler, Cristóvão, Enrique Romero; Rufete, Zenden,
+Makélélé, Celades; Morientes, Raúl).
+
+**Espera aprobación del usuario** (capturas adjuntas). **Siguiente:
+F-16** — escena de campeón + palmarés de carrera (spec
+`premios-ceremonias.md` regla 3; dep. F-15 ya cerrada).
+
+## 2026-12-28 — F-14 estadio: obras, merma de aforo y césped (sesión 14)
+
+Entrada añadida a posteriori — la sesión 14 cerró F-14 sin escribirla
+aquí (commit e9f3747). Resumen corto desde RELEVO: `S.stadium` con
+obras con duración real (horquilla honesta en la ficha, tirada al
+adjudicar), merma −10% del aforo vendible durante la obra, tope 1
+obra simultánea (2 con instalaciones top), cuotas a plazos del
+financiero (mid/top, coste ≥40 M, 8 semanas), césped con desgaste por
+partido en casa (+2 con la lluvia del pack), renovación y efecto en
+simulación/lesiones solo en casa; FX huérfanos `estadio_mejor` y
+`mantenimiento_barato` cableados a sus capGroups; aforo real del pack
+(`stadiumReal`) para la tarjeta. Verificado intento 1/3:
+`smoke-estadio.mjs` 0 fallos, `npm test` 170/170, capturas
+`capturas/f14-estadio-{1920,1440}.png`.
+
 ## 2026-12-27 — F-13 el futuro del mánager (sesión 13)
 
 **Hecho**: regla 4 de la spec `directiva.md` — el mercado de banquillos

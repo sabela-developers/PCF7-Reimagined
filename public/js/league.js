@@ -430,6 +430,13 @@ PCF.league = (() => {
          le toca contar, apuntada donde nace cada hecho. La consume la
          tarjeta del desk con su acceso directo. */
       deskFeed: {},
+      /* Premios del mes y del año (factory F-15): acc acumula el tramo en
+         curso (goles del Pichichi real y notas de prensa del usuario —
+         los mismos hechos, sin sorteo paralelo), monthly guarda los
+         publicados y yearly el palmarés del cierre. Estado de verdad: el
+         ganador no es derivable una vez publicado. La opción `awards`
+         gobierna la publicación, no la memoria. */
+      awards: { monthly: [], acc: {}, yearly: null },
       /* La junta del club (factory F-11): objetivo de temporada y
          confianza del palco — se resiembra justo tras el literal porque
          lee S.career para la memoria del verano. */
@@ -5280,6 +5287,17 @@ PCF.league = (() => {
       if (!rg.best || r.press >= rg.best.n) rg.best = { e: eventIndex, n: r.press };
       if (!rg.worst || r.press <= rg.worst.n) rg.worst = { e: eventIndex, n: r.press };
     });
+    /* La nota de liga alimenta también el tramo del premio del mes
+       (F-15): es el componente de prensa del jugador del mes — solo los
+       partidos de Liga cuentan, las copas no puntúan el galardón. */
+    if (info.comp === 'liga') {
+      rows.forEach((r, id) => {
+        const pl = player(id);
+        if (!pl) return;
+        const a = awardAcc(U, pl.short, pl.pos);
+        a.pn++; a.ps += r.press;
+      });
+    }
     /* La crónica de la redacción solo sale en los extremos: elogios de 9 en
        adelante o suspenso de 3 o menos, una sola noticia por partido. */
     {
@@ -6291,6 +6309,7 @@ PCF.league = (() => {
     const k = teamId + '|' + p.s;
     const st = S.pstats[k] || (S.pstats[k] = { team: teamId, name: p.s, pos: p.pos, g: 0 });
     st.g++;
+    awardAcc(teamId, p.s, p.pos).g++;
   }
 
   function attributeGoals(teamId, n) {
@@ -6353,6 +6372,242 @@ PCF.league = (() => {
   }
 
   const positionOf = id => standings().findIndex(r => r.team.id === id) + 1;
+
+  /* ---------- premios del mes y del año (factory F-15, spec
+     premios-ceremonias) ----------
+     El cómputo vive de los mismos hechos que el resto del motor: los
+     goles son los del Pichichi real (noteGoal), las notas las que la
+     prensa publicó en recordMatchStats y los puntos los de la tabla —
+     nada se sortea para el galardón. La opción `awards` del setup
+     gobierna la publicación, no la memoria: el acumulador corre igual
+     por si el usuario la enciende a mitad de temporada. Los pesos viven
+     en STAFFDEF.AWARDS — configurables como toda la línea de staff. */
+  const AWCFG = () => (window.STAFFDEF && STAFFDEF.AWARDS) || {
+    monthLen: 4, gW: 3, wW: 1, pressW: 0.5, mgrOverW: 1,
+    expTop: 2.4, expBot: 0.7, yearGW: 2, yearPosW: 0.5, pressAvgW: 0.9, medW: 0.1
+  };
+  const awardsOn = () => !!mgr('awards', true);
+  function awards() {
+    if (!S.awards || typeof S.awards !== 'object') S.awards = { monthly: [], acc: {}, yearly: null };
+    if (!Array.isArray(S.awards.monthly)) S.awards.monthly = [];
+    if (!S.awards.acc || typeof S.awards.acc !== 'object') S.awards.acc = {};
+    if (typeof S.awards.yearly === 'undefined') S.awards.yearly = null;
+    return S.awards;
+  }
+  function awardAcc(teamId, name, pos) {
+    const k = teamId + '|' + name;
+    const a = awards().acc;
+    return a[k] || (a[k] = { team: teamId, name, pos: pos || 'MED', g: 0, pn: 0, ps: 0 });
+  }
+  /* Puntos y victorias de un equipo en la ventana de jornadas [r0, r1]
+     (índices de S.results — solo Liga: las copas no puntúan). */
+  function awardWindowPts(teamId, r0, r1) {
+    let pj = 0, pts = 0, pg = 0;
+    for (let r = Math.max(0, r0); r <= r1 && r < S.results.length; r++) {
+      (S.results[r] || []).forEach(m => {
+        if (m.h !== teamId && m.a !== teamId) return;
+        pj++;
+        const gf = m.h === teamId ? m.hg : m.ag, gc = m.h === teamId ? m.ag : m.hg;
+        if (gf > gc) { pts += 3; pg++; } else if (gf === gc) pts++;
+      });
+    }
+    return { pj, pts, pg };
+  }
+  /* Expectativa de puntos por partido según la fuerza de la plantilla:
+     el favorito debe ganar casi todo, el colista casi nada — el premio
+     premia también al banquillo que sobrerinde (regla 1 de la spec). */
+  function awardExpPpg(teamId) {
+    const cfg = AWCFG();
+    const ord = [...D.teams].sort((a, b) => (b.strength || 0) - (a.strength || 0));
+    const n = ord.length;
+    const rank = Math.max(0, ord.findIndex(t => t.id === teamId));
+    return cfg.expTop - rank / Math.max(1, n - 1) * (cfg.expTop - cfg.expBot);
+  }
+  const awardMed = (teamId, name) => {
+    const roster = rosterFor(teamId) || [];
+    const p = roster.find(q => q.s === name);
+    return p ? p.med : 60;
+  };
+  /* Clasificación del tramo: cada entrada del acumulador con sus
+     victorias de equipo y su nota media de prensa (solo el usuario la
+     tiene — el componente vale 0 para los rivales). */
+  function awardRace(r0, r1) {
+    const cfg = AWCFG();
+    return Object.values(awards().acc).map(a => {
+      const w = awardWindowPts(a.team, r0, r1);
+      return { ...a, w: w.pg, score: a.g * cfg.gW + w.pg * cfg.wW + (a.pn ? (a.ps / a.pn) * cfg.pressW : 0) };
+    }).filter(x => x.score > 0)
+      .sort((a, b) => b.score - a.score || awardMed(b.team, b.name) - awardMed(a.team, a.name) || a.name.localeCompare(b.name));
+  }
+  function awardManagerRace(r0, r1) {
+    const cfg = AWCFG();
+    return D.teams.map(t => {
+      const w = awardWindowPts(t.id, r0, r1);
+      const ppg = w.pj ? w.pts / w.pj : 0;
+      const over = Math.max(0, ppg - awardExpPpg(t.id));
+      return { id: t.id, pj: w.pj, pts: w.pts, ppg, score: ppg + over * cfg.mgrOverW };
+    }).filter(x => x.pj > 0)
+      .sort((a, b) => b.score - a.score || b.ppg - a.ppg || a.id.localeCompare(b.id));
+  }
+  /* Quién firma el banquillo: el usuario pone su nombre; los rivales el
+     entrenador real del pack; sin dato, el banquillo anónimo. */
+  const awardManagerName = id => id === U
+    ? (D.userManager || 'el mánager')
+    : ((TEAM[id] && TEAM[id].coach) || 'el banquillo');
+  /* El tick de liga: corre al cerrarse cada jornada, cuando el partido
+     del usuario ya anotó sus goles y sus notas (playNext). Una jornada
+     antes del cierre del tramo el asistente medio→alto anticipa al
+     líder en su panel (tabla «rol, nivel, efecto» de la spec: la
+     única superficie de staff del sistema). */
+  function awardLigaWeek(e) {
+    if (!awardsOn()) return;
+    const cfg = AWCFG();
+    const aw = awards();
+    const lastLiga = e.round === ROUNDS - 1;
+    /* El mes se deriva de la jornada, no del contador de publicados:
+       un tramo saltado (opción apagada) no descuadra la numeración. */
+    const month = Math.floor(e.round / cfg.monthLen) + 1;
+    const r0 = (month - 1) * cfg.monthLen;
+    const cierra = ((e.round + 1) % cfg.monthLen) === 0 || lastLiga;
+    if (!cierra) {
+      const restan = cfg.monthLen - ((e.round + 1) % cfg.monthLen);
+      if (restan === 1 && feedLevel('asistente') !== 'vac' && feedLevel('asistente') !== 'low') {
+        const lid = awardRace(r0, e.round)[0];
+        if (lid && lid.team === U) {
+          feed('asistente', 'El premio del mes está al caer: {p} lleva la mejor puntuación del tramo.',
+            { p: lid.name }, 'info', { open: 'clasificacion' }, 'premio:' + month);
+        } else if (lid) {
+          feed('asistente', 'El premio del mes está al caer: {p} ({team}) lleva la mejor puntuación del tramo.',
+            { p: lid.name, team: TEAM[lid.team] ? TEAM[lid.team].name : '' }, 'info', { open: 'clasificacion' }, 'premio:' + month);
+        }
+      }
+      return;
+    }
+    const race = awardRace(r0, e.round);
+    const win = race[0] || null;
+    const mgrRace = awardManagerRace(r0, e.round);
+    const mw = mgrRace[0] || null;
+    aw.monthly.push({
+      month, j0: r0 + 1, j1: e.round + 1,
+      playerKey: win ? win.team + '|' + win.name : '',
+      playerName: win ? win.name : '',
+      playerTeam: win ? win.team : '',
+      playerG: win ? win.g : 0, playerW: win ? win.w : 0,
+      managerClub: mw ? mw.id : '',
+      managerName: mw ? awardManagerName(mw.id) : ''
+    });
+    if (win) {
+      const tm = TEAM[win.team];
+      addNews('Jugador del mes {m}: {p} ({team}) — {g} goles y {w} victorias en el tramo.',
+        { m: month, p: win.name, team: tm ? tm.name : win.team, g: win.g, w: win.w }, 'Premios');
+    }
+    if (mw) {
+      const tm = TEAM[mw.id];
+      addNews('Mánager del mes {m}: {m2} ({team}).',
+        { m: month, m2: awardManagerName(mw.id), team: tm ? tm.name : mw.id }, 'Premios');
+    }
+    aw.acc = {};
+    if (lastLiga) awardYear();
+  }
+  /* El palmarés anual al cierre de la liga (regla 2): jugador del año,
+     XI ideal y mánager del año. Se computa en la última jornada y — por
+     saves que cruzaron el cierre antes de la feature — de forma perezosa
+     en awardsYearly(). Idempotente: una vez escrito no se rehace. */
+  function awardYear() {
+    const aw = awards();
+    if (aw.yearly) return aw.yearly;
+    const cfg = AWCFG();
+    const st = standings();
+    const N = st.length;
+    const posOf = id => st.findIndex(r => r.team.id === id) + 1;
+    /* Candidatos: el índice ligero de la liga entera más la plantilla
+       del usuario — esta última con su lectura real de prensa en vez
+       del proxy de media del rival (la misma honestidad del mes). */
+    const cand = [];
+    D.teams.forEach(t => {
+      if (t.id === U) return;
+      (rosterFor(t.id) || []).forEach(p => {
+        const g = (S.pstats[t.id + '|' + p.s] || {}).g || 0;
+        cand.push({ key: t.id + '|' + p.s, name: p.s, team: t.id, pos: p.pos, g, q: p.med * cfg.medW });
+      });
+    });
+    S.squad.forEach(p => {
+      const rg = S.ratings && S.ratings[p.id];
+      const g = (S.pstats[U + '|' + p.short] || {}).g || 0;
+      const nota = rg && rg.n ? rg.sum / rg.n : 0;
+      cand.push({ key: U + '|' + p.short, name: p.short, team: U, pos: p.pos, g, q: nota * cfg.pressAvgW, pid: p.id });
+    });
+    cand.forEach(c => { c.sc = c.g * cfg.yearGW + (N + 1 - posOf(c.team)) * cfg.yearPosW + c.q; });
+    const byScore = (a, b) => b.sc - a.sc || b.g - a.g || a.name.localeCompare(b.name);
+    const best = cand.slice().sort(byScore)[0] || null;
+    /* XI ideal 4-4-2: el portero es el Zamora del año si hay ganador;
+       el resto por la puntuación de temporada. */
+    const used = new Set();
+    const xi = [];
+    const zam = zamora().lista[0];
+    if (zam) { xi.push({ name: zam.name, team: zam.team, pos: 'POR' }); used.add(zam.team + '|' + zam.name); }
+    const pickN = (pos, n) => cand.filter(c => c.pos === pos && !used.has(c.key))
+      .sort(byScore).slice(0, n);
+    pickN('DEF', 4).concat(pickN('MED', 4), pickN('DEL', 2)).forEach(c => { xi.push({ name: c.name, team: c.team, pos: c.pos }); used.add(c.key); });
+    const mw = awardManagerRace(0, ROUNDS - 1)[0] || null;
+    aw.yearly = {
+      player: best ? { key: best.key, name: best.name, team: best.team } : null,
+      xi,
+      manager: mw ? { team: mw.id, name: awardManagerName(mw.id) } : null
+    };
+    if (best) {
+      const tm = TEAM[best.team];
+      addNews('{p} ({team}) es el jugador del año de la {liga}.',
+        { p: best.name, team: tm ? tm.name : best.team, liga: '@@' + (D.leagueName || 'Liga') }, 'Premios');
+    }
+    if (mw) {
+      const tm = TEAM[mw.id];
+      addNews('Mánager del año: {m} ({team}).',
+        { m: awardManagerName(mw.id), team: tm ? tm.name : mw.id }, 'Premios');
+    }
+    return aw.yearly;
+  }
+  /* El palmarés del año, computado perezoso: un save que cruzó el
+     cierre antes de la feature obtiene su ceremonia al pedirla — el
+     cómputo es determinista sobre los hechos guardados. */
+  function awardsYearly() {
+    if (!awardsOn()) return null;
+    if (!awards().yearly && S.results.length >= ROUNDS) awardYear();
+    return awards().yearly;
+  }
+  const awardsMonthly = () => (awardsOn() ? awards().monthly : []);
+  /* Premios de temporada de un jugador del usuario (ficha, regla 4):
+     lista de {name, n} con los galardones del año en curso. */
+  function awardPlayerHonours(p) {
+    const out = [];
+    const aw = awards();
+    const key = U + '|' + p.short;
+    const m = aw.monthly.filter(x => x.playerKey === key).length;
+    if (m) out.push({ name: 'Jugador del mes', n: m });
+    const y = aw.yearly || (awardsOn() && S.results.length >= ROUNDS ? awardYear() : null);
+    if (y && y.player && y.player.key === key) out.push({ name: 'Jugador del año', n: 1 });
+    if (y && y.xi.some(x => x.team === U && x.name === p.short)) out.push({ name: 'XI ideal de la temporada', n: 1 });
+    return out;
+  }
+  /* Palmarés del club esta temporada (cierre, regla 4): los galardones
+     que vuelan a la carrera con el contador agregado por tipo. */
+  function awardUserHonours() {
+    const out = [];
+    if (!awardsOn()) return out;
+    const aw = awards();
+    const mP = aw.monthly.filter(x => x.playerTeam === U).length;
+    const mM = aw.monthly.filter(x => x.managerClub === U).length;
+    if (mP) out.push({ name: 'Jugador del mes', n: mP });
+    if (mM) out.push({ name: 'Mánager del mes', n: mM });
+    const y = awardsYearly();
+    if (y) {
+      if (y.player && y.player.team === U) out.push({ name: 'Jugador del año', n: 1 });
+      if (y.manager && y.manager.team === U) out.push({ name: 'Mánager del año', n: 1 });
+      const nXI = (y.xi || []).filter(x => x.team === U).length;
+      if (nXI) out.push({ name: 'XI ideal de la temporada', n: nXI });
+    }
+    return out;
+  }
 
   /* Punteria de un jugador: su atributo TI real si lo trae el pack, si no
      una estimacion desde la media. Los penaltis los decide esto. */
@@ -7229,6 +7484,10 @@ PCF.league = (() => {
     afterMatch(info);
     const chr = chronicle(info);
     addNews(chr.key, chr.params, e.comp === 'liga' ? 'Crónica' : C[e.comp].short);
+    /* Premios de liga (F-15): se publican aquí, no en playLiga — a esta
+       altura el partido del usuario ya anotó sus goles en el Pichichi y
+       sus notas en el acumulador del tramo. */
+    if (e.comp === 'liga') awardLigaWeek(e);
 
     let tieResult = null;
     if (e.comp !== 'liga') {
@@ -7829,6 +8088,11 @@ PCF.league = (() => {
     /* El recinto (F-14): migración cero — el save sin la clave es un club
        que nunca obró ni midió su césped; el normalizador lo siembra. */
     stadium();
+    /* Los premios (F-15): migración cero — el save sin la clave es una
+       temporada sin palmarés de premios publicado; el acumulador del
+       tramo en curso arranca vacío (la temporada se siguió jugando sin
+       contar — honesto, no se inventa el mes en curso). */
+    awards();
     syncWinterRoster(true);
     savedFingerprint = fingerprint();
   }
@@ -7940,6 +8204,8 @@ PCF.league = (() => {
     eventAt: i => EVENTS[clamp(i, 0, EVENTS.length - 1)],
     fixtureAt, playable, visible, nextPlayable, tieFor,
     standings, positionOf, pichichi, zamora,
+    awardsOn, awards, awardsMonthly, awardsYearly,
+    awardPlayerHonours, awardUserHonours,
     player, level, autoPick, setSlot, setFormation, userStrength,
     isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,

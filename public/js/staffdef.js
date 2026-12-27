@@ -898,7 +898,27 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     termWeeks: 8, termMin: 40,
   };
 
+  /* Los premios (factory F-15, spec premios-ceremonias): el cómputo es
+     de liga, no de empleados — la única superficie de staff es la
+     anticipación del asistente (medio→alto avisa del líder del tramo en
+     su panel; el bajo y el vacante no ven nada). monthLen jornadas por
+     tramo. Jugador del mes: goles·gW + victorias del equipo·wW + media
+     de notas de prensa·pressW (solo la plantilla del usuario publica
+     notas — para los rivales el componente es 0, honesto). Mánager del
+     mes/año: puntos por partido + sobrepasar la expectativa de la
+     fuerza de plantilla (expTop para el favorito a expBot para el
+     colista)·mgrOverW. Del año: goles·yearGW + posición final·yearPosW
+     + lectura individual — nota media del usuario·pressAvgW contra
+     media del rival·medW. */
+  const AWARDS = {
+    monthLen: 4,
+    gW: 3, wW: 1, pressW: 0.5,
+    mgrOverW: 1,
+    expTop: 2.4, expBot: 0.7,
+    yearGW: 2, yearPosW: 0.5, pressAvgW: 0.9, medW: 0.1
+  };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS };
 })();

@@ -2477,6 +2477,12 @@ PCF.evolution.career = (() => {
     (snap.cupsWon || []).forEach(w => {
       c.palmares.push({ season: snap.season, comp: w.id, name: w.name });
     });
+    /* Los premios de la temporada (F-15): galardones de liga del club —
+       {name} es clave de interfaz (español crudo, la vista lo traduce
+       con tData) y n el contador agregado por tipo. */
+    (snap.awardsWon || []).forEach(a => {
+      c.palmares.push({ season: snap.season, comp: 'award', name: a.name, n: a.n || 1 });
+    });
     c.money = snap.money;
     return c;
   }

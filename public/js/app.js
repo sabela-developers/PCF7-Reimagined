@@ -3529,7 +3529,39 @@
             <tbody>${zam.lista.slice(0, 5).map(filaZam).join('')}</tbody></table>`
           : `<p class="note">${t('Aún no hay porteros con el mínimo de {n} partidos.', { n: zam.minPj })}</p>`}
         </section>`;
-      return `<div class="trofeos-liga">${bloquePich}${bloqueZam}</div>`;
+      /* El historial del mes (F-15): los galardones ya publicados con su
+         sello — cada fila es el jugador y el mánager del tramo. */
+      const monthly = L.awardsMonthly ? L.awardsMonthly() : [];
+      const bloquePremios = monthly.length ? `<section class="trofeo-cat trofeo-cat--premios">
+          <h4 class="trofeo-cat__t">${t('Premios del mes')}</h4>
+          <table class="tbl tbl--mini"><thead><tr><th class="num">${t('Mes')}</th><th>${t('Jugador')}</th><th>${t('Mánager')}</th></tr></thead>
+          <tbody>${monthly.map(m => `<tr>
+            <td class="num">${m.month}</td>
+            <td><span class="team-cell">${G.crest(equipo(m.playerTeam), 'mini-crest')}<span class="team-cell__n">${esc(m.playerName)}</span></span></td>
+            <td><span class="team-cell">${G.crest(equipo(m.managerClub), 'mini-crest')}<span class="team-cell__n">${esc(m.managerName)}</span></span></td></tr>`).join('')}</tbody></table>
+        </section>` : '';
+      return `<div class="trofeos-liga">${bloquePich}${bloqueZam}${bloquePremios}</div>`;
+    },
+
+    /* La ceremonia del cierre (F-15, spec premios-ceremonias regla 2):
+       jugador del año, mánager del año y el XI ideal — solo cuando la
+       opción `awards` está viva y la liga terminó. */
+    premiosAno() {
+      const y = L.awardsYearly ? L.awardsYearly() : null;
+      if (!y) return '';
+      const equipo = id => L.team(id);
+      const filaPremio = (titulo, nombre, teamId) => `<div class="fin__coparow">
+          <span class="fin__copaname">${esc(t(titulo))}</span>
+          <span class="fin__vs">${G.crest(equipo(teamId), 'mini-crest')}${esc(nombre)}</span></div>`;
+      const xiRows = (y.xi || []).map(x => `<div class="fin__coparow">
+          <span class="fin__copaname"><span class="tag pos-${x.pos}">${esc(t(POS[x.pos] || x.pos))}</span></span>
+          <span class="fin__vs">${G.crest(equipo(x.team), 'mini-crest')}${esc(x.name)}</span></div>`).join('');
+      return `<section class="fin__sec fin__sec--premios">
+        <h4 class="fin__sect">${t('Premios del año')}</h4>
+        ${y.player ? filaPremio('Jugador del año', y.player.name, y.player.team) : ''}
+        ${y.manager ? filaPremio('Mánager del año', y.manager.name, y.manager.team) : ''}
+        ${xiRows ? `<h4 class="fin__sect fin__sect--sub">${t('XI ideal de la temporada')}</h4>${xiRows}` : ''}
+      </section>`;
     },
 
     calendario() {
@@ -4434,6 +4466,10 @@
           </div></div>`
         : `<div class="renew"><button class="btn" data-action="transfer-list" data-arg="${p.id}">${t('Poner transferible')}</button>
             <span class="note"> ${t('Precio orientativo: {n}', { n: mMoney(L.transferSuggest ? L.transferSuggest(p.id) : 0) })}</span></div>`;
+      /* Los galardones de la temporada en la ficha (F-15, regla 4):
+         la línea de premios solo existe cuando el jugador ganó algo. */
+      const premiosJug = L.awardPlayerHonours ? L.awardPlayerHonours(p) : [];
+      const premiosHtml = premiosJug.length ? `<div class="ficha__premios">${premiosJug.map(x => `<span class="tag tag--award">${esc(t(x.name))}${x.n > 1 ? ' ×' + x.n : ''}</span>`).join('')}</div>` : '';
       return {
         tag: t('Ficha de jugador'), title: `${p.num}. ${p.name}`,
         html: `<div class="ficha">
@@ -4456,6 +4492,7 @@
             <div class="ficha__meter"><span class="ficha__k">${t('Moral')}</span>${meter(p.moral)}</div>
             <div class="ficha__meter"><span class="ficha__k">${t('Forma')}</span>${meter(p.form)}</div>
           </div>
+          ${premiosHtml}
         </div>`
       };
     },
@@ -5266,7 +5303,7 @@
       const career = s.career;
       const palmRows = career && career.palmares && career.palmares.length
         ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu palmarés con el club')}</h4>` +
-          career.palmares.map(w => `<div class="fin__coparow"><span class="fin__copaname">${esc(tData(w.name))}</span>
+          career.palmares.map(w => `<div class="fin__coparow"><span class="fin__copaname">${w.n > 1 ? `${w.n}× ` : ''}${esc(tData(w.name))}</span>
             <span class="fin__vs">${esc(w.season)}</span></div>`).join('') + '</section>'
         : '';
       const histRows = career && career.history && career.history.length
@@ -5393,7 +5430,7 @@
         const career = s.career;
         const palmRows = career && career.palmares && career.palmares.length
           ? `<section class="fin__sec"><h4 class="fin__sect">${t('Tu palmarés con el club')}</h4>` +
-            career.palmares.map(w => `<div class="fin__coparow"><span class="fin__copaname">${esc(tData(w.name))}</span>
+            career.palmares.map(w => `<div class="fin__coparow"><span class="fin__copaname">${w.n > 1 ? `${w.n}× ` : ''}${esc(tData(w.name))}</span>
               <span class="fin__vs">${esc(w.season)}</span></div>`).join('') + '</section>'
           : '';
         const histRows = career && career.history && career.history.length
@@ -5405,7 +5442,7 @@
           tag: t('Temporada'), title: t('Fin de la temporada {season}', { season: D.season }), cls: 'modal--comp',
           html: `<div class="fin">${hero}
             <div class="fin__layout">
-              ${ficha}${copas}${palmRows}${histRows}
+              ${ficha}${copas}${SECTIONS.premiosAno()}${palmRows}${histRows}
             </div>
             ${SECTIONS.trofeosLiga()}
             <div class="match__actions"><button class="btn" data-open="clasificacion">${t('Ver clasificación')}</button>
@@ -6127,6 +6164,10 @@
         cupsWon: Object.keys(s.cups || {})
           .filter(k => s.cups[k] && s.cups[k].champion)
           .map(k => ({ id: k, name: (L.COMPS[k] || {}).name || k })),
+        /* Los premios del año también cruzan al palmarés (F-15, regla
+           4): las claves de interfaz se guardan en español crudo y las
+           traduce el mismo tData del pintado. */
+        awardsWon: L.awardUserHonours ? L.awardUserHonours() : [],
       };
       if (decidido && decidido.kind === 'foreign') {
         PCF.packboot.prepare({

@@ -1,8 +1,78 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 14, decimocuarta ejecución del ciclo).
+Actualizado: 2026-12-28 (sesión 15, decimoquinta ejecución del ciclo).
 
 ## Estado
+
+**F-15 POR APROBAR** — premios del mes y del año + historial (spec
+`specs/premios-ceremonias.md`; sin dependencias). Terminado y verde
+en el intento 1/3: `smoke-premios.mjs` 0 fallos / 0 errores JS,
+`npm test` 170/170. Capturas para tu OK en
+`docs/factory/capturas/f15-premios-{1920,1440}.png` (fin de la
+temporada 2000/01 del Málaga CF: campeón Real Madrid con 96 pts y
+la sección «Premios del año» — jugador Morientes, mánager Vicente
+del Bosque y el XI ideal 1-4-4-2 con etiquetas por posición).
+
+- `staffdef.js`: `STAFFDEF.AWARDS` — monthLen 4, pesos de la
+  puntuación (gol, victoria del club, nota de prensa), ppg del
+  mánager y margen de expectativa por fuerza, composición del XI
+  ideal (1-4-4-2 con el portero del Zamora) y las bandas del
+  asistente para el aviso (mid/top).
+- `league.js`: `S.awards = {monthly, acc, accMgr, yearly}` sembrado
+  en newState y normalizado por `awards()` (migración cero).
+  `awardsOn()` lee `mgr('awards')`; `awardLigaWeek(e)` en playLiga
+  — `acc` se alimenta de noteGoal (`pstats` real) y de las notas de
+  prensa de `recordMatchStats`, `accMgr` de los puntos del
+  calendario; cada 4 jornadas publica jugador y mánager del mes
+  (noticias cat 'Premios' y reseteo del acumulador; el número de
+  mes se deriva de la jornada, no del contador — un tramo con la
+  opción apagada no descuadra la numeración). Una jornada antes del
+  cierre el asistente mid/top anticipa al líder por el feed (sig
+  `premio:<n>`, acción open:'clasificacion'). En la última jornada
+  `awardYearly()`: jugador del año, mánager del año (ppg + superar
+  la expectativa por fuerza de plantilla) y el XI ideal (mejor por
+  posición sobre el acumulado anual; portero = el del Zamora).
+  `awardManagerName` resuelve el entrenador real del pack
+  (`TEAM.coach`; `D.userManager` para el del usuario).
+  `awardUserHonours()` agrega los galardones del club del usuario;
+  `awardPlayerHonours(p)` los del jugador. Exports: `awardsOn,
+  awards, awardsMonthly, awardsYearly, awardUserHonours,
+  awardPlayerHonours`.
+- `app.js`/`styles.css`: `trofeosLiga` gana el bloque «Premios»
+  con el historial del mes (`.trofeo-cat--premios`); la pantalla
+  de fin de temporada gana la sección `.fin__sec--premios` con la
+  ceremonia del año (jugador, mánager y el XI con etiquetas por
+  posición y escudo); la ficha del jugador gana `.ficha__premios`
+  con chips `.tag--award` (dorado, paleta del comp-tag--ucl). La
+  acción `next-season` añade `snap.awardsWon =
+  awardUserHonours()` al snapshot de la carrera.
+- `evolution.js`: `closeSeason` empuja `snap.awardsWon` al
+  `palmares` como `{season, comp:'award', name, n}` — el nombre
+  viaja como clave de interfaz en español y `tData` lo traduce al
+  pintar.
+- `setup.js`: la opción `awards` pasa a `live: true`.
+- `i18n.js`: ~15 claves ×7 idiomas (Premios, Mes, jugador/mánager
+  del mes y del año, XI ideal, plantillas de noticia, aviso del
+  asistente).
+- `smoke-premios.mjs`: API + opción live; del mes cada 4 jornadas
+  con coherencia contra los hechos (los goles del premio ≤ su
+  Pichichi real; el club del mánager sumó puntos reales en la
+  ventana); asistente (banda baja en silencio, mid anticipa en la
+  penúltima — ni antes ni con vacante); opción OFF (nada publicado
+  y numeración intacta al reencender); del año (jugador con goles
+  reales, XI 1-4-4-2, mánager, noticias); historial (ficha del
+  ganador con la línea, palmarés de carrera con comp 'award' vía
+  closeSeason); UI real (bloque en clasificación, ceremonia en el
+  fin); persistencia byte-equal tras save/load.
+- `captura-factory.mjs`: prep `premios` (temporada completa
+  sembrada + SEGUIR → pantalla de fin con la ceremonia).
+
+## Siguiente
+
+**F-16** — escena de campeón + palmarés de carrera (spec
+`specs/premios-ceremonias.md` regla 3; dep. F-15 ✓).
+
+## Estado anterior
 
 **F-14 POR APROBAR** — estadio: obras con duración, merma de aforo,
 césped vivo y gestión del recinto (spec `specs/estadio.md`; sin
@@ -82,11 +152,6 @@ financiero y el catálogo con horquillas de semanas).
   `pitch0`, pero si la jornada del cierre juega en casa el propio
   partido ya descuenta su desgaste (honesto: comprobar dentro del
   desgaste de una fecha).
-
-## Siguiente
-
-**F-15** — premios del mes y del año + historial (spec
-`specs/premios-ceremonias.md`; sin dependencias).
 
 ## Estado anterior
 

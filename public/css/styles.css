@@ -1684,6 +1684,8 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 .ficha__bio p + p { color: rgb(var(--tb16-rgb)); }
 .ficha__meters { display: flex; gap: 26px; margin-top: 14px; }
 .ficha__meter { display: flex; align-items: center; gap: 10px; }
+.ficha__premios { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.tag--award { background: linear-gradient(180deg, #b99553, #8a6a2e); color: #fff8e0; border: 1px solid #f3d28e; }
 
 /* Renovación de contrato: decisión visible en ficha, sin buzón nuevo. */
 .renew { margin: 12px 0 14px; }

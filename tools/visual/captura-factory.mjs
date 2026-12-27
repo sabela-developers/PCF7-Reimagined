@@ -35,7 +35,10 @@
          'estadio' = 3 jornadas sembradas + una ampliación de grada
          adjudicada (merma en la tarjeta), cuota viva si el financiero
          la habilita y el césped castigado por cirugía: la pantalla
-         llega a la captura con todas sus piezas (la captura de F-14). */
+         llega a la captura con todas sus piezas (la captura de F-14).
+         'premios' = temporada completa sembrada y SEGUIR hasta la
+         pantalla de fin (la captura de F-15: la ceremonia del año —
+         jugador, mánager y XI ideal — dentro del cierre). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -243,6 +246,22 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.click('[data-open="estadio"]');
     await page.waitForSelector('#modal-body .stadium-hero', { timeout: 10000 });
     await page.waitForTimeout(500);
+  }
+
+  if (prep === 'premios') {
+    /* temporada completa sembrada: SEGUIR abre la pantalla de fin con
+       la ceremonia del año ya publicada (jugador, mánager y XI ideal) */
+    await page.evaluate(([src]) => {
+      eval(src);
+      const L = PCF.league;
+      const real = Math.random;
+      Math.random = mulberry32(607);
+      try { let g = 0; while (L.playNext() && g++ < 200) { /* temporada */ } }
+      finally { Math.random = real; }
+    }, [PRNG_SRC]);
+    await page.click('#btn-play');
+    await page.waitForSelector('.fin__sec--premios', { timeout: 10000 });
+    await page.waitForTimeout(600);
   }
 
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });

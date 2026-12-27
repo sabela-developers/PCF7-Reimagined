@@ -425,10 +425,16 @@ PCF.packboot = (() => {
     // Equipos: el registro es la fuente autorizada (pares, ordenados, con kit)
     // — salvo que la carrera traiga su propia verdad divergente.
     const compTeams = (xray && xray.teams) || entry.teams;
-    const teams = compTeams.map(rt => ({
-      id: rt.id, name: aliasClub(rt.name), short: rt.short, coach: '', stadium: rt.stadium || '',
-      strength: strVivaOf(rt.id, rt.strength), colors: rt.colors, pattern: rt.pattern
-    }));
+    const teams = compTeams.map(rt => {
+      const c = clubs[rt.id];
+      return {
+        id: rt.id, name: aliasClub(rt.name), short: rt.short,
+        /* Entrenador real de la temporada (factory F-15): el pack lo trae
+           como {q,n} y el premio de mánager lo firma con nombre propio. */
+        coach: (c && c.ch && c.ch.n) || '', stadium: rt.stadium || '',
+        strength: strVivaOf(rt.id, rt.strength), colors: rt.colors, pattern: rt.pattern
+      };
+    });
 
     // Plantilla del equipo elegido: jugadores reales con dorsal, posición y media.
     const club = clubs[sel.team];
