@@ -1,8 +1,85 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-27 (sesión 9, novena ejecución del ciclo).
+Actualizado: 2026-12-27 (sesión 10, décima ejecución del ciclo).
 
 ## Estado
+
+**F-09 POR APROBAR** — banca del club en Caja: créditos, inversiones,
+previsión y números rojos (spec `specs/finanzas.md` COMPLETA — la banda
+de previsión resultó ser regla 3 de la misma spec, así que F-10 quedó
+absorbida en esta ejecución en vez de esperar su propio ciclo).
+Terminado y verde en el intento 2/3: `smoke-finanzas.mjs` 0 fallos /
+0 errores JS, `npm test` 170/170, build OK. Capturas para tu OK en
+`docs/factory/capturas/f09-finanzas-{1920,1440}.png` (Caja del Málaga
+CF: bloque «Créditos e inversiones» con un crédito de 80 M pts vivo y
+su Amortizar, inversión de 400 M pts a 10 semanas con Rescatar, formulario
+de inversión y la banda «Previsión de caja» con los 3 horizontes, la
+horquilla del financiero y los próximos vencimientos).
+
+- `staffdef.js`: `STAFFDEF.FIN` — loanMax 2, loanWeeks 20, loanRate 20%
+  con loanRateFx −3 ptos por fx, earlyPenalty 5%, tranches 10/25/50 M
+  por reputación (0/62/78), invWeeks [10,20] con invYield +3/+7% e
+  invYieldFx +2 ptos por fx.
+- `stafftree.js`: consumidores `loanTerms`, `invTerms` y `cashForecast`;
+  los TRES FX huérfanos del financiero cableados (credito_mejor,
+  inversiones_rentables, prevision) con capGroups propios
+  (economia-credito/inversion/prevision) — las especies inversiones,
+  financiacion y planificador generan por fin su nodo compat.
+- `league.js`: `S.finance = {loans, inv, seq, red}` normalizado en
+  newState/adoptLoaded. `loanTerms` (tramos por reputación con la
+  cuota y el coste total ya calculados), `loanTake` (principal a caja
+  por ledger), `loanPayoff`/`loanAmortize` (capital pendiente + 5%,
+  se ahorra el interés no devengado), `invTerms` (vacío con la vacante
+  — regla honesta de la spec), `invMake`/`invCancel` (una por
+  horizonte; rescate devuelve el capital sin rendimiento),
+  `financeWeek` dentro de playLiga (cuota semanal en el ledger,
+  vencimiento devuelve capital+yield, cierre con aviso, contador `red`
+  de semanas seguidas en negativo con feed urgente del financiero).
+  `cashForecast()` — previsión a 4/8/12 semanas sumando tele+comercial
+  −nóminas, taquilla estimada de los partidos en casa del calendario,
+  cuotas vivas y vencimientos (las obras se pagan al adjudicarse: no
+  hay flujo diferido que proyectar); horquilla ±30%→±8% y antelación
+  de rojos 1→4 semanas por el fx `prevision`; null con la vacante.
+  `adviceScan` gana el detector e2: el asistente traslada «la caja se
+  compromete en N semanas» cuando la previsión lo ve dentro del margen.
+- `app.js`: `SECTIONS.finHtml` en Caja (créditos vivos con capital
+  pendiente y Amortizar, inversiones con vencimiento y Rescatar, aviso
+  de números rojos, botón Pedir crédito/tope, formulario de inversión
+  con input en la unidad visible y botones por horizonte, nota honesta
+  de la vacante) + banda «Previsión de caja» (3 horizontes entre lo/hi,
+  horquilla declarada, próximos vencimientos, «sin previsión» sin
+  financiero) + `SECTIONS.credito` (modal de tramos con cuota/total,
+  los cerrados narran la reputación que piden, Firmar) + acciones
+  loan-take/loan-amortize/inv-make/inv-cancel con confirmación `.appcf`
+  que detalla capital+penalización o la pérdida del rendimiento.
+- `i18n.js`: ~45 claves nuevas ×7 idiomas.
+- `smoke-finanzas.mjs`: API + consumidores + nodos compat, firma con
+  tramo cerrado por reputación rechazado, cuota una por jornada y
+  cierre con aviso, tope de 2 vivos + amortización exacta (capital +
+  penalización) liberando el hueco, inversión (dinero sale, una por
+  horizonte, sin caja no abre, rescate sin yield, vencimiento devuelve
+  capital+yield exacto), vacante (inversión cerrada + cashForecast
+  null), cirugía de conocimientos (interés 20→17.3%, rendimiento
+  +3→+4.8%, horquilla ±30→±9.1%, margen de rojos 1→4), números rojos
+  contados y rotos al volver a positivo, persistencia byte-equal, UI
+  real (modal, firmar, inversión por input, amortizar/rescatar por
+  `.appcf`).
+- `captura-factory.mjs`: prep `finanzas` (crédito firmado + inversión
+  viva, Caja abierta).
+- Tests actualizados: `staffTree.test.ts` y `staffTreeMigration.test.ts`
+  documentan el fin de la orfandad — las tres especies tienen ancla
+  compat y la migración las reconoce bit a bit con escalera inerte (la
+  única rama del financiero produce gastos_menores, clave no cubierta).
+- OJO harness: tras firmar en el modal de tramos hay que pulsar Escape
+  antes de reabrir Caja — la cabecera queda bajo el overlay del modal
+  (mismo patrón que smoke-ventas).
+
+- **Siguiente: F-11** — junta: objetivo de temporada + confianza
+  visible (spec `specs/directiva.md`). F-10 queda ABSORBIDA por esta
+  ejecución (la previsión es regla 3 de `finanzas.md`, ya implementada
+  y medida).
+
+## Estado anterior
 
 **F-08 POR APROBAR** — % futura venta cobrado al revender + mesa
 compartida de ventas (spec `specs/negociacion.md` §4 + cierre del

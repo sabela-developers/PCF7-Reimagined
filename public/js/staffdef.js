@@ -787,7 +787,30 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     clauseLo: 1.4, clauseHi: 1.7,
   };
 
+  /* Banca del club (factory F-09, spec finanzas): créditos e
+     inversiones en Caja. Tramos de crédito abiertos por reputación del
+     club (los bancos solo firman grande a los clubes grandes), interés
+     total sobre el principal repartido en cuotas semanales iguales,
+     tope de créditos vivos y penalización por amortización anticipada
+     sobre el capital pendiente. La inversión es a plazo fijo — una por
+     horizonte — y rescatarla antes pierde el rendimiento entero. El
+     financiero negocia las condiciones con sus conocimientos vivos
+     (tabla «rol, nivel, efecto» de la spec): credito_mejor rebaja el
+     interés hasta loanRateFx puntos e inversiones_rentables sube el
+     rendimiento hasta invYieldFx; la vacante deja el interés máximo y
+     cierra la inversión. */
+  const FIN = {
+    loanMax: 2, loanWeeks: 20, loanRate: 0.20, loanRateFx: 0.03,
+    earlyPenalty: 0.05,
+    tranches: [
+      { amount: 10, rep: 0 },
+      { amount: 25, rep: 62 },
+      { amount: 50, rep: 78 }
+    ],
+    invWeeks: [10, 20], invYield: [0.03, 0.07], invYieldFx: 0.02,
+  };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN };
 })();

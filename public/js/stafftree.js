@@ -246,7 +246,14 @@
     fisico_equilibrado: 'trainWeek',
     velocidad_plus: 'trainWeek', fuerza_plus: 'trainWeek',
     resistencia_plus: 'enduranceFormMul', forma_recupera: 'formRecovery',
-    gestion_medica: 'injuriesWeek', musculares_cortas: 'scopedRecovery'
+    gestion_medica: 'injuriesWeek', musculares_cortas: 'scopedRecovery',
+    /* Factory F-09 (spec finanzas): la banca del club en Caja — el
+       financiero negocia las condiciones del crédito (interés) y de la
+       inversión a plazo (rendimiento) en loanTerms/invTerms y estrecha
+       la horquilla de la previsión de caja en cashForecast (los tres FX
+       huérfanos del rol por fin con consumidor honesto). */
+    credito_mejor: 'loanTerms', inversiones_rentables: 'invTerms',
+    prevision: 'cashForecast'
   };
 
   /* Consumidores conocidos del motor (validador). Son las funciones reales
@@ -277,7 +284,12 @@
        solo número del motor: su efecto medible es la cobertura, la
        antelación y la finura de la lectura de hechos, publicada en el
        panel de noticias con memoria de deduplicación */
-    'adviceScan'];
+    'adviceScan',
+    /* F-09 — los consumidores de la banca del club (spec finanzas): las
+       condiciones del crédito y de la inversión a plazo se negocian en
+       loanTerms/invTerms de league.js y la horquilla de la banda de
+       previsión se estrecha en cashForecast */
+    'loanTerms', 'invTerms', 'cashForecast'];
 
   /* Grupos de cap conocidos. La regla anti-exploit vigente: mismo fx key no
      se apila — manda el máximo; la combinación ENTRE claves la hace el
@@ -315,7 +327,11 @@
        cuerpo técnico, planificar el calendario, detectar la crisis y
        cruzar la cantera son lecturas distintas sobre hechos distintos */
     'asist-metodo', 'asist-vestuario', 'asist-plantilla', 'asist-economia',
-    'asist-relaciones', 'asist-planificacion', 'asist-crisis'];
+    'asist-relaciones', 'asist-planificacion', 'asist-crisis',
+    /* F-09 — la banca del club: cada producto financiero tiene su propio
+       techo de condición dentro de su consumidor (loanTerms/invTerms/
+       cashForecast) */
+    'economia-credito', 'economia-inversion', 'economia-prevision'];
   const CAPGROUP_OF_FX = {
     fichajes_mas_baratos: 'fichajes-precio', mejores_condiciones: 'fichajes-precio',
     condiciones_renovacion: 'renovaciones-sueldo',
@@ -401,6 +417,11 @@
     portero_metodo: 'porteros-entreno', portero_po: 'porteros-entreno',
     portero_pies: 'porteros-entreno', portero_consistencia: 'porteros-consistencia',
     gastos_menores: 'economia-gastos', obras_eficientes: 'obras',
+    /* F-09 — banca del club: el financiero negocia cada producto dentro
+       del techo de su consumidor (interés del crédito, rendimiento de la
+       inversión, horquilla de la previsión) */
+    credito_mejor: 'economia-credito', inversiones_rentables: 'economia-inversion',
+    prevision: 'economia-prevision',
     /* F3.6 — las cinco claves del asesor comparten la familia de techo de
        la derivación: el nivel del asesor se calcula sumándolas y queda
        capado en el rango 0-5 del contrato T2; la cobertura es binaria por

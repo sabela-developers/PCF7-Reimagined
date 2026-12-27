@@ -4766,9 +4766,100 @@
             ${card(t('Nóminas por jornada'), `${mMoney(L.weeklyWages())}`, t('plantilla y empleados'))}
             ${card(t('Última taquilla'), g ? `${mMoney(g.income)}` : '—', g ? t('{n} espectadores', { n: fmt(g.attendance) }) : t('aún sin partidos en casa'))}
           </div>
+          ${SECTIONS.finHtml ? SECTIONS.finHtml() : ''}
           <h3 class="sub">${t('Últimos movimientos')}</h3>
           <table class="tbl"><thead><tr><th>${t('Concepto')}</th><th class="num">${t('Importe')}</th></tr></thead>
           <tbody>${s.ledger.slice(0, 14).map(l => `<tr><td>${esc(textOf(l))}</td><td class="num ${l.amount < 0 ? 'neg' : 'pos'}">${(l.amount < 0 ? '' : '+') + mMoney(l.amount)}</td></tr>`).join('')}</tbody></table>`
+      };
+    },
+
+    /* La banca del club dentro de Caja (factory F-09, spec finanzas):
+       los créditos vivos con sus cuotas y la amortización anticipada,
+       las inversiones a plazo con su vencimiento y el rescate sin
+       rendimiento, el acceso al modal de tramos y la nota honesta de la
+       vacante — sin financiero no hay quien gestione el excedente. La
+       alarma de números rojos se ve aquí mismo, donde nace el hecho. */
+    finHtml() {
+      const s = S();
+      if (!L.finance) return '';
+      const F = L.finance();
+      const cfg = (window.STAFFDEF && STAFFDEF.FIN) || {};
+      const finOk = !!(s.staff2 && s.staff2.financiero);
+      const loans = F.loans.map(ln => {
+        const pay = L.loanPayoff ? L.loanPayoff(ln.id) : null;
+        return `<div class="item"><div class="item__main">
+          <div class="item__title">${t('Crédito de {n}', { n: mMoney(ln.principal) })}</div>
+          <div class="item__sub">${t('quedan {w} cuotas de {c} · capital pendiente {p}', { w: ln.left, c: mMoney(ln.weekly), p: pay ? mMoney(pay.capital) : '—' })}</div></div>
+          ${pay ? `<button class="btn btn--ghost" data-action="loan-amortize" data-arg="${ln.id}" ${pay.capital + pay.penalty > s.money ? 'disabled' : ''}>${t('Amortizar')}</button>` : ''}
+        </div>`;
+      }).join('');
+      const invs = F.inv.map(iv => {
+        const restan = Math.max(0, iv.ends - (s.results || []).length);
+        return `<div class="item"><div class="item__main">
+          <div class="item__title">${t('Inversión de {n} a {w} semanas', { n: mMoney(iv.amount), w: iv.weeks })}</div>
+          <div class="item__sub">${t('vence en {n} semanas · devuelve {m}', { n: restan, m: mMoney(Math.round(iv.amount * (1 + iv.y) * 10) / 10) })}</div></div>
+          <button class="btn btn--ghost" data-action="inv-cancel" data-arg="${iv.id}">${t('Rescatar')}</button>
+        </div>`;
+      }).join('');
+      const llenos = F.loans.length >= (cfg.loanMax || 2);
+      const plans = L.invTerms ? L.invTerms() : [];
+      const invForm = finOk
+        ? `<div class="neg__form">
+            <label class="neg__fld"><span>${t('Invertir excedente')} (${unitM()})</span>
+              <input class="neg__in" type="number" min="1" step="1" data-invamount value="${moneyOut(Math.max(5, Math.floor(s.money / 4)))}"></label>
+            ${plans.map(p => `<button class="btn" data-action="inv-make" data-arg="${p.weeks}" ${F.inv.some(x => x.weeks === p.weeks) ? 'disabled' : ''}>${t('a {w} semanas · +{y}%', { w: p.weeks, y: Math.round(p.yield * 1000) / 10 })}</button>`).join('')}
+          </div>`
+        : `<p class="note">${t('Sin director financiero el club no gestiona inversiones.')}</p>`;
+      /* La banda de previsión (spec finanzas §Flujo): el saldo proyectado
+         a 4/8/12 semanas con la horquilla del oficio del financiero y
+         los próximos vencimientos — sin profesional la banda se queda
+         honestamente vacía («sin previsión»). */
+      const cf = L.cashForecast ? L.cashForecast() : null;
+      const vencs = F.loans.map(ln => ({ at: (s.results || []).length + ln.left,
+          txt: t('última cuota del crédito de {n}', { n: mMoney(ln.principal) }) }))
+        .concat(F.inv.map(iv => ({ at: iv.ends,
+          txt: t('vence la inversión de {n}', { n: mMoney(iv.amount) }) })))
+        .sort((a, b) => a.at - b.at);
+      const prevHtml = `<div class="field"><span class="field__label">${t('Previsión de caja')}</span>
+        ${cf
+          ? `${cf.redIn !== null ? `<p class="note">${t('La previsión ve números rojos en {n} semanas.', { n: cf.redIn })}</p>` : ''}
+            <table class="tbl"><tbody>${cf.rows.map(r => `<tr><td>${t('a {n} semanas', { n: r.weeks })}</td>
+              <td class="num">${t('entre {a} y {b}', { a: mMoney(r.lo), b: mMoney(r.hi) })}</td></tr>`).join('')}</tbody></table>
+            <p class="note">${t('Horquilla del ±{n}% según tu financiero.', { n: cf.band })}</p>
+            ${vencs.length ? `<div class="list">${vencs.map(v => `<div class="item"><div class="item__main">
+              <div class="item__title">${esc(v.txt)}</div><div class="item__sub">${t('en la jornada {n}', { n: v.at + 1 })}</div></div></div>`).join('')}</div>` : ''}`
+          : `<p class="note">${t('Sin director financiero no hay previsión: la caja se mira al día.')}</p>`}
+        </div>`;
+      return `<div class="field"><span class="field__label">${t('Créditos e inversiones')}</span>
+        ${F.red > 0 ? `<p class="note">${t('La caja lleva {n} semanas en números rojos: la junta empieza a mirar la cuenta.', { n: F.red })}</p>` : ''}
+        ${loans || invs ? `<div class="list">${loans}${invs}</div>` : ''}
+        <div class="neg__actions">
+          <button class="btn" data-open="credito" ${llenos ? 'disabled' : ''}>${t(llenos ? 'Tope de créditos vivos' : 'Pedir crédito')}</button>
+        </div>
+        ${invForm}</div>${prevHtml}`;
+    },
+
+    /* Modal del crédito (spec finanzas §Flujo): los tramos abiertos por
+       reputación con la cuota semanal resultante y el coste total — la
+       condición que el financiero ya apretó si tiene oficio. */
+    credito() {
+      const s = S();
+      const F = L.finance ? L.finance() : { loans: [] };
+      const cfg = (window.STAFFDEF && STAFFDEF.FIN) || {};
+      const rep = L.reputationInfo ? Math.round(L.reputationInfo().rep) : 0;
+      const llenos = F.loans.length >= (cfg.loanMax || 2);
+      const rows = (L.loanTerms ? L.loanTerms() : []).map(tr => `<div class="item"><div class="item__main">
+          <div class="item__title">${t('Crédito de {n}', { n: mMoney(tr.amount) })}</div>
+          <div class="item__sub">${tr.open
+            ? t('cuota semanal de {c} durante {w} semanas · coste total {t} ({r}% de interés)', { c: mMoney(tr.weekly), w: cfg.loanWeeks || 20, t: mMoney(tr.total), r: tr.rate })
+            : t('el banco solo lo firma a clubes de reputación {r}', { r: tr.needRep })}</div></div>
+          <button class="btn btn--go" data-action="loan-take" data-arg="${tr.amount}" ${tr.open && !llenos ? '' : 'disabled'}>${t('Firmar')}</button>
+        </div>`).join('');
+      return {
+        tag: t('Caja'), title: t('Pedir crédito'), cls: 'modal--neg',
+        html: `<p class="note">${t('El banco presta según la reputación del club (la tuya: {r}). El interés lo negocia tu director financiero.', { r: rep })}</p>
+          ${llenos ? `<p class="note">${t('Ya tienes {n} créditos vivos: amortiza uno antes de pedir otro.', { n: F.loans.length })}</p>` : ''}
+          <div class="list">${rows}</div>`
       };
     },
 
@@ -6196,6 +6287,47 @@
     'neg-walk'(id) {
       if (L.negotiationWalk && L.negotiationWalk(id)) { Sound.click(); toast(t('Abandonas la negociación.')); }
       refresh(); renderAll();
+    },
+    /* La banca del club (F-09): firmar el tramo del crédito entra a caja
+       al instante; amortizar pregunta por modal con el capital pendiente
+       y su penalización — la verdad antes de soltar el dinero. */
+    'loan-take'(amount) {
+      if (L.loanTake && L.loanTake(Number(amount))) { Sound.save(); toast(t('Crédito firmado: el dinero ya está en caja.')); }
+      else { Sound.click(); toast(t('El banco no concede ese crédito ahora mismo.'), false); }
+      refresh(); renderAll();
+    },
+    'loan-amortize'(id) {
+      const p = L.loanPayoff ? L.loanPayoff(id) : null;
+      if (!p) { refresh(); return; }
+      askAppConfirm(t('Amortización anticipada'),
+        `<div class="empcf__row"><span>${t('Capital pendiente')}</span><b>${mMoney(p.capital)}</b></div>
+         <div class="empcf__row"><span>${t('Penalización por cancelación')}</span><b>${mMoney(p.penalty)}</b></div>
+         <div class="empcf__row"><span>${t('Te ahorras el interés de las cuotas que no correrán.')}</span></div>`,
+        t('Amortizar'), () => {
+          if (L.loanAmortize(id)) { Sound.save(); toast(t('Crédito cancelado por anticipado.')); }
+          else toast(t('No hay caja suficiente para amortizarlo.'), false);
+          refresh(); renderAll();
+        });
+    },
+    /* Inversión a plazo (F-09): la cantidad en la unidad visible (misma
+       conversión moneyIn/moneyOut de la mesa de negociación) y el
+       horizonte elegido; el rescate anticipado devuelve el capital sin
+       rendimiento — también pregunta antes de romper el plazo. */
+    'inv-make'(weeks) {
+      const inp = document.querySelector('input[data-invamount]');
+      const n = inp ? moneyIn(Number(inp.value)) : NaN;
+      const r = (isFinite(n) && n > 0 && L.invMake) ? L.invMake(n, Number(weeks)) : false;
+      if (r === true) { Sound.save(); toast(t('Inversión contratada: vence en {w} semanas.', { w: weeks })); }
+      else { Sound.click(); toast(t('No se pudo abrir la inversión.'), false); }
+      refresh(); renderAll();
+    },
+    'inv-cancel'(id) {
+      askAppConfirm(t('Rescate anticipado'),
+        `<div class="empcf__row"><span>${t('Recuperas el capital invertido, pero pierdes todo el rendimiento del plazo.')}</span></div>`,
+        t('Rescatar'), () => {
+          if (L.invCancel(id)) { Sound.save(); toast(t('Inversión rescatada: capital de vuelta, sin rendimiento.')); }
+          refresh(); renderAll();
+        });
     },
     /* Aceptar la cesión entrante (slice 17): el jugador habla primero —
        la gramática viva decide dentro de loanInAccept y el toast narra lo

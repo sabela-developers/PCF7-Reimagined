@@ -1145,21 +1145,26 @@ describe('F3.8 — migración de dirección deportiva, economía, instalaciones 
     expect(fxDebil.gastos_menores).toBeCloseTo(0.40, 10);
   });
 
-  it('financiero inversiones/financiacion/planificador legados: huérfanos documentados — la economía nueva es territorio F6, no se inventa', () => {
+  it('financiero inversiones/financiacion/planificador legados: ancla bit a bit con su fx — la economía nueva los cableó en F-09', () => {
+    // las tres especies tenían su fx huérfano hasta que la spec finanzas
+    // les dio consumidor honesto (loanTerms/invTerms/cashForecast): ya no
+    // se documentan como untranslated, se anclan como el ahorro — la
+    // escalera sigue inerte porque su única rama produce gastos_menores,
+    // clave que el ancla no cubre
+    const fxDe = { inversiones: 'inversiones_rentables', financiacion: 'credito_mejor', planificador: 'prevision' } as Record<string, string>;
     for (const spec of ['inversiones', 'financiacion', 'planificador']) {
       const emp = legacyEmployee('financiero', spec, 9);
       emp.univ.experiencia = 90;
       const antes = legacyFxOf({ financiero: emp });
-      expect(fxConConsumidor(antes)).toEqual({});
+      expect(antes[fxDe[spec]]).toBeGreaterThan(0);
       migrar({ financiero: emp });
-      expect(emp.knowledge, spec).toEqual([]);
-      expect(emp.legacy.untranslated, spec).toHaveLength(1);
-      expect(emp.legacy.untranslated[0].spec).toBe(spec);
-      expect(emp.legacy.untranslated[0].reason).toContain('sin consumidor');
+      expect(emp.knowledge, spec).toEqual([`legacy.financiero.${spec}`]);
+      expect(emp.legacy.untranslated, spec).toHaveLength(0);
+      const despues = window.STAFF.effectsOf({ financiero: emp });
+      expect(despues[fxDe[spec]]).toBeCloseTo(antes[fxDe[spec]], 10);
+      expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
       // escalera inerte: gastos_menores no es clave de su oficio
       expect(emp.history.filter((h: any) => h.type === 'migrado-nivel')).toHaveLength(0);
-      const despues = window.STAFF.effectsOf({ financiero: emp });
-      expect(fxConConsumidor(despues)).toEqual(fxConConsumidor(antes));
     }
   });
 

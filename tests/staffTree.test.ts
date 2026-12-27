@@ -1404,11 +1404,17 @@ describe('F3.8 — los árboles reales de dirección deportiva, economía, insta
     expect(T.legacyMap['director.constructor']).toBeUndefined();
     expect(T.nodes['legacy.director.planificador']).toBeUndefined();
     expect(T.nodes['legacy.director.constructor']).toBeUndefined();
-    // financiero: inversiones/crédito/previsión son territorio económico de
-    // F6 si se aborda — no se inventa esa economía aquí
-    for (const sid of ['inversiones', 'financiacion', 'planificador']) {
-      expect(T.legacyMap[`financiero.${sid}`], `financiero.${sid}`).toBeUndefined();
-      expect(T.nodes[`legacy.financiero.${sid}`], `legacy.financiero.${sid}`).toBeUndefined();
+    // financiero: las tres especies ya NO son huérfanas desde la
+    // factory F-09 (spec finanzas): generan su nodo compat y sus claves
+    // las leen loanTerms/invTerms/cashForecast de league.js
+    for (const [sid, fx, consumer] of [['inversiones', 'inversiones_rentables', 'invTerms'],
+      ['financiacion', 'credito_mejor', 'loanTerms'],
+      ['planificador', 'prevision', 'cashForecast']]) {
+      const ancla = T.nodes[T.legacyMap[`financiero.${sid}`]];
+      expect(ancla, `financiero.${sid}`).toBeTruthy();
+      expect(ancla.legacy).toBe(true);
+      expect(ancla.effects[0].key).toBe(fx);
+      expect(ancla.effects[0].consumer).toBe(consumer);
     }
     // instalaciones: no hay consumidor honesto de rendimiento de
     // instalaciones ni de mantenimiento semanal propio
@@ -1416,7 +1422,7 @@ describe('F3.8 — los árboles reales de dirección deportiva, economía, insta
     expect(T.legacyMap['instalaciones.recursos']).toBeUndefined();
     // y ningún nodo INVESTIGABLE produce las claves huérfanas: fingirlas
     // sería la decoración prohibida por la regla de oro
-    const huerfanas = ['alertas_plantilla', 'coherencia', 'inversiones_rentables', 'credito_mejor', 'prevision', 'estadio_mejor', 'mantenimiento_barato'];
+    const huerfanas = ['alertas_plantilla', 'coherencia', 'estadio_mejor', 'mantenimiento_barato'];
     for (const n of Object.values<any>(T.nodes)) {
       if (n.legacy) continue;
       for (const fx of n.effects) {

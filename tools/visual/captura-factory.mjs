@@ -17,7 +17,10 @@
          captura de F-08: modal compartido de ventas).
          'negociar' = modal de negociación abierto sobre una entrada del
          mercado con una contraoferta ya en el historial de rondas (la
-         captura de F-07: cabecera + tramo de club + conversación). */
+         captura de F-07: cabecera + tramo de club + conversación).
+         'finanzas' = crédito firmado + inversión a plazo viva y Caja
+         abierta (la captura de F-09: bloque «Créditos e inversiones»
+         con vivos + la banda «Previsión de caja» con vencimientos). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -146,6 +149,22 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       await page.waitForSelector('#modal-body .neg__pane', { timeout: 8000 });
       await page.waitForTimeout(400);
     }
+  }
+
+  if (prep === 'finanzas') {
+    /* la banca en movimiento: un crédito firmado del tramo abierto por
+       reputación y una inversión a plazo — la Caja llega a la captura
+       con vivos, cuotas, vencimiento y la banda de previsión llena */
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      const abierto = L.loanTerms().find(tr => tr.open);
+      if (abierto) L.loanTake(abierto.amount);
+      const plan = L.invTerms()[0];
+      if (plan) L.invMake(Math.min(50, Math.floor(s.money / 10)), plan.weeks);
+    });
+    await page.click('[data-open="caja"]');
+    await page.waitForSelector('#modal-body .tbl', { timeout: 10000 });
+    await page.waitForTimeout(500);
   }
 
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });

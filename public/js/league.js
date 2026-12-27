@@ -388,6 +388,13 @@ PCF.league = (() => {
       negotiations: [],
       duePayments: [],
       futureSellOn: {},
+      /* Banca del club (factory F-09): créditos vivos con su cuota
+         semanal, inversiones a plazo con su vencimiento y el contador de
+         semanas seguidas en números rojos que la junta leerá para el
+         cese económico (spec directiva). Estado de verdad: los contratos
+         bancarios y su calendario no son derivables. Vacío en legados =
+         club que nunca pidió un crédito, migración cero. */
+      finance: { loans: [], inv: [], seq: 0, red: 0 },
       /* Cesiones HACIA el usuario (slice 17): las negativas del cedido
          ofrecido — sparse, una respuesta por jugador y temporada como
          signRefused/loanRefused. Las ofertas aceptadas no necesitan
@@ -3748,6 +3755,178 @@ PCF.league = (() => {
     });
   }
 
+  /* ---------- banca del club: créditos e inversiones (factory F-09) ----------
+     Spec finanzas: el club pide créditos por tramos abiertos por su
+     reputación (los bancos solo firman grande a los clubes grandes) y
+     los devuelve en cuotas semanales automáticas por el ledger; máximo
+     de créditos vivos y penalización por amortización anticipada sobre
+     el capital pendiente — amortizar ahorra el interés que quedaba.
+     La inversión es a plazo fijo (una por horizonte) y rescatarla antes
+     devuelve el capital sin rendimiento. El financiero negocia las
+     condiciones con su conocimiento vivo: credito_mejor rebaja el
+     interés hasta loanRateFx puntos e inversiones_rentables sube el
+     rendimiento hasta invYieldFx (consumidores loanTerms/invTerms — los
+     FX huérfanos del catálogo por fin rinden); la vacante deja el
+     interés máximo y cierra la inversión. La caja en negativo acumula
+     `red` — semanas seguidas en números rojos, materia prima del cese
+     económico de la directiva. */
+  const FINCFG = () => (window.STAFFDEF && STAFFDEF.FIN) || {};
+  const finance = () => {
+    if (!S.finance || typeof S.finance !== 'object') S.finance = { loans: [], inv: [], seq: 0, red: 0 };
+    if (!Array.isArray(S.finance.loans)) S.finance.loans = [];
+    if (!Array.isArray(S.finance.inv)) S.finance.inv = [];
+    if (typeof S.finance.seq !== 'number') S.finance.seq = S.finance.loans.length + S.finance.inv.length;
+    if (typeof S.finance.red !== 'number') S.finance.red = 0;
+    return S.finance;
+  };
+  const loanRateNow = () => Math.max(0.05, (FINCFG().loanRate || 0.20) - (FINCFG().loanRateFx || 0) * staffFx('credito_mejor'));
+  /* Los tramos con las condiciones del momento: el banco abre por
+     reputación y el financiero aprieta el interés. Consumidor declarado
+     del fx credito_mejor en stafftree. */
+  function loanTerms() {
+    const cfg = FINCFG(), rep = reputationInfo().rep, rate = loanRateNow();
+    const weeks = cfg.loanWeeks || 20;
+    return (cfg.tranches || []).map(tr => ({
+      amount: tr.amount, needRep: tr.rep || 0,
+      open: rep >= (tr.rep || 0),
+      rate: Math.round(rate * 1000) / 10,
+      weekly: Math.round(tr.amount * (1 + rate) / weeks * 10) / 10,
+      total: Math.round(tr.amount * (1 + rate) * 10) / 10
+    }));
+  }
+  function loanTake(amount) {
+    const cfg = FINCFG(), F = finance();
+    const tr = loanTerms().find(x => x.amount === amount);
+    if (!tr || !tr.open || F.loans.length >= (cfg.loanMax || 2)) return false;
+    F.seq++;
+    F.loans.push({ id: 'cr-' + F.seq, principal: tr.amount, weekly: tr.weekly, left: cfg.loanWeeks || 20, total: tr.total, rate: tr.rate });
+    ledger('Crédito bancario de {n} millones', { n: moneyMillions(tr.amount) }, tr.amount);
+    feed('financiero', 'El banco concede el crédito de {n} millones: {w} cuotas semanales de {c}.',
+      { n: moneyMillions(tr.amount), w: cfg.loanWeeks || 20, c: moneyMillions(tr.weekly) }, 'info', { open: 'caja' });
+    return true;
+  }
+  /* Lo que cuesta cancelar un crédito hoy: el capital que queda más la
+     penalización — se ahorra el interés de las cuotas que no correrán. */
+  function loanPayoff(id) {
+    const cfg = FINCFG(), ln = finance().loans.find(x => x.id === id);
+    if (!ln) return null;
+    const capital = Math.round(ln.principal * ln.left / (cfg.loanWeeks || 20) * 10) / 10;
+    return { capital, penalty: Math.round(capital * (cfg.earlyPenalty || 0.05) * 10) / 10 };
+  }
+  function loanAmortize(id) {
+    const F = finance(), ln = F.loans.find(x => x.id === id);
+    const p = loanPayoff(id);
+    if (!ln || !p) return false;
+    const total = Math.round((p.capital + p.penalty) * 10) / 10;
+    if (total > S.money) return false;
+    F.loans.splice(F.loans.indexOf(ln), 1);
+    ledger('Amortización anticipada del crédito: {n} de capital más {p} de penalización',
+      { n: moneyMillions(p.capital), p: moneyMillions(p.penalty) }, -total);
+    return true;
+  }
+  /* Los plazos de inversión con su rendimiento del momento: el
+     financiero gestiona el excedente (consumidor del fx
+     inversiones_rentables) y la vacante lo cierra — sin profesional el
+     club no gestiona inversiones, regla honesta de la spec. */
+  function invTerms() {
+    const cfg = FINCFG();
+    if (!S.staff2 || !S.staff2.financiero) return [];
+    const bonus = (cfg.invYieldFx || 0) * staffFx('inversiones_rentables');
+    return (cfg.invWeeks || []).map((w, i) => ({
+      weeks: w,
+      yield: Math.round((((cfg.invYield || [])[i] || 0) + bonus) * 1000) / 1000
+    }));
+  }
+  function invMake(amount, weeks) {
+    const F = finance();
+    const plan = invTerms().find(p => p.weeks === weeks);
+    if (!plan || !(amount > 0) || amount > S.money) return false;
+    if (F.inv.some(x => x.weeks === weeks)) return false;
+    F.seq++;
+    F.inv.push({ id: 'iv-' + F.seq, amount: Math.round(amount * 10) / 10, weeks, y: plan.yield, ends: (S.results || []).length + weeks });
+    ledger('Inversión a plazo de {n} millones ({w} semanas)', { n: moneyMillions(amount), w: weeks }, -amount);
+    return true;
+  }
+  function invCancel(id) {
+    const F = finance(), iv = F.inv.find(x => x.id === id);
+    if (!iv) return false;
+    F.inv.splice(F.inv.indexOf(iv), 1);
+    ledger('Rescate anticipado de la inversión de {n} millones (sin rendimiento)', { n: moneyMillions(iv.amount) }, iv.amount);
+    return true;
+  }
+  /* El pulso semanal de la banca: las cuotas golpean el ledger en la
+     misma cadencia que las nóminas, las inversiones vencen devolviendo
+     capital + rendimiento y la caja en negativo acumula semanas rojas
+     (la racha se rompe al volver a positivo). Corre en playLiga junto
+     al resto de la semana económica. */
+  function financeWeek(tag) {
+    const F = finance(), week = (S.results || []).length;
+    for (let i = F.loans.length - 1; i >= 0; i--) {
+      const ln = F.loans[i];
+      ledger('Cuota del crédito {tag}', { tag }, -ln.weekly);
+      if (--ln.left <= 0) {
+        F.loans.splice(i, 1);
+        feed('financiero', 'Crédito cancelado: el préstamo de {n} millones quedó pagado con la última cuota.',
+          { n: moneyMillions(ln.principal) }, 'info', { open: 'caja' });
+      }
+    }
+    for (let i = F.inv.length - 1; i >= 0; i--) {
+      const iv = F.inv[i];
+      if (iv.ends > week) continue;
+      const dev = Math.round(iv.amount * (1 + iv.y) * 10) / 10;
+      F.inv.splice(i, 1);
+      ledger('Vencimiento de la inversión: {n} millones de vuelta a caja', { n: moneyMillions(dev) }, dev);
+      feed('financiero', 'La inversión a {w} semanas venció: {n} millones de vuelta a caja.',
+        { w: iv.weeks, n: moneyMillions(dev) }, 'info', { open: 'caja' });
+    }
+    if (S.money < 0) {
+      F.red++;
+      feed('financiero', 'La caja está en números rojos: {n} semanas seguidas en negativo.',
+        { n: F.red }, 'urgent', { open: 'caja' });
+    } else F.red = 0;
+  }
+  /* La previsión de caja (spec finanzas regla 3): el financiero proyecta
+     el saldo a 4/8/12 semanas sumando los flujos que la jornada ya tiene
+     — tele + comercial − nóminas, la taquilla estimada de los partidos
+     en casa que vienen en el calendario, las cuotas vivas de los
+     créditos y los vencimientos de las inversiones. Las obras no entran:
+     se pagan al adjudicarse, no hay flujo de obra diferido que
+     proyectar. La banda se entrega con horquilla por el oficio del
+     empleado — el fx prevision la estrecha de ±30% a ±8% (consumidor
+     cashForecast) — y la antelación de rojos crece con la planificación:
+     de 1 semana de margen a 4. La vacante NO proyecta (null): sin
+     profesional la pantalla dice «sin previsión». */
+  function cashForecast() {
+    if (!S.staff2 || !S.staff2.financiero) return null;
+    const F = finance(), week = (S.results || []).length;
+    const fx = Math.min(staffFx('prevision'), 1);
+    const band = 0.30 - 0.22 * fx;
+    const margin = 1 + Math.round(3 * fx);
+    const rec = D.tvIncome + commercialRound() - weeklyWages();
+    const gate = gateEstimate().income;
+    const cuotas = F.loans.map(ln => ({ w: ln.weekly, n: ln.left }));
+    const venc = F.inv.map(iv => ({ at: iv.ends - week, dev: Math.round(iv.amount * (1 + iv.y) * 10) / 10 }));
+    const flow = i => {
+      const r = week + i - 1;
+      if (r >= SCHEDULE.length) return 0;
+      let f = rec + ((SCHEDULE[r] || []).some(m => m.h === U) ? gate : 0);
+      cuotas.forEach(c => { if (i <= c.n) f -= c.w; });
+      venc.forEach(v => { if (v.at === i) f += v.dev; });
+      return f;
+    };
+    let redIn = null, sum = 0, i = 0;
+    const rows = [4, 8, 12].map(n => {
+      while (i < n) {
+        i++;
+        sum += flow(i);
+        if (redIn === null && S.money + sum < 0) redIn = i;
+      }
+      const mid = Math.round((S.money + sum) * 10) / 10;
+      return { weeks: n, mid, lo: Math.round(mid * (1 - band) * 10) / 10, hi: Math.round(mid * (1 + band) * 10) / 10 };
+    });
+    return { band: Math.round(band * 1000) / 10, margin, redIn, rows };
+  }
+
   /* ---------- enfermería: lesiones, fisio y seguros ----------
      La lesión deja de ser un flag numérico huérfano: cada baja nace con un
      TIPO con personalidad PCF (nombre, rango de semanas y coste semanal de
@@ -5843,6 +6022,21 @@ PCF.league = (() => {
       }
     }
 
+    /* — economía: la caja comprometida por delante (F-09, spec finanzas)
+       — el asistente traslada a su resumen lo que la previsión del
+       financiero ya ve: la semana en que el saldo proyectado cruza el
+       cero. La antelación la gobierna el planificador (1 semana de
+       margen → 4 con la especie madura); sin financiero no hay
+       proyección que relatar y el detector calla — regla de la tabla. — */
+    if (m > 0) {
+      const cf = cashForecast();
+      if (cf && cf.redIn !== null && cf.redIn <= cf.margin) {
+        push('e2', 'advertencia', 3.4, 'rojo:' + cf.redIn,
+          'Advertencia: la previsión del financiero ve la caja comprometida en {n} semanas — toca ingresar o recortar.',
+          { n: cf.redIn });
+      }
+    }
+
     /* — relaciones humanas: los contratos del propio cuerpo técnico — */
     if (r > 0) {
       const horizonY = r >= 0.56 ? 2 : 1;
@@ -5988,6 +6182,9 @@ PCF.league = (() => {
        no se desploma con el descenso como la tele. */
     ledger('Ingresos comerciales {tag}', { tag }, commercialRound());
     ledger('Nóminas {tag}', { tag }, -weeklyWages());
+    /* La banca del club cobra en la misma cadencia (F-09): cuotas de
+       crédito, vencimientos de inversión y contador de números rojos. */
+    financeWeek(tag);
     /* La semana en números la firma el financiero (F-02): balance
        negativo y caja bajo mínimos, con acceso directo a la Caja.
        La calidad gobierna la precisión (F-04): el top da la cifra
@@ -6710,6 +6907,13 @@ PCF.league = (() => {
     if (!Array.isArray(S.negotiations)) S.negotiations = [];
     if (!Array.isArray(S.duePayments)) S.duePayments = [];
     if (!S.futureSellOn || typeof S.futureSellOn !== 'object') S.futureSellOn = {};
+    /* Banca del club (F-09): migración cero — los saves sin la clave son
+       partidas de un club que nunca pidió crédito ni invirtió. */
+    if (!S.finance || typeof S.finance !== 'object') S.finance = { loans: [], inv: [], seq: 0, red: 0 };
+    if (!Array.isArray(S.finance.loans)) S.finance.loans = [];
+    if (!Array.isArray(S.finance.inv)) S.finance.inv = [];
+    if (typeof S.finance.seq !== 'number') S.finance.seq = S.finance.loans.length + S.finance.inv.length;
+    if (typeof S.finance.red !== 'number') S.finance.red = 0;
     if (!S.careerId && D.careerId) S.careerId = D.careerId;
     if (typeof S.career === 'undefined') S.career = null;
     syncWinterRoster(true);
@@ -6847,6 +7051,8 @@ PCF.league = (() => {
     negotiationOpen, negotiationOffer, negotiationClause, negotiationContract,
     negotiationWalk, negotiationHint, negotiationFor: negFor,
     negotiations: negs, buyClauseOf,
+    finance, loanTerms, loanTake, loanPayoff, loanAmortize,
+    invTerms, invMake, invCancel, cashForecast,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     econCoef, canStartResearch, startResearch, cancelResearch, adviceScan,
     feed, deskFeed, feedUnread, feedRead, feedLevel,

@@ -1,5 +1,53 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-27 — F-09 banca del club: créditos, inversiones y previsión (sesión 10)
+
+**Hecho**: la spec `finanzas.md` COMPLETA (y con ella F-10 absorbida —
+la banda de previsión era su regla 3, no una tarea aparte). La Caja
+gana la banca del club: créditos bancarios por tramos de reputación
+(10/25/50 M, +20% a 20 semanas, máx 2 vivos, amortización anticipada
+con 5% de penalización sobre el capital pendiente — se ahorra el
+interés no devengado), inversiones del excedente a plazo (10/20
+semanas, +3/+7%, una por horizonte, rescate anticipado sin
+rendimiento) y la banda «Previsión de caja» que proyecta el saldo a
+4/8/12 semanas (tele+comercial−nóminas, taquilla estimada de los
+partidos en casa del calendario, cuotas vivas, vencimientos) con la
+horquilla del oficio del financiero (±30%→±8%) y los próximos
+vencimientos. La caja en negativo acumula `red` (semanas seguidas en
+rojos, con feed urgente) — materia prima del cese económico de F-12 —
+y el asistente traslada «la caja se compromete en N semanas» cuando la
+previsión lo ve dentro del margen (1→4 semanas de antelación). Los
+tres FX huérfanos del financiero dejan de ser decoración:
+credito_mejor aprieta el interés (hasta −3 ptos),
+inversiones_rentables sube el rendimiento (hasta +2 ptos) y prevision
+estrecha la horquilla — las especies inversiones/financiacion/
+planificador generan su nodo compat y la migración las reconoce bit a
+bit. La vacante cierra la inversión y apaga la previsión (créditos al
+interés máximo), regla honesta de la spec.
+
+**Verificado**: intento 2/3. `smoke-finanzas.mjs` verde — tramos por
+reputación con rechazo del tramo cerrado, principal entero a caja,
+cuota semanal una por jornada y cierre del crédito con aviso, tope de
+2 vivos, amortización cobrando capital+penalización exacta y liberando
+el hueco, inversión que sale de caja, una por horizonte, sin caja no
+abre, rescate sin rendimiento y vencimiento devolviendo capital+yield
+exacto; vacante (inversión cerrada + previsión null); cirugía de
+conocimientos (interés 20→17.3%, rendimiento +3→+4.8%, horquilla
+±30→±9.1%, margen 1→4); rojos contados y rotos; persistencia
+byte-equal; UI real (modal de tramos, firmar, inversión por input en
+unidad visible, amortizar/rescatar por `.appcf`). `npm test` 170/170,
+build OK. El intento 1 cayó por detalle del harness: la cabecera queda
+bajo el overlay del modal de tramos — Escape antes de reabrir Caja.
+
+**Capturas**: `capturas/f09-finanzas-{1920,1440}.png` — Caja del
+Málaga CF con crédito de 80 M pts vivo (Amortizar), inversión de 400
+M pts a 10 semanas (Rescatar), Pedir crédito, formulario de inversión
+y la banda de previsión con horquilla ±20.8% y vencimientos.
+
+**Espera aprobación del usuario** (capturas adjuntas). **Siguiente:
+F-11** — junta: objetivo de temporada + confianza visible (spec
+`directiva.md`); F-10 queda absorbida por esta ejecución.
+
 ## 2026-12-27 — F-08 reventa cobrada + mesa compartida de ventas (sesión 9)
 
 **Hecho**: el % de futura venta pactado en F-07 ahora se cobra de verdad
