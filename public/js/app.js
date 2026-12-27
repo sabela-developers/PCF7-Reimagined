@@ -374,6 +374,9 @@
      estado de vista efímero, muere al cerrar el modal como la pestaña
      de la ficha (cada apertura aterriza en Tarjetas). */
   let contratarCmp = false;
+  /* candidato seleccionado en la bolsa (panel lateral de la maqueta) */
+  let empHireSel = 0;
+  let empHireSelRole = null;
   /* Estado del visor del árbol (F4.2): zoom 0 = auto-ajuste al ancho del
      panel (se calcula en cada construcción y se conserva en empTreeFitZ
      para que los botones partan del zoom visible), nodo seleccionado y
@@ -528,7 +531,7 @@
      sembrar NUNCA cuenta como edición — abrir la pizarra no puede ensuciar
      el progreso sin grabar. */
   let tacProDigest = null, tacProTimer = null;
-  const tacProFrame = () => document.querySelector('#scr-body iframe[data-tacpro]');
+  const tacProFrame = () => document.querySelector('#scr-body [data-tacpro]');
   const r4 = v => Math.round((Number(v) || 0) * 10000) / 10000;
 
   /* Lee el estado de la página y lo traduce al blob de persistencia:
@@ -638,7 +641,9 @@
     }
     if (noteEl) noteEl.textContent = '';
     const st = pro.state;
-    const doc = win.document;
+    /* doc es el shadowRoot del host (ShadowRoot tiene getElementById pero
+       no createElement — ese sigue en document) */
+    const doc = (tacProFrame() && tacProFrame().contentDocument) || win.document;
     const assistant = s.staff2 && s.staff2.segundo;
     /* Empleados F3.6 — el nivel del asesor se deriva del árbol de
        aprendizajes (matriz C1 y contrato E5 de docs/PENDIENTE-EMPLEADOS,
@@ -669,7 +674,6 @@
     const assistantLevel = clamp(Math.round((senioritySegundo + treeFxSegundo) * 0.6 * 100) / 100, 0, 5);
     const assistantRole = window.STAFFDEF && window.STAFFDEF.ROLES && window.STAFFDEF.ROLES.segundo;
     const assistantSpec = assistantRole && assistantRole.specs && assistant && assistantRole.specs[assistant.spec];
-    const rivalPrecision = 1 - (1 - (staffFxSegundo.debilidades_rival || 0)) * (1 - (staffFxSegundo.info_rival || 0));
     st.assistant = {
       name: assistant && assistant.name || 'Vacante',
       role: 'Segundo entrenador',
@@ -684,8 +688,6 @@
          del asesor inflado por la investigación mostraría un efecto en
          el partido que no existe. */
       strengthDelta: Math.round((senioritySegundo - 3) * 6) / 10,
-      rivalMargin: Math.round(4 * (1 - rivalPrecision) * 10) / 10,
-      hasRivalAnalysis: (staffFxSegundo.info_rival || 0) > 0,
       hasTacticalAnalyst: !!(assistant && assistant.spec === 'analista_tactico'),
       coverageBoost: {
         ofensiva: (staffFxSegundo.asesor_ofensiva || 0) > 0,
@@ -702,9 +704,8 @@
     const fitnessCoach = s.staff2 && s.staff2.preparador;
     /* Empleados F3.7: el nivel del puente murió — lo honesto es la
        profundidad de la metodología investigada (fisico_equilibrado en la
-       escala familiar 0-5, la misma derivación que alimenta la tarjeta de
-       entrenamiento). Hoy la lectura fina del asesor solo exige la plaza
-       cubierta; el dato queda sembrado honesto para su contrato. */
+       escala familiar 0-5, la misma derivación documentada que el
+       prepLevel de positionTrainingEstimate). */
     const prepFxTac = window.STAFF && s.staff2 ? (STAFF.fxOf(s.staff2).fisico_equilibrado || 0) : 0;
     st.fitnessCoach = fitnessCoach ? {
       name: fitnessCoach.name || 'Preparador físico',
@@ -764,6 +765,33 @@
       if (h.y > 0.75) return 'ED';
       return 'DC';
     };
+    /* Código fino de la PLAZA en el vocabulario de la insignia de
+       Alineación — réplica de slotCode() de alipro.js sobre el slot
+       grueso del sistema (la misma lectura que hace fit() con F[form]). */
+    const slotFineOf = sl => {
+      if (!sl) return null;
+      const x = sl.x, y = sl.y;
+      if (sl.pos === 'POR') return 'POR';
+      if (sl.pos === 'DEF') return x <= 22 ? 'LI' : x >= 78 ? 'LD' : 'DFC';
+      if (sl.pos === 'MED') {
+        if (y >= 56) return 'MCD';
+        if (y <= 35) return 'MP';
+        if (x <= 22) return 'MI';
+        if (x >= 78) return 'MD';
+        return 'MC';
+      }
+      if (sl.pos === 'DEL') return x <= 24 ? 'EI' : x >= 76 ? 'ED' : 'DC';
+      return sl.pos || null;
+    };
+    /* La insignia de Alineación (fit de alipro.js) habla el vocabulario
+       PCF; la evidencia fina de los packs es FC26. El aviso «fuera de
+       puesto» de Tácticas replica fit() verbatim — hace falta la misma
+       moneda en la semilla. */
+    const FINE2ALI = {
+      GK: 'POR', RB: 'LD', CB: 'DFC', LB: 'LI', RWB: 'LD', LWB: 'LI',
+      CDM: 'MCD', CM: 'MC', RM: 'MD', LM: 'MI', CAM: 'MP', RW: 'ED', LW: 'EI', ST: 'DC', CF: 'DC'
+    };
+    const aliFine = code => FINE2ALI[String(code || '').toUpperCase()] || null;
     /* Roles: la inferencia vive en el motor (inferRole, portada verbatim en
        el slice 3 — la misma función determinista que tipa el desgaste real
        del partido); la página solo adapta la firma. tacsim.js murió en el
@@ -775,18 +803,9 @@
       } catch (e) { return 'ORG'; }
     };
 
-    /* Tácticas edita el dibujo del once, no la convocatoria. Solo se exponen
-       los once slots titulares; las fotos enlazan únicamente medios locales. */
+    /* La pizarra dibuja solo el once; el selector de reconversión recibe la
+       plantilla completa. Las fotos enlazan únicamente medios locales. */
     const realIds = {};
-    const flagEmoji = {
-      ESP: '🇪🇸', FRA: '🇫🇷', POR: '🇵🇹', ARG: '🇦🇷', BRA: '🇧🇷', ITA: '🇮🇹',
-      ALE: '🇩🇪', ING: '🇬🇧', HOL: '🇳🇱', BEL: '🇧🇪', CRO: '🇭🇷', DEN: '🇩🇰',
-      SWE: '🇸🇪', NOR: '🇳🇴', SUI: '🇨🇭', TUR: '🇹🇷', RUS: '🇷🇺', UKR: '🇺🇦',
-      NGA: '🇳🇬', CMR: '🇨🇲', SEN: '🇸🇳', MEX: '🇲🇽', URU: '🇺🇾', CHI: '🇨🇱',
-      PAR: '🇵🇾', COL: '🇨🇴', ECU: '🇪🇨', USA: '🇺🇸', JAP: '🇯🇵', POL: '🇵🇱',
-      BUL: '🇧🇬', ROM: '🇷🇴', SCG: '🇷🇸', CZE: '🇨🇿', AUT: '🇦🇹', GRE: '🇬🇷',
-      IRL: '🇮🇪', SCO: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', WAL: '🏴󠁧󠁢󠁷󠁬󠁳󠁿', ISL: '🇮🇸', MAR: '🇲🇦', ALG: '🇩🇿'
-    };
     const qidOf = pl => {
       const sid = String(pl && pl.id || '');
       if (/-[py]\d+$/.test(sid)) return null;
@@ -799,6 +818,7 @@
       const nat = natCanon(pl.nat);
       const qid = qidOf(pl);
       const photo = qid && aliPhotoIdx && aliPhotoIdx.has(qid) ? `media/jugadores/${qid}.webp` : null;
+      const positionTraining = L.positionTrainingOf ? L.positionTrainingOf(pl.id) : null;
       return {
         id,
         num: pl.num || id,
@@ -808,7 +828,15 @@
         posCode: posCodeOf(pl.pos, h),
         posGroup: POSG[pl.pos] || 'MF',
         primaryPosition: pl.pos,
-        positionTraining: L.positionTrainingOf ? L.positionTrainingOf(pl.id) : null,
+        primaryFine: positionTraining?.primaryFine || pl.pf || null,
+        historicalFine: pl.pf || null,
+        secondaryFine: Array.isArray(pl.pf2) ? pl.pf2.slice(0, 4) : [],
+        /* Espejo de la insignia ▲/◆ de Alineación para el asesor:
+           código fino de la plaza y del jugador en vocabulario PCF. */
+        slotFine: sl ? slotFineOf(sl) : null,
+        naturalFine: aliFine(positionTraining?.primaryFine || pl.pf) || pl.pos,
+        secFines: (Array.isArray(pl.pf2) ? pl.pf2 : []).map(aliFine).filter(Boolean),
+        positionTraining,
         naturalZone: { x: NATX[pl.pos] != null ? NATX[pl.pos] : h.x, y: cy(h.y) },
         role: roleOfPage(pl, sl || null),
         baseOvr: clamp(Math.round(pl.med || 70), 40, 99),
@@ -817,26 +845,58 @@
           PAS: attrOf(pl, 'PA'), REG: attrOf(pl, 'AG'), REM: attrOf(pl, 'TI')
         },
         energy: clamp(Math.round(pl.form || 90), 5, 100),
-        flag: nat ? `${flagEmoji[nat] || ''} ${nat}`.trim() : '',
+        flag: nat || '',
         photo
       };
     };
     const xiPagePlayers = xiPlayers.map(({ pl, sl }, i) => makePagePlayer(pl, sl, i + 1));
+    const xiPagesByRealId = new Map(xiPlayers.map(({ pl }, i) => [pl.id, xiPagePlayers[i]]));
+    const positionPlayers = s.squad.map((pl, i) => {
+      const pagePlayer = xiPagesByRealId.get(pl.id) || makePagePlayer(pl, null, 1000 + i);
+      return {
+        ...pagePlayer,
+        dem: POSG[pl.pos] || 'MED',
+        primaryPosition: pl.pos,
+        primaryFine: pagePlayer.primaryFine || pl.pf || null,
+        historicalFine: pl.pf || null,
+        secondaryFine: Array.isArray(pl.pf2) ? pl.pf2.slice(0, 4) : [],
+        injured: !!pl.injured
+      };
+    });
     st.players = xiPagePlayers;
+    st.positionPlayers = positionPlayers;
     pro.startPositionTraining = (pageId, target) => {
       const id = realIds[Number(pageId)];
       if (!id || !L.setPositionTraining) return 'jugador-no-disponible';
       const result = L.setPositionTraining(id, target);
-      if (result === true) L.save();
       return result;
     };
     pro.positionTrainingOf = pageId => {
       const id = realIds[Number(pageId)];
       return id && L.positionTrainingOf ? L.positionTrainingOf(id) : null;
     };
+    pro.setPositionTrainingPaused = (pageId, paused) => {
+      const id = realIds[Number(pageId)];
+      if (!id || !L.setPositionTrainingPause) return 'jugador-no-disponible';
+      const result = L.setPositionTrainingPause(id, paused);
+      return result;
+    };
+    pro.stopPositionTraining = pageId => {
+      const id = realIds[Number(pageId)];
+      if (!id || !L.stopPositionTraining) return 'jugador-no-disponible';
+      const result = L.stopPositionTraining(id);
+      return result;
+    };
     pro.positionEvidenceOf = (pageId, target) => {
       const id = realIds[Number(pageId)];
       return id && L.positionEvidenceOf ? L.positionEvidenceOf(id, target) : null;
+    };
+    pro.positionDefinitions = () => Array.isArray(L.POSITION_FINE_TARGETS) && L.positionDefinition
+      ? L.POSITION_FINE_TARGETS.map(code => L.positionDefinition(code)).filter(Boolean)
+      : [];
+    pro.positionTrainingEstimate = (pageId, target) => {
+      const id = realIds[Number(pageId)];
+      return id && L.positionTrainingEstimate ? L.positionTrainingEstimate(id, target) : null;
     };
     st.selectedPlayerId = (xiPagePlayers.find(player => player.photo) || xiPagePlayers[0] || {}).id || 1;
     win.__pcfRealIds = realIds;
@@ -965,6 +1025,14 @@
         tpro.formSig = s.formation;
       }
     }
+    /* Códigos finos de plaza por formación (vocabulario de la insignia
+       ▲/◆ de Alineación): el aviso «fuera de puesto» del asesor resuelve
+       contra el plan ACTIVO — cada slot A/B/C declara su propia formación
+       y el slotFine horneado por jugador solo describe la de arranque. */
+    st.slotFines = {};
+    Object.keys(D.formations || {}).forEach(fname => {
+      st.slotFines[fname] = (D.formations[fname] || []).map(slotFineOf);
+    });
 
     /* El rival: el próximo del calendario con su plantilla real — la misma
        resolución del laboratorio (simMeta/simOppPlayers): espejo de 4-4-2
@@ -1006,21 +1074,14 @@
     const sa = doc.getElementById('sim-away-name');
     if (sa) sa.textContent = st.awayShort;
 
-    /* Crónica inicial honesta: se barren las entradas del mock (jugadores y
-       equipos inventados) y se siembra el informe del rival real. La página
-       es español-fijo por deuda aceptada del trasplante — estos textos van
-       en español como los suyos propios. */
+    /* El registro de Tácticas solo confirma que la pizarra está lista. El
+       análisis del próximo rival vive en la opción «Ver rival» del manager. */
     const log = doc.getElementById('event-log');
     if (log) {
       log.innerHTML = '';
-      const star = pro.opponentPlayers[starIdx];
-      const e1 = doc.createElement('div');
-      e1.className = 'text-slate-300';
-      e1.innerHTML = `<span class="font-sport text-amber-400 font-bold">[INFORME RIVAL]</span> Próximo partido: <strong>${esc(fxTxt)}</strong> contra <span class="text-rose-400 font-bold">${esc(st.awayName)}</span>${star && star.name ? ` — ojo con <span class="text-amber-300 font-bold">#${star.num} ${esc(star.name)} (${star.ovr})</span>` : ''}.`;
-      const e2 = doc.createElement('div');
+      const e2 = document.createElement('div');
       e2.className = 'text-emerald-300';
       e2.innerHTML = `<span class="font-sport font-bold">[PIZARRA LISTA]</span> Tu once y tus planes ya están dibujados: arrastra las chapas, traza flechas desde ellas o ilumina un carril.`;
-      log.appendChild(e1);
       log.appendChild(e2);
     }
 
@@ -1032,7 +1093,7 @@
     if (fsel && st.slots[st.activeSlot]) {
       const cur = st.slots[st.activeSlot].formation;
       if (cur && ![...fsel.options].some(o => o.value === cur)) {
-        const opt = doc.createElement('option');
+        const opt = document.createElement('option');
         opt.value = cur;
         opt.textContent = cur;
         opt.disabled = true;
@@ -1064,19 +1125,16 @@
           const realId = realIds[change.id], player = realId && L.player(realId);
           if (player) player.num = clamp(Math.round(Number(change.num) || player.num || 1), 1, 99);
         });
-        L.save();
         seedTacPro(win);
       };
       pro.onTakerChange = (kind, localId) => {
         dumpTacPro();
         setTaker(kind, localId);
-        L.save();
         seedTacPro(win);
       };
       pro.onTakersChanged = selected => {
         dumpTacPro();
         Object.entries(selected || {}).forEach(([kind, localId]) => setTaker(kind, localId));
-        L.save();
         seedTacPro(win);
       };
       pro.onApplyPredefined = (presetId, coords, presetName) => {
@@ -1113,10 +1171,23 @@
           : { x: cx(Math.max(0.14, pos.x * 0.72)), y: pos.y });
         slot.formation = formation;
         proState.formSig = formation;
-        L.save();
+        const livePro = S().tactics && S().tactics.pro || proState;
+        if (!Array.isArray(livePro.boardSlots)) livePro.boardSlots = [];
+        livePro.boardSlots[activeSlot] = {
+          ...(livePro.boardSlots[activeSlot] || {}),
+          formationPreset: String(presetId || ''),
+        };
         return seedTacPro(win);
       };
       pro.onStateChange = () => dumpTacPro();
+      pro.onTacticalCommit = () => {
+        /* Antes este commit grababa la liga entera en silencio — con el
+           multihueco la aplicación de una táctica es progreso sin grabar
+           como cualquier otro: se vuelca a S y el usuario decide el hueco
+           desde «Grabar liga». */
+        dumpTacPro();
+        return true;
+      };
       pro.onSound = () => Sound.click();
       pro.onPlayerNumber = (localId, num) => { dumpTacPro(); syncNumbers([{ id: localId, num }]); };
       pro.onRenumber = changes => { dumpTacPro(); syncNumbers(changes); };
@@ -1126,7 +1197,6 @@
         const at = S().xi.indexOf(starterId), incoming = incomingId && L.player(incomingId);
         if (at < 0 || !incoming || incoming.injured || incoming.suspended || !L.isConvocado(incomingId)) return false;
         if (!L.setSlot(at, incomingId)) return false;
-        L.save();
         return seedTacPro(win);
       };
       pro.applyManagerSeed();
@@ -1154,100 +1224,14 @@
      de tácticas: siembra tras la carga, digest de referencia y vigilante
      de vuelco cada 500 ms. Los ids de la página son numéricos sintéticos
      (su lógica los coerciona con '+') y el puente traduce con aliIdMap. */
-  let aliProDigest = null, aliProTimer = null, aliIdMap = null;
-  let aliProThemeObserver = null, aliProThemeWindow = null;
-  let tacProThemeObserver = null, tacProThemeWindow = null;
+  let aliProDigest = null, aliIdMap = null;
 
-  /* La página está en un iframe same-origin: comparte la paleta dinámica
-     y el ritmo de movimiento del manager. El observador mantiene sincronía
-     si cambia Opciones mientras la vista sigue montada. */
-  function syncAliProTheme(win) {
-    try {
-      const parentRoot = document.documentElement;
-      const childRoot = win.document.documentElement;
-      const apply = () => {
-        const css = getComputedStyle(parentRoot);
-        ['tb', 'th'].forEach(prefix => {
-          for (let i = 0; i <= 164; i++) {
-            const key = `--${prefix}${i}-rgb`;
-            const value = css.getPropertyValue(key).trim();
-            if (value) childRoot.style.setProperty(key, value);
-          }
-        });
-        ['--font-sport', '--font-tech', '--font-ui', '--gold', '--gold-d'].forEach(key => {
-          const value = css.getPropertyValue(key).trim();
-          if (value) childRoot.style.setProperty(key, value);
-        });
-        const speed = css.getPropertyValue('--t-dur').trim() || '700ms';
-        const amount = parseFloat(speed) * (speed.endsWith('s') && !speed.endsWith('ms') ? 1000 : 1);
-        const motion = css.getPropertyValue('--manager-motion-duration').trim()
-          || `${Math.max(70, Math.min(280, amount * .22))}ms`;
-        childRoot.style.setProperty('--t-dur', speed);
-        childRoot.style.setProperty('--manager-transition-duration', `${Math.max(0, amount)}ms`);
-        childRoot.style.setProperty('--manager-motion-duration', motion);
-        childRoot.classList.toggle('no-anim', parentRoot.classList.contains('no-anim'));
-      };
-      apply();
-      if (aliProThemeWindow !== win) {
-        aliProThemeObserver?.disconnect();
-        aliProThemeWindow = win;
-        aliProThemeObserver = new MutationObserver(apply);
-        aliProThemeObserver.observe(parentRoot, { attributes: true, attributeFilter: ['style', 'class'] });
-        win.addEventListener('pagehide', () => {
-          if (aliProThemeWindow === win) {
-            aliProThemeObserver?.disconnect();
-            aliProThemeObserver = null;
-            aliProThemeWindow = null;
-          }
-        }, { once: true });
-      }
-    } catch (e) { /* el iframe puede no estar listo todavía */ }
-  }
-  function syncTacProTheme(win) {
-    try {
-      const parentRoot = document.documentElement;
-      const childRoot = win.document.documentElement;
-      const apply = () => {
-        const css = getComputedStyle(parentRoot);
-        childRoot.classList.add('manager-integrated');
-        ['tb', 'th'].forEach(prefix => {
-          for (let i = 0; i <= 164; i++) {
-            const key = `--${prefix}${i}-rgb`;
-            const value = css.getPropertyValue(key).trim();
-            if (value) childRoot.style.setProperty(key, value);
-          }
-        });
-        ['--font-sport', '--font-tech', '--font-ui', '--gold', '--gold-d'].forEach(key => {
-          const value = css.getPropertyValue(key).trim();
-          if (value) childRoot.style.setProperty(key, value);
-        });
-        const speed = css.getPropertyValue('--t-dur').trim() || '700ms';
-        const amount = parseFloat(speed) * (speed.endsWith('s') && !speed.endsWith('ms') ? 1000 : 1);
-        const motion = css.getPropertyValue('--manager-motion-duration').trim()
-          || `${Math.max(70, Math.min(280, amount * .22))}ms`;
-        childRoot.style.setProperty('--t-dur', speed);
-        childRoot.style.setProperty('--manager-transition-duration', `${Math.max(0, amount)}ms`);
-        childRoot.style.setProperty('--manager-motion-duration', motion);
-        childRoot.classList.toggle('no-anim', parentRoot.classList.contains('no-anim'));
-      };
-      apply();
-      if (tacProThemeWindow !== win) {
-        tacProThemeObserver?.disconnect();
-        tacProThemeWindow = win;
-        tacProThemeObserver = new MutationObserver(apply);
-        tacProThemeObserver.observe(parentRoot, { attributes: true, attributeFilter: ['style', 'class'] });
-        win.addEventListener('pagehide', () => {
-          if (tacProThemeWindow === win) {
-            tacProThemeObserver?.disconnect();
-            tacProThemeObserver = null;
-            tacProThemeWindow = null;
-          }
-        }, { once: true });
-      }
-    } catch (e) { /* el iframe puede no estar listo todavía */ }
-  }
-  const aliProFrame = () => document.querySelector('#scr-body iframe[data-alipro], #modal-body iframe[data-alipro]');
-  const ALI_POS_MAP = { GK: 'POR', RB: 'LD', LB: 'LI', CB: 'DFC', CDM: 'MCD', CM: 'MC', RM: 'MD', LM: 'MI', CAM: 'MP', RW: 'ED', LW: 'EI', ST: 'DC', CF: 'DC' };
+  /* El host de la familia de alineación: un div del documento del manager
+     cuyo ShadowRoot monta la página (alipro.js). Los expandos contentWindow/
+     contentDocument que le pone mountAliPro son compatibilidad para los
+     harnesses escritos contra el viejo iframe. */
+  const aliProFrame = () => document.querySelector('#scr-body [data-alipro], #modal-body [data-alipro]');
+  const ALI_POS_MAP = { GK: 'POR', RB: 'LD', LB: 'LI', CB: 'DFC', RWB: 'CAD', LWB: 'CAI', CDM: 'MCD', CM: 'MC', RM: 'MD', LM: 'MI', CAM: 'MP', RW: 'ED', LW: 'EI', ST: 'DC', CF: 'DC' };
 
   /* Nacionalidades: la evidencia de los packs llega salvaje (códigos FIFA,
      ISO, nombres completos en varios idiomas — hasta «Vlag van Nederland»).
@@ -1289,20 +1273,130 @@
     'SLOVENIA': 'SLO', 'SLOVAKIA': 'SVK', 'CAPE VERDE': 'CPV',
     'GUINEA-BISSAU': 'GNB', 'DOMINICAN REPUBLIC': 'DOM',
     SVN: 'SLO', DZA: 'ALG', GLP: 'FRA',
+    /* Trigramas FIFA/IOC y nombres en otros idiomas que traen los packs:
+       canonizan al código interno para bandera y plaza UE correctas. */
+    JAP: 'JPN', CHL: 'CHI', PRY: 'PAR', DRC: 'COD', CRI: 'CRC', ZWE: 'ZIM',
+    LTU: 'LIT', PRT: 'POR', SWI: 'SUI', SER: 'SRB', GBR: 'ING', UK: 'ING',
+    BRD: 'ALE', NIR: 'NIR', ESA: 'SLV', TRI: 'TRI',
+    Uruguay: 'URU', Mali: 'MLI', 'North Macedonia': 'MKD', Montenegro: 'MNE',
+    Malta: 'MLT', 'United Kingdom': 'ING', 'Northern Ireland': 'NIR',
+    'Côte d\'Ivoire': 'CIV', 'Congo DR': 'COD',
+    Grèce: 'GRE', Maroc: 'MAR', Slovénie: 'SLO', Autriche: 'AUT',
+    Argentine: 'ARG', Égypte: 'EGY', Brésil: 'BRA', Roumanie: 'ROM',
+    'République démocratique du Congo': 'COD', 'RD Congo': 'COD',
+    'Vlag van Kameroen': 'CMR', 'Vlag van Slovenië': 'SLO',
+    Gana: 'GHA', Ukrayna: 'UCR', Ermenistan: 'ARM', Slovenya: 'SLO',
+    Fas: 'MAR', 'Kuzey Makedonya': 'MKD', Rusya: 'RUS', Japonya: 'JPN',
+    İsviçre: 'SUI', Cezayir: 'ALG', İngiltere: 'ING', ABD: 'USA',
+    Avusturya: 'AUT', 'Kosta Rika': 'CRC', 'Bosna-Hersek': 'BIH',
+    Bulgaristan: 'BUL', Danimarka: 'DEN', Gürcistan: 'GEO', Jamaika: 'JAM',
+    Arnavutluk: 'ALB', Litvanya: 'LIT', Ekvador: 'ECU', Zimbabve: 'ZIM',
+    Kazakistan: 'KAZ', Azerbaycan: 'AZE', Özbekistan: 'UZB', Karadağ: 'MNE',
+    Finlandiya: 'FIN', Panamá: 'PAN', 'Hollanda Krallığı': 'HOL',
+    'Birleşik Krallık': 'ING', Avustralya: 'AUS', Çekya: 'CZE',
+    Armenia: 'ARM', Moldova: 'MDA', Georgia: 'GEO', Estonia: 'EST',
+    Latvia: 'LAT', Lithuania: 'LIT', Macedonia: 'MKD', Bosnia: 'BIH',
+    'New Zealand': 'NZL',
+    'Vlag van Kroatië': 'CRO', 'Vlag van Brazilië': 'BRA',
+    'Vlag van Peru': 'PER', 'Vlag van Noorwegen': 'NOR',
+    'Vlag van Albanië': 'ALB', 'Vlag van Griekenland': 'GRE',
+    'Vlag van Algerije': 'ALG', 'Vlag van Frankrijk': 'FRA',
+    'Vlag van Denemarken': 'DEN', 'Vlag van Egypte': 'EGY',
+    'Vlag van Hongarije': 'HUN', 'Vlag van Finland': 'FIN',
+    'Vlag van Australië': 'AUS', 'Vlag van Marokko': 'MAR',
+    'Vlag van Italië': 'ITA', 'Vlag van Nigeria': 'NGA',
+    'Vlag van Ivoorkust': 'CIV', 'Vlag van Argentinië': 'ARG',
+    'Vlag van Iran': 'IRN', 'Vlag van Servië': 'SRB',
+    'Vlag van Senegal': 'SEN', 'Vlag van Polen': 'POL',
+    'Vlag van Tsjechië': 'CZE', 'Vlag van Zuid-Korea': 'KOR',
+    'Vlag van Oekraïne': 'UCR', 'Vlag van Japan': 'JPN',
+    'Vlag van Cyprus': 'CYP', 'Vlag van IJsland': 'ISL',
+    'Vlag van Zuid-Afrika': 'RSA', 'Vlag van Congo-Kinshasa': 'COD',
+    'Vlag van Servië en Montenegro': 'SCG', 'Vlag van Joegoslavië': 'SCG',
+    'Vlag van Joegoslavië (1992-2003)': 'SCG',
+    'Vlag van Bosnië en Herzegovina': 'BIH',
+    /* Nombres de país localizados (los prefijos «Vlag van…»/«Drapeau du…»
+       se quitan en natCanon antes de consultar este mapa). */
+    Kroatië: 'CRO', Brazilië: 'BRA', Noorwegen: 'NOR', Albanië: 'ALB',
+    Griekenland: 'GRE', Algerije: 'ALG', Frankrijk: 'FRA', Denemarken: 'DEN',
+    Egypte: 'EGY', Hongarije: 'HUN', Australië: 'AUS', Marokko: 'MAR',
+    Italië: 'ITA', Ivoorkust: 'CIV', Argentinië: 'ARG', Servië: 'SRB',
+    Polen: 'POL', Tsjechië: 'CZE', 'Zuid-Korea': 'KOR', Oekraïne: 'UCR',
+    Japan: 'JPN', Cyprus: 'CYP', IJsland: 'ISL', 'Zuid-Afrika': 'RSA',
+    'Congo-Kinshasa': 'COD', 'Servië en Montenegro': 'SCG',
+    Joegoslavië: 'SCG', 'Bosnië en Herzegovina': 'BIH', Slovenië: 'SLO',
+    Kameroen: 'CMR', Nederland: 'HOL', België: 'BEL', Slowakije: 'SVK',
+    Roemenië: 'ROM', Turkije: 'TUR', 'Verenigde Staten': 'USA',
+    Ierland: 'IRL', 'Guinee-Bissau': 'GNB', Chili: 'CHI',
+    'Costa Rica': 'CRC', 'Noord-Macedonië': 'MKD', Israël: 'ISR',
+    Zweden: 'SWE', Guinee: 'GUI', Duitsland: 'ALE', Tunesië: 'TUN',
+    Georgië: 'GEO', Indonesië: 'IDN', Macedonië: 'MKD', Moldavië: 'MDA',
+    'Saoedi-Arabië': 'KSA', Kaapverdië: 'CPV',
+    Algérie: 'ALG', Arménie: 'ARM', 'Bosnie-Herzégovine': 'BIH',
+    Guinée: 'GUI', 'Guinée-Bissau': 'GNB', Géorgie: 'GEO',
+    Indonésie: 'IDN', Jamaïque: 'JAM', Norvège: 'NOR',
+    'Nouvelle-Zélande': 'NZL', Ouzbékistan: 'UZB', Pérou: 'PER',
+    'République dominicaine': 'DOM', 'République tchèque': 'CZE',
+    Tchéquie: 'CZE', 'Serbie-et-Monténégro': 'SCG', Suède: 'SWE',
+    'Trinité-et-Tobago': 'TRI', Écosse: 'SCO', Équateur: 'ECU',
+    'États-Unis': 'USA', Monténégro: 'MNE', 'Macédoine du Nord': 'MKD',
+    'Corée du Sud': 'KOR', 'République d\'Irlande': 'IRL',
+    'Pays-Bas': 'HOL', Cameroun: 'CMR', Paraguay: 'PAR',
+    'Amerika Birleşik Devletleri': 'USA', Belçika: 'BEL',
+    'Fildişi Sahili': 'CIV', 'Güney Kore': 'KOR', Hırvatistan: 'CRO',
+    Mısır: 'EGY', Norveç: 'NOR', 'Yeşil Burun Adaları': 'CPV',
+    İskoçya: 'SCO', İspanya: 'ESP', İsveç: 'SWE', İtalya: 'ITA',
+    Şili: 'CHI', Sırbistan: 'SRB', 'Groot Brittannië': 'ING',
+    Brazilian: 'BRA', Croatian: 'CRO', Korean: 'KOR',
+    Zimbabwe: 'ZIM', Spanje: 'ESP', Zwitserland: 'SUI', Honduras: 'HON',
+    Engeland: 'ING', Schotland: 'SCO', Jamaica: 'JAM', Letland: 'LAT',
+    Angola: 'ANG', Oostenrijk: 'AUT', 'Afrique du Sud': 'RSA',
+    Bulgarije: 'BUL', Litouwen: 'LIT', Oezbekistan: 'UZB', Estland: 'EST',
+    Rusland: 'RUS', Luxemburg: 'LUX', 'Serbia and Montenegro': 'SCG',
+    'DR Congo': 'COD', 'Democratic Republic of the Congo': 'COD',
+    'Republic of Macedonia': 'MKD', 'South Korean': 'KOR',
+    Danemark: 'DEN', 'Republic of Ireland': 'IRL', 'Cap-Vert': 'CPV',
+    'RF Yougoslavie': 'SCG', 'Nueva Zelanda': 'NZL', Mexique: 'MEX',
+    'Serbia e Montenegro': 'SCG', "Costa d'Avorio": 'CIV',
+    'Georgia (country)': 'GEO', 'Georgia 1990-2004': 'GEO',
+    'Nieuw-Zeeland': 'NZL', 'Arabie saoudite': 'KSA',
+    'Kongo Demokratik Cumhuriyeti': 'COD',
+    'Federal Republic of Yugoslavia': 'SCG', 'Trinidad and Tobago': 'TRI',
+    'Trinidad en Tobago': 'TRI', 'El Salvador': 'SLV', Zambia: 'ZAM',
+    Zambian: 'ZAM', HND: 'HON',
   };
   const natKey = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toUpperCase().replace(/[^A-Z0-9]/g, '');
   const ALI_NAT_NORMALIZED = Object.fromEntries(
     Object.entries(ALI_NAT_MAP).map(([name, code]) => [natKey(name), code])
   );
+  /* Los packs traen la nacionalidad en varios idiomas y formatos («Vlag van
+     Kroatië», «Drapeau du Maroc», «Groot Brittannië 🇬🇧»): se quita el
+     prefijo "bandera de" y los emoji antes de canonizar por el mapa. */
   const natCanon = n => {
     const raw = String(n || '').trim();
-    return raw ? (ALI_NAT_NORMALIZED[natKey(raw)] || raw.toUpperCase()) : '';
+    if (!raw) return '';
+    const stripped = raw
+      .replace(/^(vlag( van)?|drapeau (du|des|de la|de l'|d')|bandera de|flag of)\s+/i, '')
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+      .replace(/\s+\d{4}(-\d{4})?$/, '')
+      .trim();
+    const whole = ALI_NAT_NORMALIZED[natKey(raw)]
+      || ALI_NAT_NORMALIZED[natKey(stripped)];
+    if (whole) return whole;
+    /* Doble nacionalidad o forma compuesta («Chile Argentina»,
+       «Brazilian/Croatian»): manda la primera parte reconocida — la
+       doble nacionalidad no existe en la evidencia. */
+    for (const part of raw.split(/[\s,/|]+/)) {
+      const hit = ALI_NAT_NORMALIZED[natKey(part)];
+      if (hit) return hit;
+    }
+    return raw.toUpperCase();
   };
   /* Países de la UE/EEE a efectos de plazas de extranjeros (EXT) — lista
      razonable era-agnóstica documentada; la doble nacionalidad no existe
      en la evidencia y la aproximación queda asumida. */
-  const ALI_EU = new Set(['ESP', 'FRA', 'ALE', 'ITA', 'POR', 'HOL', 'BEL', 'ING', 'IRL', 'SCO', 'WAL', 'DEN', 'SWE', 'NOR', 'FIN', 'ISL', 'AUT', 'GRE', 'CZE', 'SVK', 'POL', 'HUN', 'ROM', 'BUL', 'CRO', 'SRB', 'SUI', 'SLO', 'CYP', 'MLT', 'EST', 'LAT', 'LIT']);
+  const ALI_EU = new Set(['ESP', 'FRA', 'ALE', 'ITA', 'POR', 'HOL', 'BEL', 'ING', 'IRL', 'SCO', 'WAL', 'NIR', 'DEN', 'SWE', 'NOR', 'FIN', 'ISL', 'AUT', 'GRE', 'CZE', 'SVK', 'POL', 'HUN', 'ROM', 'BUL', 'CRO', 'SRB', 'SUI', 'SLO', 'CYP', 'MLT', 'EST', 'LAT', 'LIT']);
   const ALI_COARSE_FINE = { POR: 'POR', DEF: 'DFC', MED: 'MC', DEL: 'DC' };
 
   /* Fotos reales cosechadas: el índice de qids se pide una vez por sesión;
@@ -1340,7 +1434,6 @@
   function seedAliPro(win) {
     const A = win && win.PCFALI;
     if (!A) return false;
-    syncAliProTheme(win);
     const s = S();
     if (!s || !Array.isArray(s.squad) || s.squad.length < 11) return false;
     try {
@@ -1363,14 +1456,10 @@
         const g = (k, fb) => prm[k] != null ? prm[k] : clamp(Math.round((pl.med || 70) * 0.92), 40, 99);
         const learning = L.positionTrainingOf ? L.positionTrainingOf(pl.id) : null;
         const evidenceFine = (pl.pf && ALI_POS_MAP[pl.pf]) || POS_COARSE_FINE[pl.pos] || 'MC';
-        const evidenceGroup = ['LD', 'DFC', 'LI', 'DEF'].includes(evidenceFine) ? 'DEF'
-          : ['ED', 'DC', 'EI', 'DEL'].includes(evidenceFine) ? 'DEL' : 'MED';
-        const learnedFine = (learning && learning.completed) || evidenceGroup !== pl.pos
-          ? ({ DEF: 'DFC', MED: 'MC', DEL: 'DC' }[pl.pos] || null)
-          : null;
+        const learnedFine = learning && learning.primaryFine ? ALI_POS_MAP[learning.primaryFine] : null;
         const posFine = learnedFine || evidenceFine;
-        const sec = (Array.isArray(pl.pf2) ? pl.pf2 : []).map(x => ALI_POS_MAP[x]).filter(x => x && x !== posFine);
-        if (learnedFine && evidenceFine !== learnedFine && !sec.includes(evidenceFine)) sec.unshift(evidenceFine);
+        const sec = [pl.pf, ...(Array.isArray(pl.pf2) ? pl.pf2 : [])]
+          .map(x => ALI_POS_MAP[x]).filter((x, i, all) => x && x !== posFine && all.indexOf(x) === i);
         let role = '';
         try { const r = L.inferRole(pl, null); role = typeof r === 'string' ? r : ((r && r.name) || ''); } catch (e) { role = ''; }
         const ROLE_ES = { LIB: 'Portero ágil', POR: 'Portero seguro', CAR: 'Carrilero', SAL: 'Central con salida', MAR: 'Central marcador', PIV: 'Pivote', TOD: 'Todoterreno', ORG: 'Organizador', ENG: 'Enganche', EXA: 'Extremo abierto', EXI: 'Extremo interior', OBJ: 'Delantero referencia', CAZ: 'Cazagoles', F9: 'Falso nueve' };
@@ -1379,7 +1468,7 @@
         const base = ((pl.med || 65) - 60) * 40 - 380 + ((pl.med || 65) >= 90 ? ((pl.med || 65) - 89) * 60 : 0);
         const valor = Math.max(280, Math.round(base / 5) * 5);
         const st = stats(pl.id);
-        const zone = posFine === 'POR' ? 'POR' : ['LD', 'DFC', 'LI', 'DEF'].includes(posFine) ? 'DEF' : ['ED', 'DC', 'EI', 'DEL'].includes(posFine) ? 'DEL' : 'MED';
+        const zone = posFine === 'POR' ? 'POR' : ['LD', 'DFC', 'LI', 'CAD', 'CAI', 'DEF'].includes(posFine) ? 'DEF' : ['ED', 'DC', 'EI', 'DEL'].includes(posFine) ? 'DEL' : 'MED';
         const natC = natCanon(pl.nat);
         /* qid del jugador por su id runtime — la misma regla del motor
            (league.js qidOfId): el Q\d+ va dentro del id salvo en los
@@ -1562,8 +1651,8 @@
       if (tabQuerida && tabQuerida !== 'alineacion') St.tab = tabQuerida;
       /* modo integrado: la navegación la da la barra de familia del juego
          (completa, con dorsales y tiradores); las píldoras internas se
-         ocultan para no duplicar la fila de secciones */
-      try { win.document.body.classList.add('integrado'); } catch (e) { /* sin acceso */ }
+         ocultan para no duplicar la fila de secciones — lo marca la clase
+         .integrado del contenedor .ali-v2 que inyecta mountAliPro. */
 
       A.render();
       try { aliProDigest = JSON.stringify(readAliProBlob(win)); } catch (e) { aliProDigest = null; }
@@ -1623,10 +1712,11 @@
       }
       /* Empleados F3.7: prepNivel ya no es el nivel del puente (muerto)
          sino la profundidad de la metodología de cargas en la escala
-         familiar 0-5. Coherencia numérica aprovechada y documentada: la
-         fórmula de la pizarra de alineación (0.7+0.15×prepNivel) compone
-         EXACTAMENTE la gramática nueva del ritmo (0.7 + min(fx,1)×0.75),
-         porque 0.15×5 = 0.75. */
+         familiar 0-5 — la derivación documentada de
+         positionTrainingEstimate. Coherencia numérica aprovechada y
+         documentada: la fórmula de la pizarra de alineación
+         (0.7+0.15×prepNivel) compone EXACTAMENTE la gramática nueva del
+         ritmo (0.7 + min(fx,1)×0.75), porque 0.15×5 = 0.75. */
       const fxmPrep = window.STAFF && s.staff2 ? STAFF.fxOf(s.staff2) : {};
       prepNivel = Math.round(Math.min(fxmPrep.fisico_equilibrado || 0, 1) * 5 * 10) / 10;
     } catch (e) { /* sin staff */ }
@@ -1655,9 +1745,9 @@
      Las lesiones no se vuelcan: la enfermería es del motor. */
   function dumpAliPro() {
     const frame = aliProFrame();
-    if (!frame || !frame.contentWindow) return false;
+    if (!frame || !window.PCFALI) return false;
     let blob = null;
-    try { blob = readAliProBlob(frame.contentWindow); } catch (e) { return false; }
+    try { blob = readAliProBlob(window); } catch (e) { return false; }
     if (!blob) return false;
     const digest = JSON.stringify(blob);
     if (digest === aliProDigest) return false;
@@ -1665,19 +1755,11 @@
     if (!s) return false;
     const rl = n => aliIdMap && aliIdMap.byPage[n];
     let rechazado = false;
-    const xiReal = blob.xi.map(rl).filter(Boolean);
-    const benchReal = blob.bench.map(rl).filter(Boolean);
-    const unicos = new Set(xiReal);
-    const sanos = id => { const pl = L.player(id); return pl && !pl.injured; };
-    const valido = xiReal.length === 11 && unicos.size === 11 && xiReal.every(sanos) && benchReal.every(sanos)
-      && xiReal.length + benchReal.length <= L.MAX_CONV;
-    if (!valido) {
-      try { seedAliPro(frame.contentWindow); } catch (e) { /* snapback silencioso */ }
-      return false;
-    }
-    if (blob.form !== s.formation && D.formations[blob.form]) L.setFormation(blob.form);
-    s.xi = xiReal.slice(0, 11);
-    s.squad18 = xiReal.concat(benchReal);
+
+    /* Los diffs ajenos a la convocatoria (dorsales, entrenamiento,
+       tiradores y seguros) se aplican SIEMPRE, incluso con el once
+       inválido: son ejes independientes y el snapback del XI no debe
+       tragarse una baja de póliza o un plan de trabajo. */
     blob.nums.forEach(pair => {
       const pl = L.player(rl(pair[0]));
       if (pl && pl.num !== pair[1]) pl.num = pair[1];
@@ -1728,7 +1810,7 @@
     if (L.setInsuranceTier) {
       const actualesIns = {};
       s.squad.forEach(pl => { actualesIns[pl.id] = L.insuranceTier(pl.id); });
-      Object.keys(A_PL_IDS(frame)).forEach(() => {});
+      Object.keys(A_PL_IDS()).forEach(() => {});
       Object.keys(blob.ins).forEach(pid => {
         const rid = rl(Number(pid));
         const tier = Number(blob.ins[pid]) || 0;
@@ -1747,42 +1829,75 @@
       });
     }
 
-    L.save();
+    /* El once solo se graba si es sano y completo — con un lesionado
+       convocado la alineación de la página no es publicable y se
+       resiembra desde el modelo (los diffs anteriores ya quedaron). */
+    const xiReal = blob.xi.map(rl).filter(Boolean);
+    const benchReal = blob.bench.map(rl).filter(Boolean);
+    const unicos = new Set(xiReal);
+    const sanos = id => { const pl = L.player(id); return pl && !pl.injured; };
+    const valido = xiReal.length === 11 && unicos.size === 11 && xiReal.every(sanos) && benchReal.every(sanos)
+      && xiReal.length + benchReal.length <= L.MAX_CONV;
+    if (!valido) {
+      try { seedAliPro(window); } catch (e) { /* snapback silencioso */ }
+      return false;
+    }
+    if (blob.form !== s.formation && D.formations[blob.form]) L.setFormation(blob.form);
+    s.xi = xiReal.slice(0, 11);
+    s.squad18 = xiReal.concat(benchReal);
+
     aliProDigest = digest;
     /* Si el motor rechazó algo (asegurar a un lesionado, tope de plazas de
        entrenamiento…), la página se resiembra con la verdad del modelo —
        nunca se queda enseñando un estado que no existe. */
     if (rechazado) {
-      try { seedAliPro(frame.contentWindow); } catch (e) { /* snapback silencioso */ }
+      try { seedAliPro(window); } catch (e) { /* snapback silencioso */ }
     }
     return true;
   }
 
-  function A_PL_IDS(frame) {
-    try { return frame.contentWindow.PCFALI.PL; } catch (e) { return {}; }
+  function A_PL_IDS() {
+    try { return window.PCFALI.PL; } catch (e) { return {}; }
   }
 
   function flushAliPro() {
     try { dumpAliPro(); } catch (e) { /* nunca romper la navegación */ }
   }
 
+  /* Montaje integrado: la página vive en un ShadowRoot del host — un solo
+     documento, un solo modelo de estado, sin clon ni vigilante. La
+     sincronía página → modelo la dispara la propia página al final de cada
+     render vía window.PCFALI_SYNC; la navegación a Tácticas va por
+     window.PCFALI_NAVIGATE. Los expandos contentWindow/contentDocument del
+     host son compatibilidad para los harnesses escritos contra el iframe. */
   function mountAliPro() {
-    const frame = aliProFrame();
-    if (!frame) return;
-    const trySeed = () => {
-      try {
-        if (!seedAliPro(frame.contentWindow) || frame.dataset.aliEntryPlayed === 'true') return;
-        frame.dataset.aliEntryPlayed = 'true';
-        frame.contentWindow.requestAnimationFrame(() => frame.contentWindow.PCFALI?.playEntry?.());
-      } catch (e) { console.warn('seedAliPro', e); }
-    };
-    frame.addEventListener('load', trySeed);
-    if (frame.contentWindow && frame.contentWindow.PCFALI) trySeed();
-    if (aliProTimer) { clearInterval(aliProTimer); aliProTimer = null; }
-    aliProTimer = setInterval(() => {
-      if (!aliProFrame()) { clearInterval(aliProTimer); aliProTimer = null; return; }
-      try { dumpAliPro(); } catch (e) { /* el vigilante nunca rompe el manager */ }
-    }, 500);
+    const host = aliProFrame();
+    if (!host || !window.PCF || !PCF.alipro || !PCF.alipro.mount) return;
+    let shadow = host.shadowRoot;
+    if (!shadow) shadow = host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = `<link rel="stylesheet" href="css/alipro.css">
+      <link rel="stylesheet" href="css/manager-table.css">
+      <style>:host{display:block;height:100%;min-height:0;container-type:size}</style>
+      <div class="ali-v2 integrado"><div id="app"></div><div id="toast" role="status"></div></div>`;
+    host.contentWindow = window;
+    host.contentDocument = shadow;
+    window.PCFALI_NAVIGATE = screen => { try { Sound.click(); open(screen); } catch (e) { /* sin nav */ } };
+    /* El render inicial del montaje pinta la plantilla de DEMOSTRACIÓN que
+       trae la página — si el SYNC de la sesión anterior sigue enchufado,
+       ese render volcaría los datos falsos al modelo antes de la siembra.
+       Se desenchufa antes de montar y se reconecta tras la primera siembra:
+       desde entonces cada render es un commit. */
+    window.PCFALI_SYNC = null;
+    PCF.alipro.mount(shadow);
+    try {
+      if (seedAliPro(window)) {
+        window.PCFALI_SYNC = () => { try { dumpAliPro(); } catch (e) { /* nunca rompe la página */ } };
+        if (host.dataset.aliEntryPlayed !== 'true') {
+          host.dataset.aliEntryPlayed = 'true';
+          requestAnimationFrame(() => window.PCFALI?.playEntry?.());
+        }
+      }
+    } catch (e) { console.warn('seedAliPro', e); }
   }
 
   /* Arrastre de la pizarra simple (nivel general): las chapas escriben
@@ -1834,7 +1949,7 @@
         arr[i] = { x: r4(hx), y: r4(hy) };
         tok.style.left = (arr[i].y * 100).toFixed(2) + '%';
         tok.style.top = ((1 - arr[i].x) * 100).toFixed(2) + '%';
-      }, () => { L.save(); });
+      }, () => {});
     });
 
     const line = pitch.querySelector('[data-tacg-press]');
@@ -1852,26 +1967,36 @@
       if (out) out.textContent = txt;
       const lab = line.querySelector('.tacg__presslabel');
       if (lab) lab.textContent = txt;
-    }, () => { L.save(); });
+    }, () => {});
   }
 
   function mountTacPro() {
-    const frame = document.querySelector('#scr-body iframe[data-tacpro]');
-    if (!frame) return;
+    const host = document.querySelector('#scr-body [data-tacpro]');
+    if (!host) return;
+    if (!host.shadowRoot) {
+      const shadow = host.attachShadow({ mode: 'open' });
+      /* expandos de compatibilidad para los harnesses escritos contra el
+         viejo iframe: contentWindow = el documento compartido (ahí vive
+         PCFPRO y los expandos de siembra), contentDocument = la raíz del
+         shadow para el DOM de la página */
+      host.contentWindow = window;
+      host.contentDocument = shadow;
+      PCF.tacpro.mount(shadow);
+      /* mount() fija innerHTML — los recursos se anteponen DESPUÉS:
+         container-type:size hace que las @container de tacpro.css se midan
+         contra el host como antes lo hacían las @media contra el iframe */
+      const hostStyle = document.createElement('style');
+      hostStyle.textContent = ':host{container-type:size}';
+      const l1 = document.createElement('link');
+      l1.rel = 'stylesheet'; l1.href = '/css/tacpro.css';
+      const l2 = document.createElement('link');
+      l2.rel = 'stylesheet'; l2.href = '/css/manager-table.css';
+      shadow.prepend(hostStyle, l1, l2);
+    }
     const trySeed = () => {
-      try {
-        syncTacProTheme(frame.contentWindow);
-        seedTacPro(frame.contentWindow);
-      } catch (e) { console.warn('seedTacPro', e); }
+      try { seedTacPro(window); } catch (e) { console.warn('seedTacPro', e); }
     };
-    /* OJO la carrera clásica del iframe: recién insertado, contentDocument es
-       el documento inicial vacío (about:blank) — con readyState 'complete' —
-       ANTES de que navegue a tacpro.html. Sembrar ahí es sembrar el vacío.
-       La vía cierta es el load del documento real; la inmediata solo vale si
-       la página ya existe de verdad (PCFPRO expuesto) — resembrar es
-       idempotente, así que ambas pueden convivir sin daño. */
-    frame.addEventListener('load', trySeed);
-    if (frame.contentWindow && frame.contentWindow.PCFPRO) trySeed();
+    trySeed();
     /* El vigilante del vuelco: cada 500 ms compara el dibujo vivo con la
        referencia y vuelca a tactics.pro si hay edición. Se auto-cancela
        cuando el iframe desaparece del DOM (navegación a otra pantalla) —
@@ -1951,6 +2076,7 @@
       <button class="btn ${activa === 'lesionados' ? '' : 'btn--ghost'}" data-open="lesionados" ${activa === 'lesionados' ? 'disabled' : ''}>${t('Lesionados')}</button>
       <button class="btn ${activa === 'seguros' ? '' : 'btn--ghost'}" data-open="seguros" ${activa === 'seguros' ? 'disabled' : ''}>${t('Seguros')}</button>
       <button class="btn ${activa === 'estadisticas' ? '' : 'btn--ghost'}" data-open="estadisticas" ${activa === 'estadisticas' ? 'disabled' : ''}>${t('Estadísticas')}</button>
+      <button class="btn ${activa === 'calificacion' ? '' : 'btn--ghost'}" data-open="calificacion" ${activa === 'calificacion' ? 'disabled' : ''}>${t('Calificación')}</button>
     </div>`;
 
   /* El bloque de cedidos en curso en Plantilla (slice 16): lectura
@@ -2026,7 +2152,7 @@
     organizacion: 'Organización', deteccion: 'Detección', resistencia: 'Resistencia', fuerza: 'Fuerza', velocidad: 'Velocidad',
     recuperacion: 'Recuperación', gestion: 'Gestión', mantenimiento: 'Mantenimiento', recursos: 'Recursos',
     organizacion_cantera: 'Org. cantera', formacion: 'Formación', planificacion_juvenil: 'Planif. juvenil',
-    reflejos: 'Reflejos', colocacion: 'Colocación', juego_aereo: 'Juego aéreo', tecnica: 'Técnica',
+    reflejos: 'Reflejos', colocacion: 'Colocación', juego_aereo: 'Juego aéreo', tecnica: 'Técnica', vision: 'Visión',
     analisis_partidos: 'Análisis de partidos', debilidades: 'Debilidades', interpretacion: 'Interpretación', informes: 'Informes',
     tactica: 'Táctica', desarrollo: 'Desarrollo', evaluacion_juvenil: 'Evaluación juvenil',
     seguimiento_juvenil: 'Seguimiento juvenil',
@@ -2088,6 +2214,61 @@
       <b>${Math.round(a.v)}</b><small>${a.pot}</small></div>`).join('');
   }
 
+  /* Icono y sigla del puesto — la anatomía de la referencia: pestaña
+     clara con icono de color de la paleta del tema y, en las vacantes,
+     insignia circular con la sigla del rol. Nunca hex: los tonos salen
+     de --th/--tb y --gold-d. */
+  const empRoleIcon = roleId => {
+    const FAMILY = {
+      secretario: 'secretario',
+      segundo: 'entrenador', entrenador: 'entrenador', porteros: 'entrenador',
+      entrenador_pase: 'entrenador', entrenador_entradas: 'entrenador', entrenador_remate: 'entrenador',
+      entrenador_regate: 'entrenador', entrenador_tiro: 'entrenador',
+      medico: 'medico', fisioterapeuta: 'medico', rehabilitador: 'rehabilitador',
+      financiero: 'financiero', contable: 'financiero',
+      ojeador: 'ojeador', oj_nacional: 'ojeador', oj_internacional: 'ojeador', oj_juvenil: 'ojeador', analista_mercado: 'ojeador',
+      preparador: 'preparador',
+      director: 'director', director_general: 'director',
+      cantera: 'cantera', coord_inferiores: 'cantera', entrenador_juvenil: 'cantera',
+      instalaciones: 'instalaciones', estadio: 'instalaciones', mantenimiento: 'instalaciones', seguridad: 'instalaciones',
+      cesped: 'cesped',
+      psicologo: 'psicologo',
+      asistente: 'asistente',
+      analista: 'analista',
+      administracion: 'administracion',
+      comunicacion: 'comunicacion', prensa: 'comunicacion',
+      marketing: 'marketing', comercial: 'marketing'
+    };
+    const ICONS = {
+      secretario: ['b', '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'],
+      entrenador: ['c', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 11l3-3 3 2 4-3"/>'],
+      medico: ['a', '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10M7 12h10"/>'],
+      rehabilitador: ['a', '<path d="M3 12h4l2.5-6 5 12 2.5-6H21"/>'],
+      financiero: ['e', '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 1-3 2.3 0 3 6 1.4 6 4.4 0 1.3-1.3 2.3-3 2.3-1.3 0-2.4-.5-3-1.5M12 6v12"/>'],
+      ojeador: ['e', '<circle cx="11" cy="11" r="6"/><path d="m21 21-4.3-4.3"/>'],
+      preparador: ['a', '<path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z"/>'],
+      director: ['c', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'],
+      cantera: ['e', '<path d="m12 3 2.6 5.3 5.9.9-4.3 4.2 1 5.8L12 16.5 6.8 19.2l1-5.8-4.3-4.2 5.9-.9L12 3Z"/>'],
+      instalaciones: ['d', '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9h13v-9"/>'],
+      cesped: ['a', '<path d="M12 21v-8"/><path d="M12 13C12 8 7 5 3 6c0 5 4 7 9 7Z"/><path d="M12 13c0-5 5-8 9-7 0 5-4 7-9 7Z"/>'],
+      psicologo: ['c', '<circle cx="12" cy="10" r="6"/><path d="M12 16v5M9 19h6"/>'],
+      asistente: ['b', '<circle cx="12" cy="8" r="4"/><path d="M4 20.5c1.4-4.4 4.6-6.6 8-6.6s6.6 2.2 8 6.6"/>'],
+      analista: ['b', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+      administracion: ['d', '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>'],
+      comunicacion: ['c', '<path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1Z"/><path d="M14 9a4 4 0 0 1 0 6M17 6a8 8 0 0 1 0 12"/>'],
+      marketing: ['a', '<path d="M20.6 13.4 11 3.8H4v7l9.6 9.6a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8Z"/><circle cx="7.5" cy="7.5" r="1.2"/>']
+    };
+    const [tone, body] = ICONS[FAMILY[roleId] || roleId] || ['b', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>'];
+    return `<span class="empcard__ico empcard__ico--${tone}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg></span>`;
+  };
+  const empRoleAbbr = name => {
+    const clean = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (/^segundo/i.test(clean)) return '2.º';
+    const stop = /^(de|del|la|el|los|las|y|en|al)$/i;
+    const word = clean.split(/\s+/).find(w => w && !stop.test(w)) || clean;
+    return word.slice(0, 3).toUpperCase();
+  };
+
   /* ————— F4.1 · el modal de empleado por pestañas —————
      La cuenta es la del doc 10 (SIETE pestañas: Resumen, Árboles,
      Investigación activa, Rasgos y talento, Sinergias, Historial,
@@ -2112,6 +2293,15 @@
     ['historial', 'Historial'],
     ['contrato', 'Contrato'],
   ];
+  const EMP_TAB_ICONS = {
+    resumen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>',
+    arboles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22v-7"/><circle cx="12" cy="8" r="4"/><path d="M6 15h12"/></svg>',
+    investigacion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    rasgos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m12 3 2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8L12 3Z"/></svg>',
+    sinergias: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8.7 10.7 6.6-3.4M8.7 13.3l6.6 3.4"/></svg>',
+    historial: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg>',
+    contrato: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>'
+  };
   /* Cambio de pestaña con repintado del modal y devolución del foco a la
      pestaña activa cuando la activación vino del teclado (sin el foco la
      navegación por flechas moriría en el primer repintado). */
@@ -2317,57 +2507,38 @@
     const T = window.STAFFTREE;
     const rd = T && T.roles[roleId];
     if (!rd) return null;
-    const depthCache = {};
-    const depthOf = nid => {
-      if (depthCache[nid] != null) return depthCache[nid];
-      const n = T.nodes[nid];
-      if (!n) return 0;
-      const reqs = (n.requires && n.requires.all || []).concat(n.requires && n.requires.any || [])
-        .filter(x => T.nodes[x] && !T.nodes[x].legacy);
-      if (!reqs.length) return (depthCache[nid] = 0);
-      depthCache[nid] = 0; /* guarda de ciclo: el validador del catálogo
-                              prohíbe ciclos; esto solo evita un bucle si
-                              el catálogo estuviera roto */
-      return (depthCache[nid] = 1 + Math.max.apply(null, reqs.map(depthOf)));
-    };
-    const NW = 152, NH = 52, CW = 176, PADX = 14, GV = 10, LABELH = 20, LANEBOT = 12, LANEGAP = 8;
-    let maxDepth = 0;
+    /* Disposición de la maqueta: una columna por rama, con las tarjetas
+       apiladas de fundamentos a maestría dentro de su columna. El DAG
+       real manda las dependencias (aristas SVG entre columnas o dentro de
+       la misma) — el orden vertical es por tier y nombre, estable. */
+    const NW = 292, NH = 90, GAPX = 14, GAPY = 18, PADX = 12, PADY = 10, HEADH = 32;
     const lanes = [];
     rd.branches.forEach(bid => {
       const b = T.branches[bid];
       if (!b) return;
       const items = b.nodes.map(nid => T.nodes[nid]).filter(n => n && !n.legacy);
       if (!items.length) return;
-      const cols = {};
-      items.forEach(n => {
-        const d = depthOf(n.id);
-        if (d > maxDepth) maxDepth = d;
-        (cols[d] = cols[d] || []).push(n);
-      });
-      lanes.push({ id: bid, name: b.name, cols: cols, maxRows: Math.max.apply(null, Object.keys(cols).map(k => cols[k].length)) });
+      items.sort((a, b2) => (EMP_TREE_TIERS.indexOf(a.tier) - EMP_TREE_TIERS.indexOf(b2.tier))
+        || String(a.name).localeCompare(String(b2.name)));
+      lanes.push({ id: bid, name: b.name, items: items });
     });
     if (!lanes.length) return null;
-    const rowH = NH + GV;
     const pos = {};
-    let y = 8;
-    lanes.forEach(lane => {
-      const rowsH = lane.maxRows * rowH - GV;
-      lane.h = LABELH + rowsH + LANEBOT;
-      lane.y = y;
-      Object.keys(lane.cols).forEach(dk => {
-        const col = lane.cols[dk];
-        const colH = col.length * rowH - GV;
-        col.forEach((n, i) => {
-          pos[n.id] = {
-            x: PADX + (+dk) * CW,
-            y: y + LABELH + (rowsH - colH) / 2 + i * rowH,
-            d: +dk
-          };
-        });
+    let maxH = 0;
+    lanes.forEach((lane, ci) => {
+      lane.x = PADX + ci * (NW + GAPX);
+      lane.y = PADY;
+      lane.h = HEADH + lane.items.length * (NH + GAPY) - GAPY + 12;
+      lane.items.forEach((n, i) => {
+        pos[n.id] = { x: lane.x, y: PADY + HEADH + i * (NH + GAPY), d: i, col: ci };
       });
-      y += lane.h + LANEGAP;
+      if (lane.h > maxH) maxH = lane.h;
     });
-    return { lanes: lanes, pos: pos, W: PADX * 2 + maxDepth * CW + NW, H: y - LANEGAP + 8, NW: NW, NH: NH };
+    return {
+      lanes: lanes, pos: pos, NW: NW, NH: NH, HEADH: HEADH,
+      W: PADX * 2 + lanes.length * (NW + GAPX) - GAPX,
+      H: PADY * 2 + maxH
+    };
   }
 
   /* Zoom efectivo del visor: 0 = ajuste al ancho estimado del panel del
@@ -2422,23 +2593,22 @@
     const tierKey = n.tier === 'maestria' ? 'maestría' : n.tier;
     const q = STAFF.researchQuote(emp, n.id, coef);
     const stateLabel = { acquired: 'aprendido', 'in-progress': 'en curso', available: 'disponible', blocked: 'bloqueado', excluded: 'excluido' }[st] || st;
+    /* Requisitos EN LÍNEA (detalle compacto): la misma verdad — cumplido
+       o pendiente, vía única u opciones — en una sola tira de chips, sin
+       la lista vertical que disparaba la altura del panel. */
     let reqsHtml = '';
     const all = (n.requires && n.requires.all) || [];
     const any = (n.requires && n.requires.any) || [];
     if (all.length || any.length) {
-      reqsHtml = `<div class="emptree__reqs"><span class="emptree__reqsh">${t('Requisitos')}</span><ul>` +
-        all.map(x => {
-          const rn = T.nodes[x];
-          const ok = k.indexOf(x) >= 0;
-          return `<li class="${ok ? 'is-ok' : 'is-miss'}"><i>${ok ? '✓' : '✗'}</i> ${rn ? esc(t(rn.name)) : esc(x)}</li>`;
-        }).join('') +
-        (any.length ? `<li class="emptree__anyh">${t('al menos una de estas vías')}:</li>` +
-          any.map(x => {
-            const rn = T.nodes[x];
-            const ok = k.indexOf(x) >= 0;
-            return `<li class="is-any ${ok ? 'is-ok' : 'is-miss'}"><i>${ok ? '✓' : '✗'}</i> ${rn ? esc(t(rn.name)) : esc(x)}</li>`;
-          }).join('') : '') +
-        `</ul></div>`;
+      const rq = x => {
+        const rn = T.nodes[x];
+        const ok = k.indexOf(x) >= 0;
+        return `<span class="emptree__rq ${ok ? 'is-ok' : 'is-miss'}"><i>${ok ? '✓' : '✗'}</i> ${rn ? esc(t(rn.name)) : esc(x)}</span>`;
+      };
+      reqsHtml = `<div class="emptree__reqs"><span class="emptree__reqsh">${t('Requisitos')}</span>` +
+        all.map(rq).join('') +
+        (any.length ? `<span class="emptree__anyh">${t('al menos una de estas vías')}:</span>` + any.map(rq).join('') : '') +
+        `</div>`;
     }
     let accion = '';
     if (st === 'available' && q) {
@@ -2471,11 +2641,18 @@
     (n.effects || []).forEach(fx => {
       if (fx.scaling === 'quality' && fxAttrs.indexOf(fx.scalingAttr) < 0) fxAttrs.push(fx.scalingAttr);
     });
+    /* El dato se muestra compacto y la explicación larga («escala con su
+       X y su experiencia», «duración modulada por su afinidad») va en el
+       tooltip — las frases completas ya traducidas, sin claves nuevas:
+       una línea de píldoras en vez de tres líneas de prosa. */
     const fxHtml = window.STAFF && STAFF.scaleOf ? fxAttrs.map(sa => {
       const fx0 = n.effects.find(fx => fx.scalingAttr === sa);
       const pct = Math.round(STAFF.scaleOf(fx0, emp) * 100);
-      return `<div class="emptree__fx">${t('efecto real con este profesional: {pct}% — escala con su {attr} y su experiencia', { pct, attr: '@' + (EMP_ATTR_ES[sa] || sa) })}</div>`;
+      const full = t('efecto real con este profesional: {pct}% — escala con su {attr} y su experiencia', { pct, attr: '@' + (EMP_ATTR_ES[sa] || sa) });
+      return `<span class="emptree__stat emptree__stat--fx" data-tip="${esc(full)}">${t('efecto real')} ~${pct}%</span>`;
     }).join('') : '';
+    const modTip = q && q.mod ? t('duración modulada por su afinidad con {attr}', { attr: '@' + (EMP_ATTR_ES[n.affinityAttr] || n.affinityAttr) }) : '';
+    const quoteHtml = q ? `<span class="emptree__stat"${modTip ? ` data-tip="${esc(modTip)}"` : ''}>${t('{n} semanas', { n: q.weeks })} · ${mMoney1(q.weekly)}/${t('semana')} · ${mMoney1(q.total)} ${t('total')}${q.mod ? ` <b class="emptree__modv">${q.mod > 0 ? '−' : '+'}${Math.round(Math.abs(q.mod) * 100)}%</b>` : ''}</span>` : '';
     return `<div class="emptree__detail" data-node="${n.id}">
       <div class="emptree__dhead"><b>${esc(t(n.name))}</b>
         <span class="emptree__chip emptree__chip--branch">${branch ? esc(t(branch.name)) : ''}</span>
@@ -2483,9 +2660,8 @@
         <span class="emptree__chip emptree__chip--st emptree__chip--${st}">${t(stateLabel)}</span>
       </div>
       ${n.desc ? `<p class="emptree__desc">${esc(t(n.desc))}</p>` : ''}
-      ${fxHtml}
+      ${(fxHtml || quoteHtml) ? `<div class="emptree__stats">${fxHtml}${quoteHtml}</div>` : ''}
       ${reqsHtml}
-      ${q ? `<div class="emptree__quote">${t('{n} semanas', { n: q.weeks })} · ${mMoney1(q.weekly)}/${t('semana')} · ${mMoney1(q.total)} ${t('total')}${q.mod ? ` <span class="emptree__mod">${t('duración modulada por su afinidad con {attr}', { attr: '@' + (EMP_ATTR_ES[n.affinityAttr] || n.affinityAttr) })}</span>` : ''}</div>` : ''}
       ${n.exclusiveGroup ? `<div class="emptree__warn">${t('al aprenderlo cierra las alternativas de su grupo excluyente')}</div>` : ''}
       ${accion}
     </div>`;
@@ -2509,18 +2685,31 @@
       const draw = (src, isAny) => {
         const p1 = lay.pos[src];
         if (!p1) return;
-        const x1 = p1.x + lay.NW, y1 = p1.y + lay.NH / 2;
-        const x2 = p2.x, y2 = p2.y + lay.NH / 2;
-        const bend = Math.max(30, (x2 - x1) / 2);
         const hot = empTreeSel && (empTreeSel === nid || empTreeSel === src);
-        edges.push(`<path class="emptree__edge${isAny ? ' emptree__edge--any' : ''}${hot ? ' is-hot' : ''}" d="M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}"/>`);
+        let d;
+        if (Math.abs(p1.x - p2.x) < 1) {
+          /* misma columna: el requisito entra por arriba */
+          const cx = p1.x + lay.NW / 2;
+          const y1 = p1.y + lay.NH, y2 = p2.y;
+          const bend = Math.max(10, (y2 - y1) / 2);
+          d = `M ${cx} ${y1} C ${cx} ${y1 + bend}, ${cx} ${y2 - bend}, ${cx} ${y2}`;
+        } else {
+          const goRight = p2.x > p1.x;
+          const x1 = goRight ? p1.x + lay.NW : p1.x;
+          const y1 = p1.y + lay.NH / 2;
+          const x2 = goRight ? p2.x : p2.x + lay.NW;
+          const y2 = p2.y + lay.NH / 2;
+          const bend = Math.max(30, Math.abs(x2 - x1) / 2) * (goRight ? 1 : -1);
+          d = `M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`;
+        }
+        edges.push(`<path class="emptree__edge${isAny ? ' emptree__edge--any' : ''}${hot ? ' is-hot' : ''}" d="${d}"/>`);
       };
       ((n.requires && n.requires.all) || []).forEach(x => draw(x, false));
       ((n.requires && n.requires.any) || []).forEach(x => draw(x, true));
     });
     const lanesHtml = lay.lanes.map(lane =>
-      `<span class="emptree__lane" style="left:14px;top:${lane.y + 2}px">${esc(t(lane.name))}</span>
-       <i class="emptree__lanesep" style="top:${lane.y + lane.h + 4}px"></i>`
+      `<i class="emptree__lanesep" style="left:${lane.x}px;top:${lane.y}px;width:${lay.NW}px;height:${lane.h}px"></i>
+       <span class="emptree__lane" style="left:${lane.x + 12}px;top:${lane.y + 9}px;width:${lay.NW - 24}px">${esc(t(lane.name))}</span>`
     ).join('');
     const nodosHtml = Object.keys(lay.pos).map(nid => {
       const n = T.nodes[nid];
@@ -2531,11 +2720,13 @@
       const r = emp.research && emp.research.nodeId === nid ? emp.research : null;
       const pct = r ? Math.round((r.totalWeeks - r.leftWeeks) / r.totalWeeks * 100) : 0;
       const tip = st === 'blocked' ? empTreeNodeTip(emp, n) : '';
+      const q = STAFF.researchQuote ? STAFF.researchQuote(emp, nid, coef) : null;
       const stateLabel = { acquired: 'aprendido', 'in-progress': 'en curso', available: 'disponible', blocked: 'bloqueado', excluded: 'excluido' }[st] || st;
       return `<button class="emptree__node emptree__node--${st}${match ? '' : ' is-dim'}${sel ? ' is-sel' : ''}" style="left:${p.x}px;top:${p.y}px;width:${lay.NW}px;height:${lay.NH}px"
         data-action="emp-tree-node" data-arg="${nid}"${tip ? ` data-tip="${esc(tip)}"` : ''} aria-pressed="${sel ? 'true' : 'false'}">
+        <span class="emptree__ntop"><span class="emptree__nstate">${st === 'acquired' ? '✓ ' : ''}${t(stateLabel)}</span>${q && st !== 'acquired' ? `<span class="emptree__ncost">${t('{n} semanas', { n: q.weeks })} · ${mMoney1(q.total)}</span>` : ''}</span>
         <span class="emptree__nname">${esc(t(n.name))}</span>
-        <span class="emptree__nstate">${st === 'acquired' ? '✓ ' : ''}${t(stateLabel)}</span>
+        ${n.desc ? `<span class="emptree__ndesc">${esc(t(n.desc))}</span>` : ''}
         ${r ? `<span class="emptree__nprog"><i style="width:${pct}%"></i></span>` : ''}
       </button>`;
     }).join('');
@@ -2566,16 +2757,21 @@
     </div>`;
   }
 
-  /* Interacción del visor: el repintado del motor es completo (la
-     gramática del modal), así que el scroll INTERNO del viewport se
-     conserva a mano en las acciones del visor — en el zoom además se
-     escala por el ratio para que el punto del lienzo bajo el scroll
-     siga siendo el mismo. */
+  /* Interacción del visor: seleccionar un nodo, filtrar o hacer zoom son
+     gestos de VISTA que no tocan el modelo — el repintado es LIGERO: se
+     reconstruye solo el subárbol .emptree (nada de refresh() global, que
+     era el parpadeo de página entera que se notaba al pulsar nodos). El
+     scroll interno del viewport se conserva a mano; en el zoom se escala
+     por el ratio para que el punto del lienzo siga siendo el mismo. Si el
+     árbol no está montado se cae al repintado completo de siempre. */
   function empTreeRepaint(ratio) {
-    const vp = document.querySelector('.emptree__viewport');
+    const host = document.querySelector('.emptree');
+    const roleId = host && host.getAttribute('data-role');
+    const emp = roleId && S() && S().staff2 ? S().staff2[roleId] : null;
+    const vp = host ? host.querySelector('.emptree__viewport') : null;
     const sx = vp ? vp.scrollLeft : 0, sy = vp ? vp.scrollTop : 0;
-    refresh();
-    swapAnim();
+    if (host && emp) host.outerHTML = empTreeTabHtml(roleId, emp);
+    else { refresh(); swapAnim(); }
     const vp2 = document.querySelector('.emptree__viewport');
     if (vp2) { vp2.scrollLeft = sx * (ratio || 1); vp2.scrollTop = sy * (ratio || 1); }
   }
@@ -2813,6 +3009,40 @@
     const box = scope ? scope.querySelector('.empcf') : null;
     if (box) { box.innerHTML = html; box.hidden = false; }
     return true;
+  }
+
+  /* Confirmación bloqueante por modal para las decisiones destructivas
+     del personal (despido y cancelación de investigación con progreso):
+     sustituye al armado de doble clic — un diálogo pregunta con la misma
+     verdad (las filas .empcf__row del panel armado, sin duplicar la
+     lógica) y los botones Cancelar / confirmar resuelven. Vive en una
+     capa fija sobre el modal abierto; Esc o clic en el fondo solo
+     cierran la pregunta, nunca la ficha de debajo. */
+  let appConfirmCb = null;
+  function closeAppConfirm() {
+    document.querySelectorAll('.appcf').forEach(x => x.remove());
+    appConfirmCb = null;
+  }
+  function askAppConfirm(title, bodyHtml, yesLabel, cb) {
+    closeAppConfirm();
+    const el = document.createElement('div');
+    el.className = 'appcf';
+    el.innerHTML = `<div class="appcf__card" role="alertdialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="appcf__title">${esc(title)}</div>
+      <div class="appcf__body">${bodyHtml}</div>
+      <div class="appcf__btns">
+        <button class="btn btn--ghost" data-appcf="no">${t('Volver')}</button>
+        <button class="btn btn--danger" data-appcf="yes">${esc(yesLabel)}</button>
+      </div>
+    </div>`;
+    appConfirmCb = cb || null;
+    el.querySelector('[data-appcf="no"]').addEventListener('click', () => { Sound.click(); closeAppConfirm(); });
+    el.querySelector('[data-appcf="yes"]').addEventListener('click', () => { const cb2 = appConfirmCb; closeAppConfirm(); if (cb2) cb2(); });
+    el.addEventListener('click', e => { if (e.target === el) closeAppConfirm(); });
+    document.body.appendChild(el);
+    Sound.click();
+    const no = el.querySelector('[data-appcf="no"]');
+    if (no) no.focus({ preventScroll: true });
   }
 
   /* La verdad ANTES de despedir (prueba 13 del doc 12, deuda saldada en
@@ -3223,6 +3453,16 @@
          FICHA abre el submodal individual, RENOVAR solo se activa en el
          último año de contrato (la verdad del sistema: no hay otra
          ventana) y DESPEDIR pide confirmación armada. */
+      const empAlertsOf = emp => {
+        const out = [];
+        const yearsLeft = emp.retireAt - emp.age;
+        if (emp.contractYears <= 1) out.push(t('último año de contrato'));
+        if (yearsLeft <= 5) out.push(t(yearsLeft <= 1 ? 'se jubila al final de la próxima temporada' : 'se jubila en {n} temporadas', { n: yearsLeft }));
+        if (emp.noRenew) out.push(t('no renovará'));
+        return out;
+      };
+
+
       const gridCard = (roleId, emp) => {
         const def = ROLES[roleId];
         const spec = def && def.specs[emp.spec];
@@ -3235,9 +3475,7 @@
         /* chips de la formación investigada (nunca la ancla: el oficio de
            nacimiento ya lo nombra la línea de rama/especialidad — repetirlo
            sería ruido, no información) */
-        const chips = realNodes.slice(0, 2);
-        const fuer = Object.entries(emp.attrs).sort((a, b) => b[1].v - a[1].v).slice(0, 2);
-        const yearsLeft = emp.retireAt - emp.age;
+        const chips = realNodes.slice(0, 1);
         const rinfo = L.staffRenewalInfo ? L.staffRenewalInfo(roleId) : null;
         const sev = STAFF.severance(emp);
         const r = emp.research;
@@ -3245,59 +3483,66 @@
           const pct = Math.round((r.totalWeeks - r.leftWeeks) / r.totalWeeks * 100);
           return `<div class="empcard__research${r.pausedByFunds ? ' is-paused' : ''}" data-node="${r.nodeId}">
             <div class="empcard__restext"><b>${esc(t(T.nodes[r.nodeId].name))}</b>
-              <span>${t('semana {x} de {y}', { x: r.totalWeeks - r.leftWeeks + 1, y: r.totalWeeks })}${r.pausedByFunds ? ` · ${t('pausada por falta de fondos')}` : ''}</span></div>
+              <span>${t('semana {x} de {y}', { x: r.totalWeeks - r.leftWeeks + 1, y: r.totalWeeks })}${r.pausedByFunds ? ` · ${t('pausada por falta de fondos')}` : ''}</span><em>${pct}%</em></div>
             <div class="empcard__resbar"><i style="width:${pct}%"></i></div>
           </div>`;
-        })() : '';
-        const alerts = [];
-        if (emp.contractYears <= 1) alerts.push(t('último año de contrato'));
-        if (yearsLeft <= 5) alerts.push(t(yearsLeft <= 1 ? 'se jubila al final de la próxima temporada' : 'se jubila en {n} temporadas', { n: yearsLeft }));
-        if (emp.noRenew) alerts.push(t('no renovará'));
+        })() : (() => {
+          const total = T ? Object.values(T.nodes).filter(n => n.role === roleId && !n.legacy).length : 0;
+          const pct = total ? Math.min(100, Math.round(realNodes.length / total * 100)) : 0;
+          return `<div class="empcard__prog">
+            <div class="empcard__restext"><span>${t('Progreso de estudio')}</span><em>${pct}%</em></div>
+            <div class="empcard__resbar"><i style="width:${pct}%"></i></div>
+          </div>`;
+        })();
+        const alerts = empAlertsOf(emp);
         return `<article class="empcard" data-role="${roleId}">
           <span class="empcard__avatar">${G.portrait({ look: emp.look, photo: staffPhotoFor(emp, roleId) })}</span>
-          <span class="empcard__tab">${esc(t(def.name))}</span>
           <div class="empcard__body">
-            <div class="empcard__head">
-              <div class="empcard__who">
-                <div class="empcard__name">${esc(emp.name)}</div>
-                ${ramaTxt ? `<div class="empcard__branch">${esc(ramaTxt)}</div>` : ''}
+            <span class="empcard__tab">${empRoleIcon(roleId)}${esc(t(def.name))}</span>
+            <div class="empcard__box">
+              <div class="empcard__head">
+                <div class="empcard__who">
+                  <div class="empcard__name">${esc(emp.name)}</div>
+                  <div class="empcard__branch">${esc(ramaTxt)}${ramaTxt && r ? ' · ' : ''}${r ? esc(t('⏳ {x}/{y} sem', { x: r.leftWeeks, y: r.totalWeeks })) : ''}</div>
+                </div>
+                <div class="empcard__meta">
+                  <span class="empcard__stars" data-tip="${esc(t('Las estrellas reflejan el aprendizaje acumulado en el árbol de su puesto'))}">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span>
+                  <span class="empcard__wage"><b>${mMoney(emp.salary)}</b><small>/${t('año')}</small></span>
+                </div>
               </div>
-              <span class="empcard__stars" data-tip="${esc(t('Las estrellas reflejan el aprendizaje acumulado en el árbol de su puesto'))}">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span>
+              <div class="empcard__learn">
+                <span class="empcard__count">${knowledge.length === 1 ? t('1 aprendizaje') : t('{n} aprendizajes', { n: knowledge.length })}</span>
+                ${chips.map(nid => `<span class="empcard__chip">${esc(t(T.nodes[nid].name))}</span>`).join('')}
+              </div>
+              ${researchRow}
+              ${alerts.length ? `<div class="empcard__alerts">${alerts.map(a => `<span class="empcard__alert">${esc(a)}</span>`).join('')}</div>` : ''}
+              <div class="empcard__actions">
+                <button class="empg-btn empg-btn--ficha" data-open="empleado" data-arg="${roleId}">${t('Ficha')}</button>
+                <button class="empg-btn" data-action="renew-staff" data-arg="${roleId}" ${rinfo && rinfo.renewable ? '' : 'disabled'}>${t('Renovar')}</button>
+                <button class="empg-btn empg-btn--danger" data-action="fire-staff" data-arg="${roleId}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')}</button>
+              </div>
+              <div class="empcf" data-cfbox hidden></div>
             </div>
-            <div class="empcard__meta">
-              <span class="empcard__wage"><small>${t('Sueldo')}</small> <b>${mMoney(emp.salary)}/${t('año')}</b></span>
-              <span class="empcard__fuerzas">${fuer.map(([k, a]) => `${esc(empAttrName(k))} <b>${Math.round(a.v)}</b>`).join(' · ')}</span>
-            </div>
-            <div class="empcard__learn">
-              <span class="empcard__count">${knowledge.length === 1 ? t('1 aprendizaje') : t('{n} aprendizajes', { n: knowledge.length })}</span>
-              ${chips.map(nid => `<span class="empcard__chip">${esc(t(T.nodes[nid].name))}</span>`).join('')}
-            </div>
-            ${researchRow}
-            ${alerts.length ? `<div class="empcard__alerts">${alerts.map(a => `<span class="empcard__alert">${esc(a)}</span>`).join('')}</div>` : ''}
-            <div class="empcard__actions">
-              <button class="empg-btn" data-open="empleado" data-arg="${roleId}">${t('Ficha')}</button>
-              <button class="empg-btn" data-action="renew-staff" data-arg="${roleId}" ${rinfo && rinfo.renewable ? '' : 'disabled'}>${t('Renovar')}</button>
-              <button class="empg-btn empg-btn--danger" data-action="fire-staff" data-arg="${roleId}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')}</button>
-            </div>
-            <div class="empcf" data-cfbox hidden></div>
           </div>
         </article>`;
       };
 
-      /* Ficha VACANTE: misma geometría atenuada, sin cara — el vacío lo
-         da la ausencia de datos (§B8: la repetición de avatar de la
-         referencia es de mockup, no se copia). CONTRATAR abre la bolsa
-         del puesto en el submodal. */
+      /* Ficha VACANTE: misma geometría atenuada; la insignia circular lleva
+         la sigla del rol (como la referencia) y la caja muestra el texto
+         honesto del puesto sin cubrir con la acción CONTRATAR en oro a la
+         derecha. CONTRATAR abre la bolsa del puesto en el submodal. */
       const gridVacant = roleId => {
         const def = ROLES[roleId];
         const open = !STAFFDEF.GAME_ROLES.includes(roleId);
         return `<article class="empcard empcard--vacant" data-role="${roleId}">
-          <span class="empcard__avatar empcard__avatar--vacant"></span>
-          <span class="empcard__tab">${esc(t(def.name))}</span>
+          <span class="empcard__avatar empcard__avatar--vacant">${esc(empRoleAbbr(t(def.name)))}</span>
           <div class="empcard__body">
-            <div class="empcard__vacantxt">${t(open ? 'Puesto sin crear — el club no da cobertura a esta función' : 'Puesto vacante — el club no disfruta de sus ventajas')}</div>
-            <div class="empcard__actions">
-              <button class="empg-btn empg-btn--hire" data-open="contratar" data-arg="${roleId}">${t('Contratar')}</button>
+            <span class="empcard__tab">${empRoleIcon(roleId)}${esc(t(def.name))}</span>
+            <div class="empcard__box">
+              <div class="empcard__vacantrow">
+                <span class="empcard__vacantxt">${t(open ? 'Función sin cubrir — nadie trabaja en ella en el club todavía' : 'Puesto vacante — el club no disfruta de sus ventajas')}</span>
+                <button class="empcard__hire" data-open="contratar" data-arg="${roleId}">＋ ${t('Contratar')}</button>
+              </div>
             </div>
           </div>
         </article>`;
@@ -3310,20 +3555,81 @@
          jubilaciones cercanas se leen sin abrir ninguna ficha */
       const empCost = useStaff ? Object.values(s.staff2).reduce((a, x) => a + (x ? x.salary : 0), 0) : 0;
       const jubilaciones = useStaff ? Object.values(s.staff2).filter(x => x && x.retireAt - x.age <= 5).length : 0;
+      const ocupados = useStaff ? slots.filter(id => s.staff2[id]).length : 0;
+      const alertas = useStaff ? slots.filter(id => s.staff2[id] && empAlertsOf(s.staff2[id]).length).length : 0;
+
+      /* Cabecera del juego: el mismo esqueleto del escritorio (.topbar) con
+         los datos vivos del evento en vista — equipos, fecha, competición y
+         semana. Clases compartidas con el desk y sin ids para no duplicarlos */
+      const i = s.view;
+      const e = L.eventAt(i);
+      const comp = L.COMPS[e.comp];
+      const fx = L.fixtureAt(i);
+      const homeTm = fx ? L.team(fx.h) : L.team(U);
+      const awayTm = fx ? L.team(fx.a) : PENDING;
+      /* cabecera idéntica a la maqueta: equipo local con «Mánager: nombre» y
+         temporada, rival con «Ordenador / Próx.», fecha + Jornada y cápsulas
+         de competición y caja del club */
+      const empTeam = (tm, side) => {
+        const tbd = tm.id === 'TBD';
+        const home = side === 'home';
+        const lineA = home ? `${t('Mánager')}: ${D.userManager || ''}` : t('Ordenador');
+        const lineB = home ? D.season : t('Próx.');
+        return `<div class="team team--${side}${tm.id === U ? ' is-user' : ''}">
+          <div class="crest-bay">${G.crest(tm)}</div>
+          <div class="team__bars">
+            <div class="team__name"><span>${esc(tbd ? t('Por sortear') : tm.name)}</span><span class="chip chip--${home ? 'home' : 'away'}">${t(home ? 'Local' : 'Rival')}</span></div>
+            <div class="team__manager"><span>${esc(tbd ? t('Pendiente') : lineA)}</span><span class="team__role">${esc(tbd ? t('Sorteo') : lineB)}</span></div>
+          </div>
+        </div>`;
+      };
+      const jornada = e.comp === 'liga'
+        ? `<span class="empg-jorn"> · ${t('Jornada')} <b>${e.week + 1}</b></span>`
+        : ` · ${esc(fx ? fxLabel(fx) : roundLabelOf(i))}`;
+      const empBar = `<header class="empg-bar">
+        ${empTeam(homeTm, 'home')}
+        <div class="fixture">
+          <div class="datebar"><div class="datebar__text">${dateHtml(i)}${jornada}</div></div>
+          <div class="capsules">
+            <button class="capsule" data-open="${e.comp === 'liga' ? 'clasificacion' : 'competicion'}" data-arg="${e.comp}">${esc(compName(comp))}</button>
+            <button class="capsule" data-open="caja" data-tip="${esc(t('Caja'))}">${esc(mMoney(Math.round(s.money)))}</button>
+          </div>
+        </div>
+        ${empTeam(awayTm, 'away')}
+      </header>`;
+      const mgrName = D.userManager || t('Mánager');
+      const mgrWords = mgrName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/).filter(w => w && !/^\d+$/.test(w));
+      const mgrIni = mgrWords.length >= 2 ? (mgrWords[0][0] + mgrWords[1][0]).toUpperCase() : (mgrWords[0] || 'M').slice(0, 3).toUpperCase();
+      const sinergiaTip = t('La mecánica de sinergias no existe todavía en el juego: ningún efecto combinado se produce — ni dentro del aprendizaje de un profesional ni entre compañeros — y esta pestaña no simula ninguno.');
+      const empStrip = `<div class="empg-strip">
+        <span class="empg-strip__avatar empg-strip__avatar--ini" aria-hidden="true">${esc(mgrIni)}</span>
+        <span class="empg-strip__tab">${esc(mgrName)}</span>
+        <div class="empg-strip__kpis">
+          <span class="empg-kpi empg-kpi--ok">${t('Contratados')}: <b>${ocupados} / ${slots.length}</b></span>
+          <span class="empg-kpi empg-kpi--info">${t('Masa salarial')}: <b>${mMoney(Math.round(empCost))}</b></span>
+          <span class="empg-kpi empg-kpi--syn" data-tip="${esc(sinergiaTip)}">${t('Sinergias')}: <b>0</b></span>
+          <span class="empg-kpi empg-kpi--alerts${alertas ? ' empg-kpi--warn' : ''}">${t('Alertas')} (${alertas})</span>
+          <span class="empg-strip__hint">${esc(t('Pulsa CONTRATAR o haz clic en un puesto para fichar.'))}</span>
+        </div>
+      </div>`;
       return {
         tag: t('Empleados'), title: t('Empleados'),
         html: `<div class="empg">
+          ${empBar}
+          ${empStrip}
           <div class="empg__grid">${slots.map(id => {
             const emp = useStaff ? s.staff2[id] : null;
             return emp ? gridCard(id, emp) : gridVacant(id);
           }).join('')}</div>
           <div class="empg-bottom">
-            <button class="empg-pill empg-pill--back" data-action="close-screen">${t('Volver')}</button>
-            <span class="empg-bottom__mid">
+            <span class="empg-bottom__lead">
               <span class="empg-bottom__title">${t('Empleados')}</span>
-              <span class="empg-bottom__meta">${t('coste anual')} <b>${mMoney(Math.round(empCost))}</b>${jubilaciones ? ` · <em class="empg-bottom__warn">${t('{n} cerca de jubilarse', { n: jubilaciones })}</em>` : ''}</span>
+              <span class="empg-bottom__meta">${t('Grafo de Conocimientos')} · ${t('Sinergias')} · ${t('{n} puestos en mercado', { n: slots.length })} · ${t('coste anual')} <b>${mMoney(Math.round(empCost))}</b>${jubilaciones ? ` · <em class="empg-bottom__warn">${t('{n} cerca de jubilarse', { n: jubilaciones })}</em>` : ''}</span>
             </span>
-            <button class="empg-pill empg-pill--hire" data-action="emp-firstvacancy" ${firstVacant ? '' : 'disabled'}>${t('Contratar')}</button>
+            <span class="empg-bottom__actions">
+              <button class="empg-pill empg-pill--hire" data-action="emp-firstvacancy" ${firstVacant ? '' : 'disabled'}>＋ ${t('Contratar')}</button>
+              <button class="empg-pill empg-pill--back" data-action="close-screen">${t('Volver')} →</button>
+            </span>
           </div>
         </div>`
       };
@@ -3374,8 +3680,16 @@
           <button class="btn btn--ghost btn--small${rinfo.noRenew ? ' is-on' : ''}" data-action="toggle-norenew-staff" data-arg="${roleId}" aria-pressed="${rinfo.noRenew ? 'true' : 'false'}">${t('No renovar')}</button>
         </div>
       </div>` : '';
-      const tabsHtml = `<div class="emp__tabs" role="tablist" aria-label="${esc(t('Secciones de la ficha del empleado'))}">${EMP_TABS.map(([k, label]) =>
-        `<button class="emp__tab${empTab === k ? ' is-on' : ''}" role="tab" id="empt-${k}" aria-selected="${empTab === k}" aria-controls="empp-${k}" data-action="emp-tab" data-arg="${k}">${t(label)}</button>`).join('')}</div>`;
+      const tabsHtml = `<div class="emp__tabs" role="tablist" aria-label="${esc(t('Secciones de la ficha del empleado'))}">${EMP_TABS.map(([k, label], idx) =>
+        `<button class="emp__tab${empTab === k ? ' is-on' : ''}" role="tab" id="empt-${k}" aria-selected="${empTab === k}" aria-controls="empp-${k}" data-action="emp-tab" data-arg="${k}"><span class="emp__tabico" aria-hidden="true">${EMP_TAB_ICONS[k] || ''}</span>${idx + 1}. ${t(label)}</button>`).join('')}</div>`;
+      /* selector de empleados de la maqueta: una píldora por profesional
+         contratado — abre su ficha con el mismo data-open del motor */
+      const hiredRoles = Object.keys(ROLES).filter(rid => s.staff2 && s.staff2[rid]);
+      const switchHtml = `<div class="emp__switch"><span class="emp__switchlbl">${t('Empleado')}:</span>${hiredRoles.map(rid => {
+        const e2 = s.staff2[rid];
+        const surname = String(e2.name || '').trim().split(/\s+/).slice(-1)[0];
+        return `<button class="emp__swpill${rid === roleId ? ' is-on' : ''}" data-open="empleado" data-arg="${rid}">${esc(t(ROLES[rid].name))} - ${esc(surname)}</button>`;
+      }).join('')}</div>`;
       const panel = (k, inner) => `<div class="emp__panel" role="tabpanel" id="empp-${k}" aria-labelledby="empt-${k}"${empTab === k ? '' : ' hidden'}>
         ${inner}
       </div>`;
@@ -3398,8 +3712,32 @@
           </div>`).join('')}
         </div>`;
       })();
-      const resumenPanel = panel('resumen', `${spec ? `<div class="emp__spec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
-        <div class="emp__attrs">${empAttrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>${adviceHtml}`);
+      const rama = empMainBranch(emp);
+      const ramaTxt = rama ? t(rama) : (spec ? t(spec.name) : '—');
+      const estadoTxt = emp.research
+        ? `${t('Estudiando')} · ${t('{n} semanas', { n: emp.research.leftWeeks })}`
+        : t('Disponible');
+      const T0 = window.STAFFTREE;
+      const aprendidos = (emp.knowledge || []).filter(nid => T0 && T0.nodes[nid] && !T0.nodes[nid].legacy).length;
+      const resumenPanel = panel('resumen', `<div class="emp__grid2">
+          <div class="emp__info">
+            <h4 class="emp__infoh">${empRoleIcon(roleId)}${t('Perfil y cobertura')}</h4>
+            <div class="emp__line"><span>${t('Puesto')}:</span> <b>${esc(t(def.name))}</b></div>
+            <div class="emp__line"><span>${t('Rama principal')}:</span> <b>${esc(ramaTxt)}</b></div>
+            <div class="emp__line"><span>${t('Estado actual')}:</span> <b>${esc(estadoTxt)}</b></div>
+            ${spec ? `<div class="emp__spec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
+          </div>
+          <div class="emp__info">
+            <h4 class="emp__infoh"><span class="emp__infohico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8.7 10.7 6.6-3.4M8.7 13.3l6.6 3.4"/></svg></span>${t('Sinergias y descubrimientos')}</h4>
+            <div class="emp__line"><span>${t('Sinergias activas')}:</span> <b>0</b></div>
+            <div class="emp__line"><span>${t('Aprendizajes')}:</span> <b>${aprendidos}</b></div>
+          </div>
+        </div>
+        <div class="emp__info emp__info--wide">
+          <h4 class="emp__infoh">${t('Capacidades')}</h4>
+          <div class="emp__attrs">${empAttrBars(emp)}<span class="emp__attrsnote">${t('valor · potencial')}</span></div>
+        </div>
+        ${adviceHtml}`);
       const invPanel = panel('investigacion', empResearchTabHtml(roleId, emp));
       const arbolesPanel = panel('arboles', empTreeTabHtml(roleId, emp));
       const rasgosPanel = panel('rasgos', empRasgosTabHtml(roleId, emp));
@@ -3407,18 +3745,22 @@
       const historialPanel = panel('historial', empHistorialTabHtml(roleId, emp));
       const contratoPanel = panel('contrato', empContratoTabHtml(roleId, emp));
       return {
-        tag: t('Empleado'), title: `${t(def.name)} · ${emp.name}`,
+        tag: t('Empleado'), title: `${t('Ficha y árbol tech')} — ${t(def.name)}`,
         html: `<div class="emp">
-          <div class="emp__head"><span class="emp__avatar">${G.portrait({ look: emp.look, photo: staffPhotoFor(emp, roleId) })}</span>
-            <div class="emp__id"><div class="emp__name">${esc(emp.name)}</div>
-              <div class="emp__role">${esc(t(def.name))}${spec ? ` · ${esc(t(spec.name))}` : ''}</div>
-              <div class="emp__meta">${emp.age} ${t('años')} · ${mMoney(emp.salary)}/${t('año')} · ${t('contrato')} ${emp.contractYears} ${t('años')}</div>
+          ${tabsHtml}
+          ${switchHtml}
+          <div class="emp__root">
+            <div class="emp__head"><span class="emp__avatar">${G.portrait({ look: emp.look, photo: staffPhotoFor(emp, roleId) })}</span>
+              <div class="emp__id"><div class="emp__name">${esc(emp.name)}</div>
+                <div class="emp__role">${esc(t(def.name))}${spec ? ` · ${esc(t(spec.name))}` : ''}</div>
+                <div class="emp__meta">${emp.age} ${t('años')} · ${mMoney(emp.salary)}/${t('año')} · ${t('contrato')} ${emp.contractYears} ${t('años')}</div>
+              </div>
+              <span class="emp__stars" data-tip="${esc(t('Las estrellas reflejan el aprendizaje acumulado en el árbol de su puesto'))}">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span>
+              ${yearsLeft <= 5 ? `<span class="emp__retire${yearsLeft <= 2 ? ' emp__retire--soon' : ''}">${t(yearsLeft <= 1 ? 'se jubila al final de la próxima temporada' : 'se jubila en {n} temporadas', { n: yearsLeft })}</span>` : ''}
             </div>
-            <span class="emp__stars" data-tip="${esc(t('Las estrellas reflejan el aprendizaje acumulado en el árbol de su puesto'))}">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span>
-            ${yearsLeft <= 5 ? `<span class="emp__retire${yearsLeft <= 2 ? ' emp__retire--soon' : ''}">${t(yearsLeft <= 1 ? 'se jubila al final de la próxima temporada' : 'se jubila en {n} temporadas', { n: yearsLeft })}</span>` : ''}
+            <div class="emp__budget"><span>${t('Presupuesto')}</span><b>${mMoney(Math.round(s.money))}</b></div>
           </div>
           ${empResearchStripHtml(roleId, emp)}
-          ${tabsHtml}
           <div class="emp__panels">${resumenPanel}${arbolesPanel}${invPanel}${rasgosPanel}${sinergiasPanel}${historialPanel}${contratoPanel}</div>
           ${renewHtml}
           <div class="emp__foot">
@@ -3479,12 +3821,13 @@
             ${empComparatorHtml(roleId, null, cands, true)}`
         };
       }
+      if (empHireSelRole !== roleId) { empHireSel = 0; empHireSelRole = roleId; }
       const rows = cands.map((c, i) => {
         const spec = def.specs[c.spec];
         const costeFirma = Math.round(c.salary * 0.5 * 10) / 10;
         const best = Object.entries(c.attrs).sort((a, b) => b[1].v - a[1].v)[0];
         const cface = c.look ? `<span class="empcand__avatar">${G.portrait({ look: c.look, photo: staffPhotoFor(c, roleId) })}</span>` : '';
-        return `<div class="empcand${c.tag === 'elite' ? ' empcand--elite' : ''}">
+        return `<div class="empcand${c.tag === 'elite' ? ' empcand--elite' : ''}${i === empHireSel ? ' is-sel' : ''}" data-action="emp-hire-sel" data-arg="${i}">
           <div class="empcand__top">${cface}<b>${esc(c.name)}</b><span>${c.age} ${t('años')}</span></div>
           <div class="empcand__row">${t('Nivel')} <b>${c.level}</b>/10 · ${spec ? esc(t(spec.name)) : ''}${c.tag === 'elite' ? ' · ' + t('Élite') : ''}</div>
           <div class="empcand__row">${esc(empAttrName(best[0]))} ${Math.round(best[1].v)}/${best[1].pot}</div>
@@ -3493,11 +3836,44 @@
           <div class="empcf" data-cfbox hidden></div>
         </div>`;
       }).join('');
+      /* la maqueta de contratación: lista de puestos a la izquierda,
+         candidatos al centro y la ficha del seleccionado a la derecha */
+      const deptList = empGridSlots().map(rid => {
+        const d2 = ROLES[rid];
+        if (!d2) return '';
+        const hired = !!(s.staff2 && s.staff2[rid]);
+        return `<button class="empg-hire__dept${rid === roleId ? ' is-on' : ''}" data-open="contratar" data-arg="${rid}">
+          <span class="empg-hire__deptl">${empRoleIcon(rid)}${esc(t(d2.name))}</span><span>${hired ? '✓' : '—'}</span>
+        </button>`;
+      }).join('');
+      const sel = cands[empHireSel] || cands[0];
+      const selSpec = sel ? def.specs[sel.spec] : null;
+      const selCost = sel ? Math.round(sel.salary * 0.5 * 10) / 10 : 0;
+      const selAttrs = sel ? Object.entries(sel.attrs).sort((a, b) => b[1].v - a[1].v).slice(0, 3) : [];
+      const sideHtml = sel ? `<div class="empg-hire__card">
+          <div class="empg-hire__who">${sel.look ? `<span class="empcand__avatar">${G.portrait({ look: sel.look, photo: staffPhotoFor(sel, roleId) })}</span>` : ''}
+            <div><b>${esc(sel.name)}</b><span>${esc(selSpec ? t(selSpec.name) : '')}</span></div>
+            <span class="empg-hire__lvl">${t('Nivel')} ${sel.level}/10</span>
+          </div>
+          <div class="empg-hire__row"><span>${t('Fichaje')}:</span><b>${mMoney(selCost)}</b></div>
+          <div class="empg-hire__row"><span>${t('Sueldo')}:</span><b>${mMoney(sel.salary)}/${t('año')}</b></div>
+          ${selAttrs.map(([k, a]) => `<div class="empg-hire__row"><span>${esc(empAttrName(k))}:</span><b>${Math.round(a.v)}/${a.pot}</b></div>`).join('')}
+          ${selSpec && selSpec.desc ? `<p class="empg-hire__desc">${esc(t(selSpec.desc))}</p>` : ''}
+        </div>
+        <div class="empg-hire__syn"><b>${t('Sinergias')}</b><span>${esc(t('La mecánica de sinergias no existe todavía en el juego: ningún efecto combinado se produce — ni dentro del aprendizaje de un profesional ni entre compañeros — y esta pestaña no simula ninguno.'))}</span></div>
+        <button class="empg-hire__confirm" data-action="emp-hire-side" data-arg="${roleId}">${t('Confirmar contratación')}</button>
+        <button class="empg-hire__cancel" data-action="close">${t('Cancelar')}</button>` : '';
       return {
-        tag: t('Contratar'), title: t(def.name),
-        html: `<p class="note">${t('Tres profesionales libres esperan una llamada. La firma cuesta media año de contrato y el puesto no se puede cubrir dos veces.')}</p>
-          ${toolbar}
-          <div class="emp__cands">${rows}</div>`
+        tag: t('Contratar'), title: `${t('Contratar empleado')} — ${t(def.name)}`,
+        html: `<div class="empg-hire">
+          <div class="empg-hire__list">${deptList}</div>
+          <div class="empg-hire__center">
+            <div class="empg-hire__head"><b>${esc(t(def.name))}</b>${toolbar}</div>
+            <p class="note">${t('Tres profesionales libres esperan una llamada. La firma cuesta media año de contrato y el puesto no se puede cubrir dos veces.')}</p>
+            <div class="emp__cands">${rows}</div>
+          </div>
+          <div class="empg-hire__side">${sideHtml}</div>
+        </div>`
       };
     },
 
@@ -3626,7 +4002,7 @@
       return {
         tag: t('Plantilla'), title: titulo,
         html: `${alifamTabs(activa)}<div class="alipro-shell">
-          <iframe class="alipro-frame" data-alipro data-alitab="${tabPagina}" src="/alipro.html" title="${esc(titulo)}"></iframe>
+          <div class="alipro-host" data-alipro data-alitab="${tabPagina}"></div>
         </div>`
       };
     },
@@ -3813,7 +4189,7 @@
       return {
         tag: t('Tácticas'),
         title: `${t('Tácticas')} · ${fName(s.formation)}`,
-        html: `<div class="tacpro-shell"><iframe class="tacpro-frame" data-tacpro src="/tacpro.html" title="${esc(t('Pizarra'))}"></iframe></div>`
+        html: `<div class="tacpro-shell"><div class="tacpro-host" data-tacpro title="${esc(t('Pizarra'))}"></div></div>`
       };
     },
 
@@ -4506,7 +4882,7 @@
     const ALI_FAM_TAB = { alineacion: 'alineacion', dorsales: 'dorsales', tiradores: 'tiradores', entrenamiento: 'entrenamiento', lesionados: 'lesionados', seguros: 'seguros', estadisticas: 'estadisticas' };
     if (SCREEN_VIEWS[name] && ALI_FAM_TAB[name] && ALI_FAM_TAB[screenName] && screenOpen()) {
       const fr = aliProFrame();
-      const w = fr && fr.contentWindow;
+      const w = fr && window;
       if (w && w.PCFALI && w.PCFALI.state) {
         flushAliPro();
         w.PCFALI.switchTab(ALI_FAM_TAB[name]);
@@ -4551,6 +4927,10 @@
     if (screenOpen() && screenName) {
       const body = $('#scr-body');
       const st = body.scrollTop;
+      /* la rejilla de empleados rueda dentro de .empg__grid: su posición se
+         conserva igual que la del cuerpo de la pantalla */
+      const gEl = body.querySelector('.empg__grid');
+      const gst = gEl ? gEl.scrollTop : 0;
       const cfg = SECTIONS[screenName](screenArg);
       paintScreenHeader(screenName, cfg);
     const scrCrest = $('#scr-crest');
@@ -4566,6 +4946,8 @@
       flushTacPro();
       body.innerHTML = cfg.html;
       body.scrollTop = st;
+      const g2 = body.querySelector('.empg__grid');
+      if (g2) g2.scrollTop = gst;
       mountTacPro();
       mountTacG();
       mountAliPro();
@@ -4601,6 +4983,7 @@
 
   function closeModal() {
     stopMatch();
+    closeAppConfirm();
     const m = $('#modal');
     if (m.hidden || leaving) return;
     current = null;
@@ -4833,14 +5216,29 @@
     save() {
       /* El dibujo de la pizarra es progreso como cualquier otro: se vuelca
          antes de grabar para que «Grabar liga» capture la última edición
-         aunque el vigilante no haya llegado a verla. */
+         aunque el vigilante no haya llegado a verla. La grabación es
+         multihueco estilo PCF: el diálogo de saveui elige el slot. */
       flushTacPro();
-      const ok = L.save();
-      Sound.save();
-      toast(t(ok ? 'Liga grabada en TEMPORADA_99.PCF' : 'No se pudo grabar: este navegador no permite guardar datos'), ok);
+      if (PCF.saveui) PCF.saveui.open({ mode: 'grabar', onDone: r => {
+        if (r && r.action === 'saved') toast(t('Partida «{name}» grabada en el hueco {n}', { name: r.name, n: r.n }), true);
+      } });
     },
-    'save-close'() { ACTIONS.save(); closeModal(); },
-    'save-exit'() { ACTIONS.save(); closeModal(); if (PCF.launcher && PCF.launcher.show) PCF.launcher.show(); },
+    'save-close'() {
+      flushTacPro();
+      if (PCF.saveui) PCF.saveui.open({ mode: 'grabar', onDone: r => {
+        if (r && r.action === 'saved') { closeModal(); toast(t('Partida «{name}» grabada en el hueco {n}', { name: r.name, n: r.n }), true); }
+      } });
+    },
+    'save-exit'() {
+      flushTacPro();
+      if (PCF.saveui) PCF.saveui.open({ mode: 'grabar', onDone: r => {
+        if (r && r.action === 'saved') {
+          closeModal();
+          if (PCF.launcher && PCF.launcher.show) PCF.launcher.show();
+          toast(t('Partida «{name}» grabada en el hueco {n}', { name: r.name, n: r.n }), true);
+        }
+      } });
+    },
     'to-launcher'() {
       /* «Salir sin grabar» descarta de verdad el progreso no grabado: la
          partida en memoria vuelve a la última grabación (o a una recién
@@ -4947,7 +5345,7 @@
       const st = S().tactics, pro = st && st.pro;
       if (!pro || pro.v !== 1) return;
       pro.activeSlot = clamp(i, 0, 2);
-      L.save(); Sound.click(); refresh();
+      Sound.click(); refresh();
     },
     'pro-lane'(i) {
       /* carriles de ataque del plan activo — el mismo interruptor que el
@@ -4958,7 +5356,7 @@
       if (!ps) return;
       if (!Array.isArray(ps.attackLanes) || ps.attackLanes.length !== 3) ps.attackLanes = [true, true, true];
       ps.attackLanes[i] = !ps.attackLanes[i];
-      L.save(); Sound.click(); refresh();
+      Sound.click(); refresh();
     },
     'pro-preset'(key) {
       /* tácticas predefinidas: el dibujo de fábrica del sistema más su
@@ -4985,7 +5383,7 @@
       }
       ps.pressureLineX = pre.px;
       ps.attackLanes = pre.lanes.slice();
-      L.save(); Sound.click();
+      Sound.click();
       toast(t('Táctica {nombre} aplicada al plan {plan}', { nombre: t(key[0].toUpperCase() + key.slice(1)), plan: 'ABC'[clamp(Number(pro.activeSlot) || 0, 0, 2)] }));
       refresh();
     },
@@ -5011,7 +5409,7 @@
         defensePos: JSON.parse(JSON.stringify(ps.defensePos || [])),
         arrows: JSON.parse(JSON.stringify(ps.arrows || [])),
       });
-      L.save(); Sound.click();
+      Sound.click();
       toast(t('Esquema «{name}» guardado', { name }));
       refresh();
     },
@@ -5031,7 +5429,7 @@
       ps.pressureLineX = clamp(Number(sc.pressureLineX) || 0.48, 0.24, 0.72);
       ps.attackLanes = (Array.isArray(sc.attackLanes) && sc.attackLanes.length === 3 ? sc.attackLanes : [true, true, true]).slice();
       ps.arrows = JSON.parse(JSON.stringify(Array.isArray(sc.arrows) ? sc.arrows : []));
-      L.save(); Sound.click();
+      Sound.click();
       toast(t('Esquema «{name}» al mando del plan {plan}', { name: sc.name, plan: 'ABC'[clamp(Number(pro.activeSlot) || 0, 0, 2)] }));
       refresh();
     },
@@ -5039,7 +5437,7 @@
       const st = S().tactics, pro = st && st.pro;
       if (!pro || !Array.isArray(pro.schemes) || !pro.schemes[i]) return;
       pro.schemes.splice(i, 1);
-      L.save(); Sound.click(); refresh();
+      Sound.click(); refresh();
     },
     lang(code) {
       SET.set('lang', code);
@@ -5135,13 +5533,17 @@
       if (L.renewStaff(id)) Sound.save(); refresh(); renderAll();
     },
     'toggle-norenew-staff'(id) { if (L.toggleStaffNoRenew(id) !== null) Sound.click(); refresh(); renderAll(); },
-    'fire-staff'(id, el) {
-      if (el && !el.classList.contains('is-armed')) {
-        empArmExplain(el, empFireExplainHtml(id), t('Confirmar despido'));
-        Sound.click();
-        return;
-      }
-      if (L.fireStaff(id)) Sound.save(); refresh(); renderAll();
+    /* Despedir ya no se arma en dos clics: el modal bloqueante
+       askAppConfirm muestra la misma verdad (indemnización, efectos que
+       se pierden, investigación que muere) y exige la confirmación
+       explícita antes de ejecutar. */
+    'fire-staff'(id) {
+      const emp = S().staff2 && S().staff2[id];
+      if (!emp) return;
+      askAppConfirm(t('¿Despedir a {name}?', { name: emp.name }), empFireExplainHtml(id), t('Despedir'), () => {
+        if (L.fireStaff(id)) Sound.save();
+        refresh(); renderAll();
+      });
     },
     'hire-staff'(arg, el) {
       const [role, idx] = arg.split(':');
@@ -5167,6 +5569,18 @@
       Sound.click();
       refresh();
     },
+    /* selección de candidato en la bolsa (panel lateral de la maqueta) */
+    'emp-hire-sel'(arg) {
+      empHireSel = +arg || 0;
+      Sound.click();
+      refresh();
+    },
+    /* «Confirmar contratación» del panel lateral: dispara el FICHAR del
+       candidato seleccionado (mismo armado explicado de siempre) */
+    'emp-hire-side'(arg) {
+      const b = document.querySelector(`#modal-body .empcand [data-action="hire-staff"][data-arg="${arg}:${empHireSel}"]`);
+      if (b) b.click();
+    },
     /* CONTRATAR de la barra inferior: abre la bolsa de la primera vacante
        en el orden de la rejilla (adaptación documentada — la acción más
        útil: un clic menos que buscar la tarjeta). */
@@ -5176,27 +5590,29 @@
       if (first) { Sound.click(); open('contratar', first); }
     },
     /* Investigación en el árbol de aprendizajes (F1.3): iniciar es directo
-       (la cuota semanal se cobra sola en la semana de la liga); cancelar usa
-       el doble clic armado del modal-training — el primer clic nombra lo que
-       se pierde, el segundo ejecuta. El armado muere con el re-render. */
+       (la cuota semanal se cobra sola en la semana de la liga); cancelar
+       pregunta con el modal solo cuando hay algo que perder. */
     'start-research'(arg) {
       const i = arg.indexOf(':');
       if (L.startResearch(arg.slice(0, i), arg.slice(i + 1))) Sound.save();
       refresh(); renderAll();
     },
-    'cancel-research'(arg, el) {
-      if (el && !el.classList.contains('is-armed')) {
-        const emp = S().staff2 && S().staff2[arg];
-        const paid = emp && emp.research ? emp.research.paid : 0;
-        el.classList.add('is-armed');
-        el.textContent = paid > 0
-          ? t('¿Seguro? Se pierden los {n} invertidos — pulsa otra vez', { n: mMoney1(paid) })
-          : t('¿Seguro? Se pierde el progreso — pulsa otra vez');
-        Sound.click();
-        return;
-      }
-      if (L.cancelResearch(arg)) Sound.save();
-      refresh(); renderAll();
+    /* Cancelar la investigación: el modal bloqueante solo pregunta
+       cuando hay algo que perder — progreso real (semanas cursadas) o
+       dinero invertido; una investigación recién arrancada sin coste aún
+       se cancela directo, sin preguntar de más. */
+    'cancel-research'(arg) {
+      const emp = S().staff2 && S().staff2[arg];
+      const r = emp && emp.research;
+      const done = () => { if (L.cancelResearch(arg)) Sound.save(); refresh(); renderAll(); };
+      if (!r || !(r.paid > 0 || r.leftWeeks < r.totalWeeks)) { done(); return; }
+      const nname = window.STAFFTREE && STAFFTREE.nodes[r.nodeId] ? t(STAFFTREE.nodes[r.nodeId].name) : '';
+      askAppConfirm(t('¿Cancelar la investigación?'),
+        `<div class="empcf__row"><span>«${esc(nname)}»</span><b>${t('semana {x} de {y}', { x: r.totalWeeks - r.leftWeeks + 1, y: r.totalWeeks })}</b></div>
+         <div class="empcf__row empcf__row--warn"><span>${r.paid > 0
+           ? t('Se pierden los {n} invertidos — no hay reembolso.', { n: mMoney1(r.paid) })
+           : t('Se pierde el progreso acumulado.')}</span></div>`,
+        t('Cancelar investigación'), done);
     },
     build(id) { if (L.buyUpgrade(id)) { Sound.save(); toast(t('Obras adjudicadas')); } refresh(); renderAll(); },
     bonus(b) { S().bonus = Number(b); Sound.click(); refresh(); },
@@ -5326,11 +5742,10 @@
     root.classList.toggle('show-bg', !!SET.get('background') || !!(PCF.launcher && PCF.launcher.visible));
     root.classList.toggle('no-anim', !SET.get('transitions'));
     root.style.setProperty('--t-dur', `${transitionMs()}ms`);
+    root.style.setProperty('--manager-transition-duration', `${transitionMs()}ms`);
     root.style.setProperty('--manager-motion-duration', `${Math.max(70, Math.min(280, transitionMs() * .22))}ms`);
-    const tacticalFrame = tacProFrame();
-    if (tacticalFrame && tacticalFrame.contentWindow && tacticalFrame.contentWindow.PCFPRO) {
-      syncTacProTheme(tacticalFrame.contentWindow);
-    }
+    /* la pizarra vive en el mismo documento: las custom properties del
+       tema y las duraciones las hereda el shadow por sí solo */
     const btn = $('.sound-btn');
     btn.setAttribute('aria-pressed', String(!!SET.get('sfx')));
     $('.sound-btn__label', btn).textContent = t(SET.get('sfx') ? 'FX on' : 'FX off');
@@ -5373,7 +5788,6 @@
       ps.pressureLineX = clamp(0.24 + (clamp(v, 0, 4) / 4) * 0.48, 0.24, 0.72);
       const PRESSN = ['Muy baja', 'Baja', 'Media ', 'Alta', 'Asfixiante'];
       set('#out-propx', t(PRESSN[clamp(v, 0, 4)]).trim());
-      L.save();
     }
   }
 
@@ -5383,6 +5797,9 @@
   function init() {
     document.addEventListener('pointerdown', () => document.documentElement.classList.add('pointer-mode'), true);
     document.addEventListener('keydown', () => document.documentElement.classList.remove('pointer-mode'), true);
+    /* Juego de escritorio, no web: el menú contextual del botón derecho no
+       existe en la interfaz (los iframes llevan su propio bloqueo). */
+    document.addEventListener('contextmenu', e => e.preventDefault());
     G.injectSprite();
     PCF.icons3d.inject();
     const sw = G.swoosh();
@@ -5396,6 +5813,7 @@
     LA.mount({ t, esc, fmt, G, L, D, I, SET, Sound, card, open, closeModal, renderAll, tip, transitionMs, fxLabel, textOf,
       optionsTab(k) { optTab = k; open('opciones'); } });
     PCF.setup.mount({ t, esc, L, G, SET, Sound, transitionMs, renderAll, speak });
+    if (PCF.saveui) PCF.saveui.mount({ t, esc, L, Sound });
     PCF.teamsel.mount({ t, esc, G, SET, Sound, transitionMs });
     if (PCF.database) PCF.database.mount({ t, esc, G, SET, Sound, transitionMs });
     if (PCF.packboot && PCF.packboot.loadWorld) PCF.packboot.loadWorld();
@@ -5416,7 +5834,7 @@
       const mf = $('.modal__foot span'); if (mf) { mf.removeAttribute('data-i18n'); mf.textContent = `${L.team(U).name} · Temporada ${D.season}${L.team(U).stadium ? ' · ' + L.team(U).stadium : ''}`; }
     }
     if (PCF.world.consumeAutoEnter()) LA.hide(true);
-    tip(loaded ? t('Partida cargada desde TEMPORADA_99.PCF. ¡Bienvenido de nuevo, míster!') : defaultTip());
+    tip(loaded ? t('Partida cargada. ¡Bienvenido de nuevo, míster!') : defaultTip());
 
     document.addEventListener('click', e => {
       const el = e.target.closest('[data-open],[data-action],[data-staff]');
@@ -5431,13 +5849,9 @@
       if (fn) fn(el.dataset.arg, el);
     });
 
-    addEventListener('message', e => {
-      const frame = aliProFrame();
-      if (e.origin !== location.origin || !frame || e.source !== frame.contentWindow) return;
-      if (e.data?.type !== 'pcf7:navigate' || e.data.screen !== 'tacticas') return;
-      Sound.click();
-      open('tacticas');
-    });
+    /* la navegación desde la familia de alineación va por el hook directo
+       window.PCFALI_NAVIGATE que instala mountAliPro — sin postMessage:
+       ya no hay iframe. */
 
     $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
     $('#modal').addEventListener('animationend', e => {
@@ -5503,8 +5917,16 @@
 
     document.addEventListener('keydown', e => {
       const modalOpen = !$('#modal').hidden;
+      /* El diálogo de confirmación del personal va por encima del modal:
+         Esc cierra solo la pregunta, la ficha de debajo sigue abierta. */
+      if (e.key === 'Escape' && document.querySelector('.appcf')) { e.preventDefault(); closeAppConfirm(); return; }
       if (e.key === 'Escape' && modalOpen) { e.preventDefault(); closeModal(); return; }
-      if (e.key === 'Escape' && screenOpen()) { e.preventDefault(); closeScreen(); return; }
+      /* Escape dentro de un host trasplantado (tacpro/alipro): el evento es
+         composed y cruza el shadow, pero lo gestiona el propio shadow (sus
+         modales y diálogos) — el padre no debe cerrar la pantalla por
+         debajo. e.target llega retargeteado al host. */
+      const escHost = e.target && e.target.closest ? e.target.closest('[data-tacpro],[data-alipro]') : null;
+      if (e.key === 'Escape' && screenOpen() && !escHost) { e.preventDefault(); closeScreen(); return; }
       /* Navegación por teclado del tablist de la ficha de empleado (F4.1,
          patrón WAI-ARIA de activación automática): las flechas recorren
          las siete pestañas — desde F4.3 no hay deshabilitadas que saltar —,

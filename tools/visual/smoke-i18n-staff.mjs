@@ -362,7 +362,7 @@ const LOTE = [
   'Las perlas suben al primer equipo más formadas con su método, forjado en el desarrollo físico.',
   'Las perlas suben al primer equipo más formadas con su método, forjado en la formación integral.',
   // pantalla: la bolsa de empleo
-  'Puesto sin crear — el club no da cobertura a esta función',
+  'Función sin cubrir — nadie trabaja en ella en el club todavía',
   // cursos de la hornada
   'Escuela de porteros', 'Análisis de vídeo', 'Formación base',
   // ----- Empleados F3.2: cuerpo médico -----
@@ -438,8 +438,8 @@ const LOTE = [
   'Investigar', 'semana {x} de {y}', '{n} invertidos', 'pausada por falta de fondos',
   'sin plan de formación en este puesto', 'requiere {name}', 'requiere uno de: {lista}',
   'fondos insuficientes', 'total', 'semana',
-  '¿Seguro? Se pierden los {n} invertidos — pulsa otra vez',
-  '¿Seguro? Se pierde el progreso — pulsa otra vez',
+  '¿Cancelar la investigación?', 'Cancelar investigación',
+  'Se pierden los {n} invertidos — no hay reembolso.', 'Se pierde el progreso acumulado.', 'Volver',
   // nodos piloto (nombres) — «Recuperación articular» y «Evaluación de
   // futbolistas» reutilizan filas ya inventariadas arriba, no se duplican
   'Fundamentos de mercado', 'Investigación de mercado', 'Rastreo de desconocidos',
@@ -659,7 +659,7 @@ const LOTE = [
   'Tiene una investigación en curso («{node}») que morirá con su salida; aún no se había invertido en ella.',
   'Sueldo nuevo', 'Tenías marcada la decisión de no renovar: firmar la deshace.',
   'Coste de la firma', 'Su especialidad ya rinde al fichar',
-  'Confirmar despido', 'Confirmar renovación', 'Confirmar fichaje',
+  '¿Despedir a {name}?', 'Confirmar renovación', 'Confirmar fichaje',
   'Puesto desconocido.', 'El puesto está vacante.', 'El puesto ya está ocupado.',
   'Tres profesionales libres esperan una llamada. La firma cuesta media año de contrato y el puesto no se puede cubrir dos veces.',
   // ----- Empleados F3.6 árbol: el árbol real del segundo entrenador -----
@@ -1615,11 +1615,15 @@ const medirXModal = () => page.evaluate(() => {
   return -999;
 });
 const textoModal = () => page.evaluate(() => {
+  /* la lectura honesta suma la capa de pregunta .appcf cuando está
+     abierta: es la superficie superior real del modal */
+  const cf = document.querySelector('.appcf');
+  const cfTxt = cf ? (cf.innerText || '') + '\n' : '';
   const md = document.querySelector('#modal');
-  if (md && !md.hidden) return md.innerText || '';
+  if (md && !md.hidden) return cfTxt + (md.innerText || '');
   const sc = document.querySelector('#screen');
-  if (sc && !sc.hidden) return (document.querySelector('#scr-body')?.innerText) || '';
-  return '';
+  if (sc && !sc.hidden) return cfTxt + ((document.querySelector('#scr-body')?.innerText) || '');
+  return cfTxt;
 });
 /* abre el submodal de la ficha individual de un rol desde la rejilla,
    garantizando antes la pantalla de empleados visible debajo */
@@ -1647,14 +1651,14 @@ const FRAG = {
     medAttr: 'Monitoraggio',
     investigar: 'Ricercare', semanas: 'settimane', progreso: 'settimana 1 di',
     invertidos: 'investiti', sinPlan: 'nessun piano di formazione',
-    requiere: 'richiede', armado: 'clicca di nuovo', totalFrag: 'totale',
+    requiere: 'richiede', armado: 'Annullare la ricerca', totalFrag: 'totale',
     nodoOje: 'Fondamenti di osservazione', descOje: 'rete degli osservatori',
     nodoFisio: 'Fondamenti di recupero',
     nodoMed: 'Organizzazione del servizio medico', descMed: 'Cartelle cliniche',
     ramaContratos: 'Contratti e rinnovi', nodoContratos: 'Gestione dei contratti',
-    indem: 'Indennizzo', confDespido: 'Confermare il licenziamento',
+    indem: 'Indennizzo', confDespido: 'Licenzia',
     costeFirma: 'Costo della firma', confFichaje: "Confermare l'ingaggio",
-    sinCrear: 'Posizione non creata', porteros: 'Allenatore dei portieri',
+    sinCrear: 'Funzione scoperta', porteros: 'Allenatore dei portieri',
     porAttr: 'Riflessi', porSpec: 'si allenano più in fretta',
     nodoPor: 'Fondamenti di formazione dei portieri', descPor: 'Metodo di lavoro specifico',
     nodoPorCons: 'Concentrazione del portiere',
@@ -1710,14 +1714,14 @@ const FRAG = {
     medAttr: 'Suivi médical',
     investigar: 'Rechercher', semanas: 'semaines', progreso: 'semaine 1 sur',
     invertidos: 'investis', sinPlan: 'pas de plan de formation',
-    requiere: 'nécessite', armado: 'clique encore', totalFrag: 'total',
+    requiere: 'nécessite', armado: 'Annuler la recherche', totalFrag: 'total',
     nodoOje: "Fondamentaux de l'observation", descOje: 'réseau de recruteurs',
     nodoFisio: 'Fondamentaux de la récupération',
     nodoMed: 'Organisation du service médical', descMed: 'Historiques, protocoles',
     ramaContratos: 'Contrats et prolongations', nodoContratos: 'Gestion des contrats',
-    indem: 'Indemnité', confDespido: 'Confirmer le licenciement',
+    indem: 'Indemnité', confDespido: 'Licencier',
     costeFirma: 'Coût de la signature', confFichaje: 'Confirmer la signature',
-    sinCrear: 'Poste non créé', porteros: 'Entraîneur des gardiens',
+    sinCrear: 'Fonction non couverte', porteros: 'Entraîneur des gardiens',
     porAttr: 'Réflexes', porSpec: "s'entraînent plus vite",
     nodoPor: 'Fondamentaux de la formation des gardiens', descPor: 'Méthode de travail spécifique',
     nodoPorCons: 'Concentration du gardien',
@@ -1773,14 +1777,14 @@ const FRAG = {
     medAttr: 'Nachsorge',
     investigar: 'Erforschen', semanas: 'Wochen', progreso: 'Woche 1 von',
     invertidos: 'investiert', sinPlan: 'kein Ausbildungsplan',
-    requiere: 'erfordert', armado: 'erneut klicken', totalFrag: 'gesamt',
+    requiere: 'erfordert', armado: 'Untersuchung abbrechen', totalFrag: 'gesamt',
     nodoOje: 'Grundlagen der Beobachtung', descOje: 'Scoutnetz deckt mehr Markt',
     nodoFisio: 'Grundlagen der Genesung',
     nodoMed: 'Organisation des medizinischen Dienstes', descMed: 'Akten, Protokolle',
     ramaContratos: 'Verträge und Verlängerungen', nodoContratos: 'Vertragsmanagement',
-    indem: 'Abfindung', confDespido: 'Entlassung bestätigen',
+    indem: 'Abfindung', confDespido: 'Entlassen',
     costeFirma: 'Kosten der Verpflichtung', confFichaje: 'Verpflichtung bestätigen',
-    sinCrear: 'Position nicht geschaffen', porteros: 'Torwarttrainer',
+    sinCrear: 'Funktion unbesetzt', porteros: 'Torwarttrainer',
     porAttr: 'Reflexe', porSpec: 'trainieren mit seiner Methode schneller',
     nodoPor: 'Grundlagen der Torhüterausbildung', descPor: 'Spezifische Arbeitsmethode',
     nodoPorCons: 'Konzentration des Torhüters',
@@ -2082,31 +2086,56 @@ for (const lang of ['it', 'fr', 'de']) {
     [frag.nodoAna, 'el nodo del videoanálisis'], [frag.descAna, 'la descripción del nodo'],
   ], 'analista');
 
-  /* F1.3: el armado de la cancelación en el idioma — el primer clic no
-     cancela, solo nombra la pérdida; tras comprobarlo se cierra la ficha
-     (el re-render desarma) y la investigación sigue viva para el idioma
+  /* F1.3: la cancelación pregunta por modal en el idioma cuando hay algo
+     que perder — se inyecta progreso (sin él la investigación se cancela
+     directo y el modal no se ejercita), se lee la pregunta traducida y se
+     cierra con «Volver»: la investigación sigue viva para el idioma
      siguiente. F2: el botón vive en el submodal de la ficha individual —
      se abre de verdad desde la rejilla */
   /* el data-arg es el ROL (la ranura del staffdef), no el id personal del
      empleado — así lo monta la ficha y así lo consume el handler */
   await abrirFicha('secretario');
+  await page.evaluate(() => {
+    const r = PCF.league.state.staff2.secretario.research;
+    if (r && !(r.paid > 0)) { r.leftWeeks = Math.max(1, r.totalWeeks - 2); r.paid = r.weeklyCost * (r.totalWeeks - r.leftWeeks); }
+  });
   await page.locator('#modal-body [data-action="cancel-research"][data-arg="secretario"]').first().click();
   await page.waitForTimeout(500);
   const txtArmado = await page.evaluate(() => {
-    const b = document.querySelector('#modal-body [data-action="cancel-research"][data-arg="secretario"]');
-    return b ? b.textContent : '';
+    const a = document.querySelector('.appcf');
+    return a ? a.innerText : '';
   });
   check(txtArmado.toLowerCase().includes(frag.armado.toLowerCase()),
-    `${lang}/empleados: el armado de cancelación no se lee en el idioma («${txtArmado}» sin «${frag.armado}»)`);
+    `${lang}/empleados: el modal de cancelación no se lee en el idioma («${txtArmado}» sin «${frag.armado}»)`);
+  check(txtArmado.toLowerCase().includes(frag.invertidos.toLowerCase()),
+    `${lang}/empleados: el modal no nombra lo invertido «${frag.invertidos}» («${txtArmado}»)`);
+  const sigueViva = await page.evaluate(() => {
+    const r = PCF.league.state.staff2.secretario.research;
+    return !!(r && r.leftWeeks > 0);
+  });
+  check(sigueViva, `${lang}/empleados: abrir el modal consumió la cancelación (no debería)`);
+  await page.locator('.appcf [data-appcf="no"]').click();
+  await page.waitForTimeout(400);
+  const sigueTrasNo = await page.evaluate(() => {
+    const r = PCF.league.state.staff2.secretario.research;
+    return !!(r && r.leftWeeks > 0);
+  });
+  check(sigueTrasNo, `${lang}/empleados: «Volver» canceló la investigación (no debería)`);
+  /* se devuelve el progreso inyectado: la tarjeta vuelve a leer semana 1
+     en la pasada del idioma siguiente */
+  await page.evaluate(() => {
+    const r = PCF.league.state.staff2.secretario.research;
+    if (r) { r.leftWeeks = r.totalWeeks; r.paid = 0; }
+  });
   await cerrarSubmodal();
   /* (el bloque de la enfermería se retiró en F1.4: lesionados es ahora la
      página trasplantada alipro.html en iframe, español duro sin i18n —
      deuda de la línea táctica, documentada en la cabecera del harness) */
 
   /* despedir al preparador CON CONFIRMACIÓN PREVIA en el idioma (F2, la
-     deuda de la prueba 13): el primer clic arma y despliega el panel de la
-     verdad dentro de la tarjeta — indemnización y botón de confirmar se
-     leen traducidos; el segundo ejecuta */
+     deuda de la prueba 13): el clic abre el modal de la verdad —
+     indemnización y botón de confirmar se leen traducidos; el confirmar
+     del diálogo ejecuta */
   await abrirModal('empleados');
   await page.waitForTimeout(600);
   await clearMissing();
@@ -2116,11 +2145,16 @@ for (const lang of ['it', 'fr', 'de']) {
   miss = await missingNow();
   txt = await textoModal();
   check(miss.length === 0, `${lang}/confirmacion-despido: fallback español: ${miss.slice(0, 5).join(' | ')}`);
-  check(visibleIncludes(txt, frag.indem), `${lang}/confirmacion-despido: no se ve la indemnización «${frag.indem}» en el panel`);
-  check(visibleIncludes(txt, frag.confDespido), `${lang}/confirmacion-despido: el botón armado no se lee «${frag.confDespido}»`);
+  check(visibleIncludes(txt, frag.indem), `${lang}/confirmacion-despido: no se ve la indemnización «${frag.indem}» en el modal`);
+  const btnYesTxt = await page.evaluate(() => {
+    const b = document.querySelector('.appcf [data-appcf="yes"]');
+    return b ? b.textContent.trim() : '';
+  });
+  check(btnYesTxt.toLowerCase() === frag.confDespido.toLowerCase(),
+    `${lang}/confirmacion-despido: el botón de confirmar del modal no se lee «${frag.confDespido}» («${btnYesTxt}»)`);
   const aunVivo = await page.evaluate(() => !!PCF.league.state.staff2.preparador);
-  check(aunVivo, `${lang}/confirmacion-despido: el primer clic consumió el despido (no debería)`);
-  await firePrep.first().click();
+  check(aunVivo, `${lang}/confirmacion-despido: abrir el modal consumió el despido (no debería)`);
+  await page.locator('.appcf [data-appcf="yes"]').click();
   await page.waitForTimeout(900);
   miss = await missingNow();
   txt = await textoModal();

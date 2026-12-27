@@ -15,7 +15,7 @@ Script de medición (no smoke de paso/fallo) que arranca una carrera real
 La Liga 2000/01 con el Real Madrid y recorre la malla dentro de la página:
 
 - **nivel del asesor** 0, 1, 2, 3, 4, 5;
-- **los 10 temas** de ADVISOR_TOPICS;
+- **los 11 temas** de ADVISOR_TOPICS;
 - **8 contextos de plantilla**: formación {4-4-2, 3-5-2} × presión
   {baja 30%, alta 68%} × datos de rival {con, sin};
 - **brazo auxiliar de energía**: estrés físico (4 titulares al 52-78% con
@@ -23,7 +23,7 @@ La Liga 2000/01 con el Real Madrid y recorre la malla dentro de la página:
   energía quedaría medido trivialmente (día 1 sin cansados = una sola
   tarjeta honesta de «buen punto»).
 
-480 celdas de malla + 12 del brazo auxiliar. Cada celda invoca el catálogo
+528 celdas de malla + 12 del brazo auxiliar. Cada celda invoca el catálogo
 real vía `PCFPRO.advisorAudit(topic)` y cuenta:
 
 - **brutas** — combinaciones válidas tras la puerta de nivel, deduplicadas
@@ -42,7 +42,7 @@ resumen por consola con el bloque de déficits explícito.
 ## 2. Decisiones de medición (qué se mide y qué no)
 
 - **Staff neutro**: sin especialidad ni preparador en la malla principal —
-  el nivel base es exactamente el efectivo en los 10 temas. La cobertura
+  el nivel base es exactamente el efectivo en los 11 temas. La cobertura
   +1 de T2 queda medida en su propio harness (smoke-tacpro §T2); medirla
   aquí otra vez sería contar dos veces la misma palanca.
 - **Formación = la vía real del usuario**: `PCFPRO.onApplyPredefined`
@@ -51,6 +51,9 @@ resumen por consola con el bloque de déficits explícito.
   Es la lectura honesta de «formación de 3/4 defensas» en este motor: los
   jugadores conservan su demarcación innata, lo que cambia es dónde juegan
   y quiénes entran en el once.
+- **Esquemas recomendados**: el undécimo tema compara los perfiles y las
+  demarcaciones naturales de toda la plantilla con las diez alternativas al
+  sistema activo; no escala por nivel ni por especialidad del segundo.
 - **Presión alta/baja** por cirugía de snapshot (`pressureLineX` 0.30/0.68)
   — el patrón documentado de T3/T4.
 - **Rival con/sin datos** por mutación viva de `opponentPlayers` y
@@ -58,7 +61,7 @@ resumen por consola con el bloque de déficits explícito.
   los restaura en cada brazo).
 - **Procedencia verificada**: cada celda registra el contexto medido por
   la propia superficie (`advisorAudit.context`) y la verificación cruzada
-  intención↔medida cubre formación, presión, rival Y nivel en las 480
+  intención↔medida cubre formación, presión, rival Y nivel en las 528
   celdas — la primera versión del harness medía con un objeto de asistente
   huérfano tras los reseeds y la cruzada lo detectó.
 - OJO operativo descubierto: la siembra del puente RECREA el objeto
@@ -69,8 +72,8 @@ Alarmas de integridad documentadas (solo integridad — los déficits son
 dato, no fallo): inviables > 0, monotonía de nivel rota, pool vacío a
 nivel 5, contexto o nivel declarado ≠ medido, errores de página.
 
-**Resultado de integridad de la medición: 0 inviables en 480 celdas,
-monotonía nivel exacta en los 10 temas, 0 alarmas, 0 errores de página.**
+**Resultado de integridad de la medición: 0 inviables en 528 celdas,
+monotonía nivel exacta en los 11 temas, 0 alarmas, 0 errores de página.**
 
 ## 3. Resultados — tabla nivel × tema (mecanismos / brutas, rango en los 8 contextos)
 
@@ -84,6 +87,7 @@ monotonía nivel exacta en los 10 temas, 0 alarmas, 0 errores de página.**
 | roles | 3 / 3 | 5 / 8 | 6-7 / 11 | 15 / 41-42 | = | = |
 | asociaciones | 6 / 6 | = | = | = | = | = |
 | planes | 1 / 1 | = | = | = | = | = |
+| esquemas | 10 / 10 | = | = | = | = | = |
 | rival | 1 / 1 | = | 1-5 / 1-5 | 1-5 / 1-7 | = | = |
 | energia | 1 / 1 | = | = | = | = | = |
 
@@ -101,15 +105,16 @@ Apertura marginal de brutas por nivel (media de los 8 contextos):
 | jugadas | 0 | +3 | +50 | 0 | 0 |
 | roles | +4.5 | +2 | +32 | 0 | 0 |
 | rival | 0 | +2 | +1 | 0 | 0 |
+| esquemas | 0 | 0 | 0 | 0 | 0 |
 | resto | 0 | 0 | 0 | 0 | 0 |
 
 ## 4. Déficits documentados (bloque del propio output)
 
-- **Mecanismos reales: 480/480 celdas por debajo del objetivo de 100** —
+- **Mecanismos reales: 528/528 celdas por debajo del objetivo de 100** —
   el máximo medido en cualquier celda es **15** (roles n3+). Por mecanismo
   estricto el objetivo está un orden de magnitud por encima del catálogo
   actual.
-- **Combinaciones brutas: 384/480 celdas por debajo de 100** — solo
+- **Combinaciones brutas: 432/528 celdas por debajo de 100** — solo
   ataque y jugadas superan 100 brutas, y lo hacen en todos los niveles
   (ataque 102-144, jugadas 170-248). Las 96 celdas que cruzan el umbral
   son exactamente las de esos dos temas.
@@ -261,3 +266,11 @@ componente aleatoria) — irrelevante para la medida porque la malla
 neutraliza especialidad y fija niveles en vivo. El asistente de la corrida
 documentada: Roberto Serrano nivel 2.5 motivador, rival Real Oviedo con
 11 fichas. Artefacto completo: `artifacts/visual/cobertura-asesor.json`.
+
+## Alcance visible actual
+
+Esta auditoría conserva el catálogo técnico completo para medir regresiones
+del motor. No describe lo que se presenta al usuario: la navegación del
+Segundo entrenador solo muestra Avisos, Ataque, Defensa, Esquemas y Planes
+A/B/C. Los temas avanzados y el catálogo de lectura rival no se exponen en ese
+flujo; la preparación del rival se consulta desde «Ver rival» en Manager.

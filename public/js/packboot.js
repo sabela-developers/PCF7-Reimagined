@@ -1921,15 +1921,33 @@ PCF.packboot = (() => {
         }
         if (carry.positionTraining && typeof carry.positionTraining === 'object') {
           const positionTraining = {};
+          const groups = ['DEF', 'MED', 'DEL'];
+          const fineGroups = {
+            RB: 'DEF', CB: 'DEF', LB: 'DEF', RWB: 'DEF', LWB: 'DEF',
+            CDM: 'MED', CM: 'MED', RM: 'MED', LM: 'MED', CAM: 'MED',
+            RW: 'DEL', LW: 'DEL', CF: 'DEL', ST: 'DEL'
+          };
+          const defaults = { DEF: 'CB', MED: 'CM', DEL: 'ST' };
           Object.keys(carry.positionTraining).forEach(id => {
             const k = keyById[id];
             const e = carry.positionTraining[id];
-            if (!k || !e || !['DEF', 'MED', 'DEL'].includes(e.target)) return;
+            if (!k || !e) return;
+            const savedTarget = String(e.target || '').trim().toUpperCase();
+            const legacy = groups.includes(savedTarget);
+            const targetFine = fineGroups[e.targetFine] ? e.targetFine
+              : legacy ? defaults[savedTarget]
+                : (fineGroups[savedTarget] ? savedTarget : null);
+            const target = legacy ? savedTarget : (fineGroups[targetFine] || null);
+            if (!target || !targetFine) return;
             positionTraining[k] = {
-              target: e.target,
+              target,
+              targetFine,
+              fineTarget: typeof e.fineTarget === 'boolean' ? e.fineTarget : !legacy,
               pts: Math.max(0, Math.min(100, Number(e.pts) || 0)),
               complete: !!e.complete,
-              primary: ['DEF', 'MED', 'DEL'].includes(e.primary) ? e.primary : (e.complete ? e.target : null),
+              primary: groups.includes(e.primary) ? e.primary : (e.complete ? target : null),
+              primaryFine: fineGroups[e.primaryFine] ? e.primaryFine
+                : (e.complete && !legacy ? targetFine : null),
               evidence: ['primary', 'secondary', 'unsupported'].includes(e.evidence) ? e.evidence : null
             };
           });

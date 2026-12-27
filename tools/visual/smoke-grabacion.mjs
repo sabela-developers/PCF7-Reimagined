@@ -21,6 +21,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
+import { cargarLiga, grabarEnHueco } from './lib-saveflow.mjs';
 
 const executablePath = [
   process.env.CHROME_PATH,
@@ -143,8 +144,7 @@ check(r1.ev === 0, `reentrar confirma la reversión: la temporada vuelve al prin
 
 /* --- 4. partida real con mutaciones profundas + grabar por la interfaz --- */
 await page.evaluate(() => { PCF.league.playNext(); PCF.league.playNext(); });
-await page.locator('.tool--save').first().click();
-await page.waitForTimeout(900);
+await grabarEnHueco(page, '.tool--save');
 const f2 = await page.evaluate(() => ({ dirty: PCF.league.unsavedProgress(), hasSave: PCF.league.hasSave() }));
 check(f2.hasSave === true, 'la grabación por la interfaz escribe la partida');
 check(f2.dirty === false, 'tras grabar no hay progreso sin grabar');
@@ -178,7 +178,10 @@ const mut = await page.evaluate(() => {
   }
   s.tactics.pressure = 4;
   s.ticket = 4200;
-  L.save();
+  /* Multihueco: la mutación se graba en el hueco activo de la carrera —
+     L.save() solo escribe la clave legada y pcf7-current seguiría
+     apuntando al hueco 1 con el estado pre-mutaciones. */
+  L.saveSlot(1, 'Grabación de prueba');
   out.snap = {
     ev: s.ev, money: s.money, budget: Math.round(s.budget * 100) / 100, plantilla: s.squad.length,
     firmados: s.signed.slice(), ticket: s.ticket, pressure: s.tactics.pressure,
@@ -227,8 +230,7 @@ await page.locator('[data-lmod="manager"]').first().click();
 await page.waitForTimeout(900);
 const hayCargar = await page.locator('[data-ps="load"]').count();
 check(hayCargar > 0, 'la personalización ofrece «Cargar liga» con partida grabada');
-await page.locator('[data-ps="load"]').first().click();
-await page.waitForTimeout(1200);
+await cargarLiga(page);
 
 /* --- 6. rama con partida grabada + «Grabar y salir» --- */
 await page.evaluate(() => PCF.league.playNext());
@@ -246,8 +248,8 @@ check(aviso2.txt.includes('Hay progreso sin grabar desde la última grabación')
 check(!/provisional/i.test(aviso2.txt), 'sin rastro de «provisional» en la rama con grabación');
 await page.screenshot({ path: `${outDir}/grabacion-aviso-con-save.png` });
 
-await page.locator('#modal [data-action="save-exit"]').first().click();
-await page.waitForTimeout(1400);
+await grabarEnHueco(page, '#modal [data-action="save-exit"]');
+await page.waitForTimeout(800);
 const trasSalir = await estadoEnMemoria();
 check(trasSalir.launcherVisible, '«Grabar y salir» vuelve al launcher');
 check(trasSalir.dirty === false, '«Grabar y salir» deja la huella limpia');
@@ -255,8 +257,7 @@ check(trasSalir.dirty === false, '«Grabar y salir» deja la huella limpia');
 /* --- 7. reentrar: el último evento quedó grabado; navegar no ensucia --- */
 await page.locator('[data-lmod="manager"]').first().click();
 await page.waitForTimeout(900);
-await page.locator('[data-ps="load"]').first().click();
-await page.waitForTimeout(1200);
+await cargarLiga(page);
 const f5 = await page.evaluate(() => {
   const s = PCF.league.state;
   s.unread = 0; // leer el diario
@@ -273,8 +274,7 @@ check(!d2.modalAbierto && d2.launcherVisible, 'sin progreso nuevo la salida vuel
         grabación, no a cero --- */
 await page.locator('[data-lmod="manager"]').first().click();
 await page.waitForTimeout(900);
-await page.locator('[data-ps="load"]').first().click();
-await page.waitForTimeout(1200);
+await cargarLiga(page);
 await page.evaluate(() => PCF.league.playNext());
 const evAntesDeAbandonar = await page.evaluate(() => PCF.league.state.ev);
 await page.locator('[data-open="abandonar"]').first().click();

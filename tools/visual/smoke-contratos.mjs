@@ -106,7 +106,7 @@ check(t.veterano && t.estrella && t.protegido && t.rotacion && t.veteranoMandaSo
 await page.locator('[data-open="alineacion"]:visible').first().click();
 await page.waitForTimeout(2500);
 const ficha = await page.evaluate(() => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   if (!fr || !fr.contentWindow || !fr.contentWindow.PCFALI) return { montado: false };
   const A = fr.contentWindow.PCFALI;
   /* contrato post-trasplante DeepSeek (945a09f, sesión de pantallas): la

@@ -59,6 +59,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
+import { cargarLiga } from './lib-saveflow.mjs';
 import { loadIntlByYearRange } from './oracle-intl.mjs';
 
 const require = createRequire(import.meta.url);
@@ -403,8 +404,8 @@ const auditoriaMercado = () => {
   await page.waitForTimeout(900);
   const loadBtn = page.locator('[data-ps="load"]').first();
   if (await loadBtn.count()) {
-    await loadBtn.click();
-    await page.waitForTimeout(1800);
+    await cargarLiga(page);
+    await page.waitForTimeout(400);
   } else errors.push('no apareció el botón «Cargar liga» tras recargar con partida');
   const pers = await page.evaluate((id) => {
     const s = PCF.league.state;

@@ -217,7 +217,16 @@ PCF.setup = (() => {
     if (k === 'info') { M.set('info', Number(v)); S.click(); render(); return; }
     if (k === 'speech') { M.set('speech', !M.get('speech')); S.click(); render(); if (M.get('speech')) api.speak(api.t('Mensajes hablados')); return; }
     if (k === 'back') { S.click(); hide(); return; }
-    if (k === 'load') { S.save(); api.L.load(); api.renderAll(); enterDesk(); return; }
+    if (k === 'load') {
+      /* Carga multihueco: el diálogo de saveui elige la partida — los
+         huecos propios y, si sobrevive, la partida anterior de la clave
+         única pre-huecos. Al cargar se entra directo al despacho. */
+      S.click();
+      PCF.saveui.open({ mode: 'cargar', onDone: r => {
+        if (r && r.action === 'loaded') { api.renderAll(); enterDesk(); }
+      } });
+      return;
+    }
     if (k === 'go') { S.click(); PCF.teamsel.show(); hide(); }
   }
 

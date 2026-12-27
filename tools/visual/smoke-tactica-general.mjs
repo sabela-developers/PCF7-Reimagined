@@ -45,11 +45,17 @@ await page.waitForTimeout(1000);
 
 // --- Tácticas abre directamente la pizarra avanzada ---
 await page.locator('[data-open="tacticas"]').first().click();
-await page.waitForFunction(() => !!document.querySelector('#scr-body iframe[data-tacpro]'), null, { timeout: 15000 });
+/* La pizarra vive en un Shadow DOM (trasplante): el host conserva los
+   expandos contentDocument/contentWindow de compatibilidad con la era
+   iframe — el resto del harness no nota el cambio. */
+await page.waitForFunction(() => {
+  const host = document.querySelector('#scr-body [data-tacpro]');
+  return !!(host && host.contentDocument && host.contentDocument.querySelector('.tac-v2') && window.PCFPRO);
+}, null, { timeout: 15000 });
 await page.waitForTimeout(1400);
 
 const board = await page.evaluate(() => {
-  const frame = document.querySelector('#scr-body iframe[data-tacpro]');
+  const frame = document.querySelector('#scr-body [data-tacpro]');
   const doc = frame && frame.contentDocument;
   const pro = frame && frame.contentWindow && frame.contentWindow.PCFPRO;
   const rows = doc ? [...doc.querySelectorAll('#squad-list .player-row')] : [];
@@ -61,7 +67,7 @@ const board = await page.evaluate(() => {
   const frameRect = frame && frame.getBoundingClientRect();
   const outerHeader = getComputedStyle(document.querySelector('.scr__head'));
   const back = getComputedStyle(document.querySelector('.scr__back'));
-  const innerRoot = doc && doc.documentElement;
+  const innerRoot = doc && doc.querySelector('.tac-v2');
   return {
     frame: !!frame,
     tabs: !!document.querySelector('#scr-body .tac-tabs'),
@@ -73,19 +79,22 @@ const board = await page.evaluate(() => {
     backRadius: back.borderRadius,
     backPadding: back.padding,
     frameBottomGap: frameRect ? bodyRect.bottom - frameRect.bottom : Infinity,
-    integrated: !!(innerRoot && innerRoot.classList.contains('manager-integrated')),
+    integrated: !!(innerRoot && innerRoot.classList.contains('integrado')),
     duplicateBrand: doc ? getComputedStyle(doc.querySelector('.brand-group')).display !== 'none' : true,
     innerFooter: doc ? getComputedStyle(doc.querySelector('.footer-bar')).display !== 'none' : true,
     table: !!(doc && doc.querySelector('.squad-table.tbl')),
     sharedTableStyles: !!(doc && doc.querySelector('link[href="/css/manager-table.css"]')),
     rows: rows.length,
-    rowHeight: rows[0] ? rows[0].getBoundingClientRect().height : 0,
+    /* offsetHeight: el rect de getBoundingClientRect llega escalado por el
+       zoom ×1.2 del .stage; en el iframe las medidas internas eran px de
+       layout sin escala */
+    rowHeight: rows[0] ? rows[0].offsetHeight : 0,
     rowColors,
     tableHeaders: doc ? [...doc.querySelectorAll('.squad-table thead th')].map(cell => cell.textContent.trim()) : [],
     assistantVisible: !!(doc && doc.querySelector('#assistant-card:not([hidden])')),
     assistantPhoto: !!(doc && doc.querySelector('#assistant-photo')?.naturalWidth),
     assistantName: doc?.querySelector('#assistant-name')?.textContent.trim() || '',
-    assistantHeight: doc?.querySelector('#assistant-card')?.getBoundingClientRect().height || 0,
+    assistantHeight: doc?.querySelector('#assistant-card')?.offsetHeight || 0,
     visibleTabs: doc ? [...doc.querySelectorAll('#cmd-tabs .ctab')].map(tab => tab.textContent.trim()) : [],
     hasSetPieceTab: !!(doc && doc.querySelector('#cmd-tabs [data-tab="setpiece"], #tab-setpiece')),
     kpiCount: doc ? doc.querySelectorAll('.kpi-chip').length : 0,

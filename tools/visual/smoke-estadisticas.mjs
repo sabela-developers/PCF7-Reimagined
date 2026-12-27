@@ -10,6 +10,8 @@
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
+import { cargarLiga } from './lib-saveflow.mjs';
+import { shadowEval } from './lib-shadow.mjs';
 
 const executablePath = [
   process.env.CHROME_PATH,
@@ -29,6 +31,10 @@ const fails = [];
 page.on('pageerror', (err) => errors.push('PAGEERROR: ' + err.message));
 page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text().slice(0, 180)); });
 const check = (cond, msg) => { if (!cond) fails.push(msg); };
+/* Las pantallas de la familia viven en el shadow DOM del host
+   [data-alipro] desde la unificación — evalScr consulta ese árbol con
+   reserva al documento real (ver lib-shadow.mjs). */
+const evalScr = shadowEval(page);
 
 /* La familia de pantallas de plantilla (cambio de navegación de la
    línea paralela, 5517482) entra solo por Alineación: en el escritorio
@@ -63,7 +69,7 @@ await page.waitForTimeout(7000);
 await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
 await page.waitForTimeout(1200);
 
-const boot = await page.evaluate(() => ({
+const boot = await evalScr(() => ({
   booted: PCF.packboot.booted(), season: PCF.DATA.season,
   squad: PCF.league.state.squad.length,
   menuRow: !!document.querySelector('[data-open="alineacion"]'),
@@ -76,41 +82,66 @@ check(boot.booted, 'packboot no arrancó');
 check(boot.menuRow, 'no existe la fila de menú de Alineación (entrada de la familia de plantilla)');
 check(boot.stats && boot.matchStats, 'state.stats/state.matchStats no existen en el arranque');
 
-/* --- pantalla inicial: tabla completa con ceros honestos y total a cero --- */
+/* --- pantalla inicial: panel de plantilla con ceros honestos.
+       La pantalla vive en el shadow de alipro desde la unificación:
+       .stats con KPIs de equipo, ranking goleadores top-8, desglose por
+       líneas del once, distribución de edad y contratos. */
 await abrirFamilia();
-const inicial = await page.evaluate(() => {
-  const txt = (sel) => [...document.querySelectorAll(sel)].map((x) => x.textContent.trim());
-  const nums = [...document.querySelectorAll('.est__total td.num')].map((x) => Number(x.textContent.trim()) || 0);
+const inicial = await evalScr(() => {
+  const kpis = [...document.querySelectorAll('.stats-kpis .kpi')].map((k) => ({
+    k: (k.querySelector('.k') || {}).textContent || '',
+    v: (k.querySelector('.v') || {}).textContent || '',
+  }));
   return {
     screenVisible: !!document.querySelector('#screen:not([hidden])'),
-    est: !!document.querySelector('.est'), dentro: !!document.querySelector('#screen .est'), stage: !!document.querySelector('#stage .est'),
+    stats: !!document.querySelector('.stats'),
+    dentro: !!(document.querySelector('[data-alipro]') && document.querySelector('[data-alipro]').closest('#screen')),
+    stage: !!(document.querySelector('[data-alipro]') && document.querySelector('[data-alipro]').closest('#stage')),
     title: (document.querySelector('#scr-title') || {}).textContent || '',
-    seps: txt('.est__table .ent__sep'), rows: document.querySelectorAll('.est__row').length,
+    kpis,
+    bloques: [...document.querySelectorAll('.stat-block h4')].map((h) => h.textContent.trim()),
+    rankRows: document.querySelectorAll('.rank.gold .r').length,
+    mediaRows: document.querySelectorAll('.rank.blue .r').length,
+    lineBars: [...document.querySelectorAll('.stats-grid .stat-block:nth-of-type(3) .lb .vv')].map((x) => x.textContent.trim()),
+    dist: [...document.querySelectorAll('.dist .d')].map((d) => ({
+      l: (d.querySelector('.lbl') || {}).textContent || '',
+      n: Number((d.querySelector('.v') || {}).textContent.trim()) || 0,
+    })),
+    contratos: [...document.querySelectorAll('.contract-list .c')].map((c) => c.textContent.trim()),
+    twin: [...document.querySelectorAll('.twin .col-b .v')].map((v) => v.textContent.trim()),
     squad: PCF.league.state.squad.length,
-    totalNums: nums, chips: txt('.les__chip'), facts: document.querySelectorAll('.est__fact').length,
-    honesty: (document.querySelector('.est__honesty') || {}).textContent || '',
   };
 });
 console.log('=== PANTALLA INICIAL ===');
 console.log(JSON.stringify(inicial, null, 1));
-check(inicial.screenVisible && inicial.est && inicial.dentro && inicial.stage, 'la pantalla no abrió dentro de #screen/#stage');
+check(inicial.screenVisible && inicial.stats && inicial.dentro && inicial.stage, 'la pantalla no abrió dentro de #screen/#stage');
 check(/Estadísticas/.test(inicial.title), `título inesperado: ${inicial.title}`);
-check(inicial.seps.length === 4 && /Porteros/i.test(inicial.seps[0]), `líneas incorrectas (${inicial.seps})`);
-check(inicial.rows === inicial.squad, `filas ${inicial.rows} != plantilla ${inicial.squad}`);
-check(inicial.totalNums.length === 11 && inicial.totalNums.every((n) => n === 0), `el arranque no muestra ceros honestos (${inicial.totalNums})`);
-check(/estimaciones consistentes/.test(inicial.honesty), 'el panel no declara la honestidad de las columnas derivadas');
+check(inicial.kpis.length === 4, `KPIs del panel ${inicial.kpis.length} != 4`);
+check(/Goles totales/.test(inicial.kpis[3] ? inicial.kpis[3].k : '') && /^0$/.test((inicial.kpis[3] || { v: '' }).v.trim()),
+  `los goles no arrancan a cero (${JSON.stringify(inicial.kpis)})`);
+check(/Masa salarial/.test(inicial.kpis[1] ? inicial.kpis[1].k : ''), `falta la KPI de masa salarial (${JSON.stringify(inicial.kpis)})`);
+check(inicial.rankRows === 8, `ranking goleadores ${inicial.rankRows} != 8 filas`);
+check(inicial.mediaRows === 5, `top media ${inicial.mediaRows} != 5 filas`);
+check(inicial.bloques.some((b) => /Desglose por líneas/.test(b)), `falta el bloque de líneas (${inicial.bloques})`);
+check(inicial.lineBars.length === 4 && inicial.lineBars.reduce((a, t) => a + (Number((/\((\d+)\)/.exec(t) || [])[1]) || 0), 0) === 11,
+  `el desglose por líneas no cubre el once (${JSON.stringify(inicial.lineBars)})`);
+check(inicial.dist.length === 4 && inicial.dist.reduce((a, d) => a + d.n, 0) === inicial.squad,
+  `la distribución de edad no cubre la plantilla (${JSON.stringify(inicial.dist)} vs ${inicial.squad})`);
+check(inicial.contratos.length >= 1, 'no se listan los contratos por año');
+check(inicial.twin.length === 2 && inicial.twin.every((v) => Number(v) > 0),
+  `el once real vs potencial no calcula (${inicial.twin})`);
 await page.screenshot({ path: `${outDir}/estadisticas-inicial.png` });
 
 /* --- jornada 1 por la interfaz: contadores por el camino real --- */
 await page.keyboard.press('Escape');
 await page.waitForTimeout(700);
-const xiAntes = await page.evaluate(() => PCF.league.state.xi.filter(Boolean).slice());
+const xiAntes = await evalScr(() => PCF.league.state.xi.filter(Boolean).slice());
 await page.locator('#btn-play').first().click();
 await page.waitForTimeout(1500);
 const quick = page.locator('button:has-text("Resultado rápido")').first();
 if (await quick.count()) await quick.click();
 await page.waitForTimeout(4500);
-const j1 = await page.evaluate((xi) => {
+const j1 = await evalScr((xi) => {
   const s = PCF.league.state;
   const lm = s.lastMatch || {};
   const ms = (s.matchStats || {})[0] || null;
@@ -146,7 +177,7 @@ await page.waitForTimeout(700);
 
 /* --- acelerar varios partidos por playNext real; presión alta legítima para
        que el subsistema disciplinario tenga ocasión de mostrar una roja --- */
-const acel = await page.evaluate(() => {
+const acel = await evalScr(() => {
   const L = PCF.league;
   L.state.tactics.pressure = 4; // mismo efecto que poner presión asfixiante en Táctica
   const antes = Object.keys(L.state.matchStats || {}).length;
@@ -202,30 +233,34 @@ if (acel.roja) {
   }
 } else console.log('AVISO: no salió roja en la ventana acelerada; el efecto de sanción queda no observado en esta ejecución');
 
-/* --- abrir pantalla: filas, total literal y captura tras partidos --- */
+/* --- abrir pantalla: el ranking goleadores y la KPI deben cuadrar con
+       state.stats — goles de la página llegan sembrados desde statsOf --- */
 await abrirFamilia();
-const pintado = await page.evaluate(() => {
-  const rows = [...document.querySelectorAll('.est__row')];
-  const sumCols = rows.reduce((a, tr) => {
-    [...tr.querySelectorAll('td.num')].slice(1).forEach((td, i) => { a[i] = (a[i] || 0) + (Number(td.textContent.trim()) || 0); });
-    return a;
-  }, []);
-  const foot = [...document.querySelectorAll('.est__total td.num')].map((td) => Number(td.textContent.trim()) || 0);
-  const agg = Object.values(PCF.league.state.stats || {}).reduce((a, r) => {
-    ['pj','mj','poses','jp','g','tiros','pases','entradas','paradas','ta','exp'].forEach((k) => { a[k] = (a[k] || 0) + (r[k] || 0); });
-    return a;
-  }, {});
-  const orderedKeys = ['pj','mj','poses','jp','g','tiros','pases','entradas','paradas','ta','exp'];
-  return { rows: rows.length, sumCols, foot, aggArr: orderedKeys.map((k) => agg[k] || 0), facts: [...document.querySelectorAll('.est__fact strong')].map((x) => x.textContent.trim()) };
+const pintado = await evalScr(() => {
+  const s = PCF.league.state;
+  const stats = s.stats || {};
+  const golesModelo = Object.entries(stats)
+    .map(([id, r]) => ({ id, g: r.g || 0 }))
+    .sort((a, b) => b.g - a.g);
+  const kpiGoles = [...document.querySelectorAll('.stats-kpis .kpi')]
+    .filter((k) => /Goles totales/.test((k.querySelector('.k') || {}).textContent || ''))
+    .map((k) => Number((k.querySelector('.v') || {}).textContent.trim()) || 0)[0];
+  const ranking = [...document.querySelectorAll('.rank.gold .r')].map((r) => ({
+    name: (r.querySelector('.nm') || {}).textContent || '',
+    g: Number((r.querySelector('.v') || {}).textContent.trim()) || 0,
+  }));
+  const totalGoles = golesModelo.reduce((a, r) => a + r.g, 0);
+  return { kpiGoles, ranking, totalGoles, topModelo: golesModelo.slice(0, 8).map((r) => r.g) };
 });
-console.log('=== TABLA TRAS PARTIDOS ===');
+console.log('=== PANEL TRAS PARTIDOS ===');
 console.log(JSON.stringify(pintado, null, 1));
-check(JSON.stringify(pintado.sumCols) === JSON.stringify(pintado.foot), `TOTAL EQUIPO no es la suma de las filas (${JSON.stringify(pintado.sumCols)} vs ${JSON.stringify(pintado.foot)})`);
-check(JSON.stringify(pintado.foot) === JSON.stringify(pintado.aggArr), `el pie no cuadra con state.stats (${JSON.stringify(pintado.foot)} vs ${JSON.stringify(pintado.aggArr)})`);
+check(pintado.kpiGoles === pintado.totalGoles, `la KPI de goles ${pintado.kpiGoles} != suma del modelo ${pintado.totalGoles}`);
+check(JSON.stringify(pintado.ranking.map((r) => r.g)) === JSON.stringify(pintado.topModelo),
+  `el ranking goleadores no es el top-8 del modelo (${JSON.stringify(pintado.ranking.map((r) => r.g))} vs ${JSON.stringify(pintado.topModelo)})`);
 await page.screenshot({ path: `${outDir}/estadisticas-tras-partidos.png` });
 
 /* --- persistencia tras recarga con reentrada real --- */
-const antesPersist = await page.evaluate(() => {
+const antesPersist = await evalScr(() => {
   PCF.league.save();
   return {
     stats: PCF.league.state.stats,
@@ -239,21 +274,24 @@ await page.locator('[data-lmod="manager"]').first().click();
 await page.waitForTimeout(900);
 const loadBtn = page.locator('[data-ps="load"]').first();
 if (await loadBtn.count()) {
-  await loadBtn.click();
-  await page.waitForTimeout(1800);
+  await cargarLiga(page);
+  await page.waitForTimeout(400);
 } else errors.push('no apareció el botón «Cargar liga» tras recargar con partida');
 await abrirFamilia();
-const pers = await page.evaluate(() => ({
+const pers = await evalScr(() => ({
   stats: PCF.league.state.stats,
   partidos: Object.keys(PCF.league.state.matchStats || {}).length,
-  rows: document.querySelectorAll('.est__row').length,
-  foot: [...document.querySelectorAll('.est__total td.num')].map((td) => Number(td.textContent.trim()) || 0),
+  statsPanel: !!document.querySelector('.stats'),
+  rankRows: document.querySelectorAll('.rank.gold .r').length,
+  kpiGoles: [...document.querySelectorAll('.stats-kpis .kpi')]
+    .filter((k) => /Goles totales/.test((k.querySelector('.k') || {}).textContent || ''))
+    .map((k) => Number((k.querySelector('.v') || {}).textContent.trim()) || 0)[0],
 }));
 console.log('=== PERSISTENCIA ===');
-console.log(JSON.stringify({ partidosAntes: antesPersist.partidos, partidosDespues: pers.partidos, rows: pers.rows, foot: pers.foot }, null, 1));
+console.log(JSON.stringify({ partidosAntes: antesPersist.partidos, partidosDespues: pers.partidos, rankRows: pers.rankRows, kpiGoles: pers.kpiGoles }, null, 1));
 check(JSON.stringify(antesPersist.stats) === JSON.stringify(pers.stats), 'state.stats no sobrevivió a la recarga');
 check(antesPersist.partidos === pers.partidos, 'matchStats no conservó el número de partidos');
-check(pers.rows > 0 && pers.foot.some((n) => n > 0), 'la pantalla no pintó los contadores tras recargar');
+check(pers.statsPanel && pers.rankRows > 0 && pers.kpiGoles > 0, 'el panel no pintó los contadores tras recargar');
 await page.screenshot({ path: `${outDir}/estadisticas-persistencia.png` });
 
 console.log('\n=== RESULTADO ===');

@@ -492,12 +492,12 @@ check(await btnCancelStrip.count() === 1, '9b) el strip lleva el botón de cance
 await btnCancelStrip.click();
 await page.waitForTimeout(500);
 const armadoT = await page.evaluate(() => {
-  const b = document.querySelector('.empinv--strip [data-action="cancel-research"][data-arg="secretario"]');
-  return { armed: b && b.classList.contains('is-armed'), txt: b ? b.textContent : '', vivo: !!PCF.league.state.staff2.secretario.research };
+  const a = document.querySelector('.appcf');
+  return { modal: !!a, txt: a ? a.textContent : '', vivo: !!PCF.league.state.staff2.secretario.research };
 });
-check(armadoT.armed && armadoT.vivo, '9b) el primer clic del strip arma sin cancelar');
-check(/invertidos/.test(armadoT.txt), `9b) el armado nombra lo invertido: «${armadoT.txt}»`);
-await btnCancelStrip.click();
+check(armadoT.modal && armadoT.vivo, '9b) el clic del strip abre el modal de confirmación sin cancelar');
+check(/invertidos/.test(armadoT.txt), `9b) el modal nombra lo invertido: «${armadoT.txt.slice(0, 110)}…»`);
+await page.locator('.appcf [data-appcf="yes"]').click();
 await page.waitForTimeout(800);
 const trasCancelT = await page.evaluate(() => ({
   research: PCF.league.state.staff2.secretario.research,
@@ -505,7 +505,7 @@ const trasCancelT = await page.evaluate(() => ({
   operativos: Array.from(document.querySelectorAll('#empp-investigacion [data-action^="start-research"]')).filter(b => !b.disabled).length,
   nota: !!document.querySelector('#empp-investigacion .empinv__note'),
 }));
-check(trasCancelT.research === null, '9b) el segundo clic cancela: research a null');
+check(trasCancelT.research === null, '9b) la confirmación del modal cancela: research a null');
 check(trasCancelT.strip === 0, '9b) el strip desaparece sin investigación activa');
 check(trasCancelT.operativos >= 1 && !trasCancelT.nota,
   `9b) sin activa los disponibles vuelven operativos y la nota se retira: ${trasCancelT.operativos} operativos`);
@@ -601,6 +601,11 @@ const det = await page.evaluate(() => ({
   btnArg: (document.querySelector('.emptree__detail [data-action="start-research"]') || {}).dataset
     ? document.querySelector('.emptree__detail [data-action="start-research"]').dataset.arg : '',
   chipsDetalle: document.querySelectorAll('.emptree__detail .emptree__chip').length,
+  /* el detalle compacto lleva el dato en la píldora y la frase completa
+     («efecto real con este profesional: NN% — escala con su X y su
+     experiencia») en el data-tip — se lee el tooltip, la verdad entera */
+  fxTip: (document.querySelector('.emptree__detail .emptree__stat--fx') || {}).dataset
+    ? (document.querySelector('.emptree__detail .emptree__stat--fx').dataset.tip || '') : '',
 }));
 check(det.sel === 1 && det.detail, '9c) el clic selecciona el nodo y abre su detalle');
 check(/semanas/.test(det.txt) && /total/.test(det.txt),
@@ -610,21 +615,28 @@ check(det.btnDisabled === true && det.btnArg === 'secretario:sec.contratos.gesti
 check(/invertidos/.test(det.txt) && /Fundamentos de mercado/.test(det.txt),
   `9c) la advertencia nombra la activa y lo ya invertido antes de invertir: «${det.txt.replace(/\s+/g, ' ').slice(-150)}»`);
 check(det.chipsDetalle >= 3, `9c) el detalle lleva chips de rama, tier y estado: ${det.chipsDetalle}`);
-check(/efecto real con este profesional: \d+%/.test(det.txt) && /escala con su/.test(det.txt),
-  `9c) el detalle computa el efecto real con este profesional (doc 10): «${(det.txt.match(/efecto real[^·]{0,90}/) || [''])[0].trim()}»`);
+check(/efecto real con este profesional: \d+%/.test(det.fxTip) && /escala con su/.test(det.fxTip),
+  `9c) el detalle computa el efecto real con este profesional (doc 10): «${det.fxTip.trim()}»`);
 console.log('9c) detalle del disponible: presupuesto real + advertencia de la activa con lo invertido');
 
 /* detalle del bloqueado multi-requisito: requisitos desglosados con sus
    marcas y la puerta any explícita — la verdad de la puerta multi-rama */
 await page.locator('.emptree__node[data-arg="sec.negociacion.maestro"]').first().click();
 await page.waitForTimeout(650);
-const detB = await page.evaluate(() => ({
-  txt: (document.querySelector('.emptree__detail') || {}).textContent || '',
-  miss: document.querySelectorAll('.emptree__detail .emptree__reqs li.is-miss').length,
-  anyh: !!document.querySelector('.emptree__detail .emptree__anyh'),
-  anys: document.querySelectorAll('.emptree__detail .emptree__reqs li.is-any').length,
-  sinBoton: !document.querySelector('.emptree__detail [data-action="start-research"]'),
-}));
+const detB = await page.evaluate(() => {
+  /* los requisitos van en línea como chips .emptree__rq (is-ok/is-miss)
+     y la puerta any se marca con .emptree__anyh seguido de sus opciones */
+  const anyh = document.querySelector('.emptree__detail .emptree__anyh');
+  let anys = 0;
+  for (let e = anyh && anyh.nextElementSibling; e; e = e.nextElementSibling)
+    if (e.classList.contains('emptree__rq')) anys++;
+  return {
+    txt: (document.querySelector('.emptree__detail') || {}).textContent || '',
+    miss: document.querySelectorAll('.emptree__detail .emptree__rq.is-miss').length,
+    anyh: !!anyh, anys,
+    sinBoton: !document.querySelector('.emptree__detail [data-action="start-research"]'),
+  };
+});
 check(/Requisitos/.test(detB.txt) && detB.miss >= 2,
   `9c) el bloqueado desglosa sus requisitos pendientes: ${detB.miss} con marca de falta`);
 check(detB.anyh && detB.anys === 2,
@@ -910,32 +922,25 @@ const estadoAntes = await page.evaluate(() => ({ vivo: !!PCF.league.state.staff2
 await fireBtn.click();
 await page.waitForTimeout(600);
 const armado = await page.evaluate(() => {
-  const b = document.querySelector('.empcard[data-role="secretario"] [data-action="fire-staff"]');
-  const panel = document.querySelector('.empcard[data-role="secretario"] .empcf');
+  const a = document.querySelector('.appcf');
   return {
-    armed: b && b.classList.contains('is-armed'),
-    txt: b ? b.textContent.trim() : '',
+    modal: !!a,
+    titulo: a ? a.querySelector('.appcf__title').textContent.trim() : '',
     vivo: !!PCF.league.state.staff2.secretario,
-    panelVisible: panel && !panel.hidden,
-    panelTxt: panel ? panel.textContent : '',
+    panelTxt: a ? a.querySelector('.appcf__body').textContent : '',
   };
 });
-check(armado.armed, '10) el primer clic arma el botón de despido');
-check(armado.vivo, '10) el primer clic NO despide: el secretario sigue en el club');
-check(armado.panelVisible, '10) el panel de la verdad se despliega en la tarjeta');
-check(/Indemnización/.test(armado.panelTxt), `10) el panel nombra la indemnización: «${armado.panelTxt.slice(0, 90)}…»`);
+check(armado.modal, '10) el clic abre el modal de confirmación del despido');
+check(armado.vivo, '10) el modal NO despide todavía: el secretario sigue en el club');
+check(/Indemnización/.test(armado.panelTxt), `10) el modal nombra la indemnización: «${armado.panelTxt.slice(0, 90)}…»`);
 check(/Dejan de rendir|Sin efectos activos/.test(armado.panelTxt),
-  `10) el panel nombra los efectos que se pierden: «${armado.panelTxt.slice(0, 140)}…»`);
+  `10) el modal nombra los efectos que se pierden: «${armado.panelTxt.slice(0, 140)}…»`);
 check(/investigación en curso/.test(armado.panelTxt) && /no se recuperan/.test(armado.panelTxt),
-  `10) el panel anuncia la muerte de la investigación sin reembolso: «${armado.panelTxt.slice(-160)}»`);
-/* captura del momento armado: la evidencia visual de la prueba 13 — la
-   verdad completa dentro de la tarjeta antes de consumir la decisión */
-await page.evaluate(() => {
-  document.querySelector('.empcard[data-role="secretario"]').scrollIntoView({ block: 'center' });
-});
-await page.waitForTimeout(400);
+  `10) el modal anuncia la muerte de la investigación sin reembolso: «${armado.panelTxt.slice(-160)}»`);
+/* captura del modal de confirmación: la evidencia visual de la prueba
+   13 — la verdad completa antes de consumir la decisión */
 await page.screenshot({ path: outDir + '/empleados-grid-confirmacion.png' });
-await fireBtn.click();
+await page.locator('.appcf [data-appcf="yes"]').click();
 await page.waitForTimeout(900);
 const despues = await page.evaluate(() => ({
   vivo: !!PCF.league.state.staff2.secretario,
@@ -1262,7 +1267,7 @@ await page.waitForTimeout(700);
 const fireMed = page.locator('.empcard[data-role="medico"] [data-action="fire-staff"]').first();
 await fireMed.click();
 await page.waitForTimeout(500);
-await fireMed.click();
+await page.locator('.appcf [data-appcf="yes"]').click();
 await page.waitForTimeout(900);
 const trasFuego = await page.evaluate(() => ({
   fuera: !PCF.league.state.staff2.medico,

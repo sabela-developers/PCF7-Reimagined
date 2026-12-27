@@ -124,15 +124,16 @@ const antes = await page.evaluate(() => {
 antes.fxPrep = prepFxMax(antes.fx);
 const btnFire = page.locator('.empcard[data-role="preparador"] [data-action="fire-staff"]').first();
 if (await btnFire.count()) {
-  /* F2: el primer clic arma la confirmación explicada; el segundo consume */
+  /* confirmación por modal: el clic abre el diálogo con la verdad del
+     despido y su botón de confirmación consume la operación */
   await btnFire.click();
   await page.waitForTimeout(500);
   const armado = await page.evaluate(() => ({
-    armed: !!document.querySelector('.empcard[data-role="preparador"] [data-action="fire-staff"].is-armed'),
+    modal: !!document.querySelector('.appcf'),
     vivo: !!PCF.league.state.staff2.preparador,
   }));
-  check(armado.armed && armado.vivo, 'el despido se arma sin consumirse en el primer clic');
-  await btnFire.click();
+  check(armado.modal && armado.vivo, 'el despido abre el modal de confirmación sin consumirse');
+  await page.locator('.appcf [data-appcf="yes"]').click();
   await page.waitForTimeout(800);
 } else errors.push('botón despedir preparador no encontrado');
 const despues = await page.evaluate(() => {
@@ -227,7 +228,9 @@ await page.evaluate(() => {
 });
 await page.locator('[data-open="alineacion"]:visible').first().click();
 await page.waitForTimeout(1500);
-const aliFrame = page.frameLocator('iframe[data-alipro]').first();
+/* el trasplante vive ahora en un shadow DOM dentro del documento del
+   manager — Playwright lo atraviesa con CSS normal desde el host */
+const aliFrame = page.locator('[data-alipro]');
 await page.locator('#screen [data-open="entrenamiento"]').first().click();
 await page.waitForTimeout(1200);
 const coachB = aliFrame.locator('.coach-card .coach-info b').first();
@@ -435,7 +438,7 @@ await abrirEmpleados();
 const btnFireOj = page.locator('.empcard[data-role="ojeador"] [data-action="fire-staff"]').first();
 if (await btnFireOj.count()) {
   await btnFireOj.click(); await page.waitForTimeout(350);
-  await btnFireOj.click(); await page.waitForTimeout(800);
+  await page.locator('.appcf [data-appcf="yes"]').click(); await page.waitForTimeout(800);
 }
 else errors.push('botón despedir ojeador no encontrado');
 await reclickFichar();

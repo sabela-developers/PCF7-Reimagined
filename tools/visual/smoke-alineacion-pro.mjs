@@ -59,34 +59,35 @@ await page.locator('[data-open="alineacion"]:visible').first().click();
 await page.waitForTimeout(2500);
 
 const siembra = await page.evaluate(() => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   if (!fr || !fr.contentWindow || !fr.contentWindow.PCFALI) return { montado: false };
   const w = fr.contentWindow, A = w.PCFALI;
   const s = PCF.league.state;
-  const total = A.SQUAD.starters.length + A.SQUAD.bench.length + A.SQUAD.uncalled.length;
+  const d = fr.contentDocument;
+  const total = A.state.xi.length + A.state.bench.length + A.state.out.length;
   return {
     montado: true,
     nPlayers: total,
     nSquad: s.squad.length,
-    xiLen: A.SQUAD.starters.length,
-    benchLen: A.SQUAD.bench.length,
-    outLen: A.SQUAD.uncalled.length,
-    xiMasBanquillo: A.SQUAD.starters.length + A.SQUAD.bench.length,
+    xiLen: A.state.xi.length,
+    benchLen: A.state.bench.length,
+    outLen: A.state.out.length,
+    xiMasBanquillo: A.state.xi.length + A.state.bench.length,
     maxConv: PCF.league.MAX_CONV,
-    form: A.SQUAD.formation,
+    form: A.state.form,
     formReal: s.formation,
-    nForms: Object.keys(A.FORMATIONS).length,
-    brand: A.SQUAD.club,
-    dynLleno: !!(A.DYN.capitanes && A.DYN.convocados && A.DYN.ext),
+    nForms: Object.keys(A.F).length,
+    brand: A.DYN.club,
+    dynLleno: !!(A.DYN.club && A.DYN.ext),
     paneles: {
-      vestuario: fr.contentDocument.querySelectorAll('.info-strip').length,
-      especialistas: !!fr.contentDocument.querySelector('.side-extra-card'),
+      vestuario: d.querySelectorAll('.card').length,
+      especialistas: !!d.querySelector('.card.avg-xi'),
     },
-    pitchNodes: fr.contentDocument.querySelectorAll('.pitch-node').length,
-    tabs: [...fr.contentDocument.querySelectorAll('.nav-tabs button')].map(b => (b.textContent || '').trim()).join('|'),
+    pitchNodes: d.querySelectorAll('.pitch .pn').length,
+    tabs: [...d.querySelectorAll('.tabs .tab')].map(b => (b.textContent || '').trim()).join('|'),
   };
 });
-check(siembra.montado === true, 'iframe montado con PCFALI');
+check(siembra.montado === true, 'host montado con PCFALI');
 check(siembra.nPlayers === siembra.nSquad, `plantilla completa sembrada (${siembra.nPlayers}/${siembra.nSquad})`);
 check(siembra.xiLen === 11, 'once de 11');
 check(siembra.xiMasBanquillo <= siembra.maxConv, `convocatoria ≤ MAX_CONV (${siembra.xiMasBanquillo}/${siembra.maxConv})`);
@@ -103,18 +104,17 @@ await page.screenshot({ path: 'artifacts/visual/alineacionpro-live.png' });
 
 console.log('== vuelco: swap por clic-clic ==');
 const swap = await page.evaluate(async () => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
-  const titular = A.SQUAD.starters[5].id;
-  const suplente = A.SQUAD.bench[0].id;
-  A.clickPlayer(titular);
-  await new Promise(r => setTimeout(r, 100));
-  A.clickPlayer(suplente);
+  const titular = A.state.xi[5];
+  const suplente = A.state.bench[0];
+  A.swap(titular, suplente);
+  A.render();
   await new Promise(r => setTimeout(r, 100));
   return { titular, suplente, despues: {
-    titularEnXi: A.SQUAD.starters.some(p => p.id === titular),
-    suplenteEnXi: A.SQUAD.starters.some(p => p.id === suplente),
-    titularEnBench: A.SQUAD.bench.some(p => p.id === titular),
+    titularEnXi: A.state.xi.includes(titular),
+    suplenteEnXi: A.state.xi.includes(suplente),
+    titularEnBench: A.state.bench.includes(titular),
   } };
 });
 console.log('  (swap titular ' + swap.titular + ' <-> suplente ' + swap.suplente + ': suplenteEnXi=' + swap.despues.suplenteEnXi + ')');
@@ -131,10 +131,11 @@ check(vuelcoSwap.convLen <= 20, 'convocatoria dentro del tope tras el swap');
 console.log('== vuelco: cambio de formación ==');
 const antes = await page.evaluate(() => PCF.league.state.formation);
 await page.evaluate(() => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
-  const otra = Object.keys(A.FORMATIONS).find(f => f !== A.SQUAD.formation);
-  A.changeFormation(otra);
+  const otra = Object.keys(A.F).find(f => f !== A.state.form);
+  A.key('form', otra);
+  A.render();
 });
 await page.waitForTimeout(900);
 const vuelcoForm = await page.evaluate((a) => {
@@ -148,15 +149,17 @@ check(vuelcoForm.proForm === vuelcoForm.form, 'setFormation re-derivó el pro en
 
 console.log('== vuelco: dorsales ==');
 const dorsal = await page.evaluate(() => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
-  const pl = A.SQUAD.starters[3];
+  const pid = A.state.xi[3];
+  const pl = A.PL[pid];
   const antes = pl.num;
-  const usados = new Set(A.getAllPlayers().map(p => p.num));
+  const usados = new Set(Object.values(A.PL).map(p => p.num));
   let libre = 77;
   while (usados.has(libre)) libre++;
-  A.setNumber(pl.id, libre);
-  return { id1: pl.id, antes, libre };
+  pl.num = libre;
+  A.render();
+  return { id1: pid, antes, libre };
 });
 await page.waitForTimeout(900);
 const vuelcoDorsal = await page.evaluate((d) => {
@@ -174,13 +177,13 @@ await page.waitForTimeout(800);
 await page.locator('[data-open="alineacion"]:visible').first().click();
 await page.waitForTimeout(2200);
 const rebote = await page.evaluate(() => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const A = fr.contentWindow.PCFALI;
   const s = PCF.league.state;
   const p = PCF.league.player(s.xi[3]);
   return {
-    form: A.SQUAD.formation, formReal: s.formation,
-    xiLen: A.SQUAD.starters.length,
+    form: A.state.form, formReal: s.formation,
+    xiLen: A.state.xi.length,
     numCasilla3: p ? p.num : -1,
   };
 });

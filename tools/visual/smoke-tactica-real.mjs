@@ -21,6 +21,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
+import { cargarLiga } from './lib-saveflow.mjs';
 
 const executablePath = [
   process.env.CHROME_PATH,
@@ -330,8 +331,8 @@ if (match.tacticalGoals.length) {
   const loadBtn = page.locator('[data-ps="load"]').first();
   check(await loadBtn.count() > 0, 'la vía real de reentrada no ofrece «Cargar liga»');
   if (await loadBtn.count()) {
-    await loadBtn.click();
-    await page.waitForTimeout(1200);
+    await cargarLiga(page);
+    await page.waitForTimeout(400);
   }
   const persisted = await page.evaluate(() => {
     const m = PCF.league.state.lastMatch;

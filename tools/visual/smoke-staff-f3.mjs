@@ -113,7 +113,7 @@ const arranque = await page.evaluate(() => {
 });
 check(arranque.n === 9, `arranque con los 9 empleados base: ${arranque.n}`);
 check(arranque.hornada.length === 0, `sin roles de la hornada al arrancar: ${arranque.hornada.join(',')}`);
-check(arranque.open.join(',') === 'analista,coord_inferiores,entrenador_juvenil,fisioterapeuta,oj_internacional,oj_juvenil,oj_nacional,porteros,rehabilitador',
+check(arranque.open.join(',') === 'analista,asistente,coord_inferiores,entrenador_entradas,entrenador_juvenil,entrenador_pase,entrenador_regate,entrenador_remate,entrenador_tiro,fisioterapeuta,oj_internacional,oj_juvenil,oj_nacional,porteros,psicologo,rehabilitador',
   `roles open en staffdef: ${arranque.open.join(',')}`);
 check(!arranque.dirCantera, 'dir_cantera retirado del catálogo por duplicar al rol cantera');
 
@@ -128,18 +128,18 @@ const pantalla = await page.evaluate(() => {
   return {
     tarjetas: document.querySelectorAll('.empcard').length,
     vacantes: document.querySelectorAll('.empcard--vacant').length,
-    sinCrear: Array.from(document.querySelectorAll('.empcard--vacant .empcard__vacantxt')).filter(x => x.textContent.includes('Puesto sin crear')).length,
+    sinCrear: Array.from(document.querySelectorAll('.empcard--vacant .empcard__vacantxt')).filter(x => x.textContent.includes('Función sin cubrir')).length,
     contratar: document.querySelectorAll('.empcard--vacant [data-open="contratar"]').length,
     rolesVacantes: Array.from(document.querySelectorAll('.empcard--vacant')).map(c => c.getAttribute('data-role')).sort(),
   };
 });
-/* la hornada completa de puestos abiertos: la primera de F3 (porteros,
-   analista, coordinador, juvenil), el cuerpo médico de F3.3 y los tres
-   especialistas del ojeo de F3.2 — 9 sin crear en total */
-check(pantalla.tarjetas === 18, `18 tarjetas (9 base + 9 sin crear): ${pantalla.tarjetas}`);
-check(pantalla.vacantes === 9 && pantalla.sinCrear === 9, `9 puestos sin crear: ${pantalla.vacantes}/${pantalla.sinCrear}`);
-check(pantalla.contratar === 9, `cada vacante ofrece su botón CONTRATAR: ${pantalla.contratar}`);
-check(JSON.stringify(pantalla.rolesVacantes) === JSON.stringify(['analista', 'coord_inferiores', 'entrenador_juvenil', 'fisioterapeuta', 'oj_internacional', 'oj_juvenil', 'oj_nacional', 'porteros', 'rehabilitador']),
+/* la hornada completa de puestos abiertos (F3/F3.2/F3.3 + la tanda F5.x:
+   entrenadores de línea, asistente, psicólogo) — 16 sin cubrir en total */
+const ROLES_ABIERTOS = ['analista', 'asistente', 'coord_inferiores', 'entrenador_entradas', 'entrenador_juvenil', 'entrenador_pase', 'entrenador_regate', 'entrenador_remate', 'entrenador_tiro', 'fisioterapeuta', 'oj_internacional', 'oj_juvenil', 'oj_nacional', 'porteros', 'psicologo', 'rehabilitador'];
+check(pantalla.tarjetas === 25, `25 tarjetas (9 base + 16 sin cubrir): ${pantalla.tarjetas}`);
+check(pantalla.vacantes === 16 && pantalla.sinCrear === 16, `16 puestos sin cubrir: ${pantalla.vacantes}/${pantalla.sinCrear}`);
+check(pantalla.contratar === 16, `cada vacante ofrece su botón CONTRATAR: ${pantalla.contratar}`);
+check(JSON.stringify(pantalla.rolesVacantes) === JSON.stringify(ROLES_ABIERTOS),
   `las vacantes son las de la hornada completa: ${pantalla.rolesVacantes.join(',')}`);
 await page.screenshot({ path: outDir + '/staff-f3-bolsa.png' });
 
@@ -164,7 +164,7 @@ const contratado = await page.evaluate(() => {
   const emp = s.staff2.porteros;
   return {
     money: s.money, vivo: !!emp, nombre: emp && emp.name,
-    sinCrear: Array.from(document.querySelectorAll('.empcard--vacant .empcard__vacantxt')).filter(x => x.textContent.includes('Puesto sin crear')).length,
+    sinCrear: Array.from(document.querySelectorAll('.empcard--vacant .empcard__vacantxt')).filter(x => x.textContent.includes('Función sin cubrir')).length,
     ledger: s.ledger.slice(0, 2).map(l => l.key),
     noticia: s.news.some(n => n.key.includes('es el nuevo {role} del club')),
   };
@@ -172,7 +172,7 @@ const contratado = await page.evaluate(() => {
 check(contratado.vivo, 'porteros contratado presente en staff2');
 check(Math.abs(firma.money - contratado.money - firma.coste) < 0.01,
   `crear el puesto cuesta la firma exacta: ${firma.money} -> ${contratado.money} (firma ${firma.coste})`);
-check(contratado.sinCrear === 8, `el puesto deja de estar sin crear (quedan 8): ${contratado.sinCrear}`);
+check(contratado.sinCrear === 15, `el puesto deja de estar sin cubrir (quedan 15): ${contratado.sinCrear}`);
 check(contratado.ledger.some(k => k === 'Fichaje de empleado: {role}'), `asiento de fichaje en ledger: ${contratado.ledger.join(' | ')}`);
 check(contratado.noticia, 'noticia del nuevo empleado en el diario');
 console.log(`contratado entrenador de porteros: ${contratado.nombre} (firma ${firma.coste}M)`);
@@ -413,7 +413,7 @@ await abrirRejilla();
 const btnFirePor = page.locator('[data-action="fire-staff"][data-arg="porteros"]').first();
 await btnFirePor.click();
 await page.waitForTimeout(400);
-await btnFirePor.click();
+await page.locator('.appcf [data-appcf="yes"]').click();
 await page.waitForTimeout(800);
 const apagado = await page.evaluate(() => {
   const s = PCF.league.state;
@@ -421,13 +421,13 @@ const apagado = await page.evaluate(() => {
   return {
     vivo: !!s.staff2.porteros,
     fxPor: Math.max(fx.portero_metodo || 0, fx.por_reflejos || 0, fx.por_aereo || 0, fx.por_colocacion || 0, fx.por_pies || 0),
-    sinCrear: Array.from(document.querySelectorAll('.empcard--vacant .empcard__vacantxt')).filter(x => x.textContent.includes('Puesto sin crear')).length,
+    sinCrear: Array.from(document.querySelectorAll('.empcard--vacant .empcard__vacantxt')).filter(x => x.textContent.includes('Función sin cubrir')).length,
     vacantePor: !!document.querySelector('.empcard--vacant[data-role="porteros"]'),
   };
 });
 check(!apagado.vivo, 'porteros despedido');
 check(apagado.fxPor === 0, `el fx de porteros muere con el empleado: ${apagado.fxPor}`);
-check(apagado.sinCrear === 6, `el puesto vuelve a sin crear: ${apagado.sinCrear}`);
+check(apagado.sinCrear === 13, `el puesto vuelve a sin cubrir: ${apagado.sinCrear}`);
 check(apagado.vacantePor, 'la tarjeta de porteros vuelve a vacante en la rejilla');
 /* la bolsa se reabre por la vía real: CONTRATAR del vacante y los tres
    candidatos vivos en el submodal */

@@ -42,6 +42,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
+import { cargarLiga } from './lib-saveflow.mjs';
 
 const executablePath = [
   process.env.CHROME_PATH,
@@ -292,8 +293,8 @@ await page.locator('[data-lmod="manager"]').first().click();
 await page.waitForTimeout(900);
 const hayCargar = await page.locator('[data-ps="load"]').count();
 if (hayCargar) {
-  await page.locator('[data-ps="load"]').first().click();
-  await page.waitForTimeout(1500);
+  await cargarLiga(page);
+  await page.waitForTimeout(400);
 }
 
 /* ================= E) INERCIA — la arcada del grande descendido ================= */

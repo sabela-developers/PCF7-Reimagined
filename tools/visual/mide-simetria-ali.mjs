@@ -44,8 +44,8 @@ await page.locator('[data-open="alineacion"]:visible').first().click();
 await page.waitForTimeout(2600);
 
 const medida = await page.evaluate(() => {
-  const fr = document.querySelector('iframe[data-alipro]');
-  if (!fr || !fr.contentWindow || !fr.contentWindow.document) return { error: 'sin iframe' };
+  const fr = document.querySelector('[data-alipro]');
+  if (!fr || !fr.contentWindow || !fr.contentDocument) return { error: 'sin iframe' };
   const describe = selector => {
     const el = document.querySelector(selector);
     if (!el) return { selector, missing: true };
@@ -63,7 +63,7 @@ const medida = await page.evaluate(() => {
     '.stage', '#app-main', '#screen', '.scr__head', '.scr__body',
     '.toolbar--alifam', '.alipro-shell', '.alipro-frame', '.scr__foot', '.scr__back',
   ].map(describe);
-  const d = fr.contentWindow.document;
+  const d = fr.contentDocument;
   const app = d.getElementById('app');
   const main = d.querySelector('.main');
   if (!app || !main) return { error: 'sin app/main' };

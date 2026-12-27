@@ -499,14 +499,25 @@ PCF.league = (() => {
         Object.keys(cont.positionTraining).forEach(k => {
           const id = resolveKey(k);
           const e = cont.positionTraining[k];
-          if (!id || !e || !POSITION_TARGETS.includes(e.target)) return;
+          if (!id || !e) return;
+          const savedTarget = String(e.target || '').trim().toUpperCase();
+          const legacyGroup = POSITION_TARGETS.includes(savedTarget) ? savedTarget : null;
+          const targetFine = normalizePositionFine(e.targetFine)
+            || (legacyGroup ? POSITION_DEFAULT_FINE[legacyGroup] : normalizePositionFine(savedTarget));
+          const targetGroup = legacyGroup || positionGroupOf(targetFine);
+          if (!targetFine || !targetGroup) return;
           S.positionTraining[id] = {
-            target: e.target,
+            target: targetGroup,
+            targetFine,
+            fineTarget: typeof e.fineTarget === 'boolean' ? e.fineTarget : !legacyGroup,
             pts: clamp(Number(e.pts) || 0, 0, 100),
             complete: !!e.complete,
-            primary: POSITION_TARGETS.includes(e.primary) ? e.primary : (e.complete ? e.target : null),
+            paused: !!e.paused,
+            primary: POSITION_TARGETS.includes(e.primary) ? e.primary : (e.complete ? targetGroup : null),
+            primaryFine: normalizePositionFine(e.primaryFine)
+              || (e.complete && !legacyGroup ? targetFine : null),
             evidence: ['primary', 'secondary', 'unsupported'].includes(e.evidence)
-              ? e.evidence : positionEvidenceOf(id, e.target).kind
+              ? e.evidence : positionEvidenceOf(id, e.fineTarget ? targetFine : targetGroup).kind
           };
           if (S.positionTraining[id].primary) {
             const p = player(id);
@@ -1411,15 +1422,51 @@ PCF.league = (() => {
      Los lesionados no progresan mientras dure la baja. */
   const MAX_TRAIN = 30;
   const POSITION_TARGETS = ['DEF', 'MED', 'DEL'];
-  const POSITION_GROUP_BY_FINE = {
-    POR: 'POR', GK: 'POR',
-    LD: 'DEF', RB: 'DEF', LI: 'DEF', LB: 'DEF', DFC: 'DEF', CB: 'DEF',
-    CAD: 'DEF', CAI: 'DEF', RWB: 'DEF', LWB: 'DEF',
-    MCD: 'MED', CDM: 'MED', MC: 'MED', CM: 'MED', MD: 'MED', RM: 'MED',
-    MI: 'MED', LM: 'MED', MP: 'MED', CAM: 'MED',
-    ED: 'DEL', RW: 'DEL', EI: 'DEL', LW: 'DEL', DC: 'DEL', ST: 'DEL',
-    CF: 'DEL', LF: 'DEL', RF: 'DEL'
+  const POSITION_FINE = {
+    RB: { group: 'DEF', label: 'Lateral derecho', depth: 0.22, lane: 0.82 },
+    CB: { group: 'DEF', label: 'Defensa central', depth: 0.22, lane: 0.50 },
+    LB: { group: 'DEF', label: 'Lateral izquierdo', depth: 0.22, lane: 0.18 },
+    RWB: { group: 'DEF', label: 'Carrilero derecho', depth: 0.32, lane: 0.82 },
+    LWB: { group: 'DEF', label: 'Carrilero izquierdo', depth: 0.32, lane: 0.18 },
+    CDM: { group: 'MED', label: 'Pivote defensivo', depth: 0.36, lane: 0.50 },
+    CM: { group: 'MED', label: 'Centrocampista', depth: 0.48, lane: 0.50 },
+    RM: { group: 'MED', label: 'Interior derecho', depth: 0.50, lane: 0.82 },
+    LM: { group: 'MED', label: 'Interior izquierdo', depth: 0.50, lane: 0.18 },
+    CAM: { group: 'MED', label: 'Mediapunta', depth: 0.62, lane: 0.50 },
+    RW: { group: 'DEL', label: 'Extremo derecho', depth: 0.72, lane: 0.82 },
+    LW: { group: 'DEL', label: 'Extremo izquierdo', depth: 0.72, lane: 0.18 },
+    CF: { group: 'DEL', label: 'Segundo delantero', depth: 0.77, lane: 0.50 },
+    ST: { group: 'DEL', label: 'Delantero centro', depth: 0.84, lane: 0.50 }
   };
+  const POSITION_FINE_TARGETS = Object.keys(POSITION_FINE);
+  const POSITION_GROUP_BY_FINE = Object.fromEntries(
+    POSITION_FINE_TARGETS.map(code => [code, POSITION_FINE[code].group])
+  );
+  const POSITION_FINE_ALIASES = {
+    LD: 'RB', LI: 'LB', DFC: 'CB', CAD: 'RWB', CAI: 'LWB',
+    MCD: 'CDM', MC: 'CM', MD: 'RM', MI: 'LM', MP: 'CAM',
+    ED: 'RW', EI: 'LW', DC: 'ST'
+  };
+  const POSITION_DEFAULT_FINE = { DEF: 'CB', MED: 'CM', DEL: 'ST' };
+  const normalizePositionFine = value => {
+    const code = String(value || '').trim().toUpperCase();
+    const normalized = POSITION_FINE_ALIASES[code] || code;
+    return POSITION_FINE_TARGETS.includes(normalized) ? normalized : null;
+  };
+  const positionGroupOf = value => {
+    const fine = normalizePositionFine(value);
+    return fine ? POSITION_GROUP_BY_FINE[fine] : null;
+  };
+  function positionPrimaryFine(id, p = player(id)) {
+    if (!p) return null;
+    const item = S.positionTraining && S.positionTraining[id];
+    if (item && item.primaryFine && positionGroupOf(item.primaryFine) === p.pos) {
+      return normalizePositionFine(item.primaryFine);
+    }
+    const natural = normalizePositionFine(p.pf);
+    if (natural && positionGroupOf(natural) === p.pos) return natural;
+    return POSITION_DEFAULT_FINE[p.pos] || null;
+  }
   const TRAIN_ATTR_CATS = ['VE', 'RE', 'CA', 'PO', 'PA', 'AG', 'FE', 'EN', 'TI'];
   const TRAIN_CATS = ['GEN', 'VE', 'RE', 'CA', 'EF', 'PO', 'PA', 'AG', 'FE', 'EN', 'TI'];
   /* Peso de cada atributo entrenable en la media de la demarcación: es la
@@ -1504,38 +1551,173 @@ PCF.league = (() => {
   function setPositionTraining(id, target) {
     const p = player(id);
     if (!p) return 'no-esta';
-    if (!POSITION_TARGETS.includes(target)) return 'demarcacion';
     if (p.pos === 'POR') return 'portero';
-    if (p.pos === target) return 'ya-es-su-posicion';
+    const targetText = String(target || '').trim().toUpperCase();
+    const legacyGroup = POSITION_TARGETS.includes(targetText) ? targetText : null;
+    const targetFine = legacyGroup ? POSITION_DEFAULT_FINE[legacyGroup] : normalizePositionFine(targetText);
+    const targetGroup = legacyGroup || positionGroupOf(targetFine);
+    if (!targetFine || !targetGroup) return 'demarcacion';
+    const fineTarget = !legacyGroup;
+    if (p.pos === targetGroup && positionPrimaryFine(id, p) === targetFine) return 'ya-es-su-posicion';
     if (!S.positionTraining) S.positionTraining = {};
     const current = S.positionTraining[id];
-    if (current && current.target === target) return true;
-    const evidence = positionEvidenceOf(id, target);
-    S.positionTraining[id] = { target, pts: 0, complete: false, primary: p.pos, evidence: evidence.kind };
+    if (current && current.targetFine === targetFine) {
+      if (fineTarget && !current.fineTarget) {
+        current.fineTarget = true;
+        current.evidence = positionEvidenceOf(id, targetFine).kind;
+      }
+      return true;
+    }
+    const evidence = positionEvidenceOf(id, fineTarget ? targetFine : targetGroup);
+    S.positionTraining[id] = {
+      target: targetGroup,
+      targetFine,
+      fineTarget,
+      pts: 0,
+      complete: false,
+      primary: p.pos,
+      primaryFine: positionPrimaryFine(id, p),
+      evidence: evidence.kind
+    };
+    return true;
+  }
+
+  /* Pausa/reanuda el trabajo activo por decisión del manager: el progreso
+     acumulado se conserva, simplemente no crece hasta retomarlo. La
+     pausa es distinta de la lesión (que frena sola y se quita sola). */
+  function setPositionTrainingPause(id, paused) {
+    const item = S.positionTraining && S.positionTraining[id];
+    if (!item || item.complete) return 'sin-trabajo';
+    item.paused = !!paused;
+    return true;
+  }
+
+  /* Cancelar el trabajo: borra el registro y su progreso. Solo trabajos en
+     curso o pausados — uno completado ya fijó la posición principal y el
+     registro es la memoria de esa demarcación aprendida. */
+  function stopPositionTraining(id) {
+    const item = S.positionTraining && S.positionTraining[id];
+    if (!item) return 'sin-trabajo';
+    if (item.complete) return 'completado';
+    delete S.positionTraining[id];
     return true;
   }
 
   function positionEvidenceOf(id, target) {
     const p = player(id);
     if (!p) return null;
-    const groupOf = value => POSITION_GROUP_BY_FINE[String(value || '').toUpperCase()] || null;
-    const primaryGroup = groupOf(p.pf);
-    const secondaryGroups = (Array.isArray(p.pf2) ? p.pf2 : []).map(groupOf).filter(Boolean);
-    const kind = primaryGroup === target ? 'primary'
-      : secondaryGroups.includes(target) ? 'secondary' : 'unsupported';
-    return { kind, primary: p.pf || null, secondary: Array.isArray(p.pf2) ? p.pf2.slice(0, 3) : [] };
+    const rawTarget = String(target || '').trim().toUpperCase();
+    const isFine = !POSITION_TARGETS.includes(rawTarget);
+    const targetFine = isFine ? normalizePositionFine(rawTarget) : null;
+    const targetGroup = POSITION_TARGETS.includes(rawTarget) ? rawTarget : positionGroupOf(targetFine);
+    if (!targetGroup) {
+      return {
+        kind: 'unsupported',
+        primary: p.pf || null,
+        secondary: Array.isArray(p.pf2) ? p.pf2.slice(0, 3) : [],
+        target: null,
+        group: null
+      };
+    }
+    const primaryFine = normalizePositionFine(p.pf);
+    const secondaryFine = (Array.isArray(p.pf2) ? p.pf2 : []).map(normalizePositionFine).filter(Boolean);
+    const kind = isFine
+      ? primaryFine === targetFine ? 'primary'
+        : secondaryFine.includes(targetFine) ? 'secondary' : 'unsupported'
+      : positionGroupOf(primaryFine) === targetGroup ? 'primary'
+        : secondaryFine.some(code => positionGroupOf(code) === targetGroup) ? 'secondary' : 'unsupported';
+    return {
+      kind,
+      primary: p.pf || null,
+      secondary: Array.isArray(p.pf2) ? p.pf2.slice(0, 3) : [],
+      target: targetFine || targetGroup,
+      group: targetGroup
+    };
+  }
+
+  function positionDefinition(target) {
+    const code = normalizePositionFine(target);
+    return code && POSITION_FINE[code] ? { code, ...POSITION_FINE[code] } : null;
   }
 
   function positionTrainingOf(id) {
     const p = player(id);
     const item = S.positionTraining && S.positionTraining[id];
     if (!p || !item) return null;
+    const targetFine = normalizePositionFine(item.targetFine)
+      || (POSITION_TARGETS.includes(item.target) ? POSITION_DEFAULT_FINE[item.target] : normalizePositionFine(item.target));
     return {
-      target: item.target,
+      target: targetFine || item.target,
+      targetGroup: item.target,
       progress: item.complete ? 100 : clamp(Number(item.pts) || 0, 0, 100),
       completed: !!item.complete,
+      paused: !!item.paused,
       primary: item.primary || p.pos,
-      evidence: item.evidence || positionEvidenceOf(id, item.target)?.kind || 'unsupported'
+      primaryFine: positionPrimaryFine(id, p),
+      fineTarget: !!item.fineTarget,
+      evidence: item.evidence || positionEvidenceOf(id, targetFine || item.target)?.kind || 'unsupported'
+    };
+  }
+
+  /* Estimación honesta para la pizarra: la merma que cobraría el motor si
+     el jugador ocupara esa demarcación hoy (misma geometría de distancia
+     que proXiAffinity, con la deriva por familiaridad del trabajo activo)
+     y el ritmo esperado con la metodología del preparador actual. La media
+     base no se toca: al 100% la zona destino es la suya y la merma es 0 —
+     la profundidad de cargas gobierna la velocidad del proceso, no el techo. */
+  function positionTrainingEstimate(id, target) {
+    const p = player(id);
+    const def = positionDefinition(target);
+    if (!p || !def) return null;
+    const prim = POSITION_FINE[positionPrimaryFine(id, p)]
+      || { depth: ROLE_NATX[p.pos] != null ? ROLE_NATX[p.pos] : 0.5, lane: 0.5 };
+    const item = S.positionTraining && S.positionTraining[id];
+    const sameJob = !!(item && normalizePositionFine(item.targetFine) === def.code);
+    const progress = item ? clamp((Number(item.pts) || 0) / 100, 0, 1) : 0;
+    const trainedFine = item && item.fineTarget && POSITION_FINE[item.targetFine];
+    const trainedGroupX = item && ROLE_NATX[item.target];
+    const nzX = trainedFine ? prim.depth * (1 - progress) + trainedFine.depth * progress
+      : trainedGroupX == null ? prim.depth : prim.depth * (1 - progress) + trainedGroupX * progress;
+    const nzY = trainedFine ? prim.lane * (1 - progress) + trainedFine.lane * progress : prim.lane;
+    const dist = Math.hypot(nzX - def.depth, nzY - def.lane);
+    let penalty = 0;
+    if (p.pos === 'POR') penalty = def.depth > 0.16 ? 35 : 0;
+    else if (def.depth < 0.10) penalty = 30;
+    else if (dist > 0.35) penalty = Math.min(18, Math.round((dist - 0.35) * 45));
+    else if (dist > 0.20) penalty = Math.round((dist - 0.20) * 25);
+    const age = p.age == null ? 24 : p.age;
+    const ageMul = age <= 18 ? 1.6 : age <= 21 ? 1.3 : age <= 24 ? 1 : age <= 27 ? 0.7 : age <= 30 ? 0.45 : 0.25;
+    const fxm = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    /* F3.7: la estimación honesta replica la gramática exacta del consumidor
+       real en trainWeek — el ritmo ya no cuelga del nivel del preparador
+       (puente muerto) sino de su metodología de cargas investigada. Mismo
+       suelo 0.7, mismo coeficiente ×0.75. prepLevel se deriva de ese mismo
+       fx en la escala familiar 0-5 (derivación documentada, nunca el nivel
+       crudo — sería mentira: el nivel ya no gobierna el ritmo). */
+    const prep = 0.7 + Math.min(fxm.fisico_equilibrado || 0, 1) * 0.75;
+    const evidenceKind = sameJob && item.evidence
+      ? item.evidence : (positionEvidenceOf(id, def.code)?.kind || 'unsupported');
+    const evidenceMul = evidenceKind === 'primary' ? 1.25 : evidenceKind === 'secondary' ? 1 : 0.75;
+    /* F3.5: la estimación honesta replica la gramática exacta del consumidor
+       real en trainWeek — misma base aditiva, mismo término posicional de la
+       adaptación compartida y mismo tope combinado 0.8. Si diverge, la
+       pizarra miente al mister. */
+    const coordFx = ['coord_estructura', 'coord_tecnica', 'coord_equipos', 'coord_seguimiento'].reduce((m, k) => Math.max(m, fxm[k] || 0), 0);
+    const filialBase = (fxm.filial_evolucion || 0) * 0.3 + coordFx * 0.25;
+    const filialBoost = 1 + Math.min(filialBase + (fxm.adaptacion_posicional || 0) * 0.3, 0.8);
+    const weekly = 10 * ageMul * prep * evidenceMul * (age < 21 ? filialBoost : 1);
+    const left = sameJob ? Math.max(0, 100 - clamp(Number(item.pts) || 0, 0, 100)) : 100;
+    const prepEmployee = S.staff2 && S.staff2.preparador;
+    return {
+      penalty, dist: Math.round(dist * 100) / 100,
+      med: p.med,
+      effectiveMed: Math.max(1, p.med - penalty),
+      weekly: Math.round(weekly * 10) / 10,
+      weeks: weekly > 0 ? Math.ceil(left / weekly) : null,
+      prepLevel: Math.round(Math.min(fxm.fisico_equilibrado || 0, 1) * 5 * 10) / 10,
+      prepName: prepEmployee && prepEmployee.name || null,
+      injured: !!p.injured,
+      evidence: evidenceKind
     };
   }
 
@@ -1544,21 +1726,39 @@ PCF.league = (() => {
     Object.keys(S.positionTraining).forEach(id => {
       const item = S.positionTraining[id];
       const p = player(id);
-      if (!p || !item || !POSITION_TARGETS.includes(item.target) || p.pos === 'POR') {
+      if (!p || !item || p.pos === 'POR') {
         delete S.positionTraining[id];
         return;
       }
+      const savedTarget = String(item.target || '').trim().toUpperCase();
+      const legacyGroup = POSITION_TARGETS.includes(savedTarget) ? savedTarget : null;
+      const targetFine = normalizePositionFine(item.targetFine)
+        || (legacyGroup ? POSITION_DEFAULT_FINE[legacyGroup] : normalizePositionFine(savedTarget));
+      const targetGroup = legacyGroup || positionGroupOf(targetFine);
+      if (!targetFine || !targetGroup) {
+        delete S.positionTraining[id];
+        return;
+      }
+      item.target = targetGroup;
+      item.targetFine = targetFine;
+      item.fineTarget = typeof item.fineTarget === 'boolean' ? item.fineTarget : !legacyGroup;
       item.pts = clamp(Number(item.pts) || 0, 0, 100);
       item.complete = !!item.complete;
+      item.paused = !!item.paused;
       if (!POSITION_TARGETS.includes(item.primary)) item.primary = item.complete ? item.target : p.pos;
+      item.primaryFine = normalizePositionFine(item.primaryFine)
+        || (item.complete && item.fineTarget ? targetFine : null)
+        || (positionGroupOf(p.pf) === item.primary ? normalizePositionFine(p.pf) : null)
+        || POSITION_DEFAULT_FINE[item.primary];
       if (!['primary', 'secondary', 'unsupported'].includes(item.evidence)) {
-        item.evidence = positionEvidenceOf(id, item.target)?.kind || 'unsupported';
+        item.evidence = positionEvidenceOf(id, item.fineTarget ? targetFine : targetGroup)?.kind || 'unsupported';
       }
       p.pos = item.primary;
       if (item.complete) {
         item.pts = 100;
         p.pos = item.target;
         item.primary = item.target;
+        if (item.fineTarget) item.primaryFine = targetFine;
       }
     });
   }
@@ -1612,9 +1812,9 @@ PCF.league = (() => {
        ×0.75 acerca la profundidad experta al techo 1.45 del nivel-10 legado
        sin romperlo jamás. Con fx 0 — sin preparador o sin metodología
        investigada — el cálculo es exactamente el del club sin preparador del
-       sistema anterior. El mismo factor gobierna la conversión posicional
-       de núcleo; si una superficie de estimación existe, debe replicar esta
-       gramática o mentirá al míster. */
+       sistema anterior. La estimación honesta de la pizarra
+       (positionTrainingEstimate) replica esta misma gramática — si divergen,
+       la pizarra miente al míster. */
     const prep = 0.7 + Math.min(fxm.fisico_equilibrado || 0, 1) * 0.75;
     const fxMax = keys => keys.reduce((m, k) => Math.max(m, fxm[k] || 0), 0);
     /* Empleados F3.4 — el método de entrenamiento de porteros: la clave
@@ -1958,7 +2158,7 @@ PCF.league = (() => {
     Object.keys(S.positionTraining || {}).forEach(id => {
       const item = S.positionTraining[id];
       const p = player(id);
-      if (!p || !item || item.complete || p.injured) return;
+      if (!p || !item || item.complete || p.injured || item.paused) return;
       const age = p.age == null ? 24 : p.age;
       const ageMul = age <= 18 ? 1.6 : age <= 21 ? 1.3 : age <= 24 ? 1 : age <= 27 ? 0.7 : age <= 30 ? 0.45 : 0.25;
       const evidenceMul = item.evidence === 'primary' ? 1.25 : item.evidence === 'secondary' ? 1 : 0.75;
@@ -1966,10 +2166,27 @@ PCF.league = (() => {
         + 10 * ageMul * prep * evidenceMul * (age < 21 ? filialBoostPos : 1) * rand(0.85, 1.15));
       if (item.pts < 100) return;
       item.complete = true;
-      p.pos = item.target;
+      /* Al ascender una demarcación a principal, la que ocupaba el puesto
+         pasa a ser secundaria registrada (pf2) — evidencia real que queda.
+         El histórico (p.pf) nunca se toca: es su demarcación de origen. */
+      const prevFine = normalizePositionFine(item.primaryFine);
+      const newFine = normalizePositionFine(item.targetFine);
       item.primary = item.target;
+      if (item.fineTarget) item.primaryFine = item.targetFine;
+      p.pos = item.target;
+      if (item.fineTarget) {
+        if (!Array.isArray(p.pf2)) p.pf2 = [];
+        p.pf2 = p.pf2.filter(code => normalizePositionFine(code) !== newFine);
+        if (prevFine && prevFine !== newFine
+          && !p.pf2.some(code => normalizePositionFine(code) === prevFine)) {
+          p.pf2.unshift(prevFine);
+        }
+      }
+      const positionName = item.fineTarget
+        ? (POSITION_FINE[item.targetFine]?.label || item.targetFine)
+        : item.target === 'DEF' ? 'defensa' : item.target === 'MED' ? 'centrocampo' : 'delantera';
       addNews('{p} ya domina su nueva demarcación: {pos} pasa a ser su posición principal.',
-        { p: p.name, pos: item.target === 'DEF' ? 'defensa' : item.target === 'MED' ? 'centrocampo' : 'delantera' }, 'Entrenamiento');
+        { p: p.name, pos: positionName }, 'Entrenamiento');
     });
     Object.keys(S.training).forEach(id => {
       const tr = S.training[id];
@@ -2820,7 +3037,7 @@ PCF.league = (() => {
        por fin. Coef ×0.5 sobre el fx: la profundidad experta (fx 1) llega
        al 0.5 que daba el nivel-5 legado, y el suelo 0 del puesto vacante o
        del médico sin formación de gestión es exactamente el del nivel 0 de
-       antes — las dos fronteras del sistema anterior quedan intactas. */
+       antes — frontera inferior continua, techo nunca superado. */
     const extraMedico = (window.STAFF && S.staff2 ? (STAFF.fxOf(S.staff2).gestion_medica || 0) : 0) * 0.5;
     let tratamiento = 0, cubierto = 0, primas = 0, nominasCubiertas = 0;
     S.squad.forEach(p => {
@@ -3843,10 +4060,15 @@ PCF.league = (() => {
       const h = v2h(sl.x, sl.y);
       const currentX = ROLE_NATX[p.pos] != null ? ROLE_NATX[p.pos] : h.x;
       const learning = S.positionTraining && S.positionTraining[p.id];
-      const targetX = learning && ROLE_NATX[learning.target];
       const progress = learning ? clamp((Number(learning.pts) || 0) / 100, 0, 1) : 0;
-      const nzX = targetX == null ? currentX : currentX * (1 - progress) + targetX * progress;
-      const nzY = cy(h.y);
+      const fineTarget = learning && learning.fineTarget && POSITION_FINE[learning.targetFine];
+      const targetX = learning && ROLE_NATX[learning.target];
+      const nzX = fineTarget
+        ? currentX * (1 - progress) + fineTarget.depth * progress
+        : targetX == null ? currentX : currentX * (1 - progress) + targetX * progress;
+      const nzY = fineTarget
+        ? cy(h.y) * (1 - progress) + fineTarget.lane * progress
+        : cy(h.y);
       const dist = Math.hypot(nzX - pos.x, nzY - pos.y);
       let penalty = 0, affinity = 'green';
       if (p.pos === 'POR') {
@@ -5297,8 +5519,147 @@ PCF.league = (() => {
       return true;
     } catch (e) { return false; }
   }
+  /* ---------- partidas grabadas multihueco (estilo PCF) ----------
+     Solo existen los huecos: nada escribe fuera de ellos. `pcf7-current`
+     apunta por carrera al hueco activo (el último grabado o cargado) y es
+     lo que init() restaura al arrancar; la clave antigua KEY solo se lee
+     como migración de los saves pre-huecos. Los huecos de otra carrera se
+     listan marcados y no se cargan: la misma regla anti-contaminación de
+     careerId que load(). */
+  const SLOT_COUNT = 8, SLOTS_INDEX = 'pcf7-slots', CURRENT_KEY = 'pcf7-current';
+  const slotKey = n => `pcf7-slot-${n}`;
+  function currentSlotMap() {
+    try { const m = JSON.parse(localStorage.getItem(CURRENT_KEY)); return m && typeof m === 'object' ? m : {}; }
+    catch (e) { return {}; }
+  }
+  function currentSlot() {
+    return currentSlotMap()[D.careerId || 'null'] || null;
+  }
+  function setCurrentSlot(n) {
+    const m = currentSlotMap(), k = D.careerId || 'null';
+    if (n) m[k] = n; else delete m[k];
+    try { localStorage.setItem(CURRENT_KEY, JSON.stringify(m)); } catch (e) { /* sin almacenamiento */ }
+  }
+  function readSlotIndex() {
+    try { const ix = JSON.parse(localStorage.getItem(SLOTS_INDEX)); return ix && typeof ix === 'object' ? ix : {}; }
+    catch (e) { return {}; }
+  }
+  function writeSlotIndex(ix) {
+    try { localStorage.setItem(SLOTS_INDEX, JSON.stringify(ix)); } catch (e) { /* sin almacenamiento */ }
+  }
+  function slotOwnsCareer(meta) {
+    return !meta.careerId || !D.careerId || meta.careerId === D.careerId;
+  }
+  function listSlots() {
+    const ix = readSlotIndex(), out = [];
+    for (let n = 1; n <= SLOT_COUNT; n++) {
+      const meta = ix[n] || null;
+      let blob = null;
+      try { blob = JSON.parse(localStorage.getItem(slotKey(n)) || 'null'); } catch (e) { blob = null; }
+      const career = blob && blob.careerId ? blob.careerId : (meta ? meta.careerId : null);
+      out.push({
+        n,
+        empty: !blob || blob.version !== VERSION,
+        name: meta && meta.name || '',
+        date: meta && meta.date || '',
+        club: meta && meta.club || '',
+        season: meta && meta.season || '',
+        jornada: meta && meta.jornada != null ? meta.jornada : null,
+        careerId: career,
+        own: !blob ? slotOwnsCareer({ careerId: career }) : (!blob.careerId || !D.careerId || blob.careerId === D.careerId)
+      });
+    }
+    return out;
+  }
+  function saveSlot(n, name) {
+    if (!S || n < 1 || n > SLOT_COUNT) return false;
+    try {
+      const blob = JSON.stringify(S);
+      localStorage.setItem(slotKey(n), blob);
+      setCurrentSlot(n);
+      const ix = readSlotIndex();
+      ix[n] = {
+        name: String(name || '').trim() || `Partida ${n}`,
+        date: new Date().toLocaleDateString('es-ES'),
+        club: TEAM[U] && TEAM[U].name || '',
+        season: D.season || '',
+        jornada: Number.isFinite(S.ev) ? S.ev : null,
+        careerId: S.careerId || D.careerId || null
+      };
+      writeSlotIndex(ix);
+      savedFingerprint = fingerprint();
+      return true;
+    } catch (e) { return false; }
+  }
+  function adoptLoaded(s) {
+    S = s;
+    if (window.STAFF) {
+      const avg = S.squad.reduce((a, p) => a + p.med, 0) / Math.max(1, S.squad.length);
+      STAFF.migrateOrInit(S, Math.round(avg));
+      migrateTreeHook();
+    }
+    normalizeTactics(true);
+    normalizeSquad18();
+    normalizeTraining();
+    normalizePositionTraining();
+    normalizeInjuries();
+    normalizeStats();
+    normalizeWages();
+    normalizeContracts();
+    normalizeRatings();
+    if (!Array.isArray(S.youthPlus)) S.youthPlus = [];
+    if (!Array.isArray(S.signRefused)) S.signRefused = [];
+    if (!Array.isArray(S.loanInRefused)) S.loanInRefused = [];
+    if (!S.careerId && D.careerId) S.careerId = D.careerId;
+    if (typeof S.career === 'undefined') S.career = null;
+    syncWinterRoster(true);
+    savedFingerprint = fingerprint();
+  }
+  function loadSlot(n) {
+    try {
+      const raw = localStorage.getItem(slotKey(n));
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      if (!s || s.version !== VERSION) return false;
+      if (s.careerId && D.careerId && s.careerId !== D.careerId) return false;
+      adoptLoaded(s);
+      setCurrentSlot(n);
+      return true;
+    } catch (e) { return false; }
+  }
+  function deleteSlot(n) {
+    try { localStorage.removeItem(slotKey(n)); } catch (e) { }
+    const ix = readSlotIndex();
+    if (ix[n]) { delete ix[n]; writeSlotIndex(ix); }
+    if (currentSlot() === n) setCurrentSlot(null);
+  }
+  function anySlots() {
+    return listSlots().some(s => !s.empty);
+  }
+  /* El save legado de la clave única (era pre-huecos): el diálogo lo
+     muestra como «Partida anterior» para que «Cargar liga» siempre
+     enseñe el selector aunque el usuario aún no haya grabado en hueco. */
+  function legacySave() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      if (!s || s.version !== VERSION) return null;
+      const own = !s.careerId || !D.careerId || s.careerId === D.careerId;
+      return {
+        own,
+        club: TEAM[U] && TEAM[U].name || '',
+        season: D.season || '',
+        jornada: Number.isFinite(s.ev) ? s.ev : null
+      };
+    } catch (e) { return null; }
+  }
   function load() {
     try {
+      /* Primero el hueco activo de esta carrera; si el marcador apunta a
+         uno borrado o ajeno cae en la migración de la clave antigua. */
+      const cur = currentSlot();
+      if (cur && loadSlot(cur)) return true;
       const raw = localStorage.getItem(KEY);
       if (!raw) return false;
       const s = JSON.parse(raw);
@@ -5312,42 +5673,7 @@ PCF.league = (() => {
          los dos lados: los legados pre-feature se adoptan (no se puede
          saber mejor) y quedan estampados al normalizar. */
       if (s.careerId && D.careerId && s.careerId !== D.careerId) return false;
-      S = s;
-      if (window.STAFF) {
-        const avg = S.squad.reduce((a, p) => a + p.med, 0) / Math.max(1, S.squad.length);
-        STAFF.migrateOrInit(S, Math.round(avg));
-        migrateTreeHook();
-      }
-      normalizeTactics(true);
-      normalizeSquad18();
-      normalizeTraining();
-      normalizePositionTraining();
-      normalizeInjuries();
-      normalizeStats();
-      normalizeWages();
-      normalizeContracts();
-      normalizeRatings();
-      if (!Array.isArray(S.youthPlus)) S.youthPlus = [];
-      /* Las negativas de fichaje (slice 15) son estado de temporada: los
-         saves anteriores al slice no las conocen y arrancan sin ellas —
-         como mucho se repite una tirada ya hecha, una sola vez y solo en
-         carreras grabadas antes de que existiera la voluntad. */
-      if (!Array.isArray(S.signRefused)) S.signRefused = [];
-      if (!Array.isArray(S.loanInRefused)) S.loanInRefused = [];
-      /* Migración de la identidad de carrera: el save legado que se adopta
-         queda estampado con la id del payload vivo; los saves sin career
-         (primera temporada de una carrera pre-feature) lo normalizan a
-         null — no hay pasado que inventar. */
-      if (!S.careerId && D.careerId) S.careerId = D.careerId;
-      if (typeof S.career === 'undefined') S.career = null;
-      /* La ventana de invierno no es estado del save: se restaura la base
-         del payload y se reaplican los mismos movimientos si la grabación
-         ya cruzó la jornada mitad. Cargar una grabación anterior desaplica
-         limpio aunque en esta sesión la ventana ya se hubiera jugado. */
-      syncWinterRoster(true);
-      /* La referencia se toma TRAS normalizar: la migración de campos al
-         cargar no es progreso del usuario y no debe ensuciar la huella. */
-      savedFingerprint = fingerprint();
+      adoptLoaded(s);
       return true;
     } catch (e) { return false; }
   }
@@ -5358,6 +5684,7 @@ PCF.league = (() => {
        salida mentiría. Misma tolerancia que load(): sin id en alguno de
        los dos lados, el save legado cuenta. */
     try {
+      if (listSlots().some(s => !s.empty && s.own)) return true;
       const raw = localStorage.getItem(KEY);
       if (!raw) return false;
       const s = JSON.parse(raw);
@@ -5366,8 +5693,12 @@ PCF.league = (() => {
       return true;
     } catch (e) { return false; }
   }
-  function reset() {
+  function deleteLegacy() {
     try { localStorage.removeItem(KEY); } catch (e) { /* sin almacenamiento */ }
+  }
+  function reset() {
+    deleteLegacy();
+    setCurrentSlot(null);
     newState();
   }
   function init() {
@@ -5386,6 +5717,7 @@ PCF.league = (() => {
     get state() { return S; },
     get over() { return S.ev >= EVENTS.length; },
     init, save, load, hasSave, reset, unsavedProgress, fpDiff,
+    listSlots, saveSlot, loadSlot, deleteSlot, deleteLegacy, anySlots, legacySave, currentSlot, SLOT_COUNT,
     team: id => TEAM[id],
     round: j => SCHEDULE[clamp(j, 0, ROUNDS - 1)],
     eventAt: i => EVENTS[clamp(i, 0, EVENTS.length - 1)],
@@ -5394,7 +5726,7 @@ PCF.league = (() => {
     player, level, autoPick, setSlot, setFormation, userStrength,
     isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
-    setPositionTraining, positionTrainingOf, positionEvidenceOf, POSITION_TARGETS,
+    setPositionTraining, setPositionTrainingPause, stopPositionTraining, positionTrainingOf, positionEvidenceOf, positionDefinition, positionTrainingEstimate, POSITION_TARGETS, POSITION_FINE_TARGETS,
     INJURY_TYPES, injuryInfo, insurePremium, isInsured, toggleInsurance, setInsuranceTier, insuranceTier,
     injuriesWeek, scopedRecovery, injuryChance, injuryPrevention, keeperFormMul,
     enduranceFormMul, formRecovery,

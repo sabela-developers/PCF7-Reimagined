@@ -112,11 +112,11 @@ check('entrada: Alineación usa el barrido visible y la velocidad del manager', 
 await page.waitForTimeout(2600);
 if (process.env.SMOKE_SHOT) await page.screenshot({ path: process.env.SMOKE_SHOT, fullPage: false });
 const semilla = await page.evaluate(() => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   if (!fr || !fr.contentWindow || !fr.contentWindow.PCFALI) return null;
   const w = fr.contentWindow, A = w.PCFALI;
   A.playEntry();
-  const main = w.document.querySelector('.main');
+  const main = fr.contentDocument.querySelector('.main');
   const contentEntry = main?.getAnimations()
     .find(item => item.animationName === 'ali-screen-enter');
   const contentStyle = main ? w.getComputedStyle(main) : null;
@@ -144,7 +144,7 @@ check('entrada: el contenido usa la cortinilla a la velocidad elegida', semilla?
   semilla ? `${semilla.contentEntryDuration}ms running=${semilla.contentEntryRunning} cortinilla=${semilla.contentCurtainOnly}` : '');
 
 const scrollBeforeRowPick = await page.evaluate(() => {
-  const frame = document.querySelector('iframe[data-alipro]');
+  const frame = document.querySelector('[data-alipro]');
   return {
     page: window.scrollY,
     screen: document.querySelector('.scr__body')?.scrollTop || 0,
@@ -152,13 +152,13 @@ const scrollBeforeRowPick = await page.evaluate(() => {
   };
 });
 await page.evaluate(() => {
-  const frame = document.querySelector('iframe[data-alipro]');
+  const frame = document.querySelector('[data-alipro]');
   const row = frame?.contentDocument?.querySelectorAll('.tbl tbody tr[data-pid]')[2];
   row?.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, button: 0, view: frame.contentWindow }));
 });
 await page.waitForTimeout(100);
 const scrollAfterRowPick = await page.evaluate(() => {
-  const frame = document.querySelector('iframe[data-alipro]');
+  const frame = document.querySelector('[data-alipro]');
   return {
     page: window.scrollY,
     screen: document.querySelector('.scr__body')?.scrollTop || 0,
@@ -174,7 +174,7 @@ check('selección de fila: no desplaza el foco ni la pantalla', focusScrollDelta
 
 /* --- 2. swap clic-clic dentro de la página --- */
 const swap = await page.evaluate(async () => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
   const antes = A.state.xi.slice();
   const b0 = A.state.bench[0];
@@ -194,7 +194,7 @@ check('swap: vuelco al modelo (once de 11 y convocatoria)', !!volcado && volcado
 
 /* --- 3. formación: cambio real y re-derivación de tácticas --- */
 const formTest = await page.evaluate(async () => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
   A.key('tab', 'tacticas'); A.render();
   await new Promise(r => setTimeout(r, 200));
@@ -210,7 +210,7 @@ check('formación: el cambio llega al modelo', formTest.modelo === '4-3-3' && fo
 
 /* --- 4. dorsales persistiendo --- */
 const dorsal = await page.evaluate(async () => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
   const libre = 77;
   const xi0 = A.state.xi[0];
@@ -227,10 +227,10 @@ check('dorsales: el dorsal vuelca al jugador real', dorsal.modelo === dorsal.lib
 
 /* --- 5. tiradores: el designado pasa al frente de la lista del motor --- */
 const tiradores = await page.evaluate(async () => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
   const elegido = A.state.xi[9] || A.state.xi[1];
-  A.state.tk.penalties = elegido;
+  A.state.tk.penalties = elegido; A.render();
   await new Promise(r => setTimeout(r, 900));
   const L = window.PCF.league;
   const s = L.state;
@@ -241,11 +241,11 @@ check('tiradores: penalti escribe la lista del motor', !!tiradores.frente, 'pen[
 
 /* --- 6. entrenamiento: asignación vuelca por la API del motor --- */
 const trainTest = await page.evaluate(async () => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
   const pid = A.state.xi[3];
   if (!A.state.train[pid]) A.state.train[pid] = { type: '', prog: 0 };
-  A.state.train[pid].type = 'VE';
+  A.state.train[pid].type = 'VE'; A.render();
   await new Promise(r => setTimeout(r, 900));
   const L = window.PCF.league;
   const s = L.state;
@@ -257,10 +257,10 @@ check('entrenamiento: la asignación llega a S.training del motor', trainTest.ti
 
 /* --- 7. seguros: nivel por jugador vía el modelo escalonado --- */
 const seguros = await page.evaluate(async () => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
   const pid = A.state.xi[2];
-  A.state.ins[pid] = 3;
+  A.state.ins[pid] = 3; A.render();
   await new Promise(r => setTimeout(r, 900));
   const L = window.PCF.league;
   const s = L.state;
@@ -271,7 +271,7 @@ check('seguros: el nivel 3 persiste en el modelo', seguros.conTier >= 1, 'n=' + 
 
 /* --- 8. pestañas internas montan --- */
 const pestanas = await page.evaluate(async () => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
   const montadas = [];
   const anchos = [];
@@ -294,13 +294,13 @@ check('pestañas: el contenido aprovecha el ancho sin columna vacía', pestanas.
 
 /* --- 8b. simetría inferior y scroll (el encargo de la versión 78d100) --- */
 const sim = await page.evaluate(async () => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow, A0 = w.PCFALI;
   /* la medida de simetría es de la pestaña de alineación — las demás son
      de ancho completo y no tienen campo ni lateral */
   if (A0) { A0.key('tab', 'alineacion'); A0.render(); }
   await new Promise(r => setTimeout(r, 400));
-  const d = w.document;
+  const d = fr.contentDocument;
   const app = d.getElementById('app');
   const main = d.querySelector('.main');
   if (!app || !main) return null;
@@ -357,7 +357,7 @@ const sim = await page.evaluate(async () => {
     appScrollable: getComputedStyle(app).overflowY === 'auto',
     globalScroll,
     frameHeight: Math.round(frameBox.height),
-    viewportHeight: d.documentElement.clientHeight,
+    viewportHeight: fr.clientHeight,
     appHeight: app.clientHeight,
     appScrollHeight: app.scrollHeight,
     lowerDiff,
@@ -369,8 +369,10 @@ const sim = await page.evaluate(async () => {
     expectedOut,
     benchVisible,
     benchOverflow,
-    pitchH: Math.round((d.querySelector('.pitch') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height),
-    pitchW: Math.round((d.querySelector('.pitch') || { getBoundingClientRect: () => ({ width: 0 }) }).getBoundingClientRect().width),
+    /* offset* = píxeles de layout — getBoundingClientRect arrastra el zoom
+       del marco del manager (en el iframe la medida interna era sin escala) */
+    pitchH: d.querySelector('.pitch')?.offsetHeight || 0,
+    pitchW: d.querySelector('.pitch')?.offsetWidth || 0,
     pitchHorizontal: !!d.querySelector('.pitch--horizontal') && d.querySelector('.pitch svg')?.getAttribute('viewBox') === '0 0 90 68',
   };
 });
@@ -387,7 +389,7 @@ check('convocatoria: suplentes y no convocados completos en bloques compactos', 
 
 /* --- 8c. autoconvocar del motor y dashboard dinámico --- */
 const autoc = await page.evaluate(async () => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
   const L = window.PCF && window.PCF.league;
   if (!A || !L) return null;
@@ -398,7 +400,7 @@ const autoc = await page.evaluate(async () => {
   s.squad18 = s.xi.slice();
   A.render();
   await new Promise(r => setTimeout(r, 300));
-  const btn = w.document.querySelector('[data-act="autoconvocar"]');
+  const btn = fr.contentDocument.querySelector('[data-act="autoconvocar"]');
   if (!btn) return { error: 'sin botón' };
   btn.click();
   await new Promise(r => setTimeout(r, 900));
@@ -410,7 +412,7 @@ check('autoconvocar: repone la convocatoria completa del motor', !!autoc && auto
 check('autoconvocar: garantiza dos porteros como el motor', !!autoc && autoc.porteros >= 2, autoc ? 'por=' + autoc.porteros : '');
 
 const dash = await page.evaluate(() => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow;
   const DY = w.PCFALI_DYN;
   if (!DY) return null;
@@ -426,8 +428,8 @@ check('dashboard: goles de la tabla real (0 al inicio)', !!dash && dash.gf === 0
 
 /* --- 8d. identidad visual del manager y geometría de avatares/banderas --- */
 const visual = await page.evaluate(async () => {
-  const fr = document.querySelector('iframe[data-alipro]');
-  const w = fr.contentWindow, A = w.PCFALI, d = w.document;
+  const fr = document.querySelector('[data-alipro]');
+  const w = fr.contentWindow, A = w.PCFALI, d = fr.contentDocument;
   A.key('tab', 'alineacion'); A.render();
   await new Promise(r => setTimeout(r, 120));
   const playerPhotoImages = [...d.querySelectorAll('.tbl .av-photo')];
@@ -447,8 +449,8 @@ const visual = await page.evaluate(async () => {
   const guideOpened = !!guide?.open;
   const guideRect = guide?.getBoundingClientRect();
   const guideCentered = !!guideRect
-    && Math.abs(guideRect.left + guideRect.width / 2 - d.documentElement.clientWidth / 2) <= 2
-    && Math.abs(guideRect.top + guideRect.height / 2 - d.documentElement.clientHeight / 2) <= 2;
+    && Math.abs(guideRect.left + guideRect.width / 2 - w.innerWidth / 2) <= 2
+    && Math.abs(guideRect.top + guideRect.height / 2 - w.innerHeight / 2) <= 2;
   const managerModal = document.querySelector('#modal');
   const managerModalWasHidden = managerModal?.hidden;
   if (managerModal) managerModal.hidden = false;
@@ -485,7 +487,7 @@ const visual = await page.evaluate(async () => {
   const selectionDistinct = !!selectedMarker?.classList.contains('sel') && !selectedMarker?.classList.contains('hl')
     && getComputedStyle(hoverMarker?.querySelector('.dot')).boxShadow !== getComputedStyle(selectedMarker?.querySelector('.dot')).boxShadow;
   const selectedCardStable = Number(d.querySelector('.pc')?.dataset.id) === selectedPid;
-  hoverRow?.dispatchEvent(new w.PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget: d.body }));
+  hoverRow?.dispatchEvent(new w.PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget: d.querySelector('.ali-v2') }));
   const swapHint = d.querySelector('.ali-swap-hint');
   const hintBeforeArm = swapHint?.textContent.trim() || '';
   const barHeightBeforeArm = Math.round(d.querySelector('.card.bar')?.getBoundingClientRect().height || 0);
@@ -571,7 +573,7 @@ const visual = await page.evaluate(async () => {
   }
   const managerMenuNode = document.querySelector('.row__label');
   const managerMenuFont = managerMenuNode ? getComputedStyle(managerMenuNode).fontFamily : '';
-  const integratedBodyFont = getComputedStyle(d.body).fontFamily;
+  const integratedBodyFont = getComputedStyle(d.querySelector('.ali-v2')).fontFamily;
   const integratedTableFont = getComputedStyle(d.querySelector('.tbl td')).fontFamily;
   const managerFontLoaded = w.document.fonts.check('14px Rajdhani');
   const fontMatchesManager = integratedBodyFont === managerMenuFont
@@ -659,8 +661,8 @@ const visual = await page.evaluate(async () => {
     managerBody ? managerBody.scrollHeight - managerBody.clientHeight : 0,
   );
   const injuryGlobalScroll = Math.max(
-    d.documentElement.scrollHeight - d.documentElement.clientHeight,
-    d.body.scrollHeight - d.body.clientHeight,
+    d.querySelector('.ali-v2').scrollHeight - fr.clientHeight,
+    d.querySelector('.ali-v2').scrollHeight - d.querySelector('.ali-v2').clientHeight,
     injuryApp ? injuryApp.scrollHeight - injuryApp.clientHeight : 999,
     managerGlobalScroll,
   );
@@ -680,8 +682,8 @@ const visual = await page.evaluate(async () => {
     managerBody ? managerBody.scrollHeight - managerBody.clientHeight : 0,
   );
   const insuranceGlobalScroll = Math.max(
-    d.documentElement.scrollHeight - d.documentElement.clientHeight,
-    d.body.scrollHeight - d.body.clientHeight,
+    d.querySelector('.ali-v2').scrollHeight - fr.clientHeight,
+    d.querySelector('.ali-v2').scrollHeight - d.querySelector('.ali-v2').clientHeight,
     insuranceApp ? insuranceApp.scrollHeight - insuranceApp.clientHeight : 999,
     managerInsuranceScroll,
   );
@@ -704,14 +706,19 @@ const visual = await page.evaluate(async () => {
   const rows = [...d.querySelectorAll('.dp')];
   const row = rows[0], avatar = row && row.querySelector('.player-photo');
   const text = row && row.children[1];
-  const ar = avatar && avatar.getBoundingClientRect();
-  const tr = text && text.getBoundingClientRect();
-  const rr = row && row.getBoundingClientRect();
+  /* el rect viene escalado por el zoom del marco del manager — se desescala
+     con el factor medido en el propio host (rect escalado / offset layout) */
+  const zoomScale = fr.offsetHeight ? fr.getBoundingClientRect().height / fr.offsetHeight : 1;
+  const unscale = r => r && { width: r.width / zoomScale, height: r.height / zoomScale,
+    top: r.top / zoomScale, bottom: r.bottom / zoomScale, left: r.left / zoomScale, right: r.right / zoomScale };
+  const ar = unscale(avatar && avatar.getBoundingClientRect());
+  const tr = unscale(text && text.getBoundingClientRect());
+  const rr = unscale(row && row.getBoundingClientRect());
   const flags = rows.filter(x => x.querySelector('.flag')).length;
   const dorsalGroups = [...d.querySelectorAll('.dp-group')].map(group => group.dataset.posGroup);
   const dorsalGrid = d.querySelector('.dp-group__grid');
   const dorsalGridColumns = dorsalGrid ? getComputedStyle(dorsalGrid).gridTemplateColumns.split(' ').length : 0;
-  const rootTheme = w.getComputedStyle(d.documentElement).getPropertyValue('--tb0-rgb').trim();
+  const rootTheme = w.getComputedStyle(d.querySelector('.ali-v2')).getPropertyValue('--tb0-rgb').trim();
   const managerTheme = getComputedStyle(document.documentElement).getPropertyValue('--tb0-rgb').trim();
   const type = w.getComputedStyle(row).fontFamily;
   const rowHeights = rows.map(x => Math.round(x.getBoundingClientRect().height));
@@ -743,7 +750,7 @@ const visual = await page.evaluate(async () => {
   const screenFoot = document.querySelector('.scr__foot');
   const footerVisible = !!screenFoot && getComputedStyle(screenFoot).display !== 'none';
   const transitionDuration = getComputedStyle(row).getPropertyValue('--manager-motion-duration').trim()
-    || getComputedStyle(d.documentElement).getPropertyValue('--manager-motion-duration').trim();
+    || getComputedStyle(d.querySelector('.ali-v2')).getPropertyValue('--manager-motion-duration').trim();
   const originalColor = document.documentElement.style.getPropertyValue('--tb0-rgb');
   const originalMotion = document.documentElement.style.getPropertyValue('--t-dur');
   const originalMotionDuration = document.documentElement.style.getPropertyValue('--manager-motion-duration');
@@ -753,10 +760,11 @@ const visual = await page.evaluate(async () => {
   document.documentElement.style.setProperty('--manager-motion-duration', '280ms');
   document.documentElement.classList.add('no-anim');
   await new Promise(r => setTimeout(r, 40));
-  const liveTheme = getComputedStyle(d.documentElement).getPropertyValue('--tb0-rgb').trim() === '12 34 56';
-  const liveMotion = getComputedStyle(d.documentElement).getPropertyValue('--manager-motion-duration').trim() === '280ms';
-  const livePageDuration = getComputedStyle(d.documentElement).getPropertyValue('--manager-transition-duration').trim() === '2000ms';
-  const liveNoAnim = d.documentElement.classList.contains('no-anim');
+  const liveTheme = getComputedStyle(d.querySelector('.ali-v2')).getPropertyValue('--tb0-rgb').trim() === '12 34 56';
+  const liveMotion = getComputedStyle(d.querySelector('.ali-v2')).getPropertyValue('--manager-motion-duration').trim() === '280ms';
+  const livePageDuration = ['2000ms', '2s'].includes(
+    getComputedStyle(d.querySelector('.ali-v2')).getPropertyValue('--t-dur').trim());
+  const liveNoAnim = document.documentElement.classList.contains('no-anim');
   if (originalColor) document.documentElement.style.setProperty('--tb0-rgb', originalColor);
   else document.documentElement.style.removeProperty('--tb0-rgb');
   if (originalMotion) document.documentElement.style.setProperty('--t-dur', originalMotion);
@@ -780,7 +788,7 @@ const visual = await page.evaluate(async () => {
   const managerSoundPreference = sfxDelegated;
   settings.set('transitions', true);
   settings.set('transitionSpeed', 'muy-lenta');
-  d.defaultView.PCFALI.playEntry();
+  fr.contentWindow.PCFALI.playEntry();
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   const entryColumn = d.querySelector('.main');
   const entryAnimation = entryColumn?.getAnimations().find(animation => animation.animationName === 'ali-screen-enter');
@@ -800,7 +808,7 @@ const visual = await page.evaluate(async () => {
   const actualAnimationRunning = tabAnimation?.playState === 'running';
   const navDuration = getComputedStyle(document.querySelector('.toolbar--alifam [data-open="dorsales"]')).transitionDuration;
   const navMotionMs = Number.parseFloat(navDuration) * (navDuration.includes('ms') ? 1 : 1000);
-  const exactSpeed = getComputedStyle(d.documentElement).getPropertyValue('--manager-transition-duration').trim() === '1600ms'
+  const exactSpeed = getComputedStyle(d.querySelector('.ali-v2')).getPropertyValue('--t-dur').trim() === '1600ms'
     && (speedDuration === '1.6s' || speedDuration === '1600ms')
     && actualAnimationDuration === 1600 && actualAnimationRunning && tabMask !== 'none'
     && tabStyle?.transform === 'none' && tabStyle?.opacity === '1' && navMotionMs === 280;
@@ -1023,7 +1031,7 @@ check('cabecera: jerarquía de videojuego con club, sistema y temporada', !!visu
 check('salida: Volver queda dentro del contenedor con margen derecho e inferior', !!visual && visual.closeButton, visual ? `Volver=${visual.closeButton} derecha botón/pie=${visual.closeRightInset}/${visual.footerRightInset}px abajo=${visual.footerBottomInset}px` : '');
 check('seguros: conserva los controles originales por jugador', !!visual && visual.insuranceButtonsOriginal, visual ? `cards=${visual.insuranceCards} botones=${visual.insuranceButtonCount} alto=${visual.insuranceButtonHeight}px` : '');
 if (process.env.SMOKE_SHOT_DIR) {
-  const fr = page.locator('iframe[data-alipro]').first();
+  const fr = page.locator('[data-alipro]').first();
   const alignmentTab = page.locator('.toolbar--alifam [data-open="alineacion"]');
   if (await alignmentTab.isEnabled()) await alignmentTab.click();
   await page.waitForTimeout(300);
@@ -1083,7 +1091,7 @@ await page.waitForTimeout(1400);
 await page.locator('[data-open="alineacion"]:visible').first().click();
 await page.waitForTimeout(2600);
 const rebote = await page.evaluate(() => {
-  const fr = document.querySelector('iframe[data-alipro]');
+  const fr = document.querySelector('[data-alipro]');
   const w = fr.contentWindow, A = w.PCFALI;
   const L = window.PCF.league;
   const s = L.state;
@@ -1100,8 +1108,8 @@ check('rebote: seguros y entrenamiento persisten', rebote.ins >= 1 && rebote.tra
 
 /* --- 9b. Tácticas sale del iframe y entra en la pantalla real del manager --- */
 await page.evaluate(() => {
-  const fr = document.querySelector('iframe[data-alipro]');
-  fr?.contentWindow.document.querySelector('[data-act="tab"][data-v="tacticas"]')?.click();
+  const fr = document.querySelector('[data-alipro]');
+  fr?.contentDocument.querySelector('[data-act="tab"][data-v="tacticas"]')?.click();
 });
 await page.waitForTimeout(45);
 const screenSwap = await page.evaluate(() => {
@@ -1125,14 +1133,17 @@ await page.waitForTimeout(950);
 const tacticsRoute = await page.evaluate(() => ({
   title: document.querySelector('#scr-title')?.textContent || '',
   tabs: !!document.querySelector('#scr-body .tac-tabs'),
-  directBoard: !!document.querySelector('#scr-body iframe[data-tacpro]'),
-  alignmentFrame: !!document.querySelector('#scr-body iframe[data-alipro]'),
+  directBoard: !!document.querySelector('#scr-body [data-tacpro]'),
+  alignmentFrame: !!document.querySelector('#scr-body [data-alipro]'),
 }));
 check('tácticas: abre directamente la única pizarra PCFPRO', /Tácticas/.test(tacticsRoute.title)
   && !tacticsRoute.tabs && tacticsRoute.directBoard && !tacticsRoute.alignmentFrame, JSON.stringify(tacticsRoute));
 await page.waitForTimeout(1600);
-const tacticsAdvanced = await page.evaluate(() => !!document.querySelector('#scr-body iframe[data-tacpro]'));
-check('tácticas: la pizarra se monta sin selector General/Avanzadas', tacticsAdvanced, 'iframe=' + tacticsAdvanced);
+const tacticsAdvanced = await page.evaluate(() => {
+  const host = document.querySelector('#scr-body [data-tacpro]');
+  return !!(host && host.contentDocument && host.contentDocument.querySelector('.tac-v2'));
+});
+check('tácticas: la pizarra se monta sin selector General/Avanzadas', tacticsAdvanced, 'shadow=' + tacticsAdvanced);
 
 await page.evaluate(({ transitions, speed }) => {
   window.PCF.settings.set('transitions', transitions);

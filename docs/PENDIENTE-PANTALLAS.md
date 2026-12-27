@@ -1,3 +1,402 @@
+## RELEVO — AVISO «FUERA DE PUESTO» EN TÁCTICAS (finding:dem:*) (2026-12-19 noche)
+
+ESTADO EN UNA LÍNEA: el asesor de Tácticas ya levanta la misma insignia
+«▲/◆» que Alineación — un jugador cuya demarcación fina natural no casa
+con la PLAZA del plan activo genera `finding:dem:<id>` en Avisos con
+acción real de reentrenamiento posicional.
+
+**Semilla** (`public/js/app.js`, `makePagePlayer` + slotFines):
+- Por jugador del once: `slotFine` (código PCF de la plaza — réplica de
+  `slotCode()` de alipro), `naturalFine` (pf/positionTraining mapeado de
+  FC26→PCF con `FINE2ALI`), `secFines` (pf2 idem).
+- `st.slotFines` = mapa `nombreFormación → [11 códigos]` sobre
+  `D.formations` entero. OJO: el `slotFine` por jugador solo describe la
+  formación de arranque — el finding resuelve por el plan ACTIVO (cada
+  slot A/B/C declara su `slot.formation` propia y `onApplyPredefined`
+  siempre almacena la clave de `D.formations`).
+
+**Finding** (`public/tacpro.html`, `analystFindings`): réplica verbatim
+de `fit()` de alipro — ZONA_DE gruesa, `sec` cubre la plaza, misma zona →
+natural, banda contraria (MI/MD ↔ LI/LD...) añade gravedad; solo el nivel
+«out» genera aviso y la guarda `affinity:` evita duplicados con el
+avisado geométrico. Resolución de plaza: `planBoard.formationPreset ||
+slot.formation` → match normalizado contra `slotFines` (NFD, sin
+alfanuméricos — igual que `onApplyPredefined`), prefijo numérico de
+reserva, y `player.slotFine` como último recurso. `kind:"retrain"` con
+`demFine` (objetivo fino) → el handler asigna `positionTraining` real
+(`fineTarget:true`) — flujo UI: tarjeta → «Ver detalle» → «Asignar
+entrenamiento». `retrain` está en la whitelist de `advisorBasicCard`.
+
+**Verificado en vivo**: Morientes (ST→DC) en plaza MC del Rombo → tarjeta
+«Fernando Morientes figura fuera de puesto … ▲ DC→MC · 86%» → detalle →
+entrenamiento asignado de verdad y cola vacía. `smoke-tacpro` PASS con la
+aserción del round-trip de plan relajada a **subconjunto** (el round-trip
+no puede PERDER `analystSeen`; sí puede registrar un `finding:dem:*` que
+se marca «mostrada» cuando la cola de diagnóstico se re-renderiza — el
+topic cae a `diagnostico` al volver porque `roles`/`dual`/`rival`/
+`energia`/`asociaciones` no están en `ADVISOR_BASIC_TOPICS` y no se
+restauran tras el switch — comportamiento heredado, no regresión).
+Caso real medido: Munitis (MI natural, sec DC/MD) en plaza ED del 4-3-3
+→ `dem:11` correcto (zona distinta + banda contraria = la «▲ MI→ED −20%»
+de Alineación). `npm test` 160/160.
+
+---
+
+## RELEVO — GUARDADO MULTIHUECO ESTILO PCF (2026-12-19 tarde)
+
+ESTADO EN UNA LÍNEA: la partida se graba por **huecos** (8, con nombre,
+club, temporada, jornada y fecha) desde un diálogo PCF compartido, y las
+tácticas tienen su propio gestor multihueco. **Ya no hay autoguardado
+silencioso**: aplicar una táctica/plan del asesor volcaba el save entero
+— ahora es progreso sin grabar como cualquier otro cambio.
+
+**Modelo** (`public/js/league.js`):
+- `pcf7-slot-N` = blob completo de `S`; índice `pcf7-slots` con la ficha
+  visible de cada hueco. `SLOT_COUNT = 8`.
+- SOLO existen los huecos: nada escribe fuera de ellos. `pcf7-current`
+  (mapa por careerId) apunta al hueco activo — el último grabado o
+  cargado — y es lo que `load()` restaura al arrancar; la clave antigua
+  `KEY` (`pcf7-<temporada>-<club>`) solo se LEE como migración de saves
+  pre-huecos, ya nadie la escribe.
+- `listSlots() / saveSlot(n,name) / loadSlot(n) / deleteSlot(n) /
+  anySlots()` exportadas. `loadSlot` reusa la normalización vía
+  `adoptLoaded(s)` extraída de `load()`. `hasSave()` cuenta huecos
+  propios o el legado; `deleteSlot` del hueco activo limpia el marcador;
+  `reset()` también lo limpia. Un hueco con `careerId` ajena sale
+  `own:false` → se lista «OTRA CARRERA» y no se carga (la misma regla
+  anti-contaminación de `load()`; el contexto del boot no se puede
+  reconstruir para una carrera distinta).
+
+**Diálogo** (`public/js/saveui.js`, `PCF.saveui`, estilos en
+`styles.css` bajo «partidas grabadas»): overlay propio (z 110), modos
+grabar/cargar conmutables, 8 filas numeradas, nombre editable que
+sobrevive al re-render (nameDraft), sobrescritura y borrado ARMADOS
+(segundo clic confirma), Escape/cierra con captura para no cerrar la
+pantalla de debajo. Montado en app.js con `{t, esc, L, Sound}`.
+
+**Puntos de entrada**: `data-action="save"` (botón del despacho),
+`save-close`/`save-exit` del aviso de abandono, y `data-ps="load"` en
+setup.js («Cargar liga» **siempre abre el selector** — el save legado de
+`KEY` aparece como fila propia «↩ PARTIDA ANTERIOR» (n=0, cargable por
+`L.load()` y borrable por `L.deleteLegacy()`); sin legado ni huecos la
+lista sale vacía). En modo cargar la preselección es el hueco activo de
+la carrera (`pcf7-current` → `L.currentSlot()`), luego el primer hueco
+propio, luego la fila legada. Los centinelas de armado son `-1`, no `0`
+— el `0` es la fila legada y chocaba con «armado». Los ~17 harnesses que
+pulsan `data-ps="load"` pasan por `tools/visual/lib-saveflow.mjs`
+(`cargarLiga` hace el segundo clic en `[data-sv="go-load"]`;
+`grabarEnHueco` cubre `.tool--save`/`save-exit` con su doble confirmación
+de sobrescritura).
+
+**Tácticas** (`public/tacpro.html` → regen): `btn-open-saved` pasa a
+«💾 Grabar Táctica»; `modal-saved` es una rejilla de 8 huecos
+(`.tslot`) con selección por índice, «Grabar aquí», «Cargar» y
+«Borrar»; la sobrescritura también va armada. Los huecos viven en
+`state.schemes` (dentro del save) porque las jugadas/roles referencian
+jugadores reales de ESTA plantilla — una biblioteca global rompería
+los ids entre carreras.
+
+**Verificado**: probe-slots (grabar/cargar/borrar/foreign),
+probe-legacy (fila legada en «Cargar liga»: `saveui-legacy.png`),
+smoke-grabacion 37/37 (hilo único del guardado: grabar por UI en hueco,
+mutaciones → `saveSlot(1)`, recarga → `pcf7-current` restaura, «Grabar y
+salir» en hueco 2, «Salir sin grabar» revierte al hueco — `L.save()` de
+los harnesses sigue escribiendo `KEY`, que el picker expone como fila
+legada), smoke-tacpro PASS (3 aserciones `dirty` al contrato commit =
+sin grabar), smoke-tactica-real 0 fallos (persistencia por el picker),
+smoke-calificacion PASS (la pestaña Calificación volvió a `alifamTabs`
+— estaba huérfana desde 8ccc68d), smoke-carrera 30/30, smoke-mercado
+51/51, smoke-economia-comercial 24/24, smoke-staff-tree OK,
+npm test 160/160.
+
+**DEUDA RESUELTA (sesión siguiente):** los tres smokes de familia
+rotos por el trasplante quedaron reescritos contra el marcado real del
+shadow — no era solo el selector: las pantallas se RECONSTRUYERON en
+alipro y el marcado viejo ya no existe (`.les`/`.seg`/`.est` muertos;
+las clases `.est__*` actuales pertenecen a la pantalla Calificación,
+no a Estadísticas). Verificación completa: smoke-lesionados,
+smoke-seguros y smoke-estadisticas **TODO EN VERDE**; smoke-tacpro
+PASS; npm test 160/160.
+
+- **`tools/visual/lib-shadow.mjs` (nuevo)**: `shadowEval(page)` da un
+  `evaluate` con `document` ligado al shadow de `[data-alipro]` con
+  reserva al documento real — los `page.locator` no se tocan (el css
+  de Playwright atraviesa shadow abierto).
+- **Marcado nuevo verificado**: Lesionados = `.clinic--injuries` con
+  `.inj-card` (severity `inj-card__severity--{leve|moderada|grave}`,
+  `.inj-card__diagnosis`, `.inj-card__recovery`, `.inj-card__facts`) +
+  KPIs `.clinic__kpi` + `.clinic__list--empty`; Seguros =
+  `.clinic--insurance` con `.ins-card` por jugador, tier ‹/›
+  `data-act="ins-prev"/"ins-next" data-v="<pageId>"` (0→1→2→3 cíclico,
+  niveles INS: Sin/Básica 50%/Alta 80%/Total 100%+ficha), estados
+  `.is-covered`/`.is-injured`/`.is-valuable` y botones `disabled` en
+  baja; Estadísticas = `.stats` con `.stats-kpis .kpi` (incl. «Goles
+  totales»), `.rank.gold .r` top-8 goleadores, `.line-bars .lb`,
+  `.dist .d`, `.contract-list .c` y `.twin` (once real vs potencial).
+- **BUG REAL encontrado y corregido en `dumpAliPro` (app.js ~1743)**:
+  el guard de convocatoria (`!valido`: XI de 11 únicos y sanos,
+  banquillo sano, ≤MAX_CONV) hacía `return` antes de escribir
+  CUALQUIER diff — con un lesionado convocado, los ‹/› de Seguros,
+  el entrenamiento, los dorsales y los tiradores quedaban MUDOS (el
+  click escribía `S.ins`, el render→SYNC→dump se rechazaba y
+  `seedAliPro` resiembraba la página). Ahora los diffs ajenos a la
+  convocatoria (nums/train/tk/ins) se aplican ANTES del guard; el
+  snapback solo protege `s.xi`/`s.squad18`/formación. El smoke lo
+  ejercitó: cancelar póliza con lesionados en el banquillo vuelve a
+  funcionar por la interfaz.
+- **IDs de página**: `data-v` de los botones ins usa el id de página
+  (índice en `s.squad` +1 = `aliIdMap.byReal`), no el id real —
+  verificado end-to-end contratando a Total ×3 y cancelando ‹×3.
+
+**CONFIRMACIONES POR MODAL (misma sesión):** el patrón «armer puis
+re-cliquer» de saveui (armDel/armOvr) y de tacpro (armOvrTac +
+borrado INMEDIATO sin confirmar — peor aún) quedó sustituido por un
+mini-modal bloqueante:
+- saveui.js: estado `pending={kind:'del'|'ovr', n}` → overlay
+  `.saveui__modal` con «¿Borrar/Sobrescribir la partida «{name}» del
+  hueco {n}?», Cancelar / Borrar|Sobrescribir (rojo para borrar);
+  Esc o clic en el fondo cierra solo el modal. Claves i18n nuevas en
+  i18n.js (7 idiomas) tras «Cancelar».
+- tacpro.html: `modal-confirm` reutilizando `.modal-bg`/`modal-card`
+  con callback `askConfirm(titulo, texto, etiqueta, cb)`; «Borrar»
+  (antes borraba sin preguntar) y «Grabar aquí» sobre hueco ocupado
+  pasan por él. Regenerado con `node tools/visual/regen-tacpro.mjs`.
+- `lib-saveflow.grabarEnHueco` actualizado: tras «Grabar» confirma en
+  `[data-sv="myes"]` si el modal aparece. Verificado en vivo (probes:
+  sobrescribir/cancelar/borrar en saveui Y en tácticas) +
+  smoke-grabacion 37/37. Capturas: `saveui-confirm-ovr.png`,
+  `saveui-confirm-del.png`, `tacpro-confirm-del.png`.
+
+**MISMO PATRÓN EN EMPLEADOS (sesión siguiente):** `askAppConfirm(title,
+bodyHtml, yesLabel, cb)` en app.js (~linea 2936, junto a
+`empArmExplain`): overlay `.appcf` fijo z:150 sobre el modal vivo con el
+mismo cuerpo de filas `.empcf__row` y Volver/confirmar. Aplicado a:
+- `fire-staff` — el primer clic abre «¿Despedir a {name}?» con la verdad
+  del panel (indemnización, efectos perdidos, investigación en curso);
+  el armado `is-armed` de despedir murió. Renew/hire SIGUEN armados.
+- `cancel-research` — cancela DIRECTO sin progreso (paid=0 y
+  leftWeeks=totalWeeks); con progreso pregunta «¿Cancelar la
+  investigación?» nombrando nodo, semana x/y y «Se pierden los {n}
+  invertidos — no hay reembolso.» (o «Se pierde el progreso
+  acumulado.»).
+- Esc cierra SOLO la pregunta (keydown ~5695, rama propia antes del
+  modal); closeModal limpia `.appcf`. Claves i18n nuevas tras
+  «Confirmar despido» (7 idiomas: ¿Despedir a {name}?, ¿Cancelar la
+  investigación?, Cancelar investigación, Se pierden…, Se pierde el
+  progreso acumulado., Función sin cubrir…, efecto real, efecto real
+  con este profesional…).
+- Tarjeta vacante: «Puesto sin crear — el club no da cobertura a esta
+  función» → «Función sin cubrir — nadie trabaja en ella en el club
+  todavía» (la vieja leía como si el club negara cobertura).
+- ÁRBOL: `emp-tree-node` ya no hace refresh() global — repintado local
+  que conserva el DOM (marcador de scroll/clase .is-sel sobrevive al
+  clic). Detalle compacto: requisitos en línea como chips
+  `.emptree__rq is-ok/is-miss` con `.emptree__anyh` para la puerta any,
+  píldoras `.emptree__stat` (semanas·cuota·total, `~NN%` efecto real con
+  la frase completa SOLO en data-tip), tipografía font-ui.
+- OJO harnesses: `#modal` y `.appcf` NO se leen juntos — `textoModal` de
+  smoke-i18n-staff suma la capa `.appcf`. En f3b el flujo es
+  clic → `.appcf [data-appcf="yes"]` (no segundo clic).
+
+**RE-BASE DE smoke-staff-f3b (misma sesión):** la matemática de
+`scopedRecovery` ya no lee `spec`/`attrs` — los fx nacen de
+`emp.knowledge` (nodos del árbol, F3.7: `effectsOf`, scaleOf quality =
+0.45+0.4·attr+0.15·experiencia). Cirugía nueva: `emp.knowledge=[ids]` +
+attr de escalado 100 + `univ.experiencia=100` → contribución = magnitud
+de catálogo exacta. Esperados: fisio_muscular 0.75→0.30, fisio_rapida
+0.5→0.10, rehab_grave 0.55→0.22, topes 0.592/0.56→0.5. El MÉDICO suma
+musculares_cortas×0.25 en familia muscular — aislado con knowledge=[].
+El ciclo real: fisio fundamentos+muscular_profunda = 0.40>0.3 acelera,
+0.10 generalista no. La enfermería es la página clinic de alipro
+(shadow, `evalScr`): identidad del médico en `.clinic__subtitle`,
+`.clinic__protocol`/KPIs; la especialidad se lee en la ficha `.emp__spec`.
+TRAMPA DE CIERRE: `closeModal`/`closeScreen` ocultan con transición
+diferida — Esc+400ms engulle el segundo Esc en la rama modalOpen; hay
+que `waitForFunction(hidden)` entre cierres, y con el foco dentro del
+shadow de alipro Esc lo gestiona la página hija (desenfocar antes).
+
+Verificado: smoke-staff / smoke-staff-tree / smoke-empleados-grid /
+smoke-i18n-staff / smoke-staff-f3 / smoke-staff-f3b TODOS verdes +
+npm test 170/170.
+
+---
+
+## RELEVO — TÁCTICAS SIN IFRAME: TRASPLANTE A SHADOW DOM VERIFICADO + RECUPERACIÓN DE tacpro.html PERDIDO (2026-12-19)
+
+ESTADO EN UNA LÍNEA: **ya NO hay ningún iframe en el juego** —
+`tacpro.html` se monta en Shadow DOM igual que `alipro.html`
+(`[data-tacpro]` es un div host). Un solo `window`, un solo documento,
+muerto el puente `PCFPRO` iframe→padre. SIN COMMIT, como siempre.
+
+**RECUPERACIÓN (lo primero que pasó):** un `git checkout` borró el
+`tacpro.html` del worktree (~10.4k líneas con todo el trabajo del
+asesor/entrenamiento posicional/esquemas). HEAD solo tenía 8.7k líneas
+y `backup-pre-filter` era de dic-4. **El archivo se recuperó de
+`sessions.db` de Devin CLI** (`%APPDATA%/devin/cli/sessions.db`): la
+tabla `message_nodes` → `chat_message` JSON →
+`metadata.extensions['chisel/file_operations'][].prev_contents` guarda
+snapshots COMPLETOS pre-edición de cada llamada a `edit`. El snapshot
+de `hollow-watercress` (17 dic 07:43, 10435 líneas) contenía TODAS las
+features perdidas (modal de entrenamiento posicional, purga del chat
+del asesor, 6 pestañas visibles + 5 ocultas, esquemas, roles por
+demarcación, PCFFlagIcons). Solo faltaba `realTarget`/`composedPath`
+(handler de sonido shadow-safe), reaplicado. Patrón de rescate
+reutilizable: mismo procedimiento vale para cualquier fichero editado
+por Devin.
+
+**Piezas nuevas:**
+- `public/js/tacpro.js` — el script completo (~7.2k líneas) como
+  `PCF.tacpro.mount(root)` + `teardown()` (AbortController +
+  ResizeObserver desconectados al remontar, mismo patrón que alipro).
+  Los listeners de `document` (contextmenu, keydown, click, mousedown)
+  quedan intencionados con `{signal}` vía `addDocListener`.
+- `public/css/tacpro.css` — 2.7k líneas retargetadas: `:root`/`body`→
+  `.tac-v2`, media queries→`@container` (host con `container-type:size`),
+  `100vw/vh`→`100%` (las unidades de viewport dentro del shadow miden
+  el viewport REAL, no el host — todas las reglas con vh/vw eran hijas
+  de `.modal-bg`). Regenerable con `tools/visual/regen-tacpro.mjs`
+  desde `public/tacpro.html` (fuente de verdad).
+- `public/tacpro.html` — shell standalone (mismo css/js + markup
+  literal, `PCF.tacpro.mount(document)`). Sigue funcionando solo.
+- `tools/visual/regen-tacpro.mjs` — generador de los dos artefactos.
+  OJO: el fuente tiene una `}` suelta preexistente (los browsers la
+  ignoran); el generador la tolera.
+
+**En `app.js`:**
+- `mountTacPro()` crea host + `attachShadow` + `:host{container-type:
+  size}` + links a tacpro.css/manager-table.css + `PCF.tacpro.mount` +
+  `seedTacPro(window)` — mismo ciclo que antes pero sin iframe. Expandos
+  `contentWindow=window`/`contentDocument=shadowRoot` para harnesses.
+- `syncTacProTheme` eliminada (el shadow hereda custom properties).
+- `seedTacPro`/`dumpTacPro`/`readTacProBlob` operan sobre `window`;
+  el vigilante de 500 ms con digest sigue (es digest-gated: el render
+  demo del montaje no vuelca porque `tacProDigest` es null hasta el
+  primer seed — aquí NO hizo falta el patrón SYNC-gate de alipro).
+- **Fix de Escape (bug real del trasplante):** el keydown Escape es
+  `composed` y cruza el shadow — el handler de `document` del manager
+  llamaba `closeScreen()` a la vez que el shadow cerraba su modal (en
+  el iframe el Escape nunca salía). Ahora el handler ignora Escapes con
+  `e.target.closest('[data-tacpro],[data-alipro]')` — el target llega
+  retargeteado al host.
+
+**CSS de stacking (fix de modal interceptado):** `position:fixed` de un
+modal dentro del shadow se ancla al `.stage` transformado (scale 1.2),
+no al viewport — `.scr__bar-sub` interceptaba el botón de cerrar.
+`.tac-v2.integrado{position:relative}` + `.modal-bg{position:absolute}`
+hacen de `.modal-bg` el containing block en ambos modos. Y
+`.integrado .tbl-player` estrecha flag/margen/foto (~10 líneas): el
+layout ve ~1600px lógicos por la escala, no 1920 — "Fernando Morientes"
+no cabía.
+
+**Harnesses repuntados:** `smoke-tacpro` (fachada `frame` con
+`shadowScope`: `document` ligado al shadowRoot vía expando, `locator`
+a `page.locator` — Playwright atraviesa shadow abierto),
+`smoke-position-training`, `audita-asesor` (misma fachada),
+`smoke-tactica-general` (`doc.documentElement`→`.tac-v2`,
+`manager-integrated`→`integrado`, `getBoundingClientRect`→`offsetHeight`
+por el zoom ×1.2), `smoke-staff-tree` (fachada evaluate directa:
+`window.PCFPRO` ya es la misma window), `smoke-alineacion-ds`
+(selectores `[data-tacpro]` sin `iframe`).
+
+**Verificado:** `smoke-tacpro` **PASS 0 fallos/0 errores**,
+`smoke-position-training` **PASS** (asignación→progreso→save/load
+completo), `smoke-tactica-general` TODO PASS, `smoke-alineacion-ds`
+**82/82**, `audita-asesor` 528 celdas 0 errores de página,
+`npm test` **140/140**.
+
+**Añadido post-trasplante (misma sesión, bug reportado por el
+usuario):** el hallazgo «Rol a revisar: X» se anunciaba en la señal
+del tablero pero NO aparecía en la pestaña Avisos — `advisorBasicCard`
+excluía `action.kind === "role"` de la vista básica aunque el remedio
+está cableado entero («Aplicar rol recomendado», invalidación, firma).
+Ahora `role` entra en la whitelist de Avisos con ramas propias en
+`advisorBasicTitle`/`advisorBasicSummary`/`advisorBasicApplyResult`
+(«Probar a X como Y», «X figura como A en DEM; sus atributos apuntan a
+B», «X queda como B»). `phase` sigue fuera (revisión visual sin
+acción). Verificado end-to-end: Makélélé EXI→PIV aplicado desde la
+tarjeta, señal 2→1 AVISOS. Spec §6 actualizado.
+
+**PENDIENTE:** nada de trasplantes — las dos pantallas ya viven en el
+documento. Queda vivo el vigilante+digest (necesario: tacpro no emite
+evento sync por edición) y el contrato `PCFPRO`/`PCFALI` como API de
+siembra. Si algún día se reescribe la pizarra integrada de verdad, ahí
+muere también eso.
+
+---
+
+## RELEVO — ALINEACIÓN SIN IFRAME: TRASPLANTE A SHADOW DOM VERIFICADO (2026-12-16 tarde)
+
+ESTADO EN UNA LÍNEA: `alipro.html` ya NO es iframe — la página se monta en
+un **Shadow DOM** dentro del documento del manager (`[data-alipro]` es un
+div host, no un iframe). SIN COMMIT, como siempre.
+
+**Piezas nuevas:**
+- `public/js/alipro.js` — el script de la página como módulo montable:
+  `PCF.alipro.mount(root)` (root = shadowRoot en el manager, `document`
+  en standalone). `document.`→`doc` para el DOM de la página; los
+  listeners globales de `document` (contextmenu, pointerdown, Escape,
+  clases de `documentElement`) quedan intencionados, con `{signal}` de
+  un AbortController por montaje (sin fugas al remontar).
+- `public/css/alipro.css` — los `<style>` extraídos con retargeting:
+  `:root`/`body`→`.ali-v2`, `body.integrado`→`.ali-v2.integrado`,
+  gemelos `:host-context(html.no-anim/pointer-mode)`, media queries de
+  tamaño→`@container` (el `:host` lleva `container-type:size` en la
+  inyección de `mountAliPro`). Regenerable con
+  `tools/visual/regen-alicss.mjs` desde el `alipro.html` de git.
+- `public/alipro.html` — shell standalone de 22 líneas (mismo css/js,
+  `PCF.alipro.mount(document)`). Sigue funcionando con su plantilla demo.
+
+**En `app.js`:**
+- `aliProFrame()` → `[data-alipro]`; `mountAliPro()` crea host div +
+  `attachShadow` + `<link>` a alipro.css/manager-table.css + mount +
+  seed. El host lleva expandos de compatibilidad `contentWindow=window`
+  y `contentDocument=shadowRoot` para los harnesses.
+- **`syncAliProTheme` eliminada entera** (~50 líneas): el shadow hereda
+  las custom properties del documento padre solo. Para que las
+  duraciones lleguen, `applySettings` ahora también escribe
+  `--manager-transition-duration` en `:root` (antes solo la escribía el
+  sync dentro del iframe).
+- **`PCFALI_SYNC` se enchufa DESPUÉS del primer seed** (y se anula antes
+  de `mount`): el render inicial del montaje pinta la plantilla DEMO de
+  24 jugadores integrada en la página — si el sync está activo en ese
+  instante, vuelca dorsales/seguros/entrenamiento falsos al modelo
+  (era el bug del "rebote": salir y reentrar corrompía `pl.num` con una
+  permutación de la demo).
+- `seedAliPro`/`dumpAliPro`/`aliIdMap` operan sobre `window` (mismo
+  documento); `PCFALI_NAVIGATE` sustituye al postMessage.
+
+**En `manager-table.css`:** cada selector `body.integrado` ganó el
+gemelo `.ali-v2.integrado` (17 reglas: alphas de línea, td compactos,
+`.player-photo`, `tr.sel`, hover) — el shadow no tiene `body.integrado`.
+
+**Harnesses adaptados** (mecánico): selector `[data-alipro]` en los 5,
+`frameLocator`→`locator` en smoke-staff (Playwright atraviesa el shadow
+abierto solo), `fr.clientHeight`→`w.innerHeight` en el check de modales
+(el `<dialog>` centra contra el viewport del documento), medidas de
+layout por `offsetHeight`/`getComputedStyle`/desescalado por el zoom
+×1.2 de `.stage` — `getBoundingClientRect` dentro del shadow YA devuelve
+px escalados, en el iframe eran px de layout sin escala.
+`smoke-alineacion-pro` además estaba DESACTUALIZADO desde antes (API
+`A.SQUAD`/`clickPlayer`/`FORMATIONS` que ya no existe) — repuntado a la
+API real (`state.xi/bench/out`, `A.F`, `A.DYN`, `A.swap`, `A.key`,
+`A.PL[pid]`).
+
+**Verificado:** `smoke-alineacion-ds` **82/82**, `smoke-alineacion-pro`
+**21/21**, `smoke-contratos` PASS TOTAL, `smoke-staff` OK,
+`mide-simetria-ali` diff 0, `npm test` **135/135**. OJO:
+`smoke-i18n-staff` falla en una fila i18n («La lectura de rasgos y
+talento llega en una entrega próxima») que pertenece a la línea de
+empleados en curso (i18n.js modificado por ella) — NO es regresión de
+este trabajo.
+
+**PENDIENTE:** mismo tratamiento para `tacpro.html` (~10.5k líneas,
+mucho más grande — sigue iframe; `syncTacProTheme` intacta). Su harness
+`smoke-tacpro` conduce por `frame.evaluate`/`frameLocator` — repuntar al
+documento padre igual que aquí. OJO al mismo patrón: vaciar estado de
+demo antes de enchufar el sync y revisar `managerState` clon vs modelo.
+
+---
+
 ## RELEVO — CONSOLIDACIÓN DEL TRABAJO VERIFICADO DE LA SESIÓN DE PANTALLAS + PLAN DEL BUCLE COMPLETO (2026-12-14 mañana)
 
 ESTADO EN UNA LÍNEA: las ~2068 líneas verificadas que la sesión de
@@ -9415,3 +9814,772 @@ Capturas medidas a 1920×1080 y 1024×480: el contexto no desborda y el panel
 de entrenamiento compacto cabe completo. Los warnings de scripts clásicos
 y CSS runtime del build son los ya conocidos. Implementación subida a
 `origin/main` en `af7c8c0`.
+
+## Correcciones de demarcación, diagnóstico y cabecera (2026-12-15)
+
+El feedback posterior encontró que la reconversión seguía siendo difícil de
+encontrar y solo ofrecía las zonas generales DEF/MED/DEL; por eso no se podía
+convertir, por ejemplo, una secundaria `CDM` en principal si la primaria era
+`CB`. También faltaba una acción de jugador al abrir diagnósticos, el regreso
+desde detalle no limpiaba el estado visual de selección y la ficha mostraba
+código de nacionalidad junto a la bandera.
+
+- El selector «Entrenar posición» está ahora siempre visible en la cabecera de
+  Tácticas y preselecciona al jugador actualmente seleccionado. El formulario
+  incluye toda la plantilla (no solo el once) y posiciones finas documentadas:
+  `RB/CB/LB/RWB/LWB`, `CDM/CM/RM/LM/CAM` y `RW/LW/CF/ST`.
+- Las posiciones `pf`/`pf2` se comparan por código fino. La selección diferencia
+  posiciones con evidencia real de destinos sin evidencia; no inventa `pf2`.
+  El progreso sigue siendo semanal; cambiar el destino antes de completar
+  reasigna el trabajo. Al 100% la posición fina aprendida pasa a principal, la
+  original se conserva como dato y la familiaridad reduce la merma real.
+- El estado conserva `targetFine`, grupo, principal fina y evidencia. La carga
+  acepta saves legados DEF/MED/DEL y `packboot` migra los campos finos al cruzar
+  temporada.
+- El aviso «juega lejos de su zona» identifica al jugador, permite cambiar su
+  rol desde el detalle y ofrece «Acercar a su zona» como acción distinta. «Editar
+  jugador en pizarra» selecciona su ficha para el resto de controles. La ficha
+  ya no deshabilita el selector de rol si el rol previo falta o es desconocido.
+- «Volver a propuestas» quita `.has-selection` y restaura la lista sin aplicar
+  ni descartar. La bandera del jugador se renderiza con el SVG compartido, sin
+  el código ISO visible.
+- La franja de KPI/planes/acciones de Tácticas adopta la referencia del usuario:
+  paneles compactos, valores destacados, bordes azules y botones en una sola
+  línea; conserva el marco fijo del manager y no añade scroll horizontal.
+
+Verificación de esta tanda: `smoke-tacpro` PASS (incluye volver a propuestas,
+selector de rol desconocido, diagnóstico de zona, cambio de rol y acción de
+acercamiento; cero overflow a 1920 y 1024), `smoke-position-training` PASS
+(secundaria real CB→CDM, 10→2 de merma observada, promoción fina y save/load),
+`smoke-tactica-general` PASS, `smoke-tactica-real` PASS, `smoke-pf2` PASS,
+`npm test` 18/18, `npm run build` OK y `git diff --check` limpio. Los avisos
+esperados de scripts clásicos/CSS en build no cambian. Este lote queda sin
+commit ni push.
+
+## Reajuste del asesor compacto (2026-12-15)
+
+Feedback: el bloque de opciones se veía caótico, el panel derecho dejaba un
+gran hueco bajo la primera tarjeta y «Ver detalle» no ofrecía una vuelta clara.
+Se conserva la conversación guiada: sin campo libre ni textos nuevos de
+propuesta; se elimina la frase «Vamos por partes».
+
+- En la lista, las propuestas usan todo el alto disponible y el panel de
+  detalle vacío desaparece. Al abrir una propuesta, el detalle ocupa el área
+  completa y «Volver a propuestas» queda pegado arriba durante el scroll.
+- Cuando solo hay una propuesta, la tarjeta muestra también un resumen de
+  evidencia, beneficio, coste y efecto, usando los mismos datos del detalle;
+  así no queda una tarjeta pequeña perdida en un panel grande.
+- En la conversación compacta, las opciones pasan a una cuadrícula ordenada
+  de botones rectangulares, con más espacio para leer y sin scroll horizontal.
+  Se da algo más de ancho a propuestas que al chat en el modo compacto.
+
+Verificación: `smoke-tacpro` PASS, incluyendo lista/detalle/regreso en vista
+compacta, botón de vuelta pegajoso y ausencia de desbordamiento a 1024×485 y
+1024×640. Captura actual: `artifacts/visual/tacpro-analista-reorganizado-1024x640.png`.
+Este ajuste sigue sin commit ni push.
+
+## Demarcación de ocupación en el detalle (2026-12-15)
+
+El usuario aclara que el editor del diagnóstico debe elegir una demarcación a
+ocupar, no un rol táctico. El detalle muestra ahora ese selector y conserva por
+separado la acción directa de acercar al jugador a su zona natural.
+
+- Las opciones vienen de las definiciones finas del motor (`POSITION_FINE`):
+  etiqueta y código, profundidad y carril. No se mantiene un catálogo paralelo
+  ni se deduce la primaria a partir de una opción elegida.
+- «Aplicar demarcación» cambia la ubicación ofensiva de la ficha en la pizarra;
+  no cambia el rol ni convierte esa demarcación en principal. Para eso sigue
+  existiendo el entrenamiento semanal.
+- El selector se preselecciona por la demarcación geométricamente más cercana a
+  la ubicación táctica actual. Cambiar de opción no muta nada hasta aplicarla.
+- Se conservan la cuadrícula compacta de opciones y el detalle con regreso
+  pegajoso. No se añaden textos de conversación; se mantiene el flujo guiado y
+  desaparece «Vamos por partes».
+
+Verificación: `smoke-tacpro` PASS (0 fallos, 0 errores). El selector contiene
+exactamente las definiciones del motor; elegir `CDM` mueve la ficha a su
+profundidad/carril sin cambiar rol ni posición principal; «Acercar a su zona»
+sigue reduciendo la distancia; regreso desde detalle y vistas compactas pasan.
+Capturas: `artifacts/visual/tacpro-analista-demarcacion-detalle.png` y
+`artifacts/visual/tacpro-analista-reorganizado-1024x640.png`.
+
+## Recomendaciones en tandas breves (2026-12-15)
+
+Se simplifica lo que aparece de entrada, sin quitar los temas ni las jugadas
+avanzadas: el asesor enseña dos o tres recomendaciones como máximo y deja las
+siguientes detrás de «Más propuestas». El detalle conserva la explicación
+completa; las tarjetas usan un resumen de una sola frase.
+
+- El tamaño visible de tanda se limita a tres (dos en niveles iniciales).
+  «Más propuestas» revela el siguiente grupo, sin apilar de golpe toda la cola.
+- Al elegir una opción prefijada, se limpia la selección anterior, la cola se
+  ajusta al filtro y se completa con alternativas que sí encajan. La respuesta
+  del entrenador habla del grupo visible, no de propuestas ocultas.
+- Se retiran los grupos de criterio que no alteraban la cola. Los filtros
+  restantes se aplican al catálogo real antes de mostrar tarjetas.
+- Las tarjetas resumen usan el beneficio o la primera frase existente del
+  diagnóstico, con tope de longitud; evidencia, riesgos y efectos siguen en el
+  detalle. No se añaden mensajes de asesor ni opciones libres.
+
+Verificación: `smoke-tacpro` PASS (0 fallos): el filtro «Ruptura al espacio»
+solo deja secuencias de ruptura, la respuesta cambia, la primera tanda no
+supera tres, «Más propuestas» muestra otra tanda y las acciones siguen
+aplicándose. `npm test` 18/18, `npm run build` OK y `git diff --check` limpio.
+Los avisos de scripts clásicos y `css/styles.css` no encontrado son los
+esperados del build actual. No hay commit ni push.
+
+## Conversación compacta y esquemas de plantilla (2026-12-15)
+
+El asesor vuelve a mostrar la conversación como eje visual, con las opciones
+en una cuadrícula que cabe en la altura disponible. La propuesta del usuario
+de no necesitar scroll se aplica al bloque de opciones en tamaños compactos;
+el formulario de entrenamiento también cabe completo y no queda bajo el pie.
+
+- Se añade el tema «Esquemas», con filtros por equilibrio, control, ataque o
+  seguridad. El sistema activo se excluye; las alternativas del catálogo se
+  comparan con la plantilla completa:
+  cuenta las demarcaciones naturales disponibles y agrega la calidad de los
+  perfiles para los puestos compatibles. La explicación muestra cobertura y
+  distribución DEF/MED/DEL; no recomienda el esquema activo.
+- Las opciones siguen siendo prefijadas; elegir una produce una respuesta
+  contextual y actualiza la cola. Se mantienen jugadas y presión avanzadas
+  bajo demanda, sin ampliar la tanda inicial de dos o tres propuestas.
+- La vista previa del detalle dibuja el once con las coordenadas del sistema
+  recomendado. «Aplicar esquema» usa la misma ruta real que el selector de
+  sistemas (`PCFPRO.onApplyPredefined` → `L.setFormation`), guarda la identidad
+  del preset por plan y cambia las posiciones del modelo. El id del preset,
+  la formación activa y los perfiles de toda la plantilla forman parte del
+  contexto: al cambiar sistema o plantilla se genera una cola nueva.
+- El detalle compara el sistema actual con el propuesto y explica el encaje.
+  No ofrece una acción de «ver en pizarra» que cierre el asesor ni cambia el
+  plan al abrir el detalle. Se retiran filas repetidas del título/beneficio y
+  la mini-pizarra completa queda visible en el detalle compacto.
+- Las tarjetas reparten el alto disponible de la columna de propuestas. La
+  cuadrícula de opciones no necesita scroll vertical ni horizontal a 1024×485
+  ni 1024×546; en modo de entrenamiento se oculta la pregunta redundante, se
+  colocan los selectores en dos columnas y se mantienen visibles las acciones.
+
+Verificación: `smoke-tacpro` PASS (0 fallos), incluido el flujo de recomendar,
+previsualizar y aplicar un esquema, comprobar las coordenadas y la formación
+del motor, y exigir una nueva lista; prueba de opciones sin scroll a 1024×485
+y 1024×546. `smoke-position-training`
+PASS: asignación, avance semanal, promoción fina y save/load; compara la merma
+antes/después en la misma coordenada de pizarra. `audita-asesor.mjs`: 528 celdas,
+0 inviables, 0 alarmas, 0 errores; Esquemas devuelve 10 alternativas en todos
+los niveles. `npm test` 18/18, build OK y `git diff --check` limpio. Capturas:
+`artifacts/visual/tacpro-analista-sin-scroll-1024x485.png`,
+`artifacts/visual/tacpro-analista-sin-scroll-1024x546.png`,
+`artifacts/visual/tacpro-analista-esquemas-1024x546.png` y
+`artifacts/visual/tacpro-analista-esquema-detalle-1024x546.png`. Sin commit ni
+push.
+
+## Asesor simplificado y demarcación visible (2026-12-15)
+
+La vista inicial del Segundo entrenador queda reducida a cinco temas que se
+entienden a simple vista: Avisos, Ataque, Defensa, Esquemas y Planes A/B/C.
+Las categorías avanzadas dejan de ocupar la navegación y las propuestas
+básicas enseñan dos ideas como máximo; el tema de planes muestra sus tres
+tarjetas juntas. Guardar, descartar y simular no compiten con la acción
+principal en los temas básicos.
+
+- Las tarjetas usan una acción por idea y resumen con vocabulario común. Las
+  propuestas de ataque/defensa modifican anchura, salida, carril, bloque o
+  presión del plan real al aplicarlas; no generan jugadas avanzadas por
+  defecto. «Más ideas» sigue disponible cuando queda otra tanda.
+- Plan A/B/C se explica como tres tácticas guardadas sin función prefijada:
+  el plan resaltado es el que se usará al jugar. Cada tarjeta enseña esquema,
+  bloque, salida y jugadas guardadas. Activar otra opción llama al cambio real
+  de slot y actualiza las recomendaciones del tema actual. Los botones de la
+  cabecera dicen «Plan A», «Plan B» y «Plan C»; seleccionar cualquiera guarda
+  automáticamente la partida. Aplicar una recomendación de plan muestra la
+  confirmación en el plan que acaba de activarse, no en el anterior.
+- Aplicar una recomendación del asesor sincroniza la pizarra con el manager y
+  graba la partida automáticamente. El manager muestra su aviso de guardado;
+  no hace falta pulsar después «Guardar» para conservar ese cambio.
+- El detalle de «Acercar a [jugador] a su zona» dibuja la posición actual en
+  naranja, la zona natural en verde y el trayecto entre ambas; el número de
+  puntos queda en el gráfico y en la explicación. La banda de métricas ahora
+  es una sola franja y las cuatro estadísticas de la ficha del jugador se
+  mantienen en una línea.
+- El asesor y la ficha del segundo entrenador dejan de mostrar lectura,
+  confianza o comentarios del próximo rival; ese análisis queda en «Ver
+  rival» del menú Manager. El arranque de Tácticas ya no inserta el informe
+  rival en el registro de la pizarra, y los mensajes antiguos del asesor se
+  limpian al cargar si mencionan al rival actual o pertenecen a un tema oculto.
+- La navegación oculta usa tanto el atributo `hidden` como una regla CSS
+  explícita; las pestañas avanzadas ya no reaparecen por la regla de `display`
+  del botón.
+- La ficha del jugador en Tácticas incluye «Demarcación a ocupar». El selector
+  usa las definiciones del motor y modifica solo su ubicación táctica en el
+  plan; no cambia el rol ni la posición principal. «Entrenar posición» sigue
+  siendo el camino gradual para convertir una secundaria en principal.
+
+Verificación:
+
+- `smoke-tacpro`: PASS, 0 fallos y 0 errores. Cuenta pestañas realmente
+  visibles, inserta un chat legado con el rival para probar que se elimina y
+  comprueba que el registro táctico no muestra el informe. También valida la
+  aplicación real de presión/ataque/esquema/plan, el texto de A/B/C, el
+  guardado automático y la actualización del chat al activar un plan, los
+  botones manuales Plan A/B/C, el gráfico actual→zona natural, el selector de
+  demarcaciones del motor, el acceso al entrenamiento y el regreso desde
+  detalle. Los viewports 1024×485, 1024×546 y 1024×640 no presentan scroll en
+  las opciones.
+- `smoke-position-training`: PASS. Un jugador con secundaria `CDM` progresa
+  durante 15 jornadas, pasa de `CB` a principal `CDM`, reduce la merma del
+  motor y conserva el estado en save/load.
+- `audita-asesor.mjs`: 528 celdas, 0 inviables, 0 alarmas y 0 errores de
+  página.
+- `npm test`: 18/18; `npm run build`: correcto; `git diff --check`: limpio.
+  El build mantiene los avisos esperados por scripts clásicos y la hoja
+  `css/styles.css` resuelta en runtime.
+
+Capturas actualizadas en `artifacts/visual/`: `tacpro-analista-sin-scroll-1024x485.png`,
+`tacpro-analista-sin-scroll-1024x546.png`,
+`tacpro-analista-esquemas-1024x546.png`,
+`tacpro-analista-demarcacion-detalle.png` y
+`tacpro-manager-1024x485.png`. Sin commit ni push.
+
+## Esquemas bajo demanda y menos ruido (2026-12-15)
+
+El usuario señaló que la lista de sistemas saturaba la vista y que, al aplicar
+uno, no quería recibir más alternativas sin pedirlas.
+
+- La lista de recomendaciones básicas muestra dos tarjetas por tanda. «Más
+  ideas» avanza a la tanda siguiente en vez de acumular tarjetas anteriores.
+  En Esquemas el botón se llama «Más sistemas» y cada página muestra como
+  máximo dos opciones.
+- Al aplicar un sistema, Esquemas queda en pausa para ese plan táctico. La
+  vista mantiene una tarjeta compacta con el sistema activo y no ofrece otros
+  hasta que se pulsa «Ver otros sistemas» o se elige otro filtro de estilo.
+  La pausa se conserva en el estado del slot y sobrevive a guardar/cargar y a
+  cambiar de plan.
+- Las respuestas repetidas de chat que acompañaban cada clic en «Más ideas»
+  se eliminaron. También se limpian esas burbujas antiguas al abrir una
+  partida; el cambio de página ya hace evidente que llegó otra tanda.
+
+Verificación: `smoke-tacpro` PASS (0 fallos y 0 errores): máximo dos sistemas
+por tanda, sin apilado ni burbuja repetida; aplicar guarda el sistema y pausa
+las sugerencias; «Ver otros sistemas» las reactiva solo tras el clic. Capturas:
+`artifacts/visual/tacpro-analista-esquemas-1024x546.png` y
+`artifacts/visual/tacpro-analista-esquemas-pausado-1024x546.png`. Sin commit ni
+push.
+
+## Informe de idoneidad del asesor actualizado (2026-12-15)
+
+`docs/INFORME-TACTICAS-Y-ASESOR.md` quedó reescrito como referencia de
+idoneidad del Segundo entrenador. Documenta la conversación por temas y
+opciones, los tipos de respuesta, las acciones reales de cada tarjeta, la
+puntuación y persistencia, la influencia de nivel/especialidad, la diferencia
+entre superficie visible y catálogo interno, las mini-pizarras/vista previa y
+la acumulación de jugadas compatibles.
+
+- El informe distingue expresamente los cinco temas básicos visibles —Avisos,
+  Ataque, Defensa, Esquemas y Planes A/B/C— de las familias internas ocultas
+  —Dual, Jugadas, Roles, Asociaciones, Rival y Energía—. La capacidad de
+  acumular jugadas queda documentada como capacidad interna verificada, no
+  como flujo expuesto en la vista simplificada.
+- Se citan como evidencia visual `tacpro-analista-esquemas-1024x546.png`,
+  `tacpro-analista-esquema-detalle-1024x546.png`,
+  `tacpro-analista-demarcacion-detalle.png`,
+  `tacpro-analista-jugada-detalle.png` y
+  `tacpro-analista-esquemas-pausado-1024x546.png`; todas existen en
+  `artifacts/visual/`.
+- No se tocó código para esta actualización documental. `git diff --check` del
+  informe está limpio. Sin commit ni push.
+
+## Mapa de demarcaciones en los desplegables (2026-12-15)
+
+Los tres selectores de demarcación muestran ahora una mini-pizarra de
+referencia (el típico esquema del campo) que se actualiza al cambiar la
+opción elegida:
+
+- «Demarcación a ocupar» en la ficha del jugador: el mapa queda bajo el
+  selector y marca la posición actual del jugador en naranja y la elegida
+  con aro verde + código.
+- «Ajuste rápido» del detalle del asesor: mismo mapa bajo el selector.
+- «Nueva posición principal» en Entrenar posición: marca en naranja la
+  posición principal actual (según su fine registrada) frente al destino
+  elegido.
+
+Implementación: `POSITION_FINE_SPOTS` espeja la geometría `POSITION_FINE`
+del motor (league.js depth/lane·100) y `positionMapSvg()` reutiliza el
+estilo de las mini-pizarras del asesor. Sin texto libre nuevo.
+
+Verificación: `smoke-tacpro` PASS (0 fallos/0 errores); captura
+`artifacts/visual/tacpro-demarcacion-mapa.png`. Sin commit ni push.
+
+## Resumen de trabajos posicionales (2026-12-15)
+
+El panel «Entrenar posición» del asesor abre ahora con una sección
+«Trabajos posicionales en curso»: cada fila muestra el jugador, la ruta
+`principal → destino` (códigos finos), barra de progreso y porcentaje — o
+«Principal» en verde cuando el trabajo ya se completó. Pulsar una fila
+selecciona ese jugador en el formulario para ver su nota y su mapa.
+
+- Los datos salen del estado real: `PCFPRO.positionTrainingOf(id)` (o el
+  `positionTraining` sembrado por jugador), que ya distingue progreso,
+  completado, evidencia y `primaryFine`. Las filas completadas se quedan
+  abajo; el registro `S.positionTraining` se conserva tras el 100%.
+- La mini-pizarra del panel ahora ocupa todo el ancho (naranja = principal
+  actual, aro verde = destino elegido), igual que los otros dos
+  desplegables de demarcación.
+
+Verificación: `smoke-position-training` PASS completo (asignación,
+evidencia secundaria, progreso por jornadas, promoción `CB → CDM`,
+save/load); `smoke-tacpro` PASS previo con el mapa nuevo; sintaxis y
+`git diff --check` limpios. Captura:
+`artifacts/visual/tacpro-trabajos-posicionales.png`. Sin commit ni push.
+
+## Estimación de media en entrenamiento + tema Jugadas (2026-12-15, tarde)
+
+**Estimación de merma y ritmo** — el panel «Entrenar posición» responde
+ahora a la pregunta del míster: cuánta media pierde el jugador si ocupa la
+demarcación hoy, qué media recupera al completar y cuántas jornadas faltan
+con el preparador actual.
+
+- `L.positionTrainingEstimate(id, target)` (league.js) replica la
+  geometría de `proXiAffinity`: devuelve `penalty`, `dist`,
+  `effectiveMed`, `med`, `weekly`, `weeks`, `prepLevel`, `prepName`,
+  `injured` y `evidence`. El nivel del preparador gobierna la VELOCIDAD
+  (ritmo semanal vía `prep = 0.7 + 0.15·level`), nunca el techo — al
+  100% la media es siempre la plena. Lesionado → trabajo pausado.
+- Puente `pro.positionTrainingEstimate` en app.js (pageId→realId).
+- Nota con borde dorado bajo el formulario + distintivo `−X` en cada
+  fila de «Trabajos posicionales» solo cuando hay merma real.
+
+**Tema Jugadas resucitado como básico** — el asesor vuelve a ofrecer
+jugadas: tab visible junto a los cinco temas base, opciones prefijadas
+«Ver todas / Salida desde atrás / Progresión por banda / Combinación
+interior / Ruptura al espacio / Centro y remate / Jugadas avanzadas»
+(desborde, superioridad, trampa, presión y permuta solo bajo el filtro
+avanzado). Título amigable `advisorSequenceTitle` («Progresión por banda
+izquierda · Darío Silva»), detalle con mini-pizarra de flechas,
+comparación «Pasos en pizarra → +N» y filas Qué ensaya / Participan /
+Dónde queda / Efecto en el motor / Cómo la puntúo. Aplicar empuja los
+pasos a `playSteps` — varias jugadas compatibles se acumulan, no se
+borran.
+
+**Contratos del smoke actualizados** (smoke-tacpro.mjs): los temas
+visibles pasan de 5 a 6 (jugadas incluida); «Más propuestas» verifica la
+tanda deslizante (ids nuevas, ≤3) en vez de la cola acumulativa del
+modelo avanzado; T4 compara el título del detalle contra el título
+MOSTRADO en la tarjeta (los temas básicos simplifican el título interno).
+
+Nota de depuración: el `state.assistant === null` que bloqueaba la
+sonda anterior era un falso negativo por timing — el probe evaluaba el
+iframe antes de que terminara `seedTacPro`. Con
+`waitForFunction(!card.hidden)` la siembra está completa y el asesor
+abre normal.
+
+Verificación en vivo (carrera Real Madrid 2000/01): tab Jugadas visible,
+3 tarjetas reales, aplicar → 4 pasos nuevos en `playSteps` y
+autoguardado «Liga grabada»; estimación «En Pivote defensivo: ya podría
+ocuparla sin merma (media 74). Con X (nivel 2) tardaría ~30 jornadas»;
+asignar crea la fila «Txomin Larrainzar CB → CDM 0%».
+`smoke-tacpro` PASS · `smoke-position-training` PASS · `npm test` 18/18
+· `git diff --check` limpio. Capturas: `artifacts/visual/probe-jugadas*.png`,
+`probe-estimate*.png`. Sin commit ni push.
+
+## Pantalla dedicada de desarrollo posicional (2026-12-13)
+
+El entrenamiento de demarcaciones sale del modal del asesor y pasa a ser
+una pantalla propia `modal-training` («DESARROLLO POSICIONAL»), del
+mismo tamaño y patrón que `modal-analyst`.
+
+**Layout:**
+- Izquierda (`#training-roster`): toda la plantilla de campo. Cada fila
+  `#num`, nombre, MED destacada en dorado y estado — sin trabajo:
+  principal actual; con trabajo: ruta `CB → CDM` + barra + `%`
+  («lesionado» pausado, «Principal» en verde al completar). Cabecera
+  «Plantilla · N trabajos activos». Clic selecciona.
+- Derecha: `.training-hero` (foto con fallback de iniciales, bandera,
+  nombre, `dem · rol · principal actual`, MED destacada, sello
+  «Lesionado») y `.training-stage` a dos columnas:
+  - `#training-map`: `positionMapSvg` ahora interactivo — cada
+    demarcación del motor es clicable (`amp-hit` r=6.5 transparente con
+    `data-code`, teclado Enter/Espacio, `aria-label`). Naranja =
+    principal actual, aro verde + código = destino, atenuadas = sin
+    evidencia (`options.dimmed`), `options.evidence` marca las demás.
+    Con `onPick` el svg lleva `is-interactive` y los elementos no
+    clicables pierden `pointer-events` para que el aro de destino no
+    tape el clic.
+  - `.training-detail`: «Destino elegido» + título `label (code)`,
+    badge de evidencia (natural registrada / secundaria real / sin
+    evidencia), nota `is-estimate` (merma hoy, media plena al completar,
+    ~jornadas con el preparador actual), estado del trabajo + barra,
+    `#training-assign` (dorado, «Asignar/Continuar entrenamiento») y
+    `#training-feedback` inline (verde ok / rojo error).
+
+**Cableado:**
+- `#btn-position-training` (barra) y `#analyst-position-training`
+  (perfil del asesor) llaman a `openTrainingModal(selectedPlayerId)` —
+  ya no depende de que haya segundo entrenador (antes la plaza vacante
+  impedía entrenar).
+- El flag `analystPositionTraining`, `enterPositionTrainingMode`,
+  `renderPositionTrainingOptions` y el CSS `.analyst-position-mode` /
+  `.analyst-training-job*` desaparecen — una sola superficie, sin
+  duplicidad.
+- `finishModalClose` restaura foco a `trainingReturnFocus`; el handler
+  de Escape/Tab se generalizó al último `.modal-bg.open` (vale para
+  todos los modales).
+- Estado: `trainingPlayerId`, `trainingTarget`, `trainingReturnFocus`.
+  Selección por defecto del destino: trabajo activo > mejor evidencia
+  (secundaria > registrada > primera). Clic en la demarcación actual →
+  feedback «ya es su principal».
+
+**Contratos de smoke actualizados:** ambos usan `#modal-training.open`,
+`.training-row[data-player]`, `#training-map .amp-hit[data-code]` y
+`#training-assign`. OJO: `SVGElement` no tiene `.click()` — en
+`evaluate` hay que usar `dispatchEvent` o el locator de Playwright. Tras
+cerrar el modal hay que esperar `!#modal-training.open` (animación de
+barrido) y abrir el asesor con `#assistant-card` antes de
+`selectAdvisorTopic` (antes venía abierto por el botón de entrenar).
+
+Verificado en vivo (carrera 2000/01): 18 filas, 14 demarcaciones
+clicables, selección Fernando Sanz → CDM muestra «Secundaria real del
+jugador» + «ya podría ocuparla sin merma (media 75)… ~15 jornadas»,
+asignar crea `CB → CDM 0%` y la fila de plantilla refleja la ruta.
+`smoke-tacpro` PASS · `smoke-position-training` PASS · `npm test` 18/18
+· `npm run build` ok · `git diff --check` limpio. Captura:
+`artifacts/visual/tacpro-pantalla-entrenamiento.png`. Sin commit ni push.
+
+## Desarrollo posicional: selector + factores + pausa (sesión siguiente)
+
+Dos iteraciones más sobre la pantalla `modal-training` «DESARROLLO
+POSICIONAL»:
+
+1. **Pausa/reanudar real.** `setPositionTraining` guarda `paused:false`;
+   nuevo `L.pausePositionTraining(id, paused)` (exportado ~4648, puente
+   `pro.pausePositionTraining` en app.js ~784). `trainWeek` (~1783)
+   salta los `item.paused`; `normalizePositionTraining` y el save/load
+   propagan el flag. Botón en la pantalla alterna «Pausar
+   entrenamiento»/«Continuar entrenamiento» solo con trabajo activo;
+   la fila muestra `· pausado` y el detalle la nota correspondiente.
+   Verificado: pausado → pts congelados a través de jornadas; reanudado
+   → 0→15 pts en 3 jornadas; `persisted:true`.
+
+2. **Selector explícito de demarcación + estadísticas.** El detalle del
+   destino sustituye la antigua nota `.is-estimate` por:
+   - `<select id="training-target-select">` con las 14 demarcaciones
+     etiquetadas con su evidencia («· secundaria real», «· sin
+     evidencia»…), sincronizado en ambos sentidos con los clics del
+     mapa (`trainingTarget`).
+   - Bloque `.training-stats` con tres números grandes: **Media hoy**
+     (media efectiva en el destino ya, con la merma de hoy), **Media al
+     completar** (la plena al 100%, manda solo el jugador) y
+     **Jornadas estimadas** con el preparador actual.
+   - Bloque `.training-factors` «Cómo influye»: evidencia (primaria
+     1.25×, secundaria 1×, sin evidencia 0.75× del ritmo), distancia
+     entre demarcación natural y destino (merma 18/30 o escalada),
+     nivel del preparador (acelera, nunca cambia el techo) y edad.
+   Todo viene de `L.positionTrainingEstimate` (penalty, dist,
+   effectiveMed, med, weekly, weeks, prepLevel, prepName, evidence) —
+   misma geometría que `proXiAffinity`. CSS ~1480.
+   Captura: `artifacts/visual/tacpro-entrenamiento-detalle.png`.
+
+Verificado en vivo: Fernando Sanz → CDM muestra «75 hoy / 75 al
+completar / ~15 jornadas», factores «es secundaria real… dentro de su
+zona (sin merma)… Emilio Marin (nivel 2) marca el ritmo». Flujo
+asignar→pausar→reanudar re-verificado tras el cambio. `smoke-tacpro`
+PASS · `smoke-position-training` PASS · `npm test` 18/18 ·
+`git diff --check` limpio. Sin commit ni push.
+
+## Desarrollo posicional: cambio de destino + fotos (misma sesión, tarde)
+
+Dos arreglos sobre `modal-training`:
+
+1. **Bug real: con trabajo activo no se podía cambiar el destino.** La
+   preselección pisaba `trainingTarget` con `status.target` en CADA
+   render — pinchar otra demarcación (campo o desplegable) repintaba y
+   volvía al destino del trabajo. Ahora solo se auto-elige si la
+   selección actual no es válida (al cambiar de jugador); con trabajo
+   activo se preselecciona su destino una vez y el míster puede mirar
+   otro libremente.
+2. **Cambio de destino en mitad de un trabajo.** `switchJob` = trabajo
+   activo/pausado hacia otro destino. El botón dice «Empezar
+   entrenamiento» (el setter del motor ya reemplaza el registro con
+   pts:0), aviso `.is-warn` naranja: «empezar este trabajo abandona el
+   de X — se perderá el N% acumulado», y el feedback confirma lo
+   perdido. Mismo destino sigue siendo Pausar/Continuar; completado,
+   «Ya es su posición principal».
+3. **Fotos en la plantilla.** Helper `makeFace(who, cls)` compartido
+   (foto real vía `makeAvatar`, iniciales si no la hay): `.training-face`
+   en el hero y `.training-row-face` (26×32, ocupa las dos filas de la
+   celda) en cada fila de la lista.
+
+Verificado en vivo: Fernando Sanz con trabajo CDM activo → clic en RB
+del campo → select=RB, aviso naranja «se perderá el 0% acumulado»,
+botón «Empezar entrenamiento» → nuevo trabajo RB 0% y feedback con lo
+perdido; 18 filas con cara (7 con foto real, resto iniciales).
+`smoke-tacpro` PASS · `smoke-position-training` PASS · `npm test` 18/18
+· `git diff --check` limpio. Captura:
+`artifacts/visual/tacpro-entrenamiento-switch.png`. Sin commit ni push.
+
+## Desarrollo posicional: cancelar + roles + camisetas (misma sesión, noche)
+
+Tres mejoras más sobre `modal-training` y la tabla de Tácticas:
+
+1. **Cancelar trabajo.** Nuevo `L.stopPositionTraining(id)` (borra el
+   registro; rechaza 'sin-trabajo'/'completado' — un trabajo terminado
+   ya fijó la principal), exportado y puente `pro.stopPositionTraining`.
+   Botón «Cancelar trabajo» junto a Pausar/Continuar cuando el destino
+   elegido es el del trabajo activo (`sameJob`): doble clic — el primero
+   arma la confirmación («¿Seguro? Se perderá el N% — pulsa otra vez»),
+   el segundo ejecuta y el feedback confirma lo perdido. El aviso de
+   cambio de destino distingue 0% («todavía estaba al 0%»).
+
+2. **Modelo de roles honesto.** `p.pf` = histórico (nunca se toca);
+   al completar un trabajo fino, el principal anterior pasa a `pf2`
+   (secundaria registrada real) y el destino sale de pf2. Puente añade
+   `historicalFine` y pf2 sube a 4 entradas. Ficha: chips — principal
+   en naranja («· principal e histórico» si coincide), histórico en
+   gris punteado cuando difiere, secundarias en azul. Filas de la
+   plantilla: `· +N` cuando tiene más demarcaciones registradas.
+   Verificado en vivo (17 jornadas): CB→CDM completa → pf2 [CDM] pasa a
+   [CB], pf sigue CB, principal CDM.
+
+3. **Camiseta con dorsal** (`shirtNum`, ~3309): SVG de camiseta con el
+   número dentro, solo en `modal-training` (filas de la plantilla y
+   hero junto a la foto). La tabla de Tácticas se REVIRTIÓ a número
+   plano a petición del usuario («en tácticas déjalo como estaba»).
+   Los pines del campo se quedan como marcadores circulares (no son
+   dorsales, son posiciones).
+
+Verificado: cancelar arma→confirma→borra (status null, feedback con %),
+29 camisetas renderizadas, chips correctos. `smoke-tacpro` PASS ·
+`smoke-position-training` PASS · `npm test` 18/18 · `git diff --check`
+limpio. Captura: `artifacts/visual/tacpro-entrenamiento-roles.png`.
+Sin commit ni push.
+
+4. **Canonización de nacionalidades** (sesión: «fede valverde no tiene
+   bandera»). Los SeasonPacks traen `nationality` en formatos salvajes
+   (906 valores distintos): trigramas FIFA (`JAP`, `PRY`), nombres en
+   EN/ES/FR/NL/TR (`Uruguay`, `Drapeau du Mexique`, `Vlag van Estland`,
+   `Çekya`), prefijos «bandera de», emoji y sufijos de era de bandera
+   (`HND 1949-2022`). Ampliado `ALI_NAT_MAP` (app.js ~1317) con todas
+   las variantes observadas de países con bandera dibujada y `natCanon`
+   (~1374) ahora quita el prefijo de idioma, el sufijo de años y
+   resuelve compuestos por primera parte reconocida («Chile Argentina»
+   → CHI). OJO: `natCanon` alimenta también el cómputo de extranjeros
+   (`ALI_EU`/EXT ~1690) — un «LTU» sin mapear contaba como no-UE.
+   Resultado de la auditoría (sonda temporal, borrada): de 906 valores
+   solo quedan sin bandera ~406, todos países SIN arte dibujado en
+   `flag-icons.js` (~90 banderas; SCO/WAL/NIR/KEN canonizan pero no
+   tienen dibujo — el recuadro neutro punteado es la salida honesta).
+   Verificado en vivo Real Madrid 2024/25: Valverde («Uruguay»→URU)
+   con bandera en tabla y hero; 0 filas rotas. `smoke-tacpro` PASS ·
+   `smoke-position-training` PASS · `npm test` 18/18 · diff limpio.
+   Captura: `artifacts/visual/tacpro-valverde-flag.png`. Sin commit.
+   Posible continuación: dibujar más banderas (SCO/WAL/NIR son las de
+   mayor tracción: jugadores británicos abundan).
+
+5. **Retirada de «Demarcación a ocupar» del panel de jugador**
+   (petición directa: «yo quitaba esa opción de ahí, ya la tenemos en
+   entrenar posición»). Eliminada la tarjeta `.occupation-select-card`
+   de Tácticas (markup + `renderOccupationMap` + listeners + CSS) — el
+   ajuste de demarcación en el plan se hace desde la pantalla
+   DESARROLLO POSICIONAL o el ajuste rápido del asesor. De propina se
+   arregló el bug que la motivaba: el `<label>` envolvente reenviaba
+   los clics cercanos al `<select>` (también en «Rol táctico», ahora
+   `.role-head`, y en el label del editor del asesor, ahora
+   `.editor-label`). El ajuste rápido del asesor (solo findings de
+   temas avanzados) conserva el editor y ahora ofrece también
+   «Portero (GK)» — `positionMapSvg` admite `options.spots` extra
+   (GK_SPOT [8,50]); `POSITION_TRAINING_LABEL.GK = 'Portero'` solo
+   etiqueta, no es destino entrenable (no está en POSITION_FINE).
+   Smoke actualizado: fuera aserciones del selector del panel, nuevo
+   `panelSelectorRemoved`, label del rol por `.role-head span`.
+   `smoke-tacpro` PASS · `smoke-position-training` PASS ·
+   `npm test` 18/18 · diff limpio. Sin commit.
+
+## Sesión 2026-12-19 (línea empleados, tarde): REJILLA RE-GEOMETRIZADA a la referencia PCF
+- Cambio visual de `.empcard` (app.js ~3423-3490 + styles.css ~5790-5890):
+  la tarjeta pasa a FRANJA HORIZONTAL plana (min-height 126px, display:flex):
+  retrato circular (64px) sobresale por el borde IZQUIERDO a media altura
+  (left:-24px + translateY(-50%); la rejilla gana padding-left 40px y
+  column-gap 44px para acogerlo), pestaña de rol inclinada sigue arriba,
+  y el cuerpo se parte en dos zonas — `.empcard__id` (57%): nombre+estrellas,
+  especialidad, sueldo+fuerzas, acciones en tabs inclinados (clip-path
+  paralelogramo en `.empg-btn`, sin border-radius) — y `.empcard__side`
+  (43%): aprendizajes/chips/investigación/alertas centrados, oscuro vacío
+  si no hay datos (como la zona vacía de la referencia). Vacante: misma
+  geometría, side vacío.
+- Cuidados: `.empcard` lleva display:flex para que `.empcard__body` (flex:1)
+  estire y la tarjeta crezca con el contenido (si no, los botones desbordan
+  el borde inferior). `empcard__fuerzas` son spans `.empcard__fz` nowrap por
+  atributo (el wrap nunca parte «Nombre 45»).
+- `smoke-empleados-grid` TODO VERDE tras el cambio. OJO si se toca la
+  geometría: el smoke solo consulta clases, la semejanza la juzga el usuario.
+- EXTENDIDO misma tarde: cabecera de la referencia CLONADA entera —
+  `.empg-top` (banda: trofeo `L.COMPS.liga.trophy` + «Primera división» /
+  `D.leagueName` / `fxLabel(fixture)` a la izquierda; próximo partido
+  `L.fixtureAt(s.ev)` con escudos `G.crest` + `coachOf` (nombre del mánager
+  en tu club, entrenador/Ordenador en el rival) y «VS» dorado en el centro;
+  mini-calendario del mes del `event.date` con el día marcado en oro a la
+  derecha) + insignia `.empg-mgr` con `D.userManager`. `.scr__head` se
+  oculta solo en esta pantalla (`:has(.empg)`), como ya hacía `.scr__foot`.
+
+## Sesión 2026-12-21: EMPLEADOS — fusión «cabecera del juego + listado pro»
+- Petición directa con archivo de referencia:
+  `Downloads/empleados_fusi_n_cabecera_del_juego_listado_pro.html` — la
+  pantalla se rehace con esa fusión: cabecera metálica del JUEGO + listado
+  pro de 3 columnas. Conserva TODO el dato dinámico y los contratos de los
+  smokes (clases `.empcard__*`, `data-role`, acciones `empleado`/`renew-staff`/
+  `fire-staff`, vacante `[data-open="contratar"]`).
+- Marcado nuevo en `empleados()` (app.js ~3393-3560):
+  · `.empg-bar` — cabecera del juego: mismo esqueleto del escritorio
+    (`.team`/`.crest-bay`/`.team__name`/`.chip`/`.team__manager`/
+    `.fixture`/`.datebar`/`.capsules`/`.capsule`) con los datos del evento en
+    vista (`s.view`): equipos, `dateHtml`, `compName`, semana; los capsules
+    son botones `data-open` (clasificacion/competicion y calendario).
+    Sin ids para no duplicar los del desk. La cabecera genérica `.scr__head`
+    sigue oculta solo aquí (`:has(.empg)`).
+  · `.empg-strip` — franja del mánager: avatar (svg persona), tab con
+    `D.userManager`, KPIs reales: Contratados ocupados/total, Masa salarial
+    (`empCost`), Alertas (puestos con alerta: último año, jubilación, no
+    renovará). Claves i18n nuevas: «Contratados» y «Alertas» (7 idiomas).
+    Sinergias NO se pinta: la mecánica no existe (honestidad F7).
+  · `.empcard` = grid `62px 1fr`: `.empcard__avatar` circular (62px, borde
+    th4) + `.empcard__body` (margin-left -18px, padding-left 24px) con
+    `.empcard__tab` (banda-rótulo th4→th9, clip-path) y `.empcard__box`
+    (caja oscura, radius 0 10px 10px 10px) con: `.empcard__head` (name +
+    branch | stars + wage), `.empcard__learn` (count + chips),
+    `.empcard__fuerzas`, `.empcard__research` (data-node/restext/resbar),
+    `.empcard__alerts`, `.empcard__actions` (3 botones biselados `.empg-btn`)
+    y `.empcf` (confirmación armada de renovar). Vacante: `empcard--vacant`
+    con `border-style:dashed` (width 0, el visible va en `.empcard__box`) y
+    `opacity:.72` — los dos leídos por el smoke en el artículo.
+  · `.empg-bottom` — título+meta (coste anual · N cerca de jubilarse) a la
+    izquierda, CONTRATAR (dorado `--gold/--gold-d`) y VOLVER a la derecha.
+- CSS en el bloque `EMPLEADOS · pantalla-rejilla` (styles.css ~5781-5980):
+  todo con `--th*/--tb*`/`--gold` (0 hex sueltos, sin fuentes duras — lo
+  verifica el smoke §8). `.scr:has(.empg) .scr__body{padding:0;overflow:hidden}`:
+  la cabecera va a sangre y la rejilla rueda dentro de `.empg__grid` (3
+  columnas, max-width 1260, 2 columnas a <=1180px).
+- `refresh()` conserva también el scrollTop de `.empg__grid` (antes solo el
+  de `#scr-body`, que ahora queda a 0).
+- Verificación: `smoke-empleados-grid` TODO VERDE · `smoke-i18n-staff` VERDE
+  (it/fr/de sin fallback, overflowX 0) · `smoke-staff-f3` OK ·
+  `smoke-staff-f3b` OK · `smoke-staff` OK · `smoke-staff-tree` OK.
+- Pendiente/nota: `tools/visual/export-empleados.mjs` (exportador del demo)
+  asume el marcado anterior en algunos parches (`.empcard__wage b` sigue
+  existiendo; `.empcard__id`/`.empcard__side` ya no). Regenerar el demo si
+  se necesita.
+
+### 2026-12-22 — Empleados clonado de `empleados_fusi_n_cabecera_del_juego_listado_pro.html`
+
+Rediseño definitivo de la pantalla sobre la referencia HTML del usuario
+(cabecera metálica del juego + listado de puestos), manteniendo datos
+dinámicos, fuentes y paleta del tema. Cambios en `empleados()` (app.js
+~3400-3615) y en el bloque CSS `EMPLEADOS · pantalla-rejilla`
+(styles.css ~5792-6010):
+
+- **Ficha ocupada**: insignia circular (62px) con el retrato real →
+  pestaña clara (`--th4 → --th9`) con **icono del puesto** (SVG por familia
+  en `empRoleIcon`, tonos de `--gold-d`/`--th3..th9`) + nombre del puesto →
+  caja oscura compacta: nombre (blanco `--tb8`), `rama · Sin estudio activo`
+  (o `⏳ X/Y sem`), estrellas en píldora dorada + sueldo en oro, contador de
+  aprendizajes + 1 chip, **bloque de progreso** (`empcard__research` con
+  nodo/semana/%/barra si hay investigación; `empcard__prog` «Progreso de
+  estudio» con % del conocimiento sobre el árbol si no), alertas y 3
+  botones biselados (FICHA azul · RENOVAR · DESPEDIR). `.empcard__fuerzas`
+  se retiró del marcado y del CSS (no lo lee ningún smoke).
+- **Vacante**: insignia circular con la **sigla del rol** (`empRoleAbbr`:
+  «SEC», «2.º», «ENT»…), pestaña atenuada, y caja con el texto honesto
+  (`empcard__vacantxt`, elipsis) + `＋ CONTRATAR` en oro a la derecha
+  (`empcard__hire`, data-open="contratar").
+- **Franja del mánager**: KPIs con dos puntos («Contratados: 9 / 25»),
+  píldora «Alertas (N)» siempre dorada y aviso «Pulsa CONTRATAR o haz clic
+  en un puesto para fichar.». Sinergias sigue sin pintarse (F7).
+- **Pie**: `EMPLEADOS` + subtítulo dorado «Grafo de Conocimientos · N
+  puestos en el club · coste anual X · N cerca de jubilarse»; botones
+  `＋ CONTRATAR` y `VOLVER →`; fondo degradado para tapar la fila cortada
+  por el scroll.
+- Claves i18n nuevas (7 idiomas, i18n.js ~1407-1412): «Sin estudio activo»,
+  «Progreso de estudio», «⏳ {x}/{y} sem», «Grafo de Conocimientos»,
+  «{n} puestos en el club», «Pulsa CONTRATAR o haz clic en un puesto para
+  fichar.».
+- Verificación (2026-12-22): `npm test` 170/170 · `smoke-empleados-grid`
+  TODO VERDE · `smoke-i18n-staff` VERDE · `smoke-staff` OK ·
+  `smoke-staff-f3` OK · `smoke-staff-f3b` OK · `smoke-staff-tree` OK.
+  Capturas: `artifacts/visual/empleados-grid-1920.png` y `-1440.png`.
+  Demo regenerado: `C:\Users\jquin\Downloads\empleados-demo.html`.
+
+#### 2026-12-22 (II) — el resto del cromo también clonado de la maqueta
+
+- **Cabecera** (`empg-bar` en `empleados()`): local con «Mánager: {user}» +
+  temporada (`D.season`); rival con «Ordenador / Próx.»; fecha + «· Jornada
+  N» (número en rojo heredado de `.datebar__text b`, reducido con
+  `.empg-jorn`); cápsulas = competición (abre clasificación/competición) y
+  **caja del club** (`mMoney(s.money)`, abre `data-open="caja"`).
+- **Franja**: avatar con iniciales del mánager (`CEZ`), KPI «Sinergias: 0»
+  en oro con tooltip honesto existente (la mecánica no existe, F7),
+  «Masa salarial» en oro y «Contratados» en acento claro.
+- **Pie**: subtítulo «Grafo de Conocimientos · Sinergias · {n} puestos en
+  mercado · coste anual X · N cerca de jubilarse» (las dos últimas siguen
+  visibles para el smoke i18n). Clave i18n `{n} puestos en mercado` (sustituye
+  a `{n} puestos en el club`); claves nuevas `Ordenador` y `Próx.` (7 idiomas).
+- **Fondo**: `body:has(.empg) .backdrop` pinta el mismo degradado azul del
+  `.stage` y `body:has(.empg) .stage{box-shadow:none}` → pantalla a sangre
+  como la maqueta (sin estadio en los bordes); al cerrar vuelve el estadio.
+- Verificación: `smoke-empleados-grid` TODO VERDE · `smoke-i18n-staff` VERDE.
+  Demo regenerado en Descargas.
+
+#### 2026-12-22 (III) — los modales de Empleados clonados de la maqueta
+
+- **Ficha/Árbol** (`empleado()`): marco `.modal:has(.emp)` oscuro 1040×640 con
+  cabecera de título dorado «FICHA Y ÁRBOL TECH — {puesto}», barra de pestañas
+  numeradas con icono (`EMP_TAB_ICONS`), selector `EMPLEADO:` con píldoras de
+  los contratados (`data-open="empleado"`), barra raíz (avatar, nombre, rol,
+  meta, estrellas, PRESUPUESTO con la caja), Resumen en dos paneles
+  («Perfil y cobertura» / «Sinergias y descubrimientos») + «Capacidades» con
+  las barras, y Árboles en **tres columnas de rama** (`empTreeLayout`
+  reescrito: NW 292, NH 76, columna por rama, tarjetas con estado, coste,
+  título y descripción; aristas verticales dentro de columna y curvas entre
+  columnas; mismos `.emptree__*` y contadores).
+- **Bolsa/Contratar** (`contratar()`): modal de tres columnas de la maqueta —
+  lista de puestos a la izquierda (`empg-hire__dept`), candidatos al centro
+  con la conmutación Tarjetas|Comparación, y panel derecho con la ficha del
+  seleccionado (`emp-hire-sel`, `emp-hire-side` «Confirmar contratación» que
+  dispara el FICHAR armado de siempre). El comparador (`modal--comp:has(.empcmp)`)
+  recibe la misma piel oscura.
+- **Confirmación** (`.appcf`): caja oscura con borde y título dorados, botones
+  VOLVER neutro y confirmar en oro.
+- Claves i18n nuevas (7 idiomas): «Ficha y árbol tech», «Perfil y cobertura»,
+  «Puesto», «Rama principal», «Estado actual», «Estudiando», «Sinergias
+  activas», «Sinergias y descubrimientos», «Aprendizajes», «Capacidades»,
+  «Contratar empleado», «Confirmar contratación», «Fichaje».
+- Verificación: `npm test` 170/170 · `smoke-empleados-grid` TODO VERDE ·
+  `smoke-i18n-staff` VERDE · `smoke-staff` OK · `smoke-staff-f3` OK ·
+  `smoke-staff-f3b` OK · `smoke-staff-tree` OK. Demo regenerado.
+
+#### 2026-12-22 (IV) — legibilidad de Empleados
+
+Subida general de tipografía (bloque final de `styles.css`, «EMPLEADOS ·
+LEGIBILIDAD»): rejilla (pestaña 14px, nombre 17px, rama 12px, sueldo 14px,
+progreso 12px, botones 12px, vacante 12.5px), ficha (título 16px, pestañas
+13px, líneas de panel 13.5px, barras 12px), árbol (estado 10.5px, nombre
+13.5px, descripción 11.5px, detalle 13.5px, chips 12.5px), bolsa (dept 12px,
+candidato 14.5px, panel 13px, confirmar 14px), comparador y confirmación
+(13-13.5px). El árbol sube a NH=90 (tarjetas más altas) y el modal de ficha
+a 680px de alto; la rama de la tarjeta ya no repite «Sin estudio activo»
+(el bloque de progreso lo dice) para no truncar. Verificado: `npm test`
+170/170 · `smoke-empleados-grid` TODO VERDE · `smoke-i18n-staff` VERDE.
+
+#### 2026-12-22 (V) — coherencia estética con el resto del juego
+
+- **Fondo del estadio**: se retira la pantalla a sangre (`body:has(.empg) .backdrop`
+  y `.stage{box-shadow:none}`) y `.scr:has(.empg){background:none}` — la
+  pantalla de Empleados deja ver el escenario del juego (degradado azul y,
+  con «Mostrar fondo», la foto del estadio) igual que el escritorio. Un velo
+  suave en franja y rejilla mantiene la lectura.
+- **Marco de los modales** (ficha, bolsa, comparador): vuelve el cromo nativo
+  — cabecera metálica `var(--metal)` con etiqueta dorada (`EMPLEADO` /
+  `CONTRATAR`), título Rajdhani con `--outline`, cierre rojo, panel azul
+  `--tb46/47/48` con borde y halo del tema, pie `--tb49` y botón nativo.
+  El contenido de la maqueta (pestañas, paneles, árbol en columnas, bolsa en
+  tres columnas) se conserva.
+- **Confirmación `.appcf`**: panel azul del juego, título dorado y acciones
+  nativas (Volver azul, confirmar en el rojo de peligro del juego).
+- Verificación: `smoke-empleados-grid` TODO VERDE · `smoke-i18n-staff` VERDE.

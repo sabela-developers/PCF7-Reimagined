@@ -16,6 +16,8 @@
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
+import { cargarLiga } from './lib-saveflow.mjs';
+import { shadowEval } from './lib-shadow.mjs';
 
 const executablePath = [
   process.env.CHROME_PATH,
@@ -36,6 +38,10 @@ const fails = [];
 page.on('pageerror', (err) => errors.push('PAGEERROR: ' + err.message));
 page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text().slice(0, 180)); });
 const check = (cond, msg) => { if (!cond) fails.push(msg); };
+/* Las pantallas de la familia viven en el shadow DOM del host
+   [data-alipro] desde la unificación — evalScr consulta ese árbol con
+   reserva al documento real (ver lib-shadow.mjs). */
+const evalScr = shadowEval(page);
 
 /* La familia de pantallas de plantilla (cambio de navegación de la
    línea paralela, 5517482) entra solo por Alineación: en el escritorio
@@ -70,7 +76,7 @@ await page.waitForTimeout(7000);
 await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
 await page.waitForTimeout(1200);
 
-const boot = await page.evaluate(() => ({
+const boot = await evalScr(() => ({
   booted: PCF.packboot.booted(), season: PCF.DATA.season,
   squad: PCF.league.state.squad.length,
   menuRow: !!document.querySelector('[data-open="alineacion"]'),
@@ -82,25 +88,32 @@ check(boot.booted, 'packboot no arrancó');
 check(boot.menuRow, 'no existe la fila de menú de Alineación (entrada de la familia de plantilla)');
 check(boot.insurance, 'state.insurance no existe en el arranque');
 
-/* --- abrir LESIONADOS: pantalla propia dentro del stage, plantilla sana --- */
+/* --- abrir LESIONADOS: pantalla propia dentro del stage, plantilla sana.
+       La pantalla vive en el shadow DOM de alipro desde la unificación:
+       el parte médico es .clinic--injuries con tarjetas .inj-card y KPIs
+       .clinic__kpi (bajas/semanas/disponibles/revisiones). La gestión de
+       pólizas ya no está aquí: vive en la pestaña Seguros (.ins-card con
+       niveles ‹/›). */
 await abrirFamilia();
-const frame = await page.evaluate(() => {
+const frame = await evalScr(() => {
   const scr = document.querySelector('#screen');
-  const les = document.querySelector('.les');
+  const clinica = document.querySelector('.clinic--injuries');
+  /* closest() no cruza la frontera del shadow: la pertenencia a
+     #screen/#stage se mide sobre el host, no sobre el contenido. */
+  const host = document.querySelector('[data-alipro]');
   return {
     screenVisible: scr && !scr.hidden,
     modalHidden: document.querySelector('#modal').hidden,
-    les: !!les, dentro: les ? !!les.closest('#screen') : false,
-    stage: les ? !!les.closest('#stage') : false,
+    les: !!clinica, dentro: !!(host && host.closest('#screen')),
+    stage: !!(host && host.closest('#stage')),
     title: (document.querySelector('#scr-title') || {}).textContent || '',
-    seps: document.querySelectorAll('.les__table .ent__sep').length,
-    sepTxt: [...document.querySelectorAll('.les__table .ent__sep')].map((r) => r.textContent.trim()),
-    filas: document.querySelectorAll('.les__table tbody td.les__inscell').length,
-    chips: [...document.querySelectorAll('.les__chip')].map((c) => c.textContent.trim()),
-    coach: (document.querySelector('.ent__coachname') || {}).textContent || '',
-    effs: [...document.querySelectorAll('.ent__coacheff')].map((e) => e.textContent.trim()),
-    lvlOn: document.querySelectorAll('.ent__coach .level i.on').length,
-    sanos: document.querySelectorAll('.les__table .status--ok').length,
+    kpis: [...document.querySelectorAll('.clinic--injuries .clinic__kpi')]
+      .map((k) => k.textContent.trim().replace(/\s+/g, ' ')),
+    empty: (document.querySelector('.clinic__empty') || { textContent: '' }).textContent.trim(),
+    coach: (document.querySelector('.clinic__subtitle') || {}).textContent || '',
+    total: (document.querySelector('.clinic__total strong') || {}).textContent || '',
+    injCards: document.querySelectorAll('.inj-card').length,
+    protocol: !!document.querySelector('.clinic__protocol'),
     squad: PCF.league.state.squad.length,
   };
 });
@@ -109,19 +122,19 @@ console.log(JSON.stringify(frame, null, 1));
 check(frame.screenVisible && frame.modalHidden, 'la pantalla no abrió como pantalla propia');
 check(frame.les && frame.dentro && frame.stage, 'la pantalla no vive dentro de #screen/#stage');
 check(/Lesionados/.test(frame.title), `título inesperado: ${frame.title}`);
-check(frame.seps === 4, `líneas de la tabla ${frame.seps} != 4 (POR/DEF/MED/DEL)`);
-check(/Porteros/i.test(frame.sepTxt[0] || ''), 'la primera línea no es PORTEROS');
-check(frame.filas === frame.squad, `filas ${frame.filas} != plantilla ${frame.squad}`);
-check(frame.sanos === frame.squad, `sanos ${frame.sanos} != plantilla ${frame.squad}`);
-check(frame.chips.some((c) => /Plantilla sana/.test(c)), `no se ve la chip de plantilla sana (${frame.chips})`);
-check(/Villalón/.test(frame.coach) || frame.coach.length > 2, 'no se ve el médico');
-check(frame.effs.some((e) => /12%/.test(e)), `riesgo del médico inesperado: ${frame.effs}`);
-check(frame.effs.some((e) => /50%/.test(e)), `recuperación del médico inesperada: ${frame.effs}`);
-check(frame.lvlOn === 5, `nivel del médico ${frame.lvlOn} != 5`);
+check(frame.injCards === 0, `tarjetas de lesión con plantilla sana: ${frame.injCards}`);
+check(/Plantilla al completo/.test(frame.empty), `no se ve el estado de plantilla sana (${frame.empty})`);
+check(frame.kpis.length === 4, `KPIs de la enfermería ${frame.kpis.length} != 4 (${frame.kpis})`);
+check(/Bajas activas\s*0/.test(frame.kpis[0] || ''), `KPI de bajas no arranca en 0 (${frame.kpis[0]})`);
+check(/Disponibles/.test(frame.kpis[2] || '') && new RegExp(String(frame.squad)).test(frame.kpis[2] || ''),
+  `KPI de disponibles no marca la plantilla (${frame.kpis[2]} vs ${frame.squad})`);
+check(/Villalón/.test(frame.coach) || /·.*·/.test(frame.coach), `no se ve el médico con su cargo (${frame.coach})`);
+check(/0,0 M €/.test(frame.total), `el coste semanal no arranca en 0 (${frame.total})`);
+check(frame.protocol, 'no se ve el protocolo de la enfermería');
 await page.screenshot({ path: `${outDir}/lesionados-inicial.png` });
 
 /* --- contratación de seguro POR LA INTERFAZ: clic en la fila de un sano --- */
-const asegurable = await page.evaluate(() => {
+const asegurable = await evalScr(() => {
   const s = PCF.league.state;
   const xi = new Set(s.xi);
   /* dos sanos: una estrella asegurada (luego se lesionará — orden real) y
@@ -130,40 +143,55 @@ const asegurable = await page.evaluate(() => {
   const corriente = s.squad.filter((p) => p.pos === 'DEF' && !xi.has(p.id))[0] || s.squad.find((p) => p.pos === 'DEF');
   const victima = s.squad.filter((p) => p.pos === 'MED').sort((a, b) => b.med - a.med)[0];
   return {
-    estrella: { id: estrella.id, name: estrella.short, med: estrella.med },
-    corriente: { id: corriente.id, name: corriente.short, med: corriente.med },
-    victima: { id: victima.id, name: victima.short, med: victima.med },
+    estrella: { id: estrella.id, name: estrella.short, med: estrella.med, pageId: s.squad.indexOf(estrella) + 1 },
+    corriente: { id: corriente.id, name: corriente.short, med: corriente.med, pageId: s.squad.indexOf(corriente) + 1 },
+    victima: { id: victima.id, name: victima.short, med: victima.med, pageId: s.squad.indexOf(victima) + 1 },
   };
 });
 console.log('=== JUGADORES DE PRUEBA ===');
 console.log(JSON.stringify(asegurable, null, 1));
 
-await page.locator(`button[data-action="ins-toggle"][data-arg="${asegurable.estrella.id}"]`).first().click();
-await page.waitForTimeout(700);
-await page.locator(`button[data-action="ins-toggle"][data-arg="${asegurable.corriente.id}"]`).first().click();
-await page.waitForTimeout(700);
-const trasContratar = await page.evaluate((ids) => {
+/* La contratación vive ahora en la pestaña Seguros: tarjetas .ins-card con
+   botones ‹/› por nivel (0→Básica→Alta→Total); cada clic resiembra, así
+   que hay que esperar al render entre pulsaciones. El flujo histórico del
+   viejo toggle es el nivel 3 (Total: 100% tratamiento + ficha). */
+await page.locator('[data-open="seguros"]').first().click();
+await page.waitForTimeout(1200);
+const subirPoliza = async (pageId, veces) => {
+  for (let i = 0; i < veces; i++) {
+    await page.locator(`button[data-act="ins-next"][data-v="${pageId}"]`).click();
+    await page.waitForTimeout(450);
+  }
+};
+await subirPoliza(asegurable.estrella.pageId, 3);
+await subirPoliza(asegurable.corriente.pageId, 3);
+const trasContratar = await evalScr((ids) => {
   const s = PCF.league.state;
+  const cubiertas = [...document.querySelectorAll('.ins-card.is-covered')];
   return {
-    insEstrella: !!s.insurance[ids[0]], insCorriente: !!s.insurance[ids[1]],
-    filasOro: document.querySelectorAll('.les__row--ins').length,
-    chipOn: document.querySelectorAll('.les__ins--on').length,
-    chips: [...document.querySelectorAll('.les__chip')].map((c) => c.textContent.trim()),
+    tierEstrella: PCF.league.insuranceTier(ids[0]), tierCorriente: PCF.league.insuranceTier(ids[1]),
+    cubiertas: cubiertas.length,
+    niveles: cubiertas.map((c) => (c.querySelector('.ins-card__level') || {}).textContent || ''),
+    coberturas: cubiertas.map((c) => (c.querySelector('.ins-card__plan b') || {}).textContent || ''),
     primaEstrella: PCF.league.insurePremium(PCF.league.player(ids[0])),
     primaCorriente: PCF.league.insurePremium(PCF.league.player(ids[1])),
+    primaTotal: (document.querySelector('.clinic__total strong') || {}).textContent || '',
+    kpiPolizas: (document.querySelectorAll('.clinic__kpi b')[0] || {}).textContent || '',
   };
 }, [asegurable.estrella.id, asegurable.corriente.id]);
 console.log('=== TRAS CONTRATAR DOS PÓLIZAS POR LA INTERFAZ ===');
 console.log(JSON.stringify(trasContratar, null, 1));
-check(trasContratar.insEstrella && trasContratar.insCorriente, 'las pólizas no se contrataron por la interfaz');
-check(trasContratar.filasOro === 2, `filas aseguradas en oro ${trasContratar.filasOro} != 2`);
-check(trasContratar.chipOn === 2, `botones de póliza activa ${trasContratar.chipOn} != 2`);
-check(trasContratar.chips.some((c) => /Asegurados/.test(c) && /2/.test(c)), `la chip de asegurados no marca 2 (${trasContratar.chips})`);
+check(trasContratar.tierEstrella === 3 && trasContratar.tierCorriente === 3,
+  `las pólizas no llegaron a nivel Total por la interfaz (${trasContratar.tierEstrella}/${trasContratar.tierCorriente})`);
+check(trasContratar.cubiertas === 2, `tarjetas aseguradas pintadas ${trasContratar.cubiertas} != 2`);
+check(trasContratar.niveles.every((n) => /Total/.test(n)), `nivel de póliza inesperado (${trasContratar.niveles})`);
+check(trasContratar.coberturas.every((c) => /tratamiento \+ ficha/.test(c)), `cobertura inesperada (${trasContratar.coberturas})`);
+check(/2\//.test(trasContratar.kpiPolizas), `el KPI de pólizas no marca 2 (${trasContratar.kpiPolizas})`);
 
 /* --- sembrar las lesiones (prueba estructural permitida): la estrella
        asegurada se lesiona DESPUÉS de contratar (orden de la vida real) y
        la víctima sin asegurar cae con una rotura de ligamentos larga --- */
-await page.evaluate((ids) => {
+await evalScr((ids) => {
   const s = PCF.league.state;
   const p1 = s.squad.find((p) => p.id === ids[0]);
   p1.injured = 5; p1.injury = { type: 'menisco', total: 5 };   // asegurado: coste 3/sem cubierto
@@ -174,39 +202,60 @@ await page.evaluate((ids) => {
 await page.keyboard.press('Escape');
 await page.waitForTimeout(700);
 await abrirFamilia();
-const conBajas = await page.evaluate((ids) => {
-  const celdaLesionado = document.querySelector(`[data-action="ins-toggle"][data-arg="${ids[1]}"]`);
+const conBajas = await evalScr((ids) => {
   return {
-    injRows: document.querySelectorAll('.les__row--inj').length,
-    tipos: [...document.querySelectorAll('.les__inj')].map((x) => x.textContent.trim()),
-    semanas: [...document.querySelectorAll('.les__weeks')].map((x) => x.textContent.trim()),
-    costes: [...document.querySelectorAll('.les__row--inj .les__cost')].map((x) => x.textContent.trim()),
-    chips: [...document.querySelectorAll('.les__chip')].map((c) => c.textContent.trim()),
-    lesionadoSinBoton: !celdaLesionado,
+    injCards: document.querySelectorAll('.inj-card').length,
+    sevs: [...document.querySelectorAll('.inj-card__severity')].map((x) => x.textContent.trim()),
+    tipos: [...document.querySelectorAll('.inj-card__diagnosis')].map((x) => x.textContent.trim()),
+    semanas: [...document.querySelectorAll('.inj-card__recovery-head b')].map((x) => x.textContent.trim()),
+    costes: [...document.querySelectorAll('.inj-card__facts > span:first-child b')].map((x) => x.textContent.trim()),
+    coberturas: [...document.querySelectorAll('.inj-card__facts > span:last-child b')].map((x) => x.textContent.trim()),
+    kpis: [...document.querySelectorAll('.clinic--injuries .clinic__kpi')].map((k) => k.textContent.trim().replace(/\s+/g, ' ')),
+    total: (document.querySelector('.clinic__total strong') || {}).textContent || '',
     infoV: PCF.league.injuryInfo(PCF.league.player(ids[1])),
     infoE: PCF.league.injuryInfo(PCF.league.player(ids[0])),
   };
 }, [asegurable.estrella.id, asegurable.victima.id]);
 console.log('=== PANTALLA CON BAJAS ===');
 console.log(JSON.stringify(conBajas, null, 1));
-check(conBajas.injRows === 2, `filas lesionadas ${conBajas.injRows} != 2`);
+check(conBajas.injCards === 2, `tarjetas lesionadas ${conBajas.injCards} != 2`);
 check(conBajas.tipos.some((t) => /menisco/i.test(t)), `no se ve la lesión de menisco (${conBajas.tipos})`);
 check(conBajas.tipos.some((t) => /ligamentos/i.test(t)), `no se ve la rotura de ligamentos (${conBajas.tipos})`);
-check(conBajas.semanas.includes('5/5') && conBajas.semanas.includes('8/8'), `semanas pintadas incorrectas (${conBajas.semanas})`);
+check(conBajas.semanas.includes('5 sem. restantes') && conBajas.semanas.includes('8 sem. restantes'),
+  `semanas pintadas incorrectas (${conBajas.semanas})`);
+check(conBajas.costes.some((c) => /3,0/.test(c)) && conBajas.costes.some((c) => /4,0/.test(c)),
+  `costes por jornada incorrectos (${conBajas.costes})`);
+check(conBajas.coberturas.some((c) => /tratamiento \+ ficha/.test(c)) && conBajas.coberturas.some((c) => /Sin cobertura/.test(c)),
+  `coberturas por tarjeta incorrectas (${conBajas.coberturas})`);
+check(conBajas.sevs.every((x) => /Grave/.test(x)), `severidades inesperadas (${conBajas.sevs})`);
+check(conBajas.kpis[0] && /Bajas activas\s*2/.test(conBajas.kpis[0]), `KPI de bajas no marca 2 (${conBajas.kpis[0]})`);
 check(conBajas.infoE && conBajas.infoE.cost === 3 && conBajas.infoE.restante === 15, `coste del menisco incorrecto: ${JSON.stringify(conBajas.infoE)}`);
 check(conBajas.infoV && conBajas.infoV.cost === 4 && conBajas.infoV.restante === 32, `coste de ligamentos incorrecto: ${JSON.stringify(conBajas.infoV)}`);
-check(conBajas.lesionadoSinBoton, 'el lesionado sin asegurar ofrece botón de póliza (no debería)');
-check(conBajas.chips.some((c) => /lesionad/.test(c) && !/sana/i.test(c)), 'la chip de bajas no se actualizó');
+
+/* el lesionado sin póliza no puede contratar: en Seguros sus botones ‹/›
+   salen deshabilitados (y el modelo lo rechaza, comprobado abajo) */
+await page.locator('[data-open="seguros"]').first().click();
+await page.waitForTimeout(1100);
+const segurosBajas = await evalScr(() => ({
+  tarjetasBaja: document.querySelectorAll('.ins-card.is-injured').length,
+  botonesBloqueados: document.querySelectorAll('.ins-card.is-injured .ins-card__controls button[disabled]').length,
+}));
+console.log('=== SEGUROS CON BAJAS (bloqueo de póliza) ===');
+console.log(JSON.stringify(segurosBajas, null, 1));
+check(segurosBajas.tarjetasBaja === 2, `tarjetas en baja en Seguros ${segurosBajas.tarjetasBaja} != 2`);
+check(segurosBajas.botonesBloqueados === 4, `los controles de póliza no se bloquean en la baja (${segurosBajas.botonesBloqueados})`);
+await page.locator('[data-open="lesionados"]').first().click();
+await page.waitForTimeout(900);
 await page.screenshot({ path: `${outDir}/lesionados-con-bajas.png` });
 
 /* --- el lesionado no puede asegurarse (modelo) --- */
-const rechazo = await page.evaluate((id) => PCF.league.toggleInsurance(id), asegurable.victima.id);
+const rechazo = await evalScr((id) => PCF.league.toggleInsurance(id), asegurable.victima.id);
 check(rechazo === 'lesionado', `asegurar a un lesionado no se rechaza como tal (${rechazo})`);
 
 /* --- durante la baja no se puede convocar: sacamos a la estrella de la
        convocatoria (los lesionados sí se pueden sacar) y la readmisión debe
        rechazarse como 'lesionado' mientras dure la lesión --- */
-const convTest = await page.evaluate((id) => {
+const convTest = await evalScr((id) => {
   const L = PCF.league;
   const estaba = L.isConvocado(id);
   const salida = estaba ? L.toggleConvocado(id) : 'no-estaba';
@@ -222,7 +271,7 @@ check(!convTest.convocadoAhora, 'el lesionado no debería quedar convocado');
 /* --- JORNADA 1 POR LA INTERFAZ: economía real de la enfermería --- */
 await page.keyboard.press('Escape');
 await page.waitForTimeout(700);
-const antes = await page.evaluate(() => ({
+const antes = await evalScr(() => ({
   money: PCF.league.state.money,
   ledgerLen: PCF.league.state.ledger.length,
   xi: PCF.league.state.xi.filter(Boolean).slice(),
@@ -232,7 +281,7 @@ await page.waitForTimeout(1500);
 const quick = page.locator('button:has-text("Resultado rápido")').first();
 if (await quick.count()) await quick.click();
 await page.waitForTimeout(4500);
-const j1 = await page.evaluate((ctx) => {
+const j1 = await evalScr((ctx) => {
   const s = PCF.league.state;
   const nuevos = s.ledger.slice(0, s.ledger.length - ctx.ledgerLen);
   const suma = nuevos.reduce((acc, l) => acc + l.amount, 0);
@@ -267,7 +316,7 @@ await page.locator('[data-action="close"]').first().click().catch(() => {});
 await page.waitForTimeout(700);
 
 /* --- acelerar hasta el alta de la estrella por el camino real --- */
-const alta = await page.evaluate((ctx) => {
+const alta = await evalScr((ctx) => {
   const L = PCF.league;
   let iter = 0;
   let altaVista = false;
@@ -295,7 +344,7 @@ check(alta.newsAlta >= 1, 'no hubo noticia de alta médica');
 check(alta.lesionV > 0, 'la rotura de ligamentos debería seguir de baja');
 
 /* --- el alta devuelve a la disponibilidad: convocable otra vez --- */
-const disponible = await page.evaluate((id) => {
+const disponible = await evalScr((id) => {
   const L = PCF.league;
   const s = L.state;
   const p = s.squad.find((q) => q.id === id);
@@ -315,7 +364,7 @@ check(disponible.injured === 0, 'la estrella sigue marcada como lesionada');
 check(disponible.resultado === true, `el alta no devolvió a la convocatoria (${JSON.stringify(disponible)})`);
 
 /* --- persistencia: grabar y recargar con la víctima aún lesionada --- */
-const antesDeGrabar = await page.evaluate(() => {
+const antesDeGrabar = await evalScr(() => {
   PCF.league.save();
   const s = PCF.league.state;
   const v = s.squad.reduce((acc, p) => { if (p.injured) acc[p.id] = { injured: p.injured, injury: p.injury }; return acc; }, {});
@@ -324,7 +373,7 @@ const antesDeGrabar = await page.evaluate(() => {
 await page.reload({ waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.PCF && PCF.league && PCF.league.state, { timeout: 20000 });
 await page.waitForTimeout(1500);
-const pers = await page.evaluate(() => {
+const pers = await evalScr(() => {
   const s = PCF.league.state;
   const v = s.squad.reduce((acc, p) => { if (p.injured) acc[p.id] = { injured: p.injured, injury: p.injury }; return acc; }, {});
   return { lesiones: v, insurance: Object.keys(s.insurance || {}).sort() };
@@ -341,19 +390,28 @@ await page.locator('[data-lmod="manager"]').first().click();
 await page.waitForTimeout(900);
 const loadBtn = page.locator('[data-ps="load"]').first();
 if (await loadBtn.count()) {
-  await loadBtn.click();
-  await page.waitForTimeout(1800);
+  await cargarLiga(page);
+  await page.waitForTimeout(400);
 } else errors.push('no apareció el botón «Cargar liga» tras recargar con partida');
 await abrirFamilia();
-const trasRecarga = await page.evaluate(() => ({
-  injRows: document.querySelectorAll('.les__row--inj').length,
-  insRows: document.querySelectorAll('.les__row--ins').length,
-  tipos: [...document.querySelectorAll('.les__inj')].map((x) => x.textContent.trim()),
+const trasRecarga = await evalScr(() => ({
+  injCards: document.querySelectorAll('.inj-card').length,
+  tipos: [...document.querySelectorAll('.inj-card__diagnosis')].map((x) => x.textContent.trim()),
+  bajasKpi: (document.querySelector('.clinic--injuries .clinic__kpi b') || {}).textContent || '',
 }));
 console.log('=== PANTALLA TRAS RECARGAR ===');
 console.log(JSON.stringify(trasRecarga, null, 1));
-check(trasRecarga.injRows >= 1, 'la pantalla no pinta las bajas tras recargar');
-check(trasRecarga.insRows >= 2, 'la pantalla no pinta las pólizas tras recargar');
+check(trasRecarga.injCards >= 1, 'la pantalla no pinta las bajas tras recargar');
+check(Number(trasRecarga.bajasKpi) >= 1, `el KPI de bajas no pinta tras recargar (${trasRecarga.bajasKpi})`);
+/* las pólizas activas las pinta la pestaña Seguros, no la enfermería */
+await page.locator('[data-open="seguros"]').first().click();
+await page.waitForTimeout(1100);
+const segurosRecarga = await evalScr(() => ({
+  cubiertas: document.querySelectorAll('.ins-card.is-covered').length,
+  enBaja: document.querySelectorAll('.ins-card.is-injured').length,
+}));
+check(segurosRecarga.cubiertas >= 2, `las pólizas no se pintan tras recargar (${segurosRecarga.cubiertas})`);
+check(segurosRecarga.enBaja >= 1, `la baja no se pinta en Seguros tras recargar (${segurosRecarga.enBaja})`);
 await page.screenshot({ path: `${outDir}/lesionados-tras-jornadas.png` });
 
 console.log('\n=== RESULTADO ===');

@@ -15,6 +15,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
+import { cargarLiga } from './lib-saveflow.mjs';
 
 const executablePath = [
   process.env.CHROME_PATH,
@@ -342,8 +343,8 @@ await page.locator('[data-lmod="manager"]').first().click();
 await page.waitForTimeout(900);
 const loadBtn = page.locator('[data-ps="load"]').first();
 if (await loadBtn.count()) {
-  await loadBtn.click();
-  await page.waitForTimeout(1800);
+  await cargarLiga(page);
+  await page.waitForTimeout(400);
 } else errors.push('no apareció el botón «Cargar liga» tras recargar con partida');
 const pers = await page.evaluate(() => ({
   ratings: JSON.stringify(PCF.league.state.ratings),

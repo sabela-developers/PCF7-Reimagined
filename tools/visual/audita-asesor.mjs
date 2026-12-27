@@ -1,7 +1,7 @@
 /* Auditoría de cobertura del catálogo del asesor (T5 —
    docs/PENDIENTE-SEGUNDO-ENTRENADOR.md, spec SEGUNDO-ENTRENADOR §07.11).
    NO es un smoke de paso/fallo: es un instrumento de medición. Recorre la
-   malla nivel del asesor (0-5) × los 10 temas × 8 contextos de plantilla
+   malla nivel del asesor (0-5) × los 11 temas × 8 contextos de plantilla
    (formación 4-4-2/3-5-2 × presión baja/alta × con/sin datos de rival) en
    una carrera real La Liga 2000/01 y cuenta por celda:
 
@@ -16,7 +16,7 @@
 
    Decisiones declaradas (ver docs/TACTICA-COBERTURA.md):
    - La malla corre con el staff NEUTRO (sin especialidad ni preparador):
-     el nivel base es entonces exactamente el efectivo en los 10 temas, y
+     el nivel base es entonces exactamente el efectivo en los 11 temas, y
      la cobertura +1 de T2 queda medida por separado en su propio harness.
    - «Formación de 3/4 defensas» es el dibujo posicional real aplicado por
      la vía del usuario (PCFPRO.onApplyPredefined — el puente manager);
@@ -87,10 +87,25 @@ await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
 
 if (!await clickVisible(page.locator('[data-open="tacticas"]'))) throw new Error('no hay acceso visible a Tácticas');
 await page.waitForTimeout(700);
-await page.waitForFunction(() => !!document.querySelector('#scr-body iframe[data-tacpro]'), null, { timeout: 15000 });
+/* La pizarra vive en un Shadow DOM (trasplante): la fachada liga
+   `document` al shadowRoot — el eval es DIRECTO para capturar el
+   documento local, no (0, eval) que ejecutaría en el ámbito global. */
+await page.waitForFunction(() => {
+  const host = document.querySelector('#scr-body [data-tacpro]');
+  return !!(host && host.contentDocument && host.contentDocument.querySelector('.tac-v2') && window.PCFPRO);
+}, null, { timeout: 15000 });
 await page.waitForTimeout(900);
-const frame = page.frames().find(item => item.url().includes('tacpro.html'));
-if (!frame) throw new Error('no se encontró el iframe de la pizarra');
+const frame = {
+  evaluate: (fn, arg) => page.evaluate(
+    ({ src, arg }) => {
+      const host = globalThis.document.querySelector('[data-tacpro]');
+      const document = host.contentDocument;
+      const run = eval('(' + src + ')');
+      return run(arg);
+    },
+    { src: typeof fn === 'string' ? fn : fn.toString(), arg }
+  ),
+};
 
 /* La malla completa corre dentro de la página: cada celda es una llamada
    real a buildAdvisorCatalog vía PCFPRO.advisorAudit tras la cirugía de
@@ -98,7 +113,7 @@ if (!frame) throw new Error('no se encontró el iframe de la pizarra');
    formación (reseed del puente) → presión (snapshot+applyManagerSeed) →
    rival (mutación viva) → nivel (mutación viva del asistente). */
 const grid = await frame.evaluate(() => {
-  const TOPICS = ['diagnostico', 'ataque', 'defensa', 'dual', 'jugadas', 'roles', 'asociaciones', 'planes', 'rival', 'energia'];
+  const TOPICS = ['diagnostico', 'ataque', 'defensa', 'dual', 'jugadas', 'roles', 'asociaciones', 'planes', 'esquemas', 'rival', 'energia'];
   const FORMATIONS = [
     { id: '4-4-2', tag: '4def' },
     { id: '3-5-2', tag: '3def' },
@@ -125,7 +140,7 @@ const grid = await frame.evaluate(() => {
   const liveAssistant = () => PCFPRO.state.assistant;
 
   /* Staff neutro declarado: sin especialidad ni preparador — el nivel
-     base ES el efectivo en los 10 temas (la cobertura +1 de T2 ya tiene
+     base ES el efectivo en los 11 temas (la cobertura +1 de T2 ya tiene
      su medición en smoke-tacpro). */
   const neutralize = () => {
     const assistant = liveAssistant();
@@ -284,7 +299,7 @@ const summarize = list => {
   };
 };
 
-const TOPICS = ['diagnostico', 'ataque', 'defensa', 'dual', 'jugadas', 'roles', 'asociaciones', 'planes', 'rival', 'energia'];
+const TOPICS = ['diagnostico', 'ataque', 'defensa', 'dual', 'jugadas', 'roles', 'asociaciones', 'planes', 'esquemas', 'rival', 'energia'];
 const LEVELS = [0, 1, 2, 3, 4, 5];
 const rows = [];
 for (const topic of TOPICS) {
@@ -377,7 +392,7 @@ const report = {
     fecha: new Date().toISOString(),
     url,
     objetivo: 'spec §07.11 — 100 combinaciones válidas distintas por celda nivel × perfil × familia',
-    malla: 'nivel 0-5 × 10 temas × formación{4-4-2,3-5-2} × presión{baja 30%, alta 68%} × rival{con,sin datos} — staff neutro (sin especialidad ni preparador: nivel base = nivel efectivo)',
+    malla: 'nivel 0-5 × 11 temas × formación{4-4-2,3-5-2} × presión{baja 30%, alta 68%} × rival{con,sin datos} — staff neutro (sin especialidad ni preparador: nivel base = nivel efectivo)',
     celdas: cells.length,
     auxiliar: 'brazo energía: estrés físico (4 titulares al 52-78%) × nivel 0-5 × con/sin preparador, contexto 4-4-2/presión baja/con rival',
     carrera: grid.meta,

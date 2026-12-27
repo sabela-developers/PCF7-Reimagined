@@ -244,6 +244,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
+import { cargarLiga } from './lib-saveflow.mjs';
 
 const executablePath = [
   process.env.CHROME_PATH,
@@ -479,12 +480,12 @@ check(await btnCancel.count() === 1, 'C) no existe el botón cancelar de la inve
 await btnCancel.click();
 await page.waitForTimeout(500);
 const armado = await page.evaluate(() => {
-  const b = document.querySelector('[data-action="cancel-research"][data-arg="secretario"]');
-  return b ? { armed: b.classList.contains('is-armed'), txt: b.textContent } : null;
+  const a = document.querySelector('.appcf');
+  return a ? { modal: true, txt: a.textContent } : null;
 });
-check(armado && armado.armed, 'C) el primer clic no arma el botón de cancelar');
-check(armado && armado.txt.includes('invertidos'), `C) el armado no nombra lo invertido: «${armado && armado.txt}»`);
-await btnCancel.click();
+check(armado && armado.modal, 'C) el clic no abre el modal de confirmación de la cancelación');
+check(armado && armado.txt.includes('invertidos'), `C) el modal no nombra lo invertido: «${armado && armado.txt}»`);
+await page.locator('.appcf [data-appcf="yes"]').click();
 await page.waitForTimeout(900);
 const trasCancel = await page.evaluate((lenAntes) => {
   const s = PCF.league.state;
@@ -673,7 +674,7 @@ await page.locator('[data-lmod="manager"]').first().click();
 await page.waitForTimeout(900);
 const loadBtn = page.locator('[data-ps="load"]').first();
 check(await loadBtn.count() > 0, 'G) la vía real de reentrada no ofrece «Cargar liga»');
-if (await loadBtn.count()) { await loadBtn.click(); await page.waitForTimeout(1500); }
+if (await loadBtn.count()) { await cargarLiga(page); }
 const persistido = await page.evaluate(() => {
   const emp = PCF.league.state && PCF.league.state.staff2 && PCF.league.state.staff2.secretario;
   const r = emp && emp.research;
@@ -1115,7 +1116,7 @@ await page.waitForTimeout(1000);
 await page.locator('[data-lmod="manager"]').first().click();
 await page.waitForTimeout(900);
 const loadBtn2 = page.locator('[data-ps="load"]').first();
-if (await loadBtn2.count()) { await loadBtn2.click(); await page.waitForTimeout(1500); }
+if (await loadBtn2.count()) { await cargarLiga(page); }
 const idem = await page.evaluate(() => {
   const s = PCF.league.state;
   return {
@@ -3581,9 +3582,15 @@ const abrirTacticasP = async () => {
   if (!hay) return null;
   await acceso.click();
   await page.waitForTimeout(2500);
-  const frame = page.frames().find(f => f.url().includes('tacpro.html'));
-  check(!!frame, 'P) no se encontró el iframe de la pizarra');
-  return frame || null;
+  /* La pizarra vive en un Shadow DOM (trasplante): PCFPRO está en la
+     misma window, la fachada evaluate corre en el documento padre. */
+  const ok = await page.evaluate(() => {
+    const host = document.querySelector('#scr-body [data-tacpro]');
+    return !!(host && host.contentDocument && window.PCFPRO);
+  });
+  check(ok, 'P) no se encontró la pizarra trasplantada');
+  const frame = ok ? { evaluate: (fn, arg) => page.evaluate(fn, arg) } : null;
+  return frame;
 };
 const cerrarTacticasP = async () => {
   await page.locator('.scr__back').first().click().catch(() => {});

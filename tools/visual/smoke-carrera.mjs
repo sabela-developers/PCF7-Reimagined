@@ -29,6 +29,7 @@
    motor: Madrid descriptor 79 → base 832 → ×1.5 campeón = 1248, el
    valor exacto que el derive produce y el oráculo viejo rechazaba. */
 import { chromium } from 'playwright-core';
+import { cargarLiga } from './lib-saveflow.mjs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -286,8 +287,8 @@ else fail('la restauración no cargó: ev=' + restaurado);
 await page.locator('[data-lmod="manager"]').first().click();
 await page.waitForTimeout(900);
 if (await page.locator('[data-ps="load"]').count()) {
-  await page.locator('[data-ps="load"]').first().click();
-  await page.waitForTimeout(1400);
+  await cargarLiga(page);
+  await page.waitForTimeout(400);
 } else {
   await page.locator('.ps-btn--go, [data-ps="go"]').first().click();
   await page.waitForTimeout(1400);
