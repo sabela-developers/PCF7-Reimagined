@@ -27,7 +27,11 @@
          'cese' = 5 jornadas sembradas + cese por rendimiento en
          cirugía: SEGUIR abre la pantalla propia con el comunicado de
          la junta, el récord del mánager y la puerta a una carrera
-         nueva (la captura de F-12). */
+         nueva (la captura de F-12).
+         'futuro' = 5 jornadas sembradas + temporada cerrada por
+         cirugía y la mesa de ofertas mezclada (renovación + llamadas
+         de la liga y del extranjero): SEGUIR → fin → pantalla del
+         futuro del mánager (la captura de F-13). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -197,6 +201,26 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.click('#btn-play');
     await page.waitForSelector('.cese', { timeout: 10000 });
     await page.waitForTimeout(500);
+  }
+
+  if (prep === 'futuro') {
+    /* cinco jornadas para el historial de la temporada y el cierre por
+       cirugía: la mesa se compone de verdad (renovación + llamadas de
+       la liga + las extranjeras tras cargar el registro) y se abre por
+       la vía real — SEGUIR → pantalla de fin → «Futuro del mánager». */
+    await avanzarJornadas(page, 5, { seed: 11 });
+    await page.evaluate(async () => {
+      const L = PCF.league, s = L.state, b = L.board();
+      b.fired = null; b.ultimatum = null; b.sackWarn = {};
+      b.confidence = 55; b.prev = 55;
+      s.ev = L.EVENTS.length;
+      await L.boardOffersLoad();
+    });
+    await page.click('#btn-play');
+    await page.waitForSelector('#modal-body [data-open="futuro"]', { timeout: 10000 });
+    await page.click('#modal-body [data-open="futuro"]');
+    await page.waitForSelector('#screen .fut__card', { timeout: 10000 });
+    await page.waitForTimeout(600);
   }
 
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });

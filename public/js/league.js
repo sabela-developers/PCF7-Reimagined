@@ -3983,12 +3983,14 @@ PCF.league = (() => {
      campeón para la élite, Europa para los seis primeros, la Copa como
      la alegría de la clase media, permanencia/nodescender para el
      resto — en Segunda, ascenso o salvación. La dificultad del setup
-     corre la exigencia ~0.6 puestos por nivel sobre 5. */
-  function boardObjective() {
+     corre la exigencia ~0.6 puestos por nivel sobre 5. Parametrizable:
+     las ofertas de otros clubes (F-13) firman el objetivo que esa junta
+     fijaría la próxima temporada, leído en la tabla de fuerzas de SU
+     liga. */
+  function objectiveFor(str, strengths, div) {
     const cfg = BOARD_CFG();
-    const n = D.teams.length, div = D.div || 1;
-    const myStr = (TEAM[U] && TEAM[U].strength) || 70;
-    const rank = 1 + D.teams.filter(t => (t.strength || 0) > myStr).length;
+    const n = strengths.length;
+    const rank = 1 + strengths.filter(x => (x || 0) > str).length;
     const demand = Math.round((mgr('difficulty', 5) - 5) * (cfg.objDemand != null ? cfg.objDemand : 0.6));
     const eff = clamp(rank - demand, 1, n);
     const downLine = n - 2;                    // última plaza que se salva (descienden 3)
@@ -4005,6 +4007,9 @@ PCF.league = (() => {
     else { key = 'nodescender'; target = downLine; }
     return { key, target, rank, label: BOARD_OBJ_LABEL[key] };
   }
+  function boardObjective() {
+    return objectiveFor((TEAM[U] && TEAM[U].strength) || 70, D.teams.map(t => t.strength || 0), D.div || 1);
+  }
   function boardSeed() {
     const cfg = BOARD_CFG(), c0 = cfg.conf0 != null ? cfg.conf0 : 62;
     const b = {
@@ -4012,6 +4017,7 @@ PCF.league = (() => {
       notices: [], trail: [], offTrack: 0, rumorAt: -99, done: null,
       warned: false, lowNoted: false, goodNoted: false,
       ultimatum: null, fired: null, sackWarn: {},
+      future: null,
     };
     /* La memoria del verano: ascender o acabar arriba llega respaldado,
        descender llega vigilado. career.history cruza la transición. */
@@ -4041,6 +4047,11 @@ PCF.league = (() => {
     if (typeof b.ultimatum === 'undefined') b.ultimatum = null;
     if (typeof b.fired === 'undefined') b.fired = null;
     if (!b.sackWarn || typeof b.sackWarn !== 'object') b.sackWarn = {};
+    /* Las ofertas de verano (F-13) no se normalizan: `offers`/`offersForeign`
+       vacíos significan «no generadas todavía» — el tablón se compone la
+       primera vez que la pantalla del futuro lo pregunta y se guarda con
+       el save; `future` guarda la firma si la hubo. */
+    if (typeof b.future === 'undefined') b.future = null;
     return b;
   }
   function boardNotice(key, params) {
@@ -4359,6 +4370,162 @@ PCF.league = (() => {
         if (zone[kind]) feed('asistente', CESE_WARN_FEED[kind], {}, 'warn', { open: 'decisiones' }, 'cese:' + kind);
       });
     }
+  }
+
+  /* ---------- el futuro del mánager (factory F-13, spec directiva regla 4)
+
+     Al cerrarse la temporada el banquillo entra en el mercado: la junta
+     decide si le renueva (confianza ≥ renewConf) y los clubes llaman
+     según la reputación del mánager contra su fuerza — la misma
+     gramática del fichaje de jugadores: el chico quiere al que está por
+     encima de su estación, el grande solo llama al reputado y el
+     extranjero pesa menos. El tablón es determinista por carrera
+     (misma seed = mismas ofertas, tras save/load y tras «repetir
+     temporada»), se compone perezoso al abrir la mesa y se graba con el
+     save; la firma también viaja en él. La decisión se ejecuta en la
+     transición (packboot): renovar conserva la carrera, fichar por otro
+     club de la liga salta el banquillo dentro del pack, y la oferta
+     extranjera arranca una rama de carrera en el SeasonPack de esa
+     liga — siempre con la memoria del mánager a cuestas. */
+  const packbootReady = () => !!(window.PCF && PCF.packboot && PCF.packboot.active && PCF.packboot.active());
+  /* La probabilidad de llamada por distancia rep−fuerza: por encima,
+     casi todo el barrio llama hasta el desvanecimiento «no vendrá»;
+     por debajo, cae offerOverPen por punto — el gigante es una llamada
+     de ensueño que solo una reputación alta hace posible. */
+  function offerProb(d) {
+    const cfg = BOARD_CFG();
+    const base = cfg.offerBase != null ? cfg.offerBase : 0.55;
+    const p = d >= 0
+      ? base + Math.min(d, 12) * (cfg.offerSameBonus != null ? cfg.offerSameBonus : 0.01)
+          - Math.max(0, d - 12) * (cfg.offerOverFade != null ? cfg.offerOverFade : 0.03)
+      : base + d * (cfg.offerOverPen != null ? cfg.offerOverPen : 0.09);
+    return clamp(p, cfg.offerFloor != null ? cfg.offerFloor : 0.02, cfg.offerCap != null ? cfg.offerCap : 0.75);
+  }
+  const offerRoll = k => {
+    const H = window.PCF && PCF.evolution && typeof PCF.evolution.hash === 'function' ? PCF.evolution.hash : null;
+    return H ? H(k) % 1000 / 1000 : 1;   // sin semilla no llama nadie: honesto, no silencioso
+  };
+  const offerSalary = str => Math.max(5, Math.round((str - 35) / 5) * 5);
+  const offerSeed = () => ((D.careerId || 'x') + '|' + (D.season || '') + '|' + U);
+  /* La ficha de cada oferta: id estable, club, objetivo que esa junta
+     fijaría, sueldo implícito de la ficha y años de contrato. */
+  function offerCard(kind, tm, str, strengths, div, extra) {
+    const seed = offerSeed() + '|' + kind + '|' + tm.id;
+    const obj = objectiveFor(str, strengths, div);
+    return Object.assign({
+      id: kind + ':' + tm.id, kind,
+      teamId: tm.id, name: tm.name, short: tm.short || '',
+      colors: tm.colors || null, pattern: tm.pattern || '',
+      str: Math.round(str * 10) / 10,
+      objective: obj, salary: offerSalary(str),
+      years: 1 + (offerRoll(seed + '|yr') < 0.5 ? 0 : 1),
+    }, extra || {});
+  }
+  /* El tablón local: la renovación (si el palco la ofrece) y las
+     llamadas del resto de la liga, topadas y ordenadas de grande a
+     chico. Determinista: dos mesas de la misma carrera ven lo mismo. */
+  function boardOffersGen() {
+    const cfg = BOARD_CFG(), b = board(), rep = reputationInfo().rep;
+    const strengths = D.teams.map(t => t.strength || 0);
+    const renew = [];
+    if (!b.fired && b.confidence >= (cfg.renewConf != null ? cfg.renewConf : 30)) {
+      const tm = TEAM[U];
+      renew.push(offerCard('renew', tm, tm.strength || 70, strengths, D.div || 1));
+    }
+    const cap = cfg.offerMax != null ? cfg.offerMax : 4;
+    const clubs = [];
+    D.teams.forEach(tm => {
+      if (tm.id === U) return;
+      const str = tm.strength || 70;
+      if (offerRoll(offerSeed() + '|l|' + tm.id) < offerProb(rep - str)) {
+        clubs.push(offerCard('club', tm, str, strengths, D.div || 1));
+      }
+    });
+    clubs.sort((x, y) => (y.str - x.str) || (x.id < y.id ? -1 : 1));
+    return renew.concat(clubs.slice(0, cap));
+  }
+  /* Las llamadas del extranjero: el registro del mundo ya sabe qué
+     ligas existen la próxima temporada — mismo sorteo por reputación,
+     amortiguado offerForeignMul, y cada oferta trae la liga que la
+     ficha abriría. Se mezcla una sola vez (sentinel `undefined` = aún
+     no intentado; array, quizá vacío = ya mezclado). */
+  function boardForeignGen(clubs) {
+    const cfg = BOARD_CFG(), rep = reputationInfo().rep;
+    const mul = cfg.offerForeignMul != null ? cfg.offerForeignMul : 0.6;
+    const cap = cfg.offerMaxForeign != null ? cfg.offerMaxForeign : 3;
+    const out = [];
+    (clubs || []).forEach(c => {
+      const str = c.str || 70;
+      if (offerRoll(offerSeed() + '|fg|' + c.teamId) < offerProb(rep - str) * mul) {
+        out.push(offerCard('foreign', { id: c.teamId, name: c.name, short: c.short, colors: c.colors, pattern: c.pattern },
+          str, c.mates || [], c.tier || 1,
+          { league: c.league || '', country: c.country, tier: c.tier || 1, season: c.season }));
+      }
+    });
+    return out.sort((x, y) => (y.str - x.str) || (x.id < y.id ? -1 : 1)).slice(0, cap);
+  }
+  /* La mesa de ofertas, solo cuando la temporada ya se cerró y hay
+     carrera continuable (las ligas de ficción sin pack no firman
+     banquillos — su botón de verano no existe). Devuelve null fuera de
+     temporada cerrada; si no, { list, decided, pending }. */
+  function boardOffers() {
+    if (!S || S.ev < EVENTS.length || !packbootReady()) return null;
+    const b = board();
+    if (b.fired) return null;   // la carrera murió: el cese es el término, no el mercado
+    if (!Array.isArray(b.offers)) b.offers = boardOffersGen();
+    const list = (b.offers || []).concat(Array.isArray(b.offersForeign) ? b.offersForeign : []);
+    return { list, decided: b.future || null, pending: !b.fired && !b.future && list.length > 0 };
+  }
+  /* Descarga perezosa de las llamadas extranjeras: el registro del
+     mundo se carga asíncrono (como en teamsel) y la mezcla se hace una
+     sola vez; llamada segura desde la pantalla del futuro. */
+  function boardOffersLoad() {
+    const cur = boardOffers();
+    if (!cur) return Promise.resolve(null);
+    const b = board();
+    if (typeof b.offersForeign !== 'undefined') return Promise.resolve(cur);
+    const PB = window.PCF && PCF.packboot;
+    if (!PB || typeof PB.foreignClubs !== 'function' || typeof PB.loadWorld !== 'function') { b.offersForeign = []; return Promise.resolve(cur); }
+    return PB.loadWorld().then(() => {
+      const season = PCF.evolution && PCF.evolution.pack ? PCF.evolution.pack.nextSeasonLabel(D.season) : null;
+      const clubs = season ? PB.foreignClubs(season, D.country) : [];
+      b.offersForeign = boardForeignGen(clubs);
+      return boardOffers();
+    }).catch(() => { b.offersForeign = []; return boardOffers(); });
+  }
+  /* La firma: guarda la oferta elegida en `b.future` — el verano se
+     decide aquí y la transición (SEGUIR → comenzar) la ejecuta. */
+  function boardSign(id) {
+    const cur = boardOffers();
+    if (!cur || cur.decided) return null;
+    const o = cur.list.find(x => x.id === id);
+    if (!o) return null;
+    const b = board();
+    b.future = o;
+    const mgrName = D.userManager || 'el mánager';
+    if (o.kind === 'renew') {
+      boardNotice('El mánager renueva su contrato con el club para la próxima temporada.');
+      addNews('El {team} anuncia la renovación de {mgr}: seguirá en el banquillo la próxima temporada.',
+        { team: o.name, mgr: mgrName }, 'Club');
+    } else {
+      boardNotice('El mánager firma su marcha: la próxima temporada dirigirá al {club}.', { club: o.name });
+      addNews(o.kind === 'foreign'
+          ? '{mgr} se marcha a la {league}: el {team} le presentará la próxima temporada.'
+          : '{mgr} cambia de banquillo: el {team} le presentará la próxima temporada.',
+        { team: o.name, mgr: mgrName, league: o.league || '' }, 'Club');
+    }
+    return o;
+  }
+  const boardDecided = () => board().future || null;
+  /* ¿La carrera puede seguir sin decisión? Si el tablón está vacío (ni
+     renovación ni llamadas) no hay banquillo: el pendiente no se abre y
+     la pantalla del futuro enseña el punto muerto. */
+  function boardPending() {
+    if (!S || S.ev < EVENTS.length || !packbootReady()) return false;
+    const b = board();
+    if (b.fired || b.future) return false;
+    if (!Array.isArray(b.offers)) return true;      // sin generar aún: hay que preguntar
+    return b.offers.length + (Array.isArray(b.offersForeign) ? b.offersForeign.length : 0) > 0;
   }
 
   /* ---------- enfermería: lesiones, fisio y seguros ----------
@@ -6809,6 +6976,13 @@ PCF.league = (() => {
           : '{n} cedidos terminan con opción de compra por ejercer: se decide en Decisiones.',
           { n: pendOpt.length, name: pendOpt[0].name }, 'warn', { open: 'decisiones' });
       }
+      /* La mesa de ofertas del verano (F-13, spec directiva regla 4): el
+         asistente avisa de que el banquillo entra en el mercado — la
+         decisión se firma en la pantalla del futuro. */
+      if (!(S.board && S.board.fired)) {
+        feed('asistente', 'Las ofertas del verano están sobre la mesa: tu futuro como mánager se decide en la pantalla del palco.',
+          {}, 'warn', { open: 'futuro' }, 'futuro:avisadas');
+      }
     }
     return S.lastMatch;
   }
@@ -7513,6 +7687,7 @@ PCF.league = (() => {
     invTerms, invMake, invCancel, cashForecast,
     board, boardRead, boardStatus, boardIsDerby,
     boardCauses, boardCese, boardFired,
+    boardOffers, boardOffersLoad, boardSign, boardDecided, boardPending,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     econCoef, canStartResearch, startResearch, cancelResearch, adviceScan,
     feed, deskFeed, feedUnread, feedRead, feedLevel,

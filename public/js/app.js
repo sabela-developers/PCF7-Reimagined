@@ -57,7 +57,7 @@
 
   const POS = { POR: 'Portero', DEF: 'Defensa', MED: 'Centrocampista', DEL: 'Delantero' };
   const POS_SHORT = { POR: 'POR', DEF: 'DEF', MED: 'MED', DEL: 'DEL' };
-  const LINK_LABEL = { fichar: 'Fichar', salidas: 'Salidas', tacticas: 'Tácticas', plantilla: 'Plantilla', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio', filial: 'Filial', negociar: 'Negociación' };
+  const LINK_LABEL = { fichar: 'Fichar', salidas: 'Salidas', tacticas: 'Tácticas', plantilla: 'Plantilla', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio', filial: 'Filial', negociar: 'Negociación', futuro: 'Futuro del mánager' };
   const SPEEDS = { 'muy-lenta': 1600, lenta: 1100, normal: 700, rapida: 400 };
   const defaultTip = () => (D.season === '1999/2000' ? t('Temporada 1999/2000. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.') : `Temporada ${D.season}. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.`);
 
@@ -373,7 +373,7 @@
     return G.icon(id, 'feedpop__ic', PCF.icons3d.viewBox(id));
   };
   /* etiqueta del destino del acceso directo (nombres de sección ya i18n) */
-  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla', negociar: 'Negociación' };
+  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla', negociar: 'Negociación', futuro: 'Futuro del mánager' };
   const feedDest = a => a.act ? t(FEED_DEST[a.act.open] || LINK_LABEL[a.act.open] || a.act.open) : '';
 
   function renderStaff() {
@@ -545,7 +545,7 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1 };
   let screenName = null, screenArg = null, screenReturn = null, screenLeaving = null;
   /* El cese (F-12) abre su pantalla UNA vez por carga de la carrera:
      al cerrarla queda el escritorio congelado para el repaso — el save
@@ -4997,6 +4997,83 @@
       };
     },
 
+    /* La mesa de ofertas del verano (factory F-13, spec directiva regla
+       4): renovación del club si el palco la ofrece, llamadas de la
+       liga y del extranjero escaladas por reputación — cada tarjeta con
+       el objetivo que esa junta fijaría y la ficha implícita. La firma
+       decide el banquillo de la próxima temporada y la transición la
+       ejecuta; sin renovación ni llamadas, el punto muerto es honesto:
+       la carrera queda en el aire con salida a una nueva. */
+    futuro() {
+      const of = L.boardOffers ? L.boardOffers() : null;
+      const mgrName = D.userManager || t('el mánager');
+      const nextSeason = (window.PCF && PCF.evolution && PCF.evolution.pack)
+        ? PCF.evolution.pack.nextSeasonLabel(D.season) : '';
+      const tm = L.team(U) || {};
+      if (!of) {
+        return {
+          tag: t('La Junta'), title: t('Futuro del mánager'),
+          html: `<div class="field"><p class="note">${t('La temporada sigue en curso: el mercado de banquillos se mueve cuando cae el telón.')}</p></div>`
+        };
+      }
+      const decided = of.decided;
+      const crestOf = o => {
+        const tt = o.kind === 'foreign'
+          ? { id: o.teamId, name: o.name, colors: o.colors || ['#666', '#ddd'], pattern: o.pattern || 'solid' }
+          : L.team(o.teamId);
+        return tt ? G.crest(tt, 'mini-crest') : '';
+      };
+      const fila = (k, v) => `<div class="fut__row"><span>${k}</span><b>${v}</b></div>`;
+      const cardOferta = o => {
+        const own = o.kind === 'renew';
+        const firmada = decided && decided.id === o.id;
+        const liga = o.kind === 'foreign' ? o.league
+          : own ? t('Renovación del club') : (D.leagueName || '');
+        return `<article class="fut__card${own ? ' is-renew' : ''}${firmada ? ' is-signed' : ''}">
+          <header class="fut__head">${crestOf(o)}
+            <span class="fut__club"><b>${esc(o.name)}</b><span class="fut__meta">${esc(liga)}</span></span>
+          </header>
+          <div class="fut__body">
+            ${fila(t('Objetivo del club'), esc(t(o.objective.label)))}
+            ${fila(t('Ficha'), mMoney(o.salary))}
+            ${fila(t('Contrato'), t('{n} años', { n: o.years }))}
+          </div>
+          ${decided
+            ? `<span class="fut__stamp${firmada ? '' : ' is-off'}">${t(firmada ? 'Firmado' : 'Descartada')}</span>`
+            : `<button class="btn btn--go" data-action="oferta-sign" data-arg="${esc(o.id)}">${t(own ? 'Renovar' : 'Firmar')}</button>`}
+        </article>`;
+      };
+      const hero = `<div class="fin__hero cese__hero">
+        ${G.crest(tm, 'mini-crest mini-crest--lg')}
+        <span class="fin__hero__id">
+          <span class="fin__hero__k">${t('El mercado de banquillos')}</span>
+          <span class="fin__hero__name">${t('Ofertas para {name}', { name: mgrName })}</span>
+          <span class="fin__hero__meta">${esc(D.season)} · ${of.list.length === 1 ? t('1 oferta sobre la mesa') : t('{n} ofertas sobre la mesa', { n: of.list.length })}</span>
+        </span></div>`;
+      const sinRenov = of.list.length && !of.list.some(o => o.kind === 'renew') && !decided
+        ? `<p class="note">${t('El club no te ofrece la renovación: las sillas que se mueven son las de otros.')}</p>` : '';
+      const vacio = !of.list.length
+        ? `<p class="note">${t('El club deja expirar tu contrato y ningún otro banquillo ha llamado: la carrera se queda en el aire. Puedes repasar la temporada desde el escritorio o empezar una nueva.')}</p>
+           <div class="confirm__actions"><button class="btn btn--go" data-action="to-launcher">${t('Empezar una nueva carrera')}</button></div>`
+        : '';
+      const accion = decided
+        ? `<div class="confirm__actions"><button class="btn btn--go" data-action="next-season">${decided.kind === 'renew'
+            ? t('Jugar la {season}', { season: nextSeason })
+            : t('Jugar la {season} en el {club}', { season: nextSeason, club: decided.name })}</button></div>`
+        : of.list.length ? `<p class="note">${t('Firma una de las ofertas para fijar tu banquillo la próxima temporada.')}</p>` : '';
+      const notaStaff = decided && decided.kind !== 'renew'
+        ? `<p class="note">${t('El equipo de trabajo se queda en el {club}: en el banquillo nuevo tocará contratar de nuevo.', { club: tm.name || '' })}</p>` : '';
+      return {
+        tag: t('La Junta'), title: t('Futuro del mánager'),
+        html: `<div class="fut" data-fut>${hero}
+          <p class="note">${t('La temporada {season} ha cerrado: la junta y otros clubes han trasladado su interés. Elige dónde dirigirá {mgr} la próxima temporada.', { season: D.season, mgr: mgrName })}</p>
+          ${sinRenov}
+          ${of.list.length ? `<div class="fut__grid">${of.list.map(cardOferta).join('')}</div>` : ''}
+          ${vacio}${accion}${notaStaff}
+        </div>`
+      };
+    },
+
     decisiones() {
       const s = S();
       const g = L.gateEstimate();
@@ -5281,6 +5358,7 @@
             </div>
             ${SECTIONS.trofeosLiga()}
             <div class="match__actions"><button class="btn" data-open="clasificacion">${t('Ver clasificación')}</button>
+            ${L.boardOffers && L.boardOffers() ? `<button class="btn" data-open="futuro">${t('Futuro del mánager')}</button>` : ''}
             <button class="btn" data-action="next-season">${t('Jugar la {season}', { season: nextSeasonLabel() })}</button>
             <button class="btn btn--ghost" data-action="reset">${t('Repetir la temporada')}</button></div>
             ${loansFinAviso()}
@@ -5560,6 +5638,12 @@
     /* Carrera muerta (F-12): SEGUIR ya no juega partidos — lleva a la
        pantalla de cese. El resto de accesos sigue abierto al repaso. */
     if (name === 'partido' && L.boardFired && L.boardFired()) name = 'cese';
+    /* El futuro del mánager (F-13): las llamadas del extranjero se
+       mezclan en la mesa al abrirla — el registro del mundo carga
+       perezoso y la pantalla se repinta cuando llegan. */
+    if (name === 'futuro' && L.boardOffersLoad) {
+      L.boardOffersLoad().then(() => { if (screenName === 'futuro') refresh(); });
+    }
     /* Grabación real: volver al menú principal solo pide confirmación cuando
        hay progreso sin grabar; sin nada que perder se va directo, sin modal. */
     if (name === 'abandonar' && !(L.unsavedProgress && L.unsavedProgress())) {
@@ -5961,6 +6045,13 @@
         toast(t('La transición de temporada solo existe en las ligas reales por ahora.'));
         return;
       }
+      /* El futuro del mánager (factory F-13, spec directiva regla 4): con
+         la temporada cerrada el banquillo se decide antes de viajar —
+         sin firma el botón lleva a la mesa de ofertas; con oferta
+         extranjera firmada, la rama de carrera arranca en el SeasonPack
+         de esa liga conservando la memoria del mánager. */
+      const decidido = L.boardDecided && L.boardDecided();
+      if (!decidido && L.boardPending && L.boardPending()) { open('futuro'); return; }
       /* La tabla final viaja a la transición: los tres últimos descienden
          — incluido el usuario, innegociable — y la cola real de Segunda
          alimenta los ascensos (slice 3, segunda mitad). */
@@ -5986,6 +6077,16 @@
           .filter(k => s.cups[k] && s.cups[k].champion)
           .map(k => ({ id: k, name: (L.COMPS[k] || {}).name || k })),
       };
+      if (decidido && decidido.kind === 'foreign') {
+        PCF.packboot.prepare({
+          season: decidido.season, country: decidido.country, tier: decidido.tier,
+          team: decidido.teamId,
+          name: (PCF.DATA && (PCF.DATA.userManager || PCF.DATA.manager)) || '',
+        }, { career: s.career || null, snap }).then(ok => {
+          if (!ok) toast(t('No se pudo cerrar la temporada — inténtalo de nuevo.'));
+        });
+        return;
+      }
       /* El banquillo y la pizarra cruzan el verano (slice 6): empleados
          vivos (con cursos, experiencia y contratos), táctica completa,
          formación y once. La traducción a claves estables corre dentro
@@ -6004,9 +6105,18 @@
            plantilla corre en packboot con esta lista. */
         loanOut: Array.isArray(s.loanOut) ? s.loanOut.slice() : null
       };
-      PCF.packboot.continueSeason(L.state.squad, L.state.youthPlus, tablaFinal, snap, carry).then(ok => {
+      PCF.packboot.continueSeason(L.state.squad, L.state.youthPlus, tablaFinal, snap, carry,
+        decidido && decidido.kind === 'club' ? { switchTeam: decidido.teamId } : null).then(ok => {
         if (!ok) toast(t('No se pudo cerrar la temporada — inténtalo de nuevo.'));
       });
+    },
+    /* La firma en la mesa de ofertas (F-13): guarda la decisión — la
+       transición la ejecuta al comenzar la temporada nueva. */
+    'oferta-sign'(id) {
+      const o = L.boardSign && L.boardSign(id);
+      if (!o) { toast(t('Esa oferta ya no está sobre la mesa.'), false); return; }
+      Sound.click();
+      refresh();
     },
     sound() {
       SET.set('sfx', !SET.get('sfx'));

@@ -1,5 +1,65 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-27 — F-13 el futuro del mánager (sesión 13)
+
+**Hecho**: regla 4 de la spec `directiva.md` — el mercado de banquillos
+del verano. Al cerrarse la temporada (`S.ev ≥ EVENTS.length` y pack
+vivo) `boardOffers()` compone la mesa una sola vez y de forma
+determinista por carrera (`PCF.evolution.hash` con
+`careerId|season|U|kind|teamId`, así regenera igual tras save/load): la
+renovación del club si `confidence ≥ renewConf` y la carrera no murió,
+más hasta `offerMax` llamadas de clubes de la liga cuya probabilidad
+crece con la reputación del mánager y decrece con la fuerza del club
+(asimétrica: los gigantes solo llaman a los reputados, `offerProb`).
+Cada tarjeta lleva el objetivo que esa junta exigiría
+(`boardObjective` refactorizado en `objectiveFor(str, strengths, div)`
+parametrizable — la misma máquina para cualquier club), ficha por
+fuerza del club y contrato de 1-2 años. `boardOffersLoad()` mezcla las
+llamadas del extranjero de forma asíncrona: `packboot.foreignClubs()`
+lista los clubes de las ligas del registro para `nextSeasonLabel`
+(excluye el país propio), roll ×`offerForeignMul`, hasta
+`offerMaxForeign`. `boardSign(id)` fija `b.future` con comunicado del
+club y prensa (renovación / marcha / salto al extranjero). La decisión
+consume el botón del verano: `next-season` abre la pantalla con ofertas
+pendientes (`boardPending`), con `kind:'club'` llama a
+`continueSeason(..., {switchTeam})` — el mismo pack evolucionado con el
+usuario al banquillo nuevo, careerId reacuñado (rama nueva, `career.
+money` no viaja: la caja del club viejo se queda atrás), la memoria de
+carrera intacta; con `kind:'foreign'` llama a `packboot.prepare(sel,
+{career, snap})` — una rama de liga distinta que hereda identidad e
+historial. UI: pantalla propia `SECTIONS.futuro` (héroe «Ofertas para
+{name}», rejilla `.fut` de tarjetas con escudo/liga, objetivo/ficha/
+contrato, renovación en dorado, sello «Firmado»/«Descartada», estado
+vacío honesto «nadie llamó» → nueva carrera, y «Jugar la {season} en el
+{club}» tras firmar); el modal de fin de temporada gana el acceso
+«Futuro del mánager»; el asistente avisa por el feed al cerrar la
+temporada (sig `futuro:avisadas`, clic → la pantalla). Nota de diseño:
+el cuerpo técnico no viaja al cambiar de club (a renovar sí). i18n ×7.
+
+**Verificado**: intento 1/3. `smoke-directiva.mjs` verde 0 fallos /
+0 errores JS — secciones 17-21 nuevas: API y claves `STAFFDEF.BOARD`,
+mesa cerrada con la temporada viva, generación con renovación + 4
+clubes + 3 extranjeras (Inter, Gladbach, Freiburg — registro real),
+shape {objetivo/ficha/años} válido, determinismo por carrera, sin
+renovación con confianza hundida y restaurada al volver, mezcla
+extranjera fundida en la mesa, tope de ofertas, `boardSign` con doble
+firma rechazada + comunicado/prensa, persistencia byte-equal de
+mesa+futuro, UI real (fin → pantalla, 8 tarjetas, sello, botón
+comenzar) y **cambio de club e2e**: firmado el Rayo Vallecano →
+transición real a 2001/02 con `userTeam` Q10300, careerId nuevo, caja
+fresca, historial con la 2000/01 cerrada, junta de verano propia y
+plantilla del Rayo (23). `npm test` 170/170, build OK.
+
+**Capturas**: `capturas/f13-futuro-{1920,1440}.png` — la pantalla del
+futuro: héroe «Ofertas para CEZ 2020 · 8 ofertas sobre la mesa»,
+renovación del Málaga en dorado, clubes de la Liga (Athletic, Real
+Sociedad, Espanyol, Rayo) y extranjeras con su liga (Rosenborg·Eliteserien,
+Nantes·Ligue 1, Chievo·Serie A).
+
+**Espera aprobación del usuario** (capturas adjuntas). **Siguiente:
+F-14** — estadio: obras con duración, merma de aforo y césped con
+efecto (spec `specs/estadio.md`, sin dependencias).
+
 ## 2026-12-27 — F-12 el cese del mánager (sesión 12)
 
 **Hecho**: regla 3 de la spec `directiva.md` — el arco PCF5 de despido

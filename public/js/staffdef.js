@@ -843,6 +843,19 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     fireConf: 20, fireRed: 4, fireSquad: 16,
     warnMargin: 10, warnWide: 8,
     ultimWeeks: 4, ultimSquad: 2, diffUltimStep: 0.4,
+    /* Las ofertas de fin de temporada al mánager (factory F-13, spec
+       directiva regla 4): la junta ofrece renovar solo si la confianza
+       final llega a renewConf. Los clubes llaman según la reputación del
+       mánager contra su fuerza — el chico abre la puerta al que está por
+       encima de su estación (offerBase + mismo club + offerSameBonus por
+       punto de rep, desvaneciéndose offerOverFade por punto por encima
+       de 12), el grande solo llama al reputado (offerOverPen por punto
+       de rep por debajo) y el extranjero pesa offerForeignMul. offerMax
+       y offerMaxForeign techan el tablón de cada lado. */
+    renewConf: 30,
+    offerBase: 0.55, offerSameBonus: 0.01, offerOverFade: 0.03,
+    offerOverPen: 0.09, offerFloor: 0.02, offerCap: 0.75,
+    offerForeignMul: 0.6, offerMax: 4, offerMaxForeign: 3,
   };
 
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];

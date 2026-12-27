@@ -1,8 +1,85 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-27 (sesión 12, duodécima ejecución del ciclo).
+Actualizado: 2026-12-27 (sesión 13, decimotercera ejecución del ciclo).
 
 ## Estado
+
+**F-13 POR APROBAR** — el futuro del mánager: la mesa de ofertas del
+verano, la renovación y el cambio de banquillo (spec `specs/directiva.md`
+regla 4; dep. F-11 ✓). Terminado y verde en el intento 1/3:
+`smoke-directiva.mjs` 0 fallos / 0 errores JS (las secciones F-11 y F-12
+siguen verdes), `npm test` 170/170, build OK. Capturas para tu OK en
+`docs/factory/capturas/f13-futuro-{1920,1440}.png`.
+
+- `staffdef.js`: `STAFFDEF.BOARD` gana las claves del mercado de
+  banquillos — `renewConf` 30 (mínimo para la renovación), `offerBase`
+  0.55 / `offerSameBonus` 0.01 / `offerOverFade` 0.03 / `offerOverPen`
+  0.09 / `offerFloor` 0.02 / `offerCap` 0.75 (curva de `offerProb`:
+  la probabilidad sube con la reputación del mánager y baja con la
+  fuerza del club — los gigantes solo llaman a los reputados),
+  `offerForeignMul` 0.6, `offerMax` 4 y `offerMaxForeign` 3.
+- `league.js`: `boardObjective` refactorizado en `objectiveFor(str,
+  strengths, div)` parametrizable (la misma máquina calcula el objetivo
+  que exigiría la junta de cualquier club); `boardSeed`/`board()` ganan
+  `future: null` — `offers`/`offersForeign` no se normalizan: su
+  ausencia marca «mesa aún no compuesta». Bloque nuevo tras
+  `boardCese()`: `offerProb`/`offerRoll`/`offerSeed` (determinista por
+  `careerId|season|U|kind|teamId` vía `PCF.evolution.hash` — regenera
+  igual tras save/load), `offerSalary`, `offerCard` (id `kind:teamId`,
+  objetivo, ficha por fuerza, 1-2 años), `boardOffersGen` (renovación si
+  `!fired && confidence ≥ renewConf` + hasta `offerMax` clubes de la
+  liga, el equipo propio excluido), `boardForeignGen` (los clubes del
+  registro para `nextSeasonLabel` menos los del país propio, roll
+  ×`offerForeignMul`, hasta `offerMaxForeign`, con `season`/`country`/
+  `tier` de la rama), `boardOffers()` (generación perezosa; null con la
+  temporada viva, sin pack o con la carrera muerta — el cese es el
+  término, no el mercado), `boardOffersLoad()` (async: carga el
+  registro del mundo y funde las extranjeras una vez), `boardSign(id)`
+  (fija `b.future` + comunicado del club + prensa según la clase:
+  renovación/marcha/salto al extranjero), `boardDecided` y
+  `boardPending` (true con ofertas sin decidir). En `playNext`, al
+  cerrar la temporada el asistente avisa por el feed (sig
+  `futuro:avisadas`, acción `open:'futuro'`). Exports:
+  `boardOffers, boardOffersLoad, boardSign, boardDecided, boardPending`.
+- `packboot.js`: `continueSeason(..., transition)` acepta
+  `{switchTeam}` — el pack evolucionado arranca con `userTeam`/`sel.
+  team` al club firmado, careerId reacuñado (rama nueva) y
+  `payload.career.money` borrado (la caja del club viejo no viaja: el
+  club nuevo arranca con `startMoney`; el historial `career.history`
+  sí). `prepare(sel, opts)` acepta `{career, snap}` — una rama de liga
+  distinta (las ofertas extranjeras) hereda identidad e historial de
+  carrera. Export nuevo: `foreignClubs(season, excludeCountry)` lista
+  los clubes del registro para esa temporada fuera del país.
+- `app.js`/`styles.css`: `SCREEN_VIEWS.futuro` + `SECTIONS.futuro` —
+  pantalla propia (no modal): héroe «Ofertas para {name} · {n} ofertas
+  sobre la mesa», rejilla `.fut` de tarjetas (escudo — `crestOf` con
+  pseudo-team para las extranjeras via `o.colors`/`o.pattern` —, liga,
+  objetivo del club, ficha, contrato, botón Firmar/Renovar), la
+  renovación en dorado `.is-renew`, la firmada en verde `.is-signed`
+  con sello y las demás «Descartada», estado vacío honesto («el
+  contrato expira y nadie llamó» → «Empezar una nueva carrera»), y tras
+  firmar «Jugar la {season} en el {club}» + nota de que el cuerpo
+  técnico no viaja. El modal de fin de temporada gana el acceso «Futuro
+  del mánager» cuando hay mesa. `open('futuro')` dispara
+  `boardOffersLoad().then(refresh)` para la mezcla extranjera. La
+  acción `next-season` se refactorizó: con `boardPending` abre la
+  pantalla en vez de seguir; con `kind:'club'` → `continueSeason` con
+  `{switchTeam}`; con `kind:'foreign'` → `packboot.prepare` con la
+  memoria de carrera; renovación → la transición de siempre. Acción
+  nueva `oferta-sign` → `boardSign` + refresh. `LINK_LABEL`/`FEED_DEST`
+  ganan `futuro`.
+- `i18n.js`: ~24 claves ×7 traducciones (it/fr/de/pl/ru/ja/zh): la
+  pantalla, las filas de la tarjeta, el estado vacío, el feed y los
+  comunicados/prensa de renovación, marcha y salto al extranjero.
+- `tools/visual/smoke-directiva.mjs`: secciones 17-21 nuevas (API,
+  generación con determinismo/renovación/extranjeras, firma +
+  persistencia, UI fin→pantalla y cambio de club e2e real: firmado el
+  Rayo → 2001/02 con careerId nuevo, caja fresca, historial intacto).
+- `tools/visual/captura-factory.mjs`: prep `futuro` — 5 jornadas
+  sembradas + cierre por cirugía + `boardOffersLoad()` y la vía real
+  SEGUIR → fin → pantalla del futuro.
+
+## Estado anterior
 
 **F-12 POR APROBAR** — cese: avisos escalonados, ultimátum y destitución
 (spec `specs/directiva.md` regla 3; dep. F-09/F-11). Terminado y verde
@@ -669,17 +746,15 @@ Spec: `docs/factory/specs/paneles-desk.md`. Intento 1/3, a la primera.
 
 ## Lo siguiente (en orden)
 
-1. **Tú**: aprobar F-12 (capturas adjuntas) — y las que sigan
-   pendientes en BACKLOG (F-03→F-09, F-11 también POR APROBAR).
-2. Factory: **F-13** — ofertas de fin de temporada al mánager
-   (renovación/cambio de club; spec `specs/directiva.md`). Ya tiene su
-   contexto: `boardStatus` done/failed, `board.fired` y la confianza
-   del palco como reputación de cara a las ofertas.
+1. **Tú**: aprobar F-13 (capturas adjuntas) — y las que sigan
+   pendientes en BACKLOG (F-03→F-09, F-11, F-12 también POR APROBAR).
+2. Factory: **F-14** — estadio: obras con duración, merma de aforo y
+   césped con efecto (spec `specs/estadio.md`, sin dependencias).
 
 ## Avisos
 
 - Rama de trabajo: `factory` (ya activa).
-- No hay tarea EN CURSO: la próxima ejecución arranca limpia por F-13.
+- No hay tarea EN CURSO: la próxima ejecución arranca limpia por F-14.
 - ENTRE-TEMPORADAS sigue vetado a rediseño profundo (pendiente de tus 4
   respuestas en docs/ENTRE-TEMPORADAS.md): la pretemporada (F-18) solo
   consume su API existente, no la reabre.

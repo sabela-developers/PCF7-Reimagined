@@ -42,6 +42,24 @@
       pantalla propia con comunicado + botón de nueva carrera y
       play-meta «Cesado».
 
+   F-13 — el futuro del mánager (regla 4): la mesa de ofertas del
+   verano, la renovación del club y el cambio de banquillo:
+  17. API: exports boardOffers/boardOffersLoad/boardSign/boardDecided/
+      boardPending, claves STAFFDEF.BOARD de ofertas y
+      packboot.foreignClubs; mesa cerrada con la temporada viva.
+  18. GENERACIÓN (cirugía de temporada cerrada): renovación con
+      confianza sana, ofertas de la liga con objetivo/ficha/años,
+      determinismo por carrera, sin renovación con confianza hundida y
+      mezcla asíncrona de las llamadas extranjeras.
+  19. FIRMA: boardSign fija la decisión, la doble firma se rechaza,
+      comunicado/prensa y persistencia save/load de mesa+futuro.
+  20. UI: SEGUIR → pantalla de fin → «Futuro del mánager» — rejilla de
+      tarjetas, renovación marcada, sello de firmada y el botón de
+      comenzar.
+  21. CAMBIO DE CLUB e2e: firmar una oferta de la liga y comenzar lleva
+      al banquillo nuevo en la temporada siguiente — carreraId reacuñado
+      (rama nueva), caja fresca del club, historial conservado.
+
    Uso: node tools/visual/smoke-directiva.mjs [url] [seed] */
 
 import { harness, bootPartida, grabarFixture, cargarFixture, PRNG_SRC } from './lib-fixture.mjs';
@@ -573,6 +591,211 @@ console.log('  desk con la carrera muerta:', JSON.stringify(uiFired));
 check(uiFired.chip && /Cesado/.test(uiFired.chip.txt) && uiFired.chip.urgent,
   `el chip no muestra el cese (${JSON.stringify(uiFired.chip)})`);
 check(/Cesado/.test(uiFired.meta), `play-meta sin «Cesado» (${uiFired.meta})`);
+await rm(FIXTURE_FILE, { force: true });
+
+/* ============================================================
+   F-13 — el futuro del mánager (regla 4 de la spec): la mesa de
+   ofertas del verano, la renovación del club y el cambio de club
+   ============================================================ */
+console.log('=== F-13: el futuro del mánager ===');
+
+/* ---------- 17. API ---------- */
+const apiFut = await page.evaluate(() => {
+  const L = PCF.league;
+  return {
+    fns: ['boardOffers', 'boardOffersLoad', 'boardSign', 'boardDecided', 'boardPending']
+      .every(k => typeof L[k] === 'function'),
+    cfg: ['renewConf', 'offerBase', 'offerSameBonus', 'offerOverFade', 'offerOverPen',
+      'offerForeignMul', 'offerMax', 'offerMaxForeign'].every(k => STAFFDEF.BOARD[k] != null),
+    foreign: PCF.packboot && typeof PCF.packboot.foreignClubs === 'function',
+    offersViva: L.boardOffers(),          // temporada en curso → null
+    pendingViva: L.boardPending(),
+  };
+});
+console.log('  api futuro:', JSON.stringify(apiFut));
+check(apiFut.fns, 'exports del futuro del mánager incompletos');
+check(apiFut.cfg, 'STAFFDEF.BOARD sin las claves de las ofertas');
+check(apiFut.foreign, 'packboot.foreignClubs no exportado');
+check(apiFut.offersViva === null, 'boardOffers devolvió mesa con la temporada viva');
+check(apiFut.pendingViva === false, 'boardPending abierto con la temporada viva');
+
+/* ---------- 18. Generación: renovación, llamadas y determinismo ---------- */
+const gen = await page.evaluate(async ([resetSrc]) => {
+  eval(resetSrc);
+  const L = PCF.league, s = L.state, b = L.board();
+  resetCese(L);
+  s.ev = L.EVENTS.length;                     // temporada cerrada por cirugía
+  const OBJ_KEYS = ['campeon', 'europa', 'copa', 'permanencia', 'nodescender', 'ascenso'];
+  const mesa = () => { delete b.offers; return L.boardOffers(); };
+  const t0 = mesa();
+  const shape = t0.list.every(o => o.id && o.kind && o.teamId && o.name
+    && o.objective && OBJ_KEYS.includes(o.objective.key) && typeof o.objective.label === 'string'
+    && o.salary > 0 && o.years >= 1 && o.years <= 2);
+  const ids0 = t0.list.map(o => o.id);
+  const ids1 = mesa().list.map(o => o.id);    // regenerada: la mesa es determinista
+  const pending = L.boardPending();
+  /* confianza hundida → la junta no renueva */
+  b.confidence = 10; b.prev = 10;
+  const sinRen = mesa();
+  b.confidence = 55; b.prev = 55;
+  const restaurada = mesa();
+  /* las llamadas del extranjero: mezcla asíncrona del registro del mundo */
+  const full = await L.boardOffersLoad();
+  const foreignOk = !full.list.some(o => o.kind === 'foreign')
+    || full.list.filter(o => o.kind === 'foreign').every(o => o.league && o.country && o.season && o.tier);
+  const mesaAgain = L.boardOffers();
+  return {
+    n: t0.list.length,
+    renew: t0.list.some(o => o.kind === 'renew'),
+    clubes: t0.list.filter(o => o.kind === 'club').length,
+    shape,
+    determinista: ids0.join('|') === ids1.join('|'),
+    pending,
+    sinRenovacion: !sinRen.list.some(o => o.kind === 'renew'),
+    restaurada: restaurada.list.some(o => o.kind === 'renew'),
+    foreign: full.list.filter(o => o.kind === 'foreign').map(o => ({ team: o.name, league: o.league, season: o.season, tier: o.tier })),
+    foreignOk,
+    merged: mesaAgain.list.length === (b.offers.length + (b.offersForeign || []).length),
+    cap: t0.list.filter(o => o.kind === 'club').length <= STAFFDEF.BOARD.offerMax,
+  };
+}, [RESET_CESE_SRC]);
+console.log('  generación:', JSON.stringify(gen));
+check(gen.n > 0, 'la mesa del verano salió vacía con renovación disponible');
+check(gen.renew, 'la junta no ofreció la renovación con la confianza sana');
+check(gen.shape, 'oferta malformed (id/objetivo/ficha/años)');
+check(gen.determinista, 'la mesa no es determinista por carrera');
+check(gen.pending === true, 'boardPending no se abrió con ofertas sin decidir');
+check(gen.sinRenovacion, 'la junta renovó con la confianza hundida');
+check(gen.restaurada, 'la renovación no volvió al restaurar la confianza');
+check(gen.foreignOk, 'oferta extranjera malformed (sin liga/temporada/tier)');
+check(gen.merged, 'las extranjeras no se fundieron en la mesa');
+check(gen.cap, `demasiadas ofertas de la liga (${gen.clubes})`);
+
+/* ---------- 19. Firma + persistencia ---------- */
+const firma = await page.evaluate(([resetSrc]) => {
+  eval(resetSrc);
+  const L = PCF.league, s = L.state, b = L.board();
+  resetCese(L);
+  s.ev = L.EVENTS.length;
+  delete b.offers; delete b.offersForeign; b.future = null;
+  const of = L.boardOffers();
+  const o = of.list.find(x => x.kind === 'club') || of.list[0];
+  const sig = L.boardSign(o.id);
+  const sig2 = L.boardSign(of.list[of.list.length - 1].id);
+  return {
+    elegida: o ? { id: o.id, kind: o.kind, team: o.name, teamId: o.teamId } : null,
+    firmada: sig ? sig.id : null,
+    rechazada: sig2 === null,
+    decided: L.boardDecided() ? L.boardDecided().id : null,
+    pending: L.boardPending(),
+    notice: b.notices.some(x => /renueva su contrato|firma su marcha/.test(x.key)),
+    news: (s.news || []).some(n => /renovación|cambia de banquillo|se marcha a la/.test(n.key)),
+    season: PCF.DATA.season,
+  };
+}, [RESET_CESE_SRC]);
+console.log('  firma:', JSON.stringify(firma));
+check(firma.firmada === (firma.elegida && firma.elegida.id), 'boardSign no devolvió la oferta firmada');
+check(firma.rechazada, 'boardSign firmó dos ofertas');
+check(firma.decided === firma.firmada, 'boardDecided no refleja la firma');
+check(firma.pending === false, 'boardPending siguió abierto tras la firma');
+check(firma.notice && firma.news, 'la firma no dejó comunicado/prensa');
+await grabarFixture(page, FIXTURE_FILE);
+const futMark = await page.evaluate(() => JSON.stringify({
+  future: PCF.league.state.board.future, offers: PCF.league.state.board.offers,
+}));
+const okFutLoad = await cargarFixture(page, FIXTURE_FILE);
+const futBack = await page.evaluate(() => JSON.stringify({
+  future: PCF.league.state.board.future, offers: PCF.league.state.board.offers,
+}));
+console.log('  persistencia del futuro:', okFutLoad, futMark === futBack);
+check(okFutLoad === true, 'la recarga del save con la firma falló');
+check(futMark === futBack, 'la mesa/firma del futuro no sobrevivió al save/load');
+
+/* ---------- 20. UI: la pantalla del futuro (SEGUIR → fin → mesa) ---------- */
+console.log('=== UI del futuro ===');
+await page.evaluate(() => {               // la pantalla del cese quedó abierta
+  const scr = document.querySelector('#screen');
+  if (scr && !scr.hidden) { const b = scr.querySelector('.scr__back'); if (b) b.click(); }
+  const mod = document.querySelector('#modal');
+  if (mod && !mod.hidden) { const c = mod.querySelector('.modal__close'); if (c) c.click(); }
+});
+await page.waitForTimeout(400);
+await page.click('#btn-play');            // temporada cerrada → modal de fin
+await page.waitForTimeout(800);
+const uiFin = await page.evaluate(() => ({
+  fin: !!document.querySelector('#modal-body .fin'),
+  enlace: !!document.querySelector('#modal-body [data-open="futuro"]'),
+}));
+console.log('  fin de temporada:', JSON.stringify(uiFin));
+check(uiFin.fin && uiFin.enlace, 'sin pantalla de fin o sin acceso a «Futuro del mánager»');
+await page.click('#modal-body [data-open="futuro"]');
+await page.waitForTimeout(900);
+const uiFut = await page.evaluate(() => ({
+  screen: !!document.querySelector('#screen .fut, .fut'),
+  grid: document.querySelectorAll('.fut__card').length,
+  renov: !!document.querySelector('.fut__card.is-renew'),
+  firmada: !!document.querySelector('.fut__card.is-signed .fut__stamp'),
+  descartadas: document.querySelectorAll('.fut__stamp.is-off').length,
+  comenzar: (document.querySelector('.fut [data-action="next-season"]') || { textContent: '' }).textContent.trim(),
+  hero: (document.querySelector('.fut .fin__hero__name') || { textContent: '' }).textContent.trim(),
+}));
+console.log('  pantalla del futuro:', JSON.stringify(uiFut));
+check(uiFut.screen && uiFut.grid >= 1, `la pantalla del futuro no se abrió (${JSON.stringify(uiFut)})`);
+check(uiFut.renov, 'sin tarjeta de renovación marcada');
+check(uiFut.firmada, 'la oferta firmada no muestra el sello');
+check(uiFut.descartadas === uiFut.grid - 1, 'las ofertas no firmadas no quedaron descartadas');
+check(/Jugar la/.test(uiFut.comenzar), `sin botón de comenzar la temporada nueva (${uiFut.comenzar})`);
+
+/* ---------- 21. Cambio de club e2e: la firma salta de banquillo ---------- */
+const antes = await page.evaluate(() => ({
+  team: PCF.DATA.userTeam, careerId: PCF.packboot.booted() && PCF.packboot.booted().careerId,
+  season: PCF.DATA.season,
+  next: PCF.evolution.pack.nextSeasonLabel(PCF.DATA.season),
+  kind: PCF.league.boardDecided() && PCF.league.boardDecided().kind,
+  teamId: PCF.league.boardDecided() && PCF.league.boardDecided().teamId,
+  club: PCF.league.boardDecided() && PCF.league.boardDecided().name,
+}));
+console.log('  decisión firmada:', JSON.stringify(antes));
+let cambio = { skipped: true };
+if (antes.kind !== 'club') console.log('  (omitido e2e del salto: la mesa no trajo oferta de club)');
+else {
+  await page.click('.fut [data-action="next-season"]');
+  const okCambio = await page.waitForFunction(
+    ([teamB, nextSeason]) => window.PCF && PCF.DATA
+      && PCF.DATA.userTeam === teamB && PCF.DATA.season === nextSeason
+      && PCF.packboot && PCF.packboot.booted && PCF.packboot.booted()
+      && PCF.league && PCF.league.state && typeof PCF.league.state.ev === 'number',
+    [antes.teamId, antes.next],
+    { timeout: 120000 },
+  ).then(() => true).catch(() => false);
+  cambio = await page.evaluate(([teamB, oldCareerId, seasonCerrada]) => {
+    const L = PCF.league, s = L.state, b = L.board();
+    return {
+      ok: PCF.DATA.userTeam === teamB,
+      team: PCF.DATA.userTeam, season: PCF.DATA.season, league: PCF.DATA.leagueName,
+      careerId: PCF.packboot.booted() && PCF.packboot.booted().careerId,
+      careerIdNuevo: (PCF.packboot.booted() && PCF.packboot.booted().careerId) !== oldCareerId,
+      ramaNueva: !('money' in (s.career || {})),
+      historia: (s.career && s.career.history || []).some(h => h.season === seasonCerrada),
+      ev0: s.ev === 0,
+      board: !!(b && b.objective && b.objective.key),
+      futureNull: !b.future,
+      squad: (s.squad || []).length,
+    };
+  }, [antes.teamId, antes.careerId, antes.season]);
+  cambio.okCambio = okCambio;
+  console.log('  cambio de club:', JSON.stringify(cambio));
+}
+if (!cambio.skipped) {
+  check(cambio.okCambio === true, 'la transición al club firmado no llegó');
+  check(cambio.ok === true, `el banquillo no cambió de club (${cambio.team})`);
+  check(cambio.careerIdNuevo === true, 'el cambio de club no abrió una rama de carrera nueva');
+  check(cambio.ramaNueva === true, 'la caja del club anterior viajó a la rama nueva');
+  check(cambio.historia === true, 'la temporada cerrada no quedó en la memoria de la carrera');
+  check(cambio.ev0 === true && cambio.board === true, 'la rama nueva no arrancó con su junta de verano');
+  check(cambio.futureNull === true, 'la firma del verano anterior sangró a la temporada nueva');
+  check(cambio.squad >= 14, `la plantilla del club nuevo no llegó (${cambio.squad})`);
+}
 await rm(FIXTURE_FILE, { force: true });
 
 /* ---------- Cierre ---------- */

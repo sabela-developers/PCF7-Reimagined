@@ -923,7 +923,7 @@ PCF.packboot = (() => {
     }
   }
 
-  async function prepare(sel) {
+  async function prepare(sel, opts) {
     busy(true);
     try {
       await loadWorld();
@@ -945,6 +945,15 @@ PCF.packboot = (() => {
          su identidad (slice 4): el save de esta carrera no lo cargará
          ninguna otra que pise la misma clave de temporada+equipo. */
       payload.originSeason = sel.season;
+      /* Rama de carrera desde una oferta extranjera (factory F-13, spec
+         directiva regla 4): el cierre real de la temporada viaja en la
+         memoria del mánager con la misma gramática del verano — la caja
+         no, que es la tesorería del club nuevo. El save anterior queda
+         intacto en su slot: la rama abre otra llave de temporada+equipo. */
+      if (opts && opts.snap && PCF.evolution && PCF.evolution.career) {
+        payload.career = PCF.evolution.career.closeSeason(opts.career || null, opts.snap);
+        delete payload.career.money;
+      }
       payload.careerId = mintCareerId();
       try {
         localStorage.setItem(BOOT_KEY, JSON.stringify(payload));
@@ -969,6 +978,29 @@ PCF.packboot = (() => {
      cargan perezosamente: cada liga/temporada se alimenta una sola vez.
   --------------------------------------------------------------------- */
   const fedPacks = {};
+
+  /* Clubes de las OTRAS ligas del registro para una temporada dada
+     (factory F-13 — las ofertas extranjeras al mánager): lista plana
+     {teamId, name, short, str, league, country, tier, season, colors,
+     pattern, mates} donde `mates` es la tabla de fuerzas de su liga —
+     league.js la necesita para firmar el objetivo que esa junta
+     fijaría. Devuelve [] hasta que el registro esté cargado. */
+  function foreignClubs(seasonKey, ownCountry) {
+    if (!REG) return [];
+    const out = [];
+    Object.keys(REG).forEach(k => {
+      const e = REG[k];
+      if (!e || e.season !== seasonKey || e.country === ownCountry) return;
+      const mates = (e.teams || []).map(tm => tm.strength || 70);
+      (e.teams || []).forEach(tm => out.push({
+        teamId: tm.id, name: tm.name, short: tm.short, str: tm.strength || 70,
+        colors: tm.colors || null, pattern: tm.pattern || '',
+        league: e.name || '', country: e.country, tier: Number(e.tier) || 1,
+        season: seasonKey, mates,
+      }));
+    });
+    return out;
+  }
 
   const prevSeasonKey = sk => {
     const m = String(sk).match(/^(\d{4})\/(\d{4})$/);
@@ -1174,7 +1206,14 @@ PCF.packboot = (() => {
      verdad del banquillo, la pizarra y el plan de trabajo que cruza el
      verano con el club.
      --------------------------------------------------------------------- */
-  async function continueSeason(runtimeSquad, youthPlus, tableOrder, snap, carry) {
+  /* opts.switchTeam (factory F-13, spec directiva regla 4): el mánager
+     firmó por otro club de la misma liga — la carrera salta de
+     banquillo dentro del pack. La plantilla runtime se reconcilia con
+     su club de origen (se queda), el payload nace con el club nuevo
+     (sel.team), la caja y el staff del club viejo no viajan y la
+     identidad de carrera se reacuña: es una rama nueva. */
+  async function continueSeason(runtimeSquad, youthPlus, tableOrder, snap, carry, opts) {
+    const switchTeam = (opts && opts.switchTeam) || null;
     busy(true);
     try {
       if (!booted) throw new Error('sin partida de pack activa');
@@ -1415,7 +1454,7 @@ PCF.packboot = (() => {
         if (sq && sq.length) return EVP.strengthOfSquad(sq);
         return strengthOf(id);
       };
-      const rot = EVP.rotateComposition(compPrev, tableOrder || [], booted.team, strSimOf, {
+      const rot = EVP.rotateComposition(compPrev, tableOrder || [], switchTeam || booted.team, strSimOf, {
         seed: String(booted.country || '') + '|' + String(booted.tier || 1) + '|' + String(booted.season || ''),
       });
       /* La liga que juega el usuario la temporada nueva. */
@@ -1503,7 +1542,7 @@ PCF.packboot = (() => {
         season: nextSeason,
         country: booted.country,
         tier: booted.tier,
-        team: booted.team,
+        team: switchTeam || booted.team,
         name: (PCF.DATA && (PCF.DATA.userManager || PCF.DATA.manager)) || ''
       };
       const segundaName = ((pack.segunda || [])[0] || {}).league || '';
@@ -1579,7 +1618,9 @@ PCF.packboot = (() => {
         if (lr.length) loanRetNews = lr;
       }
       const loanOutArr = (carry && Array.isArray(carry.loanOut)) ? carry.loanOut : [];
-      if (loanOutArr.length && Array.isArray(payload.squad)) {
+      /* Cambio de club (F-13): las cesiones del banquillo anterior se
+         quedan en ese club — no viajan con el mánager. */
+      if (loanOutArr.length && Array.isArray(payload.squad) && !switchTeam) {
         const metaOut = {};
         loanOutArr.forEach(x => { if (x && x.key) metaOut[x.key] = x; });
         const keptSq = [], diverted = [];
@@ -1820,7 +1861,7 @@ PCF.packboot = (() => {
          quien cumple 23 sin subir al primer equipo abandona la cantera —
          la misma regla que la cantera propia, sin excepciones por haber
          costado dinero (tuvieron hasta nueve años de margen para subir). */
-      if (Array.isArray(youthPlus) && youthPlus.length) {
+      if (!switchTeam && Array.isArray(youthPlus) && youthPlus.length) {
         payload.youthPlus = youthPlus.map(y => ({
           id: y.id, name: y.name, short: y.short, pos: y.pos,
           age: y.age != null ? y.age + 1 : y.age,
@@ -1839,7 +1880,14 @@ PCF.packboot = (() => {
          qid de jugador si lo hay, nombre en minúsculas si no — los
          nombres son únicos en todo el mundo por la unicidad del slice 5.
          -------------------------------------------------------------- */
-      if (carry && typeof carry === 'object') {
+      /* Cambio de club (F-13): del banquillo anterior solo viaja lo que
+         es del mánager — la pizarra y su dibujo. El staff es del club,
+         el once y los planes por jugador no tienen vivo en la plantilla
+         nueva (sus claves se caerían solas, pero no mandamos el ruido). */
+      const carryFx = switchTeam
+        ? (carry && typeof carry === 'object' ? { tactics: carry.tactics, formation: carry.formation } : null)
+        : carry;
+      if (carryFx && typeof carryFx === 'object') {
         const qidOfRt = PCF.evolution.pack.qidOf;
         const keyOf = p => {
           const q = qidOfRt(p.id);
@@ -1848,8 +1896,8 @@ PCF.packboot = (() => {
         const keyById = {};
         (runtimeSquad || []).forEach(p => { keyById[p.id] = keyOf(p); });
         const cont = {};
-        if (carry.staff2 && window.STAFF) {
-          const st = JSON.parse(JSON.stringify(carry.staff2));
+        if (carryFx.staff2 && window.STAFF) {
+          const st = JSON.parse(JSON.stringify(carryFx.staff2));
           const stNews = { retired: [], warnings: [], renewed: [], exits: [] };
           /* El verano del banquillo es la implementación compartida
              STAFF.seasonPass (F1.5) — la misma que staffSeasonEnd de
@@ -1877,8 +1925,8 @@ PCF.packboot = (() => {
           cont.staff2 = st;
           payload.offseason.staff = stNews;
         }
-        if (carry.tactics) {
-          const tc = JSON.parse(JSON.stringify(carry.tactics));
+        if (carryFx.tactics) {
+          const tc = JSON.parse(JSON.stringify(carryFx.tactics));
           const remap = ids => (Array.isArray(ids) ? ids : [])
             .map(id => keyById[id] || null).filter(Boolean);
           if (tc.takers && typeof tc.takers === 'object') {
@@ -1898,9 +1946,9 @@ PCF.packboot = (() => {
           }
           cont.tactics = tc;
         }
-        if (carry.formation) cont.formation = String(carry.formation);
-        if (Array.isArray(carry.xi)) {
-          cont.xi = carry.xi.map(id => (id && keyById[id]) || null);
+        if (carryFx.formation) cont.formation = String(carryFx.formation);
+        if (Array.isArray(carryFx.xi)) {
+          cont.xi = carryFx.xi.map(id => (id && keyById[id]) || null);
         }
         /* El plan de entrenamiento cruza el verano (slice 8): las
            asignaciones por jugador viajan en las mismas claves estables
@@ -1909,17 +1957,17 @@ PCF.packboot = (() => {
            verano (la pretemporada continúa el plan, no lo reinicia).
            Las entradas sin vivo — retirados, vendidos — se caen solas
            al no tener clave en la plantilla runtime. */
-        if (carry.training && typeof carry.training === 'object') {
+        if (carryFx.training && typeof carryFx.training === 'object') {
           const tr = {};
-          Object.keys(carry.training).forEach(id => {
+          Object.keys(carryFx.training).forEach(id => {
             const k = keyById[id];
-            const e = carry.training[id];
+            const e = carryFx.training[id];
             if (!k || !e || typeof e !== 'object' || typeof e.cat !== 'string') return;
             tr[k] = { cat: e.cat, pts: Number(e.pts) || 0, mp: Number(e.mp) || 0 };
           });
           if (Object.keys(tr).length) cont.training = tr;
         }
-        if (carry.positionTraining && typeof carry.positionTraining === 'object') {
+        if (carryFx.positionTraining && typeof carryFx.positionTraining === 'object') {
           const positionTraining = {};
           const groups = ['DEF', 'MED', 'DEL'];
           const fineGroups = {
@@ -1928,9 +1976,9 @@ PCF.packboot = (() => {
             RW: 'DEL', LW: 'DEL', CF: 'DEL', ST: 'DEL'
           };
           const defaults = { DEF: 'CB', MED: 'CM', DEL: 'ST' };
-          Object.keys(carry.positionTraining).forEach(id => {
+          Object.keys(carryFx.positionTraining).forEach(id => {
             const k = keyById[id];
-            const e = carry.positionTraining[id];
+            const e = carryFx.positionTraining[id];
             if (!k || !e) return;
             const savedTarget = String(e.target || '').trim().toUpperCase();
             const legacy = groups.includes(savedTarget);
@@ -1962,15 +2010,20 @@ PCF.packboot = (() => {
          de la carrera viaja intacta: es la misma carrera, no una nueva. */
       if (snap && PCF.evolution.career) {
         payload.career = PCF.evolution.career.closeSeason(prevPayload.career || null, snap);
+        /* Cambio de club (F-13): la memoria de la carrera viaja, la caja
+           no — la tesorería es del club nuevo (nueva rama de carrera). */
+        if (switchTeam) delete payload.career.money;
       }
-      payload.careerId = prevPayload.careerId || (booted && booted.careerId) || mintCareerId();
+      payload.careerId = switchTeam
+        ? mintCareerId()
+        : (prevPayload.careerId || (booted && booted.careerId) || mintCareerId());
       /* La directiva premia la temporada cerrada: el presupuesto de
          fichajes nuevo escala sobre el base de la fuerza según la
          posición final (campeón ×1.5, puestos 2-4 ×1.25, de la 5ª a la
          8ª ×1.1, el resto ×1.0 — sin castigo: la tesorería arrastrada ya
          refleja la temporada). Sin snapshot no hay mérito medible y el
          presupuesto queda en el base. */
-      if (snap && payload.economy && typeof payload.economy.startBudget === 'number') {
+      if (snap && payload.economy && typeof payload.economy.startBudget === 'number' && !switchTeam) {
         const factor = snap.pos === 1 ? 1.5 : snap.pos <= 4 ? 1.25 : snap.pos <= 8 ? 1.1 : 1;
         payload.economy.startBudget = Math.round(payload.economy.startBudget * factor);
       }
@@ -1989,7 +2042,7 @@ PCF.packboot = (() => {
 
   return {
     loadWorld, prepare, ensureLeague, leagueReady,
-    continueSeason,
+    continueSeason, foreignClubs,
     feedDB,
     alias: aliasClub,
     /* La gramática plana de precios de la casa expuesta para la capa
