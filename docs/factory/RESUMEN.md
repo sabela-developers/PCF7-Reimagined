@@ -1,5 +1,27 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-27 — F-01 simulador multi-temporada (sesión 2)
+
+**Hecho**: `tools/visual/sim-temporadas.mjs` — juega N temporadas
+headless de la carrera del fixture (Málaga, La Liga 2000/2001):
+`playNext()` hasta `L.over` con semilla por temporada, cierre con la
+transición real del juego (`packboot.continueSeason` + recarga), y
+detector de anomalías con umbrales documentados (goleadas, media de
+goles, ruina, inflación de medias por deriva acumulada, plantilla rota,
+mercado muerto/absurdo, incoherencia de composición, carrera,
+transición, errores JS). Verificado 5 temporadas ×2 semillas: 0
+anomalías, 0 errores — el mundo envejeció limpio con campeones
+plausibles, yo-yo histórico y mercado vivo.
+
+**Hallazgo**: el `beforeunload` del juego frena la recarga de
+`continueSeason` en headless — hay que aceptar diálogos en la página
+del harness (`page.on('dialog', d => d.accept())`).
+
+**Capturas**: ninguna (instrumento de medida, sin pantallas).
+
+**Espera respuesta del usuario**: `PREGUNTAS.md` sigue abierto (13
+preguntas); F-02→F-04 (feed/paneles del desk) es lo siguiente.
+
 ## 2026-12-27 — F-00 partida de prueba fija (sesión 1)
 
 **Hecho**: `tools/visual/lib-fixture.mjs` — navegador y página con

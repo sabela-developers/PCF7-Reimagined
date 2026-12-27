@@ -10,7 +10,7 @@ Estados: `PENDIENTE` / `EN CURSO` / `HECHO` / `BLOQUEADA` / `POR APROBAR`
 | # | Tarea | Spec | Dep | Criterios |
 |---|---|---|---|---|
 | ~~F-00~~ | Partida de prueba fija: fixture de save con semilla/club/jornada fijos para pruebas y capturas comparables | — | — | **HECHO** (2026-12-27): `tools/visual/lib-fixture.mjs` — `smoke-retro` y `smoke-tactica-real` la usan, ambos verdes |
-| F-01 | Simulador multi-temporada con detector de anomalías (goleadas constantes, clubes arruinados, fichajes absurdos, inflación de medias) | — | F-00 | `tools/visual/sim-temporadas.mjs` corre N temporadas headless y lista anomalías con umbrales documentados |
+| ~~F-01~~ | Simulador multi-temporada con detector de anomalías (goleadas constantes, clubes arruinados, fichajes absurdos, inflación de medias) | — | F-00 | **HECHO** (2026-12-27): `tools/visual/sim-temporadas.mjs` — 5 temporadas ×2 semillas limpias, 0 anomalías, 0 errores JS |
 
 ## Fase 1 — completar lo PCF5/lo a medias
 

@@ -1,8 +1,35 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-27 (sesión 2, primera ejecución del ciclo).
+Actualizado: 2026-12-27 (sesión 2, segunda ejecución del ciclo).
 
 ## Estado
+
+**F-01 HECHO** — simulador multi-temporada con detector de anomalías
+(intento 1/3, a la primera tras corregir un waitForFunction).
+
+- `tools/visual/sim-temporadas.mjs` — `node tools/visual/sim-temporadas.mjs
+  [url] [N] [seed]`. Por temporada: `playNext()` hasta `L.over`
+  (Math.random mulberry32 por temporada), métricas de cierre y la
+  transición real `packboot.continueSeason` con el snap/carry exacto
+  de app.js; tras la recarga lee `PCF.DATA.offseason` (diario del
+  verano) y el índice ligero de la liga.
+- Detector con umbrales documentados en el fichero: TRABADA, GOLEADA,
+  MEDIA-GOLES, RUINA, INFLACION (deriva, no oscilación — la composición
+  oscila ±2.5 honesta con ascensos/descensos), PLANTILLA, MERCADO,
+  COMPOSICION (coherencia descenso/ascenso), CARRERA, TRANSICION,
+  ERROR-JS. Exit 1 si hay anomalías.
+- Verificado: 5 temporadas con seed 1 y con seed 42 — 0 anomalías, 0
+  errores JS. El mundo es coherente: campeones plausibles (Barça ×2,
+  Madrid ×3, Depor), yo-yo histórico Sevilla/Betis, mercado vivo
+  (40-48 mov./verano), plantilla del usuario mengua por no fichar
+  (20→16, esperado del sim).
+- OJO transición: `location.reload()` dispara el `beforeunload` del
+  juego (progreso sin grabar) — el harness acepta diálogos con
+  `page.on('dialog')`.
+- **Siguiente: F-02** (feed de avisos por rol — spec
+  `specs/paneles-desk.md`; es la petición estrella: F-02→F-04).
+
+## Estado anterior
 
 **F-00 HECHO** — partida de prueba fija (intento 1/3, a la primera).
 
