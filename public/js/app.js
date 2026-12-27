@@ -536,6 +536,15 @@
       ceseShown = true;
       open('cese');
     }
+    /* La escena de campeón (F-16) abre su pantalla en cuanto el estado
+       declara un título sin celebrar — una vez por trofeo. Si el modal
+       del partido está abierto queda registrado como retorno: cerrar la
+       celebración devuelve a la crónica de la final, como en el cese. */
+    const pendTitle = L.championPending && L.championPending();
+    if (pendTitle && screenName !== 'campeon') {
+      L.championSeen(pendTitle.comp);
+      open('campeon', pendTitle.comp);
+    }
   }
 
   /* ---------------------------------------------------------------------
@@ -545,7 +554,7 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1 };
   let screenName = null, screenArg = null, screenReturn = null, screenLeaving = null;
   /* El cese (F-12) abre su pantalla UNA vez por carga de la carrera:
      al cerrarla queda el escritorio congelado para el repaso — el save
@@ -3509,7 +3518,9 @@
       const pich = L.pichichi ? L.pichichi() : [];
       const zam = L.zamora ? L.zamora() : { lista: [], minPj: 0 };
       if (!pich.length && !zam.lista.length) return '';
-      const equipo = id => L.team(id);
+      /* Meses sin ganador dejan playerTeam/managerClub vacíos: el
+         escudo cae al genérico en vez de romper el render. */
+      const equipo = id => L.team(id) || { name: '', colors: ['#64748b', '#f8fafc'], pattern: 'solid' };
       const filaPich = (p, i) => `<tr class="${i === 0 ? 'is-leader' : ''}">
           <td class="num">${i + 1}</td>
           <td><span class="team-cell">${G.crest(equipo(p.team), 'mini-crest')}<span class="team-cell__n">${esc(p.name)}</span><span class="muted"> · ${esc(equipo(p.team).short || equipo(p.team).name)}</span></span></td>
@@ -5034,6 +5045,86 @@
       };
     },
 
+    /* Escena de campeón (factory F-16, spec premios-ceremonias regla
+       3): pantalla propia que renderAll abre sola cuando el estado
+       declara un título sin celebrar — el trofeo real del pack, los
+       titulares del alirón y el palmarés de la carrera ya actualizado
+       (champRecord lo escribe en el momento; closeSeason deduplica al
+       cruzar el verano). La opción `champion` del setup gobierna la
+       apertura; sin ella el título cuenta igual — no hay ceremonia. */
+    campeon(arg) {
+      const s = S();
+      const list = L.championTitles ? L.championTitles() : [];
+      const tit = list.find(x => x.comp === arg) || list[list.length - 1];
+      if (!tit) {
+        return {
+          tag: t('Celebración'), title: t('¡Campeones!'),
+          html: `<div class="field"><p class="note">${t('Aún no hay títulos que celebrar esta temporada.')}</p></div>`
+        };
+      }
+      const tm = L.team(U) || {};
+      const comp = L.COMPS[tit.comp] || {};
+      const compNom = tit.name || comp.name || tit.comp;
+      const esLiga = tit.comp === 'liga';
+      const contexto = esLiga
+        ? (tit.restan > 0
+          ? t('Alirón matemático a {n} jornadas del final · {p} puntos', { n: tit.restan, p: tit.pts })
+          : t('El título certificado en la última jornada · {p} puntos', { p: tit.pts }))
+        : t('Final ante el {rv} en {venue}', { rv: tit.rival || '', venue: tit.venue || '' })
+          + (tit.agg ? t(' (global {a}-{b})', { a: tit.agg[0], b: tit.agg[1] }) : '')
+          + (tit.pens ? t(' en los penaltis ({a}-{b})', { a: tit.pens[0], b: tit.pens[1] }) : '');
+      /* Los titulares: la portada que el título genera — el hecho, el
+         contexto que lo decidió y la firma del mánager campeón. */
+      const mgrName = D.userManager || t('el mánager');
+      const titulares = esLiga
+        ? [t('El {team} se proclama campeón de {comp}', { team: tm.name, comp: compNom }),
+           tit.restan > 0
+             ? t('{n} puntos y el alirón a {r} jornadas del final', { n: tit.pts, r: tit.restan })
+             : t('{n} puntos cierran la temporada del título', { n: tit.pts })]
+        : [t('El {team} levanta la {comp} en {venue}', { team: tm.name, comp: compNom, venue: tit.venue || '' }),
+           t('El {rv} cae en la final{pens}', {
+             rv: tit.rival || '',
+             pens: tit.pens ? t(' en los penaltis ({a}-{b})', { a: tit.pens[0], b: tit.pens[1] }) : ''
+           })];
+      titulares.push(t('{mgr} ya es historia del club: su nombre queda ligado al título', { mgr: mgrName }));
+      /* El palmarés de la carrera con la entrada nueva marcada: el
+         título de hoy ya es museo, no espera al verano (primera
+         temporada sin career: la fila nueva lo representa igual). */
+      const palm = (s.career && Array.isArray(s.career.palmares)) ? s.career.palmares : [];
+      const esNuevo = p => p.season === D.season && p.comp === (tit.palmComp || tit.comp) && p.name === compNom;
+      const nTitulos = Math.max(1, palm.filter(p => p.comp !== 'award').length);
+      const palmFilas = palm.length
+        ? palm.map(w => `<div class="fin__coparow${esNuevo(w) ? ' is-new' : ''}">
+            <span class="fin__copaname">${w.n > 1 ? `${w.n}× ` : ''}${esc(tData(w.name))}${esNuevo(w) ? ` <span class="tag tag--award">${t('Nuevo')}</span>` : ''}</span>
+            <span class="fin__vs">${esc(w.season)}</span></div>`).join('')
+        : `<div class="fin__coparow is-new"><span class="fin__copaname">${esc(tData(compNom))} <span class="tag tag--award">${t('Nuevo')}</span></span><span class="fin__vs">${esc(D.season)}</span></div>`;
+      const cta = L.over
+        ? `<button class="btn btn--go" data-open="partido">${t('Ir al cierre de temporada')}</button>`
+        : `<button class="btn btn--go" data-action="close-screen">${t('Seguir con la temporada')}</button>`;
+      return {
+        tag: t('Celebración'), title: t('¡Campeones!'),
+        html: `<div class="champ" data-champ="${esc(tit.comp)}">
+          <div class="fin__hero fin__hero--user champ__hero">
+            <img class="champ__copa" src="${comp.trophy || ''}" alt="">
+            <span class="fin__hero__k">${t('¡Campeones!')}</span>
+            <span class="champ__comp">${G.crest(tm, 'mini-crest mini-crest--lg')}${esc(tm.name || '')} · ${esc(tData(compNom))}</span>
+            <span class="fin__hero__meta">${esc(contexto)}</span>
+          </div>
+          <section class="fin__sec champ__press">
+            <h4 class="fin__sect">${t('Los titulares')}</h4>
+            ${titulares.map(x => `<p class="champ__headline">${esc(x)}</p>`).join('')}
+          </section>
+          <section class="fin__sec champ__palm">
+            <h4 class="fin__sect">${t('Tu palmarés de mánager')}</h4>
+            ${palmFilas}
+            <p class="note">${nTitulos > 1 ? t('{n} títulos en tu palmarés de mánager', { n: nTitulos }) : t('Tu primer título como mánager')}</p>
+          </section>
+          <div class="confirm__actions">${cta}
+            <button class="btn btn--ghost" data-open="club">${t('Ver el palmarés')}</button></div>
+        </div>`
+      };
+    },
+
     /* La mesa de ofertas del verano (factory F-13, spec directiva regla
        4): renovación del club si el palco la ofrece, llamadas de la
        liga y del extranjero escaladas por reputación — cada tarjeta con
@@ -5685,6 +5776,10 @@
     selSlot = null;
     $('#stage').classList.remove('has-screen');
     renderAll();
+    /* Si renderAll abrió otra pantalla (la escena de campeón con un
+       título pendiente, F-16 — o el cese), este cierre no la tumba:
+       screenReturn queda vivo para cuando esa pantalla se cierre. */
+    if (screenName) return;
     if (!instant && SET.get('transitions')) {
       sc.classList.remove('is-entering', 'is-leaving');
       void sc.offsetWidth;

@@ -1,5 +1,53 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-16 escena de campeón + palmarés de carrera (sesión 16)
+
+**Hecho**: la regla 3 de `premios-ceremonias.md` — la última que
+faltaba de la spec. `S.titles` se siembra en newState y registra el
+hecho en el momento de ganarse: en liga `champLigaCheck` corre tras
+cada jornada (alirón matemático cuando la renta supera los puntos en
+juego, o la cabeza al cierre) y `resolveTie` apunta copa/UEFA con
+rival, sede, global y penaltis; el título lleva `seen` para la
+ceremonia y `champRecord` deduplica por competición. El palmarés es
+vivo: `champPalmares` empuja la entrada a `S.career.palmares` al
+ganarla (la Copa de abril ya es museo en mayo) y `closeSeason`
+deduplica por temporada+competición+nombre al cruzar el verano. La
+pantalla `campeon` (héroe dorado con el trofeo real del pack, escudo
+y nombre de la competición, contexto del alirón o de la final,
+titulares de portada, «Tu palmarés de mánager» con la entrada nueva
+marcada, CTA al cierre de temporada si `L.over` o a seguir, y salida
+al palmarés del club) se auto-abre en `renderAll` como el cese —
+cubre el modal del partido y `screenReturn` devuelve a él al cerrar
+(guard añadido en `closeScreen`: si un renderAll intermedio ya abrió
+pantalla, el teardown no la mata — corrige además el mismo borde
+latente del cese). La opción `champion` del setup pasa a `live` y
+gobierna la apertura, no el hecho ni el palmarés. Casilla al margen:
+`trofeosLiga` endurecido — meses sin ganador dejan
+`playerTeam`/`managerClub` vacíos y `G.crest(undefined)` rompía el
+render; ahora cae al escudo genérico. i18n: ~20 claves ×7 idiomas.
+
+**Verificado**: intento 2/3 (el primero cazó el crasheo de
+`G.crest` y dos aserciones del propio harness: el modal restaurado se
+re-renderiza a la previa, no a la crónica congelada; y `hidden`
+necesita `state:'attached'`). `smoke-campeon.mjs` verde 0 fallos /
+0 errores JS — API y opción live; alirón matemático con 32 jornadas
+restantes por la vía UI real (escena sobre el modal, noticia de
+alirón, palmarés vivo, `seen` al abrir, CTA al desk); opción OFF sin
+escena pendiente; Copa del Rey ganada en la final de Mestalla por
+barrido de semillas con restauración (título con rival/sede/penaltis,
+escena copera pendiente que se abre en el siguiente partido); dedupe
+del cierre (2→2); persistencia byte-equal tras save/load.
+`npm test` 170/170.
+
+**Capturas**: `capturas/f16-campeon-{1920,1440}.png` — el alirón del
+Málaga CF en La Liga 2000/2001: trofeo real, «Alirón matemático a 32
+jornadas del final», titulares y el palmarés con «La Liga · Nuevo»
+junto a la Copa del Rey de 1998/99.
+
+**Espera aprobación del usuario** (capturas adjuntas). **Siguiente:
+F-17** — convocatorias internacionales (spec `internacionales.md`;
+sin dependencias).
+
 ## 2026-12-28 — F-15 premios del mes y del año + historial (sesión 15)
 
 **Hecho**: la spec `premios-ceremonias.md` sin la escena de campeón

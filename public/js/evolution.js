@@ -2471,17 +2471,25 @@ PCF.evolution.career = (() => {
       pg: snap.pg, pe: snap.pe, pp: snap.pp,
       gf: snap.gf, gc: snap.gc,
     });
+    /* Los títulos ya pueden haber entrado en el palmarés vivo al
+       ganarse (F-16: champRecord escribe en S.career en el momento del
+       alirón o de la final) — el cierre deduplica por temporada,
+       competición y nombre antes de apuntar. */
+    const pushPalm = (entry) => {
+      if (!c.palmares.some(p => p.season === entry.season && p.comp === entry.comp && p.name === entry.name))
+        c.palmares.push(entry);
+    };
     if (snap.leagueChampion) {
-      c.palmares.push({ season: snap.season, comp: snap.div === 2 ? 'liga2' : 'liga', name: snap.leagueName || 'Liga' });
+      pushPalm({ season: snap.season, comp: snap.div === 2 ? 'liga2' : 'liga', name: snap.leagueName || 'Liga' });
     }
     (snap.cupsWon || []).forEach(w => {
-      c.palmares.push({ season: snap.season, comp: w.id, name: w.name });
+      pushPalm({ season: snap.season, comp: w.id, name: w.name });
     });
     /* Los premios de la temporada (F-15): galardones de liga del club —
        {name} es clave de interfaz (español crudo, la vista lo traduce
        con tData) y n el contador agregado por tipo. */
     (snap.awardsWon || []).forEach(a => {
-      c.palmares.push({ season: snap.season, comp: 'award', name: a.name, n: a.n || 1 });
+      pushPalm({ season: snap.season, comp: 'award', name: a.name, n: a.n || 1 });
     });
     c.money = snap.money;
     return c;

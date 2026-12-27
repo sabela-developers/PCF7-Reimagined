@@ -1,8 +1,65 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 15, decimoquinta ejecución del ciclo).
+Actualizado: 2026-12-28 (sesión 16, decimosexta ejecución del ciclo).
 
 ## Estado
+
+**F-16 POR APROBAR** — escena de campeón + palmarés de carrera (spec
+`specs/premios-ceremonias.md` regla 3; dep. F-15 ✓). Terminada y
+verde en el intento 2/3: `smoke-campeon.mjs` 0 fallos / 0 errores
+JS, `npm test` 170/170. Capturas para tu OK en
+`docs/factory/capturas/f16-campeon-{1920,1440}.png` (alirón del
+Málaga CF en La Liga 2000/01: trofeo real, «Alirón matemático a 32
+jornadas del final», titulares y palmarés con «La Liga · Nuevo»).
+
+- `league.js`: `S.titles` sembrado en newState y normalizado por
+  `champTitles()` (migración cero). `championOn()` lee
+  `mgr('champion')`; `champRecord` deduplica por competición y marca
+  `seen`; `champPalmares` empuja la entrada a `S.career.palmares` en
+  el momento de ganar (palmarés vivo); `champLigaCheck(e)` corre tras
+  cada jornada de liga en `playNext` (alirón matemático:
+  `lead.pts > segundo.pts + 3*restan`, o cabeza al cierre) con
+  noticia de alirón/cat 'Club'; `resolveTie` registra copa/UEFA con
+  rival, sede, global y penaltis. Exports: `championOn,
+  championTitles, championPending, championSeen`.
+- `evolution.js`: `closeSeason` deduplica entradas de palmarés por
+  temporada+competición+nombre (lo que el push vivo ya apuntó no se
+  duplica al cruzar el verano — premios incluidos).
+- `app.js`: `SECTIONS.campeon` + SCREEN_VIEWS — héroe dorado con el
+  trofeo real del comp (`COMPS[comp].trophy`), escudo+competición,
+  contexto (alirón/cierre o final con rival/sede/penaltis), bloque
+  «Los titulares» (hecho, contexto, firma del mánager), «Tu palmarés
+  de mánager» con `.is-new` en la entrada nueva y contador/primer
+  título, CTA «Ir al cierre de temporada» si `L.over` o «Seguir con
+  la temporada», y «Ver el palmarés» (data-open club). Auto-apertura
+  en `renderAll` como el cese: `championPending()` → open('campeon')
+  + `championSeen` — cubre el modal del partido y `screenReturn` lo
+  restaura al cerrar. Guard en `closeScreen`: si un renderAll
+  intermedio ya abrió pantalla el teardown no la mata (mismo borde
+  latente que tenía el cese).
+- `setup.js`: `champion` → `live: true` (gobierna la pantalla; el
+  hecho y el palmarés se escriben igual).
+- `i18n.js`: ~20 claves ×7 idiomas (Celebración, ¡Campeones!,
+  contextos de alirón/final, titulares, palmarés del mánager, CTAs).
+- Casilla al margen: `trofeosLiga` (F-15) endurecido — un mes sin
+  ganador deja `playerTeam`/`managerClub` vacíos y
+  `G.crest(undefined)` rompía el render del partido; `equipo` cae
+  ahora al escudo genérico.
+- `smoke-campeon.mjs` (nuevo): API+opción live; alirón por la vía UI
+  real sobre el fixture (renta por cirugía de tabla, SEGUIR→partido
+  →Continuar→escena sobre el modal); OFF sin pendiente; Copa ganada
+  por barrido de semillas con restauración (título con rival/sede/
+  penaltis y escena pendiente que abre el partido siguiente);
+  dedupe del cierre; persistencia byte-equal.
+- `captura-factory.mjs`: prep `campeon` (career sembrada + renta
+  inalcanzable → alirón real por UI).
+
+## Siguiente
+
+**F-17** — convocatorias internacionales (spec `specs/internacionales.md`;
+sin dependencias).
+
+## Estado anterior
 
 **F-15 POR APROBAR** — premios del mes y del año + historial (spec
 `specs/premios-ceremonias.md`; sin dependencias). Terminado y verde

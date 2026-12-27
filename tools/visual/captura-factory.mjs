@@ -38,7 +38,11 @@
          llega a la captura con todas sus piezas (la captura de F-14).
          'premios' = temporada completa sembrada y SEGUIR hasta la
          pantalla de fin (la captura de F-15: la ceremonia del año —
-         jugador, mánager y XI ideal — dentro del cierre). */
+         jugador, mánager y XI ideal — dentro del cierre).
+         'campeon' = 5 jornadas + alirón matemático por cirugía de tabla
+         y carrera con palmarés previo: la escena se abre sola al
+         terminar el partido por la vía real (la captura de F-16:
+         trofeo, titulares y el palmarés con la entrada nueva). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -261,6 +265,33 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     }, [PRNG_SRC]);
     await page.click('#btn-play');
     await page.waitForSelector('.fin__sec--premios', { timeout: 10000 });
+    await page.waitForTimeout(600);
+  }
+
+  if (prep === 'campeon') {
+    /* cinco jornadas para una temporada con historia y el alirón por
+       cirugía de tabla (renta inalcanzable): SEGUIR → Resultado rápido
+       abre la escena de campeón sola al terminar el partido — trofeo
+       real, titulares y el palmarés de la carrera con la fila nueva */
+    await avanzarJornadas(page, 5, { seed: 7 });
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      s.career = {
+        seasons: 2,
+        history: [
+          { season: '1998/99', div: 1, league: PCF.DATA.leagueName, pos: 4, pts: 62, pg: 17, pe: 11, pp: 8, gf: 50, gc: 33 },
+          { season: '1999/2000', div: 1, league: PCF.DATA.leagueName, pos: 2, pts: 71, pg: 20, pe: 11, pp: 7, gf: 61, gc: 38 },
+        ],
+        palmares: [{ season: '1998/99', comp: 'copa', name: 'Copa del Rey' }],
+      };
+      s.table[L.U].pts = 160;
+      let g = 0;
+      while (g++ < 12 && L.eventAt(L.state.ev).comp !== 'liga') L.playNext();
+    });
+    await page.click('#btn-play');
+    await page.waitForSelector('#modal-body [data-action="quick"]', { timeout: 10000 });
+    await page.click('#modal-body [data-action="quick"]');
+    await page.waitForSelector('#scr-body .champ', { timeout: 10000 });
     await page.waitForTimeout(600);
   }
 

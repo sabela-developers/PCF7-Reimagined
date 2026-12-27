@@ -4406,6 +4406,19 @@ dialog[open]{
 .cese-ult { color: #fca5a5; }
 .cese-ult::before { content: '▲ '; color: #f87171; }
 
+/* ── escena de campeón (factory F-16, spec premios-ceremonias regla 3):
+   la celebración del título con el trofeo real del pack — héroe
+   centrado, titulares como portada y el palmarés con la entrada nueva
+   marcada en dorado. */
+.champ { display: flex; flex-direction: column; gap: 14px; max-width: 760px; margin: 0 auto; }
+.champ__hero { flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 28px 18px; }
+.champ__copa { flex: none; width: 118px; height: auto; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .6)); }
+.champ__comp { display: flex; align-items: center; gap: 10px; font: italic 800 24px/1.15 var(--font-sport); color: #fff; letter-spacing: .03em; text-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+.champ__press .champ__headline { margin: 0; padding: 8px 0; border-top: 1px solid rgba(var(--th4-rgb) / .09); font: italic 700 15px/1.45 var(--font-sport); color: rgb(var(--tb77-rgb)); }
+.champ__press .champ__headline:first-of-type { border-top: 0; font-size: 17px; color: var(--gold); }
+.champ__palm .fin__coparow.is-new .fin__copaname { color: var(--gold); }
+.champ__palm .tag--award { margin-left: 8px; vertical-align: 1px; }
+
 /* ── futuro del mánager (factory F-13, spec directiva regla 4): la mesa
    de ofertas del verano — tarjetas de club con su objetivo y la ficha,
    la renovación marcada como propia y la firma sellada ── */

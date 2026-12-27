@@ -437,6 +437,12 @@ PCF.league = (() => {
          ganador no es derivable una vez publicado. La opción `awards`
          gobierna la publicación, no la memoria. */
       awards: { monthly: [], acc: {}, yearly: null },
+      /* Títulos de la temporada (factory F-16): hecho persistido de los
+         campeonatos ganados — la liga por alirón o al cierre, las finales
+         de copa — con el contexto que la escena narra (puntos/jornada,
+         rival/sede/penaltis) y la marca `seen` de la ceremonia. La opción
+         `champion` gobierna la pantalla, no el hecho ni el palmarés. */
+      titles: [],
       /* La junta del club (factory F-11): objetivo de temporada y
          confianza del palco — se resiembra justo tras el literal porque
          lee S.career para la memoria del verano. */
@@ -6609,6 +6615,67 @@ PCF.league = (() => {
     return out;
   }
 
+  /* ---------- escena de campeón (factory F-16, spec premios-ceremonias
+     regla 3) ----------
+     El título es un hecho del estado: `S.titles` lo registra en el
+     momento de ganarse (alirón matemático o cierre en liga, final en
+     copa) con el contexto que la escena narra. La opción `champion` del
+     setup gobierna la pantalla — el palmarés de la carrera y la noticia
+     se escriben igual. */
+  const championOn = () => !!mgr('champion', true);
+  function champTitles() {
+    if (!Array.isArray(S.titles)) S.titles = [];
+    return S.titles;
+  }
+  /* El título entra también en el palmarés vivo de la carrera: la Copa
+     ganada en abril ya es museo en mayo — closeSeason lo deduplica al
+     cruzar el verano. Primera temporada sin career: el cierre lo escribe
+     como siempre. */
+  function champPalmares(t) {
+    if (!S.career || !Array.isArray(S.career.palmares)) return;
+    const entry = { season: D.season, comp: t.palmComp || t.comp, name: t.name };
+    if (!S.career.palmares.some(p => p.season === entry.season && p.comp === entry.comp && p.name === entry.name))
+      S.career.palmares.push(entry);
+  }
+  function champRecord(t) {
+    const arr = champTitles();
+    if (arr.some(x => x.comp === t.comp)) return null; // una vez por competición
+    t.seen = false;
+    arr.push(t);
+    champPalmares(t);
+    return t;
+  }
+  /* La liga se gana cuando la tabla ya no puede darte alcance — el
+     líder es el usuario y la renta supera los puntos en juego — o
+     sencillamente al cierre si la cabeza es tuya. Corre tras cada
+     jornada de liga, con el partido del usuario ya contado. */
+  function champLigaCheck(e) {
+    const rows = standings();
+    const lead = rows[0];
+    if (!lead || lead.team.id !== U) return;
+    const restan = ROUNDS - e.round - 1;
+    const sure = restan === 0 || !rows[1] || lead.pts > rows[1].pts + 3 * restan;
+    if (!sure) return;
+    const tit = champRecord({
+      comp: 'liga', palmComp: (Number(D.div) || 1) === 2 ? 'liga2' : 'liga',
+      name: D.leagueName || 'Liga', pts: lead.pts, round: e.round + 1, restan
+    });
+    if (tit) addNews(restan > 0
+      ? '¡Alirón! El {u} se proclama campeón de la {comp} a {n} jornadas del final.'
+      : '¡El {u} se proclama campeón de la {comp}!',
+      { u: TEAM[U].name, comp: '@@' + tit.name, n: restan }, 'Club');
+  }
+  /* Lista de títulos para la vista (copia superficial — el estado es la
+     verdad y la escena solo lee). */
+  const championTitles = () => champTitles().map(t => ({ ...t }));
+  /* Siguiente título sin ceremonia; null con la opción apagada — la
+     celebración es preferencia del usuario, el título no. */
+  const championPending = () => (championOn() ? (champTitles().find(t => !t.seen) || null) : null);
+  function championSeen(comp) {
+    const t = champTitles().find(x => x.comp === comp);
+    if (t) t.seen = true;
+  }
+
   /* Punteria de un jugador: su atributo TI real si lo trae el pack, si no
      una estimacion desde la media. Los penaltis los decide esto. */
   const shootingOf = p => {
@@ -7441,6 +7508,13 @@ PCF.league = (() => {
       S.cups[e.comp].alive = false;
       ledger('Premio: campeón de la {comp}', { comp: '@@' + comp.name }, comp.prize * 4);
       addNews('¡El {u} es campeón de la {comp}! Vence al {rv}{pens} en {venue}.', base, comp.short);
+      /* El título copero (F-16): se registra con su final — la escena lo
+         celebra en cuanto el partido cierra, sin esperar al verano. */
+      champRecord({
+        comp: e.comp, name: comp.name, round: round.name,
+        rival: rival.name, venue: comp.finalVenue,
+        agg: e.legs > 1 ? [ug, og] : null, pens
+      });
     } else if (won) {
       ledger('Premio: {comp} {round} superada', { comp: '@@' + comp.short, round: '@' + round.name }, comp.prize);
       addNews('El {u} supera la ronda ({round}) de la {comp} ante el {rv}{agg}{pens}.', base, comp.short);
@@ -7488,6 +7562,9 @@ PCF.league = (() => {
        altura el partido del usuario ya anotó sus goles en el Pichichi y
        sus notas en el acumulador del tramo. */
     if (e.comp === 'liga') awardLigaWeek(e);
+    /* El alirón (F-16): la liga se registra como título en cuanto es
+       matemáticamente seguro — la escena lo celebra antes del cierre. */
+    if (e.comp === 'liga') champLigaCheck(e);
 
     let tieResult = null;
     if (e.comp !== 'liga') {
@@ -8093,6 +8170,10 @@ PCF.league = (() => {
        tramo en curso arranca vacío (la temporada se siguió jugando sin
        contar — honesto, no se inventa el mes en curso). */
     awards();
+    /* Títulos (F-16): migración cero — el save sin la clave es una
+       temporada sin campeonato celebrado; los ganados antes de la
+       feature entran al palmarés por el cierre, como siempre. */
+    champTitles();
     syncWinterRoster(true);
     savedFingerprint = fingerprint();
   }
@@ -8206,6 +8287,7 @@ PCF.league = (() => {
     standings, positionOf, pichichi, zamora,
     awardsOn, awards, awardsMonthly, awardsYearly,
     awardPlayerHonours, awardUserHonours,
+    championOn, championTitles, championPending, championSeen,
     player, level, autoPick, setSlot, setFormation, userStrength,
     isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
