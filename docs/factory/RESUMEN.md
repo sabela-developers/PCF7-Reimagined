@@ -1,5 +1,20 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-27 — F-00 partida de prueba fija (sesión 1)
+
+**Hecho**: `tools/visual/lib-fixture.mjs` — navegador y página con
+colectores compartidos, boot de partida fija (temporada+club), siembra
+determinista mulberry32, avance de jornadas headless y fixture de save
+exportable/inyectable (sin careerId, adopción tolerante entre carreras).
+`smoke-retro.mjs` y `smoke-tactica-real.mjs` refactorizados para usarla;
+ambos verdes. Casilla al margen: aserción obsoleta de smoke-retro
+(«Iker CASILLAS») actualizada al nombre oficial («Iker Casillas»).
+
+**Capturas**: ninguna nueva (tarea de infra, sin pantallas).
+
+**Espera respuesta del usuario**: `PREGUNTAS.md` sigue abierto (13
+preguntas); nada de F-00 depende de ellas.
+
 ## 2026-12-27 — Preparación (sesión 0)
 
 **Hecho**: auditoría completa de los dos proyectos y toda la documentación

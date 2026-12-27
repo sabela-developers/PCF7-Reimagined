@@ -17,57 +17,19 @@
    sección final verifica el desacople presión máxima + bloque hundido —
    cohesión 70 sin flechas, ejecución 80%, ruptura narrada por un actor
    con presión pautada y línea factual en el DOM.
-   Uso: node tools/visual/smoke-tactica-real.mjs [url] */
-import { existsSync } from 'node:fs';
+   Uso: node tools/visual/smoke-tactica-real.mjs [url]
+   Arranque, colectores y PRNG por lib-fixture (factory F-00). */
 import { mkdir } from 'node:fs/promises';
-import { chromium } from 'playwright-core';
+import { harness, bootPartida, PRNG_SRC } from './lib-fixture.mjs';
 import { cargarLiga } from './lib-saveflow.mjs';
-
-const executablePath = [
-  process.env.CHROME_PATH,
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-].filter(Boolean).find((c) => existsSync(c));
-if (!executablePath) throw new Error('No Chrome/Edge');
 
 const url = process.argv[2] || 'http://127.0.0.1:5194/';
 const outDir = 'artifacts/visual';
 await mkdir(outDir, { recursive: true });
 
-const browser = await chromium.launch({ executablePath, headless: true });
-const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
-const errors = [];
-const fails = [];
-page.on('pageerror', (err) => errors.push('PAGEERROR: ' + err.message));
-page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text().slice(0, 180)); });
-const check = (cond, msg) => { if (!cond) fails.push(msg); };
-const prngSrc = `var mulberry32 = a => function () {
-  a |= 0; a = a + 0x6D2B79F5 | 0;
-  let t = Math.imul(a ^ a >>> 15, 1 | a);
-  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-  return ((t ^ t >>> 14) >>> 0) / 4294967296;
-};`;
+const { browser, page, errors, fails, check } = await harness();
 
-await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
-await page.waitForTimeout(900);
-await page.locator('[data-lmod="manager"]').first().click();
-await page.waitForTimeout(800);
-await page.locator('.ps-btn--go, [data-ps="go"]').first().click();
-await page.waitForTimeout(1800);
-const ypanel = page.locator('[data-ts="ypanel"]').first();
-if (await ypanel.count()) { await ypanel.click(); await page.waitForTimeout(500); }
-const yr = page.locator('[data-ts="year:2000/2001"]').first();
-if (await yr.count()) { await yr.click(); await page.waitForTimeout(800); }
-else errors.push('no existe el botón de temporada 2000/2001');
-let club = page.locator('[data-ts="club:Q8857"]').first();
-if (!(await club.count())) club = page.locator('.ts-club').first();
-await club.click();
-await page.waitForTimeout(450);
-await page.locator('[data-ts="go"]').first().click();
-await page.waitForTimeout(7000);
-await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-await page.waitForTimeout(1000);
+await bootPartida(page, { url, sink: { errors } });
 
 const boot = await page.evaluate(() => ({
   booted: PCF.packboot.booted(), season: PCF.DATA.season, team: PCF.DATA.userTeam,
@@ -99,7 +61,7 @@ const negativo = await page.evaluate((prng) => {
   L.load();
   Math.random = realRandom;
   return out;
-}, prngSrc);
+}, PRNG_SRC);
 console.log('=== CONTROL NEGATIVO: TÁCTICA NEUTRA ===');
 console.log(JSON.stringify(negativo, null, 1));
 check(negativo.tacticalGoals === 0 && negativo.tacticalEvents === 0 && negativo.reports === 0,
@@ -249,7 +211,7 @@ const scan = await page.evaluate((prng) => {
   L.load();
   Math.random = realRandom;
   return out;
-}, prngSrc);
+}, PRNG_SRC);
 console.log('=== CIRUGÍA DE SEMILLA (save/load) ===');
 console.log(JSON.stringify(scan, null, 1));
 check(scan.firstBoth != null, `ninguna semilla de ${scan.seeds} produce gol de pizarra + intervención defensiva`);
@@ -265,7 +227,7 @@ if (scan.firstBoth != null) {
     Math.random = mulberry32(seed);
     document.querySelector('[data-action="quick"]').click();
     Math.random = realRandom;
-  }, [scan.firstBoth, prngSrc]);
+  }, [scan.firstBoth, PRNG_SRC]);
   await page.waitForTimeout(1000);
 }
 
@@ -406,7 +368,7 @@ const rupturaScan = await page.evaluate((prng) => {
   L.load();
   Math.random = realRandom;
   return out;
-}, prngSrc);
+}, PRNG_SRC);
 console.log('=== RUPTURA — BARRIDO DE SEMILLAS ===');
 console.log(JSON.stringify(rupturaScan, null, 1));
 check(rupturaScan.firstSeed != null, `ninguna semilla de ${rupturaScan.seeds} produce ruptura con erosión activa — la frecuencia honesta no se sostiene`);
@@ -424,7 +386,7 @@ if (rupturaScan.firstSeed != null) {
     Math.random = mulberry32(seed);
     document.querySelector('[data-action="quick"]').click();
     Math.random = realRandom;
-  }, [rupturaScan.firstSeed, prngSrc]);
+  }, [rupturaScan.firstSeed, PRNG_SRC]);
   await page.waitForTimeout(1000);
 
   const rupturaMatch = await page.evaluate(() => {
@@ -539,7 +501,7 @@ const geoScan = await page.evaluate((prng) => {
   L.load();
   Math.random = realRandom;
   return out;
-}, prngSrc);
+}, PRNG_SRC);
 console.log('=== DESACOPLE — BARRIDO DE SEMILLAS ===');
 console.log(JSON.stringify(geoScan, null, 1));
 check(geoScan.firstSeed != null, `ninguna semilla de ${geoScan.seeds} produce ruptura geométrica — la frecuencia honesta no se sostiene`);
@@ -557,7 +519,7 @@ if (geoScan.firstSeed != null) {
     Math.random = mulberry32(seed);
     document.querySelector('[data-action="quick"]').click();
     Math.random = realRandom;
-  }, [geoScan.firstSeed, prngSrc]);
+  }, [geoScan.firstSeed, PRNG_SRC]);
   await page.waitForTimeout(1000);
 
   const geoMatch = await page.evaluate(() => {
@@ -741,7 +703,7 @@ const patronScan = await page.evaluate((prng) => {
   L.load();
   Math.random = realRandom;
   return out;
-}, prngSrc);
+}, PRNG_SRC);
 console.log('=== PATRÓN — BARRIDO DE SEMILLAS ===');
 console.log(JSON.stringify(patronScan, null, 1));
 check(patronScan.canalEvents > 0, 'el barrido del patrón no produce sucesos del canal asociado (el control neutro produce exactamente cero)');
@@ -764,7 +726,7 @@ if (patronScan.firstSeed != null) {
     document.querySelector('[data-action="quick"]').click();
     Math.random = realRandom;
     return base;
-  }, [patronScan.firstSeed, prngSrc]);
+  }, [patronScan.firstSeed, PRNG_SRC]);
   await page.waitForTimeout(1000);
 
   const patronMatch = await page.evaluate(() => {

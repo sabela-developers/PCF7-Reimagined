@@ -1,57 +1,20 @@
 /* Verificación de temporada retro (2000/01) + simulación de partido.
    Flujo: launcher → setup → teamsel → año 00/01 → Real Madrid → SEGUIR →
-   despacho → SEGUIR (jugar partido) → capturar resultado. */
-import { existsSync } from 'node:fs';
+   despacho → SEGUIR (jugar partido) → capturar resultado.
+   Arranque por lib-fixture (factory F-00). */
 import { mkdir } from 'node:fs/promises';
-import { chromium } from 'playwright-core';
-
-const executablePath = [
-  process.env.CHROME_PATH,
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-].filter(Boolean).find((c) => existsSync(c));
-if (!executablePath) throw new Error('No Chrome/Edge');
+import { harness, bootPartida } from './lib-fixture.mjs';
 
 const url = process.argv[2] || 'http://127.0.0.1:5194/';
 const outDir = 'artifacts/visual';
 await mkdir(outDir, { recursive: true });
 
-const browser = await chromium.launch({ executablePath, headless: true });
-const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
-const errors = [];
-page.on('pageerror', (err) => errors.push('PAGEERROR: ' + err.message));
-page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text().slice(0, 150)); });
+const { browser, page, errors } = await harness();
 
-await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
-await page.waitForTimeout(1000);
-
-// launcher → Liga Manager
-await page.locator('[data-lmod="manager"]').first().click();
-await page.waitForTimeout(900);
-// setup → SEGUIR
-await page.locator('.ps-btn--go, [data-ps="go"]').first().click();
-await page.waitForTimeout(2000);
-
-// teamsel → temporada 2000/2001 (el selector vive en un panel plegable)
-const ypanel = page.locator('[data-ts="ypanel"]').first();
-if (await ypanel.count()) { await ypanel.click(); await page.waitForTimeout(600); }
-const yr = page.locator('[data-ts="year:2000/2001"]').first();
-if (await yr.count()) { await yr.click(); await page.waitForTimeout(900); }
-else errors.push('no existe el botón de temporada 2000/2001');
-await page.screenshot({ path: `${outDir}/retro-teamsel.png` });
-
-// España ya viene seleccionada por defecto; elegir Real Madrid
-let club = page.locator('.ts-club', { hasText: 'Real Madrid' }).first();
-if (!(await club.count())) club = page.locator('.ts-club').first();
-await club.click();
-await page.waitForTimeout(500);
-
-// SEGUIR → recarga con payload
-await page.locator('[data-ts="go"]').first().click();
-await page.waitForTimeout(7000);
-await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-await page.waitForTimeout(1200);
+await bootPartida(page, {
+  url, year: '2000/2001', club: 'Real Madrid', sink: { errors },
+  enTeamsel: (p) => p.screenshot({ path: `${outDir}/retro-teamsel.png` }),
+});
 
 const diag = await page.evaluate(() => ({
   booted: PCF.packboot.booted(),
@@ -92,7 +55,7 @@ expect(nameChecks.rc && nameChecks.rc.short === 'Roberto Carlos', `short de Robe
 expect(nameChecks.rc && nameChecks.rc.name === 'Roberto Carlos', `display de Roberto Carlos sin mayúsculas = "${nameChecks.rc && nameChecks.rc.name}"`);
 expect(nameChecks.guti && nameChecks.guti.short !== 'Hernández', `short de Guti no es "Hernández" (es "${nameChecks.guti && nameChecks.guti.short}")`);
 expect(nameChecks.casillas && nameChecks.casillas.short === 'Casillas', `short de Casillas = "${nameChecks.casillas && nameChecks.casillas.short}"`);
-expect(nameChecks.casillas && nameChecks.casillas.name === 'Iker CASILLAS', `display de Casillas = "${nameChecks.casillas && nameChecks.casillas.name}"`);
+expect(nameChecks.casillas && nameChecks.casillas.name === 'Iker Casillas', `display de Casillas = "${nameChecks.casillas && nameChecks.casillas.name}"`);
 expect(nameChecks.raul && nameChecks.raul.name === 'Raúl' && nameChecks.raul.short === 'Raúl', 'monónimo Raúl intacto');
 expect(nameChecks.shortsLenMax <= 18, `short más largo ${nameChecks.shortsLenMax} chars <= 18`);
 
