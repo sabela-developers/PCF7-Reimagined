@@ -57,7 +57,7 @@
 
   const POS = { POR: 'Portero', DEF: 'Defensa', MED: 'Centrocampista', DEL: 'Delantero' };
   const POS_SHORT = { POR: 'POR', DEF: 'DEF', MED: 'MED', DEL: 'DEL' };
-  const LINK_LABEL = { fichar: 'Fichar', salidas: 'Salidas', tacticas: 'Tácticas', plantilla: 'Plantilla', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio', filial: 'Filial' };
+  const LINK_LABEL = { fichar: 'Fichar', salidas: 'Salidas', tacticas: 'Tácticas', plantilla: 'Plantilla', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio', filial: 'Filial', negociar: 'Negociación' };
   const SPEEDS = { 'muy-lenta': 1600, lenta: 1100, normal: 700, rapida: 400 };
   const defaultTip = () => (D.season === '1999/2000' ? t('Temporada 1999/2000. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.') : `Temporada ${D.season}. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.`);
 
@@ -350,7 +350,7 @@
     return G.icon(id, 'feedpop__ic', PCF.icons3d.viewBox(id));
   };
   /* etiqueta del destino del acceso directo (nombres de sección ya i18n) */
-  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla' };
+  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla', negociar: 'Negociación' };
   const feedDest = a => a.act ? t(FEED_DEST[a.act.open] || LINK_LABEL[a.act.open] || a.act.open) : '';
 
   function renderStaff() {
@@ -3584,15 +3584,22 @@
                dijo que no y su respuesta es de la temporada, no del día. */
             const refused = !done && Array.isArray(s.signRefused) && s.signRefused.includes(tr.id);
             const price = L.transferPrice(tr);
-            const can = !done && !refused && price <= s.budget && price <= s.money;
             const sm = L.scoutMed(tr);
             const pr = L.potReadEntry ? L.potReadEntry(tr) : null;
             const potTxt = pr ? ` · ${esc(t('Potencial {n}', { n: (pr.exact ? '' : '≈') + pr.pot }))}` : '';
+            /* F-07: fichar es negociar — la fila abre el modal de la
+               operación; una negociación rota deja veto unas semanas y
+               la abierta se reanuda donde quedó. */
+            const neg = L.negotiationFor ? L.negotiationFor(tr.id) : null;
+            const negOpen = neg && neg.status === 'open';
+            const negLocked = neg && !negOpen && (neg.closedUntil || 0) > (s.results || []).length;
+            const negTxt = done ? 'Fichado' : refused ? 'No quiere venir' : negLocked ? 'En espera' : negOpen ? 'Negociando…' : 'Negociar';
+            const can = !done && !refused && !negLocked && price <= s.budget;
             return `<div class="item${tr.scout ? ' item--scouted' : ''}" data-tr="${tr.id}"${tr.scout ? ` data-scout="${tr.scout}"` : ''}><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
               <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: (sm.exact ? '' : '≈') + sm.med })}</span></div>
-              <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${potTxt}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''}${refused ? ` · <b class="item__refused">${esc(t('no quiere venir'))}</b>` : ''}</div></div>
+              <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${potTxt}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''}${refused ? ` · <b class="item__refused">${esc(t('no quiere venir'))}</b>` : ''}${negLocked ? ` · <b class="item__refused">${esc(t('negociación rota'))}</b>` : ''}</div></div>
               <span class="item__price">${mMoney(price)}</span>
-              <button class="btn${done || refused ? '' : ' btn--go'}" data-action="sign" data-arg="${tr.id}" ${can ? '' : 'disabled'}>${t(done ? 'Fichado' : refused ? 'No quiere venir' : 'Fichar')}</button></div>`;
+              <button class="btn${can ? ' btn--go' : ''}" data-open="negociar" data-arg="${tr.id}" ${can || negOpen ? '' : 'disabled'}>${t(negTxt)}</button></div>`;
           }).join('')}</div>
           ${(() => {
             const ocultos = (D.transfers || []).filter(tr => tr.scout).length - L.visibleTransfers().filter(tr => tr.scout).length;
@@ -3676,6 +3683,123 @@
       }).join('');
       return `<div class="field"><span class="field__label">${t('Ofertas recibidas por tus jugadores')}</span>
         <div class="list">${rows}</div></div>`;
+    },
+
+    /* Negociación de fichaje (factory F-07, spec negociacion): el modal
+       compartido del mercado — cabecera del jugador, panel del club
+       (tramo 1), panel del jugador (tramo 2), historial de rondas
+       narradas y plazo restante. La misma pieza que usará el tramo de
+       ventas cuando la contraoferta se siente a esta mesa (F-08). */
+    negociar(tid) {
+      const s = S();
+      const tr = (D.transfers || []).find(x => x.id === tid);
+      if (!tr || !L.negotiationOpen) {
+        return { tag: t('Fichar'), title: t('Negociación'), html: `<p class="note">${t('Jugador no encontrado.')}</p>` };
+      }
+      const res = L.negotiationOpen(tid);
+      const sm = L.scoutMed(tr);
+      const cab = `<div class="neg__head">
+        <span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
+        <div class="neg__who"><b>${esc(tr.name)}</b>
+          <span>${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''} · ${t('Media {n}', { n: (sm.exact ? '' : '≈') + sm.med })}</span></div>
+      </div>`;
+      const fin = (txt) => ({ tag: t('Fichar'), title: t('Negociación · {name}', { name: tr.name }), html: cab + `<p class="note">${txt}</p>` });
+      if (res === 'signed') return fin(t('{name} ya es jugador del {u}.', { name: tr.name, u: L.team(U).name }));
+      if (res === 'refused') return fin(t('{name} no quiere fichar por el {u} esta temporada.', { name: tr.name, u: L.team(U).name }));
+      if (res === 'locked') {
+        const n0 = L.negotiationFor(tr.id);
+        const restan = Math.max(0, (n0 && n0.closedUntil || 0) - (s.results || []).length);
+        return fin(t('La negociación quedó rota: el {club} no volverá a la mesa hasta dentro de {n} semanas.', { club: tr.club, n: restan }));
+      }
+      const n = res;
+      if (!n || n.status !== 'open') return fin(t('La negociación no está disponible ahora mismo.'));
+      const week = (s.results || []).length;
+      const restan = Math.max(0, n.expires - week);
+      const hint = L.negotiationHint ? L.negotiationHint(n) : null;
+      const clausula = L.buyClauseOf ? L.buyClauseOf(tr) : null;
+      const dirOk = !!(s.staff2 && s.staff2.director);
+      const cfg = (window.STAFFDEF && STAFFDEF.NEGOT) || {};
+      /* Tramo 1 — el club: la petición viva, la lectura del secretario
+         (o la ceguera honesta de la vacante), la oferta con sus
+         variables y el clausulazo que salta el regateo. */
+      let clubHtml = '';
+      if (n.phase === 'club') {
+        const sellOnOpts = [];
+        for (let p = 0; p <= (cfg.sellOnMax || 20); p += (cfg.sellOnStep || 5)) sellOnOpts.push(p);
+        clubHtml = `<div class="neg__pane">
+          <div class="neg__pane-title">${t('Tramo 1 · el club')}</div>
+          ${n.pending
+            ? `<p class="note">${t('Oferta enviada: sin director deportivo la respuesta del {club} llega la próxima jornada de liga.', { club: n.club })}</p>`
+            : `<p class="neg__ask">${t('El {club} pide {n}', { club: n.club, n: mMoney(n.ask) })}${n.lastOffer ? ` · <span class="neg__last">${t('tu última oferta: {n}', { n: mMoney(n.lastOffer) })}</span>` : ''}</p>
+          ${hint
+            ? `<p class="note">${t('Tu secretario estima que bajarán hasta {a}–{b}.', { a: mMoney(hint.lo), b: mMoney(hint.hi) })}</p>`
+            : `<p class="note">${t('Sin secretario técnico negocias a ciegas: nadie lee el techo del club.')}</p>`}
+          <div class="neg__form">
+            <label class="neg__fld"><span>${t('Tu oferta')} (${unitM()})</span>
+              <input class="neg__in" type="number" min="${useEuros() ? '0.1' : '5'}" step="${useEuros() ? '0.1' : '5'}" data-negbid value="${moneyOut(Math.max(5, Math.round(n.ask * 0.92 / 5) * 5))}"></label>
+            <label class="neg__fld"><span>${t('Plazos')}</span>
+              <select class="neg__in" data-negterms>${[1, 2, 3].map(k =>
+                `<option value="${k}"${k === (n.terms || 1) ? ' selected' : ''}>${k === 1 ? t('Al contado') : t('{n} plazos', { n: k })}</option>`).join('')}</select></label>
+            <label class="neg__fld"><span>${t('% futura venta')}</span>
+              <select class="neg__in" data-negsellon ${dirOk ? '' : 'disabled'}>${sellOnOpts.map(p =>
+                `<option value="${p}"${p === (n.sellOn || 0) ? ' selected' : ''}>${p}%</option>`).join('')}</select></label>
+          </div>
+          ${dirOk ? '' : `<p class="note">${t('El % de futura venta solo entra en la mesa con un director deportivo.')}</p>`}
+          <div class="neg__actions">
+            <button class="btn btn--go" data-action="neg-bid" data-arg="${n.id}">${t('Ofertar')}</button>
+            ${clausula != null ? `<button class="btn" data-action="neg-clause" data-arg="${n.id}" ${clausula > s.budget || clausula > s.money ? 'disabled' : ''}>${t('Pagar cláusula')} · ${mMoney(clausula)}</button>` : ''}
+            <button class="btn btn--ghost" data-action="neg-walk" data-arg="${n.id}">${t('Abandonar')}</button>
+          </div>
+          ${clausula != null ? `<p class="note">${t('Pagar la cláusula de rescisión salta el regateo con el club: solo quedará el contrato del jugador.')}</p>` : ''}`}
+        </div>`;
+      }
+      /* Tramo 2 — el jugador: el traspaso ya pactado y el contrato que
+         el representante sopesa contra su ficha de mercado. */
+      let playerHtml = '';
+      if (n.phase === 'player') {
+        const ref = L.marketWage(tr.med, tr.age);
+        playerHtml = `<div class="neg__pane neg__pane--player">
+          <div class="neg__pane-title">${t('Tramo 2 · el jugador')}</div>
+          <p class="neg__ask">${t('Traspaso acordado: {n}', { n: mMoney(n.agreed) })}${n.viaClause ? ` · ${t('por cláusula')}` : ''}${(n.terms || 1) > 1 ? ` · ${t('en {n} plazos', { n: n.terms })}` : ''}${n.sellOn ? ` · ${t('+{p}% de una reventa', { p: n.sellOn })}` : ''}</p>
+          <p class="note">${t('Su ficha de referencia es de {n} a la semana.', { n: mMoney(ref) })}${n.wageAsk ? ` ${t('Su representante pide {n}.', { n: mMoney(n.wageAsk) })}` : ''}</p>
+          <div class="neg__form">
+            <label class="neg__fld"><span>${t('Ficha semanal')} (${unitM()})</span>
+              <input class="neg__in" type="number" min="0.1" step="${useEuros() ? '0.1' : '5'}" data-negwage value="${moneyOut(Math.round((n.wageAsk || ref) * 10) / 10)}"></label>
+            <label class="neg__fld"><span>${t('Años de contrato')}</span>
+              <select class="neg__in" data-negyears>${[1, 2, 3, 4, 5].map(y =>
+                `<option value="${y}"${y === 3 ? ' selected' : ''}>${y}</option>`).join('')}</select></label>
+          </div>
+          <div class="neg__actions">
+            <button class="btn btn--go" data-action="neg-sign" data-arg="${n.id}">${t('Ofrecer contrato')}</button>
+            <button class="btn btn--ghost" data-action="neg-walk" data-arg="${n.id}">${t('Abandonar')}</button>
+          </div>
+        </div>`;
+      }
+      /* Historial de rondas narradas — la conversación tal como pasó. */
+      const LOG_TXT = {
+        open: p => t('El {club} se sienta a negociar por {name}.', p),
+        bid: p => t('Ofreces {n} millones.', p),
+        sent: () => t('El club recibe la oferta: sin director deportivo, la respuesta llega la próxima jornada.'),
+        counter: p => t('Ronda {r}/{m} — el club baja su petición a {n} millones.', p),
+        accept: p => t('El {club} acepta {n} millones: queda el contrato del jugador.', p),
+        clause: p => t('Ejecutas la cláusula de rescisión: {n} millones sin regateo.', p),
+        withdrawn: () => t('El club se retira de la negociación.'),
+        broken: () => t('Las negociaciones se rompen: no hubo acuerdo en el precio.'),
+        wagecounter: p => t('Ronda {r}/{m} — el representante pide {n} millones a la semana.', p),
+        signed: p => t('Firma cerrada: {n} millones y una ficha de {w} durante {y} años.', p),
+        expired: () => t('El plazo expiró: el club retira la operación de la mesa.'),
+        walk: () => t('Abandonas la negociación.'),
+      };
+      const logHtml = (n.log || []).length
+        ? `<div class="neg__log"><div class="neg__pane-title">${t('La conversación')}</div>
+            <ul class="neg__log-list">${n.log.map(e => `<li>${esc((LOG_TXT[e.k] || (() => e.k))(e.params || {}))}</li>`).join('')}</ul></div>`
+        : '';
+      return {
+        tag: t('Fichar'), title: t('Negociación · {name}', { name: tr.name }), cls: 'modal--neg',
+        html: `${cab}
+          <p class="neg__deadline">${t(restan <= 1 ? 'El club se retira de la mesa esta semana' : 'Plazo de la operación: {n} semanas', { n: restan })}</p>
+          ${clubHtml}${playerHtml}${logHtml}`
+      };
     },
 
     empleados() {
@@ -5931,6 +6055,60 @@
       else if (r === 'improved') { Sound.click(); toast(t('El {club} sube a {n}: su última palabra.', { club: oferta ? oferta.clubName : '', n: mMoney(oferta ? oferta.amount : n) })); }
       else if (r === 'withdrawn') { Sound.click(); toast(t('El {club} se retira de la negociación.', { club: oferta ? oferta.clubName : '' }), false); }
       else { Sound.click(); toast(t('La oferta ya no está disponible.'), false); }
+      refresh(); renderAll();
+    },
+    /* La puja del tramo 1 (F-07): cantidad + plazos + % futura venta en
+       la unidad que VE el usuario (misma conversión moneyIn/moneyOut de
+       la contraoferta). El toast narra la respuesta del club de verdad:
+       aceptó y toca el contrato, contraofertó, se retiró o la mesa se
+       rompió — o que la oferta sigue viajando sin director. */
+    'neg-bid'(id) {
+      const n0 = (L.negotiations ? L.negotiations() : []).find(x => x.id === id);
+      const inp = document.querySelector('input[data-negbid]');
+      const bid = inp ? moneyIn(Number(inp.value)) : NaN;
+      const terms = Number((document.querySelector('[data-negterms]') || {}).value) || 1;
+      const sellOn = Number((document.querySelector('[data-negsellon]') || {}).value) || 0;
+      const r = (isFinite(bid) && bid > 0 && L.negotiationOffer) ? L.negotiationOffer(id, bid, { terms, sellOn }) : false;
+      const n = n0 || (L.negotiations ? L.negotiations() : []).find(x => x.id === id);
+      if (r === true) { Sound.save(); toast(t('El {club} acepta {n}: queda el contrato de {name}.', { club: n ? n.club : '', n: mMoney(bid), name: n ? n.name : '' })); }
+      else if (r === 'counter') {
+        const last = n && (n.log || []).filter(e => e.k === 'counter').pop();
+        Sound.click();
+        toast(t('El {club} contraoferta: pide {n}.', { club: n ? n.club : '', n: last ? `${last.params.n} ${unitM()}` : '' }));
+      }
+      else if (r === 'withdrawn') { Sound.click(); toast(t('El {club} se retira de la negociación.', { club: n ? n.club : '' }), false); }
+      else if (r === 'closed') { Sound.click(); toast(t('Las negociaciones se rompen: sin acuerdo en el precio.'), false); }
+      else if (r === 'waiting') { Sound.click(); toast(t('Oferta enviada: la respuesta llega la próxima jornada.')); }
+      else { Sound.click(); toast(t('La oferta no es viable: revisa el presupuesto.'), false); }
+      refresh(); renderAll();
+    },
+    /* El clausulazo comprador (F-07): salta el tramo de club — queda el
+       contrato del jugador. */
+    'neg-clause'(id) {
+      const r = L.negotiationClause ? L.negotiationClause(id) : false;
+      if (r === true) { Sound.save(); toast(t('Cláusula ejecutada: el club no puede negociar. Falta el contrato del jugador.')); }
+      else { Sound.click(); toast(t('No puedes pagar la cláusula ahora mismo.'), false); }
+      refresh(); renderAll();
+    },
+    /* El contrato del tramo 2 (F-07): ficha semanal y años — la
+       gramática viva decide dentro de negotiationContract. */
+    'neg-sign'(id) {
+      const n = (L.negotiations ? L.negotiations() : []).find(x => x.id === id);
+      const wIn = document.querySelector('input[data-negwage]');
+      const wage = wIn ? moneyIn(Number(wIn.value)) : NaN;
+      const years = Number((document.querySelector('[data-negyears]') || {}).value) || 3;
+      const r = (isFinite(wage) && wage > 0 && L.negotiationContract) ? L.negotiationContract(id, wage, years) : false;
+      if (r === true) { Sound.save(); toast(t('¡Fichaje cerrado! {name} ya es del {u}.', { name: n ? n.name : '', u: L.team(U).name })); }
+      else if (r === 'counter') { Sound.click(); toast(t('El representante pide más ficha: {n}.', { n: n && n.wageAsk ? mMoney(n.wageAsk) : '' })); }
+      else if (r === 'refused') { Sound.click(); toast(t('{name} no acepta el contrato.', { name: n ? n.name : '' }), false); }
+      else { Sound.click(); toast(t('La operación no se pudo cerrar.'), false); }
+      refresh(); renderAll();
+    },
+    /* Abandonar la negociación (F-07): cierra la operación unas semanas;
+       con el jugador ya en la mesa y sin director puede quemar el
+       fichaje del todo. */
+    'neg-walk'(id) {
+      if (L.negotiationWalk && L.negotiationWalk(id)) { Sound.click(); toast(t('Abandonas la negociación.')); }
       refresh(); renderAll();
     },
     /* Aceptar la cesión entrante (slice 17): el jugador habla primero —

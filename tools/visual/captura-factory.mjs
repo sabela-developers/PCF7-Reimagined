@@ -13,7 +13,10 @@
          (la captura de F-05: mercado saliente con ofertas vivas).
          'contra' = mismo prep que 'ventas' pero rellena el input de
          contraoferta de la primera oferta abierta (la captura de F-06:
-         Salidas con la contraoferta a medio escribir). */
+         Salidas con la contraoferta a medio escribir).
+         'negociar' = modal de negociación abierto sobre una entrada del
+         mercado con una contraoferta ya en el historial de rondas (la
+         captura de F-07: cabecera + tramo de club + conversación). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -105,6 +108,38 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
         if (pedida) await inp.fill(String(pedida));
       }
       await page.waitForTimeout(250);
+    }
+  }
+
+  if (prep === 'negociar') {
+    /* abre la negociación de una entrada asequible y lanza una puja por
+       debajo de la petición: el historial llega a la captura con la
+       contraoferta narrada */
+    await page.evaluate(([src]) => {
+      eval(src);
+      const L = PCF.league, s = L.state;
+      s.budget = Math.max(s.budget, 4000);
+      s.money = Math.max(s.money, 4000);
+      const t = (PCF.DATA.transfers || []).find(x => !(s.signed || []).includes(x.id)
+        && x.price * 1.4 <= s.budget && (typeof x.repOrigen !== 'number' || x.repOrigen < 78));
+      if (!t) return;
+      const real = Math.random;
+      Math.random = mulberry32(7);
+      try {
+        const n = L.negotiationOpen(t.id);
+        if (n && n.status === 'open') L.negotiationOffer(n.id, Math.round(n.ask * 0.85), { terms: 1, sellOn: 0 });
+      } finally { Math.random = real; }
+    }, [PRNG_SRC]);
+    await page.click('[data-open="fichar"]');
+    await page.waitForSelector('#modal-body [data-open="negociar"]', { timeout: 10000 });
+    const tid = await page.evaluate(() => {
+      const n = (PCF.league.state.negotiations || []).find(x => x.status === 'open');
+      return n ? n.tid : null;
+    });
+    if (tid) {
+      await page.click(`#modal-body [data-open="negociar"][data-arg="${tid}"]`);
+      await page.waitForSelector('#modal-body .neg__pane', { timeout: 8000 });
+      await page.waitForTimeout(400);
     }
   }
 

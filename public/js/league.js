@@ -379,6 +379,15 @@ PCF.league = (() => {
          decisión de vender ni la respuesta a cada oferta son derivables.
          Vacío en saves legados = nunca intervenido, migración cero. */
       transfers: { listed: {}, offers: [], seq: 0 },
+      /* Negociación de fichajes (factory F-07): operaciones abiertas y
+         su historia (una por entrada de mercado), plazos comprometidos
+         que golpean el ledger en su semana y el % de futura venta que
+         queda debiendo el club comprador en cada fichaje pactado con él.
+         Estado de verdad: la voluntad del vendedor y la historia de
+         rondas no son derivables. Vacíos en legados = nunca negociado. */
+      negotiations: [],
+      duePayments: [],
+      futureSellOn: {},
       /* Cesiones HACIA el usuario (slice 17): las negativas del cedido
          ofrecido — sparse, una respuesta por jugador y temporada como
          signRefused/loanRefused. Las ofertas aceptadas no necesitan
@@ -3081,6 +3090,10 @@ PCF.league = (() => {
     const week = (S.results || []).length;
     T.offers.forEach(o => { if (o.status === 'open' && o.expires <= week) o.status = 'expired'; });
     clauseWeek(cfg);
+    /* Los plazos firmados y las respuestas pendientes de la negociación
+       (F-07) corren siempre — la caja comprometida no entiende de
+       ventana abierta o cerrada. */
+    negotiationWeek();
     if (!transferWindowOpen()) return;
     const open = () => T.offers.filter(o => o.status === 'open');
     if (open().length >= cfg.maxOpen) return;
@@ -3272,6 +3285,416 @@ PCF.league = (() => {
     if (!o || o.status !== 'open') return false;
     o.status = 'rejected';
     return true;
+  }
+
+  /* ---------- negociación de fichajes (factory F-07, spec negociacion) ----------
+     Fichar deja de ser un precio fijo: abrir la negociación sobre una
+     entrada de la agenda levanta la operación en DOS tramos — el club
+     (traspaso, rondas limitadas con techo oculto) y el jugador (ficha y
+     años, gramática viva de sign()). Estado de verdad en S.negotiations:
+     ni la voluntad del vendedor (ask/floor sembrados UNA vez al abrir,
+     como el acc/cap de las ofertas de venta) ni la historia de rondas
+     son derivables. Reglas de la spec implementadas:
+     · rondas limitadas (3 por tramo, +1 con secretario top): agotarlas
+       cierra la operación `closedWeeks` semanas — memoria de mercado;
+     · el vendedor cede step = (ask0−floor)/3 aproximado por ronda de
+       presión; una puja por debajo del 80% de su suelo le hace retirarse
+       («sobrepuja» de la spec leída en espejo comprador);
+     · clausulazo comprador: pagar la cláusula de la entrada salta el
+       tramo 1 entero — el tramo 2 siempre existe;
+     · comportamiento CPU: repOrigen alta (≥richStr) = club rico menos
+       flexible (suelo subido); repOrigen baja (≤needStr) = club con
+       necesidad de caja que acepta en cuanto la oferta cubre su suelo;
+     · variables de la oferta: cantidad, plazos (hasta 3 semestres de
+       liga — la caja queda comprometida en S.duePayments y golpea el
+       ledger en su semana) y % de futura venta (abarata la demanda y
+       queda registrado en S.futureSellOn para la reventa — el cobro
+       real al revender lo cierra F-08);
+     · empleados (tabla de la spec): el secretario descuenta la apertura
+       (openDiscount), estrecha la horquilla de techo visible
+       (negotiationHint — vacante = a ciegas) y regala una ronda; el
+       director hace responder al club en el acto (sin él la respuesta
+       llega la siguiente jornada — pending), desbloquea el % de futura
+       venta y evita que el jugador se enfade si la operación fracasa
+       tras llegar a su mesa; el financiero abarata el interés implícito
+       de los plazos y avisa si las nóminas cruzan los ingresos. */
+  const NEGCFG = () => (window.STAFFDEF && STAFFDEF.NEGOT) || {
+    rounds: 3, roundsTopBonus: 1, expiresWeeks: 4, closedWeeks: 6,
+    askLo: 1.10, askHi: 1.35, floorLo: 0.90, floorHi: 1.05,
+    richStr: 78, richFloorBonus: 0.06, needStr: 62, stepJit: [0.85, 1.15],
+    openDiscount: { vac: 0, low: 0.02, mid: 0.05, top: 0.10 },
+    ceilHint: { low: [0.9, 1.15], mid: [0.95, 1.1], top: [1, 1.05] },
+    termMax: 3, termRate: { vac: 0.10, low: 0.08, mid: 0.06, top: 0.03 },
+    sellOnMax: 20, sellOnStep: 5, sellOnRelief: 0.008, sellOnNeedBonus: 0.004,
+    wageFloor: 0.85, wageCounterHi: 1.15, clauseLo: 1.4, clauseHi: 1.7
+  };
+  const negs = () => {
+    if (!Array.isArray(S.negotiations)) S.negotiations = [];
+    return S.negotiations;
+  };
+  const dues = () => {
+    if (!Array.isArray(S.duePayments)) S.duePayments = [];
+    return S.duePayments;
+  };
+  const sellOns = () => {
+    if (!S.futureSellOn || typeof S.futureSellOn !== 'object') S.futureSellOn = {};
+    return S.futureSellOn;
+  };
+  /* La entrada de mercado por id — la agenda vive en D.transfers (la
+     visibilidad la filtra visibleTransfers; la negociación se abre sobre
+     la entrada cruda). */
+  const transferEntry = tid => (D.transfers || []).find(x => x.id === tid) || null;
+  /* La negociación de un jugador: una por entrada y temporada — la
+     reabierta reutiliza la ficha (la historia es la conversación). */
+  const negFor = tid => negs().find(x => x.tid === tid) || null;
+  /* Cláusula de compra de la entrada (F-07): no viaja en el pack — la
+     gramática la deriva de la tasación con ruido fijo por jugador, como
+     la estimación de medias. Pagarla salta el tramo de club entero. */
+  function buyClauseOf(t) {
+    const cfg = NEGCFG();
+    const k = (cfg.clauseLo || 1.4) + ((scoutNoiseOf(String(t.id)) + 1) / 2) * ((cfg.clauseHi || 1.7) - (cfg.clauseLo || 1.4));
+    return Math.max(5, Math.round(t.price * k / 5) * 5);
+  }
+  /* Lo que el % de futura venta rebaja la demanda: cada punto cedido
+     descuenta una fracción de la cifra que el club pide hoy — más si
+     el vendedor necesita caja. */
+  function negRelief(n) {
+    const cfg = NEGCFG();
+    return clamp(n.sellOn || 0, 0, cfg.sellOnMax || 20) *
+      ((cfg.sellOnRelief || 0.008) + (n.needy ? (cfg.sellOnNeedBonus || 0) : 0));
+  }
+  const negAskEff = n => Math.round(n.ask * (1 - negRelief(n)));
+  const negFloorEff = n => n.floor * (1 - negRelief(n));
+  /* La lectura del secretario del techo oculto (tabla de la spec): el
+     top estrecha la horquilla hasta casi el suelo real; el bajo apenas
+     orienta; la vacante no lee nada — a ciegas. */
+  function negotiationHint(n) {
+    const h = (NEGCFG().ceilHint || {})[feedLevel('secretario')];
+    if (!h || !n || n.status !== 'open' || n.phase !== 'club') return null;
+    const f = negFloorEff(n);
+    return { lo: Math.max(5, Math.round(f * h[0] / 5) * 5), hi: Math.max(5, Math.round(f * h[1] / 5) * 5) };
+  }
+  /* Abrir (o reabrir) la operación sobre una entrada de la agenda. La
+     voluntad del vendedor — su petición y su suelo — se siembra UNA vez
+     y queda grabada en la negociación: el descuento de apertura del
+     secretario se aplica ahí (tabla de la spec). Devuelve la
+     negociación | 'locked' | 'signed' | 'refused' | null. */
+  function negotiationOpen(tid) {
+    const t = transferEntry(tid);
+    if (!t) return null;
+    if (S.signed.includes(tid)) return 'signed';
+    if (!Array.isArray(S.signRefused)) S.signRefused = [];
+    if (S.signRefused.includes(tid)) return 'refused';
+    const cfg = NEGCFG();
+    const week = (S.results || []).length;
+    let n = negFor(tid);
+    if (n && n.status === 'open') return n;
+    if (n && typeof n.closedUntil === 'number' && n.closedUntil > week) return 'locked';
+    if (!n) {
+      n = { id: 'ng-' + (negs().length + 1), tid, pid: tid, name: t.name, club: t.club };
+      negs().push(n);
+    }
+    const rep = (typeof t.repOrigen === 'number' && isFinite(t.repOrigen)) ? t.repOrigen : 65;
+    const sec = feedLevel('secretario');
+    const disc = (cfg.openDiscount || {})[sec] || 0;
+    const ask0 = Math.max(5, Math.round(t.price * (cfg.askLo + Math.random() * (cfg.askHi - cfg.askLo)) * (1 - disc) / 5) * 5);
+    let floor = t.price * (cfg.floorLo + Math.random() * (cfg.floorHi - cfg.floorLo));
+    const rich = rep >= (cfg.richStr || 78);
+    if (rich) floor += t.price * (cfg.richFloorBonus || 0);
+    floor = Math.min(floor, ask0 * 0.97); // el suelo nunca cruza la petición
+    Object.assign(n, {
+      status: 'open', phase: 'club',
+      rep, rich, needy: rep <= (cfg.needStr || 62),
+      ask0, ask: ask0, floor: Math.max(5, Math.round(floor)),
+      rounds: 0, prounds: 0,
+      maxRounds: (cfg.rounds || 3) + (sec === 'top' ? (cfg.roundsTopBonus || 1) : 0),
+      lastOffer: 0, terms: 1, sellOn: 0, wageAsk: 0, agreed: 0, viaClause: false,
+      pending: null, closedUntil: 0,
+      week, expires: week + (cfg.expiresWeeks || 4),
+      log: [{ k: 'open', params: { club: t.club, name: t.name } }]
+    });
+    return n;
+  }
+  /* La respuesta del club a una puja: acepta cuando la cifra cubre la
+     demanda del momento (el % de futura venta la rebaja en caliente),
+     cede un paso del margen si la ve cerca, o corta la conversación si
+     la puja insulta o las rondas se agotan. La respuesta se narra en el
+     log de la operación y en el feed del secretario. */
+  function negResolve(n, bid) {
+    const cfg = NEGCFG();
+    const week = (S.results || []).length;
+    const acepta = precio => {
+      n.phase = 'player'; n.agreed = precio; n.pending = null;
+      n.log.push({ k: 'accept', params: { club: n.club, n: moneyMillions(precio) } });
+      feed('secretario', 'El {club} acepta los {n} millones por {name}: queda cerrar el contrato del jugador.',
+        { club: n.club, n: moneyMillions(precio), name: n.name }, 'info', { open: 'negociar', arg: n.tid });
+      return true;
+    };
+    const askEff = negAskEff(n), floorEff = negFloorEff(n);
+    if (bid >= askEff) return acepta(bid);
+    if (bid < floorEff * 0.80) {
+      n.status = 'withdrawn'; n.pending = null; n.closedUntil = week + (cfg.closedWeeks || 6);
+      n.log.push({ k: 'withdrawn', params: { club: n.club } });
+      feed('secretario', 'El {club} se retira de la negociación por {name}: la oferta quedó muy lejos de lo que piden.',
+        { club: n.club, name: n.name }, 'warn', { open: 'fichar' });
+      return 'withdrawn';
+    }
+    n.rounds++;
+    const jit = cfg.stepJit || [0.85, 1.15];
+    const paso = (n.ask0 - n.floor) / (cfg.rounds || 3) * (jit[0] + Math.random() * (jit[1] - jit[0]));
+    n.ask = Math.max(n.floor, n.ask - paso);
+    const askEff2 = negAskEff(n);
+    if (bid >= askEff2 || (n.needy && bid >= floorEff)) return acepta(bid);
+    if (n.rounds >= n.maxRounds) {
+      n.status = 'closed'; n.pending = null; n.closedUntil = week + (cfg.closedWeeks || 6);
+      n.log.push({ k: 'broken', params: { club: n.club } });
+      addNews('Las negociaciones entre el {u} y el {club} por {name} se rompen: no hay acuerdo en el precio.',
+        { u: TEAM[U].name, club: n.club, name: n.name }, 'Fichajes');
+      feed('secretario', 'Las negociaciones por {name} se rompen: el {club} no baja más y se agotaron las rondas.',
+        { name: n.name, club: n.club }, 'warn', { open: 'fichar' });
+      return 'closed';
+    }
+    n.pending = null;
+    n.log.push({ k: 'counter', params: { n: moneyMillions(askEff2), r: n.rounds, m: n.maxRounds } });
+    feed('secretario', 'El {club} contraoferta: pide {n} millones por {name}.',
+      { club: n.club, n: moneyMillions(askEff2), name: n.name }, 'info', { open: 'negociar', arg: n.tid });
+    return 'counter';
+  }
+  /* Oferta del tramo 1 (traspaso): cantidad + plazos + % de futura
+     venta. La directiva no firma lo que el presupuesto no cubre (la
+     cifra con el interés de los plazos ya incluido). Con director
+     deportivo la respuesta del club llega en el acto; sin él la oferta
+     queda enviada y el club contesta en la siguiente jornada — «el club
+     vendedor responde antes» de la tabla de la spec. Devuelve
+     true|'counter'|'withdrawn'|'closed'|'waiting'|false. */
+  function negotiationOffer(negId, bid, opts) {
+    const cfg = NEGCFG();
+    const n = (typeof negId === 'object' && negId) ? negId : (negs().find(x => x.id === negId) || negFor(negId));
+    if (!n || n.status !== 'open' || n.phase !== 'club' || n.pending) return false;
+    const week = (S.results || []).length;
+    if (n.expires <= week) { n.status = 'expired'; return false; }
+    bid = Math.round(Number(bid));
+    if (!(bid > 0)) return false;
+    const o = opts || {};
+    const terms = clamp(Math.round(Number(o.terms) || 1), 1, cfg.termMax || 3);
+    /* El % de futura venta solo entra en la conversación con director
+       deportivo (tabla de la spec: él desbloquea la variable). */
+    const sellOn = (S.staff2 && S.staff2.director)
+      ? clamp(Math.round(Number(o.sellOn) || 0), 0, cfg.sellOnMax || 20)
+      : 0;
+    const rate = (cfg.termRate || {})[feedLevel('financiero')] || 0;
+    if (bid * (1 + rate * (terms - 1)) > S.budget) return false;
+    n.terms = terms; n.sellOn = sellOn; n.lastOffer = bid;
+    n.log.push({ k: 'bid', params: { n: moneyMillions(bid) } });
+    if (S.staff2 && S.staff2.director) return negResolve(n, bid);
+    n.pending = { bid };
+    n.log.push({ k: 'sent', params: {} });
+    feed('secretario', 'Oferta de {n} millones por {name} enviada al {club}: sin director deportivo la respuesta tardará unos días.',
+      { n: moneyMillions(bid), name: n.name, club: n.club }, 'info', { open: 'negociar', arg: n.tid });
+    return 'waiting';
+  }
+  /* El clausulazo comprador (regla 5 de la spec): pagar la cláusula de
+     la entrada salta el tramo de club entero — no hay regateo ni veto —
+     y queda solo el contrato del jugador. */
+  function negotiationClause(negId) {
+    const n = negFor(negId) || negs().find(x => x.id === negId);
+    if (!n || n.status !== 'open' || n.phase !== 'club') return false;
+    const t = transferEntry(n.tid);
+    if (!t) return false;
+    const week = (S.results || []).length;
+    if (n.expires <= week) { n.status = 'expired'; return false; }
+    const price = buyClauseOf(t);
+    if (price > S.budget || price > S.money) return false;
+    n.viaClause = true; n.agreed = price; n.phase = 'player';
+    n.terms = 1; n.sellOn = 0; n.pending = null;
+    n.log.push({ k: 'clause', params: { n: moneyMillions(price) } });
+    feed('secretario', 'Ejecutada la cláusula de {name} por {n} millones: el {club} no puede negociar — queda el contrato del jugador.',
+      { name: n.name, n: moneyMillions(price), club: n.club }, 'info', { open: 'negociar', arg: n.tid });
+    return true;
+  }
+  /* Tramo 2 — el contrato del jugador: ficha semanal y años. El
+     representante compara con el mercado (marketWage): por debajo del
+     suelo ni contesta; entre el suelo y la referencia contraoferta —
+     con las mismas rondas que el tramo de club; a partir de la
+     referencia el jugador decide con la gramática viva de sign()
+     (reputación del proyecto contra la de su club, una respuesta por
+     temporada). Devuelve true|'counter'|'refused'|false. */
+  function negotiationContract(negId, wage, years) {
+    const n = negFor(negId) || negs().find(x => x.id === negId);
+    if (!n || n.status !== 'open' || n.phase !== 'player') return false;
+    const t = transferEntry(n.tid);
+    if (!t) { n.status = 'expired'; return false; }
+    const cfg = NEGCFG();
+    const week = (S.results || []).length;
+    if (n.expires <= week) { n.status = 'expired'; return false; }
+    wage = Math.round(Number(wage) * 10) / 10;
+    years = clamp(Math.round(Number(years) || 3), 1, 6);
+    if (!(wage > 0)) return false;
+    const ref = marketWage(t.med, t.age);
+    const rompe = key => {
+      n.status = 'refused'; n.pending = null;
+      /* Enfado del jugador si la operación fracasa sin director que lo
+         gestione (tabla de la spec): no quiere saber nada esta
+         temporada. */
+      if (!(S.staff2 || {}).director && !S.signRefused.includes(n.tid)) S.signRefused.push(n.tid);
+      addNews(key, { name: n.name, u: TEAM[U].name }, 'Fichajes');
+      feed('secretario', key, { name: n.name, u: TEAM[U].name }, 'warn', { open: 'fichar' });
+      return 'refused';
+    };
+    if (wage < ref * (cfg.wageFloor || 0.85)) {
+      return rompe('{name} rechaza la oferta del {u}: la ficha propuesta ni siquiera cubre su salario actual.');
+    }
+    if (wage < ref) {
+      n.prounds = (n.prounds || 0) + 1;
+      if (n.prounds >= n.maxRounds) {
+        return rompe('{name} rompe las negociaciones con el {u}: el contrato no le convence.');
+      }
+      const demanda = Math.round(ref * (1 + Math.random() * ((cfg.wageCounterHi || 1.15) - 1)) * 10) / 10;
+      n.wageAsk = demanda;
+      n.log.push({ k: 'wagecounter', params: { n: moneyMillions(demanda), r: n.prounds, m: n.maxRounds } });
+      feed('secretario', 'El representante de {name} pide {n} millones a la semana: la ficha ofertada queda corta.',
+        { name: n.name, n: moneyMillions(demanda) }, 'info', { open: 'negociar', arg: n.tid });
+      return 'counter';
+    }
+    /* La voluntad del futbolista — la gramática viva de sign() sin una
+       coma: reputación del destino contra la de origen, una respuesta
+       por jugador y temporada. */
+    const REP = window.PCF && PCF.evolution && PCF.evolution.reputation;
+    if (REP && typeof t.repOrigen === 'number' && isFinite(t.repOrigen)) {
+      const seasonYear = parseInt(D.season, 10) || 2000;
+      const roll = REP.signRoll(t.id, seasonYear);
+      const pct = REP.signPct(reputationInfo().rep, t.repOrigen, t.med);
+      if (roll >= pct) {
+        n.status = 'refused'; n.pending = null;
+        if (!S.signRefused.includes(n.tid)) S.signRefused.push(n.tid);
+        const key = '{name} no quiere fichar por el {u}: prefiere seguir en el {club}.';
+        addNews(key, { name: t.name, u: TEAM[U].name, club: t.club }, 'Fichajes');
+        feed('secretario', key, { name: t.name, u: TEAM[U].name, club: t.club }, 'warn', { open: 'fichar', arg: t.id });
+        return 'refused';
+      }
+    }
+    return signNegotiated(n, t, wage, years);
+  }
+  /* El cierre de la operación (spec §Datos): el precio pactado se paga
+     en `terms` plazos semestrales con el interés implícito por banda
+     del financiero — la caja queda comprometida en el ledger programado
+     (S.duePayments) y el % de futura venta registrado en S.futureSellOn
+     (el cobro real al revender lo cierra F-08). El jugador entra con el
+     sueldo y los años NEGOCIADOS, no con los de mercado. */
+  function signNegotiated(n, t, wage, years) {
+    const cfg = NEGCFG();
+    const price = n.agreed;
+    const terms = n.terms || 1;
+    const rate = (cfg.termRate || {})[feedLevel('financiero')] || 0;
+    const total = Math.round(price * (1 + rate * (terms - 1)) * 10) / 10;
+    const cuota = Math.round(total / terms * 10) / 10;
+    if (total > S.budget || cuota > S.money) return false;
+    const week = (S.results || []).length;
+    const y0 = parseInt(D.season, 10) || 2000;
+    S.budget -= total;
+    const nprice = moneyMillions(total);
+    if (terms === 1) {
+      ledger('Fichaje de {name}', { name: t.name }, -cuota);
+    } else {
+      ledger('Fichaje de {name} · plazo {i}/{n}', { name: t.name, i: 1, n: terms }, -cuota);
+      for (let i = 2; i <= terms; i++) {
+        dues().push({
+          week: Math.min(week + (i - 1) * WINTER_ROUND, ROUNDS),
+          key: 'Plazo {i}/{n} del traspaso de {name}',
+          params: { i, n: terms, name: t.name },
+          amount: -cuota
+        });
+      }
+    }
+    if (n.sellOn > 0) sellOns()['f' + t.id] = { pct: n.sellOn, to: t.club };
+    S.signed.push(t.id);
+    n.status = 'signed'; n.phase = 'done';
+    /* Ojeo inferior: el juvenil va a la cantera, igual que en sign(). */
+    if (t.scout === 'inferior') {
+      if (!Array.isArray(S.youthPlus)) S.youthPlus = [];
+      const yid = t.youthId || ('x-' + t.id);
+      if (!youthPool().some(y => y.id === yid)) {
+        S.youthPlus.push({ id: yid, name: t.name, short: t.short, pos: t.pos, age: t.age,
+          potential: t.potential || 70, club: t.club });
+      }
+      const key = '{name} ficha para la cantera del {u} procedente del {club} por {n} millones.';
+      addNews(key, { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'Fichajes');
+      feed('secretario', key, { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'info', { open: 'fichar', arg: t.id });
+    } else {
+      const used = new Set(S.squad.map(p => p.num));
+      let num = 22;
+      while (used.has(num)) num++;
+      const signing = { id: 'f' + t.id, num, name: t.name, short: t.short, pos: t.pos, med: t.med,
+        age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true,
+        wage, contractEnd: y0 + years };
+      /* El techo transportado del mercado entra también en la plantilla —
+         la misma regla que sign(). */
+      if (typeof t.potential === 'number' && isFinite(t.potential)) signing.potential = t.potential;
+      S.squad.push(signing);
+      if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push('f' + t.id);
+      const key = n.viaClause
+        ? '¡Bombazo! {name} ficha por el {u} tras pagarse su cláusula de rescisión al {club} por {n} millones.'
+        : '¡Bombazo! {name} ficha por el {u} procedente del {club} por {n} millones.';
+      addNews(key, { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'Fichajes');
+      feed('secretario', key, { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'info', { open: 'fichar', arg: t.id });
+    }
+    /* El financiero avisa si la operación compromete las nóminas
+       (tabla de la spec): la firma nueva cruza la línea de ingresos
+       semanales. */
+    const finBand = feedLevel('financiero');
+    if ((finBand === 'mid' || finBand === 'top') && weeklyWages() > D.tvIncome + commercialRound()) {
+      feed('financiero', 'La operación de {name} compromete las nóminas: ya superan los ingresos semanales del club.',
+        { name: t.name }, 'warn', { open: 'caja' });
+    }
+    n.log.push({ k: 'signed', params: { n: nprice, w: moneyMillions(wage), y: years } });
+    return true;
+  }
+  /* Abandonar la negociación: cierra la operación `closedWeeks` semanas.
+     Largarse con el jugador ya en la mesa y sin director que apague el
+     fuego tiene precio — se siente mareado y no quiere saber nada más
+     esta temporada (tabla de la spec). */
+  function negotiationWalk(negId) {
+    const n = negFor(negId) || negs().find(x => x.id === negId);
+    if (!n || n.status !== 'open') return false;
+    const cfg = NEGCFG();
+    n.status = 'closed'; n.pending = null;
+    n.closedUntil = (S.results || []).length + (cfg.closedWeeks || 6);
+    if (n.phase === 'player' && !(S.staff2 || {}).director && !S.signRefused.includes(n.tid)) {
+      S.signRefused.push(n.tid);
+      addNews('{name} se siente mareado por el {u} y cierra la puerta a un fichaje esta temporada.',
+        { name: n.name, u: TEAM[U].name }, 'Fichajes');
+    }
+    n.log.push({ k: 'walk', params: {} });
+    return true;
+  }
+  /* El pulso semanal de la negociación (F-07): los plazos firmados
+     golpean el ledger en su semana, las respuestas pendientes del club
+     llegan sin director deportivo y las operaciones vencen a su plazo.
+     Corre en transferWeek ANTES del corte de ventana — el compromiso
+     económico no entiende de mercado abierto o cerrado. */
+  function negotiationWeek() {
+    const cfg = NEGCFG();
+    const week = (S.results || []).length;
+    const list = dues();
+    for (let i = list.length - 1; i >= 0; i--) {
+      const d = list[i];
+      if (d.week <= week) { ledger(d.key, d.params || {}, d.amount); list.splice(i, 1); }
+    }
+    negs().forEach(n => {
+      if (n.status !== 'open') return;
+      if (n.pending) {
+        const bid = n.pending.bid;
+        n.pending = null;
+        negResolve(n, bid);
+      }
+      if (n.status === 'open' && n.expires <= week) {
+        n.status = 'expired'; n.pending = null;
+        n.closedUntil = week + (cfg.closedWeeks || 6);
+        n.log.push({ k: 'expired', params: {} });
+        feed('secretario', 'El plazo para negociar por {name} expiró: el {club} retira la operación de la mesa.',
+          { name: n.name, club: n.club }, 'warn', { open: 'fichar' });
+      }
+    });
   }
 
   /* ---------- enfermería: lesiones, fisio y seguros ----------
@@ -6231,6 +6654,11 @@ PCF.league = (() => {
       if (!Array.isArray(S.transfers.offers)) S.transfers.offers = [];
       if (typeof S.transfers.seq !== 'number') S.transfers.seq = S.transfers.offers.length;
     }
+    /* Negociación de fichajes (F-07): migración cero — los saves sin la
+       clave son partidas que nunca negociaron. */
+    if (!Array.isArray(S.negotiations)) S.negotiations = [];
+    if (!Array.isArray(S.duePayments)) S.duePayments = [];
+    if (!S.futureSellOn || typeof S.futureSellOn !== 'object') S.futureSellOn = {};
     if (!S.careerId && D.careerId) S.careerId = D.careerId;
     if (typeof S.career === 'undefined') S.career = null;
     syncWinterRoster(true);
@@ -6365,6 +6793,9 @@ PCF.league = (() => {
     transferOffers, transferAccept, transferReject, transferWindowOpen,
     transferCounter, clauseOf,
     saleValueOf,
+    negotiationOpen, negotiationOffer, negotiationClause, negotiationContract,
+    negotiationWalk, negotiationHint, negotiationFor: negFor,
+    negotiations: negs, buyClauseOf,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     econCoef, canStartResearch, startResearch, cancelResearch, adviceScan,
     feed, deskFeed, feedUnread, feedRead, feedLevel,

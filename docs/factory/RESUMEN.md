@@ -1,5 +1,57 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-27 — F-07 modal de negociación de fichajes (sesión 8)
+
+**Hecho**: fichar deja de ser un botón de cobro fijo y pasa a ser una
+negociación de verdad (spec `negociacion.md`). La fila del mercado abre
+el modal compartido `negociar`: cabecera del jugador, tramo 1 (el club
+vendedor) y tramo 2 (el contrato del jugador), historial «La
+conversación» con cada ronda narrada y plazo restante de la operación.
+La voluntad del vendedor — petición (tasación·1.10-1.35) y suelo
+(·0.90-1.05, más duro si es club rico, más blando si necesita caja) — se
+siembra una vez con el descuento de apertura del secretario (0% vacante
+→ −10% top) y queda grabada. Cada puja que no cubre la demanda la hace
+ceder un paso del margen con jitter; la puja insultante retira al club
+y agotar las 3 rondas (+1 con secretario top) rompe la mesa con veto de
+6 semanas. Variables de la oferta: plazos semestrales (hasta 3, con el
+interés implícito de la banda del financiero, programados en
+`S.duePayments` y cobrados en su semana por `negotiationWeek` — corre
+antes del corte de ventana porque la caja comprometida no entiende de
+mercado abierto) y % de futura venta (solo con director deportivo,
+abarata la demanda en caliente y queda registrado en `S.futureSellOn`;
+el cobro al revender es F-08). Clausulazo comprador: pagar
+`tasación·1.4-1.7` salta el tramo 1 entero. Tramo jugador: ficha
+semanal y años — por debajo del 85% de su referencia ni contesta (y sin
+director que apague el fuego se enfada para la temporada), entre el
+suelo y la referencia contraoferta, y a partir de ahí decide la misma
+gramática de `sign` (reputación contra la de su club, una respuesta por
+temporada). El jugador fichado entra con el sueldo y los años
+negociados. Sin director la oferta queda «enviada» y el club responde
+en la siguiente jornada; el secretario lee el techo del club (horquilla
+estrecha en top, a ciegas en vacante).
+
+**Verificado**: `smoke-negociacion.mjs` verde en el intento 1/3 (12
+secciones): aceptada en ≤3 rondas con descuento real (305→275) y
+fichaje con contrato negociado; retirada por sobrepuja con veto y feed;
+clausulazo exacto; contrato rechazado por salario bajo con y sin
+enfado según el director; % futura venta registrado y correctamente
+ignorado sin director; plazos programados y cobrados en su semana; A/B
+del secretario sobre el mismo jugador y la misma semilla (apertura 770
+vs 840, ronda extra, horquilla 700-735 vs 630-805, vacante a ciegas);
+oferta pendiente resuelta en la jornada; expiración con veto; puja por
+la vía UI; persistencia save/load. `npm test` 170/170, build OK.
+Detalles cazados en el harness: las claves del ledger guardan la
+plantilla (`{i}/{n}` interpolado en params, no en texto) y las
+secciones seguidas agotaban la caja del Málaga — caja de pruebas
+inflada como cirugía del escenario.
+
+**Capturas**: `capturas/f07-negociar-{1920,1440}.png` — modal sobre
+Cañizares con la contraoferta de ronda 1 ya narrada.
+
+**Espera aprobación del usuario** (capturas adjuntas). **Siguiente:
+F-08** — % futura venta cobrado al revender y ciclo completo de la
+mesa compartida (la contraoferta de ventas podrá sentarse aquí).
+
 ## 2026-12-27 — F-06 contraofertas y cláusulas (sesión 7)
 
 **Hecho**: la otra mitad del mercado saliente (spec `mercado-ventas.md`).

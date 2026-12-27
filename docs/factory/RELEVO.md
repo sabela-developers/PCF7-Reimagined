@@ -1,8 +1,95 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-27 (sesión 7, séptima ejecución del ciclo).
+Actualizado: 2026-12-27 (sesión 8, octava ejecución del ciclo).
 
 ## Estado
+
+**F-07 POR APROBAR** — modal de negociación compartido (spec
+`specs/negociacion.md`). Terminado y verde en el intento 1/3:
+`smoke-negociacion.mjs` 0 fallos / 0 errores JS, `npm test` 170/170,
+build OK. Capturas para tu OK en
+`docs/factory/capturas/f07-negociar-{1920,1440}.png` (modal abierto sobre
+Cañizares: cabecera, tramo 1 con petición viva + lectura del secretario,
+formulario oferta/plazos/% futura venta, clausulazo y la conversación
+con la contraoferta narrada).
+
+- `staffdef.js`: `STAFFDEF.NEGOT` — rounds 3+1top, expiresWeeks 4,
+  closedWeeks 6, ask 1.10-1.35 / floor 0.90-1.05 con richFloorBonus
+  (club rico menos flexible) y needStr (club con necesidad acepta antes),
+  openDiscount por banda del secretario (vac 0 → top 0.10), ceilHint
+  (horquilla del techo: top casi exacta, vacante = a ciegas), termMax 3
+  y termRate por banda del financiero, sellOnMax 20 con relief por punto
+  (+bonus a club necesitado), wageFloor 0.85 / wageCounterHi 1.15,
+  cláusula compradora 1.4-1.7× tasación.
+- `league.js`: estado nuevo `S.negotiations[]` (una ficha por entrada de
+  mercado, reutilizada al reabrir tras el veto), `S.duePayments[]`
+  (plazos comprometidos con semana propia) y `S.futureSellOn{}` (pid
+  'f'+tid → {pct,to}; el cobro al revender es F-08) — normalizados en
+  `newState`/`adoptLoaded` (migración cero). `negotiationOpen(tid)`
+  siembra ask0/floor UNA vez con el descuento de apertura del
+  secretario. `negResolve`: acepta si la puja cubre la demanda efectiva
+  (ask·(1−relief del sellOn)), retirada si insulta (<80% del suelo),
+  cede `step=(ask0−floor)/3` con jitter por ronda; agotar `maxRounds`
+  rompe con veto. `negotiationOffer(id,bid,{terms,sellOn})`: con
+  director resuelve en el acto, sin él queda `pending` y el club
+  contesta en la siguiente jornada (`negotiationWeek` corre en
+  `transferWeek` ANTES del corte de ventana — los plazos cobran siempre,
+  las operaciones expiran en 4 semanas dejando veto). El % futura venta
+  solo entra en la mesa CON director. `negotiationClause` paga
+  `buyClauseOf` (tasación·1.4-1.7 por ruido fijo del jugador) y salta el
+  tramo 1. `negotiationContract(id,wage,years)` — tramo jugador: bajo el
+  85% de marketWage ni contesta (rompe: con director no pasa nada, sin
+  él `signRefused` y puerta cerrada la temporada); entre el suelo y la
+  referencia contraoferta con las mismas rondas; a partir de la
+  referencia decide la gramática viva de sign() (REP.signPct/signRoll,
+  una respuesta por temporada). `signNegotiated`: cuota inmediata +
+  plazos semestrales en duePayments (week+i·WINTER_ROUND cap ROUNDS)
+  con el interés de la banda del financiero, sellOn a futureSellOn,
+  jugador a plantilla con el sueldo y los años NEGOCIADOS (cantera si
+  ojeo inferior), aviso del financiero si cruza nóminas.
+  `negotiationWalk`: abandono con veto — y si el jugador ya estaba en la
+  mesa sin director, se quema el fichaje («se siente mareado»).
+  `negotiationHint`: lectura del suelo por banda del secretario.
+- `app.js`: `SECTIONS.negociar(tid)` — modal `modal--neg` con cabecera
+  del jugador (pos, club, liga, edad, media ojeada), plazo restante,
+  tramo 1 (petición viva + última oferta, lectura del secretario o
+  honestidad «a ciegas», oferta/plazos/% futura venta —deshabilitado sin
+  director—, Ofertar / Pagar cláusula / Abandonar), tramo 2 (traspaso
+  pactado narrado, ficha de referencia, ficha semanal + años),
+  historial «La conversación» con cada ronda narrada, y estados finales
+  (signed/refused/locked con las semanas de veto). La fila del mercado
+  pasa de `data-action="sign"` a `data-open="negociar"` con etiquetas
+  Negociar/Negociando…/En espera/Fichado/No quiere venir y marca
+  «negociación rota» durante el veto. Acciones neg-bid (convierte la
+  cifra con moneyIn — la unidad que VE el usuario), neg-clause,
+  neg-sign y neg-walk con toasts que narran la respuesta real.
+  `LINK_LABEL`/`FEED_DEST` ganan `negociar` para el acceso del feed.
+  CSS `.neg__*` (paneles de tramo, formulario en rejilla, log).
+- `i18n.js`: ~55 claves nuevas ×7 idiomas.
+- `smoke-negociacion.mjs`: 12 secciones — API; aceptada ≤3 rondas con
+  descuento real (275 vs apertura 305) + fichaje con sueldo/años
+  negociados; retirada por sobrepuja con veto y feed; clausulazo exacto
+  (agreed=buyClauseOf, viaClause); contrato rechazado por salario bajo
+  — con director sin enfado, sin él `signRefused`; sell-on 15%
+  registrado en `S.futureSellOn` y bloqueado sin director; plazos 2+1
+  en duePayments y cobro del plazo en su semana (cirugía de la fecha);
+  A/B del secretario sobre EL MISMO jugador con la misma semilla
+  (apertura 770 vs 840, +1 ronda, horquilla 700-735 vs 630-805, vacante
+  sin lectura); pending sin director resuelto en la jornada siguiente;
+  expiración con veto; UI real (fila Negociar → modal → puja por clic
+  que produce contraoferta); persistencia save/load de las tres claves.
+  Detalle: las claves del ledger guardan la plantilla con `{i}/{n}` —
+  las aserciones casan por `params.i`, no por el texto.
+- `captura-factory.mjs`: prep `negociar` (abre la negociación y lanza
+  una puja al 85% para que el historial llegue a la captura con la
+  contraoferta narrada).
+
+- **Siguiente: F-08** — % futura venta cobrado al revender + ciclo
+  completo (spec `negociacion.md`): leer `S.futureSellOn[pid]` en la
+  venta y girar el % al club origen; la mesa compartida ya puede sentar
+  también la contraoferta de ventas.
+
+## Estado anterior
 
 **F-06 POR APROBAR** — contraofertas y cláusulas de rescisión
 (spec `specs/mercado-ventas.md`, depende de F-05). Terminado y verde en

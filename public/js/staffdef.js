@@ -757,7 +757,37 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     clausePct: 1, clauseMinMed: 78, clauseMinStr: 80,
   };
 
+  /* Negociación de fichajes (factory F-07, spec negociacion): tramo 1
+     con el club (rondas limitadas, techo oculto) y tramo 2 con el
+     jugador (ficha y años). ask = tasación·(askLo..askHi); el suelo del
+     vendedor = tasación·(floorLo..floorHi) y cede ~(ask−floor)/3 por
+     ronda. Club rico (repOrigen ≥ richStr): suelo más alto; club con
+     necesidad de caja (≤ needStr): acepta en cuanto la oferta cubre su
+     suelo. Rondas por tramo (+1 con secretario top), plazo de la
+     operación y veto tras ruptura. El % de futura venta abarata la
+     demanda (sellOnRelief por punto, más si el club necesita caja) y lo
+     desbloquea el director deportivo. Plazos = semestres de liga con
+     interés implícito por banda del financiero. El agente rechaza
+     fichas por debajo de wageFloor del mercado y contraoferta hasta
+     wageCounterHi. */
+  const NEGOT = {
+    rounds: 3, roundsTopBonus: 1,
+    expiresWeeks: 4, closedWeeks: 6,
+    askLo: 1.10, askHi: 1.35,
+    floorLo: 0.90, floorHi: 1.05,
+    richStr: 78, richFloorBonus: 0.06,
+    needStr: 62,
+    stepJit: [0.85, 1.15],
+    openDiscount: { vac: 0, low: 0.02, mid: 0.05, top: 0.10 },
+    ceilHint: { low: [0.90, 1.15], mid: [0.95, 1.10], top: [1.00, 1.05] },
+    termMax: 3,
+    termRate: { vac: 0.10, low: 0.08, mid: 0.06, top: 0.03 },
+    sellOnMax: 20, sellOnStep: 5, sellOnRelief: 0.008, sellOnNeedBonus: 0.004,
+    wageFloor: 0.85, wageCounterHi: 1.15,
+    clauseLo: 1.4, clauseHi: 1.7,
+  };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT };
 })();
