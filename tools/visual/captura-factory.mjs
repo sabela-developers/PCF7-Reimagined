@@ -1,0 +1,54 @@
+/* captura-factory.mjs — capturas de aprobación de una pantalla de la
+   factory sobre el fixture canónico (Málaga CF, La Liga 2000/2001) a
+   1920×1080 y 1440×900 en docs/factory/capturas/.
+
+   Uso: node tools/visual/captura-factory.mjs <slug> [url] [prep]
+   slug: etiqueta del archivo (f03-paneles → f03-paneles-1920.png).
+   prep: 'feed' = 5 jornadas sembradas + popover del médico abierto
+         (la captura de F-03: franjas + popover con accesos). */
+import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas } from './lib-fixture.mjs';
+import { mkdir } from 'node:fs/promises';
+
+const slug = process.argv[2] || 'captura';
+const url = process.argv[3] || 'http://127.0.0.1:5173/';
+const prep = process.argv[4] || 'feed';
+const outDir = 'docs/factory/capturas';
+await mkdir(outDir, { recursive: true });
+
+const browser = await launchBrowser();
+const errores = [];
+
+for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
+  const { page, errors } = await newHarnessPage(browser, { width: w, height: h });
+  const boot = await bootPartida(page, { url, sink: { errors } });
+  if (!boot.booted) { console.log(`[${tag}] no arrancó el pack`); await page.close(); continue; }
+
+  if (prep === 'feed') {
+    /* jornadas para poblar el feed (lesión, caja, ofertas de arranque)
+       y un re-render del strip para pintar las franjas */
+    await avanzarJornadas(page, 5, { seed: 7 });
+    await page.click('[data-open="empleados"]');
+    await page.waitForSelector('#screen:not([hidden])', { timeout: 10000 });
+    const back = page.locator('.scr__foot .scr__back:visible');
+    if (await back.count()) await back.first().click();
+    else await page.keyboard.press('Escape');
+    await page.waitForSelector('#screen', { state: 'hidden', timeout: 10000 });
+    await page.waitForTimeout(300);
+    /* popover del médico: si no tiene cola tras las jornadas cae al
+       director, que siempre lleva las ofertas de cesión del arranque */
+    const rol = await page.evaluate(() =>
+      PCF.league.deskFeed('medico').length ? 'medico' : 'director');
+    await page.click(`[data-staff="${rol}"]`);
+    await page.waitForSelector('#feedpop:not([hidden])', { timeout: 5000 });
+    await page.waitForTimeout(400);
+  }
+
+  await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });
+  console.log(`[${tag}] → ${outDir}/${slug}-${tag}.png`);
+  errores.push(...errors.map(e => `[${tag}] ${e}`));
+  await page.close();
+}
+
+await browser.close();
+if (errores.length) { console.log('ERRORES:'); errores.forEach(e => console.log(' -', e)); process.exit(1); }
+console.log('OK');

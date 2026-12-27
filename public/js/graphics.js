@@ -85,8 +85,8 @@ PCF.gfx = (() => {
     document.body.prepend(wrap.firstElementChild);
   }
 
-  const icon = (id, cls = '') =>
-    `<svg class="${cls}" aria-hidden="true" focusable="false"><use href="#${id}"></use></svg>`;
+  const icon = (id, cls = '', vb = '') =>
+    `<svg class="${cls}"${vb ? ` viewBox="${vb}"` : ''} aria-hidden="true" focusable="false"><use href="#${id}"></use></svg>`;
 
   /* ---------------------------------------------------------------------
      ESCUDOS GENÉRICOS (colores del club + siglas)

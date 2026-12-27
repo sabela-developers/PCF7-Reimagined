@@ -522,7 +522,7 @@ function secLesiones(all){
    const tier=INS[S.ins[j.id]||0]||INS[0];
    const diagnosis=j.reason||String(p.injury||'Lesión').split(' · ')[0];
    const cover=tier.cover?`${Math.round(tier.cover*100)}% tratamiento${tier.cover===1?' + ficha':''}`:'Sin cobertura';
-   return`<article class="inj-card${injured.length===1?' inj-card--solo':''}">
+   return`<article class="inj-card${injured.length===1?' inj-card--solo':''}" data-pid="${j.id}">
     <div class="inj-card__top">
       <div class="inj-card__player">${playerAvatar(p,p.z,42)}<div class="inj-card__player-id"><b>${flag(p.nat)}${esc(p.name)}</b><small>${esc(p.pos)} · Media ${p.media}</small></div></div>
       <span class="inj-card__severity inj-card__severity--${severity}">${severityName[severity]}</span>

@@ -223,6 +223,180 @@ if (lesion.financiero) console.log('  financiero:', lesion.financiero, 'avisos (
 if (lesion.preparador) console.log('  preparador:', lesion.preparador, 'avisos');
 if (lesion.segundo) console.log('  segundo:', lesion.segundo, 'avisos');
 
+/* ---------- 5b. UI DE PANELES (F-03) ----------
+   Franja de aviso en la tarjeta, popover con la cola, marcar leídos al
+   abrir, acceso directo al ítem exacto y vacante honesto. La simulación
+   headless no repinta el strip: abrir+cerrar Empleados fuerza renderAll
+   con el feed ya poblado. */
+console.log('=== UI PANELES ===');
+/* el botón Volver del marco no existe en todas las pantallas (empleados
+   lo oculta): si está visible se usa, si no va por Escape */
+const cerrarScr = async () => {
+  const back = page.locator('.scr__foot .scr__back:visible');
+  if (await back.count()) await back.first().click();
+  else await page.keyboard.press('Escape');
+  await page.waitForSelector('#screen', { state: 'hidden', timeout: 10000 });
+};
+await page.click('[data-open="empleados"]');
+await page.waitForSelector('#screen:not([hidden])', { timeout: 10000 });
+await cerrarScr();
+
+const ui0 = await page.evaluate(() => ({
+  dirFeed: !!document.querySelector('[data-staff="director"] .staff-card__feed'),
+  dirN: (document.querySelector('[data-staff="director"] .staff-card__feedn') || {}).textContent || null,
+  dirUrgente: document.querySelector('[data-staff="director"]') ? document.querySelector('[data-staff="director"]').className : '',
+  medFeed: !!document.querySelector('[data-staff="medico"] .staff-card__feed'),
+  medTxt: (document.querySelector('[data-staff="medico"] .staff-card__feedtxt') || {}).textContent || '',
+  dirCola: PCF.league.deskFeed('director').length,
+  medCola: PCF.league.deskFeed('medico').length,
+  dirUnread: PCF.league.feedUnread('director'),
+}));
+console.log('  franjas:', JSON.stringify(ui0));
+check(ui0.dirCola === 0 || ui0.dirFeed, 'director: cola con avisos pero sin franja');
+check(ui0.dirCola <= 1 || ui0.dirN === `+${ui0.dirCola - 1}`, `director: badge +N inesperado (${ui0.dirN})`);
+check(ui0.medCola === 0 || ui0.medFeed, 'médico: cola con avisos pero sin franja');
+
+/* popover del director: abre, lista la cola y marca leídos */
+if (ui0.dirCola) {
+  await page.click('[data-staff="director"]');
+  await page.waitForSelector('#feedpop:not([hidden])', { timeout: 5000 });
+  const popDir = await page.evaluate(() => ({
+    rows: document.querySelectorAll('#feedpop .feedpop__row[data-feedi]').length,
+    who: (document.querySelector('#feedpop .feedpop__who') || {}).textContent || '',
+    unread: PCF.league.feedUnread('director'),
+    dot: !!document.querySelector('[data-staff="director"] .staff-card__alert'),
+    cola: PCF.league.deskFeed('director').length,
+  }));
+  console.log('  popover director:', JSON.stringify(popDir));
+  check(popDir.rows === Math.min(8, popDir.cola), `popover director: ${popDir.rows} filas para ${popDir.cola} avisos`);
+  check(popDir.unread === 0, 'abrir el panel no marcó leídos (director)');
+  check(!popDir.dot, 'el punto de no leído sigue en la tarjeta del director');
+  /* acceso directo: primera oferta de cesión → Decisiones con la oferta exacta */
+  const ofIdx = await page.evaluate(() => PCF.league.deskFeed('director').findIndex(a => a.act && a.act.open === 'decisiones' && a.act.arg));
+  check(ofIdx >= 0, 'sin fila con acceso a Decisiones en el popover del director');
+  if (ofIdx >= 0) {
+    const offerId = await page.evaluate(i => PCF.league.deskFeed('director')[i].act.arg, ofIdx);
+    await page.click(`#feedpop [data-feedi="${ofIdx}"]`);
+    await page.waitForSelector('#modal:not([hidden])', { timeout: 8000 });
+    const dec = await page.evaluate(id => ({
+      title: (document.querySelector('#modal-title') || {}).textContent || '',
+      offer: !!document.querySelector(`#modal-body [data-offer="${id}"]`),
+      hl: !!document.querySelector(`#modal-body [data-offer="${id}"].feed-hl`),
+      popClosed: !!document.querySelector('#feedpop[hidden]'),
+    }), offerId);
+    console.log('  acceso oferta →', JSON.stringify(dec));
+    check(dec.offer, 'el acceso de la oferta no aterrizó en su fila de Decisiones');
+    check(dec.popClosed, 'el popover quedó abierto tras ejecutar el acceso');
+    await page.click('#modal-close');
+    await page.waitForSelector('#modal', { state: 'hidden', timeout: 8000 });
+  }
+}
+
+/* popover del médico + acceso a la clínica con el jugador exacto.
+   OJO: el aviso de lesión sobrevive al alta en la cola — la prueba del
+   destino exacto necesita una lesión VIVA (jugador aún en la enfermería),
+   así que se simula hasta la primera baja con aviso en cola. */
+const lesionViva = await page.evaluate(([src, seed]) => {
+  eval(src);
+  const L = PCF.league, real = Math.random;
+  Math.random = mulberry32(seed);
+  let ev = 0;
+  try {
+    while (ev < 25) {
+      const vivos = (L.state.squad || []).filter(p => p.injured > 0);
+      const par = vivos.map(p => ({
+        id: p.id, name: p.name,
+        idx: L.deskFeed('medico').findIndex(a => a.act && a.act.open === 'lesionados' && a.act.arg === p.id && String(a.key).indexOf('lesionado') >= 0),
+      })).find(x => x.idx >= 0);
+      if (par) return par;
+      if (!L.playNext()) break;
+      ev++;
+    }
+  } finally { Math.random = real; }
+  return null;
+}, [PRNG_SRC, SEED + 101]);
+console.log('  lesión viva:', JSON.stringify(lesionViva));
+if (ui0.medCola) {
+  await page.click('[data-staff="medico"]');
+  await page.waitForSelector('#feedpop:not([hidden])', { timeout: 5000 });
+  const popMed = await page.evaluate(() => ({
+    rows: document.querySelectorAll('#feedpop .feedpop__row[data-feedi]').length,
+    unread: PCF.league.feedUnread('medico'),
+    cola: PCF.league.deskFeed('medico').length,
+  }));
+  console.log('  popover médico:', JSON.stringify(popMed));
+  check(popMed.rows === Math.min(8, popMed.cola), `popover médico: ${popMed.rows} filas para ${popMed.cola} avisos`);
+  check(popMed.unread === 0, 'abrir el panel no marcó leídos (médico)');
+  check(!!lesionViva, 'ninguna lesión viva con aviso en cola tras 25 eventos');
+  if (lesionViva) {
+    const txt = await page.evaluate(i => (document.querySelector(`#feedpop [data-feedi="${i}"]`) || {}).textContent || '', lesionViva.idx);
+    check(txt.indexOf(lesionViva.name) >= 0, `la fila no nombra al lesionado («${txt.slice(0, 70)}»)`);
+    await page.click(`#feedpop [data-feedi="${lesionViva.idx}"]`);
+    await page.waitForSelector('#screen:not([hidden])', { timeout: 8000 });
+    /* la clínica vive en el shadow de alipro: la tarjeta del jugador
+       debe existir y llevar el destello de aterrizaje feed-hl */
+    const clinica = await page.waitForFunction(name => {
+      const host = document.querySelector('#scr-body [data-alipro]');
+      const doc = host && host.contentDocument;
+      if (!doc) return null;
+      const card = [...doc.querySelectorAll('.inj-card')].find(c => c.textContent.includes(name));
+      return card && card.classList.contains('feed-hl') ? { pid: card.dataset.pid } : null;
+    }, lesionViva.name, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
+    const existe = await page.evaluate(name => {
+      const host = document.querySelector('#scr-body [data-alipro]');
+      const doc = host && host.contentDocument;
+      return !!(doc && [...doc.querySelectorAll('.inj-card')].some(c => c.textContent.includes(name)));
+    }, lesionViva.name);
+    console.log('  clínica:', JSON.stringify(clinica), 'existe:', existe);
+    check(existe, `la clínica no muestra la ficha de ${lesionViva.name}`);
+    check(!!clinica, 'la ficha del lesionado no quedó destacada (feed-hl)');
+    await cerrarScr();
+  } else {
+    await page.keyboard.press('Escape');
+  }
+}
+
+/* vacante honesto: sin puesto no hay franja nueva y el panel muestra
+   el estado real (cita factual), nunca datos fingidos */
+const vacRole = await page.evaluate(() => {
+  const L = PCF.league;
+  const libre = PCF.DATA.staff.map(e => e.id).find(r => L.deskFeed(r).length === 0);
+  return libre || 'ojeador';
+});
+await page.evaluate(role => { const s = PCF.league.state; window._vacEmp = s.staff2[role]; delete s.staff2[role]; }, vacRole);
+await page.click('[data-open="empleados"]');
+await page.waitForSelector('#screen:not([hidden])', { timeout: 10000 });
+await cerrarScr();
+const vac = await page.evaluate(role => ({
+  cls: (document.querySelector(`[data-staff="${role}"]`) || {}).className || '',
+  franja: !!document.querySelector(`[data-staff="${role}"] .staff-card__feed`),
+  cola: PCF.league.deskFeed(role).length,
+}), vacRole);
+console.log(`  vacante (${vacRole}):`, JSON.stringify(vac));
+check(vac.cls.indexOf('is-vacant') >= 0, `la tarjeta de ${vacRole} no quedó vacante`);
+check(vac.cola > 0 || !vac.franja, 'el puesto vacante muestra franja de avisos sin cola');
+await page.click(`[data-staff="${vacRole}"]`);
+await page.waitForSelector('#feedpop:not([hidden])', { timeout: 5000 });
+const vacPop = await page.evaluate(() => ({
+  rest: (document.querySelector('#feedpop .feedpop__row--rest .feedpop__txt') || {}).textContent || '',
+  rows: document.querySelectorAll('#feedpop .feedpop__row[data-feedi]').length,
+  who: (document.querySelector('#feedpop .feedpop__who') || {}).textContent || '',
+}));
+console.log('  popover vacante:', JSON.stringify(vacPop));
+if (!vac.cola) check(vacPop.rest.length > 4, 'el panel vacante no muestra el estado factual');
+else check(vacPop.rows === Math.min(8, vac.cola), `popover vacante: ${vacPop.rows} filas para ${vac.cola} avisos conservados`);
+check(vacPop.who.indexOf('Vacante') >= 0, 'la cabecera del panel vacante no dice Vacante');
+/* el pie sigue llevando a la ficha del puesto */
+await page.click('#feedpop [data-feedficha]');
+await page.waitForSelector('#modal:not([hidden])', { timeout: 8000 });
+await page.click('#modal-close');
+await page.waitForSelector('#modal', { state: 'hidden', timeout: 8000 });
+await page.evaluate(role => { const s = PCF.league.state; if (window._vacEmp) { s.staff2[role] = window._vacEmp; delete window._vacEmp; } }, vacRole);
+/* re-render con el puesto restaurado para dejar el desk coherente */
+await page.click('[data-open="empleados"]');
+await page.waitForSelector('#screen:not([hidden])', { timeout: 10000 });
+await cerrarScr();
+
 /* ---------- 6. Persistencia ---------- */
 await grabarFixture(page, FIXTURE_FILE);
 const persistencia = await page.evaluate(() => {

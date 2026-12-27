@@ -1097,3 +1097,6 @@ html.no-anim .ali-v2.integrado .main.ali-page-enter{
 @container(max-width:620px){
   .tp-group__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* Destello del deep-link del feed del desk (F-03): el acceso de un
+   aviso de lesión aterriza en la ficha del jugador en la clínica. */
+.inj-card.feed-hl{outline:2px solid #fde047;outline-offset:1px;box-shadow:0 0 18px rgba(250,204,21,.45)}

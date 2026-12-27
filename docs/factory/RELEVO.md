@@ -1,8 +1,55 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-27 (sesión 3, tercera ejecución del ciclo).
+Actualizado: 2026-12-27 (sesión 4, cuarta ejecución del ciclo).
 
 ## Estado
+
+**F-03 POR APROBAR** — UI de paneles del desk (franja de aviso, badge,
+popover, accesos directos, estado en reposo). Spec:
+`docs/factory/specs/paneles-desk.md`. Es visual: capturas para tu OK en
+`docs/factory/capturas/f03-paneles-{1920,1440}.png`.
+
+- `public/js/app.js`: `.staff-card` gana franja `.staff-card__feed` con
+  el último aviso (icono i3 por familia según `act.open`) + badge `+N`;
+  punto dorado `.staff-card__alert` si hay no leídos o `alert` del
+  informe; `is-urgent` = borde ámbar con urgente vivo en cola. Clic →
+  popover `.feedpop` anclado a `.bottom`: cabecera «rol · nombre» + ✕,
+  lista con scroll (cola de 8), filas con urgencia lateral y etiqueta
+  de destino, pie «Ficha · nombre›» que abre la ficha del puesto. Cada
+  fila ejecuta `act:{open,arg}` con deep-link: `data-offer` en
+  decisiones, `data-tr` en fichar, `tr[data-arg]` en plantilla,
+  `data-role` en empleados, `data-pid` en la inj-card de alipro
+  (lesionados, dentro del shadow DOM del host), `#assistant-card` en
+  tacticas. El destino destella con `.feed-hl` ~1.6 s. Abrir el popover
+  llama `feedRead(role)` y el punto cae sin repintar el strip.
+  Vacante: cola vacía → fila de reposo con `r.quote` real, nunca lorem.
+- `public/css/styles.css` (+~150): bloque franja, popover, badge, borde
+  ámbar y destello `feed-hl`. `alipro.js`/`alipro.css`: `data-pid` en
+  la tarjeta de lesionado para el deep-link.
+- Bug real cazado en la captura: el `<svg><use>` de `G.icon` sin
+  viewBox propio renderizaba a 300 px de ancho y estrangulaba el texto
+  de la fila. Arreglado exponiendo `icons3d.viewBox(id)` y aceptando un
+  viewBox opcional en `G.icon(id, cls, vb)` — el ancho `auto` ahora
+  respeta el aspecto (100×56 menú, 48×48 utilidades).
+- Harness `smoke-desk-feed.mjs` sección «UI PANELES»: franjas+badge,
+  popover (filas, leídos al abrir, punto borrado), oferta→Decisiones
+  con `feed-hl` en la oferta exacta, lesión viva→clínica con `data-pid`
+  del jugador, vacante honesto con reposo, persistencia byte-equal.
+  Verde a la 3.ª corrida — las dos primeras cayeron por detalles del
+  harness: `.scr__back` está oculto en la pantalla de empleados
+  (`cerrarScr()` con Escape) y el aviso de lesión sobrevive al alta en
+  cola (hay que simular hasta una lesión VIVA para probar el destino).
+  Lección: la simulación headless no repinta el strip — forzar
+  `renderAll` abriendo y cerrando Empleados.
+- `tools/visual/captura-factory.mjs` nuevo: capturas de aprobación del
+  fixture a 1920/1440 con prep configurable (F-03 usa `feed`).
+- `npm test` 170/170. i18n: sin claves nuevas — todo reutiliza nombres
+  de sección, «Ficha», «Cerrar», «Aviso», «Vacante».
+- **Siguiente: F-04** — efecto de calidad de empleados
+  (antelación/precisión) y panel vacante honesto. Ya depende de F-03:
+  cirugía top vs base verificable.
+
+## Estado anterior
 
 **F-02 HECHO** — feed de avisos por rol (`S.deskFeed` + generadores).
 Spec: `docs/factory/specs/paneles-desk.md`. Intento 1/3, a la primera.

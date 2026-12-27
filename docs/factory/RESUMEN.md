@@ -1,5 +1,38 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-27 — F-03 paneles del desk (sesión 4)
+
+**Hecho**: las tarjetas de empleados del desk informan. Franja superior
+con el último aviso + badge «+N», punto dorado de no leído, borde ámbar
+si la cola tiene urgente vivo; clic → popover anclado al strip con la
+cola completa (8, con scroll), cabecera «rol · nombre», pie «Ficha›» y
+cada fila con icono i3 por familia + etiqueta de destino que ejecuta el
+acceso `act:{open,arg}` con deep-link al ítem exacto (oferta en
+Decisiones, jugador en Plantilla/Fichar, tarjeta de lesionado en la
+clínica de alipro — shadow DOM incluido) y destello `.feed-hl` en el
+destino. Abrir el popover marca leído sin repintar el strip; el puesto
+vacante muestra una fila de reposo con la cita real del informe, nunca
+lorem. `tools/visual/captura-factory.mjs` nuevo: capturas de aprobación
+del fixture a 1920/1440 con prep configurable.
+
+**Verificado**: `smoke-desk-feed.mjs` verde end-to-end a la 3.ª corrida
+(las dos primeras cayeron por detalles del harness: `.scr__back` oculto
+en Empleados → cerrar con Escape; el aviso de lesión sobrevive al alta
+en cola → hay que simular hasta una lesión VIVA para probar el destino;
+la simulación headless no repinta el strip → forzar `renderAll` por la
+UI). La captura cazó un bug real: `<svg><use>` sin viewBox en el svg
+externo renderizaba a 300 px y estrangulaba las filas — arreglado
+exponiendo `icons3d.viewBox(id)` y viewBox opcional en `G.icon`.
+`npm test` 170/170, sin claves i18n nuevas.
+
+**Capturas**: `docs/factory/capturas/f03-paneles-{1920,1440}.png` —
+desk con franjas activas (urgente en médico, +N en financiero y
+director) y popover del médico con accesos.
+
+**Espera respuesta del usuario**: aprobación visual de F-03;
+`PREGUNTAS.md` sigue abierto. Lo siguiente es F-04 (efecto de calidad
+de empleados y panel vacante honesto).
+
 ## 2026-12-27 — F-02 feed de avisos por rol (sesión 3)
 
 **Hecho**: modelo `S.deskFeed` en `league.js` — cola acotada (8) por rol

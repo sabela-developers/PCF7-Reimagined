@@ -269,8 +269,10 @@ PCF.icons3d = (() => {
         <ellipse cx="50" cy="55" rx="20" ry="2.6" fill="#000" opacity=".3"/></g>`
   };
 
+  const viewBox = id => id.match(/exit|save|goals|news|options/) ? '0 0 48 48' : '0 0 100 56';
+
   const SPRITE = `<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false"><defs>${DEFS}</defs>
-    ${Object.entries(SYMBOLS).map(([id, body]) => `<symbol id="${id}" viewBox="${id.match(/exit|save|goals|news|options/) ? '0 0 48 48' : '0 0 100 56'}">${body}</symbol>`).join('\n')}
+    ${Object.entries(SYMBOLS).map(([id, body]) => `<symbol id="${id}" viewBox="${viewBox(id)}">${body}</symbol>`).join('\n')}
   </svg>`;
 
   function inject() {
@@ -279,5 +281,5 @@ PCF.icons3d = (() => {
     document.body.prepend(wrap.firstElementChild);
   }
 
-  return { inject };
+  return { inject, viewBox };
 })();

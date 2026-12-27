@@ -332,23 +332,160 @@
     return { ...base, name: emp.name, look: emp.look || base.look, photo: staffPhotoFor(emp, roleId), emp };
   }
 
+  /* Icono de familia para los avisos del feed (F-03): mapea el destino del
+     acceso a un símbolo de icons3d — nunca iconos genéricos (ESTILO §4). */
+  const FEED_ICON = {
+    lesionados: 'i3-medic', decisiones: 'i3-decisions', caja: 'i3-cash',
+    fichar: 'i3-sign', empleados: 'i3-staff', estadio: 'i3-stadium',
+    filial: 'i3-youth', tacticas: 'i3-tactics', entrenamiento: 'i3-lineup',
+    plantilla: 'i3-squad'
+  };
+  const feedIcon = a => {
+    const id = FEED_ICON[a.act && a.act.open] || 'i3-news';
+    return G.icon(id, 'feedpop__ic', PCF.icons3d.viewBox(id));
+  };
+  /* etiqueta del destino del acceso directo (nombres de sección ya i18n) */
+  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla' };
+  const feedDest = a => a.act ? t(FEED_DEST[a.act.open] || LINK_LABEL[a.act.open] || a.act.open) : '';
+
   function renderStaff() {
     const s = S();
+    closeFeedPop();
     $('#staff-strip').innerHTML = D.staff.map(e => {
       const r = staffReport(e);
       const person = staffPerson(e.id);
       const lvl5 = person.emp ? Math.round(person.emp.level / 2) : 0;
-      return `<button class="staff-card${r.alert ? ' is-alert' : ''}${person.vacant ? ' is-vacant' : ''}" data-staff="${e.id}"
-          data-tip="${esc(`${t(e.role)} (${person.name}): ${r.quote}`)}" data-speech="${esc(r.short)}">
+      const q = L.deskFeed ? L.deskFeed(e.id) : [];
+      const unread = L.feedUnread ? L.feedUnread(e.id) : 0;
+      const urgent = q.some(a => a.urg === 'urgent');
+      const top = q[0];
+      return `<button class="staff-card${r.alert ? ' is-alert' : ''}${person.vacant ? ' is-vacant' : ''}${urgent ? ' is-urgent' : ''}" data-staff="${e.id}"
+          data-tip="${esc(`${t(e.role)} (${person.name}): ${r.quote}`)}" data-speech="${esc(r.short)}"${q.length ? ' aria-haspopup="dialog"' : ''}>
+        ${top ? `<span class="staff-card__feed urg-${top.urg}">${feedIcon(top)}<span class="staff-card__feedtxt">${esc(t(top.key, top.params))}</span>${q.length > 1 ? `<span class="staff-card__feedn">+${q.length - 1}</span>` : ''}</span>` : ''}
         <span class="staff-card__portrait">${G.portrait(person, true)}
           <span class="staff-card__role">${esc(t(e.tag))}</span>
-          ${r.alert ? `<span class="staff-card__alert" aria-label="${esc(t('Aviso'))}"></span>` : ''}
+          ${(unread || r.alert) ? `<span class="staff-card__alert" aria-label="${esc(t('Aviso'))}"></span>` : ''}
           <span class="staff-card__bubble">${esc(r.short)}</span>
         </span>
         <span class="staff-card__bar"><span class="staff-card__name">${esc(person.name)}</span>${levelBars(lvl5)}</span>
       </button>`;
     }).join('');
     $('#caption-speech').textContent = staffReport(D.staff[0]).short;
+  }
+
+  /* ---------- popover del feed del desk (factory F-03) ----------
+     La tarjeta abre un panel anclado sobre el strip: la cola del rol
+     (máx ~5 filas visibles, scroll si hay más) con el acceso directo de
+     cada aviso y un pie con la ficha del empleado. Abrir marca leídos;
+     fuera/Escape cierra. */
+  let feedPopRole = null;
+  function feedPopEl() {
+    let p = $('#feedpop');
+    if (!p) {
+      p = document.createElement('div');
+      p.id = 'feedpop';
+      p.className = 'feedpop';
+      p.setAttribute('role', 'dialog');
+      p.hidden = true;
+      $('.bottom').appendChild(p);
+      p.addEventListener('click', ev => {
+        if (ev.target.closest('[data-feedx]')) { Sound.click(); closeFeedPop(); return; }
+        if (ev.target.closest('[data-feedficha]')) {
+          const role = feedPopRole;
+          Sound.click(); closeFeedPop(); open('staff', role); return;
+        }
+        const row = ev.target.closest('[data-feedi]');
+        if (row) {
+          const a = L.deskFeed(feedPopRole)[Number(row.dataset.feedi)];
+          Sound.click(); closeFeedPop();
+          if (a && a.act) feedLand(a.act);
+        }
+      });
+    }
+    return p;
+  }
+  function closeFeedPop() {
+    feedPopRole = null;
+    const p = $('#feedpop');
+    if (p) p.hidden = true;
+  }
+  /* Destino exacto del acceso: abre la pantalla y, cuando el ítem está
+     pintado con su ancla, hace scroll + destello. Las vías:
+     decisiones/fichar → atributo data-offer/data-tr del ítem;
+     plantilla → fila data-arg; empleados → tarjeta data-role;
+     lesionados → inj-card[data-pid] dentro del shadow de alipro
+     (id de página via aliIdMap); tacticas/avisos → tarjeta del asesor. */
+  function feedLand(act) {
+    open(act.open, act.arg);
+    if (!act.arg && act.open !== 'tacticas') return;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      let el = null;
+      if (act.open === 'tacticas' && act.arg === 'avisos') {
+        const doc = tacProFrame() && tacProFrame().contentDocument;
+        const card = doc && doc.getElementById('assistant-card');
+        if (card && !card.hidden) card.click();
+        return;
+      }
+      if (act.open === 'lesionados') {
+        const doc = aliProFrame() && aliProFrame().contentDocument;
+        const pid = aliIdMap && aliIdMap.byReal[act.arg];
+        if (doc && pid) el = doc.querySelector(`.inj-card[data-pid="${pid}"]`);
+      } else {
+        /* el contenedor se elige por el destino, no por lo que esté
+           abierto: una pantalla puede quedar debajo de un modal. */
+        const root = (SCREEN_VIEWS[act.open] ? $('#scr-body') : $('#modal-body')) || document;
+        const sel = act.open === 'decisiones' ? `[data-offer="${CSS.escape(act.arg)}"]`
+          : act.open === 'fichar' ? `[data-tr="${CSS.escape(act.arg)}"]`
+          : act.open === 'empleados' ? `[data-role="${CSS.escape(act.arg)}"]`
+          : `[data-arg="${CSS.escape(act.arg)}"]`;
+        el = root.querySelector(sel);
+      }
+      if (el) {
+        el.scrollIntoView({ block: 'center', behavior: 'auto' });
+        el.classList.add('feed-hl');
+        setTimeout(() => el.classList.remove('feed-hl'), 1700);
+      }
+    }));
+  }
+  function openFeedPop(role, card) {
+    const pop = feedPopEl();
+    if (feedPopRole === role && !pop.hidden) { closeFeedPop(); return; }
+    feedPopRole = role;
+    const e = D.staff.find(x => x.id === role);
+    const person = staffPerson(role);
+    const q = L.deskFeed(role);
+    const r = staffReport(e);
+    pop.innerHTML = `<div class="feedpop__head">
+        <span class="feedpop__who">${esc(t(e.role))} · <b>${esc(person.name)}</b></span>
+        <button type="button" class="feedpop__x" data-feedx aria-label="${esc(t('Cerrar'))}">✕</button>
+      </div>
+      <div class="feedpop__list">${q.length ? q.map((a, i) => `
+        <button type="button" class="feedpop__row urg-${a.urg}${a.unread ? ' is-unread' : ''}" data-feedi="${i}"${a.act ? '' : ' disabled'}>
+          ${feedIcon(a)}
+          <span class="feedpop__txt">${esc(t(a.key, a.params))}</span>
+          ${a.act ? `<span class="feedpop__go">${esc(feedDest(a))} ›</span>` : ''}
+        </button>`).join('')
+        : `<div class="feedpop__row feedpop__row--rest"><span class="feedpop__txt">${esc(r.quote)}</span></div>`}
+      </div>
+      <div class="feedpop__foot"><button type="button" class="feedpop__ficha" data-feedficha>${t('Ficha')} · ${esc(person.name)} ›</button></div>`;
+    /* anclaje: .bottom es el contenedor posicionado; el strip está escalado
+       con el stage, así que las coordenadas locales se sacan del rect
+       dividiendo por la escala visible */
+    const bottom = $('.bottom');
+    const scale = bottom.getBoundingClientRect().width / bottom.offsetWidth || 1;
+    const br = bottom.getBoundingClientRect(), cr = card.getBoundingClientRect();
+    const pw = Math.min(360, bottom.offsetWidth - 16);
+    const cx = (cr.left + cr.width / 2 - br.left) / scale;
+    pop.style.width = pw + 'px';
+    pop.style.left = Math.max(8, Math.min(cx - pw / 2, bottom.offsetWidth - pw - 8)) + 'px';
+    pop.style.bottom = (bottom.offsetHeight - $('#staff-strip').offsetTop + 6) + 'px';
+    pop.hidden = false;
+    L.feedRead(role);
+    /* el punto de no leído cae al instante sin repintar el strip — el
+       popover sigue anclado a la tarjeta vieja */
+    const dot = card.querySelector('.staff-card__alert');
+    if (dot && !staffReport(e).alert) dot.remove();
+    pop.querySelector('.feedpop__row') && pop.querySelector('.feedpop__row').focus({ preventScroll: true });
   }
 
   function renderAll() {
@@ -3425,7 +3562,7 @@
             const sm = L.scoutMed(tr);
             const pr = L.potReadEntry ? L.potReadEntry(tr) : null;
             const potTxt = pr ? ` · ${esc(t('Potencial {n}', { n: (pr.exact ? '' : '≈') + pr.pot }))}` : '';
-            return `<div class="item${tr.scout ? ' item--scouted' : ''}"${tr.scout ? ` data-scout="${tr.scout}"` : ''}><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
+            return `<div class="item${tr.scout ? ' item--scouted' : ''}" data-tr="${tr.id}"${tr.scout ? ` data-scout="${tr.scout}"` : ''}><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
               <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: (sm.exact ? '' : '≈') + sm.med })}</span></div>
               <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${potTxt}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''}${refused ? ` · <b class="item__refused">${esc(t('no quiere venir'))}</b>` : ''}</div></div>
               <span class="item__price">${mMoney(price)}</span>
@@ -4347,7 +4484,7 @@
           : o.refused
             ? `<span class="status status--bad">${t('No quiere venir cedido')}</span>`
             : `<button class="btn btn--go" data-action="loanin-accept" data-arg="${o.id}">${t('Aceptar cesión')}</button>`;
-        return `<div class="item"><div class="item__main"><div class="item__title">${fichaTxt}</div>
+        return `<div class="item" data-offer="${o.id}"><div class="item__main"><div class="item__title">${fichaTxt}</div>
           <div class="item__sub">${esc(orgTxt)}${esc(optTxt)}</div></div>${accion}</div>`;
       }).join('');
       return `<div class="field"><span class="field__label">${t('Cesiones ofrecidas al club')}</span>
@@ -4370,7 +4507,7 @@
       const rows = offers.map(o => {
         const fichaTxt = `${esc(o.name)} · ${t(POS[o.pos] || o.pos)} · ${o.med} · ${t('{n} años', { n: o.age })}`;
         const subTxt = t('cedido desde el {club} — vuelve en verano si no se ejerce la opción', { club: o.fromName });
-        return `<div class="item"><div class="item__main"><div class="item__title">${fichaTxt}</div>
+        return `<div class="item" data-offer="${o.id}"><div class="item__main"><div class="item__title">${fichaTxt}</div>
           <div class="item__sub">${esc(subTxt)}</div></div>
           <span class="item__price">${mMoney(o.optPrice)}</span>
           <button class="btn btn--go" data-action="loanopt-exercise" data-arg="${o.id}" ${o.afford ? '' : 'disabled'}>${t('Fichar en propiedad')}</button></div>`;
@@ -4401,7 +4538,7 @@
           : o.accepted
             ? `<button class="btn is-on" data-action="loan-toggle" data-arg="${o.id}">${t('Cedido — deshacer')}</button>`
             : `<button class="btn btn--go" data-action="loan-toggle" data-arg="${o.id}">${t('Ceder')}</button>`;
-        return `<div class="item"><div class="item__main"><div class="item__title">${fichaTxt}</div>
+        return `<div class="item" data-offer="${o.id}"><div class="item__main"><div class="item__title">${fichaTxt}</div>
           <div class="item__sub">${esc(destTxt)}</div></div>${accion}</div>`;
       }).join('');
       return `<div class="field"><span class="field__label">${t('Cesiones de verano')}</span>
@@ -5837,9 +5974,12 @@
     tip(loaded ? t('Partida cargada. ¡Bienvenido de nuevo, míster!') : defaultTip());
 
     document.addEventListener('click', e => {
+      /* El popover del feed (F-03) se cierra al clicar fuera de él y de
+         las tarjetas que lo abren — antes de cualquier acción delegada. */
+      if (!e.target.closest('#feedpop') && !e.target.closest('[data-staff]')) closeFeedPop();
       const el = e.target.closest('[data-open],[data-action],[data-staff]');
       if (!el || el.disabled) return;
-      if (el.dataset.staff) { Sound.click(); open('staff', el.dataset.staff); return; }
+      if (el.dataset.staff) { Sound.click(); openFeedPop(el.dataset.staff, el); return; }
       if (el.dataset.open) {
         Sound.click();
         open(el.dataset.open, el.dataset.arg || null);
@@ -5919,6 +6059,7 @@
       const modalOpen = !$('#modal').hidden;
       /* El diálogo de confirmación del personal va por encima del modal:
          Esc cierra solo la pregunta, la ficha de debajo sigue abierta. */
+      if (e.key === 'Escape' && feedPopRole) { e.preventDefault(); closeFeedPop(); return; }
       if (e.key === 'Escape' && document.querySelector('.appcf')) { e.preventDefault(); closeAppConfirm(); return; }
       if (e.key === 'Escape' && modalOpen) { e.preventDefault(); closeModal(); return; }
       /* Escape dentro de un host trasplantado (tacpro/alipro): el evento es
