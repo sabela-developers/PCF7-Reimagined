@@ -810,7 +810,31 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     invWeeks: [10, 20], invYield: [0.03, 0.07], invYieldFx: 0.02,
   };
 
+  /* La junta (factory F-11, spec directiva reglas 1/2/5): objetivo por
+     ranking de fuerza corregido por la dificultad (objDemand ≈ puestos
+     de exigencia extra por nivel sobre 5); confianza de apertura y la
+     memoria del verano (ascenso/descenso); deltas de resultado contra
+     la expectativa (win/draw/loss, exp = fuerza propia − rival /8),
+     multiplicador de derbi, presión de la tabla (slack antes de que la
+     posición duela), rachas, rojos del financiero, vestuario (moral
+     media del once) y los umbrales de comunicado/rumor. El psicólogo
+     amortigua las caídas hasta psicoCushion (fx psico_resiliencia) y la
+     dificultad las endurece diffDownStep por nivel. */
+  const BOARD = {
+    conf0: 62, confPrevGood: 6, confPrevBad: -8,
+    objDemand: 0.6,
+    winBase: 3, winExp: 2, drawExp: 2.5, lossBase: 3, lossExp: 2,
+    derbyMul: 1.6, cupWin: 8, cupPass: 2, cupOut: 6, cupOutSoft: 2,
+    posOk: 0.5, posMiss: 1.5, posSlack: 3, offTrackWarn: 3,
+    streakN: 3, streakDown: 2, streakUp: 1,
+    redWeek: 1.5, redDeep: 3, redDeepAt: 3,
+    moralLow: 75, moralHit: 1, moralHigh: 92, moralBonus: 0.5,
+    psicoCushion: 0.5, diffDownStep: 0.06,
+    warnBelow: 40, lowBelow: 25, goodAbove: 80,
+    rumorBelow: 35, rumorEvery: 4, notices: 8,
+  };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD };
 })();

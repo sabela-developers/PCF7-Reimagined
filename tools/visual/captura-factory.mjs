@@ -20,7 +20,10 @@
          captura de F-07: cabecera + tramo de club + conversación).
          'finanzas' = crédito firmado + inversión a plazo viva y Caja
          abierta (la captura de F-09: bloque «Créditos e inversiones»
-         con vivos + la banda «Previsión de caja» con vencimientos). */
+         con vivos + la banda «Previsión de caja» con vencimientos).
+         'junta' = 5 jornadas sembradas + Decisiones abierto (la
+         captura de F-11: bloque «La Junta» con objetivo, barra de
+         confianza con lectura del asistente y comunicados). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -164,6 +167,16 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     });
     await page.click('[data-open="caja"]');
     await page.waitForSelector('#modal-body .tbl', { timeout: 10000 });
+    await page.waitForTimeout(500);
+  }
+
+  if (prep === 'junta') {
+    /* cinco jornadas para que la confianza se mueva y haya comunicados
+       de apoyo/crítica según el rumbo, y Decisiones con «La Junta»
+       abierto al completo */
+    await avanzarJornadas(page, 5, { seed: 11 });
+    await page.click('[data-open="decisiones"]');
+    await page.waitForSelector('#modal-body [data-board]', { timeout: 10000 });
     await page.waitForTimeout(500);
   }
 

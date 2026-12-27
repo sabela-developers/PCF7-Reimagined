@@ -1,8 +1,68 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-27 (sesión 10, décima ejecución del ciclo).
+Actualizado: 2026-12-27 (sesión 11, undécima ejecución del ciclo).
 
 ## Estado
+
+**F-11 POR APROBAR** — junta: objetivo de temporada + confianza
+visible (spec `specs/directiva.md` reglas 1, 2 y 5 — el cese es F-12
+y las ofertas de fin de temporada F-13). Terminado y verde en el
+intento 1/3: `smoke-directiva.mjs` 0 fallos / 0 errores JS,
+`npm test` 170/170, build OK. Capturas para tu OK en
+`docs/factory/capturas/f11-junta-{1920,1440}.png` (Decisiones del
+Málaga CF: bloque «La Junta» con objetivo «Hacer algo grande en la
+Copa», barra de confianza al 72% con el murmullo del palco sin
+asistente, «En el objetivo · 3º en Liga» y el comunicado de apertura;
+el chip del desk en el pie la sigue de fondo).
+
+- `staffdef.js`: `STAFFDEF.BOARD` — conf0 62, memoria del verano
+  +6/−8, objDemand 0.6 puestos/nivel, deltas de resultado
+  (win 3−exp·2 / draw −exp·2.5 / loss −3−exp·2, exp = Δfuerza/8),
+  derbi ×1.6, copa +8/+2/−6/−2, tabla posOk 0.5 / posMiss 1.5 /
+  slack 3 / offTrackWarn 3, racha 3 (±2/+1), rojos 1.5/3,
+  vestuario 75/92, psicoCushion 0.5, diffDownStep 0.06/nivel,
+  umbrales 40/25/80, rumor <35 cada 4, notices 8.
+- `league.js`: `S.board = {objective, confidence, prev, notices[],
+  trail[], offTrack, rumorAt, done, warned, lowNoted, goodNoted}`
+  sembrado tras el literal de newState (lee `S.career` para la
+  memoria del verano) y normalizado en adoptLoaded — migración
+  cero, el save sin la clave es una junta que nunca se reunió.
+  `boardObjective()` deriva el ranking de fuerza (1º al mejor de la
+  liga) endurecido por `mgr('difficulty')·0.6` y lo traduce a
+  campeón/europa/copa/permanencia/nodescender en Primera o
+  ascenso/permanencia/nodescender en Segunda. `boardWeek(um)` corre
+  en playLiga antes de adviceScan: `boardMatch` (resultado vs
+  expectativa + derbi sobre tabla DERBY_PAIRS sin diacríticos),
+  posición vs objetivo con slack y `offTrack`, racha de 3, rojos de
+  `S.finance.red`, moral media del once, umbrales con histéresis
+  (comunicado/rumor/noticia) y `boardStatus()` matemático
+  (done cuando el primero bajo la línea no te alcanza, failed cuando
+  ni ganándolo todo llegas — la Copa la resuelve la copa misma).
+  `boardCup()` en playNext para las copas (atenuación 0.6, entera si
+  la junta la pidió; pase +2 con comunicado, eliminación del
+  objetivo −6 y fracaso firmado). `boardApply()` módula las caídas:
+  amortiguación del psicólogo (`staffFx('psico_resiliencia')` hasta
+  −50%) y endurecimiento por dificultad (×0.76 nivel 1 → ×1.3 nivel
+  10). Detector `j1` en el bloque de crisis de adviceScan («la junta
+  pierde confianza» <45 o caída ≥8 en 3 semanas) — la rampa de
+  aviso del ultimátum de F-12. Exports: `board, boardRead,
+  boardStatus, boardIsDerby`.
+- `app.js`/`index.html`/`styles.css`: `SECTIONS.juntaHtml` al frente
+  de Decisiones — tarjetas Objetivo/Confianza(meter)/Lectura(status),
+  nota de rojos y los 4 últimos comunicados; chip `#board-chip`
+  (.ticker__board) junto al ticker con `data-open="decisiones"`,
+  `is-urgent` en fracaso o confianza <25.
+- i18n: ~40 claves ×7 idiomas.
+
+Notas para F-12 (cese): los canales de aviso ya existen — comunicados
+de junta con umbrales 40/25, rumor de prensa <35 cada 4 jornadas,
+detector `j1` del asistente (2 jornadas de antelación efectiva),
+`S.finance.red` para la causa económica y `S.board.done`/offTrack
+para la deportiva. El chip del desk ya tiene su variante `is-urgent`.
+Falta: `boardWeek` como reloj del ultimátum (plazos), la conversación
+de despido y la lista de candidatos del banquillo.
+
+## Estado anterior
 
 **F-09 POR APROBAR** — banca del club en Caja: créditos, inversiones,
 previsión y números rojos (spec `specs/finanzas.md` COMPLETA — la banda

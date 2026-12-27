@@ -236,6 +236,18 @@
     $('#budget-head').textContent = `${mMoney(s.budget)} ${t('para fichar')}`;
     $('#position-head').textContent = s.results.length ? t('{n}º en Liga', { n: L.positionOf(U) }) : (D.leagueName || t('1ª División'));
     $('#money-display').textContent = `${t('Caja')}: ${fmtMoney(s.money)} ${unitM()}`;
+    /* El chip de la junta junto al ticker (factory F-11, spec directiva
+       §Flujo): objetivo + confianza a la vista en el desk; la urgencia
+       del ultimátum la colgará F-12 del mismo punto. */
+    const chip = $('#board-chip');
+    if (chip) {
+      const b = L.boardRead ? L.boardRead() : null;
+      if (b && b.objective) {
+        chip.innerHTML = `${esc(t('Objetivo'))}: <b>${esc(t(b.objective.label))}</b> · ${Math.round(b.confidence)}%`;
+        chip.classList.toggle('is-urgent', b.status === 'failed' || b.confidence < 25);
+        chip.hidden = false;
+      } else chip.hidden = true;
+    }
     $('#caption-stadium').textContent = t('{stadium} · {n} plazas', { stadium: L.team(U).stadium, n: fmt(s.capacity) });
 
     const badge = $('#news-badge');
@@ -4863,12 +4875,52 @@
       };
     },
 
+    /* El bloque «La Junta» de Decisiones (factory F-11, spec directiva):
+       objetivo de temporada fijado por el palco, barra de confianza con
+       la lectura que da el asistente según su nivel (exacta en top,
+       aproximada en medio, murmullo sin él) y los últimos comunicados.
+       El estado del objetivo lo firma la tabla y la copa, no la vista. */
+    juntaHtml() {
+      if (!L.boardRead) return '';
+      const s = S();
+      const b = L.boardRead();
+      if (!b || !b.objective) return '';
+      const obj = b.objective;
+      const espera = obj.key === 'nodescender' ? t('la junta pide no caer al descenso')
+        : obj.key === 'permanencia' ? t('la junta pide alejarse del descenso')
+        : obj.key === 'copa' ? t('la junta pide la Copa sin descuidar la Liga')
+        : obj.key === 'ascenso' ? t('la junta pide subir a Primera')
+        : t('la junta espera al equipo entre los {n} primeros', { n: obj.target });
+      const stCls = { ontrack: '', risk: 'status--warn', done: 'status--go', failed: 'status--bad' }[b.status] || '';
+      const stTxt = { ontrack: 'En el objetivo', risk: 'En riesgo', done: 'Cumplido', failed: 'Fracasado' }[b.status] || '';
+      const trend = b.confidence > b.prev + 0.5 ? t('al alza') : b.confidence < b.prev - 0.5 ? t('a la baja') : t('estable');
+      const lectura = b.read === 'exact'
+        ? t('Tu asistente la lee en el {n}%: {t}.', { n: Math.round(b.confidence), t: trend })
+        : b.read === 'range'
+          ? t('Tu asistente la sitúa en torno al {n}%.', { n: Math.round(b.confidence / 10) * 10 })
+          : t('Sin asistente, el palco solo susurra: nadie lee a la junta con precisión.');
+      const rojos = (s.finance && s.finance.red > 0)
+        ? `<p class="note">${t('La junta también lee la cuenta: {n} semanas en números rojos.', { n: s.finance.red })}</p>` : '';
+      const comunicados = b.notices.length
+        ? `<div class="list" data-boardnotices>${b.notices.slice(0, 4).map(n =>
+            `<div class="item"><div class="item__main"><div class="item__title">${esc(t(n.key, n.params))}</div></div></div>`).join('')}</div>` : '';
+      return `<div class="field" data-board><span class="field__label">${t('La Junta')}</span>
+        <div class="cards cards--3">
+          ${card(t('Objetivo de la temporada'), esc(t(obj.label)), esc(espera))}
+          ${card(t('Confianza del palco'), meter(Math.round(b.confidence)), esc(lectura))}
+          ${card(t('Lectura'), `<span class="status ${stCls}" data-boardstatus>${esc(t(stTxt))}</span>`,
+            s.results.length ? t('{n}º en Liga', { n: b.pos }) : t('sin jornadas jugadas'))}
+        </div>
+        ${rojos}${comunicados}</div>`;
+    },
+
     decisiones() {
       const s = S();
       const g = L.gateEstimate();
       return {
         tag: t('Decisiones'), title: t('Decisiones de la directiva'),
-        html: `<div class="field"><label for="rng-ticket">${t('Precio medio de la entrada')} <b id="out-ticket">${fmtTicket(s.ticket)}</b></label>
+        html: `${SECTIONS.juntaHtml ? SECTIONS.juntaHtml() : ''}
+          <div class="field"><label for="rng-ticket">${t('Precio medio de la entrada')} <b id="out-ticket">${fmtTicket(s.ticket)}</b></label>
             <input id="rng-ticket" type="range" min="1500" max="9000" step="250" value="${s.ticket}" data-bind="ticket"></div>
           <div class="cards cards--3">
             ${card(t('Asistencia prevista'), `<span id="out-att">${fmt(g.attendance)}</span>`, `<span id="out-fill">${t('{n}% del aforo', { n: Math.round(g.fill * 100) })}</span>`)}

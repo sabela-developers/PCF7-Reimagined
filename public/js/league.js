@@ -424,9 +424,15 @@ PCF.league = (() => {
          le toca contar, apuntada donde nace cada hecho. La consume la
          tarjeta del desk con su acceso directo. */
       deskFeed: {},
+      /* La junta del club (factory F-11): objetivo de temporada y
+         confianza del palco — se resiembra justo tras el literal porque
+         lee S.career para la memoria del verano. */
+      board: null,
       lastMatch: null,
       lastGate: null
     };
+    S.board = boardSeed();
+    boardNotice('La junta fija el objetivo de la temporada: {obj}.', { obj: '@' + S.board.objective.label });
     /* Continuidad del banquillo y la pizarra (slice 6): si el payload
        trae continuity — carreras con transición — la formación, la
        táctica, el once y los empleados son los del club, no la salida
@@ -3927,6 +3933,282 @@ PCF.league = (() => {
     return { band: Math.round(band * 1000) / 10, margin, redIn, rows };
   }
 
+  /* ---------- la junta: objetivo de temporada y confianza (factory F-11,
+     spec directiva reglas 1, 2 y 5) ----------
+     `S.board = { objective, confidence, prev, notices[], trail[],
+     offTrack, rumorAt, done, warned, lowNoted, goodNoted }`. El objetivo
+     lo fija el palco según la fuerza de la plantilla y el presupuesto —
+     el ranking derivado de medias reales, la misma lectura que reparte
+     Europa — endurecido o templado por la escalera de dificultad del
+     setup (regla 5: a más dificultad, junta más exigente). La confianza
+     (0-100) se mueve con los resultados contra la expectativa, la tabla
+     contra el objetivo, los derbis, las rachas, la economía que la junta
+     también lee (rojos de finance) y el vestuario que intuye (moral del
+     once). Estado de verdad: ni la exigencia fijada ni el ánimo del
+     palco son derivables — vacío en saves legados = junta que nunca se
+     reunió, migración cero (se resiembra el objetivo y la confianza de
+     apertura). El cese queda para la tarea siguiente (F-12): aquí los
+     umbrales solo producen comunicados y rumor en prensa. */
+  const BOARD_CFG = () => (window.STAFFDEF && STAFFDEF.BOARD) || {};
+  const BOARD_OBJ_LABEL = {
+    campeon: 'Ser campeón de Liga',
+    europa: 'Jugar competición europea la próxima temporada',
+    copa: 'Hacer algo grande en la Copa',
+    permanencia: 'La permanencia tranquila',
+    nodescender: 'No descender',
+    ascenso: 'El ascenso a Primera',
+  };
+  /* Rivalidades que el palco siente dobles: pares de fragmentos sobre el
+     nombre oficial sin diacríticos. El mundo divergente no garantiza la
+     otra mitad — la firma solo se aplica cuando el rival existe. */
+  const DERBY_PAIRS = [
+    ['real madrid', 'atletico'], ['real madrid', 'barcelona'],
+    ['barcelona', 'espanyol'], ['sevilla', 'betis'],
+    ['athletic', 'real sociedad'], ['celta', 'deportivo'],
+    ['valencia', 'levante'], ['valencia', 'villarreal'],
+    ['sevilla', 'malaga'], ['betis', 'malaga'], ['recreativo', 'malaga'],
+    ['sevilla', 'recreativo'], ['betis', 'recreativo'],
+    ['sporting', 'oviedo'], ['zaragoza', 'osasuna'],
+    ['manchester united', 'liverpool'], ['manchester united', 'manchester city'],
+    ['arsenal', 'tottenham'], ['liverpool', 'everton'],
+    ['milan', 'inter'], ['juventus', 'inter'], ['juventus', 'torino'], ['roma', 'lazio'],
+  ];
+  const boardNorm = n => (n || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  function boardIsDerby(idA, idB) {
+    const a = boardNorm(TEAM[idA] && TEAM[idA].name);
+    const b = boardNorm(TEAM[idB] && TEAM[idB].name);
+    return DERBY_PAIRS.some(([x, y]) => (a.includes(x) && b.includes(y)) || (a.includes(y) && b.includes(x)));
+  }
+  /* El objetivo se deriva del ranking de fuerza (1º al mejor de la liga):
+     campeón para la élite, Europa para los seis primeros, la Copa como
+     la alegría de la clase media, permanencia/nodescender para el
+     resto — en Segunda, ascenso o salvación. La dificultad del setup
+     corre la exigencia ~0.6 puestos por nivel sobre 5. */
+  function boardObjective() {
+    const cfg = BOARD_CFG();
+    const n = D.teams.length, div = D.div || 1;
+    const myStr = (TEAM[U] && TEAM[U].strength) || 70;
+    const rank = 1 + D.teams.filter(t => (t.strength || 0) > myStr).length;
+    const demand = Math.round((mgr('difficulty', 5) - 5) * (cfg.objDemand != null ? cfg.objDemand : 0.6));
+    const eff = clamp(rank - demand, 1, n);
+    const downLine = n - 2;                    // última plaza que se salva (descienden 3)
+    const hayCopa = !!C.copa, hayEuro = !!(C.ucl || C.uefa);
+    let key, target;
+    if (div > 1) {
+      if (eff <= 3) { key = 'ascenso'; target = Math.min(3, downLine); }
+      else if (eff <= downLine - 3) { key = 'permanencia'; target = downLine - 2; }
+      else { key = 'nodescender'; target = downLine; }
+    } else if (eff <= 2) { key = 'campeon'; target = 3; }
+    else if (eff <= 6 && hayEuro) { key = 'europa'; target = 6; }
+    else if (eff <= Math.max(10, downLine - 5) && hayCopa) { key = 'copa'; target = 12; }
+    else if (eff <= downLine - 2) { key = 'permanencia'; target = downLine - 2; }
+    else { key = 'nodescender'; target = downLine; }
+    return { key, target, rank, label: BOARD_OBJ_LABEL[key] };
+  }
+  function boardSeed() {
+    const cfg = BOARD_CFG(), c0 = cfg.conf0 != null ? cfg.conf0 : 62;
+    const b = {
+      objective: boardObjective(), confidence: c0, prev: c0,
+      notices: [], trail: [], offTrack: 0, rumorAt: -99, done: null,
+      warned: false, lowNoted: false, goodNoted: false,
+    };
+    /* La memoria del verano: ascender o acabar arriba llega respaldado,
+       descender llega vigilado. career.history cruza la transición. */
+    const h = (S.career && Array.isArray(S.career.history)) ? S.career.history[S.career.history.length - 1] : null;
+    if (h && typeof h.pos === 'number') {
+      const div = D.div || 1, line = (D.teams.length || 20) - 2;
+      if (h.div > div) b.confidence += cfg.confPrevBad != null ? cfg.confPrevBad : -8;
+      else if (h.div < div) b.confidence += cfg.confPrevGood != null ? cfg.confPrevGood : 6;
+      else if (h.pos <= 6) b.confidence += 4;
+      else if (h.pos > line) b.confidence += cfg.confPrevBad != null ? cfg.confPrevBad : -8;
+    }
+    b.confidence = clamp(Math.round(b.confidence * 10) / 10, 30, 80);
+    b.prev = b.confidence;
+    return b;
+  }
+  function board() {
+    if (!S.board || typeof S.board !== 'object') { S.board = boardSeed(); return S.board; }
+    const b = S.board;
+    if (typeof b.confidence !== 'number' || !isFinite(b.confidence)) b.confidence = 62;
+    if (typeof b.prev !== 'number') b.prev = b.confidence;
+    if (!b.objective || !b.objective.key) b.objective = boardObjective();
+    if (!Array.isArray(b.notices)) b.notices = [];
+    if (!Array.isArray(b.trail)) b.trail = [];
+    if (typeof b.offTrack !== 'number') b.offTrack = 0;
+    if (typeof b.rumorAt !== 'number') b.rumorAt = -99;
+    if (typeof b.done === 'undefined') b.done = null;
+    return b;
+  }
+  function boardNotice(key, params) {
+    const b = board();
+    b.notices.unshift({ ev: S.ev, key, params: params || {} });
+    const cap = BOARD_CFG().notices || 8;
+    if (b.notices.length > cap) b.notices.length = cap;
+  }
+  /* El movimiento de la confianza con sus dos moduladores de la tabla
+     «rol, nivel, efecto»: el psicólogo maduro amortigua la caída en
+     rachas (la junta lee vestuario estable) y la dificultad endurece el
+     castigo (0.76× a nivel 1 → 1.3× a nivel 10). */
+  function boardApply(d) {
+    const b = board(), cfg = BOARD_CFG();
+    if (d < 0) {
+      d *= 1 - Math.min(staffFx('psico_resiliencia'), 1) * (cfg.psicoCushion != null ? cfg.psicoCushion : 0.5);
+      d *= clamp(1 + (mgr('difficulty', 5) - 5) * (cfg.diffDownStep || 0.06), 0.6, 1.4);
+    }
+    b.prev = b.confidence;
+    b.confidence = clamp(Math.round((b.confidence + d) * 10) / 10, 0, 100);
+  }
+  /* Resultado contra la expectativa de fuerza: ganar al fuerte sube ~5,
+     ganar al débil ~1; perder con el débil duele ~5 y con el fuerte ~1. */
+  function boardResultDelta(outcome, rivalId) {
+    const cfg = BOARD_CFG();
+    const rStr = (TEAM[rivalId] && TEAM[rivalId].strength) || 75;
+    const exp = clamp((userStrength() - rStr) / 8, -1, 1);
+    return outcome === 'V' ? (cfg.winBase || 3) - exp * (cfg.winExp || 2)
+      : outcome === 'E' ? -exp * (cfg.drawExp || 2.5)
+      : -(cfg.lossBase || 3) - exp * (cfg.lossExp || 2);
+  }
+  function boardMatch(m, comp) {
+    const b = board(), cfg = BOARD_CFG();
+    const rivalId = m.h === U ? m.a : m.h;
+    const ug = m.h === U ? m.hg : m.ag, rg = m.h === U ? m.ag : m.hg;
+    const outcome = ug > rg ? 'V' : ug < rg ? 'D' : 'E';
+    let d = boardResultDelta(outcome, rivalId);
+    if (boardIsDerby(m.h, m.a)) d *= cfg.derbyMul || 1.6;
+    if (comp !== 'liga') {
+      /* La copa pesa entera solo si la junta la pidió; el resto de
+         competiciones se lee con atenuación. */
+      const relevante = (b.objective.key === 'copa' && comp === 'copa')
+        || (b.objective.key === 'europa' && comp === S.euroComp);
+      d *= relevante ? 1 : 0.6;
+    }
+    boardApply(d);
+  }
+  /* Estado del objetivo en la tabla: cumplido cuando el primero bajo la
+     línea ya no te alcanza, fracasado cuando ni ganándolo todo llegas
+     (para permanencia/nodescender: el descenso matemático; la Copa solo
+     la resuelven la copa misma y un descenso matemático). */
+  function boardStatus() {
+    const b = board(), obj = b.objective || {};
+    const played = (S.results || []).length;
+    if (obj.key === 'copa') {
+      const cp = S.cups && S.cups.copa;
+      if (cp && cp.champion) return 'done';
+      if (cp && cp.alive === false && !cp.champion) return 'failed';
+    }
+    if (!played) return 'ontrack';
+    const n = D.teams.length, downLine = n - 2;
+    const row = S.table[U], pos = positionOf(U), remain = Math.max(0, ROUNDS - played);
+    const table = standings();
+    const maxOf = i => (table[i] ? table[i].pts + remain * 3 : 0);
+    const ptsAt = i => (table[i] ? table[i].pts : 0);
+    const boundary = (obj.key === 'campeon' || obj.key === 'europa') ? obj.target : downLine;
+    if (obj.key !== 'copa' && row.pts > maxOf(boundary)) return 'done';
+    if (row.pts + remain * 3 < ptsAt(boundary - 1)) return 'failed';
+    if (pos > boundary + 2) return 'risk';
+    return 'ontrack';
+  }
+  /* La lectura del palco para la vista: la precisión la da el asistente
+     (tabla de la spec) — top la lee al punto, medio la sitúa por decena
+     y sin él el palco solo murmura. */
+  function boardRead() {
+    const b = board();
+    const band = feedLevel('asistente');
+    return {
+      objective: b.objective,
+      confidence: b.confidence, prev: b.prev,
+      trend: b.confidence - b.prev,
+      status: boardStatus(),
+      pos: (S.results || []).length ? positionOf(U) : null,
+      read: band === 'top' ? 'exact' : band === 'mid' ? 'range' : 'vague',
+      band, notices: b.notices, done: b.done, offTrack: b.offTrack,
+    };
+  }
+  /* El pulso semanal de la junta dentro del ciclo de liga: resultado de
+     la jornada, tabla contra el objetivo, racha, rojos y vestuario; los
+     umbrales cruzados dejan comunicado y el rumor corre por la prensa. */
+  function boardWeek(um) {
+    const b = board(), cfg = BOARD_CFG();
+    boardMatch(um, 'liga');
+    const pos = positionOf(U), obj = b.objective;
+    if (pos <= obj.target) { b.offTrack = 0; boardApply(cfg.posOk != null ? cfg.posOk : 0.5); }
+    else if (pos > obj.target + (cfg.posSlack != null ? cfg.posSlack : 3)) {
+      b.offTrack++;
+      boardApply(-(cfg.posMiss || 1.5));
+      if (b.offTrack === (cfg.offTrackWarn || 3))
+        boardNotice('La junta ve alejarse el objetivo de la temporada y lo traslada al mánager.');
+    } else b.offTrack = 0;
+    const last = (S.table[U] && S.table[U].last) || [];
+    const tail = last.slice(-(cfg.streakN || 3));
+    if (tail.length >= (cfg.streakN || 3)) {
+      if (tail.every(r => r === 'D')) boardApply(-(cfg.streakDown || 2));
+      else if (tail.every(r => r === 'V')) boardApply(cfg.streakUp || 1);
+    }
+    const red = (S.finance && S.finance.red) || 0;
+    if (red >= (cfg.redDeepAt || 3)) boardApply(-(cfg.redDeep || 3));
+    else if (red >= 1) boardApply(-(cfg.redWeek || 1.5));
+    const xi = S.xi.map(player).filter(Boolean);
+    const moral = xi.length ? xi.reduce((a, p) => a + (p.moral || 0), 0) / xi.length : 90;
+    if (moral < (cfg.moralLow || 75)) boardApply(-(cfg.moralHit || 1));
+    else if (moral > (cfg.moralHigh || 92)) boardApply(cfg.moralBonus || 0.5);
+    b.trail.push(b.confidence);
+    if (b.trail.length > 4) b.trail.shift();
+    const warn = cfg.warnBelow || 40, low = cfg.lowBelow || 25, good = cfg.goodAbove || 80;
+    if (b.confidence < warn && !b.warned) {
+      b.warned = true;
+      boardNotice('Comunicado de la junta: «Seguimos confiando en el proyecto, pero los resultados deben mejorar».');
+    } else if (b.confidence >= warn + 8) b.warned = false;
+    if (b.confidence < low && !b.lowNoted) {
+      b.lowNoted = true;
+      boardNotice('La junta transmite su preocupación al vestuario: exige una reacción inmediata.');
+    } else if (b.confidence >= low + 8) b.lowNoted = false;
+    if (b.confidence >= good && !b.goodNoted) {
+      b.goodNoted = true;
+      boardNotice('La junta se muestra satisfecha con el rumbo del equipo.');
+    } else if (b.confidence < good - 10) b.goodNoted = false;
+    const jornada = S.results.length;
+    if (b.confidence < (cfg.rumorBelow || 35) && jornada - b.rumorAt >= (cfg.rumorEvery || 4)) {
+      b.rumorAt = jornada;
+      addNews('Corren rumores en la ciudad: la junta se reunirá para valorar el momento del banquillo.', {}, 'Club');
+    }
+    const st = boardStatus();
+    if (st === 'done' && b.done !== 'done') {
+      b.done = 'done';
+      boardNotice('La junta celebra el objetivo cumplido con jornadas de sobra.');
+    } else if (st === 'failed' && b.done !== 'failed') {
+      b.done = 'failed';
+      boardNotice('La junta asume que el objetivo de la temporada queda fuera de alcance.');
+    }
+  }
+  /* Las copas también mueven el palco: el resultado con su atenuación,
+     y el hito de la eliminatoria cuando la junta la pidió — la Copa del
+     objetivo se gana doble y se pierde con comunicado de fracaso. */
+  function boardCup(m, comp, tieResult) {
+    const b = board(), cfg = BOARD_CFG();
+    boardMatch(m, comp);
+    if (!tieResult) return;
+    const relevante = (b.objective.key === 'copa' && comp === 'copa')
+      || (b.objective.key === 'europa' && comp === S.euroComp);
+    if (S.cups && S.cups[comp] && S.cups[comp].champion && b.done !== 'done') {
+      b.done = 'done';
+      boardApply(cfg.cupWin || 8);
+      boardNotice('La junta celebra el objetivo cumplido: el título ya luce en la vitrina.');
+      return;
+    }
+    if (tieResult.won) {
+      if (relevante) {
+        boardApply(cfg.cupPass || 2);
+        boardNotice('La junta celebra el pase de ronda: el objetivo respira.');
+      }
+    } else {
+      boardApply(relevante ? -(cfg.cupOut || 6) : -(cfg.cupOutSoft || 2));
+      if (b.objective.key === 'copa' && comp === 'copa' && b.done !== 'failed') {
+        b.done = 'failed';
+        boardNotice('La junta asume que el objetivo de la temporada queda fuera de alcance.');
+      }
+    }
+  }
+
   /* ---------- enfermería: lesiones, fisio y seguros ----------
      La lesión deja de ser un flag numérico huérfano: cada baja nace con un
      TIPO con personalidad PCF (nombre, rango de semanas y coste semanal de
@@ -6100,6 +6382,16 @@ PCF.league = (() => {
           'Inferencia: los resultados y la moral del vestuario se están alimentando en espiral — la crisis se declara sola si no cambia la dinámica.',
           {});
       }
+      /* La junta en caída (F-11): el gestor de crisis lee el palco antes
+         de que el comunicado llegue — el anticipo que la spec pide para
+         el ultimátum (la cadena de avisos del cese es F-12). */
+      const b = board();
+      const drop = b.trail.length >= 3 ? b.trail[0] - b.confidence : 0;
+      if (b.confidence < 45 || (drop >= 8 && b.confidence < 60)) {
+        push('j1', 'advertencia', 3.3, 'conf:' + Math.floor(b.confidence / 10),
+          'Advertencia: la junta pierde confianza en el banquillo — el palco empieza a murmurar y la temporada se juega también ahí arriba.',
+          { n: Math.round(b.confidence) });
+      }
     }
 
     /* — cantera: el cruce transversal del método (perla×profundidad) — */
@@ -6227,6 +6519,9 @@ PCF.league = (() => {
        la ventana abierta; las vencidas caducan solas. */
     transferWeek();
     if (e.round + 1 === WINTER_ROUND) syncWinterRoster(true);
+    /* La junta lee la jornada antes de que el asistente haga su pasada
+       (F-11): la confianza fresca alimenta su detector de crisis. */
+    boardWeek(um);
     /* F5.7: la pasada de consejo del asistente cierra la jornada — lee
        los hechos ya consolidados del partido (la moral movida, los
        minutos sumados, las bajas confirmadas) y publica en el mismo
@@ -6335,6 +6630,10 @@ PCF.league = (() => {
 
     S.played[S.ev] = { h: m.h, a: m.a, hg: m.hg, ag: m.ag, pens: tieResult?.pens || null };
     S.lastMatch = { i: S.ev, comp: e.comp, label: fx.label, h: m.h, a: m.a, hg: m.hg, ag: m.ag, events, outcome, tie: tieResult };
+    /* Fuera de liga la junta solo lee el partido y el hito de la
+       eliminatoria (F-11): la Copa del objetivo se gana y se pierde
+       en el palco. */
+    if (e.comp !== 'liga') boardCup(m, e.comp, tieResult);
     S.ev = nextPlayable(S.ev + 1);
     S.view = Math.min(S.ev, EVENTS.length - 1);
     /* Al cerrarse la temporada se abre la ventana de Decisiones (F-02):
@@ -6916,6 +7215,10 @@ PCF.league = (() => {
     if (typeof S.finance.red !== 'number') S.finance.red = 0;
     if (!S.careerId && D.careerId) S.careerId = D.careerId;
     if (typeof S.career === 'undefined') S.career = null;
+    /* La junta (F-11): migración cero — los saves sin la clave son
+       partidas de una junta que nunca se reunió; se resiembra el
+       objetivo y la confianza de apertura. */
+    board();
     syncWinterRoster(true);
     savedFingerprint = fingerprint();
   }
@@ -7053,6 +7356,7 @@ PCF.league = (() => {
     negotiations: negs, buyClauseOf,
     finance, loanTerms, loanTake, loanPayoff, loanAmortize,
     invTerms, invMake, invCancel, cashForecast,
+    board, boardRead, boardStatus, boardIsDerby,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     econCoef, canStartResearch, startResearch, cancelResearch, adviceScan,
     feed, deskFeed, feedUnread, feedRead, feedLevel,

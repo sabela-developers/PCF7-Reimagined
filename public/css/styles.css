@@ -824,6 +824,27 @@ html.show-bg .backdrop {
 }
 .ticker__money { flex: none; font: 700 15px var(--font-sport); color: #6ee7b7; }
 
+/* El chip de la junta (factory F-11): objetivo y confianza junto al
+   ticker; ámbar cuando la confianza se hunde o el objetivo fracasa. */
+.ticker__board {
+  flex: none;
+  max-width: 34ch;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid rgb(var(--tb99-rgb) / 0.5);
+  background: rgb(var(--tb43-rgb) / 0.55);
+  color: #e2e8f0;
+  font: 700 10px var(--font-tech);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.ticker__board b { color: #fcd34d; font-weight: 700; }
+.ticker__board.is-urgent { border-color: rgba(251, 191, 36, .8); color: #fcd34d; }
+
 .sound-btn {
   flex: none;
   height: 22px;

@@ -1,5 +1,61 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-27 — F-11 la junta: objetivo de temporada y confianza visible (sesión 11)
+
+**Hecho**: reglas 1, 2 y 5 de la spec `directiva.md` (el cese queda para
+F-12 y las ofertas de fin de temporada para F-13). `S.board` nace con la
+junta fijando su objetivo de temporada — `boardObjective()` deriva el
+ranking de fuerza de la plantilla (la misma lectura que reparte Europa)
+corregido por la exigencia de la dificultad del setup (~0.6 puestos por
+nivel sobre 5, regla 5) y lo traduce a campeón / Europa / la Copa como
+la alegría de la clase media / permanencia / no descender, o ascenso y
+salvación en Segunda; la semilla del verano pesa (ascenso respalda,
+descenso vigila) y el resembrado tras la transición es el propio
+newState de cada temporada. La confianza del palco (0-100) se mueve en
+`boardWeek` dentro de playLiga: resultado contra la expectativa de
+fuerza (ganar al fuerte ~+5, perder con el débil ~−5), tabla contra el
+objetivo con slack y contador `offTrack`, racha de 3, derbis con
+multiplicador ×1.6 sobre una tabla corta de rivalidades reales, rojos
+del financiero (1.5/semana, 3 si profundiza) y la moral media del once.
+Las copas mueven el palco con atenuación — la Copa del objetivo se gana
+doble y se pierde con comunicado de fracaso. Umbrales: comunicado
+«Seguimos confiando» <40, «exige reacción» <25, satisfecha ≥80, rumor
+en prensa <35 cada 4 jornadas, y `boardStatus()` firma cumplido/
+fracasado cuando la tabla lo decide matemáticamente (o la copa). La
+spec de empleados se cumple con lectura real: el asistente traduce la
+confianza por banda (top la lee al punto, medio la sitúa por decena,
+sin él el palco solo susurra) y el gestor de crisis `c` de adviceScan
+adelanta el aviso «la junta pierde confianza» — el anticipo de 2
+jornadas que F-12 colgará del ultimátum —, el psicólogo amortigua las
+caídas vía fx `psico_resiliencia` (hasta −50%) y el financiero ya tenía
+su canal (los rojos entran en el pulso). UI: bloque «La Junta» al abrir
+Decisiones (objetivo + barra de confianza + sello de estado +
+comunicados) y chip `#board-chip` junto al ticker del desk que abre
+Decisiones, ámbar en urgencia. Migración cero: el save sin la clave es
+una junta que nunca se reunió — se resiembra.
+
+**Verificado**: intento 1/3. `smoke-directiva.mjs` verde 0 fallos /
+0 errores JS — API y STAFFDEF.BOARD, objetivo coherente (Copa con
+target 12 para el Málaga, ranking 7) con comunicado de apertura, pulso
+semanal (trail/prev, confianza movida), umbrales garantizados por
+cirugía (comunicado + rumor), bandas del asistente (el fixture no trae
+uno — omitido con log), psicólogo (tampoco en el fixture — omitido),
+dificultad 1→10 endurece copa→europa, racha mala real por cirugía de
+decadencia (confianza 62→28.5 con comunicados y objetivo fracasado),
+persistencia byte-equal y UI real (bloque completo + chip). `npm test`
+170/170, build OK.
+
+**Capturas**: `capturas/f11-junta-{1920,1440}.png` — Decisiones del
+Málaga CF con «La Junta» al frente: objetivo «Hacer algo grande en la
+Copa», barra de confianza al 72% con el murmullo del palco (sin
+asistente contratado), «En el objetivo · 3º en Liga» y el comunicado
+de apertura.
+
+**Espera aprobación del usuario** (capturas adjuntas). **Siguiente:
+F-12** — cese: avisos, ultimátum y destitución por las 3 causas de la
+spec (rendimiento/rojos/plantilla<16); el detector `j1` de adviceScan y
+los comunicados de F-11 son su rampa de aviso.
+
 ## 2026-12-27 — F-09 banca del club: créditos, inversiones y previsión (sesión 10)
 
 **Hecho**: la spec `finanzas.md` COMPLETA (y con ella F-10 absorbida —
