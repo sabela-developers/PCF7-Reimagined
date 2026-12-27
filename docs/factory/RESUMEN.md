@@ -1,5 +1,57 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-27 — F-05 venta de jugadores (sesión 6)
+
+**Hecho**: el mercado saliente completo (spec `mercado-ventas.md`). El
+míster marca transferibles desde la ficha del jugador (chip
+«Transferible» en Plantilla), con precio orientativo leído por el
+secretario (±5% top → ±30% vacante, ruido determinista por jugador).
+Los clubes de la liga pujan una vez por jornada con la ventana abierta
+(verano = primera vuelta; invierno = las 3 jornadas del mercado corto)
+según necesidad posicional medida sobre el índice ligero — hueco en la
+demarcación o jugador que mejora su mejor hombre — con destino absurdo
+descartado y ruleta ponderada por escala. Montos: valor·(0.85..1.15)
+para listados, ·(1.15..1.4) para cotilleados no listados (que pueden
+torcer el gesto: moral −5, −2 con director top) y lowball 15% a
+·(0.65..0.85) que el director top filtra antes del despacho. El
+jugador habla al aceptar con la gramática del rechazo en espejo
+(`signPct`/`signRoll`, una respuesta por temporada). Al vender: dinero
+a caja con asiento en el ledger, sale de plantilla/once/convocatoria/
+entrenos/seguros/tiradores, entra en el índice del comprador en
+caliente (y lo reinserta `syncWinterRoster` tras cada restauración —
+juega contra ti el resto de la temporada) y deja noticia en el diario
++ aviso del secretario con acceso a Salidas. Las ofertas caducan solas
+en 2-3 semanas (default pasivo) y se cierran al vender al jugador.
+Financiero medio/top avisa de oferta infravalorada. UI: pestañas
+Fichajes/Salidas en Fichar (badge con ofertas abiertas), sección
+`salidas` propia para el deep-link del feed, bloque de ofertas
+compartido en Decisiones, toasts que narran lo que pasó de verdad
+(cerrada / el jugador dijo que no / ya no está disponible). ~40 claves
+i18n ×7 idiomas; colisión resuelta: la pestaña es «Fichajes» porque
+«Entradas» ya era el drill de tackles.
+
+**Verificado**: `smoke-ventas.mjs` verde a la 4.ª corrida — la 1.ª cayó
+por epsilon de coma flotante en la caja y las 2 intermedias por el
+test del enfado del cotilleado no determinista (la moral se mueve ±5
+por partido y enmascara la resta): la prueba final es un A/B sobre la
+MISMA jornada con la misma semilla — anger=0 vs anger=spec
+rebobinando por la vía real del save/load, diff exacto =anger (5).
+El resto de secciones: API/estado, cedido ajeno bloqueado, marcar→
+oferta→vender con dinero/noticia/ledger/índice comprador, rechazo,
+caducidad por vencimiento, negativa determinista por club (Real
+Sociedad str 61 < rep 59.8), ventana abierta/cerrada por cirugía de
+results, precisión top/bajo/vacante del sugerido (15/55/80 sobre 280),
+persistencia byte-equal y UI real (pestaña activa, 8+ filas data-sale,
+chip, acción en ficha). `npm test` 170/170, `npm run build` OK.
+
+**Capturas**: `capturas/f05-salidas-{1920,1440}.png` — pestaña Salidas
+con 3 transferibles y 2 ofertas vivas (Fernando Sanz→Vallecano,
+Pedro Contreras→Numancia) con Vender/Rechazar.
+
+**Espera respuesta del usuario**: aprobación de capturas F-03, F-04 y
+ahora F-05; `PREGUNTAS.md` sigue abierto. Siguiente: F-06
+(contraofertas y cláusulas de rescisión).
+
 ## 2026-12-27 — F-04 calidad del empleado en el feed (sesión 5)
 
 **Hecho**: el nivel del profesional ya manda en lo que su panel cuenta

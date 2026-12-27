@@ -373,6 +373,12 @@ PCF.league = (() => {
          intervenido, migración cero. */
       loanOut: [],
       loanRefused: [],
+      /* Mercado saliente (factory F-05): transferibles marcados por el
+         míster (pid → precio pedido capturado al marcar + jornada) y las
+         ofertas entrantes con su respuesta. Estado de verdad: ni la
+         decisión de vender ni la respuesta a cada oferta son derivables.
+         Vacío en saves legados = nunca intervenido, migración cero. */
+      transfers: { listed: {}, offers: [], seq: 0 },
       /* Cesiones HACIA el usuario (slice 17): las negativas del cedido
          ofrecido — sparse, una respuesta por jugador y temporada como
          signRefused/loanRefused. Las ofertas aceptadas no necesitan
@@ -954,6 +960,19 @@ PCF.league = (() => {
       const ix = src.findIndex(x => (mq && x.q === mq[0]) ||
         (!mq && x.s === pl.short && x.pos === pl.pos));
       if (ix >= 0) src.splice(ix, 1);
+    });
+    /* Los vendidos por el usuario (F-05) entran en el índice de su
+       comprador tras cada restauración de la base — la traspasada es un
+       jugador del rival el resto de la temporada: puede marcártela y
+       alimenta su Pichichi. */
+    (S.transfers && Array.isArray(S.transfers.offers) ? S.transfers.offers : []).forEach(o => {
+      if (o.status !== 'sold' || !o.clubId) return;
+      const dst = D.leaguePlayers[o.clubId];
+      if (!Array.isArray(dst)) return;
+      const mq = /Q\d+/.exec(String(o.pid || ''));
+      if (mq && dst.some(x => x.q === mq[0])) return;
+      if (!mq && dst.some(x => x.s === o.short && x.pos === o.pos)) return;
+      dst.push({ s: o.short || o.name, pos: o.pos, med: o.med, ...(mq ? { q: mq[0] } : {}), _sold: true });
     });
     if (!winterCrossed()) return false;
     /* El mercado del usuario sigue abierto en la primera vuelta: si ya fichó
@@ -2869,6 +2888,263 @@ PCF.league = (() => {
     p.contractEnd = contractEndFor(p.med, p.age, p.potential || p.med, String(p.id || 'x'));
     p.wage = marketWage(p.med, p.age);
     addNews('{name} se queda en propiedad: el club ejerce la opción de compra y lo ficha por {n} millones.', { name: p.name, n: nprice }, 'Club');
+    return true;
+  }
+
+  /* ---------- venta de jugadores (factory F-05, spec mercado-ventas) ----------
+     El mercado saliente: el míster marca transferibles, los clubes de la
+     liga con necesidad en la demarcación pujan por ellos (y, menos, por
+     los no listados encareciendo la oferta — el cotilleado puede torcer
+     el gesto). El estado vive en S.transfers = { listed:{pid→{price,
+     since}}, offers:[...] }: la decisión del míster y la respuesta de
+     cada oferta son hechos de la partida, no derivables — por eso son
+     estado y no derivación. Reglas de la spec implementadas:
+     · ventanas reales: el tick corre en la jornada de liga con la ventana
+       abierta — verano durante la primera vuelta (el mismo marco que las
+       cesiones entrantes) e invierno las `winterWeeks` jornadas tras el
+       cierre de la primera vuelta (el mercado que syncWinterRoster
+       materializa); fuera de ventana no nacen ofertas;
+     · valor: marketPriceFlat del packboot — la gramática única de la
+       casa, la misma cifra con que la IA tasa los traspasos del mundo;
+     · oferta: valor·(0.85..1.15) para el listado, ·(1.15..1.4) para el
+       no listado; cola baja «ridícula» (0.65..0.85, lowballPct%) que un
+       director deportivo top filtra antes de que llegue al despacho;
+     · compradores: clubes de la propia liga con necesidad medida sobre
+       el índice ligero (hueco en la demarcación o el jugador mejora su
+       mejor hombre del puesto), destino absurdo descartado (fuerza
+       muy inferior a la media del jugador), elección ponderada por la
+       escala del comprador como la ruleta del mercado de verano;
+     · empleados (tabla de la spec): el secretario gobierna el error del
+       precio sugerido (±5% top → ±30% vacante) y el volumen de ofertas
+       que se detectan; el director filtra las ridículas y amortigua el
+       enfado del cotilleado; el financiero avisa de venta infravalorada;
+     · el jugador habla al aceptar: misma gramática del rechazo de
+       fichaje en espejo — signPct(rep del comprador, rep del usuario,
+       media) con tirada determinista por identidad+comprador+temporada;
+     · al vender: el dinero entra a caja (ledger), el jugador sale de
+       plantilla/once/convocatoria/entrenos/seguros/tiradores y entra en
+       el índice ligero del comprador — lo reinserta syncWinterRoster
+       tras cada restauración, así comparece contra ti y alimenta el
+       Pichichi de su club nuevo el resto de la temporada. */
+  const SALESCFG = () => (window.STAFFDEF && STAFFDEF.SALES) || {
+    pct: 8, pctNoList: 2, minMedNoList: 72,
+    offerLo: 0.85, offerHi: 1.15, noListLo: 1.15, noListHi: 1.4,
+    lowballPct: 15, lowballLo: 0.65, lowballHi: 0.85, filterBelow: 0.85,
+    expires: [2, 3], maxOpen: 4,
+    sugErr: { top: 0.05, mid: 0.10, low: 0.20, vac: 0.30 },
+    volume: { vac: 0.4, low: 0.7, mid: 1.0, top: 1.35 },
+    anger: 5, angerTop: 2, winterWeeks: 3,
+  };
+  const transfers = () => {
+    if (!S.transfers || typeof S.transfers !== 'object') S.transfers = { listed: {}, offers: [], seq: 0 };
+    if (!S.transfers.listed || typeof S.transfers.listed !== 'object') S.transfers.listed = {};
+    if (!Array.isArray(S.transfers.offers)) S.transfers.offers = [];
+    if (typeof S.transfers.seq !== 'number') S.transfers.seq = (S.transfers.offers || []).length;
+    return S.transfers;
+  };
+  /* La tasación de un jugador propio con la gramática única de precio. */
+  function saleValueOf(p) {
+    const MPF = window.PCF && PCF.packboot && typeof PCF.packboot.marketPriceFlat === 'function' ? PCF.packboot.marketPriceFlat : null;
+    if (MPF) return MPF(p.med || 65, loanSeedOf(p));
+    return Math.max(280, Math.round((((p.med || 65) - 60) * 40 - 380) / 5) * 5);
+  }
+  /* Precio sugerido al ponerlo en la lista: la lectura del secretario —
+     certera en el top (±5%), de despacho (±20%) en el bajo y con error
+     grueso (±30%) sin nadie en el puesto. Ruido determinista por
+     jugador como el de las medias ojeadas. */
+  function transferSuggest(pid) {
+    const p = player(pid);
+    if (!p) return null;
+    const cfg = SALESCFG();
+    const err = (cfg.sugErr || {})[feedLevel('secretario')] || 0.2;
+    const v = saleValueOf(p);
+    return Math.max(5, Math.round(v * (1 + scoutNoiseOf(String(pid)) * err) / 5) * 5);
+  }
+  /* ¿La ventana está abierta? Verano = primera vuelta (mismo marco que
+     las cesiones entrantes); invierno = las jornadas del mercado corto
+     que sigue al cruce de la primera vuelta. */
+  function transferWindowOpen() {
+    const w = (S.results || []).length;
+    return w < WINTER_ROUND || w < WINTER_ROUND + (SALESCFG().winterWeeks || 3);
+  }
+  /* Marca/quita de la lista de transferibles. El cedido ajeno no se
+     vende — no es propiedad del club (prohibición de la spec). Marcar
+     captura el precio sugerido del momento (o null = «escuchar
+     ofertas»): la decisión queda persistida en el save. */
+  function transferList(pid) {
+    const p = player(pid);
+    if (!p || p.loanFrom) return false;
+    const T = transfers();
+    if (T.listed[pid]) return false;
+    T.listed[pid] = { price: transferSuggest(pid), since: (S.results || []).length };
+    return true;
+  }
+  function transferUnlist(pid) {
+    const T = transfers();
+    if (!T.listed[pid]) return false;
+    delete T.listed[pid];
+    return true;
+  }
+  const transferListed = () => Object.keys(transfers().listed);
+  /* Clubes de la liga con necesidad medida en la demarcación del
+     jugador: escasos de número en el puesto o con un mejor hombre al que
+     superaría — el espejo comprador de la lógica de hueco del mercado
+     IA. El destino de escala absurda (fuerza muy inferior a su media)
+     no puja: el jugador no bajaría ahí ni el club podría pagarlo. */
+  function saleBuyers(p) {
+    const out = [];
+    (D.teams || []).forEach(tm => {
+      if (!tm || tm.id === U) return;
+      const roster = (D.leaguePlayers && D.leaguePlayers[tm.id]) || [];
+      let best = 0, cnt = 0;
+      roster.forEach(x => { if (x && x.pos === p.pos) { cnt++; if ((x.med || 0) > best) best = x.med; } });
+      const falta = cnt <= (p.pos === 'POR' ? 1 : 3) || (p.med || 65) > best - 2;
+      if (!falta) return;
+      if (typeof tm.strength === 'number' && tm.strength < (p.med || 65) - 16) return;
+      out.push(tm);
+    });
+    return out;
+  }
+  /* Ruleta ponderada por la escala del comprador — el grande gana más a
+     menudo porque puede pagarlo, igual que en el mercado de verano. */
+  function salePickBuyer(list) {
+    const pesos = list.map(tm => Math.max(1, (tm.strength || 55) - 45));
+    const suma = pesos.reduce((a, b) => a + b, 0);
+    let r = Math.random() * suma;
+    for (let i = 0; i < list.length; i++) { if (r < pesos[i]) return list[i]; r -= pesos[i]; }
+    return list[list.length - 1];
+  }
+  /* El mercado llama a la puerta una vez por jornada con la ventana
+     abierta: nace una oferta por transferible (probabilidad base
+     modulada por el volumen que el secretario detecta y la reputación
+     del jugador) y, mucho menos, por el no listado — encarecida y con
+     riesgo de enfado del cotilleado. Las ofertas caducan en 2-3 semanas
+     y mueren solas si nadie las decide (default pasivo de la casa). */
+  function transferWeek() {
+    const T = transfers(), cfg = SALESCFG();
+    const week = (S.results || []).length;
+    T.offers.forEach(o => { if (o.status === 'open' && o.expires <= week) o.status = 'expired'; });
+    if (!transferWindowOpen()) return;
+    const open = () => T.offers.filter(o => o.status === 'open');
+    if (open().length >= cfg.maxOpen) return;
+    const vol = (cfg.volume || {})[feedLevel('secretario')] || 1;
+    const dirTop = feedLevel('director') === 'top';
+    S.squad.forEach(p => {
+      if (!p || p.loanFrom || open().length >= cfg.maxOpen) return;
+      if (open().some(o => o.pid === p.id)) return;
+      const listed = !!T.listed[p.id];
+      const repMul = p.med >= 82 ? 1.4 : p.med >= 74 ? 1.15 : p.med < 64 ? 0.6 : 1;
+      const pct = (listed ? cfg.pct : (p.med >= cfg.minMedNoList ? cfg.pctNoList : 0)) * vol * repMul;
+      if (!(pct > 0) || Math.random() * 100 >= pct) return;
+      const buyers = saleBuyers(p);
+      if (!buyers.length) return;
+      const buyer = salePickBuyer(buyers);
+      const valor = saleValueOf(p);
+      const lowball = Math.random() * 100 < cfg.lowballPct;
+      const k = !listed
+        ? cfg.noListLo + Math.random() * (cfg.noListHi - cfg.noListLo)
+        : lowball
+          ? cfg.lowballLo + Math.random() * (cfg.lowballHi - cfg.lowballLo)
+          : cfg.offerLo + Math.random() * (cfg.offerHi - cfg.offerLo);
+      const amount = Math.max(5, Math.round(valor * k / 5) * 5);
+      /* El director top filtra la oferta ridícula antes de que llegue al
+         despacho — la mesa del míster no se llena de humo. */
+      if (amount < valor * cfg.filterBelow && dirTop) return;
+      T.seq = (T.seq || 0) + 1;
+      const o = {
+        id: 'so-' + T.seq, pid: p.id, name: p.name, short: p.short || p.name,
+        pos: p.pos, med: p.med, age: p.age,
+        clubId: buyer.id, clubName: buyer.name, clubStr: buyer.strength,
+        amount, value: valor, listed,
+        week, expires: week + cfg.expires[Math.floor(Math.random() * cfg.expires.length)],
+        status: 'open'
+      };
+      T.offers.push(o);
+      /* El cotilleo por el no listado se filtra a la prensa: el jugador
+         puede torcer el gesto (moral −); un director top lo amortigua. */
+      if (!listed) p.moral = clamp((p.moral == null ? 85 : p.moral) - (dirTop ? cfg.angerTop : cfg.anger), 30, 99);
+      feed('secretario', listed
+        ? 'El {club} ofrece {n} millones por {name}: la oferta espera en Salidas.'
+        : 'El {club} pregunta por {name}, que no está en venta: ofrecen {n} millones.',
+        { club: o.clubName, n: moneyMillions(o.amount), name: o.name },
+        listed ? 'info' : 'warn', { open: 'salidas', arg: o.id });
+      /* El financiero avisa de la venta infravalorada (tabla de la spec):
+         bajo mínimos no lo ve, el medio y el top sí. */
+      if (o.amount < o.value && ['mid', 'top'].includes(feedLevel('financiero'))) {
+        feed('financiero', 'La oferta del {club} por {name} queda por debajo de su valor de mercado ({n} por {v} tasados).',
+          { club: o.clubName, name: o.name, n: moneyMillions(o.amount), v: moneyMillions(o.value) },
+          'warn', { open: 'salidas', arg: o.id });
+      }
+    });
+  }
+  /* Lectura para la superficie: abiertas primero (más nuevas arriba),
+     decididas después — cada una con su chip de estado. */
+  function transferOffers() {
+    const T = transfers();
+    return T.offers.slice().sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || b.week - a.week || String(b.id).localeCompare(String(a.id)));
+  }
+  /* Sacar al jugador del club: plantilla, once (hueco que repairXI
+     rellena), convocatoria, entrenamientos, seguro y listas de tiro.
+     Las estadísticas de temporada quedan — su producción ya es historia. */
+  function removePlayer(p) {
+    const id = p.id;
+    S.squad = S.squad.filter(x => x.id !== id);
+    if (Array.isArray(S.xi)) S.xi = S.xi.map(x => x === id ? null : x);
+    if (Array.isArray(S.squad18)) S.squad18 = S.squad18.filter(x => x !== id);
+    if (S.training) delete S.training[id];
+    if (S.positionTraining) delete S.positionTraining[id];
+    if (S.insurance) delete S.insurance[id];
+    const tk = S.tactics && S.tactics.takers;
+    if (tk) Object.keys(tk).forEach(k => { if (Array.isArray(tk[k])) tk[k] = tk[k].filter(x => x !== id); });
+  }
+  /* Aceptar la oferta: primero habla el jugador (gramática del rechazo
+     en espejo — destino muy inferior a la reputación del club le hace
+     decir que no, una respuesta por jugador+comprador+temporada) y solo
+     si acepta se ejecuta la venta. Devuelve true|'refused'|false como
+     sign()/loanToggle para que la UI narre lo que pasó. */
+  function transferAccept(offerId) {
+    const T = transfers();
+    const o = T.offers.find(x => x.id === offerId);
+    if (!o || o.status !== 'open') return false;
+    const p = player(o.pid);
+    if (!p) { o.status = 'expired'; return false; }
+    if (o.expires <= (S.results || []).length) { o.status = 'expired'; return false; }
+    const REP = window.PCF && PCF.evolution && PCF.evolution.reputation;
+    if (REP && typeof o.clubStr === 'number') {
+      const seasonYear = parseInt(D.season, 10) || 2000;
+      const roll = REP.signRoll(p.id + '|sale|' + o.clubId, seasonYear);
+      const pct = REP.signPct(o.clubStr, reputationInfo().rep, p.med);
+      if (roll >= pct) {
+        o.status = 'refused';
+        const key = '{name} no quiere marcharse al {club}: prefiere quedarse a pelear por un puesto aquí.';
+        addNews(key, { name: p.name, club: o.clubName }, 'Fichajes');
+        feed('director', key, { name: p.name, club: o.clubName }, 'warn', { open: 'salidas', arg: o.id });
+        return 'refused';
+      }
+    }
+    o.status = 'sold';
+    delete T.listed[o.pid];
+    T.offers.forEach(x => { if (x !== o && x.pid === o.pid && x.status === 'open') x.status = 'closed'; });
+    ledger('Traspaso de {name} al {club}', { name: p.name, club: o.clubName }, o.amount);
+    removePlayer(p);
+    /* El traspasado juega YA en el comprador: entra en su índice ligero
+       en caliente (syncWinterRoster lo reinserta tras cada restauración
+       de la base, así que un save/load no lo pierde). */
+    const dst = D.leaguePlayers && D.leaguePlayers[o.clubId];
+    if (Array.isArray(dst)) {
+      const mq = /Q\d+/.exec(String(o.pid || ''));
+      if (!(mq && dst.some(x => x.q === mq[0]))) dst.push({ s: o.short || o.name, pos: o.pos, med: o.med, ...(mq ? { q: mq[0] } : {}), _sold: true });
+    }
+    const n = moneyMillions(o.amount);
+    const key = '{name} es traspasado al {club} por {n} millones.';
+    addNews(key, { name: o.name, club: o.clubName, n }, 'Fichajes');
+    feed('secretario', key, { name: o.name, club: o.clubName, n }, 'info', { open: 'salidas', arg: o.id });
+    return true;
+  }
+  function transferReject(offerId) {
+    const o = transfers().offers.find(x => x.id === offerId);
+    if (!o || o.status !== 'open') return false;
+    o.status = 'rejected';
     return true;
   }
 
@@ -5149,6 +5425,10 @@ PCF.league = (() => {
     /* La ventana se cierra al terminar la jornada mitad: la primera vuelta
        se jugó con la composición de arranque y la segunda verá los mismos
        movimientos que la composición anual colocará en verano. */
+    /* El mercado saliente llama a la puerta una vez por jornada (F-05):
+       ofertas por los transferibles (y menos por los cotilleados) con
+       la ventana abierta; las vencidas caducan solas. */
+    transferWeek();
     if (e.round + 1 === WINTER_ROUND) syncWinterRoster(true);
     /* F5.7: la pasada de consejo del asistente cierra la jornada — lee
        los hechos ya consolidados del partido (la moral movida, los
@@ -5819,6 +6099,12 @@ PCF.league = (() => {
     if (!Array.isArray(S.signRefused)) S.signRefused = [];
     if (!Array.isArray(S.loanInRefused)) S.loanInRefused = [];
     if (!S.deskFeed || typeof S.deskFeed !== 'object') S.deskFeed = {};
+    if (!S.transfers || typeof S.transfers !== 'object') S.transfers = { listed: {}, offers: [], seq: 0 };
+    else {
+      if (!S.transfers.listed || typeof S.transfers.listed !== 'object') S.transfers.listed = {};
+      if (!Array.isArray(S.transfers.offers)) S.transfers.offers = [];
+      if (typeof S.transfers.seq !== 'number') S.transfers.seq = S.transfers.offers.length;
+    }
     if (!S.careerId && D.careerId) S.careerId = D.careerId;
     if (typeof S.career === 'undefined') S.career = null;
     syncWinterRoster(true);
@@ -5949,6 +6235,9 @@ PCF.league = (() => {
     renewalInfo, renewPlayer, contractTargetYear, reputationInfo, commercialRound,
     loanOffers, loanToggle, userLoanList, loanInOffers, loanInAccept,
     loanOptOffers, loanOptExercise,
+    transferList, transferUnlist, transferListed, transferSuggest,
+    transferOffers, transferAccept, transferReject, transferWindowOpen,
+    saleValueOf,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     econCoef, canStartResearch, startResearch, cancelResearch, adviceScan,
     feed, deskFeed, feedUnread, feedRead, feedLevel,

@@ -7,8 +7,11 @@
    prep: 'feed' = 5 jornadas sembradas + popover del médico abierto
          (la captura de F-03: franjas + popover con accesos).
          'vacante' = segundo entrenador borrado en staff2 + popover
-         abierto (la captura de F-04: «Función sin cubrir» + Contratar). */
-import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas } from './lib-fixture.mjs';
+         abierto (la captura de F-04: «Función sin cubrir» + Contratar).
+         'ventas' = 3 transferibles marcados + jornada con pct=100 para
+         que lleguen ofertas, y Fichar abierto en la pestaña Salidas
+         (la captura de F-05: mercado saliente con ofertas vivas). */
+import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
 const slug = process.argv[2] || 'captura';
@@ -58,6 +61,31 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.click('[data-staff="segundo"]');
     await page.waitForSelector('#feedpop:not([hidden])', { timeout: 5000 });
     await page.waitForTimeout(400);
+  }
+
+  if (prep === 'ventas') {
+    /* tres transferibles + jornada con probabilidad forzada para que el
+       mercado conteste en la captura (cirugía de configuración, no de
+       azar — la semilla fija la partida como en los smokes) */
+    await page.evaluate(([src]) => {
+      eval(src);
+      const L = PCF.league, s = L.state;
+      const libres = s.squad.filter(p => !p.loanFrom).slice(0, 3);
+      libres.forEach(p => L.transferList(p.id));
+      const sales = STAFFDEF.SALES, bak = sales.pct;
+      sales.pct = 100;
+      const real = Math.random;
+      Math.random = mulberry32(7);
+      try {
+        const r0 = (s.results || []).length;
+        let n = 0;
+        while (n < 15 && (s.results || []).length === r0) { if (!L.playNext()) break; n++; }
+      } finally { sales.pct = bak; Math.random = real; }
+    }, [PRNG_SRC]);
+    await page.click('[data-open="fichar"]');
+    await page.waitForSelector('#modal-body .opt-tab[data-arg="salidas"]', { timeout: 10000 });
+    await page.click('.opt-tab[data-arg="salidas"]');
+    await page.waitForTimeout(500);
   }
 
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });

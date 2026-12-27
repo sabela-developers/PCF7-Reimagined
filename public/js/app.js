@@ -52,7 +52,7 @@
 
   const POS = { POR: 'Portero', DEF: 'Defensa', MED: 'Centrocampista', DEL: 'Delantero' };
   const POS_SHORT = { POR: 'POR', DEF: 'DEF', MED: 'MED', DEL: 'DEL' };
-  const LINK_LABEL = { fichar: 'Fichar', tacticas: 'Tácticas', plantilla: 'Plantilla', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio', filial: 'Filial' };
+  const LINK_LABEL = { fichar: 'Fichar', salidas: 'Salidas', tacticas: 'Tácticas', plantilla: 'Plantilla', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio', filial: 'Filial' };
   const SPEEDS = { 'muy-lenta': 1600, lenta: 1100, normal: 700, rapida: 400 };
   const defaultTip = () => (D.season === '1999/2000' ? t('Temporada 1999/2000. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.') : `Temporada ${D.season}. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.`);
 
@@ -336,7 +336,7 @@
      acceso a un símbolo de icons3d — nunca iconos genéricos (ESTILO §4). */
   const FEED_ICON = {
     lesionados: 'i3-medic', decisiones: 'i3-decisions', caja: 'i3-cash',
-    fichar: 'i3-sign', empleados: 'i3-staff', estadio: 'i3-stadium',
+    fichar: 'i3-sign', salidas: 'i3-sign', empleados: 'i3-staff', estadio: 'i3-stadium',
     filial: 'i3-youth', tacticas: 'i3-tactics', entrenamiento: 'i3-lineup',
     plantilla: 'i3-squad'
   };
@@ -345,7 +345,7 @@
     return G.icon(id, 'feedpop__ic', PCF.icons3d.viewBox(id));
   };
   /* etiqueta del destino del acceso directo (nombres de sección ya i18n) */
-  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla' };
+  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla' };
   const feedDest = a => a.act ? t(FEED_DEST[a.act.open] || LINK_LABEL[a.act.open] || a.act.open) : '';
 
   function renderStaff() {
@@ -440,6 +440,7 @@
         const root = (SCREEN_VIEWS[act.open] ? $('#scr-body') : $('#modal-body')) || document;
         const sel = act.open === 'decisiones' ? `[data-offer="${CSS.escape(act.arg)}"]`
           : act.open === 'fichar' ? `[data-tr="${CSS.escape(act.arg)}"]`
+          : act.open === 'salidas' ? `[data-sale="${CSS.escape(act.arg)}"]`
           : act.open === 'empleados' ? `[data-role="${CSS.escape(act.arg)}"]`
           : `[data-arg="${CSS.escape(act.arg)}"]`;
         el = root.querySelector(sel);
@@ -512,7 +513,7 @@
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
   const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1 };
   let screenName = null, screenArg = null, screenReturn = null, screenLeaving = null;
-  let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen';
+  let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen', ficharTab = 'entradas';
   /* pestaña activa del modal de empleado (F4.1) — se reinicia al cerrar
      el modal como la de opciones: cada apertura aterriza en Resumen */
   let empTab = 'resumen';
@@ -3551,11 +3552,22 @@
       };
     },
 
-    fichar() {
+    fichar(arg) {
       const s = S();
+      /* Pestañas del mercado (F-05): Entradas es la agenda de siempre;
+         Salidas es el mercado saliente — transferibles propios y las
+         ofertas que llegan por ellos. */
+      const abiertas = L.transferOffers ? L.transferOffers().filter(o => o.status === 'open').length : 0;
+      const tabs = `<div class="opt-tabs" role="tablist">
+        <button class="opt-tab${ficharTab !== 'salidas' ? ' is-on' : ''}" role="tab" aria-selected="${ficharTab !== 'salidas'}" data-action="fichar-tab" data-arg="entradas">${t('Fichajes')}</button>
+        <button class="opt-tab${ficharTab === 'salidas' ? ' is-on' : ''}" role="tab" aria-selected="${ficharTab === 'salidas'}" data-action="fichar-tab" data-arg="salidas">${t('Salidas')}${abiertas ? ` <span class="opt-tab__n">${abiertas}</span>` : ''}</button>
+      </div>`;
+      if (ficharTab === 'salidas') {
+        return { tag: t('Fichar'), title: t('Mercado de fichajes · Salidas'), html: tabs + SECTIONS.salidasPanelHtml(arg) };
+      }
       return {
         tag: t('Fichar'), title: t('Mercado de fichajes · Verano 1999'),
-        html: `<div class="cards cards--3">
+        html: tabs + `<div class="cards cards--3">
             ${card(t('Presupuesto de fichajes'), `${fmtMoney(s.budget)} ${unitM()}`, t('{u} disponibles', { u: unitW() }))}
             ${card(t('Caja del club'), `${mMoney(s.money)}`, t('saldo total'))}
             ${card(t('Fichados'), s.signed.length, t('esta temporada'))}
@@ -3582,6 +3594,77 @@
             return ocultos > 0 ? `<div class="list__foot">${esc(t('{n} jugadores sin rastrear — un mejor ojeador ampliaría la agenda.', { n: ocultos }))}</div>` : '';
           })()}`
       };
+    },
+
+    /* Salidas (F-05): nombre propio de sección para que los avisos del
+       feed aterricen en la pestaña del mercado saliente — fuerza la
+       pestaña y delega en la vista de Fichar. */
+    salidas(arg) {
+      ficharTab = 'salidas';
+      return SECTIONS.fichar(arg);
+    },
+
+    /* Panel de Salidas: las ofertas recibidas con sus acciones y la
+       lista de transferibles propios. La ventana cerrada se dice sin
+       fingir; sin lista marcada se explica dónde se marca (la ficha del
+       jugador en Plantilla). */
+    salidasPanelHtml() {
+      const s = S();
+      const T = (s.transfers && typeof s.transfers === 'object') ? s.transfers : { listed: {} };
+      const offers = L.transferOffers ? L.transferOffers() : [];
+      const listed = Object.keys(T.listed || {});
+      const vendidos = offers.filter(o => o.status === 'sold').length;
+      const winOpen = L.transferWindowOpen ? L.transferWindowOpen() : true;
+      return `<div class="cards cards--3">
+          ${card(t('Transferibles'), listed.length, t('en la lista'))}
+          ${card(t('Ofertas abiertas'), offers.filter(o => o.status === 'open').length, t('por decidir'))}
+          ${card(t('Vendidos'), vendidos, t('esta temporada'))}
+        </div>
+        ${winOpen ? `<p class="note">${t('Los clubes de la liga pujan por los transferibles — y a veces preguntan por quien no está a la venta, pagando de más.')}</p>`
+          : `<p class="note">${t('El mercado está cerrado: a estas alturas de la temporada ya no llegan ofertas nuevas.')}</p>`}
+        ${SECTIONS.saleOffersHtml('sale')}
+        ${listed.length ? `<div class="field"><span class="field__label">${t('Jugadores a la venta')}</span>
+          <div class="list">${listed.map(pid => {
+            const p = L.player(pid);
+            if (!p) return '';
+            const pr = T.listed[pid] && T.listed[pid].price;
+            return `<div class="item"><span class="tag pos-${p.pos}">${t(POS_SHORT[p.pos])}</span>
+              <div class="item__main"><div class="item__title">${esc(p.name)} <span class="item__media">${t('Media {n}', { n: p.med })}</span></div>
+              <div class="item__sub">${pr ? esc(t('precio orientativo {n}', { n: mMoney(pr) })) : esc(t('escuchando ofertas'))}</div></div>
+              <button class="btn btn--ghost" data-action="transfer-unlist" data-arg="${p.id}">${t('Quitar de la lista')}</button></div>`;
+          }).join('')}</div></div>`
+        : `<p class="note">${t('Nadie está en la lista de transferibles: se marca a cada jugador desde su ficha en Plantilla.')}</p>`}`;
+    },
+
+    /* Filas de ofertas de venta, compartidas por Salidas y Decisiones:
+       abiertas con Vender/Rechazar, decididas con su chip de estado.
+       anchor es el atributo de anclaje del ítem (data-sale en Salidas,
+       data-offer en Decisiones — el del feed llega por Salidas). */
+    saleOffersHtml(anchor) {
+      const offers = L.transferOffers ? L.transferOffers() : [];
+      if (!offers.length) return '';
+      const week = (S().results || []).length;
+      const estadoChip = o => o.status === 'sold' ? `<span class="status status--ok">${t('Vendido')}</span>`
+        : o.status === 'rejected' ? `<span class="status">${t('Rechazada')}</span>`
+        : o.status === 'refused' ? `<span class="status status--bad">${t('El jugador dijo que no')}</span>`
+        : o.status === 'closed' ? `<span class="status">${t('Cerrada')}</span>`
+        : `<span class="status">${t('Caducada')}</span>`;
+      const rows = offers.map(o => {
+        const restan = Math.max(0, o.expires - week);
+        const sub = t('el {club} ofrece {n}', { club: o.clubName, n: mMoney(o.amount) })
+          + (o.listed ? '' : ` · ${t('no estaba en venta')}`)
+          + (o.status === 'open' ? ` · ${t(restan <= 1 ? 'caduca esta semana' : 'caduca en {n} semanas', { n: restan })}` : '');
+        return `<div class="item" data-${anchor || 'sale'}="${o.id}"><span class="tag pos-${o.pos}">${t(POS_SHORT[o.pos] || o.pos)}</span>
+          <div class="item__main"><div class="item__title">${esc(o.name)} <span class="item__media">${t('Media {n}', { n: o.med })}</span></div>
+          <div class="item__sub">${esc(sub)}</div></div>
+          <span class="item__price">${mMoney(o.amount)}</span>
+          ${o.status === 'open'
+            ? `<button class="btn btn--go" data-action="sale-accept" data-arg="${o.id}">${t('Vender')}</button>
+               <button class="btn btn--ghost" data-action="sale-reject" data-arg="${o.id}">${t('Rechazar')}</button>`
+            : estadoChip(o)}</div>`;
+      }).join('');
+      return `<div class="field"><span class="field__label">${t('Ofertas recibidas por tus jugadores')}</span>
+        <div class="list">${rows}</div></div>`;
     },
 
     empleados() {
@@ -4026,6 +4109,7 @@
     plantilla() {
       const s = S();
       const xi = new Set(s.xi);
+      const aLaVenta = new Set(L.transferListed ? L.transferListed() : []);
       const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
       const rows = [...s.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
       const targetYear = L.contractTargetYear ? L.contractTargetYear() : null;
@@ -4040,7 +4124,7 @@
         html: `<div class="plantilla__bar"><p class="note">${t('Pulsa un jugador para ver su ficha.')}</p><button class="btn btn--ghost" data-open="filial">${t('Ver filial')}</button></div><table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th class="num">${t('Contrato')}</th><th>${t('Estado')}</th></tr></thead>
           <tbody>${rows.map(p => `<tr class="is-click" data-action="open-ficha" data-arg="${p.id}">
             <td class="num">${p.num}</td>
-            <td><strong>${esc(p.name)}</strong>${p.loanFrom ? ` <span class="tag tag--loan">${t('Cedido')}</span>` : p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}</td>
+            <td><strong>${esc(p.name)}</strong>${p.loanFrom ? ` <span class="tag tag--loan">${t('Cedido')}</span>` : p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}${aLaVenta.has(p.id) ? ` <span class="tag tag--sale">${t('Transferible')}</span>` : ''}</td>
             <td><span class="tag pos-${p.pos}">${t(POS[p.pos])}</span></td>
             <td class="num med">${p.med}</td><td>${meter(p.moral)}</td><td>${meter(p.form)}</td>
             ${contractCell(p)}
@@ -4083,6 +4167,19 @@
               </div>
             </div>
           </div>` : '') : '';
+      /* La salida a la venta (F-05): marca/quita transferible desde la
+         ficha — el cedido ajeno no es propiedad del club y no se vende.
+         El precio orientativo es la lectura del secretario del momento. */
+      const st = S();
+      const listado = st.transfers && st.transfers.listed && st.transfers.listed[p.id];
+      const saleHtml = p.loanFrom ? '' : listado
+        ? `<div class="renew"><div class="renew__box" style="display:flex;align-items:center;gap:10px">
+            <span class="tag tag--sale">${t('Transferible')}</span>
+            <span class="renew__terms">${listado.price ? esc(t('a la venta con precio orientativo de {n}', { n: mMoney(listado.price) })) : esc(t('escuchando ofertas'))}</span>
+            <button class="btn btn--ghost" data-action="transfer-unlist" data-arg="${p.id}">${t('Quitar de la lista')}</button>
+          </div></div>`
+        : `<div class="renew"><button class="btn" data-action="transfer-list" data-arg="${p.id}">${t('Poner transferible')}</button>
+            <span class="note"> ${t('Precio orientativo: {n}', { n: mMoney(L.transferSuggest ? L.transferSuggest(p.id) : 0) })}</span></div>`;
       return {
         tag: t('Ficha de jugador'), title: `${p.num}. ${p.name}`,
         html: `<div class="ficha">
@@ -4098,6 +4195,7 @@
             </div>
           </div>
           ${renewalHtml}
+          ${saleHtml}
           <div class="ficha__bio">${bio.map(sent => `<p>${sent}</p>`).join('')}</div>
           <div class="ficha__meters">
             <div class="ficha__meter"><span class="ficha__k">${t('Moral')}</span>${meter(p.moral)}</div>
@@ -4469,7 +4567,8 @@
             <p class="note">${t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: s.bonus * 11 })}</p></div>
           ${SECTIONS.loanInOffersHtml ? SECTIONS.loanInOffersHtml() : ''}
           ${SECTIONS.loanOptOffersHtml ? SECTIONS.loanOptOffersHtml() : ''}
-          ${SECTIONS.loanOffersHtml ? SECTIONS.loanOffersHtml() : ''}`
+          ${SECTIONS.loanOffersHtml ? SECTIONS.loanOffersHtml() : ''}
+          ${SECTIONS.saleOffersHtml ? SECTIONS.saleOffersHtml('offer') : ''}`
       };
     },
 
@@ -5770,6 +5869,41 @@
       if (r === 'refused') toast(t('No quiere salir cedido: prefiere quedarse a pelear por un puesto.'));
       Sound.click();
       refresh();
+    },
+    /* Pestañas del mercado (F-05): Entradas/Salidas — estado de vista
+       efímero que repinta el mismo modal (patrón optionsTab). */
+    'fichar-tab'(k) {
+      ficharTab = String(k) === 'salidas' ? 'salidas' : 'entradas';
+      Sound.click();
+      refresh();
+    },
+    /* Marcar transferible desde la ficha (F-05): captura el precio
+       orientativo sugerido por el secretario y lo anuncia con toast. */
+    'transfer-list'(id) {
+      if (L.transferList && L.transferList(id)) {
+        const p = L.player(id);
+        Sound.save();
+        toast(t('{name} sale a la venta: las ofertas llegarán a Salidas.', { name: p ? p.name : '' }));
+      }
+      refresh(); renderAll();
+    },
+    'transfer-unlist'(id) {
+      if (L.transferUnlist && L.transferUnlist(id)) Sound.click();
+      refresh(); renderAll();
+    },
+    /* Decidir la oferta entrante (F-05): el motor cobra, saca al jugador
+       y narra la noticia; el toast cuenta lo que pasó de verdad —
+       incluida la negativa del futbolista. */
+    'sale-accept'(id) {
+      const r = L.transferAccept ? L.transferAccept(id) : false;
+      if (r === true) { Sound.save(); toast(t('¡Traspaso cerrado!')); }
+      else if (r === 'refused') { Sound.click(); toast(t('El jugador no quiere marcharse a ese club.'), false); }
+      else { Sound.click(); toast(t('La oferta ya no está disponible.'), false); }
+      refresh(); renderAll();
+    },
+    'sale-reject'(id) {
+      if (L.transferReject && L.transferReject(id)) Sound.click();
+      refresh(); renderAll();
     },
     /* Aceptar la cesión entrante (slice 17): el jugador habla primero —
        la gramática viva decide dentro de loanInAccept y el toast narra lo

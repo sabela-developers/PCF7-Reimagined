@@ -720,7 +720,25 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
      low = aviso tardío (umbral más profundo) o genérico (sin cifra). */
   const FEED = { top: 8, low: 4 };
 
+  /* Venta de jugadores (factory F-05, spec mercado-ventas): constantes
+     del mercado saliente. pct = probabilidad base de oferta por semana y
+     transferible (%); pctNoList = la misma para no listados (encarecida);
+     banda del monto ofertado sobre el valor; ofertas «ridículas» que un
+     director top filtra antes de que lleguen; caducidad en semanas;
+     error del precio sugerido por banda del secretario (vac incluido);
+     enfado del jugador cotilleado sin estar a la venta. */
+  const SALES = {
+    pct: 8, pctNoList: 2, minMedNoList: 72,
+    offerLo: 0.85, offerHi: 1.15, noListLo: 1.15, noListHi: 1.4,
+    lowballPct: 15, lowballLo: 0.65, lowballHi: 0.85, filterBelow: 0.85,
+    expires: [2, 3], maxOpen: 4,
+    sugErr: { top: 0.05, mid: 0.10, low: 0.20, vac: 0.30 },
+    volume: { vac: 0.4, low: 0.7, mid: 1.0, top: 1.35 },
+    anger: 5, angerTop: 2,
+    winterWeeks: 3,
+  };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES };
 })();

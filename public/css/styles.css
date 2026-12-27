@@ -1322,6 +1322,19 @@ html.show-bg .backdrop {
 .tag--home { background: rgb(var(--tb56-rgb)); color: rgb(var(--tb38-rgb)); }
 .tag--away { background: #881337; color: #ffe4e6; }
 .tag--new { background: var(--gold); color: var(--ink); }
+.tag--sale { background: #7c2d12; color: #fdba74; }
+.opt-tab__n {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #b91c1c;
+  color: #fff;
+  font: 700 12px var(--font-tech);
+  line-height: 18px;
+  text-align: center;
+}
 
 .status { font-size: 13px; color: var(--text-dim); }
 .status--ok { color: #6ee7b7; }

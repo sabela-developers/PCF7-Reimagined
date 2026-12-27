@@ -1,8 +1,60 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-27 (sesión 5, quinta ejecución del ciclo).
+Actualizado: 2026-12-27 (sesión 6, sexta ejecución del ciclo).
 
 ## Estado
+
+**F-05 POR APROBAR** — venta de jugadores (spec `specs/mercado-ventas.md`).
+Terminado y verde en el intento que cerró la sesión: `smoke-ventas.mjs`
+0 fallos / 0 errores JS, `npm test` 170/170, build OK. Capturas para tu
+OK en `docs/factory/capturas/f05-salidas-{1920,1440}.png` (pestaña
+Salidas con 3 transferibles y 2 ofertas vivas con Vender/Rechazar).
+
+- `staffdef.js`: `STAFFDEF.SALES` — todas las constantes fuera (pct 8%
+  semanal listado / 2% cotilleo ≥72, montos 0.85-1.15 / 1.15-1.4,
+  lowball 15% a 0.65-0.85 filtrable <0.85 por director top, caducidad
+  2-3 semanas, maxOpen 4, error del sugerido ±5/10/20/30 por banda,
+  volumen 0.4/0.7/1.0/1.35, enfado 5 y 2 con director top,
+  `winterWeeks: 3`).
+- `league.js`: `S.transfers = {listed, offers, seq}` persistido;
+  `transferList/Unlist/Listed/Suggest/Offers/Accept/Reject/
+  WindowOpen/saleValueOf` exportados. Tasación = `marketPriceFlat`
+  (gramática única). `transferWeek()` en `playLiga` solo con ventana
+  abierta (verano = primera vuelta; invierno = WINTER_ROUND..+3).
+  Compradores = clubes de la liga con hueco/mejora en la demarcación
+  sobre `D.leaguePlayers`, destino absurdo descartado, ruleta por
+  escala. El jugador habla al aceptar: `signPct(repComprador,
+  repUsuario, med)` con `signRoll(pid+'|sale|'+clubId, year)` — una
+  respuesta por temporada ('refused' deja noticia y feed del
+  director). Al vender: ledger + dinero a caja, sale de squad/xi/
+  convocatoria/entrenos/seguros/tiradores, entra en `D.leaguePlayers`
+  del comprador en caliente y lo reinserta `syncWinterRoster` tras
+  cada restauración (`_sold`), noticia + feed del secretario con
+  acceso a Salidas. Ofertas caducan solas (default pasivo) y las del
+  mismo jugador se cierran al vender.
+- `app.js`: pestañas Fichajes/Salidas en Fichar (badge con abiertas),
+  sección `salidas` propia para el deep-link del feed
+  (`data-sale`/`data-offer` en `feedLand`), panel con 3 cards + nota
+  de ventana + `saleOffersHtml` compartido con Decisiones, chip
+  `tag--sale` en Plantilla, bloque de venta en la ficha (cedidos
+  ajenos no vendibles), handlers con toasts narrativos.
+- `i18n.js`: ~40 claves nuevas ×7 idiomas. OJO colisión resuelta: la
+  pestaña se llama «Fichajes» (clave existente) porque «Entradas» ya
+  era el drill de tackles.
+- `smoke-ventas.mjs`: verde — API, cedido ajeno bloqueado, marcar→
+  oferta→vender (dinero/noticia/ledger/índice comprador), rechazo,
+  caducidad por vencimiento, refused determinista por club, A/B del
+  enfado del cotilleado (rebote save/load, diff exacto =anger),
+  ventana abierta/cerrada por cirugía de results, precisión
+  top/bajo/vacante del sugerido, persistencia byte-equal, UI real
+  (pestaña, filas data-sale, chip, acción en ficha).
+- `captura-factory.mjs`: prep 'ventas' añadido.
+
+- **Siguiente: F-06** — contraofertas y cláusulas de rescisión
+  (spec `specs/mercado-ventas.md`): contra aceptada/retirada,
+  clausulazo sin veto. Depende de F-05 (ya hecha).
+
+## Estado anterior
 
 **F-04 POR APROBAR** — efecto de calidad de empleados
 (antelación/precisión/priorización) y panel vacante honesto. Spec:
