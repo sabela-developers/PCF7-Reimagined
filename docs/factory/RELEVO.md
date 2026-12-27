@@ -1,8 +1,68 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-27 (sesión 8, octava ejecución del ciclo).
+Actualizado: 2026-12-27 (sesión 9, novena ejecución del ciclo).
 
 ## Estado
+
+**F-08 POR APROBAR** — % futura venta cobrado al revender + mesa
+compartida de ventas (spec `specs/negociacion.md` §4 + cierre del
+«modal de negociación» pendiente de `specs/mercado-ventas.md` §Flujo).
+Terminado y verde en el intento 2/3: `smoke-negociacion.mjs` 0 fallos /
+0 errores JS, `smoke-ventas.mjs` 0 fallos / 0 errores JS,
+`npm test` 170/170. Capturas para tu OK en
+`docs/factory/capturas/f08-negociar-venta-{1920,1440}.png` (modal
+vendedor sobre Pedro Contreras: cabecera, oferta viva del Racing con
+lectura del secretario, aviso del 15% de reventa al club origen con
+neto calculado, contra precargada, acciones y la conversación con la
+mejora narrada).
+
+- `league.js`: `saleComplete` cobra el % de reventa registrado en
+  `S.futureSellOn[pid]` — asiento ledger negativo propio («Reventa de
+  {name}: {p}% para el {origen}», la mordida se ve en Caja), noticia,
+  feed del financiero con acceso a caja, entrada `sellon` en el log de
+  la oferta; la obligación se consume al cobrar (se paga una vez).
+  Las ofertas nacen con `acc`/`cap` sembrados (la voluntad del
+  comprador ya no se fija en la primera contra) y con `o.log`
+  conversacional (offer/counter_bid/improve/sold/sellon/withdrawn/
+  refused/rejected/expired — cada hecho se empuja donde nace).
+  `saleHint(o)` exportado: lectura del techo del comprador por banda
+  del secretario (misma `ceilHint` de negotiationHint sobre `o.cap`
+  con el `counterBoost` de la banda — top casi ve la cifra, vacante =
+  null/a ciegas).
+- `app.js`: la fila de oferta abierta en Salidas/Decisiones sustituye
+  el input inline por el botón Negociar (`data-open="negociar"
+  data-arg="sale:{id}"`); `SECTIONS.negociar` despacha el prefijo
+  `sale:` al nuevo `SECTIONS.negociarVenta` — la otra orilla de la
+  mesa de F-07: cabecera `neg__head`, panel del comprador con la
+  oferta viva («El {club} ofrece {n} · ya subió una vez»), lectura del
+  secretario o ceguera honesta, aviso del % de reventa pendiente con
+  el neto calculado, contra en la unidad visible (`moneyIn`/`moneyOut`),
+  Contraofertar/Vender/Rechazar, plazo y «La conversación»
+  (`SALE_LOG_TXT`). CSS: `.sale-neg` muerto borrado (la contra vive en
+  `.neg__in` del modal).
+- `i18n.js`: ~25 claves nuevas ×7 idiomas.
+- `smoke-negociacion.mjs`: sección REVENTA (fichaje negociado con 15%
+  → oferta entrante → origen cobra su parte: ledger propio, caja =
+  cifra − % exacta, noticia, feed financiero, log sellon, obligación
+  borrada; control de venta sin % cobrando la cifra entera;
+  `saleHint` por banda: top estrecha vs bajo, vacante null) + UI del
+  modal vendedor (oferta inyectada → Negociar → panel/avisos/log →
+  Vender por la vía UI deja la conversación cerrada). OJO harness: el
+  botón Negociar se desmonta al abrir el modal — capturar su
+  `data-arg` ANTES del clic.
+- `smoke-ventas.mjs`: sección UI adaptada — `input[data-counter]` ya
+  no vive en la fila: el check es el botón `data-arg="sale:{id}"` y la
+  contra real va por el modal (abrir → fill → sale-counter).
+- `captura-factory.mjs`: prep `contra` reescrito — abre la mesa
+  vendedora con una contra ya respondida (mejora narrada en el log) y
+  un % de reventa inyectado sobre otro club (no el comprador) para
+  pintar el aviso honesto.
+
+- **Siguiente: F-09** — créditos e inversiones en Caja (spec
+  `specs/finanzas.md`): cuotas, vencimiento, penalización anticipada;
+  harness nuevo `smoke-finanzas.mjs`.
+
+## Estado anterior
 
 **F-07 POR APROBAR** — modal de negociación compartido (spec
 `specs/negociacion.md`). Terminado y verde en el intento 1/3:

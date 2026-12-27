@@ -3649,7 +3649,9 @@
     },
 
     /* Filas de ofertas de venta, compartidas por Salidas y Decisiones:
-       abiertas con Vender/Rechazar, decididas con su chip de estado.
+       abiertas con Vender/Rechazar directos y Negociar — que sienta la
+       contraoferta en la mesa compartida (F-08, modal de negociación) —
+       decididas con su chip de estado.
        anchor es el atributo de anclaje del ítem (data-sale en Salidas,
        data-offer en Decisiones — el del feed llega por Salidas). */
     saleOffersHtml(anchor) {
@@ -3676,7 +3678,7 @@
           <div class="item__sub">${esc(sub)}</div></div>
           <span class="item__price">${mMoney(o.amount)}</span>
           ${o.status === 'open'
-            ? `<span class="sale-neg"><input class="sale-neg__in" type="number" min="${useEuros() ? '0.1' : '5'}" step="${useEuros() ? '0.1' : '5'}" data-counter="${o.id}" value="${moneyOut(Math.max(o.amount + 5, Math.round(o.amount * 1.1 / 5) * 5))}" aria-label="${esc(t('Tu contraoferta'))}"><button class="btn" data-action="sale-counter" data-arg="${o.id}">${t('Contraofertar')}</button></span>
+            ? `<button class="btn" data-open="negociar" data-arg="sale:${o.id}">${t('Negociar')}</button>
                <button class="btn btn--go" data-action="sale-accept" data-arg="${o.id}">${t('Vender')}</button>
                <button class="btn btn--ghost" data-action="sale-reject" data-arg="${o.id}">${t('Rechazar')}</button>`
             : estadoChip(o)}</div>`;
@@ -3691,6 +3693,11 @@
        narradas y plazo restante. La misma pieza que usará el tramo de
        ventas cuando la contraoferta se siente a esta mesa (F-08). */
     negociar(tid) {
+      /* Mesa compartida (F-08): el prefijo sale: sienta la contraoferta
+         de una oferta entrante en este mismo modal. */
+      if (typeof tid === 'string' && tid.indexOf('sale:') === 0) {
+        return SECTIONS.negociarVenta(tid.slice(5));
+      }
       const s = S();
       const tr = (D.transfers || []).find(x => x.id === tid);
       if (!tr || !L.negotiationOpen) {
@@ -3799,6 +3806,85 @@
         html: `${cab}
           <p class="neg__deadline">${t(restan <= 1 ? 'El club se retira de la mesa esta semana' : 'Plazo de la operación: {n} semanas', { n: restan })}</p>
           ${clubHtml}${playerHtml}${logHtml}`
+      };
+    },
+
+    /* La otra orilla de la mesa compartida (F-08, spec mercado-ventas
+       §Flujo «Modal de negociación: cifra del CPU, tu contra, respuesta,
+       plazo»): la oferta entrante se negocia aquí — el comprador con su
+       cifra viva, la lectura del secretario de su techo (o la ceguera
+       honesta), el aviso del % de reventa que aún debes al club origen,
+       tu contra en la unidad visible, las acciones y la conversación
+       narrada ronda a ronda. */
+    negociarVenta(oid) {
+      const s = S();
+      const o = (L.transferOffers ? L.transferOffers() : []).find(x => x.id === oid);
+      if (!o) {
+        return { tag: t('Salidas'), title: t('Negociación'), html: `<p class="note">${t('La oferta ya no existe.')}</p>` };
+      }
+      const week = (s.results || []).length;
+      const restan = Math.max(0, o.expires - week);
+      const cab = `<div class="neg__head">
+        <span class="tag pos-${o.pos}">${t(POS_SHORT[o.pos] || o.pos)}</span>
+        <div class="neg__who"><b>${esc(o.name)}</b>
+          <span>${esc(L.team(U).name)}${o.age != null ? ` · ${o.age} ${esc(t('años'))}` : ''} · ${t('Media {n}', { n: o.med })}</span></div>
+      </div>`;
+      /* El club comprador: oferta viva, lectura del techo, obligación de
+         reventa y tu contra con las tres salidas de la mesa. */
+      let paneHtml = '';
+      if (o.status === 'open') {
+        const hint = L.saleHint ? L.saleHint(o) : null;
+        const so = s.futureSellOn && s.futureSellOn[o.pid];
+        const neto = so ? Math.round(o.amount * (1 - so.pct / 100) * 10) / 10 : null;
+        paneHtml = `<div class="neg__pane">
+          <div class="neg__pane-title">${t('El club comprador')}</div>
+          <p class="neg__ask">${t('El {club} ofrece {n}', { club: o.clubName, n: mMoney(o.amount) })}${o.listed ? '' : ` · <span class="neg__last">${t('no estaba en venta')}</span>`}${o.rounds ? ` · <span class="neg__last">${t('ya subió una vez')}</span>` : ''}</p>
+          ${hint
+            ? `<p class="note">${t('Tu secretario estima que llegarán hasta {a}–{b}.', { a: mMoney(hint.lo), b: mMoney(hint.hi) })}</p>`
+            : `<p class="note">${t('Sin secretario técnico negocias a ciegas: nadie lee el techo del comprador.')}</p>`}
+          ${so ? `<p class="note">${t('Ojo: el {origen} cobrará el {p}% de la venta por el pacto de su fichaje — de {n} quedarían {m} netos.', { origen: so.to, p: so.pct, n: mMoney(o.amount), m: mMoney(neto) })}</p>` : ''}
+          <div class="neg__form">
+            <label class="neg__fld"><span>${t('Tu contraoferta')} (${unitM()})</span>
+              <input class="neg__in" type="number" min="${useEuros() ? '0.1' : '5'}" step="${useEuros() ? '0.1' : '5'}" data-counter="${o.id}" value="${moneyOut(Math.max(o.amount + 5, Math.round(o.amount * 1.1 / 5) * 5))}"></label>
+          </div>
+          <div class="neg__actions">
+            <button class="btn" data-action="sale-counter" data-arg="${o.id}">${t('Contraofertar')}</button>
+            <button class="btn btn--go" data-action="sale-accept" data-arg="${o.id}">${t('Vender')}</button>
+            <button class="btn btn--ghost" data-action="sale-reject" data-arg="${o.id}">${t('Rechazar')}</button>
+          </div>
+        </div>`;
+      } else {
+        const finTxt = o.status === 'sold' ? t('Venta cerrada: {n} millones del {club}.', { n: mMoney(o.amount), club: o.clubName })
+          : o.status === 'clause' ? t('El {club} ejecutó la cláusula de rescisión por {n}.', { club: o.clubName, n: mMoney(o.amount) })
+          : o.status === 'rejected' ? t('Oferta rechazada.')
+          : o.status === 'refused' ? t('{name} dijo que no a esta salida.', { name: o.name })
+          : o.status === 'withdrawn' ? t('El {club} se retiró de la negociación.', { club: o.clubName })
+          : o.status === 'closed' ? t('La oferta se cerró al vender al jugador.')
+          : t('La oferta caducó sin respuesta.');
+        paneHtml = `<div class="neg__pane"><p class="note">${esc(finTxt)}</p></div>`;
+      }
+      /* La conversación de la oferta — los hechos se narran donde nacen
+         (league.js empuja cada entrada al o.log). */
+      const SALE_LOG_TXT = {
+        offer: p => t('El {club} ofrece {n} millones por {name}.', p),
+        counter_bid: p => t('Pides {n} millones.', p),
+        improve: p => t('El {club} sube a {n} millones: dice que es su última palabra.', p),
+        sold: p => t('{club} paga {n} millones: traspaso cerrado.', p),
+        sellon: p => t('El {origen} cobra {n} millones por el {p}% de reventa pactado.', p),
+        withdrawn: p => t('El {club} se retira de la negociación.', p),
+        refused: p => t('{name} no quiere marcharse.', p),
+        rejected: () => t('Rechazas la oferta.'),
+        expired: () => t('La oferta caducó sin respuesta.'),
+      };
+      const logHtml = (o.log || []).length
+        ? `<div class="neg__log"><div class="neg__pane-title">${t('La conversación')}</div>
+            <ul class="neg__log-list">${o.log.map(e => `<li>${esc((SALE_LOG_TXT[e.k] || (() => e.k))(e.params || {}))}</li>`).join('')}</ul></div>`
+        : '';
+      return {
+        tag: t('Salidas'), title: t('Negociación · {name}', { name: o.name }), cls: 'modal--neg',
+        html: `${cab}
+          ${o.status === 'open' ? `<p class="neg__deadline">${t(restan <= 1 ? 'El comprador se retira esta semana' : 'La oferta caduca en {n} semanas', { n: restan })}</p>` : ''}
+          ${paneHtml}${logHtml}`
       };
     },
 

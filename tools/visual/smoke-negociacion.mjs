@@ -1,11 +1,12 @@
 /* smoke-negociacion.mjs — e2e del MODAL DE NEGOCIACIÓN DE FICHAJES
-   (factory F-07, spec docs/factory/specs/negociacion.md).
+   (factory F-07+F-08, spec docs/factory/specs/negociacion.md).
 
    Verifica la negociación compartida end-to-end sobre el fixture
    canónico (Málaga CF, La Liga 2000/2001):
 
    1. API y estado: S.negotiations/duePayments/futureSellOn, exports
-      negotiationOpen/Offer/Clause/Contract/Walk/Hint/For, buyClauseOf.
+      negotiationOpen/Offer/Clause/Contract/Walk/Hint/For, buyClauseOf,
+      saleHint (F-08).
    2. ACEPTADA EN ≤3 RONDAS CON DESCUENTO: oferta baja → contraoferta →
       puja a la nueva petición cierra por debajo de la apertura;
       tramo jugador con ficha ≥ referencia cierra el fichaje (jugador en
@@ -19,8 +20,7 @@
       enfada (signRefused) y con director no.
    6. % FUTURA VENTA: con director la variable entra en la oferta y
       abarata la demanda (askEff < ask); al firmar queda registrada en
-      S.futureSellOn['f'+tid] — el cobro al revender es F-08. Sin
-      director la variable se ignora (sellOn queda 0).
+      S.futureSellOn['f'+tid]. Sin director la variable se ignora.
    7. PLAZOS EN LEDGER: firma a 3 plazos → cuota inmediata +
       2 dues programados; el plazo golpea el ledger en su semana.
    8. NIVEL TOP vs BASE (secretario): la apertura con top descuenta
@@ -30,10 +30,18 @@
    9. PENDING SIN DIRECTOR: la oferta queda enviada y el club responde
       en la siguiente jornada (negResolve en negotiationWeek).
    10. EXPIRACIÓN: la operación vence en expiresWeeks y deja veto.
-   11. UI: la fila del mercado dice Negociar y abre el modal con
+   11. REVENTA (F-08, ciclo completo): fichaje negociado con 15% de
+       futura venta → oferta entrante aceptada → el club origen cobra
+       su parte (ledger negativo propio, caja = cifra − %, noticia,
+       feed del financiero, entrada del log 'sellon') y la obligación
+       desaparece; control de venta sin % cobrando la cifra entera;
+       saleHint por banda (top estrecha, vacante a ciegas).
+   12. UI: la fila del mercado dice Negociar y abre el modal con
        cabecera, tramo de club, historial y plazo; la puja por la vía
-       UI produce contraoferta.
-   12. PERSISTENCIA: grabarFixture → cargarFixture conserva
+       UI produce contraoferta. La oferta de venta abre la otra orilla
+       de la mesa (sale:): cabecera, panel del comprador, contra,
+       acciones, plazo y conversación.
+   13. PERSISTENCIA: grabarFixture → cargarFixture conserva
        negotiations/duePayments/futureSellOn.
 
    Uso: node tools/visual/smoke-negociacion.mjs [url] [seed] */
@@ -72,7 +80,8 @@ const api = await page.evaluate(() => {
     dues: Array.isArray(s.duePayments),
     sellOns: s.futureSellOn && typeof s.futureSellOn === 'object',
     fns: ['negotiationOpen', 'negotiationOffer', 'negotiationClause', 'negotiationContract',
-      'negotiationWalk', 'negotiationHint', 'negotiationFor', 'negotiations', 'buyClauseOf']
+      'negotiationWalk', 'negotiationHint', 'negotiationFor', 'negotiations', 'buyClauseOf',
+      'saleHint']
       .every(k => typeof L[k] === 'function'),
     negCfg: !!(window.STAFFDEF && STAFFDEF.NEGOT),
     staff2: Object.keys(s.staff2 || {}),
@@ -480,7 +489,126 @@ check(pend.exp && pend.exp.status === 'expired' && pend.exp.veto >= 4,
   `la operación no expiró con veto (${JSON.stringify(pend.exp)})`);
 check(pend.exp && pend.exp.log.includes('expired'), 'la expiración no quedó narrada en el log');
 
-/* ---------- 11. UI ---------- */
+/* ---------- 11. Reventa: % futura venta cobrado al revender (F-08) ----------
+   El ciclo completo del pacto: se ficha con 15% de reventa por la mesa
+   negociadora y al venderlo el club origen cobra su parte — asiento
+   propio en el ledger, caja = cifra − %, noticia, feed del financiero,
+   entrada 'sellon' en el log de la oferta y la obligación consumida.
+   Control: la venta de un jugador sin % cobra la cifra entera. */
+console.log('=== REVENTA ===');
+const reventa = await page.evaluate(([src, seed]) => {
+  eval(src);
+  const L = PCF.league, s = L.state, D = PCF.DATA;
+  const out = {};
+  const REP = PCF.evolution && PCF.evolution.reputation;
+  const y0 = parseInt(D.season, 10) || 2000;
+  const rep = REP ? L.reputationInfo().rep : 99;
+  const t = (D.transfers || []).filter(x => x.scout !== 'inferior')
+    .filter(x => !(s.signed || []).includes(x.id))
+    .filter(x => !L.negotiationFor(x.id))
+    .filter(x => x.price * 1.5 <= s.budget && x.price * 1.5 <= s.money)
+    .filter(x => !REP || typeof x.repOrigen !== 'number' || REP.signRoll(x.id, y0) < REP.signPct(rep, x.repOrigen, x.med))
+    .sort((a, b) => a.price - b.price)[0];
+  if (!t) return { fail: 'sin entrada para reventa' };
+  const real = Math.random;
+  Math.random = mulberry32(seed);
+  try {
+    const n = L.negotiationOpen(t.id);
+    L.negotiationOffer(n.id, n.ask, { terms: 1, sellOn: 15 });
+    out.contrato = L.negotiationContract(n.id, Math.round(L.marketWage(t.med, t.age) * 1.3 * 10) / 10, 2);
+    const pid = 'f' + t.id;
+    const fich = s.squad.find(p => p.id === pid);
+    out.registro = (s.futureSellOn || {})[pid];
+    if (!fich) return { ...out, fail: 'el fichaje negociado no entró en plantilla' };
+    /* Oferta entrante fabricada sobre el recién fichado (clubStr null →
+       el jugador siempre dice sí; el tramo jugador está probado en las
+       secciones de venta). La oferta lleva su log narrado (F-08). */
+    const club = (D.teams || []).find(tm => tm && tm.id !== L.U);
+    const T = s.transfers; T.seq = (T.seq || 0) + 1;
+    const valor = L.saleValueOf(fich);
+    const o = { id: 'rv-' + T.seq, pid, name: fich.name, short: fich.short || fich.name,
+      pos: fich.pos, med: fich.med, age: fich.age, clubId: club.id, clubName: club.name,
+      clubStr: null, amount: Math.round(valor * 1.1 / 5) * 5, value: valor, listed: true,
+      week: (s.results || []).length, expires: (s.results || []).length + 5, status: 'open',
+      log: [] };
+    T.offers.push(o);
+    const m0 = s.money;
+    out.aceptada = L.transferAccept(o.id);
+    out.status = o.status;
+    out.cifra = o.amount;
+    out.pago = Math.round(o.amount * 15 / 100 * 10) / 10;
+    out.delta = Math.round((s.money - m0) * 10) / 10;
+    out.ledgerVenta = (s.ledger || []).some(l => String(l.key).indexOf('Traspaso de') === 0
+      && Math.abs(l.amount - o.amount) < 0.01);
+    out.ledgerReventa = (s.ledger || []).some(l => String(l.key).indexOf('Reventa de') === 0
+      && l.params && l.params.origen === t.club && l.params.p === 15
+      && Math.abs(l.amount + out.pago) < 0.01);
+    out.noticia = (s.news || []).some(nv => String(nv.key).indexOf('reventa pactado') >= 0
+      && nv.params && nv.params.name === fich.name);
+    out.feedFin = L.deskFeed('financiero').some(a => String(a.key).indexOf('reventa pactado') >= 0);
+    out.borrada = !(s.futureSellOn || {})[pid];
+    out.logSellon = (o.log || []).map(e => e.k);
+    /* control: venta sin % registrado cobra la cifra entera */
+    const p2 = s.squad.find(x => !x.loanFrom && !(s.futureSellOn || {})[x.id]);
+    if (p2) {
+      T.seq = (T.seq || 0) + 1;
+      const v2 = L.saleValueOf(p2);
+      const o2 = { id: 'rv-' + T.seq, pid: p2.id, name: p2.name, short: p2.short || p2.name,
+        pos: p2.pos, med: p2.med, age: p2.age, clubId: club.id, clubName: club.name,
+        clubStr: null, amount: Math.round(v2 * 1.05 / 5) * 5, value: v2, listed: true,
+        week: (s.results || []).length, expires: (s.results || []).length + 5, status: 'open', log: [] };
+      T.offers.push(o2);
+      const m1 = s.money;
+      L.transferAccept(o2.id);
+      out.control = { delta: Math.round((s.money - m1) * 10) / 10, esperado: o2.amount,
+        reventaExtra: (s.ledger || []).some(l => String(l.key).indexOf('Reventa de') === 0
+          && l.params && l.params.name === p2.name) };
+    }
+    /* saleHint por banda del secretario (lectura del techo del
+       comprador): el top estrecha la horquilla, la vacante no lee. */
+    const p3 = s.squad.find(x => !x.loanFrom);
+    if (p3) {
+      const o3 = { status: 'open', value: L.saleValueOf(p3), cap: 1.2 };
+      const sec = s.staff2.secretario;
+      const con = lvl => {
+        s.staff2.secretario = lvl === null ? undefined
+          : { ...(sec || { role: 'secretario', name: 'X', salary: 1 }), level: lvl };
+        return L.saleHint(o3);
+      };
+      out.hint = { top: con(10), low: con(3), vac: con(null) };
+      s.staff2.secretario = sec;
+    }
+  } finally { Math.random = real; }
+  return out;
+}, [PRNG_SRC, SEED + 97]);
+console.log(JSON.stringify(reventa, null, 1));
+check(!reventa.fail, reventa.fail || 'sin entrada para reventa');
+check(reventa.contrato === true, `el fichaje del ciclo no cerró (${reventa.contrato})`);
+check(reventa.registro && reventa.registro.pct === 15, 'sin registro del 15% antes de vender');
+check(reventa.aceptada === true && reventa.status === 'sold', `la reventa no cerró (${reventa.aceptada}/${reventa.status})`);
+check(reventa.ledgerVenta, 'sin asiento del traspaso de reventa');
+check(reventa.ledgerReventa, `sin asiento del 15% para el club origen (${JSON.stringify(reventa)})`);
+check(Math.abs(reventa.delta - (reventa.cifra - reventa.pago)) < 0.01,
+  `la caja no quedó en cifra − % (${reventa.delta} vs ${reventa.cifra - reventa.pago})`);
+check(reventa.noticia, 'la mordida de reventa no dejó noticia');
+check(reventa.feedFin, 'la mordida de reventa no avisó al financiero');
+check(reventa.borrada, 'la obligación de reventa no se consumió al cobrar');
+check((reventa.logSellon || []).includes('sellon') && (reventa.logSellon || []).includes('sold'),
+  `el log de la oferta no narró la venta y la reventa (${JSON.stringify(reventa.logSellon)})`);
+if (reventa.control) {
+  check(Math.abs(reventa.control.delta - reventa.control.esperado) < 0.01,
+    `la venta sin % no cobró la cifra entera (${reventa.control.delta} vs ${reventa.control.esperado})`);
+  check(!reventa.control.reventaExtra, 'la venta sin % generó asiento de reventa');
+}
+if (reventa.hint) {
+  check(reventa.hint.top && reventa.hint.low, 'saleHint sin lectura con secretario');
+  check(reventa.hint.vac === null, 'saleHint leyó el techo sin secretario (debería ser a ciegas)');
+  if (reventa.hint.top && reventa.hint.low) {
+    check(reventa.hint.top.hi - reventa.hint.top.lo < reventa.hint.low.hi - reventa.hint.low.lo,
+      `la horquilla top del comprador no es más estrecha (${JSON.stringify(reventa.hint)})`);
+  }
+}
+/* ---------- 12. UI ---------- */
 console.log('=== UI ===');
 await page.click('[data-open="fichar"]');
 await page.waitForTimeout(600);
@@ -535,6 +663,72 @@ if (uiRow.tid) {
       `la puja por UI no obtuvo respuesta del club (${JSON.stringify(trasPuja)})`);
     check(trasPuja.logUI >= 3, 'el historial del modal no creció tras la puja');
   }
+}
+
+/* La otra orilla de la mesa (F-08): una oferta entrante se negocia en
+   el mismo modal — botón Negociar en la fila de Salidas, panel del
+   comprador con la cifra viva y la lectura del secretario, contra en la
+   unidad visible, acciones, plazo y la conversación narrada. El jugador
+   lleva un % de reventa inyectado para que el aviso honesto pinte. */
+await page.evaluate(() => {
+  const L = PCF.league, s = L.state, T = s.transfers;
+  const p = s.squad.find(x => !x.loanFrom && !T.offers.some(o => o.status === 'open' && o.pid === x.id));
+  const club = (PCF.DATA.teams || []).find(tm => tm && tm.id !== L.U);
+  const valor = L.saleValueOf(p);
+  T.seq = (T.seq || 0) + 1;
+  const o = { id: 'ui-sale-' + T.seq, pid: p.id, name: p.name, short: p.short || p.name,
+    pos: p.pos, med: p.med, age: p.age, clubId: club.id, clubName: club.name,
+    clubStr: null, amount: Math.round(valor * 0.9 / 5) * 5, value: valor, listed: true,
+    acc: 1.0, cap: 1.2,
+    week: (s.results || []).length, expires: (s.results || []).length + 5, status: 'open',
+    log: [{ k: 'offer', params: { club: club.name, name: p.name, n: 999 } }] };
+  T.offers.push(o);
+  (s.futureSellOn || (s.futureSellOn = {}))[p.id] = { pct: 10, to: 'Club Origen de Prueba' };
+});
+/* volver a Fichar: el modal vivo es la negociación de la puja anterior */
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+await page.click('[data-open="fichar"]');
+await page.waitForTimeout(600);
+await page.click('.opt-tab[data-arg="salidas"]');
+await page.waitForTimeout(500);
+const btnVenta = page.locator('#modal-body [data-open="negociar"][data-arg^="sale:ui-sale-"]');
+check(await btnVenta.count() === 1, 'sin botón Negociar en la fila de la oferta inyectada');
+if (await btnVenta.count()) {
+  const oid = await btnVenta.getAttribute('data-arg');
+  await btnVenta.click();
+  await page.waitForTimeout(600);
+  const uiVenta = await page.evaluate(() => ({
+    head: document.querySelectorAll('#modal-body .neg__head').length,
+    pane: document.querySelectorAll('#modal-body .neg__pane').length,
+    deadline: document.querySelectorAll('#modal-body .neg__deadline').length,
+    counterIn: document.querySelectorAll('#modal-body input[data-counter]').length,
+    counterBtn: document.querySelectorAll('#modal-body [data-action="sale-counter"]').length,
+    acceptBtn: document.querySelectorAll('#modal-body [data-action="sale-accept"]').length,
+    rejectBtn: document.querySelectorAll('#modal-body [data-action="sale-reject"]').length,
+    avisoSellOn: [...document.querySelectorAll('#modal-body .note')].some(x => /reventa|pacto/.test(x.textContent)),
+    logUI: document.querySelectorAll('#modal-body .neg__log-list li').length,
+  }));
+  console.log('  modal venta:', JSON.stringify(uiVenta));
+  check(uiVenta.head === 1 && uiVenta.pane >= 1, 'el modal vendedor no pintó cabecera ni panel');
+  check(uiVenta.deadline === 1, 'sin plazo en el modal vendedor');
+  check(uiVenta.counterIn === 1 && uiVenta.counterBtn === 1 && uiVenta.acceptBtn === 1 && uiVenta.rejectBtn === 1,
+    'faltan controles en la mesa vendedora');
+  check(uiVenta.avisoSellOn, 'sin aviso del % de reventa pendiente en la mesa vendedora');
+  check(uiVenta.logUI >= 1, 'sin conversación narrada en la mesa vendedora');
+  /* Venta por la mesa: el botón Vender del modal ejecuta la oferta y
+     repinta el estado final con la conversación cerrada. */
+  await page.click('#modal-body [data-action="sale-accept"]');
+  await page.waitForTimeout(500);
+  const trasVenta = await page.evaluate(a => {
+    const o = PCF.league.state.transfers.offers.find(x => 'sale:' + x.id === a);
+    return o ? { status: o.status, log: (o.log || []).map(e => e.k), uiNote: document.querySelectorAll('#modal-body .neg__pane .note').length } : null;
+  }, oid);
+  console.log('  tras vender:', JSON.stringify(trasVenta));
+  check(trasVenta && trasVenta.status === 'sold', `la venta por la mesa no cerró (${trasVenta && trasVenta.status})`);
+  check(trasVenta && trasVenta.log.includes('sold') && trasVenta.log.includes('sellon'),
+    'la venta por la mesa no narró sold ni el cobro del % (sellon)');
+  check(trasVenta && trasVenta.uiNote >= 1, 'el modal no repintó el estado final');
 }
 await page.keyboard.press('Escape');
 await page.waitForTimeout(300);

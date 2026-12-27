@@ -1302,19 +1302,9 @@ html.show-bg .backdrop {
 .item__sub { font-size: 13px; color: var(--text-dim); }
 .item__media { font: 700 12px var(--font-tech); color: #6ee7b7; margin-left: 6px; }
 .item__price { font: 800 14px var(--font-tech); color: #fcd34d; white-space: nowrap; }
-/* Contraoferta de venta (F-06): input de cifra + botón dentro de la
-   fila de la oferta. */
-.sale-neg { display: flex; align-items: center; gap: 6px; }
-.sale-neg__in {
-  width: 84px; padding: 6px 8px; border-radius: 8px;
-  border: 1px solid rgba(var(--th6-rgb) / .5);
-  background: rgba(var(--th3-rgb) / .6);
-  color: rgb(var(--tb16-rgb));
-  font: 700 14px var(--font-tech);
-}
-/* Modal de negociación de fichaje (F-07): cabecera del jugador, los dos
-   tramos como paneles, el formulario en rejilla y el historial de la
-   conversación con su dimensión propia. */
+/* Modal de negociación de fichaje y de venta (F-07/F-08): cabecera del
+   jugador, los dos tramos como paneles, el formulario en rejilla y el
+   historial de la conversación con su dimensión propia. */
 .neg__head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
 .neg__who { display: flex; flex-direction: column; }
 .neg__who b { font-size: 20px; }

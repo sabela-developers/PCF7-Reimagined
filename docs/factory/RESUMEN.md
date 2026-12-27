@@ -1,5 +1,48 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-27 — F-08 reventa cobrada + mesa compartida de ventas (sesión 9)
+
+**Hecho**: el % de futura venta pactado en F-07 ahora se cobra de verdad
+y la mesa de negociación sienta también al vendedor (spec
+`negociacion.md` §4 + el «modal de negociación» que quedó pendiente en
+`mercado-ventas.md` §Flujo). Al vender a un jugador con registro en
+`S.futureSellOn[pid]`, el club origen cobra su parte en el mismo
+movimiento: asiento propio en el ledger («Reventa de {name}: {p}% para
+el {origen}» — la mordida se ve en Caja como salida), noticia, aviso del
+financiero con acceso a caja y la obligación borrada (se paga una vez).
+Las ofertas de venta nacen ahora con su voluntad sembrada (`acc`/`cap`
+ya no se fijan en la primera contra) y con `o.log` conversacional —
+cada hecho (offer/counter_bid/improve/sold/sellon/withdrawn/refused/
+rejected/expired) se empuja donde nace. El modal compartido de F-07
+gana la orilla vendedora: el botón Negociar de la fila de Salidas (que
+sustituye al input inline de F-06) abre `SECTIONS.negociarVenta` por el
+prefijo `sale:` — oferta viva del comprador, lectura de su techo por el
+secretario (`saleHint`, misma banda `ceilHint` que negotiationHint;
+vacante = a ciegas honesto), aviso del % de reventa pendiente con el
+neto calculado, tu contra en la unidad visible, Contraofertar/Vender/
+Rechazar, plazo y «La conversación» narrada.
+
+**Verificado**: intento 2/3. `smoke-negociacion.mjs` verde con la
+sección REVENTA nueva — ciclo completo: fichaje negociado al 15% →
+oferta entrante aceptada → el Newcastle cobra 162.8 de 1.085 (caja =
+cifra − % exacta, ledger propio, feed financiero, log `sellon`,
+obligación consumida) y el control sin % cobra la cifra entera;
+`saleHint` por banda (top 365-380 vs bajo 310-395, vacante null). UI:
+modal vendedor pinta cabecera/panel/avisos/log y el Vender por la vía
+UI cierra con la conversación narrada. `smoke-ventas.mjs` verde tras
+adaptar su sección UI al modal (la contra ya no vive en la fila).
+`npm test` 170/170. El intento 1 cayó por detalle del harness: el botón
+Negociar se desmonta al abrir el modal — hay que leer su `data-arg`
+antes del clic.
+
+**Capturas**: `capturas/f08-negociar-venta-{1920,1440}.png` — mesa
+vendedora sobre Pedro Contreras: oferta del Racing tras la mejora,
+lectura del secretario, aviso del 15% con neto y la conversación.
+
+**Espera aprobación del usuario** (capturas adjuntas). **Siguiente:
+F-09** — créditos e inversiones en Caja (spec `finanzas.md`), primer
+ladrillo de la línea de finanzas; harness nuevo `smoke-finanzas.mjs`.
+
 ## 2026-12-27 — F-07 modal de negociación de fichajes (sesión 8)
 
 **Hecho**: fichar deja de ser un botón de cobro fijo y pasa a ser una

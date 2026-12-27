@@ -11,9 +11,10 @@
          'ventas' = 3 transferibles marcados + jornada con pct=100 para
          que lleguen ofertas, y Fichar abierto en la pestaña Salidas
          (la captura de F-05: mercado saliente con ofertas vivas).
-         'contra' = mismo prep que 'ventas' pero rellena el input de
-         contraoferta de la primera oferta abierta (la captura de F-06:
-         Salidas con la contraoferta a medio escribir).
+         'contra' = mismo prep que 'ventas' pero abre la mesa vendedora
+         (F-08) sobre la primera oferta: una contra respondida con la
+         mejora narrada y el aviso del % de reventa pendiente (la
+         captura de F-08: modal compartido de ventas).
          'negociar' = modal de negociación abierto sobre una entrada del
          mercado con una contraoferta ya en el historial de rondas (la
          captura de F-07: cabecera + tramo de club + conversación). */
@@ -93,21 +94,25 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.click('.opt-tab[data-arg="salidas"]');
     await page.waitForTimeout(500);
     if (prep === 'contra') {
-      /* la primera oferta abierta con su contraoferta a medio teclear:
-         el input propone por encima de la cifra recibida */
-      const inp = page.locator('input[data-counter]').first();
-      if (await inp.count()) {
-        const oid = await inp.getAttribute('data-counter');
-        const pedida = await page.evaluate(id => {
-          const o = PCF.league.state.transfers.offers.find(x => x.id === id);
-          const eu = PCF.mgr && PCF.mgr.get('euros');
-          const k = PCF.moneyEraK ? PCF.moneyEraK() : 1;
-          const v = Math.round(o.amount * 1.15 / 5) * 5;
-          return eu ? Math.round(v * k / 166.386 * 10) / 10 : Math.round(v * k);
-        }, oid);
-        if (pedida) await inp.fill(String(pedida));
+      /* la primera oferta abierta con una contra ya respondida: la
+         mejora queda narrada en el log de la mesa vendedora y un % de
+         reventa inyectado pinta el aviso honesto de la obligación */
+      const oid = await page.evaluate(() => {
+        const L = PCF.league, s = L.state;
+        const o = (s.transfers.offers || []).find(x => x.status === 'open');
+        if (!o) return null;
+        o.acc = 1.0; o.cap = 1.25;
+        const pedida = Math.max(o.amount + 5, Math.round(o.value * 1.1 / 5) * 5);
+        if (pedida <= o.value * o.cap) L.transferCounter(o.id, pedida);
+        const origen = ((PCF.DATA || {}).teams || []).find(tm => tm && tm.id !== L.U && tm.name !== o.clubName);
+        (s.futureSellOn || (s.futureSellOn = {}))[o.pid] = { pct: 15, to: origen ? origen.name : 'su antiguo club' };
+        return o.id;
+      });
+      if (oid) {
+        await page.click(`#modal-body [data-open="negociar"][data-arg="sale:${oid}"]`);
+        await page.waitForSelector('#modal-body .neg__pane', { timeout: 8000 });
+        await page.waitForTimeout(400);
       }
-      await page.waitForTimeout(250);
     }
   }
 

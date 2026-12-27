@@ -36,8 +36,9 @@
        exacto en ledger, jugador fuera de plantilla y lista, índice
        del comprador, noticia + feed urgente, sin veto) y la regla 6:
        con el mercado cerrado no nacen ofertas pero el clausulazo sí.
-       UI: input+Contraofertar, chips Retirada/Cláusula ejecutada,
-       contra real por la vía UI, chip Cláusula en la ficha.
+       UI (F-08): botón Negociar en la fila abre la mesa compartida,
+       chips Retirada/Cláusula ejecutada, contra real por la vía del
+       modal, chip Cláusula en la ficha.
 
    Uso: node tools/visual/smoke-ventas.mjs [url] [seed] */
 
@@ -598,8 +599,7 @@ const uiSal = await page.evaluate(() => ({
   cards: document.querySelectorAll('#modal-body .card').length,
   saleRows: document.querySelectorAll('#modal-body [data-sale]').length,
   listedRows: document.querySelectorAll('#modal-body [data-action="transfer-unlist"]').length,
-  counterInputs: document.querySelectorAll('#modal-body input[data-counter]').length,
-  counterBtns: document.querySelectorAll('#modal-body [data-action="sale-counter"]').length,
+  negBtns: document.querySelectorAll('#modal-body [data-open="negociar"][data-arg^="sale:"]').length,
   chipsEstado: [...document.querySelectorAll('#modal-body .status')].map(x => x.textContent.trim()),
 }));
 console.log('  salidas UI:', JSON.stringify(uiSal));
@@ -607,23 +607,30 @@ check(uiSal.tabOn, 'la pestaña Salidas no quedó activa');
 check(uiSal.saleRows >= 1, 'sin filas data-sale en Salidas');
 check(uiSal.cards >= 3, 'sin tarjetas de resumen en Salidas');
 check(uiSal.listedRows >= 1, 'la lista de transferibles no muestra filas accionables');
-check(uiSal.counterInputs >= 1 && uiSal.counterBtns >= 1, 'sin input ni botón de contraoferta en las ofertas abiertas');
+check(uiSal.negBtns >= 1, 'sin botón Negociar en las ofertas abiertas (mesa compartida F-08)');
 check(uiSal.chipsEstado.some(x => /Retirada|Cláusula ejecutada/.test(x)), 'sin chip de Retirada/Cláusula ejecutada en el historial');
 
-/* Contraoferta real por la vía UI: se escribe la cifra en el input y
-   se pulsa Contraofertar — con acc=1 el club acepta ~valor. */
-const inpSel = `input[data-counter="${contraUi.oid}"]`;
-check(await page.locator(inpSel).count() === 1, 'la oferta inyectada no pintó su input de contra');
-if (await page.locator(inpSel).count()) {
-  await page.fill(inpSel, String(contraUi.ask));
-  await page.click(`[data-action="sale-counter"][data-arg="${contraUi.oid}"]`);
+/* Contraoferta real por la mesa compartida (F-08): el botón Negociar de
+   la fila abre el modal vendedor, se escribe la cifra en el input y se
+   pulsa Contraofertar — con acc=1 el club acepta ~valor. */
+const negSel = `#modal-body [data-open="negociar"][data-arg="sale:${contraUi.oid}"]`;
+check(await page.locator(negSel).count() === 1, 'la oferta inyectada no pintó su botón Negociar');
+if (await page.locator(negSel).count()) {
+  await page.click(negSel);
   await page.waitForTimeout(500);
-  const trasContra = await page.evaluate(([oid, pid]) => ({
-    st: (PCF.league.state.transfers.offers.find(x => x.id === oid) || {}).status,
-    fuera: !PCF.league.state.squad.some(x => x.id === pid),
-  }), [contraUi.oid, contraUi.pid]);
-  console.log('  contra UI:', JSON.stringify(trasContra));
-  check(trasContra.st === 'sold' && trasContra.fuera, `la contra por UI no cerró (${trasContra.st})`);
+  const inpSel = `#modal-body input[data-counter="${contraUi.oid}"]`;
+  check(await page.locator(inpSel).count() === 1, 'sin input de contra en el modal vendedor');
+  if (await page.locator(inpSel).count()) {
+    await page.fill(inpSel, String(contraUi.ask));
+    await page.click(`#modal-body [data-action="sale-counter"][data-arg="${contraUi.oid}"]`);
+    await page.waitForTimeout(500);
+    const trasContra = await page.evaluate(([oid, pid]) => ({
+      st: (PCF.league.state.transfers.offers.find(x => x.id === oid) || {}).status,
+      fuera: !PCF.league.state.squad.some(x => x.id === pid),
+    }), [contraUi.oid, contraUi.pid]);
+    console.log('  contra UI:', JSON.stringify(trasContra));
+    check(trasContra.st === 'sold' && trasContra.fuera, `la contra por la mesa no cerró (${trasContra.st})`);
+  }
 }
 
 /* Plantilla: chip Transferible */
