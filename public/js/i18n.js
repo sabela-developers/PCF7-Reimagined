@@ -3621,6 +3621,7 @@ PCF.i18n = (() => {
     "Modo por defecto": ["Modalità predefinita", "Mode par défaut", "Standardmodus", "Tryb domyślny", "Режим по умолчанию", "デフォルトモード", "默认模式"],
     "Partido interactivo": ["Partita interattiva", "Match interactif", "Interaktives Spiel", "Mecz interaktywny", "Интерактивный матч", "インタラクティブ試合", "互动比赛"],
     "en camino": ["in arrivo", "en route", "unterwegs", "w drodze", "в пути", "近日登場", "即将推出"],
+    "jugable": ["giocabile", "jouable", "spielbar", "grywalny", "играбельный", "プレイ可能", "可玩"],
     "El resultado se decide al instante": ["Il risultato si decide all'istante", "Le résultat se décide à l'instant", "Das Ergebnis fällt sofort", "Wynik zapada natychmiast", "Результат решается мгновенно", "結果は即時に決まる", "结果即刻产生"],
     "El partido narrado minuto a minuto": ["La partita narrata minuto per minuto", "Le match raconté minute par minute", "Das Spiel Minute für Minute erzählt", "Mecz relacjonowany minuta po minucie", "Матч минута за минутой", "試合を1分ずつ実況", "逐分钟播报比赛"],
     "El partido sobre el campo 2D": ["La partita sul campo 2D", "Le match sur le terrain 2D", "Das Spiel auf dem 2D-Feld", "Mecz na boisku 2D", "Матч на 2D-поле", "2Dピッチ上の試合", "2D球场上的比赛"],

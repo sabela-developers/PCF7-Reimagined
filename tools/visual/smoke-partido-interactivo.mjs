@@ -17,10 +17,15 @@
       pisar el enlace, Esc cancela y Restaurar defectos repone la tabla.
    5. PERSISTENCIA: save + load conserva modo/velocidad/comentarios/teclas
       (está en el save, migración cero).
-   6. PREVIA: el modo por defecto marca el botón primario btn--go; el
-      interactivo sale bloqueado con chip (PI-2 no ha aterrizado) y con
-      el anillo de defecto si lo eligió el míster.
+   6. PREVIA: el modo por defecto marca el botón primario btn--go y el
+      interactivo ya es un modo vivo (F-40 lo desbloqueó).
    7. TECLA VIVA: la pausa redefinible funciona ya en el partido visual.
+   8. JUGABLE (F-40, PI-2): el interactivo monta el visor con la capa
+      arcade — anillo en el jugador controlado, posesión inicial del
+      usuario, movimiento con flechas, pase con cambio de jugador, tiro
+      con potencia que produce un GOL REAL inyectado al motor (marcador
+      + LIVE.hg/ag), pausa por tecla y pitido final que compromete el
+      partido (lastMatch con el gol jugado dentro).
 
    Uso: node tools/visual/smoke-partido-interactivo.mjs [url] [seed] */
 
@@ -178,14 +183,14 @@ await page.evaluate(() => {
 await page.waitForTimeout(700);
 const previa = await page.evaluate(() => ({
   cfg: !!document.querySelector('#match-actions [data-open="partidocfg"]'),
-  lock: !!document.querySelector('#match-actions .btn--lock[disabled]'),
+  inter: !!document.querySelector('#match-actions [data-action="interactive"]:not([disabled])'),
   go: document.querySelector('#match-actions .btn--go')?.dataset.action || null,
 }));
 check(previa.cfg, 'la previa no tiene el botón «Configurar partido»');
-check(previa.lock, 'la previa no muestra el modo interactivo bloqueado');
+check(previa.inter, 'la previa no muestra el modo interactivo jugable');
 check(previa.go === 'viz', `el modo por defecto no marca el primario: ${previa.go}`);
 
-/* el interactivo por defecto lleva el anillo de defecto bloqueado */
+/* el interactivo como modo por defecto lleva el primario btn--go */
 await page.evaluate(() => PCF.league.matchCfgSet({ mode: 'interactive' }));
 await page.evaluate(() => {
   const b = document.createElement('button');
@@ -193,8 +198,8 @@ await page.evaluate(() => {
   document.body.appendChild(b); b.click(); b.remove();
 });
 await page.waitForTimeout(400);
-check(await page.locator('#match-actions .btn--lock.is-def').count() === 1,
-  'el interactivo elegido no lleva el anillo de defecto en la previa');
+check(await page.locator('#match-actions [data-action="interactive"].btn--go').count() === 1,
+  'el interactivo elegido no lleva el primario en la previa');
 await page.evaluate(() => PCF.league.matchCfgSet({ mode: 'viz' }));
 
 /* previa → configuración → volver devuelve al modal del partido */
@@ -224,6 +229,154 @@ console.log('  viz: pausa por tecla P alterna pausado', paused1, '→', paused2)
 await page.keyboard.press('Escape');
 await page.waitForTimeout(800);
 check(await page.evaluate(() => !PCF.league.liveMatch()), 'el partido abierto no cerró al salir de la previa');
+
+/* ---------- 9. El modo interactivo se JUEGA (F-40) ---------- */
+await page.evaluate(() => PCF.league.matchCfgSet({ speed: 1 }));
+await sembrar(page, SEED);
+await page.evaluate(() => {
+  const b = document.createElement('button');
+  b.dataset.open = 'partido';
+  document.body.appendChild(b); b.click(); b.remove();
+});
+await page.waitForTimeout(700);
+await page.click('#match-actions [data-action="interactive"]');
+await page.waitForTimeout(1400);
+check(await page.locator('.mviz').count() === 1, 'el interactivo no montó el visor');
+check(await page.locator('.mviz__ctlring').count() === 1, 'no hay anillo en el jugador controlado');
+check(await page.locator('.mviz__keys').count() === 1, 'falta la pista de teclas del interactivo');
+
+const a0 = await page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state());
+check(a0 && a0.tickMs > 1000, `el reloj interactivo corre a velocidad de visor: ${a0 && a0.tickMs}`);
+check(a0.arcade && a0.arcade.poss === 'u' && a0.arcade.ctl != null,
+  `sin posesión/control inicial del usuario: ${JSON.stringify(a0.arcade)}`);
+
+/* mover: la flecha desplaza al controlado hacia el ataque */
+const x0 = a0.arcade.ctlXY[0];
+await page.keyboard.down('ArrowRight');
+await page.waitForTimeout(900);
+await page.keyboard.up('ArrowRight');
+const a1 = await page.evaluate(() => PCF.matchviz.active().state().arcade);
+check(a1.ctlXY[0] > x0 + 4, `el jugador controlado no avanzó con la flecha: ${x0}→${a1.ctlXY[0]}`);
+
+/* Helper: si el rival robó o el balón quedó suelto, dirige al
+   controlado sobre el balón/portador hasta recuperar (robo por
+   contacto) — el juego defensivo existe y el harness lo juega. */
+const arcState = () => page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state().arcade);
+const recover = async () => {
+  for (let i = 0; i < 22; i++) {
+    const a = await arcState();
+    if (!a) return a;
+    if (a.poss === 'u') return a;
+    if (a.poss === 'dead') { await page.waitForTimeout(500); continue; }   // celebración de gol
+    const dx = a.ball[0] - a.ctlXY[0], dy = a.ball[1] - a.ctlXY[1];
+    const kx = dx > 2 ? 'ArrowRight' : dx < -2 ? 'ArrowLeft' : null;
+    const ky = dy > 2 ? 'ArrowDown' : dy < -2 ? 'ArrowUp' : null;
+    if (kx) await page.keyboard.down(kx);
+    if (ky) await page.keyboard.down(ky);
+    await page.waitForTimeout(320);
+    if (kx) await page.keyboard.up(kx);
+    if (ky) await page.keyboard.up(ky);
+  }
+  return arcState();
+};
+await recover();
+
+/* pase: con la flecha arriba marcada, 'z' envía el balón a un compañero
+   de esa dirección — el anillo salta al receptor que lo recoge. */
+const p0 = await recover();
+const ctlBefore = p0.ctl;
+await page.keyboard.down('ArrowUp');
+await page.keyboard.press('z');
+await page.keyboard.up('ArrowUp');
+let a2 = null;
+for (let i = 0; i < 15; i++) {                       // el envío puede tardar ~1.5s
+  await page.waitForTimeout(120);
+  a2 = await arcState();
+  if (a2 && a2.poss === 'u' && a2.ctl !== ctlBefore) break;
+  if (a2 && a2.poss === 'r') break;                  // pase cortado
+}
+console.log('  arcade pase:', JSON.stringify(a2));
+check(a2 && a2.trace && a2.trace.some(t => t.s === 'pase'),
+  `la tecla de pase no lanzó el envío: ${JSON.stringify(a2 && a2.trace)}`);
+check(a2 && a2.poss === 'u' && a2.ctl !== ctlBefore,
+  `el pase no llegó a un compañero con el anillo: ${JSON.stringify(a2)}`);
+
+/* ataque: conduce con sprint a campo rival y dispara cargado al palo —
+   el gol NACE en el campo y entra al motor abierto. Reintenta la
+   jugada: el portero también puede ganar (es juego, no guion). */
+const goalsFor = () => page.evaluate(() => {
+  const lm = PCF.league.liveMatch();
+  const a = PCF.matchviz.active() && PCF.matchviz.active().state().arcade;
+  return a && lm ? lm[a.side === 'h' ? 'hg' : 'ag'] : null;
+});
+let gBefore = await goalsFor(), scored = false;
+const fwd = (await arcState()).side === 'h' ? 'ArrowRight' : 'ArrowLeft';
+for (let t = 0; t < 3 && !scored; t++) {
+  await recover();
+  /* conduce hasta media distancia del arco */
+  await page.keyboard.down('c'); await page.keyboard.down(fwd);
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(300);
+    const a = await arcState();
+    if (!a || a.poss !== 'u') break;
+    const gl = a.side === 'h' ? 99 - a.ball[0] : a.ball[0];
+    if (gl < 26) break;
+  }
+  await page.keyboard.up('c'); await page.keyboard.up(fwd);
+  const a3 = await recover();
+  console.log('  arcade pre-tiro:', JSON.stringify(a3));
+  if (!a3 || a3.poss !== 'u') continue;
+  await page.keyboard.down('ArrowUp');               // busca el palo alto
+  await page.keyboard.down('x');
+  await page.waitForTimeout(650);
+  await page.keyboard.up('x');
+  await page.keyboard.up('ArrowUp');
+  for (let i = 0; i < 14 && !scored; i++) {
+    await page.waitForTimeout(150);
+    const a = await arcState();
+    const g = await goalsFor();
+    scored = (g != null && gBefore != null && g > gBefore) ||
+             !!(a && a.trace && a.trace.some(t2 => t2.s === 'gol'));
+  }
+  gBefore = await goalsFor();
+}
+const after = await page.evaluate(() => ({
+  score: document.querySelector('#m-score') && document.querySelector('#m-score').textContent.trim(),
+  lm: PCF.league.liveMatch() ? { hg: PCF.league.liveMatch().hg, ag: PCF.league.liveMatch().ag } : null,
+  arc: PCF.matchviz.active() && PCF.matchviz.active().state().arcade,
+}));
+console.log('  arcade post-tiro:', JSON.stringify(after));
+check(scored, `tres intentos de tiro sin gol: ${JSON.stringify(after)}`);
+check(after.lm && (after.lm.hg + after.lm.ag) >= 1,
+  `el gol jugado no entró al motor abierto: ${JSON.stringify(after)}`);
+check(after.score !== '0 - 0', `el marcador no se movió tras el gol jugado: ${after.score}`);
+
+/* la pausa por tecla también manda en el interactivo */
+await page.keyboard.press('p');
+await page.waitForTimeout(350);
+check(await page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state().paused) === true,
+  'la tecla de pausa no pausó el interactivo');
+await page.keyboard.press('p');
+await page.waitForTimeout(350);
+check(await page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state().paused) === false,
+  'la tecla de pausa no reanudó el interactivo');
+
+/* pitido final: el partido compromete y el gol jugado queda en la crónica */
+await page.evaluate(() => {
+  const c = PCF.matchviz.active();
+  if (c) { c.setSpeed(4); for (let i = 0; i < 90 && !c.state().finished; i++) c.jumpNext(); }
+});
+await page.waitForTimeout(900);
+const end = await page.evaluate(() => ({
+  live: !!PCF.league.liveMatch(),
+  m: PCF.league.state.lastMatch
+    ? { hg: PCF.league.state.lastMatch.hg, ag: PCF.league.state.lastMatch.ag, comp: PCF.league.state.lastMatch.comp,
+        userGoal: PCF.league.state.lastMatch.events.some(e => e.type === 'goal' && e.user) }
+    : null,
+}));
+check(end.m && !end.live, `el interactivo no comprometió el partido: ${JSON.stringify(end)}`);
+check(end.m && end.m.userGoal, `el gol jugado no quedó en la crónica oficial: ${JSON.stringify(end.m)}`);
+console.log('  final:', JSON.stringify(end.m));
 
 console.log('\n=== RESUMEN ===');
 console.log('errores consola:', errors.length);

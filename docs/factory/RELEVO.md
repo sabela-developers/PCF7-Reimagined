@@ -1,8 +1,45 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 49 — F-39 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 50 — F-40 POR APROBAR).
 
 ## Estado
+
+**F-40 POR APROBAR** — partido interactivo PI-2: el modo jugable con
+teclado sobre el visor 2D, a la primera (intento 1/3). Capturas para
+tu OK en `docs/factory/capturas/f40-interactivo-{1920,1440}.png` — y
+mejor aún: SEGUIR → previa → «Partido interactivo» para catarlo.
+
+**Qué cambió**:
+
+- **`league.js`**: `playOpen({arcade:true})` marca `LIVE.arcade`; el
+  sorteo solo dibuja goles del RIVAL (`matchEvents` suprime los del
+  usuario con `seg.live.arcade`). `liveArcadeGoal(pid, min)` inyecta
+  el gol jugado al buffer sin flag `live` — cuenta en marcador,
+  crónica, Pichichi y clasificación, inmune al resorteo de la pausa.
+- **`matchviz.js`**: `opts.tickMs` (reloj jugable ~2.2s/min) y
+  `opts.arcade` {keys, onUserGoal}: posesión real u/r/suelto, anillo
+  oro en el controlado, flechas mueven, C sprint, Z pase direccional
+  (gracia 0.8s del pasador), X tiro cargado con barra de potencia y
+  puntería arriba/abajo, Espacio cambia de hombre, dos rivales
+  presionan y roban por contacto, el portador rival conduce/pasa/
+  dispara, porteros en su línea con parada de rechace, saque de centro
+  tras gol, `state().arcade` con traza para el harness.
+- **`app.js`/`styles.css`**: `data-action="interactive"` desbloqueado
+  en la previa (btn--go si es el modo por defecto), pista de teclas
+  `.mviz__keys`, chip «en camino» fuera; i18n clave `jugable` ×7.
+- **Fixes de la pasada**: portero dentro de la red (offset de línea
+  invertido), repick del propio pase (gracia `passFrom`), balón muerto
+  tras cruzar con tiro rival (blocaje cosmético), gracia de robo 1.0s
+  tras ganar.
+- **`tools/visual/`**: `smoke-partido-interactivo` juega la jugada
+  completa (pase→anillo, robo, parada, gol `user:true`, commit);
+  `captura-factory` prep `'interactivo'`.
+
+**Siguiente**: F-41 — PI-3: pulido de IA rival y física de balón,
+integración fina en carrera (los goles ya alimentan la temporada vía
+liveCommit).
+
+## Estado anterior
 
 **F-39 POR APROBAR** — pantalla de configuración del partido (PI-1,
 spec `specs/partido-interactivo.md`), a la segunda pasada (intento

@@ -1,6 +1,44 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-28 — F-40 Partido interactivo PI-2: el partido se JUEGA (sesión 50)
+
+**Hecho**: la previa del partido ofrece ya «Partido interactivo» — el
+modo que F-39 dejó configurable se juega de verdad sobre el visor 2D.
+Manejas al jugador con el anillo oro (el más cercano al balón; Espacio
+cambia de hombre y le lleva el balón): los cursores lo mueven, C es
+sprint, Z da un pase direccional al compañero que mejor se ofrece en
+la dirección marcada (el anillo salta al receptor) y X carga el tiro
+por tiempo de pulsación —con barra de potencia— buscando el palo con
+arriba/abajo al soltar. La posesión es real: dos rivales presionan al
+portador y roban por contacto, el portador rival conduce a tu área,
+pasa si le cierras y dispara cerca; los porteros siguen el balón en su
+línea y se estiran al remate (parada con rechace). El reloj corre más
+lento que el visor puro (~2.2s/minuto — el partido se juega, no se
+repasa) y cada gol trae su saque de centro. **El diseño clave**: tus
+goles NACEN en el campo — el sorteo del partido abierto solo dibuja
+los del rival y cada gol que metes tú se inyecta al motor
+(`liveArcadeGoal`): cuenta en marcador, crónica, Pichichi y
+clasificación como uno más, inmune al resorteo de la pausa.
+
+**Verificado** (intento 1/3): `npm test` 171/171;
+`smoke-partido-interactivo` 0 fallos —juega de verdad: mueve con la
+flecha, pase con anillo al receptor, robo y robo de vuelta por
+contacto, tiro rival parado por el portero, conducción en sprint y
+**gol jugado** que entra al marcador y queda `user:true` en la
+crónica del `lastMatch`—; `smoke-partido-visual`, `smoke-margen` y
+`smoke-pantallas` verdes (el visor clásico no notó nada);
+`npm run build` OK; 0 errores de consola. En la propia pasada se
+corrigió el portero que se plantaba *dentro* de la red, la gracia del
+pasador (recogía su propio pase) y el balón muerto tras cruzar línea
+con tiro rival.
+
+**Capturas**: `capturas/f40-interactivo-{1920,1440}.png`.
+
+**Estado**: F-40 POR APROBAR (tu OK a las capturas / a probarlo).
+Siguiente: F-41 (PI-3 — integración en carrera y pulido de IA/física).
+
+
 ## 2026-12-28 — F-39 Partido interactivo PI-1: configuración del partido y redefinición de teclas (sesión 49)
 
 **Hecho**: el partido se prepara a tu manera. Desde Opciones (pestaña

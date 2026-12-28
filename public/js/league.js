@@ -9559,8 +9559,13 @@ PCF.league = (() => {
       return row ? player(row.id) : null;
     };
     const pickChannel = channels => weightedPick(Object.entries(channels || {}).map(([key, value]) => [key, value]));
-    const tacticalGoals = clamp(tactical ? (tactical.attackExtra || 0) : 0, 0, ug);
-    const baseGoals = ug - tacticalGoals;
+    /* Partido interactivo (PI-2): los goles del usuario no se narran
+       por sorteo — los marca el míster en el campo (liveArcadeGoal los
+       inyecta). El resto de sucesos (rival, tácticos, rupturas) sigue
+       igual. */
+    const ugDraw = seg.live && seg.live.arcade ? 0 : ug;
+    const tacticalGoals = clamp(tactical ? (tactical.attackExtra || 0) : 0, 0, ugDraw);
+    const baseGoals = ugDraw - tacticalGoals;
     let penIdx = -1;
     /* En el partido abierto el penalti narrado se decide UNA vez al
        abrirse (penPending) y lo transforma el primer gol de juego que
@@ -10726,7 +10731,7 @@ PCF.league = (() => {
   const MAX_SUBS = 3; // era 2000/01: tres cambios y quien sale no vuelve
   let LIVE = null;
 
-  function playOpen() {
+  function playOpen(opts) {
     if (LIVE) return LIVE;
     /* Carrera muerta (F-12): la junta cesó al mánager — la temporada se
        congela y la salida es la pantalla de cese / una carrera nueva. */
@@ -10765,6 +10770,10 @@ PCF.league = (() => {
       penPending: Math.random() < 0.3,
       informeDone: false,
       committed: false,
+      /* PI-2 (F-40): en el partido interactivo los goles del usuario no
+         salen del sorteo — los marca el míster jugando (liveArcadeGoal
+         los inyecta al buffer). Los del rival siguen siendo del motor. */
+      arcade: !!(opts && opts.arcade),
     };
     return LIVE;
   }
@@ -10778,7 +10787,8 @@ PCF.league = (() => {
     const strU = strength(U);
     const m = simCore(L.h, L.a, L.neutral, frac,
       L.userHome ? strU : L.strR, L.userHome ? L.strR : strU);
-    L.hg += m.hg; L.ag += m.ag;
+    if (L.arcade) { if (L.userHome) L.ag += m.ag; else L.hg += m.hg; }
+    else { L.hg += m.hg; L.ag += m.ag; }
     matchEvents(m, { min0, min1, live: L }).forEach(ev => {
       ev.live = true;
       L.buffer.push(ev);
@@ -10938,6 +10948,26 @@ PCF.league = (() => {
       return { band, key: 'El segundo no ve urgencias: el equipo aguanta con el plan actual.', params: {} };
     }
     return { band, key: 'El segundo ve opciones de refrescar el equipo si el partido lo pide.', params: {} };
+  }
+
+  /* Gol marcado JUGANDO (PI-2): el míster metió el balón en la portería
+     en el partido interactivo — el gol entra al buffer como uno más
+     (cuenta en marcador, crónica, Pichichi y clasificación vía
+     liveCommit) y no lleva flag live: ya ocurrió en el campo, el
+     resorteo de la pausa no puede deshacerlo. */
+  function liveArcadeGoal(pid, min) {
+    const L = LIVE;
+    if (!L || L.committed || !L.arcade) return null;
+    const side = L.userHome ? 'h' : 'a';
+    if (side === 'h') L.hg++; else L.ag++;
+    const p = player(pid);
+    const ev = {
+      min: clamp(Math.floor(min || 1), 1, 89), type: 'goal', side, user: true,
+      player: p ? p.short : '', pid: p ? p.id : pid,
+      key: '¡Gol de {p}!', params: { p: p ? p.short : '' }
+    };
+    L.buffer.push(ev);
+    return ev;
   }
 
   /* Pitido final: compromete el partido — el pulso diferido cierra con
@@ -11844,7 +11874,7 @@ PCF.league = (() => {
     proXiRoles, proXiAffinity, inferRole, proRoleOf, proAdvancedView,
     shootingOf, takersInXI, setTakers, proFactoryPositions,
     playNext, playOpen, liveFeed, livePeek, livePeekAll, liveSub, liveBench, livePlan, liveAdvice,
-    liveCommit, liveMaxSubs: MAX_SUBS,
+    liveArcadeGoal, liveCommit, liveMaxSubs: MAX_SUBS,
     liveMatch() { return LIVE; },
     gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,

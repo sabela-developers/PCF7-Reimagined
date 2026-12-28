@@ -981,6 +981,25 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(900);
   }
 
+  if (prep === 'interactivo') {
+    /* F-40: el partido JUGABLE por la vía real — SEGUIR → previa →
+       «Partido interactivo». La captura coge la jugada en marcha:
+       el anillo oro sobre el controlado, la pista de teclas abajo y
+       un pase ya dado al compañero de banda. */
+    await page.click('#btn-play');
+    await page.waitForSelector('#modal-body [data-action="interactive"]', { timeout: 10000 });
+    await page.click('#modal-body [data-action="interactive"]');
+    await page.waitForSelector('.mviz .mviz__ctlring', { timeout: 10000 });
+    await page.waitForTimeout(800);
+    await page.keyboard.down('ArrowRight');
+    await page.waitForTimeout(900);
+    await page.keyboard.up('ArrowRight');
+    await page.keyboard.down('ArrowUp');
+    await page.keyboard.press('z');
+    await page.keyboard.up('ArrowUp');
+    await page.waitForTimeout(1100);
+  }
+
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });
   console.log(`[${tag}] → ${outDir}/${slug}-${tag}.png`);
   errores.push(...errors.map(e => `[${tag}] ${e}`));

@@ -252,7 +252,7 @@ PCF.matchviz = (() => {
 
     const emitEvent = e => {
       emitted++;
-      if (e.type === 'goal') goalFlash(e);
+      if (e.type === 'goal') { goalFlash(e); if (arc) arc.onGoal(e); }
       else if (e.type === 'card') pulse(e, '#facc15');
       else if (e.type === 'red') pulse(e, '#ef4444');
       else if (e.type === 'tactic') pulse(e, '#38bdf8');
@@ -468,20 +468,331 @@ PCF.matchviz = (() => {
     };
     nextWp();
 
+    /* ---------- PI-2 (F-40): partido interactivo ----------
+       El míster maneja con las teclas de S.mcfg al jugador más cercano
+       al balón (anillo oro; 'change' cambia de hombre): cursores mueven,
+       'sprint' acelera, 'pass' busca compañero en la dirección marcada y
+       'shoot' carga potencia por tiempo de pulsación. La posesión es de
+       verdad: el rival presiona y roba por contacto, sus pases se pueden
+       interceptar y el portero para. Los goles del usuario NACEN en el
+       campo — opts.arcade.onUserGoal los inyecta al motor abierto—; los
+       del rival los sigue narrando el sorteo. El reloj corre más lento
+       que el del visor (opts.tickMs): el partido se juega, no se repasa. */
+    const TICK = (typeof opts.tickMs === 'number' && opts.tickMs > 0) ? opts.tickMs : BASE_TICK;
+    const ARC_SPD = { walk: 16, sprint: 26, chase: 15, rcarry: 13, rchase: 15, pass: 34, shotMin: 40, shotMax: 62 };
+    const arc = opts.arcade ? (() => {
+      const keyMap = {};
+      Object.entries(opts.arcade.keys || {}).forEach(([a, code]) => {
+        if (a !== 'pause' && typeof code === 'string' && code) keyMap[code] = a;
+      });
+      const rivalSide = userSide === 'h' ? 'a' : 'h';
+      const atkGoalX = goalX(userSide);          // portería que ataca el usuario
+      const ownGoalX = goalX(rivalSide);         // portería que defiende
+      const mates = () => dots.filter(d => d.side === userSide && d.line !== 'POR');
+      const rivalsOf = () => dots.filter(d => d.side === rivalSide && d.line !== 'POR');
+      const keeperOf = side => dots.find(d => d.side === side && d.line === 'POR');
+      const d2b = d => Math.hypot(d.x - ball.x, d.y - ball.y);
+      const nearest = (list, x, y, excl) => {
+        let best = null, bd = 1e9;
+        list.forEach(d => { if (d === excl) return; const dd = Math.hypot(d.x - x, d.y - y); if (dd < bd) { bd = dd; best = d; } });
+        return best;
+      };
+      const moveTo = (d, tx, ty, step) => {
+        const dx = tx - d.x, dy = ty - d.y, dd = Math.hypot(dx, dy);
+        if (dd < 0.01) return;
+        const k = Math.min(1, step / dd);
+        d.x += dx * k; d.y += dy * k;
+      };
+      const ringEl = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      ringEl.setAttribute('r', '2.7');
+      ringEl.setAttribute('class', 'mviz__ctlring');
+      const powEl = document.createElement('div');
+      powEl.className = 'mviz__power';
+      powEl.innerHTML = '<i></i>';
+      host.appendChild(powEl);
+      const st = {
+        held: {}, ctl: null, holder: null, poss: 'free',
+        ballV: null, passTo: null, passFrom: null, passGr: 0, shot: null,
+        charge: null, stealCd: 0, goalAnim: null, trace: [],
+      };
+      /* Traza breve de la capa para el harness (jugada verificable). */
+      const trc = s => { st.trace.push({ m: Math.round(min * 10) / 10, s }); if (st.trace.length > 40) st.trace.shift(); };
+      const setCtl = d => {
+        if (st.ctl && st.ctl.el) st.ctl.el.classList.remove('is-ctl');
+        st.ctl = d || null;
+        if (d) { d.el.classList.add('is-ctl'); d.el.insertBefore(ringEl, d.el.firstChild); }
+      };
+      /* Respiro tras robar: 1s de gracia para el usuario, medio paso para
+         el rival — el robo instantáneo sobre el recién llegado amargaba. */
+      const gainU = d => { st.poss = 'u'; st.holder = d; st.passTo = null; st.passFrom = null; st.shot = null; st.ballV = null; st.stealCd = 1.0; if (d) setCtl(d); trc('roba'); };
+      const gainR = d => { st.poss = 'r'; st.holder = d; st.passTo = null; st.passFrom = null; st.shot = null; st.ballV = null; st.stealCd = 0.5; trc('pierde'); };
+      const toFree = v => { st.poss = 'free'; st.holder = null; st.passTo = null; st.shot = null; st.ballV = v || null; };
+      const kickoff = side => {
+        ball.x = 50; ball.y = 31; st.ballV = null; st.passTo = null; st.shot = null; st.stealCd = 0.8;
+        const d = nearest(dots.filter(x => x.side === side && x.line !== 'POR'), 50, 31);
+        if (side === userSide) gainU(d); else gainR(d);
+      };
+      const inputDir = () => {
+        const h = st.held;
+        const dx = (h.right ? 1 : 0) - (h.left ? 1 : 0), dy = (h.down ? 1 : 0) - (h.up ? 1 : 0);
+        if (!dx && !dy) return null;
+        const n = Math.hypot(dx, dy);
+        return { x: dx / n, y: dy / n };
+      };
+      const tryPass = () => {
+        if (st.poss !== 'u' || st.holder !== st.ctl || st.shot || st.goalAnim) return;
+        const dir = inputDir() || { x: mir, y: 0 };
+        let best = null, bs = -1e9;
+        mates().forEach(d => {
+          if (d === st.ctl) return;
+          const vx = d.x - st.ctl.x, vy = d.y - st.ctl.y, dd = Math.hypot(vx, vy) || 1;
+          const sc = (vx * dir.x + vy * dir.y) / dd * 2 - dd * 0.03;
+          if (sc > bs) { bs = sc; best = d; }
+        });
+        if (!best) return;
+        const dd = Math.hypot(best.x - ball.x, best.y - ball.y) || 1;
+        /* El pasador no puede recoger su propio pase en los primeros
+           metros (gracia 0.8s): un envío atrás le atravesaba y el mismo
+           hombre lo recapturaba al instante. */
+        st.passTo = best; st.passFrom = st.holder; st.passGr = 0.8;
+        st.holder = null; st.poss = 'free';
+        st.ballV = { x: (best.x - ball.x) / dd * ARC_SPD.pass, y: (best.y - ball.y) / dd * ARC_SPD.pass };
+        trc('pase');
+      };
+      const releaseShot = heldSec => {
+        if (st.poss !== 'u' || st.holder !== st.ctl || st.shot || st.goalAnim) return;
+        const pw = clamp(heldSec / 0.9, 0.25, 1);
+        /* Arriba/abajo al soltar busca el palo; el portero responde al
+           remate con su posición AL SOLTAR (kY) — un tiro fuerte al palo
+           alejado es gol, un toque flojo al centro lo atrapa si está
+           colocado. La estirada es cosmética. */
+        const aimY = st.held.up ? -3.6 : st.held.down ? 3.6 : (rnd() - 0.5) * 4;
+        const rk = keeperOf(rivalSide);
+        const dx = atkGoalX - ball.x, dy = (31 + aimY) - ball.y, dd = Math.hypot(dx, dy) || 1;
+        const sp = ARC_SPD.shotMin + (ARC_SPD.shotMax - ARC_SPD.shotMin) * pw;
+        st.shot = { pw, pid: st.ctl && st.ctl.p ? st.ctl.p.id : null, aimY, sy: 31 + aimY, kY: rk ? rk.y : 31 };
+        st.holder = null; st.poss = 'free';
+        st.ballV = { x: dx / dd * sp, y: dy / dd * sp };
+        trc('tiro');
+      };
+      const rivalPass = h => {
+        let best = null, bs = -1e9;
+        rivalsOf().forEach(d => {
+          if (d === h) return;
+          let clear = 99;
+          mates().forEach(u => { clear = Math.min(clear, Math.hypot(u.x - d.x, u.y - d.y)); });
+          const sc = clear - Math.hypot(d.x - h.x, d.y - h.y) * 0.04;
+          if (sc > bs) { bs = sc; best = d; }
+        });
+        if (!best) return;
+        const dd = Math.hypot(best.x - ball.x, best.y - ball.y) || 1;
+        st.passTo = best; st.passFrom = h; st.passGr = 0.8;
+        st.holder = null; st.poss = 'free';
+        st.ballV = { x: (best.x - ball.x) / dd * 30, y: (best.y - ball.y) / dd * 30 };
+      };
+      const rivalShot = () => {
+        const k = keeperOf(userSide);
+        const ty = k ? clamp(k.y + (rnd() < 0.5 ? -4.5 : 4.5), 27, 35) : 31;
+        const dx = ownGoalX - ball.x, dy = ty - ball.y, dd = Math.hypot(dx, dy) || 1;
+        st.shot = { pw: 0.7, rival: true }; st.holder = null; st.poss = 'free';
+        st.ballV = { x: dx / dd * 46, y: dy / dd * 46 };
+        trc('tiro-riv');
+      };
+      const onGoal = e => {
+        st.goalAnim = { x: goalX(e.side), y: 31, t: 0.9, side: e.side };
+        st.holder = null; st.poss = 'dead'; st.shot = null; st.ballV = null; st.passTo = null;
+      };
+      /* El balón llega a la línea de meta con un tiro del usuario en
+         vuelo: dentro de los palcos y lejos de la estirada del portero
+         es gol DE VERDAD (se inyecta al motor); si no, parada o fuera. */
+      const shotAtLine = () => {
+        const s = st.shot;
+        const onT = Math.abs(s.sy - 31) <= 4.4;
+        const reach = 2.8 - (s.pw || 0.5) * 1.8 - Math.abs(s.aimY || 0) * 0.35;
+        if (onT && Math.abs((s.kY != null ? s.kY : 31) - s.sy) > reach) {
+          trc('gol');
+          if (opts.arcade.onUserGoal) opts.arcade.onUserGoal(s.pid, min);
+          st.shot = null; st.ballV = null;   // el emit del gol cierra la jugada
+          return;
+        }
+        /* Parada con rechace o fuera: el balón queda suelto. */
+        trc(onT ? 'parada' : 'fuera');
+        toFree({ x: -mir * (14 + rnd() * 10), y: (rnd() - 0.5) * 24 });
+        if (!onT) { ball.x = clamp(ball.x, 4, FW - 4); ball.y = clamp(ball.y, 4, 58); }
+      };
+      const keyd = e => {
+        const a = keyMap[e.code];
+        if (!a) return;
+        if (e.target && e.target.closest && e.target.closest('input,textarea,select')) return;
+        e.preventDefault();
+        if (st.held[a] || paused || finished) return;
+        st.held[a] = true;
+        if (a === 'pass') tryPass();
+        else if (a === 'shoot') st.charge = performance.now();
+        else if (a === 'change') {
+          const list = mates().sort((x, y) => d2b(x) - d2b(y));
+          if (list.length) {
+            const d = list[(list.indexOf(st.ctl) + 1) % list.length];
+            setCtl(d);
+            if (st.poss === 'u' && st.holder) st.holder = d;
+          }
+        }
+      };
+      const keyu = e => {
+        const a = keyMap[e.code];
+        if (!a) return;
+        st.held[a] = false;
+        if (a === 'shoot' && st.charge != null) {
+          if (!paused && !finished) releaseShot((performance.now() - st.charge) / 1000);
+          st.charge = null;
+        }
+      };
+      document.addEventListener('keydown', keyd);
+      document.addEventListener('keyup', keyu);
+      st.off = () => {
+        document.removeEventListener('keydown', keyd);
+        document.removeEventListener('keyup', keyu);
+      };
+      kickoff(userSide);
+      /* Paso por frame: input, posesión, balón y especialistas. Los
+         puntos con arcLock se mueven aquí y el vaivén los respeta. */
+      st.step = dt => {
+        st.stealCd = Math.max(0, st.stealCd - dt);
+        st.passGr = Math.max(0, st.passGr - dt);
+        powEl.classList.toggle('is-on', st.charge != null);
+        if (st.charge != null) {
+          const pw = clamp((performance.now() - st.charge) / 900, 0, 1);
+          powEl.firstElementChild.style.width = (pw * 100).toFixed(0) + '%';
+        }
+        dots.forEach(d => { d.arcLock = false; });
+        if (st.goalAnim) {
+          const g = st.goalAnim;
+          g.t -= dt;
+          ball.x = lerp(ball.x, g.x, clamp(dt * 8, 0, 1));
+          ball.y = lerp(ball.y, g.y, clamp(dt * 8, 0, 1));
+          if (g.t <= 0) { st.goalAnim = null; kickoff(g.side === userSide ? rivalSide : userSide); }
+          return;
+        }
+        const dir = inputDir();
+        /* Jugador controlado: respuesta directa al teclado. */
+        if (st.ctl) {
+          st.ctl.arcLock = true;
+          if (dir) {
+            const sp = st.held.sprint ? ARC_SPD.sprint : ARC_SPD.walk;
+            st.ctl.x = clamp(st.ctl.x + dir.x * sp * dt, 2.5, 97.5);
+            st.ctl.y = clamp(st.ctl.y + dir.y * sp * dt, 2.5, 59.5);
+          }
+        }
+        /* Balón: pegado al portador o libre con velocidad y rozamiento. */
+        if (st.holder) {
+          const lead = st.holder === st.ctl && dir ? dir : { x: st.holder.side === userSide ? mir : -mir, y: 0 };
+          ball.x = clamp(st.holder.x + lead.x * 1.6, 1.5, 98.5);
+          ball.y = clamp(st.holder.y + lead.y * 1.6, 2, 60);
+        } else {
+          if (st.ballV) {
+            ball.x += st.ballV.x * dt;
+            ball.y += st.ballV.y * dt;
+            const k = Math.pow(0.5, dt * (st.shot ? 0.3 : 1.5));
+            st.ballV.x *= k; st.ballV.y *= k;
+            /* Balón muerto: si el vuelo (pase cortado, tiro flojo) se
+               para antes de llegar a nadie, vuelve a ser jugable. */
+            if (Math.hypot(st.ballV.x, st.ballV.y) < 2) { st.ballV = null; st.shot = null; }
+          }
+          ball.x = clamp(ball.x, 0.5, 99.5);
+          ball.y = clamp(ball.y, 1.5, 60.5);
+        }
+        /* Porteros: pegados a su línea, siguiendo el balón; en tiro del
+           usuario el rival se estira hacia el punto de remate. */
+        [userSide, rivalSide].forEach(s => {
+          const gk = keeperOf(s);
+          if (!gk) return;
+          gk.arcLock = true;
+          const gx = s === userSide ? ownGoalX : atkGoalX;
+          const shotComing = st.shot && ((st.shot.rival && s === userSide) || (!st.shot.rival && s === rivalSide));
+          /* Delante de su línea (no dentro de la red): el portero de la
+             meta izquierda se planta a x+1.6, el de la derecha a x-1.6. */
+          gk.x = lerp(gk.x, gx + (gx < FW / 2 ? 1.6 : -1.6), clamp(dt * 4, 0, 1));
+          const ty = shotComing ? (st.shot.sy != null ? st.shot.sy : ball.y) : clamp(ball.y, 26, 36);
+          moveTo(gk, gk.x, clamp(ty, 26, 36), (shotComing ? 30 : 8) * dt);
+        });
+        if (st.poss === 'u' && st.holder) {
+          /* Los dos rivales más próximos presionan al portador y roban
+             por contacto — con la misma nitidez que el usuario. */
+          const press = rivalsOf()
+            .sort((a, b) => Math.hypot(a.x - st.holder.x, a.y - st.holder.y) - Math.hypot(b.x - st.holder.x, b.y - st.holder.y))
+            .slice(0, 2);
+          press.forEach(d => { d.arcLock = true; moveTo(d, st.holder.x, st.holder.y, ARC_SPD.rchase * dt); });
+          if (st.stealCd <= 0) press.forEach(d => { if (Math.hypot(d.x - ball.x, d.y - ball.y) < 1.4) gainR(d); });
+        } else if (st.poss === 'r' && st.holder) {
+          /* El rival conduce hacia la portería del usuario, pasa si le
+             cierran y dispara cerca — su portero siempre responde (los
+             goles que cuentan del rival los narra el motor). */
+          const h = st.holder;
+          h.arcLock = true;
+          const dd = Math.hypot(ownGoalX - h.x, 31 - h.y) || 1;
+          moveTo(h, ownGoalX, 31 + Math.sin(min * 2.1 + h.slot) * 9, ARC_SPD.rcarry * dt);
+          const u2 = nearest(mates(), h.x, h.y, st.ctl);
+          if (u2) { u2.arcLock = true; moveTo(u2, h.x, h.y, ARC_SPD.chase * dt); }
+          if (st.stealCd <= 0 && st.ctl && Math.hypot(st.ctl.x - h.x, st.ctl.y - h.y) < 1.4) gainU(st.ctl);
+          else if (st.ctl && Math.hypot(st.ctl.x - h.x, st.ctl.y - h.y) < 4 && rnd() < dt * 1.6) rivalPass(h);
+          else if (dd < 20 && rnd() < dt * 2.2) rivalShot();
+        } else if (st.poss === 'free') {
+          /* Balón suelto: el más cercano de cada equipo (y el receptor
+             del pase) van a por él; el primero que lo toca se queda. */
+          const excl = st.passGr > 0 ? st.passFrom : null;
+          const u = nearest(mates(), ball.x, ball.y, excl);
+          const r = nearest(rivalsOf(), ball.x, ball.y, excl);
+          [u, r, st.passTo].forEach(d => { if (d) { d.arcLock = true; moveTo(d, ball.x, ball.y, ARC_SPD.chase * dt); } });
+          if (st.shot) {
+            if (st.shot.rival) {
+              /* Tiro rival cosmético: lo para el portero si lo toca, o si
+                 cruza la línea (blocaje que rebota al campo). Los goles
+                 que cuentan del rival los narra el motor, no la capa. */
+              const gk = keeperOf(userSide);
+              const rCross = userSide === 'h' ? ball.x <= ownGoalX + 0.4 : ball.x >= ownGoalX - 0.4;
+              if ((gk && Math.hypot(gk.x - ball.x, gk.y - ball.y) < 2.2) || rCross) {
+                trc('parada');
+                toFree({ x: mir * (16 + rnd() * 8), y: (rnd() - 0.5) * 20 });
+                ball.x = clamp(ball.x, 4, FW - 4); ball.y = clamp(ball.y, 4, 58);
+              }
+            } else {
+              const crossed = userSide === 'h' ? ball.x >= atkGoalX - 0.4 : ball.x <= atkGoalX + 0.4;
+              if (crossed) shotAtLine();
+            }
+          } else {
+            if (u && d2b(u) < 1.9) gainU(u);
+            else if (r && d2b(r) < 1.9) gainR(r);
+          }
+        }
+      };
+      st.onGoal = onGoal;
+      st.state = () => ({
+        ctl: st.ctl && st.ctl.p ? st.ctl.p.id : null,
+        ctlXY: st.ctl ? [Math.round(st.ctl.x * 10) / 10, Math.round(st.ctl.y * 10) / 10] : null,
+        poss: st.poss, charge: st.charge != null, side: userSide,
+        shot: !!st.shot,
+        ball: [Math.round(ball.x * 10) / 10, Math.round(ball.y * 10) / 10],
+        trace: st.trace.slice(-12),
+      });
+      return st;
+    })() : null;
+
     const frame = ts => {
       if (dead) return;
       if (!host.isConnected) { ctl.stop(); return; }
       const dt = last ? Math.min(200, ts - last) : 0;
       last = ts;
-      const dmin = paused ? 0 : dt / (BASE_TICK / speed);    // minutos de partido transcurridos
+      const dmin = paused ? 0 : dt / (TICK / speed);    // minutos de partido transcurridos
       if (dmin > 0) {
         min = Math.min(90, min + dmin);
-        wpT -= dmin;
-        if (wpT <= 0) { nextWp(); wpT = 0.8 + rnd() * 0.9; }
+        if (!arc) { wpT -= dmin; if (wpT <= 0) { nextWp(); wpT = 0.8 + rnd() * 0.9; } }
         emitDue();
         if (opts.onMinute) opts.onMinute(Math.floor(min));
         if (tlFill) tlFill.style.width = (min / 90 * 100) + '%';
       }
+      /* PI-2: en el interactivo el balón y los protagonistas los mueve
+         la capa arcade (congelada en pausa, igual que el reloj). */
+      if (arc && !paused && !finished) arc.step(dt / 1000);
       /* Posesión viva: el equipo con balón empuja unos metros. */
       const ph = phaseAt(phases, min);
       ['h', 'a'].forEach(s => {
@@ -491,14 +802,19 @@ PCF.matchviz = (() => {
       /* V3: vida de la jugada recreada — abortar si el motor retractó
          el suceso (cambio en pausa) o arrancar la próxima firmada que
          entra en la ventana. */
-      if (play && !playAlive()) endPlay(false);
-      scanPlay();
-      /* Balón: en jugada recreada sigue la secuencia guionizada; si no,
+      /* PI-2: en el interactivo no hay recreación guionizada — el balón
+         lo gobierna la posesión real, no la secuencia del suceso. */
+      if (!arc) {
+        if (play && !playAlive()) endPlay(false);
+        scanPlay();
+      }
+      /* Balón: en jugada recreada sigue la secuencia guionizada; en el
+         interactivo lo mueve la capa arcade (posesión/vuelo); si no,
          hacia el punto de mira. */
       if (play && play.ball) {
         const bp = interpPts(play.ball, min);
         ball.x = bp.x; ball.y = bp.y;
-      } else {
+      } else if (!arc) {
         const bdx = wp.x - ball.x, bdy = wp.y - ball.y;
         const bdist = Math.hypot(bdx, bdy);
         const bstep = 30 * dmin;                             // la pausa congela también el balón
@@ -526,6 +842,13 @@ PCF.matchviz = (() => {
         /* El empuje de bloque de la jugada de estructura. */
         if (play && play.surge && !mv && d.line !== 'POR' && d.side === (play.ev.side || userSide)) tx += play.surge;
         if (mv) { const sp = interpPts(mv, min); tx = sp.x; ty = sp.y; }
+        /* PI-2: los puntos que la capa arcade tiene bajo control (el
+           controlado, portadores, presión, porteros) ya se movieron en
+           su paso — el vaivén ambiente no les manda. */
+        if (arc && d.arcLock) {
+          d.el.setAttribute('transform', `translate(${d.x.toFixed(2)} ${d.y.toFixed(2)})`);
+          return;
+        }
         const sm = clamp(dt / (mv ? 120 : 240), 0, 1);       // la jugada pide carrera
         d.x = lerp(d.x, tx, sm);
         d.y = lerp(d.y, ty, sm);
@@ -537,7 +860,7 @@ PCF.matchviz = (() => {
         if (play.lastXY) play.moved += Math.hypot(play.actor.x - play.lastXY.x, play.actor.y - play.lastXY.y);
         play.lastXY = { x: play.actor.x, y: play.actor.y };
       }
-      if (carrier) {                                         // el portador se pega al balón
+      if (carrier && !arc) {                                 // el portador se pega al balón
         carrier.x = lerp(carrier.x, ball.x, 0.5);
         carrier.y = lerp(carrier.y, ball.y, 0.5);
         carrier.el.setAttribute('transform', `translate(${carrier.x.toFixed(2)} ${carrier.y.toFixed(2)})`);
@@ -601,10 +924,15 @@ PCF.matchviz = (() => {
         spawnFx(d.x, d.y, '#4ade80', 1.7, 6, 1.4);
         return true;
       },
-      stop() { dead = true; if (raf) cancelAnimationFrame(raf); raf = 0; if (active === ctl) active = null; },
+      stop() {
+        dead = true;
+        if (raf) cancelAnimationFrame(raf); raf = 0;
+        if (arc) arc.off();
+        if (active === ctl) active = null;
+      },
       state() {
         return {
-          min, speed, paused, finished, tickMs: BASE_TICK,
+          min, speed, paused, finished, tickMs: TICK,
           eventsDone: liveFeed ? emitted : idx,
           eventsTotal: liveFeed ? emitted : evs.length,
           nextEventMin: liveFeed
@@ -615,6 +943,8 @@ PCF.matchviz = (() => {
           vecs: dots.reduce((n, d) => n + (d.vec ? 1 : 0), 0),
           play: play ? { kind: play.kind, min: play.ev.min, pid: play.ev.pid != null ? play.ev.pid : null } : null,
           plays: playsDone.slice(),
+          /* PI-2: observabilidad de la capa arcade para el harness. */
+          arcade: arc ? arc.state() : null,
         };
       },
       el: host,

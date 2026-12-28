@@ -684,15 +684,14 @@
     pass: 'Pase', shoot: 'Tiro', sprint: 'Regate y rápido',
     change: 'Cambio de jugador', pause: 'Pausa',
   };
-  /* Botones de arranque de la previa (F-39): el modo por defecto de
-     S.mcfg lleva el énfasis btn--go; el interactivo se anuncia ya pero
-     bloqueado — el modo jugable es la siguiente entrega (PI-2/F-40). */
+  /* Botones de arranque de la previa (F-39/F-40): el modo por defecto de
+     S.mcfg lleva el énfasis btn--go; los cuatro modos están vivos — el
+     interactivo juega sobre el visor 2D con las teclas redefinibles. */
   function matchActionBtns() {
     const mc = L.matchCfg();
-    const modes = [['cronica', 'kickoff', 'Jugar partido'], ['quick', 'quick', 'Resultado rápido'], ['viz', 'viz', 'Partido visual']]
+    const modes = [['cronica', 'kickoff', 'Jugar partido'], ['quick', 'quick', 'Resultado rápido'], ['viz', 'viz', 'Partido visual'], ['interactive', 'interactive', 'Partido interactivo']]
       .map(([m, a, lab]) => `<button class="btn${mc.mode === m ? ' btn--go' : ''}" data-action="${a}">${t(lab)}</button>`).join('');
-    return `${modes}
-      <button class="btn btn--lock${mc.mode === 'interactive' ? ' is-def' : ''}" disabled data-tip="${esc(t('El partido interactivo llega con el modo jugable: tus teclas ya quedan guardadas.'))}">${t('Partido interactivo')} <span class="btn__soon">${t('en camino')}</span></button>`;
+    return modes;
   }
 
   function matchList(list) {
@@ -6914,7 +6913,7 @@
             ${MODES.map(([m, ic, lab, tipTxt]) => `<button class="mcfg-mode${c.mode === m ? ' is-on' : ''}" role="radio" aria-checked="${c.mode === m}" data-action="mcfg-mode" data-arg="${m}" data-tip="${esc(t(tipTxt))}">
               ${G.icon(ic, 'mcfg-mode__ic', PCF.icons3d.viewBox(ic))}
               <b>${t(lab)}</b>
-              ${m === 'interactive' ? `<span class="mcfg-mode__soon">${t('en camino')}</span>` : ''}
+              ${m === 'interactive' ? `<span class="mcfg-mode__soon">${t('jugable')}</span>` : ''}
             </button>`).join('')}
           </div>
           <div class="mcfg__bar">
@@ -7401,11 +7400,14 @@
   }
 
   function runMatch(mode) {
-    const vizMode = mode === 'viz' && window.PCF && PCF.matchviz;
+    const arcadeMode = mode === 'interactive';
+    const vizMode = (mode === 'viz' || arcadeMode) && window.PCF && PCF.matchviz;
     /* F-22: el modo visual abre el partido SIN sortear — se decide por
        tramos con el once y el plan vivos; quick/crónica siguen por la
-       vía rápida (mismo partido abierto corrido a toda prisa). */
-    const open = vizMode ? L.playOpen() : null;
+       vía rápida (mismo partido abierto corrido a toda prisa). En el
+       interactivo (F-40) el sorteo no produce goles del usuario: los
+       marca el míster en el campo (LIVE.arcade). */
+    const open = vizMode ? L.playOpen(arcadeMode ? { arcade: true } : undefined) : null;
     let res = vizMode ? null : L.playNext();
     if (vizMode ? !open : !res) return;
     const instant = mode === 'quick';
@@ -7469,6 +7471,8 @@
           <div class="seg mviz__plans" data-mviz-plans></div>
           <div class="mviz__subs" data-mviz-subs></div>
         </div>
+        ${arcadeMode ? `<div class="mviz__keys">${['up', 'pass', 'shoot', 'sprint', 'change', 'pause'].map(a =>
+          `<kbd class="keycap"><i>${a === 'up' ? '↑↓←→' : keyLabel(L.matchCfg().keys[a])}</i></kbd> ${t(a === 'up' ? 'Mover' : MCFG_ACT_LABEL[a])}`).join('')}</div>` : ''}
         <div class="mviz__bar">
           <button class="btn btn--ghost" data-action="viz-pause">${t('Pausa')}</button>
           <span class="seg mviz__seg" role="group" aria-label="${esc(t('Velocidad'))}">${[1, 2, 4]
@@ -7486,6 +7490,15 @@
         peek: upto => L.livePeek(upto),
         peekAll: upto => L.livePeekAll(upto),
         playLabel: e => { const k = VIZ_PLAY_LABEL(e); return k ? t(k) : null; },
+        /* PI-2: el interactivo corre un reloj mucho más lento (el partido
+           se JUEGA, no se repasa a los 75ms/minuto del visor) y la capa
+           arcade con las teclas redefinibles de S.mcfg — los goles que
+           marca el míster entran al motor como eventos reales. */
+        tickMs: arcadeMode ? 2100 : undefined,
+        arcade: arcadeMode ? {
+          keys: L.matchCfg().keys,
+          onUserGoal: (pid, m) => L.liveArcadeGoal(pid, m),
+        } : null,
       });
       /* La velocidad por defecto de la configuración (F-39) arranca el
          visor; la tecla de pausa redefinible ya manda aquí. */
@@ -8007,6 +8020,7 @@
     kickoff() { runMatch('cronica'); },
     quick() { runMatch('quick'); },
     viz() { runMatch('viz'); },
+    interactive() { runMatch('interactive'); },
     'viz-pause'(arg, el) {
       if (!vizCtl) return;
       const paused = vizCtl.toggle();
