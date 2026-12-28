@@ -30,7 +30,7 @@
 
    Uso: node tools/visual/smoke-carrera-empleados.mjs [url] [seed] */
 
-import { harness, bootPartida, PRNG_SRC } from './lib-fixture.mjs';
+import { harness, bootPartida, openVia, PRNG_SRC } from './lib-fixture.mjs';
 
 const url = process.argv[2] || 'http://127.0.0.1:5194/';
 const SEED = parseInt(process.argv[3] || '7', 10);
@@ -233,7 +233,11 @@ const pesca = await page.evaluate(() => {
   e = fabricar('oj_nacional'); soloCandidato('oj_nacional');
   d = spawn();
   if (d) d.truth = 'se-va';
+  /* dado alto: el bonus de retención del director (retainBonus ≤ .25)
+     no rescata la marcha — el caso exige 'se-marcha' determinista */
+  const realD = Math.random; Math.random = () => 0.99;
   const rD = d ? L.dilemmaDecide(d.id, 'contraofertar') : 'no-spawn';
+  Math.random = realD;
   const window0 = s.staff2.oj_nacional && s.staff2.oj_nacional.exitPending ? { ...s.staff2.oj_nacional.exitPending } : null;
   /* consume la ventana: un until vencido y la semana de la carrera */
   if (s.staff2.oj_nacional && s.staff2.oj_nacional.exitPending)
@@ -380,7 +384,7 @@ await page.evaluate(() => {
   for (let i = 0; i < 40 && !L.dilemmaPending(); i++) L.dilemmaSpawn('subida');
 });
 await page.waitForTimeout(300);
-await page.locator('[data-open="bandeja"]').first().click();
+await openVia(page, 'bandeja');
 await page.waitForSelector('#scr-body .item--dil', { timeout: 8000 });
 const uiCard = await page.evaluate(() => {
   const card = document.querySelector('#scr-body .item--dil');

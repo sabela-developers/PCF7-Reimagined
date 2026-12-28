@@ -258,14 +258,6 @@
     badge.hidden = !s.unread;
     badge.textContent = s.unread;
 
-    /* El contador de la bandeja (F2-2): dilemas vivos esperando firma. */
-    const bb = $('#bandeja-badge');
-    if (bb) {
-      const n = L.dilemmaPending ? L.dilemmaPending() : 0;
-      bb.hidden = !n;
-      bb.textContent = n;
-    }
-
     const play = $('#btn-play');
     const fired = L.boardFired && L.boardFired();
     if (fired) {

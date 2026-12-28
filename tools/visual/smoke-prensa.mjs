@@ -25,7 +25,7 @@
 
    Uso: node tools/visual/smoke-prensa.mjs [url] [seed] */
 
-import { harness, bootPartida } from './lib-fixture.mjs';
+import { harness, bootPartida, openVia } from './lib-fixture.mjs';
 
 const url = process.argv[2] || 'http://127.0.0.1:5194/';
 const SEED = parseInt(process.argv[3] || '7', 10);
@@ -300,7 +300,7 @@ await page.evaluate(() => {
   L.dilemmaSpawn('prensa', true);
 });
 await page.waitForTimeout(300);
-await page.locator('[data-open="bandeja"]').first().click();
+await openVia(page, 'bandeja');
 await page.waitForSelector('#scr-body .item--dil', { timeout: 8000 });
 const card = await page.evaluate(() => {
   const c = document.querySelector('#scr-body .item--dil');
@@ -325,7 +325,7 @@ await page.evaluate(() => {
   emp.knowledge = [STAFFTREE.legacyMap['comunicacion.publicas']];
   s.staff2.comunicacion = emp;
 });
-await page.locator('[data-open="bandeja"]').first().click();
+await openVia(page, 'bandeja');
 await page.waitForSelector('#scr-body .item--dil', { timeout: 8000 });
 const card2 = await page.evaluate(() =>
   [...document.querySelectorAll('#scr-body .item--dil .dil__opt')].length);

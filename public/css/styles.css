@@ -5523,7 +5523,10 @@ dialog[open]{
    no se quita en toda la sesion. */
 .app{visibility:hidden}
 html.js-boot .app{visibility:visible}
-.app{position:absolute;inset:0}
+/* En rejilla: cabecera y pie fijos y el desk absorbe el sobrante — la
+   .bottom nunca puede salirse del stage (margen inferior sagrado,
+   ESTILO §0.1.5); el desk ya tiene min-height:0 para encogerse. */
+.app{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .stage.has-screen .topbar,.stage.has-screen .desk,.stage.has-screen .bottom{display:none}
 .scr{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;
  background:

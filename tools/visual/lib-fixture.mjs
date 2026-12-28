@@ -70,6 +70,19 @@ export async function harness(opts = {}) {
   return { browser, ...hp };
 }
 
+/* Abrir una pantalla/sección por la delegación de clics real del motor:
+   botón sintético data-open — la misma vía que usa un menú. Vale para
+   destinos sin fila propia en el desk (la bandeja, que se abre desde el
+   feed, o cualquier pantalla interior). */
+export async function openVia(page, name, arg = null) {
+  await page.evaluate(([n, a]) => {
+    const b = document.createElement('button');
+    b.dataset.open = n; if (a) b.dataset.arg = a;
+    document.body.appendChild(b); b.click(); b.remove();
+  }, [name, arg]);
+  await page.waitForTimeout(500);
+}
+
 /* Boot completo hasta el despacho: launcher → Liga Manager → setup →
    teamsel → temporada → club → SEGUIR → recarga con payload.
    year: etiqueta de temporada ('2000/2001') o null para la que venga.

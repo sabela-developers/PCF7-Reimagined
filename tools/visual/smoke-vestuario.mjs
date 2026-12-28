@@ -34,7 +34,7 @@
 
    Uso: node tools/visual/smoke-vestuario.mjs [url] [seed] */
 
-import { harness, bootPartida, PRNG_SRC } from './lib-fixture.mjs';
+import { harness, bootPartida, openVia, PRNG_SRC } from './lib-fixture.mjs';
 
 const url = process.argv[2] || 'http://127.0.0.1:5194/';
 const SEED = parseInt(process.argv[3] || '7', 10);
@@ -410,7 +410,7 @@ await page.locator('.scr__back').first().click().catch(() => {});
 await page.waitForTimeout(300);
 
 /* bandeja: la tarjeta del conflicto con sus 4 salidas */
-await page.locator('[data-open="bandeja"]').first().click();
+await openVia(page, 'bandeja');
 await page.waitForSelector('#scr-body .item--dil', { timeout: 8000 });
 const uiCard = await page.evaluate(() => {
   const card = document.querySelector('#scr-body .item--dil');

@@ -1,6 +1,31 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-28 — F-32 Correcciones del desk (sesión 42)
+
+**Hecho**: las dos órdenes del desk — la fila «Bandeja» fuera del menú
+principal (index.html; los dilemas se anuncian por la franja de la
+staff-card del rol origen y se abren desde su popover — la vía honesta
+verificada end-to-end en los smokes) y el margen inferior sagrado: la
+`.bottom` se salía 59px del stage porque `.app` era bloque absoluto y
+el `grid-template-rows:auto 1fr auto` de `.stage` era letra muerta;
+`.app` pasa a `display:grid;grid-template-rows:auto minmax(0,1fr) auto`
+y el pie queda dentro con 10px lógicos de margen bajo las tarjetas.
+
+**Verificado** (intento 1/3): `smoke-margen.mjs` nuevo verde
+(pixel-check a 1920×1080 y 1440×900 + guardia sin fila + feed→popover→
+bandeja); harnesses migrados a `openVia` (smoke-pantallas/bandeja/
+carrera-empleados/prensa/vestuario/captura-factory) todos 0 fallos /
+0 errores JS; smoke-desk-feed y smoke-oro verdes; smoke-retro PASS;
+`npm test` 171/171; build OK. Reparado en el camino: desk-feed esperaba
+`#modal` en decisiones (es pantalla desde F-27a) y un flake de
+carrera-empleados (contraoferta `se-va` con dado sin sembrar).
+
+**Capturas**: `capturas/f32-desk-{1920,1440}.png` — sin fila Bandeja,
+tarjetas completas con margen.
+
+**Estado**: F-32 POR APROBAR (tu OK a las capturas). Siguiente: F-33.
+
 ## 2026-12-28 — sesión 41: veredicto del usuario, factory reactivada
 
 - El usuario rechazó TODAS las capturas POR APROBAR: «mucho texto,

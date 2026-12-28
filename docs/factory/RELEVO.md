@@ -1,9 +1,63 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 41 — veredicto del usuario, factory
-REACTIVADA con nueva fase 3).
+Actualizado: 2026-12-28 (sesión 42 — F-32 POR APROBAR, capturas para tu
+OK).
 
 ## Estado
+
+**F-32 POR APROBAR** — correcciones del desk (ESTILO §0.1, f2-bandeja
+solo UI). Capturas para tu OK en `docs/factory/capturas/
+f32-desk-{1920,1440}.png`. Intento 1/3, a la primera.
+
+- **Fila Bandeja fuera** (`index.html`): la `.row` con su
+  `#bandeja-badge` borrada; el repintado del contador en `renderInfo`
+  también fuera (quedaba sin elemento). La bandeja sigue viva como
+  pantalla (`SCREEN_VIEWS`): los dilemas se anuncian por la franja de
+  la staff-card del rol origen y se abren desde el popover
+  (`feedLand({open:'bandeja',arg})` → destello en el dilema exacto),
+  verificado end-to-end en los smokes.
+- **Margen inferior sagrado**: la causa real era que `.app` era
+  `position:absolute;inset:0` en bloque puro — el
+  `grid-template-rows:auto 1fr auto` de `.stage` era letra muerta (sus
+  hijos son absolutos) y topbar+desk+bottom apilaban 959px sobre 900 →
+  la `.bottom` se salía 59px y el `overflow:hidden` la cercenaba (la
+  barra de nombre de cada tarjeta quedaba fuera). Ahora
+  `.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto}`: el
+  pie queda anclado dentro del stage y el desk absorbe el sobrante.
+  Medido post-arreglo: `.bottom` cierra en el borde y quedan 10px
+  lógicos bajo la tarjeta más baja (12px a escala 1.2).
+- **`tools/visual/smoke-margen.mjs`** nuevo: pixel-check a 1920×1080 y
+  1440×900 (pie dentro, ≥8px lógicos de hueco, 9 tarjetas), guardia de
+  que la fila no vuelve y la vía honesta feed→popover→bandeja.
+- **`lib-fixture.mjs`**: `openVia(page, name, arg)` exportado — botón
+  `data-open` sintético por la delegación real del motor, para destinos
+  sin fila propia.
+- **Harnesses migrados** a `openVia('bandeja')` (la fila ya no existe):
+  smoke-pantallas (bandeja sale de FILAS y gana su chequeo propio: sin
+  fila + pantalla por vía directa + título), smoke-bandeja (los checks
+  del badge pasan a la vía honesta: popover del médico → fila «Bandeja
+  ›» → pantalla; y guardia de que ni fila ni `#bandeja-badge`
+  reaparecen), smoke-carrera-empleados, smoke-prensa, smoke-vestuario,
+  captura-factory (8 clics + prep nuevo `desk` para la captura limpia).
+- **Reparaciones encontradas al correrlos**: smoke-desk-feed esperaba
+  `#modal` en el acceso oferta→Decisiones (decisiones es pantalla desde
+  F-27a — migrado a `#screen`/`#scr-body`); smoke-carrera-empleados
+  flakeaba en «la marcha anunciada consume la ventana»: la
+  contraoferta con verdad `se-va` tira `Math.random() < retainBonus`
+  sin sembrar → dado fijado a 0.99 para ese caso.
+
+Verificado (intento 1/3): `smoke-margen` verde (0 fallos / 0 errores
+JS); `smoke-desk-feed` 0/0; `smoke-pantallas` PASS; `smoke-bandeja` 0/0;
+`smoke-carrera-empleados` 0/0; `smoke-prensa` 0/0; `smoke-vestuario`
+0/0; regresión `smoke-oro` 0/0 y `smoke-retro` PASS; `npm test`
+171/171; `npm run build` OK. Commiteado en `factory`.
+
+**Siguiente tarea**: F-33 — pasada visual PCF5 del desk y paneles de
+empleados (F-03/F-04): menos texto, iconos 3D y retratos grandes,
+metrovisual, popovers sin párrafos. Spec: ESTILO §0.1; depende de
+F-32 (hecha).
+
+## Estado anterior
 
 **El usuario rechazó TODAS las capturas POR APROBAR**: «mucho texto,
 pocas imágenes. Tiene que ser visualmente bonito a la vista, no tengas

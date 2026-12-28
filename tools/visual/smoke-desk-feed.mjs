@@ -408,11 +408,12 @@ if (ui0.dirCola) {
     const offerId = await page.evaluate(i => PCF.league.deskFeed('director')[i].act.arg, ofIdx);
     const viva = await page.evaluate(id => (PCF.league.loanInOffers() || []).some(o => o.id === id), offerId);
     await page.click(`#feedpop [data-feedi="${ofIdx}"]`);
-    await page.waitForSelector('#modal:not([hidden])', { timeout: 8000 });
+    /* decisiones es pantalla desde F-27a (SCREEN_VIEWS), no modal */
+    await page.waitForSelector('#screen:not([hidden])', { timeout: 8000 });
     const dec = await page.evaluate(id => ({
-      title: (document.querySelector('#modal-title') || {}).textContent || '',
-      offer: !!document.querySelector(`#modal-body [data-offer="${id}"]`),
-      hl: !!document.querySelector(`#modal-body [data-offer="${id}"].feed-hl`),
+      title: (document.querySelector('#scr-title') || {}).textContent || '',
+      offer: !!document.querySelector(`#scr-body [data-offer="${id}"]`),
+      hl: !!document.querySelector(`#scr-body [data-offer="${id}"].feed-hl`),
       popClosed: !!document.querySelector('#feedpop[hidden]'),
     }), offerId);
     console.log('  acceso oferta →', JSON.stringify(dec), viva ? '(viva)' : '(retirada al mercado de invierno)');
@@ -423,8 +424,7 @@ if (ui0.dirCola) {
       check(dec.title.indexOf('Decisiones') >= 0, 'el acceso de la oferta retirada no abrió Decisiones');
     }
     check(dec.popClosed, 'el popover quedó abierto tras ejecutar el acceso');
-    await page.click('#modal-close');
-    await page.waitForSelector('#modal', { state: 'hidden', timeout: 8000 });
+    await cerrarScr();
   }
 }
 

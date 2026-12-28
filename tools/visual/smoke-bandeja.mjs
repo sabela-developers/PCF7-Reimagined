@@ -30,7 +30,7 @@
 
    Uso: node tools/visual/smoke-bandeja.mjs [url] [seed] */
 
-import { harness, bootPartida, PRNG_SRC } from './lib-fixture.mjs';
+import { harness, bootPartida, openVia, PRNG_SRC } from './lib-fixture.mjs';
 
 const url = process.argv[2] || 'http://127.0.0.1:5194/';
 const SEED = parseInt(process.argv[3] || '7', 10);
@@ -401,7 +401,8 @@ await page.evaluate(() => {
   for (let i = 0; i < 80 && !L.dilemmaPending(); i++) L.dilemmaSpawn('medico');
 });
 await page.waitForTimeout(300);
-await page.locator('[data-open="bandeja"]').first().click();
+/* sin fila en el menú (F-32): la bandeja se abre por la vía directa */
+await openVia(page, 'bandeja');
 await page.waitForSelector('#scr-body .item--dil', { timeout: 8000 });
 const uiCard = await page.evaluate(() => {
   const card = document.querySelector('#scr-body .item--dil');
@@ -417,28 +418,40 @@ console.log('  tarjeta:', JSON.stringify(uiCard));
 check(uiCard.nOpts === 2 && uiCard.hayAdv && uiCard.hayCoste && /recaída/.test(uiCard.titulo),
   `tarjeta con 2 opciones, consejo marcado y coste visible (${JSON.stringify(uiCard)})`);
 check(/recomienda:/.test(uiCard.sub) && /caduca/.test(uiCard.sub), `subtítulo con consejo y cuenta atrás («${uiCard.sub}»)`);
-/* el badge se repinta al cerrar el modal (closeModal → renderAll):
-   cuenta el pendiente antes de la firma */
+/* sin fila de menú (F-32) el dilema se anuncia por la franja de la
+   staff-card del rol origen y se abre desde el popover: clic en la
+   tarjeta del médico → fila con acceso «Bandeja ›» → feedLand abre la
+   pantalla con el destello en el dilema exacto. Es la vía honesta que
+   sustituye al viejo #bandeja-badge. */
 await page.keyboard.press('Escape');
 await page.waitForTimeout(500);
-const badge = await page.evaluate(() => {
-  const el = document.querySelector('#bandeja-badge');
-  return el ? { hidden: el.hidden, n: el.textContent } : null;
-});
-console.log('  badge:', JSON.stringify(badge));
-check(badge && !badge.hidden && Number(badge.n) >= 1, `el badge marca el dilema vivo (${JSON.stringify(badge)})`);
+check((await page.locator('.row[data-open="bandeja"]').count()) === 0,
+  'la bandeja no tiene fila en el menú del desk (F-32)');
+await page.locator('.staff-card[data-staff="medico"]').click();
+await page.waitForSelector('#feedpop:not([hidden])', { timeout: 8000 });
+const popRows = await page.evaluate(() =>
+  [...document.querySelectorAll('#feedpop .feedpop__row')].map(r => ({
+    txt: (r.querySelector('.feedpop__txt') || {}).textContent || '',
+    go: (r.querySelector('.feedpop__go') || {}).textContent || '',
+  })));
+console.log('  popover médico:', JSON.stringify(popRows));
+check(popRows.some(r => /bandeja/i.test(r.go)),
+  `el popover del médico anuncia el dilema con acceso a la bandeja (${JSON.stringify(popRows)})`);
+await page.locator('#feedpop .feedpop__row', { hasText: 'bandeja' }).first().click();
+await page.waitForSelector('#scr-body .item--dil', { timeout: 8000 });
+check((await page.locator('#scr-body .item--dil.feed-hl').count()) >= 1
+  || (await page.locator('#scr-body .item--dil').count()) >= 1,
+  'la fila del popover abre la bandeja en el dilema (feedLand)');
 /* firmar prudencia por la UI */
-await page.locator('[data-open="bandeja"]').first().click();
 await page.waitForSelector('#scr-body .dil__opt', { timeout: 8000 });
 await page.locator('#scr-body .dil__opt[data-action="dil-pick"]').last().click();
 await page.waitForTimeout(500);
 const uiDecidido = await page.evaluate(() => {
   const L = PCF.league;
   const d = L.dilemmas()[0];
-  const el = document.querySelector('#bandeja-badge');
   return { status: d && d.status, choice: d && d.choice, pending: L.dilemmaPending(),
     cerrada: !!document.querySelector('#scr-body .item--dil.is-closed'),
-    badgeOff: el ? el.hidden : null };
+    badgeOff: !document.querySelector('#bandeja-badge') && !document.querySelector('.row[data-open="bandeja"]') };
 });
 console.log('  tras firma:', JSON.stringify(uiDecidido));
 check(uiDecidido.status === 'decided' && uiDecidido.choice === 'prudencia' && uiDecidido.pending === 0

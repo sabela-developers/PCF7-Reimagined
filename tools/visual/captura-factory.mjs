@@ -112,7 +112,7 @@
          tarjeta Promanager → setup → ofertas de España 2000/01 con sus
          objetivos firmados y el Sevilla elegido (la captura de F-26;
          no bootea partida — la pantalla ES la captura). */
-import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
+import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, openVia, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
 const slug = process.argv[2] || 'captura';
@@ -154,6 +154,25 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
 
   const boot = await bootPartida(page, { url, sink: { errors } });
   if (!boot.booted) { console.log(`[${tag}] no arrancó el pack`); await page.close(); continue; }
+
+  if (prep === 'desk') {
+    /* desk limpio con las franjas pobladas (F-32): jornadas para que el
+       feed tenga avisos reales y un re-render del strip, sin abrir nada */
+    await avanzarJornadas(page, 5, { seed: 7 });
+    await page.click('[data-open="empleados"]');
+    await page.waitForSelector('#screen:not([hidden])', { timeout: 10000 });
+    const back = page.locator('.scr__foot .scr__back:visible');
+    if (await back.count()) await back.first().click();
+    else await page.keyboard.press('Escape');
+    await page.waitForSelector('#screen', { state: 'hidden', timeout: 10000 });
+    /* quitar foco y hover de la fila usada para el repaint: el ratón
+       virtual sigue encima y la captura la pintaría resaltada. El
+       trofeo (pointer-events:none) es suelo seguro en cualquier escala */
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    const tb = await page.locator('.trophy').boundingBox();
+    if (tb) await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2);
+    await page.waitForTimeout(400);
+  }
 
   if (prep === 'feed') {
     /* jornadas para poblar el feed (lesión, caja, ofertas de arranque)
@@ -766,11 +785,11 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       F.red = 1; s.money = 50;
       L.dilemmaSpawn('nominas');
     });
-    await page.click('[data-open="bandeja"]');
+    await openVia(page, 'bandeja');
     await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
-    await page.click('[data-open="bandeja"]');
+    await openVia(page, 'bandeja');
     await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.waitForTimeout(400);
   }
@@ -804,11 +823,11 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       });
       L.dilemmaSpawn('pesca');
     });
-    await page.click('[data-open="bandeja"]');
+    await openVia(page, 'bandeja');
     await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
-    await page.click('[data-open="bandeja"]');
+    await openVia(page, 'bandeja');
     await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.waitForTimeout(400);
   }
@@ -835,11 +854,11 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       s.squad.forEach(p => { s.stats[p.id] = { pj: 4 }; });
       for (let i = 0; i < 120 && !L.dilemmaPending(); i++) L.dilemmaSpawn('conflicto', 'enfrentamiento');
     });
-    await page.click('[data-open="bandeja"]');
+    await openVia(page, 'bandeja');
     await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
-    await page.click('[data-open="bandeja"]');
+    await openVia(page, 'bandeja');
     await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.waitForTimeout(400);
   }
@@ -867,11 +886,11 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       s.news.unshift({ played: (s.results || []).length, key: 'Crisis en el {u}: {n} jornadas sin ganar y la presión crece alrededor del banquillo.', params: { u: L.TEAM[L.U].name, n: 3 }, cat: 'Prensa' });
       L.dilemmaSpawn('prensa', true);
     });
-    await page.click('[data-open="bandeja"]');
+    await openVia(page, 'bandeja');
     await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
-    await page.click('[data-open="bandeja"]');
+    await openVia(page, 'bandeja');
     await page.waitForSelector('#scr-body .item--dil', { timeout: 10000 });
     await page.waitForTimeout(400);
   }

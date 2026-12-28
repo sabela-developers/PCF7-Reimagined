@@ -71,7 +71,6 @@ const FILAS = [
   ['rival', 'Informe'],
   ['caja', 'Balance'],
   ['decisiones', 'Decisiones'],
-  ['bandeja', 'Bandeja'],
   ['estadio', 'Estadio'],
 ];
 for (const [name, espera] of FILAS) {
@@ -104,6 +103,14 @@ await closeScreen();
 await openVia('club');
 check(await vis('#screen') && !(await vis('#modal')), 'club abre pantalla (ficha del club), no modal');
 check((await page.locator('#scr-body .cards').count()) > 0, 'la pantalla de club monta sus tarjetas');
+await closeScreen();
+/* bandeja (F-32): sin fila en el desk por decisión cerrada — se abre
+   desde el feed; la pantalla sigue existiendo por la vía directa */
+check((await page.locator('.row[data-open="bandeja"]').count()) === 0,
+  'la bandeja no tiene fila en el menú del desk (F-32)');
+await openVia('bandeja');
+check(await vis('#screen') && !(await vis('#modal')), 'bandeja abre pantalla por acceso directo, no modal');
+check(/bandeja/i.test(await scrTitle()), 'bandeja titula su cabecera');
 await closeScreen();
 
 /* ---------- 2b. MERCADO COMO PANTALLA (F-27b) ---------- */
