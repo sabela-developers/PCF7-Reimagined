@@ -641,6 +641,8 @@ PCF.i18n = (() => {
     "Los equipos saltan al terreno de juego…": ["Le squadre entrano in campo…", "Les équipes entrent sur le terrain…", "Die Mannschaften laufen ein…", "Drużyny wychodzą na boisko…", "Команды выходят на поле…", "両チームがピッチに入場…", "双方球队入场…"],
     "Jugar partido": ["Gioca la partita", "Jouer le match", "Spiel starten", "Rozegraj mecz", "Играть матч", "試合開始", "开始比赛"],
     "Resultado rápido": ["Risultato rapido", "Résultat rapide", "Schnellergebnis", "Szybki wynik", "Быстрый результат", "結果のみ", "快速结果"],
+    "Partido visual": ["Partita visuale", "Match visuel", "Visuelles Spiel", "Mecz wizualny", "Визуальный матч", "ビジュアルマッチ", "可视化比赛"],
+    "Siguiente evento": ["Evento successivo", "Événement suivant", "Nächstes Ereignis", "Następne zdarzenie", "Следующее событие", "次のイベント", "下一事件"],
     "Revisar alineación": ["Rivedi formazione", "Revoir la composition", "Aufstellung prüfen", "Sprawdź skład", "Проверить состав", "スタメン確認", "检查首发"],
     "Partido en juego…": ["Partita in corso…", "Match en cours…", "Spiel läuft…", "Mecz trwa…", "Идёт матч…", "試合中…", "比赛进行中…"],
     "Final del partido": ["Fischio finale", "Fin du match", "Abpfiff", "Koniec meczu", "Финальный свисток", "試合終了", "比赛结束"],

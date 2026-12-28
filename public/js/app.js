@@ -594,7 +594,7 @@
      al cerrarla queda el escritorio congelado para el repaso — el save
      muere como carrera pero se conserva (spec directiva regla 3). */
   let ceseShown = false;
-  let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen', ficharTab = 'entradas';
+  let resultsView = null, selSlot = null, matchTimer = null, vizCtl = null, optTab = 'pantalla', tkKind = 'pen', ficharTab = 'entradas';
   /* F-19 (spec mapa-componente): filtro por origen de la agenda de
      fichajes con el worldmap compartido. Estado de vista efímero como
      ficharTab — no viaja al save: fmapOpen (panel plegable),
@@ -5769,6 +5769,7 @@
             <div class="match__actions" id="match-actions">
               <button class="btn btn--go" data-action="kickoff">${t('Jugar partido')}</button>
               <button class="btn" data-action="quick">${t('Resultado rápido')}</button>
+              <button class="btn" data-action="viz">${t('Partido visual')}</button>
               <button class="btn btn--ghost" data-open="alineacion">${t('Revisar alineación')}</button>
             </div></div>`
         };
@@ -5790,6 +5791,7 @@
           <div class="match__actions" id="match-actions">
             <button class="btn btn--go" data-action="kickoff">${t('Jugar partido')}</button>
             <button class="btn" data-action="quick">${t('Resultado rápido')}</button>
+            <button class="btn" data-action="viz">${t('Partido visual')}</button>
             <button class="btn btn--ghost" data-open="alineacion">${t('Revisar alineación')}</button>
           </div></div>`
       };
@@ -6156,6 +6158,7 @@
 
   function stopMatch() {
     if (matchTimer) { clearTimeout(matchTimer); matchTimer = null; }
+    if (vizCtl) { vizCtl.stop(); vizCtl = null; }
   }
 
   /* Transición: barrido de izquierda a derecha con el borde difuminado. */
@@ -6208,9 +6211,30 @@
   /* ---------------------------------------------------------------------
      PARTIDO EN DIRECTO
   --------------------------------------------------------------------- */
-  function runMatch(instant) {
+  /* Modelo del visor 2D (F-21): equipos con colores, el once del usuario
+     por posición y el del rival estimado desde el índice ligero del pack
+     (D.leaguePlayers); sin él, matchviz cae al 4-4-2 honesto. La semilla
+     fija el dibujo del partido. */
+  function vizModel(res) {
+    const xiOf = tid => {
+      if (tid === U) return S().xi.map(id => L.player(id)).filter(Boolean).map(p => ({ id: p.id, pos: p.pos, name: p.short }));
+      return ((D.leaguePlayers || {})[tid] || []).slice(0, 11).map((p, i) => ({ id: 'r' + i, pos: p.pos, name: p.s }));
+    };
+    const H = L.team(res.h), A = L.team(res.a);
+    const seedStr = `${res.h}|${res.a}|${res.hg}|${res.ag}|${res.i}`;
+    let seed = 0;
+    for (const ch of seedStr) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
+    return {
+      seed, userHome: res.h === U, events: res.events,
+      home: { name: H.name, short: H.short, colors: H.colors, strength: H.strength, xi: xiOf(res.h) },
+      away: { name: A.name, short: A.short, colors: A.colors, strength: A.strength, xi: xiOf(res.a) },
+    };
+  }
+
+  function runMatch(mode) {
     const res = L.playNext();
     if (!res) return;
+    const instant = mode === 'quick';
     const log = $('#match-log');
     const scoreEl = $('#m-score'), clockEl = $('#m-clock');
     $('#match-actions').innerHTML = `<span class="muted">${t('Partido en juego…')}</span>`;
@@ -6218,8 +6242,21 @@
     let hg = 0, ag = 0, min = 0, idx = 0;
     Sound.whistle();
 
+    const emit = e => {
+      if (e.type === 'goal') {
+        if (e.side === 'h') hg++; else ag++;
+        scoreEl.textContent = `${hg} - ${ag}`;
+        scoreEl.classList.remove('flash');
+        void scoreEl.offsetWidth;
+        scoreEl.classList.add('flash');
+        if (!instant) Sound.goal();
+      }
+      log.insertAdjacentHTML('afterbegin', `<li class="ev ev--${e.type}${e.user ? ' is-user' : ''}"><b>${e.min}'</b> ${esc(textOf(e))}</li>`);
+    };
+
     const finish = () => {
       matchTimer = null;
+      vizCtl = null;
       clockEl.textContent = t('Final');
       if (!instant) Sound.whistle();
       log.insertAdjacentHTML('afterbegin', `<li class="ev ev--end"><b>90'</b> ${t('Final del partido')}</li>`);
@@ -6237,20 +6274,32 @@
       if (lead) speak(textOf(lead));
     };
 
+    /* Partido visual (F-21): el visor reproduce los mismos eventos sobre
+       el campo 2D y gobierna el reloj — la crónica sigue al lado (modo
+       combinado de la spec). */
+    if (mode === 'viz' && window.PCF && PCF.matchviz) {
+      const stage = document.createElement('div');
+      stage.className = 'mviz';
+      stage.innerHTML = `<div class="mviz__stage"></div>
+        <div class="mviz__bar">
+          <button class="btn btn--ghost" data-action="viz-pause">${t('Pausa')}</button>
+          <span class="seg mviz__seg" role="group" aria-label="${esc(t('Velocidad'))}">${[1, 2, 4]
+            .map(k => `<button type="button" class="${k === 1 ? 'is-on' : ''}" data-action="viz-speed" data-arg="${k}">×${k}</button>`).join('')}</span>
+          <button class="btn btn--ghost" data-action="viz-next">${t('Siguiente evento')}</button>
+          <button class="btn btn--ghost" data-action="viz-log">${t('Crónica')}</button>
+        </div>`;
+      log.insertAdjacentElement('beforebegin', stage);
+      vizCtl = PCF.matchviz.mount(stage.firstElementChild, vizModel(res), {
+        onMinute: m => { clockEl.textContent = `${m}'`; },
+        onEvent: emit,
+        onFinish: finish,
+      });
+      return;
+    }
+
     const step = () => {
       min++;
-      while (idx < res.events.length && res.events[idx].min <= min) {
-        const e = res.events[idx++];
-        if (e.type === 'goal') {
-          if (e.side === 'h') hg++; else ag++;
-          scoreEl.textContent = `${hg} - ${ag}`;
-          scoreEl.classList.remove('flash');
-          void scoreEl.offsetWidth;
-          scoreEl.classList.add('flash');
-          if (!instant) Sound.goal();
-        }
-        log.insertAdjacentHTML('afterbegin', `<li class="ev ev--${e.type}${e.user ? ' is-user' : ''}"><b>${e.min}'</b> ${esc(textOf(e))}</li>`);
-      }
+      while (idx < res.events.length && res.events[idx].min <= min) emit(res.events[idx++]);
       clockEl.textContent = `${min}'`;
       if (min >= 90) { finish(); return; }
       if (!instant) matchTimer = setTimeout(step, 75);
@@ -6720,8 +6769,28 @@
       Sound.click();
       syncVolume(key);
     },
-    kickoff() { runMatch(false); },
-    quick() { runMatch(true); },
+    kickoff() { runMatch('cronica'); },
+    quick() { runMatch('quick'); },
+    viz() { runMatch('viz'); },
+    'viz-pause'(arg, el) {
+      if (!vizCtl) return;
+      const paused = vizCtl.toggle();
+      Sound.click();
+      if (el) el.textContent = t(paused ? 'Reanudar' : 'Pausa');
+    },
+    'viz-speed'(k, el) {
+      if (!vizCtl) return;
+      vizCtl.setSpeed(k);
+      Sound.click();
+      $$('[data-action="viz-speed"]').forEach(b => b.classList.toggle('is-on', b === el));
+    },
+    'viz-next'() { if (vizCtl) { Sound.click(); vizCtl.jumpNext(); } },
+    'viz-log'() {
+      const log = $('#match-log');
+      if (!log) return;
+      Sound.click();
+      log.hidden = !log.hidden;
+    },
     'res-week'(d) { resultsView += Number(d); Sound.click(); refresh(); },
     'view-week'(j) { S().view = Number(j); closeModal(); announceView(); },
     sign(id) {

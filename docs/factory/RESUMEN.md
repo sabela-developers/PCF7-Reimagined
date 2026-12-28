@@ -1,5 +1,35 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-21 partido visual V1 (sesión 21)
+
+**Hecho**: el tercer modo de partido de la spec `partido-visual.md`
+(slice V1). La previa gana «Partido visual» junto a «Jugar partido» y
+«Resultado rápido» — el visor 2D (`matchviz.js`, `PCF.matchviz`)
+reproduce sobre un campo SVG los mismos `res.events` que la crónica
+(paridad estricta, mismo tick 75 ms/min): 22 puntos por posición real
+(el once del usuario con su `pos` y pid; el rival estimado desde
+`D.leaguePlayers` — 4-4-2 honesto si falta), colores de kit, balón que
+viaja por fases de posesión ponderadas por fuerza y CONDUCE la jugada
+cuando el próximo evento se acerca (al área si es gol, al actor si
+lleva pid, al centro en info). Destellos: aro en la meta que encaja
+(oro usuario/rojo rival), pulso del actor en tarjetas/táctica, pulso
+central en descanso. Línea temporal bajo el campo con un marcador por
+evento. Control: Pausa/Reanudar (congela la imagen), ×1/×2/×4, «Salto
+a evento» y toggle que oculta la crónica (modo visual puro). Dibujo
+determinista por identidad del partido (mulberry32 local). El visor
+muere en `stopMatch` y se autodestruye si el modal se cierra. 2 claves
+i18n nuevas ×7.
+
+**Verificado**: `smoke-partido-visual.mjs` nuevo, verde en el intento
+1/3 (los dos fallos del primer pase eran asserts del propio harness):
+montaje (22 puntos, balón, timeline, barra), pausa que congela el
+reloj, salto al próximo evento, ×4 real (+63' en 1.2 s), paridad total
+de eventos/goles/minutos/marcador contra `lastMatch.events`,
+persistencia byte-equal, i18n ×7, 0 errores JS. `npm test` 170/170,
+`npm run build` OK, `smoke-retro` verde.
+**Capturas**: `capturas/f21-partido-visual-{1920,1440}.png` —
+pendientes de tu OK.
+
 ## 2026-12-28 — F-20 limpieza del setup (sesión 20)
 
 **Hecho**: auditoría completa de las casillas de «Opciones

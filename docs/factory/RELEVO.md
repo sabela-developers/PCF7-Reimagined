@@ -1,8 +1,72 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 20, F-20 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 21, F-21 POR APROBAR).
 
 ## Estado
+
+**F-21 POR APROBAR** — partido visual V1: campo 2D con los 22 puntos,
+balón por fases de posesión y eventos del sim sobre la línea temporal
+(spec `specs/partido-visual.md`, slice V1; sin dependencias). Verde en
+el intento 1/3: `smoke-partido-visual.mjs` 0 fallos / 0 errores JS (7
+secciones), `npm test` 170/170, `npm run build` OK, `smoke-retro`
+vecino verde. Capturas para tu OK en
+`docs/factory/capturas/f21-partido-visual-{1920,1440}.png` (La Liga J1:
+Málaga 2-0 Racing al 38' en pausa — campo vivo, marcadores de evento
+en la línea temporal, crónica y barra de control).
+
+- `matchviz.js` (nuevo, clásico tras tacpro.js): `PCF.matchviz.mount(
+  host, model, {onMinute,onEvent,onFinish})` devuelve el controlador
+  `play/pause/toggle/setSpeed/jumpNext/stop/state/el`; el último vivo
+  queda en `PCF.matchviz.active()` para el harness. No simula nada:
+  emite los `model.events` cuando el reloj cruza su minuto — misma
+  semántica `e.min <= min` que la crónica, mismo tick base (75 ms/min
+  a ×1). El dibujo es determinista: mulberry32 sobre `model.seed`
+  (identidad del partido).
+- Campo SVG 100×62 con bandas de césped, líneas y porterías; los 22
+  puntos nacen por posición real (`lines POR/DEF/MED/DEL` repartidas
+  en vertical; un solo POR — los sobrantes caen a defensa; sin datos,
+  4-4-2). Local ataca a la derecha; visitante en espejo. Colores de
+  kit `team.colors[0/1]`; `is-user` en los 11 del mánager (halo oro).
+- Movimiento: fases de posesión 3-8' ponderadas por fuerza relativa
+  (share acotado 0.32-0.68); el equipo con balón empuja 1/4/8/11 por
+  línea, el portador (punto más cercano del lado con posesión) se pega
+  al balón, vaivén lento por punto. Punto de mira del balón: si el
+  próximo evento está a <2.2' conduce la jugada — a la portería que
+  encaja en gol, al actor por pid, al centro en info — si no, zona de
+  ataque del poseedor con caídas a elaboración. Destellos: aro en la
+  meta (oro usuario/rojo rival), pulso del actor por pid en tarjeta/
+  roja/táctica, pulso central en info. Línea temporal con fill y un
+  marcador por evento (oro/rojo por bando de gol, amarillo, cian,
+  verde).
+- `app.js`: `runMatch(mode)` — 'cronica'/'quick'/'viz' comparten
+  `emit`/`finish`; el modo viz monta `.mviz` antes del log (modo
+  combinado visual+crónica de la spec), la barra con Pausa/Reanudar,
+  seg ×1/×2/×4, «Siguiente evento» y toggle «Crónica». Botón «Partido
+  visual» en la previa de liga y de pretemporada. `vizModel(res)`
+  arma el modelo: XI del usuario por `pos` con pid real, rival por
+  `D.leaguePlayers[rid]` (11 primeros) y `team.colors/strength`;
+  seed = hash de h|a|hg|ag|i. `vizCtl` muere en `stopMatch` y el visor
+  se autodestruye si su host se desconecta.
+- `styles.css`: bloque `.mviz*` — stage con borde/halo en canales de
+  tema, barra, seg reusa `.seg`, timeline y marcadores.
+- `i18n.js`: 2 claves ×7 («Partido visual», «Siguiente evento»);
+  Pausa/Reanudar/Crónica/Velocidad ya existían.
+- `captura-factory.mjs`: prep `viz` — previa → «Partido visual» con
+  semilla, pausa a los 38'.
+- OJO harness: el visor emite los eventos por `e.min <= min` con min
+  fraccional — la paridad se mide contra el DOM del log, que recibe
+  por `onEvent` exactamente los `res.events` en orden; `jumpNext` con
+  el partido pausado emite el evento sin soltar la pausa (el reloj
+  queda en el minuto del evento). rAF en headless corre a cadencia
+  normal (~13'/s a ×1: partido completo en ~7 s).
+
+## Siguiente
+
+**F-22** — partido visual V2 (cambios en vivo durante la pausa;
+dep. F-21). La pausa ya congela la imagen — V2 la usa para tocar
+alineación/táctica con efecto en el sim restante.
+
+## Estado anterior
 
 **F-20 POR APROBAR** — limpieza del setup: cada casilla no-live o se
 activó con su feature o se retiró honestamente. Verde en el intento

@@ -1666,6 +1666,38 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 .ev--tactic { border-left-color: #38bdf8; color: #bae6fd; }
 .ev--end, .ev--info { border-left-color: #6ee7b7; color: #6ee7b7; }
 .match__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+/* ---------- Partido visual 2D (F-21) ---------- */
+.mviz { margin: 12px auto 0; max-width: 660px; }
+.mviz__stage {
+  border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(0, 0, 0, .35);
+}
+.mviz__svg { display: block; width: 100%; height: auto; }
+.mviz__mark { fill: #e8f5e9; }
+.mviz__pl circle { filter: drop-shadow(0 .4px .8px rgba(0, 0, 0, .6)); }
+.mviz__pl.is-user circle { filter: drop-shadow(0 0 1.4px rgba(253, 224, 71, .9)); }
+.mviz__ball { fill: #f8fafc; stroke: #0f172a; stroke-width: .3; filter: drop-shadow(0 .5px .8px rgba(0, 0, 0, .7)); }
+.mviz__bar { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.mviz__seg button { padding: 4px 10px; font-size: 13px; }
+.mviz__tl {
+  position: relative; height: 9px; margin-top: 8px;
+  border-radius: 5px; overflow: visible;
+  background: rgba(var(--th1-rgb) / .9);
+  border: 1px solid var(--line);
+}
+.mviz__tl-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px;
+  background: linear-gradient(90deg, rgb(var(--th8-rgb)), rgb(var(--th9-rgb)));
+}
+.mviz__tl-ev { position: absolute; top: -2px; width: 3px; height: 11px; margin-left: -1px; border-radius: 2px; background: rgb(var(--th4-rgb)); }
+.mviz__tl-ev.ev--goal { background: #ef4444; width: 4px; }
+.mviz__tl-ev.ev--goal.is-user { background: var(--gold); }
+.mviz__tl-ev.ev--card { background: #facc15; }
+.mviz__tl-ev.ev--red { background: #ef4444; }
+.mviz__tl-ev.ev--tactic { background: #38bdf8; }
+.mviz__tl-ev.ev--info { background: #6ee7b7; }
 .final-pos { font: 700 34px var(--font-sport); color: var(--gold); margin: 10px 0; }
 
 .item--goal.is-user { border-color: rgba(250, 204, 21, .6); }

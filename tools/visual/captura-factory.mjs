@@ -352,6 +352,23 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(600);
   }
 
+  if (prep === 'viz') {
+    /* El visor 2D en juego (F-21): SEGUIR → «Partido visual» con la
+       semilla fija, partido corriendo a ×1 y pausa a media parte — la
+       captura enseña el campo vivo, la línea temporal con marcadores
+       de evento, la crónica y la barra de control. */
+    await page.evaluate(([src, s]) => { eval(src); Math.random = mulberry32(s); }, [PRNG_SRC, 21]);
+    await page.locator('#btn-play').first().click();
+    await page.waitForTimeout(900);
+    await page.locator('[data-action="viz"]').first().click();
+    await page.waitForFunction(() => {
+      const v = PCF.matchviz.active();
+      return v && v.state().min >= 38;
+    }, { timeout: 20000 }).catch(() => {});
+    await page.locator('[data-action="viz-pause"]').first().click().catch(() => {});
+    await page.waitForTimeout(400);
+  }
+
   if (prep === 'pretemporada') {
     /* La fase solo existe tras la transición (F-18): temporada entera
        headless, firma de la mesa de ofertas y continueSeason real — la
