@@ -42,7 +42,11 @@
          'campeon' = 5 jornadas + alirón matemático por cirugía de tabla
          y carrera con palmarés previo: la escena se abre sola al
          terminar el partido por la vía real (la captura de F-16:
-         trofeo, titulares y el palmarés con la entrada nueva). */
+         trofeo, titulares y el palmarés con la entrada nueva).
+         'intl' = opción callUps encendida + la jornada previa al parón
+         cerrada (los internacionales ya viajan) y Plantilla abierta
+         con los chips INT y el estado «Con la selección» (la captura
+         de F-17: las fechas FIFA vistas desde la plantilla). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -293,6 +297,25 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.click('#modal-body [data-action="quick"]');
     await page.waitForSelector('#scr-body .champ', { timeout: 10000 });
     await page.waitForTimeout(600);
+  }
+
+  if (prep === 'intl') {
+    /* Fecha FIFA a la vista: la opción encendida (la escalera la apaga
+       bajo dificultad 9), la jornada previa al parón cerrada — los
+       internacionales ya viajan — y Plantilla abierta con chips INT
+       y el estado «Con la selección». */
+    await page.evaluate(([src]) => {
+      eval(src);
+      const L = PCF.league, s = L.state;
+      PCF.mgr.set('callUps', true);
+      const real = Math.random;
+      Math.random = mulberry32(11);
+      try { let g = 0; while (s.results.length < 2 && g++ < 12) L.playNext(); }
+      finally { Math.random = real; }
+    }, [PRNG_SRC]);
+    await page.click('[data-open="plantilla"]');
+    await page.waitForSelector('#modal-body .tag--int', { timeout: 10000 });
+    await page.waitForTimeout(500);
   }
 
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });

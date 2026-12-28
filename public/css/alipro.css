@@ -102,6 +102,7 @@ button{font:inherit;color:inherit}
 .bi .pp{width:34px;font-weight:700;font-size:11px;color:var(--z)}
 .bi .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
 .bi.off{opacity:.6}.bi .tag{color:var(--bad);font-size:10.5px;margin-left:6px;font-weight:600}
+.bi .tag--int{color:#93c5fd}
 .bi .en{color:var(--ok);font-size:11.5px;font-weight:600}
 /* Selección del banquillo/no convocados con el lenguaje de la tabla del
    once: filete dorado arriba/abajo y la barra de zona en dorado — sin el

@@ -15,7 +15,7 @@ PCF.mgr = (() => {
     { id: 'autoContracts', label: 'Renovación de contratos automática', desc: 'El secretario técnico renueva los contratos que vencen sin consultarte.' },
     { id: 'autoLineup', label: 'Alineaciones y tácticas automáticas', live: true, desc: 'El segundo entrenador elige el once ideal antes de cada partido, según la forma y las lesiones.' },
     { id: 'aging', label: 'Envejecimiento de los jugadores', desc: 'Con los años los jugadores mejoran o pierden facultades entre temporada y temporada.' },
-    { id: 'callUps', label: 'Convocatorias internacionales', desc: 'Tus internacionales se marchan con su selección en las fechas FIFA.' },
+    { id: 'callUps', label: 'Convocatorias internacionales', live: true, desc: 'Tus internacionales se marchan con su selección en las fechas FIFA.' },
     { id: 'staffHired', label: 'Empleados contratados al inicio', desc: 'Empiezas con el cuerpo técnico completo en lugar de contratarlo tú.' },
     { id: 'betweenSeasons', label: 'Manager entre temporadas', desc: 'Gestiona el verano: pretemporada, renovaciones y mercado entre una liga y la siguiente.' },
     { id: 'reserves', label: 'Control del filial', desc: 'Dirige también al equipo filial y sube a sus mejores jugadores.' },

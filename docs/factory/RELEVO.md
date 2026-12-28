@@ -1,8 +1,76 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 16, decimosexta ejecución del ciclo).
+Actualizado: 2026-12-28 (sesión 17 cerrada, ciclo 17 completo).
 
 ## Estado
+
+**F-17 POR APROBAR** — convocatorias internacionales (spec
+`specs/internacionales.md`; sin dependencias). Terminada y verde en
+el intento 2/3: `smoke-internacional.mjs` 0 fallos / 0 errores JS,
+`npm test` 170/170, build OK, smoke-campeon vecino verde. Capturas
+para tu OK en `docs/factory/capturas/f17-internacional-{1920,1440}.png`
+(Plantilla del Málaga CF: chip `INT` + «Con la selección» en los
+internacionales de viaje).
+
+- `staffdef.js`: `STAFFDEF.INTL` — ventanas `[mes,día]` (sept/oct/
+  nov/mar), `medMin` 79 / `capsRecent` 2, `formHit` 6-10, `moralUp` 3,
+  `virusPct` 0.12 × `virusMedFx` por banda del médico + `virusTopCap`,
+  `recoverWeeks` 2 × `recoverBonus` por banda del preparador,
+  `appealEach` 0.5 cap 3 para el orgullo comercial.
+- `league.js`: `S.intl = {windows:[{week,pids}], recover, capped}` —
+  sembrado en init/newState, normalizado y podado a la plantilla en
+  `intl()` (adoptLoaded incluido; migración cero). `intlWindows()`
+  deriva las jornadas-parón pegando cada fecha al evento de liga más
+  cercano (memoizado; Málaga 2000/01 → J2/7/12/31). `intlPlayer(p)`:
+  la evidencia `nt` manda — cap senior reciente o etapa viva convoca;
+  `nt` sin cap reciente excluye (Darío Silva 1997); sin `nt` filtro
+  reputación (med≥79 + `intlNatStrong`). `intlWindowCheck()` corre al
+  final de `playLiga`, en `init` y en `adoptLoaded`: marca
+  `p.intlAway` + moral +3 + `capped` + noticia 'Selecciones' + feed
+  del asistente (sig `intl:<round>`, open:'alineacion'). `matchFit`
+  gana `!p.intlAway` — excluye convocatoria/once/swap/reemplazos de
+  una pieza; `toggleConvocado` → 'seleccion'; el salto post-partido
+  los omite. `intlReturn(e)` tras la jornada ventana: limpia flags,
+  form −6..−10, `recover` 2 semanas (`intlRecoverWeek` en playLiga
+  aplica el bonus del preparador), virus FIFA leve/moderada
+  (sobrecarga/esguince/fibrilar, nunca grave) escalado por banda del
+  médico con noticia+feed. `intlAppeal()` suma a `commercialRound`.
+  `intlOn()` lee `mgr('callUps', true)`; apagada ni marca ni avisa
+  (los hechos ya marcados sí resuelven). Exports: `intlOn, intl,
+  intlWindows, intlPlayer, intlWindowCheck, intlReturn`.
+- `app.js`/`styles.css`: tag `.tag--int` + «Con la selección»
+  (`status--warn`, azul) en la tabla Plantilla y en la ficha; check
+  «once listo» excluye intlAway; `swapJugadores` y `pro.onSwap`
+  bloquean que un internacional entre a la convocatoria; toast
+  'seleccion'; `LINK_LABEL`/`FEED_DEST` ganan 'plantilla';
+  `seedAliPro` propaga `away: !!pl.intlAway`.
+- `alipro.js`/`alipro.css`: `isAway`/`unavail`/`unavailWhy` paralelos
+  a `isInj`; swap/autofill/autoCall/pickTrainFor/applyAutoTrain/
+  applyTrainProgress usan `unavail`; `bi()` pinta `off` + tag INT;
+  `card()` muestra «Con la selección».
+- `setup.js`: `callUps` → `live: true` (escalera la enciende a
+  dificultad ≥9; el preset del fixture la deja apagada — se activa
+  con el toggle real).
+- `i18n.js`: 11 claves ×7 idiomas (Selecciones, ida/vuelta de la
+  fecha FIFA, virus FIFA, «Con la selección», toasts de bloqueo).
+- `smoke-internacional.mjs` (nuevo): API + opción live; detección
+  por evidencia nt (los 3 convocables + Silva fuera); ventana real
+  (viaje, registro, feed con acción, moral, inconvocables, 0 minutos
+  en matchStats del parón); regreso fundido + recover + noticia;
+  virus por barrido A/B — ojo: `emp.level` es DERIVADO, la
+  progresión semanal lo recalcula desde attrs — la cirugía honesta
+  es `attrs`/`univ` (médico top recorta 28→6); orgullo Δ+2M;
+  OFF limpio; UI chips/estado; persistencia byte-equal.
+- `captura-factory.mjs`: prep `intl` (callUps on + jornada previa
+  cerrada + Plantilla abierta).
+
+## Siguiente
+
+**F-18** — pretemporada: amistosos + presentación (spec
+`specs/pretemporada.md`; sin dependencias). Criterio del backlog:
+`smoke-pretemporada.mjs`; consume la transición existente.
+
+## Estado anterior
 
 **F-16 POR APROBAR** — escena de campeón + palmarés de carrera (spec
 `specs/premios-ceremonias.md` regla 3; dep. F-15 ✓). Terminada y
@@ -56,8 +124,8 @@ jornadas del final», titulares y palmarés con «La Liga · Nuevo»).
 
 ## Siguiente
 
-**F-17** — convocatorias internacionales (spec `specs/internacionales.md`;
-sin dependencias).
+**F-18** — pretemporada: amistosos + presentación (spec
+`specs/pretemporada.md`; sin dependencias).
 
 ## Estado anterior
 

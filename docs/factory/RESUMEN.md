@@ -1,5 +1,66 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-17 convocatorias internacionales (sesión 17)
+
+**Hecho**: la spec `internacionales.md` completa con ambas opciones
+combinadas — el internacional se marcha Y vuelve fundido. Las fechas
+FIFA (`STAFFDEF.INTL.windows` = sept/oct/nov/mar) se pegan a la
+jornada más cercana del calendario real — `intlWindows()` deriva y
+memoiza, nunca se guarda (Málaga 2000/01: jornadas 2, 7, 12, 31).
+`S.intl = {windows:[{week,pids}], recover:{pid:semanas}, capped:[ids]}`
+se siembra en init y se poda a la plantilla viva (migración cero).
+La convocatoria es por evidencia: `intlPlayer` lee el `nt` real del
+pack — cap senior en `capsRecent` años o etapa viva (fin=0) convoca;
+con `nt` pero sin cap reciente NO convoca (Darío Silva, última cap
+1997 — la evidencia dice que ya no va y eso también es verdad); sin
+`nt` el filtro es reputación (media ≥79 + nacionalidad potente,
+canon en `intlNatKey`/`INTL_STRONG`). Al cerrar la jornada previa
+`intlWindowCheck` marca `p.intlAway` + moral +3 + `capped`, con
+noticia cat 'Selecciones' y aviso del asistente por el feed (sig
+`intl:<round>`, acción open:'alineacion' — solo si el puesto está
+cubierto). `matchFit` los excluye de todo (convocatoria apta, once,
+swap), `toggleConvocado` devuelve 'seleccion', el salto del
+post-partido los ignora — el jugador simplemente no está. En la
+jornada del parón `intlReturn` los trae de vuelta: form −6..−10,
+`recover` 2 semanas con `recoverBonus` de la banda del preparador,
+y el virus FIFA — lesión leve/moderada (sobrecarga/esguince/
+fibrilar, nunca grave) al `virusPct` escalado por `virusMedFx`
+(semana techada a `virusTopCap` con médico top). `capped` alimenta
+`intlAppeal` en la venta de camisetas (orgullo del club).
+`intlWindowCheck` corre al final de `playLiga`, en `init` y en
+`adoptLoaded` (la carga por «Cargar liga» no pasa por init). UI:
+tag `INT` + estado «Con la selección» (`status--warn`) en Plantilla
+y ficha, bloqueo en `swapJugadores`/`pro.onSwap`, check de «once
+listo» y `seedAliPro` propaga `away` a la familia alipro (isAway
+paralelo a isInj en `bi()`/`card()`/swap/autofill/autoCall/
+pickTrainFor/applyAutoTrain/applyTrainProgress). `setup.js` activa
+`callUps` (live; apagada por debajo de dificultad 9 — gobierna el
+mecanismo entero). `LINK_LABEL`/`FEED_DEST` ganan 'plantilla'.
+i18n: 11 claves ×7 idiomas.
+
+**Verificado**: intento 2/3. `smoke-internacional.mjs` verde —
+0 fallos / 0 errores JS: API + opción live + `S.intl` sembrado;
+detección por evidencia (De los Santos/Dely Valdés/Edgar dentro,
+Silva fuera); ventana (3 viajan, ventana registrada, capped, noticia,
+feed asistente con open:'alineacion', moral +3, inconvocables y
+fuera del once — 0 minutos en matchStats de la jornada ventana);
+regreso (form −6..−10, recover, noticia); virus FIFA por barrido
+(lesión leve/moderada real, nunca grave — y el **médico top recorta
+28→6**; ojo: `emp.level` es derivado — la progresión semanal lo
+recalcula desde attrs, la cirugía honesta es inflar `attrs`/`univ`);
+orgullo (Δ +2M en `commercialRound`); opción OFF (ni viaje ni
+aviso ni noticia); UI real (chips INT + «Con la selección» en
+Plantilla); persistencia byte-equal. `npm test` 170/170,
+`npm run build` OK, `smoke-campeon.mjs` vecino verde.
+
+**Capturas**: `capturas/f17-internacional-{1920,1440}.png` —
+Plantilla del Málaga CF con el chip `INT` y «Con la selección» en
+los internacionales.
+
+**Espera aprobación del usuario** (capturas adjuntas). **Siguiente:
+F-18** — pretemporada: amistosos + presentación (spec
+`pretemporada.md`; sin dependencias).
+
 ## 2026-12-28 — F-16 escena de campeón + palmarés de carrera (sesión 16)
 
 **Hecho**: la regla 3 de `premios-ceremonias.md` — la última que

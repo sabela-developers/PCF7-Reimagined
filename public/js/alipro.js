@@ -130,6 +130,11 @@ const INS=[
  {name:'Total (100%)',prem:650000,cover:1,txt:'Cubre íntegro el coste del tratamiento y la ficha durante la baja.'}
 ];
 const isInj=p=>!!p.injury&&p.injury!=='Alta médica inminente';
+/* [F-17] el internacional de viaje con su selección no entrena ni puede
+   entrar en la convocatoria de la página — paralelo a isInj. */
+const isAway=p=>!!p.away;
+const unavail=p=>isInj(p)||isAway(p);
+const unavailWhy=p=>isInj(p)?'está lesionado y no puede jugar':'está con su selección y no puede jugar';
 const assistant=()=>STAFF.assistant;
 const physio=()=>STAFF.physio;
 /* [PCF7] DYN — la cabecera, el pie y el dashboard los computa el puente
@@ -249,19 +254,19 @@ function forma(p){if(p.goals>=8)return{cls:'up',ico:'↑'};if(p.en>=90)return{cl
 function toast(m){const t=doc.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)}
 function loc(id){for(const a of['xi','bench','out']){const i=S[a].indexOf(id);if(i>=0)return{a,i}}}
 function swap(a,b){if(a===b)return false;const la=loc(a),lb=loc(b),pa=PL[a],pb=PL[b];
- if(isInj(pa)&&lb.a!=='out'||isInj(pb)&&la.a!=='out'){toast((isInj(pa)&&lb.a!=='out'?pa:pb).name+' está lesionado y no puede jugar');snd('err');return false}
+ if(unavail(pa)&&lb.a!=='out'||unavail(pb)&&la.a!=='out'){const bp=unavail(pa)&&lb.a!=='out'?pa:pb;toast(bp.name+' '+unavailWhy(bp));snd('err');return false}
  S[la.a][la.i]=b;S[lb.a][lb.i]=a;toast(pa.name+' ⇄ '+pb.name);snd('whoosh');return true}
-function autofill(keep){const pool=[...S.xi,...S.bench].filter(id=>!isInj(PL[id])),used=new Set(),old=S.xi.slice();
+function autofill(keep){const pool=[...S.xi,...S.bench].filter(id=>!unavail(PL[id])),used=new Set(),old=S.xi.slice();
  S.xi=F[S.form].map(s=>{let best=null,bs=-1;pool.forEach(id=>{if(used.has(id))return;const sc=eff(PL[id],s[0])+(keep&&old.includes(id)?2:0);if(sc>bs){bs=sc;best=id}});used.add(best);return best});
  S.bench=pool.filter(id=>!used.has(id)).sort((a,b)=>PL[b].media-PL[a].media)}
-function autoCall(){const all=Object.values(PL).filter(p=>!isInj(p)).sort((a,b)=>b.media-a.media).map(p=>p.id);
+function autoCall(){const all=Object.values(PL).filter(p=>!unavail(p)).sort((a,b)=>b.media-a.media).map(p=>p.id);
  S.xi=all.slice(0,11);
  S.bench=all.slice(11,20);
  S.out=Object.values(PL).filter(p=>!S.xi.includes(p.id)&&!S.bench.includes(p.id)).map(p=>p.id);
  autofill(true);}
 
 function pickTrainFor(p){
- if(isInj(p))return 'EF';
+ if(unavail(p))return 'EF';
  const pool=TRAIN_POOL[p.z]||TRAIN_POOL.MED;
  const statMap={EF:'en',GEN:null,TI:'rm',FE:'rm',EN:'def',VE:'vel',RE:'res',AG:'rg',PA:'pa',CA:'pa',PO:'def'};
  let best=pool[0],bestVal=999;
@@ -281,7 +286,7 @@ function pickTrainFor(p){
 }
 function applyAutoTrain(){
  const ph=physio();
- const pool=[...Object.values(PL)].filter(p=>!isInj(p)).sort((a,b)=>b.media-a.media);
+ const pool=[...Object.values(PL)].filter(p=>!unavail(p)).sort((a,b)=>b.media-a.media);
  pool.forEach((p,i)=>{
   const t=S.train[p.id];
   if(i<ph.trainSlots){t.type=pickTrainFor(p)}
@@ -290,7 +295,7 @@ function applyAutoTrain(){
 }
 function applyTrainProgress(){
  const ph=physio();
- const individuales=[...Object.values(PL)].filter(p=>!isInj(p)).sort((a,b)=>b.media-a.media).slice(0,ph.trainSlots).map(p=>p.id);
+ const individuales=[...Object.values(PL)].filter(p=>!unavail(p)).sort((a,b)=>b.media-a.media).slice(0,ph.trainSlots).map(p=>p.id);
  Object.values(PL).forEach(p=>{
   const t=S.train[p.id];if(!t||t.type==='none')return;
   const isInd=individuales.includes(p.id);
@@ -372,8 +377,8 @@ function playerAvatarSvg(p,z,size=54){
 function row(id,i){const p=PL[id],slot=F[S.form][i],ft=fit(p,slot[0]),code=slotCode(slot),c=[S.sel===id?'sel':'',S.arm===id?'arm':''].join(' '),fm=forma(p);
  const demTitle=`${ft.t} · ${DEM_NAMES[code]||code}`;
  return`<tr class="z-${Z(slot[0])} ${c}" data-pid="${id}" draggable="true"><td class="h">${p.num}</td><td class="player-name"><span class="tbl-player">${playerAvatar(p,p.z,32)}${flag(p.nat)}<strong>${p.name}</strong>${natp(p)}</span></td><td><span class="dem ${ft.lv}" title="${demTitle}">${demText(p,ft,slot)}</span></td><td class="lo">${p.age}</td>${['vel','res','def','pa','rg','rm'].map(k=>`<td class="${hv(p[k])}">${p[k]}</td>`).join('')}<td class="${hv(p.en)}">${p.en}%</td><td class="${hv(p.mo)}">${p.mo}%</td><td><span class="med ${ft.lv}">${Math.round(p.media*ft.f)}</span><span class="form ${fm.cls}" title="Forma">${fm.ico}</span></td></tr>`}
-function bi(id){const p=PL[id],c=[S.sel===id?'sel':'',S.arm===id?'arm':'',isInj(p)?'off':''].join(' '),fm=forma(p);
- return`<div class="bi z-${p.z} ${c}" data-pid="${id}" title="${esc(p.name)} · ${esc(p.pos)}" aria-label="${esc(p.name)}" draggable="true"><span class="pp">${p.pos}</span><span class="nm">${flag(p.nat)}<strong>${p.name}</strong>${natp(p)}${p.injury?`<span class="tag">${p.injury}</span>`:''}</span><span class="en">${p.en}%</span><span class="med">${p.media}</span><span class="form ${fm.cls}">${fm.ico}</span></div>`}
+function bi(id){const p=PL[id],c=[S.sel===id?'sel':'',S.arm===id?'arm':'',unavail(p)?'off':''].join(' '),fm=forma(p);
+ return`<div class="bi z-${p.z} ${c}" data-pid="${id}" title="${esc(p.name)} · ${esc(p.pos)}" aria-label="${esc(p.name)}" draggable="true"><span class="pp">${p.pos}</span><span class="nm">${flag(p.nat)}<strong>${p.name}</strong>${natp(p)}${p.injury?`<span class="tag">${p.injury}</span>`:''}${p.away?`<span class="tag tag--int">INT</span>`:''}</span><span class="en">${p.en}%</span><span class="med">${p.media}</span><span class="form ${fm.cls}">${fm.ico}</span></div>`}
 function pitchName(name){
  return String(name||'').trim();
 }
@@ -441,7 +446,7 @@ function placePitchLabels(){
 }
 function card(id=S.sel,selectionChanged=false){const p=PL[id],sl=slotOf(p.id),ft=sl?fit(p,sl):fit(p,p.pos),e=Math.round(p.media*ft.f);
  return`<div class="card pc${selectionChanged?' pc--swap':''} z-${p.z}" data-id="${p.id}"><div class="ph">${playerAvatar(p,sl?Z(sl):p.z)}<div class="w"><b>${flag(p.nat)}${p.name}</b> <span class="lo" style="font-size:11.5px;font-weight:500">${p.age} años</span><small>${p.pos} · ${p.role}${p.sec.length?' · Sec: '+p.sec.join(', '):''}</small></div><span class="med ${ft.lv}">${e}</span></div>
- <div class="fr"><span class="fit ${ft.lv}">${sl?ft.t+' · '+ft.pct+'%':'En '+(S.bench.includes(p.id)?'el banquillo':'no convocados')}</span></div>
+ <div class="fr"><span class="fit ${ft.lv}">${sl?ft.t+' · '+ft.pct+'%':p.away?'Con la selección':'En '+(S.bench.includes(p.id)?'el banquillo':'no convocados')}</span></div>
  <div class="st">${[['VEL','vel'],['RES','res'],['DEF','def'],['PAS','pa'],['REG','rg'],['REM','rm']].map(([l,k])=>`<div><span>${l}<b>${p[k]}</b></span><i><u class="${p[k]>=88?'hi':''}" style="width:${Math.max(8,p[k])}%"></u></i></div>`).join('')}</div>
  <div class="mt"><div>Contrato<b>${p.contract}</b></div><div>Cláusula<b>${p.clause}</b></div><div>Valor<b>${p.value}</b></div><div>Ficha<b>${p.salary}</b></div></div></div>`}
 function assistantPanel(){

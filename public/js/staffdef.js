@@ -918,7 +918,28 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     yearGW: 2, yearPosW: 0.5, pressAvgW: 0.9, medW: 0.1
   };
 
+  /* Convocatorias internacionales (factory F-17, spec internacionales):
+     las fechas FIFA caen sobre jornadas de liga — windows son el
+     [mes, día] orientativo de cada parón y el motor le asigna la jornada
+     más próxima. La llamada la decide la evidencia real de internacionalidad
+     (nt: cap senior reciente o etapa viva); sin evidencia el filtro es
+     reputación: media >= medMin y selección potente (la lista vive en
+     league.js junto al canon de nacionalidad). El médico rebaja el virus
+     FIFA (virusPct escalada por banda y semanas techadas por virusTopCap);
+     el preparador acelera la forma tras el regreso (recoverBonus por
+     banda durante recoverWeeks); el asistente avisa la semana previa con
+     la lista. El orgullo del club: moralUp por convocado y appealEach de
+     canal comercial por internacional de la temporada (tope appealCap). */
+  const INTL = {
+    windows: [[9, 2], [10, 7], [11, 11], [3, 24]],
+    medMin: 79, capsRecent: 2,
+    formHit: [6, 10], moralUp: 3,
+    virusPct: 0.12, virusMedFx: { top: 0.5, mid: 0.75, low: 1, vac: 1 }, virusTopCap: 2,
+    recoverWeeks: 2, recoverBonus: { top: 3, mid: 2, low: 1, vac: 0 },
+    appealEach: 0.5, appealCap: 3,
+  };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS, INTL };
 })();

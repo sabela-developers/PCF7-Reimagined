@@ -57,7 +57,7 @@
 
   const POS = { POR: 'Portero', DEF: 'Defensa', MED: 'Centrocampista', DEL: 'Delantero' };
   const POS_SHORT = { POR: 'POR', DEF: 'DEF', MED: 'MED', DEL: 'DEL' };
-  const LINK_LABEL = { fichar: 'Fichar', salidas: 'Salidas', tacticas: 'Tácticas', plantilla: 'Plantilla', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio', filial: 'Filial', negociar: 'Negociación', futuro: 'Futuro del mánager' };
+  const LINK_LABEL = { fichar: 'Fichar', salidas: 'Salidas', tacticas: 'Tácticas', plantilla: 'Plantilla', alineacion: 'Alineación', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio', filial: 'Filial', negociar: 'Negociación', futuro: 'Futuro del mánager' };
   const SPEEDS = { 'muy-lenta': 1600, lenta: 1100, normal: 700, rapida: 400 };
   const defaultTip = () => (D.season === '1999/2000' ? t('Temporada 1999/2000. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.') : `Temporada ${D.season}. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.`);
 
@@ -228,7 +228,7 @@
   function renderInfo() {
     const s = S();
     $('#caption-tactic').textContent = fName(s.formation);
-    const ready = s.xi.length === 11 && s.xi.every(id => { const p = L.player(id); return p && !p.injured && !p.suspended; });
+    const ready = s.xi.length === 11 && s.xi.every(id => { const p = L.player(id); return p && !p.injured && !p.suspended && !p.intlAway; });
     const xiStatus = $('#xi-status');
     xiStatus.textContent = t(ready ? 'Once listo' : 'Revisa el once');
     xiStatus.classList.toggle('is-warn', !ready);
@@ -373,7 +373,7 @@
     return G.icon(id, 'feedpop__ic', PCF.icons3d.viewBox(id));
   };
   /* etiqueta del destino del acceso directo (nombres de sección ya i18n) */
-  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla', negociar: 'Negociación', futuro: 'Futuro del mánager' };
+  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla', alineacion: 'Alineación', negociar: 'Negociación', futuro: 'Futuro del mánager' };
   const feedDest = a => a.act ? t(FEED_DEST[a.act.open] || LINK_LABEL[a.act.open] || a.act.open) : '';
 
   function renderStaff() {
@@ -1389,7 +1389,7 @@
         dumpTacPro();
         const starterId = realIds[starterLocalId], incomingId = realIds[benchLocalId];
         const at = S().xi.indexOf(starterId), incoming = incomingId && L.player(incomingId);
-        if (at < 0 || !incoming || incoming.injured || incoming.suspended || !L.isConvocado(incomingId)) return false;
+        if (at < 0 || !incoming || incoming.injured || incoming.suspended || incoming.intlAway || !L.isConvocado(incomingId)) return false;
         if (!L.setSlot(at, incomingId)) return false;
         return seedTacPro(win);
       };
@@ -1686,6 +1686,7 @@
           clause: '—',
           clause: '—',
           injury: pl.injured ? ((info ? t(info.name) : 'Lesión') + ' · ' + pl.injured + ' sem') : '',
+          away: !!pl.intlAway,
           z: zone,
           photo: qid && aliPhotoIdx && aliPhotoIdx.has(qid) ? 'media/jugadores/' + qid + '.webp' : null,
         };
@@ -4421,11 +4422,11 @@
         html: `<div class="plantilla__bar"><p class="note">${t('Pulsa un jugador para ver su ficha.')}</p><button class="btn btn--ghost" data-open="filial">${t('Ver filial')}</button></div><table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th class="num">${t('Contrato')}</th><th>${t('Estado')}</th></tr></thead>
           <tbody>${rows.map(p => `<tr class="is-click" data-action="open-ficha" data-arg="${p.id}">
             <td class="num">${p.num}</td>
-            <td><strong>${esc(p.name)}</strong>${p.loanFrom ? ` <span class="tag tag--loan">${t('Cedido')}</span>` : p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}${aLaVenta.has(p.id) ? ` <span class="tag tag--sale">${t('Transferible')}</span>` : ''}</td>
+            <td><strong>${esc(p.name)}</strong>${p.loanFrom ? ` <span class="tag tag--loan">${t('Cedido')}</span>` : p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}${aLaVenta.has(p.id) ? ` <span class="tag tag--sale">${t('Transferible')}</span>` : ''}${p.intlAway ? ` <span class="tag tag--int">INT</span>` : ''}</td>
             <td><span class="tag pos-${p.pos}">${t(POS[p.pos])}</span></td>
             <td class="num med">${p.med}</td><td>${meter(p.moral)}</td><td>${meter(p.form)}</td>
             ${contractCell(p)}
-            <td>${p.injured ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>` : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>` : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`}</td>
+            <td>${p.injured ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>` : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>` : p.intlAway ? `<span class="status status--warn">${t('Con la selección')}</span>` : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`}</td>
           </tr>`).join('')}</tbody></table>${cedidosHtml()}`
       };
     },
@@ -4438,6 +4439,7 @@
       const status = p.injured
         ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>`
         : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>`
+        : p.intlAway ? `<span class="status status--warn">${t('Con la selección')}</span>`
         : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`;
       const chip = (k, v) => `<div class="ficha__chip"><span class="ficha__k">${k}</span><b>${v}</b></div>`;
       const ri = L.renewalInfo ? L.renewalInfo(id) : null;
@@ -6052,6 +6054,14 @@
         toast(t('{p} cumple un partido de sanción: no puede entrar en la convocatoria', { p: pB.short }), false);
         return false;
       }
+      if (pA && pA.intlAway && (!convA || xiB >= 0)) {
+        toast(t('{p} está con su selección: no puede entrar en la convocatoria', { p: pA.short }), false);
+        return false;
+      }
+      if (pB && pB.intlAway && (!convB || xiA >= 0)) {
+        toast(t('{p} está con su selección: no puede entrar en la convocatoria', { p: pB.short }), false);
+        return false;
+      }
       if (pB && pB.injured && !convB) {
         toast(t('{p} está lesionado: no puede entrar en la convocatoria', { p: pB.short }), false);
         return false;
@@ -6106,6 +6116,7 @@
         const why = {
           lesionado: t('{p} está lesionado: no puede ser convocado', { p: p ? p.short : '' }),
           sancionado: t('{p} cumple un partido de sanción: no puede ser convocado', { p: p ? p.short : '' }),
+          seleccion: t('{p} está con su selección: no puede ser convocado', { p: p ? p.short : '' }),
           llena: t('La convocatoria está completa ({n}): saca a alguien primero', { n: L.MAX_CONV }),
           minimo: t('No puedes dejar la convocatoria con menos de {n} sanos', { n: L.MIN_FIT_CONV }),
           'sin-relevo': t('Es titular y no hay otro convocado sano para su puesto'),

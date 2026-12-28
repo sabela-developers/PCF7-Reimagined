@@ -1317,7 +1317,9 @@ PCF.league = (() => {
      que suben entran solos si hay hueco; si está llena, el míster decide. */
   const MAX_CONV = 20, MIN_FIT_CONV = 14;
   const isConvocado = id => Array.isArray(S.squad18) && S.squad18.includes(id);
-  const matchFit = p => p && !p.injured && !p.suspended;
+  /* El internacional fuera con su selección (F-17) no está fit mientras
+     dure el parón: ni convocable, ni relevo, ni disponible para la junta. */
+  const matchFit = p => p && !p.injured && !p.suspended && !p.intlAway;
   const convocadosFit = () => S.squad.filter(p => isConvocado(p.id) && matchFit(p));
 
   /* La convocatoria inicial: el once más los mejores suplentes sanos hasta 20. */
@@ -1365,6 +1367,7 @@ PCF.league = (() => {
     if (!isConvocado(id)) {
       if (p.injured) return 'lesionado';
       if (p.suspended) return 'sancionado';
+      if (p.intlAway) return 'seleccion';
       if (S.squad18.length >= MAX_CONV) return 'llena';
       S.squad18.push(id);
       return true;
@@ -2522,7 +2525,7 @@ PCF.league = (() => {
       if ((p.med || 0) >= 85) n85++;
       if ((p.med || 0) >= 88) n88++;
     });
-    return Math.max(1, Math.round((rep - 50) * 0.30 + n85 * 0.8 + n88 * 0.8));
+    return Math.max(1, Math.round((rep - 50) * 0.30 + n85 * 0.8 + n88 * 0.8 + intlAppeal()));
   }
 
   function renewalInfo(id) {
@@ -6676,6 +6679,200 @@ PCF.league = (() => {
     if (t) t.seen = true;
   }
 
+  /* ---------- convocatorias internacionales (factory F-17, spec
+     internacionales) ----------
+     Las fechas FIFA caen sobre jornadas de liga: en la semana previa los
+     internacionales del club se marchan con su selección (estado vivo
+     `p.intlAway`, no un registro paralelo) y se pierden la jornada del
+     parón — y cualquier partido de copa que caiga entre medias. A la
+     vuelta llegan fundidos (form −formHit), con la probabilidad pequeña
+     del virus FIFA (lesión leve/moderada) y moral + por el orgullo de la
+     llamada. La convocatoria la decide la evidencia real `nt` del pack
+     (cap senior en los últimos capsRecent años o etapa viva); cuando el
+     pack no trae internacionalidades, el filtro es reputación: media
+     alta y nacionalidad potente. El estado S.intl guarda solo hechos:
+     las ventanas consumidas con su lista (windows), las semanas de
+     recuperación acelerada pendientes (recover) y quiénes vistieron la
+     camiseta nacional esta temporada (capped — el atractivo comercial
+     lo deriva de ahí). La lista de ventanas se deriva del calendario,
+     nunca se guarda. La opción `callUps` gobierna el mecanismo entero:
+     apagada no hay aviso, ni viaje, ni virus; encendida a mitad de
+     temporada el próximo parón ya opera. */
+  const INTLCFG = () => (window.STAFFDEF && STAFFDEF.INTL) || {
+    windows: [[9, 2], [10, 7], [11, 11], [3, 24]],
+    medMin: 79, capsRecent: 2,
+    formHit: [6, 10], moralUp: 3,
+    virusPct: 0.12, virusMedFx: { top: 0.5, mid: 0.75, low: 1, vac: 1 }, virusTopCap: 2,
+    recoverWeeks: 2, recoverBonus: { top: 3, mid: 2, low: 1, vac: 0 },
+    appealEach: 0.5, appealCap: 3,
+  };
+  const intlOn = () => !!mgr('callUps', true);
+  function intl() {
+    if (!S.intl || typeof S.intl !== 'object') S.intl = { windows: [], recover: {}, capped: [] };
+    if (!Array.isArray(S.intl.windows)) S.intl.windows = [];
+    if (!S.intl.recover || typeof S.intl.recover !== 'object') S.intl.recover = {};
+    if (!Array.isArray(S.intl.capped)) S.intl.capped = [];
+    /* Los hechos se podan a la plantilla viva: el vendido o el retirado
+       no arrastra ni su recuperación ni su orgullo a un estado que ya no
+       le pertenece (mismo criterio que las pólizas de normalizeInjuries). */
+    Object.keys(S.intl.recover).forEach(id => { if (!S.squad.some(p => p.id === id)) delete S.intl.recover[id]; });
+    S.intl.capped = S.intl.capped.filter(id => S.squad.some(p => p.id === id));
+    return S.intl;
+  }
+  /* Jornadas de liga que caen en fecha FIFA: cada [mes, día] de la
+     configuración se pega a la jornada más cercana del calendario real —
+     la temporada del hemisferio sur o un arranque tardío mueven la
+     jornada, no la fecha. Derivación pura del EVENTS, memoizada. */
+  let _intlWins = null;
+  function intlWindows() {
+    if (_intlWins) return _intlWins;
+    const wins = [];
+    (INTLCFG().windows || []).forEach(([m, d]) => {
+      const yy = m >= 7 ? D.seasonStart.y : D.seasonStart.y + 1;
+      const target = new Date(yy, m - 1, d);
+      let best = null, bd = Infinity;
+      EVENTS.forEach(e => {
+        if (e.comp !== 'liga') return;
+        const diff = Math.abs(e.date - target);
+        if (diff < bd) { bd = diff; best = e.round; }
+      });
+      if (best != null && !wins.includes(best)) wins.push(best);
+    });
+    _intlWins = wins.sort((a, b) => a - b);
+    return _intlWins;
+  }
+  const intlYear0 = () => {
+    const m = /^\s*(\d{4})/.exec(D.season || '');
+    return m ? parseInt(m[1], 10) : D.seasonStart.y;
+  };
+  /* Selecciones potentes para el filtro sin evidencia: reputación FIFA —
+     potencias mundiales y europeas consolidadas, en las formas que los
+     packs escriben la nacionalidad (ISO3 y nombres localizados, ya
+     normalizados a mayúsculas sin diacríticos). */
+  const INTL_STRONG = new Set(('ESP SPAIN ESPANA ARG ARGENTINA BRA BRAZIL BRASIL FRA FRANCE FRANCIA ' +
+    'ALE GER GERMANY DEUTSCHLAND ALEMANIA ITA ITALY ITALIA HOL NED NETHERLANDS HOLANDA ING ENG ENGLAND INGLATERRA ' +
+    'POR PORTUGAL BEL BELGIUM BELGICA URU URUGUAY CRO CROATIA CROACIA SWE SWEDEN SUECIA DEN DENMARK DINAMARCA ' +
+    'NOR NORWAY NORUEGA CZE TCH SVK POL POLAND POLONIA ROM ROU RUS RUSSIA SCG YUG FRY SRB UKR UCR ' +
+    'MEX MEXICO USA COL COLOMBIA CHI CHILE PAR PARAGUAY NGA NIGERIA CMR CAMEROON CAMERUN SEN SENEGAL ' +
+    'JPN JAPAN JAPON KOR TUR TURKEY TURKIYE IRL IRELAND SCO SCOTLAND AUT AUSTRIA SUI SWITZERLAND GRE GREECE')
+    .split(' ').map(x => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()));
+  const intlNatKey = s => String(s || '').trim()
+    .replace(/^(vlag( van)?|drapeau (du|des|de la|de l'|d')|bandera de|flag of)\s+/i, '')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+    .replace(/\s+\d{4}(-\d{4})?$/, '')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim();
+  const intlNatStrong = p => {
+    const k = intlNatKey(p.nat);
+    return !!k && (INTL_STRONG.has(k) || k.split(/ +/).some(w => INTL_STRONG.has(w)));
+  };
+  /* Nivel internacional del jugador. La evidencia manda: con `nt` en el
+     pack una cap senior reciente (o la etapa viva censurada, fin = 0) le
+     convoca; sin `nt` — la cantera, los modestos, los packs sin hechos —
+     vale el filtro de reputación media+selección. Quien tiene `nt` pero
+     sin cap senior reciente NO es convocable: la evidencia dice que ya
+     no va con la selección y eso también es verdad (Darío Silva 1997). */
+  function intlPlayer(p) {
+    if (!p) return false;
+    const cfg = INTLCFG();
+    const nt = p.nt;
+    if (nt && Array.isArray(nt.t)) {
+      const y0 = intlYear0();
+      const senior = ti => !/-\d/.test(nt.t[ti] || '');
+      if ((nt.y || []).some(r => senior(r[1]) && r[0] >= y0 - cfg.capsRecent)) return true;
+      if ((nt.s || []).some(r => senior(r[2]) && r[0] <= y0 + 1 && (r[1] === 0 || r[1] >= y0 - cfg.capsRecent))) return true;
+      return false;
+    }
+    return (p.med || 0) >= cfg.medMin && intlNatStrong(p);
+  }
+  /* La semana previa al parón: al cerrar la jornada anterior (o al
+     cargar una partida a las puertas), los internacionales sanos se
+     marchan — el aviso del asistente con la lista y la noticia del
+     diario nacen en el mismo momento. Idempotente: la ventana consumida
+     consta en S.intl.windows y no se repite. */
+  function intlWindowCheck() {
+    if (!intlOn()) return;
+    const nr = (S.results || []).length;   // próxima jornada de liga
+    if (nr >= ROUNDS || !intlWindows().includes(nr)) return;
+    const it = intl();
+    if (it.windows.some(w => w.week === nr)) return;
+    const called = S.squad.filter(p => intlPlayer(p) && !p.injured && !p.intlAway);
+    it.windows.push({ week: nr, pids: called.map(p => p.id) });
+    if (!called.length) return;
+    const cfg = INTLCFG();
+    called.forEach(p => {
+      p.intlAway = true;
+      p.moral = clamp(p.moral + cfg.moralUp, 40, 100);
+      if (!it.capped.includes(p.id)) it.capped.push(p.id);
+    });
+    const list = called.map(p => p.name).join(', ');
+    addNews(called.length === 1
+      ? 'Fecha FIFA: {p} se marcha con su selección esta semana.'
+      : 'Fecha FIFA: {n} internacionales se marchan con sus selecciones: {list}.',
+      { p: called[0].name, n: called.length, list }, 'Selecciones');
+    feed('asistente', called.length === 1
+      ? 'Fecha FIFA la próxima jornada: {p} se marcha con su selección. Planifica la convocatoria sin él.'
+      : 'Fecha FIFA la próxima jornada: {n} internacionales se marchan con sus selecciones — {list}. Planifica la convocatoria sin ellos.',
+      { p: called[0].name, n: called.length, list }, 'warn', { open: 'alineacion' }, 'intl:' + nr);
+  }
+  /* Vuelta del parón: corre tras el partido de la jornada ventana —
+     los que se fueron regresan fundidos, con moral intacta (ya subió
+     al marcharse) y una probabilidad pequeña de virus FIFA (lesión
+     leve/moderada nunca grave; el médico rebaja probabilidad y techo). */
+  function intlReturn(e) {
+    if (e.comp !== 'liga' || !intl().windows.some(w => w.week === e.round)) return;
+    const away = S.squad.filter(p => p.intlAway);
+    if (!away.length) return;
+    const cfg = INTLCFG();
+    const medBand = feedLevel('medico');
+    const virusPct = cfg.virusPct * (cfg.virusMedFx[medBand] != null ? cfg.virusMedFx[medBand] : 1);
+    const list = away.map(p => p.name).join(', ');
+    away.forEach(p => {
+      delete p.intlAway;
+      p.form = clamp(p.form - randInt(cfg.formHit[0], cfg.formHit[1]), 55, 100);
+      intl().recover[p.id] = cfg.recoverWeeks;
+      if (Math.random() < virusPct && !p.injured) {
+        /* El virus FIFA es leve o moderado por definición: sobrecarga,
+           esguince o fibrilar — nunca menisco ni ligamentos. */
+        const vt = { sobrecarga: 34, esguince: 30, fibrilar: 22 };
+        const keys = Object.keys(vt);
+        const total = keys.reduce((s2, k) => s2 + vt[k], 0);
+        let r = Math.random() * total, type = keys[0];
+        for (const k of keys) { r -= vt[k]; if (r <= 0) { type = k; break; } }
+        let w = randInt(INJURY_TYPES[type].weeks[0], INJURY_TYPES[type].weeks[1]);
+        if (medBand === 'top') w = Math.min(w, cfg.virusTopCap);
+        p.injured = w;
+        p.injury = { type, total: w };
+        const key = w === 1
+          ? 'Virus FIFA: {p} vuelve lesionado del parón — {name}, 1 semana de baja.'
+          : 'Virus FIFA: {p} vuelve lesionado del parón — {name}, {n} semanas de baja.';
+        const params = { p: p.name, name: '@' + INJURY_TYPES[type].name, n: w };
+        addNews(key, params, 'Selecciones');
+        feed('medico', key, params, w >= 3 ? 'urgent' : 'warn', { open: 'lesionados', arg: p.id });
+      }
+    });
+    addNews('Regresan del parón internacional: {list}.', { list }, 'Selecciones');
+  }
+  /* La recuperación acelerada post-selección corre en la cadencia de la
+     jornada: recoverBonus de la banda del preparador durante
+     recoverWeeks. La vacante no recupera — la plantilla se ejercita sola. */
+  function intlRecoverWeek() {
+    const it = intl();
+    const bonus = INTLCFG().recoverBonus[feedLevel('preparador')] || 0;
+    Object.keys(it.recover).forEach(id => {
+      const p = player(id);
+      if (!p) { delete it.recover[id]; return; }
+      if (bonus > 0) p.form = clamp(p.form + bonus, 55, 100);
+      if (--it.recover[id] <= 0) delete it.recover[id];
+    });
+  }
+  /* Orgullo del club: los internacionales de la temporada mueven camisetas
+     — atractivo comercial derivado de capped, techado por appealCap. */
+  function intlAppeal() {
+    const cfg = INTLCFG();
+    return Math.min(intl().capped.length, cfg.appealCap) * cfg.appealEach;
+  }
+
   /* Punteria de un jugador: su atributo TI real si lo trae el pack, si no
      una estimacion desde la media. Los penaltis los decide esto. */
   const shootingOf = p => {
@@ -6957,6 +7154,10 @@ PCF.league = (() => {
     const wearMuls = {};
     proXiRoles().forEach(x => { wearMuls[x.id] = x.mul; });
     S.squad.forEach(p => {
+      /* El internacional de viaje (F-17) no vive el post-partido del club:
+         ni recupera forma por banquillo ni lee la moral del vestuario —
+         su ajuste llega con el regreso en intlReturn. */
+      if (p.intlAway) return;
       const starter = xiSet.has(p.id);
       /* EFORMA como asignación de entrenamiento: el titular que la trabaja
          pierde bastante menos forma por partido (la recuperación semanal
@@ -7383,6 +7584,9 @@ PCF.league = (() => {
     trainWeek();
     const tag = { key: 'J{n}', params: { n: e.round + 1 } };
     injuriesWeek(tag);
+    /* La vuelta del parón (F-17): el preparador acelera la forma de los
+       que regresaron de su selección, en la misma cadencia semanal. */
+    intlRecoverWeek();
     autoXI();
     const round = SCHEDULE[e.round].map(m => simMatch(m.h, m.a));
     round.forEach(applyResult);
@@ -7459,6 +7663,10 @@ PCF.league = (() => {
        minutos sumados, las bajas confirmadas) y publica en el mismo
        diario que el resto de noticias de la semana. */
     adviceScan(e);
+    /* Fecha FIFA (F-17): si la próxima jornada es ventana los
+       internacionales sanos se marchan ya — el aviso del asistente y el
+       chip INT les acompañan toda la semana previa. */
+    intlWindowCheck();
     return { m: um, tag };
   }
 
@@ -7565,6 +7773,10 @@ PCF.league = (() => {
     /* El alirón (F-16): la liga se registra como título en cuanto es
        matemáticamente seguro — la escena lo celebra antes del cierre. */
     if (e.comp === 'liga') champLigaCheck(e);
+    /* Vuelta de la fecha FIFA (F-17): los internacionales regresan tras
+       el partido que se perdieron — fundidos, con el virus FIFA a la
+       espera de la suerte. */
+    if (e.comp === 'liga') intlReturn(e);
 
     let tieResult = null;
     if (e.comp !== 'liga') {
@@ -8174,6 +8386,12 @@ PCF.league = (() => {
        temporada sin campeonato celebrado; los ganados antes de la
        feature entran al palmarés por el cierre, como siempre. */
     champTitles();
+    /* Fechas FIFA (F-17): migración cero — el save sin la clave es una
+       temporada que no vivió parones; se siembra y se poda a la plantilla.
+       Si el save aterriza a las puertas de una ventana la llamada se
+       marca ya (la carga por «Cargar liga» no pasa por init). */
+    intl();
+    intlWindowCheck();
     syncWinterRoster(true);
     savedFingerprint = fingerprint();
   }
@@ -8271,6 +8489,12 @@ PCF.league = (() => {
        la casilla vacía en una partida recién creada. */
     normalizeTactics(true);
     normalizePositionTraining();
+    /* S.intl existe desde el arranque aunque la opción esté apagada:
+       el save siempre lleva el registro (vacío) de las fechas FIFA. */
+    intl();
+    /* Si la temporada arranca (o el save aterriza) justo antes de una
+       fecha FIFA, la llamada se marca ya — el parón no espera al tick. */
+    intlWindowCheck();
     return { loaded };
   }
 
@@ -8288,6 +8512,7 @@ PCF.league = (() => {
     awardsOn, awards, awardsMonthly, awardsYearly,
     awardPlayerHonours, awardUserHonours,
     championOn, championTitles, championPending, championSeen,
+    intlOn, intl, intlWindows, intlPlayer, intlWindowCheck, intlReturn,
     player, level, autoPick, setSlot, setFormation, userStrength,
     isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
