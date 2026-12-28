@@ -54,4 +54,19 @@ Las respuestas desbloquean tareas marcadas en BACKLOG. Contesta por número.
 
 ## Preguntas resueltas (histórico)
 
-- (vacío — las respuestas se archivan aquí con fecha)
+### 2026-12-28 — las 13 contestadas por el usuario (verbatim)
+
+1 - Filial: se queda dormida
+2.- Entra en el factory
+3.- De momento no tocamos nada de esto lo dejamos como esta
+4.- hasta v3
+5.- si
+6.- cese real
+7.- agentes, % futura venta, recompra — todos dentro
+8.- Las permitimos encarecidas con enfado del jugador
+9.- diseñamos   importes propios para nuestra escala de pesetas
+10.- 3-5 amistosos
+11.- si, lo mas completo posible
+12.- unifica
+13.- las capturas que me pasaste no quiero modales como seccion principal, quiero pantallas independientes como alineacion, tacticas etc. luego dentro de esa pantalla si podemos meter algun modal
+

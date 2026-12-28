@@ -2218,6 +2218,29 @@
      de un modal — se monta tras cada render de showModal como mountTacG
      lo hace en las pantallas. El onPick conmuta el país (un segundo clic
      lo quita) y repinta la lista ya acotada vía refresh. */
+  /* Foto real del recinto (factory F-24, flag mediaflag): el arte SVG se
+     pinta síncrono como siempre y, cuando el índice resuelve una foto del
+     estadio del club — por club_qid, que en los packs reales es el propio
+     team.id —, se sustituye ya precargada por resolver()+probar(). Sin
+     asset o con el flag apagado nada cambia: el arte procedural es la
+     cara honesta del hueco. El barrido vale para modal y pantalla, así
+     sobrevive a una migración de la sección Estadio a pantalla propia. */
+  function mountStadiumPhoto() {
+    const art = document.querySelector('.stadium-hero__art:not([data-foto])');
+    if (!art || !window.PCFMediaFlag || !PCFMediaFlag.resolver) return;
+    const tm = L.team(U);
+    if (!tm) return;
+    art.dataset.foto = '1';
+    PCFMediaFlag.resolver({ cid: tm.id, stadium: tm.stadium }).then(url => {
+      if (!url || !art.isConnected) return;
+      const img = document.createElement('img');
+      img.className = 'stadium-hero__foto';
+      img.src = url;
+      img.alt = tm.stadium || '';
+      art.replaceWith(img);
+    }).catch(() => {});
+  }
+
   function mountFicharMap() {
     const host = document.querySelector('#modal-body [data-fmap]');
     fmap = null;
@@ -6257,9 +6280,11 @@
     $('#modal-tag').textContent = tag;
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = html;
-    /* El filtro-mapa de Fichar (F-19) es un componente vivo: se monta
-       tras el innerHTML; en cualquier otro modal es un no-op. */
+    /* El filtro-mapa de Fichar (F-19) y la foto real del recinto (F-24)
+       son componentes vivos: se montan tras el innerHTML; en cualquier
+       otro modal son un no-op. */
     mountFicharMap();
+    mountStadiumPhoto();
     const m = $('#modal');
     /* la clase extra del modal es genérica: se retira la anterior y se aplica
        la nueva (modal--comp, modal--presets...). Antes solo se honraba
@@ -6360,6 +6385,7 @@
     mountTacPro();
     mountTacG();
     mountAliPro();
+    mountStadiumPhoto();
   }
 
   /* Flush del vuelco 3c ANTES de destruir el iframe: refresh() y showScreen()
@@ -6520,6 +6546,7 @@
       mountTacPro();
       mountTacG();
       mountAliPro();
+      mountStadiumPhoto();
     }
     if (!current || $('#modal').hidden) return;
     const body = $('#modal-body');

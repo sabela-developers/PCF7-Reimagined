@@ -1670,6 +1670,7 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 /* Estadio */
 .stadium-hero { display: grid; grid-template-columns: 240px 1fr; gap: 16px; align-items: center; margin-bottom: 14px; }
 .stadium-hero__art { display: block; height: 150px; padding: 24px 60px; border-radius: 12px; color: var(--accent); background: rgb(var(--tb132-rgb) / 0.72); border: 1px solid rgb(var(--tb122-rgb) / 0.3); }
+.stadium-hero__foto { display: block; width: 100%; height: 150px; object-fit: cover; border-radius: 12px; border: 1px solid rgb(var(--tb122-rgb) / 0.3); background: rgb(var(--tb132-rgb) / 0.72); }
 .stadium-hero .card { margin: 0; }
 
 /* Partido */

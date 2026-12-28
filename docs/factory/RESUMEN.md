@@ -1,5 +1,38 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — reanudación + F-24 fotos de estadio (sesión 32)
+
+**Hecho**: el usuario contestó las 13 preguntas y borró `STOP` — la
+factory reanuda. F-24 (respuesta 5: «sí» a las fotos de estadio)
+completa: `mountStadiumPhoto` en `app.js` resuelve la foto del recinto
+tras cada render (`showModal`/`showScreen`/`refresh`) por
+`{cid: team.id, stadium}` — el team.id de los packs reales ES el
+club_qid, la vía exacta del índice — y cambia el arte `.stadium-hero__art`
+por la foto ya precargada (`.stadium-hero__foto`); sin asset o con el
+flag apagado el SVG procedural se queda, que es la cara honesta del
+hueco. La vía Base de datos ya estaba cableada en `database.js` (ficha
+de club por club_qid, `.db-stadium--foto`). Cabecera de `mediaflag.js`
+saneada al contrato vigente y `smoke-mediaflag.mjs` reescrito al
+contrato nuevo (el viejo assertaba «no enlazado/apagado»): verde con
+foto en la ficha DB del Málaga, negativo honesto del Deportivo (sin
+asset → procedural), foto en el modal Estadio del manager y flag OFF
+íntegro. `npm test` 171/171, `npm run build` OK. Techo medido: 17/20
+clubes de La Liga 2000/01 con foto por qid.
+
+**BACKLOG tras tus respuestas**: F-25 cerrada por decisión (filial
+dormido); F-26 PENDIENTE (promanager entra, falta spec); nuevas F-27
+(secciones principales como pantallas, no modales — tu petición de la
+respuesta 13), F-28 (agentes + recompra), F-29 (mapa lo más completo),
+F-30 (oro unificado). Orden siguiente: F-27 primero — es lo que más te
+chirriaba.
+
+**Capturas**: `capturas/f24-estadio-{1920,1440}.png` — el modal Estadio
+del Málaga con La Rosaleda real en el hero, la obra en curso con merma
+y el catálogo.
+
+**Espera respuesta del usuario**: capturas POR APROBAR (todas las de la
+pila, incluida f24-estadio); nada bloqueado.
+
 ## 2026-12-28 — STOP: cola agotada (sesión 31)
 
 **Hecho**: ciclo de control — sin tarea EN CURSO ni PENDIENTE sin

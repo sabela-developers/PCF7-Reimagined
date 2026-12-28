@@ -1,5 +1,10 @@
 # ENTREGA — estado al detener la factory
 
+> **SUPERADO (2026-12-28, sesión 32)**: el usuario contestó las 13
+> preguntas y borró `STOP` — la factory reanudó. Este documento queda
+> como la foto del momento del STOP; la lista POR APROBAR sigue viva en
+> BACKLOG.md/RELEVO.md y ahora incluye F-24 (`f24-estadio-{1920,1440}.png`).
+
 Fecha: 2026-12-28 (sesión 31). Rama: `factory`.
 
 La cola del BACKLOG quedó sin tareas ejecutables: todo lo que queda está

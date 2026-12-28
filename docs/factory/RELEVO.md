@@ -1,35 +1,60 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 31, ciclo de control → STOP).
+Actualizado: 2026-12-28 (sesión 32, F-24 POR APROBAR).
 
 ## Estado
 
-**STOP creado** — la cola del BACKLOG quedó sin tareas ejecutables:
-nada EN CURSO y ninguna PENDIENTE sin bloqueos. Todo lo que queda está
-POR APROBAR (esperando tu OK a las capturas) o espera tus respuestas:
+**F-24 POR APROBAR** — fotos de estadio activadas en Estadio y Base de
+datos (respuesta 5: «sí»). STOP borrado por el usuario y las 13
+preguntas contestadas en `PREGUNTAS.md` (sección «resueltas», verbatim).
 
-- **F-24** fotos de estadio — espera la decisión del flag `mediaflag`
-  (pregunta 5 de `PREGUNTAS.md`).
-- **F-25** filial real — BLOQUEADA (pregunta 1).
-- **F-26** promanager / tarjetas del launcher — BLOQUEADA
-  (preguntas 2-3).
+- **Manager**: `mountStadiumPhoto()` en app.js — barrido tras
+  `showModal`/`showScreen`/`refresh` que resuelve
+  `{cid: L.team(U).id, stadium}` (el team.id del pack real ES el
+  club_qid, vía exacta `por_club`) y cambia `.stadium-hero__art` por
+  `.stadium-hero__foto` ya precargada por resolver()+probar(). Sin
+  asset o con flag apagado → SVG procedural intacto (hueco honesto).
+- **Base de datos**: ya estaba cableado en `database.js` (ficha de
+  club por club_qid → `.db-stadium--foto`) — verificado en harness.
+- **mediaflag.js**: cabecera saneada al contrato vigente (enlazado en
+  index, ON por defecto, apagado `pcf7-media-real`='0'). El potenciador
+  pasivo `iniciar()` sigue sin auto-arranque (era la demo; las dos vías
+  limpias del renderer lo cubren).
+- **Harness**: `smoke-mediaflag.mjs` reescrito al contrato nuevo — el
+  viejo assertaba «no enlazado/apagado» y quedó reabierto por la
+  tarea. Verde en el intento 1/3 (único fallo: aserción propia,
+  `booted` es objeto no boolean — corregida): foto DB Málaga (La
+  Rosaleda real), negativo Deportivo sin asset → arte intacto, foto en
+  el modal Estadio del manager, flag OFF → todo procedural.
+- **Verificación**: `npm test` 171/171, `npm run build` OK.
+- **Capturas**: `docs/factory/capturas/f24-estadio-{1920,1440}.png` —
+  el modal Estadio del Málaga con La Rosaleda en el hero.
+- **Techo medido**: 17/20 clubes de La Liga 2000/01 con foto por qid
+  (`por_club`, 1131 entradas en el índice); sin asset: Deportivo,
+  Mallorca, Villarreal — hueco de Commons, no fallo.
+- **AGENTS.md** actualizado: nota del smoke y sección mediaflag al
+  contrato vigente.
 
-Según CICLO, el agotamiento con lo pendiente bloqueado/esperando
-respuesta cierra con `STOP` en la raíz + `docs/factory/ENTREGA.md` —
-ahí está la lista completa: las tareas POR APROBAR con sus capturas,
-las tres bloqueadas y el mapa de preguntas ya cubiertas por la opción
-de la spec. Verificación de cierre en esta sesión: `npm test` 171/171,
-`npm run build` OK.
+## Respuestas del usuario → efecto en BACKLOG
+
+- R1 filial dormido → F-25 CERRADA por decisión.
+- R2 promanager entra → F-26 PENDIENTE (falta spec).
+- R3 tarjetas cosméticas → se dejan como están (sin tarea).
+- R4 partido visual hasta V3 → ya hecho (F-21..F-23).
+- R5 fotos estadio sí → F-24 (este ciclo).
+- R6 cese real → ya hecho (F-12). R7 agentes+recompra → F-28 nuevo.
+- R8 pujar por no transferibles encarecido → ya hecho (F-05).
+- R9 importes propios → ya así. R10 3-5 amistosos → ya así (F-18).
+- R11 mapa lo más completo → F-29 nuevo. R12 unifica oro → F-30.
+- R13 **no modales como sección principal** → F-27 nuevo (lo que más
+  le chirriaba): pantallas independientes al patrón
+  alineación/tácticas; modales solo dentro de pantalla.
 
 ## Lo siguiente (en orden)
 
-1. **Tú**: revisar `docs/factory/ENTREGA.md`, aprobar o rechazar las
-   capturas POR APROBAR y contestar `PREGUNTAS.md` (las 13 siguen
-   abiertas; varias ya tienen implementada la opción que marcaba la
-   spec y tu respuesta solo las ajustaría).
-2. Para reanudar la factory: borrar `STOP` y arrancar con «adelante».
-   La primera tarea será la que tu respuesta desbloquee (F-24 si dices
-   sí al flag, F-25/F-26 según decidas) o el pulido de lo rechazado.
+1. Este ciclo: F-24.
+2. Después: F-27 (petición expresa del usuario), F-26 (spec), F-28,
+   F-29, F-30; fase 2 cerrada salvo aprobaciones pendientes.
 
 ## Avisos
 

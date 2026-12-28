@@ -193,11 +193,17 @@ en  — leerlo antes de tocar el manager.
   Ferrer/Cúper en 2000/01) y ficha sin texto de ejemplo. OJO: la cabecera
   de la ficha pinta el nombre en mayúsculas (comparar insensible a caso);
   los clubes muestran el nombre oficial.
-- `node tools/visual/smoke-mediaflag.mjs` — contrato histórico del FLAG
-  EXPERIMENTAL de fotos de estadio. Está desactualizado: el último run de
-  2026-12-13 encontró `mediaflag.js` enlazado en index y contradijo sus
-  aserciones de “desactivado/no enlazado”; no usarlo como verificación de
-  Alineación ni cambiar esa feature sin reabrir su alcance.
+- `node tools/visual/smoke-mediaflag.mjs` — e2e de las FOTOS REALES DE
+  ESTADIO (factory F-24, contrato vigente desde 2026-12-28: respuesta 5
+  del usuario = activadas): flag enlazado y ON por defecto, resolver por
+  club_qid, foto real en la ficha de club de la DB (Málaga → La Rosaleda)
+  y en el modal Estadio del manager (`.stadium-hero__foto` vía
+  mountStadiumPhoto), control negativo honesto (Deportivo sin asset →
+  arte procedural intacto) y regla dura del apagado
+  (`pcf7-media-real`='0' → resolver null y SVG en pie). OJO: el club del
+  fixture (Málaga Q8857) tiene foto; La Liga 2000/01 tiene asset en
+  17/20 clubes por qid (sin foto: Deportivo, Mallorca, Villarreal —
+  hueco de Commons, no fallo).
 - `node tools/visual/smoke-pf2.mjs` — e2e de POSICIONES ALTERNATIVAS pf2 y
   HONESTIDAD de pf (ladrillos 2026-12-06/07): auditoría en vivo del slot
   2000/2001 (array ≤3 — el máximo real de FC26 —, vocabulario fino,
@@ -1708,14 +1714,16 @@ el modo móvil fluido sigue intacto.
   sin búsqueda se confirma acertada; patrón anotado — entrenadores que
   fueron futbolistas suelen tener como única foto libre la de su etapa de
   jugador (Healy, Sabău), mismo límite honesto que el mural de Esnal.
-- Integración de fotos de estadio (ladrillo mediaflag 2026-12-06, flag
-  EXPERIMENTAL DESACTIVADO pendiente de la decisión del usuario sobre el modo
-  anonimizado): `public/js/mediaflag.js` es un script clásico NUEVO que NO
-  está enlazado en index.html — la sesión de frontend decide si lo enlaza y
-  cómo integrarlo en su renderer. Regla dura verificada e2e (smoke-mediaflag):
-  con el flag ausente nada cambia (activo() false, resolver() null, DOM
-  intacto). Activación manual sin UI: window.PCF_MEDIA_REAL = true o
-  localStorage['pcf7-media-real'] = '1'. El índice
+- Integración de fotos de estadio (ladrillo mediaflag 2026-12-06, ACTIVADO
+  por la factory F-24 el 2026-12-28 — respuesta 5 del usuario: «sí» a las
+  fotos en Estadio y Base de datos): `public/js/mediaflag.js` es un script
+  clásico enlazado en index.html y activo por defecto. Dos superficies
+  cableadas por el renderer: la ficha de club de la Base de datos
+  (database.js, `.db-stadium--foto` por club_qid) y el modal Estadio del
+  manager (app.js `mountStadiumPhoto`, `.stadium-hero__foto` — el team.id
+  del pack real ES el club_qid). Apagado manual sin UI:
+  window.PCF_MEDIA_REAL = false o localStorage['pcf7-media-real'] = '0' —
+  regla dura: apagado, nada cambia y queda el arte procedural. El índice
   `public/media/estadios/indice.json` lo regenera
   `python tools/db/export_stadium_index.py` (importa el slugify del propio
   harvester: paridad por construcción, verificada 702/702 en norm): por_club

@@ -1,23 +1,25 @@
-/* mediaflag.js — integración EXPERIMENTAL de fotos reales de estadio,
-   ACTIVA por defecto (decisión del usuario 2026-12-07: sí a las fotos reales). Queda la
-   modo anonimizado (fotos reales con nombres ficticios sí/no/solo-neutras —
-   pregunta viva en .devin/estado.md).
+/* mediaflag.js — fotos reales de estadio, ACTIVAS por defecto
+   (factory F-24, 2026-12-28: respuesta 5 del usuario — «sí» a activarlas
+   en Estadio y Base de datos).
 
-   CONTRATO PARA LA SESIÓN DE FRONTEND (2026-12-06):
-   - Este script NO está enlazado en index.html a propósito. La sesión de
-     frontend decide si lo enlaza y cómo lo integra en su renderer.
-   - Regla dura: con el flag ausente no cambia absolutamente nada — todas
-     las vías de resolución devuelven null y el potenciador pasivo no actúa.
-   - Activación manual (sin UI, deliberada): window.PCF_MEDIA_REAL = true
-     en consola, o localStorage['pcf7-media-real'] = '1' y recargar.
+   CONTRATO VIGENTE:
+   - El script va enlazado en index.html y las dos superficies viven del
+     renderer: la ficha de club de la Base de datos (database.js, por
+     club_qid) y el recinto del manager (app.js mountStadiumPhoto, por
+     team.id — que en los packs reales ES el club_qid).
+   - Regla dura: con el flag apagado no cambia absolutamente nada — todas
+     las vías de resolución devuelven null y queda el arte procedural.
+   - Apagado manual (sin UI, deliberado): window.PCF_MEDIA_REAL = false
+     antes de cargar, o localStorage['pcf7-media-real'] = '0' y recargar.
    - Las fotos viven en public/media/estadios/<slug>.webp (almacén
      patrimonial cosechado de Wikimedia Commons, gitignored) y el índice
      public/media/estadios/indice.json lo genera tools/db/
      export_stadium_index.py: por_club (club_qid -> slug, vía exacta),
      exacto (nombre crudo -> slug) y por_nombre (normalizado -> slug),
      todo podado a lo que existe en disco y sin ambigüedades (mejor hueco
-     que foto equivocada).
-   - Uso previsto del renderer: const url = await PCFMediaFlag.resolver({
+     que foto equivocada). En La Liga 2000/01 el techo medido es 17/20
+     clubes con foto — sin asset, arte procedural y no es un fallo.
+   - Uso del renderer: const url = await PCFMediaFlag.resolver({
      cid, stadium }); si es null se pinta el arte actual (fallback siempre).
 
    API pública (window.PCFMediaFlag):
