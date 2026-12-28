@@ -1,5 +1,70 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-18 pretemporada: amistosos + presentación (sesión 18)
+
+**Hecho**: la spec `pretemporada.md` completa. `S.preseason` se
+siembra solo en las temporadas de transición (`D.career` — la
+primera de una carrera arranca en J1 directo, sin amistosos) y lo
+gobierna la opción `betweenSeasons` ya existente en setup (live;
+apagada congela la fase sin tocarla). `preseasonSeed` arma la lista:
+pool de rivales ordenado por cercanía de fuerza sobre
+teams+segundaTeams+uefaTeams, los de preparación alternan casa/fuera
+y la presentación es uno del top-5 más cercano, siempre en casa y la
+última del verano. `preseasonPlan(3|4|5)` pacta el número y bloquea
+la lista al jugar el primero. Cada amistoso es un `simMatch` real con
+crónica reducida que NO gasta el calendario (`playNext` consume la
+fase antes de tocar EVENTS), no puntúa, no sanciona ni alimenta el
+Pichichi — pero deja `lastMatch` comp 'amistoso' para la Moviola.
+`preseasonAfter` aplica el rodaje: forma +`formXi` al once y
++`formBench` al banquillo ×`formMul` de la banda del preparador
+(top ×1.3 … vacante ×0.9), cohesión +4 por partido (cap 12; decae 3
+por jornada de liga — el rodaje se funde, no regala la temporada),
+moral por resultado y lesión con `matchInjury` — el bloque de lesión
+de `afterMatch` extraído y parametrizable — con `injuryChance` ×
+`injMul` de banda (top ×0.35 … vacante ×0.9). El segundo mid/top deja
+su lectura táctica en el feed. La presentación cobra su entrada:
+precio `presprice` con slider en pantalla, taquilla ×`presFactor` y
+moral +`presMoralUp` si llena ≥`presMoralFill`; `preseasonGate`
+estima la asistencia por banda del financiero (top exacta, mid rango
+±500-1000, sin financiero sin dato — honesto). `preseasonSkip` salta
+a J1 limpio. La cohesión acumulada entra como bono en
+`tacticalReport`. Pantalla `pretemporada` propia: hero con rodaje,
+pacto 3/4/5, tarjetas con Siguiente/Pendiente/resultado y la
+presentación en dorado, slider de precio, estimación honesta y los
+tres CTAs; SEGUIR enseña el amistoso mientras dure la fase, la previa
+y `goles()` titulan 'amistoso' y el post-partido enlaza de vuelta.
+Auto-apertura en `renderAll` con `preUiSeen`; el repintado tras un
+amistoso toca solo `#scr-body` (un `refresh()` general repinta el
+modal del partido y borra los botones del resultado — closeModal
+llama renderAll antes de ocultar). i18n: ~20 claves ×7 idiomas.
+`PRESEASON` tunables en `staffdef.js`; `matchInjury` exportado;
+normalización en `adoptLoaded` (migración cero).
+
+**Verificado**: intento 1/3. `smoke-pretemporada.mjs` verde —
+0 fallos / 0 errores JS en las 10 secciones: API + opción live;
+transición real completa (temporada entera + boardSign +
+continueSeason); semilla correcta (5 amistosos, presentación última
+en casa, distMax 4, presPrice por defecto); amistoso por vía UI real
+(forma XI 1061→1084, cohesión +4, sin puntos ni resultados); gate de
+la presentación (caja +179 ≈ ingreso 178.6 a precio 9000); cohesión
+cap 12 que decae a 9 tras J1; A/B del preparador (media de forma top
+28.4 vs vacante 21.2); opción OFF congela y reanuda intacta; skip
+deja comp 'liga'; `preseasonPlan(3)` pacta antes del primer partido
+y queda bloqueado después; persistencia byte-equal; i18n ×7. OJO
+harness: el ledger es unshift+cap40 — las entradas nuevas van al
+principio (`slice(0,8)` buscando la clave 'Presentación'). `npm test`
+170/170, `npm run build` OK, `smoke-campeon.mjs` vecino verde.
+
+**Capturas**: `capturas/f18-pretemporada-{1920,1440}.png` — la
+pantalla Pretemporada del Málaga CF 2001/02: cinco amistosos
+pactados con la presentación última en casa (dorada), slider de
+precio y, en 1440, la estimación del financiero «entre 40.000 y
+41.000 espectadores».
+
+**Espera aprobación del usuario** (capturas adjuntas). **Siguiente:
+F-19** — mapa reutilizable en Fichar: filtro por país/club con el
+worldmap compartido (spec `mapa-componente.md`; sin dependencias).
+
 ## 2026-12-28 — F-17 convocatorias internacionales (sesión 17)
 
 **Hecho**: la spec `internacionales.md` completa con ambas opciones

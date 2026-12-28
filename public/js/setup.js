@@ -17,7 +17,7 @@ PCF.mgr = (() => {
     { id: 'aging', label: 'Envejecimiento de los jugadores', desc: 'Con los años los jugadores mejoran o pierden facultades entre temporada y temporada.' },
     { id: 'callUps', label: 'Convocatorias internacionales', live: true, desc: 'Tus internacionales se marchan con su selección en las fechas FIFA.' },
     { id: 'staffHired', label: 'Empleados contratados al inicio', desc: 'Empiezas con el cuerpo técnico completo en lugar de contratarlo tú.' },
-    { id: 'betweenSeasons', label: 'Manager entre temporadas', desc: 'Gestiona el verano: pretemporada, renovaciones y mercado entre una liga y la siguiente.' },
+    { id: 'betweenSeasons', label: 'Manager entre temporadas', live: true, desc: 'Gestiona el verano: pretemporada, renovaciones y mercado entre una liga y la siguiente.' },
     { id: 'reserves', label: 'Control del filial', desc: 'Dirige también al equipo filial y sube a sus mejores jugadores.' },
     { id: 'awards', label: 'Premios del mes', live: true, desc: 'Cada mes se eligen el mejor jugador y el mejor entrenador de la Liga.' },
     { id: 'champion', label: 'Pantallas de campeón', live: true, desc: 'Celebración especial al ganar un título.' },

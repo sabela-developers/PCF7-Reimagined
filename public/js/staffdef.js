@@ -939,7 +939,34 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     appealEach: 0.5, appealCap: 3,
   };
 
+  /* Pretemporada (factory F-18, spec pretemporada): tras la transición
+     el club se rueda antes de la J1 — amistosos de preparación más la
+     presentación en casa con precio propio. count: horquilla de
+     amistosos configurables (el último activo siempre es la
+     presentación). Los efectos por rol siguen la tabla de la spec:
+       · Preparador bajo→alto — cada amistoso rinde más forma física
+         (formMul ×1.0→×1.3 sobre formXi/formBench) y recorta más el
+         riesgo de lesión (injMul).
+       · Segundo — el informe post-amistoso trae la lectura táctica:
+         el medio y el alto la publican en el feed (findings precoces).
+       · Financiero — precisión de la estimación de asistencia de la
+         presentación (top cifra exacta, mid horquilla, bajo/vacante
+         sin estimación; patrón de bandas de F-04).
+     chem: el rodaje — bono a la cohesión derivada del dibujo por
+     amistoso (chemEach, techo chemCap) que la liga erosiona jornada a
+     jornada (chemDecay). Saltar la fase deja forma y cohesión neutras:
+     los amistosos jugados conservan lo ganado, el resto no se inventa. */
+  const PRESEASON = {
+    count: [3, 5],
+    formXi: 3, formBench: 1.5,
+    formMul: { top: 1.3, mid: 1.15, low: 1, vac: 0.9 },
+    chemEach: 4, chemCap: 12, chemDecay: 3,
+    moralV: 2, moralE: 0, moralD: -3,
+    injMul: { top: 0.35, mid: 0.55, low: 0.8, vac: 0.9 },
+    presFactor: 1.15, presMoralFill: 0.7, presMoralUp: 3,
+  };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS, INTL };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS, INTL, PRESEASON };
 })();

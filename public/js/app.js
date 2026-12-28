@@ -57,7 +57,7 @@
 
   const POS = { POR: 'Portero', DEF: 'Defensa', MED: 'Centrocampista', DEL: 'Delantero' };
   const POS_SHORT = { POR: 'POR', DEF: 'DEF', MED: 'MED', DEL: 'DEL' };
-  const LINK_LABEL = { fichar: 'Fichar', salidas: 'Salidas', tacticas: 'Tácticas', plantilla: 'Plantilla', alineacion: 'Alineación', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio', filial: 'Filial', negociar: 'Negociación', futuro: 'Futuro del mánager' };
+  const LINK_LABEL = { fichar: 'Fichar', salidas: 'Salidas', tacticas: 'Tácticas', plantilla: 'Plantilla', alineacion: 'Alineación', caja: 'Caja', rival: 'Ver rival', estadio: 'Estadio', filial: 'Filial', negociar: 'Negociación', futuro: 'Futuro del mánager', pretemporada: 'Pretemporada' };
   const SPEEDS = { 'muy-lenta': 1600, lenta: 1100, normal: 700, rapida: 400 };
   const defaultTip = () => (D.season === '1999/2000' ? t('Temporada 1999/2000. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.') : `Temporada ${D.season}. Elige una opción o pasa el ratón por encima de tu cuerpo técnico.`);
 
@@ -270,12 +270,25 @@
       play.dataset.tip = t('Temporada terminada: consulta la clasificación final o empieza otra.');
       $('#play-meta').textContent = t('Fin de temporada');
     } else {
-      const fx = L.fixtureAt(s.ev);
-      const comp = compOf(s.ev);
-      const rival = L.team(fx.h === U ? fx.a : fx.h);
-      play.dataset.tip = `${t('¡Seguir!')} ${compName(comp)} · ${fxLabel(fx)}: ${L.team(fx.h).name} - ${L.team(fx.a).name}`;
-      $('#play-meta').textContent = `${compShort(comp)} · ${rival.short}`;
-      play.dataset.comp = fx.comp;
+      /* Pretemporada (F-18): mientras la fase está viva SEGUIR juega el
+         amistoso que toca — el chip anuncia el partido de verano, no la
+         J1 que espera detrás. */
+      const pre = L.preseasonPending && L.preseasonPending();
+      const pn = pre && L.preseasonNext ? L.preseasonNext() : null;
+      if (pn && pn.next) {
+        const rv = L.team(pn.next.rid);
+        const kind = pn.next.pres ? t('Presentación') : t('Amistoso');
+        play.dataset.tip = `${t('¡Seguir!')} ${t('Pretemporada')} · ${kind}: ${t(pn.next.home ? 'en casa' : 'fuera')} · ${rv ? esc(rv.name) : ''}`;
+        $('#play-meta').textContent = `${kind} · ${rv ? rv.short : ''}`;
+        play.dataset.comp = 'amistoso';
+      } else {
+        const fx = L.fixtureAt(s.ev);
+        const comp = compOf(s.ev);
+        const rival = L.team(fx.h === U ? fx.a : fx.h);
+        play.dataset.tip = `${t('¡Seguir!')} ${compName(comp)} · ${fxLabel(fx)}: ${L.team(fx.h).name} - ${L.team(fx.a).name}`;
+        $('#play-meta').textContent = `${compShort(comp)} · ${rival.short}`;
+        play.dataset.comp = fx.comp;
+      }
     }
   }
 
@@ -373,7 +386,7 @@
     return G.icon(id, 'feedpop__ic', PCF.icons3d.viewBox(id));
   };
   /* etiqueta del destino del acceso directo (nombres de sección ya i18n) */
-  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla', alineacion: 'Alineación', negociar: 'Negociación', futuro: 'Futuro del mánager' };
+  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla', alineacion: 'Alineación', negociar: 'Negociación', futuro: 'Futuro del mánager', pretemporada: 'Pretemporada' };
   const feedDest = a => a.act ? t(FEED_DEST[a.act.open] || LINK_LABEL[a.act.open] || a.act.open) : '';
 
   function renderStaff() {
@@ -545,6 +558,23 @@
       L.championSeen(pendTitle.comp);
       open('campeon', pendTitle.comp);
     }
+    /* La pretemporada (F-18) abre su pantalla al arrancar la temporada
+       nueva y la reabre tras cada amistoso jugado — el cierre manual no
+       fuerza la reapertura (preUiSeen guarda el marcador visto). Si la
+       pantalla ya estaba abierta bajo el modal del partido, solo se
+       repinta SU capa: refresh() repintaría también el modal y pisaría
+       la crónica con la previa del siguiente amistoso. */
+    const prePend = L.preseasonPending && L.preseasonPending();
+    if (prePend) {
+      const played = (prePend.friendlies || []).filter(f => f.played).length;
+      if (screenName !== 'pretemporada' && played > preUiSeen) { preUiSeen = played; open('pretemporada'); }
+      else if (screenName === 'pretemporada' && played !== preUiSeen) {
+        preUiSeen = played;
+        const cfg = SECTIONS.pretemporada();
+        paintScreenHeader('pretemporada', cfg);
+        $('#scr-body').innerHTML = cfg.html;
+      }
+    }
   }
 
   /* ---------------------------------------------------------------------
@@ -554,7 +584,11 @@
   /* Pantallas propias (no modales): clasificacion y resultados ocupan el
      escritorio entero como en el PCF original — la capa #screen cubre el
      desk y los modales de verdad (fichas, copas) siguen abriendose encima. */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1, pretemporada: 1 };
+  /* Marcador de auto-apertura de la pretemporada (F-18): cuántos
+     amistosos jugados ya vio la pantalla en esta carga — efímero, cada
+     recarga la muestra una vez. */
+  let preUiSeen = -1;
   let screenName = null, screenArg = null, screenReturn = null, screenLeaving = null;
   /* El cese (F-12) abre su pantalla UNA vez por carga de la carrera:
      al cerrarla queda el escritorio congelado para el repaso — el save
@@ -5204,6 +5238,79 @@
       };
     },
 
+    /* La ventana de amistosos tras la transición (factory F-18, spec
+       pretemporada): el calendario pactado con sus rivales de nivel
+       cercano, el precio de la presentación y la estimación del
+       financiero — cada partido se juega por el modal de siempre y la
+       pantalla se reabre con el marcador puesto. Saltar cierra la fase
+       con lo jugado; la última cita (la presentación) la cierra sola. */
+    pretemporada() {
+      const s = S();
+      const tm = L.team(U) || {};
+      const pre = s.preseason;
+      const info = L.preseasonNext ? L.preseasonNext() : { list: [], next: null, played: 0, total: 0 };
+      if (!pre || !info.total) {
+        return {
+          tag: t('Pretemporada'), title: t('Pretemporada'),
+          html: `<div class="field"><p class="note">${t('La temporada ya está en marcha: la pretemporada quedó atrás.')}</p>
+            <div class="confirm__actions"><button class="btn btn--go" data-action="close-screen">${t('Volver al escritorio')}</button></div></div>`
+        };
+      }
+      const started = pre.friendlies.some(f => f.played);
+      const cardOf = f => {
+        const rv = L.team(f.rid) || {};
+        const isNext = info.next === f;
+        const estado = f.played
+          ? `<b class="pre__res">${f.hg} - ${f.ag}</b>`
+          : isNext
+            ? `<span class="status status--ok">${t('Siguiente')}</span>`
+            : `<span class="status">${t('Pendiente')}</span>`;
+        return `<article class="pre__card${isNext ? ' is-next' : ''}${f.pres ? ' is-pres' : ''}${f.played ? ' is-played' : ''}">
+          <header class="fut__head">${G.crest(rv, 'mini-crest')}
+            <span class="fut__club"><b>${esc(rv.name || '')}</b>
+            <span class="fut__meta">${t(f.pres ? 'Presentación' : 'Preparación')} · ${t(f.home ? 'en casa' : 'fuera')}</span></span>
+          </header>
+          ${estado}
+        </article>`;
+      };
+      const gate = L.preseasonGate ? L.preseasonGate() : null;
+      const presPend = info.list.some(f => f.pres && !f.played);
+      const estimacion = gate
+        ? gate.band === 'top'
+          ? t('El financiero estima ~{n} espectadores y {m} de taquilla.', { n: fmt(gate.lo), m: mMoney(gate.income) })
+          : gate.band === 'mid'
+            ? t('El financiero estima entre {a} y {b} espectadores.', { a: fmt(gate.lo), b: fmt(gate.hi) })
+            : t('Sin un financiero al nivel, la asistencia de la presentación no se puede estimar.')
+        : '';
+      const pacto = !started ? `<div class="field"><span class="field__label">${t('Amistosos pactados')}</span>
+        <div class="seg">${[3, 4, 5].map(n => `<button class="${pre.planned === n ? 'is-on' : ''}" data-action="pre-count" data-arg="${n}">${n}</button>`).join('')}</div>
+        <p class="note">${t('La presentación siempre cierra el verano en casa; el resto son partidos de preparación. Una vez jugado el primero, el calendario ya no se toca.')}</p></div>` : '';
+      const precio = presPend ? `<div class="field"><label for="rng-presprice">${t('Precio de la presentación')} <b id="out-presprice">${fmtTicket(pre.presPrice)}</b></label>
+        <input id="rng-presprice" type="range" min="1500" max="9000" step="250" value="${pre.presPrice}" data-bind="presprice">
+        <p class="note" id="out-pregate">${esc(estimacion)}</p></div>` : '';
+      const hero = `<div class="fin__hero cese__hero">
+        ${G.crest(tm, 'mini-crest mini-crest--lg')}
+        <span class="fin__hero__id">
+          <span class="fin__hero__k">${t('Pretemporada')}</span>
+          <span class="fin__hero__name">${esc(tm.name || '')}</span>
+          <span class="fin__hero__meta">${esc(D.season)} · ${info.played} ${t('de')} ${info.total} ${t('jugados')} · ${t('Rodaje')} +${pre.chem}</span>
+        </span></div>`;
+      return {
+        tag: t('Pretemporada'), title: t('Pretemporada'),
+        html: `<div class="pre" data-pre>${hero}
+          <p class="note">${t('Los amistosos no puntúan: rodan la plantilla — forma y cohesión — con el riesgo de lesión reducido. La presentación cobra su entrada y la afición devuelve moral si llena el campo.')}</p>
+          ${pacto}
+          <div class="pre__grid">${info.list.map(cardOf).join('')}</div>
+          ${precio}
+          <div class="confirm__actions">
+            ${info.next ? `<button class="btn btn--go" data-action="pre-play">${t(info.next.pres ? 'Jugar la presentación' : 'Jugar el amistoso')}</button>` : ''}
+            <button class="btn" data-action="pre-skip">${t('Empezar liga')}</button>
+            <button class="btn btn--ghost" data-action="close-screen">${t('Volver al escritorio')}</button>
+          </div>
+        </div>`
+      };
+    },
+
     decisiones() {
       const s = S();
       const g = L.gateEstimate();
@@ -5424,8 +5531,13 @@
       const m = S().lastMatch;
       if (!m) return { tag: t('Goles'), title: t('Moviola'), html: `<p class="note">${t('Todavía no se ha disputado ningún partido. Pulsa SEGUIR para jugar la jornada.')}</p>` };
       const goals = m.events.filter(e => e.type === 'goal');
+      /* El amistoso de pretemporada no tiene jornada ni competición que
+         nombrar (F-18): la Moviola lo titula con su etiqueta de verano. */
+      const compTxt = m.comp === 'amistoso'
+        ? `${t('Pretemporada')} · ${t(m.pres ? 'Presentación' : 'Amistoso')}`
+        : `${compShort(L.COMPS[m.comp])} · ${fxLabel(L.fixtureAt(m.i))}`;
       return {
-        tag: t('Goles'), title: `${t('Moviola')} · ${compShort(L.COMPS[m.comp])} · ${fxLabel(L.fixtureAt(m.i))}`,
+        tag: t('Goles'), title: `${t('Moviola')} · ${compTxt}`,
         html: `<div class="match">${scoreboard(L.team(m.h), L.team(m.a), `${m.hg} - ${m.ag}`, t('Final'))}</div>
           <div class="list">${goals.length
             ? goals.map(g => `<div class="item item--goal${g.user ? ' is-user' : ''}"><span class="minute">${g.min}'</span><span class="item__main"><span class="item__title">${esc(textOf(g))}</span></span>${G.icon('i-ball', 'goal-ball')}</div>`).join('')
@@ -5544,6 +5656,29 @@
             <button class="btn btn--ghost" data-action="reset">${t('Repetir la temporada')}</button></div>
             ${loansFinAviso()}
             <p class="fin__next">${t('El mundo seguirá girando: tu plantilla envejece un año, los veteranos cuelgan las botas y el mercado se regenera.')}</p></div>`
+        };
+      }
+      /* Pretemporada (F-18): SEGUIR con la fase viva juega el amistoso
+         que toca — previa con el marcador a cero como cualquier partido,
+         sin jornada ni competición que nombrar. */
+      const prePend = L.preseasonPending && L.preseasonPending();
+      const pn = prePend && L.preseasonNext ? L.preseasonNext() : null;
+      if (pn && pn.next) {
+        const f = pn.next;
+        const hh = f.home ? L.team(U) : L.team(f.rid);
+        const aa = f.home ? L.team(f.rid) : L.team(U);
+        const kind = f.pres ? t('Presentación') : t('Amistoso');
+        return {
+          tag: t('Pretemporada'), title: `${t('Pretemporada')} · ${kind}`,
+          html: `<div class="match">
+            <div class="match__venue">${esc(hh.stadium || '')} · ${t(f.home ? 'en casa' : 'fuera')} · ${kind} ${pn.played + 1}/${pn.total}</div>
+            ${scoreboard(hh, aa, '0 - 0', t('Previa'))}
+            <ol class="match__log" id="match-log"><li class="muted">${t('Los equipos saltan al terreno de juego…')}</li></ol>
+            <div class="match__actions" id="match-actions">
+              <button class="btn btn--go" data-action="kickoff">${t('Jugar partido')}</button>
+              <button class="btn" data-action="quick">${t('Resultado rápido')}</button>
+              <button class="btn btn--ghost" data-open="alineacion">${t('Revisar alineación')}</button>
+            </div></div>`
         };
       }
       s.ev = L.nextPlayable(s.ev);
@@ -5993,9 +6128,14 @@
       clockEl.textContent = t('Final');
       if (!instant) Sound.whistle();
       log.insertAdjacentHTML('afterbegin', `<li class="ev ev--end"><b>90'</b> ${t('Final del partido')}</li>`);
+      /* El amistoso de pretemporada no tiene jornada ni copa detrás: su
+         acceso natural es la pantalla de la fase (F-18). */
+      const compBtn = res.comp === 'amistoso'
+        ? `<button class="btn" data-open="pretemporada">${t('Pretemporada')}</button>`
+        : res.comp === 'liga' ? `<button class="btn" data-open="resultados">${t('Resultados de la jornada')}</button>` : `<button class="btn" data-open="competicion" data-arg="${res.comp}">${compName(L.COMPS[res.comp])}</button>`;
       $('#match-actions').innerHTML = `<button class="btn btn--go" data-action="close">${t('Continuar')}</button>
         <button class="btn btn--ghost" data-open="goles">${t('Moviola')}</button>
-        ${res.comp === 'liga' ? `<button class="btn" data-open="resultados">${t('Resultados de la jornada')}</button>` : `<button class="btn" data-open="competicion" data-arg="${res.comp}">${compName(L.COMPS[res.comp])}</button>`}
+        ${compBtn}
         <button class="btn btn--ghost" data-open="clasificacion">${t('Clasificación')}</button>`;
       renderAll();
       const lead = S().news[0];
@@ -6184,6 +6324,22 @@
       Sound.click(); refresh();
     },
     'close-screen': () => closeScreen(),
+    /* Pretemporada (F-18): el calendario se pacta antes del primer
+       pitido, cada amistoso se juega por el modal de siempre y «Empezar
+       liga» cierra la fase con lo jugado (spec regla 6). */
+    'pre-count'(arg) {
+      if (L.preseasonPlan && L.preseasonPlan(Number(arg))) { Sound.click(); refresh(); }
+    },
+    'pre-play'() { open('partido'); },
+    'pre-skip'() {
+      if (L.preseasonSkip && L.preseasonSkip()) {
+        Sound.click();
+        /* La fase muere aquí: la pantalla se cierra y el escritorio
+           recibe al mánager con la J1 ya anunciada en el chip. */
+        closeScreen();
+        renderAll();
+      }
+    },
     close: closeModal,
     'prev-week'() { const k = prevVisible(S().view); if (k < 0) return; Sound.click(); S().view = k; renderHeader(); announceView(); },
     'next-week'() { const k = nextVisible(S().view); if (k < 0) return; Sound.click(); S().view = k; renderHeader(); announceView(); },
@@ -6931,6 +7087,20 @@
       set('#out-att', fmt(g.attendance));
       set('#out-fill', t('{n}% del aforo', { n: Math.round(g.fill * 100) }));
       set('#out-income', `${mMoney(g.income)}`);
+    }
+    /* Precio de la presentación (F-18): mismo rango que la taquilla de
+       liga, la estimación la refirma el financiero al moverlo. */
+    if (k === 'presprice') {
+      if (s.preseason) s.preseason.presPrice = v;
+      set('#out-presprice', fmtTicket(v));
+      const pg = L.preseasonGate ? L.preseasonGate() : null;
+      if (pg) {
+        set('#out-pregate', pg.band === 'top'
+          ? t('El financiero estima ~{n} espectadores y {m} de taquilla.', { n: fmt(pg.lo), m: mMoney(pg.income) })
+          : pg.band === 'mid'
+            ? t('El financiero estima entre {a} y {b} espectadores.', { a: fmt(pg.lo), b: fmt(pg.hi) })
+            : t('Sin un financiero al nivel, la asistencia de la presentación no se puede estimar.'));
+      }
     }
     if (k === 'propx') {
       /* la presión simple ES la altura del bloque del plan activo — el

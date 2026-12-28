@@ -1,8 +1,88 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 17 cerrada, ciclo 17 completo).
+Actualizado: 2026-12-28 (sesión 18 cerrada, F-18 POR APROBAR).
 
 ## Estado
+
+**F-18 POR APROBAR** — pretemporada: amistosos + presentación (spec
+`specs/pretemporada.md`; sin dependencias). Terminada y verde en el
+intento 1/3: `smoke-pretemporada.mjs` 0 fallos / 0 errores JS (10
+secciones), `npm test` 170/170, `npm run build` OK, smoke-campeon
+vecino verde. Capturas para tu OK en
+`docs/factory/capturas/f18-pretemporada-{1920,1440}.png` (pantalla
+Pretemporada del Málaga CF 2001/02: 5 amistosos pactados con la
+presentación última en casa, slider de precio — en 1440 se ve la
+estimación del financiero «entre 40.000 y 41.000 espectadores»).
+
+- `staffdef.js`: `STAFFDEF.PRESEASON` — `count:[3,5]`, `formXi` 3 /
+  `formBench` 1.5, `formMul` por banda del preparador
+  (top 1.3/mid 1.15/low 1/vac 0.9), `chemEach` 4 / `chemCap` 12 /
+  `chemDecay` 3 por jornada de liga, `moralV/E/D`, `injMul` por banda
+  (top 0.35/mid 0.55/low 0.8/vac 0.9), `presFactor` 1.15,
+  `presMoralFill` 0.7, `presMoralUp` 3.
+- `league.js`: `S.preseason` sembrado SOLO en temporadas de
+  transición (`D.career` — la primera temporada arranca en J1
+  directo); `preseasonOn()` lee `mgr('betweenSeasons')` (opción live
+  ya existente en setup — apagada congela la fase intacta).
+  `preseasonSeed` arma la lista: pool ordenado por |fuerza−propia|
+  sobre teams+segundaTeams+uefaTeams, preparación casa/fuera alterna,
+  presentación = uno del top-5 más cercano, siempre en casa y la
+  última. `preseasonPlan(n)` pacta 3/4/5 y bloquea la lista al jugar
+  el primero. `preseasonGate` estima la asistencia por banda del
+  financiero (top exacta, mid rango ±500-1000, low/vac sin dato).
+  `preseasonAfter` aplica forma (XI `formXi`/banquillo `formBench`,
+  ×`formMul` de banda), cohesión +`chemEach` (cap `chemCap`, decae
+  `chemDecay` por jornada al arrancar la liga), moral por resultado y
+  lesión con `matchInjury(injuryChance·imul)` — `matchInjury` es el
+  bloque de lesión extraído de `afterMatch` (mismo criterio, chance
+  escalable). `preseasonPlay` = `simMatch` + `matchEvents` +
+  `lastMatch` comp 'amistoso' (la Moviola la lee) y termina la fase
+  sola. `playNext` consume `preseasonPending()` ANTES de tocar
+  EVENTS — los amistosos no gastan calendario ni puntúan ni sancionan
+  ni alimentan el Pichichi; crónica reducida. `preseasonSkip` cierra
+  la fase (Empezar liga). La cohesión de plantilla entra en
+  `tacticalReport` como bono. `preseason()` normaliza en adoptLoaded
+  (migración cero). Exports: `preseasonOn, preseason,
+  preseasonList, preseasonNext, preseasonPending, preseasonPlan,
+  preseasonSkip, preseasonGate, preseasonPlay`.
+- `app.js`/`styles.css`: pantalla `pretemporada` (hero con rodaje,
+  seg-buttons 3/4/5, tarjetas de amistosos con Siguiente/Pendiente/
+  jugado y «Presentación» dorada, slider `data-bind="presprice"`,
+  estimación del financiero honesta, CTAs Jugar/Empezar liga/
+  Escritorio). `LINK_LABEL`/`FEED_DEST`/`SCREEN_VIEWS` ganan
+  'pretemporada'; SEGUIR muestra el amistoso mientras dure la fase;
+  `partido()` pinta la previa del amistoso; `goles()` titula
+  'amistoso'; los botones del post-partido enlazan a la pantalla;
+  auto-apertura en `renderAll` con tracker `preUiSeen`. OJO: tras un
+  amistoso jugado desde la pantalla el repintado debe tocar SOLO
+  `#scr-body` — un `refresh()` general repinta el modal del partido
+  y borra los botones de resultado (closeModal llama renderAll antes
+  de ocultar el modal, el defer no sirve).
+- `i18n.js`: ~20 claves ×7 idiomas (Pretemporada, amistosos
+  pactados, presentación, rodaje, taquilla, estimaciones por banda).
+- `smoke-pretemporada.mjs` (nuevo, 10 secciones): API + opción live;
+  transición real completa (temporada entera + boardSign +
+  continueSeason); semilla correcta (5 amistosos, pres última en
+  casa, distMax 4, presPrice por defecto); UI juega el amistoso
+  (forma XI sube, cohesión +4, sin resultados ni puntos); gate de la
+  presentación (caja +179 ≈ ingreso 178.6 a precio 9000); cohesión
+  cap 12 decae a 9 tras J1; A/B preparador (top 28.4 vs vac 21.2 de
+  forma media); OFF congela y reanuda; skip → comp 'liga';
+  `preseasonPlan(3)` pacta antes del primer partido y queda bloqueado
+  después; persistencia byte-equal; i18n ×7. OJO harness: el ledger
+  es unshift+cap40 — las entradas nuevas van al principio
+  (`slice(0,8)` por clave 'Presentación'), no por índice de longitud.
+- `captura-factory.mjs`: prep `pretemporada` — temporada headless
+  completa + boardSign + `continueSeason`, espera `#scr-body .pre`.
+
+## Siguiente
+
+**F-19** — mapa reutilizable en Fichar: filtro por país/club con el
+worldmap compartido (`specs/mapa-componente.md`; sin dependencias).
+Criterio del backlog: Fichar filtra por mapa;
+`smoke-posiciones`/`smoke-club` siguen verdes.
+
+## Estado anterior
 
 **F-17 POR APROBAR** — convocatorias internacionales (spec
 `specs/internacionales.md`; sin dependencias). Terminada y verde en

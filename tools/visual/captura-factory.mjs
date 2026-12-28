@@ -46,7 +46,12 @@
          'intl' = opción callUps encendida + la jornada previa al parón
          cerrada (los internacionales ya viajan) y Plantilla abierta
          con los chips INT y el estado «Con la selección» (la captura
-         de F-17: las fechas FIFA vistas desde la plantilla). */
+         de F-17: las fechas FIFA vistas desde la plantilla).
+         'pretemporada' = temporada simulada y transición REAL
+         (continueSeason): la T+1 arranca con la pantalla de la fase
+         ya auto-abierta — calendario de amistosos, pacto 3-5, precio
+         de la presentación y la estimación del financiero (la
+         captura de F-18). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -316,6 +321,46 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.click('[data-open="plantilla"]');
     await page.waitForSelector('#modal-body .tag--int', { timeout: 10000 });
     await page.waitForTimeout(500);
+  }
+
+  if (prep === 'pretemporada') {
+    /* La fase solo existe tras la transición (F-18): temporada entera
+       headless, firma de la mesa de ofertas y continueSeason real — la
+       T+1 recarga y la pantalla se abre sola con el calendario. */
+    const nextLabel = await page.evaluate(([src, s]) => {
+      eval(src);
+      Math.random = mulberry32(s);
+      const L = PCF.league, D = PCF.DATA, st = L.state;
+      let guard = 400;
+      while (!L.over && guard-- > 0) L.playNext();
+      const of = L.boardOffers && L.boardOffers();
+      if (of && of.list && of.list.length)
+        L.boardSign((of.list.find(o => o.kind === 'renew') || of.list[0]).id);
+      const rows = L.standings();
+      const me = rows.find(r => r.team.id === L.U) || { pts: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0 };
+      const snap = {
+        season: D.season, div: Number(D.div) || 1, money: st.money, pos: L.positionOf(L.U),
+        pts: me.pts, pg: me.pg, pe: me.pe, pp: me.pp, gf: me.gf, gc: me.gc,
+        leagueChampion: !!(rows[0] && rows[0].team.id === L.U), leagueName: D.leagueName || '',
+        cupsWon: Object.keys(st.cups || {}).filter(k => st.cups[k] && st.cups[k].champion)
+          .map(k => ({ id: k, name: (L.COMPS[k] || {}).name || k })),
+      };
+      const carry = {
+        staff2: st.staff2 || null, tactics: st.tactics || null,
+        formation: st.formation || null, xi: Array.isArray(st.xi) ? st.xi.slice() : null,
+        training: st.training || null, positionTraining: st.positionTraining || null,
+        loanOut: Array.isArray(st.loanOut) ? st.loanOut.slice() : null,
+      };
+      const next = PCF.evolution.pack.nextSeasonLabel(D.season);
+      PCF.packboot.continueSeason(st.squad, st.youthPlus, rows.map(r => r.team.id), snap, carry);
+      return next;
+    }, [PRNG_SRC, 18]);
+    await page.waitForFunction(
+      (label) => window.PCF && PCF.DATA && PCF.DATA.season === label
+        && PCF.league && PCF.league.state && PCF.league.state.preseason,
+      nextLabel, { timeout: 90000 }).catch(() => {});
+    await page.waitForSelector('#scr-body .pre', { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(600);
   }
 
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });

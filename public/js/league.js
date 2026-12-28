@@ -443,6 +443,11 @@ PCF.league = (() => {
          rival/sede/penaltis) y la marca `seen` de la ceremonia. La opción
          `champion` gobierna la pantalla, no el hecho ni el palmarés. */
       titles: [],
+      /* Pretemporada (factory F-18): la ventana de amistosos tras la
+         transición — se siembra abajo, tras el cuerpo técnico, solo si
+         la temporada viene de una (D.career) y la opción gobierna la
+         fase entera. null = temporada sin pretemporada gestionada. */
+      preseason: null,
       /* La junta del club (factory F-11): objetivo de temporada y
          confianza del palco — se resiembra justo tras el literal porque
          lee S.career para la memoria del verano. */
@@ -592,6 +597,10 @@ PCF.league = (() => {
       }
       migrateTreeHook();
     }
+    /* Pretemporada (F-18): el rodaje tras la transición — se siembra
+       aquí, con el cuerpo técnico ya en pie, para que el aviso de su
+       calendario lo firme el segundo. */
+    S.preseason = preseasonSeed();
     /* Verano del entre-temporadas (slice 1): las retiradas de tus veteranos
        y el balance del mundo se lloran en el arranque de la temporada nueva. */
     if (D.offseason && Array.isArray(D.offseason.retired) && D.offseason.retired.length) {
@@ -5908,7 +5917,13 @@ PCF.league = (() => {
       Math.max(Math.abs(av.blockDev) - 0.15, 0) / 0.85
     ), 0, 1) : 0;
     const geomPenalty = pressBlock * 30;
-    const cohesion = clamp(Math.round(100 - chaos * 85 - runLoad * 12 - geomPenalty), 55, 100);
+    /* El rodaje del verano (factory F-18): la cohesión ganada en los
+       amistosos entra como bono sobre la cohesión derivada del dibujo
+       — el equipo ejecuta mejor lo pautado porque lo ha jugado. Sigue
+       techada en 100 (no convierte un mal dibujo en bueno: lo maquilla
+       mientras dura el efecto) y se erosiona jornada a jornada. */
+    const chem = (S.preseason && S.preseason.chem) || 0;
+    const cohesion = clamp(Math.round(100 - chaos * 85 - runLoad * 12 - geomPenalty + chem), 55, 100);
     const exec = cohesion >= 100 ? 1 : 0.70 + 0.30 * (cohesion - 55) / 45;
     let atkPos = 0, atkNeg = 0, conBen = 0, conCost = 0;
     [
@@ -7215,38 +7230,7 @@ PCF.league = (() => {
       }
     });
 
-    const chance = injuryChance(advWear, r.userHome && !r.neutral);
-    if (Math.random() < chance) {
-      const p = player(pick(S.xi.filter(Boolean)));
-      if (p) {
-        const inj = rollInjury();
-        /* El trabajo preventivo de familia (empleados F3.3) puede frenar
-           la lesión a tiempo: el jugador se retira con molestias y no
-           pasa de un susto — visible por noticia, honesto en frecuencia
-           (el sorteo es uno por lesión evitable). */
-        if (Math.random() < injuryPrevention(inj.type)) {
-          const key = 'El trabajo preventivo detecta a tiempo las molestias de {p}: no pasará de un susto.';
-          addNews(key, { p: p.name }, 'Enfermería');
-          feed('medico', key, { p: p.name }, 'info', { open: 'lesionados', arg: p.id });
-        } else {
-          p.injured = inj.weeks;
-          p.injury = { type: inj.type, total: inj.weeks };
-          const key = p.injured === 1 ? '{p} se retira lesionado: estará 1 semana de baja.' : '{p} se retira lesionado: estará {n} semanas de baja.';
-          const params = { p: p.name, n: p.injured };
-          addNews(key, params, 'Enfermería');
-          /* Precisión del parte según la calidad del médico (F-04): el
-             top da la cifra exacta del diagnóstico, el medio un rango
-             honrado alrededor y el malo un parte sin cifras — el parte
-             oficial del club (addNews) siempre dice la verdad. */
-          const band = feedLevel('medico');
-          const fkey = band === 'low' ? '{p} se retira lesionado: el parte no concreta aún las semanas de baja.'
-            : band === 'mid' ? '{p} se retira lesionado: el parte habla de {a}-{b} semanas de baja.'
-            : key;
-          const fparams = band === 'mid' ? { p: p.name, a: p.injured, b: p.injured + 1 } : params;
-          feed('medico', fkey, fparams, p.injured >= 3 ? 'urgent' : 'warn', { open: 'lesionados', arg: p.id });
-        }
-      }
-    }
+    matchInjury(injuryChance(advWear, r.userHome && !r.neutral));
 
     if (r.userHome && !r.neutral) {
       if (mgr('autoFinance', false)) S.ticket = bestTicket();
@@ -7258,6 +7242,42 @@ PCF.league = (() => {
        las fechas que vienen — corre después de lesiones y taquilla. */
     stadiumMatchWear(r);
     if (r.outcome === 'V' && S.bonus) ledger('Primas por victoria {tag}', { tag: r.tag }, -S.bonus * 11);
+  }
+
+  /* La lesión de partido, compartida entre liga/copa y los amistosos de
+     pretemporada (F-18 — allí la probabilidad llega ya rebajada): susto
+     evitado por el trabajo preventivo o baja real con parte según la
+     banda del médico. */
+  function matchInjury(chance) {
+    if (Math.random() >= chance) return;
+    const p = player(pick(S.xi.filter(Boolean)));
+    if (!p) return;
+    const inj = rollInjury();
+    /* El trabajo preventivo de familia (empleados F3.3) puede frenar
+       la lesión a tiempo: el jugador se retira con molestias y no
+       pasa de un susto — visible por noticia, honesto en frecuencia
+       (el sorteo es uno por lesión evitable). */
+    if (Math.random() < injuryPrevention(inj.type)) {
+      const key = 'El trabajo preventivo detecta a tiempo las molestias de {p}: no pasará de un susto.';
+      addNews(key, { p: p.name }, 'Enfermería');
+      feed('medico', key, { p: p.name }, 'info', { open: 'lesionados', arg: p.id });
+      return;
+    }
+    p.injured = inj.weeks;
+    p.injury = { type: inj.type, total: inj.weeks };
+    const key = p.injured === 1 ? '{p} se retira lesionado: estará 1 semana de baja.' : '{p} se retira lesionado: estará {n} semanas de baja.';
+    const params = { p: p.name, n: p.injured };
+    addNews(key, params, 'Enfermería');
+    /* Precisión del parte según la calidad del médico (F-04): el
+       top da la cifra exacta del diagnóstico, el medio un rango
+       honrado alrededor y el malo un parte sin cifras — el parte
+       oficial del club (addNews) siempre dice la verdad. */
+    const band = feedLevel('medico');
+    const fkey = band === 'low' ? '{p} se retira lesionado: el parte no concreta aún las semanas de baja.'
+      : band === 'mid' ? '{p} se retira lesionado: el parte habla de {a}-{b} semanas de baja.'
+      : key;
+    const fparams = band === 'mid' ? { p: p.name, a: p.injured, b: p.injured + 1 } : params;
+    feed('medico', fkey, fparams, p.injured >= 3 ? 'urgent' : 'warn', { open: 'lesionados', arg: p.id });
   }
 
   /* Crónica del partido como plantilla. Los valores con forma {key, params} o texto
@@ -7571,6 +7591,240 @@ PCF.league = (() => {
     };
   }
 
+  /* ---------- pretemporada: amistosos + presentación (factory F-18) ----------
+     Tras la transición de temporada el club se rueda antes de la J1: una
+     bolsa de amistosos (el último activo es siempre la presentación en
+     casa, con su precio de entrada propio) que playNext consume ANTES
+     de tocar el calendario. Estado de verdad: los marcadores jugados,
+     el precio y el rodaje acumulado (`chem`) no son derivables — se
+     guardan; el resto (lista activa, próximo partido) se deriva.
+     `chem` es un bono sobre la cohesión derivada del dibujo en
+     tacticalReport y se erosiona jornada a jornada: rodaje real, no
+     permanente. La opción `betweenSeasons` gobierna la fase entera:
+     apagada, la siembra no ocurre y una fase a medio jugar queda
+     congelada — ni marca ni avisa. Partidas legadas sin la clave =
+     temporada sin pretemporada gestionada: migración cero. */
+  const PRECFG = () => (window.STAFFDEF && STAFFDEF.PRESEASON) || {
+    count: [3, 5], formXi: 3, formBench: 1.5,
+    formMul: { top: 1.3, mid: 1.15, low: 1, vac: 0.9 },
+    chemEach: 4, chemCap: 12, chemDecay: 3,
+    moralV: 2, moralE: 0, moralD: -3,
+    injMul: { top: 0.35, mid: 0.55, low: 0.8, vac: 0.9 },
+    presFactor: 1.15, presMoralFill: 0.7, presMoralUp: 3,
+  };
+  const preseasonOn = () => mgr('betweenSeasons', true);
+  /* La siembra corre tras el cuerpo técnico (STAFF.migrateOrInit) para
+     que el aviso del calendario lo firme el segundo. Solo en temporadas
+     que llegan de una transición (D.career): el primer año arranca con
+     la liga ya en la puerta — el SeasonPack trae la plantilla ya
+     montada para esa fecha. */
+  function preseasonSeed() {
+    if (!D.career || !preseasonOn()) return null;
+    const cfg = PRECFG();
+    const str0 = (TEAM[U] && TEAM[U].strength) || 70;
+    const nMax = cfg.count[1];
+    /* Rivales de nivel cercano (spec): la bolsa son los vecinos de
+       fuerza del equipo en el mundo jugable — liga propia, Segunda y
+       UEFA. El rival de la presentación es un nombre de gala del
+       vecindario cercano; los de preparación, los más parecidos. */
+    const pool = [...D.teams, ...D.segundaTeams, ...D.uefaTeams]
+      .filter(t => t && t.id !== U)
+      .sort((a, b) => Math.abs((a.strength || 70) - str0) - Math.abs((b.strength || 70) - str0));
+    if (!pool.length) return null;
+    const pres = pool[randInt(0, Math.min(4, pool.length - 1))];
+    const rest = pool.filter(t => t !== pres).slice(0, nMax * 2);
+    const picks = [];
+    while (picks.length < nMax - 1 && rest.length) picks.push(rest.splice(randInt(0, rest.length - 1), 1)[0]);
+    /* Preparación con alternancia honesta casa/fuera; la presentación
+       siempre en casa — el club invita y la afición paga su entrada. */
+    const friendlies = picks.map((t, i) => ({ rid: t.id, home: i % 2 === 0, played: false, pres: false }));
+    friendlies.push({ rid: pres.id, home: true, played: false, pres: true });
+    const pre = {
+      planned: nMax,
+      friendlies,
+      presPrice: S.ticket,
+      done: false,
+      chem: 0,
+    };
+    feed('segundo', 'El segundo cierra la pretemporada: {n} amistosos antes de la liga y la presentación en casa como colofón.',
+      { n: nMax }, 'info', { open: 'pretemporada' }, 'pre-cal');
+    return pre;
+  }
+  /* Normalizador con adopción tolerante (legados: clave ausente = sin
+     fase; presente = sanitizar para que el deshierbe no rompa). */
+  function preseason() {
+    if (typeof S.preseason === 'undefined') S.preseason = null;
+    const pre = S.preseason;
+    if (!pre) return null;
+    const cfg = PRECFG();
+    if (!Array.isArray(pre.friendlies)) pre.friendlies = [];
+    pre.friendlies = pre.friendlies.filter(f => f && TEAM[f.rid]);
+    pre.friendlies.forEach(f => {
+      f.home = !!f.home; f.played = !!f.played; f.pres = !!f.pres;
+      if (typeof f.hg !== 'number') delete f.hg;
+      if (typeof f.ag !== 'number') delete f.ag;
+    });
+    pre.planned = clamp(Math.round(Number(pre.planned) || cfg.count[1]), cfg.count[0], cfg.count[1]);
+    if (typeof pre.presPrice !== 'number' || !isFinite(pre.presPrice) || pre.presPrice <= 0) pre.presPrice = S.ticket;
+    pre.done = !!pre.done;
+    pre.chem = clamp(Number(pre.chem) || 0, 0, cfg.chemCap);
+    return pre;
+  }
+  /* La fase viva: existe, no terminó y la opción la gobierna. */
+  const preseasonPending = () => {
+    const pre = preseason();
+    return (pre && !pre.done && preseasonOn()) ? pre : null;
+  };
+  /* Lista ACTIVA: los `planned-1` primeros de preparación más la
+     presentación de colofón. Las entradas aparcadas (bolsa sobrante)
+     nunca se juegan — honestas: son los rivales que no aceptaste. */
+  function preseasonList() {
+    const pre = preseason();
+    if (!pre) return [];
+    const pres = pre.friendlies.find(f => f.pres);
+    const prep = pre.friendlies.filter(f => !f.pres).slice(0, Math.max(0, pre.planned - 1));
+    return pres ? prep.concat(pres) : prep;
+  }
+  function preseasonNext() {
+    const list = preseasonList();
+    return { list, next: list.find(f => !f.played) || null, played: list.filter(f => f.played).length, total: list.length };
+  }
+  /* El número de amistosos se pacta antes del primer pitido: con el
+     calendario ya en marcha no se desdice a un rival. */
+  function preseasonPlan(n) {
+    const pre = preseasonPending();
+    if (!pre || pre.friendlies.some(f => f.played)) return false;
+    const cfg = PRECFG();
+    pre.planned = clamp(Math.round(Number(n) || cfg.count[1]), cfg.count[0], cfg.count[1]);
+    return true;
+  }
+  /* «Empezar liga» (spec regla 6): cierra la fase con lo jugado —
+     forma y cohesión quedan como quedaron; los amistosos sin jugar no
+     se inventan. */
+  function preseasonSkip() {
+    const pre = preseasonPending();
+    if (!pre) return false;
+    pre.done = true;
+    addNews('El {u} acorta la pretemporada: la plantilla arranca la liga sin más rodaje.', { u: TEAM[U].name }, 'Pretemporada');
+    return true;
+  }
+  /* La estimación de la presentación la firma el financiero (spec):
+     top la cifra exacta de gateEstimate con el factor de gala, medio
+     una horquilla honrada, bajo/vacante sin estimación. */
+  function preseasonGate() {
+    const pre = preseasonPending();
+    if (!pre) return null;
+    const cfg = PRECFG();
+    const g = gateEstimate(pre.presPrice, cfg.presFactor);
+    const band = feedLevel('financiero');
+    if (band === 'top') return { band, lo: g.attendance, hi: g.attendance, income: g.income, fill: g.fill };
+    if (band === 'mid') {
+      const lo = Math.floor(g.attendance / 500) * 500;
+      return { band, lo, hi: lo + 1000, income: null, fill: null };
+    }
+    return { band, lo: null, hi: null, income: null, fill: null };
+  }
+  /* El amistoso deja su marca reducida (spec regla 3): forma y moral
+     movidas, rodaje acumulado, riesgo de lesión recortado por el
+     preparador — y si es la presentación, la taquilla al precio
+     pactado y la moral del recibimiento. Sin puntos, sin Pichichi, sin
+     sanciones: el amistoso no computa (crónica reducida). Devuelve la
+     taquilla de gala para que la crónica cite la asistencia. */
+  function preseasonAfter(pre, f, m, outcome) {
+    const cfg = PRECFG();
+    const band = feedLevel('preparador');
+    const fmul = (cfg.formMul || {})[band] != null ? cfg.formMul[band] : 1;
+    const moralDelta = outcome === 'V' ? cfg.moralV : outcome === 'E' ? cfg.moralE : cfg.moralD;
+    const xiSet = new Set(S.xi);
+    S.squad.forEach(p => {
+      const starter = xiSet.has(p.id);
+      p.form = clamp(p.form + (starter ? cfg.formXi : cfg.formBench) * fmul, 55, 100);
+      p.moral = clamp(p.moral + (starter ? moralDelta : Math.round(moralDelta / 2)), 40, 100);
+    });
+    /* El rodaje: cada amistoso asienta un poco el dibujo — se gasta en
+       la liga (playLiga lo erosiona). */
+    pre.chem = clamp(pre.chem + cfg.chemEach, 0, cfg.chemCap);
+    /* Riesgo de lesión reducido — y el preparador lo recorta aún más. */
+    const imul = (cfg.injMul || {})[band] != null ? cfg.injMul[band] : 0.8;
+    matchInjury(injuryChance(tacticalReport().wear, f.home) * imul);
+    /* Informe del segundo (spec): el medio y el alto traen la lectura
+       táctica del amistoso — los findings precoces del verano. */
+    const sb = feedLevel('segundo');
+    if (sb === 'mid' || sb === 'top') {
+      const tr = m.tacticalReport || tacticalReport();
+      const exec = Math.round(((tr.exec != null ? tr.exec : 1)) * 100);
+      feed('segundo', 'Lectura del amistoso: cohesión {c}%, ejecución {e}%. {note}',
+        {
+          c: tr.cohesion, e: exec,
+          note: tr.cohesion < 90
+            ? 'El dibujo aún se ejecuta con cortocircuitos: el rodaje lo asienta.'
+            : 'La pizarra se ejecuta limpio.'
+        }, 'info', { open: 'tacticas' });
+    }
+    if (!f.pres) return null;
+    const g = gateEstimate(pre.presPrice, cfg.presFactor);
+    S.lastGate = g;
+    ledger('Taquilla {tag} · {n} espectadores', { tag: { key: 'Presentación' }, n: fmt(g.attendance) }, Math.round(g.income));
+    /* La afición que llena la presentación deja moral de inicio de
+       temporada (spec regla 5): no es el resultado, es el
+       recibimiento. */
+    if (g.fill >= cfg.presMoralFill)
+      S.squad.forEach(p => { p.moral = clamp(p.moral + cfg.presMoralUp, 40, 100); });
+    return g;
+  }
+  /* El amistoso como un partido más del pulso: autoXI, simulación
+     normal (sin puntos), crónica reducida y lastMatch para la Moviola.
+     Cuando la lista activa se agota la fase se cierra sola (spec regla
+     7: auto-termina). */
+  function preseasonPlay(pre) {
+    const f = preseasonList().find(x => !x.played);
+    if (!f) { pre.done = true; return playNext(); }
+    autoXI();
+    const m = simMatch(f.home ? U : f.rid, f.home ? f.rid : U, false);
+    const tr = m.tactical && m.tactical.report ? { cohesion: m.tactical.report.cohesion, exec: m.tactical.report.exec } : null;
+    m.tacticalReport = tr;
+    const events = matchEvents(m);
+    delete m.tactical;
+    f.played = true; f.hg = m.hg; f.ag = m.ag;
+    const userHome = m.h === U;
+    const ug = userHome ? m.hg : m.ag, rg = userHome ? m.ag : m.hg;
+    const outcome = ug > rg ? 'V' : ug < rg ? 'D' : 'E';
+    const rival = TEAM[f.rid];
+    const gate = preseasonAfter(pre, f, m, outcome);
+    /* Crónica reducida en el diario — un amistoso no es noticia de
+       portada, pero el verano lo cuenta. */
+    const cat = 'Pretemporada';
+    if (f.pres) {
+      const key = outcome === 'V'
+        ? 'Presentación ante {n} espectadores: el {u} gana {ug}-{rg} al {rv} y la afición se va contenta.'
+        : outcome === 'E'
+          ? 'Presentación ante {n} espectadores: empate a {ug} entre el {u} y el {rv}.'
+          : 'Presentación ante {n} espectadores: el {u} cae {ug}-{rg} ante el {rv}.';
+      addNews(key, { n: fmt(gate.attendance), u: TEAM[U].name, rv: rival.name, ug, rg }, cat);
+    } else {
+      const key = outcome === 'V'
+        ? 'Amistoso de preparación: el {u} gana {ug}-{rg} al {rv}.'
+        : outcome === 'E'
+          ? 'Amistoso de preparación: empate a {ug} entre el {u} y el {rv}.'
+          : 'Amistoso de preparación: tropiezo del {u} ante el {rv} ({ug}-{rg}).';
+      addNews(key, { u: TEAM[U].name, rv: rival.name, ug, rg }, cat);
+    }
+    /* La fase auto-termina al agotar la lista activa. */
+    if (!preseasonList().some(x => !x.played)) {
+      pre.done = true;
+      addNews('La pretemporada concluye: la plantilla llega rodada a la J1.', {}, 'Pretemporada');
+    }
+    /* La Moviola y la previa leen lastMatch — el amistoso deja su
+       partido grabado con la etiqueta de verano. */
+    S.lastMatch = {
+      i: -1, comp: 'amistoso', friendly: true, pres: !!f.pres,
+      label: f.pres ? 'Presentación' : 'Amistoso',
+      h: m.h, a: m.a, hg: m.hg, ag: m.ag,
+      events, outcome, tie: null,
+    };
+    return S.lastMatch;
+  }
+
   function playLiga(e) {
     /* Antelación del financiero top (F-04): lee la caja DE APERTURA de la
        semana — avisa antes de que el gasto de la jornada cruce la línea
@@ -7667,6 +7921,10 @@ PCF.league = (() => {
        internacionales sanos se marchan ya — el aviso del asistente y el
        chip INT les acompañan toda la semana previa. */
     intlWindowCheck();
+    /* El rodaje del verano se gasta (F-18): la cohesión ganada en los
+       amistosos se erosiona jornada a jornada hasta la línea base. */
+    if (S.preseason && S.preseason.chem > 0)
+      S.preseason.chem = Math.max(0, S.preseason.chem - (PRECFG().chemDecay || 3));
     return { m: um, tag };
   }
 
@@ -7737,6 +7995,11 @@ PCF.league = (() => {
     /* Carrera muerta (F-12): la junta cesó al mánager — la temporada se
        congela y la salida es la pantalla de cese / una carrera nueva. */
     if (S.board && S.board.fired) return null;
+    /* Pretemporada (F-18): cada SEGUIR juega el amistoso que toca antes
+       de tocar el calendario — la fase se consume o se salta y la J1
+       llega después. */
+    const pre = preseasonPending();
+    if (pre) return preseasonPlay(pre);
     S.ev = nextPlayable(S.ev);
     if (S.ev >= EVENTS.length) return null;
     const e = EVENTS[S.ev];
@@ -8392,6 +8655,10 @@ PCF.league = (() => {
        marca ya (la carga por «Cargar liga» no pasa por init). */
     intl();
     intlWindowCheck();
+    /* Pretemporada (F-18): migración cero — el save sin la clave es una
+       temporada sin rodaje gestionado; la presente se sanitiza para que
+       una fase a medio jugar sobreviva el save/load. */
+    preseason();
     syncWinterRoster(true);
     savedFingerprint = fingerprint();
   }
@@ -8513,6 +8780,8 @@ PCF.league = (() => {
     awardPlayerHonours, awardUserHonours,
     championOn, championTitles, championPending, championSeen,
     intlOn, intl, intlWindows, intlPlayer, intlWindowCheck, intlReturn,
+    preseasonOn, preseason, preseasonPending, preseasonList, preseasonNext,
+    preseasonPlan, preseasonSkip, preseasonGate,
     player, level, autoPick, setSlot, setFormation, userStrength,
     isConvocado, convocadosFit, toggleConvocado, autoConvocatoria, MAX_CONV, MIN_FIT_CONV,
     setTraining, autoTraining, trainingCount, trainTargetOf, ensureParams, MAX_TRAIN, TRAIN_CATS,
