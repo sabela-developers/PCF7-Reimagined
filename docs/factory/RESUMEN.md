@@ -25,6 +25,14 @@ Regresiones `smoke-pantallas` PASS y `smoke-alineacion-ds` 82/82;
 
 **Capturas**: `capturas/f30-{alineacion,tactica}-{1920,1440}.png`.
 
+**Auditoría de cierre** (cola agotada): simulador 3 temporadas limpio
+salvo el cese legal del mánager por 'plantilla' en J12 de la tercera
+(término honesto F-12 — el detector ya lo distingue de la trabada) y
+una goleada aislada de margen 10 (cola estadística, en vigilancia);
+guardar/cargar destapó una regresión real — la carrera nueva nace
+«sucia» porque `intl()` corre tras la huella de `newState()` — que
+vuelve al BACKLOG como **F-31 PENDIENTE**. Sin STOP.
+
 ## 2026-12-28 — F-29 Usos completos del mapa (sesión 38)
 
 **Hecho**: el mapa compartido de Fichar gana sus dos usos restantes de

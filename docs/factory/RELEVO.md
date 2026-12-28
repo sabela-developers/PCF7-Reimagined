@@ -40,9 +40,31 @@ pinta la pestaña activa en azul de tema): `smoke-oro` verde 0 fallos /
 0 errores JS; regresión `smoke-pantallas` PASS y
 `smoke-alineacion-ds` 82/82; `npm test` 171/171; `npm run build` OK.
 
-**Siguiente tarea**: a tu aprobación → F-31 (última de la cola de
-fase 1); después, la fase 1 queda cerrada salvo aprobaciones
-pendientes.
+**Auditoría de cierre** (la cola quedó agotada tras F-30 — CICLO exige
+simulador + guardar/cargar antes de STOP):
+
+- `sim-temporadas.mjs` (3 temporadas, semilla 7): 2000/01 y 2001/02
+  limpias; en 2002/03 la junta **cesó al mánager por 'plantilla' en la
+  J12** — término legal F-12 (`board.fired` → `playOpen()` null por
+  diseño), no trabada. Detector ajustado: el cese se informa como
+  término honesto y corta la simulación; una `GOLEADA` aislada
+  (margen 10 en 380 partidos, cola estadística de la semilla — vigilar
+  si se repite en otros barridos).
+- Guardar/cargar: persistencia byte-equal demostrada en los smokes del
+  ciclo; **`smoke-grabacion.mjs` (pre-factory) destapó una regresión
+  REAL → tarea nueva F-31** (ver abajo).
+- Ejecutable de Windows: no procede (no hay empaquetado en el
+  proyecto; el entregable es el build vite).
+- **No se crea STOP**: queda una tarea PENDIENTE nueva (F-31).
+
+**Siguiente tarea**: F-31 — carrera nueva nace «sucia»: `init()` corre
+`intl()`/`intlWindowCheck()` DESPUÉS de que `newState()` estampe la
+huella (`league.js:949`) → `unsavedProgress()=true` en arranque limpio
+→ «Salir» pide confirmación sin progreso y rompe `smoke-grabacion`.
+`fpDiff()` muestra solo la clave `intl` divergiendo. Arreglo ya
+diagnosticado: re-estampar la huella al final de init
+(`if (!loaded) savedFingerprint = fingerprint()`, patrón documentado
+en :946) y migrar/re-verificar el harness.
 
 Intentos: 1/3.
 

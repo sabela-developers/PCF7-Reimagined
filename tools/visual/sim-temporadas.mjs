@@ -19,7 +19,10 @@
 
    UMBRALES DEL DETECTOR (documentados, afinables con la medida):
    · TRABADA      la temporada no llega a L.over o la liga no jugó sus
-                  2·(equipos-1) jornadas.
+                  2·(equipos-1) jornadas — SALVO el término legal: la
+                  junta cesó al mánager (S.board.fired, causas F-12) y
+                  la carrera murió a mitad de curso (informado, no
+                  anomalía; corta la simulación: no hay más temporadas).
    · GOLEADA      un partido de liga con margen >= 10, o goleadas
                   (margen >= 5) por encima del 10% de los partidos —
                   el fútbol real ronda el 2-4%.
@@ -135,6 +138,7 @@ const jugarTemporada = (seed) => page.evaluate(([src, s, cap]) => {
   const pich = (L.pichichi() || [])[0] || null;
   return {
     season: D.season, over: L.over, eventos,
+    fired: (L.state.board && L.state.board.fired) || null,
     jornadas: (L.state.results || []).length,
     equipos: st.length,
     pos: L.positionOf(L.U), me,
@@ -256,9 +260,18 @@ for (let i = 0; i < N; i++) {
     (fin.cupsWon.length ? ` · copas: ${fin.cupsWon.join(',')}` : ''));
 
   // — detector de cierre —
-  if (!fin.over) anom(fin.season, 'TRABADA', `la temporada no terminó tras ${fin.eventos} eventos (tope ${CAP_EVENTOS})`);
+  if (!fin.over) {
+    /* Cese de la junta (F-12): la carrera murió — playOpen devuelve null
+       por diseño y la temporada no puede cerrarse. Término legal, no
+       trabada; se informa y la simulación termina aquí. */
+    if (fin.fired) {
+      console.log(`  ⚑ término legal: la junta cesó al mánager (${fin.fired.kind}) en la jornada ${fin.fired.round} — game over F-12`);
+    } else {
+      anom(fin.season, 'TRABADA', `la temporada no terminó tras ${fin.eventos} eventos (tope ${CAP_EVENTOS})`);
+    }
+  }
   const jornadasEsperadas = 2 * (fin.equipos - 1);
-  if (fin.jornadas !== jornadasEsperadas)
+  if (!fin.fired && fin.jornadas !== jornadasEsperadas)
     anom(fin.season, 'TRABADA', `liga jugó ${fin.jornadas} jornadas de ${jornadasEsperadas} esperadas`);
   if (fin.liga.margenMax >= 10) anom(fin.season, 'GOLEADA', `margen máximo ${fin.liga.margenMax}`);
   if (fin.liga.partidos && fin.liga.blowouts / fin.liga.partidos > 0.10)
@@ -277,6 +290,10 @@ for (let i = 0; i < N; i++) {
     anom(fin.season, 'ERROR-JS', errors.slice(err0).slice(0, 3).join(' | '));
 
   // — transición —
+  if (fin.fired) {
+    console.log('  (la carrera terminó con el cese — no hay más temporadas que simular)');
+    break;
+  }
   if (i < N - 1) {
     const next = await cerrarTemporada(SEED + i * 104729);
     const ok = await esperarTemporada(next);
