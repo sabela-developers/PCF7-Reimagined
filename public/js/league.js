@@ -391,6 +391,14 @@ PCF.league = (() => {
       negotiations: [],
       duePayments: [],
       futureSellOn: {},
+      /* Incertidumbre del mercado (factory F2-1a): puntos de
+         investigación por entrada de la agenda y por club rival
+         ('club:'+id) — lo aprendido no es derivable, es estado de
+         verdad; scoutFocus son los informes encargados por el míster.
+         Vacíos en legados = temporada sin red trabajada, migración
+         cero. */
+      know: {},
+      scoutFocus: [],
       /* Banca del club (factory F-09): créditos vivos con su cuota
          semanal, inversiones a plazo con su vencimiento y el contador de
          semanas seguidas en números rojos que la junta leerá para el
@@ -1198,24 +1206,141 @@ PCF.league = (() => {
     return list.filter(t => !t.scout || revealed.has(t.id));
   }
 
-  /* Precisión de las medias del mercado: sin analistas la media se estima
-     con ruido determinista por jugador (±4 como mucho, ni inflada ni
-     deprimida en sistemática — hay sorpresas a favor y en contra). La
-     horquilla la cierran el ojeador analista (medias_precisas) y el
-     secretario analista (informes_precisos) — el mejor informe manda, con
-     combinación complementaria si están los dos — y el secretario
-     investigador (informes_rapidos) hace que la estimación afiné sola con
-     las semanas: la información llega antes cuanto mejor investiga. */
+  /* Incertidumbre del mercado (factory F2-1a, spec
+     f2-ojeadores-incertidumbre «media como rango»): la media de un
+     jugador no contrastado se ve como RANGO, nunca como cifra, y la
+     investigación acumulada en S.know (puntos por entrada) la cierra
+     hasta el informe completo. La anchura inicial la fija la cobertura
+     de la red sobre ese jugador — la pareja analista (medias_precisas
+     del jefe de ojeadores, informes_precisos del secretario) en todo el
+     mercado y el beat territorial del especialista en SU zona, en
+     combinación complementaria —; el secretario investigador
+     (informes_rapidos) acelera los puntos de cada semana y el encargo
+     del míster (S.scoutFocus) los multiplica. Vacante total = nadie
+     trabaja: los rangos gruesos no afinan solos. */
+  const SCOUTCFG = () => (window.STAFFDEF && STAFFDEF.SCOUT) || {
+    w0: 8, wMin: 3, rateLo: 0.6, rateHi: 1.4, proxIntl: 0.7,
+    focusMul: 2.5, focusBase: 2, focusJefe: 2, stageOjeado: 2,
+    rivalBase: 0.3, rivalMatch: 1.5, redBase: 0.2
+  };
+  const knowOf = id => (S.know && S.know[id]) || 0;
+  const isFocused = id => Array.isArray(S.scoutFocus) && S.scoutFocus.indexOf(id) >= 0;
   function scoutNoiseOf(id) {
     let h = 0;
     for (let i = 0; i < id.length; i++) h = (h * 131 + id.charCodeAt(i)) & 0x7fffffff;
     return ((h % 2001) - 1000) / 1000; // coeficiente fijo en [-1, 1] por jugador
   }
+  /* El rango que se ve: centrado en la media real con un sesgo
+     determinista acotado (±2 por jugador — el informe no cambia de
+     impresión al recargar) y SIEMPRE conteniendo la verdad (la
+     incertidumbre es honesta: ancha, jamás fuera). Bajo 1 de anchura
+     restante el informe es completo y sale la media real. */
+  function scoutRange(t) {
+    if (!t) return { lo: 0, hi: 0, med: 0, exact: true, stage: 'informe', w: 0 };
+    const w = scoutSpread(t);
+    if (w < 1) return { lo: t.med, hi: t.med, med: t.med, exact: true, stage: 'informe', w: 0 };
+    const c = t.med + Math.round(scoutNoiseOf(t.id) * Math.min(2, w * 0.3));
+    let lo = Math.max(40, Math.round(c - w)), hi = Math.min(99, Math.round(c + w));
+    if (lo > t.med) lo = t.med;
+    if (hi < t.med) hi = t.med;
+    return {
+      lo, hi, med: Math.round((lo + hi) / 2), exact: false,
+      stage: knowStage(t), w
+    };
+  }
+  /* Compat: estimación puntual = centro del rango — ya no se pinta en la
+     UI, queda para los contratos que preguntaban {med,exact}. */
   function scoutMed(t) {
-    const amp = scoutSpread(t);
-    if (amp < 1) return { med: t.med, exact: true };
-    const noise = Math.round(scoutNoiseOf(t.id) * amp);
-    return { med: clamp(t.med + noise, 40, 99), exact: false };
+    const r = scoutRange(t);
+    return { med: r.med, exact: r.exact };
+  }
+  /* Cobertura de la red sobre una entrada (0..1): los analistas
+     generalistas más el beat territorial, combinación complementaria —
+     la misma señal que antes cerraba la horquilla, ahora fija la
+     anchura inicial Y la velocidad de afinado. */
+  function scoutCover(t, fx) {
+    const general = 1 - (1 - (fx.medias_precisas || 0)) * (1 - (fx.informes_precisos || 0));
+    /* La red de base (regla 1 y tabla de la spec): existe mientras haya
+       un profesional de ojeo ocupado — el jefe la dirige con el alcance
+       de su organización (coordinador) y suelo mínimo; los beats y la
+       pareja analista aguzan encima. Vacante total = nadie trabaja. */
+    const net = ['ojeador', 'oj_nacional', 'oj_internacional', 'oj_juvenil']
+      .some(r => S.staff2 && S.staff2[r]);
+    const base = net ? SCOUTCFG().redBase : 0;
+    return combinePrec(combinePrec(general, base), t ? scoutBeatPrec(t, fx) : 0);
+  }
+  /* Puntos de investigación por semana sobre una entrada: la velocidad
+     de la tabla de la spec (×0.6→×1.4 según calidad), acelerada por el
+     secretario investigador, frenada por la distancia del mercado
+     exterior y multiplicada por el encargo directo del míster. */
+  function scoutRate(t, fx) {
+    if (!t) return 0;
+    const cov = scoutCover(t, fx);
+    if (!(cov > 0)) return 0;
+    const cfg = SCOUTCFG();
+    let r = cfg.rateLo + (cfg.rateHi - cfg.rateLo) * cov;
+    r *= 1 + (fx.informes_rapidos || 0);
+    if (!isDomesticEntry(t)) r *= cfg.proxIntl;
+    if (isFocused(t.id)) r *= cfg.focusMul;
+    return r;
+  }
+  /* Etapa de conocimiento (regla 2): el «desconocido» ni siquiera asoma
+     a la agenda; dentro de ella, divisado → ojeado → informe completo
+     por puntos acumulados. */
+  function knowStage(t) {
+    if (!t) return 'desconocido';
+    if (scoutSpread(t) < 1) return 'informe';
+    return knowOf(t.id) >= SCOUTCFG().stageOjeado ? 'ojeado' : 'divisado';
+  }
+  /* Encargos del míster (S.scoutFocus): el foco hace viajar a la red —
+     el informe llega antes. El tope de encargos simultáneos lo fija la
+     base más la organización del jefe de ojeadores; sin cobertura sobre
+     ese mercado no hay quien vaya (respuesta honesta, no error). */
+  function scoutFocusCap() {
+    const cfg = SCOUTCFG();
+    return cfg.focusBase + Math.round((staffFx('red_eficiente') || 0) * cfg.focusJefe);
+  }
+  function scoutFocusDrop(tid) {
+    if (Array.isArray(S.scoutFocus)) S.scoutFocus = S.scoutFocus.filter(x => x !== tid);
+  }
+  function scoutFocusToggle(tid) {
+    if (isFocused(tid)) { scoutFocusDrop(tid); return 'drop'; }
+    const tr = (D.transfers || []).find(x => x.id === tid);
+    if (!tr) return 'no-esta';
+    if (knowStage(tr) === 'informe') return 'informe';
+    const fx = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    if (!(scoutCover(tr, fx) > 0)) return 'sin-red';
+    if (!Array.isArray(S.scoutFocus)) S.scoutFocus = [];
+    if (S.scoutFocus.length >= scoutFocusCap()) return 'tope';
+    S.scoutFocus.push(tid);
+    return true;
+  }
+  /* La semana de la red (corre en transferWeek): cada entrada visible
+     acumula investigación al ritmo de su cobertura; al cruzar el umbral
+     el informe completo aterriza en la mesa del profesional que cubre
+     la zona y libera el encargo. Los clubes de la liga se investigan de
+     oficio semana a semana — cuanto más medidos, más rico el informe
+     del rival (regla 4: la niebla también cubre a los equipos). */
+  function knowWeek() {
+    if (!S.know || typeof S.know !== 'object') S.know = {};
+    const cfg = SCOUTCFG();
+    const fx = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    visibleTransfers().forEach(tr => {
+      const r = scoutRate(tr, fx);
+      if (!(r > 0)) return;
+      const antes = scoutSpread(tr);
+      S.know[tr.id] = knowOf(tr.id) + r;
+      if (antes >= 1 && scoutSpread(tr) < 1) {
+        const rol = ['ojeador', 'oj_nacional', 'oj_internacional', 'oj_juvenil', 'secretario']
+          .find(r2 => S.staff2 && S.staff2[r2]);
+        if (rol) feed(rol, 'Informe de ojeadores completo: {name} ya no tiene secretos — media y potencial contrastados.',
+          { name: tr.name }, 'info', { open: 'fichar' }, 'inf:' + tr.id);
+        scoutFocusDrop(tr.id);
+      }
+    });
+    const rprec = 1 - (1 - (fx.debilidades_rival || 0)) * (1 - (fx.info_rival || 0));
+    const rrate = cfg.rivalBase * (0.6 + 0.8 * Math.min(1, rprec));
+    Object.keys(TEAM).forEach(id => { S.know['club:' + id] = knowOf('club:' + id) + rrate; });
   }
   /* Horquilla de fiabilidad por jugador. La pareja analista de F1.5 la
      cierra para todo el mercado; el ojeador nacional la cierra SOLO en su
@@ -1245,13 +1370,14 @@ PCF.league = (() => {
   }
   function scoutSpread(t) {
     const fx = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
-    const general = 1 - (1 - (fx.medias_precisas || 0)) * (1 - (fx.informes_precisos || 0));
-    const beat = t ? scoutBeatPrec(t, fx) : 0;
-    const prec = combinePrec(general, beat);
-    const rapido = fx.informes_rapidos || 0;
-    const weeks = S.results ? S.results.length : 0;
-    const timeScale = 1 / (1 + 0.35 * rapido * weeks);
-    return 4 * (1 - prec) * timeScale;
+    const prec = scoutCover(t, fx);
+    /* Anchura restante del rango (F2-1a): la inicial por cobertura
+       (w0→wMin de la tabla STAFFDEF.SCOUT) menos la investigación
+       acumulada en S.know. El viejo decaimiento global por semanas del
+       investigador murió con el modelo sin memoria — ahora su efecto es
+       acelerar los puntos por entrada en scoutRate. */
+    const cfg = SCOUTCFG();
+    return Math.max(0, cfg.w0 - (cfg.w0 - cfg.wMin) * prec - knowOf(t ? t.id : ''));
   }
 
   /* ---------- lectura fina del potencial (empleados F3.5) ----------
@@ -1279,6 +1405,10 @@ PCF.league = (() => {
   }
   function potReadEntry(t) {
     if (!t || t.potential == null) return null;
+    /* F2-1a: el informe completo levanta toda la niebla — el potencial
+       sale exacto aunque el jugador no sea joven ni nacional (la regla
+       2 de la spec: media real, potencial, precio). */
+    if (knowStage(t) === 'informe') return { pot: clamp(Math.round(t.potential), 40, 99), exact: true };
     if (!isDomesticEntry(t)) return null;
     const esJoven = (t.age != null && t.age <= 21) || t.scout === 'inferior';
     if (!esJoven) return null;
@@ -1315,10 +1445,18 @@ PCF.league = (() => {
     return 4 * (1 - prec);
   }
   function rivalScout(team) {
-    const amp = rivalSpread();
+    /* Regla 4 (F2-1a): la investigación del CLUB cierra su niebla — la
+       lectura pasiva de cada semana en knowWeek más el bono de haberle
+       medido en el campo (afterMatch). El informe sale como horquilla
+       que siempre contiene la fuerza real. */
+    const amp = Math.max(0, rivalSpread() - knowOf('club:' + (team ? team.id : '')));
     if (!team || amp < 1) return { est: team ? team.strength : 0, exact: true };
     const noise = Math.round(rivalNoiseOf(team.id) * amp);
-    return { est: clamp(team.strength + noise, 40, 99), exact: false };
+    const est = clamp(team.strength + noise, 40, 99);
+    let lo = clamp(est - Math.ceil(amp), 40, 99), hi = clamp(est + Math.ceil(amp), 40, 99);
+    if (lo > team.strength) lo = team.strength;
+    if (hi < team.strength) hi = team.strength;
+    return { est, exact: false, lo, hi };
   }
   /* El nivel efectivo de cada puesto lo da la PERSONA que lo ocupa: su
      nivel profesional (1-10) pasado a la escala histórica 1-5. Puesto
@@ -3156,6 +3294,9 @@ PCF.league = (() => {
        (F-07) corren siempre — la caja comprometida no entiende de
        ventana abierta o cerrada. */
     negotiationWeek();
+    /* La red de ojeadores trabaja con el mercado abierto o cerrado
+       (F2-1a): la investigación acumulada no depende de la ventana. */
+    knowWeek();
     if (!transferWindowOpen()) return;
     const open = () => T.offers.filter(o => o.status === 'open');
     if (open().length >= cfg.maxOpen) return;
@@ -7147,6 +7288,12 @@ PCF.league = (() => {
 
   /* Efectos comunes tras cualquier partido del usuario: forma, moral, lesiones y taquilla. */
   function afterMatch(r) {
+    /* Regla 4 (F2-1a): medir al rival en el campo enseña más que cualquier
+       semana de vídeo — su informe se afina de verdad. */
+    if (r && r.rival && r.rival.id) {
+      if (!S.know || typeof S.know !== 'object') S.know = {};
+      S.know['club:' + r.rival.id] = knowOf('club:' + r.rival.id) + SCOUTCFG().rivalMatch;
+    }
     const advWear = tacticalReport().wear;
     const xiSet = new Set(S.xi);
     /* F3.7: la recuperación semanal de los no titulares ya no cuelga del
@@ -8025,10 +8172,12 @@ PCF.league = (() => {
         if (Math.random() < convU[r % convU.length]) a++;
         if (Math.random() < convO) b++;
       }
-      while (a === b) { // muerte subita simplificada
+      let guardiaPens = 0;
+      while (a === b && guardiaPens++ < 100) { // muerte subita simplificada
         if (Math.random() < convU[randInt(0, convU.length - 1)]) a++;
         if (Math.random() < convO) b++;
       }
+      if (a === b) a++; // desempate por agotamiento: no se juega infinito
       pens = [a, b]; // pens[0] = aciertos del usuario; won se deriva de pens[0] > pens[1]
     }
     const won = ug > og || (pens && pens[0] > pens[1]);
@@ -8940,6 +9089,10 @@ PCF.league = (() => {
     if (!Array.isArray(S.negotiations)) S.negotiations = [];
     if (!Array.isArray(S.duePayments)) S.duePayments = [];
     if (!S.futureSellOn || typeof S.futureSellOn !== 'object') S.futureSellOn = {};
+    /* Incertidumbre del mercado (F2-1a): migración cero — el save sin
+       la clave es una temporada sin investigación acumulada. */
+    if (!S.know || typeof S.know !== 'object') S.know = {};
+    if (!Array.isArray(S.scoutFocus)) S.scoutFocus = [];
     /* Banca del club (F-09): migración cero — los saves sin la clave son
        partidas de un club que nunca pidió crédito ni invirtió. */
     if (!S.finance || typeof S.finance !== 'object') S.finance = { loans: [], inv: [], seq: 0, red: 0 };
@@ -9137,7 +9290,8 @@ PCF.league = (() => {
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     econCoef, canStartResearch, startResearch, cancelResearch, adviceScan,
     feed, deskFeed, feedUnread, feedRead, feedLevel,
-    visibleTransfers, scoutMed, scoutSpread, transferPrice, rivalScout, rivalSpread,
+    visibleTransfers, scoutMed, scoutSpread, scoutRange, scoutRate, scoutCover, knowStage,
+    scoutFocusToggle, scoutFocusCap, transferPrice, rivalScout, rivalSpread,
     potReadEntry, potReadYouth,
     youthPool,
     fmt, clamp

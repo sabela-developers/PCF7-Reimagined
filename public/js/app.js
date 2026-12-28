@@ -3772,12 +3772,17 @@
       const fvis = fmapCountry
         ? vis.filter(tr => fmapCountryOf(tr) === fmapCountry && (!fmapClub || tr.club === fmapClub))
         : vis;
+      /* F2-1a: los informes encargados a la red — tarjeta honesta con
+         el cupo real que da la organización del jefe de ojeadores. */
+      const focusN = Array.isArray(s.scoutFocus) ? s.scoutFocus.length : 0;
+      const focusCap = L.scoutFocusCap ? L.scoutFocusCap() : 0;
       return {
         tag: t('Fichar'), title: t('Mercado de fichajes · Verano 1999'),
-        html: tabs + `<div class="cards cards--3">
+        html: tabs + `<div class="cards cards--4">
             ${card(t('Presupuesto de fichajes'), `${fmtMoney(s.budget)} ${unitM()}`, t('{u} disponibles', { u: unitW() }))}
             ${card(t('Caja del club'), `${mMoney(s.money)}`, t('saldo total'))}
             ${card(t('Fichados'), s.signed.length, t('esta temporada'))}
+            ${card(t('Informes de ojeadores'), `${focusN}/${focusCap}`, t('en curso'))}
           </div>
           ${fmapHtml(vis)}
           <div class="list">${fvis.length ? fvis.map(tr => {
@@ -3787,7 +3792,10 @@
                dijo que no y su respuesta es de la temporada, no del día. */
             const refused = !done && Array.isArray(s.signRefused) && s.signRefused.includes(tr.id);
             const price = L.transferPrice(tr);
-            const sm = L.scoutMed(tr);
+            /* F2-1a: la media se ve como RANGO hasta el informe completo
+               (la incertidumbre de la spec, nunca una cifra inventada). */
+            const sr = L.scoutRange ? L.scoutRange(tr) : { lo: tr.med, hi: tr.med, med: tr.med, exact: true, stage: 'informe' };
+            const enFoco = focusN > 0 && s.scoutFocus.indexOf(tr.id) >= 0;
             const pr = L.potReadEntry ? L.potReadEntry(tr) : null;
             const potTxt = pr ? ` · ${esc(t('Potencial {n}', { n: (pr.exact ? '' : '≈') + pr.pot }))}` : '';
             /* F-07: fichar es negociar — la fila abre el modal de la
@@ -3799,9 +3807,10 @@
             const negTxt = done ? 'Fichado' : refused ? 'No quiere venir' : negLocked ? 'En espera' : negOpen ? 'Negociando…' : 'Negociar';
             const can = !done && !refused && !negLocked && price <= s.budget;
             return `<div class="item${tr.scout ? ' item--scouted' : ''}" data-tr="${tr.id}"${tr.scout ? ` data-scout="${tr.scout}"` : ''}><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
-              <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: (sm.exact ? '' : '≈') + sm.med })}</span></div>
-              <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${potTxt}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''}${refused ? ` · <b class="item__refused">${esc(t('no quiere venir'))}</b>` : ''}${negLocked ? ` · <b class="item__refused">${esc(t('negociación rota'))}</b>` : ''}</div></div>
+              <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: sr.exact ? String(sr.med) : `${sr.lo}-${sr.hi}` })}</span></div>
+              <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${potTxt}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${sr.stage === 'informe' ? ` · <b class="item__scouttag">${esc(t('informe completo'))}</b>` : tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''}${refused ? ` · <b class="item__refused">${esc(t('no quiere venir'))}</b>` : ''}${negLocked ? ` · <b class="item__refused">${esc(t('negociación rota'))}</b>` : ''}</div></div>
               <span class="item__price">${mMoney(price)}</span>
+              ${sr.exact ? '' : `<button class="btn btn--ghost btn--small" data-action="tr-scout" data-arg="${tr.id}" title="${esc(t(enFoco ? 'Ojeo encargado: la red lo sigue de cerca' : 'Encargar informe de ojeadores'))}">${esc(t(enFoco ? 'Ojeando' : 'Ojear'))}</button>`}
               <button class="btn${can ? ' btn--go' : ''}" data-open="negociar" data-arg="${tr.id}" ${can || negOpen ? '' : 'disabled'}>${t(negTxt)}</button></div>`;
           }).join('') : `<p class="note">${esc(t('Sin jugadores de {o} en la agenda.', { o: fmapClub || fmapName(fmapCountry) }))}</p>`}</div>
           ${(() => {
@@ -3907,11 +3916,11 @@
         return { tag: t('Fichar'), title: t('Negociación'), html: `<p class="note">${t('Jugador no encontrado.')}</p>` };
       }
       const res = L.negotiationOpen(tid);
-      const sm = L.scoutMed(tr);
+      const sr = L.scoutRange ? L.scoutRange(tr) : { lo: tr.med, hi: tr.med, med: tr.med, exact: true };
       const cab = `<div class="neg__head">
         <span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
         <div class="neg__who"><b>${esc(tr.name)}</b>
-          <span>${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''} · ${t('Media {n}', { n: (sm.exact ? '' : '≈') + sm.med })}</span></div>
+          <span>${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''} · ${t('Media {n}', { n: sr.exact ? String(sr.med) : `${sr.lo}-${sr.hi}` })}</span></div>
       </div>`;
       const fin = (txt) => ({ tag: t('Fichar'), title: t('Negociación · {name}', { name: tr.name }), html: cab + `<p class="note">${txt}</p>` });
       if (res === 'signed') return fin(t('{name} ya es jugador del {u}.', { name: tr.name, u: L.team(U).name }));
@@ -4953,10 +4962,10 @@
           <div class="rival__info">
             <h3>${esc(r.name)}</h3>
             <p class="muted">${roleOf(r)}: <strong>${esc(coachOf(r))}</strong> · ${t('Estadio')}: <strong>${esc(r.stadium)}</strong> · ${where}</p>
-            <div class="stars" aria-label="${esc(t('Nivel {n} de {m}', { n: stars, m: 5 }))}">${'★'.repeat(stars)}<span>${'★'.repeat(5 - stars)}</span> <span class="rival__est">${rs.exact ? rs.est : '≈' + rs.est}</span></div>
+            <div class="stars" aria-label="${esc(t('Nivel {n} de {m}', { n: stars, m: 5 }))}">${'★'.repeat(stars)}<span>${'★'.repeat(5 - stars)}</span> <span class="rival__est">${rs.exact ? rs.est : `${rs.lo}-${rs.hi}`}</span></div>
             <div class="cards cards--3">
               ${row ? card(t('Posición'), s.results.length ? `${L.positionOf(r.id)}º` : '—', t('{n} puntos', { n: row.pts })) : card(t('Competición'), compShort(compOf(j)), esc(fxLabel(fx)))}
-              ${row ? card(t('Goles'), `${row.gf} / ${row.gc}`, t('a favor / en contra')) : card(t('Nivel'), `${rs.exact ? rs.est : '≈' + rs.est}`, t('valoración del ojeador'))}
+              ${row ? card(t('Goles'), `${row.gf} / ${row.gc}`, t('a favor / en contra')) : card(t('Nivel'), `${rs.exact ? rs.est : `${rs.lo}-${rs.hi}`}`, t('valoración del ojeador'))}
               ${row ? card(t('Racha'), streak(row.last), t('últimos 5 partidos')) : card(t('Procedencia'), esc(r.country ? t(r.country) : r.league || ''), esc(r.stadium))}
             </div>
             <p class="scout"><strong>${t('Ojeador')}:</strong> ${verdict}</p>
@@ -7119,6 +7128,21 @@
     },
     'fichar-map-club'(c) { fmapClub = String(c || ''); Sound.click(); refresh(); },
     'fichar-map-clear'() { fmapCountry = ''; fmapClub = ''; Sound.click(); refresh(); },
+    /* F2-1a — encargo de informe a la red sobre una entrada de la agenda:
+       el foco multiplica su investigación (scoutRate ×focusMul); el toast
+       narra la respuesta honesta de la mesa (sin red que llegue a ese
+       mercado, cupo lleno, informe ya completo…). */
+    'tr-scout'(id) {
+      const r = L.scoutFocusToggle ? L.scoutFocusToggle(id) : false;
+      const tr = (D.transfers || []).find(x => x.id === id);
+      const nm = tr ? tr.name : '';
+      if (r === true) { Sound.click(); toast(t('Informe encargado: la red sigue a {name} de cerca.', { name: nm })); }
+      else if (r === 'drop') { Sound.click(); toast(t('Se cancela el seguimiento de {name}.', { name: nm })); }
+      else if (r === 'informe') { Sound.click(); toast(t('El informe de {name} ya está completo.', { name: nm })); }
+      else if (r === 'tope') { Sound.click(); toast(t('La mesa de ojeo está llena ({n} informes en curso).', { n: L.scoutFocusCap ? L.scoutFocusCap() : 0 }), false); }
+      else { Sound.click(); toast(t('No hay red de ojeadores que llegue a ese mercado.'), false); }
+      refresh();
+    },
     /* Marcar transferible desde la ficha (F-05): captura el precio
        orientativo sugerido por el secretario y lo anuncia con toast. */
     'transfer-list'(id) {

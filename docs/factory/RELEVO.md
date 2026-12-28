@@ -1,8 +1,59 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 23, F-23 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 24, F2-1a POR APROBAR).
 
 ## Estado
+
+**F2-1a POR APROBAR** — ojeadores con incertidumbre: la media del
+mercado y del rival se ve como RANGO (spec `specs/f2-ojeadores-
+incertidumbre.md` reglas 1-2-4; dep. F-19 POR APROBAR). Verde:
+`smoke-ojeadores-rango.mjs` nuevo 0 fallos / 0 errores JS, `npm test`
+170/170, `npm run build` OK, `smoke-staff` / `smoke-staff-f3` /
+`smoke-staff-f33` / `smoke-staff-f34` verdes (migrados al modelo nuevo).
+Capturas para tu OK en `docs/factory/capturas/f2-1a-rango-{1920,1440}.png`
+(Fichar: informe completo con media real + badge, una fila «Ojeando»,
+el resto en horquilla y la tarjeta «Informes de ojeadores n/m»).
+
+- **Modelo** (`league.js`): `S.know` (puntos por entrada `tr.id` y por
+  club `'club:'+id`) + `S.scoutFocus` (encargos del míster). `scoutRange(t)`
+  devuelve `{lo,hi,med,exact,stage}` con etapas divisado→ojeado→informe;
+  el rango va centrado en la media real con sesgo determinista acotado
+  y SIEMPRE contiene la verdad. `scoutSpread(t)` = anchura restante
+  (w0 − know) sobre `scoutCover` = combinación complementaria de la
+  pareja analista (medias_precisas+informes_precisos), la base de red
+  0.2 mientras haya un profesional de ojeo ocupado y el beat
+  territorial. `scoutRate` (×0.6→×1.4 por cobertura, ×informes_rapidos,
+  ×0.7 intl, ×2.5 encargo) alimenta `knowWeek()` dentro de
+  `transferWeek` — la red trabaja con mercado abierto o cerrado.
+  Encargos: tope `2 + organización del jefe`, respuestas honestas
+  true/drop/informe/tope/sin-red. `potReadEntry` exacto con informe.
+  `rivalScout` devuelve `{est,exact,lo,hi}` (niebla ±4 menos lectura
+  acumulada); `afterMatch` suma el bono `rivalMatch` al club medido.
+- **UI** (`app.js`): Fichar pinta «Media lo-hi» (exacto → número),
+  tarjeta «Informes de ojeadores n/m» (cards--4), botón Ojear/Ojeando
+  por fila no exacta (`tr-scout`, toasts honestos), badge «informe
+  completo»; cabecera de negociación con `scoutRange`; panel rival con
+  `lo-hi` en `.rival__est` y en la tarjeta Nivel.
+- **Bug de diseño cazado por el harness**: la cobertura sin base dejaba
+  la feature muerta si el jefe no era analista (rate 0, encargos
+  «sin-red» con la red contratada) — de ahí `redBase` en SCOUTCFG.
+- **Bug preexistente cazado**: la muerte súbita de penaltis
+  (`while (a === b)` en league.js) era un bucle infinito con azar
+  degenerado (`Math.random=()=>0.5` de los smokes de medición) —
+  guardia de 100 rondas + desempate por agotamiento.
+- **Compat**: `scoutMed` y `scoutSpread` conservan API; los smokes
+  F3.3/F3.4 se ajustaron a las anchuras nuevas (con base 0.2: fuera del
+  beat w=7, beat 0.9→3.4, +broad 0.5→3.2).
+- i18n: ~13 claves nuevas ×7 (Ojear/Ojeando, encargos, tarjeta, badge,
+  toasts, aviso del informe completo).
+- Harness: `node tools/visual/smoke-ojeadores-rango.mjs [url] [seed]`.
+
+## Siguiente
+
+**F2-1b** — expediciones de ojeo por zona del mapa (regla 3 de la
+misma spec; dep. F2-1a). Después: F2-2, F2-3… en orden de tabla.
+
+## Estado anterior
 
 **F-23 POR APROBAR** — partido visual V3: el dibujo de la pizarra se
 firma en el campo (spec `specs/partido-visual.md` regla 4, slice V3;

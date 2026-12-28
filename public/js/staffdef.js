@@ -966,7 +966,33 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     presFactor: 1.15, presMoralFill: 0.7, presMoralUp: 3,
   };
 
+  /* Incertidumbre del mercado (factory F2-1a, spec
+     f2-ojeadores-incertidumbre «media como rango»): la media de un
+     jugador no contrastado se ve como RANGO y la investigación
+     acumulada lo cierra hasta el informe completo.
+       w0/wMin — semianchura inicial del rango por cobertura de la red
+         (±8 con la cobertura más pobre → ±3 con la red de élite);
+       rateLo/rateHi — puntos de investigación por semana según la
+         calidad del ojeador (×0.6 → ×1.4 de la tabla de la spec);
+       proxIntl — el mercado exterior se investiga más lento;
+       focusMul — el informe encargado corre más que el rastreo de
+         oficio (el ojeador viaja a verle a él);
+       focusBase/focusJefe — encargos simultáneos: base y extra por la
+         organización del jefe de ojeadores;
+       stageOjeado — puntos a partir de los que «divisado» es «ojeado»;
+       rivalBase/rivalMatch — lectura pasiva semanal de cada club de la
+         liga y el bono de haberle medido sobre el campo. */
+  const SCOUT = {
+    w0: 8, wMin: 3,
+    rateLo: 0.6, rateHi: 1.4,
+    proxIntl: 0.7, focusMul: 2.5,
+    focusBase: 2, focusJefe: 2,
+    stageOjeado: 2,
+    rivalBase: 0.3, rivalMatch: 1.5,
+    redBase: 0.2,
+  };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS, INTL, PRESEASON };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS, INTL, PRESEASON, SCOUT };
 })();

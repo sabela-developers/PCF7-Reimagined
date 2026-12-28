@@ -66,7 +66,11 @@
          visual sembrado con gol firmado y pausa DURANTE la recreación —
          la captura enseña los cheurones de la pizarra en los puntos, la
          polilínea de la jugada y el globo del canal (la captura de
-         F-23). */
+         F-23).
+         'rango' = un informe ya completo (media real con el badge), un
+         encargo vivo («Ojeando») y el resto de la agenda en horquilla:
+         Fichar abierto con las medias como rango «lo-hi» y la tarjeta
+         de informes n/m (la captura de F2-1a). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -477,6 +481,23 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       await page.locator('[data-action="viz-pause"]').first().click().catch(() => {});
       await page.waitForTimeout(350);
     }
+  }
+
+  if (prep === 'rango') {
+    /* F2-1a (media como rango): la agenda llega con los tres estados a
+       la vista — un informe completo (media real + badge), un encargo
+       en curso etiquetado «Ojeando» y el resto en horquilla honesta. */
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      const vis = L.visibleTransfers();
+      s.know = s.know || {};
+      if (vis[0]) s.know[vis[0].id] = 99;
+      if (vis[1]) { s.know[vis[1].id] = 2; L.scoutFocusToggle(vis[1].id); }
+      if (vis[2]) s.know[vis[2].id] = 3;
+    });
+    await page.click('[data-open="fichar"]');
+    await page.waitForSelector('#modal-body .list .item[data-tr]', { timeout: 10000 });
+    await page.waitForTimeout(400);
   }
 
   if (prep === 'pretemporada') {

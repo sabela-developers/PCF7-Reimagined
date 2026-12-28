@@ -154,7 +154,15 @@ const beats = await page.evaluate(() => {
       spreadPrimera: L.scoutSpread(primera),
       spreadInferior: L.scoutSpread(inferior),
       spreadVeterano: L.scoutSpread(veterano),
-      exactInferior: L.scoutMed(inferior).exact,
+      /* F2-1a: «informe completo» = investigación acumulada — se simula
+         el punto de llegada subiendo S.know, no la cobertura. */
+      exactInferior: (() => {
+        const k = L.state.know || (L.state.know = {});
+        k[inferior.id] = 99;
+        const ex = L.scoutRange(inferior).exact;
+        delete k[inferior.id];
+        return ex;
+      })(),
     };
   };
   return {
@@ -175,16 +183,18 @@ check(beats.promesas.counts.joven === 3 && beats.promesas.counts.inferior === 2,
   `beat promesas revela joven+inferior: ${JSON.stringify(beats.promesas.counts)}`);
 check(beats.veteranos.counts.veterano === 2 && Object.keys(beats.veteranos.counts).length === 1,
   `beat veteranos revela solo los 2 veterano: ${JSON.stringify(beats.veteranos.counts)}`);
-/* fiabilidad por territorio: con attr 90 el fx es 0.9 y la horquilla 4*(1-0.9)=0.4;
-   fuera del beat queda en 4 (niebla total, con los broad anulados) */
-check(Math.abs(beats.primera.spreadPrimera - 0.4) < 0.01 && Math.abs(beats.primera.spreadInferior - 4) < 0.01,
+/* fiabilidad por territorio (F2-1a — rango): con attr 90 el fx es 0.9, la
+   base de red 0.2 combina en 0.92 y la anchura inicial es 8-5·0.92=3.4;
+   fuera del beat queda la base sola, 8-5·0.2=7 (con los broad anulados).
+   La horquilla se cierra a exacta investigando. */
+check(Math.abs(beats.primera.spreadPrimera - 3.4) < 0.01 && Math.abs(beats.primera.spreadInferior - 7) < 0.01,
   `beat primera: horquilla primera ${beats.primera.spreadPrimera} / inferior ${beats.primera.spreadInferior}`);
-check(Math.abs(beats.inferiores.spreadInferior - 0.4) < 0.01 && Math.abs(beats.inferiores.spreadPrimera - 4) < 0.01,
+check(Math.abs(beats.inferiores.spreadInferior - 3.4) < 0.01 && Math.abs(beats.inferiores.spreadPrimera - 7) < 0.01,
   `beat inferiores: horquilla inferior ${beats.inferiores.spreadInferior} / primera ${beats.inferiores.spreadPrimera}`);
-check(beats.inferiores.exactInferior, 'con horquilla <1 el informe del inferior es exacto');
+check(beats.inferiores.exactInferior, 'con la investigación acumulada el informe del inferior es exacto');
 /* el veterano es primera por tier Y veterano por edad: los dos beats lo cubren
    (complementarios entre especialidades del mismo empleado, aquí una cada vez) */
-check(Math.abs(beats.veteranos.spreadVeterano - 0.4) < 0.01,
+check(Math.abs(beats.veteranos.spreadVeterano - 3.4) < 0.01,
   `beat veteranos: horquilla veterano ${beats.veteranos.spreadVeterano}`);
 console.log(`beats: primera extra×${beats.primera.counts.extra || 0}, inferiores inferior×${beats.inferiores.counts.inferior || 0}, promesas joven×${beats.promesas.counts.joven || 0}+inferior×${beats.promesas.counts.inferior || 0}, veteranos veterano×${beats.veteranos.counts.veterano || 0}`);
 
@@ -197,11 +207,11 @@ const complementaria = await page.evaluate(() => {
   const inferior = (D.transfers || []).find(t => t.scout === 'inferior');
   emp.knowledge = [STAFFTREE.legacyMap['oj_nacional.inferiores']];
   for (const a of Object.values(emp.attrs)) a.v = 0;
-  emp.attrs.deteccion.v = 90; // beat 0.9 -> horquilla 0.4
+  emp.attrs.deteccion.v = 90; // beat 0.9 con base 0.2 -> 0.92, anchura 3.4
   const soloBeat = L.scoutSpread(inferior);
   /* la vía broad informes_precisos es del secretario (ancla analista, attr
      analisis) con fuerza 0.5: combinación complementaria
-     1-(1-0.9)(1-0.5)=0.95 -> horquilla 0.2, sin pasar de la exactitud */
+     1-(1-0.92)(1-0.5)=0.96 -> anchura 3.2, sin pasar de la exactitud */
   const sec = s.staff2.secretario;
   const knowledgeAntes = sec ? sec.knowledge : null;
   if (sec) {
@@ -212,9 +222,9 @@ const complementaria = await page.evaluate(() => {
   if (sec) sec.knowledge = knowledgeAntes;
   return { soloBeat, conBroad, haySec: !!sec };
 });
-check(Math.abs(complementaria.soloBeat - 0.4) < 0.01, `beat solo: horquilla ${complementaria.soloBeat}`);
-check(complementaria.haySec && Math.abs(complementaria.conBroad - 0.2) < 0.01,
-  `combinación complementaria con el secretario analista: ${complementaria.soloBeat} -> ${complementaria.conBroad} (esperado 0.2)`);
+check(Math.abs(complementaria.soloBeat - 3.4) < 0.01, `beat solo: horquilla ${complementaria.soloBeat}`);
+check(complementaria.haySec && Math.abs(complementaria.conBroad - 3.2) < 0.01,
+  `combinación complementaria con el secretario analista: ${complementaria.soloBeat} -> ${complementaria.conBroad} (esperado 3.2)`);
 console.log(`complementaria: beat solo ${complementaria.soloBeat} -> con broad ${complementaria.conBroad}`);
 
 /* 5) la UI del mercado: con el beat de inferiores activo aparecen las

@@ -207,8 +207,8 @@ check(beats.sudamerica.counts.intl_sudamerica === undefined && Object.keys(beats
   `sudamérica no tiene ligas documentadas en 2000/01: el beat no revela nada (${JSON.stringify(beats.sudamerica.counts)})`);
 check(Object.keys(beats.asia.counts).length === 0,
   `asia tampoco — honestidad de cobertura: ${JSON.stringify(beats.asia.counts)}`);
-check(Math.abs(beats.europa.spreadIntl - 0.4) < 0.01 && Math.abs(beats.europa.spreadExtra - 4) < 0.01,
-  `beat europa: horquilla internacional ${beats.europa.spreadIntl} / doméstica intacta ${beats.europa.spreadExtra}`);
+check(Math.abs(beats.europa.spreadIntl - 3.4) < 0.01 && Math.abs(beats.europa.spreadExtra - 7) < 0.01,
+  `beat europa: horquilla internacional ${beats.europa.spreadIntl} / doméstica ${beats.europa.spreadExtra} (base de red 0.2)`);
 console.log(`beat europa: ${beats.europa.counts.intl_europa}/8 revelados, horquilla intl ${beats.europa.spreadIntl} vs doméstica ${beats.europa.spreadExtra}`);
 
 /* 5) combinación complementaria con la pareja analista de F1.5 también en
@@ -219,7 +219,7 @@ const complementaria = await page.evaluate(() => {
   const intl = (D.transfers || []).find(t => t.scout === 'intl_europa');
   emp.knowledge = [STAFFTREE.legacyMap['oj_internacional.europa']];
   for (const a of Object.values(emp.attrs)) a.v = 0;
-  emp.attrs.conocimiento_int.v = 90; // beat 0.9 -> horquilla 0.4
+  emp.attrs.conocimiento_int.v = 90; // beat 0.9 con base 0.2 -> 0.92, anchura 3.4
   const soloBeat = L.scoutSpread(intl);
   const sec = s.staff2.secretario;
   const knowledgeAntes = sec ? sec.knowledge : null;
@@ -231,9 +231,9 @@ const complementaria = await page.evaluate(() => {
   if (sec) sec.knowledge = knowledgeAntes;
   return { soloBeat, conBroad, haySec: !!sec };
 });
-check(Math.abs(complementaria.soloBeat - 0.4) < 0.01, `beat solo: horquilla ${complementaria.soloBeat}`);
-check(complementaria.haySec && Math.abs(complementaria.conBroad - 0.2) < 0.01,
-  `combinación complementaria con el secretario analista: ${complementaria.soloBeat} -> ${complementaria.conBroad} (esperado 0.2)`);
+check(Math.abs(complementaria.soloBeat - 3.4) < 0.01, `beat solo: horquilla ${complementaria.soloBeat}`);
+check(complementaria.haySec && Math.abs(complementaria.conBroad - 3.2) < 0.01,
+  `combinación complementaria con el secretario analista: ${complementaria.soloBeat} -> ${complementaria.conBroad} (esperado 3.2)`);
 console.log(`complementaria: beat solo ${complementaria.soloBeat} -> con broad ${complementaria.conBroad}`);
 
 /* 6) UI del mercado: con el beat europa activo las entradas internacionales

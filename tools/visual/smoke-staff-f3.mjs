@@ -347,6 +347,7 @@ const precision = await page.evaluate(() => {
   const segundoKnowledge = segundo ? segundo.knowledge.slice() : null;
   if (segundo) segundo.knowledge = []; // control limpio
   emp.attrs.debilidades.v = 0;
+  s.know = {}; /* control limpio (F2-1a): clubes sin investigación acumulada */
   /* control: horquilla máxima y equipos con estimación desviada */
   const spread0 = L.rivalSpread();
   const desviados = D.teams.filter(t => {
@@ -390,7 +391,8 @@ const domRival = async () => {
     const rs = L.rivalScout(r);
     return {
       txt: (document.querySelector('.rival__est') || {}).textContent || '',
-      esperado: rs.exact ? String(rs.est) : '≈' + rs.est,
+      /* F2-1a: con niebla el informe muestra la horquilla «lo-hi». */
+      esperado: rs.exact ? String(rs.est) : `${rs.lo}-${rs.hi}`,
       exact: rs.exact,
     };
   });

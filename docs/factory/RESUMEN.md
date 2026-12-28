@@ -1,5 +1,42 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F2-1a ojeadores: la media del mercado es un rango (sesión 24)
+
+**Hecho**: la incertidumbre del ojeo es un modelo con memoria. La media
+de un jugador no contrastado se ve como rango «lo-hi» (nunca cifra) en
+Fichar y en la cabecera de negociación; `S.know` acumula puntos de
+investigación por entrada y por club en `knowWeek()` (dentro de
+`transferWeek`, con mercado abierto o cerrado) al ritmo de
+`scoutRate` — ×0.6→×1.4 según cobertura, acelerado por el investigador,
+frenado por la distancia intl y ×2.5 si el míster encarga el informe.
+Etapas desconocido→divisado→ojeado→informe completo: al cruzar el
+umbral sale la media real, el potencial exacto y el aviso en la mesa
+del profesional que cubre. La cobertura (`scoutCover`) combina la
+pareja analista, una base de red 0.2 mientras haya profesional ocupado
+y el beat territorial; vacante total = rangos gruesos que no afinan
+solos y encargos imposibles («sin-red»). La niebla también cubre a los
+clubes: lectura pasiva semanal más el bono de medirles en el campo, y
+la pantalla del rival muestra «Nivel lo-hi». UI: tarjeta «Informes de
+ojeadores n/m», botón Ojear/Ojeando por fila, badge «informe completo»,
+toasts honestos por resultado (encargado/cancelado/ya completo/tope/
+sin red). ~13 claves i18n ×7.
+**Bugs cazados**: (a) de diseño — sin la base de red la feature quedaba
+muerta con un jefe no analista; (b) preexistente — la muerte súbita de
+penaltis era un bucle infinito con azar degenerado (guardia de 100
+rondas + desempate).
+**Verificado**: `smoke-ojeadores-rango.mjs` nuevo (modelo en tres
+estados del mismo jugador, A/B de calidad, encargo por la vía UI con
+cupo, jornadas reales hasta el informe con feed y hueco liberado,
+niebla del rival, persistencia byte-equal, i18n ×7) — 0 fallos /
+0 errores JS. `npm test` 170/170, `npm run build` OK, `smoke-staff`,
+`smoke-staff-f3`, `smoke-staff-f33` y `smoke-staff-f34` verdes tras
+migrarlos al modelo nuevo (anchuras con base 0.2).
+**Capturas**: `capturas/f2-1a-rango-{1920,1440}.png` — Fichar con el
+informe de Figo completo (media 88 + badge), Fran González «Ojeando»
+y el resto de la agenda en horquilla.
+**Siguiente**: F2-1b — expediciones de ojeo por zona del mapa (regla 3
+de la misma spec).
+
 ## 2026-12-28 — F-23 partido visual V3: las jugadas firmadas se recrean (sesión 23)
 
 **Hecho**: la pizarra se firma en el campo. Los puntos del usuario

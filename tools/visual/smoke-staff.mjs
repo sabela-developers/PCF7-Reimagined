@@ -314,7 +314,8 @@ const medirMercado = () => page.evaluate(() => {
     domItems: document.querySelectorAll('.item').length,
     domScouted: document.querySelectorAll('.item--scouted').length,
     domRaros: document.querySelectorAll('.item--scouted[data-scout="raro"]').length,
-    domTildes: Array.from(document.querySelectorAll('.item__media')).filter(x => x.textContent.includes('≈')).length,
+    /* F2-1a: la media incierta se ve como RANGO «lo-hi», no como «≈n». */
+    domRangos: Array.from(document.querySelectorAll('.item__media')).filter(x => /\d+-\d+/.test(x.textContent)).length,
     insignias: Array.from(document.querySelectorAll('.item__scouttag')).length,
     pie: (document.querySelector('.list__foot') || {}).textContent || '',
     visibles: L.visibleTransfers().length,
@@ -337,7 +338,7 @@ await reclickFichar();
 const neutro = await medirMercado();
 check(neutro.domScouted === 0, `ojeo neutro: sin knowledge no se asoma la bolsa (scouted=${neutro.domScouted})`);
 check(neutro.domItems === mercadoInfo.base, `ojeo neutro: la agenda es la base (${neutro.domItems} vs ${mercadoInfo.base})`);
-check(neutro.domTildes > 0, `precisión neutra: medias estimadas con «~» en pantalla (${neutro.domTildes})`);
+check(neutro.domRangos > 0, `precisión neutra: medias como rango en pantalla (${neutro.domRangos})`);
 check(neutro.pie.includes('sin rastrear'), `aviso de bolsa sin rastrear visible: «${neutro.pie.slice(0, 50)}»`);
 
 /* — cobertura employee-driven: coordinador con organizacion 90 revela
@@ -374,20 +375,23 @@ await page.evaluate(() => {
 });
 await reclickFichar();
 const preciso = await medirMercado();
-check(preciso.domTildes === 0, `analista de élite: medias exactas sin «~» (quedan ${preciso.domTildes}; spread ${preciso.spread.toFixed(2)})`);
+/* F2-1a: con el modelo de rango, la pareja analista de élite ya no borra la
+   horquilla de golpe — la ESTRECHA (w0) y la investigación semanal la cierra. */
+check(preciso.domRangos > 0 && preciso.spread < neutro.spread,
+  `analista de élite: la horquilla se estrecha (${neutro.spread.toFixed(2)} -> ${preciso.spread.toFixed(2)})`);
 const decay = await page.evaluate(() => {
   const L = PCF.league, s = L.state;
-  s.staff2.secretario.knowledge = [STAFFTREE.legacyMap['secretario.investigador']];
+  s.staff2.secretario.knowledge = [STAFFTREE.legacyMap['secretario.analista'], STAFFTREE.legacyMap['secretario.investigador']];
   s.staff2.secretario.attrs.investigacion.v = 90;
-  const antes = L.scoutSpread();
-  const real = s.results;
-  s.results = new Array(10).fill(0);
-  const despues = L.scoutSpread();
-  s.results = real;
+  const tr = (PCF.DATA.transfers || [])[0];
+  const fx = () => STAFF.fxOf(s.staff2);
+  const con = L.scoutRate(tr, fx());
+  s.staff2.secretario.knowledge = [STAFFTREE.legacyMap['secretario.analista']];
+  const sin = L.scoutRate(tr, fx());
   s.staff2.secretario.knowledge = [];
-  return { antes, despues };
+  return { con, sin };
 });
-check(decay.despues < decay.antes, `informes_rapidos: la horquilla afina con las semanas (${decay.antes.toFixed(2)} -> ${decay.despues.toFixed(2)})`);
+check(decay.con > decay.sin, `informes_rapidos: la red investiga más rápido (${decay.sin.toFixed(2)} -> ${decay.con.toFixed(2)} pts/sem)`);
 
 /* — hallazgos del secretario descubridor: rastrea desconocidos aunque el
      ojeador no haga nada (efecto propio del secretario en el mercado) y lo

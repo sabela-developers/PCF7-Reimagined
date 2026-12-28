@@ -46,8 +46,8 @@ Estados: `PENDIENTE` / `EN CURSO` / `HECHO` / `BLOQUEADA` / `POR APROBAR`
 
 | # | Tarea | Spec | Dep |
 |---|---|---|---|
-| F2-1a | Ojeadores: media como rango por calidad/tiempo | f2-ojeadores | F-19 |
-| F2-1b | Expediciones de ojeo por zona del mapa | f2-ojeadores | F2-1a |
+| F2-1a | Ojeadores: media como rango por calidad/tiempo | f2-ojeadores-incertidumbre | F-19 | **POR APROBAR** (2026-12-28, sesión 24) — capturas `capturas/f2-1a-rango-{1920,1440}.png` |
+| F2-1b | Expediciones de ojeo por zona del mapa | f2-ojeadores-incertidumbre | F2-1a |
 | F2-2 | Bandeja de decisiones sobre el feed del desk | f2-bandeja | F-03 |
 | F2-3 | Carrera de empleados: mejora, subidas, pesca | f2-carrera-empleados | — |
 | F2-4 | Vestuario: promesas, capitanes, conflictos | f2-vestuario | — |
