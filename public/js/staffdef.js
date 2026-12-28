@@ -305,8 +305,11 @@
        evidencia viva: resiliencia (las derrotas existen y hunden), cohesión
        (el no titular pierde moral por desconexión: el −1 del reparto) y
        presión competitiva (la nota de prensa individual castiga los errores
-       — presión externa literal). Mediación y liderazgo quedan fuera: no
-       hay conflictos ni capitanes en el motor — documentado, jamás fingido.
+       — presión externa literal). Mediación y liderazgo EXISTEN desde la
+       factory F2-4 (spec f2-vestuario): los conflictos viven en la bandeja
+       y los capitanes se nombran — su nivel de plantilla (feedLevel) fija
+       la detección y la puntería de la mediación, sin especie nueva: las
+       cuatro de abajo siguen siendo su trabajo propio.
        Las características del oficio: la comunicación de la entrevista (su
        herramienta de cada semana, reutilizada del área de comunicación por
        acepción exacta), la empatía de la integración, la observación del
@@ -1062,7 +1065,53 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     compFee: 0.5,
   };
 
+  /* VESTUARIO — promesas, capitanes, conflictos y ambiente (factory
+     F2-4, spec f2-vestuario):
+       capitanes — capMax en el brazalete ordenado; su liderazgo (edad,
+         media y carisma derivado) pesa en el ambiente del grupo
+         (capMoodW como factor de peso en lockerMood), levanta la moral
+         al romper una mala racha (streakLift × capLift × skidMin+ y
+         tope capSkid — ×1 en el once, ×0.5 convocado) y media en los
+         conflictos (capMedW de bonus; capAlign es el liderazgo que la
+         alineación dura exige);
+       ambiente — lockerMood (media del grupo ponderada por los
+         capitanes) modula la forma base del equipo: término moodW en
+         userStrength;
+       promesas de rol — promThr es el share de titularidades que cada
+         palabra exige (medido desde su fecha: pj−pj0 / semanas),
+         promGrace las jornadas de gracia antes de juzgar, breachMax
+         las semanas seguidas en falta que la rompen; el descuento de
+         ficha promDisc es la moneda de negociación (renovación y tramo
+         2 del fichaje) y brokenMoral/brokenTrust/keepMoral/keepTrust
+         el precio y el premio de la palabra. trustBase/trustNew es la
+         confianza de arranque (plantilla heredada / fichaje nuevo) y
+         trustRenew el suelo bajo el que el jugador ya no renueva;
+       conflictos — confPct la frecuencia semanal (máx. 1 vivo, cool de
+         enfriamiento), hardPct la dureza de la verdad sembrada; el
+         psicólogo detecta antes de que estalle con detAcc por banda
+         (la vacante no ve nada — el conflicto explota sin aviso) y su
+         mediación triunfa en el caso duro con medAcc por banda;
+         ignorar no cierra nada: el conflicto se pudre festerWeeks
+         drenando festerMoral por semana y termina en el estallido
+         burstMoral; sancionar siempre resuelve a costa de sancMoral
+         por implicado y un punto de moral del grupo. */
+  const VESTUARIO = {
+    capMax: 3, capMoodW: 1.0, capMedW: 0.20, capAlign: 65, capSkid: 3,
+    moodW: 0.08, streakLift: 6, skidMin: 2,
+    promThr: { indispensable: 0.8, titular: 0.55, rotacion: 0.25 },
+    promGrace: 4, breachMax: 2, keepWeeks: 8,
+    promDisc: { rotacion: 0.04, titular: 0.08, indispensable: 0.12 },
+    brokenMoral: 8, brokenTrust: 15, keepMoral: 4, keepTrust: 8,
+    trustBase: 60, trustNew: 70, trustRenew: 35,
+    confPct: 18, confCool: 3, confMax: 1, hardPct: 0.45,
+    detAcc: { low: 0.50, mid: 0.70, top: 0.90 },
+    medAcc: { low: 0.35, mid: 0.55, top: 0.80 },
+    festerWeeks: 3, festerMoral: 1, burstMoral: 6, sancMoral: 6,
+    sancTrust: 5, medMoral: 5, medTrust: 4,
+    perlaAge: 23, perlaShare: 0.35, vetAge: 31, vetShare: 0.4,
+  };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS, INTL, PRESEASON, SCOUT, DILEMMA, CAREER };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS, INTL, PRESEASON, SCOUT, DILEMMA, CAREER, VESTUARIO };
 })();

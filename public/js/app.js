@@ -4062,13 +4062,23 @@
         playerHtml = `<div class="neg__pane neg__pane--player">
           <div class="neg__pane-title">${t('Tramo 2 · el jugador')}</div>
           <p class="neg__ask">${t('Traspaso acordado: {n}', { n: mMoney(n.agreed) })}${n.viaClause ? ` · ${t('por cláusula')}` : ''}${(n.terms || 1) > 1 ? ` · ${t('en {n} plazos', { n: n.terms })}` : ''}${n.sellOn ? ` · ${t('+{p}% de una reventa', { p: n.sellOn })}` : ''}</p>
-          <p class="note">${t('Su ficha de referencia es de {n} a la semana.', { n: mMoney(ref) })}${n.wageAsk ? ` ${t('Su representante pide {n}.', { n: mMoney(n.wageAsk) })}` : ''}</p>
+          <p class="note">${t('Su ficha de referencia es de {n} a la semana.', { n: mMoney(ref) })}${n.wageAsk ? ` ${t('Su representante pide {n}.', { n: mMoney(n.wageAsk) })}` : ''} ${t('Garantizarle un rol rebaja su exigencia de ficha.')}</p>
           <div class="neg__form">
             <label class="neg__fld"><span>${t('Ficha semanal')} (${unitM()})</span>
               <input class="neg__in" type="number" min="0.1" step="${useEuros() ? '0.1' : '5'}" data-negwage value="${moneyOut(Math.round((n.wageAsk || ref) * 10) / 10)}"></label>
             <label class="neg__fld"><span>${t('Años de contrato')}</span>
               <select class="neg__in" data-negyears>${[1, 2, 3, 4, 5].map(y =>
                 `<option value="${y}"${y === 3 ? ' selected' : ''}>${y}</option>`).join('')}</select></label>
+            <label class="neg__fld"><span>${t('Rol prometido')}</span>
+              <select class="neg__in" data-negprom>
+                <option value="">${t('Sin promesa de rol')}</option>
+                ${['rotacion', 'titular', 'indispensable'].map(r => {
+                  const vcfg = (window.STAFFDEF && STAFFDEF.VESTUARIO) || {};
+                  const disc = (vcfg.promDisc || {})[r] || 0;
+                  const ROL = { rotacion: 'rotación', titular: 'titular', indispensable: 'indispensable' };
+                  return `<option value="${r}">${t(ROL[r])} · −${Math.round(disc * 100)}%</option>`;
+                }).join('')}
+              </select></label>
           </div>
           <div class="neg__actions">
             <button class="btn btn--go" data-action="neg-sign" data-arg="${n.id}">${t('Ofrecer contrato')}</button>
@@ -4640,6 +4650,11 @@
       const s = S();
       const xi = new Set(s.xi);
       const aLaVenta = new Set(L.transferListed ? L.transferListed() : []);
+      /* F2-4 — el brazalete en la tabla: la © marca a los capitanes por
+         su orden (el primero es el capitán de referencia) y el ambiente
+         del vestuario se lee arriba con su barra propia. */
+      const caps = new Map((L.captains ? L.captains() : []).map((id, i) => [id, i + 1]));
+      const mood = L.lockerMood ? L.lockerMood() : null;
       const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
       const rows = [...s.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
       const targetYear = L.contractTargetYear ? L.contractTargetYear() : null;
@@ -4651,10 +4666,10 @@
       };
       return {
         tag: t('Plantilla'), title: `${t('Plantilla')} · ${L.team(U).name} ${D.season}`,
-        html: `<div class="plantilla__bar"><p class="note">${t('Pulsa un jugador para ver su ficha.')}</p><button class="btn btn--ghost" data-open="filial">${t('Ver filial')}</button></div><table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th class="num">${t('Contrato')}</th><th>${t('Estado')}</th></tr></thead>
+        html: `<div class="plantilla__bar"><p class="note">${t('Pulsa un jugador para ver su ficha.')}${mood != null ? ` ${t('Ambiente del vestuario:')}` : ''}</p>${mood != null ? `<span class="plantilla__mood">${meter(Math.round(mood))}</span>` : ''}<button class="btn btn--ghost" data-open="filial">${t('Ver filial')}</button></div><table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th class="num">${t('Contrato')}</th><th>${t('Estado')}</th></tr></thead>
           <tbody>${rows.map(p => `<tr class="is-click" data-action="open-ficha" data-arg="${p.id}">
             <td class="num">${p.num}</td>
-            <td><strong>${esc(p.name)}</strong>${p.loanFrom ? ` <span class="tag tag--loan">${t('Cedido')}</span>` : p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}${aLaVenta.has(p.id) ? ` <span class="tag tag--sale">${t('Transferible')}</span>` : ''}${p.intlAway ? ` <span class="tag tag--int">INT</span>` : ''}</td>
+            <td><strong>${esc(p.name)}</strong>${caps.has(p.id) ? ` <span class="tag tag--cap" title="${esc(t('Capitán'))}">©${caps.get(p.id) > 1 ? caps.get(p.id) : ''}</span>` : ''}${p.loanFrom ? ` <span class="tag tag--loan">${t('Cedido')}</span>` : p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}${aLaVenta.has(p.id) ? ` <span class="tag tag--sale">${t('Transferible')}</span>` : ''}${p.intlAway ? ` <span class="tag tag--int">INT</span>` : ''}</td>
             <td><span class="tag pos-${p.pos}">${t(POS[p.pos])}</span></td>
             <td class="num med">${p.med}</td><td>${meter(p.moral)}</td><td>${meter(p.form)}</td>
             ${contractCell(p)}
@@ -4681,8 +4696,25 @@
         : ri && ri.contractEnd
           ? `${ri.contractEnd}${ri.lastYear ? ' · ' + t('Último año') : ''}`
           : '—';
-      const renewalHtml = ri && ri.lastYear ? (ri.refused
-        ? `<div class="renew renew--refused"><strong>${t('No quiere renovar')}</strong><span>${t('se marchará libre al terminar contrato')}</span></div>`
+      /* F2-4 — el vestuario en la ficha: la palabra dada como moneda de
+         renovación (cada rol rebaja la ficha lo que su promesa vale) y la
+         confianza como puerta — perdida la confianza ni siquiera hay
+         mesa. */
+      const vcfg = (window.STAFFDEF && STAFFDEF.VESTUARIO) || {};
+      const promDisc = vcfg.promDisc || {};
+      const ROL_TXT = { rotacion: 'rotación', titular: 'titular', indispensable: 'indispensable' };
+      const confianza = L.trustOf ? L.trustOf(p) : null;
+      const confCierra = confianza != null && confianza < (vcfg.trustRenew || 35);
+      const promSelHtml = ri && ri.renewable ? `<label class="neg__fld"><span>${t('Rol prometido')}</span>
+        <select class="neg__in" data-renewprom>
+          <option value="">${t('Sin promesa de rol')}</option>
+          ${['rotacion', 'titular', 'indispensable'].map(r => {
+            const w = Math.max(0.3, Math.round(ri.wage * (1 - (promDisc[r] || 0)) * 10) / 10);
+            return `<option value="${r}">${t(ROL_TXT[r])} · −${Math.round((promDisc[r] || 0) * 100)}% → ${mMoney1(w)}/${t('semana')}</option>`;
+          }).join('')}
+        </select></label>` : '';
+      const renewalHtml = ri && ri.lastYear ? (ri.refused || confCierra
+        ? `<div class="renew renew--refused"><strong>${t('No quiere renovar')}</strong><span>${t(confCierra && !ri.refused ? 'ya no confía en el proyecto' : 'se marchará libre al terminar contrato')}</span></div>`
         : ri.renewable ? `<div class="renew">
             <button class="btn btn--go" data-action="renew-preview" data-arg="${p.id}">${t('Renovar contrato')}</button>
             <div class="renew__box" data-renewbox hidden>
@@ -4692,12 +4724,30 @@
                 ${chip(t('Nuevo sueldo'), `${mMoney1(ri.wage)}/${t('semana')}`)}
                 ${chip(t('Diferencia salarial'), `${moneyDelta(ri.delta)}/${t('semana')}`)}
               </div>
+              ${promSelHtml}
               <div class="renew__actions">
                 <button class="btn btn--go" data-action="renew-confirm" data-arg="${p.id}">${t('Confirmar renovación')}</button>
                 <button class="btn btn--ghost" data-action="renew-cancel" data-arg="${p.id}">${t('Cancelar')}</button>
               </div>
             </div>
           </div>` : '') : '';
+      /* El brazalete y la palabra vivos (F2-4): rango del brazalete con
+         su botón de ida y vuelta, la recomendación del segundo cuando
+         aún no lo porta y la marcha de la promesa sobre su umbral. */
+      const capR = L.captainRank ? L.captainRank(p.id) : 0;
+      const lid = L.liderazgoOf ? L.liderazgoOf(p) : null;
+      const prom = L.promiseInfo ? L.promiseInfo(p) : null;
+      const capAdv = !capR && !p.loanFrom && L.captainAdvice ? L.captainAdvice() : null;
+      const promTxt = prom
+        ? (prom.grace > 0
+          ? t('Palabra dada: {r} — en periodo de gracia ({n} jornadas más)', { r: t(ROL_TXT[prom.role] || prom.role), n: prom.grace })
+          : t('Palabra dada: {r} — cumple el {a}% de titularidad sobre el {b}% prometido', { r: t(ROL_TXT[prom.role] || prom.role), a: Math.round(prom.share * 100), b: Math.round(prom.thr * 100) }))
+        : '';
+      const vestuarioHtml = `<div class="renew renew--vestuario">
+        ${!p.loanFrom ? `<button class="btn" data-action="captain-toggle" data-arg="${p.id}">${capR ? t('Quitar el brazalete') : t('Dar el brazalete')}</button>` : ''}
+        ${capAdv && capAdv.pid === p.id ? `<span class="note">${t('El segundo le recomienda para el brazalete.')}</span>` : ''}
+        ${promTxt ? `<span class="note">${esc(promTxt)}</span>` : ''}
+      </div>`;
       /* La salida a la venta (F-05): marca/quita transferible desde la
          ficha — el cedido ajeno no es propiedad del club y no se vende.
          El precio orientativo es la lectura del secretario del momento. */
@@ -4727,15 +4777,19 @@
               ${chip(t('Media'), p.med)}
               ${chip(t('Contrato'), contractTxt)}
               ${!p.loanFrom && L.clauseOf ? chip(t('Cláusula'), mMoney(L.clauseOf(p))) : ''}
+              ${chip(t('Vestuario'), capR ? t(capR === 1 ? '© capitán' : '© {n}º capitán', { n: capR }) : t('sin brazalete'))}
+              ${lid != null ? chip(t('Liderazgo'), lid) : ''}
               ${chip(t('Estado'), status)}
             </div>
           </div>
           ${renewalHtml}
+          ${vestuarioHtml}
           ${saleHtml}
           <div class="ficha__bio">${bio.map(sent => `<p>${sent}</p>`).join('')}</div>
           <div class="ficha__meters">
             <div class="ficha__meter"><span class="ficha__k">${t('Moral')}</span>${meter(p.moral)}</div>
             <div class="ficha__meter"><span class="ficha__k">${t('Forma')}</span>${meter(p.form)}</div>
+            ${confianza != null ? `<div class="ficha__meter"><span class="ficha__k">${t('Confianza')}</span>${meter(confianza)}</div>` : ''}
           </div>
           ${premiosHtml}
         </div>`
@@ -5548,23 +5602,32 @@
         nominas: 'El financiero pide recortar la masa salarial: a este ritmo la caja aguanta unas {n} semanas.',
         /* F2-3 — carrera de empleados: la demanda de subida y la pesca. */
         subida: '{p}, tu {role}, pide una mejora de contrato para renovar: {n} millones al año (+{pct}%).',
-        pesca: 'El {club} quiere llevarse a {p}, tu {role}: le ofrece {n} millones al año (cobra {w}).'
+        pesca: 'El {club} quiere llevarse a {p}, tu {role}: le ofrece {n} millones al año (cobra {w}).',
+        /* F2-4 — vestuario: el conflicto llega con su asunto sembrado. */
+        'conflicto:perla': '{p} está quemado con su falta de minutos y empieza a pensar en la salida.',
+        'conflicto:veterano': '{p} no encaja su nueva condición de suplente y el malestar se nota en el grupo.',
+        'conflicto:enfrentamiento': 'La tensión entre {p} y {q} empieza a partir el vestuario.',
+        conflicto: 'Hay malestar en el vestuario: mejor atajarlo a tiempo.'
       };
-      const ROLE_TAG = { medico: 'Médico', secretario: 'Secretario técnico', financiero: 'Financiero', asistente: 'Asistente' };
+      const txtKeyOf = d => (d.sub && TXT[d.kind + ':' + d.sub]) ? d.kind + ':' + d.sub : d.kind;
+      const ROLE_TAG = { medico: 'Médico', secretario: 'Secretario técnico', financiero: 'Financiero', asistente: 'Asistente', psicologo: 'Psicólogo deportivo' };
       const roleTagOf = r => ROLE_TAG[r] || (window.STAFFDEF && STAFFDEF.ROLES[r] ? STAFFDEF.ROLES[r].name : r);
       const OPTS = {
         medico: ['forzar', 'prudencia'],
         perla: ['vender', 'rechazar', 'esperar'],
         nominas: ['listar', 'austeridad', 'aguantar'],
         subida: ['subir', 'mantener', 'promesa'],
-        pesca: ['contraofertar', 'rechazar', 'dejar']
+        pesca: ['contraofertar', 'rechazar', 'dejar'],
+        conflicto: ['mediar', 'alinear', 'sancionar', 'ignorar']
       };
       const OPT_LABEL = {
         forzar: 'Forzar el alta', prudencia: 'Esperar al alta natural',
         vender: 'Vender ahora', rechazar: 'Rechazar la oferta', esperar: 'Esperar — la oferta sigue viva',
         listar: 'Poner a {p} en la lista', austeridad: 'Plan de austeridad', aguantar: 'Aguantar sin recortes',
         subir: 'Subir a {n} M/año', mantener: 'Mantener la oferta estándar', promesa: 'Prometer una revisión',
-        contraofertar: 'Igualar la oferta', dejar: 'Dejarle marchar'
+        contraofertar: 'Igualar la oferta', dejar: 'Dejarle marchar',
+        mediar: 'Mediar entre las partes', alinear: 'Alinear al vestuario',
+        sancionar: 'Sancionar a los implicados', ignorar: 'Mirar para otro lado'
       };
       const OPT_COST = {
         'medico:forzar': 'Si juega y el médico acierta: recaída de 3-6 semanas',
@@ -5580,7 +5643,11 @@
         'subida:promesa': 'Ganas {pw} jornadas — si la palabra cae, se lo tomará mal',
         'pesca:contraofertar': 'Le pagas {n} M/año — si no basta, el aviso te da días para reaccionar',
         'pesca:rechazar': 'La oferta muere sin gesto: su lealtad decide sola',
-        'pesca:dejar': 'Se marcha ya — el {club} paga la rescisión de su contrato'
+        'pesca:dejar': 'Se marcha ya — el {club} paga la rescisión de su contrato',
+        'conflicto:mediar': 'La mano del psicólogo más la voz del capitán — si falla, estalla',
+        'conflicto:alinear': 'La autoridad del grupo decide — sin un capitán de verdad, difícil',
+        'conflicto:sancionar': 'Cierra siempre — moral −{s} y confianza −{c} en los implicados',
+        'conflicto:ignorar': 'El foco se pudre {w} jornadas y acaba estallando'
       };
       const OUT_TXT = {
         agravada: '{p} recayó al forzar la vuelta ({n} semanas de baja).',
@@ -5601,7 +5668,12 @@
         prometida: 'Le prometiste revisar su contrato — la palabra corre plazo.',
         retenido: 'La contraoferta bastó: se queda.',
         'se-marcha': 'Su marcha está anunciada — la ventana de retención corre.',
-        liberado: 'Le dejaste marchar: la rescisión ya está cobrada.'
+        liberado: 'Le dejaste marchar: la rescisión ya está cobrada.',
+        mediado: 'La mediación sentó: el grupo respira.',
+        alineado: 'El vestuario se alineó: la tensión se desinfla.',
+        sancionado: 'Sanción aplicada: orden a cambio de cicatriz.',
+        ignorado: 'Lo dejaste pasar: el foco siguió pudriéndose.',
+        estalla: 'El conflicto estalló en el vestuario: la moral lo notó.'
       };
       const cardOf = d => {
         const left = Math.max(0, d.expires - week);
@@ -5619,6 +5691,15 @@
             params.y = STAFF.renewalYears(emp, L.contractTargetYear());
           params.pw = (window.STAFFDEF && STAFFDEF.CAREER ? STAFFDEF.CAREER.promiseWeeks : 4);
         }
+        /* F2-4: la tarjeta del conflicto nombra su cicatriz y su plazo
+           de pudrición con los números de la config — la verdad del
+           precio de cada salida a la vista. */
+        if (d.kind === 'conflicto') {
+          const vcfg = (window.STAFFDEF && STAFFDEF.VESTUARIO) || {};
+          params.s = vcfg.sancMoral || 6;
+          params.c = vcfg.sancTrust || 5;
+          params.w = vcfg.festerWeeks || 3;
+        }
         const opts = (OPTS[d.kind] || []).map(opt => `
           <button class="btn dil__opt${opt === d.advice ? ' is-adv' : ''}" data-action="dil-pick" data-arg="${d.id}:${opt}">
             <b>${esc(t(OPT_LABEL[opt] || opt, params))}</b>
@@ -5629,7 +5710,7 @@
           : t('sin lectura del director');
         const finTxt = params.m ? ' · ' + t('reemplazar ≈ {m}', { m: params.m }) : '';
         return `<div class="item item--dil" data-dil="${d.id}"><div class="item__main">
-          <div class="item__title">${esc(t(TXT[d.kind] || '', params))}</div>
+          <div class="item__title">${esc(t(TXT[txtKeyOf(d)] || '', params))}</div>
           <div class="item__sub"><span class="dil__who">${esc(t(roleTagOf(d.role)))}</span> · ${esc(adviceTxt)}${esc(finTxt)} · ${left <= 0 ? esc(t('caduca esta jornada')) : left === 1 ? esc(t('caduca en 1 jornada')) : esc(t('caduca en {n} jornadas', { n: left }))}</div>
           </div><div class="dil__opts">${opts}</div></div>`;
       };
@@ -5640,7 +5721,7 @@
           : t('Caducó sin decisión ({opt})', { opt: t(OPT_LABEL[d.choice] || '', d.params) });
         const out = d.outcome ? t(OUT_TXT[d.outcome] || '', Object.assign({}, d.params, { n: d.outcomeN != null ? d.outcomeN : (d.params && d.params.n) })) : '';
         return `<div class="item item--dil is-closed" data-dil="${d.id}"><div class="item__main">
-          <div class="item__title">${esc(t(TXT[d.kind] || '', d.params))}</div>
+          <div class="item__title">${esc(t(TXT[txtKeyOf(d)] || '', d.params))}</div>
           <div class="item__sub">${esc(status)}${out ? ' — ' + esc(out) : ''}</div>
           </div><span class="status ${done ? 'status--ok' : 'status--warn'}">${done ? t('Decidido') : t('Caducó')}</span></div>`;
       };
@@ -7199,16 +7280,35 @@
     },
     'renew-confirm'(id) {
       const p = L.player(id);
-      const res = L.renewPlayer(id);
+      /* F2-4: el rol prometido sale del select de la oferta — la palabra
+         dada rebaja la ficha y queda escrita en el jugador. */
+      const sel = document.querySelector('select[data-renewprom]');
+      const promRol = sel && sel.value ? sel.value : null;
+      const res = L.renewPlayer(id, promRol);
       if (res === true && p) {
         Sound.save();
         toast(t('{name} renueva su contrato con el club hasta {y}.', { name: p.name, y: p.contractEnd }));
       } else if (res === 'refused' && p) {
         Sound.click();
-        toast(t('{name} no quiere renovar: se marchará libre al terminar contrato.', { name: p.name }), false);
+        const vcfg = (window.STAFFDEF && STAFFDEF.VESTUARIO) || {};
+        const sinConfianza = L.trustOf && L.trustOf(p) < (vcfg.trustRenew || 35);
+        toast(t(sinConfianza
+          ? '{name} no quiere renovar: ya no confía en el proyecto.'
+          : '{name} no quiere renovar: se marchará libre al terminar contrato.', { name: p.name }), false);
       } else {
         toast(t('No se pudo renovar el contrato'), false);
       }
+      refresh(); renderAll();
+    },
+    /* F2-4 — el brazalete va y viene desde la ficha: nombrar hasta el
+       tercer capitán, quitar sin coste, el tope se narra honesto. */
+    'captain-toggle'(id) {
+      const r = L.captainToggle ? L.captainToggle(id) : false;
+      const p = L.player(id);
+      if (r === 'on') { Sound.click(); toast(t('{name} recibe el brazalete.', { name: p ? p.name : '' })); }
+      else if (r === 'off') { Sound.click(); toast(t('{name} entrega el brazalete.', { name: p ? p.name : '' })); }
+      else if (r === 'tope') { Sound.click(); toast(t('Ya hay {n} capitanes: quita uno antes de nombrar otro.', { n: ((window.STAFFDEF || {}).VESTUARIO || {}).capMax || 3 }), false); }
+      else { toast(t('Ese jugador ya no está en la plantilla.'), false); }
       refresh(); renderAll();
     },
     /* Confirmaciones previas de la prueba 13 del doc 12 (F2 — salda la
@@ -7420,6 +7520,11 @@
         retenido: 'La contraoferta bastó: rechaza la llamada y se queda.',
         'se-marcha': 'Su marcha está anunciada: la ventana de retención corre en su ficha.',
         liberado: 'Le dejaste marchar: la rescisión ya está cobrada.',
+        mediado: 'La mediación sentó: el vestuario respira.',
+        alineado: 'El vestuario se alineó: la tensión cae por su peso.',
+        sancionado: 'Sanción aplicada: el asunto se cierra y la cicatriz queda.',
+        ignorado: 'Miras para otro lado: el foco seguirá pudriéndose.',
+        estalla: 'Estalló en el vestuario: nadie lo atajó a tiempo.',
         cerrado: 'Ese dilema ya estaba cerrado.',
         'no-existe': 'Ese asunto ya no está sobre la mesa.'
       };
@@ -7526,7 +7631,10 @@
       const wIn = document.querySelector('input[data-negwage]');
       const wage = wIn ? moneyIn(Number(wIn.value)) : NaN;
       const years = Number((document.querySelector('[data-negyears]') || {}).value) || 3;
-      const r = (isFinite(wage) && wage > 0 && L.negotiationContract) ? L.negotiationContract(id, wage, years) : false;
+      /* F2-4: el rol prometido de la mesa pasa al tramo — rebaja la
+         ficha de referencia y viaja con la firma. */
+      const promRol = (document.querySelector('[data-negprom]') || {}).value || null;
+      const r = (isFinite(wage) && wage > 0 && L.negotiationContract) ? L.negotiationContract(id, wage, years, promRol) : false;
       if (r === true) { Sound.save(); toast(t('¡Fichaje cerrado! {name} ya es del {u}.', { name: n ? n.name : '', u: L.team(U).name })); }
       else if (r === 'counter') { Sound.click(); toast(t('El representante pide más ficha: {n}.', { n: n && n.wageAsk ? mMoney(n.wageAsk) : '' })); }
       else if (r === 'refused') { Sound.click(); toast(t('{name} no acepta el contrato.', { name: n ? n.name : '' }), false); }

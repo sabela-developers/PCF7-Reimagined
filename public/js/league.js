@@ -342,6 +342,9 @@ PCF.league = (() => {
          (que revalúa exactamente así: borrando el viejo). */
       squad: D.squad.map(p => ({
         ...p, moral: randInt(84, 95), form: randInt(93, 100), injured: 0,
+        /* F2-4: la confianza en el mánager arranca en su base — el
+           fichaje nuevo (sign/promote) nace con la del recién llegado. */
+        trust: VCFG().trustBase ?? 60,
         wage: (typeof p.wage === 'number' && isFinite(p.wage) && p.wage > 0) ? p.wage : marketWage(p.med, p.age)
       })),
       staffLevels: Object.fromEntries(D.staff.map(e => [e.id, e.level])),
@@ -2913,11 +2916,20 @@ PCF.league = (() => {
   /* Confirmar la oferta visible: primero habla el jugador (tirada
      determinista independiente del verano) y solo si acepta se firma en
      vivo — el sueldo nuevo entra en la nómina desde esta misma semana. */
-  function renewPlayer(id) {
+  function renewPlayer(id, promiseRole) {
     const p = player(id);
     const info = renewalInfo(id);
     const CTR = window.PCF && PCF.evolution && PCF.evolution.contracts;
     if (!p || !info || !info.renewable || !CTR) return false;
+    /* F2-4: la confianza perdida cierra la mesa antes que la tirada —
+       por debajo de trustRenew el jugador ya no firma con este mánager. */
+    if (trustOf(p) < (VCFG().trustRenew ?? 35)) {
+      p.contractRefusal = info.targetYear;
+      const key = '{name} no quiere renovar: ya no confía en el proyecto.';
+      addNews(key, { name: p.name }, 'Club');
+      feed('director', key, { name: p.name }, 'warn', { open: 'plantilla', arg: id });
+      return 'refused';
+    }
     if (CTR.rejectsRenewal(info.seed, info.targetYear, p.age, info.factor)) {
       p.contractRefusal = info.targetYear;
       const key = '{name} no quiere renovar: se marchará libre al terminar contrato.';
@@ -2925,9 +2937,14 @@ PCF.league = (() => {
       feed('director', key, { name: p.name }, 'warn', { open: 'plantilla', arg: id });
       return 'refused';
     }
+    /* La promesa de rol es moneda de renovación (regla 1): a cambio del
+       sitio garantizado el jugador firma por menos — el descuento se
+       aplica sobre la ficha ya negociada por el secretario. */
+    const disc = (VCFG().promDisc || {})[promiseRole] ?? 0;
     p.contractEnd = info.contractEndNew;
-    p.wage = info.wage;
+    p.wage = Math.max(0.3, Math.round(info.wage * (1 - disc) * 10) / 10);
     delete p.contractRefusal;
+    if (disc) promiseOffer(id, promiseRole);
     addNews('{name} renueva su contrato con el club hasta {y}.', { name: p.name, y: p.contractEnd }, 'Club');
     return true;
   }
@@ -3553,6 +3570,14 @@ PCF.league = (() => {
     if (S.insurance) delete S.insurance[id];
     const tk = S.tactics && S.tactics.takers;
     if (tk) Object.keys(tk).forEach(k => { if (Array.isArray(tk[k])) tk[k] = tk[k].filter(x => x !== id); });
+    /* F2-4: el vendido sale del brazalete y de los focos que se pudren
+       — su promesa y su confianza mueren con su ficha. */
+    if (Array.isArray(S.captains)) S.captains = S.captains.filter(x => x !== id);
+    if (S.locker && Array.isArray(S.locker.fester)) {
+      S.locker.fester = S.locker.fester
+        .map(f => ({ ...f, pids: (f.pids || []).filter(x => x !== id) }))
+        .filter(f => f.pids.length);
+    }
   }
   /* El jugador habla antes de cualquier venta pactada: gramática del
      rechazo en espejo — destino muy inferior a la reputación del club
@@ -3944,7 +3969,7 @@ PCF.league = (() => {
      referencia el jugador decide con la gramática viva de sign()
      (reputación del proyecto contra la de su club, una respuesta por
      temporada). Devuelve true|'counter'|'refused'|false. */
-  function negotiationContract(negId, wage, years) {
+  function negotiationContract(negId, wage, years, promiseRole) {
     const n = negFor(negId) || negs().find(x => x.id === negId);
     if (!n || n.status !== 'open' || n.phase !== 'player') return false;
     const t = transferEntry(n.tid);
@@ -3955,7 +3980,10 @@ PCF.league = (() => {
     wage = Math.round(Number(wage) * 10) / 10;
     years = clamp(Math.round(Number(years) || 3), 1, 6);
     if (!(wage > 0)) return false;
-    const ref = marketWage(t.med, t.age);
+    /* F2-4: el rol prometido es moneda del tramo — garantizarle un
+       sitio baja la ficha de referencia que exige su representante. */
+    const disc = (VCFG().promDisc || {})[promiseRole] ?? 0;
+    const ref = marketWage(t.med, t.age) * (1 - disc);
     const rompe = key => {
       n.status = 'refused'; n.pending = null;
       /* Enfado del jugador si la operación fracasa sin director que lo
@@ -3998,6 +4026,7 @@ PCF.league = (() => {
         return 'refused';
       }
     }
+    if (disc) n.promise = promiseRole;
     return signNegotiated(n, t, wage, years);
   }
   /* El cierre de la operación (spec §Datos): el precio pactado se paga
@@ -4051,10 +4080,13 @@ PCF.league = (() => {
       while (used.has(num)) num++;
       const signing = { id: 'f' + t.id, num, name: t.name, short: t.short, pos: t.pos, med: t.med,
         age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true,
-        wage, contractEnd: y0 + years };
+        trust: VCFG().trustNew ?? 70, wage, contractEnd: y0 + years };
       /* El techo transportado del mercado entra también en la plantilla —
          la misma regla que sign(). */
       if (typeof t.potential === 'number' && isFinite(t.potential)) signing.potential = t.potential;
+      /* F2-4: el rol prometido en el tramo de contrato viaja al jugador —
+         la palabra empieza a contar desde la firma. */
+      if (n.promise) signing.promise = { role: n.promise, pj0: 0, week0: week, breach: 0 };
       S.squad.push(signing);
       if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push('f' + t.id);
       const key = n.viaClause
@@ -4616,6 +4648,62 @@ PCF.league = (() => {
       d.outcome = 'se-marcha';
       return 'se-marcha';
     }
+    /* Vestuario (F2-4): el conflicto con sus cuatro salidas — la verdad
+       'blando' perdona casi todo y la 'duro' exige oficio: mediar lee la
+       banda del psicólogo más la voz del brazalete, alinear pide un
+       capitán que mande de verdad, sancionar cierra con cicatriz e
+       ignorar solo aplaza el estallido al fester. */
+    if (d.kind === 'conflicto') {
+      const vcfg = VCFG();
+      const ps = (d.pids || []).map(player).filter(Boolean);
+      if (!ps.length) { d.outcome = 'muerta'; return 'muerta'; }
+      const names = ps.map(p => p.name);
+      const capB = capLift() * (vcfg.capMedW ?? 0.2);
+      const okLin = () => {
+        if (d.truth === 'blando') return Math.random() < 0.75;
+        return capLift() * 100 >= (vcfg.capAlign ?? 65) ? Math.random() < 0.8 : Math.random() < 0.3;
+      };
+      if (opt === 'mediar' || opt === 'alinear') {
+        const ok = opt === 'mediar'
+          ? (d.truth === 'blando' ? Math.random() < 0.9
+            : Math.random() < Math.min(0.95, ((vcfg.medAcc || {})[feedLevel('psicologo')] ?? 0.35) + capB))
+          : okLin();
+        if (ok) {
+          ps.forEach(p => {
+            p.moral = clamp((p.moral == null ? 85 : p.moral) + (vcfg.medMoral ?? 5), 30, 99);
+            trustAdd(p, vcfg.medTrust ?? 4);
+          });
+          d.outcome = opt === 'mediar' ? 'mediado' : 'alineado';
+          feed('psicologo', opt === 'mediar'
+            ? 'La mediación sienta: {p} se reengancha al grupo.'
+            : 'El vestuario se alinea y la tensión se desinfla.',
+            { p: names[0], q: names[1] || '' }, 'info', { open: 'bandeja', arg: d.id });
+          return d.outcome;
+        }
+        confEstalla(d.sub, d.pids || [], d);
+        feed('psicologo', 'La conversación no bastó: el conflicto estalla en el vestuario.',
+          { p: names[0], q: names[1] || '' }, 'warn', { open: 'bandeja', arg: d.id });
+        return 'estalla';
+      }
+      if (opt === 'sancionar') {
+        ps.forEach(p => {
+          p.moral = clamp((p.moral == null ? 85 : p.moral) - (vcfg.sancMoral ?? 6), 30, 99);
+          trustAdd(p, -(vcfg.sancTrust ?? 5));
+        });
+        S.squad.forEach(p => { if (!d.pids.includes(p.id)) p.moral = clamp((p.moral == null ? 85 : p.moral) - 1, 30, 99); });
+        d.outcome = 'sancionado';
+        feed('psicologo', 'La sanción cierra el asunto por la vía dura: ordena el vestuario, pero deja cicatriz.',
+          { p: names[0], q: names[1] || '' }, 'info', { open: 'bandeja', arg: d.id });
+        return 'sancionado';
+      }
+      /* ignorar: nada se resuelve — el foco se pudre en el fester y
+         estalla al consumirse el plazo. */
+      locker().fester.push({ sub: d.sub, pids: (d.pids || []).slice(), left: vcfg.festerWeeks ?? 3 });
+      d.outcome = 'ignorado';
+      feed('psicologo', 'Miras para otro lado: la tensión sigue ahí y el vestuario lo sabe.',
+        { p: names[0], q: names[1] || '' }, 'info', { open: 'bandeja', arg: d.id });
+      return 'ignorado';
+    }
     return 'desconocido';
   }
   /* Decidir tarde también es decidir: el dilema vencido aplica su
@@ -4681,6 +4769,15 @@ PCF.league = (() => {
       }
       return;
     }
+    /* F2-4 — sin respuesta el conflicto se toma por ignorado: al fester. */
+    if (d.kind === 'conflicto') {
+      d.choice = 'ignorar';
+      locker().fester.push({ sub: d.sub, pids: (d.pids || []).slice(), left: VCFG().festerWeeks ?? 3 });
+      d.outcome = 'ignorado';
+      feed('psicologo', 'El asunto de {p} caducó sin respuesta: la tensión se queda pudriéndose en el vestuario.',
+        { p: d.name }, 'warn', { open: 'bandeja', arg: d.id });
+      return;
+    }
     d.choice = 'aguantar'; d.outcome = 'aguantado';
     boardApply(-(cfg.confHit || 3));
     feed('financiero', 'El financiero dejó de insistir: la junta apunta que su alarma quedó sin respuesta.',
@@ -4702,6 +4799,11 @@ PCF.league = (() => {
       if (d.kind === 'perla') {
         const o = transfers().offers.find(x => x.id === d.offerId);
         if (!o || o.status !== 'open') { d.status = 'expired'; d.outcome = 'muerta'; d.closedAt = week; return; }
+      }
+      /* F2-4: el conflicto sin implicados vivos muere solo (venta,
+         lesión larga, salida — el asunto ya no tiene dueño). */
+      if (d.kind === 'conflicto') {
+        if (!(d.pids || []).some(id => player(id))) { d.status = 'expired'; d.outcome = 'muerta'; d.closedAt = week; return; }
       }
       if (d.expires <= week) dilemmaExpire(d);
     });
@@ -4725,9 +4827,9 @@ PCF.league = (() => {
   /* Siembra forzada de un tipo concreto (harness y contenido futuro):
      mismas reglas de elegibilidad y lectura, sin la compuerta de
      frecuencia — devuelve el dilema creado o null si el caso no procede. */
-  function dilemmaSpawn(kind) {
-    const mk = { medico: mkDilMedico, perla: mkDilPerla, nominas: mkDilNominas, subida: mkDilSubida, pesca: mkDilPesca }[kind];
-    return mk ? mk() : null;
+  function dilemmaSpawn(kind, arg) {
+    const mk = { medico: mkDilMedico, perla: mkDilPerla, nominas: mkDilNominas, subida: mkDilSubida, pesca: mkDilPesca, conflicto: mkDilConflicto }[kind];
+    return mk ? mk(arg) : null;
   }
   /* La bandeja ordenada por el asistente (tabla rol-nivel-efecto de la
      spec): estima el impacto de cada dilema con el error de su banda —
@@ -5155,6 +5257,291 @@ PCF.league = (() => {
     });
     mkDilSubida();
     if (Math.random() * 100 < (cfg.poachPct || 22)) mkDilPesca();
+  }
+
+  /* ---------- vestuario (factory F2-4, spec f2-vestuario) ----------
+     PROMESAS DE ROL (regla 1): la palabra se da al fichar o renovar y
+     vive en el jugador — `p.promise={role,pj0,week0,breach}`. Se juzga
+     por el share de titularidades DESDE la palabra (pj acumulado − pj0
+     sobre las jornadas pasadas) tras la gracia: dos semanas seguidas
+     por debajo del umbral la rompen (moral y confianza caen) y un
+     tramo sostenido por encima la cierra cumplida. `p.trust` es la
+     confianza en el mánager: la rompe la promesa caída y el castigo,
+     la alimenta la palabra honrada y la mediación — y es la llave de
+     la renovación (por debajo de trustRenew ni la abre).
+     CAPITANES (regla 2): `S.captains` es el brazalete ordenado (hasta
+     capMax) que nombra el mánager. El liderazgo es verdad derivada —
+     veteranía, peso específico y un carisma determinista por
+     identidad — y trabaja en tres superficies honestas: pesa en el
+     ambiente del grupo (lockerMood), levanta la moral al romper una
+     mala racha (afterMatch) y media en los conflictos.
+     CONFLICTOS (regla 3): dilemas 'conflicto' de la bandeja con verdad
+     sembrada {blando|duro} — perla que quiere salir, veterano sin
+     sitio, rifirrafe entre dos. El psicólogo los detecta antes de que
+     estallen por banda (detAcc); el que se escapa —o no tiene a nadie
+     mirando— explota sin pasar por la mesa. Cuatro resoluciones con
+     precio distinto: mediar (la mano del psicólogo + la voz del
+     capitán), alinear (la autoridad del grupo — en el caso duro exige
+     un capitán de verdad), sancionar (cierra siempre, deja cicatriz) e
+     ignorar (no cierra nada: el foco se pudre en `S.locker.fester`
+     drenando moral hasta que estalla).
+     AMBIENTE (regla 4): `lockerMood()` — la moral del grupo ponderada
+     por los líderes — modula la forma base en userStrength, y la
+     racha rota devuelve un extra por el brazalete. */
+  const VCFG = () => (window.STAFFDEF && STAFFDEF.VESTUARIO) || {
+    capMax: 3, capMoodW: 1.0, capMedW: 0.20, capAlign: 65, capSkid: 3,
+    moodW: 0.08, streakLift: 6, skidMin: 2,
+    promThr: { indispensable: 0.8, titular: 0.55, rotacion: 0.25 },
+    promGrace: 4, breachMax: 2, keepWeeks: 8,
+    promDisc: { rotacion: 0.04, titular: 0.08, indispensable: 0.12 },
+    brokenMoral: 8, brokenTrust: 15, keepMoral: 4, keepTrust: 8,
+    trustBase: 60, trustNew: 70, trustRenew: 35,
+    confPct: 18, confCool: 3, confMax: 1, hardPct: 0.45,
+    detAcc: { low: 0.50, mid: 0.70, top: 0.90 },
+    medAcc: { low: 0.35, mid: 0.55, top: 0.80 },
+    festerWeeks: 3, festerMoral: 1, burstMoral: 6, sancMoral: 6,
+    sancTrust: 5, medMoral: 5, medTrust: 4,
+    perlaAge: 23, perlaShare: 0.35, vetAge: 31, vetShare: 0.4,
+  };
+  const locker = () => {
+    if (!S.locker || typeof S.locker !== 'object') S.locker = { fester: [] };
+    if (!Array.isArray(S.locker.fester)) S.locker.fester = [];
+    return S.locker;
+  };
+  const trustOf = p => (p && typeof p.trust === 'number' && isFinite(p.trust)) ? p.trust : (VCFG().trustBase ?? 60);
+  const trustAdd = (p, d) => { if (p) p.trust = clamp(trustOf(p) + d, 0, 100); };
+
+  /* Liderazgo derivado, no dato del pack: veteranía y peso específico
+     con un carisma determinista por identidad — el segundo lee esta
+     misma cifra al recomendar (su banda es el error de lectura). */
+  function liderazgoOf(p) {
+    if (!p) return 0;
+    const jit = Math.round(scoutNoiseOf('cap:' + p.id) * 8);
+    return clamp(Math.round(p.age * 1.6 + p.med * 0.35 + jit), 15, 98);
+  }
+  /* El brazalete ordenado (1.º, 2.º, 3.º). Sin clave en el save —partida
+     nueva o migrada— el club trae el capitán heredado de siempre: el de
+     mayor liderazgo. Una lista vacía escrita es decisión del mánager y
+     se respeta. Los id muertos se podan en vivo. */
+  function captains() {
+    if (!Array.isArray(S.captains)) {
+      const best = [...S.squad].sort((a, b) => liderazgoOf(b) - liderazgoOf(a))[0];
+      S.captains = best ? [best.id] : [];
+    }
+    const vivos = new Set(S.squad.map(p => p.id));
+    const limpios = S.captains.filter(id => vivos.has(id));
+    if (limpios.length !== S.captains.length) S.captains = limpios;
+    return S.captains;
+  }
+  const captainRank = id => captains().indexOf(id) + 1; // 0 = sin brazalete
+  /* Nombrar/quitar brazalete: respuestas honestas 'on'|'off'|'tope'|false. */
+  function captainToggle(id) {
+    const p = player(id);
+    if (!p) return false;
+    const cfg = VCFG();
+    if (captains().includes(id)) {
+      S.captains = captains().filter(x => x !== id);
+      feed('segundo', '{p} entrega el brazalete: el vestuario toma nota del cambio de mando.',
+        { p: p.name }, 'info', { open: 'plantilla' });
+      return 'off';
+    }
+    if (captains().length >= (cfg.capMax ?? 3)) return 'tope';
+    S.captains = captains().concat([id]);
+    feed('segundo', '{p} recibe el brazalete: pasa a ser una de las voces autorizadas del vestuario.',
+      { p: p.name }, 'info', { open: 'plantilla', arg: id });
+    return 'on';
+  }
+  /* La recomendación del segundo (tabla rol-nivel-efecto): lee el
+     liderazgo real con el error de su banda — el top señala al líder de
+     verdad y el novato puede confundir peso con veteranía. Vacante →
+     null: nadie moja su nombre. */
+  function captainAdvice() {
+    const band = feedLevel('segundo');
+    if (band === 'vac' || !S.squad.length) return null;
+    const err = { low: 0.55, mid: 0.20, top: 0.04 }[band] || 0.2;
+    const cand = S.squad
+      .map(p => ({ id: p.id, est: liderazgoOf(p) * (1 + scoutNoiseOf('capadv:' + p.id) * err) }))
+      .sort((a, b) => b.est - a.est)[0];
+    const p = cand ? player(cand.id) : null;
+    return p ? { pid: p.id, name: p.name, lid: liderazgoOf(p) } : null;
+  }
+  /* La voz real del brazalete en la semana: media de liderazgo de los
+     capitanes vivos, ×1 si son titulares, ×0.5 si acompañan desde la
+     convocatoria (la palabra llega, el ejemplo no). Escala 0-1. */
+  function capLift() {
+    const xi = new Set(S.xi || []);
+    const cs = captains().map(player).filter(Boolean);
+    if (!cs.length) return 0;
+    return cs.reduce((a, p) => a + liderazgoOf(p) * (xi.has(p.id) ? 1 : 0.5), 0) / cs.length / 100;
+  }
+  /* El ambiente del vestuario (regla 4): media de moral de TODO el
+     grupo ponderada por los líderes — el capitán cuenta
+     (1 + capMoodW·liderazgo/100): su ánimo arrastra más cuanto más
+     líder es. */
+  function lockerMood() {
+    if (!S.squad.length) return 88;
+    const caps = new Set(captains());
+    let sum = 0, w = 0;
+    S.squad.forEach(p => {
+      const pw = 1 + (caps.has(p.id) ? liderazgoOf(p) / 100 * (VCFG().capMoodW ?? 1) : 0);
+      sum += (p.moral == null ? 88 : p.moral) * pw;
+      w += pw;
+    });
+    return w ? sum / w : 88;
+  }
+
+  /* La palabra dada (regla 1): role ∈ indispensable|titular|rotacion.
+     pj0/week0 congelan el contador al firmar — lo jugado antes de la
+     promesa no cuenta ni a favor ni en contra. */
+  function promiseOffer(pid, role) {
+    const p = player(pid);
+    if (!p || (VCFG().promThr || {})[role] == null) return false;
+    p.promise = { role, pj0: statsOf(pid).pj || 0, week0: carWeek(), breach: 0 };
+    return true;
+  }
+  const promiseShare = p => {
+    if (!p || !p.promise) return null;
+    const weeks = Math.max(1, carWeek() - (p.promise.week0 || 0));
+    return ((statsOf(p.id).pj || 0) - (p.promise.pj0 || 0)) / weeks;
+  };
+  function promiseInfo(p) {
+    if (!p || !p.promise) return null;
+    const weeks = carWeek() - (p.promise.week0 || 0);
+    return {
+      role: p.promise.role, share: promiseShare(p),
+      thr: (VCFG().promThr || {})[p.promise.role] ?? 0,
+      weeks, breach: p.promise.breach || 0,
+      grace: Math.max(0, (VCFG().promGrace ?? 4) - weeks),
+    };
+  }
+
+  /* Candidatos a conflicto (regla 3): la perla quemada por no jugar, el
+     veterano apeado del once y la pareja que choca. */
+  function confCandidates() {
+    const cfg = VCFG();
+    const jornadas = Math.max(1, carWeek());
+    const share = p => (statsOf(p.id).pj || 0) / jornadas;
+    const porMed = [...S.squad].sort((a, b) => b.med - a.med);
+    const perla = porMed.find(p => (p.age || 99) <= (cfg.perlaAge ?? 23) && share(p) < (cfg.perlaShare ?? 0.35) && !p.injured) || null;
+    const veterano = porMed.find(p => (p.age || 0) >= (cfg.vetAge ?? 31) && share(p) < (cfg.vetShare ?? 0.4) && !p.injured) || null;
+    const tit = S.squad.filter(p => share(p) >= 0.5 && !p.injured);
+    let pair = null;
+    if (tit.length >= 2) {
+      const a = pick(tit);
+      const b = pick(tit.filter(p => p.id !== a.id));
+      if (b) pair = [a, b];
+    }
+    return { perla, veterano, pair };
+  }
+  /* El estallido: el conflicto no resuelto cobra moral a los implicados
+     y un punto al grupo que lo respira alrededor. `d` si hay dilema se
+     marca 'estalla'; la noticia la firma quien exista para contarla. */
+  function confEstalla(sub, pids, d) {
+    const cfg = VCFG();
+    pids.map(player).filter(Boolean).forEach(p => {
+      p.moral = clamp((p.moral == null ? 85 : p.moral) - (cfg.burstMoral ?? 6), 30, 99);
+      trustAdd(p, -(cfg.sancTrust ?? 5));
+    });
+    S.squad.forEach(p => { if (!pids.includes(p.id)) p.moral = clamp((p.moral == null ? 85 : p.moral) - 1, 30, 99); });
+    const names = pids.map(id => player(id)).filter(Boolean).map(p => p.name);
+    const key = sub === 'enfrentamiento'
+      ? 'La tensión entre {p} y {q} estalla en el vestuario: nadie lo atajó a tiempo.'
+      : 'El malestar de {p} estalla en el vestuario: nadie lo atajó a tiempo.';
+    addNews(key, { p: names[0], q: names[1] || '' }, 'Vestuario');
+    const role = S.staff2 && S.staff2.psicologo ? 'psicologo' : S.staff2 && S.staff2.asistente ? 'asistente' : null;
+    if (role) feed(role, key, { p: names[0], q: names[1] || '' }, 'warn', { open: 'bandeja' });
+    if (d) d.outcome = 'estalla';
+  }
+  /* La siembra semanal (y forzada por harness/contenido): candidatos por
+     subtipo, verdad {blando|duro} y la puerta de detección del
+     psicólogo — si falla o el puesto está vacante, el conflicto estalla
+     sin aviso en lugar de llegar a la bandeja. `forceSub` solo fuerza
+     el asunto cuando el candidato existe. */
+  function mkDilConflicto(forceSub) {
+    const cfg = VCFG();
+    if (dilemmas().some(d => d.kind === 'conflicto' && d.status === 'open')) return null;
+    if (dilKindCool('conflicto', cfg.confCool ?? 3)) return null;
+    const c = confCandidates();
+    const pool = [];
+    if (c.perla) pool.push('perla');
+    if (c.veterano) pool.push('veterano');
+    if (c.pair) pool.push('enfrentamiento');
+    if (!pool.length) return null;
+    const sub = (forceSub && pool.includes(forceSub)) ? forceSub : pick(pool);
+    const pids = sub === 'enfrentamiento' ? c.pair.map(p => p.id) : [(sub === 'perla' ? c.perla : c.veterano).id];
+    const truth = Math.random() < (cfg.hardPct ?? 0.45) ? 'duro' : 'blando';
+    const band = feedLevel('psicologo');
+    const det = band === 'vac' ? 0 : ((cfg.detAcc || {})[band] ?? 0);
+    if (Math.random() >= det) { confEstalla(sub, pids, null); return null; }
+    const names = pids.map(id => player(id)).filter(Boolean).map(p => p.name);
+    const d = dilPush({
+      kind: 'conflicto', sub, role: 'psicologo', pids, name: names[0],
+      advice: 'mediar', truth,
+      impact: Math.round(pids.reduce((a, id) => a + ((player(id) || {}).med || 60), 0) / pids.length),
+      params: { p: names[0], q: names[1] || '', n: names.length }
+    });
+    feed('psicologo', sub === 'enfrentamiento'
+      ? 'Hay tensión real entre {p} y {q}: si no se corta a tiempo, el vestuario se parte. Decide en la bandeja.'
+      : sub === 'perla'
+        ? '{p} está quemado con su falta de minutos y piensa en la salida — mejor atajarlo ya. Decide en la bandeja.'
+        : '{p} no encaja su nueva condición de suplente y el malestar empieza a notarse. Decide en la bandeja.',
+      { p: names[0], q: names[1] || '' }, 'warn', { open: 'bandeja', arg: d.id }, 'dil:' + d.id);
+    return d;
+  }
+  /* La semana del vestuario (corre tras careerWeek en playLiga): las
+     promesas se juzgan, lo ignorado se pudre y puede nacer un caso. */
+  function lockerWeek() {
+    const cfg = VCFG();
+    const L = locker();
+    /* 1) La palabra se juzga tras la gracia: el share de titularidades
+       desde que se dio contra el umbral del rol prometido. */
+    S.squad.forEach(p => {
+      if (!p.promise) return;
+      const info = promiseInfo(p);
+      if (info.weeks < (cfg.promGrace ?? 4)) return;
+      if (info.share < info.thr) {
+        p.promise.breach = (p.promise.breach || 0) + 1;
+        /* El asistente medio/alto lo ve antes de que estalle (tabla de
+           la spec): una sola firma por jugador mientras siga en falta. */
+        if (p.promise.breach === 1 && ['mid', 'top'].includes(feedLevel('asistente'))) {
+          const rolKey = { indispensable: 'indispensable', titular: 'titular', rotacion: 'rotación' }[info.role] || info.role;
+          feed('asistente', '{p} lleva {n} semanas sin el rol prometido ({r}): si la cosa sigue así, la palabra cae.',
+            { p: p.name, n: p.promise.breach, r: '@' + rolKey }, 'warn',
+            { open: 'plantilla', arg: p.id }, 'prom:' + p.id);
+        }
+        if (p.promise.breach >= (cfg.breachMax ?? 2)) {
+          delete p.promise;
+          p.moral = clamp((p.moral == null ? 85 : p.moral) - (cfg.brokenMoral ?? 8), 30, 99);
+          trustAdd(p, -(cfg.brokenTrust ?? 15));
+          const key = '{p} considera rota la promesa de minutos: la palabra dada ya no vale.';
+          addNews(key, { p: p.name }, 'Vestuario');
+          feed('asistente', key, { p: p.name }, 'warn', { open: 'plantilla', arg: p.id });
+        }
+      } else {
+        p.promise.breach = 0;
+        if (info.weeks >= (cfg.keepWeeks ?? 8)) {
+          delete p.promise;
+          p.moral = clamp((p.moral == null ? 85 : p.moral) + (cfg.keepMoral ?? 4), 30, 99);
+          trustAdd(p, cfg.keepTrust ?? 8);
+          const key = '{p} valora la palabra cumplida: le prometiste rol y se lo diste.';
+          addNews(key, { p: p.name }, 'Vestuario');
+          feed('asistente', key, { p: p.name }, 'info', { open: 'plantilla', arg: p.id });
+        }
+      }
+    });
+    /* 2) Lo ignorado se pudre en silencio: drena moral a los implicados
+       cada jornada y estalla al consumirse el plazo. */
+    L.fester.forEach(f => {
+      f.pids.map(player).filter(Boolean).forEach(p => {
+        p.moral = clamp((p.moral == null ? 85 : p.moral) - (cfg.festerMoral ?? 1), 30, 99);
+      });
+      f.left--;
+    });
+    const estallan = L.fester.filter(f => f.left <= 0);
+    L.fester = L.fester.filter(f => f.left > 0);
+    estallan.forEach(f => confEstalla(f.sub, f.pids, null));
+    /* 3) El caso nuevo: con cupo, enfriamiento y frecuencia semanal. */
+    if (Math.random() * 100 < (cfg.confPct ?? 18)) mkDilConflicto();
   }
 
   /* ---------- el recinto: obras en el tiempo y césped vivo (factory F-14,
@@ -7439,6 +7826,10 @@ PCF.league = (() => {
     return medAvg - 4
       + (avg('form') - 92) * 0.25
       + (avg('moral') - 88) * 0.12
+      /* F2-4 — el ambiente del vestuario modula la forma base (regla 4):
+         la moral agregada de TODO el grupo ponderada por los capitanes,
+         un término propio y pequeño que no toca el canal del once. */
+      + (lockerMood() - 88) * (VCFG().moodW ?? 0.08)
       + (level('segundo') - 3) * 0.6
       + S.tactics.pressure * 0.35
       - (11 - xi.length + injuredInXI) * 3
@@ -8393,6 +8784,26 @@ PCF.league = (() => {
     const psicoCoh = Math.min(psicoM.psico_cohesion || 0, 1);
     const psicoPre = Math.min(psicoM.psico_presion || 0, 1);
     const moralDeltaFx = moralDelta < 0 ? moralDelta * (1 - psicoRes * 0.4) : moralDelta;
+    /* F2-4 — el brazalete levanta la racha (reglas 2 y 4): la victoria
+       que rompe una sequía de ≥skidMin jornadas sin ganar devuelve un
+       extra de moral escalado por el liderazgo vivo de los capitanes
+       (capLift: ×1 en el once, ×0.5 convocado). La racha se lee en los
+       resultados de liga ANTERIORES a este partido — el último empujado
+       es este. */
+    let streakLift = 0;
+    if (r.outcome === 'V') {
+      let skid = 0;
+      for (let j = S.results.length - 2; j >= 0; j--) {
+        const um = S.results[j].find(x => x.h === U || x.a === U);
+        if (!um) break;
+        const ganado = (um.h === U && um.hg > um.ag) || (um.a === U && um.ag > um.hg);
+        if (ganado) break;
+        skid++;
+      }
+      if (skid >= (VCFG().skidMin ?? 2)) {
+        streakLift = Math.round(capLift() * (VCFG().streakLift ?? 6) * Math.min(skid, VCFG().capSkid ?? 3));
+      }
+    }
     /* Desgaste por rol (trasplante 3c slice 3, diseño §8.3): el staminaDrain
        del rol efectivo modula SOLO el componente táctico del coste de forma
        — nunca el base fisiológico, que lo pagan todos los profesionales por
@@ -8429,7 +8840,7 @@ PCF.league = (() => {
       const row = starter && msr && msr.rows ? msr.rows[p.id] : null;
       const pressRaw = row && row.press ? Math.round((row.press - 5.5) * 0.9) : 0;
       const pressDelta = pressRaw < 0 ? pressRaw * (1 - psicoPre * 0.5) : pressRaw;
-      p.moral = clamp(p.moral + (starter ? moralDeltaFx : Math.round(moralDeltaFx / 2) - (1 - psicoCoh)) + pressDelta, 40, 100);
+      p.moral = clamp(p.moral + (starter ? moralDeltaFx : Math.round(moralDeltaFx / 2) - (1 - psicoCoh)) + pressDelta + streakLift, 40, 100);
       /* La intervención semanal del psicólogo (psico_metodo): el jugador
          que quedó bajo el equilibrio recibe su fracción del déficit —
          después del resultado y la prensa, que es cuando el trabajo de la
@@ -9160,6 +9571,10 @@ PCF.league = (() => {
        salidas anunciadas que se consumen, promesas que vencen y las
        demandas/ofertas que nacen. */
     careerWeek();
+    /* El vestuario en la misma cadencia (F2-4): las promesas de rol se
+       juzgan, los conflictos ignorados se pudren y puede nacer un caso
+       nuevo. */
+    lockerWeek();
     if (e.round + 1 === WINTER_ROUND) syncWinterRoster(true);
     /* Cierre de la jornada: todo lo que lee el partido del usuario va en
        el mismo punto — hoy (playNext) o al pitido final (partido
@@ -9665,7 +10080,7 @@ PCF.league = (() => {
     const used = new Set(S.squad.map(p => p.num));
     let num = 22;
     while (used.has(num)) num++;
-    const signing = { id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true, wage: marketWage(t.med, t.age), contractEnd: contractEndFor(t.med, t.age, t.potential || t.med, 'f' + id) };
+    const signing = { id: 'f' + id, num, name: t.name, short: t.short, pos: t.pos, med: t.med, age: t.age, nat: t.nat, f: t.f || null, moral: 96, form: 95, injured: 0, signed: true, trust: VCFG().trustNew ?? 70, wage: marketWage(t.med, t.age), contractEnd: contractEndFor(t.med, t.age, t.potential || t.med, 'f' + id) };
     /* El techo transportado del mercado entra también en la plantilla:
        sin él la vista previa de renovación de un protegido joven usaría
        pot=med mientras el verano lee su curva real del pack. */
@@ -9704,6 +10119,7 @@ PCF.league = (() => {
     S.squad.push({
       id: 'y' + id, num, name: y.name, short: y.short, pos: y.pos, med,
       age: y.age, moral: randInt(86, 94), form: randInt(90, 97), injured: 0, youth: true,
+      trust: VCFG().trustNew ?? 70,
       potential: y.potential, wage: marketWage(med, y.age),
       contractEnd: contractEndFor(med, y.age, y.potential || med, 'y' + id)
     });
@@ -10176,6 +10592,15 @@ PCF.league = (() => {
     if (!Array.isArray(S.dilemmas)) S.dilemmas = [];
     if (typeof S.dilSeq !== 'number') S.dilSeq = 0;
     if (!S.dilAusterity || typeof S.dilAusterity !== 'object') S.dilAusterity = { left: 0, cut: 0 };
+    /* El vestuario (F2-4): migración cero — el save sin las claves es un
+       club con el capitán heredado de siempre (el de mayor liderazgo se
+       siembra solo al leer la lista), sin promesas dadas ni focos
+       pudriéndose, y la confianza en su base de arranque. */
+    captains();
+    locker();
+    S.squad.forEach(p => {
+      if (typeof p.trust !== 'number' || !isFinite(p.trust)) p.trust = VCFG().trustBase ?? 60;
+    });
     /* Banca del club (F-09): migración cero — los saves sin la clave son
        partidas de un club que nunca pidió crédito ni invirtió. */
     if (!S.finance || typeof S.finance !== 'object') S.finance = { loans: [], inv: [], seq: 0, red: 0 };
@@ -10381,6 +10806,8 @@ PCF.league = (() => {
     dilemmaDecide, dilemmaWeek, dilemmaSpawn,
     careerWeek, careerPrevOf, staffRetain, staffRetainCost,
     staffToggleUntouchable,
+    liderazgoOf, captains, captainRank, captainToggle, captainAdvice,
+    capLift, lockerMood, lockerWeek, promiseOffer, promiseInfo, trustOf,
     potReadEntry, potReadYouth,
     youthPool,
     fmt, clamp

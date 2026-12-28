@@ -1,8 +1,88 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 27, F2-3 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 28, F2-4 POR APROBAR).
 
 ## Estado
+
+**F2-4 POR APROBAR** — vestuario: promesas de minutos, capitanes,
+conflictos y moral grupal (spec `specs/f2-vestuario.md` reglas 1-4; sin
+dependencias). Verde en el intento 1/3: `smoke-vestuario.mjs` nuevo
+0 fallos / 0 errores JS (9 secciones), `npm test` 170/170,
+`npm run build` OK. Capturas para tu OK en
+`docs/factory/capturas/f2-4-vestuario-{1920,1440}.png` (la bandeja con
+el enfrentamiento De los Santos—Darío Silva y sus cuatro salidas:
+Mediar/Alinear/Sancionar/Mirar para otro lado, cada una con su coste
+honesto).
+
+- **Modelo** (`league.js`, sección ~l.5160-5500 tras la carrera):
+  `STAFFDEF.VESTUARIO` + `VCFG()` con defaults; `S.captains` (≤capMax 3,
+  migración: si falta la clave lo hereda el de mayor liderazgo — capitán
+  honesto derivado), `S.locker={fester:[]}`, `p.promise={role,pj0,week0,
+  breach}` y `p.trust` (base 60, fichaje 70, migration backfill).
+  `liderazgoOf(p)` = edad·1.6 + med·0.35 + jitter hash (determinista).
+  `capLift()` = media de liderazgo de capitanes vivos (×1 en el once,
+  ×0.5 convocado) 0-1. `captainToggle` narra 'on/off/tope' con feed del
+  segundo; `captainAdvice` recomienda por banda del segundo
+  (scoutNoiseOf err low .55/mid .20/top .04, vac→null).
+- **Promesas** (regla 1): `promiseOffer` congela pj0/week0; `lockerWeek`
+  juzga tras grace 4 jornadas el share `(pj−pj0)/(week−week0)` contra el
+  umbral del rol {.8/.55/.25}: `breach`≥2 cierra incumplida (moral −8,
+  trust −15, noticia) y share OK con tramo ≥8 cierra honrada (+4/+8). El
+  asistente mid+ pre-avisa en el primer breach (feed sig `prom:pid`).
+  La palabra es moneda: `promDisc` {.04/.08/.12} descuenta la ficha en
+  `renewPlayer(id,role)` y `negotiationContract(…,promiseRole)`; trust
+  <35 cierra la renovación antes que la tirada ('refused' con motivo).
+- **Conflictos** (regla 3): candidatos perla/veterano/enfrentamiento;
+  spawn 18% con cool 3 y máx 1 vivo. La detección lee la banda del
+  psicólogo: acierto → tarjeta kind 'conflicto' con verdad blando/duro
+  (hardPct .45); fallo o vacante → `confEstalla` directo (moral −6 y
+  trust −5 a implicados, −1 al grupo, noticia). Resolución ×4 en
+  `dilemmaDecide`: mediar (blando 0.9 / duro medAcc[psicólogo]+
+  capLift·capMedW), alinear (blando 0.75 / duro exige capLift·100 ≥
+  capAlign 65 → .8 si no .3), sancionar (cierra siempre, cicatriz
+  moral −6/trust −5 y grupo −1), ignorar → `locker.fester` (drena −1/
+  semana y estalla al plazo festerWeeks 3). Caducidad = ignorar; el
+  dilema muere 'muerta' si no quedan implicados vivos. `removePlayer`
+  poda captains y pids del fester.
+- **Ambiente** (regla 4): `lockerMood()` = media de moral del grupo
+  ponderada por capitanes (1+capMoodW·lid/100) → término propio en
+  `userStrength` `(mood−88)·moodW .08`; en `afterMatch` la victoria tras
+  skid ≥2 sin ganar devuelve `capLift·streakLift 6·min(skid,capSkid 3)`
+  de moral a toda la plantilla.
+- **Bug real encontrado por el harness**: todos los tunables VCFG con
+  `|| default` tragaban el 0 legítimo (`moodW:0` no desactivaba,
+  `confPct:0` no silenciaba el spawn) — convertidos a `??` en todo el
+  bloque (25 sitios).
+- **UI** (`app.js`): bandeja — TXT por sub + genérico, OPTS
+  [mediar/alinear/sancionar/ignorar] con OPT_COST ({s} moral, {c}
+  confianza, {w} jornadas de fester), OUT_TXT y toasts por outcome;
+  plantilla — tag © con rango en el nombre y medidor «Ambiente del
+  vestuario» en la barra; ficha — chips Vestuario (© capitán/rango) +
+  Liderazgo + medidor Confianza, línea de promesa con share vivo y
+  botón «Dar/Quitar el brazalete» (`captain-toggle`); renovación y
+  tramo 2 de negociación — select de rol prometido con descuento.
+  ~60 claves i18n ×7; css `.tag--cap`, `.plantilla__mood`,
+  `.renew--vestuario`.
+- **Docs honestos**: stafftree.js ya no dice «no hay conflictos ni
+  capitanes» — documenta que existen desde F2-4 sin especie propia del
+  psicólogo (banda ya consumida por detAcc/medAcc); adaptación y
+  cultura siguen FUERA documentadas.
+- **Harness** (`tools/visual/smoke-vestuario.mjs`, 9 secciones):
+  capitanes (herencia/toggle/tope/rango/advice por banda/poda),
+  capLift ×1/×0.5/0, promesa registrada/rota/honrada + aviso del
+  asistente + puerta de confianza + descuento en renovación, conflicto
+  vacante→estalla / tarjeta con verdad y caducidad / sancionar con
+  cicatriz / cooldown / ignorar→fester→estalla / mediar / alinear con
+  la puerta del capitán leída en ambos lados, ambiente→userStrength
+  incremental medido contra moodW=0 (Δ2.8 exacto), racha con/sin
+  brazalete sobre el mismo save y semilla (Δ20 vs Δ6, lift 14),
+  UI ©/mood/ficha/tarjeta/firma por clic, persistencia byte-equal,
+  i18n ×7 por `PCF.i18n.missing`.
+- **Captura**: prep `vestuario` en captura-factory.mjs (brazalete ×2,
+  psicólogo top, enfrentamiento sembrado con jornada y minutos).
+
+## Estado anterior
+## Estado anterior
 
 **F2-3 POR APROBAR** — carrera de empleados: mejora por hacer, demandas
 de subida, pesca por otros clubes y carrera visible en la ficha (spec

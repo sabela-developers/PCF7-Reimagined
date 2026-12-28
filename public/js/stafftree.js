@@ -2504,13 +2504,16 @@
          puntería TI y ya es territorio medido del entrenador de tiro
          (F5.5) — colgar al psicólogo ahí sería duplicar la superficie,
          no especializarla.
-       · FUERA por falta de mecánica honesta, documentado: mediación y
-         conflictos (no hay eventos de tensión en el motor), liderazgo y
-         capitanes (no existe la dimensión), adaptación de fichajes (los
-         recién llegados nacen con moral alta — no hay déficit de
-         integración que trabajar) y cultura de vestuario (abstracta sin
-         consumidor). El día que el motor tenga esas dimensiones, las
-         ramas tienen sitio natural.
+       · mediación, conflictos, liderazgo y capitanes YA EXISTEN en el
+         motor (factory F2-4, spec f2-vestuario): los conflictos viven
+         como dilemas de la bandeja y la detección/mediación leen la
+         banda de nivel del profesional, sin especie propia — añadirla
+         duplicaría la superficie, no especializarla.
+       · FUERA por falta de mecánica honesta, documentado: adaptación de
+         fichajes (los recién llegados nacen con moral alta — no hay
+         déficit de integración que trabajar) y cultura de vestuario
+         (abstracta sin consumidor). El día que el motor tenga esas
+         dimensiones, las ramas tienen sitio natural.
      Las cuatro claves rinden en cuatro superficies distintas de la misma
      función (afterMatch), cada una acotada en su propio término — la
      doctrina de las familias del preparador (F3.7): no comparten techo

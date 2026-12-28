@@ -1,5 +1,55 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F2-4 vestuario (sesión 28)
+
+**Hecho**: la spec `f2-vestuario.md` completa (reglas 1-4) — el
+vestuario ya es un sistema: promesas de minutos que se juzgan,
+capitanes con liderazgo derivado, conflictos que estallan y un
+ambiente de grupo que modula la forma. La palabra dada se registra con
+su contador congelado (`p.promise={role,pj0,week0,breach}`) y
+`lockerWeek` la evalúa tras la gracia: dos jornadas seguidas bajo el
+umbral del rol la rompen (moral −8, confianza −15, noticia), ocho
+cumplidas la cierran honrada (+4/+8); el asistente mid+ pre-avisa en
+el primer breach. La promesa es moneda de negociación: descuenta la
+ficha en renovación y en el tramo 2 del modal, y la confianza por
+debajo de 35 cierra la mesa antes que la tirada. Los capitanes son
+verdad derivada (edad·1.6+med·0.35+jitter), hasta 3 voces, con rango
+en la © de la plantilla y recomendación del segundo por banda; su voz
+`capLift` pesa ×1 en el once y ×0.5 fuera — manda en alinear, ayuda a
+mediar y levanta la moral del grupo cuando se rompe una sequía de
+victorias. Los conflictos nacen de la realidad (perla quemada,
+veterano apeado, pareja que choca) y el psicólogo decide si los ve:
+con él llegan a la bandeja con verdad sembrada; sin él estallan a
+oscuros. Cuatro salidas honestas: mediar (la mano del psicólogo),
+alinear (la autoridad del capitán), sancionar (cierra siempre, deja
+cicatriz), mirar para otro lado (el foco se pudre y estalla al plazo).
+El ambiente (`lockerMood`, ponderado por los líderes) entra como
+término propio en `userStrength`.
+**Bugs cazados**: de diseño — todos los tunables de `VCFG()` con
+`|| default` tragaban el 0 legítimo (`moodW:0` no desactivaba el
+término, `confPct:0` no silenciaba el spawn semanal): convertidos a
+`??` en los 25 sitios del bloque. De revisión — `capMax:3` cuenta al
+capitán heredado (el harness nombraba 3 más); el consejo del segundo
+lleva ruido de scouting (la aserción estricta exigía al líder real);
+el efecto del ambiente es incremental sobre la moral que ya pesaba en
+`userStrength` (se mide contra `moodW=0`); «indispensable» es
+idéntica en francés (la deuda real se lee en `PCF.i18n.missing`, no en
+`v===k`).
+**Verificado**: `smoke-vestuario.mjs` nuevo — 0 fallos / 0 errores JS
+en 9 secciones: capitanes (herencia, tope narrado, rango, advice por
+banda, poda de ids), capLift ×1/×0.5/0, promesa
+registrada/rota/honrada + aviso + puerta de confianza + descuento,
+conflicto vacante→estalla / tarjeta con verdad y caducidad /
+sancionar / cooldown / ignorar→fester→estalla / mediar / alinear con
+la puerta leída en ambos lados, ambiente→fuerza incremental (Δ2.8
+exacto), racha con/sin brazalete mismo save y semilla (Δ20 vs Δ6),
+UI ©/mood/ficha/tarjeta/firma por clic, persistencia byte-equal,
+i18n ×7. `npm test` 170/170, `npm run build` OK.
+**Capturas**: `capturas/f2-4-vestuario-{1920,1440}.png` — la bandeja
+con el enfrentamiento De los Santos—Darío Silva: Mediar/Alinear/
+Sancionar/Mirar para otro lado, cada salida con su coste honesto.
+**Siguiente**: F2-5 — prensa y afición: titulares, presión, taquilla.
+
 ## 2026-12-28 — F2-3 carrera de empleados (sesión 27)
 
 **Hecho**: la spec `f2-carrera-empleados.md` completa (reglas 1-5) —

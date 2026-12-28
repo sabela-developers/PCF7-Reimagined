@@ -81,7 +81,12 @@
          trae la oferta seria por una perla y el financiero pide
          recortes con la caja corta) y la bandeja abierta: tarjetas con
          consejo marcado, coste visible, cuenta atrás y el badge de la
-         fila contando pendientes (la captura de F2-2). */
+         fila contando pendientes (la captura de F2-2).
+         'vestuario' = brazalete repartido (capitán y lugarteniente),
+         psicólogo top y un enfrentamiento vivo entre dos titulares
+         sembrado con la jornada jugada — la bandeja abierta enseña la
+         tarjeta del conflicto con sus cuatro salidas y el coste de
+         cada una (la captura de F2-4). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -608,6 +613,37 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
         if (r !== 'director' && s.staff2[r]) s.staff2[r].contractYears = 5;
       });
       L.dilemmaSpawn('pesca');
+    });
+    await page.click('[data-open="bandeja"]');
+    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    await page.click('[data-open="bandeja"]');
+    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.waitForTimeout(400);
+  }
+
+  if (prep === 'vestuario') {
+    /* F2-4 (vestuario): el brazalete repartido por liderazgo real, el
+       psicólogo top para que el foco llegue a la mesa y un
+       enfrentamiento entre titulares vivo — cinco jornadas sembradas
+       para que la pareja tenga share suficiente — y la bandeja abierta
+       con la tarjeta de cuatro salidas. */
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      s.dilemmas = []; s.dilSeq = 0;
+      s.staff2 = s.staff2 || {};
+      s.staff2.psicologo = s.staff2.psicologo || STAFF.genEmployee('psicologo', 0.9);
+      s.staff2.psicologo.level = 9;
+      /* brazalete por liderazgo derivado */
+      const porLid = [...s.squad].sort((a, b) => L.liderazgoOf(b) - L.liderazgoOf(a));
+      s.captains = porLid.slice(0, 2).map(p => p.id);
+      /* jornada y minutos: la pareja titular choca */
+      const rival = L.U === 0 ? 1 : 0;
+      for (let i = 0; i < 5; i++) s.results.push([{ h: L.U, a: rival, hg: 1, ag: 0 }]);
+      s.stats = s.stats || {};
+      s.squad.forEach(p => { s.stats[p.id] = { pj: 4 }; });
+      for (let i = 0; i < 120 && !L.dilemmaPending(); i++) L.dilemmaSpawn('conflicto', 'enfrentamiento');
     });
     await page.click('[data-open="bandeja"]');
     await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });

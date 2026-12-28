@@ -1469,6 +1469,7 @@ html.show-bg .backdrop {
 .tag--new { background: var(--gold); color: var(--ink); }
 .tag--sale { background: #7c2d12; color: #fdba74; }
 .tag--int { background: #1e3a8a; color: #bfdbfe; }
+.tag--cap { background: #155e75; color: #a5f3fc; font-weight: 700; }
 .opt-tab__n {
   display: inline-block;
   min-width: 18px;
@@ -3587,6 +3588,7 @@ html.no-anim .dbm__side.dbm-swap {
 /* Barra superior de la plantilla con el acceso al filial. */
 .plantilla__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
 .plantilla__bar .note { margin: 0; }
+.plantilla__mood { display: inline-flex; min-width: 120px; }
 /* Zona de peligro del dialogo de salida: separada de las acciones principales. */
 .confirm__danger { margin-top: 14px; padding-top: 10px; border-top: 1px dashed rgb(var(--tb1-rgb) / 0.25); text-align: center; }
 .btn--small { padding: 5px 12px; font-size: 12px; }
