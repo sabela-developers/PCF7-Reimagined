@@ -3830,6 +3830,14 @@
   const kpiCard = (ic, k, v, s = '') =>
     `<div class="card card--kpi">${G.icon(ic, 'card__ic', PCF.icons3d.viewBox(ic))}
       <div class="card__body"><div class="card__k">${k}</div><div class="card__v">${v}</div>${s ? `<div class="card__s">${s}</div>` : ''}</div></div>`;
+  /* F-37 (premios): la clave de galardón «team|nombre» no trae qid — si el
+     premiado es nuestro se resuelve su pid (foto real en la cara) y si no
+     la semilla vale para el busto vectorial. */
+  const premioPid = (team, key) => {
+    if (team !== U) return key;
+    const p = (S().squad || []).find(x => (U + '|' + x.short) === key);
+    return p ? p.id : key;
+  };
 
   const SECTIONS = {
     resultados() {
@@ -3946,14 +3954,15 @@
           : `<p class="note">${t('Aún no hay porteros con el mínimo de {n} partidos.', { n: zam.minPj })}</p>`}
         </section>`;
       /* El historial del mes (F-15): los galardones ya publicados con su
-         sello — cada fila es el jugador y el mánager del tramo. */
+         sello — cada fila es el jugador y el mánager del tramo. F-37:
+         la cara del premiado acompaña al nombre (foto real si es nuestro). */
       const monthly = L.awardsMonthly ? L.awardsMonthly() : [];
       const bloquePremios = monthly.length ? `<section class="trofeo-cat trofeo-cat--premios">
           <h4 class="trofeo-cat__t">${t('Premios del mes')}</h4>
           <table class="tbl tbl--mini"><thead><tr><th class="num">${t('Mes')}</th><th>${t('Jugador')}</th><th>${t('Mánager')}</th></tr></thead>
           <tbody>${monthly.map(m => `<tr>
-            <td class="num">${m.month}</td>
-            <td><span class="team-cell">${G.crest(equipo(m.playerTeam), 'mini-crest')}<span class="team-cell__n">${esc(m.playerName)}</span></span></td>
+            <td class="num"><b class="premm__m">${m.month}</b></td>
+            <td><span class="team-cell">${m.playerKey ? mktFaceHtml(premioPid(m.playerTeam, m.playerKey)) : ''}${G.crest(equipo(m.playerTeam), 'mini-crest')}<span class="team-cell__n">${esc(m.playerName)}</span></span></td>
             <td><span class="team-cell">${G.crest(equipo(m.managerClub), 'mini-crest')}<span class="team-cell__n">${esc(m.managerName)}</span></span></td></tr>`).join('')}</tbody></table>
         </section>` : '';
       return `<div class="trofeos-liga">${bloquePich}${bloqueZam}${bloquePremios}</div>`;
@@ -3966,17 +3975,30 @@
       const y = L.awardsYearly ? L.awardsYearly() : null;
       if (!y) return '';
       const equipo = id => L.team(id);
-      const filaPremio = (titulo, nombre, teamId) => `<div class="fin__coparow">
-          <span class="fin__copaname">${esc(t(titulo))}</span>
-          <span class="fin__vs">${G.crest(equipo(teamId), 'mini-crest')}${esc(nombre)}</span></div>`;
-      const xiRows = (y.xi || []).map(x => `<div class="fin__coparow">
-          <span class="fin__copaname"><span class="tag pos-${x.pos}">${esc(t(POS[x.pos] || x.pos))}</span></span>
-          <span class="fin__vs">${G.crest(equipo(x.team), 'mini-crest')}${esc(x.name)}</span></div>`).join('');
+      /* F-37 — la ceremonia en visual: los dos galardones como cartas con
+         medalla y cara grande, y el XI ideal dibujado como el mini-campo
+         1-4-4-2 que formó el año. Todo sigue siendo .fin__coparow. */
+      const cartaPremio = (titulo, nombre, teamId, pidLike) => `<div class="fin__coparow premio">
+          <span class="premio__medal">${G.icon('i3-shield', 'premio__ic', PCF.icons3d.viewBox('i3-shield'))}</span>
+          <span class="premio__body"><span class="premio__k">${esc(t(titulo))}</span>
+            <span class="premio__who">${pidLike ? mktFaceHtml(pidLike, null, true) : ''}<b>${esc(nombre)}</b></span>
+            <span class="premio__team">${G.crest(equipo(teamId), 'mini-crest')}${esc(equipo(teamId).name)}</span></span></div>`;
+      const chipXI = x => `<div class="fin__coparow premios__chip">
+          <span class="tag pos-${x.pos}">${esc(t(POS[x.pos] || x.pos))}</span>
+          ${mktFaceHtml(premioPid(x.team, x.team + '|' + x.name), x.pos)}
+          <span class="premios__chipname">${esc(x.name)}</span>
+          ${G.crest(equipo(x.team), 'mini-crest')}</div>`;
+      const lineas = ['DEL', 'MED', 'DEF', 'POR'].map(pos =>
+        `<div class="premios__line">` +
+        (y.xi || []).filter(x => x.pos === pos).map(chipXI).join('') + '</div>').join('');
       return `<section class="fin__sec fin__sec--premios">
         <h4 class="fin__sect">${t('Premios del año')}</h4>
-        ${y.player ? filaPremio('Jugador del año', y.player.name, y.player.team) : ''}
-        ${y.manager ? filaPremio('Mánager del año', y.manager.name, y.manager.team) : ''}
-        ${xiRows ? `<h4 class="fin__sect fin__sect--sub">${t('XI ideal de la temporada')}</h4>${xiRows}` : ''}
+        <div class="premios__win">
+        ${y.player ? cartaPremio('Jugador del año', y.player.name, y.player.team, premioPid(y.player.team, y.player.key)) : ''}
+        ${y.manager ? cartaPremio('Mánager del año', y.manager.name, y.manager.team, null) : ''}
+        </div>
+        ${(y.xi || []).length ? `<h4 class="fin__sect fin__sect--sub">${t('XI ideal de la temporada')}</h4>
+        <div class="premios__pitch">${lineas}</div>` : ''}
       </section>`;
     },
 
@@ -4935,6 +4957,13 @@
          del vestuario se lee arriba con su barra propia. */
       const caps = new Map((L.captains ? L.captains() : []).map((id, i) => [id, i + 1]));
       const mood = L.lockerMood ? L.lockerMood() : null;
+      /* F-37 — la franja del parón FIFA: los convocados fuera con su cara
+         y su bandera, en vez de leerlos uno a uno en la tabla. */
+      const intlOut = s.squad.filter(p => p.intlAway);
+      const intlBar = intlOut.length ? `<div class="intlbar">
+        <span class="intlbar__k">${t('Parón FIFA')}</span>
+        ${intlOut.map(p => `<span class="intlbar__p" data-tip="${esc(p.name)}${p.nat ? ' · ' + esc(p.nat) : ''}">${mktFaceHtml(p.id, p.pos)}${window.PCFFlagIcons ? PCFFlagIcons.html(natCanon(p.nat)) : ''}</span>`).join('')}
+        <span class="intlbar__n">${t('{n} con la selección', { n: intlOut.length })}</span></div>` : '';
       const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
       const rows = [...s.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.med - a.med);
       const targetYear = L.contractTargetYear ? L.contractTargetYear() : null;
@@ -4946,14 +4975,14 @@
       };
       return {
         tag: t('Plantilla'), title: `${t('Plantilla')} · ${L.team(U).name} ${D.season}`,
-        html: `<div class="plantilla__bar"><p class="note">${t('Pulsa un jugador para ver su ficha.')}${mood != null ? ` ${t('Ambiente del vestuario:')}` : ''}</p>${mood != null ? `<span class="plantilla__mood">${meter(Math.round(mood))}</span>` : ''}<button class="btn btn--ghost" data-open="filial">${t('Ver filial')}</button></div><table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th class="num">${t('Contrato')}</th><th>${t('Estado')}</th></tr></thead>
+        html: `<div class="plantilla__bar"><p class="note">${t('Pulsa un jugador para ver su ficha.')}${mood != null ? ` ${t('Ambiente del vestuario:')}` : ''}</p>${mood != null ? `<span class="plantilla__mood">${meter(Math.round(mood))}</span>` : ''}<button class="btn btn--ghost" data-open="filial">${t('Ver filial')}</button></div>${intlBar}<table class="tbl"><thead><tr><th class="num">${t('Dorsal')}</th><th>${t('Jugador')}</th><th>${t('Demarcación')}</th><th class="num">${t('Media')}</th><th>${t('Moral')}</th><th>${t('Forma')}</th><th class="num">${t('Contrato')}</th><th>${t('Estado')}</th></tr></thead>
           <tbody>${rows.map(p => `<tr class="is-click" data-action="open-ficha" data-arg="${p.id}">
             <td class="num">${p.num}</td>
-            <td><strong>${esc(p.name)}</strong>${caps.has(p.id) ? ` <span class="tag tag--cap" title="${esc(t('Capitán'))}">©${caps.get(p.id) > 1 ? caps.get(p.id) : ''}</span>` : ''}${p.loanFrom ? ` <span class="tag tag--loan">${t('Cedido')}</span>` : p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}${aLaVenta.has(p.id) ? ` <span class="tag tag--sale">${t('Transferible')}</span>` : ''}${p.intlAway ? ` <span class="tag tag--int">INT</span>` : ''}</td>
+            <td><strong>${esc(p.name)}</strong>${caps.has(p.id) ? ` <span class="tag tag--cap" title="${esc(t('Capitán'))}">©${caps.get(p.id) > 1 ? caps.get(p.id) : ''}</span>` : ''}${p.loanFrom ? ` <span class="tag tag--loan">${t('Cedido')}</span>` : p.signed ? ` <span class="tag tag--new">${t('Nuevo')}</span>` : ''}${aLaVenta.has(p.id) ? ` <span class="tag tag--sale">${t('Transferible')}</span>` : ''}${p.intlAway ? ` <span class="tag tag--int">${window.PCFFlagIcons ? PCFFlagIcons.html(natCanon(p.nat)) : ''}INT</span>` : ''}</td>
             <td><span class="tag pos-${p.pos}">${t(POS[p.pos])}</span></td>
             <td class="num med">${p.med}</td><td>${meter(p.moral)}</td><td>${meter(p.form)}</td>
             ${contractCell(p)}
-            <td>${p.injured ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>` : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>` : p.intlAway ? `<span class="status status--warn">${t('Con la selección')}</span>` : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`}</td>
+            <td>${p.injured ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>` : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>` : p.intlAway ? `<span class="status status--warn">${window.PCFFlagIcons ? PCFFlagIcons.html(natCanon(p.nat)) : ''}${t('Con la selección')}</span>` : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`}</td>
           </tr>`).join('')}</tbody></table>${cedidosHtml()}`
       };
     },
@@ -4966,7 +4995,7 @@
       const status = p.injured
         ? `<span class="status status--bad">${t('Lesionado · {n} sem.', { n: p.injured })}</span>`
         : p.suspended ? `<span class="status status--bad">${t('Sancionado')}</span>`
-        : p.intlAway ? `<span class="status status--warn">${t('Con la selección')}</span>`
+        : p.intlAway ? `<span class="status status--warn">${window.PCFFlagIcons ? PCFFlagIcons.html(natCanon(p.nat)) : ''}${t('Con la selección')}</span>`
         : xi.has(p.id) ? `<span class="status status--ok">${t('Titular')}</span>` : `<span class="status">${t('Suplente')}</span>`;
       const chip = (k, v) => `<div class="ficha__chip"><span class="ficha__k">${k}</span><b>${v}</b></div>`;
       const ri = L.renewalInfo ? L.renewalInfo(id) : null;
@@ -5788,9 +5817,15 @@
       const palm = (s.career && Array.isArray(s.career.palmares)) ? s.career.palmares : [];
       const esNuevo = p => p.season === D.season && p.comp === (tit.palmComp || tit.comp) && p.name === compNom;
       const nTitulos = Math.max(1, palm.filter(p => p.comp !== 'award').length);
+      /* Pasada visual (F-37): cada título lleva el minitrofeo de su
+         competición — la vitrina se lee por copas, no por líneas. */
+      const palmIco = w => {
+        const c = L.COMPS[w.comp] || {};
+        return c.trophy ? `<img class="fin__copaic" src="${c.trophy}" alt="" loading="lazy">` : '';
+      };
       const palmFilas = palm.length
         ? palm.map(w => `<div class="fin__coparow${esNuevo(w) ? ' is-new' : ''}">
-            <span class="fin__copaname">${w.n > 1 ? `${w.n}× ` : ''}${esc(tData(w.name))}${esNuevo(w) ? ` <span class="tag tag--award">${t('Nuevo')}</span>` : ''}</span>
+            ${palmIco(w)}<span class="fin__copaname">${w.n > 1 ? `${w.n}× ` : ''}${esc(tData(w.name))}${esNuevo(w) ? ` <span class="tag tag--award">${t('Nuevo')}</span>` : ''}</span>
             <span class="fin__vs">${esc(w.season)}</span></div>`).join('')
         : `<div class="fin__coparow is-new"><span class="fin__copaname">${esc(tData(compNom))} <span class="tag tag--award">${t('Nuevo')}</span></span><span class="fin__vs">${esc(D.season)}</span></div>`;
       const cta = L.over
@@ -5800,11 +5835,12 @@
         tag: t('Celebración'), title: t('¡Campeones!'),
         html: `<div class="champ" data-champ="${esc(tit.comp)}">
           <div class="fin__hero fin__hero--user champ__hero">
-            <img class="champ__copa" src="${comp.trophy || ''}" alt="">
+            <span class="champ__ring"><img class="champ__copa" src="${comp.trophy || ''}" alt=""></span>
             <span class="fin__hero__k">${t('¡Campeones!')}</span>
             <span class="champ__comp">${G.crest(tm, 'mini-crest mini-crest--lg')}${esc(tm.name || '')} · ${esc(tData(compNom))}</span>
             <span class="fin__hero__meta">${esc(contexto)}</span>
           </div>
+          <div class="champ__cols">
           <section class="fin__sec champ__press">
             <h4 class="fin__sect">${t('Los titulares')}</h4>
             ${titulares.map(x => `<p class="champ__headline">${esc(x)}</p>`).join('')}
@@ -5814,6 +5850,7 @@
             ${palmFilas}
             <p class="note">${nTitulos > 1 ? t('{n} títulos en tu palmarés de mánager', { n: nTitulos }) : t('Tu primer título como mánager')}</p>
           </section>
+          </div>
           <div class="confirm__actions">${cta}
             <button class="btn btn--ghost" data-open="club">${t('Ver el palmarés')}</button></div>
         </div>`
@@ -5917,6 +5954,10 @@
         };
       }
       const started = pre.friendlies.some(f => f.played);
+      /* F-37 — la fase en visual (ESTILO §0.1): cada amistoso es una
+         carta de partido — el escudo propio contra el del rival, la
+         sede como chip y el marcador grande cuando ya se jugó. Las
+         explicaciones largas pasan a tooltips. */
       const cardOf = f => {
         const rv = L.team(f.rid) || {};
         const isNext = info.next === f;
@@ -5926,10 +5967,16 @@
             ? `<span class="status status--ok">${t('Siguiente')}</span>`
             : `<span class="status">${t('Pendiente')}</span>`;
         return `<article class="pre__card${isNext ? ' is-next' : ''}${f.pres ? ' is-pres' : ''}${f.played ? ' is-played' : ''}">
-          <header class="fut__head">${G.crest(rv, 'mini-crest')}
-            <span class="fut__club"><b>${esc(rv.name || '')}</b>
-            <span class="fut__meta">${t(f.pres ? 'Presentación' : 'Preparación')} · ${t(f.home ? 'en casa' : 'fuera')}</span></span>
-          </header>
+          <div class="pre__vs">
+            ${f.home ? G.crest(tm, 'mini-crest mini-crest--lg') : G.crest(rv, 'mini-crest mini-crest--lg')}
+            <i class="pre__vsx">vs</i>
+            ${f.home ? G.crest(rv, 'mini-crest mini-crest--lg') : G.crest(tm, 'mini-crest mini-crest--lg')}
+          </div>
+          <b class="pre__rival">${esc(rv.name || '')}</b>
+          <div class="pre__tags">
+            <span class="tag">${t(f.pres ? 'Presentación' : 'Preparación')}</span>
+            <span class="tag ${f.home ? 'tag--home' : 'tag--away'}">${t(f.home ? 'Casa' : 'Fuera')}</span>
+          </div>
           ${estado}
         </article>`;
       };
@@ -5943,9 +5990,12 @@
             : t('Sin un financiero al nivel, la asistencia de la presentación no se puede estimar.')
         : '';
       const pacto = !started ? `<div class="field"><span class="field__label">${t('Amistosos pactados')}</span>
-        <div class="seg">${[3, 4, 5].map(n => `<button class="${pre.planned === n ? 'is-on' : ''}" data-action="pre-count" data-arg="${n}">${n}</button>`).join('')}</div>
-        <p class="note">${t('La presentación siempre cierra el verano en casa; el resto son partidos de preparación. Una vez jugado el primero, el calendario ya no se toca.')}</p></div>` : '';
-      const precio = presPend ? `<div class="field"><label for="rng-presprice">${t('Precio de la presentación')} <b id="out-presprice">${fmtTicket(pre.presPrice)}</b></label>
+        <div class="seg">${[3, 4, 5].map(n => `<button class="${pre.planned === n ? 'is-on' : ''}" data-action="pre-count" data-arg="${n}">${n}</button>`).join('')}
+        <span class="pre__hint" data-tip="${esc(t('La presentación siempre cierra el verano en casa; el resto son partidos de preparación. Una vez jugado el primero, el calendario ya no se toca.'))}">${t('la gala cierra en casa')}</span></div></div>` : '';
+      const precio = presPend ? `<div class="field pre__ticket">
+        <div class="taq__head"><span class="field__label">${t('Precio de la presentación')}</span>
+          <b class="taq__price" id="out-presprice">${fmtTicket(pre.presPrice)}</b></div>
+        <label class="sr-only" for="rng-presprice">${t('Precio de la presentación')}</label>
         <input id="rng-presprice" type="range" min="1500" max="9000" step="250" value="${pre.presPrice}" data-bind="presprice">
         <p class="note" id="out-pregate">${esc(estimacion)}</p></div>` : '';
       const hero = `<div class="fin__hero cese__hero">
@@ -5954,11 +6004,12 @@
           <span class="fin__hero__k">${t('Pretemporada')}</span>
           <span class="fin__hero__name">${esc(tm.name || '')}</span>
           <span class="fin__hero__meta">${esc(D.season)} · ${info.played} ${t('de')} ${info.total} ${t('jugados')} · ${t('Rodaje')} +${pre.chem}</span>
-        </span></div>`;
+        </span>
+        <span class="pre__chem" data-tip="${esc(t('Los amistosos no puntúan: rodan la plantilla — forma y cohesión — con el riesgo de lesión reducido. La presentación cobra su entrada y la afición devuelve moral si llena el campo.'))}">
+          <b>+${pre.chem}</b><span>${t('Rodaje')}</span></span></div>`;
       return {
         tag: t('Pretemporada'), title: t('Pretemporada'),
         html: `<div class="pre" data-pre>${hero}
-          <p class="note">${t('Los amistosos no puntúan: rodan la plantilla — forma y cohesión — con el riesgo de lesión reducido. La presentación cobra su entrada y la afición devuelve moral si llena el campo.')}</p>
           ${pacto}
           <div class="pre__grid">${info.list.map(cardOf).join('')}</div>
           ${precio}
@@ -6371,32 +6422,46 @@
       const merma = st.effective < st.capacity;
       const pitchBad = st.pitch < (cfg.pitchBad || 40);
       const pitchWarn = !pitchBad && st.pitch < (cfg.pitchWarn || 55);
+      /* Pasada visual PCF5 (F-37, ESTILO §0.1): el recinto como postal —
+         la foto manda a todo lo ancho con el nombre sobre la veladura,
+         el catálogo se lee por icono+coste+plazo y la descripción de cada
+         obra vive en tooltip. Los selectores contractuales se conservan:
+         .stadium-hero__art/__foto (mountStadiumPhoto), .card__k, los
+         data-action y la palabra «semanas» en pantalla. */
+      const icoKind = { aforo: 'i3-stadium', cesped: 'i3-lineup', parking: 'i3-decisions', servicios: 'i3-goals' };
+      const ico3 = ic => G.icon(icoKind[ic] || 'i3-stadium', 'stico', PCF.icons3d.viewBox(icoKind[ic] || 'i3-stadium'));
       const enCurso = st.works.length
         ? `<div class="field"><span class="field__label">${t('Obras en curso ({n} de {m})', { n: st.works.length, m: st.worksMax })}</span><div class="list">${st.works.map(w =>
-            `<div class="item"><div class="item__main"><div class="item__title">${esc(obraName(w))}</div>
-              <div class="item__sub">${esc(w.merma
-                ? t('Quedan {n} semanas — la grada merma un {p}% el aforo vendible', { n: w.weeksLeft, p: Math.round(w.merma * 100) })
-                : t('Quedan {n} semanas', { n: w.weeksLeft }))}</div></div>
+            `<div class="item obra">${ico3(w.kind)}<div class="item__main"><div class="item__title">${esc(obraName(w))}</div>
+              <div class="obra__track"><i style="--v:${Math.round((w.weeksTotal - w.weeksLeft) / w.weeksTotal * 100)}%"></i>
+              <span>${esc(t('Quedan {n} semanas', { n: w.weeksLeft }))}</span></div></div>
+              ${w.merma ? `<span class="obra__merma" data-tip="${esc(t('Quedan {n} semanas — la grada merma un {p}% el aforo vendible', { n: w.weeksLeft, p: Math.round(w.merma * 100) }))}">−${Math.round(w.merma * 100)}%</span>` : ''}
               <span class="status">${w.weeksTotal - w.weeksLeft + 1}/${w.weeksTotal}</span></div>`).join('')}</div></div>` : '';
       const cuotas = st.debts.length
         ? `<div class="field"><span class="field__label">${t('Cuotas de obra vivas')}</span><div class="list">${st.debts.map(d =>
-            `<div class="item"><div class="item__main"><div class="item__title">${esc(debtName(d))}</div>
-              <div class="item__sub">${esc(t('{n} por jornada — quedan {m}', { n: mMoney(d.weekly), m: mMoney(d.left) }))}</div></div></div>`).join('')}</div></div>` : '';
+            `<div class="item obra">${G.icon('i3-cash', 'stico', PCF.icons3d.viewBox('i3-cash'))}<div class="item__main"><div class="item__title">${esc(debtName(d))}</div>
+              <div class="item__sub">${esc(t('quedan {m} por pagar', { m: mMoney(d.left) }))}</div></div>
+              <span class="stcard__cost">${mMoney(d.weekly)}<small class="stcard__per">${esc(t('por jornada'))}</small></span></div>`).join('')}</div></div>` : '';
       const lleno = st.works.length >= st.worksMax;
       const filas = catalog.map(it => {
         const nm = it.params ? t(it.name, it.params) : t(it.name);
         const plazo = it.weeks[0] === it.weeks[1]
           ? t('{n} semanas de obra', { n: it.weeks[0] })
           : t('{a}-{b} semanas de obra', { a: it.weeks[0], b: it.weeks[1] });
-        const extra = it.merma ? ' · ' + t('merma del {p}% mientras dure', { p: Math.round(it.merma * 100) }) : '';
         const lado = it.done
-          ? `<span class="status">${t('Hecho')}</span>`
-          : `<span class="item__price">${mMoney(it.cost)}</span>
+          ? `<span class="status stcard__done">${t('Hecho')}</span>`
+          : `<div class="stcard__buy"><b class="stcard__cost">${mMoney(it.cost)}</b>
+             <div class="stcard__btns">
              <button class="btn btn--go" data-action="build" data-arg="${it.id}" ${lleno || it.cost > s.money ? 'disabled' : ''}>${t('Construir')}</button>
              ${st.terms && it.cost >= (cfg.termMin || 40)
-               ? `<button class="btn" data-action="build-terms" data-arg="${it.id}" ${lleno ? 'disabled' : ''}>${t('A plazos')}</button>` : ''}`;
-        return `<div class="item"><div class="item__main"><div class="item__title">${esc(nm)}</div>
-          <div class="item__sub">${esc(t(it.desc))} · ${esc(plazo)}${esc(extra)}</div></div>${lado}</div>`;
+               ? `<button class="btn" data-action="build-terms" data-arg="${it.id}" ${lleno ? 'disabled' : ''}>${t('A plazos')}</button>` : ''}
+             </div></div>`;
+        return `<article class="stcard${it.done ? ' is-done' : ''}" data-tip="${esc(t(it.desc))}">
+          ${ico3(it.kind)}
+          <b class="stcard__name">${esc(nm)}</b>
+          <div class="stcard__chips"><span class="stcard__chip">${esc(plazo)}</span>
+            ${it.merma ? `<span class="stcard__chip stcard__chip--warn">${esc(t('{n}% del aforo', { n: '−' + Math.round(it.merma * 100) }))}</span>` : ''}</div>
+          ${lado}</article>`;
       }).join('');
       const vacante = st.vacant
         ? `<p class="note">${t('Sin responsable de instalaciones solo se puede encargar la mejora básica de aforo, y a coste de tarifa.')}</p>` : '';
@@ -6405,8 +6470,12 @@
             ? 'Ya hay {n} obras en marcha: es el máximo que el encargado coordina a la vez.'
             : 'Ya hay una obra en marcha: es el máximo que el club coordina a la vez.', { n: st.worksMax })}</p>` : '';
       return {
-        tag: t('Estadio'), title: `${t('Estadio')} ${tm.stadium}`,
-        html: `<div class="stadium-hero"><span class="stadium-hero__art t-stadium">${G.icon('i-stadium')}</span>
+        tag: t('Estadio'), title: t('Estadio'),
+        html: `<div class="stadium-hero"><div class="stadium-hero__media">
+            <span class="stadium-hero__art t-stadium">${G.icon('i3-stadium', 'stadium-hero__svg', PCF.icons3d.viewBox('i3-stadium'))}</span>
+            <div class="stadium-hero__plate"><b class="stadium-hero__name">${esc(tm.stadium)}</b>
+              <span class="stadium-hero__cap">${fmt(st.capacity)} ${esc(t('localidades'))}</span></div>
+          </div>
             <div class="cards cards--2">
               ${card(t('Aforo actual'), fmt(st.capacity),
                 merma ? t('{n} vendibles mientras duren las obras', { n: fmt(st.effective) }) : t('Techo estructural: {n}', { n: fmt(st.capMax) }))}
@@ -6416,7 +6485,7 @@
                   : t('El terreno está en buen estado'))}
             </div></div>
           ${enCurso}${cuotas}
-          <div class="list">${filas}</div>${vacante}${tope}`
+          <div class="stgrid">${filas}</div>${vacante}${tope}`
       };
     },
 

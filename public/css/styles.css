@@ -1433,6 +1433,7 @@ html.show-bg .backdrop {
 }
 
 .cards { display: grid; gap: 12px; margin-bottom: 14px; }
+.cards--2 { grid-template-columns: repeat(2, 1fr); }
 .cards--3 { grid-template-columns: repeat(3, 1fr); }
 .cards--4 { grid-template-columns: repeat(4, 1fr); }
 .card { padding: 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
@@ -1649,6 +1650,10 @@ html.show-bg .backdrop {
 .tag--new { background: var(--gold); color: var(--ink); }
 .tag--sale { background: #7c2d12; color: #fdba74; }
 .tag--int { background: #1e3a8a; color: #bfdbfe; }
+/* Bandera dentro de chips y estados (F-37): tamaño chip en cualquier
+   contexto fuera de .tbl (manager-table.css ya cubre la tabla). */
+.tag .flag, .status .flag { display: inline-flex; flex: none; width: 15px; height: 10px; margin-right: 4px; overflow: hidden; border-radius: 2px; border: 1px solid rgba(255, 255, 255, .34); vertical-align: middle; }
+.tag .flag svg, .status .flag svg { display: block; width: 100%; height: 100%; }
 .tag--cap { background: #155e75; color: #a5f3fc; font-weight: 700; }
 .opt-tab__n {
   display: inline-block;
@@ -1847,11 +1852,54 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 .stars--inline { display: inline-block; margin: 0 0 0 6px; font-size: 13px; letter-spacing: 1px; vertical-align: -1px; }
 .scout { padding: 12px 14px; border-radius: 10px; background: rgba(124, 58, 237, .18); border: 1px solid rgb(var(--tb42-rgb) / 0.45); }
 
-/* Estadio */
-.stadium-hero { display: grid; grid-template-columns: 240px 1fr; gap: 16px; align-items: center; margin-bottom: 14px; }
-.stadium-hero__art { display: block; height: 150px; padding: 24px 60px; border-radius: 12px; color: var(--accent); background: rgb(var(--tb132-rgb) / 0.72); border: 1px solid rgb(var(--tb122-rgb) / 0.3); }
-.stadium-hero__foto { display: block; width: 100%; height: 150px; object-fit: cover; border-radius: 12px; border: 1px solid rgb(var(--tb122-rgb) / 0.3); background: rgb(var(--tb132-rgb) / 0.72); }
+/* Estadio — pasada visual F-37: la postal del recinto manda a todo lo
+   ancho con el nombre sobre la veladura; las cartas KPI van debajo y el
+   catálogo de obras es una rejilla de cartas con icono 3D. */
+.stadium-hero { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.stadium-hero__media { position: relative; height: 190px; border-radius: 14px; overflow: hidden; border: 1px solid rgb(var(--tb122-rgb) / 0.3); background: rgb(var(--tb132-rgb) / 0.72); }
+.stadium-hero__art { display: flex; align-items: center; justify-content: center; height: 100%; padding: 28px 0; color: var(--accent); }
+.stadium-hero__svg { height: 100%; width: auto; max-width: 62%; }
+.stadium-hero__foto { display: block; width: 100%; height: 100%; object-fit: cover; }
+.stadium-hero__plate {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: baseline; gap: 12px;
+  padding: 36px 18px 12px;
+  background: linear-gradient(0deg, rgba(var(--th3-rgb) / .94), transparent);
+}
+.stadium-hero__name { font: italic 800 26px/1.1 var(--font-sport); color: #fff; letter-spacing: .03em; text-shadow: 0 2px 10px rgba(0, 0, 0, .65); }
+.stadium-hero__cap { font: 700 11.5px var(--font-tech); letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--tb77-rgb)); }
 .stadium-hero .card { margin: 0; }
+
+/* Obras en curso: icono 3D, barra de progreso real y chip de merma. */
+.stico { flex: none; align-self: center; width: 38px; height: 34px; }
+.obra .stico { width: 34px; height: 30px; }
+.obra__track { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.obra__track i { position: relative; flex: 1; max-width: 230px; height: 6px; border-radius: 4px; background: rgba(var(--th4-rgb) / .14); overflow: hidden; }
+.obra__track i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--v, 0%); border-radius: inherit; background: linear-gradient(90deg, rgb(var(--tb56-rgb)), var(--gold)); }
+.obra__track span { flex: none; font: 600 11.5px/1.2 var(--font-ui); color: rgb(var(--th5-rgb)); }
+.obra__merma { flex: none; align-self: center; padding: 3px 8px; border-radius: 999px; font: 700 11px var(--font-tech); color: #fca5a5; background: rgba(239, 68, 68, .12); border: 1px solid rgba(239, 68, 68, .35); cursor: help; }
+
+/* Catálogo de obras (F-37): cartas con icono por tipo, chips de plazo y
+   merma, coste grande y acciones; la descripción vive en tooltip. */
+.stgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.stcard {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 14px 12px; border-radius: 12px; text-align: center;
+  background: rgba(var(--tb132-rgb) / .55);
+  border: 1px solid rgba(var(--th4-rgb) / .13);
+}
+.stcard .stico { width: 46px; height: 42px; }
+.stcard.is-done { opacity: .6; }
+.stcard__name { font: 700 14px/1.25 var(--font-ui); color: rgb(var(--tb77-rgb)); }
+.stcard__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.stcard__chip { padding: 2px 8px; border-radius: 999px; font: 600 10.5px var(--font-tech); letter-spacing: .04em; color: rgb(var(--th5-rgb)); background: rgba(var(--th4-rgb) / .12); border: 1px solid rgba(var(--th4-rgb) / .14); }
+.stcard__chip--warn { color: #fca5a5; background: rgba(239, 68, 68, .12); border-color: rgba(239, 68, 68, .35); }
+.stcard__buy { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; margin-top: auto; }
+.stcard__btns { display: flex; gap: 6px; }
+.stcard__btns .btn { flex: 1; padding: 5px 10px; font-size: 12px; }
+.stcard__cost { font: 800 17px var(--font-tech); color: var(--gold); white-space: nowrap; }
+.stcard__per { display: block; font: 600 9.5px var(--font-tech); letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--th5-rgb)); }
+.stcard__done { align-self: flex-end; }
 
 /* Partido */
 .match {
@@ -2331,7 +2379,9 @@ html.no-anim .modal__panel, html.no-anim .modal__body, html.no-anim .toast, html
   .modal__foot .btn { width: 100%; }
   .tbl { display: block; overflow-x: auto; white-space: nowrap; }
   .cards--3, .cards--4 { grid-template-columns: repeat(2, 1fr); }
-  .rival, .report, .stadium-hero, .cup-hero { grid-template-columns: 1fr; }
+  .rival, .report, .cup-hero { grid-template-columns: 1fr; }
+  .stadium-hero__media { height: 150px; }
+  .stadium-hero__name { font-size: 21px; }
   .rival__crest svg { width: 100px; height: 114px; }
   .staff-list, .news { grid-template-columns: 1fr; }
   .item { flex-wrap: wrap; }
@@ -3790,6 +3840,15 @@ html.no-anim .dbm__side.dbm-swap {
 .plantilla__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
 .plantilla__bar .note { margin: 0; }
 .plantilla__mood { display: inline-flex; min-width: 120px; }
+/* Franja del parón FIFA (F-37): los convocados fuera con cara y bandera
+   antes de la tabla — la ausencia se ve de un vistazo. */
+.intlbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 8px 14px; margin-bottom: 10px; border-radius: 10px; background: rgba(30, 58, 138, .28); border: 1px solid rgba(96, 165, 250, .3); }
+.intlbar__k { font: 700 10.5px var(--font-tech); letter-spacing: .14em; text-transform: uppercase; color: #93c5fd; }
+.intlbar__p { position: relative; display: inline-flex; }
+.intlbar__p .mkt-face { width: 34px; height: 38px; border-radius: 7px; }
+.intlbar__p .flag { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 11px; overflow: hidden; border-radius: 2px; border: 1px solid rgba(255, 255, 255, .5); box-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
+.intlbar__p .flag svg { display: block; width: 100%; height: 100%; }
+.intlbar__n { margin-left: auto; font: 600 11.5px var(--font-ui); color: #93c5fd; }
 /* Zona de peligro del dialogo de salida: separada de las acciones principales. */
 .confirm__danger { margin-top: 14px; padding-top: 10px; border-top: 1px dashed rgb(var(--tb1-rgb) / 0.25); text-align: center; }
 .btn--small { padding: 5px 12px; font-size: 12px; }
@@ -4725,6 +4784,10 @@ dialog[open]{
 .tbl--mini td.pts{font-family:'JetBrains Mono',monospace;font-weight:600;color:#fde68a}
 .trofeo-cat--zam .tbl--mini td.pts{color:#7dd3fc}
 .tbl--mini .muted{opacity:.55;font-size:11px}
+/* Premios del mes (F-37): el mes como moneda dorada y la cara del
+   premiado junto al nombre. */
+.premm__m{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 4px;border-radius:50%;font:800 12px 'JetBrains Mono',monospace;color:#fde68a;background:rgba(251,191,36,.14);border:1px solid rgba(253,224,71,.4)}
+.tbl--mini .mkt-face{width:30px;height:34px;border-radius:6px}
 @media (max-width:900px){.trofeos-liga{grid-template-columns:1fr}}
 
 /* ── cierre de temporada (slice 0 de entre-temporadas): hero del campeon,
@@ -4798,6 +4861,30 @@ dialog[open]{
 .champ__press .champ__headline:first-of-type { border-top: 0; font-size: 17px; color: var(--gold); }
 .champ__palm .fin__coparow.is-new .fin__copaname { color: var(--gold); }
 .champ__palm .tag--award { margin-left: 8px; vertical-align: 1px; }
+/* F-37: el trofeo en su ring luminoso y la página a dos columnas —
+   titulares contra vitrina. */
+.champ__ring { display: flex; align-items: center; justify-content: center; width: 152px; height: 152px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, rgba(253, 224, 71, .18), rgba(var(--th4-rgb) / .05) 72%); border: 1px solid rgba(253, 224, 71, .35); box-shadow: 0 0 30px rgba(253, 224, 71, .14), inset 0 0 22px rgba(253, 224, 71, .08); }
+.champ__ring .champ__copa { width: 104px; }
+.champ__cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 900px) { .champ__cols { grid-template-columns: 1fr; } }
+
+/* ── ceremonia de premios del año (F-37): los dos galardones como
+   cartas con medalla y cara, y el XI ideal dibujado en mini-campo. */
+.premios__win { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 4px; }
+.premios__win .fin__coparow, .premios__pitch .fin__coparow { border-top: 0; padding: 0; }
+.premio { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: linear-gradient(160deg, rgba(251, 191, 36, .14), rgba(var(--th4-rgb) / .05) 70%); border: 1px solid rgba(253, 224, 71, .3); }
+.premio__medal { flex: none; display: flex; }
+.premio__ic { width: 40px; height: 40px; }
+.premio__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.premio__k { font: 700 10.5px var(--font-tech); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.premio__who { display: flex; align-items: center; gap: 8px; font: 800 16px/1.15 var(--font-sport); color: #fff; }
+.premio__who .mkt-face { width: 42px; height: 48px; }
+.premio__team { display: flex; align-items: center; gap: 6px; font: 500 11.5px var(--font-ui); color: rgb(var(--th5-rgb)); }
+.premios__pitch { display: flex; flex-direction: column; gap: 8px; padding: 12px 10px; border-radius: 12px; background: linear-gradient(180deg, rgba(22, 101, 52, .45), rgba(20, 83, 45, .3)); border: 1px solid rgba(74, 222, 128, .22); }
+.premios__line { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.premios__chip { display: flex; align-items: center; gap: 6px; padding: 3px 9px 3px 3px; border-radius: 999px; background: rgba(var(--th3-rgb) / .85); border: 1px solid rgba(var(--th4-rgb) / .22); }
+.premios__chip .mkt-face { width: 30px; height: 34px; border-radius: 999px; }
+.premios__chipname { font: 700 12px/1.15 var(--font-ui); color: rgb(var(--tb77-rgb)); max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ── futuro del mánager (factory F-13, spec directiva regla 4): la mesa
    de ofertas del verano — tarjetas de club con su objetivo y la ficha,
@@ -5062,18 +5149,29 @@ dialog[open]{
 /* ── pantalla PRETEMPORADA (factory F-18): la ventana de amistosos del
    verano — tarjetas de rival con su sede, la presentación marcada como
    gala y el marcador puesto cuando ya se jugó ── */
-.pre { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 820px; margin: 0 auto; }
-.pre__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.pre { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 860px; margin: 0 auto; }
+.pre__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+/* F-37: cada amistoso es una carta de partido — escudo contra escudo,
+   chips de tipo y sede, marcador grande cuando ya se jugó. */
 .pre__card {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 12px 14px; border-radius: 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  padding: 14px 12px; border-radius: 12px; text-align: center;
   background: rgba(var(--tb132-rgb) / .55);
   border: 1px solid rgba(var(--th4-rgb) / .13);
 }
 .pre__card.is-next { border-color: rgba(96, 165, 250, .5); box-shadow: inset 0 0 0 1px rgba(96, 165, 250, .16); }
 .pre__card.is-pres { border-color: rgba(250, 204, 21, .45); box-shadow: inset 0 0 0 1px rgba(250, 204, 21, .14); }
 .pre__card.is-played { opacity: .78; }
-.pre__res { font: 800 18px/1.1 var(--font-sport); color: var(--gold); letter-spacing: .04em; }
+.pre__vs { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.pre__vs svg.mini-crest--lg { width: 44px; height: 50px; }
+.pre__vsx { font: italic 800 13px var(--font-sport); color: rgb(var(--th5-rgb)); }
+.pre__rival { font: 700 13.5px/1.25 var(--font-ui); color: rgb(var(--tb77-rgb)); }
+.pre__tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.pre__res { font: 800 24px/1.1 var(--font-sport); color: var(--gold); letter-spacing: .04em; }
+.pre__hint { align-self: center; padding: 4px 10px; border-radius: 999px; font: 600 10.5px var(--font-tech); letter-spacing: .05em; color: rgb(var(--th5-rgb)); border: 1px dashed rgba(var(--th4-rgb) / .4); cursor: help; }
+.pre__chem { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: help; }
+.pre__chem b { font: 800 26px/1 var(--font-tech); color: #6ee7b7; }
+.pre__chem span { font: 600 9.5px var(--font-tech); letter-spacing: .1em; text-transform: uppercase; color: rgb(var(--th5-rgb)); }
 
 /* ── layout competicion estilo mockup: strip de liga, chips de zona y lateral de copas ── */
 .cls-layout {

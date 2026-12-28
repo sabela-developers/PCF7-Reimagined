@@ -438,7 +438,7 @@ PCF.packboot = (() => {
         id: rt.id, name: aliasClub(rt.name), short: rt.short,
         /* Entrenador real de la temporada (factory F-15): el pack lo trae
            como {q,n} y el premio de mánager lo firma con nombre propio. */
-        coach: (c && c.ch && c.ch.n) || '', stadium: rt.stadium || '',
+        coach: (c && c.ch && c.ch.n) || '', stadium: rt.stadium || (c && c.stadium) || '',
         strength: strVivaOf(rt.id, rt.strength), colors: rt.colors, pattern: rt.pattern
       };
     });

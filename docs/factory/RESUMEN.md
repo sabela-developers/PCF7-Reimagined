@@ -1,6 +1,41 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-28 — F-37 Pasada visual PCF5: estadio, premios, campeón, pretemporada e internacionales (sesión 47)
+
+**Hecho**: el recinto es una postal — banner `.stadium-hero__media` a
+todo ancho con la foto real del estadio (o el icono 3D si no hay asset)
+y placa con nombre + «localidades» sobre veladura; KPIs a dos columnas,
+obras con barra de progreso real + chip de merma, cuotas con el coste
+semanal protagonista y el catálogo de obras como grid de cartas con
+icono 3D por tipo, chips de plazo/merma y descripción exiliada al
+tooltip. La escena de campeón mete el trofeo en un aro luminoso, reparte
+titulares y palmarés a dos columnas y firma cada título de la vitrina
+con su minicopa. Premios: cartas con medalla + cara para jugador y
+mánager del año, y el XI ideal dibujado en mini-campo verde de chips
+con cara, demarcación y escudo; la tabla mensual gana moneda de mes y
+cara del premiado (pid real resuelto vía `premioPid` para jugadores
+propios). Pretemporada: cartas de partido VS con doble escudo, chips
+tipo/sede y marcador grande; el precio de la presentación hereda el
+lenguaje taquilla y las explicaciones largas viven en tooltips.
+Internacionales: bandera real en el chip INT y en «Con la selección»,
+más la franja `.intlbar` con caras+banderas en Plantilla durante el
+parón. Fix de datos: `packboot` rellena `team.stadium` desde el pack —
+el nombre del recinto y el venue de los partidos ya no salen vacíos.
+i18n: 6 claves nuevas ×7.
+
+**Verificado** (intento 1/3): smokes estadio/premios/campeon/
+internacional/pretemporada/mediaflag/margen/pantallas 0 fallos;
+`npm test` 171/171; `npm run build` OK.
+
+**Capturas**: `capturas/f37-{estadio,premios,campeon,intl,pre}-
+{1920,1440}.png` (antes: `f37-antes-*.png`).
+
+**Estado**: F-37 POR APROBAR (tu OK a las capturas). Siguiente: F-38
+(catálogo de construcción PCF5 completo — requiere ampliar la spec de
+estadio).
+
+
 ## 2026-12-28 — F-36 Pasada visual PCF5: bandeja, grada, vestuario y empleados (sesión 46)
 
 **Hecho**: la Bandeja del míster deja de ser un muro de texto — cada

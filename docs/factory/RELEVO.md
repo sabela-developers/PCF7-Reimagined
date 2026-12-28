@@ -1,8 +1,69 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 46 — F-36 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 47 — F-37 POR APROBAR).
 
 ## Estado
+
+**F-37 POR APROBAR** — pasada visual PCF5 de estadio, premios, campeón,
+pretemporada e internacionales (F-14→F-18, ESTILO §0.1). Intento 1/3,
+a la primera. Capturas para tu OK en
+`docs/factory/capturas/f37-{estadio,premios,campeon,intl,pre}-{1920,1440}.png`
+(antes: `f37-antes-*.png`).
+
+**Qué cambió**:
+
+- **Estadio** (`estadio()`, app.js ~6413): banner `.stadium-hero__media`
+  a todo ancho con la foto real (o el icono 3D `i3-stadium` si el club no
+  tiene asset) y placa `.stadium-hero__plate` con nombre + «localidades»
+  sobre veladura; 2 KPI `.cards--2` (clase nueva); obras con barra de
+  progreso `.obra__track` + chip `.obra__merma` (explicación en tooltip);
+  cuotas con coste semanal grande `.stcard__cost`; catálogo `.stgrid` de
+  `.stcard` centradas — icono 3D por `kind`, chips de plazo/merma,
+  precio + botones apilados, desc en `data-tip`.
+- **Campeón** (`campeon()`): trofeo dentro de `.champ__ring`, titulares
+  y palmarés a dos columnas `.champ__cols`, cada fila del palmarés con
+  el minitrofeo `.fin__copaic` de su competición (`L.COMPS[comp].trophy`).
+- **Premios**: `trofeo-cat--premios` con moneda de mes `.premm__m` y cara
+  `mktFaceHtml` del jugador; `premiosAno()` = cartas `.premio` con
+  medalla `i3-shield` + cara grande (jugador) / escudo (mánager) y el XI
+  ideal como mini-campo `.premios__pitch` (líneas DEL→POR) de chips
+  `.premios__chip` con cara + pos + escudo. Helper `premioPid(team,key)`
+  resuelve el pid real cuando el premiado es nuestro.
+- **Pretemporada** (`pretemporada()`): cartas VS con doble escudo 44px
+  (orden local/visitante según `f.home`), chips tipo/sede, marcador
+  `.pre__res` 24px; pacto con hint `.pre__hint` en tooltip; precio con
+  `.taq__head`/`.taq__price` (ids `out-presprice`/`out-pregate` y
+  `data-bind="presprice"` intactos); hero con medalla `.pre__chem` y la
+  explicación larga en `data-tip`.
+- **Internacionales**: `.tag--int` y `.status--warn` llevan la bandera
+  `PCFFlagIcons.html(natCanon(p.nat))`; franja `.intlbar` en Plantilla
+  con cara + bandera de cada convocado cuando hay parón.
+- **Fix de datos** (packboot.js:441): `stadium: rt.stadium || c.stadium`
+  — el nombre real del recinto del pack llegaba vacío al motor; ahora la
+  placa del estadio y el `venue` de los partidos lo muestran.
+- i18n: 6 claves nuevas ×7 (`localidades`, `por jornada`, `quedan {m}
+  por pagar`, `Parón FIFA`, `{n} con la selección`, `la gala cierra en
+  casa`). CSS nuevo en styles.css: `.stadium-hero__*` reescrito,
+  `.stico`/`.obra*`/`.stgrid`/`.stcard*`, `.champ__ring`/`.champ__cols`,
+  `.premio*`/`.premios__*`/`.premm__m`, `.pre__*` reescrito + `.pre__vs/
+  vsx/rival/tags/hint/chem`, `.intlbar*`, `.tag .flag`/`.status .flag`,
+  `.cards--2`.
+
+**Verificado**: smokes estadio/premios/campeon/internacional/
+pretemporada/mediaflag/margen/pantallas 0 fallos, `npm test` 171/171,
+`npm run build` OK, sin errores de consola.
+
+## Siguiente
+
+**F-38** (PENDIENTE): catálogo de construcción PCF5 completo — ampliación
+por gradas/fondos, cubierta, iluminación, parking, tienda/museo… La spec
+`docs/factory/specs/estadio.md` necesita ampliarse antes de implementar
+(la fila lo pide). Datos ya preparados: `stadiumCatalog()` sirve items
+con `kind` (aforo/cesped/parking/servicios), `weeks:[lo,hi]`, `merma`,
+`done`, `desc`, `params` — el visual de `.stcard` ya soporta el grid;
+F-38 añade los tipos de obra que faltan y su economía.
+
+## Estado anterior
 
 **F-36 POR APROBAR** — pasada visual PCF5 de empleados, vestuario,
 prensa y bandeja de decisiones (F2-2→F2-5, ESTILO §0.1). Intento 1/3,
@@ -39,10 +100,6 @@ a la primera. Capturas para tu OK en
 `npm test` 171/171; `npm run build` OK. Flakes ajenos observados y
 repetidos en verde: racha del brazalete en smoke-vestuario y
 «caja justa» en smoke-desk-feed (dependen del calendario sembrado).
-
-**Siguiente tarea**: F-37 (pasada visual PCF5 — estadio, premios,
-campeón, pretemporada e internacionales), PENDIENTE sin bloqueos.
-F-35 sigue POR APROBAR esperando tu OK a las capturas.
 
 ## Estado anterior
 
