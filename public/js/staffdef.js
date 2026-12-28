@@ -798,6 +798,27 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     sellOnMax: 20, sellOnStep: 5, sellOnRelief: 0.008, sellOnNeedBonus: 0.004,
     wageFloor: 0.85, wageCounterHi: 1.15,
     clauseLo: 1.4, clauseHi: 1.7,
+    /* F-28 (respuesta 7 «todos dentro», spec negociacion §7-§14):
+       agentes — la comisión de fichaje es un % del precio pactado por
+       el carácter del representante (feeLo..feeHi por grip), el agente
+       duro (grip ≥ agentHard) encarece la referencia salarial un
+       grip·agentWageBump y el director deportivo negocia la comisión a
+       la baja por banda (agentCut; sin él se paga entera); la llamada
+       del agente (agentCallPct semanal en ventana) revela una entrada
+       oculta con la apertura rebajada agentCallDisc y el sí del
+       jugador garantizado. Recompra — la variable del tramo 1 abarata
+       la demanda (buyBackRelief, más buyBackYoungBonus en jugadores de
+       ≤ buyBackYoungAge) y deja al vendedor el derecho de recuperarlo
+       a agreed·buyBackK durante buyBackYears (ejecución CPU
+       buyBackCpuPct semanal en ventana = clausulazo dirigido); en la
+       venta, la recompra a favor queda a amount·buyBackSaleK. */
+    agentFeeLo: 0.04, agentFeeHi: 0.10,
+    agentHard: 0.66, agentWageBump: 0.18,
+    agentCut: { vac: 0, low: 0.10, mid: 0.20, top: 0.35 },
+    agentCallPct: 6, agentCallDisc: 0.05,
+    buyBackK: 1.4, buyBackSaleK: 1.4,
+    buyBackRelief: 0.05, buyBackYoungBonus: 0.04, buyBackYoungAge: 24,
+    buyBackYears: 2, buyBackCpuPct: 4,
   };
 
   /* Banca del club (factory F-09, spec finanzas): créditos e

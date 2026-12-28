@@ -1,5 +1,44 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-28 agentes y cláusula de recompra (sesión 36)
+
+**Hecho**: la mesa de negociación gana sus dos protagonistas que
+faltaban. El **agente** es determinista por entrada de mercado (tabla
+de 20 nombres inventados + `grip` 0-1 del ruido sembrado): al abrir el
+tramo del jugador se siembra su comisión
+`agreed·(4% + grip·6%)`, que el director deportivo recorta por banda
+(vac/low/mid/top → 0/10/20/35%) y `signNegotiated` cobra como asiento
+propio — si no cabe en presupuesto o caja, bloquea la firma con log
+honesto. El agente duro (`grip≥.66`) infla la referencia de ficha
+×(1+grip·.18). Además **llama**: `agentCallWeek` (6%/semana en
+ventana) revela una entrada no rastreada de la bolsa con el badge
+«ofrecido por su agente», descuento del 5% y la garantía de que el
+jugador no dirá que no. La **recompra** va en las dos direcciones: en
+el tramo 1 el select «Recompra del vendedor» (solo con director)
+afloja la petición (relief .05, +.04 si ≤24) y registra en `S.buyBack`
+el derecho del club origen a `agreed·1.4` durante 2 temporadas — la
+CPU lo ejecuta al 4% por semana en ventana como un clausulazo
+dirigido; en la mesa vendedora el select pacta la tuya, y el bloque
+«Derechos de recompra» de Salidas muestra ambas direcciones con el
+botón de ejercicio — `buyBackExercise` recupera al jugador vivo de
+`leaguePlayers` con su media actual y la edad corregida. Chip del
+derecho vivo en la ficha. Migración cero `S.buyBack`/`S.agentCalls`,
+i18n ×7 idiomas, spec `negociacion.md` §7-§14.
+
+**Harness** (smoke-negociacion): determinismo del agente, fee exacta
+con corte de la banda del director real del fixture, ledger propio,
+duro Valerón (grip .783), llamada que revela y garantiza sí, recompra
+registrada + ejecución CPU, ejercicio propio, persistencia. Dos
+hallazgos de harness: la entrada `agentfee` se escribe en
+`signNegotiated` (capturar el log tras `negotiationContract`), y un
+director «sintético` rompe `trainWeek` — hay que clonar una ficha
+completa de empleado con `role` cambiado.
+
+**Verificado**: `smoke-negociacion`/`ventas`/`mercado` (51 PASS)/
+`pantallas` VERDES, 0 errores JS; `npm test` 171/171; build OK.
+Capturas `capturas/f28-{negociar,agente,venta,derechos}-{1920,1440}.png`.
+Estado: **POR APROBAR** — a tu OK, la cola sigue con F-26, F-29, F-30.
+
 ## 2026-12-28 — F-27b mercado como pantalla (sesión 35)
 
 **Hecho**: segunda mitad de F-27 — `fichar` y `salidas` abren como

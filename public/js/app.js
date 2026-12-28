@@ -3918,12 +3918,15 @@
             const negLocked = neg && !negOpen && (neg.closedUntil || 0) > (s.results || []).length;
             const negTxt = done ? 'Fichado' : refused ? 'No quiere venir' : negLocked ? 'En espera' : negOpen ? 'Negociando…' : 'Negociar';
             const can = !done && !refused && !negLocked && price <= s.budget;
+            /* F-28 §10: la llamada del agente dejó la entrada en la
+               agenda — el sello honesto de que él la ofreció. */
+            const agentCall = L.agentCalls && L.agentCalls()[tr.id];
             return `<div class="item${tr.scout ? ' item--scouted' : ''}" data-tr="${tr.id}"${tr.scout ? ` data-scout="${tr.scout}"` : ''}><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
               <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: sr.exact ? String(sr.med) : `${sr.lo}-${sr.hi}` })}</span></div>
               <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${potTxt}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${(() => { const rep = L.reportOf ? L.reportOf(tr.id) : null;
                 if (rep && rep.kind === 'exp') return ` · <b class="item__scouttag">${esc(t('informe de expedición'))}</b>`;
                 if (sr.stage === 'informe') return ` · <b class="item__scouttag">${esc(t('informe completo'))}</b>`;
-                return tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''; })()}${refused ? ` · <b class="item__refused">${esc(t('no quiere venir'))}</b>` : ''}${negLocked ? ` · <b class="item__refused">${esc(t('negociación rota'))}</b>` : ''}</div></div>
+                return tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''; })()}${agentCall ? ` · <b class="item__scouttag">${esc(t('ofrecido por su agente'))}</b>` : ''}${refused ? ` · <b class="item__refused">${esc(t('no quiere venir'))}</b>` : ''}${negLocked ? ` · <b class="item__refused">${esc(t('negociación rota'))}</b>` : ''}</div></div>
               <span class="item__price">${mMoney(price)}</span>
               ${sr.exact ? '' : `<button class="btn btn--ghost btn--small" data-action="tr-scout" data-arg="${tr.id}" title="${esc(t(enFoco ? 'Ojeo encargado: la red lo sigue de cerca' : 'Encargar informe de ojeadores'))}">${esc(t(enFoco ? 'Ojeando' : 'Ojear'))}</button>`}
               <button class="btn${can ? ' btn--go' : ''}" data-open="negociar" data-arg="${tr.id}" ${can || negOpen ? '' : 'disabled'}>${t(negTxt)}</button></div>`;
@@ -3962,6 +3965,7 @@
         ${winOpen ? `<p class="note">${t('Los clubes de la liga pujan por los transferibles — y a veces preguntan por quien no está a la venta, pagando de más.')}</p>`
           : `<p class="note">${t('El mercado está cerrado: ya no llegan ofertas — solo un clausulazo puede llevarte a alguien sin preguntar.')}</p>`}
         ${SECTIONS.saleOffersHtml('sale')}
+        ${SECTIONS.buyBackListHtml()}
         ${listed.length ? `<div class="field"><span class="field__label">${t('Jugadores a la venta')}</span>
           <div class="list">${listed.map(pid => {
             const p = L.player(pid);
@@ -4012,6 +4016,21 @@
       }).join('');
       return `<div class="field"><span class="field__label">${t('Ofertas recibidas por tus jugadores')}</span>
         <div class="list">${rows}</div></div>`;
+    },
+
+    /* Derechos de recompra vivos (F-28 §13/§14): las cláusulas pactadas
+       en las dos direcciones — la nuestra ejecutable en ventana con
+       caja, la del club vendedor como aviso honesto. */
+    buyBackListHtml() {
+      const list = L.buyBackList ? L.buyBackList() : [];
+      if (!list.length) return '';
+      return `<div class="field"><span class="field__label">${t('Derechos de recompra')}</span>
+        <div class="list">${list.map(b => `<div class="item" data-buyback="${b.pid}">
+          <div class="item__main"><div class="item__title">${esc(b.name)}</div>
+            <div class="item__sub">${b.ours
+              ? esc(t('lo puedes recuperar del {club} por {n} · hasta {y}', { club: b.club, n: mMoney(b.price), y: b.until }))
+              : esc(t('el {club} puede recomprarlo por {n} · hasta {y}', { club: b.club, n: mMoney(b.price), y: b.until }))}</div></div>
+          ${b.ours ? `<button class="btn" data-action="buyback-exec" data-arg="${b.pid}"${b.can ? '' : ' disabled'}>${t('Ejecutar recompra')}</button>` : ''}</div>`).join('')}</div></div>`;
     },
 
     /* Negociación de fichaje (factory F-07, spec negociacion): el modal
@@ -4082,8 +4101,14 @@
             <label class="neg__fld"><span>${t('% futura venta')}</span>
               <select class="neg__in" data-negsellon ${dirOk ? '' : 'disabled'}>${sellOnOpts.map(p =>
                 `<option value="${p}"${p === (n.sellOn || 0) ? ' selected' : ''}>${p}%</option>`).join('')}</select></label>
+            <label class="neg__fld"><span>${t('Recompra del vendedor')}</span>
+              <select class="neg__in" data-negbuyback ${dirOk ? '' : 'disabled'}>
+                <option value="0">${t('Sin cláusula de recompra')}</option>
+                <option value="1"${n.buyBack ? ' selected' : ''}>${t('Sí · {p}% del precio pactado', { p: Math.round((cfg.buyBackK || 1.4) * 100) })}</option>
+              </select></label>
           </div>
-          ${dirOk ? '' : `<p class="note">${t('El % de futura venta solo entra en la mesa con un director deportivo.')}</p>`}
+          ${dirOk ? '' : `<p class="note">${t('El % de futura venta y la recompra solo entran en la mesa con un director deportivo.')}</p>`}
+          ${n.buyBack ? `<p class="note">${t('Con la recompra ofrecida el {club} baja su petición de hoy — se reserva el derecho de recuperarlo más caro.', { club: n.club })}</p>` : ''}
           <div class="neg__actions">
             <button class="btn btn--go" data-action="neg-bid" data-arg="${n.id}">${t('Ofertar')}</button>
             ${clausula != null ? `<button class="btn" data-action="neg-clause" data-arg="${n.id}" ${clausula > s.budget || clausula > s.money ? 'disabled' : ''}>${t('Pagar cláusula')} · ${mMoney(clausula)}</button>` : ''}
@@ -4097,9 +4122,15 @@
       let playerHtml = '';
       if (n.phase === 'player') {
         const ref = L.marketWage(tr.med, tr.age);
+        /* F-28 §7-§9: la mesa la lleva el agente — comisión sembrada
+           sobre el precio pactado, rebajada por el director, y si es de
+           trato duro encarece la ficha de referencia. */
+        const fee = L.agentFeeEff ? L.agentFeeEff(n) : (n.agentFee || 0);
+        const hard = n.agent && typeof n.agent.grip === 'number' && n.agent.grip >= (cfg.agentHard ?? 0.66);
         playerHtml = `<div class="neg__pane neg__pane--player">
           <div class="neg__pane-title">${t('Tramo 2 · el jugador')}</div>
-          <p class="neg__ask">${t('Traspaso acordado: {n}', { n: mMoney(n.agreed) })}${n.viaClause ? ` · ${t('por cláusula')}` : ''}${(n.terms || 1) > 1 ? ` · ${t('en {n} plazos', { n: n.terms })}` : ''}${n.sellOn ? ` · ${t('+{p}% de una reventa', { p: n.sellOn })}` : ''}</p>
+          <p class="neg__ask">${t('Traspaso acordado: {n}', { n: mMoney(n.agreed) })}${n.viaClause ? ` · ${t('por cláusula')}` : ''}${(n.terms || 1) > 1 ? ` · ${t('en {n} plazos', { n: n.terms })}` : ''}${n.sellOn ? ` · ${t('+{p}% de una reventa', { p: n.sellOn })}` : ''}${n.buyBack ? ` · ${t('con recompra del {club}', { club: n.club })}` : ''}</p>
+          ${n.agent ? `<p class="note">${t('Su agente, {agent}, pide una comisión de {n} por la operación.', { agent: n.agent.name, n: mMoney(n.agentFee || 0) })}${fee > 0 && fee < (n.agentFee || 0) ? ` ${t('Tu director la negocia: queda en {m}.', { m: mMoney(fee) })}` : (n.agentFee || 0) > 0 ? ` ${t('Sin rebaja: se paga entera.')}` : ''}${hard ? ` ${t('De trato duro: exige más ficha de la referencia.')}` : ''}</p>` : ''}
           <p class="note">${t('Su ficha de referencia es de {n} a la semana.', { n: mMoney(ref) })}${n.wageAsk ? ` ${t('Su representante pide {n}.', { n: mMoney(n.wageAsk) })}` : ''} ${t('Garantizarle un rol rebaja su exigencia de ficha.')}</p>
           <div class="neg__form">
             <label class="neg__fld"><span>${t('Ficha semanal')} (${unitM()})</span>
@@ -4127,14 +4158,19 @@
       /* Historial de rondas narradas — la conversación tal como pasó. */
       const LOG_TXT = {
         open: p => t('El {club} se sienta a negociar por {name}.', p),
-        bid: p => t('Ofreces {n} millones.', p),
+        bid: p => p.bb ? t('Ofreces {n} millones con recompra para el vendedor.', p) : t('Ofreces {n} millones.', p),
         sent: () => t('El club recibe la oferta: sin director deportivo, la respuesta llega la próxima jornada.'),
         counter: p => t('Ronda {r}/{m} — el club baja su petición a {n} millones.', p),
         accept: p => t('El {club} acepta {n} millones: queda el contrato del jugador.', p),
         clause: p => t('Ejecutas la cláusula de rescisión: {n} millones sin regateo.', p),
         withdrawn: () => t('El club se retira de la negociación.'),
         broken: () => t('Las negociaciones se rompen: no hubo acuerdo en el precio.'),
-        wagecounter: p => t('Ronda {r}/{m} — el representante pide {n} millones a la semana.', p),
+        wagecounter: p => p.agent
+          ? t('Ronda {r}/{m} — {agent} pide {n} millones a la semana.', p)
+          : t('Ronda {r}/{m} — el representante pide {n} millones a la semana.', p),
+        agent: p => t('Su agente {agent} se sienta a la mesa: pide {n} de comisión.', p),
+        agentfee: p => t('{agent} cobra {n} millones de comisión.', p),
+        buyback: p => t('El {club} se reserva una recompra por {n} hasta {y}.', p),
         signed: p => t('Firma cerrada: {n} millones y una ficha de {w} durante {y} años.', p),
         expired: () => t('El plazo expiró: el club retira la operación de la mesa.'),
         walk: () => t('Abandonas la negociación.'),
@@ -4188,7 +4224,13 @@
           <div class="neg__form">
             <label class="neg__fld"><span>${t('Tu contraoferta')} (${unitM()})</span>
               <input class="neg__in" type="number" min="${useEuros() ? '0.1' : '5'}" step="${useEuros() ? '0.1' : '5'}" data-counter="${o.id}" value="${moneyOut(Math.max(o.amount + 5, Math.round(o.amount * 1.1 / 5) * 5))}"></label>
+            <label class="neg__fld"><span>${t('Recompra a tu favor')}</span>
+              <select class="neg__in" data-salebuyback="${o.id}">
+                <option value="0">${t('Sin cláusula de recompra')}</option>
+                <option value="1"${o.buyBack ? ' selected' : ''}>${t('Sí · {p}% del precio final', { p: Math.round(((window.STAFFDEF && STAFFDEF.NEGOT && STAFFDEF.NEGOT.buyBackSaleK) || 1.4) * 100) })}</option>
+              </select></label>
           </div>
+          <p class="note">${t('Con recompra pactada podrás recuperarlo al precio fijado durante dos temporadas.')}</p>
           <div class="neg__actions">
             <button class="btn" data-action="sale-counter" data-arg="${o.id}">${t('Contraofertar')}</button>
             <button class="btn btn--go" data-action="sale-accept" data-arg="${o.id}">${t('Vender')}</button>
@@ -4213,6 +4255,7 @@
         improve: p => t('El {club} sube a {n} millones: dice que es su última palabra.', p),
         sold: p => t('{club} paga {n} millones: traspaso cerrado.', p),
         sellon: p => t('El {origen} cobra {n} millones por el {p}% de reventa pactado.', p),
+        buyback: p => t('Tu recompra queda a {n} hasta {y}.', p),
         withdrawn: p => t('El {club} se retira de la negociación.', p),
         refused: p => t('{name} no quiere marcharse.', p),
         rejected: () => t('Rechazas la oferta.'),
@@ -4799,6 +4842,15 @@
           </div></div>`
         : `<div class="renew"><button class="btn" data-action="transfer-list" data-arg="${p.id}">${t('Poner transferible')}</button>
             <span class="note"> ${t('Precio orientativo: {n}', { n: mMoney(L.transferSuggest ? L.transferSuggest(p.id) : 0) })}</span></div>`;
+      /* F-28 §14: el derecho de recompra vivo del club vendedor sobre
+         este jugador — el aviso honesto de que puede llevárselo. */
+      const bbFicha = L.buyBackOf ? L.buyBackOf(p.id) : null;
+      const buyBackHtml = bbFicha && !bbFicha.ours
+        ? `<div class="renew"><div class="renew__box" style="display:flex;align-items:center;gap:10px">
+            <span class="tag tag--sale">${t('Recompra')}</span>
+            <span class="renew__terms">${esc(t('el {club} puede recomprarlo por {n} · hasta {y}', { club: bbFicha.club, n: mMoney(bbFicha.price), y: bbFicha.until }))}</span>
+          </div></div>`
+        : '';
       /* Los galardones de la temporada en la ficha (F-15, regla 4):
          la línea de premios solo existe cuando el jugador ganó algo. */
       const premiosJug = L.awardPlayerHonours ? L.awardPlayerHonours(p) : [];
@@ -4829,6 +4881,7 @@
           ${renewalHtml}
           ${vestuarioHtml}
           ${saleHtml}
+          ${buyBackHtml}
           <div class="ficha__bio">${bio.map(sent => `<p>${sent}</p>`).join('')}</div>
           <div class="ficha__meters">
             <div class="ficha__meter"><span class="ficha__k">${t('Moral')}</span>${meter(p.moral)}</div>
@@ -7686,7 +7739,11 @@
        y narra la noticia; el toast cuenta lo que pasó de verdad —
        incluida la negativa del futbolista. */
     'sale-accept'(id) {
-      const r = L.transferAccept ? L.transferAccept(id) : false;
+      /* F-28 §13: la recompra a tu favor pactada en la mesa viaja en
+         la aceptación directa — el motor la registra sobre el importe
+         final del traspaso. */
+      const bbSel = document.querySelector(`select[data-salebuyback="${CSS.escape(String(id))}"]`);
+      const r = L.transferAccept ? L.transferAccept(id, { buyBack: bbSel ? bbSel.value === '1' : false }) : false;
       if (r === true) { Sound.save(); toast(t('¡Traspaso cerrado!')); }
       else if (r === 'refused') { Sound.click(); toast(t('El jugador no quiere marcharse a ese club.'), false); }
       else { Sound.click(); toast(t('La oferta ya no está disponible.'), false); }
@@ -7696,6 +7753,14 @@
       if (L.transferReject && L.transferReject(id)) Sound.click();
       refresh(); renderAll();
     },
+    /* Ejecutar la recompra a favor (F-28 §13): el motor comprueba
+       ventana, presupuesto y caja; el jugador vuelve del comprador. */
+    'buyback-exec'(pid) {
+      const r = L.buyBackExercise ? L.buyBackExercise(pid) : false;
+      if (r === true) { Sound.save(); toast(t('Recompra ejecutada: el jugador vuelve a casa.')); }
+      else { Sound.click(); toast(t('La recompra no se puede ejecutar ahora.'), false); }
+      refresh(); renderAll();
+    },
     /* La contraoferta del míster (F-06): pedir más por la misma oferta.
        El club acepta (venta a tu cifra), mejora una vez, o se retira si
        pasas de su techo — y el jugador habla antes de firmar. El toast
@@ -7703,7 +7768,8 @@
     'sale-counter'(id) {
       const inp = document.querySelector(`input[data-counter="${CSS.escape(String(id))}"]`);
       const n = inp ? moneyIn(Number(inp.value)) : NaN;
-      const r = (isFinite(n) && n > 0 && L.transferCounter) ? L.transferCounter(id, n) : false;
+      const bbSel = document.querySelector(`select[data-salebuyback="${CSS.escape(String(id))}"]`);
+      const r = (isFinite(n) && n > 0 && L.transferCounter) ? L.transferCounter(id, n, { buyBack: bbSel ? bbSel.value === '1' : false }) : false;
       const oferta = (L.transferOffers ? L.transferOffers() : []).find(x => x.id === id);
       if (r === true) { Sound.save(); toast(t('¡Traspaso cerrado por {n}!', { n: mMoney(n) })); }
       else if (r === 'refused') { Sound.click(); toast(t('El jugador no quiere marcharse a ese club.'), false); }
@@ -7723,7 +7789,10 @@
       const bid = inp ? moneyIn(Number(inp.value)) : NaN;
       const terms = Number((document.querySelector('[data-negterms]') || {}).value) || 1;
       const sellOn = Number((document.querySelector('[data-negsellon]') || {}).value) || 0;
-      const r = (isFinite(bid) && bid > 0 && L.negotiationOffer) ? L.negotiationOffer(id, bid, { terms, sellOn }) : false;
+      /* F-28 §11: la recompra ofrecida al vendedor rebaja su petición —
+         misma vía de privilegio del director que el % de futura venta. */
+      const buyBack = (document.querySelector('[data-negbuyback]') || {}).value === '1';
+      const r = (isFinite(bid) && bid > 0 && L.negotiationOffer) ? L.negotiationOffer(id, bid, { terms, sellOn, buyBack }) : false;
       const n = n0 || (L.negotiations ? L.negotiations() : []).find(x => x.id === id);
       if (r === true) { Sound.save(); toast(t('El {club} acepta {n}: queda el contrato de {name}.', { club: n ? n.club : '', n: mMoney(bid), name: n ? n.name : '' })); }
       else if (r === 'counter') {

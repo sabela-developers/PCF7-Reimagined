@@ -1,8 +1,79 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 35, F-27b POR APROBAR).
+Actualizado: 2026-12-28 (sesión 36, F-28 POR APROBAR).
 
 ## Estado
+
+**F-28 POR APROBAR** — agentes y cláusula de recompra en la negociación
+(respuesta 7 «todos dentro»; spec `negociacion` ampliada §7-§14, dep.
+F-07 — el % de futura venta ya estaba en F-07/F-08).
+
+- **`league.js`**: `agentOf(tid)` determinista por entrada (tabla de 20
+  nombres inventados + `grip` 0-1 de `scoutNoiseOf('agent:'+key)`);
+  `agentFeeEff` aplica el corte del director por banda
+  (`agentCut{vac:0,low:.10,mid:.20,top:.35}`). Al abrir el tramo del
+  jugador se siembra `n.agent/agentFee/young/buyBack` (sana también
+  negociaciones legadas). `signNegotiated` cobra la comisión (bloquea
+  si `total+fee` o `cuota+fee` no caben; asiento propio
+  `Comisión del agente de {name}` + log `agentfee`) y registra la
+  recompra del vendedor en `S.buyBack` (`ours:false, club, clubId,
+  price: agreed·buyBackK (min 5, /5), until: y0+2`) — omitida para
+  `scout==='inferior'`. Agente duro: `grip≥agentHard` (.66) infla la
+  referencia de ficha `×(1+grip·agentWageBump)`. `agentCallWeek`
+  (`agentCallPct` 6%/semana en ventana) revela una entrada oculta
+  (badge «ofrecido por su agente`, descuento `agentCallDisc` en
+  `negotiationOpen`, **sin tirada de negativa** del jugador).
+  `buyBackWeek` limpia derechos caducados y ejecuta los del vendedor
+  (`buyBackCpuPct` 4%/semana en ventana, venta forzosa con urgencia
+  'urgent' y narrativa de clausulazo dirigido); `buyBackExercise(pid)`
+  es el camino del usuario (ventana, presupuesto/caja, recupera el
+  jugador vivo de `leaguePlayers` con med y edad corregidas, contrato
+  recalculado); `buyBackList`/`buyBackOf` alimentan UI con `can`.
+  `negRelief` suma `buyBackRelief` (.05) + `buyBackYoungBonus` (.04) si
+  `n.young` (≤24). Migración cero `S.buyBack={}`/`S.agentCalls={}`.
+- **`staffdef.js` NEGOT**: `agentFeeLo .04 / agentFeeHi .10 /
+  agentHard .66 / agentWageBump .18 / agentCut{vac,low,mid,top} /
+  agentCallPct 6 / agentCallDisc .05 / buyBackK 1.4 / buyBackSaleK 1.4 /
+  buyBackRelief .05 / buyBackYoungBonus .04 / buyBackYoungAge 24 /
+  buyBackYears 2 / buyBackCpuPct 4`.
+- **`app.js`**: badge «ofrecido por su agente» en la fila del mercado;
+  select de recompra en el tramo 1 (`data-negbuyback`, solo si hay
+  director y `n.buyBackOk` — las entradas 'inferior' lo bloquean);
+  bloque del agente en el tramo 2 (nombre, comisión neta con la nota
+  del corte del director, «de trato duro»); select de recompra a favor
+  en la mesa vendedora; bloque «Derechos de recompra» en Salidas con
+  las dos direcciones y botón `buyback-exec` deshabilitado cuando
+  `!can`; chip del derecho vivo del vendedor en la ficha del jugador;
+  LOG_TXT `agent`/`agentfee`/`buyback` y `wagecounter` consciente del
+  agente; handlers `sale-accept`/`sale-counter`/`neg-bid` pasan
+  `opts.buyBack`.
+- **`i18n.js`**: ~28 claves nuevas ×7 idiomas (bloque F-28).
+- **Harness** `smoke-negociacion.mjs`: determinismo del agente, fee
+  exacta con corte de la banda del director REAL del fixture (no
+  hardcodeado), ledger propio, duro Valerón (grip .783 → ficha de
+  referencia inflada), llamada que revela entrada oculta y garantiza
+  el sí (Carboni), recompra del vendedor registrada y ejecución CPU,
+  ejercicio propio por la vía UI del estado (Bergkamp recuperado),
+  persistencia byte-equal. OJO: un parche de director «sintético»
+  rompe `trainWeek` (`emp.attrs` ausente) — restaurar el director
+  clonando la ficha completa de otro empleado con `role` cambiado.
+- **captura-factory.mjs**: preps nuevos `agente` (tramo 2 abierto tras
+  oferta aceptada con recompra pactada) y `derechos` (venta con
+  recompra a favor + derecho del vendedor inyectado → Salidas muestra
+  las dos direcciones).
+
+Verificado (intento 1/3): `smoke-negociacion`/`ventas`/`mercado`
+(51 PASS)/`pantallas` VERDES, 0 errores JS; `npm test` 171/171;
+`npm run build` OK. Capturas:
+`capturas/f28-{negociar,agente,venta,derechos}-{1920,1440}.png`.
+
+**Siguiente tarea**: a tu aprobación → F-26 (Promanager, falta spec),
+F-29 (usos completos del mapa) o F-30 (oro unificado) — el orden del
+BACKLOG las deja F-26 antes; F-29 y F-30 son más rápidas de aterrizar.
+
+Intentos: 1/3.
+
+## Estado anterior
 
 **F-27b POR APROBAR** — mercado como pantalla (spec
 `specs/estilo-pantallas.md`, tabla de destinos): `fichar` y `salidas`

@@ -59,3 +59,63 @@ precio si hay plazos → ledger programado; % futura venta →
   contrato rechazado por salario bajo; % futura venta cobrado al revender
   (con la feature de ventas); plazos golpean el ledger en sus semanas.
 - Efecto de nivel verificable (descuento medible top vs base).
+
+---
+
+## Ampliación F-28 — agentes y recompra (respuesta 7: «todos dentro»)
+
+### Reglas nuevas
+
+7. **El representante**: todo jugador del mercado lleva agente con nombre
+   y carácter (`grip` 0..1) derivados de forma determinista de su id —
+   el mismo agente en todas las sesiones, sin estado nuevo.
+8. **Comisión de fichaje**: al entrar la mesa en el tramo del jugador el
+   agente siembra su demanda `agreed·(feeLo + grip·(feeHi−feeLo))`. Se
+   paga en la firma: asiento propio en el ledger y descuento del
+   presupuesto. El **director deportivo** la negocia a la baja por banda
+   (`agentCut`); sin director se paga la demanda entera.
+9. **Agente duro** (`grip ≥ agentHard`): la referencia salarial del
+   tramo 2 sube `ref·(1 + grip·agentWageBump)`. Los textos de la mesa
+   nombran al agente.
+10. **Llamada del agente**: en ventana, un representante puede ofrecer a
+    su jugador aunque la red de ojeadores no lo haya rastreado — la
+    entrada se revela en la agenda (`S.agentCalls`), la apertura del
+    club sale algo rebajada (el agente quiere moverlo) y el jugador
+    siempre quiere venir (es él quien se ofrece — no hay tirada de
+    rechazo en el tramo 2).
+11. **Recompra del vendedor** (variable del tramo 1, con director como el
+    % de reventa): ofrecer cláusula de recompra `buyBack` abarata la
+    demanda `buyBackRelief` (más si el jugador es joven). Al firmar se
+    registra `S.buyBack[pid] = {price: agreed·buyBackK, club, clubId,
+    until: y0+buyBackYears, ours:false}`.
+12. **Ejecución del vendedor**: en ventana, el club origen puede
+    recomprar (`buyBackCpuPct` semanal, jugador aún en plantilla, sin
+    vencer) — venta forzosa al precio pactado, sin veto: el clausulazo
+    dirigido, con la misma narración que el de F-06.
+13. **Recompra a favor**: en la mesa vendedora se puede incluir recompra
+    propia al vender (`o.buyBack` → `S.buyBack[pid] = {ours:true, price:
+    amount·buyBackSaleK, snap}`). Se ejecuta desde Salidas en ventana y
+    con caja: el jugador vuelve a la plantilla al precio pactado con la
+    edad avanzada y la media de su índice vivo — la cláusula ya la
+    firmó, no hay veto ni tirada.
+14. Las recompras vencen (`until` por año de temporada) y se limpian
+    solas en el pulso semanal. Migración cero: el save sin la clave es
+    una temporada sin recompras firmadas.
+
+### Tabla rol, nivel, efecto (añadido)
+
+| Rol | Nivel | Efecto |
+|---|---|---|
+| Director deportivo | bajo→alto | Negocia la comisión del agente (agentCut: −0%→−35%); desbloquea la variable recompra en el tramo 1. |
+| Secretario técnico | bajo→alto | Nada nuevo (sigue leyendo el techo del club). |
+| (vacante director) | — | Comisión entera; sin % futura venta ni recompra en la mesa. |
+
+### Criterios (añadido)
+
+- `smoke-negociacion.mjs` secciones F-28: agente determinista, comisión
+  sembrada y cobrada (ledger propio), corte del director medible, agente
+  duro encareciendo la ficha; llamada del agente revelando la entrada y
+  garantizando el sí; recompra del vendedor registrada y ejecutada por
+  el CPU en ventana (venta forzosa al precio pactado); recompra a favor
+  registrada en venta y ejercida (regreso del jugador, edad avanzada);
+  vencimiento; persistencia.

@@ -394,6 +394,11 @@ PCF.league = (() => {
       negotiations: [],
       duePayments: [],
       futureSellOn: {},
+      /* F-28: derechos de recompra vivos en las dos direcciones
+         ({pid→{ours, club, clubId, price, until, snap}}) y las llamadas
+         de agentes que revelaron entradas ocultas ({tid→week}). */
+      buyBack: {},
+      agentCalls: {},
       /* Incertidumbre del mercado (factory F2-1a): puntos de
          investigación por entrada de la agenda y por club rival
          ('club:'+id) — lo aprendido no es derivable, es estado de
@@ -1235,7 +1240,9 @@ PCF.league = (() => {
         candidates.slice().sort(cmp).slice(0, Math.round(candidates.length * str)).forEach(t => revealed.add(t.id));
       }
     }
-    return list.filter(t => !t.scout || revealed.has(t.id) || expFoundSet().has(t.id));
+    /* La llamada del agente (F-28 §10) también revela: el representante
+       ofrece a su jugador aunque la red no lo haya rastreado. */
+    return list.filter(t => !t.scout || revealed.has(t.id) || expFoundSet().has(t.id) || agentCalls()[t.id]);
   }
 
   /* Incertidumbre del mercado (factory F2-1a, spec
@@ -3493,6 +3500,10 @@ PCF.league = (() => {
       }
     });
     clauseWeek(cfg);
+    /* Las recompras vivas (F-28 §12/§14): el club vendedor puede
+       ejecutar la suya en ventana (el clausulazo dirigido) y las
+       cláusulas vencen con el calendario — el pulso corre siempre. */
+    buyBackWeek();
     /* Los plazos firmados y las respuestas pendientes de la negociación
        (F-07) corren siempre — la caja comprometida no entiende de
        ventana abierta o cerrada. */
@@ -3503,6 +3514,9 @@ PCF.league = (() => {
     knowWeek();
     expeditionWeek();
     if (!transferWindowOpen()) return;
+    /* La llamada del agente (F-28 §10): un representante ofrece a su
+       jugador aunque la red no lo haya rastreado. */
+    agentCallWeek();
     const open = () => T.offers.filter(o => o.status === 'open');
     if (open().length >= cfg.maxOpen) return;
     const vol = (cfg.volume || {})[feedLevel('secretario')] || 1;
@@ -3651,19 +3665,37 @@ PCF.league = (() => {
       }
       delete sellOns()[o.pid];
     }
+    /* La recompra a favor (F-28 §13): la mesa vendedora dejó el derecho
+       pactado — queda vivo en S.buyBack hasta su vencimiento con la
+       foto del jugador vendido para poder recuperarlo. */
+    if (o.buyBack) {
+      const cfgBb = NEGCFG();
+      const y0b = parseInt(D.season, 10) || 2000;
+      const bbPrice = Math.max(5, Math.round(amount * (cfgBb.buyBackSaleK || 1.4) / 5) * 5);
+      buyBacks()[o.pid] = {
+        ours: true, club: o.clubName, clubId: o.clubId, price: bbPrice,
+        until: y0b + (cfgBb.buyBackYears || 2),
+        snap: { name: o.name, short: o.short || o.name, pos: o.pos, med: o.med, age: o.age, nat: o.nat || null, y0: y0b }
+      };
+      if (Array.isArray(o.log)) o.log.push({ k: 'buyback', params: { n: moneyMillions(bbPrice), y: y0b + (cfgBb.buyBackYears || 2) } });
+    }
   }
   /* Aceptar la oferta: primero habla el jugador (gramática del rechazo
      en espejo — destino muy inferior a la reputación del club le hace
      decir que no, una respuesta por jugador+comprador+temporada) y solo
      si acepta se ejecuta la venta. Devuelve true|'refused'|false como
      sign()/loanToggle para que la UI narre lo que pasó. */
-  function transferAccept(offerId) {
+  function transferAccept(offerId, opts) {
     const T = transfers();
     const o = T.offers.find(x => x.id === offerId);
     if (!o || o.status !== 'open') return false;
     const p = player(o.pid);
     if (!p) { o.status = 'expired'; return false; }
     if (o.expires <= (S.results || []).length) { o.status = 'expired'; return false; }
+    /* Recompra a favor (F-28 §13): la mesa puede cerrar la venta con
+       cláusula — el derecho queda pactado en la oferta y lo registra
+       saleComplete al consumarla. */
+    if (opts && opts.buyBack) o.buyBack = true;
     if (!saleConsent(o, p)) return 'refused';
     saleComplete(o, p, o.amount);
     return true;
@@ -3684,7 +3716,7 @@ PCF.league = (() => {
      +8% top): el justo y el techo efectivos suben — la contra aceptada
      sale más cara. Devuelve true|'refused'|'improved'|'withdrawn'|
      false para que la UI narre lo que pasó. */
-  function transferCounter(offerId, amount) {
+  function transferCounter(offerId, amount, opts) {
     const T = transfers(), cfg = SALESCFG();
     const o = T.offers.find(x => x.id === offerId);
     if (!o || o.status !== 'open') return false;
@@ -3694,6 +3726,9 @@ PCF.league = (() => {
     if (o.expires <= week) { o.status = 'expired'; return false; }
     amount = Math.round(Number(amount));
     if (!(amount > o.amount)) return false;   // una contra no baja la puja
+    /* Recompra a favor (F-28 §13): la contra puede llevar la cláusula —
+       queda pactada en la oferta y viaja si el comprador mejora. */
+    if (opts && opts.buyBack) o.buyBack = true;
     if (Array.isArray(o.log)) o.log.push({ k: 'counter_bid', params: { n: moneyMillions(amount) } });
     const boost = (cfg.counterBoost || {})[feedLevel('secretario')] || 0;
     /* Las ofertas nacen con su voluntad sembrada (F-08); ofertas legadas
@@ -3802,6 +3837,59 @@ PCF.league = (() => {
     if (!S.futureSellOn || typeof S.futureSellOn !== 'object') S.futureSellOn = {};
     return S.futureSellOn;
   };
+  const buyBacks = () => {
+    if (!S.buyBack || typeof S.buyBack !== 'object') S.buyBack = {};
+    return S.buyBack;
+  };
+  const agentCalls = () => {
+    if (!S.agentCalls || typeof S.agentCalls !== 'object') S.agentCalls = {};
+    return S.agentCalls;
+  };
+  /* El representante del jugador (F-28 §7, spec negociacion): nombre y
+     carácter derivados del id — el mismo agente en todas las sesiones,
+     sin estado nuevo. Nombres de oficio inventados (los packs no traen
+     el dato real del agente y atribuir uno famoso a cada jugador sería
+     inventar su biografía). */
+  const AGENT_NAMES = [
+    'Víctor Landeta', 'Marcos Irazábal', 'Santi Roales', 'Damián Freitas',
+    'Joan Carles Vives', 'Nico Ferrante', 'Pau Sendra', 'Iván Kostov',
+    'Rui Tavares', 'Lorenzo Bellini', 'Matías Arriola', 'Teo Brandán',
+    'Eladio Prats', 'Cosme Baelo', 'Anxo Fidalgo', 'Yerai Cuadra',
+    'Borja Santacruz', 'Nil Montoliu', 'Adrián Solsona', 'Gaspar Rei'
+  ];
+  function agentOf(id) {
+    const key = String(id || '');
+    let h = 0;
+    for (let i = 0; i < key.length; i++) h = (h * 131 + key.charCodeAt(i)) & 0x7fffffff;
+    return {
+      name: AGENT_NAMES[h % AGENT_NAMES.length],
+      grip: Math.round((scoutNoiseOf('agent:' + key) + 1) * 500) / 1000
+    };
+  }
+  /* La comisión del representante tras la mesa del director deportivo
+     (F-28 §8): sin él se paga la demanda entera. */
+  function agentFeeEff(n) {
+    const cfg = NEGCFG();
+    const cut = (cfg.agentCut || {})[feedLevel('director')] || 0;
+    return Math.round((n.agentFee || 0) * (1 - cut) * 10) / 10;
+  }
+  /* El agente y su comisión se siembran cuando la mesa entra en el
+     tramo del jugador — la demanda nace del precio pactado (o de la
+     cláusula). Saves legados en medio de la operación reciben la
+     siembra aquí y no en el log. */
+  function negSeedAgent(n) {
+    if (!n.agent) n.agent = agentOf(n.tid);
+    if (n.agentFee == null && (n.agreed || 0) > 0) {
+      const cfg = NEGCFG();
+      const g = typeof n.agent.grip === 'number' ? n.agent.grip : 0.5;
+      n.agentFee = Math.round(n.agreed * ((cfg.agentFeeLo || 0.04) + g * ((cfg.agentFeeHi || 0.10) - (cfg.agentFeeLo || 0.04))) * 10) / 10;
+      n.log.push({ k: 'agent', params: { agent: n.agent.name, n: moneyMillions(n.agentFee) } });
+    }
+  }
+  function negPlayerPhase(n, precio) {
+    n.phase = 'player'; n.agreed = precio; n.pending = null;
+    negSeedAgent(n);
+  }
   /* La entrada de mercado por id — la agenda vive en D.transfers (la
      visibilidad la filtra visibleTransfers; la negociación se abre sobre
      la entrada cruda). */
@@ -3822,8 +3910,13 @@ PCF.league = (() => {
      el vendedor necesita caja. */
   function negRelief(n) {
     const cfg = NEGCFG();
-    return clamp(n.sellOn || 0, 0, cfg.sellOnMax || 20) *
+    let r = clamp(n.sellOn || 0, 0, cfg.sellOnMax || 20) *
       ((cfg.sellOnRelief || 0.008) + (n.needy ? (cfg.sellOnNeedBonus || 0) : 0));
+    /* La recompra ofrecida al vendedor (F-28 §11) abarata la demanda:
+       el club compra la opción de recuperarlo y la valora más cuanto
+       más joven es el jugador. */
+    if (n.buyBack) r += (cfg.buyBackRelief || 0.05) + (n.young ? (cfg.buyBackYoungBonus || 0) : 0);
+    return r;
   }
   const negAskEff = n => Math.round(n.ask * (1 - negRelief(n)));
   const negFloorEff = n => n.floor * (1 - negRelief(n));
@@ -3859,7 +3952,10 @@ PCF.league = (() => {
     const rep = (typeof t.repOrigen === 'number' && isFinite(t.repOrigen)) ? t.repOrigen : 65;
     const sec = feedLevel('secretario');
     const disc = (cfg.openDiscount || {})[sec] || 0;
-    const ask0 = Math.max(5, Math.round(t.price * (cfg.askLo + Math.random() * (cfg.askHi - cfg.askLo)) * (1 - disc) / 5) * 5);
+    let ask0 = Math.max(5, Math.round(t.price * (cfg.askLo + Math.random() * (cfg.askHi - cfg.askLo)) * (1 - disc) / 5) * 5);
+    /* La llamada del agente (F-28 §10) ablanda la apertura: es él quien
+       empuja la salida de su jugador. */
+    if (agentCalls()[tid]) ask0 = Math.max(5, Math.round(ask0 * (1 - (cfg.agentCallDisc || 0.05)) / 5) * 5);
     let floor = t.price * (cfg.floorLo + Math.random() * (cfg.floorHi - cfg.floorLo));
     const rich = rep >= (cfg.richStr || 78);
     if (rich) floor += t.price * (cfg.richFloorBonus || 0);
@@ -3867,10 +3963,12 @@ PCF.league = (() => {
     Object.assign(n, {
       status: 'open', phase: 'club',
       rep, rich, needy: rep <= (cfg.needStr || 62),
+      agent: agentOf(tid), agentFee: null,
+      young: (t.age || 99) <= (cfg.buyBackYoungAge || 24),
       ask0, ask: ask0, floor: Math.max(5, Math.round(floor)),
       rounds: 0, prounds: 0,
       maxRounds: (cfg.rounds || 3) + (sec === 'top' ? (cfg.roundsTopBonus || 1) : 0),
-      lastOffer: 0, terms: 1, sellOn: 0, wageAsk: 0, agreed: 0, viaClause: false,
+      lastOffer: 0, terms: 1, sellOn: 0, buyBack: false, wageAsk: 0, agreed: 0, viaClause: false,
       pending: null, closedUntil: 0,
       week, expires: week + (cfg.expiresWeeks || 4),
       log: [{ k: 'open', params: { club: t.club, name: t.name } }]
@@ -3886,7 +3984,7 @@ PCF.league = (() => {
     const cfg = NEGCFG();
     const week = (S.results || []).length;
     const acepta = precio => {
-      n.phase = 'player'; n.agreed = precio; n.pending = null;
+      negPlayerPhase(n, precio);
       n.log.push({ k: 'accept', params: { club: n.club, n: moneyMillions(precio) } });
       feed('secretario', 'El {club} acepta los {n} millones por {name}: queda cerrar el contrato del jugador.',
         { club: n.club, n: moneyMillions(precio), name: n.name }, 'info', { open: 'negociar', arg: n.tid });
@@ -3939,15 +4037,17 @@ PCF.league = (() => {
     if (!(bid > 0)) return false;
     const o = opts || {};
     const terms = clamp(Math.round(Number(o.terms) || 1), 1, cfg.termMax || 3);
-    /* El % de futura venta solo entra en la conversación con director
-       deportivo (tabla de la spec: él desbloquea la variable). */
+    /* El % de futura venta y la recompra solo entran en la conversación
+       con director deportivo (tabla de la spec: él desbloquea las
+       variables complejas — F-28 §11). */
     const sellOn = (S.staff2 && S.staff2.director)
       ? clamp(Math.round(Number(o.sellOn) || 0), 0, cfg.sellOnMax || 20)
       : 0;
+    const buyBack = !!(S.staff2 && S.staff2.director && o.buyBack);
     const rate = (cfg.termRate || {})[feedLevel('financiero')] || 0;
     if (bid * (1 + rate * (terms - 1)) > S.budget) return false;
-    n.terms = terms; n.sellOn = sellOn; n.lastOffer = bid;
-    n.log.push({ k: 'bid', params: { n: moneyMillions(bid) } });
+    n.terms = terms; n.sellOn = sellOn; n.buyBack = buyBack; n.lastOffer = bid;
+    n.log.push({ k: 'bid', params: { n: moneyMillions(bid), bb: buyBack } });
     if (S.staff2 && S.staff2.director) return negResolve(n, bid);
     n.pending = { bid };
     n.log.push({ k: 'sent', params: {} });
@@ -3967,8 +4067,9 @@ PCF.league = (() => {
     if (n.expires <= week) { n.status = 'expired'; return false; }
     const price = buyClauseOf(t);
     if (price > S.budget || price > S.money) return false;
-    n.viaClause = true; n.agreed = price; n.phase = 'player';
-    n.terms = 1; n.sellOn = 0; n.pending = null;
+    n.viaClause = true;
+    negPlayerPhase(n, price);
+    n.terms = 1; n.sellOn = 0; n.buyBack = false;
     n.log.push({ k: 'clause', params: { n: moneyMillions(price) } });
     feed('secretario', 'Ejecutada la cláusula de {name} por {n} millones: el {club} no puede negociar — queda el contrato del jugador.',
       { name: n.name, n: moneyMillions(price), club: n.club }, 'info', { open: 'negociar', arg: n.tid });
@@ -3992,10 +4093,17 @@ PCF.league = (() => {
     wage = Math.round(Number(wage) * 10) / 10;
     years = clamp(Math.round(Number(years) || 3), 1, 6);
     if (!(wage > 0)) return false;
+    /* F-28 §7-§9: la mesa del jugador la lleva su agente — save legado
+       a mitad de la operación recibe aquí la siembra de la comisión. */
+    negSeedAgent(n);
     /* F2-4: el rol prometido es moneda del tramo — garantizarle un
-       sitio baja la ficha de referencia que exige su representante. */
+       sitio baja la ficha de referencia que exige su representante.
+       F-28 §9: el agente duro la sube — su jugador no firma por la
+       ficha de mercado. */
     const disc = (VCFG().promDisc || {})[promiseRole] ?? 0;
-    const ref = marketWage(t.med, t.age) * (1 - disc);
+    const grip = n.agent && typeof n.agent.grip === 'number' ? n.agent.grip : 0;
+    const hard = grip >= (cfg.agentHard ?? 0.66);
+    const ref = marketWage(t.med, t.age) * (1 - disc) * (1 + (hard ? grip * (cfg.agentWageBump || 0.18) : 0));
     const rompe = key => {
       n.status = 'refused'; n.pending = null;
       /* Enfado del jugador si la operación fracasa sin director que lo
@@ -4016,16 +4124,17 @@ PCF.league = (() => {
       }
       const demanda = Math.round(ref * (1 + Math.random() * ((cfg.wageCounterHi || 1.15) - 1)) * 10) / 10;
       n.wageAsk = demanda;
-      n.log.push({ k: 'wagecounter', params: { n: moneyMillions(demanda), r: n.prounds, m: n.maxRounds } });
-      feed('secretario', 'El representante de {name} pide {n} millones a la semana: la ficha ofertada queda corta.',
-        { name: n.name, n: moneyMillions(demanda) }, 'info', { open: 'negociar', arg: n.tid });
+      n.log.push({ k: 'wagecounter', params: { n: moneyMillions(demanda), r: n.prounds, m: n.maxRounds, agent: n.agent ? n.agent.name : null } });
+      feed('secretario', '{agent} pide {n} millones a la semana por {name}: la ficha ofertada queda corta.',
+        { agent: n.agent ? n.agent.name : 'El representante', name: n.name, n: moneyMillions(demanda) }, 'info', { open: 'negociar', arg: n.tid });
       return 'counter';
     }
     /* La voluntad del futbolista — la gramática viva de sign() sin una
        coma: reputación del destino contra la de origen, una respuesta
-       por jugador y temporada. */
+       por jugador y temporada. La llamada del agente (F-28 §10) es la
+       excepción: el jugador se ofreció él — ya dijo que sí. */
     const REP = window.PCF && PCF.evolution && PCF.evolution.reputation;
-    if (REP && typeof t.repOrigen === 'number' && isFinite(t.repOrigen)) {
+    if (!agentCalls()[t.id] && REP && typeof t.repOrigen === 'number' && isFinite(t.repOrigen)) {
       const seasonYear = parseInt(D.season, 10) || 2000;
       const roll = REP.signRoll(t.id, seasonYear);
       const pct = REP.signPct(reputationInfo().rep, t.repOrigen, t.med);
@@ -4054,10 +4163,13 @@ PCF.league = (() => {
     const rate = (cfg.termRate || {})[feedLevel('financiero')] || 0;
     const total = Math.round(price * (1 + rate * (terms - 1)) * 10) / 10;
     const cuota = Math.round(total / terms * 10) / 10;
-    if (total > S.budget || cuota > S.money) return false;
+    /* La comisión del agente (F-28 §8) se paga en la firma a costa del
+       presupuesto y de la caja — la operación no cierra si no cabe. */
+    const fee = agentFeeEff(n);
+    if (total + fee > S.budget || cuota + fee > S.money) return false;
     const week = (S.results || []).length;
     const y0 = parseInt(D.season, 10) || 2000;
-    S.budget -= total;
+    S.budget -= total + fee;
     const nprice = moneyMillions(total);
     if (terms === 1) {
       ledger('Fichaje de {name}', { name: t.name }, -cuota);
@@ -4072,7 +4184,25 @@ PCF.league = (() => {
         });
       }
     }
+    if (fee > 0) {
+      ledger('Comisión del agente de {name}', { name: t.name }, -fee);
+      n.log.push({ k: 'agentfee', params: { agent: n.agent ? n.agent.name : '', n: moneyMillions(fee) } });
+    }
     if (n.sellOn > 0) sellOns()['f' + t.id] = { pct: n.sellOn, to: t.club };
+    /* La recompra pactada con el vendedor (F-28 §11): queda registrada
+       su opción de recuperarlo a agreed·buyBackK durante buyBackYears
+       temporadas. El juvenil de cantera (scout 'inferior') no entra en
+       la plantilla — su derecho no se registra (no hay activo de
+       primera al que agarrarse; textura documentada). */
+    if (n.buyBack && t.scout !== 'inferior') {
+      const bbPrice = Math.max(5, Math.round(n.agreed * (cfg.buyBackK || 1.4) / 5) * 5);
+      const tmBb = (D.teams || []).find(tm => tm.name === t.club);
+      buyBacks()['f' + t.id] = {
+        ours: false, club: t.club, clubId: tmBb ? tmBb.id : null,
+        price: bbPrice, until: y0 + (cfg.buyBackYears || 2)
+      };
+      n.log.push({ k: 'buyback', params: { club: t.club, n: moneyMillions(bbPrice), y: y0 + (cfg.buyBackYears || 2) } });
+    }
     S.signed.push(t.id);
     n.status = 'signed'; n.phase = 'done';
     /* Ojeo inferior: el juvenil va a la cantera, igual que en sign(). */
@@ -4166,6 +4296,123 @@ PCF.league = (() => {
       }
     });
   }
+
+  /* ---------- agentes y recompra (factory F-28, spec negociacion §7-§14) ---------- */
+
+  /* La llamada del agente (F-28 §10): en ventana, un representante
+     ofrece a su jugador al club aunque la red de ojeadores no lo haya
+     rastreado — la entrada se revela en la agenda, la apertura sale
+     rebajada (agentCallDisc en negotiationOpen) y el jugador ya dijo
+     que sí. Un intento por semana; si la agenda está completa no hay
+     a quién ofrecer. */
+  function agentCallWeek() {
+    const cfg = NEGCFG();
+    if (Math.random() * 100 >= (cfg.agentCallPct || 6)) return;
+    const vis = new Set(visibleTransfers().map(t => t.id));
+    const ocultos = (D.transfers || []).filter(t => !vis.has(t.id)
+      && !(S.signed || []).includes(t.id) && !agentCalls()[t.id]);
+    if (!ocultos.length) return;
+    const t = ocultos[Math.floor(Math.random() * ocultos.length)];
+    agentCalls()[t.id] = (S.results || []).length;
+    const ag = agentOf(t.id);
+    feed('director', '{agent} te ofrece a {name} del {club}: su jugador quiere salir y el club escucha.',
+      { agent: ag.name, name: t.name, club: t.club }, 'info', { open: 'fichar', arg: t.id });
+  }
+
+  /* El pulso de las recompras (F-28 §12/§14): las cláusulas vencidas por
+     el calendario se limpian en silencio (un derecho que caduca no es
+     noticia) y, en ventana, el club que vendió con recompra puede
+     ejercerla — venta forzosa al precio pactado, sin veto: el clausulazo
+     dirigido de la spec, con la narración del de F-06. La nuestra
+     (ours:true) solo la ejecuta el usuario desde Salidas. */
+  function buyBackWeek() {
+    const cfg = NEGCFG(), T = transfers();
+    const week = (S.results || []).length;
+    const y0 = parseInt(D.season, 10) || 2000;
+    const bb = buyBacks();
+    const open = transferWindowOpen();
+    for (const pid of Object.keys(bb)) {
+      const b = bb[pid];
+      if (!b || (b.until || 0) <= y0) { delete bb[pid]; continue; }
+      if (b.ours) continue;
+      const p = player(pid);
+      if (!p) { delete bb[pid]; continue; }
+      if (!open || Math.random() * 100 >= (cfg.buyBackCpuPct || 4)) continue;
+      T.seq = (T.seq || 0) + 1;
+      const tm = (D.teams || []).find(x => x.id === b.clubId || x.name === b.club);
+      const o = {
+        id: 'bb-' + T.seq, pid: p.id, name: p.name, short: p.short || p.name,
+        pos: p.pos, med: p.med, age: p.age,
+        clubId: tm ? tm.id : (b.clubId || b.club), clubName: b.club,
+        clubStr: tm ? tm.strength : null,
+        amount: b.price, value: saleValueOf(p), listed: !!T.listed[p.id],
+        week, expires: week, status: 'open', log: []
+      };
+      T.offers.push(o);
+      saleComplete(o, p, b.price, {
+        ledgerKey: 'Recompra de {name} por el {club}',
+        newsKey: 'El {club} ejecuta la cláusula de recompra de {name} por {n} millones: la operación no admitía veto.',
+        urg: 'urgent'
+      });
+      delete bb[pid];
+    }
+  }
+
+  /* Ejecutar la recompra a favor (F-28 §13): el jugador vendido con
+     cláusula vuelve al precio pactado — sin veto ni nueva tirada de
+     voluntad (él ya la firmó al salir). En ventana, con presupuesto y
+     caja, y sacándolo del índice vivo del comprador — vuelve con la
+     media actual y la edad avanzada. */
+  function buyBackExercise(pid) {
+    const b = buyBacks()[pid];
+    if (!b || !b.ours || !b.snap) return false;
+    const y0 = parseInt(D.season, 10) || 2000;
+    if ((b.until || 0) <= y0) return false;
+    if (!transferWindowOpen()) return false;
+    if (player(pid) || b.price > S.budget || b.price > S.money) return false;
+    let med = b.snap.med || 65;
+    const dst = D.leaguePlayers && D.leaguePlayers[b.clubId];
+    if (Array.isArray(dst)) {
+      const mq = /Q\d+/.exec(String(pid || ''));
+      const i = dst.findIndex(x => (mq && x.q === mq[0]) || x.s === b.snap.short || x.s === b.snap.name);
+      if (i >= 0) { if (typeof dst[i].med === 'number') med = dst[i].med; dst.splice(i, 1); }
+    }
+    const age = (b.snap.age || 28) + Math.max(0, y0 - (b.snap.y0 || y0));
+    S.budget -= b.price;
+    ledger('Recompra de {name} al {club}', { name: b.snap.name, club: b.club }, -b.price);
+    const used = new Set(S.squad.map(x => x.num));
+    let num = 22;
+    while (used.has(num)) num++;
+    const back = { id: pid, num, name: b.snap.name, short: b.snap.short || b.snap.name,
+      pos: b.snap.pos, med, age, nat: b.snap.nat || null, f: b.snap.f || null,
+      moral: 94, form: 93, injured: 0, signed: true, trust: VCFG().trustNew ?? 70,
+      wage: marketWage(med, age), contractEnd: contractEndFor(med, age, med, pid) };
+    S.squad.push(back);
+    if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push(pid);
+    const key = 'El {u} ejecuta la recompra de {name}: vuelve del {club} por {n} millones.';
+    addNews(key, { u: TEAM[U].name, name: b.snap.name, club: b.club, n: moneyMillions(b.price) }, 'Fichajes');
+    feed('director', key, { u: TEAM[U].name, name: b.snap.name, club: b.club, n: moneyMillions(b.price) }, 'info', { open: 'salidas' });
+    delete buyBacks()[pid];
+    return true;
+  }
+
+  /* Lectura para Salidas: los derechos vivos en las dos direcciones —
+     la nuestra con su viabilidad honesta (ventana, presupuesto y caja),
+     la del vendedor como aviso de que puede llevárselo. */
+  function buyBackList() {
+    const y0 = parseInt(D.season, 10) || 2000;
+    const open = transferWindowOpen();
+    return Object.keys(buyBacks()).map(pid => {
+      const b = buyBacks()[pid];
+      const p = player(pid);
+      return {
+        pid, ours: !!b.ours, club: b.club, price: b.price, until: b.until,
+        name: b.ours ? (b.snap ? b.snap.name : pid) : (p ? p.name : pid),
+        can: !!b.ours && open && (b.until || 0) > y0 && b.price <= S.budget && b.price <= S.money
+      };
+    }).filter(b => (b.until || 0) > y0);
+  }
+  const buyBackOf = pid => buyBacks()[pid] || null;
 
   /* ---------- banca del club: créditos e inversiones (factory F-09) ----------
      Spec finanzas: el club pide créditos por tramos abiertos por su
@@ -11160,6 +11407,10 @@ PCF.league = (() => {
     if (!Array.isArray(S.negotiations)) S.negotiations = [];
     if (!Array.isArray(S.duePayments)) S.duePayments = [];
     if (!S.futureSellOn || typeof S.futureSellOn !== 'object') S.futureSellOn = {};
+    /* Agentes y recompra (F-28): migración cero — el save sin las claves
+       es una temporada sin recompras firmadas ni llamadas de agentes. */
+    if (!S.buyBack || typeof S.buyBack !== 'object') S.buyBack = {};
+    if (!S.agentCalls || typeof S.agentCalls !== 'object') S.agentCalls = {};
     /* Incertidumbre del mercado (F2-1a): migración cero — el save sin
        la clave es una temporada sin investigación acumulada. */
     if (!S.know || typeof S.know !== 'object') S.know = {};
@@ -11381,6 +11632,8 @@ PCF.league = (() => {
     negotiationOpen, negotiationOffer, negotiationClause, negotiationContract,
     negotiationWalk, negotiationHint, negotiationFor: negFor,
     negotiations: negs, buyClauseOf,
+    agentOf, agentFeeEff, agentCalls,
+    buyBacks, buyBackList, buyBackExercise, buyBackOf,
     finance, loanTerms, loanTake, loanPayoff, loanAmortize,
     invTerms, invMake, invCancel, cashForecast,
     board, boardRead, boardStatus, boardIsDerby,

@@ -1,5 +1,5 @@
 /* smoke-negociacion.mjs — e2e del MODAL DE NEGOCIACIÓN DE FICHAJES
-   (factory F-07+F-08, spec docs/factory/specs/negociacion.md).
+   (factory F-07+F-08+F-28, spec docs/factory/specs/negociacion.md).
 
    Verifica la negociación compartida end-to-end sobre el fixture
    canónico (Málaga CF, La Liga 2000/2001):
@@ -41,8 +41,23 @@
        UI produce contraoferta. La oferta de venta abre la otra orilla
        de la mesa (sale:): cabecera, panel del comprador, contra,
        acciones, plazo y conversación.
-   13. PERSISTENCIA: grabarFixture → cargarFixture conserva
-       negotiations/duePayments/futureSellOn.
+   13. AGENTE (F-28 §7-§9): agente determinista por id, comisión
+       sembrada agreed·(feeLo+grip·rango) al entrar el tramo jugador,
+       corte del director (mid → −20%), cobro en la firma con asiento
+       propio en el ledger y log 'agent'/'agentfee'.
+   14. AGENTE DURO + LLAMADA (F-28 §9/§10): grip ≥ agentHard encarece
+       la referencia (ficha de mercado → contraoferta); la llamada en
+       ventana revela una entrada oculta y garantiza el sí del jugador
+       (salta la tirada de rechazo).
+   15. RECOMPRA (F-28 §11-§14): la variable del tramo 1 abarata la
+       demanda (puja al 96% que sin ella sería counter) y registra el
+       derecho del vendedor (price = agreed·buyBackK, until = y0+2);
+       el CPU lo ejecuta en ventana (pct=100 por cirugía — venta
+       forzosa sin veto, ledger y noticia); la recompra a favor se
+       pacta en la mesa vendedora y buyBackExercise devuelve al
+       jugador con edad avanzada.
+   16. PERSISTENCIA: grabarFixture → cargarFixture conserva
+       negotiations/duePayments/futureSellOn/buyBack/agentCalls.
 
    Uso: node tools/visual/smoke-negociacion.mjs [url] [seed] */
 
@@ -732,12 +747,316 @@ if (await btnVenta.count()) {
 await page.keyboard.press('Escape');
 await page.waitForTimeout(300);
 
-/* ---------- 12. Persistencia ---------- */
+/* ---------- 13. F-28: agente (perfil, comisión, corte del director) ---------- */
+console.log('=== AGENTE (F-28) ===');
+const agente = await page.evaluate(([src, seed]) => {
+  eval(src);
+  const L = PCF.league, s = L.state, D = PCF.DATA;
+  const out = {};
+  const REP = PCF.evolution && PCF.evolution.reputation;
+  const y0 = parseInt(D.season, 10) || 2000;
+  const rep = REP ? L.reputationInfo().rep : 99;
+  const cfg = STAFFDEF.NEGOT;
+  out.cfg = { feeLo: cfg.agentFeeLo, feeHi: cfg.agentFeeHi, hard: cfg.agentHard, cut: cfg.agentCut };
+  /* caja de pruebas renovada: las secciones previas ya ficharon varios
+     — el alcance es la mecánica del agente, no el balance acumulado. */
+  s.budget = Math.max(s.budget, 4000); s.money = Math.max(s.money, 4000);
+  /* la banda real del director vivo (la simulación intermedia pudo
+     mover el staff): la misma lectura de feedLevel — con él la
+     comisión sale recortada por agentCut, sin él entera. Si la vacante
+     ocurrió de verdad se repone clonando la ficha completa del
+     secretario (attrs/univ/age intactos para trainWeek). */
+  if (s.staff2 && !s.staff2.director && s.staff2.secretario) {
+    s.staff2.director = Object.assign(JSON.parse(JSON.stringify(s.staff2.secretario)), { role: 'director' });
+  }
+  const empDir = s.staff2 && s.staff2.director;
+  const bandaDir = !empDir ? 'vac'
+    : empDir.level >= ((STAFFDEF.FEED || {}).top || 8) ? 'top'
+    : empDir.level <= ((STAFFDEF.FEED || {}).low || 4) ? 'low' : 'mid';
+  out.director = empDir ? { name: empDir.name, level: empDir.level, banda: bandaDir } : null;
+  const apto = x => x.scout !== 'inferior'
+    && !(s.signed || []).includes(x.id)
+    && !L.negotiationFor(x.id)
+    && x.price * 1.7 <= s.budget && x.price * 1.7 <= s.money;
+  const diceSi = x => !REP || typeof x.repOrigen !== 'number' || REP.signRoll(x.id, y0) < REP.signPct(rep, x.repOrigen, x.med);
+  let t = (D.transfers || []).filter(apto).filter(diceSi).sort((a, b) => a.price - b.price)[0];
+  /* sin candidato que diga sí: la llamada del agente (F-28 §10) lo
+     garantiza — es vía legítima de la misma feature */
+  if (!t) { t = (D.transfers || []).filter(apto).sort((a, b) => a.price - b.price)[0];
+    if (t) (s.agentCalls || (s.agentCalls = {}))[t.id] = (s.results || []).length; }
+  if (!t) return { fail: 'sin candidato para el agente' };
+  out.candidato = { id: t.id, name: t.name, price: t.price };
+  const a = L.agentOf(t.id), a2 = L.agentOf(t.id);
+  out.agente = a;
+  out.determinista = a.name === a2.name && a.grip === a2.grip
+    && typeof a.grip === 'number' && a.grip >= 0 && a.grip <= 1;
+  const real = Math.random;
+  Math.random = mulberry32(seed);
+  try {
+    const n = L.negotiationOpen(t.id);
+    out.agenteNeg = !!(n.agent && n.agent.name === a.name && n.agent.grip === a.grip);
+    out.feeAntes = n.agentFee;
+    const r = L.negotiationOffer(n.id, n.ask, { terms: 1, sellOn: 0 });
+    out.respuesta = r; out.phase = n.phase; out.agreed = n.agreed;
+    out.fee = n.agentFee;
+    out.feeEsperada = Math.round(n.agreed * (cfg.agentFeeLo + n.agent.grip * (cfg.agentFeeHi - cfg.agentFeeLo)) * 10) / 10;
+    out.feeEff = L.agentFeeEff(n);
+    out.feeEffEsp = Math.round(n.agentFee * (1 - (cfg.agentCut[bandaDir] || 0)) * 10) / 10;
+    if (n.phase === 'player') {
+      const ref = L.marketWage(t.med, t.age);
+      const money0 = s.money;
+      const rc = L.negotiationContract(n.id, Math.round(ref * 1.6 * 10) / 10, 3);
+      out.contrato = rc;
+      out.logs = n.log.map(e => e.k);
+      out.feeCobrada = (s.ledger || []).some(l => l.key === 'Comisión del agente de {name}'
+        && l.params && l.params.name === t.name && Math.abs(l.amount + out.feeEff) < 0.05);
+      out.moneyDelta = Math.round((money0 - s.money) * 10) / 10;
+      out.espDelta = Math.round((n.agreed + out.feeEff) * 10) / 10;
+    }
+  } finally { Math.random = real; }
+  return out;
+}, [PRNG_SRC, SEED + 101]);
+console.log(JSON.stringify(agente, null, 1));
+check(!agente.fail, agente.fail || 'sin candidato para el agente');
+check(agente.determinista, `el agente no es determinista (${JSON.stringify(agente.agente)})`);
+check(agente.agenteNeg === true, 'el agente no se sembró en la negociación');
+check(agente.feeAntes === null, `la comisión se sembró antes del tramo jugador (${agente.feeAntes})`);
+check(agente.respuesta === true && agente.phase === 'player', `la mesa no entró al tramo jugador (${agente.respuesta})`);
+check(agente.fee === agente.feeEsperada && agente.fee > 0,
+  `la comisión no cuadra con agreed·(feeLo+grip·rango) (${agente.fee} vs ${agente.feeEsperada})`);
+check(agente.feeEff === agente.feeEffEsp
+  && (agente.director ? agente.feeEff < agente.fee : agente.feeEff === agente.fee),
+  `el corte del director no cuadra (${agente.feeEff} vs ${agente.feeEffEsp}, banda ${agente.director ? agente.director.banda : 'vacante'})`);
+check((agente.logs || []).includes('agent') && (agente.logs || []).includes('agentfee'),
+  `el log no narró al agente (${JSON.stringify(agente.logs)})`);
+check(agente.contrato === true, `el fichaje con comisión no cerró (${agente.contrato})`);
+check(agente.feeCobrada === true, 'sin asiento de comisión en el ledger');
+check(Math.abs(agente.moneyDelta - agente.espDelta) < 0.5,
+  `la caja no pagó precio+comisión (${agente.moneyDelta} vs ${agente.espDelta})`);
+
+/* ---------- 14. F-28: agente duro + llamada del agente ---------- */
+console.log('=== AGENTE DURO + LLAMADA ===');
+const duro = await page.evaluate(([src, seed, ligaSrc]) => {
+  eval(src); eval(ligaSrc);
+  const L = PCF.league, s = L.state, D = PCF.DATA;
+  const out = { window: L.transferWindowOpen() };
+  const cfg = STAFFDEF.NEGOT;
+  const REP = PCF.evolution && PCF.evolution.reputation;
+  const y0 = parseInt(D.season, 10) || 2000;
+  const rep = REP ? L.reputationInfo().rep : 99;
+  /* la respuesta en el acto exige director en la mesa: si la carrera
+     dejó la vacante se repone clonando la ficha del secretario
+     (misma cirugía de la sección del agente). */
+  if (s.staff2 && !s.staff2.director && s.staff2.secretario) {
+    s.staff2.director = Object.assign(JSON.parse(JSON.stringify(s.staff2.secretario)), { role: 'director' });
+  }
+  const real = Math.random;
+  Math.random = mulberry32(seed);
+  try {
+    /* agente duro: grip ≥ agentHard y ≤ 0.98 para que la ficha de
+       mercado caiga en contraoferta y no por debajo del suelo. La
+       prueba del encarecimiento es la contraoferta en sí — no hace
+       falta que el jugador diga sí ni cerrar la firma. */
+    const td = (D.transfers || []).find(x => x.scout !== 'inferior'
+      && !(s.signed || []).includes(x.id) && !L.negotiationFor(x.id)
+      && x.price * 1.7 <= s.budget && x.price * 1.7 <= s.money
+      && L.agentOf(x.id).grip >= cfg.agentHard && L.agentOf(x.id).grip <= 0.98);
+    if (td) {
+      const nd = L.negotiationOpen(td.id);
+      L.negotiationOffer(nd.id, nd.ask, { terms: 1, sellOn: 0 });
+      const mw = L.marketWage(td.med, td.age);
+      const rd = L.negotiationContract(nd.id, mw, 3);
+      out.duro = { id: td.id, name: td.name, grip: L.agentOf(td.id).grip, mw, r: rd, wageAsk: nd.wageAsk };
+      out.duro.firma = L.negotiationContract(nd.id, Math.round(mw * 1.3 * 10) / 10, 3);
+    }
+    /* la llamada: pct al 100 por cirugía del % — la próxima jornada un
+       agente revela una entrada que la red no había rastreado */
+    const antes = Object.keys(s.agentCalls || {}).length;
+    const pct0 = cfg.agentCallPct;
+    cfg.agentCallPct = 100;
+    ligaWeek(L, 15);
+    cfg.agentCallPct = pct0;
+    out.llamadas = Object.keys(s.agentCalls || {}).length - antes;
+    const tid = Object.keys(s.agentCalls || {})[0];
+    if (tid) out.revelada = (L.visibleTransfers() || []).some(x => x.id === tid);
+    /* el sí garantizado: una entrada cuya gramática diría NO firma
+       igual — la llamada del agente salta la tirada de rechazo */
+    const tNo = REP && (D.transfers || []).find(x => x.scout !== 'inferior'
+      && !(s.signed || []).includes(x.id) && !L.negotiationFor(x.id)
+      && x.price * 1.7 <= s.budget && x.price * 1.7 <= s.money
+      && typeof x.repOrigen === 'number'
+      && REP.signRoll(x.id, y0) >= REP.signPct(rep, x.repOrigen, x.med));
+    if (tNo) {
+      (s.agentCalls || (s.agentCalls = {}))[tNo.id] = (s.results || []).length;
+      const nNo = L.negotiationOpen(tNo.id);
+      L.negotiationOffer(nNo.id, nNo.ask, { terms: 1, sellOn: 0 });
+      const mw = L.marketWage(tNo.med, tNo.age);
+      const rc = L.negotiationContract(nNo.id, Math.round(mw * 1.6 * 10) / 10, 3);
+      out.noQueSi = { id: tNo.id, name: tNo.name, r: rc,
+        signed: (s.signed || []).includes(tNo.id),
+        diceNoSinLlamada: REP.signRoll(tNo.id, y0) >= REP.signPct(rep, tNo.repOrigen, tNo.med) };
+    }
+  } finally { Math.random = real; }
+  return out;
+}, [PRNG_SRC, SEED + 103, LIGA_WEEK_SRC]);
+console.log(JSON.stringify(duro, null, 1));
+check(duro.window === true, 'ventana cerrada: el escenario no puede probar llamada ni recompra');
+check(!!duro.duro, 'sin agente duro en el mercado para verificar el encarecimiento');
+check(!duro.duro || (duro.duro.r === 'counter' && duro.duro.wageAsk > duro.duro.mw),
+  `el agente duro no encareció la referencia (${JSON.stringify(duro.duro || null)})`);
+check(!duro.duro || duro.duro.firma === true || duro.duro.firma === 'refused',
+  `respuesta inesperada del duro cubriendo su referencia (${duro.duro && duro.duro.firma})`);
+check(duro.llamadas >= 1, `la llamada del agente no reveló ninguna entrada (${duro.llamadas})`);
+check(duro.revelada !== false, 'la entrada ofrecida por el agente no aparece en la agenda');
+check(!duro.noQueSi || (duro.noQueSi.diceNoSinLlamada && (duro.noQueSi.r === true || duro.noQueSi.signed)),
+  `la llamada no garantizó el sí del jugador (${JSON.stringify(duro.noQueSi || null)})`);
+
+/* ---------- 15a. F-28: recompra del vendedor + ejecución CPU ---------- */
+console.log('=== RECOMPRA DEL VENDEDOR ===');
+const recompra = await page.evaluate(([src, seed, ligaSrc]) => {
+  eval(src); eval(ligaSrc);
+  const L = PCF.league, s = L.state, D = PCF.DATA;
+  const out = { window: L.transferWindowOpen() };
+  const REP = PCF.evolution && PCF.evolution.reputation;
+  const y0 = parseInt(D.season, 10) || 2000;
+  const rep = REP ? L.reputationInfo().rep : 99;
+  const cfg = STAFFDEF.NEGOT;
+  s.budget = Math.max(s.budget, 4000); s.money = Math.max(s.money, 4000);
+  /* la variable recompra y la respuesta en el acto exigen director en
+     la mesa: si la carrera dejó la vacante se repone clonando la
+     ficha del secretario. */
+  if (s.staff2 && !s.staff2.director && s.staff2.secretario) {
+    s.staff2.director = Object.assign(JSON.parse(JSON.stringify(s.staff2.secretario)), { role: 'director' });
+  }
+  const apto = x => x.scout !== 'inferior'
+    && !(s.signed || []).includes(x.id)
+    && !L.negotiationFor(x.id)
+    && x.price * 1.8 <= s.budget && x.price * 1.8 <= s.money;
+  const diceSi = x => !REP || typeof x.repOrigen !== 'number' || REP.signRoll(x.id, y0) < REP.signPct(rep, x.repOrigen, x.med);
+  let t = (D.transfers || []).filter(apto).filter(diceSi).sort((a, b) => a.price - b.price)[0];
+  if (!t) { t = (D.transfers || []).filter(apto).sort((a, b) => a.price - b.price)[0];
+    if (t) (s.agentCalls || (s.agentCalls = {}))[t.id] = (s.results || []).length; }
+  if (!t) return { fail: 'sin candidato para la recompra' };
+  out.candidato = { id: t.id, name: t.name, price: t.price };
+  const real = Math.random;
+  Math.random = mulberry32(seed);
+  try {
+    const n = L.negotiationOpen(t.id);
+    /* la puja al 96% de la petición cierra gracias al alivio de la
+       recompra (≥5%); sin la variable quedaría por debajo de askEff */
+    const bid = Math.ceil(n.ask * 0.96);
+    const r = L.negotiationOffer(n.id, bid, { terms: 1, sellOn: 0, buyBack: true });
+    out.bid = bid; out.ask = n.ask; out.r = r; out.buyBackFlag = n.buyBack;
+    out.phase = n.phase; out.agreed = n.agreed;
+    if (n.phase === 'player') {
+      const ref = L.marketWage(t.med, t.age);
+      const rc = L.negotiationContract(n.id, Math.round(ref * 1.6 * 10) / 10, 3);
+      out.contrato = rc;
+      const bb = (s.buyBack || {})['f' + t.id];
+      out.derecho = bb ? { ours: bb.ours, club: bb.club, price: bb.price, until: bb.until } : null;
+      out.precioEsp = Math.max(5, Math.round(n.agreed * cfg.buyBackK / 5) * 5);
+      out.hastaEsp = y0 + cfg.buyBackYears;
+      out.logs = n.log.map(e => e.k);
+      /* el CPU la ejecuta en ventana (cirugía del % semanal, no de la
+         regla): la próxima jornada el vendedor se lo lleva por la vía
+         del clausulazo dirigido — sin veto del jugador */
+      const fich0 = s.squad.some(p => p.id === 'f' + t.id);
+      const pct0 = cfg.buyBackCpuPct;
+      cfg.buyBackCpuPct = 100;
+      ligaWeek(L, 15);
+      cfg.buyBackCpuPct = pct0;
+      out.cpu = {
+        estaba: fich0,
+        salio: !s.squad.some(p => p.id === 'f' + t.id),
+        derechoCerrado: !(s.buyBack || {})['f' + t.id],
+        ledger: (s.ledger || []).some(l => l.key === 'Recompra de {name} por el {club}'
+          && l.params && l.params.name === t.name && l.amount > 0),
+        news: (s.news || []).some(nv => nv.key === 'El {club} ejecuta la cláusula de recompra de {name} por {n} millones: la operación no admitía veto.'
+          && nv.params && nv.params.name === t.name)
+      };
+    }
+  } finally { Math.random = real; }
+  return out;
+}, [PRNG_SRC, SEED + 107, LIGA_WEEK_SRC]);
+console.log(JSON.stringify(recompra, null, 1));
+check(!recompra.fail, recompra.fail || 'sin candidato para la recompra');
+check(recompra.r === true && recompra.buyBackFlag === true,
+  `la puja con recompra no cerró (${recompra.r}, bid ${recompra.bid} vs ask ${recompra.ask})`);
+check(recompra.contrato === true, `el fichaje con recompra no cerró (${recompra.contrato})`);
+check(recompra.derecho && recompra.derecho.ours === false && recompra.derecho.price === recompra.precioEsp
+  && recompra.derecho.until === recompra.hastaEsp,
+  `el derecho del vendedor no cuadra (${JSON.stringify(recompra.derecho)} vs ${recompra.precioEsp}/${recompra.hastaEsp})`);
+check((recompra.logs || []).includes('buyback'), 'el log no narró la recompra del vendedor');
+check(recompra.cpu && recompra.cpu.estaba && recompra.cpu.salio && recompra.cpu.derechoCerrado,
+  `el CPU no ejecutó la recompra en ventana (${JSON.stringify(recompra.cpu || null)})`);
+check(recompra.cpu && recompra.cpu.ledger && recompra.cpu.news, 'la recompra del CPU no dejó ledger ni noticia');
+
+/* ---------- 15b. F-28: recompra a favor + ejercicio ---------- */
+console.log('=== RECOMPRA A FAVOR ===');
+const aFavor = await page.evaluate(([src, seed]) => {
+  eval(src);
+  const L = PCF.league, s = L.state, D = PCF.DATA;
+  const out = {};
+  const cfg = STAFFDEF.NEGOT;
+  const y0 = parseInt(D.season, 10) || 2000;
+  /* caja de pruebas: ejecutar la recompra exige precio pactado en
+     presupuesto y liquidez — cirugía del escenario, no de la regla */
+  s.budget = Math.max(s.budget, 4000); s.money = Math.max(s.money, 4000);
+  /* el vendido más valioso sin oferta abierta: la recompra debe ser
+     asequible pero el jugador tiene que valer la pena */
+  const p = s.squad.filter(x => !x.loanFrom
+    && !(s.transfers.offers || []).some(o => o.status === 'open' && o.pid === x.id)
+    && !(s.buyBack || {})[x.id])
+    .sort((a, b) => (b.med || 0) - (a.med || 0))[0];
+  if (!p) return { fail: 'sin jugador para la recompra a favor' };
+  const club = (D.teams || []).find(tm => tm && tm.id !== L.U);
+  const valor = L.saleValueOf(p);
+  s.transfers.seq = (s.transfers.seq || 0) + 1;
+  const o = { id: 'bb-sale-' + s.transfers.seq, pid: p.id, name: p.name, short: p.short || p.name,
+    pos: p.pos, med: p.med, age: p.age, clubId: club.id, clubName: club.name, clubStr: null,
+    amount: Math.round(valor * 1.1 / 5) * 5, value: valor, listed: false,
+    week: (s.results || []).length, expires: (s.results || []).length + 4, status: 'open', log: [] };
+  s.transfers.offers.push(o);
+  const ra = L.transferAccept(o.id, { buyBack: true });
+  out.venta = ra;
+  out.salio = !s.squad.some(x => x.id === p.id);
+  const bb = (s.buyBack || {})[p.id];
+  out.derecho = bb ? { ours: bb.ours, club: bb.club, price: bb.price, until: bb.until,
+    snapMed: bb.snap ? bb.snap.med : null, snapAge: bb.snap ? bb.snap.age : null } : null;
+  out.precioEsp = Math.max(5, Math.round(o.amount * cfg.buyBackSaleK / 5) * 5);
+  out.lista = (L.buyBackList() || []).find(b => b.pid === p.id);
+  /* ejercer: vuelve con la edad avanzada y la media del índice vivo */
+  const squad0 = s.squad.length;
+  const money0 = s.money;
+  const re = L.buyBackExercise(p.id);
+  out.ejercicio = re;
+  const back = s.squad.find(x => x.id === p.id);
+  out.vuelta = back ? { med: back.med, age: back.age, wage: back.wage } : null;
+  out.squadDelta = s.squad.length - squad0;
+  out.moneyDelta = Math.round((money0 - s.money) * 10) / 10;
+  out.derechoCerrado = !(s.buyBack || {})[p.id];
+  out.ledger = (s.ledger || []).some(l => l.key === 'Recompra de {name} al {club}' && l.params && l.params.name === p.name && l.amount < 0);
+  return out;
+}, [PRNG_SRC, SEED + 109]);
+console.log(JSON.stringify(aFavor, null, 1));
+check(aFavor.venta === true && aFavor.salio, `la venta con recompra a favor no cerró (${aFavor.venta})`);
+check(aFavor.derecho && aFavor.derecho.ours === true && aFavor.derecho.price === aFavor.precioEsp,
+  `el derecho a favor no cuadra (${JSON.stringify(aFavor.derecho)} vs ${aFavor.precioEsp})`);
+check(aFavor.lista && aFavor.lista.ours && aFavor.lista.can === true,
+  `buyBackList no da la recompra ejecutable (${JSON.stringify(aFavor.lista)})`);
+check(aFavor.ejercicio === true && aFavor.vuelta && aFavor.squadDelta === 1,
+  `la recompra no devolvió al jugador (${aFavor.ejercicio})`);
+check(aFavor.derechoCerrado === true && aFavor.ledger === true,
+  'el ejercicio no cerró el derecho ni dejó su asiento');
+
+/* ---------- 16. Persistencia ---------- */
 console.log('=== PERSISTENCIA ===');
 const preSave = await page.evaluate(() => ({
   negs: PCF.league.state.negotiations.length,
   dues: PCF.league.state.duePayments.length,
   sellOns: Object.keys(PCF.league.state.futureSellOn || {}).length,
+  buyBacks: Object.keys(PCF.league.state.buyBack || {}).length,
+  agentCalls: Object.keys(PCF.league.state.agentCalls || {}).length,
   signed: PCF.league.state.signed.length,
 }));
 await grabarFixture(page, FIXTURE_FILE);
@@ -746,12 +1065,15 @@ const postLoad = await page.evaluate(() => ({
   negs: PCF.league.state.negotiations.length,
   dues: PCF.league.state.duePayments.length,
   sellOns: Object.keys(PCF.league.state.futureSellOn || {}).length,
+  buyBacks: Object.keys(PCF.league.state.buyBack || {}).length,
+  agentCalls: Object.keys(PCF.league.state.agentCalls || {}).length,
   signed: PCF.league.state.signed.length,
 }));
 console.log(JSON.stringify({ preSave, postLoad, recargado }));
 check(recargado === true, 'load() rechazó el fixture de negociación');
 check(postLoad.negs === preSave.negs && postLoad.dues === preSave.dues
-  && postLoad.sellOns === preSave.sellOns && postLoad.signed === preSave.signed,
+  && postLoad.sellOns === preSave.sellOns && postLoad.signed === preSave.signed
+  && postLoad.buyBacks === preSave.buyBacks && postLoad.agentCalls === preSave.agentCalls,
   `el save/load no conservó la negociación (${JSON.stringify({ preSave, postLoad })})`);
 
 console.log('=== RESULTADO ===');

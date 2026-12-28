@@ -17,7 +17,15 @@
          captura de F-08: modal compartido de ventas).
          'negociar' = modal de negociación abierto sobre una entrada del
          mercado con una contraoferta ya en el historial de rondas (la
-         captura de F-07: cabecera + tramo de club + conversación).
+         captura de F-07: cabecera + tramo de club + conversación — y
+         desde F-28 el select de recompra del vendedor).
+         'agente' = negociación ya en el tramo del jugador (oferta
+         aceptada): el bloque del agente con su comisión queda en la
+         captura (la captura de F-28 §7-§9).
+         'derechos' = una venta con recompra a favor ya pactada y un
+         derecho del vendedor inyectado: Salidas abierto enseña el
+         bloque «Derechos de recompra» con las dos direcciones (la
+         captura de F-28 §13-§14).
          'finanzas' = crédito firmado + inversión a plazo viva y Caja
          abierta (la captura de F-09: bloque «Créditos e inversiones»
          con vivos + la banda «Previsión de caja» con vencimientos).
@@ -219,6 +227,76 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       await page.waitForSelector('#modal-body .neg__pane', { timeout: 8000 });
       await page.waitForTimeout(400);
     }
+  }
+
+  if (prep === 'agente') {
+    /* tramo del jugador ya en la mesa (F-28): la oferta aceptada lleva
+       la negociación a phase 'player' con el agente y su comisión
+       sembrados — el modal se abre en el tramo 2 */
+    await page.evaluate(([src]) => {
+      eval(src);
+      const L = PCF.league, s = L.state;
+      s.budget = Math.max(s.budget, 4000);
+      s.money = Math.max(s.money, 4000);
+      const t = (PCF.DATA.transfers || []).find(x => !(s.signed || []).includes(x.id)
+        && x.scout !== 'inferior'
+        && x.price * 1.6 <= s.budget && (typeof x.repOrigen !== 'number' || x.repOrigen < 78));
+      if (!t) return;
+      const real = Math.random;
+      Math.random = mulberry32(7);
+      try {
+        const n = L.negotiationOpen(t.id);
+        if (n && n.status === 'open') L.negotiationOffer(n.id, n.ask, { terms: 1, sellOn: 0, buyBack: true });
+      } finally { Math.random = real; }
+    }, [PRNG_SRC]);
+    await page.click('[data-open="fichar"]');
+    await page.waitForSelector('#scr-body [data-open="negociar"]', { timeout: 10000 });
+    const tid = await page.evaluate(() => {
+      const n = (PCF.league.state.negotiations || []).find(x => x.status === 'open' && x.phase === 'player');
+      return n ? n.tid : null;
+    });
+    if (tid) {
+      await page.click(`#scr-body [data-open="negociar"][data-arg="${tid}"]`);
+      await page.waitForSelector('#modal-body .neg__pane--player', { timeout: 8000 });
+      await page.waitForTimeout(400);
+    }
+  }
+
+  if (prep === 'derechos') {
+    /* «Derechos de recompra» en Salidas (F-28): una venta con la
+       cláusula a favor ya pactada por la vía real (oferta + aceptación
+       con buyBack — clubStr nulo hace el sí del jugador honesto) y un
+       derecho del vendedor inyectado sobre otro jugador de plantilla
+       para que el bloque enseñe las dos direcciones */
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state, T = s.transfers;
+      s.budget = Math.max(s.budget, 4000);
+      s.money = Math.max(s.money, 4000);
+      const vendido = s.squad.filter(p => !p.loanFrom).sort((a, b) => (b.med || 0) - (a.med || 0))[0];
+      const retenido = s.squad.find(p => !p.loanFrom && p.id !== vendido.id);
+      const club = ((PCF.DATA || {}).teams || []).find(tm => tm && tm.id !== L.U);
+      if (vendido && club) {
+        T.seq = (T.seq || 0) + 1;
+        const valor = L.saleValueOf(vendido);
+        T.offers.push({ id: 'cap-' + T.seq, pid: vendido.id, name: vendido.name,
+          short: vendido.short || vendido.name, pos: vendido.pos, med: vendido.med, age: vendido.age,
+          clubId: club.id, clubName: club.name, clubStr: null,
+          amount: Math.round(valor * 1.1 / 5) * 5, value: valor, listed: false,
+          week: (s.results || []).length, expires: (s.results || []).length + 4, status: 'open', log: [] });
+        L.transferAccept('cap-' + T.seq, { buyBack: true });
+      }
+      if (retenido && club) {
+        const y0 = parseInt(PCF.DATA.season, 10) || 2000;
+        (s.buyBack || (s.buyBack = {}))[retenido.id] = {
+          ours: false, club: club.name, clubId: club.id,
+          price: Math.round(L.saleValueOf(retenido) * 1.4 / 5) * 5, until: y0 + 2 };
+      }
+    });
+    await page.click('[data-open="fichar"]');
+    await page.waitForSelector('#scr-body .opt-tab[data-arg="salidas"]', { timeout: 10000 });
+    await page.click('.opt-tab[data-arg="salidas"]');
+    await page.waitForSelector('#scr-body [data-buyback]', { timeout: 8000 });
+    await page.waitForTimeout(400);
   }
 
   if (prep === 'finanzas') {
