@@ -242,41 +242,41 @@ await page.evaluate(() => {
   if (!s.staff2.oj_nacional) s.staff2.oj_nacional = STAFF.genEmployee('oj_nacional', 0.7);
 });
 await page.locator('[data-open="fichar"]').first().click();
-await page.waitForSelector('#modal-body .fmap', { timeout: 8000 });
-await page.locator('#modal-body [data-action="fichar-map-toggle"]').click();
-await page.waitForSelector('#modal-body .fmap__panel .wm__svg', { timeout: 8000 });
+await page.waitForSelector('#scr-body .fmap', { timeout: 8000 });
+await page.locator('#scr-body [data-action="fichar-map-toggle"]').click();
+await page.waitForSelector('#scr-body .fmap__panel .wm__svg', { timeout: 8000 });
 const domCode = await page.evaluate(() => String(PCF.DATA.country || ''));
 /* dispatchEvent: el país puede dibujarse en varios paths y el primero es
    una isla diminuta que el propio SVG tapa; el pick va por data-c. */
-await page.locator(`#modal-body .fmap path.wm-c[data-c="${domCode}"]`).first().dispatchEvent('click');
-await page.waitForSelector('#modal-body [data-action="fichar-exp"]', { timeout: 8000 });
-const side0 = await page.evaluate(() => document.querySelector('#modal-body .fmap__side').textContent);
+await page.locator(`#scr-body .fmap path.wm-c[data-c="${domCode}"]`).first().dispatchEvent('click');
+await page.waitForSelector('#scr-body [data-action="fichar-exp"]', { timeout: 8000 });
+const side0 = await page.evaluate(() => document.querySelector('#scr-body .fmap__side').textContent);
 check(/Enviar expedición/.test(side0), `UI: el país elegido ofrece «Enviar expedición»`);
-await page.locator('#modal-body [data-action="fichar-exp"]').first().click();
+await page.locator('#scr-body [data-action="fichar-exp"]').first().click();
 await page.waitForTimeout(500);
 const uiExp = await page.evaluate(() => {
   const L = PCF.league;
   const zona = String(PCF.DATA.country || '');
   const ex = L.expeditionFor(zona);
-  const side = document.querySelector('#modal-body .fmap__side').textContent;
+  const side = document.querySelector('#scr-body .fmap__side').textContent;
   return {
     viva: !!ex, left: ex ? ex.dur - ex.weeks : -1,
     enCurso: /Expedición en curso/.test(side),
     cuenta: /quedan \d+ semanas/.test(side),
-    retirar: document.querySelectorAll('#modal-body [data-action="fichar-exp-stop"]').length,
+    retirar: document.querySelectorAll('#scr-body [data-action="fichar-exp-stop"]').length,
   };
 });
 console.log('  uiExp:', JSON.stringify(uiExp));
 check(uiExp.viva && uiExp.enCurso && uiExp.cuenta && uiExp.retirar > 0,
   `UI: expedición viva con cuenta atrás y retirada (${JSON.stringify(uiExp)})`);
 /* sin filtro: la lista de viajes vivos en la columna */
-await page.locator('#modal-body [data-action="fichar-map-clear"]').click();
+await page.locator('#scr-body [data-action="fichar-map-clear"]').click();
 await page.waitForTimeout(400);
-const uiLista = await page.evaluate(() => document.querySelector('#modal-body .fmap__side').textContent);
+const uiLista = await page.evaluate(() => document.querySelector('#scr-body .fmap__side').textContent);
 check(/Expediciones/.test(uiLista) && /semanas/.test(uiLista),
   `UI: sin filtro la columna lista el viaje vivo`);
 /* retirar desde la lista */
-await page.locator('#modal-body [data-action="fichar-exp-stop"]').first().click();
+await page.locator('#scr-body [data-action="fichar-exp-stop"]').first().click();
 await page.waitForTimeout(400);
 const uiRetirada = await page.evaluate(() => !PCF.league.expeditionFor(String(PCF.DATA.country || '')));
 check(uiRetirada, 'UI: retirar cancela el viaje de verdad');
@@ -297,9 +297,9 @@ const repId = await page.evaluate(() => {
 });
 check(!!repId, 'hay un informe de expedición para enseñar en la ficha');
 await page.locator('[data-open="fichar"]').first().click();
-await page.waitForSelector('#modal-body .list .item[data-tr]', { timeout: 8000 });
+await page.waitForSelector('#scr-body .list .item[data-tr]', { timeout: 8000 });
 const fichaUi = await page.evaluate((rid) => {
-  const fila = document.querySelector(`#modal-body .item[data-tr="${rid}"]`);
+  const fila = document.querySelector(`#scr-body .item[data-tr="${rid}"]`);
   return {
     badge: fila ? fila.querySelector('.item__scouttag') && fila.querySelector('.item__scouttag').textContent.trim() : null,
     media: fila ? (fila.querySelector('.item__media') || {}).textContent.trim() : null,
@@ -308,7 +308,7 @@ const fichaUi = await page.evaluate((rid) => {
 console.log('  fichaUi:', JSON.stringify(fichaUi));
 check(fichaUi.badge === 'informe de expedición', `badge del informado: «${fichaUi.badge}»`);
 check(fichaUi.media && /^Media \d+$/.test(fichaUi.media), `media real en la fila («${fichaUi.media}»)`);
-await page.locator(`#modal-body .item[data-tr="${repId}"] [data-open="negociar"]`).first().click();
+await page.locator(`#scr-body .item[data-tr="${repId}"] [data-open="negociar"]`).first().click();
 await page.waitForSelector('#modal-body .neg__head', { timeout: 8000 });
 const negRep = await page.evaluate(() => {
   const el = document.querySelector('#modal-body .neg__report');

@@ -19,7 +19,7 @@
       · precios dentro de la banda determinista de la fórmula plana
         ((med-60)*40-380, prima de galáctico 90+, suelo 280, ruido hash
         ≤118.8; curva propia por potencial para inferiores con suelo 180)
-      · el modal Fichar pinta EXACTAMENTE visibleTransfers(): las 12 base
+      · el pantalla Fichar pinta EXACTAMENTE visibleTransfers(): las 12 base
         siempre, la bolsa según el staff vivo; habilitadas en DOM ==
         asequibles en estado por transferPrice; pie «sin rastrear»
         coherente
@@ -179,12 +179,12 @@ async function abrirFichar(page) {
     } catch (e) { await page.waitForTimeout(700); continue; }
     await page.waitForTimeout(800);
     const ok = await page.evaluate(() => {
-      const md = document.querySelector('#modal');
-      return md && !md.hidden && md.querySelector('[data-open="negociar"]');
+      const sc = document.querySelector('#screen');
+      return sc && !sc.hidden && sc.querySelector('[data-open="negociar"]');
     });
     if (ok) return;
   }
-  throw new Error('no se pudo abrir el modal de fichar');
+  throw new Error('no se pudo abrir la pantalla de fichar');
 }
 
 /* Auditoría estructural del mercado en estado — la misma cuenta en todos
@@ -287,26 +287,26 @@ const auditoriaMercado = () => {
   check(a.baseVisibles === 12, `las 12 base siempre visibles en estado (${a.baseVisibles})`);
   check(a.visibleN >= 12 && a.visibleN <= 32, `visibles en banda honesta según staff (${a.visibleN})`);
 
-  /* --- modal Fichar: el DOM refleja visibleTransfers y la asequibilidad --- */
+  /* --- pantalla Fichar: el DOM refleja visibleTransfers y la asequibilidad --- */
   await abrirFichar(page);
   const dom = await page.evaluate(() => {
     const L = PCF.league, s = L.state;
     const vis = L.visibleTransfers();
     const precio = (t) => L.transferPrice(t);
     const viable = (t) => !s.signed.includes(t.id) && !(s.signRefused||[]).includes(t.id) && precio(t) <= s.budget;
-    const foot = document.querySelector('#modal .list__foot');
+    const foot = document.querySelector('#screen .list__foot');
     return {
-      domItems: document.querySelectorAll('#modal [data-open="negociar"]').length,
-      domHabilitados: document.querySelectorAll('#modal [data-open="negociar"]:not([disabled])').length,
+      domItems: document.querySelectorAll('#screen [data-open="negociar"]').length,
+      domHabilitados: document.querySelectorAll('#screen [data-open="negociar"]:not([disabled])').length,
       visN: vis.length,
       asequibles: vis.filter(viable).length,
       footTxt: foot ? foot.textContent.trim() : null,
       ocultosEstado: (PCF.DATA.transfers || []).filter((t) => t.scout).length - vis.filter((t) => t.scout).length,
     };
   });
-  console.log('=== MODAL FICHAR (MADRID) ===');
+  console.log('=== PANTALLA FICHAR (MADRID) ===');
   console.log(JSON.stringify(dom, null, 1));
-  check(dom.domItems === dom.visN, `el modal pinta exactamente visibleTransfers (${dom.domItems} == ${dom.visN})`);
+  check(dom.domItems === dom.visN, `la pantalla pinta exactamente visibleTransfers (${dom.domItems} == ${dom.visN})`);
   check(dom.domHabilitados === dom.asequibles, `habilitadas en DOM == asequibles en estado por transferPrice (${dom.domHabilitados} == ${dom.asequibles})`);
   if (dom.ocultosEstado > 0) {
     check(!!dom.footTxt && dom.footTxt.includes(String(dom.ocultosEstado)), `el pie «sin rastrear» anuncia la cifra exacta (${dom.ocultosEstado})`);
@@ -329,7 +329,7 @@ const auditoriaMercado = () => {
       if (!REP || typeof x.repOrigen !== 'number' || !isFinite(x.repOrigen)) return true;
       return REP.signRoll(x.id, seasonYear) < REP.signPct(rep, x.repOrigen, x.med);
     };
-    for (const btn of document.querySelectorAll('#modal [data-open="negociar"]:not([disabled])')) {
+    for (const btn of document.querySelectorAll('#screen [data-open="negociar"]:not([disabled])')) {
       const t = PCF.DATA.transfers.find((x) => x.id === btn.dataset.arg);
       if (t && acepta(t)) {
         return { id: t.id, name: t.name, price: t.price, real: L.transferPrice(t), med: t.med, budget: s.budget, money: s.money, plantilla: s.squad.length, scout: t.scout || null };
@@ -347,7 +347,7 @@ const auditoriaMercado = () => {
   const esInferior = objetivo.scout === 'inferior';
   /* la fila abre la mesa de negociación (su e2e lo cubre smoke-negociacion);
      aquí lo que se mide es la economía del commit: L.sign es la función real
-     de cierre. El modal no se repinta solo — se reabre para leer el DOM. */
+     de cierre. La pantalla no se repinta sola — se reabre para leer el DOM. */
   await page.evaluate((id) => { PCF.league.sign(id); }, objetivo.id);
   await page.waitForTimeout(700);
   await page.keyboard.press('Escape');
@@ -361,7 +361,7 @@ const auditoriaMercado = () => {
     const enCantera = (s.youthPlus || []).some((y) => y.id === (t.youthId || ('x-' + id)));
     const asiento = s.ledger.find((l) => l.key === 'Fichaje de {name}' && l.params && l.params.name === t.name);
     const noticia = s.news.find((n) => n.key && (n.key.includes('Bombazo') || n.key.includes('ficha para la cantera')) && n.params && n.params.name === t.name);
-    const btn = document.querySelector(`#modal [data-open="negociar"][data-arg="${id}"]`);
+    const btn = document.querySelector(`#screen [data-open="negociar"][data-arg="${id}"]`);
     const precio = (x) => L.transferPrice(x);
     const viable = (x) => !s.signed.includes(x.id) && precio(x) <= s.budget && precio(x) <= s.money;
     const vis = L.visibleTransfers();
@@ -375,7 +375,7 @@ const auditoriaMercado = () => {
       asiento: asiento ? asiento.amount : null,
       noticia: !!noticia,
       btnTxt: btn ? btn.textContent.trim() : '', btnOff: btn ? btn.disabled : null,
-      habilitadosDom: document.querySelectorAll('#modal [data-open="negociar"]:not([disabled])').length,
+      habilitadosDom: document.querySelectorAll('#screen [data-open="negociar"]:not([disabled])').length,
       asequiblesEstado: vis.filter(viable).length,
     };
   }, objetivo.id);
@@ -431,7 +431,7 @@ const auditoriaMercado = () => {
   }
   await abrirFichar(page);
   const persDom = await page.evaluate((id) => {
-    const btn = document.querySelector(`#modal [data-open="negociar"][data-arg="${id}"]`);
+    const btn = document.querySelector(`#screen [data-open="negociar"][data-arg="${id}"]`);
     return { txt: btn ? btn.textContent.trim() : '', off: btn ? btn.disabled : null };
   }, objetivo.id);
   check(persDom.off === true && /fichado/i.test(persDom.txt), 'el botón «Fichado» sobrevive a la reentrada');
@@ -472,15 +472,15 @@ let horquillaMadrid = null;
     const precio = (t) => L.transferPrice(t);
     const viable = (t) => !s.signed.includes(t.id) && !(s.signRefused||[]).includes(t.id) && precio(t) <= s.budget;
     return {
-      domItems: document.querySelectorAll('#modal [data-open="negociar"]').length,
-      domHabilitados: document.querySelectorAll('#modal [data-open="negociar"]:not([disabled])').length,
+      domItems: document.querySelectorAll('#screen [data-open="negociar"]').length,
+      domHabilitados: document.querySelectorAll('#screen [data-open="negociar"]:not([disabled])').length,
       visN: vis.length,
       asequibles: vis.filter(viable).length,
     };
   });
-  console.log('=== MODAL FICHAR (NUMANCIA) ===');
+  console.log('=== PANTALLA FICHAR (NUMANCIA) ===');
   console.log(JSON.stringify(poorDom, null, 1));
-  check(poorDom.domItems === poorDom.visN, `el modal pinta exactamente visibleTransfers (${poorDom.domItems} == ${poorDom.visN})`);
+  check(poorDom.domItems === poorDom.visN, `la pantalla pinta exactamente visibleTransfers (${poorDom.domItems} == ${poorDom.visN})`);
   check(poorDom.domHabilitados === poorDom.asequibles, `habilitadas en DOM == asequibles en estado (${poorDom.domHabilitados} == ${poorDom.asequibles})`);
   await page.screenshot({ path: outDir + '/mercado-numancia.png' });
   await ctx.close();

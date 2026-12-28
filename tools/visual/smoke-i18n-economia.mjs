@@ -271,7 +271,7 @@ async function revisarFichar(lang, exp, fase) {
   const miss = missSinWhite(missAll);
   const txt = await textoModal();
   const ox = await medirXModal();
-  const pie = await page.evaluate(() => document.querySelector('#modal-body .card .card__s')?.textContent || '');
+  const pie = await page.evaluate(() => document.querySelector('#scr-body .card .card__s')?.textContent || '');
   console.log(`  ${lang}/fichar[${fase}]: fallback=${miss.length} overflowX=${ox}`);
   check(miss.length === 0, `${lang}/fichar[${fase}]: fallback español: ${miss.slice(0, 4).join(' | ')}`);
   check(pie.trim() === exp.disponibles.trim(), `${lang}/fichar[${fase}]: pie de presupuesto «${pie}» ≠ «${exp.disponibles}»`);

@@ -301,8 +301,8 @@ check(mercadoInfo.pool >= 5, `bolsa de ojeo en el payload del pack: ${mercadoInf
 console.log('mercado: base=' + mercadoInfo.base + ' bolsa=' + mercadoInfo.pool + ' (raros ' + mercadoInfo.raros + ')');
 
 const reclickFichar = async () => {
-  /* fichar es modal: abierto tapa la fila del menú — hay que cerrarlo y
-     volver a entrar para que re-renderice con el estado pinchado. */
+  /* fichar es pantalla (F-27b): abierta tapa la fila del menú — hay que
+     cerrarla y volver a entrar para que re-renderice con el estado pinchado. */
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
   await page.locator('[data-open="fichar"]:visible').first().click();

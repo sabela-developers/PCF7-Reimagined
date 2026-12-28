@@ -597,7 +597,7 @@
      del desk son pantallas independientes con su cabecera y su «Volver»;
      el modal queda para sub-flujos dentro de ellas (fichas, negociación,
      crédito) y diálogos de utilidad (opciones, abandonar, partido). */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, calendario: 1, plantilla: 1, rival: 1, caja: 1, decisiones: 1, bandeja: 1, estadio: 1, noticias: 1, club: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1, pretemporada: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, calendario: 1, plantilla: 1, rival: 1, caja: 1, decisiones: 1, bandeja: 1, estadio: 1, noticias: 1, club: 1, fichar: 1, salidas: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1, pretemporada: 1 };
   /* Marcador de auto-apertura de la pretemporada (F-18): cuántos
      amistosos jugados ya vio la pantalla en esta carga — efímero, cada
      recarga la muestra una vez. */
@@ -2246,7 +2246,9 @@
   }
 
   function mountFicharMap() {
-    const host = document.querySelector('#modal-body [data-fmap]');
+    /* F-27b: el mercado es pantalla — el host vive en #scr-body; se sigue
+       mirando el modal por compatibilidad con cualquier montaje antiguo. */
+    const host = document.querySelector('#scr-body [data-fmap]') || document.querySelector('#modal-body [data-fmap]');
     fmap = null;
     if (!host || !window.PCF || !PCF.worldmap || !PCF.MAP) return;
     fmap = PCF.worldmap.create(host, {
@@ -3879,8 +3881,15 @@
          el cupo real que da la organización del jefe de ojeadores. */
       const focusN = Array.isArray(s.scoutFocus) ? s.scoutFocus.length : 0;
       const focusCap = L.scoutFocusCap ? L.scoutFocusCap() : 0;
+      /* La ventana del título es la de la temporada en curso (F-27b: la
+         cabecera de pantalla la lleva siempre a la vista — «Verano 1999»
+         era la del pack inventado por defecto): verano = primera vuelta,
+         invierno = el mercado corto tras el cruce. */
+      const winTitle = (s.results || []).length < (L.WINTER_ROUND || 19)
+        ? t('Mercado de fichajes · Verano {y}', { y: parseInt(D.season, 10) || 2000 })
+        : t('Mercado de fichajes · Invierno {y}', { y: (parseInt(D.season, 10) || 2000) + 1 });
       return {
-        tag: t('Fichar'), title: t('Mercado de fichajes · Verano 1999'),
+        tag: t('Fichar'), title: winTitle,
         html: tabs + `<div class="cards cards--4">
             ${card(t('Presupuesto de fichajes'), `${fmtMoney(s.budget)} ${unitM()}`, t('{u} disponibles', { u: unitW() }))}
             ${card(t('Caja del club'), `${mMoney(s.money)}`, t('saldo total'))}
@@ -7549,9 +7558,17 @@
       refresh();
     },
     /* Pestañas del mercado (F-05): Entradas/Salidas — estado de vista
-       efímero que repinta el mismo modal (patrón optionsTab). */
+       efímero que repinta la misma vista (patrón optionsTab). F-27b: la
+       pantalla madre sigue a la pestaña — quien aterriza en Salidas por
+       un aviso del feed puede pasar a Fichajes sin salir del mercado
+       (salidas() fija la pestaña al renderizar: sin este sync volvería
+       a caer en Salidas). */
     'fichar-tab'(k) {
       ficharTab = String(k) === 'salidas' ? 'salidas' : 'entradas';
+      /* la pantalla madre es la sección, no la pestaña: entradas → fichar */
+      const dest = ficharTab === 'salidas' ? 'salidas' : 'fichar';
+      if (screenName === 'fichar' || screenName === 'salidas') screenName = dest;
+      if (current === 'fichar' || current === 'salidas') current = dest;
       Sound.click();
       refresh();
     },
@@ -7563,7 +7580,7 @@
     'fichar-map-region'(k) {
       fmapRegion = String(k) || 'mundo';
       Sound.click();
-      document.querySelectorAll('#modal-body .fmap .ts-reg').forEach(b => b.classList.toggle('is-on', b.dataset.arg === fmapRegion));
+      document.querySelectorAll('#scr-body .fmap .ts-reg, #modal-body .fmap .ts-reg').forEach(b => b.classList.toggle('is-on', b.dataset.arg === fmapRegion));
       if (fmap) fmap.setRegion(fmapRegion);
     },
     'fichar-map-club'(c) { fmapClub = String(c || ''); Sound.click(); refresh(); },

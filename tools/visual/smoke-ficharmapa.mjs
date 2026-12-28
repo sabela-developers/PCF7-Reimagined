@@ -18,13 +18,14 @@
       la columna pasa a los clubes del país con su conteo real.
    5. CLUB: el chip de un club acota a sus jugadores; «Todo el país»
       desata; un segundo clic en el mismo país quita el filtro.
-   6. LENTES: la región mueve el zoom del mapa vivo sin repintar el
-      modal (clase wm--zoom + viewBox).
+   6. LENTES: la región mueve el zoom del mapa vivo sin repintar la
+      pantalla (clase wm--zoom + viewBox).
    7. «Quitar filtro» restaura la agenda entera.
    8. ESTADO VACÍO honesto: si la agenda deja de tener el origen
       filtrado, la lista lo dice (sin jugadores de {o}).
-   9. El resto del modal sigue intacto: filas con Negociar, la pestaña
-      Salidas y otro modal cualquiera no rompen (0 errores JS).
+   9. El resto de la pantalla sigue intacto: filas con Negociar, la
+      pestaña Salidas y otra pantalla cualquiera no rompen (0 errores JS).
+      (F-27b: el mercado es pantalla — el contenido vive en #scr-body.)
    10. i18n ×7 de «Filtrar por origen».
 
    Uso: node tools/visual/smoke-ficharmapa.mjs [url] */
@@ -44,17 +45,17 @@ if (!boot.booted) { console.log('FAIL: no arrancó el pack'); await browser.clos
 /* ---------- 1. Fichar abierto + bloque plegable ---------- */
 console.log('\n=== 1. BLOQUE .fmap ===');
 await page.locator('[data-open="fichar"]').first().click();
-await page.waitForSelector('#modal-body .fmap', { timeout: 8000 });
+await page.waitForSelector('#scr-body .fmap', { timeout: 8000 });
 const bloque = await page.evaluate(() => {
   const L = PCF.league, D = PCF.DATA;
   const vis = L.visibleTransfers();
   const paises = new Set(vis.map(tr => String(tr.leagueCountry || D.country || '')).filter(Boolean));
-  const bar = document.querySelector('#modal-body .fmap__toggle');
+  const bar = document.querySelector('#scr-body .fmap__toggle');
   return {
     bar: !!bar, paises: paises.size, visN: vis.length,
-    items: document.querySelectorAll('#modal-body .list .item[data-tr]').length,
+    items: document.querySelectorAll('#scr-body .list .item[data-tr]').length,
     txt: bar ? bar.textContent.trim() : '',
-    panel: !!document.querySelector('#modal-body .fmap__panel'),
+    panel: !!document.querySelector('#scr-body .fmap__panel'),
   };
 });
 console.log('  bloque:', JSON.stringify(bloque));
@@ -65,14 +66,14 @@ check(!bloque.panel, 'bloque: el panel nace plegado');
 
 /* ---------- 2. Panel abierto: mapa montado ---------- */
 console.log('\n=== 2. PANEL + MAPA ===');
-await page.click('#modal-body [data-action="fichar-map-toggle"]');
-await page.waitForSelector('#modal-body .fmap__panel .wm__svg', { timeout: 8000 });
+await page.click('#scr-body [data-action="fichar-map-toggle"]');
+await page.waitForSelector('#scr-body .fmap__panel .wm__svg', { timeout: 8000 });
 const montaje = await page.evaluate(() => ({
-  lit: document.querySelectorAll('#modal-body .fmap path.wm-c.has').length,
-  lenses: document.querySelectorAll('#modal-body .fmap .ts-reg').length,
-  canvas: !!document.querySelector('#modal-body .fmap__canvas.wm'),
-  hint: !!document.querySelector('#modal-body .fmap__hint'),
-  pulsables: document.querySelectorAll('#modal-body .fmap path.wm-c.has[role="button"]').length,
+  lit: document.querySelectorAll('#scr-body .fmap path.wm-c.has').length,
+  lenses: document.querySelectorAll('#scr-body .fmap .ts-reg').length,
+  canvas: !!document.querySelector('#scr-body .fmap__canvas.wm'),
+  hint: !!document.querySelector('#scr-body .fmap__hint'),
+  pulsables: document.querySelectorAll('#scr-body .fmap path.wm-c.has[role="button"]').length,
 }));
 console.log('  montaje:', JSON.stringify(montaje));
 check(montaje.canvas && montaje.lit === bloque.paises, `mapa: ${bloque.paises} país(es) iluminado(s) montado(s)`);
@@ -95,11 +96,11 @@ const intl = await page.evaluate(() => {
 console.log('  intl:', JSON.stringify(intl));
 check(intl.tocadas > 0, 'intl: el mercado de la temporada trae bolsa extranjera');
 /* repliegue del panel (dos clics = cierre + apertura con la agenda nueva) */
-await page.click('#modal-body [data-action="fichar-map-toggle"]');
+await page.click('#scr-body [data-action="fichar-map-toggle"]');
 await page.waitForTimeout(350);
-await page.click('#modal-body [data-action="fichar-map-toggle"]');
-await page.waitForSelector('#modal-body .fmap__panel .wm__svg', { timeout: 8000 });
-const lit2 = await page.evaluate(() => document.querySelectorAll('#modal-body .fmap path.wm-c.has').length);
+await page.click('#scr-body [data-action="fichar-map-toggle"]');
+await page.waitForSelector('#scr-body .fmap__panel .wm__svg', { timeout: 8000 });
+const lit2 = await page.evaluate(() => document.querySelectorAll('#scr-body .fmap path.wm-c.has').length);
 console.log('  lit tras intl:', lit2, 'esperados:', intl.paises.length);
 check(lit2 === intl.paises.length, `intl: el mapa enciende los ${intl.paises.length} países con jugadores visibles`);
 
@@ -119,16 +120,16 @@ const objetivo = await page.evaluate(() => {
 });
 console.log('  objetivo:', JSON.stringify(objetivo));
 check(objetivo.code, 'país: hay un país objetivo en la agenda');
-await page.locator(`#modal-body .fmap path.wm-c[data-c="${objetivo.code}"]`).first().click();
+await page.locator(`#scr-body .fmap path.wm-c[data-c="${objetivo.code}"]`).first().click();
 await page.waitForTimeout(500);
 const filtroPais = await page.evaluate((code) => {
   const D = PCF.DATA, L = PCF.league;
   const esperado = L.visibleTransfers().filter(tr => String(tr.leagueCountry || D.country || '') === code).length;
-  const items = document.querySelectorAll('#modal-body .list .item[data-tr]').length;
-  const sel = (document.querySelector('#modal-body .fmap__sel') || {}).textContent || '';
-  const chips = [...document.querySelectorAll('#modal-body .fmap-club[data-action="fichar-map-club"]')].map(b => b.textContent.trim());
-  const ctry = (document.querySelector('#modal-body .fmap__ctry') || {}).textContent || '';
-  return { esperado, items, sel, nChips: chips.length, ctry, selOn: !!document.querySelector('#modal-body .fmap path.wm-c.on') };
+  const items = document.querySelectorAll('#scr-body .list .item[data-tr]').length;
+  const sel = (document.querySelector('#scr-body .fmap__sel') || {}).textContent || '';
+  const chips = [...document.querySelectorAll('#scr-body .fmap-club[data-action="fichar-map-club"]')].map(b => b.textContent.trim());
+  const ctry = (document.querySelector('#scr-body .fmap__ctry') || {}).textContent || '';
+  return { esperado, items, sel, nChips: chips.length, ctry, selOn: !!document.querySelector('#scr-body .fmap path.wm-c.on') };
 }, objetivo.code);
 console.log('  filtro país:', JSON.stringify(filtroPais));
 check(filtroPais.items === filtroPais.esperado && filtroPais.esperado === objetivo.n, `país: la lista queda en ${objetivo.n} jugadores`);
@@ -139,37 +140,37 @@ check(filtroPais.nChips === objetivo.clubes + 1, `país: ${objetivo.clubes} club
 /* ---------- 5. Filtro por CLUB ---------- */
 console.log('\n=== 5. CLUB ===');
 const clubBtn = await page.evaluate(() => {
-  const btns = [...document.querySelectorAll('#modal-body .fmap-club[data-action="fichar-map-club"]')];
+  const btns = [...document.querySelectorAll('#scr-body .fmap-club[data-action="fichar-map-club"]')];
   const el = btns.find(b => b.dataset.arg) || null;
   return el ? el.dataset.arg : null;
 });
 check(clubBtn, 'club: hay chips de club para acotar');
-await page.locator('#modal-body .fmap-club[data-action="fichar-map-club"]:not([data-arg=""])').first().click();
+await page.locator('#scr-body .fmap-club[data-action="fichar-map-club"]:not([data-arg=""])').first().click();
 await page.waitForTimeout(400);
 const filtroClub = await page.evaluate((club) => {
   const L = PCF.league, D = PCF.DATA;
   const esperado = L.visibleTransfers().filter(tr => tr.club === club).length;
-  const subs = [...document.querySelectorAll('#modal-body .list .item[data-tr] .item__sub')].map(e => e.textContent);
-  return { esperado, items: subs.length, subsOk: subs.every(x => x.startsWith(club)), on: [...document.querySelectorAll('#modal-body .fmap-club[data-action="fichar-map-club"]')].find(b => b.classList.contains('is-on'))?.dataset.arg };
+  const subs = [...document.querySelectorAll('#scr-body .list .item[data-tr] .item__sub')].map(e => e.textContent);
+  return { esperado, items: subs.length, subsOk: subs.every(x => x.startsWith(club)), on: [...document.querySelectorAll('#scr-body .fmap-club[data-action="fichar-map-club"]')].find(b => b.classList.contains('is-on'))?.dataset.arg };
 }, clubBtn);
 console.log('  filtro club:', clubBtn, JSON.stringify(filtroClub));
 check(filtroClub.items === filtroClub.esperado && filtroClub.items > 0, `club: la lista queda en ${filtroClub.esperado} jugador(es) del ${clubBtn}`);
 check(filtroClub.subsOk, 'club: todas las filas son del club elegido');
 check(filtroClub.on === clubBtn, 'club: el chip queda marcado');
 /* «Todo el país» desata el club */
-await page.locator('#modal-body .fmap-club[data-action="fichar-map-club"][data-arg=""]').first().click();
+await page.locator('#scr-body .fmap-club[data-action="fichar-map-club"][data-arg=""]').first().click();
 await page.waitForTimeout(400);
-const sueltaClub = await page.evaluate(() => document.querySelectorAll('#modal-body .list .item[data-tr]').length);
+const sueltaClub = await page.evaluate(() => document.querySelectorAll('#scr-body .list .item[data-tr]').length);
 check(sueltaClub === objetivo.n, 'club: «Todo el país» devuelve la lista del país');
 
 /* ---------- 6. Segundo clic en el país = quitar ---------- */
 console.log('\n=== 6. TOGGLE PAÍS ===');
-await page.locator(`#modal-body .fmap path.wm-c[data-c="${objetivo.code}"]`).first().click();
+await page.locator(`#scr-body .fmap path.wm-c[data-c="${objetivo.code}"]`).first().click();
 await page.waitForTimeout(500);
 const toggleOff = await page.evaluate(() => ({
-  items: document.querySelectorAll('#modal-body .list .item[data-tr]').length,
-  sel: !!document.querySelector('#modal-body .fmap__sel'),
-  hint: !!document.querySelector('#modal-body .fmap__hint'),
+  items: document.querySelectorAll('#scr-body .list .item[data-tr]').length,
+  sel: !!document.querySelector('#scr-body .fmap__sel'),
+  hint: !!document.querySelector('#scr-body .fmap__hint'),
 }));
 console.log('  toggleOff:', JSON.stringify(toggleOff));
 check(toggleOff.items === intl.visN && !toggleOff.sel, 'toggle: el segundo clic en el país devuelve la agenda entera');
@@ -178,79 +179,79 @@ check(toggleOff.hint, 'toggle: la columna vuelve a la pista');
 /* ---------- 7. Lentes de región (zoom sin repintar) ---------- */
 console.log('\n=== 7. LENTES ===');
 const zoom = await page.evaluate(() => {
-  const svg = document.querySelector('#modal-body .fmap .wm__svg');
+  const svg = document.querySelector('#scr-body .fmap .wm__svg');
   return svg ? svg.getAttribute('viewBox') : null;
 });
-await page.locator('#modal-body [data-action="fichar-map-region"][data-arg="europa"]').click();
+await page.locator('#scr-body [data-action="fichar-map-region"][data-arg="europa"]').click();
 await page.waitForTimeout(900); /* animación de zoom ~700ms */
 const zoomEu = await page.evaluate(() => ({
-  vb: document.querySelector('#modal-body .fmap .wm__svg').getAttribute('viewBox'),
-  zoomCls: document.querySelector('#modal-body .fmap__canvas').classList.contains('wm--zoom'),
-  on: [...document.querySelectorAll('#modal-body .fmap .ts-reg')].find(b => b.classList.contains('is-on'))?.dataset.arg,
+  vb: document.querySelector('#scr-body .fmap .wm__svg').getAttribute('viewBox'),
+  zoomCls: document.querySelector('#scr-body .fmap__canvas').classList.contains('wm--zoom'),
+  on: [...document.querySelectorAll('#scr-body .fmap .ts-reg')].find(b => b.classList.contains('is-on'))?.dataset.arg,
 }));
 console.log('  zoom:', zoom, '→', JSON.stringify(zoomEu));
 check(zoomEu.zoomCls && zoomEu.vb !== zoom, 'lentes: «Europa» acerca el mapa');
 check(zoomEu.on === 'europa', 'lentes: la lente queda marcada');
-await page.locator('#modal-body [data-action="fichar-map-region"][data-arg="mundo"]').click();
+await page.locator('#scr-body [data-action="fichar-map-region"][data-arg="mundo"]').click();
 await page.waitForTimeout(900);
-const zoomMundo = await page.evaluate(() => document.querySelector('#modal-body .fmap__canvas').classList.contains('wm--zoom'));
+const zoomMundo = await page.evaluate(() => document.querySelector('#scr-body .fmap__canvas').classList.contains('wm--zoom'));
 check(!zoomMundo, 'lentes: «Mundo» devuelve la vista global');
 
 /* ---------- 8. Quitar filtro + estado vacío honesto ---------- */
 console.log('\n=== 8. CLEAR + VACÍO ===');
-await page.locator(`#modal-body .fmap path.wm-c[data-c="${objetivo.code}"]`).first().click();
+await page.locator(`#scr-body .fmap path.wm-c[data-c="${objetivo.code}"]`).first().click();
 await page.waitForTimeout(500);
-await page.locator('#modal-body [data-action="fichar-map-clear"]').click();
+await page.locator('#scr-body [data-action="fichar-map-clear"]').click();
 await page.waitForTimeout(400);
 const cleared = await page.evaluate(() => ({
-  items: document.querySelectorAll('#modal-body .list .item[data-tr]').length,
-  sel: !!document.querySelector('#modal-body .fmap__sel'),
+  items: document.querySelectorAll('#scr-body .list .item[data-tr]').length,
+  sel: !!document.querySelector('#scr-body .fmap__sel'),
 }));
 check(cleared.items === intl.visN && !cleared.sel, 'clear: «Quitar filtro» restaura la agenda entera');
 /* Estado vacío honesto: el filtro sigue activo y la agenda pierde el
    origen (el ojeador despedido que deja de revelar su bolsa es el caso
    real) — la lista lo dice en vez de fingir jugadores. */
-await page.locator(`#modal-body .fmap path.wm-c[data-c="${objetivo.code}"]`).first().click();
+await page.locator(`#scr-body .fmap path.wm-c[data-c="${objetivo.code}"]`).first().click();
 await page.waitForTimeout(500);
 await page.evaluate((code) => {
   (PCF.DATA.transfers || []).forEach(tr => { if (String(tr.leagueCountry || '') === code) tr.leagueCountry = 'XX'; });
 }, objetivo.code);
-await page.click('#modal-body [data-action="fichar-map-toggle"]'); /* repliega + repinta */
+await page.click('#scr-body [data-action="fichar-map-toggle"]'); /* repliega + repinta */
 await page.waitForTimeout(400);
 const vacioCheck = await page.evaluate(() => ({
-  items: document.querySelectorAll('#modal-body .list .item[data-tr]').length,
-  nota: (document.querySelector('#modal-body .list .note') || {}).textContent || '',
+  items: document.querySelectorAll('#scr-body .list .item[data-tr]').length,
+  nota: (document.querySelector('#scr-body .list .note') || {}).textContent || '',
 }));
 console.log('  vacío:', JSON.stringify(vacioCheck));
 check(vacioCheck.items === 0 && vacioCheck.nota.includes('Sin jugadores'), 'vacío: filtro sin agenda lo dice honestamente');
 
-/* ---------- 9. Resto del modal intacto + Salidas ---------- */
-console.log('\n=== 9. MODAL INTACTO ===');
-await page.locator('#modal-body [data-action="fichar-map-clear"]').click(); /* desata el filtro del vacío */
+/* ---------- 9. Resto de la pantalla intacto + Salidas ---------- */
+console.log('\n=== 9. PANTALLA INTACTA ===');
+await page.locator('#scr-body [data-action="fichar-map-clear"]').click(); /* desata el filtro del vacío */
 await page.waitForTimeout(400);
 const intacto = await page.evaluate(() => ({
-  neg: !!document.querySelector('#modal-body .item [data-open="negociar"]'),
-  tabs: document.querySelectorAll('#modal-body .opt-tab').length,
+  neg: !!document.querySelector('#scr-body .item [data-open="negociar"]'),
+  tabs: document.querySelectorAll('#scr-body .opt-tab').length,
 }));
-check(intacto.neg, 'modal: las filas conservan su acción Negociar');
-check(intacto.tabs === 2, 'modal: las dos pestañas del mercado');
-await page.locator('#modal-body [data-action="fichar-tab"][data-arg="salidas"]').click();
+check(intacto.neg, 'pantalla: las filas conservan su acción Negociar');
+check(intacto.tabs === 2, 'pantalla: las dos pestañas del mercado');
+await page.locator('#scr-body [data-action="fichar-tab"][data-arg="salidas"]').click();
 await page.waitForTimeout(400);
 const salidas = await page.evaluate(() => ({
-  tab: [...document.querySelectorAll('#modal-body .opt-tab')].find(b => b.classList.contains('is-on'))?.dataset.arg,
-  fmap: !!document.querySelector('#modal-body .fmap'),
+  tab: [...document.querySelectorAll('#scr-body .opt-tab')].find(b => b.classList.contains('is-on'))?.dataset.arg,
+  fmap: !!document.querySelector('#scr-body .fmap'),
 }));
 check(salidas.tab === 'salidas' && !salidas.fmap, 'salidas: la pestaña del mercado saliente no lleva mapa');
-await page.locator('#modal-body [data-action="fichar-tab"][data-arg="entradas"]').click();
+await page.locator('#scr-body [data-action="fichar-tab"][data-arg="entradas"]').click();
 await page.waitForTimeout(400);
-/* otro modal cualquiera: el mount no-op no rompe */
-await page.locator('#modal-body #modal-close, #modal .modal__close').first().click();
+/* otra pantalla cualquiera: el mount no-op no rompe */
+await page.keyboard.press('Escape');
 await page.waitForTimeout(500);
 await page.locator('[data-open="caja"]').first().click();
-await page.waitForSelector('#modal-body', { timeout: 8000 });
-const cajaOk = await page.evaluate(() => !document.querySelector('#modal-body [data-fmap]'));
-check(cajaOk, 'modal: otro modal no monta mapa (no-op limpio)');
-await page.locator('#modal .modal__close').first().click();
+await page.waitForSelector('#scr-body .tbl', { timeout: 8000 });
+const cajaOk = await page.evaluate(() => !document.querySelector('#scr-body [data-fmap]'));
+check(cajaOk, 'pantalla: otra sección no monta mapa (no-op limpio)');
+await page.keyboard.press('Escape');
 await page.waitForTimeout(400);
 
 /* ---------- 10. i18n ---------- */

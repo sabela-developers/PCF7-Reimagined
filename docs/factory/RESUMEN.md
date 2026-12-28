@@ -1,5 +1,42 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-27b mercado como pantalla (sesión 35)
+
+**Hecho**: segunda mitad de F-27 — `fichar` y `salidas` abren como
+pantalla propia con cabecera, «Volver» y las pestañas Fichajes/Salidas
+conmutando dentro de ella; `negociar`/`negociarVenta` son modales
+interiores sobre la pantalla viva y Escape baja una capa por pulsación.
+En `app.js`: `fichar:1, salidas:1` en `SCREEN_VIEWS`, `mountFicharMap`
+y las lentes con host dual `#scr-body`/`#modal-body`, y `'fichar-tab'`
+sincronizando `screenName`/`current` con el destino — bug real
+encontrado en runtime: `ficharTab` vale `'entradas'` pero
+`SECTIONS['entradas']` no existe, así que el sync mapea
+`entradas`→`fichar` (antes `refresh()` reventaba con
+`SECTIONS[screenName] is not a function`). Título honesto
+`Mercado de fichajes · Verano/Invierno {y}` derivado de la temporada
+real — el «Verano 1999» era la fecha del pack inventado (2 claves
+nuevas ×7 idiomas). Harnesses migrados a `#scr-body`: ficharmapa,
+ventas, negociacion, ojeadores-{rango,expedicion}, mercado,
+captura-factory, i18n-economia, staff; `smoke-pantallas.mjs` nuevo
+(recoge la cobertura sin commitear de F-27a + la sección 2b). Hallazgo:
+la transición del modal (~900 ms) dejaba `#modal.hidden=false` y un
+segundo Escape prematuro caía en `closeModal` no-op — la vuelta al desk
+insiste hasta que la fila sea visible. (Nota: las sesiones 33-34 de
+F-27a quedaron sin entrada aquí — el commit `7e6ccd2` lleva su
+crónica en el BACKLOG.)
+
+**Verificado**: `smoke-pantallas`/`ficharmapa`/`ojeadores-rango`/
+`ojeadores-expedicion`/`ventas`/`negociacion`/`mercado` (51 PASS)/
+`traspasos`/`reputacion` (51 PASS)/`i18n-economia`/`staff-f33`/`f34`/
+`f35` VERDES; `npm test` 171/171; `npm run build` OK.
+
+**Capturas**: `capturas/f27b-{fichar,salidas,negociar,mapa}-
+{1920,1440}.png` — el mercado como pantalla con su cabecera, la
+pestaña Salidas con ofertas vivas, la mesa de negociación como modal
+sobre la pantalla y el worldmap filtro dentro.
+
+**Espera respuesta del usuario**: capturas POR APROBAR; nada bloqueado.
+
 ## 2026-12-28 — reanudación + F-24 fotos de estadio (sesión 32)
 
 **Hecho**: el usuario contestó las 13 preguntas y borró `STOP` — la

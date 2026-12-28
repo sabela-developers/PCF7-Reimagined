@@ -163,7 +163,7 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       } finally { sales.pct = bak; Math.random = real; }
     }, [PRNG_SRC]);
     await page.click('[data-open="fichar"]');
-    await page.waitForSelector('#modal-body .opt-tab[data-arg="salidas"]', { timeout: 10000 });
+    await page.waitForSelector('#scr-body .opt-tab[data-arg="salidas"]', { timeout: 10000 });
     await page.click('.opt-tab[data-arg="salidas"]');
     await page.waitForTimeout(500);
     if (prep === 'contra') {
@@ -182,7 +182,7 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
         return o.id;
       });
       if (oid) {
-        await page.click(`#modal-body [data-open="negociar"][data-arg="sale:${oid}"]`);
+        await page.click(`#scr-body [data-open="negociar"][data-arg="sale:${oid}"]`);
         await page.waitForSelector('#modal-body .neg__pane', { timeout: 8000 });
         await page.waitForTimeout(400);
       }
@@ -209,13 +209,13 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       } finally { Math.random = real; }
     }, [PRNG_SRC]);
     await page.click('[data-open="fichar"]');
-    await page.waitForSelector('#modal-body [data-open="negociar"]', { timeout: 10000 });
+    await page.waitForSelector('#scr-body [data-open="negociar"]', { timeout: 10000 });
     const tid = await page.evaluate(() => {
       const n = (PCF.league.state.negotiations || []).find(x => x.status === 'open');
       return n ? n.tid : null;
     });
     if (tid) {
-      await page.click(`#modal-body [data-open="negociar"][data-arg="${tid}"]`);
+      await page.click(`#scr-body [data-open="negociar"][data-arg="${tid}"]`);
       await page.waitForSelector('#modal-body .neg__pane', { timeout: 8000 });
       await page.waitForTimeout(400);
     }
@@ -378,15 +378,15 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       });
     });
     await page.click('[data-open="fichar"]');
-    await page.waitForSelector('#modal-body .fmap', { timeout: 10000 });
-    await page.click('#modal-body [data-action="fichar-map-toggle"]');
-    await page.waitForSelector('#modal-body .fmap__panel .wm__svg', { timeout: 8000 });
+    await page.waitForSelector('#scr-body .fmap', { timeout: 10000 });
+    await page.click('#scr-body [data-action="fichar-map-toggle"]');
+    await page.waitForSelector('#scr-body .fmap__panel .wm__svg', { timeout: 8000 });
     const fmapCode = await page.evaluate(() => {
-      const foraneo = [...document.querySelectorAll('#modal-body .fmap path.wm-c.has')]
+      const foraneo = [...document.querySelectorAll('#scr-body .fmap path.wm-c.has')]
         .map(p => p.dataset.c).find(c => c !== String(PCF.DATA.country));
       return foraneo || String(PCF.DATA.country || 'ES');
     });
-    await page.locator(`#modal-body .fmap path.wm-c[data-c="${fmapCode}"]`).first().click();
+    await page.locator(`#scr-body .fmap path.wm-c[data-c="${fmapCode}"]`).first().click();
     await page.waitForTimeout(600);
   }
 
@@ -520,7 +520,7 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       if (vis[2]) s.know[vis[2].id] = 3;
     });
     await page.click('[data-open="fichar"]');
-    await page.waitForSelector('#modal-body .list .item[data-tr]', { timeout: 10000 });
+    await page.waitForSelector('#scr-body .list .item[data-tr]', { timeout: 10000 });
     await page.waitForTimeout(400);
   }
 
@@ -542,10 +542,10 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       return ext || String(PCF.DATA.country || 'ES');
     });
     await page.click('[data-open="fichar"]');
-    await page.waitForSelector('#modal-body .fmap', { timeout: 10000 });
-    await page.click('#modal-body [data-action="fichar-map-toggle"]');
-    await page.waitForSelector('#modal-body .fmap__panel .wm__svg', { timeout: 8000 });
-    await page.locator(`#modal-body .fmap path.wm-c[data-c="${zona}"]`).first().click();
+    await page.waitForSelector('#scr-body .fmap', { timeout: 10000 });
+    await page.click('#scr-body [data-action="fichar-map-toggle"]');
+    await page.waitForSelector('#scr-body .fmap__panel .wm__svg', { timeout: 8000 });
+    await page.locator(`#scr-body .fmap path.wm-c[data-c="${zona}"]`).first().click();
     await page.waitForTimeout(600);
   }
 

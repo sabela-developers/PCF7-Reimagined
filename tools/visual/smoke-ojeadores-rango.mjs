@@ -136,20 +136,20 @@ check(calidad.rTop > calidad.rBase && calidad.rBase > 0,
 /* ---------- 3. ENCARGO por la vía UI ---------- */
 console.log('\n=== 3. ENCARGO UI ===');
 await page.locator('[data-open="fichar"]').first().click();
-await page.waitForSelector('#modal-body .list .item[data-tr]', { timeout: 8000 });
+await page.waitForSelector('#scr-body .list .item[data-tr]', { timeout: 8000 });
 const uiIni = await page.evaluate(() => {
   const L = PCF.league;
-  const medias = [...document.querySelectorAll('#modal-body .item__media')].map(e => e.textContent.trim());
+  const medias = [...document.querySelectorAll('#scr-body .item__media')].map(e => e.textContent.trim());
   return {
     rangos: medias.filter(x => /\d+-\d+/.test(x)).length,
     nMedias: medias.length,
-    botones: document.querySelectorAll('#modal-body [data-action="tr-scout"]').length,
+    botones: document.querySelectorAll('#scr-body [data-action="tr-scout"]').length,
     tarjeta: (() => {
-      const c = [...document.querySelectorAll('#modal-body .card')].find(x => x.textContent.includes('Informes'));
+      const c = [...document.querySelectorAll('#scr-body .card')].find(x => x.textContent.includes('Informes'));
       return c ? c.textContent.trim() : '';
     })(),
     cap: L.scoutFocusCap(),
-    tid: (document.querySelector('#modal-body [data-action="tr-scout"]') || {}).dataset?.arg || null,
+    tid: (document.querySelector('#scr-body [data-action="tr-scout"]') || {}).dataset?.arg || null,
   };
 });
 console.log('  uiIni:', JSON.stringify(uiIni));
@@ -158,11 +158,11 @@ check(uiIni.rangos === uiIni.nMedias && uiIni.nMedias > 0,
 check(uiIni.botones > 0, 'UI: botones Ojear en las filas');
 check(/\d+\/\d+/.test(uiIni.tarjeta), `UI: tarjeta de informes «${uiIni.tarjeta}»`);
 check(uiIni.tid, 'UI: hay un objetivo pulsable');
-await page.locator(`#modal-body [data-action="tr-scout"][data-arg="${uiIni.tid}"]`).first().click();
+await page.locator(`#scr-body [data-action="tr-scout"][data-arg="${uiIni.tid}"]`).first().click();
 await page.waitForTimeout(500);
 const uiFoco = await page.evaluate((tid) => {
   const s = PCF.league.state;
-  const btn = document.querySelector(`#modal-body [data-action="tr-scout"][data-arg="${tid}"]`);
+  const btn = document.querySelector(`#scr-body [data-action="tr-scout"][data-arg="${tid}"]`);
   return {
     foc: (s.scoutFocus || []).indexOf(tid) >= 0,
     txt: btn ? btn.textContent.trim() : '',
@@ -172,7 +172,7 @@ const uiFoco = await page.evaluate((tid) => {
 console.log('  uiFoco:', JSON.stringify(uiFoco));
 check(uiFoco.foc && uiFoco.txt === 'Ojeando', `UI: encargado y etiquetado «Ojeando» (${uiFoco.txt})`);
 /* segundo clic cancela el encargo */
-await page.locator(`#modal-body [data-action="tr-scout"][data-arg="${uiIni.tid}"]`).first().click();
+await page.locator(`#scr-body [data-action="tr-scout"][data-arg="${uiIni.tid}"]`).first().click();
 await page.waitForTimeout(400);
 const uiDrop = await page.evaluate((tid) => (PCF.league.state.scoutFocus || []).indexOf(tid) < 0, uiIni.tid);
 check(uiDrop, 'UI: el segundo clic cancela el seguimiento');

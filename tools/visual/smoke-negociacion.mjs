@@ -614,7 +614,7 @@ await page.click('[data-open="fichar"]');
 await page.waitForTimeout(600);
 const uiRow = await page.evaluate(() => {
   const L = PCF.league;
-  const btns = [...document.querySelectorAll('#modal-body [data-open="negociar"]:not([disabled])')];
+  const btns = [...document.querySelectorAll('#scr-body [data-open="negociar"]:not([disabled])')];
   /* una fila sin negociación abierta: el modal debe pintar el tramo 1 */
   const fresca = btns.find(b => {
     const n = L.negotiationFor(b.dataset.arg);
@@ -626,7 +626,7 @@ const uiRow = await page.evaluate(() => {
 console.log('  filas:', JSON.stringify(uiRow));
 check(uiRow.negBtns >= 1, 'sin botón Negociar en las filas del mercado');
 check(!!uiRow.tid, 'ninguna fila fresca para negociar');
-const btnNeg = uiRow.tid ? page.locator(`#modal-body [data-open="negociar"][data-arg="${uiRow.tid}"]`) : page.locator('#modal-body [data-open="negociar"]:not([disabled])').first();
+const btnNeg = uiRow.tid ? page.locator(`#scr-body [data-open="negociar"][data-arg="${uiRow.tid}"]`) : page.locator('#scr-body [data-open="negociar"]:not([disabled])').first();
 if (uiRow.tid) {
   await btnNeg.click();
   await page.waitForTimeout(600);
@@ -685,14 +685,13 @@ await page.evaluate(() => {
   T.offers.push(o);
   (s.futureSellOn || (s.futureSellOn = {}))[p.id] = { pct: 10, to: 'Club Origen de Prueba' };
 });
-/* volver a Fichar: el modal vivo es la negociación de la puja anterior */
+/* volver al mercado (F-27b): cerrar la mesa devuelve a la pantalla
+   Fichar que quedó viva debajo — no hace falta reabrirla */
 await page.keyboard.press('Escape');
-await page.waitForTimeout(400);
-await page.click('[data-open="fichar"]');
 await page.waitForTimeout(600);
 await page.click('.opt-tab[data-arg="salidas"]');
 await page.waitForTimeout(500);
-const btnVenta = page.locator('#modal-body [data-open="negociar"][data-arg^="sale:ui-sale-"]');
+const btnVenta = page.locator('#scr-body [data-open="negociar"][data-arg^="sale:ui-sale-"]');
 check(await btnVenta.count() === 1, 'sin botón Negociar en la fila de la oferta inyectada');
 if (await btnVenta.count()) {
   const oid = await btnVenta.getAttribute('data-arg');

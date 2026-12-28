@@ -596,11 +596,11 @@ await page.click('.opt-tab[data-arg="salidas"]');
 await page.waitForTimeout(400);
 const uiSal = await page.evaluate(() => ({
   tabOn: !!document.querySelector('.opt-tab[data-arg="salidas"].is-on'),
-  cards: document.querySelectorAll('#modal-body .card').length,
-  saleRows: document.querySelectorAll('#modal-body [data-sale]').length,
-  listedRows: document.querySelectorAll('#modal-body [data-action="transfer-unlist"]').length,
-  negBtns: document.querySelectorAll('#modal-body [data-open="negociar"][data-arg^="sale:"]').length,
-  chipsEstado: [...document.querySelectorAll('#modal-body .status')].map(x => x.textContent.trim()),
+  cards: document.querySelectorAll('#scr-body .card').length,
+  saleRows: document.querySelectorAll('#scr-body [data-sale]').length,
+  listedRows: document.querySelectorAll('#scr-body [data-action="transfer-unlist"]').length,
+  negBtns: document.querySelectorAll('#scr-body [data-open="negociar"][data-arg^="sale:"]').length,
+  chipsEstado: [...document.querySelectorAll('#scr-body .status')].map(x => x.textContent.trim()),
 }));
 console.log('  salidas UI:', JSON.stringify(uiSal));
 check(uiSal.tabOn, 'la pestaña Salidas no quedó activa');
@@ -613,7 +613,7 @@ check(uiSal.chipsEstado.some(x => /Retirada|Cláusula ejecutada/.test(x)), 'sin 
 /* Contraoferta real por la mesa compartida (F-08): el botón Negociar de
    la fila abre el modal vendedor, se escribe la cifra en el input y se
    pulsa Contraofertar — con acc=1 el club acepta ~valor. */
-const negSel = `#modal-body [data-open="negociar"][data-arg="sale:${contraUi.oid}"]`;
+const negSel = `#scr-body [data-open="negociar"][data-arg="sale:${contraUi.oid}"]`;
 check(await page.locator(negSel).count() === 1, 'la oferta inyectada no pintó su botón Negociar');
 if (await page.locator(negSel).count()) {
   await page.click(negSel);
@@ -633,19 +633,24 @@ if (await page.locator(negSel).count()) {
   }
 }
 
-/* Plantilla: chip Transferible */
-await page.keyboard.press('Escape');
-await page.waitForTimeout(400);
+/* Plantilla: chip Transferible — F-27b: la mesa vendedora es un modal
+   sobre la pantalla Salidas. Escape baja una capa por pulsación; la
+   transición del modal tarda ~900 ms en darlo por cerrado, así que se
+   insiste hasta que la fila del desk vuelva a ser visible. */
+for (let i = 0; i < 4 && !(await page.locator('[data-open="plantilla"]').isVisible()); i++) {
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(700);
+}
 await page.click('[data-open="plantilla"]');
 await page.waitForTimeout(600);
-const chip = await page.evaluate(() => document.querySelectorAll('#modal-body .tag--sale').length);
+const chip = await page.evaluate(() => document.querySelectorAll('#scr-body .tag--sale').length);
 check(chip >= 1, 'sin chip Transferible en Plantilla');
 
 /* Ficha: acción de marcar/quitar transferible + chip de cláusula (F-06)
    — abre un jugador en propiedad (el cedido ajeno no tiene cláusula). */
-const filaPropia = page.locator('#modal-body tr.is-click[data-action="open-ficha"]:not(:has(.tag--loan))').first();
+const filaPropia = page.locator('#scr-body tr.is-click[data-action="open-ficha"]:not(:has(.tag--loan))').first();
 if (await filaPropia.count()) await filaPropia.click();
-else await page.locator('#modal-body tr.is-click[data-action="open-ficha"]').first().click();
+else await page.locator('#scr-body tr.is-click[data-action="open-ficha"]').first().click();
 await page.waitForTimeout(500);
 const fichaUi = await page.evaluate(() => ({
   poner: document.querySelectorAll('#modal-body [data-action="transfer-list"]').length,

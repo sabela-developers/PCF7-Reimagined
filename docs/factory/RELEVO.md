@@ -1,8 +1,57 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 34, F-27a POR APROBAR).
+Actualizado: 2026-12-28 (sesión 35, F-27b POR APROBAR).
 
 ## Estado
+
+**F-27b POR APROBAR** — mercado como pantalla (spec
+`specs/estilo-pantallas.md`, tabla de destinos): `fichar` y `salidas`
+abren como pantalla propia con cabecera y «Volver»; `negociar` y
+`negociarVenta` quedan como modales interiores sobre la pantalla viva.
+
+- **app.js**: `fichar:1, salidas:1` en `SCREEN_VIEWS`; `mountFicharMap`
+  mira `#scr-body` antes que `#modal-body` (compat); `'fichar-map-region'`
+  cubre ambos contenedores en las lentes; `'fichar-tab'` sincroniza
+  `screenName`/`current` con la pestaña destino mapeando `entradas`→
+  `fichar` (bug real encontrado en runtime: `ficharTab` vale `'entradas'`
+  y `SECTIONS['entradas']` no existe — `refresh()` reventaba con
+  `SECTIONS[screenName] is not a function`). Título honesto `Mercado de
+  fichajes · Verano/Invierno {y}` derivado de `(results||[]).length` vs
+  `L.WINTER_ROUND` y `parseInt(D.season)` — el «Verano 1999» hardcoded
+  era del pack inventado. `SECTIONS.salidas()` fija `ficharTab='salidas'`.
+- **i18n.js**: la clave vieja «Verano 1999» sale; dos claves
+  parametrizadas ×7 idiomas.
+- **Harnesses migrados a `#scr-body`**: ficharmapa, ventas (panel; la
+  mesa vendedora sigue en `#modal-body`), negociacion (filas),
+  ojeadores-{rango,expedicion}, mercado (`#modal`→`#screen`),
+  captura-factory (preps mercado), i18n-economia (pie), staff
+  (comentario).
+- **`tools/visual/smoke-pantallas.mjs` NUEVO** (incluye la cobertura que
+  quedó sin commitear de F-27a + la sección 2b de F-27b): fichar abre
+  `#screen`, pestañas dentro de la misma pantalla, `openVia('salidas')`
+  cae en la pestaña, mesa `negociar`/`negociarVenta` como modal sobre la
+  pantalla viva; si todos los Negociar salen deshabilitados sube
+  `budget`/`money` por cirugía y repinta.
+- **Hallazgo**: la transición del modal (~900 ms a velocidad normal)
+  deja `#modal.hidden=false` un rato — un segundo Escape prematuro caía
+  en `closeModal` (no-op por `leaving` activo) y la pantalla nunca se
+  cerraba. La vuelta al desk de los harnesses insiste en Escape hasta
+  que la fila del desk sea visible (patrón del bucle `limpio` que ya
+  tenía smoke-mercado).
+
+Verificado (intento 1/3): `smoke-pantallas`/`ficharmapa`/
+`ojeadores-rango`/`ojeadores-expedicion`/`ventas`/`negociacion`/
+`mercado` (51 PASS)/`traspasos`/`reputacion` (51 PASS)/`i18n-economia`/
+`staff-f33`/`f34`/`f35` VERDES; `npm test` 171/171; `npm run build` OK.
+Capturas: `capturas/f27b-{fichar,salidas,negociar,mapa}-{1920,1440}.png`.
+
+**Siguiente tarea**: F-28 — agentes y cláusula de recompra en la
+negociación (respuesta 7 «todos dentro»; el % de futura venta ya está
+hecho en F-07/F-08). Después F-26, F-29, F-30.
+
+Intentos: 1/3.
+
+## Estado anterior
 
 **F-27a POR APROBAR** — pantallas de gestión del desk como pantallas
 independientes (respuesta 13): calendario, plantilla, rival, caja,
