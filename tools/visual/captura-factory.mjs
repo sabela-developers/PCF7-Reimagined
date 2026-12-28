@@ -70,7 +70,12 @@
          'rango' = un informe ya completo (media real con el badge), un
          encargo vivo («Ojeando») y el resto de la agenda en horquilla:
          Fichar abierto con las medias como rango «lo-hi» y la tarjeta
-         de informes n/m (la captura de F2-1a). */
+         de informes n/m (la captura de F2-1a).
+         'expedicion' = ojeador internacional contratado, bolsa intl al
+         descubierto y una expedición real enviada a un país extranjero:
+         Fichar con el mapa desplegado y ese país elegido — la columna
+         enseña «Expedición en curso» con la cuenta atrás (la captura
+         de F2-1b). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -498,6 +503,31 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.click('[data-open="fichar"]');
     await page.waitForSelector('#modal-body .list .item[data-tr]', { timeout: 10000 });
     await page.waitForTimeout(400);
+  }
+
+  if (prep === 'expedicion') {
+    /* F2-1b (expedición de ojeo por zona): ojeador internacional en la
+       plantilla si faltara, la bolsa intl al descubierto para que el
+       país esté iluminado en el mapa y una expedición real enviada —
+       la captura enseña la columna con «Expedición en curso» y su
+       cuenta atrás. */
+    const zona = await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      if (!s.staff2.oj_internacional) s.staff2.oj_internacional = STAFF.genEmployee('oj_internacional', 0.85);
+      (PCF.DATA.transfers || []).forEach(tr => {
+        if (tr.scout && String(tr.scout).indexOf('intl_') === 0) delete tr.scout;
+      });
+      const ext = [...new Set((PCF.DATA.transfers || []).map(tr => String(tr.leagueCountry || '')))]
+        .find(c => c && c !== String(PCF.DATA.country));
+      if (ext) L.expeditionStart(ext);
+      return ext || String(PCF.DATA.country || 'ES');
+    });
+    await page.click('[data-open="fichar"]');
+    await page.waitForSelector('#modal-body .fmap', { timeout: 10000 });
+    await page.click('#modal-body [data-action="fichar-map-toggle"]');
+    await page.waitForSelector('#modal-body .fmap__panel .wm__svg', { timeout: 8000 });
+    await page.locator(`#modal-body .fmap path.wm-c[data-c="${zona}"]`).first().click();
+    await page.waitForTimeout(600);
   }
 
   if (prep === 'pretemporada') {

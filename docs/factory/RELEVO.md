@@ -1,8 +1,59 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 24, F2-1a POR APROBAR).
+Actualizado: 2026-12-28 (sesión 25, F2-1b POR APROBAR).
 
 ## Estado
+
+**F2-1b POR APROBAR** — expediciones de ojeo por zona del mapa (spec
+`specs/f2-ojeadores-incertidumbre.md` regla 3; dep. F2-1a POR APROBAR).
+Verde en el intento 1/3: `smoke-ojeadores-expedicion.mjs` nuevo
+0 fallos / 0 errores JS (9 secciones), `npm test` 170/170,
+`npm run build` OK y las regresiones `smoke-ficharmapa` y
+`smoke-ojeadores-rango` verdes. Capturas para tu OK en
+`docs/factory/capturas/f2-1b-expedicion-{1920,1440}.png` (Fichar con
+el mapa desplegado, Italia filtrando la agenda y la columna con
+«Expedición en curso · quedan 4 semanas · Retirar»).
+
+- **Modelo** (`league.js`): `S.expeditions` (zona ISO2 de
+  `leagueCountry`/`D.country`, rol, semanas, duración), `S.expFound`
+  (revelados para `visibleTransfers`), `S.expLog` (historial ≤12),
+  `S.reports` (informe guardado {kind,by,zone,week,med,pot,price}) y
+  `S.expSeq`. `expeditionStart/Cancel/For/List/Cap/Need/Dur/Week` +
+  `reportWrite/reportOf` exportados; migración cero en `adoptLoaded`.
+  Duración `expWeeks·(1−org·expJefeDisc)·(1−zx·expScoutDisc)` con
+  suelo `expMin`; cupo `expBase + org·expJefe`; doméstica viaja
+  `oj_nacional`/`oj_juvenil`, exterior solo `oj_internacional` —
+  respuestas honestas 'ya'/'vacia'/'tope'/'sin-ojeador'. Viva
+  multiplica `scoutRate` de la zona ×`expMul`; al cumplirse entrega
+  `expReports + zx·2` mejores nombres (juvenil ordena por techo):
+  `S.know` al techo, revelados y `reportWrite`. Despedir al viajero
+  aborta (feed+noticia+log aborted). `knowWeek` también graba el
+  informe de la red ('red').
+- **Config** (`staffdef.js`): `STAFFDEF.SCOUT` suma expBase/expJefe/
+  expWeeks/expMin/expJefeDisc/expScoutDisc/expMul/expReports.
+- **UI** (`app.js`): `fmapSideHtml` es el tablero — con país elegido
+  «Enviar expedición» o estado + Retirar; sin país, chips de viajes
+  vivos + últimos 4 del `expLog`. Acciones `fichar-exp`/`fichar-exp-stop`
+  con toasts honestos (necesidad nacional vs internacional). Badge
+  «informe de expedición» en la fila y `.neg__report` en la mesa
+  (zona · semana · media · potencial · valor).
+- **Bugs cazados**: (a) `ex.left` no existe en `expeditionFor`
+  (devuelve la cruda) — la cuenta atrás salía vacía, cazado por la
+  captura; (b) el primer `path` de un país puede ser una isla
+  diminuta tapada por el SVG — los clics del mapa en el harness van
+  por `dispatchEvent`; (c) el botón de expedición comparte
+  `.fmap-club` — selectores de `smoke-ficharmapa` acotados a
+  `[data-action="fichar-map-club"]`.
+- i18n: ~18 claves nuevas ×7 (tablero, toasts, feed, noticias, badge).
+- Harness: `node tools/visual/smoke-ojeadores-expedicion.mjs [url] [seed]`.
+
+## Siguiente
+
+**F2-2** — bandeja de decisiones sobre el feed del desk (spec
+`specs/f2-bandeja.md`; dep. F-03 POR APROBAR). Después: F2-3, F2-4…
+en orden de tabla.
+
+## Estado anterior
 
 **F2-1a POR APROBAR** — ojeadores con incertidumbre: la media del
 mercado y del rival se ve como RANGO (spec `specs/f2-ojeadores-
@@ -47,11 +98,6 @@ el resto en horquilla y la tarjeta «Informes de ojeadores n/m»).
 - i18n: ~13 claves nuevas ×7 (Ojear/Ojeando, encargos, tarjeta, badge,
   toasts, aviso del informe completo).
 - Harness: `node tools/visual/smoke-ojeadores-rango.mjs [url] [seed]`.
-
-## Siguiente
-
-**F2-1b** — expediciones de ojeo por zona del mapa (regla 3 de la
-misma spec; dep. F2-1a). Después: F2-2, F2-3… en orden de tabla.
 
 ## Estado anterior
 

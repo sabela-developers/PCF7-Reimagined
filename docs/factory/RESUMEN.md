@@ -1,5 +1,46 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F2-1b expediciones de ojeo por zona del mapa (sesión 25)
+
+**Hecho**: regla 3 de la spec f2-ojeadores-incertidumbre — el míster
+manda al especialista a un PAÍS del mapa de Fichar con duración.
+`S.expeditions` guarda los viajes vivos (zona ISO2 de `leagueCountry`,
+rol del viajero, semanas/duración); la doméstica la cubre el ojeador
+nacional o el juvenil y el exterior solo lo viaja el internacional —
+respuestas honestas 'ya'/'vacia'/'tope'/'sin-ojeador'. La duración la
+acorta la organización del jefe y el especialista en su terreno
+(suelo 2 sem) y el cupo de viajes simultáneos lo coordina el jefe.
+Mientras el viaje vive, toda la zona se investiga al ×2 en
+`scoutRate`; al cumplirse entrega los mejores nombres encontrados
+(el juvenil ordena por techo real): revela los que seguían ocultos
+(`S.expFound` alimenta `visibleTransfers`), cierra la incertidumbre al
+techo y graba `S.reports` con media/potencial/valor reales — el
+informe queda en la ficha del jugador (badge «informe de expedición»
+y bloque `.neg__report` en la mesa de negociación) y en `S.expLog`.
+Despedir al viajero a mitad cancela la expedición con honestidad
+(feed + noticia + log aborted). La columna del mapa es el tablero:
+con país elegido «Enviar expedición»/«quedan N semanas·Retirar»; sin
+filtro lista los viajes vivos y los últimos informes. `knowWeek`
+también graba el informe cuando lo completa la red de oficio.
+~18 claves i18n ×7.
+**Bugs cazados**: (a) la captura pilló `ex.left` indefinido
+(`expeditionFor` devuelve la cruda — «quedan semanas» sin número);
+(b) el primer path de un país puede ser una isla diminuta tapada por
+el SVG — los clics del harness van por `dispatchEvent`; (c) aserción
+vieja de `smoke-ficharmapa` — el botón de expedición comparte
+`.fmap-club`, selectores acotados a `fichar-map-club`.
+**Verificado**: `smoke-ojeadores-expedicion.mjs` nuevo (respuestas
+honestas del encargo, cupo por organización, duración descontada,
+×2 de aceleración, 3 jornadas reales a Italia con 3 informes/
+revelados/feed/noticia/log, aborto por despido, UI completa,
+persistencia byte-equal, i18n ×7) — 0 fallos / 0 errores JS.
+`npm test` 170/170, `npm run build` OK, `smoke-ficharmapa` y
+`smoke-ojeadores-rango` verdes.
+**Capturas**: `capturas/f2-1b-expedicion-{1920,1440}.png` — el mapa
+desplegado con Italia filtrando y «Expedición en curso · quedan 4
+semanas · Retirar» en la columna.
+**Siguiente**: F2-2 — bandeja de decisiones sobre el feed del desk.
+
 ## 2026-12-28 — F2-1a ojeadores: la media del mercado es un rango (sesión 24)
 
 **Hecho**: la incertidumbre del ojeo es un modelo con memoria. La media

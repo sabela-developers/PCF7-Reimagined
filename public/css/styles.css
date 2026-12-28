@@ -1331,6 +1331,10 @@ html.show-bg .backdrop {
 .neg__who b { font-size: 20px; }
 .neg__who span { font-size: 13px; color: var(--text-dim); }
 .neg__deadline { font: 700 12px var(--font-tech); color: #fcd34d; margin: 4px 0 12px; }
+/* El informe de ojeadores que queda en la ficha (F2-1b): lectura
+   contrastada con su procedencia, en la gramática de la casa. */
+.neg__report { font: 500 12px/1.4 var(--font-ui); color: rgb(var(--tb67-rgb)); margin: 0 0 8px; }
+.neg__report b { color: var(--gold); }
 .neg__pane {
   border: 1px solid rgba(var(--th6-rgb) / .4);
   border-radius: 10px;
@@ -1398,6 +1402,15 @@ html.show-bg .backdrop {
 .fmap-club:hover, .fmap-club:focus-visible { outline: none; background: rgba(245, 158, 11, .18); border-color: #f59e0b; color: #fff; }
 .fmap-club.is-on { background: rgba(245, 158, 11, .16); border-color: #f59e0b; color: #fff; box-shadow: 0 0 0 1px rgba(245, 158, 11, .35); }
 .fmap__hint { margin: 4px 0; font: 400 12.5px/1.45 var(--font-ui); color: rgb(var(--tb67-rgb)); }
+/* F2-1b — expediciones de ojeo por zona: el tablero de viajes en la
+   columna del mapa (envío al estilo de los chips de club, estado con
+   cuenta atrás e historial de informes recibidos). */
+.fmap__expzone { margin-top: 6px; }
+.fmap__exp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 400 12px/1.4 var(--font-ui); color: rgb(var(--tb67-rgb)); }
+.fmap__exptag { font: 700 11px var(--font-tech); letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+.fmap-expbtn { border-style: dashed; }
+.fmap-log { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; font: 500 11px var(--font-ui); color: rgb(var(--tb67-rgb)); }
+.fmap-log small { font-size: 10px; color: rgb(var(--th4-rgb)); }
 
 .tag {
   flex: none;

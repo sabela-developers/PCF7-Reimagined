@@ -3512,9 +3512,28 @@
     return lit;
   }
   /* Columna del país elegido: los clubes que alimentan la agenda desde
-     él, con su conteo real — «Todo el país» desata el filtro de club. */
+     él, con su conteo real — «Todo el país» desata el filtro de club.
+     F2-1b: la columna es también el tablero de expediciones — con país
+     elegido ofrece mandar el especialista a ESA zona (o su cuenta
+     atrás y retirada); sin país lista los viajes vivos y los últimos
+     informes recibidos. */
   function fmapSideHtml(vis) {
-    if (!fmapCountry) return `<p class="fmap__hint">${esc(t('Pulsa un país iluminado del mapa para ver solo sus jugadores.'))}</p>`;
+    const exps = L.expeditionList ? L.expeditionList() : [];
+    const expZoneHtml = zone => {
+      const ex = L.expeditionFor ? L.expeditionFor(zone) : null;
+      if (ex) return `<div class="fmap__exp"><span class="fmap__exptag">${esc(t('Expedición en curso'))}</span> ${esc(t('quedan {n} semanas', { n: Math.max(0, ex.dur - (ex.weeks || 0)) }))}
+        <button class="fmap-club fmap-expbtn" data-action="fichar-exp-stop" data-arg="${esc(zone)}">${esc(t('Retirar'))}</button></div>`;
+      return `<button class="fmap-club fmap-expbtn" data-action="fichar-exp" data-arg="${esc(zone)}">${esc(t('Enviar expedición'))}</button>`;
+    };
+    if (!fmapCountry) {
+      const log = S().expLog || [];
+      const logHtml = log.length ? `<div class="fmap__clubs">${log.slice(0, 4).map(g =>
+        `<span class="fmap-log">${esc(fmapName(g.zone))} <small>${g.aborted ? esc(t('sin informe')) : esc(t('{n} informes', { n: g.n }))}</small></span>`).join('')}</div>` : '';
+      return `${exps.length || logHtml ? `<div class="fmap__ctry">${esc(t('Expediciones'))}</div>
+        <div class="fmap__clubs">${exps.map(e =>
+          `<button class="fmap-club is-on" data-action="fichar-exp-stop" data-arg="${esc(e.zone)}" title="${esc(t('Retirar expedición'))}">${esc(fmapName(e.zone))} <small>${esc(t('{n} semanas', { n: e.left }))}</small></button>`).join('')}</div>${logHtml}` : ''}
+        <p class="fmap__hint">${esc(t('Pulsa un país iluminado del mapa para ver solo sus jugadores.'))}</p>`;
+    }
     const clubs = {};
     vis.filter(tr => fmapCountryOf(tr) === fmapCountry).forEach(tr => { const c = tr.club || '—'; clubs[c] = (clubs[c] || 0) + 1; });
     const rows = Object.keys(clubs).sort((a, b) => clubs[b] - clubs[a] || a.localeCompare(b));
@@ -3522,7 +3541,8 @@
       <div class="fmap__clubs">
         <button class="fmap-club${!fmapClub ? ' is-on' : ''}" data-action="fichar-map-club" data-arg="">${esc(t('Todo el país'))}</button>
         ${rows.map(c => `<button class="fmap-club${fmapClub === c ? ' is-on' : ''}" data-action="fichar-map-club" data-arg="${esc(c)}">${esc(c)} <small>${clubs[c]}</small></button>`).join('')}
-      </div>`;
+      </div>
+      <div class="fmap__expzone">${expZoneHtml(fmapCountry)}</div>`;
   }
   function fmapHtml(vis) {
     const lit = fmapLit(vis);
@@ -3808,7 +3828,10 @@
             const can = !done && !refused && !negLocked && price <= s.budget;
             return `<div class="item${tr.scout ? ' item--scouted' : ''}" data-tr="${tr.id}"${tr.scout ? ` data-scout="${tr.scout}"` : ''}><span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
               <div class="item__main"><div class="item__title">${esc(tr.name)} <span class="item__media">${t('Media {n}', { n: sr.exact ? String(sr.med) : `${sr.lo}-${sr.hi}` })}</span></div>
-              <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${potTxt}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${sr.stage === 'informe' ? ` · <b class="item__scouttag">${esc(t('informe completo'))}</b>` : tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''}${refused ? ` · <b class="item__refused">${esc(t('no quiere venir'))}</b>` : ''}${negLocked ? ` · <b class="item__refused">${esc(t('negociación rota'))}</b>` : ''}</div></div>
+              <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${potTxt}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${(() => { const rep = L.reportOf ? L.reportOf(tr.id) : null;
+                if (rep && rep.kind === 'exp') return ` · <b class="item__scouttag">${esc(t('informe de expedición'))}</b>`;
+                if (sr.stage === 'informe') return ` · <b class="item__scouttag">${esc(t('informe completo'))}</b>`;
+                return tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''; })()}${refused ? ` · <b class="item__refused">${esc(t('no quiere venir'))}</b>` : ''}${negLocked ? ` · <b class="item__refused">${esc(t('negociación rota'))}</b>` : ''}</div></div>
               <span class="item__price">${mMoney(price)}</span>
               ${sr.exact ? '' : `<button class="btn btn--ghost btn--small" data-action="tr-scout" data-arg="${tr.id}" title="${esc(t(enFoco ? 'Ojeo encargado: la red lo sigue de cerca' : 'Encargar informe de ojeadores'))}">${esc(t(enFoco ? 'Ojeando' : 'Ojear'))}</button>`}
               <button class="btn${can ? ' btn--go' : ''}" data-open="negociar" data-arg="${tr.id}" ${can || negOpen ? '' : 'disabled'}>${t(negTxt)}</button></div>`;
@@ -3917,11 +3940,16 @@
       }
       const res = L.negotiationOpen(tid);
       const sr = L.scoutRange ? L.scoutRange(tr) : { lo: tr.med, hi: tr.med, med: tr.med, exact: true };
+      /* F2-1b: el informe recibido queda en la ficha — media real,
+         potencial (si la entrada lo transporta) y valor tasado, con su
+         procedencia y su semana. */
+      const rep = L.reportOf ? L.reportOf(tr.id) : null;
+      const repHtml = rep ? `<p class="neg__report"><b>${esc(t('Informe de ojeadores'))}</b> · ${esc(fmapName(rep.zone))} · ${esc(t('Semana {n}', { n: rep.week }))} — ${esc(t('Media {n}', { n: rep.med }))}${rep.pot != null ? ` · ${esc(t('Potencial {n}', { n: rep.pot }))}` : ''} · ${esc(t('valor {v}', { v: mMoney(rep.price) }))}</p>` : '';
       const cab = `<div class="neg__head">
         <span class="tag pos-${tr.pos}">${t(POS_SHORT[tr.pos])}</span>
         <div class="neg__who"><b>${esc(tr.name)}</b>
           <span>${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''} · ${t('Media {n}', { n: sr.exact ? String(sr.med) : `${sr.lo}-${sr.hi}` })}</span></div>
-      </div>`;
+      </div>${repHtml}`;
       const fin = (txt) => ({ tag: t('Fichar'), title: t('Negociación · {name}', { name: tr.name }), html: cab + `<p class="note">${txt}</p>` });
       if (res === 'signed') return fin(t('{name} ya es jugador del {u}.', { name: tr.name, u: L.team(U).name }));
       if (res === 'refused') return fin(t('{name} no quiere fichar por el {u} esta temporada.', { name: tr.name, u: L.team(U).name }));
@@ -7128,6 +7156,32 @@
     },
     'fichar-map-club'(c) { fmapClub = String(c || ''); Sound.click(); refresh(); },
     'fichar-map-clear'() { fmapCountry = ''; fmapClub = ''; Sound.click(); refresh(); },
+    /* F2-1b — expedición de ojeo a la zona elegida del mapa: el
+       especialista viaja con duración y el informe aterriza al
+       terminar; el toast narra la respuesta honesta de la mesa
+       (sin profesional que cubra la zona, cupo lleno, zona sin
+       candidatos, viaje ya en marcha). */
+    'fichar-exp'(code) {
+      const z = String(code || '');
+      const r = L.expeditionStart ? L.expeditionStart(z) : 'sin-ojeador';
+      if (r && r.ok) { Sound.click(); toast(t('Expedición enviada a {z}: el informe llega en {n} semanas.', { z: fmapName(z), n: r.dur })); }
+      else if (r === 'ya') { Sound.click(); toast(t('Ya hay una expedición trabajando ese país.'), false); }
+      else if (r === 'tope') { Sound.click(); toast(t('La mesa de expediciones está llena ({n} viajes en curso).', { n: L.expeditionCap ? L.expeditionCap() : 0 }), false); }
+      else if (r === 'vacia') { Sound.click(); toast(t('No hay jugadores que ojear en ese país.'), false); }
+      else {
+        Sound.click();
+        toast(t(L.expeditionNeed && L.expeditionNeed(z) === 'internacional'
+          ? 'Esa expedición necesita el ojeador internacional: el puesto está vacante.'
+          : 'Esa expedición necesita un ojeador nacional o juvenil contratado.'), false);
+      }
+      refresh();
+    },
+    'fichar-exp-stop'(code) {
+      if (L.expeditionCancel && L.expeditionCancel(String(code || ''))) {
+        Sound.click(); toast(t('Expedición retirada.'));
+      }
+      refresh();
+    },
     /* F2-1a — encargo de informe a la red sobre una entrada de la agenda:
        el foco multiplica su investigación (scoutRate ×focusMul); el toast
        narra la respuesta honesta de la mesa (sin red que llegue a ese

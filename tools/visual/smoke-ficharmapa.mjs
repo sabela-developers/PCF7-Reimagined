@@ -126,7 +126,7 @@ const filtroPais = await page.evaluate((code) => {
   const esperado = L.visibleTransfers().filter(tr => String(tr.leagueCountry || D.country || '') === code).length;
   const items = document.querySelectorAll('#modal-body .list .item[data-tr]').length;
   const sel = (document.querySelector('#modal-body .fmap__sel') || {}).textContent || '';
-  const chips = [...document.querySelectorAll('#modal-body .fmap-club')].map(b => b.textContent.trim());
+  const chips = [...document.querySelectorAll('#modal-body .fmap-club[data-action="fichar-map-club"]')].map(b => b.textContent.trim());
   const ctry = (document.querySelector('#modal-body .fmap__ctry') || {}).textContent || '';
   return { esperado, items, sel, nChips: chips.length, ctry, selOn: !!document.querySelector('#modal-body .fmap path.wm-c.on') };
 }, objetivo.code);
@@ -139,25 +139,25 @@ check(filtroPais.nChips === objetivo.clubes + 1, `país: ${objetivo.clubes} club
 /* ---------- 5. Filtro por CLUB ---------- */
 console.log('\n=== 5. CLUB ===');
 const clubBtn = await page.evaluate(() => {
-  const btns = [...document.querySelectorAll('#modal-body .fmap-club')];
+  const btns = [...document.querySelectorAll('#modal-body .fmap-club[data-action="fichar-map-club"]')];
   const el = btns.find(b => b.dataset.arg) || null;
   return el ? el.dataset.arg : null;
 });
 check(clubBtn, 'club: hay chips de club para acotar');
-await page.locator('#modal-body .fmap-club:not([data-arg=""])').first().click();
+await page.locator('#modal-body .fmap-club[data-action="fichar-map-club"]:not([data-arg=""])').first().click();
 await page.waitForTimeout(400);
 const filtroClub = await page.evaluate((club) => {
   const L = PCF.league, D = PCF.DATA;
   const esperado = L.visibleTransfers().filter(tr => tr.club === club).length;
   const subs = [...document.querySelectorAll('#modal-body .list .item[data-tr] .item__sub')].map(e => e.textContent);
-  return { esperado, items: subs.length, subsOk: subs.every(x => x.startsWith(club)), on: [...document.querySelectorAll('#modal-body .fmap-club')].find(b => b.classList.contains('is-on'))?.dataset.arg };
+  return { esperado, items: subs.length, subsOk: subs.every(x => x.startsWith(club)), on: [...document.querySelectorAll('#modal-body .fmap-club[data-action="fichar-map-club"]')].find(b => b.classList.contains('is-on'))?.dataset.arg };
 }, clubBtn);
 console.log('  filtro club:', clubBtn, JSON.stringify(filtroClub));
 check(filtroClub.items === filtroClub.esperado && filtroClub.items > 0, `club: la lista queda en ${filtroClub.esperado} jugador(es) del ${clubBtn}`);
 check(filtroClub.subsOk, 'club: todas las filas son del club elegido');
 check(filtroClub.on === clubBtn, 'club: el chip queda marcado');
 /* «Todo el país» desata el club */
-await page.locator('#modal-body .fmap-club[data-arg=""]').first().click();
+await page.locator('#modal-body .fmap-club[data-action="fichar-map-club"][data-arg=""]').first().click();
 await page.waitForTimeout(400);
 const sueltaClub = await page.evaluate(() => document.querySelectorAll('#modal-body .list .item[data-tr]').length);
 check(sueltaClub === objetivo.n, 'club: «Todo el país» devuelve la lista del país');

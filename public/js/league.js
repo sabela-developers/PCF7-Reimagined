@@ -399,6 +399,18 @@ PCF.league = (() => {
          cero. */
       know: {},
       scoutFocus: [],
+      /* Expediciones de ojeo (factory F2-1b, regla 3 de la spec): los
+         viajes del especialista a una zona del mapa con su cuenta
+         atrás, lo que ya descubrieron (expFound revela la entrada
+         oculta para siempre), los informes que quedan guardados en la
+         ficha (reports por id de entrada) y el historial de viajes.
+         Estado de verdad: ni el encargo ni su resultado son
+         derivables. Vacíos en legados = nunca hubo expedición. */
+      expeditions: [],
+      expFound: [],
+      reports: {},
+      expLog: [],
+      expSeq: 0,
       /* Banca del club (factory F-09): créditos vivos con su cuota
          semanal, inversiones a plazo con su vencimiento y el contador de
          semanas seguidas en números rojos que la junta leerá para el
@@ -1203,7 +1215,7 @@ PCF.league = (() => {
         candidates.slice().sort(cmp).slice(0, Math.round(candidates.length * str)).forEach(t => revealed.add(t.id));
       }
     }
-    return list.filter(t => !t.scout || revealed.has(t.id));
+    return list.filter(t => !t.scout || revealed.has(t.id) || expFoundSet().has(t.id));
   }
 
   /* Incertidumbre del mercado (factory F2-1a, spec
@@ -1221,7 +1233,9 @@ PCF.league = (() => {
   const SCOUTCFG = () => (window.STAFFDEF && STAFFDEF.SCOUT) || {
     w0: 8, wMin: 3, rateLo: 0.6, rateHi: 1.4, proxIntl: 0.7,
     focusMul: 2.5, focusBase: 2, focusJefe: 2, stageOjeado: 2,
-    rivalBase: 0.3, rivalMatch: 1.5, redBase: 0.2
+    rivalBase: 0.3, rivalMatch: 1.5, redBase: 0.2,
+    expBase: 1, expJefe: 2, expWeeks: 4, expMin: 2,
+    expJefeDisc: 0.35, expScoutDisc: 0.3, expMul: 2, expReports: 3
   };
   const knowOf = id => (S.know && S.know[id]) || 0;
   const isFocused = id => Array.isArray(S.scoutFocus) && S.scoutFocus.indexOf(id) >= 0;
@@ -1282,6 +1296,9 @@ PCF.league = (() => {
     r *= 1 + (fx.informes_rapidos || 0);
     if (!isDomesticEntry(t)) r *= cfg.proxIntl;
     if (isFocused(t.id)) r *= cfg.focusMul;
+    /* Expedición viva (F2-1b): el especialista está EN la zona — todas
+       sus entradas se investigan al ritmo del viaje. */
+    if (expeditionFor(expZoneOf(t))) r *= cfg.expMul;
     return r;
   }
   /* Etapa de conocimiento (regla 2): el «desconocido» ni siquiera asoma
@@ -1315,6 +1332,157 @@ PCF.league = (() => {
     S.scoutFocus.push(tid);
     return true;
   }
+  /* El informe que queda en la ficha (F2-1b, regla 3): al completarse —
+     por la red de oficio, por encargo o por expedición — la lectura
+     queda grabada con su origen y su semana. Media real, potencial
+     (si la entrada lo transporta) y el precio tasado en ese momento. */
+  function reportWrite(tr, kind, by, zone) {
+    if (!tr || !S) return;
+    if (!S.reports || typeof S.reports !== 'object') S.reports = {};
+    S.reports[tr.id] = {
+      kind, by, zone: zone || expZoneOf(tr),
+      week: (S.results || []).length, med: tr.med,
+      pot: tr.potential != null ? clamp(Math.round(tr.potential), 40, 99) : null,
+      price: transferPrice(tr)
+    };
+  }
+  function reportOf(tid) { return (S.reports && S.reports[tid]) || null; }
+  /* Expediciones de ojeo por zona del mapa (F2-1b, regla 3 de la spec):
+     el míster manda al especialista a un PAÍS del mercado con duración.
+     Mientras el viaje dura, toda la zona se investiga acelerada
+     (expMul en scoutRate); al terminar trae el informe de los mejores
+     nombres encontrados — revela los que seguían ocultos (expFound) y
+     graba cada informe en la ficha (reports). La zona doméstica la
+     cubre el ojeador nacional o el juvenil; el exterior solo lo viaja
+     el internacional (la ventana dura de F3.4 sigue en pie — sin
+     especialista la respuesta honesta es 'sin-ojeador'). Si el que
+     viaja es despedido a mitad, la expedición vuelve con las manos
+     vacías: nadie recoge su trabajo. El cupo de viajes simultáneos lo
+     fija la organización del jefe de ojeadores (tabla de la spec). */
+  const expZoneOf = t => String((t && t.leagueCountry) || D.country || '');
+  const expFoundSet = () => new Set(Array.isArray(S.expFound) ? S.expFound : []);
+  const expZoneName = z => ((((window.PCF && PCF.MAP) ? PCF.MAP.countries : []) || [])
+    .find(c => c.id === z) || {}).n || z;
+  /* La competencia que pide la zona: 'nacional' dentro de casa (vale el
+     ojeador nacional o el juvenil), 'internacional' fuera. */
+  function expeditionNeed(zone) {
+    return zone === String(D.country || '') ? 'nacional' : 'internacional';
+  }
+  function expeditionRole(zone) {
+    if (expeditionNeed(zone) === 'nacional')
+      return ['oj_nacional', 'oj_juvenil'].find(r => S.staff2 && S.staff2[r]) || null;
+    return (S.staff2 && S.staff2.oj_internacional) ? 'oj_internacional' : null;
+  }
+  function expeditionTargets(zone) {
+    return (D.transfers || []).filter(t => expZoneOf(t) === String(zone));
+  }
+  /* La calidad del especialista EN su zona (0..1): descuenta tiempo y
+     trae más nombres — la misma lectura territorial que estrecha la
+     horquilla (sc_<región> fuera, los beats nacionales dentro). */
+  function expeditionZoneFx(zone, fx) {
+    if (expeditionNeed(zone) === 'nacional') {
+      const keys = expeditionRole(zone) === 'oj_juvenil'
+        ? ['cantera_desconocidos']
+        : ['sc_primera', 'sc_promesas', 'sc_inferiores', 'sc_veteranos'];
+      return keys.reduce((m, k) => Math.max(m, fx[k] || 0), 0);
+    }
+    const regs = new Set(expeditionTargets(zone)
+      .map(t => t.region || String(t.scout || '').slice(5)).filter(Boolean));
+    let best = 0;
+    regs.forEach(r => { best = Math.max(best, fx['sc_' + r] || 0); });
+    return best;
+  }
+  function expeditionCap() {
+    const cfg = SCOUTCFG();
+    return cfg.expBase + Math.round((staffFx('red_eficiente') || 0) * cfg.expJefe);
+  }
+  /* Duración del viaje: base menos el descuento de la organización del
+     jefe y del especialista en su terreno, con suelo honesto — un
+     informe serio no se hace en una semana. */
+  function expeditionDur(zone) {
+    const cfg = SCOUTCFG();
+    const fx = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const zx = expeditionZoneFx(zone, fx);
+    return Math.max(cfg.expMin,
+      Math.round(cfg.expWeeks * (1 - cfg.expJefeDisc * (fx.red_eficiente || 0)) * (1 - cfg.expScoutDisc * zx)));
+  }
+  function expeditionFor(zone) {
+    return (Array.isArray(S.expeditions) ? S.expeditions : [])
+      .find(e => e.zone === String(zone)) || null;
+  }
+  /* Lectura para la superficie: viajes vivos con su cuenta atrás. */
+  function expeditionList() {
+    return (Array.isArray(S.expeditions) ? S.expeditions : [])
+      .map(e => ({ id: e.id, zone: e.zone, role: e.role, dur: e.dur,
+        weeks: e.weeks || 0, left: Math.max(0, e.dur - (e.weeks || 0)) }));
+  }
+  function expeditionStart(zone) {
+    zone = String(zone || '');
+    if (!Array.isArray(S.expeditions)) S.expeditions = [];
+    if (expeditionFor(zone)) return 'ya';
+    if (!expeditionTargets(zone).length) return 'vacia';
+    if (S.expeditions.length >= expeditionCap()) return 'tope';
+    const role = expeditionRole(zone);
+    if (!role) return 'sin-ojeador';
+    S.expSeq = (S.expSeq || 0) + 1;
+    const e = { id: 'exp' + S.expSeq, zone, role, start: (S.results || []).length, weeks: 0, dur: expeditionDur(zone) };
+    S.expeditions.push(e);
+    return { ok: true, dur: e.dur, role };
+  }
+  function expeditionCancel(zone) {
+    const antes = Array.isArray(S.expeditions) ? S.expeditions.length : 0;
+    S.expeditions = (S.expeditions || []).filter(e => e.zone !== String(zone));
+    return S.expeditions.length < antes;
+  }
+  /* La semana del viaje (corre en transferWeek, como knowWeek): cada
+     expedición viva consume una semana de su cuenta atrás o muere con
+     el ojeador despedido; al cumplirse entrega el informe — revela lo
+     encontrado, cierra la incertidumbre al techo y deja la ficha
+     escrita. El aviso lo firma el profesional que viajó. */
+  function expeditionWeek() {
+    if (!Array.isArray(S.expeditions) || !S.expeditions.length) return;
+    if (!Array.isArray(S.expLog)) S.expLog = [];
+    if (!Array.isArray(S.expFound)) S.expFound = [];
+    const cfg = SCOUTCFG();
+    const week = (S.results || []).length;
+    const fx = window.STAFF && S.staff2 ? STAFF.fxOf(S.staff2) : {};
+    const quedan = [];
+    S.expeditions.forEach(e => {
+      if (!(S.staff2 && S.staff2[e.role])) {
+        feed('ojeador', 'La expedición a {zone} se cancela: el ojeador que la llevaba ya no trabaja en el club.',
+          { zone: expZoneName(e.zone) }, 'warn', { open: 'fichar' });
+        addNews('La expedición de ojeo a {zone} queda en nada: el ojeador abandonó el club.',
+          { zone: expZoneName(e.zone) }, 'Fichajes');
+        S.expLog.unshift({ zone: e.zone, week, n: 0, aborted: true });
+        return;
+      }
+      e.weeks = (e.weeks || 0) + 1;
+      if (e.weeks < e.dur) { quedan.push(e); return; }
+      /* Los mejores nombres pendientes de la zona — el juvenil ordena
+         por techo real (su oficio), el resto por media contrastada;
+         primero los que aún no tienen informe completo. */
+      const zx = expeditionZoneFx(e.zone, fx);
+      const n = cfg.expReports + Math.round(zx * 2);
+      const cmp = e.role === 'oj_juvenil' ? byPotencialScout : (a, b) => b.med - a.med;
+      const cands = expeditionTargets(e.zone);
+      const targets = cands.filter(t => knowStage(t) !== 'informe').sort(cmp)
+        .concat(cands.filter(t => knowStage(t) === 'informe').sort(cmp))
+        .slice(0, n);
+      targets.forEach(tr => {
+        if (!S.expFound.includes(tr.id)) S.expFound.push(tr.id);
+        S.know[tr.id] = Math.max(knowOf(tr.id), cfg.w0);
+        reportWrite(tr, 'exp', e.role, e.zone);
+      });
+      const names = targets.map(t => t.name).join(', ');
+      feed(e.role, 'Informe de la expedición a {zone}: {n} jugadores contrastados — {names}.',
+        { zone: expZoneName(e.zone), n: targets.length, names }, 'info', { open: 'fichar' }, 'exp:' + e.zone);
+      addNews('La expedición de ojeo regresa de {zone} con {n} informes: {names}.',
+        { zone: expZoneName(e.zone), n: targets.length, names }, 'Fichajes');
+      S.expLog.unshift({ zone: e.zone, week, n: targets.length });
+    });
+    S.expeditions = quedan;
+    if (S.expLog.length > 12) S.expLog.length = 12;
+  }
   /* La semana de la red (corre en transferWeek): cada entrada visible
      acumula investigación al ritmo de su cobertura; al cruzar el umbral
      el informe completo aterriza en la mesa del profesional que cubre
@@ -1335,6 +1503,7 @@ PCF.league = (() => {
           .find(r2 => S.staff2 && S.staff2[r2]);
         if (rol) feed(rol, 'Informe de ojeadores completo: {name} ya no tiene secretos — media y potencial contrastados.',
           { name: tr.name }, 'info', { open: 'fichar' }, 'inf:' + tr.id);
+        if (rol) reportWrite(tr, 'red', rol);
         scoutFocusDrop(tr.id);
       }
     });
@@ -3295,8 +3464,10 @@ PCF.league = (() => {
        ventana abierta o cerrada. */
     negotiationWeek();
     /* La red de ojeadores trabaja con el mercado abierto o cerrado
-       (F2-1a): la investigación acumulada no depende de la ventana. */
+       (F2-1a): la investigación acumulada no depende de la ventana.
+       Las expediciones (F2-1b) consumen su cuenta atrás igual. */
     knowWeek();
+    expeditionWeek();
     if (!transferWindowOpen()) return;
     const open = () => T.offers.filter(o => o.status === 'open');
     if (open().length >= cfg.maxOpen) return;
@@ -9093,6 +9264,13 @@ PCF.league = (() => {
        la clave es una temporada sin investigación acumulada. */
     if (!S.know || typeof S.know !== 'object') S.know = {};
     if (!Array.isArray(S.scoutFocus)) S.scoutFocus = [];
+    /* Expediciones (F2-1b): migración cero — el save sin la clave es
+       una temporada sin viajes de ojeo. */
+    if (!Array.isArray(S.expeditions)) S.expeditions = [];
+    if (!Array.isArray(S.expFound)) S.expFound = [];
+    if (!S.reports || typeof S.reports !== 'object') S.reports = {};
+    if (!Array.isArray(S.expLog)) S.expLog = [];
+    if (typeof S.expSeq !== 'number') S.expSeq = 0;
     /* Banca del club (F-09): migración cero — los saves sin la clave son
        partidas de un club que nunca pidió crédito ni invirtió. */
     if (!S.finance || typeof S.finance !== 'object') S.finance = { loans: [], inv: [], seq: 0, red: 0 };
@@ -9292,6 +9470,8 @@ PCF.league = (() => {
     feed, deskFeed, feedUnread, feedRead, feedLevel,
     visibleTransfers, scoutMed, scoutSpread, scoutRange, scoutRate, scoutCover, knowStage,
     scoutFocusToggle, scoutFocusCap, transferPrice, rivalScout, rivalSpread,
+    expeditionStart, expeditionCancel, expeditionFor, expeditionList,
+    expeditionCap, expeditionDur, expeditionNeed, expeditionWeek, reportOf,
     potReadEntry, potReadYouth,
     youthPool,
     fmt, clamp

@@ -990,6 +990,15 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     stageOjeado: 2,
     rivalBase: 0.3, rivalMatch: 1.5,
     redBase: 0.2,
+    /* Expediciones (F2-1b, regla 3): viajes simultáneos que coordina el
+       jefe (base + su organización), duración base y suelo, descuento
+       de tiempo por organización y por el especialista en su terreno,
+       aceleración del rastreo en la zona viva y nº de informes por
+       viaje. */
+    expBase: 1, expJefe: 2,
+    expWeeks: 4, expMin: 2,
+    expJefeDisc: 0.35, expScoutDisc: 0.3,
+    expMul: 2, expReports: 3,
   };
 
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];

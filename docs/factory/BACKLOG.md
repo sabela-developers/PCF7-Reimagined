@@ -47,7 +47,7 @@ Estados: `PENDIENTE` / `EN CURSO` / `HECHO` / `BLOQUEADA` / `POR APROBAR`
 | # | Tarea | Spec | Dep |
 |---|---|---|---|
 | F2-1a | Ojeadores: media como rango por calidad/tiempo | f2-ojeadores-incertidumbre | F-19 | **POR APROBAR** (2026-12-28, sesión 24) — capturas `capturas/f2-1a-rango-{1920,1440}.png` |
-| F2-1b | Expediciones de ojeo por zona del mapa | f2-ojeadores-incertidumbre | F2-1a |
+| F2-1b | Expediciones de ojeo por zona del mapa | f2-ojeadores-incertidumbre | F2-1a | **POR APROBAR** (2026-12-28, sesión 25): `S.expeditions`/`expFound`/`expLog`/`reports`/`expSeq` + `expeditionStart/Cancel/For/List/Cap/Need/Dur/Week` en `transferWeek` — zona = país de la entrada, viaja `oj_nacional`/`oj_juvenil` en casa y `oj_internacional` fuera (respuestas honestas ya/vacia/tope/sin-ojeador), duración por organización del jefe + especialista (suelo 2 sem), cupo 1+org·2, ×2 al `scoutRate` de la zona y al terminar entrega informes: revela ocultos, media/potencial exactos y `reportWrite` guarda la ficha (badge + `.neg__report` en la mesa); despido del viajero aborta con honestidad; UI: tablero en `.fmap__side` (enviar/estado/retirar + historial); `smoke-ojeadores-expedicion.mjs` nuevo verde 0 fallos (9 secciones), `npm test` 170/170, `smoke-ficharmapa`/`smoke-ojeadores-rango` verdes; capturas `capturas/f2-1b-expedicion-{1920,1440}.png` |
 | F2-2 | Bandeja de decisiones sobre el feed del desk | f2-bandeja | F-03 |
 | F2-3 | Carrera de empleados: mejora, subidas, pesca | f2-carrera-empleados | — |
 | F2-4 | Vestuario: promesas, capitanes, conflictos | f2-vestuario | — |
