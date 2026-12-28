@@ -1,5 +1,41 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-20 limpieza del setup (sesión 20)
+
+**Hecho**: auditoría completa de las casillas de «Opciones
+configurables» — cada una o se activa con su feature o se retira
+honestamente. Activadas: `euros` (ya se leía en 7 puntos del motor —
+era live de facto), `autoContracts` (OFF = el contrato expirado sale
+libre en el verano si el míster no renovó desde la ficha — la
+política institucional deja de renovar sola), `aging` (OFF = el paso
+anual congela a todo el mundo: sin edad+1, sin curva de media, sin
+retiradas — tapados los TRES caminos de `evolvePlayer`: la
+conciliación del usuario en evolvePack, evolveStep y
+evolveSynSquads) y `staffHired` (OFF = `S.staff2` nace vacío, todas
+las vacantes duelen y toca contratar — en init y en adoptLoaded).
+Retiradas: `reserves` (filial dormido por decisión del usuario) y
+`stats` (las estadísticas son estructurales — las leen cesiones,
+premios y el digest de rendimiento; no hay OFF honesto, la casilla
+era decorativa). La escalera de dificultad se rebalanceó a 7
+casillas con un cambio por nivel (máximo coherente 8; los niveles
+9-10 mantienen las mismas casillas y solo endurecen el sim).
+Presets realineados: entrenador y manager a d4 (conservan su
+promesa: dinero y contratos automáticos, pizarra manual), presidente
+a d6 con su `on` honesto (su mezcla ideal — alineación automática
+con economía manual — es irrepresentable en una escalera monotónica)
+y total sin `staffHired` (a d8 el club arranca sin cuerpo técnico,
+modo duro real). Una clave i18n nueva ×7 (noticia de arranque sin
+cuerpo técnico).
+
+**Verificado**: `smoke-setup.mjs` nuevo, verde en el intento 1/3 —
+boot a difficulty 7 con `staff2` vacío y noticia, transición real a
+la T+1 con `aging` OFF (edad/media congeladas) y `autoContracts` OFF
+(el expirado se marcha libre con su noticia, el contrato vivo
+permanece), UI del setup con 11 casillas reales y sin el aviso «aún
+no tiene efecto», `npm test` 170/170, `npm run build` OK.
+**Capturas**: `capturas/f20-setup-{1920,1440}.png` — pendientes de
+tu OK.
+
 ## 2026-12-28 — F-19 mapa-filtro del mercado en Fichar (sesión 19)
 
 **Hecho**: la spec `mapa-componente.md` — el worldmap compartido

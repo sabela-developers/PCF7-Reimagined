@@ -1406,12 +1406,17 @@ PCF.packboot = (() => {
           squadInput = squadInput.concat([cp]);
         });
       }
+      /* Opción «envejecimiento» (F-20): apagada, el paso anual no toca
+         a nadie — ni edad ni medias ni retiradas, en la liga real y en
+         la memoria sintética de la otra división. */
+      const noAging = !!(window.PCF && PCF.mgr && PCF.mgr.get('aging') === false);
       const evolved = PCF.evolution.pack.evolvePack(pack, squadInput, booted.team, targetYear, youthPlus, steps, {
         extraTaken,
         digests: Object.keys(mdigest).length ? mdigest : null,
         userAdj: userAdjMerged,
         intlByYear,
         loanInBanned: loanInBannedIds,
+        noAging,
       });
 
       /* --------------------------------------------------------------
@@ -1452,7 +1457,7 @@ PCF.packboot = (() => {
       Object.keys(syn).forEach(k => {
         syn[k] = (syn[k] || []).filter(p => !mineNames.has(String(p.name).toLowerCase()));
       });
-      const synRetired = EVP.evolveSynSquads(syn, pool, taken);
+      const synRetired = EVP.evolveSynSquads(syn, pool, taken, noAging);
 
       /* La fuerza VIVA para la rotación (slice 18 — el yo-yo estructural,
          diseño cerrado en ENTRE-TEMPORADAS §6): la simulación de la
@@ -1511,6 +1516,10 @@ PCF.packboot = (() => {
          mismo verano de la migración, no se inventa pasado.
          -------------------------------------------------------------- */
       const CTR2 = PCF.evolution.contracts;
+      /* F-20: «renovación de contratos automática» — por defecto ON
+         (la política institucional de siempre); solo la casilla
+         apagada explícitamente deja salir libres a los expirados. */
+      const autoCtr = !(window.PCF && PCF.mgr && PCF.mgr.get('autoContracts') === false);
       let contractNews = null;
       const clubsConContratos = (evolved.pack.clubs || []).map(c => {
         const key = c.club_qid || c.club_wikipedia_title;
@@ -1529,6 +1538,14 @@ PCF.packboot = (() => {
             return;
           }
           if (p.contractEnd > targetYear) { kept.push(p); return; }  // contrato vivo: congelado bit a bit
+          /* F-20 — opción «renovación automática»: apagada, el club NO
+             renueva por política — el contrato expirado sale libre
+             salvo que el míster lo renovara a mano durante la
+             temporada (contractEnd > targetYear arriba). */
+          if (!autoCtr) {
+            exits.push({ name: displayName(p.name), age });
+            return;                                                  // sin renovación automática: libre
+          }
           /* Slice 14: la negativa del jugador manda sobre el veredicto
              pasivo — si rechazó la oferta durante la temporada, el verano
              lo deja marchar libre aunque la política institucional del club

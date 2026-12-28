@@ -12,30 +12,28 @@ PCF.mgr = (() => {
   /* live: la opción ya cambia algo en esta temporada. */
   const OPTIONS = [
     { id: 'autoFinance', label: 'Finanzas automáticas', live: true, desc: 'La directiva fija el precio de las entradas antes de cada partido en casa para sacar la mejor taquilla.' },
-    { id: 'autoContracts', label: 'Renovación de contratos automática', desc: 'El secretario técnico renueva los contratos que vencen sin consultarte.' },
+    { id: 'autoContracts', label: 'Renovación de contratos automática', live: true, desc: 'El club renueva solo los contratos que vencen al final de la temporada. Apagada, quien no renueve desde su ficha se marcha libre.' },
     { id: 'autoLineup', label: 'Alineaciones y tácticas automáticas', live: true, desc: 'El segundo entrenador elige el once ideal antes de cada partido, según la forma y las lesiones.' },
-    { id: 'aging', label: 'Envejecimiento de los jugadores', desc: 'Con los años los jugadores mejoran o pierden facultades entre temporada y temporada.' },
+    { id: 'aging', label: 'Envejecimiento de los jugadores', live: true, desc: 'Con los años los jugadores mejoran o pierden facultades entre temporada y temporada.' },
     { id: 'callUps', label: 'Convocatorias internacionales', live: true, desc: 'Tus internacionales se marchan con su selección en las fechas FIFA.' },
-    { id: 'staffHired', label: 'Empleados contratados al inicio', desc: 'Empiezas con el cuerpo técnico completo en lugar de contratarlo tú.' },
+    { id: 'staffHired', label: 'Empleados contratados al inicio', live: true, desc: 'Empiezas con el cuerpo técnico completo en lugar de contratarlo tú.' },
     { id: 'betweenSeasons', label: 'Manager entre temporadas', live: true, desc: 'Gestiona el verano: pretemporada, renovaciones y mercado entre una liga y la siguiente.' },
-    { id: 'reserves', label: 'Control del filial', desc: 'Dirige también al equipo filial y sube a sus mejores jugadores.' },
     { id: 'awards', label: 'Premios del mes', live: true, desc: 'Cada mes se eligen el mejor jugador y el mejor entrenador de la Liga.' },
     { id: 'champion', label: 'Pantallas de campeón', live: true, desc: 'Celebración especial al ganar un título.' },
-    { id: 'euros', label: 'Cantidades en euros', desc: 'Muestra el dinero en euros en lugar de pesetas.' },
-    { id: 'staffAnim', label: 'Empleados animados', live: true, desc: 'El cuerpo técnico del despacho se mueve y te habla con bocadillos.' },
-    { id: 'stats', label: 'Estadísticas jugadores', desc: 'Guarda las estadísticas de cada partido y temporada de los jugadores para ver gráficas de su rendimiento.' }
+    { id: 'euros', label: 'Cantidades en euros', live: true, desc: 'Muestra el dinero en euros en lugar de pesetas.' },
+    { id: 'staffAnim', label: 'Empleados animados', live: true, desc: 'El cuerpo técnico del despacho se mueve y te habla con bocadillos.' }
   ];
   const PRESETS = [
     { id: 'arcade', label: 'Arcade', tag: 'Solo partidos', accent: '#4ade80', desc: 'Solo jugar los partidos: el club se gestiona solo y la dificultad es baja.',
       on: ['autoFinance', 'autoContracts', 'autoLineup', 'staffHired', 'champion', 'staffAnim'], difficulty: 2, info: 1 },
     { id: 'entrenador', label: 'Entrenador', tag: 'Pizarra y tácticas', accent: '#22d3ee', desc: 'Tú decides alineaciones y tácticas; la directiva lleva el dinero y los contratos.',
-      on: ['autoFinance', 'autoContracts', 'staffHired', 'awards', 'champion', 'staffAnim'], difficulty: 5, info: 2 },
+      on: ['autoFinance', 'autoContracts', 'aging', 'staffHired', 'betweenSeasons', 'awards', 'champion', 'staffAnim'], difficulty: 4, info: 2 },
     { id: 'manager', label: 'Manager', tag: 'Equipo y fichajes', accent: '#60a5fa', desc: 'Parte deportiva y fichajes en tus manos; las finanzas siguen siendo automáticas.',
-      on: ['autoFinance', 'autoContracts', 'aging', 'staffHired', 'betweenSeasons', 'awards', 'champion'], difficulty: 5, info: 2 },
+      on: ['autoFinance', 'autoContracts', 'aging', 'staffHired', 'betweenSeasons', 'awards', 'champion'], difficulty: 4, info: 2 },
     { id: 'presidente', label: 'Presidente', tag: 'Club y estadio', accent: '#c084fc', desc: 'Llevas la economía y el estadio; el equipo técnico se ocupa de las alineaciones.',
       on: ['autoLineup', 'aging', 'staffHired', 'betweenSeasons', 'awards', 'champion', 'euros'], difficulty: 6, info: 3 },
     { id: 'total', label: 'Total', tag: 'Control absoluto', accent: '#fb923c', desc: 'Control absoluto del club, sin ayudas automáticas y con la dificultad alta.',
-      on: ['aging', 'callUps', 'staffHired', 'betweenSeasons', 'reserves', 'awards', 'champion', 'euros', 'stats'], difficulty: 8, info: 3 }
+      on: ['aging', 'callUps', 'betweenSeasons', 'awards', 'champion', 'euros'], difficulty: 8, info: 3 }
   ];
   const INFO = [
     { level: 1, label: 'Información, sugerencias y ayuda', desc: 'Ayudas al pasar el ratón, consejos del cuerpo técnico y bocadillos de los empleados.' },
@@ -47,33 +45,33 @@ PCF.mgr = (() => {
 
   /* Escalera de dificultad: al mover el nivel se reconfiguran las opciones
      acopladas (las automatizaciones caen y las responsabilidades entran).
-     Las opciones de sabor —premios, campeón, euros, empleados animados y
-     estadísticas— son preferencia del usuario y no las toca la escalera. */
-  /* Cada paso del nivel cambia exactamente una opcion:
-     L2 +envejecimiento · L3 +estadisticas · L4 +entre temporadas
-     L5 -alineacion auto · L6 -finanzas auto · L7 -contratos auto
-     L8 +filial · L9 +convocatorias · L10 -empleados iniciales
-     (las finanzas automaticas son cosa de niveles bajos: manda la
-     economia del club en cuanto la dificultad es media-alta) */
+     Las opciones de sabor —premios, campeón, euros y empleados animados—
+     son preferencia del usuario y no las toca la escalera. */
+  /* Cada paso del nivel cambia exactamente una opcion (F-20: el filial y
+     las estadisticas salieron del catalogo — el filial sigue dormido por
+     decision del usuario y las stats son estructurales, no opcionales):
+     L2 +envejecimiento · L3 +entre temporadas · L4 -alineacion auto
+     L5 -finanzas auto · L6 -contratos auto · L7 -empleados iniciales
+     L8 +convocatorias · L9-10 = mismas casillas que 8, solo sube la
+     dificultad bruta del sim (fuerza propia en partido, exigencia de la
+     junta) — no hay mas casillas honestas que ofrecer. */
   const LADDER = {
-    autoFinance: l => l <= 5,
-    autoContracts: l => l <= 6,
-    autoLineup: l => l <= 4,
-    staffHired: l => l <= 9,
+    autoLineup: l => l <= 3,
+    autoFinance: l => l <= 4,
+    autoContracts: l => l <= 5,
+    staffHired: l => l <= 6,
     aging: l => l >= 2,
-    callUps: l => l >= 9,
-    betweenSeasons: l => l >= 4,
-    reserves: l => l >= 8,
-    stats: l => l >= 3,
+    betweenSeasons: l => l >= 3,
+    callUps: l => l >= 8,
   };
   /* Nivel que mejor representa un conjunto de opciones (sincronizacion
      inversa: al tocar casillas a mano el nivel mostrado las sigue). */
   function difficultyFor(conf) {
     /* Aditiva y directa: 1 + responsabilidades activas + automatismos apagados.
-       Reproduce exactamente la escalera en cada nivel y cada casilla tocada
+       Reproduce la escalera en los niveles 1-8 y cada casilla tocada
        mueve el nivel +-1 en la direccion que el ojo espera (sin empates). */
     const autos = ['autoFinance', 'autoContracts', 'autoLineup', 'staffHired'].filter(id => conf[id]).length;
-    const resp = ['aging', 'betweenSeasons', 'reserves', 'callUps', 'stats'].filter(id => conf[id]).length;
+    const resp = ['aging', 'betweenSeasons', 'callUps'].filter(id => conf[id]).length;
     return Math.max(1, Math.min(10, 1 + resp + (4 - autos)));
   }
 
@@ -140,7 +138,7 @@ PCF.setup = (() => {
     const c = M.all();
     const GROUPS = [
       { label: 'Ayudas automáticas', hint: 'Se apagan al subir la dificultad', ids: ['autoFinance', 'autoContracts', 'autoLineup', 'staffHired'] },
-      { label: 'Responsabilidades y profundidad', hint: 'Se encienden al subir la dificultad', ids: ['aging', 'betweenSeasons', 'reserves', 'callUps', 'stats'] },
+      { label: 'Responsabilidades y profundidad', hint: 'Se encienden al subir la dificultad', ids: ['aging', 'betweenSeasons', 'callUps'] },
       { label: 'Presentación', hint: 'No afectan a la dificultad', ids: ['awards', 'champion', 'euros', 'staffAnim'] },
     ];
     const byId = Object.fromEntries(M.OPTIONS.map(o => [o.id, o]));

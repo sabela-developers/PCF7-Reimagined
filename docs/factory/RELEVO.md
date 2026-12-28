@@ -1,8 +1,69 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 19, F-19 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 20, F-20 POR APROBAR).
 
 ## Estado
+
+**F-20 POR APROBAR** — limpieza del setup: cada casilla no-live o se
+activó con su feature o se retiró honestamente. Verde en el intento
+1/3: `smoke-setup.mjs` 0 fallos / 0 errores JS (6 secciones),
+`npm test` 170/170, `npm run build` OK. Capturas para tu OK en
+`docs/factory/capturas/f20-setup-{1920,1440}.png` (pantalla
+Personalización del manager: 11 casillas reales, sin «Control del
+filial» ni «Estadísticas jugadores»).
+
+- `setup.js`: `euros` (ya se leía en 7 puntos — solo faltaba la
+  marca), `autoContracts`, `aging` y `staffHired` → `live: true`;
+  `autoContracts` gana desc honesta del modo OFF. RETIRADAS:
+  `reserves` (filial dormido por decisión del usuario — PREGUNTAS.md
+  #1 sigue abierta) y `stats` (las estadísticas son estructurales:
+  share de minutos para cesiones, premios, digest de rendimiento —
+  no existe OFF honesto; la casilla era decorativa). LADDER
+  rebalanceado a 7 casillas con un cambio por nivel: L2 +aging ·
+  L3 +betweenSeasons · L4 −autoLineup · L5 −autoFinance ·
+  L6 −autoContracts · L7 −staffHired · L8 +callUps; L9-10 no tocan
+  casillas (misma ayuda, sim más duro — documentado en el comentario).
+  `difficultyFor` resp = 3 → el máximo coherente es 8. OJO presets:
+  entrenador y manager bajan a d4 (bajo la escalera nueva mantienen
+  su promesa: dinero+contratos auto, pizarra manual); presidente se
+  queda en d6 con `autoLineup` fuera de su `on` (su mezcla ideal —
+  alineación auto + economía manual — es irrepresentable en una
+  escalera monotónica de apagados: se documenta aquí, la casilla
+  pinta la verdad); total pierde staffHired del `on` (la regla lo
+  apaga a d≥7 — arranque sin cuerpo técnico = modo duro real).
+- `league.js`: init + adoptLoaded gobiernan `STAFF.migrateOrInit` con
+  `mgr('staffHired')` — OFF = `S.staff2={}` (todas las vacantes
+  duelen, nivel 0) + noticia honesta «El club arranca sin cuerpo
+  técnico contratado…».
+- `packboot.js`/`evolution.js`: `opts.noAging` → `ctx.noAging` —
+  OFF congela TODOS los caminos de `evolvePlayer`: la conciliación
+  del usuario en evolvePack (≈l.1817 — OJO: no pasa por evolveStep),
+  evolveStep (≈l.1461) y `evolveSynSquads` (4º parámetro). Sin edad+1,
+  sin curva de media, sin retiradas. Y `autoContracts` OFF: en el
+  verano contractual el jugador expirado sale libre si el míster no
+  renovó en temporada (la renovación manual contractEnd>targetYear
+  manda); ON = la política institucional de siempre.
+- `i18n.js`: 1 clave ×7 idiomas (arranque sin cuerpo técnico).
+- `smoke-setup.mjs` (nuevo, 6 secciones): catálogo todo-live sin
+  reserves/stats; boot a difficulty 7 (la escalera apaga staffHired y
+  autoContracts) → staff2 vacío + noticia + nivel 0; cirugía
+  contractEnd=targetYear sobre runtime + aging OFF en vivo →
+  transición real: expirado fuera con «se marcha libre», contrato
+  vivo intacto (2003), edad/media congeladas, staff sigue vacío;
+  UI setup 11 casillas sin aviso «aún no tiene efecto»; i18n ×7.
+  OJO harness: las opciones acopladas solo sobreviven OFF si el nivel
+  almacenado las produce (la normalización de setup.js las re-deriva
+  en cada carga) — por eso el boot es a d7 y `aging` se apaga en vivo
+  antes de continueSeason; `L.level('secretario')` es el accessor del
+  nivel (staffLevelOf no existe).
+
+## Siguiente
+
+**F-21** — partido visual V1 (campo+puntos+eventos del sim;
+`specs/partido-visual.md`; sin dependencias). Espera respuesta #4 de
+PREGUNTAS.md (ambición V1 vs V3) pero la spec existe.
+
+## Estado anterior
 
 **F-19 POR APROBAR** — mapa reutilizable en Fichar: filtro por
 país/club con el worldmap compartido (spec `specs/mapa-componente.md`;

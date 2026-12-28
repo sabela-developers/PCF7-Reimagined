@@ -592,8 +592,18 @@ PCF.league = (() => {
     else addNews('El {u} disputará esta temporada la Copa del Rey. No hay fútbol europeo esta temporada en el club.', { u: TEAM[U].name }, 'Club');
     if (window.STAFF) {
       const avg = S.squad.reduce((a, p) => a + p.med, 0) / Math.max(1, S.squad.length);
-      if (STAFF.migrateOrInit(S, Math.round(avg))) {
-        addNews('El club presenta a su estructura deportiva para la temporada. Revisa el cuerpo técnico en Empleados.', {}, 'Club');
+      /* Opción «empleados contratados al inicio» (F-20): apagada, el
+         staff2 nace VACÍO — todas las vacantes dueñas de sus efectos
+         (la vacante duele) y toca cubrirlas desde Empleados. Encendida,
+         la siembra de siempre. staff2={} queda persistido y la
+         migración no vuelve a sembrar. */
+      if (mgr('staffHired', true)) {
+        if (STAFF.migrateOrInit(S, Math.round(avg))) {
+          addNews('El club presenta a su estructura deportiva para la temporada. Revisa el cuerpo técnico en Empleados.', {}, 'Club');
+        }
+      } else if (!S.staff2) {
+        S.staff2 = {};
+        addNews('El club arranca sin cuerpo técnico contratado: las vacantes se cubren desde Empleados.', {}, 'Club');
       }
       migrateTreeHook();
     }
@@ -8596,8 +8606,15 @@ PCF.league = (() => {
   function adoptLoaded(s) {
     S = s;
     if (window.STAFF) {
-      const avg = S.squad.reduce((a, p) => a + p.med, 0) / Math.max(1, S.squad.length);
-      STAFF.migrateOrInit(S, Math.round(avg));
+      /* Misma opción que en init (F-20): con «empleados contratados»
+         apagada, un save legado sin staff2 adopta la plantilla vacía
+         en vez de la siembra completa. */
+      if (!S.staff2) {
+        if (mgr('staffHired', true)) {
+          const avg = S.squad.reduce((a, p) => a + p.med, 0) / Math.max(1, S.squad.length);
+          STAFF.migrateOrInit(S, Math.round(avg));
+        } else S.staff2 = {};
+      }
       migrateTreeHook();
     }
     normalizeTactics(true);

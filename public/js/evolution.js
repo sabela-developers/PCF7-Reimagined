@@ -1456,7 +1456,9 @@ PCF.evolution.pack = (() => {
           const idKey = p.qid ? ('qid|' + p.qid) : ('nm|' + String(p.name || '').toLowerCase());
           adj = clamp(adj + (digestYear[idKey] || 0), -2, 2);
         }
-        const evolved = EV.evolvePlayer(p, p.position, adj);
+        /* ctx.noAging (F-20): jugador congelado — sin edad+1, sin curva
+           y sin retirada posible. */
+        const evolved = (ctx && ctx.noAging) ? p : EV.evolvePlayer(p, p.position, adj);
         if (!evolved) {
           retired.push({ name: p.name, age: (p.age_in_season || 30) + 1, pos: p.position, med: Math.round((p.pcf || {}).media || 0), mine: false, club: key });
           return;
@@ -1740,6 +1742,11 @@ PCF.evolution.pack = (() => {
        entrenamiento del slice 8. Carreras legadas sin digest: curva pura
        bit a bit, exactamente el comportamiento de siempre. */
     if (opts && opts.digests) ctx.digests = opts.digests;
+    /* F-20 — opción «envejecimiento de los jugadores»: apagada, el paso
+       anual NO toca a nadie (evolveStep salta evolvePlayer entero: ni
+       edad+1, ni curva de media, ni retiradas — el mundo queda
+       congelado como lo dejó la temporada cerrada). */
+    if (opts && opts.noAging) ctx.noAging = true;
     /* Slice 17 — veto invernal del cedido entrante: los jugadores que el
        usuario tuvo cedidos en la temporada que se cierra eran INTOCABLES
        en la ventana de enero de esa temporada (la cesión es innegociable
@@ -1805,7 +1812,9 @@ PCF.evolution.pack = (() => {
       const qid = qidOf(rp.id);
       const orig = (qid && idx.byQid[qid]) || idx.byName[rp.raw || rp.name] || null;
       const shaped = toPackShape(rp, orig);
-      const evolved = EV.evolvePlayer(shaped, rp.pos, userAdj ? (userAdj[rp.id] || 0) : 0);
+      /* ctx.noAging (F-20): la plantilla del usuario también se congela
+         — esta conciliación no pasa por evolveStep. */
+      const evolved = (ctx && ctx.noAging) ? shaped : EV.evolvePlayer(shaped, rp.pos, userAdj ? (userAdj[rp.id] || 0) : 0);
       if (!evolved) {
         retired.push({ name: rp.name, age: (rp.age || 30) + 1, pos: rp.pos, med: rp.med, mine: true });
         return;
@@ -2155,12 +2164,14 @@ PCF.evolution.pack = (() => {
      plantilla — la cantera inventada de los clubes sin datos, acotada
      a mantener el juego vivo. Devuelve cuántos se retiraron (para el
      saldo agregado del verano). */
-  function evolveSynSquads(syn, pool, taken) {
+  /* 4º parámetro noAging (F-20): la misma opción congela también la
+     memoria sintética de la otra división. */
+  function evolveSynSquads(syn, pool, taken, noAging) {
     let retired = 0;
     Object.keys(syn || {}).forEach(teamKey => {
       const squad = [];
       (syn[teamKey] || []).forEach(p => {
-        const evolved = EV.evolvePlayer(p, p.position);
+        const evolved = noAging ? p : EV.evolvePlayer(p, p.position);
         if (evolved) squad.push(evolved);
         else retired++;
       });
