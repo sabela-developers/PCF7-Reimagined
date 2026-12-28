@@ -1,5 +1,52 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F2-2 bandeja de decisiones (sesión 26)
+
+**Hecho**: la spec `f2-bandeja.md` completa (reglas 1-4) — los
+empleados ya no solo avisan: traen dilemas con decisión. `S.dilemmas`
+guarda los abiertos más un historial de 12; `dilemmaWeek()` corre en
+playLiga tras transferWeek: caducan con el coste por defecto narrado
+(decidir tarde también es decidir — la oferta muere, aguantar cobra
+confianza, ignorar al médico juega el alta completo) y nacen 0-2 por
+jornada en orden rotativo (spawnPct, maxOpen — nunca spam). Tres
+tipos vivos: el médico desaconseja convocar al lesionado a un paso del
+alta (forzar siembra `p.dilRisk` con una verdad que `afterMatch`
+resuelve — agravada 3-6 semanas, heroica si el médico erró o pasada
+si ni jugó; la prudencia no arriesga nada), el secretario trae la
+oferta seria por la perla ≤23 (vender por `transferAccept` real,
+rechazar con el jugador contento o esperar con la oferta viva) y el
+financiero pide recortes con la caja corta (listar al sugerido con
+moral−, plan de austeridad `S.dilAusterity` que financeWeek cobra solo
+en jornadas de liga o aguantar con confianza−). La tabla rol/nivel se
+cumple: la verdad la lee el empleado origen con acc por banda
+(top .80/mid .65/low .55 — medidos .794/.650/.604 en Monte Carlo) y
+la recomendación solo se levanta cuando la ve; el asistente ordena la
+mesa por impacto estimado con error por banda. UI: fila «Bandeja» en
+Directiva con badge de pendientes, sección modal con tarjetas
+(descripción, rol·consejo·caducidad y cada opción con su coste
+visible) y aviso en el feed del rol origen que aterriza en el dilema
+exacto. Icono `i3-tray`; bloque `DILEMMA` en staffdef; ~50 claves
+i18n ×7.
+**Bugs cazados**: de harness — `dilemmaSpawn('medico')` devuelve null
+honesto cuando el médico no ve el riesgo (probabilidad = acc de su
+banda; el helper reintenta hasta 80×), `boardApply(-3)` modula por
+psicólogo y dificultad (la caída honesta mide 2.8, no 3), el badge
+solo repinta en renderAll (abrir+cerrar el modal lo dispara) y la
+austeridad solo la cobra `financeWeek` en jornada de liga (el bucle
+de playNext itera hasta una). De sintaxis — un `*/` dentro de un
+comentario de bloque (`hero*/`) cerraba staffdef.js a mitad y mataba
+STAFF/STAFFDEF en toda la página.
+**Verificado**: `smoke-bandeja.mjs` nuevo (spawn/decisión/resolución
+agravada→heroica→pasada, caducidad que decide sola, accuracy top-mid-
+low, orden del asistente vs llegada, nóminas con austeridad cobrada y
+moral, perla con venta real y rechazo, UI con tarjeta/badge/firma,
+persistencia byte-equal, i18n ×7) — 0 fallos / 0 errores JS en 11
+secciones. `npm test` 170/170, `npm run build` OK.
+**Capturas**: `capturas/f2-2-bandeja-{1920,1440}.png` — la bandeja con
+los tres dilemas vivos (recorte de nóminas, 4.000 millones por la
+perla, la precaución del médico), consejo marcado y cuenta atrás.
+**Siguiente**: F2-3 — carrera de empleados: mejora, subidas, pesca.
+
 ## 2026-12-28 — F2-1b expediciones de ojeo por zona del mapa (sesión 25)
 
 **Hecho**: regla 3 de la spec f2-ojeadores-incertidumbre — el míster

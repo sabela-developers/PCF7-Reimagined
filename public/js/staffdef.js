@@ -1001,7 +1001,37 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     expMul: 2, expReports: 3,
   };
 
+  /* Bandeja de decisiones (factory F2-2, spec f2-bandeja): los paneles
+     del desk traen dilemas con decisión — cada jornada 0-2 (spawnPct%,
+     maxOpen vivos, maxNew por turno) que caducan en expires jornadas
+     (decidir tarde también es decidir: el default se narra).
+       acc — puntería del empleado origen por banda (la verdad se siembra
+         y su diagnóstico la lee; top ~80%, novato ~55%, medible por
+         Monte Carlo);
+       orderErr — error del asistente al ordenar la bandeja por impacto
+         (top ordena casi real, bajo baraja; vacante → orden de llegada);
+       medico — relapsePct siembra la verdad de la recaída, riskWeeks la
+         ventana del juicio, relapseLo/Hi la recaída agravada y
+         heroMoral/relapseMoral los efectos del desenlace;
+       perla — edad tope y ratio mínimo oferta/valor que la trae a mesa;
+       nominas — runway de caja que dispara la alarma (runwayOn en
+         semanas de nómina, runwayHard marca la verdad «hay que apretar»)
+         y el plan de austeridad (austCut% durante austWeeks, moral del
+         vestuario, confianza que cuesta aguantar y moral de listar/
+         quedarse), con coolNominas de enfriamiento tras cada cierre. */
+  const DILEMMA = {
+    spawnPct: 40, maxOpen: 3, maxNew: 2, expires: 2, histKeep: 12,
+    acc: { low: 0.55, mid: 0.65, top: 0.80 },
+    orderErr: { low: 0.55, mid: 0.20, top: 0.04 },
+    relapsePct: 0.5, riskWeeks: 3, relapseLo: 3, relapseHi: 6,
+    heroForm: 4, heroMoral: 6, relapseMoral: 6,
+    pearlAge: 23, pearlRatio: 0.95,
+    runwayOn: 8, runwayHard: 4,
+    austWeeks: 4, austCut: 0.08, austMoral: 3,
+    confHit: 3, listMoral: 4, keepMoral: 3, coolNominas: 4,
+  };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS, INTL, PRESEASON, SCOUT };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS, INTL, PRESEASON, SCOUT, DILEMMA };
 })();

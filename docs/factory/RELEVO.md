@@ -1,8 +1,61 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 25, F2-1b POR APROBAR).
+Actualizado: 2026-12-28 (sesión 26, F2-2 POR APROBAR).
 
 ## Estado
+
+**F2-2 POR APROBAR** — bandeja de decisiones sobre el feed del desk
+(spec `specs/f2-bandeja.md` reglas 1-4; dep. F-03 POR APROBAR). Verde
+en el intento 1/3: `smoke-bandeja.mjs` nuevo 0 fallos / 0 errores JS
+(11 secciones), `npm test` 170/170, `npm run build` OK. Capturas para
+tu OK en `docs/factory/capturas/f2-2-bandeja-{1920,1440}.png` (la
+bandeja abierta con tres dilemas vivos — recorte de nóminas, oferta
+del Real Madrid por la perla y la precaución del médico — cada
+tarjeta con rol, recomendación marcada, coste visible y cuenta
+atrás).
+
+- **Modelo** (`league.js`, ~l.4300-4660): `S.dilemmas` (abiertos +
+  historial ≤12), `S.dilSeq`, `S.dilAusterity={left,cut}` y
+  `p.dilRisk={dil,truth,left}` en la plantilla. `dilemmaWeek()` en
+  playLiga tras transferWeek: caducidad con default narrado (decidir
+  tarde también es decidir — la oferta muere, aguantar cobra la
+  confianza, ignorar al médico juega el alta completo) + spawn 0-2
+  rotativo por semana (spawnPct/maxOpen). Tres tipos: `medico`
+  (injured===1 a un paso del alta: forzar → `dilRisk` resuelve en
+  afterMatch — agravada 3-6 sem / heroica / pasada si no jugó;
+  prudencia = sin riesgo), `perla` (oferta viva ≥0.95·valor por
+  jugador ≤23: vender→transferAccept / rechazar→transferReject con el
+  jugador contento / esperar→la oferta sigue), `nominas` (runway <8
+  sem o rojos: listar→transferList+moral− / austeridad→`dilAusterity`
+  cobrada en financeWeek solo en jornadas de liga + moral plantilla− /
+  aguantar→confianza− escalada por psicólogo y dificultad).
+- **Rol/nivel/efecto**: la verdad `d.truth` se siembra y el empleado
+  origen la lee con acc por banda (top .80/mid .65/low .55 — medidos
+  .794/.650/.604 por Monte Carlo); la recomendación `d.advice` solo se
+  levanta cuando la ve y la vacante no genera el dilema. El asistente
+  ordena `dilemmaOrdered()` por impacto estimado con error por banda
+  (sin asistente: orden de llegada).
+- **UI** (`app.js` + `index.html`): fila «Bandeja» en Directiva con
+  badge `#bandeja-badge` (cuenta pendientes, repintado en renderAll);
+  sección modal `bandeja` con tarjetas `.item--dil` (descripción,
+  rol·recomendación·caducidad y botones `dil-pick` con su coste); feed
+  del rol origen con `{open:'bandeja',arg}` — FEED_DEST/feedLand llevan
+  al dilema. Icono `i3-tray` nuevo. ~50 claves i18n ×7.
+- **Config** (`staffdef.js`): bloque `DILEMMA` (spawnPct, maxOpen,
+  caducidad, acc/bandas, castigos, austeridad).
+- **Harness**: `tools/visual/smoke-bandeja.mjs` — modelo/decisión/
+  resolución agravada→heroica→pasada/caducidad/accuracy Monte Carlo
+  top-mid-low/orden del asistente/nóminas (austeridad cobrada en
+  jornada de liga real)/perla (venta + rechazo)/UI (tarjeta, badge,
+  firma)/persistencia byte-equal/i18n ×7.
+- **Captura**: prep `bandeja` en captura-factory.mjs.
+- **OJO harness**: `dilemmaSpawn('medico')` devuelve `null` honesto
+  cuando el médico no «ve» el riesgo (probabilidad = acc de su banda)
+  — el helper `spawnMed` reintenta; `boardApply(-3)` modula por
+  psicólogo/dificultad (medido 2.8); el badge solo repinta en
+  renderAll — abrir+cerrar el modal lo dispara.
+
+## Estado anterior
 
 **F2-1b POR APROBAR** — expediciones de ojeo por zona del mapa (spec
 `specs/f2-ojeadores-incertidumbre.md` regla 3; dep. F2-1a POR APROBAR).
@@ -49,9 +102,9 @@ el mapa desplegado, Italia filtrando la agenda y la columna con
 
 ## Siguiente
 
-**F2-2** — bandeja de decisiones sobre el feed del desk (spec
-`specs/f2-bandeja.md`; dep. F-03 POR APROBAR). Después: F2-3, F2-4…
-en orden de tabla.
+**F2-3** — carrera de empleados: mejora, subidas, pesca (spec
+`specs/f2-carrera-empleados.md`; sin dependencias). Después: F2-4,
+F2-5… en orden de tabla.
 
 ## Estado anterior
 

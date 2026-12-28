@@ -258,6 +258,14 @@
     badge.hidden = !s.unread;
     badge.textContent = s.unread;
 
+    /* El contador de la bandeja (F2-2): dilemas vivos esperando firma. */
+    const bb = $('#bandeja-badge');
+    if (bb) {
+      const n = L.dilemmaPending ? L.dilemmaPending() : 0;
+      bb.hidden = !n;
+      bb.textContent = n;
+    }
+
     const play = $('#btn-play');
     const fired = L.boardFired && L.boardFired();
     if (fired) {
@@ -379,14 +387,14 @@
     lesionados: 'i3-medic', decisiones: 'i3-decisions', caja: 'i3-cash',
     fichar: 'i3-sign', salidas: 'i3-sign', empleados: 'i3-staff', estadio: 'i3-stadium',
     filial: 'i3-youth', tacticas: 'i3-tactics', entrenamiento: 'i3-lineup',
-    plantilla: 'i3-squad'
+    plantilla: 'i3-squad', bandeja: 'i3-tray'
   };
   const feedIcon = a => {
     const id = FEED_ICON[a.act && a.act.open] || 'i3-news';
     return G.icon(id, 'feedpop__ic', PCF.icons3d.viewBox(id));
   };
   /* etiqueta del destino del acceso directo (nombres de sección ya i18n) */
-  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla', alineacion: 'Alineación', negociar: 'Negociación', futuro: 'Futuro del mánager', pretemporada: 'Pretemporada' };
+  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla', alineacion: 'Alineación', negociar: 'Negociación', futuro: 'Futuro del mánager', pretemporada: 'Pretemporada', bandeja: 'Bandeja' };
   const feedDest = a => a.act ? t(FEED_DEST[a.act.open] || LINK_LABEL[a.act.open] || a.act.open) : '';
 
   function renderStaff() {
@@ -483,6 +491,7 @@
           : act.open === 'fichar' ? `[data-tr="${CSS.escape(act.arg)}"]`
           : act.open === 'salidas' ? `[data-sale="${CSS.escape(act.arg)}"]`
           : act.open === 'empleados' ? `[data-role="${CSS.escape(act.arg)}"]`
+          : act.open === 'bandeja' ? `[data-dil="${CSS.escape(act.arg)}"]`
           : `[data-arg="${CSS.escape(act.arg)}"]`;
         el = root.querySelector(sel);
       }
@@ -5463,6 +5472,89 @@
       };
     },
 
+    /* La bandeja de decisiones (factory F2-2, spec f2-bandeja): los
+       paneles del desk traen dilemas con decisión — cada tarjeta expone
+       el asunto, quién lo levanta, su recomendación (con la puntería de
+       su banda), la cuenta atrás y el coste visible de cada opción.
+       El asistente ordena la pila por impacto con el error de su banda;
+       debajo queda el cierre reciente con el desenlace narrado. */
+    bandeja() {
+      const s = S();
+      const week = (s.results || []).length;
+      const list = L.dilemmaList ? L.dilemmaList() : { open: [], closed: [] };
+      const TXT = {
+        medico: 'El médico desaconseja convocar a {p}: forzar su vuelta puede acabar en recaída.',
+        perla: 'El {club} ofrece {n} millones por {p}: una perla que aún puede crecer.',
+        nominas: 'El financiero pide recortar la masa salarial: a este ritmo la caja aguanta unas {n} semanas.'
+      };
+      const ROLE_TAG = { medico: 'Médico', secretario: 'Secretario técnico', financiero: 'Financiero' };
+      const OPTS = {
+        medico: ['forzar', 'prudencia'],
+        perla: ['vender', 'rechazar', 'esperar'],
+        nominas: ['listar', 'austeridad', 'aguantar']
+      };
+      const OPT_LABEL = {
+        forzar: 'Forzar el alta', prudencia: 'Esperar al alta natural',
+        vender: 'Vender ahora', rechazar: 'Rechazar la oferta', esperar: 'Esperar — la oferta sigue viva',
+        listar: 'Poner a {p} en la lista', austeridad: 'Plan de austeridad', aguantar: 'Aguantar sin recortes'
+      };
+      const OPT_COST = {
+        'medico:forzar': 'Si juega y el médico acierta: recaída de 3-6 semanas',
+        'medico:prudencia': 'Pierde el próximo partido seguro',
+        'perla:vender': '+{n} millones a caja — pierdes a la perla',
+        'perla:rechazar': 'La oferta muere — el jugador se queda contento',
+        'perla:esperar': 'La oferta puede caducar sola',
+        'nominas:listar': 'Posible salida — el vestuario lo nota (−moral)',
+        'nominas:austeridad': '−{pct}% en nóminas durante {w} semanas — moral del vestuario −3',
+        'nominas:aguantar': 'La junta apunta el desplante (−confianza)'
+      };
+      const OUT_TXT = {
+        agravada: '{p} recayó al forzar la vuelta ({n} semanas de baja).',
+        heroica: '{p} firmó un partido heroico tras el alta forzada.',
+        pasada: 'El riesgo pasó sin que jugara un minuto.',
+        vendida: 'Venta cerrada.', refused: '{p} no quiso marcharse.',
+        muerta: 'El asunto se resolvió sin tu firma.',
+        rechazada: 'Oferta rechazada: la perla se queda.',
+        espera: 'Decidiste esperar: el asunto siguió su curso.',
+        listado: '{p} salió a la venta.', austeridad: 'Plan de austeridad en marcha.',
+        aguantado: 'Aguantaste sin recortes — la junta lo notó.',
+        prudencia: 'La recuperación siguió su cauce, sin forzar.',
+        alta: 'El alta llegó por su cauce.',
+        forzado: 'Alta forzada: el juicio llega cuando juegue.'
+      };
+      const cardOf = d => {
+        const left = Math.max(0, d.expires - week);
+        const opts = (OPTS[d.kind] || []).map(opt => `
+          <button class="btn dil__opt${opt === d.advice ? ' is-adv' : ''}" data-action="dil-pick" data-arg="${d.id}:${opt}">
+            <b>${esc(t(OPT_LABEL[opt] || opt, d.params))}</b>
+            <small>${esc(t(OPT_COST[d.kind + ':' + opt] || '', d.params))}</small>
+          </button>`).join('');
+        return `<div class="item item--dil" data-dil="${d.id}"><div class="item__main">
+          <div class="item__title">${esc(t(TXT[d.kind] || '', d.params))}</div>
+          <div class="item__sub"><span class="dil__who">${esc(t(ROLE_TAG[d.role] || d.role))}</span> · ${esc(t('recomienda: {opt}', { opt: t(OPT_LABEL[d.advice] || d.advice, d.params) }))} · ${left <= 0 ? esc(t('caduca esta jornada')) : left === 1 ? esc(t('caduca en 1 jornada')) : esc(t('caduca en {n} jornadas', { n: left }))}</div>
+          </div><div class="dil__opts">${opts}</div></div>`;
+      };
+      const closedOf = d => {
+        const done = d.status === 'decided';
+        const status = done
+          ? t('Decidiste: {opt}', { opt: t(OPT_LABEL[d.choice] || d.choice || '', d.params) })
+          : t('Caducó sin decisión ({opt})', { opt: t(OPT_LABEL[d.choice] || '', d.params) });
+        const out = d.outcome ? t(OUT_TXT[d.outcome] || '', Object.assign({}, d.params, { n: d.outcomeN != null ? d.outcomeN : (d.params && d.params.n) })) : '';
+        return `<div class="item item--dil is-closed" data-dil="${d.id}"><div class="item__main">
+          <div class="item__title">${esc(t(TXT[d.kind] || '', d.params))}</div>
+          <div class="item__sub">${esc(status)}${out ? ' — ' + esc(out) : ''}</div>
+          </div><span class="status ${done ? 'status--ok' : 'status--warn'}">${done ? t('Decidido') : t('Caducó')}</span></div>`;
+      };
+      return {
+        tag: t('Bandeja'), title: t('Bandeja del míster'),
+        html: `<p class="note">${t('Tus empleados traen decisiones que no se toman solas. Cada dilema caduca: dejarlo pasar también es decidir, y el mundo lo cuenta. La recomendación vale lo que vale su oficio y el orden de la mesa lo pone el asistente.')}</p>
+          <div class="list">${list.open.length ? list.open.map(cardOf).join('')
+            : `<p class="note">${t('Sin dilemas pendientes: el cuerpo técnico no trae decisiones a tu mesa esta jornada.')}</p>`}</div>
+          ${list.closed.length ? `<div class="field"><span class="field__label">${t('Últimas decisiones')}</span>
+            <div class="list">${list.closed.map(closedOf).join('')}</div></div>` : ''}`
+      };
+    },
+
     /* Las ofertas de cesión entrantes (slice 17): comparecen en la vista
        de directiva durante la primera vuelta — la pretemporada del mundo,
        espejo temporal del mercado. Aceptar materializa al jugador al
@@ -7181,6 +7273,32 @@
         Sound.click(); toast(t('Expedición retirada.'));
       }
       refresh();
+    },
+    /* F2-2 — la firma en la bandeja: ejecuta la opción elegida y narra
+       el resultado honesto (venta cerrada, jugador que no quiso salir,
+       alta forzada pendiente de juicio, plan en marcha, desplante que
+       la junta apunta, asunto que ya se resolvió sin firma). */
+    'dil-pick'(arg) {
+      const a = String(arg || ''), i = a.lastIndexOf(':');
+      const r = L.dilemmaDecide ? L.dilemmaDecide(a.slice(0, i), a.slice(i + 1)) : 'no-existe';
+      const TXT = {
+        forzado: 'Alta forzada firmada: el próximo partido será el juicio del médico.',
+        prudencia: 'Prudencia: el alta llegará por su cauce, sin riesgos.',
+        alta: 'Ya está sano: el alta llegó antes que tu firma.',
+        vendida: 'Venta cerrada: el dinero ya está en caja.',
+        refused: 'El jugador no quiso marcharse.',
+        muerta: 'El asunto ya se había resuelto sin tu firma.',
+        rechazada: 'Oferta rechazada: la perla se queda y lo sabe.',
+        espera: 'Esperas: la oferta sigue su curso sobre la mesa.',
+        listado: 'Orden firmada: el jugador sale a la venta.',
+        austeridad: 'Plan de austeridad en marcha: la plantilla aprieta los dientes.',
+        aguantado: 'Aguantas: la junta apunta la advertencia sin respuesta.',
+        cerrado: 'Ese dilema ya estaba cerrado.',
+        'no-existe': 'Ese asunto ya no está sobre la mesa.'
+      };
+      Sound.click();
+      toast(t(TXT[r] || 'Hecho.'), ['refused', 'muerta', 'cerrado', 'no-existe', 'desconocido'].includes(r));
+      refresh(); renderAll();
     },
     /* F2-1a — encargo de informe a la red sobre una entrada de la agenda:
        el foco multiplica su investigación (scoutRate ×focusMul); el toast

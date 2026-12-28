@@ -266,7 +266,24 @@ PCF.icons3d = (() => {
         <path d="M50 2 L82 11 V17 L50 8 L18 17 V11 Z" fill="#fff" opacity=".18"/>
         <path d="M37 27 l9.5 9.5 L64 19" fill="none" stroke="url(#g3-goldH)" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M37 27 l9.5 9.5 L64 19" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
-        <ellipse cx="50" cy="55" rx="20" ry="2.6" fill="#000" opacity=".3"/></g>`
+        <ellipse cx="50" cy="55" rx="20" ry="2.6" fill="#000" opacity=".3"/></g>`,
+
+    'i3-tray': `<g filter="url(#g3-sh)">
+        <polygon points="24,20 76,20 86,44 14,44" fill="url(#g3-wood)"/>
+        <polygon points="24,20 76,20 73,24 27,24" fill="#3d1f08" opacity=".85"/>
+        <g transform="rotate(-4 50 18)">
+          <polygon points="32,8 62,6 64,24 34,26" fill="url(#g3-paper)"/>
+          <g stroke="#94a3b8" stroke-width="1"><line x1="36" y1="11.5" x2="58" y2="10"/><line x1="36.5" y1="15.5" x2="59" y2="14"/><line x1="37" y1="19.5" x2="52" y2="18.5"/></g></g>
+        <g transform="rotate(3 50 20)">
+          <polygon points="40,10 72,8 74,28 42,30" fill="url(#g3-paper)"/>
+          <g stroke="#94a3b8" stroke-width="1"><line x1="44" y1="13.5" x2="66" y2="12"/><line x1="44.5" y1="17.5" x2="67" y2="16"/><line x1="45" y1="21.5" x2="58" y2="20.8"/></g>
+          <circle cx="66" cy="24" r="5" fill="url(#g3-red)" stroke="#7f1d1d" stroke-width=".7"/>
+          <path d="M63.5 24 l1.8 1.8 3.4-3.8" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>
+        <polygon points="14,44 86,44 86,48 14,48" fill="url(#g3-wood)"/>
+        <polygon points="14,44 86,44 82,40.5 18,40.5" fill="url(#g3-wood)"/>
+        <rect x="14" y="47.2" width="72" height="1.2" fill="#000" opacity=".3"/>
+        <rect x="30" y="42" width="40" height="3.4" rx="1.7" fill="url(#g3-goldH)" stroke="#713f12" stroke-width=".5"/>
+        <rect x="14" y="44" width="72" height="2" fill="#fff" opacity=".15"/></g>`
   };
 
   const viewBox = id => id.match(/exit|save|goals|news|options/) ? '0 0 48 48' : '0 0 100 56';

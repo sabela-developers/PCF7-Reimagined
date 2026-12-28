@@ -453,6 +453,11 @@ PCF.league = (() => {
          le toca contar, apuntada donde nace cada hecho. La consume la
          tarjeta del desk con su acceso directo. */
       deskFeed: {},
+      /* Bandeja de decisiones (factory F2-2): dilemas vivos del cuerpo
+         técnico con 2-3 opciones y consecuencia diferida real; dilSeq
+         numera, dilAusterity guarda el plan de recorte de nóminas
+         firmado desde la bandeja (se cobra en financeWeek). */
+      dilemmas: [], dilSeq: 0, dilAusterity: { left: 0, cut: 0 },
       /* Premios del mes y del año (factory F-15): acc acumula el tramo en
          curso (goles del Pichichi real y notas de prensa del usuario —
          los mismos hechos, sin sorteo paralelo), monthly guarda los
@@ -4241,6 +4246,12 @@ PCF.league = (() => {
       feed('financiero', 'La inversión a {w} semanas venció: {n} millones de vuelta a caja.',
         { w: iv.weeks, n: moneyMillions(dev) }, 'info', { open: 'caja' });
     }
+    /* El plan de austeridad firmado en la bandeja (F2-2): el recorte de
+       nóminas entra como ingreso contable cada jornada que dure. */
+    if (S.dilAusterity && S.dilAusterity.left > 0) {
+      S.dilAusterity.left--;
+      ledger('Plan de austeridad {tag}', { tag }, Math.round(weeklyWages() * (S.dilAusterity.cut || 0) * 10) / 10);
+    }
     if (S.money < 0) {
       F.red++;
       feed('financiero', 'La caja está en números rojos: {n} semanas seguidas en negativo.',
@@ -4287,6 +4298,366 @@ PCF.league = (() => {
       return { weeks: n, mid, lo: Math.round(mid * (1 - band) * 10) / 10, hi: Math.round(mid * (1 + band) * 10) / 10 };
     });
     return { band: Math.round(band * 1000) / 10, margin, redIn, rows };
+  }
+
+  /* ---------- bandeja de decisiones (factory F2-2, spec f2-bandeja) ----------
+     Los paneles del desk traen dilemas con decisión, no solo avisos: cada
+     jornada de liga el cuerpo técnico puede poner 0-2 decisiones sobre la
+     mesa — el médico pide precaución con un jugador al borde del alta, el
+     secretario trae la oferta seria por una perla, el financiero pide
+     recortar la masa salarial. Cada dilema es un hecho del save:
+     { id, kind, role, week, expires, status:'open|decided|expired',
+       choice, outcome, advice, right, truth, impact, pid/offerId, params }.
+     · 2-3 opciones con consecuencia real y diferida (moral, lesión,
+       dinero, confianza de la junta) — grabada en el save;
+     · la recomendación del empleado origen tiene puntería por banda: la
+       verdad se siembra y su diagnóstico la lee con probabilidad acc
+       (top ~80%, novato ~55% — el dilema solo se levanta cuando él ve
+       el problema, así que la medida honesta es P(verdad | levantado));
+       la vacante no genera dilemas;
+     · frecuencia controlada (spawnPct por jornada, máx maxNew nuevos y
+       maxOpen vivos) y caducidad: decidir tarde también es decidir —
+       el silencio aplica el default narrado;
+     · el asistente ordena la bandeja por impacto estimado con error
+       por banda (nivel bajo → ordena mal; vacante → orden de llegada);
+     · el alta forzada queda en el jugador (`p.dilRisk`) y se juzga
+       cuando juega: recaída si la verdad era 'agravada', heroico si el
+       médico se equivocó — honesto en los dos sentidos. */
+  const DILCFG = () => (window.STAFFDEF && STAFFDEF.DILEMMA) || {
+    spawnPct: 40, maxOpen: 3, maxNew: 2, expires: 2, histKeep: 12,
+    acc: { low: 0.55, mid: 0.65, top: 0.80 },
+    orderErr: { low: 0.55, mid: 0.20, top: 0.04 },
+    relapsePct: 0.5, riskWeeks: 3, relapseLo: 3, relapseHi: 6,
+    heroForm: 4, heroMoral: 6, relapseMoral: 6,
+    pearlAge: 23, pearlRatio: 0.95,
+    runwayOn: 8, runwayHard: 4,
+    austWeeks: 4, austCut: 0.08, austMoral: 3,
+    confHit: 3, listMoral: 4, keepMoral: 3, coolNominas: 4,
+  };
+  const dilemmas = () => {
+    if (!Array.isArray(S.dilemmas)) S.dilemmas = [];
+    if (typeof S.dilSeq !== 'number') S.dilSeq = S.dilemmas.length;
+    if (!S.dilAusterity || typeof S.dilAusterity !== 'object') S.dilAusterity = { left: 0, cut: 0 };
+    return S.dilemmas;
+  };
+  const dilemmaFor = id => dilemmas().find(d => d.id === id) || null;
+  const dilemmaPending = () => dilemmas().filter(d => d.status === 'open').length;
+  /* Puntería del empleado origen (tabla rol-nivel-efecto de la spec):
+     null en la vacante — un puesto sin cubrir no levanta dilemas. */
+  const dilAcc = role => {
+    const band = feedLevel(role);
+    return band === 'vac' ? null : ((DILCFG().acc || {})[band] || 0.6);
+  };
+  /* Su lectura de la verdad: la acierta con probabilidad acc. */
+  const dilRead = (acc, truth) => Math.random() < acc ? truth : !truth;
+  /* Dedupe: el pid solo tapa los vivos (una lesión nueva trae dilema
+     nuevo); la oferta tapa siempre (una oferta no pregunta dos veces);
+     el tipo con memoria de enfriamiento (nominas) no vuelve en cool
+     jornadas desde su último cierre. */
+  const dilOpenFor = pid => dilemmas().some(d => d.status === 'open' && d.pid === pid && d.kind === 'medico');
+  const dilOfferSeen = oid => dilemmas().some(d => d.offerId === oid);
+  const dilKindCool = (kind, cool) => {
+    const week = (S.results || []).length;
+    return dilemmas().some(d => d.kind === kind && d.status !== 'open' && week - (d.closedAt || d.week) < cool);
+  };
+  function dilPush(d) {
+    const D = dilemmas();
+    S.dilSeq = (S.dilSeq || 0) + 1;
+    const week = (S.results || []).length;
+    const rec = {
+      id: 'dil-' + S.dilSeq, week, expires: week + (DILCFG().expires || 2),
+      status: 'open', choice: null, outcome: null, ...d
+    };
+    D.unshift(rec);
+    return rec;
+  }
+  /* El médico pide precaución con un jugador al borde del alta: forzar
+     la vuelta puede acabar en recaída — o en partido heroico si el
+     parte era demasiado prudente. La verdad se siembra (relapsePct) y
+     el dilema solo se levanta si él ve el riesgo. */
+  function mkDilMedico() {
+    const acc = dilAcc('medico');
+    if (acc == null) return null;
+    const cands = S.squad.filter(p => p.injured === 1 && !p.dilRisk && !dilOpenFor(p.id));
+    if (!cands.length) return null;
+    const p = pick(cands);
+    const truth = Math.random() < (DILCFG().relapsePct || 0.5) ? 'agravada' : 'ok';
+    if (dilRead(acc, truth === 'agravada') !== true) return null;
+    const d = dilPush({
+      kind: 'medico', role: 'medico', pid: p.id, name: p.name,
+      advice: 'prudencia', right: truth === 'agravada', truth,
+      impact: p.med || 65,
+      params: { p: p.name }
+    });
+    feed('medico', 'El médico desaconseja convocar a {p}: forzar su vuelta puede acabar en recaída. Decide en la bandeja.',
+      { p: p.name }, 'warn', { open: 'bandeja', arg: d.id }, 'dil:' + d.id);
+    return d;
+  }
+  /* La oferta por la perla: el secretario la trae cuando el precio es
+     serio (≥ pearlRatio·valor) y el jugador aún tiene futuro (≤ pearlAge).
+     Su lectura dice si merece vender (encima del valor) o retener. */
+  function mkDilPerla() {
+    const acc = dilAcc('secretario');
+    if (acc == null) return null;
+    const cfg = DILCFG();
+    const o = transfers().offers.find(x => x.status === 'open' && (x.age || 99) <= cfg.pearlAge
+      && x.amount >= x.value * cfg.pearlRatio && !dilOfferSeen(x.id));
+    if (!o) return null;
+    const truth = o.amount >= o.value ? 'buena' : 'baja';
+    const advice = dilRead(acc, truth === 'buena') ? 'vender' : 'esperar';
+    const right = (advice === 'vender') === (truth === 'buena');
+    const d = dilPush({
+      kind: 'perla', role: 'secretario', offerId: o.id, pid: o.pid, name: o.name,
+      advice, right, truth,
+      impact: Math.round(o.amount / 10),
+      params: { p: o.name, club: o.clubName, n: moneyMillions(o.amount), v: moneyMillions(o.value) }
+    });
+    feed('secretario', 'El {club} ofrece {n} millones por {p}: una perla que aún puede crecer. ¿Vendes? Decide en la bandeja.',
+      { club: o.clubName, n: moneyMillions(o.amount), p: o.name }, 'warn', { open: 'bandeja', arg: d.id }, 'dil:' + d.id);
+    return d;
+  }
+  /* El financiero pide recortar la masa salarial: salta con la pista de
+     caja corta (runway < runwayOn semanas de nómina) o tras números
+     rojos. Sugiere al mejor pagado con relevo natural y su lectura dice
+     si hace falta apretar de verdad o es ruido de despacho. */
+  function mkDilNominas() {
+    const acc = dilAcc('financiero');
+    if (acc == null) return null;
+    const cfg = DILCFG(), F = finance();
+    if (dilKindCool('nominas', cfg.coolNominas || 4)) return null;
+    const wages = weeklyWages();
+    if (!(wages > 0)) return null;
+    const runway = Math.max(0, S.money) / wages;
+    const red = (F.red || 0) >= 1;
+    if (!red && runway >= cfg.runwayOn) return null;
+    const truth = (red || runway < cfg.runwayHard) ? 'apretar' : 'aire';
+    const sugg = S.squad
+      .filter(p => !p.loanFrom && S.squad.filter(q => q.pos === p.pos && !q.injured).length >= 3)
+      .sort((a, b) => wageOf(b) - wageOf(a))[0] || null;
+    const advice = dilRead(acc, truth === 'apretar') ? 'austeridad' : 'aguantar';
+    const right = (advice === 'austeridad') === (truth === 'apretar');
+    const save = Math.round(wages * cfg.austCut * cfg.austWeeks);
+    const d = dilPush({
+      kind: 'nominas', role: 'financiero', pid: sugg ? sugg.id : null, name: sugg ? sugg.name : null,
+      advice, right, truth,
+      impact: Math.round(save / 5),
+      params: {
+        n: Math.max(1, Math.round(runway)), p: sugg ? sugg.name : '',
+        pct: Math.round(cfg.austCut * 100), w: cfg.austWeeks
+      }
+    });
+    feed('financiero', 'El financiero pide recortar la masa salarial: a este ritmo la caja aguanta unas {n} semanas. Decide en la bandeja.',
+      { n: Math.max(1, Math.round(runway)) }, 'warn', { open: 'bandeja', arg: d.id }, 'dil:' + d.id);
+    return d;
+  }
+  /* La firma del míster: cada opción ejecuta su consecuencia real y
+     deja constancia en el dilema (choice + outcome) para la historia.
+     Devuelve el token del resultado para que la UI narre el toast. */
+  function dilemmaDecide(id, opt) {
+    const d = dilemmaFor(id), cfg = DILCFG();
+    if (!d) return 'no-existe';
+    if (d.status !== 'open') return 'cerrado';
+    d.status = 'decided';
+    d.choice = opt;
+    d.closedAt = (S.results || []).length;
+    if (d.kind === 'medico') {
+      const p = player(d.pid);
+      if (!p) { d.outcome = 'muerta'; return 'muerta'; }
+      if (opt === 'forzar' && p.injured > 0) {
+        p.injured = 0; p.injury = null;
+        p.dilRisk = { dil: d.id, truth: d.truth, left: cfg.riskWeeks || 3 };
+        d.outcome = 'forzado';
+        const key = 'Fuerzas el alta de {p} contra el consejo del médico: la próxima alineación será el juicio.';
+        addNews(key, { p: d.name }, 'Enfermería');
+        feed('medico', key, { p: d.name }, 'warn', { open: 'bandeja', arg: d.id });
+        return 'forzado';
+      }
+      if (opt === 'forzar' && !p.injured) { d.outcome = 'alta'; return 'alta'; }
+      d.outcome = 'prudencia';
+      feed('medico', '{p} sigue la recuperación pautada: el alta llegará por su cauce, sin riesgos.',
+        { p: d.name }, 'info', { open: 'lesionados', arg: d.pid });
+      return 'prudencia';
+    }
+    if (d.kind === 'perla') {
+      const o = transfers().offers.find(x => x.id === d.offerId);
+      if (!o || o.status !== 'open') { d.outcome = 'muerta'; return 'muerta'; }
+      if (opt === 'vender') {
+        const r = transferAccept(d.offerId);
+        d.outcome = r === true ? 'vendida' : r === 'refused' ? 'refused' : 'muerta';
+        return d.outcome;
+      }
+      if (opt === 'rechazar') {
+        transferReject(d.offerId);
+        const p = player(d.pid);
+        if (p) p.moral = clamp((p.moral == null ? 85 : p.moral) + (cfg.keepMoral || 3), 30, 99);
+        d.outcome = 'rechazada';
+        feed('secretario', 'Rechazas la oferta del {club} por {p}: la perla se queda y lo sabe.',
+          { club: o.clubName, p: d.name }, 'info', { open: 'plantilla', arg: d.pid });
+        return 'rechazada';
+      }
+      d.outcome = 'espera';
+      feed('secretario', 'La oferta del {club} por {p} sigue viva sobre la mesa: decides más tarde.',
+        { club: o.clubName, p: d.name }, 'info', { open: 'salidas', arg: d.offerId });
+      return 'espera';
+    }
+    if (d.kind === 'nominas') {
+      if (opt === 'listar') {
+        const p = d.pid ? player(d.pid) : null;
+        if (!p) { d.outcome = 'muerta'; return 'muerta'; }
+        transferList(p.id);
+        p.moral = clamp((p.moral == null ? 85 : p.moral) - (cfg.listMoral || 4), 30, 99);
+        d.outcome = 'listado';
+        feed('secretario', '{p} sale a la venta por indicación del club: el vestuario lo nota.',
+          { p: p.name }, 'warn', { open: 'salidas', arg: p.id });
+        return 'listado';
+      }
+      if (opt === 'austeridad') {
+        S.dilAusterity = { left: cfg.austWeeks || 4, cut: cfg.austCut || 0.08 };
+        S.squad.forEach(p => { p.moral = clamp((p.moral == null ? 85 : p.moral) - (cfg.austMoral || 3), 30, 99); });
+        d.outcome = 'austeridad';
+        feed('financiero', 'Plan de austeridad en marcha: −{pct}% en nóminas durante {w} semanas. La plantilla aprieta los dientes.',
+          { pct: Math.round((cfg.austCut || 0.08) * 100), w: cfg.austWeeks || 4 }, 'info', { open: 'caja' });
+        return 'austeridad';
+      }
+      d.outcome = 'aguantado';
+      boardApply(-(cfg.confHit || 3));
+      feed('financiero', 'Decides aguantar sin recortes: la junta toma nota de que la advertencia quedó sin respuesta.',
+        {}, 'warn', { open: 'decisiones' });
+      return 'aguantado';
+    }
+    return 'desconocido';
+  }
+  /* Decidir tarde también es decidir: el dilema vencido aplica su
+     default narrado — la prudencia del médico, la oferta que sigue su
+     curso, la alarma del financiero apuntada como ignorada. */
+  function dilemmaExpire(d) {
+    const cfg = DILCFG();
+    d.status = 'expired';
+    d.closedAt = (S.results || []).length;
+    if (d.kind === 'medico') {
+      const p = player(d.pid);
+      d.choice = 'prudencia';
+      d.outcome = p && !p.injured ? 'alta' : 'prudencia';
+      feed('medico', p && !p.injured
+        ? 'El alta de {p} llegó por su cauce: la duda se resolvió sola.'
+        : 'La duda sobre {p} caducó: seguirá la recuperación natural, sin forzar.',
+        { p: d.name }, 'info', { open: 'lesionados', arg: d.pid });
+      return;
+    }
+    if (d.kind === 'perla') {
+      d.choice = 'esperar'; d.outcome = 'espera';
+      feed('secretario', 'Sin decisión, la oferta del {club} por {p} siguió su curso.',
+        { club: d.params && d.params.club, p: d.name }, 'info', { open: 'salidas', arg: d.offerId });
+      return;
+    }
+    d.choice = 'aguantar'; d.outcome = 'aguantado';
+    boardApply(-(cfg.confHit || 3));
+    feed('financiero', 'El financiero dejó de insistir: la junta apunta que su alarma quedó sin respuesta.',
+      {}, 'warn', { open: 'decisiones' });
+  }
+  /* La semana de la bandeja (corre tras transferWeek en playLiga):
+     caducan los vencidos con su default, mueren los casos resueltos por
+     fuera (oferta decidida en la mesa, alta natural) y nacen 0-2 nuevos
+     con el orden rotativo del turno — frecuencia controlada de la spec. */
+  function dilemmaWeek() {
+    const cfg = DILCFG(), D = dilemmas();
+    const week = (S.results || []).length;
+    D.forEach(d => {
+      if (d.status !== 'open') return;
+      if (d.kind === 'medico') {
+        const p = player(d.pid);
+        if (!p || p.injured !== 1) { dilemmaExpire(d); return; }
+      }
+      if (d.kind === 'perla') {
+        const o = transfers().offers.find(x => x.id === d.offerId);
+        if (!o || o.status !== 'open') { d.status = 'expired'; d.outcome = 'muerta'; d.closedAt = week; return; }
+      }
+      if (d.expires <= week) dilemmaExpire(d);
+    });
+    /* El historial queda acotado: abiertos + las últimas resueltas. */
+    const keep = cfg.histKeep || 12;
+    if (D.length > keep) {
+      let drop = D.length - keep;
+      for (let i = D.length - 1; i >= 0 && drop > 0; i--) {
+        if (D[i].status !== 'open') { D.splice(i, 1); drop--; }
+      }
+    }
+    let open = D.filter(d => d.status === 'open').length;
+    if (open >= (cfg.maxOpen || 3) || Math.random() * 100 >= (cfg.spawnPct || 40)) return;
+    const makers = [mkDilMedico, mkDilPerla, mkDilNominas];
+    let made = 0;
+    for (let i = 0; i < makers.length; i++) {
+      if (open + made >= (cfg.maxOpen || 3) || made >= (cfg.maxNew || 2)) break;
+      if (makers[(i + week) % makers.length]()) made++;
+    }
+  }
+  /* Siembra forzada de un tipo concreto (harness y contenido futuro):
+     mismas reglas de elegibilidad y lectura, sin la compuerta de
+     frecuencia — devuelve el dilema creado o null si el caso no procede. */
+  function dilemmaSpawn(kind) {
+    const mk = { medico: mkDilMedico, perla: mkDilPerla, nominas: mkDilNominas }[kind];
+    return mk ? mk() : null;
+  }
+  /* La bandeja ordenada por el asistente (tabla rol-nivel-efecto de la
+     spec): estima el impacto de cada dilema con el error de su banda —
+     el top ordena casi por impacto real, el novato baraja la mesa y sin
+     asistente la pila es cronológica (nadie ordena). */
+  function dilemmaOrdered() {
+    const band = feedLevel('asistente');
+    const open = dilemmas().filter(d => d.status === 'open');
+    if (band === 'vac') return open;
+    const err = (DILCFG().orderErr || {})[band] || 0.2;
+    return open.slice().sort((a, b) =>
+      b.impact * (1 + scoutNoiseOf('dil:' + b.id) * err)
+      - a.impact * (1 + scoutNoiseOf('dil:' + a.id) * err));
+  }
+  /* La vista completa de la bandeja: abiertos ordenados + los últimos
+     cerrados con su desenlace. */
+  function dilemmaList() {
+    const closed = dilemmas().filter(d => d.status !== 'open')
+      .sort((a, b) => (b.closedAt || 0) - (a.closedAt || 0)).slice(0, 4);
+    return { open: dilemmaOrdered(), closed };
+  }
+  /* El juicio del alta forzada: corre tras matchInjury en el
+     post-partido del usuario. El que forzó y jugó se juzga: recaída si
+     el médico tenía razón, partido heroico si no. El que no salió al
+     campo consume su ventana; pasado el plazo, la alarma muere en paz. */
+  function dilemmaMatchCheck(r) {
+    const cfg = DILCFG();
+    const played = new Set(S.xi.filter(Boolean));
+    ((r && r.events) || []).forEach(e => {
+      if (e.type === 'sub') { if (e.pidOut) played.add(e.pidOut); if (e.pid) played.add(e.pid); }
+    });
+    S.squad.forEach(p => {
+      if (!p || !p.dilRisk) return;
+      const d = dilemmaFor(p.dilRisk.dil);
+      if (played.has(p.id)) {
+        const truth = p.dilRisk.truth;
+        delete p.dilRisk;
+        if (truth === 'agravada') {
+          const weeks = randInt(cfg.relapseLo || 3, cfg.relapseHi || 6);
+          p.injured = weeks;
+          p.injury = { type: 'fibrilar', total: weeks };
+          p.moral = clamp((p.moral == null ? 85 : p.moral) - (cfg.relapseMoral || 6), 30, 99);
+          if (d) { d.outcome = 'agravada'; d.outcomeN = weeks; }
+          const key = '{p} recae al forzar la vuelta: {n} semanas de baja. El médico tenía razón.';
+          addNews(key, { p: p.name, n: weeks }, 'Enfermería');
+          feed('medico', key, { p: p.name, n: weeks }, 'urgent', { open: 'lesionados', arg: p.id });
+        } else {
+          p.form = clamp(p.form + (cfg.heroForm || 4), 55, 100);
+          p.moral = clamp((p.moral == null ? 85 : p.moral) + (cfg.heroMoral || 6), 30, 99);
+          if (d) d.outcome = 'heroica';
+          const key = '{p} sale al campo recuperado y firma un partido heroico: el médico se equivocó con el parte.';
+          addNews(key, { p: p.name }, 'Enfermería');
+          feed('medico', key, { p: p.name }, 'info', { open: 'lesionados', arg: p.id });
+        }
+      } else if (--p.dilRisk.left <= 0) {
+        delete p.dilRisk;
+        if (d) d.outcome = 'pasada';
+        feed('medico', 'El riesgo de recaída de {p} pasó sin que jugara un minuto: el médico lo da por recuperado.',
+          { p: p.name }, 'info', { open: 'lesionados', arg: p.id });
+      }
+    });
   }
 
   /* ---------- el recinto: obras en el tiempo y césped vivo (factory F-14,
@@ -7593,6 +7964,9 @@ PCF.league = (() => {
     });
 
     matchInjury(injuryChance(advWear, r.userHome && !r.neutral));
+    /* El juicio del alta forzada (F2-2): el jugador al que se dio el
+       alta contra el parte médico se juzga al salir al campo. */
+    dilemmaMatchCheck(r);
 
     if (r.userHome && !r.neutral) {
       if (mgr('autoFinance', false)) S.ticket = bestTicket();
@@ -8277,6 +8651,9 @@ PCF.league = (() => {
        ofertas por los transferibles (y menos por los cotilleados) con
        la ventana abierta; las vencidas caducan solas. */
     transferWeek();
+    /* La bandeja recoge la jornada (F2-2): caducan los dilemas vencidos
+       con su default narrado y el cuerpo técnico pone los nuevos. */
+    dilemmaWeek();
     if (e.round + 1 === WINTER_ROUND) syncWinterRoster(true);
     /* Cierre de la jornada: todo lo que lee el partido del usuario va en
        el mismo punto — hoy (playNext) o al pitido final (partido
@@ -9271,6 +9648,11 @@ PCF.league = (() => {
     if (!S.reports || typeof S.reports !== 'object') S.reports = {};
     if (!Array.isArray(S.expLog)) S.expLog = [];
     if (typeof S.expSeq !== 'number') S.expSeq = 0;
+    /* Bandeja de decisiones (F2-2): migración cero — el save sin la
+       clave es una temporada sin dilemas planteados todavía. */
+    if (!Array.isArray(S.dilemmas)) S.dilemmas = [];
+    if (typeof S.dilSeq !== 'number') S.dilSeq = 0;
+    if (!S.dilAusterity || typeof S.dilAusterity !== 'object') S.dilAusterity = { left: 0, cut: 0 };
     /* Banca del club (F-09): migración cero — los saves sin la clave son
        partidas de un club que nunca pidió crédito ni invirtió. */
     if (!S.finance || typeof S.finance !== 'object') S.finance = { loans: [], inv: [], seq: 0, red: 0 };
@@ -9472,6 +9854,8 @@ PCF.league = (() => {
     scoutFocusToggle, scoutFocusCap, transferPrice, rivalScout, rivalSpread,
     expeditionStart, expeditionCancel, expeditionFor, expeditionList,
     expeditionCap, expeditionDur, expeditionNeed, expeditionWeek, reportOf,
+    dilemmas, dilemmaFor, dilemmaList, dilemmaOrdered, dilemmaPending,
+    dilemmaDecide, dilemmaWeek, dilemmaSpawn,
     potReadEntry, potReadYouth,
     youthPool,
     fmt, clamp

@@ -779,8 +779,47 @@ html.show-bg .backdrop {
 .t-scout     { --accent: rgb(var(--tb42-rgb)); }
 .t-cash      { --accent: #34d399; }
 .t-decisions { --accent: #fb7185; }
+.t-inbox     { --accent: #a78bfa; }
 .t-stadium   { --accent: rgb(var(--th4-rgb)); }
 .t-shield    { --accent: #93c5fd; }
+
+/* Contador de dilemas pendientes sobre la fila de la bandeja (F2-2). */
+.row__n {
+  flex: none;
+  align-self: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #fde047, #facc15);
+  color: var(--ink);
+  border: 1px solid rgba(0, 0, 0, .45);
+  font: 800 14px/1 var(--font-tech);
+  text-shadow: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .5);
+  animation: bounce 1.4s ease-in-out infinite;
+}
+.row__n[hidden] { display: none; }
+
+/* Tarjetas de dilema de la bandeja (F2-2): el asunto a la izquierda y
+   las opciones apiladas a la derecha, cada una con su coste visible. */
+.item--dil { align-items: stretch; }
+.item--dil.is-closed { opacity: .75; }
+.dil__opts { flex: none; display: flex; flex-direction: column; gap: 6px; justify-content: center; min-width: 210px; }
+.dil__opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 6px 12px;
+  text-align: left;
+  line-height: 1.2;
+}
+.dil__opt small { font-size: 11px; font-weight: 400; color: var(--text-dim); }
+.dil__opt.is-adv { border-color: rgba(250, 204, 21, .7); box-shadow: 0 0 10px rgba(250, 204, 21, .25); }
+.dil__who { color: #a78bfa; font-weight: 700; }
 
 /* =========================================================================
    3. PIE: BARRA DE ESTADO Y CUERPO TÉCNICO

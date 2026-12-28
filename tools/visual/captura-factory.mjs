@@ -75,7 +75,13 @@
          descubierto y una expedición real enviada a un país extranjero:
          Fichar con el mapa desplegado y ese país elegido — la columna
          enseña «Expedición en curso» con la cuenta atrás (la captura
-         de F2-1b). */
+         de F2-1b).
+         'bandeja' = tres dilemas vivos sobre la mesa (el médico pide
+         precaución con un lesionado al borde del alta, el secretario
+         trae la oferta seria por una perla y el financiero pide
+         recortes con la caja corta) y la bandeja abierta: tarjetas con
+         consejo marcado, coste visible, cuenta atrás y el badge de la
+         fila contando pendientes (la captura de F2-2). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -528,6 +534,50 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForSelector('#modal-body .fmap__panel .wm__svg', { timeout: 8000 });
     await page.locator(`#modal-body .fmap path.wm-c[data-c="${zona}"]`).first().click();
     await page.waitForTimeout(600);
+  }
+
+  if (prep === 'bandeja') {
+    /* F2-2 (bandeja de decisiones): los tres roles en la plantilla y un
+       dilema vivo de cada tipo — el médico con un lesionado a una
+       jornada del alta, el secretario con la oferta seria por una perla
+       y el financiero con la caja corta — y la bandeja abierta con sus
+       tarjetas. El badge de la fila necesita un repintado real: cerrar
+       el modal dispara renderAll y se reabre para la foto. */
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      s.dilemmas = []; s.dilSeq = 0;
+      s.staff2 = s.staff2 || {};
+      s.staff2.medico = s.staff2.medico || STAFF.genEmployee('medico', 0.85);
+      s.staff2.secretario = s.staff2.secretario || STAFF.genEmployee('secretario', 0.85);
+      s.staff2.financiero = s.staff2.financiero || STAFF.genEmployee('financiero', 0.85);
+      /* médico: lesionado a una semana del alta, único candidato */
+      const p = s.squad.find(x => !x.injured && !x.dilRisk);
+      p.injured = 1; p.injury = { type: 'sobrecarga', total: 1 };
+      s.squad.forEach(x => { if (x !== p && x.injured === 1) x.injured = 0; });
+      for (let i = 0; i < 80 && !L.dilemmaPending(); i++) L.dilemmaSpawn('medico');
+      /* perla: oferta seria por el jugador más joven vendible */
+      const joven = s.squad.filter(x => x !== p && x.age <= 23 && !x.loanFrom)
+        .sort((a, b) => a.age - b.age)[0] || s.squad[1];
+      const T = s.transfers, week = (s.results || []).length;
+      T.seq = (T.seq || 0) + 1;
+      T.offers.unshift({
+        id: 'of-cap-dil', pid: joven.id, name: joven.name, pos: joven.pos,
+        age: Math.min(joven.age, 22), club: 'cap-club', clubName: 'Real Madrid CF',
+        amount: 500, value: 400, week, expires: week + 4, status: 'open'
+      });
+      L.dilemmaSpawn('perla');
+      /* nominas: la pista de caja corta */
+      const F = s.finance || (s.finance = { loans: [], inv: [], seq: 0, red: 1 });
+      F.red = 1; s.money = 50;
+      L.dilemmaSpawn('nominas');
+    });
+    await page.click('[data-open="bandeja"]');
+    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    await page.click('[data-open="bandeja"]');
+    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.waitForTimeout(400);
   }
 
   if (prep === 'pretemporada') {
