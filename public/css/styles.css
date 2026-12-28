@@ -803,10 +803,66 @@ html.show-bg .backdrop {
 }
 .row__n[hidden] { display: none; }
 
-/* Tarjetas de dilema de la bandeja (F2-2): el asunto a la izquierda y
-   las opciones apiladas a la derecha, cada una con su coste visible. */
-.item--dil { align-items: stretch; }
+/* Tarjetas de dilema de la bandeja (F2-2 + pasada visual F-36): el
+   protagonista con cara a la izquierda (jugador, empleado o escudo del
+   club), el medallón del empleado que levanta el asunto en la esquina,
+   la cuenta atrás como chip y las opciones apiladas con su coste. */
+.dilbar {
+  display: flex; align-items: baseline; gap: 10px;
+  margin: 0 0 12px; padding: 8px 14px;
+  border-radius: 10px; background: var(--panel);
+  border: 1px solid rgba(var(--th9-rgb) / .3);
+}
+.dilbar__ic { width: 30px; height: 26px; align-self: center; flex: none; }
+.dilbar__n { font: 800 26px/1 var(--font-tech); color: var(--gold); }
+.dilbar__lbl { font: 700 12px var(--font-sport); letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--tb8-rgb)); }
+.dilbar__hint {
+  margin-left: auto; font: 600 10.5px var(--font-tech); letter-spacing: .06em;
+  color: var(--text-dim); text-transform: uppercase; cursor: help;
+}
+.item--dil { align-items: stretch; padding: 8px 14px 8px 8px; gap: 14px; border-left: 3px solid var(--dilc, rgba(var(--th9-rgb) / .35)); }
+.dil--medico { --dilc: rgba(248, 113, 113, .8); }
+.dil--perla { --dilc: rgba(74, 222, 128, .75); }
+.dil--nominas { --dilc: rgba(251, 191, 36, .75); }
+.dil--subida, .dil--pesca { --dilc: rgba(34, 211, 238, .75); }
+.dil--conflicto { --dilc: rgba(167, 139, 250, .8); }
+.dil--prensa { --dilc: rgba(147, 197, 253, .8); }
 .item--dil.is-closed { opacity: .75; }
+.dil__cast { position: relative; flex: none; width: 108px; display: flex; align-items: center; justify-content: center; align-self: center; }
+.dil__cast .mkt-face { flex: none; }
+.dil__duel { display: flex; align-items: center; }
+.dil__duel .mkt-face { width: 48px; height: 55px; }
+.dil__vs { flex: none; font-style: normal; font-size: 13px; margin: 0 -2px; z-index: 2; color: var(--gold); text-shadow: 0 0 8px rgba(253, 224, 71, .8); }
+.dil__emp {
+  flex: none; width: 58px; height: 58px; border-radius: 50%; overflow: hidden;
+  border: 2px solid rgba(var(--th4-rgb) / .45);
+  background: radial-gradient(120% 100% at 50% 0%, rgb(var(--tb57-rgb)), rgb(var(--th3-rgb)));
+}
+.dil__emp .portrait { width: 100%; height: 100%; display: block; }
+.dil__crest { flex: none; width: 54px; height: 62px; display: flex; }
+.dil__crest svg { width: 100%; height: 100%; }
+.dil__crest + .dil__emp, .dil__crest + .mkt-face { margin-left: -10px; }
+.dil__club {
+  position: absolute; right: 4px; bottom: 4px; z-index: 3;
+  width: 22px; height: 26px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .7));
+}
+.dil__rep {
+  position: absolute; left: 4px; bottom: 4px; z-index: 3;
+  width: 32px; height: 32px; border-radius: 50%; overflow: hidden;
+  border: 2px solid var(--dilc, rgba(253, 224, 71, .8));
+  background: rgb(var(--th3-rgb));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .65);
+}
+.dil__rep .portrait { width: 100%; height: 100%; display: block; }
+.dil__rep--ico { display: flex; align-items: center; justify-content: center; overflow: visible; }
+.dil__rep--ico svg { width: 17px; height: 17px; color: var(--dilc, var(--gold)); }
+.dil__exp {
+  flex: none; margin-left: 6px; padding: 2px 8px; border-radius: 999px;
+  font: 700 9.5px var(--font-tech); letter-spacing: .06em; white-space: nowrap;
+  color: #fcd34d; background: rgba(251, 191, 36, .12); border: 1px solid rgba(251, 191, 36, .4);
+}
+.dil__exp--hot { color: #fca5a5; background: rgba(239, 68, 68, .14); border-color: rgba(239, 68, 68, .5); }
+.item--dil .item__sub { display: flex; align-items: center; flex-wrap: wrap; gap: 0 4px; }
 .dil__opts { flex: none; display: flex; flex-direction: column; gap: 6px; justify-content: center; min-width: 210px; }
 .dil__opt {
   display: flex;
@@ -4915,13 +4971,65 @@ dialog[open]{
 .aforo i { display: block; height: 100%; width: var(--v, 0%); border-radius: 4px;
   background: linear-gradient(90deg, rgb(var(--th8-rgb)), rgb(var(--th9-rgb))); box-shadow: 0 0 8px rgba(var(--th9-rgb) / .5); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.grada { margin: 0 0 12px; }
+/* F-36 — la grada en visual: la palabra del ambiente con el medidor de
+   afición (la marca em es el punto neutro de la demanda) y el
+   termómetro de la presión mediática al lado. */
+.grada { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; flex-wrap: wrap; }
 .grada__pill {
-  display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
   font: 600 12px/1.4 var(--font-ui); color: rgb(var(--tb77-rgb));
   background: rgba(var(--tb132-rgb) / .6); border: 1px solid rgba(var(--th4-rgb) / .18);
 }
+.grada__ic { width: 22px; height: 18px; flex: none; }
 .grada__pill.is-crisis { color: #fca5a5; border-color: rgba(248, 113, 113, .4); background: rgba(248, 113, 113, .1); }
+.grada__meter {
+  position: relative; flex: 1 1 140px; max-width: 260px; height: 10px;
+  border-radius: 999px; background: rgba(var(--th6-rgb) / .3);
+  border: 1px solid rgba(var(--th4-rgb) / .22); overflow: visible;
+}
+.grada__meter i {
+  display: block; height: 100%; width: var(--v, 0%); border-radius: 999px;
+  background: linear-gradient(90deg, rgb(var(--th8-rgb)), #4ade80);
+  box-shadow: 0 0 8px rgba(74, 222, 128, .45);
+}
+.grada__meter em {
+  position: absolute; top: -3px; bottom: -3px; width: 2px;
+  background: var(--gold); opacity: .85;
+}
+.grada__heat {
+  position: relative; flex: none; display: inline-flex; align-items: center;
+  width: 92px; height: 10px; border-radius: 999px;
+  background: rgba(var(--th6-rgb) / .3); border: 1px solid rgba(var(--th4-rgb) / .22);
+}
+.grada__heat i {
+  display: block; height: 100%; width: var(--v, 0%); border-radius: 999px;
+  background: linear-gradient(90deg, #fbbf24, #ef4444);
+}
+.grada__heat b {
+  position: absolute; left: calc(100% + 6px);
+  font: 800 10px var(--font-tech); color: var(--text-dim);
+}
+.grada__heat.is-hot b { color: #fca5a5; }
+
+/* F-36 — la palabra dada (F2-4) en la ficha: medidor de titularidad
+   real contra el umbral prometido, la frase entera en el tooltip. */
+.prom { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim); }
+.prom__k { font: 700 10px var(--font-sport); letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--th4-rgb)); font-style: normal; white-space: nowrap; }
+.prom__bar {
+  position: relative; width: 110px; height: 8px; border-radius: 999px;
+  background: rgba(var(--th6-rgb) / .3); border: 1px solid rgba(var(--th4-rgb) / .22);
+}
+.prom__bar i {
+  display: block; height: 100%; width: var(--v, 0%); border-radius: 999px;
+  background: linear-gradient(90deg, rgb(var(--th8-rgb)), rgb(var(--th9-rgb)));
+}
+.prom__bar em { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--gold); }
+.prom__v { font: 800 10px var(--font-tech); color: var(--gold); white-space: nowrap; }
+.prom--grace b {
+  font: 700 9.5px var(--font-tech); letter-spacing: .06em; color: #fcd34d;
+  padding: 2px 8px; border-radius: 999px; background: rgba(251, 191, 36, .12);
+  border: 1px solid rgba(251, 191, 36, .4); white-space: nowrap;
+}
 
 /* el sello del comunicado de cese: sella la esquina inferior, fuera del
    texto — el doc deja aire abajo para que no lo pise */

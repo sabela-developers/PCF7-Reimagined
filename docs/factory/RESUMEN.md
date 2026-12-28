@@ -1,6 +1,39 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-28 — F-36 Pasada visual PCF5: bandeja, grada, vestuario y empleados (sesión 46)
+
+**Hecho**: la Bandeja del míster deja de ser un muro de texto — cada
+dilema lleva su reparto visual en `.dil__cast`: la cara del jugador
+afectado (`mktFaceHtml` con foto real/busto vectorial), duelo ⚡ de
+dos caras en los enfrentamientos del vestuario, retrato del empleado
+que pide subida o es pescado, escudo grande del rival que convoca la
+rueda de prensa, medallón del profesional que levanta el aviso
+(megáfono si lo firma «el club») y escudo del club comprador/poacher
+en perla y pesca. La caducidad pasa a chip ámbar `.dil__exp` dentro
+del sub y la cabecera `.dilbar` resume «N sobre la mesa» con el hint
+en tooltip. En Decisiones, «Ánimo de la grada» gana medidor de
+afición (fans 0.6-1.3 con marca en el neutro) y termómetro de presión
+mediática (.is-hot ≥60). La palabra dada al jugador en la ficha es un
+medidor share%/umbral con la frase en tooltip; las sinergias del
+panel de contratar se condensan a cifra + tooltip. i18n: 6 claves
+nuevas ×7. Contratos de harness intactos (`.item--dil[data-dil]`,
+`.dil__opt`/`is-adv`, «caduca»/«recomienda:» en sub, innerText de la
+grada literal — sin `text-transform`).
+
+**Verificado** (intento 1/3): `smoke-bandeja`/`smoke-vestuario`/
+`smoke-prensa`/`smoke-carrera-empleados`/`smoke-empleados-grid`/
+`smoke-margen`/`smoke-desk-feed`/`smoke-staff-f33`/`f34`/`f35` 0/0;
+`npm test` 171/171; `npm run build` OK. Dos flakes ajenos al diff
+(calendario sembrado) repetidos en verde.
+
+**Capturas**: `capturas/f36-{bandeja,vestuario,prensa,carrera,
+empleados}-{1920,1440}.png` (antes: `f36-antes-*.png`).
+
+**Estado**: F-36 POR APROBAR (tu OK a las capturas). Siguiente: F-37
+(estadio, premios, campeón, pretemporada e internacionales).
+
+
 ## 2026-12-28 — F-35 Pasada visual PCF5: mercado completo (sesión 45)
 
 **Hecho**: cada fila del mercado lleva la cara del jugador de

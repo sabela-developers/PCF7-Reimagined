@@ -4909,7 +4909,7 @@
           ${selAttrs.map(([k, a]) => `<div class="empg-hire__row"><span>${esc(empAttrName(k))}:</span><b>${Math.round(a.v)}/${a.pot}</b></div>`).join('')}
           ${selSpec && selSpec.desc ? `<p class="empg-hire__desc">${esc(t(selSpec.desc))}</p>` : ''}
         </div>
-        <div class="empg-hire__syn"><b>${t('Sinergias')}</b><span>${esc(t('La mecánica de sinergias no existe todavía en el juego: ningún efecto combinado se produce — ni dentro del aprendizaje de un profesional ni entre compañeros — y esta pestaña no simula ninguno.'))}</span></div>
+        <div class="empg-hire__syn" data-tip="${esc(t('La mecánica de sinergias no existe todavía en el juego: ningún efecto combinado se produce — ni dentro del aprendizaje de un profesional ni entre compañeros — y esta pestaña no simula ninguno.'))}"><b>${t('Sinergias')}</b><b class="empg-hire__synv">0</b></div>
         <button class="empg-hire__confirm" data-action="emp-hire-side" data-arg="${roleId}">${t('Confirmar contratación')}</button>
         <button class="empg-hire__cancel" data-action="close">${t('Cancelar')}</button>` : '';
       return {
@@ -5023,10 +5023,20 @@
           ? t('Palabra dada: {r} — en periodo de gracia ({n} jornadas más)', { r: t(ROL_TXT[prom.role] || prom.role), n: prom.grace })
           : t('Palabra dada: {r} — cumple el {a}% de titularidad sobre el {b}% prometido', { r: t(ROL_TXT[prom.role] || prom.role), a: Math.round(prom.share * 100), b: Math.round(prom.thr * 100) }))
         : '';
+      /* F-36 — la palabra en visual: medidor de titularidad real contra
+         el umbral prometido (la frase completa queda en el tooltip); en
+         gracia se lee como chip, sin barra que aún no mide nada. */
+      const promHtml = prom
+        ? (prom.grace > 0
+          ? `<span class="prom prom--grace" data-tip="${esc(promTxt)}"><i class="prom__k">${esc(t('Palabra: {r}', { r: t(ROL_TXT[prom.role] || prom.role) }))}</i><b>${esc(t('gracia {n}J', { n: prom.grace }))}</b></span>`
+          : `<span class="prom" data-tip="${esc(promTxt)}"><i class="prom__k">${esc(t('Palabra: {r}', { r: t(ROL_TXT[prom.role] || prom.role) }))}</i>
+              <span class="prom__bar"><i style="--v:${Math.round(prom.share * 100)}%"></i><em style="left:${Math.round(prom.thr * 100)}%"></em></span>
+              <b class="prom__v">${Math.round(prom.share * 100)}/${Math.round(prom.thr * 100)}%</b></span>`)
+        : '';
       const vestuarioHtml = `<div class="renew renew--vestuario">
         ${!p.loanFrom ? `<button class="btn" data-action="captain-toggle" data-arg="${p.id}">${capR ? t('Quitar el brazalete') : t('Dar el brazalete')}</button>` : ''}
         ${capAdv && capAdv.pid === p.id ? `<span class="note">${t('El segundo le recomienda para el brazalete.')}</span>` : ''}
-        ${promTxt ? `<span class="note">${esc(promTxt)}</span>` : ''}
+        ${promHtml}
       </div>`;
       /* La salida a la venta (F-05): marca/quita transferible desde la
          ficha — el cedido ajeno no es propiedad del club y no se vende.
@@ -6004,7 +6014,20 @@
               <div class="card__s">${esc(L.team(U).stadium)}</div></div>
             </div>
           </div>
-          ${mood ? `<p class="grada"><span class="grada__pill${mood.crisis ? ' is-crisis' : ''}">${t('Ánimo de la grada: {mood}.', { mood: t(mood.key) })}${mood.crisis ? ' ' + t('La prensa habla de crisis en el club.') : ''}</span></p>` : ''}
+          ${mood ? (() => {
+            /* F-36 — la grada en visual (ESTILO §0.1): la palabra del
+               ambiente con su medidor de afición (fans 0.6-1.3, la marca
+               es el punto neutro 1.0) y el termómetro de la presión
+               mediática (heat 0-100). El texto de la píldora queda
+               intacto — el harness lo lee por innerText. */
+            const fansPct = Math.round(Math.min(1, Math.max(0, ((mood.fans || 0) - 0.6) / 0.7)) * 100);
+            const heat = Math.round(mood.heat || 0);
+            return `<div class="grada">
+              <span class="grada__pill${mood.crisis ? ' is-crisis' : ''}">${G.icon('i3-news', 'grada__ic', PCF.icons3d.viewBox('i3-news'))}<span>${t('Ánimo de la grada: {mood}.', { mood: t(mood.key) })}${mood.crisis ? ' ' + t('La prensa habla de crisis en el club.') : ''}</span></span>
+              <span class="grada__meter" data-tip="${esc(t('La afición responde a resultados y expectativa: su ánimo mueve la demanda de la entrada'))}"><i style="--v:${fansPct}%"></i><em style="left:${Math.round(0.4 / 0.7 * 100)}%"></em></span>
+              <span class="grada__heat${heat >= 60 ? ' is-hot' : ''}" data-tip="${esc(t('Termómetro de la prensa: el ruido acumulado de la campaña'))}"><i style="--v:${heat}%"></i><b>${heat}</b></span>
+            </div>`;
+          })() : ''}
           <div class="field"><span class="field__label">${t('Prima por victoria (por jugador)')}</span>
             <div class="seg">${[0, 1, 2, 3].map(b => `<button class="${s.bonus === b ? 'is-on' : ''}" data-action="bonus" data-arg="${b}">${b ? b + ' M' : t('Sin prima')}</button>`).join('')}</div>
             <p class="caja-note">${t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: s.bonus * 11 })}</p></div>
@@ -6122,6 +6145,55 @@
         'conf-mal': 'La derrota cobró el tono de la previa.',
         ausente: 'La previa pasó sin comparecencia: la prensa anotó el silencio.'
       };
+      /* F-36 — la tarjeta visual de la bandeja (ESTILO §0.1): el
+         protagonista con cara — jugador por `mktFaceHtml`, empleado por
+         `G.portrait`, escudo del rival/comprador — y el medallón del
+         empleado que levanta el asunto (megáfono cuando es la prensa
+         externa). La cuenta atrás viaja como chip dentro de `.item__sub`
+         (contrato de los harnesses: «caduca…» y «recomienda:» siguen
+         siendo texto del sub). */
+      const plById = id => (s.squad || []).find(p => p.id === id);
+      const tmByName = name => (D.teams || []).find(x => x && (x.name === name || x.short === name));
+      const empFace = (roleId, cls) => {
+        const e = roleId && s.staff2 && s.staff2[roleId];
+        return e ? `<span class="${cls}">${G.portrait({ look: e.look, photo: staffPhotoFor(e, roleId) })}</span>` : '';
+      };
+      const castOf = d => {
+        let faces = '';
+        if (d.kind === 'conflicto' && Array.isArray(d.pids)) {
+          const ps = d.pids.map(plById).filter(Boolean);
+          faces = ps.length > 1
+            ? `<span class="dil__duel">${ps.slice(0, 2).map(p => mktFaceHtml(p.id, p.pos)).join('<i class="dil__vs">⚡</i>')}</span>`
+            : ps.length ? mktFaceHtml(ps[0].id, ps[0].pos) : '';
+        } else if (d.pid) {
+          const p = plById(d.pid);
+          if (p) faces = mktFaceHtml(p.id, p.pos);
+        }
+        let repRole = d.role !== 'club' ? d.role : null;
+        if (!faces && d.empRole) { faces = empFace(d.empRole, 'dil__emp'); if (d.empRole === repRole) repRole = null; }
+        if (!faces && repRole && d.kind !== 'prensa') { faces = empFace(repRole, 'dil__emp'); repRole = null; }
+        if (d.kind === 'prensa') {
+          const tm = tmByName(d.params && d.params.rv);
+          if (tm) faces = `<span class="dil__crest">${G.crest(tm)}</span>` + faces;
+        }
+        /* el otro club en escudo pequeño: el comprador de la perla (la
+           oferta viva por offerId, el nombre de respaldo) y el que pesca
+           al empleado por su clubId. */
+        let crest2 = '';
+        if (d.kind === 'pesca' && d.clubId) {
+          const tm = L.team(d.clubId);
+          if (tm && tm.id !== 'TBD') crest2 = G.crest(tm, 'mini-crest dil__club');
+        } else if (d.kind === 'perla') {
+          const o = ((s.transfers && s.transfers.offers) || []).find(x => x.id === d.offerId);
+          const tmLive = (o && o.club) ? L.team(o.club) : null;
+          const tm = (tmLive && tmLive.id !== 'TBD') ? tmLive : tmByName(d.params && d.params.club);
+          if (tm && tm.id !== 'TBD') crest2 = G.crest(tm, 'mini-crest dil__club');
+        }
+        const rep = repRole
+          ? empFace(repRole, 'dil__rep')
+          : (d.role === 'club' ? `<span class="dil__rep dil__rep--ico">${empRoleIcon('comunicacion')}</span>` : '');
+        return `<div class="dil__cast">${faces}${crest2}${rep}</div>`;
+      };
       const cardOf = d => {
         const left = Math.max(0, d.expires - week);
         /* F2-3: el financiero medio/alto estima retener vs reemplazar en
@@ -6167,9 +6239,10 @@
           ? t('recomienda: {opt}', { opt: t(OPT_LABEL[d.advice] || d.advice, params) })
           : t('sin lectura del director');
         const finTxt = params.m ? ' · ' + t('reemplazar ≈ {m}', { m: params.m }) : '';
-        return `<div class="item item--dil" data-dil="${d.id}"><div class="item__main">
+        const expChip = `<span class="dil__exp${left <= 1 ? ' dil__exp--hot' : ''}">${left <= 0 ? esc(t('caduca esta jornada')) : left === 1 ? esc(t('caduca en 1 jornada')) : esc(t('caduca en {n} jornadas', { n: left }))}</span>`;
+        return `<div class="item item--dil dil--${d.kind}" data-dil="${d.id}">${castOf(d)}<div class="item__main">
           <div class="item__title">${esc(t(TXT[txtKeyOf(d)] || '', params))}</div>
-          <div class="item__sub"><span class="dil__who">${esc(t(roleTagOf(d.role)))}</span> · ${esc(adviceTxt)}${esc(finTxt)} · ${left <= 0 ? esc(t('caduca esta jornada')) : left === 1 ? esc(t('caduca en 1 jornada')) : esc(t('caduca en {n} jornadas', { n: left }))}</div>
+          <div class="item__sub"><span class="dil__who">${esc(t(roleTagOf(d.role)))}</span> · ${esc(adviceTxt)}${esc(finTxt)} ${expChip}</div>
           </div><div class="dil__opts">${opts}</div></div>`;
       };
       const closedOf = d => {
@@ -6178,14 +6251,19 @@
           ? t('Decidiste: {opt}', { opt: t(OPT_LABEL[d.choice] || d.choice || '', d.params) })
           : t('Caducó sin decisión ({opt})', { opt: t(OPT_LABEL[d.choice] || '', d.params) });
         const out = d.outcome ? t(OUT_TXT[d.outcome] || '', Object.assign({}, d.params, { n: d.outcomeN != null ? d.outcomeN : (d.params && d.params.n) })) : '';
-        return `<div class="item item--dil is-closed" data-dil="${d.id}"><div class="item__main">
+        return `<div class="item item--dil dil--${d.kind} is-closed" data-dil="${d.id}">${castOf(d)}<div class="item__main">
           <div class="item__title">${esc(t(TXT[txtKeyOf(d)] || '', d.params))}</div>
           <div class="item__sub">${esc(status)}${out ? ' — ' + esc(out) : ''}</div>
           </div><span class="status ${done ? 'status--ok' : 'status--warn'}">${done ? t('Decidido') : t('Caducó')}</span></div>`;
       };
       return {
         tag: t('Bandeja'), title: t('Bandeja del míster'),
-        html: `<p class="note">${t('Tus empleados traen decisiones que no se toman solas. Cada dilema caduca: dejarlo pasar también es decidir, y el mundo lo cuenta. La recomendación vale lo que vale su oficio y el orden de la mesa lo pone el asistente.')}</p>
+        html: `<div class="dilbar">
+            ${G.icon('i3-tray', 'dilbar__ic', PCF.icons3d.viewBox('i3-tray'))}
+            <b class="dilbar__n">${list.open.length}</b>
+            <span class="dilbar__lbl">${esc(t('sobre la mesa'))}</span>
+            <span class="dilbar__hint" data-tip="${esc(t('Tus empleados traen decisiones que no se toman solas. Cada dilema caduca: dejarlo pasar también es decidir, y el mundo lo cuenta. La recomendación vale lo que vale su oficio y el orden de la mesa lo pone el asistente.'))}">${t('caducan solas · el asistente ordena')}</span>
+          </div>
           <div class="list">${list.open.length ? list.open.map(cardOf).join('')
             : `<p class="note">${t('Sin dilemas pendientes: el cuerpo técnico no trae decisiones a tu mesa esta jornada.')}</p>`}</div>
           ${list.closed.length ? `<div class="field"><span class="field__label">${t('Últimas decisiones')}</span>

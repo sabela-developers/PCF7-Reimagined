@@ -1,86 +1,48 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 45 — F-35 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 46 — F-36 POR APROBAR).
 
 ## Estado
 
-**F-35 POR APROBAR** — pasada visual PCF5 del mercado completo
-(ESTILO §0.1): fichar/salidas/negociación/mapa (F-05→F-08, F-19, F-27b,
-F-28, F-29). Capturas para tu OK en `docs/factory/capturas/f35-
-{entradas,salidas,negociacion,neg-venta,agente,mapa,derechos}-
-{1920,1440}.png`. Intento 1/3, a la primera.
+**F-36 POR APROBAR** — pasada visual PCF5 de empleados, vestuario,
+prensa y bandeja de decisiones (F2-2→F2-5, ESTILO §0.1). Intento 1/3,
+a la primera. Capturas para tu OK en
+`docs/factory/capturas/f36-{bandeja,vestuario,prensa,carrera,empleados}-
+{1920,1440}.png` (antes: `f36-antes-*.png`).
 
-- **Cara del jugador protagonista** (`app.js`, helpers nuevos
-  `mktFaceHtml`/`mktFaceSvg`/`mktQid`/`mktHash`): busto de 56×64px en
-  cada fila del mercado (68×78 en las mesas de negociación) — foto
-  real `media/jugadores/<qid>.webp` cuando `aliPhotoIdx` lo jura
-  (qid extraído del propio id: `t-Q…`, `t-y-Q…`, `pid` de ofertas,
-  `o.qid` de cesiones entrantes; sintéticos `-p/-y\d+` → busto), y
-  debajo siempre un SVG vectorial determinista por identidad (piel/
-  pelo por hash, camiseta por tipo de entrada — liga blanca/azul,
-  intl granate, inferior verde, agente violeta — con dorsal canónico
-  1/4/8/9 por demarcación y chip `.pos-*` en esquina). Cero 404s:
-  el `<img>` solo se monta si el qid está en el índice.
-- **Filas-tarjeta `.item--mkt`** en agenda de Entradas, ofertas
-  recibidas, transferibles, derechos de recompra y las tres bandas
-  de cesiones en Decisiones: cara | nombre + chip de media (verde,
-  rango `lo-hi` honesto hasta el informe) + club·liga·edad + fila de
-  píldoras `.mkt-flags` | precio grande (17px oro) + botones en
-  `.item__side`. Los fragmentos que antes iban unidos con «·» en la
-  línea de sub son ahora chips (`Cantera`, `Potencial {n}` malva,
-  nota de ojeo, `informe de expedición/completo/de ojeadores`,
-  `ofrecido por su agente`, `no quiere venir`/`negociación rota` en
-  rojo, `no estaba en venta`/`ya subió una vez`/`caduca en…` ámbar).
-  La frase «el {club} ofrece {n}» se reparte: escudo real del
-  comprador (`.mkt-crest` vía `o.clubId`) + «el {club} ofrece» en el
-  sub y la cifra en el precio.
-- **Tarjetas KPI con icono 3D** (`kpiCard` → `.card--kpi` +
-  `.card__ic` 40px): presupuesto i3-cash, caja i3-stadium, fichados
-  i3-sign, informes i3-scout en Entradas; transferibles/ofertas/
-  vendidos en Salidas.
-- **Banda de ventana** `.mkt-win__chip`: «Mercado abierto» verde /
-  «Mercado cerrado · solo cláusulas» roja (clave nueva ×8) — las dos
-  notas en prosa del panel Salidas mueren.
-- **Mesas de negociación**: `negociar`/`negociarVenta` — `.neg__head`
-  con la cara grande + `.neg__club` (escudo del otro club, vía
-  `D.teams` por nombre para el vendedor y `o.clubId` para el
-  comprador); la cifra del trato como `.neg__fig` (19px oro) inyectada
-  en el parámetro `{n}` de las claves «El {club} pide {n}», «Traspaso
-  acordado: {n}» y «El {club} ofrece {n}» (t() no escapa — markup
-  honesto por params, contrato del i18n).
-- **Mapa `.fmap`**: icono i3-scout en el toggle `Filtrar por origen`;
-  el resto ya era visual desde F-19/F-29.
-- **`buyBackList()`** (league.js) expone ahora `pos`/`clubId` —
-  campos aditivos para la cara y el escudo.
-- **i18n**: solo 2 claves nuevas («el {club} ofrece» sin cifra y
-  «Mercado cerrado · solo cláusulas») ×7 — todo lo demás reutiliza.
-- **Regresión pre-existente cazada**: `smoke-i18n-economia` llevaba
-  roto desde F-34 (buscaba `.card .card__s` para el pie de saldo y el
-  saldo ya vive en `.caja__hero .caja__sub`) — harness migrado a la
-  estructura nueva.
-- **OJO gotcha real**: `text-transform: uppercase` rompe los smokes
-  que leen `innerText` (devuelve el texto transformado — «POTENCIAL»
-  no casa con «Potencial»). Las píldoras del mercado van sin
-  uppercase por eso; `textContent` no se ve afectado.
-- **Contratos intactos** (verificados): `data-tr`, `.item__media`
-  con rango, `.item__sub` empezando por club, `tr-scout` con
-  «Ojear»/«Ojeando», `.card` «Informes n/m», `.opt-tab`, `data-sale`,
-  `data-offer`, `data-buyback`, `data-open="negociar"`,
-  `data-action="sale-*"`, `input[data-counter]`, `.neg__*`,
-  `.item__scouttag`, `item--scouted`, `.status*`, `.fmap__*`,
-  `.ts-reg`, `data-fmap`. 19 fotos reales y 22 caras visibles en la
-  agenda del fixture.
+- **`bandeja()`**: cabecera `.dilbar` con icono i3-tray + nº pendientes
+  + hint en tooltip (párrafo largo fuera); cada `.item--dil` gana
+  `.dil__cast` — cara del jugador por `d.pid` (`mktFaceHtml`), duelo
+  ⚡ por `d.pids` (enfrentamiento), retrato del empleado por
+  `d.empRole` (`G.portrait`+`staffPhotoFor`), escudo grande del rival
+  en prensa, medallón `.dil__rep` del rol que levanta el dilema
+  (megáfono si `role==='club'`) y escudo del comprador/poacher
+  (perla vía `offerId`→`o.club`→`L.team` con fallback `tmByName`,
+  pesca vía `d.clubId`); caducidad como chip `.dil__exp`/`--hot`
+  dentro de `.item__sub` (texto «caduca…» intacto).
+- **`decisiones()`**: la grada es ahora `.grada__meter` (fans
+  0.6-1.3 → %, marcador `em` en el neutro 1.0) + `.grada__heat`
+  (termómetro 0-100, `.is-hot` ≥60) junto a la píldora — su
+  innerText «Ánimo de la grada: {m}.» se conserva literal.
+- **Ficha de jugador**: la palabra dada es `.prom` (barra share/umbral
+  + cifra «a/b%») o chip `.prom--grace`; la frase completa va en
+  `data-tip`.
+- **`contratar()`**: el párrafo de sinergias del panel lateral pasa a
+  `data-tip` + cifra.
+- CSS: `.dilbar`, `.dil--{kind}` con `--dilc`, `.dil__cast/duel/vs/
+  emp/crest/club/rep/exp`, `.grada__*`, `.prom*`. i18n: 6 claves ×7.
+- Capturas «antes»: `f36-antes-{bandeja,vestuario,prensa,carrera}-*.png`.
 
-Verificado (intento 1/3): `smoke-ventas`/`smoke-negociacion`/
-`smoke-ficharmapa`/`smoke-f29-mapa`/`smoke-ojeadores-rango`/
-`smoke-ojeadores-expedicion`/`smoke-staff-f35`/`smoke-reputacion`/
-`smoke-pantallas`/`smoke-i18n-economia` 0/0; `npm test` 171/171;
-`npm run build` OK. Commiteado en `factory`.
+**Verificado** (intento 1/3): `smoke-bandeja`/`smoke-vestuario`/
+`smoke-prensa`/`smoke-carrera-empleados`/`smoke-empleados-grid`/
+`smoke-margen`/`smoke-desk-feed`/`smoke-staff-f33`/`f34`/`f35` 0/0;
+`npm test` 171/171; `npm run build` OK. Flakes ajenos observados y
+repetidos en verde: racha del brazalete en smoke-vestuario y
+«caja justa» en smoke-desk-feed (dependen del calendario sembrado).
 
-**Siguiente tarea**: F-36 — pasada visual PCF5 de empleados,
-vestuario, prensa y bandeja de decisiones (F2-2→F2-5): la bandeja
-sin fila de menú como pantalla/modal visual de tarjetas con
-retratos. Spec: ESTILO §0.1; depende de F-32 (hecha).
+**Siguiente tarea**: F-37 (pasada visual PCF5 — estadio, premios,
+campeón, pretemporada e internacionales), PENDIENTE sin bloqueos.
+F-35 sigue POR APROBAR esperando tu OK a las capturas.
 
 ## Estado anterior
 

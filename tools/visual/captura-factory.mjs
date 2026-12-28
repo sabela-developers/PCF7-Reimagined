@@ -752,6 +752,15 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     }
   }
 
+  if (prep === 'empleados') {
+    /* F-36: la rejilla de empleados tras unas jornadas (retratos, KPIs,
+       vacantes) — la captura de contexto de la pasada visual. */
+    await avanzarJornadas(page, 3, { seed: 7 });
+    await openVia(page, 'empleados');
+    await page.waitForSelector('#scr-body .empg', { timeout: 10000 });
+    await page.waitForTimeout(500);
+  }
+
   if (prep === 'bandeja') {
     /* F2-2 (bandeja de decisiones): los tres roles en la plantilla y un
        dilema vivo de cada tipo — el médico con un lesionado a una
