@@ -1,5 +1,30 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-30 Oro unificado #fde047 (sesión 39)
+
+**Hecho**: respuesta 12 — el oro de acento ya es el mismo en todas las
+pantallas. El token `--gold` valía `#fde047` (desk), `#f3c75e`
+(alineación) y `#f5b942` (táctica); además un `:root` tardío de
+styles.css pisaba el del desk. Unificados a `#fde047` el token y sus
+literales (`#f3c75e`, `#f5b942`, `rgba(243,199,94,*)`,
+`rgba(245,185,66,*)`, `rgba(242,193,78,*)`) y los dims derivados
+(`--gold-soft`/`--gold-dim`, `rgba(185,149,83,*)` en alipro/tacpro,
+`rgba(243,199,94,*)` en manager-table); `.menu__head-title--gold`
+enlaza `var(--gold)`. Conservadas las rampas que no son «el oro»:
+bronce esqueuomorfo del desk, tinte de texto `#ffe7a2`, oro de trofeo
+`#d4af37`, ámbares de aviso. `tacpro.css`/`tacpro.js` regenerados
+desde la fuente `tacpro.html` con `regen-tacpro.mjs`.
+
+**Harness** `smoke-oro.mjs` nuevo, verde 0 fallos / 0 errores JS:
+auditoría del CSS servido (cero literales viejos, todo `--gold` en
+`#fde047`, incluida la fuente tacpro.html), token computado en
+desk/alineación/táctica (`--gold-dim` incluido) y píxeles reales
+(título del desk, badge del once, 11 elementos de la pizarra).
+Regresiones `smoke-pantallas` PASS y `smoke-alineacion-ds` 82/82;
+`npm test` 171/171; build OK.
+
+**Capturas**: `capturas/f30-{alineacion,tactica}-{1920,1440}.png`.
+
 ## 2026-12-28 — F-29 Usos completos del mapa (sesión 38)
 
 **Hecho**: el mapa compartido de Fichar gana sus dos usos restantes de

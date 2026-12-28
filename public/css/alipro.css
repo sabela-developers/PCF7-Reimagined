@@ -2,13 +2,13 @@
    Dentro del ShadowRoot del manager estos selectores no seleccionan nada;
    el host lleva container-type:size y los estilos llegan por alipro.css. */
 html,body{height:100%}
-html{--font-sport:'Rajdhani','Arial Narrow',sans-serif;--font-tech:'Orbitron',monospace;--font-ui:'Inter',sans-serif;--gold:#f3c75e;--gold-d:#b8863b}
+html{--font-sport:'Rajdhani','Arial Narrow',sans-serif;--font-tech:'Orbitron',monospace;--font-ui:'Inter',sans-serif;--gold:#fde047;--gold-d:#eab308}
 body{container-type:size}
 .ali-v2{
   --bg:rgb(var(--tb11-rgb, 2 6 18));--bg-grad:rgb(var(--tb10-rgb, 5 17 46));--card:rgba(var(--tb12-rgb, 7 27 77)/.94);--card-soft:rgba(var(--tb14-rgb, 5 18 52)/.92);
   --line:rgba(var(--tb0-rgb, 156 195 255)/.34);--line-soft:rgba(var(--tb0-rgb, 156 195 255)/.16);--tx:#edf4ff;--tx-soft:#c9d8f2;--mu:#9fb6db;
   --accent:rgb(var(--tb20-rgb, 36 88 230));--accent-soft:rgba(var(--tb13-rgb, 15 56 145)/.72);
-  --gold-soft:rgba(185,149,83,.18);--gold-deep:#ffe7a2;
+  --gold-soft:rgba(253,224,71,.18);--gold-deep:#ffe7a2;
   --ok:#4ade80;--bad:#f87171;--amb:#fbbf24;
   --POR:#e0b53a;--DEF:#5b8def;--MED:#3ecf94;--DEL:#f28c4a;
   --field-1:#2d8a4e;--field-2:#267a44;--field-line:rgba(255,255,255,.55);
@@ -76,7 +76,7 @@ button{font:inherit;color:inherit}
 .pn.sel,.pn.arm{outline:0;background:none!important}
 .hi{color:var(--gold-deep);font-weight:700}.lo{color:var(--mu);font-weight:400}
 .z-POR{--z:var(--POR)}.z-DEF{--z:var(--DEF)}.z-MED{--z:var(--MED)}.z-DEL{--z:var(--DEL)}
-@keyframes flash{0%{box-shadow:0 0 0 0 rgba(242,193,78,.7)}100%{box-shadow:0 0 0 10px rgba(242,193,78,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(253,224,71,.7)}100%{box-shadow:0 0 0 10px rgba(253,224,71,0)}}
 .flash{animation:flash .5s ease-out}
 
 .flag{display:inline-block;width:16px;height:11px;border-radius:2px;overflow:hidden;vertical-align:-1px;margin-right:6px;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
@@ -86,7 +86,7 @@ button{font:inherit;color:inherit}
 .dem.natural{color:var(--tx-soft);background:var(--card-soft)}
 .dem.secondary{color:var(--amb);background:#3a2e14}
 .dem.out{color:var(--bad);background:#3d2027}
-.med{display:inline-block;min-width:34px;border-radius:7px;padding:2px 7px;font:700 13px var(--font-sport);background:rgba(242,193,78,.18);color:var(--gold-deep);box-shadow:inset 0 0 0 1px rgba(242,193,78,.32)}
+.med{display:inline-block;min-width:34px;border-radius:7px;padding:2px 7px;font:700 13px var(--font-sport);background:rgba(253,224,71,.18);color:var(--gold-deep);box-shadow:inset 0 0 0 1px rgba(253,224,71,.32)}
 .med.secondary{color:#fbbf24;background:rgba(251,191,36,.16);box-shadow:inset 0 0 0 1px rgba(251,191,36,.3)}
 .med.out{color:#fca5a5;background:rgba(248,113,113,.16);box-shadow:inset 0 0 0 1px rgba(248,113,113,.3)}
 .form{display:inline-flex;gap:1px;margin-left:4px;font-size:11px;font-weight:700}
@@ -107,7 +107,7 @@ button{font:inherit;color:inherit}
 /* Selección del banquillo/no convocados con el lenguaje de la tabla del
    once: filete dorado arriba/abajo y la barra de zona en dorado — sin el
    marco grueso genérico de .sel (tr.sel de manager-table). */
-.bi.sel{outline:0;border-left-color:rgba(243,199,94,.9);background:rgba(243,199,94,.08);box-shadow:inset 0 1px 0 rgba(243,199,94,.44),inset 0 -1px 0 rgba(243,199,94,.44)}
+.bi.sel{outline:0;border-left-color:rgba(253,224,71,.9);background:rgba(253,224,71,.08);box-shadow:inset 0 1px 0 rgba(253,224,71,.44),inset 0 -1px 0 rgba(253,224,71,.44)}
 
 .summary-dashboard { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; padding: 14px; }
 .dash-col { background: var(--card-soft); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line-soft); }
@@ -143,7 +143,7 @@ button{font:inherit;color:inherit}
 .pn.sel .dot{box-shadow:0 0 0 3px var(--gold)}
 .pn.sel{z-index:4}
 .pn.arm .dot{box-shadow:0 0 0 3px var(--gold);animation:pl .9s infinite alternate}
-@keyframes pl{to{box-shadow:0 0 0 8px rgba(242,193,78,.15)}}
+@keyframes pl{to{box-shadow:0 0 0 8px rgba(253,224,71,.15)}}
 @media (prefers-reduced-motion:reduce){.pn.arm .dot{animation:none}}
 
 .pc{padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:none}
@@ -317,7 +317,7 @@ select,.dn{background:var(--card);color:var(--tx);border:1px solid var(--line);b
 .coach-info small{color:var(--mu);font-size:11.5px;display:block;margin-top:2px}
 .coach-info .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
 .tagpill{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(96,165,250,.15);color:var(--accent)}
-.tagpill.gold{background:rgba(242,193,78,.15);color:var(--gold-deep)}
+.tagpill.gold{background:rgba(253,224,71,.15);color:var(--gold-deep)}
 .tagpill.ok{background:rgba(74,222,128,.15);color:var(--ok)}
 .coach-side{display:flex;flex-direction:column;gap:8px}
 .coach-side .it{flex-direction:column;align-items:stretch;gap:4px}
@@ -395,7 +395,7 @@ html.pointer-mode button:focus-visible,html.pointer-mode select:focus-visible,ht
   --line-soft:rgba(var(--tb0-rgb, 156 195 255)/.16);
   --accent:rgb(var(--tb20-rgb, 36 88 230));
   --accent-soft:rgba(var(--tb13-rgb, 15 56 145)/.72);
-  --gold:#f3c75e;--gold-soft:rgba(185,149,83,.18);--gold-deep:#ffe7a2;
+  --gold:#fde047;--gold-soft:rgba(253,224,71,.18);--gold-deep:#ffe7a2;
   --tx:#edf4ff;--tx-soft:#c9d8f2;--mu:#9fb6db;
 }
 .ali-v2{font-family:var(--font-ui)}
@@ -441,7 +441,7 @@ html.pointer-mode button:focus-visible,html.pointer-mode select:focus-visible,ht
   box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 2px 5px rgba(0,0,0,.32)
 }
 .ali-v2.integrado .btn-action.go,
-.ali-v2.integrado .btn.go{border-color:rgba(243,199,94,.75);color:var(--gold-deep)}
+.ali-v2.integrado .btn.go{border-color:rgba(253,224,71,.75);color:var(--gold-deep)}
 .ali-v2.integrado .btn-action:hover,
 .ali-v2.integrado .btn:hover{filter:brightness(1.18)}
 /* Banquillo/no convocados: el .bi:hover genérico perdía por especificidad
@@ -488,7 +488,7 @@ html.pointer-mode button:focus-visible,html.pointer-mode select:focus-visible,ht
 .ali-v2.integrado .dp .player-photo{width:32px;height:32px}
 .ali-v2.integrado .dp .c{width:32px}
 .ali-v2.integrado .dp .c b{font-family:var(--font-tech);font-size:10px}
-.ali-v2.integrado .dp.on{background:linear-gradient(90deg,rgba(185,149,83,.36),rgba(var(--tb10-rgb, 5 17 46)/.72));border-color:var(--gold)}
+.ali-v2.integrado .dp.on{background:linear-gradient(90deg,rgba(253,224,71,.36),rgba(var(--tb10-rgb, 5 17 46)/.72));border-color:var(--gold)}
 .ali-v2.integrado .tk-card{border:1px solid rgba(var(--tb0-rgb, 156 195 255)/.2);border-left:3px solid var(--accent);border-radius:5px;padding:10px;background:linear-gradient(145deg,rgba(var(--tb13-rgb, 15 56 145)/.4),rgba(var(--tb10-rgb, 5 17 46)/.8))}
 .ali-v2.integrado .tk-card h4{font:700 13px var(--font-sport);color:var(--gold-deep)}
 .ali-v2.integrado .tk-card .row{align-items:center}

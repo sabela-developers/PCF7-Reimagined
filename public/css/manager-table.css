@@ -54,10 +54,10 @@
 .tbl tr.hl:not(.sel) { background: rgba(91, 141, 239, .17); }
 .tbl tr.sel { border-radius: 0; outline: 0; }
 .tbl tr.sel td {
-  border-top: 1px solid rgba(243, 199, 94, .34);
-  border-bottom: 1px solid rgba(243, 199, 94, .34);
+  border-top: 1px solid rgba(253, 224, 71, .34);
+  border-bottom: 1px solid rgba(253, 224, 71, .34);
 }
-.tbl tr.sel td:first-child { box-shadow: inset 3px 0 0 rgba(243, 199, 94, .8); }
+.tbl tr.sel td:first-child { box-shadow: inset 3px 0 0 rgba(253, 224, 71, .8); }
 .tbl tr.sel td:first-child::before { width: 3px; background: var(--gold); }
 
 .tbl .tbl-player {
@@ -184,12 +184,12 @@ html.manager-integrated .tbl tr.z-DEL:hover { background-color: rgba(242, 140, 7
 .ali-v2.integrado .tbl tr.sel td,
 body.integrado .tbl tr.sel td,
 html.manager-integrated .tbl tr.sel td {
-  border-top-color: rgba(243, 199, 94, .44);
-  border-bottom-color: rgba(243, 199, 94, .44);
+  border-top-color: rgba(253, 224, 71, .44);
+  border-bottom-color: rgba(253, 224, 71, .44);
 }
 .ali-v2.integrado .tbl tr.sel td:first-child,
 body.integrado .tbl tr.sel td:first-child,
-html.manager-integrated .tbl tr.sel td:first-child { box-shadow: inset 3px 0 0 rgba(243, 199, 94, .86); }
+html.manager-integrated .tbl tr.sel td:first-child { box-shadow: inset 3px 0 0 rgba(253, 224, 71, .86); }
 .ali-v2.integrado .tbl tbody tr,
 body.integrado .tbl tbody tr,
 html.manager-integrated .tbl tbody tr {

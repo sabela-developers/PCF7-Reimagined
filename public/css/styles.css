@@ -692,7 +692,7 @@ html.show-bg .backdrop {
   text-transform: uppercase;
   color: rgb(var(--tb24-rgb));
 }
-.menu__head-title--gold { color: #fbbf24; }
+.menu__head-title--gold { color: var(--gold); }
 .menu__head-info { font: 700 14px var(--font-sport); color: rgb(var(--tb16-rgb)); }
 .menu__head-info--money, #xi-status { color: #6ee7b7; }
 #xi-status.is-warn { color: #fca5a5; }
@@ -5041,7 +5041,7 @@ dialog[open]{
 
 
 500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap');
-:root{--gold:#f3c75e;--gold-hi:#ffe7a2;--navy:rgb(var(--tb50-rgb));--blue:rgb(var(--tb73-rgb));--blue2:rgb(var(--tb87-rgb));--ice:rgb(var(--tb36-rgb))}
+:root{--gold:#fde047;--gold-hi:#ffe7a2;--navy:rgb(var(--tb50-rgb));--blue:rgb(var(--tb73-rgb));--blue2:rgb(var(--tb87-rgb));--ice:rgb(var(--tb36-rgb))}
 
 .xnav{height:61px;min-height:61px;flex-basis:61px;padding:7px 18px 7px 225px!important;
  background:linear-gradient(180deg,rgb(var(--tb56-rgb)),rgb(var(--tb120-rgb)) 72%,rgb(var(--tb65-rgb)))!important;

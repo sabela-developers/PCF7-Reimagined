@@ -1,8 +1,52 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 38, F-29 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 39, F-30 POR APROBAR).
 
 ## Estado
+
+**F-30 POR APROBAR** — oro unificado `#fde047` en todas las pantallas
+(respuesta 12 — sin spec propia, la regla es la respuesta a la
+pregunta 12 de `PREGUNTAS.md`: los tres oros `#fde047`/`#f3c75e`/
+`#f5b942` pasan al del desk). Commiteado en `factory`, verificado,
+capturas en `capturas/f30-{alineacion,tactica}-{1920,1440}.png`.
+
+- **Unificado** a `#fde047` / `rgba(253,224,71,*)`: el token `--gold`
+  en los cuatro ámbitos (`styles.css` ×2 — el `:root` tardío de :5044
+  pisaba el del desk —, `alipro.css` ×2, `tacpro.css` ×2) y sus
+  literales `#f3c75e`, `#f5b942`, `rgba(243,199,94,*)`,
+  `rgba(245,185,66,*)`, `rgba(242,193,78,*)`; dims `--gold-soft`/
+  `--gold-dim` y el `rgba(185,149,83,*)` de alipro/tacpro; la selección
+  de fila de `manager-table.css`; `.menu__head-title--gold` enlaza
+  `var(--gold)`. `tacpro.css`/`tacpro.js` regenerados desde la fuente
+  `public/tacpro.html` (`regen-tacpro.mjs` — nunca editar a mano).
+- **Conservado** (rampas documentadas en ESTILO, no son «el oro»):
+  bronce esqueuomorfo `#b99553`/`rgba(185,149,83,*)` de styles.css,
+  `#f3d28e`, `--game-gold:#e9c477`, `#d5a93e` (cromado xnav); tinte de
+  texto `--gold-deep`/`--gold-hi:#ffe7a2`; trofeo `#d4af37`; metal de
+  botones `#f3d787→#9f7732`; ámbares `#fbbf24`/`#f59e0b` (avisos,
+  categorías, `.t-*`).
+- **Harness** `smoke-oro.mjs` nuevo: auditoría del CSS servido (cero
+  literales viejos; todo `--gold:` en `#fde047`; la fuente
+  `tacpro.html` también auditada), token computado en desk/
+  `.ali-v2`/`.tac-v2`/`.cmd-body` y píxeles reales (título del desk,
+  badge `.mb` del once, 11 elementos renderizados de la pizarra — la
+  pizarra integrada retematiza a canales, por eso el píxel se cuenta y
+  no se fija a un selector).
+- **captura-factory.mjs**: preps nuevos `alineacion` y `tactica`.
+
+Verificado (intento 1/3 — los dos fallos del harness eran aserciones
+propias: manager-table.css no declara `--gold` y la pizarra integrada
+pinta la pestaña activa en azul de tema): `smoke-oro` verde 0 fallos /
+0 errores JS; regresión `smoke-pantallas` PASS y
+`smoke-alineacion-ds` 82/82; `npm test` 171/171; `npm run build` OK.
+
+**Siguiente tarea**: a tu aprobación → F-31 (última de la cola de
+fase 1); después, la fase 1 queda cerrada salvo aprobaciones
+pendientes.
+
+Intentos: 1/3.
+
+## Estado anterior
 
 **F-29 POR APROBAR** — usos completos del mapa (respuesta 11 «lo más
 completo posible»; spec `mapa-componente.md` ampliada §F-29 con la

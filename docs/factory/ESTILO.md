@@ -32,9 +32,13 @@ los componentes reutilizables.
 - Derivados: `--panel = rgba(th1/.85)`, `--line = rgba(th9/.35)`.
 
 ### Dorados y semánticos (hex literal)
-- Oro del desk: `--gold:#fde047`, `--gold-d:#eab308`. Coexisten
-  `#f3c75e` (alipro) y `#f5b942` (tacpro) — **decisión pendiente de unificar;
-  en pantallas del manager se usa el del desk**.
+- Oro UNIFICADO (F-30, respuesta 12): `--gold:#fde047` en TODAS las
+  pantallas (desk, alipro y tacpro comparten el token), `--gold-d:#eab308`;
+  los dim del oro son `rgba(253,224,71,*)`. Rampas que NO son el oro y
+  se conservan: bronce esqueuomorfo `#b99553`/`rgba(185,149,83,*)` +
+  `#f3d28e` + `--game-gold:#e9c477` (cromado del desk), tinte de texto
+  `--gold-deep`/`--gold-hi` `#ffe7a2`, oro de trofeo `#d4af37`,
+  metal de botones `#f3d787→#9f7732`.
 - Dinero/positivo: `#6ee7b7`, `#4ade80`, `#34d399`. Ámbar: `#fcd34d`/`#fbbf24`.
 - Peligro/rojo: `#ef4444`, `#f87171`, `#e11d48`, cierre `#be123c`.
 - Acento por sección (modificador `.t-*` en `.scr`): results `#4ade80`,

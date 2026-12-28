@@ -916,6 +916,16 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(600);
   }
 
+  if (prep === 'alineacion' || prep === 'tactica') {
+    /* F-30: el oro unificado #fde047 sobre las dos pantallas que
+       convivían con el suyo (#f3c75e / #f5b942). */
+    await page.locator(`[data-open="${prep === 'alineacion' ? 'alineacion' : 'tacticas'}"]`).first().click();
+    await page.waitForSelector(
+      prep === 'alineacion' ? '#scr-body [data-alipro]' : '#scr-body [data-tacpro]',
+      { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(1200);
+  }
+
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });
   console.log(`[${tag}] → ${outDir}/${slug}-${tag}.png`);
   errores.push(...errors.map(e => `[${tag}] ${e}`));
