@@ -70,3 +70,22 @@ Las respuestas desbloquean tareas marcadas en BACKLOG. Contesta por número.
 12.- unifica
 13.- las capturas que me pasaste no quiero modales como seccion principal, quiero pantallas independientes como alineacion, tacticas etc. luego dentro de esa pantalla si podemos meter algun modal
 
+
+
+### 2026-12-28 (sesión 41) — veredicto visual y faltantes (verbatim)
+
+- «Las capturas no las apruebo: mucho texto, pocas imágenes. Tiene que
+  ser visualmente bonito a la vista, no tengas miedo del minimalismo
+  pero quiero más imágenes. Si no sabes qué poner mira PCFútbol 5 y
+  adáptalo a esta visual.»
+- «No encontré el partido interactivo, pantalla de configuración de
+  partido interactivo como la redefinición de teclas etc.»
+- «No pongas Bandeja en el menú principal.»
+- «Los empleados del menú principal manager se entrecortan abajo.
+  Además hay que respetar margen bottom.»
+- «Faltan opciones de construcción de estadio. Mira PCFútbol 5.»
+
+Efectos: norma ESTILO §0.1 (visual primero), fase 3 del BACKLOG
+(F-32→F-41), spec nueva `partido-interactivo.md`. La pregunta 4 del
+histórico (ambición del partido) queda ampliada: además de V3, el
+partido será JUGABLE en modo interactivo con teclas redefinibles.

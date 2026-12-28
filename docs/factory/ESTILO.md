@@ -22,6 +22,34 @@ los componentes reutilizables.
    NO hay inglés). Claves con huecos `{n}`, sufijo `::contexto` permitido.
 7. Cada pantalla nueva se entrega con captura en `docs/factory/capturas/`.
 
+## 0.1 Densidad visual — norma del usuario (2026-12-28, sesión 41)
+
+El usuario RECHAZÓ todas las capturas de la fase 1/2 con este veredicto:
+«mucho texto, pocas imágenes». Reglas vinculantes desde ahora:
+
+1. **Visualmente bonito ante todo**. Una pantalla se aprueba por lo que se
+   VE, no por lo que explica. Manda la composición sobre la exhaustividad.
+2. **Menos texto, más imagen**. Prohibidos los párrafos y bloques de texto
+   corrido en pantallas de gestión. Lo que hoy es una frase larga pasa a:
+   cifra grande, icono 3D (`icons3d.js`), barra/meter, diagrama, foto o
+   escudo. Etiquetas cortas de 1-3 palabras; el detalle secundario vive en
+   tooltip o en un drill-down, nunca en la vista principal.
+3. **Minimalismo permitido**: mejor una pantalla con 3 elementos grandes y
+   aire que una con 12 filas de texto. No rellenar hueco con texto.
+4. **Referencia PCF5**: si falta criterio de composición, mirar las
+   pantallas del PCFútbol 5 (proyecto PCF5-Preserve y material en
+   Descargas) y ADAPTAR su composición a nuestro dialecto visual — no
+   copiar hex ni medir diffs, sí copiar el reparto imagen/dato.
+5. **Margen inferior sagrado**: NADA se corta contra el borde inferior del
+   stage. Toda pantalla verifica que su último elemento respeta el margen
+   bottom (síntoma rechazado: las `.staff-card` del desk entrecortadas).
+6. **Sin «Bandeja» en el menú principal del desk** (decisión cerrada del
+   usuario): las decisiones urgentes se anuncian por la franja de aviso /
+   feed y se abren desde ahí, nunca como fila de menú.
+7. Las capturas de aceptación se juzgan con estas reglas: si la captura
+   muestra muros de texto, la tarea no pasa a POR APROBAR.
+
+
 ## 1. Familias de color
 
 ### Tema recoloreable (obligatorio en pantallas del manager)

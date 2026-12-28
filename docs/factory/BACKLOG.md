@@ -12,6 +12,30 @@ Estados: `PENDIENTE` / `EN CURSO` / `HECHO` / `BLOQUEADA` / `POR APROBAR`
 | ~~F-00~~ | Partida de prueba fija: fixture de save con semilla/club/jornada fijos para pruebas y capturas comparables | — | — | **HECHO** (2026-12-27): `tools/visual/lib-fixture.mjs` — `smoke-retro` y `smoke-tactica-real` la usan, ambos verdes |
 | ~~F-01~~ | Simulador multi-temporada con detector de anomalías (goleadas constantes, clubes arruinados, fichajes absurdos, inflación de medias) | — | F-00 | **HECHO** (2026-12-27): `tools/visual/sim-temporadas.mjs` — 5 temporadas ×2 semillas limpias, 0 anomalías, 0 errores JS |
 
+## Fase 3 — veredicto visual del usuario + partido interactivo (2026-12-28)
+
+El usuario rechazó TODAS las capturas: «mucho texto, pocas imágenes». Las
+mecánicas quedan (verificadas); lo que se rehace es la capa visual con la
+norma ESTILO §0.1. Prioridad: primero correcciones del desk, luego la
+pasada visual por grupos de pantallas, después las features que faltan.
+Cada tarea de pasada visual rehace la composición de sus pantallas
+(menos texto, más imagen, referencia PCF5 adaptada) y entrega capturas
+nuevas; el harness existente debe seguir verde (los selectores se
+conservan o el harness se migra en la misma tarea).
+
+| # | Tarea | Spec | Dep | Criterios |
+|---|---|---|---|---|
+| F-32 | Correcciones del desk: quitar la fila «Bandeja» del menú principal (decisión cerrada — las decisiones urgentes se anuncian por franja de aviso/feed y se abren desde ahí) + margen inferior sagrado: las `.staff-card` se entrecortan abajo, componer el grid del desk para que nada corte contra el borde del stage | ESTILO §0.1, f2-bandeja (solo UI) | — | **PENDIENTE** — harness: smoke-desk-feed verde, pixel-check de margen bottom, captura del desk |
+| F-33 | Pasada visual PCF5 — Desk y paneles de empleados (F-03/F-04): menos texto, iconos 3D y retratos grandes, metrovisual; los popovers sin párrafos | ESTILO §0.1 | F-32 | **PENDIENTE** |
+| F-34 | Pasada visual PCF5 — Caja, finanzas, Decisiones/Junta y cese/futuro del mánager (F-09/F-11/F-12/F-13): cifras grandes, gráfico de caja, nada de bloques de texto | ESTILO §0.1 | F-32 | **PENDIENTE** |
+| F-35 | Pasada visual PCF5 — Mercado completo: fichar/salidas/negociación/mapa (F-05→F-08, F-19, F-27b, F-28, F-29): fotos de jugador protagonistas, tarjetas visuales, texto mínimo | ESTILO §0.1 | F-32 | **PENDIENTE** |
+| F-36 | Pasada visual PCF5 — Empleados, vestuario, prensa y bandeja de decisiones (F2-2→F2-5): la bandeja sin fila de menú queda como pantalla/modal visual de tarjetas con retratos | ESTILO §0.1 | F-32 | **PENDIENTE** |
+| F-37 | Pasada visual PCF5 — Estadio, premios, escena de campeón, pretemporada e internacionales (F-14→F-18): fotos de estadio si procede (F-24 ya decidida: sí), trofeos con imagen | ESTILO §0.1 | F-32 | **PENDIENTE** |
+| F-38 | Estadio — catálogo de construcción PCF5 completo: ampliación por fondos/gradas, cubierta, iluminación/pantalla, parking, césped, tienda/museo y lo quePCF5 ofrecía en ESTADIO; cada obra con coste/duración/efecto y su visual | estadio (ampliada en la propia spec) | F-37 | **PENDIENTE** — spec ampliada requerida |
+| F-39 | Partido interactivo PI-1 — pantalla de configuración del partido: modos (resultado/crónica/visual/interactivo), velocidades, y REDEFINICIÓN DE TECLAS persistida (arriba/abajo/izq/der/pase/tiro/regate/cambio de jugador/pausa), accesible desde Opciones y desde la previa del partido | partido-interactivo | F-23 | **PENDIENTE** |
+| F-40 | Partido interactivo PI-2 — modo interactivo jugable con teclado sobre el visor 2D (control del jugador más cercano al balón, arcade simple estilo PCF5) | partido-interactivo | F-39 | **PENDIENTE** |
+| F-41 | Partido interactivo PI-3 — integración en carrera: el resultado del partido interactivo alimenta la temporada, pulido de IA rival y física de balón | partido-interactivo | F-40 | **PENDIENTE** |
+
 ## Fase 1 — completar lo PCF5/lo a medias
 
 | # | Tarea | Spec | Dep | Criterios |

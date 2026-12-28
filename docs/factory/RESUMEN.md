@@ -1,5 +1,21 @@
 # RESUMEN — diario de la factory
 
+
+## 2026-12-28 — sesión 41: veredicto del usuario, factory reactivada
+
+- El usuario rechazó TODAS las capturas POR APROBAR: «mucho texto,
+  pocas imágenes». Las mecánicas quedan; se rehace la capa visual.
+- Norma nueva ESTILO §0.1: visualmente bonito, texto mínimo, más
+  imágenes, minimalismo permitido, referencia PCF5 adaptada, margen
+  inferior sagrado, sin «Bandeja» en el menú del desk.
+- Fase 3 nueva en BACKLOG: F-32 correcciones del desk (sin fila
+  Bandeja + margen bottom) → F-33→F-37 pasada visual por grupos →
+  F-38 catálogo de construcción de estadio PCF5 → F-39→F-41 partido
+  interactivo (spec nueva `partido-interactivo.md`: pantalla de
+  configuración con redefinición de teclas, modo jugable, integración
+  en carrera).
+- STOP borrado: la factory reanuda con F-32 en la próxima ejecución.
+
 ## 2026-12-28 — F-31 Carrera nueva limpia + STOP de agotamiento (sesión 40)
 
 **Hecho**: la regresión que destapó la auditoría de cierre — la carrera

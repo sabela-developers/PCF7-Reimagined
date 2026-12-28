@@ -1,6 +1,39 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 40, cola AGOTADA — STOP creado).
+Actualizado: 2026-12-28 (sesión 41 — veredicto del usuario, factory
+REACTIVADA con nueva fase 3).
+
+## Estado
+
+**El usuario rechazó TODAS las capturas POR APROBAR**: «mucho texto,
+pocas imágenes. Tiene que ser visualmente bonito a la vista, no tengas
+miedo del minimalismo pero quiero más imágenes. Si no sabes qué poner
+mira PCFútbol 5 y adáptalo a esta visual». Las mecánicas de F-03→F-30 y
+F2-1→F2-6 quedan implementadas y verificadas (no se tiran); lo que se
+rehace es la capa visual de sus pantallas.
+
+**Órdenes literales del usuario en esta sesión:**
+
+1. «Las capturas no las apruebo: mucho texto, pocas imágenes» → norma
+   nueva ESTILO §0.1 (visual primero, texto mínimo, referencia PCF5,
+   margen inferior sagrado, capturas juzgadas por densidad visual).
+2. «No encontré el partido interactivo, pantalla de configuración de
+   partido interactivo como la redefinición de teclas etc» → spec nueva
+   `specs/partido-interactivo.md` + tareas F-39/F-40/F-41.
+3. «No pongas Bandeja en el menú principal» → F-32 (decisión cerrada).
+4. «Los empleados del menú principal manager se entrecortan abajo.
+   Hay que respetar margen bottom» → F-32 (margen inferior sagrado,
+   también norma ESTILO §0.1.5).
+5. «Faltan opciones de construcción de estadio. Mira PCFútbol 5» →
+   F-38 (catálogo completo de construcción).
+6. «Modifica los md para ejecutar el software factory» → hecho:
+   BACKLOG con fase 3 prioritaria, STOP borrado, factory reactivada.
+
+**Cola nueva (orden)**: F-32 (correcciones desk) → F-33→F-37 (pasada
+visual por grupos) → F-38 (estadio PCF5) → F-39→F-41 (partido
+interactivo). Primera tarea a ejecutar: **F-32**.
+
+## Estado anterior
 
 ## Estado
 

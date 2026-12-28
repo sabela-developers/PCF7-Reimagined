@@ -1,3 +1,9 @@
+> ⚠️ SUPERSEDED (2026-12-28, sesión 41): el usuario RECHAZÓ todas las
+> capturas listadas abajo («mucho texto, pocas imágenes»). Nada de lo
+> POR APROBAR quedó aprobado — la fase 3 del BACKLOG rehace la capa
+> visual por grupos de pantallas (F-32→F-37). Este documento queda como
+> histórico del cierre de la fase 1/2.
+
 # ENTREGA — estado al detener la factory
 
 Fecha: 2026-12-28 (sesión 40). Rama: `factory`.
