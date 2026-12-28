@@ -1031,7 +1031,38 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     confHit: 3, listMoral: 4, keepMoral: 3, coolNominas: 4,
   };
 
+  /* CAREER — carrera de empleados (factory F2-3, spec f2-carrera-empleados):
+       expSeason/expTitle/expYouth/expReport — experiencia por hacer
+         (temporada en el cargo, título del club, canterano debutado,
+         informe certero), distinta del árbol de aprendizajes;
+       subida — el empleado negocia al renovar: nivel mínimo que despierta
+         la demanda (subidaLevel), sueldo bajo su valor que la funda
+         (subidaGap), horquilla de la subida pedida (demandLo/Hi) y el
+         plazo de la promesa de revisión (promiseWeeks);
+       pesca — los clubes llaman a los tops: nivel que te hace diana
+         (poachLevel), contrato corto que te expone (poachContract),
+         frecuencia semanal por candidato (poachPct — escala con el
+         nivel), horquilla de la prima salarial ofrecida
+         (poachPremLo/Hi), probabilidad base de marcha (leaveBase) y el
+         peso de la lealtad que la frena (loyW), con enfriamiento entre
+         ofertas al mismo profesional (poachCool);
+       director — semanas de aviso antes de la salida por banda
+         (notice) y retención extra de la contraoferta (retainBonus);
+       compFee — fracción del sueldo anual por temporada restante que el
+         club interesado paga por la rescisión. */
+  const CAREER = {
+    expSeason: 2, expTitle: 3, expYouth: 2, expReport: 2,
+    subidaLevel: 6, subidaGap: 1.05, demandLo: 0.10, demandHi: 0.30,
+    promiseWeeks: 4, promiseLoyHit: 0.25,
+    poachLevel: 7, poachContract: 2, poachPct: 22,
+    poachPremLo: 1.15, poachPremHi: 1.45, poachCool: 8,
+    leaveBase: 0.35, loyW: 0.55, profW: 0.15, premW: 0.8,
+    retainBonus: { low: 0.05, mid: 0.12, top: 0.25 },
+    notice: { low: 1, mid: 2, top: 3 },
+    compFee: 0.5,
+  };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS, INTL, PRESEASON, SCOUT, DILEMMA };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS, INTL, PRESEASON, SCOUT, DILEMMA, CAREER };
 })();

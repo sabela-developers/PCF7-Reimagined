@@ -394,7 +394,7 @@
     return G.icon(id, 'feedpop__ic', PCF.icons3d.viewBox(id));
   };
   /* etiqueta del destino del acceso directo (nombres de sección ya i18n) */
-  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla', alineacion: 'Alineación', negociar: 'Negociación', futuro: 'Futuro del mánager', pretemporada: 'Pretemporada', bandeja: 'Bandeja' };
+  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', empleado: 'Ficha', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla', alineacion: 'Alineación', negociar: 'Negociación', futuro: 'Futuro del mánager', pretemporada: 'Pretemporada', bandeja: 'Bandeja' };
   const feedDest = a => a.act ? t(FEED_DEST[a.act.open] || LINK_LABEL[a.act.open] || a.act.open) : '';
 
   function renderStaff() {
@@ -3187,6 +3187,26 @@
       case 'investigacion-migrada': return t('La investigación en curso se recondujo a «{node}» al actualizarse el catálogo', { node });
       case 'migrado-nivel': return t('Su experiencia anterior quedó reconocida en «{node}»', { node });
       case 'migracion': return t('Su experiencia anterior quedó reconocida en el sistema de aprendizaje');
+      /* F2-3 — carrera de empleados: la mejora por hacer (logro), la
+         demanda de subida, la promesa, la oferta de fuera y la marcha.
+         Todos llevan sus campos estructurados (club, cifras) para que la
+         línea flexione por idioma como el resto del historial. */
+      case 'logro':
+        if (h.k === 'titulo') return t('Logró el título de {comp} con el club', { comp: h.params && h.params.comp });
+        if (h.k === 'canterano') return t('Vio debutar en el primer equipo a {p}', { p: h.params && h.params.p });
+        if (h.k === 'informe') return t('Su informe de {p} resultó certero: el fichaje cuajó', { p: h.params && h.params.p });
+        return t('Logro deportivo');
+      case 'subida': return t('Renovó con la mejora pedida · {n} al año por {y} temporadas más', { n: mMoney1(h.salary || 0), y: h.years });
+      case 'promesa': return t('El club le prometió revisar su contrato');
+      case 'promesa-cumplida': return t('La promesa de revisión se cumplió con la firma');
+      case 'promesa-incumplida': return t('La promesa de revisión venció sin cumplirse');
+      case 'oferta': return t('Recibió una oferta del {club} · {n} al año', { club: h.club, n: mMoney1(h.offer || 0) });
+      case 'oferta-rechazada': return t('Rechazó la oferta del {club}', { club: h.club });
+      case 'retenida': return t('Aceptó la contraoferta y se quedó · {n} al año', { n: mMoney1(h.salary || 0) });
+      case 'retencion-fallida': return t('Rechazó la contraoferta del club: la marcha siguió en pie');
+      case 'marcha': return h.club
+        ? t('Dejó el club para unirse al {club}', { club: h.club })
+        : t('Dejó su puesto en el club');
       default: return h.type;
     }
   }
@@ -3224,18 +3244,43 @@
     if (rinfo && rinfo.lastYear && rinfo.renewable) {
       /* los términos deterministas siempre se leen — son los que firmaría
          el botón — y si la decisión de no renovar está marcada se nombra
-         la verdad completa: se marcha libre salvo que se firme */
+         la verdad completa: se marcha libre salvo que se firme. F2-3:
+         con demanda viva la cifra que se lee ES la pedida (la firma la
+         honra — staffRenewalInfo ya la mezcla). */
       renovar = fila(t('Renovación'), `${rinfo.years} ${t('años')} · ${mMoney1(rinfo.salary)}/${t('año')} (${moneyDelta(rinfo.delta)}/${t('año')})`)
+        + (rinfo.demand ? `<div class="empct__row empct__row--note"><span>${t('La cifra honra su demanda de subida — firmar cierra la negociación.')}</span></div>` : '')
         + (rinfo.noRenew ? `<div class="empct__row empct__row--warn"><span>${t('se marchará libre al terminar contrato')}</span></div>
           <div class="empct__row empct__row--note"><span>${t('Tenías marcada la decisión de no renovar: firmar la deshace.')}</span></div>` : '');
     } else {
       renovar = `<div class="empct__row empct__row--note"><span>${t('La renovación se negocia en su último año de contrato.')}</span></div>`;
+    }
+    /* F2-3 — carrera visible también en el contrato: la promesa viva
+       con su plazo, la marcha anunciada con su ventana y la marca de
+       intocable. La estimación del financiero (retener vs reemplazar)
+       solo existe con empleado medio/alto en ese puesto — staffRetainCost
+       devuelve null sin él y la fila simplemente no aparece. */
+    let carrera = '';
+    if (emp.promise) {
+      const w = Math.max(0, emp.promise.until - ((S().results || []).length));
+      carrera += `<div class="empct__row empct__row--note"><span>${t('Promesa de revisión pendiente: vence en {n} jornadas.', { n: w })}</span></div>`;
+    }
+    if (emp.exitPending) {
+      const w = Math.max(0, emp.exitPending.until - ((S().results || []).length));
+      carrera += `<div class="empct__row empct__row--warn"><span>${emp.exitPending.club
+        ? t('Marcha cerrada al {club} — te quedan {n} jornadas para intentar retenerlo.', { club: emp.exitPending.club, n: w })
+        : t('Marcha anunciada — te quedan {n} jornadas para intentar retenerlo.', { n: w })}</span></div>`;
+    }
+    if (emp.untouchable) carrera += `<div class="empct__row"><span>${t('Declarado intocable')}</span><b>${t('sin ofertas de fuera')}</b></div>`;
+    if (L.staffRetainCost) {
+      const est = L.staffRetainCost(roleId);
+      if (est) carrera += fila(t('Estimación del financiero'), t('retener {r} vs reemplazar {x}', { r: mMoney1(est.retain), x: mMoney1(est.replace) }));
     }
     return `<div class="empct">
       ${fila(t('Sueldo'), `${mMoney1(emp.salary)}/${t('año')}`)}
       ${fila(t('contrato'), `${emp.contractYears} ${t('años')}`)}
       ${fila(t('Coste de despido hoy'), mMoney1(sev))}
       <div class="empct__row empct__row--note"><span>${t('Media temporada de sueldo por temporada restante, con un mínimo de media.')}</span></div>
+      ${carrera}
       ${renovar}
       <div class="empct__row empct__row--note"><span>${t('Al expirar el contrato el club renueva automáticamente por dos o tres temporadas, salvo decisión de no renovar.')}</span></div>
       ${fila(t('Jubilación prevista'), t('en {n} temporadas · a los {age} años', { n: yearsLeft, age: emp.retireAt }))}
@@ -4158,6 +4203,11 @@
         if (emp.contractYears <= 1) out.push(t('último año de contrato'));
         if (yearsLeft <= 5) out.push(t(yearsLeft <= 1 ? 'se jubila al final de la próxima temporada' : 'se jubila en {n} temporadas', { n: yearsLeft }));
         if (emp.noRenew) out.push(t('no renovará'));
+        /* F2-3 — carrera: la marcha anunciada y la demanda de subida son
+           el aviso más útil de la tarjeta (la ventana corre). */
+        if (emp.exitPending) out.push(t('marcha anunciada'));
+        if (emp.raiseAsk) out.push(t('pide una mejora'));
+        if (emp.refusedRenew) out.push(t('no renovará'));
         return out;
       };
 
@@ -4418,12 +4468,20 @@
         : t('Disponible');
       const T0 = window.STAFFTREE;
       const aprendidos = (emp.knowledge || []).filter(nid => T0 && T0.nodes[nid] && !T0.nodes[nid].legacy).length;
+      /* F2-3 — trayectoria anterior (regla 5): los clubes por los que
+         pasó antes de llegar, derivados por hash estable de su identidad
+         (careerPrevOf) — cero estado y la misma lectura en cada sesión. */
+      const prevClubs = L.careerPrevOf ? L.careerPrevOf(emp) : [];
+      const trayTxt = prevClubs.length
+        ? prevClubs.map(c => esc(c)).join(' → ') + ' → ' + esc(D.teams[U] ? D.teams[U].name : '')
+        : esc(D.teams[U] ? D.teams[U].name : '—');
       const resumenPanel = panel('resumen', `<div class="emp__grid2">
           <div class="emp__info">
             <h4 class="emp__infoh">${empRoleIcon(roleId)}${t('Perfil y cobertura')}</h4>
             <div class="emp__line"><span>${t('Puesto')}:</span> <b>${esc(t(def.name))}</b></div>
             <div class="emp__line"><span>${t('Rama principal')}:</span> <b>${esc(ramaTxt)}</b></div>
             <div class="emp__line"><span>${t('Estado actual')}:</span> <b>${esc(estadoTxt)}</b></div>
+            <div class="emp__line"><span>${t('Trayectoria')}:</span> <b>${trayTxt}</b></div>
             ${spec ? `<div class="emp__spec"><b>${esc(t(spec.name))}</b> — ${esc(t(spec.desc))}</div>` : ''}
           </div>
           <div class="emp__info">
@@ -4463,7 +4521,9 @@
           <div class="emp__panels">${resumenPanel}${arbolesPanel}${invPanel}${rasgosPanel}${sinergiasPanel}${historialPanel}${contratoPanel}</div>
           ${renewHtml}
           <div class="emp__foot">
+            ${emp.exitPending ? `<button class="btn btn--go" data-action="emp-retain" data-arg="${roleId}" ${emp.retainTried ? 'disabled' : ''}>${t('Igualar oferta')}${emp.exitPending.offer ? ` · ${mMoney1(emp.exitPending.offer)}/${t('año')}` : ''}</button>` : ''}
             <button class="btn" data-open="contratar" data-arg="${roleId}">${t('Comparar con el mercado')}</button>
+            <button class="btn btn--ghost${emp.untouchable ? ' is-on' : ''}" data-action="emp-untouchable" data-arg="${roleId}" aria-pressed="${emp.untouchable ? 'true' : 'false'}" data-tip="${esc(t('Declararlo intocable corta las ofertas de otros clubes'))}">${t(emp.untouchable ? 'Intocable ✓' : 'Intocable')}</button>
             <button class="btn btn--danger" data-action="fire-staff" data-arg="${roleId}" ${sev > s.money ? 'disabled' : ''}>${t('Despedir')} · ${mMoney(sev)}</button>
           </div>
           <div class="empcf" data-cfbox hidden></div>
@@ -5485,18 +5545,26 @@
       const TXT = {
         medico: 'El médico desaconseja convocar a {p}: forzar su vuelta puede acabar en recaída.',
         perla: 'El {club} ofrece {n} millones por {p}: una perla que aún puede crecer.',
-        nominas: 'El financiero pide recortar la masa salarial: a este ritmo la caja aguanta unas {n} semanas.'
+        nominas: 'El financiero pide recortar la masa salarial: a este ritmo la caja aguanta unas {n} semanas.',
+        /* F2-3 — carrera de empleados: la demanda de subida y la pesca. */
+        subida: '{p}, tu {role}, pide una mejora de contrato para renovar: {n} millones al año (+{pct}%).',
+        pesca: 'El {club} quiere llevarse a {p}, tu {role}: le ofrece {n} millones al año (cobra {w}).'
       };
-      const ROLE_TAG = { medico: 'Médico', secretario: 'Secretario técnico', financiero: 'Financiero' };
+      const ROLE_TAG = { medico: 'Médico', secretario: 'Secretario técnico', financiero: 'Financiero', asistente: 'Asistente' };
+      const roleTagOf = r => ROLE_TAG[r] || (window.STAFFDEF && STAFFDEF.ROLES[r] ? STAFFDEF.ROLES[r].name : r);
       const OPTS = {
         medico: ['forzar', 'prudencia'],
         perla: ['vender', 'rechazar', 'esperar'],
-        nominas: ['listar', 'austeridad', 'aguantar']
+        nominas: ['listar', 'austeridad', 'aguantar'],
+        subida: ['subir', 'mantener', 'promesa'],
+        pesca: ['contraofertar', 'rechazar', 'dejar']
       };
       const OPT_LABEL = {
         forzar: 'Forzar el alta', prudencia: 'Esperar al alta natural',
         vender: 'Vender ahora', rechazar: 'Rechazar la oferta', esperar: 'Esperar — la oferta sigue viva',
-        listar: 'Poner a {p} en la lista', austeridad: 'Plan de austeridad', aguantar: 'Aguantar sin recortes'
+        listar: 'Poner a {p} en la lista', austeridad: 'Plan de austeridad', aguantar: 'Aguantar sin recortes',
+        subir: 'Subir a {n} M/año', mantener: 'Mantener la oferta estándar', promesa: 'Prometer una revisión',
+        contraofertar: 'Igualar la oferta', dejar: 'Dejarle marchar'
       };
       const OPT_COST = {
         'medico:forzar': 'Si juega y el médico acierta: recaída de 3-6 semanas',
@@ -5506,7 +5574,13 @@
         'perla:esperar': 'La oferta puede caducar sola',
         'nominas:listar': 'Posible salida — el vestuario lo nota (−moral)',
         'nominas:austeridad': '−{pct}% en nóminas durante {w} semanas — moral del vestuario −3',
-        'nominas:aguantar': 'La junta apunta el desplante (−confianza)'
+        'nominas:aguantar': 'La junta apunta el desplante (−confianza)',
+        'subida:subir': '{n} M/año de nómina nueva — renovado {y} temporadas',
+        'subida:mantener': 'Renueva al precio estándar… o anuncia que se marcha libre',
+        'subida:promesa': 'Ganas {pw} jornadas — si la palabra cae, se lo tomará mal',
+        'pesca:contraofertar': 'Le pagas {n} M/año — si no basta, el aviso te da días para reaccionar',
+        'pesca:rechazar': 'La oferta muere sin gesto: su lealtad decide sola',
+        'pesca:dejar': 'Se marcha ya — el {club} paga la rescisión de su contrato'
       };
       const OUT_TXT = {
         agravada: '{p} recayó al forzar la vuelta ({n} semanas de baja).',
@@ -5514,24 +5588,49 @@
         pasada: 'El riesgo pasó sin que jugara un minuto.',
         vendida: 'Venta cerrada.', refused: '{p} no quiso marcharse.',
         muerta: 'El asunto se resolvió sin tu firma.',
-        rechazada: 'Oferta rechazada: la perla se queda.',
+        rechazada: 'Oferta rechazada: se queda.',
         espera: 'Decidiste esperar: el asunto siguió su curso.',
         listado: '{p} salió a la venta.', austeridad: 'Plan de austeridad en marcha.',
         aguantado: 'Aguantaste sin recortes — la junta lo notó.',
         prudencia: 'La recuperación siguió su cauce, sin forzar.',
         alta: 'El alta llegó por su cauce.',
-        forzado: 'Alta forzada: el juicio llega cuando juegue.'
+        forzado: 'Alta forzada: el juicio llega cuando juegue.',
+        subida: 'Renovó con la mejora pedida.',
+        acepta: 'Aceptó la renovación estándar.',
+        'marcha-anuncia': 'Anuncia que no renovará: se marcha libre en verano.',
+        prometida: 'Le prometiste revisar su contrato — la palabra corre plazo.',
+        retenido: 'La contraoferta bastó: se queda.',
+        'se-marcha': 'Su marcha está anunciada — la ventana de retención corre.',
+        liberado: 'Le dejaste marchar: la rescisión ya está cobrada.'
       };
       const cardOf = d => {
         const left = Math.max(0, d.expires - week);
+        /* F2-3: el financiero medio/alto estima retener vs reemplazar en
+           las tarjetas de carrera — la cifra llega a params para que la
+           línea de coste la nombre (misma verdad, ninguna duplicada). */
+        const params = { ...(d.params || {}) };
+        if ((d.kind === 'subida' || d.kind === 'pesca') && d.empRole) {
+          if (L.staffRetainCost) {
+            const est = L.staffRetainCost(d.empRole);
+            if (est) params.m = mMoney1(est.replace);
+          }
+          const emp = s.staff2 && s.staff2[d.empRole];
+          if (emp && window.STAFF && L.contractTargetYear)
+            params.y = STAFF.renewalYears(emp, L.contractTargetYear());
+          params.pw = (window.STAFFDEF && STAFFDEF.CAREER ? STAFFDEF.CAREER.promiseWeeks : 4);
+        }
         const opts = (OPTS[d.kind] || []).map(opt => `
           <button class="btn dil__opt${opt === d.advice ? ' is-adv' : ''}" data-action="dil-pick" data-arg="${d.id}:${opt}">
-            <b>${esc(t(OPT_LABEL[opt] || opt, d.params))}</b>
-            <small>${esc(t(OPT_COST[d.kind + ':' + opt] || '', d.params))}</small>
+            <b>${esc(t(OPT_LABEL[opt] || opt, params))}</b>
+            <small>${esc(t(OPT_COST[d.kind + ':' + opt] || '', params))}</small>
           </button>`).join('');
+        const adviceTxt = d.advice
+          ? t('recomienda: {opt}', { opt: t(OPT_LABEL[d.advice] || d.advice, params) })
+          : t('sin lectura del director');
+        const finTxt = params.m ? ' · ' + t('reemplazar ≈ {m}', { m: params.m }) : '';
         return `<div class="item item--dil" data-dil="${d.id}"><div class="item__main">
-          <div class="item__title">${esc(t(TXT[d.kind] || '', d.params))}</div>
-          <div class="item__sub"><span class="dil__who">${esc(t(ROLE_TAG[d.role] || d.role))}</span> · ${esc(t('recomienda: {opt}', { opt: t(OPT_LABEL[d.advice] || d.advice, d.params) }))} · ${left <= 0 ? esc(t('caduca esta jornada')) : left === 1 ? esc(t('caduca en 1 jornada')) : esc(t('caduca en {n} jornadas', { n: left }))}</div>
+          <div class="item__title">${esc(t(TXT[d.kind] || '', params))}</div>
+          <div class="item__sub"><span class="dil__who">${esc(t(roleTagOf(d.role)))}</span> · ${esc(adviceTxt)}${esc(finTxt)} · ${left <= 0 ? esc(t('caduca esta jornada')) : left === 1 ? esc(t('caduca en 1 jornada')) : esc(t('caduca en {n} jornadas', { n: left }))}</div>
           </div><div class="dil__opts">${opts}</div></div>`;
       };
       const closedOf = d => {
@@ -7132,6 +7231,27 @@
       if (L.renewStaff(id)) Sound.save(); refresh(); renderAll();
     },
     'toggle-norenew-staff'(id) { if (L.toggleStaffNoRenew(id) !== null) Sound.click(); refresh(); renderAll(); },
+    /* F2-3 — intocable: marca reversible que corta las llamadas de
+       fuera (la pesca no llega mientras dure). Toggle directo, sin
+       confirmación: no destruye nada. */
+    'emp-untouchable'(id) {
+      const on = L.staffToggleUntouchable ? L.staffToggleUntouchable(id) : null;
+      if (on === null) return;
+      Sound.click();
+      toast(t(on ? 'Declarado intocable: ninguna oferta de fuera le llegará.' : 'Intocable retirado: vuelve a ser elegible para ofertas.'));
+      refresh(); renderAll();
+    },
+    /* F2-3 — contraoferta en la ventana de aviso: iguala la oferta que
+       le tentó y la lealtad vuelve a tirar (una sola vez — retainTried
+       lo marca; el botón se desactiva solo). */
+    'emp-retain'(id) {
+      const r = L.staffRetain ? L.staffRetain(id) : false;
+      Sound.click();
+      toast(t(r === 'retenido' ? 'Aceptó la contraoferta: se queda.'
+        : r === 'marcha' ? 'No bastó: su marcha sigue en pie.'
+        : 'No hay marcha anunciada que frenar.'), r !== 'retenido');
+      refresh(); renderAll();
+    },
     /* Despedir ya no se arma en dos clics: el modal bloqueante
        askAppConfirm muestra la misma verdad (indemnización, efectos que
        se pierden, investigación que muere) y exige la confirmación
@@ -7293,6 +7413,13 @@
         listado: 'Orden firmada: el jugador sale a la venta.',
         austeridad: 'Plan de austeridad en marcha: la plantilla aprieta los dientes.',
         aguantado: 'Aguantas: la junta apunta la advertencia sin respuesta.',
+        subida: 'Renovado con la mejora pedida: la nómina sube, la firma también.',
+        acepta: 'Aceptó la renovación estándar: la demanda quedó en conversación.',
+        'marcha-anuncia': 'Anuncia que no renovará: se marchará libre en verano.',
+        prometida: 'Palabra dada: la revisión corre plazo — que no caiga.',
+        retenido: 'La contraoferta bastó: rechaza la llamada y se queda.',
+        'se-marcha': 'Su marcha está anunciada: la ventana de retención corre en su ficha.',
+        liberado: 'Le dejaste marchar: la rescisión ya está cobrada.',
         cerrado: 'Ese dilema ya estaba cerrado.',
         'no-existe': 'Ese asunto ya no está sobre la mesa.'
       };

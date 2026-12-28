@@ -1,5 +1,55 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F2-3 carrera de empleados (sesión 27)
+
+**Hecho**: la spec `f2-carrera-empleados.md` completa (reglas 1-5) —
+los empleados ya tienen carrera: crecen trabajando, piden lo que valen
+y otros clubes les llaman. La mejora por hacer suma experiencia
+universal (`careerXP`, techo 95, reevalúa el nivel): temporada en el
+cargo (`seasonPass` +2), título del club (+3 a toda la estructura),
+canterano debutado (+2 a los roles de cantera) e informe certero (+2
+al ojeador autor del report que cuajó). La demanda de subida nace en
+último año de contrato con nivel ≥6 y sueldo por debajo del valor:
+dilema `subida` en la bandeja — subir honra la cifra y alarga,
+mantener deja hablar a la verdad sembrada (renueva al estándar o
+anuncia su marcha libre en verano, `refusedRenew` que seasonPass
+respeta), prometer gana 4 jornadas de plazo (incumplida: lealtad −5 o
+la marcha directa). La pesca tenta al top con contrato corto (22% por
+jornada, prima 1.15-1.45·sueldo, club ponderado por reputación): dejar
+cobra la rescisión y vacía el puesto, rechazar deja que la lealtad
+hable sola y contraofertar iguala la prima — si no basta, el director
+adelanta la marcha anunciada (`exitPending` con ventana 1/2/3 jornadas
+por banda) y `staffRetain` da la segunda oportunidad una vez. El
+intocable corta las llamadas; el financiero mid+ estima retener vs
+reemplazar en la tarjeta. La carrera es visible: trayectoria previa
+por hash en la ficha y el historial cubre logros, demandas, promesas,
+ofertas, retenciones y marchas. Montado sobre la bandeja de F2-2
+(kinds `subida`/`pesca`, verdad leída por el director con su acc).
+**Bugs cazados**: de revisión — `empRoleName` llevaba un `'@'` que NO
+era typo (marca el nombre del rol como clave i18n para el motor de
+plantillas, como en renewStaff); `moneyMillions` no existe en app.js
+(la estimación usa `mMoney1`); el ledger crece por `unshift` (la
+aserción del harness leía el último ítem). De diseño — la captura
+cazó que los params `{y}`/`{pw}` de las tarjetas de subida no llegaban:
+cardOf los calcula ahora (renewalYears con `contractTargetYear` y
+`promiseWeeks` del config).
+**Verificado**: `smoke-carrera-empleados.mjs` nuevo — 0 fallos / 0
+errores JS en 10 secciones: siembra elegible, negociar (subir honra
+la cifra / mantener×verdad acepta-renueva y marcha-refusedRenew /
+la ficha firma la misma demanda), promesa vencida (lealtad resentida
++ historial), pesca×4 (dejar con rescisión cobrada, rechazar con
+lealtad +3, contraofertar retenido, ventana consumida por careerWeek
+con rescisión), Monte Carlo de la verdad sembrada (lealtad 90 → 4.3%
+de marchas vs lealtad 20 → 39%), staffRetain + intocable reversible,
+XP de temporada, persistencia byte-equal, UI (tarjeta 3 opciones,
+ficha con trayectoria/intocable/«Igualar oferta»), i18n ×7.
+`npm test` 170/170, `npm run build` OK.
+**Capturas**: `capturas/f2-3-carrera-{1920,1440}.png` — la bandeja con
+la pesca del Valladolid por el director (614 vs 480 millones: igualar,
+rechazar o dejarle marchar) y la demanda del médico (+22%: subir,
+mantener o prometer revisión).
+**Siguiente**: F2-4 — vestuario: promesas, capitanes, conflictos.
+
 ## 2026-12-28 — F2-2 bandeja de decisiones (sesión 26)
 
 **Hecho**: la spec `f2-bandeja.md` completa (reglas 1-4) — los

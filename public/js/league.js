@@ -4062,6 +4062,7 @@ PCF.league = (() => {
         : '¡Bombazo! {name} ficha por el {u} procedente del {club} por {n} millones.';
       addNews(key, { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'Fichajes');
       feed('secretario', key, { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'info', { open: 'fichar', arg: t.id });
+      careerReportXP(t);
     }
     /* El financiero avisa si la operación compromete las nóminas
        (tabla de la spec): la firma nueva cruza la línea de ingresos
@@ -4525,6 +4526,96 @@ PCF.league = (() => {
         {}, 'warn', { open: 'decisiones' });
       return 'aguantado';
     }
+    /* Carrera de empleados (F2-3): la demanda de subida y la oferta de
+       fuera. Las dos firman contra la verdad sembrada del profesional —
+       y las dos pueden llegar muertas si él ya no está. */
+    if (d.kind === 'subida') {
+      const emp = S.staff2 && S.staff2[d.empRole];
+      if (!emp) { d.outcome = 'muerta'; return 'muerta'; }
+      const ccfg = CARCFG();
+      if (opt === 'subir') {
+        const years = STAFF.renewalYears(emp, contractTargetYear());
+        emp.salary = d.demand;
+        emp.contractYears = years + 1;
+        delete emp.raiseAsk; delete emp.promise;
+        emp.demandAsked = false;
+        emp.history.push({ ev: S.ev, type: 'subida', years: years, salary: emp.salary });
+        addNews('{name} ({role}) renueva con la mejora pedida: {n} millones al año por {y} temporadas más.',
+          { name: emp.name, role: empRoleName(d.empRole), n: moneyMillions(emp.salary), y: years }, 'Club');
+        d.outcome = 'subida';
+        return 'subida';
+      }
+      if (opt === 'promesa') {
+        emp.promise = { until: carWeek() + (ccfg.promiseWeeks || 4), pct: d.pct, demand: d.demand, truth: d.truth };
+        emp.raiseAsk = { pct: d.pct, demand: d.demand, dil: d.id };
+        emp.history.push({ ev: S.ev, type: 'promesa', until: emp.promise.until });
+        feed('director', 'Le prometes a {name} revisar su contrato en {n} jornadas: si la palabra cae, lo recordará.',
+          { name: emp.name, n: ccfg.promiseWeeks || 4 }, 'info', { open: 'empleado', arg: d.empRole });
+        d.outcome = 'prometida';
+        return 'prometida';
+      }
+      /* mantener: la renovación estándar sigue sobre la mesa — la verdad
+         decide si la acepta o anuncia la marcha al expirar. */
+      delete emp.raiseAsk;
+      emp.demandAsked = true;
+      if (d.truth === 'acepta') {
+        const years = STAFF.renewalYears(emp, contractTargetYear());
+        emp.salary = STAFF.salaryOf(emp);
+        emp.contractYears = years + 1;
+        emp.history.push({ ev: S.ev, type: 'renovacion', years: years, salary: emp.salary });
+        addNews('{name} ({role}) acepta la renovación estándar por {y} temporadas: la subida quedó en conversación.',
+          { name: emp.name, role: empRoleName(d.empRole), y: years }, 'Club');
+        d.outcome = 'acepta';
+        return 'acepta';
+      }
+      emp.refusedRenew = true;
+      addNews('{name} ({role}) anuncia que no renovará: mantener el sueldo le dice lo que el club piensa de su trabajo.',
+        { name: emp.name, role: empRoleName(d.empRole) }, 'Club');
+      feed('director', '{name} se marchará libre al terminar contrato: la demanda rechazada lo decidió.',
+        { name: emp.name }, 'warn', { open: 'empleado', arg: d.empRole });
+      d.outcome = 'marcha-anuncia';
+      return 'marcha-anuncia';
+    }
+    if (d.kind === 'pesca') {
+      const emp = S.staff2 && S.staff2[d.empRole];
+      if (!emp) { d.outcome = 'muerta'; return 'muerta'; }
+      if (opt === 'dejar') {
+        carLeave(d.empRole, { cause: 'oferta', club: d.club, offer: d.offer });
+        d.outcome = 'liberado';
+        return 'liberado';
+      }
+      if (opt === 'contraofertar') {
+        /* igualas la oferta — la verdad sembrada pesa menos que tu
+           gesto: si ya se quería quedar, queda; si no, el bonus del
+           director por banda es la segunda oportunidad honesta. */
+        if (d.truth === 'se-queda' || Math.random() < ((CARCFG().retainBonus || {})[feedLevel('director')] || 0)) {
+          emp.salary = Math.round(d.offer * 10) / 10;
+          emp.history.push({ ev: S.ev, type: 'retenida', salary: emp.salary, club: d.club });
+          addNews('{name} acepta la contraoferta y rechaza al {club}: seguirá cobrando {n} millones al año.',
+            { name: emp.name, club: d.club, n: moneyMillions(emp.salary) }, 'Club');
+          d.outcome = 'retenido';
+          return 'retenido';
+        }
+        emp.salary = Math.round(d.offer * 10) / 10;
+        carAnnounceExit(d.empRole, { cause: 'oferta', club: d.club, offer: d.offer, truth: d.truth });
+        d.outcome = 'se-marcha';
+        return 'se-marcha';
+      }
+      /* rechazar: la oferta muere sin respuesta salarial — la verdad
+         sembrada decide si la lealtad bastaba. */
+      if (d.truth === 'se-queda') {
+        emp.history.push({ ev: S.ev, type: 'oferta-rechazada', club: d.club });
+        const u = emp.univ || {};
+        u.lealtad = clamp((u.lealtad || 50) + 3, 10, 99);
+        feed('asistente', '{name} rechaza al {club} y se queda: la lealtad pudo más que la prima.',
+          { name: emp.name, club: d.club }, 'info', { open: 'empleado', arg: d.empRole });
+        d.outcome = 'rechazada';
+        return 'rechazada';
+      }
+      carAnnounceExit(d.empRole, { cause: 'oferta', club: d.club, offer: d.offer, truth: d.truth });
+      d.outcome = 'se-marcha';
+      return 'se-marcha';
+    }
     return 'desconocido';
   }
   /* Decidir tarde también es decidir: el dilema vencido aplica su
@@ -4548,6 +4639,46 @@ PCF.league = (() => {
       d.choice = 'esperar'; d.outcome = 'espera';
       feed('secretario', 'Sin decisión, la oferta del {club} por {p} siguió su curso.',
         { club: d.params && d.params.club, p: d.name }, 'info', { open: 'salidas', arg: d.offerId });
+      return;
+    }
+    /* F2-3 — sin respuesta: la demanda se toma por rechazada (la
+       renovación estándar sigue y la verdad habla) y la oferta sigue
+       su curso sin contraoferta. */
+    if (d.kind === 'subida') {
+      const emp = S.staff2 && S.staff2[d.empRole];
+      d.choice = 'mantener';
+      if (!emp) { d.outcome = 'muerta'; return; }
+      delete emp.raiseAsk;
+      emp.demandAsked = true;
+      if (d.truth === 'acepta') {
+        const years = STAFF.renewalYears(emp, contractTargetYear());
+        emp.salary = STAFF.salaryOf(emp);
+        emp.contractYears = years + 1;
+        emp.history.push({ ev: S.ev, type: 'renovacion', years: years, salary: emp.salary });
+        d.outcome = 'acepta';
+        feed('director', 'Sin respuesta a la demanda, {name} aceptó la renovación estándar: el malentendido se disolvió solo.',
+          { name: emp.name }, 'info', { open: 'empleado', arg: d.empRole });
+      } else {
+        emp.refusedRenew = true;
+        d.outcome = 'marcha-anuncia';
+        feed('director', 'Sin respuesta a su demanda, {name} anuncia que no renovará: el silencio también fue una respuesta.',
+          { name: emp.name }, 'warn', { open: 'empleado', arg: d.empRole });
+      }
+      return;
+    }
+    if (d.kind === 'pesca') {
+      const emp = S.staff2 && S.staff2[d.empRole];
+      d.choice = 'rechazar';
+      if (!emp) { d.outcome = 'muerta'; return; }
+      if (d.truth === 'se-queda') {
+        emp.history.push({ ev: S.ev, type: 'oferta-rechazada', club: d.club });
+        d.outcome = 'rechazada';
+        feed('asistente', 'La oferta del {club} por {name} murió sin respuesta: él tampoco se movió.',
+          { name: emp.name, club: d.club }, 'info', { open: 'empleado', arg: d.empRole });
+      } else {
+        carAnnounceExit(d.empRole, { cause: 'oferta', club: d.club, offer: d.offer, truth: d.truth });
+        d.outcome = 'se-marcha';
+      }
       return;
     }
     d.choice = 'aguantar'; d.outcome = 'aguantado';
@@ -4595,7 +4726,7 @@ PCF.league = (() => {
      mismas reglas de elegibilidad y lectura, sin la compuerta de
      frecuencia — devuelve el dilema creado o null si el caso no procede. */
   function dilemmaSpawn(kind) {
-    const mk = { medico: mkDilMedico, perla: mkDilPerla, nominas: mkDilNominas }[kind];
+    const mk = { medico: mkDilMedico, perla: mkDilPerla, nominas: mkDilNominas, subida: mkDilSubida, pesca: mkDilPesca }[kind];
     return mk ? mk() : null;
   }
   /* La bandeja ordenada por el asistente (tabla rol-nivel-efecto de la
@@ -4658,6 +4789,372 @@ PCF.league = (() => {
           { p: p.name }, 'info', { open: 'lesionados', arg: p.id });
       }
     });
+  }
+
+  /* ---------- carrera de empleados (factory F2-3, spec
+     f2-carrera-empleados) ----------
+     MEJORA POR HACER (regla 1): `careerXP` suma experiencia universal —
+     por temporada en el cargo (seasonPass en staff.js) y por logros del
+     club (título → toda la estructura, en champRecord) y de oficio
+     (canterano debutado → roles de cantera, en promote; informe certero
+     → el ojeador que lo firmó, en sign/negResolve). Distinto del árbol:
+     la investigación compra capacidades, la experiencia se gana
+     trabajando — y alimenta el nivel, que alimenta el sueldo y las dos
+     presiones de abajo.
+     PETICIONES DE SUBIDA (regla 2): en su último año de contrato y con
+     el rendimiento por encima del sueldo, el profesional negocia —
+     dilema 'subida' en la bandeja: subir / mantener (la verdad
+     sembrada resuelve si se queda o anuncia su marcha) / promesa de
+     revisión (`emp.promise` con plazo; incumplida, la decepción habla).
+     PESCA (regla 3): el profesional top con contrato corto recibe
+     ofertas de clubes de la liga ponderadas por reputación — dilema
+     'pesca' con la prima sobre su sueldo. La verdad sopesa prima contra
+     lealtad (loyW) y profesionalidad (profW). El director deportivo es
+     la contramedida de oficio: adelanta la salida anunciada
+     (`emp.exitPending` con notice por banda — «avisa antes de que se
+     vaya») y mejora la contraoferta (retainBonus por banda).
+     CONTRAMEDIDAS (regla 4): renovar antes (contrato largo fuera del
+     alcance), `emp.untouchable` (el club lo declara intransferible: no
+     nacen ofertas para él) y `staffRetain` en la ventana de aviso —
+     igualas la oferta y la lealtad vuelve a tirar, una sola vez.
+     El financiero medio/alto estima retener vs reemplazar
+     (`staffRetainCost`) y el aviso «ha recibido una oferta» llega por
+     el panel del asistente (tabla rol-nivel-efecto de la spec).
+     CARRERA VISIBLE (regla 5): todo queda en `emp.history` (la pestaña
+     Historial de su ficha) y `careerPrevOf` deriva su trayectoria
+     anterior por hash del id — cero estado, estable entre sesiones. */
+  const CARCFG = () => (window.STAFFDEF && STAFFDEF.CAREER) || {
+    expSeason: 2, expTitle: 3, expYouth: 2, expReport: 2,
+    subidaLevel: 6, subidaGap: 1.05, demandLo: 0.10, demandHi: 0.30,
+    promiseWeeks: 4, promiseLoyHit: 0.25,
+    poachLevel: 7, poachContract: 2, poachPct: 22,
+    poachPremLo: 1.15, poachPremHi: 1.45, poachCool: 8,
+    leaveBase: 0.35, loyW: 0.55, profW: 0.15, premW: 0.8,
+    retainBonus: { low: 0.05, mid: 0.12, top: 0.25 },
+    notice: { low: 1, mid: 2, top: 3 }, compFee: 0.5
+  };
+  const carWeek = () => (S.results || []).length;
+  /* El nombre del rol con prefijo '@': clave i18n que el motor de
+     plantillas traduce al mostrar (misma convención que renewStaff). */
+  const empRoleName = r => (window.STAFFDEF && STAFFDEF.ROLES[r]) ? '@' + STAFFDEF.ROLES[r].name : r;
+
+  /* La experiencia por hacer: entra en univ.experiencia (techo 95,
+     honesto — nadie deja de aprender del todo pero el techo es el
+     techo), reevalúa el nivel y apunta el logro en el historial. */
+  function careerXP(emp, pts, logro) {
+    if (!emp || !emp.univ || !window.STAFF) return;
+    const u = emp.univ;
+    if (typeof u.experiencia === 'number' && u.experiencia < 95)
+      u.experiencia = Math.round(clamp(u.experiencia + pts, 0, 95) * 10) / 10;
+    emp.level = STAFF.levelOf(emp);
+    if (logro) {
+      if (!Array.isArray(emp.history)) emp.history = [];
+      emp.history.push({ ev: S.ev, type: 'logro', ...logro });
+    }
+  }
+
+  /* Informe certero (regla 1): el fichaje consumado de un jugador con
+     informe guardado es el acierto de quien lo firmó — experiencia por
+     hacer para su autor si sigue en el club (si se marchó, el mérito
+     quedó en el papel, no en la nómina). */
+  function careerReportXP(t) {
+    if (!t || !S.staff2) return;
+    const rep = reportOf(t.id);
+    if (rep && rep.by && S.staff2[rep.by])
+      careerXP(S.staff2[rep.by], CARCFG().expReport || 2, { k: 'informe', params: { p: t.name } });
+  }
+
+  /* Trayectoria anterior del profesional (regla 5): derivada por hash
+     de su identidad — cero estado, la misma en cada sesión y save.
+     1-2 clubes reales del mundo de la partida, sin el del usuario:
+     su oficio lo llevó por ahí antes de llegar. */
+  function careerPrevOf(emp) {
+    if (!emp || !emp.id) return [];
+    const pool = (D.teams || []).filter(t => t && t.id !== U).map(t => t.name);
+    if (!pool.length) return [];
+    const h = src => {
+      let x = 2166136261;
+      for (const c of String(src)) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); }
+      return x >>> 0;
+    };
+    const out = [pool[h(emp.id + '|p0') % pool.length]];
+    if (h(emp.id + '|n') % 2 === 0 && pool.length > 1) {
+      const segundo = pool[h(emp.id + '|p1') % pool.length];
+      if (segundo !== out[0]) out.push(segundo);
+    }
+    return out;
+  }
+
+  /* La probabilidad sembrada de que un profesional se vaya con la
+     oferta encima de la mesa: prima que tienta, lealtad y
+     profesionalidad que frenan. La verdad se fija al nacer el dilema —
+     la respuesta del míster solo decide si se entera a tiempo. */
+  function carLeaveTruth(emp, prem) {
+    const cfg = CARCFG();
+    const u = emp.univ || {};
+    const p = clamp(
+      (cfg.leaveBase || 0.35)
+      + ((prem || 1.15) - 1) * (cfg.premW || 0.8)
+      - ((u.lealtad || 50) / 100) * (cfg.loyW || 0.55)
+      - ((u.profesionalidad || 50) / 100) * (cfg.profW || 0.15),
+      0.05, 0.92);
+    return Math.random() < p ? 'se-va' : 'se-queda';
+  }
+  /* La lectura del director de la verdad sembrada (su puntería por
+     banda — la misma acc que la bandeja usa para el médico): null en la
+     vacante, nadie lee al profesional sin él. */
+  function carDirectorRead(truthLeaves) {
+    const acc = dilAcc('director');
+    if (acc == null) return null;
+    return dilRead(acc, truthLeaves);
+  }
+
+  /* La demanda de subida (regla 2): último año, nivel que da para
+     pedir y sueldo por debajo de su valor presente — el profesional
+     que creció por dentro del contrato cobra la diferencia. Una
+     demanda por ciclo de contrato (demandAsked la marca; la firma la
+     limpia). */
+  function mkDilSubida() {
+    if (!window.STAFF || !S.staff2) return null;
+    const cfg = CARCFG();
+    const roleId = Object.keys(S.staff2).find(r => {
+      const e = S.staff2[r];
+      return e && e.contractYears === 1 && !e.raiseAsk && !e.demandAsked
+        && !e.exitPending && !e.promise
+        && (e.level || 0) >= (cfg.subidaLevel || 6)
+        && e.salary < STAFF.salaryOf(e) * (cfg.subidaGap || 1.05)
+        && !dilemmas().some(d => d.status === 'open' && d.kind === 'subida' && d.empRole === r);
+    });
+    if (!roleId) return null;
+    const emp = S.staff2[roleId];
+    const pct = Math.round(((cfg.demandLo || 0.10) + Math.random() * ((cfg.demandHi || 0.30) - (cfg.demandLo || 0.10))) * 100) / 100;
+    const demand = Math.round(STAFF.salaryOf(emp) * (1 + pct) * 10) / 10;
+    const u = emp.univ || {};
+    const stayPct = clamp(0.25 + ((u.lealtad || 50) / 100) * (cfg.loyW || 0.55) + ((u.profesionalidad || 50) / 100) * (cfg.profW || 0.15), 0.10, 0.90);
+    const truth = Math.random() < stayPct ? 'acepta' : 'marcha';
+    const read = carDirectorRead(truth === 'marcha');
+    const advice = read == null ? null : (read ? 'subir' : 'mantener');
+    const d = dilPush({
+      kind: 'subida', role: roleId, empRole: roleId, name: emp.name,
+      advice, right: advice == null ? null : (advice === 'subir') === (truth === 'marcha'), truth,
+      impact: Math.round(demand),
+      pct: pct, demand: demand,
+      params: { p: emp.name, role: empRoleName(roleId), n: moneyMillions(demand), pct: Math.round(pct * 100) }
+    });
+    emp.raiseAsk = { pct: pct, demand: demand, dil: d.id };
+    const key = '{p}, tu {role}, pide una mejora de contrato para renovar: {n} millones al año (+{pct}%). Decide en la bandeja.';
+    feed(roleId, key, { p: emp.name, role: empRoleName(roleId), n: moneyMillions(demand), pct: Math.round(pct * 100) },
+      'warn', { open: 'bandeja', arg: d.id }, 'dil:' + d.id);
+    return d;
+  }
+
+  /* La pesca (regla 3): un club de la liga — ponderado por su
+     reputación, el grande llama más a menudo — tienta al profesional
+     top con contrato corto. La prima sale del bolsillo del oferente y
+     la verdad se siembra contra la lealtad. La frecuencia semanal
+     escala con el nivel del profesional (poachPct·fracción). */
+  function carPoachBuyer() {
+    const pool = (D.teams || []).filter(t => t && t.id !== U);
+    if (!pool.length) return null;
+    return salePickBuyer(pool);
+  }
+  function mkDilPesca() {
+    if (!window.STAFF || !S.staff2) return null;
+    const cfg = CARCFG();
+    const week = carWeek();
+    if (dilemmas().some(d => d.status === 'open' && d.kind === 'pesca')) return null;
+    const cands = Object.keys(S.staff2).filter(r => {
+      const e = S.staff2[r];
+      return e && !e.untouchable && !e.exitPending
+        && (e.level || 0) >= (cfg.poachLevel || 7)
+        && e.contractYears <= (cfg.poachContract || 2)
+        && !(e.poachCool && e.poachCool > week);
+    });
+    if (!cands.length) return null;
+    const roleId = pick(cands);
+    const emp = S.staff2[roleId];
+    const buyer = carPoachBuyer();
+    if (!buyer) return null;
+    const rep = clamp((buyer.strength || 60) / 80, 0.4, 1.2);
+    const prem = (cfg.poachPremLo || 1.15) + Math.random() * ((cfg.poachPremHi || 1.45) - (cfg.poachPremLo || 1.15)) * rep;
+    const offer = Math.round(emp.salary * prem * 10) / 10;
+    const truth = carLeaveTruth(emp, prem);
+    const read = carDirectorRead(truth === 'se-va');
+    const advice = read == null ? null : (read ? 'contraofertar' : 'rechazar');
+    const d = dilPush({
+      kind: 'pesca', role: 'asistente', empRole: roleId, name: emp.name,
+      advice, right: advice == null ? null : (advice === 'contraofertar') === (truth === 'se-va'), truth,
+      impact: Math.round(offer),
+      club: buyer.name, clubId: buyer.id, offer: offer, prem: Math.round(prem * 100) / 100,
+      params: { p: emp.name, role: empRoleName(roleId), club: buyer.name, n: moneyMillions(offer), w: moneyMillions(emp.salary) }
+    });
+    emp.poachCool = week + (cfg.poachCool || 8);
+    const key = 'El {club} quiere llevarse a {p}, tu {role}: le ofrece {n} millones al año (cobra {w}). Decide en la bandeja.';
+    feed('asistente', key, { club: buyer.name, p: emp.name, role: empRoleName(roleId), n: moneyMillions(offer), w: moneyMillions(emp.salary) },
+      'warn', { open: 'bandeja', arg: d.id }, 'dil:' + d.id);
+    if (!Array.isArray(emp.history)) emp.history = [];
+    emp.history.push({ ev: S.ev, type: 'oferta', club: buyer.name, offer: offer });
+    return d;
+  }
+
+  /* La salida anunciada (tabla de la spec — el director «avisa antes
+     de que el empleado se vaya»): notice semanas de ventana por su
+     banda para intentar la retención; la noticia de la marcha sale
+     cuando se consume, no antes. */
+  function carAnnounceExit(roleId, exit) {
+    const emp = S.staff2 && S.staff2[roleId];
+    if (!emp || emp.exitPending) return;
+    const band = feedLevel('director');
+    const notice = ((CARCFG().notice || {})[band]) || 1;
+    emp.exitPending = { ...exit, until: carWeek() + notice };
+    const key = exit.club
+      ? '{name} ({role}) ha cerrado su marcha al {club}: te quedan {n} jornadas para intentar retenerlo.'
+      : '{name} ({role}) se marcha: te quedan {n} jornadas para intentar retenerlo.';
+    const act = { open: 'empleado', arg: roleId };
+    if (S.staff2.director) feed('director', key, { name: emp.name, role: empRoleName(roleId), club: exit.club || '', n: notice }, 'urgent', act);
+    else feed('asistente', key, { name: emp.name, role: empRoleName(roleId), club: exit.club || '', n: notice }, 'urgent', act);
+  }
+
+  /* La salida consumada: compensación por rescisión si se va a otro
+     club (la prima del oferente paga la liberación — compFee·sueldo por
+     temporada restante, mínimo media), historial, la muerte documentada
+     de su investigación y la vacante. */
+  function carLeave(roleId, exit) {
+    const emp = S.staff2 && S.staff2[roleId];
+    if (!emp) return;
+    const cfg = CARCFG();
+    if (exit && exit.club) {
+      const comp = Math.round(Math.max(cfg.compFee || 0.5, emp.contractYears * (cfg.compFee || 0.5)) * emp.salary * 10) / 10;
+      ledger('Rescisión de contrato de {name} — paga el {club}', { name: emp.name, club: exit.club }, comp);
+      addNews('{name} deja el club para ser el nuevo {role} del {club}. La rescisión de su contrato ingresa {n} millones.',
+        { name: emp.name, role: empRoleName(roleId), club: exit.club, n: moneyMillions(comp) }, 'Club');
+    } else {
+      addNews('{name} deja su puesto de {role} en el club. La marcha era anunciada.',
+        { name: emp.name, role: empRoleName(roleId) }, 'Club');
+    }
+    if (!Array.isArray(emp.history)) emp.history = [];
+    emp.history.push({ ev: S.ev, type: 'marcha', club: exit && exit.club || null, cause: exit && exit.cause || 'oferta' });
+    if (emp.research) researchDeathNews(emp.name, emp.research.nodeId, emp.research.paid);
+    delete S.staff2[roleId];
+  }
+
+  /* La contraoferta en la ventana de aviso (regla 4): igualas la oferta
+     encima de la mesa (o su valor presente si la marcha no era por
+     club) y la lealtad vuelve a tirar — una sola vez, con el bonus del
+     director. Devuelve 'retenido' | 'marcha' | false (no procede). */
+  function staffRetain(roleId) {
+    const emp = S.staff2 && S.staff2[roleId];
+    if (!emp || !emp.exitPending || emp.retainTried) return false;
+    const exit = emp.exitPending;
+    emp.retainTried = true;
+    const offer = exit.offer || STAFF.salaryOf(emp);
+    const band = feedLevel('director');
+    const bonus = ((CARCFG().retainBonus || {})[band]) || 0;
+    const u = emp.univ || {};
+    const pStay = clamp(bonus + ((u.lealtad || 50) / 100) * (CARCFG().loyW || 0.55), 0, 0.95);
+    if (Math.random() < pStay) {
+      emp.salary = Math.round(offer * 10) / 10;
+      delete emp.exitPending;
+      emp.history.push({ ev: S.ev, type: 'retenida', salary: emp.salary, club: exit.club || null });
+      addNews('{name} acepta la contraoferta y se queda: renovado a {n} millones al año.',
+        { name: emp.name, n: moneyMillions(emp.salary) }, 'Club');
+      return 'retenido';
+    }
+    emp.history.push({ ev: S.ev, type: 'retencion-fallida', club: exit.club || null });
+    feed('director', '{name} no acepta la contraoferta: su marcha sigue en pie.',
+      { name: emp.name }, 'warn', { open: 'empleado', arg: roleId });
+    return 'marcha';
+  }
+
+  /* La estimación del financiero (tabla de la spec: medio→alto) —
+     retener vs reemplazar: la demanda/oferta contra la firma de un
+     candidato del mercado (media año de coste de firma + un año de
+     sueldo). Banda low/vacante: no hay estimación. */
+  function staffRetainCost(roleId) {
+    const emp = S.staff2 && S.staff2[roleId];
+    if (!emp || !window.STAFF) return null;
+    const band = feedLevel('financiero');
+    if (band === 'vac' || band === 'low') return null;
+    const retain = emp.exitPending && emp.exitPending.offer ? emp.exitPending.offer
+      : emp.raiseAsk ? emp.raiseAsk.demand : STAFF.salaryOf(emp);
+    const cands = (S.staffMarket && S.staffMarket[roleId]) || [];
+    const med = cands.length
+      ? cands.map(c => c.salary).sort((a, b) => a - b)[Math.floor(cands.length / 2)]
+      : STAFF.salaryOf(emp);
+    return {
+      band: band,
+      retain: Math.round(retain * 10) / 10,
+      replace: Math.round(med * 1.5 * 10) / 10
+    };
+  }
+
+  /* Intocable (regla 4): el club declara al profesional intransferible —
+     ninguna llamada de fuera le llega mientras la marca dure. Toggle
+     reversible y sparse: sin marca, mundo de siempre. */
+  function staffToggleUntouchable(roleId) {
+    const emp = S.staff2 && S.staff2[roleId];
+    if (!emp) return null;
+    if (emp.untouchable) delete emp.untouchable;
+    else emp.untouchable = true;
+    return !!emp.untouchable;
+  }
+
+  /* La semana de la carrera (corre tras dilemmaWeek en playLiga):
+     primero los vencimientos — la salida anunciada se consume y la
+     promesa incumplida cobra la decepción —, después los dilemas
+     obsoletos (profesional despedido, demanda ya firmada por la ficha)
+     y por último los nacimientos con su frecuencia. */
+  function careerWeek() {
+    if (!window.STAFF || !S.staff2) return;
+    const cfg = CARCFG();
+    const week = carWeek();
+    Object.keys(S.staff2).forEach(roleId => {
+      const emp = S.staff2[roleId];
+      if (!emp) return;
+      if (emp.exitPending && emp.exitPending.until <= week) {
+        carLeave(roleId, emp.exitPending);
+        return;
+      }
+      if (emp.promise && emp.promise.until <= week) {
+        const p = emp.promise;
+        emp.promise = null;
+        delete emp.raiseAsk;
+        /* La promesa incumplida: si ya se quería ir, ahora lo dice; si
+           no, la decepción pesa contra la lealtad (promiseLoyHit). */
+        const u = emp.univ || {};
+        const marcha = p.truth === 'marcha'
+          || Math.random() < (cfg.promiseLoyHit || 0.25) * (1 - (u.lealtad || 50) / 100);
+        emp.history.push({ ev: S.ev, type: 'promesa-incumplida' });
+        if (marcha) {
+          emp.refusedRenew = true;
+          addNews('{name} ({role}) comunica que no renovará: la promesa de revisión se quedó en eso.',
+            { name: emp.name, role: empRoleName(roleId) }, 'Club');
+        } else {
+          u.lealtad = Math.max(10, Math.round((u.lealtad || 50) - 5));
+          feed('director', '{name} tragó con la promesa incumplida, pero no lo olvida: su lealtad se resiente.',
+            { name: emp.name }, 'warn', { open: 'empleado', arg: roleId });
+        }
+      }
+    });
+    /* dilemas muertos por fuera: el profesional ya no está o su demanda
+       ya se firmó por la vía de la ficha. */
+    dilemmas().forEach(d => {
+      if (d.status !== 'open') return;
+      if (d.kind === 'subida') {
+        const emp = S.staff2[d.empRole];
+        if (!emp || !emp.raiseAsk || emp.contractYears !== 1) {
+          d.status = 'expired'; d.closedAt = week; d.outcome = 'muerta';
+        }
+      }
+      if (d.kind === 'pesca') {
+        const emp = S.staff2[d.empRole];
+        if (!emp || emp.untouchable || emp.exitPending) {
+          d.status = 'expired'; d.closedAt = week; d.outcome = 'muerta';
+        }
+      }
+    });
+    mkDilSubida();
+    if (Math.random() * 100 < (cfg.poachPct || 22)) mkDilPesca();
   }
 
   /* ---------- el recinto: obras en el tiempo y césped vivo (factory F-14,
@@ -7365,6 +7862,11 @@ PCF.league = (() => {
     t.seen = false;
     arr.push(t);
     champPalmares(t);
+    /* F2-3: el título es logro de toda la estructura — experiencia por
+       hacer con constancia en la carrera de cada profesional (regla 1). */
+    if (S.staff2) Object.keys(S.staff2).forEach(r => {
+      careerXP(S.staff2[r], CARCFG().expTitle || 3, { k: 'titulo', params: { comp: '@@' + (t.name || '') } });
+    });
     return t;
   }
   /* La liga se gana cuando la tabla ya no puede darte alcance — el
@@ -8654,6 +9156,10 @@ PCF.league = (() => {
     /* La bandeja recoge la jornada (F2-2): caducan los dilemas vencidos
        con su default narrado y el cuerpo técnico pone los nuevos. */
     dilemmaWeek();
+    /* La carrera de los empleados respira en la misma jornada (F2-3):
+       salidas anunciadas que se consumen, promesas que vencen y las
+       demandas/ofertas que nacen. */
+    careerWeek();
     if (e.round + 1 === WINTER_ROUND) syncWinterRoster(true);
     /* Cierre de la jornada: todo lo que lee el partido del usuario va en
        el mismo punto — hoy (playNext) o al pitido final (partido
@@ -9171,6 +9677,7 @@ PCF.league = (() => {
     const key = '¡Bombazo! {name} ficha por el {u} procedente del {club} por {n} millones.';
     addNews(key, { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'Fichajes');
     feed('secretario', key, { name: t.name, u: TEAM[U].name, club: t.club, n: nprice }, 'info', { open: 'fichar', arg: id });
+    careerReportXP(t);
     return true;
   }
 
@@ -9205,6 +9712,11 @@ PCF.league = (() => {
       ? '¡La perla {name} sube al primer equipo! En el filial llevan meses avisando de que es diferente.'
       : '{name} sube al primer equipo desde el filial. La cantera sigue dando frutos.',
       { name: y.name }, 'Cantera');
+    /* F2-3: el debut del canterano es el logro de oficio de la cantera —
+       experiencia por hacer para quienes lo formaron (regla 1). */
+    if (S.staff2) ['cantera', 'coord_inferiores', 'entrenador_juvenil'].forEach(r => {
+      if (S.staff2[r]) careerXP(S.staff2[r], CARCFG().expYouth || 2, { k: 'canterano', params: { p: y.name } });
+    });
     return true;
   }
 
@@ -9231,13 +9743,17 @@ PCF.league = (() => {
     const out = { targetYear, lastYear, refused: false, renewable: false, noRenew: !!emp.noRenew };
     if (!lastYear) return out;
     const years = STAFF.renewalYears(emp, targetYear);
-    const salary = STAFF.salaryOf(emp);
+    /* F2-3: con una demanda de subida encima de la mesa (dilema vivo o
+       promesa pendiente), la firma honra la cifra pedida — eso es la
+       revisión prometida; sin demanda, el revalúo estándar. */
+    const salary = emp.raiseAsk ? emp.raiseAsk.demand : STAFF.salaryOf(emp);
     return {
       ...out,
       renewable: true,
       years,
       salary,
       delta: Math.round((salary - emp.salary) * 10) / 10,
+      demand: !!emp.raiseAsk
     };
   }
   function renewStaff(roleId) {
@@ -9253,6 +9769,13 @@ PCF.league = (() => {
     emp.contractYears = info.years + 1;
     emp.salary = info.salary;
     delete emp.noRenew;
+    /* F2-3: la firma cierra la demanda y cumple la promesa pendiente —
+       y si la marcha anunciada era por oferta y el nuevo sueldo iguala
+       lo ofrecido, la rescisión se retira. */
+    const prometida = !!emp.promise;
+    delete emp.raiseAsk; delete emp.promise; delete emp.demandAsked;
+    if (emp.exitPending && emp.exitPending.offer && emp.salary >= emp.exitPending.offer) delete emp.exitPending;
+    if (prometida) emp.history.push({ ev: S.ev, type: 'promesa-cumplida' });
     /* La renovación firmada queda apuntada en el historial del profesional
        (F4.3) con la fecha real de la firma — el verano automático apunta la
        suya en seasonPass con ev null («entre temporadas», no hay jornada). */
@@ -9856,6 +10379,8 @@ PCF.league = (() => {
     expeditionCap, expeditionDur, expeditionNeed, expeditionWeek, reportOf,
     dilemmas, dilemmaFor, dilemmaList, dilemmaOrdered, dilemmaPending,
     dilemmaDecide, dilemmaWeek, dilemmaSpawn,
+    careerWeek, careerPrevOf, staffRetain, staffRetainCost,
+    staffToggleUntouchable,
     potReadEntry, potReadYouth,
     youthPool,
     fmt, clamp

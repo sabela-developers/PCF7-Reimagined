@@ -580,6 +580,44 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(400);
   }
 
+  if (prep === 'carrera') {
+    /* F2-3 (carrera de empleados): una demanda de subida y una oferta de
+       fuera vivas sobre la mesa — el profesional que creció por dentro
+       del contrato pide su mejora y el grande de la liga intenta la
+       pesca del otro — con la bandeja abierta mostrando las tarjetas. */
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      s.dilemmas = []; s.dilSeq = 0;
+      s.staff2 = s.staff2 || {};
+      const prep = (roleId, quality) => {
+        const e = s.staff2[roleId] = s.staff2[roleId] || STAFF.genEmployee(roleId, quality);
+        delete e.raiseAsk; delete e.demandAsked; delete e.promise;
+        delete e.exitPending; delete e.untouchable; e.poachCool = 0;
+        return e;
+      };
+      /* subida: último año, nivel alto, sueldo viejo */
+      const e1 = prep('medico', 0.85);
+      e1.contractYears = 1; e1.level = 8;
+      e1.salary = Math.round(STAFF.salaryOf(e1) * 0.6 * 10) / 10;
+      L.dilemmaSpawn('subida');
+      /* pesca: top con contrato corto — el resto del staff se saca del
+         pool con contratos largos para que el candidato sea él */
+      const e2 = prep('director', 0.9);
+      e2.level = 9; e2.contractYears = 2;
+      Object.keys(s.staff2).forEach(r => {
+        if (r !== 'director' && s.staff2[r]) s.staff2[r].contractYears = 5;
+      });
+      L.dilemmaSpawn('pesca');
+    });
+    await page.click('[data-open="bandeja"]');
+    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    await page.click('[data-open="bandeja"]');
+    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.waitForTimeout(400);
+  }
+
   if (prep === 'pretemporada') {
     /* La fase solo existe tras la transición (F-18): temporada entera
        headless, firma de la mesa de ofertas y continueSeason real — la

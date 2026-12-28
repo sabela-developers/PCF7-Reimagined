@@ -822,10 +822,17 @@
      el emisor documente la muerte de la investigación en noticia — lo
      invertido no se reembolsa porque se consumió semana a semana en su
      trabajo (distinto de la extinción por catálogo, donde el club retira
-     el plan y sí compensa). */
+     el plan y sí compensa).
+     F2-3 (spec f2-carrera-empleados, regla 1): la temporada en el cargo
+     suma oficio — expSeason puntos de experiencia universal al cruzar el
+     verano (además de la maduración semanal de trainWeek). Y la negativa
+     a renovar del propio profesional (refusedRenew — su decisión tras la
+     negociación de subida, no la del míster) se honra como la marca del
+     usuario: salida libre al expirar. */
   function seasonPass(empleados, year) {
     const out = { retired: [], warnings: [], renewed: [], exits: [] };
     if (!empleados) return out;
+    const expSeason = (DEF().CAREER && DEF().CAREER.expSeason) || 0;
     ageSeason(empleados).forEach(n => {
       if (n.type === 'retire') {
         out.retired.push({ role: n.role, emp: n.emp });
@@ -836,8 +843,13 @@
     });
     Object.keys(empleados).forEach(role => {
       const emp = empleados[role];
-      if (!emp || (emp.contractYears > 0)) return;
-      if (emp.noRenew) {
+      if (!emp) return;
+      if (expSeason > 0 && emp.univ && typeof emp.univ.experiencia === 'number' && emp.univ.experiencia < 95) {
+        emp.univ.experiencia = Math.round(clamp(emp.univ.experiencia + expSeason, 0, 95) * 10) / 10;
+        emp.level = levelOf(emp);
+      }
+      if (emp.contractYears > 0) return;
+      if (emp.noRenew || emp.refusedRenew) {
         out.exits.push({ role: role, emp: emp });
         delete empleados[role];
         return;

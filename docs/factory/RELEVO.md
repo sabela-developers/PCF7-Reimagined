@@ -1,8 +1,77 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 26, F2-2 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 27, F2-3 POR APROBAR).
 
 ## Estado
+
+**F2-3 POR APROBAR** — carrera de empleados: mejora por hacer, demandas
+de subida, pesca por otros clubes y carrera visible en la ficha (spec
+`specs/f2-carrera-empleados.md` reglas 1-5; sin dependencias). Verde en
+el intento 1/3: `smoke-carrera-empleados.mjs` nuevo 0 fallos / 0 errores
+JS (10 secciones), `npm test` 170/170, `npm run build` OK. Capturas para
+tu OK en `docs/factory/capturas/f2-3-carrera-{1920,1440}.png` (la bandeja
+con la pesca del Real Valladolid por el director —Igualar/Rechazar/
+Dejarle marchar— y la demanda del médico —Subir/Mantener/Prometer—).
+
+- **Modelo** (`league.js`, ~l.4795-5160): `careerWeek()` en playLiga tras
+  dilemmaWeek — primero vencimientos (`emp.exitPending` con `until` por
+  banda del director notice low/mid/top 1/2/3 → `carLeave` con rescisión
+  compFee·años y noticia; `emp.promise` vencida → verdad habla o lealtad
+  −5), luego dilemas muertos por fuera (profesional ya firmado por la
+  ficha o despedido), y al final los spawns: `mkDilSubida` cada semana
+  si hay candidato (último año + nivel≥subidaLevel 6 + sueldo
+  <salaryOf·subidaGap 1.05 — una demanda por ciclo, `demandAsked`) y
+  `mkDilPesca` con frecuencia poachPct 22% (nivel≥7, contractYears≤2,
+  `poachCool` 8 jornadas por intento). Verdad sembrada siempre:
+  `carLeaveTruth` (leaveBase + prima·premW − lealtad·loyW −
+  profesionalidad·profW) y la lectura del director `carDirectorRead`
+  (acc por banda, null en vacante) da el `advice` de la tarjeta.
+- **Decisiones** (`dilemmaDecide`): subida → `subir` (salary=demand,
+  renewalYears+1, history 'subida'), `mantener` (verdad: acepta →
+  renovación estándar / marcha → `refusedRenew` que seasonPass respeta
+  como salida libre), `promesa` (`emp.promise{until,pct,demand,truth}` —
+  careerWeek la cobra); pesca → `dejar` (`carLeave` inmediato),
+  `contraofertar` (salary=offer; verdad se-queda o bonus retainBonus por
+  banda → 'retenido'; si no, `carAnnounceExit` abre la ventana),
+  `rechazar` (verdad decide; se-queda sube lealtad +3 e historia
+  'oferta-rechazada'). Expiry: subida→mantener, pesca→rechazar.
+- **Contramedidas** (regla 4): `staffToggleUntouchable` (reversible,
+  corta el pool de pesca), `staffRetain(roleId)` en la ventana
+  (una vez — `retainTried`; iguala `exitPending.offer`, pStay = bonus
+  banda director + lealtad·loyW), renovar antes honra `raiseAsk.demand`
+  en `staffRenewalInfo`/`renewStaff` (y cierra la promesa con history
+  'promesa-cumplida'; si la firma iguala la oferta retira `exitPending`).
+- **XP por hacer** (regla 1): `careerXP` sobre `univ.experiencia`
+  (cap 95, recalcula `level`). Hooks: `seasonPass` +expSeason 2 (en
+  staff.js), `champRecord` +expTitle 3 a toda la estructura, `promote`
+  +expYouth 2 a cantera/coord_inferiores/entrenador_juvenil, `sign`
+  (negResolve) +expReport 2 al autor del informe si sigue en el club
+  (`careerReportXP`, report.by).
+- **UI** (`app.js`): tarjetas TXT/OPTS/OPT_LABEL/OPT_COST/OUT_TXT para
+  `subida`/`pesca` (financiero mid+ añade `reemplazar ≈` con
+  `staffRetainCost`; advice null → «sin lectura del director»); toasts
+  nuevos en `dil-pick`; `empAlertsOf` suma «marcha anunciada»/«pide una
+  mejora»; ficha: línea Trayectoria (`careerPrevOf`, hash del id — sin
+  estado), pestaña Contrato con promesa/marcha/intocable/estimación,
+  botón «Intocable» (toggle `emp-untouchable`) y «Igualar oferta»
+  (`emp-retain`, solo con exitPending); `empHistLine` suma tipos
+  logro/subida/promesa(+cumplida/incumplida)/oferta/rechazada/retenida/
+  retencion-fallida/marcha; FEED_DEST 'empleado'. ~60 claves i18n ×7.
+- **Config** (`staffdef.js`): bloque `CAREER` completo (exp*, subida*,
+  promise*, poach*, leave*, retainBonus, notice, compFee).
+- **Harness**: `tools/visual/smoke-carrera-empleados.mjs` — modelo,
+  negociar (subir/mantener×verdad/firma por ficha), promesa vencida,
+  pesca×4 (dejar/rechazar/contraofertar×verdad), Monte Carlo lealtad
+  (fiel 0.043 vs mercenario 0.39), staffRetain + untouchable, XP de
+  seasonPass, persistencia byte-equal, UI (tarjeta 3 opciones + ficha
+  con trayectoria/intocable/retener), i18n ×7.
+- **Captura**: prep `carrera` nuevo en captura-factory.mjs.
+- **OJO harness**: la verdad `d.truth` se lee y se fuerza por cirugía
+  para cubrir las dos ramas (misma disciplina que dilRisk en F2-2);
+  `carWeek` = `S.results.length` (jornadas de liga jugadas);
+  `empRoleName` devuelve '@'+nombre — clave i18n, no texto.
+
+## Estado anterior
 
 **F2-2 POR APROBAR** — bandeja de decisiones sobre el feed del desk
 (spec `specs/f2-bandeja.md` reglas 1-4; dep. F-03 POR APROBAR). Verde
@@ -102,9 +171,9 @@ el mapa desplegado, Italia filtrando la agenda y la columna con
 
 ## Siguiente
 
-**F2-3** — carrera de empleados: mejora, subidas, pesca (spec
-`specs/f2-carrera-empleados.md`; sin dependencias). Después: F2-4,
-F2-5… en orden de tabla.
+**F2-4** — vestuario: promesas, capitanes, conflictos (spec
+`specs/f2-vestuario.md`; sin dependencias). Después: F2-5, F2-6… en
+orden de tabla.
 
 ## Estado anterior
 
