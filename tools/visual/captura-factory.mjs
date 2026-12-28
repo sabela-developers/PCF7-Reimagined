@@ -86,7 +86,11 @@
          psicólogo top y un enfrentamiento vivo entre dos titulares
          sembrado con la jornada jugada — la bandeja abierta enseña la
          tarjeta del conflicto con sus cuatro salidas y el coste de
-         cada una (la captura de F2-4). */
+         cada una (la captura de F2-4).
+         'prensa' = gabinete de comunicación top contratado y campaña
+         mediática viva (crisis declarada con su titular en el diario):
+         la bandeja abierta enseña la convocatoria de la previa con las
+         cuatro salidas y la lectura del gabinete (la captura de F2-5). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -644,6 +648,38 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       s.stats = s.stats || {};
       s.squad.forEach(p => { s.stats[p.id] = { pj: 4 }; });
       for (let i = 0; i < 120 && !L.dilemmaPending(); i++) L.dilemmaSpawn('conflicto', 'enfrentamiento');
+    });
+    await page.click('[data-open="bandeja"]');
+    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    await page.click('[data-open="bandeja"]');
+    await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });
+    await page.waitForTimeout(400);
+  }
+
+  if (prep === 'prensa') {
+    /* F2-5 (prensa y afición): el gabinete contratado, el ruido ya en
+       campaña (crisis declarada con su titular en el diario) y la
+       comparecencia del míster exigida antes del próximo partido — la
+       bandeja abierta enseña la tarjeta con sus cuatro salidas y el
+       consejo del gabinete marcado. */
+    await page.evaluate(() => {
+      const L = PCF.league, s = L.state;
+      s.dilemmas = []; s.dilSeq = 0;
+      s.staff2 = s.staff2 || {};
+      const emp = s.staff2.comunicacion = s.staff2.comunicacion || STAFF.genEmployee('comunicacion', 0.9);
+      emp.level = 9;
+      if (!emp.knowledge || !emp.knowledge.length)
+        emp.knowledge = [STAFFTREE.legacyMap['comunicacion.crisis']];
+      /* la campaña ya corre: calor alto y el diario lo anota */
+      s.press = { heat: 68, fans: 0.91, crisis: true, conf: null, lastEv: -1 };
+      s.table[L.U].last = ['D', 'D', 'E'];
+      const rival = Object.keys(L.TEAM).find(k => k !== L.U && L.TEAM[k].name && !L.boardIsDerby(L.U, k));
+      s.news = s.news || [];
+      s.news.unshift({ played: (s.results || []).length, key: 'La prensa declara la crisis en el {u}: el banquillo trabaja bajo fuego.', params: { u: L.TEAM[L.U].name }, cat: 'Prensa' });
+      s.news.unshift({ played: (s.results || []).length, key: 'Crisis en el {u}: {n} jornadas sin ganar y la presión crece alrededor del banquillo.', params: { u: L.TEAM[L.U].name, n: 3 }, cat: 'Prensa' });
+      L.dilemmaSpawn('prensa', true);
     });
     await page.click('[data-open="bandeja"]');
     await page.waitForSelector('#modal-body .item--dil', { timeout: 10000 });

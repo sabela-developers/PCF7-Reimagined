@@ -1,5 +1,55 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F2-5 prensa y afición (sesión 29)
+
+**Hecho**: la spec `f2-prensa.md` completa (reglas 1-4) — el diario del
+club ya respira: `S.press={heat,fans,crisis,conf,lastEv}` con migración
+cero y `pressMatch(info)` enganchado en liveCommit solo en liga, con la
+taquilla ya cobrada a nombre del ánimo anterior. La redacción elige UN
+titular por jornada por orden de valor de noticia (crisis > goleada >
+derbi > pinchazo > racha > polémica > estrella > estándar), lo publica
+como noticia de categoría Prensa y el asistente lo trae a su panel con
+el texto del diario. El termómetro `heat` suma el delta del titular y
+olvida 4 por semana; a los 60 con dos derrotas en las últimas tres se
+declara la crisis — campaña que cobra peaje semanal a la junta y a la
+moral del vestuario hasta que el ruido baja de 38. La grada (`fans`)
+persigue los puntos por jornada del tramo corregidos por la posición
+contra el objetivo del palco y multiplica la demanda de `gateEstimate`:
+la misma entrada a 8000 pts vende 23562 con la grada entregada y 12252
+en deserción (×1.92 medido). La rueda de prensa llega como dilema
+externo a la rotación en las previas grandes (derbi, gigante, directo,
+crisis): el míster firma el tono — confiado y provocador cargan moral
+ya, el provocador además sube el volumen — y el resultado del partido
+lo juzga en su día con la tabla confFx (la bravata cobrada entra en la
+historia: calor −11, junta +1.5, grada +0.04; la fallida la cobra la
+sala de máquinas). El silencio también es respuesta: la convocatoria
+que llega abierta a su día queda como 'ausente'. El rol nuevo es el
+director de comunicación (`comunicacion.open=1`, primera plaza del
+departamento G): su gabinete enfría la subida del termómetro
+(`com_crisis`), filtra el peaje del palco y de las bravatas fallidas
+(`com_institucional`), retiene a la grada en las malas (`com_publicas`)
+y lee el tono de la comparecencia si se le delega — su juicio vale lo
+que vale su banda.
+**Bugs cazados**: de diseño — la crisis declarada jamás se cerraba
+porque su titular siempre sumaba calor (ahora la cobertura sigue el
+resultado: victoria −8, empate +4, derrota +8); el barrido de
+dilemmaWeek con `matchEv <= S.ev` mataba la convocatoria el mismo día
+del partido antes de resolverla. De revisión — `PRECFG` ya existía en
+pretemporada (renombrada `PRENSACFG`); el open del asistente quedó
+pisado al añadir el de comunicación (restaurado); `CAPGROUP_OF_FX`
+exigido por el validador del árbol (tres familias propias, una por
+superficie); `gateEstimate` no estaba exportada para el harness.
+**Verificado**: `smoke-prensa.mjs` nuevo — 0 fallos / 0 errores JS en 7
+secciones: titulares por clase con dedupe por evento, crisis declarada
+y levantada con peaje real a junta y moral, damping com_crisis medido
+(1.88 vs 4.0 de delta), taquilla ×fans con proporción exacta y tramo
+que levanta la grada (1.056 vs 0.909), rueda de prensa completa
+(provocador→conf-ok, delegar sin y con gabinete, ausente→conf-mal),
+tarjeta con 3/4 salidas y ánimo en Decisiones, persistencia byte-equal,
+i18n ×7. `npm test` 171/171 (nuevo bloque de anclas del gabinete), build
+OK. Capturas `docs/factory/capturas/f2-5-prensa-{1920,1440}.png`.
+**Siguiente**: F2-6 historia del club (spec `specs/f2-historia.md`).
+
 ## 2026-12-28 — F2-4 vestuario (sesión 28)
 
 **Hecho**: la spec `f2-vestuario.md` completa (reglas 1-4) — el

@@ -4704,6 +4704,37 @@ PCF.league = (() => {
         { p: names[0], q: names[1] || '' }, 'info', { open: 'bandeja', arg: d.id });
       return 'ignorado';
     }
+    /* Prensa (F2-5): el tono de la comparecencia se firma aquí y se
+       juzga con el resultado en pressConfResolve — confiado y
+       provocador cargan al vestuario ya (el provocador además sube el
+       volumen mediático), el prudente no firma nada y la delegación lee
+       el juicio del gabinete por su banda. */
+    if (d.kind === 'prensa') {
+      const pcfg = PRENSACFG(), pr = press();
+      let tone = opt;
+      if (opt === 'delegar') {
+        const band = feedLevel('comunicacion');
+        if (band === 'vac') { d.status = 'open'; d.choice = null; return 'sin-delegado'; }
+        const fx = d.matchEv != null ? fixtureAt(d.matchEv) : null;
+        const rid = fx ? (fx.h === U ? fx.a : fx.h) : null;
+        tone = rid ? pressConfBestTone(rid, band) : 'prudente';
+      }
+      if (!['confiado', 'prudente', 'provocador'].includes(tone)) { d.status = 'open'; d.choice = null; return 'desconocido'; }
+      d.tone = tone;
+      const moralHit = tone === 'confiado' ? (pcfg.confMoralConfiado ?? 2) : tone === 'provocador' ? (pcfg.confMoralProvocador ?? 3) : 0;
+      if (moralHit) S.squad.forEach(p => { if (!p.intlAway) p.moral = clamp((p.moral == null ? 85 : p.moral) + moralHit, 30, 99); });
+      if (tone === 'provocador') pr.heat = clamp(pr.heat + (pcfg.confHeatProvocador ?? 5), 0, 100);
+      pr.conf = { ev: d.matchEv, tone, dil: d.id };
+      d.outcome = 'convocada';
+      const TOAST = {
+        confiado: 'Comparecencia confiada: el vestuario sale reforzado y la prensa espera el partido.',
+        prudente: 'Comparecencia prudente: perfil bajo, sin titulares que pagar.',
+        provocador: 'El míster carga contra el {rv}: el vestuario se enciende y la prensa frota las manos.',
+      };
+      const tk = TOAST[tone];
+      if (d.role !== 'club') feed(d.role, tk, { rv: (d.params && d.params.rv) || '' }, 'info', { open: 'bandeja', arg: d.id });
+      return 'convocada-' + tone;
+    }
     return 'desconocido';
   }
   /* Decidir tarde también es decidir: el dilema vencido aplica su
@@ -4769,6 +4800,16 @@ PCF.league = (() => {
       }
       return;
     }
+    /* F2-5 — sin respuesta la convocatoria pasa sin comparecencia: la
+       prensa anota el silencio de la previa (pressConfResolve la juzga
+       con el resultado del día; si el plazo la alcanza antes, queda el
+       expediente cerrado igual). */
+    if (d.kind === 'prensa') {
+      d.outcome = 'ausente';
+      if (d.role !== 'club') feed(d.role, 'La convocatoria de prensa antes del {rv} pasó sin respuesta del banquillo.',
+        { rv: (d.params && d.params.rv) || '' }, 'info', { open: 'bandeja', arg: d.id });
+      return;
+    }
     /* F2-4 — sin respuesta el conflicto se toma por ignorado: al fester. */
     if (d.kind === 'conflicto') {
       d.choice = 'ignorar';
@@ -4805,6 +4846,13 @@ PCF.league = (() => {
       if (d.kind === 'conflicto') {
         if (!(d.pids || []).some(id => player(id))) { d.status = 'expired'; d.outcome = 'muerta'; d.closedAt = week; return; }
       }
+      /* F2-5: la comparecencia que perdió su día (save a medio paso,
+         jornada que no llegó) muere con el silencio anotado — el caso
+       normal lo cierra pressConfResolve en su partido. Estricto: el
+       día del partido aún está viva, la juzga la resolución. */
+      if (d.kind === 'prensa' && (d.matchEv == null || d.matchEv < S.ev)) {
+        d.status = 'expired'; d.outcome = 'ausente'; d.closedAt = week; return;
+      }
       if (d.expires <= week) dilemmaExpire(d);
     });
     /* El historial queda acotado: abiertos + las últimas resueltas. */
@@ -4816,6 +4864,10 @@ PCF.league = (() => {
       }
     }
     let open = D.filter(d => d.status === 'open').length;
+    /* F2-5: la rueda de prensa es asunto EXTERNO — la convocatoria no
+       compite con la rotación de dilemas internos (la prensa invita
+       cuando el partido lo pide), solo con el cupo de la mesa. */
+    if (open < (cfg.maxOpen || 3) && mkDilPrensa()) open++;
     if (open >= (cfg.maxOpen || 3) || Math.random() * 100 >= (cfg.spawnPct || 40)) return;
     const makers = [mkDilMedico, mkDilPerla, mkDilNominas];
     let made = 0;
@@ -4828,7 +4880,7 @@ PCF.league = (() => {
      mismas reglas de elegibilidad y lectura, sin la compuerta de
      frecuencia — devuelve el dilema creado o null si el caso no procede. */
   function dilemmaSpawn(kind, arg) {
-    const mk = { medico: mkDilMedico, perla: mkDilPerla, nominas: mkDilNominas, subida: mkDilSubida, pesca: mkDilPesca, conflicto: mkDilConflicto }[kind];
+    const mk = { medico: mkDilMedico, perla: mkDilPerla, nominas: mkDilNominas, subida: mkDilSubida, pesca: mkDilPesca, conflicto: mkDilConflicto, prensa: mkDilPrensa }[kind];
     return mk ? mk(arg) : null;
   }
   /* La bandeja ordenada por el asistente (tabla rol-nivel-efecto de la
@@ -5542,6 +5594,334 @@ PCF.league = (() => {
     estallan.forEach(f => confEstalla(f.sub, f.pids, null));
     /* 3) El caso nuevo: con cupo, enfriamiento y frecuencia semanal. */
     if (Math.random() * 100 < (cfg.confPct ?? 18)) mkDilConflicto();
+  }
+
+  /* ---------- prensa y afición (factory F2-5, spec f2-prensa) ----------
+     `S.press = { heat, fans, crisis, conf, lastEv }` — estado de verdad:
+     el ruido mediático acumulado, el ánimo de la grada, la crisis
+     declarada y la rueda de prensa viva no son derivables. Vacío en
+     saves legados = temporada sin prensa medida, migración cero.
+       · heat (0-100): la presión que suman los titulares — sube con
+         pinchazos, goleadas en contra, derbis perdidos y polémicas;
+         baja con las buenas noches y el olvido (decaimiento semanal).
+         La gestión de crisis del gabinete (com_crisis) enfría la subida.
+       · crisis: se declara con la presión alta Y el equipo sin ganar —
+         el ruido se vuelve campaña y amplifica la caída (regla 2): la
+         junta paga un extra semanal (filtrado por la comunicación
+         institucional) y el vestuario otro (por el psicólogo de la
+         presión, escudo del vestuario de la tabla de la spec). Solo las
+         buenas noticias la cierran — sale cuando el ruido baja.
+       · fans: el ánimo de la grada como multiplicador de la demanda de
+         gateEstimate (regla 3). Persigue los puntos por jornada del
+         tramo corregidos por la posición contra el objetivo del palco
+         — la expectativa real del club, no el sentimiento plano —; la
+         relación pública del club (com_publicas) amortigua la deserción.
+         La taquilla del partido lee el ánimo ANTERIOR al pitido: nadie
+         desierta por un resultado que aún no existe — la actualización
+         corre en pressMatch, con el partido ya cobrado.
+       · conf: la rueda de prensa viva { ev, tone, dil } (regla 4). */
+  const PRENSACFG = () => (window.STAFFDEF && STAFFDEF.PRENSA) || {
+    heatDecay: 4, crisisAt: 60, crisisOut: 38,
+    heatWin: -6, heatDraw: 0, heatLoss: 7, goleadaMin: 4,
+    heatGolWin: -12, heatGolLoss: 14,
+    heatDerbyWin: -9, heatDerbyDraw: 2, heatDerbyLoss: 11,
+    pinchazoStr: 8, heatPinchazo: 10,
+    rachaMin: 4, heatRacha: -8, heatSkid: 8, heatCrisisWin: -8, heatCrisisDraw: 4,
+    heatPolemica: 5, heatEstrella: -4,
+    crisisBoard: 2.5, crisisMoral: 2,
+    comCrisisDamp: 0.5, comInstDamp: 0.5, comPublicasDamp: 0.45, psicoDamp: 0.5,
+    fanWindow: 5, fanBase: 0.85, fanRefPpg: 1.35, fanPpgW: 0.14,
+    fanPosOk: 0.08, fanPosBad: 0.10, fanLearn: 0.35, fanLo: 0.6, fanHi: 1.28,
+    confPct: 70, confCool: 6, confFavDiff: 6,
+    confMoralConfiado: 2, confMoralProvocador: 3, confHeatProvocador: 5,
+    confFx: {
+      confiado: { V: { heat: -6, board: 1 }, E: { heat: 3, board: -0.5 }, D: { heat: 9, board: -1.5 } },
+      prudente: { V: { heat: -3 }, E: {}, D: { heat: -4 } },
+      provocador: { V: { heat: -11, board: 1.5, fans: 0.04 }, E: { heat: 4 }, D: { heat: 13, board: -2.5 } },
+      ausente: { V: {}, E: { heat: 2 }, D: { heat: 6 } },
+    },
+  };
+  function press() {
+    if (!S.press || typeof S.press !== 'object') S.press = {};
+    const p = S.press;
+    if (typeof p.heat !== 'number' || !isFinite(p.heat)) p.heat = 0;
+    if (typeof p.fans !== 'number' || !isFinite(p.fans)) p.fans = 1;
+    if (typeof p.crisis !== 'boolean') p.crisis = false;
+    if (typeof p.conf === 'undefined') p.conf = null;
+    if (typeof p.lastEv !== 'number') p.lastEv = -1;
+    return p;
+  }
+  /* El multiplicador que lee la taquilla (regla 3) — el ánimo de la
+     grada tal como quedó la semana anterior. */
+  const pressFans = () => press().fans;
+  /* Jornadas consecutivas sin ganar — la racha mala que alimenta la
+     crisis se lee de la forma real de la tabla. */
+  function pressSkid() {
+    const last = (S.table[U] && S.table[U].last) || [];
+    let n = 0;
+    for (let i = last.length - 1; i >= 0; i--) { if (last[i] === 'V') break; n++; }
+    return n;
+  }
+  /* El titular del día (regla 1): la redacción elige UNA historia por
+     jornada, por orden de valor de noticia — la crisis manda sobre todo,
+     luego la exhibición, el derbi, el pinchazo, la racha, la polémica,
+     la estrella y por fin el resultado desnudo. */
+  function pressHeadline(info) {
+    const cfg = PRENSACFG();
+    const pr = press();
+    const u = TEAM[U].name, rv = info.rival.name;
+    const p = { u, rv, ug: info.ug, rg: info.rg };
+    const skid = pressSkid();
+    const diff = info.ug - info.rg;
+    if (pr.crisis || skid >= 3) {
+      return { kind: 'crisis', key: skid >= 5
+        ? 'La crisis del {u} no tiene fondo: {n} jornadas sin ganar y el banquillo sigue bajo fuego.'
+        : 'Crisis en el {u}: {n} jornadas sin ganar y la presión crece alrededor del banquillo.', params: { ...p, n: skid } };
+    }
+    if (diff >= (cfg.goleadaMin ?? 4))
+      return { kind: 'goleada', key: 'Festival del {u}: paseo {ug}-{rg} sobre el {rv} en una noche de vino y rosas.', params: p };
+    if (diff <= -(cfg.goleadaMin ?? 4))
+      return { kind: 'goleada', key: 'Humillación para el {u}: el {rv} pasa por encima ({ug}-{rg}) y la grada se marcha silbando.', params: p };
+    const rid = info.rival.id;
+    if (rid && boardIsDerby(U, rid)) {
+      return info.outcome === 'V'
+        ? { kind: 'derbi', key: 'El {u} se queda el derbi ({ug}-{rg}): el {rv} se va con la rabia contenida.', params: p }
+        : info.outcome === 'E'
+          ? { kind: 'derbi', key: 'Tablas en el derbi: el {u} y el {rv} firman la paz ({ug}-{rg}) sin que nadie celebre.', params: p }
+          : { kind: 'derbi', key: 'El derbi se tiñe de {rv}: el {u} cae {ug}-{rg} y la ciudad no perdona.', params: p };
+    }
+    const rivalStr = (info.rival && info.rival.strength) || 75;
+    if (info.outcome !== 'V' && userStrength() - rivalStr >= (cfg.pinchazoStr ?? 8))
+      return { kind: 'pinchazo', key: 'Pinchazo del {u}: se le escapan los puntos ante el {rv} ({ug}-{rg}) en un partido que era para ganar.', params: p };
+    const last = (S.table[U] && S.table[U].last) || [];
+    let racha = 0;
+    for (let i = last.length - 1; i >= 0 && last[i] === 'V'; i--) racha++;
+    if (racha >= (cfg.rachaMin ?? 4))
+      return { kind: 'racha', key: 'El {u} no conoce el freno: {n} victorias seguidas y la afición sueña en grande.', params: { ...p, n: racha } };
+    const rojo = (info.events || []).find(e => e.type === 'red' && e.pid);
+    if (rojo) {
+      const pl = player(rojo.pid);
+      return { kind: 'polemica', key: 'Polémica tras el {ug}-{rg}: la expulsión de {p} prende el debate de la semana en torno al {u}.', params: { ...p, p: pl ? pl.short : '' } };
+    }
+    const msr = S.matchStats && S.matchStats[S.ev];
+    const star = msr && msr.rows ? Object.entries(msr.rows).find(([, r]) => (r.g || 0) >= 2) : null;
+    if (star) {
+      const pl = player(star[0]);
+      if (pl) return { kind: 'estrella', key: 'Otra noche de {p}: el crack del {u} responde con un doblete y acapara la portada.', params: { ...p, p: pl.short } };
+    }
+    return info.outcome === 'V'
+      ? { kind: 'estandar', key: 'El {u} gana al {rv} ({ug}-{rg}) y suma una jornada más sin ruido.', params: p }
+      : info.outcome === 'E'
+        ? { kind: 'estandar', key: 'El {u} empata ante el {rv} ({ug}-{rg}): punto que sabe a poco.', params: p }
+        : { kind: 'estandar', key: 'El {u} cae ante el {rv} ({ug}-{rg}) y la jornada deja deberes.', params: p };
+  }
+  /* El delta de presión que trae el titular (regla 2). */
+  function pressHeatDelta(kind, info) {
+    const cfg = PRENSACFG(), o = info.outcome;
+    switch (kind) {
+      /* La cobertura de crisis sigue el resultado — si no, la campaña
+         jamás bajaría el termómetro y no podría cerrarse nunca: la
+         victoria en crisis enfría, el empate mantiene el fuego lento y
+         la derrota lo echa a galopar. */
+      case 'crisis': return o === 'V' ? (cfg.heatCrisisWin ?? -8) : o === 'E' ? (cfg.heatCrisisDraw ?? 4) : (cfg.heatSkid ?? 8);
+      case 'goleada': return o === 'V' ? (cfg.heatGolWin ?? -12) : (cfg.heatGolLoss ?? 14);
+      case 'derbi': return o === 'V' ? (cfg.heatDerbyWin ?? -9) : o === 'E' ? (cfg.heatDerbyDraw ?? 2) : (cfg.heatDerbyLoss ?? 11);
+      case 'pinchazo': return cfg.heatPinchazo ?? 10;
+      case 'racha': return cfg.heatRacha ?? -8;
+      case 'polemica': return cfg.heatPolemica ?? 5;
+      case 'estrella': return cfg.heatEstrella ?? -4;
+      default: return o === 'V' ? (cfg.heatWin ?? -6) : o === 'E' ? (cfg.heatDraw ?? 0) : (cfg.heatLoss ?? 7);
+    }
+  }
+  /* La grada se mueve con el tramo real (regla 3): puntos por jornada de
+     las últimas fanWindow más la posición contra el objetivo de la
+     junta — la expectativa honesta del club. Las relaciones públicas
+     (com_publicas) amortiguan la caída: el club que cuida a su gente la
+     retiene mejor en las malas. */
+  function pressFansWeek() {
+    const pr = press(), cfg = PRENSACFG();
+    const rounds = (S.results || []).slice(-(cfg.fanWindow || 5));
+    let pts = 0, n = 0;
+    rounds.forEach(round => {
+      const m = (round || []).find(x => x && (x.h === U || x.a === U) && !x.open && x.hg != null);
+      if (!m) return;
+      const ug = m.h === U ? m.hg : m.ag, rg = m.h === U ? m.ag : m.hg;
+      pts += ug > rg ? 3 : ug === rg ? 1 : 0; n++;
+    });
+    const ppg = n ? pts / n : (cfg.fanRefPpg ?? 1.35);
+    const obj = board().objective || {};
+    const pos = (S.results || []).length ? positionOf(U) : 8;
+    const downLine = (D.teams || []).length - 2;
+    let t = (cfg.fanBase ?? 0.85) + (ppg - (cfg.fanRefPpg ?? 1.35)) * (cfg.fanPpgW ?? 0.14);
+    t += pos <= (obj.target || 10) ? (cfg.fanPosOk ?? 0.08) : pos >= downLine ? -(cfg.fanPosBad ?? 0.10) : 0;
+    t = clamp(t, cfg.fanLo ?? 0.6, cfg.fanHi ?? 1.28);
+    let learn = cfg.fanLearn ?? 0.35;
+    if (t < pr.fans) learn *= 1 - Math.min(staffFx('com_publicas'), 1) * (cfg.comPublicasDamp ?? 0.45);
+    pr.fans = Math.round(clamp(pr.fans + (t - pr.fans) * learn, cfg.fanLo ?? 0.6, cfg.fanHi ?? 1.3) * 1000) / 1000;
+  }
+  /* El ánimo de la grada en palabras — para la vista de Decisiones. */
+  function pressFansMood() {
+    const pr = press();
+    const f = pr.fans;
+    return {
+      fans: f, crisis: pr.crisis, heat: pr.heat,
+      key: pr.crisis ? 'en pie de guerra' : f >= 1.10 ? 'entregada' : f >= 0.98 ? 'ilusionada' : f >= 0.85 ? 'templada' : f >= 0.72 ? 'descontenta' : 'en deserción',
+    };
+  }
+  /* La rueda de prensa (regla 4): la prensa convoca antes de los
+     partidos grandes — derbi, visita de un grande, duelo directo por la
+     permanencia o el banquillo ya en crisis. La invitación llega siempre
+     (es asunto externo, no lectura de un empleado): el rol que la trae a
+     la bandeja es el gabinete si existe, el asistente si no y «la
+     prensa» si nadie la gestiona. */
+  function pressConfTarget() {
+    for (let i = S.ev + 1; i < EVENTS.length; i++)
+      if (EVENTS[i].comp === 'liga') return i;
+    return -1;
+  }
+  function pressConfBig(rid) {
+    const pr = press();
+    if (pr.crisis) return 'crisis';
+    if (boardIsDerby(U, rid)) return 'derbi';
+    if (!(S.results || []).length) return null;
+    const posR = positionOf(rid), posU = positionOf(U);
+    if (posR <= 4) return 'gigante';
+    const downLine = (D.teams || []).length - 2;
+    if (posU >= downLine - 2 && Math.abs(posU - posR) <= 2) return 'directo';
+    return null;
+  }
+  /* El tono que el gabinete elegiría si se le delega: el profesional top
+     lee el contexto (favorito claro → confianza; cualquier otro caso →
+     prudencia — un gabinete serio no firma bravatas); el medio lo lee
+     con ruido y el novato improvisa. */
+  function pressConfBestTone(rid, band) {
+    const cfg = PRENSACFG();
+    const strDiff = userStrength() - ((TEAM[rid] && TEAM[rid].strength) || 75);
+    const best = strDiff >= (cfg.confFavDiff ?? 6) ? 'confiado' : 'prudente';
+    if (band === 'top') return best;
+    if (band === 'mid') return Math.random() < 0.6 ? best : pick(['confiado', 'prudente', 'provocador']);
+    return pick(['confiado', 'prudente', 'provocador']);
+  }
+  function mkDilPrensa(force) {
+    const cfg = PRENSACFG();
+    if (!force && Math.random() * 100 >= (cfg.confPct ?? 70)) return null;
+    if (dilKindCool('prensa', cfg.confCool ?? 6)) return null;
+    /* Una sola comparecencia viva: abierta o firmada pendiente de su día. */
+    if (dilemmas().some(d => d.kind === 'prensa' && (d.status === 'open' || (d.status === 'decided' && !d.confDone)))) return null;
+    const ti = pressConfTarget();
+    if (ti < 0) return null;
+    if (dilemmas().some(d => d.kind === 'prensa' && d.matchEv === ti)) return null;
+    const fx = fixtureAt(ti);
+    if (!fx) return null;
+    const rid = fx.h === U ? fx.a : fx.h;
+    const big = pressConfBig(rid);
+    if (!big && !force) return null;
+    const band = feedLevel('comunicacion');
+    const role = band !== 'vac' ? 'comunicacion' : feedLevel('asistente') !== 'vac' ? 'asistente' : 'club';
+    const d = dilPush({
+      kind: 'prensa', sub: big || 'cita', role, matchEv: ti,
+      advice: band !== 'vac' ? pressConfBestTone(rid, band) : null,
+      truth: null, right: null,
+      impact: Math.round((TEAM[rid] && TEAM[rid].strength) || 70),
+      params: { rv: (TEAM[rid] && TEAM[rid].name) || '', j: (EVENTS[ti].round || 0) + 1 }
+    });
+    if (role !== 'club') {
+      feed(role, 'La prensa convoca al míster antes del partido ante el {rv} (J{j}): el tono de la comparecencia importa. Decide en la bandeja.',
+        { rv: TEAM[rid].name, j: (EVENTS[ti].round || 0) + 1 }, 'info', { open: 'bandeja', arg: d.id }, 'dil:' + d.id);
+    }
+    return d;
+  }
+  /* La resolución de la comparecencia en su día: corre al abrir
+     pressMatch del evento objetivo — antes del titular, porque la rueda
+     de prensa es noticia de la previa que el resultado juzga. El tono
+     firmado o el silencio (dilema que llegó abierto a su día →
+     'ausente') aplican su efecto por resultado. */
+  function pressConfResolve(info) {
+    const pr = press(), cfg = PRENSACFG();
+    let tone = null, dil = null;
+    if (pr.conf && pr.conf.ev === S.ev) { tone = pr.conf.tone; dil = dilemmaFor(pr.conf.dil); }
+    else {
+      dil = dilemmas().find(x => x.kind === 'prensa' && x.status === 'open' && x.matchEv === S.ev);
+      if (dil) {
+        tone = 'ausente';
+        dil.status = 'expired'; dil.choice = null;
+        dil.closedAt = (S.results || []).length;
+      }
+    }
+    if (!tone) return;
+    const o = info.outcome;
+    const fx = ((cfg.confFx || {})[tone] || {})[o] || {};
+    const u = TEAM[U].name, rv = info.rival.name;
+    /* La confianza institucional amortigua el castigo del palco a la
+       bravata fallida — el tono triunfante no lo modera nadie. */
+    if (fx.board) boardApply(fx.board < 0 ? fx.board * (1 - Math.min(staffFx('com_institucional'), 1) * (cfg.comInstDamp ?? 0.5)) : fx.board);
+    if (fx.heat) pr.heat = clamp(pr.heat + fx.heat, 0, 100);
+    if (fx.fans) pr.fans = clamp(pr.fans + fx.fans, cfg.fanLo ?? 0.6, cfg.fanHi ?? 1.3);
+    const NEWS = {
+      'confiado:V': 'La confianza pregonada por el míster queda refrendada: el {u} ganó al {rv} como anunció en la previa.',
+      'confiado:D': 'La confianza pregonada sale cara: el {u} cayó ante el {rv} tras anunciarla en sala de prensa.',
+      'provocador:V': 'La bravata del míster entra en la historia: provocó al {rv} y el {u} respondió ganando.',
+      'provocador:D': 'La provocación sale cara: el {u} cayó ante el {rv} y la prensa cobra la bravata palabra a palabra.',
+      'ausente:D': 'El míster no dio la cara en la previa y la derrota multiplica el reproche de la sala de máquinas.',
+    };
+    const nkey = NEWS[tone + ':' + o];
+    if (nkey) addNews(nkey, { u, rv }, 'Prensa');
+    if (dil) {
+      dil.confDone = true;
+      dil.outcome = o === 'V' ? 'conf-ok' : o === 'E' ? 'conf-media' : 'conf-mal';
+    }
+    pr.conf = null;
+  }
+  /* El pulso de la jornada (reglas 1-3): corre tras la crónica del
+     partido en liveCommit, solo en liga — la redacción del diario tiene
+     su cadencia. Dedupe por evento: el partido abierto compromete una
+     sola vez. */
+  function pressMatch(info) {
+    const pr = press(), cfg = PRENSACFG();
+    if (pr.lastEv === S.ev) return;
+    pr.lastEv = S.ev;
+    /* 0. La rueda de prensa del partido (regla 4): el tono firmado o el
+       silencio se juzgan con el resultado. */
+    pressConfResolve(info);
+    /* 1. El titular del día: la redacción elige la historia y el
+       asistente la trae a su panel (tabla de la spec) — con el texto
+       del diario, nunca con datos suyos. */
+    const head = pressHeadline(info);
+    addNews(head.key, head.params, 'Prensa');
+    feed('asistente', head.key, head.params, head.kind === 'crisis' || info.outcome === 'D' ? 'warn' : 'info',
+      { open: 'noticias' }, 'press:' + S.ev);
+    /* 2. La presión acumulada: el titular mueve el termómetro y la
+       gestión de crisis del gabinete enfría la subida — la relación con
+       la redacción suaviza el titular, no lo borra. */
+    let d = pressHeatDelta(head.kind, info);
+    if (d > 0) d *= 1 - Math.min(staffFx('com_crisis'), 1) * (cfg.comCrisisDamp ?? 0.5);
+    pr.heat = clamp(pr.heat + d - (cfg.heatDecay ?? 4), 0, 100);
+    /* 3. La crisis (regla 2): presión alta con el equipo sin ganar — la
+       campaña se declara y cobra su peaje semanal hasta que el ruido
+       baja: la junta lo paga (comunicación institucional lo filtra) y
+       el vestuario (el psicólogo de la presión es el escudo). */
+    const last = (S.table[U] && S.table[U].last) || [];
+    const skid3 = last.slice(-3).filter(r => r === 'D').length;
+    if (!pr.crisis && pr.heat >= (cfg.crisisAt ?? 60) && skid3 >= 2) {
+      pr.crisis = true;
+      addNews('La prensa declara la crisis en el {u}: el banquillo trabaja bajo fuego.', { u: TEAM[U].name }, 'Prensa');
+      feed('asistente', 'La crisis es ya mediática: la junta y el vestuario la pagarán cada jornada hasta que el ruido baje.',
+        {}, 'urgent', { open: 'decisiones' }, 'crisis:' + S.results.length);
+    }
+    if (pr.crisis) {
+      const dampI = 1 - Math.min(staffFx('com_institucional'), 1) * (cfg.comInstDamp ?? 0.5);
+      const dampM = 1 - Math.min(staffFx('psico_presion'), 1) * (cfg.psicoDamp ?? 0.5);
+      boardApply(-(cfg.crisisBoard ?? 2.5) * dampI);
+      const hit = (cfg.crisisMoral ?? 2) * dampM;
+      S.squad.forEach(p => { if (!p.intlAway) p.moral = clamp((p.moral == null ? 85 : p.moral) - hit, 40, 100); });
+      if (pr.heat < (cfg.crisisOut ?? 38)) {
+        pr.crisis = false;
+        addNews('El ruido baja en torno al {u}: la prensa levanta el cerco del banquillo.', { u: TEAM[U].name }, 'Prensa');
+      }
+    }
+    /* 4. La grada se mueve con el tramo real — la demanda del próximo
+       partido ya lleva su nuevo ánimo. */
+    pressFansWeek();
   }
 
   /* ---------- el recinto: obras en el tiempo y césped vivo (factory F-14,
@@ -8715,7 +9095,10 @@ PCF.league = (() => {
        Y la capacidad es la EFECTIVA (F-14): la grada en obras merma las
        localidades vendibles mientras dura la obra. */
     const cap = effectiveCapacity();
-    const demand = (0.8 + appeal + (pos <= 4 ? 0.06 : pos >= 15 ? -0.08 : 0)) * factor * (D.gateDemand || 1);
+    /* El ánimo de la grada (F2-5, regla 3): pressFans es el multiplicador
+       que la prensa y los resultados fueron escribiendo — el lleno y la
+       deserción del spec. Se lee el valor ANTERIOR al partido. */
+    const demand = (0.8 + appeal + (pos <= 4 ? 0.06 : pos >= 15 ? -0.08 : 0)) * factor * (D.gateDemand || 1) * pressFans();
     const priceFactor = Math.pow(3500 / price, 0.75);
     const attendance = Math.round(Math.min(cap, cap * demand * priceFactor));
     return { attendance, income: attendance * price / 1e6, fill: attendance / cap };
@@ -9958,6 +10341,10 @@ PCF.league = (() => {
        el partido que se perdieron — fundidos, con el virus FIFA a la
        espera de la suerte. */
     if (e.comp === 'liga') intlReturn(e);
+    /* Prensa y afición (F2-5): la jornada de liga cierra su titular, su
+       termómetro y su grada — con la taquilla ya cobrada a nombre del
+       ánimo anterior y la rueda de prensa de la previa ya juzgada. */
+    if (e.comp === 'liga') pressMatch(info);
 
     let tieResult = null;
     if (e.comp !== 'liga') {
@@ -10626,6 +11013,10 @@ PCF.league = (() => {
        temporada sin campeonato celebrado; los ganados antes de la
        feature entran al palmarés por el cierre, como siempre. */
     champTitles();
+    /* Prensa (F2-5): migración cero — el save sin la clave es una
+       temporada sin ruido mediático medido; el termómetro arranca en
+       cero y la grada en su demanda base. */
+    press();
     /* Fechas FIFA (F-17): migración cero — el save sin la clave es una
        temporada que no vivió parones; se siembra y se poda a la plantilla.
        Si el save aterriza a las puertas de una ventana la llamada se
@@ -10804,6 +11195,8 @@ PCF.league = (() => {
     expeditionCap, expeditionDur, expeditionNeed, expeditionWeek, reportOf,
     dilemmas, dilemmaFor, dilemmaList, dilemmaOrdered, dilemmaPending,
     dilemmaDecide, dilemmaWeek, dilemmaSpawn,
+    press, pressFans, pressFansMood, pressMatch, pressHeadline, pressConfBig, mkDilPrensa,
+    gateEstimate,
     careerWeek, careerPrevOf, staffRetain, staffRetainCost,
     staffToggleUntouchable,
     liderazgoOf, captains, captainRank, captainToggle, captainAdvice,

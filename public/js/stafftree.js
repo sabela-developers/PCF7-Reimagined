@@ -131,7 +131,14 @@
        (app.js) — nunca multiplicadores de partido */
     asesor_metodo: 'asistencia_tactica', asesor_ofensiva: 'asistencia_tactica',
     asesor_defensiva: 'asistencia_tactica', asesor_analisis: 'observacion',
-    asesor_desarrollo: 'entrenamiento'
+    asesor_desarrollo: 'entrenamiento',
+    /* Factory F2-5 (spec f2-prensa): las tres especies del director de
+       comunicación — cada una alimenta la característica del oficio que
+       la trabaja: las relaciones públicas viven de la red de contactos,
+       la comunicación institucional de la imagen cuidada del club y la
+       gestión de crisis de la cabeza fría del gabinete */
+    com_publicas: 'relaciones', com_institucional: 'imagen',
+    com_crisis: 'crisis'
   };
 
   /* El consumidor REAL de cada fx cableado (docs/PENDIENTE-EMPLEADOS §B3,
@@ -262,7 +269,18 @@
        la horquilla de la previsión de caja en cashForecast (los tres FX
        huérfanos del rol por fin con consumidor honesto). */
     credito_mejor: 'loanTerms', inversiones_rentables: 'invTerms',
-    prevision: 'cashForecast'
+    prevision: 'cashForecast',
+    /* Factory F2-5 (spec f2-prensa): las tres especies del director de
+       comunicación dejan de ser huérfanas — su consumidor real es
+       pressMatch y su órbita en league.js: la gestión de crisis enfría
+       la subida del termómetro mediático, la comunicación institucional
+       filtra el peaje que la junta paga por la crisis y por las
+       bravatas fallidas de la rueda de prensa, y las relaciones
+       públicas amortiguan la deserción de la grada en las malas. El
+       juicio de la rueda delegada lee la BANDA del empleado
+       (feedLevel), como todo consejo de empleado — no es un fx. */
+    com_publicas: 'pressMatch', com_institucional: 'pressMatch',
+    com_crisis: 'pressMatch'
   };
 
   /* Consumidores conocidos del motor (validador). Son las funciones reales
@@ -302,7 +320,12 @@
     /* F-14 — los consumidores del recinto (spec estadio): el appeal de
        las mejoras lo lee gateEstimate y el coste de renovación/
        mantenimiento lo rebaja el propio catálogo de obras */
-    'gateEstimate', 'stadiumCatalog'];
+    'gateEstimate', 'stadiumCatalog',
+    /* F2-5 — el consumidor del gabinete de prensa (spec f2-prensa): el
+       pulso mediático de la jornada vive en pressMatch de league.js —
+       titular, termómetro, crisis y ánimo de la grada, más la órbita de
+       la rueda de prensa que la alimenta */
+    'pressMatch'];
 
   /* Grupos de cap conocidos. La regla anti-exploit vigente: mismo fx key no
      se apila — manda el máximo; la combinación ENTRE claves la hace el
@@ -345,6 +368,13 @@
        techo de condición dentro de su consumidor (loanTerms/invTerms/
        cashForecast) */
     'economia-credito', 'economia-inversion', 'economia-prevision',
+    /* F2-5 — las tres superficies del gabinete de prensa (spec f2-prensa):
+       la gestión de crisis enfría la subida del termómetro, la
+       comunicación institucional filtra el peaje del palco y las
+       relaciones públicas amortiguan la deserción de la grada — cada
+       clave amortigua un término distinto de pressMatch, como las
+       familias del psicólogo en afterMatch */
+    'com-crisis', 'com-institucional', 'com-publicas',
     /* F-14 — las familias del recinto: el atractivo que el encargado le
        saca a las mejoras y la rebaja que consigue en la conservación
        son trabajos distintos con techos distintos */
@@ -444,6 +474,11 @@
        inversión, horquilla de la previsión) */
     credito_mejor: 'economia-credito', inversiones_rentables: 'economia-inversion',
     prevision: 'economia-prevision',
+    /* F2-5 — cada clave del gabinete de prensa cuelga de la familia de su
+       propia superficie en pressMatch (calor, palco y grada): ninguna
+       comparte techo con las demás */
+    com_crisis: 'com-crisis', com_institucional: 'com-institucional',
+    com_publicas: 'com-publicas',
     /* F3.6 — las cinco claves del asesor comparten la familia de techo de
        la derivación: el nivel del asesor se calcula sumándolas y queda
        capado en el rango 0-5 del contrato T2; la cobertura es binaria por

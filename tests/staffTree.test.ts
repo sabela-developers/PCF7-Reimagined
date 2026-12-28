@@ -145,8 +145,32 @@ describe('catálogo STAFFTREE (F1)', () => {
 
   it('los roles inertes del catálogo viejo no generan nodos compat', () => {
     const T = window.STAFFTREE;
-    for (const rid of ['entrenador', 'contable', 'estadio', 'mantenimiento', 'cesped', 'seguridad', 'director_general', 'administracion', 'comunicacion', 'prensa', 'marketing', 'comercial', 'analista_mercado']) {
+    // comunicacion dejó la lista en F2-5 (spec f2-prensa): su especie tiene
+    // consumidor real en pressMatch y genera sus tres anclas compat —
+    // verificado en el bloque de la hornada más abajo. prensa sigue inerte:
+    // sus fx pre_* no tienen consumidor.
+    for (const rid of ['entrenador', 'contable', 'estadio', 'mantenimiento', 'cesped', 'seguridad', 'director_general', 'administracion', 'prensa', 'marketing', 'comercial', 'analista_mercado']) {
       expect(Object.keys(T.nodes).some(id => id.startsWith(`legacy.${rid}.`))).toBe(false);
+    }
+  });
+
+  it('F2-5 — el director de comunicación abre con sus tres anclas compat', () => {
+    const T = window.STAFFTREE;
+    const anclas = {
+      publicas: ['com_publicas', 'relaciones'],
+      institucional: ['com_institucional', 'imagen'],
+      crisis: ['com_crisis', 'crisis'],
+    };
+    for (const [spec, [fx, attr]] of Object.entries(anclas)) {
+      const id = `legacy.comunicacion.${spec}`;
+      expect(T.legacyMap[`comunicacion.${spec}`], spec).toBe(id);
+      const n = T.nodes[id];
+      expect(n.legacy).toBe(true);
+      expect(n.role).toBe('comunicacion');
+      expect(n.effects[0].key).toBe(fx);
+      expect(n.effects[0].consumer).toBe('pressMatch');
+      expect(n.effects[0].scalingAttr).toBe(attr);
+      expect(n.effects[0].capGroup).toBe(`com-${spec}`);
     }
   });
 

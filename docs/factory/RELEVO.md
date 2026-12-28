@@ -1,8 +1,65 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 28, F2-4 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 29, F2-5 POR APROBAR).
 
 ## Estado
+
+**F2-5 POR APROBAR** — prensa y afición: titulares de jornada, presión
+mediática con crisis, ánimo de la grada que mueve la taquilla y ruedas
+de prensa (spec `specs/f2-prensa.md` reglas 1-4; dep. F-15 POR APROBAR).
+Verde en el intento 2/3 (el 1º cazó dos bugs reales: la crisis nunca
+salía y el open del asistente pisado — ver abajo): `smoke-prensa.mjs`
+nuevo 0 fallos / 0 errores JS (7 secciones), `npm test` 171/171,
+`npm run build` OK. Capturas para tu OK en
+`docs/factory/capturas/f2-5-prensa-{1920,1440}.png` (la bandeja con la
+convocatoria de crisis ante el Rayo Vallecano y sus cuatro salidas:
+confiado/prudente/provocador/delegar, con la lectura del gabinete
+marcada).
+
+- **Modelo** (`league.js`, sección ~l.5597-5920 tras el vestuario):
+  `STAFFDEF.PRENSA` + `PRENSACFG()` con defaults; `S.press={heat,fans,
+  crisis,conf,lastEv}` con migración cero. `pressMatch(info)` corre en
+  liveCommit solo en liga, con la taquilla ya cobrada: el titular del
+  día por prioridad (crisis/goleada/derbi/pinchazo/racha/polémica/
+  estrella/estándar) → addNews cat 'Prensa' + feed del asistente con el
+  texto del diario; heat 0-100 con decaimiento semanal, subidas
+  amortiguadas por `com_crisis`; crisis declarada (heat≥60 && ≥2D en las
+  3 últimas) → peaje semanal a junta ×(1−com_institucional·) y a moral
+  ×(1−psico_presion·), salida por heat<38 — la cobertura de crisis sigue
+  el resultado (victoria enfría, derrota echa leña), si no jamás se
+  cierra. `fans` persigue ppg del tramo (fanWindow 5) + posición vs
+  objetivo de la junta, deserción amortiguada por `com_publicas`, y
+  multiplica la demanda en `gateEstimate` — lee el ánimo ANTERIOR al
+  partido.
+- **Rueda de prensa**: dilema `prensa` externo en dilemmaWeek (no
+  compite con la rotación interna, antes de la compuerta pct) — objetivo
+  la próxima jornada de liga; candidatos derbi/top4/directo/crisis;
+  firmar el tono (confiado/prudente carga moral, provocador además sube
+  el volumen, delegar lee la banda del gabinete — solo visible con él);
+  resolución en pressConfResolve dentro del pressMatch del evento
+  objetivo con tabla confFx tono×resultado (bravata cobrada: calor −11,
+  junta +1.5, grada +0.04); sin respuesta llega a su día como 'ausente'.
+- **Rol nuevo contratable**: `ROLES.comunicacion.open=1` (director de
+  comunicación, catálogo G) + FX_ATTR/CONSUMER_OF_FX/CONSUMERS/
+  CAPGROUP_OF_FX para com_publicas/com_institucional/com_crisis (tres
+  familias de techo propias, una por superficie) — precedente F-09.
+- **UI**: tarjeta bandeja completa (TXT por sub derbi/gigante/directo/
+  crisis/cita, OPTS con 'delegar' filtrado sin gabinete, OPT_LABEL/
+  OPT_COST/OUT_TXT con parámetros mc/mp de la config), línea «Ánimo de
+  la grada» + nota de crisis en Decisiones junto a la Asistencia
+  prevista, ROLE_TAG 'La prensa'.
+- **Bugs cazados en el ciclo**: `PRECFG` ya existía (pretemporada) → la
+  config propia es `PRENSACFG`; el barrido de dilemmaWeek con `<=`
+  mataba la convocatoria el mismo día del partido antes de
+  pressConfResolve (estricto `<`); la crisis nunca salía porque su
+  titular siempre sumaba calor (delta por resultado: heatCrisisWin/
+  heatCrisisDraw); `ROLES.asistente.open` pisado al añadir el de
+  comunicación (restaurado); CAPGROUP_OF_FX sin entradas com_* (el
+  validador del árbol lo exige).
+- **Siguiente**: F2-6 historia del club (spec `specs/f2-historia.md`;
+  dep. F-16 POR APROBAR).
+
+## Estado anterior
 
 **F2-4 POR APROBAR** — vestuario: promesas de minutos, capitanes,
 conflictos y moral grupal (spec `specs/f2-vestuario.md` reglas 1-4; sin

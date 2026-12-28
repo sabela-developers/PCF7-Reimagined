@@ -394,7 +394,7 @@
     return G.icon(id, 'feedpop__ic', PCF.icons3d.viewBox(id));
   };
   /* etiqueta del destino del acceso directo (nombres de sección ya i18n) */
-  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', empleado: 'Ficha', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla', alineacion: 'Alineación', negociar: 'Negociación', futuro: 'Futuro del mánager', pretemporada: 'Pretemporada', bandeja: 'Bandeja' };
+  const FEED_DEST = { lesionados: 'Lesionados', decisiones: 'Decisiones', caja: 'Caja', fichar: 'Fichar', salidas: 'Salidas', empleados: 'Empleados', empleado: 'Ficha', estadio: 'Estadio', filial: 'Filial', tacticas: 'Tácticas', entrenamiento: 'Entrenamiento', plantilla: 'Plantilla', alineacion: 'Alineación', negociar: 'Negociación', futuro: 'Futuro del mánager', pretemporada: 'Pretemporada', bandeja: 'Bandeja', noticias: 'Noticias' };
   const feedDest = a => a.act ? t(FEED_DEST[a.act.open] || LINK_LABEL[a.act.open] || a.act.open) : '';
 
   function renderStaff() {
@@ -2429,7 +2429,9 @@
     conocimiento: 'Conocimiento', evaluacion_tecnica: 'Evaluación técnica',
     evaluacion_potencial: 'Evaluación de potencial',
     conocimiento_int: 'Conocimiento internacional', oportunidades: 'Oportunidades',
-    habilidades: 'Habilidades', proyeccion: 'Proyección' };
+    habilidades: 'Habilidades', proyeccion: 'Proyección',
+    /* F2-5 — las características del gabinete de comunicación */
+    relaciones: 'Relaciones', imagen: 'Imagen', crisis: 'Gestión de crisis' };
   const empAttrName = k => t(EMP_ATTR_ES[k] || k);
 
   /* Las estrellas de la ficha son VISUALIZACIÓN honesta derivada del árbol
@@ -5566,6 +5568,10 @@
     decisiones() {
       const s = S();
       const g = L.gateEstimate();
+      /* F2-5 — el ánimo de la grada en palabras (spec f2-prensa): el
+         factor vivo que multiplica la demanda de la tarjeta de
+         asistencia de arriba. */
+      const mood = L.pressFansMood ? L.pressFansMood() : null;
       return {
         tag: t('Decisiones'), title: t('Decisiones de la directiva'),
         html: `${SECTIONS.juntaHtml ? SECTIONS.juntaHtml() : ''}
@@ -5576,6 +5582,7 @@
             ${card(t('Taquilla prevista'), `<span id="out-income">${mMoney(g.income)}</span>`, t('por partido en casa'))}
             ${card(t('Aforo'), fmt(s.capacity), esc(L.team(U).stadium))}
           </div>
+          ${mood ? `<p class="note">${t('Ánimo de la grada: {mood}.', { mood: t(mood.key) })}${mood.crisis ? ' ' + t('La prensa habla de crisis en el club.') : ''}</p>` : ''}
           <div class="field"><span class="field__label">${t('Prima por victoria (por jugador)')}</span>
             <div class="seg">${[0, 1, 2, 3].map(b => `<button class="${s.bonus === b ? 'is-on' : ''}" data-action="bonus" data-arg="${b}">${b ? b + ' M' : t('Sin prima')}</button>`).join('')}</div>
             <p class="note">${t('Cada victoria cuesta {n} M en primas y sube la moral del vestuario.', { n: s.bonus * 11 })}</p></div>
@@ -5607,10 +5614,16 @@
         'conflicto:perla': '{p} está quemado con su falta de minutos y empieza a pensar en la salida.',
         'conflicto:veterano': '{p} no encaja su nueva condición de suplente y el malestar se nota en el grupo.',
         'conflicto:enfrentamiento': 'La tensión entre {p} y {q} empieza a partir el vestuario.',
-        conflicto: 'Hay malestar en el vestuario: mejor atajarlo a tiempo.'
+        conflicto: 'Hay malestar en el vestuario: mejor atajarlo a tiempo.',
+        /* F2-5 — la rueda de prensa de la previa grande. */
+        'prensa:derbi': 'La prensa convoca al míster antes del derbi ante el {rv} (J{j}): el tono de la comparecencia ya es noticia.',
+        'prensa:gigante': 'Sala de prensa llena antes del partido ante el {rv} (J{j}): los micrófonos esperan el mensaje del míster.',
+        'prensa:directo': 'Duelo directo con el {rv} en la zona baja (J{j}): la prensa quiere titulares del míster.',
+        'prensa:crisis': 'Con el club en crisis, la prensa exige comparecencia del míster antes del partido ante el {rv} (J{j}).',
+        prensa: 'La prensa convoca al míster antes del partido ante el {rv} (J{j}).'
       };
       const txtKeyOf = d => (d.sub && TXT[d.kind + ':' + d.sub]) ? d.kind + ':' + d.sub : d.kind;
-      const ROLE_TAG = { medico: 'Médico', secretario: 'Secretario técnico', financiero: 'Financiero', asistente: 'Asistente', psicologo: 'Psicólogo deportivo' };
+      const ROLE_TAG = { medico: 'Médico', secretario: 'Secretario técnico', financiero: 'Financiero', asistente: 'Asistente', psicologo: 'Psicólogo deportivo', club: 'La prensa' };
       const roleTagOf = r => ROLE_TAG[r] || (window.STAFFDEF && STAFFDEF.ROLES[r] ? STAFFDEF.ROLES[r].name : r);
       const OPTS = {
         medico: ['forzar', 'prudencia'],
@@ -5618,7 +5631,8 @@
         nominas: ['listar', 'austeridad', 'aguantar'],
         subida: ['subir', 'mantener', 'promesa'],
         pesca: ['contraofertar', 'rechazar', 'dejar'],
-        conflicto: ['mediar', 'alinear', 'sancionar', 'ignorar']
+        conflicto: ['mediar', 'alinear', 'sancionar', 'ignorar'],
+        prensa: ['confiado', 'prudente', 'provocador', 'delegar']
       };
       const OPT_LABEL = {
         forzar: 'Forzar el alta', prudencia: 'Esperar al alta natural',
@@ -5627,7 +5641,9 @@
         subir: 'Subir a {n} M/año', mantener: 'Mantener la oferta estándar', promesa: 'Prometer una revisión',
         contraofertar: 'Igualar la oferta', dejar: 'Dejarle marchar',
         mediar: 'Mediar entre las partes', alinear: 'Alinear al vestuario',
-        sancionar: 'Sancionar a los implicados', ignorar: 'Mirar para otro lado'
+        sancionar: 'Sancionar a los implicados', ignorar: 'Mirar para otro lado',
+        confiado: 'Comparecencia confiada', prudente: 'Perfil prudente',
+        provocador: 'Reto abierto al {rv}', delegar: 'Delegar en el gabinete'
       };
       const OPT_COST = {
         'medico:forzar': 'Si juega y el médico acierta: recaída de 3-6 semanas',
@@ -5647,7 +5663,11 @@
         'conflicto:mediar': 'La mano del psicólogo más la voz del capitán — si falla, estalla',
         'conflicto:alinear': 'La autoridad del grupo decide — sin un capitán de verdad, difícil',
         'conflicto:sancionar': 'Cierra siempre — moral −{s} y confianza −{c} en los implicados',
-        'conflicto:ignorar': 'El foco se pudre {w} jornadas y acaba estallando'
+        'conflicto:ignorar': 'El foco se pudre {w} jornadas y acaba estallando',
+        'prensa:confiado': 'Moral del vestuario +{mc} — si pierdes, la confianza pregonada sale cara',
+        'prensa:prudente': 'Sin riesgo — el perfil bajo amortigua una eventual derrota',
+        'prensa:provocador': 'Moral +{mp} — si ganas es épica; si pierdes, la bravata se cobra',
+        'prensa:delegar': 'El gabinete lee el partido por ti — su juicio vale lo que vale su nivel'
       };
       const OUT_TXT = {
         agravada: '{p} recayó al forzar la vuelta ({n} semanas de baja).',
@@ -5673,7 +5693,12 @@
         alineado: 'El vestuario se alineó: la tensión se desinfla.',
         sancionado: 'Sanción aplicada: orden a cambio de cicatriz.',
         ignorado: 'Lo dejaste pasar: el foco siguió pudriéndose.',
-        estalla: 'El conflicto estalló en el vestuario: la moral lo notó.'
+        estalla: 'El conflicto estalló en el vestuario: la moral lo notó.',
+        convocada: 'La comparecencia quedó firmada: el resultado la juzgará.',
+        'conf-ok': 'El tono de la previa quedó refrendado por la victoria.',
+        'conf-media': 'El empate dejó el mensaje de la previa a medio camino.',
+        'conf-mal': 'La derrota cobró el tono de la previa.',
+        ausente: 'La previa pasó sin comparecencia: la prensa anotó el silencio.'
       };
       const cardOf = d => {
         const left = Math.max(0, d.expires - week);
@@ -5700,7 +5725,18 @@
           params.c = vcfg.sancTrust || 5;
           params.w = vcfg.festerWeeks || 3;
         }
-        const opts = (OPTS[d.kind] || []).map(opt => `
+        /* F2-5: la tarjeta de la rueda de prensa nombra la carga de
+           moral de cada tono con los números de la config — y «delegar»
+           solo existe con gabinete contratado (sin él no hay a quién
+           pasarle el micrófono). */
+        if (d.kind === 'prensa') {
+          const pcfg = (window.STAFFDEF && STAFFDEF.PRENSA) || {};
+          params.mc = pcfg.confMoralConfiado || 2;
+          params.mp = pcfg.confMoralProvocador || 3;
+        }
+        const opts = (OPTS[d.kind] || [])
+          .filter(opt => !(d.kind === 'prensa' && opt === 'delegar' && !(s.staff2 && s.staff2.comunicacion)))
+          .map(opt => `
           <button class="btn dil__opt${opt === d.advice ? ' is-adv' : ''}" data-action="dil-pick" data-arg="${d.id}:${opt}">
             <b>${esc(t(OPT_LABEL[opt] || opt, params))}</b>
             <small>${esc(t(OPT_COST[d.kind + ':' + opt] || '', params))}</small>
@@ -7525,6 +7561,10 @@
         sancionado: 'Sanción aplicada: el asunto se cierra y la cicatriz queda.',
         ignorado: 'Miras para otro lado: el foco seguirá pudriéndose.',
         estalla: 'Estalló en el vestuario: nadie lo atajó a tiempo.',
+        'convocada-confiado': 'Comparecencia confiada firmada: el vestuario sale reforzado.',
+        'convocada-prudente': 'Perfil bajo firmado: sin titulares que pagar.',
+        'convocada-provocador': 'Reto lanzado: el vestuario se enciende y la prensa frota las manos.',
+        'sin-delegado': 'No hay gabinete de comunicación que gestione la comparecencia.',
         cerrado: 'Ese dilema ya estaba cerrado.',
         'no-existe': 'Ese asunto ya no está sobre la mesa.'
       };

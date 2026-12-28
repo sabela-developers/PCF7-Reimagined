@@ -625,6 +625,16 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
      un rol que nace en era árbol no tiene activos legados que compensar. */
   ROLES.asistente.open = 1;
 
+  /* Hornada F2-5 (factory, spec f2-prensa): el director de comunicación
+     pasa a ser CONTRATABLE — la primera plaza del departamento G. Su
+     gabinete amortigua la presión mediática (com_crisis), filtra el
+     coste institucional de la crisis y de las bravatas fallidas
+     (com_institucional), retiene a la grada en las malas (com_publicas)
+     y gestiona la rueda de prensa delegada con el juicio de su banda.
+     Nace vacante en las partidas viejas — el puesto no existía: alta
+     honesta sin migración. */
+  ROLES.comunicacion.open = 1;
+
   /* Helper de tuplas compactas (declaración de función: hoisting dentro del IIFE) */
   function rol(dept, name, retire, attrsCsv, specTuples) {
     return {
@@ -1111,7 +1121,57 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     perlaAge: 23, perlaShare: 0.35, vetAge: 31, vetShare: 0.4,
   };
 
+  /* PRENSA — prensa y afición (factory F2-5, spec f2-prensa):
+       heat — el termómetro mediático: decaimiento semanal (heatDecay),
+         umbral de declaración de crisis (crisisAt) y su salida
+         (crisisOut), y el delta que cada titular mueve — estándar por
+         resultado (heatWin/Draw/Loss), goleada a partir de goleadaMin
+         de diferencia (heatGolWin/Loss), derbi (heatDerby*), pinchazo
+         contra rival pinchazoStr peor (heatPinchazo), racha de rachaMin
+         victorias (heatRacha), racha sin ganar (heatSkid), polémica
+         (heatPolemica) y estrella con doblete (heatEstrella);
+       crisis — el peaje semanal de la campaña: confianza de la junta
+         (crisisBoard) y moral del vestuario (crisisMoral);
+       damp — cuánto filtra cada fx su efecto: gestión de crisis en la
+         subida de presión (comCrisisDamp), comunicación institucional
+         en el peaje del palco (comInstDamp), relaciones públicas en la
+         deserción de la grada (comPublicasDamp) y el psicólogo en la
+         moral de la crisis (psicoDamp);
+       fans — el ánimo de la grada como multiplicador de la demanda:
+         ventana de resultados que lee (fanWindow), nivel base
+         (fanBase), puntos por jornada de referencia (fanRefPpg) con su
+         peso (fanPpgW), prima por cumplir el objetivo del palco
+         (fanPosOk) y castigo en puestos de descenso (fanPosBad),
+         velocidad de aprendizaje (fanLearn) y cotas (fanLo/Hi);
+       conf — la rueda de prensa de la previa: frecuencia (confPct) y
+         enfriamiento (confCool), favorito claro que justifica la
+         confianza (confFavDiff), moral que cargan confiado y provocador
+         (confMoral*), volumen que sube la bravata (confHeatProvocador)
+         y la tabla de efectos por tono y resultado (confFx: heat a la
+         presión, board a la junta, fans a la grada). */
+  const PRENSA = {
+    heatDecay: 4, crisisAt: 60, crisisOut: 38,
+    heatWin: -6, heatDraw: 0, heatLoss: 7, goleadaMin: 4,
+    heatGolWin: -12, heatGolLoss: 14,
+    heatDerbyWin: -9, heatDerbyDraw: 2, heatDerbyLoss: 11,
+    pinchazoStr: 8, heatPinchazo: 10,
+    rachaMin: 4, heatRacha: -8, heatSkid: 8, heatCrisisWin: -8, heatCrisisDraw: 4,
+    heatPolemica: 5, heatEstrella: -4,
+    crisisBoard: 2.5, crisisMoral: 2,
+    comCrisisDamp: 0.5, comInstDamp: 0.5, comPublicasDamp: 0.45, psicoDamp: 0.5,
+    fanWindow: 5, fanBase: 0.85, fanRefPpg: 1.35, fanPpgW: 0.14,
+    fanPosOk: 0.08, fanPosBad: 0.10, fanLearn: 0.35, fanLo: 0.6, fanHi: 1.28,
+    confPct: 70, confCool: 6, confFavDiff: 6,
+    confMoralConfiado: 2, confMoralProvocador: 3, confHeatProvocador: 5,
+    confFx: {
+      confiado: { V: { heat: -6, board: 1 }, E: { heat: 3, board: -0.5 }, D: { heat: 9, board: -1.5 } },
+      prudente: { V: { heat: -3 }, E: {}, D: { heat: -4 } },
+      provocador: { V: { heat: -11, board: 1.5, fans: 0.04 }, E: { heat: 4 }, D: { heat: 13, board: -2.5 } },
+      ausente: { V: {}, E: { heat: 2 }, D: { heat: 6 } },
+    },
+  };
+
   const GAME_ROLES = ['secretario', 'segundo', 'medico', 'financiero', 'ojeador', 'preparador', 'director', 'instalaciones', 'cantera'];
 
-  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS, INTL, PRESEASON, SCOUT, DILEMMA, CAREER, VESTUARIO };
+  window.STAFFDEF = { DEPTS, ROLES, COURSES, COURSE_TIERS, GAME_ROLES, FEED, SALES, NEGOT, FIN, BOARD, STADIUM, AWARDS, INTL, PRESEASON, SCOUT, DILEMMA, CAREER, VESTUARIO, PRENSA };
 })();
