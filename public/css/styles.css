@@ -1450,6 +1450,27 @@ html.show-bg .backdrop {
 .fmap-expbtn { border-style: dashed; }
 .fmap-log { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; font: 500 11px var(--font-ui); color: rgb(var(--tb67-rgb)); }
 .fmap-log small { font-size: 10px; color: rgb(var(--th4-rgb)); }
+/* F-29 — modos del panel (Agenda|Historial) y la lectura del director
+   por mercado: la tarjeta firma al estilo del tag de expedición, las
+   líneas del informe en el cuerpo de la pista y la versión «sin
+   función» atenuada — la ausencia honesta de F-04. */
+.fmap__modes { display: flex; gap: 5px; margin-bottom: 6px; }
+.fmap__report { margin-top: 6px; padding: 6px 8px; border: 1px solid rgba(var(--th4-rgb) / .3); border-radius: 6px; font: 400 11.5px/1.45 var(--font-ui); color: rgb(var(--tb67-rgb)); }
+.fmap__report--vac { border-style: dashed; }
+.fmap__reptag { display: block; font: 700 10.5px var(--font-tech); letter-spacing: .06em; text-transform: uppercase; color: var(--gold); margin-bottom: 2px; }
+.fmap__repline { margin-top: 2px; }
+.fmap__repline--ganga { color: #7ce08a; }
+.fmap__repdim { margin-top: 3px; font-size: 10.5px; color: rgb(var(--th4-rgb)); font-style: italic; }
+/* F-29b — el libro de operaciones: filas compactas con la etiqueta del
+   tipo teñida por dirección (in = entrante, out = saliente). */
+.fmap__ops { display: flex; flex-direction: column; gap: 4px; }
+.fmap-op { display: grid; grid-template-columns: auto 1fr; gap: 1px 7px; padding: 4px 6px; border-left: 2px solid rgba(var(--th4-rgb) / .4); font: 400 11px/1.35 var(--font-ui); color: rgb(var(--tb67-rgb)); }
+.fmap-op__kind { grid-row: span 2; align-self: center; font: 700 9.5px var(--font-tech); letter-spacing: .05em; text-transform: uppercase; padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+.fmap-op__kind--in { background: rgba(124, 224, 138, .14); color: #7ce08a; }
+.fmap-op__kind--out { background: rgba(255, 120, 120, .12); color: #ff8f8f; }
+.fmap-op__name { font-weight: 600; color: rgb(var(--tb8-rgb)); }
+.fmap-op__club { font-size: 10px; }
+.fmap-op__meta { font-size: 10px; color: rgb(var(--th4-rgb)); }
 
 .tag {
   flex: none;

@@ -2496,9 +2496,16 @@ PCF.evolution.career = (() => {
      arranca con la primera transición — sin migración, honesto. */
   function closeSeason(prev, snap) {
     const c = prev && typeof prev === 'object'
-      ? { seasons: prev.seasons || 0, palmares: [...(prev.palmares || [])], history: [...(prev.history || [])] }
-      : { seasons: 0, palmares: [], history: [] };
+      ? { seasons: prev.seasons || 0, palmares: [...(prev.palmares || [])], history: [...(prev.history || [])], signings: [...(prev.signings || [])] }
+      : { seasons: 0, palmares: [], history: [], signings: [] };
     c.seasons += 1;
+    /* El libro de operaciones del mánager (factory F-29b): las entradas
+       de la temporada cerrada viajan en snap.signings y se funden con
+       las de carrera — memoria del mánager, no del club, así que cruza
+       también el cambio de banquillo. Tope 160: se caen las más viejas. */
+    if (Array.isArray(snap.signings) && snap.signings.length) {
+      c.signings = c.signings.concat(snap.signings).slice(-160);
+    }
     c.history.push({
       season: snap.season,
       div: snap.div || 1,

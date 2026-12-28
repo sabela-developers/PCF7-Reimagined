@@ -614,6 +614,10 @@
      fmapCountry/fmapClub (filtro activo), fmapRegion (lente del mapa) y
      fmap (la instancia viva montada tras cada render del modal). */
   let fmapOpen = false, fmapCountry = '', fmapClub = '', fmapRegion = 'mundo', fmap = null;
+  /* F-29 (spec mapa-componente §F-29): el panel tiene dos modos —
+     'agenda' (el filtro de F-19 + lectura del director) e 'historial'
+     (operaciones del mánager por país). Estado de vista efímero. */
+  let fmapMode = 'agenda';
   /* pestaña activa del modal de empleado (F4.1) — se reinicia al cerrar
      el modal como la de opciones: cada apertura aterriza en Resumen */
   let empTab = 'resumen';
@@ -2253,7 +2257,9 @@
     if (!host || !window.PCF || !PCF.worldmap || !PCF.MAP) return;
     fmap = PCF.worldmap.create(host, {
       label: t('Mapa del mundo'),
-      none: t('Sin jugadores de este país en la agenda'),
+      /* opts.none acepta función (worldmap.js): el rótulo del país
+         apagado cambia con el modo — agenda o historial. */
+      none: () => t(fmapMode === 'historial' ? 'Sin operaciones en este país' : 'Sin jugadores de este país en la agenda'),
       onPick: (code, isLit) => {
         Sound.click();
         if (!isLit) return;
@@ -2262,7 +2268,7 @@
         refresh();
       }
     });
-    fmap.setLit(fmapLit(L.visibleTransfers()));
+    fmap.setLit(fmapMode === 'historial' ? fmapHistLit() : fmapLit(L.visibleTransfers()));
     fmap.setSelected(fmapCountry);
     fmap.setRegion(fmapRegion || 'mundo', true);
   }
@@ -3596,13 +3602,109 @@
     Object.values(lit).forEach(l => { l.sub = t('{n} en la agenda', { n: l.n }); });
     return lit;
   }
+  /* F-29b · modo Historial: los países se iluminan por las operaciones
+     del mánager — el libro vivo (S.signLog) más el de carrera
+     (career.signings, que cruza el verano y el cambio de banquillo). */
+  const fmapHistCountryOf = op => String((op && op.country) || D.country || '');
+  const FMAP_KINDS = { fichaje: 'Fichaje', cesion: 'Cesión', venta: 'Venta', recompra: 'Recompra', clausula: 'Clausulazo' };
+  function fmapHistLit() {
+    const lit = {};
+    (L.signHistory ? L.signHistory() : []).forEach(op => {
+      const c = fmapHistCountryOf(op);
+      if (!c) return;
+      (lit[c] = lit[c] || { title: fmapName(c), n: 0 }).n++;
+    });
+    Object.values(lit).forEach(l => { l.sub = t('{n} operaciones', { n: l.n }); });
+    return lit;
+  }
+  /* F-29a · lectura del director deportivo por mercado (tabla de la
+     spec): la tarjeta firma lo que el director ve del país elegido
+     sobre la agenda viva — el detalle crece con la banda y el puesto
+     vacante se declara honesto (patrón F-04). El precio se compara
+     contra marketPriceFlat, la gramática de tasación del mundo, sobre
+     la base que pide el club (t.price), no el ya rebajado: medir el
+     mercado con el descuento del propio director sería circular. */
+  function fmapReportHtml(vis) {
+    const band = L.feedLevel ? L.feedLevel('director') : 'vac';
+    if (band === 'vac') return `<div class="fmap__report fmap__report--vac"><span class="fmap__reptag">${esc(t('Director deportivo'))}</span> ${esc(t('Función sin cubrir: el mercado no tiene lectura.'))}</div>`;
+    const list = vis.filter(tr => fmapCountryOf(tr) === fmapCountry);
+    if (!list.length) return '';
+    const meds = list.map(tr => tr.med || 0);
+    const avg = meds.reduce((a, b) => a + b, 0) / Math.max(1, meds.length);
+    const nivel = avg < 66 ? t('mercado modesto') : avg < 76 ? t('mercado de nivel medio') : t('mercado potente');
+    let out = `<div class="fmap__report"><span class="fmap__reptag">${esc(t('Lectura del director'))}</span>
+      <div class="fmap__repline">${esc(t('{n} jugadores en agenda', { n: list.length }))} · ${esc(nivel)}</div>`;
+    if (band === 'low') return out + `<div class="fmap__repdim">${esc(t('Su nivel no distingue nombres ni precios.'))}</div></div>`;
+    const MPF = PCF.packboot && PCF.packboot.marketPriceFlat;
+    const lo = Math.min.apply(null, meds), hi = Math.max.apply(null, meds);
+    const porPos = {};
+    let sumP = 0, sumV = 0, ganga = null;
+    list.forEach(tr => {
+      porPos[tr.pos] = (porPos[tr.pos] || 0) + 1;
+      const v = MPF ? MPF(tr.med || 65, tr.id) : (tr.price || 0);
+      sumP += tr.price || 0; sumV += v || 0;
+      if (v > 0 && (tr.price || 0) / v <= 0.9 && (!ganga || tr.price / v < ganga.k)) ganga = { name: tr.name, k: tr.price / v };
+    });
+    const POS_PL = { POR: 'Porteros', DEF: 'Defensas', MED: 'Medios', DEL: 'Delanteros' };
+    const dom = Object.keys(porPos).sort((a, b) => porPos[b] - porPos[a])[0];
+    const k = sumV > 0 ? sumP / sumV : 1;
+    const verdict = k > 1.15 ? t('precios inflados') : k < 0.9 ? t('con gangas') : t('en precio');
+    out += `<div class="fmap__repline">${esc(t('Medias {a}–{b}', { a: lo, b: hi }))} · ${esc(t('Predominan: {pos}', { pos: t(POS_PL[dom] || 'Medios') }))} · ${esc(verdict)}</div>`;
+    if (band === 'mid') return out + `<div class="fmap__repdim">${esc(t('Un director de más nivel nombraría al mejor y a la ganga.'))}</div></div>`;
+    const best = list.slice().sort((a, b) => (b.med || 0) - (a.med || 0))[0];
+    if (best) out += `<div class="fmap__repline">${esc(t('El mejor del mercado: {name} ({med})', { name: best.name, med: best.med }))}</div>`;
+    out += `<div class="fmap__repline">${esc(t('Precio medio: {p}% del valor', { p: Math.round(k * 100) }))}</div>`;
+    if (ganga) out += `<div class="fmap__repline fmap__repline--ganga">${esc(t('La ganga del mercado: {name} ({p}% del valor)', { name: ganga.name, p: Math.round(ganga.k * 100) }))}</div>`;
+    return out + '</div>';
+  }
+  /* Sin país elegido: la lista «Lectura por mercados» resume lo que el
+     director ve de cada origen iluminado — conteo y palabra de nivel,
+     y con el top el nombre del mejor de cada mercado. Sin director no
+     hay línea (ausencia honesta: nadie firma la lectura). */
+  function fmapMarketsHtml(vis) {
+    const band = L.feedLevel ? L.feedLevel('director') : 'vac';
+    if (band === 'vac') return '';
+    const por = {};
+    vis.forEach(tr => { const c = fmapCountryOf(tr); if (c) (por[c] = por[c] || []).push(tr); });
+    const rows = Object.keys(por).sort((a, b) => por[b].length - por[a].length).map(c => {
+      const meds = por[c].map(tr => tr.med || 0);
+      const avg = meds.reduce((a, b) => a + b, 0) / meds.length;
+      const nivel = avg < 66 ? t('modesto') : avg < 76 ? t('medio') : t('potente');
+      const best = band === 'top' ? ` · ${esc(por[c].slice().sort((a, b) => (b.med || 0) - (a.med || 0))[0].name)}` : '';
+      return `<button class="fmap-club" data-action="fichar-map-pick" data-arg="${esc(c)}">${esc(fmapName(c))} <small>${por[c].length} · ${esc(nivel)}${best}</small></button>`;
+    });
+    return `<div class="fmap__ctry">${esc(t('Lectura por mercados'))}</div><div class="fmap__clubs">${rows.join('')}</div>`;
+  }
   /* Columna del país elegido: los clubes que alimentan la agenda desde
      él, con su conteo real — «Todo el país» desata el filtro de club.
      F2-1b: la columna es también el tablero de expediciones — con país
      elegido ofrece mandar el especialista a ESA zona (o su cuenta
      atrás y retirada); sin país lista los viajes vivos y los últimos
      informes recibidos. */
+  /* Columna del modo Historial (F-29b): sin país, las últimas
+     operaciones del libro; con país, solo las de ese origen. Cada fila
+     lleva la etiqueta del tipo, el nombre, la dirección (de/a club),
+     el importe y la temporada — n en unidades internas → fmtMoney. */
+  function fmapHistSideHtml() {
+    const hist = (L.signHistory ? L.signHistory() : []).slice().reverse();
+    if (!hist.length) return `<p class="fmap__hint">${esc(t('Todavía no hay operaciones en el libro del mánager.'))}</p>`;
+    const ops = fmapCountry ? hist.filter(o => fmapHistCountryOf(o) === fmapCountry) : hist.slice(0, 8);
+    const head = fmapCountry
+      ? `<div class="fmap__ctry">${esc(fmapName(fmapCountry))}</div>`
+      : `<div class="fmap__ctry">${esc(t('Últimas operaciones'))}</div>`;
+    if (!ops.length) return head + `<p class="fmap__hint">${esc(t('Sin operaciones en este país todavía.'))}</p>`;
+    return head + `<div class="fmap__ops">${ops.map(o => {
+      const precio = o.n > 0 ? `${fmtMoney(o.n)} ${unitM()}` : '—';
+      return `<div class="fmap-op">
+        <span class="fmap-op__kind fmap-op__kind--${o.dir}">${esc(t(FMAP_KINDS[o.kind] || o.kind))}</span>
+        <span class="fmap-op__name">${esc(o.name)}</span>
+        <span class="fmap-op__club">${o.dir === 'out' ? esc(t('a {club}', { club: o.club })) : esc(t('de {club}', { club: o.club }))}</span>
+        <span class="fmap-op__meta">${esc(precio)} · ${esc(o.s || '')}</span>
+      </div>`;
+    }).join('')}</div>`;
+  }
   function fmapSideHtml(vis) {
+    if (fmapMode === 'historial') return fmapHistSideHtml();
     const exps = L.expeditionList ? L.expeditionList() : [];
     const expZoneHtml = zone => {
       const ex = L.expeditionFor ? L.expeditionFor(zone) : null;
@@ -3617,12 +3719,14 @@
       return `${exps.length || logHtml ? `<div class="fmap__ctry">${esc(t('Expediciones'))}</div>
         <div class="fmap__clubs">${exps.map(e =>
           `<button class="fmap-club is-on" data-action="fichar-exp-stop" data-arg="${esc(e.zone)}" title="${esc(t('Retirar expedición'))}">${esc(fmapName(e.zone))} <small>${esc(t('{n} semanas', { n: e.left }))}</small></button>`).join('')}</div>${logHtml}` : ''}
+        ${fmapMarketsHtml(vis)}
         <p class="fmap__hint">${esc(t('Pulsa un país iluminado del mapa para ver solo sus jugadores.'))}</p>`;
     }
     const clubs = {};
     vis.filter(tr => fmapCountryOf(tr) === fmapCountry).forEach(tr => { const c = tr.club || '—'; clubs[c] = (clubs[c] || 0) + 1; });
     const rows = Object.keys(clubs).sort((a, b) => clubs[b] - clubs[a] || a.localeCompare(b));
     return `<div class="fmap__ctry">${esc(fmapName(fmapCountry))}</div>
+      ${fmapReportHtml(vis)}
       <div class="fmap__clubs">
         <button class="fmap-club${!fmapClub ? ' is-on' : ''}" data-action="fichar-map-club" data-arg="">${esc(t('Todo el país'))}</button>
         ${rows.map(c => `<button class="fmap-club${fmapClub === c ? ' is-on' : ''}" data-action="fichar-map-club" data-arg="${esc(c)}">${esc(c)} <small>${clubs[c]}</small></button>`).join('')}
@@ -3641,6 +3745,10 @@
           <button class="fmap__clear" data-action="fichar-map-clear">${esc(t('Quitar filtro'))}</button>` : ''}
       </div>
       ${fmapOpen ? `<div class="fmap__panel">
+        <div class="fmap__modes" role="tablist">
+          <button class="fmap-club${fmapMode === 'agenda' ? ' is-on' : ''}" role="tab" aria-selected="${fmapMode === 'agenda'}" data-action="fichar-map-mode" data-arg="agenda">${esc(t('Agenda'))}</button>
+          <button class="fmap-club${fmapMode === 'historial' ? ' is-on' : ''}" role="tab" aria-selected="${fmapMode === 'historial'}" data-action="fichar-map-mode" data-arg="historial">${esc(t('Historial'))}</button>
+        </div>
         <div class="ts__regions">${Object.keys(FMAP_REGIONS).map(k => `<button class="ts-reg${fmapRegion === k ? ' is-on' : ''}" data-action="fichar-map-region" data-arg="${k}">${esc(t(FMAP_REGIONS[k]))}</button>`).join('')}</div>
         <div class="fmap__body">
           <div class="fmap__canvas" data-fmap></div>
@@ -7135,6 +7243,10 @@
            4): las claves de interfaz se guardan en español crudo y las
            traduce el mismo tData del pintado. */
         awardsWon: L.awardUserHonours ? L.awardUserHonours() : [],
+        /* El libro de operaciones del mánager (factory F-29b): la
+           temporada cerrada se funde en career.signings — la memoria
+           del historial de fichajes por país del mapa de Fichar. */
+        signings: Array.isArray(s.signLog) ? s.signLog.slice() : [],
       };
       if (decidido && decidido.kind === 'foreign') {
         PCF.packboot.prepare({
@@ -7638,6 +7750,22 @@
     },
     'fichar-map-club'(c) { fmapClub = String(c || ''); Sound.click(); refresh(); },
     'fichar-map-clear'() { fmapCountry = ''; fmapClub = ''; Sound.click(); refresh(); },
+    /* F-29: los dos modos del panel — Agenda (filtro+lectura del
+       director) e Historial (operaciones por país). El país elegido
+       sobrevive al cambio de modo: en historial filtra el libro, en
+       agenda filtra el mercado. El filtro de club solo existe en agenda. */
+    'fichar-map-mode'(m) {
+      fmapMode = m === 'historial' ? 'historial' : 'agenda';
+      if (fmapMode !== 'agenda') fmapClub = '';
+      Sound.click(); refresh();
+    },
+    /* F-29a: el chip de la «Lectura por mercados» es un atajo — pulsar
+       el mercado equivale a pulsar su país en el mapa. */
+    'fichar-map-pick'(code) {
+      fmapCountry = fmapCountry === String(code || '') ? '' : String(code || '');
+      fmapClub = '';
+      Sound.click(); refresh();
+    },
     /* F2-1b — expedición de ojeo a la zona elegida del mapa: el
        especialista viaja con duración y el informe aterriza al
        terminar; el toast narra la respuesta honesta de la mesa

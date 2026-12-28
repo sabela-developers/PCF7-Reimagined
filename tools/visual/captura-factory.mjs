@@ -84,6 +84,15 @@
          Fichar con el mapa desplegado y ese país elegido — la columna
          enseña «Expedición en curso» con la cuenta atrás (la captura
          de F2-1b).
+         'f29-historial' = dos fichajes reales (extranjero + nacional)
+         y una venta viva en el libro: Fichar con el mapa en modo
+         Historial — países del libro iluminados y la columna con las
+         últimas operaciones teñidas por dirección (la captura de
+         F-29b).
+         'f29-director' = la misma agenda destapada con el director a
+         nivel top y el mercado más poblado elegido: «Lectura por
+         mercados» + tarjeta de informe completa con mejor nombre y
+         % del valor (la captura de F-29a).
          'bandeja' = tres dilemas vivos sobre la mesa (el médico pide
          precaución con un lesionado al borde del alta, el secretario
          trae la oferta seria por una perla y el financiero pide
@@ -655,6 +664,71 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForSelector('#scr-body .fmap__panel .wm__svg', { timeout: 8000 });
     await page.locator(`#scr-body .fmap path.wm-c[data-c="${zona}"]`).first().click();
     await page.waitForTimeout(600);
+  }
+
+  if (prep === 'f29-historial' || prep === 'f29-director') {
+    /* F-29 (usos completos del mapa): cirugía honesta compartida — la
+       bolsa intl destapada, dos fichajes reales (extranjero + nacional)
+       y una venta real por la vía viva para que el libro signLog tenga
+       países y direcciones variadas. repOrigen se quita de los dos
+       candidatos para esquivar la tirada de voluntad (degradación
+       honesta documentada del motor). */
+    await page.evaluate((dirTop) => {
+      const L = PCF.league, D = PCF.DATA, s = L.state;
+      s.budget = 99999; s.money = 99999;
+      (D.transfers || []).forEach(tr => { if (tr.scout) delete tr.scout; });
+      const vis = L.visibleTransfers();
+      const intl = vis.find(tr => tr.leagueCountry && String(tr.leagueCountry) !== String(D.country));
+      const dom = vis.find(tr => !tr.leagueCountry || String(tr.leagueCountry) === String(D.country));
+      [intl, dom].forEach(tr => { if (tr) delete tr.repOrigen; });
+      [intl, dom].filter(Boolean).forEach(tr => L.sign(tr.id));
+      const cand = (s.squad || []).filter(p => p && !p.loanFrom && !p.youth).slice(0, 12);
+      outer:
+      for (const p of cand) {
+        for (const tm of (D.teams || [])) {
+          if (!tm || tm.id === D.userTeam) continue;
+          const o = {
+            id: 'so-f29-' + p.id, pid: p.id, name: p.name, short: p.short || p.name,
+            pos: p.pos, med: p.med, age: p.age, nat: p.nat || null,
+            clubId: tm.id, clubName: tm.name, clubStr: 99,
+            amount: Math.max(5, Math.round((p.med || 65) * 2)), value: p.med || 65, listed: true,
+            week: 0, expires: 99, status: 'open', log: []
+          };
+          s.transfers.offers.push(o);
+          if (L.transferAccept(o.id) === true) break outer;
+          s.transfers.offers = s.transfers.offers.filter(x => x !== o);
+        }
+      }
+      if (dirTop && s.staff2 && s.staff2.director) s.staff2.director.level = 10;
+    }, prep === 'f29-director');
+    await page.click('[data-open="fichar"]');
+    await page.waitForSelector('#scr-body .fmap', { timeout: 10000 });
+    await page.click('#scr-body [data-action="fichar-map-toggle"]');
+    await page.waitForSelector('#scr-body .fmap__panel .wm__svg', { timeout: 8000 });
+    if (prep === 'f29-historial') {
+      /* modo Historial: países del libro iluminados y la columna con
+         las últimas operaciones teñidas por dirección. */
+      await page.click('#scr-body [data-action="fichar-map-mode"][data-arg="historial"]');
+      await page.waitForTimeout(600);
+    } else {
+      /* modo Agenda con el mercado más poblado elegido y el director
+         a nivel top: la «Lectura por mercados» + la tarjeta de
+         informe completa (mejor nombre, % del valor, ganga si la hay). */
+      const code = await page.evaluate(() => {
+        const D = PCF.DATA, L = PCF.league;
+        const por = {};
+        L.visibleTransfers().forEach(tr => {
+          const c = String(tr.leagueCountry || D.country || '');
+          por[c] = (por[c] || 0) + 1;
+        });
+        return Object.keys(por).sort((a, b) => por[b] - por[a])[0];
+      });
+      await page.evaluate(c => {
+        const p = document.querySelector(`#scr-body .fmap path.wm-c[data-c="${c}"]`);
+        if (p) p.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      }, code);
+      await page.waitForTimeout(600);
+    }
   }
 
   if (prep === 'bandeja') {

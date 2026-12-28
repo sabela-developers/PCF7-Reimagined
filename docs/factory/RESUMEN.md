@@ -1,5 +1,47 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-29 Usos completos del mapa (sesión 38)
+
+**Hecho**: el mapa compartido de Fichar gana sus dos usos restantes de
+la respuesta 11 («lo más completo posible»), con la spec
+`mapa-componente.md` ampliada §F-29 (tabla rol/nivel/efecto).
+
+**F-29a · lectura del director por mercado**: con un país elegido en el
+mapa, la tarjeta «Lectura del director» informa según la banda de
+`feedLevel('director')` — vacante → «Función sin cubrir» honesta; low →
+conteo y nivel grosero del mercado; mid → rango de medias, demarcación
+dominante y veredicto de precio; top → el mejor nombre con su media, el
+precio medio como % exacto del valor y la ganga si hay alguna entrada
+por debajo del 90% de `marketPriceFlat`. Sin país elegido, «Lectura por
+mercados» lista los orígenes como chips atajo. El informe se pinta
+ANTES de los chips de club (la primera captura lo enseñó tapado).
+
+**F-29b · historial de fichajes por país**: `S.signLog` (migración
+cero) anota cada operación real del mánager — fichaje, negociado,
+clausulazo, cesión entrante/saliente, opción de compra, recompra, venta
+— con `{dir,kind,name,club,country,n,s,ev}`; al cerrar temporada se
+funde en `career.signings` (cap 160) y sobrevive al cambio de club.
+El mapa gana seg-buttons «Agenda»/«Historial»: el modo nuevo ilumina
+los países del libro, lista las últimas operaciones con la etiqueta
+teñida por dirección y filtra por país al pulsarlo; con el libro vacío
+no ilumina nada (ausencia honesta).
+
+**Harness** `smoke-f29-mapa.mjs` verde 0 fallos: modos, vacío, dos
+fichajes reales (Zidane de la Juve, Figo del Madrid) + venta viva en el
+libro, DOM con filtro, las cuatro bandas del informe, fusión career con
+cap, agenda F-19 intacta, persistencia byte-equal tras save+«Cargar
+liga», i18n ×7. Regresión `ficharmapa`/`pantallas`/`posiciones`/`club`
+verdes, `npm test` 171/171, build OK. Patrones que deja: el clic del
+mapa se despacha con `MouseEvent` burbuja sobre el path (los países
+cóncavos no aceptan el clic de playwright en el centro del bbox) y
+`repOrigen` se borra del candidato para esquivar la negativa
+determinista (vía honesta documentada).
+
+**Capturas**: `capturas/f29-{historial,director}-{1920,1440}.png`.
+
+**Espera respuesta del usuario**: F-29 POR APROBAR; la cola sigue con
+F-30 (oro unificado) y F-31.
+
 ## 2026-12-28 — F-26 Liga Promanager (sesión 37)
 
 **Hecho**: la última tarjeta de modo que faltaba ya no está apagada.

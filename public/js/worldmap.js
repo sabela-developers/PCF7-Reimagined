@@ -101,7 +101,8 @@ PCF.worldmap = (() => {
     const showTip = (code, e) => {
       if (!code) { tip.classList.remove('is-on'); return; }
       const l = lit[code], c = info.get(code);
-      tip.innerHTML = `<b>${esc(l ? (l.title || c.n) : c.n)}</b><span>${esc(l ? (l.sub || '') : (opts.none || 'Sin datos'))}</span>`;
+      const noneTxt = typeof opts.none === 'function' ? opts.none() : (opts.none || 'Sin datos');
+      tip.innerHTML = `<b>${esc(l ? (l.title || c.n) : c.n)}</b><span>${esc(l ? (l.sub || '') : noneTxt)}</span>`;
       tip.classList.toggle('is-off', !l);
       tip.classList.add('is-on');
       const r = host.getBoundingClientRect();

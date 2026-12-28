@@ -379,6 +379,13 @@ PCF.league = (() => {
          intervenido, migración cero. */
       loanOut: [],
       loanRefused: [],
+      /* El libro de operaciones del mánager (factory F-29b, spec
+         mapa-componente §F-29b): cada traspaso real del usuario queda
+         anotado {dir,kind,name,club,country,n,s,ev} — estado de verdad
+         porque la operación no es derivable. Vacío en saves legados =
+         nunca registrado, migración cero. Al cerrar la temporada el
+         libro entra en career.signings (memoria de carrera, cap 160). */
+      signLog: [],
       /* Mercado saliente (factory F-05): transferibles marcados por el
          míster (pid → precio pedido capturado al marcar + jornada) y las
          ofertas entrantes con su respuesta. Estado de verdad: ni la
@@ -912,6 +919,7 @@ PCF.league = (() => {
         if (!x || !(x.price > 0)) return;
         S.budget += x.price;
         ledger('Traspaso de {name} tras ejercerse la opción de compra', { name: x.name }, x.price);
+        signLogAdd('out', 'venta', { name: x.name, club: x.toName, n: x.price });
         const nprice = (window.PCF && PCF.mgr && PCF.mgr.get('euros'))
           ? Math.round(x.price * PCF.moneyEraK() / 166.386 * 10) / 10
           : fmt(Math.round(x.price * PCF.moneyEraK()));
@@ -3123,6 +3131,7 @@ PCF.league = (() => {
          loanOpt de la entrante. */
       ...(typeof offer.optPrice === 'number' && isFinite(offer.optPrice) && offer.optPrice > 0 ? { loanOpt: offer.optPrice } : {}),
     });
+    signLogAdd('out', 'cesion', { name: offer.name, club: offer.destName, n: 0 });
     const key = '{name} saldrá cedido al {club} al final de la temporada en busca de los minutos que no tenía aquí.';
     addNews(key, { name: offer.name, club: offer.destName }, 'Club');
     feed('director', key, { name: offer.name, club: offer.destName }, 'info', { open: 'decisiones', arg: offer.id });
@@ -3233,6 +3242,7 @@ PCF.league = (() => {
        única dentro del squad del save, cero estado paralelo. */
     if (typeof offer.optPrice === 'number' && isFinite(offer.optPrice) && offer.optPrice > 0) signing.loanOpt = offer.optPrice;
     S.squad.push(signing);
+    signLogAdd('in', 'cesion', { name: offer.name, club: offer.fromName, n: 0 });
     if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push(nid);
     /* Limpieza visible: el cedido sale del índice ligero del propietario —
        no alimenta su Pichichi ni comparece contra ti esta temporada. */
@@ -3298,6 +3308,7 @@ PCF.league = (() => {
     const nprice = (window.PCF && PCF.mgr && PCF.mgr.get('euros')) ? Math.round(price * PCF.moneyEraK() / 166.386 * 10) / 10 : fmt(Math.round(price * PCF.moneyEraK()));
     S.budget -= price;
     ledger('Fichaje en propiedad de {name}', { name: p.name }, -price);
+    signLogAdd('in', 'fichaje', { name: p.name, club: p.loanFromName, n: price });
     delete p.loanFrom; delete p.loanFromName; delete p.loanYear; delete p.loanOpt;
     p.contractEnd = contractEndFor(p.med, p.age, p.potential || p.med, String(p.id || 'x'));
     p.wage = marketWage(p.med, p.age);
@@ -3420,6 +3431,29 @@ PCF.league = (() => {
     return true;
   }
   const transferListed = () => Object.keys(transfers().listed);
+  /* El libro de operaciones del mánager (factory F-29b, spec
+     mapa-componente §F-29b): cada traspaso real queda anotado una vez,
+     en el punto donde el motor confirma la operación. El país es el del
+     mercado origen de la entrada (expZoneOf, la misma regla del mapa) o
+     el doméstico en las operaciones que solo existen dentro de la liga
+     (las ventas — saleBuyers no mira fuera — y las cesiones). */
+  function signLogAdd(dir, kind, o) {
+    if (!S) return;
+    if (!Array.isArray(S.signLog)) S.signLog = [];
+    S.signLog.push({
+      dir, kind,
+      name: o && o.name || '', club: o && o.club || '',
+      country: o && o.country || String(D.country || ''),
+      n: typeof (o && o.n) === 'number' && isFinite(o.n) ? o.n : 0,
+      s: String(D.season || ''), ev: S.ev | 0,
+    });
+  }
+  /* Lectura para el mapa: el historial de carrera (temporadas cerradas,
+     viaja en career.signings) + el libro vivo de la temporada en curso. */
+  function signHistory() {
+    const old = (S.career && Array.isArray(S.career.signings)) ? S.career.signings : [];
+    return old.concat(Array.isArray(S.signLog) ? S.signLog : []);
+  }
   /* Clubes de la liga con necesidad medida en la demarcación del
      jugador: escasos de número en el puesto o con un mejor hombre al que
      superaría — el espejo comprador de la lógica de hueco del mercado
@@ -3643,6 +3677,7 @@ PCF.league = (() => {
       const mq = /Q\d+/.exec(String(o.pid || ''));
       if (!(mq && dst.some(x => x.q === mq[0]))) dst.push({ s: o.short || o.name, pos: o.pos, med: o.med, ...(mq ? { q: mq[0] } : {}), _sold: true });
     }
+    signLogAdd('out', o.status === 'clause' ? 'clausula' : 'venta', { name: o.name, club: o.clubName, n: amount });
     const n = moneyMillions(amount);
     const key = (textos && textos.newsKey) || '{name} es traspasado al {club} por {n} millones.';
     addNews(key, { name: o.name, club: o.clubName, n }, 'Fichajes');
@@ -4204,6 +4239,7 @@ PCF.league = (() => {
       n.log.push({ k: 'buyback', params: { club: t.club, n: moneyMillions(bbPrice), y: y0 + (cfg.buyBackYears || 2) } });
     }
     S.signed.push(t.id);
+    signLogAdd('in', n.viaClause ? 'clausula' : 'fichaje', { name: t.name, club: t.club, country: expZoneOf(t), n: total });
     n.status = 'signed'; n.phase = 'done';
     /* Ojeo inferior: el juvenil va a la cantera, igual que en sign(). */
     if (t.scout === 'inferior') {
@@ -4388,6 +4424,7 @@ PCF.league = (() => {
       moral: 94, form: 93, injured: 0, signed: true, trust: VCFG().trustNew ?? 70,
       wage: marketWage(med, age), contractEnd: contractEndFor(med, age, med, pid) };
     S.squad.push(back);
+    signLogAdd('in', 'recompra', { name: b.snap.name, club: b.club, n: b.price });
     if (Array.isArray(S.squad18) && S.squad18.length < MAX_CONV) S.squad18.push(pid);
     const key = 'El {u} ejecuta la recompra de {name}: vuelve del {club} por {n} millones.';
     addNews(key, { u: TEAM[U].name, name: b.snap.name, club: b.club, n: moneyMillions(b.price) }, 'Fichajes');
@@ -10888,6 +10925,7 @@ PCF.league = (() => {
     S.budget -= price;
     ledger('Fichaje de {name}', { name: t.name }, -price);
     S.signed.push(id);
+    signLogAdd('in', 'fichaje', { name: t.name, club: t.club, country: expZoneOf(t), n: price });
 
     /* Ojeo inferior (F3.3): un juvenil de cantera ajena entra en el filial,
        no directamente en el once. Usa la misma vía de promoción que las
@@ -11641,7 +11679,7 @@ PCF.league = (() => {
     boardOffers, boardOffersLoad, boardSign, boardDecided, boardPending,
     staffRenewalInfo, renewStaff, toggleStaffNoRenew,
     econCoef, canStartResearch, startResearch, cancelResearch, adviceScan,
-    feed, deskFeed, feedUnread, feedRead, feedLevel,
+    feed, deskFeed, feedUnread, feedRead, feedLevel, signHistory,
     visibleTransfers, scoutMed, scoutSpread, scoutRange, scoutRate, scoutCover, knowStage,
     scoutFocusToggle, scoutFocusCap, transferPrice, rivalScout, rivalSpread,
     expeditionStart, expeditionCancel, expeditionFor, expeditionList,

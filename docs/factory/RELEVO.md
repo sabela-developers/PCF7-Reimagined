@@ -1,8 +1,67 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 37, F-26 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 38, F-29 POR APROBAR).
 
 ## Estado
+
+**F-29 POR APROBAR** — usos completos del mapa (respuesta 11 «lo más
+completo posible»; spec `mapa-componente.md` ampliada §F-29 con la
+tabla rol/nivel/efecto). Commiteado en `factory`, verificado, capturas
+en `capturas/f29-{historial,director}-{1920,1440}.png`.
+
+- **F-29a · lectura del director por mercado** (`app.js`
+  `fmapReportHtml`/`fmapMarketsHtml`): con un país elegido, la tarjeta
+  «Lectura del director» firma conteo + nivel del mercado y añade por
+  banda de `feedLevel('director')` — vac → «Función sin cubrir»
+  honesta; low → solo el conteo; mid → rango de medias, demarcación
+  dominante y veredicto de precio; top → mejor nombre con media y %
+  exacto del valor (`transferPrice` vs `marketPriceFlat`), más la ganga
+  (ratio <0.9) si la hay. Sin país, «Lectura por mercados» lista los
+  orígenes como chips atajo (acción `fichar-map-pick`). El informe va
+  ANTES de los chips de club (primera captura lo enseñó tapado).
+- **F-29b · historial por país** (`S.signLog`, migración cero):
+  `signLogAdd(dir,kind,{name,club,country,n})` escribe en las 8 vías —
+  sign, signNegotiated, loanInAccept, loanOptExercise, buyBackExercise,
+  saleComplete, loanToggle (cesión saliente) y offseason.loanSales;
+  el país es `leagueCountry` en entradas y el doméstico en salidas.
+  `closeSeason` funde `snap.signings` tras `career.signings` (cap 160,
+  recorta las viejas): memoria del mánager que sobrevive al club.
+  `L.signHistory()` = career.signings + signLog vivo. El mapa de Fichar
+  gana seg-buttons «Agenda»/«Historial» (estado efímero `fmapMode`):
+  en historial los países se iluminan por operaciones y la columna
+  lista las últimas con la etiqueta de tipo teñida `--in`/`--out`;
+  clic en país filtra a sus operaciones; libro vacío → ausencia
+  honesta. `worldmap` `opts.none` acepta función para el rótulo por
+  modo.
+- **i18n**: ~25 claves nuevas ×7 idiomas (bloque F-29).
+- **Harness** `smoke-f29-mapa.mjs` nuevo: seg-buttons, vacío honesto,
+  dos fichajes reales (Zidane IT + Figo ES) y una venta viva en el
+  libro, DOM con 2 países iluminados y filtro por país, bandas
+  top/mid/low/vac del informe, fusión career con cap 160, agenda F-19
+  intacta, persistencia byte-equal tras save+«Cargar liga», i18n ×7.
+  OJO dos patrones del harness: (a) el clic del mapa va por
+  `dispatchEvent(new MouseEvent('click',{bubbles:true}))` sobre el path
+  — playwright no acierta el centro del bbox en países cóncavos;
+  (b) `repOrigen` se borra del candidato para esquivar la tirada de
+  voluntad (vía honesta documentada, como quitar `scout`); y el país
+  elegido en historial PERSISTE al volver a agenda — quitar el filtro
+  antes de re-pulsar o se conmuta OFF.
+- **captura-factory.mjs**: preps nuevos `f29-historial` y
+  `f29-director` (cirugía compartida: bolsa destapada + 2 fichajes +
+  1 venta reales).
+
+Verificado (intento 1/3 — los fallos fueron del harness, no del motor):
+`smoke-f29-mapa` verde 0 fallos / 0 errores JS; regresión
+`smoke-ficharmapa`/`pantallas`/`posiciones`/`club` verdes;
+`npm test` 171/171; `npm run build` OK.
+
+**Siguiente tarea**: a tu aprobación → F-30 (oro unificado `#fde047`,
+respuesta 12 — la más ligera de la cola) y después F-31; fase 1 cerrada
+salvo aprobaciones pendientes.
+
+Intentos: 1/3.
+
+## Estado anterior
 
 **F-26 POR APROBAR** — Liga Promanager simplificada vs IA (respuesta 2;
 spec `specs/promanager.md`). Commiteado en `factory`, verificado,
