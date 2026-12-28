@@ -1,8 +1,58 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 29, F2-5 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 30, F2-6 cerrada → POR APROBAR).
 
 ## Estado
+
+**F2-6 POR APROBAR** — historia del club cerrada y verificada
+(`smoke-historia.mjs` verde 0 fallos, `npm test` 171/171, build OK;
+commit en `factory`):
+
+- **Archivo real offline**: `export_club_facts.py` exporta `cf.rc`
+  (g/a/bs/r/leg). La racha sale de la tabla `match` indexada por
+  NOMBRE normalizado y el club del pack auto-reclama los nombres cuyo
+  conjunto de qids candidatos lo contiene — resuelve la ambigüedad
+  Barça/beach soccer (racha 14 en 1999 recuperada). `mdate` nulo cae
+  al 1 de enero del año.
+- **Motor**: `S.records` {arch, era, tot, run, runBest, log, legends}
+  con claves estables `q:`/`n:`; tot solo liga (el archivo es liga),
+  la racha corre en todo oficial y cruza el verano por `carry.records`
+  → `cont.records`. Batir marca = noticia «hace historia» + log +
+  chip en ficha; el retirado propio con carrera de panteón entra a
+  `legends` con noticia en el arranque de la temporada nueva.
+- **Honestidad del archivo**: sin marca previa documentada no hay
+  récord que batir — la primera anotación se escribe en el libro en
+  silencio (Málaga no trae `bs` ni `r`: hueco del archivo, no spam).
+- **UI**: chips `.tag--record`/`.tag--legend` en ficha; «Libro de
+  récords + Leyendas del club» en la pantalla Club; museo TU ERA
+  (placa `.dbgal__era`, años `.db-year--era`/`.museum-year--era`) y
+  «Tu era al mando» en la ficha del club de la DB — alimentados por
+  `userEraHonours` sobre `S.career.palmares` (las entradas llevan
+  `club` desde champPalmares).
+- **Pendiente de capturas**: esta sesión no generó PNGs de marco —
+  si se quiere evidencia visual, `verify-marco` o captura manual del
+  libro de récords y del museo TU ERA.
+
+## Lo siguiente (en orden)
+
+1. **Tú**: aprobar F2-6 (y las que sigan pendientes en BACKLOG — casi
+   todo el tablero está POR APROBAR; F-25/F-26 siguen BLOQUEADAS a la
+   espera de tus respuestas; F-24 espera la decisión del flag).
+2. Factory: la cola del BACKLOG quedó vacía — la próxima ejecución
+   reabre orden (nueva spec, pulido de POR APROBAR o desbloqueos).
+
+## Avisos
+
+- Rama de trabajo: `factory` (ya activa).
+- No hay tarea EN CURSO: la próxima ejecución arranca limpia.
+- `smoke-historia.mjs` corre sobre el fixture Málaga 2000/01 y hace
+  UNA transición real a 2001/02 (~2-3 min); la pantalla Club no tiene
+  botón en la barra del desk — el harness la abre con un botón
+  sintético `[data-open="club"]` (delegación de clics del motor).
+- ENTRE-TEMPORADAS sigue vetado a rediseño profundo (pendiente de tus
+  4 respuestas en docs/ENTRE-TEMPORADAS.md).
+
+## Estado anterior
 
 **F2-5 POR APROBAR** — prensa y afición: titulares de jornada, presión
 mediática con crisis, ánimo de la grada que mueve la taquilla y ruedas
@@ -1750,18 +1800,3 @@ Spec: `docs/factory/specs/paneles-desk.md`. Intento 1/3, a la primera.
   intentos, commit en `factory`, RELEVO continuo, STOP).
 - `PREGUNTAS.md` — 13 preguntas de alcance/reglas/estilo.
 - `AGENTS.md` — sección Factory añadida (roles, ciclo, continuidad).
-
-## Lo siguiente (en orden)
-
-1. **Tú**: aprobar F-13 (capturas adjuntas) — y las que sigan
-   pendientes en BACKLOG (F-03→F-09, F-11, F-12 también POR APROBAR).
-2. Factory: **F-14** — estadio: obras con duración, merma de aforo y
-   césped con efecto (spec `specs/estadio.md`, sin dependencias).
-
-## Avisos
-
-- Rama de trabajo: `factory` (ya activa).
-- No hay tarea EN CURSO: la próxima ejecución arranca limpia por F-14.
-- ENTRE-TEMPORADAS sigue vetado a rediseño profundo (pendiente de tus 4
-  respuestas en docs/ENTRE-TEMPORADAS.md): la pretemporada (F-18) solo
-  consume su API existente, no la reabre.

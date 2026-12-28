@@ -4767,6 +4767,12 @@
          la línea de premios solo existe cuando el jugador ganó algo. */
       const premiosJug = L.awardPlayerHonours ? L.awardPlayerHonours(p) : [];
       const premiosHtml = premiosJug.length ? `<div class="ficha__premios">${premiosJug.map(x => `<span class="tag tag--award">${esc(t(x.name))}${x.n > 1 ? ' ×' + x.n : ''}</span>`).join('')}</div>` : '';
+      /* F2-6 — marcas del club en la ficha: el dueño de un récord de la
+         era y el inscrito en el panteón llevan su chip, como los premios. */
+      const recTags = L.recordTagOf ? L.recordTagOf(p) : [];
+      const recTagsHtml = recTags.length ? `<div class="ficha__premios">${recTags.map(x =>
+        x === 'Leyenda' ? `<span class="tag tag--legend">${esc(t('Leyenda del club'))}</span>`
+          : `<span class="tag tag--record" title="${esc(t(x))}">${esc(t('Récord del club'))}</span>`).join('')}</div>` : '';
       return {
         tag: t('Ficha de jugador'), title: `${p.num}. ${p.name}`,
         html: `<div class="ficha">
@@ -4794,6 +4800,7 @@
             ${confianza != null ? `<div class="ficha__meter"><span class="ficha__k">${t('Confianza')}</span>${meter(confianza)}</div>` : ''}
           </div>
           ${premiosHtml}
+          ${recTagsHtml}
         </div>`
       };
     },
@@ -5950,6 +5957,25 @@
         : '';
       const sinMemoria = !palmRows && !histRows
         ? `<p class="note">${t('Aún no hay historial escrito: la primera temporada se está escribiendo.')}</p>` : '';
+      /* F2-6 — el libro de récords del club: las marcas vigentes con su
+         dueño (la era las marca con TU ERA cuando las batió tu gestión)
+         y el panteón — los históricos del archivo más los que retiró tu
+         era. Solo se pinta cuando el pack trajo archivo. */
+      const rb = L.recordBook ? L.recordBook() : null;
+      const rcbookHtml = rb && (rb.marks.length || rb.legends.length)
+        ? `<section class="fin__sec rcbook"><h4 class="fin__sect">${t('Libro de récords')}</h4>` +
+          rb.marks.map(m => `<div class="rcbook__mark">
+            <span class="rcbook__k">${esc(t(m.label))}</span>
+            <span class="rcbook__name">${esc(m.name)}</span>
+            ${m.era ? `<span class="rcbook__era">${esc(t('TU ERA'))}</span>` : ''}
+            <span class="rcbook__n">${m.n}${m.season ? ` <small>${esc((PCF.perfil && PCF.perfil.seasonFmt ? PCF.perfil.seasonFmt(parseInt(m.season, 10)) : m.season))}</small>` : ''}</span>
+            ${m.prev ? `<span class="note"> · ${t('antes {n} de {name}', { n: m.prev.n, name: m.prev.name })}</span>` : ''}
+          </div>`).join('') +
+          (rb.run > 2 ? `<p class="note">${t('Racha viva: {n} partidos sin perder.', { n: rb.run })}</p>` : '') +
+          (rb.legends.length ? `<h4 class="fin__sect">${t('Leyendas del club')}</h4><div class="rcbook__leg">` +
+            rb.legends.map(l => `<span class="tag ${l.era ? 'tag--legend' : 'tag--award'}" title="${esc(t('{pj} partidos · {g} goles', { pj: l.pj, g: l.g }))}">${esc(l.name)}${l.era ? ' · ' + esc(t('TU ERA')) : ''}</span>`).join('') + '</div>' : '') +
+          `</section>`
+        : '';
       return {
         tag: t('Club'), title: `${t('Club')} · ${tm.name} ${D.season}`,
         html: `<div class="cards cards--3">
@@ -5959,6 +5985,7 @@
           </div>
           <p class="note">${t('El prestigio pesa tanto lo que la plantilla dice como lo que la memoria certifica: los cracks quieren venir a los clubes grandes y se quedan en los proyectos que ganan. Construir compra voluntad.')}</p>
           ${notaArranque}
+          ${rcbookHtml}
           <div class="fin__layout">${palmRows}${histRows}</div>
           ${sinMemoria}`
       };
@@ -7040,7 +7067,11 @@
         /* Las cesiones aceptadas en la ventana de verano (slice 16):
            claves estables + destino — el desvío del cedido fuera de la
            plantilla corre en packboot con esta lista. */
-        loanOut: Array.isArray(s.loanOut) ? s.loanOut.slice() : null
+        loanOut: Array.isArray(s.loanOut) ? s.loanOut.slice() : null,
+        /* El libro de récords del club (F2-6): tot/era/racha/log/panteón
+           viajan en claves estables — packboot no traduce nada. Con
+           cambio de club no se lleva (carryFx lo filtra): es del club. */
+        records: s.records || null
       };
       PCF.packboot.continueSeason(L.state.squad, L.state.youthPlus, tablaFinal, snap, carry,
         decidido && decidido.kind === 'club' ? { switchTeam: decidido.teamId } : null).then(ok => {

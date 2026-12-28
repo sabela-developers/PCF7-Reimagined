@@ -1858,6 +1858,19 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 .ficha__meter { display: flex; align-items: center; gap: 10px; }
 .ficha__premios { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 .tag--award { background: linear-gradient(180deg, #b99553, #8a6a2e); color: #fff8e0; border: 1px solid #f3d28e; }
+.tag--record { background: linear-gradient(180deg, #1d4ed8, #1e3a8a); color: #dbeafe; border: 1px solid #93c5fd; }
+.tag--legend { background: linear-gradient(180deg, #6d28d9, #4c1d95); color: #ede9fe; border: 1px solid #c4b5fd; }
+
+/* Libro de récords en la pantalla Club (F2-6) */
+.rcbook { margin: 14px 0; }
+.rcbook__mark { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(var(--tb1-rgb) / .16); }
+.rcbook__mark:last-child { border-bottom: 0; }
+.rcbook__k { flex: 0 0 190px; font: 700 11px var(--font-tech); letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--tb16-rgb) / .75); }
+.rcbook__name { font: 700 15px var(--font-sport); color: rgb(var(--tb16-rgb)); }
+.rcbook__n { font: 800 15px var(--font-tech); color: #fcd34d; margin-left: auto; }
+.rcbook__era { font: 800 9px var(--font-tech); letter-spacing: .12em; color: #93c5fd; border: 1px solid #3b82f6; border-radius: 4px; padding: 1px 5px; }
+.rcbook__leg { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.rcbook__leg .tag { cursor: default; }
 
 /* Renovación de contrato: decisión visible en ficha, sin buzón nuevo. */
 .renew { margin: 12px 0 14px; }
@@ -4152,6 +4165,12 @@ html.no-anim .dbm__side.dbm-swap {
   color:rgb(var(--tb8-rgb) / 0.72);
 }
 .db-tcard:hover .db-tcard__years span{border-color:rgb(var(--tb8-rgb) / 0.4)}
+
+/* TU ERA (F2-6): las temporadas ganadas por el mánager llevan marca azul */
+.db-tcard__years span.db-year--era{background:rgba(37,99,235,.28)!important;border-color:#60a5fa!important;color:#dbeafe!important;font-weight:800}
+.museum-years span.museum-year--era{background:#1d4ed8!important;border-color:#93c5fd!important;color:#eff6ff!important}
+.dbgal__era{display:inline-block;margin-left:6px;padding:1px 5px;border:1px solid #93c5fd;border-radius:4px;
+ background:#1d4ed8;color:#eff6ff;font:800 8px 'Chakra Petch',sans-serif;letter-spacing:.1em;vertical-align:2px}
 
 
 /* ═══ LA GALERÍA — SALA DE TROFEOS (2026-12-08, v3 muro de museo) ═══

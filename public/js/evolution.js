@@ -1816,7 +1816,7 @@ PCF.evolution.pack = (() => {
          — esta conciliación no pasa por evolveStep. */
       const evolved = (ctx && ctx.noAging) ? shaped : EV.evolvePlayer(shaped, rp.pos, userAdj ? (userAdj[rp.id] || 0) : 0);
       if (!evolved) {
-        retired.push({ name: rp.name, age: (rp.age || 30) + 1, pos: rp.pos, med: rp.med, mine: true });
+        retired.push({ name: rp.name, age: (rp.age || 30) + 1, pos: rp.pos, med: rp.med, mine: true, qid: qidOf(rp.id) || null, raw: rp.raw || null });
         return;
       }
       mySquad.push(evolved);

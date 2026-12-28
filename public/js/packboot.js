@@ -127,6 +127,10 @@ PCF.packboot = (() => {
        no estado — la reputación T0 lo consulta solo sin memoria de career.
        Ausente en payloads legados y ascendidos: rep = plantilla, honesto. */
     D.posPrev = typeof p.posPrev === 'number' ? p.posPrev : null;
+    /* Libro de récords del club (F2-6): archivo real del pack, derivado
+       cada boot. Ausente en packs sin el dato = null, sin récords que
+       batir (hueco honesto del archivo). */
+    D.clubRecords = (p.clubRecords && typeof p.clubRecords === 'object') ? p.clubRecords : null;
     if (D.competitions && D.competitions.liga) {
       D.competitions.liga.name = D.leagueName || D.competitions.liga.name;
       D.competitions.liga.short = D.competitions.liga.name;
@@ -921,6 +925,12 @@ PCF.packboot = (() => {
        los ascendidos no la tienen (la honestidad del recién llegado:
        su prestigio inicial es su plantilla a pelo). */
     if (club && typeof club.pp === 'number') out.posPrev = club.pp;
+    /* Libro de récords del club del usuario (factory F2-6): el archivo
+       real filtrado al pasado viaja en cf.rc y se re-deriva cada boot
+       (en las transiciones llega el del pack NUEVO — el archivo se
+       actualiza con la historia que ya pasó). El motor lo siembra en
+       S.records; ausente en packs sin el dato = sin récords que batir. */
+    if (club && club.cf && club.cf.rc) out.clubRecords = club.cf.rc;
     return out;
   }
 
@@ -1078,7 +1088,7 @@ PCF.packboot = (() => {
       // palmarés y época dorada dependen de la temporada, así que viajan
       // en el slot de temporada; fundación y apodo son inmutables y van
       // en la raíz. El aforo pasa en crudo y se formatea al pintar (i18n).
-      if (cf.t || cf.gd) clubSeason.cf = { t: cf.t, gd: cf.gd, cn: cf.cn };
+      if (cf.t || cf.gd || cf.rc) clubSeason.cf = { t: cf.t, gd: cf.gd, cn: cf.cn, rc: cf.rc };
       const clubEntry = {
         id: cid, name: aliasClub(c.club_name),
         stadium: c.stadium || '', capacity: c.stadium_capacity ? Number(c.stadium_capacity) : '',
@@ -1753,7 +1763,7 @@ PCF.packboot = (() => {
       const db = evolved.debuts || { mine: [], rivals: [] };
       payload.offseason = {
         from: booted.season,
-        retired: evolved.retired.filter(r => r.mine).map(r => ({ name: r.name, age: r.age, pos: r.pos })),
+        retired: evolved.retired.filter(r => r.mine).map(r => ({ name: r.name, age: r.age, pos: r.pos, qid: r.qid || null, raw: r.raw || null })),
         retiredAll: evolved.summary.retiredAll + synRetired,
         debuts: {
           mine: db.mine.map(d => ({ name: displayName(d.name), age: d.age, pos: d.pos })),
@@ -2036,6 +2046,11 @@ PCF.packboot = (() => {
           });
           if (Object.keys(positionTraining).length) cont.positionTraining = positionTraining;
         }
+        /* El libro de récords del club (F2-6): ya viaja en claves
+           estables (q:/n:) — no necesita traducción contra la plantilla
+           nueva. Con switchTeam el carryFx quedó en táctica/formación:
+           el libro no sigue al mánager, es del club. */
+        if (carryFx.records && typeof carryFx.records === 'object') cont.records = carryFx.records;
         if (Object.keys(cont).length) payload.continuity = cont;
       }
       /* Estado de carrera (slice 4): la memoria que cruza las temporadas.

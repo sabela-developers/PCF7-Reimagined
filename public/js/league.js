@@ -506,6 +506,11 @@ PCF.league = (() => {
       if (cont.staff2 && window.STAFF) {
         S.staff2 = JSON.parse(JSON.stringify(cont.staff2));
       }
+      /* El libro de récords cruza el verano (F2-6): tot/era/run/log/
+         legends viajan ya en claves estables — sin traducción — y el
+         archivo se re-siembra del payload nuevo en records(). Con cambio
+         de club el carry no lo trae: el libro es del club. */
+      if (cont.records && typeof cont.records === 'object') S.records = JSON.parse(JSON.stringify(cont.records));
       const qidOfId = id => {
         const s = String(id || '');
         if (/-[py]\d+$/.test(s)) return null;  // posicional sintético: el qid es del club, no del jugador
@@ -642,11 +647,18 @@ PCF.league = (() => {
        aquí, con el cuerpo técnico ya en pie, para que el aviso de su
        calendario lo firme el segundo. */
     S.preseason = preseasonSeed();
+    /* El libro de récords (F2-6): siembra del archivo + totales f.ha/f.hg
+       en el arranque, o adopción del carry de la temporada cerrada — el
+       normalizador decide (flag seeded) y refresca el archivo del pack. */
+    records();
     /* Verano del entre-temporadas (slice 1): las retiradas de tus veteranos
        y el balance del mundo se lloran en el arranque de la temporada nueva. */
     if (D.offseason && Array.isArray(D.offseason.retired) && D.offseason.retired.length) {
       D.offseason.retired.forEach(r => {
         addNews('{name} cuelga las botas a los {age} años. El club le agradece una carrera entera de servicio.', { name: r.name, age: r.age }, 'Club');
+        /* F2-6: la carrera cerrada se evalúa contra el panteón — la
+           leyenda propia entra con noticia propia. */
+        historyRetired(r);
       });
     }
     if (D.offseason && D.offseason.retiredAll > 0) {
@@ -7304,6 +7316,9 @@ PCF.league = (() => {
       const st = statFor(id);
       STAT_KEYS.forEach(k => { st[k] += r[k] || 0; });
     });
+    /* El libro de récords (F2-6): el partido de liga cuenta al cómputo de
+       carrera con la camiseta y dispara las marcas batidas. */
+    historyStat(info, rows);
     S.matchStats[eventIndex] = {
       comp: info.comp, ug: info.ug, rg: info.rg,
       rows: Object.fromEntries([...rows.entries()].map(([id, r]) => {
@@ -7372,6 +7387,174 @@ PCF.league = (() => {
       p.suspended = clamp(Math.round(Number(p.suspended) || 0), 0, 9);
       if (!p.suspended) p.suspendedAt = null;
     });
+  }
+
+  /* ---------- historia del club (factory F2-6, spec f2-historia) ----------
+     El libro de récords mezcla el archivo real del pack (D.clubRecords,
+     export_club_facts cf.rc — máximo goleador/más partidos/mejor
+     temporada/mayor racha sin perder, todo de liga y filtrado al pasado)
+     con lo que la gestión del usuario va escribiendo. Forma:
+       arch    archivo tal como llegó del pack (se re-lee en cada boot —
+               en la transición llega ya con la temporada jugada sumada)
+       era     marcas de la era: k -> {key, name, n, season}
+       tot     clave estable q:/n: -> {name, pj, g, titles}: la carrera
+               EN ESTE CLUB — semilla f.ha/f.hg (liga histórica con esta
+               camiseta) + lo jugado bajo el usuario (solo liga: el
+               archivo es liga)
+       sea     clave -> goles de liga de la temporada en curso (para bs)
+       run     racha viva sin perder (todas las competiciones oficiales,
+               como el archivo de la fuente)
+       log     hitos anunciados: {k, name, n, prev, prevName, season}
+       legends panteón de la era: {key, name, pj, g, titles, season}
+     Cruza el verano por continuity.records (app.js carry → packboot) —
+     las claves estables no necesitan traducción; con cambio de club el
+     libro no viaja (es del club, no del mánager). Migración cero: el
+     save legado sin la clave arranca el libro con la siembra del pack. */
+  const REC_KEYS = { g: 'máximo goleador histórico', a: 'más partidos con el club', bs: 'mejor temporada goleadora', r: 'mayor racha sin perder' };
+  const recKeyOf = p => {
+    const s = String((p && p.id) || '');
+    if (!/-[py]\d+$/.test(s)) { const m = /Q\d+/.exec(s); if (m) return 'q:' + m[0]; }
+    return 'n:' + String((p && (p.raw || p.name)) || '').toLowerCase();
+  };
+  function records() {
+    if (!S.records || typeof S.records !== 'object') S.records = {};
+    const rc = S.records;
+    /* El archivo lo dicta siempre el payload vivo: mismo dato en un
+       save/load dentro de la temporada y archivo actualizado (con la
+       temporada cerrada ya dentro) tras la transición. */
+    rc.arch = (D.clubRecords && typeof D.clubRecords === 'object') ? D.clubRecords : null;
+    if (!rc.era || typeof rc.era !== 'object') rc.era = {};
+    if (!rc.tot || typeof rc.tot !== 'object') rc.tot = {};
+    if (!rc.sea || typeof rc.sea !== 'object' || rc.seaSeason !== D.season) { rc.sea = {}; rc.seaSeason = D.season; }
+    if (typeof rc.run !== 'number' || !isFinite(rc.run)) rc.run = 0;
+    if (typeof rc.runBest !== 'number' || !isFinite(rc.runBest)) rc.runBest = 0;
+    if (!Array.isArray(rc.log)) rc.log = [];
+    if (!Array.isArray(rc.legends)) rc.legends = [];
+    /* La siembra corre una vez: la historia real del jugador con ESTA
+       camiseta (f.ha/f.hg son liga con el club del pack). Los fichados
+       en la partida se excluyen — su f.ha pertenece al club vendedor. */
+    if (!rc.seeded) {
+      rc.seeded = true;
+      S.squad.forEach(p => {
+        const f = p.f || {};
+        if ((!f.ha && !f.hg) || p.signed) return;
+        const k = recKeyOf(p);
+        const t = rc.tot[k] || (rc.tot[k] = { name: p.name, pj: 0, g: 0, titles: 0 });
+        t.name = p.name;
+        t.pj += Math.max(0, Math.round(Number(f.ha) || 0));
+        t.g += Math.max(0, Math.round(Number(f.hg) || 0));
+      });
+    }
+    return rc;
+  }
+  /* Marca batida: compara contra el máximo vigente (archivo o la propia
+     era), inscribe la nueva marca y anuncia solo cuando cambia el dueño —
+     el que estira su propio récord no sale en el diario cada jornada. */
+  function recBeat(rc, k, val, key, name) {
+    if (!(val > 0)) return;
+    const arch = rc.arch || {};
+    const era = rc.era[k];
+    const prevN = Math.max((arch[k] && arch[k][1]) || 0, (era && era.n) || 0);
+    if (val <= prevN) return;
+    /* Sin marca previa (ni archivo ni era) no hay récord que batir — es
+       la primera anotación de un territorio sin documentar: se escribe
+       en el libro, sin noticia de «récord batido» (hueco honesto del
+       archivo, no hito). */
+    if (prevN <= 0) { rc.era[k] = { key, who: key, name, n: val, season: D.season }; return; }
+    const prevName = era ? era.name : (arch[k] && arch[k][0]);
+    if (!era || era.who !== key) {
+      rc.log.push({ k, name, n: val, prev: prevN, prevName, season: D.season });
+      if (rc.log.length > 40) rc.log.shift();
+      addNews('{name} hace historia en el {u}: nuevo récord del club — {what} ({n}, antes {prev} de {prevName}).',
+        { name, u: TEAM[U].name, what: '@' + REC_KEYS[k], n: val, prev: prevN, prevName: prevName || '—' }, 'Club');
+    }
+    rc.era[k] = { key, who: key, name, n: val, season: D.season };
+  }
+  /* Un partido de liga contado al libro: partidos y goles del jugador con
+     esta camiseta y la marca de mejor temporada goleadora. Solo liga —
+     el archivo es liga y la comparación tiene que ser honesta. */
+  function historyStat(info, rows) {
+    if (!info || info.comp !== 'liga') return;
+    const rc = records();
+    rows.forEach((r, id) => {
+      const p = player(id);
+      if (!p) return;
+      const key = recKeyOf(p);
+      const t = rc.tot[key] || (rc.tot[key] = { name: p.name, pj: 0, g: 0, titles: 0 });
+      t.name = p.name;
+      t.pj += r.pj || 0;
+      t.g += r.g || 0;
+      rc.sea[key] = (rc.sea[key] || 0) + (r.g || 0);
+      recBeat(rc, 'a', t.pj, key, p.name);
+      recBeat(rc, 'g', t.g, key, p.name);
+      recBeat(rc, 'bs', rc.sea[key], key, p.name);
+    });
+  }
+  /* La racha corre en todo partido oficial (liga y copas — el archivo de
+     la fuente tampoco distingue) y sobrevive al verano en el carry: una
+     racha real no sabe de temporadas. El amistoso de pretemporada no
+     llega aquí (vive fuera de liveCommit oficial). */
+  function historyRun(info) {
+    const rc = records();
+    if (info.outcome === 'D') rc.run = 0;
+    else { rc.run++; if (rc.run > rc.runBest) rc.runBest = rc.run; }
+    const arch = rc.arch || {};
+    const target = Math.max((arch.r && arch.r[0]) || 0, (rc.era.r && rc.era.r.n) || 0);
+    if (rc.run > target && target > 0 && (!rc.era.r || !rc.era.r.announced)) {
+      rc.log.push({ k: 'r', name: TEAM[U].name, n: rc.run, prev: target, prevName: (arch.r && arch.r[0] > 0) ? '—' : null, season: D.season });
+      if (rc.log.length > 40) rc.log.shift();
+      addNews('Récord del club: el {u} encadena {n} partidos sin perder, la mayor racha de su historia.', { u: TEAM[U].name, n: rc.run }, 'Club');
+    }
+    if (rc.run > target) rc.era.r = { key: 'club', who: 'club', name: TEAM[U].name, n: rc.run, season: D.season, announced: true };
+  }
+  /* Retirada de un jugador propio en el verano (regla 2): la carrera en
+     el club se evalúa contra el umbral del panteón — trayectoria larga,
+     cifra de goles de época, títulos con peso o dueño de una marca de la
+     era. Entrar al panteón es noticia. */
+  function historyRetired(r) {
+    const rc = records();
+    const key = r.qid ? 'q:' + r.qid : 'n:' + String(r.raw || r.name || '').toLowerCase();
+    const t = rc.tot[key];
+    if (!t) return;
+    const eraHolder = ['g', 'a', 'bs'].some(k => rc.era[k] && rc.era[k].who === key);
+    if (!(t.pj >= 160 || t.g >= 60 || ((t.titles || 0) >= 2 && t.pj >= 80) || eraHolder)) return;
+    rc.legends.push({ key, name: t.name, pj: t.pj, g: t.g, titles: t.titles || 0, season: D.season });
+    addNews('{name} cuelga las botas y entra directo al panteón del {u}: {pj} partidos, {g} goles y {ti} títulos con la camiseta. LEYENDA.',
+      { name: t.name, u: TEAM[U].name, pj: t.pj, g: t.g, ti: t.titles || 0 }, 'Club');
+  }
+  /* Etiqueta de la ficha (regla 1): el dueño vivo de una marca de la era
+     lleva el chip «Récord del club»; quien ya está en el panteón, el de
+     «Leyenda» (solo visible mientras siga en la plantilla — la entrada
+     se acuña al retirarse, pero el carry puede traerla de vuelta si la
+     transición no le cierra la carrera). */
+  function recordTagOf(p) {
+    const rc = records();
+    const key = recKeyOf(p);
+    const tags = [];
+    ['g', 'a', 'bs'].forEach(k => {
+      if (rc.era[k] && rc.era[k].who === key) tags.push(REC_KEYS[k]);
+    });
+    if (rc.legends.some(l => l.key === key)) tags.push('Leyenda');
+    return tags;
+  }
+  /* El libro para la pantalla Club: cada marca con su dueño vigente (la
+     era si batió el archivo, si no el histórico) y los dos panteones —
+     el real del pack y el de la era. */
+  function recordBook() {
+    const rc = records();
+    const arch = rc.arch || {};
+    const out = { marks: [], legends: [], run: rc.run };
+    const push = (k, label) => {
+      const a = arch[k], e = rc.era[k];
+      if (e) out.marks.push({ k, label, name: e.name, n: e.n, season: e.season, era: true, prev: a ? { name: a[0], n: a[1] } : null });
+      else if (a) out.marks.push({ k, label, name: a[0], n: a[1], season: a[2] ? String(a[2]) : '', era: false, prev: null });
+    };
+    push('g', 'Máximo goleador'); push('a', 'Más partidos');
+    push('bs', 'Mejor temporada'); push('r', 'Mayor racha sin perder');
+    (arch.leg || []).forEach(l => out.legends.push({ name: l[0], pj: l[1], g: l[2], era: false }));
+    rc.legends.forEach(l => out.legends.push({ name: l.name, pj: l.pj, g: l.g, era: true }));
+    out.hasEra = out.marks.some(m => m.era) || rc.legends.length > 0;
+    return out;
   }
 
   /* ---------- trasplante 3c slice 2: el motor lee el modelo rico ----------
@@ -8623,7 +8806,7 @@ PCF.league = (() => {
      como siempre. */
   function champPalmares(t) {
     if (!S.career || !Array.isArray(S.career.palmares)) return;
-    const entry = { season: D.season, comp: t.palmComp || t.comp, name: t.name };
+    const entry = { season: D.season, comp: t.palmComp || t.comp, name: t.name, club: U };
     if (!S.career.palmares.some(p => p.season === entry.season && p.comp === entry.comp && p.name === entry.name))
       S.career.palmares.push(entry);
   }
@@ -8633,6 +8816,17 @@ PCF.league = (() => {
     t.seen = false;
     arr.push(t);
     champPalmares(t);
+    /* F2-6: el título pesa en la carrera de cada jugador del club — es
+       uno de los méritos que le abren el panteón al retirarse. */
+    {
+      const rc = records();
+      S.squad.forEach(p => {
+        const k = recKeyOf(p);
+        const tt = rc.tot[k] || (rc.tot[k] = { name: p.name, pj: 0, g: 0, titles: 0 });
+        tt.name = p.name;
+        tt.titles = (tt.titles || 0) + 1;
+      });
+    }
     /* F2-3: el título es logro de toda la estructura — experiencia por
        hacer con constancia en la carrera de cada profesional (regla 1). */
     if (S.staff2) Object.keys(S.staff2).forEach(r => {
@@ -10327,6 +10521,9 @@ PCF.league = (() => {
     const roundLabel = e.comp === 'liga' ? '' : { key: e.legs > 1 ? (e.leg === 0 ? '{r} · ida' : '{r} · vuelta') : '{r}', params: { r: '@' + C[e.comp].rounds[e.round].name } };
     const info = { comp: e.comp, label: fx.label, roundLabel, tag: played.tag, outcome, ug, rg, userHome, neutral: fx.neutral, rival, events };
     recordMatchStats(info, events, S.ev);
+    /* La racha sin perder del libro (F2-6): oficial en cualquier
+       competición — el archivo de la fuente tampoco distingue. */
+    historyRun(info);
     afterMatch(info);
     const chr = chronicle(info);
     addNews(chr.key, chr.params, e.comp === 'liga' ? 'Crónica' : C[e.comp].short);
@@ -11027,6 +11224,9 @@ PCF.league = (() => {
        temporada sin rodaje gestionado; la presente se sanitiza para que
        una fase a medio jugar sobreviva el save/load. */
     preseason();
+    /* El libro de récords (F2-6): migración cero — el save sin la clave
+       abre el libro con la siembra del pack y el archivo del payload. */
+    records();
     syncWinterRoster(true);
     savedFingerprint = fingerprint();
   }
@@ -11203,6 +11403,7 @@ PCF.league = (() => {
     capLift, lockerMood, lockerWeek, promiseOffer, promiseInfo, trustOf,
     potReadEntry, potReadYouth,
     youthPool,
+    records, recordTagOf, recordBook,
     fmt, clamp
   };
 })();

@@ -1,5 +1,52 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F2-6 historia del club (sesión 30)
+
+**Hecho**: la spec `f2-historia.md` completa (reglas 1-4) — el club ya
+tiene memoria y el mánager puede reescribirla. Los récords no existían
+en los packs: `export_club_facts.py` los exporta offline como `cf.rc`
+(goleador histórico, más partidos, mejor temporada goleadora, mayor
+racha sin perder y panteón por partidos), con el criterio híbrido de
+siempre (stat_club 'League' + etapas de career prorrateadas, cortado a
+temporadas < y0 — sin spoilers por construcción). La racha sale de la
+tabla `match` indexada por nombre normalizado con auto-reclamo: el club
+del pack reclama los partidos de cualquier nombre cuyo conjunto de qids
+candidatos lo contiene (el FC Barcelona compartía 'fc barcelona' con su
+sección de beach soccer — ahora recupera su racha 14 de 1999). El pack
+sirve el archivo dos veces: `clubSeason.cf.rc` para la Base de datos y
+`payload.clubRecords`→`D.clubRecords` para el manager, re-derivado cada
+boot (la transición trae el archivo del pack nuevo — la historia que ya
+pasó está dentro). En el motor `S.records` guarda el libro:
+`arch`/`era`/`tot` (clave estable `q:`/`n:`, semilla f.ha/f.hg de la
+plantilla inicial — los fichados no contaminan), `run`/`runBest` (la
+racha no sabe de temporadas), `log` y `legends`. Los totales solo
+cuentan liga porque el archivo es liga; la racha corre en todo oficial.
+Batir una marca es noticia («{name} hace historia en el {u}»), log y
+chip «Récord del club» en la ficha; el mismo dueño estirando su propia
+marca no sale en el diario. El verano evalúa las retiradas propias
+contra el panteón (160+ partidos, 60+ goles, 2+ títulos con 80+, o dueño
+de una marca de la era) y la leyenda entra con noticia propia en el
+arranque de la temporada nueva — el libro cruza por `carry.records`→
+`cont.records` y no viaja si cambias de club. En la DB los títulos del
+palmarés del mánager marcan el museo (placa y años «TU ERA») y abren la
+sección «Tu era al mando» en la ficha del club.
+**Bugs cazados**: de diseño — sin marca previa documentada cualquier
+primer gol «batía» un récord fantasma (ahora la primera anotación de un
+territorio sin archivo se escribe en el libro en silencio: hueco
+honesto, no hito). De wiring — `applyBoot` copia el payload clave a
+clave y `clubRecords` se quedó fuera (el archivo nunca llegaba al
+manager: el smoke lo cazó en la primera pasada). De datos — `mdate`
+nulo en la tabla `match` y el índice por qid que no veía la ambigüedad
+multi-club de los nombres.
+**Verificación**: `smoke-historia.mjs` nuevo, verde 0 fallos — Málaga
+2000/01 con archivo real (Catanha 49, Francis Bravo 202, panteón de
+seis): récord batido por jornada ordinaria con totales a la altura del
+archivo (Musampa 212 > 202, Rufete 55 > 49), noticia, chip en ficha,
+libro TU ERA en la pantalla Club, museo marcado, y la leyenda forzada
+(Pedro Contreras) entrando al panteón en la transición REAL a 2001/02 —
+con Dely Valdés retirándose por mérito propio en el mismo verano.
+`npm test` 171/171, build OK.
+
 ## 2026-12-28 — F2-5 prensa y afición (sesión 29)
 
 **Hecho**: la spec `f2-prensa.md` completa (reglas 1-4) — el diario del

@@ -245,6 +245,27 @@ PCF.database = (() => {
     return rows.sort((a, b) => b.k - a.k || a.season.localeCompare(b.season));
   }
 
+  /* Títulos ganados por el mánager en la partida viva (F2-6, spec
+     f2-historia regla 3): el palmarés de la carrera filtrado a ESTE
+     club — las entradas sin sello `club` (carreras legadas) se atribuyen
+     al club actual del usuario, la lectura honesta del caso común. Solo
+     se consulta sobre el club propio en la temporada en juego: la era
+     no existe en otras temporadas del archivo. */
+  function userEraHonours(clubId, season) {
+    const d = D();
+    const lg = PCF.league && PCF.league.state;
+    if (!d || clubId !== d.userTeam || season !== d.season) return [];
+    const palm = lg && lg.career && Array.isArray(lg.career.palmares) ? lg.career.palmares : [];
+    return palm.filter(w => !w.club || w.club === clubId)
+      .map(w => {
+        const y = parseInt(w.season, 10) || 0;
+        const kind = w.comp === 'liga' ? 'l1' : w.comp === 'liga2' ? 'l2'
+          : w.comp === 'ucl' || w.comp === 'uefa' ? 'eu' : 'cp';
+        const comp = w.comp === 'ucl' ? 'UEFA-CL' : w.comp === 'uefa' ? 'UEFA-EL' : '';
+        return { season: fmtSeason(y), title: w.name, comp, kind, era: true };
+      });
+  }
+
   /* Palmarés real del club (hechos cf del pack, ya filtrados al pasado de
      la temporada): temporada + nombre de la competición, reciente primero. */
   function honoursOf(cf, season) {
@@ -490,6 +511,12 @@ PCF.database = (() => {
     const bio = PCF.perfil && PCF.perfil.describeClub
       ? PCF.perfil.describeClub({ founded: rcf.founded, nick: rcf.nick, stadium: rcf.stadium, capacity: rcf.capacity, cf: rcf.cf })
       : [];
+    /* F2-6 regla 4: el palmarés del mánager con el club en la ficha —
+       la misma cuenta que engorda el museo con la marca TU ERA. */
+    const era = userEraHonours(st.club, st.season);
+    const eraTxt = era.length
+      ? era.map(w => `${E(compT(w.title))} <small>(${E(w.season)})</small>`).join(' · ')
+      : '';
     return `
       <div class="db-clubgrid">
         <header class="db-club-hero">
@@ -525,6 +552,7 @@ PCF.database = (() => {
           <button class="db-btn db-btn--back" data-db="back">${E(t('Volver'))}</button>
         </aside>
         ${bio.length ? `<section class="dbp dbp--bio"><h3 class="db-bio__title">${E(t('Historia del club'))}</h3>${bio.map(sent => `<p>${sent}</p>`).join('')}</section>` : ''}
+        ${eraTxt ? `<section class="dbp dbp--era"><h3 class="db-bio__title">${E(t('Tu era al mando'))}</h3><p>${t('{n} títulos ganados con este club', { n: era.length })}: ${eraTxt}</p></section>` : ''}
       </div>`;
   }
 
@@ -619,7 +647,8 @@ PCF.database = (() => {
     const c = clubInfo(st.club, st.season);
     const tm = teamOf(st.club, st.season);
     const hon = c.honours || [];
-    if (!hon.length) {
+    const eraHon = userEraHonours(st.club, st.season);
+    if (!hon.length && !eraHon.length) {
       return `${band(api.t('Palmarés'))}<div class="dbp dbp--page">${empty('Sin datos para esta temporada.')}
         <div class="db-actions"><button class="db-btn db-btn--back" data-db="back">${E(api.t('Volver'))}</button></div></div>`;
     }
@@ -628,6 +657,28 @@ PCF.database = (() => {
       const key = h.comp || h.title;
       if (!grupos.has(key)) grupos.set(key, { title: h.title, comp: h.comp || '', kind: h.kind || 'cp', years: [] });
       grupos.get(key).years.push(h.season);
+    }
+    /* TU ERA (F2-6): los títulos de la carrera viva se suman al museo del
+       club propio marcados — cada año de la era viaja en eraYears para
+       llevar la señal a la vitrina, la placa y el historial. El destino
+       se resuelve por competición, por nombre y como última red por la
+       vitrina única de su categoría (el título ganado no crea una sala
+       duplicada por una diferencia de rótulo). */
+    for (const eh of eraHon) {
+      let g = eh.comp ? [...grupos.values()].find(x => x.comp === eh.comp) : null;
+      if (!g) g = [...grupos.values()].find(x => x.title === eh.title) || null;
+      if (!g) {
+        const delTipo = [...grupos.values()].filter(x => x.kind === eh.kind);
+        if (delTipo.length === 1) g = delTipo[0];
+      }
+      if (!g) {
+        g = { title: eh.title, comp: eh.comp || '', kind: eh.kind || 'cp', years: [] };
+        grupos.set('era:' + eh.title + ':' + eh.kind, g);
+      }
+      if (!g.eraYears) g.eraYears = new Set();
+      if (!g.years.includes(eh.season)) g.years.push(eh.season);
+      g.years.sort();
+      g.eraYears.add(eh.season);
     }
     const peso = g => (g.comp === 'UEFA-CL' ? 0 : g.kind === 'wc' ? 1 : g.kind === 'l1' ? 2
       : g.comp === 'UEFA-EL' ? 3 : g.kind === 'eu' ? 4 : g.kind === 'cp' ? 5 : 6);
@@ -660,14 +711,14 @@ PCF.database = (() => {
           <div class="dbgal__estantes">${estantesHtml}</div>
           <div class="dbgal__cristal-v"></div>
         </div>
-        <div class="dbgal__placa-v"><span class="dbgal__placa-n">${E(compT(g.title))}</span><b class="dbgal__placa-c">${n}</b></div>
+        <div class="dbgal__placa-v"><span class="dbgal__placa-n">${E(compT(g.title))}${g.eraYears ? ` <b class="dbgal__era">${E(api.t('TU ERA'))}</b>` : ''}</span><b class="dbgal__placa-c">${n}</b></div>
       </div>`;
     };
 
-    const meta = ordenados.map(g => ({ title: g.title, n: g.years.length, years: g.years, kind: g.kind || '', comp: g.comp || '' }));
+    const meta = ordenados.map(g => ({ title: g.title, n: g.years.length, years: g.years, kind: g.kind || '', comp: g.comp || '', eraYears: g.eraYears ? [...g.eraYears] : [] }));
     const historial = ordenados.map(g => `<article class="db-tcard db-tcard--${g.kind}">
         <h4 class="db-tcard__name">${E(compT(g.title))}<b class="db-tcard__n2">${g.years.length}</b></h4>
-        <div class="db-tcard__years">${g.years.map(y => `<span>${E(y)}</span>`).join('')}</div>
+        <div class="db-tcard__years">${g.years.map(y => `<span${g.eraYears && g.eraYears.has(y) ? ` class="db-year--era" title="${E(api.t('TU ERA'))}"` : ''}>${E(y)}</span>`).join('')}</div>
       </article>`).join('');
     const escudo = tm && G.crest ? G.crest(tm) : '';
 
@@ -824,7 +875,12 @@ PCF.database = (() => {
       q('[data-m="count"]').textContent = d.n;
       q('[data-m="desc"]').textContent = descOf(d);
       const years = q('[data-m="years"]');
-      years.replaceChildren(...(d.years || []).map(y => { const el = document.createElement('span'); el.textContent = y; return el; }));
+      years.replaceChildren(...(d.years || []).map(y => {
+        const el = document.createElement('span');
+        el.textContent = y;
+        if ((d.eraYears || []).includes(y)) { el.className = 'museum-year--era'; el.title = t('TU ERA'); }
+        return el;
+      }));
       q('[data-m="prev"]').disabled = idxs.length < 2;
       q('[data-m="next"]').disabled = idxs.length < 2;
     }
