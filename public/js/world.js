@@ -36,6 +36,9 @@ PCF.world = (() => {
     const idx = LEAGUES.findIndex(x => x.season === l.season && x.country === country && x.tier === tier);
     const entry = {
       season: String(l.season), country, tier, name: l.name || ('División ' + tier),
+      /* Clubes reales de Segunda en el pack (factory F-26, Promanager):
+         el selector de ofertas solo ilumina ligas con cobertura. */
+      seg2: Number(l.seg2) || 0,
       teams: l.teams.map(tm => ({ coach: '', stadium: '', strength: 65, pattern: 'solid', colors: ['#64748b', '#f8fafc'], ...tm,
         short: tm.short || String(tm.name || tm.id).replace(/[^A-Za-zÀ-ÿ]/g, '').slice(0, 3).toUpperCase() }))
     };

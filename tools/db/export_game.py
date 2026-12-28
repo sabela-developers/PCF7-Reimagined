@@ -192,6 +192,9 @@ def main() -> None:
             "name": pack.get("league_name") or comp,
             "competition": comp,
             "pack": path.stem,
+            # Clubes reales de Segunda en el pack (Promanager: solo se
+            # ofrecen ligas con segunda division documentada).
+            "seg2": len(pack.get("segunda") or []),
             "teams": clubs,
         })
 

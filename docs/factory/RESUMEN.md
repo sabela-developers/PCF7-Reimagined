@@ -1,5 +1,43 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-26 Liga Promanager (sesión 37)
+
+**Hecho**: la última tarjeta de modo que faltaba ya no está apagada.
+**Liga Promanager** (versión simplificada vs IA, respuesta 2) entra al
+flujo real: la tarjeta lleva al personalizador de siempre y SEGUIR abre
+la misma pantalla de selección en modo `pro` — el mapa y los chips solo
+iluminan las ligas cuyo pack documenta Segunda real (`seg2`, marca nueva
+del registro que `export_game.py` emite y que parcheé en el `world.json`
+vigente: 135 packs, las 5 grandes × 27 temporadas). Al elegir país se
+descarga el pack y el panel lateral se convierte en la SELECCIÓN DE
+OFERTAS del PCF5: «Ofertas para {mánager}» con los clubes reales de
+`pack.segunda` (escudo, nivel, y el objetivo que su junta firmará en
+partida — la gramática `objectiveFor` con div=2 replicada: ascenso /
+permanencia tranquila / no descender). Firmar la oferta llama a
+`packboot.preparePro(sel)`: la composición nace en Segunda
+(`initComposition` con `div:2`), los 16 clubes llevan plantilla
+sintética `genSyntheticSquad` sobre el pool real de la semilla (la del
+usuario incluida — corte honesto documentado: la base no documenta las
+reales), el xray de arranque espeja el del descenso (copaBag=Primera,
+nombre real de la división, economía degradada ×0.5/×0.25/0.65) y la
+carrera arranca en «Segunda División» con `D.promanager` → «· Pro» en
+el título del desk, marca que cruza las transiciones. Sin multi-mánager
+ni claves (un solo mánager) y sin pretemporada inaugural — cortes
+honestos de la spec `specs/promanager.md`.
+
+**Harness** (smoke-promanager): tarjeta activa, mapa+chips solo-seg2,
+16 ofertas de España 2000/01 con sus objetivos (Sevilla/Tenerife/Betis
+→ ascenso; Badajoz/Jaén → no descender), control negativo de país sin
+segunda, firma del Sevilla → desk en Segunda (div 2, 16 clubes,
+plantilla 21 con posiciones completas, copa = los 20 de Primera,
+grada 0.65, «· Pro»), jornada jugada, save+recarga conserva
+div/promanager, i18n ×7, regresión del selector normal intacta.
+`smoke-economia-segunda` 25 PASS, `smoke-posiciones`/`smoke-retro`
+verdes, `npm test` 171/171, build OK. Capturas
+`capturas/f26-promanager-{1920,1440}.png`.
+
+Estado: **POR APROBAR** — a tu OK, la cola sigue con F-29, F-30, F-31.
+
 ## 2026-12-28 — F-28 agentes y cláusula de recompra (sesión 36)
 
 **Hecho**: la mesa de negociación gana sus dos protagonistas que

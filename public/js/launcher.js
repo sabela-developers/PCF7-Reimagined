@@ -159,7 +159,7 @@ PCF.launcher = (() => {
     { id: 'mundial', label: 'Simulador mundial', icon: 'l3-mundial', soon: true, desc: 'Juega un Mundial de selecciones de principio a fin.' },
     { id: 'desafio', label: 'Desafío América-Europa', icon: 'l3-desafio', soon: true, desc: 'Los mejores clubes de América contra los de Europa.' },
     { id: 'manager', label: 'Liga Manager', icon: 'l3-manager', manager: true, desc: 'Dirige al Atlético de Madrid en la temporada 1999/2000.' },
-    { id: 'promanager', label: 'Liga Promanager', icon: 'l3-promanager', soon: true, desc: 'Empieza en un equipo modesto y labra tu carrera de entrenador.' },
+    { id: 'promanager', label: 'Liga Promanager', icon: 'l3-promanager', pro: true, desc: 'Empieza en un equipo modesto y labra tu carrera de entrenador.' },
     { id: 'euro', label: 'Euro PCFútbol', icon: 'l3-euro', soon: true, desc: 'La Liga de Campeones y la Copa de la UEFA en primera persona.' }
   ];
   const UTILS = [
@@ -219,11 +219,13 @@ PCF.launcher = (() => {
       if (!fx) return t('Temporada finalizada');
       return `${L.team(fx.h).name} - ${L.team(fx.a).name} · ${api.fxLabel(fx)}`;
     }
+    if (m.pro) return t('Carrera desde Segunda');
     return t('Próximamente');
   }
 
   const status = m => m.manager
     ? { cls: 'go', txt: api.t(Object.keys(api.L.state.played).length ? 'Continuar' : 'Jugar') }
+    : m.pro ? { cls: 'go', txt: api.t('Jugar') }
     : m.soon ? { cls: 'soon', txt: api.t('Próximamente') } : { cls: 'ok', txt: api.t('Disponible') };
 
   function card(m, i) {
@@ -399,6 +401,7 @@ PCF.launcher = (() => {
     api.Sound.click();
     if (m.id === 'basedatos' && PCF.database) { PCF.database.show(); return; }
     if (m.manager) { PCF.setup.show(); return; }
+    if (m.pro) { PCF.setup.show('pro'); return; }
     if (m.soon) { api.open('modulo', m.id); return; }
     api.open(m.id);
   }

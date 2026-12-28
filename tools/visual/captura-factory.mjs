@@ -98,7 +98,11 @@
          'prensa' = gabinete de comunicación top contratado y campaña
          mediática viva (crisis declarada con su titular en el diario):
          la bandeja abierta enseña la convocatoria de la previa con las
-         cuatro salidas y la lectura del gabinete (la captura de F2-5). */
+         cuatro salidas y la lectura del gabinete (la captura de F2-5).
+         'promanager' = la SELECCIÓN DE OFERTAS del modo Pro: launcher →
+         tarjeta Promanager → setup → ofertas de España 2000/01 con sus
+         objetivos firmados y el Sevilla elegido (la captura de F-26;
+         no bootea partida — la pantalla ES la captura). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -113,6 +117,32 @@ const errores = [];
 
 for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
   const { page, errors } = await newHarnessPage(browser, { width: w, height: h });
+
+  if (prep === 'promanager') {
+    /* La pantalla de ofertas ES la captura: no hay partida que bootear. */
+    await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
+    await page.waitForTimeout(1000);
+    await page.locator('[data-lmod="promanager"]').first().click();
+    await page.waitForTimeout(900);
+    await page.locator('[data-ps="go"]').first().click();
+    await page.waitForTimeout(2200);
+    const ypanel = page.locator('[data-ts="ypanel"]').first();
+    if (await ypanel.count()) { await ypanel.click(); await page.waitForTimeout(500); }
+    await page.locator('[data-ts="year:2000/2001"]').first().click();
+    await page.waitForTimeout(700);
+    await page.locator('[data-ts="country:ES"]').first().click();
+    await page.waitForSelector('.ts__side .ts-club', { timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(500);
+    /* el Sevilla elegido para que el pie enseñe el resumen completo */
+    const sev = page.locator('[data-ts="club:Q10329"]').first();
+    if (await sev.count()) { await sev.click(); await page.waitForTimeout(400); }
+    await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });
+    console.log(`[${tag}] ${outDir}/${slug}-${tag}.png`);
+    if (errors.length) console.log(`[${tag}] errores: ${errors.join(' | ')}`);
+    await page.close();
+    continue;
+  }
+
   const boot = await bootPartida(page, { url, sink: { errors } });
   if (!boot.booted) { console.log(`[${tag}] no arrancó el pack`); await page.close(); continue; }
 

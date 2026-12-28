@@ -7,7 +7,12 @@ window.PCF = window.PCF || {};
 
 PCF.teamsel = (() => {
   let api = null, root = null, visible = false;
-  const st = { season: '', country: '', tier: 1, team: '', name: '', region: 'mundo' };
+  const st = { season: '', country: '', tier: 1, team: '', name: '', region: 'mundo',
+    /* Modo Promanager (factory F-26): la misma pantalla selecciona entre
+       las ofertas de Segunda del país elegido en lugar de los clubes de
+       Primera. seg: 'loading' | {teams, league} | null; segKey marca la
+       liga pedida para descartar respuestas tardías. */
+    pro: false, seg: null, segTeams: null, segLeague: '', segKey: '' };
   let paths = new Map(); // código de país -> <path>[]
   let zoomRaf = 0, view = [0, 0, 1000, 520];
 
@@ -20,7 +25,38 @@ PCF.teamsel = (() => {
 
   /* ---------- estado ---------- */
   const leagueNow = () => W().find(st.season, st.country, st.tier);
-  const teamNow = () => { const lg = leagueNow(); return lg && lg.teams.find(t => t.id === st.team); };
+  const teamNow = () => st.pro
+    ? (st.segTeams || []).find(t => t.id === st.team) || null
+    : (leagueNow() || { teams: [] }).teams.find(t => t.id === st.team);
+
+  /* El objetivo que la junta de cada oferta firmará en partida — la
+     gramática div>1 de objectiveFor (league.js) replicada bit a bit:
+     ascenso si el nivel ajustado por la exigencia llega al podio,
+     permanencia en el grueso, no descender en el fondo. */
+  const PRO_OBJ = { ascenso: 'El ascenso a Primera', permanencia: 'La permanencia tranquila', nodescender: 'No descender' };
+  function proObjective(str, strengths) {
+    const n = strengths.length;
+    const rank = 1 + strengths.filter(x => (x || 0) > str).length;
+    const demand = Math.round((((PCF.mgr && PCF.mgr.get('difficulty')) || 5) - 5) * 0.6);
+    const eff = Math.max(1, Math.min(n, rank - demand));
+    const downLine = n - 2;
+    return PRO_OBJ[eff <= 3 ? 'ascenso' : eff <= downLine - 3 ? 'permanencia' : 'nodescender'];
+  }
+
+  /* Ofertas del país elegido: descarga perezosa del pack (cacheada en
+     packboot — el siguiente clic no vuelve a pedirlo). */
+  function loadOffers() {
+    const key = st.season + '|' + st.country;
+    st.segKey = key; st.seg = 'loading'; st.segTeams = null; st.segLeague = '';
+    if (!PCF.packboot || !PCF.packboot.segundaOffers) { st.seg = null; return; }
+    PCF.packboot.segundaOffers(st.season, st.country).then(r => {
+      if (!visible || st.segKey !== key) return;
+      st.seg = r || null;
+      st.segTeams = r ? r.teams : null;
+      st.segLeague = r ? r.league : '';
+      renderDyn();
+    });
+  }
 
   function init() {
     const seasons = W().seasons();
@@ -28,7 +64,8 @@ PCF.teamsel = (() => {
     st.name = (saved && saved.name) || W().defaultName();
     st.season = seasons[seasons.length - 1] || '';  // por defecto siempre la ultima temporada
     st.country = ''; st.tier = 1; st.team = ''; st.region = 'mundo';
-    if (W().find(st.season, saved.country, saved.tier)) {
+    st.seg = null; st.segTeams = null; st.segLeague = ''; st.segKey = '';
+    if (!st.pro && W().find(st.season, saved.country, saved.tier)) {
       st.country = saved.country; st.tier = Number(saved.tier);
       if (leagueNow().teams.some(t => t.id === saved.team)) st.team = saved.team;
       st.region = regionOf(st.country);
@@ -39,20 +76,31 @@ PCF.teamsel = (() => {
     if (s === st.season) return;
     st.season = s;
     const ctry = W().countries(s);
-    if (st.country && !ctry[st.country]) { st.country = ''; st.team = ''; st.tier = 1; }
-    else if (st.country) {
-      if (!W().find(s, st.country, st.tier)) st.tier = ctry[st.country][0].tier;
-      const lg = leagueNow();
-      if (!lg.teams.some(t => t.id === st.team)) st.team = '';
+    const lgs = st.country && ctry[st.country];
+    /* Promanager: el país solo sobrevive al cambio de temporada si esa
+       temporada trae segunda división; las ofertas se recargan. */
+    if (st.country && (!lgs || (st.pro && !lgs.some(l => l.seg2 > 0)))) {
+      st.country = ''; st.team = ''; st.tier = 1;
+      st.seg = null; st.segTeams = null; st.segLeague = ''; st.segKey = '';
+    } else if (st.country) {
+      if (!W().find(s, st.country, st.tier)) st.tier = lgs[0].tier;
+      if (st.pro) { st.team = ''; loadOffers(); }
+      else {
+        const lg = leagueNow();
+        if (!lg.teams.some(t => t.id === st.team)) st.team = '';
+      }
     }
   }
 
   function pickCountry(code) {
     const lgs = W().countries(st.season)[code];
-    if (!lgs) return false;
+    /* Promanager: solo se ofrecen países con segunda división real en
+       el pack — sin cobertura, el clic ni siquiera selecciona. */
+    if (!lgs || (st.pro && !lgs.some(l => l.seg2 > 0))) return false;
     st.country = code;
     st.tier = lgs[0].tier;
     st.team = '';
+    if (st.pro) loadOffers();
     return true;
   }
 
@@ -62,7 +110,7 @@ PCF.teamsel = (() => {
     root.innerHTML = `
       <div class="lp ps ts">
         <div class="lp__photo" aria-hidden="true"></div>
-        <header class="ps__head" style="--i:0"><h1>${esc(t('Elige tu equipo'))}</h1></header>
+        <header class="ps__head" style="--i:0"><h1>${esc(t(st.pro ? 'Liga Promanager' : 'Elige tu equipo'))}</h1></header>
         <div class="ts__main">
           <section class="ts__mappanel" style="--i:1">
             <div class="ts__regions" role="tablist" aria-label="${esc(t('Región'))}"></div>
@@ -97,7 +145,10 @@ PCF.teamsel = (() => {
   function paintMap() {
     const has = W().countries(st.season);
     paths.forEach((els, code) => {
-      const on = !!has[code], sel = code === st.country;
+      /* Promanager: solo iluminan los países con segunda división real
+         en el pack — la oferta no se inventa. */
+      const on = !!has[code] && (!st.pro || has[code].some(l => l.seg2 > 0));
+      const sel = code === st.country;
       els.forEach(p => {
         p.classList.toggle('has', on);
         p.classList.toggle('on', sel);
@@ -152,13 +203,36 @@ PCF.teamsel = (() => {
     const side = root.querySelector('.ts__side');
     const lgs = ctry[st.country];
     if (!lgs) {
-      const codes = Object.keys(ctry).sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'es'));
+      /* Promanager: los chips solo listan países con segunda división. */
+      const codes = Object.keys(ctry).filter(c => !st.pro || ctry[c].some(l => l.seg2 > 0))
+        .sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'es'));
       side.innerHTML = `
         <div class="ts-empty">
           <h2>${esc(t('Elige un país'))}</h2>
           <p>${esc(t('Pulsa un país iluminado del mapa o elígelo aquí. Los países y los equipos cambian según la temporada.'))}</p>
           <div class="ts-chips">${codes.map(c => `<button class="ts-chip" data-ts="country:${c}">${esc(nameOf(c))}<small>${ctry[c].length}</small></button>`).join('') || `<span class="ts-none">${esc(t('No hay ligas para esta temporada.'))}</span>`}</div>
         </div>`;
+    } else if (st.pro) {
+      /* Ofertas de Segunda del país elegido (factory F-26): el pack se
+         descarga al seleccionar — spinner honesto, estado vacío honesto
+         si la liga no trae segunda división en el juego. */
+      const strengths = (st.segTeams || []).map(x => x.strength || 70);
+      const mgrName = (st.name || '').trim() || W().defaultName();
+      side.innerHTML = `
+        <div class="ts-country">
+          <h2>${esc(nameOf(st.country))}</h2>
+          <button class="ts-clear" data-ts="clear" aria-label="${esc(t('Cambiar de país'))}">${esc(t('Cambiar'))}</button>
+        </div>
+        <h3 class="ts-offers__title">${esc(t('Ofertas para {name}', { name: mgrName }))}</h3>
+        ${st.seg === 'loading'
+          ? `<div class="ts-offers__busy"><span class="pb-busy__ball"></span><span>${esc(t('Cargando ofertas…'))}</span></div>`
+          : (st.segTeams && st.segTeams.length)
+            ? `<div class="ts-clubs" role="radiogroup" aria-label="${esc(t('Ofertas'))}">${st.segTeams.map(tm => `
+                <button class="ts-club${tm.id === st.team ? ' is-on' : ''}" data-ts="club:${esc(tm.id)}" role="radio" aria-checked="${tm.id === st.team}" title="${esc(tm.name)}">
+                  <span class="ts-club__crest">${G.crest(tm)}</span><span class="ts-club__name">${esc(tm.name)}</span>
+                  <span class="ts-offer__obj">${esc(t(proObjective(tm.strength || 70, strengths)))}</span>
+                </button>`).join('')}</div>`
+            : `<p class="ts-none">${esc(t('Esta liga no tiene Segunda División en el juego'))}</p>`}`;
     } else {
       const lg = leagueNow();
       side.innerHTML = `
@@ -179,13 +253,14 @@ PCF.teamsel = (() => {
     // pie
     const tm = teamNow();
     const pips = tm ? Math.max(1, Math.min(5, Math.round((tm.strength - 40) / 10))) : 0;
+    const sumLg = st.pro ? (st.segLeague || '') : (leagueNow() || {}).name;
     root.querySelector('.ts__foot').innerHTML = `
       <label class="ts-name"><span>${esc(t('Mánager'))}</span><input id="ts-name" type="text" maxlength="24" value="${esc(st.name)}" autocomplete="off" spellcheck="false"></label>
       <div class="ts-sum${tm ? ' is-on' : ''}">${tm ? `
         <span class="ts-sum__crest">${G.crest(tm)}</span>
-        <span class="ts-sum__txt"><b>${esc(tm.name)}</b><small>${esc([tm.stadium, leagueNow().name + ' · ' + st.season].filter(Boolean).join(' · '))}</small></span>
+        <span class="ts-sum__txt"><b>${esc(tm.name)}</b><small>${esc([tm.stadium, (sumLg || '') + ' · ' + st.season].filter(Boolean).join(' · '))}</small></span>
         <span class="ts-sum__pips" title="${esc(t('Nivel del equipo'))}">${Array.from({ length: 5 }, (_, k) => `<i${k < pips ? ' class="on"' : ''}></i>`).join('')}</span>`
-        : `<span class="ts-sum__none">${esc(t(st.country ? 'Elige un equipo' : 'Elige un país y un equipo'))}</span>`}
+        : `<span class="ts-sum__none">${esc(t(st.pro ? (st.country ? 'Elige una oferta' : 'Elige un país') : st.country ? 'Elige un equipo' : 'Elige un país y un equipo'))}</span>`}
       </div>
       <div class="ps__buttons">
         <button class="ps-btn ps-btn--back" data-ts="back">${esc(t('Volver'))}</button>
@@ -218,6 +293,14 @@ PCF.teamsel = (() => {
     if (!tm) return;
     api.Sound.click();
     st.name = (st.name || '').trim() || W().defaultName();
+    /* Promanager: la carrera nace en Segunda vía preparePro — recarga con
+       el payload promanager igual que el arranque normal. */
+    if (st.pro) {
+      if (PCF.packboot && PCF.packboot.preparePro) {
+        PCF.packboot.preparePro({ season: st.season, country: st.country, tier: 1, team: st.team, name: st.name });
+      }
+      return;
+    }
     const ok = W().start({ season: st.season, country: st.country, tier: st.tier, team: st.team, name: st.name });
     if (!ok) return; // la página se recarga con la nueva liga
     PCF.launcher.hide(true);
@@ -238,10 +321,10 @@ PCF.teamsel = (() => {
       return;
     }
     if (k === 'country') { if (pickCountry(v)) { S.click(); paintMap(); setRegion(regionOf(v)); renderDyn(); } return; }
-    if (k === 'clear') { S.click(); st.country = ''; st.team = ''; paintMap(); setRegion('mundo'); renderDyn(); return; }
+    if (k === 'clear') { S.click(); st.country = ''; st.team = ''; st.seg = null; st.segTeams = null; st.segLeague = ''; st.segKey = ''; paintMap(); setRegion('mundo'); renderDyn(); return; }
     if (k === 'tier') { S.click(); st.tier = Number(v); const lg = leagueNow(); if (!lg.teams.some(t => t.id === st.team)) st.team = ''; renderDyn(); return; }
     if (k === 'club') { S.click(); st.team = v; renderDyn(); return; }
-    if (k === 'back') { S.click(); hide(); PCF.setup.show(); return; }
+    if (k === 'back') { S.click(); hide(); PCF.setup.show(st.pro ? 'pro' : 'manager'); return; }
     if (k === 'go') { go(); }
   }
 
@@ -257,8 +340,11 @@ PCF.teamsel = (() => {
     setTimeout(finish, api.transitionMs() + 250);
   }
 
-  function show() {
+  function show(mode) {
     visible = true;
+    /* 'pro' = pantalla de ofertas de la Liga Promanager (F-26); cualquier
+       otra cosa es el selector de siempre. */
+    st.pro = mode === 'pro';
     root.hidden = false;
     const begin = () => {
       if (!visible) return;
@@ -300,7 +386,14 @@ PCF.teamsel = (() => {
       const p = e.target.closest && e.target.closest('[data-c]');
       if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); p.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
     });
-    root.addEventListener('input', e => { if (e.target.id === 'ts-name') st.name = e.target.value; });
+    root.addEventListener('input', e => {
+      if (e.target.id !== 'ts-name') return;
+      st.name = e.target.value;
+      /* «Ofertas para {mánager}» sigue el nombre en vivo, como la
+         cabecera de la SELECCIÓN DE OFERTAS del PCF5. */
+      const h3 = root.querySelector('.ts-offers__title');
+      if (h3) h3.textContent = api.t('Ofertas para {name}', { name: (st.name || '').trim() || W().defaultName() });
+    });
     root.addEventListener('mouseover', e => {
       const p = e.target.closest && e.target.closest('[data-c]');
       if (!p) { setHint(''); return; }

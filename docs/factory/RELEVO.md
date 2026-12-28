@@ -1,8 +1,36 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 36, F-28 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 37, F-26 POR APROBAR).
 
 ## Estado
+
+**F-26 POR APROBAR** — Liga Promanager simplificada vs IA (respuesta 2;
+spec `specs/promanager.md`). Commiteado en `factory`, verificado,
+capturas en `capturas/f26-promanager-{1920,1440}.png`.
+
+- **Flujo**: launcher (tarjeta `pro`, badge «Jugar») → `setup.show('pro')`
+  → `teamsel.show('pro')`: mapa+chips iluminan solo ligas con `seg2>0` →
+  panel «Ofertas para {mánager}» con los clubes de `pack.segunda` y su
+  objetivo de junta (gramática `objectiveFor` div=2 replicada) →
+  `packboot.preparePro(sel)` → payload con `comp.div=2` + `promanager` →
+  recarga → desk en «Segunda División» con «· Pro».
+- **Datos**: `seg2` por liga en `world.json` (`export_game.py` la emite;
+  el vigente se parcheó — 135 packs DEU/ENG/ESP/FRA/ITA ×27).
+- **Mecánica**: `segundaOffers` (pack cacheado) + `preparePro` en
+  packboot — `initComposition` con div:2, `genSyntheticSquad` para TODA
+  la Segunda inyectada en el pack, xray espejo del descenso, `D.promanager`
+  en inject y la marca cruza `continueSeason`.
+- **Cortes**: un solo mánager, sin claves, sin pretemporada inaugural,
+  plantillas de Segunda sintéticas (mismo tratamiento que el descenso).
+- **Verificación**: `smoke-promanager.mjs` verde 0 fallos ·
+  `smoke-economia-segunda` 25 PASS · `smoke-posiciones`/`smoke-retro`
+  verdes · `npm test` 171/171 · build OK.
+- **Siguiente paso**: primera PENDIENTE del BACKLOG (F-29 mapa más
+  completo / F-30 / F-31, según dependencias).
+
+Intentos: 1/3.
+
+## Estado anterior
 
 **F-28 POR APROBAR** — agentes y cláusula de recompra en la negociación
 (respuesta 7 «todos dentro»; spec `negociacion` ampliada §7-§14, dep.

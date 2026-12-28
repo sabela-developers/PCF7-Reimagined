@@ -123,6 +123,9 @@ PCF.packboot = (() => {
        mitad): 1 es la élite, 2 es el descenso. Sin la clave — arranques
        nuevos y carreras legadas — siempre es la élite. */
     D.div = (p.comp && Number(p.comp.div)) || 1;
+    /* Liga Promanager (factory F-26): la carrera nació de una oferta de
+       Segunda — marca de modo para la interfaz («· Pro» en el desk). */
+    if (p.promanager) D.promanager = true;
     /* pos_prev real del arranque (slice 15): dato derivado del pack vivo,
        no estado — la reputación T0 lo consulta solo sin memoria de career.
        Ausente en payloads legados y ascendidos: rep = plantilla, honesto. */
@@ -191,7 +194,7 @@ PCF.packboot = (() => {
         REG = {};
         (data.leagues || []).forEach(lg => {
           PCF.world.add({
-            season: lg.season, country: lg.country, tier: lg.tier, name: lg.name,
+            season: lg.season, country: lg.country, tier: lg.tier, name: lg.name, seg2: lg.seg2,
             teams: lg.teams.map(tm => ({
               id: tm.id, name: aliasClub(tm.name), short: tm.short, strength: tm.strength,
               colors: tm.colors, pattern: tm.pattern, stadium: tm.stadium || '', coach: ''
@@ -997,6 +1000,123 @@ PCF.packboot = (() => {
   }
 
   /* ---------------------------------------------------------------------
+     LIGA PROMANAGER (factory F-26, spec specs/promanager.md)
+
+     Carrera «desde abajo»: la pantalla de ofertas lista los clubes reales
+     de Segunda del pack y la carrera NACE en la segunda división — la
+     misma vía xray del descenso, pero en T0. Cortes honestos del diseño:
+     un solo mánager (sin parrilla ni claves) y plantillas sintéticas para
+     los clubes de Segunda (la base no documenta las reales — mismo
+     tratamiento que reciben ya en la vía del descenso).
+  --------------------------------------------------------------------- */
+
+  /* Pack por liga, con caché: la pantalla de ofertas lo descarga al
+     elegir país y preparePro lo reutiliza al firmar. */
+  const packCache = {};
+  function fetchPack(entry) {
+    if (!entry || !entry.pack) return Promise.resolve(null);
+    if (!packCache[entry.pack]) {
+      packCache[entry.pack] = fetch('data/seasons/' + entry.pack + '.json')
+        .then(r => { if (!r.ok) throw new Error('pack ' + r.status); return r.json(); })
+        .catch(err => { console.error('[packboot] no se pudo descargar el pack', err); return null; });
+    }
+    return packCache[entry.pack];
+  }
+
+  /* Clubes de Segunda de una liga del registro (las ofertas). Devuelve
+     { entry, league, teams } — league es el nombre real de la división
+     del metadato ('Segunda División', 'Championship'). null si la liga
+     no documenta segunda división: la pantalla muestra el estado
+     honesto, nunca ofertas inventadas. */
+  async function segundaOffers(season, country) {
+    await loadWorld();
+    const entry = REG && REG[season + '|' + country + '|1'];
+    if (!entry || !(Number(entry.seg2) > 0)) return null;
+    const pack = await fetchPack(entry);
+    if (!pack || !Array.isArray(pack.segunda) || !pack.segunda.length) return null;
+    return {
+      entry, teams: pack.segunda,
+      league: ((pack.segunda[0] || {}).league) || (entry.name || ''),
+    };
+  }
+
+  /* preparePro(sel): nace la carrera en Segunda. sel = {season, country,
+     team, name} — team es el id de la oferta firmada, tier siempre 1 (la
+     liga semilla del pack). */
+  async function preparePro(sel) {
+    busy(true);
+    try {
+      const offers = await segundaOffers(sel.season, sel.country);
+      if (!offers) throw new Error('la liga no trae segunda división');
+      const entry = offers.entry;
+      if (!offers.teams.some(t => t.id === sel.team)) throw new Error('oferta no válida');
+      const pack = await fetchPack(entry);
+      const selTier = { ...sel, tier: 1 };
+      const intl = await fetchIntlSeason(sel.season);
+      feedDB(pack, entry.season);
+      fedPacks[sel.season + '|' + sel.country + '|1'] = true;
+
+      const EVP = PCF.evolution && PCF.evolution.pack;
+      const descMap = {};
+      (entry.teams || []).forEach(t => { descMap[t.id] = t; });
+      (pack.segunda || []).forEach(s => { if (!descMap[s.id]) descMap[s.id] = s; });
+      const strengthOf = id => (descMap[id] || {}).strength || 50;
+
+      /* La composición nace en Segunda: misma memoria que la rotación
+         del verano lee después (payload.comp) — Primera son los clubes
+         del registro, Segunda los del metadato, div:2. */
+      const comp = EVP.initComposition(entry, pack);
+      comp.div = 2;
+
+      /* TODOS los clubes de Segunda llevan plantilla sintética (la del
+         usuario incluida): se generan sobre el pool real de la semilla
+         y se inyectan en el pack para que derive las trate con la
+         maquinaria de siempre — mercado, índice ligero y Pichichi. */
+      const pool = EVP.namePoolOf(pack);
+      const taken = new Set(pool.realNames);
+      const syn = {};
+      comp.segunda.forEach(id => { syn[id] = EVP.genSyntheticSquad(id, strengthOf(id), pool, taken); });
+      const packPro = { ...pack, clubs: (pack.clubs || []).concat(comp.segunda.map(id => ({
+        club_qid: id,
+        club_name: (descMap[id] || {}).name || id,
+        club_wikipedia_title: '',
+        stadium: '', stadium_capacity: 0, colors_hex: '', city: '',
+        squad: syn[id],
+        youth: [],
+      }))) };
+      const synStr = {};
+      comp.segunda.forEach(id => { synStr[id] = EVP.strengthOfSquad(syn[id]); });
+
+      /* El xray de arranque espejo del descenso: la liga jugada son los
+         clubes de Segunda, la bolsa de copa los de Primera, la economía
+         se degrada con div:2 y el nombre es el real del metadato. */
+      const xray = {
+        teams: comp.segunda.map(id => descMap[id]).filter(Boolean),
+        div: 2,
+        leagueName: offers.league,
+        copaBag: comp.primera.map(id => descMap[id]).filter(Boolean),
+        synStr,
+      };
+      const payload = derive(packPro, selTier, entry, intl, xray, { intl, seen: [] });
+      comp.syn = syn;
+      payload.comp = comp;
+      payload.promanager = true;
+      payload.originSeason = sel.season;
+      payload.careerId = mintCareerId();
+      try {
+        localStorage.setItem(BOOT_KEY, JSON.stringify(payload));
+        sessionStorage.setItem('pcf7-entrar', '1');
+      } catch (e) { /* almacenamiento lleno o deshabilitado */ }
+      location.reload();
+      return true;
+    } catch (err) {
+      console.error('[packboot] no se pudo preparar la liga promanager', err);
+      busy(false);
+      return false;
+    }
+  }
+
+  /* ---------------------------------------------------------------------
      PUENTE BASE DE DATOS — SeasonPack → PCF.world.addDB
 
      Alimenta las pantallas de Base de datos con lo que el pack ya trae:
@@ -1760,6 +1880,9 @@ PCF.packboot = (() => {
       /* El ancla de la carrera viaja intacta a la temporada nueva: sin
          ella la siguiente transición no sabría desde qué pack componer. */
       payload.originSeason = origin;
+      /* La marca Promanager (F-26) también viaja: la carrera nació de
+         una oferta de Segunda aunque el mánager ya juegue la élite. */
+      if (prevPayload.promanager) payload.promanager = true;
       const db = evolved.debuts || { mine: [], rivals: [] };
       payload.offseason = {
         from: booted.season,
@@ -2091,7 +2214,7 @@ PCF.packboot = (() => {
   }
 
   return {
-    loadWorld, prepare, ensureLeague, leagueReady,
+    loadWorld, prepare, preparePro, segundaOffers, ensureLeague, leagueReady,
     continueSeason, foreignClubs,
     feedDB,
     alias: aliasClub,

@@ -113,6 +113,9 @@ PCF.mgr = (() => {
 PCF.setup = (() => {
   const M = PCF.mgr;
   let api = null, root = null, visible = false;
+  /* Destino del SEGUIR (factory F-26): 'manager' va al selector de
+     siempre, 'pro' a la pantalla de ofertas de la Liga Promanager. */
+  let dest = 'manager';
 
   /* Glifos de línea (24×24) de los modos y del nivel de información. */
   const svg = body => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
@@ -225,7 +228,7 @@ PCF.setup = (() => {
       } });
       return;
     }
-    if (k === 'go') { S.click(); PCF.teamsel.show(); hide(); }
+    if (k === 'go') { S.click(); PCF.teamsel.show(dest === 'pro' ? 'pro' : undefined); hide(); }
   }
 
   function animate(kind, done) {
@@ -240,8 +243,9 @@ PCF.setup = (() => {
     setTimeout(finish, api.transitionMs() + 250);
   }
 
-  function show() {
+  function show(mode) {
     visible = true;
+    dest = mode === 'pro' ? 'pro' : 'manager';
     root.hidden = false;
     render();
     root.scrollTop = 0;

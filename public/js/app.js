@@ -8098,7 +8098,7 @@
     applySettings();
     if (D.leagueName) {
       const short = D.season.replace(/^\d{2}(\d{2})\/\d{2}(\d{2})$/, '$1/$2');
-      const mh = $('.menu__head-title'); if (mh) { mh.removeAttribute('data-i18n'); mh.textContent = `${D.leagueName} ${short}`; }
+      const mh = $('.menu__head-title'); if (mh) { mh.removeAttribute('data-i18n'); mh.textContent = `${D.leagueName} ${short}${D.promanager ? ' · Pro' : ''}`; }
       const mf = $('.modal__foot span'); if (mf) { mf.removeAttribute('data-i18n'); mf.textContent = `${L.team(U).name} · Temporada ${D.season}${L.team(U).stadium ? ' · ' + L.team(U).stadium : ''}`; }
     }
     if (PCF.world.consumeAutoEnter()) LA.hide(true);
