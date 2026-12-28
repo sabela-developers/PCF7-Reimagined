@@ -75,9 +75,12 @@ PCF.league = (() => {
     return k - 1;
   }
 
-  function poissonSplit(lambda, mul) {
-    const baseL = clamp(lambda, 0.15, 4);
-    const realL = clamp(lambda * mul, 0.15, 4);
+  function poissonSplit(lambda, mul, frac = 1) {
+    /* frac: fracción del partido que se simula (partido abierto, F-22) —
+       los lambdas se acotan como en el partido entero y luego se escalan:
+       adelgazamiento de Poisson, idéntico en esperanza al sorteo único. */
+    const baseL = clamp(lambda, 0.15, 4) * frac;
+    const realL = clamp(lambda * mul, 0.15, 4) * frac;
     if (realL > baseL + 1e-9) {
       const extra = poisson(realL - baseL);
       return { goals: poisson(baseL) + extra, extra, baseL, realL };
@@ -6264,12 +6267,16 @@ PCF.league = (() => {
 
   const strength = id => (id === U ? userStrength() : TEAM[id].strength) + rand(-2, 2);
 
-  function simMatch(h, a, neutral = false) {
+  /* Núcleo del sorteo (F-22): frac es la fracción de partido que se
+     simula y strH/strA las fuerzas ya fijadas — el partido abierto lo
+     llama por tramos con fuerzas re-muestreadas del estado vivo (así
+     una sustitución o un cambio de plan pesa en el tramo restante). */
+  function simCore(h, a, neutral, frac, strH, strA) {
     /* El césped castigado se nota en casa (factory F-14, spec estadio
        regla 2): penalización leve de fuerza solo cuando el usuario es
        local — la superficie a medida del encargado la mitiga. */
     const penCasa = (h === U && !neutral) ? pitchPenalty() : 0;
-    const r = (strength(h) - penCasa) / strength(a);
+    const r = (strH - penCasa) / strA;
     const homeAdv = neutral ? 1 : 1.1;
     const lh = 1.3 * Math.pow(r, 3) * homeAdv;
     const la = 1.2 * Math.pow(1 / r, 3) * (neutral ? 1 : 0.92);
@@ -6281,8 +6288,8 @@ PCF.league = (() => {
       const tr = tacticalReport();
       const userBase = h === U ? lh : la;
       const rivalBase = h === U ? la : lh;
-      const userSample = poissonSplit(userBase, tr.atkMul);
-      const rivalSample = poissonSplit(rivalBase, tr.concedeMul);
+      const userSample = poissonSplit(userBase, tr.atkMul, frac);
+      const rivalSample = poissonSplit(rivalBase, tr.concedeMul, frac);
       const defenseStops = rivalSample.realL < rivalSample.baseL - 1e-9
         ? poisson(rivalSample.baseL - rivalSample.realL)
         : 0;
@@ -6305,7 +6312,11 @@ PCF.league = (() => {
         }
       };
     }
-    return { h, a, hg: poisson(clamp(lh, 0.15, 4)), ag: poisson(clamp(la, 0.15, 4)) };
+    return { h, a, hg: poisson(clamp(lh, 0.15, 4) * frac), ag: poisson(clamp(la, 0.15, 4) * frac) };
+  }
+
+  function simMatch(h, a, neutral = false) {
+    return simCore(h, a, neutral, 1, strength(h), strength(a));
   }
 
   const pushForm = (row, r) => { row.last.push(r); if (row.last.length > 5) row.last.shift(); };
@@ -6924,7 +6935,11 @@ PCF.league = (() => {
     S.tactics.takers[kind] = ids.slice(0, 11);
   }
 
-  function matchEvents(m) {
+  /* matchEvents(m, seg) genera SOLO la capa de juego de un tramo
+     ({min0, min1, live}): goles, firmas tácticas y rupturas en el rango.
+     Es el motor del partido abierto (F-22) — la capa fija (disciplina,
+     descanso, informe) se sortea aparte una vez por partido. */
+  function matchEvents(m, seg) {
     const userHome = m.h === U;
     const ug = userHome ? m.hg : m.ag;
     const rg = userHome ? m.ag : m.hg;
@@ -6934,6 +6949,7 @@ PCF.league = (() => {
     const pool = xi.flatMap(p => Array(weight[p.pos]).fill(p));
     const scorer = () => pick(pool.length ? pool : xi);
     const ev = [];
+    const min0 = seg.min0, min1 = seg.min1;
     // Si el tirador de penaltis designado esta en el campo, uno de los goles
     // puede narrarse como penalti transformado por el — y si no marcamos,
     // un penalti fallado cuenta parte de la historia. La punteria TI decide.
@@ -6949,14 +6965,19 @@ PCF.league = (() => {
     const tacticalGoals = clamp(tactical ? (tactical.attackExtra || 0) : 0, 0, ug);
     const baseGoals = ug - tacticalGoals;
     let penIdx = -1;
-    if (penTaker && baseGoals > 0 && Math.random() < 0.3) penIdx = randInt(0, baseGoals - 1);
+    /* En el partido abierto el penalti narrado se decide UNA vez al
+       abrirse (penPending) y lo transforma el primer gol de juego que
+       llegue con un lanzador en el campo. */
+    if (seg.live && seg.live.penPending && penTaker && baseGoals > 0) {
+      penIdx = 0; seg.live.penPending = false;
+    }
     for (let i = 0; i < baseGoals; i++) {
       if (i === penIdx) {
-        ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: penTaker.short, pid: penTaker.id, key: '¡Gol de penalti de {p}!', params: { p: penTaker.short } });
+        ev.push({ min: randInt(min0, min1), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: penTaker.short, pid: penTaker.id, key: '¡Gol de penalti de {p}!', params: { p: penTaker.short } });
         continue;
       }
       const p = scorer();
-      ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: p.short, pid: p.id, key: '¡Gol de {p}!', params: { p: p.short } });
+      ev.push({ min: randInt(min0, min1), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: p.short, pid: p.id, key: '¡Gol de {p}!', params: { p: p.short } });
     }
     for (let i = 0; i < tacticalGoals; i++) {
       let channel = pickChannel(influence && influence.attackChannels) || 'shape';
@@ -6979,15 +7000,12 @@ PCF.league = (() => {
         : channel === 'pressure' ? '¡Gol de {p}! La presión pautada roba y castiga.'
         : channel === 'lane' ? '¡Gol de {p}! La amplitud por bandas abre la defensa.'
         : '¡Gol de {p}! La estructura del dibujo abre la defensa.';
-      const evt = { min: randInt(1, 90), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: p.short, pid: p.id, tactical: channel, key, params: { p: p.short, q: passer ? passer.short : '' } };
+      const evt = { min: randInt(min0, min1), type: 'goal', side: userHome ? 'h' : 'a', user: true, player: p.short, pid: p.id, tactical: channel, key, params: { p: p.short, q: passer ? passer.short : '' } };
       if (pat) evt.pattern = true;
       ev.push(evt);
     }
-    if (penTaker && ug === 0 && Math.random() < 0.12) {
-      ev.push({ min: randInt(10, 85), type: 'info', pid: penTaker.id, key: '¡{p} falla un penalti!', params: { p: penTaker.short } });
-    }
     for (let i = 0; i < rg; i++) {
-      ev.push({ min: randInt(1, 90), type: 'goal', side: userHome ? 'a' : 'h', user: false, key: 'Gol del {team}', params: { team: rival.name } });
+      ev.push({ min: randInt(min0, min1), type: 'goal', side: userHome ? 'a' : 'h', user: false, key: 'Gol del {team}', params: { team: rival.name } });
     }
     const defenseStops = Math.max(0, Math.round(tactical ? (tactical.defenseStops || 0) : 0));
     for (let i = 0; i < defenseStops; i++) {
@@ -6999,7 +7017,7 @@ PCF.league = (() => {
       const key = channel === 'run' ? '{p} repliega en la trayectoria dibujada y frustra una ocasión del {team}.'
         : channel === 'pressure' ? '{p} roba en la presión pautada y frustra una ocasión del {team}.'
         : '{p} se pega al hombre y frustra una ocasión del {team}.';
-      ev.push({ min: randInt(3, 88), type: 'tactic', user: true, pid: p.id, tactical: channel, key, params: { p: p.short, team: rival.name } });
+      ev.push({ min: randInt(min0, min1), type: 'tactic', user: true, pid: p.id, tactical: channel, key, params: { p: p.short, team: rival.name } });
     }
     /* Rupturas de la jugada pautada por falta de cohesión (TACTICA-COHESION
        §2.4): la cara visible de la erosión. Tipo 'tactic' —lleva la clase
@@ -7015,11 +7033,21 @@ PCF.league = (() => {
       const p = pickActor(runActors) || pickActor(pressActors) || scorer();
       if (!p) continue;
       ev.push({
-        min: randInt(3, 88), type: 'tactic', user: true, pid: p.id,
+        min: randInt(min0, min1), type: 'tactic', user: true, pid: p.id,
         key: '{p} arranca la jugada pautada pero nadie le acompaña: el equipo no se entiende.',
         params: { p: p.short }
       });
     }
+    return ev.sort((a, b) => a.min - b.min);
+  }
+
+  /* Capa fija narrativa (F-22): disciplina y descanso se sortean UNA vez
+     al abrirse el partido — en el modo visual no se resortean cuando el
+     míster toca el once o el plan (el sorteo disciplinario quedó cerrado
+     en la previa). */
+  function fixedEvents() {
+    const xi = S.xi.map(player).filter(Boolean);
+    const ev = [{ min: 45, type: 'info', key: 'Descanso' }];
     if (xi.length) {
       /* Disciplina del equipo del usuario: las amarillas se sortean por jugador
          según contacto/EN y presión, y la roja directa o por segunda amarilla
@@ -7046,28 +7074,31 @@ PCF.league = (() => {
         }
       }
     }
-    if (tactical && tactical.report) {
-      const tr = tactical.report;
-      if (Math.abs(tr.atkMul - 1) > 0.004 || Math.abs(tr.concedeMul - 1) > 0.004 || tr.wear > 0.004 || tr.cohesion < 100) {
-        const pct = x => {
-          const n = Math.round((x - 1) * 100);
-          return `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}%`;
-        };
-        ev.push({
-          min: 90, type: 'tactic', user: true,
-          key: 'Informe táctico: ataque {atk}, goles encajados {concede}, cohesión {cohesion}%, ejecución {exec}, desgaste {wear}.',
-          params: {
-            atk: pct(tr.atkMul),
-            concede: pct(tr.concedeMul),
-            cohesion: tr.cohesion,
-            exec: `${Math.round((tr.exec != null ? tr.exec : 1) * 100)}%`,
-            wear: `${Math.round(tr.wear / 1.3 * 100)}%`
-          }
-        });
+    return ev;
+  }
+
+  /* El informe del 90' (extraído para el partido abierto, F-22: en el
+     modo visual se genera cuando el tramo final se simula, con la
+     lectura del dibujo vigente en ese momento). */
+  function informeTactico(tactical) {
+    if (!tactical || !tactical.report) return null;
+    const tr = tactical.report;
+    if (Math.abs(tr.atkMul - 1) <= 0.004 && Math.abs(tr.concedeMul - 1) <= 0.004 && tr.wear <= 0.004 && tr.cohesion >= 100) return null;
+    const pct = x => {
+      const n = Math.round((x - 1) * 100);
+      return `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}%`;
+    };
+    return {
+      min: 90, type: 'tactic', user: true,
+      key: 'Informe táctico: ataque {atk}, goles encajados {concede}, cohesión {cohesion}%, ejecución {exec}, desgaste {wear}.',
+      params: {
+        atk: pct(tr.atkMul),
+        concede: pct(tr.concedeMul),
+        cohesion: tr.cohesion,
+        exec: `${Math.round((tr.exec != null ? tr.exec : 1) * 100)}%`,
+        wear: `${Math.round(tr.wear / 1.3 * 100)}%`
       }
-    }
-    ev.push({ min: 45, type: 'info', key: 'Descanso' });
-    return ev.sort((a, b) => a.min - b.min);
+    };
   }
 
   /* La factura semanal de personal es la SUMA REAL de los contratos de la
@@ -7783,18 +7814,13 @@ PCF.league = (() => {
     return g;
   }
   /* El amistoso como un partido más del pulso: autoXI, simulación
-     normal (sin puntos), crónica reducida y lastMatch para la Moviola.
-     Cuando la lista activa se agota la fase se cierra sola (spec regla
-     7: auto-termina). */
-  function preseasonPlay(pre) {
-    const f = preseasonList().find(x => !x.played);
-    if (!f) { pre.done = true; return playNext(); }
-    autoXI();
-    const m = simMatch(f.home ? U : f.rid, f.home ? f.rid : U, false);
-    const tr = m.tactical && m.tactical.report ? { cohesion: m.tactical.report.cohesion, exec: m.tactical.report.exec } : null;
-    m.tacticalReport = tr;
-    const events = matchEvents(m);
-    delete m.tactical;
+     normal (sin puntos — en el partido abierto por tramos), crónica
+     reducida y lastMatch para la Moviola. Cuando la lista activa se
+     agota la fase se cierra sola (spec regla 7: auto-termina). */
+  /* Cierre del amistoso, compartido con el partido abierto (F-22): en el
+     modo visual m llega ya decidido por tramos y events son los que el
+     visor narró — el resto es idéntico. */
+  function preseasonClose(pre, f, m, events) {
     f.played = true; f.hg = m.hg; f.ag = m.ag;
     const userHome = m.h === U;
     const ug = userHome ? m.hg : m.ag, rg = userHome ? m.ag : m.hg;
@@ -7835,7 +7861,7 @@ PCF.league = (() => {
     return S.lastMatch;
   }
 
-  function playLiga(e) {
+  function playLiga(e, deferUser) {
     /* Antelación del financiero top (F-04): lee la caja DE APERTURA de la
        semana — avisa antes de que el gasto de la jornada cruce la línea
        roja, no después. Firma viva mientras la condición dure; el empleado
@@ -7852,9 +7878,15 @@ PCF.league = (() => {
        que regresaron de su selección, en la misma cadencia semanal. */
     intlRecoverWeek();
     autoXI();
-    const round = SCHEDULE[e.round].map(m => simMatch(m.h, m.a));
-    round.forEach(applyResult);
-    round.forEach(m => {
+    /* Partido abierto (F-22): con deferUser el partido del usuario queda
+       sin sortear — el hueco ({h,a,open}) ocupa su sitio en la ronda y se
+       rellena en commit() cuando el visor llega al 90'. Los pasos que
+       dependen de su resultado (tabla, nota del líder, junta, asistente)
+       van con él. */
+    const uIdx = SCHEDULE[e.round].findIndex(m => m.h === U || m.a === U);
+    const round = SCHEDULE[e.round].map((m, i) => (deferUser && i === uIdx) ? { h: m.h, a: m.a, open: true } : simMatch(m.h, m.a));
+    const applyMatch = m => {
+      applyResult(m);
       /* Los goles del equipo del usuario NO se sortean aquí: se anotan en
          playNext con los goleadores que la crónica narra de verdad — sin
          esto el Pichichi podía contradecir la crónica y la pantalla de
@@ -7862,9 +7894,19 @@ PCF.league = (() => {
       if (m.h !== U) attributeGoals(m.h, m.hg);
       if (m.a !== U) attributeGoals(m.a, m.ag);
       attributeKeeper(m.h, m.ag); attributeKeeper(m.a, m.hg);
-    });
+    };
+    round.forEach(m => { if (!m.open) applyMatch(m); });
     S.results.push(round);
-    const um = round.find(m => m.h === U || m.a === U);
+    const um = deferUser ? null : round[uIdx];
+    /* La nota del líder se publica con la jornada cerrada — en el partido
+       abierto espera al commit (la tabla sin el partido del usuario no
+       es la clasificación real). */
+    const leaderNote = () => {
+      if (e.round >= 2) {
+        const lead = standings()[0];
+        addNews('El {team} lidera la clasificación con {n} puntos.', { team: lead.team.name, n: lead.pts }, 'Liga');
+      }
+    };
     ledger('Derechos de televisión {tag}', { tag }, D.tvIncome);
     /* El canal comercial (slice 23): derivación pura de la reputación
        viva y las estrellas de la plantilla — crece con la trayectoria,
@@ -7907,10 +7949,6 @@ PCF.league = (() => {
           { n: moneyMillions(S.money) }, 'urgent', { open: 'caja' });
       }
     }
-    if (e.round >= 2) {
-      const lead = standings()[0];
-      addNews('El {team} lidera la clasificación con {n} puntos.', { team: lead.team.name, n: lead.pts }, 'Liga');
-    }
     /* La ventana se cierra al terminar la jornada mitad: la primera vuelta
        se jugó con la composición de arranque y la segunda verá los mismos
        movimientos que la composición anual colocará en verano. */
@@ -7919,31 +7957,51 @@ PCF.league = (() => {
        la ventana abierta; las vencidas caducan solas. */
     transferWeek();
     if (e.round + 1 === WINTER_ROUND) syncWinterRoster(true);
-    /* La junta lee la jornada antes de que el asistente haga su pasada
-       (F-11): la confianza fresca alimenta su detector de crisis. */
-    boardWeek(um);
-    /* F5.7: la pasada de consejo del asistente cierra la jornada — lee
-       los hechos ya consolidados del partido (la moral movida, los
-       minutos sumados, las bajas confirmadas) y publica en el mismo
-       diario que el resto de noticias de la semana. */
-    adviceScan(e);
-    /* Fecha FIFA (F-17): si la próxima jornada es ventana los
-       internacionales sanos se marchan ya — el aviso del asistente y el
-       chip INT les acompañan toda la semana previa. */
-    intlWindowCheck();
-    /* El rodaje del verano se gasta (F-18): la cohesión ganada en los
-       amistosos se erosiona jornada a jornada hasta la línea base. */
-    if (S.preseason && S.preseason.chem > 0)
-      S.preseason.chem = Math.max(0, S.preseason.chem - (PRECFG().chemDecay || 3));
+    /* Cierre de la jornada: todo lo que lee el partido del usuario va en
+       el mismo punto — hoy (playNext) o al pitido final (partido
+       abierto). */
+    const close = m => {
+      leaderNote();
+      /* La junta lee la jornada antes de que el asistente haga su pasada
+         (F-11): la confianza fresca alimenta su detector de crisis. */
+      boardWeek(m);
+      /* F5.7: la pasada de consejo del asistente cierra la jornada — lee
+         los hechos ya consolidados del partido (la moral movida, los
+         minutos sumados, las bajas confirmadas) y publica en el mismo
+         diario que el resto de noticias de la semana. */
+      adviceScan(e);
+      /* Fecha FIFA (F-17): si la próxima jornada es ventana los
+         internacionales sanos se marchan ya — el aviso del asistente y el
+         chip INT les acompañan toda la semana previa. */
+      intlWindowCheck();
+      /* El rodaje del verano se gasta (F-18): la cohesión ganada en los
+         amistosos se erosiona jornada a jornada hasta la línea base. */
+      if (S.preseason && S.preseason.chem > 0)
+        S.preseason.chem = Math.max(0, S.preseason.chem - (PRECFG().chemDecay || 3));
+    };
+    if (deferUser) {
+      const ufx = SCHEDULE[e.round][uIdx];
+      return {
+        m: null, tag, h: ufx.h, a: ufx.a,
+        commit(m) {
+          round[uIdx] = m;
+          applyMatch(m);
+          close(m);
+        }
+      };
+    }
+    close(um);
     return { m: um, tag };
   }
 
-  function playCup(e, fx) {
+  function playCup(e, fx, deferUser) {
     autoXI();
-    const m = simMatch(fx.h, fx.a, fx.neutral);
+    const tag = { key: '{c} {r}', params: { c: '@@' + C[e.comp].short, r: '@' + C[e.comp].rounds[e.round].name } };
     const tie = S.cups[e.comp].ties[e.round];
+    if (deferUser) return { m: null, tag, tie, commit: m => { tie.legs[e.leg] = m; } };
+    const m = simMatch(fx.h, fx.a, fx.neutral);
     tie.legs[e.leg] = m;
-    return { m, tag: { key: '{c} {r}', params: { c: '@@' + C[e.comp].short, r: '@' + C[e.comp].rounds[e.round].name } }, tie };
+    return { m, tag, tie };
   }
 
   /* Resuelve la eliminatoria si era el último partido: global, penaltis, premio y noticias. */
@@ -8001,7 +8059,21 @@ PCF.league = (() => {
     return { won, pens, agg: e.legs > 1 ? [ug, og] : null };
   }
 
-  function playNext() {
+  /* ---------- partido abierto (F-22) ----------
+     El visor no recibe el partido cerrado: playOpen() corre el pulso
+     completo con el partido del usuario sin sortear y lo decide por
+     tramos de ~3' con el once y el plan VIVOS — una sustitución o un
+     cambio de dibujo pesa en el tramo restante (los lambdas fraccionados
+     de poissonSplit hacen que los tramos sumen el partido entero). Los
+     cambios de la pausa re-sortean lo dibujado aún no narrado
+     (liveRetract) y al 90' —o al abandonar el modal— liveCommit()
+     aplica exactamente lo que playNext() aplicaba de golpe. */
+  const SEG_MIN = 3;
+  const MAX_SUBS = 3; // era 2000/01: tres cambios y quien sale no vuelve
+  let LIVE = null;
+
+  function playOpen() {
+    if (LIVE) return LIVE;
     /* Carrera muerta (F-12): la junta cesó al mánager — la temporada se
        congela y la salida es la pantalla de cese / una carrera nueva. */
     if (S.board && S.board.fired) return null;
@@ -8009,20 +8081,221 @@ PCF.league = (() => {
        de tocar el calendario — la fase se consume o se salta y la J1
        llega después. */
     const pre = preseasonPending();
-    if (pre) return preseasonPlay(pre);
-    S.ev = nextPlayable(S.ev);
-    if (S.ev >= EVENTS.length) return null;
-    const e = EVENTS[S.ev];
-    const fx = fixtureAt(S.ev);
-    const played = e.comp === 'liga' ? playLiga(e) : playCup(e, fx);
-    const m = played.m;
+    let e = null, fx = null, played = null, f = null;
+    if (pre) {
+      f = preseasonList().find(x => !x.played);
+      if (!f) { pre.done = true; return playOpen(); }
+      autoXI();
+    } else {
+      S.ev = nextPlayable(S.ev);
+      if (S.ev >= EVENTS.length) return null;
+      e = EVENTS[S.ev];
+      fx = fixtureAt(S.ev);
+      played = e.comp === 'liga' ? playLiga(e, true) : playCup(e, fx, true);
+    }
+    const h = f ? (f.home ? U : f.rid) : (e.comp === 'liga' ? played.h : fx.h);
+    const a = f ? (f.home ? f.rid : U) : (e.comp === 'liga' ? played.a : fx.a);
+    LIVE = {
+      e, fx, played, pre, f,
+      h, a, neutral: f ? false : !!fx.neutral,
+      userHome: h === U,
+      /* La fuerza del rival queda fijada en la previa; la del usuario se
+         re-muestrea en cada tramo con el estado vivo. */
+      strR: strength(h === U ? a : h),
+      hg: 0, ag: 0,
+      drawnEnd: 1,              // primer minuto del próximo tramo por sortear
+      buffer: fixedEvents(),    // sorteados y aún no narrados (fija + juego)
+      emitted: [],
+      subs: [],                 // {min, outId, inId, slot}
+      subOut: new Set(),        // quien salió no reingresa
+      penPending: Math.random() < 0.3,
+      informeDone: false,
+      committed: false,
+    };
+    return LIVE;
+  }
+
+  /* Sortea el tramo [min0, min1) con el estado vivo y deja sus eventos
+     de juego en el buffer. */
+  function liveDraw(min0, min1) {
+    const L = LIVE;
+    const frac = (min1 - min0) / 90;
+    if (!L || frac <= 0) return;
+    const strU = strength(U);
+    const m = simCore(L.h, L.a, L.neutral, frac,
+      L.userHome ? strU : L.strR, L.userHome ? L.strR : strU);
+    L.hg += m.hg; L.ag += m.ag;
+    matchEvents(m, { min0, min1, live: L }).forEach(ev => {
+      ev.live = true;
+      L.buffer.push(ev);
+    });
+  }
+
+  function liveEnsure(upto) {
+    const L = LIVE;
+    if (!L) return;
+    while (L.drawnEnd <= upto && L.drawnEnd <= 90) {
+      const min0 = L.drawnEnd;
+      const min1 = Math.min(min0 + SEG_MIN, 90);
+      liveDraw(min0, min1);
+      L.drawnEnd = min1 >= 90 ? 91 : min1;
+    }
+    /* El informe del 90' se genera con la lectura del dibujo vigente al
+       cerrarse el último tramo; el penalti fallado es la otra pieza
+       condicionada al marcador final (solo si el usuario no marcó). */
+    if (L.drawnEnd > 90 && !L.informeDone) {
+      L.informeDone = true;
+      const inf = informeTactico({ report: tacticalReport() });
+      if (inf) L.buffer.push(inf);
+      const ugT = L.userHome ? L.hg : L.ag;
+      const penList = takersInXI('pen');
+      const taker = penList.find(p => p.pos !== 'POR') || penList[0];
+      if (ugT === 0 && taker && Math.random() < 0.12) {
+        L.buffer.push({ min: randInt(10, 85), type: 'info', pid: taker.id, key: '¡{p} falla un penalti!', params: { p: taker.short } });
+      }
+    }
+  }
+
+  /* El visor pide lo narrado hasta su reloj: devuelve los eventos con
+     min <= upto en orden y los marca como emitidos. */
+  function liveFeed(upto) {
+    const L = LIVE;
+    if (!L) return [];
+    liveEnsure(upto);
+    const out = L.buffer.filter(ev => ev.min <= upto).sort((x, y) => x.min - y.min);
+    L.buffer = L.buffer.filter(ev => ev.min > upto);
+    L.emitted.push(...out);
+    return out;
+  }
+
+  /* Minuto del próximo evento pendiente (para el salto del visor):
+     sortea por delante hasta que el buffer tenga algo o se acabe el
+     partido. Lo sorteado por delante sigue siendo retractil — aún no se
+     narró. */
+  function livePeek(upto) {
+    const L = LIVE;
+    if (!L) return null;
+    liveEnsure(upto);
+    let guard = 0;
+    while (!L.buffer.length && L.drawnEnd <= 90 && guard++ < 40) liveEnsure(L.drawnEnd);
+    let m = null;
+    L.buffer.forEach(ev => { if (m == null || ev.min < m) m = ev.min; });
+    return m;
+  }
+
+  /* Un cambio en pausa: retira del buffer los eventos de juego dibujados
+     pero aún no narrados y vuelve a sortear el resto de lo dibujado con
+     el once/plan ya cambiados. La capa fija (disciplina, descanso) no se
+     resortea. */
+  function liveRetract(upto) {
+    const L = LIVE;
+    if (!L) return;
+    const gone = L.buffer.filter(ev => ev.live && ev.min > upto);
+    if (gone.length) {
+      const goneSet = new Set(gone);
+      L.buffer = L.buffer.filter(ev => !goneSet.has(ev));
+      gone.forEach(ev => {
+        if (ev.type === 'goal') { if (ev.side === 'h') L.hg--; else L.ag--; }
+        if (ev.key === '¡Gol de penalti de {p}!') L.penPending = true;
+      });
+    }
+    const min0 = Math.floor(upto) + 1;
+    const min1 = Math.min(L.drawnEnd, 90);
+    if (min0 <= min1) liveDraw(min0, min1);
+  }
+
+  /* Sustitución en pausa (F-22): titular por convocado sano, tope tres,
+     quien sale no vuelve. El tramo dibujado se re-sortea con el nuevo
+     once (la media y la afinidad pesan desde ya). */
+  function liveSub(slotIdx, inId, upto) {
+    const L = LIVE;
+    if (!L || L.committed) return 'cerrado';
+    const outId = S.xi[slotIdx];
+    const inn = player(inId);
+    if (!outId || !inn || !isConvocado(inId) || !matchFit(inn) || S.xi.includes(inId)) return false;
+    if (L.subs.length >= MAX_SUBS) return 'tope';
+    if (L.subOut.has(inId)) return 'reingreso';
+    S.xi[slotIdx] = inId;
+    L.subOut.add(outId);
+    const min = clamp(Math.floor(upto || 0), 1, 90);
+    L.subs.push({ min, outId, inId, slot: slotIdx });
+    liveRetract(upto);
+    const out = player(outId);
+    L.buffer.push({
+      min, type: 'sub', user: true, pid: inId, pidOut: outId,
+      key: 'Cambio: sale {o} y entra {e}.',
+      params: { o: out ? out.short : '', e: inn.short }
+    });
+    return true;
+  }
+
+  /* Banquillo disponible para cambios: convocados sanos que no están en
+     el once y no salieron ya del campo. */
+  function liveBench() {
+    const L = LIVE;
+    if (!L) return [];
+    const inXi = new Set(S.xi.filter(Boolean));
+    return convocadosFit().filter(p => !inXi.has(p.id) && !L.subOut.has(p.id));
+  }
+
+  /* Cambio de plan en pausa (F-22): otro slot de la pizarra con la
+     presión re-derivada con la inversa exacta de la siembra
+     (0.24..0.72 → 0..4), como hace app.js al guardar la pizarra. */
+  function livePlan(k, upto) {
+    const L = LIVE;
+    if (!L || L.committed) return false;
+    const pro = S.tactics && S.tactics.pro;
+    if (!pro || !Array.isArray(pro.slots) || !pro.slots[k]) return false;
+    pro.activeSlot = k;
+    const px = pro.slots[k].pressureLineX;
+    if (typeof px === 'number' && isFinite(px))
+      S.tactics.pressure = clamp(Math.round((clamp(px, 0.24, 0.72) - 0.24) / 0.48 * 4), 0, 4);
+    liveRetract(upto);
+    return true;
+  }
+
+  /* El consejo del segundo en la pausa (spec F-22): el top nombra al
+     fundido del once, el medio habla en genérico y sin segundo no hay
+     línea. */
+  function liveAdvice() {
+    const L = LIVE;
+    if (!L) return null;
+    const band = feedLevel('segundo');
+    if (band === 'low' || band === 'vac') return null;
+    if (band === 'top') {
+      let worst = null;
+      S.xi.map(player).filter(Boolean).forEach(p => { if (!worst || p.form < worst.form) worst = p; });
+      if (worst && worst.form < 74 && liveBench().length)
+        return { band, key: 'El segundo señala a {p}: está fundido, un cambio le vendría bien.', params: { p: worst.short } };
+      return { band, key: 'El segundo no ve urgencias: el equipo aguanta con el plan actual.', params: {} };
+    }
+    return { band, key: 'El segundo ve opciones de refrescar el equipo si el partido lo pide.', params: {} };
+  }
+
+  /* Pitido final: compromete el partido — el pulso diferido cierra con
+     el marcador decidido por tramos y la narración tal como la contó (o
+     quedó por contar) el visor. */
+  function liveCommit() {
+    const L = LIVE;
+    if (!L) return null;
+    liveEnsure(90);
+    L.committed = true;
+    LIVE = null;
+    const m = { h: L.h, a: L.a, hg: L.hg, ag: L.ag };
+    const events = L.emitted.concat(L.buffer).sort((x, y) => x.min - y.min);
+    if (L.f) {
+      const tr = tacticalReport();
+      m.tacticalReport = { cohesion: tr.cohesion, exec: tr.exec };
+      preseasonClose(L.pre, L.f, m, events);
+      return S.lastMatch;
+    }
+    const e = L.e, fx = L.fx, played = L.played;
+    played.commit(m);
     const userHome = m.h === U;
     const ug = userHome ? m.hg : m.ag;
     const rg = userHome ? m.ag : m.hg;
     const outcome = ug > rg ? 'V' : ug < rg ? 'D' : 'E';
     const rival = TEAM[userHome ? m.a : m.h];
-    const events = matchEvents(m);
-    delete m.tactical;
     /* Pichichi honesto: los goles del usuario en liga los marcan los
        goleadores que la crónica acaba de narrar (los mismos eventos que
        alimentan Estadísticas), nunca un sorteo paralelo. */
@@ -8097,6 +8370,15 @@ PCF.league = (() => {
       }
     }
     return S.lastMatch;
+  }
+
+  /* El camino rápido es el mismo partido abierto jugado a toda prisa:
+     abre, sortea todos los tramos y compromete — la cadencia de siempre
+     con el modelo único (crónica, Resultado rápido y harnesses no cambian
+     de vía). */
+  function playNext() {
+    if (!playOpen()) return null;
+    return liveCommit();
   }
 
   /* Cantera viva del club: las perlas propias del payload más los juveniles
@@ -8766,6 +9048,9 @@ PCF.league = (() => {
     newState();
   }
   function init() {
+    /* Un partido abierto en memoria no sobrevive a un init/load: LIVE es
+       efímero por diseño (F-22) y su S referenciado muere aquí. */
+    LIVE = null;
     const loaded = load();
     if (!loaded) newState();
     /* Los planes A/B/C nacen aquí y no perezosamente: la cabecera de
@@ -8811,7 +9096,10 @@ PCF.league = (() => {
     lanesForFocus, focusForLanes, tacticalReport,
     proXiRoles, proXiAffinity, inferRole, proRoleOf, proAdvancedView,
     shootingOf, takersInXI, setTakers, proFactoryPositions,
-    playNext, gateEstimate, weeklyWages,
+    playNext, playOpen, liveFeed, livePeek, liveSub, liveBench, livePlan, liveAdvice,
+    liveCommit, liveMaxSubs: MAX_SUBS,
+    liveMatch() { return LIVE; },
+    gateEstimate, weeklyWages,
     sign, promote, buyUpgrade, fireStaff, hireStaff, staffMarket, staffSeasonEnd,
     stadium, stadiumState, stadiumCatalog, effectiveCapacity,
     renewalInfo, renewPlayer, contractTargetYear, reputationInfo, commercialRound,

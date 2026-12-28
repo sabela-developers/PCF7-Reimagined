@@ -1,8 +1,71 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 21, F-21 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 22, F-22 POR APROBAR).
 
 ## Estado
+
+**F-22 POR APROBAR** — partido visual V2: cambios en vivo durante la
+pausa con efecto en el sim restante (spec `specs/partido-visual.md`,
+slice V2; dep. F-21 ✓). Verde en el intento 1/3:
+`smoke-partido-visual.mjs` V2 0 fallos / 0 errores JS (12 secciones),
+`npm test` 170/170, `npm run build` OK, `smoke-tactica-real` verde.
+Capturas para tu OK en `docs/factory/capturas/f22-partido-visual-
+{1920,1440}.png` (J1 Málaga-Racing al 30' en pausa: campo vivo, panel
+«Cambios en directo» con planes A/B/C y columnas Sale/Entra, y el
+evento «Cambio: sale Movilla y entra Rafa.» ya en la crónica).
+
+- **Partido abierto** (`league.js`): `playOpen()` corre el pulso de la
+  jornada con el partido del usuario diferido (playLiga devuelve
+  `{m:null,tag,h,a,commit(m)}` — el commit llena `round[uIdx]` +
+  applyMatch + close con leaderNote/boardWeek/adviceScan/
+  intlWindowCheck/decaimiento de cohesión; playCup demora `tie.legs`;
+  pretemporada demora su `preseasonClose`). El partido se simula en
+  tramos de `SEG_MIN=3'`: `simCore(h,a,neutral,frac,strH,strA)` con
+  `poissonSplit(λ,mul,frac)` — adelgazamiento de Poisson, esperanza
+  idéntica al sorteo único. Cada tramo usa el once y el plan VIVOS.
+- **Capa de juego vs capa fija**: `matchEvents(m, seg)` — seg
+  OBLIGATORIO `{min0,min1,live}` — produce solo goles/firmas/rupturas;
+  `fixedEvents()` sortea tarjetas/roja/Descanso una vez al abrirse al
+  buffer; el penalti se decide una vez (`LIVE.penPending`); el informe
+  del 90' (`informeTactico`) se emite con el dibujo vigente en ese
+  momento.
+- **API en vivo**: `liveFeed/livePeek(upto)` (peek sortea por delante
+  para el salto a evento), `liveRetract(upto)` retira del buffer los
+  eventos `live` > upto, descuenta goles, restaura penPending y
+  resortea [floor(upto)+1, drawnEnd]; `liveSub(slotIdx,inId,upto)` →
+  true/'tope'/'reingreso' (MAX_SUBS=3, sin reingreso); `liveBench()`;
+  `livePlan(k,upto)` fija `pro.activeSlot` y re-deriva la presión
+  (inversa de la siembra); `liveAdvice()` por banda de
+  `feedLevel('segundo')`; `liveCommit()` = ensure(90) + la cola exacta
+  del viejo playNext (stats, afterMatch, crónica, awardLigaWeek,
+  champLigaCheck, intlReturn, resolveTie, boardCup, ofertas de fin).
+  `playNext()` = playOpen+liveCommit — la crónica no cambia de camino.
+- **Visor** (`matchviz.js`): `opts.feed(upto)`/`opts.peek(upto)` en
+  modo perezoso — `evs` solo archiva lo emitido y los marcadores de la
+  timeline se añaden al emitir; `ctl.addEvents(list)`, `ctl.fork(min)`
+  retira pendientes >min, `ctl.subDot(outId,inP)` — el entrante hereda
+  el punto del saliente con destello verde; `jumpNext` usa peek.
+- **Panel** (`app.js`): «Cambios» en la barra del visor; panel dentro
+  de `.mviz` (stopMatch mata el visor si sale a otro modal) con planes
+  A/B/C, columnas Sale/Entra y línea del segundo; las acciones
+  viz-plan/viz-out/viz-in están guardadas por `paused && liveMatch()`;
+  abrir el panel pausa; `stopMatch` fuerza `liveCommit()` si el partido
+  estaba abierto.
+- **Fix colateral** en `smoke-tactica-real.mjs`: los barridos de
+  ruptura comparaban los pid contra el informe de la previa, pero el
+  partido repara el once al arrancar (sanciones/lesiones) y las
+  instrucciones son por slot — el informe honesto es el del once
+  reparado y ahora se relee tras `playNext`. Flake latente anterior a
+  F-22 (2/18 con actor malo por azar de estado), no una regresión.
+- OJO css: `.mviz__pick` NO lleva `color: var(--ink)` — `--ink` es el
+  th3 (casi negro) pensado para texto sobre dorado; sobre el panel
+  oscuro el texto se volvía invisible (corregido: hereda el claro).
+
+## Siguiente
+
+**F-23** — partido visual V3 (recreación de jugadas firmadas; dep. F-22).
+
+## Estado anterior
 
 **F-21 POR APROBAR** — partido visual V1: campo 2D con los 22 puntos,
 balón por fases de posesión y eventos del sim sobre la línea temporal

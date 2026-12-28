@@ -1698,6 +1698,32 @@ input[type="range"] { width: 100%; accent-color: var(--gold-d); }
 .mviz__tl-ev.ev--red { background: #ef4444; }
 .mviz__tl-ev.ev--tactic { background: #38bdf8; }
 .mviz__tl-ev.ev--info { background: #6ee7b7; }
+.mviz__tl-ev.ev--sub { background: #4ade80; }
+
+/* ---------- Cambios en vivo (F-22) ---------- */
+.mviz__panel {
+  margin-top: 8px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: rgba(0, 0, 0, .28);
+}
+.mviz__panel-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.mviz__adv { font-size: 12px; color: rgb(var(--th4-rgb)); font-style: italic; }
+.mviz__plans { margin-top: 8px; }
+.mviz__plans .mviz__lab { align-self: center; margin-right: 6px; font-size: 12px; color: var(--muted); }
+.mviz__subs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; max-height: 168px; overflow: auto; }
+.mviz__col { display: flex; flex-direction: column; gap: 3px; }
+.mviz__col > b { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.mviz__pick {
+  display: flex; gap: 6px; align-items: baseline; text-align: left;
+  padding: 3px 7px; font-size: 12.5px; border-radius: 6px;
+  border: 1px solid transparent; background: transparent; cursor: pointer;
+}
+.mviz__pick i { font-style: normal; font-size: 10px; color: rgb(var(--th4-rgb)); min-width: 26px; }
+.mviz__pick em { font-style: normal; margin-left: auto; font-size: 10.5px; color: var(--muted); }
+.mviz__pick:hover:not([disabled]) { border-color: var(--line); background: rgba(var(--th1-rgb) / .5); }
+.mviz__pick.is-sel { border-color: var(--gold); background: rgba(250, 204, 21, .08); }
+.mviz__pick[disabled] { opacity: .35; cursor: default; }
+
 .final-pos { font: 700 34px var(--font-sport); color: var(--gold); margin: 10px 0; }
 
 .item--goal.is-user { border-color: rgba(250, 204, 21, .6); }

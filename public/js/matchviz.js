@@ -1,13 +1,20 @@
-/* matchviz.js — visor 2D del partido (factory F-21, spec partido-visual V1).
+/* matchviz.js — visor 2D del partido (factory F-21, spec partido-visual V1;
+   feed perezoso F-22 V2).
 
    No simula nada: REPRODUCE sobre un campo SVG los eventos que league.js
-   ya decidió (res.events de playNext — paridad estricta con la crónica:
-   mismos eventos, mismos minutos, mismo orden). El reloj base es el de
-   la crónica (BASE_TICK ms por minuto a ×1) y las velocidades ×1/×2/×4,
-   la pausa y el salto al siguiente evento los gobierna el controlador.
+   decide. Dos vías de eventos:
+   - modelo cerrado (V1): model.events completo — paridad estricta con la
+     crónica: mismos eventos, mismos minutos, mismo orden.
+   - partido abierto (F-22): opts.feed(upto) devuelve lo narrado hasta el
+     reloj actual y opts.peek(upto) el minuto del próximo evento
+     pendiente; la línea de tiempo crece con lo narrado y un cambio en
+     pausa re-sortea en el motor lo que aún no se emitió.
+   El reloj base es el de la crónica (BASE_TICK ms por minuto a ×1) y las
+   velocidades ×1/×2/×4, la pausa y el salto al siguiente evento los
+   gobierna el controlador.
 
    El modelo lo prepara app.js:
-     { seed, userHome, events,
+     { seed, userHome, events?,
        home: { name, short, colors:[c1,c2], strength, xi:[{id,pos,name}] },
        away: { ídem } }
    Los puntos del usuario se identifican por pid (los eventos user llevan
@@ -15,9 +22,13 @@
    El RNG es propio (mulberry32 sobre model.seed): el dibujo de cada
    partido es determinista y el harness puede verificarlo.
 
-   API: ctl = PCF.matchviz.mount(host, model, { onMinute, onEvent, onFinish })
+   API: ctl = PCF.matchviz.mount(host, model,
+          { onMinute, onEvent, onFinish, feed?, peek? })
    ctl.state() → { min, speed, paused, finished, eventsDone, eventsTotal,
-                   nextEventMin, tickMs }  — para la barra y el harness. */
+                   nextEventMin, tickMs }  — para la barra y el harness.
+   ctl.addEvents(list) — narra eventos externos al momento (cambios).
+   ctl.fork(min) — descarta lo pendiente tras un re-sorteio del motor.
+   ctl.subDot(outId, inP) — el punto del saliente pasa al entrante. */
 window.PCF = window.PCF || {};
 PCF.matchviz = (() => {
   const FW = 100, FH = 62;            // campo lógico (largo × ancho)
@@ -157,7 +168,11 @@ PCF.matchviz = (() => {
     const pidMap = new Map();
     dots.forEach(d => { if (d.p && d.p.id != null) pidMap.set(String(d.p.id), d); });
 
-    const evs = (model.events || []).slice().sort((a, b) => a.min - b.min);
+    /* Partido abierto (F-22): con opts.feed los eventos llegan perezosos
+       según el reloj — evs solo archiva lo ya narrado y la línea de
+       tiempo crece con cada evento emitido. */
+    const liveFeed = typeof opts.feed === 'function';
+    const evs = liveFeed ? [] : (model.events || []).slice().sort((a, b) => a.min - b.min);
     const phases = buildPhases(model, rnd);
     const anim = !document.documentElement.classList.contains('no-anim');
 
@@ -166,17 +181,37 @@ PCF.matchviz = (() => {
     let ball = { x: 50, y: 31 }, wp = { x: 50, y: 31 }, wpT = 0;
     const sideShift = { h: 0, a: 0 };      // empuje del equipo con posesión
     const fxList = [];                     // destellos vivos {el,born,dur}
+    let emitted = 0;
 
+    const tlHost = host.querySelector('.mviz__tl');
+    const addMarker = e => {
+      if (!tlHost) return;
+      const s = document.createElement('span');
+      s.className = `mviz__tl-ev ev--${e.type}${e.user ? ' is-user' : ''}`;
+      s.style.left = (clamp(e.min, 0, 90) / 90 * 100) + '%';
+      s.title = `${e.min}'`;
+      tlHost.appendChild(s);
+    };
+
+    const emitEvent = e => {
+      emitted++;
+      if (e.type === 'goal') goalFlash(e);
+      else if (e.type === 'card') pulse(e, '#facc15');
+      else if (e.type === 'red') pulse(e, '#ef4444');
+      else if (e.type === 'tactic') pulse(e, '#38bdf8');
+      else if (e.type === 'sub') pulse(e, '#4ade80');
+      else if (e.type === 'info') spawnFx(50, 31, '#6ee7b7', 1.5, 6, 1.4);
+      if (opts.onEvent) opts.onEvent(e);
+    };
     const emitDue = () => {
-      while (idx < evs.length && evs[idx].min <= min) {
-        const e = evs[idx++];
-        if (e.type === 'goal') goalFlash(e);
-        else if (e.type === 'card') pulse(e, '#facc15');
-        else if (e.type === 'red') pulse(e, '#ef4444');
-        else if (e.type === 'tactic') pulse(e, '#38bdf8');
-        else if (e.type === 'info') spawnFx(50, 31, '#6ee7b7', 1.5, 6, 1.4);
-        if (opts.onEvent) opts.onEvent(e);
+      if (liveFeed) {
+        /* Todo lo que el motor entrega es debido ya (feed solo devuelve
+           min <= upto) — se narra en orden y gana su marca en la línea. */
+        opts.feed(min).forEach(e => { addMarker(e); evs.push(e); emitEvent(e); });
+        idx = evs.length;
+        return;
       }
+      while (idx < evs.length && evs[idx].min <= min) emitEvent(evs[idx++]);
     };
     const spawnFx = (x, y, color, r0, r1, dur) => {
       const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
@@ -196,9 +231,11 @@ PCF.matchviz = (() => {
 
     /* Punto de mira del balón: si el próximo evento está cerca el balón
        conduce la jugada (al área si es gol, al actor si lleva pid, al
-       centro en las pausas); si no, fase de posesión normal. */
+       centro en las pausas); si no, fase de posesión normal. En el
+       partido abierto no hay eventos por delante que espiar — el balón
+       juega siempre la posesión de fase. */
     const nextWp = () => {
-      const e = evs[idx];
+      const e = liveFeed ? null : evs[idx];
       if (e && e.min - min < 2.2) {
         if (e.type === 'goal') { wp = { x: goalX(e.side), y: 31 + (rnd() - 0.5) * 5 }; return; }
         const d = e.pid != null ? pidMap.get(String(e.pid)) : null;
@@ -280,20 +317,49 @@ PCF.matchviz = (() => {
       toggle() { if (!finished) paused = !paused; return paused; },
       setSpeed(k) { speed = clamp(Number(k) || 1, 1, 4); return speed; },
       jumpNext() {
-        const e = evs[idx];
-        if (!e) return null;
-        min = Math.max(min, e.min);
+        const nm = liveFeed
+          ? (opts.peek ? opts.peek(min) : null)
+          : (idx < evs.length ? evs[idx].min : null);
+        if (nm == null) { min = 90; }
+        else min = Math.max(min, nm);
         emitDue();
         if (opts.onMinute) opts.onMinute(Math.floor(min));
         if (tlFill) tlFill.style.width = (min / 90 * 100) + '%';
-        return e;
+        return nm;
+      },
+      /* F-22: un cambio en pausa re-sortea en el motor lo aún no
+         narrado — aquí solo hay que soltar lo pendiente local. */
+      fork(min2) {
+        for (let i = evs.length - 1; i >= 0; i--) if (evs[i].min > min2) evs.splice(i, 1);
+        idx = Math.min(idx, evs.length);
+      },
+      /* F-22: narra eventos externos al momento (cambios del míster) y
+         les planta su marca en la línea de tiempo. */
+      addEvents(list) { (list || []).forEach(e => { addMarker(e); emitEvent(e); }); },
+      /* F-22: el punto del que sale lo hereda el que entra. */
+      subDot(outId, inP) {
+        const d = outId != null ? pidMap.get(String(outId)) : null;
+        if (!d) return false;
+        pidMap.delete(String(outId));
+        d.p = inP || { id: null, name: null };
+        if (inP && inP.id != null) pidMap.set(String(inP.id), d);
+        let tt = d.el.querySelector('title');
+        if (inP && inP.name) {
+          if (!tt) { tt = document.createElementNS('http://www.w3.org/2000/svg', 'title'); d.el.appendChild(tt); }
+          tt.textContent = inP.name;
+        } else if (tt) tt.remove();
+        spawnFx(d.x, d.y, '#4ade80', 1.7, 6, 1.4);
+        return true;
       },
       stop() { dead = true; if (raf) cancelAnimationFrame(raf); raf = 0; if (active === ctl) active = null; },
       state() {
         return {
           min, speed, paused, finished, tickMs: BASE_TICK,
-          eventsDone: idx, eventsTotal: evs.length,
-          nextEventMin: idx < evs.length ? evs[idx].min : null,
+          eventsDone: liveFeed ? emitted : idx,
+          eventsTotal: liveFeed ? emitted : evs.length,
+          nextEventMin: liveFeed
+            ? (opts.peek ? opts.peek(min) : null)
+            : (idx < evs.length ? evs[idx].min : null),
         };
       },
       el: host,

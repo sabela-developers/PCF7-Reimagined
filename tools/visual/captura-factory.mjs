@@ -56,7 +56,11 @@
          ojeador intl) y Fichar abierto con el panel del mapa
          desplegado y un país extranjero filtrando la agenda: la
          columna enseña los clubes del origen y la lista queda acotada
-         (la captura de F-19: el worldmap como filtro del mercado). */
+         (la captura de F-19: el worldmap como filtro del mercado).
+         'viz' = partido visual corriendo y pausa a media parte (F-21).
+         'viz2' = partido visual con el panel de cambios abierto y una
+         sustitución real ya ejecutada (la captura de F-22: cambios en
+         vivo durante la pausa). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -366,6 +370,29 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       return v && v.state().min >= 38;
     }, { timeout: 20000 }).catch(() => {});
     await page.locator('[data-action="viz-pause"]').first().click().catch(() => {});
+    await page.waitForTimeout(400);
+  }
+
+  if (prep === 'viz2') {
+    /* El visor 2D con cambios en vivo (F-22): mismo arranque que 'viz'
+       y además el panel de cambios abierto con una sustitución real ya
+       ejecutada — la captura enseña el panel dentro del .mviz, el
+       evento «Cambio: sale … entra …» en la crónica y el punto heredado. */
+    await page.evaluate(([src, s]) => { eval(src); Math.random = mulberry32(s); }, [PRNG_SRC, 22]);
+    await page.locator('#btn-play').first().click();
+    await page.waitForTimeout(900);
+    await page.locator('[data-action="viz"]').first().click();
+    await page.waitForFunction(() => {
+      const v = PCF.matchviz.active();
+      return v && v.state().min >= 30;
+    }, { timeout: 20000 }).catch(() => {});
+    await page.locator('[data-action="viz-pause"]').first().click().catch(() => {});
+    await page.waitForTimeout(250);
+    await page.locator('[data-action="viz-changes"]').first().click();
+    await page.waitForTimeout(250);
+    await page.locator('.mviz__panel [data-action="viz-out"]').nth(5).click();
+    await page.waitForTimeout(200);
+    await page.locator('.mviz__panel [data-action="viz-in"]').first().click();
     await page.waitForTimeout(400);
   }
 

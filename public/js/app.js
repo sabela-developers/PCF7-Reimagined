@@ -6159,6 +6159,9 @@
   function stopMatch() {
     if (matchTimer) { clearTimeout(matchTimer); matchTimer = null; }
     if (vizCtl) { vizCtl.stop(); vizCtl = null; }
+    /* Partido abierto (F-22): abandonar el modal a mitad fuerza el pitido
+       final — liveCommit sortea lo que queda y cierra la jornada. */
+    if (L.liveMatch && L.liveMatch()) L.liveCommit();
   }
 
   /* Transición: barrido de izquierda a derecha con el borde difuminado. */
@@ -6215,30 +6218,74 @@
      por posición y el del rival estimado desde el índice ligero del pack
      (D.leaguePlayers); sin él, matchviz cae al 4-4-2 honesto. La semilla
      fija el dibujo del partido. */
-  function vizModel(res) {
+  function vizTeams(h, a) {
     const xiOf = tid => {
       if (tid === U) return S().xi.map(id => L.player(id)).filter(Boolean).map(p => ({ id: p.id, pos: p.pos, name: p.short }));
       return ((D.leaguePlayers || {})[tid] || []).slice(0, 11).map((p, i) => ({ id: 'r' + i, pos: p.pos, name: p.s }));
     };
-    const H = L.team(res.h), A = L.team(res.a);
-    const seedStr = `${res.h}|${res.a}|${res.hg}|${res.ag}|${res.i}`;
+    const H = L.team(h), A = L.team(a);
+    return {
+      home: { name: H.name, short: H.short, colors: H.colors, strength: H.strength, xi: xiOf(h) },
+      away: { name: A.name, short: A.short, colors: A.colors, strength: A.strength, xi: xiOf(a) },
+    };
+  }
+  /* Modelo del partido abierto (F-22): sin resultado ni eventos — la
+     semilla la fijan equipos y fecha, los eventos llegan por feed. */
+  function vizModelLive(open) {
+    const seedStr = `${open.h}|${open.a}|${open.e ? S().ev : 'p'}`;
     let seed = 0;
     for (const ch of seedStr) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
-    return {
-      seed, userHome: res.h === U, events: res.events,
-      home: { name: H.name, short: H.short, colors: H.colors, strength: H.strength, xi: xiOf(res.h) },
-      away: { name: A.name, short: A.short, colors: A.colors, strength: A.strength, xi: xiOf(res.a) },
-    };
+    return { seed, userHome: open.userHome, events: [], ...vizTeams(open.h, open.a) };
+  }
+
+  /* Panel de cambios en vivo (F-22): dentro del .mviz — abrirlo pone el
+     partido en pausa y cada cambio re-sortea en el motor lo dibujado no
+     narrado. Un titular seleccionado espera a su relevo del banquillo. */
+  let vizSubOut = null;
+  function paintVizPanel() {
+    const panel = $('.mviz__panel');
+    if (!panel || panel.hidden) return;
+    const lm = L.liveMatch();
+    if (!lm) return;
+    const adv = L.liveAdvice();
+    const advEl = panel.querySelector('[data-mviz-adv]');
+    if (advEl) {
+      advEl.textContent = adv ? t(adv.key, adv.params) : '';
+      advEl.hidden = !adv;
+    }
+    const pro = S().tactics && S().tactics.pro;
+    const plansEl = panel.querySelector('[data-mviz-plans]');
+    if (plansEl) {
+      plansEl.innerHTML = pro
+        ? `<span class="mviz__lab">${t('Plan')}:</span>` + [0, 1, 2].map(k =>
+          `<button type="button" class="${pro.activeSlot === k ? 'is-on' : ''}" data-action="viz-plan" data-arg="${k}">${'ABC'[k]}</button>`).join('')
+        : '';
+    }
+    const subsEl = panel.querySelector('[data-mviz-subs]');
+    if (subsEl) {
+      const xi = S().xi.map((id, i) => ({ id, i, p: L.player(id) })).filter(r => r.p);
+      const bench = L.liveBench();
+      subsEl.innerHTML = `<div class="mviz__col"><b>${t('Sale::campo')}</b>${xi.map(r =>
+        `<button type="button" class="mviz__pick${vizSubOut === r.i ? ' is-sel' : ''}" data-action="viz-out" data-arg="${r.i}"><i>${r.p.pos}</i> ${esc(r.p.short)} <em>${r.p.form}</em></button>`).join('')}</div>
+        <div class="mviz__col"><b>${t('Entra::campo')} · ${lm.subs.length}/${L.liveMaxSubs}</b>${bench.map(p =>
+        `<button type="button" class="mviz__pick" data-action="viz-in" data-arg="${p.id}"${vizSubOut == null ? ' disabled' : ''}><i>${p.pos}</i> ${esc(p.short)} <em>${p.form}</em></button>`).join('') || `<span class="muted">${t('Sin relevos')}</span>`}</div>`;
+    }
   }
 
   function runMatch(mode) {
-    const res = L.playNext();
-    if (!res) return;
+    const vizMode = mode === 'viz' && window.PCF && PCF.matchviz;
+    /* F-22: el modo visual abre el partido SIN sortear — se decide por
+       tramos con el once y el plan vivos; quick/crónica siguen por la
+       vía rápida (mismo partido abierto corrido a toda prisa). */
+    const open = vizMode ? L.playOpen() : null;
+    let res = vizMode ? null : L.playNext();
+    if (vizMode ? !open : !res) return;
     const instant = mode === 'quick';
     const log = $('#match-log');
     const scoreEl = $('#m-score'), clockEl = $('#m-clock');
     $('#match-actions').innerHTML = `<span class="muted">${t('Partido en juego…')}</span>`;
     log.innerHTML = '';
+    vizSubOut = null;
     let hg = 0, ag = 0, min = 0, idx = 0;
     Sound.whistle();
 
@@ -6257,6 +6304,11 @@
     const finish = () => {
       matchTimer = null;
       vizCtl = null;
+      /* Pitido final del partido abierto: el commit aplica lo decidido
+         por tramos (junta, tabla, Pichichi, crónica) tal cual lo hacía
+         playNext — res nace aquí en modo visual. */
+      if (!res) res = L.liveCommit();
+      if (!res) return;
       clockEl.textContent = t('Final');
       if (!instant) Sound.whistle();
       log.insertAdjacentHTML('afterbegin', `<li class="ev ev--end"><b>90'</b> ${t('Final del partido')}</li>`);
@@ -6274,25 +6326,33 @@
       if (lead) speak(textOf(lead));
     };
 
-    /* Partido visual (F-21): el visor reproduce los mismos eventos sobre
-       el campo 2D y gobierna el reloj — la crónica sigue al lado (modo
-       combinado de la spec). */
-    if (mode === 'viz' && window.PCF && PCF.matchviz) {
+    /* Partido visual (F-21/F-22): el visor reproduce sobre el campo 2D lo
+       que el partido abierto narra por tramos — la crónica sigue al lado
+       y el panel de Cambios (pausa) deja tocar once y plan en vivo. */
+    if (vizMode) {
       const stage = document.createElement('div');
       stage.className = 'mviz';
       stage.innerHTML = `<div class="mviz__stage"></div>
+        <div class="mviz__panel" hidden>
+          <div class="mviz__panel-head"><b>${t('Cambios en directo')}</b><span class="mviz__adv" data-mviz-adv></span></div>
+          <div class="seg mviz__plans" data-mviz-plans></div>
+          <div class="mviz__subs" data-mviz-subs></div>
+        </div>
         <div class="mviz__bar">
           <button class="btn btn--ghost" data-action="viz-pause">${t('Pausa')}</button>
           <span class="seg mviz__seg" role="group" aria-label="${esc(t('Velocidad'))}">${[1, 2, 4]
             .map(k => `<button type="button" class="${k === 1 ? 'is-on' : ''}" data-action="viz-speed" data-arg="${k}">×${k}</button>`).join('')}</span>
           <button class="btn btn--ghost" data-action="viz-next">${t('Siguiente evento')}</button>
+          <button class="btn btn--ghost" data-action="viz-changes">${t('Cambios')}</button>
           <button class="btn btn--ghost" data-action="viz-log">${t('Crónica')}</button>
         </div>`;
       log.insertAdjacentElement('beforebegin', stage);
-      vizCtl = PCF.matchviz.mount(stage.firstElementChild, vizModel(res), {
+      vizCtl = PCF.matchviz.mount(stage.firstElementChild, vizModelLive(open), {
         onMinute: m => { clockEl.textContent = `${m}'`; },
         onEvent: emit,
         onFinish: finish,
+        feed: upto => L.liveFeed(upto),
+        peek: upto => L.livePeek(upto),
       });
       return;
     }
@@ -6790,6 +6850,58 @@
       if (!log) return;
       Sound.click();
       log.hidden = !log.hidden;
+    },
+    /* ---------- cambios en vivo (F-22): solo en pausa, dentro del .mviz ---------- */
+    'viz-changes'() {
+      const panel = $('.mviz__panel');
+      if (!panel || !vizCtl) return;
+      Sound.click();
+      const opening = panel.hidden;
+      panel.hidden = !opening;
+      if (opening) {
+        if (!vizCtl.state().paused) {
+          vizCtl.pause();
+          const pb = $('[data-action="viz-pause"]');
+          if (pb) pb.textContent = t('Reanudar');
+        }
+        paintVizPanel();
+      }
+    },
+    'viz-plan'(k) {
+      if (!vizCtl || !L.liveMatch() || !vizCtl.state().paused) return;
+      const m = vizCtl.state().min;
+      if (L.livePlan(Number(k), m)) {
+        Sound.click();
+        vizCtl.fork(m);
+        paintVizPanel();
+      }
+    },
+    'viz-out'(i) {
+      if (!vizCtl) return;
+      vizSubOut = vizSubOut === Number(i) ? null : Number(i);
+      Sound.click();
+      paintVizPanel();
+    },
+    'viz-in'(id) {
+      if (!vizCtl || vizSubOut == null || !L.liveMatch() || !vizCtl.state().paused) return;
+      const m = vizCtl.state().min;
+      const outId = S().xi[vizSubOut];
+      const r = L.liveSub(vizSubOut, id, m);
+      if (r === true) {
+        const inn = L.player(id);
+        vizCtl.fork(m);
+        vizCtl.subDot(outId, inn ? { id: inn.id, name: inn.short, pos: inn.pos } : null);
+        /* La narración del cambio entra ya en la crónica aunque el partido
+           siga en pausa. */
+        vizCtl.addEvents(L.liveFeed(m));
+        vizSubOut = null;
+        Sound.click();
+        paintVizPanel();
+      } else {
+        toast(r === 'tope' ? t('Ya hiciste los {n} cambios', { n: L.liveMaxSubs })
+          : r === 'reingreso' ? t('El jugador que salió no puede volver')
+          : t('Cambio no disponible'), false);
+      }
     },
     'res-week'(d) { resultsView += Number(d); Sound.click(); refresh(); },
     'view-week'(j) { S().view = Number(j); closeModal(); announceView(); },

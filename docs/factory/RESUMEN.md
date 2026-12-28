@@ -1,5 +1,46 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-22 partido visual V2: cambios en vivo (sesión 22)
+
+**Hecho**: el partido del usuario deja de sortearse de golpe — nace el
+«partido abierto». `playOpen()` corre el pulso de la jornada con el
+partido diferido (playLiga/playCup/pretemporada devuelven un `commit`
+aplastable) y el visor lo dibuja por tramos de 3': `simCore` acepta
+fracción de lambda (adelgazamiento de Poisson, idéntica esperanza al
+sorteo único) y cada tramo usa el once y el plan VIVOS en ese instante.
+`matchEvents(m, seg)` narran solo la capa de juego; la capa fija
+(tarjetas, descanso, el penalti fallado condicional, el informe del
+90') se sortea una vez por partido. Botón «Cambios» en la barra del
+visor abre un panel dentro del propio `.mviz` — en pausa permite
+sustituir titular↔convocado (tope 3, sin reingreso, era 2000/01),
+cambiar el plan `pro.activeSlot` A/B/C (presión re-derivada por la
+inversa de la siembra) y lee el consejo del segundo según su banda de
+nivel. Tras cada cambio `liveRetract` retira los eventos sorteados no
+emitidos y `vizCtl.fork` resortea el tramo; `subDot` hace heredar al
+entrante el punto del saliente. `liveCommit()` al 90' — o al cerrar el
+modal a medias (`stopMatch` fuerza el pitido) — aplica exactamente la
+cola que tenía playNext: hueco de ronda, applyResult, Pichichi por
+eventos, junta, stats, afterMatch, crónica, premios, intl, copa.
+`playNext()` queda como playOpen+ensure(90)+commit, así que la crónica
+y el resultado rápido no cambian de camino. 7 claves i18n nuevas ×7.
+Fix colateral del harness táctico: los barridos de ruptura comparaban
+los pid contra el informe de la PREVIA, pero el partido repara el once
+al arrancar (sanciones/lesiones) y las instrucciones son por slot — el
+informe honesto es el del once reparado; ahora se relee tras playNext
+(latente desde antes de F-22: en alguna partida aparecía un actor malo
+2/18 por azar de estado).
+
+**Verificado**: `smoke-partido-visual.mjs` ampliado a V2, verde 0
+fallos / 0 errores JS (12 secciones: montaje sin lastMatch, pausa,
+panel, sustitución real con delta de fuerza, tope ×3 y no reingreso,
+plan en vivo con presión re-derivada, salto por peek, ×4 real,
+paridad emitidos==lastMatch.events, cierre a medias compromete el
+partido, i18n ×7). `npm test` 170/170, `npm run build` OK,
+`smoke-tactica-real` verde (tras el fix del barrido).
+**Capturas**: `capturas/f22-partido-visual-{1920,1440}.png` — campo
+vivo con el panel «Cambios en directo» abierto, planes A/B/C,
+sustitución Movilla→Rafa narrada en la crónica.
+
 ## 2026-12-28 — F-21 partido visual V1 (sesión 21)
 
 **Hecho**: el tercer modo de partido de la spec `partido-visual.md`

@@ -347,8 +347,6 @@ const rupturaScan = await page.evaluate((prng) => {
   L.save();
   const realRandom = Math.random;
   const out = { seeds: 1500, matches: 0, events: 0, firstSeed: null, sample: null, actorOkCount: 0, actorBadCount: 0 };
-  const rep = L.tacticalReport();
-  const runIds = (rep._influence.attackActors.run || []).map(a => a.id);
   for (let seed = 1; seed <= out.seeds; seed++) {
     L.load();
     Math.random = mulberry32(seed);
@@ -358,6 +356,10 @@ const rupturaScan = await page.evaluate((prng) => {
     if (br.length) {
       out.matches++;
       out.events += br.length;
+      /* El partido repara el once al arrancar (sanciones/lesiones) y las
+         instrucciones son por slot: el informe honesto es el del once
+         reparado, leído DESPUÉS de playNext. */
+      const runIds = (L.tacticalReport()._influence.attackActors.run || []).map(a => a.id);
       br.forEach(e => { if (runIds.includes(e.pid)) out.actorOkCount++; else out.actorBadCount++; });
       if (out.firstSeed == null) {
         out.firstSeed = seed;
@@ -479,8 +481,6 @@ const geoScan = await page.evaluate((prng) => {
   const L = PCF.league;
   L.save();
   const realRandom = Math.random;
-  const rep = L.tacticalReport();
-  const pressIds = (rep._influence.attackActors.pressure || []).map(a => a.id);
   const out = { seeds: 2500, matches: 0, events: 0, firstSeed: null, sample: null, actorOkCount: 0, actorBadCount: 0 };
   for (let seed = 1; seed <= out.seeds; seed++) {
     L.load();
@@ -491,7 +491,11 @@ const geoScan = await page.evaluate((prng) => {
     if (br.length) {
       out.matches++;
       out.events += br.length;
-      br.forEach(e => { if (pressIds.includes(e.pid)) out.actorOkCount++; else out.actorBadCount++; });
+      /* El partido repara el once al arrancar (sanciones/lesiones): el
+         informe que narra es el del once reparado, así que la lista de
+         actores honestos se relee DESPUÉS de playNext, no la de la previa. */
+      const postPress = (L.tacticalReport()._influence.attackActors.pressure || []).map(a => a.id);
+      br.forEach(e => { if (postPress.includes(e.pid)) out.actorOkCount++; else out.actorBadCount++; });
       if (out.firstSeed == null) {
         out.firstSeed = seed;
         out.sample = { score: `${m.hg}-${m.ag}`, events: br.map(e => ({ min: e.min, pid: e.pid, key: e.key })) };
