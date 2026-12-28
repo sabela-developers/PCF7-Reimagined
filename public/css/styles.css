@@ -902,10 +902,11 @@ html.show-bg .backdrop {
 
 .staff { display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; }
 
+/* F-33: la tarjeta es todo retrato — la cara llena el tile (estilo
+   «personal del club» de PCF5) y el chrome flota superpuesto. */
 .staff-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  height: 158px;
   overflow: hidden;
   text-align: left;
   border-radius: 9px;
@@ -923,7 +924,7 @@ html.show-bg .backdrop {
 }
 .staff-card.is-alert { border-color: rgba(250, 204, 21, .9); }
 
-.staff-card__portrait { position: relative; display: block; height: 110px; overflow: hidden; }
+.staff-card__portrait { position: absolute; inset: 0; display: block; }
 .portrait { position: relative; display: block; width: 100%; height: 100%; background: radial-gradient(circle at 50% 34%, rgba(var(--th7-rgb) / .34), rgb(var(--tb128-rgb) / 0.98) 78%); }
 .portrait > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .portrait__initials { display: grid !important; place-items: center; color: rgb(var(--th4-rgb)); font: 700 25px/1 var(--font-sport); letter-spacing: .05em; text-shadow: 0 2px 8px rgba(0,0,0,.45); }
@@ -939,30 +940,52 @@ html.show-bg .backdrop {
   background: linear-gradient(0deg, rgba(var(--th3-rgb) / .9), transparent 50%, rgb(var(--tb129-rgb) / 0.4));
 }
 
-.staff-card__role {
+/* Banda superior: chip de rol (icono 3D + etiqueta) a la izquierda,
+   píldora de aviso y punto de no leído a la derecha. */
+.staff-card__head {
   position: absolute;
-  top: 5px;
-  left: 5px;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 1;
-  max-width: calc(100% - 22px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px;
+  background: linear-gradient(180deg, rgba(var(--th3-rgb) / .8), rgba(var(--th3-rgb) / 0));
+}
+.staff-card__hud {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.staff-card__hud:empty { display: none; }
+.staff-card__role {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
   padding: 1px 6px;
   border-radius: 4px;
   background: rgba(var(--th3-rgb) / .85);
   border: 1px solid rgb(var(--tb0-rgb) / 0.4);
-  font: 700 11px var(--font-sport);
+  font: 700 10px var(--font-sport);
   letter-spacing: .03em;
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.staff-card__ric { flex: none; height: 13px; width: auto; }
 .staff-card__alert {
-  position: absolute;
-  top: 8px;
-  right: 7px;
-  z-index: 1;
+  flex: none;
   width: 9px;
   height: 9px;
+  margin: 5px 2px 0;
   border-radius: 50%;
   background: #facc15;
   box-shadow: 0 0 8px #facc15;
@@ -972,7 +995,7 @@ html.show-bg .backdrop {
   position: absolute;
   left: 5px;
   right: 5px;
-  bottom: 5px;
+  bottom: 36px;
   z-index: 1;
   padding: 2px 8px;
   border-radius: 999px;
@@ -988,13 +1011,17 @@ html.show-bg .backdrop {
 .staff-card:hover .staff-card__bubble { color: var(--gold); border-color: var(--gold); }
 
 .staff-card__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  padding: 4px 6px;
-  background: rgb(var(--tb45-rgb));
-  border-top: 1px solid rgba(var(--th6-rgb) / .9);
+  padding: 5px 7px;
+  background: linear-gradient(180deg, rgba(var(--th3-rgb) / 0), rgba(var(--th3-rgb) / .92) 45%);
 }
 .staff-card__name {
   min-width: 0;
@@ -1005,46 +1032,37 @@ html.show-bg .backdrop {
   text-overflow: ellipsis;
 }
 
-/* Franja de aviso superior (F-03): último aviso del feed del rol + +N.
-   El borde ámbar de .is-urgent marca la cola con urgencia viva. */
+/* Píldora de aviso (F-03/F-33): icono 3D de la familia del último aviso
+   + badge «+N» — la frase vive en el popover (ESTILO §0.1.2). El borde
+   ámbar de .is-urgent marca la cola con urgencia viva. */
 .staff-card__feed {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 6px;
-  background: rgba(var(--th3-rgb) / .92);
-  border-bottom: 1px solid rgb(var(--tb1-rgb) / .55);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(var(--th3-rgb) / .88);
+  border: 1px solid rgb(var(--tb1-rgb) / .55);
 }
 .staff-card__feed .feedpop__ic { flex: none; height: 15px; width: auto; }
-.staff-card__feedtxt {
-  flex: 1;
-  min-width: 0;
-  font: 700 10px/1.2 var(--font-sport);
-  letter-spacing: .02em;
-  text-transform: uppercase;
-  color: rgb(var(--th4-rgb));
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.staff-card__feed.urg-warn .staff-card__feedtxt { color: #fcd34d; }
-.staff-card__feed.urg-urgent .staff-card__feedtxt { color: #fecaca; }
+.staff-card__feed.urg-warn { border-color: rgba(251, 191, 36, .75); background: rgba(120, 53, 15, .6); }
+.staff-card__feed.urg-urgent { border-color: rgba(239, 68, 68, .8); background: rgba(127, 29, 29, .62); }
+.staff-card__feed.is-unread { border-color: rgba(250, 204, 21, .85); box-shadow: 0 0 7px rgba(250, 204, 21, .35); }
 .staff-card__feedn {
-  flex: none;
-  padding: 0 5px;
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  padding: 0 4px;
   border-radius: 8px;
   background: var(--gold);
   color: #1e293b;
-  font: 800 9px/14px var(--font-tech);
+  font: 800 9px/13px var(--font-tech);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .6);
 }
 .staff-card.is-urgent { border-color: #fbbf24; }
 .staff-card.is-urgent:hover, .staff-card.is-urgent:focus-visible {
   border-color: #f59e0b;
   box-shadow: 0 14px 26px rgba(0, 0, 0, .9), 0 0 18px rgba(251, 191, 36, .55);
-}
-.staff-card.is-urgent .staff-card__feed {
-  background: rgba(120, 53, 15, .55);
-  border-bottom-color: rgba(251, 191, 36, .55);
 }
 
 /* Popover de la cola de avisos (F-03): se ancla a .bottom sobre el strip. */
@@ -1064,11 +1082,23 @@ html.show-bg .backdrop {
 .feedpop__head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px 6px 12px;
+  gap: 9px;
+  padding: 6px 8px 6px 8px;
   background: linear-gradient(180deg, rgb(var(--tb40-rgb)), rgb(var(--tb41-rgb)));
   border-bottom: 1px solid rgb(var(--tb1-rgb) / .5);
 }
+/* F-33: el retrato del empleado abre el popover — el panel se lee a la
+   vista, no solo por el nombre. */
+.feedpop__face {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgb(var(--tb0-rgb) / .5);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .15);
+}
+.feedpop__face .portrait__initials { font-size: 15px; }
 .feedpop__who {
   flex: 1;
   min-width: 0;
@@ -1081,6 +1111,7 @@ html.show-bg .backdrop {
   text-overflow: ellipsis;
 }
 .feedpop__who b { color: var(--gold); font-weight: 700; }
+.feedpop__who .level { margin-left: 5px; vertical-align: -1px; }
 .feedpop__x {
   flex: none;
   width: 22px;
@@ -1119,8 +1150,15 @@ html.show-bg .backdrop {
 .feedpop__row.urg-urgent { border-left-color: #ef4444; }
 .feedpop__row.is-unread { background: rgb(var(--tb52-rgb) / .9); }
 .feedpop__row.is-unread .feedpop__txt { color: #fff; font-weight: 700; }
-.feedpop__ic { flex: none; height: 20px; width: auto; }
-.feedpop__txt { flex: 1; min-width: 0; }
+.feedpop__ic { flex: none; height: 22px; width: auto; }
+.feedpop__txt {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .feedpop__go {
   flex: none;
   font: 700 9.5px var(--font-tech);
@@ -2860,13 +2898,13 @@ html.no-anim .lp-card.is-main, html.no-anim .wordmark__name, html.no-anim .lp__b
 .ps-btn--go:hover, .ps-btn--go:focus-visible { color: rgb(var(--th2-rgb)); background: linear-gradient(180deg, #fff7c2, #facc15 70%); }
 
 /* Efectos en el despacho: empleados animados y nivel de información */
-html.staff-anim .staff-card__portrait { animation: staff-bob 4.5s ease-in-out infinite; }
-html.staff-anim .staff-card:nth-child(2n) .staff-card__portrait { animation-delay: -1.5s; }
-html.staff-anim .staff-card:nth-child(3n) .staff-card__portrait { animation-delay: -3s; }
+html.staff-anim .staff-card__portrait .portrait { animation: staff-bob 4.5s ease-in-out infinite; }
+html.staff-anim .staff-card:nth-child(2n) .staff-card__portrait .portrait { animation-delay: -1.5s; }
+html.staff-anim .staff-card:nth-child(3n) .staff-card__portrait .portrait { animation-delay: -3s; }
 @keyframes staff-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 html[data-info="3"] .staff-card__bubble, html[data-info="4"] .staff-card__bubble,
 html[data-info="4"] .menu__caption--speech { visibility: hidden; }
-html.no-anim.staff-anim .staff-card__portrait { animation: none; }
+html.no-anim.staff-anim .staff-card__portrait .portrait { animation: none; }
 
 /* Tableta y móvil */
 @media (max-width: 760px), (max-aspect-ratio: 3/4) {

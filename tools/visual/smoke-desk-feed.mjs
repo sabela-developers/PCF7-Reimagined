@@ -371,7 +371,8 @@ const ui0 = await page.evaluate(() => ({
   dirN: (document.querySelector('[data-staff="director"] .staff-card__feedn') || {}).textContent || null,
   dirUrgente: document.querySelector('[data-staff="director"]') ? document.querySelector('[data-staff="director"]').className : '',
   medFeed: !!document.querySelector('[data-staff="medico"] .staff-card__feed'),
-  medTxt: (document.querySelector('[data-staff="medico"] .staff-card__feedtxt') || {}).textContent || '',
+  medTip: (document.querySelector('[data-staff="medico"] .staff-card__feed') || {}).dataset?.tip || '',
+  medSinFrase: !document.querySelector('[data-staff="medico"] .staff-card__feedtxt'),
   dirCola: PCF.league.deskFeed('director').length,
   medCola: PCF.league.deskFeed('medico').length,
   dirUnread: PCF.league.feedUnread('director'),
@@ -380,6 +381,10 @@ console.log('  franjas:', JSON.stringify(ui0));
 check(ui0.dirCola === 0 || ui0.dirFeed, 'director: cola con avisos pero sin franja');
 check(ui0.dirCola <= 1 || ui0.dirN === `+${ui0.dirCola - 1}`, `director: badge +N inesperado (${ui0.dirN})`);
 check(ui0.medCola === 0 || ui0.medFeed, 'médico: cola con avisos pero sin franja');
+/* F-33: la tarjeta ya no lleva la frase del aviso — icono 3D + badge,
+   el texto vive en el tooltip de la píldora y en el popover. */
+check(ui0.medSinFrase, 'médico: la frase del aviso reapareció en la tarjeta');
+check(ui0.medCola === 0 || ui0.medTip.length > 0, 'médico: la píldora de aviso no lleva el texto en el tooltip');
 
 /* popover del director: abre, lista la cola y marca leídos */
 if (ui0.dirCola) {

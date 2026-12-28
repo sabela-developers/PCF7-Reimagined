@@ -1,9 +1,54 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 42 — F-32 POR APROBAR, capturas para tu
+Actualizado: 2026-12-28 (sesión 43 — F-33 POR APROBAR, capturas para tu
 OK).
 
 ## Estado
+
+**F-33 POR APROBAR** — pasada visual PCF5 del desk: staff-cards y
+popovers de empleados (ESTILO §0.1). Capturas para tu OK en
+`docs/factory/capturas/f33-{desk,feed,vacante}-{1920,1440}.png`.
+Intento 1/3, a la primera.
+
+- **Tarjeta todo retrato** (app.js + styles.css): la `.staff-card` es un
+  tile fijo de 158px y la cara lo llena a sangre (antes el retrato era
+  una franja de 110px entre dos barras). Chrome superpuesto: banda
+  superior `.staff-card__head` con chip de rol (icono 3D del rol —
+  `ROLE_ICON`: sign/tactics/medic/cash/scout/lineup/decisions/stadium/
+  youth — + etiqueta) a la izquierda y `.staff-card__hud` a la derecha.
+- **Aviso sin frase**: la franja textual muere; queda la píldora
+  `.staff-card__feed` con el icono 3D de la familia del último aviso y
+  el badge `+N` colgado en esquina; el texto vive en el `data-tip` de
+  la píldora y en el popover (drill-down, ESTILO §0.1.2). Urgencia por
+  color de píldora (`urg-warn`/`urg-urgent`) y `is-unread` con borde
+  dorado. El punto `.staff-card__alert` solo comparece cuando hay
+  alerta sin cola (la píldora ya señala el no leído).
+- **Burbuja y barra** quedan superpuestas abajo (burbuja 1 línea
+  factual, barra nombre+nivel sobre degradado). `staff-bob` ahora anima
+  solo `.portrait` (la cara respira, el chrome no flota).
+- **Popover `#feedpop`**: cabecera con retrato 42px + rol · nombre +
+  barras de nivel; filas de aviso con icono 22px y texto acotado a 2
+  líneas (`line-clamp`); reposo con la línea corta `r.short` + icono del
+  rol y `r.quote` movido a `data-tip`; vacante con icono + «Función sin
+  cubrir» (clave nueva ×8) + «Contratar ›». Ancho 360→380.
+- **Selectores contractuales intactos** (`staff-card__feed/feedn/alert`,
+  `feedpop__row/txt/go/who`, `data-feedi/feedhire/feedficha/feedx`);
+  `.staff-card__feedtxt` retirado — `smoke-desk-feed` migrado: ahora
+  asevera que la frase NO está en la tarjeta y que la píldora la lleva
+  en `data-tip`.
+
+Verificado (intento 1/3): `smoke-margen` 0/0 (pixel-check ×2
+resoluciones, 10px lógicos bajo las tarjetas); `smoke-desk-feed` 0/0;
+`smoke-bandeja` 0/0; `smoke-pantallas` PASS; regresiones
+`smoke-carrera-empleados`/`smoke-prensa`/`smoke-vestuario` 0/0;
+`npm test` 171/171; `npm run build` OK. Commiteado en `factory`.
+
+**Siguiente tarea**: F-34 — pasada visual PCF5 de Caja, finanzas,
+Decisiones/Junta y cese/futuro del mánager (F-09/F-11/F-12/F-13):
+cifras grandes, gráfico de caja, nada de bloques de texto. Spec:
+ESTILO §0.1; depende de F-32 (hecha).
+
+## Estado anterior
 
 **F-32 POR APROBAR** — correcciones del desk (ESTILO §0.1, f2-bandeja
 solo UI). Capturas para tu OK en `docs/factory/capturas/

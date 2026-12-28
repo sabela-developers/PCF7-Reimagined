@@ -373,6 +373,18 @@
     return { ...base, name: emp.name, look: emp.look || base.look, photo: staffPhotoFor(emp, roleId), emp };
   }
 
+  /* Icono 3D del rol en la tarjeta del desk (F-33): el empleado se lee
+     por su símbolo de icons3d, como los objetos del menú — nunca
+     iconos genéricos (ESTILO §4). */
+  const ROLE_ICON = {
+    secretario: 'i3-sign', segundo: 'i3-tactics', medico: 'i3-medic',
+    financiero: 'i3-cash', ojeador: 'i3-scout', preparador: 'i3-lineup',
+    director: 'i3-decisions', instalaciones: 'i3-stadium', cantera: 'i3-youth'
+  };
+  const roleIcon = id => {
+    const ic = ROLE_ICON[id] || 'i3-staff';
+    return G.icon(ic, 'staff-card__ric', PCF.icons3d.viewBox(ic));
+  };
   /* Icono de familia para los avisos del feed (F-03): mapea el destino del
      acceso a un símbolo de icons3d — nunca iconos genéricos (ESTILO §4). */
   const FEED_ICON = {
@@ -400,15 +412,23 @@
       const unread = L.feedUnread ? L.feedUnread(e.id) : 0;
       const urgent = q.some(a => a.urg === 'urgent');
       const top = q[0];
+      /* F-33: la tarjeta es todo retrato — la cara llena el tile y el
+         chrome va superpuesto (banda de rol + píldora de aviso arriba,
+         burbuja corta y barra de nombre abajo). La frase del aviso vive
+         en el popover, no en la tarjeta (ESTILO §0.1.2). */
       return `<button class="staff-card${r.alert ? ' is-alert' : ''}${person.vacant ? ' is-vacant' : ''}${urgent ? ' is-urgent' : ''}" data-staff="${e.id}"
           data-tip="${esc(`${t(e.role)} (${person.name}): ${r.quote}`)}" data-speech="${esc(r.short)}"${q.length ? ' aria-haspopup="dialog"' : ''}>
-        ${top ? `<span class="staff-card__feed urg-${top.urg}">${feedIcon(top)}<span class="staff-card__feedtxt">${esc(t(top.key, top.params))}</span>${q.length > 1 ? `<span class="staff-card__feedn">+${q.length - 1}</span>` : ''}</span>` : ''}
         <span class="staff-card__portrait">${G.portrait(person, true)}
-          <span class="staff-card__role">${esc(t(e.tag))}</span>
-          ${(unread || r.alert) ? `<span class="staff-card__alert" aria-label="${esc(t('Aviso'))}"></span>` : ''}
+          <span class="staff-card__head">
+            <span class="staff-card__role">${roleIcon(e.id)}${esc(t(e.tag))}</span>
+            <span class="staff-card__hud">
+              ${top ? `<span class="staff-card__feed urg-${top.urg}${unread ? ' is-unread' : ''}" data-tip="${esc(t(top.key, top.params))}">${feedIcon(top)}${q.length > 1 ? `<span class="staff-card__feedn">+${q.length - 1}</span>` : ''}</span>`
+                : (unread || r.alert) ? `<span class="staff-card__alert" aria-label="${esc(t('Aviso'))}"></span>` : ''}
+            </span>
+          </span>
           <span class="staff-card__bubble">${esc(r.short)}</span>
+          <span class="staff-card__bar"><span class="staff-card__name">${esc(person.name)}</span>${levelBars(lvl5)}</span>
         </span>
-        <span class="staff-card__bar"><span class="staff-card__name">${esc(person.name)}</span>${levelBars(lvl5)}</span>
       </button>`;
     }).join('');
     $('#caption-speech').textContent = staffReport(D.staff[0]).short;
@@ -502,14 +522,20 @@
     const person = staffPerson(role);
     const q = L.deskFeed(role);
     const r = staffReport(e);
+    /* F-33: cabecera con retrato + nivel (el empleado se ve, no solo se
+       nombra); el estado en reposo lleva la línea corta y la frase
+       larga pasa al tooltip — el popover no muestra párrafos
+       (ESTILO §0.1.2). */
+    const lvl5 = person.emp ? Math.round(person.emp.level / 2) : 0;
     pop.innerHTML = `<div class="feedpop__head">
-        <span class="feedpop__who">${esc(t(e.role))} · <b>${esc(person.name)}</b></span>
+        <span class="feedpop__face">${G.portrait(person, true)}</span>
+        <span class="feedpop__who">${esc(t(e.role))} · <b>${esc(person.name)}</b>${lvl5 ? levelBars(lvl5) : ''}</span>
         <button type="button" class="feedpop__x" data-feedx aria-label="${esc(t('Cerrar'))}">✕</button>
       </div>
       <div class="feedpop__list">${person.vacant ? `
-        <button type="button" class="feedpop__row urg-warn feedpop__row--hire" data-feedhire>
+        <button type="button" class="feedpop__row urg-warn feedpop__row--hire" data-feedhire data-tip="${esc(t('Función sin cubrir: nadie vigila este frente del club.'))}">
           ${G.icon('i3-staff', 'feedpop__ic', PCF.icons3d.viewBox('i3-staff'))}
-          <span class="feedpop__txt">${esc(t('Función sin cubrir: nadie vigila este frente del club.'))}</span>
+          <span class="feedpop__txt">${esc(t('Función sin cubrir'))}</span>
           <span class="feedpop__go">${esc(t('Contratar'))} ›</span>
         </button>` : ''}${q.length ? q.map((a, i) => `
         <button type="button" class="feedpop__row urg-${a.urg}${a.unread ? ' is-unread' : ''}" data-feedi="${i}"${a.act ? '' : ' disabled'}>
@@ -517,7 +543,7 @@
           <span class="feedpop__txt">${esc(t(a.key, a.params))}</span>
           ${a.act ? `<span class="feedpop__go">${esc(feedDest(a))} ›</span>` : ''}
         </button>`).join('')
-        : person.vacant ? '' : `<div class="feedpop__row feedpop__row--rest"><span class="feedpop__txt">${esc(r.quote)}</span></div>`}
+        : person.vacant ? '' : `<div class="feedpop__row feedpop__row--rest" data-tip="${esc(r.quote)}">${G.icon(ROLE_ICON[e.id] || 'i3-staff', 'feedpop__ic', PCF.icons3d.viewBox(ROLE_ICON[e.id] || 'i3-staff'))}<span class="feedpop__txt">${esc(r.short)}</span></div>`}
       </div>
       <div class="feedpop__foot"><button type="button" class="feedpop__ficha" data-feedficha>${t('Ficha')} · ${esc(person.name)} ›</button></div>`;
     /* anclaje: .bottom es el contenedor posicionado; el strip está escalado
@@ -526,7 +552,7 @@
     const bottom = $('.bottom');
     const scale = bottom.getBoundingClientRect().width / bottom.offsetWidth || 1;
     const br = bottom.getBoundingClientRect(), cr = card.getBoundingClientRect();
-    const pw = Math.min(360, bottom.offsetWidth - 16);
+    const pw = Math.min(380, bottom.offsetWidth - 16);
     const cx = (cr.left + cr.width / 2 - br.left) / scale;
     pop.style.width = pw + 'px';
     pop.style.left = Math.max(8, Math.min(cx - pw / 2, bottom.offsetWidth - pw - 8)) + 'px';

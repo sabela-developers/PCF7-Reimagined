@@ -1,6 +1,29 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-28 — F-33 Pasada visual PCF5: desk y paneles (sesión 43)
+
+**Hecho**: las `.staff-card` del desk pasan a ser tiles todo retrato
+(158px, la cara a sangre — composición «Personal del club» de PCF5):
+chip de rol con icono 3D, píldora de aviso icono-only con badge +N en
+esquina (la frase sale de la tarjeta → tooltip + popover), punto de no
+leído solo sin píldora, burbuja corta y barra nombre+nivel sobre
+degradado. El popover `#feedpop` gana retrato + nivel en cabecera,
+filas de aviso acotadas a 2 líneas, reposo sin párrafo (`r.short` +
+quote en tooltip) y vacante «Función sin cubrir»+«Contratar ›».
+`smoke-desk-feed` migrado al contrato nuevo (la frase vive en
+`data-tip`, no en `.staff-card__feedtxt`).
+
+**Verificado** (intento 1/3): `smoke-margen` 0/0 (pixel-check ×2, 10px
+lógicos de margen), `smoke-desk-feed` 0/0, `smoke-bandeja` 0/0,
+`smoke-pantallas` PASS, `smoke-carrera-empleados`/`smoke-prensa`/
+`smoke-vestuario` 0/0, `npm test` 171/171, build OK.
+
+**Capturas**: `capturas/f33-{desk,feed,vacante}-{1920,1440}.png`.
+
+**Estado**: F-33 POR APROBAR (tu OK a las capturas). Siguiente: F-34
+(caja/finanzas/junta/cese).
+
 ## 2026-12-28 — F-32 Correcciones del desk (sesión 42)
 
 **Hecho**: las dos órdenes del desk — la fila «Bandeja» fuera del menú
