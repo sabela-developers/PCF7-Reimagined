@@ -1,6 +1,44 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-29 — F-41 Partido interactivo PI-3: física, IA rival e integración en carrera (sesión 51)
+
+**Hecho**: la capa arcade gana partido de verdad. El balón respeta las
+líneas: conducirlo por la banda da lateral al otro equipo y por el
+fondo resuelve saque de puerta o córner según el último toque — el
+balón suelto también sale. Los remates dirigidos tienen jitter honesto
+y besan el palo con rechace vivo; el portero lee la puntería al
+soltar. El vuelo rápido rebota contra cuerpos (pase interceptado,
+tiro blocado) — con gracia al salir del pie y porteros fuera del
+rebote físico para que su contacto siga siendo la parada. La IA rival
+pulió: el portador esquiva al presionador, un segundo defensor caza
+en nuestro campo, hay desmarques de apoyo de los dos lados y el pase
+rival busca progreso. **Empleados (tabla rol-efecto)**: el preparador
+físico decide cuánto aguantan los compañeros IA en el tramo final
+(`aiMulAt(min)` desde `enduranceFormMul`) y el segundo aconseja en la
+pausa con evidencia del tramo jugado — «nos ahogan sin balón», «ni un
+solo tiro en N minutos». La integración en carrera ya la cableó F-40;
+aquí quedó verificada end-to-end: resultado oficial, clasificación,
+notas del once, gol del goleador en el Pichichi, moral, prensa y
+persistencia.
+
+**Verificado** (intento 1/3): `smoke-partido-interactivo` 0 fallos —
+juega el partido completo: gol marcado al motor, lateral y córner al
+rival por conducción fuera, curva de fatiga observable, doble caza,
+palo, corte de pase a presión y compromiso en la temporada—; `npm
+test` 171/171; `npm run build` OK; 0 errores de consola. En la pasada
+se afinó el bloqueo (los presionadores pegados blocaban todo tiro al
+nacer → gracia 0.22s, radio 0.95 en tiros, porteros excluidos) y el
+harness pasó a sonder los contadores monótonos en vez de la traza.
+
+**Capturas**: ninguna (mecánica, no pantalla nueva).
+
+**Estado**: F-41 HECHO. **La cola se agotó**: no quedan tareas
+PENDIENTE — todo lo demás espera tu OK visual (F-32→F-40) o está
+cerrado por decisión. `STOP` recreado y lista de pendientes en
+`docs/factory/ENTREGA.md`.
+
+
 ## 2026-12-28 — F-40 Partido interactivo PI-2: el partido se JUEGA (sesión 50)
 
 **Hecho**: la previa del partido ofrece ya «Partido interactivo» — el

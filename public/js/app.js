@@ -7369,12 +7369,22 @@
      partido en pausa y cada cambio re-sortea en el motor lo dibujado no
      narrado. Un titular seleccionado espera a su relevo del banquillo. */
   let vizSubOut = null;
+  /* Evidencia del tramo jugado para el consejo del segundo (PI-3): solo
+     existe en el partido interactivo — posesión real y volumen de tiro
+     de la capa arcade. */
+  function vizArcStats() {
+    if (!vizCtl) return null;
+    const st = vizCtl.state();
+    const a = st && st.arcade;
+    if (!a || !a.stats) return null;
+    return { poss: a.stats.poss, shotsU: a.stats.shotsU, shotsR: a.stats.shotsR, min: st.min };
+  }
   function paintVizPanel() {
     const panel = $('.mviz__panel');
     if (!panel || panel.hidden) return;
     const lm = L.liveMatch();
     if (!lm) return;
-    const adv = L.liveAdvice();
+    const adv = L.liveAdvice(vizArcStats());
     const advEl = panel.querySelector('[data-mviz-adv]');
     if (advEl) {
       advEl.textContent = adv ? t(adv.key, adv.params) : '';
@@ -7498,6 +7508,9 @@
         arcade: arcadeMode ? {
           keys: L.matchCfg().keys,
           onUserGoal: (pid, m) => L.liveArcadeGoal(pid, m),
+          /* PI-3: la resistencia trabajada con el preparador sostiene a
+             los compañeros movidos por IA en el tramo final. */
+          fit: L.enduranceFormMul(),
         } : null,
       });
       /* La velocidad por defecto de la configuración (F-39) arranca el

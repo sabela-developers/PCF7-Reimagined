@@ -480,6 +480,16 @@ PCF.matchviz = (() => {
        que el del visor (opts.tickMs): el partido se juega, no se repasa. */
     const TICK = (typeof opts.tickMs === 'number' && opts.tickMs > 0) ? opts.tickMs : BASE_TICK;
     const ARC_SPD = { walk: 16, sprint: 26, chase: 15, rcarry: 13, rchase: 15, pass: 34, shotMin: 40, shotMax: 62 };
+    /* ---------- PI-3 (F-41): pulido de física e IA ----------
+       El balón tiene líneas: saque de banda del que no tocó último,
+       saque de puerta o córner en el fondo según el último toque, y el
+       vuelo rápido rebota contra los cuerpos ajenos al envío (bloqueos
+       e intercepciones). Los remates dirigidos besan el palo. La IA
+       rival defiende a dos en su campo, se ofrece en ataque, pasa con
+       progreso y el portador esquiva al presionador; los compañeros del
+       usuario soportan el ritmo final según el trabajo del preparador
+       (opts.arcade.fit = enduranceFormMul: 1 sin resistencia → 0.5 con
+       la especie madura — sin preparador rinden al ~60% al 90'). */
     const arc = opts.arcade ? (() => {
       const keyMap = {};
       Object.entries(opts.arcade.keys || {}).forEach(([a, code]) => {
@@ -492,6 +502,11 @@ PCF.matchviz = (() => {
       const rivalsOf = () => dots.filter(d => d.side === rivalSide && d.line !== 'POR');
       const keeperOf = side => dots.find(d => d.side === side && d.line === 'POR');
       const d2b = d => Math.hypot(d.x - ball.x, d.y - ball.y);
+      /* Preparador físico (tabla rol-nivel-efecto de la spec): los
+         compañeros movidos por IA aguantan el ritmo en el tramo final
+         según la resistencia investigada (fit = enduranceFormMul). */
+      const fit = typeof opts.arcade.fit === 'number' ? clamp(opts.arcade.fit, 0.5, 1) : 1;
+      const aiMulAt = m => 1 - clamp((m - 62) / 28, 0, 1) * clamp((fit - 0.5) * 0.8, 0, 0.4);
       const nearest = (list, x, y, excl) => {
         let best = null, bd = 1e9;
         list.forEach(d => { if (d === excl) return; const dd = Math.hypot(d.x - x, d.y - y); if (dd < bd) { bd = dd; best = d; } });
@@ -514,6 +529,9 @@ PCF.matchviz = (() => {
         held: {}, ctl: null, holder: null, poss: 'free',
         ballV: null, passTo: null, passFrom: null, passGr: 0, shot: null,
         charge: null, stealCd: 0, goalAnim: null, trace: [],
+        lastTouch: null, restart: null,
+        stats: { tU: 0, tR: 0, shotsU: 0, shotsR: 0, saves: 0, palo: 0, lateral: 0, corner: 0, saque: 0, rebote: 0, stealsU: 0, stealsR: 0 },
+        ai: { pressers: 0, chasers: 0, support: false, rsupport: false, pressXY: [] },
       };
       /* Traza breve de la capa para el harness (jugada verificable). */
       const trc = s => { st.trace.push({ m: Math.round(min * 10) / 10, s }); if (st.trace.length > 40) st.trace.shift(); };
@@ -524,9 +542,35 @@ PCF.matchviz = (() => {
       };
       /* Respiro tras robar: 1s de gracia para el usuario, medio paso para
          el rival — el robo instantáneo sobre el recién llegado amargaba. */
-      const gainU = d => { st.poss = 'u'; st.holder = d; st.passTo = null; st.passFrom = null; st.shot = null; st.ballV = null; st.stealCd = 1.0; if (d) setCtl(d); trc('roba'); };
-      const gainR = d => { st.poss = 'r'; st.holder = d; st.passTo = null; st.passFrom = null; st.shot = null; st.ballV = null; st.stealCd = 0.5; trc('pierde'); };
+      const gainU = d => { if (st.poss === 'r') st.stats.stealsU++; st.poss = 'u'; st.lastTouch = 'u'; st.holder = d; st.passTo = null; st.passFrom = null; st.shot = null; st.ballV = null; st.stealCd = 1.0; if (d) setCtl(d); trc('roba'); };
+      const gainR = d => { if (st.poss === 'u') st.stats.stealsR++; st.poss = 'r'; st.lastTouch = 'r'; st.holder = d; st.passTo = null; st.passFrom = null; st.shot = null; st.ballV = null; st.stealCd = 0.5; trc('pierde'); };
       const toFree = v => { st.poss = 'free'; st.holder = null; st.passTo = null; st.shot = null; st.ballV = v || null; };
+      /* Saques: la banda es del que no tocó último; en el fondo manda la
+         regla — último toque atacante, saque de puerta; defensor, córner.
+         ('h' defiende siempre la izquierda: ataca la meta de x=98.8.) */
+      const throwIn = () => {
+        st.stats.lateral++; trc('lateral');
+        const side = st.lastTouch === 'u' ? rivalSide : userSide;
+        /* El sello del reinicio queda — un robo instantáneo sobre el
+           ejecutante no puede reescribir a quién era el saque. */
+        st.restart = { k: 'lateral', side: side === userSide ? 'u' : 'r' };
+        const d = nearest(side === userSide ? mates() : rivalsOf(), ball.x, 31);
+        ball.x = clamp(ball.x, 2, FW - 2); ball.y = clamp(ball.y, 3, 59);
+        if (side === userSide) gainU(d); else gainR(d);
+      };
+      const goalLineOut = atLeft => {
+        const defSide = atLeft ? 'h' : 'a';
+        const defTouched = st.lastTouch === (defSide === userSide ? 'u' : 'r');
+        const possSide = defTouched ? (defSide === 'h' ? 'a' : 'h') : defSide;
+        const list = possSide === userSide ? mates() : rivalsOf();
+        let px, py;
+        if (defTouched) { st.stats.corner++; trc('córner'); px = atLeft ? 3.5 : FW - 3.5; py = ball.y < 31 ? 4 : 58; }
+        else { st.stats.saque++; trc('saque'); px = atLeft ? 10 : FW - 10; py = 31; }
+        st.restart = { k: defTouched ? 'corner' : 'saque', side: possSide === userSide ? 'u' : 'r' };
+        const d = nearest(list, px, py);
+        ball.x = px; ball.y = py;
+        if (possSide === userSide) gainU(d); else gainR(d);
+      };
       const kickoff = side => {
         ball.x = 50; ball.y = 31; st.ballV = null; st.passTo = null; st.shot = null; st.stealCd = 0.8;
         const d = nearest(dots.filter(x => x.side === side && x.line !== 'POR'), 50, 31);
@@ -555,46 +599,55 @@ PCF.matchviz = (() => {
            metros (gracia 0.8s): un envío atrás le atravesaba y el mismo
            hombre lo recapturaba al instante. */
         st.passTo = best; st.passFrom = st.holder; st.passGr = 0.8;
-        st.holder = null; st.poss = 'free';
+        st.holder = null; st.poss = 'free'; st.lastTouch = 'u';
         st.ballV = { x: (best.x - ball.x) / dd * ARC_SPD.pass, y: (best.y - ball.y) / dd * ARC_SPD.pass };
         trc('pase');
       };
       const releaseShot = heldSec => {
         if (st.poss !== 'u' || st.holder !== st.ctl || st.shot || st.goalAnim) return;
         const pw = clamp(heldSec / 0.9, 0.25, 1);
-        /* Arriba/abajo al soltar busca el palo; el portero responde al
-           remate con su posición AL SOLTAR (kY) — un tiro fuerte al palo
-           alejado es gol, un toque flojo al centro lo atrapa si está
-           colocado. La estirada es cosmética. */
-        const aimY = st.held.up ? -3.6 : st.held.down ? 3.6 : (rnd() - 0.5) * 4;
+        /* Arriba/abajo al soltar busca el palo — con jitter honesto: el
+           remate dirigido puede besar la madera o marcharse fuera. El
+           portero responde al remate con su posición AL SOLTAR (kY) — un
+           tiro fuerte al palo alejado es gol, un toque flojo al centro
+           lo atrapa si está colocado. La estirada es cosmética. */
+        const aimed = st.held.up || st.held.down;
+        const aimY = aimed ? (st.held.up ? -3.6 : 3.6) + (rnd() - 0.5) * 1.6 : (rnd() - 0.5) * 4;
         const rk = keeperOf(rivalSide);
         const dx = atkGoalX - ball.x, dy = (31 + aimY) - ball.y, dd = Math.hypot(dx, dy) || 1;
         const sp = ARC_SPD.shotMin + (ARC_SPD.shotMax - ARC_SPD.shotMin) * pw;
-        st.shot = { pw, pid: st.ctl && st.ctl.p ? st.ctl.p.id : null, aimY, sy: 31 + aimY, kY: rk ? rk.y : 31 };
-        st.holder = null; st.poss = 'free';
+        /* grace: el balón sale del pie — los cuerpos pegados al
+           rematante no lo blocan en el primer tramo del vuelo. */
+        st.shot = { pw, pid: st.ctl && st.ctl.p ? st.ctl.p.id : null, aimY, sy: 31 + aimY, kY: rk ? rk.y : 31, grace: 0.22 };
+        st.holder = null; st.poss = 'free'; st.lastTouch = 'u';
+        st.stats.shotsU++;
         st.ballV = { x: dx / dd * sp, y: dy / dd * sp };
         trc('tiro');
       };
       const rivalPass = h => {
+        /* Pase con oficio: el envío favorece al compañero libre que
+           ADEMÁS gana metros hacia la meta que ataca el rival. */
+        const toGoal = d => Math.hypot(ownGoalX - d.x, 31 - d.y);
         let best = null, bs = -1e9;
         rivalsOf().forEach(d => {
           if (d === h) return;
           let clear = 99;
           mates().forEach(u => { clear = Math.min(clear, Math.hypot(u.x - d.x, u.y - d.y)); });
-          const sc = clear - Math.hypot(d.x - h.x, d.y - h.y) * 0.04;
+          const sc = clear - Math.hypot(d.x - h.x, d.y - h.y) * 0.04 + (toGoal(h) - toGoal(d)) * 0.1;
           if (sc > bs) { bs = sc; best = d; }
         });
         if (!best) return;
         const dd = Math.hypot(best.x - ball.x, best.y - ball.y) || 1;
         st.passTo = best; st.passFrom = h; st.passGr = 0.8;
-        st.holder = null; st.poss = 'free';
+        st.holder = null; st.poss = 'free'; st.lastTouch = 'r';
         st.ballV = { x: (best.x - ball.x) / dd * 30, y: (best.y - ball.y) / dd * 30 };
       };
       const rivalShot = () => {
         const k = keeperOf(userSide);
         const ty = k ? clamp(k.y + (rnd() < 0.5 ? -4.5 : 4.5), 27, 35) : 31;
         const dx = ownGoalX - ball.x, dy = ty - ball.y, dd = Math.hypot(dx, dy) || 1;
-        st.shot = { pw: 0.7, rival: true }; st.holder = null; st.poss = 'free';
+        st.shot = { pw: 0.7, rival: true, grace: 0.22 }; st.holder = null; st.poss = 'free'; st.lastTouch = 'r';
+        st.stats.shotsR++;
         st.ballV = { x: dx / dd * 46, y: dy / dd * 46 };
         trc('tiro-riv');
       };
@@ -603,11 +656,22 @@ PCF.matchviz = (() => {
         st.holder = null; st.poss = 'dead'; st.shot = null; st.ballV = null; st.passTo = null;
       };
       /* El balón llega a la línea de meta con un tiro del usuario en
-         vuelo: dentro de los palcos y lejos de la estirada del portero
-         es gol DE VERDAD (se inyecta al motor); si no, parada o fuera. */
+         vuelo: dentro de los palos y lejos de la estirada del portero
+         es gol DE VERDAD (se inyecta al motor); si no, palo, parada o
+         saque de puerta según el remate. */
       const shotAtLine = () => {
         const s = st.shot;
-        const onT = Math.abs(s.sy - 31) <= 4.4;
+        const dev = Math.abs(s.sy - 31);
+        const onT = dev <= 4.4;
+        /* Palo: el remate dirigido al borde de la escuadra puede besar
+           la madera — el rebote cae vivo dentro del área. */
+        if (onT && dev >= 3.3 && rnd() < 0.45) {
+          st.stats.palo++; trc('palo');
+          toFree({ x: -mir * (10 + rnd() * 8), y: (rnd() - 0.5) * 14 });
+          ball.x = clamp(atkGoalX - mir * (2.5 + rnd() * 3), 4, FW - 4);
+          ball.y = clamp(s.sy, 4, 58);
+          return;
+        }
         const reach = 2.8 - (s.pw || 0.5) * 1.8 - Math.abs(s.aimY || 0) * 0.35;
         if (onT && Math.abs((s.kY != null ? s.kY : 31) - s.sy) > reach) {
           trc('gol');
@@ -615,10 +679,12 @@ PCF.matchviz = (() => {
           st.shot = null; st.ballV = null;   // el emit del gol cierra la jugada
           return;
         }
-        /* Parada con rechace o fuera: el balón queda suelto. */
-        trc(onT ? 'parada' : 'fuera');
+        /* Fuera: se marchó por el fondo con el último toque del
+           atacante — saque de puerta del defensor. */
+        if (!onT) { trc('fuera'); goalLineOut(atkGoalX < FW / 2); return; }
+        /* Parada con rechace: el balón queda suelto dentro del área. */
+        st.stats.saves++; trc('parada');
         toFree({ x: -mir * (14 + rnd() * 10), y: (rnd() - 0.5) * 24 });
-        if (!onT) { ball.x = clamp(ball.x, 4, FW - 4); ball.y = clamp(ball.y, 4, 58); }
       };
       const keyd = e => {
         const a = keyMap[e.code];
@@ -659,6 +725,10 @@ PCF.matchviz = (() => {
       st.step = dt => {
         st.stealCd = Math.max(0, st.stealCd - dt);
         st.passGr = Math.max(0, st.passGr - dt);
+        const aiMul = aiMulAt(min);
+        st.ai = { pressers: 0, chasers: 0, support: false, rsupport: false, pressXY: [] };
+        if (st.poss === 'u') st.stats.tU += dt;
+        else if (st.poss === 'r') st.stats.tR += dt;
         powEl.classList.toggle('is-on', st.charge != null);
         if (st.charge != null) {
           const pw = clamp((performance.now() - st.charge) / 900, 0, 1);
@@ -683,11 +753,16 @@ PCF.matchviz = (() => {
             st.ctl.y = clamp(st.ctl.y + dir.y * sp * dt, 2.5, 59.5);
           }
         }
-        /* Balón: pegado al portador o libre con velocidad y rozamiento. */
+        /* Balón: pegado al portador o libre con velocidad y rozamiento.
+           PI-3 — el balón tiene líneas: conducirlo fuera o dejarlo
+           marchar resuelve banda y fondo según el último toque. */
         if (st.holder) {
           const lead = st.holder === st.ctl && dir ? dir : { x: st.holder.side === userSide ? mir : -mir, y: 0 };
-          ball.x = clamp(st.holder.x + lead.x * 1.6, 1.5, 98.5);
-          ball.y = clamp(st.holder.y + lead.y * 1.6, 2, 60);
+          const bx = st.holder.x + lead.x * 1.6, by = st.holder.y + lead.y * 1.6;
+          if (by < 1 || by > 61) throwIn();
+          else if (bx < 1) goalLineOut(true);
+          else if (bx > FW - 1) goalLineOut(false);
+          else { ball.x = clamp(bx, 1.5, 98.5); ball.y = clamp(by, 2, 60); }
         } else {
           if (st.ballV) {
             ball.x += st.ballV.x * dt;
@@ -697,7 +772,35 @@ PCF.matchviz = (() => {
             /* Balón muerto: si el vuelo (pase cortado, tiro flojo) se
                para antes de llegar a nadie, vuelve a ser jugable. */
             if (Math.hypot(st.ballV.x, st.ballV.y) < 2) { st.ballV = null; st.shot = null; }
+            if (st.shot && st.shot.grace) st.shot.grace -= dt;
           }
+          /* Rebote: el vuelo rápido que encuentra un cuerpo del equipo
+             contrario al último toque pega en él — pase interceptado,
+             tiro blocado. El receptor del envío, el pasador en gracia,
+             los porteros (su contacto es la parada) y la gracia del
+             tiro recién salido no cuentan. */
+          if (st.ballV && Math.hypot(st.ballV.x, st.ballV.y) > 20 && !(st.shot && st.shot.grace > 0)) {
+            const touchSide = st.lastTouch === 'u' ? userSide : rivalSide;
+            const gkU = keeperOf(userSide), gkR = keeperOf(rivalSide);
+            /* Blocar un tiro cargado exige cuerpo a cuerpo — un envío
+               a ras lo corta cualquier bota en la trayectoria. */
+            const rad = st.shot ? 0.95 : 1.15;
+            const hit = dots.find(d => d !== st.passTo && d !== st.passFrom && d !== gkU && d !== gkR &&
+              d.side !== touchSide && Math.hypot(d.x - ball.x, d.y - ball.y) < rad);
+            if (hit) {
+              const ang = rnd() * 6.283;
+              st.ballV = { x: Math.cos(ang) * 9, y: Math.sin(ang) * 9 };
+              st.passTo = null; st.shot = null;
+              st.lastTouch = hit.side === userSide ? 'u' : 'r';
+              st.stats.rebote++; trc('rebote');
+            }
+          }
+          /* Fuera del balón suelto: banda siempre; fondo solo si el
+             balón no es un tiro en vuelo (los tiros resuelven su línea
+             en la rama de posesión — gol, palo, parada o saque). */
+          if (ball.y < 1 || ball.y > 61) { st.shot = null; throwIn(); }
+          else if (!st.shot && ball.x < 1) goalLineOut(true);
+          else if (!st.shot && ball.x > FW - 1) goalLineOut(false);
           ball.x = clamp(ball.x, 0.5, 99.5);
           ball.y = clamp(ball.y, 1.5, 60.5);
         }
@@ -721,18 +824,50 @@ PCF.matchviz = (() => {
           const press = rivalsOf()
             .sort((a, b) => Math.hypot(a.x - st.holder.x, a.y - st.holder.y) - Math.hypot(b.x - st.holder.x, b.y - st.holder.y))
             .slice(0, 2);
+          st.ai.pressers = press.length;
+          st.ai.pressXY = press.map(d => [d.x, d.y]);
           press.forEach(d => { d.arcLock = true; moveTo(d, st.holder.x, st.holder.y, ARC_SPD.rchase * dt); });
           if (st.stealCd <= 0) press.forEach(d => { if (Math.hypot(d.x - ball.x, d.y - ball.y) < 1.4) gainR(d); });
+          /* Desmarque de apoyo (PI-3): en campo rival un compañero
+             adelantado rompe hacia el área — el pase direccional tiene
+             a quién buscar y la defensa un frente más que cubrir. */
+          const attacking = userSide === 'h' ? ball.x > 50 : ball.x < 50;
+          if (attacking) {
+            const run = mates().filter(d => d !== st.ctl && d !== st.holder &&
+              (userSide === 'h' ? d.x > ball.x + 3 : d.x < ball.x - 3))
+              .sort((a, b) => (b.x - a.x) * mir)[0];
+            if (run) {
+              run.arcLock = true;
+              moveTo(run, atkGoalX - mir * 10, 31 + (run.slot % 2 ? -8 : 8), ARC_SPD.chase * aiMul * dt);
+              st.ai.support = true;
+            }
+          }
         } else if (st.poss === 'r' && st.holder) {
           /* El rival conduce hacia la portería del usuario, pasa si le
              cierran y dispara cerca — su portero siempre responde (los
-             goles que cuentan del rival los narra el motor). */
+             goles que cuentan del rival los narra el motor). PI-3: el
+             presionado esquiva abriéndose al lado libre, un segundo
+             defensor caza en campo propio y un compañero se ofrece a la
+             espalda del ataque. */
           const h = st.holder;
           h.arcLock = true;
           const dd = Math.hypot(ownGoalX - h.x, 31 - h.y) || 1;
-          moveTo(h, ownGoalX, 31 + Math.sin(min * 2.1 + h.slot) * 9, ARC_SPD.rcarry * dt);
-          const u2 = nearest(mates(), h.x, h.y, st.ctl);
-          if (u2) { u2.arcLock = true; moveTo(u2, h.x, h.y, ARC_SPD.chase * dt); }
+          const pr = nearest(mates(), h.x, h.y, null);
+          const pressed = pr && Math.hypot(pr.x - h.x, pr.y - h.y) < 3.4;
+          moveTo(h, ownGoalX,
+            pressed ? clamp(h.y + (h.y >= pr.y ? 7 : -7), 6, 56)
+              : 31 + Math.sin(min * 2.1 + h.slot) * 9,
+            ARC_SPD.rcarry * dt);
+          const ownHalf = userSide === 'h' ? h.x < 50 : h.x > 50;
+          const chasers = mates().filter(d => d !== st.ctl)
+            .sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))
+            .slice(0, ownHalf ? 2 : 1);
+          st.ai.chasers = chasers.length;
+          chasers.forEach((d, i) => { d.arcLock = true; moveTo(d, h.x, h.y, ARC_SPD.chase * (i ? 0.85 : 1) * aiMul * dt); });
+          const rs = rivalsOf().filter(d => d !== h &&
+            (userSide === 'h' ? d.x < h.x - 4 : d.x > h.x + 4))
+            .sort((a, b) => Math.hypot(ownGoalX - a.x, 31 - a.y) - Math.hypot(ownGoalX - b.x, 31 - b.y))[0];
+          if (rs) { rs.arcLock = true; moveTo(rs, ownGoalX + mir * 10, 31 + (rs.slot % 2 ? -8 : 8), ARC_SPD.rcarry * dt); st.ai.rsupport = true; }
           if (st.stealCd <= 0 && st.ctl && Math.hypot(st.ctl.x - h.x, st.ctl.y - h.y) < 1.4) gainU(st.ctl);
           else if (st.ctl && Math.hypot(st.ctl.x - h.x, st.ctl.y - h.y) < 4 && rnd() < dt * 1.6) rivalPass(h);
           else if (dd < 20 && rnd() < dt * 2.2) rivalShot();
@@ -742,7 +877,7 @@ PCF.matchviz = (() => {
           const excl = st.passGr > 0 ? st.passFrom : null;
           const u = nearest(mates(), ball.x, ball.y, excl);
           const r = nearest(rivalsOf(), ball.x, ball.y, excl);
-          [u, r, st.passTo].forEach(d => { if (d) { d.arcLock = true; moveTo(d, ball.x, ball.y, ARC_SPD.chase * dt); } });
+          [u, r, st.passTo].forEach(d => { if (d) { d.arcLock = true; moveTo(d, ball.x, ball.y, ARC_SPD.chase * (d.side === userSide ? aiMul : 1) * dt); } });
           if (st.shot) {
             if (st.shot.rival) {
               /* Tiro rival cosmético: lo para el portero si lo toca, o si
@@ -751,7 +886,7 @@ PCF.matchviz = (() => {
               const gk = keeperOf(userSide);
               const rCross = userSide === 'h' ? ball.x <= ownGoalX + 0.4 : ball.x >= ownGoalX - 0.4;
               if ((gk && Math.hypot(gk.x - ball.x, gk.y - ball.y) < 2.2) || rCross) {
-                trc('parada');
+                st.stats.saves++; trc('parada');
                 toFree({ x: mir * (16 + rnd() * 8), y: (rnd() - 0.5) * 20 });
                 ball.x = clamp(ball.x, 4, FW - 4); ball.y = clamp(ball.y, 4, 58);
               }
@@ -766,14 +901,28 @@ PCF.matchviz = (() => {
         }
       };
       st.onGoal = onGoal;
-      st.state = () => ({
-        ctl: st.ctl && st.ctl.p ? st.ctl.p.id : null,
-        ctlXY: st.ctl ? [Math.round(st.ctl.x * 10) / 10, Math.round(st.ctl.y * 10) / 10] : null,
-        poss: st.poss, charge: st.charge != null, side: userSide,
-        shot: !!st.shot,
-        ball: [Math.round(ball.x * 10) / 10, Math.round(ball.y * 10) / 10],
-        trace: st.trace.slice(-12),
-      });
+      st.state = () => {
+        const tt = st.stats.tU + st.stats.tR;
+        return {
+          ctl: st.ctl && st.ctl.p ? st.ctl.p.id : null,
+          ctlXY: st.ctl ? [Math.round(st.ctl.x * 10) / 10, Math.round(st.ctl.y * 10) / 10] : null,
+          poss: st.poss, charge: st.charge != null, side: userSide,
+          shot: !!st.shot, restart: st.restart,
+          ball: [Math.round(ball.x * 10) / 10, Math.round(ball.y * 10) / 10],
+          /* PI-3: observabilidad del pulido — fatiga del preparador,
+             banderas de IA y el marcador de sucesos de la capa. */
+          fit, aiMul: aiMulAt(min), aiMulAt,
+          ai: { pressers: st.ai.pressers, chasers: st.ai.chasers, support: st.ai.support, rsupport: st.ai.rsupport, pressXY: st.ai.pressXY.slice() },
+          stats: {
+            poss: tt > 0 ? st.stats.tU / tt : null,
+            shotsU: st.stats.shotsU, shotsR: st.stats.shotsR, saves: st.stats.saves,
+            palo: st.stats.palo, lateral: st.stats.lateral, corner: st.stats.corner,
+            saque: st.stats.saque, rebote: st.stats.rebote,
+            stealsU: st.stats.stealsU, stealsR: st.stats.stealsR,
+          },
+          trace: st.trace.slice(-12),
+        };
+      };
       return st;
     })() : null;
 

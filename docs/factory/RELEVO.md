@@ -1,8 +1,68 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 50 — F-40 POR APROBAR).
+Actualizado: 2026-12-29 (sesión 51 — F-41 HECHO; backlog agotado de
+tareas ejecutables → `STOP` recreado, ver `ENTREGA.md`).
 
 ## Estado
+
+**F-41 HECHO** — partido interactivo PI-3 (spec
+`specs/partido-interactivo.md` regla 3), a la primera (intento 1/3 —
+los retoques del harness en la misma pasada no cuentan como intento
+nuevo: eran ajuste del umbral de bloqueo, no reescritura de tarea).
+
+**Qué cambió**:
+
+- **Física del balón** (`matchviz.js`): `lastTouch` gobierna las
+  líneas — saque de banda del que no tocó, saque de puerta o córner
+  por la regla del fondo; el balón suelto también sale por banda y
+  fondo. Palo en los remates dirigidos (desvío 3.3–4.4, 45%) con
+  rechace vivo; portero con `kY` fijada al soltar. Rebotes del vuelo
+  rápido (>20 u/s) contra cuerpos rivales — porteros excluidos (su
+  contacto es la parada), gracia de 0.22s al salir del pie y radio
+  0.95 en tiros (blocar un zapatazo exige cuerpo a cuerpo). Balón
+  muerto si el vuelo se para; sello `restart` persistente para que un
+  robo instantáneo no reescriba a quién era el saque.
+- **IA rival y apoyos**: el portador rival esquiva abriéndose al lado
+  libre cuando le presionan, doble caza cuando conduce en nuestro
+  campo, desmarque de apoyo de ambos lados en ataque y pase rival con
+  preferencia de progreso hacia la meta.
+- **Preparador físico** (tabla rol-efecto de la spec): `opts.arcade.fit`
+  = `L.enduranceFormMul()` desde app.js; `aiMulAt(min)` recorta el
+  ritmo de los compañeros movidos por IA en el tramo final (sin
+  preparador maduro ~0.63 al 88'). Observable en `state().arcade`:
+  `fit`, `aiMul`, `aiMulAt`, `ai`, `stats`, `restart`.
+- **Segundo con evidencia** (league.js `liveAdvice(stats)`): la pausa
+  del interactivo informa posesión y tiros reales del tramo — «nos
+  ahogan sin balón ({pct}% de posesión)», «ni un solo tiro en {m}
+  minutos» — y la banda media reparte cifra. 3 claves ×7 en i18n.
+- **Integración en carrera**: ya cableada por F-40 (liveCommit →
+  afterMatch/prensa/stats); el harness ahora la verifica de punta a
+  punta — `S.played` oficial, fila de clasificación, `matchStats`
+  con las notas del once, gol del goleador en `S.pstats` (fuente
+  honesta del Pichichi), moral movida, noticia de jornada y
+  persistencia save/load.
+
+**Verificado** (intento 1/3): `smoke-partido-interactivo` 0 fallos /
+0 errores de consola — la sección PI-3 juega los saques por
+conducción fuera (lateral y córner al rival, sello `restart`), curva
+`aiMulAt` observable, doble caza, palo, corte de pase a presión y la
+integración completa; `npm test` 171/171; `npm run build` OK.
+
+**Ajustes de la pasada** (pulido del pulido): la gracia del tiro
+(0.22s) y el radio de blocaje 0.95 en tiros — los presionadores
+pegados al portador blocaban TODOS los disparos al nacer; porteros
+fuera del rebote físico; el harness sonda `stats` monótonos en vez de
+la traza residual y apunta al palo alejado del portero.
+
+## Siguiente
+
+**Nada ejecutable**: con F-41 cerrada, la cola del BACKLOG no tiene
+tareas PENDIENTE — todo lo que queda está POR APROBAR (tu OK visual)
+o cerrada por decisión. `STOP` recreado en la raíz y la lista de lo
+pendiente en `docs/factory/ENTREGA.md`. Para reactivar la factory:
+revisar capturas de F-32→F-40, contestar y borrar `STOP`.
+
+## Estado anterior
 
 **F-40 POR APROBAR** — partido interactivo PI-2: el modo jugable con
 teclado sobre el visor 2D, a la primera (intento 1/3). Capturas para

@@ -1,10 +1,83 @@
+# ENTREGA — estado al detener la factory
+
+Fecha: 2026-12-29 (sesión 51). Rama: `factory`.
+
+La cola del BACKLOG vuelve a quedar sin tareas ejecutables: con F-41
+cerrada, todo lo que queda está `POR APROBAR` (esperando tu OK visual
+a las capturas) o cerrada por decisión. Por eso existe el archivo
+`STOP` en la raíz: la factory no arranca otro ciclo hasta que reabras
+orden (aprobar/rechazar capturas, contestar preguntas o pedir una spec
+nueva). Para reactivarla basta borrar `STOP` y contestar.
+
+Esta es la segunda detención por agotamiento. La auditoría de cierre
+de la sesión 39 sigue vigente en su parte mecánica (simulador
+multi-temporada limpio, save/load por los smokes, ejecutable de
+Windows no aplica — el entregable es el build vite); desde entonces el
+trabajo fue capa visual (F-32→F-37) + funcional (F-38→F-41), cada
+pieza con su harness verde en el commit.
+
+## Pendiente de tu aprobación (POR APROBAR)
+
+Todo está hecho y verificado (cada tarea con su smoke verde,
+`npm test` 171/171 y build OK en su commit), pero «hecho» del todo
+exige tu OK a las capturas en `docs/factory/capturas/`:
+
+**La refacción visual PCF5 (respuesta al veredicto «mucho texto,
+pocas imágenes»):**
+
+- F-32 correcciones del desk — `f32-desk-{1920,1440}.png`
+- F-33 desk y paneles de empleados —
+  `f33-{desk,feed,vacante}-{1920,1440}.png`
+- F-34 caja, junta, cese y futuro —
+  `f34-{caja,junta,cese,futuro}-{1920,1440}.png`
+- F-35 mercado completo — `capturas/f35-*.png`
+- F-36 empleados, vestuario, prensa y bandeja —
+  `f36-{bandeja,vestuario,prensa,carrera,empleados}-{1920,1440}.png`
+- F-37 estadio, premios, campeón, pretemporada, internacionales —
+  `f37-{estadio,premios,campeon,intl,pre}-{1920,1440}.png`
+- F-38 estadio: catálogo de construcción completo —
+  `f38-estadio-{1920,1440}.png`
+
+**El partido interactivo:**
+
+- F-39 pantalla de configuración del partido —
+  `f39-partidocfg-{1920,1440}.png`
+- F-40 modo interactivo jugable — `f40-interactivo-{1920,1440}.png`
+  (y mejor que la captura: SEGUIR → previa → «Partido interactivo»)
+
+**HECHO sin captura (no visual):**
+
+- F-41 PI-3: física del balón, IA rival, fatiga del preparador y
+  consejo del segundo con evidencia; integración en carrera
+  verificada end-to-end por el harness.
+
+Y la lista que quedó pendiente de la primera entrega sigue pendiente
+(aquellas capturas fueron todas rechazadas y rehechas por la fase 3 —
+salvo las tareas sin relevo visual propio, que el listado histórico de
+abajo detalla; las capturas vigentes son las de F-32→F-40).
+
+Si alguna captura no te convence, dilo: la tarea vuelve a EN CURSO con
+el motivo y se rehace esa parte (no se descarta el resto).
+
+## Estado técnico de cierre
+
+- `npm test` 171/171, `npm run build` OK (verificado en esta sesión).
+- `smoke-partido-interactivo` 0 fallos / 0 errores de consola —
+  la jugada completa: pase con anillo, gol jugado al motor, saques
+  de banda y esquina por regla del último toque, palo, rebotes,
+  doble caza, curva de fatiga `aiMulAt`, consejo del segundo e
+  integración en carrera tras el commit.
+- Fixture canónico: Málaga CF, La Liga 2000/2001 (`lib-fixture.mjs`).
+
+---
+
+## Histórico — primera entrega (supersedida)
+
 > ⚠️ SUPERSEDED (2026-12-28, sesión 41): el usuario RECHAZÓ todas las
 > capturas listadas abajo («mucho texto, pocas imágenes»). Nada de lo
 > POR APROBAR quedó aprobado — la fase 3 del BACKLOG rehace la capa
 > visual por grupos de pantallas (F-32→F-37). Este documento queda como
 > histórico del cierre de la fase 1/2.
-
-# ENTREGA — estado al detener la factory
 
 Fecha: 2026-12-28 (sesión 40). Rama: `factory`.
 
@@ -22,11 +95,7 @@ guardar/cargar verificado por los smokes, ejecutable de Windows no
 aplica (el entregable es el build vite). Su única regresión real —
 la carrera «sucia» — era F-31, ya reparada y verificada.
 
-## Pendiente de tu aprobación (POR APROBAR)
-
-Todo está hecho y verificado (cada tarea con su smoke verde,
-`npm test` 171/171 y build OK en su commit), pero «hecho» del todo
-exige tu OK a las capturas en `docs/factory/capturas/`:
+### Pendiente de aprobación (histórico, fases 1/2)
 
 - F-03 paneles del desk — `f03-paneles-{1920,1440}.png`
 - F-04 calidad de empleados / vacante — `f04-vacante-{1920,1440}.png`
@@ -70,21 +139,9 @@ exige tu OK a las capturas en `docs/factory/capturas/`:
 - F2-6 historia del club — sin captura propia; si quieres evidencia,
   captura del libro de récords y el museo TU ERA.
 
-Si alguna captura no te convence, dilo: la tarea vuelve a EN CURSO con
-el motivo y se rehace esa parte (no se descarta el resto).
-
-## Cerradas por decisión / absorbidas
+### Cerradas por decisión / absorbidas (histórico)
 
 - **F-25 — filial real**: dormido por decisión tuya (respuesta 1) —
   no reabrir sin orden.
 - **F-10** absorbida por F-09; **F-27** dividida en F-27a/F-27b;
-  **F-31** (regresión de huella) reparada esta sesión — HECHO.
-
-## Estado técnico de cierre
-
-- `npm test` 171/171, `npm run build` OK (verificado en esta sesión).
-- `smoke-grabacion` verde tras el fix F-31 (38 PASS, 0 errores JS).
-- Fixture canónico: Málaga CF, La Liga 2000/2001 (`lib-fixture.mjs`).
-- Simulador multi-temporada (`sim-temporadas.mjs`) corrió la auditoría
-  de cierre (sesión 39): 3 temporadas, detector de anomalías, único
-  hallazgo = F-31 (reparado).
+  **F-31** (regresión de huella) reparada — HECHO.

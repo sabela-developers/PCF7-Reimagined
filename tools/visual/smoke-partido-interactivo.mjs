@@ -232,6 +232,11 @@ check(await page.evaluate(() => !PCF.league.liveMatch()), 'el partido abierto no
 
 /* ---------- 9. El modo interactivo se JUEGA (F-40) ---------- */
 await page.evaluate(() => PCF.league.matchCfgSet({ speed: 1 }));
+/* PI-3: instantánea de carrera antes de jugar — la integración se mide
+   contra ella al comprometer el partido. */
+const preMatch = await page.evaluate(() => ({
+  moral: Object.fromEntries(PCF.league.state.xi.map(id => [id, (PCF.league.player(id) || {}).moral || 0])),
+}));
 await sembrar(page, SEED);
 await page.evaluate(() => {
   const b = document.createElement('button');
@@ -311,7 +316,7 @@ const goalsFor = () => page.evaluate(() => {
 });
 let gBefore = await goalsFor(), scored = false;
 const fwd = (await arcState()).side === 'h' ? 'ArrowRight' : 'ArrowLeft';
-for (let t = 0; t < 3 && !scored; t++) {
+for (let t = 0; t < 8 && !scored; t++) {
   await recover();
   /* conduce hasta media distancia del arco */
   await page.keyboard.down('c'); await page.keyboard.down(fwd);
@@ -326,11 +331,12 @@ for (let t = 0; t < 3 && !scored; t++) {
   const a3 = await recover();
   console.log('  arcade pre-tiro:', JSON.stringify(a3));
   if (!a3 || a3.poss !== 'u') continue;
-  await page.keyboard.down('ArrowUp');               // busca el palo alto
+  const aimK = a3.ball[1] < 31 ? 'ArrowDown' : 'ArrowUp';   // palo lejano al portero
+  await page.keyboard.down(aimK);
   await page.keyboard.down('x');
   await page.waitForTimeout(650);
   await page.keyboard.up('x');
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up(aimK);
   for (let i = 0; i < 14 && !scored; i++) {
     await page.waitForTimeout(150);
     const a = await arcState();
@@ -346,7 +352,7 @@ const after = await page.evaluate(() => ({
   arc: PCF.matchviz.active() && PCF.matchviz.active().state().arcade,
 }));
 console.log('  arcade post-tiro:', JSON.stringify(after));
-check(scored, `tres intentos de tiro sin gol: ${JSON.stringify(after)}`);
+check(scored, `ocho intentos de tiro sin gol: ${JSON.stringify(after)}`);
 check(after.lm && (after.lm.hg + after.lm.ag) >= 1,
   `el gol jugado no entró al motor abierto: ${JSON.stringify(after)}`);
 check(after.score !== '0 - 0', `el marcador no se movió tras el gol jugado: ${after.score}`);
@@ -360,6 +366,147 @@ await page.keyboard.press('p');
 await page.waitForTimeout(350);
 check(await page.evaluate(() => PCF.matchviz.active() && PCF.matchviz.active().state().paused) === false,
   'la tecla de pausa no reanudó el interactivo');
+
+/* ---------- 9b. PI-3 — física, IA rival y empleados (F-41) ---------- */
+const st0 = await arcState();
+check(st0 && st0.stats && typeof st0.fit === 'number' && st0.fit >= 0.5 && st0.fit <= 1,
+  `la capa no expone stats/fit: ${JSON.stringify(st0 && { stats: st0.stats, fit: st0.fit })}`);
+check(st0.stats.poss == null || (st0.stats.poss >= 0 && st0.stats.poss <= 1),
+  `posesión arcade fuera de rango: ${st0.stats.poss}`);
+check(st0.ai && typeof st0.ai.pressers === 'number' && typeof st0.ai.chasers === 'number',
+  `banderas de IA ausentes: ${JSON.stringify(st0.ai)}`);
+/* fatiga del preparador físico: la curva aiMulAt es observable — sin
+   resistencia investigada los compañeros IA pierden ritmo al final. */
+const mul = await page.evaluate(() => {
+  const a = PCF.matchviz.active().state().arcade;
+  return { hi: a.aiMulAt(15), lo: a.aiMulAt(88), fit: a.fit };
+});
+check(mul.hi >= 0.99 && mul.lo <= mul.hi + 1e-9 && mul.lo >= 0.55,
+  `curva de fatiga incoherente: ${JSON.stringify(mul)}`);
+if (mul.fit > 0.55) check(mul.lo < 0.95, `sin preparador el tramo final no pesa: ${JSON.stringify(mul)}`);
+else check(Math.abs(mul.lo - 1) < 1e-9, `con la especie madura los compañeros no deberían resentirse: ${JSON.stringify(mul)}`);
+console.log('  pi3 fatiga:', JSON.stringify(mul));
+
+/* Conducción que toma la línea: impulso sostenido en una dirección —
+   si el rival roba se recupera y se sigue, hasta que el balón sale.
+   `stat` es la clave del marcador de sucesos: el contador monótono
+   distingue el saque NUEVO de la traza residual de jugadas viejas. */
+const driveOut = async (keyName, stat, maxIt) => {
+  const s0 = await arcState();
+  const n0 = s0 && s0.stats ? (s0.stats[stat] || 0) : 0;
+  await page.keyboard.down('c'); await page.keyboard.down(keyName);
+  let hit = null;
+  for (let i = 0; i < maxIt && !hit; i++) {
+    await page.waitForTimeout(240);
+    const a = await arcState();
+    if (!a) break;
+    if (a.stats && a.stats[stat] > n0) { hit = a; break; }
+    if (a.poss === 'r') {
+      await page.keyboard.up(keyName); await page.keyboard.up('c');
+      await recover();
+      await page.keyboard.down('c'); await page.keyboard.down(keyName);
+    } else if (a.poss === 'dead') {
+      await page.waitForTimeout(400);
+    }
+  }
+  await page.keyboard.up(keyName); await page.keyboard.up('c');
+  return hit;
+};
+
+/* LATERAL: conducir el balón por la banda lo saca — el saque lo pone
+   el rival (último toque nuestro). */
+await recover();
+const lat = await driveOut('ArrowDown', 'lateral', 60);
+check(lat, 'conducir por la banda no sacó el lateral');
+check(lat && lat.restart && lat.restart.k === 'lateral' && lat.restart.side === 'r',
+  `el lateral no lo reanudó el rival: ${JSON.stringify(lat && lat.restart)}`);
+console.log('  pi3 lateral:', JSON.stringify(lat && { restart: lat.restart, ball: lat.ball }));
+
+/* CÓRNER: conducir por encima de la propia línea de fondo regala el
+   córner al rival — la regla del último toque. */
+await recover();
+const back = (await arcState()).side === 'h' ? 'ArrowLeft' : 'ArrowRight';
+const cor = await driveOut(back, 'corner', 80);
+check(cor, 'conducir por la línea propia no regaló el córner');
+check(cor && cor.restart && cor.restart.k === 'corner' && cor.restart.side === 'r',
+  `el córner no lo sacó el rival: ${JSON.stringify(cor && cor.restart)}`);
+console.log('  pi3 córner:', JSON.stringify(cor && { restart: cor.restart, ball: cor.ball }));
+
+/* DOBLE CAZA: con el rival poseyendo en nuestro campo (el córner lo
+   acaba de dejar ahí) la IA suma un segundo defensor a la presión. */
+let two = null;
+for (let i = 0; i < 40 && !two; i++) {
+  const a = await arcState();
+  if (a && a.poss === 'r' && a.ai && a.ai.chasers === 2) { two = a; break; }
+  await page.waitForTimeout(160);
+}
+check(two, `el rival en nuestro campo no atrajo la doble caza`);
+
+/* PALO: tiros dirigidos a la escuadra — la madera escupe el balón
+   vivo. Reintenta la jugada: gol, parada, fuera y palo compiten. */
+let palo = 0, supportSeen = false;
+const palo0 = ((await arcState()) || {}).stats ? (await arcState()).stats.palo : 0;
+for (let t = 0; t < 10 && !palo; t++) {
+  await recover();
+  await page.keyboard.down('c'); await page.keyboard.down(fwd);
+  for (let i = 0; i < 18; i++) {
+    await page.waitForTimeout(260);
+    const a = await arcState();
+    if (a && a.ai && a.ai.support) supportSeen = true;
+    if (!a || a.poss !== 'u') break;
+    const gl = a.side === 'h' ? 99 - a.ball[0] : a.ball[0];
+    if (gl < 30) break;
+  }
+  await page.keyboard.up('c'); await page.keyboard.up(fwd);
+  const a3 = await recover();
+  if (!a3 || a3.poss !== 'u') continue;
+  const aimK = a3.ball[1] < 31 ? 'ArrowDown' : 'ArrowUp';   // palo lejano al portero
+  await page.keyboard.down(aimK);
+  await page.keyboard.down('x');
+  await page.waitForTimeout(650);
+  await page.keyboard.up('x');
+  await page.keyboard.up(aimK);
+  for (let i = 0; i < 14 && !palo; i++) {
+    await page.waitForTimeout(150);
+    const a = await arcState();
+    if (a && a.stats && a.stats.palo > palo0) palo = a.stats.palo - palo0;
+    if (a && a.poss === 'u') break;                  // resuelto: siguiente
+  }
+}
+check(palo > 0, `diez tiros dirigidos a la escuadra sin tocar la madera`);
+check(supportSeen, 'nunca se vio el desmarque de apoyo en ataque');
+
+/* PASE A PRESIÓN: el envío lanzado al cuerpo del presionador sale
+   cortado — pegando en él (rebote) o interceptado en la trayectoria
+   (robo). Se apunta al presionador que las banderas de IA exponen. */
+let reb = null;
+const s00 = ((await arcState()) || {}).stats || {};
+const reb0 = s00.rebote || 0, stl0 = s00.stealsR || 0;
+for (let t = 0; t < 12 && !reb; t++) {
+  await recover();
+  await page.waitForTimeout(1100);                   // el presionador llega
+  const a = await arcState();
+  if (!a || a.poss !== 'u' || !a.ai || !a.ai.pressXY || !a.ai.pressXY.length) continue;
+  const d0 = a.ai.pressXY.map(p => ({ p, d: Math.hypot(p[0] - a.ball[0], p[1] - a.ball[1]) })).sort((x, y) => x.d - y.d)[0];
+  if (d0.d > 6) continue;
+  const dirk = Math.abs(d0.p[0] - a.ball[0]) > Math.abs(d0.p[1] - a.ball[1])
+    ? (d0.p[0] > a.ball[0] ? 'ArrowRight' : 'ArrowLeft')
+    : (d0.p[1] > a.ball[1] ? 'ArrowDown' : 'ArrowUp');
+  await page.keyboard.down(dirk);
+  await page.keyboard.press('z');
+  await page.keyboard.up(dirk);
+  for (let i = 0; i < 12; i++) {
+    await page.waitForTimeout(140);
+    const a2 = await arcState();
+    if (a2 && a2.stats && (a2.stats.rebote > reb0 || a2.stats.stealsR > stl0)) { reb = a2; break; }
+    if (a2 && a2.poss === 'u') break;
+  }
+}
+check(reb, 'pases lanzados a la presión sin corte (rebote ni robo)');
+const stEnd = await arcState();
+console.log('  pi3 stats:', JSON.stringify(stEnd && stEnd.stats));
+check(stEnd && stEnd.stats.lateral >= 1 && stEnd.stats.corner >= 1 && stEnd.stats.palo >= 1 && stEnd.stats.rebote >= 1,
+  `los sucesos de la capa no quedaron contados: ${JSON.stringify(stEnd && stEnd.stats)}`);
 
 /* pitido final: el partido compromete y el gol jugado queda en la crónica */
 await page.evaluate(() => {
@@ -377,6 +524,48 @@ const end = await page.evaluate(() => ({
 check(end.m && !end.live, `el interactivo no comprometió el partido: ${JSON.stringify(end)}`);
 check(end.m && end.m.userGoal, `el gol jugado no quedó en la crónica oficial: ${JSON.stringify(end.m)}`);
 console.log('  final:', JSON.stringify(end.m));
+
+/* ---------- 10. PI-3 — integración en carrera (spec regla 3) ----------
+   El resultado JUGADO alimenta la temporada como uno simulado:
+   clasificación, estadísticas, moral, prensa — y sobrevive al save. */
+const integ = await page.evaluate(() => {
+  const L = PCF.league, S = L.state, lm = S.lastMatch, U = PCF.DATA.userTeam;
+  const played = lm ? S.played[lm.i] : null;
+  const ms = lm ? (S.matchStats || {})[lm.i] : null;
+  const row = L.standings().find(r => r.team && r.team.id === U) || null;
+  const scorerEv = lm ? lm.events.find(e => e.type === 'goal' && e.user && e.pid) : null;
+  const scorer = scorerEv ? L.player(scorerEv.pid) : null;
+  /* El Pichichi corta a top-10: la fuente honesta del gol del goleador
+     es la anotación de carrera en S.pstats (nota por evento, nunca
+     sorteo). */
+  const pst = scorer ? (S.pstats || {})[U + '|' + scorer.short] : null;
+  return {
+    played: played ? { same: played.h === lm.h && played.a === lm.a && played.hg === lm.hg && played.ag === lm.ag } : null,
+    row: row ? { pj: row.pj, pts: row.pts } : null,
+    statsRows: ms && ms.rows ? Object.keys(ms.rows).length : 0,
+    scorerG: scorer && ms && ms.rows && ms.rows[scorer.id] ? ms.rows[scorer.id].g : null,
+    pichG: pst ? pst.g : 0,
+    news: !!(S.news && S.news.length && S.news[0].key),
+    xiMoral: Object.fromEntries(S.xi.map(id => [id, (L.player(id) || {}).moral || 0])),
+  };
+});
+check(integ.played && integ.played.same, `el resultado jugado no quedó como oficial: ${JSON.stringify(integ.played)}`);
+check(integ.row && integ.row.pj >= 1, `la clasificación no contó el partido jugado: ${JSON.stringify(integ.row)}`);
+check(integ.statsRows >= 11, `matchStats sin las filas del once: ${integ.statsRows}`);
+check(integ.scorerG >= 1, `el goleador del gol jugado no tiene su gol en matchStats: ${integ.scorerG}`);
+check(integ.pichG >= 1, `el gol jugado no entró en el Pichichi: ${integ.pichG}`);
+check(integ.news, 'sin noticia de la jornada tras el partido jugado');
+check(Object.keys(preMatch.moral).some(id =>
+  integ.xiMoral[id] != null && Math.abs(integ.xiMoral[id] - preMatch.moral[id]) > 0.01),
+  'la moral del once no se movió tras el partido jugado');
+console.log('  pi3 integración:', JSON.stringify({ row: integ.row, statsRows: integ.statsRows, scorerG: integ.scorerG, pichG: integ.pichG }));
+const pers = await page.evaluate(() => {
+  const L = PCF.league;
+  const h0 = L.state.lastMatch ? L.state.lastMatch.hg : null;
+  L.save(); const ok = L.load();
+  return { ok, hg: L.state.lastMatch ? L.state.lastMatch.hg : null, h0 };
+});
+check(pers.ok === true && pers.hg === pers.h0, `el resultado jugado no persistió: ${JSON.stringify(pers)}`);
 
 console.log('\n=== RESUMEN ===');
 console.log('errores consola:', errors.length);

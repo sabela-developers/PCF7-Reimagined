@@ -10934,19 +10934,29 @@ PCF.league = (() => {
 
   /* El consejo del segundo en la pausa (spec F-22): el top nombra al
      fundido del once, el medio habla en genérico y sin segundo no hay
-     línea. */
-  function liveAdvice() {
+     línea. PI-3: con la evidencia del tramo jugado (partido interactivo
+     — posesión real y volumen de tiro de la capa arcade) las lecturas
+     llevan números: la asfixia sin balón o la sequía de remate pesan
+     más que el pulso. */
+  function liveAdvice(stats) {
     const L = LIVE;
     if (!L) return null;
     const band = feedLevel('segundo');
     if (band === 'low' || band === 'vac') return null;
+    const pct = stats && typeof stats.poss === 'number' ? Math.round(stats.poss * 100) : null;
     if (band === 'top') {
+      if (stats && pct != null && pct <= 38)
+        return { band, key: 'El segundo lo tiene claro: nos ahogan sin balón ({pct}% de posesión) — aprieta la salida o toca el plan.', params: { pct } };
+      if (stats && stats.min >= 25 && !stats.shotsU)
+        return { band, key: 'El segundo agita el brazo: ni un solo tiro en {m} minutos — hay que acabar las jugadas.', params: { m: Math.floor(stats.min) } };
       let worst = null;
       S.xi.map(player).filter(Boolean).forEach(p => { if (!worst || p.form < worst.form) worst = p; });
       if (worst && worst.form < 74 && liveBench().length)
         return { band, key: 'El segundo señala a {p}: está fundido, un cambio le vendría bien.', params: { p: worst.short } };
       return { band, key: 'El segundo no ve urgencias: el equipo aguanta con el plan actual.', params: {} };
     }
+    if (stats && pct != null)
+      return { band, key: 'El segundo ve opciones de refrescar el equipo: llevamos el {pct}% del balón y {s} tiros.', params: { pct, s: stats.shotsU || 0 } };
     return { band, key: 'El segundo ve opciones de refrescar el equipo si el partido lo pide.', params: {} };
   }
 
