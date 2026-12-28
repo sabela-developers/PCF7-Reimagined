@@ -1,6 +1,40 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-28 — F-38 Estadio: catálogo de construcción PCF5 completo (sesión 48)
+
+**Hecho**: el estadio se construye como en PCF5 — la ampliación de aforo
+va por **zonas con fases** (fondo norte/sur 1.500, preferencia 1.200 y
+tribuna 1.000 localidades por fase, 3 fases cada una, secuenciales y con
+tope estructural) y las **instalaciones se desbloquean por requisito**:
+el parking crece por niveles, los palcos abren su segunda fase y el
+restaurante VIP, el marcador pide 20.000, la cubierta y los palcos
+15.000, el museo 25.000 y un título en el palmarés — cuando una obra
+queda a tu alcance el jefe de estadio lo anuncia por su panel («Ya
+podemos construir…»). Economía propia: tienda y museo ingresan cada
+jornada con línea propia en el ledger, palcos y restaurante rinden en
+cada partido en casa, el parking suma demanda de asistencia, la cubierta
+anula el castigo de la lluvia en la taquilla real y la calefacción el
+desgaste del césped por agua. La pantalla muestra dos secciones
+(«Ampliación de aforo» / «Instalaciones») con chips de fase,
+localidades, ingreso y requisito, y las tarjetas bloqueadas con el
+coste apagado y sin botones. Estado nuevo en el save: `stadium.zones` y
+`stadium.seen` (semilla silenciosa — los saves vivos no reciben el
+aluvión de avisos).
+
+**Verificado** (intento 2/3 — los 2 fallos del 1º eran del harness, no
+del motor: el ledger tope 40 y el appeal propio de la cubierta):
+`npm test` 171/171; `smoke-estadio` 0 fallos incluyendo desbloqueo por
+feed, ledgers de ingreso, lluvia con/sin cubierta y persistencia
+byte-equal; `smoke-margen` y `smoke-pantallas` verdes; `npm run build`
+OK; 0 errores de consola.
+
+**Capturas**: `capturas/f38-estadio-{1920,1440}.png`.
+
+**Estado**: F-38 POR APROBAR (tu OK a las capturas). Siguiente: F-39
+(partido interactivo PI-1 — configuración y redefinición de teclas).
+
+
 ## 2026-12-28 — F-37 Pasada visual PCF5: estadio, premios, campeón, pretemporada e internacionales (sesión 47)
 
 **Hecho**: el recinto es una postal — banner `.stadium-hero__media` a

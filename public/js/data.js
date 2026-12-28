@@ -249,12 +249,29 @@ PCF.DATA = {
     { id: 't13', name: 'Javi González',    short: 'Javi González', pos: 'DEF', med: 70, club: 'Racing',         price: 380, note: 'Central serio de la cantera racinguista', age: 25, scout: 'extra' }
   ],
 
+  /* Catálogo de instalaciones del recinto (factory F-14/F-38, spec
+     estadio): campos extra que lee stadiumCatalog — `reqCap` aforo
+     mínimo, `needs` instalación previa exigida, `reqTitle` un título
+     en el palmarés; `weekly`/`gate` claves de STAFFDEF.STADIUM cuyo
+     valor es la base del ingreso semanal/por partido en casa
+     (`ledger` es la línea de caja); `demand` clave de la demanda
+     extra de asistencia; `roof`/`heat` los efectos climáticos. */
   stadiumUpgrades: [
     { id: 'gradas',   name: 'Ampliar el anfiteatro', desc: '+3.000 localidades en el segundo anillo',      cost: 450, capacity: 3000, appeal: 0.02 },
+    { id: 'megafonia', name: 'Megafonía',           desc: 'El sonido del club para toda la grada',          cost: 40,  appeal: 0.01 },
     { id: 'focos',    name: 'Nueva iluminación',     desc: 'Torres de focos para partidos nocturnos',      cost: 120, appeal: 0.03 },
-    { id: 'marcador', name: 'Videomarcadores',       desc: 'Dos pantallas gigantes en los fondos',         cost: 90,  appeal: 0.03 },
+    { id: 'marcador', name: 'Videomarcadores',       desc: 'Dos pantallas gigantes en los fondos',         cost: 90,  appeal: 0.03, reqCap: 20000 },
     { id: 'cesped',   name: 'Drenaje del césped',    desc: 'Menos lesiones en los días de lluvia',         cost: 60,  appeal: 0.01 },
-    { id: 'parking',  name: 'Parking del estadio',   desc: 'Más comodidad para el aficionado',             cost: 140, appeal: 0.02 }
+    { id: 'calefaccion', name: 'Calefacción del terreno', desc: 'La lluvia y el frío ya no castigan el césped', cost: 200, appeal: 0.01, heat: true },
+    { id: 'parking',  name: 'Parking del estadio',   desc: 'Más comodidad para el aficionado',             cost: 140, appeal: 0.02, demand: 'parkGateBoost' },
+    { id: 'parking2', name: 'Parking — segundo nivel', desc: 'Otras 500 plazas para el aficionado',        cost: 170, appeal: 0.01, demand: 'parkGateBoost', needs: 'parking' },
+    { id: 'parking3', name: 'Parking — tercer nivel',  desc: 'El aparcamiento completo del recinto',       cost: 200, appeal: 0.01, demand: 'parkGateBoost', needs: 'parking2' },
+    { id: 'cubierta', name: 'Cubierta para las gradas', desc: 'La lluvia ya no espanta al público',        cost: 500, appeal: 0.02, reqCap: 15000, roof: true },
+    { id: 'tienda',   name: 'Tienda oficial',        desc: 'El merchandising del club rinde cada semana',  cost: 180, appeal: 0.01, weekly: 'shopBase', ledger: 'Tienda del club {tag}' },
+    { id: 'palcos',   name: 'Palcos VIP',            desc: 'Localidades premium que rinden en casa',       cost: 260, appeal: 0.02, reqCap: 15000, gate: 'palcoGate' },
+    { id: 'palcos2',  name: 'Palcos VIP — segunda fase', desc: 'Más localidades premium sobre la primera fase', cost: 320, appeal: 0.02, gate: 'palcoGate', needs: 'palcos' },
+    { id: 'restaurante', name: 'Restaurante VIP',    desc: 'La hostelería del recinto rinde en casa',      cost: 160, appeal: 0.01, reqCap: 20000, needs: 'palcos', gate: 'restGate' },
+    { id: 'museo',    name: 'Museo del club',        desc: 'El palmarés hecho visita: rinde cada semana',  cost: 320, appeal: 0.04, reqCap: 25000, reqTitle: true, weekly: 'museumBase', ledger: 'Museo del club {tag}' }
   ]
 };
 

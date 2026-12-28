@@ -6428,11 +6428,19 @@
          obra vive en tooltip. Los selectores contractuales se conservan:
          .stadium-hero__art/__foto (mountStadiumPhoto), .card__k, los
          data-action y la palabra «semanas» en pantalla. */
-      const icoKind = { aforo: 'i3-stadium', cesped: 'i3-lineup', parking: 'i3-decisions', servicios: 'i3-goals' };
-      const ico3 = ic => G.icon(icoKind[ic] || 'i3-stadium', 'stico', PCF.icons3d.viewBox(icoKind[ic] || 'i3-stadium'));
+      /* F-38: el catálogo PCF5 — el icono sigue a la obra concreta y el
+         kind queda de respaldo (zonas comparten el del estadio). */
+      const icoId = {
+        megafonia: 'i3-news', focos: 'i3-stadium', marcador: 'i3-table',
+        pitch: 'i3-lineup', cesped: 'i3-lineup', calefaccion: 'i3-medic',
+        parking: 'i3-decisions', cubierta: 'i3-stadium', tienda: 'i3-cash',
+        palcos: 'i3-shield', restaurante: 'i3-goals', museo: 'i3-shield',
+      };
+      const icoKind = { aforo: 'i3-stadium', cesped: 'i3-lineup', parking: 'i3-decisions', servicios: 'i3-goals', estructura: 'i3-stadium' };
+      const ico3 = (ic, id) => { const k = icoId[id] || icoKind[ic] || 'i3-stadium'; return G.icon(k, 'stico', PCF.icons3d.viewBox(k)); };
       const enCurso = st.works.length
         ? `<div class="field"><span class="field__label">${t('Obras en curso ({n} de {m})', { n: st.works.length, m: st.worksMax })}</span><div class="list">${st.works.map(w =>
-            `<div class="item obra">${ico3(w.kind)}<div class="item__main"><div class="item__title">${esc(obraName(w))}</div>
+            `<div class="item obra">${ico3(w.kind, w.id)}<div class="item__main"><div class="item__title">${esc(obraName(w))}</div>
               <div class="obra__track"><i style="--v:${Math.round((w.weeksTotal - w.weeksLeft) / w.weeksTotal * 100)}%"></i>
               <span>${esc(t('Quedan {n} semanas', { n: w.weeksLeft }))}</span></div></div>
               ${w.merma ? `<span class="obra__merma" data-tip="${esc(t('Quedan {n} semanas — la grada merma un {p}% el aforo vendible', { n: w.weeksLeft, p: Math.round(w.merma * 100) }))}">−${Math.round(w.merma * 100)}%</span>` : ''}
@@ -6443,26 +6451,46 @@
               <div class="item__sub">${esc(t('quedan {m} por pagar', { m: mMoney(d.left) }))}</div></div>
               <span class="stcard__cost">${mMoney(d.weekly)}<small class="stcard__per">${esc(t('por jornada'))}</small></span></div>`).join('')}</div></div>` : '';
       const lleno = st.works.length >= st.worksMax;
-      const filas = catalog.map(it => {
+      const cardOf = it => {
         const nm = it.params ? t(it.name, it.params) : t(it.name);
         const plazo = it.weeks[0] === it.weeks[1]
           ? t('{n} semanas de obra', { n: it.weeks[0] })
           : t('{a}-{b} semanas de obra', { a: it.weeks[0], b: it.weeks[1] });
+        /* Chips de lectura: plazo, fase de la zona, localidades que suma,
+           ingreso que rinde (jornada o partido en casa), requisito que
+           falta y merma de la grada en obra estructural. */
+        const chips = [
+          it.done ? '' : `<span class="stcard__chip">${esc(plazo)}</span>`,
+          it.faseMax ? `<span class="stcard__chip">${esc(t('fase {n} de {m}', { n: it.fase, m: it.faseMax }))}</span>` : '',
+          it.seats && !it.done ? `<span class="stcard__chip">+${esc(fmt(it.seats))} ${esc(t('localidades'))}</span>` : '',
+          it.gainWeek ? `<span class="stcard__chip stcard__chip--cash">+${mMoney(it.gainWeek)}<small> ${esc(t('por jornada'))}</small></span>` : '',
+          it.gainHome ? `<span class="stcard__chip stcard__chip--cash">+${mMoney(it.gainHome)}<small> ${esc(t('por partido en casa'))}</small></span>` : '',
+          it.locked ? `<span class="stcard__chip stcard__chip--lock">${esc(it.reqTxt.map(r => t(r.key, r.params)).join(' · '))}</span>` : '',
+          it.merma ? `<span class="stcard__chip stcard__chip--warn">${esc(t('{n}% del aforo', { n: '−' + Math.round(it.merma * 100) }))}</span>` : '',
+        ].filter(Boolean).join('');
         const lado = it.done
           ? `<span class="status stcard__done">${t('Hecho')}</span>`
-          : `<div class="stcard__buy"><b class="stcard__cost">${mMoney(it.cost)}</b>
-             <div class="stcard__btns">
-             <button class="btn btn--go" data-action="build" data-arg="${it.id}" ${lleno || it.cost > s.money ? 'disabled' : ''}>${t('Construir')}</button>
-             ${st.terms && it.cost >= (cfg.termMin || 40)
-               ? `<button class="btn" data-action="build-terms" data-arg="${it.id}" ${lleno ? 'disabled' : ''}>${t('A plazos')}</button>` : ''}
-             </div></div>`;
-        return `<article class="stcard${it.done ? ' is-done' : ''}" data-tip="${esc(t(it.desc))}">
-          ${ico3(it.kind)}
+          : it.locked
+            ? `<b class="stcard__cost is-off">${mMoney(it.cost)}</b>`
+            : `<div class="stcard__buy"><b class="stcard__cost">${mMoney(it.cost)}</b>
+               <div class="stcard__btns">
+               <button class="btn btn--go" data-action="build" data-arg="${it.id}" ${lleno || it.cost > s.money ? 'disabled' : ''}>${t('Construir')}</button>
+               ${st.terms && it.cost >= (cfg.termMin || 40)
+                 ? `<button class="btn" data-action="build-terms" data-arg="${it.id}" ${lleno ? 'disabled' : ''}>${t('A plazos')}</button>` : ''}
+               </div></div>`;
+        return `<article class="stcard${it.done ? ' is-done' : ''}${it.locked ? ' is-locked' : ''}" data-tip="${esc(t(it.desc))}">
+          ${ico3(it.kind, it.id)}
           <b class="stcard__name">${esc(nm)}</b>
-          <div class="stcard__chips"><span class="stcard__chip">${esc(plazo)}</span>
-            ${it.merma ? `<span class="stcard__chip stcard__chip--warn">${esc(t('{n}% del aforo', { n: '−' + Math.round(it.merma * 100) }))}</span>` : ''}</div>
+          <div class="stcard__chips">${chips}</div>
           ${lado}</article>`;
-      }).join('');
+      };
+      /* Dos secciones como en PCF5: el aforo por zonas aparte de las
+         instalaciones; la que queda vacía no se pinta (la vacante deja
+         solo la zona más barata). */
+      const sec = (label, items) => items.length
+        ? `<div class="field"><span class="field__label">${t(label)}</span><div class="stgrid">${items.map(cardOf).join('')}</div></div>` : '';
+      const gridAforo = sec('Ampliación de aforo', catalog.filter(i => i.kind === 'aforo'));
+      const gridInstal = sec('Instalaciones', catalog.filter(i => i.kind !== 'aforo'));
       const vacante = st.vacant
         ? `<p class="note">${t('Sin responsable de instalaciones solo se puede encargar la mejora básica de aforo, y a coste de tarifa.')}</p>` : '';
       const tope = lleno
@@ -6485,7 +6513,7 @@
                   : t('El terreno está en buen estado'))}
             </div></div>
           ${enCurso}${cuotas}
-          <div class="stgrid">${filas}</div>${vacante}${tope}`
+          ${gridAforo}${gridInstal}${vacante}${tope}`
       };
     },
 

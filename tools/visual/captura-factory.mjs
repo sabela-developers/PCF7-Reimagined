@@ -430,11 +430,22 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
       const L = PCF.league, s = L.state;
       s.money = Math.max(s.money, 5000);
       if (s.staff2 && s.staff2.financiero) s.staff2.financiero.level = Math.max(s.staff2.financiero.level, 6);
-      if (!L.stadium().works.length) L.buyUpgrade('aforo5k', { terms: true }) || L.buyUpgrade('aforo1k', { terms: true }) || L.buyUpgrade('aforo1k');
+      if (!L.stadium().works.length) L.buyUpgrade('aforo:norte', { terms: true }) || L.buyUpgrade('aforo:sur', { terms: true }) || L.buyUpgrade('aforo:tribuna');
       L.stadium().pitch = 47;
     });
     await page.click('[data-open="estadio"]');
     await page.waitForSelector('#scr-body .stadium-hero', { timeout: 10000 });
+    /* F-38: el encuadre baja al límite de secciones — la fila de zonas
+       con sus chips de fase arriba y el catálogo PCF5 de instalaciones
+       (bloqueadas con requisito, ingresos semanales) ocupando el resto. */
+    await page.evaluate(() => {
+      const body = document.querySelector('#scr-body');
+      const lbl = [...body.querySelectorAll('.field__label')]
+        .find(l => l.textContent.trim().toLowerCase().startsWith('instalaciones'));
+      const card = body.querySelector('.stgrid .stcard');
+      const rowH = card ? card.getBoundingClientRect().height : 260;
+      if (lbl) body.scrollTop += lbl.getBoundingClientRect().top - body.getBoundingClientRect().top - rowH - 60;
+    });
     await page.waitForTimeout(500);
   }
 

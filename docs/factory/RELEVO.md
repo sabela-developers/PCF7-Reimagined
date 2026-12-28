@@ -1,8 +1,62 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 47 — F-37 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 48 — F-38 POR APROBAR).
 
 ## Estado
+
+**F-38 POR APROBAR** — catálogo de construcción PCF5 completo del
+estadio, a la primera tras corregir dos aserciones del propio harness
+(intento 2/3). Capturas para tu OK en
+`docs/factory/capturas/f38-estadio-{1920,1440}.png`.
+
+**Qué cambió** (spec `specs/estadio.md` ampliada, como pedía la fila):
+
+- **Catálogo** (`stadiumCatalog(all)`, league.js ~6281): las ampliaciones
+  ya no son tramos sueltos — son **4 zonas × 3 fases** (`aforo:norte`,
+  `aforo:sur`, `aforo:preferencia`, `aforo:tribuna` con 1500/1500/1200/
+  1000 localidades por fase, `fase`/`faseMax`, merma, `capMax` de tope,
+  fases secuenciales). Las instalaciones llevan `locked` + `reqTxt`
+  (`{key,params}`) + `gainWeek`/`gainHome`; `stadiumCatalog(true)` es la
+  vista interna completa que usa el aviso de desbloqueo (el filtro de la
+  vacante no aplica ahí). `S.stadium` gana `zones:{}` y `seen` —
+  sembrado silencioso para que los saves vivos no suelten el catálogo
+  entero de avisos la primera vez.
+- **Obras con requisito** (data.js): `needs` (parking2←parking,
+  parking3←parking2, palcos2←palcos, restaurante←palcos), `reqCap`
+  (marcador ≥20k, cubierta/palcos ≥15k, museo ≥25k), `reqTitle` (museo,
+  vía `clubHasTitle()` sobre `S.titles`/`career.palmares`).
+- **Economía** (`weeklyInstallations(tag)`): tienda (`shopBase`) y museo
+  (`museumBase`) ingresan cada jornada con línea propia en el ledger;
+  palcos/palcos2/restaurante rinden por partido en casa (línea
+  «Palcos y VIP»). Parking suma demanda (`parkingBoost()` en
+  `gateEstimate`); la cubierta neutraliza el castigo de lluvia en la
+  taquilla real (`rainGateLoss` solo si `weather` y sin `cubierta`) y la
+  calefacción anula el desgaste por lluvia en `stadiumMatchWear`.
+- **Aviso de desbloqueo** (`stadiumWeek`): «Ya podemos construir:
+  {name}» por el feed del jefe de estadio al cumplirse un requisito —
+  condicionado a `S.staff2.instalaciones`; con el puesto vacante `seen`
+  crece en silencio (spec: sin avisos).
+- **UI** (`estadio()`, app.js ~6413): secciones «Ampliación de aforo» /
+  «Instalaciones»; tarjetas bloqueadas `.stcard.is-locked` con chip
+  `.stcard__chip--lock` del requisito y coste apagado `.stcard__cost
+  .is-off` sin botones; chips nuevos `fase {n} de {m}`, `+{n}
+  localidades`, cash `+{m} por jornada` / `por partido en casa`, merma.
+  Icono por id de obra (`icoId`) con `icoKind` de respaldo.
+- **i18n ×7**: fases, requisitos, ingresos, desbloqueo y nombres de
+  obras nuevas.
+
+**Verificado** (intento 2/3): `npm test` 171/171; `smoke-estadio` 0
+fallos (zonas por fases, requisitos que bloquean `buyUpgrade`, cadena
+palcos→restaurante/palcos2, museo por título, aviso de desbloqueo por el
+feed, ledgers tienda/museo/palcos-VIP, lluvia con/sin cubierta, demanda
+de parking, persistencia byte-equal); `smoke-margen` y `smoke-pantallas`
+en verde; `npm run build` OK; 0 errores de consola. Los dos fallos del
+intento 1 eran del harness, no del motor: el ledger tope 40 rompía la
+comparación de longitudes de la tienda (arreglado midiendo la línea
+nueva contra el snapshot previo) y la cubierta suma `appeal` propio —
+la neutralización se mide contra el día seco CON cubierta.
+
+## Estado anterior
 
 **F-37 POR APROBAR** — pasada visual PCF5 de estadio, premios, campeón,
 pretemporada e internacionales (F-14→F-18, ESTILO §0.1). Intento 1/3,
@@ -55,13 +109,11 @@ pretemporada/mediaflag/margen/pantallas 0 fallos, `npm test` 171/171,
 
 ## Siguiente
 
-**F-38** (PENDIENTE): catálogo de construcción PCF5 completo — ampliación
-por gradas/fondos, cubierta, iluminación, parking, tienda/museo… La spec
-`docs/factory/specs/estadio.md` necesita ampliarse antes de implementar
-(la fila lo pide). Datos ya preparados: `stadiumCatalog()` sirve items
-con `kind` (aforo/cesped/parking/servicios), `weeks:[lo,hi]`, `merma`,
-`done`, `desc`, `params` — el visual de `.stcard` ya soporta el grid;
-F-38 añade los tipos de obra que faltan y su economía.
+**F-39** (PENDIENTE): partido interactivo PI-1 — pantalla de
+configuración del partido: modos (resultado/crónica/visual/interactivo),
+velocidades y REDEFINICIÓN DE TECLAS persistida, accesible desde
+Opciones y desde la previa. Spec `docs/factory/specs/partido-
+interactivo.md`; depende de F-23.
 
 ## Estado anterior
 

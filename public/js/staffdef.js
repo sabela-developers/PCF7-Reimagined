@@ -917,7 +917,7 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
      penalización (termWeeks cuotas, mínimo termMin) y alerta cuando la
      obra compromete el saldo. */
   const STADIUM = {
-    weeks: { aforo: [8, 16], parking: [4, 8], cesped: [2, 4], servicios: [3, 6] },
+    weeks: { aforo: [8, 16], parking: [4, 8], cesped: [2, 4], servicios: [3, 6], estructura: [8, 16] },
     merma: 0.10,
     seatCost: 0.15, seatRepStep: 0.01, seatRepMin: 0.8, seatRepMax: 1.4,
     capMul: 1.2,
@@ -930,6 +930,20 @@ fisioterapeuta: rol('E', 'Fisioterapeuta', 67, 'recuperacion,rehabilitacion,trat
     pitchInj: 0.06, pitchStrPen: 1.5, pitchSurfFx: 0.5,
     pitchCost: 55, pitchCostFx: 0.25, appealFx: 0.5,
     termWeeks: 8, termMin: 40,
+    /* Catálogo PCF5 (factory F-38, spec estadio reglas 4-8): la grada
+       crece por zonas y fases (zones = localidades por fase y orden de
+       la oferta; zoneMax fases por zona). Las instalaciones rinden:
+       shopBase/museumBase son el ingreso semanal por unidad de factor
+       comercial (reputación × demanda de división); palcoGate/restGate
+       el ingreso por fase en cada partido en casa; parkGateBoost la
+       demanda extra que da cada nivel de parking. La lluvia espanta al
+       público descubierto (rainGateLoss sobre la demanda) — la
+       cubierta lo neutraliza y es obra estructural (merma incluida). */
+    zones: [['norte', 1500], ['sur', 1500], ['preferencia', 1200], ['tribuna', 1000]],
+    zoneMax: 3,
+    shopBase: 4, museumBase: 4,
+    palcoGate: 8, restGate: 4, parkGateBoost: 0.02,
+    rainGateLoss: 0.08,
   };
 
   /* Los premios (factory F-15, spec premios-ceremonias): el cómputo es
