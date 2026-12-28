@@ -491,6 +491,12 @@ PCF.league = (() => {
          la temporada viene de una (D.career) y la opción gobierna la
          fase entera. null = temporada sin pretemporada gestionada. */
       preseason: null,
+      /* Configuración del partido (factory F-39, spec partido-interactivo
+         PI-1): modo por defecto, velocidad, comentarios y la tabla de
+         teclas del modo interactivo. Viaja en el save — es preferencia
+         de la carrera, no del navegador (eso es SET). matchCfg() rellena
+         los huecos de los saves legados: migración cero. */
+      mcfg: { mode: 'cronica', speed: 1, comments: true, keys: { ...MCFG_DEF_KEYS } },
       /* La junta del club (factory F-11): objetivo de temporada y
          confianza del palco — se resiembra justo tras el literal porque
          lee S.career para la memoria del verano. */
@@ -9286,6 +9292,54 @@ PCF.league = (() => {
     appealEach: 0.5, appealCap: 3,
   };
   const intlOn = () => !!mgr('callUps', true);
+
+  /* ---------- configuración del partido (factory F-39, spec
+     partido-interactivo PI-1) ----------
+     Modo por defecto, velocidad, comentarios y redefinición de teclas
+     del modo interactivo. Estado de verdad en el save (S.mcfg): la
+     preferencia no es derivable y pertenece a la carrera — las opciones
+     del navegador (SET) son otra capa. Las nueve acciones y los defectos
+     (cursores + Z/X/C/Espacio/P) son los de la spec; matchCfgKey devuelve
+     el conflicto para que la UI lo avise sin pisar el enlace vigente. */
+  const MCFG_MODES = ['quick', 'cronica', 'viz', 'interactive'];
+  const MCFG_SPEEDS = [1, 2, 4];
+  const MCFG_ACTIONS = ['up', 'down', 'left', 'right', 'pass', 'shoot', 'sprint', 'change', 'pause'];
+  const MCFG_DEF_KEYS = {
+    up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+    pass: 'KeyZ', shoot: 'KeyX', sprint: 'KeyC', change: 'Space', pause: 'KeyP'
+  };
+  function matchCfg() {
+    if (!S.mcfg || typeof S.mcfg !== 'object') S.mcfg = {};
+    const c = S.mcfg;
+    if (!MCFG_MODES.includes(c.mode)) c.mode = 'cronica';
+    if (!MCFG_SPEEDS.includes(c.speed)) c.speed = 1;
+    if (typeof c.comments !== 'boolean') c.comments = true;
+    if (!c.keys || typeof c.keys !== 'object') c.keys = {};
+    MCFG_ACTIONS.forEach(a => { if (typeof c.keys[a] !== 'string' || !c.keys[a]) c.keys[a] = MCFG_DEF_KEYS[a]; });
+    return c;
+  }
+  function matchCfgSet(patch) {
+    const c = matchCfg();
+    if (patch && MCFG_MODES.includes(patch.mode)) c.mode = patch.mode;
+    if (patch && MCFG_SPEEDS.includes(patch.speed)) c.speed = patch.speed;
+    if (patch && typeof patch.comments === 'boolean') c.comments = patch.comments;
+    return c;
+  }
+  /* 'ok' | 'conflict:<acción que ya la usa>' | null (acción o código
+     inválido). Reasignar a su propia tecla no es conflicto. */
+  function matchCfgKey(action, code) {
+    const c = matchCfg();
+    if (!MCFG_ACTIONS.includes(action) || typeof code !== 'string' || !code) return null;
+    const other = MCFG_ACTIONS.find(a => a !== action && c.keys[a] === code);
+    if (other) return 'conflict:' + other;
+    c.keys[action] = code;
+    return 'ok';
+  }
+  function matchCfgKeysReset() {
+    const c = matchCfg();
+    MCFG_ACTIONS.forEach(a => { c.keys[a] = MCFG_DEF_KEYS[a]; });
+    return c.keys;
+  }
   function intl() {
     if (!S.intl || typeof S.intl !== 'object') S.intl = { windows: [], recover: {}, capped: [] };
     if (!Array.isArray(S.intl.windows)) S.intl.windows = [];
@@ -11552,6 +11606,7 @@ PCF.league = (() => {
     if (!Array.isArray(S.signRefused)) S.signRefused = [];
     if (!Array.isArray(S.loanInRefused)) S.loanInRefused = [];
     if (!S.deskFeed || typeof S.deskFeed !== 'object') S.deskFeed = {};
+    matchCfg();
     if (!S.transfers || typeof S.transfers !== 'object') S.transfers = { listed: {}, offers: [], seq: 0 };
     else {
       if (!S.transfers.listed || typeof S.transfers.listed !== 'object') S.transfers.listed = {};
@@ -11740,6 +11795,9 @@ PCF.league = (() => {
     /* S.intl existe desde el arranque aunque la opción esté apagada:
        el save siempre lleva el registro (vacío) de las fechas FIFA. */
     intl();
+    /* La configuración del partido (F-39) existe desde el arranque
+       aunque el save sea legado: mismos defectos, huella limpia. */
+    matchCfg();
     /* Si la temporada arranca (o el save aterriza) justo antes de una
        fecha FIFA, la llamada se marca ya — el parón no espera al tick. */
     intlWindowCheck();
@@ -11770,6 +11828,7 @@ PCF.league = (() => {
     awardPlayerHonours, awardUserHonours,
     championOn, championTitles, championPending, championSeen,
     intlOn, intl, intlWindows, intlPlayer, intlWindowCheck, intlReturn,
+    matchCfg, matchCfgSet, matchCfgKey, matchCfgKeysReset, MCFG_ACTIONS, MCFG_MODES,
     preseasonOn, preseason, preseasonPending, preseasonList, preseasonNext,
     preseasonPlan, preseasonSkip, preseasonGate,
     player, level, autoPick, setSlot, setFormation, userStrength,

@@ -283,7 +283,17 @@ PCF.icons3d = (() => {
         <polygon points="14,44 86,44 82,40.5 18,40.5" fill="url(#g3-wood)"/>
         <rect x="14" y="47.2" width="72" height="1.2" fill="#000" opacity=".3"/>
         <rect x="30" y="42" width="40" height="3.4" rx="1.7" fill="url(#g3-goldH)" stroke="#713f12" stroke-width=".5"/>
-        <rect x="14" y="44" width="72" height="2" fill="#fff" opacity=".15"/></g>`
+        <rect x="14" y="44" width="72" height="2" fill="#fff" opacity=".15"/></g>`,
+
+    /* F-39 (partido interactivo): teclado — los tres oros son Z/X/C,
+       las teclas de acción por defecto. */
+    'i3-keys': `<g filter="url(#g3-sh)">
+        <polygon points="16,14 84,14 89,41 11,41" fill="url(#g3-metal)"/>
+        <polygon points="18.5,17 81.5,17 85.6,38 14.4,38" fill="url(#g3-dark)"/>
+        ${[0, 1, 2].map(r => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k =>
+          `<rect x="${21.5 + k * 6.3 - r * .5}" y="${19.5 + r * 5.6}" width="5.2" height="4.2" rx="1" fill="${r === 2 && k < 3 ? 'url(#g3-gold)' : '#cbd5e1'}" opacity="${r === 2 && k < 3 ? 1 : .82}"/>`).join('')).join('')}
+        <rect x="32" y="36" width="36" height="2" rx="1" fill="#cbd5e1" opacity=".7"/>
+        <ellipse cx="50" cy="46" rx="27" ry="2.6" fill="#000" opacity=".3"/></g>`
   };
 
   const viewBox = id => id.match(/exit|save|goals|news|options/) ? '0 0 48 48' : '0 0 100 56';

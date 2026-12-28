@@ -1,6 +1,42 @@
 # RESUMEN — diario de la factory
 
 
+## 2026-12-28 — F-39 Partido interactivo PI-1: configuración del partido y redefinición de teclas (sesión 49)
+
+**Hecho**: el partido se prepara a tu manera. Desde Opciones (pestaña
+«Partido») o desde la propia previa del encuentro («Configurar
+partido», con vuelta al modal) se abre una pantalla visual —no un
+formulario—: cuatro tarjetas de modo con su icono (resultado rápido,
+crónica, partido visual y el interactivo, que sale con su chip «en
+camino» hasta PI-2), seg de velocidad ×1/×2/×4, interruptor de
+comentarios hablados y, la pieza estrella, un **diagrama de teclado
+real** con las nueve teclas asignadas iluminadas en oro y su lista de
+acciones (arriba/abajo/izquierda/derecha/pase/tiro/regate y rápido/
+cambio de jugador/pausa). Tocar una acción la arma —«pulsa una
+tecla…»— y la siguiente pulsación queda grabada (Esc cancela); si la
+tecla ya era de otra acción, el aviso lo dice sin pisar el enlace, y
+«Restaurar defectos» repone la tabla (cursores + Z/X/C/Espacio/P).
+Todo vive en `S.mcfg` dentro del save —migración cero— y ya manda en
+el partido: el modo por defecto es el botón primario de la previa, la
+velocidad pone el ritmo del visor 2D y de la crónica, los comentarios
+gobiernan la narración hablada postpartido y la tecla de pausa ya
+funciona en el partido visual.
+
+**Verificado** (intento 2/3 — el fallo del 1º era del propio harness,
+snapshot tras mutar, más un `*/` en un comentario que rompía app.js):
+`npm test` 171/171; `smoke-partido-interactivo` 0 fallos (API,
+defectos, dos vías de acceso con retorno, persistencia save/load real,
+captura con conflicto avisado y Esc que cancela sin cerrar, restaurar,
+primario por defecto y pausa viva por tecla); `smoke-margen` y
+`smoke-pantallas` verdes; `npm run build` OK; 0 errores de consola.
+
+**Capturas**: `capturas/f39-partidocfg-{1920,1440}.png`.
+
+**Estado**: F-39 POR APROBAR (tu OK a las capturas). Siguiente: F-40
+(el modo interactivo jugable — las teclas y el modo ya quedan
+guardados).
+
+
 ## 2026-12-28 — F-38 Estadio: catálogo de construcción PCF5 completo (sesión 48)
 
 **Hecho**: el estadio se construye como en PCF5 — la ampliación de aforo

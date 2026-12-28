@@ -2496,6 +2496,113 @@ html.no-anim .modal__panel, html.no-anim .modal__body, html.no-anim .toast, html
   .opt-tab { padding: 8px 12px 7px; font-size: 14px; }
 }
 
+/* ---------- Configuración del partido (F-39) ----------
+   Tarjetas de modo, barra velocidad/comentarios, diagrama de teclado
+   con las asignadas iluminadas y lista de acciones con captura. */
+.opt-mcfg { display: flex; align-items: center; gap: 14px; }
+.opt-mcfg__ic { width: 88px; height: 50px; flex: none; }
+.opt-mcfg__chips { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+.opt-mcfg__chip { padding: 4px 10px; border-radius: 999px; font: 700 11px var(--font-tech); letter-spacing: .06em; color: rgb(var(--th5-rgb)); background: rgba(var(--th4-rgb) / .12); border: 1px solid rgba(var(--th4-rgb) / .16); }
+
+.mcfg { display: flex; flex-direction: column; gap: 14px; max-width: 1160px; margin: 0 auto; }
+.mcfg__modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.mcfg-mode {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 14px 10px 12px;
+  border-radius: 12px;
+  background: rgba(var(--tb132-rgb) / .55);
+  border: 1px solid rgba(var(--th4-rgb) / .13);
+  color: rgb(var(--tb77-rgb));
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.mcfg-mode:hover { border-color: var(--gold); }
+.mcfg-mode.is-on {
+  border-color: var(--gold);
+  background: rgba(253, 224, 71, .08);
+  box-shadow: 0 0 14px rgba(253, 224, 71, .18), inset 0 0 0 1px rgba(253, 224, 71, .3);
+}
+.mcfg-mode__ic { width: 88px; height: 50px; }
+.mcfg-mode b { font: 700 15px var(--font-sport); letter-spacing: .07em; text-transform: uppercase; color: #fff; }
+.mcfg-mode__soon {
+  position: absolute; top: 8px; right: 8px;
+  padding: 2px 8px; border-radius: 999px;
+  font: 700 9.5px var(--font-tech); letter-spacing: .1em; text-transform: uppercase;
+  color: #fdba74; background: rgba(251, 146, 60, .14); border: 1px solid rgba(251, 146, 60, .4);
+}
+.mcfg__bar { display: flex; gap: 14px; align-items: stretch; }
+.mcfg__cell {
+  flex: 1;
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 16px; border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--line);
+}
+.mcfg__lab { font: 700 12px var(--font-tech); letter-spacing: .16em; text-transform: uppercase; color: rgb(var(--tb24-rgb)); white-space: nowrap; }
+.mcfg__bar .opt-switch { flex: 1; margin: 0; padding: 10px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+/* variante botón del switch de opciones: misma pista, estado por clase */
+.opt-switch--btn { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.opt-switch__track.is-on { background: linear-gradient(180deg, #16a34a, #14532d); border-color: #4ade80; }
+.opt-switch__track.is-on .opt-switch__knob { transform: translateX(28px); }
+
+.mcfg__keys { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr); gap: 14px; align-items: start; }
+.keybd {
+  display: flex; flex-direction: column; gap: 7px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(var(--tb52-rgb) / .9), rgba(var(--th3-rgb) / .95));
+  border: 1px solid var(--line);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .06), 0 10px 24px rgba(0, 0, 0, .35);
+}
+.keybd__row { display: flex; gap: 6px; }
+.keybd__row--low { align-items: flex-end; }
+.keybd__arrows { margin-left: auto; display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 34px); gap: 6px; }
+.keybd__arrows .keycap:nth-child(1) { grid-column: 2; grid-row: 1; }
+.keybd__arrows .keycap:nth-child(2) { grid-column: 1; grid-row: 2; }
+.keybd__arrows .keycap:nth-child(3) { grid-column: 2; grid-row: 2; }
+.keybd__arrows .keycap:nth-child(4) { grid-column: 3; grid-row: 2; }
+.keycap {
+  flex: 1 0 0; min-width: 0; height: 40px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #e8edf5, #b8c3d4 60%, #94a3b8);
+  border: 1px solid #64748b; border-bottom-width: 3px;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, .4), inset 0 1px 0 #fff;
+}
+.keycap i { font: 800 12px var(--font-tech); font-style: normal; color: #1e293b; }
+.keycap small { font: 700 7.5px var(--font-tech); letter-spacing: .03em; text-transform: uppercase; color: #713f12; line-height: 1.1; margin-top: 1px; }
+.keycap--wide { flex-grow: 1.7; }
+.keycap--space { flex: 4 0 0; }
+.keycap.is-bound {
+  background: linear-gradient(180deg, #fef3c7, #fde047 55%, #eab308);
+  border-color: #a16207;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, .4), inset 0 1px 0 #fff, 0 0 12px rgba(253, 224, 71, .45);
+}
+.mcfg__acts { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.mcfg__acts-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.mcfg__acts-head h3 { margin: 0; font: 700 12px var(--font-tech); letter-spacing: .16em; text-transform: uppercase; color: rgb(var(--tb24-rgb)); }
+.mcfg-act {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 7px 10px; border-radius: 9px;
+  background: rgba(var(--tb132-rgb) / .5);
+  border: 1px solid rgba(var(--th4-rgb) / .12);
+  color: inherit; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.mcfg-act:hover { border-color: var(--gold); }
+.mcfg-act.is-armed { border-color: var(--gold); background: rgba(253, 224, 71, .09); }
+.mcfg-act__name { font: 700 14px var(--font-sport); letter-spacing: .05em; text-transform: uppercase; color: #fff; }
+.mcfg-act__wait { font: 700 11.5px var(--font-tech); letter-spacing: .08em; color: var(--gold); animation: pulse 1s infinite; }
+.keycap--act { flex: none; min-width: 46px; height: 30px; }
+.keycap--act i { font-size: 11px; }
+.mcfg__hint { margin: 2px 2px 0; font-size: 12px; color: var(--text-dim); }
+.mcfg__warn { padding: 6px 10px; border-radius: 8px; font: 700 12px var(--font-ui); color: #fdba74; background: rgba(251, 146, 60, .12); border: 1px solid rgba(251, 146, 60, .4); }
+
+/* Previa: botón del modo interactivo anunciado y bloqueado (F-39) */
+.btn--lock { opacity: .55; cursor: not-allowed; }
+.btn--lock.is-def { outline: 1px dashed rgba(253, 224, 71, .55); outline-offset: 2px; opacity: .7; }
+.btn__soon { margin-left: 6px; padding: 1px 7px; border-radius: 999px; font: 700 9.5px var(--font-tech); letter-spacing: .08em; text-transform: uppercase; color: #fdba74; background: rgba(251, 146, 60, .16); border: 1px solid rgba(251, 146, 60, .4); vertical-align: middle; }
+
 /* ---------- Tipografía para alfabetos sin glifos en Orbitron/Rajdhani ---------- */
 html:lang(ru) {
   --font-sport: 'Arial Narrow', 'Roboto Condensed', 'Inter', system-ui, sans-serif;

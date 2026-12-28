@@ -1,8 +1,69 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 48 — F-38 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 49 — F-39 POR APROBAR).
 
 ## Estado
+
+**F-39 POR APROBAR** — pantalla de configuración del partido (PI-1,
+spec `specs/partido-interactivo.md`), a la segunda pasada (intento
+2/3: el único fallo del 1º era del propio harness — snapshot de las
+teclas tomado tras mutarlas — y destapó un comentario con `*/` que
+rompía app.js; corregidos ambos). Capturas para tu OK en
+`docs/factory/capturas/f39-partidocfg-{1920,1440}.png`.
+
+**Qué cambió**:
+
+- **`league.js`**: `S.mcfg {mode,speed,comments,keys}` sembrado en
+  `newState`, acceso perezoso `matchCfg()` (patrón `intl()`,
+  normalización con migración cero también en adoptLoaded), defectos
+  de la spec (modo crónica, ×1, comentarios on, cursores +
+  Z/X/C/Espacio/P). Mutadores `matchCfgSet` (modo/velocidad/
+  comentarios), `matchCfgKey` (devuelve 'ok' o 'conflict:<acción>' —
+  reasignar a su propia tecla no choca) y `matchCfgKeysReset`.
+  `MCFG_ACTIONS` = las 9 acciones exportadas.
+- **`app.js`**: SCREEN_VIEW `partidocfg` — 4 tarjetas de modo con
+  icono 3D y descripción (la interactiva con chip «en camino», botón
+  bloqueado `.btn--lock` hasta F-40), seg de velocidad ×1/×2/×4,
+  switch de comentarios, diagrama de teclado `.keybd` con las teclas
+  asignadas iluminadas en oro y la lista de acciones con captura al
+  pulsar («pulsa una tecla…», Esc cancela, conflicto avisado en
+  `.mcfg__warn` + toast, «Restaurar defectos»). `keyLabel()` etiqueta
+  cualquier `KeyboardEvent.code`.
+- **Accesos**: pestaña «Partido` en Opciones (resumen `.opt-mcfg`
+  con chips modo/velocidad/comentarios + botón a la pantalla) y
+  «Configurar partido» en las dos previas del partido — vuelta por
+  `screenReturn` al modal de la previa.
+- **Cableado al partido**: el modo elegido marca el botón primario
+  `btn--go` de la previa (`matchActionBtns`); la velocidad inicial
+  del visor sale de `mcfg.speed` y la crónica corre con
+  `cronMs = max(12, 75/speed)`; `mcfg.comments` gobierna el speak()
+  del titular postpartido; la tecla de pausa (`mcfg.keys.pause`,
+  por defecto P) ya alterna la pausa en el partido visual — la
+  redefinición de teclas queda viva de verdad antes de F-40.
+- **`icons3d.js`**: icono `i3-keys` (teclado con Z/X/C en oro).
+- **`styles.css`**: `.mcfg*`, `.keybd`/`.keycap` (ligada = gradiente
+  oro), `.opt-mcfg`, `.opt-switch--btn` + `.opt-switch__track.is-on`,
+  `.btn--lock` + `.btn__soon`.
+- **i18n**: 30 claves ×7 (modo, velocidad, comentarios, acciones,
+  captura, conflicto, defectos).
+- **Estado efímero**: `mcfgArmed`/`mcfgWarn`/`vizKey` de módulo, con
+  reseteo en `closeModal`/`closeScreen`; la captura va en un keydown
+  de fase captura antes del Escape global.
+
+**Verificado** (intento 2/3): `npm test` 171/171; `npm run build` OK;
+`smoke-partido-interactivo` 0 fallos / 0 errores JS (API + defectos,
+acceso por Opciones y por la previa con retorno al modal, preferencias
+por UI, persistencia save/load real, redefinición KeyG, conflicto
+avisado sin pisar, Esc cancela sin cerrar la pantalla, restaurar
+defectos, primario de la previa + anillo de defecto en el bloqueado,
+pausa viva por tecla en el viz); `smoke-margen` y `smoke-pantallas`
+verdes.
+
+**Siguiente: F-40** (partido interactivo PI-2 — el modo jugable sobre
+el visor 2D; las teclas y el modo ya están guardados y cableados,
+solo falta el bucle de juego arcade).
+
+## Estado anterior
 
 **F-38 POR APROBAR** — catálogo de construcción PCF5 completo del
 estadio, a la primera tras corregir dos aserciones del propio harness

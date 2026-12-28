@@ -967,6 +967,20 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.waitForTimeout(1200);
   }
 
+  if (prep === 'partidocfg') {
+    /* F-39: la pantalla de configuración del partido (PI-1) abierta
+       por la vía real — Opciones → pestaña Partido → Configurar. */
+    await page.evaluate(() => {
+      const b = document.createElement('button');
+      b.dataset.open = 'opciones';
+      document.body.appendChild(b); b.click(); b.remove();
+    });
+    await page.locator('.opt-tab[data-arg="partido"]').click();
+    await page.locator('.opt-mcfg [data-open="partidocfg"]').click();
+    await page.waitForSelector('#scr-body .mcfg', { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(900);
+  }
+
   await page.screenshot({ path: `${outDir}/${slug}-${tag}.png` });
   console.log(`[${tag}] → ${outDir}/${slug}-${tag}.png`);
   errores.push(...errors.map(e => `[${tag}] ${e}`));

@@ -615,7 +615,7 @@
      del desk son pantallas independientes con su cabecera y su «Volver»;
      el modal queda para sub-flujos dentro de ellas (fichas, negociación,
      crédito) y diálogos de utilidad (opciones, abandonar, partido). */
-  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, calendario: 1, plantilla: 1, rival: 1, caja: 1, decisiones: 1, bandeja: 1, estadio: 1, noticias: 1, club: 1, fichar: 1, salidas: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1, pretemporada: 1 };
+  const SCREEN_VIEWS = { clasificacion: 1, resultados: 1, calendario: 1, plantilla: 1, rival: 1, caja: 1, decisiones: 1, bandeja: 1, estadio: 1, noticias: 1, club: 1, fichar: 1, salidas: 1, empleados: 1, tacticas: 1, tiradores: 1, tiradorespro: 1, dorsales: 1, alineacion: 1, entrenamiento: 1, lesionados: 1, estadisticas: 1, seguros: 1, calificacion: 1, cese: 1, futuro: 1, campeon: 1, pretemporada: 1, partidocfg: 1 };
   /* Marcador de auto-apertura de la pretemporada (F-18): cuántos
      amistosos jugados ya vio la pantalla en esta carga — efímero, cada
      recarga la muestra una vez. */
@@ -653,6 +653,47 @@
      apertura aterriza en la vista de conjunto sin selección. */
   let empTreeZoom = 0, empTreeFitZ = 1, empTreeSel = null, empTreeFilter = 'todos';
   let tacPhase = 'atk';   // fase editada en la pizarra simple: atk (con balón) | def (sin balón)
+  /* Configuración del partido (F-39): acción armada esperando la tecla
+     que la redefine (la captura va por un keydown en fase de captura) y
+     el último conflicto detectado para avisarlo en la propia pantalla.
+     vizKey es el escuchador de la tecla de pausa durante el partido
+     visual — se retira al acabar. Todo estado de vista efímero. */
+  let mcfgArmed = null, mcfgWarn = null, vizKey = null;
+
+  /* F-39: etiqueta legible de un KeyboardEvent.code para las teclas —
+     flechas y teclas con nombre propio mapeadas, los prefijos
+     Key/Digit/Numpad recortados al carácter. */
+  const KEY_LABEL = {
+    ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+    Space: '␣', Escape: 'Esc', Enter: '↵', Backspace: '⌫', Tab: '⇥',
+    CapsLock: 'Bloq', ShiftLeft: 'Mayús', ShiftRight: 'Mayús',
+    ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt',
+    Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
+    Semicolon: ';', Quote: "'", Backslash: '\\', Comma: ',', Period: '.', Slash: '/',
+    Backquote: 'º', IntlBackslash: 'º', NumpadEnter: '↵',
+  };
+  const KEYCAP_WIDE = new Set(['Tab', 'CapsLock', 'ShiftLeft', 'ShiftRight', 'Enter', 'Backspace']);
+  const keyLabel = code => {
+    if (KEY_LABEL[code]) return KEY_LABEL[code];
+    const m = /^(Key|Digit|Numpad)(.+)$/.exec(code || '');
+    return m ? m[2].toUpperCase() : String(code || '?');
+  };
+  /* Nombres i18n de las nueve acciones redefinibles (spec PI-1). */
+  const MCFG_ACT_LABEL = {
+    up: 'Arriba', down: 'Abajo', left: 'Izquierda', right: 'Derecha',
+    pass: 'Pase', shoot: 'Tiro', sprint: 'Regate y rápido',
+    change: 'Cambio de jugador', pause: 'Pausa',
+  };
+  /* Botones de arranque de la previa (F-39): el modo por defecto de
+     S.mcfg lleva el énfasis btn--go; el interactivo se anuncia ya pero
+     bloqueado — el modo jugable es la siguiente entrega (PI-2/F-40). */
+  function matchActionBtns() {
+    const mc = L.matchCfg();
+    const modes = [['cronica', 'kickoff', 'Jugar partido'], ['quick', 'quick', 'Resultado rápido'], ['viz', 'viz', 'Partido visual']]
+      .map(([m, a, lab]) => `<button class="btn${mc.mode === m ? ' btn--go' : ''}" data-action="${a}">${t(lab)}</button>`).join('');
+    return `${modes}
+      <button class="btn btn--lock${mc.mode === 'interactive' ? ' is-def' : ''}" disabled data-tip="${esc(t('El partido interactivo llega con el modo jugable: tus teclas ya quedan guardadas.'))}">${t('Partido interactivo')} <span class="btn__soon">${t('en camino')}</span></button>`;
+  }
 
   function matchList(list) {
     return `<div class="fixtures">${list.map(m => {
@@ -6729,10 +6770,9 @@
             ${scoreboard(hh, aa, '0 - 0', t('Previa'))}
             <ol class="match__log" id="match-log"><li class="muted">${t('Los equipos saltan al terreno de juego…')}</li></ol>
             <div class="match__actions" id="match-actions">
-              <button class="btn btn--go" data-action="kickoff">${t('Jugar partido')}</button>
-              <button class="btn" data-action="quick">${t('Resultado rápido')}</button>
-              <button class="btn" data-action="viz">${t('Partido visual')}</button>
+              ${matchActionBtns()}
               <button class="btn btn--ghost" data-open="alineacion">${t('Revisar alineación')}</button>
+              <button class="btn btn--ghost" data-open="partidocfg">${t('Configurar partido')}</button>
             </div></div>`
         };
       }
@@ -6751,10 +6791,9 @@
           ${scoreboard(H, A, '0 - 0', t('Previa'))}
           <ol class="match__log" id="match-log"><li class="muted">${t('Los equipos saltan al terreno de juego…')}</li></ol>
           <div class="match__actions" id="match-actions">
-            <button class="btn btn--go" data-action="kickoff">${t('Jugar partido')}</button>
-            <button class="btn" data-action="quick">${t('Resultado rápido')}</button>
-            <button class="btn" data-action="viz">${t('Partido visual')}</button>
+            ${matchActionBtns()}
             <button class="btn btn--ghost" data-open="alineacion">${t('Revisar alineación')}</button>
+            <button class="btn btn--ghost" data-open="partidocfg">${t('Configurar partido')}</button>
           </div></div>`
       };
     },
@@ -6776,8 +6815,22 @@
           <button class="opt-step" data-action="vol" data-arg="${key}:5" aria-label="${esc(t('Subir'))}">+</button>
           <output class="opt-volume__value" id="out-${key}">${v[key]}</output>
         </div>`;
-      const tabs = [['pantalla', 'Pantalla'], ['sonido', 'Sonido'], ['idioma', 'Idioma']];
+      const tabs = [['pantalla', 'Pantalla'], ['sonido', 'Sonido'], ['idioma', 'Idioma'], ['partido', 'Partido']];
+      const mc = L.matchCfg();
       const panels = {
+        partido: `
+          <section class="opt-group"><h3>${t('Partido')}</h3>
+            <div class="opt-mcfg">
+              ${G.icon('i3-keys', 'opt-mcfg__ic', PCF.icons3d.viewBox('i3-keys'))}
+              <div class="opt-mcfg__chips">
+                <span class="opt-mcfg__chip">${t({ quick: 'Resultado rápido', cronica: 'Crónica', viz: 'Partido visual', interactive: 'Partido interactivo' }[mc.mode])}</span>
+                <span class="opt-mcfg__chip">×${mc.speed}</span>
+                <span class="opt-mcfg__chip">${t(mc.comments ? 'Comentarios' : 'Sin comentarios')}</span>
+              </div>
+              <button class="btn" data-open="partidocfg">${t('Configuración del partido')}</button>
+            </div>
+            <p class="note">${t('El modo, la velocidad y las teclas se guardan con la partida.')}</p>
+          </section>`,
         sonido: `
           <section class="opt-group"><h3>${t('Efectos')}</h3>
             ${sw('sfx', 'Efectos de sonido', 'Pitidos, clics, goles y silbatos')}
@@ -6822,6 +6875,76 @@
             `<button class="opt-tab${optTab === k ? ' is-on' : ''}" role="tab" aria-selected="${optTab === k}" data-action="opt-tab" data-arg="${k}">${t(n)}</button>`).join('')}</div>
           <div class="opt-panel" role="tabpanel">${panels[optTab]}</div>
           <p class="note">${t('Las opciones se guardan en este navegador.')}</p>
+        </div>`
+      };
+    },
+
+    /* Configuración del partido (F-39, spec partido-interactivo PI-1):
+       modo por defecto, velocidad, comentarios y redefinición de teclas
+       del modo interactivo. Pantalla visual: tarjetas de modo, diagrama
+       de teclado con las asignadas iluminadas y lista de acciones con
+       captura al pulsar — nada de formulario de texto. Viaja en el save
+       (S.mcfg), no en las opciones del navegador. */
+    partidocfg() {
+      const c = L.matchCfg();
+      const MODES = [
+        ['quick', 'i3-results', 'Resultado rápido', 'El resultado se decide al instante'],
+        ['cronica', 'i3-news', 'Crónica', 'El partido narrado minuto a minuto'],
+        ['viz', 'i3-goals', 'Partido visual', 'El partido sobre el campo 2D'],
+        ['interactive', 'i3-keys', 'Partido interactivo', 'Juega tú con el teclado'],
+      ];
+      const byCode = {};
+      L.MCFG_ACTIONS.forEach(a => { byCode[c.keys[a]] = a; });
+      const KBD_ROWS = [
+        ['Tab', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'Backspace'],
+        ['CapsLock', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Enter'],
+        ['ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'ShiftRight'],
+      ];
+      const kcap = code => {
+        const act = byCode[code];
+        return `<kbd class="keycap${KEYCAP_WIDE.has(code) ? ' keycap--wide' : ''}${code === 'Space' ? ' keycap--space' : ''}${act ? ' is-bound' : ''}"${act ? ` data-tip="${esc(t(MCFG_ACT_LABEL[act]))}"` : ''}><i>${keyLabel(code)}</i>${act ? `<small>${esc(t(MCFG_ACT_LABEL[act]))}</small>` : ''}</kbd>`;
+      };
+      const warn = mcfgWarn
+        ? `<div class="mcfg__warn">⚠ ${esc(t('«{k}» ya está asignada a {a}', { k: keyLabel(mcfgWarn.code), a: t(MCFG_ACT_LABEL[mcfgWarn.other] || mcfgWarn.other) }))}</div>`
+        : '';
+      return {
+        tag: t('Opciones'), title: t('Configuración del partido'),
+        html: `<div class="mcfg">
+          <div class="mcfg__modes" role="radiogroup" aria-label="${esc(t('Modo por defecto'))}">
+            ${MODES.map(([m, ic, lab, tipTxt]) => `<button class="mcfg-mode${c.mode === m ? ' is-on' : ''}" role="radio" aria-checked="${c.mode === m}" data-action="mcfg-mode" data-arg="${m}" data-tip="${esc(t(tipTxt))}">
+              ${G.icon(ic, 'mcfg-mode__ic', PCF.icons3d.viewBox(ic))}
+              <b>${t(lab)}</b>
+              ${m === 'interactive' ? `<span class="mcfg-mode__soon">${t('en camino')}</span>` : ''}
+            </button>`).join('')}
+          </div>
+          <div class="mcfg__bar">
+            <div class="mcfg__cell">
+              <span class="mcfg__lab">${t('Velocidad')}</span>
+              <div class="seg">${[1, 2, 4].map(k => `<button type="button" class="${c.speed === k ? 'is-on' : ''}" data-action="mcfg-speed" data-arg="${k}">×${k}</button>`).join('')}</div>
+            </div>
+            <button class="opt-switch opt-switch--btn" role="switch" aria-checked="${c.comments}" data-action="mcfg-comments">
+              <span class="opt-switch__text"><b>${t('Comentarios')}</b><small>${t('Narración hablada al cerrar el partido')}</small></span>
+              <span class="opt-switch__track${c.comments ? ' is-on' : ''}" aria-hidden="true"><span class="opt-switch__knob"></span></span>
+            </button>
+          </div>
+          <div class="mcfg__keys">
+            <div class="keybd">
+              ${KBD_ROWS.map(r => `<div class="keybd__row">${r.map(kcap).join('')}</div>`).join('')}
+              <div class="keybd__row keybd__row--low">${kcap('Space')}
+                <div class="keybd__arrows">${kcap('ArrowUp')}${kcap('ArrowLeft')}${kcap('ArrowDown')}${kcap('ArrowRight')}</div>
+              </div>
+            </div>
+            <div class="mcfg__acts">
+              <div class="mcfg__acts-head"><h3>${t('Teclas')}</h3>
+                <button class="btn btn--ghost" data-action="mcfg-keys-reset">${t('Restaurar defectos')}</button></div>
+              ${warn}
+              ${L.MCFG_ACTIONS.map(a => `<button class="mcfg-act${mcfgArmed === a ? ' is-armed' : ''}" data-action="mcfg-key" data-arg="${a}">
+                <span class="mcfg-act__name">${t(MCFG_ACT_LABEL[a])}</span>
+                ${mcfgArmed === a ? `<span class="mcfg-act__wait">${t('Pulsa una tecla…')}</span>` : `<kbd class="keycap keycap--act"><i>${keyLabel(c.keys[a])}</i></kbd>`}
+              </button>`).join('')}
+              <p class="mcfg__hint">${mcfgArmed ? t('Pulsa una tecla…') + ' · ' + t('Esc para cancelar') : t('Pulsa una acción para redefinir su tecla')}</p>
+            </div>
+          </div>
         </div>`
       };
     },
@@ -6974,6 +7097,8 @@
     flushTacPro();
     screenName = null; screenArg = null;
     selSlot = null;
+    /* una captura de tecla armada muere con su pantalla (F-39) */
+    mcfgArmed = null; mcfgWarn = null;
     $('#stage').classList.remove('has-screen');
     renderAll();
     /* Si renderAll abrió otra pantalla (la escena de campeón con un
@@ -7127,6 +7252,7 @@
   function stopMatch() {
     if (matchTimer) { clearTimeout(matchTimer); matchTimer = null; }
     if (vizCtl) { vizCtl.stop(); vizCtl = null; }
+    if (vizKey) { document.removeEventListener('keydown', vizKey); vizKey = null; }
     /* Partido abierto (F-22): abandonar el modal a mitad fuerza el pitido
        final — liveCommit sortea lo que queda y cierra la jornada. */
     if (L.liveMatch && L.liveMatch()) L.liveCommit();
@@ -7167,6 +7293,8 @@
     empTab = 'resumen';
     empTreeZoom = 0; empTreeSel = null; empTreeFilter = 'todos';
     contratarCmp = false;
+    /* la captura de una tecla en vuelo no sobrevive a un cierre (F-39) */
+    mcfgArmed = null; mcfgWarn = null;
     renderAll();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
     if (SET.get('transitions')) {
@@ -7304,6 +7432,7 @@
     const finish = () => {
       matchTimer = null;
       vizCtl = null;
+      if (vizKey) { document.removeEventListener('keydown', vizKey); vizKey = null; }
       /* Pitido final del partido abierto: el commit aplica lo decidido
          por tramos (junta, tabla, Pichichi, crónica) tal cual lo hacía
          playNext — res nace aquí en modo visual. */
@@ -7323,7 +7452,9 @@
         <button class="btn btn--ghost" data-open="clasificacion">${t('Clasificación')}</button>`;
       renderAll();
       const lead = S().news[0];
-      if (lead) speak(textOf(lead));
+      /* Comentarios (F-39): la narración hablada del titular la gobierna
+         la preferencia del save — apagada, el partido cierra en silencio. */
+      if (lead && L.matchCfg().comments) speak(textOf(lead));
     };
 
     /* Partido visual (F-21/F-22): el visor reproduce sobre el campo 2D lo
@@ -7341,7 +7472,7 @@
         <div class="mviz__bar">
           <button class="btn btn--ghost" data-action="viz-pause">${t('Pausa')}</button>
           <span class="seg mviz__seg" role="group" aria-label="${esc(t('Velocidad'))}">${[1, 2, 4]
-            .map(k => `<button type="button" class="${k === 1 ? 'is-on' : ''}" data-action="viz-speed" data-arg="${k}">×${k}</button>`).join('')}</span>
+            .map(k => `<button type="button" class="${k === L.matchCfg().speed ? 'is-on' : ''}" data-action="viz-speed" data-arg="${k}">×${k}</button>`).join('')}</span>
           <button class="btn btn--ghost" data-action="viz-next">${t('Siguiente evento')}</button>
           <button class="btn btn--ghost" data-action="viz-changes">${t('Cambios')}</button>
           <button class="btn btn--ghost" data-action="viz-log">${t('Crónica')}</button>
@@ -7356,15 +7487,31 @@
         peekAll: upto => L.livePeekAll(upto),
         playLabel: e => { const k = VIZ_PLAY_LABEL(e); return k ? t(k) : null; },
       });
+      /* La velocidad por defecto de la configuración (F-39) arranca el
+         visor; la tecla de pausa redefinible ya manda aquí. */
+      vizCtl.setSpeed(L.matchCfg().speed);
+      vizKey = e => {
+        if (!vizCtl) return;
+        if (e.code !== L.matchCfg().keys.pause) return;
+        if (e.target && e.target.closest && e.target.closest('input,textarea,select')) return;
+        e.preventDefault();
+        const paused = vizCtl.toggle();
+        const pb = $('[data-action="viz-pause"]');
+        if (pb) pb.textContent = t(paused ? 'Reanudar' : 'Pausa');
+      };
+      document.addEventListener('keydown', vizKey);
       return;
     }
 
+    /* La velocidad configurada (F-39) también pisa el acelerador de la
+       crónica: ×2/×4 acortan el latido por minuto. */
+    const cronMs = () => Math.max(12, Math.round(75 / (L.matchCfg().speed || 1)));
     const step = () => {
       min++;
       while (idx < res.events.length && res.events[idx].min <= min) emit(res.events[idx++]);
       clockEl.textContent = `${min}'`;
       if (min >= 90) { finish(); return; }
-      if (!instant) matchTimer = setTimeout(step, 75);
+      if (!instant) matchTimer = setTimeout(step, cronMs());
     };
 
     if (instant) { while (min < 90) step(); } else step();
@@ -7692,6 +7839,24 @@
       refresh();
     },
     'opt-tab'(k) { optTab = k; Sound.click(); refresh(); swapAnim(); },
+    /* ---------- configuración del partido (F-39) ---------- */
+    'mcfg-mode'(m) { L.matchCfgSet({ mode: m }); Sound.click(); refresh(); },
+    'mcfg-speed'(k) { L.matchCfgSet({ speed: Number(k) }); Sound.click(); refresh(); },
+    'mcfg-comments'() { const c = L.matchCfgSet({ comments: !L.matchCfg().comments }); Sound.click(); refresh(); },
+    /* Armar una acción para la captura: un clic la activa, otro la
+       desactiva; la tecla llega por el keydown en fase de captura. */
+    'mcfg-key'(a) {
+      mcfgArmed = mcfgArmed === a ? null : a;
+      mcfgWarn = null;
+      Sound.click();
+      refresh();
+    },
+    'mcfg-keys-reset'() {
+      L.matchCfgKeysReset();
+      mcfgArmed = null; mcfgWarn = null;
+      Sound.click();
+      refresh();
+    },
     /* Pestaña del modal de empleado (F4.1): la activación por clic y la
        del teclado comparten el mismo camino — la guarda de empTabGo
        rechaza las deshabilitadas aunque el markup cambiara. */
@@ -8695,6 +8860,28 @@
       });
     });
     document.addEventListener('focusin', onPoint);
+
+    /* Captura de la redefinición de teclas (F-39): en fase de captura,
+       por delante del Escape global que cierra modales y pantallas.
+       Solo vive mientras hay una acción armada en «Configuración del
+       partido»: cualquier tecla queda asignada, Esc cancela y un
+       conflicto se avisa sin pisar el enlace vigente. */
+    document.addEventListener('keydown', e => {
+      if (!mcfgArmed) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === 'Escape') { mcfgArmed = null; refresh(); return; }
+      if (e.key === 'Control' || e.key === 'Shift' || e.key === 'Alt' || e.key === 'Meta') return;
+      const r = L.matchCfgKey(mcfgArmed, e.code);
+      if (r === 'ok') { mcfgWarn = null; Sound.click(); }
+      else {
+        mcfgWarn = typeof r === 'string' && r.startsWith('conflict:')
+          ? { code: e.code, other: r.slice(9) } : { code: e.code, other: mcfgArmed };
+        toast(t('«{k}» ya está asignada a {a}', { k: keyLabel(e.code), a: t(MCFG_ACT_LABEL[mcfgWarn.other] || mcfgWarn.other) }), false);
+      }
+      mcfgArmed = null;
+      refresh();
+    }, true);
 
     /* Zoom del visor del árbol con ctrl+rueda (F4.2): el gesto estándar
        de los visores de diagrama. Solo actúa sobre el viewport del
