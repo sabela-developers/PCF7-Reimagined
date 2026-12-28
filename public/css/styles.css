@@ -1359,6 +1359,46 @@ html.show-bg .backdrop {
 .item__scouttag { color: #6ee7b7; font-weight: 700; }
 .list__foot { margin-top: 10px; font-size: 13px; color: var(--text-dim); font-style: italic; }
 
+/* F-19 · filtro-mapa del mercado (spec mapa-componente): bloque plegable
+   en la pestaña Entradas de Fichar — barra compacta, lentes .ts-reg
+   reutilizadas, lienzo worldmap y columna de clubes del país elegido. */
+.fmap { margin-bottom: 14px; }
+.fmap__bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fmap__toggle {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 9px; cursor: pointer;
+  font: 700 13px var(--font-sport); letter-spacing: .05em; text-transform: uppercase; color: rgb(var(--tb16-rgb));
+  background: rgb(var(--tb132-rgb) / 0.5); border: 1px solid rgb(var(--tb1-rgb) / 0.25); transition: all .15s;
+}
+.fmap__toggle small { font: 600 11px var(--font-ui); letter-spacing: 0; text-transform: none; color: rgb(var(--th4-rgb)); }
+.fmap__toggle:hover, .fmap__toggle:focus-visible { outline: none; color: #fff; border-color: rgba(var(--th4-rgb) / .55); }
+.fmap__chev { color: var(--gold); }
+.fmap.is-open .fmap__toggle { border-color: rgba(245, 158, 11, .5); }
+.fmap__sel { font: 700 13px var(--font-sport); letter-spacing: .04em; text-transform: uppercase; color: var(--gold); }
+.fmap__clear {
+  padding: 5px 11px; border-radius: 999px; cursor: pointer;
+  font: 600 11px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase;
+  color: rgb(var(--tb67-rgb)); background: transparent; border: 1px solid rgb(var(--tb1-rgb) / 0.3);
+}
+.fmap__clear:hover, .fmap__clear:focus-visible { outline: none; color: var(--gold); border-color: var(--gold); }
+.fmap__panel {
+  margin-top: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; border-radius: 12px;
+  background: rgb(var(--tb142-rgb) / 0.62); border: 1px solid rgb(var(--tb1-rgb) / 0.22);
+}
+.fmap__body { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 10px; height: 250px; }
+.fmap__canvas { min-height: 0; }
+.fmap__side { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(var(--th4-rgb) / .4) transparent; }
+.fmap__ctry { font: italic 700 18px/1 var(--font-sport); letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--tb8-rgb)); }
+.fmap__clubs { display: flex; flex-wrap: wrap; gap: 5px; align-content: start; }
+.fmap-club {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; cursor: pointer; text-align: left;
+  font: 600 12px/1.15 var(--font-ui); color: rgb(var(--tb16-rgb));
+  background: rgb(var(--tb71-rgb) / 0.22); border: 1px solid rgba(var(--th4-rgb) / .3); transition: all .15s;
+}
+.fmap-club small { font-size: 10.5px; color: rgb(var(--th4-rgb)); }
+.fmap-club:hover, .fmap-club:focus-visible { outline: none; background: rgba(245, 158, 11, .18); border-color: #f59e0b; color: #fff; }
+.fmap-club.is-on { background: rgba(245, 158, 11, .16); border-color: #f59e0b; color: #fff; box-shadow: 0 0 0 1px rgba(245, 158, 11, .35); }
+.fmap__hint { margin: 4px 0; font: 400 12.5px/1.45 var(--font-ui); color: rgb(var(--tb67-rgb)); }
+
 .tag {
   flex: none;
   padding: 2px 7px;

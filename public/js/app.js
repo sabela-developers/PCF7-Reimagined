@@ -595,6 +595,12 @@
      muere como carrera pero se conserva (spec directiva regla 3). */
   let ceseShown = false;
   let resultsView = null, selSlot = null, matchTimer = null, optTab = 'pantalla', tkKind = 'pen', ficharTab = 'entradas';
+  /* F-19 (spec mapa-componente): filtro por origen de la agenda de
+     fichajes con el worldmap compartido. Estado de vista efímero como
+     ficharTab — no viaja al save: fmapOpen (panel plegable),
+     fmapCountry/fmapClub (filtro activo), fmapRegion (lente del mapa) y
+     fmap (la instancia viva montada tras cada render del modal). */
+  let fmapOpen = false, fmapCountry = '', fmapClub = '', fmapRegion = 'mundo', fmap = null;
   /* pestaña activa del modal de empleado (F4.1) — se reinicia al cerrar
      el modal como la de opciones: cada apertura aterriza en Resumen */
   let empTab = 'resumen';
@@ -2199,6 +2205,30 @@
     }, () => {});
   }
 
+  /* F-19: el filtro-mapa del mercado es el único componente vivo dentro
+     de un modal — se monta tras cada render de showModal como mountTacG
+     lo hace en las pantallas. El onPick conmuta el país (un segundo clic
+     lo quita) y repinta la lista ya acotada vía refresh. */
+  function mountFicharMap() {
+    const host = document.querySelector('#modal-body [data-fmap]');
+    fmap = null;
+    if (!host || !window.PCF || !PCF.worldmap || !PCF.MAP) return;
+    fmap = PCF.worldmap.create(host, {
+      label: t('Mapa del mundo'),
+      none: t('Sin jugadores de este país en la agenda'),
+      onPick: (code, isLit) => {
+        Sound.click();
+        if (!isLit) return;
+        fmapCountry = fmapCountry === code ? '' : code;
+        fmapClub = '';
+        refresh();
+      }
+    });
+    fmap.setLit(fmapLit(L.visibleTransfers()));
+    fmap.setSelected(fmapCountry);
+    fmap.setRegion(fmapRegion || 'mundo', true);
+  }
+
   function mountTacPro() {
     const host = document.querySelector('#scr-body [data-tacpro]');
     if (!host) return;
@@ -3461,6 +3491,60 @@
     </div>`;
   }
 
+  /* ---------- F-19 · mapa-filtro del mercado (spec mapa-componente) ----------
+     El worldmap compartido se embebe en la pestaña Entradas de Fichar:
+     los países iluminados son los que aportan jugadores a la agenda VIVA
+     (visibleTransfers — lo que el ojeador revela también enciende el mapa),
+     y elegir país → club acota la lista. La entrada doméstica sin
+     leagueCountry (payloads antiguos) cae a D.country, la misma regla
+     que isDomesticEntry. */
+  const FMAP_REGIONS = { mundo: 'Mundo', europa: 'Europa', america_norte: 'América N.', america_sur: 'América S.', africa: 'África', asia: 'Asia', oceania: 'Oceanía' };
+  const fmapCountryOf = tr => String(tr.leagueCountry || D.country || '');
+  const fmapName = code => ((PCF.MAP && PCF.MAP.countries.find(x => x.id === code)) || {}).n || code;
+  function fmapLit(vis) {
+    const lit = {};
+    vis.forEach(tr => {
+      const c = fmapCountryOf(tr);
+      if (!c) return;
+      (lit[c] = lit[c] || { title: fmapName(c), n: 0 }).n++;
+    });
+    Object.values(lit).forEach(l => { l.sub = t('{n} en la agenda', { n: l.n }); });
+    return lit;
+  }
+  /* Columna del país elegido: los clubes que alimentan la agenda desde
+     él, con su conteo real — «Todo el país» desata el filtro de club. */
+  function fmapSideHtml(vis) {
+    if (!fmapCountry) return `<p class="fmap__hint">${esc(t('Pulsa un país iluminado del mapa para ver solo sus jugadores.'))}</p>`;
+    const clubs = {};
+    vis.filter(tr => fmapCountryOf(tr) === fmapCountry).forEach(tr => { const c = tr.club || '—'; clubs[c] = (clubs[c] || 0) + 1; });
+    const rows = Object.keys(clubs).sort((a, b) => clubs[b] - clubs[a] || a.localeCompare(b));
+    return `<div class="fmap__ctry">${esc(fmapName(fmapCountry))}</div>
+      <div class="fmap__clubs">
+        <button class="fmap-club${!fmapClub ? ' is-on' : ''}" data-action="fichar-map-club" data-arg="">${esc(t('Todo el país'))}</button>
+        ${rows.map(c => `<button class="fmap-club${fmapClub === c ? ' is-on' : ''}" data-action="fichar-map-club" data-arg="${esc(c)}">${esc(c)} <small>${clubs[c]}</small></button>`).join('')}
+      </div>`;
+  }
+  function fmapHtml(vis) {
+    const lit = fmapLit(vis);
+    const paises = Object.keys(lit).length;
+    return `<div class="fmap${fmapOpen ? ' is-open' : ''}">
+      <div class="fmap__bar">
+        <button class="fmap__toggle" data-action="fichar-map-toggle" aria-expanded="${fmapOpen ? 'true' : 'false'}">
+          <span class="fmap__chev">${fmapOpen ? '▾' : '▸'}</span> ${esc(t('Filtrar por origen'))} <small>${esc(t('{n} países en la agenda', { n: paises }))}</small>
+        </button>
+        ${fmapCountry ? `<span class="fmap__sel">${esc(fmapName(fmapCountry))}${fmapClub ? ` · ${esc(fmapClub)}` : ''}</span>
+          <button class="fmap__clear" data-action="fichar-map-clear">${esc(t('Quitar filtro'))}</button>` : ''}
+      </div>
+      ${fmapOpen ? `<div class="fmap__panel">
+        <div class="ts__regions">${Object.keys(FMAP_REGIONS).map(k => `<button class="ts-reg${fmapRegion === k ? ' is-on' : ''}" data-action="fichar-map-region" data-arg="${k}">${esc(t(FMAP_REGIONS[k]))}</button>`).join('')}</div>
+        <div class="fmap__body">
+          <div class="fmap__canvas" data-fmap></div>
+          <div class="fmap__side">${fmapSideHtml(vis)}</div>
+        </div>
+      </div>` : ''}
+    </div>`;
+  }
+
   const SECTIONS = {
     resultados() {
       const s = S();
@@ -3681,6 +3765,13 @@
       if (ficharTab === 'salidas') {
         return { tag: t('Fichar'), title: t('Mercado de fichajes · Salidas'), html: tabs + SECTIONS.salidasPanelHtml(arg) };
       }
+      /* F-19: el mapa filtra la agenda por origen — país iluminado y,
+         dentro de él, club vendedor. La lista pinta el subconjunto
+         elegido; sin filtro es la agenda entera de siempre. */
+      const vis = L.visibleTransfers();
+      const fvis = fmapCountry
+        ? vis.filter(tr => fmapCountryOf(tr) === fmapCountry && (!fmapClub || tr.club === fmapClub))
+        : vis;
       return {
         tag: t('Fichar'), title: t('Mercado de fichajes · Verano 1999'),
         html: tabs + `<div class="cards cards--3">
@@ -3688,7 +3779,8 @@
             ${card(t('Caja del club'), `${mMoney(s.money)}`, t('saldo total'))}
             ${card(t('Fichados'), s.signed.length, t('esta temporada'))}
           </div>
-          <div class="list">${L.visibleTransfers().map(tr => {
+          ${fmapHtml(vis)}
+          <div class="list">${fvis.length ? fvis.map(tr => {
             const done = s.signed.includes(tr.id);
             /* La negativa del jugador (slice 15) queda visible el resto de
                la temporada — no hay re-intento infinito: el futbolista ya
@@ -3711,7 +3803,7 @@
               <div class="item__sub">${esc(tr.club)}${tr.league ? ` · ${esc(tr.league)}` : ''}${tr.age != null ? ` · ${tr.age} ${esc(t('años'))}` : ''}${tr.scout === 'inferior' ? ` · ${esc(t('Cantera'))}` : ''}${potTxt}${tr.note && tr.note.trim() ? ` · ${esc(t(tr.note))}` : ''}${tr.scout ? ` · <b class="item__scouttag">${esc(t('informe de ojeadores'))}</b>` : ''}${refused ? ` · <b class="item__refused">${esc(t('no quiere venir'))}</b>` : ''}${negLocked ? ` · <b class="item__refused">${esc(t('negociación rota'))}</b>` : ''}</div></div>
               <span class="item__price">${mMoney(price)}</span>
               <button class="btn${can ? ' btn--go' : ''}" data-open="negociar" data-arg="${tr.id}" ${can || negOpen ? '' : 'disabled'}>${t(negTxt)}</button></div>`;
-          }).join('')}</div>
+          }).join('') : `<p class="note">${esc(t('Sin jugadores de {o} en la agenda.', { o: fmapClub || fmapName(fmapCountry) }))}</p>`}</div>
           ${(() => {
             const ocultos = (D.transfers || []).filter(tr => tr.scout).length - L.visibleTransfers().filter(tr => tr.scout).length;
             return ocultos > 0 ? `<div class="list__foot">${esc(t('{n} jugadores sin rastrear — un mejor ojeador ampliaría la agenda.', { n: ocultos }))}</div>` : '';
@@ -5791,6 +5883,9 @@
     $('#modal-tag').textContent = tag;
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = html;
+    /* El filtro-mapa de Fichar (F-19) es un componente vivo: se monta
+       tras el innerHTML; en cualquier otro modal es un no-op. */
+    mountFicharMap();
     const m = $('#modal');
     /* la clase extra del modal es genérica: se retira la anterior y se aplica
        la nueva (modal--comp, modal--presets...). Antes solo se honraba
@@ -6796,6 +6891,19 @@
       Sound.click();
       refresh();
     },
+    /* F-19 · filtro por origen del mercado: el panel se pliega, las
+       lentes solo mueven el zoom del mapa vivo (sin repintar el modal —
+       el patrón swapSide de la Base de datos) y país/club repintan la
+       lista ya acotada. */
+    'fichar-map-toggle'() { fmapOpen = !fmapOpen; Sound.click(); refresh(); },
+    'fichar-map-region'(k) {
+      fmapRegion = String(k) || 'mundo';
+      Sound.click();
+      document.querySelectorAll('#modal-body .fmap .ts-reg').forEach(b => b.classList.toggle('is-on', b.dataset.arg === fmapRegion));
+      if (fmap) fmap.setRegion(fmapRegion);
+    },
+    'fichar-map-club'(c) { fmapClub = String(c || ''); Sound.click(); refresh(); },
+    'fichar-map-clear'() { fmapCountry = ''; fmapClub = ''; Sound.click(); refresh(); },
     /* Marcar transferible desde la ficha (F-05): captura el precio
        orientativo sugerido por el secretario y lo anuncia con toast. */
     'transfer-list'(id) {

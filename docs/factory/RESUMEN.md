@@ -1,5 +1,51 @@
 # RESUMEN — diario de la factory
 
+## 2026-12-28 — F-19 mapa-filtro del mercado en Fichar (sesión 19)
+
+**Hecho**: la spec `mapa-componente.md` — el worldmap compartido
+(`PCF.worldmap.create`, el de teamsel y la Base de datos) se embebe
+en la pestaña Entradas del modal Fichar como filtro por origen de la
+agenda. Los países iluminados son los que aportan jugadores a
+`visibleTransfers()` por su `leagueCountry` ISO2 (las entradas viejas
+sin él caen a `D.country`, la misma regla que `isDomesticEntry`) — el
+ojeador internacional revela bolsa y el mapa enciende sus países sin
+trabajo extra. El bloque `.fmap` es plegable: barra «Filtrar por
+origen · {n} países en la agenda» que con filtro activo muestra la
+selección y «Quitar filtro»; el panel lleva las 7 lentes `.ts-reg` del
+componente (mover región solo ajusta el zoom del mapa vivo, sin
+repintar el modal), el lienzo `[data-fmap]` y la columna
+`.fmap__side` — sin país elegido la pista honesta, con país los chips
+`.fmap-club` de cada club vendedor con su conteo real y «Todo el
+país». Clic en país iluminado filtra la lista (segundo clic lo quita);
+chip de club la acota aún más. El subconjunto vacío no finge: «Sin
+jugadores de {o} en la agenda.». `showModal` ganó su primer hook de
+montaje — `mountFicharMap()`, no-op limpio en cualquier otro modal,
+patrón de `mountTacG` en pantallas — y el estado de vista es efímero
+(`fmapOpen/fmapCountry/fmapClub/fmapRegion`, no viaja al save) igual
+que `ficharTab`. Acciones: `fichar-map-toggle/region/club/clear`.
+CSS `.fmap*` en canales de tema; 8 claves i18n ×7 idiomas.
+
+**Verificado**: intento 2/3 (el 1/3 cayó por dos aserciones del
+propio harness: los pines `.wm-pin` no existen en este mapdata — sin
+centroides `.c` — y el chequeo de «modal intacto» corría con el
+filtro vacío activo). `smoke-ficharmapa.mjs` verde — 0 fallos /
+0 errores JS en 10 secciones: conteo honesto, mapa montado con sus
+lentes y países pulsables, bolsa intl encendiendo ES+IT+GB+DE, filtro
+país y club contra el filtro esperado de `visibleTransfers`, toggle,
+zoom por lentes sin repintar, clear, vacío honesto, modal intacto
+(Negociar/Salidas/otro modal no-op) e i18n. `npm test` 170/170,
+`npm run build` OK y las regresiones de la spec —
+`smoke-posiciones` y `smoke-club` — verdes.
+
+**Capturas**: `capturas/f19-mapa-mercado-{1920,1440}.png` — Fichar
+del Málaga CF 2000/01 con Reino Unido elegido en el mapa: chips
+Arsenal F.C./Manchester United F.C./Newcastle United F.C. y la lista
+acotada a Bergkamp, Shearer y Stam.
+
+**Espera aprobación del usuario** (capturas adjuntas). **Siguiente:
+F-20** — limpieza setup: cada opción no-live o se activa con su
+feature o se retira honestamente (dep. F-15..F-18).
+
 ## 2026-12-28 — F-18 pretemporada: amistosos + presentación (sesión 18)
 
 **Hecho**: la spec `pretemporada.md` completa. `S.preseason` se

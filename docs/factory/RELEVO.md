@@ -1,8 +1,66 @@
 # RELEVO — estado de la software factory
 
-Actualizado: 2026-12-28 (sesión 18 cerrada, F-18 POR APROBAR).
+Actualizado: 2026-12-28 (sesión 19, F-19 POR APROBAR).
 
 ## Estado
+
+**F-19 POR APROBAR** — mapa reutilizable en Fichar: filtro por
+país/club con el worldmap compartido (spec `specs/mapa-componente.md`;
+sin dependencias). Terminada y verde en el intento 2/3:
+`smoke-ficharmapa.mjs` 0 fallos / 0 errores JS (10 secciones),
+`npm test` 170/170, `npm run build` OK y las regresiones pedidas por
+la spec — `smoke-posiciones` y `smoke-club` — siguen verdes. Capturas
+para tu OK en `docs/factory/capturas/f19-mapa-mercado-{1920,1440}.png`
+(Fichar del Málaga CF con Reino Unido elegido: chips Arsenal/
+Manchester/Newcastle y la lista acotada a Bergkamp, Shearer y Stam).
+
+- `app.js`: estado de vista efímero junto a `ficharTab` —
+  `fmapOpen/fmapCountry/fmapClub/fmapRegion/fmap` (no viaja al save).
+  `fmapLit(vis)` traduce `visibleTransfers()` a lit del mapa con
+  `leagueCountry` ISO2 (las viejas sin él caen a `D.country`, la misma
+  regla que `isDomesticEntry`) y sub «{n} en la agenda». `fmapHtml`
+  pinta el bloque plegable: barra «Filtrar por origen · {n} países en
+  la agenda» + selección + «Quitar filtro»; el panel lleva lentes
+  `.ts-reg` (FMAP_REGIONS reusa las claves de región ya existentes),
+  lienzo `[data-fmap]` y columna `.fmap__side` con la pista honesta o
+  los chips `.fmap-club` del país elegido (conteo real + «Todo el
+  país»). En `SECTIONS.fichar` (tab Entradas solamente — Salidas no
+  lleva mapa) la lista se pinta sobre `fvis` (filtro país∧club) y el
+  subconjunto vacío muestra la nota honesta «Sin jugadores de {o} en
+  la agenda.». `mountFicharMap()` se llama al final de `showModal`
+  tras el innerHTML — no-op limpio en cualquier otro modal (mismo
+  patrón que `mountTacG` en pantallas); su `onPick` conmuta el país
+  (segundo clic lo quita), limpia el club y repinta vía refresh.
+  Acciones nuevas en ACTIONS: `fichar-map-toggle` (pliega/despliega +
+  refresh), `fichar-map-region` (solo mueve el zoom del mapa vivo, sin
+  repintar el modal), `fichar-map-club` y `fichar-map-clear`.
+- `styles.css`: `.fmap*` tras `.list__foot` — barra plegable, body en
+  grid `1fr 210px` de 250px, columna con scroll y chips `.fmap-club`
+  al estilo `.opt-tab`; todo en canales de tema (ESTILO.md).
+- `i18n.js`: 8 claves ×7 idiomas (Filtrar por origen, {n} países/{n}
+  en la agenda, Quitar filtro, Todo el país, la pista, Sin jugadores
+  de este país/{o} en la agenda).
+- `smoke-ficharmapa.mjs` (nuevo, 10 secciones): bloque con conteo
+  honesto; panel con mapa montado (países has=lit, 7 lentes,
+  role=button); bolsa intl revelada por cirugía honesta enciende
+  ES+IT+GB+DE (efecto del ojeador ya vivo); filtro país (lista = filtro
+  esperado, selección nombrada, chips = clubes+1); filtro club y «Todo
+  el país»; segundo clic en el país quita; lente europa acerca (viewBox
+  + wm--zoom sin repintar) y mundo devuelve; «Quitar filtro» restaura;
+  estado vacío honesto (filtro activo con agenda vaciada por cirugía →
+  nota); resto del modal intacto (Negociar, pestaña Salidas sin mapa,
+  otro modal no-op); i18n ×7. OJO harness: este mapdata no trae
+  centroides `.c` — `paint()` nunca dibuja `.wm-pin` (tampoco en
+  teamsel/database); la aserción sana es `path.wm-c.has[role=button]`.
+- `captura-factory.mjs`: prep `mapa` — bolsa intl revelada + Fichar
+  con el panel abierto y un país extranjero filtrando.
+
+## Siguiente
+
+**F-20** — limpieza setup: cada opción no-live o se activa con su
+feature o se retira honestamente (dep. F-15..F-18).
+
+## Estado anterior
 
 **F-18 POR APROBAR** — pretemporada: amistosos + presentación (spec
 `specs/pretemporada.md`; sin dependencias). Terminada y verde en el

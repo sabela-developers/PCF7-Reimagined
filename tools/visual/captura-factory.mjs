@@ -47,11 +47,16 @@
          cerrada (los internacionales ya viajan) y Plantilla abierta
          con los chips INT y el estado «Con la selección» (la captura
          de F-17: las fechas FIFA vistas desde la plantilla).
-         'pretemporada' = temporada simulada y transición REAL
+             'pretemporada' = temporada simulada y transición REAL
          (continueSeason): la T+1 arranca con la pantalla de la fase
          ya auto-abierta — calendario de amistosos, pacto 3-5, precio
          de la presentación y la estimación del financiero (la
-         captura de F-18). */
+         captura de F-18).
+         'mapa' = bolsa internacional al descubierto (como con un buen
+         ojeador intl) y Fichar abierto con el panel del mapa
+         desplegado y un país extranjero filtrando la agenda: la
+         columna enseña los clubes del origen y la lista queda acotada
+         (la captura de F-19: el worldmap como filtro del mercado). */
 import { launchBrowser, newHarnessPage, bootPartida, avanzarJornadas, PRNG_SRC } from './lib-fixture.mjs';
 import { mkdir } from 'node:fs/promises';
 
@@ -321,6 +326,30 @@ for (const [w, h, tag] of [[1920, 1080, '1920'], [1440, 900, '1440']]) {
     await page.click('[data-open="plantilla"]');
     await page.waitForSelector('#modal-body .tag--int', { timeout: 10000 });
     await page.waitForTimeout(500);
+  }
+
+  if (prep === 'mapa') {
+    /* el filtro del mercado vivo: la bolsa intl revelada (la cirugía
+       honesta del smoke — la agenda existe, solo la tapa el scout),
+       el panel desplegado y un país extranjero elegido para que la
+       captura enseñe la selección, los chips de club y la lista
+       acotada */
+    await page.evaluate(() => {
+      (PCF.DATA.transfers || []).forEach(tr => {
+        if (tr.scout && String(tr.scout).indexOf('intl_') === 0) delete tr.scout;
+      });
+    });
+    await page.click('[data-open="fichar"]');
+    await page.waitForSelector('#modal-body .fmap', { timeout: 10000 });
+    await page.click('#modal-body [data-action="fichar-map-toggle"]');
+    await page.waitForSelector('#modal-body .fmap__panel .wm__svg', { timeout: 8000 });
+    const fmapCode = await page.evaluate(() => {
+      const foraneo = [...document.querySelectorAll('#modal-body .fmap path.wm-c.has')]
+        .map(p => p.dataset.c).find(c => c !== String(PCF.DATA.country));
+      return foraneo || String(PCF.DATA.country || 'ES');
+    });
+    await page.locator(`#modal-body .fmap path.wm-c[data-c="${fmapCode}"]`).first().click();
+    await page.waitForTimeout(600);
   }
 
   if (prep === 'pretemporada') {
